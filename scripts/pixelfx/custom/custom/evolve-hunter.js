@@ -3,6 +3,7 @@
 // 검은 형체가 달려들어 화면 전체를 가림. 화면 바탕을 이 이펙트가 직접 칠한다.
 // 사용자 2026-11-30 "사냥꾼은, 나무 배경에 우거진 수풀 빠르게 횡스크롤로 샤아아악 보여주다가, 한 지점에서 멈추고(그 관성으로 조금 지나갓다가 다시
 //   카메라가 위치잡는 연출 있어야됨) 수풀 사이의 눈동자 빛났다가 검은 형체가 달려들어 화면 전체를 가리게."
+// 사용자 2026-11-30 "사냥꾼도 잘 바꿨는데, 저거 좀 더 괴수처럼 안되나??"
 // 사용자 2026-11-30 피드백 "풀은 그 뾰족하고 바람불면 스스슥 하는 그 풀인데. 긴 잔디같은? 나무도 지금 저거 그냥 갈색 기둥이잖아 fx이용해서 만든거 맞아?"
 // 나무 가지 = pixelfx weather/_lib.js tree(가지 치는 길), 잎 = pixelfx nature/_lib.js drawLeaf, 안개·껍질 무늬 = weather/_lib.js field·sample·bayer (MIT, THIRD_PARTY_NOTICES.md).
 import { fit, rng, hex, seg, ease, mix } from "../../core/index.js";
@@ -40,6 +41,12 @@ export function cameraX(t) {
   if (t < RUN) return V * t;
   const s = t - RUN;
   return STOP + V * s * Math.exp(-K * s);
+}
+/** 바람 물결의 위상: 달릴 땐 빠르게(5.5/초), 멈춘 뒤엔 점점 느려져 0.4배로 — 빠르기를 적분한 꼴이라 끊김 없이 */
+function windPhase(t) {
+  if (t < RUN) return 5.5 * t;
+  const s = t - RUN;
+  return 5.5 * RUN + 5.5 * (0.4 * s + (0.6 * (1 - Math.exp(-2.2 * s))) / 2.2);
 }
 /** 카메라 빠르기 0..1 (풀이 뒤로 눕는 정도·바람 줄) */
 const speedOf = (t) => (t < RUN ? 1 : Math.max(0, Math.exp(-K * (t - RUN)) * (1 - K * (t - RUN))));
@@ -113,7 +120,9 @@ function grassRow(p, t, cam, par, seed, y0, hmin, hmax, gap, G, speed) {
   for (let i = i0; i <= i1; i++) {
     const r = rng(seed, i + 500), wx = i * gap + r.range(-gap * 0.4, gap * 0.4), x = wx - cx;
     const h = r.range(hmin, hmax), w = r.range(1.2, 2.2), own = r.range(-3, 3), ph = r.next();
-    const wind = 4.5 * Math.sin(t * 5.5 - wx * 0.05 + ph * 0.6) + 2.5 * Math.sin(t * 13 - wx * 0.12); // 지나가는 바람 물결 + 잔떨림
+    // 지나가는 바람 물결 + 잔떨림 — 카메라가 멈추면 살짝 흔들리다 거의 멈춘 듯 느리게 (사용자 2026-11-30 "카메라 정지했을 때 수풀이 너무 흔들려. 살짝만 흔들리다가 거의 정지면 좋겠어(완전은 아니고 자연스럽게 천천히 움직이게)")
+    const calm = seg(t, RUN, RUN + 1.1), amp = 4.5 * (1 - 0.8 * ease.outCubic(calm));
+    const wind = amp * Math.sin(windPhase(t) - wx * 0.05 + ph * 0.6) + 2.5 * speed * Math.sin(t * 13 - wx * 0.12);
     const drag = -14 * speed * par; // 달릴 때 뒤로 젖혀짐
     blade(p, x, y0 + r.range(0, 3), h, w, own + wind + drag, G);
   }
@@ -144,17 +153,23 @@ export function draw(p, t, o) {
   p.rect(-106, 38, 212, 12, SK[0]);
   grassRow(p, t, cam, 0.85, o.seed + 3, 42, 10, 18, 2.2, [G[0], G[0], G[1], G[2], G[3]], speed);
 
-  // ── 4. 풀 사이 눈동자: 멈춘 자리 가운데 (세계 x = STOP) — 번쩍 켜지고, 달려들 때 커짐. 앞 풀이 살짝 가림
-  const ex = STOP - cam, ey = 24;
-  const eyeOn = seg(t, EYES, EYES + 0.06);
+  // ── 4. 풀 사이 눈: 멈춘 자리 가운데 (세계 x = STOP) — 작은 눈 넷(큰 눈 둘 + 위쪽 작은 눈 둘)이 번쩍. 달려들면 괴수 머리와 함께 커진다
+  //    머리 기준: 가운데 (hx, hy), 크기 hs. 눈은 머리 좌표에 붙어 있어 풀 속에서도·달려들 때도 같은 자리 (사용자 2026-11-30 "좀 더 괴수처럼")
+  const eyeOn = seg(t, EYES, EYES + 0.06), eyeOn2 = seg(t, EYES + 0.18, EYES + 0.24);
   const lunge = ease.inCubic(seg(t, LUNGE0, LUNGE1));
+  const hs = 14 + 150 * lunge, hx = STOP - cam, hy = 30 - 8 * lunge + 0.22 * hs - 0.42 * hs * lunge; // 달려들며 머리가 화면 가운데로 — 벌린 아가리가 보이게
+  const EYE = [[-0.42, -0.22, 1, eyeOn], [0.42, -0.22, 1, eyeOn], [-0.22, -0.45, 0.55, eyeOn2], [0.22, -0.45, 0.55, eyeOn2]];
   const eyes = (glow) => {
-    const sc = 1 + 5 * lunge;
-    for (const s of [-1, 1]) {
-      const x = ex + s * 6 * sc, y = ey - 2 * lunge * 10;
-      if (glow) p.glow(x, y, 6 + 4 * eyeOn, EY[2], 0.5 * eyeOn * (1 - lunge)); // 빛 번짐은 달려들수록 꺼짐(검게 가린 뒤 남지 않게)
-      p.ellipse(x, y, 2.6 * sc, 1.2 * sc, EY[1]);
-      p.ellipse(x, y, 1.3 * sc, 0.7 * sc, EY[0]);
+    for (const [dx, dy, k, on] of EYE) {
+      if (on <= 0) continue;
+      const x = hx + dx * hs, y = hy + dy * hs, w = (0.13 * hs) * k, h = Math.max(0.6, 0.045 * hs * k);
+      if (glow) p.glow(x, y, 5 + 4 * on, EY[2], 0.5 * on * (1 - lunge)); // 빛 번짐은 달려들수록 꺼짐(검게 가린 뒤 남지 않게)
+      // 비스듬히 찢어진 눈: 바깥 끝이 올라감
+      const tilt = dx < 0 ? -0.35 : 0.35;
+      for (let q = -w; q <= w; q += 0.5) {
+        const u = q / w, yy = y + q * tilt * 0.5, hh = h * (1 - u * u);
+        p.line(x + q, yy - hh, x + q, yy + hh, Math.abs(u) < 0.35 ? EY[0] : EY[1]);
+      }
     }
   };
   if (eyeOn > 0) eyes(true);
@@ -170,15 +185,32 @@ export function draw(p, t, o) {
     }
   }
 
-  // ── 6. 검은 형체가 달려듦: 눈 자리에서 머리·어깨 실루엣이 확 커지며 화면 전체를 가림 (눈은 그 위에 계속 빛남)
+  // ── 6. 괴수가 달려듦: 텁수룩한 털 테두리·뿔 둘·어깨와 앞발 발톱 실루엣이 확 커지고, 턱이 벌어지며 이빨 줄과 붉은 아가리가 드러남 → 화면 전체를 가림
   if (lunge > 0) {
-    const s = 6 + 160 * lunge, cx = ex, cy = ey + 10 * lunge;
+    const jaw = ease.outCubic(seg(lunge, 0.25, 0.85)); // 턱 벌어짐
+    const MAW = hex("#3a0709"), MAW2 = hex("#6a1010"), TOOTH = hex("#d8cfb4");
     p.shade(-106, -49, 106, 49, (x, y) => {
-      const dx = (x - cx) / s, dy = (y - cy) / s;
-      const head = dx * dx / 1.1 + dy * dy / 0.75 < 1; // 머리
-      const ear = (dy < -0.4 && dy > -1.25 && Math.abs(Math.abs(dx) - 0.55) < (dy + 1.25) * 0.35); // 뾰족 귀 둘
-      const body = dy > 0.2 && dy < 2.2 && Math.abs(dx) < 1.0 + 0.6 * dy; // 어깨·몸 (형체와 함께 커짐)
-      return head || ear || body ? BLACK : 0;
+      const dx = (x - hx) / hs, dy = (y - hy) / hs, a = Math.atan2(dy, dx);
+      // 머리: 털이 삐죽삐죽한 테두리 (각도마다 뾰족뾰족 + 거친 결)
+      const fur = 1 + 0.1 * Math.abs(Math.sin(a * 11)) + 0.06 * Math.sin(a * 23 + 1.3);
+      const head = (dx * dx) / 1.15 + (dy * dy) / 0.7 < fur * fur;
+      // 뿔: 머리 위 양쪽에서 바깥·위로 휘어 올라감
+      const hornY = -dy - 0.45, hornX = Math.abs(dx) - (0.55 + 0.3 * hornY + 0.25 * hornY * hornY);
+      const horn = hornY > 0 && hornY < 1.0 && Math.abs(hornX) < 0.11 * (1 - hornY);
+      // 어깨·몸·앞발 (발톱 셋씩 위로 갈고리)
+      const body = dy > 0.35 && dy < 2.4 && Math.abs(dx) < 1.05 + 0.7 * (dy - 0.35);
+      const pawX = Math.abs(dx) - 1.25, pawY = dy - 0.95;
+      const claw = pawY < 0 && pawY > -0.5 && [0, 0.14, 0.28].some((o) => Math.abs(pawX - o + pawY * 0.25) < 0.035 * (1 + pawY * 1.6));
+      const paw = pawY >= 0 && pawY < 0.45 && Math.abs(pawX - 0.14) < 0.26;
+      // 아가리: 머리 아래쪽이 위아래로 벌어짐 — 안은 붉은 어둠, 위아래 테에 이빨
+      const mTop = 0.12, mBot = 0.12 + 0.55 * jaw, mW = 0.62 * (1 - 0.25 * Math.abs(dy - (mTop + mBot) / 2));
+      if (jaw > 0 && Math.abs(dx) < mW && dy > mTop && dy < mBot) {
+        const tooth = 0.09, f = ((dx / tooth) % 1 + 1) % 1, tri = 1 - Math.abs(f - 0.5) * 2; // 톱니
+        if (dy < mTop + 0.16 * jaw * tri) return TOOTH; // 윗니
+        if (dy > mBot - 0.13 * jaw * tri) return TOOTH; // 아랫니
+        return Math.abs(dx) < mW * 0.5 && dy > mTop + 0.18 * jaw ? MAW2 : MAW;
+      }
+      return head || horn || body || claw || paw ? BLACK : 0;
     });
     if (lunge < 0.92) eyes(false); // 실루엣 위로 다시 눈 — 다 가리기 직전에 꺼짐
   }

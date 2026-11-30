@@ -8,8 +8,17 @@
 import { fit, rng, hex, seg, ease, WHITE, TAU } from "../../core/index.js";
 import { field, sample, bayer } from "../weather/_lib.js";
 
-// 단계 시각(초): 작은 구멍 0~1.0 · 확 커짐 1.0~1.35 · 눈 뜸 1.6~2.3 · 반짝 2.45 · 멈춰 봄 ~3.4 · 걷힘 3.4~3.8
-const GROW0 = 1.0, GROW1 = 1.35, OPEN0 = 1.6, OPEN1 = 2.3, GLINT = 2.45, FADE = 3.4, END = 3.8;
+// 단계 시각(초): 작은 구멍 0~1.0 · 확 커짐 1.0~1.35 · 눈 뜸 1.6~2.3 · 왼쪽 2.5~2.75 · 오른쪽 2.95~3.15 · 정면 3.3 → 반짝 3.35 · 걷힘 3.75~4.1
+const GROW0 = 1.0, GROW1 = 1.35, OPEN0 = 1.6, OPEN1 = 2.3, GLINT = 3.35, FADE = 3.75, END = 4.1;
+/** 눈동자 좌우 → 정면 (사용자 2026-11-30 "눈동자는 좌우 보다가 정면보면서 반짝"): [초, 가로 위치(-1 왼쪽 ~ 1 오른쪽)] 사이를 부드럽게 */
+const LOOK = [[2.3, 0], [2.5, -1], [2.75, -1], [2.95, 1], [3.15, 1], [3.3, 0]];
+function lookAt(t) {
+  for (let i = 1; i < LOOK.length; i++) {
+    const [t1, v1] = LOOK[i], [t0, v0] = LOOK[i - 1];
+    if (t <= t1) return t <= t0 ? v0 : v0 + (v1 - v0) * ease.inOutSine((t - t0) / (t1 - t0));
+  }
+  return 0;
+}
 
 export const meta = {
   name: "허무 진화",
@@ -69,23 +78,25 @@ export function draw(p, t, o) {
     }
 
   // ── 2. 검은 구멍(원형) + 울퉁불퉁 꿈틀거리는 테두리, 검붉은 기운 — 커질 때 테두리가 번쩍
-  const rimK = 1 - seg(t, GROW1, GROW1 + 0.5);
-  p.shade(-R - 4, -R - 4, R + 4, R + 4, (x, y) => {
+  // 커질 때 번쩍한 검붉은 테는 천천히(1.2초) 점묘로 옅어지며 사라짐 — 뚝 끊기지 않게 (사용자 2026-11-30 "원 테두리가 갑자기 사라지지 말고 그라데이션으로 없애고")
+  const rimK = t < GROW0 ? 0 : 1 - ease.inOutSine(seg(t, GROW1, GROW1 + 1.2));
+  p.shade(-R - 7, -R - 7, R + 7, R + 7, (x, y) => {
     const d = Math.hypot(x, y), a = Math.atan2(y, x);
     const wob = (n(Math.cos(a) * 6 + t * 2.5, Math.sin(a) * 6 + 40) - 0.5) * 3.2; // 가장자리 꿈틀
     const e = R + wob;
     if (d < e) return BLACK;
-    if (d < e + 1.2) return t >= GROW0 && rimK > 0.3 ? RIM : Vi[1];
+    if (d < e + 1.2) return rimK > bayer(x, y) ? RIM : Vi[1];
+    if (d < e + 3.5) return rimK * (1 - (d - e - 1.2) / 2.3) > bayer(x, y) + 0.15 ? RIM : 0; // 바깥으로 번진 검붉은 기운도 점묘로
     return 0;
   });
-  if (t >= GROW0 && rimK > 0) p.glow(0, 0, R + 14, RIM, 0.45 * rimK);
+  if (rimK > 0) p.glow(0, 0, R + 14, RIM, 0.45 * rimK);
 
   // ── 3. 구멍 안의 기괴한 눈 (구멍보다 한참 작게): 살덩이 눈꺼풀이 비뚤게 벌어지며, 누런 흰자 + 핏줄 + 탁한 홍채 + 비뚤어진 세로 틈 눈동자
   const open = ease.outCubic(seg(t, OPEN0, OPEN1));
   if (open > 0) {
     const ew = Math.min(13, R * 0.5), eh = ew * 0.55 * open; // 가로 반지름·세로 벌어짐
     const twitch = t > OPEN1 ? Math.sin(t * 23) * 0.6 * (seg(t, OPEN1, OPEN1 + 0.2) - seg(t, OPEN1 + 0.2, OPEN1 + 0.5)) : 0; // 다 뜬 순간 파르르
-    const look = t > OPEN1 + 0.3 ? Math.sin((t - OPEN1) * 1.7) * 1.4 : 0; // 천천히 두리번
+    const look = lookAt(t) * ew * 0.32; // 왼쪽 → 오른쪽 → 정면
     const ix = look, iy = 0.4, IRR = ew * 0.42; // 홍채 가운데·반지름
     p.shade(-ew - 3, -eh - 3, ew + 3, eh + 3, (x, y) => {
       const ux = x / ew;
