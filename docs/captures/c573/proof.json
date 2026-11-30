@@ -1,0 +1,24 @@
+{
+  "shots": [
+    "void-700.png",
+    "void-1400.png",
+    "void-2600.png",
+    "hunter-500.png",
+    "hunter-1300.png",
+    "hunter-1800.png",
+    "hunter-2400.png",
+    "hunter-3000.png",
+    "hunter-hold.png"
+  ],
+  "errors": [],
+  "checks": {
+    "voidSheet": "evolve-void",
+    "voidModelHidden": 1,
+    "voidHold": true,
+    "voidModelShown": true,
+    "hunterSheet": "evolve-hunter",
+    "hunterModelHidden": 1,
+    "hunterHold": true,
+    "hunterModelShown": true
+  }
+}
