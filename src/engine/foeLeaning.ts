@@ -37,3 +37,9 @@ export function raidLeaning(bossId: string): FoeLeaning | null {
 export function towerLeaning(floor: number): FoeLeaning | null {
   return FL.towerBoss[floor] ?? null;
 }
+
+/** 지금 스펙으로는 못 잡는 보스 (GDD 6-16 v6.268, C.576 — balance foeLeaning.wall): 보스전·토벌전 끝 보스 id 면 체력·공격 배율을 곱한다(성향 뒤). 없으면 그대로 */
+export function applyBossWall(enemy: EnemyDef, bossId: string): EnemyDef {
+  const w = FL.wall[bossId];
+  return w ? scaleEnemy(enemy, { hp: w.hp, attack: w.attack }) : enemy;
+}

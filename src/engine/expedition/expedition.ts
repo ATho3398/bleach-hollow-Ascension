@@ -34,7 +34,7 @@ import { getChapter, getEpisode, groundBossId, type StoryLine } from '../../data
 import type { BossSetup } from '../combat';
 import { SORTIE_IDS, sortieMods } from '../sortie';
 import { petAttackOf, petBonus, rollAnyPet, type PetCarry } from '../pet';
-import { applyFoeLeaning, raidLeaning } from '../foeLeaning'; // 토벌전 끝 보스 숨은 피해 성향 (C.576)
+import { applyBossWall, applyFoeLeaning, raidLeaning } from '../foeLeaning'; // 토벌전 끝 보스 숨은 피해 성향 (C.576)
 import { rollWandererMeet, wandererLeaveAt } from '../wanderer';
 import { applyGearToParams, rollGear, rollGrade, type GearCarry, type GearRoll } from '../gear';
 import { kitRiskDrainOf, kitRiskFloorOf } from '../transcendKit';
@@ -991,7 +991,7 @@ function startBattleAt(
   // 장비 (GDD 91장 4번): 능력치·치명·계열 블록 피해·치명 피해·시작 보호막, 강적·보스면 강적 피해
   applyGearToParams(params, exp.gear, cls === 'elite' || bossId !== null);
   // 보스는 보스 데이터의 적 (원정 ★·연속 클리어·사냥터 강도만 입힌다 — 바퀴 강화 없음, GDD 37장 3번), 아니면 출현 풀에서
-  let enemy = bossId ? scaleEnemy(exp.raid ? applyFoeLeaning(bossEnemyOf(bossId), raidLeaning(bossId)) : bossEnemyOf(bossId), enemyScale(1, exp.groundId, exp.difficulty, exp.streak, 'normal')) : pickEnemy(exp, cls, combo ? 'combo' : tile ? tile.kind : 'wild', m.elementBias);
+  let enemy = bossId ? scaleEnemy(exp.raid ? applyBossWall(applyFoeLeaning(bossEnemyOf(bossId), raidLeaning(bossId)), bossId) : bossEnemyOf(bossId), enemyScale(1, exp.groundId, exp.difficulty, exp.streak, 'normal')) : pickEnemy(exp, cls, combo ? 'combo' : tile ? tile.kind : 'wild', m.elementBias);
   const hpK = (m.enemyHpMult ?? 1) * (cls === 'elite' ? m.eliteHpMult ?? 1 : 1) * (exp.tutorial ? TUT.enemyHpMult : 1);
   // 원정 체력 이어 가기 보정 (GDD 119장 1): 원정 안 적 공격 × ★별 배율. 첫 원정 튜토리얼은 자기 배율(tutorialRun)만, 보스는 보스 조정값 그대로(C.195 — 배율을 곱하면 자유 원정 보스가 너무 쉬워짐)
   const atkK = (m.enemyAttackMult ?? 1) * (exp.tutorial ? TUT.enemyAttackMult : bossId ? 1 : carryAttackMult(exp.difficulty));

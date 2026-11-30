@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { BALANCE } from '../src/config/balance';
 import { BOSS_RUSH } from '../src/data/bossRush';
 import { RAIDS } from '../src/data/raids';
-import { applyFoeLeaning, bossRushLeaning, LEANING_STAT, raidLeaning, towerLeaning } from '../src/engine/foeLeaning';
+import { applyBossWall, applyFoeLeaning, bossRushLeaning, LEANING_STAT, raidLeaning, towerLeaning } from '../src/engine/foeLeaning';
 import { bossRushEnemy, bossRushEntries } from '../src/engine/specialDungeon';
 import { towerFloor } from '../src/engine/tower';
 
@@ -60,7 +60,23 @@ describe('콘텐츠에 실린다', () => {
     expect(bossRushEnemy(ul, ul.def.star).category).toBe('special');
     expect(towerFloor(20).enemy.category).toBe(towerLeaning(20)!.kind);
     expect(towerFloor(19).enemy).toEqual(towerFloor(19).enemy); // 보스 층이 아니면 성향 없음 (그대로)
-    expect(readFileSync('src/engine/expedition/expedition.ts', 'utf8')).toContain('exp.raid ? applyFoeLeaning(bossEnemyOf(bossId), raidLeaning(bossId))');
+    expect(readFileSync('src/engine/expedition/expedition.ts', 'utf8')).toContain('exp.raid ? applyBossWall(applyFoeLeaning(bossEnemyOf(bossId), raidLeaning(bossId)), bossId)');
+  });
+});
+
+describe('지금 스펙으로는 못 잡는 보스 (GDD 6-16 v6.268 — 사용자 "일단 지금으로선 유하바하 못잡게 기획해")', () => {
+  it('유하바하만 · 체력·공격 배율 두 값(풀 때 지우거나 1) · 무적이 아니라 체력이 있다', () => {
+    expect(Object.keys(FL.wall)).toEqual(['br-yhwach']);
+    const w = FL.wall['br-yhwach']!;
+    expect(w.hp).toBeGreaterThan(1);
+    expect(w.attack).toBeGreaterThan(1);
+    const y = bossRushEntries().find((e) => e.id === 'br-yhwach')!;
+    const raw = BOSS_RUSH.find((b) => b.id === 'br-yhwach')!.enemy;
+    expect(applyBossWall(raw, 'br-yhwach').hpInAttacks).toBeCloseTo(raw.hpInAttacks * w.hp, 9);
+    expect(applyBossWall(raw, 'br-aizen')).toBe(raw);
+    const aizen = bossRushEntries().find((e) => e.id === 'br-aizen')!;
+    expect(bossRushEnemy(y, 4).hpInAttacks).toBeGreaterThan(bossRushEnemy(aizen, 4).hpInAttacks * 10);
+    expect(Number.isFinite(bossRushEnemy(y, 4).hpInAttacks)).toBe(true);
   });
 });
 

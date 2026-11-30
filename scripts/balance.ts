@@ -7,7 +7,7 @@ import { ENEMY_PATTERN_KINDS } from '../src/data/schema';
 import { createCombat, elapsedSeconds, playCombatBot, playCombatHuman, liberationStartGaugeOf, type CombatParams, type CombatState } from '../src/engine/combat';
 import { enemyPool } from '../src/engine/enemyPool';
 import { createExpedition, enemyScale, lapRewardMult, mutationMods, playExpedition, summarize, type ExpeditionState } from '../src/engine/expedition';
-import { referenceLoadout, type GearCarry } from '../src/engine/gear';
+import { applyGearToParams, carryOfItems, gearLineValue, referenceLoadout, specialValue, type GearCarry } from '../src/engine/gear';
 import { addEnhance, buildCombatParams, canAbsorb, gainTrait, isBasicBlockTrait, newBuild } from '../src/engine/absorb';
 import { FORM_TABLE, formName, formsOfTier, PHYS_ABILITY_EFFECTS, PHYS_ELEMENT_IDS } from '../src/data/evolution';
 import { ELEMENT_IDS, NORMAL_ELEMENT, NORMAL_FORM_ELEMENT_IDS as PLAYER_ELEMENT_IDS, SPECIAL_ELEMENT_IDS } from '../src/data/elements';
@@ -29,7 +29,7 @@ import { bossSetupOf } from '../src/engine/expedition';
 import { EVO_BAL_KNOWN, EVO_BAL_NOTE, EVO_BAL_RULE, EVO_BAL_SEEDS, evoBalKey, evoBalTargets, evoContribution, judgeEvoBal, measureEvoBal, type EvoBalRow } from './lib/evoUniqueBalance';
 import { createTowerCombat, towerFloor } from '../src/engine/tower';
 import { bossRushEnemy, bossRushEntries, createSpecialCombat, DAILY_DUNGEONS, dailyEnemies, dayStartOf, hpFractionAfter, raidEntries } from '../src/engine/specialDungeon';
-import { applyFoeLeaning, LEANING_STAT, raidLeaning } from '../src/engine/foeLeaning';
+import { applyBossWall, applyFoeLeaning, LEANING_STAT, raidLeaning } from '../src/engine/foeLeaning';
 import { cloneEvolution, evCapsOf } from '../src/engine/evolution';
 import { applyDifficultyToParams, difficultyEnemyScale, enemyAtDifficulty, recommendedDifficulty, MAX_DIFFICULTY } from '../src/engine/difficulty';
 import { spawn } from 'node:child_process';
@@ -1760,7 +1760,53 @@ if (want('leanings')) {
     const star = r.boss.star;
     const k = difficultyEnemyScale(star, 'normal');
     const base = r.boss.scale !== 1 ? scaleEnemy(r.boss.enemy, { hp: r.boss.scale, attack: r.boss.scale }) : r.boss.enemy;
-    play(`토벌전 ${r.id} 끝 보스 ${r.boss.name['*'] ?? r.boss.id}`, RL.kind, star, () => scaleEnemy(applyFoeLeaning(base, RL), { hp: k.hp, attack: k.attack }), r.boss.id, 93000 + r.index * 7919);
+    play(`토벌전 ${r.id} 끝 보스 ${r.boss.name['*'] ?? r.boss.id}`, RL.kind, star, () => scaleEnemy(applyBossWall(applyFoeLeaning(base, RL), r.boss.id), { hp: k.hp, attack: k.attack }), r.boss.id, 93000 + r.index * 7919);
+  }
+  // 지금 스펙으로는 못 잡는 보스 (GDD 6-16 v6.268, C.576 — 목표 승률 0%): 4단계 몸마다 '최고 스펙' — 노력치 3200 을 여러 배분으로(가장 잘 이긴 배분),
+  // 전설 ★4 +5 장비 6칸(무기 힘+강적 · 방어구 체력·방어+보호막 · 신발 공속+치명 피해 · 장신구 3 치명·힘+계열), 해방 게이지 가득으로 시작. 계승분은 3200 안이라 따로 없다
+  const LG = 'legendary' as const;
+  const mkGear = (kind: 'weapon' | 'armor' | 'shoes' | 'accessory', stats: string[], special: string, effect: 'elite' | 'shield' | 'critDamage' | 'family') =>
+    ({ stats: Object.fromEntries(stats.map((x) => [x, gearLineValue(kind, LG, 4, x as never)])), plus: BALANCE.provisional.gear.maxPlus, special: { id: special, value: specialValue(effect, LG) } });
+  const bestGear = carryOfItems([mkGear('weapon', ['atk'], 'sp-elite', 'elite'), mkGear('armor', ['hp', 'def'], 'sp-shield', 'shield'), mkGear('shoes', ['aspd'], 'sp-crit-damage', 'critDamage'),
+    mkGear('accessory', ['crit', 'atk'], 'sp-family-a', 'family'), mkGear('accessory', ['crit', 'atk'], 'sp-family-b', 'family'), mkGear('accessory', ['crit', 'atk'], 'sp-family-c', 'family')]);
+  const ALLOC: StatId[][] = [['atk', 'aspd', 'hp', 'def', 'spr', 'int', 'bspd'], ['atk', 'aspd', 'def', 'hp', 'spr', 'int', 'bspd'], ['atk', 'hp', 'aspd', 'spr', 'def', 'int', 'bspd'], ['int', 'bspd', 'hp', 'spr', 'def', 'atk', 'aspd'], ['atk', 'int', 'aspd', 'hp', 'def', 'spr', 'bspd']];
+  const maxBody = (body: SaveData, order: StatId[]) => {
+    const e = cloneEvolution(body.evolution);
+    e.ev = zeroStats();
+    delete e.carry;
+    const cap = evCapsOf(e);
+    let left = cap.total;
+    for (const st of order) { const v = Math.min(left, cap.perStatOf[st]); e.ev[st] = v; left -= v; }
+    const params = buildCombatParams(body.build, 'hollow');
+    applyEvolutionToParams(params, e, 'hollow');
+    applyGearToParams(params, bestGear, true);
+    params.liberationStartGauge = BALANCE.provisional.liberation.gaugeMax;
+    return params;
+  };
+  const wallTargets: { label: string; star: number; enemyOf: () => EnemyDef; bossId: string }[] = [];
+  for (const e of bossRushEntries()) if (FL.wall[e.id]) wallTargets.push({ label: `보스전 ${e.def.name['*'] ?? e.id}`, star: e.def.star, enemyOf: () => bossRushEnemy(e, e.def.star), bossId: e.id });
+  for (const r of raidEntries()) if (FL.wall[r.boss.id]) {
+    const k = difficultyEnemyScale(r.boss.star, 'normal');
+    const base = r.boss.scale !== 1 ? scaleEnemy(r.boss.enemy, { hp: r.boss.scale, attack: r.boss.scale }) : r.boss.enemy;
+    wallTargets.push({ label: `토벌전 ${r.id} 끝 보스 ${r.boss.name['*'] ?? r.boss.id}`, star: r.boss.star, enemyOf: () => scaleEnemy(applyBossWall(applyFoeLeaning(base, raidLeaning(r.boss.id)), r.boss.id), { hp: k.hp, attack: k.attack }), bossId: r.boss.id });
+  }
+  for (const t of wallTargets) {
+    const bodies = guardBodies(MAX_TIER_INDEX);
+    const rows = ALLOC.map((order, ai) => {
+      let wins = 0;
+      let games = 0;
+      let left = 0;
+      bodies.forEach((body, bi) => {
+        for (let k = 0; k < LR; k++) {
+          const end = playCombatHuman(createSpecialCombat(t.enemyOf(), t.star, maxBody(body, order), 97000 + ai * 7919 + bi * 131 + k * 17, 1, t.bossId));
+          games++;
+          if (end.status === 'won') wins++;
+          else left += end.enemy.maxHp > 0 ? end.enemy.hp / end.enemy.maxHp : 0;
+        }
+      });
+      return { order: order.slice(0, 3).join('·'), rate: games ? wins / games : 0, left: games - wins > 0 ? left / (games - wins) : 0 };
+    });
+    console.log(`  [못 잡는 보스] ${t.label} ★${t.star} — 최고 스펙 4단계 몸 ${bodies.length}명 × ${LR}판 × 배분 ${ALLOC.length}: ${rows.map((r) => `${r.order} ${pct(r.rate)}(진 판 적 체력 ${pct(r.left)} 남음)`).join(' · ')} → 가장 높은 승률 ${pct(Math.max(...rows.map((r) => r.rate)))} (목표 0%)`);
   }
   for (const [floorKey, TL] of Object.entries(FL.towerBoss)) {
     const f = towerFloor(Number(floorKey));

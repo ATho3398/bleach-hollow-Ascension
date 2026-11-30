@@ -8,7 +8,7 @@
 //  - 적 세기: 탑처럼 ★ 배율(difficultyEnemyScale) × enemyScale — 적은 '★n 권장 단계 플레이어 일반 공격 N회분'(hpInAttacks)
 import { BALANCE } from '../config/balance';
 import { scaleEnemy } from '../data/enemies';
-import { applyFoeLeaning, bossRushLeaning } from './foeLeaning';
+import { applyBossWall, applyFoeLeaning, bossRushLeaning } from './foeLeaning';
 import { BOSS_RUSH, getBossRush, type BossRushDef } from '../data/bossRush';
 import { RAIDS, type RaidDef } from '../data/raids';
 import type { EnemyDef } from '../data/schema';
@@ -268,7 +268,7 @@ export function bossRushReward(star: number): BossRushReward {
 export function bossRushEnemy(e: Pick<BossRushEntry, 'def'>, star: number): EnemyDef {
   const k = difficultyEnemyScale(clampDifficulty(star), 'normal');
   const m = SX.boss.enemyScale * e.def.scale;
-  return scaleEnemy(applyFoeLeaning(e.def.enemy, bossRushLeaning(e.def.id)), { hp: k.hp * m, attack: k.attack * m }); // 숨은 피해 성향 (C.576)
+  return scaleEnemy(applyBossWall(applyFoeLeaning(e.def.enemy, bossRushLeaning(e.def.id)), e.def.id), { hp: k.hp * m, attack: k.attack * m }); // 숨은 피해 성향 · 지금 스펙으로 못 잡는 보스 (C.576)
 }
 
 /** 보스전이 열렸나: 첫 보스(그랜드 피셔)는 처음부터, 그 뒤는 앞 보스를 보스전에서 한 번 이긴 뒤(이긴 수 clears — 연습은 세지 않음) */

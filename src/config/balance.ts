@@ -24,7 +24,7 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 184; // C.576 (GDD 8-1 v6.265·v6.266 숨은 피해 성향, 사용자 2026-11-30 — provisional): provisional.foeLeaning 신설(보스전 6명·토벌전 끝 보스·탑 보스 층 성향과 공격·체력 배율, investShare 0.2)
+export const BALANCE_VERSION = 184; // C.576 (GDD 8-1 v6.265·v6.266 숨은 피해 성향, 사용자 2026-11-30 — provisional): provisional.foeLeaning 신설(보스전 6명·토벌전 끝 보스·탑 보스 층 성향과 공격·체력 배율, investShare 0.2) + foeLeaning.wall 유하바하 체력 ×60·공격 ×20(GDD 6-16 v6.268 지금 스펙으로 못 잡는 보스 — 최고 스펙 봇 0%)
 // 이전: BALANCE_VERSION = 183; // C.575 (GDD 8-1·11·7 v6.263 노력치 총력, 사용자 2026-11-30 "올맥스 말고 노력치 총력에 맞춰서 … 최대 한 5800정도" — provisional): stats.evCapTotal 4단계 472 → 3200(v6.266, 사용자 "3200으로 낮추고" — 처음 안 5800) · evCapPerStatFullFromTier 3(4단계 능력치 하나 = statMax − 종족값) · 4단계 흡수·수련 노력치 배율 = (총 상한 − 324) ÷ (400 × ★4 평균 5.0) 계산(3200 → ×1.438, '둘 다' 400번) · evoInvest.effortCapTotal 472(4단계 진화체 능력 effort 분모는 옛 상한 그대로)
 // 이전: BALANCE_VERSION = 182; // C.571 (GDD 8-8 v6.259, 사용자 2026-11-30 "그럼 취소 2번으로 해." — provisional): 허무형 hidden.void.cancels 3 → 2
 // 이전: BALANCE_VERSION = 181; // C.569 (GDD 9-4 v6.256 모델 없는 펫 삭제, 사용자 2026-11-28): provisional.pets.effects 의 belly(허기 −15%)·guard(시작 보호막 4%) 삭제 — 그 펫(pet-belly·pet-guard)과 같이
@@ -564,6 +564,11 @@ export const BALANCE = {
       } as Record<string, FoeLeaning>,
       /** 탑 보스 층 (층 번호 → 성향) */
       towerBoss: { 10: { kind: 'physical' }, 20: { kind: 'special' }, 30: { kind: 'endurance' }, 40: { kind: 'physical' }, 50: { kind: 'special' } } as Record<number, FoeLeaning>,
+      /** 지금 스펙으로는 못 잡는 보스 (GDD 6-16 v6.268 — 사용자 2026-11-30 "일단 지금으로선 유하바하 못잡게 기획해. 나중에 능력이나 기능 추가해서 상한 늘리면 그 때 가능하게
+       *  바꿀거니까. … 핑크빈 사태 … 그런 느낌", provisional): 보스전·토벌전 끝 보스 id → 체력·공격 배율(성향 뒤에 곱함). '무적'이 아니라 '너무 강함' — 맞으면 체력이 줄고
+       *  공격이 아프다. 밸런스 봇 최고 스펙(4단계 노력치 3200 최적 배분 + 전설 +5 6칸 + 해방 가득 시작)으로 승률 0% (npm run balance -- --only=leanings). 풀 때 = 이 줄을 지우거나 1 로.
+       *  화면에 '못 잡는다' 안내는 없다 */
+      wall: { 'br-yhwach': { hp: 60, attack: 20 } } as Record<string, { hp: number; attack: number }>,
     },
     specialDungeon: {
       resetWeekday: 1,
