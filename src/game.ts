@@ -2323,7 +2323,7 @@ function grantSpecialGear(save: SaveData, kinds: readonly GearKind[], grades: st
 
 /** 한 입장을 끝낸다 (연습이면 결과만 — 아무것도 주지 않는다): 다 이기면 보상(요일던전 = 던전마다 — 붕옥 재료 + 골드 / 골드 / 장비 / 장신구 / 장비 재료, 보스전 = 재료 세 종 + 골드)·최고 ★·이긴 수, 보스전은 보스 도감 처치 +1(첫 처치 보상·칭호·특성 없음).
  *  런 로그 specialRuns 에 입장·판마다 결과·보상. 빈사로 지면 탑처럼 사망 규칙. 빈사면 골드 절반 */
-/** 보스전·토벌전 승리 보상의 노력치 책 (GDD 8-1 v6.266 '보스전·토벌전 승리 보상에서 가끔', C.580 — 확률 provisional evItems.drops, 능력치 무작위):
+/** 보스전·토벌전 승리 보상의 노력치 책 (GDD 8-1 v6.266 '보스전·토벌전 승리 보상에서 가끔', C.581 — 확률 provisional evItems.drops, 능력치 무작위):
  *  붙으면 가방(shared.items) + 결과 items + 런 로그 evItems 'gain' */
 function grantSpecialEvBook(save: SaveData, out: SpecialOutcome, source: 'bossRush' | 'raid', rand: () => number, nowMs: number): void {
   const id = rollEvBook(source, rand);
@@ -2370,7 +2370,7 @@ export function settleSpecialRun(
       for (const t of HOGYOKU_TRACK_IDS) out.materials[t] = gainHogyokuMaterial(save, t, r.each, 'raid', nowMs);
       const rng = createRng(((nowMs >>> 0) ^ 0x6c8e9cf5) >>> 0);
       out.gear.push(grantSpecialGear(save, ['weapon', 'armor', 'shoes', 'accessory'], r.gear.grades, run.star, () => nextFloat(rng), nowMs));
-      grantSpecialEvBook(save, out, 'raid', () => nextFloat(rng), nowMs); // 노력치 책 가끔 (GDD 8-1 v6.266, C.580)
+      grantSpecialEvBook(save, out, 'raid', () => nextFloat(rng), nowMs); // 노력치 책 가끔 (GDD 8-1 v6.266, C.581)
       if (run.bossId) {
         const dex = save.bossDex[run.bossId];
         save.bossDex[run.bossId] = { kills: (dex?.kills ?? 0) + 1, firstAt: dex?.firstAt ?? nowMs };
@@ -2380,7 +2380,7 @@ export function settleSpecialRun(
       out.gold = Math.floor(r.gold * half);
       for (const t of HOGYOKU_TRACK_IDS) out.materials[t] = gainHogyokuMaterial(save, t, r.each, 'bossRush', nowMs);
       const rng = createRng(((nowMs >>> 0) ^ 0x3b1f5e27) >>> 0);
-      grantSpecialEvBook(save, out, 'bossRush', () => nextFloat(rng), nowMs); // 노력치 책 가끔 (GDD 8-1 v6.266, C.580)
+      grantSpecialEvBook(save, out, 'bossRush', () => nextFloat(rng), nowMs); // 노력치 책 가끔 (GDD 8-1 v6.266, C.581)
       if (run.bossId) {
         const dex = save.bossDex[run.bossId];
         save.bossDex[run.bossId] = { kills: (dex?.kills ?? 0) + 1, firstAt: dex?.firstAt ?? nowMs };

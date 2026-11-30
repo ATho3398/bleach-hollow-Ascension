@@ -184,7 +184,7 @@ export function inventoryOf(save: SaveData, faction: FactionConfig, files?: read
     const n = save.tiles.collection[t.id] ?? 0;
     if (n > 0) out.push({ id: t.id, category: 'tile', name: tileName(t.id, save.factionId), count: n, detail: '모험 배치 화면에서 길에 놓는다', action: null, lock: null });
   }
-  // 기타: 노력치 초기화권·노력치 책 (GDD 8-1 v6.266, C.580) — 누르면 사용 창(능력치 고르기 → 게이지/숫자 → 미리보기 → 확인), 둥지에서만
+  // 기타: 노력치 초기화권·노력치 책 (GDD 8-1 v6.266, C.581) — 누르면 사용 창(능력치 고르기 → 게이지/숫자 → 미리보기 → 확인), 둥지에서만
   for (const id of EV_ITEM_IDS) {
     const n = save.shared.items[id] ?? 0;
     if (n > 0) out.push({ id, category: 'etc', name: evItemName(id, faction), count: n, brief: evItemBrief(id, faction), detail: evItemText(id, faction), action: 'use', lock: evItemLock(save) });
@@ -330,7 +330,7 @@ function takeItem(save: SaveData, id: string): void {
   if (save.shared.items[id]! <= 0) delete save.shared.items[id];
 }
 
-// ── 노력치 초기화권·노력치 책 (GDD 8-1 v6.266, C.580) ──
+// ── 노력치 초기화권·노력치 책 (GDD 8-1 v6.266, C.581) ──
 
 /** 노력치 품목 이름: 초기화권 = 상점 데이터 이름, 책 = 종족 설정 evBookNames */
 export function evItemName(id: string, faction: Pick<FactionConfig, 'evBookNames'>): string {
