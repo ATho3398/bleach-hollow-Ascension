@@ -212,7 +212,7 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
     : ` — 이 단계에서 모을 수 있는 최대 (능력치 하나는 ${cap.perStat}까지)`);
   if (free > 0) evLineP.append(h('br'), `튜토리얼 보상 +${Math.round(free * 100) / 100} — 최대치에 세지 않는다`);
   // '초록 +n' 뜻 = 표 아래 작은 줄 (GDD 189장 5: 제목 줄에서 내림)
-  evLineP.append(h('br'), h('span', 'bha-care__evhint', `능력치 옆 초록 +숫자 = 노력치로 오른 몫(${faction.rebirth.name} 계승 포함)`));
+  evLineP.append(h('br'), h('span', 'bha-care__evhint', `능력치 옆 초록 +숫자 = 노력치로 오른 몫, 괄호 (+숫자) = ${faction.rebirth.name} 계승`));
   statBox.after(evLineP);
   evLineP.after(extraBox);
   const mark = rebirthMark(save.rebirth.count);
