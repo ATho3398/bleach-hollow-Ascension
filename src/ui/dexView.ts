@@ -89,7 +89,7 @@ function formDetail(faction: FactionConfig, f: FormDef, current: boolean): Node[
   for (const line of lines.slice(1)) body.append(h('br'), ...pairsOf(line));
   const rel = releaseLine(faction, f);
   if (rel) body.append(h('br'), rel);
-  // 4단계 고유 능력 (C.583 — 흙 '지각 파열' 등 능력 문구를 도감에서도): 기본값(투자 0) 그대로
+  // 4단계 고유 능력 (C.584 — 흙 '지각 파열' 등 능력 문구를 도감에서도): 기본값(투자 0) 그대로
   const uniq = evoUniqueLinesParagraph(evoUniqueLines(f.id, faction.id, faction.liberation.name));
   return [head, body, abilityParagraph(dexAbilityLines(f, faction.id)), ...(uniq ? [uniq] : [])];
 }

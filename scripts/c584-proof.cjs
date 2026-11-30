@@ -1,13 +1,13 @@
-// C.583 proof (GDD 8-7 v6.273 → v6.278 흙 속성 강화): 1배 844×390.
+// C.584 proof (GDD 8-7 v6.273 → v6.278 흙 속성 강화): 1배 844×390.
 // 01 호로 흙·혼합(토르투가) 상태 화면 고유 능력 줄 — 반사 60% · 지각 파열(그 방어막 ×2 흙 피해 + 적 경직 0.4초)
 // 02 전투 중 지각 파열 — 시간 방어막이 끝나는 순간(엔진 규칙 그대로): '지각 파열!' 글자·피해 숫자·흙 색 충격 도트(impacts-crit-hit-earth)·흔들림
-// 실행: node scripts/c583-proof.cjs [저장 폴더]
+// 실행: node scripts/c584-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
 
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c583'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c584'));
 const PC = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const FORM = 't4:earth:mixed';

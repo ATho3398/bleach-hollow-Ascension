@@ -972,14 +972,14 @@ if (want('abilities')) {
       };
       return { id, on: { n: stat('normal', true), e: stat('elite', true) }, off: { n: stat('normal', false), e: stat('elite', false) } };
     });
-    // 원소별 비교 (C.583 흙 속성 강화, 출력만): 흙 vs 물·불·뇌 (켬)
+    // 원소별 비교 (C.584 흙 속성 강화, 출력만): 흙 vs 물·불·뇌 (켬)
     {
       const of = (el: string) => rows.find((r) => r.id === `t${tier + 1}:${el}` || r.id === `t${tier + 1}:${el}:mixed`);
       const e = of('earth');
       const os = ['water', 'fire', 'thunder'].map(of).filter((r): r is (typeof rows)[number] => !!r);
       if (e && os.length) {
         const m = (f: (r: (typeof rows)[number]) => number) => os.reduce((a, r) => a + f(r), 0) / os.length;
-        console.log(`  ${tier + 1}단계 원소별 비교 (C.583): 흙 강적 ${(e.on.e.win * 100).toFixed(0)}% · 일반 ${e.on.n.secs.toFixed(1)}초 / 물·불·뇌 평균 강적 ${(m((r) => r.on.e.win) * 100).toFixed(0)}% · 일반 ${m((r) => r.on.n.secs).toFixed(1)}초 → 흙 강적 승률 ${((e.on.e.win - m((r) => r.on.e.win)) * 100).toFixed(1)}%p · 일반 초 ${((e.on.n.secs / m((r) => r.on.n.secs) - 1) * 100).toFixed(1)}%`);
+        console.log(`  ${tier + 1}단계 원소별 비교 (C.584): 흙 강적 ${(e.on.e.win * 100).toFixed(0)}% · 일반 ${e.on.n.secs.toFixed(1)}초 / 물·불·뇌 평균 강적 ${(m((r) => r.on.e.win) * 100).toFixed(0)}% · 일반 ${m((r) => r.on.n.secs).toFixed(1)}초 → 흙 강적 승률 ${((e.on.e.win - m((r) => r.on.e.win)) * 100).toFixed(1)}%p · 일반 초 ${((e.on.n.secs / m((r) => r.on.n.secs) - 1) * 100).toFixed(1)}%`);
       }
     }
     const mean = rows.reduce((a, r) => a + r.on.e.win, 0) / rows.length;
@@ -1019,9 +1019,9 @@ if (want('evoUnique')) {
     for (const f of v.failures) failures.push(f);
     for (const f of v.known) console.log(`  △ 목표 미달(경고): ${f}`);
   }
-  // 원소별 비교 (C.583, GDD 8-7 v6.273 흙 속성 강화 — 출력만): 같은 타입(물리·혼합·특수)에서 흙 vs 물·불·뇌 고유 능력 켬 평균.
+  // 원소별 비교 (C.584, GDD 8-7 v6.273 흙 속성 강화 — 출력만): 같은 타입(물리·혼합·특수)에서 흙 vs 물·불·뇌 고유 능력 켬 평균.
   // 강적 초는 이긴 판 평균이라 승률이 높을수록(다른 원소가 지는 긴 판까지 이김) 불리하게 보인다 — 일반 초(모두 거의 다 이김)를 같이 본다
-  console.log('  원소별 비교 (C.583 흙 속성 강화, 고유 능력 켬 평균 · 목표 흙이 다른 원소보다 조금 위) — 타입 · 속성(칸 수): 강적 승률 · 강적 초 · 일반 초 · 보스 승률');
+  console.log('  원소별 비교 (C.584 흙 속성 강화, 고유 능력 켬 평균 · 목표 흙이 다른 원소보다 조금 위) — 타입 · 속성(칸 수): 강적 승률 · 강적 초 · 일반 초 · 보스 승률');
   const EL_CMP = ['earth', 'water', 'fire', 'thunder'] as const;
   for (const cat of ['physical', 'mixed', 'special']) {
     const avg = (el: string) => {

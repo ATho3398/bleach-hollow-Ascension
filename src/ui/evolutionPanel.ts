@@ -87,7 +87,7 @@ export function evoUniqueParagraph(stat: EvolutionState, faction: FactionConfig,
   return evoUniqueLinesParagraph(evoUniqueLines(evo.formId, faction.id, faction.liberation.name, invest), cls);
 }
 
-/** 고유 능력 줄 → 문단 (상태 화면·도감 상세 공용, C.583). 줄이 없으면 null */
+/** 고유 능력 줄 → 문단 (상태 화면·도감 상세 공용, C.584). 줄이 없으면 null */
 export function evoUniqueLinesParagraph(lines: readonly { label: string; text: string }[], cls = 'bha-faint'): HTMLElement | null {
   if (lines.length === 0) return null;
   const p = h('p', cls);

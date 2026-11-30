@@ -601,7 +601,7 @@ export interface AttackFxDriver {
   setPaused(on: boolean): void;
   /** 방식 바꾸기(설정·모션 줄이기) */
   setMode(mode: FxMode): void;
-  /** 도트 시트 한 장을 맞는 쪽(side) 몸 위에 한 번 (C.583 진화체 능력 발동 연출 — 흙 '지각 파열' 임시). 시트가 아직 없거나 번쩍임 방식이면 건너뛴다(false) */
+  /** 도트 시트 한 장을 맞는 쪽(side) 몸 위에 한 번 (C.584 진화체 능력 발동 연출 — 흙 '지각 파열' 임시). 시트가 아직 없거나 번쩍임 방식이면 건너뛴다(false) */
   burst(sheet: string, element: string | null, side: Side, scale?: number): boolean;
   /** 재생 중인 연출을 모두 지우고 큐를 비운다 */
   destroy(): void;

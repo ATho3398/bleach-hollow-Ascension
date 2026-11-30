@@ -73,7 +73,7 @@ export const EVO_ACTIONS = [
   'basicShot', // (basicPre) 이 평타를 특수 공격으로: 피해 ×value, element 속성, category 능력치(special = 지능 기준), fx = 화면 도트 이펙트(그 계열·단계의 이미 연결된 것 재사용) — 이름 = 규칙 proc (C.514 석양홍)
   'basicCrit', // (basicPre) 이 평타 치명 확률 +value(×per) — 상한 70% 안(critBreak 능력만 돌파, C.529) (C.515 바라쿠다 '다음 평타 n회 치명 +25%p')
   'forceNext', // 다음에 새로 생기는 블록 value 개를 element 속성 블록으로 (그 속성 생성원이 없으면 평소대로, 대기 상한 max — C.515 비보라)
-  'stun', // 적 경직 seconds 초 — 공격·시전·특수 행동 타이머가 멈춘다(혈 블록 넉백과 같은 장치, 이미 나가는 강공격 빔은 못 멈춤) — C.583 흙 '지각 파열'
+  'stun', // 적 경직 seconds 초 — 공격·시전·특수 행동 타이머가 멈춘다(혈 블록 넉백과 같은 장치, 이미 나가는 강공격 빔은 못 멈춤) — C.584 흙 '지각 파열'
 ] as const;
 export type EvoActionKind = (typeof EVO_ACTIONS)[number];
 
@@ -180,11 +180,11 @@ export interface EvoRule {
   do: EvoAction[];
   /** 발동 작은 글자 (런 로그 발동 횟수 키 evo:<글자>) */
   proc?: string;
-  /** 발동 연출 (C.583): 이미 있는 도트 이펙트 시트 sheet(pixelfx id)를 element 색으로 적 위에 한 번 + 화면 흔들림 — 엔진은 사건(evo-fx)만 낸다 */
+  /** 발동 연출 (C.584): 이미 있는 도트 이펙트 시트 sheet(pixelfx id)를 element 색으로 적 위에 한 번 + 화면 흔들림 — 엔진은 사건(evo-fx)만 낸다 */
   fx?: { sheet: string; element?: string; shake?: boolean };
 }
 
-/** 속성 공통 능력 (C.583 흙 '지각 파열', GDD 8-7 v6.273): 그 속성을 가진 진화체(label.elements)의 고유 능력에 규칙을 덧붙이고 설명 끝에 한 줄을 잇는다.
+/** 속성 공통 능력 (C.584 흙 '지각 파열', GDD 8-7 v6.273): 그 속성을 가진 진화체(label.elements)의 고유 능력에 규칙을 덧붙이고 설명 끝에 한 줄을 잇는다.
  *  수치 키는 그 진화체 수치 칸에 같이 둔다(balance — 흙은 EARTH_QUAKE 를 펼쳐 넣음). 진화체·종족 id 분기 없음.
  *  on 'shieldEnd' 규칙은 시간 보호막이 있는 진화체에만 붙는다(검사 규칙과 같음) */
 export interface EvoElementCommon {
@@ -382,7 +382,7 @@ export interface EvoFile {
   provisional: boolean;
   traits: Record<string, EvoTraitDef>;
   forms: Record<string, PerFaction<EvoFormEntry>>;
-  /** 속성 id → 공통 능력 (C.583) */
+  /** 속성 id → 공통 능력 (C.584) */
   elementCommon?: Record<string, EvoElementCommon>;
 }
 
@@ -517,7 +517,7 @@ function appendText(a: PerFaction<string> | string, b: PerFaction<string> | stri
   return Object.fromEntries([...keys].map((k) => [k, `${typeof a === 'string' ? a : pickFaction(a, k)}${typeof b === 'string' ? b : pickFaction(b, k)}`])) as PerFaction<string>;
 }
 
-/** 속성 공통 능력을 덧붙인 데이터 (C.583): 진화체 속성(FORM_TABLE label.elements)에 elementCommon 이 있으면 고유 능력에 규칙·설명을 잇는다.
+/** 속성 공통 능력을 덧붙인 데이터 (C.584): 진화체 속성(FORM_TABLE label.elements)에 elementCommon 이 있으면 고유 능력에 규칙·설명을 잇는다.
  *  FORM_TABLE 순환 import 를 피해 처음 쓸 때 만든다 */
 export function withElementCommon(d: EvoFile, elementsOf: (formId: string) => readonly string[]): EvoFile {
   const common = d.elementCommon ?? {};

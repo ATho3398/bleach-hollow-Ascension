@@ -1,4 +1,4 @@
-// C.583 흙 속성 강화 (GDD 8-7 v6.273, 사용자 2026-11-30 "흙이 좀 간지가 안나잖아 보호막도 좀 짜치고. 그만큼 좀만 더쎄게 해봐" — provisional):
+// C.584 흙 속성 강화 (GDD 8-7 v6.273, 사용자 2026-11-30 "흙이 좀 간지가 안나잖아 보호막도 좀 짜치고. 그만큼 좀만 더쎄게 해봐" — provisional):
 // ① 흙 진화체의 '쌓은 걸 공격으로 돌려주는' 수치 +40~50% ② 흙 공통 '지각 파열'(uniques.json elementCommon.earth — 방어막이 깨지거나 시간 보호막이 끝나면
 // 그 양 × quakeMult 흙 피해 + 적 경직 quakeStun 초) ③ 새 효과 stun · 규칙 fx(evo-fx 사건) ④ 도감 상세에도 고유 능력 줄
 import { existsSync } from 'node:fs';
