@@ -110,7 +110,7 @@ describe('수련 상태 (GDD 22-4·22-5)', () => {
       const t = newTrainingState();
       t.tickets = 2;
       const nest = { ...newNest(0), hunger: 50, condition: 80, risk: 20 };
-      const evo = { ...newEvolution(), tierIndex: 2 }; // C.574: 4단계는 노력치 획득 ×2.75 — 표 값 그대로 보려고 3단계 몸
+      const evo = { ...newEvolution(), tierIndex: 2 }; // C.575: 4단계는 노력치 획득 ×2.75 — 표 값 그대로 보려고 3단계 몸
       expect(beginTraining(t)).toBe(true);
       const out = applyTraining(t, nest, evo, game as never, true, 5);
       expect(out.points).toBe(points);

@@ -143,7 +143,7 @@ export function helpVars(f: FactionConfig): Record<string, string> {
   for (const id of STAT_IDS) vars[`stat.${id}`] = statName(id, f.id);
   vars.statRef = String(BALANCE.provisional.stats.tierTotals[0]! / STAT_IDS.length);
   vars.statMax = String(BALANCE.provisional.stats.statMax);
-  vars.evCapLast = String(BALANCE.provisional.stats.evCapTotal[BALANCE.provisional.stats.evCapTotal.length - 1]); // C.574 노력치 총력 (4단계 상한)
+  vars.evCapLast = String(BALANCE.provisional.stats.evCapTotal[BALANCE.provisional.stats.evCapTotal.length - 1]); // C.575 노력치 총력 (4단계 상한)
   vars.playerMaxHp = String(COMBAT.playerMaxHp);
   vars.playerHpScale = String(COMBAT.playerHpScale);
   vars.playerAttackSeconds = String(COMBAT.playerAttackSeconds);

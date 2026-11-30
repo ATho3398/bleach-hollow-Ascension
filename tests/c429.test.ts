@@ -150,7 +150,7 @@ describe('초월자 규칙', () => {
     expect(stepsNeeded(s.evolution)).toBeNull();
     s.evolution.steps = 999;
     expect(canEvolve(s.evolution)).toBe(false);
-    const cap = { perStat: evCapsOf(s.evolution).perStatOf.hp }; // C.574: 4단계 능력치 하나 = 999 − 종족값
+    const cap = { perStat: evCapsOf(s.evolution).perStatOf.hp }; // C.575: 4단계 능력치 하나 = 999 − 종족값
     s.evolution.ev = { hp: 0, atk: 0, int: 0, def: 0, spr: 0, aspd: 0, bspd: 0 };
     addEv(s.evolution, { hp: 9999 });
     expect(s.evolution.ev.hp).toBe(cap.perStat); // 상한에 닿으면 더 안 오른다

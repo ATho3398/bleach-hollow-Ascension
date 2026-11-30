@@ -414,7 +414,7 @@ function trackDetailDialog(save: SaveData, t: Pick<SaveData, TrackKey>): void {
     hgRow('진화체', inp.hidden ? '히든 진화체' : '일반 진화체'),
     hgRow(f.rebirth.name, `${inp.rebirths}회`),
   );
-  const stats = statsBlock(f.id, currentStats(t.evolution, f.id, statBonusOf(save).total), t.evolution.ev, refStatOf(BALANCE.provisional.stats.tierTotals.length - 1), effectiveCarry(t.evolution)); // 4단계는 상한 안으로 자른 계승분 (C.574)
+  const stats = statsBlock(f.id, currentStats(t.evolution, f.id, statBonusOf(save).total), t.evolution.ev, refStatOf(BALANCE.provisional.stats.tierTotals.length - 1), effectiveCarry(t.evolution)); // 4단계는 상한 안으로 자른 계승분 (C.575)
   itemDialog({ heading: `${f.name} · 합체 재료`, name: trackName(t), desc: '', art: trackArt(t), hero: true, cls: 'bha-dexmodal bha-hgtrackmodal', content: [rows, stats], actions: [] });
 }
 

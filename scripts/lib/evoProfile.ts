@@ -54,7 +54,7 @@ export function evoProfileTargets(): ProfileTarget[] {
  *  C.528 (GDD 8-7 v6.181 '측정 노력치 칸 = 능력이 요구하는 스탯에 몰아 찍기', 마스터AS): 목표에 investFocus(그 진화체 능력이 요구하는 능력치)가 있으면
  *  그 능력치를 능력치 하나 상한까지 먼저 채우고, 남은 합계를 지금 규칙(evSplit, 요구 능력치 몫은 빼고 나머지 비율을 다시 나눔)대로. 게임 규칙·상한은 그대로(측정만) */
 export function evProfileAllocation(t: Pick<EvoBalTarget, 'tier' | 'category'> & { goal?: Pick<BalanceProfile, 'investFocus'> | null }): Partial<Record<StatId, number>> {
-  const cap = evCapsForEffort(t.tier - 1); // C.574: 측정 몸 = 진화체 능력 기준 노력치(옛 4단계 472) — 노력치 총력 5800 과 따로
+  const cap = evCapsForEffort(t.tier - 1); // C.575: 측정 몸 = 진화체 능력 기준 노력치(옛 4단계 472) — 노력치 총력 5800 과 따로
   const split = P().invest.evSplit[t.category] ?? P().invest.evSplit.mixed!;
   const out: Partial<Record<StatId, number>> = {};
   const focus = t.goal?.investFocus ?? null;

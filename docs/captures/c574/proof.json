@@ -1,14 +1,24 @@
 {
   "shots": [
-    "01-hollow-tier4-ev-line.png",
-    "02-hollow-aspd-detail.png",
-    "03-shinigami-bspd-detail.png"
+    "void-1800.png",
+    "void-2700.png",
+    "void-3100.png",
+    "void-3400.png",
+    "hunter-2400.png",
+    "hunter-2900.png",
+    "hunter-3050.png",
+    "hunter-3150.png",
+    "hunter-hold.png"
   ],
   "errors": [],
   "checks": {
-    "hollow.evLine": "노력치 2350 + 계승 110 / 5800 — 노력치 총력(이 단계 최대, 계승 포함). 능력치 하나는 999 − 종족값까지능력치 옆 초록 +숫자 = 노력치로 오른 몫(환생 계승 포함)",
-    "hollow.aspdDetail": "공격속도일반 공격 간격 — 0.78초에 1번 = 0.78초마다 한 대, 가장 빨라도 0.3초에 1번지금 능력치 822 → 0.38초에 1번노력치 10 더 넣으면 → 0.37초에 1번 (−0.01초)구간 예시: +20 → 0.37초에 1번 · +50 → 0.37초에 1번 · +100 → 0.36초에 1번능력치 끝(999) 0.35초 · 모든 수 끝 0.30초▼ 더 있음",
-    "shinigami.evLine": "노력치 2350 + 계승 110 / 5800 — 노력치 총력(이 단계 최대, 계승 포함). 능력치 하나는 999 − 종족값까지능력치 옆 초록 +숫자 = 노력치로 오른 몫(환생 계승 포함)",
-    "shinigami.bspdDetail": "블록속도블록 생성 간격 — 2.54초에 1개 = 2.54초마다 블록 하나, 가장 빨라도 1초에 1개지금 능력치 257 → 1.84초에 1개노력치 10 더 넣으면 → 1.81초에 1개 (−0.03초)구간 예시: +20 → 1.79초에 1개 · +50 → 1.72초에 1개 · +100 → 1.64초에 1개능력치 끝(999) 1.14초 · 모든 수 끝 1.00초▼ 더 있음"
+    "voidSheet": "evolve-void",
+    "voidModelHidden": 1,
+    "voidHold": true,
+    "voidModelShown": true,
+    "hunterSheet": "evolve-hunter",
+    "hunterModelHidden": 1,
+    "hunterHold": true,
+    "hunterModelShown": true
   }
 }

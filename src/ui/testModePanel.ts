@@ -273,7 +273,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
     // 프리셋: 이 단계 최대 = 종족값 + 능력치 하나 노력치 상한(각 능력치를 따로 끝까지 — 합계 상한은 무시) · 속도 상한 = 공격 0.3초·블록 1초에 닿는 가장 작은 능력치
     const top = button({ label: '이 단계 최대', icon: 'i-rare', size: 'small', onClick: () => {
       const base = baseStatsOf(save.evolution, fid);
-      const per = evCapsOf(save.evolution).perStatOf; // 4단계 = 999 − 종족값 (C.574)
+      const per = evCapsOf(save.evolution).perStatOf; // 4단계 = 999 − 종족값 (C.575)
       for (const r of rows) {
         r.num.value = String(Math.min(max, base[r.k] + per[r.k]));
         r.num.oninput?.(new Event('input'));
