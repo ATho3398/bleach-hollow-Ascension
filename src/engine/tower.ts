@@ -15,6 +15,7 @@ import { bossSetupOf } from './expedition';
 import type { FoodId } from './faction';
 import { createRng } from './rng';
 import type { RunLog } from './runLog';
+import { applyFoeLeaning, towerLeaning } from './foeLeaning'; // 보스 층 숨은 피해 성향 (C.576)
 
 const TX = BALANCE.provisional.tower;
 
@@ -125,7 +126,7 @@ export function towerFloor(floor: number): TowerFloor {
   const floorMult = towerFloorMultiplier(n);
   // ★ 배율: 보스는 스토리처럼 'normal' 로(강적 입문 보정 없음), 강적은 등급대로
   const k = difficultyEnemyScale(star, kind === 'boss' ? 'normal' : kind);
-  const enemy = scaleEnemy(towerBaseEnemy(n), { hp: k.hp * floorMult, attack: k.attack * floorMult });
+  const enemy = scaleEnemy(applyFoeLeaning(towerBaseEnemy(n), kind === 'boss' ? towerLeaning(n) : null), { hp: k.hp * floorMult, attack: k.attack * floorMult }); // 보스 층 숨은 피해 성향 (C.576)
   return { floor: n, star, kind, bossId: towerBossId(n), final: n === TOWER_FLOORS, floorMult, enemy, reward: towerReward(n) };
 }
 

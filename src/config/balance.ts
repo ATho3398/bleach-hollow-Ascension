@@ -2,6 +2,13 @@
 // 모든 수치는 이 파일에 둔다. 이 파일만 고치면 게임에 반영된다.
 // 세이브 필드 구조를 바꾸는 변경은 src/game.ts 의 SAVE_FORMAT_VERSION 을 올린다.
 
+/** 숨은 피해 성향 한 칸 (GDD 8-1 v6.265, C.576 provisional) — kind 가 막는 능력치를 정하고, attack·hp 는 그 적의 공격·체력 배율(없으면 1) */
+export interface FoeLeaning {
+  kind: 'physical' | 'special' | 'endurance';
+  attack?: number;
+  hp?: number;
+}
+
 /** 자세 모드 수치 (GDD 12-4 천년혈전, C.460 provisional) — 아래 transcendentKits.<초월자>.modes.<모드> */
 export interface TybwModeNumbers {
   stance: { switchSeconds: number; stackSeconds: number; stackMax: number; releaseAt: number };
@@ -17,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 183; // C.575 (GDD 8-1·11·7 v6.263 노력치 총력, 사용자 2026-11-30 "올맥스 말고 노력치 총력에 맞춰서 … 최대 한 5800정도" — provisional): stats.evCapTotal 4단계 472 → 3200(v6.266, 사용자 "3200으로 낮추고" — 처음 안 5800) · evCapPerStatFullFromTier 3(4단계 능력치 하나 = statMax − 종족값) · 4단계 흡수·수련 노력치 배율 = (총 상한 − 324) ÷ (400 × ★4 평균 5.0) 계산(3200 → ×1.438, '둘 다' 400번) · evoInvest.effortCapTotal 472(4단계 진화체 능력 effort 분모는 옛 상한 그대로)
+export const BALANCE_VERSION = 184; // C.576 (GDD 8-1 v6.265·v6.266 숨은 피해 성향, 사용자 2026-11-30 — provisional): provisional.foeLeaning 신설(보스전 6명·토벌전 끝 보스·탑 보스 층 성향과 공격·체력 배율, investShare 0.2)
+// 이전: BALANCE_VERSION = 183; // C.575 (GDD 8-1·11·7 v6.263 노력치 총력, 사용자 2026-11-30 "올맥스 말고 노력치 총력에 맞춰서 … 최대 한 5800정도" — provisional): stats.evCapTotal 4단계 472 → 3200(v6.266, 사용자 "3200으로 낮추고" — 처음 안 5800) · evCapPerStatFullFromTier 3(4단계 능력치 하나 = statMax − 종족값) · 4단계 흡수·수련 노력치 배율 = (총 상한 − 324) ÷ (400 × ★4 평균 5.0) 계산(3200 → ×1.438, '둘 다' 400번) · evoInvest.effortCapTotal 472(4단계 진화체 능력 effort 분모는 옛 상한 그대로)
 // 이전: BALANCE_VERSION = 182; // C.571 (GDD 8-8 v6.259, 사용자 2026-11-30 "그럼 취소 2번으로 해." — provisional): 허무형 hidden.void.cancels 3 → 2
 // 이전: BALANCE_VERSION = 181; // C.569 (GDD 9-4 v6.256 모델 없는 펫 삭제, 사용자 2026-11-28): provisional.pets.effects 의 belly(허기 −15%)·guard(시작 보호막 4%) 삭제 — 그 펫(pet-belly·pet-guard)과 같이
 // 이전: BALANCE_VERSION = 180; // C.568 (GDD 8-5 v6.254 진화 연출 = 묻지 않고 바로 진화 + 3번 터치 취소, 사용자 2026-11-28 — provisional): provisional.evolution.cancel { taps 3 · tapGapMs 600 · forceAfterRuns 7 } 신설, 허무형 hidden.void.deferrals → cancels(진화 취소 3회↑, 임시)
@@ -530,6 +538,33 @@ export const BALANCE = {
      *   골드 던전 = 골드 gold.goldPerStar × ★ · 장비 던전 = gear.kinds 중 1개(등급표 gear.grades = provisional.gear.dropGrades 의 키) · 장신구 던전 = 장신구 1개(accessory.grades) · 장비 재료 던전 = 재료 22종 중 gearMat.count[★−1] 개(쓰임은 GDD 5절 U-21 [미정]).
      *  보스전 = 보스마다 주 boss.entries 회, 보상 = 재료 세 종 각 materialEach[★−1] + 골드. 입장 때 횟수 차감(실패도 차감).
      *  적 세기 = 탑처럼 ★ 배율(difficultyEnemyScale) × enemyScale — 기준 = 그 ★ 권장 단계(hpInAttacks 규칙) */
+    /** 주요 콘텐츠 적의 숨은 피해 성향 (GDD 8-1 v6.265·v6.266, C.576 — 사용자 2026-11-30 "1번 변형으로 가자. … 방어력 최소 n 이상은 되야 무난하게 깨던가. … 근데 이건 써놓는거 아니다." ·
+     *  "문턱은 막 너무 높게는 하지마" — 표·수치 전부 provisional, 화면·도감·도움말 어디에도 적지 않는다).
+     *  kind = physical(물리 깡딜 → 방어) · special(특수 깡딜 → 정신력) · endurance(장기전 → 최대 체력). 받는 피해 식(적 공격 능력치 ÷ 내 방어 능력치)은 그대로 —
+     *  physical·special 은 공격 분류를 그 하나로 고정하고 적 공격(기본·강공격·반격) × attack, endurance 는 적 체력 × hp · 공격 × attack(길게 맞는 판).
+     *  investShare = 밸런스 봇 '문턱 위' 몸: 그 능력치 노력치 + 능력치 하나 상한 × 이 비율(맥스의 절반 안쪽). 목표 = 권장 ★·같은 화력에서 문턱 아래 약 30% · 위 70% 이상 (npm run balance -- --only=leanings) */
+    foeLeaning: {
+      investShare: 0.2,
+      /** 보스전 보스 (data/bossRush id) */
+      bossRush: {
+        'br-grand-fisher': { kind: 'endurance', hp: 1.2, attack: 1.6 },
+        'br-byakuya': { kind: 'physical', attack: 1.3 },
+        'br-ulquiorra': { kind: 'special', attack: 1 },
+        'br-aizen': { kind: 'special', attack: 1 },
+        'br-ginjo': { kind: 'physical', attack: 1 },
+        'br-yhwach': { kind: 'endurance', hp: 1, attack: 0.6 },
+      } as Record<string, FoeLeaning>,
+      /** 토벌전 작전 끝 보스 (끝 보스 id → 성향. 모든 작전 장기전 — 사용자 예시 '토벌전 = 장기전·혼합') */
+      raid: {
+        'br-byakuya': { kind: 'endurance', hp: 1, attack: 1.2 },
+        'br-ulquiorra': { kind: 'endurance', hp: 1, attack: 1 },
+        'br-ginjo': { kind: 'endurance', hp: 1, attack: 1 },
+        'br-aizen': { kind: 'endurance', hp: 1, attack: 1 },
+        'br-yhwach': { kind: 'endurance', hp: 1, attack: 0.6 },
+      } as Record<string, FoeLeaning>,
+      /** 탑 보스 층 (층 번호 → 성향) */
+      towerBoss: { 10: { kind: 'physical' }, 20: { kind: 'special' }, 30: { kind: 'endurance' }, 40: { kind: 'physical' }, 50: { kind: 'special' } } as Record<number, FoeLeaning>,
+    },
     specialDungeon: {
       resetWeekday: 1,
       resetHourKst: 5,

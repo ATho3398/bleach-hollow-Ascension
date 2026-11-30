@@ -11,7 +11,7 @@ import { referenceLoadout, type GearCarry } from '../src/engine/gear';
 import { addEnhance, buildCombatParams, canAbsorb, gainTrait, isBasicBlockTrait, newBuild } from '../src/engine/absorb';
 import { FORM_TABLE, formName, formsOfTier, PHYS_ABILITY_EFFECTS, PHYS_ELEMENT_IDS } from '../src/data/evolution';
 import { ELEMENT_IDS, NORMAL_ELEMENT, NORMAL_FORM_ELEMENT_IDS as PLAYER_ELEMENT_IDS, SPECIAL_ELEMENT_IDS } from '../src/data/elements';
-import { ATTACK_CATEGORIES } from '../src/data/schema';
+import { ATTACK_CATEGORIES, type EnemyDef, type StatId } from '../src/data/schema';
 import { abilityEffectsOf, abilityFor, analyzeTree, applyEvolutionToParams, comboRulesOf, currentStats, formAbilitiesOf, isFailLine, MAX_TIER_INDEX, newEvolution, TIER_COUNT, worldRefStat, zeroStats } from '../src/engine/evolution';
 import { newSaveData, nextRunId, performRebirth, recordExpedition, sanitizeDeck, referenceTileStock, type SaveData } from '../src/game';
 import { buyShopItem } from '../src/shop';
@@ -28,7 +28,9 @@ const TRANSCENDENTS_COUNT = TRANSCENDENTS.length;
 import { bossSetupOf } from '../src/engine/expedition';
 import { EVO_BAL_KNOWN, EVO_BAL_NOTE, EVO_BAL_RULE, EVO_BAL_SEEDS, evoBalKey, evoBalTargets, evoContribution, judgeEvoBal, measureEvoBal, type EvoBalRow } from './lib/evoUniqueBalance';
 import { createTowerCombat, towerFloor } from '../src/engine/tower';
-import { bossRushEnemy, bossRushEntries, createSpecialCombat, DAILY_DUNGEONS, dailyEnemies, dayStartOf, hpFractionAfter } from '../src/engine/specialDungeon';
+import { bossRushEnemy, bossRushEntries, createSpecialCombat, DAILY_DUNGEONS, dailyEnemies, dayStartOf, hpFractionAfter, raidEntries } from '../src/engine/specialDungeon';
+import { applyFoeLeaning, LEANING_STAT, raidLeaning } from '../src/engine/foeLeaning';
+import { cloneEvolution, evCapsOf } from '../src/engine/evolution';
 import { applyDifficultyToParams, difficultyEnemyScale, enemyAtDifficulty, recommendedDifficulty, MAX_DIFFICULTY } from '../src/engine/difficulty';
 import { spawn } from 'node:child_process';
 import os from 'node:os';
@@ -51,9 +53,10 @@ const SECTIONS: { name: string; seconds: number }[] = [
   { name: 'combat', seconds: 230 }, { name: 'expedition', seconds: 5 }, { name: 'absorb', seconds: 25 }, { name: 'variants', seconds: 105 }, { name: 'boss1', seconds: 31 },
   { name: 'boss23', seconds: 107 }, { name: 'rebirth', seconds: 40 }, { name: 'policy', seconds: 211 }, { name: 'tree', seconds: 1 }, { name: 'equiv', seconds: 15 }, { name: 'abilities', seconds: 145 }, { name: 'evoUnique', seconds: 70 }, { name: 'evoProfile', seconds: 140 },
   { name: 'phys', seconds: 77 }, { name: 'difficulty', seconds: 44 }, { name: 'laps', seconds: 120 }, { name: 'grounds', seconds: 101 }, { name: 'liberation', seconds: 2 }, { name: 'bosses', seconds: 2 }, { name: 'rank', seconds: 3 }, { name: 'tower', seconds: 6 }, { name: 'hogyoku', seconds: 1 }, { name: 'special', seconds: 6 },
+  { name: 'leanings', seconds: 60 },
 ];
 const CAMPAIGN_SECONDS = 63;
-const CAMPAIGN_USERS = ['boss23', 'rebirth', 'phys', 'difficulty', 'laps', 'grounds', 'liberation', 'bosses', 'rank', 'tower', 'hogyoku', 'special'];
+const CAMPAIGN_USERS = ['boss23', 'rebirth', 'phys', 'difficulty', 'laps', 'grounds', 'liberation', 'bosses', 'rank', 'tower', 'hogyoku', 'special', 'leanings'];
 const onlyArg = process.argv.find((a) => a.startsWith('--only='));
 const ONLY: Set<string> | null = onlyArg ? new Set(onlyArg.slice('--only='.length).split(',').filter(Boolean)) : null;
 if (ONLY) for (const s of ONLY) if (!SECTIONS.some((x) => x.name === s) && s !== 'campaign') throw new Error(`모르는 구간 ${s} (${SECTIONS.map((x) => x.name).join(', ')})`);
@@ -1704,6 +1707,65 @@ if (want('special')) {
       }
     });
     console.log(`    ${e.def.name['*'] ?? e.id} ★${star}${e.def.scale > 1 ? ` ×${e.def.scale}` : ''} (${star === 1 ? 2 : star}단계 몸 ${bodies.length}명): 승률 ${pct(games ? wins / games : 0)} · 이긴 판 ${(wins ? secs / wins : 0).toFixed(1)}초`);
+  }
+}
+
+// ── 숨은 피해 성향 (C.576, GDD 8-1 v6.265·v6.266 — 참고 지표, 가드 없음): 보스전 보스·토벌전 끝 보스를 권장 ★ 몸(★1 = 2단계)으로 두 번 싸운다 —
+//    '문턱 아래' = 봇 몸 그대로, '문턱 위' = 같은 몸에 성향이 막는 능력치(방어·정신력·체력) 노력치 + 능력치 하나 상한 × investShare(맥스의 절반 안쪽). 같은 화력(힘·지능·블록 그대로).
+//    목표 = 아래 약 30% · 위 70% 이상. 성향·문턱은 화면에 없다(엔진만) ──
+if (want('leanings')) {
+  const FL = BALANCE.provisional.foeLeaning;
+  const LR = 4;
+  const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
+  const paramsOf = (body: SaveData, stat: StatId | null) => {
+    const params = buildCombatParams(body.build, 'hollow');
+    const e = cloneEvolution(body.evolution);
+    if (stat) e.ev[stat] = Math.min(evCapsOf(e).perStatOf[stat], e.ev[stat] + Math.floor(evCapsOf(e).perStatOf[stat] * FL.investShare));
+    applyEvolutionToParams(params, e, 'hollow');
+    params.liberationStartGauge = liberationStartGaugeOf();
+    return params;
+  };
+  const statOf = (body: SaveData, stat: StatId, up: boolean) => {
+    const e = cloneEvolution(body.evolution);
+    if (up) e.ev[stat] = Math.min(evCapsOf(e).perStatOf[stat], e.ev[stat] + Math.floor(evCapsOf(e).perStatOf[stat] * FL.investShare));
+    return currentStats(e, 'hollow')[stat];
+  };
+  const play = (label: string, kind: keyof typeof LEANING_STAT, star: number, enemyOf: () => EnemyDef, bossId: string, seed: number) => {
+    const bodies = star === 1 ? guardBodies(1) : guardBodies(star - 1);
+    const stat = LEANING_STAT[kind];
+    const rate = (up: boolean) => {
+      let wins = 0;
+      let games = 0;
+      bodies.forEach((body, bi) => {
+        for (let k = 0; k < LR; k++) {
+          const end = playCombatHuman(createSpecialCombat(enemyOf(), star, paramsOf(body, up ? stat : null), seed + bi * 131 + k * 17, 1, bossId));
+          games++;
+          if (end.status === 'won') wins++;
+        }
+      });
+      return games ? wins / games : 0;
+    };
+    const avg = (up: boolean) => bodies.reduce((a, b) => a + statOf(b, stat, up), 0) / Math.max(1, bodies.length);
+    console.log(`  ${label} ★${star} [${kind} → ${stat}] (${star === 1 ? 2 : star}단계 몸 ${bodies.length}명 × ${LR}판): 아래 ${pct(rate(false))} (${stat} 평균 ${avg(false).toFixed(0)}) · 위 ${pct(rate(true))} (${stat} 평균 ${avg(true).toFixed(0)})`);
+  };
+  console.log(`\n숨은 피해 성향 (C.576 참고 — 목표 아래 약 30% · 위 70% 이상, 위 = 그 능력치 노력치 + 능력치 하나 상한 × ${FL.investShare})`);
+  for (const e of bossRushEntries()) {
+    const L = FL.bossRush[e.id];
+    if (!L) continue;
+    play(`보스전 ${e.def.name['*'] ?? e.id}`, L.kind, e.def.star, () => bossRushEnemy(e, e.def.star), e.id, 91000 + e.index * 7919);
+  }
+  for (const r of raidEntries()) {
+    const RL = raidLeaning(r.boss.id);
+    if (!RL) continue;
+    const star = r.boss.star;
+    const k = difficultyEnemyScale(star, 'normal');
+    const base = r.boss.scale !== 1 ? scaleEnemy(r.boss.enemy, { hp: r.boss.scale, attack: r.boss.scale }) : r.boss.enemy;
+    play(`토벌전 ${r.id} 끝 보스 ${r.boss.name['*'] ?? r.boss.id}`, RL.kind, star, () => scaleEnemy(applyFoeLeaning(base, RL), { hp: k.hp, attack: k.attack }), r.boss.id, 93000 + r.index * 7919);
+  }
+  for (const [floorKey, TL] of Object.entries(FL.towerBoss)) {
+    const f = towerFloor(Number(floorKey));
+    if (!f.bossId || f.star > MAX_DIFFICULTY - 1) continue; // ★5 층(5단계 몸)은 탑 구간이 본다
+    play(`탑 ${f.floor}층 ${f.bossId}`, TL.kind, f.star, () => f.enemy, f.bossId, 95000 + f.floor * 131);
   }
 }
 
