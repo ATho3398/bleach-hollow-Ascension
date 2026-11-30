@@ -211,10 +211,14 @@ export function draw(p, t, o) {
       const armC = 0.62 + 0.18 * Math.max(0, dy - 0.45), arm = dy > 0.4 && dy < 1.55 && Math.abs(ax - armC) < 0.13 - 0.03 * (dy - 0.4);
       const fy = dy - 1.55, fingers = fy >= 0 && fy < 0.32 && [-0.09, -0.03, 0.03, 0.09].some((o) => Math.abs(ax - (0.82 + o * (1 + fy * 2))) < 0.022 * (1 - fy / 0.32) + 0.004);
       // 붉게 젖은 주둥이 + 흘러내리는 핏물
-      const muz = ((dx * dx) / 0.0032 + ((dy - 0.1) ** 2) / 0.0016) < 1;
-      const DRIPS = [[-0.035, 0.1, 0.006], [-0.01, 0.16, 0.005], [0.022, 0.07, 0.006], [0.04, 0.12, 0.004]]; // [x, 길이, 굵기] — 몇 줄기만 들쭉날쭉
-      const drip = DRIPS.some(([ox, len, w]) => Math.abs(dx - ox) < w * (1 - (dy - 0.12) / (len + 0.03)) + 0.002 && dy > 0.1 && dy < 0.12 + len * (0.4 + 0.6 * lunge));
-      if (muz || drip) return muz && dy < 0.09 ? RED2 : RED;
+      // 크게 벌어진 붉은 아가리 (사용자 2026-11-30 "늑대 입만 더 키우자. 확 키워도 돼"): 주둥이 아래 넓게, 위아래 송곳니, 핏물 줄기 길게
+      const muz = ((dx * dx) / 0.016 + ((dy - 0.14) ** 2) / 0.0075) < 1;
+      const fangT = dy < 0.1 && [-0.075, -0.035, 0.035, 0.075].some((o) => Math.abs(dx - o) < 0.014 * (0.1 - dy + 0.06) / 0.06 && dy > 0.065);
+      const fangB = dy > 0.17 && [-0.055, 0.055].some((o) => Math.abs(dx - o) < 0.013 * (dy - 0.17 + 0.01) / 0.05 && dy < 0.22);
+      if (fangT || fangB) return hex("#e8dfc8");
+      const DRIPS = [[-0.09, 0.14, 0.01], [-0.045, 0.24, 0.009], [0.0, 0.1, 0.008], [0.05, 0.2, 0.01], [0.095, 0.12, 0.008]]; // [x, 길이, 굵기]
+      const drip = DRIPS.some(([ox, len, w]) => Math.abs(dx - ox) < w * (1 - (dy - 0.18) / (len + 0.03)) + 0.003 && dy > 0.16 && dy < 0.18 + len * (0.4 + 0.6 * lunge));
+      if (muz || drip) return muz && Math.abs(dy - 0.14) < 0.035 && Math.abs(dx) < 0.07 ? RED2 : RED; // 아가리 속은 더 짙게
       return head || ear || fur || sh || torso || arm || fingers ? BLACK : 0;
     });
     if (lunge < 0.9) eyes(false); // 실루엣 위로 다시 눈 — 다 가리기 직전에 꺼짐
