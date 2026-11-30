@@ -52,7 +52,8 @@ describe('241-B 2·3·6·7: 화면 (CSS·DOM 연결)', () => {
     expect(app.match(/art: evolvedArtOf\(roomOf\(faction\), s\), fromArt \}; \/\/ 새 진화체 그림/g)).toHaveLength(2); // GDD 246장 1: 바뀐 뒤 모습(evolvedArtOf)
     const ev = read('src/ui/evolutionPanel.ts');
     // C.539: 도트 진화 연출이면 --px(지금 진화체로 시작), 아니면 옛 --reveal — 옛 기대 "figOf('bha-evolve__fig--reveal')"
-    expect(ev).toContain("figOf(pxCfg ? 'bha-evolve__fig--px' : 'bha-evolve__fig--reveal'");
+    // C.572: 특수 진화(모델 숨김)가 앞에 붙었다 — 옛 기대 "figOf(pxCfg ? 'bha-evolve__fig--px' : 'bha-evolve__fig--reveal'"
+    expect(ev).toContain("pxCfg ? 'bha-evolve__fig--px' : 'bha-evolve__fig--reveal'");
     expect(ev).toContain("figOf('bha-evolve__fig--result')");
   });
 });

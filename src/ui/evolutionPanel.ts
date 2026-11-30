@@ -21,6 +21,7 @@ import { v2Icon } from './bha/iconMap';
 import { heroEl } from './bha/battle';
 import type { ArtUrls } from '../data/art/manifest';
 import { loadPixelFx, playPixelFx, type PixelFxPlay } from './bha/pixelFx';
+import { animOf } from './bha/animPlayer';
 import { prefersReducedMotion } from './fxSettings';
 import { confirmDialog } from './confirmDialog';
 
@@ -345,11 +346,15 @@ export function evolutionView(
     return fig;
   };
   // 도트 진화 연출 (사용자 2026-11-25): 종족 evolveFx 시트를 진화체 몸 가운데에 맞춰 재생 — 지금 진화체로 시작해 swapMs 임팩트 순간 다음 진화체로
-  const pxCfg = faction.evolveFx && hasArt(extra?.fromArt) && hasArt(extra?.art) && !prefersReducedMotion() ? faction.evolveFx : null;
-  const cutFig = figOf(pxCfg ? 'bha-evolve__fig--px' : 'bha-evolve__fig--reveal', pxCfg ? extra!.fromArt : extra?.art);
+  // 특수 진화 연출 (사용자 2026-11-30 "진화체별 진화 애니 … 바스트로데 특수 진화만 · 일단 허무랑 사냥꾼부터" · "기존 진화체랑 진화 후 진화체 모델 안보여도 되니까"):
+  // 종족 evolveFx.byKind[진화체 종류] 가 있으면 그 시트를 화면 가득(모델 숨김) — 끝나면 새 진화체가 나온다
+  const evoFx = faction.evolveFx && !prefersReducedMotion() ? faction.evolveFx : null;
+  const special = evoFx && hasArt(extra?.art) ? (evoFx.byKind?.[form.label.kind] ?? null) : null;
+  const pxCfg = !special && evoFx && hasArt(extra?.fromArt) && hasArt(extra?.art) ? evoFx : null;
+  const cutFig = figOf(special ? 'bha-evolve__fig--px is-hidden' : pxCfg ? 'bha-evolve__fig--px' : 'bha-evolve__fig--reveal', pxCfg ? extra!.fromArt : extra?.art);
   if (cutFig) {
     crack.classList.add('has-fig');
-    if (pxCfg) crack.classList.add('is-pixel');
+    if (pxCfg || special) crack.classList.add('is-pixel');
     crack.append(cutFig);
   }
   // 진화 이유 (GDD 134장 3, C.211): 그 단계가 된 이유 1~2줄(종족 설정) — 결과 화면에만(연출 중 글줄 없음, v6.254). 실패 진화는 없음
@@ -365,17 +370,39 @@ export function evolutionView(
     timers.clear();
   };
   let cutDone = false;
+  // 진짜 진화(C.568)는 애니가 끝나는 순간 한 번 — 새 진화체를 띄워 둔 채 기다리는 동안 게임을 꺼도 진화는 남는다(C.572). 건너뛰어 결과로 가도 한 번
+  let committed = false;
+  const commit = () => {
+    if (committed) return;
+    committed = true;
+    hooks.onCommit?.();
+  };
   const showResult = () => {
     if (cutDone) return;
     cutDone = true;
     stopPx();
-    hooks.onCommit?.(); // 애니가 끝났다 — 여기서 진짜 진화 (C.568)
+    commit();
     linesSection.hidden = true;
     resultSection.hidden = false;
   };
   // 연출 = 애니만 (GDD 8-5 v6.254 — 옛 연출 글줄·[건너뛰기]·제안 문구 표시 없음)
+  // 애니가 끝나면 새 진화체를 계속 띄워 두고, 화면을 눌러야(기기 확정도) 결과로 (사용자 2026-11-30 "진화하고서, 진화체 계속 띄워놔. 화면 눌러야 연출 끝나게")
   linesSection.dataset.evolveCut = '';
-  linesSection.append(crack);
+  const tapGo = h('button', 'bha-evolve__tapgo') as HTMLButtonElement;
+  tapGo.type = 'button';
+  tapGo.setAttribute('aria-label', '계속');
+  tapGo.append(h('span', 'bha-evolve__taphint', '화면을 누르면 계속'));
+  tapGo.hidden = true;
+  tapGo.onclick = () => showResult();
+  let holding = false;
+  const enterHold = () => {
+    if (cutDone || holding) return;
+    holding = true;
+    commit();
+    tapGo.hidden = false;
+    tapGo.focus({ preventScroll: true });
+  };
+  linesSection.append(crack, tapGo);
 
   const path = h('p', 'bha-evolve__path');
   const failLine = extra?.failLine === true;
@@ -423,7 +450,7 @@ export function evolutionView(
 
   const app = mountApp(root, { cls: 'bha-evolve bha-v2 bha-evolvev2' }, burst, linesSection, resultSection);
   playCosmeticFx('evo', app); // 진화 연출 꾸밈 (GDD 25-11): 변하는 순간(연출 동안). 결과는 그대로
-  timers.add(showResult, 3600);
+  if (!special) timers.add(enterHold, 3600); // 특수 진화는 시트가 끝날 때
   // 3번 연달아 터치 → 취소 확인 (GDD 8-5 v6.254, C.568): 연출이 멈추고(시트·바뀌는 때·결과 넘김·CSS/WAAPI 애니) 창. 결과 화면에서는 세지 않는다
   if (hooks.onCancel) {
     const C = BALANCE.provisional.evolution.cancel;
@@ -442,7 +469,7 @@ export function evolutionView(
       timers.resume();
     };
     app.addEventListener('pointerdown', () => {
-      if (cutDone || asking || !tap(performance.now())) return;
+      if (cutDone || asking || holding || !tap(performance.now())) return; // 애니가 끝나 진화가 정해진 뒤(기다림)에는 취소 없음
       asking = true;
       pause();
       confirmDialog({
@@ -458,6 +485,23 @@ export function evolutionView(
           hooks.onCancel!();
         },
       });
+    });
+  }
+  if (special && cutFig) {
+    void loadPixelFx(special.fx).then((sheet) => {
+      if (!cutFig.isConnected || cutDone) return;
+      const showNew = () => {
+        cutFig.classList.remove('is-hidden', 'bha-evolve__fig--px');
+        cutFig.classList.add('bha-evolve__fig--reveal'); // 새 진화체가 빛 속에서 톡 드러남
+        enterHold();
+      };
+      if (!sheet) return showNew(); // 시트를 못 받았다 → 새 진화체만
+      // 화면 한 장을 화면 가득(덮기, 시트 가운데 = 화면 가운데) — 글·그림보다 위
+      const a = app.getBoundingClientRect();
+      const scale = Math.max(a.width / sheet.frame[0], a.height / sheet.frame[1]);
+      const play = playPixelFx(app, sheet, { x: a.width / 2 + (sheet.pivot[0] - sheet.frame[0] / 2) * scale, y: a.height / 2 + (sheet.pivot[1] - sheet.frame[1] / 2) * scale, scale, onEnd: showNew });
+      play.el.classList.add('bha-evolve__pxfull');
+      pxPlay = play;
     });
   }
   if (pxCfg && cutFig) playEvolvePixel(app, cutFig, pxCfg, extra!.fromArt!, extra!.art!, timers.add, (p) => { pxPlay = p; }, () => {
@@ -497,6 +541,8 @@ function playEvolvePixel(
     const play = playPixelFx(host, sheet, { x: host.clientWidth / 2, y: host.clientHeight / 2, scale });
     play.el.classList.add('bha-evolve__px');
     onPlay(play);
+    // 진화 전 모습은 해방 동작으로 (사용자 2026-11-30 "진화하기 전에도 그 해방 모션 보여주면서 애니 띄우고") — 해방1 이 없는 몸은 그대로 대기
+    for (const r of fig.querySelectorAll('.bha-hero')) animOf(r)?.play('release');
     const w = cfg.whiten;
     if (w && typeof white.animate === 'function') white.animate([{ opacity: 0 }, { opacity: 1 }], { delay: w[0], duration: Math.max(1, w[1] - w[0]), easing: 'ease-in', fill: 'forwards' });
     later(() => {

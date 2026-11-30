@@ -1107,8 +1107,16 @@
    "id": "custom/evolve-hollow"
   },
   {
+   "name": "evolve-hunter",
+   "id": "custom/evolve-hunter"
+  },
+  {
    "name": "evolve-shinigami",
    "id": "custom/evolve-shinigami"
+  },
+  {
+   "name": "evolve-void",
+   "id": "custom/evolve-void"
   },
   {
    "name": "hit-spark",

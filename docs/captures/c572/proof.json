@@ -1,0 +1,29 @@
+{
+  "shots": [
+    "01-normal-release.png",
+    "02-normal-hold.png",
+    "03-normal-result.png",
+    "void-1300.png",
+    "void-2500.png",
+    "hunter-1500.png",
+    "hunter-2400.png",
+    "hunter-3000.png",
+    "hunter-hold.png"
+  ],
+  "errors": [],
+  "checks": {
+    "normalHold": true,
+    "normalHint": "화면을 누르면 계속",
+    "normalResultHiddenWhileHold": true,
+    "normalStillHoldAfter5s": true,
+    "normalResultAfterTap": true,
+    "voidSheet": "evolve-void",
+    "voidModelHidden": 1,
+    "voidHold": true,
+    "voidModelShown": true,
+    "hunterSheet": "evolve-hunter",
+    "hunterModelHidden": 1,
+    "hunterHold": true,
+    "hunterModelShown": true
+  }
+}

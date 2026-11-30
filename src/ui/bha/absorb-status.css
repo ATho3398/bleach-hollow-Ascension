@@ -200,6 +200,13 @@
 .bha-evolve__fig-white > .bha-hero { height: 100%; aspect-ratio: 1; max-width: 100%; }
 .bha-evolve__fig-white .bha-hero__shadow { display: none; }
 .bha-evolve__px { z-index: 2; }
+/* 애니가 끝나면 새 진화체를 띄워 둔 채 화면을 눌러야 결과로 (사용자 2026-11-30) — 화면 전체가 누르는 자리, 아래 가운데 안내 한 줄 */
+.bha-evolve__tapgo { position: absolute; inset: 0; z-index: 4; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.bha-evolve__tapgo:focus-visible { outline: 2px solid var(--bha-focus); outline-offset: -4px; }
+.bha-evolve__taphint { position: absolute; left: 0; right: 0; bottom: var(--bha-sp-3); text-align: center; font-size: var(--bha-fs-sm); color: var(--bha-text-3); pointer-events: none; }
+/* 특수 진화(허무·사냥꾼 등): 시트가 화면을 덮는 동안 진화체는 숨김 */
+.bha-evolve__fig.is-hidden { visibility: hidden; }
+.bha-evolve__pxfull { z-index: 5; }
 .bha-evolvev2 .bha-evolve__lines { position: relative; z-index: 3; } /* 연출 글줄은 금·폭발 위에 (읽히게) */
 @keyframes bha-evo2-reveal { 0% { opacity: 0; filter: brightness(0); transform: scale(0.85); } 45% { opacity: 1; filter: brightness(0) drop-shadow(0 0 10px var(--bha-sp-hi)); } 100% { opacity: 1; filter: none; transform: scale(1); } }
 @keyframes bha-evo2-spark { 0% { opacity: 1; transform: scale(0.6); } 60% { opacity: 0.8; transform: scale(1.4); } 100% { opacity: 0; transform: scale(1.8); } }
