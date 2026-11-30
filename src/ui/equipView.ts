@@ -85,7 +85,7 @@ function wornItems(save: Pick<SaveData, 'shared'>, swap?: { slot: GearSlot; uid:
 /** 능력치 줄 값: 진화 능력치 + 장비 합계 (치명은 장비 몫만 %) */
 export function equipStats(save: SaveData, swap?: { slot: GearSlot; uid: string | null }): Record<StatId | 'crit', number> {
   const base = currentStats(save.evolution, save.factionId, statBonusOf(save).total);
-  const c = carryOfItems([...wornItems(save, swap), ...weaponCarryOf(save)]); // 고유 무기 몫 포함 (C.5WW)
+  const c = carryOfItems([...wornItems(save, swap), ...weaponCarryOf(save)]); // 고유 무기 몫 포함 (C.583)
   const out = { crit: c.crit } as Record<StatId | 'crit', number>;
   for (const k of STAT_IDS) out[k] = base[k] + (c.stats[k] ?? 0);
   return out;
@@ -177,12 +177,12 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
   });
 }
 
-/** 고유 무기 칸 그림 (C.5WW): 무기 종류 아이콘 (등급 색 없음 — 무기는 아이템이 아니다) */
+/** 고유 무기 칸 그림 (C.583): 무기 종류 아이콘 (등급 색 없음 — 무기는 아이템이 아니다) */
 function weaponArt(): HTMLElement {
   return iconArt(GEAR_KIND_ICONS.weapon);
 }
 
-/** 무기 능력 창 (GDD 9-1 v6.269, C.5WW — 사용자 "장비에서 무기는 누르면 능력 옵션으로 띄워라. 지금 진화체의 능력이 무기 능력인거지. 진화체 고유 능력은 특성인거고."):
+/** 무기 능력 창 (GDD 9-1 v6.269, C.583 — 사용자 "장비에서 무기는 누르면 능력 옵션으로 띄워라. 지금 진화체의 능력이 무기 능력인거지. 진화체 고유 능력은 특성인거고."):
  *  무기 능력 = 지금 진화체의 고유 능력·특수 블록·해방(8-7) · 무기 강화(골드 + 제련석, 실패 없음) · 각인 칸(박기·바꾸기·빼기). 원정 중에는 강화·각인 잠김 */
 export function openWeapon(faction: FactionConfig, save: SaveData, changed: () => void): void {
   const w = save.weapon;
@@ -231,7 +231,7 @@ export function openWeapon(faction: FactionConfig, save: SaveData, changed: () =
   });
 }
 
-/** 각인 칸 고르기 → 각인석 고르기 (C.5WW): 칸마다 지금 든 것, 고르면 가진 각인석 목록 + 빼기 */
+/** 각인 칸 고르기 → 각인석 고르기 (C.583): 칸마다 지금 든 것, 고르면 가진 각인석 목록 + 빼기 */
 function pickEngraveSlot(faction: FactionConfig, save: SaveData, changed: () => void): void {
   const w = save.weapon;
   pickDialog({
@@ -390,7 +390,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   // 장신구 3칸은 해방 클리어 후 (GDD 241-0 수정) — 잠긴 칸은 자물쇠, 누르면 언제 열리는지
   const accOpen = gateOpen(save, 'accessory');
   const slotBtn = (s: GearSlot): HTMLButtonElement => {
-    // 무기 칸 = 고유 무기 (GDD 9-1 v6.269, C.5WW): 아이템을 끼우지 않고, 누르면 무기 능력 창
+    // 무기 칸 = 고유 무기 (GDD 9-1 v6.269, C.583): 아이템을 끼우지 않고, 누르면 무기 능력 창
     if (!isGearItemKind(GEAR_SLOT_KIND[s])) {
       const wb = h('button', 'bha-eqslot bha-eqslot--weapon');
       wb.type = 'button';
@@ -483,7 +483,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   // 능력치 줄은 리디자인 v2(PROMPT 6절 S14)에서 뺐다 — 캐릭터 아래는 이름·단계만, 수치·비교 ▲▼ 는 칸·카드를 누른 상세 창(openGear 비교 줄)에서 본다
 
   // ── 오른쪽: 탭 · 바둑판 · 아래 줄 ──
-  const kindTabs: EquipTab[] = ['all', ...GEAR_ITEM_KINDS, 'pet']; // 무기 탭 없음 — 무기는 아이템이 아님 (C.5WW)
+  const kindTabs: EquipTab[] = ['all', ...GEAR_ITEM_KINDS, 'pet']; // 무기 탭 없음 — 무기는 아이템이 아님 (C.583)
   if (!kindTabs.includes(ui.tab)) ui.tab = 'all';
   const tabName = (t: EquipTab) => (t === 'all' ? '전체' : t === 'pet' ? '펫' : gearKindName(t, faction));
   const petIds = Object.keys(save.shared.pets.owned).filter((id) => faction.pets.includes(id)); // 이 종족 펫 목록 안에서만 (C.569)

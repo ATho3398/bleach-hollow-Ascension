@@ -1,0 +1,32 @@
+{
+  "shots": [
+    "restraint-800.png",
+    "restraint-2300.png",
+    "blood-800.png",
+    "blood-2300.png",
+    "complete-350.png",
+    "complete-1050.png",
+    "complete-1700.png",
+    "complete-2900.png",
+    "hunter-3080.png"
+  ],
+  "errors": [],
+  "checks": {
+    "restraintSheet": "evolve-restraint",
+    "restraintModelHidden": 1,
+    "restraintHold": true,
+    "restraintModelShown": true,
+    "bloodSheet": "evolve-blood",
+    "bloodModelHidden": 1,
+    "bloodHold": true,
+    "bloodModelShown": true,
+    "completeSheet": "evolve-complete",
+    "completeModelHidden": 1,
+    "completeHold": true,
+    "completeModelShown": true,
+    "hunterSheet": "evolve-hunter",
+    "hunterModelHidden": 1,
+    "hunterHold": true,
+    "hunterModelShown": true
+  }
+}

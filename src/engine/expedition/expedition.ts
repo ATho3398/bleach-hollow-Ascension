@@ -69,7 +69,7 @@ const SORTIE_SEED_SALT = 0x5047a11e;
 
 /** 장비 드롭 굴림 (GDD 91장 2번): 이긴 전투마다 (시드 ^ 이 값 ^ 전투 번호) — 원정 난수를 건드리지 않는다. gearDrops 가 아니면 굴리지 않는다 */
 const GEAR_SEED_SALT = 0x2f6b9d43;
-/** 각인석 드롭 굴림 (C.5WW): 장비 드롭과 다른 난수 */
+/** 각인석 드롭 굴림 (C.583): 장비 드롭과 다른 난수 */
 const ENGRAVE_SEED_SALT = 0x5a17c3e9;
 /** 영구 타일 굴림 전용 난수 (GDD 121장 4 ①): 원정 끝에 한 번 */
 const PERM_TILE_SEED_SALT = 0x3c6ef372;
@@ -369,7 +369,7 @@ export interface ExpeditionState extends RiskState {
   gearDrops?: boolean;
   /** 이 원정에서 나온 장비 (귀환 때 game.ts 가 보관함에 — 가득이면 골드로) */
   gearFinds?: { roll: GearRoll; lap: number; from: 'normal' | 'elite' | 'boss' }[];
-  /** 이 원정에서 나온 각인석 (GDD 9-1 v6.269, C.5WW): 귀환 때 game.ts 가 가방(shared.engraves)에 — 지고 와도 받는다. 옛 원정 저장엔 없음 */
+  /** 이 원정에서 나온 각인석 (GDD 9-1 v6.269, C.583): 귀환 때 game.ts 가 가방(shared.engraves)에 — 지고 와도 받는다. 옛 원정 저장엔 없음 */
   engraveFinds?: { stone: string; lap: number; from: 'normal' | 'elite' | 'boss' }[];
   /** 이 원정에서 나온 수련권 (GDD 216장 1, C.354): 강적·보스를 이긴 전투마다 굴림. 귀환 때 game.ts 가 수련권에 더하고 런 로그 trainingTickets 에 남긴다. 옛 원정 저장엔 없음 */
   ticketFinds?: { lap: number; from: 'elite' | 'boss'; enemyId: string }[];
@@ -1582,7 +1582,7 @@ function rollGearDrop(exp: ExpeditionState, from: 'normal' | 'elite' | 'boss'): 
   (exp.gearFinds ??= []).push({ roll, lap: exp.lap, from });
 }
 
-/** 각인석 드롭 굴림 (GDD 9-1 v6.269, C.5WW — provisional): gearDrops 일 때만, 이긴 강적·보스 전투마다 weapon.engraveDrop[상대] 확률(출정품 드롭 배율 포함),
+/** 각인석 드롭 굴림 (GDD 9-1 v6.269, C.583 — provisional): gearDrops 일 때만, 이긴 강적·보스 전투마다 weapon.engraveDrop[상대] 확률(출정품 드롭 배율 포함),
  *  등급 = gear.dropGrades[상대], 효과 고르게. 장비 드롭과 다른 난수(시드 ^ ENGRAVE_SEED_SALT ^ 전투 번호) */
 function rollEngraveDrop(exp: ExpeditionState, from: 'normal' | 'elite' | 'boss'): void {
   if (!exp.gearDrops || exp.tutorial) return;

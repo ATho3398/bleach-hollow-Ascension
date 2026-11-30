@@ -126,7 +126,7 @@ describe('세이브 형식 102 → 103: 옛 전설 변환', () => {
       equipped: { weapon: 'g1', armor: 'g2', shoes: null, acc1: 'g4', acc2: null, acc3: null }, nextId: 6,
     };
     migrateLegendGear(s);
-    // 무기는 형식 103 에서 영웅 무기 → (C.5WW 형식 104 가 판매가 골드로 바꾸고 sanitize 는 아이템이 아닌 종류를 버린다)
+    // 무기는 형식 103 에서 영웅 무기 → (C.583 형식 104 가 판매가 골드로 바꾸고 sanitize 는 아이템이 아닌 종류를 버린다)
     const w = (raw.shared.gear.items as Record<string, unknown>[])[0]!;
     expect(w).toMatchObject({ uid: 'g1', kind: 'weapon', grade: 'epic', plus: 3, star: 3 });
     expect(w.special).not.toBeNull();

@@ -89,7 +89,7 @@ describe('243장 2 상점 해금 판정', () => {
 });
 
 describe('243장 3 장비 해금 때 낡은 장비 3종', () => {
-  it('3단계에 닿는 순간 낡은 방어구·신발 노멀 1개씩 (종족 공통 이름 — C.5WW 낡은 무기 없음, 무기 = 고유 무기) · 런 로그 source unlock · 한 번만', () => {
+  it('3단계에 닿는 순간 낡은 방어구·신발 노멀 1개씩 (종족 공통 이름 — C.583 낡은 무기 없음, 무기 = 고유 무기) · 런 로그 source unlock · 한 번만', () => {
     expect(STARTER_GEAR.map((g) => g.name)).toEqual(['낡은 방어구', '낡은 신발']);
     for (const f of FACTIONS) {
       const s = newSaveData(f.id, 1);

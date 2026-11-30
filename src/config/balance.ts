@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 185; // C.5WW (GDD 9-1 v6.269 고유 무기 — provisional): provisional.weapon 신설(강화 0~10·제련석·각인 칸 3·각인석 값·드롭) · specialDungeon.daily.gear.kinds 에서 무기 뺌 · boss.refineEach(제련석) · wanderer 각인석 값
+export const BALANCE_VERSION = 186; // C.583 (GDD 9-1 v6.269 고유 무기 — provisional): provisional.weapon 신설(강화 0~10·제련석·각인 칸 3·각인석 값·드롭) · specialDungeon.daily.gear.kinds 에서 무기 뺌 · boss.refineEach(제련석) · wanderer 각인석 값
+// 이전: BALANCE_VERSION = 185; // C.582 (GDD 8-1 v6.266 노력치 초기화권·노력치 책, 사용자 2026-11-30 — 전부 provisional): provisional.evItems 신설(초기화권 −1 50골드·−10 400골드 · 책 한 권 +10 · 보스전 승리 책 12%·토벌전 승리 책 20%) + wanderer.items 'w-ev-book'(영웅, 1200골드 — 무작위 책 1권). 전투 수치 그대로
 // 이전: BALANCE_VERSION = 184; // C.576 (GDD 8-1 v6.265·v6.266 숨은 피해 성향, 사용자 2026-11-30 — provisional): provisional.foeLeaning 신설(보스전 6명·토벌전 끝 보스·탑 보스 층 성향과 공격·체력 배율, investShare 0.2) + foeLeaning.wall 유하바하 체력 ×60·공격 ×20(GDD 6-16 v6.268 지금 스펙으로 못 잡는 보스 — 최고 스펙 봇 0%)
 // 이전: BALANCE_VERSION = 183; // C.575 (GDD 8-1·11·7 v6.263 노력치 총력, 사용자 2026-11-30 "올맥스 말고 노력치 총력에 맞춰서 … 최대 한 5800정도" — provisional): stats.evCapTotal 4단계 472 → 3200(v6.266, 사용자 "3200으로 낮추고" — 처음 안 5800) · evCapPerStatFullFromTier 3(4단계 능력치 하나 = statMax − 종족값) · 4단계 흡수·수련 노력치 배율 = (총 상한 − 324) ÷ (400 × ★4 평균 5.0) 계산(3200 → ×1.438, '둘 다' 400번) · evoInvest.effortCapTotal 472(4단계 진화체 능력 effort 분모는 옛 상한 그대로)
 // 이전: BALANCE_VERSION = 182; // C.571 (GDD 8-8 v6.259, 사용자 2026-11-30 "그럼 취소 2번으로 해." — provisional): 허무형 hidden.void.cancels 3 → 2
@@ -539,6 +540,14 @@ export const BALANCE = {
      *   골드 던전 = 골드 gold.goldPerStar × ★ · 장비 던전 = gear.kinds 중 1개(등급표 gear.grades = provisional.gear.dropGrades 의 키) · 장신구 던전 = 장신구 1개(accessory.grades) · 장비 재료 던전 = 재료 22종 중 gearMat.count[★−1] 개(쓰임은 GDD 5절 U-21 [미정]).
      *  보스전 = 보스마다 주 boss.entries 회, 보상 = 재료 세 종 각 materialEach[★−1] + 골드. 입장 때 횟수 차감(실패도 차감).
      *  적 세기 = 탑처럼 ★ 배율(difficultyEnemyScale) × enemyScale — 기준 = 그 ★ 권장 단계(hpInAttacks 규칙) */
+    /** 노력치 초기화권·노력치 책 (GDD 8-1 v6.266, C.582 — 사용자 2026-11-30, 전부 provisional): 둥지(가방)에서만 쓴다.
+     *  resets = 초기화권 품목 id → 상점 기타 탭 값(골드)·한 장이 깎는 노력치(고른 능력치 하나, 0 아래로 안 감, 상한 밖 몫·계승분은 안 깎음).
+     *  bookEv = 책 한 권이 올리는 그 능력치 노력치(상한을 넘겨서는 안 오름). drops = 승리 보상에 책 1권이 붙을 확률(능력치는 무작위): bossRush 보스전 · raid 토벌전 */
+    evItems: {
+      resets: { 'ev-reset-1': { price: 50, step: 1 }, 'ev-reset-10': { price: 400, step: 10 } } as Record<string, { price: number; step: number }>,
+      bookEv: 10,
+      drops: { bossRush: 0.12, raid: 0.2 },
+    },
     /** 주요 콘텐츠 적의 숨은 피해 성향 (GDD 8-1 v6.265·v6.266, C.576 — 사용자 2026-11-30 "1번 변형으로 가자. … 방어력 최소 n 이상은 되야 무난하게 깨던가. … 근데 이건 써놓는거 아니다." ·
      *  "문턱은 막 너무 높게는 하지마" — 표·수치 전부 provisional, 화면·도감·도움말 어디에도 적지 않는다).
      *  kind = physical(물리 깡딜 → 방어) · special(특수 깡딜 → 정신력) · endurance(장기전 → 최대 체력). 받는 피해 식(적 공격 능력치 ÷ 내 방어 능력치)은 그대로 —
@@ -597,9 +606,9 @@ export const BALANCE = {
         material: [3, 5, 8, 12] as readonly number[],
         goldPerStar: 30,
         gold: { goldPerStar: 150 },
-        gear: { kinds: ['armor', 'shoes'] as readonly ('armor' | 'shoes')[], grades: 'elite' }, // C.5WW (GDD 9-1 v6.269): 무기는 아이템이 아님 — 옛 ['weapon', 'armor', 'shoes']
+        gear: { kinds: ['armor', 'shoes'] as readonly ('armor' | 'shoes')[], grades: 'elite' }, // C.583 (GDD 9-1 v6.269): 무기는 아이템이 아님 — 옛 ['weapon', 'armor', 'shoes']
         accessory: { grades: 'elite' },
-        gearMat: { count: [2, 3, 5, 7] as readonly number[] }, // C.5WW (GDD 9-1 v6.269): 장비 재료 던전 보상 = 제련석 n개(옛 재료 22종 무작위 n개)
+        gearMat: { count: [2, 3, 5, 7] as readonly number[] }, // C.583 (GDD 9-1 v6.269): 장비 재료 던전 보상 = 제련석 n개(옛 재료 22종 무작위 n개)
       },
       /** 토벌전 (C.566, GDD 6-16 v6.246 — provisional): 보상 = 보스전 보상 × rewardMult + 장비 1개(등급표 = gear.dropGrades[gearGrades], ★ = 고른 ★) */
       raid: { rewardMult: 1.5, gearGrades: 'boss' },
@@ -608,7 +617,7 @@ export const BALANCE = {
         // 이전(C.427): ownerBoss 'forest-lord' · ownerScale 1.2 (탑의 주인 다시 싸우기) — C.565 에 보스전 목록에서 빠짐. 보스마다 추가 배율은 data/bossRush scale
         materialEach: [2, 3, 5, 7] as readonly number[],
         goldPerStar: 60,
-        /** 제련석 (C.5WW, GDD 9-1 v6.269 — provisional): 보스전 ★ 별 개수. 토벌전 = × raid.rewardMult */
+        /** 제련석 (C.583, GDD 9-1 v6.269 — provisional): 보스전 ★ 별 개수. 토벌전 = × raid.rewardMult */
         refineEach: [1, 2, 3, 4] as readonly number[],
       },
     },
@@ -1483,7 +1492,7 @@ export const BALANCE = {
         'w-gear-rare': { price: 300, amount: 1 },
         'w-gear-epic': { price: 700, amount: 1 },
         'w-gear-legend': { price: 1500, amount: 1 },
-        // 각인석 (C.5WW, GDD 9-1 v6.269 — provisional): 품목 등급 = 각인석 등급, 효과 무작위 1개 → 가방(무기 각인 칸에 박는다)
+        // 각인석 (C.583, GDD 9-1 v6.269 — provisional): 품목 등급 = 각인석 등급, 효과 무작위 1개 → 가방(무기 각인 칸에 박는다)
         'w-engrave-rare': { price: 400, amount: 1 },
         'w-engrave-epic': { price: 900, amount: 1 },
         'w-engrave-legend': { price: 1800, amount: 1 },
@@ -1491,6 +1500,7 @@ export const BALANCE = {
         'w-hg-soul': { price: 150, amount: 20 },
         'w-hg-shard': { price: 150, amount: 20 },
         'w-hg-essence': { price: 150, amount: 20 },
+        'w-ev-book': { price: 1200, amount: 1 }, // C.582 노력치 책 무작위 1권 (GDD 8-1 v6.266 '우라하라 상점(비쌈)')
       } as Record<string, { price: number; amount: number }>,
     },
     /** 대기 모드 = 방치 자동 모험 (GDD 85장 6번, C.140 provisional — 사용자 "24시간 내내 모험 돌릴 때 뜨는 템과 xp 스텟 등등의 n%만큼만", n·기준량은 코드 판단).
@@ -1557,7 +1567,7 @@ export const BALANCE = {
       cap: 40,
       refLoadout: { grade: 'rare', plus: 2 },
     },
-    /** 고유 무기 (C.5WW, GDD 9-1 v6.269 사용자 2026-11-30 "무기는 각 고유 무기 들고있는거고 … 붕옥처럼 무기만 따로 강화" — 수치 전부 provisional):
+    /** 고유 무기 (C.583, GDD 9-1 v6.269 사용자 2026-11-30 "무기는 각 고유 무기 들고있는거고 … 붕옥처럼 무기만 따로 강화" — 수치 전부 provisional):
      *  무기 칸 = 아이템이 아니라 그 트랙 캐릭터의 고유 무기. 강화 단계 0~maxLevel(실패 없음), 비용 = 골드 goldPer × 다음 단계 + 제련석 stonesPer × 다음 단계.
      *  단계마다 무기 능력치 줄(옛 무기 힘/지능 줄 자리) = round(그 단계 기준 능력치 × statPerLevel × 단계) — 진화체 타입 물리 = 힘, 특수 = 지능, 혼합(타입 없음 포함) = 반씩.
      *  refLevel = balance:check '그 단계 평균 장비' 참고 줄의 무기 몫(옛 무기 레어 +2 = 0.09 × 1.2 = 0.108 ≈ 0.018 × 6).

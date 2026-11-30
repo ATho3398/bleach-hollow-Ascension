@@ -469,7 +469,7 @@ export interface SpecialRunRecord {
   materials: Record<string, number>;
   /** 받은 장비 (C.564 장비·장신구 던전, 선택): 종류·등급·★·가득이라 바로 판 골드 */
   gear?: { kind: string; grade: string; star: number; sold: number; legend?: string }[];
-  /** 받은 제련석 (C.5WW, GDD 9-1 v6.269 — 장비 재료 던전·보스전·토벌전, 선택) */
+  /** 받은 제련석 (C.583, GDD 9-1 v6.269 — 장비 재료 던전·보스전·토벌전, 선택) */
   refine?: number;
   /** 받은 보관함 물건 (C.564 장비 재료 던전, 선택): id → 개수 */
   items?: Record<string, number>;
@@ -521,7 +521,14 @@ export type KitShardRecord =
   | { at: number; kind: 'gain'; runId: number; amount: number }
   | { at: number; kind: 'upgrade'; blockId: string; level: number; cost: number };
 
+/** 노력치 품목 기록 (GDD 8-1 v6.266, C.582): 쓸 때 한 건(쓴 품목·능력치·개수·바뀐 노력치 부호 있음·쓰기 전 노력치) · 얻을 때 한 건(보스전·토벌전 보상·우라하라 — 상점 구매는 shopPurchases) */
+export type EvItemRecord =
+  | { at: number; factionId: string; kind: 'use'; itemId: string; stat: string; count: number; delta: number; before: number }
+  | { at: number; factionId: string; kind: 'gain'; itemId: string; source: 'bossRush' | 'raid' | 'wanderer'; count: number };
+
 export interface RunLog {
+  /** 노력치 초기화권·책 사용·얻음 기록 (GDD 8-1 v6.266, C.582). 선택 필드 — 없으면 없음(옛 세이브 그대로) */
+  evItems?: EvItemRecord[];
   /** 초월 조각 얻음·전용 블록 강화 기록 (GDD 12-4 v6.048, 형식 85). 캐릭터 트랙·없으면 없음 */
   kitShards?: KitShardRecord[];
   /** 초월자 트랙이면 시작 기록 (GDD 12-4 v6.028, 형식 82). 캐릭터 트랙은 없음 */
@@ -573,7 +580,7 @@ export interface RunLog {
   pets: PetRecord[];
   /** 장비 기록 (C.150, 세이브 형식 44, GDD 91장 8번): 얻음·장착·해제·강화·판매 */
   gear: GearRecord[];
-  /** 고유 무기 기록 (C.5WW, 세이브 형식 104, GDD 9-1 v6.269): 강화·각인 박기/빼기·각인석 얻음·제련석 얻음 */
+  /** 고유 무기 기록 (C.583, 세이브 형식 104, GDD 9-1 v6.269): 강화·각인 박기/빼기·각인석 얻음·제련석 얻음 */
   weapon: WeaponRecord[];
   /** 홈 회복 기록 (C.198, 세이브 형식 55, GDD 123장 4·9장): 온천에 있다 나옴(들어간 시각·분·체력·배부름·나온 까닭)·체력 포션 */
   homeHeals: HomeHealRecord[];
@@ -700,7 +707,7 @@ export interface GearRecord {
   lap?: number;
 }
 
-/** 고유 무기 기록 1건 (C.5WW, GDD 9-1 v6.269): enhance = 강화(level = 오른 뒤 단계, gold·stones = 쓴 골드·제련석) · engrave/unengrave = 각인 칸 slot 에 각인석 stone 박기/빼기 ·
+/** 고유 무기 기록 1건 (C.583, GDD 9-1 v6.269): enhance = 강화(level = 오른 뒤 단계, gold·stones = 쓴 골드·제련석) · engrave/unengrave = 각인 칸 slot 에 각인석 stone 박기/빼기 ·
  *  stone = 각인석 얻음(source drop/wanderer/test, from = 드롭한 상대 등급) · refine = 제련석 얻음(amount, source daily/boss/raid/wanderer/test) */
 export interface WeaponRecord {
   at: number;

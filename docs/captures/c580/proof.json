@@ -1,0 +1,15 @@
+{
+  "shots": [
+    "restraint-600.png",
+    "restraint-1300.png",
+    "restraint-2000.png",
+    "restraint-2700.png"
+  ],
+  "errors": [],
+  "checks": {
+    "restraintSheet": "evolve-restraint",
+    "restraintModelHidden": 1,
+    "restraintHold": true,
+    "restraintModelShown": true
+  }
+}

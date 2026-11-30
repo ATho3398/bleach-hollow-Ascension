@@ -341,7 +341,7 @@ export function applyGearToParams(params: Partial<CombatParams>, carry: GearCarr
 }
 
 /** 그 단계 평균 장비 (balance:check 참고 줄, GDD 91장 7번 → 241-D 2 장신구 3칸): 아이템 5칸 refLoadout 등급·강화, ★ = 권장(단계 + 1). 장신구 = 정신력 + 치명. 특수 효과 없음(레어).
- *  무기 칸 = 고유 무기 강화 weapon.refLevel 단계의 힘 줄(GDD 9-1 v6.269, C.5WW — 옛 무기 레어 +2 힘 줄과 같은 몫) */
+ *  무기 칸 = 고유 무기 강화 weapon.refLevel 단계의 힘 줄(GDD 9-1 v6.269, C.583 — 옛 무기 레어 +2 힘 줄과 같은 몫) */
 export function referenceLoadout(tierIndex: number): GearCarry {
   const star = Math.min(STAR_MAX, tierIndex + 1);
   const grade = GX.refLoadout.grade as GearGrade;

@@ -72,7 +72,7 @@ export function gearKindAllowed(kind: GearKind, factionId: string): boolean {
   return !f || f.length === 0 || f.includes(factionId);
 }
 export const GEAR_SPECIALS: readonly GearSpecialDef[] = P.specials;
-/** 아이템인 장비 종류 (GDD 9-1 v6.269, C.5WW): 무기는 아이템이 아니라 그 캐릭터의 고유 무기(무기 칸 = 무기 능력 창) — gear.json kinds item: false.
+/** 아이템인 장비 종류 (GDD 9-1 v6.269, C.583): 무기는 아이템이 아니라 그 캐릭터의 고유 무기(무기 칸 = 무기 능력 창) — gear.json kinds item: false.
  *  굴림·상점·드롭·보관함·테스트 아이템 생성은 이 목록만 */
 export const GEAR_ITEM_KINDS: readonly GearKind[] = P.itemKinds;
 export const isGearItemKind = (k: unknown): k is GearKind => (GEAR_ITEM_KINDS as readonly unknown[]).includes(k);

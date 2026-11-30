@@ -18,13 +18,13 @@ const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 describe('112장 3 장비 전부', () => {
   it('품목 = 종류 + 종류 × 특수 효과 전부, 전부 한 개씩 = 종류마다·특수 효과마다 한 번', () => {
-    expect(testGearIds().length).toBe(GEAR_ITEM_KINDS.length * (1 + GEAR_SPECIALS.length) + GEAR_LEGENDS.length); // C.578 전설 이름 장비 · C.5WW 무기는 아이템이 아님
+    expect(testGearIds().length).toBe(GEAR_ITEM_KINDS.length * (1 + GEAR_SPECIALS.length) + GEAR_LEGENDS.length); // C.578 전설 이름 장비 · C.583 무기는 아이템이 아님
     expect(testItemIds('gear')).toEqual(testGearIds());
     for (const id of testGearIds()) expect(parseTestGearId(id)).not.toBeNull();
     expect(parseTestGearId('nope')).toBeNull();
     expect(parseTestGearId('weapon:nope')).toBeNull();
     const all = testGearAllIds().map((id) => parseTestGearId(id)!);
-    expect(new Set(all.map((g) => g.kind))).toEqual(new Set(GEAR_ITEM_KINDS)); // C.5WW: 무기는 아이템이 아님
+    expect(new Set(all.map((g) => g.kind))).toEqual(new Set(GEAR_ITEM_KINDS)); // C.583: 무기는 아이템이 아님
     expect(parseTestGearId('weapon')).toBeNull();
     expect(new Set(all.filter((g) => g.special).map((g) => g.special))).toEqual(new Set(GEAR_SPECIALS.map((s) => s.id)));
   });

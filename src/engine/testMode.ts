@@ -738,7 +738,7 @@ function addCapped(sh: SaveData['shared'], key: 'rerollTickets', n: number, cap:
 /** 장비 품목 id: 종류만 = "weapon"(영웅이면 특수 효과 무작위, 전설이면 그 종류 이름 장비 무작위 — 무기는 이름 장비가 있는 종류로) · 특수 효과 지정 = "weapon:sp-shield"
  *  · 전설 이름 장비 = "legend:lg-ouken" (GDD 9-1 v6.268 — 등급은 늘 전설) */
 export function testGearIds(): string[] {
-  return [...GEAR_ITEM_KINDS, ...GEAR_LEGENDS.map((l) => `legend:${l.id}`), ...GEAR_ITEM_KINDS.flatMap((k) => GEAR_SPECIALS.map((sp) => `${k}:${sp.id}`))]; // 무기는 아이템이 아님 (C.5WW)
+  return [...GEAR_ITEM_KINDS, ...GEAR_LEGENDS.map((l) => `legend:${l.id}`), ...GEAR_ITEM_KINDS.flatMap((k) => GEAR_SPECIALS.map((sp) => `${k}:${sp.id}`))]; // 무기는 아이템이 아님 (C.583)
 }
 
 export function parseTestGearId(id: string): { kind: GearKind; special: string | null; legend?: string } | null {

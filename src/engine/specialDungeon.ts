@@ -257,7 +257,7 @@ export interface BossRushReward {
   /** 재료 세 종 각각 */
   each: number;
   gold: number;
-  /** 제련석 (C.5WW, GDD 9-1 v6.269 — provisional) */
+  /** 제련석 (C.583, GDD 9-1 v6.269 — provisional) */
   refine: number;
 }
 

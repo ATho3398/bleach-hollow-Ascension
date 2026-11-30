@@ -18,6 +18,8 @@ import {
 import { BALANCE } from '../config/balance';
 import { featureUnlocked, unlockWhenText } from '../engine/unlocks';
 import { getMaterial } from '../data/materials';
+import { isEvItem } from '../engine/evItems';
+import { evItemName } from '../inventory';
 import { GEAR_GRADE_NAMES, getGearLegend, type GearGrade, type GearKind } from '../data/gear';
 import { gearKindName } from '../inventory';
 import { fixParticles } from '../engine/josa';
@@ -79,7 +81,7 @@ export function dailyName(faction: FactionConfig, id: DailyDungeonId): string {
 /** 요일던전 목록 작은 글씨: 무엇이 나오나 */
 export function dailySub(faction: FactionConfig, id: DailyDungeonId): string {
   if (isHogyokuDungeon(id)) return HOGYOKU_MATERIAL_NAMES[id];
-  return id === 'gold' ? '골드' : id === 'gear' ? '장비' : id === 'accessory' ? '장신구' : faction.refineStoneName; // 장비 재료 던전 = 제련석 (C.5WW)
+  return id === 'gold' ? '골드' : id === 'gear' ? '장비' : id === 'accessory' ? '장신구' : faction.refineStoneName; // 장비 재료 던전 = 제련석 (C.583)
 }
 
 const DAILY_ICONS: Record<DailyDungeonId, string> = { soul: 'i-rare', shard: 'i-rare', essence: 'i-rare', gold: 'i-sp', gear: 'i-attack', accessory: 'i-special', gearMat: 'i-shelf' };
@@ -90,7 +92,7 @@ export function dailyRewardText(faction: FactionConfig, id: DailyDungeonId, star
   const parts: string[] = [];
   if (r.hogyoku) parts.push(`${HOGYOKU_MATERIAL_NAMES[r.hogyoku.track]} ${r.hogyoku.amount}`);
   if (r.gear) parts.push(`${r.gear.kinds.length === 1 ? gearKindName(r.gear.kinds[0] as GearKind, faction) : '장비'} 1개(${difficultyText(faction, star)} · 등급 무작위)`);
-  if (r.gearMats > 0) parts.push(`${faction.refineStoneName} ${r.gearMats}개`); // 제련석 (C.5WW, GDD 9-1 v6.269)
+  if (r.gearMats > 0) parts.push(`${faction.refineStoneName} ${r.gearMats}개`); // 제련석 (C.583, GDD 9-1 v6.269)
   if (r.gold > 0) parts.push(`골드 ${r.gold}`);
   return parts.join(' · ');
 }
@@ -286,7 +288,7 @@ export interface SpecialRunView {
 export function specialRewardText(res: SpecialOutcome, faction: FactionConfig): string {
   const parts = Object.entries(res.materials).filter(([, n]) => (n ?? 0) > 0).map(([t, n]) => `${HOGYOKU_MATERIAL_NAMES[t as HogyokuTrackId]} +${n}`);
   for (const g of res.gear) parts.push(`${(g.legend ? getGearLegend(g.legend)?.name : undefined) ?? `${GEAR_GRADE_NAMES[g.grade as GearGrade]} ${gearKindName(g.kind as GearKind, faction)}`}${g.sold > 0 ? `(가방이 가득 — 골드 +${g.sold})` : ''}`);
-  for (const [id, n] of Object.entries(res.items)) parts.push(`${getMaterial(id)?.name ?? id} +${n}`);
+  for (const [id, n] of Object.entries(res.items)) parts.push(`${getMaterial(id)?.name ?? (isEvItem(id) ? evItemName(id, faction) : id)} +${n}`);
   if (res.refine > 0) parts.push(`${faction.refineStoneName} +${res.refine}`);
   if (res.gold > 0) parts.push(`골드 +${res.gold}`);
   return parts.join(' · ') || '없음';

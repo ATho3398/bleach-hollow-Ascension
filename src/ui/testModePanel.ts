@@ -381,7 +381,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       if (g.legend) return { label: `${getGearLegend(g.legend)?.name ?? g.legend} (${kindName})`, group: '전설 이름 장비' }; // GDD 9-1 v6.268
       return { label: g.special ? `${kindName} · ${specialShort(g.special)}` : `${kindName} (영웅 특수 효과·전설 이름 장비 무작위)`, group: kindName };
     }
-    if (kind === 'engrave') return { label: `${engraveName(id, faction)} (${engraveGradeName(id)})`, group: engraveGradeName(id) }; // 각인석 (C.5WW)
+    if (kind === 'engrave') return { label: `${engraveName(id, faction)} (${engraveGradeName(id)})`, group: engraveGradeName(id) }; // 각인석 (C.583)
     if (kind === 'wanderer') {
       const w = getWandererItem(id);
       return { label: w?.name ?? id, group: w ? WANDERER_GRADE_NAMES[w.grade] : undefined };

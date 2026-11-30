@@ -1,12 +1,12 @@
-// C.5WW proof (GDD 9-1 v6.269 무기 = 고유 무기): 1배 844×390.
+// C.583 proof (GDD 9-1 v6.269 무기 = 고유 무기): 1배 844×390.
 // 01 가방 장비 탭 — 무기 칸 = 고유 무기(참백도 +6, 무기 탭 없음) · 02 무기 능력 창(고유 능력·특수 블록·해방 = 무기 능력 · 강화 · 각인 칸) · 03 각인석 고르기
-// 실행: node scripts/c5WW-proof.cjs [저장 폴더]
+// 실행: node scripts/c583-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
 
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c5WW'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c583'));
 const PC = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
