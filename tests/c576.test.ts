@@ -12,8 +12,10 @@ import { towerFloor } from '../src/engine/tower';
 const FL = BALANCE.provisional.foeLeaning;
 
 describe('표 (provisional)', () => {
-  it('보스전 6명 모두 · 토벌전 작전 끝 보스 모두(장기전) · 탑 보스 층 10~50 — 사용자 예시: 뱌쿠야·긴죠 물리, 우르키오라·아이젠 특수, 유하바하·토벌전 장기전', () => {
-    for (const b of BOSS_RUSH) expect(bossRushLeaning(b.id), b.id).not.toBeNull();
+  it('보스전 그랜드 피셔 뺀 5명 · 토벌전 작전 끝 보스 모두(장기전) · 탑 보스 층 10~50 — 사용자 예시: 뱌쿠야·긴죠 물리, 우르키오라·아이젠 특수, 유하바하·토벌전 장기전', () => {
+    // C.582 후속 (GDD 8-1 v6.272, 사용자 "그랜드피셔는 그렇게 해"): 입문 보스 그랜드 피셔는 성향 없음 — 옛: 보스전 6명 모두 not.toBeNull()
+    for (const b of BOSS_RUSH.filter((x) => x.id !== 'br-grand-fisher')) expect(bossRushLeaning(b.id), b.id).not.toBeNull();
+    expect(bossRushLeaning('br-grand-fisher')).toBeNull();
     expect(bossRushLeaning('br-byakuya')?.kind).toBe('physical');
     expect(bossRushLeaning('br-ginjo')?.kind).toBe('physical');
     expect(bossRushLeaning('br-ulquiorra')?.kind).toBe('special');

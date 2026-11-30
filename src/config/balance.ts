@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 186; // C.583 (GDD 9-1 v6.269 고유 무기 — provisional): provisional.weapon 신설(강화 0~10·제련석·각인 칸 3·각인석 값·드롭) · specialDungeon.daily.gear.kinds 에서 무기 뺌 · boss.refineEach(제련석) · wanderer 각인석 값
+export const BALANCE_VERSION = 187; // C.583 (GDD 9-1 v6.269 고유 무기 — provisional): provisional.weapon 신설(강화 0~10·제련석·각인 칸 3·각인석 값·드롭) · specialDungeon.daily.gear.kinds 에서 무기 뺌 · boss.refineEach(제련석) · wanderer 각인석 값
+// 이전: BALANCE_VERSION = 186; // C.582 후속 (GDD 8-1 v6.272, 사용자 2026-11-30 "그랜드피셔는 그렇게 해" — provisional): foeLeaning.bossRush 에서 그랜드 피셔(장기전 체력 ×1.2·공격 ×1.6) 삭제 — 보스전 입문 보스는 숨은 피해 성향 없음(옛 승률대로)
 // 이전: BALANCE_VERSION = 185; // C.582 (GDD 8-1 v6.266 노력치 초기화권·노력치 책, 사용자 2026-11-30 — 전부 provisional): provisional.evItems 신설(초기화권 −1 50골드·−10 400골드 · 책 한 권 +10 · 보스전 승리 책 12%·토벌전 승리 책 20%) + wanderer.items 'w-ev-book'(영웅, 1200골드 — 무작위 책 1권). 전투 수치 그대로
 // 이전: BALANCE_VERSION = 184; // C.576 (GDD 8-1 v6.265·v6.266 숨은 피해 성향, 사용자 2026-11-30 — provisional): provisional.foeLeaning 신설(보스전 6명·토벌전 끝 보스·탑 보스 층 성향과 공격·체력 배율, investShare 0.2) + foeLeaning.wall 유하바하 체력 ×60·공격 ×20(GDD 6-16 v6.268 지금 스펙으로 못 잡는 보스 — 최고 스펙 봇 0%)
 // 이전: BALANCE_VERSION = 183; // C.575 (GDD 8-1·11·7 v6.263 노력치 총력, 사용자 2026-11-30 "올맥스 말고 노력치 총력에 맞춰서 … 최대 한 5800정도" — provisional): stats.evCapTotal 4단계 472 → 3200(v6.266, 사용자 "3200으로 낮추고" — 처음 안 5800) · evCapPerStatFullFromTier 3(4단계 능력치 하나 = statMax − 종족값) · 4단계 흡수·수련 노력치 배율 = (총 상한 − 324) ÷ (400 × ★4 평균 5.0) 계산(3200 → ×1.438, '둘 다' 400번) · evoInvest.effortCapTotal 472(4단계 진화체 능력 effort 분모는 옛 상한 그대로)
@@ -557,7 +558,7 @@ export const BALANCE = {
       investShare: 0.2,
       /** 보스전 보스 (data/bossRush id) */
       bossRush: {
-        'br-grand-fisher': { kind: 'endurance', hp: 1.2, attack: 1.6 },
+        // 'br-grand-fisher' 없음 — 입문 보스는 성향 해제(GDD 8-1 v6.272, 사용자 2026-11-30 "그랜드피셔는 그렇게 해", C.582): 옛 승률대로
         'br-byakuya': { kind: 'physical', attack: 1.3 },
         'br-ulquiorra': { kind: 'special', attack: 1 },
         'br-aizen': { kind: 'special', attack: 1 },
