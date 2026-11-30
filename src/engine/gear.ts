@@ -140,7 +140,7 @@ export function legendRoll(def: GearLegendDef, star: number): GearRoll {
   return { kind: def.kind, grade: 'legendary', star: st, stats, special: null, legend: def.id };
 }
 
-/** 전설이 뽑혔을 때 (GDD 9-1 v6.268): 종류에 이름 장비가 있으면 그 중 무작위, 없으면(무기·신발) 종류를 이름 장비가 있는 종류 중에서 다시 뽑는다(provisional) */
+/** 전설이 뽑혔을 때 (GDD 9-1 v6.268·v6.269): 그 종류의 이름 장비 중 무작위. 이름 장비가 없는 종류(무기 — 고유 무기 개편 전까지 남은 무기 아이템)면 이름 장비가 있는 종류 중에서 다시 뽑는다(provisional) */
 export function pickLegend(kind: GearKind | undefined, rand: () => number): GearLegendDef | null {
   if (GEAR_LEGEND_KINDS.length === 0) return null;
   const k = kind && legendsOfKind(kind).length > 0 ? kind : pickOf(GEAR_LEGEND_KINDS, rand);
@@ -175,7 +175,7 @@ export function rollGear(o: { kind?: GearKind; grade: GearGrade; star: number; l
 }
 
 /** 옛 전설(이름 없는 '전설 + 종류', GDD 9-1 v6.268 이전) 한 개를 새 규칙으로 바꾼다 (세이브 형식 102 → 103 · 원정 중간 저장 드롭도).
- *  같은 종류 이름 장비가 있으면 그 중 무작위(능력치 줄은 그 이름 장비 것으로 다시 — ★ 그대로), 없으면(무기·신발) 같은 종류 영웅으로 다시 굴림(provisional).
+ *  같은 종류 이름 장비가 있으면 그 중 무작위(능력치 줄은 그 이름 장비 것으로 다시 — ★ 그대로), 없으면(무기) 같은 종류 영웅으로 다시 굴림(provisional — 무기 아이템 → 골드는 고유 무기 개편 때).
  *  uid·강화(plus)·얻은 때·착용 칸은 손대지 않는다. 바꿨으면 true. 이미 이름 장비이거나 전설이 아니면 그대로 */
 export function convertOldLegendary(rec: Record<string, unknown>, rand: () => number): boolean {
   if (rec.grade !== 'legendary' || !isGearKind(rec.kind)) return false;

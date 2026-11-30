@@ -18,7 +18,7 @@ const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 describe('112장 3 장비 전부', () => {
   it('품목 = 종류 + 종류 × 특수 효과 전부, 전부 한 개씩 = 종류마다·특수 효과마다 한 번', () => {
-    expect(testGearIds().length).toBe(GEAR_KINDS.length * (1 + GEAR_SPECIALS.length) + GEAR_LEGENDS.length); // C.5NN 전설 이름 장비
+    expect(testGearIds().length).toBe(GEAR_KINDS.length * (1 + GEAR_SPECIALS.length) + GEAR_LEGENDS.length); // C.577 전설 이름 장비
     expect(testItemIds('gear')).toEqual(testGearIds());
     for (const id of testGearIds()) expect(parseTestGearId(id)).not.toBeNull();
     expect(parseTestGearId('nope')).toBeNull();
@@ -31,7 +31,7 @@ describe('112장 3 장비 전부', () => {
     const s = newTestSave(fid);
     s.shared.gear = { ...s.shared.gear, items: [], equipped: { weapon: null, armor: null, shoes: null, acc1: null, acc2: null, acc3: null } };
     expect(testGearGrade('armor:sp-shield', 'normal')).toBe('epic');
-    expect(testGearGrade('armor:sp-shield', 'legendary')).toBe('epic'); // C.5NN: 특수 효과는 영웅만
+    expect(testGearGrade('armor:sp-shield', 'legendary')).toBe('epic'); // C.577: 특수 효과는 영웅만
     expect(testGearGrade('armor', 'rare')).toBe('rare');
     expect(createTestItem(s, { kind: 'gear', id: 'armor:sp-shield', count: 1, grade: 'rare', plus: 2 }, 1, rnd)).toBe(1);
     const it = s.shared.gear.items.at(-1)!;

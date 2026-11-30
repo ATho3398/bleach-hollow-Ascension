@@ -1,12 +1,12 @@
-// C.5NN proof (GDD 9-1 v6.268 전설 = 이름 있는 장비만): 1배 844×390.
-// 01 가방 장비 탭 — 전설 이름 장비 카드(왕건 +3·견성겸·사신대행증 …, 전설 색 테두리) · 02 전설 상세 창 '능력: 능력 준비 중' · 03 우라하라 창 전설 장비 품목 설명
-// 실행: node scripts/c5NN-proof.cjs [저장 폴더]
+// C.577 proof (GDD 9-1 v6.268 전설 = 이름 있는 장비만): 1배 844×390.
+// 01 가방 장비 탭 — 전설 이름 장비 카드(왕건 +3·견성겸·사신대행증·은밀기동 각반 …, 전설 색 테두리) · 02 전설 상세 창 '능력: 능력 준비 중' · 03 우라하라 창 전설 장비 품목 설명
+// 실행: node scripts/c577-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
 
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c5NN'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c577'));
 const PC = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -39,7 +39,8 @@ async function seed(page, url) {
     add('lg-reiatsu-cloak', 1);
     const ks = add('lg-kenseikan', 0);
     add('lg-substitute-badge', 2);
-    add('lg-hair-bells', 0);
+    add('lg-onmitsu-gaiters', 1);
+    add('lg-espada-robe', 0);
     add('lg-chinei-yaku', 0);
     gear.grantGear(s.shared.gear, gear.rollGear({ kind: 'weapon', grade: 'epic', star: 3 }, Math.random), now);
     gear.equipGear(s.shared.gear, ouken.uid);

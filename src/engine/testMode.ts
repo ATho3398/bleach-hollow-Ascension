@@ -726,7 +726,7 @@ function addCapped(sh: SaveData['shared'], key: 'rerollTickets', n: number, cap:
 
 // ── 장비 전부 (GDD 112장 3): 종류(gear.json kinds) × 특수 효과(specials) — 상점(노말 종류별)·우라하라(레어~전설 무작위 종류) 장비도 이 조합 안에 든다 ──
 
-/** 장비 품목 id: 종류만 = "weapon"(영웅이면 특수 효과 무작위, 전설이면 그 종류 이름 장비 무작위 — 무기·신발은 방어구·장신구로) · 특수 효과 지정 = "weapon:sp-shield"
+/** 장비 품목 id: 종류만 = "weapon"(영웅이면 특수 효과 무작위, 전설이면 그 종류 이름 장비 무작위 — 무기는 이름 장비가 있는 종류로) · 특수 효과 지정 = "weapon:sp-shield"
  *  · 전설 이름 장비 = "legend:lg-ouken" (GDD 9-1 v6.268 — 등급은 늘 전설) */
 export function testGearIds(): string[] {
   return [...GEAR_KINDS, ...GEAR_LEGENDS.map((l) => `legend:${l.id}`), ...GEAR_KINDS.flatMap((k) => GEAR_SPECIALS.map((sp) => `${k}:${sp.id}`))];

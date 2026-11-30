@@ -100,11 +100,11 @@ if (new Set(GEAR_LEGENDS.map((l) => l.id)).size !== GEAR_LEGENDS.length) throw n
 export function getGearLegend(id: string): GearLegendDef | undefined {
   return GEAR_LEGENDS.find((l) => l.id === id);
 }
-/** 이 종류의 전설(이름 장비) 목록 — 무기([미정])·신발은 비어 있다 */
+/** 이 종류의 전설(이름 장비) 목록 — 무기는 비어 있다(무기는 고유 무기, GDD 9-1 v6.269) */
 export function legendsOfKind(kind: GearKind): readonly GearLegendDef[] {
   return GEAR_LEGENDS.filter((l) => l.kind === kind);
 }
-/** 전설이 있는 종류 (전설이 뽑혔는데 종류에 이름 장비가 없으면 이 중에서 다시 뽑는다 — provisional) */
+/** 전설이 있는 종류 (전설이 뽑혔는데 종류에 이름 장비가 없으면(무기) 이 중에서 다시 뽑는다 — provisional) */
 export const GEAR_LEGEND_KINDS: readonly GearKind[] = GEAR_KINDS.filter((k) => legendsOfKind(k).length > 0);
 
 export function getGearSpecial(id: string): GearSpecialDef | undefined {

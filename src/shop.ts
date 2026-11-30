@@ -463,7 +463,7 @@ export function wandererEffect(itemId: string, faction: FactionConfig): string {
     case 'hpPotion': return `${battleItemText(itemId)} · 모험 걷기 중 [가방]·전투 [소모품]에서 쓴다`;
     case 'hogyokuMat': return `붕옥 재료 ${HOGYOKU_MATERIAL_NAMES[w.material!]} +${n} (${HOGYOKU_TRACK_NAMES[w.material!]} 강화에 쓴다)`;
     case 'gear': return w.grade === 'legendary'
-      ? `전설 장비 1개 (이름 있는 장비 ${GEAR_LEGENDS.length}종 중 무작위 — 방어구·장신구 · 능력 준비 중 · ★ = 지금 단계 권장) → 가방 장비 탭` // GDD 9-1 v6.268
+      ? `전설 장비 1개 (이름 있는 장비 ${GEAR_LEGENDS.length}종 중 무작위 — 방어구·신발·장신구 · 능력 준비 중 · ★ = 지금 단계 권장) → 가방 장비 탭` // GDD 9-1 v6.268
       : `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 장비 1개 (종류·능력치 무작위${w.grade === 'epic' ? ' · 특수 효과 1줄' : ''} · ★ = 지금 단계 권장) → 가방 장비 탭`;
   }
 }

@@ -1,5 +1,5 @@
-// C.5NN (GDD 9-1 v6.268, 사용자 2026-11-30 "전설 임의로 구현한거 다빼고. 내가 말하는거 추가해. 능력은 일단 미정"):
-// 전설 = 이름 있는 장비만(방어구 3·장신구 8) · 특수 효과 없음 · 무기·신발 전설이 뽑히면 방어구·장신구로 · 옛 세이브 변환(형식 102 → 103)
+// C.577 (GDD 9-1 v6.268, 사용자 2026-11-30 "전설 임의로 구현한거 다빼고. 내가 말하는거 추가해. 능력은 일단 미정"):
+// + v6.269 방어구 +2·신발 3(마스터 추가). 전설 = 이름 있는 장비만(방어구 5·신발 3·장신구 8) · 특수 효과 없음 · 무기 전설이 뽑히면 이름 장비가 있는 종류로 · 옛 세이브 변환(형식 102 → 103)
 import { describe, expect, it } from 'vitest';
 import { GEAR_LEGENDS, GEAR_LEGEND_KINDS, getGearLegend, legendsOfKind } from '../src/data/gear';
 import { BALANCE } from '../src/config/balance';
@@ -18,18 +18,19 @@ const seq = (vals: number[]) => {
   return () => vals[i++ % vals.length]!;
 };
 
-describe('전설 = 이름 있는 장비만 (GDD 9-1 v6.268)', () => {
-  it('목록 = 방어구 3 · 장신구 8, 무기·신발 없음, 두 종족 공용', () => {
-    expect(legendsOfKind('armor').map((l) => l.name)).toEqual(['왕건', '대장 하오리', '영압차단 외투']);
+describe('전설 = 이름 있는 장비만 (GDD 9-1 v6.268·v6.269)', () => {
+  it('목록 = 방어구 5 · 신발 3 · 장신구 8, 무기 없음, 두 종족 공용', () => {
+    expect(legendsOfKind('armor').map((l) => l.name)).toEqual(['왕건', '대장 하오리', '영압차단 외투', '에스파다 백의', '반덴라이히 망토']);
+    expect(legendsOfKind('shoes').map((l) => l.name)).toEqual(['은밀기동 각반', '비렴각의 장화', '향전의 발톱']);
     expect(legendsOfKind('accessory').map((l) => l.name)).toEqual(['견성겸', '은백풍화사', '의혼환', '메달리온', '사신대행증', '머리 방울', '영왕의 신체', '침영약']);
     expect(legendsOfKind('weapon')).toEqual([]);
-    expect(legendsOfKind('shoes')).toEqual([]);
-    expect([...GEAR_LEGEND_KINDS]).toEqual(['armor', 'accessory']);
+    expect([...GEAR_LEGEND_KINDS]).toEqual(['armor', 'shoes', 'accessory']);
+    expect(GEAR_LEGENDS.length).toBe(16);
     for (const l of GEAR_LEGENDS) expect(l.factions).toEqual([]);
   });
 
   it('전설 굴림 = 이름 장비(능력치 줄은 데이터, 전설 비율), 특수 효과 없음', () => {
-    for (const kind of ['armor', 'accessory'] as const) {
+    for (const kind of ['armor', 'shoes', 'accessory'] as const) {
       for (let i = 0; i < 20; i++) {
         const r = rollGear({ kind, grade: 'legendary', star: 3 }, seq([i / 20, (i * 7 % 20) / 20]));
         const def = getGearLegend(r.legend!)!;
@@ -42,15 +43,15 @@ describe('전설 = 이름 있는 장비만 (GDD 9-1 v6.268)', () => {
     }
   });
 
-  it('무기·신발로 전설이 뽑히면 종류를 방어구·장신구 중에서 다시 뽑는다', () => {
+  it('무기로 전설이 뽑히면 종류를 이름 장비가 있는 종류(방어구·신발·장신구) 중에서 다시 뽑는다', () => {
     const kinds = new Set<string>();
     for (let i = 0; i < 40; i++) {
-      const r = rollGear({ kind: i % 2 ? 'weapon' : 'shoes', grade: 'legendary', star: 2 }, seq([(i % 10) / 10, 0.3]));
-      expect(['armor', 'accessory']).toContain(r.kind);
+      const r = rollGear({ kind: 'weapon', grade: 'legendary', star: 2 }, seq([(i % 10) / 10, 0.3]));
+      expect(['armor', 'shoes', 'accessory']).toContain(r.kind);
       expect(r.legend).toBeTruthy();
       kinds.add(r.kind);
     }
-    expect(kinds).toEqual(new Set(['armor', 'accessory']));
+    expect(kinds).toEqual(new Set(['armor', 'shoes', 'accessory']));
     // 종류 없이(드롭·우라하라) 굴려도 늘 이름 장비
     for (let i = 0; i < 20; i++) expect(rollGear({ grade: 'legendary', star: 1 }, seq([i / 20, 0.5, 0.2])).legend).toBeTruthy();
   });
@@ -116,7 +117,7 @@ describe('세이브 형식 102 → 103: 옛 전설 변환', () => {
     expect(typeof SAVE_MIGRATIONS[102]).toBe('function');
   });
 
-  it('방어구·장신구 = 같은 종류 이름 장비(강화·착용 유지), 무기·신발 = 같은 종류 영웅(강화 유지)', () => {
+  it('방어구·신발·장신구 = 같은 종류 이름 장비(강화·착용 유지), 무기 = 같은 종류 영웅(강화 유지)', () => {
     const s = newSaveData('hollow', 0);
     const raw = s as unknown as { shared: { gear: Record<string, unknown> } };
     raw.shared.gear = {
@@ -129,7 +130,8 @@ describe('세이브 형식 102 → 103: 옛 전설 변환', () => {
     const [w, a, sh, ac, rare] = s.shared.gear.items as GearItem[];
     expect(w).toMatchObject({ uid: 'g1', kind: 'weapon', grade: 'epic', plus: 3, star: 3 });
     expect(w!.special).not.toBeNull();
-    expect(sh).toMatchObject({ uid: 'g3', kind: 'shoes', grade: 'epic', plus: 1 });
+    expect(sh).toMatchObject({ uid: 'g3', kind: 'shoes', grade: 'legendary', plus: 1, special: null });
+    expect(getGearLegend(sh!.legend!)!.kind).toBe('shoes');
     expect(a).toMatchObject({ uid: 'g2', kind: 'armor', grade: 'legendary', plus: 5, special: null });
     expect(getGearLegend(a!.legend!)!.kind).toBe('armor');
     expect(ac).toMatchObject({ uid: 'g4', kind: 'accessory', grade: 'legendary', plus: 2, special: null });
@@ -163,9 +165,13 @@ describe('세이브 형식 102 → 103: 옛 전설 변환', () => {
     expect(convertOldLegendary({ kind: 'armor', grade: 'epic' }, () => 0.9)).toBe(false);
     // 원정 중간 저장 드롭도 바꾼다
     const s = newSaveData('hollow', 0) as unknown as Record<string, any>;
-    s.activeExpedition = { exp: { gearFinds: [{ roll: { kind: 'shoes', grade: 'legendary', star: 2, stats: { aspd: 3 }, special: { id: 'sp-elite', value: 0.12 } }, lap: 1, from: 'boss' }] } };
+    s.activeExpedition = { exp: { gearFinds: [
+      { roll: { kind: 'weapon', grade: 'legendary', star: 2, stats: { atk: 3 }, special: { id: 'sp-elite', value: 0.12 } }, lap: 1, from: 'boss' },
+      { roll: { kind: 'shoes', grade: 'legendary', star: 2, stats: { aspd: 3 }, special: { id: 'sp-elite', value: 0.12 } }, lap: 1, from: 'boss' },
+    ] } };
     migrateLegendGear(s as unknown as SaveData);
-    expect(s.activeExpedition.exp.gearFinds[0].roll).toMatchObject({ kind: 'shoes', grade: 'epic' });
+    expect(s.activeExpedition.exp.gearFinds[0].roll).toMatchObject({ kind: 'weapon', grade: 'epic' });
+    expect(s.activeExpedition.exp.gearFinds[1].roll).toMatchObject({ kind: 'shoes', grade: 'legendary', special: null });
     expect(GX.maxPlus).toBe(5);
   });
 });

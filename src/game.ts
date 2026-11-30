@@ -74,7 +74,7 @@ import { MATERIAL_IDS } from './data/materials';
 import { rollTileDraw, storeConsumable } from './shop';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 103; // C.5NN (GDD 9-1 v6.268 전설 = 이름 있는 장비만, 사용자 2026-11-30): 장비 shared.gear.items[].legend(전설 이름 장비 id, 선택)·런 로그 장비 기록 legend(선택)·원정 중간 저장 드롭 roll.legend. 값 규칙 — 전설 장비 = 이름 장비만(특수 효과 없음). 102 → 103 변환 SAVE_MIGRATIONS[102](옛 전설 → 같은 종류 이름 장비 무작위, 무기·신발은 같은 종류 영웅 — 강화 유지)
+export const SAVE_FORMAT_VERSION = 103; // C.577 (GDD 9-1 v6.268 전설 = 이름 있는 장비만, 사용자 2026-11-30): 장비 shared.gear.items[].legend(전설 이름 장비 id, 선택)·런 로그 장비 기록 legend(선택)·원정 중간 저장 드롭 roll.legend. 값 규칙 — 전설 장비 = 이름 장비만(특수 효과 없음). 102 → 103 변환 SAVE_MIGRATIONS[102](옛 전설 → 같은 종류 이름 장비 무작위, 무기는 같은 종류 영웅 — 강화 유지)
 // 이전: SAVE_FORMAT_VERSION = 102; // C.569 (GDD 9-4 v6.256 모델 없는 펫 삭제, 사용자 2026-11-28): 필드 모양은 그대로, 값 규칙 — 슬롯 공유 펫 shared.pets 에서 pet-belly·pet-guard 를 지우고, pet-seek 는 슬롯의 어느 트랙 종족 설정 pets 에도 없으면(사신만) 지운다. 데리고 가던 칸·원정 중간 저장의 펫 칸은 빈 칸(보상 없음) — 101 → 102 변환 SAVE_MIGRATIONS[101]
 // 이전: SAVE_FORMAT_VERSION = 101; // C.568 (GDD 8-5 v6.254 진화 연출 = 묻지 않고 바로 진화 + 3번 터치 취소, 사용자 2026-11-28): 진화 상태 deferrals → cancels(취소 수 — 옛 미루기 수를 옮김)·excluded(배제 목록)·cancelRuns(마지막 취소 뒤 원정 수), choice → pending(연출 차례, forced = 강제 진화)·런 로그 tiers.cancels·진화 기록 cancels — 100 → 101 변환 SAVE_MIGRATIONS[100]
 // 이전: SAVE_FORMAT_VERSION = 100; // C.564 (GDD 6-16 v6.246·v6.248 요일던전·입장권 3종, 사용자 2026-11-27): 트랙 칸 tower.tickets(요일던전권·보스전권·토벌전권 + 채운 날·주 — 옛 shared.special.weekStart·used 주 횟수 대체), shared.special = 최고 ★·이긴 수만(키 weekly:<트랙> → daily:<던전 id>), 런 로그 specialRuns mode 'daily'·practice·gear·items(선택)·장비 기록 source 'special'·붕옥 재료 기록 source 'daily'. 99 → 100 변환 SAVE_MIGRATIONS[99](트랙마다 새 입장권 칸 = 처음 열 때 가득, 옛 주간던전 기록 → 요일던전 키)
@@ -2818,12 +2818,12 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   100: (save) => migrateEvolutionCancel(save),
   // 101 → 102 (C.569, GDD 9-4 v6.256 모델 없는 펫 삭제): 삭제 펫을 보유·데리고 가기·원정 중간 저장에서 뺀다(보상 없음)
   101: (save) => migrateRemovedPets(save),
-  // 102 → 103 (C.5NN, GDD 9-1 v6.268 전설 = 이름 있는 장비만): 옛 '전설 + 종류' 장비(보관함·원정 중간 저장 드롭) → 같은 종류 이름 장비 무작위, 무기·신발은 같은 종류 영웅(강화 유지, provisional)
+  // 102 → 103 (C.577, GDD 9-1 v6.268 전설 = 이름 있는 장비만): 옛 '전설 + 종류' 장비(보관함·원정 중간 저장 드롭) → 같은 종류 이름 장비 무작위, 무기는 같은 종류 영웅(강화 유지, provisional)
   102: (save) => migrateLegendGear(save),
 };
 
-/** 형식 102 → 103 (C.5NN, GDD 9-1 v6.268): 보관함(shared.gear.items)의 옛 전설(이름 없는 '전설 + 종류')을 convertOldLegendary 로 — 같은 종류 이름 장비 중 무작위
- *  (★·강화·uid·착용 칸 그대로, 능력치 줄은 그 이름 장비 것으로, 특수 효과 없음), 같은 종류 이름 장비가 없으면(무기·신발) 같은 종류 영웅으로 다시 굴림.
+/** 형식 102 → 103 (C.577, GDD 9-1 v6.268): 보관함(shared.gear.items)의 옛 전설(이름 없는 '전설 + 종류')을 convertOldLegendary 로 — 같은 종류 이름 장비 중 무작위
+ *  (★·강화·uid·착용 칸 그대로, 능력치 줄은 그 이름 장비 것으로, 특수 효과 없음), 같은 종류 이름 장비가 없으면(무기) 같은 종류 영웅으로 다시 굴림.
  *  원정 중간 저장(트랙마다 activeExpedition)의 아직 안 받은 드롭(gearFinds[].roll)도 같이. 난수 = uid(드롭은 순번) 바탕 고정 시드 — 같은 세이브는 같은 결과. 런 로그 옛 기록은 그대로 */
 export function migrateLegendGear(save: SaveData): void {
   const seedOf = (key: string): number => {
