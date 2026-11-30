@@ -1,7 +1,7 @@
 // C.186 (GDD 112장): 테스트 모드 불러오기 — 우라하라·돌봄 요청·대기 보상·원정 이벤트 타일·바퀴 변이, 장비 종류 × 특수 효과 전부·우라하라 물건
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
-import { GEAR_KINDS, GEAR_SPECIALS } from '../src/data/gear';
+import { GEAR_KINDS, GEAR_LEGENDS, GEAR_SPECIALS } from '../src/data/gear';
 import { WANDERER_ITEMS } from '../src/data/shop';
 import { idleClaimable } from '../src/game';
 import { createExpedition } from '../src/engine/expedition';
@@ -18,7 +18,7 @@ const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 describe('112장 3 장비 전부', () => {
   it('품목 = 종류 + 종류 × 특수 효과 전부, 전부 한 개씩 = 종류마다·특수 효과마다 한 번', () => {
-    expect(testGearIds().length).toBe(GEAR_KINDS.length * (1 + GEAR_SPECIALS.length));
+    expect(testGearIds().length).toBe(GEAR_KINDS.length * (1 + GEAR_SPECIALS.length) + GEAR_LEGENDS.length); // C.578 전설 이름 장비
     expect(testItemIds('gear')).toEqual(testGearIds());
     for (const id of testGearIds()) expect(parseTestGearId(id)).not.toBeNull();
     expect(parseTestGearId('nope')).toBeNull();
@@ -31,7 +31,7 @@ describe('112장 3 장비 전부', () => {
     const s = newTestSave(fid);
     s.shared.gear = { ...s.shared.gear, items: [], equipped: { weapon: null, armor: null, shoes: null, acc1: null, acc2: null, acc3: null } };
     expect(testGearGrade('armor:sp-shield', 'normal')).toBe('epic');
-    expect(testGearGrade('armor:sp-shield', 'legendary')).toBe('legendary');
+    expect(testGearGrade('armor:sp-shield', 'legendary')).toBe('epic'); // C.578: 특수 효과는 영웅만
     expect(testGearGrade('armor', 'rare')).toBe('rare');
     expect(createTestItem(s, { kind: 'gear', id: 'armor:sp-shield', count: 1, grade: 'rare', plus: 2 }, 1, rnd)).toBe(1);
     const it = s.shared.gear.items.at(-1)!;
@@ -45,7 +45,9 @@ describe('112장 3 장비 전부', () => {
     s.shared.gear = { ...s.shared.gear, items: [], equipped: { weapon: null, armor: null, shoes: null, acc1: null, acc2: null, acc3: null } };
     const n = createTestGearAll(s, { grade: 'legendary', plus: 0 }, 1, rnd);
     expect(n).toBe(Math.min(testGearAllIds().length, BALANCE.provisional.gear.cap));
-    expect(s.shared.gear.items.slice(GEAR_KINDS.length).map((g) => g.special!.id).sort()).toEqual(GEAR_SPECIALS.map((x) => x.id).sort());
+    const rest = s.shared.gear.items.slice(GEAR_KINDS.length);
+    expect(rest.slice(0, GEAR_LEGENDS.length).map((g) => g.legend)).toEqual(GEAR_LEGENDS.map((l) => l.id));
+    expect(rest.slice(GEAR_LEGENDS.length).map((g) => g.special!.id).sort()).toEqual(GEAR_SPECIALS.map((x) => x.id).sort());
   });
 });
 

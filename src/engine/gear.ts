@@ -4,8 +4,8 @@
 import { BALANCE } from '../config/balance';
 import { STAT_IDS, type StatId, type Stats } from '../data/schema';
 import {
-  GEAR_GRADES, GEAR_KINDS, GEAR_SLOT_KIND, GEAR_SLOTS, GEAR_SPECIALS, getGearSpecial, isGearGrade, isGearKind, isGearSlot, slotsForKind,
-  type GearGrade, type GearKind, type GearSlot, type GearSpecialEffect,
+  GEAR_GRADES, GEAR_KINDS, GEAR_LEGEND_KINDS, GEAR_SLOT_KIND, GEAR_SLOTS, GEAR_SPECIALS, getGearLegend, getGearSpecial, isGearGrade, isGearKind, isGearSlot, legendsOfKind, slotsForKind,
+  type GearGrade, type GearKind, type GearLegendDef, type GearSlot, type GearSpecialEffect,
 } from '../data/gear';
 import type { CombatParams } from './combat/combat';
 import { refStatOf } from './evolution/evolution';
@@ -26,12 +26,14 @@ export interface GearItem {
   star: number;
   /** 강화 0 일 때의 능력치 줄 (치명은 확률 0~1) */
   stats: Partial<Record<GearStat, number>>;
-  /** 특수 효과 (영웅·전설만) */
+  /** 특수 효과 (영웅만 — 전설 능력은 [미정], GDD 9-1 v6.268) */
   special: { id: string; value: number } | null;
   plus: number;
   gotAt: number;
   /** 고정 이름 (낡은 장비 등, GDD 243장 3). 없으면 '등급 + 종류 이름' */
   name?: string;
+  /** 전설 = 이름 있는 장비 id (GDD 9-1 v6.268, gear.json legends). 이름은 데이터에서 — 전설 등급만 */
+  legend?: string;
 }
 
 /** 슬롯 공유 장비 상태 (세이브 shared.gear, 형식 44) */
@@ -81,7 +83,12 @@ export function sanitizeGear(raw: unknown): GearState {
     const sp = isRec(v.special) && typeof v.special.id === 'string' && getGearSpecial(v.special.id) && typeof v.special.value === 'number' && Number.isFinite(v.special.value)
       ? { id: v.special.id, value: v.special.value } : null;
     seen.add(v.uid);
-    out.items.push({ uid: v.uid, kind: v.kind, grade: v.grade, star: clampStar(v.star), stats, special: sp, plus: Math.min(GX.maxPlus, nonNeg(v.plus)), gotAt: nonNeg(v.gotAt), ...(typeof v.name === 'string' && v.name.length > 0 ? { name: v.name.slice(0, 20) } : {}) });
+    const lg = v.grade === 'legendary' && typeof v.legend === 'string' ? getGearLegend(v.legend) : undefined;
+    out.items.push({
+      uid: v.uid, kind: v.kind, grade: v.grade, star: clampStar(v.star), stats, special: sp, plus: Math.min(GX.maxPlus, nonNeg(v.plus)), gotAt: nonNeg(v.gotAt),
+      ...(typeof v.name === 'string' && v.name.length > 0 ? { name: v.name.slice(0, 20) } : {}),
+      ...(lg && lg.kind === v.kind ? { legend: lg.id } : {}),
+    });
     if (out.items.length >= GX.cap) break;
   }
   const eq = isRec(r.equipped) ? r.equipped : {};
@@ -125,8 +132,28 @@ export function specialValue(effect: GearSpecialEffect, grade: GearGrade): numbe
   return row ? (grade === 'legendary' ? row[1] : row[0]) : 0;
 }
 
-/** 장비 하나를 굴린다: 종류(없으면 무작위)·등급·★. 장신구 줄 수 1~2, 영웅·전설은 특수 효과 1줄 */
-export function rollGear(o: { kind?: GearKind; grade: GearGrade; star: number }, rand: () => number): GearRoll {
+/** 전설(이름 장비) 하나의 굴림 값: 데이터의 능력치 줄 × 전설 등급 비율, 특수 효과 없음(능력 [미정], GDD 9-1 v6.268) */
+export function legendRoll(def: GearLegendDef, star: number): GearRoll {
+  const st = clampStar(star);
+  const stats: Partial<Record<GearStat, number>> = {};
+  for (const k of def.stats) stats[k as GearStat] = gearLineValue(def.kind, 'legendary', st, k as GearStat);
+  return { kind: def.kind, grade: 'legendary', star: st, stats, special: null, legend: def.id };
+}
+
+/** 전설이 뽑혔을 때 (GDD 9-1 v6.268·v6.269): 그 종류의 이름 장비 중 무작위. 이름 장비가 없는 종류(무기 — 고유 무기 개편 전까지 남은 무기 아이템)면 이름 장비가 있는 종류 중에서 다시 뽑는다(provisional) */
+export function pickLegend(kind: GearKind | undefined, rand: () => number): GearLegendDef | null {
+  if (GEAR_LEGEND_KINDS.length === 0) return null;
+  const k = kind && legendsOfKind(kind).length > 0 ? kind : pickOf(GEAR_LEGEND_KINDS, rand);
+  return pickOf(legendsOfKind(k), rand);
+}
+
+/** 장비 하나를 굴린다: 종류(없으면 무작위)·등급·★. 장신구 줄 수 1~2, 영웅은 특수 효과 1줄. 전설 = 이름 장비(legend 를 주면 그것) */
+export function rollGear(o: { kind?: GearKind; grade: GearGrade; star: number; legend?: string }, rand: () => number): GearRoll {
+  if (o.grade === 'legendary') {
+    const fixed = o.legend ? getGearLegend(o.legend) : undefined;
+    const def = fixed ?? pickLegend(o.kind ?? pickOf(GEAR_KINDS, rand), rand);
+    if (def) return legendRoll(def, o.star);
+  }
   const kind = o.kind ?? pickOf(GEAR_KINDS, rand);
   const star = clampStar(o.star);
   const K = GX.kinds[kind]!;
@@ -140,11 +167,30 @@ export function rollGear(o: { kind?: GearKind; grade: GearGrade; star: number },
     stats[stat] = gearLineValue(kind, o.grade, star, stat);
   }
   let special: GearRoll['special'] = null;
-  if (o.grade === 'epic' || o.grade === 'legendary') {
+  if (o.grade === 'epic') {
     const def = pickOf(GEAR_SPECIALS, rand);
     special = { id: def.id, value: specialValue(def.effect, o.grade) };
   }
   return { kind, grade: o.grade, star, stats, special };
+}
+
+/** 옛 전설(이름 없는 '전설 + 종류', GDD 9-1 v6.268 이전) 한 개를 새 규칙으로 바꾼다 (세이브 형식 102 → 103 · 원정 중간 저장 드롭도).
+ *  같은 종류 이름 장비가 있으면 그 중 무작위(능력치 줄은 그 이름 장비 것으로 다시 — ★ 그대로), 없으면(무기) 같은 종류 영웅으로 다시 굴림(provisional — 무기 아이템 → 골드는 고유 무기 개편 때).
+ *  uid·강화(plus)·얻은 때·착용 칸은 손대지 않는다. 바꿨으면 true. 이미 이름 장비이거나 전설이 아니면 그대로 */
+export function convertOldLegendary(rec: Record<string, unknown>, rand: () => number): boolean {
+  if (rec.grade !== 'legendary' || !isGearKind(rec.kind)) return false;
+  if (typeof rec.legend === 'string' && getGearLegend(rec.legend)?.kind === rec.kind) return false;
+  const star = clampStar(rec.star);
+  const pool = legendsOfKind(rec.kind);
+  const roll = pool.length > 0 ? legendRoll(pickOf(pool, rand), star) : rollGear({ kind: rec.kind, grade: 'epic', star }, rand);
+  rec.kind = roll.kind;
+  rec.grade = roll.grade;
+  rec.star = roll.star;
+  rec.stats = { ...roll.stats };
+  rec.special = roll.special ? { ...roll.special } : null;
+  if (roll.legend) rec.legend = roll.legend;
+  else delete rec.legend;
+  return true;
 }
 
 /** 강화 배율: 1 + plusStep × 단계 */

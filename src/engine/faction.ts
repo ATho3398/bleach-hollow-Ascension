@@ -594,7 +594,7 @@ export interface FactionConfig {
   pets: string[];
   /** 펫 이름 (GDD 90장, 가칭): 펫 id → 이름 (pets 의 펫마다) */
   petNames: Record<string, string>;
-  /** 노력치 책 이름 (GDD 8-1 v6.266, C.578, 가칭): 능력치 id → 책 이름 ('생명의 서' 등 — 종족마다 다른 이름은 여기서) */
+  /** 노력치 책 이름 (GDD 8-1 v6.266, C.580, 가칭): 능력치 id → 책 이름 ('생명의 서' 등 — 종족마다 다른 이름은 여기서) */
   evBookNames: Record<StatId, string>;
   /** 펫 그림 키 바꿔치기 (GDD 9-4, C.477): 펫 id → 그림 키. 없으면 펫 데이터의 art. 같은 펫이 종족마다 다른 동물이라 그림도 종족 설정에서 정한다 */
   petArt?: Record<string, string>;

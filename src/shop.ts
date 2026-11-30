@@ -19,7 +19,7 @@ import { foodEffectText } from './foodText';
 import { grantPet, pickNewPet } from './engine/pet';
 import { gearFull, grantGear, rollGear, type GearRoll } from './engine/gear';
 import { recommendedDifficulty } from './engine/difficulty';
-import { GEAR_GRADE_NAMES, type GearGrade } from './data/gear';
+import { GEAR_GRADE_NAMES, GEAR_LEGENDS, getGearLegend, type GearGrade } from './data/gear';
 import type { SaveData } from './game';
 import { gainHogyokuMaterial, materialHave } from './engine/hogyokuMaterials';
 import { HOGYOKU_MATERIAL_NAMES, HOGYOKU_TRACK_NAMES } from './data/hogyoku';
@@ -218,7 +218,7 @@ function goldPrice(save: SaveData, item: GoldItemDef): number | null {
   if (item.kind === 'battle') return BALANCE.provisional.battleItems[item.id]?.price ?? null;
   if (item.kind === 'sortie') return sortiePrice(item.id);
   if (item.kind === 'specialTicket') return BALANCE.provisional.specialDungeon.tickets[item.ticket!].price;
-  if (item.kind === 'evReset') return evResetPrice(item.id); // C.578 (GDD 8-1 v6.266, provisional evItems.resets)
+  if (item.kind === 'evReset') return evResetPrice(item.id); // C.580 (GDD 8-1 v6.266, provisional evItems.resets)
   return SX.goldPrices[item.id] ?? null;
 }
 
@@ -250,7 +250,7 @@ function goldBlock(save: SaveData, item: GoldItemDef, nowMs: number = Date.now()
     case 'gear': return gearFullText(save);
     case 'sortie': return canStoreConsumable(save, item.id) ? null : `보관 가득 (${CONSUMABLE_CAP}/${CONSUMABLE_CAP})`;
     case 'specialTicket': return null; // 산 입장권은 상한 없음 (GDD 6-16 v6.248)
-    case 'evReset': return null; // 노력치 초기화권 보관 상한 없음 (C.578)
+    case 'evReset': return null; // 노력치 초기화권 보관 상한 없음 (C.580)
   }
 }
 
@@ -472,7 +472,9 @@ export function wandererEffect(itemId: string, faction: FactionConfig): string {
     case 'hpPotion': return `${battleItemText(itemId)} · 모험 걷기 중 [가방]·전투 [소모품]에서 쓴다`;
     case 'hogyokuMat': return `붕옥 재료 ${HOGYOKU_MATERIAL_NAMES[w.material!]} +${n} (${HOGYOKU_TRACK_NAMES[w.material!]} 강화에 쓴다)`;
     case 'evBook': return `노력치 책 ${n}권 (능력치 무작위 — 한 권 = 그 능력치 노력치 +${BALANCE.provisional.evItems.bookEv}, ${faction.evBookNames.hp} 등) → 가방 기타`;
-    case 'gear': return `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 장비 1개 (종류·능력치 무작위${w.grade === 'epic' || w.grade === 'legendary' ? ' · 특수 효과 1줄' : ''} · ★ = 지금 단계 권장) → 가방 장비 탭`;
+    case 'gear': return w.grade === 'legendary'
+      ? `전설 장비 1개 (이름 있는 장비 ${GEAR_LEGENDS.length}종 중 무작위 — 방어구·신발·장신구 · 능력 준비 중 · ★ = 지금 단계 권장) → 가방 장비 탭` // GDD 9-1 v6.268
+      : `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 장비 1개 (종류·능력치 무작위${w.grade === 'epic' ? ' · 특수 효과 1줄' : ''} · ★ = 지금 단계 권장) → 가방 장비 탭`;
   }
 }
 
@@ -488,7 +490,7 @@ function wandererBlock(save: SaveData, itemId: string): string | null {
     case 'pet': return pickNewPet(save.shared.pets, () => 0, getFaction(save.factionId).pets) === null ? '펫을 다 가졌다' : null;
     case 'gear': return gearFullText(save);
     case 'hogyokuMat': return null; // 붕옥 재료 상한 없음
-    case 'evBook': return null; // 노력치 책 보관 상한 없음 (C.578)
+    case 'evBook': return null; // 노력치 책 보관 상한 없음 (C.580)
     default: return canStoreConsumable(save, itemId) ? null : `보관 가득 (${CONSUMABLE_CAP}/${CONSUMABLE_CAP})`;
   }
 }
@@ -554,7 +556,7 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
       detail = giveGear(save, faction, rollGear({ grade: w.grade as GearGrade, star: gearStarOf(save) }, rand), 'wanderer', nowMs);
       break;
     case 'evBook': {
-      // 무작위 책 n권 (GDD 8-1 v6.266 '우라하라 상점(비쌈)', C.578): 가방 기타 + 런 로그 evItems 'gain'
+      // 무작위 책 n권 (GDD 8-1 v6.266 '우라하라 상점(비쌈)', C.580): 가방 기타 + 런 로그 evItems 'gain'
       const got: string[] = [];
       for (let i = 0; i < n; i++) {
         const id = randomEvBook(rand);
@@ -599,9 +601,10 @@ function gearFullText(save: Pick<SaveData, 'shared'>): string | null {
 /** 산 장비를 보관함에 (런 로그 gear get). 가득은 줄 단계에서 막는다 */
 function giveGear(save: SaveData, faction: FactionConfig, roll: GearRoll, source: 'shop' | 'wanderer', nowMs: number): string {
   const it = grantGear(save.shared.gear, roll, nowMs)!;
-  save.runLog.gear.push({ at: nowMs, factionId: save.factionId, kind: 'get', uid: it.uid, gearKind: it.kind, grade: it.grade, star: it.star, source });
+  save.runLog.gear.push({ at: nowMs, factionId: save.factionId, kind: 'get', uid: it.uid, gearKind: it.kind, grade: it.grade, star: it.star, source, ...(it.legend ? { legend: it.legend } : {}) });
   const slot = it.kind === 'accessory' ? 'acc1' : it.kind;
-  return `${GEAR_GRADE_NAMES[it.grade]} ${faction.gearSlotNames[slot]} → 가방 장비 탭`;
+  const lg = it.legend ? getGearLegend(it.legend) : undefined;
+  return `${lg ? `전설 ${lg.name}` : `${GEAR_GRADE_NAMES[it.grade]} ${faction.gearSlotNames[slot]}`} → 가방 장비 탭`;
 }
 
 // ── 특성 상점 (GDD 150장 3·4, C.227): 탈착 특성 — 골드로 한 번 사면 계속 보유(중복 구매 없음), 빈 특성 칸에 끼우고 방에서 뺀다(원정 중 잠금) ──

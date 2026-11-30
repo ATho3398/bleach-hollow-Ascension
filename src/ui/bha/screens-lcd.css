@@ -767,7 +767,7 @@ button.bha-slot { cursor: pointer; }
 .bha-illustview__next { right: var(--bha-sp-2); }
 .bha-illustview__close { position: absolute; top: var(--bha-sp-2); right: var(--bha-sp-2); }
 
-/* 노력치 초기화권·책 사용 창 (GDD 8-1 v6.266, C.578): 능력치 고르기 · 게이지/숫자 입력 · 미리보기 — 확인 창(bha-confirm) 모양, 줄마다 이름표 + 고르기 */
+/* 노력치 초기화권·책 사용 창 (GDD 8-1 v6.266, C.580): 능력치 고르기 · 게이지/숫자 입력 · 미리보기 — 확인 창(bha-confirm) 모양, 줄마다 이름표 + 고르기 */
 .bha-lcd .bha-evitem .bha-modal { width: min(660px, 100%); gap: var(--bha-sp-2); }
 .bha-evitem__row { display: flex; align-items: center; gap: var(--bha-sp-2); flex-wrap: wrap; }
 .bha-evitem__row > small { min-width: 3.5em; }

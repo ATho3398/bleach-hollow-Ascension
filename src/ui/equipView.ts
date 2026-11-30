@@ -116,6 +116,7 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
     `${GEAR_GRADE_NAMES[it.grade]} · ★${it.star} · 강화 +${it.plus}/${GX.maxPlus}${slot ? ` · ${gearSlotName(slot, faction)}에 착용 중` : ''}`,
     `능력치: ${gearStatText(it, faction)}`,
     ...(it.special ? [`특수: ${gearSpecialText(it, faction)}`] : []),
+    ...(it.legend ? ['능력: 능력 준비 중'] : []), // GDD 9-1 v6.268: 전설(이름 장비) 능력은 [미정]
     cost === null ? '최대 강화' : `강화 +${it.plus + 1}: ${gearStatText(it, faction, it.plus + 1)} (실패 없음, 능력치 +${Math.round(GX.plusStep * 100)}%p)`,
   ];
   if (!slot) {
