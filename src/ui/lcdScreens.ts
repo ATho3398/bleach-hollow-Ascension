@@ -9,7 +9,7 @@ import { BALANCE } from '../config/balance';
 import { baseTilesFor, deckTilesFor, getTile, tileName, upgradeIdOf } from '../data/tiles';
 import { kitLevelMultiplier, kitLevelOf, kitUpgradeCost, upgradableBlocks } from '../engine/transcendKit';
 import { basisChoices, combatFactionIdOf, upgradeTranscendentBlock, switchCombatBasis, kitModeChoices, switchKitMode, trackRulesOf, noEvolutionLabel, artSkinOf, canSynthesize, statBonusOf, synthesizeTile, type SaveData, artTierIndexOf } from '../game';
-import { homeHp, homeMaxHp, statusStatDisplay, statusStatSteps } from '../home';
+import { homeHp, homeMaxHp, shownAtStat, statusStatDisplay, statusStatSteps } from '../home';
 import { nestShown, riseFrom, statusFillFx, type GaugeShown } from './bha/statusBox';
 import { changeItems } from './bha/changeNote';
 import { changedKeys } from './bha/gaugeBlink';
@@ -45,7 +45,7 @@ import { FOOD_IDS, type FactionConfig } from '../engine/faction';
 import { lcdHead, lcdPage, selectLast } from './bha/lcdpage';
 import type { Device } from './bha/device';
 import { evText, showToast, statRow, statsBlock, statusBlock, tileKindOf } from './bha/nest';
-import { applyEvolutionToParams, kitActive, combatEvolutionOf, abilityEffectsOf, abilityIdLine, combatAbilitiesOf, currentStats, transcendentTraitEffects, elementDamageOf, capTierOf, evCaps, evCounted, evTotal, playerElementsOf, refStatOf, zeroStats, type AbilityLine, type EvolutionState } from '../engine/evolution';
+import { applyEvolutionToParams, evCapsOf, effectiveCarry, kitActive, combatEvolutionOf, abilityEffectsOf, abilityIdLine, combatAbilitiesOf, currentStats, transcendentTraitEffects, elementDamageOf, capTierOf, evCaps, evCounted, evTotal, playerElementsOf, refStatOf, zeroStats, type AbilityLine, type EvolutionState } from '../engine/evolution';
 import { confirmDialog } from './confirmDialog';
 import { tryGetForm } from '../data/evolution';
 import { ATTACK_CATEGORY_WORDS } from '../data/hogyoku';
@@ -159,7 +159,7 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   stats.setAttribute('aria-label', '능력치');
   // 막대 기준 = 마지막 단계 기준 능력치 (고정, GDD 32-1): 내 단계로 나누지 않아 진화·노력치가 막대로 보인다
   const shown = statusStatDisplay(save); // 화면 값 (GDD 245장 4): 체력·속도·방어·정신력은 전투에서 쓰는 모양으로
-  const statBox = statsBlock(faction.id, currentStats(evo, faction.id, statBonusOf(save).total), evo.ev, refStatOf(BALANCE.provisional.stats.tierTotals.length - 1), evo.carry, { hp: shown.hp, aspd: shown.aspd, bspd: shown.bspd, def: shown.def, spr: shown.spr });
+  const statBox = statsBlock(faction.id, currentStats(evo, faction.id, statBonusOf(save).total), evo.ev, refStatOf(BALANCE.provisional.stats.tierTotals.length - 1), effectiveCarry(evo), { hp: shown.hp, aspd: shown.aspd, bspd: shown.bspd, def: shown.def, spr: shown.spr });
   // 능력치 칸 = 이름·값만 (GDD 189장 6): 칸마다 있던 ⓘ 를 빼고 칸 전체가 설명 단추 — 누르면(기기 버튼으로 골라도) 예전 ⓘ 와 같은 창.
   // 단추는 칸을 덮는 투명 ⓘ(cellTip) 라 글자 폭을 먹지 않는다. 전체 설명은 제목 옆 ⓘ 그대로
   [...statBox.children].forEach((row, i) => {
@@ -196,14 +196,20 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
     stats.append(line);
   }
   // 노력치 합계 / 이 단계 상한 (GDD 182장 3): '노력치가 가득 찼다'가 왜인지 보이게
-  const cap = evCaps(capTierOf(evo));
+  const cap = evCapsOf(evo);
   const evLineP = h('p', 'bha-faint');
   evLineP.dataset.evTotal = String(evTotal(evo.ev));
   // 튜토리얼 보상(상한 밖, GDD 217장 2)은 상한 숫자에 세지 않고 따로 적는다
   const counted = evTotal(evCounted(evo));
   const free = evo.evFree ? evTotal(evo.evFree) : 0;
   // GDD 243장 9-6: 한 번에 읽히게 — '모은 양 / 이 단계 최대'와 따로 받은 튜토리얼 몫을 나눠 쓴다
-  evLineP.append('노력치 ', evText(`${Math.round(counted * 100) / 100} / ${cap.total}`), ` — 이 단계에서 모을 수 있는 최대 (능력치 하나는 ${cap.perStat}까지)`);
+  // C.574 (GDD 8-1·11 v6.263): 4단계 = 노력치 + 계승 합 / 총력 5800, 능력치 하나는 999 − 종족값까지
+  const carried = cap.withCarry ? evTotal(effectiveCarry(evo)) : 0;
+  const sumText = carried > 0 ? `${Math.round(counted * 100) / 100} + 계승 ${carried} / ${cap.total}` : `${Math.round(counted * 100) / 100} / ${cap.total}`;
+  evLineP.dataset.evCap = String(cap.total);
+  evLineP.append('노력치 ', evText(sumText), cap.withCarry
+    ? ` — 노력치 총력(이 단계 최대, 계승 포함). 능력치 하나는 ${BALANCE.provisional.stats.statMax} − 종족값까지`
+    : ` — 이 단계에서 모을 수 있는 최대 (능력치 하나는 ${cap.perStat}까지)`);
   if (free > 0) evLineP.append(h('br'), `튜토리얼 보상 +${Math.round(free * 100) / 100} — 최대치에 세지 않는다`);
   // '초록 +n' 뜻 = 표 아래 작은 줄 (GDD 189장 5: 제목 줄에서 내림)
   evLineP.append(h('br'), h('span', 'bha-care__evhint', `능력치 옆 초록 +숫자 = 노력치로 오른 몫(${faction.rebirth.name} 계승 포함)`));
@@ -365,12 +371,24 @@ export function statStepLines(save: SaveData, id: StatId): string[] {
     return `+${Math.round(d)}`;
   };
   const [now, ten, ...more] = steps;
-  return [
+  const lines = [
     STAT_USE[id],
     `지금 능력치 ${Math.round(now!.stat)} → ${real(now!)}`,
     `노력치 10 더 넣으면 → ${real(ten!)} (${diff(now!, ten!)})`,
     `구간 예시: ${more.map((m) => `+${m.delta} → ${real(m)}`).join(' · ')}`,
   ];
+  // 속도 상한 두 겹 (GDD 7절 v6.263, C.574): 능력치로 닿는 끝(능력치 999) · 모든 수(특성·장비·해방·가속)를 다 써도 닿는 끝
+  if (id === 'aspd' || id === 'bspd') lines.push(speedCapLine(save, id));
+  return lines;
+}
+
+/** 속도 상한 한 줄: '능력치 끝(999) 0.35초 · 모든 수 끝 0.30초' — 능력치 끝 = 이 몸이 능력치 999 일 때(지금 특성·장비 그대로), 모든 수 끝 = 전투 상한 */
+export function speedCapLine(save: SaveData, id: 'aspd' | 'bspd'): string {
+  const C = BALANCE.provisional.combat;
+  const max = BALANCE.provisional.stats.statMax;
+  const statEnd = shownAtStat(save, id, max).value;
+  const allEnd = id === 'aspd' ? C.attackSecondsMin : C.spawnSecondsMin;
+  return `능력치 끝(${max}) ${Math.max(allEnd, statEnd).toFixed(2)}초 · 모든 수 끝 ${allEnd.toFixed(2)}초`;
 }
 
 function cellTip(row: HTMLElement, label: string, body: () => InfoBody): void {

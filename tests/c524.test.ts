@@ -13,7 +13,7 @@ import {
   type Block, type CombatEvent, type CombatParams, type CombatSkill, type CombatState, type EvoParams,
 } from '../src/engine/combat';
 import { evoBlockLvOf } from '../src/engine/combat/evoUnique';
-import { applyEvolutionToParams, evCaps, evoEffortOf, evoElementOf, evoParamsOf, newEvolution } from '../src/engine/evolution';
+import { applyEvolutionToParams, evCapsForEffort, evoEffortOf, evoElementOf, evoParamsOf, newEvolution } from '../src/engine/evolution';
 import { buildCombatParams, newBuild } from '../src/engine/absorb';
 import { evoBodyParams } from '../scripts/lib/evoUniqueBalance';
 import { EVO_PROFILE_KNOWN, evoProfileInvest, evoProfileTargets, profileGoalHeld } from '../scripts/lib/evoProfile';
@@ -36,7 +36,7 @@ const skill = (id: string, element: string, mult = 1): CombatSkill => ({ id, ele
 const F = BALANCE.provisional.evoUniques.forms as Record<string, Record<string, Record<string, number> & { release?: Record<string, number> }>>;
 
 describe('출처 effort — 그 몸 타입의 주 노력치 투자율 (evoEffortOf)', () => {
-  const cap = evCaps(3).total;
+  const cap = evCapsForEffort(3).total;
   const full = Math.floor(cap * BALANCE.provisional.evoInvest.mainShare);
   it('물리 = 공격·공속, 특수 = 지능·블록속도, 혼합 = 넷 — 합 ÷ floor(상한 합계 × 0.7), 0~1', () => {
     expect(evoEffortOf({}, 3, 'physical')).toBe(0);

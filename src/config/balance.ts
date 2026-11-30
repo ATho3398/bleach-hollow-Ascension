@@ -17,7 +17,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 182; // C.571 (GDD 8-8 v6.259, 사용자 2026-11-30 "그럼 취소 2번으로 해." — provisional): 허무형 hidden.void.cancels 3 → 2
+export const BALANCE_VERSION = 183; // C.574 (GDD 8-1·11·7 v6.263 노력치 총력, 사용자 2026-11-30 "올맥스 말고 노력치 총력에 맞춰서 … 최대 한 5800정도" — provisional): stats.evCapTotal 4단계 472 → 5800 · evCapPerStatFullFromTier 3(4단계 능력치 하나 = statMax − 종족값) · 4단계 흡수·수련 노력치 배율 = (총 상한 − 324) ÷ (400 × ★4 평균 5.0) 계산(5800 → ×2.738, '둘 다' 400번) · evoInvest.effortCapTotal 472(4단계 진화체 능력 effort 분모는 옛 상한 그대로)
+// 이전: BALANCE_VERSION = 182; // C.571 (GDD 8-8 v6.259, 사용자 2026-11-30 "그럼 취소 2번으로 해." — provisional): 허무형 hidden.void.cancels 3 → 2
 // 이전: BALANCE_VERSION = 181; // C.569 (GDD 9-4 v6.256 모델 없는 펫 삭제, 사용자 2026-11-28): provisional.pets.effects 의 belly(허기 −15%)·guard(시작 보호막 4%) 삭제 — 그 펫(pet-belly·pet-guard)과 같이
 // 이전: BALANCE_VERSION = 180; // C.568 (GDD 8-5 v6.254 진화 연출 = 묻지 않고 바로 진화 + 3번 터치 취소, 사용자 2026-11-28 — provisional): provisional.evolution.cancel { taps 3 · tapGapMs 600 · forceAfterRuns 7 } 신설, 허무형 hidden.void.deferrals → cancels(진화 취소 3회↑, 임시)
 // 이전: BALANCE_VERSION = 179; // C.566 (GDD 6-16 v6.246 토벌전, 사용자 2026-11-27 — provisional): provisional.specialDungeon.raid { rewardMult 1.5 · gearGrades 'boss' } 신설. 작전 길·끝 보스 = src/data/raids/raids.json
@@ -459,8 +460,17 @@ export const BALANCE = {
        *  단계 간격을 +10% 에서 +25% 로 벌려 한 단계 위·아래가 체감되게 (옛 300/330/360/390/420; C.75 1차 +20% 300/360/430/520/620 은 한 단계 위 일반 처치 시간이 권장의 0.77배라 0.70배가 되는 +25% 로) */
       tierTotals: [350, 437.5, (470 * 7) / 6, 682.5], // C.446 (GDD v6.055 8절): 능력치 7종 — 옛 6종 합계 [300, 375, 470, 585] × 7/6, 기준 능력치(합계 ÷ 7)는 그대로 50·62.5·78.3·97.5. 옛 주석: C.220 (GDD 126장 11 종족값 표 4칸): 마지막 칸(730) 삭제 — ★1~4 적 기준·1~3단계 몸은 그대로, 4단계(옛 5단계 모양)는 585
       /** 노력치 단계 상한: 합계(index = 단계)와 능력치 하나의 상한(합계 상한 × 비율). 진화해도 유지되고 상한만 오른다 */
-      evCapTotal: [96, 204, 324, 472], // C.342 (GDD 207장, provisional): 각 단계에서 상한이 차기까지 '둘 다' 약 30번·'스탯만' 약 16번 — 1단계 = 튜토리얼 18 + 78(★1 '둘 다' 평균 2.5 → 31.2번·'스탯만' 5.0 → 15.6번), 2단계 +108(★2 3.57 → 30.2·6.43 → 16.8), 3단계 +120(★3 3.93 → 30.5·7.5 → 16.0), 4단계 +148(★4 5.0 → 29.6·8.93 → 16.6). 평균 = 실제 적 ev(enemies.json)·absorbEvOf·scaleEv, 일반 75%(basic 3·swift 2·sturdy 2)/강적 25%(heavy-seal 3·stance 2·heavy-chain 2), 연속 0. 단계 합계 대비 32/54/69/81%. C.334 (GDD 202장): [56, 108, 168, 240] = '둘 다' 약 15번·'스탯만' 약 8번(단계 합계 대비 19/29/36/41%). 옛 [36, 44, 70, 88] = C.280 (GDD 182장 3): 1·2단계 24·32 → 36·44 (약 12%) — 튜토리얼 18 뒤 '둘 다' 5~9번. C.220: 4칸(마지막 110 삭제). C.108 (GDD 52): 약 15% → C.115 (GDD 59): 1·2단계 약 8% (dev-log C.115)
+      evCapTotal: [96, 204, 324, 5800], // C.574 (GDD 8-1 v6.263 '노력치 총력 = 4단계 5800', 사용자 2026-11-30 — provisional): 4단계 472 → 5800(7종 전부 999 는 약 6,300 — 1~2개는 못 닿아 어디에 몰지가 빌드). 1~3단계 그대로. 옛 주석: C.342 (GDD 207장, provisional): 각 단계에서 상한이 차기까지 '둘 다' 약 30번·'스탯만' 약 16번 — 1단계 = 튜토리얼 18 + 78(★1 '둘 다' 평균 2.5 → 31.2번·'스탯만' 5.0 → 15.6번), 2단계 +108(★2 3.57 → 30.2·6.43 → 16.8), 3단계 +120(★3 3.93 → 30.5·7.5 → 16.0), 4단계 +148(★4 5.0 → 29.6·8.93 → 16.6). 평균 = 실제 적 ev(enemies.json)·absorbEvOf·scaleEv, 일반 75%(basic 3·swift 2·sturdy 2)/강적 25%(heavy-seal 3·stance 2·heavy-chain 2), 연속 0. 단계 합계 대비 32/54/69/81%. C.334 (GDD 202장): [56, 108, 168, 240] = '둘 다' 약 15번·'스탯만' 약 8번(단계 합계 대비 19/29/36/41%). 옛 [36, 44, 70, 88] = C.280 (GDD 182장 3): 1·2단계 24·32 → 36·44 (약 12%) — 튜토리얼 18 뒤 '둘 다' 5~9번. C.220: 4칸(마지막 110 삭제). C.108 (GDD 52): 약 15% → C.115 (GDD 59): 1·2단계 약 8% (dev-log C.115)
       evCapPerStatRatio: 0.7, // C.342 (GDD 207장, provisional): 0.6 → 0.7 — 한 능력치만 노리는 '스탯만' 흡수(★1 일반 4)도 1단계에서 약 16번(67 − 튜토리얼 3 = 64 ÷ 4)까지 능력치 하나 상한에 먼저 막히지 않게(0.6 이면 57 → 13.5번). 섞어 먹으면(가장 큰 체력 몫 약 20%) 비율은 닿지 않는다. C.334 (GDD 202장): 0.5 → 0.6(1단계 33 → 7.5번)
+      /** C.574 (GDD 8-1 v6.263, provisional): 이 단계(index)부터 능력치 하나의 노력치 상한 = statMax − 그 능력치 종족값(비율 evCapPerStatRatio 대신 — 노력치만으로 999 까지),
+       *  노력치 + 환생 계승분 합이 총 상한·능력치 하나 상한을 넘지 않게 자른다(그 아래 단계는 옛처럼 계승분을 따로 센다) */
+      evCapPerStatFullFromTier: 3,
+      /** C.574 (GDD 8-1 v6.263 — 사용자 "400번이면 적당히 좋은데?? ㄱㅊ", provisional): 노력치 획득 배율(흡수·수련·대기 모드·표식 타일 — addEv 전부).
+       *  1~3단계 = evGainByTier, 마지막 단계(4단계) = 계산: (evCapTotal 마지막 − 그 앞) ÷ (evLastTierFill.absorbs × evLastTierFill.refEvPerAbsorb) — 총 상한 숫자 하나만 바꾸면 따라온다
+       *  (마스터AT 2026-11-30). refEvPerAbsorb = ★4 '둘 다' 평균 노력치 5.0(207장 계산: ★ 권장·연속 0·일반 75%/강적 25% 실제 적 ev — tests/gdd202-evcap 가 확인).
+       *  5800 이면 (5800 − 324) ÷ (400 × 5.0) = ×2.738 → '둘 다' 400번 · '스탯만' 약 222번 */
+      evGainByTier: [1, 1, 1],
+      evLastTierFill: { absorbs: 400, refEvPerAbsorb: 5.0 },
       /** 능력치 절대 상한 (GDD 22-1 v4.7): 종족값 + 노력치 + 환생 계승이 이 값에서 멈춘다 (6개 모두) */
       statMax: 999,
     },
@@ -711,6 +721,8 @@ export const BALANCE = {
         mixed: ['atk', 'int', 'aspd', 'bspd'],
       } as Record<string, ('hp' | 'atk' | 'int' | 'def' | 'spr' | 'aspd' | 'bspd')[]>,
       mainShare: 0.7,
+      /** C.574 (GDD 8-1 v6.263 노력치 총력 5800, provisional): 4단계 진화체 능력 effort 분모의 총 상한 = 옛 4단계 상한 472 그대로(× mainShare) — 상한이 5800 으로 커져도 고유 능력 수치가 갑자기 1/12 이 되지 않게 */
+      effortCapTotal: 472,
       traits: 2,
       traitWeight: 0.5,
       enhanceLevels: 10,

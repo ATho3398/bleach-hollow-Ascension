@@ -4,7 +4,7 @@ import { BALANCE, BALANCE_VERSION } from '../src/config/balance';
 import raw from '../src/data/evolution/balanceProfiles.json';
 import { validateBalanceProfiles, type BalanceProfileFile } from '../src/data/evolution/balanceProfiles';
 import { STAT_IDS } from '../src/data/schema';
-import { evCaps, evoEffortOf, evoIntervalEffortOf, evoIntervalFullAspd, refStatOf } from '../src/engine/evolution';
+import { evCapsForEffort, evoEffortOf, evoIntervalEffortOf, evoIntervalFullAspd, refStatOf } from '../src/engine/evolution';
 import { attackSecondsNow, createCombat } from '../src/engine/combat';
 import { enemyAtDifficulty } from '../src/engine/difficulty';
 import { ENEMIES } from '../src/data/enemies';
@@ -36,7 +36,7 @@ describe('요구 스탯 데이터 (balanceProfiles.json investFocus)', () => {
 });
 
 describe('측정 노력치 배분 (scripts/lib/evoProfile.ts)', () => {
-  const cap = evCaps(3);
+  const cap = evCapsForEffort(3);
   it('요구 스탯 = 능력치 하나 상한까지, 남은 합계는 지금 비율(요구 스탯 몫 뺌)대로 · 합계 ≤ 상한 합계', () => {
     // C.530: 공속은 간격 0.6초에 닿는 만큼만(기준 몸 4단계 기준 능력치 → 0.6초, 옛 기대 = 상한 330) — 다른 요구 스탯은 상한까지(아래 지능)
     const a = evProfileAllocation({ tier: 4, category: 'physical', goal: { investFocus: 'aspd' } });

@@ -408,6 +408,7 @@ export function setCustomStats(save: SaveData, want: Partial<Stats>): Stats {
   }
   e.ev = zeroStats();
   e.carry = carry;
+  e.customStats = true; // 직접 입력 값 — 4단계 노력치 총력(계승 포함 5800)으로 자르지 않는다 (C.574)
   refreshLook(save);
   return currentStats(e, save.factionId);
 }
@@ -432,6 +433,7 @@ export function setElementDamage(save: SaveData, want: Record<string, number>): 
 export function resetStats(save: SaveData): Stats {
   save.evolution.ev = zeroStats();
   delete save.evolution.carry;
+  delete save.evolution.customStats;
   delete save.evolution.testElementDamage;
   return currentStats(save.evolution, save.factionId);
 }

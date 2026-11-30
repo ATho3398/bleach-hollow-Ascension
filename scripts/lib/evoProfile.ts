@@ -10,7 +10,7 @@ import { evoExtraPetSlots, evoFormEntry } from '../../src/data/evolution/uniques
 import { balanceProfileOf, curveName, leanName, PROFILE_CURVES, PROFILE_LEANS, type BalanceProfile } from '../../src/data/evolution/balanceProfiles';
 import { formCategoryOf, STAT_IDS, type StatId } from '../../src/data/schema';
 import { createCombat, elapsedSeconds, liberationActive, playCombatHuman, type CombatState } from '../../src/engine/combat';
-import { evCaps, evoIntervalFullAspd, refStatOf } from '../../src/engine/evolution';
+import { evCapsForEffort, evoIntervalFullAspd, refStatOf } from '../../src/engine/evolution';
 import { enemyAtDifficulty, recommendedDifficulty } from '../../src/engine/difficulty';
 import { bossSetupOf, enemyScale } from '../../src/engine/expedition';
 import { ENEMIES, scaleEnemy } from '../../src/data/enemies';
@@ -54,7 +54,7 @@ export function evoProfileTargets(): ProfileTarget[] {
  *  C.528 (GDD 8-7 v6.181 '측정 노력치 칸 = 능력이 요구하는 스탯에 몰아 찍기', 마스터AS): 목표에 investFocus(그 진화체 능력이 요구하는 능력치)가 있으면
  *  그 능력치를 능력치 하나 상한까지 먼저 채우고, 남은 합계를 지금 규칙(evSplit, 요구 능력치 몫은 빼고 나머지 비율을 다시 나눔)대로. 게임 규칙·상한은 그대로(측정만) */
 export function evProfileAllocation(t: Pick<EvoBalTarget, 'tier' | 'category'> & { goal?: Pick<BalanceProfile, 'investFocus'> | null }): Partial<Record<StatId, number>> {
-  const cap = evCaps(t.tier - 1);
+  const cap = evCapsForEffort(t.tier - 1); // C.574: 측정 몸 = 진화체 능력 기준 노력치(옛 4단계 472) — 노력치 총력 5800 과 따로
   const split = P().invest.evSplit[t.category] ?? P().invest.evSplit.mixed!;
   const out: Partial<Record<StatId, number>> = {};
   const focus = t.goal?.investFocus ?? null;
@@ -477,7 +477,7 @@ export function profileMarkdown(rows: readonly ProfileMeasure[], cls: ReturnType
   L.push('- 다시 뽑기: `npm run balance -- --only=evoProfile --profile-md=docs/drafts/evo-profile-1123.md` (약 75초). 측정 코드 `scripts/lib/evoProfile.ts`, 기준·문턱 `BALANCE.provisional.evoProfile`(전부 마스터AR provisional).', '');
   L.push('## 1. 재는 법');
   L.push(`- 몸: 4단계 진화체 ${rows.length}칸(진화체 ${new Set(rows.map((r) => r.target.formId)).size}종 × 종족 2, 고유 능력 있음 ${rows.filter((r) => r.target.hasAbility).length}칸). 기준 몸 = C.520 과 같음(4단계 기준 능력치 균일 97.5 · 리스크 50 · 해방 전 몸 + 레스렉시온/만해 몸 같은 판 수 · 고유 능력 켬).`);
-  L.push(`- 투자 4칸: **무투자**(노력치 0 · 그 진화체 속성 공격 블록 ${E.invest.baseSkills}개(강화 0) — C.525, 블록으로 켜지는 능력도 켜지게) / **노력치만**(무투자 + 4단계 노력치 상한 합계 ${evCaps(3).total}을 타입별로 — 물리 공격·공속 35%씩, 특수 지능·블록속도 35%씩, 혼합 넷에 17.5%씩, 나머지 체력·방어·정신 10%씩. **C.528(GDD v6.181)**: 목표에 요구 스탯(investFocus)이 있는 몸은 그 능력치를 능력치 하나 상한 ${evCaps(3).perStat}까지 먼저 몰고 남은 ${evCaps(3).total - evCaps(3).perStat}을 위 비율(요구 스탯 몫 뺀 나머지)대로 — 배정표 = 7절 \'요구 스탯\' 열) / **블록만**(그 속성 공격 특성 2개 + 그 속성 강화 ${E.invest.enhance}단계 = 블록 위력 +50%) / **둘 다**.`);
+  L.push(`- 투자 4칸: **무투자**(노력치 0 · 그 진화체 속성 공격 블록 ${E.invest.baseSkills}개(강화 0) — C.525, 블록으로 켜지는 능력도 켜지게) / **노력치만**(무투자 + 4단계 노력치 상한 합계 ${evCapsForEffort(3).total}을 타입별로 — 물리 공격·공속 35%씩, 특수 지능·블록속도 35%씩, 혼합 넷에 17.5%씩, 나머지 체력·방어·정신 10%씩. **C.528(GDD v6.181)**: 목표에 요구 스탯(investFocus)이 있는 몸은 그 능력치를 능력치 하나 상한 ${evCapsForEffort(3).perStat}까지 먼저 몰고 남은 ${evCapsForEffort(3).total - evCapsForEffort(3).perStat}을 위 비율(요구 스탯 몫 뺀 나머지)대로 — 배정표 = 7절 \'요구 스탯\' 열) / **블록만**(그 속성 공격 특성 2개 + 그 속성 강화 ${E.invest.enhance}단계 = 블록 위력 +50%) / **둘 다**.`);
   L.push(`- 콘텐츠 3: 권장 ★(★4) 일반 24종 × ${E.seeds.n}판 · 강적 24종 × ${E.seeds.e}판 · ★4 보스 2종 × ${E.seeds.b}판, 몸 2개(해방 전/해방) — 투자 칸마다 같은 시드(짝 비교). 사람형 봇.`);
   L.push('- 칸 값 = 승률 ÷ 처치 초(초당 기대 처치 수). **12칸 점수 = 같은 단계·같은 타입(물리·특수·혼합) 몸들의 그 칸 중앙값 대비 ×100** (C.524 — 단계 전체 중앙값이면 특수 몸의 큰 블록 투자 이득이 물리 몸 \'둘 다\'를 낮게 보이게 함. 타입 차 = 8절).');
   L.push('- 성향 지표: 한방 = 강적 처치 초 변동계수(투자 칸마다 낸 뒤 평균)·하위 10% 시간 ÷ 평균 · 선공 = 전투 앞 1/3 초당 피해 ÷ 뒤 1/3 · 해방 = 해방 중 초당 피해 ÷ 밖 · 생존 = 강적·보스 패배율 · 강적/잡몹 = 콘텐츠별 점수 비. (지구전·체인은 v6.173 에서 뺌)', '');

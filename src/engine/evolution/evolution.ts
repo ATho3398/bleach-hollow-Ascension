@@ -108,6 +108,8 @@ export interface EvolutionState {
   /** 초월자 전용 블록 (GDD 12-4 v6.048, C.441 — 형식 85): 초월자 트랙만 — 초월자 id·블록 강화 단계. '초월자' 전투 기반이고 그 초월자 데이터에 kit 이 있으면
    *  일반 블록 대신 전용 블록만 나온다(블록 [미정] 초월자는 이어받은 빌드 그대로). 없으면 캐릭터 */
   kit?: KitState;
+  /** 테스트 모드 능력치 직접 입력 (C.574): carry 가 직접 입력 값(종족값과의 차, 음수 가능)이라 4단계 노력치 총력으로 자르지 않는다. 진짜 게임에는 없다 */
+  customStats?: boolean;
   /** 테스트 모드(GDD 38장·48장 5번) 속성 피해 입력 %: 속성 id → %. 진짜 게임에는 없다(출처가 생기면 elementDamageOf 에 더한다) */
   testElementDamage?: Record<string, number>;
 }
@@ -232,10 +234,71 @@ export function capTierOf(e: Pick<EvolutionState, 'tierIndex' | 'final'>): numbe
   return e.final ? MAX_TIER_INDEX : e.tierIndex;
 }
 
-/** 노력치 상한 (그 단계): 합계와 능력치 하나 */
-export function evCaps(tierIndex: number): { total: number; perStat: number } {
+/** 노력치 상한 (그 단계): 합계 total · 능력치 하나 perStat(1~3단계 = 합계 × 비율, 4단계 = 999 − 종족값 중 가장 큰 값 — 화면 한 줄용) · 능력치마다 perStatOf ·
+ *  withCarry = 노력치 + 환생 계승분 합으로 상한을 센다 (GDD 8-1 v6.263, C.574 — 4단계(evCapPerStatFullFromTier)부터. 그 아래는 계승분을 따로).
+ *  base = 그 몸 종족값(4단계 능력치 하나 상한 = statMax − 종족값). 없으면 0 으로 본다 */
+export interface EvCaps {
+  total: number;
+  perStat: number;
+  perStatOf: Record<StatId, number>;
+  withCarry: boolean;
+}
+export function evCaps(tierIndex: number, base?: Partial<Stats>): EvCaps {
   const total = SX.evCapTotal[Math.min(tierIndex, SX.evCapTotal.length - 1)] ?? 0;
+  if (tierIndex >= SX.evCapPerStatFullFromTier) {
+    const perStatOf = Object.fromEntries(STAT_IDS.map((s) => [s, Math.max(0, STAT_MAX - Math.floor(base?.[s] ?? 0))])) as Record<StatId, number>;
+    return { total, perStat: Math.max(...STAT_IDS.map((s) => perStatOf[s])), perStatOf, withCarry: true };
+  }
+  const perStat = Math.floor(total * SX.evCapPerStatRatio);
+  return { total, perStat, perStatOf: Object.fromEntries(STAT_IDS.map((s) => [s, perStat])) as Record<StatId, number>, withCarry: false };
+}
+
+/** 진화체 능력 effort·측정 몸의 노력치 기준 (C.574): 총 상한은 balance evoInvest.effortCapTotal(옛 4단계 472) 까지, 능력치 하나 = 그 × 옛 비율 —
+ *  노력치 총력이 5800 으로 커져도 4단계 고유 능력의 '다 키움' 기준과 측정 몸(scripts/lib/evoProfile)은 그대로 */
+export function evCapsForEffort(tierIndex: number): { total: number; perStat: number } {
+  const total = Math.min(evCaps(tierIndex).total, BALANCE.provisional.evoInvest.effortCapTotal);
   return { total, perStat: Math.floor(total * SX.evCapPerStatRatio) };
+}
+
+/** 그 몸의 노력치 상한 (진화체 종족값으로 4단계 능력치 하나 상한을 정한다) */
+export function evCapsOf(e: EvolutionState): EvCaps {
+  return evCaps(capTierOf(e), evCapBaseOf(e));
+}
+
+/** 노력치 상한을 재는 종족값: 진화체 종족값(실패형 줄기 보정 포함). 진화체가 없으면(1단계) 0 — 1단계는 비율 상한이라 쓰지 않는다 */
+function evCapBaseOf(e: EvolutionState): Partial<Stats> | undefined {
+  const form = e.formId ? tryGetForm(e.formId) : undefined;
+  return form ? baseStatsOf(e, '') : undefined;
+}
+
+/** 노력치 획득 배율 (C.574): 1~3단계 = balance stats.evGainByTier, 마지막 단계 = (총 상한 − 앞 단계 상한) ÷ (목표 흡수 수 × ★ 평균 노력치) — 총 상한 숫자 하나로 따라온다 */
+export function evGainMultOfTier(tierIndex: number): number {
+  const last = SX.evCapTotal.length - 1;
+  if (tierIndex >= last) {
+    const room = (SX.evCapTotal[last] ?? 0) - (SX.evCapTotal[last - 1] ?? 0);
+    const F = SX.evLastTierFill;
+    return F.absorbs > 0 && F.refEvPerAbsorb > 0 ? Math.max(1, room / (F.absorbs * F.refEvPerAbsorb)) : 1;
+  }
+  return SX.evGainByTier[tierIndex] ?? 1;
+}
+
+/** 상한 안에서 실제로 능력치에 붙는 계승분 (GDD 11절 v6.263, C.574): 4단계(withCarry)면 노력치 + 계승 합이 능력치 하나 상한·총 상한을 넘지 않게 계승분을 자른다
+ *  (능력치마다 먼저, 그래도 총 상한을 넘으면 계승분을 같은 비율로 줄여 내림). 그 아래 단계는 계승분 그대로 */
+export function effectiveCarry(e: EvolutionState): Stats {
+  const carry = zeroStats();
+  for (const s of STAT_IDS) carry[s] = e.carry?.[s] ?? 0;
+  const cap = evCapsOf(e);
+  if (!cap.withCarry || e.customStats) return carry; // 테스트 모드 직접 입력은 그대로
+  const counted = evCounted(e);
+  // 음수(테스트 도구가 만든 옛 모양)는 그대로 두고 양수 몫만 자른다
+  for (const s of STAT_IDS) if (carry[s] > 0) carry[s] = Math.min(carry[s], Math.max(0, cap.perStatOf[s] - counted[s]));
+  const room = Math.max(0, cap.total - evTotal(counted));
+  const sum = STAT_IDS.reduce((a, s) => a + Math.max(0, carry[s]), 0);
+  if (sum > room) {
+    const k = sum > 0 ? room / sum : 0;
+    for (const s of STAT_IDS) if (carry[s] > 0) carry[s] = Math.floor(carry[s] * k);
+  }
+  return carry;
 }
 
 export function evTotal(ev: Stats): number {
@@ -264,14 +327,17 @@ export function addEvFree(e: EvolutionState, gain: Partial<Record<StatId, number
 
 /** 노력치를 더한다 (상한까지만 — 상한 밖 몫 evFree 는 세지 않는다). 실제로 오른 양을 돌려준다 */
 export function addEv(e: EvolutionState, gain: Partial<Record<StatId, number>>, blocked?: Partial<Record<StatId, number>>): Partial<Record<StatId, number>> {
-  const cap = evCaps(capTierOf(e));
+  const cap = evCapsOf(e);
   const out: Partial<Record<StatId, number>> = {};
-  const mult = evGainMultOf(e.abilities); // 허우적·마구잡이 (GDD 149장 3·4)
+  const mult = evGainMultOf(e.abilities) * evGainMultOfTier(capTierOf(e)); // 허우적·마구잡이 (GDD 149장 3·4) × 단계 배율 (4단계 ×2.75, C.574)
   const counted = evCounted(e);
+  // 4단계(withCarry, GDD 11절 v6.263): 계승분도 상한 안에 센다 — 노력치 + 계승 합이 상한을 넘지 않게
+  const carry = cap.withCarry && !e.customStats ? effectiveCarry(e) : zeroStats();
+  const carryPos = STAT_IDS.reduce((a, k) => a + Math.max(0, carry[k]), 0);
   for (const s of STAT_IDS) {
     const want = (gain[s] ?? 0) * mult;
     if (want <= 0) continue;
-    const room = Math.max(0, Math.min(cap.perStat - counted[s], cap.total - evTotal(counted)));
+    const room = Math.max(0, Math.min(cap.perStatOf[s] - counted[s] - Math.max(0, carry[s]), cap.total - evTotal(counted) - carryPos));
     const v = Math.round(Math.min(want, room) * 100) / 100; // 배율(×1/4 등)이 붙으면 소수 — 둘째 자리까지
     // 상한에 막혀 못 오른 몫 (결과 화면 '가득' 표시, GDD 217장 3)
     if (blocked && want - v > 1e-9) blocked[s] = Math.round(((blocked[s] ?? 0) + want - v) * 100) / 100;
@@ -446,8 +512,9 @@ export const STAT_MAX: number = SX.statMax;
  *  statBonus = 붕옥 해방·초월자 보유 패시브 (0.05 = +5%, 반올림). 0 이면 예전과 같은 값 */
 export function currentStats(e: EvolutionState, factionId: string, statBonus = 0): Stats {
   const base = baseStatsOf(e, factionId);
+  const carry = effectiveCarry(e);
   for (const s of STAT_IDS) {
-    const raw = base[s] + e.ev[s] + (e.carry?.[s] ?? 0);
+    const raw = base[s] + e.ev[s] + carry[s]; // 계승분 = 4단계면 상한 안으로 자른 값 (C.574)
     base[s] = Math.min(STAT_MAX, statBonus > 0 ? Math.round(raw * (1 + statBonus)) : raw);
   }
   return base;
@@ -688,7 +755,7 @@ export function evoElementOf(form: FormDef): string | null {
 export function evoEffortOf(ev: Partial<Record<StatId, number>>, capTier: number, category: string | null | undefined): number {
   const I = BALANCE.provisional.evoInvest;
   const main = I.mainStats[category ?? 'mixed'] ?? I.mainStats.mixed!;
-  const denom = Math.floor(evCaps(capTier).total * I.mainShare);
+  const denom = Math.floor(evCapsForEffort(capTier).total * I.mainShare); // C.574: 분모 총 상한은 옛 4단계 472 까지 (effortCapTotal)
   if (denom <= 0) return 0;
   return Math.min(1, Math.max(0, main.reduce((a, k) => a + (ev[k] ?? 0), 0) / denom));
 }

@@ -3663,6 +3663,7 @@ function sanitizeEvolutionExtras(e: EvolutionState, rebirths: unknown): void {
     if (!(isRec(c) && [c.hunger, c.condition, c.runId].every((v) => typeof v === 'number' && Number.isFinite(v)))) delete e.pending;
     else if (c.forced !== true) delete (c as { forced?: unknown }).forced;
   }
+  if (e.customStats !== true) delete e.customStats; // C.574 테스트 모드 직접 입력 표시 (true 만)
   if (e.ascended !== true) delete e.ascended;
   e.abilities = sanitizeLoadout(e.abilities, e.tierIndex, rebirths);
 }

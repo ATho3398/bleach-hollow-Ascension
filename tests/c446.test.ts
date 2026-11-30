@@ -87,11 +87,10 @@ describe('8절 속도 곡선 (사용자: 공격·블록 같은 모양, 노력치
     expect(playerAttackSecondsOf({ ...body({ aspd: 100 }), attackSecondsCut: 0.1 })).toBeCloseTo(0.68, 9);
     expect(baseSpawnSecondsOf({ ...body({ bspd: 100 }), spawnSecondsCut: 0.5 })).toBeCloseTo(baseSpawnSecondsOf(body({ bspd: 100 })) - 0.5, 9);
   });
-  it('노력치 한 능력치 상한(4단계 330)까지 채운 4단계 몸도 상한에 못 닿는다', () => {
-    const cap = Math.floor(BALANCE.provisional.stats.evCapTotal[3]! * BALANCE.provisional.stats.evCapPerStatRatio);
-    const top = Math.max(...FORM_TABLE.map((f) => Math.max(f.stats.aspd, f.stats.bspd)));
-    expect(playerAttackSecondsOf(body({ aspd: top + cap }))).toBeGreaterThan(CX.attackSecondsMin);
-    expect(baseSpawnSecondsOf(body({ bspd: top + cap }))).toBeGreaterThan(CX.spawnSecondsMin);
+  it('능력치 끝(999 — C.574 4단계는 노력치만으로 닿음)인 몸도 진짜 상한(0.3초·1초)에는 못 닿는다 (GDD 7절 v6.263 상한 두 겹)', () => {
+    const max = BALANCE.provisional.stats.statMax;
+    expect(playerAttackSecondsOf(body({ aspd: max }))).toBeGreaterThan(CX.attackSecondsMin);
+    expect(baseSpawnSecondsOf(body({ bspd: max }))).toBeGreaterThan(CX.spawnSecondsMin);
   });
 });
 

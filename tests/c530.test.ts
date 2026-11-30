@@ -9,7 +9,7 @@ import type { BalanceProfileFile } from '../src/data/evolution/balanceProfiles';
 import { evoFormEntry, evoNumsOf, evoText, fillEvoText, validateEvoUniques, type EvoFile } from '../src/data/evolution/uniques';
 import { buildCombatParams, newBuild } from '../src/engine/absorb';
 import {
-  applyEvolutionToParams, baseStatsOf, evCaps, evoEffortOf, evoIntervalEffortOf, evoIntervalFullAspd, newEvolution, refStatOf, statAttackSecondsOf,
+  applyEvolutionToParams, baseStatsOf, evCapsForEffort, evoEffortOf, evoIntervalEffortOf, evoIntervalFullAspd, newEvolution, refStatOf, statAttackSecondsOf,
 } from '../src/engine/evolution';
 import { EVO_PROFILE_KNOWN, evProfileAllocation } from '../scripts/lib/evoProfile';
 import { PATCH_LABEL } from '../src/version';
@@ -96,7 +96,7 @@ describe('엔진: applyEvolutionToParams', () => {
 
 describe('측정 노력치 칸 (scripts/lib/evoProfile.ts)', () => {
   it('공속 = 간격 0.6초에 닿는 만큼(기준 몸 0.79초 → 노력치 119) · 남은 노력치는 옛 비율 · 합계 ≤ 상한', () => {
-    const cap = evCaps(3);
+    const cap = evCapsForEffort(3);
     const a = evProfileAllocation({ tier: 4, category: 'physical', goal: { investFocus: 'aspd' } });
     expect(statAttackSecondsOf(refStatOf(3))).toBeCloseTo(0.79, 2);
     expect(a.aspd).toBe(119);

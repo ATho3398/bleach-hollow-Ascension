@@ -8,7 +8,7 @@ import { HOGYOKU_MATERIAL_NAMES, HOGYOKU_MATERIAL_ONLY_AT, HOGYOKU_MATERIAL_SOUR
 import { HOGYOKU_TRACK_IDS, type HogyokuCost, type HogyokuTrackId } from '../engine/transcend';
 import { TRANSCENDENTS, tryGetTranscendent, type TranscendentDef } from '../data/transcendents';
 import { roomOf, type FactionConfig } from '../engine/faction';
-import { currentStats, formDisplayName, refStatOf } from '../engine/evolution';
+import { currentStats, effectiveCarry, formDisplayName, refStatOf } from '../engine/evolution';
 import type { FusionRecord } from '../engine/runLog';
 import type { AttackCategory } from '../data/schema';
 import { characterTracks, artSkinOf, artTierIndexOf, developAll, developGate, hogyokuPercent, fusionGate, fusionInputOf, fusionPreview, statBonusOf, trackIsTopRank, type DevelopBlock, type FusionBlock, type SaveData, type TrackKey } from '../game';
@@ -414,7 +414,7 @@ function trackDetailDialog(save: SaveData, t: Pick<SaveData, TrackKey>): void {
     hgRow('진화체', inp.hidden ? '히든 진화체' : '일반 진화체'),
     hgRow(f.rebirth.name, `${inp.rebirths}회`),
   );
-  const stats = statsBlock(f.id, currentStats(t.evolution, f.id, statBonusOf(save).total), t.evolution.ev, refStatOf(BALANCE.provisional.stats.tierTotals.length - 1), t.evolution.carry);
+  const stats = statsBlock(f.id, currentStats(t.evolution, f.id, statBonusOf(save).total), t.evolution.ev, refStatOf(BALANCE.provisional.stats.tierTotals.length - 1), effectiveCarry(t.evolution)); // 4단계는 상한 안으로 자른 계승분 (C.574)
   itemDialog({ heading: `${f.name} · 합체 재료`, name: trackName(t), desc: '', art: trackArt(t), hero: true, cls: 'bha-dexmodal bha-hgtrackmodal', content: [rows, stats], actions: [] });
 }
 
