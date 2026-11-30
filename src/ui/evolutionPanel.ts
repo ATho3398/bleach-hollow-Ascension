@@ -84,7 +84,11 @@ export function evoUniqueLines(formId: string | null | undefined, factionId: str
 /** 상태 화면 고유 능력 문단 (C.499): 줄마다 "고유 능력 — 설명". 없으면 null. 진화 정보 칸(진화체 이름·단계·속성 줄 아래)에 붙는다 (C.535, GDD 8-7 v6.195) */
 export function evoUniqueParagraph(stat: EvolutionState, faction: FactionConfig, cls = 'bha-faint', invest?: EvoInvestNow): HTMLElement | null {
   const evo = combatEvolutionOf(stat);
-  const lines = evoUniqueLines(evo.formId, faction.id, faction.liberation.name, invest);
+  return evoUniqueLinesParagraph(evoUniqueLines(evo.formId, faction.id, faction.liberation.name, invest), cls);
+}
+
+/** 고유 능력 줄 → 문단 (상태 화면·도감 상세 공용, C.583). 줄이 없으면 null */
+export function evoUniqueLinesParagraph(lines: readonly { label: string; text: string }[], cls = 'bha-faint'): HTMLElement | null {
   if (lines.length === 0) return null;
   const p = h('p', cls);
   p.dataset.evoUnique = String(lines.length);

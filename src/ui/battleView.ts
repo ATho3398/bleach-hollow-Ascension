@@ -1242,6 +1242,8 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   // 강적 강공격 + 튜토리얼 각본 전투의 강공격(각본 강공격·막기 단계, GDD 227장 보충 6 — 사용자 "튜토 강공격도 fx 반영 해야지?")에 빨간 세로. 일반 몬스터 평소 강공격·보스는 그대로
   const heavyPixel = (enemy.class === 'elite' || scripted) && !(opts.boss || s.boss) ? eliteHeavyFor(foeBodyKey) : null;
   if (heavyPixel) for (const L of heavyPixel.layers) void loadPixelFx(fxSheetName(L.fx, L.color === 'element' ? ELITE_HEAVY_ELEMENT : null));
+  // 진화체 고유 능력 발동 연출 시트 (C.583 규칙 fx — 흙 '지각 파열')
+  for (const r of s.params.evo?.ability.rules ?? []) if (r.fx) void loadPixelFx(fxSheetName(r.fx.sheet, r.fx.element ?? null));
   if (s.tick === 0) s.params.hitDelay = hitDelaysOf({ player: heroAnim, enemy: foeAnim, slot: bodySlot(), familyIds: bf.families.map((f) => f.id), familyFx, fallback: s.params.hitDelay, bodyWindup: !!s.script, heavyPixel });
   // 몸동작 표 (GDD 7-2 '빠른 간격의 모션'·'모션 중엔 평타 없음', C.448): 실제 동작 데이터의 몸동작 길이(이펙트 제외) — 종족 무관, 숫자만
   if (s.tick === 0 && s.params.motion) s.params.motion = motionsOf({ player: heroAnim, slot: bodySlot(), familyIds: bf.families.map((f) => f.id), familyFx, fallback: s.params.motion });
@@ -1454,6 +1456,14 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
         // 진화체 고유 능력 발동 작은 글자 (GDD 8-7 1차, C.499): 백련! / 노도! / 처형! — 추가 피해가 있으면 숫자도
         spawnFloat('chain', e.text);
         if (e.damage > 0) spawnFloat('attack', `−${n0(e.damage)}`);
+        break;
+      case 'evo-fx':
+        // 진화체 고유 능력 발동 연출 (C.583 흙 '지각 파열' — 이미 있는 도트 이펙트 임시, 전용 그림은 픽셀FX 담당): 적 발밑에 한 번 + 흔들림
+        attack.burst(e.sheet, e.element, 'enemy', 3);
+        if (e.shake) {
+          shake();
+          flash('is-chain3', 400);
+        }
         break;
       case 'combo':
         spawnFloat('chain', `콤보! ${comboName(e.comboId, bf.id)}`, { chain3: true });

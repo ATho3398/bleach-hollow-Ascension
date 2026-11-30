@@ -972,6 +972,16 @@ if (want('abilities')) {
       };
       return { id, on: { n: stat('normal', true), e: stat('elite', true) }, off: { n: stat('normal', false), e: stat('elite', false) } };
     });
+    // 원소별 비교 (C.583 흙 속성 강화, 출력만): 흙 vs 물·불·뇌 (켬)
+    {
+      const of = (el: string) => rows.find((r) => r.id === `t${tier + 1}:${el}` || r.id === `t${tier + 1}:${el}:mixed`);
+      const e = of('earth');
+      const os = ['water', 'fire', 'thunder'].map(of).filter((r): r is (typeof rows)[number] => !!r);
+      if (e && os.length) {
+        const m = (f: (r: (typeof rows)[number]) => number) => os.reduce((a, r) => a + f(r), 0) / os.length;
+        console.log(`  ${tier + 1}단계 원소별 비교 (C.583): 흙 강적 ${(e.on.e.win * 100).toFixed(0)}% · 일반 ${e.on.n.secs.toFixed(1)}초 / 물·불·뇌 평균 강적 ${(m((r) => r.on.e.win) * 100).toFixed(0)}% · 일반 ${m((r) => r.on.n.secs).toFixed(1)}초 → 흙 강적 승률 ${((e.on.e.win - m((r) => r.on.e.win)) * 100).toFixed(1)}%p · 일반 초 ${((e.on.n.secs / m((r) => r.on.n.secs) - 1) * 100).toFixed(1)}%`);
+      }
+    }
     const mean = rows.reduce((a, r) => a + r.on.e.win, 0) / rows.length;
     const meanOff = rows.reduce((a, r) => a + r.off.e.win, 0) / rows.length;
     const gain = mean - meanOff;
@@ -1008,6 +1018,23 @@ if (want('evoUnique')) {
     console.log(`  → ${v.tier}단계 ${ok.length}칸: 기여 중앙값 ${(v.medContrib * 100).toFixed(1)}% (허용 ${((v.medContrib - EVO_BAL_RULE.contribBand) * 100).toFixed(1)}~${((v.medContrib + EVO_BAL_RULE.contribBand) * 100).toFixed(1)}%, 사분위 ${(contribs[Math.floor(contribs.length / 4)]! * 100).toFixed(1)}~${(contribs[Math.floor((contribs.length * 3) / 4)]! * 100).toFixed(1)}%) · 강적 승률 중앙값 ${(v.medWin * 100).toFixed(1)}% (허용 ${((v.medWin - EVO_BAL_RULE.winBand) * 100).toFixed(1)}~${Math.min(100, (v.medWin + EVO_BAL_RULE.winBand) * 100).toFixed(1)}%)`);
     for (const f of v.failures) failures.push(f);
     for (const f of v.known) console.log(`  △ 목표 미달(경고): ${f}`);
+  }
+  // 원소별 비교 (C.583, GDD 8-7 v6.273 흙 속성 강화 — 출력만): 같은 타입(물리·혼합·특수)에서 흙 vs 물·불·뇌 고유 능력 켬 평균.
+  // 강적 초는 이긴 판 평균이라 승률이 높을수록(다른 원소가 지는 긴 판까지 이김) 불리하게 보인다 — 일반 초(모두 거의 다 이김)를 같이 본다
+  console.log('  원소별 비교 (C.583 흙 속성 강화, 고유 능력 켬 평균 · 목표 흙이 다른 원소보다 조금 위) — 타입 · 속성(칸 수): 강적 승률 · 강적 초 · 일반 초 · 보스 승률');
+  const EL_CMP = ['earth', 'water', 'fire', 'thunder'] as const;
+  for (const cat of ['physical', 'mixed', 'special']) {
+    const avg = (el: string) => {
+      const rs = rows.filter((r) => r.target.category === cat && r.target.formId.startsWith(`t4:${el}:`));
+      const m = (f: (r: EvoBalRow) => number) => (rs.length ? rs.reduce((a, r) => a + f(r), 0) / rs.length : NaN);
+      return { n: rs.length, ew: m((r) => r.on.e.win), es: m((r) => r.on.e.secs), ns: m((r) => r.on.n.secs), bw: m((r) => r.on.b.win) };
+    };
+    const ea = avg('earth');
+    const others = EL_CMP.slice(1).map((el) => ({ el, ...avg(el) })).filter((x) => x.n > 0);
+    const om = (k: 'ew' | 'es' | 'ns' | 'bw') => others.reduce((a, x) => a + x[k], 0) / Math.max(1, others.length);
+    const cell = (x: { n: number; ew: number; es: number; ns: number; bw: number }) => `${(x.ew * 100).toFixed(0).padStart(3)}% · ${x.es.toFixed(1).padStart(4)}초 · ${x.ns.toFixed(1).padStart(4)}초 · ${(x.bw * 100).toFixed(0).padStart(3)}%`;
+    console.log(`    ${cat.padEnd(8)} 흙(${ea.n}) ${cell(ea)}  |  ${others.map((x) => `${x.el}(${x.n}) ${cell(x)}`).join('  |  ')}`);
+    console.log(`    ${''.padEnd(8)} → 흙 − 물·불·뇌 평균: 강적 승률 ${((ea.ew - om('ew')) * 100).toFixed(1)}%p · 강적 초 ${(((ea.es / om('es')) - 1) * 100).toFixed(1)}% · 일반 초 ${(((ea.ns / om('ns')) - 1) * 100).toFixed(1)}% · 보스 승률 ${((ea.bw - om('bw')) * 100).toFixed(1)}%p`);
   }
   for (const v of judgeEvoBal(rows)) if (v.profiled.length) console.log(`  · ${v.tier}단계 목표 모양이 있어 '진화체 모양' 가드로 넘긴 칸: ${v.profiled.join(', ')}`);
   for (const [k, why] of Object.entries(EVO_BAL_KNOWN)) console.log(`  · 목표 미달 사유 ${k}: ${why}`);

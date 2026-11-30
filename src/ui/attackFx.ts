@@ -601,6 +601,8 @@ export interface AttackFxDriver {
   setPaused(on: boolean): void;
   /** 방식 바꾸기(설정·모션 줄이기) */
   setMode(mode: FxMode): void;
+  /** 도트 시트 한 장을 맞는 쪽(side) 몸 위에 한 번 (C.583 진화체 능력 발동 연출 — 흙 '지각 파열' 임시). 시트가 아직 없거나 번쩍임 방식이면 건너뛴다(false) */
+  burst(sheet: string, element: string | null, side: Side, scale?: number): boolean;
   /** 재생 중인 연출을 모두 지우고 큐를 비운다 */
   destroy(): void;
 }
@@ -1273,6 +1275,31 @@ export function attackFx(opts: AttackFxOptions): AttackFxDriver {
     },
     setMode(m) {
       mode = m;
+    },
+    burst(sheet, element, side, scale = 2) {
+      const layer = opts.layer;
+      const s = opts.pixelSheet?.(fxSheetName(sheet, element));
+      if (!layer || !s || mode === 'flash') return false;
+      const to = side === 'enemy' ? opts.enemy : opts.player;
+      const tgt = boxIn(layer, to.body);
+      const w = s.frame[0] * scale;
+      const h = s.frame[1] * scale;
+      const wrap = document.createElement('div');
+      wrap.className = 'bha-pxfx-wrap';
+      wrap.setAttribute('aria-hidden', 'true');
+      wrap.dataset.side = side;
+      wrap.dataset.fx = s.name;
+      // 몸 아래쪽(발밑 ¼)에 — 땅에서 솟는 자리 (전용 그림이 오면 픽셀FX 담당이 시트·자리를 바꾼다)
+      wrap.style.cssText = `position:absolute;left:0;top:0;width:${w}px;height:${h}px;pointer-events:none;z-index:40;transform:translate(${(tgt.x - w / 2).toFixed(1)}px, ${(tgt.y + tgt.h / 4 - h / 2).toFixed(1)}px)`;
+      const el = mountPixelFx(wrap, s, { cx: w / 2, cy: h / 2, scale });
+      layer.append(wrap);
+      const ms = sheetDurationMs(s) / rate;
+      const a = track(el.animate(pixelFxKeyframes(s, scale), { duration: sheetDurationMs(s), fill: 'forwards' }));
+      const rm = () => wrap.remove();
+      a.addEventListener('finish', rm);
+      a.addEventListener('cancel', rm);
+      window.setTimeout(rm, ms + FX_SAFETY_MS * 2);
+      return true;
     },
     destroy() {
       queues.player.clear();

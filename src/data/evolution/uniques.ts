@@ -73,6 +73,7 @@ export const EVO_ACTIONS = [
   'basicShot', // (basicPre) 이 평타를 특수 공격으로: 피해 ×value, element 속성, category 능력치(special = 지능 기준), fx = 화면 도트 이펙트(그 계열·단계의 이미 연결된 것 재사용) — 이름 = 규칙 proc (C.514 석양홍)
   'basicCrit', // (basicPre) 이 평타 치명 확률 +value(×per) — 상한 70% 안(critBreak 능력만 돌파, C.529) (C.515 바라쿠다 '다음 평타 n회 치명 +25%p')
   'forceNext', // 다음에 새로 생기는 블록 value 개를 element 속성 블록으로 (그 속성 생성원이 없으면 평소대로, 대기 상한 max — C.515 비보라)
+  'stun', // 적 경직 seconds 초 — 공격·시전·특수 행동 타이머가 멈춘다(혈 블록 넉백과 같은 장치, 이미 나가는 강공격 빔은 못 멈춤) — C.583 흙 '지각 파열'
 ] as const;
 export type EvoActionKind = (typeof EVO_ACTIONS)[number];
 
@@ -179,6 +180,16 @@ export interface EvoRule {
   do: EvoAction[];
   /** 발동 작은 글자 (런 로그 발동 횟수 키 evo:<글자>) */
   proc?: string;
+  /** 발동 연출 (C.583): 이미 있는 도트 이펙트 시트 sheet(pixelfx id)를 element 색으로 적 위에 한 번 + 화면 흔들림 — 엔진은 사건(evo-fx)만 낸다 */
+  fx?: { sheet: string; element?: string; shake?: boolean };
+}
+
+/** 속성 공통 능력 (C.583 흙 '지각 파열', GDD 8-7 v6.273): 그 속성을 가진 진화체(label.elements)의 고유 능력에 규칙을 덧붙이고 설명 끝에 한 줄을 잇는다.
+ *  수치 키는 그 진화체 수치 칸에 같이 둔다(balance — 흙은 EARTH_QUAKE 를 펼쳐 넣음). 진화체·종족 id 분기 없음.
+ *  on 'shieldEnd' 규칙은 시간 보호막이 있는 진화체에만 붙는다(검사 규칙과 같음) */
+export interface EvoElementCommon {
+  description: PerFaction<string> | string;
+  rules: EvoRule[];
 }
 
 /** 늘 붙는 효과 (passive): stat 에 value(×per, 상한 max) */
@@ -371,6 +382,8 @@ export interface EvoFile {
   provisional: boolean;
   traits: Record<string, EvoTraitDef>;
   forms: Record<string, PerFaction<EvoFormEntry>>;
+  /** 속성 id → 공통 능력 (C.583) */
+  elementCommon?: Record<string, EvoElementCommon>;
 }
 
 /** JSON 모양 검사 (C.509, 점검B 3): 타입 단언(as) 전에 칸의 자료형을 본다 — 틀리면 어느 칸인지 적은 오류로 로드 때 멈춘다 */
@@ -404,6 +417,11 @@ export function evoFileShapeErrors(r: unknown): string[] {
   if (!isObj(r.traits)) errors.push('traits: 객체가 아니다');
   objOf(r.traits, 'traits', (t, at) => str(t, 'effect', at, true));
   if (!isObj(r.forms)) errors.push('forms: 객체가 아니다');
+  objOf(r.elementCommon, 'elementCommon', (c, at) => {
+    if (c.description === undefined) errors.push(`${at}.description: 없음(필수 칸)`);
+    if (!Array.isArray(c.rules)) errors.push(`${at}.rules: 배열이 아니다`);
+    else arr(c.rules, `${at}.rules`, 'object');
+  });
   objOf(r.forms, 'forms', (byFac, at) => {
     for (const [fac, e] of Object.entries(byFac)) {
       const where = `${at}.${fac}`;
@@ -492,6 +510,48 @@ function parseEvoFile(r: unknown): EvoFile {
 
 const DATA = parseEvoFile(raw);
 
+/** 설명 끝에 한 줄 잇기 (종족별이면 종족마다) */
+function appendText(a: PerFaction<string> | string, b: PerFaction<string> | string): PerFaction<string> | string {
+  if (typeof a === 'string' && typeof b === 'string') return `${a}${b}`;
+  const keys = new Set([...(typeof a === 'string' ? ['*'] : Object.keys(a)), ...(typeof b === 'string' ? [] : Object.keys(b))]);
+  return Object.fromEntries([...keys].map((k) => [k, `${typeof a === 'string' ? a : pickFaction(a, k)}${typeof b === 'string' ? b : pickFaction(b, k)}`])) as PerFaction<string>;
+}
+
+/** 속성 공통 능력을 덧붙인 데이터 (C.583): 진화체 속성(FORM_TABLE label.elements)에 elementCommon 이 있으면 고유 능력에 규칙·설명을 잇는다.
+ *  FORM_TABLE 순환 import 를 피해 처음 쓸 때 만든다 */
+export function withElementCommon(d: EvoFile, elementsOf: (formId: string) => readonly string[]): EvoFile {
+  const common = d.elementCommon ?? {};
+  if (Object.keys(common).length === 0) return d;
+  const forms: EvoFile['forms'] = {};
+  for (const [formId, byFaction] of Object.entries(d.forms)) {
+    const adds = elementsOf(formId).map((el) => common[el]).filter((c): c is EvoElementCommon => !!c);
+    if (adds.length === 0) {
+      forms[formId] = byFaction;
+      continue;
+    }
+    forms[formId] = Object.fromEntries(Object.entries(byFaction).map(([fac, e]) => {
+      if (!e.ability) return [fac, e];
+      const timed = (e.ability.rules ?? []).some((r) => (r.do ?? []).some((x) => x.act === 'shield' && x.seconds !== undefined));
+      let ability = e.ability;
+      for (const c of adds) {
+        ability = {
+          ...ability,
+          description: appendText(ability.description, c.description),
+          rules: [...(ability.rules ?? []), ...c.rules.filter((r) => r.on !== 'shieldEnd' || timed)],
+        };
+      }
+      return [fac, { ...e, ability }];
+    })) as PerFaction<EvoFormEntry>;
+  }
+  return { ...d, forms };
+}
+
+let merged: EvoFile | null = null;
+/** 속성 공통 능력까지 붙은 데이터 (전투·화면·검사가 쓰는 것) */
+function DATA_FULL(): EvoFile {
+  return (merged ??= withElementCommon(DATA, (id) => FORM_TABLE.find((f) => f.id === id)?.label.elements ?? []));
+}
+
 /** 수치 표 한 칸: 키 → 값, release = 해방 중 값 */
 export type EvoNums = Record<string, number> & { release?: Record<string, number> };
 type EvoBalance = { traits: Record<string, Record<string, number>>; forms: Record<string, Record<string, Record<string, unknown>>> };
@@ -502,7 +562,7 @@ export const EVO_UNIQUES_PROVISIONAL: boolean = DATA.provisional;
 /** 진화체 × 종족 데이터 (없으면 null) */
 export function evoFormEntry(formId: string | null | undefined, factionId: string): EvoFormEntry | null {
   if (!formId) return null;
-  return DATA.forms[formId]?.[factionId] ?? null;
+  return DATA_FULL().forms[formId]?.[factionId] ?? null;
 }
 
 /** 오리지널 블록의 이름·설명 (GDD 8-8 v6.160 ③, C.532 — 가방·블록 목록): 이 진화체가 element 속성 흡수 블록을 자기 특수 블록으로 바꿨으면(ability.originalBlock)
@@ -658,9 +718,13 @@ export function evoKnown(): EvoKnown {
 
 /** 데이터 검사: 트리거·효과·능력치 종류가 엔진이 아는 것이고, 수치 키가 balance 에 있고, 참조한 스택·버프·충전·특수 블록이 정의돼 있다.
  *  C.509(점검B 3): when·kind·element·notElement·chain 값, 종족 키·진화체 id, 특성 수치, timer 짝, 버프·충전·스택 정의 안쪽도 본다 */
-export function validateEvoUniques(d: EvoFile = DATA, balance: EvoBalance = EB(), known: EvoKnown = evoKnown()): string[] {
+export function validateEvoUniques(d: EvoFile = DATA_FULL(), balance: EvoBalance = EB(), known: EvoKnown = evoKnown()): string[] {
   const errors: string[] = [];
   const chainOk = (c: unknown) => Number.isInteger(c) && (c as number) >= 1 && (c as number) <= known.maxChain;
+  for (const [el, c] of Object.entries(d.elementCommon ?? {})) {
+    if (!known.elements.includes(el)) errors.push(`속성 공통 ${el}: 모르는 속성`);
+    for (const r of c.rules) if (r.fx && !r.fx.sheet) errors.push(`속성 공통 ${el}: fx 는 sheet`);
+  }
   for (const [key, t] of Object.entries(d.traits)) {
     if (!(EVO_TRAIT_EFFECTS as readonly string[]).includes(t.effect)) errors.push(`특성 ${key}: 모르는 효과 ${t.effect}`);
     if (!t.name || Object.keys(t.name).length === 0) errors.push(`특성 ${key}: 이름 없음`);
@@ -820,6 +884,7 @@ export function validateEvoUniques(d: EvoFile = DATA, balance: EvoBalance = EB()
           if (x.act === 'useSpecial' && !(x.special && x.special in specials)) errors.push(`${at}: useSpecial 블록 없음`);
           if ((x.act === 'timer' || x.act === 'timerCut') && (!x.timer || x.seconds === undefined)) errors.push(`${at}: timer 는 이름·seconds`);
           if (x.act === 'shield' && x.cap === undefined) errors.push(`${at}: shield 는 cap`);
+          if (x.act === 'stun' && x.seconds === undefined) errors.push(`${at}: stun 은 seconds`);
           if (x.act === 'hit' && !x.basis) errors.push(`${at}: hit 는 basis`);
           if (['blockMult', 'blockFlat', 'blockCrit', 'blockCritDmg', 'noDamage'].includes(x.act) && r.on !== 'blockPre') errors.push(`${at}: ${x.act} 는 blockPre 에서만`);
           if (['basicMult', 'forceCrit', 'ignoreDef', 'basicCrit'].includes(x.act) && r.on !== 'basicPre') errors.push(`${at}: ${x.act} 는 basicPre 에서만`);

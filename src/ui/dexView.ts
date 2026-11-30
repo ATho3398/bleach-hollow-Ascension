@@ -21,7 +21,7 @@ import { imageArt, itemDialog } from './bha/itemUi';
 import { formCardModel, sortFormsForDex } from './bha/nestLogic';
 import { logoMark } from './bha/logo';
 import { roomCharArt } from './bha/room';
-import { abilityParagraph, dexAbilityLines, formEffectLines } from './evolutionPanel';
+import { abilityParagraph, dexAbilityLines, evoUniqueLines, evoUniqueLinesParagraph, formEffectLines } from './evolutionPanel';
 import { shownName } from './displayName';
 
 /** 속성 마크 줄. 속성을 잇는 진화체(직전 진화체 속성을 이어받는 히든)는 '특' 한 글자 (GDD 220장 4) */
@@ -89,7 +89,9 @@ function formDetail(faction: FactionConfig, f: FormDef, current: boolean): Node[
   for (const line of lines.slice(1)) body.append(h('br'), ...pairsOf(line));
   const rel = releaseLine(faction, f);
   if (rel) body.append(h('br'), rel);
-  return [head, body, abilityParagraph(dexAbilityLines(f, faction.id))];
+  // 4단계 고유 능력 (C.583 — 흙 '지각 파열' 등 능력 문구를 도감에서도): 기본값(투자 0) 그대로
+  const uniq = evoUniqueLinesParagraph(evoUniqueLines(f.id, faction.id, faction.liberation.name));
+  return [head, body, abilityParagraph(dexAbilityLines(f, faction.id)), ...(uniq ? [uniq] : [])];
 }
 
 /** 도감 한 칸: 진화체 하나, 또는 모델 단위 단계(종족 설정 tierLooks[단계].lookUnit — 호로 아쥬커스)의 모델 하나 */
