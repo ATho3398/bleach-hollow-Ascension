@@ -594,6 +594,8 @@ export interface FactionConfig {
   pets: string[];
   /** 펫 이름 (GDD 90장, 가칭): 펫 id → 이름 (pets 의 펫마다) */
   petNames: Record<string, string>;
+  /** 노력치 책 이름 (GDD 8-1 v6.266, C.578, 가칭): 능력치 id → 책 이름 ('생명의 서' 등 — 종족마다 다른 이름은 여기서) */
+  evBookNames: Record<StatId, string>;
   /** 펫 그림 키 바꿔치기 (GDD 9-4, C.477): 펫 id → 그림 키. 없으면 펫 데이터의 art. 같은 펫이 종족마다 다른 동물이라 그림도 종족 설정에서 정한다 */
   petArt?: Record<string, string>;
   /** 장비 칸 이름 (GDD 91장 1번, 가칭): 무기·방어구·신발·장신구 1·2 → 이름. 장비 종류 이름은 그 종류의 첫 칸 이름 */
@@ -697,6 +699,8 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
   for (const id of (fp ?? []).filter((x): x is string => typeof x === 'string')) {
     if (!isString(pn[id])) errors.push(`petNames.${id}: 비어 있지 않은 문자열이어야 한다`);
   }
+  const eb = (r.evBookNames ?? {}) as Record<string, unknown>;
+  for (const k of STAT_IDS) if (!isString(eb[k])) errors.push(`evBookNames.${k}: 비어 있지 않은 문자열이어야 한다`);
   if (r.difficulty !== undefined) {
     const d = r.difficulty as Record<string, unknown>;
     if (typeof d !== 'object' || d === null || Array.isArray(d)) errors.push('difficulty: { name?, star?, recommended?, locked? }');

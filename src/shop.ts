@@ -2,6 +2,7 @@
 // 품목은 src/data/shop, 가격·상한·효과량은 balance.ts shop(확정), 문구의 종족 이름(먹이·리스크 게이지)은 종족 설정에서 읽는다.
 // C.140 (GDD 86장 4번): 산 것은 보관함으로 — 먹이 = 먹이 개수 +1, 정화제·각성제 = 보관함 소모품 +1(보관함에서 씀, inventory.ts), 수련권 = 지금 트랙 +1, 타일 = 보관함 +1,
 // 꾸밈·스킨 = 보유만(끼기는 보관함). 우라하라(GDD 85장 5번) 품목·구매도 여기(wandererRows·buyWandererItem).
+import { evItemOf, evResetPrice, randomEvBook } from './engine/evItems';
 import { BALANCE } from './config/balance';
 import { refillTickets, ticketsLeft } from './engine/specialDungeon';
 import { sortieEffectText, sortiePrice } from './engine/sortie';
@@ -205,6 +206,7 @@ function goldEffect(item: GoldItemDef, faction: FactionConfig): string {
     case 'gear': return `${GEAR_STAT_HINT[item.gearKind!]} · 노멀 · ★ = 지금 단계 권장 · 능력치 무작위 → 가방 장비 탭에서 착용`;
     case 'sortie': return `${sortieEffectText(item.id)} · 가방 소모품 '출정품' 칸에 끼우면 모험 출발 때 1개씩 쓴다`;
     case 'specialTicket': return `특수던전 ${item.ticket === 'daily' ? '요일던전' : item.ticket === 'boss' ? '보스전' : '토벌전'} 입장 1번 · 지금 트랙 입장권 +1 (산 것은 상한 없이 쌓인다)`;
+    case 'evReset': return `고른 능력치 하나의 노력치 −${evItemOf(item.id)?.step ?? 0} (0 아래로는 안 간다 · 상한 밖 노력치·계승분은 안 깎는다) · 가방 기타 칸에 쌓이고 둥지에서 여러 장 한 번에 쓴다`;
   }
 }
 
@@ -216,6 +218,7 @@ function goldPrice(save: SaveData, item: GoldItemDef): number | null {
   if (item.kind === 'battle') return BALANCE.provisional.battleItems[item.id]?.price ?? null;
   if (item.kind === 'sortie') return sortiePrice(item.id);
   if (item.kind === 'specialTicket') return BALANCE.provisional.specialDungeon.tickets[item.ticket!].price;
+  if (item.kind === 'evReset') return evResetPrice(item.id); // C.578 (GDD 8-1 v6.266, provisional evItems.resets)
   return SX.goldPrices[item.id] ?? null;
 }
 
@@ -247,6 +250,7 @@ function goldBlock(save: SaveData, item: GoldItemDef, nowMs: number = Date.now()
     case 'gear': return gearFullText(save);
     case 'sortie': return canStoreConsumable(save, item.id) ? null : `보관 가득 (${CONSUMABLE_CAP}/${CONSUMABLE_CAP})`;
     case 'specialTicket': return null; // 산 입장권은 상한 없음 (GDD 6-16 v6.248)
+    case 'evReset': return null; // 노력치 초기화권 보관 상한 없음 (C.578)
   }
 }
 
@@ -268,6 +272,7 @@ function goldHave(save: SaveData, item: GoldItemDef): string | null {
     case 'gear': return `보유 ${save.shared.gear.items.length}/${BALANCE.provisional.gear.cap}`;
     case 'sortie': return `보유 ${save.shared.items[item.id] ?? 0}/${CONSUMABLE_CAP}`;
     case 'specialTicket': return `보유 ${ticketsLeft(save.tower.tickets, item.ticket!, Date.now())}`;
+    case 'evReset': return `보유 ${save.shared.items[item.id] ?? 0}`;
   }
 }
 
@@ -385,6 +390,10 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
         detail = `${gold.name} ${save.tower.tickets[gold.ticket!]}장`;
         break;
       }
+      case 'evReset':
+        save.shared.items[gold.id] = (save.shared.items[gold.id] ?? 0) + 1;
+        detail = `${gold.name} → 가방 기타 (${save.shared.items[gold.id]}장)`;
+        break;
     }
     save.shared.tradeCoins -= price;
     record(save, id, 'gold', price, nowMs, tile);
@@ -462,6 +471,7 @@ export function wandererEffect(itemId: string, faction: FactionConfig): string {
     case 'pet': return '아직 없는 펫 무작위 1마리 → 가방 장비 탭 펫';
     case 'hpPotion': return `${battleItemText(itemId)} · 모험 걷기 중 [가방]·전투 [소모품]에서 쓴다`;
     case 'hogyokuMat': return `붕옥 재료 ${HOGYOKU_MATERIAL_NAMES[w.material!]} +${n} (${HOGYOKU_TRACK_NAMES[w.material!]} 강화에 쓴다)`;
+    case 'evBook': return `노력치 책 ${n}권 (능력치 무작위 — 한 권 = 그 능력치 노력치 +${BALANCE.provisional.evItems.bookEv}, ${faction.evBookNames.hp} 등) → 가방 기타`;
     case 'gear': return `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 장비 1개 (종류·능력치 무작위${w.grade === 'epic' || w.grade === 'legendary' ? ' · 특수 효과 1줄' : ''} · ★ = 지금 단계 권장) → 가방 장비 탭`;
   }
 }
@@ -478,6 +488,7 @@ function wandererBlock(save: SaveData, itemId: string): string | null {
     case 'pet': return pickNewPet(save.shared.pets, () => 0, getFaction(save.factionId).pets) === null ? '펫을 다 가졌다' : null;
     case 'gear': return gearFullText(save);
     case 'hogyokuMat': return null; // 붕옥 재료 상한 없음
+    case 'evBook': return null; // 노력치 책 보관 상한 없음 (C.578)
     default: return canStoreConsumable(save, itemId) ? null : `보관 가득 (${CONSUMABLE_CAP}/${CONSUMABLE_CAP})`;
   }
 }
@@ -542,6 +553,19 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
     case 'gear':
       detail = giveGear(save, faction, rollGear({ grade: w.grade as GearGrade, star: gearStarOf(save) }, rand), 'wanderer', nowMs);
       break;
+    case 'evBook': {
+      // 무작위 책 n권 (GDD 8-1 v6.266 '우라하라 상점(비쌈)', C.578): 가방 기타 + 런 로그 evItems 'gain'
+      const got: string[] = [];
+      for (let i = 0; i < n; i++) {
+        const id = randomEvBook(rand);
+        save.shared.items[id] = (save.shared.items[id] ?? 0) + 1;
+        (save.runLog.evItems ??= []).push({ at: nowMs, factionId: save.factionId, kind: 'gain', itemId: id, source: 'wanderer', count: 1 });
+        const it = evItemOf(id);
+        got.push(it?.kind === 'book' ? faction.evBookNames[it.stat] : id);
+      }
+      detail = `${got.join('·')} → 가방 기타`;
+      break;
+    }
     default:
       storeConsumable(save, itemId);
       detail = `${w.name} → 가방 (${save.shared.items[itemId]}개)`;

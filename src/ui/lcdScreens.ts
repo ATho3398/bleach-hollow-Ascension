@@ -44,6 +44,8 @@ import { button, h, icon, notice, panel, provisionalTag, seg } from './bha/dom';
 import { FOOD_IDS, type FactionConfig } from '../engine/faction';
 import { lcdHead, lcdPage, selectLast } from './bha/lcdpage';
 import type { Device } from './bha/device';
+import { evItemDialog } from './evItemDialog';
+import { evItemOf, isEvItem } from '../engine/evItems';
 import { evText, showToast, statRow, statsBlock, statusBlock, tileKindOf } from './bha/nest';
 import { applyEvolutionToParams, evCapsOf, effectiveCarry, kitActive, combatEvolutionOf, abilityEffectsOf, abilityIdLine, combatAbilitiesOf, currentStats, transcendentTraitEffects, elementDamageOf, capTierOf, evCaps, evCounted, evTotal, playerElementsOf, refStatOf, zeroStats, type AbilityLine, type EvolutionState } from '../engine/evolution';
 import { confirmDialog } from './confirmDialog';
@@ -741,8 +743,8 @@ function materialsTab(faction: FactionConfig, save: SaveData, changed: () => voi
   box.dataset.materials = '';
   // 다시 뽑기권·수련권 (GDD 159장 24: 소모품 탭에서 '기타' 칸을 없애며 이리로)
   const tickets = etcEntries(save, faction).map((e) => {
-    const art = () => iconArt(e.id === 'reroll' ? 'i-swap' : 'i-practice');
-    return itemCard({ id: e.id, name: e.name, detail: e.detail, art: art(), badge: `×${e.count}`, onClick: () => openItem(faction, save, e, art(), changed) });
+    const art = () => iconArt(e.id === 'reroll' ? 'i-swap' : evItemOf(e.id)?.kind === 'reset' ? 'i-return' : evItemOf(e.id)?.kind === 'book' ? 'i-dex' : 'i-practice');
+    return itemCard({ id: e.id, name: e.name, detail: e.brief ?? e.detail, art: art(), badge: `×${e.count}`, state: e.lock ? 'locked' : undefined, onClick: () => openItem(faction, save, e, art(), changed) });
   });
   const cards = ownedMaterials(save.shared.items).map(({ def, count }) => {
     const art = () => iconArt(def.icon);
@@ -798,6 +800,7 @@ function openItem(faction: FactionConfig, save: SaveData, e: InventoryEntry, art
       key: 'use', label: () => '사용', disabled: e.lock !== null,
       onClick: () => {
         close();
+        if (isEvItem(e.id)) return void evItemDialog(faction, save, e.id, changed); // 노력치 초기화권·책 = 사용 창 (GDD 8-1 v6.266, C.578)
         const before = nestShown(save.nest, homeHp(save).fraction);
         const r = useInventoryItem(save, faction, e.id);
         // 오른 값이 있으면 상태창 차오름만 (GDD 201장 2: 회복 수치 알림 없음). '사용' 확인 알림은 뺐다 (GDD 233장 5) — 뱉음·못 씀만 알림 띠 (233장 6)
