@@ -55,14 +55,14 @@ function fullEvolution(): EvolutionState {
 }
 
 describe('202장 1·2 → 207장: 노력치 상한 = 흡수 횟수 기준', () => {
-  it('상한 [96, 204, 324, 5800] · 1~3단계 능력치 하나 70% · 4단계 = 999 − 종족값 · 단계마다 오른다 (207장 C.342 → C.575 노력치 총력)', () => {
-    expect(SX.evCapTotal).toEqual([96, 204, 324, 5800]);
+  it('상한 [96, 204, 324, 3200] · 1~3단계 능력치 하나 70% · 4단계 = 999 − 종족값 · 단계마다 오른다 (207장 C.342 → C.575 노력치 총력)', () => {
+    expect(SX.evCapTotal).toEqual([96, 204, 324, 3200]);
     expect(SX.evCapPerStatRatio).toBe(0.7);
     for (let i = 1; i < SX.evCapTotal.length; i++) expect(SX.evCapTotal[i]!).toBeGreaterThan(SX.evCapTotal[i - 1]!);
     expect(evCaps(0)).toMatchObject({ total: 96, perStat: 67, withCarry: false });
     expect(evCaps(1)).toMatchObject({ total: 204, perStat: 142, withCarry: false });
     expect(evCaps(2)).toMatchObject({ total: 324, perStat: 226, withCarry: false });
-    expect(evCaps(3, { hp: 100, atk: 120 })).toMatchObject({ total: 5800, withCarry: true, perStatOf: { hp: 899, atk: 879, int: 999 } });
+    expect(evCaps(3, { hp: 100, atk: 120 })).toMatchObject({ total: 3200, withCarry: true, perStatOf: { hp: 899, atk: 879, int: 999 } });
   });
   it("1~3단계: 새 자리가 차기까지 '둘 다' 28~32번 · '스탯만' 15~17번 (207장 = 202장의 2배, ★ 권장·연속 0, 실제 적 ev 로 계산) · 4단계: '둘 다' 약 400번 (C.575, 획득 ×2.75)", () => {
     const g4 = evGainMultOfTier(3);

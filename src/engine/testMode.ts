@@ -408,7 +408,7 @@ export function setCustomStats(save: SaveData, want: Partial<Stats>): Stats {
   }
   e.ev = zeroStats();
   e.carry = carry;
-  e.customStats = true; // 직접 입력 값 — 4단계 노력치 총력(계승 포함 5800)으로 자르지 않는다 (C.575)
+  e.customStats = true; // 직접 입력 값 — 4단계 노력치 총력(계승 포함 3200)으로 자르지 않는다 (C.575)
   refreshLook(save);
   return currentStats(e, save.factionId);
 }

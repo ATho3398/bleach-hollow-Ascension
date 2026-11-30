@@ -254,7 +254,7 @@ export function evCaps(tierIndex: number, base?: Partial<Stats>): EvCaps {
 }
 
 /** 진화체 능력 effort·측정 몸의 노력치 기준 (C.575): 총 상한은 balance evoInvest.effortCapTotal(옛 4단계 472) 까지, 능력치 하나 = 그 × 옛 비율 —
- *  노력치 총력이 5800 으로 커져도 4단계 고유 능력의 '다 키움' 기준과 측정 몸(scripts/lib/evoProfile)은 그대로 */
+ *  노력치 총력이 3200 으로 커져도 4단계 고유 능력의 '다 키움' 기준과 측정 몸(scripts/lib/evoProfile)은 그대로 */
 export function evCapsForEffort(tierIndex: number): { total: number; perStat: number } {
   const total = Math.min(evCaps(tierIndex).total, BALANCE.provisional.evoInvest.effortCapTotal);
   return { total, perStat: Math.floor(total * SX.evCapPerStatRatio) };

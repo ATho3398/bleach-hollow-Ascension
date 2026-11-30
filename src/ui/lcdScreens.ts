@@ -203,7 +203,7 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   const counted = evTotal(evCounted(evo));
   const free = evo.evFree ? evTotal(evo.evFree) : 0;
   // GDD 243장 9-6: 한 번에 읽히게 — '모은 양 / 이 단계 최대'와 따로 받은 튜토리얼 몫을 나눠 쓴다
-  // C.575 (GDD 8-1·11 v6.263): 4단계 = 노력치 + 계승 합 / 총력 5800, 능력치 하나는 999 − 종족값까지
+  // C.575 (GDD 8-1·11 v6.263): 4단계 = 노력치 + 계승 합 / 총력 3200, 능력치 하나는 999 − 종족값까지
   const carried = cap.withCarry ? evTotal(effectiveCarry(evo)) : 0;
   const sumText = carried > 0 ? `${Math.round(counted * 100) / 100} + 계승 ${carried} / ${cap.total}` : `${Math.round(counted * 100) / 100} / ${cap.total}`;
   evLineP.dataset.evCap = String(cap.total);

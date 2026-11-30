@@ -8,13 +8,13 @@ import { addEv, currentStats, evCaps, evTotal, newEvolution } from '../src/engin
 const SX = BALANCE.provisional.stats;
 
 describe('C.115 초반 노력치 상한 (GDD 59 → 182장 3 → 202장 → 207장)', () => {
-  it('상한 = [96, 204, 324, 5800] (GDD 207장 → C.575 4단계 노력치 총력), 단계마다 오른다', () => {
-    expect(SX.evCapTotal).toEqual([96, 204, 324, 5800]); // C.575: 4단계 472 → 5800. // GDD 207장 (C.342): 각 단계 상한까지 '둘 다' 약 30번·'스탯만' 약 16번. 202장 [56, 108, 168, 240] = 15·8번. 옛 [36, 44, 70, 88] = C.280 (182장 3)
+  it('상한 = [96, 204, 324, 3200] (GDD 207장 → C.575 4단계 노력치 총력), 단계마다 오른다', () => {
+    expect(SX.evCapTotal).toEqual([96, 204, 324, 3200]); // C.575: 4단계 472 → 3200. // GDD 207장 (C.342): 각 단계 상한까지 '둘 다' 약 30번·'스탯만' 약 16번. 202장 [56, 108, 168, 240] = 15·8번. 옛 [36, 44, 70, 88] = C.280 (182장 3)
     SX.evCapTotal.forEach((cap, i) => {
       const ratio = cap / ((SX.tierTotals[i]! * 6) / 7); // C.446: 비율은 옛 6종 합계 기준(합계 × 7/6 이 되며 기준 능력치는 그대로)
       // 207장: 단계 합계 대비 약 32 / 54 / 69 / 81% (흡수 횟수 기준으로 잡아 비율은 결과값. 202장은 19 / 29 / 36 / 41%)
       expect(ratio).toBeGreaterThan(0.3);
-      if (i < 3) expect(ratio).toBeLessThan(0.82); // C.575: 4단계는 노력치 총력 5800(단계 합계의 약 9.9배 — 노력치만으로 능력치 999 까지)
+      if (i < 3) expect(ratio).toBeLessThan(0.82); // C.575: 4단계는 노력치 총력 3200(단계 합계의 약 5.5배 — 노력치만으로 능력치 999 까지)
       if (i > 0) expect(ratio).toBeGreaterThan(SX.evCapTotal[i - 1]! / SX.tierTotals[i - 1]!);
     });
     // 단계가 오를수록 상한도 오른다(진화하면 상한만 오르고 노력치는 유지)
