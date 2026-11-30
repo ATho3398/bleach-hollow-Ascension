@@ -17,7 +17,7 @@ import { roomCharArt } from './bha/room';
 import { ownedTileList, placementLimitOf } from '../tilePresets';
 import { choosePet, choosePet2, HEAL_ROOM_LOCK, equipInventoryItem, setBattleItem, gearSlotName, inventoryOf, petAffinityText, unequipInventoryItem, useInventoryItem, type InventoryEntry } from '../inventory';
 import { slotsForKind } from '../data/gear';
-import { gearCarry } from '../engine/gear';
+import { loadoutCarry } from '../weapon';
 import { battleSlotButton, battleSlotName, equipTab, equipTitle, gearArt, openGear } from './equipView';
 import { screenSignal } from './bha/screenScope';
 import { petArtSrc, petIconId } from './bha/pet';
@@ -169,7 +169,7 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   stats.append(statBox);
   // 치명타 (C.63, GDD 28장 5번 · C.131 77장 ②③): 속도 밑에 다른 능력치처럼 한 줄에 하나. 확률 줄에 마우스를 올리면(폰은 터치) 최대치
   const CXM = BALANCE.provisional.combat;
-  const gc = gearCarry(save.shared.gear);
+  const gc = loadoutCarry(save);
   // 치명 두 줄 (GDD 126-1 확정 ②, C.220): 평타 치명 / 블록 치명. 설명은 능력치 ⓘ 창 (GDD 160장 7·165장 2 — 최대만, '기본 n%' 없음)
   const cc = critChances(save.build, save.evolution, gc?.crit ?? 0);
   const critRows = statRow('일반 공격 치명', pctText(cc.basic));
@@ -757,7 +757,7 @@ function materialsTab(faction: FactionConfig, save: SaveData, changed: () => voi
 
 /** 상태 화면의 장비 바로가기 한 줄 (GDD 108장 1번 · 109장 4번): [가방 · 장비] 버튼(가방 장비 탭) + 장비 합산 능력치 숫자 */
 function gearShortcut(faction: FactionConfig, save: SaveData, onGear: () => void): HTMLElement {
-  const c = gearCarry(save.shared.gear);
+  const c = loadoutCarry(save);
   const sum = c ? [
     ...STAT_IDS.filter((k) => c.stats[k]).map((k) => `${statName(k, faction.id)} +${c.stats[k]}`),
     ...(c.crit > 0 ? [`치명 +${Math.round(c.crit * 1000) / 10}%`] : []),

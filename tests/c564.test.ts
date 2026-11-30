@@ -171,15 +171,15 @@ describe('C.564 보상 (다 이겼을 때만)', () => {
     expect(s.shared.tradeCoins).toBe(full.gear[0]!.sold);
   });
 
-  it('장비 재료 던전 = 재료 22종 중 2·3·5·7개 → 가방(보관함 shared.items)', () => {
+  it('장비 재료 던전 = 제련석 2·3·5·7개 (C.5WW GDD 9-1 v6.269 — 옛 재료 22종 무작위 대체, 22종은 다시 얻는 곳 없음)', () => {
     const s = newSaveData('hollow', 1);
     const r = settleSpecialRun(s, { mode: 'daily', target: 'gearMat', star: 3, battles: win3(), total: 3, quit: false }, MON);
-    expect(Object.values(r.items).reduce((a, b) => a + b, 0)).toBe(SX.daily.gearMat.count[2]);
-    for (const [id, n] of Object.entries(r.items)) {
-      expect(MATERIAL_IDS).toContain(id);
-      expect(s.shared.items[id]).toBe(n);
-    }
-    expect(s.runLog.specialRuns.at(-1)!.items).toEqual(r.items);
+    expect(r.refine).toBe(SX.daily.gearMat.count[2]);
+    expect(s.shared.refineStones).toBe(SX.daily.gearMat.count[2]);
+    expect(r.items).toEqual({});
+    for (const id of MATERIAL_IDS) expect(s.shared.items[id] ?? 0).toBe(0);
+    expect(s.runLog.specialRuns.at(-1)!.refine).toBe(r.refine);
+    expect(s.runLog.weapon.at(-1)).toMatchObject({ kind: 'refine', amount: r.refine, source: 'daily' });
   });
 
   it('하나라도 지면 보상 없음, 입장권은 차감 (공통 규칙 그대로)', () => {
@@ -228,13 +228,13 @@ describe('C.564 이름·화면·세이브', () => {
   });
 
   it('세이브 형식 99 → 100: 주 횟수 칸 삭제 → 트랙마다 입장권 칸, 옛 주간던전 키 → 요일던전 키', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(103);
+    expect(SAVE_FORMAT_VERSION).toBe(104);
     const raw = JSON.parse(JSON.stringify(newSaveData('hollow', 1))) as Record<string, unknown> & { meta: { format: number }; shared: { special: Record<string, unknown> }; tower: Record<string, unknown> };
     raw.meta.format = 99;
     raw.shared.special = { weekStart: 5, used: { 'weekly:soul': 2, 'boss:sand-maw': 1 }, best: { 'weekly:soul': 3, 'boss:sand-maw': 2 }, clears: { 'weekly:shard': 4 } };
     raw.tower = { best: 12 };
     const m = migrateSave(raw)!;
-    expect(m.meta.format).toBe(103);
+    expect(m.meta.format).toBe(104);
     expect(m.shared.special).toEqual({ best: { 'daily:soul': 3, 'boss:sand-maw': 2 }, clears: { 'daily:shard': 4 } });
     expect(m.tower.best).toBe(12);
     expect(m.tower.tickets).toEqual({ daily: 0, boss: 0, raid: 0, dayStart: 0, weekStart: 0 });

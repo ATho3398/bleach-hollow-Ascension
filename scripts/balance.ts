@@ -8,6 +8,7 @@ import { createCombat, elapsedSeconds, playCombatBot, playCombatHuman, liberatio
 import { enemyPool } from '../src/engine/enemyPool';
 import { createExpedition, enemyScale, lapRewardMult, mutationMods, playExpedition, summarize, type ExpeditionState } from '../src/engine/expedition';
 import { applyGearToParams, carryOfItems, gearLineValue, referenceLoadout, specialValue, type GearCarry } from '../src/engine/gear';
+import { engraveId, weaponCarryItems } from '../src/engine/weapon';
 import { addEnhance, buildCombatParams, canAbsorb, gainTrait, isBasicBlockTrait, newBuild } from '../src/engine/absorb';
 import { FORM_TABLE, formName, formsOfTier, PHYS_ABILITY_EFFECTS, PHYS_ELEMENT_IDS } from '../src/data/evolution';
 import { ELEMENT_IDS, NORMAL_ELEMENT, NORMAL_FORM_ELEMENT_IDS as PLAYER_ELEMENT_IDS, SPECIAL_ELEMENT_IDS } from '../src/data/elements';
@@ -1763,11 +1764,14 @@ if (want('leanings')) {
     play(`토벌전 ${r.id} 끝 보스 ${r.boss.name['*'] ?? r.boss.id}`, RL.kind, star, () => scaleEnemy(applyBossWall(applyFoeLeaning(base, RL), r.boss.id), { hp: k.hp, attack: k.attack }), r.boss.id, 93000 + r.index * 7919);
   }
   // 지금 스펙으로는 못 잡는 보스 (GDD 6-16 v6.268, C.576 — 목표 승률 0%): 4단계 몸마다 '최고 스펙' — 노력치 3200 을 여러 배분으로(가장 잘 이긴 배분),
-  // 전설 ★4 +5 장비 6칸(무기 힘+강적 · 방어구 체력·방어+보호막 · 신발 공속+치명 피해 · 장신구 3 치명·힘+계열), 해방 게이지 가득으로 시작. 계승분은 3200 안이라 따로 없다
+  // 전설 ★4 +5 장비 5칸 + 고유 무기 최대 강화·전설 각인(강적) 3칸(방어구 체력·방어+보호막 · 신발 공속+치명 피해 · 장신구 3 치명·힘+계열), 해방 게이지 가득으로 시작. 계승분은 3200 안이라 따로 없다
   const LG = 'legendary' as const;
   const mkGear = (kind: 'weapon' | 'armor' | 'shoes' | 'accessory', stats: string[], special: string, effect: 'elite' | 'shield' | 'critDamage' | 'family') =>
     ({ stats: Object.fromEntries(stats.map((x) => [x, gearLineValue(kind, LG, 4, x as never)])), plus: BALANCE.provisional.gear.maxPlus, special: { id: special, value: specialValue(effect, LG) } });
-  const bestGear = carryOfItems([mkGear('weapon', ['atk'], 'sp-elite', 'elite'), mkGear('armor', ['hp', 'def'], 'sp-shield', 'shield'), mkGear('shoes', ['aspd'], 'sp-crit-damage', 'critDamage'),
+  // 무기 = 고유 무기 최대 강화 + 전설 각인석 칸 가득(강적·보스 피해) — GDD 9-1 v6.269, C.5WW (옛 전설 무기 +5 줄 대신)
+  const WP = BALANCE.provisional.weapon;
+  const bestWeapon = weaponCarryItems({ level: WP.maxLevel, engraves: WP.slotLevels.map(() => engraveId('sp-elite', LG)) }, { tierIndex: MAX_TIER_INDEX, formId: null }, 'hollow');
+  const bestGear = carryOfItems([...bestWeapon, mkGear('armor', ['hp', 'def'], 'sp-shield', 'shield'), mkGear('shoes', ['aspd'], 'sp-crit-damage', 'critDamage'),
     mkGear('accessory', ['crit', 'atk'], 'sp-family-a', 'family'), mkGear('accessory', ['crit', 'atk'], 'sp-family-b', 'family'), mkGear('accessory', ['crit', 'atk'], 'sp-family-c', 'family')]);
   const ALLOC: StatId[][] = [['atk', 'aspd', 'hp', 'def', 'spr', 'int', 'bspd'], ['atk', 'aspd', 'def', 'hp', 'spr', 'int', 'bspd'], ['atk', 'hp', 'aspd', 'spr', 'def', 'int', 'bspd'], ['int', 'bspd', 'hp', 'spr', 'def', 'atk', 'aspd'], ['atk', 'int', 'aspd', 'hp', 'def', 'spr', 'bspd']];
   const maxBody = (body: SaveData, order: StatId[]) => {

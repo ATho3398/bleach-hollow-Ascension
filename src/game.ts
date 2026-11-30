@@ -64,8 +64,10 @@ import { createRng, nextFloat } from './engine/rng';
 import { gainHogyokuMaterial, materialHave, spendMaterial } from './engine/hogyokuMaterials';
 export { gainHogyokuMaterial, materialHave } from './engine/hogyokuMaterials';
 import { newSortieSlots, sanitizeSortie, SORTIE_IDS } from './engine/sortie';
+import { newWeaponState, sanitizeWeapon, isEngraveId, type WeaponState } from './engine/weapon';
+import { gainEngrave, gainRefine } from './weapon';
 import { convertOldLegendary, grantGear, newGearState, rollGear, rollGrade, sanitizeGear, sellGold, type GearState } from './engine/gear';
-import { STARTER_GEAR, type GearKind } from './data/gear';
+import { GEAR_ITEM_KINDS, isGearGrade, isGearItemKind, STARTER_GEAR, type GearKind } from './data/gear';
 import { applyUnlocks, featureUnlocked, newUnlockState, sanitizeUnlocks, UNLOCK_GUIDES, type FeatureId, type UnlockProgress, type UnlockState } from './engine/unlocks';
 import { addPetLaps, carriedPet, carriedPet2, grantPet, newPetState, pickNewPet, petAllowed, petBonus, sanitizePets, type PetCarry, type PetState } from './engine/pet';
 import { placementLimitOf, sanitizeTilePresets, type TilePreset } from './tilePresets';
@@ -74,7 +76,8 @@ import { MATERIAL_IDS } from './data/materials';
 import { rollTileDraw, storeConsumable } from './shop';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 103; // C.578 (GDD 9-1 v6.268 전설 = 이름 있는 장비만, 사용자 2026-11-30): 장비 shared.gear.items[].legend(전설 이름 장비 id, 선택)·런 로그 장비 기록 legend(선택)·원정 중간 저장 드롭 roll.legend. 값 규칙 — 전설 장비 = 이름 장비만(특수 효과 없음). 102 → 103 변환 SAVE_MIGRATIONS[102](옛 전설 → 같은 종류 이름 장비 무작위, 무기는 같은 종류 영웅 — 강화 유지)
+export const SAVE_FORMAT_VERSION = 104; // C.5WW (GDD 9-1 v6.269 무기 = 고유 무기, 사용자 2026-11-30): 트랙 칸 weapon(강화 단계·각인 칸)·슬롯 공유 shared.refineStones(제련석)·shared.engraves(각인석 개수)·런 로그 weapon·원정 중간 저장 engraveFinds(선택)·특수던전 기록 refine(선택). 값 규칙 — 장비 보관함에 무기 아이템 없음. 103 → 104 변환 SAVE_MIGRATIONS[103](옛 무기 아이템 = 판매가 골드, 무기 칸 비움, 트랙마다 새 무기)
+// 이전: SAVE_FORMAT_VERSION = 103; // C.578 (GDD 9-1 v6.268 전설 = 이름 있는 장비만, 사용자 2026-11-30): 장비 shared.gear.items[].legend(전설 이름 장비 id, 선택)·런 로그 장비 기록 legend(선택)·원정 중간 저장 드롭 roll.legend. 값 규칙 — 전설 장비 = 이름 장비만(특수 효과 없음). 102 → 103 변환 SAVE_MIGRATIONS[102](옛 전설 → 같은 종류 이름 장비 무작위, 무기는 같은 종류 영웅 — 강화 유지)
 // 이전: SAVE_FORMAT_VERSION = 102; // C.569 (GDD 9-4 v6.256 모델 없는 펫 삭제, 사용자 2026-11-28): 필드 모양은 그대로, 값 규칙 — 슬롯 공유 펫 shared.pets 에서 pet-belly·pet-guard 를 지우고, pet-seek 는 슬롯의 어느 트랙 종족 설정 pets 에도 없으면(사신만) 지운다. 데리고 가던 칸·원정 중간 저장의 펫 칸은 빈 칸(보상 없음) — 101 → 102 변환 SAVE_MIGRATIONS[101]
 // 이전: SAVE_FORMAT_VERSION = 101; // C.568 (GDD 8-5 v6.254 진화 연출 = 묻지 않고 바로 진화 + 3번 터치 취소, 사용자 2026-11-28): 진화 상태 deferrals → cancels(취소 수 — 옛 미루기 수를 옮김)·excluded(배제 목록)·cancelRuns(마지막 취소 뒤 원정 수), choice → pending(연출 차례, forced = 강제 진화)·런 로그 tiers.cancels·진화 기록 cancels — 100 → 101 변환 SAVE_MIGRATIONS[100]
 // 이전: SAVE_FORMAT_VERSION = 100; // C.564 (GDD 6-16 v6.246·v6.248 요일던전·입장권 3종, 사용자 2026-11-27): 트랙 칸 tower.tickets(요일던전권·보스전권·토벌전권 + 채운 날·주 — 옛 shared.special.weekStart·used 주 횟수 대체), shared.special = 최고 ★·이긴 수만(키 weekly:<트랙> → daily:<던전 id>), 런 로그 specialRuns mode 'daily'·practice·gear·items(선택)·장비 기록 source 'special'·붕옥 재료 기록 source 'daily'. 99 → 100 변환 SAVE_MIGRATIONS[99](트랙마다 새 입장권 칸 = 처음 열 때 가득, 옛 주간던전 기록 → 요일던전 키)
@@ -182,6 +185,8 @@ export interface SaveData {
   difficulty: DifficultyState;
   /** 도전의 탑 (GDD 36장 9번, 형식 30): 깬 최고 층. 트랙마다, 환생해도 유지(기록) */
   tower: TowerState;
+  /** 고유 무기 (GDD 9-1 v6.269, C.5WW — 형식 104): 그 트랙 캐릭터의 무기 강화 단계·각인 칸. 진화·환생에도 남는다(트랙마다, 임시) */
+  weapon: WeaponState;
   /** 스토리 진행 (GDD 25-4, 형식 22): 트랙(종족 id)마다 깬 화와 보상을 받은 장. 환생해도 남는다 */
   story: Record<string, StoryProgress>;
   /** 보스 도감 (GDD 25-3, 형식 22): 보스 id → 처치 수·첫 처치 시각. 세이브 하나에 하나(도감처럼 트랙 구분 없음) */
@@ -239,7 +244,7 @@ export interface MachineRecord {
 export type WearState = Partial<Record<WearCategory, string>>;
 
 /** 캐릭터 트랙 하나가 가진 것 (GDD 22-3): 키우기(진화·특성·등급·환생·원정·수련)는 각자. 나머지 SaveData 필드는 슬롯 공유 */
-export const TRACK_KEYS = ['factionId', 'transcendentId', 'nest', 'build', 'evolution', 'runLog', 'activeExpedition', 'lastScreen', 'rank', 'training', 'skin', 'rebirth', 'wear', 'difficulty', 'tower'] as const;
+export const TRACK_KEYS = ['factionId', 'transcendentId', 'nest', 'build', 'evolution', 'runLog', 'activeExpedition', 'lastScreen', 'rank', 'training', 'skin', 'rebirth', 'wear', 'difficulty', 'tower', 'weapon'] as const;
 export type TrackKey = (typeof TRACK_KEYS)[number];
 export type TrackData = Pick<SaveData, TrackKey> & {
   /** 이 트랙에서 떠난 시각(ms): 돌아오면 그동안의 허기가 오른다 (GDD 24-1 과 같은 계산) */
@@ -366,6 +371,10 @@ export interface SharedState {
   resonanceEssence: number;
   /** 초월 조각 (GDD 12-4 v6.048, C.441 — 형식 85): 초월자 트랙이 이긴 전투마다 얻는 재료(일반 1·강적 3·보스 8, provisional). 초월자 전용 블록 강화에 쓴다. 슬롯 공유 */
   transcendShards: number;
+  /** 제련석 (GDD 9-1 v6.269, C.5WW — 형식 104): 고유 무기 강화 재화(골드와 같이). 이름은 종족 설정 refineStoneName. 요일던전 장비 재료 던전·보스전·토벌전 보상. 슬롯 공유 */
+  refineStones: number;
+  /** 각인석 (GDD 9-1 v6.269, C.5WW — 형식 104): 각인석 id('eg:<특수 효과>:<등급>') → 개수. 고유 무기 각인 칸에 박아 쓴다(박은 것은 여기서 빠짐). 강적·보스 드롭·우라하라. 슬롯 공유 */
+  engraves: Record<string, number>;
   /** 먹이 종류별 보유 개수 (GDD 23-1, 형식 16). 상한 9, 시작 간식 5·보통 3 */
   food: FoodStock;
   /** 일반 재화 '골드' (GDD 23-4, 형식 16, v5.11 옛 이름 영전 — 키는 그대로): 원정 전투 승리·보물·갈림길로 얻고 원정 상인에게 쓴다(C.57, GDD 25-5). 상점은 준비 중 */
@@ -422,7 +431,7 @@ export function defaultWear(): WearState {
 }
 
 export function newSharedState(): SharedState {
-  return { soulCrystals: 0, hogyokuShards: 0, resonanceEssence: 0, transcendShards: 0, food: newFoodStock(), tradeCoins: 0, jade: 0, tutorials: {}, dexRewards: [], rerollTickets: 0, deckSlots: 0, cosmetics: freeCosmeticIds(), items: {}, wanderer: newWandererState(), pets: newPetState(), gear: newGearState(), battleItem: null, shopDaily: { day: '', bought: {} }, traits: [], sortie: newSortieSlots(), unlocks: newUnlockState(), specialLooks: [], special: newSpecialState() };
+  return { soulCrystals: 0, hogyokuShards: 0, resonanceEssence: 0, transcendShards: 0, refineStones: 0, engraves: {}, food: newFoodStock(), tradeCoins: 0, jade: 0, tutorials: {}, dexRewards: [], rerollTickets: 0, deckSlots: 0, cosmetics: freeCosmeticIds(), items: {}, wanderer: newWandererState(), pets: newPetState(), gear: newGearState(), battleItem: null, shopDaily: { day: '', bought: {} }, traits: [], sortie: newSortieSlots(), unlocks: newUnlockState(), specialLooks: [], special: newSpecialState() };
 }
 
 const nonNegInt = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
@@ -441,7 +450,7 @@ export function sanitizeShared(raw: unknown): SharedState {
   // 기본으로 주는 꾸밈은 늘 보유 (GDD 29장)
   const cosmetics = [...new Set([...freeCosmeticIds(), ...(Array.isArray(r.cosmetics) ? r.cosmetics.filter((id): id is string => typeof id === 'string' && getCosmetic(id) !== undefined) : [])])];
   return {
-    soulCrystals: nonNegInt(r.soulCrystals), hogyokuShards: nonNegInt(r.hogyokuShards), resonanceEssence: nonNegInt(r.resonanceEssence), transcendShards: nonNegInt(r.transcendShards), food: sanitizeFoodStock(r.food), tradeCoins: nonNegInt(r.tradeCoins), jade: nonNegInt(r.jade), tutorials, dexRewards,
+    soulCrystals: nonNegInt(r.soulCrystals), hogyokuShards: nonNegInt(r.hogyokuShards), resonanceEssence: nonNegInt(r.resonanceEssence), transcendShards: nonNegInt(r.transcendShards), refineStones: nonNegInt(r.refineStones), engraves: sanitizeEngraveStock(r.engraves), food: sanitizeFoodStock(r.food), tradeCoins: nonNegInt(r.tradeCoins), jade: nonNegInt(r.jade), tutorials, dexRewards,
     rerollTickets: Math.min(SX.rerollMax, nonNegInt(r.rerollTickets)), deckSlots: Math.min(SX.deckSlotPrices.length, nonNegInt(r.deckSlots)), cosmetics,
     items: sanitizeItems(r.items), wanderer: sanitizeWanderer(r.wanderer), pets: sanitizePets(r.pets), gear: sanitizeGear(r.gear),
     battleItem: typeof r.battleItem === 'string' && getGoldItem(r.battleItem)?.battle ? r.battleItem : null,
@@ -462,6 +471,13 @@ function sanitizeShopDaily(raw: unknown): ShopDaily {
 }
 
 /** 보관함 소모품 정리: 아는 소모품 id 의 1 이상 정수만. 전투 소모품(C.177)도 — C.183 전에는 빠져 있어 불러올 때마다 지워졌다 */
+/** 각인석 보유 (C.5WW): 아는 각인석 id 만, 개수 1 이상 정수 */
+function sanitizeEngraveStock(raw: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (isRec(raw)) for (const [id, n] of Object.entries(raw)) if (isEngraveId(id) && nonNegInt(n) > 0) out[id] = nonNegInt(n);
+  return out;
+}
+
 function sanitizeItems(raw: unknown): Record<string, number> {
   const r = isRec(raw) ? raw : {};
   return Object.fromEntries([...CONSUMABLE_IDS, ...BATTLE_ITEM_IDS, ...SORTIE_IDS, ...MATERIAL_IDS].map((id) => [id, nonNegInt(r[id])] as const).filter(([, n]) => n > 0));
@@ -923,7 +939,7 @@ export const battleItemUnlocked = (save: Pick<SaveData, 'shared'>): boolean => f
 export function newTrack(factionId: string, nowMs: number = Date.now(), seedSalt = 0): Omit<TrackData, 'parkedAt'> {
   return {
     factionId, transcendentId: null, nest: newNest(nowMs), build: newBuild(), evolution: { ...newEvolution(nextStageSeed((Math.floor(nowMs) + seedSalt) >>> 0, 0)), abilities: newAbilityLoadout() }, runLog: emptyRunLog(), activeExpedition: null,
-    lastScreen: 'room', rank: newRankState(), training: newTrainingState(), skin: null, rebirth: newRebirthState(), wear: defaultWear(), difficulty: { unlocked: 1, last: 1, streak: { star: 1, count: 0 } }, tower: { best: 0, tickets: newTickets() },
+    lastScreen: 'room', rank: newRankState(), training: newTrainingState(), skin: null, rebirth: newRebirthState(), wear: defaultWear(), difficulty: { unlocked: 1, last: 1, streak: { star: 1, count: 0 } }, tower: { best: 0, tickets: newTickets() }, weapon: newWeaponState(),
   };
 }
 
@@ -1340,6 +1356,7 @@ export function inheritTranscendentTrack(chars: readonly Pick<SaveData, TrackKey
     rank: newRankState(), training: jsonClone(base.training), skin, rebirth, wear: { ...base.wear },
     difficulty: { unlocked, last: Math.min(unlocked, tierStar), streak: { star: Math.min(unlocked, tierStar), count: 0 } },
     tower: { best: Math.max(...chars.map((t) => t.tower.best)), tickets: newTickets() },
+    weapon: newWeaponState(), // 고유 무기 (C.5WW, 임시): 초월자 트랙은 새 무기로 시작 — 키웠던 캐릭터 트랙의 무기는 그 트랙에 그대로
   };
 }
 
@@ -1458,6 +1475,7 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
   // 놓지 않고 남은 획득 타일은 이미 보유에 들어 있다 — 덱이 없어져(C.140) 따로 넣을 곳이 없다
   settlePets(save, exp, nowMs);
   settleGear(save, exp, nowMs);
+  settleEngraves(save, exp, nowMs);
   settleSortieFinds(save, exp);
   settleWanderer(save, nowMs);
   const end = applyExpeditionEnd(save.nest, exp, nowMs);
@@ -1626,11 +1644,17 @@ function settleSortieFinds(save: SaveData, exp: ExpeditionState): void {
   for (const f of exp.sortieFinds ?? []) storeConsumable(save, f.id);
 }
 
+/** 각인석 정산 (GDD 9-1 v6.269, C.5WW): 원정에서 나온 각인석을 가방에(상한 없음, 지고 와도 받음). 런 로그 weapon stone */
+function settleEngraves(save: SaveData, exp: ExpeditionState, nowMs: number): void {
+  for (const f of exp.engraveFinds ?? []) gainEngrave(save, f.stone, 'drop', nowMs, { from: f.from, runId: exp.runId });
+}
+
 /** 장비 정산 (GDD 91장 2번): 원정에서 나온 장비를 보관함에(지고 와도 받음 — 펫과 같이). 가득이면 바로 판 골드. 런 로그 gear */
 function settleGear(save: SaveData, exp: ExpeditionState, nowMs: number): void {
   for (const f of exp.gearFinds ?? []) {
     const base = { at: nowMs, factionId: save.factionId, gearKind: f.roll.kind, grade: f.roll.grade, star: f.roll.star, ...(f.roll.legend ? { legend: f.roll.legend } : {}), source: 'drop' as const, from: f.from, runId: exp.runId, lap: f.lap };
-    const it = grantGear(save.shared.gear, f.roll, nowMs);
+    // 아이템이 아닌 종류(무기 — 형식 103 이전 원정 중간 저장에 남은 드롭, GDD 9-1 v6.269)는 판매가 골드로
+    const it = isGearItemKind(f.roll.kind) ? grantGear(save.shared.gear, f.roll, nowMs) : null;
     if (it) save.runLog.gear.push({ ...base, kind: 'get', uid: it.uid });
     else {
       const gold = sellGold(f.roll);
@@ -2298,8 +2322,10 @@ export interface SpecialOutcome {
   materials: Partial<Record<HogyokuTrackId, number>>;
   /** 받은 장비 (C.564 장비·장신구 던전). 보관함이 가득이면 sold = 바로 판 골드 */
   gear: { kind: string; grade: string; star: number; sold: number; legend?: string }[];
-  /** 받은 보관함 물건 (C.564 장비 재료 던전: 재료 id → 개수) */
+  /** 받은 보관함 물건 (C.564 장비 재료 던전: 재료 id → 개수 — C.5WW 부터 장비 재료 던전은 제련석이라 비어 있다) */
   items: Record<string, number>;
+  /** 받은 제련석 (C.5WW, GDD 9-1 v6.269): 장비 재료 던전·보스전·토벌전 */
+  refine: number;
 }
 
 /** 요일던전 장비 1개 지급 (등급 = gear.dropGrades[grades] 표, ★ = 고른 ★). 가득이면 바로 판 골드 — 런 로그 gear source 'special' */
@@ -2329,7 +2355,7 @@ export function settleSpecialRun(
 ): SpecialOutcome {
   const st = specialState(save, nowMs);
   const won = !run.quit && run.battles.length >= run.total && run.battles.every((b) => b.status === 'won');
-  const out: SpecialOutcome = { won, gold: 0, materials: {}, gear: [], items: {} };
+  const out: SpecialOutcome = { won, gold: 0, materials: {}, gear: [], items: {}, refine: 0 };
   if (run.practice) {
     // 연습 (C.564, GDD 6-16 v6.248): 보상·도감·열림 진행·기록 없음 — 런 로그에는 연습 표시만, 빈사 사망 규칙도 없음
     save.runLog.specialRuns.push({ at: nowMs, factionId: save.factionId, mode: run.mode, target: run.target, star: run.star, won, quit: run.quit, practice: true, battles: [], gold: 0, materials: {}, tierIndex: save.evolution.tierIndex, formId: save.evolution.formId });
@@ -2347,18 +2373,16 @@ export function settleSpecialRun(
       out.gold = Math.floor(r.gold * half);
       if (r.hogyoku) out.materials[r.hogyoku.track] = gainHogyokuMaterial(save, r.hogyoku.track, r.hogyoku.amount, 'daily', nowMs);
       if (r.gear) out.gear.push(grantSpecialGear(save, r.gear.kinds, r.gear.grades, run.star, rand, nowMs));
-      for (let i = 0; i < r.gearMats; i++) {
-        const id = MATERIAL_IDS[Math.min(MATERIAL_IDS.length - 1, Math.floor(rand() * MATERIAL_IDS.length))]!;
-        out.items[id] = (out.items[id] ?? 0) + 1;
-      }
-      for (const [id, n] of Object.entries(out.items)) save.shared.items[id] = (save.shared.items[id] ?? 0) + n;
+      // 장비 재료 던전 = 제련석 n개 (GDD 9-1 v6.269, C.5WW — 옛 재료 22종 무작위 n개 대체, 22종 [미정] 재료는 다시 얻는 곳 없음)
+      if (r.gearMats > 0) out.refine = gainRefine(save, r.gearMats, 'daily', nowMs);
     } else if (run.mode === 'raid') {
       // 토벌전 (C.566): 보스전 보상 × 1.5 + 장비 1개, 끝 보스 도감 처치 +1
       const r = raidReward(run.star);
       out.gold = Math.floor(r.gold * half);
       for (const t of HOGYOKU_TRACK_IDS) out.materials[t] = gainHogyokuMaterial(save, t, r.each, 'raid', nowMs);
       const rng = createRng(((nowMs >>> 0) ^ 0x6c8e9cf5) >>> 0);
-      out.gear.push(grantSpecialGear(save, ['weapon', 'armor', 'shoes', 'accessory'], r.gear.grades, run.star, () => nextFloat(rng), nowMs));
+      out.gear.push(grantSpecialGear(save, GEAR_ITEM_KINDS, r.gear.grades, run.star, () => nextFloat(rng), nowMs)); // 무기는 아이템이 아님 (C.5WW)
+      out.refine = gainRefine(save, r.refine, 'raid', nowMs);
       if (run.bossId) {
         const dex = save.bossDex[run.bossId];
         save.bossDex[run.bossId] = { kills: (dex?.kills ?? 0) + 1, firstAt: dex?.firstAt ?? nowMs };
@@ -2367,6 +2391,7 @@ export function settleSpecialRun(
       const r = bossRushReward(run.star);
       out.gold = Math.floor(r.gold * half);
       for (const t of HOGYOKU_TRACK_IDS) out.materials[t] = gainHogyokuMaterial(save, t, r.each, 'bossRush', nowMs);
+      out.refine = gainRefine(save, r.refine, 'boss', nowMs); // 제련석 (C.5WW)
       if (run.bossId) {
         const dex = save.bossDex[run.bossId];
         save.bossDex[run.bossId] = { kills: (dex?.kills ?? 0) + 1, firstAt: dex?.firstAt ?? nowMs };
@@ -2380,6 +2405,7 @@ export function settleSpecialRun(
     gold: out.gold, materials: { ...out.materials } as Record<string, number>, tierIndex: save.evolution.tierIndex, formId: save.evolution.formId,
     ...(out.gear.length > 0 ? { gear: out.gear.map((g) => ({ ...g })) } : {}),
     ...(Object.keys(out.items).length > 0 ? { items: { ...out.items } } : {}),
+    ...(out.refine > 0 ? { refine: out.refine } : {}),
   });
   if (!won && !run.quit) dieIfDyingLost(save, false, nowMs, 'tower');
   return out;
@@ -2820,7 +2846,34 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   101: (save) => migrateRemovedPets(save),
   // 102 → 103 (C.578, GDD 9-1 v6.268 전설 = 이름 있는 장비만): 옛 '전설 + 종류' 장비(보관함·원정 중간 저장 드롭) → 같은 종류 이름 장비 무작위, 무기는 같은 종류 영웅(강화 유지, provisional)
   102: (save) => migrateLegendGear(save),
+  // 103 → 104 (C.5WW, GDD 9-1 v6.269 무기 = 고유 무기): 옛 무기 아이템(보관함) = 판매가 골드, 무기 칸 비움 · 트랙마다 새 무기(단계 0) · 제련석 0·각인석 없음 · 런 로그 빈 무기 기록
+  103: (save) => migrateUniqueWeapon(save),
 };
+
+/** 형식 103 → 104 (C.5WW, GDD 9-1 v6.269): 무기는 장비 아이템이 아니라 그 캐릭터의 고유 무기. 보관함의 무기 아이템을 팔아 판매가(sellGold, 강화와 무관)를 골드로 주고 지운다 —
+ *  무기 칸은 비운다. 트랙마다 weapon = 단계 0(옛 무기 강화는 옮기지 않는다, 임시)·runLog.weapon = []. shared.refineStones 0·engraves {}. 원정 중간 저장의 아직 안 받은 무기 드롭은 귀환 정산(settleGear)이 골드로 */
+export function migrateUniqueWeapon(save: SaveData): void {
+  const sh = save.shared as unknown;
+  if (isRec(sh)) {
+    if (isRec(sh.gear) && Array.isArray(sh.gear.items)) {
+      let gold = 0;
+      sh.gear.items = sh.gear.items.filter((it) => {
+        if (!isRec(it) || it.kind !== 'weapon') return true;
+        gold += isGearGrade(it.grade) ? sellGold({ grade: it.grade }) : 0;
+        return false;
+      });
+      if (isRec(sh.gear.equipped)) sh.gear.equipped.weapon = null;
+      sh.tradeCoins = nonNegInt(sh.tradeCoins) + gold;
+    }
+    sh.refineStones = nonNegInt(sh.refineStones);
+    if (!isRec(sh.engraves)) sh.engraves = {};
+  }
+  forEachTrack(save, (t) => {
+    const tr = t as unknown as Record<string, unknown>;
+    if (!isRec(tr.weapon)) tr.weapon = newWeaponState();
+    if (isRec(tr.runLog) && !Array.isArray(tr.runLog.weapon)) tr.runLog.weapon = [];
+  });
+}
 
 /** 형식 102 → 103 (C.578, GDD 9-1 v6.268): 보관함(shared.gear.items)의 옛 전설(이름 없는 '전설 + 종류')을 convertOldLegendary 로 — 같은 종류 이름 장비 중 무작위
  *  (★·강화·uid·착용 칸 그대로, 능력치 줄은 그 이름 장비 것으로, 특수 효과 없음), 같은 종류 이름 장비가 없으면(무기) 같은 종류 영웅으로 다시 굴림.
@@ -3638,6 +3691,8 @@ function sanitizeTrackFields(t: Pick<SaveData, TrackKey>, owned: readonly string
   t.runLog.tutorialRewards = Array.isArray(t.runLog.tutorialRewards) ? t.runLog.tutorialRewards : [];
   t.difficulty = sanitizeDifficulty(t);
   t.tower = sanitizeTower(t.tower);
+  t.weapon = sanitizeWeapon(t.weapon); // 고유 무기 (C.5WW, 형식 104)
+  t.runLog.weapon = Array.isArray(t.runLog.weapon) ? t.runLog.weapon : [];
   t.runLog.towerBattles = Array.isArray(t.runLog.towerBattles) ? t.runLog.towerBattles : [];
   t.wear = sanitizeWear(t.wear, owned);
   t.runLog.bossBattles = Array.isArray(t.runLog.bossBattles) ? t.runLog.bossBattles : [];

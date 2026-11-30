@@ -37,6 +37,7 @@ import { petAttackOf, petBonus, rollAnyPet, type PetCarry } from '../pet';
 import { applyBossWall, applyFoeLeaning, raidLeaning } from '../foeLeaning'; // 토벌전 끝 보스 숨은 피해 성향 (C.576)
 import { rollWandererMeet, wandererLeaveAt } from '../wanderer';
 import { applyGearToParams, rollGear, rollGrade, type GearCarry, type GearRoll } from '../gear';
+import { rollEngrave } from '../weapon';
 import { kitRiskDrainOf, kitRiskFloorOf } from '../transcendKit';
 
 const EX = BALANCE.expedition;
@@ -68,6 +69,8 @@ const SORTIE_SEED_SALT = 0x5047a11e;
 
 /** 장비 드롭 굴림 (GDD 91장 2번): 이긴 전투마다 (시드 ^ 이 값 ^ 전투 번호) — 원정 난수를 건드리지 않는다. gearDrops 가 아니면 굴리지 않는다 */
 const GEAR_SEED_SALT = 0x2f6b9d43;
+/** 각인석 드롭 굴림 (C.5WW): 장비 드롭과 다른 난수 */
+const ENGRAVE_SEED_SALT = 0x5a17c3e9;
 /** 영구 타일 굴림 전용 난수 (GDD 121장 4 ①): 원정 끝에 한 번 */
 const PERM_TILE_SEED_SALT = 0x3c6ef372;
 /** 수련권 드롭 굴림 (GDD 216장 1): 이긴 전투마다 (시드 ^ 이 값 ^ 전투 번호) — 원정 난수를 건드리지 않는다 */
@@ -366,6 +369,8 @@ export interface ExpeditionState extends RiskState {
   gearDrops?: boolean;
   /** 이 원정에서 나온 장비 (귀환 때 game.ts 가 보관함에 — 가득이면 골드로) */
   gearFinds?: { roll: GearRoll; lap: number; from: 'normal' | 'elite' | 'boss' }[];
+  /** 이 원정에서 나온 각인석 (GDD 9-1 v6.269, C.5WW): 귀환 때 game.ts 가 가방(shared.engraves)에 — 지고 와도 받는다. 옛 원정 저장엔 없음 */
+  engraveFinds?: { stone: string; lap: number; from: 'normal' | 'elite' | 'boss' }[];
   /** 이 원정에서 나온 수련권 (GDD 216장 1, C.354): 강적·보스를 이긴 전투마다 굴림. 귀환 때 game.ts 가 수련권에 더하고 런 로그 trainingTickets 에 남긴다. 옛 원정 저장엔 없음 */
   ticketFinds?: { lap: number; from: 'elite' | 'boss'; enemyId: string }[];
   /** 출발 때 돌봄 상태 (GDD 102-2): 쇠약 = 전투 시작 최대 체력 −weakMaxHpCut, 피곤 = 블록 생성 간격 +tiredSpawnSlow. 없으면 효과 없음 */
@@ -1150,6 +1155,7 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
   healCarry(exp, winHealOf(exp.lap)); // 사냥 힐 (GDD 121장 6): 바퀴가 갈수록 줄고 4바퀴부터 0
   // 장비 드롭 (GDD 91장 2번): 강적·보스 높게, 일반 낮게. 따로 만든 난수라 다른 굴림을 밀지 않는다
   rollGearDrop(exp, pending.boss ? 'boss' : pending.enemy.class === 'elite' ? 'elite' : 'normal');
+  rollEngraveDrop(exp, pending.boss ? 'boss' : pending.enemy.class === 'elite' ? 'elite' : 'normal');
   rollSortieDrop(exp, pending.boss ? 'boss' : pending.enemy.class === 'elite' ? 'elite' : 'normal');
   // 수련권 드롭 (GDD 216장 1): 강적 20%·보스 50%. 이 전투 번호(= 방금 넣은 기록 자리)로 굴려 화면이 미리 알 수 있다(ticketDropOf)
   if (ticketDropOf(exp, exp.battles.length - 1, pending)) (exp.ticketFinds ??= []).push({ lap: exp.lap, from: pending.boss ? 'boss' : 'elite', enemyId: pending.boss ?? pending.enemy.id });
@@ -1574,6 +1580,18 @@ function rollGearDrop(exp: ExpeditionState, from: 'normal' | 'elite' | 'boss'): 
   if (rand() >= Math.min(1, G.dropChance[from] * lapRewardMult(exp.lap) * (1 + sortieMods(exp.sortie).drop))) return; // 이어하기 배율 (121장 5) · 출정품 드롭 (241-D 5)
   const roll = rollGear({ grade: rollGrade(G.dropGrades[from]!, rand), star: exp.difficulty }, rand);
   (exp.gearFinds ??= []).push({ roll, lap: exp.lap, from });
+}
+
+/** 각인석 드롭 굴림 (GDD 9-1 v6.269, C.5WW — provisional): gearDrops 일 때만, 이긴 강적·보스 전투마다 weapon.engraveDrop[상대] 확률(출정품 드롭 배율 포함),
+ *  등급 = gear.dropGrades[상대], 효과 고르게. 장비 드롭과 다른 난수(시드 ^ ENGRAVE_SEED_SALT ^ 전투 번호) */
+function rollEngraveDrop(exp: ExpeditionState, from: 'normal' | 'elite' | 'boss'): void {
+  if (!exp.gearDrops || exp.tutorial) return;
+  const chance = BALANCE.provisional.weapon.engraveDrop[from] ?? 0;
+  if (chance <= 0) return;
+  const rng = createRng((exp.seed ^ ENGRAVE_SEED_SALT ^ Math.imul(exp.battles.length, 2246822519)) >>> 0);
+  const rand = () => nextFloat(rng);
+  if (rand() >= Math.min(1, chance * (1 + sortieMods(exp.sortie).drop))) return;
+  (exp.engraveFinds ??= []).push({ stone: rollEngrave(rollGrade(BALANCE.provisional.gear.dropGrades[from]!, rand), rand), lap: exp.lap, from });
 }
 
 /** 이 원정의 battleIndex 번째 전투(0부터)를 이기면 수련권이 나오나 (GDD 216장 1). 지금 상대(pending) 등급으로 본다 — 강적·보스만, 튜토리얼은 없음.

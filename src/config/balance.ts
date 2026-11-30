@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 184; // C.576 (GDD 8-1 v6.265·v6.266 숨은 피해 성향, 사용자 2026-11-30 — provisional): provisional.foeLeaning 신설(보스전 6명·토벌전 끝 보스·탑 보스 층 성향과 공격·체력 배율, investShare 0.2) + foeLeaning.wall 유하바하 체력 ×60·공격 ×20(GDD 6-16 v6.268 지금 스펙으로 못 잡는 보스 — 최고 스펙 봇 0%)
+export const BALANCE_VERSION = 185; // C.5WW (GDD 9-1 v6.269 고유 무기 — provisional): provisional.weapon 신설(강화 0~10·제련석·각인 칸 3·각인석 값·드롭) · specialDungeon.daily.gear.kinds 에서 무기 뺌 · boss.refineEach(제련석) · wanderer 각인석 값
+// 이전: BALANCE_VERSION = 184; // C.576 (GDD 8-1 v6.265·v6.266 숨은 피해 성향, 사용자 2026-11-30 — provisional): provisional.foeLeaning 신설(보스전 6명·토벌전 끝 보스·탑 보스 층 성향과 공격·체력 배율, investShare 0.2) + foeLeaning.wall 유하바하 체력 ×60·공격 ×20(GDD 6-16 v6.268 지금 스펙으로 못 잡는 보스 — 최고 스펙 봇 0%)
 // 이전: BALANCE_VERSION = 183; // C.575 (GDD 8-1·11·7 v6.263 노력치 총력, 사용자 2026-11-30 "올맥스 말고 노력치 총력에 맞춰서 … 최대 한 5800정도" — provisional): stats.evCapTotal 4단계 472 → 3200(v6.266, 사용자 "3200으로 낮추고" — 처음 안 5800) · evCapPerStatFullFromTier 3(4단계 능력치 하나 = statMax − 종족값) · 4단계 흡수·수련 노력치 배율 = (총 상한 − 324) ÷ (400 × ★4 평균 5.0) 계산(3200 → ×1.438, '둘 다' 400번) · evoInvest.effortCapTotal 472(4단계 진화체 능력 effort 분모는 옛 상한 그대로)
 // 이전: BALANCE_VERSION = 182; // C.571 (GDD 8-8 v6.259, 사용자 2026-11-30 "그럼 취소 2번으로 해." — provisional): 허무형 hidden.void.cancels 3 → 2
 // 이전: BALANCE_VERSION = 181; // C.569 (GDD 9-4 v6.256 모델 없는 펫 삭제, 사용자 2026-11-28): provisional.pets.effects 의 belly(허기 −15%)·guard(시작 보호막 4%) 삭제 — 그 펫(pet-belly·pet-guard)과 같이
@@ -596,9 +597,9 @@ export const BALANCE = {
         material: [3, 5, 8, 12] as readonly number[],
         goldPerStar: 30,
         gold: { goldPerStar: 150 },
-        gear: { kinds: ['weapon', 'armor', 'shoes'] as readonly ('weapon' | 'armor' | 'shoes')[], grades: 'elite' },
+        gear: { kinds: ['armor', 'shoes'] as readonly ('armor' | 'shoes')[], grades: 'elite' }, // C.5WW (GDD 9-1 v6.269): 무기는 아이템이 아님 — 옛 ['weapon', 'armor', 'shoes']
         accessory: { grades: 'elite' },
-        gearMat: { count: [2, 3, 5, 7] as readonly number[] },
+        gearMat: { count: [2, 3, 5, 7] as readonly number[] }, // C.5WW (GDD 9-1 v6.269): 장비 재료 던전 보상 = 제련석 n개(옛 재료 22종 무작위 n개)
       },
       /** 토벌전 (C.566, GDD 6-16 v6.246 — provisional): 보상 = 보스전 보상 × rewardMult + 장비 1개(등급표 = gear.dropGrades[gearGrades], ★ = 고른 ★) */
       raid: { rewardMult: 1.5, gearGrades: 'boss' },
@@ -607,6 +608,8 @@ export const BALANCE = {
         // 이전(C.427): ownerBoss 'forest-lord' · ownerScale 1.2 (탑의 주인 다시 싸우기) — C.565 에 보스전 목록에서 빠짐. 보스마다 추가 배율은 data/bossRush scale
         materialEach: [2, 3, 5, 7] as readonly number[],
         goldPerStar: 60,
+        /** 제련석 (C.5WW, GDD 9-1 v6.269 — provisional): 보스전 ★ 별 개수. 토벌전 = × raid.rewardMult */
+        refineEach: [1, 2, 3, 4] as readonly number[],
       },
     },
     /** 특성 칸 (GDD 126-1 수정 2 → 151장 2): 기본 1 + 4단계 진화 때 +1(처음 한 번, 영구 — 아란칼화 대신) + 환생 1회당 +1, 최대 4 */
@@ -1480,6 +1483,10 @@ export const BALANCE = {
         'w-gear-rare': { price: 300, amount: 1 },
         'w-gear-epic': { price: 700, amount: 1 },
         'w-gear-legend': { price: 1500, amount: 1 },
+        // 각인석 (C.5WW, GDD 9-1 v6.269 — provisional): 품목 등급 = 각인석 등급, 효과 무작위 1개 → 가방(무기 각인 칸에 박는다)
+        'w-engrave-rare': { price: 400, amount: 1 },
+        'w-engrave-epic': { price: 900, amount: 1 },
+        'w-engrave-legend': { price: 1800, amount: 1 },
         // 붕옥 재료 묶음 (GDD 12-3 v6.015, C.425): 사냥 밖 유일한 공급 — 몇 개씩 골드로
         'w-hg-soul': { price: 150, amount: 20 },
         'w-hg-shard': { price: 150, amount: 20 },
@@ -1549,6 +1556,22 @@ export const BALANCE = {
       sellGold: { normal: 15, rare: 40, epic: 100, legendary: 250 } as Record<string, number>,
       cap: 40,
       refLoadout: { grade: 'rare', plus: 2 },
+    },
+    /** 고유 무기 (C.5WW, GDD 9-1 v6.269 사용자 2026-11-30 "무기는 각 고유 무기 들고있는거고 … 붕옥처럼 무기만 따로 강화" — 수치 전부 provisional):
+     *  무기 칸 = 아이템이 아니라 그 트랙 캐릭터의 고유 무기. 강화 단계 0~maxLevel(실패 없음), 비용 = 골드 goldPer × 다음 단계 + 제련석 stonesPer × 다음 단계.
+     *  단계마다 무기 능력치 줄(옛 무기 힘/지능 줄 자리) = round(그 단계 기준 능력치 × statPerLevel × 단계) — 진화체 타입 물리 = 힘, 특수 = 지능, 혼합(타입 없음 포함) = 반씩.
+     *  refLevel = balance:check '그 단계 평균 장비' 참고 줄의 무기 몫(옛 무기 레어 +2 = 0.09 × 1.2 = 0.108 ≈ 0.018 × 6).
+     *  각인 칸 = slotLevels 의 단계에 닿을 때마다 1칸(최대 slotLevels.length). 각인석 = 등급 4단계 × 효과(옛 장비 특수 효과 계열 — 계열 블록 피해·강적·보스 피해·치명 피해·시작 보호막),
+     *  값 = engrave[효과][등급 순서]. 박기·빼기 자유(뺀 각인석은 가방으로). 드롭 = 이긴 강적·보스 전투 engraveDrop[상대] 확률, 등급 = gear.dropGrades[상대] */
+    weapon: {
+      maxLevel: 10,
+      statPerLevel: 0.018,
+      refLevel: 6,
+      goldPer: 80,
+      stonesPer: 1,
+      slotLevels: [1, 5, 10] as readonly number[],
+      engrave: { family: [0.03, 0.05, 0.08, 0.12], elite: [0.02, 0.04, 0.06, 0.09], critDamage: [0.05, 0.08, 0.12, 0.18], shield: [0.01, 0.015, 0.02, 0.03] } as Record<string, readonly number[]>,
+      engraveDrop: { normal: 0, elite: 0.08, boss: 0.25 } as Record<'normal' | 'elite' | 'boss', number>,
     },
     /** 출정품 (GDD 241-D 5, C.400 provisional — 이름·수치 마스터 위임): 칸 slots 개(3단계 해금, 241-0). 모험 출발 때 끼운 것마다 1개 소모 → 그 원정 동안 효과.
      *  power = 내 공격 피해 + value · guard = 받는 피해 − value · drop = 먹이·장비·출정품 드롭 확률 × (1 + value). price = 상점 골드(팔기는 그 절반, 236장).

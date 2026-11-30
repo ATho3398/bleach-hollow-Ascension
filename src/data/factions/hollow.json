@@ -291,6 +291,8 @@
     "purify": "정화된 영자",
     "relic": "가면 파편"
   },
+  "weaponName": "몸의 무기",
+  "refineStoneName": "제련석",
   "gearSlotNames": {
     "weapon": "무기",
     "armor": "방어구",

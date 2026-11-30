@@ -24,6 +24,8 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'u
 const seq = (vals: number[]) => { let i = 0; return () => vals[i++ % vals.length]!; };
 
 const weapon = (over: Partial<GearRoll> = {}): GearRoll => ({ kind: 'weapon', grade: 'rare', star: 1, stats: { atk: 5 }, special: null, ...over });
+/** C.5WW (GDD 9-1 v6.269): 무기는 아이템이 아니라 보관함·정산 시험은 신발 아이템으로 */
+const shoes = (over: Partial<GearRoll> = {}): GearRoll => ({ kind: 'shoes', grade: 'rare', star: 1, stats: { aspd: 5 }, special: null, ...over });
 
 /** 원정을 바퀴 끝까지 (전투는 이긴 것으로, 흡수는 놓아줌) */
 function walkLap(e: ExpeditionState): void {
@@ -206,32 +208,32 @@ describe('91장 얻는 법 (원정 드롭·기본 상점·우라하라)', () => 
   it('귀환 정산: 드롭 장비 → 보관함(런 로그 get, 지고 와도) · 가득이면 바로 판 골드(autoSell)', () => {
     const save = newSaveData('hollow', 0);
     const exp = createExpedition({ factionId: 'hollow', seed: 3, hunger: 20, condition: 80, deck: [], build: save.build, evolution: save.evolution });
-    Object.assign(exp, { phase: 'ended', outcome: 'defeated', endReason: 'battle-lost', lapsCompleted: 1, gearFinds: [{ roll: weapon(), lap: 1, from: 'elite' }] });
+    Object.assign(exp, { phase: 'ended', outcome: 'defeated', endReason: 'battle-lost', lapsCompleted: 1, gearFinds: [{ roll: shoes(), lap: 1, from: 'elite' }] });
     recordExpedition(save, exp, 50);
     expect(save.shared.gear.items).toHaveLength(1);
-    expect(save.runLog.gear[0]).toMatchObject({ kind: 'get', source: 'drop', from: 'elite', gearKind: 'weapon', grade: 'rare', uid: 'g1' });
-    for (let i = 1; i < GX.cap; i++) grantGear(save.shared.gear, weapon(), i);
+    expect(save.runLog.gear[0]).toMatchObject({ kind: 'get', source: 'drop', from: 'elite', gearKind: 'shoes', grade: 'rare', uid: 'g1' });
+    for (let i = 1; i < GX.cap; i++) grantGear(save.shared.gear, shoes(), i);
     const coins = save.shared.tradeCoins;
     const exp2 = createExpedition({ factionId: 'hollow', seed: 4, hunger: 20, condition: 80, deck: [], build: save.build, evolution: save.evolution });
-    Object.assign(exp2, { phase: 'ended', outcome: 'returned', endReason: 'returned', lapsCompleted: 1, gearFinds: [{ roll: weapon({ grade: 'epic' }), lap: 1, from: 'boss' }] });
+    Object.assign(exp2, { phase: 'ended', outcome: 'returned', endReason: 'returned', lapsCompleted: 1, gearFinds: [{ roll: shoes({ grade: 'epic' }), lap: 1, from: 'boss' }] });
     recordExpedition(save, exp2, 60);
     expect(save.shared.gear.items).toHaveLength(GX.cap);
     expect(save.runLog.gear.at(-1)).toMatchObject({ kind: 'autoSell', gold: GX.sellGold.epic });
     expect(save.shared.tradeCoins - coins).toBeGreaterThanOrEqual(GX.sellGold.epic!);
   });
 
-  it('기본 상점 장비 탭 = 노말 종류별 4개(★ = 권장) · 우라하라 = 레어·영웅·전설', () => {
+  it('기본 상점 장비 탭 = 노말 종류별 3개(★ = 권장, C.5WW 무기 줄 없음) · 우라하라 = 레어·영웅·전설', () => {
     const s = newSaveData('hollow', 0);
     const rows = goldRows(s, H).filter((r) => getGoldItem(r.id)?.kind === 'gear');
-    expect(rows.map((r) => [r.name, r.price])).toEqual([['노멀 무기', GX.shopPrice], ['노멀 방어구', GX.shopPrice], ['노멀 신발', GX.shopPrice], ['노멀 장신구', GX.shopPrice]]);
+    expect(rows.map((r) => [r.name, r.price])).toEqual([['노멀 방어구', GX.shopPrice], ['노멀 신발', GX.shopPrice], ['노멀 장신구', GX.shopPrice]]);
     s.shared.tradeCoins = 500;
     expect(buyShopItem(s, H, 'gear-shoes', 9, () => 0)).toMatchObject({ ok: false, reason: '아쥬커스가 되면 장비가 열린다' }); // 241-0 수정: 장비 = 3단계
     s.evolution.tierIndex = 2;
     checkUnlocks(s, 1); // C.403: 해금은 진화 때 저장된다 (engine/unlocks)
     expect(buyShopItem(s, H, 'gear-shoes', 9, () => 0)).toMatchObject({ ok: true, detail: '노멀 신발 → 가방 장비 탭' });
-    expect(s.shared.gear.items.map((i) => i.name ?? null)).toEqual(['낡은 무기', '낡은 방어구', '낡은 신발', null]); // GDD 243장 3: 해금 때 낡은 장비 3개
+    expect(s.shared.gear.items.map((i) => i.name ?? null)).toEqual(['낡은 방어구', '낡은 신발', null]); // GDD 243장 3: 해금 때 낡은 장비 (C.5WW 낡은 무기 없음 — 고유 무기)
     expect(s.shared.gear.items.at(-1)).toMatchObject({ kind: 'shoes', grade: 'normal', star: 3 }) // 3단계(장비 해금, 241-0 수정) 권장 ★3;
-    expect(s.runLog.gear.map((g) => g.source)).toEqual(['unlock', 'unlock', 'unlock', 'shop']);
+    expect(s.runLog.gear.map((g) => g.source)).toEqual(['unlock', 'unlock', 'shop']);
     expect(['w-gear-rare', 'w-gear-epic', 'w-gear-legend'].map((id) => getWandererItem(id)!.grade)).toEqual(['rare', 'epic', 'legendary']);
     s.shared.tradeCoins = 5000;
     s.shared.wanderer.visit = { at: 1, runId: 1, tier: 4, stock: [{ itemId: 'w-gear-legend', price: 1500, sold: false }] };
@@ -245,7 +247,7 @@ describe('91장 얻는 법 (원정 드롭·기본 상점·우라하라)', () => 
 describe('91장 세이브·참고 줄', () => {
   it('공용 보관함(shared.gear): 저장·불러오기로 남고, 깨진 값·칸에 안 맞는 장착은 정리', () => {
     const s = newSaveData('hollow', 0);
-    const it = grantGear(s.shared.gear, weapon(), 1)!;
+    const it = grantGear(s.shared.gear, shoes(), 1)!;
     equipGearItem(s, it.uid);
     const raw = JSON.parse(JSON.stringify(s));
     const m = migrateSave(raw)!;

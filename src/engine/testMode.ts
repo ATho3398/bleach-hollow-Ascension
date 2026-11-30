@@ -20,7 +20,7 @@ import { canWear, validModelLook } from '../data/skins';
 import { modelLookOptions, type ModelLookOption } from '../data/skins/lookOptions';
 import { PET_IDS } from '../data/pets';
 import { grantPet } from './pet';
-import { GEAR_KINDS, GEAR_LEGENDS, GEAR_SPECIALS, getGearLegend, getGearSpecial, isGearGrade, isGearKind, type GearGrade, type GearKind } from '../data/gear';
+import { GEAR_ITEM_KINDS, GEAR_LEGENDS, isGearItemKind, GEAR_SPECIALS, getGearLegend, getGearSpecial, isGearGrade, isGearKind, type GearGrade, type GearKind } from '../data/gear';
 import { CONSUMABLE_IDS } from '../inventory';
 import { buyWandererItem, storeConsumable, wearCosmetic } from '../shop';
 import { grantGear, rollGear, specialValue } from './gear';
@@ -44,6 +44,8 @@ import { materialHave, spendMaterial } from './hogyokuMaterials';
 import { HOGYOKU_TRACK_IDS, type HogyokuTrackId } from './transcend';
 import { HOGYOKU_MATERIAL_NAMES } from '../data/hogyoku';
 import type { CombatParams } from './combat/combat';
+import { ENGRAVE_IDS, isEngraveId } from './weapon';
+import { gainEngrave, gainRefine } from '../weapon';
 
 /** 테스트 칸 저장 키 (38-2). 진짜 세이브 키 `SAVE_KEY…` 는 모두 이 앞부분으로 바뀐다 (슬롯 1 = 이 키 그대로) */
 export const TEST_SAVE_KEY = 'bha-save-test';
@@ -639,17 +641,17 @@ export function testEvolveNext(save: SaveData, nowMs: number = Date.now()): Evol
 
 // ── 아이템 생성 (GDD 109장 7): 장비·소모품·먹이·꾸밈·재화 ──
 
-export const TEST_ITEM_KINDS = ['gear', 'wanderer', 'consumable', 'food', 'cosmetic', 'currency'] as const;
+export const TEST_ITEM_KINDS = ['gear', 'engrave', 'wanderer', 'consumable', 'food', 'cosmetic', 'currency'] as const;
 export type TestItemKind = (typeof TEST_ITEM_KINDS)[number];
-export const TEST_ITEM_KIND_NAMES: Record<TestItemKind, string> = { gear: '장비', wanderer: '우라하라 물건', consumable: '소모품', food: '먹이', cosmetic: '꾸밈', currency: '재화' };
+export const TEST_ITEM_KIND_NAMES: Record<TestItemKind, string> = { gear: '장비', engrave: '각인석', wanderer: '우라하라 물건', consumable: '소모품', food: '먹이', cosmetic: '꾸밈', currency: '재화' };
 /** 재화 id → 세이브 자리 (골드 = tradeCoins) */
-export const TEST_CURRENCIES = ['gold', 'jade', 'soulCrystals', 'hogyokuShards', 'resonanceEssence', 'transcendShards', 'rerollTickets', 'trainingTickets'] as const;
+export const TEST_CURRENCIES = ['gold', 'jade', 'soulCrystals', 'hogyokuShards', 'resonanceEssence', 'transcendShards', 'refineStones', 'rerollTickets', 'trainingTickets'] as const;
 export type TestCurrency = (typeof TEST_CURRENCIES)[number];
 /** 붕옥 재료 3종 이름은 데이터(HOGYOKU_MATERIAL_NAMES)에서 — 세이브 키 soulCrystals·hogyokuShards·resonanceEssence = 트랙 soul·shard·essence (C.457: shard·essence 가 빠져 있었다) */
 export const TEST_CURRENCY_NAMES: Record<TestCurrency, string> = {
   gold: '골드', jade: '영옥',
   soulCrystals: HOGYOKU_MATERIAL_NAMES.soul, hogyokuShards: HOGYOKU_MATERIAL_NAMES.shard, resonanceEssence: HOGYOKU_MATERIAL_NAMES.essence,
-  transcendShards: '초월 조각', rerollTickets: '다시 뽑기권', trainingTickets: '수련권',
+  transcendShards: '초월 조각', refineStones: '제련석', rerollTickets: '다시 뽑기권', trainingTickets: '수련권',
 };
 const MATERIAL_TRACK: Partial<Record<TestCurrency, HogyokuTrackId>> = { soulCrystals: 'soul', hogyokuShards: 'shard', resonanceEssence: 'essence' };
 /** 한 번에 만들 수 있는 최대 개수 */
@@ -658,6 +660,7 @@ export const TEST_ITEM_MAX = 99999;
 /** 그 분류에서 고를 수 있는 id (데이터 순서). 이름은 화면이 종족 설정으로 붙인다 */
 export function testItemIds(kind: TestItemKind): readonly string[] {
   if (kind === 'gear') return testGearIds();
+  if (kind === 'engrave') return ENGRAVE_IDS;
   if (kind === 'wanderer') return WANDERER_ITEMS.map((w) => w.id);
   if (kind === 'consumable') return CONSUMABLE_IDS;
   if (kind === 'food') return FOOD_IDS;
@@ -689,6 +692,11 @@ export function createTestItem(save: SaveData, c: TestItemChoice, nowMs: number 
     }
     return made;
   }
+  if (c.kind === 'engrave') {
+    if (!isEngraveId(c.id)) return 0;
+    for (let i = 0; i < n; i++) gainEngrave(save, c.id, 'test', nowMs);
+    return n;
+  }
   if (c.kind === 'wanderer') {
     let made = 0;
     for (let i = 0; i < n; i++) {
@@ -709,6 +717,7 @@ export function createTestItem(save: SaveData, c: TestItemChoice, nowMs: number 
   else if (cur === 'jade') sh.jade += n;
   else if (MATERIAL_TRACK[cur]) spendMaterial(save, MATERIAL_TRACK[cur]!, -n);
   else if (cur === 'transcendShards') sh.transcendShards += n;
+  else if (cur === 'refineStones') gainRefine(save, n, 'test', nowMs);
   else if (cur === 'rerollTickets') return addCapped(sh, 'rerollTickets', n, BALANCE.shop.rerollMax);
   else if (cur === 'trainingTickets') {
     const add = Math.max(0, Math.floor(n)); // 수련권 개수 제한 없음 (GDD 216장 2)
@@ -729,7 +738,7 @@ function addCapped(sh: SaveData['shared'], key: 'rerollTickets', n: number, cap:
 /** 장비 품목 id: 종류만 = "weapon"(영웅이면 특수 효과 무작위, 전설이면 그 종류 이름 장비 무작위 — 무기는 이름 장비가 있는 종류로) · 특수 효과 지정 = "weapon:sp-shield"
  *  · 전설 이름 장비 = "legend:lg-ouken" (GDD 9-1 v6.268 — 등급은 늘 전설) */
 export function testGearIds(): string[] {
-  return [...GEAR_KINDS, ...GEAR_LEGENDS.map((l) => `legend:${l.id}`), ...GEAR_KINDS.flatMap((k) => GEAR_SPECIALS.map((sp) => `${k}:${sp.id}`))];
+  return [...GEAR_ITEM_KINDS, ...GEAR_LEGENDS.map((l) => `legend:${l.id}`), ...GEAR_ITEM_KINDS.flatMap((k) => GEAR_SPECIALS.map((sp) => `${k}:${sp.id}`))]; // 무기는 아이템이 아님 (C.5WW)
 }
 
 export function parseTestGearId(id: string): { kind: GearKind; special: string | null; legend?: string } | null {
@@ -738,13 +747,13 @@ export function parseTestGearId(id: string): { kind: GearKind; special: string |
     const lg = special !== null && rest.length === 0 ? getGearLegend(special) : undefined;
     return lg ? { kind: lg.kind, special: null, legend: lg.id } : null;
   }
-  if (rest.length || !isGearKind(kind) || (special !== null && !getGearSpecial(special))) return null;
+  if (rest.length || !isGearItemKind(kind) || (special !== null && !getGearSpecial(special))) return null;
   return { kind, special };
 }
 
 /** [전부 한 개씩 받기] 목록: 종류마다 하나 + 전설 이름 장비마다 하나 + 특수 효과마다 하나(종류는 차례로 돌려 붙인다) */
 export function testGearAllIds(): string[] {
-  return [...GEAR_KINDS, ...GEAR_LEGENDS.map((l) => `legend:${l.id}`), ...GEAR_SPECIALS.map((sp, i) => `${GEAR_KINDS[i % GEAR_KINDS.length]}:${sp.id}`)];
+  return [...GEAR_ITEM_KINDS, ...GEAR_LEGENDS.map((l) => `legend:${l.id}`), ...GEAR_SPECIALS.map((sp, i) => `${GEAR_ITEM_KINDS[i % GEAR_ITEM_KINDS.length]}:${sp.id}`)];
 }
 
 /** 특수 효과 줄은 영웅만(GDD 9-1 v6.268 — 전설 능력은 [미정]) — 특수 효과를 고르면 영웅으로 만든다. 전설 이름 장비를 고르면 늘 전설 */

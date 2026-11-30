@@ -17,6 +17,8 @@ import { addFood } from './engine/food';
 import { foodEffectText } from './foodText';
 import { grantPet, pickNewPet } from './engine/pet';
 import { gearFull, grantGear, rollGear, type GearRoll } from './engine/gear';
+import { rollEngrave } from './engine/weapon';
+import { engraveName, gainEngrave } from './weapon';
 import { recommendedDifficulty } from './engine/difficulty';
 import { GEAR_GRADE_NAMES, GEAR_LEGENDS, getGearLegend, type GearGrade } from './data/gear';
 import type { SaveData } from './game';
@@ -462,6 +464,7 @@ export function wandererEffect(itemId: string, faction: FactionConfig): string {
     case 'pet': return '아직 없는 펫 무작위 1마리 → 가방 장비 탭 펫';
     case 'hpPotion': return `${battleItemText(itemId)} · 모험 걷기 중 [가방]·전투 [소모품]에서 쓴다`;
     case 'hogyokuMat': return `붕옥 재료 ${HOGYOKU_MATERIAL_NAMES[w.material!]} +${n} (${HOGYOKU_TRACK_NAMES[w.material!]} 강화에 쓴다)`;
+    case 'engrave': return `각인석 1개 (${GEAR_GRADE_NAMES[w.grade as GearGrade]} · 효과 무작위 — 계열 블록 피해·강적·보스 피해·치명 피해·시작 보호막) → 장비 [${faction.weaponName}] 각인 칸에 박아 쓴다`;
     case 'gear': return w.grade === 'legendary'
       ? `전설 장비 1개 (이름 있는 장비 ${GEAR_LEGENDS.length}종 중 무작위 — 방어구·신발·장신구 · 능력 준비 중 · ★ = 지금 단계 권장) → 가방 장비 탭` // GDD 9-1 v6.268
       : `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 장비 1개 (종류·능력치 무작위${w.grade === 'epic' ? ' · 특수 효과 1줄' : ''} · ★ = 지금 단계 권장) → 가방 장비 탭`;
@@ -544,6 +547,13 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
     case 'gear':
       detail = giveGear(save, faction, rollGear({ grade: w.grade as GearGrade, star: gearStarOf(save) }, rand), 'wanderer', nowMs);
       break;
+    case 'engrave': {
+      // 각인석 (C.5WW, GDD 9-1 v6.269): 품목 등급 = 각인석 등급, 효과 무작위 → 가방(무기 각인 칸)
+      const stone = rollEngrave(w.grade as GearGrade, rand);
+      gainEngrave(save, stone, 'wanderer', nowMs);
+      detail = `${engraveName(stone, faction)} → ${faction.weaponName} 각인 칸`;
+      break;
+    }
     default:
       storeConsumable(save, itemId);
       detail = `${w.name} → 가방 (${save.shared.items[itemId]}개)`;
@@ -557,7 +567,7 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
 // ── 장비 (GDD 91장 2번, C.150): 기본 상점 '장비' 탭 = 노말 종류별 1개씩, 우라하라 = 레어·영웅·전설 (품목 등급 = 장비 등급) ──
 
 /** 종류별 주 능력치 안내 (GDD 91장 4번) */
-const GEAR_STAT_HINT: Record<string, string> = { weapon: '힘 또는 지능 1줄', armor: '체력·방어 2줄', shoes: '속도 1줄', accessory: '치명·정신력 등 1~2줄' };
+const GEAR_STAT_HINT: Record<string, string> = { armor: '체력·방어 2줄', shoes: '속도 1줄', accessory: '치명·정신력 등 1~2줄' };
 
 /** 상점 장비 종류 이름 (종족 설정 gearSlotNames: 그 종류의 첫 칸 이름) */
 function gearKindLabel(item: GoldItemDef, faction: FactionConfig): string {

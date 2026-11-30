@@ -36,7 +36,8 @@ import { mutationName, tileName } from '../data/tiles';
 import { confirmDialog } from './confirmDialog';
 import { getSkin } from '../data/skins';
 import { MODEL_LOOK_GROUP_NAMES } from '../data/skins/lookOptions';
-import { GEAR_GRADES, GEAR_GRADE_NAMES, GEAR_KINDS, GEAR_LEGENDS, GEAR_SPECIALS, getGearLegend, getGearSpecial, type GearGrade } from '../data/gear';
+import { engraveGradeName, engraveName } from '../weapon';
+import { GEAR_GRADES, GEAR_GRADE_NAMES, GEAR_ITEM_KINDS, GEAR_LEGENDS, GEAR_SPECIALS, getGearLegend, getGearSpecial, type GearGrade } from '../data/gear';
 import { isWorn } from '../shop';
 import { button, el, info, panel, seg } from './bha/dom';
 import { lcdHead, lcdPage } from './bha/lcdpage';
@@ -87,7 +88,7 @@ export interface TestPanelHandlers {
 /** 패널을 그린다. tab = 처음 보일 탭. 마지막 바로 전투 선택은 다음에 열 때 그대로 */
 let lastBattle: TestBattleChoice | null = null;
 /** 마지막 아이템 생성 선택·꾸밈 선택 (다음에 열 때 그대로) */
-let lastItem: { kind: TestItemKind; id: string; count: number; grade: GearGrade; plus: number } = { kind: 'gear', id: 'weapon', count: 1, grade: 'legendary', plus: 0 };
+let lastItem: { kind: TestItemKind; id: string; count: number; grade: GearGrade; plus: number } = { kind: 'gear', id: 'armor', count: 1, grade: 'legendary', plus: 0 };
 let lastCos: string | null = null;
 /** 불러오기 탭 마지막 선택 (다음에 열 때 그대로) */
 let lastCall: { tier: number; care: CareAction; idleHours: number } = { tier: 1, care: 'pet', idleHours: 4 };
@@ -121,7 +122,7 @@ const row = (...nodes: Node[]): HTMLElement => {
 };
 const note = (text: string): HTMLElement => el('p', 'bha-test__note', text);
 
-const GEAR_KIND_COUNT = GEAR_KINDS.length;
+const GEAR_KIND_COUNT = GEAR_ITEM_KINDS.length;
 const GEAR_SPECIAL_COUNT = GEAR_SPECIALS.length;
 const GEAR_LEGEND_COUNT = GEAR_LEGENDS.length;
 
@@ -380,6 +381,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       if (g.legend) return { label: `${getGearLegend(g.legend)?.name ?? g.legend} (${kindName})`, group: '전설 이름 장비' }; // GDD 9-1 v6.268
       return { label: g.special ? `${kindName} · ${specialShort(g.special)}` : `${kindName} (영웅 특수 효과·전설 이름 장비 무작위)`, group: kindName };
     }
+    if (kind === 'engrave') return { label: `${engraveName(id, faction)} (${engraveGradeName(id)})`, group: engraveGradeName(id) }; // 각인석 (C.5WW)
     if (kind === 'wanderer') {
       const w = getWandererItem(id);
       return { label: w?.name ?? id, group: w ? WANDERER_GRADE_NAMES[w.grade] : undefined };

@@ -1,0 +1,108 @@
+// 고유 무기 세이브 동작 (GDD 9-1 v6.269, C.5WW): 강화(골드 + 제련석) · 각인석 박기/빼기 · 제련석·각인석 얻기 · 전투에 싣는 장비 + 무기 합계.
+// 계산은 engine/weapon.ts, 이름은 종족 설정(weaponName·refineStoneName), 수치는 balance.ts provisional.weapon. 런 로그 weapon.
+import { BALANCE } from './config/balance';
+import { GEAR_GRADE_NAMES, GEAR_SLOTS } from './data/gear';
+import type { FactionConfig } from './engine/faction';
+import { carryOfItems, findGear, type GearCarry, type GearItem } from './engine/gear';
+import type { WeaponRecord } from './engine/runLog';
+import { engraveSlotsAt, engraveValue, parseEngraveId, weaponCarryItems, weaponEnhanceCost, weaponStats } from './engine/weapon';
+import type { SaveData } from './game';
+import { gearSpecialText } from './inventory';
+
+type WeaponSave = Pick<SaveData, 'shared' | 'weapon' | 'evolution' | 'factionId' | 'runLog' | 'activeExpedition'>;
+
+function log(save: Pick<SaveData, 'runLog' | 'factionId'>, rec: Omit<WeaponRecord, 'at' | 'factionId'>, nowMs: number): void {
+  (save.runLog.weapon ??= []).push({ at: nowMs, factionId: save.factionId, ...rec });
+}
+
+/** 고유 무기 몫만 (능력치 줄·각인석) — 장비 화면 능력치 합계용 */
+export function weaponCarryOf(save: Pick<SaveData, 'weapon' | 'evolution' | 'factionId'>): Pick<GearItem, 'stats' | 'plus' | 'special'>[] {
+  return save.weapon ? weaponCarryItems(save.weapon, save.evolution, save.factionId) : [];
+}
+
+/** 전투에 싣는 합계 = 낀 장비 + 고유 무기(능력치 줄·각인석). 아무것도 없으면 null (gearCarry 자리를 대신한다) */
+export function loadoutCarry(save: Pick<SaveData, 'shared' | 'weapon' | 'evolution' | 'factionId'>): GearCarry | null {
+  const g = save.shared.gear;
+  const items: Pick<GearItem, 'stats' | 'plus' | 'special'>[] = GEAR_SLOTS.map((s) => g.equipped[s]).filter((u): u is string => u !== null)
+    .map((u) => findGear(g, u)).filter((i): i is GearItem => i !== undefined);
+  if (save.weapon) items.push(...weaponCarryItems(save.weapon, save.evolution, save.factionId));
+  return items.length > 0 ? carryOfItems(items) : null;
+}
+
+export type WeaponEnhanceResult = { ok: true; level: number; gold: number; stones: number } | { ok: false; reason: 'max' | 'gold' | 'stones' | 'expedition' };
+
+/** 무기 강화 +1 (실패 없음): 골드·제련석을 쓰고 단계 +1, 새로 열린 각인 칸은 빈 칸. 원정 중에는 못 한다. 런 로그 weapon enhance */
+export function enhanceWeapon(save: WeaponSave, nowMs: number = Date.now()): WeaponEnhanceResult {
+  if (save.activeExpedition != null) return { ok: false, reason: 'expedition' };
+  const cost = weaponEnhanceCost(save.weapon.level);
+  if (!cost) return { ok: false, reason: 'max' };
+  if (save.shared.tradeCoins < cost.gold) return { ok: false, reason: 'gold' };
+  if (save.shared.refineStones < cost.stones) return { ok: false, reason: 'stones' };
+  save.shared.tradeCoins -= cost.gold;
+  save.shared.refineStones -= cost.stones;
+  save.weapon.level++;
+  while (save.weapon.engraves.length < engraveSlotsAt(save.weapon.level)) save.weapon.engraves.push(null);
+  log(save, { kind: 'enhance', level: save.weapon.level, gold: cost.gold, stones: cost.stones }, nowMs);
+  return { ok: true, level: save.weapon.level, gold: cost.gold, stones: cost.stones };
+}
+
+/** 각인 칸에 각인석 박기 (빈 칸이면 그냥, 차 있으면 있던 것은 가방으로 돌아오고 바꿈 — 임시·provisional). stone = null 이면 빼기. 성공 여부 */
+export function setEngrave(save: WeaponSave, slot: number, stone: string | null, nowMs: number = Date.now()): boolean {
+  if (save.activeExpedition != null) return false;
+  const w = save.weapon;
+  if (!Number.isInteger(slot) || slot < 0 || slot >= w.engraves.length) return false;
+  const cur = w.engraves[slot] ?? null;
+  if (stone !== null) {
+    if (!parseEngraveId(stone) || (save.shared.engraves[stone] ?? 0) <= 0 || cur === stone) return false;
+    save.shared.engraves[stone]! -= 1;
+    if (save.shared.engraves[stone] === 0) delete save.shared.engraves[stone];
+  } else if (cur === null) return false;
+  if (cur) {
+    save.shared.engraves[cur] = (save.shared.engraves[cur] ?? 0) + 1;
+    log(save, { kind: 'unengrave', slot, stone: cur }, nowMs);
+  }
+  w.engraves[slot] = stone;
+  if (stone) log(save, { kind: 'engrave', slot, stone }, nowMs);
+  return true;
+}
+
+/** 각인석 얻기 (런 로그 weapon stone) */
+export function gainEngrave(save: Pick<SaveData, 'shared' | 'runLog' | 'factionId'>, stone: string, source: NonNullable<WeaponRecord['source']>, nowMs: number, extra: Pick<WeaponRecord, 'from' | 'runId'> = {}): void {
+  if (!parseEngraveId(stone)) return;
+  save.shared.engraves[stone] = (save.shared.engraves[stone] ?? 0) + 1;
+  log(save, { kind: 'stone', stone, source, ...extra }, nowMs);
+}
+
+/** 제련석 얻기 (런 로그 weapon refine). 실제로 더한 수 */
+export function gainRefine(save: Pick<SaveData, 'shared' | 'runLog' | 'factionId'>, amount: number, source: NonNullable<WeaponRecord['source']>, nowMs: number): number {
+  const n = Math.max(0, Math.floor(amount));
+  if (n <= 0) return 0;
+  save.shared.refineStones += n;
+  log(save, { kind: 'refine', amount: n, source }, nowMs);
+  return n;
+}
+
+// ── 문구 ──
+
+/** 각인석 이름: "각인석 · 강적·보스에게 피해 +6%" (등급은 색·테두리로, 상세에는 등급 글자) */
+export function engraveName(stone: string, faction: Pick<FactionConfig, 'families'>): string {
+  const p = parseEngraveId(stone);
+  if (!p) return stone;
+  return `각인석 · ${gearSpecialText({ special: { id: p.special.id, value: engraveValue(stone) } }, faction)}`;
+}
+
+/** 각인석 등급 이름 (장비 등급 이름과 같다) */
+export function engraveGradeName(stone: string): string {
+  const p = parseEngraveId(stone);
+  return p ? GEAR_GRADE_NAMES[p.grade] : '';
+}
+
+/** 무기 능력치 줄 문구: "힘 +12" · "힘 +6 · 지능 +6" (level = 미리보기 단계) */
+export function weaponStatText(save: Pick<SaveData, 'weapon' | 'evolution' | 'factionId'>, statName: (k: 'atk' | 'int') => string, level?: number): string {
+  const st = weaponStats(save.weapon, save.evolution, save.factionId, level);
+  const parts = (['atk', 'int'] as const).filter((k) => st[k]).map((k) => `${statName(k)} +${st[k]}`);
+  return parts.length ? parts.join(' · ') : '없음';
+}
+
+/** 최대 단계 */
+export const WEAPON_MAX_LEVEL: number = BALANCE.provisional.weapon.maxLevel;

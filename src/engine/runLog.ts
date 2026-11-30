@@ -468,7 +468,9 @@ export interface SpecialRunRecord {
   /** 받은 붕옥 재료 (트랙 id → 개수) */
   materials: Record<string, number>;
   /** 받은 장비 (C.564 장비·장신구 던전, 선택): 종류·등급·★·가득이라 바로 판 골드 */
-  gear?: { kind: string; grade: string; star: number; sold: number }[];
+  gear?: { kind: string; grade: string; star: number; sold: number; legend?: string }[];
+  /** 받은 제련석 (C.5WW, GDD 9-1 v6.269 — 장비 재료 던전·보스전·토벌전, 선택) */
+  refine?: number;
   /** 받은 보관함 물건 (C.564 장비 재료 던전, 선택): id → 개수 */
   items?: Record<string, number>;
   tierIndex: number;
@@ -571,6 +573,8 @@ export interface RunLog {
   pets: PetRecord[];
   /** 장비 기록 (C.150, 세이브 형식 44, GDD 91장 8번): 얻음·장착·해제·강화·판매 */
   gear: GearRecord[];
+  /** 고유 무기 기록 (C.5WW, 세이브 형식 104, GDD 9-1 v6.269): 강화·각인 박기/빼기·각인석 얻음·제련석 얻음 */
+  weapon: WeaponRecord[];
   /** 홈 회복 기록 (C.198, 세이브 형식 55, GDD 123장 4·9장): 온천에 있다 나옴(들어간 시각·분·체력·배부름·나온 까닭)·체력 포션 */
   homeHeals: HomeHealRecord[];
   /** 칭호 해금 기록 (C.106, 세이브 형식 32, GDD 9장 — 특별 태그 지급 등): 해금 순간의 트랙 상태 */
@@ -694,6 +698,23 @@ export interface GearRecord {
   gold?: number;
   runId?: number;
   lap?: number;
+}
+
+/** 고유 무기 기록 1건 (C.5WW, GDD 9-1 v6.269): enhance = 강화(level = 오른 뒤 단계, gold·stones = 쓴 골드·제련석) · engrave/unengrave = 각인 칸 slot 에 각인석 stone 박기/빼기 ·
+ *  stone = 각인석 얻음(source drop/wanderer/test, from = 드롭한 상대 등급) · refine = 제련석 얻음(amount, source daily/boss/raid/wanderer/test) */
+export interface WeaponRecord {
+  at: number;
+  factionId: string;
+  kind: 'enhance' | 'engrave' | 'unengrave' | 'stone' | 'refine';
+  level?: number;
+  gold?: number;
+  stones?: number;
+  slot?: number;
+  stone?: string;
+  amount?: number;
+  source?: 'drop' | 'wanderer' | 'daily' | 'boss' | 'raid' | 'test';
+  from?: 'normal' | 'elite' | 'boss';
+  runId?: number;
 }
 
 /** 대기 모드 요약 1건 (GDD 85장 6번): 꺼 둔 구간·실제로 돈 시간·지급량. 시간은 시간 단위(소수 둘째 자리) */
@@ -860,6 +881,7 @@ export function emptyRunLog(): RunLog {
     idle: [],
     pets: [],
     gear: [],
+    weapon: [],
     homeHeals: [],
   };
 }
