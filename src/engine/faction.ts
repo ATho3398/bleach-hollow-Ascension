@@ -468,6 +468,8 @@ export interface EvolvePixelFx {
   /** 진화체 종류(form.label.kind)별 특수 진화 연출 (사용자 2026-11-30 "진화체별 진화 애니 … 바스트로데 특수 진화만 적용 · 일단 허무랑 사냥꾼부터"):
    *  있으면 그 종류로 진화할 때 이 시트를 화면 가득(모델 없이) 틀고, 끝나면 새 진화체가 나온다. 없는 종류 = 위 일반 연출 */
   byKind?: Record<string, { fx: string }>;
+  /** 진화체 id 별 특수 진화 연출 (사용자 2026-11-30 "혈은, 그 일본식 문 …") — 종류(kind)로 못 가르는 진화체(4단계 혈 등). byKind 보다 먼저 */
+  byForm?: Record<string, { fx: string }>;
 }
 
 export interface FactionConfig {
@@ -813,6 +815,8 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
     if (!(isRec(v) && isString(v.fx) && typeof v.swapMs === 'number' && v.swapMs >= 0 && v.swapMs <= 6000 && okW)) errors.push('evolveFx: { fx, swapMs 0~6000, whiten?: [시작, 다 하얘짐, 돌아옴] ms }');
     const bk = isRec(v) ? v.byKind : undefined;
     if (bk !== undefined && !(isRec(bk) && Object.values(bk).every((x) => isRec(x) && isString(x.fx)))) errors.push('evolveFx.byKind: { 진화체 종류: { fx } }');
+    const bf = isRec(v) ? v.byForm : undefined;
+    if (bf !== undefined && !(isRec(bf) && Object.values(bf).every((x) => isRec(x) && isString(x.fx)))) errors.push('evolveFx.byForm: { 진화체 id: { fx } }');
   }
   if (r.genderLookFromTier !== undefined && !(typeof r.genderLookFromTier === 'number' && Number.isInteger(r.genderLookFromTier) && r.genderLookFromTier >= 1)) errors.push('genderLookFromTier: 1 이상 정수(단계 번호)');
   if (r.startLooks !== undefined && !(Array.isArray(r.startLooks) && r.startLooks.every((x) => isString(x)))) errors.push('startLooks: 스킨 id 문자열 목록');
