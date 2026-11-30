@@ -34,10 +34,11 @@ describe('C.565 보스 6명 데이터', () => {
       expect(b.enemy.class).toBe('elite');
       expect(ENEMY_PATTERN_KINDS).toContain(b.enemy.pattern!.kind);
     }
-    // 세기 = ★ 배율 × scale
+    // 세기 = ★ 배율 × scale (C.576: × 숨은 성향 체력 배율 × 못 잡는 보스 배율 — balance foeLeaning)
     const yh = bossRushEntries().find((e) => e.id === 'br-yhwach')!;
     const k = difficultyEnemyScale(4, 'normal');
-    expect(bossRushEnemy(yh, 4).hpInAttacks).toBeCloseTo(yh.def.enemy.hpInAttacks * k.hp * SX.boss.enemyScale * 1.3, 6);
+    const FL = BALANCE.provisional.foeLeaning;
+    expect(bossRushEnemy(yh, 4).hpInAttacks).toBeCloseTo(yh.def.enemy.hpInAttacks * (FL.bossRush['br-yhwach']?.hp ?? 1) * (FL.wall['br-yhwach']?.hp ?? 1) * k.hp * SX.boss.enemyScale * 1.3, 6);
   });
 
   it('스토리 보스 테이블과 섞이지 않는다 (스토리·탑 보스 그대로), 적 도감 보스 칸에 들어간다', () => {

@@ -75,7 +75,7 @@ describe('160장 5~7 상태 화면', () => {
     const css = read('src/ui/bha/components/components.css');
     expect(css).toContain('.bha-ev { font-size: var(--bha-fs-lg); font-weight: var(--bha-fw-heavy);');
     const nest = read('src/ui/bha/nest.ts');
-    expect(nest).toContain('if (extra) row.append(evText(extra));');
+    expect(nest).toContain('const t = evText(extra);'); // C.576: 계승 괄호 표기 + 읽어 주는 이름
     for (const p of ['src/ui/lcdScreens.ts', 'src/ui/trainingView.ts', 'src/ui/rebirthView.ts']) expect(read(p)).toContain('evText(');
   });
   it('능력치 줄 누름 펼침 없음 → 능력치 ⓘ 창에 능력치별 한 줄 (165장 2: 기본 n%·머리 줄 없음)', () => {
