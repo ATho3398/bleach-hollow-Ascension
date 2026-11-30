@@ -1778,7 +1778,22 @@ if (want('leanings')) {
   console.log(`\n숨은 피해 성향 (C.576 참고 — 목표 아래 약 30% · 위 70% 이상, 위 = 그 능력치 노력치 + 능력치 하나 상한 × ${FL.investShare})`);
   for (const e of bossRushEntries()) {
     const L = FL.bossRush[e.id];
-    if (!L) continue;
+    if (!L) {
+      // 성향 없는 보스 (C.582 후속 — 입문 보스 그랜드 피셔, GDD 8-1 v6.272): 같은 몸 그대로의 승률만
+      const star = e.def.star;
+      const bodies = star === 1 ? guardBodies(1) : guardBodies(star - 1);
+      let wins = 0;
+      let games = 0;
+      bodies.forEach((body, bi) => {
+        for (let k = 0; k < LR; k++) {
+          const end = playCombatHuman(createSpecialCombat(bossRushEnemy(e, star), star, paramsOf(body, null), 91000 + e.index * 7919 + bi * 131 + k * 17, 1, e.id));
+          games++;
+          if (end.status === 'won') wins++;
+        }
+      });
+      console.log(`  보스전 ${e.def.name['*'] ?? e.id} ★${star} [성향 없음] (${star === 1 ? 2 : star}단계 몸 ${bodies.length}명 × ${LR}판): 승률 ${pct(games ? wins / games : 0)}`);
+      continue;
+    }
     play(`보스전 ${e.def.name['*'] ?? e.id}`, L.kind, e.def.star, () => bossRushEnemy(e, e.def.star), e.id, 91000 + e.index * 7919);
   }
   for (const r of raidEntries()) {
