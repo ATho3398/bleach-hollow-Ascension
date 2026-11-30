@@ -190,7 +190,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     if (gold?.kind === 'gear') return gradeArt(iconArt(GEAR_KIND_ICONS[gold.gearKind!]), 'normal');
     const wi = getWandererItem(row.id);
     if (wi?.kind === 'gear') return gradeArt(iconArt('i-unknown'), wi.grade);
-    if (wi?.kind === 'evBook') return iconArt('i-dex'); // 노력치 책 (C.581)
+    if (wi?.kind === 'evBook') return iconArt('i-dex'); // 노력치 책 (C.582)
     const ic = !gold ? 'i-rare' : gold.kind === 'food' ? 'i-hunger' : gold.kind === 'calm' ? 'i-risk' : gold.kind === 'wake' ? 'i-cond' : gold.kind === 'medicine' ? MEDICINE_ICONS[gold.cures!] : healDaily(gold.id) !== null ? 'i-heal' : gold.kind === 'tileDraw' || gold.kind === 'rareTile' ? 'i-tile-combo' : gold.kind === 'deckSlot' ? 'i-deck' : gold.kind === 'reroll' ? 'i-swap' : gold.kind === 'specialTicket' ? 'i-title' : gold.kind === 'evReset' ? 'i-return' : 'i-practice';
     void big;
     return iconArt(ic);

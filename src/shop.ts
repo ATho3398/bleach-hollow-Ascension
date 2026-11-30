@@ -218,7 +218,7 @@ function goldPrice(save: SaveData, item: GoldItemDef): number | null {
   if (item.kind === 'battle') return BALANCE.provisional.battleItems[item.id]?.price ?? null;
   if (item.kind === 'sortie') return sortiePrice(item.id);
   if (item.kind === 'specialTicket') return BALANCE.provisional.specialDungeon.tickets[item.ticket!].price;
-  if (item.kind === 'evReset') return evResetPrice(item.id); // C.581 (GDD 8-1 v6.266, provisional evItems.resets)
+  if (item.kind === 'evReset') return evResetPrice(item.id); // C.582 (GDD 8-1 v6.266, provisional evItems.resets)
   return SX.goldPrices[item.id] ?? null;
 }
 
@@ -250,7 +250,7 @@ function goldBlock(save: SaveData, item: GoldItemDef, nowMs: number = Date.now()
     case 'gear': return gearFullText(save);
     case 'sortie': return canStoreConsumable(save, item.id) ? null : `보관 가득 (${CONSUMABLE_CAP}/${CONSUMABLE_CAP})`;
     case 'specialTicket': return null; // 산 입장권은 상한 없음 (GDD 6-16 v6.248)
-    case 'evReset': return null; // 노력치 초기화권 보관 상한 없음 (C.581)
+    case 'evReset': return null; // 노력치 초기화권 보관 상한 없음 (C.582)
   }
 }
 
@@ -490,7 +490,7 @@ function wandererBlock(save: SaveData, itemId: string): string | null {
     case 'pet': return pickNewPet(save.shared.pets, () => 0, getFaction(save.factionId).pets) === null ? '펫을 다 가졌다' : null;
     case 'gear': return gearFullText(save);
     case 'hogyokuMat': return null; // 붕옥 재료 상한 없음
-    case 'evBook': return null; // 노력치 책 보관 상한 없음 (C.581)
+    case 'evBook': return null; // 노력치 책 보관 상한 없음 (C.582)
     default: return canStoreConsumable(save, itemId) ? null : `보관 가득 (${CONSUMABLE_CAP}/${CONSUMABLE_CAP})`;
   }
 }
@@ -556,7 +556,7 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
       detail = giveGear(save, faction, rollGear({ grade: w.grade as GearGrade, star: gearStarOf(save) }, rand), 'wanderer', nowMs);
       break;
     case 'evBook': {
-      // 무작위 책 n권 (GDD 8-1 v6.266 '우라하라 상점(비쌈)', C.581): 가방 기타 + 런 로그 evItems 'gain'
+      // 무작위 책 n권 (GDD 8-1 v6.266 '우라하라 상점(비쌈)', C.582): 가방 기타 + 런 로그 evItems 'gain'
       const got: string[] = [];
       for (let i = 0; i < n; i++) {
         const id = randomEvBook(rand);

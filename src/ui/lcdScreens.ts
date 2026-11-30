@@ -800,7 +800,7 @@ function openItem(faction: FactionConfig, save: SaveData, e: InventoryEntry, art
       key: 'use', label: () => '사용', disabled: e.lock !== null,
       onClick: () => {
         close();
-        if (isEvItem(e.id)) return void evItemDialog(faction, save, e.id, changed); // 노력치 초기화권·책 = 사용 창 (GDD 8-1 v6.266, C.581)
+        if (isEvItem(e.id)) return void evItemDialog(faction, save, e.id, changed); // 노력치 초기화권·책 = 사용 창 (GDD 8-1 v6.266, C.582)
         const before = nestShown(save.nest, homeHp(save).fraction);
         const r = useInventoryItem(save, faction, e.id);
         // 오른 값이 있으면 상태창 차오름만 (GDD 201장 2: 회복 수치 알림 없음). '사용' 확인 알림은 뺐다 (GDD 233장 5) — 뱉음·못 씀만 알림 띠 (233장 6)

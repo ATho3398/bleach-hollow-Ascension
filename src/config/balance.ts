@@ -24,7 +24,7 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 185; // C.581 (GDD 8-1 v6.266 노력치 초기화권·노력치 책, 사용자 2026-11-30 — 전부 provisional): provisional.evItems 신설(초기화권 −1 50골드·−10 400골드 · 책 한 권 +10 · 보스전 승리 책 12%·토벌전 승리 책 20%) + wanderer.items 'w-ev-book'(영웅, 1200골드 — 무작위 책 1권). 전투 수치 그대로
+export const BALANCE_VERSION = 185; // C.582 (GDD 8-1 v6.266 노력치 초기화권·노력치 책, 사용자 2026-11-30 — 전부 provisional): provisional.evItems 신설(초기화권 −1 50골드·−10 400골드 · 책 한 권 +10 · 보스전 승리 책 12%·토벌전 승리 책 20%) + wanderer.items 'w-ev-book'(영웅, 1200골드 — 무작위 책 1권). 전투 수치 그대로
 // 이전: BALANCE_VERSION = 184; // C.576 (GDD 8-1 v6.265·v6.266 숨은 피해 성향, 사용자 2026-11-30 — provisional): provisional.foeLeaning 신설(보스전 6명·토벌전 끝 보스·탑 보스 층 성향과 공격·체력 배율, investShare 0.2) + foeLeaning.wall 유하바하 체력 ×60·공격 ×20(GDD 6-16 v6.268 지금 스펙으로 못 잡는 보스 — 최고 스펙 봇 0%)
 // 이전: BALANCE_VERSION = 183; // C.575 (GDD 8-1·11·7 v6.263 노력치 총력, 사용자 2026-11-30 "올맥스 말고 노력치 총력에 맞춰서 … 최대 한 5800정도" — provisional): stats.evCapTotal 4단계 472 → 3200(v6.266, 사용자 "3200으로 낮추고" — 처음 안 5800) · evCapPerStatFullFromTier 3(4단계 능력치 하나 = statMax − 종족값) · 4단계 흡수·수련 노력치 배율 = (총 상한 − 324) ÷ (400 × ★4 평균 5.0) 계산(3200 → ×1.438, '둘 다' 400번) · evoInvest.effortCapTotal 472(4단계 진화체 능력 effort 분모는 옛 상한 그대로)
 // 이전: BALANCE_VERSION = 182; // C.571 (GDD 8-8 v6.259, 사용자 2026-11-30 "그럼 취소 2번으로 해." — provisional): 허무형 hidden.void.cancels 3 → 2
@@ -539,7 +539,7 @@ export const BALANCE = {
      *   골드 던전 = 골드 gold.goldPerStar × ★ · 장비 던전 = gear.kinds 중 1개(등급표 gear.grades = provisional.gear.dropGrades 의 키) · 장신구 던전 = 장신구 1개(accessory.grades) · 장비 재료 던전 = 재료 22종 중 gearMat.count[★−1] 개(쓰임은 GDD 5절 U-21 [미정]).
      *  보스전 = 보스마다 주 boss.entries 회, 보상 = 재료 세 종 각 materialEach[★−1] + 골드. 입장 때 횟수 차감(실패도 차감).
      *  적 세기 = 탑처럼 ★ 배율(difficultyEnemyScale) × enemyScale — 기준 = 그 ★ 권장 단계(hpInAttacks 규칙) */
-    /** 노력치 초기화권·노력치 책 (GDD 8-1 v6.266, C.581 — 사용자 2026-11-30, 전부 provisional): 둥지(가방)에서만 쓴다.
+    /** 노력치 초기화권·노력치 책 (GDD 8-1 v6.266, C.582 — 사용자 2026-11-30, 전부 provisional): 둥지(가방)에서만 쓴다.
      *  resets = 초기화권 품목 id → 상점 기타 탭 값(골드)·한 장이 깎는 노력치(고른 능력치 하나, 0 아래로 안 감, 상한 밖 몫·계승분은 안 깎음).
      *  bookEv = 책 한 권이 올리는 그 능력치 노력치(상한을 넘겨서는 안 오름). drops = 승리 보상에 책 1권이 붙을 확률(능력치는 무작위): bossRush 보스전 · raid 토벌전 */
     evItems: {
@@ -1493,7 +1493,7 @@ export const BALANCE = {
         'w-hg-soul': { price: 150, amount: 20 },
         'w-hg-shard': { price: 150, amount: 20 },
         'w-hg-essence': { price: 150, amount: 20 },
-        'w-ev-book': { price: 1200, amount: 1 }, // C.581 노력치 책 무작위 1권 (GDD 8-1 v6.266 '우라하라 상점(비쌈)')
+        'w-ev-book': { price: 1200, amount: 1 }, // C.582 노력치 책 무작위 1권 (GDD 8-1 v6.266 '우라하라 상점(비쌈)')
       } as Record<string, { price: number; amount: number }>,
     },
     /** 대기 모드 = 방치 자동 모험 (GDD 85장 6번, C.140 provisional — 사용자 "24시간 내내 모험 돌릴 때 뜨는 템과 xp 스텟 등등의 n%만큼만", n·기준량은 코드 판단).

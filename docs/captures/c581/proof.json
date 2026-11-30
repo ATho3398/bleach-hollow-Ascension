@@ -1,31 +1,16 @@
 {
   "shots": [
-    "01-bag-etc.png",
-    "02-reset10-detail.png",
-    "03-reset10-gauge-atk.png",
-    "04-reset10-number-atk.png",
-    "05-reset10-used.png",
-    "06-book-def-gauge.png"
+    "restraint-1100.png",
+    "restraint-1600.png",
+    "restraint-2050.png",
+    "restraint-2350.png",
+    "restraint-2900.png"
   ],
   "errors": [],
   "checks": {
-    "cards": [
-      "노력치 초기화권 (−1)고른 능력치 노력치 −1×12",
-      "노력치 초기화권 (−10)고른 능력치 노력치 −10×3",
-      "강피의 서방어 노력치 +10×4",
-      "영압의 서정신력 노력치 +10×1"
-    ],
-    "firstStat": "체력",
-    "gaugeMax": "3",
-    "gaugePreview": "힘 노력치 40 → 10 · 능력치 111 → 81\n3개 사용 · 한 번에 최대 3개 (보유 3)",
-    "numberPreview": "힘 노력치 40 → 20 · 능력치 111 → 91\n2개 사용 · 한 번에 최대 3개 (보유 3)",
-    "afterUse": [
-      "노력치 초기화권 (−1)고른 능력치 노력치 −1×12",
-      "노력치 초기화권 (−10)고른 능력치 노력치 −10×1",
-      "강피의 서방어 노력치 +10×4",
-      "영압의 서정신력 노력치 +10×1"
-    ],
-    "bookPreview": "방어 노력치 12 → 52 · 능력치 90 → 130\n4개 사용 · 한 번에 최대 4개 (보유 4)",
-    "save": "[{\"at\":1796062747913,\"factionId\":\"hollow\",\"kind\":\"use\",\"itemId\":\"ev-reset-10\",\"stat\":\"atk\",\"count\":2,\"delta\":-20,\"before\":40},{\"at\":1796062752597,\"factionId\":\"hollow\",\"kind\":\"use\",\"itemId\":\"ev-book-def\",\"stat\":\"def\",\"count\":4,\"delta\":40,\"before\":12}]"
+    "restraintSheet": "evolve-restraint",
+    "restraintModelHidden": 1,
+    "restraintHold": true,
+    "restraintModelShown": true
   }
 }
