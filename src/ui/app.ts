@@ -117,7 +117,8 @@ import { wandererRemainingMs } from '../engine/wanderer';
 import { gearToastWanted } from '../config/notify';
 import { isGearGrade } from '../data/gear';
 import { FEATURE_IDS, featureName, featureUnlocked, UNLOCK_GUIDES, unlockHintText } from '../engine/unlocks';
-import { applyGearToParams, gearCarry } from '../engine/gear';
+import { applyGearToParams } from '../engine/gear';
+import { loadoutCarry } from '../weapon';
 import { carriedPet, petAttackOf } from '../engine/pet';
 import { departSortie } from '../sortie';
 import { battleItemEffectOf, consumableName, departFillBattleSlot, fillBattleSlot, lapItemLine, gearDropText, gearNoticeOf, HEAL_ITEM_IDS, lapItemLock, LAP_ITEM_USED, ownedBattleItems, petNoticeOf, setLapItem, spendBattleItem, spendLapItem, useSlotItemOnWalk } from '../inventory';
@@ -759,7 +760,7 @@ export function startApp(host: HTMLElement): void {
   }
 
   /**
-   * 장비 해금 안내 = 따라 하기 (GDD 243장 3): ① 가방을 눌러 장비 탭 열기 ② 받은 낡은 무기·방어구·신발을 하나씩 [착용](무기·방어구·신발 칸이 차면 [다음]) ③ 강화 설명.
+   * 장비 해금 안내 = 따라 하기 (GDD 243장 3): ① 가방을 눌러 장비 탭 열기 ② 받은 낡은 방어구·신발을 하나씩 [착용](방어구·신발 칸이 차면 [다음] — 무기는 고유 무기, C.583) ③ 강화 설명.
    * 실제 조작 카드(TutorialAct) — 그동안 눌러도 되는 것은 가방·장비 카드·상세 창뿐. 낄 장비가 없는 종류는 기다리지 않는다(보관함이 가득이라 못 받은 옛 세이브)
    */
   function runGearGuide(faction: FactionConfig): boolean {
@@ -767,7 +768,7 @@ export function startApp(host: HTMLElement): void {
     const s = save;
     guideOpen = true;
     const scenes = GUIDES['unlock-gear'];
-    const worn = (): boolean => (['weapon', 'armor', 'shoes'] as const).every((k) => s.shared.gear.equipped[k] !== null || !s.shared.gear.items.some((it) => it.kind === k));
+    const worn = (): boolean => (['armor', 'shoes'] as const).every((k) => s.shared.gear.equipped[k] !== null || !s.shared.gear.items.some((it) => it.kind === k));
     const acts: Record<string, TutorialAct | undefined> = {
       open: { selector: '.bha-prop--chest', autoFinish: true, done: () => document.querySelector('.bha-equip-page') !== null },
       wear: { selector: '.bha-equip-page .bha-eqright .bha-itemcard, .bha-equip-page .bha-eqslot[data-slot], .bha-itemdialog, .bha-prop--chest', done: worn }, // 가방을 닫아 버려도 다시 열 수 있게 가방도
@@ -1706,7 +1707,7 @@ export function startApp(host: HTMLElement): void {
       pet: petsUnlocked(save) ? carriedPet(save.shared.pets) : null, // 펫 = 첫 환생 뒤 (GDD 241-0)
       pet2: carriedPetsOf(save).pet2, // 2번째 칸 펫 (GDD 8-7 1차 추성, C.506)
       petDrops: petsUnlocked(save),
-      gear: gearCarry(save.shared.gear),
+      gear: loadoutCarry(save),
       gearDrops: gearUnlocked(save), // 장비 = 2단계부터 (GDD 241-0)
     });
     // 테스트 패널 [불러오기] 원정 예약 (GDD 112장 2): 이벤트 타일은 첫 빈 칸, 변이는 1바퀴에
@@ -1879,7 +1880,7 @@ export function startApp(host: HTMLElement): void {
       statBonus: statBonusOf(s0).total,
       groundId: e.def.ground,
       difficulty: star,
-      gear: gearCarry(s0.shared.gear),
+      gear: loadoutCarry(s0),
       pet: petsUnlocked(s0) ? carriedPet(s0.shared.pets) : null,
       pet2: carriedPetsOf(s0).pet2,
       hpFraction: 1, // 특수던전 = 체력 가득으로 시작 (판끼리는 이어 간다)
@@ -1995,7 +1996,7 @@ export function startApp(host: HTMLElement): void {
     const params = buildCombatParams(s0.build, s0.factionId);
     applyEvolutionToParams(params, s0.evolution, s0.factionId, statBonusOf(s0).total, s0.training.completed);
     params.liberationStartGauge = liberationStartGaugeOf();
-    applyGearToParams(params, gearCarry(s0.shared.gear), strong);
+    applyGearToParams(params, loadoutCarry(s0), strong);
     params.petAttack = petAttackOf(carriedPet(s0.shared.pets)); params.petAttack2 = petAttackOf(carriedPetsOf(s0).pet2); // 펫도 같이 공격 (GDD 241-D 4) · 2번째 칸 펫 (C.506)
     applyCareToParams(params, battleCareOf(s0)); // 빈사: 체력 10%·속도 절반 (GDD 102장 수정)
     return params;
@@ -2155,7 +2156,7 @@ export function startApp(host: HTMLElement): void {
       pet: petsUnlocked(save) ? carriedPet(save.shared.pets) : null, // 펫 = 첫 환생 뒤 (GDD 241-0)
       pet2: carriedPetsOf(save).pet2, // 2번째 칸 펫 (GDD 8-7 1차 추성, C.506)
       petDrops: petsUnlocked(save),
-      gear: gearCarry(save.shared.gear),
+      gear: loadoutCarry(save),
       gearDrops: gearUnlocked(save), // 장비 = 2단계부터 (GDD 241-0)
     });
     resumeNote = '';
@@ -2671,7 +2672,7 @@ export function startApp(host: HTMLElement): void {
       applyEvolutionToParams(params, s0.evolution, faction.id, statBonusOf(s0).total, s0.training.completed);
       applyDifficultyToParams(params, enemyPick.star);
       params.liberationStartGauge = liberationStartGaugeOf();
-      applyGearToParams(params, gearCarry(s0.shared.gear), enemyPick.enemy.class === 'elite' || enemyPick.bossId !== null); // 장비 (GDD 91장): 연습도 낀 장비 그대로
+      applyGearToParams(params, loadoutCarry(s0), enemyPick.enemy.class === 'elite' || enemyPick.bossId !== null); // 장비 (GDD 91장): 연습도 낀 장비 그대로
       params.petAttack = petAttackOf(carriedPet(s0.shared.pets)); params.petAttack2 = petAttackOf(carriedPetsOf(s0).pet2); // 펫도 같이 공격 (GDD 241-D 4) · 2번째 칸 펫 (C.506)
       applyCareToParams(params, battleCareOf(s0)); // 빈사 (GDD 102장 수정) — 져도 잃는 것이 없어 사망은 없다
       if (params.kit?.riskRelease) params.riskStart = s0.nest.risk; // 붕옥 감응도 = 리스크 (GDD 12-4 v6.054): 지금 값으로 시작(둥지 값은 안 바뀜)
@@ -2798,7 +2799,7 @@ export function startApp(host: HTMLElement): void {
     applyDifficultyToParams(params, holder.difficulty);
     params.liberationStartGauge = liberationStartGaugeOf();
     // 장비 (GDD 91장): 등급전 상대는 강적으로 본다
-    applyGearToParams(params, gearCarry(s0.shared.gear), true);
+    applyGearToParams(params, loadoutCarry(s0), true);
     params.petAttack = petAttackOf(carriedPet(s0.shared.pets)); params.petAttack2 = petAttackOf(carriedPetsOf(s0).pet2); // 펫도 같이 공격 (GDD 241-D 4) · 2번째 칸 펫 (C.506)
     applyCareToParams(params, battleCareOf(s0)); // 빈사 (GDD 102장 수정): 지면 사망
     const s = createCombat(Math.floor(Math.random() * 2 ** 32), { enemy: enemyAtDifficulty(holder, holder.difficulty), params });
@@ -2835,7 +2836,7 @@ export function startApp(host: HTMLElement): void {
     applyEvolutionToParams(params, s0.evolution, faction.id, statBonusOf(s0).total, s0.training.completed);
     applyDifficultyToParams(params, AX.difficulty);
     params.liberationStartGauge = liberationStartGaugeOf();
-    applyGearToParams(params, gearCarry(s0.shared.gear), true);
+    applyGearToParams(params, loadoutCarry(s0), true);
     params.petAttack = petAttackOf(carriedPet(s0.shared.pets)); params.petAttack2 = petAttackOf(carriedPetsOf(s0).pet2); // 펫도 같이 공격 (GDD 241-D 4) · 2번째 칸 펫 (C.506)
     applyCareToParams(params, battleCareOf(s0));
     const s = createCombat(Math.floor(Math.random() * 2 ** 32), { enemy: { ...enemyAtDifficulty(boss.enemy, AX.difficulty), name: { '*': faction.ascension.foe } }, params, boss: bossSetupOf(boss.id) });

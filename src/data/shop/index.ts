@@ -290,7 +290,7 @@ export function shopVisible(c: CosmeticItemDef, owned: readonly string[], files:
 export const WANDERER_GRADES = ['normal', 'rare', 'epic', 'legendary'] as const;
 export type WandererGrade = (typeof WANDERER_GRADES)[number];
 export const WANDERER_GRADE_NAMES: Record<WandererGrade, string> = { normal: '보통', rare: '희귀', epic: '영웅', legendary: '전설' };
-export const WANDERER_KINDS = ['food', 'reroll', 'calm', 'wake', 'trainingTicket', 'rareTile', 'elixir', 'pet', 'gear', 'hpPotion', 'hogyokuMat', 'evBook'] as const;
+export const WANDERER_KINDS = ['food', 'reroll', 'calm', 'wake', 'trainingTicket', 'rareTile', 'elixir', 'pet', 'gear', 'hpPotion', 'hogyokuMat', 'evBook', 'engrave'] as const; // engrave = 각인석 1개(등급 = 품목 등급, 효과 무작위 — C.583 GDD 9-1 v6.269)
 export type WandererKind = (typeof WANDERER_KINDS)[number];
 
 export interface WandererItemDef {

@@ -25,6 +25,7 @@ import type { GearRecord, PetRecord } from './engine/runLog';
 import { GEAR_GRADE_NAMES, GEAR_SLOTS, getGearLegend, getGearSpecial, slotsForKind, type GearGrade, type GearKind, type GearSlot } from './data/gear';
 import { autoEquipPlan, enhanceCost, enhanceGear, equipGear, equippedSlotOf, findGear, gearStatsOf, sellGearItem, unequipGear, type GearItem, type GearRoll, type GearStat } from './engine/gear';
 import { statName } from './data/elements';
+import { engraveGradeName, engraveName } from './weapon';
 import type { BattleItemEffect } from './engine/combat';
 import { lapItemUsed, markLapItem, type ExpeditionState } from './engine/expedition/expedition';
 
@@ -188,6 +189,11 @@ export function inventoryOf(save: SaveData, faction: FactionConfig, files?: read
   for (const id of EV_ITEM_IDS) {
     const n = save.shared.items[id] ?? 0;
     if (n > 0) out.push({ id, category: 'etc', name: evItemName(id, faction), count: n, brief: evItemBrief(id, faction), detail: evItemText(id, faction), action: 'use', lock: evItemLock(save) });
+  }
+  // 기타: 제련석·각인석 (C.583, GDD 9-1 v6.269 — 고유 무기 강화·각인 재료. 쓰는 곳은 장비 탭 무기 칸)
+  if (save.shared.refineStones > 0) out.push({ id: 'refine-stone', category: 'etc', name: faction.refineStoneName, count: save.shared.refineStones, detail: `장비 탭 [${faction.weaponName}]을 강화할 때 골드와 같이 쓴다`, action: null, lock: null });
+  for (const [id, n] of Object.entries(save.shared.engraves)) {
+    if (n > 0) out.push({ id, category: 'etc', name: engraveName(id, faction), count: n, detail: `${engraveGradeName(id)} 각인석 — 장비 탭 [${faction.weaponName}] 각인 칸에 박아 쓴다`, action: null, lock: null });
   }
   // 기타: 수련권
   if (save.training.tickets > 0) out.push({ id: 'training-ticket', category: 'etc', name: getGoldItem('training-ticket')?.name ?? '수련권', count: save.training.tickets, detail: '수련장에서 쓴다 (지금 트랙)', action: null, lock: null });

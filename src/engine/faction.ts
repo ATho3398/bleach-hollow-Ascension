@@ -600,6 +600,10 @@ export interface FactionConfig {
   petArt?: Record<string, string>;
   /** 장비 칸 이름 (GDD 91장 1번, 가칭): 무기·방어구·신발·장신구 1·2 → 이름. 장비 종류 이름은 그 종류의 첫 칸 이름 */
   gearSlotNames: Record<GearSlot, string>;
+  /** 고유 무기 이름 (GDD 9-1 v6.269, C.583 — 가칭·provisional): 장비 화면 무기 칸을 누르면 뜨는 무기 능력 창 제목·문구 (사신 참백도·호로 몸의 무기) */
+  weaponName: string;
+  /** 무기 강화 재화 이름 (GDD 9-1 v6.269 제련석 — 가칭, 종족별 이름은 종족 설정) */
+  refineStoneName: string;
   /** 장비 화면 문구 (GDD 108장 6번): 화면·방 버튼 이름(title), 소모품 칸 이름(battleSlot). 없으면 '장비'·'소모품' */
   gearScreen?: { title?: string; battleSlot?: string };
   /** 해방 (GDD 22-5): 이름·컷인·풀릴 때 문구 */
@@ -683,6 +687,7 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
   for (const id of GEAR_SLOTS) {
     if (!isString(gn[id])) errors.push(`gearSlotNames.${id}: 비어 있지 않은 문자열이어야 한다`);
   }
+  for (const k of ['weaponName', 'refineStoneName']) if (!isString(r[k])) errors.push(`${k}: 비어 있지 않은 문자열이어야 한다`);
   if (r.gearScreen !== undefined) {
     const gs = r.gearScreen as Record<string, unknown>;
     if (typeof gs !== 'object' || gs === null || Array.isArray(gs)) errors.push('gearScreen: { title?, battleSlot? }');

@@ -4,7 +4,7 @@
 import { BALANCE } from '../config/balance';
 import { STAT_IDS, type StatId, type Stats } from '../data/schema';
 import {
-  GEAR_GRADES, GEAR_KINDS, GEAR_LEGEND_KINDS, GEAR_SLOT_KIND, GEAR_SLOTS, GEAR_SPECIALS, getGearLegend, getGearSpecial, isGearGrade, isGearKind, isGearSlot, legendsOfKind, slotsForKind,
+  GEAR_GRADES, GEAR_ITEM_KINDS, GEAR_KINDS, GEAR_LEGEND_KINDS, isGearItemKind, GEAR_SLOT_KIND, GEAR_SLOTS, GEAR_SPECIALS, getGearLegend, getGearSpecial, isGearGrade, isGearKind, isGearSlot, legendsOfKind, slotsForKind,
   type GearGrade, type GearKind, type GearLegendDef, type GearSlot, type GearSpecialEffect,
 } from '../data/gear';
 import type { CombatParams } from './combat/combat';
@@ -74,7 +74,8 @@ export function sanitizeGear(raw: unknown): GearState {
   const out = newGearState();
   const seen = new Set<string>();
   for (const v of Array.isArray(r.items) ? r.items : []) {
-    if (!isRec(v) || typeof v.uid !== 'string' || seen.has(v.uid) || !isGearKind(v.kind) || !isGearGrade(v.grade)) continue;
+    // 아이템이 아닌 종류(무기 — GDD 9-1 v6.269 고유 무기)는 버린다: 옛 무기 아이템은 형식 103 → 104 변환이 골드로 바꿔 둔다
+    if (!isRec(v) || typeof v.uid !== 'string' || seen.has(v.uid) || !isGearKind(v.kind) || !isGearItemKind(v.kind) || !isGearGrade(v.grade)) continue;
     const stats: Partial<Record<GearStat, number>> = {};
     if (isRec(v.stats)) for (const k of GEAR_STATS) {
       const n = v.stats[k];
@@ -151,10 +152,11 @@ export function pickLegend(kind: GearKind | undefined, rand: () => number): Gear
 export function rollGear(o: { kind?: GearKind; grade: GearGrade; star: number; legend?: string }, rand: () => number): GearRoll {
   if (o.grade === 'legendary') {
     const fixed = o.legend ? getGearLegend(o.legend) : undefined;
-    const def = fixed ?? pickLegend(o.kind ?? pickOf(GEAR_KINDS, rand), rand);
+    const def = fixed ?? pickLegend(o.kind ?? pickOf(GEAR_ITEM_KINDS, rand), rand);
     if (def) return legendRoll(def, o.star);
   }
-  const kind = o.kind ?? pickOf(GEAR_KINDS, rand);
+  // 종류 = 아이템 종류 중(무기는 고유 무기라 아이템이 아님 — GDD 9-1 v6.269). 무기를 주면 그대로(옛 세이브 변환·밸런스 계산용)
+  const kind = o.kind ?? pickOf(GEAR_ITEM_KINDS, rand);
   const star = clampStar(o.star);
   const K = GX.kinds[kind]!;
   const [lo, hi] = K.lines;
@@ -338,12 +340,15 @@ export function applyGearToParams(params: Partial<CombatParams>, carry: GearCarr
   }
 }
 
-/** 그 단계 평균 장비 (balance:check 참고 줄, GDD 91장 7번 → 241-D 2 장신구 3칸): 6칸 모두 refLoadout 등급·강화, ★ = 권장(단계 + 1). 무기 = 힘, 장신구 = 정신력 + 치명. 특수 효과 없음(레어) */
+/** 그 단계 평균 장비 (balance:check 참고 줄, GDD 91장 7번 → 241-D 2 장신구 3칸): 아이템 5칸 refLoadout 등급·강화, ★ = 권장(단계 + 1). 장신구 = 정신력 + 치명. 특수 효과 없음(레어).
+ *  무기 칸 = 고유 무기 강화 weapon.refLevel 단계의 힘 줄(GDD 9-1 v6.269, C.583 — 옛 무기 레어 +2 힘 줄과 같은 몫) */
 export function referenceLoadout(tierIndex: number): GearCarry {
   const star = Math.min(STAR_MAX, tierIndex + 1);
   const grade = GX.refLoadout.grade as GearGrade;
   const mk = (kind: GearKind, stats: GearStat[]) => ({ stats: Object.fromEntries(stats.map((s) => [s, gearLineValue(kind, grade, star, s)])), plus: GX.refLoadout.plus, special: null });
-  return carryOfItems([mk('weapon', ['atk']), mk('armor', ['hp', 'def']), mk('shoes', ['aspd']), mk('accessory', ['spr', 'crit']), mk('accessory', ['spr', 'crit']), mk('accessory', ['spr', 'crit'])]);
+  const W = BALANCE.provisional.weapon;
+  const weaponLine = { stats: { atk: Math.max(1, Math.round(refStatOf(Math.max(0, tierIndex)) * W.statPerLevel * W.refLevel)) }, plus: 0, special: null };
+  return carryOfItems([weaponLine, mk('armor', ['hp', 'def']), mk('shoes', ['aspd']), mk('accessory', ['spr', 'crit']), mk('accessory', ['spr', 'crit']), mk('accessory', ['spr', 'crit'])]);
 }
 
 /** 장비 세기 점수 (GDD 108장 4번 자동 착용 비교, C.179 provisional): 능력치 줄을 '그 줄의 노말 ★1 값' 몇 배인지로 더한다(종류가 달라도 같은 눈금).

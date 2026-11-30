@@ -207,6 +207,8 @@
     "purify": "쓴 약탕",
     "relic": "명가의 진상품"
   },
+  "weaponName": "참백도",
+  "refineStoneName": "제련석",
   "gearSlotNames": {
     "weapon": "무기",
     "armor": "방어구",

@@ -257,11 +257,13 @@ export interface BossRushReward {
   /** 재료 세 종 각각 */
   each: number;
   gold: number;
+  /** 제련석 (C.583, GDD 9-1 v6.269 — provisional) */
+  refine: number;
 }
 
 export function bossRushReward(star: number): BossRushReward {
   const s = clampDifficulty(star);
-  return { each: SX.boss.materialEach[s - 1] ?? SX.boss.materialEach[SX.boss.materialEach.length - 1] ?? 0, gold: SX.boss.goldPerStar * s };
+  return { each: SX.boss.materialEach[s - 1] ?? SX.boss.materialEach[SX.boss.materialEach.length - 1] ?? 0, gold: SX.boss.goldPerStar * s, refine: byStar(SX.boss.refineEach, s) };
 }
 
 /** 보스전 적 (★ 배율 × enemyScale × 보스 scale — 유하바하 1.3). 보스는 강적 입문 보정 없음(탑 보스 층과 같다) */
@@ -316,7 +318,7 @@ export function raidStars(e: Pick<RaidEntry, 'boss'>, unlocked: number): number[
 export function raidReward(star: number): BossRushReward & { gear: { grades: string } } {
   const b = bossRushReward(star);
   const m = SX.raid.rewardMult;
-  return { each: Math.round(b.each * m), gold: Math.round(b.gold * m), gear: { grades: SX.raid.gearGrades } };
+  return { each: Math.round(b.each * m), gold: Math.round(b.gold * m), refine: Math.round(b.refine * m), gear: { grades: SX.raid.gearGrades } };
 }
 
 /** 작전 한 바퀴의 전투 수 (일반·강적 칸 + 보스) — 다 이겨야 보상 */

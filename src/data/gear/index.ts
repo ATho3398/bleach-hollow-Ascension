@@ -29,14 +29,16 @@ export interface GearSpecialDef {
 
 const isIn = <T extends string>(list: readonly T[], v: unknown): v is T => (list as readonly unknown[]).includes(v);
 
-function parse(): { icons: Record<GearKind, string>; factions: Record<GearKind, readonly string[]>; slotKind: Record<GearSlot, GearKind>; specials: GearSpecialDef[] } {
+function parse(): { icons: Record<GearKind, string>; factions: Record<GearKind, readonly string[]>; slotKind: Record<GearSlot, GearKind>; specials: GearSpecialDef[]; itemKinds: GearKind[] } {
   const errors: string[] = [];
   const icons = {} as Record<GearKind, string>;
   const factions = {} as Record<GearKind, readonly string[]>;
-  for (const k of raw.kinds as { id?: unknown; icon?: unknown; factions?: unknown }[]) {
+  const itemKinds: GearKind[] = [];
+  for (const k of raw.kinds as { id?: unknown; icon?: unknown; factions?: unknown; item?: unknown }[]) {
     if (!isIn(GEAR_KINDS, k.id) || typeof k.icon !== 'string') errors.push(`kinds: ${String(k.id)}`);
     else {
       icons[k.id] = k.icon;
+      if (k.item !== false) itemKinds.push(k.id);
       factions[k.id] = Array.isArray(k.factions) ? k.factions.filter((f): f is string => typeof f === 'string') : [];
     }
   }
@@ -53,7 +55,7 @@ function parse(): { icons: Record<GearKind, string>; factions: Record<GearKind, 
     else specials.push({ id: r.id, effect: r.effect, ...(typeof r.family === 'string' ? { family: r.family } : {}), ...(typeof r.name === 'string' ? { name: r.name } : {}) });
   }
   if (errors.length) throw new Error(`장비 데이터 오류: ${errors.join(', ')}`);
-  return { icons, factions, slotKind, specials };
+  return { icons, factions, slotKind, specials, itemKinds };
 }
 
 const P = parse();
@@ -70,6 +72,12 @@ export function gearKindAllowed(kind: GearKind, factionId: string): boolean {
   return !f || f.length === 0 || f.includes(factionId);
 }
 export const GEAR_SPECIALS: readonly GearSpecialDef[] = P.specials;
+/** 아이템인 장비 종류 (GDD 9-1 v6.269, C.583): 무기는 아이템이 아니라 그 캐릭터의 고유 무기(무기 칸 = 무기 능력 창) — gear.json kinds item: false.
+ *  굴림·상점·드롭·보관함·테스트 아이템 생성은 이 목록만 */
+export const GEAR_ITEM_KINDS: readonly GearKind[] = P.itemKinds;
+export const isGearItemKind = (k: unknown): k is GearKind => (GEAR_ITEM_KINDS as readonly unknown[]).includes(k);
+/** 아이템을 끼우는 칸 (무기 칸 제외) */
+export const GEAR_ITEM_SLOTS: readonly GearSlot[] = GEAR_SLOTS.filter((s) => isGearItemKind(P.slotKind[s]));
 
 /** 장비 해금 때 주는 낡은 장비 (GDD 243장 3, provisional): 종류마다 노멀 1개 · 종족 공통 이름 */
 export const STARTER_GEAR: readonly { kind: GearKind; name: string }[] = ((raw as { starter?: unknown }).starter as { kind?: unknown; name?: unknown }[] | undefined ?? []).map((r) => {
@@ -90,7 +98,7 @@ export interface GearLegendDef {
 const LEGEND_STAT_KEYS: readonly string[] = [...STAT_IDS, 'crit'];
 export const GEAR_LEGENDS: readonly GearLegendDef[] = (((raw as { legends?: unknown }).legends ?? []) as { id?: unknown; name?: unknown; kind?: unknown; stats?: unknown; factions?: unknown }[]).map((r) => {
   const stats = Array.isArray(r.stats) ? r.stats.filter((x): x is string => typeof x === 'string') : [];
-  if (typeof r.id !== 'string' || typeof r.name !== 'string' || !r.name || !isIn(GEAR_KINDS, r.kind) || stats.length === 0 || stats.some((x) => !LEGEND_STAT_KEYS.includes(x))) {
+  if (typeof r.id !== 'string' || typeof r.name !== 'string' || !r.name || !isIn(GEAR_ITEM_KINDS, r.kind) || stats.length === 0 || stats.some((x) => !LEGEND_STAT_KEYS.includes(x))) {
     throw new Error(`장비 데이터 오류: legends ${String(r.id)}`);
   }
   return { id: r.id, name: r.name, kind: r.kind, stats, factions: Array.isArray(r.factions) ? r.factions.filter((f): f is string => typeof f === 'string') : [] };
@@ -105,7 +113,7 @@ export function legendsOfKind(kind: GearKind): readonly GearLegendDef[] {
   return GEAR_LEGENDS.filter((l) => l.kind === kind);
 }
 /** 전설이 있는 종류 (전설이 뽑혔는데 종류에 이름 장비가 없으면(무기) 이 중에서 다시 뽑는다 — provisional) */
-export const GEAR_LEGEND_KINDS: readonly GearKind[] = GEAR_KINDS.filter((k) => legendsOfKind(k).length > 0);
+export const GEAR_LEGEND_KINDS: readonly GearKind[] = GEAR_ITEM_KINDS.filter((k) => legendsOfKind(k).length > 0);
 
 export function getGearSpecial(id: string): GearSpecialDef | undefined {
   return GEAR_SPECIALS.find((s) => s.id === id);

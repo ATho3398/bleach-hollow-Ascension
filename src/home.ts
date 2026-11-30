@@ -8,7 +8,8 @@ import { applyEvolutionToParams, currentStats, refStatOf } from './engine/evolut
 import type { StatId } from './data/schema';
 import { statDisplay, type StatDisplay } from './statDisplay';
 import { addFood } from './engine/food';
-import { applyGearToParams, gearCarry } from './engine/gear';
+import { applyGearToParams } from './engine/gear';
+import { loadoutCarry } from './weapon';
 import type { FoodId } from './engine/faction';
 import { enterSpa, healHomeHp, homeHpCap, homeHpOf, leaveSpa, setHomeHp, soakSpa, type SpaEnd } from './engine/nest';
 import { logHomeHeal, logSpaEnd, statBonusOf, tickIdle, type SaveData } from './game';
@@ -40,7 +41,7 @@ export function homeMaxHp(save: SaveData): number {
 function expeditionParamsOf(save: SaveData): CombatParams {
   const params = buildCombatParams(save.build, save.factionId);
   applyEvolutionToParams(params, save.evolution, save.factionId, statBonusOf(save).total, save.training.completed);
-  applyGearToParams(params, gearCarry(save.shared.gear), false);
+  applyGearToParams(params, loadoutCarry(save), false);
   return { ...defaultCombatParams(), ...params };
 }
 

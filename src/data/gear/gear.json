@@ -1,7 +1,7 @@
 {
   "provisional": true,
   "kinds": [
-    { "id": "weapon", "icon": "i-attack", "factions": [] },
+    { "id": "weapon", "icon": "i-attack", "factions": [], "item": false },
     { "id": "armor", "icon": "i-guard", "factions": [] },
     { "id": "shoes", "icon": "i-speed", "factions": [] },
     { "id": "accessory", "icon": "i-rare", "factions": [] }
@@ -15,7 +15,6 @@
     { "id": "acc3", "kind": "accessory" }
   ],
   "starter": [
-    { "kind": "weapon", "name": "낡은 무기" },
     { "kind": "armor", "name": "낡은 방어구" },
     { "kind": "shoes", "name": "낡은 신발" }
   ],

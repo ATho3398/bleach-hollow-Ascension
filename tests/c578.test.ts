@@ -79,7 +79,7 @@ describe('전설 = 이름 있는 장비만 (GDD 9-1 v6.268·v6.269)', () => {
     expect([c.elite, c.critDamage, c.shield]).toEqual([0, 0, 0]);
     expect(c.stats.hp).toBeGreaterThan(50);
     // 모르는 이름 id·종류가 맞지 않는 id 는 버린다
-    expect(sanitizeGear({ items: [{ uid: 'g1', kind: 'weapon', grade: 'legendary', star: 1, stats: { atk: 3 }, special: null, plus: 0, gotAt: 0, legend: 'lg-ouken' }] }).items[0]!.legend).toBeUndefined();
+    expect(sanitizeGear({ items: [{ uid: 'g1', kind: 'shoes', grade: 'legendary', star: 1, stats: { aspd: 3 }, special: null, plus: 0, gotAt: 0, legend: 'lg-ouken' }] }).items[0]!.legend).toBeUndefined();
   });
 
   it('우라하라 전설 1500 = 이름 장비', () => {
@@ -113,7 +113,7 @@ describe('세이브 형식 102 → 103: 옛 전설 변환', () => {
   });
 
   it('형식 103, 변환 단계가 있다', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(103);
+    expect(SAVE_FORMAT_VERSION).toBe(104);
     expect(typeof SAVE_MIGRATIONS[102]).toBe('function');
   });
 
@@ -126,19 +126,20 @@ describe('세이브 형식 102 → 103: 옛 전설 변환', () => {
       equipped: { weapon: 'g1', armor: 'g2', shoes: null, acc1: 'g4', acc2: null, acc3: null }, nextId: 6,
     };
     migrateLegendGear(s);
-    s.shared.gear = sanitizeGear(raw.shared.gear);
-    const [w, a, sh, ac, rare] = s.shared.gear.items as GearItem[];
+    // 무기는 형식 103 에서 영웅 무기 → (C.583 형식 104 가 판매가 골드로 바꾸고 sanitize 는 아이템이 아닌 종류를 버린다)
+    const w = (raw.shared.gear.items as Record<string, unknown>[])[0]!;
     expect(w).toMatchObject({ uid: 'g1', kind: 'weapon', grade: 'epic', plus: 3, star: 3 });
-    expect(w!.special).not.toBeNull();
+    expect(w.special).not.toBeNull();
+    s.shared.gear = sanitizeGear(raw.shared.gear);
+    const [a, sh, ac] = s.shared.gear.items as GearItem[];
     expect(sh).toMatchObject({ uid: 'g3', kind: 'shoes', grade: 'legendary', plus: 1, special: null });
     expect(getGearLegend(sh!.legend!)!.kind).toBe('shoes');
     expect(a).toMatchObject({ uid: 'g2', kind: 'armor', grade: 'legendary', plus: 5, special: null });
     expect(getGearLegend(a!.legend!)!.kind).toBe('armor');
     expect(ac).toMatchObject({ uid: 'g4', kind: 'accessory', grade: 'legendary', plus: 2, special: null });
     expect(getGearLegend(ac!.legend!)!.kind).toBe('accessory');
-    expect(rare).toMatchObject({ uid: 'g5', grade: 'rare', plus: 1 });
-    expect(rare!.legend).toBeUndefined();
-    expect(s.shared.gear.equipped).toMatchObject({ weapon: 'g1', armor: 'g2', acc1: 'g4' });
+    expect(s.shared.gear.items.map((i) => i.uid)).toEqual(['g2', 'g3', 'g4']);
+    expect(s.shared.gear.equipped).toMatchObject({ weapon: null, armor: 'g2', acc1: 'g4' });
     expect(gearName(a!, H)).toBe(`${getGearLegend(a!.legend!)!.name} +5`);
   });
 
@@ -151,7 +152,7 @@ describe('세이브 형식 102 → 103: 옛 전설 변환', () => {
     };
     const m1 = mk();
     const m2 = mk();
-    expect(m1.meta.format).toBe(103);
+    expect(m1.meta.format).toBe(104);
     expect(m1.shared.gear.items.map((i) => i.legend)).toEqual(m2.shared.gear.items.map((i) => i.legend));
     expect(m1.shared.gear.items.every((i) => i.grade === 'legendary' && getGearLegend(i.legend!) && i.special === null)).toBe(true);
     expect(m1.shared.gear.items[0]!.plus).toBe(4);
