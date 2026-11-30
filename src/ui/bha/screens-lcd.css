@@ -766,3 +766,14 @@ button.bha-slot { cursor: pointer; }
 .bha-illustview__prev { left: var(--bha-sp-2); }
 .bha-illustview__next { right: var(--bha-sp-2); }
 .bha-illustview__close { position: absolute; top: var(--bha-sp-2); right: var(--bha-sp-2); }
+
+/* 노력치 초기화권·책 사용 창 (GDD 8-1 v6.266, C.582): 능력치 고르기 · 게이지/숫자 입력 · 미리보기 — 확인 창(bha-confirm) 모양, 줄마다 이름표 + 고르기 */
+.bha-lcd .bha-evitem .bha-modal { width: min(660px, 100%); gap: var(--bha-sp-2); }
+.bha-evitem__row { display: flex; align-items: center; gap: var(--bha-sp-2); flex-wrap: wrap; }
+.bha-evitem__row > small { min-width: 3.5em; }
+.bha-evitem__input { flex: 1 1 12em; min-width: 0; min-height: var(--bha-touch); display: flex; align-items: center; }
+.bha-evitem__input .bha-slider { flex: 1; min-width: 0; }
+.bha-evitem__input .bha-slider__scale, .bha-evitem__input .bha-slider__label { display: none; } /* 끝 숫자는 미리보기 줄 '최대 n개'가 말한다 */
+.bha-evitem__numrow { display: flex; align-items: center; gap: var(--bha-sp-3); }
+.bha-evitem__num { max-width: 8em; }
+.bha-evitem__preview { margin: 0; }

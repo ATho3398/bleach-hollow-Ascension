@@ -118,6 +118,18 @@
       "name": "수련권"
     },
     {
+      "id": "ev-reset-1",
+      "kind": "evReset",
+      "category": "etc",
+      "name": "노력치 초기화권 (−1)"
+    },
+    {
+      "id": "ev-reset-10",
+      "kind": "evReset",
+      "category": "etc",
+      "name": "노력치 초기화권 (−10)"
+    },
+    {
       "id": "tile-draw",
       "kind": "tileDraw",
       "category": "tile",

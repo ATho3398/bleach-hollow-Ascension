@@ -519,7 +519,14 @@ export type KitShardRecord =
   | { at: number; kind: 'gain'; runId: number; amount: number }
   | { at: number; kind: 'upgrade'; blockId: string; level: number; cost: number };
 
+/** 노력치 품목 기록 (GDD 8-1 v6.266, C.582): 쓸 때 한 건(쓴 품목·능력치·개수·바뀐 노력치 부호 있음·쓰기 전 노력치) · 얻을 때 한 건(보스전·토벌전 보상·우라하라 — 상점 구매는 shopPurchases) */
+export type EvItemRecord =
+  | { at: number; factionId: string; kind: 'use'; itemId: string; stat: string; count: number; delta: number; before: number }
+  | { at: number; factionId: string; kind: 'gain'; itemId: string; source: 'bossRush' | 'raid' | 'wanderer'; count: number };
+
 export interface RunLog {
+  /** 노력치 초기화권·책 사용·얻음 기록 (GDD 8-1 v6.266, C.582). 선택 필드 — 없으면 없음(옛 세이브 그대로) */
+  evItems?: EvItemRecord[];
   /** 초월 조각 얻음·전용 블록 강화 기록 (GDD 12-4 v6.048, 형식 85). 캐릭터 트랙·없으면 없음 */
   kitShards?: KitShardRecord[];
   /** 초월자 트랙이면 시작 기록 (GDD 12-4 v6.028, 형식 82). 캐릭터 트랙은 없음 */

@@ -301,6 +301,7 @@
   },
   "gearScreen": { "title": "장비", "battleSlot": "전투 소모품" },
   "pets": ["pet-gold", "pet-seek", "pet-soul", "pet-solita", "pet-kukkapuro", "pet-yoruichi", "pet-chappy", "pet-kon", "pet-wakame"],
+  "evBookNames": { "hp": "생명의 서", "atk": "괴력의 서", "int": "허섬의 서", "def": "강피의 서", "spr": "영압의 서", "aspd": "향전의 서", "bspd": "영자의 서" },
   "petNames": {
     "pet-gold": "뼈 까마귀",
     "pet-seek": "그림자 박쥐",

@@ -10,7 +10,10 @@ import { deckTilesFor, tileName } from './data/tiles';
 import { FOOD_IDS, type FactionConfig, type FoodId } from './engine/faction';
 import { CARE_STATUS_NAMES, homeHpCap, homeHpOf } from './engine/nest';
 import { foodEffectText } from './foodText';
-import { cureNest, feedNest, logHomeHeal, petSlotsOf } from './game';
+import { cureNest, feedNest, logHomeHeal, petSlotsOf, statBonusOf } from './game';
+import { applyEvItem, evItemDelta, evItemMaxUse, evItemOf, EV_ITEM_IDS } from './engine/evItems';
+import { currentStats } from './engine/evolution/evolution';
+import type { StatId } from './data/schema';
 import { wandererAmount } from './engine/wanderer';
 import { kitRiskFloorOf } from './engine/transcendKit';
 import { guidePending } from './engine/tutorial';
@@ -181,6 +184,11 @@ export function inventoryOf(save: SaveData, faction: FactionConfig, files?: read
     const n = save.tiles.collection[t.id] ?? 0;
     if (n > 0) out.push({ id: t.id, category: 'tile', name: tileName(t.id, save.factionId), count: n, detail: '모험 배치 화면에서 길에 놓는다', action: null, lock: null });
   }
+  // 기타: 노력치 초기화권·노력치 책 (GDD 8-1 v6.266, C.582) — 누르면 사용 창(능력치 고르기 → 게이지/숫자 → 미리보기 → 확인), 둥지에서만
+  for (const id of EV_ITEM_IDS) {
+    const n = save.shared.items[id] ?? 0;
+    if (n > 0) out.push({ id, category: 'etc', name: evItemName(id, faction), count: n, brief: evItemBrief(id, faction), detail: evItemText(id, faction), action: 'use', lock: evItemLock(save) });
+  }
   // 기타: 수련권
   if (save.training.tickets > 0) out.push({ id: 'training-ticket', category: 'etc', name: getGoldItem('training-ticket')?.name ?? '수련권', count: save.training.tickets, detail: '수련장에서 쓴다 (지금 트랙)', action: null, lock: null });
   return out.sort((a, b) => ITEM_CATEGORIES.indexOf(a.category) - ITEM_CATEGORIES.indexOf(b.category));
@@ -320,6 +328,76 @@ export function setLapItem(save: SaveData, exp: LapItemExp, id: string | null): 
 function takeItem(save: SaveData, id: string): void {
   save.shared.items[id] = (save.shared.items[id] ?? 1) - 1;
   if (save.shared.items[id]! <= 0) delete save.shared.items[id];
+}
+
+// ── 노력치 초기화권·노력치 책 (GDD 8-1 v6.266, C.582) ──
+
+/** 노력치 품목 이름: 초기화권 = 상점 데이터 이름, 책 = 종족 설정 evBookNames */
+export function evItemName(id: string, faction: Pick<FactionConfig, 'evBookNames'>): string {
+  const it = evItemOf(id);
+  if (!it) return id;
+  return it.kind === 'book' ? faction.evBookNames[it.stat] : getGoldItem(id)?.name ?? id;
+}
+
+/** 노력치 품목 효과 한 줄 (상세 창·상점) */
+export function evItemText(id: string, faction: Pick<FactionConfig, 'id'>): string {
+  const it = evItemOf(id);
+  if (!it) return '';
+  if (it.kind === 'book') return `${statName(it.stat, faction.id)} 노력치 +${it.step} (상한을 넘겨서는 안 오른다) · 둥지 가방에서 여러 권 한 번에`;
+  return `고른 능력치 하나의 노력치 −${it.step} (0 아래로는 안 간다 · 상한 밖 노력치·계승분은 안 깎는다) · 둥지 가방에서 여러 장 한 번에`;
+}
+
+/** 노력치 품목 짧은 한 줄 (가방 카드) */
+export function evItemBrief(id: string, faction: Pick<FactionConfig, 'id'>): string {
+  const it = evItemOf(id);
+  if (!it) return '';
+  return it.kind === 'book' ? `${statName(it.stat, faction.id)} 노력치 +${it.step}` : `고른 능력치 노력치 −${it.step}`;
+}
+
+/** 노력치 품목을 지금 못 쓰는 이유: 둥지(가방)에서만 — 원정 중 불가 */
+export function evItemLock(save: Pick<SaveData, 'activeExpedition'>): string | null {
+  return save.activeExpedition != null ? '모험 중에는 못 쓴다 — 둥지에서 쓴다' : null;
+}
+
+/** 사용 창 미리보기: 고른 능력치에 count 개를 쓰면 — 노력치·능력치 쓰기 전·후, 한 번에 쓸 수 있는 최대 */
+export function evItemPreview(save: SaveData, id: string, stat: StatId, count: number): { max: number; count: number; delta: number; evBefore: number; evAfter: number; statBefore: number; statAfter: number } {
+  const it = evItemOf(id);
+  const s = it?.kind === 'book' ? it.stat : stat;
+  const max = evItemMaxUse(save.evolution, id, s, save.shared.items[id] ?? 0);
+  const n = Math.max(0, Math.min(max, Math.floor(count)));
+  const bonus = statBonusOf(save).total;
+  const evBefore = save.evolution.ev[s];
+  const statBefore = currentStats(save.evolution, save.factionId, bonus)[s];
+  const after = structuredClone(save.evolution);
+  const delta = applyEvItem(after, id, s, n);
+  return { max, count: n, delta, evBefore, evAfter: after.ev[s], statBefore, statAfter: currentStats(after, save.factionId, bonus)[s] };
+}
+
+/** 노력치 품목을 count 개 쓴다 (사용 창 확인): 가진 수·최대·둥지만 다시 확인 → 노력치 반영 · 가방에서 빼기 · 런 로그 evItems 'use'. 실패하면 아무것도 안 바뀐다 */
+export function useEvItems(save: SaveData, id: string, stat: StatId, count: number, nowMs: number = Date.now()): { ok: true; delta: number; count: number } | { ok: false; reason: string } {
+  const it = evItemOf(id);
+  if (!it) return { ok: false, reason: '노력치 품목이 아니다' };
+  const lock = evItemLock(save);
+  if (lock) return { ok: false, reason: lock };
+  const s = it.kind === 'book' ? it.stat : stat;
+  const n = Math.floor(count);
+  const max = evItemMaxUse(save.evolution, id, s, save.shared.items[id] ?? 0);
+  if (n < 1) return { ok: false, reason: '쓸 개수를 고른다' };
+  if (max < 1) return { ok: false, reason: it.kind === 'book' ? '노력치 상한 — 더 오르지 않는다' : '깎을 노력치가 없다' };
+  if (n > max) return { ok: false, reason: `한 번에 최대 ${max}개` };
+  const before = save.evolution.ev[s];
+  const delta = evItemDelta(save.evolution, id, s, n);
+  applyEvItem(save.evolution, id, s, n);
+  save.shared.items[id] = (save.shared.items[id] ?? 0) - n;
+  if (save.shared.items[id]! <= 0) delete save.shared.items[id];
+  (save.runLog.evItems ??= []).push({ at: nowMs, factionId: save.factionId, kind: 'use', itemId: id, stat: s, count: n, delta, before });
+  return { ok: true, delta, count: n };
+}
+
+/** 노력치 품목을 얻는다 (보스전·토벌전 보상·우라하라): 가방에 쌓고 런 로그 evItems 'gain' */
+export function gainEvItem(save: SaveData, id: string, source: 'bossRush' | 'raid' | 'wanderer', nowMs: number, n = 1): void {
+  save.shared.items[id] = (save.shared.items[id] ?? 0) + n;
+  (save.runLog.evItems ??= []).push({ at: nowMs, factionId: save.factionId, kind: 'gain', itemId: id, source, count: n });
 }
 
 /** 약 상태 이름 (GDD 102장, 두 종족 공통) */
