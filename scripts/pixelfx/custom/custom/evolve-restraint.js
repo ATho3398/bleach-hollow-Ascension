@@ -5,21 +5,29 @@
 // 사용자 2026-11-30 피드백 "… 밤의 호수느낌 … 수면에 초승달도 비추고" · "물 파동이 수면을 넘어가잖아 … 일본 가정집에 있는 호수 … 대나무에서 물 한방울 똑 떨어지는거로"
 // 사용자 2026-11-30 피드백 "퀄이 너무 떨어졌다. 호수랑 대나무에 확 클로즈업 해라. 아님 대나무에 클로즈업 했다가, 물 떨어지는거에 맞춰서 카메라 이동하고,
 //   수면에 파장 팍 튀는거로 하던가."
+// 사용자 2026-11-30 피드백 "절제형 돌 엎애고, 대나무는, 기둥에 그 둥근 표현이 없잖아. 그리고 날카롭게 깎여있어야지 대나무가.. 그리고 물 방울 떨어지는걸
+//   카메라가 따라가야함. 지금은 먼저 카메라가 내려가고 그 뒤에 물방울이 떨어짐"
 // 방울 = pixelfx water/_lib.js bead, 배경·물결 점묘 = weather/_lib.js field·sample·bayer (MIT, THIRD_PARTY_NOTICES.md).
 import { fit, rng, seg, ease, WHITE } from "../../core/index.js";
 import { bead } from "../water/_lib.js";
 import { field, sample, bayer } from "../weather/_lib.js";
 
-// 단계 시각(초): 대롱 클로즈업·물방울 맺힘 0~1.3 · 떨어짐 + 카메라 따라 내려감 1.3~1.85 · 팍 1.85 · 파장 1.85~3.4 · 걷힘 3.4~3.9
-const SWELL0 = 0.35, DROP = 1.3, HIT = 1.85, FADE = 3.4, END = 3.9;
-// 세계 좌표(원점 = 처음 화면 가운데, 아래로 +): 대롱 끝 입술 아래 · 수면 맨 끝(먼 물가) · 방울이 닿는 수면 자리
+// 단계 시각(초): 대롱 클로즈업·물방울 맺힘 0~1.3 · 떨어짐(카메라가 방울에 붙어 따라 내려감) 1.3~2.05 · 팍 2.05 · 파장 2.05~3.6 · 걷힘 3.6~4.1
+const SWELL0 = 0.35, DROP = 1.3, HIT = 2.05, FADE = 3.6, END = 4.1;
+// 세계 좌표(원점 = 처음 화면 가운데, 아래로 +): 깎인 대롱의 뾰족한 끝(방울이 맺히는 곳) · 수면 맨 끝(먼 물가) · 방울이 닿는 수면 자리
 const TIP = [-8, 2], HORIZON = 150, HITW = [-8, 176], CAM_END = 182; // 카메라는 끝에 수면 쪽(세계 y 182 가 화면 가운데)
-const PIPE = { x0: 120, y0: -46, r: 11 }; // 대롱: 오른쪽 위 밖에서 TIP 쪽으로, 반지름
+// 대롱: 오른쪽 밖에서 왼쪽 아래로 살짝 기운 원통 — 반지름 R, 끝은 비스듬히 길게 깎임(윗면이 CUT 만큼 먼저 끝나 아래 끝이 뾰족)
+const PR = 15, CUT = 50, PLEN = 175;
+const UL = Math.hypot(1, 0.32), UX = -1 / UL, UY = 0.32 / UL; // 축 방향(끝 쪽)
+const DNX = UY, DNY = -UX; // 아래쪽 법선
+const PEX = TIP[0] - DNX * PR, PEY = TIP[1] - DNY * PR; // 축 끝(뾰족한 끝의 축 위 자리)
+const PSX = PEX - UX * PLEN, PSY = PEY - UY * PLEN; // 축 시작(화면 오른쪽 밖)
+const NODES = [PLEN - CUT - 40, PLEN - CUT - 96]; // 마디 자리(축 위 거리)
 const MOONX = 46; // 수면에 비친 달 자리(가로)
 
 export const meta = {
   name: "절제형 진화",
-  desc: "Restraint evolution (custom): close on a bamboo spout in a night garden; a drop swells and falls, the camera follows it down to a moonlit pond that bursts into a crown splash and rings.",
+  desc: "Restraint evolution (custom): close on a sharply cut bamboo spout at night; a drop swells and falls, the camera rides it down to a moonlit pond that bursts into a crown splash.",
   tags: ["custom", "evolve", "water", "drop", "splash", "ripple", "night", "bamboo", "one-shot", "fullscreen"],
   size: [212, 98],
   origin: [106, 49],
@@ -32,19 +40,30 @@ export const meta = {
     water: ["#020307", "#05080f", "#0a1120", "#122036", "#22395a", "#4b6f96", "#a9c4e0", "#ffffff"], // 물(어둠 → 빛)
     moon: ["#f6efcf", "#d8cfa4"], // 달빛
     bamboo: ["#0b1408", "#18260f", "#2a3f18", "#3f5a22", "#5a7a30", "#86a84a", "#c2d88a"], // 대나무(그늘 → 빛 → 반짝)
-    stone: ["#06070a", "#101318", "#1d2128", "#2e343e", "#454d5a"], // 돌(그늘 → 달빛 받은 위)
     seed: 4,
   },
 };
 
-/** 카메라: 방울이 떨어지는 동안 따라 내려감 (세계 y = 화면 가운데) */
-const camY = (t) => CAM_END * ease.inOutCubic(seg(t, DROP + 0.05, HIT));
 /** 떨어지는 방울의 세계 y */
 const dropY = (t) => TIP[1] + 4 + (HITW[1] - TIP[1] - 4) * ease.inQuad(seg(t, DROP, HIT));
+/**
+ * 카메라(세계 y = 화면 가운데): 방울에 붙어 따라 내려감 — 방울의 화면 자리를 처음(입술 아래) → 끝(가운데 살짝 위)으로 천천히 옮기고
+ * 나머지는 카메라가 메움. 방울보다 먼저 내려가지 않는다. 수면에 닿으면 멈추며 짧게 출렁.
+ */
+function camY(t) {
+  if (t >= HIT) {
+    const ag = t - HIT;
+    return CAM_END + 5 * Math.exp(-ag * 7) * Math.sin(ag * 24);
+  }
+  const u = seg(t, DROP, HIT);
+  if (u <= 0) return 0;
+  const y0 = TIP[1] + 4, y1 = HITW[1] - CAM_END; // 방울의 화면 자리: 처음 · 끝
+  return dropY(t) - (y0 + (y1 - y0) * ease.inOutSine(u));
+}
 
 export function draw(p, t, o) {
   if (t >= END) return;
-  const NT = fit(o.night, 4), W = fit(o.water, 8), MN = fit(o.moon, 2), BB = fit(o.bamboo, 7), ST = fit(o.stone, 5), F = field(o.seed, 128, 64);
+  const NT = fit(o.night, 4), W = fit(o.water, 8), MN = fit(o.moon, 2), BB = fit(o.bamboo, 7), F = field(o.seed, 128, 64);
   const cam = camY(t), out = seg(t, FADE, END), age = t - HIT;
   const sy = (wy) => wy - cam; // 세계 y → 화면 y
 
@@ -87,18 +106,9 @@ export function draw(p, t, o) {
     p.ring(x, y, r, 1, NT[3], 0.5);
   }
 
-  // ── 2. 수면: 먼 물가 돌(어두운 둥근 덩이, 위만 달빛) + 수면에 비친 달 (길게 늘어난 빛 조각, 파장 지나가면 흔들림)
+  // ── 2. 수면: 먼 물가 물빛 한 줄 + 수면에 비친 달 (길게 늘어난 빛 조각, 파장 지나가면 흔들림)
   const hy = sy(HORIZON);
   if (hy < 55) {
-    const sr = rng(o.seed, 21);
-    for (let i = 0; i < 9; i++) {
-      const x = -110 + i * 26 + sr.range(-6, 6), rx = sr.range(12, 20), ry = sr.range(5, 9); // 난수 먼저
-      p.shade(x - rx - 1, hy - ry * 1.6, x + rx + 1, hy + 2, (px, py) => {
-        const dx = (px - x) / rx, dy = (py - hy) / (ry * 1.6);
-        if (dx * dx + dy * dy > 1 || dy > 0.12) return 0;
-        return dy < -0.6 && dx > -0.4 ? ST[4] : dy < -0.25 ? ST[3] : dy < 0 ? ST[2] : ST[1];
-      });
-    }
     p.line(-106, hy + 1, 106, hy + 1, W[4]); // 물가 물빛 한 줄
     for (let wy = HORIZON + 3; wy < HORIZON + 110; wy += 2) {
       const y = sy(wy);
@@ -110,32 +120,38 @@ export function draw(p, t, o) {
     }
   }
 
-  // ── 3. 대나무 물대롱 클로즈업: 원통(빛 받는 위·띠 모양 결·그늘진 아래) + 마디(볼록한 띠) + 비스듬히 잘린 끝 단면(속이 빈 대롱, 안쪽 벽, 젖은 입술)
-  const tx = TIP[0], ty = sy(TIP[1] - 8); // 대롱 축 끝(입술 위쪽)
-  if (ty > -80) {
-    const L = Math.hypot(PIPE.x0 - tx, PIPE.y0 - (TIP[1] - 8)), ux = (tx - PIPE.x0) / L, uy = (TIP[1] - 8 - PIPE.y0) / L, nx = -uy, ny = ux, R = PIPE.r;
-    for (let s = 0; s <= L; s += 0.5) {
-      const cx = PIPE.x0 + ux * s, cy = sy(PIPE.y0) + uy * s, nodeD = Math.abs(((s + 30) % 46) - 23);
-      const node = nodeD < 1.6, ridge = nodeD < 2.6 && !node;
-      for (let q = -R; q <= R; q += 0.5) {
-        const v = q / R; // -1 = 위(달빛), +1 = 아래(그늘)
-        let k = v < -0.7 ? 5 : v < -0.35 ? 4 : v < 0.2 ? 3 : v < 0.65 ? 2 : 1;
-        if (node) k -= 2;
-        if (ridge && v < 0) k += 1;
-        if (Math.abs(v + 0.55) < 0.06 && !node) k = 6; // 위쪽 반짝 줄
-        if (sample(F, s * 0.4, v * 6 + 40) > 0.64) k -= 1; // 세로 결
-        p.px(cx + nx * q, cy + ny * q, BB[Math.max(0, Math.min(6, k))]);
+  // ── 3. 대나무 물대롱 클로즈업: 둥근 원통 음영(위·앞에서 달빛, 아래로 갈수록 그늘 — 점묘로 매끈하게) + 윤기 줄 + 볼록한 마디 + 세로 결
+  //      + 끝은 비스듬히 날카롭게 깎임(윗면이 먼저 끝나 아래가 뾰족) — 깎인 면엔 밝은 섬유 테 · 빈 속 · 바닥을 타고 끝으로 흐르는 물
+  const psy = sy(PSY);
+  if (sy(PEY) > -80) {
+    p.shade(-106, -49, 106, 49, (x, y) => {
+      const rx = x - PSX, ry = y - psy, a = rx * UX + ry * UY, v = (rx * DNX + ry * DNY) / PR; // a = 축 위 거리, v = -1 위 · +1 아래
+      if (a < 0 || v < -1 || v > 1) return 0;
+      const cut = PLEN - CUT * (1 - v) / 2; // 깎인 선: 위(v -1)는 일찍, 아래(v +1)는 끝까지
+      if (a > cut) return 0;
+      const w = Math.sqrt(1 - v * v), face = 15 * w; // 깎인 면이 보이는 폭(살짝 위에서 내려다봄)
+      if (a > cut - face) {
+        const f = (cut - a) / face; // 0 = 깎인 선 · 1 = 면의 안쪽 끝
+        if (f < 0.22 || f > 0.8 || Math.abs(v) > 0.8) return v < 0.1 ? BB[6] : BB[5]; // 깎인 섬유 테(밝은 연둣빛)
+        if (v > 0.25) return Math.sin(t * 14 + a * 0.9) > 0.15 ? W[6] : W[5]; // 바닥을 타고 흐르는 물
+        return f > 0.62 ? BB[1] : BB[0]; // 빈 속
       }
-    }
-    // 잘린 단면: 축에 비스듬한 타원 — 바깥 테(밝은 연두) · 안쪽 벽 · 빈 속(어둠) · 바닥에 흐르는 물
-    p.shade(tx - R - 3, ty - R - 3, tx + R + 3, ty + R + 3, (x, y) => {
-      const dx = x - tx, dy = y - ty, a = dx * ux + dy * uy, b = dx * nx + dy * ny; // 축 방향 a, 가로 b
-      const e = (a / (R * 0.45)) ** 2 + (b / R) ** 2;
-      if (e > 1) return 0;
-      if (e > 0.72) return b < 0 ? BB[6] : BB[4]; // 테
-      if (e > 0.5) return BB[1]; // 안쪽 벽
-      return b > R * 0.35 ? (Math.sin(t * 12 + a) > 0 ? W[5] : W[4]) : BB[0]; // 아래쪽엔 흐르는 물, 나머지 빈 속
+      // 둥근 원통: 면의 기울기(v)로 달빛 세기 — 위·앞이 밝고 아래로 그늘, 맨 아래엔 수면 반사광 살짝
+      let k = 5.2 * (0.7 * w - 0.6 * v + 0.05) + (v > 0.84 ? 0.9 : 0);
+      if (Math.abs(v + 0.52) < 0.07) k += 1.4; // 윤기 줄
+      for (const n of NODES) {
+        const d = a - n;
+        if (Math.abs(d) < 1.1) k -= 1.8; // 마디 골
+        else if (d > 0 && d < 3.2) k += 0.9 * w; // 마디 위 볼록한 띠
+        else if (d < 0 && d > -2.4) k += 0.4 * w;
+      }
+      k += (sample(F, a * 0.05 + 3, v * 9 + 40) - 0.5) * 0.9; // 세로 결
+      if (Math.abs(v) > 0.93) k -= 1.2; // 윤곽
+      k = Math.max(0, Math.min(6, k));
+      const i = Math.floor(k);
+      return BB[Math.min(6, i + (k - i > bayer(x, y) ? 1 : 0))];
     });
+    p.px(TIP[0], sy(TIP[1]), W[6]); // 젖은 끝
   }
 
   // ── 4. 물방울: 입술 아래 맺혀 부풀며 아래로 늘어짐(눈물 모양) → 떨어짐(카메라가 따라감) → 팍
