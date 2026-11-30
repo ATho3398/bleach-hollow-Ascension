@@ -4,7 +4,7 @@
     { "id": "weapon", "icon": "i-attack", "factions": [], "item": false },
     { "id": "armor", "icon": "i-guard", "factions": [] },
     { "id": "shoes", "icon": "i-speed", "factions": [] },
-    { "id": "accessory", "icon": "i-rare", "factions": [] }
+    { "id": "accessory", "icon": "i-title", "factions": [] }
   ],
   "slots": [
     { "id": "weapon", "kind": "weapon" },
