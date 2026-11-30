@@ -47,7 +47,7 @@ describe('C.526 다 키우면 = 실제 값', () => {
   });
   it('블록 비례 = 「블록을 키울수록」 · 둘 다 = 「노력치·이 속성 블록을 같이 키울수록」', () => {
     // C.535: 괄호 폐기 — 다 키운 몸의 지금 값으로 확인 (옛 기대 '블록(흡수 특성·강화)을 키울수록 커짐 — 다 키우면 +10.5%' · '공격 속도·이 속성 블록을 같이 키울수록 커짐, … 다 키우면 +36%' · '다 키우면 6회')
-    expect(textFull('t4:earth:physical', 'shinigami')).toContain('방어막 1%당 일반 공격 피해 +10.5%');
+    expect(textFull('t4:earth:physical', 'shinigami')).toContain('방어막 1%당 일반 공격 피해 +14.7%'); // C.584 흙 강화 perShield 0.015 → 0.021 (옛 기대 +10.5%)
     expect(textFull('t4:fire:physical', 'shinigami')).toContain('불 블록 1개당 피해 +36%');
     expect(evoUniqueLines('t4:fire:physical', 'shinigami', '해방', { effort: 1, blockLv: 0 }).find((l) => l.label === '고유 능력')!.text).toContain('불 블록 1개당 피해 +6%'); // effort×blockLv 곱 — 한쪽 0 이면 기본값(6%)
     expect(linesFull('t4:water:physical', 'shinigami').find((l) => l.label === '특수 블록')!.text).toContain('일반 공격 6회'); // C.530: hitsGrow 2.5 → 2 (C.528 7회·옛 기대 5회)

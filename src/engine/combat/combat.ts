@@ -893,6 +893,8 @@ export type CombatEvent =
   | { kind: 'ability'; effect: AbilityProc; damage: number }
   /** 진화체 고유 능력 발동 작은 글자 (GDD 8-7 1차, C.499 — 데이터 proc 글자, 처형!). damage = 그 발동이 준 피해(없으면 0) */
   | { kind: 'evo-proc'; text: string; damage: number }
+  /** 진화체 고유 능력 발동 연출 (C.584 흙 '지각 파열'): 도트 이펙트 시트 id(pixelfx)·색 속성·화면 흔들림 */
+  | { kind: 'evo-fx'; sheet: string; element: string | null; shake: boolean }
   /** 보스 기믹 칸 봉인: 봉인된 블록 uid 와 시간 */
   | { kind: 'cell-seal'; uid: number; seconds: number }
   /** 보스 기믹 summon (GDD 35장): 졸개가 보스 앞에 섰다(체력) / 졸개의 작은 공격 / 졸개가 쓰러졌다 */

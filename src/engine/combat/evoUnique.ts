@@ -418,6 +418,12 @@ function runActions(s: CombatState, rule: EvoRule, ctx: EvoCtx): void {
         break;
       }
       case 'ignoreDef': ctx.ignore = Math.max(ctx.ignore, val()); break;
+      case 'stun': {
+        // 적 경직 (C.584 흙 '지각 파열'): 넉백과 같은 장치 — 적의 공격·시전·특수 행동 타이머가 멈춘다 (더 긴 쪽)
+        const ticks = api().ticksOf(s.params, v(a.seconds) * (a.value === undefined ? 1 : val()));
+        if (ticks > 0) s.knockbackTicks = Math.max(s.knockbackTicks ?? 0, ticks);
+        break;
+      }
       case 'hit': {
         const basis = a.basis ?? 'basic';
         let amount = basis === 'raw' ? val() : basis === 'last' ? ctx.damage * val() : basis === 'foeMaxHp' ? s.enemy.maxHp * val() : api().unitOf(s, basis, a.element ?? null, v(a.ignoreDef)) * val();
@@ -564,6 +570,8 @@ function fire(s: CombatState, on: EvoTrigger, ctx: EvoCtx): void {
     }
     runActions(s, r, ctx);
     proc(s, r.proc, 0, !r.do.some((a) => a.act === 'hit'));
+    // 발동 연출 (C.584): 화면이 이미 있는 도트 이펙트를 적 위에 한 번 — 엔진은 사건만
+    if (r.fx && s.status === 'playing') s.events.push({ kind: 'evo-fx', sheet: r.fx.sheet, element: r.fx.element ?? null, shake: !!r.fx.shake });
   }
 }
 

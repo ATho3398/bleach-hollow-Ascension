@@ -119,7 +119,7 @@ describe('C.527 해방 값 기울기 (데이터 검사)', () => {
       const n = evoNumsOf(id, fac);
       return n.release![key]! * (1 + n.release![gk]!);
     };
-    expect(v('t4:earth:mixed', 'hollow', 'reflect', 'reflectGrow')).toBeCloseTo(8.8, 6);
+    expect(v('t4:earth:mixed', 'hollow', 'reflect', 'reflectGrow')).toBeCloseTo(13.2, 6); // C.584 흙 강화 +50% (옛 기대 8.8)
     expect(v('t4:fire:special', 'shinigami', 'shotMult', 'shotGrow')).toBeCloseTo(14, 6);
     // C.536 소로 재설계: 해방 기울기 덮어쓰기 없음(평소 ×18 그대로) — 다 키운 해방 1개당 0.0075×19 = 0.1425 (평소 0.095 의 ×1.5). 옛 기대 = 해방 다 키우면 2.2 (C.528: 평소 기울기 ×20 → ×48(다 키우면 +147%) → 해방 1.26 → 2.2)
     const so = evoNumsOf('t4:fire:physical', 'hollow');
@@ -128,7 +128,7 @@ describe('C.527 해방 값 기울기 (데이터 검사)', () => {
   });
   it('해방 기본값(투자 0)은 그대로 — 기울기만 낮춤', () => {
     expect(evoNumsOf('t4:thunder:mixed', 'hollow').release).toMatchObject({ seconds: 9, cut: 0.4 });
-    expect(evoNumsOf('t4:earth:mixed', 'hollow').release).toMatchObject({ reflect: 2 });
+    expect(evoNumsOf('t4:earth:mixed', 'hollow').release).toMatchObject({ reflect: 3 }); // C.584 흙 강화 (옛 기대 2)
     expect(evoNumsOf('t4:fire:special', 'shinigami').release).toMatchObject({ shotMult: 3, shotMax: 3 });
     expect(evoNumsOf('t4:fire:physical', 'hollow').release).toMatchObject({ seconds: 3, burn: 0.0075 }); // C.536 재설계: 여우불 1개당 (옛 기대 burn 0.12 — 5개 문턱 한 값)
   });
@@ -149,8 +149,8 @@ describe('C.527 설명 문구', () => {
     const relFull = (id: string) => evoUniqueLines(id, 'hollow', '해방', { effort: 1, blockLv: 1 }).find((l) => l.label === '해방')?.text ?? '';
     expect(rel('t4:thunder:mixed')).toBe('9초 · 간격 −40%');
     expect(relFull('t4:thunder:mixed')).toBe('16초 · 간격 −60%');
-    expect(rel('t4:earth:mixed')).toBe('반사 200%');
-    expect(relFull('t4:earth:mixed')).toBe('반사 880%');
+    expect(rel('t4:earth:mixed')).toBe('반사 300%'); // C.584 흙 강화 (옛 기대 200%·880%)
+    expect(relFull('t4:earth:mixed')).toBe('반사 1320%');
   });
   it('패치 C.527 · BALANCE 162', () => {
     expect(BALANCE_VERSION).toBeGreaterThanOrEqual(162); // C.528: 163 · C.529: 164 (정확한 값은 c529 가 지킨다)
