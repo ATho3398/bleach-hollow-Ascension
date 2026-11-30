@@ -17,7 +17,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 181; // C.569 (GDD 9-4 v6.256 모델 없는 펫 삭제, 사용자 2026-11-28): provisional.pets.effects 의 belly(허기 −15%)·guard(시작 보호막 4%) 삭제 — 그 펫(pet-belly·pet-guard)과 같이
+export const BALANCE_VERSION = 182; // C.571 (GDD 8-8 v6.259, 사용자 2026-11-30 "그럼 취소 2번으로 해." — provisional): 허무형 hidden.void.cancels 3 → 2
+// 이전: BALANCE_VERSION = 181; // C.569 (GDD 9-4 v6.256 모델 없는 펫 삭제, 사용자 2026-11-28): provisional.pets.effects 의 belly(허기 −15%)·guard(시작 보호막 4%) 삭제 — 그 펫(pet-belly·pet-guard)과 같이
 // 이전: BALANCE_VERSION = 180; // C.568 (GDD 8-5 v6.254 진화 연출 = 묻지 않고 바로 진화 + 3번 터치 취소, 사용자 2026-11-28 — provisional): provisional.evolution.cancel { taps 3 · tapGapMs 600 · forceAfterRuns 7 } 신설, 허무형 hidden.void.deferrals → cancels(진화 취소 3회↑, 임시)
 // 이전: BALANCE_VERSION = 179; // C.566 (GDD 6-16 v6.246 토벌전, 사용자 2026-11-27 — provisional): provisional.specialDungeon.raid { rewardMult 1.5 · gearGrades 'boss' } 신설. 작전 길·끝 보스 = src/data/raids/raids.json
 // 이전: BALANCE_VERSION = 178; // C.565 (GDD 6-16 v6.246 보스전 = 블리치 캐릭터 6명, 사용자 2026-11-27 — provisional): provisional.specialDungeon.boss.ownerBoss·ownerScale 삭제(탑의 주인 다시 싸우기·스토리 보스는 보스전 목록에서 빠짐). 새 보스 6명 수치 = src/data/bossRush/bossRush.json(권장 ★ 1·2·3·4·4·4, 유하바하 scale 1.3). 보상 표 그대로
@@ -898,8 +899,8 @@ export const BALANCE = {
         hunterElites: 2,
         hunterRuns: 3,
         /** 허무형 (GDD 8-8 v6.166 [초안], C.531 — 사용자 2026-11-23 "그냥 허무 흡수10번에 미루기 3번하면 허무 ㄱㄱ"): 그 단계(3단계)에서 element 속성 블록을 absorbs 개 이상 흡수(블록 갈래 흡수 = 둘 다·속성만, 진화 상태 elementAbsorbs)
-         *  + 진화 취소 cancels 회 이상(v6.254 — 옛 '진화 미루기'가 폐지돼 취소로 읽는다, C.568 임시·provisional). 리스크·빈사·환생 무관. 옛 C.497 '미루기 0회(voidMaxDeferrals) + 빈사 귀환' 폐기 */
-        void: { element: 'kyo', absorbs: 10, cancels: 3 },
+         *  + 진화 취소 cancels 회 이상(v6.254 — 옛 '진화 미루기'가 폐지돼 취소로 읽는다, C.568 · v6.259 사용자 2026-11-30 "아니 취소가 미루기야" · "그럼 취소 2번으로 해." → 2회, C.571 provisional). 리스크·빈사·환생 무관. 옛 C.497 '미루기 0회(voidMaxDeferrals) + 빈사 귀환' 폐기 */
+        void: { element: 'kyo', absorbs: 10, cancels: 2 },
         /** 각성형: 실패형을 거친 계보 + 환생 1회↑ + 이번 생 훈련(훈련 인형) 누적 이상 + 노력치 고르게(최저 ≥ 최고 × 비율) + 능력치 합계 ≥ 4단계 종족값 합계 */
         awakenedRebirths: 1,
         awakenedPractices: 20,

@@ -88,20 +88,20 @@ describe('허무형 조건 교체 (GDD 8-8 v6.166 — 허무 블록 10개 흡수
     e.elementAbsorbs.kyo = (e.elementAbsorbs.kyo ?? 0) + n;
     e.absorbs += n;
   };
-  it('허무 블록 10개 흡수 + 그 단계 취소 3회(C.568 — 옛 미루기 자리) → 허무형 · 옛 미루기 0회·빈사·혈·독·허 + 환생 조건 폐기', () => {
-    expect(H.void).toEqual({ element: 'kyo', absorbs: 10, cancels: 3 });
+  it('허무 블록 10개 흡수 + 그 단계 취소 2회(C.568 — 옛 미루기 자리, C.571 3 → 2) → 허무형 · 옛 미루기 0회·빈사·혈·독·허 + 환생 조건 폐기', () => {
+    expect(H.void).toEqual({ element: 'kyo', absorbs: 10, cancels: 2 });
     expect('voidMaxDeferrals' in H).toBe(false);
     expect('voidShare' in H).toBe(false);
     expect('voidRebirths' in H).toBe(false);
     const s = grown();
     atTier3(s);
     absorbKyo(s.evolution, 10);
-    s.evolution.cancels = 3; // 취소 3번 (배제 목록 없이 — 배제·취소 흐름은 c568)
+    s.evolution.cancels = 2; // 취소 2번 (배제 목록 없이 — 배제·취소 흐름은 c568)
     recordExpedition(s, ended(s, 'returned'), 2_900, { holdEvolution: true });
     expect(s.nest.collapsed).toBe(false); // 빈사가 아니어도 된다
     const r = evolveAfterReturn(s, { hunger: 20, condition: 80 }, 3_000);
     expect(r.ok && r.form.id).toBe('h4:void'); // 히든은 일반보다 우선, 다른 히든 조건 없음
-    expect(r.ok && r.record.snapshot!.cancels).toBe(3);
+    expect(r.ok && r.record.snapshot!.cancels).toBe(2);
     expect(r.ok && r.record.snapshot!.elementAbsorbs.kyo).toBe(10);
   });
 
@@ -113,18 +113,18 @@ describe('허무형 조건 교체 (GDD 8-8 v6.166 — 허무 블록 10개 흡수
     expect(s.nest.collapsed).toBe(true);
     const r = evolveAfterReturn(s, { hunger: 20, condition: 80 }, 3_100);
     expect(r.ok && r.form.id).not.toBe('h4:void');
-    // 허무 블록 10개 + 미루기 2회
+    // 허무 블록 10개 + 취소 1회
     const t = grown();
     atTier3(t);
     absorbKyo(t.evolution, 10);
-    t.evolution.cancels = 2;
+    t.evolution.cancels = 1; // 취소 1회 — 모자람 (C.571: 2회 조건)
     const r2 = evolveAfterReturn(t, { hunger: 20, condition: 80 }, 2_900);
     expect(r2.ok && r2.form.id).not.toBe('h4:void');
-    // 허무 블록 9개 + 미루기 3회
+    // 허무 블록 9개 + 취소 2회
     const u = grown();
     atTier3(u);
     absorbKyo(u.evolution, 9);
-    u.evolution.cancels = 3;
+    u.evolution.cancels = 2;
     const r3 = evolveAfterReturn(u, { hunger: 20, condition: 80 }, 2_900);
     expect(r3.ok && r3.form.id).not.toBe('h4:void');
   });
@@ -138,9 +138,9 @@ describe('허무형 조건 교체 (GDD 8-8 v6.166 — 허무 블록 10개 흡수
     const has = (): boolean => evolutionCandidates(e, ctx).hidden.map((c) => c.formId).includes('h4:void');
     expect(has()).toBe(false);
     absorbKyo(e, 10);
-    e.cancels = 2;
+    e.cancels = 1;
     expect(has()).toBe(false);
-    e.cancels = 3;
+    e.cancels = 2; // C.571: 2회 이상
     expect(has()).toBe(true);
     e.cancels = 7;
     expect(has()).toBe(true);
@@ -152,8 +152,8 @@ describe('허무형 조건 교체 (GDD 8-8 v6.166 — 허무 블록 10개 흡수
   it('진화 트리 점검: 허무형도 무작위 상태에서 뽑힌다 · 도감 힌트 문구 (종족 행위 이름)', () => {
     const rep = analyzeTree(FORM_TABLE, 'hollow', 4000, 7);
     expect(rep.unreachable).not.toContain('h4:void');
-    expect(formHint(getForm('h4:void'), 'hollow')).toBe('허무 블록을 10개 포식하고, 진화를 3번 취소한 뒤 진화');
-    expect(formHint(getForm('h4:void'), 'shinigami')).toBe('허무 블록을 10개 정화 흡수하고, 진화를 3번 취소한 뒤 진화');
+    expect(formHint(getForm('h4:void'), 'hollow')).toBe('허무 블록을 10개 포식하고, 진화를 2번 취소한 뒤 진화');
+    expect(formHint(getForm('h4:void'), 'shinigami')).toBe('허무 블록을 10개 정화 흡수하고, 진화를 2번 취소한 뒤 진화');
   });
 });
 

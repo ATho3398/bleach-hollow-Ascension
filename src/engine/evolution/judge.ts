@@ -227,7 +227,7 @@ export function tier4HiddenCandidates(e: EvolutionState, ctx: JudgeContext): Evo
 }
 
 /** 3단계 히든 통로 후보 (협의 답 — 2단계 동안 4단계 조건의 약 60%): 문턱 하나라도 넘으면 h3:passage 하나, 초과량은 가장 크게 넘은 것.
- *  실패형·각성형·허무형(허무 블록 10개 흡수 + 진화 취소 3회, C.531·C.568)은 통로 없이 4단계에서 직접 */
+ *  실패형·각성형·허무형(허무 블록 10개 흡수 + 진화 취소 2회, C.531·C.568·C.571)은 통로 없이 4단계에서 직접 */
 export function passageCandidates(e: EvolutionState, ctx: JudgeContext): EvolutionCandidate[] {
   const P = H.passage;
   const excess: number[] = [];

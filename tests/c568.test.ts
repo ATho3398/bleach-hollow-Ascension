@@ -51,9 +51,9 @@ function reload(s: SaveData): SaveData {
 }
 
 describe('수치 (balance provisional)', () => {
-  it('3번 연달아 · 간격 0.6초 · 원정 7번 강제 진화 · 허무형 = 취소 3회', () => {
+  it('3번 연달아 · 간격 0.6초 · 원정 7번 강제 진화 · 허무형 = 취소 2회(C.571)', () => {
     expect(C).toEqual({ taps: 3, tapGapMs: 600, forceAfterRuns: 7 });
-    expect(H.void).toEqual({ element: 'kyo', absorbs: 10, cancels: 3 });
+    expect(H.void).toEqual({ element: 'kyo', absorbs: 10, cancels: 2 });
   });
 });
 
