@@ -349,7 +349,7 @@ export function evolutionView(
   // 특수 진화 연출 (사용자 2026-11-30 "진화체별 진화 애니 … 바스트로데 특수 진화만 · 일단 허무랑 사냥꾼부터" · "기존 진화체랑 진화 후 진화체 모델 안보여도 되니까"):
   // 종족 evolveFx.byKind[진화체 종류] 가 있으면 그 시트를 화면 가득(모델 숨김) — 끝나면 새 진화체가 나온다
   const evoFx = faction.evolveFx && !prefersReducedMotion() ? faction.evolveFx : null;
-  const special = evoFx && hasArt(extra?.art) ? (evoFx.byKind?.[form.label.kind] ?? null) : null;
+  const special = evoFx && hasArt(extra?.art) ? (evoFx.byForm?.[form.id] ?? evoFx.byKind?.[form.label.kind] ?? null) : null; // 진화체 id(혈 등) → 종류 순
   const pxCfg = !special && evoFx && hasArt(extra?.fromArt) && hasArt(extra?.art) ? evoFx : null;
   const cutFig = figOf(special ? 'bha-evolve__fig--px is-hidden' : pxCfg ? 'bha-evolve__fig--px' : 'bha-evolve__fig--reveal', pxCfg ? extra!.fromArt : extra?.art);
   if (cutFig) {

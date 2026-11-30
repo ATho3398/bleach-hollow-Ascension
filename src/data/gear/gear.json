@@ -37,7 +37,7 @@
     { "id": "lg-espada-robe", "name": "에스파다 백의", "kind": "armor", "stats": ["hp", "def"], "factions": [] },
     { "id": "lg-vandenreich-cloak", "name": "반덴라이히 망토", "kind": "armor", "stats": ["hp", "def"], "factions": [] },
     { "id": "lg-onmitsu-gaiters", "name": "은밀기동 각반", "kind": "shoes", "stats": ["aspd"], "factions": [] },
-    { "id": "lg-hirenkyaku-boots", "name": "비렴각의 장화", "kind": "shoes", "stats": ["bspd"], "factions": [] },
+    { "id": "lg-hirenkyaku-boots", "name": "비염각의 장화", "kind": "shoes", "stats": ["bspd"], "factions": [] },
     { "id": "lg-sonido-claws", "name": "향전의 발톱", "kind": "shoes", "stats": ["aspd"], "factions": [] },
     { "id": "lg-kenseikan", "name": "견성겸", "kind": "accessory", "stats": ["spr", "def"], "factions": [] },
     { "id": "lg-ginpaku", "name": "은백풍화사", "kind": "accessory", "stats": ["hp", "def"], "factions": [] },

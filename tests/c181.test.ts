@@ -123,7 +123,7 @@ describe('109장 7 테스트 모드', () => {
     for (const k of TEST_ITEM_KINDS) expect(testItemIds(k).length).toBeGreaterThan(0);
     const s = newSaveData('hollow', 0);
     expect(createTestItem(s, { kind: 'gear', id: 'weapon', count: 2, grade: 'epic', plus: 3 }, 1, () => 0.5)).toBe(2);
-    expect(s.shared.gear.items.map((i) => [i.kind, i.grade, i.plus])).toEqual([['weapon', 'epic', 3], ['weapon', 'epic', 3]]); // C.577: 전설 무기는 [미정] — 영웅으로 확인
+    expect(s.shared.gear.items.map((i) => [i.kind, i.grade, i.plus])).toEqual([['weapon', 'epic', 3], ['weapon', 'epic', 3]]); // C.578: 전설 무기는 [미정] — 영웅으로 확인
     s.shared.food.hearty = 0;
     expect(createTestItem(s, { kind: 'food', id: 'hearty', count: 50 })).toBe(50); // 먹이 보관 상한 없음 (GDD v6.005)
     expect(createTestItem(s, { kind: 'currency', id: 'gold', count: 777 })).toBe(777);

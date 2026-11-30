@@ -51,7 +51,7 @@ describe('91장 장비 데이터 (가칭)', () => {
     expect(gearName({ kind: 'armor', grade: 'legendary', plus: 3 }, H)).toBe('전설 방어구 +3');
   });
 
-  it('굴림: 무기 = 힘/지능 1줄 · 방어구 = 체력·방어 · 신발 = 속도 · 장신구 1~2줄, 영웅만 특수 효과 (전설 = 이름 장비, GDD 9-1 v6.268 C.577)', () => {
+  it('굴림: 무기 = 힘/지능 1줄 · 방어구 = 체력·방어 · 신발 = 속도 · 장신구 1~2줄, 영웅만 특수 효과 (전설 = 이름 장비, GDD 9-1 v6.268 C.578)', () => {
     const w = rollGear({ kind: 'weapon', grade: 'normal', star: 1 }, seq([0.9]));
     expect(Object.keys(w.stats)).toEqual(['int']);
     expect(w.special).toBeNull();
@@ -237,7 +237,7 @@ describe('91장 얻는 법 (원정 드롭·기본 상점·우라하라)', () => 
     s.shared.wanderer.visit = { at: 1, runId: 1, tier: 4, stock: [{ itemId: 'w-gear-legend', price: 1500, sold: false }] };
     expect(buyWandererItem(s, H, 'w-gear-legend', 10, () => 0.5).ok).toBe(true);
     expect(s.shared.gear.items.at(-1)).toMatchObject({ grade: 'legendary' });
-    expect(s.shared.gear.items.at(-1)!.special).toBeNull(); // C.577 (GDD 9-1 v6.268): 전설 = 이름 장비, 능력 [미정]
+    expect(s.shared.gear.items.at(-1)!.special).toBeNull(); // C.578 (GDD 9-1 v6.268): 전설 = 이름 장비, 능력 [미정]
     expect(s.shared.gear.items.at(-1)!.legend).toBeTruthy();
   });
 });

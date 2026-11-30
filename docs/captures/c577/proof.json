@@ -1,23 +1,32 @@
 {
   "shots": [
-    "01-bag-legend-cards.png",
-    "02-legend-detail-ability-pending.png",
-    "03-urahara-legend.png"
+    "restraint-900.png",
+    "restraint-2000.png",
+    "blood-950.png",
+    "blood-2400.png",
+    "complete-330.png",
+    "complete-1000.png",
+    "complete-1650.png",
+    "complete-2900.png",
+    "hunter-3070.png"
   ],
   "errors": [],
   "checks": {
-    "cards": [
-      "왕건 +3착용",
-      "견성겸착용 · 장신구 1",
-      "사신대행증 +2",
-      "영압차단 외투 +1",
-      "은밀기동 각반 +1",
-      "대장 하오리",
-      "에스파다 백의",
-      "침영약",
-      "영웅 무기"
-    ],
-    "detail": "장비견성겸전설 · ★3 · 강화 +0/5 · 장신구 1에 착용 중 능력치: 방어 +8 · 정신력 +8 능력: 능력 준비 중 강화 +1: 방어 +9 · 정신력 +9 (실패 없음, 능력치 +10%p)더 있음골드 5000 · 장비 9/40닫기해제강화 +1 · 골드 240",
-    "wanderer": "전설 장비 1개 (이름 있는 장비 16종 중 무작위 — 방어구·신발·장신구 · 능력 준비 중 · ★ = 지금 단계 권장) → 가방 장비 탭"
+    "restraintSheet": "evolve-restraint",
+    "restraintModelHidden": 1,
+    "restraintHold": true,
+    "restraintModelShown": true,
+    "bloodSheet": "evolve-blood",
+    "bloodModelHidden": 1,
+    "bloodHold": true,
+    "bloodModelShown": true,
+    "completeSheet": "evolve-complete",
+    "completeModelHidden": 1,
+    "completeHold": true,
+    "completeModelShown": true,
+    "hunterSheet": "evolve-hunter",
+    "hunterModelHidden": 1,
+    "hunterHold": true,
+    "hunterModelShown": true
   }
 }

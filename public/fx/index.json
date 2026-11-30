@@ -1103,12 +1103,24 @@
    }
   },
   {
+   "name": "evolve-blood",
+   "id": "custom/evolve-blood"
+  },
+  {
+   "name": "evolve-complete",
+   "id": "custom/evolve-complete"
+  },
+  {
    "name": "evolve-hollow",
    "id": "custom/evolve-hollow"
   },
   {
    "name": "evolve-hunter",
    "id": "custom/evolve-hunter"
+  },
+  {
+   "name": "evolve-restraint",
+   "id": "custom/evolve-restraint"
   },
   {
    "name": "evolve-shinigami",

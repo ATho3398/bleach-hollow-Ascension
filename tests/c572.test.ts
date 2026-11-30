@@ -12,7 +12,8 @@ const read = (p: string) => readFileSync(p, 'utf8');
 describe('C.572 특수 진화 연출 (evolveFx.byKind)', () => {
   it('호로 = 허무형(void)·사냥꾼(hunter) 시트, 시트 파일이 있고 그 종류의 4단계 진화체가 있다', () => {
     const f = parseFactionConfig(hollow);
-    expect(f.evolveFx?.byKind).toEqual({ void: { fx: 'evolve-void' }, hunter: { fx: 'evolve-hunter' } });
+    // C.577: 절제형·4속성형이 늘었다 — 옛 기대 toEqual({ void, hunter })
+    expect(f.evolveFx?.byKind).toMatchObject({ void: { fx: 'evolve-void' }, hunter: { fx: 'evolve-hunter' } });
     for (const [kind, { fx }] of Object.entries(f.evolveFx!.byKind!)) {
       expect(existsSync(`public/fx/${fx}.png`)).toBe(true);
       const s = JSON.parse(read(`public/fx/${fx}.json`));
