@@ -685,6 +685,8 @@ export interface GearRecord {
   gearKind: string;
   grade: string;
   star?: number;
+  /** 전설 이름 장비 id (GDD 9-1 v6.268, 형식 103 — 선택) */
+  legend?: string;
   source?: 'drop' | 'shop' | 'wanderer' | 'idle' | 'unlock' | 'special';
   from?: 'normal' | 'elite' | 'boss';
   slot?: string;

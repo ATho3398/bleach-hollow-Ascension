@@ -18,7 +18,7 @@ import {
 import { BALANCE } from '../config/balance';
 import { featureUnlocked, unlockWhenText } from '../engine/unlocks';
 import { getMaterial } from '../data/materials';
-import { GEAR_GRADE_NAMES, type GearGrade, type GearKind } from '../data/gear';
+import { GEAR_GRADE_NAMES, getGearLegend, type GearGrade, type GearKind } from '../data/gear';
 import { gearKindName } from '../inventory';
 import { fixParticles } from '../engine/josa';
 import { TOWER_FLOORS } from '../engine/tower';
@@ -285,7 +285,7 @@ export interface SpecialRunView {
 /** 받은 보상 한 줄 */
 export function specialRewardText(res: SpecialOutcome, faction: FactionConfig): string {
   const parts = Object.entries(res.materials).filter(([, n]) => (n ?? 0) > 0).map(([t, n]) => `${HOGYOKU_MATERIAL_NAMES[t as HogyokuTrackId]} +${n}`);
-  for (const g of res.gear) parts.push(`${GEAR_GRADE_NAMES[g.grade as GearGrade]} ${gearKindName(g.kind as GearKind, faction)}${g.sold > 0 ? `(가방이 가득 — 골드 +${g.sold})` : ''}`);
+  for (const g of res.gear) parts.push(`${(g.legend ? getGearLegend(g.legend)?.name : undefined) ?? `${GEAR_GRADE_NAMES[g.grade as GearGrade]} ${gearKindName(g.kind as GearKind, faction)}`}${g.sold > 0 ? `(가방이 가득 — 골드 +${g.sold})` : ''}`);
   for (const [id, n] of Object.entries(res.items)) parts.push(`${getMaterial(id)?.name ?? id} +${n}`);
   if (res.gold > 0) parts.push(`골드 +${res.gold}`);
   return parts.join(' · ') || '없음';

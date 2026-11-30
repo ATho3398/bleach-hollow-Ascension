@@ -19,7 +19,7 @@ import type { SaveData } from './game';
 import { getPet, PET_IDS } from './data/pets';
 import { affinityOf, nextAffinityLaps, petBonus, PET_MAX_LEVEL, setActivePet, setActivePet2 } from './engine/pet';
 import type { GearRecord, PetRecord } from './engine/runLog';
-import { GEAR_GRADE_NAMES, GEAR_SLOTS, getGearSpecial, slotsForKind, type GearGrade, type GearKind, type GearSlot } from './data/gear';
+import { GEAR_GRADE_NAMES, GEAR_SLOTS, getGearLegend, getGearSpecial, slotsForKind, type GearGrade, type GearKind, type GearSlot } from './data/gear';
 import { autoEquipPlan, enhanceCost, enhanceGear, equipGear, equippedSlotOf, findGear, gearStatsOf, sellGearItem, unequipGear, type GearItem, type GearRoll, type GearStat } from './engine/gear';
 import { statName } from './data/elements';
 import type { BattleItemEffect } from './engine/combat';
@@ -440,9 +440,10 @@ export function gearKindName(kind: GearKind, faction: Pick<FactionConfig, 'gearS
   return faction.gearSlotNames[slotsForKind(kind)[0]!];
 }
 
-/** 장비 이름: "레어 송곳니 +2" · 고정 이름이면 "낡은 무기 +1" */
-export function gearName(it: Pick<GearItem, 'grade' | 'kind'> & { plus?: number; name?: string }, faction: Pick<FactionConfig, 'gearSlotNames'>): string {
-  return `${it.name ?? `${GEAR_GRADE_NAMES[it.grade]} ${gearKindName(it.kind, faction)}`}${it.plus ? ` +${it.plus}` : ''}`; // 고정 이름(낡은 장비, GDD 243장 3)이 있으면 그것
+/** 장비 이름: "레어 송곳니 +2" · 고정 이름이면 "낡은 무기 +1" · 전설 = 이름 장비 고유 이름 "왕건 +2"(등급은 색·테두리로, GDD 9-1 v6.268) */
+export function gearName(it: Pick<GearItem, 'grade' | 'kind'> & { plus?: number; name?: string; legend?: string }, faction: Pick<FactionConfig, 'gearSlotNames'>): string {
+  const lg = it.legend ? getGearLegend(it.legend) : undefined;
+  return `${lg?.name ?? it.name ?? `${GEAR_GRADE_NAMES[it.grade]} ${gearKindName(it.kind, faction)}`}${it.plus ? ` +${it.plus}` : ''}`; // 고정 이름(낡은 장비, GDD 243장 3)이 있으면 그것
 }
 
 const statLabel = (s: GearStat, factionId: string): string => (s === 'crit' ? '치명' : statName(s, factionId));
@@ -529,7 +530,7 @@ export function sellGearEntry(save: SaveData, uid: string, nowMs: number = Date.
 
 /** 장비 런 로그 → 알림 문구 (얻음·자동 판매만) */
 export function gearNoticeOf(rec: GearRecord, faction: Pick<FactionConfig, 'gearSlotNames'>): { eyebrow: string; title: string; meta?: string } | null {
-  const name = gearName({ grade: rec.grade as GearGrade, kind: rec.gearKind as GearKind }, faction);
+  const name = gearName({ grade: rec.grade as GearGrade, kind: rec.gearKind as GearKind, ...(rec.legend ? { legend: rec.legend } : {}) }, faction);
   const where = rec.source === 'shop' ? '상점' : rec.source === 'wanderer' ? '우라하라' : rec.from === 'boss' ? '보스 드롭' : rec.from === 'elite' ? '강적 드롭' : '모험 드롭';
   if (rec.kind === 'get') return { eyebrow: '장비', title: `새 장비: ${name}`, meta: `${where} · ★${rec.star ?? 1} · 가방 장비 탭에서 착용` };
   if (rec.kind === 'autoSell') return { eyebrow: '장비', title: `가방 가득 → ${name} 판매`, meta: `골드 +${rec.gold ?? 0}` };

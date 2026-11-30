@@ -1,6 +1,7 @@
 // 장비 (GDD 91장 v5.187 확정, C.150 가칭·provisional → 241-D C.397): 칸 6개(무기·방어구·신발·장신구 1·2·3) · 종류 4(장신구 두 칸은 같은 종류) · 등급 4 · 영웅·전설 특수 효과 1줄.
 // 칸 이름은 종족 설정(faction json gearSlotNames), 수치는 balance.ts provisional.gear, 그림 없으면 종류 아이콘(아이콘 스프라이트). 여기는 종류·칸·특수 효과 종류만.
 import raw from './gear.json';
+import { STAT_IDS } from '../schema';
 
 export const GEAR_KINDS = ['weapon', 'armor', 'shoes', 'accessory'] as const;
 export type GearKind = (typeof GEAR_KINDS)[number];
@@ -75,6 +76,36 @@ export const STARTER_GEAR: readonly { kind: GearKind; name: string }[] = ((raw a
   if (!isIn(GEAR_KINDS, r.kind) || typeof r.name !== 'string' || !r.name) throw new Error(`장비 데이터 오류: starter ${String(r.kind)}`);
   return { kind: r.kind, name: r.name };
 });
+
+/** 전설 = 이름 있는 장비 (GDD 9-1 v6.268, 사용자 2026-11-30): id·이름·종류·능력치 줄(stat 키 — 힘·체력 등 + 'crit').
+ *  능력(특수 효과)은 [미정] — 지금은 전설 등급 능력치 줄만. factions 빈 배열 = 두 종족 공용(종족 전용은 나중에 데이터로) */
+export interface GearLegendDef {
+  id: string;
+  name: string;
+  kind: GearKind;
+  stats: readonly string[];
+  factions: readonly string[];
+}
+
+const LEGEND_STAT_KEYS: readonly string[] = [...STAT_IDS, 'crit'];
+export const GEAR_LEGENDS: readonly GearLegendDef[] = (((raw as { legends?: unknown }).legends ?? []) as { id?: unknown; name?: unknown; kind?: unknown; stats?: unknown; factions?: unknown }[]).map((r) => {
+  const stats = Array.isArray(r.stats) ? r.stats.filter((x): x is string => typeof x === 'string') : [];
+  if (typeof r.id !== 'string' || typeof r.name !== 'string' || !r.name || !isIn(GEAR_KINDS, r.kind) || stats.length === 0 || stats.some((x) => !LEGEND_STAT_KEYS.includes(x))) {
+    throw new Error(`장비 데이터 오류: legends ${String(r.id)}`);
+  }
+  return { id: r.id, name: r.name, kind: r.kind, stats, factions: Array.isArray(r.factions) ? r.factions.filter((f): f is string => typeof f === 'string') : [] };
+});
+if (new Set(GEAR_LEGENDS.map((l) => l.id)).size !== GEAR_LEGENDS.length) throw new Error('장비 데이터 오류: legends id 중복');
+
+export function getGearLegend(id: string): GearLegendDef | undefined {
+  return GEAR_LEGENDS.find((l) => l.id === id);
+}
+/** 이 종류의 전설(이름 장비) 목록 — 무기([미정])·신발은 비어 있다 */
+export function legendsOfKind(kind: GearKind): readonly GearLegendDef[] {
+  return GEAR_LEGENDS.filter((l) => l.kind === kind);
+}
+/** 전설이 있는 종류 (전설이 뽑혔는데 종류에 이름 장비가 없으면 이 중에서 다시 뽑는다 — provisional) */
+export const GEAR_LEGEND_KINDS: readonly GearKind[] = GEAR_KINDS.filter((k) => legendsOfKind(k).length > 0);
 
 export function getGearSpecial(id: string): GearSpecialDef | undefined {
   return GEAR_SPECIALS.find((s) => s.id === id);

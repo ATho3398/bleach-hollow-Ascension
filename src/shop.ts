@@ -18,7 +18,7 @@ import { foodEffectText } from './foodText';
 import { grantPet, pickNewPet } from './engine/pet';
 import { gearFull, grantGear, rollGear, type GearRoll } from './engine/gear';
 import { recommendedDifficulty } from './engine/difficulty';
-import { GEAR_GRADE_NAMES, type GearGrade } from './data/gear';
+import { GEAR_GRADE_NAMES, GEAR_LEGENDS, getGearLegend, type GearGrade } from './data/gear';
 import type { SaveData } from './game';
 import { gainHogyokuMaterial, materialHave } from './engine/hogyokuMaterials';
 import { HOGYOKU_MATERIAL_NAMES, HOGYOKU_TRACK_NAMES } from './data/hogyoku';
@@ -462,7 +462,9 @@ export function wandererEffect(itemId: string, faction: FactionConfig): string {
     case 'pet': return '아직 없는 펫 무작위 1마리 → 가방 장비 탭 펫';
     case 'hpPotion': return `${battleItemText(itemId)} · 모험 걷기 중 [가방]·전투 [소모품]에서 쓴다`;
     case 'hogyokuMat': return `붕옥 재료 ${HOGYOKU_MATERIAL_NAMES[w.material!]} +${n} (${HOGYOKU_TRACK_NAMES[w.material!]} 강화에 쓴다)`;
-    case 'gear': return `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 장비 1개 (종류·능력치 무작위${w.grade === 'epic' || w.grade === 'legendary' ? ' · 특수 효과 1줄' : ''} · ★ = 지금 단계 권장) → 가방 장비 탭`;
+    case 'gear': return w.grade === 'legendary'
+      ? `전설 장비 1개 (이름 있는 장비 ${GEAR_LEGENDS.length}종 중 무작위 — 방어구·장신구 · 능력 준비 중 · ★ = 지금 단계 권장) → 가방 장비 탭` // GDD 9-1 v6.268
+      : `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 장비 1개 (종류·능력치 무작위${w.grade === 'epic' ? ' · 특수 효과 1줄' : ''} · ★ = 지금 단계 권장) → 가방 장비 탭`;
   }
 }
 
@@ -575,9 +577,10 @@ function gearFullText(save: Pick<SaveData, 'shared'>): string | null {
 /** 산 장비를 보관함에 (런 로그 gear get). 가득은 줄 단계에서 막는다 */
 function giveGear(save: SaveData, faction: FactionConfig, roll: GearRoll, source: 'shop' | 'wanderer', nowMs: number): string {
   const it = grantGear(save.shared.gear, roll, nowMs)!;
-  save.runLog.gear.push({ at: nowMs, factionId: save.factionId, kind: 'get', uid: it.uid, gearKind: it.kind, grade: it.grade, star: it.star, source });
+  save.runLog.gear.push({ at: nowMs, factionId: save.factionId, kind: 'get', uid: it.uid, gearKind: it.kind, grade: it.grade, star: it.star, source, ...(it.legend ? { legend: it.legend } : {}) });
   const slot = it.kind === 'accessory' ? 'acc1' : it.kind;
-  return `${GEAR_GRADE_NAMES[it.grade]} ${faction.gearSlotNames[slot]} → 가방 장비 탭`;
+  const lg = it.legend ? getGearLegend(it.legend) : undefined;
+  return `${lg ? `전설 ${lg.name}` : `${GEAR_GRADE_NAMES[it.grade]} ${faction.gearSlotNames[slot]}`} → 가방 장비 탭`;
 }
 
 // ── 특성 상점 (GDD 150장 3·4, C.227): 탈착 특성 — 골드로 한 번 사면 계속 보유(중복 구매 없음), 빈 특성 칸에 끼우고 방에서 뺀다(원정 중 잠금) ──

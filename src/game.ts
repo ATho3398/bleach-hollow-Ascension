@@ -64,7 +64,7 @@ import { createRng, nextFloat } from './engine/rng';
 import { gainHogyokuMaterial, materialHave, spendMaterial } from './engine/hogyokuMaterials';
 export { gainHogyokuMaterial, materialHave } from './engine/hogyokuMaterials';
 import { newSortieSlots, sanitizeSortie, SORTIE_IDS } from './engine/sortie';
-import { grantGear, newGearState, rollGear, rollGrade, sanitizeGear, sellGold, type GearState } from './engine/gear';
+import { convertOldLegendary, grantGear, newGearState, rollGear, rollGrade, sanitizeGear, sellGold, type GearState } from './engine/gear';
 import { STARTER_GEAR, type GearKind } from './data/gear';
 import { applyUnlocks, featureUnlocked, newUnlockState, sanitizeUnlocks, UNLOCK_GUIDES, type FeatureId, type UnlockProgress, type UnlockState } from './engine/unlocks';
 import { addPetLaps, carriedPet, carriedPet2, grantPet, newPetState, pickNewPet, petAllowed, petBonus, sanitizePets, type PetCarry, type PetState } from './engine/pet';
@@ -74,7 +74,8 @@ import { MATERIAL_IDS } from './data/materials';
 import { rollTileDraw, storeConsumable } from './shop';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 102; // C.569 (GDD 9-4 v6.256 모델 없는 펫 삭제, 사용자 2026-11-28): 필드 모양은 그대로, 값 규칙 — 슬롯 공유 펫 shared.pets 에서 pet-belly·pet-guard 를 지우고, pet-seek 는 슬롯의 어느 트랙 종족 설정 pets 에도 없으면(사신만) 지운다. 데리고 가던 칸·원정 중간 저장의 펫 칸은 빈 칸(보상 없음) — 101 → 102 변환 SAVE_MIGRATIONS[101]
+export const SAVE_FORMAT_VERSION = 103; // C.5NN (GDD 9-1 v6.268 전설 = 이름 있는 장비만, 사용자 2026-11-30): 장비 shared.gear.items[].legend(전설 이름 장비 id, 선택)·런 로그 장비 기록 legend(선택)·원정 중간 저장 드롭 roll.legend. 값 규칙 — 전설 장비 = 이름 장비만(특수 효과 없음). 102 → 103 변환 SAVE_MIGRATIONS[102](옛 전설 → 같은 종류 이름 장비 무작위, 무기·신발은 같은 종류 영웅 — 강화 유지)
+// 이전: SAVE_FORMAT_VERSION = 102; // C.569 (GDD 9-4 v6.256 모델 없는 펫 삭제, 사용자 2026-11-28): 필드 모양은 그대로, 값 규칙 — 슬롯 공유 펫 shared.pets 에서 pet-belly·pet-guard 를 지우고, pet-seek 는 슬롯의 어느 트랙 종족 설정 pets 에도 없으면(사신만) 지운다. 데리고 가던 칸·원정 중간 저장의 펫 칸은 빈 칸(보상 없음) — 101 → 102 변환 SAVE_MIGRATIONS[101]
 // 이전: SAVE_FORMAT_VERSION = 101; // C.568 (GDD 8-5 v6.254 진화 연출 = 묻지 않고 바로 진화 + 3번 터치 취소, 사용자 2026-11-28): 진화 상태 deferrals → cancels(취소 수 — 옛 미루기 수를 옮김)·excluded(배제 목록)·cancelRuns(마지막 취소 뒤 원정 수), choice → pending(연출 차례, forced = 강제 진화)·런 로그 tiers.cancels·진화 기록 cancels — 100 → 101 변환 SAVE_MIGRATIONS[100]
 // 이전: SAVE_FORMAT_VERSION = 100; // C.564 (GDD 6-16 v6.246·v6.248 요일던전·입장권 3종, 사용자 2026-11-27): 트랙 칸 tower.tickets(요일던전권·보스전권·토벌전권 + 채운 날·주 — 옛 shared.special.weekStart·used 주 횟수 대체), shared.special = 최고 ★·이긴 수만(키 weekly:<트랙> → daily:<던전 id>), 런 로그 specialRuns mode 'daily'·practice·gear·items(선택)·장비 기록 source 'special'·붕옥 재료 기록 source 'daily'. 99 → 100 변환 SAVE_MIGRATIONS[99](트랙마다 새 입장권 칸 = 처음 열 때 가득, 옛 주간던전 기록 → 요일던전 키)
 // 이전: SAVE_FORMAT_VERSION = 99; // C.549 (GDD 5-5 v6.224 우라하라 = 모험 중 마주침, 사용자 2026-11-27): shared.wanderer.lapsSince 삭제, visit.at = 마주친 실제 시각(떠나는 시각 = at + 15분)·원정 중간 저장 wandererMeets·런 로그 원정 기록 wandererMeets·우라하라 기록 lap·cell(선택). 98 → 99 변환 SAVE_MIGRATIONS[98](lapsSince 지움, 옛 '와 있음' 방문은 지금부터 15분 — at = 변환 시각)
@@ -1628,7 +1629,7 @@ function settleSortieFinds(save: SaveData, exp: ExpeditionState): void {
 /** 장비 정산 (GDD 91장 2번): 원정에서 나온 장비를 보관함에(지고 와도 받음 — 펫과 같이). 가득이면 바로 판 골드. 런 로그 gear */
 function settleGear(save: SaveData, exp: ExpeditionState, nowMs: number): void {
   for (const f of exp.gearFinds ?? []) {
-    const base = { at: nowMs, factionId: save.factionId, gearKind: f.roll.kind, grade: f.roll.grade, star: f.roll.star, source: 'drop' as const, from: f.from, runId: exp.runId, lap: f.lap };
+    const base = { at: nowMs, factionId: save.factionId, gearKind: f.roll.kind, grade: f.roll.grade, star: f.roll.star, ...(f.roll.legend ? { legend: f.roll.legend } : {}), source: 'drop' as const, from: f.from, runId: exp.runId, lap: f.lap };
     const it = grantGear(save.shared.gear, f.roll, nowMs);
     if (it) save.runLog.gear.push({ ...base, kind: 'get', uid: it.uid });
     else {
@@ -1770,7 +1771,7 @@ export function claimIdle(save: SaveData, nowMs: number = Date.now(), rand: () =
   const star = recommendedDifficulty(save.evolution.tierIndex);
   for (let i = 0; i < gearN; i++) {
     const roll = rollGear({ grade: rollGrade(G.dropGrades.normal!, rand), star }, rand);
-    const base = { at: nowMs, factionId: save.factionId, gearKind: roll.kind, grade: roll.grade, star: roll.star, source: 'idle' as const };
+    const base = { at: nowMs, factionId: save.factionId, gearKind: roll.kind, grade: roll.grade, star: roll.star, ...(roll.legend ? { legend: roll.legend } : {}), source: 'idle' as const };
     const it = grantGear(save.shared.gear, roll, nowMs);
     if (it) save.runLog.gear.push({ ...base, kind: 'get', uid: it.uid });
     else {
@@ -2296,7 +2297,7 @@ export interface SpecialOutcome {
   /** 받은 붕옥 재료 (트랙 id → 개수) */
   materials: Partial<Record<HogyokuTrackId, number>>;
   /** 받은 장비 (C.564 장비·장신구 던전). 보관함이 가득이면 sold = 바로 판 골드 */
-  gear: { kind: string; grade: string; star: number; sold: number }[];
+  gear: { kind: string; grade: string; star: number; sold: number; legend?: string }[];
   /** 받은 보관함 물건 (C.564 장비 재료 던전: 재료 id → 개수) */
   items: Record<string, number>;
 }
@@ -2306,16 +2307,17 @@ function grantSpecialGear(save: SaveData, kinds: readonly GearKind[], grades: st
   const GX = BALANCE.provisional.gear;
   const kind = kinds[Math.min(kinds.length - 1, Math.floor(rand() * kinds.length))]!;
   const roll = rollGear({ kind, grade: rollGrade(GX.dropGrades[grades] ?? GX.dropGrades.elite!, rand), star }, rand);
-  const base = { at: nowMs, factionId: save.factionId, gearKind: roll.kind, grade: roll.grade, star: roll.star, source: 'special' as const };
+  const lg = roll.legend ? { legend: roll.legend } : {};
+  const base = { at: nowMs, factionId: save.factionId, gearKind: roll.kind, grade: roll.grade, star: roll.star, ...lg, source: 'special' as const };
   const it = grantGear(save.shared.gear, roll, nowMs);
   if (it) {
     save.runLog.gear.push({ ...base, kind: 'get', uid: it.uid });
-    return { kind: roll.kind, grade: roll.grade, star: roll.star, sold: 0 };
+    return { kind: roll.kind, grade: roll.grade, star: roll.star, sold: 0, ...lg };
   }
   const gold = sellGold(roll);
   save.shared.tradeCoins += gold;
   save.runLog.gear.push({ ...base, kind: 'autoSell', gold });
-  return { kind: roll.kind, grade: roll.grade, star: roll.star, sold: gold };
+  return { kind: roll.kind, grade: roll.grade, star: roll.star, sold: gold, ...lg };
 }
 
 /** 한 입장을 끝낸다 (연습이면 결과만 — 아무것도 주지 않는다): 다 이기면 보상(요일던전 = 던전마다 — 붕옥 재료 + 골드 / 골드 / 장비 / 장신구 / 장비 재료, 보스전 = 재료 세 종 + 골드)·최고 ★·이긴 수, 보스전은 보스 도감 처치 +1(첫 처치 보상·칭호·특성 없음).
@@ -2816,7 +2818,33 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   100: (save) => migrateEvolutionCancel(save),
   // 101 → 102 (C.569, GDD 9-4 v6.256 모델 없는 펫 삭제): 삭제 펫을 보유·데리고 가기·원정 중간 저장에서 뺀다(보상 없음)
   101: (save) => migrateRemovedPets(save),
+  // 102 → 103 (C.5NN, GDD 9-1 v6.268 전설 = 이름 있는 장비만): 옛 '전설 + 종류' 장비(보관함·원정 중간 저장 드롭) → 같은 종류 이름 장비 무작위, 무기·신발은 같은 종류 영웅(강화 유지, provisional)
+  102: (save) => migrateLegendGear(save),
 };
+
+/** 형식 102 → 103 (C.5NN, GDD 9-1 v6.268): 보관함(shared.gear.items)의 옛 전설(이름 없는 '전설 + 종류')을 convertOldLegendary 로 — 같은 종류 이름 장비 중 무작위
+ *  (★·강화·uid·착용 칸 그대로, 능력치 줄은 그 이름 장비 것으로, 특수 효과 없음), 같은 종류 이름 장비가 없으면(무기·신발) 같은 종류 영웅으로 다시 굴림.
+ *  원정 중간 저장(트랙마다 activeExpedition)의 아직 안 받은 드롭(gearFinds[].roll)도 같이. 난수 = uid(드롭은 순번) 바탕 고정 시드 — 같은 세이브는 같은 결과. 런 로그 옛 기록은 그대로 */
+export function migrateLegendGear(save: SaveData): void {
+  const seedOf = (key: string): number => {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 0x01000193) >>> 0;
+    return h >>> 0;
+  };
+  const conv = (rec: unknown, key: string): void => {
+    if (!isRec(rec)) return;
+    const rng = createRng(seedOf(key));
+    convertOldLegendary(rec, () => nextFloat(rng));
+  };
+  const sh = save.shared as unknown;
+  if (isRec(sh) && isRec(sh.gear) && Array.isArray(sh.gear.items)) for (const it of sh.gear.items) conv(it, isRec(it) && typeof it.uid === 'string' ? it.uid : 'g?');
+  forEachTrack(save, (t) => {
+    const ae = (t as { activeExpedition?: unknown }).activeExpedition;
+    const exp = isRec(ae) && isRec(ae.exp) ? ae.exp : isRec(ae) ? ae : null;
+    if (!exp || !Array.isArray(exp.gearFinds)) return;
+    exp.gearFinds.forEach((f, i) => { if (isRec(f)) conv(f.roll, `find:${i}`); });
+  });
+}
 
 /** 형식 101 → 102 (C.569, GDD 9-4 v6.256): 삭제 펫(REMOVED_PET_IDS)과, 슬롯의 어느 트랙 종족 설정 pets 에도 없는 펫(사신만 있는 슬롯의 pet-seek)을
  *  shared.pets 보유에서 지우고 데리고 가던 칸은 빈 칸. 원정 중간 저장(트랙마다 activeExpedition)의 펫 칸도 그 트랙 종족이 못 쓰는 펫이면 빈 칸. 보상·런 로그 없음(옛 기록은 그대로) */

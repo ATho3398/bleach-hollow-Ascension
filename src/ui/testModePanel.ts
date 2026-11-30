@@ -36,7 +36,7 @@ import { mutationName, tileName } from '../data/tiles';
 import { confirmDialog } from './confirmDialog';
 import { getSkin } from '../data/skins';
 import { MODEL_LOOK_GROUP_NAMES } from '../data/skins/lookOptions';
-import { GEAR_GRADES, GEAR_GRADE_NAMES, GEAR_KINDS, GEAR_SPECIALS, getGearSpecial, type GearGrade } from '../data/gear';
+import { GEAR_GRADES, GEAR_GRADE_NAMES, GEAR_KINDS, GEAR_LEGENDS, GEAR_SPECIALS, getGearLegend, getGearSpecial, type GearGrade } from '../data/gear';
 import { isWorn } from '../shop';
 import { button, el, info, panel, seg } from './bha/dom';
 import { lcdHead, lcdPage } from './bha/lcdpage';
@@ -123,6 +123,7 @@ const note = (text: string): HTMLElement => el('p', 'bha-test__note', text);
 
 const GEAR_KIND_COUNT = GEAR_KINDS.length;
 const GEAR_SPECIAL_COUNT = GEAR_SPECIALS.length;
+const GEAR_LEGEND_COUNT = GEAR_LEGENDS.length;
 
 /** root 안에서 스크롤된 칸들의 자리를 적어 두고, 다시 그린 뒤 같은 클래스·순서의 칸에 되돌린다 */
 function keepScroll(root: HTMLElement): () => void {
@@ -376,7 +377,8 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       const g = parseTestGearId(id);
       if (!g) return { label: id };
       const kindName = gearKindName(g.kind, faction);
-      return { label: g.special ? `${kindName} · ${specialShort(g.special)}` : `${kindName} (특수 효과 무작위)`, group: kindName };
+      if (g.legend) return { label: `${getGearLegend(g.legend)?.name ?? g.legend} (${kindName})`, group: '전설 이름 장비' }; // GDD 9-1 v6.268
+      return { label: g.special ? `${kindName} · ${specialShort(g.special)}` : `${kindName} (영웅 특수 효과·전설 이름 장비 무작위)`, group: kindName };
     }
     if (kind === 'wanderer') {
       const w = getWandererItem(id);
@@ -414,7 +416,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       lastItem = { ...lastItem, kind: 'gear', grade: gradeSel.value as GearGrade, plus: Number(plus.value) || 0 };
       const made = createTestGearAll(save, { grade: lastItem.grade, plus: lastItem.plus, star: Number(starSel.value) });
       hd.persist();
-      showToast({ eyebrow: '테스트', title: made > 0 ? `장비 ${made}개 생성` : '못 넣었다', meta: `종류 ${GEAR_KIND_COUNT}개 + 특수 효과 ${GEAR_SPECIAL_COUNT}개를 한 번씩. 보관함(${BALANCE.provisional.gear.cap}칸)이 차면 멈춘다.` }, 0, 2000);
+      showToast({ eyebrow: '테스트', title: made > 0 ? `장비 ${made}개 생성` : '못 넣었다', meta: `종류 ${GEAR_KIND_COUNT}개 + 전설 이름 장비 ${GEAR_LEGEND_COUNT}개 + 특수 효과 ${GEAR_SPECIAL_COUNT}개를 한 번씩. 보관함(${BALANCE.provisional.gear.cap}칸)이 차면 멈춘다.` }, 0, 2000);
       redraw();
     } });
     kindSel.onchange = fillIds;
@@ -429,7 +431,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       redraw();
     } });
     return [panel({ title: '아이템 생성', aside: TEST_ITEM_KIND_NAMES[kindSel.value as TestItemKind] }, g, row(make, all),
-      note('장비는 종류 × 특수 효과 전부를 고른다(상점 장비 = 노멀 종류, 우라하라 장비 = 레어~전설 종류와 같다). 특수 효과는 영웅·전설에만 붙어서, 노멀·레어를 고르면 영웅으로 만든다.'),
+      note('장비는 종류 × 특수 효과 전부와 전설 이름 장비를 고른다(상점 장비 = 노멀 종류, 우라하라 장비 = 레어~영웅 종류·전설 이름 장비와 같다). 특수 효과는 영웅에만 붙어서, 다른 등급을 고르면 영웅으로 만든다. 전설은 이름 장비만(능력 준비 중) — 무기·신발을 전설로 고르면 방어구·장신구 이름 장비 중 하나가 나온다.'),
       note('우라하라 물건은 사는 것과 같은 효과를 공짜로 낸다. 먹이·소모품·뽑기권은 보관 상한까지(수련권은 제한 없음), 장비는 보관함이 차면 멈춘다. 꾸밈은 1개(보유)다. 골드·영옥·붕옥 재료 3종·초월 조각은 상한이 없다.'))];
   }
 
