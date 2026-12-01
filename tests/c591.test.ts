@@ -1,0 +1,41 @@
+// C.591 (GDD 5-3 v6.293 — 사용자 2026-12-01 "상점은 이제 그 건빵? 싸구려 그거만 남겨놔."): 소모품 상점 음식 탭 먹이 = 눅눅한 건빵(food-snack)만.
+// 식은 죽·주먹밥·군고구마는 상점에서 빠지고 원정 드롭·우라하라·보물·튜토리얼 보상으로만. 가진 먹이·팔기 값은 그대로(세이브 변환 없음)
+import { describe, expect, it } from 'vitest';
+import { BALANCE } from '../src/config/balance';
+import { getFaction } from '../src/data/factions';
+import { GOLD_ITEMS, WANDERER_ITEMS } from '../src/data/shop';
+import { newSaveData } from '../src/game';
+import { useInventoryItem } from '../src/inventory';
+import { foodSellPrice } from '../src/sell';
+import { buyShopItem, goldRows } from '../src/shop';
+
+const H = getFaction('hollow');
+
+describe('상점 음식 탭 = 건빵 1종', () => {
+  it('골드 품목 중 먹이는 food-snack 하나 · 값 20 그대로', () => {
+    expect(GOLD_ITEMS.filter((g) => g.kind === 'food').map((g) => g.id)).toEqual(['food-snack']);
+    expect(BALANCE.shop.goldPrices['food-snack']).toBe(20);
+    for (const k of ['food-scrap', 'food-basic', 'food-hearty']) expect(BALANCE.shop.goldPrices[k], k).toBeUndefined();
+    const s = newSaveData('hollow', 1);
+    s.shared.tradeCoins = 500;
+    const foodRows = goldRows(s, H).filter((r) => r.id.startsWith('food-'));
+    expect(foodRows.map((r) => [r.id, r.price, r.canBuy])).toEqual([['food-snack', 20, true]]);
+    expect(buyShopItem(s, H, 'food-basic').ok).toBe(false);
+    expect(buyShopItem(s, H, 'food-snack').ok).toBe(true);
+  });
+  it('빠진 먹이: 이미 가진 것은 그대로 먹고 판다 — 팔기 값 = 옛 산 값 절반(6·17·30)', () => {
+    expect([foodSellPrice('scrap'), foodSellPrice('basic'), foodSellPrice('hearty'), foodSellPrice('snack')]).toEqual([6, 17, 30, 10]);
+    const s = newSaveData('hollow', 1);
+    s.help.tutorialSeen = true;
+    s.nest.hunger = 90;
+    s.shared.food.basic = 2;
+    expect(useInventoryItem(s, H, 'food-basic').ok).toBe(true);
+  });
+  it('우라하라 먹이 상자는 그대로', () => {
+    expect(WANDERER_ITEMS.filter((w) => w.kind === 'food').map((w) => w.id)).toEqual(['w-snack-crate', 'w-feast-crate']);
+  });
+  it('밸런스 가드 = 같은 골드 구간을 건빵 수로 (옛 보통 먹이 2~5개 × 35/20)', () => {
+    expect(BALANCE.shop.snackFoodPerRunGuard).toEqual([3.5, 8.75]);
+    expect((BALANCE.shop as Record<string, unknown>).basicFoodPerRunGuard).toBeUndefined();
+  });
+});

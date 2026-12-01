@@ -28,7 +28,7 @@ function fresh() {
 
 describe('236장 2: 값', () => {
   it('상점 물건 = 산 값 × 0.5 내림(최소 1): 먹이·약·전투 소모품·정화제·다시 뽑기권', () => {
-    expect(foodSellPrice('basic')).toBe(Math.floor(BALANCE.shop.goldPrices['food-basic']! / 2));
+    expect(foodSellPrice('basic')).toBe(17); // C.591: 상점에서 빠졌지만 팔기 값은 옛 산 값(35) 절반 그대로 — sell.prices
     expect(foodSellPrice('snack')).toBe(10);
     expect(foodSellPrice('feast')).toBe(70);
     expect(itemSellPrice('med-cure')).toBe(Math.floor(shopBuyPrice('med-cure')! / 2));

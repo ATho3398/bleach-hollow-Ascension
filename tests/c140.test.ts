@@ -235,7 +235,7 @@ describe('85장 11번 배치 프리셋 (덱 삭제)', () => {
 describe('86장 보관함', () => {
   it('카테고리 7개(음식·소모품·장비·펫·스킨·타일·기타 — 펫은 C.144), 품목마다 카테고리 필드', () => {
     expect(ITEM_CATEGORIES).toEqual(['food', 'consumable', 'equipment', 'pet', 'skin', 'tile', 'etc']);
-    expect(itemCategoryOf('food-basic')).toBe('food');
+    expect(itemCategoryOf('food-snack')).toBe('food'); // C.591: 상점 먹이 = 건빵만 (옛 food-basic)
     expect(itemCategoryOf('calm')).toBe('consumable');
     expect(itemCategoryOf('tile-draw')).toBe('tile');
     expect(itemCategoryOf('training-ticket')).toBe('etc');
