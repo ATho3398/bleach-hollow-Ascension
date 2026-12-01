@@ -24,7 +24,7 @@ export interface PlanViewHandlers {
   /** [출발]: 배치가 끝났다 (손은 이미 비웠다). 원정 시작 */
   onStart: (placed: number) => void;
   onHelp: () => void;
-  /** [자동 흡수 설정] (GDD 6-17 v6.294 ③, C.595): 있으면 머리 줄에 버튼 — 흡수할 속성·능력치 고르기 창 */
+  /** [자동 흡수 설정] (GDD 6-17 v6.294 ③, C.596): 있으면 머리 줄에 버튼 — 흡수할 속성·능력치 고르기 창 */
   onAutoAbsorb?: () => void;
   /** [스토리] 탭 (GDD 25-7): 있으면 머리에 [자유 원정]/[스토리] 탭을 보인다. 탑은 월드맵 장소 (139장 1) */
   onTab?: (id: Exclude<DepartTab, 'free'>) => void;

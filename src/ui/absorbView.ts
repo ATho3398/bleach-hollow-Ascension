@@ -297,7 +297,7 @@ export function absorbDesc(text: string): string {
 export interface RerollHandle {
   tickets: () => number;
   use: () => boolean;
-  /** [자동 흡수 설정] (GDD 6-17 v6.294 ③, C.595): 있으면 머리 줄 [내 상태] 옆에 버튼 */
+  /** [자동 흡수 설정] (GDD 6-17 v6.294 ③, C.596): 있으면 머리 줄 [내 상태] 옆에 버튼 */
   autoSettings?: () => void;
 }
 
