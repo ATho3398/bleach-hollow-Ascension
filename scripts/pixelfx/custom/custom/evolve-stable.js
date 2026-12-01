@@ -1,17 +1,19 @@
 // 안정형 진화 (블리치 할로우 어센션 커스텀, 바스트로데 특수 진화 '안정형'(교감 100 · 한 번도 무너지지 않음) 전용 연출 — 모델 없이 화면 한 장):
 // 어두운 바탕에 은색 실 한 가닥이 바람에 나풀거리다 → 양 끝이 당겨지며 '핑!' — 바탕이 새까매지고 실은 팽팽한 수평선으로, 떨림이 잦아들며 빛이 실을 타고 흐름.
 // 화면 바탕을 이 이펙트가 직접 칠한다.
+// 사용자 2026-12-01 피드백 "실도 너무 흐물텅거리고, 팽팽하게 당겨지는건 한 0.3초 티이잉 흔들리다가 그냥 일직선으로 있고, 빛만 반짝- 하는게 나을거같아.
+//   그리고 흔들리는 시간도 너무 길고." → 나풀거림 작고 짧게(0.9초), 핑 뒤 0.3초만 떨고 일직선, 실 위로 반짝 한 번.
 // 사용자 2026-12-01 "걍 어두운 배경에, 은색 실 나풀거리다가, 핑!하면서 배경 검어지고, 실은 팽팽히 수평으로 당겨지는 식으로 해보자."
 // 바탕 일렁임·점묘 = pixelfx weather/_lib.js field·sample·bayer (MIT, THIRD_PARTY_NOTICES.md).
 import { fit, rng, hex, seg, ease, WHITE } from "../../core/index.js";
 import { field, sample, bayer } from "../weather/_lib.js";
 
-// 단계 시각(초): 나풀거림 0~1.45 · 당겨짐 1.45~1.7 · 핑 1.7 · 떨림 잦아듦 1.7~2.6 · 빛이 실을 타고 흐름 2.3~3.1 · 걷힘 3.1~3.5
-const PULL = 1.45, PING = 1.7, GLIDE0 = 2.3, GLIDE1 = 3.1, END = 3.5;
+// 단계 시각(초): 나풀거림 0~0.9 · 당겨짐 0.9~1.05 · 핑 1.05 · 티이잉 떨림 1.05~1.35 → 일직선 · 반짝 1.55~1.9 · 걷힘 2.0~2.4
+const PULL = 0.9, PING = 1.05, BUZZ = 0.3, GLINT = 1.55, FADE = 2.0, END = 2.4;
 
 export const meta = {
   name: "안정형 진화",
-  desc: "Stable evolution (custom): a silver thread flutters loose in the dark, then snaps taut with a ping; the screen goes black and the thread hums, a dead-level line.",
+  desc: "Stable evolution (custom): a silver thread drifts loose in the dark, snaps taut with a ping, buzzes for a beat and lies dead level while a glint flashes on it.",
   tags: ["custom", "evolve", "thread", "silver", "calm", "one-shot", "fullscreen"],
   size: [212, 98],
   origin: [106, 49],
@@ -31,24 +33,21 @@ function threadY(x, t) {
   if (t < PING) {
     const slack = 1 - ease.inCubic(seg(t, PULL, PING)); // 당겨질수록 0
     const gust = 1 + 0.35 * Math.sin(t * 1.7); // 바람 세기 출렁
-    // 길고 느린 물결이 바람 방향으로 흘러가고, 짧은 물결이 그 위를 살랑 — 각지지 않게 긴 물결 위주
-    const w =
-      12 * Math.sin(x * 0.028 - t * 2.2) +
-      6 * Math.sin(x * 0.062 + t * 3.1 + 1.1) +
-      2 * Math.sin(x * 0.13 - t * 5.0 + 2.3);
-    return slack * (w * gust + 5 * Math.sin(t * 1.1));
+    // 살짝 느슨한 실: 긴 물결 둘이 천천히 흘러감 (흐물거리지 않게 작게)
+    const w = 4.5 * Math.sin(x * 0.024 - t * 2.0) + 1.6 * Math.sin(x * 0.055 + t * 2.7 + 1.1);
+    return slack * (w + 2 * Math.sin(t * 1.3));
   }
-  const ag = t - PING, u = (x + 112) / 224;
-  return (
-    3.2 * Math.exp(-ag * 4.5) * Math.sin(Math.PI * u * 3) * Math.cos(ag * 62) +
-    1.2 * Math.exp(-ag * 7) * Math.sin(Math.PI * u * 7) * Math.cos(ag * 140)
-  );
+  // 핑 뒤: 0.3초만 '티이잉' 떨림(현을 튕긴 정상파, 빠르게 잦아듦) → 그 뒤 완전한 일직선
+  const ag = t - PING;
+  if (ag >= BUZZ) return 0;
+  const u = (x + 112) / 224, k = 1 - ag / BUZZ;
+  return 2.2 * k * k * Math.sin(Math.PI * u) * Math.cos(ag * 120) + 0.8 * k * k * Math.sin(Math.PI * u * 3) * Math.cos(ag * 200);
 }
 
 export function draw(p, t, o) {
   if (t >= END) return;
   const D = fit(o.dark, 4), S = fit(o.silver, 5), BLACK = hex("#000000"), F = field(o.seed, 128, 64);
-  const after = t >= PING, ag = t - PING, out = seg(t, GLIDE1, END);
+  const after = t >= PING, ag = t - PING, out = seg(t, FADE, END);
 
   // ── 1. 바탕: 핑 전엔 어둡게 느리게 일렁이는 바람결(점묘), 핑 순간 새까맣게
   if (!after) {
@@ -81,31 +80,22 @@ export function draw(p, t, o) {
       const sheen = Math.sin(x * 0.07 - t * 5.5); // 흘러가는 윤기
       c = slope < -0.6 && sheen > 0.3 ? S[4] : slope < -0.2 || sheen > 0.75 ? S[3] : slope > 0.6 ? S[1] : S[2];
     } else {
-      const run = Math.abs(x) - ag * 520; // 핑 순간 가운데에서 양 끝으로 달리는 빛
-      const glide = t > GLIDE0 && t < GLIDE1 ? Math.abs(x - (-120 + 240 * ease.inOutSine(seg(t, GLIDE0, GLIDE1)))) < 9 : false;
-      c = run > -14 && run < 0 ? WHITE : glide ? WHITE : Math.abs(slope) > 0.35 ? S[2] : S[3];
+      c = ag < 0.07 ? WHITE : Math.abs(slope) > 0.35 ? S[2] : S[3]; // 핑 순간 실 전체가 하얗게 번쩍 → 은빛 일직선
     }
     p.line(prevX, prevY, x, y, c);
     prevX = x;
     prevY = y;
   }
 
-  // ── 4. 핑: 가운데 번쩍(가로로 긴 빛 + 짧은 세로 빛) + 실 둘레 빛, 위아래로 퍼지는 가는 울림선 두 줄
+  // ── 4. 반짝: 일직선이 된 실 위에 빛 한 점이 번쩍 (가로로 긴 빛 + 짧은 세로 빛 + 은은한 빛무리)
   if (after) {
-    const fl = 1 - seg(ag, 0, 0.35);
-    if (fl > 0) {
-      p.glow(0, 0, 40 * fl + 6, S[3], 0.7 * fl);
-      const L = 30 + 70 * ease.outCubic(seg(ag, 0, 0.12));
-      p.line(-L, 0, L, 0, WHITE);
-      p.line(0, -10 * fl, 0, 10 * fl, WHITE);
+    const g = seg(t, GLINT, GLINT + 0.08) * (1 - seg(t, GLINT + 0.08, GLINT + 0.35));
+    if (g > 0) {
+      const gx = 18, L = 6 + 30 * g;
+      p.glow(gx, 0, 6 + 12 * g, S[3], 0.7 * g);
+      p.line(gx - L, 0, gx + L, 0, WHITE);
+      p.line(gx, -L * 0.3, gx, L * 0.3, WHITE);
     }
-    const hum = 1 - seg(ag, 0, 0.7); // 울림: 수평선 위아래로 벌어지며 옅어짐
-    if (hum > 0) {
-      const d = 2 + 26 * ease.outCubic(seg(ag, 0, 0.7));
-      p.shade(-106, -d - 1, 106, d + 1, (x, y) => (Math.abs(Math.abs(y) - d) < 0.6 && hum * (1 - Math.abs(x) / 130) > bayer(x, y) ? S[1] : 0));
-    }
-    // 실 둘레 은은한 빛 (계속)
-    p.shade(-106, -2, 106, 2, (x, y) => (y !== 0 && 0.35 * (1 - Math.abs(x) / 150) > bayer(x, y) ? S[0] : 0));
   }
 
   // ── 5. 걷힘: 점묘로 검게 (다음 = 새 진화체)
