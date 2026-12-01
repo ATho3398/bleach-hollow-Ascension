@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 190; // C.590 (GDD 8-7 v6.284·v6.285 흙 = 느리지만 안 지는 — 사용자 2026-12-01 "평균 1분이면, 한 1분 10초정도여야지 …" · "좀 못깨도 더 빨리깨는 다른속성할 지, 좀 오래걸려도 클리어는 더 잘되는 흙을 할 지 선택이 되게", provisional): 처치 시간 같은 타입 물·불·뇌 대비 +0~15%(평균·p90) · 시간당 클리어 ±10% — 되갚기 0.85 → 1.2·문턱 20% → 8% · 반석 perShield 0.021 → 0.006(기울기 6 → 16)·perSpawn 0.04 → 0.03 · 에스카라바호 basicBonus 0.2 → 0.06(기울기 4.5 → 15) · 무랄라 endMult 6 → 4.5 · 태산압정 extra 0.3 → 0.2·체인당 방어막 4% → 3% · 토르투가 reflect 0.6 → 0.45·체인당 방어막 7% → 4.5%(해방 기울기 → 9.9/3−1) · 지각 파열 경직 0.4 → 0.2초·배율 물리 반석 ×0.1·에스카라바호 ×0.3·혼합 ×1(특수 ×2 그대로)
+export const BALANCE_VERSION = 191; // C.591 (GDD 5-3 v6.293 상점 먹이 = 눅눅한 건빵만, 사용자 2026-12-01): shop.goldPrices 에서 food-scrap 12·food-basic 35·food-hearty 60 삭제(건빵 20 그대로) · sell.prices 에 식은 죽 6·주먹밥 17·군고구마 30(옛 산 값 절반, 팔기 값 그대로) · 가드 basicFoodPerRunGuard [2, 5] → snackFoodPerRunGuard [3.5, 8.75](같은 골드 구간을 건빵 수로)
+// 이전: BALANCE_VERSION = 190; // C.590 (GDD 8-7 v6.284·v6.285 흙 = 느리지만 안 지는 — 사용자 2026-12-01 "평균 1분이면, 한 1분 10초정도여야지 …" · "좀 못깨도 더 빨리깨는 다른속성할 지, 좀 오래걸려도 클리어는 더 잘되는 흙을 할 지 선택이 되게", provisional): 처치 시간 같은 타입 물·불·뇌 대비 +0~15%(평균·p90) · 시간당 클리어 ±10% — 되갚기 0.85 → 1.2·문턱 20% → 8% · 반석 perShield 0.021 → 0.006(기울기 6 → 16)·perSpawn 0.04 → 0.03 · 에스카라바호 basicBonus 0.2 → 0.06(기울기 4.5 → 15) · 무랄라 endMult 6 → 4.5 · 태산압정 extra 0.3 → 0.2·체인당 방어막 4% → 3% · 토르투가 reflect 0.6 → 0.45·체인당 방어막 7% → 4.5%(해방 기울기 → 9.9/3−1) · 지각 파열 경직 0.4 → 0.2초·배율 물리 반석 ×0.1·에스카라바호 ×0.3·혼합 ×1(특수 ×2 그대로)
 // 이전: BALANCE_VERSION = 189; // C.589 (GDD 6-16 v6.289 — provisional): specialDungeon.daily.gearMat.materials 신설(장비 재료 던전 = 제련석 + 재료 22종 무작위 2·3·5·7개)
 // 이전: BALANCE_VERSION = 188; // C.584 (GDD 8-7 v6.273 흙 속성 강화, 사용자 2026-11-30 "흙이 좀 간지가 안나잖아 보호막도 좀 짜치고. 그만큼 좀만 더쎄게 해봐" — provisional): 흙 진화체 '쌓은 걸 공격으로' 상향 — 3단계 되갚기 thornsReturn 0.6 → 0.85 · 사신 반석 perShield 0.015 → 0.021·storedMult 1 → 1.4 · 호로 에스카라바호 basicBonus 0.15 → 0.2(bonusGrow 6.5 → 4.5 다 키운 값 그대로)·레스렉시온 갑각 반격 ×1 → ×1.4(breakMult) · 사신 태산압정 extra 0.2 → 0.3·만해 0.3 → 0.45 · 호로 토르투가 reflect 0.4 → 0.6·레스렉시온 2 → 3 · 사신 만리장 hardBonus 0.4 → 0.6·만해 0.7 → 1.05 · 호로 무랄라 endMult 4 → 6·레스렉시온 6 → 9 + 흙 공통 지각 파열 EARTH_QUAKE { quakeMult 2 · quakeStun 0.4 }
 // 이전: BALANCE_VERSION = 187; // C.583 (GDD 9-1 v6.269 고유 무기 — provisional): provisional.weapon 신설(강화 0~10·제련석·각인 칸 3·각인석 값·드롭) · specialDungeon.daily.gear.kinds 에서 무기 뺌 · boss.refineEach(제련석) · wanderer 각인석 값
@@ -121,7 +122,7 @@ export const BALANCE = {
   shop: {
     /** 골드 품목 가격 (품목 id → 골드). 덱 칸은 deckSlotPrices */
     goldPrices: {
-      'food-snack': 20, 'food-scrap': 12, 'food-basic': 35, 'food-hearty': 60, // C.510: 특식(응축 tonic·대식 feast)은 상점에서 안 판다 (사용자 2026-11-20)
+      'food-snack': 20, // C.591 (GDD 5-3 v6.293, 사용자 2026-12-01 "상점은 이제 그 건빵? 싸구려 그거만 남겨놔."): 상점 먹이 = 눅눅한 건빵만 — 식은 죽 12·주먹밥 35·군고구마 60 판매 삭제(팔기 값은 sell.prices 에 옛 산 값 절반). C.510: 특식(응축 tonic·대식 feast)은 상점에서 안 판다 (사용자 2026-11-20)
       calm: 80, wake: 60, 'training-ticket': 90, 'rare-tile': 60, reroll: 120,
     } as Record<string, number>,
     /** 타일 덱 칸 +1 의 n번째 가격 (최대 +2: 덱 8 → 9 → 10, 영구·슬롯 공유) */
@@ -136,8 +137,8 @@ export const BALANCE = {
     cosmeticPrices: { aura: 8, tint: 6, trail: 5, fx: 6, bar: 5, shell: 6, plate: 3, enter: 6, evo: 8, absorb: 5, cut: 6, win: 4, talk: 4, room: 10, frame: 3, keyring: 5, device: 20 } as Record<string, number>,
     /** 튜토리얼 목표(23-3) 하나마다 더 주는 영옥 (기존 보상은 그대로, 트랙마다 1회) */
     tutorialJade: 1,
-    /** balance:check 가드: 4바퀴 원정 1판 평균 골드로 살 수 있는 보통 먹이 수 */
-    basicFoodPerRunGuard: [2, 5],
+    /** balance:check 가드: 4바퀴 원정 1판 평균 골드로 살 수 있는 상점 먹이(눅눅한 건빵 20골드) 수 — C.591: 옛 '보통 먹이(35골드) 2~5개'와 같은 골드 구간(70~175)을 건빵 수로 (× 35/20) */
+    snackFoodPerRunGuard: [3.5, 8.75],
   },
 
   // ── 임시값(provisional): 기획서 미정 항목을 프로토타입용으로 채우는 구역 (GDD 12장) ──
@@ -436,7 +437,7 @@ export const BALANCE = {
      *  jadeToGold: 영옥으로 산 물건을 팔 때 영옥 1 = 골드 n (지금 영옥 물건은 전부 영구 해금이라 팔 수 없음 — 표만). confirmAt: 한 번에 이 골드 이상이면 확인 창 */
     sell: {
       shopRate: 0.5,
-      prices: { 'food-sushi': 15, 'food-roast': 15, 'food-fizz': 15, 'food-mushroom': 15, 'food-elixir': 200, 'food-relic': 600, 'food-tutorial': 1, 'food-flesh': 80, 'food-purify': 80, 'food-tonic': 50, 'food-feast': 70 } as Record<string, number>,
+      prices: { 'food-sushi': 15, 'food-roast': 15, 'food-fizz': 15, 'food-mushroom': 15, 'food-elixir': 200, 'food-relic': 600, 'food-tutorial': 1, 'food-flesh': 80, 'food-purify': 80, 'food-tonic': 50, 'food-feast': 70, 'food-scrap': 6, 'food-basic': 17, 'food-hearty': 30 } as Record<string, number>, // C.591: 상점에서 빠진 식은 죽·주먹밥·군고구마 = 옛 산 값 절반 그대로
       wandererGrade: { normal: 20, rare: 60, epic: 150, legendary: 300 } as Record<string, number>,
       jadeToGold: 10,
       confirmAt: 100,
@@ -1252,7 +1253,7 @@ export const BALANCE = {
          *  마지막 터치 뒤 resetHours 가 지나면 횟수를 처음부터. 하루 최대(dailyMax)와 따로 센다(자기 주기가 있다) */
         touch: { likeCount: 4, dislikeCount: 2, gain: 1, loss: 1, resetHours: 3 },
       },
-      /** 약 3종 값 (GDD 102-4, provisional): 보통 먹이(shop.goldPrices food-basic 35) 기준 구급상자 약 6배, 링거·에너지 드링크 약 3배 */
+      /** 약 3종 값 (GDD 102-4, provisional): 보통 먹이(옛 상점 값 35 — C.591 부터 상점에서 안 팜) 기준 구급상자 약 6배, 링거·에너지 드링크 약 3배 */
       medicinePrices: { 'med-cure': 210, 'med-iv': 105, 'med-energy': 105 } as Record<string, number>,
       feedHunger: 8, // C.391 (GDD 239장 1): 일반 먹이 배부름과 같게 12 → 8. C.387 (GDD 235장 2): 5 → 12. 옛 C.272 (GDD 180장 3): 3 → 5
       /** 먹이 3유형 (GDD 235장, C.387 provisional — 유형 이름은 개발용, 화면에 안 씀). 유형이 배부름·체력 회복(최대 체력 비율)·교감을 정한다.

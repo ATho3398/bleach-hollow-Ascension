@@ -182,9 +182,10 @@ describe('235장: 먹이 3유형', () => {
     }
     for (const p of ['src/engine/foodPref.ts', 'src/engine/nest.ts', 'src/ui/roomView.ts']) expect(read(p)).not.toMatch(/=== '(hollow|shinigami)'/);
   });
-  it('상점: 일반 먹이 + 싸구려 2종 판매, 특식은 안 판다 (C.510 사용자 2026-11-20 "특식은 상점에서 안팔고 드랍으로")', () => {
+  it('상점: 싸구려 건빵만 판매(C.591 사용자 2026-12-01 "상점은 이제 그 건빵? 싸구려 그거만 남겨놔." — 옛: 일반 먹이 + 싸구려 2종), 특식은 안 판다 (C.510)', () => {
     const g = BALANCE.shop.goldPrices;
-    for (const k of ['food-snack', 'food-scrap', 'food-basic', 'food-hearty']) expect(g[k]).toBeGreaterThan(0);
+    expect(g['food-snack']).toBeGreaterThan(0);
+    for (const k of ['food-scrap', 'food-basic', 'food-hearty']) expect(g[k]).toBeUndefined();
     for (const k of ['food-tonic', 'food-feast']) expect(g[k]).toBeUndefined();
   });
 });

@@ -36,13 +36,13 @@ const row = (s: SaveData, id: string) => [...goldRows(s, getFaction(s.factionId)
 
 describe('상점 데이터 (25-9 표)', () => {
   it('골드 품목(C.510 특식 2종 빠짐)·영옥 꾸밈 8분류, 가격은 balance.ts', () => {
-    expect(GOLD_ITEMS.map((g) => g.id)).toEqual(['food-snack', 'food-scrap', 'food-basic', 'food-hearty', 'calm', 'wake', 'med-cure', 'med-iv', 'med-energy', 'sortie-courage', 'sortie-ironskin', 'sortie-luck', 'heal-patch', 'battle-potion', 'heal-salve', 'w-hp-potion', 'battle-haste', 'training-ticket', 'ev-reset-1', 'ev-reset-10', 'tile-draw', 'rare-tile', 'reroll', 'ticket-daily', 'ticket-boss', 'ticket-raid', 'deck-slot', 'gear-armor', 'gear-shoes', 'gear-accessory']); // C.578: ev-reset-1·ev-reset-10 = 노력치 초기화권(GDD 8-1 v6.266, 기타 탭) · C.564·C.566: ticket-daily·ticket-boss·ticket-raid = 특수던전 입장권(GDD 6-16 v6.248) · C.510: food-tonic·food-feast 빠짐(특식은 상점에서 안 판다, 사용자 2026-11-20) · tile-draw = C.120 (GDD 64장), gear-* = C.150 (GDD 91장, 가격은 provisional.gear.shopPrice) · C.583: gear-weapon 빠짐(무기 = 고유 무기, GDD 9-1 v6.269)
+    expect(GOLD_ITEMS.map((g) => g.id)).toEqual(['food-snack', 'calm', 'wake', 'med-cure', 'med-iv', 'med-energy', 'sortie-courage', 'sortie-ironskin', 'sortie-luck', 'heal-patch', 'battle-potion', 'heal-salve', 'w-hp-potion', 'battle-haste', 'training-ticket', 'ev-reset-1', 'ev-reset-10', 'tile-draw', 'rare-tile', 'reroll', 'ticket-daily', 'ticket-boss', 'ticket-raid', 'deck-slot', 'gear-armor', 'gear-shoes', 'gear-accessory']); // C.591: 상점 먹이 = 건빵만(옛 food-scrap·food-basic·food-hearty) · C.578: ev-reset-1·ev-reset-10 = 노력치 초기화권(GDD 8-1 v6.266, 기타 탭) · C.564·C.566: ticket-daily·ticket-boss·ticket-raid = 특수던전 입장권(GDD 6-16 v6.248) · C.510: food-tonic·food-feast 빠짐(특식은 상점에서 안 판다, 사용자 2026-11-20) · tile-draw = C.120 (GDD 64장), gear-* = C.150 (GDD 91장, 가격은 provisional.gear.shopPrice) · C.583: gear-weapon 빠짐(무기 = 고유 무기, GDD 9-1 v6.269)
     expect(CATEGORIES.map((c) => c.id).slice(0, 8)).toEqual(['skin', 'aura', 'tint', 'trail', 'fx', 'bar', 'shell', 'plate']); // 2차 분류는 c61
     const count = (c: string) => COSMETIC_ITEMS.filter((x) => x.category === c).length;
     expect([count('aura'), count('tint'), count('trail'), count('fx'), count('bar'), count('shell'), count('plate')]).toEqual([4, 4, 3, 3, 3, 3, 3]);
     expect(getCosmetic('skin-grandfisher')?.category).toBe('skin');
     expect(skinIdOfItem(skinItemId('grandfisher'))).toBe('grandfisher');
-    expect(Object.values(SX.goldPrices)).toEqual([20, 12, 35, 60, 80, 60, 90, 60, 120]); // C.510: 특식 응축 100·대식 140 판매 삭제 — 특식은 상점에서 안 판다(사용자 2026-11-20, GDD 4-5)
+    expect(Object.values(SX.goldPrices)).toEqual([20, 80, 60, 90, 60, 120]); // C.591: 식은 죽 12·주먹밥 35·군고구마 60 삭제(건빵만) · C.510: 특식 응축 100·대식 140 판매 삭제 — 특식은 상점에서 안 판다(사용자 2026-11-20, GDD 4-5)
     expect(SX.deckSlotPrices).toEqual([400, 800]);
     expect(SX.cosmeticPrices).toMatchObject({ aura: 8, tint: 6, trail: 5, fx: 6, bar: 5, shell: 6, plate: 3 }); // 2차 가격은 c61
     expect(SX.skinPrice).toBe(30);
@@ -67,20 +67,22 @@ describe('상점 데이터 (25-9 표)', () => {
 describe('골드 탭: 산 즉시 쓰기·상한·잠김', () => {
   it('먹이: +1, 골드 차감, 런 로그 기록. 보관 상한 없음(GDD v6.005). 모자라면 "골드 n 부족"', () => {
     const s = rich();
-    const before = s.shared.food.basic;
-    const r = buyShopItem(s, H, 'food-basic', 777);
+    // C.591: 상점 먹이 = 건빵만 (옛 food-basic 35 · food-hearty 60 으로 시험)
+    const before = s.shared.food.snack;
+    const r = buyShopItem(s, H, 'food-snack', 777);
     expect(r.ok).toBe(true);
-    expect(s.shared.food.basic).toBe(before + 1);
-    expect(s.shared.tradeCoins).toBe(5000 - 35);
-    expect(s.runLog.shopPurchases).toEqual([{ at: 777, factionId: 'hollow', itemId: 'food-basic', currency: 'gold', price: 35 }]);
+    expect(s.shared.food.snack).toBe(before + 1);
+    expect(s.shared.tradeCoins).toBe(5000 - 20);
+    expect(s.runLog.shopPurchases).toEqual([{ at: 777, factionId: 'hollow', itemId: 'food-snack', currency: 'gold', price: 20 }]);
     s.shared.food.snack = 9;
     expect(row(s, 'food-snack')!.canBuy).toBe(true);
     expect(buyShopItem(s, H, 'food-snack').ok).toBe(true);
     expect(s.shared.food.snack).toBe(10);
+    expect(buyShopItem(s, H, 'food-basic').ok).toBe(false); // 상점에서 안 판다
     s.shared.tradeCoins = 15;
-    expect(row(s, 'food-hearty')!.lock).toBe('골드 45 부족');
+    expect(row(s, 'food-snack')!.lock).toBe('골드 5 부족');
     expect(shortText('gold', 45)).toBe('골드 45 부족');
-    expect(buyShopItem(s, H, 'food-hearty').ok).toBe(false);
+    expect(buyShopItem(s, H, 'food-snack').ok).toBe(false);
     expect(s.shared.tradeCoins).toBe(15);
   });
   it('정화제·각성제 (C.140, GDD 86장 4번): 사면 보관함에 쌓이고(상한 9) 보관함에서 쓴다 — 리스크 −30(0 아래로 안 감)·컨디션 +30(100 위로 안 감), 이미 0/가득·원정 중이면 못 쓴다', () => {
@@ -142,7 +144,7 @@ describe('골드 탭: 산 즉시 쓰기·상한·잠김', () => {
     const s = rich();
     s.shared.unlocks.tiles = 0; // GDD 243장 2: 배치 칸은 타일 해금 뒤
     expect(row(s, 'deck-slot')).toMatchObject({ price: 400, confirm: true });
-    expect(row(s, 'food-basic')!.confirm).toBe(false);
+    expect(row(s, 'food-snack')!.confirm).toBe(false); // C.591 (옛 food-basic)
     buyShopItem(s, H, 'deck-slot');
     expect([placementLimitOf(s), row(s, 'deck-slot')!.price]).toEqual([9, 800]);
     buyShopItem(s, H, 'deck-slot');

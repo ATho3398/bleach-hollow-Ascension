@@ -8,24 +8,6 @@
       "food": "snack"
     },
     {
-      "id": "food-scrap",
-      "kind": "food",
-      "category": "food",
-      "food": "scrap"
-    },
-    {
-      "id": "food-basic",
-      "kind": "food",
-      "category": "food",
-      "food": "basic"
-    },
-    {
-      "id": "food-hearty",
-      "kind": "food",
-      "category": "food",
-      "food": "hearty"
-    },
-    {
       "id": "calm",
       "kind": "calm",
       "category": "consumable",

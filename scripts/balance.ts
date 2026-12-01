@@ -553,14 +553,14 @@ if (want('variants')) {
   //  진화체 밸런스는 2차(142장)라 가드 기준만 +8 → +13%p 로 옮긴다 (provisional)
   const VAR_DEFEAT_MAX = 0.13;
   if (dInc > VAR_DEFEAT_MAX) failures.push(`타일 변수: 패배율 +${(dInc * 100).toFixed(1)}%p > +${VAR_DEFEAT_MAX * 100}%p (GDD 25-5·107장 8번·126-1 수정 1)`);
-  // 상점 (GDD 25-9, C.60): 원정 1판(4바퀴 섞음, 타일 변수 켬) 평균 골드로 살 수 있는 보통 먹이 수 — 원정 전리품(판당 9~11개)을 대체하지 못하게
+  // 상점 (GDD 25-9, C.60 · C.591 GDD 5-3 v6.293 상점 먹이 = 눅눅한 건빵만): 원정 1판(4바퀴 섞음, 타일 변수 켬) 평균 골드로 살 수 있는 건빵 수 — 원정 전리품을 대체하지 못하게(옛 보통 먹이 2~5개와 같은 골드 구간)
   const SHX = BALANCE.shop;
-  const basicPerRun = sumOn.gold / SHX.goldPrices['food-basic']!;
+  const basicPerRun = sumOn.gold / SHX.goldPrices['food-snack']!;
   // C.195 (GDD 121장 5): 4바퀴 원정은 이어하기 보상 배율 평균(×1.375)만큼 골드·전리품 먹이가 같이 는다 — 가드 범위도 같은 배율 (상점 먹이 ÷ 전리품 먹이 비는 그대로)
   const lapK = [1, 2, 3, 4].reduce((a, l) => a + lapRewardMult(l), 0) / 4;
-  const [bLo, bHi] = SHX.basicFoodPerRunGuard.map((x) => Math.round(x * lapK * 100) / 100);
-  console.log(`\n상점 (GDD 25-9): 원정 1판 평균 골드 ${sumOn.gold.toFixed(1)} → 보통 먹이(${SHX.goldPrices['food-basic']}골드) ${basicPerRun.toFixed(2)}개 (가드 ${bLo}~${bHi}) · 원정 전리품 먹이 ${sumOn.food.toFixed(2)}개`);
-  if (basicPerRun < bLo! || basicPerRun > bHi!) failures.push(`상점: 판당 골드로 살 수 있는 보통 먹이 ${basicPerRun.toFixed(2)}개 (가드 ${bLo}~${bHi} 밖, GDD 25-9)`);
+  const [bLo, bHi] = SHX.snackFoodPerRunGuard.map((x) => Math.round(x * lapK * 100) / 100);
+  console.log(`\n상점 (GDD 25-9): 원정 1판 평균 골드 ${sumOn.gold.toFixed(1)} → 상점 건빵(${SHX.goldPrices['food-snack']}골드) ${basicPerRun.toFixed(2)}개 (가드 ${bLo}~${bHi}) · 원정 전리품 먹이 ${sumOn.food.toFixed(2)}개`);
+  if (basicPerRun < bLo! || basicPerRun > bHi!) failures.push(`상점: 판당 골드로 살 수 있는 건빵 ${basicPerRun.toFixed(2)}개 (가드 ${bLo}~${bHi} 밖, GDD 25-9)`);
 }
 
 // ── 보스 자유 원정 등장 (C.86, GDD 37장): 장 보스가 있는 사냥터마다 4바퀴 섞음 봇(타일 변수 켬, 1단계 새 몸·★1)으로 보스를 이기기 전/후 비교 ──
@@ -1371,7 +1371,7 @@ if (want('difficulty')) {
   const g1 = econ['1/0']?.gold ?? 0;
   const g5 = econ[`${MAX_DIFFICULTY}/${DX.streak.maxClears}`]?.gold ?? 0;
   if (g1 > 0 && g5 > 0) {
-    console.log(`  ★1 연속 0 골드 ${g1.toFixed(0)} → ★${MAX_DIFFICULTY} 연속 ${DX.streak.maxClears} 골드 ${g5.toFixed(0)} (${(g5 / g1).toFixed(2)}배, 목표 2배 이하) · 보통 먹이(${SHX.goldPrices['food-basic']}골드) ${(g1 / SHX.goldPrices['food-basic']!).toFixed(1)} → ${(g5 / SHX.goldPrices['food-basic']!).toFixed(1)}개/판 · 다시 뽑기권(${SHX.goldPrices.reroll}) ${(SHX.goldPrices.reroll! / g1).toFixed(1)} → ${(SHX.goldPrices.reroll! / g5).toFixed(1)}판 · 덱 칸(${SHX.deckSlotPrices[0]}) ${(SHX.deckSlotPrices[0]! / g1).toFixed(1)} → ${(SHX.deckSlotPrices[0]! / g5).toFixed(1)}판`);
+    console.log(`  ★1 연속 0 골드 ${g1.toFixed(0)} → ★${MAX_DIFFICULTY} 연속 ${DX.streak.maxClears} 골드 ${g5.toFixed(0)} (${(g5 / g1).toFixed(2)}배, 목표 2배 이하) · 상점 건빵(${SHX.goldPrices['food-snack']}골드) ${(g1 / SHX.goldPrices['food-snack']!).toFixed(1)} → ${(g5 / SHX.goldPrices['food-snack']!).toFixed(1)}개/판 · 다시 뽑기권(${SHX.goldPrices.reroll}) ${(SHX.goldPrices.reroll! / g1).toFixed(1)} → ${(SHX.goldPrices.reroll! / g5).toFixed(1)}판 · 덱 칸(${SHX.deckSlotPrices[0]}) ${(SHX.deckSlotPrices[0]! / g1).toFixed(1)} → ${(SHX.deckSlotPrices[0]! / g5).toFixed(1)}판`);
     if (g5 > g1 * 2) lateFail(`재화 경제: ★${MAX_DIFFICULTY} ${DX.streak.maxClears}연속 골드 ${g5.toFixed(0)} > ★1 ${g1.toFixed(0)} 의 2배 (GDD 32-1 11번)`);
   }
 }
