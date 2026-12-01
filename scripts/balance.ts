@@ -1445,7 +1445,7 @@ if (want('laps')) {
   }
 }
 
-// ── 갈래 지도 (GDD 6-17 v6.302, C.596 3단계): 일반 모험 = 지도 한 판(10층 + 보스). 그 단계에 갓 닿은 몸(1단계 = 새 몸)이 권장 ★ 지도를
+// ── 갈래 지도 (GDD 6-17 v6.302, C.597 3단계): 일반 모험 = 지도 한 판(10층 + 보스). 그 단계에 갓 닿은 몸(1단계 = 새 몸)이 권장 ★ 지도를
 //    봇 길 고르기(체력 < 40% 휴식, ≥ 70% 강적 — botBranchPick) · 자동(갈림길 무작위)으로 끝까지 — 지도 클리어·패배·귀환(휴식 칸, 체력 < 50%) 비율,
 //    한 판 시간(걷기 + 전투), 지킨 골드·먹이. 비교 = 같은 몸의 옛 바퀴 원정(4바퀴 귀환 계획, 사람형 봇). 참고 출력 + 가드: 모든 판이 끝남 · 지나온 칸이 이어진 길 ──
 if (want('branch')) {
@@ -1494,7 +1494,7 @@ if (want('branch')) {
       const r = brRow(bodies, star, tier, mode);
       const name = { pick: '지도·봇 고르기', auto: '지도·자동   ', laps: '바퀴 원정   ' }[mode];
       console.log(`  ${tier + 1}단계 ${String(bodies.length).padStart(2)}명 ★${star} ${name} ${mode === 'laps' ? '  -  ' : `클리어 ${pc(r.clear, r.runs)}`} 패배 ${pc(r.lost, r.runs)} 귀환 ${pc(r.back, r.runs)} · ${(avg(r.secs) / 60).toFixed(1)}분 · 골드 ${avg(r.gold).toFixed(0)}(분당 ${(avg(r.gold) / (avg(r.secs) / 60)).toFixed(0)}) · 먹이 ${avg(r.food).toFixed(1)} · 전투 ${avg(r.battles).toFixed(1)}`);
-      // 가드 (C.596, provisional — 이렇게 이해했다: 지도 한 판 ≈ 옛 2바퀴 전투량이라 바퀴 곡선 '2바퀴 40~60%' 근처): 권장 ★ 봇 고르기 지도 클리어 35~95%
+      // 가드 (C.597, provisional — 이렇게 이해했다: 지도 한 판 ≈ 옛 2바퀴 전투량이라 바퀴 곡선 '2바퀴 40~60%' 근처): 권장 ★ 봇 고르기 지도 클리어 35~95%
       if (mode === 'pick' && (r.clear / r.runs < 0.35 || r.clear / r.runs > 0.95)) failures.push(`갈래 지도: ${tier + 1}단계 권장 ★${star} 봇 고르기 클리어 ${pc(r.clear, r.runs).trim()} — 35~95% 밖 (branchMap.bossScale·restHeal)`);
     }
   }

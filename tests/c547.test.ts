@@ -21,7 +21,7 @@ describe('[준비] 탭 = 특수던전식 틀 (bha-sdg 재사용)', () => {
     }
     // 오른쪽 = 그림 · (설명 · ★ · 길 미리보기 · [출발])
     expect(pv).toContain('stage.append(gArt, info);');
-    expect(pv).toContain('info.append(desc, diff, planner ? miniRow : branchMode && !h.tilesLocked ? branchPickRow() : sub);'); // C.596 갈래 지도 타일 고르기 줄 (옛 기대 'planner ? miniRow : sub')
+    expect(pv).toContain('info.append(desc, diff, planner ? miniRow : branchMode && !h.tilesLocked ? branchPickRow() : sub);'); // C.597 갈래 지도 타일 고르기 줄 (옛 기대 'planner ? miniRow : sub')
     expect(pv).toContain('prep.append(grounds, stage);');
   });
   it('그림 = 그 사냥터 무대 배경(걷기·전투와 같은 그림, 종족 설정 huntingGrounds.bg)', () => {
