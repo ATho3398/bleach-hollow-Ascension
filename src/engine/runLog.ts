@@ -333,7 +333,7 @@ export interface RunRecord {
   gained: string[];
   lost: string[];
   /** P2 에서 더한 필드 (세이브 형식 3): 끝난 이유, 시드, 종족 */
-  endReason: 'returned' | 'forced-max-laps' | 'battle-lost' | 'exhausted' | 'story-clear' | 'tutorial-clear' | 'abort' | 'abandoned' | 'raid-clear';
+  endReason: 'returned' | 'forced-max-laps' | 'battle-lost' | 'exhausted' | 'story-clear' | 'tutorial-clear' | 'abort' | 'abandoned' | 'raid-clear' | 'map-clear';
   seed: number;
   factionId: string;
   /** P3 에서 더한 필드 (세이브 형식 4): 얻은/잃은 새 특성, 이 원정의 리스크 최고치, 폭주(호로화) 여부 */
@@ -376,6 +376,8 @@ export interface RunRecord {
   lapItems?: { lap: number; itemId: string; where: 'walk' | 'battle' }[];
   /** 우라하라 마주침 (GDD 5-5, C.549 — 세이브 형식 99): 이 원정에서 마주친 바퀴·칸·실제 시각. 없으면 안 마주침 */
   wandererMeets?: { lap: number; cell: number; at: number }[];
+  /** 갈래 지도 (GDD 6-17, C.593 — 일반 모험 B형): 지도 시드·지나온 칸(순서)·자동 모드였나·자동으로 고른 갈림길 수·출발 전 고른 타일 */
+  map?: { seed: number; visited: string[]; auto: boolean; autoPicks: number; picked: string[] };
   /** 출발 때 쓴 출정품 id (GDD 241-D 5, 형식 74) · 이 원정에서 나온 출정품 id. 옛 기록엔 없다 */
   sortie?: string[];
   sortieFinds?: string[];
