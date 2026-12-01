@@ -100,7 +100,8 @@ async function openSpecial(page, url, formId) {
       await wait(Math.max(0, 4700 - (Date.now() - t0)));
       proof.checks[`${name}Hold`] = await page.locator('.bha-evolve__tapgo').isVisible();
       proof.checks[`${name}ModelShown`] = (await page.locator('.bha-evolve__fig.is-hidden').count()) === 0;
-      if (name === 'void') await shot(page, `${name}-hold`);
+      if (name === 'void') await shot(page, `${name}-hold`); // 드러남(bha-evo2-reveal 1.8초) 도중 = 실루엣
+      if (name === 'void') { await wait(Math.max(0, 7500 - (Date.now() - t0))); await shot(page, `${name}-hold-revealed`); } // 드러남이 끝난 뒤 = 사신 그림 색 그대로
       await page.close();
     }
   } catch (e) {
