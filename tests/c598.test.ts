@@ -1,5 +1,5 @@
-// C.597 (GDD 6-17 v6.294 '자동 모드' ③ 자동 흡수 옵션, 사용자 2026-12-01 "흡수는 자동에 흡수 옵션 만들어서, 선택한 속성, 스텟만 흡수할 수 있게 해."):
-// autoAbsorbChoice 매핑 4가지 · 노력치 상한 · 리스크 한계 · 블록 우선순위 · 허무·초월자 · 원정 적용(기록 auto) · 세이브 형식 106 · 종족 분기 없음
+// C.598 (GDD 6-17 v6.294 '자동 모드' ③ 자동 흡수 옵션, 사용자 2026-12-01 "흡수는 자동에 흡수 옵션 만들어서, 선택한 속성, 스텟만 흡수할 수 있게 해."):
+// autoAbsorbChoice 매핑 4가지 · 노력치 상한 · 리스크 한계 · 블록 우선순위 · 허무·초월자 · 원정 적용(기록 auto) · 세이브 형식 107 · 종족 분기 없음
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
@@ -128,16 +128,16 @@ describe('원정 적용 · 기록', () => {
 });
 
 describe('세이브 · 화면 문구 · 종족 분기 없음', () => {
-  it('트랙 칸 autoAbsorb = 기본 전부 · 형식 106 · 105 → 106 = 기본값 · 저장/불러오기', () => {
+  it('트랙 칸 autoAbsorb = 기본 전부 · 형식 107 · 106 → 107 = 기본값 · 저장/불러오기', () => {
     expect(TRACK_KEYS).toContain('autoAbsorb');
-    expect(SAVE_FORMAT_VERSION).toBe(106);
-    expect(typeof SAVE_MIGRATIONS[105]).toBe('function');
+    expect(SAVE_FORMAT_VERSION).toBe(107);
+    expect(typeof SAVE_MIGRATIONS[106]).toBe('function');
     const s = newSaveData('shinigami', 1);
     expect(s.autoAbsorb).toEqual(defaultAutoAbsorbOptions());
     s.autoAbsorb = { elements: ['fire'], stats: ['atk'] };
     expect(migrateSave(JSON.parse(JSON.stringify(s)))!.autoAbsorb).toEqual({ elements: ['fire'], stats: ['atk'] });
     const old = JSON.parse(JSON.stringify(newSaveData('hollow', 1)));
-    old.meta.format = 105;
+    old.meta.format = 106;
     delete old.autoAbsorb;
     expect(migrateSave(old)!.autoAbsorb).toEqual(defaultAutoAbsorbOptions());
   });

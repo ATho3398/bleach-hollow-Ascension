@@ -1465,7 +1465,7 @@ export function chooseRelease(exp: ExpeditionState): AbsorbResult {
   return { ok: true };
 }
 
-/** 자동 흡수에 넘길 지금 상태 (GDD 6-17 v6.294 ③, C.597): 능력치마다 이번 흡수로 실제로 오를 몫(능력치만 갈래 미리보기 — 노력치 상한이면 0) · 리스크 · 보스 블록 */
+/** 자동 흡수에 넘길 지금 상태 (GDD 6-17 v6.294 ③, C.598): 능력치마다 이번 흡수로 실제로 오를 몫(능력치만 갈래 미리보기 — 노력치 상한이면 0) · 리스크 · 보스 블록 */
 export function autoAbsorbState(exp: ExpeditionState): AutoAbsorbState {
   const offer = exp.absorbOffer;
   const boss = offer && isBossId(offer.enemyId) ? offer.enemyId : null;
@@ -1478,7 +1478,7 @@ export function autoAbsorbState(exp: ExpeditionState): AutoAbsorbState {
   };
 }
 
-/** 자동 흡수 실행 (GDD 6-17 ③, C.597): autoAbsorbChoice 로 갈래·블록을 고르고 그대로 흡수/놓아주기. 칸이 가득인데 새 블록이면 보유에만 넣는다.
+/** 자동 흡수 실행 (GDD 6-17 ③, C.598): autoAbsorbChoice 로 갈래·블록을 고르고 그대로 흡수/놓아주기. 칸이 가득인데 새 블록이면 보유에만 넣는다.
  *  흡수 기록에 auto: true 와 그때 옵션을 남긴다(수동과 구분). 튜토리얼 흡수는 자동으로 하지 않는다 */
 export function autoAbsorb(exp: ExpeditionState, options: AutoAbsorbOptions): AbsorbResult & { choice?: AutoAbsorbChoice } {
   const offer = exp.absorbOffer;
