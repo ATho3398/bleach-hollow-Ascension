@@ -8,7 +8,8 @@ import { FORM_KINDS } from '../src/data/schema';
 describe('히든 진화 연출 = 종족 구분 없이', () => {
   it('모든 종족 evolveFx.byKind 가 같은 키·같은 시트 (호로 기준)', () => {
     const ref = getFaction('hollow').evolveFx?.byKind;
-    expect(Object.keys(ref ?? {}).sort()).toEqual(['complete', 'hunter', 'restraint', 'stable', 'void']);
+    // C.593: 4속성형(complete) 빼고 각성형(awakened) 추가 — 옛 기대 ['complete', 'hunter', 'restraint', 'stable', 'void']
+    expect(Object.keys(ref ?? {}).sort()).toEqual(['awakened', 'hunter', 'restraint', 'stable', 'void']);
     for (const f of FACTIONS) expect(f.evolveFx?.byKind, f.id).toEqual(ref);
   });
   it('키 = 진화체 종류(label.kind) · 시트 파일이 있다', () => {
