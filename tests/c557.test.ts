@@ -31,7 +31,8 @@ describe('C.557 기본형: 평소 화면 몸체 = 다마고치 모드 몸체 그
   });
   it('tamago.css: 평소 화면에서도 몸체를 남기고, 누르지 않고, 기존 몸체 색 토큰만 쓴다', () => {
     const css = src('src/ui/bha/tamago.css');
-    expect(css).toContain('.bha-dev:not(.is-tama) .bha-tama > :not(.bha-tama__art):not(.bha-tama__hit):not(.bha-tama__body) { display: none; }');
+    // C.598 (v6.300): 화면 끝까지 몸체 층(.bha-tama__fill)도 평소 화면에 남긴다
+    expect(css).toContain('.bha-dev:not(.is-tama) .bha-tama > :not(.bha-tama__art):not(.bha-tama__hit):not(.bha-tama__body):not(.bha-tama__fill) { display: none; }');
     expect(css).toContain('.bha-dev:not(.is-tama) .bha-tama__body { pointer-events: none; background: var(--bha-shell-body); border-color: var(--bha-shell-line); }');
     // 그림 기기는 몸체 대신 그림 (기존 규칙 그대로)
     expect(css).toContain('.bha-dev.has-tama-art .bha-tama__body, .bha-dev.has-tama-art .bha-tama__ring { visibility: hidden; }');
@@ -45,7 +46,8 @@ describe('C.557 기기 디자인(frame-v2): 앞면 그림이 틀 밖 여백까�
   });
   it('그림이 없는 곳은 바깥과 같은 어두운 배경 (틀 안 무늬 배경 없음)', () => {
     expect(css).toContain('.bha-dev.is-skin.is-frame-v2 { background: transparent; }');
-    expect(css).toContain('html, body { background: var(--bha-bg-0); }');
+    // C.598 (v6.300): 어두운 바깥 배경 없음 — 브라우저 바닥도 몸체 색
+    expect(css).toContain('html, body { background: var(--bha-dev-fill, var(--bha-shell-body)); }');
   });
   it('기기 틀 테두리 그림자(C.554)는 없앴다 — 몸체·그림이 이어져 보이게', () => {
     expect(css).not.toContain('.bha-dev { box-shadow:');

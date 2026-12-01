@@ -23,7 +23,7 @@ describe('띠 자리 계산', () => {
 
 describe('화면별 자리 규칙', () => {
   it('방·온천만 아래 자리, 다른 화면은 lcd.css 맨 위 그대로 · 누름 통과·머무는 시간 손대지 않음', () => {
-    expect(read('src/ui/roomView.ts')).toMatch(/keepToastsLow\(main, \{\s*floor: \(\) => dock\.root\.getBoundingClientRect\(\)\.top/);
+    expect(read('src/ui/roomView.ts')).toMatch(/keepToastsLow\(main, \{\s*floor: \(\) => elementLocalBox\(dock\.root\)\.top/);
     expect(read('src/ui/spaView.ts')).toMatch(/keepToastsLow\(app, \{/);
     const css = read('src/ui/bha/lcd.css');
     expect(css).toMatch(/\.bha-lcd \.bha-toast \{ top: var\(--bha-sp-1\); bottom: auto; \}/);

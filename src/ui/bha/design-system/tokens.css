@@ -11,6 +11,7 @@
    ========================================================================== */
 
 /* ---------- 글꼴 ---------- */
+/* font-display: block (C.598): 글꼴이 오기 전 잠깐 기기 글꼴로 그려 잰 자리(말풍선·이름 줄이기 등)가 기기마다 달라지지 않게 — 게임 안 파일이라 금방 온다 */
 /* 본문: Pretendard Variable (fonts/ 폴더에 포함. CDN을 쓰려면 아래 주석 참고) */
 @font-face {
   font-family: "Pretendard Variable";
@@ -18,24 +19,26 @@
   src: url("../fonts/PretendardSubset.woff2") format("woff2-variations"),
        url("../fonts/PretendardSubset.woff2") format("woff2");
   font-weight: 400 800;
-  font-display: swap;
+  font-display: block;
 }
 /* 숫자(도트): Silkscreen 400 (OFL, fonts/Silkscreen-OFL.txt) — 영문·숫자만. 한글은 본문 글꼴로 넘어간다 (GDD 183장, PROMPT v2 2절) */
-@font-face { font-family: "Silkscreen"; src: url("../fonts/silkscreen-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Silkscreen"; src: url("../fonts/silkscreen-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: block; unicode-range: U+0000-00FF, U+2000-206F; }
 /* CDN 대안: @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"); */
 
 /* 제목(디스플레이): Hahmlet 600/800 — 날 선 세리프. 한글 2,600자 서브셋 + 라틴 */
-@font-face { font-family: "BHA Display"; src: url("../fonts/hahmlet-korean-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "BHA Display"; src: url("../fonts/hahmlet-korean-800-normal.woff2") format("woff2"); font-weight: 800; font-display: swap; }
-@font-face { font-family: "BHA Display"; src: url("../fonts/hahmlet-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F; }
-@font-face { font-family: "BHA Display"; src: url("../fonts/hahmlet-latin-800-normal.woff2") format("woff2"); font-weight: 800; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "BHA Display"; src: url("../fonts/hahmlet-korean-600-normal.woff2") format("woff2"); font-weight: 600; font-display: block; }
+@font-face { font-family: "BHA Display"; src: url("../fonts/hahmlet-korean-800-normal.woff2") format("woff2"); font-weight: 800; font-display: block; }
+@font-face { font-family: "BHA Display"; src: url("../fonts/hahmlet-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: block; unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "BHA Display"; src: url("../fonts/hahmlet-latin-800-normal.woff2") format("woff2"); font-weight: 800; font-display: block; unicode-range: U+0000-00FF, U+2000-206F; }
 
 :root {
   color-scheme: dark;
 
   /* ---------- 타이포 ---------- */
-  --bha-font-body: "Pretendard Variable", Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", system-ui, sans-serif;
-  --bha-font-display: "BHA Display", "Hahmlet", "Noto Serif KR", serif;
+  /* 게임이 싣는 글꼴만 (GDD 14-2 v6.300 ②, C.598): 기기 글꼴(Apple SD Gothic Neo·Noto Sans KR·system-ui)로 넘어가면 글자 폭이 달라 줄바꿈·자리가 기기마다 바뀌었다.
+     서브셋에 없는 글자는 scripts/subset-font.py 를 다시 돌려 넣는다(tests/c593.test.ts 가 화면 문구 글자를 검사). 끝의 sans-serif 는 서브셋 밖 한자·이모지만 */
+  --bha-font-body: "Pretendard Variable", sans-serif;
+  --bha-font-display: "BHA Display", "Pretendard Variable", serif; /* 함렛 서브셋에 없는 글자는 기기 명조 대신 게임 본문 글꼴 (C.598) */
   --bha-font-num: "Silkscreen", var(--bha-font-body);   /* 새 값: 막대 숫자·타이머·개수는 도트 숫자 */
   --bha-fs-xs: 12px;
   --bha-fs-sm: 13px;

@@ -164,7 +164,7 @@ describe('C.554 기기 코드·CSS', () => {
     expect(css).not.toContain('--dev-inset-');
   });
   it('남는 여백 = 기존 바깥 어두운 배경 토큰, 모든 기기 (PC 전용 아님)', () => {
-    expect(css).toContain('html, body { background: var(--bha-bg-0); }');
+    expect(css).toContain('html, body { background: var(--bha-dev-fill, var(--bha-shell-body)); }'); // C.598 (v6.300): 어두운 바깥 배경 대신 몸체 색
     expect(css).not.toContain('html.bha-pc, html.bha-pc body');
   });
   it('기획서 14-2 줄', () => {
