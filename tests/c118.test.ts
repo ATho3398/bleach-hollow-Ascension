@@ -39,7 +39,7 @@ describe('62장 ② 전투 시간 절반 — hpScale', () => {
     expect(CX.playerHpScale).toBe(0.7);
     const half = createCombat(1, { enemy: normal });
     const full = createCombat(1, { enemy: normal, params: { hpScale: 1, playerHpScale: 1 } });
-    expect(half.enemy.maxHp).toBeCloseTo(normal.hpInAttacks * CX.hpAttackScale * CX.playerAttackDamage * 0.35);
+    expect(half.enemy.maxHp).toBeCloseTo(normal.hpInAttacks * CX.hpAttackScale * CX.playerAttackDamage * 0.35 * (CX.hpClassScale?.normal ?? 1)); // C.599 분류별 체력 배율(일반 ×1.27)
     expect(full.enemy.maxHp).toBeCloseTo(half.enemy.maxHp / 0.35);
     expect(full.player.maxHp).toBeCloseTo(half.player.maxHp / 0.7);
     expect(half.player.maxHp).toBeCloseTo(CX.playerMaxHp * 0.7);

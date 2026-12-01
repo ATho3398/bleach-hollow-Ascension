@@ -107,7 +107,7 @@ describe('고정 틱 시뮬레이션', () => {
   it('적 체력은 "플레이어 기본 공격 N회 분량" (CLAUDE.md 규칙 3)', () => {
     const s = mk();
     // C.118 (GDD 62장): 전투 시간 배율 hpScale(0.5)이 양쪽 최대 체력에 곱해진다
-    expect(s.enemy.maxHp).toBeCloseTo(normal.hpInAttacks * CX.hpAttackScale * CX.playerAttackDamage * CX.hpScale);
+    expect(s.enemy.maxHp).toBeCloseTo(normal.hpInAttacks * CX.hpAttackScale * CX.playerAttackDamage * CX.hpScale * (CX.hpClassScale?.[normal.class] ?? 1)); // C.599 분류별 체력 배율
     const grown = mk({ params: { growthMultiplier: 2 } });
     expect(grown.enemy.maxHp / s.enemy.maxHp).toBeCloseTo(2);
   });

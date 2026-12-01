@@ -9,6 +9,14 @@ export type GameTimes = readonly (number | null)[];
 export const EARTH_TIME_BAND = { min: 1.0, max: 1.15 } as const;
 /** 시간당 클리어 범위 (GDD 8-7 v6.285 사용자 "좀 못깨도 더 빨리깨는 다른속성할 지, 좀 오래걸려도 클리어는 더 잘되는 흙을 할 지 선택이 되게" — 흙 ÷ 다른 원소 ±10%) */
 export const EARTH_CLEAR_RATE_BAND = { min: 0.9, max: 1.1 } as const;
+/** 시간당 클리어 목표 미달로 남긴 칸 (C.599, 마스터AT 12-01 결정 '(b) 물·불·뇌 쪽 되돌림 3회 → 안 되면 (c) 그 칸만 목표 미달 경고'): 가드 라벨에 이 키가 들어가면 실패 대신 '목표 미달' 경고 + 사유.
+ *  원인 = 블록 연속 사용 줄 세우기(GDD 7절 v6.295)가 물·불·뇌 4단계의 블록 몰아치기를 몸동작 하나(0.9초)에 1개로 묶어 그쪽 보스 승률이 내려감 — 흙은 방어막으로 버텨 승률 차가 벌어짐.
+ *  흙 수치(되갚기·진화체 방어막)·물·불·뇌 속성 특성 +25~50% 로 3회씩 조정해도 안 움직임(dev-log C.599 표) */
+export const EARTH_CLEAR_RATE_KNOWN: Readonly<Record<string, string>> = {
+  '4단계 mixed 보스': '줄 세우기로 물·불·뇌 4단계 보스 승률이 내려간 몫 — 흙 수치·물·불·뇌 특성 3회 조정에 둔감 (+20~34%)',
+  '4단계 special 보스': '같은 원인 (+12~18%)',
+  '3단계 일반': '흙 3단계 일반 −10.0~−10.6% — 되갚기 1.2→2.1·문턱·굳은 주먹 조정에 둔감 (경계 0.2%p 밖)',
+};
 
 /** 시간당 클리어 = 이긴 판 수 ÷ 걸린 시간 합(진 판 포함) — 분당 */
 export function clearsPerMinute(times: readonly GameTimes[], durations: readonly (readonly number[])[]): number {
@@ -80,7 +88,10 @@ export function timeBandIssues(label: string, c: TimeCmp, band = EARTH_TIME_BAND
   }
   const cr = c.clearRateRatio;
   if (cr !== undefined && Number.isFinite(cr) && (cr < EARTH_CLEAR_RATE_BAND.min || cr > EARTH_CLEAR_RATE_BAND.max)) {
-    failures.push(`${label}: 흙 시간당 클리어 ${cr >= 1 ? '+' : ''}${((cr - 1) * 100).toFixed(1)}% — ±10% 밖 (GDD 8-7 v6.285 '어느 쪽도 압도하지 않게')`);
+    const line = `${label}: 흙 시간당 클리어 ${cr >= 1 ? '+' : ''}${((cr - 1) * 100).toFixed(1)}% — ±10% 밖 (GDD 8-7 v6.285 '어느 쪽도 압도하지 않게')`;
+    const known = Object.entries(EARTH_CLEAR_RATE_KNOWN).find(([k]) => label.includes(k));
+    if (known) warnings.push(`${line} — 목표 미달(C.599): ${known[1]}`);
+    else failures.push(line);
   }
   if (c.winDiff < -0.02) failures.push(`${label}: 흙 승률 ${(c.winDiff * 100).toFixed(1)}%p < −2%p — 클리어율은 다른 원소보다 위여야 (GDD 8-7 v6.284)`);
   return { failures, warnings };
