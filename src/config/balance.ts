@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 191; // C.591 (GDD 5-3 v6.293 상점 먹이 = 눅눅한 건빵만, 사용자 2026-12-01): shop.goldPrices 에서 food-scrap 12·food-basic 35·food-hearty 60 삭제(건빵 20 그대로) · sell.prices 에 식은 죽 6·주먹밥 17·군고구마 30(옛 산 값 절반, 팔기 값 그대로) · 가드 basicFoodPerRunGuard [2, 5] → snackFoodPerRunGuard [3.5, 8.75](같은 골드 구간을 건빵 수로)
+export const BALANCE_VERSION = 192; // C.592 (GDD 6-17 v6.294 갈래 지도 1단계 — 생성 엔진, 마스터 추천안 provisional): provisional.branchMap 신설(10층·7줄·길 6·층당 2~4·확률 전투 45·이벤트 22·강적 12·휴식 12·보물 9·강적/휴식 4층부터·고정 층 1 전투·5 보물·마지막 휴식·길마다 전투 2~7·시드 재시도 500). 게임 수치 그대로(아직 모험에 안 붙음)
+// 이전: BALANCE_VERSION = 191; // C.591 (GDD 5-3 v6.293 상점 먹이 = 눅눅한 건빵만, 사용자 2026-12-01): shop.goldPrices 에서 food-scrap 12·food-basic 35·food-hearty 60 삭제(건빵 20 그대로) · sell.prices 에 식은 죽 6·주먹밥 17·군고구마 30(옛 산 값 절반, 팔기 값 그대로) · 가드 basicFoodPerRunGuard [2, 5] → snackFoodPerRunGuard [3.5, 8.75](같은 골드 구간을 건빵 수로)
 // 이전: BALANCE_VERSION = 190; // C.590 (GDD 8-7 v6.284·v6.285 흙 = 느리지만 안 지는 — 사용자 2026-12-01 "평균 1분이면, 한 1분 10초정도여야지 …" · "좀 못깨도 더 빨리깨는 다른속성할 지, 좀 오래걸려도 클리어는 더 잘되는 흙을 할 지 선택이 되게", provisional): 처치 시간 같은 타입 물·불·뇌 대비 +0~15%(평균·p90) · 시간당 클리어 ±10% — 되갚기 0.85 → 1.2·문턱 20% → 8% · 반석 perShield 0.021 → 0.006(기울기 6 → 16)·perSpawn 0.04 → 0.03 · 에스카라바호 basicBonus 0.2 → 0.06(기울기 4.5 → 15) · 무랄라 endMult 6 → 4.5 · 태산압정 extra 0.3 → 0.2·체인당 방어막 4% → 3% · 토르투가 reflect 0.6 → 0.45·체인당 방어막 7% → 4.5%(해방 기울기 → 9.9/3−1) · 지각 파열 경직 0.4 → 0.2초·배율 물리 반석 ×0.1·에스카라바호 ×0.3·혼합 ×1(특수 ×2 그대로)
 // 이전: BALANCE_VERSION = 189; // C.589 (GDD 6-16 v6.289 — provisional): specialDungeon.daily.gearMat.materials 신설(장비 재료 던전 = 제련석 + 재료 22종 무작위 2·3·5·7개)
 // 이전: BALANCE_VERSION = 188; // C.584 (GDD 8-7 v6.273 흙 속성 강화, 사용자 2026-11-30 "흙이 좀 간지가 안나잖아 보호막도 좀 짜치고. 그만큼 좀만 더쎄게 해봐" — provisional): 흙 진화체 '쌓은 걸 공격으로' 상향 — 3단계 되갚기 thornsReturn 0.6 → 0.85 · 사신 반석 perShield 0.015 → 0.021·storedMult 1 → 1.4 · 호로 에스카라바호 basicBonus 0.15 → 0.2(bonusGrow 6.5 → 4.5 다 키운 값 그대로)·레스렉시온 갑각 반격 ×1 → ×1.4(breakMult) · 사신 태산압정 extra 0.2 → 0.3·만해 0.3 → 0.45 · 호로 토르투가 reflect 0.4 → 0.6·레스렉시온 2 → 3 · 사신 만리장 hardBonus 0.4 → 0.6·만해 0.7 → 1.05 · 호로 무랄라 endMult 4 → 6·레스렉시온 6 → 9 + 흙 공통 지각 파열 EARTH_QUAKE { quakeMult 2 · quakeStun 0.4 }
@@ -1026,6 +1027,26 @@ export const BALANCE = {
       failLine: { gainRatio: 0.3, blockDamage: 0.5 },
       /** 점검 도구(analysis.ts, npm run balance)의 무작위 분포 샘플 */
       analysis: { samples: 6000, seed: 20261020 }, // C.136: 4000 → 6000 (막기·회복 속성 특성 삭제로 무작위 장착 표본이 바뀌어 드문 h4:fusion:fire+thunder 가 4000 표본에 안 뽑힘 — 점검 도구 표본 수)
+    },
+    // ── 갈래 지도 (GDD 6-17 v6.294, 사용자 2026-12-01 "길은, 모험 진행방향에 맞게, 우에서 좌로 가도록 맵도 디자인해" — 마스터 추천안 provisional) ──
+    // 생성 규칙 기본값. 사냥터마다 grounds.json 의 branchMap 칸으로 덮어쓸 수 있다(지역 데이터 — 엔진은 사냥터 id 로 분기하지 않음)
+    branchMap: {
+      /** 층 수(보스 앞까지) · 격자 줄 수 · 출발→보스 길 수 */
+      floors: 10,
+      rows: 7,
+      paths: 6,
+      /** 한 층 칸 수 범위 (겹친 칸을 합친 뒤) */
+      perFloor: [2, 4] as [number, number],
+      /** 칸 종류 확률(%) — 고정 층 밖 */
+      weights: { battle: 45, event: 22, elite: 12, rest: 12, treasure: 9 } as Record<string, number>,
+      /** 강적·휴식이 나올 수 있는 첫 층 */
+      eliteRestFrom: 4,
+      /** 고정 층: 1층 = 전투 · 5층 = 보물 · 보스 바로 앞 층(= floors) = 휴식. 키 'last' = floors */
+      fixed: { '1': 'battle', '5': 'treasure', last: 'rest' } as Record<string, string>,
+      /** 출발 → 보스 어느 길이든 전투 칸 수 범위 (검사) */
+      battlesPerPath: [2, 7] as [number, number],
+      /** 검사 실패면 시드 +1 로 다시 — 이만큼 넘게 실패하면 오류 */
+      maxAttempts: 500,
     },
     // ── 원정 루프(P2) 임시값. 기획서 2-1·6·7장에 수치가 없는 것 ──
     expedition: {
