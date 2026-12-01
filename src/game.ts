@@ -2384,8 +2384,13 @@ export function settleSpecialRun(
       out.gold = Math.floor(r.gold * half);
       if (r.hogyoku) out.materials[r.hogyoku.track] = gainHogyokuMaterial(save, r.hogyoku.track, r.hogyoku.amount, 'daily', nowMs);
       if (r.gear) out.gear.push(grantSpecialGear(save, r.gear.kinds, r.gear.grades, run.star, rand, nowMs));
-      // 장비 재료 던전 = 제련석 n개 (GDD 9-1 v6.269, C.583 — 옛 재료 22종 무작위 n개 대체, 22종 [미정] 재료는 다시 얻는 곳 없음)
+      // 장비 재료 던전 = 제련석 n개 (GDD 9-1 v6.269, C.583) + 재료 22종 중 무작위 n개 (GDD 6-16 v6.289, C.589 — 쓰임은 U-21 [미정] 그대로, 가방 기타). 런 로그 = specialRuns items·weapon refine
       if (r.gearMats > 0) out.refine = gainRefine(save, r.gearMats, 'daily', nowMs);
+      for (let i = 0; i < r.materials && MATERIAL_IDS.length > 0; i++) {
+        const id = MATERIAL_IDS[Math.min(MATERIAL_IDS.length - 1, Math.floor(rand() * MATERIAL_IDS.length))]!;
+        out.items[id] = (out.items[id] ?? 0) + 1;
+      }
+      for (const [id, n] of Object.entries(out.items)) save.shared.items[id] = (save.shared.items[id] ?? 0) + n;
     } else if (run.mode === 'raid') {
       // 토벌전 (C.566): 보스전 보상 × 1.5 + 장비 1개, 끝 보스 도감 처치 +1
       const r = raidReward(run.star);

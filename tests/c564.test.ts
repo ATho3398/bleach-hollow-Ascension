@@ -171,13 +171,17 @@ describe('C.564 보상 (다 이겼을 때만)', () => {
     expect(s.shared.tradeCoins).toBe(full.gear[0]!.sold);
   });
 
-  it('장비 재료 던전 = 제련석 2·3·5·7개 (C.583 GDD 9-1 v6.269 — 옛 재료 22종 무작위 대체, 22종은 다시 얻는 곳 없음)', () => {
+  it('장비 재료 던전 = 제련석 2·3·5·7개 (C.583) + 재료 22종 중 무작위 2·3·5·7개 (C.589, GDD 6-16 v6.289)', () => {
     const s = newSaveData('hollow', 1);
     const r = settleSpecialRun(s, { mode: 'daily', target: 'gearMat', star: 3, battles: win3(), total: 3, quit: false }, MON);
     expect(r.refine).toBe(SX.daily.gearMat.count[2]);
     expect(s.shared.refineStones).toBe(SX.daily.gearMat.count[2]);
-    expect(r.items).toEqual({});
-    for (const id of MATERIAL_IDS) expect(s.shared.items[id] ?? 0).toBe(0);
+    expect(Object.values(r.items).reduce((a, b) => a + b, 0)).toBe(SX.daily.gearMat.materials[2]);
+    for (const [id, n] of Object.entries(r.items)) {
+      expect(MATERIAL_IDS).toContain(id);
+      expect(s.shared.items[id]).toBe(n);
+    }
+    expect(s.runLog.specialRuns.at(-1)!.items).toEqual(r.items);
     expect(s.runLog.specialRuns.at(-1)!.refine).toBe(r.refine);
     expect(s.runLog.weapon.at(-1)).toMatchObject({ kind: 'refine', amount: r.refine, source: 'daily' });
   });

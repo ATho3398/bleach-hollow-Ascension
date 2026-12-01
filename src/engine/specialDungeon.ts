@@ -204,20 +204,25 @@ export interface DailyReward {
   gear: { kinds: readonly ('weapon' | 'armor' | 'shoes' | 'accessory')[]; grades: string } | null;
   /** 장비 재료 개수 (장비 재료 던전만) */
   gearMats: number;
+  /** 재료 22종 중 무작위 개수 (장비 재료 던전만 — C.589, GDD 6-16 v6.289: 제련석과 같이) */
+  materials: number;
 }
 
 const byStar = (list: readonly number[], s: number): number => list[s - 1] ?? list[list.length - 1] ?? 0;
 
 export function dailyReward(id: DailyDungeonId, star: number): DailyReward {
   const s = clampDifficulty(star);
-  const out: DailyReward = { id, gold: 0, hogyoku: null, gear: null, gearMats: 0 };
+  const out: DailyReward = { id, gold: 0, hogyoku: null, gear: null, gearMats: 0, materials: 0 };
   if (isHogyokuDungeon(id)) {
     out.hogyoku = { track: id, amount: byStar(SX.daily.material, s) };
     out.gold = SX.daily.goldPerStar * s;
   } else if (id === 'gold') out.gold = SX.daily.gold.goldPerStar * s;
   else if (id === 'gear') out.gear = { kinds: SX.daily.gear.kinds, grades: SX.daily.gear.grades };
   else if (id === 'accessory') out.gear = { kinds: ['accessory'], grades: SX.daily.accessory.grades };
-  else out.gearMats = byStar(SX.daily.gearMat.count, s);
+  else {
+    out.gearMats = byStar(SX.daily.gearMat.count, s);
+    out.materials = byStar(SX.daily.gearMat.materials, s);
+  }
   return out;
 }
 

@@ -81,7 +81,7 @@ export function dailyName(faction: FactionConfig, id: DailyDungeonId): string {
 /** 요일던전 목록 작은 글씨: 무엇이 나오나 */
 export function dailySub(faction: FactionConfig, id: DailyDungeonId): string {
   if (isHogyokuDungeon(id)) return HOGYOKU_MATERIAL_NAMES[id];
-  return id === 'gold' ? '골드' : id === 'gear' ? '장비' : id === 'accessory' ? '장신구' : faction.refineStoneName; // 장비 재료 던전 = 제련석 (C.583)
+  return id === 'gold' ? '골드' : id === 'gear' ? '장비' : id === 'accessory' ? '장신구' : `${faction.refineStoneName}·장비 재료`; // 장비 재료 던전 = 제련석 + 재료 22종 (C.583 · C.589 GDD 6-16 v6.289)
 }
 
 const DAILY_ICONS: Record<DailyDungeonId, string> = { soul: 'i-rare', shard: 'i-rare', essence: 'i-rare', gold: 'i-sp', gear: 'i-attack', accessory: 'i-special', gearMat: 'i-shelf' };
@@ -93,6 +93,7 @@ export function dailyRewardText(faction: FactionConfig, id: DailyDungeonId, star
   if (r.hogyoku) parts.push(`${HOGYOKU_MATERIAL_NAMES[r.hogyoku.track]} ${r.hogyoku.amount}`);
   if (r.gear) parts.push(`${r.gear.kinds.length === 1 ? gearKindName(r.gear.kinds[0] as GearKind, faction) : '장비'} 1개(${difficultyText(faction, star)} · 등급 무작위)`);
   if (r.gearMats > 0) parts.push(`${faction.refineStoneName} ${r.gearMats}개`); // 제련석 (C.583, GDD 9-1 v6.269)
+  if (r.materials > 0) parts.push(`장비 재료 ${r.materials}개(무작위)`); // 재료 22종 (C.589, GDD 6-16 v6.289)
   if (r.gold > 0) parts.push(`골드 ${r.gold}`);
   return parts.join(' · ');
 }
