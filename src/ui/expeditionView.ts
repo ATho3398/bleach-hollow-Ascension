@@ -607,9 +607,16 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     // 둥지 칸 도착: 귀환 / 한 바퀴 더. 이벤트 타일: 고르기 창
     const mapOpen = !!exp.branch && exp.phase === 'moving';
     main.classList.toggle('has-sheet', exp.phase === 'nest-choice' || exp.phase === 'event' || mapOpen);
+    main.classList.toggle('has-map', mapOpen);
     if (exp.phase === 'nest-choice') sheetBox.replaceChildren(...nestSheet());
     else if (exp.phase === 'event') sheetBox.replaceChildren(...eventSheet());
-    else if (mapOpen) sheetBox.replaceChildren(...mapSheet());
+    else if (mapOpen) {
+      // 이미 지도 창이 떠 있으면(자동 진행·다시 그리기) 튀어나오는 애니를 다시 하지 않는다 — 반쯤 투명한 틈에 뒤 화면이 비치지 않게 (C.599)
+      const steady = !!sheetBox.querySelector('.bha-bmapsheet');
+      const parts = mapSheet();
+      if (steady) parts[1]!.classList.add('is-steady');
+      sheetBox.replaceChildren(...parts);
+    }
     else {
       sheetBox.replaceChildren();
     }
@@ -656,7 +663,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       s.append(icon(look.icon, 'sm'), look.name);
       legend.append(s);
     }
-    const hint = el('p', 'bha-bmapsheet__hint', auto ? '자동 — 갈림길을 무작위로 골라 간다. [자동]을 누르면 멈추고 직접 고른다.' : '빛나는 칸 중 하나를 눌러 간다. 귀환은 휴식 칸에서만 할 수 있다.');
+    const hint = el('p', `bha-bmapsheet__hint${auto ? ' is-auto' : ''}`, auto ? '자동 — 갈림길을 무작위로 골라 간다. [자동]을 누르면 멈추고 직접 고른다.' : '빛나는 칸 중 하나를 눌러 간다. 귀환은 휴식 칸에서만 할 수 있다.');
     const info = el('div', 'bha-win-body bha-sheet__scroll');
     legend.append(hint);
     info.append(view, legend);
