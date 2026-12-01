@@ -2018,3 +2018,18 @@ BALANCE 193 → 194 · 세이브 형식 104 → 105.
 - **시험**: 새 `tests/c598.test.ts` 19건(7개 맞춤에서 몸체 칸이 화면 네 모서리 덮음·틀 배율 그대로 / fillPatch·bandsColor / 몸체 층 CSS·html 바닥·viewport-fit / LCD 안 CSS 미디어 쿼리·env·vw 없음 / 자리 계산 elementLocalBox / 글꼴 목록·font-display·text-size-adjust / 데이터 문구 글자 서브셋 포함). 고침(옛 기대값 주석): c557·c554·c71(몸체 층·바닥 색), c96(토스트 top), c282(제목 글꼴 목록), c349(floor 기기 안 좌표), c474(가짜 rect 에 left/right).
 - 캡처 `docs/captures/c598/`(1배 4장, `scripts/c598-proof.cjs`, facts.json — 화면 가장자리 8점이 어두운 배경 아님): 01 기본형 태블릿 1024×768 · 02 사신대행증 넓은 PC 2560×1080 · 03 기본형 세로 폰 390×844(돌림) · 04 11번대 태블릿(가장자리 1점 검은색 = 그림의 검은 붓자국) + `devices-before.json`·`devices-after.json`.
 - 검증: typecheck · 관련 테스트 · 새 테스트 · balance:check · build · npm test.
+
+## C.599 — 갈래 지도 다듬기: 타일 칩 잘림·지도 끝 잘림·자동 중 창 흐림 (GDD 6-17 → v6.307, S-23, 코딩364)
+- 마스터AT 가 C.597 캡처를 검토하고 3가지를 지적했다.
+- ① **모험 준비 타일 칩 줄** — 양 끝 칩 글자가 잘렸다.
+  - 원인: 줄이 정보 칸보다 넓게 잡혀 왼쪽이 넘쳐 잘렸다.
+  - 고침: 줄 폭 = 칸 폭(`width: 100%; min-width: 0`), 칩 단위로 멈추는 가로 넘김(`scroll-snap-type: x mandatory`·칩 `scroll-snap-align: start`), 넘친 쪽 끝 흐리게(`edgeCue` → `is-more-left/right` 마스크 32px).
+- ② **자동 켠 지도** — 창이 반투명하고 걷는 캐릭터·말풍선이 겹쳤다.
+  - 원인: 다시 그릴 때마다 창 튀어나오기 애니(`bha-popin`, 투명 → 불투명)가 처음부터 다시 돌아, 반쯤 투명한 틈에 뒤 화면이 비쳤다.
+  - 고침: 지도 창이 이미 떠 있으면 새 창에 `is-steady`(애니 없음)를 붙인다. 지도 창이 뜨면 원정 화면에 `has-map` → 걷는 화면 말풍선(`.bha-exp__msg`)을 숨기고, 자동 안내는 창 안 아래 줄(`.bha-bmapsheet__hint.is-auto`)에 둔다.
+- ③ **지도 중간** — 오른쪽 끝 칸이 잘려 보였다.
+  - 고침: 처음 스크롤 = 지금 칸이 가운데(`focusX − 폭/2`, 레이아웃 px) + 넘친 쪽 끝 흐리게(①과 같은 마스크).
+- **기기 비교 점검**(366 GDD 14-2 '기기 칸 안 좌표'): `scripts/ui-audit/devices.cjs` 에 '갈래 지도' 장면(수동 3층 중간 저장으로 시작)을 넣었다. `npm run ui-audit:devices` 7기기 × 6장면 통과, 지도 111개 요소 최대 0.1px. 지도 UI 는 getBoundingClientRect·뷰포트 미디어 쿼리를 쓰지 않는다.
+- 2단계 클리어율이 낮은 까닭은 C.597 에 적었다: 2단계 몸은 특성이 없고, 같은 몸의 바퀴 원정에서도 패배 61% 로 가장 높다.
+- **시험**: `tests/branchMapView.test.ts` +3(끝 흐리게·가운데·칩 단위 · is-steady·has-map · 기기 점검 장면).
+- 캡처 `docs/captures/c599/`(1배, `scripts/c599-proof.cjs`, proof.json 오류 0): 01 타일 칩 줄(칸 폭 안·끝 흐림) · 03 지도 중간(지금 칸 가운데·양 끝 흐림) · 04 자동 켬(창 또렷·말풍선 없음) (02·05·06 = C.597 캡처 그대로).
