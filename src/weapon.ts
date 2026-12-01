@@ -1,4 +1,4 @@
-// 고유 무기 세이브 동작 (GDD 9-1 v6.269, C.583 → v6.297 부위 4개 C.593): 부위 강화(골드 + 제련석) · 각인석 박기/빼기 · 제련석·각인석 얻기 · 전투에 싣는 장비 + 무기 합계.
+// 고유 무기 세이브 동작 (GDD 9-1 v6.269, C.583 → v6.297 부위 4개 C.595): 부위 강화(골드 + 제련석) · 각인석 박기/빼기 · 제련석·각인석 얻기 · 전투에 싣는 장비 + 무기 합계.
 // 계산은 engine/weapon.ts, 이름은 종족 설정(weaponName·refineStoneName), 수치는 balance.ts provisional.weapon. 런 로그 weapon.
 import { BALANCE } from './config/balance';
 import { GEAR_GRADE_NAMES, GEAR_SLOTS } from './data/gear';

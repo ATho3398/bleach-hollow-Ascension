@@ -113,7 +113,7 @@ describe('세이브 형식 102 → 103: 옛 전설 변환', () => {
   });
 
   it('형식 103, 변환 단계가 있다', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(105); // C.593 형식 105 (옛 104)
+    expect(SAVE_FORMAT_VERSION).toBe(105); // C.595 형식 105 (옛 104)
     expect(typeof SAVE_MIGRATIONS[102]).toBe('function');
   });
 
@@ -152,7 +152,7 @@ describe('세이브 형식 102 → 103: 옛 전설 변환', () => {
     };
     const m1 = mk();
     const m2 = mk();
-    expect(m1.meta.format).toBe(105); // C.593 형식 105 (옛 104)
+    expect(m1.meta.format).toBe(105); // C.595 형식 105 (옛 104)
     expect(m1.shared.gear.items.map((i) => i.legend)).toEqual(m2.shared.gear.items.map((i) => i.legend));
     expect(m1.shared.gear.items.every((i) => i.grade === 'legendary' && getGearLegend(i.legend!) && i.special === null)).toBe(true);
     expect(m1.shared.gear.items[0]!.plus).toBe(4);

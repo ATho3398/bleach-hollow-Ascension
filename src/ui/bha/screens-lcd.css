@@ -778,7 +778,7 @@ button.bha-slot { cursor: pointer; }
 .bha-evitem__num { max-width: 8em; }
 .bha-evitem__preview { margin: 0; }
 
-/* 가방 '무기' 탭 (GDD 9-1 v6.297, C.593): 붕옥 화면 배치 — 왼쪽 무기 그림 + 위 부위 4칸(bha-hgmat 재사용, 가로 자리는 style.left) · 오른쪽 부위 상세(bha-hgright·hgrows 재사용).
+/* 가방 '무기' 탭 (GDD 9-1 v6.297, C.595): 붕옥 화면 배치 — 왼쪽 무기 그림 + 위 부위 4칸(bha-hgmat 재사용, 가로 자리는 style.left) · 오른쪽 부위 상세(bha-hgright·hgrows 재사용).
    무기 그림 = 임시 실루엣 SVG(토큰 색) — 정식 그림은 대기 */
 .bha-weapon-page .bha-lcdpage__col--left, .bha-weapon-page .bha-lcdpage__col--right { min-height: 0; }
 .bha-wpleft { display: flex; flex-direction: column; gap: var(--bha-sp-2); min-width: 0; min-height: 0; height: 100%; }

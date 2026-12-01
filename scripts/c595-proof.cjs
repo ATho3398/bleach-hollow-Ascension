@@ -1,19 +1,19 @@
-// C.593 proof (GDD 9-1·9-3 v6.297 무기 탭 · 부위 4개 · 장비 카드 이름만): 1배 844×390.
-// 01 가방 무기 탭(무기 그림 + 부위 4칸, 칼날 상세) · 02 손잡이 상세 · 03 각인 상세(각인석 칸 3개) · 04 장비 탭(무기 칸 없음·카드 이름만) · 05 장비 상세 창 · 06 펫 카드(이름만)
-// 실행: node scripts/c593-proof.cjs [저장 폴더]
+// C.595 proof (GDD 9-1·9-3 v6.297 무기 탭 · 부위 4개 · 장비 카드 이름만): 1배 844×390.
+// 00 잠긴 무기 탭(4단계 전) · 01 가방 무기 탭(무기 그림 + 부위 4칸, 칼날 상세) · 02 손잡이 상세 · 03 각인 상세(각인석 칸 3개) · 04 장비 탭(무기 칸 없음·카드 이름만) · 05 장비 상세 창 · 06 펫 카드(이름만)
+// 실행: node scripts/c595-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
 
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c593'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c595'));
 const PC = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function seed(page, url) {
+async function seed(page, url, opt = {}) {
   await page.goto(url);
   await page.evaluate(() => localStorage.clear());
-  await page.evaluate(async () => {
+  await page.evaluate(async (opt) => {
     const g = await import('/src/game.ts');
     const tut = await import('/src/engine/tutorial.ts');
     const slots = await import('/src/saveSlots.ts');
@@ -42,9 +42,10 @@ async function seed(page, url) {
     const e1 = wp.engraveId('sp-elite', 'epic');
     s.weapon = { parts: { handle: 3, guard: 2, blade: 6, engrave: 5 }, engraves: [e1, null] };
     s.shared.engraves = { [wp.engraveId('sp-family-a', 'legendary')]: 1, [wp.engraveId('sp-crit-damage', 'rare')]: 2 };
+    if (opt.locked) { delete s.shared.unlocks.weapon; s.evolution.tierIndex = 2; s.evolution.formHistory = ['t2:base', 't3:water']; s.evolution.formId = 't3:water'; }
     slots.writeSlotSave(localStorage, s, 1);
     slots.touchSlot(localStorage, 1, now);
-  });
+  }, opt);
   await page.goto(url);
   await wait(1500);
   const cont = page.getByRole('button', { name: '이어하기' });
@@ -60,6 +61,17 @@ async function seed(page, url) {
   const shot = async (page, name) => { await wait(300); await page.screenshot({ path: path.join(OUT, `${name}.png`) }); proof.shots.push(`${name}.png`); };
   const text = (page, sel) => page.evaluate((q) => (document.querySelector(q)?.textContent ?? '').replace(/\s+/g, ' ').trim(), sel);
   try {
+    // 00 잠긴 무기 탭 (4단계 전, GDD 9-1 v6.298): 3단계 몸 · 무기 해금 없음
+    const lp = await browser.newPage(PC);
+    lp.on('pageerror', (e) => proof.errors.push(e.message));
+    await seed(lp, srv.url, { locked: true });
+    await lp.getByRole('button', { name: '가방' }).first().click({ timeout: 4000 });
+    await wait(700);
+    await lp.locator('.bha-chest-page .bha-lcdpage__aside [role="tab"]').first().click();
+    await wait(600);
+    proof.checks.locked = await text(lp, '[data-weapon-locked]');
+    await shot(lp, '00-weapon-tab-locked');
+    await lp.close();
     const page = await browser.newPage(PC);
     page.on('pageerror', (e) => proof.errors.push(e.message));
     await seed(page, srv.url);

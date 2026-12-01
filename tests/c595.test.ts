@@ -1,4 +1,4 @@
-// C.593 (GDD 9-1·9-3 v6.297): 가방 무기 탭(장비 앞) · 무기 부위 4개(손잡이·코등이·칼날·각인) · 장비·펫 카드 효과 줄 없음 · 형식 105 변환
+// C.595 (GDD 9-1·9-3 v6.297): 가방 무기 탭(장비 앞) · 무기 부위 4개(손잡이·코등이·칼날·각인) · 장비·펫 카드 효과 줄 없음 · 형식 105 변환
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { BALANCE } from '../src/config/balance';
@@ -36,7 +36,7 @@ describe('가방 탭 · 장비 카드 (GDD 9-1 ①·9-3 v6.297)', () => {
   it('종족 분기 없음 (무기 탭·무기 계산)', () => {
     for (const f of ['src/ui/weaponView.ts', 'src/engine/weapon.ts', 'src/weapon.ts']) expect(readFileSync(f, 'utf8')).not.toMatch(/'hollow'|'shinigami'/);
   });
-  it('부위 이름 = 종족 설정 weaponParts (두 종족 다 손잡이·코등이·칼날·각인 — 호로는 가칭)', () => {
+  it('부위 이름 = 종족 설정 weaponParts (두 종족 같은 이름 — v6.298 확정)', () => {
     for (const id of ['hollow', 'shinigami']) {
       const f = getFaction(id);
       expect(WEAPON_PARTS.map((p) => f.weaponParts[p])).toEqual(['손잡이', '코등이', '칼날', '각인']);
@@ -79,8 +79,10 @@ describe('부위 4개 강화 (GDD 9-1 ③)', () => {
     expect(c.stats.atk).toBe(st.atk);
   });
 
-  it('참고 줄 무기 몫 = 세 부위 refLevel(+3): 칼날 힘·손잡이 치명·코등이 방어·정신력', () => {
-    const t = 2;
+  it('참고 줄 무기 몫 = 세 부위 refLevel(+3): 칼날 힘·손잡이 치명·코등이 방어·정신력 — 4단계 전 단계는 무기 몫 0 (v6.298)', () => {
+    expect(referenceLoadout(2).crit).toBeCloseTo(referenceLoadout(0).crit);
+    expect(referenceLoadout(2).crit).toBeLessThan(referenceLoadout(3).crit);
+    const t = 3;
     const r = referenceLoadout(t);
     const g = Math.round(refStatOf(t) * W.guardPerLevel * W.refLevel);
     expect(r.stats.atk).toBe(Math.round(refStatOf(t) * W.statPerLevel * W.refLevel));

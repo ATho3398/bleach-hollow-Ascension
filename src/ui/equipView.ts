@@ -175,7 +175,7 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
   });
 }
 
-// 무기 능력 창·무기 강화·각인 칸은 가방 '무기' 탭으로 옮겼다 (GDD 9-1 v6.297, C.593 — src/ui/weaponView.ts)
+// 무기 능력 창·무기 강화·각인 칸은 가방 '무기' 탭으로 옮겼다 (GDD 9-1 v6.297, C.595 — src/ui/weaponView.ts)
 
 /** 전투용 소모품 상세 창 (GDD 108장 3번): [소모품 칸에 넣기]/[빼기] */
 function openBattleItem(faction: FactionConfig, save: SaveData, id: string, changed: () => void): void {
@@ -369,7 +369,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     return b;
   })() : null;
   const colL = h('div', 'bha-eqcol');
-  // 무기 칸 없음 — 무기는 가방 '무기' 탭 (GDD 9-1 v6.297, C.593): 왼쪽 세로 = 방어구·신발·펫(펫 2)
+  // 무기 칸 없음 — 무기는 가방 '무기' 탭 (GDD 9-1 v6.297, C.595): 왼쪽 세로 = 방어구·신발·펫(펫 2)
   colL.append(...(['armor', 'shoes'] as GearSlot[]).map(slotBtn), petBtn, ...(pet2Btn ? [pet2Btn] : []));
   const colR = h('div', 'bha-eqcol');
   colR.append(...(['acc1', 'acc2', 'acc3'] as GearSlot[]).map(slotBtn), battleBtn);

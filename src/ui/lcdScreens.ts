@@ -440,7 +440,7 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
   // 펫은 장비 탭 안 '펫' 분류로 옮겼다 (GDD 241-D 3)
   const headTabs = (): HTMLElement => selectLast(categoryTabs([
     // 장비 탭 숫자 = 장비 수 (GDD 159장 27 → 193장 9: 전투 소모품은 소모품 탭 한 곳)
-    // 무기 탭 = 장비 앞 (GDD 9-1 v6.297, C.593 — 사용자 2026-12-01 "장비 앞에 무기 탭 따로 만들어")
+    // 무기 탭 = 장비 앞 (GDD 9-1 v6.297, C.595 — 사용자 2026-12-01 "장비 앞에 무기 탭 따로 만들어")
     { id: 'weapon', label: '무기' }, { id: 'gear', label: equipTitle(faction), count: save.shared.gear.items.length }, { id: 'slots', label: '슬롯' }, { id: 'tiles', label: '타일', count: tileCount() }, { id: 'items', label: ITEM_CATEGORY_NAMES.consumable }, { id: 'skin', label: ITEM_CATEGORY_NAMES.skin }, { id: 'material', label: '기타', count: ownedMaterials(save.shared.items).length + etcEntries(save, faction).length },
   ], chestUi.tab, (id) => {
     chestUi.tab = id as ChestTab;
@@ -497,7 +497,7 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
       return;
     }
     if (chestUi.tab === 'weapon' && !gateOpen(save, 'weapon')) {
-      // 무기는 4단계부터 (GDD 9-1 v6.298, C.593): 자물쇠 + 열리는 때 한 줄 (제련석·각인석은 그 전에도 모인다 — 가방 기타)
+      // 무기는 4단계부터 (GDD 9-1 v6.298, C.595): 자물쇠 + 열리는 때 한 줄 (제련석·각인석은 그 전에도 모인다 — 가방 기타)
       const lock = panel({ title: '무기', aside: h('span', 'bha-chip', '잠김') });
       lock.dataset.weaponLocked = '';
       lock.querySelector('.bha-panel__title')?.prepend(icon('i-lock'));
@@ -507,7 +507,7 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
       return;
     }
     if (chestUi.tab === 'weapon') {
-      // 무기 탭 (GDD 9-1 v6.297, C.593): 붕옥 화면처럼 무기 그림 + 부위 4칸 · 오른쪽 부위 상세
+      // 무기 탭 (GDD 9-1 v6.297, C.595): 붕옥 화면처럼 무기 그림 + 부위 4칸 · 오른쪽 부위 상세
       const t = weaponTab(faction, save, { persist, rerender: fill });
       page.left.replaceChildren(t.left);
       page.right.replaceChildren(t.right);

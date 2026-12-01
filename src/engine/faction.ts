@@ -600,11 +600,11 @@ export interface FactionConfig {
   petArt?: Record<string, string>;
   /** 장비 칸 이름 (GDD 91장 1번, 가칭): 무기·방어구·신발·장신구 1·2 → 이름. 장비 종류 이름은 그 종류의 첫 칸 이름 */
   gearSlotNames: Record<GearSlot, string>;
-  /** 고유 무기 이름 (GDD 9-1 v6.269, C.583 — 가칭·provisional): 가방 무기 탭·무기 능력 창 제목·문구 (C.593 — 옛 장비 무기 칸) (사신 참백도·호로 몸의 무기) */
+  /** 고유 무기 이름 (GDD 9-1 v6.269, C.583 — 가칭·provisional): 가방 무기 탭·무기 능력 창 제목·문구 (C.595 — 옛 장비 무기 칸) (사신 참백도·호로 몸의 무기) */
   weaponName: string;
   /** 무기 강화 재화 이름 (GDD 9-1 v6.269 제련석 — 가칭, 종족별 이름은 종족 설정) */
   refineStoneName: string;
-  /** 무기 부위 이름 (GDD 9-1 v6.297, C.593): 엔진 키 handle·guard·blade·engrave → 표시 이름. 사신 = 손잡이·코등이·칼날·각인, 호로 = 같은 이름 임시(가칭 — 몸의 무기 부위 이름은 사용자 대기) */
+  /** 무기 부위 이름 (GDD 9-1 v6.297, C.595): 엔진 키 handle·guard·blade·engrave → 표시 이름. 두 종족 같은 이름 손잡이·코등이·칼날·각인 (v6.298 사용자 확정 — 호로도 4단계부터 칼) */
   weaponParts: Record<'handle' | 'guard' | 'blade' | 'engrave', string>;
   /** 장비 화면 문구 (GDD 108장 6번): 화면·방 버튼 이름(title), 소모품 칸 이름(battleSlot). 없으면 '장비'·'소모품' */
   gearScreen?: { title?: string; battleSlot?: string };

@@ -1,5 +1,6 @@
 {
   "shots": [
+    "00-weapon-tab-locked.png",
     "01-weapon-tab-blade.png",
     "02-weapon-part-handle.png",
     "03-weapon-part-engrave.png",
@@ -10,6 +11,7 @@
   ],
   "errors": [],
   "checks": {
+    "locked": "무기잠김수석 대원이 되면 무기가 열린다",
     "bagTabs": [
       "무기",
       "장비4",
