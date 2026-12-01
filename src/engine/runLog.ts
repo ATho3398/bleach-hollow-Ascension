@@ -29,7 +29,7 @@ export interface AbsorbRecord {
   mode?: 'both' | 'trait' | 'stat';
   /** C.136 (GDD 84장 8번, 세이브 형식 40): 이 흡수로 오른 뒤의 그 속성 강화 횟수(상한 100 을 넘어도 센다). 스탯만·놓아줌·옛 기록은 없음 */
   enhance?: number;
-  /** C.598 (GDD 6-17 v6.294 자동 흡수, 세이브 형식 107): 자동 흡수로 고른 기록이면 true(수동은 없음) · 그때 옵션(고른 속성·능력치) */
+  /** C.599 (GDD 6-17 v6.294 자동 흡수, 세이브 형식 107): 자동 흡수로 고른 기록이면 true(수동은 없음) · 그때 옵션(고른 속성·능력치) */
   auto?: true;
   autoOptions?: { elements: string[]; stats: string[] };
 }

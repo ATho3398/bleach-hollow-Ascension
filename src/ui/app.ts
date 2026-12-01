@@ -1765,7 +1765,7 @@ export function startApp(host: HTMLElement): void {
             nav.replace({ id: 'expedition', locked: true, render: () => { armEnterFx(); showExpedition(faction, exp, '출발!'); root.scrollTop = 0; } });
           },
           onHelp: () => openHelp('expedition', false),
-          onAutoAbsorb: () => { if (save) openAutoAbsorbSettings(faction, save, persist); }, // 자동 흡수 설정 (GDD 6-17 v6.294, C.598)
+          onAutoAbsorb: () => { if (save) openAutoAbsorbSettings(faction, save, persist); }, // 자동 흡수 설정 (GDD 6-17 v6.294, C.599)
           // [스토리] 탭 (GDD 25-7): 같은 자리에서 스토리 장·화 목록으로 바꾼다. 탑은 월드맵 장소 (139장 1). 스토리 없는 트랙(초월자, 트랙 종류 story: false — GDD 12-4 v6.028)은 탭 없음
           ...(trackRulesOf(save!).story ? { onTab: () => storyScreen(faction) } : {}),
         });
@@ -2317,7 +2317,7 @@ export function startApp(host: HTMLElement): void {
     //   흡수 화면 대신 바로 처리한다. 아직 없으면(지금) 자동 모드에서도 흡수 화면을 사람이 고른다 — C.597
     // 다시 뽑기권 (GDD 25-9): 흡수 1번에 1장. 쓰면 바로 저장(원정 중간 저장에 바뀐 후보가 들어간다)
     if (exp.phase === 'absorb') absorbView(root, faction, exp, proceed, {
-      autoSettings: () => { if (save) openAutoAbsorbSettings(faction, save, persist); }, // 자동 흡수 설정 (GDD 6-17 v6.294, C.598)
+      autoSettings: () => { if (save) openAutoAbsorbSettings(faction, save, persist); }, // 자동 흡수 설정 (GDD 6-17 v6.294, C.599)
       tickets: () => save?.shared.rerollTickets ?? 0,
       use: () => {
         if (!save || !useRerollTicket(save)) return false;
