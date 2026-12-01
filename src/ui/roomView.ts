@@ -203,7 +203,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
     }
     const sideFirst: 'left' | 'right' = first === 'above' ? (char.offsetLeft > scene.clientWidth / 2 ? 'left' : 'right') : first;
     const spots: ('above' | 'left' | 'right')[] = [...(first === 'above' ? ['above' as const] : []), sideFirst, sideFirst === 'left' ? 'right' : 'left'];
-    const sceneBox = elementLocalBox(scene); // 기기 안 좌표 (C.596): --bubble-shift 를 CSS px 로 넣으므로 화면 px 로 재면 기기 배율마다 달랐다
+    const sceneBox = elementLocalBox(scene); // 기기 안 좌표 (C.598): --bubble-shift 를 CSS px 로 넣으므로 화면 px 로 재면 기기 배율마다 달랐다
     // 피할 것: 상태창 박스·ⓘ·이름표(박스 위로 삐져나옴)·방 물건 버튼·떠 있는 알림 띠
     const blockers = [statusBtn, statusInfoBtn, ...(nameTag ? [nameTag] : []), ...(note.hidden ? [] : [note]), ...props.values(), ...extras, ...document.querySelectorAll<HTMLElement>('.bha-toast')]
       .filter((b) => b.isConnected && b.offsetWidth > 0).map((b) => elementLocalBox(b));
@@ -378,7 +378,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
   chipRow.append(statusBtn, statusInfoBtn, note, probe);
   /** 알림 자리 (209장 1 · 마스터 결정): 늘 상태창 아래 ~ 머리 위 한 곳. 상태창·ⓘ·이름표·물건 버튼·그린 머리와 겹치면 가로로만 밀고, 그래도 안 되면 숨기고 false */
   const placeNote = (): boolean => placeChangeNote(note, {
-    scene, head: { ...horiz(elementLocalBox(char)), y: drawnHeadY(char) ?? elementLocalBox(scene).top + char.offsetTop + charHeadOffset(charArtUrls) }, // 기기 안 좌표 (C.596) // 그린 머리 윗변 (실제 픽셀 → 못 읽으면 계산식) · 캐릭터 상자 좌우
+    scene, head: { ...horiz(elementLocalBox(char)), y: drawnHeadY(char) ?? elementLocalBox(scene).top + char.offsetTop + charHeadOffset(charArtUrls) }, // 기기 안 좌표 (C.598) // 그린 머리 윗변 (실제 픽셀 → 못 읽으면 계산식) · 캐릭터 상자 좌우
     blockers: [statusBtn, statusInfoBtn, ...(nameTag ? [nameTag] : []), ...props.values(), ...extras],
   });
   /**
@@ -393,7 +393,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
     if ((!src && !emptyBox) || !scene.isConnected || scene.clientWidth === 0) return;
     let drawnTop: number;
     if (emptyBox) {
-      const er = elementLocalBox(emptyBox); // 기기 안 좌표 (C.596): --note-lift 를 CSS px 로 넣는다
+      const er = elementLocalBox(emptyBox); // 기기 안 좌표 (C.598): --note-lift 를 CSS px 로 넣는다
       if (!er.height) return;
       drawnTop = er.top;
     } else {
@@ -641,7 +641,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
   const main = mountApp(dev.view, { cls: 'bha-room bha-room--home bha-v2' }, ...(hud.childElementCount > 0 ? [hud] : []), ...(warn ? [warn] : []), body, dock.root);
   // 위 가장자리 공용 알림 띠는 방에서는 아래쪽(하단 버튼 줄 바로 위)으로 — 이름표·상태창을 덮지 않게 (GDD 209장 보충)
   keepToastsLow(main, {
-    floor: () => elementLocalBox(dock.root).top, // 기기 안 좌표 (C.596)
+    floor: () => elementLocalBox(dock.root).top, // 기기 안 좌표 (C.598)
     ceil: () => elementLocalBox(scene).top,
     blockers: () => [...props.values(), ...extras, ...(reviveBtn ? [reviveBtn] : []), ...(resumeBtn ? [resumeBtn] : [])], // 물건 이름표(물건 버튼)·버튼. 발밑 체력 막대는 2.6초 잠깐 덮을 수 있음(폰은 그 줄에 자리가 없다)
   });

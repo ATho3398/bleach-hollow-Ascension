@@ -37,7 +37,7 @@
   --bha-r-sm:6px; --bha-r-lg:10px; --bha-r-pill:999px;
   /* 글자 */
   --bha-fs-xs:12px; --bha-fs-sm:13px; --bha-fs-md:14px; --bha-fs-lg:16px; --bha-fs-xl:18px;
-  --bha-font-display:"BHA Display","Pretendard Variable",serif; /* 게임이 싣는 글꼴만 — tokens.css 와 같은 목록 (GDD 14-2 v6.300 ②, C.596) */
+  --bha-font-display:"BHA Display","Pretendard Variable",serif; /* 게임이 싣는 글꼴만 — tokens.css 와 같은 목록 (GDD 14-2 v6.300 ②, C.598) */
   --bha-font-body:"Pretendard Variable",sans-serif;
   /* 모션 */
   --bha-t-fast:120ms; --bha-t-base:180ms; --bha-t-slow:280ms; --bha-t-gauge:600ms; --bha-t-spawn:240ms; --bha-t-pulse:1200ms;

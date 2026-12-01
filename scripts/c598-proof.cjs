@@ -1,11 +1,11 @@
-// C.596 proof (GDD 14-2 v6.300 → v6.305, 사용자 2026-12-01 "여백은 기기 디자인으로 채우라고..."): 어느 화면비에서도 남는 곳 전부 = 착용 중인 기기 몸체.
+// C.598 proof (GDD 14-2 v6.300 → v6.306, 사용자 2026-12-01 "여백은 기기 디자인으로 채우라고..."): 어느 화면비에서도 남는 곳 전부 = 착용 중인 기기 몸체.
 // 01 기본형 태블릿 4:3 1024×768 / 02 사신대행증 넓은 PC 2560×1080 / 03 기본형 세로로 쥔 폰 390×844(돌림) / 04 11번대 태블릿 4:3 — 같은 방 화면, 1배.
-// facts.json = 화면 네 모서리·변 가운데 픽셀이 어두운 바깥 배경(--bha-bg-0)이 아닌지 + 기기 틀·LCD 화면 사각형. 실행: node scripts/c596-proof.cjs [저장 폴더]
+// facts.json = 화면 네 모서리·변 가운데 픽셀이 어두운 바깥 배경(--bha-bg-0)이 아닌지 + 기기 틀·LCD 화면 사각형. 실행: node scripts/c598-proof.cjs [저장 폴더]
 const path = require('node:path');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c596'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c598'));
 fs.mkdirSync(OUT, { recursive: true });
 const touch = (w, h) => ({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
 const S = [

@@ -182,7 +182,7 @@ export function changeNoteFit(note: Rect, scene: Rect, blockers: readonly Rect[]
 export function placeChangeNote(note: HTMLElement, o: { scene: HTMLElement; head: { y: number; left: number; right: number }; blockers: readonly HTMLElement[] }): boolean {
   if (note.hidden) return false;
   if (!o.scene.isConnected || o.scene.clientWidth === 0) return true;
-  // 모두 기기 안 좌표(C.596): 밀 거리(dx)를 CSS px 로 그대로 넣으므로 화면 px(배율·회전마다 다름)로 재면 기기마다 자리가 달랐다
+  // 모두 기기 안 좌표(C.598): 밀 거리(dx)를 CSS px 로 그대로 넣으므로 화면 px(배율·회전마다 다름)로 재면 기기마다 자리가 달랐다
   const sb = elementLocalBox(o.scene);
   const rects: Rect[] = o.blockers.filter((b) => b.isConnected && b.offsetWidth > 0).map((b) => elementLocalBox(b));
   rects.push({ left: o.head.left, right: o.head.right, top: o.head.y + NOTE_HEAD_OVERLAP, bottom: Infinity }); // 머리 윗 4px 까지는 겹쳐도 됨 (C.350 — 사람 종이인형처럼 머리가 높을 때만 실제로 겹친다)
@@ -267,7 +267,7 @@ function opaqueTopRatio(src: CanvasImageSource, w: number, h: number, g?: Canvas
 export function drawnHeadY(char: HTMLElement): number | null {
   const art = char.querySelector<HTMLCanvasElement | HTMLImageElement>('.bha-char__body canvas, .bha-char__body img');
   if (!art) return null;
-  const r = elementLocalBox(art); // 기기 안 좌표 (C.596)
+  const r = elementLocalBox(art); // 기기 안 좌표 (C.598)
   if (!r.height) return null;
   let ratio: number | null;
   if (art instanceof HTMLCanvasElement) {

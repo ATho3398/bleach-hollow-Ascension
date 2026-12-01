@@ -628,7 +628,7 @@ export function stackFloatGroup(number: HTMLElement | null, labels: readonly HTM
 export function afxNameBottomPct(layer: HTMLElement, container: HTMLElement): number | null {
   const names = layer.querySelectorAll<HTMLElement>('.bha-afx-name');
   if (!names.length) return null;
-  // 기기 안 좌표 (C.596): offsetTop(레이아웃 px)과 더하므로 화면 px 로 재면 기기 배율·세로 회전마다 달랐다
+  // 기기 안 좌표 (C.598): offsetTop(레이아웃 px)과 더하므로 화면 px 로 재면 기기 배율·세로 회전마다 달랐다
   const host = elementLocalBox(container);
   if (host.height <= 0) return null;
   const base = elementLocalBox(layer).top - host.top;

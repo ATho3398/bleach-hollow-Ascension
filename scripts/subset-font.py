@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory() as tmp:
     inst = os.path.join(tmp, 'inst.woff2')
     subprocess.run(['fonttools', 'varLib.instancer', SRC, 'wght=400:800', '-o', inst], check=True)
     subprocess.run(['pyftsubset', inst, f'--text-file={text}', '--flavor=woff2', '--layout-features=*', f'--output-file={OUT}'], check=True)
-# 서브셋에 실제로 들어간 글자 목록 (C.596, GDD 14-2 v6.300 ②): tests/c596.test.ts 가 화면 문구 글자가 다 들어 있는지 이 목록으로 검사한다
+# 서브셋에 실제로 들어간 글자 목록 (C.598, GDD 14-2 v6.300 ②): tests/c598.test.ts 가 화면 문구 글자가 다 들어 있는지 이 목록으로 검사한다
 from fontTools.ttLib import TTFont
 cmap = TTFont(OUT).getBestCmap()
 open(os.path.join(ROOT, 'src/ui/bha/fonts/PretendardSubset.chars.txt'), 'w', encoding='utf8').write(''.join(sorted(chr(c) for c in cmap if c > 126)))

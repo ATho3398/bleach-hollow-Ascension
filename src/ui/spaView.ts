@@ -188,7 +188,7 @@ export function spaView(root: HTMLElement, faction: FactionConfig, save: SaveDat
   };
   /** 알림 자리 (209장 1, 방과 같은 함수): 그린 머리 윗변 = 캐릭터 상자 중심 + charHeadOffset */
   const placeNote = () => {
-    const cr = elementLocalBox(char); // 기기 안 좌표 (C.596)
+    const cr = elementLocalBox(char); // 기기 안 좌표 (C.598)
     placeChangeNote(note, { scene, head: { ...horiz(cr), y: drawnHeadY(char) ?? cr.top + cr.height / 2 + charHeadOffset(art) }, blockers: [status, statusInfoBtn, ...(nameTag ? [nameTag] : []), ...scene.querySelectorAll<HTMLElement>('button:not(.bha-char)')] }); // 상태창·이름표·장면 버튼(돌아가기·ⓘ)
   };
   const put = (left: number, bottom: number, wl: number | null) => {
@@ -316,7 +316,7 @@ export function spaView(root: HTMLElement, faction: FactionConfig, save: SaveDat
   const app = mountApp(root, { cls: 'bha-spa bha-v2' }, scene);
   // 위 가장자리 공용 알림 띠는 온천에서는 장면 아래쪽으로 — 상태창·이름표를 덮지 않게 (GDD 209장 보충). '다 찼다' 안내 띠도 같은 규칙
   keepToastsLow(app, {
-    floor: () => elementLocalBox(scene).bottom, // 기기 안 좌표 (C.596)
+    floor: () => elementLocalBox(scene).bottom, // 기기 안 좌표 (C.598)
     ceil: () => elementLocalBox(scene).top,
     blockers: () => [status, ...(nameTag ? [nameTag] : []), ...scene.querySelectorAll<HTMLElement>('button:not(.bha-char)')],
   });

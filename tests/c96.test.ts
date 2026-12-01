@@ -26,7 +26,7 @@ describe('알림 띠 (GDD 43장 1·2번)', () => {
   const css = read('src/ui/bha/components/components.css');
   const toast = rule(css, '.bha-toast:where(:not(.bha-v2 *))'); // C.282: .bha-v2 화면은 v2 토스트
   it('위 가장자리 한 줄 띠: 칸마다 쌓고, 글은 한 줄로 자르며, 누름을 막지 않는다', () => {
-    expect(toast).toContain('top: var(--bha-sp-1); left: 50%;'); // C.596 (GDD 14-2 ③): LCD 안 좌표만 — 안전 영역은 기기 맞춤에서
+    expect(toast).toContain('top: var(--bha-sp-1); left: 50%;'); // C.598 (GDD 14-2 ③): LCD 안 좌표만 — 안전 영역은 기기 맞춤에서
     expect(toast).toContain('--toast-i');
     expect(toast).toContain('pointer-events: none');
     expect(rule(css, '.bha-toast__text')).toContain('white-space: nowrap');

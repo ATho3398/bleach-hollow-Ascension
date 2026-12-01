@@ -75,7 +75,7 @@ describe('피해 숫자 + 기술 이름 묶음 (C.474)', () => {
   });
 
   it('afxNameBottomPct: 이름(가운데 기준) 아래 끝을 글자 상자 높이 % 로', () => {
-    const rect = (top: number, height: number) => ({ getBoundingClientRect: () => ({ top, height, left: 0, right: 100, bottom: top + height }) }); // C.596: 기기 안 좌표(elementLocalBox)로 잼
+    const rect = (top: number, height: number) => ({ getBoundingClientRect: () => ({ top, height, left: 0, right: 100, bottom: top + height }) }); // C.598: 기기 안 좌표(elementLocalBox)로 잼
     const n = { offsetTop: 90, offsetHeight: 44 }; // 변형 전 상자: 가운데 90 → 아래 112
     const layer = { ...rect(35, 196), querySelectorAll: () => [n] } as unknown as HTMLElement;
     const host = rect(35, 196) as unknown as HTMLElement;

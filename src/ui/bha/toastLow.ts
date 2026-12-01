@@ -8,7 +8,7 @@ type Rect = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>;
 const hits = (a: Rect, b: Rect): boolean => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
 /**
- * 띠 자리 (기기 안 좌표, C.596): 아래 끝 = floor(하단 버튼 줄 위 끝) − gap 에서 시작. 그 높이 줄에서 걸리는 것들을 피해 가운데(cx)에 가장 가까운 가로 자리를 찾고,
+ * 띠 자리 (기기 안 좌표, C.598): 아래 끝 = floor(하단 버튼 줄 위 끝) − gap 에서 시작. 그 높이 줄에서 걸리는 것들을 피해 가운데(cx)에 가장 가까운 가로 자리를 찾고,
  * 없으면 걸린 것들 위 끝 − gap 으로 올려 다시. 띠 크기 w × h, 가로는 [minX, maxX] 안. 장면 위 끝(ceil) 밖이면 null
  */
 export function lowToastSpot(o: { w: number; h: number; cx: number; minX: number; maxX: number; floor: number; ceil: number; gap: number; blockers: readonly Rect[] }): { bottom: number; left: number } | null {
@@ -37,7 +37,7 @@ export function keepToastsLow(screen: HTMLElement, o: { floor: () => number; cei
     if (!screen.isConnected || t.classList.contains('bha-toast--center')) return;
     // 막 붙은 띠는 들어오는 연출(transform) 중이라 화면 좌표 대신 레이아웃 크기로. 기준 = 띠의 위치 기준 상자, 가로 기본 = 그 가운데(left 50% · translateX −50%)
     const base = (t.offsetParent as HTMLElement | null) ?? host;
-    // 모두 기기 안 좌표 (GDD 14-2 v6.300 ①, C.596): 아래 칸·가로 밀기를 CSS px 로 넣으므로 화면 px(배율·회전마다 다름)로 재면 기기마다 자리가 달랐다
+    // 모두 기기 안 좌표 (GDD 14-2 v6.300 ①, C.598): 아래 칸·가로 밀기를 CSS px 로 넣으므로 화면 px(배율·회전마다 다름)로 재면 기기마다 자리가 달랐다
     const hr = elementLocalBox(base);
     const w = t.offsetWidth, h = t.offsetHeight;
     if (!w || !hr.height) return;

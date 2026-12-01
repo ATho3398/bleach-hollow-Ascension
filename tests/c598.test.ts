@@ -1,4 +1,4 @@
-// C.596 (GDD 14-2 v6.300 → v6.305): 여백 = 화면 끝까지 기기 몸체 · 기기마다 다른 자리 없애기('모든 것을 844×390 기기 칸 안 좌표로').
+// C.598 (GDD 14-2 v6.300 → v6.306): 여백 = 화면 끝까지 기기 몸체 · 기기마다 다른 자리 없애기('모든 것을 844×390 기기 칸 안 좌표로').
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';

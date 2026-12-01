@@ -82,7 +82,7 @@ export function passWanderer(scene: HTMLElement, walker: HTMLElement, speed: num
   scene.querySelector('.bha-passer')?.remove();
   const sw = scene.offsetWidth || scene.clientWidth;
   const sh = scene.offsetHeight || scene.clientHeight;
-  // 캐릭터 자리 = 기기 안 좌표 (C.596 — 세로로 쥔 폰은 화면 폭이 기기 세로라 옛 '화면 폭 비율'이 틀렸다)
+  // 캐릭터 자리 = 기기 안 좌표 (C.598 — 세로로 쥔 폰은 화면 폭이 기기 세로라 옛 '화면 폭 비율'이 틀렸다)
   const sr = elementLocalBox(scene);
   const wr = elementLocalBox(walker);
   const k = sr.width > 0 ? sw / sr.width : 1;

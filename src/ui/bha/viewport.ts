@@ -106,7 +106,7 @@ export function localRect(f: Fit, r: RectLike): { left: number; top: number; wid
 }
 
 /**
- * 브라우저 화면 전체를 기기 안 좌표로 (GDD 14-2 v6.300, C.596): 평소 화면에서 기기 틀 바깥 남는 곳 전부를 몸체로 채울 칸.
+ * 브라우저 화면 전체를 기기 안 좌표로 (GDD 14-2 v6.300, C.598): 평소 화면에서 기기 틀 바깥 남는 곳 전부를 몸체로 채울 칸.
  * pad = 반올림·주소창 움직임에 틈이 안 보이게 사방으로 더 덮는 논리 px. 돌린 기기·PC 배율 모두 toLocal 과 같은 식
  */
 export function viewportLocalRect(f: Fit, pad = 2): { x: number; y: number; w: number; h: number } {
@@ -134,7 +134,7 @@ export function elementLocalRect(el: Element): { left: number; top: number; widt
   return localRect(current, el.getBoundingClientRect());
 }
 
-/** 요소의 기기 안 상자 (left/top/right/bottom/width/height) — 화면 px(getBoundingClientRect) 대신 자리 계산에 쓴다 (GDD 14-2 v6.300 ①, C.596):
+/** 요소의 기기 안 상자 (left/top/right/bottom/width/height) — 화면 px(getBoundingClientRect) 대신 자리 계산에 쓴다 (GDD 14-2 v6.300 ①, C.598):
  *  화면 px 는 기기 배율·세로 회전·PC 배율마다 달라, 그 차이를 CSS px 로 넣으면 기기마다 자리가 미묘하게 달라졌다 */
 export interface LocalBox { left: number; top: number; right: number; bottom: number; width: number; height: number }
 export function elementLocalBox(el: Element): LocalBox {

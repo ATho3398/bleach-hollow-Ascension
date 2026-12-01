@@ -149,7 +149,7 @@ function bakeLite(img: HTMLImageElement): string {
 }
 
 /**
- * 남는 여백을 채울 기기 디자인 무늬 (GDD 14-2 v6.300, C.596): 그림에서 몸체 재질만 있는 정사각형 조각(fillPatch)을 원본 해상도로 잘라
+ * 남는 여백을 채울 기기 디자인 무늬 (GDD 14-2 v6.300, C.598): 그림에서 몸체 재질만 있는 정사각형 조각(fillPatch)을 원본 해상도로 잘라
  * 좌우·위아래로 뒤집은 2×2 판(이음매 없이 반복)으로 굽는다. natW = 조각 한 변(그림 원본 px) — 기기 안 크기는 그림 배율로 place() 가 넣는다.
  * 조각이 없으면 tile = null, rgb = 실루엣 둘레 색 평균
  */
@@ -217,7 +217,7 @@ export function initTamago(dev: Device, hooks: TamagoHooks = {}): Tamago {
   // ── 요소 ──
   const root = el('div', 'bha-tama');
   root.setAttribute('aria-hidden', 'true'); // 늘 보인다: 평소 화면에서도 남는 여백을 몸체가 채운다 (C.557, syncRoot)
-  // 화면 끝까지 채우는 몸체 (GDD 14-2 v6.300, C.596): 평소 화면에서 기기 틀 바깥 남는 곳 전부 — 기본형 = 몸체 색, 기기 디자인 = 그림 무늬 조각 반복
+  // 화면 끝까지 채우는 몸체 (GDD 14-2 v6.300, C.598): 평소 화면에서 기기 틀 바깥 남는 곳 전부 — 기본형 = 몸체 색, 기기 디자인 = 그림 무늬 조각 반복
   const fill = el('div', 'bha-tama__fill');
   let fillNatW = 0;
   const body = el('div', 'bha-tama__body');

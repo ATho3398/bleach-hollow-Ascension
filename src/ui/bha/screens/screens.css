@@ -56,12 +56,12 @@
 
 /* 일시정지: 바 흐림 + 상단 표시 */
 .bha-battle.is-paused .bha-battle__arena, .bha-battle.is-paused .bha-battle__enemy, .bha-battle.is-paused .bha-battle__me { filter: saturate(0.5) brightness(0.75); }
-.bha-battle__pausetag { position: absolute; z-index: 30; top: 6px; left: 50%; transform: translateX(-50%); } /* LCD 안: 안전 영역은 기기 맞춤에서만 (GDD 14-2 ③, C.596) */
+.bha-battle__pausetag { position: absolute; z-index: 30; top: 6px; left: 50%; transform: translateX(-50%); } /* LCD 안: 안전 영역은 기기 맞춤에서만 (GDD 14-2 ③, C.598) */
 
 /* 화면 흔들림 (피격 / 한계 돌파) */
 .bha-app.is-shake { animation: bha-shake 320ms linear; }
 
-/* 짧은 화면 (높이 780 이하): 조작 힌트는 [?]로 옮기고 간격을 줄인다. 브라우저 화면 대신 LCD 크기로 판단 (GDD 14-2 v6.300 ①, C.596 — 옛 뷰포트 조건은 PC 1920×1080 에서만 달랐다) */
+/* 짧은 화면 (높이 780 이하): 조작 힌트는 [?]로 옮기고 간격을 줄인다. 브라우저 화면 대신 LCD 크기로 판단 (GDD 14-2 v6.300 ①, C.598 — 옛 뷰포트 조건은 PC 1920×1080 에서만 달랐다) */
 @container lcd (max-height: 780px) {
   .bha-battle { gap: 4px; }
   .bha-battle__hint { display: none; }
@@ -258,7 +258,7 @@
 .bha-start { gap: 18px; justify-content: space-between; }
 .bha-start__hero { display: flex; flex-direction: column; gap: 10px; padding-top: 28px; }
 .bha-start__eyebrow { font-size: var(--bha-fs-xs); font-weight: 800; letter-spacing: .18em; color: var(--bha-text-3); }
-.bha-start__title { font-family: var(--bha-font-display); font-weight: 800; font-size: clamp(40px, 13cqw, 54px); /* LCD 폭 기준 (C.596 — 13vw 는 세로 폰에서만 작아졌다) */ line-height: 1; letter-spacing: -0.03em; text-wrap: balance; }
+.bha-start__title { font-family: var(--bha-font-display); font-weight: 800; font-size: clamp(40px, 13cqw, 54px); /* LCD 폭 기준 (C.598 — 13vw 는 세로 폰에서만 작아졌다) */ line-height: 1; letter-spacing: -0.03em; text-wrap: balance; }
 .bha-start__title span { display: block; }
 .bha-start__title span:last-child { color: var(--bha-text-2); font-size: .62em; letter-spacing: -0.01em; margin-top: 6px; }
 .bha-start__lead { font-size: var(--bha-fs-md); color: var(--bha-text-2); }
