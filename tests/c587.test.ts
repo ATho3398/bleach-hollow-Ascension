@@ -15,10 +15,11 @@ describe('C.587 특수 진화 연출', () => {
     expect(s.frame).toEqual([212, 98]);
     expect(s.loop).toBe(false);
   });
-  it('4속성형·혈 시트는 그대로 쓰는 이름 (다시 그림만)', () => {
+  it('혈 시트는 그대로 쓰는 이름 (다시 그림만)', () => {
     const f = parseFactionConfig(hollow);
-    expect(f.evolveFx?.byKind?.complete).toEqual({ fx: 'evolve-complete' });
+    // C.593: 4속성형(complete) 특수 연출은 뺐다(사용자 레퍼런스 대기) — 옛 기대 byKind.complete = evolve-complete, 시트 evolve-complete 도 검사
+    expect(f.evolveFx?.byKind?.complete).toBeUndefined();
     expect(f.evolveFx?.byForm?.['t4:blood:physical']).toEqual({ fx: 'evolve-blood' });
-    for (const n of ['evolve-complete', 'evolve-blood']) expect(sheet(n).frame).toEqual([212, 98]);
+    expect(sheet('evolve-blood').frame).toEqual([212, 98]);
   });
 });
