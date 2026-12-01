@@ -64,7 +64,7 @@ import { createRng, nextFloat } from './engine/rng';
 import { gainHogyokuMaterial, materialHave, spendMaterial } from './engine/hogyokuMaterials';
 export { gainHogyokuMaterial, materialHave } from './engine/hogyokuMaterials';
 import { newSortieSlots, sanitizeSortie, SORTIE_IDS } from './engine/sortie';
-import { newWeaponState, sanitizeWeapon, isEngraveId, type WeaponState } from './engine/weapon';
+import { newWeaponState, sanitizeWeapon, isEngraveId, legacyWeapon, type WeaponState } from './engine/weapon';
 import { gainEngrave, gainRefine } from './weapon';
 import { convertOldLegendary, grantGear, newGearState, rollGear, rollGrade, sanitizeGear, sellGold, type GearState } from './engine/gear';
 import { GEAR_ITEM_KINDS, isGearGrade, isGearItemKind, STARTER_GEAR, type GearKind } from './data/gear';
@@ -77,7 +77,8 @@ import { EV_ITEM_IDS, rollEvBook } from './engine/evItems';
 import { rollTileDraw, storeConsumable } from './shop';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 104; // C.583 (GDD 9-1 v6.269 무기 = 고유 무기, 사용자 2026-11-30): 트랙 칸 weapon(강화 단계·각인 칸)·슬롯 공유 shared.refineStones(제련석)·shared.engraves(각인석 개수)·런 로그 weapon·원정 중간 저장 engraveFinds(선택)·특수던전 기록 refine(선택). 값 규칙 — 장비 보관함에 무기 아이템 없음. 103 → 104 변환 SAVE_MIGRATIONS[103](옛 무기 아이템 = 판매가 골드, 무기 칸 비움, 트랙마다 새 무기)
+export const SAVE_FORMAT_VERSION = 105; // C.595 (GDD 9-1 v6.297 무기 부위 4개, 사용자 2026-12-01): 트랙 칸 weapon = { parts: 손잡이·코등이·칼날·각인 단계(0~10), engraves: 각인 칸(각인 부위 단계로 열림) } — 옛 { level, engraves } 대체 · 런 로그 weapon enhance part(선택). 104 → 105 변환 SAVE_MIGRATIONS[104](옛 강화 단계 → 칼날, 박힌 각인석 → 각인 부위 칸·각인 단계 = 그 칸을 여는 최소 단계, 넘친 각인석 = 가방)
+// 이전: SAVE_FORMAT_VERSION = 104; // C.583 (GDD 9-1 v6.269 무기 = 고유 무기, 사용자 2026-11-30): 트랙 칸 weapon(강화 단계·각인 칸)·슬롯 공유 shared.refineStones(제련석)·shared.engraves(각인석 개수)·런 로그 weapon·원정 중간 저장 engraveFinds(선택)·특수던전 기록 refine(선택). 값 규칙 — 장비 보관함에 무기 아이템 없음. 103 → 104 변환 SAVE_MIGRATIONS[103](옛 무기 아이템 = 판매가 골드, 무기 칸 비움, 트랙마다 새 무기)
 // 이전: SAVE_FORMAT_VERSION = 103; // C.578 (GDD 9-1 v6.268 전설 = 이름 있는 장비만, 사용자 2026-11-30): 장비 shared.gear.items[].legend(전설 이름 장비 id, 선택)·런 로그 장비 기록 legend(선택)·원정 중간 저장 드롭 roll.legend. 값 규칙 — 전설 장비 = 이름 장비만(특수 효과 없음). 102 → 103 변환 SAVE_MIGRATIONS[102](옛 전설 → 같은 종류 이름 장비 무작위, 무기는 같은 종류 영웅 — 강화 유지)
 // 이전: SAVE_FORMAT_VERSION = 102; // C.569 (GDD 9-4 v6.256 모델 없는 펫 삭제, 사용자 2026-11-28): 필드 모양은 그대로, 값 규칙 — 슬롯 공유 펫 shared.pets 에서 pet-belly·pet-guard 를 지우고, pet-seek 는 슬롯의 어느 트랙 종족 설정 pets 에도 없으면(사신만) 지운다. 데리고 가던 칸·원정 중간 저장의 펫 칸은 빈 칸(보상 없음) — 101 → 102 변환 SAVE_MIGRATIONS[101]
 // 이전: SAVE_FORMAT_VERSION = 101; // C.568 (GDD 8-5 v6.254 진화 연출 = 묻지 않고 바로 진화 + 3번 터치 취소, 사용자 2026-11-28): 진화 상태 deferrals → cancels(취소 수 — 옛 미루기 수를 옮김)·excluded(배제 목록)·cancelRuns(마지막 취소 뒤 원정 수), choice → pending(연출 차례, forced = 강제 진화)·런 로그 tiers.cancels·진화 기록 cancels — 100 → 101 변환 SAVE_MIGRATIONS[100]
@@ -2867,7 +2868,28 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   102: (save) => migrateLegendGear(save),
   // 103 → 104 (C.583, GDD 9-1 v6.269 무기 = 고유 무기): 옛 무기 아이템(보관함) = 판매가 골드, 무기 칸 비움 · 트랙마다 새 무기(단계 0) · 제련석 0·각인석 없음 · 런 로그 빈 무기 기록
   103: (save) => migrateUniqueWeapon(save),
+  // 104 → 105 (C.595, GDD 9-1 v6.297 무기 부위 4개): 트랙마다 옛 무기 { level, engraves } → { parts, engraves } — 강화 단계 → 칼날, 각인석 → 각인 부위 칸(넘친 것 가방)
+  104: (save) => migrateWeaponParts(save),
 };
+
+/** 형식 104 → 105 (C.595, GDD 9-1 v6.297 ④): 트랙마다 옛 무기(강화 단계 하나 + 각인 칸)를 부위 4개로 — 옛 강화 단계 = 칼날 단계, 박혀 있던 각인석 = 각인 부위 칸(앞부터),
+ *  각인 부위 단계 = 박힌 수만큼 칸을 여는 최소 단계(+1·+5·+10), 칸보다 많으면 남는 각인석은 가방(shared.engraves). 손잡이·코등이 0. 이미 새 모양이면 그대로 */
+export function migrateWeaponParts(save: SaveData): void {
+  const sh = save.shared as unknown as Record<string, unknown>;
+  if (!isRec(sh.engraves)) sh.engraves = {};
+  const bag = sh.engraves as Record<string, number>;
+  forEachTrack(save, (t) => {
+    const tr = t as unknown as Record<string, unknown>;
+    const w = tr.weapon;
+    if (!isRec(w) || isRec(w.parts)) {
+      if (!isRec(w)) tr.weapon = newWeaponState();
+      return;
+    }
+    const { weapon, overflow } = legacyWeapon(w);
+    for (const id of overflow) bag[id] = (typeof bag[id] === 'number' ? bag[id] : 0) + 1;
+    tr.weapon = weapon;
+  });
+}
 
 /** 형식 103 → 104 (C.583, GDD 9-1 v6.269): 무기는 장비 아이템이 아니라 그 캐릭터의 고유 무기. 보관함의 무기 아이템을 팔아 판매가(sellGold, 강화와 무관)를 골드로 주고 지운다 —
  *  무기 칸은 비운다. 트랙마다 weapon = 단계 0(옛 무기 강화는 옮기지 않는다, 임시)·runLog.weapon = []. shared.refineStones 0·engraves {}. 원정 중간 저장의 아직 안 받은 무기 드롭은 귀환 정산(settleGear)이 골드로 */

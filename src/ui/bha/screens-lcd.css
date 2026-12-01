@@ -777,3 +777,29 @@ button.bha-slot { cursor: pointer; }
 .bha-evitem__numrow { display: flex; align-items: center; gap: var(--bha-sp-3); }
 .bha-evitem__num { max-width: 8em; }
 .bha-evitem__preview { margin: 0; }
+
+/* 가방 '무기' 탭 (GDD 9-1 v6.297, C.595): 붕옥 화면 배치 — 왼쪽 무기 그림 + 위 부위 4칸(bha-hgmat 재사용, 가로 자리는 style.left) · 오른쪽 부위 상세(bha-hgright·hgrows 재사용).
+   무기 그림 = 임시 실루엣 SVG(토큰 색) — 정식 그림은 대기 */
+.bha-weapon-page .bha-lcdpage__col--left, .bha-weapon-page .bha-lcdpage__col--right { min-height: 0; }
+.bha-wpleft { display: flex; flex-direction: column; gap: var(--bha-sp-2); min-width: 0; min-height: 0; height: 100%; }
+.bha-wpboard { display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-1); flex: 1 1 auto; min-width: 0; min-height: 0; }
+.bha-wpboard__field { position: relative; flex: 1 1 auto; align-self: stretch; min-height: 180px; }
+.bha-wpboard__field .bha-hgorb__lines { z-index: 0; }
+.bha-wpboard__art { position: absolute; left: 2%; right: 2%; top: 56%; width: 96%; height: auto; z-index: 1; }
+.bha-wpslot { top: 22%; }
+.bha-wpslot > .bha-icon { color: var(--bha-accent); }
+.bha-wpart { fill: var(--bha-bg-2); stroke: var(--bha-text-2); stroke-width: 1; }
+.bha-wpart--blade { fill: var(--bha-text-3); stroke: var(--bha-text-1); }
+.bha-wpart--guard { fill: var(--bha-rare); stroke: var(--bha-text-1); }
+.bha-wpart--handle { fill: var(--bha-bg-0); }
+.bha-wpart__wrap { fill: none; stroke: var(--bha-text-2); stroke-width: 1; }
+.bha-wpart__edge { fill: none; stroke: var(--bha-text-1); stroke-width: .8; }
+.bha-wpart__mark { fill: none; stroke: var(--bha-seal); stroke-width: 1.2; }
+.bha-wpengraves { display: flex; justify-content: space-around; gap: var(--bha-sp-2); margin-top: var(--bha-sp-2); }
+.bha-wpengraves__cell { display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-1); min-width: 0; flex: 1 1 0; }
+.bha-wpengraves__text { font-size: var(--bha-fs-xs); color: var(--bha-text-2); text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+.bha-wpengrave.is-grade-rare { --g: var(--bha-heal); }
+.bha-wpengrave.is-grade-epic { --g: var(--bha-seal); }
+.bha-wpengrave.is-grade-legendary { --g: var(--bha-rare); }
+.bha-wpengraves .bha-wpengrave { width: 56px; height: 48px; gap: 0; padding: var(--bha-sp-1); }
+.bha-wpengraves .bha-wpengrave .bha-icon { width: 20px; height: 20px; }
