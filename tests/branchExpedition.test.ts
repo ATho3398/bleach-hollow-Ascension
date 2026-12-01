@@ -1,5 +1,5 @@
 // 갈래 지도 모험 연결 (GDD 6-17 v6.294, C.593 2단계): 일반 모험을 바퀴 대신 지도로 — 출발 전 타일 최대 5개 · 칸 종류대로 처리 · 자동 모드(갈림길 무작위) ·
-// 소모품 한 판 3번·휴식 칸 충전 · 귀환 = 휴식 칸에서만 · 보스를 이기면 지도 클리어 귀환 · 중간 저장 · 런 로그(시드·지나온 칸·자동 여부)
+// 소모품 한 판 3번·휴식 칸 충전 · 귀환 = 휴식 칸에서만 · 지도 세기(C.597 bossScale·restHeal) · 보스를 이기면 지도 클리어 귀환 · 중간 저장 · 런 로그(시드·지나온 칸·자동 여부)
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import {
@@ -93,6 +93,36 @@ describe('칸 처리', () => {
     chooseReturn(e);
     expect(e.endReason).toBe('returned');
   });
+  it('지도 세기 (C.597): 휴식 칸 체력 + restHeal · 보스 = 장 보스 × bossScale', () => {
+    expect(BM.restHeal).toBe(0.35);
+    expect(BM.bossScale).toBe(0.6);
+    const e = mk();
+    e.hpFraction = 0.2;
+    e.phase = 'rest';
+    finishRest(e);
+    const lapOnly = mk({ branch: undefined });
+    lapOnly.hpFraction = 0.2;
+    lapOnly.phase = 'rest';
+    finishRest(lapOnly);
+    expect(e.hpFraction! - lapOnly.hpFraction!).toBeCloseTo(BM.restHeal, 5);
+    // 보스: 같은 몸·같은 ★ 에서 지도 보스 체력 = 장 보스 체력 × bossScale
+    const m = branchMapOf(e)!;
+    const last = Object.values(m.nodes).find((n) => n.floor === m.floors)!;
+    e.phase = 'moving';
+    e.branch!.at = last.id;
+    enterBranchNode(e, BOSS_NODE_ID);
+    const mapBoss = startBattle(e).enemy.maxHp;
+    const raw = mk({ branch: undefined });
+    raw.freeBoss!.appear = { bossId: e.freeBoss!.appear!.bossId, lap: raw.lap, cell: 1 };
+    let full = 0;
+    for (let i = 0; i < 12 && raw.phase !== 'ended'; i++) {
+      const ev = advance(raw);
+      if (raw.phase === 'battle') { full = startBattle(raw).enemy.maxHp; break; }
+      if (!ev) break;
+    }
+    expect(full).toBeGreaterThan(0);
+    expect(mapBoss / full).toBeCloseTo(BM.bossScale, 2);
+  });
   it('소모품 = 한 판 3번 (바퀴 1번 규칙 대신)', () => {
     const e = mk();
     for (let i = 0; i < BM.itemCharges; i++) {
@@ -154,5 +184,18 @@ describe('중간 저장', () => {
     }
     snap.exp.branch.visited = 'x';
     expect(restoreExpedition(snap)).toMatchObject({ ok: false, reason: 'corrupt' });
+  });
+});
+
+describe('세이브 형식 106 (C.597)', () => {
+  it('105 → 106: 값 변환 없음 — 새 칸(원정 중간 저장 branch · 런 로그 map)은 없어도 되는 칸', async () => {
+    const { SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, migrateSave, newSaveData } = await import('../src/game');
+    expect(SAVE_FORMAT_VERSION).toBe(107);
+    expect(SAVE_MIGRATIONS[105]).toBeTypeOf('function');
+    const old = JSON.parse(JSON.stringify(newSaveData('hollow', 1)));
+    old.meta.format = 105;
+    const m = migrateSave(old)!;
+    expect(m.meta.format).toBe(107);
+    expect(m.activeExpedition ?? null).toBeNull();
   });
 });
