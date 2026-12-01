@@ -1826,7 +1826,7 @@ BALANCE 184 → 185(provisional `evItems` 신설 + 우라하라 `w-ev-book`). �
 - `src/data/factions/shinigami.json` `evolveFx.byKind` = 호로와 같은 5종(void → evolve-void · hunter → evolve-hunter · restraint → evolve-restraint · complete → evolve-complete · stable → evolve-stable). 코드 그대로 — `evolutionView` 가 `evolveFx.byForm[진화체 id] ?? byKind[label.kind]` 를 종족 구분 없이 읽는다.
 - **이렇게 이해했다**: ① 진화체(forms.json)는 두 종족 공용이라 label.kind 값이 같다(h4:void·h4:hunter·h4:restraint·h4:complete·h4:stable) — 매핑을 바꿀 것 없이 같은 키. ② 4단계 혈(byForm t4:blood:physical)은 히든 진화가 아니라(kind arrancar) 호로에만 그대로. ③ 사신 하얘짐(whiten)은 일반 연출 경로(pxCfg)에만 — 특수 시트가 있으면 `pxCfg = !special && …` 라 하얘짐 없이 시트만(충돌 없음). ④ 도감 애니메이션 탭 다시보기(`replayAnim`)도 같은 `evolutionView(getFaction(기록 종족))` 라 사신 기록이면 같은 시트.
 - **시험**: 새 `tests/c588.test.ts` 3건(모든 종족 byKind 가 호로와 같은 키·같은 시트 — 한쪽만 추가하면 실패 · 키 = FORM_KINDS · 시트 파일 있음 · 하얘짐은 일반 경로만·연출 고르기에 종족 분기 없음).
-- 캡처 `docs/captures/c588/`(1배 844×390, `scripts/c588-proof.cjs`, proof.json 오류 0 — 사신 설정으로 evolutionView: 시트 data-fx·모델 숨김·끝나면 새 진화체): void-2700 · void-hold(사신 새 진화체 + '화면을 누르면 계속') · stable-1800 · complete-1700.
+- 캡처 `docs/captures/c588/`(1배 844×390, `scripts/c588-proof.cjs`, proof.json 오류 0 — 사신 설정으로 evolutionView: 시트 data-fx·모델 숨김·끝나면 새 진화체): void-2700 · void-hold(드러남 1.8초 도중 = 의도된 검은 실루엣 + '화면을 누르면 계속') · void-hold-revealed(7.5초, 드러남 끝 — 사신 그림 색 그대로) · stable-1800 · complete-1700.
 
 ## C.589 — 장비 재료 던전 보상 = 제련석 + 재료 22종 무작위 (GDD 6-16·9-1·5-9·U-21 v6.289 → v6.291, S-23, 코딩363)
 - 사용자(2026-12-01, 마스터 질문 "장비 재료 던전이 이제 제련석만 주는데 이름을 제련석 던전으로 바꿀까?"에) "ㄴㄴ 제련석이랑 다른 장비 재화주면 되지." — 마스터AT 지시.
