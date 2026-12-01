@@ -1820,7 +1820,7 @@ BALANCE 184 → 185(provisional `evItems` 신설 + 우라하라 `w-ev-book`). �
 - 미리보기 아티팩트에 안정형 칸 추가, 4속성형·혈 갱신.
 - 시험 `tests/c587.test.ts`(2건). 캡처 `docs/captures/c587/`(1배 844×390 8장, `scripts/c587-proof.cjs`, proof.json — 게임 화면 안 evolutionView, 셋 다 모델 숨김 → 끝나면 새 진화체 기다림, 오류 0).
 
-## C.588 — 히든 진화 연출 호로·사신 공통 (GDD 15-8 v6.288 → v6.289, S-23, 코딩362)
+## C.588 — 히든 진화 연출 호로·사신 공통 (GDD 15-8 v6.288 → v6.290, S-23, 코딩362)
 세이브 형식·BALANCE 그대로(종족 설정 데이터만).
 - **사용자 원문**(2026-12-01): "ㄴㄴ 히든진화 연출은 호로 사신 구분업싱 다 적용해."
 - `src/data/factions/shinigami.json` `evolveFx.byKind` = 호로와 같은 5종(void → evolve-void · hunter → evolve-hunter · restraint → evolve-restraint · complete → evolve-complete · stable → evolve-stable). 코드 그대로 — `evolutionView` 가 `evolveFx.byForm[진화체 id] ?? byKind[label.kind]` 를 종족 구분 없이 읽는다.
