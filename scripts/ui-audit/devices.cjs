@@ -1,6 +1,6 @@
 // 기기별 같은 자리 점검 (GDD 14-2 v6.300 ④ '모든 것을 844×390 기기 칸 안 좌표로', C.598):
 // Playwright 기기 프리셋(아이폰 2·갤럭시 1·아이패드 1·PC 1920×1080·1366×768 + 세로로 쥔 아이폰)으로 같은 장면
-// (방 · 알림 하나 · 확인 창 하나 · 가방 · 전투)을 열고, LCD 안 모든 보이는 요소의 '기기 칸 안 좌표'
+// (방 · 알림 하나 · 확인 창 하나 · 가방 · 무기 탭 · 전투)을 열고, LCD 안 모든 보이는 요소의 '기기 칸 안 좌표'
 // (getBoundingClientRect 를 LCD 왼쪽 위 기준·기기 배율로 나누고, 돌린 기기는 되돌린 값)를 기준 기기(첫 프리셋)와 비교한다.
 // ±1px 넘게 다르면 어떤 요소가 어느 기기에서 몇 px 다른지 출력하고 실패(종료 코드 1).
 // 같은 컴퓨터의 Chromium 하나로 돌리므로 기기 기본 글꼴 차이는 여기서 안 보인다 — 글꼴은 tests/c593.test.ts 가 서브셋 범위로 따로 본다.
@@ -147,6 +147,11 @@ const SCENES = [
   ['가방', async (page) => {
     await closeLayers(page);
     await click(page, '.bha-prop--chest', 1200);
+  }],
+  ['무기 탭', async (page) => {
+    // 가방 '무기' 탭 (C.595 weaponView — 마스터AT 요청으로 점검 대상에 추가). 시험 세이브(모두 열림)라 무기 탭이 열려 있다
+    await page.locator('.bha-lcd .bha-itemtab').filter({ hasText: /^무기/ }).first().evaluate((e) => e.click());
+    await page.waitForTimeout(900);
   }],
   ['전투', async (page, url) => {
     // 수련장 → 훈련 인형 → 적 설정 창 [확인] (원정 조우는 걷는 시간이 기기마다 달라 같은 장면을 못 맞춘다)
