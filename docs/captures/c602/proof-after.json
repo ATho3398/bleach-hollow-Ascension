@@ -1,0 +1,19 @@
+{
+  "shots": [
+    "after-01-hollow-prep.png",
+    "after-02-shinigami-prep.png"
+  ],
+  "errors": [],
+  "checks": {
+    "after.hollow": {
+      "cornerInHead": true,
+      "float": false,
+      "headTag": "HEADER"
+    },
+    "after.shinigami": {
+      "cornerInHead": true,
+      "float": false,
+      "headTag": "HEADER"
+    }
+  }
+}

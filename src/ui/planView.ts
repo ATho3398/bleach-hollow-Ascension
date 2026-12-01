@@ -284,7 +284,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   const help = button({ label: '도움말', icon: 'i-help', iconOnly: true, variant: 'ghost', size: 'small', onClick: h.onHelp });
   const autoBtn = h.onAutoAbsorb ? button({ label: '자동 흡수 설정', icon: 'i-absorb', iconOnly: true, variant: 'ghost', size: 'small', onClick: h.onAutoAbsorb }) : null; // 머리 줄이 넘치지 않게 아이콘만(이름은 aria-label·툴팁)
   if (autoBtn) autoBtn.dataset.autoAbsorbOpen = '';
-  const head = el('div', `bha-head bha-exp__head${h.onTab ? ' bha-depart-head' : ''}`);
+  const head = el('header', `bha-head bha-exp__head${h.onTab ? ' bha-depart-head' : ''}`);
   // [자유 원정]/[스토리] 탭이 있으면 제목 자리를 대신한다 (머리 한 줄 높이를 지킨다)
   const onTab = h.onTab;
   const grow = el('span', 'bha-grow');

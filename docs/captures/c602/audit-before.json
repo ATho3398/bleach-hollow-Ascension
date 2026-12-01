@@ -1,0 +1,216 @@
+[
+ {
+  "label": "hollow 방",
+  "screen": null,
+  "float": true,
+  "hits": []
+ },
+ {
+  "label": "hollow 방 altar",
+  "screen": "training-hall",
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "hollow 방 book",
+  "screen": null,
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "hollow 방 chest",
+  "screen": null,
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "hollow 방 hogyoku",
+  "screen": null,
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "hollow 월드맵",
+  "screen": null,
+  "float": true,
+  "hits": []
+ },
+ {
+  "label": "hollow market",
+  "screen": null,
+  "float": true,
+  "hits": []
+ },
+ {
+  "label": "hollow 장터 shop",
+  "screen": null,
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "hollow 장터 gearShop",
+  "screen": null,
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "hollow 장터 skinShop",
+  "screen": null,
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "hollow 장터 traitShop",
+  "screen": null,
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "hollow 장터 smith",
+  "screen": null,
+  "float": true,
+  "hits": []
+ },
+ {
+  "label": "hollow rank",
+  "screen": null,
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "hollow adventure",
+  "screen": "expedition-plan",
+  "float": true,
+  "hits": [
+   {
+    "text": "자동 흡수 설정",
+    "area": 864,
+    "coveredByChip": true
+   },
+   {
+    "text": "도움말",
+    "area": 864,
+    "coveredByChip": true
+   }
+  ]
+ },
+ {
+  "label": "hollow tower",
+  "screen": "tower",
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "hollow spa",
+  "screen": null,
+  "float": true,
+  "hits": []
+ },
+ {
+  "label": "shinigami 방",
+  "screen": null,
+  "float": true,
+  "hits": []
+ },
+ {
+  "label": "shinigami 방 altar",
+  "screen": "training-hall",
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "shinigami 방 book",
+  "screen": null,
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "shinigami 방 chest",
+  "screen": null,
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "shinigami 방 hogyoku",
+  "screen": null,
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "shinigami 월드맵",
+  "screen": null,
+  "float": true,
+  "hits": []
+ },
+ {
+  "label": "shinigami market",
+  "screen": null,
+  "float": true,
+  "hits": []
+ },
+ {
+  "label": "shinigami 장터 shop",
+  "screen": null,
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "shinigami 장터 gearShop",
+  "screen": null,
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "shinigami 장터 skinShop",
+  "screen": null,
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "shinigami 장터 traitShop",
+  "screen": null,
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "shinigami 장터 smith",
+  "screen": null,
+  "float": true,
+  "hits": []
+ },
+ {
+  "label": "shinigami rank",
+  "screen": null,
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "shinigami adventure",
+  "screen": "expedition-plan",
+  "float": true,
+  "hits": [
+   {
+    "text": "자동 흡수 설정",
+    "area": 864,
+    "coveredByChip": true
+   },
+   {
+    "text": "도움말",
+    "area": 864,
+    "coveredByChip": true
+   }
+  ]
+ },
+ {
+  "label": "shinigami tower",
+  "screen": "tower",
+  "float": false,
+  "hits": []
+ },
+ {
+  "label": "shinigami spa",
+  "screen": null,
+  "float": true,
+  "hits": []
+ }
+]
