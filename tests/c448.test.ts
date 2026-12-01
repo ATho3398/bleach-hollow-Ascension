@@ -17,7 +17,7 @@ const mk = (params: Partial<CombatParams> = {}) => {
   const s = createCombat(1, { enemy: normal, params: { blockPlayDamage: 1, blockPlayCrit: 0, critChance: 0, enemyCritChance: 0, motion: MOTION, ...params } });
   s.enemy.hp = s.enemy.maxHp = 1e12;
   s.enemy.attackTimer = 1e9;
-  s.tray = []; // C.595: 전투 시작 블록 3개는 비우고 시험 블록만
+  s.tray = []; // C.599: 전투 시작 블록 3개는 비우고 시험 블록만
   return s;
 };
 const ev = (s: CombatState) => drainCombatEvents(s);
@@ -90,7 +90,7 @@ describe('모션 중엔 평타 없음 · 블록 줄 세우기', () => {
     expect(n).toBeGreaterThanOrEqual(1);
   });
 
-  it('연속으로 쓴 블록은 누른 순서대로 줄 (C.595, GDD 7절 v6.295 — 옛 절충안 1.5배속·앞 자르기 폐기): 첫 블록만 바로, 나머지는 바에 남아 줄 순서 → 앞 블록이 끝난 틱에 차례로 쓰인다(빨리 감기 없음)', () => {
+  it('연속으로 쓴 블록은 누른 순서대로 줄 (C.599, GDD 7절 v6.295 — 옛 절충안 1.5배속·앞 자르기 폐기): 첫 블록만 바로, 나머지는 바에 남아 줄 순서 → 앞 블록이 끝난 틱에 차례로 쓰인다(빨리 감기 없음)', () => {
     const s = mk();
     s.tray.push(blk('family-a'), blk('family-b'), blk('family-c'));
     const [u1, u2, u3] = s.tray.map((b) => b.uid);

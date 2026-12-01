@@ -125,7 +125,7 @@ describe('블록 생성과 블록 바 (일자 8칸)', () => {
   it('바는 8칸, 흡수 0칸이면 기본 블록 5종(공격·막기·회복)만 생성되고 왼쪽부터 빈 칸 없이 오른쪽 끝에 붙는다', () => {
     const s = mk({ params: { voidChance: 0, startBlocks: 3 } }); // 이 파일은 useImmediateHits(시작 블록 0 으로 바꿔 둠) — 여기만 게임 값 3
     expect(s.params.trayCapacity).toBe(8);
-    // C.595 (GDD 7절 v6.295): 전투 시작 블록 3개 — 옛: 빈 바, 첫 블록은 간격의 절반 뒤
+    // C.599 (GDD 7절 v6.295): 전투 시작 블록 3개 — 옛: 빈 바, 첫 블록은 간격의 절반 뒤
     expect(s.tray).toHaveLength(3);
     expect(blockSources(s.params).map((x) => x.id)).toEqual([BASIC_SKILL_ID, BASIC_GUARD_ID, BASIC_HEAL_ID]);
     s.params.voidChanceBonus = 0;

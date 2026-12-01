@@ -18,5 +18,5 @@ export function slotAt(x: number, barLeft: number, barWidth: number, capacity: n
  */
 export function releaseUse(pressedUid: number, upSlot: number, tray: readonly { uid: number }[]): CombatInput | null {
   const from = tray.findIndex((b) => b.uid === pressedUid);
-  return from >= 0 && from === upSlot ? { type: 'use', cell: from, uid: pressedUid } : null; // uid: 같은 틱에 여러 번 눌러 앞 블록이 빠져도 그 블록을 쓴다 (C.595)
+  return from >= 0 && from === upSlot ? { type: 'use', cell: from, uid: pressedUid } : null; // uid: 같은 틱에 여러 번 눌러 앞 블록이 빠져도 그 블록을 쓴다 (C.599)
 }

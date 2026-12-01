@@ -24,7 +24,9 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 194; // C.595 (GDD 7절 v6.295 전투 시작 블록 3개 · 블록 시간줄 · 연속 사용 줄, 사용자 2026-12-01 — provisional): combat.startBlocks 3 · combat.useQueue true 신설. 블록 몸동작 배율 하한 1배(v6.167) 폐기 — 수치 그대로, 전투 시간·승률은 dev-log C.595 전후 비교
+export const BALANCE_VERSION = 196; // C.599 (GDD 7절 v6.295 전투 시작 블록 3개 · 블록 시간줄 · 연속 사용 줄, 사용자 2026-12-01 — provisional): combat.startBlocks 3 · combat.useQueue true 신설. 블록 몸동작 배율 하한 1배(v6.167) 폐기 — 수치 그대로, 전투 시간·승률은 dev-log C.595 전후 비교 · C.599 밸런스: combat.hpClassScale { normal 1.27, elite 1 } 신설(전투 시간 GDD 7-15) · 흙 되갚기 1.2 → 1.7·문턱 0.08 → 0.035 · 흙 4단계 진화체 소폭(dev-log C.599)
+// 이전: BALANCE_VERSION = 195; // C.597 (GDD 6-17 갈래 지도 3단계 — 화면 연결 + 봇 측정, provisional): provisional.branchMap.bossScale 0.6(지도 보스 = 장 보스 체력·공격 ×0.6 — 그대로면 권장 ★ 갓 닿은 몸 보스 승률 0%) · restHeal 0.35(휴식 칸 체력 추가 회복 — 바퀴 사이 둥지 몫). 바퀴 원정 수치 그대로
+// 이전: BALANCE_VERSION = 194; // C.595 (GDD 9-1 v6.297 무기 부위 4개 — provisional): provisional.unlocks.weapon { tierIndex: 3 }(GDD 9-1 v6.298 무기 탭 해금 4단계) · provisional.weapon critPerLevel 0.0025(손잡이)·guardPerLevel 0.009(코등이 방어·정신력 각각) 신설 · refLevel 6 → 3(참고 줄 = 네 부위 +3) · 강화 비용식·각인 칸 단계는 부위마다 그대로
 // 이전: BALANCE_VERSION = 193; // C.593 (GDD 6-17 갈래 지도 2단계 — 모험 연결, 마스터 추천안 provisional): provisional.branchMap.stepsPerNode 3(칸 하나 = 걸음 3) · picksMax 5(출발 전 타일) · itemCharges 3(소모품 한 판 3번, 휴식 칸 +1). 지금 게임 모험은 그대로(화면 연결 전)
 // 이전: BALANCE_VERSION = 192; // C.592 (GDD 6-17 v6.294 갈래 지도 1단계 — 생성 엔진, 마스터 추천안 provisional): provisional.branchMap 신설(10층·7줄·길 6·층당 2~4·확률 전투 45·이벤트 22·강적 12·휴식 12·보물 9·강적/휴식 4층부터·고정 층 1 전투·5 보물·마지막 휴식·길마다 전투 2~7·시드 재시도 500). 게임 수치 그대로(아직 모험에 안 붙음)
 // 이전: BALANCE_VERSION = 191; // C.591 (GDD 5-3 v6.293 상점 먹이 = 눅눅한 건빵만, 사용자 2026-12-01): shop.goldPrices 에서 food-scrap 12·food-basic 35·food-hearty 60 삭제(건빵 20 그대로) · sell.prices 에 식은 죽 6·주먹밥 17·군고구마 30(옛 산 값 절반, 팔기 값 그대로) · 가드 basicFoodPerRunGuard [2, 5] → snackFoodPerRunGuard [3.5, 8.75](같은 골드 구간을 건빵 수로)
@@ -661,10 +663,10 @@ export const BALANCE = {
       // ── C.89 (GDD 39장): 속성 특성 8종 (4단계 = 1배). 세기(scale)는 main 값에만 곱한다 — 효과 종류는 abilities.json ──
       element: {
         normal: { blockPower: 0.06 },
-        water: { critChance: 0.08 },
-        fire: { ignoreDefense: 0.08 }, // C.97 (GDD 45장 3번): 화상 → '작열' 방어·정신력 8% 무시 (블록·평타)
-        earth: { thornsReturn: 1.7, thornsThreshold: 0.035 }, // 되갚기: C.596(GDD 7절 v6.295 시작 블록·줄 — 3단계 일반 처치 +14.5%·4단계 물리 강적 +16.4% → 범위 안) 1.2 → 1.7 · 문턱 0.08 → 0.035 · C.584 되돌림 0.6 → 0.85 · C.590(v6.284·v6.285, 3단계 강적 처치 +15.4% · 일반 시간당 클리어 −10%↓ → 범위 안) 0.85 → 1.2 · 문턱 최대 체력 20% → 8%(짧은 판에서도 터지게)
-        thunder: { doubleHitChance: 0.12 },
+        water: { critChance: 0.1 }, // C.599 (GDD 7절 v6.295 줄 세우기로 깎인 물·불·뇌 몰아치기 몫을 되돌림 — 흙 C.590 보스 시간당 클리어 ±10%): 0.08 → 0.1
+        fire: { ignoreDefense: 0.1 }, // C.599: 0.08 → 0.1 (물·뇌와 같이) // C.97 (GDD 45장 3번): 화상 → '작열' 방어·정신력 8% 무시 (블록·평타)
+        earth: { thornsReturn: 1.9, thornsThreshold: 0.035 }, // 되갚기: C.599(GDD 7절 v6.295 시작 블록·줄 — 3단계 일반 처치 +14.5%·4단계 물리 강적 +16.4% → 범위 안) 1.2 → 1.9 · 문턱 0.08 → 0.035 · C.584 되돌림 0.6 → 0.85 · C.590(v6.284·v6.285, 3단계 강적 처치 +15.4% · 일반 시간당 클리어 −10%↓ → 범위 안) 0.85 → 1.2 · 문턱 최대 체력 20% → 8%(짧은 판에서도 터지게)
+        thunder: { doubleHitChance: 0.15 }, // C.599: 0.12 → 0.15 (물·불과 같이)
         blood: { bloodlustMax: 0.2, bloodlustFullAt: 0.3 },
         poison: { corrodePer: 0.02, corrodeEverySeconds: 10, corrodeMax: 0.1 },
         kyo: { chainHastePerChain: 0.15 },
@@ -844,9 +846,9 @@ export const BALANCE = {
         },
         /** 사신 반석: 평타 간격 ×slow(slowCut = 1 − slow, 둘이 같아야), 흙 블록 생길 때 방어막 +perSpawn(상한 cap), 방어막 1%당 평타 +perShield, 흙 블록 → 방어막 체인 수×cutPerChain 삭제. 만해 = 막은 피해 × storedMult 를 끝날 때 */
         't4:earth:physical': {
-          shinigami: { slow: 1.15, slowCut: -0.15, perSpawn: 0.03, cap: 0.3, perShield: 0.005, cutPerChain: 0.05, storedMult: 1.4, perShieldGrow: 16, ...EARTH_QUAKE, quakeMult: 0.1 }, // C.584 perShield 0.015 → 0.021·storedMult 1 → 1.4 + 지각 파열 · C.590(v6.284·v6.285): perShield 0.021 → 0.006·perShieldGrow 6 → 16(다 키운 값 0.102 그대로) · perSpawn 0.04 → 0.03 · 지각 파열 ×0.1 (모양 넓이 −12% = 목표 미달 경고, scripts/lib/evoProfile EVO_PROFILE_KNOWN)
+          shinigami: { slow: 1.15, slowCut: -0.15, perSpawn: 0.03, cap: 0.3, perShield: 0.006, cutPerChain: 0.05, storedMult: 1.4, perShieldGrow: 16, ...EARTH_QUAKE, quakeMult: 0.1 }, // C.584 perShield 0.015 → 0.021·storedMult 1 → 1.4 + 지각 파열 · C.590(v6.284·v6.285): perShield 0.021 → 0.006·perShieldGrow 6 → 16(다 키운 값 0.102 그대로) · perSpawn 0.04 → 0.03 · 지각 파열 ×0.1 (모양 넓이 −12% = 목표 미달 경고, scripts/lib/evoProfile EVO_PROFILE_KNOWN)
           /** 호로 에스카라바호 (C.503, evo-picks 그대로): 전투 시작 보호막 최대 체력 shield, 있는 동안 평타 +basicBonus, 깨지면 regrow 초 뒤 다시(평타마다 cut 초 당김). 레스렉시온 = 보호막 20%(시작 때 남아 있으면 20% 로 채움)·깨질 때 깨진 양만큼 적에게 */
-          hollow: { shield: 0.2, basicBonus: 0.05, regrow: 12, cut: 0.5, bonusGrow: 15, breakMult: 1.4, ...EARTH_QUAKE, quakeMult: 0.3, release: { shield: 0.28 } }, // C.528 bonusGrow 5.5 → 9 · C.530 → 6.5 · C.584 basicBonus 0.15 → 0.2·bonusGrow 4.5·레스렉시온 갑각 반격 ×1.4(breakMult) + 지각 파열 · C.590(v6.284·v6.285): basicBonus 0.2 → 0.06 · bonusGrow 4.5 → 15(다 키운 값 0.96 — 노력 곡선 유지) · 지각 파열 ×0.3
+          hollow: { shield: 0.2, basicBonus: 0.06, regrow: 12, cut: 0.5, bonusGrow: 15, breakMult: 1.4, ...EARTH_QUAKE, quakeMult: 0.3, release: { shield: 0.28 } }, // C.528 bonusGrow 5.5 → 9 · C.530 → 6.5 · C.584 basicBonus 0.15 → 0.2·bonusGrow 4.5·레스렉시온 갑각 반격 ×1.4(breakMult) + 지각 파열 · C.590(v6.284·v6.285): basicBonus 0.2 → 0.06 · bonusGrow 4.5 → 15(다 키운 값 0.96 — 노력 곡선 유지) · 지각 파열 ×0.3
         },
         /** 사신 섬뢰각: 뇌 블록 → 다음 평타 체인 수×perChain 대 분신(같은 피해). 만해 = ×5 */
         't4:thunder:physical': {
@@ -877,9 +879,9 @@ export const BALANCE = {
         't4:normal:special': { shinigami: { chainMax: 4, x4: 1.4, x5: 1.8, made: 1, release: { chainMax: 5, made: 2 } } },
         /** 사신 만리장 (C.514, 2차): 흙 3체인 묶음이 hardSeconds 초면 굳음 → 쓰면 피해 +hardBonus(×1.4) + 방어막 최대 체력 hardShield(합 상한도 같은 값). 만해 = 1초·×1.7·18% */
         't4:earth:special': {
-          shinigami: { hardSeconds: 2, hardBonus: 0.5, hardShield: 0.12, ...EARTH_QUAKE, release: { hardSeconds: 1, hardBonus: 1.05, hardShield: 0.18 } }, // C.584 흙 강화: 굳음 ×1.4 → ×1.6 · 만해 ×1.7 → ×2.05 (+50%) + 지각 파열
+          shinigami: { hardSeconds: 2, hardBonus: 0.6, hardShield: 0.12, ...EARTH_QUAKE, release: { hardSeconds: 1, hardBonus: 1.05, hardShield: 0.18 } }, // C.584 흙 강화: 굳음 ×1.4 → ×1.6 · 만해 ×1.7 → ×2.05 (+50%) + 지각 파열
           /** 호로 무랄라 (C.515): 블록 → 방어막 1·2·3체인 s1/s2/s3(shieldSeconds 초), 끝까지 남은 방어막 × endMult 피해 1번. 레스렉시온 = 3초·×3 */
-          hollow: { s1: 0.03, s2: 0.06, s3: 0.1, shieldSeconds: 2, endMult: 4, shieldGrow: 14, shieldCap: 1, ...EARTH_QUAKE, release: { shieldSeconds: 3, endMult: 9 } }, // C.528 shieldGrow 6 → 14 · C.584 남은 방어막 ×4 → ×6·레스렉시온 ×6 → ×9 + 지각 파열 · C.590(v6.284) ×6 → ×4.5
+          hollow: { s1: 0.03, s2: 0.06, s3: 0.1, shieldSeconds: 2, endMult: 4.5, shieldGrow: 14, shieldCap: 1, ...EARTH_QUAKE, release: { shieldSeconds: 3, endMult: 9 } }, // C.528 shieldGrow 6 → 14 · C.584 남은 방어막 ×4 → ×6·레스렉시온 ×6 → ×9 + 지각 파열 · C.590(v6.284) ×6 → ×4.5
         },
         /** 사신 공화(히든 허무형): 바 맨 앞 fixed 칸 허무 블록, 3체인 within 초 안 streak 번 → 허무 +1(C.517 표시 이름 공허 → 허무)(원정 유지, 최대 stackMax), 2개당 블록 처형선 +perTwo(최대 lineMax). 만해 = 기본 해방 강화만 */
         'h4:void': {
@@ -910,9 +912,9 @@ export const BALANCE = {
         },
         /** 사신 태산압정: 블록 → 방어막 +체인 수×perChain(상한 cap), 방어막 있는 동안 평타에 흙 추가 피해 +extra. 만해 = 체인당 6%·+30% */
         't4:earth:mixed': {
-          shinigami: { perChain: 0.024, cap: 0.25, extra: 0.12, ...EARTH_QUAKE, quakeMult: 1, release: { perChain: 0.06, extra: 0.45 } }, // C.584 흙 추가 피해 +20% → +30%·만해 +30% → +45% + 지각 파열 · C.590(v6.284·v6.285) 평소 +30% → +20% · 방어막 체인당 4% → 3% · 지각 파열 ×1 (혼합 보스 시간당 클리어 +32% → 범위 안)
+          shinigami: { perChain: 0.03, cap: 0.3, extra: 0.2, ...EARTH_QUAKE, quakeMult: 1, release: { perChain: 0.06, extra: 0.45 } }, // C.584 흙 추가 피해 +20% → +30%·만해 +30% → +45% + 지각 파열 · C.590(v6.284·v6.285) 평소 +30% → +20% · 방어막 체인당 4% → 3% · 지각 파열 ×1 (혼합 보스 시간당 클리어 +32% → 범위 안)
           /** 호로 토르투가 (C.515): 블록 → 방어막 체인 수×perChain(shieldSeconds 초, 상한 shieldCap = 최대 체력), 방어막이 막은 피해 × reflect 반사(강공격 제외). 레스렉시온 = 반사 100% */
-          hollow: { perChain: 0.036, shieldSeconds: 5, reflect: 0.32, reflectGrow: 10, shieldCap: 1, ...EARTH_QUAKE, quakeMult: 1, release: { reflect: 3, reflectGrow: 9.9 / 3 - 1 } }, // C.584 반사 0.4 → 0.6·레스렉시온 2 → 3 + 지각 파열 · C.590(v6.284·v6.285) 반사 0.6 → 0.45 · 방어막 체인당 7% → 4.5% · 지각 파열 ×1 · 해방 기울기 = 다 키운 해방 = 다 키운 평소(4.95) ×2 (C.527 원칙)
+          hollow: { perChain: 0.045, shieldSeconds: 5, reflect: 0.45, reflectGrow: 10, shieldCap: 1, ...EARTH_QUAKE, quakeMult: 1, release: { reflect: 3, reflectGrow: 9.9 / 3 - 1 } }, // C.584 반사 0.4 → 0.6·레스렉시온 2 → 3 + 지각 파열 · C.590(v6.284·v6.285) 반사 0.6 → 0.45 · 방어막 체인당 7% → 4.5% · 지각 파열 ×1 · 해방 기울기 = 다 키운 해방 = 다 키운 평소(4.95) ×2 (C.527 원칙)
         },
         /** 사신 비전: 블록(원래 피해 그대로) → seconds 초 평타 간격 −cut 초(갱신). 만해 = 5초·−0.15초 */
         't4:thunder:mixed': {
@@ -1053,6 +1055,10 @@ export const BALANCE = {
       stepsPerNode: 3,
       picksMax: 5,
       itemCharges: 3,
+      /** 지도 세기 (C.597 3단계 봇 측정): 지도 보스(사냥터 장 보스) 체력·공격 배율 — 장 보스는 스토리에서 다음 단계 몸이 잡는 세기라 그대로면 권장 ★ 몸이 0% ·
+       *  휴식 칸 추가 체력 회복(최대 체력 비율, 바퀴 휴식 회복 위에 더함 — 지도엔 바퀴 사이 둥지가 없다) */
+      bossScale: 0.6,
+      restHeal: 0.35,
     },
     // ── 원정 루프(P2) 임시값. 기획서 2-1·6·7장에 수치가 없는 것 ──
     expedition: {
@@ -1131,7 +1137,8 @@ export const BALANCE = {
      *  · instinct = 본능 수련·rankBattle = 번호 쟁탈전(4단계 — 이번 생에 할 수 있나는 liberation.minTierIndex·rank.unlockTierIndex 가 따로 본다, 같은 값으로 맞춘다) · accessory = 장신구 3칸(해방 클리어) · pet = 펫·sortie = 출정품 칸(첫 환생) */
     unlocks: {
       tiles: { tierIndex: 1 }, gear: { tierIndex: 2 }, battleItem: { tierIndex: 1 }, instinct: { tierIndex: 3 }, rankBattle: { tierIndex: 3 }, accessory: { ascended: true }, pet: { rebirths: 1 }, sortie: { rebirths: 1 },
-    } as Record<'tiles' | 'gear' | 'battleItem' | 'instinct' | 'rankBattle' | 'accessory' | 'pet' | 'sortie', { tierIndex: number } | { ascended: true } | { rebirths: number }>,
+      weapon: { tierIndex: 3 }, // C.595 (GDD 9-1 v6.298 사용자 2026-12-01 "무기는 바스트로데부터 열고"): 가방 무기 탭·무기 효과 = 4단계부터
+    } as Record<'tiles' | 'gear' | 'battleItem' | 'instinct' | 'rankBattle' | 'accessory' | 'pet' | 'sortie' | 'weapon', { tierIndex: number } | { ascended: true } | { rebirths: number }>,
     /** 새 세이브 가방 시작 소모품 (GDD 134장 1, C.211): 빈사 구급상자 3개. 튜토리얼 회복 안내 구급상자는 따로 1개(recoverTutorial) — 안내가 끝나면 이 수만큼 남는다. 진행 중 세이브엔 소급 안 함 */
     // C.223 (GDD 145장 3): + 체력 회복 물건 반창고 3·붕대 2·회복약 1 (원정·전투 중에 쓴다)
     // C.406 (GDD 241-C 5): 상태이상 치료제 각 3개 — 구급상자 3(그대로) + 링거 3 · 에너지 드링크 3
@@ -1430,9 +1437,9 @@ export const BALANCE = {
       enemyDamageVariance: 0.25,
       /** 블록 바 일자 8칸 (GDD 3-5 v0.8, 크퀘식). 6칸 트레이(C.6) → 8칸: 한 줄에 같은 블록을 붙여 놓을 여유를 준다 */
       trayCapacity: 8,
-      /** 전투 시작 블록 (GDD 7절 v6.295, 사용자 2026-12-01 "전투 첫 시작하면, 블록 계산식 맞춰서 3개 주고 시작하고", C.595 — provisional): 출현표 평소 뽑기로 n개(칸 수 상한), 생성 타이머는 0부터 */
+      /** 전투 시작 블록 (GDD 7절 v6.295, 사용자 2026-12-01 "전투 첫 시작하면, 블록 계산식 맞춰서 3개 주고 시작하고", C.599 — provisional): 출현표 평소 뽑기로 n개(칸 수 상한), 생성 타이머는 0부터 */
       startBlocks: 3,
-      /** 연속 사용 줄 세우기 (GDD 7절 v6.295 '연속 사용은 순서대로 하나씩', C.595): 블록 시간줄 중에 누른 블록은 바에 남아 줄 순서를 받고, 앞 블록 후딜레이가 끝나면 쓰인다. false = 옛 동작(누르면 바로 — 수치만 보는 옛 엔진 시험용) */
+      /** 연속 사용 줄 세우기 (GDD 7절 v6.295 '연속 사용은 순서대로 하나씩', C.599): 블록 시간줄 중에 누른 블록은 바에 남아 줄 순서를 받고, 앞 블록 후딜레이가 끝나면 쓰인다. false = 옛 동작(누르면 바로 — 수치만 보는 옛 엔진 시험용) */
       useQueue: true,
       /** 흡수 skill 특성 하나당 블록 생성 간격(초, 특성마다 타이머 — GDD 44-1 B안, 2칸부터 blockPool.absorbedSlowdownPerSlot 만큼 늘어남). 기본 블록은 blockPool 의 별도 타이머. 바가 가득 차거나 봉인 중이면 멈춘다 (C.98 4 → 6.5: 기본 블록이 같이 나오게) */
       blockSpawnSeconds: 4.6, // C.134: 4.0 → 4.6 (GDD 83장 해방이 해방 슬롯 특성 블록을 몰아서 주므로 평소 흡수 블록을 조금 덜 — 1칸 몸 강적 가드 ≤85%, familySpawnSlowdown 과 같이). C.118: 6.5 ÷ 1.7 = 3.8 → C.132: 5.4 → C.133: 4.0 (GDD 80장 v5.166 기본 몫 45·25·15% — 흡수 블록이 몫의 대부분이 되고 기본 블록보다 세서, 총량(초당)은 C.132 보다 적게: 1칸 0.45 · 2칸 0.67 · 3칸 0.88. 조정 4회(3회 + balance:check 관문): 2.4·칸당 0.27 → 1칸 강적 98% · 3.2·0.12 → 93% · 3.8·0.03 → 87% · 4.0·0)
@@ -1616,10 +1623,16 @@ export const BALANCE = {
      *  refLevel = balance:check '그 단계 평균 장비' 참고 줄의 무기 몫(옛 무기 레어 +2 = 0.09 × 1.2 = 0.108 ≈ 0.018 × 6).
      *  각인 칸 = slotLevels 의 단계에 닿을 때마다 1칸(최대 slotLevels.length). 각인석 = 등급 4단계 × 효과(옛 장비 특수 효과 계열 — 계열 블록 피해·강적·보스 피해·치명 피해·시작 보호막),
      *  값 = engrave[효과][등급 순서]. 박기·빼기 자유(뺀 각인석은 가방으로). 드롭 = 이긴 강적·보스 전투 engraveDrop[상대] 확률, 등급 = gear.dropGrades[상대] */
+    // C.595 (GDD 9-1 v6.297 부위 4개, 사용자 2026-12-01 — provisional): 부위마다 따로 0~maxLevel(트랙 4개, 비용식 = 옛 무기 강화 그대로 부위마다).
+    //  statPerLevel = 칼날(옛 무기 능력치 줄 그대로) · critPerLevel = 손잡이 치명 확률(+6 = 1.5% = 옛 레어 장신구 치명 줄·옛 무기 +6 참고 줄과 같은 크기) ·
+    //  guardPerLevel = 코등이 방어·정신력 각각(둘 합 +6 = 0.108 = 옛 무기 +6 줄과 같은 크기) · slotLevels = 각인 부위 단계.
+    //  refLevel = 참고 줄 '그 단계 평균 장비'의 부위마다 단계(옛 무기 +6 = 재화 1+…+6 = 21 몫 → 네 부위 +3 = 6 × 4 = 24 몫, 옛 refLevel 6)
     weapon: {
       maxLevel: 10,
       statPerLevel: 0.018,
-      refLevel: 6,
+      critPerLevel: 0.0025,
+      guardPerLevel: 0.009,
+      refLevel: 3,
       goldPer: 80,
       stonesPer: 1,
       slotLevels: [1, 5, 10] as readonly number[],

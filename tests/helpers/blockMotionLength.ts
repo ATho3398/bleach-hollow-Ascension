@@ -1,7 +1,7 @@
 // 블록 몸동작 실제 길이 재기 (C.476, GDD 7절 v6.106 '같은 진화 단계 = 블록 모션 길이 통일'):
 // 진짜 종이인형 재생기(createRigPlayer)에 화면 run()·blockMotion() 과 같은 순서로 동작을 틀고 1ms 씩 흘려, 블록 하나의 몸동작이 끝날 때까지의 시간을 잰다.
-// normalized = true 면 화면처럼 재생 배율(pace = 실제 길이 ÷ 기준 길이 — C.595 부터 하한 없음, bodyPace)·길이 맞춤(lengthMs, 꽉 채움)을 걸고, false 면 옛 재생(실제 동작 길이 그대로).
-// C.595 (GDD 7절 v6.295): 짧은 몸도 기준 길이까지 느리게 — 잰 길이 = 기준 길이 (옛 C.519: 1배로 끝나고 남는 시간은 쉬는 동작)
+// normalized = true 면 화면처럼 재생 배율(pace = 실제 길이 ÷ 기준 길이 — C.599 부터 하한 없음, bodyPace)·길이 맞춤(lengthMs, 꽉 채움)을 걸고, false 면 옛 재생(실제 동작 길이 그대로).
+// C.599 (GDD 7절 v6.295): 짧은 몸도 기준 길이까지 느리게 — 잰 길이 = 기준 길이 (옛 C.519: 1배로 끝나고 남는 시간은 쉬는 동작)
 import { BALANCE } from '../../src/config/balance';
 import { getFaction } from '../../src/data/factions';
 import { isFemaleRigLook } from '../../src/data/art/manifest';
@@ -68,7 +68,7 @@ export function measureBlockMs(b: BodyRig, family: string | null, chain: number,
   const target = normalized ? blockMotionTarget(BALANCE.provisional.combat.motion, chain) : null;
   const nat = blockBodyMs(cue, b.player, b.slot);
   const pace = target && nat && nat.totalMs > 0 ? nat.totalMs / (target * 1000) : 1;
-  const play = bodyPace(pace); // 화면 run() 과 같은 실제 재생 배율(C.595 — 하한 없음)
+  const play = bodyPace(pace); // 화면 run() 과 같은 실제 재생 배율(C.599 — 하한 없음)
   const fit = pace !== 1 || !!target;
   const pplan = cue.pixel && hasPixelStage(cue.pixel.stage, b.slot) ? pixelPlan(cue.pixel.stage, b.slot, play) : null;
   if (pplan?.body) {

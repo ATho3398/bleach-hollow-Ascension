@@ -341,13 +341,17 @@ export function applyGearToParams(params: Partial<CombatParams>, carry: GearCarr
 }
 
 /** 그 단계 평균 장비 (balance:check 참고 줄, GDD 91장 7번 → 241-D 2 장신구 3칸): 아이템 5칸 refLoadout 등급·강화, ★ = 권장(단계 + 1). 장신구 = 정신력 + 치명. 특수 효과 없음(레어).
- *  무기 칸 = 고유 무기 강화 weapon.refLevel 단계의 힘 줄(GDD 9-1 v6.269, C.583 — 옛 무기 레어 +2 힘 줄과 같은 몫) */
+ *  무기 몫 = 고유 무기 부위 셋(칼날·손잡이·코등이)을 weapon.refLevel 단계씩(GDD 9-1 v6.297, C.595 — 옛 C.583 무기 +6 힘 줄과 같은 재화 몫): 칼날 = 힘 줄(봇 기준 그대로 힘) · 손잡이 치명 · 코등이 방어·정신력. 각인석 없음(레어 줄에 특수 효과 없음과 같게) */
 export function referenceLoadout(tierIndex: number): GearCarry {
   const star = Math.min(STAR_MAX, tierIndex + 1);
   const grade = GX.refLoadout.grade as GearGrade;
   const mk = (kind: GearKind, stats: GearStat[]) => ({ stats: Object.fromEntries(stats.map((s) => [s, gearLineValue(kind, grade, star, s)])), plus: GX.refLoadout.plus, special: null });
   const W = BALANCE.provisional.weapon;
-  const weaponLine = { stats: { atk: Math.max(1, Math.round(refStatOf(Math.max(0, tierIndex)) * W.statPerLevel * W.refLevel)) }, plus: 0, special: null };
+  const ref = refStatOf(Math.max(0, tierIndex));
+  const guard = Math.max(1, Math.round(ref * W.guardPerLevel * W.refLevel));
+  const wr = BALANCE.provisional.unlocks.weapon;
+  const weaponOn = 'tierIndex' in wr && tierIndex >= wr.tierIndex; // 무기는 4단계부터 (GDD 9-1 v6.298) — 그 전 단계 봇은 무기 몫 0
+  const weaponLine = { stats: weaponOn ? { atk: Math.max(1, Math.round(ref * W.statPerLevel * W.refLevel)), crit: W.critPerLevel * W.refLevel, def: guard, spr: guard } : {}, plus: 0, special: null };
   return carryOfItems([weaponLine, mk('armor', ['hp', 'def']), mk('shoes', ['aspd']), mk('accessory', ['spr', 'crit']), mk('accessory', ['spr', 'crit']), mk('accessory', ['spr', 'crit'])]);
 }
 

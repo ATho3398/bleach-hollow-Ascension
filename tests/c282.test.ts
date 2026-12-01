@@ -27,7 +27,7 @@ describe('토큰 (PROMPT v2 3절)', () => {
     const vals = (t: string) => new Map([...t.matchAll(/^\s*(--bha-[a-z0-9-]+):\s*([^;]+);/gm)].map((m) => [m[1]!, m[2]!.trim()]));
     const root = design.slice(design.indexOf(':root {'), design.indexOf('/* ============================== 테마: 호로'));
     const mine = vals(tokens);
-    const diff = [...vals(root)].filter(([k, v]) => mine.get(k) !== v && k !== '--bha-font-body').map(([k]) => k);
+    const diff = [...vals(root)].filter(([k, v]) => mine.get(k) !== v && k !== '--bha-font-body' && k !== '--bha-font-display') /* C.598: 게임 글꼴만 */.map(([k]) => k);
     expect(diff).toEqual([]);
   });
 });

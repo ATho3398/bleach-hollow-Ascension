@@ -6,7 +6,7 @@ import { ENEMIES, enemyPatternKind, POOL_CONFIG, scaleEnemy } from '../src/data/
 import { ENEMY_PATTERN_KINDS } from '../src/data/schema';
 import { createCombat, elapsedSeconds, playCombatBot, playCombatHuman, liberationStartGaugeOf, type CombatParams, type CombatState } from '../src/engine/combat';
 import { enemyPool } from '../src/engine/enemyPool';
-import { createExpedition, enemyScale, lapRewardMult, mutationMods, playExpedition, summarize, type ExpeditionState } from '../src/engine/expedition';
+import { branchMapOf, createExpedition, enemyScale, lapRewardMult, mutationMods, playExpedition, summarize, type ExpeditionState } from '../src/engine/expedition';
 import { applyGearToParams, carryOfItems, gearLineValue, referenceLoadout, specialValue, type GearCarry } from '../src/engine/gear';
 import { engraveId, weaponCarryItems } from '../src/engine/weapon';
 import { addEnhance, buildCombatParams, canAbsorb, gainTrait, isBasicBlockTrait, newBuild } from '../src/engine/absorb';
@@ -56,9 +56,10 @@ const SECTIONS: { name: string; seconds: number }[] = [
   { name: 'boss23', seconds: 107 }, { name: 'rebirth', seconds: 40 }, { name: 'policy', seconds: 211 }, { name: 'tree', seconds: 1 }, { name: 'equiv', seconds: 15 }, { name: 'abilities', seconds: 145 }, { name: 'evoUnique', seconds: 70 }, { name: 'evoProfile', seconds: 140 },
   { name: 'phys', seconds: 77 }, { name: 'difficulty', seconds: 44 }, { name: 'laps', seconds: 120 }, { name: 'grounds', seconds: 101 }, { name: 'liberation', seconds: 2 }, { name: 'bosses', seconds: 2 }, { name: 'rank', seconds: 3 }, { name: 'tower', seconds: 6 }, { name: 'hogyoku', seconds: 1 }, { name: 'special', seconds: 6 },
   { name: 'leanings', seconds: 60 },
+  { name: 'branch', seconds: 60 },
 ];
 const CAMPAIGN_SECONDS = 63;
-const CAMPAIGN_USERS = ['boss23', 'rebirth', 'phys', 'difficulty', 'laps', 'grounds', 'liberation', 'bosses', 'rank', 'tower', 'hogyoku', 'special', 'leanings'];
+const CAMPAIGN_USERS = ['boss23', 'rebirth', 'phys', 'difficulty', 'laps', 'grounds', 'liberation', 'bosses', 'rank', 'tower', 'hogyoku', 'special', 'leanings', 'branch'];
 const onlyArg = process.argv.find((a) => a.startsWith('--only='));
 const ONLY: Set<string> | null = onlyArg ? new Set(onlyArg.slice('--only='.length).split(',').filter(Boolean)) : null;
 if (ONLY) for (const s of ONLY) if (!SECTIONS.some((x) => x.name === s) && s !== 'campaign') throw new Error(`모르는 구간 ${s} (${SECTIONS.map((x) => x.name).join(', ')})`);
@@ -1444,6 +1445,61 @@ if (want('laps')) {
   }
 }
 
+// ── 갈래 지도 (GDD 6-17 v6.302, C.597 3단계): 일반 모험 = 지도 한 판(10층 + 보스). 그 단계에 갓 닿은 몸(1단계 = 새 몸)이 권장 ★ 지도를
+//    봇 길 고르기(체력 < 40% 휴식, ≥ 70% 강적 — botBranchPick) · 자동(갈림길 무작위)으로 끝까지 — 지도 클리어·패배·귀환(휴식 칸, 체력 < 50%) 비율,
+//    한 판 시간(걷기 + 전투), 지킨 골드·먹이. 비교 = 같은 몸의 옛 바퀴 원정(4바퀴 귀환 계획, 사람형 봇). 참고 출력 + 가드: 모든 판이 끝남 · 지나온 칸이 이어진 길 ──
+if (want('branch')) {
+  const BR = 3;
+  type BrRow = { runs: number; clear: number; lost: number; back: number; secs: number[]; gold: number[]; food: number[]; battles: number[] };
+  const brRow = (bodies: SaveData[], star: number, tier: number, mode: 'pick' | 'auto' | 'laps'): BrRow => {
+    const row: BrRow = { runs: 0, clear: 0, lost: 0, back: 0, secs: [], gold: [], food: [], battles: [] };
+    bodies.forEach((body, bi) => {
+      for (let k = 0; k < BR; k++) {
+        const save = structuredClone(body);
+        const e = playExpedition(
+          createExpedition({
+            factionId: 'hollow', difficulty: star, seed: 91000 + bi * 97 + k * 13 + tier * 7 + star * 1000, runId: nextRunId(save), hunger: 20, condition: 80,
+            deck: botDeck(save.tiles, 'hollow'), risk: save.nest.risk, build: save.build, evolution: save.evolution,
+            ...(mode === 'laps' ? {} : { branch: { auto: mode === 'auto' } }),
+          }),
+          { returnAfterLap: 4, minContinueHp: HUMAN_CONTINUE_HP, absorb: 'absorb', playBattle: (b) => void playCombatHuman(b) },
+        );
+        row.runs++;
+        if (e.phase !== 'ended') failures.push(`갈래 지도: ${tier + 1}단계 ★${star} ${mode} 판이 끝나지 않음 (${e.phase})`);
+        if (e.branch) {
+          const m = branchMapOf(e)!;
+          const v = e.branch.visited;
+          if (v.some((id, i) => (i === 0 ? !m.start.includes(id) : !m.nodes[v[i - 1]!]!.next.includes(id)))) failures.push(`갈래 지도: 지나온 칸이 이어진 길이 아님 (${v.join('>')})`);
+        }
+        if (e.endReason === 'map-clear') row.clear++;
+        else if (e.outcome === 'defeated') row.lost++;
+        else row.back++;
+        row.secs.push(e.elapsedSeconds + e.battles.reduce((a, b) => a + b.durationSeconds, 0));
+        const sm = summarize(e);
+        row.gold.push(sm.keptGold);
+        row.food.push(sm.keptFood.length);
+        row.battles.push(e.battles.length);
+      }
+    });
+    return row;
+  };
+  const pc = (n: number, d: number) => `${((n / Math.max(1, d)) * 100).toFixed(0)}%`.padStart(4);
+  console.log(`\n갈래 지도 (GDD 6-17, hollow, 사람형 봇 · 그 단계에 갓 닿은 몸 × ${BR}판 · 권장 ★): 클리어/패배/귀환 · 한 판 분 · 지킨 골드·먹이 · 전투 수 (비교 = 바퀴 원정 4바퀴 귀환 계획)`);
+  const fresh: SaveData[] = Array.from({ length: CAMPAIGNS }, (_, i) => { const sv = newSaveData('hollow', 777 + i * 31); botTutorialRun(sv, 4242 + i); botDecks.set(sv.tiles, botDeck(sv.tiles, 'hollow')); return sv; });
+  for (let tier = 0; tier < MAX_DIFFICULTY - 1; tier++) {
+    const bodies = tier === 0 ? fresh : (campaignFirstAt[tier] ?? []).filter((b) => !isFailLine(b.evolution));
+    if (bodies.length === 0) continue;
+    const star = recommendedDifficulty(tier);
+    for (const mode of ['pick', 'auto', 'laps'] as const) {
+      const r = brRow(bodies, star, tier, mode);
+      const name = { pick: '지도·봇 고르기', auto: '지도·자동   ', laps: '바퀴 원정   ' }[mode];
+      console.log(`  ${tier + 1}단계 ${String(bodies.length).padStart(2)}명 ★${star} ${name} ${mode === 'laps' ? '  -  ' : `클리어 ${pc(r.clear, r.runs)}`} 패배 ${pc(r.lost, r.runs)} 귀환 ${pc(r.back, r.runs)} · ${(avg(r.secs) / 60).toFixed(1)}분 · 골드 ${avg(r.gold).toFixed(0)}(분당 ${(avg(r.gold) / (avg(r.secs) / 60)).toFixed(0)}) · 먹이 ${avg(r.food).toFixed(1)} · 전투 ${avg(r.battles).toFixed(1)}`);
+      // 가드 (C.597, provisional — 이렇게 이해했다: 지도 한 판 ≈ 옛 2바퀴 전투량이라 바퀴 곡선 '2바퀴 40~60%' 근처): 권장 ★ 봇 고르기 지도 클리어 35~95%
+      if (mode === 'pick' && (r.clear / r.runs < 0.35 || r.clear / r.runs > 0.95)) failures.push(`갈래 지도: ${tier + 1}단계 권장 ★${star} 봇 고르기 클리어 ${pc(r.clear, r.runs).trim()} — 35~95% 밖 (branchMap.bossScale·restHeal)`);
+    }
+  }
+}
+
 // ── 사냥터 (C.53, GDD 24-2 → C.75 32-1 6번): 강도는 난이도로 일원화(모두 ×1). 새로 열린 사냥터는 먹이가 기본 사냥터보다 좋은지만 본다 ──
 // C.555 (GDD 4-5 v6.232 모험 먹이 = 확률 × foodRate, 상한 없음): 출처별 독립 굴림이 돌아와 사냥터마다 개수가 다시 다르지만 배율 0.15 로 원정당 1~2개라
 // 실측 개수 비교(옛 C.53 '개수 > 기본')는 표본 잡음이 커서, 사냥터 표의 기대 먹이(일반 적 확률·강적 1 + 추가 확률) > 기본 과 강적 특식 몫 > 기본(C.550)으로 본다(개수·특식 수는 참고 출력)
@@ -1837,9 +1893,9 @@ if (want('leanings')) {
   const LG = 'legendary' as const;
   const mkGear = (kind: 'weapon' | 'armor' | 'shoes' | 'accessory', stats: string[], special: string, effect: 'elite' | 'shield' | 'critDamage' | 'family') =>
     ({ stats: Object.fromEntries(stats.map((x) => [x, gearLineValue(kind, LG, 4, x as never)])), plus: BALANCE.provisional.gear.maxPlus, special: { id: special, value: specialValue(effect, LG) } });
-  // 무기 = 고유 무기 최대 강화 + 전설 각인석 칸 가득(강적·보스 피해) — GDD 9-1 v6.269, C.583 (옛 전설 무기 +5 줄 대신)
+  // 무기 = 고유 무기 네 부위 최대 강화(칼날 힘·손잡이 치명·코등이 방어·정신력) + 전설 각인석 칸 가득(강적·보스 피해) — GDD 9-1 v6.297, C.595 (옛 C.583 무기 +10 한 줄)
   const WP = BALANCE.provisional.weapon;
-  const bestWeapon = weaponCarryItems({ level: WP.maxLevel, engraves: WP.slotLevels.map(() => engraveId('sp-elite', LG)) }, { tierIndex: MAX_TIER_INDEX, formId: null }, 'hollow');
+  const bestWeapon = weaponCarryItems({ parts: { handle: WP.maxLevel, guard: WP.maxLevel, blade: WP.maxLevel, engrave: WP.maxLevel }, engraves: WP.slotLevels.map(() => engraveId('sp-elite', LG)) }, { tierIndex: MAX_TIER_INDEX, formId: null }, 'hollow');
   const bestGear = carryOfItems([...bestWeapon, mkGear('armor', ['hp', 'def'], 'sp-shield', 'shield'), mkGear('shoes', ['aspd'], 'sp-crit-damage', 'critDamage'),
     mkGear('accessory', ['crit', 'atk'], 'sp-family-a', 'family'), mkGear('accessory', ['crit', 'atk'], 'sp-family-b', 'family'), mkGear('accessory', ['crit', 'atk'], 'sp-family-c', 'family')]);
   const ALLOC: StatId[][] = [['atk', 'aspd', 'hp', 'def', 'spr', 'int', 'bspd'], ['atk', 'aspd', 'def', 'hp', 'spr', 'int', 'bspd'], ['atk', 'hp', 'aspd', 'spr', 'def', 'int', 'bspd'], ['int', 'bspd', 'hp', 'spr', 'def', 'atk', 'aspd'], ['atk', 'int', 'aspd', 'hp', 'def', 'spr', 'bspd']];

@@ -139,6 +139,44 @@ export function silhouetteBands(px: ArrayLike<number>, w: number, h: number, n: 
   return out;
 }
 
+/**
+ * 남는 여백을 채울 기기 디자인 무늬 조각 (GDD 14-2 v6.300, C.598): 그림 픽셀(RGBA, w×h, 작게 줄인 사본)에서 한 변 size px 정사각형 중
+ * 완전히 불투명하고(알파 ≥ 250) 밝기 변화가 가장 적은 곳 = 몸체 재질만 있는 자리(글자·버튼·무늬 표시가 없는 곳).
+ * 돌려주는 값은 그림 크기 대비 비율(x·y·w·h)과 그 조각의 평균 색. 불투명한 조각이 없으면 null(둘레 색만 깐다)
+ */
+export function fillPatch(px: ArrayLike<number>, w: number, h: number, size: number): { x: number; y: number; w: number; h: number; rgb: [number, number, number] } | null {
+  const W = Math.max(1, Math.floor(w)), H = Math.max(1, Math.floor(h)), S = Math.max(4, Math.floor(size));
+  if (S > W || S > H) return null;
+  const step = Math.max(1, Math.floor(S / 3));
+  let best: { x: number; y: number; v: number; rgb: [number, number, number] } | null = null;
+  for (let y = 0; y + S <= H; y += step) {
+    for (let x = 0; x + S <= W; x += step) {
+      let ok = true, n = 0, sum = 0, sum2 = 0, r = 0, g = 0, b = 0;
+      for (let yy = y; yy < y + S && ok; yy++) {
+        for (let xx = x; xx < x + S; xx++) {
+          const i = (yy * W + xx) * 4;
+          if ((px[i + 3] ?? 0) < 250) { ok = false; break; }
+          const R = px[i] ?? 0, G = px[i + 1] ?? 0, B = px[i + 2] ?? 0;
+          const l = 0.299 * R + 0.587 * G + 0.114 * B;
+          sum += l; sum2 += l * l; r += R; g += G; b += B; n++;
+        }
+      }
+      if (!ok || !n) continue;
+      const v = sum2 / n - (sum / n) ** 2;
+      if (!best || v < best.v) best = { x, y, v, rgb: [Math.round(r / n), Math.round(g / n), Math.round(b / n)] };
+    }
+  }
+  return best ? { x: r4(best.x / W), y: r4(best.y / H), w: r4(S / W), h: r4(S / H), rgb: best.rgb } : null;
+}
+
+/** 실루엣 띠 색의 평균 (무늬 조각이 없을 때 여백을 채울 몸체 둘레 색) */
+export function bandsColor(bands: readonly SilBand[]): [number, number, number] | null {
+  if (!bands.length) return null;
+  const s = [0, 0, 0];
+  for (const b of bands) for (let i = 0; i < 3; i++) s[i]! += b.rgb[i]!;
+  return [Math.round(s[0]! / bands.length), Math.round(s[1]! / bands.length), Math.round(s[2]! / bands.length)];
+}
+
 export interface Rect {
   x: number;
   y: number;

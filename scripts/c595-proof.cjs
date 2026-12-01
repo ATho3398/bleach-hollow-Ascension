@@ -1,5 +1,5 @@
-// C.595 proof (GDD 7절 v6.295 전투 시작 블록 3개 · 블록 시간줄 선딜/타격/후딜 · 연속 사용 줄 순서): 1배 844×390.
-// 01 전투 시작 직후 블록 3개 · 02~04 블록 하나 = 선딜레이·타격·후딜레이(몸동작이 기준 길이를 꽉 채움) · 05 블록 3개 연달아 → 줄 순서 숫자 1·2
+// C.595 proof (GDD 9-1·9-3 v6.297 무기 탭 · 부위 4개 · 장비 카드 이름만): 1배 844×390.
+// 00 잠긴 무기 탭(4단계 전) · 01 가방 무기 탭(무기 그림 + 부위 4칸, 칼날 상세) · 02 손잡이 상세 · 03 각인 상세(각인석 칸 3개) · 04 장비 탭(무기 칸 없음·카드 이름만) · 05 장비 상세 창 · 06 펫 카드(이름만)
 // 실행: node scripts/c595-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
@@ -8,69 +8,49 @@ const { startServer } = require('./c276-proof.cjs');
 
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c595'));
 const PC = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 };
-const PHONE = { viewport: { width: 796, height: 384 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function seed(page, url, flip) {
-  await page.goto(`${url}?test=1`);
+async function seed(page, url, opt = {}) {
+  await page.goto(url);
   await page.evaluate(() => localStorage.clear());
-  await page.evaluate(async (flip) => {
-    const m = { g: await import('/src/game.ts'), tut: await import('/src/engine/tutorial.ts'), tm: await import('/src/engine/testMode.ts') };
+  await page.evaluate(async (opt) => {
+    const g = await import('/src/game.ts');
+    const tut = await import('/src/engine/tutorial.ts');
     const slots = await import('/src/saveSlots.ts');
-    const store = m.tm.testStorage(localStorage);
+    const gear = await import('/src/engine/gear.ts');
+    const wp = await import('/src/engine/weapon.ts');
     const now = Date.now();
-    const s = m.g.newSaveData('hollow', now);
+    const s = g.newSaveData('shinigami', now);
     s.name = '시험';
     s.gender = 'male';
     s.help.tutorialSeen = true;
-    for (const id of m.tut.GUIDE_IDS) s.help.guides[id] = 'done';
+    for (const id of tut.GUIDE_IDS) s.help.guides[id] = 'done';
     s.nest.hunger = 30;
     s.nest.condition = 90;
-    m.tm.fillAllUnlocked(s);
-    m.tm.setForm(s, 't3:fire');
-    slots.writeSlotSave(store, s, 1);
-    slots.touchSlot(store, 1, now);
-    if (flip) localStorage.setItem('bha-tray-flip', '1');
-  }, flip);
-  await page.goto(`${url}?test=1`);
+    s.evolution.tierIndex = 3;
+    s.evolution.formHistory = ['t2:base', 't3:water', 't4:water:physical'];
+    s.evolution.formId = 't4:water:physical';
+    s.shared.unlocks = { ...(s.shared.unlocks ?? {}), gear: now, accessory: now, pet: now, weapon: now };
+    s.shared.tradeCoins = 3000;
+    s.shared.refineStones = 24;
+    const add = (o) => gear.grantGear(s.shared.gear, gear.rollGear(o, Math.random), now);
+    const a = add({ grade: 'legendary', star: 4, legend: 'lg-captain-haori' }); a.plus = 2;
+    add({ kind: 'shoes', grade: 'epic', star: 4 });
+    add({ kind: 'accessory', grade: 'rare', star: 4 });
+    add({ kind: 'accessory', grade: 'normal', star: 3 });
+    gear.equipGear(s.shared.gear, a.uid);
+    const e1 = wp.engraveId('sp-elite', 'epic');
+    s.weapon = { parts: { handle: 3, guard: 2, blade: 6, engrave: 5 }, engraves: [e1, null] };
+    s.shared.engraves = { [wp.engraveId('sp-family-a', 'legendary')]: 1, [wp.engraveId('sp-crit-damage', 'rare')]: 2 };
+    if (opt.locked) { delete s.shared.unlocks.weapon; s.evolution.tierIndex = 2; s.evolution.formHistory = ['t2:base', 't3:water']; s.evolution.formId = 't3:water'; }
+    slots.writeSlotSave(localStorage, s, 1);
+    slots.touchSlot(localStorage, 1, now);
+  }, opt);
+  await page.goto(url);
   await wait(1500);
   const cont = page.getByRole('button', { name: '이어하기' });
   if (await cont.count()) await cont.click({ timeout: 5000 });
   await wait(2500);
-}
-
-async function openTest(page, tabName) {
-  await page.getByRole('button', { name: /더보기/ }).first().click({ timeout: 3000 });
-  await wait(400);
-  await page.getByRole('button', { name: '테스트', exact: true }).first().click({ timeout: 3000 });
-  await wait(700);
-  await page.locator('.bha-test-page .bha-viewtitle, .bha-test-page [aria-haspopup]').first().click({ timeout: 2000 }).catch(() => {});
-  await wait(300);
-  await page.getByRole('option', { name: tabName }).or(page.getByRole('menuitemradio', { name: tabName })).or(page.getByRole('button', { name: tabName })).first().click({ timeout: 3000 });
-  await wait(600);
-}
-
-async function enterBattle(page) {
-  await openTest(page, '바로 전투');
-  await page.getByRole('button', { name: '전투 들어가기' }).first().click({ timeout: 3000 });
-  await wait(800);
-  const ok = page.getByRole('button', { name: '확인', exact: true }).filter({ visible: true });
-  if (await ok.count()) await ok.last().click({ timeout: 3000 });
-  await page.waitForFunction(() => !!window.__bhaCombat && window.__bhaCombat.tick > 5, null, { timeout: 15000 });
-}
-
-
-/** 전투를 멈춰 세우고(적 공격·생성·평타 멈춤) 계열이 다른 블록 3개 (체인 아님) */
-async function setTray(page) {
-  return page.evaluate(async () => {
-    const c = await import('/src/engine/combat/combat.ts');
-    const s = window.__bhaCombat;
-    s.enemy.maxHp *= 50; s.enemy.hp = s.enemy.maxHp; s.player.maxHp *= 3; s.player.hp = s.player.maxHp;
-    s.spawnTimer = 1e9; s.enemy.attackTimer = 1e9; s.enemy.actionTimer = 1e9; s.params.timeLimitSeconds = 1e6; s.player.attackTimer = 1e9;
-    const b = (family) => ({ uid: s.nextUid++, kind: 'skill', traitId: c.BASIC_SKILL_ID, family }); // 기본 공격 블록 (계열만 다르게 — 체인 아님)
-    s.tray = [b('family-a'), b('family-c'), b('family-b')];
-    return s.tray.map((x) => x.uid);
-  });
 }
 
 (async () => {
@@ -78,53 +58,67 @@ async function setTray(page) {
   const srv = await startServer();
   const browser = await chromium.launch();
   const proof = { shots: [], errors: [], checks: {} };
-  const C = proof.checks;
+  const shot = async (page, name) => { await wait(300); await page.screenshot({ path: path.join(OUT, `${name}.png`) }); proof.shots.push(`${name}.png`); };
+  const text = (page, sel) => page.evaluate((q) => (document.querySelector(q)?.textContent ?? '').replace(/\s+/g, ' ').trim(), sel);
   try {
+    // 00 잠긴 무기 탭 (4단계 전, GDD 9-1 v6.298): 3단계 몸 · 무기 해금 없음
+    const lp = await browser.newPage(PC);
+    lp.on('pageerror', (e) => proof.errors.push(e.message));
+    await seed(lp, srv.url, { locked: true });
+    await lp.getByRole('button', { name: '가방' }).first().click({ timeout: 4000 });
+    await wait(700);
+    await lp.locator('.bha-chest-page .bha-lcdpage__aside [role="tab"]').first().click();
+    await wait(600);
+    proof.checks.locked = await text(lp, '[data-weapon-locked]');
+    await shot(lp, '00-weapon-tab-locked');
+    await lp.close();
     const page = await browser.newPage(PC);
-    page.on('pageerror', (e) => proof.errors.push(e.message.slice(0, 200)));
-    const shot = async (name) => { await page.screenshot({ path: path.join(OUT, `${name}.png`) }); proof.shots.push(`${name}.png`); };
-    await seed(page, srv.url, false);
-    await enterBattle(page);
-    C.startTray = await page.evaluate(() => ({ tick: window.__bhaCombat.tick, blocks: window.__bhaCombat.tray.length, cells: document.querySelectorAll('.bha-v2tray__grid .bha-block').length }));
-    await shot('01-battle-start-3-blocks');
-    // 블록 하나: 시간줄 길이·타격 시각(엔진 값)
-    const uids = await setTray(page);
+    page.on('pageerror', (e) => proof.errors.push(e.message));
+    await seed(page, srv.url);
+    await page.getByRole('button', { name: '가방' }).first().click({ timeout: 4000 });
+    await wait(700);
+    proof.checks.bagTabs = await page.evaluate(() => [...document.querySelectorAll('.bha-chest-page .bha-lcdpage__aside [role="tab"]')].map((t) => t.textContent.replace(/\s+/g, ' ').trim()));
+    await page.locator('.bha-chest-page .bha-lcdpage__aside [role="tab"]').first().click();
+    await wait(600);
+    proof.checks.parts = await page.evaluate(() => [...document.querySelectorAll('.bha-wpslot')].map((t) => t.textContent.replace(/\s+/g, ' ').trim()));
+    proof.checks.blade = await text(page, '.bha-hgdetail');
+    await shot(page, '01-weapon-tab-blade');
+    await page.locator('.bha-wpslot[data-part="handle"]').click();
     await wait(400);
-    const tl = await page.evaluate(async () => {
-      const c = await import('/src/engine/combat/combat.ts');
-      const s = window.__bhaCombat;
-      return { total: c.blockMotionTarget(s.params.motion, 1), hit: c.blockHitDelayOf(s.params, 'family-c:1', 1), rate: c.blockMotionOf(s.params, 'family-c:1', 1)?.rate ?? null };
-    });
-    C.timeline = tl;
-    const t0 = Date.now();
-    await page.locator(`.bha-block[data-uid="${uids[1]}"]`).click();
-    const at = async (ms, name) => { await wait(Math.max(0, ms - (Date.now() - t0))); await shot(name); };
-    await at(Math.round(tl.hit * 1000 * 0.45), '02-block-windup');
-    await at(Math.round(tl.hit * 1000) + 30, '03-block-hit');
-    await at(Math.round((tl.hit + (tl.total - tl.hit) * 0.6) * 1000), '04-block-recovery');
-    C.busyAtRecovery = await page.evaluate(async () => (await import('/src/engine/combat/combat.ts')).blockMotionBusy(window.__bhaCombat));
-    await wait(1500);
-    // 3개 연달아 → 줄 순서
-    const u2 = await setTray(page);
-    C.u2 = u2;
-    await wait(300);
-    // 빠르게 세 번 (실제 손가락처럼 한 프레임 안팎 간격) — 블록 칸 가운데를 마우스로
-    for (const u of u2) {
-      await wait(40); // 바가 다시 그려질 틈 (앞 블록이 빠지면 칸이 당겨진다)
-      const bb = await page.locator(`.bha-block[data-uid="${u}"]`).boundingBox();
-      await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
-      await page.mouse.down();
-      await page.mouse.up();
-    }
-    await wait(120);
-    C.queue = await page.evaluate(() => ({ useQueue: [...(window.__bhaCombat.useQueue ?? [])], badges: [...document.querySelectorAll('.bha-block__queue')].map((n) => n.textContent) }));
-    await shot('05-queued-order-numbers');
+    proof.checks.handle = await text(page, '.bha-hgdetail');
+    await shot(page, '02-weapon-part-handle');
+    await page.locator('.bha-wpslot[data-part="engrave"]').click();
+    await wait(400);
+    proof.checks.engrave = await text(page, '.bha-hgdetail');
+    await shot(page, '03-weapon-part-engrave');
+    await page.locator('.bha-wpengrave[data-engrave-slot="1"]').click();
+    await wait(500);
+    proof.checks.pick = await text(page, '.bha-shoppick');
+    await shot(page, '04-engrave-pick');
+    await page.keyboard.press('Escape');
+    await wait(400);
+    await page.locator('[data-act="weapon-ability"]').click();
+    await wait(500);
+    proof.checks.ability = await text(page, '.bha-itemdialog');
+    await shot(page, '05-weapon-ability');
+    await page.keyboard.press('Escape');
+    await wait(400);
+    await page.locator('.bha-chest-page .bha-lcdpage__aside [role="tab"]').nth(1).click();
+    await wait(600);
+    proof.checks.equipSlots = await page.evaluate(() => [...document.querySelectorAll('.bha-eqslot[data-slot]')].map((b) => b.dataset.slot));
+    proof.checks.cardDetails = await page.evaluate(() => document.querySelectorAll('.bha-eqright .bha-itemcard__detail').length);
+    await shot(page, '06-equip-tab');
+    await page.locator('.bha-eqright .bha-itemcard').first().click();
+    await wait(500);
+    proof.checks.gearDialog = await text(page, '.bha-itemdialog');
+    await shot(page, '07-gear-detail');
+    await page.close();
   } catch (e) {
-    proof.errors.push(String((e && e.stack) || e).slice(0, 600));
+    proof.errors.push(String(e && e.stack || e));
   } finally {
     fs.writeFileSync(path.join(OUT, 'proof.json'), JSON.stringify(proof, null, 2));
+    console.log(JSON.stringify(proof, null, 2));
     await browser.close();
     srv.stop();
-    console.log(JSON.stringify(proof, null, 2));
   }
 })();

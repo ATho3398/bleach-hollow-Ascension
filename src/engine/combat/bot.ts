@@ -103,7 +103,7 @@ export function botInput(s: CombatState, opt: BotOptions = {}): CombatInput | nu
   if (cast && opt.allowGuard !== false && cast.ticks < guardWindowTicks(s) && canGuard(s)) return { type: 'guard' };
   // 막기·경직 중에는 블록을 쓸 수 없다 (GDD 105장 1번)
   if (halted(s)) return null;
-  // 블록 시간줄 (GDD 7절 v6.295, C.595): 블록 하나가 선딜·타격·후딜 중이거나 줄 선 블록이 있으면 다음 블록은 그 뒤에야 쓰인다 — 봇은 줄을 세우지 않고 끝나길 기다렸다 고른다(같은 결과, 고르는 시점만 최신)
+  // 블록 시간줄 (GDD 7절 v6.295, C.599): 블록 하나가 선딜·타격·후딜 중이거나 줄 선 블록이 있으면 다음 블록은 그 뒤에야 쓰인다 — 봇은 줄을 세우지 않고 끝나길 기다렸다 고른다(같은 결과, 고르는 시점만 최신)
   if (blockMotionBusy(s)) {
     if (p.battleItem && canUseItem(s) && (p.battleItem.effect === 'haste' || s.player.hp < s.player.maxHp * 0.4)) return { type: 'item' };
     if (canUseGear(s)) return { type: 'gear' };

@@ -3,7 +3,7 @@ import { lapRewardMult, lapScale, winHealOf, type ExpeditionState } from '../../
 import { numLine, pct } from '../../data/help/textFormat';
 import type { InfoGroup } from './infoTip';
 
-type LapView = Pick<ExpeditionState, 'lap' | 'victoriesThisLap' | 'acquiredTraits' | 'foodLoot' | 'goldLoot' | 'acquired' | 'gearFinds' | 'petFinds'>;
+type LapView = Pick<ExpeditionState, 'lap' | 'victoriesThisLap' | 'acquiredTraits' | 'foodLoot' | 'goldLoot' | 'acquired' | 'gearFinds' | 'petFinds'> & { branch?: ExpeditionState['branch'] };
 
 /** "이번 바퀴: 승리 3 · 포식 1 · 먹이 4 · 골드 +120" — 0 인 것은 뺀다. 없으면 "이번 바퀴: 얻은 것 없음".
  *  흡수 이름은 종족 설정 absorbActionName(호로 '포식', 사신 '정화 흡수', GDD 222장 7) */
@@ -19,7 +19,7 @@ export function lapGainLine(exp: LapView, foodName: string, goldName: string, ab
     countLap(exp.gearFinds ?? [], lap) > 0 ? `장비 ${countLap(exp.gearFinds ?? [], lap)}` : '',
     countLap(exp.petFinds ?? [], lap) > 0 ? `펫 ${countLap(exp.petFinds ?? [], lap)}` : '',
   ].filter(Boolean);
-  return `이번 바퀴: ${parts.length > 0 ? parts.join(' · ') : '얻은 것 없음'}`;
+  return `${exp.branch ? '이번 모험' : '이번 바퀴'}: ${parts.length > 0 ? parts.join(' · ') : '얻은 것 없음'}`; // 갈래 지도 = 한 판 (C.597)
 }
 
 function countLap(list: { lap: number }[], lap: number): number {

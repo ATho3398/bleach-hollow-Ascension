@@ -1,13 +1,13 @@
 // 카드 배치 단계 (GDD 17-1): 원정을 시작하기 직전, 덱의 지형 타일을 12칸 길에 놓는다. 길 순서가 보이는 두 곳 중 하나(다른 하나는 바퀴 끝 팝업).
 // 엔진 상태는 이 화면이 닫힐 때까지 저장하지 않는다 — 취소하면 이어하던 원정은 그대로 남는다.
-import { beginPlanning, chooseDifficulty, chooseGround, finishPlanning, type ExpeditionState } from '../engine/expedition';
+import { beginPlanning, chooseDifficulty, chooseGround, finishPlanning, pickBranchTiles, type ExpeditionState } from '../engine/expedition';
 import { unlockHintText } from '../engine/unlocks';
 import { difficultyLabels, difficultyText, groundBgId, groundName, type FactionConfig } from '../engine/faction';
 import { clampStreak, difficultyGoldMultiplier, difficultyRewardMultiplier, MAX_DIFFICULTY, recommendedDifficulty, streakEnemyFactor } from '../engine/difficulty';
 import { GROUNDS, type GroundDef } from '../data/grounds';
 import { elementName } from '../data/elements';
 import { getTile, synergyName, tileName } from '../data/tiles';
-import { tileCss } from './bha/expedition';
+import { tileCss, tileIconId } from './bha/expedition';
 import { button, el, icon, mountApp } from './bha/dom';
 import { enableDragScrollY } from './bha/dragScroll';
 import { groundSceneBg, sceneBgEl } from './bha/sceneBg';
@@ -113,12 +113,59 @@ export function lowDepartHp(hpFraction: number | undefined): boolean {
 }
 
 export function planView(root: HTMLElement, faction: FactionConfig, exp: ExpeditionState, tierIndex: number, h: PlanViewHandlers): void {
+  /** 갈래 지도 출발 전 고른 타일 (GDD 6-17 '최대 5개') */
+  const branchPicked: string[] = [...(exp.branch?.picked ?? [])];
+  /** 갈래 지도: 가진 타일 칩(종류별 ×n) — 누를 때마다 하나 더 고르기, 다 고른 종류를 다시 누르면 그 종류 빼기. 최대 picksMax */
+  const branchPickRow = (): HTMLElement => {
+    const max = BALANCE.provisional.branchMap.picksMax;
+    const box = el('div', 'bha-bmappick__box');
+    const head = el('p', 'bha-plan__sub bha-plan__line');
+    const count = el('b', 'bha-num');
+    head.append('이번 모험 타일 — 이벤트 칸을 밟으면 이 중 하나 · 고른 타일 ', count);
+    const row = el('div', 'bha-bmappick');
+    const owned = new Map<string, number>();
+    for (const id of exp.deck) owned.set(id, (owned.get(id) ?? 0) + 1);
+    const chips: HTMLButtonElement[] = [];
+    const paint = () => {
+      count.textContent = `${branchPicked.length}/${max}`;
+      for (const c of chips) {
+        const id = c.dataset.tile!;
+        const n = branchPicked.filter((x) => x === id).length;
+        c.classList.toggle('is-on', n > 0);
+        c.setAttribute('aria-pressed', String(n > 0));
+        c.querySelector('.bha-bmappick__n')!.textContent = n > 0 ? `${n}/${owned.get(id)}` : `×${owned.get(id)}`;
+      }
+    };
+    for (const [id, have] of owned) {
+      const t = getTile(id);
+      const c = el('button', `bha-tilechip bha-tilechip--${tileCss(t.kind)} bha-bmappick__chip`);
+      c.type = 'button';
+      c.dataset.tile = id;
+      c.append(icon(tileIconId(tileCss(t.kind)), 'sm'), el('span', '', tileName(id, faction.id)), el('span', 'bha-bmappick__n bha-num', `×${have}`));
+      c.onclick = () => {
+        const n = branchPicked.filter((x) => x === id).length;
+        if (n >= have || branchPicked.length >= max) {
+          for (let i = branchPicked.length - 1; i >= 0; i--) if (branchPicked[i] === id) branchPicked.splice(i, 1);
+        } else branchPicked.push(id);
+        paint();
+      };
+      chips.push(c);
+      row.append(c);
+    }
+    if (owned.size === 0) row.append(el('span', 'bha-faint', '가진 타일이 없다 — 이벤트 칸은 떠돌이 적'));
+    box.dataset.branchPick = '';
+    box.append(head, row);
+    paint();
+    return box;
+  };
   beginPlanning(exp, h.placeLimit);
   // 첫 진화 전 타일 잠김(GDD 64장 1번)이면 바둑판을 아예 만들지 않는다 (C.170, GDD 100장 #23: 한 줄 안내 + 바로 [출발])
-  const planner = h.tilesLocked ? null : roadPlanner({ exp, tileName: (id) => tileName(id, faction.id), synergyName: (id) => synergyName(id, faction.id), onPlaced: () => paintCount() });
+  // 갈래 지도 (GDD 6-17, C.597): 길 배치판·프리셋 대신 '이번 모험 타일 최대 5개' 고르기 줄 — 이벤트 칸을 밟으면 고른 타일 중 하나
+  const branchMode = !!exp.branch;
+  const planner = h.tilesLocked || branchMode ? null : roadPlanner({ exp, tileName: (id) => tileName(id, faction.id), synergyName: (id) => synergyName(id, faction.id), onPlaced: () => paintCount() });
 
   const title = el('h2', 'bha-plan__title');
-  title.append(icon('i-deck'), '길에 타일 놓기');
+  title.append(icon('i-deck'), branchMode ? '이번 모험 타일 고르기' : '길에 타일 놓기');
 
   // 리디자인 v2 (GDD 183장, S06·S07): 머리 44 = [자유 모험|스토리] · 빈 칸 · [준비|타일 배치] · 도움말 / 왼쪽 = 사냥터 줄 · 난이도 줄 · 설명(고정 높이, 안에서 스크롤 + '▼ 더 있음') · 길 미리보기 /
   // 오른쪽 = 배치 프리셋 판 / 아래 = [출발] 띠(.bha-dock). 타일 배치 탭 = 길(전체 폭 한 줄) + 가진 타일(4열, [출발] 위만 스크롤 + 더 있음)
@@ -240,7 +287,10 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   head.append(onTab && !h.placeOnly ? departTabs('free', (id) => { if (id !== 'free') onTab(id); }) : title, grow, help);
 
   // 체력이 문턱 아래면 [출발] 전에 확인 창 (GDD 193장 2) — 기본 선택 = 그만
-  const depart = () => h.onStart(finishPlanning(exp));
+  const depart = () => {
+    if (branchMode) pickBranchTiles(exp, branchPicked);
+    h.onStart(finishPlanning(exp));
+  };
   const start = button({
     label: '출발', icon: 'i-play', variant: 'primary', size: 'lg', block: true,
     onClick: () => {
@@ -307,7 +357,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     paintCount();
   }
   // 배치 프리셋 (GDD 85장 11번, C.141): 이름 붙여 저장·불러오기·덮어쓰기·이름 바꾸기·삭제 (카드형)
-  const presetEl = h.presets && !h.tilesLocked
+  const presetEl = h.presets && !h.tilesLocked && !branchMode
     ? presetPanel({
       list: h.presets.list,
       save: (name, index) => h.presets!.save(cellsOfPlan(exp), name, index),
@@ -360,7 +410,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   // [준비] 탭 = 왼쪽 사냥터 목록 · 오른쪽 그림 칸(bha-sdg__stage: 그림 · 설명 · ★ · 길 미리보기 · [출발] 줄) (GDD 6-2 v6.216).
   // 첫 진화 전(타일 잠김)은 길 미리보기 자리에 잠김 안내 한 줄 (GDD 6-2 · 64장 1번)
   const info = el('div', 'bha-sdg__info bha-plan__info');
-  info.append(desc, diff, planner ? miniRow : sub);
+  info.append(desc, diff, planner ? miniRow : branchMode && !h.tilesLocked ? branchPickRow() : sub);
   const stage = el('div', 'bha-sdg__stage bha-plan__stage');
   stage.append(gArt, info);
   const prep = el('div', 'bha-plan__prep');

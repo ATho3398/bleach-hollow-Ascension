@@ -12,9 +12,10 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 }
 .bha-dev.is-skin { background: var(--bha-pattern) center / var(--bha-pattern-size), var(--bha-backdrop); } /* 그림 틀: 그림이 껍데기를 대신 */
 .bha-dev.is-skin.is-frame-v2 { background: transparent; } /* frame-v2 (C.557): 그림이 틀 밖까지 이어지고, 그림이 없는 곳은 바깥과 같은 어두운 배경 */
-/* 모든 기기 같은 화면비 (GDD 14-2, C.554·C.557): 기기 틀(844×390)을 한 배율로 화면 가운데에 두고, 남는 위·아래 또는 좌·우는 같은 배율의 기기 몸체(tamago.css 평소 화면)가 채운다.
-   몸체가 끝나는 바깥만 어두운 배경 */
-html, body { background: var(--bha-bg-0); }
+/* 모든 기기 같은 화면비 (GDD 14-2, C.554·C.557·C.598): 기기 틀(844×390)을 한 배율로 화면 가운데에 두고, 남는 위·아래 또는 좌·우는 화면 끝까지
+   같은 배율의 기기 몸체(tamago.css .bha-tama__fill)가 채운다. 브라우저 바닥도 몸체 색(기기 디자인을 입으면 그 그림 몸체 색 --bha-dev-fill, tamago.ts) —
+   주소창이 접히는 순간 등 몸체 층이 못 따라간 틈도 어두운 배경 대신 몸체 색 */
+html, body { background: var(--bha-dev-fill, var(--bha-shell-body)); }
 /* PC 고정 모드 (GDD 17-5): 기준 크기 844×390 을 창 가운데에 두고 --bha-scale 배로 키운다(zoom: 글자·터치 영역도 같이 커짐, transform: scale 아님) */
 .bha-dev.is-pc { zoom: var(--bha-scale, 1); }
 /* 뷰포트·안전 영역 측정용 보이지 않는 틀 (device.ts): inset 0 인 고정 요소 = 지금 보이는 영역 */

@@ -15,7 +15,7 @@ const PB = BALANCE.provisional.physBlocks;
 const normal = getEnemy('test-a');
 let uid = 9000;
 const blk = (traitId: string, family: string | null = 'family-a'): Block => ({ uid: uid++, kind: 'skill', traitId, family });
-const STILL: Partial<CombatParams> = { critChance: 0, enemyCritChance: 0, enemyDamageVariance: 0, startBlocks: 0 }; // C.595: 전투 시작 블록 0 — 빈 바에 놓은 블록을 0칸에서 쓴다(옛 동작)
+const STILL: Partial<CombatParams> = { critChance: 0, enemyCritChance: 0, enemyDamageVariance: 0, startBlocks: 0 }; // C.599: 전투 시작 블록 0 — 빈 바에 놓은 블록을 0칸에서 쓴다(옛 동작)
 const physOf = (id: string): PhysBlock | null => physBlockOf(formAbilitiesOf(getForm(id), zeroStats(), 'atk'));
 const fxOf = (id: string) => abilityEffectsOf(formAbilitiesOf(getForm(id), zeroStats(), 'atk')).effects;
 /** 흡수 6칸 몸 (5단계에 갓 닿은 몸과 같은 칸 수) */

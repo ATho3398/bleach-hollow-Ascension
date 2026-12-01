@@ -1,0 +1,393 @@
+{
+  "tolerancePx": 1,
+  "base": "iPhone 13 가로",
+  "presets": [
+    {
+      "name": "iPhone 13 가로",
+      "viewport": {
+        "width": 750,
+        "height": 342
+      },
+      "dpr": 3,
+      "touch": true
+    },
+    {
+      "name": "iPhone SE 가로",
+      "viewport": {
+        "width": 568,
+        "height": 320
+      },
+      "dpr": 2,
+      "touch": true
+    },
+    {
+      "name": "iPhone 13 세로(돌림)",
+      "viewport": {
+        "width": 390,
+        "height": 664
+      },
+      "dpr": 3,
+      "touch": true
+    },
+    {
+      "name": "Galaxy S9+ 가로",
+      "viewport": {
+        "width": 658,
+        "height": 320
+      },
+      "dpr": 4.5,
+      "touch": true
+    },
+    {
+      "name": "iPad 7 가로",
+      "viewport": {
+        "width": 1080,
+        "height": 810
+      },
+      "dpr": 2,
+      "touch": true
+    },
+    {
+      "name": "PC 1920×1080",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "dpr": 1,
+      "touch": false
+    },
+    {
+      "name": "PC 1366×768",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "dpr": 1,
+      "touch": false
+    }
+  ],
+  "summary": {
+    "방": {
+      "elements": 88,
+      "devices": {
+        "iPhone SE 가로": {
+          "worstPx": 0.1,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 1.4859154069430747,
+          "rotated": false
+        },
+        "iPhone 13 세로(돌림)": {
+          "worstPx": 0.1,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 1.271084286345552,
+          "rotated": true
+        },
+        "Galaxy S9+ 가로": {
+          "worstPx": 0.3,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 1.282674850496388,
+          "rotated": false
+        },
+        "iPad 7 가로": {
+          "worstPx": 0.3,
+          "over": 0,
+          "missing": 0,
+          "extra": 1,
+          "k": 0.7814814240537405,
+          "rotated": false
+        },
+        "PC 1920×1080": {
+          "worstPx": 0.3,
+          "over": 0,
+          "missing": 0,
+          "extra": 1,
+          "k": 1,
+          "rotated": false
+        },
+        "PC 1366×768": {
+          "worstPx": 0.3,
+          "over": 0,
+          "missing": 0,
+          "extra": 1,
+          "k": 1,
+          "rotated": false
+        }
+      }
+    },
+    "알림": {
+      "elements": 94,
+      "devices": {
+        "iPhone SE 가로": {
+          "worstPx": 0.1,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 1.4859154069430747,
+          "rotated": false
+        },
+        "iPhone 13 세로(돌림)": {
+          "worstPx": 0.1,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 1.271084286345552,
+          "rotated": true
+        },
+        "Galaxy S9+ 가로": {
+          "worstPx": 0.3,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 1.282674850496388,
+          "rotated": false
+        },
+        "iPad 7 가로": {
+          "worstPx": 0.3,
+          "over": 0,
+          "missing": 0,
+          "extra": 1,
+          "k": 0.7814814240537405,
+          "rotated": false
+        },
+        "PC 1920×1080": {
+          "worstPx": 0.3,
+          "over": 0,
+          "missing": 0,
+          "extra": 1,
+          "k": 1,
+          "rotated": false
+        },
+        "PC 1366×768": {
+          "worstPx": 0.3,
+          "over": 0,
+          "missing": 0,
+          "extra": 1,
+          "k": 1,
+          "rotated": false
+        }
+      }
+    },
+    "확인 창": {
+      "elements": 86,
+      "devices": {
+        "iPhone SE 가로": {
+          "worstPx": 0.1,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 1.4859154069430747,
+          "rotated": false
+        },
+        "iPhone 13 세로(돌림)": {
+          "worstPx": 0.1,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 1.271084286345552,
+          "rotated": true
+        },
+        "Galaxy S9+ 가로": {
+          "worstPx": 0.3,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 1.282674850496388,
+          "rotated": false
+        },
+        "iPad 7 가로": {
+          "worstPx": 0.3,
+          "over": 0,
+          "missing": 0,
+          "extra": 1,
+          "k": 0.7814814240537405,
+          "rotated": false
+        },
+        "PC 1920×1080": {
+          "worstPx": 0.3,
+          "over": 0,
+          "missing": 0,
+          "extra": 1,
+          "k": 1,
+          "rotated": false
+        },
+        "PC 1366×768": {
+          "worstPx": 0.3,
+          "over": 0,
+          "missing": 0,
+          "extra": 1,
+          "k": 1,
+          "rotated": false
+        }
+      }
+    },
+    "가방": {
+      "elements": 96,
+      "devices": {
+        "iPhone SE 가로": {
+          "worstPx": 0.1,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 1.4859154069430747,
+          "rotated": false
+        },
+        "iPhone 13 세로(돌림)": {
+          "worstPx": 0.1,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 1.271084286345552,
+          "rotated": true
+        },
+        "Galaxy S9+ 가로": {
+          "worstPx": 0.1,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 1.282674850496388,
+          "rotated": false
+        },
+        "iPad 7 가로": {
+          "worstPx": 0.1,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 0.7814814240537405,
+          "rotated": false
+        },
+        "PC 1920×1080": {
+          "worstPx": 0.1,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 1,
+          "rotated": false
+        },
+        "PC 1366×768": {
+          "worstPx": 0.1,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 1,
+          "rotated": false
+        }
+      }
+    },
+    "전투": {
+      "elements": 104,
+      "devices": {
+        "iPhone SE 가로": {
+          "worstPx": 0.1,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 1.4859154069430747,
+          "rotated": false
+        },
+        "iPhone 13 세로(돌림)": {
+          "worstPx": 0.1,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 1.271084286345552,
+          "rotated": true
+        },
+        "Galaxy S9+ 가로": {
+          "worstPx": 0.1,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 1.282674850496388,
+          "rotated": false
+        },
+        "iPad 7 가로": {
+          "worstPx": 0.1,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 0.7814814240537405,
+          "rotated": false
+        },
+        "PC 1920×1080": {
+          "worstPx": 0.1,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 1,
+          "rotated": false
+        },
+        "PC 1366×768": {
+          "worstPx": 0.1,
+          "over": 0,
+          "missing": 0,
+          "extra": 0,
+          "k": 1,
+          "rotated": false
+        }
+      }
+    }
+  },
+  "fails": [
+    {
+      "scene": "방",
+      "device": "iPad 7 가로",
+      "key": "(기준에 없는 요소 1개)",
+      "diff": "extra"
+    },
+    {
+      "scene": "방",
+      "device": "PC 1920×1080",
+      "key": "(기준에 없는 요소 1개)",
+      "diff": "extra"
+    },
+    {
+      "scene": "방",
+      "device": "PC 1366×768",
+      "key": "(기준에 없는 요소 1개)",
+      "diff": "extra"
+    },
+    {
+      "scene": "알림",
+      "device": "iPad 7 가로",
+      "key": "(기준에 없는 요소 1개)",
+      "diff": "extra"
+    },
+    {
+      "scene": "알림",
+      "device": "PC 1920×1080",
+      "key": "(기준에 없는 요소 1개)",
+      "diff": "extra"
+    },
+    {
+      "scene": "알림",
+      "device": "PC 1366×768",
+      "key": "(기준에 없는 요소 1개)",
+      "diff": "extra"
+    },
+    {
+      "scene": "확인 창",
+      "device": "iPad 7 가로",
+      "key": "(기준에 없는 요소 1개)",
+      "diff": "extra"
+    },
+    {
+      "scene": "확인 창",
+      "device": "PC 1920×1080",
+      "key": "(기준에 없는 요소 1개)",
+      "diff": "extra"
+    },
+    {
+      "scene": "확인 창",
+      "device": "PC 1366×768",
+      "key": "(기준에 없는 요소 1개)",
+      "diff": "extra"
+    }
+  ],
+  "failCount": 9
+}

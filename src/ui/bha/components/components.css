@@ -262,7 +262,7 @@
 .bha-toast:where(:not(.bha-v2 *)) { /* .bha-v2 화면은 .bha-toasts 안 v2 .bha-toast */
   /* v2 노란 알림 (GDD 183장 · PROMPT 5절 8, C.296 공용화): 글 길이만큼 짧은 띠(높이 30, 최대 LCD −96px) · 34px 간격으로 위에서 아래로 · 누름 통과 */
   position: fixed; z-index: var(--bha-z-toast);
-  top: calc(env(safe-area-inset-top, 0px) + var(--bha-sp-1)); left: 50%;
+  top: var(--bha-sp-1); left: 50%; /* LCD 안 좌표만 — 안전 영역은 기기 맞춤에서 (GDD 14-2 v6.300 ③, C.598) */
   width: max-content; max-width: calc(100% - 96px); height: 30px; box-sizing: border-box;
   margin-top: calc(var(--toast-i, 0) * 34px);
   display: flex; align-items: center; gap: var(--bha-sp-2);
@@ -655,7 +655,7 @@ button.bha-slot:active { transform: scale(0.98); }
   position: sticky; bottom: 0; z-index: var(--bha-z-sticky);
   display: flex; flex-direction: column; gap: 6px;
   margin: 0 calc(-1 * var(--bha-gutter));
-  padding: 10px max(var(--bha-gutter), env(safe-area-inset-right, 0px)) 8px max(var(--bha-gutter), env(safe-area-inset-left, 0px));
+  padding: 10px var(--bha-gutter) 8px var(--bha-gutter); /* LCD 안: 안전 영역 없음 (C.598) */
   margin-top: auto;
   background: var(--bha-bg-0); box-shadow: inset 0 1px 0 var(--bha-line-1); /* v2: 그라데이션 없음 */
 }
@@ -714,7 +714,7 @@ button.bha-slot:active { transform: scale(0.98); }
 .bha-sheet {
   position: absolute; z-index: var(--bha-z-modal); left: 0; right: 0; bottom: 0;
   display: flex; flex-direction: column; gap: 12px;
-  padding: 18px max(var(--bha-gutter), env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(var(--bha-gutter), env(safe-area-inset-left, 0px));
+  padding: 18px var(--bha-gutter) 16px var(--bha-gutter); /* LCD 안: 안전 영역 없음 (C.598) */
   border-top: 1px solid var(--bha-line-2); border-radius: var(--bha-r-lg) var(--bha-r-lg) 0 0;
   background: var(--bha-pattern) center / var(--bha-pattern-size), var(--bha-bg-1);
   box-shadow: 0 -12px 40px rgb(0 0 0 / .7);

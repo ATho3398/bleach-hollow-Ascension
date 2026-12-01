@@ -1317,7 +1317,7 @@ export function scaled(level: AttackFxLevel, unit: number): AttackFxLevel {
 
 /** 몸동작 실제 재생 배율 (GDD 7절 v6.167, C.519): cue.pace(실제 길이 ÷ 기준 길이)의 하한 1배 — 긴 동작만 빠르게 줄이고 짧은 동작은 1배(남는 시간 = 기본 대기 동작). 엔진 blockHitDelayOf 의 몸 몫 ÷ max(1, 배율)과 같은 규칙 */
 export function bodyPace(pace: number | undefined): number {
-  // 블록 시간줄 = 모션이 기준 길이를 꽉 채운다 (GDD 7절 v6.295, C.595 — 옛 v6.167 '하한 1배·남는 시간 기본 대기' 폐기): 짧은 동작은 느리게(배율 < 1)
+  // 블록 시간줄 = 모션이 기준 길이를 꽉 채운다 (GDD 7절 v6.295, C.599 — 옛 v6.167 '하한 1배·남는 시간 기본 대기' 폐기): 짧은 동작은 느리게(배율 < 1)
   return pace && pace > 0 ? pace : 1;
 }
 

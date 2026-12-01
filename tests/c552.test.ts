@@ -70,7 +70,7 @@ describe('C.552 블록 모션 기준 길이 = 진화 단계별 (GDD 7절 v6.226)
     }
   });
 
-  it('나머지 규칙: 타격 = 원래 비율 × 기준 길이(빠른 몸은 줄이고 느린 몸은 늘림 — C.595, 옛 느린 몸 1배), 피해 = 몸 타격 ÷ 배율', () => {
+  it('나머지 규칙: 타격 = 원래 비율 × 기준 길이(빠른 몸은 줄이고 느린 몸은 늘림 — C.599, 옛 느린 몸 1배), 피해 = 몸 타격 ÷ 배율', () => {
     for (const [tier, ascended, len] of TABLE) {
       const motion: MotionParams = { ...M, tier, ascended, blockBy: { 'f:1': { total: 1.8, hit: 0.6 }, 'f:2': { total: 0.5, hit: 0.2 } } };
       const p = { motion, hitDelay: { basic: 0.3, block: 0.3, enemy: 0.3, heavy: 0.3, counter: 0.3, blockBy: { 'f:1': 0.6, 'f:2': 0.2 } } };
@@ -80,7 +80,7 @@ describe('C.552 블록 모션 기준 길이 = 진화 단계별 (GDD 7절 v6.226)
       expect(fast.hit / fast.total).toBeCloseTo(0.6 / 1.8, 9); // 타격 비율 그대로
       expect(blockHitDelayOf(p, 'f:1', 1)).toBeCloseTo(0.6 / (1.8 / len), 9);
       const slow = blockMotionOf(p, 'f:2', 2)!;
-      expect(slow.total).toBeCloseTo(len, 9); // 줄 길이 = 기준 길이 — 모션이 꽉 채운다 (C.595)
+      expect(slow.total).toBeCloseTo(len, 9); // 줄 길이 = 기준 길이 — 모션이 꽉 채운다 (C.599)
       expect(slow.hit / slow.total).toBeCloseTo(0.2 / 0.5, 9); // 느린 몸도 타격 비율 그대로 (옛 C.519: 0.2 그대로)
       expect(blockHitDelayOf(p, 'f:2', 2)).toBeCloseTo(0.2 / (0.5 / len), 9);
     }

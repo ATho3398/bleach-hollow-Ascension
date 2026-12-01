@@ -37,8 +37,8 @@
   --bha-r-sm:6px; --bha-r-lg:10px; --bha-r-pill:999px;
   /* 글자 */
   --bha-fs-xs:12px; --bha-fs-sm:13px; --bha-fs-md:14px; --bha-fs-lg:16px; --bha-fs-xl:18px;
-  --bha-font-display:"BHA Display","Hahmlet","Noto Serif KR","Apple SD Gothic Neo",serif; /* 핸드오프 값 'Noto Serif KR' → 프로젝트에 들어 있는 글꼴(오프라인, tokens.css 와 같은 목록)을 앞에 둔다 */
-  --bha-font-body:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  --bha-font-display:"BHA Display","Pretendard Variable",serif; /* 게임이 싣는 글꼴만 — tokens.css 와 같은 목록 (GDD 14-2 v6.300 ②, C.598) */
+  --bha-font-body:"Pretendard Variable",sans-serif;
   /* 모션 */
   --bha-t-fast:120ms; --bha-t-base:180ms; --bha-t-slow:280ms; --bha-t-gauge:600ms; --bha-t-spawn:240ms; --bha-t-pulse:1200ms;
   --bha-ease:cubic-bezier(.2,.7,.2,1);
@@ -211,7 +211,7 @@
 .bha-root .bha-block.is-locked{filter:grayscale(.8) brightness(.55);cursor:not-allowed}
 .bha-root .bha-block.is-selected{outline:2px solid var(--bha-text-1);outline-offset:2px}
 .bha-root .bha-block.is-pressed{transform:translateY(2px) scale(.96);box-shadow:inset 0 2px 3px rgba(0,0,0,.35)}
-/* 줄 선 블록 (GDD 7절 v6.295, C.595): 왼쪽 위 줄 순서 숫자 + 살짝 눌린 모습 — 앞 블록 시간줄이 끝나면 차례대로 쓰인다 */
+/* 줄 선 블록 (GDD 7절 v6.295, C.599): 왼쪽 위 줄 순서 숫자 + 살짝 눌린 모습 — 앞 블록 시간줄이 끝나면 차례대로 쓰인다 */
 .bha-root .bha-block.is-queued{filter:brightness(.82)}
 .bha-root .bha-block__queue{position:absolute;top:-1px;left:-1px;z-index:4;min-width:16px;height:16px;padding:0 3px;border-radius:var(--bha-r-pill);background:var(--bha-accent);color:var(--bha-bg-0);font-size:var(--bha-fs-xs);font-weight:700;line-height:16px;text-align:center;pointer-events:none}
 .bha-root .bha-chain{position:relative;display:grid;gap:5px;padding:2px;margin:-3px;border:2px solid var(--bha-rare);border-radius:8px;box-shadow:0 0 8px rgba(224,196,110,.35)}

@@ -19,6 +19,7 @@
     "fx": "node scripts/pixelfx/fx.mjs",
     "fx:fetch": "node scripts/pixelfx/fetch.mjs",
     "ui-audit": "node scripts/ui-audit/audit.cjs",
+    "ui-audit:devices": "node scripts/ui-audit/devices.cjs",
     "ai-playtest": "vite-node scripts/ai-tools/playtest.ts --",
     "ai-review": "vite-node scripts/ai-tools/review.ts --"
   },

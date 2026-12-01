@@ -164,8 +164,15 @@ html.bha-tama-on, html.bha-tama-on body, html.bha-tama-on .bha-dev, html.bha-tam
 /* 평소 화면 (GDD 31장 4, 14-2 C.557): 다마고치 모드가 아니면 몸체 층에서 앞면 그림·그림 위 버튼·몸체만 남긴다.
    기기 틀(844×390 × 배율) 바깥 남는 곳은 다마고치 모드와 같은 배율·자리의 몸체가 채우고, 몸체가 끝나는 바깥만 어두운 배경 (device.css).
    기본형 몸체는 기기 틀과 이어지게 평소 몸체 색(--bha-shell-*), 누르지 않는다 */
-.bha-dev:not(.is-tama) .bha-tama > :not(.bha-tama__art):not(.bha-tama__hit):not(.bha-tama__body) { display: none; }
+.bha-dev:not(.is-tama) .bha-tama > :not(.bha-tama__art):not(.bha-tama__hit):not(.bha-tama__body):not(.bha-tama__fill) { display: none; }
 .bha-dev:not(.is-tama) .bha-tama__body { pointer-events: none; background: var(--bha-shell-body); border-color: var(--bha-shell-line); }
+/* 화면 끝까지 몸체 (GDD 14-2 v6.300, C.598): 몸체 둘레 바깥도 브라우저 화면 끝까지 같은 몸체로 — 어두운 바깥 배경이 보이지 않는다.
+   자리 = 브라우저 화면 전체를 기기 안 좌표로(tamago.ts place, viewportLocalRect), 기기 틀(LCD·버튼)의 배율·자리는 그대로.
+   기본형 = 몸체 색 그대로 이어 깔기(둘레 테두리 없이 한 판), 기기 디자인 = 그림에서 몸체 재질만 있는 조각을 뒤집어 붙인 판을 그림과 같은 배율로 반복 + 그 조각 색 */
+.bha-tama__fill { position: absolute; z-index: -2; pointer-events: none; background: var(--bha-shell-body); }
+.bha-dev.is-tama .bha-tama__fill { display: none; }
+.bha-dev:not(.is-tama) .bha-tama__body { border-color: transparent; box-shadow: none; }
+.bha-dev.has-tama-art .bha-tama__fill { background: var(--tama-fill-tile, none) 0 0 / var(--tama-fill-size, auto) repeat, var(--tama-fill-color, var(--bha-shell-body)); }
 
 /* [디자인] 고르기 큰 창 (GDD 47장 2번): 기기 바깥, 브라우저 화면 전체 위. 창 = 화면의 약 90%, 카드마다 기기 앞면 큰 그림 */
 .bha-designs { padding: 5dvh 5vw; }
