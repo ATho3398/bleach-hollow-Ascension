@@ -19,7 +19,7 @@ describe('지도 그림 좌표', () => {
   });
 });
 
-describe('다듬기 (C.599 마스터AT)', () => {
+describe('다듬기 (C.600 마스터AT)', () => {
   it('지도·타일 칩 줄: 넘친 쪽 끝 흐리게(edgeCue) · 지도는 지금 칸이 가운데 · 칩 단위로 멈춤', () => {
     const b = src('src/ui/bha/branchMap.ts');
     expect(b).toContain('edgeCue(box)');

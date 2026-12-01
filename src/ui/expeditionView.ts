@@ -611,7 +611,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     if (exp.phase === 'nest-choice') sheetBox.replaceChildren(...nestSheet());
     else if (exp.phase === 'event') sheetBox.replaceChildren(...eventSheet());
     else if (mapOpen) {
-      // 이미 지도 창이 떠 있으면(자동 진행·다시 그리기) 튀어나오는 애니를 다시 하지 않는다 — 반쯤 투명한 틈에 뒤 화면이 비치지 않게 (C.599)
+      // 이미 지도 창이 떠 있으면(자동 진행·다시 그리기) 튀어나오는 애니를 다시 하지 않는다 — 반쯤 투명한 틈에 뒤 화면이 비치지 않게 (C.600)
       const steady = !!sheetBox.querySelector('.bha-bmapsheet');
       const parts = mapSheet();
       if (steady) parts[1]!.classList.add('is-steady');
