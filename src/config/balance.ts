@@ -24,7 +24,9 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 192; // C.595 (GDD 7절 v6.295 전투 시작 블록 3개 · 블록 시간줄 · 연속 사용 줄, 사용자 2026-12-01 — provisional): combat.startBlocks 3 · combat.useQueue true 신설. 블록 몸동작 배율 하한 1배(v6.167) 폐기 — 수치 그대로, 전투 시간·승률은 dev-log C.595 전후 비교
+export const BALANCE_VERSION = 194; // C.595 (GDD 7절 v6.295 전투 시작 블록 3개 · 블록 시간줄 · 연속 사용 줄, 사용자 2026-12-01 — provisional): combat.startBlocks 3 · combat.useQueue true 신설. 블록 몸동작 배율 하한 1배(v6.167) 폐기 — 수치 그대로, 전투 시간·승률은 dev-log C.595 전후 비교
+// 이전: BALANCE_VERSION = 193; // C.593 (GDD 6-17 갈래 지도 2단계 — 모험 연결, 마스터 추천안 provisional): provisional.branchMap.stepsPerNode 3(칸 하나 = 걸음 3) · picksMax 5(출발 전 타일) · itemCharges 3(소모품 한 판 3번, 휴식 칸 +1). 지금 게임 모험은 그대로(화면 연결 전)
+// 이전: BALANCE_VERSION = 192; // C.592 (GDD 6-17 v6.294 갈래 지도 1단계 — 생성 엔진, 마스터 추천안 provisional): provisional.branchMap 신설(10층·7줄·길 6·층당 2~4·확률 전투 45·이벤트 22·강적 12·휴식 12·보물 9·강적/휴식 4층부터·고정 층 1 전투·5 보물·마지막 휴식·길마다 전투 2~7·시드 재시도 500). 게임 수치 그대로(아직 모험에 안 붙음)
 // 이전: BALANCE_VERSION = 191; // C.591 (GDD 5-3 v6.293 상점 먹이 = 눅눅한 건빵만, 사용자 2026-12-01): shop.goldPrices 에서 food-scrap 12·food-basic 35·food-hearty 60 삭제(건빵 20 그대로) · sell.prices 에 식은 죽 6·주먹밥 17·군고구마 30(옛 산 값 절반, 팔기 값 그대로) · 가드 basicFoodPerRunGuard [2, 5] → snackFoodPerRunGuard [3.5, 8.75](같은 골드 구간을 건빵 수로)
 // 이전: BALANCE_VERSION = 190; // C.590 (GDD 8-7 v6.284·v6.285 흙 = 느리지만 안 지는 — 사용자 2026-12-01 "평균 1분이면, 한 1분 10초정도여야지 …" · "좀 못깨도 더 빨리깨는 다른속성할 지, 좀 오래걸려도 클리어는 더 잘되는 흙을 할 지 선택이 되게", provisional): 처치 시간 같은 타입 물·불·뇌 대비 +0~15%(평균·p90) · 시간당 클리어 ±10% — 되갚기 0.85 → 1.2·문턱 20% → 8% · 반석 perShield 0.021 → 0.006(기울기 6 → 16)·perSpawn 0.04 → 0.03 · 에스카라바호 basicBonus 0.2 → 0.06(기울기 4.5 → 15) · 무랄라 endMult 6 → 4.5 · 태산압정 extra 0.3 → 0.2·체인당 방어막 4% → 3% · 토르투가 reflect 0.6 → 0.45·체인당 방어막 7% → 4.5%(해방 기울기 → 9.9/3−1) · 지각 파열 경직 0.4 → 0.2초·배율 물리 반석 ×0.1·에스카라바호 ×0.3·혼합 ×1(특수 ×2 그대로)
 // 이전: BALANCE_VERSION = 189; // C.589 (GDD 6-16 v6.289 — provisional): specialDungeon.daily.gearMat.materials 신설(장비 재료 던전 = 제련석 + 재료 22종 무작위 2·3·5·7개)
@@ -1028,6 +1030,30 @@ export const BALANCE = {
       /** 점검 도구(analysis.ts, npm run balance)의 무작위 분포 샘플 */
       analysis: { samples: 6000, seed: 20261020 }, // C.136: 4000 → 6000 (막기·회복 속성 특성 삭제로 무작위 장착 표본이 바뀌어 드문 h4:fusion:fire+thunder 가 4000 표본에 안 뽑힘 — 점검 도구 표본 수)
     },
+    // ── 갈래 지도 (GDD 6-17 v6.294, 사용자 2026-12-01 "길은, 모험 진행방향에 맞게, 우에서 좌로 가도록 맵도 디자인해" — 마스터 추천안 provisional) ──
+    // 생성 규칙 기본값. 사냥터마다 grounds.json 의 branchMap 칸으로 덮어쓸 수 있다(지역 데이터 — 엔진은 사냥터 id 로 분기하지 않음)
+    branchMap: {
+      /** 층 수(보스 앞까지) · 격자 줄 수 · 출발→보스 길 수 */
+      floors: 10,
+      rows: 7,
+      paths: 6,
+      /** 한 층 칸 수 범위 (겹친 칸을 합친 뒤) */
+      perFloor: [2, 4] as [number, number],
+      /** 칸 종류 확률(%) — 고정 층 밖 */
+      weights: { battle: 45, event: 22, elite: 12, rest: 12, treasure: 9 } as Record<string, number>,
+      /** 강적·휴식이 나올 수 있는 첫 층 */
+      eliteRestFrom: 4,
+      /** 고정 층: 1층 = 전투 · 5층 = 보물 · 보스 바로 앞 층(= floors) = 휴식. 키 'last' = floors */
+      fixed: { '1': 'battle', '5': 'treasure', last: 'rest' } as Record<string, string>,
+      /** 출발 → 보스 어느 길이든 전투 칸 수 범위 (검사) */
+      battlesPerPath: [2, 7] as [number, number],
+      /** 검사 실패면 시드 +1 로 다시 — 이만큼 넘게 실패하면 오류 */
+      maxAttempts: 500,
+      /** 모험 연결 (C.593): 칸 하나 = 걸음 n(진화 걸음·배고픔·시간 — 옛 바퀴 12칸 × 2~4바퀴 ≈ 지도 11칸 × 3) · 출발 전 고르는 타일 최대 · 소모품 한 판 횟수(휴식 칸 +1, 최대 같음) */
+      stepsPerNode: 3,
+      picksMax: 5,
+      itemCharges: 3,
+    },
     // ── 원정 루프(P2) 임시값. 기획서 2-1·6·7장에 수치가 없는 것 ──
     expedition: {
       /** 이어 하기 시한 (GDD 192장 1, C.311 provisional): 원정 중 게임을 나간 뒤(마지막 중간 저장·백그라운드 진입 시각) 이만큼(분) 넘게 지나 돌아오면 이어 하지 않고
@@ -1380,7 +1406,7 @@ export const BALANCE = {
       hpAttackScale: 3.48,
       /** 전투 시간 배율 (GDD 62장, C.118 — 사용자 "한 전투 시간 자체를 반정도로 줄이고 속도는 고정"): 적·내·졸개 최대 체력에 곱한다. 0.5 = 처치 시간 약 절반.
        *  내 공격·적 공격·지속 피해·회복(최대 체력 비율)·보호막(최대 체력 비율)이 모두 체력 대비 2배가 되는 것과 같아 승률 구조는 유지된다. 화면 틱 속도(1배)는 그대로 */
-      hpScale: 0.35, // C.306 (GDD 193장 1·62장): 0.5 → 0.35 — 1단계 새 몸 ★1 일반(사람형 봇) 21.8초·손 안 대면 51초 → 약 16초·36초 (적 체력 = hpInAttacks × 3.48 × 0.35 ≈ 1.2 회분)
+      hpScale: 0.44, // C.595 (GDD 7절 v6.295 전투 시작 블록 3개): 0.35 → 0.44 — 시작 블록 3개가 첫 몇 초 피해를 앞당겨 1단계 일반 승리 17.4 → 12.7초(가드 15~35 밖)였다. 시작 몫(약 4.7초분)을 빼고 같은 길이가 되게 ×1.27. C.306 (GDD 193장 1·62장): 0.5 → 0.35 — 1단계 새 몸 ★1 일반(사람형 봇) 21.8초·손 안 대면 51초 → 약 16초·36초 (적 체력 = hpInAttacks × 3.48 × 0.35 ≈ 1.2 회분)
       /** 적 기본 공격 피해 배율 (C.306, GDD 193장 1, provisional): 전투가 짧아진 만큼(체력 ×0.7) 적 기본 공격 한 대에 적 등급별로 곱한다(보스·등급전·탑 적은 elite). 강공격·반격·졸개는 그대로(105장 수정 5 약 20% 유지).
        *  일반 1.2 = 새 몸 ★1 일반 한 판 피해가 전의 약 0.85 배(사용자 '체력 절반' 완화, 1단계 ★1 2바퀴 완주 25~70% 가드 안), 강적 1.5 = 짧아진 판에서도(1.4·1.45 는 다른 계열 2칸 강적 85.x%) 강적 60~85%·보스 ★2 50~70%·탑 강적 층 가드 유지(사람형 봇은 강공격을 다 막아 평타 피해만 먹힌다) */
       attackScale: { normal: 1.2, elite: 1.5 } as Record<string, number>,

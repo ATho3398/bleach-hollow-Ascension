@@ -3,8 +3,8 @@ import { getTrait } from '../../data/traits';
 import { elementCounts, statAbsorbOnly, type BuildState } from '../absorb';
 import { playCombatBot } from '../combat';
 import {
-  advance, chooseAbsorb, chooseContinue, chooseDraft, chooseRelease, chooseReturn, finishBattle, finishRest, goldAvailable, placeTile, resolveEvent, startBattle,
-  type ExpeditionState,
+  advance, branchChoices, branchMapOf, chooseAbsorb, chooseContinue, chooseDraft, chooseRelease, chooseReturn, enterBranchNode, finishBattle, finishRest, goldAvailable, pickBranchTiles,
+  placeTile, resolveEvent, startBattle, type ExpeditionState,
 } from './expedition';
 import { getTile } from '../../data/tiles';
 import { BALANCE } from '../../config/balance';
@@ -27,6 +27,18 @@ export interface AutoOptions {
   absorbWanted?: (exp: ExpeditionState) => boolean;
   /** 둥지 칸에 닿을 때마다(바퀴를 마칠 때) 부른다 — 바퀴별 완주·끝 체력을 재는 점검용 (GDD 134장 5) */
   onLapEnd?: (exp: ExpeditionState) => void;
+}
+
+/** 갈래 지도 길 고르기 규칙 (GDD 6-17 ⑥ '체력 낮으면 휴식, 여유 있으면 강적·보물'): 체력 < low → 휴식 > 이벤트 > 보물 > 전투 > 강적,
+ *  체력 ≥ high → 강적 > 보물 > 이벤트 > 전투 > 휴식, 그 사이 → 보물 > 이벤트 > 전투 > 휴식 > 강적. 같은 점수면 앞(줄 위쪽) 칸 */
+export const BOT_BRANCH = { low: 0.4, high: 0.7 } as const;
+export function botBranchPick(exp: ExpeditionState, choices: readonly string[]): string {
+  const m = branchMapOf(exp)!;
+  const hp = exp.hpFraction ?? 1;
+  const order = hp < BOT_BRANCH.low ? ['rest', 'event', 'treasure', 'battle', 'elite', 'boss']
+    : hp >= BOT_BRANCH.high ? ['elite', 'treasure', 'event', 'battle', 'rest', 'boss']
+      : ['treasure', 'event', 'battle', 'rest', 'elite', 'boss'];
+  return [...choices].sort((a, b) => order.indexOf(m.nodes[a]!.kind) - order.indexOf(m.nodes[b]!.kind))[0]!;
 }
 
 const KIND_SCORE = { skill: 3, passive: 2, part: 1 } as const;
@@ -108,7 +120,14 @@ export function botEvent(exp: ExpeditionState): void {
 
 export function playExpedition(exp: ExpeditionState, opt: AutoOptions): ExpeditionState {
   for (let guard = 0; exp.phase !== 'ended' && guard < 10000; guard++) {
-    if (exp.phase === 'moving') {
+    if (exp.phase === 'moving' && exp.branch) {
+      // 갈래 지도 (GDD 6-17): 출발 전 타일 = 가진 타일 앞에서 최대 5개, 자동 모드면 엔진이 무작위로, 아니면 봇 길 고르기 규칙
+      if (exp.branch.at === null && exp.branch.picked.length === 0 && opt.place !== false) pickBranchTiles(exp, exp.deck.slice(0, BALANCE.provisional.branchMap.picksMax));
+      const choices = branchChoices(exp);
+      if (exp.branch.auto || choices.length === 0) {
+        if (advance(exp) === null && exp.phase === 'moving') break; // 더 갈 곳이 없다(보스에게 졌는데 끝나지 않은 것 등 — 방어)
+      } else enterBranchNode(exp, botBranchPick(exp, choices));
+    } else if (exp.phase === 'moving') {
       if (opt.place !== false) placeAll(exp);
       advance(exp);
     } else if (exp.phase === 'battle') {
@@ -127,7 +146,11 @@ export function playExpedition(exp: ExpeditionState, opt: AutoOptions): Expediti
       } else chooseRelease(exp);
     } else if (exp.phase === 'rest') finishRest(exp);
     else if (exp.phase === 'event') botEvent(exp);
-    else if (exp.phase === 'nest-choice') {
+    else if (exp.phase === 'nest-choice' && exp.branch) {
+      // 갈래 지도 휴식 칸 창: 체력이 기준 아래면 귀환, 아니면 계속 (바퀴 기준 returnAfterLap 은 지도에서 안 씀)
+      if (opt.minContinueHp !== undefined && (exp.hpFraction ?? 1) < opt.minContinueHp) chooseReturn(exp);
+      else chooseContinue(exp);
+    } else if (exp.phase === 'nest-choice') {
       opt.onLapEnd?.(exp);
       if (opt.place !== false) placeAll(exp);
       if (opt.place !== false && exp.lap < opt.returnAfterLap) botDraft(exp); // 귀환해도 임시 타일은 사라질 뿐이라 먼저 고른다
