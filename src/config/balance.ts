@@ -663,7 +663,7 @@ export const BALANCE = {
         normal: { blockPower: 0.06 },
         water: { critChance: 0.08 },
         fire: { ignoreDefense: 0.08 }, // C.97 (GDD 45장 3번): 화상 → '작열' 방어·정신력 8% 무시 (블록·평타)
-        earth: { thornsReturn: 1.2, thornsThreshold: 0.08 }, // 되갚기: C.584 되돌림 0.6 → 0.85 · C.590(v6.284·v6.285, 3단계 강적 처치 +15.4% · 일반 시간당 클리어 −10%↓ → 범위 안) 0.85 → 1.2 · 문턱 최대 체력 20% → 8%(짧은 판에서도 터지게)
+        earth: { thornsReturn: 1.7, thornsThreshold: 0.035 }, // 되갚기: C.596(GDD 7절 v6.295 시작 블록·줄 — 3단계 일반 처치 +14.5%·4단계 물리 강적 +16.4% → 범위 안) 1.2 → 1.7 · 문턱 0.08 → 0.035 · C.584 되돌림 0.6 → 0.85 · C.590(v6.284·v6.285, 3단계 강적 처치 +15.4% · 일반 시간당 클리어 −10%↓ → 범위 안) 0.85 → 1.2 · 문턱 최대 체력 20% → 8%(짧은 판에서도 터지게)
         thunder: { doubleHitChance: 0.12 },
         blood: { bloodlustMax: 0.2, bloodlustFullAt: 0.3 },
         poison: { corrodePer: 0.02, corrodeEverySeconds: 10, corrodeMax: 0.1 },
@@ -844,9 +844,9 @@ export const BALANCE = {
         },
         /** 사신 반석: 평타 간격 ×slow(slowCut = 1 − slow, 둘이 같아야), 흙 블록 생길 때 방어막 +perSpawn(상한 cap), 방어막 1%당 평타 +perShield, 흙 블록 → 방어막 체인 수×cutPerChain 삭제. 만해 = 막은 피해 × storedMult 를 끝날 때 */
         't4:earth:physical': {
-          shinigami: { slow: 1.15, slowCut: -0.15, perSpawn: 0.03, cap: 0.3, perShield: 0.006, cutPerChain: 0.05, storedMult: 1.4, perShieldGrow: 16, ...EARTH_QUAKE, quakeMult: 0.1 }, // C.584 perShield 0.015 → 0.021·storedMult 1 → 1.4 + 지각 파열 · C.590(v6.284·v6.285): perShield 0.021 → 0.006·perShieldGrow 6 → 16(다 키운 값 0.102 그대로) · perSpawn 0.04 → 0.03 · 지각 파열 ×0.1 (모양 넓이 −12% = 목표 미달 경고, scripts/lib/evoProfile EVO_PROFILE_KNOWN)
+          shinigami: { slow: 1.15, slowCut: -0.15, perSpawn: 0.03, cap: 0.3, perShield: 0.005, cutPerChain: 0.05, storedMult: 1.4, perShieldGrow: 16, ...EARTH_QUAKE, quakeMult: 0.1 }, // C.584 perShield 0.015 → 0.021·storedMult 1 → 1.4 + 지각 파열 · C.590(v6.284·v6.285): perShield 0.021 → 0.006·perShieldGrow 6 → 16(다 키운 값 0.102 그대로) · perSpawn 0.04 → 0.03 · 지각 파열 ×0.1 (모양 넓이 −12% = 목표 미달 경고, scripts/lib/evoProfile EVO_PROFILE_KNOWN)
           /** 호로 에스카라바호 (C.503, evo-picks 그대로): 전투 시작 보호막 최대 체력 shield, 있는 동안 평타 +basicBonus, 깨지면 regrow 초 뒤 다시(평타마다 cut 초 당김). 레스렉시온 = 보호막 20%(시작 때 남아 있으면 20% 로 채움)·깨질 때 깨진 양만큼 적에게 */
-          hollow: { shield: 0.2, basicBonus: 0.06, regrow: 12, cut: 0.5, bonusGrow: 15, breakMult: 1.4, ...EARTH_QUAKE, quakeMult: 0.3, release: { shield: 0.28 } }, // C.528 bonusGrow 5.5 → 9 · C.530 → 6.5 · C.584 basicBonus 0.15 → 0.2·bonusGrow 4.5·레스렉시온 갑각 반격 ×1.4(breakMult) + 지각 파열 · C.590(v6.284·v6.285): basicBonus 0.2 → 0.06 · bonusGrow 4.5 → 15(다 키운 값 0.96 — 노력 곡선 유지) · 지각 파열 ×0.3
+          hollow: { shield: 0.2, basicBonus: 0.05, regrow: 12, cut: 0.5, bonusGrow: 15, breakMult: 1.4, ...EARTH_QUAKE, quakeMult: 0.3, release: { shield: 0.28 } }, // C.528 bonusGrow 5.5 → 9 · C.530 → 6.5 · C.584 basicBonus 0.15 → 0.2·bonusGrow 4.5·레스렉시온 갑각 반격 ×1.4(breakMult) + 지각 파열 · C.590(v6.284·v6.285): basicBonus 0.2 → 0.06 · bonusGrow 4.5 → 15(다 키운 값 0.96 — 노력 곡선 유지) · 지각 파열 ×0.3
         },
         /** 사신 섬뢰각: 뇌 블록 → 다음 평타 체인 수×perChain 대 분신(같은 피해). 만해 = ×5 */
         't4:thunder:physical': {
@@ -877,9 +877,9 @@ export const BALANCE = {
         't4:normal:special': { shinigami: { chainMax: 4, x4: 1.4, x5: 1.8, made: 1, release: { chainMax: 5, made: 2 } } },
         /** 사신 만리장 (C.514, 2차): 흙 3체인 묶음이 hardSeconds 초면 굳음 → 쓰면 피해 +hardBonus(×1.4) + 방어막 최대 체력 hardShield(합 상한도 같은 값). 만해 = 1초·×1.7·18% */
         't4:earth:special': {
-          shinigami: { hardSeconds: 2, hardBonus: 0.6, hardShield: 0.12, ...EARTH_QUAKE, release: { hardSeconds: 1, hardBonus: 1.05, hardShield: 0.18 } }, // C.584 흙 강화: 굳음 ×1.4 → ×1.6 · 만해 ×1.7 → ×2.05 (+50%) + 지각 파열
+          shinigami: { hardSeconds: 2, hardBonus: 0.5, hardShield: 0.12, ...EARTH_QUAKE, release: { hardSeconds: 1, hardBonus: 1.05, hardShield: 0.18 } }, // C.584 흙 강화: 굳음 ×1.4 → ×1.6 · 만해 ×1.7 → ×2.05 (+50%) + 지각 파열
           /** 호로 무랄라 (C.515): 블록 → 방어막 1·2·3체인 s1/s2/s3(shieldSeconds 초), 끝까지 남은 방어막 × endMult 피해 1번. 레스렉시온 = 3초·×3 */
-          hollow: { s1: 0.03, s2: 0.06, s3: 0.1, shieldSeconds: 2, endMult: 4.5, shieldGrow: 14, shieldCap: 1, ...EARTH_QUAKE, release: { shieldSeconds: 3, endMult: 9 } }, // C.528 shieldGrow 6 → 14 · C.584 남은 방어막 ×4 → ×6·레스렉시온 ×6 → ×9 + 지각 파열 · C.590(v6.284) ×6 → ×4.5
+          hollow: { s1: 0.03, s2: 0.06, s3: 0.1, shieldSeconds: 2, endMult: 4, shieldGrow: 14, shieldCap: 1, ...EARTH_QUAKE, release: { shieldSeconds: 3, endMult: 9 } }, // C.528 shieldGrow 6 → 14 · C.584 남은 방어막 ×4 → ×6·레스렉시온 ×6 → ×9 + 지각 파열 · C.590(v6.284) ×6 → ×4.5
         },
         /** 사신 공화(히든 허무형): 바 맨 앞 fixed 칸 허무 블록, 3체인 within 초 안 streak 번 → 허무 +1(C.517 표시 이름 공허 → 허무)(원정 유지, 최대 stackMax), 2개당 블록 처형선 +perTwo(최대 lineMax). 만해 = 기본 해방 강화만 */
         'h4:void': {
@@ -910,9 +910,9 @@ export const BALANCE = {
         },
         /** 사신 태산압정: 블록 → 방어막 +체인 수×perChain(상한 cap), 방어막 있는 동안 평타에 흙 추가 피해 +extra. 만해 = 체인당 6%·+30% */
         't4:earth:mixed': {
-          shinigami: { perChain: 0.03, cap: 0.3, extra: 0.2, ...EARTH_QUAKE, quakeMult: 1, release: { perChain: 0.06, extra: 0.45 } }, // C.584 흙 추가 피해 +20% → +30%·만해 +30% → +45% + 지각 파열 · C.590(v6.284·v6.285) 평소 +30% → +20% · 방어막 체인당 4% → 3% · 지각 파열 ×1 (혼합 보스 시간당 클리어 +32% → 범위 안)
+          shinigami: { perChain: 0.024, cap: 0.25, extra: 0.12, ...EARTH_QUAKE, quakeMult: 1, release: { perChain: 0.06, extra: 0.45 } }, // C.584 흙 추가 피해 +20% → +30%·만해 +30% → +45% + 지각 파열 · C.590(v6.284·v6.285) 평소 +30% → +20% · 방어막 체인당 4% → 3% · 지각 파열 ×1 (혼합 보스 시간당 클리어 +32% → 범위 안)
           /** 호로 토르투가 (C.515): 블록 → 방어막 체인 수×perChain(shieldSeconds 초, 상한 shieldCap = 최대 체력), 방어막이 막은 피해 × reflect 반사(강공격 제외). 레스렉시온 = 반사 100% */
-          hollow: { perChain: 0.045, shieldSeconds: 5, reflect: 0.45, reflectGrow: 10, shieldCap: 1, ...EARTH_QUAKE, quakeMult: 1, release: { reflect: 3, reflectGrow: 9.9 / 3 - 1 } }, // C.584 반사 0.4 → 0.6·레스렉시온 2 → 3 + 지각 파열 · C.590(v6.284·v6.285) 반사 0.6 → 0.45 · 방어막 체인당 7% → 4.5% · 지각 파열 ×1 · 해방 기울기 = 다 키운 해방 = 다 키운 평소(4.95) ×2 (C.527 원칙)
+          hollow: { perChain: 0.036, shieldSeconds: 5, reflect: 0.32, reflectGrow: 10, shieldCap: 1, ...EARTH_QUAKE, quakeMult: 1, release: { reflect: 3, reflectGrow: 9.9 / 3 - 1 } }, // C.584 반사 0.4 → 0.6·레스렉시온 2 → 3 + 지각 파열 · C.590(v6.284·v6.285) 반사 0.6 → 0.45 · 방어막 체인당 7% → 4.5% · 지각 파열 ×1 · 해방 기울기 = 다 키운 해방 = 다 키운 평소(4.95) ×2 (C.527 원칙)
         },
         /** 사신 비전: 블록(원래 피해 그대로) → seconds 초 평타 간격 −cut 초(갱신). 만해 = 5초·−0.15초 */
         't4:thunder:mixed': {
