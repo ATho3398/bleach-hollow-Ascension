@@ -19,6 +19,7 @@ import { choosePet, choosePet2, HEAL_ROOM_LOCK, equipInventoryItem, setBattleIte
 import { slotsForKind } from '../data/gear';
 import { loadoutCarry } from '../weapon';
 import { battleSlotButton, battleSlotName, equipTab, equipTitle, gearArt, openGear } from './equipView';
+import { weaponTab } from './weaponView';
 import { screenSignal } from './bha/screenScope';
 import { petArtSrc, petIconId } from './bha/pet';
 import { fixParticles } from '../engine/josa';
@@ -413,7 +414,7 @@ function cellTip(row: HTMLElement, label: string, body: () => InfoBody): void {
 
 // 상태 화면의 '가진 것' 칸(먹이·영혼 결정·골드·영옥)은 뺐다 (GDD 241-C 9, C.406) — 재화는 가방·상점 머리에서 본다
 
-type ChestTab = 'gear' | 'slots' | 'tiles' | 'items' | 'skin' | 'material';
+type ChestTab = 'weapon' | 'gear' | 'slots' | 'tiles' | 'items' | 'skin' | 'material';
 const chestUi: { tab: ChestTab; traits: TraitsTabState; synth: boolean } = { tab: 'gear', traits: {}, synth: false };
 
 /** 가방을 장비 탭으로 연다 (상태 화면 장비 바로가기, GDD 109장 4번) */
@@ -432,14 +433,15 @@ export function openChestAtGear(): void {
 export function chestView(dev: Device, faction: FactionConfig, save: SaveData, title: string, persist: () => void, onWear?: () => void, onTilePlace?: () => void): void {
   const tileCount = () => ownedTileList(save.tiles, faction.id).length;
   // 장비가 잠긴 동안(3단계 전, GDD 10-2)은 잠김 안내만 있는 장비 탭 대신 소모품 탭으로 연다 (C.511, GDD 5-2 v6.149). 2단계부터는 그 탭에 전투 소모품 칸이 있지만(C.518) 여는 탭은 그대로
-  if (chestUi.tab === 'gear' && !gateOpen(save, 'gear')) chestUi.tab = 'items';
+  if ((chestUi.tab === 'gear' || chestUi.tab === 'weapon') && !gateOpen(save, 'gear')) chestUi.tab = 'items';
 
   // 위쪽 탭 [장비 · 슬롯 · 타일 · 소모품 · 스킨 · 펫 · 기타] (C.149, 94장 A-6 · 109장 4번 장비 = 첫 탭 · 154장 1 기타 = 재료 · 159장 24 물건 → 소모품, 스킨은 위 탭으로).
   // 장비·타일·펫·기타에는 가진 수를 같이 보인다 (기타 = 재료 + 다시 뽑기권·수련권)
   // 펫은 장비 탭 안 '펫' 분류로 옮겼다 (GDD 241-D 3)
   const headTabs = (): HTMLElement => selectLast(categoryTabs([
     // 장비 탭 숫자 = 장비 수 (GDD 159장 27 → 193장 9: 전투 소모품은 소모품 탭 한 곳)
-    { id: 'gear', label: equipTitle(faction), count: save.shared.gear.items.length }, { id: 'slots', label: '슬롯' }, { id: 'tiles', label: '타일', count: tileCount() }, { id: 'items', label: ITEM_CATEGORY_NAMES.consumable }, { id: 'skin', label: ITEM_CATEGORY_NAMES.skin }, { id: 'material', label: '기타', count: ownedMaterials(save.shared.items).length + etcEntries(save, faction).length },
+    // 무기 탭 = 장비 앞 (GDD 9-1 v6.297, C.595 — 사용자 2026-12-01 "장비 앞에 무기 탭 따로 만들어")
+    { id: 'weapon', label: '무기' }, { id: 'gear', label: equipTitle(faction), count: save.shared.gear.items.length }, { id: 'slots', label: '슬롯' }, { id: 'tiles', label: '타일', count: tileCount() }, { id: 'items', label: ITEM_CATEGORY_NAMES.consumable }, { id: 'skin', label: ITEM_CATEGORY_NAMES.skin }, { id: 'material', label: '기타', count: ownedMaterials(save.shared.items).length + etcEntries(save, faction).length },
   ], chestUi.tab, (id) => {
     chestUi.tab = id as ChestTab;
     fill();
@@ -470,13 +472,14 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
     dev.view.querySelector('.bha-chest-page .bha-lcdpage__aside')?.replaceChildren(...head());
     // 두 열/한 열 전환은 탭마다 먼저 맞춘다 (C.159 A2: 물건·펫 탭에서 숨긴 오른쪽 열이 슬롯 탭으로 돌아와도 숨은 채여서 장착 칸만 보였다)
     const body = page.left.parentElement!;
-    if (!(['gear', 'slots', 'tiles', 'items', 'skin', 'material'] as ChestTab[]).includes(chestUi.tab)) chestUi.tab = 'gear';
+    if (!(['weapon', 'gear', 'slots', 'tiles', 'items', 'skin', 'material'] as ChestTab[]).includes(chestUi.tab)) chestUi.tab = 'gear';
     const oneCol = chestUi.tab === 'items' || chestUi.tab === 'skin' || chestUi.tab === 'material';
-    body.style.gridTemplateColumns = oneCol ? 'minmax(0, 1fr)' : chestUi.tab === 'gear' ? '252px minmax(0, 1fr)' : '1fr 1fr';
+    body.style.gridTemplateColumns = oneCol ? 'minmax(0, 1fr)' : chestUi.tab === 'gear' ? '252px minmax(0, 1fr)' : chestUi.tab === 'weapon' ? 'minmax(0, 1.15fr) minmax(0, 1fr)' : '1fr 1fr';
     page.right.hidden = oneCol;
     page.app.classList.toggle('bha-equip-page', chestUi.tab === 'gear');
+    page.app.classList.toggle('bha-weapon-page', chestUi.tab === 'weapon');
     page.app.querySelector(':scope > .bha-eqfoot')?.remove();
-    if (chestUi.tab === 'gear' && !gateOpen(save, 'gear')) {
+    if ((chestUi.tab === 'gear' || chestUi.tab === 'weapon') && !gateOpen(save, 'gear')) {
       // 장비는 3단계에 열린다 (GDD 10-2): 잠김 안내 한 줄
       const lock = panel({ title: equipTitle(faction), aside: h('span', 'bha-chip', '잠김') });
       lock.dataset.gearLocked = '';
@@ -491,6 +494,23 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
         page.left.append(slot);
       }
       page.right.replaceChildren(h('div'));
+      return;
+    }
+    if (chestUi.tab === 'weapon' && !gateOpen(save, 'weapon')) {
+      // 무기는 4단계부터 (GDD 9-1 v6.298, C.595): 자물쇠 + 열리는 때 한 줄 (제련석·각인석은 그 전에도 모인다 — 가방 기타)
+      const lock = panel({ title: '무기', aside: h('span', 'bha-chip', '잠김') });
+      lock.dataset.weaponLocked = '';
+      lock.querySelector('.bha-panel__title')?.prepend(icon('i-lock'));
+      lock.append(h('p', 'bha-dim', gateHint(faction, 'weapon')));
+      page.left.replaceChildren(lock);
+      page.right.replaceChildren(h('div'));
+      return;
+    }
+    if (chestUi.tab === 'weapon') {
+      // 무기 탭 (GDD 9-1 v6.297, C.595): 붕옥 화면처럼 무기 그림 + 부위 4칸 · 오른쪽 부위 상세
+      const t = weaponTab(faction, save, { persist, rerender: fill });
+      page.left.replaceChildren(t.left);
+      page.right.replaceChildren(t.right);
       return;
     }
     if (chestUi.tab === 'gear') {

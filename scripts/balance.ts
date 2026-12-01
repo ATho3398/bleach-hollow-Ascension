@@ -1837,9 +1837,9 @@ if (want('leanings')) {
   const LG = 'legendary' as const;
   const mkGear = (kind: 'weapon' | 'armor' | 'shoes' | 'accessory', stats: string[], special: string, effect: 'elite' | 'shield' | 'critDamage' | 'family') =>
     ({ stats: Object.fromEntries(stats.map((x) => [x, gearLineValue(kind, LG, 4, x as never)])), plus: BALANCE.provisional.gear.maxPlus, special: { id: special, value: specialValue(effect, LG) } });
-  // 무기 = 고유 무기 최대 강화 + 전설 각인석 칸 가득(강적·보스 피해) — GDD 9-1 v6.269, C.583 (옛 전설 무기 +5 줄 대신)
+  // 무기 = 고유 무기 네 부위 최대 강화(칼날 힘·손잡이 치명·코등이 방어·정신력) + 전설 각인석 칸 가득(강적·보스 피해) — GDD 9-1 v6.297, C.595 (옛 C.583 무기 +10 한 줄)
   const WP = BALANCE.provisional.weapon;
-  const bestWeapon = weaponCarryItems({ level: WP.maxLevel, engraves: WP.slotLevels.map(() => engraveId('sp-elite', LG)) }, { tierIndex: MAX_TIER_INDEX, formId: null }, 'hollow');
+  const bestWeapon = weaponCarryItems({ parts: { handle: WP.maxLevel, guard: WP.maxLevel, blade: WP.maxLevel, engrave: WP.maxLevel }, engraves: WP.slotLevels.map(() => engraveId('sp-elite', LG)) }, { tierIndex: MAX_TIER_INDEX, formId: null }, 'hollow');
   const bestGear = carryOfItems([...bestWeapon, mkGear('armor', ['hp', 'def'], 'sp-shield', 'shield'), mkGear('shoes', ['aspd'], 'sp-crit-damage', 'critDamage'),
     mkGear('accessory', ['crit', 'atk'], 'sp-family-a', 'family'), mkGear('accessory', ['crit', 'atk'], 'sp-family-b', 'family'), mkGear('accessory', ['crit', 'atk'], 'sp-family-c', 'family')]);
   const ALLOC: StatId[][] = [['atk', 'aspd', 'hp', 'def', 'spr', 'int', 'bspd'], ['atk', 'aspd', 'def', 'hp', 'spr', 'int', 'bspd'], ['atk', 'hp', 'aspd', 'spr', 'def', 'int', 'bspd'], ['int', 'bspd', 'hp', 'spr', 'def', 'atk', 'aspd'], ['atk', 'int', 'aspd', 'hp', 'def', 'spr', 'bspd']];
