@@ -25,6 +25,7 @@ export interface TybwModeNumbers {
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
 export const BALANCE_VERSION = 190; // C.590 (GDD 8-7 v6.284·v6.285 흙 = 느리지만 안 지는 — 사용자 2026-12-01 "평균 1분이면, 한 1분 10초정도여야지 …" · "좀 못깨도 더 빨리깨는 다른속성할 지, 좀 오래걸려도 클리어는 더 잘되는 흙을 할 지 선택이 되게", provisional): 처치 시간 같은 타입 물·불·뇌 대비 +0~15%(평균·p90) · 시간당 클리어 ±10% — 되갚기 0.85 → 1.2·문턱 20% → 8% · 반석 perShield 0.021 → 0.006(기울기 6 → 16)·perSpawn 0.04 → 0.03 · 에스카라바호 basicBonus 0.2 → 0.06(기울기 4.5 → 15) · 무랄라 endMult 6 → 4.5 · 태산압정 extra 0.3 → 0.2·체인당 방어막 4% → 3% · 토르투가 reflect 0.6 → 0.45·체인당 방어막 7% → 4.5%(해방 기울기 → 9.9/3−1) · 지각 파열 경직 0.4 → 0.2초·배율 물리 반석 ×0.1·에스카라바호 ×0.3·혼합 ×1(특수 ×2 그대로)
+// 이전: BALANCE_VERSION = 189; // C.589 (GDD 6-16 v6.289 — provisional): specialDungeon.daily.gearMat.materials 신설(장비 재료 던전 = 제련석 + 재료 22종 무작위 2·3·5·7개)
 // 이전: BALANCE_VERSION = 188; // C.584 (GDD 8-7 v6.273 흙 속성 강화, 사용자 2026-11-30 "흙이 좀 간지가 안나잖아 보호막도 좀 짜치고. 그만큼 좀만 더쎄게 해봐" — provisional): 흙 진화체 '쌓은 걸 공격으로' 상향 — 3단계 되갚기 thornsReturn 0.6 → 0.85 · 사신 반석 perShield 0.015 → 0.021·storedMult 1 → 1.4 · 호로 에스카라바호 basicBonus 0.15 → 0.2(bonusGrow 6.5 → 4.5 다 키운 값 그대로)·레스렉시온 갑각 반격 ×1 → ×1.4(breakMult) · 사신 태산압정 extra 0.2 → 0.3·만해 0.3 → 0.45 · 호로 토르투가 reflect 0.4 → 0.6·레스렉시온 2 → 3 · 사신 만리장 hardBonus 0.4 → 0.6·만해 0.7 → 1.05 · 호로 무랄라 endMult 4 → 6·레스렉시온 6 → 9 + 흙 공통 지각 파열 EARTH_QUAKE { quakeMult 2 · quakeStun 0.4 }
 // 이전: BALANCE_VERSION = 187; // C.583 (GDD 9-1 v6.269 고유 무기 — provisional): provisional.weapon 신설(강화 0~10·제련석·각인 칸 3·각인석 값·드롭) · specialDungeon.daily.gear.kinds 에서 무기 뺌 · boss.refineEach(제련석) · wanderer 각인석 값
 // 이전: BALANCE_VERSION = 186; // C.582 후속 (GDD 8-1 v6.272, 사용자 2026-11-30 "그랜드피셔는 그렇게 해" — provisional): foeLeaning.bossRush 에서 그랜드 피셔(장기전 체력 ×1.2·공격 ×1.6) 삭제 — 보스전 입문 보스는 숨은 피해 성향 없음(옛 승률대로)
@@ -616,7 +617,7 @@ export const BALANCE = {
         gold: { goldPerStar: 150 },
         gear: { kinds: ['armor', 'shoes'] as readonly ('armor' | 'shoes')[], grades: 'elite' }, // C.583 (GDD 9-1 v6.269): 무기는 아이템이 아님 — 옛 ['weapon', 'armor', 'shoes']
         accessory: { grades: 'elite' },
-        gearMat: { count: [2, 3, 5, 7] as readonly number[] }, // C.583 (GDD 9-1 v6.269): 장비 재료 던전 보상 = 제련석 n개(옛 재료 22종 무작위 n개)
+        gearMat: { count: [2, 3, 5, 7] as readonly number[], materials: [2, 3, 5, 7] as readonly number[] }, // C.583 (GDD 9-1 v6.269): count = 제련석 n개 · C.589 (GDD 6-16 v6.289 사용자 "제련석이랑 다른 장비 재화주면 되지"): materials = 재료 22종 중 무작위 n개(C.564 옛 개수 그대로, provisional)
       },
       /** 토벌전 (C.566, GDD 6-16 v6.246 — provisional): 보상 = 보스전 보상 × rewardMult + 장비 1개(등급표 = gear.dropGrades[gearGrades], ★ = 고른 ★) */
       raid: { rewardMult: 1.5, gearGrades: 'boss' },

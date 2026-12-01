@@ -1,0 +1,24 @@
+{
+  "shots": [
+    "void-2700.png",
+    "void-hold.png",
+    "void-hold-revealed.png",
+    "stable-1800.png",
+    "complete-1700.png"
+  ],
+  "errors": [],
+  "checks": {
+    "voidSheet": "evolve-void",
+    "voidModelHidden": 1,
+    "voidHold": true,
+    "voidModelShown": true,
+    "stableSheet": "evolve-stable",
+    "stableModelHidden": 1,
+    "stableHold": true,
+    "stableModelShown": true,
+    "completeSheet": "evolve-complete",
+    "completeModelHidden": 1,
+    "completeHold": true,
+    "completeModelShown": true
+  }
+}
