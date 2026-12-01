@@ -1,13 +1,13 @@
-// C.600 proof (GDD 6-17 갈래 지도 다듬기 — 마스터AT: 타일 칩 잘림·자동 중 흐림·지도 끝 잘림): 1배 844×390.
+// C.601 proof (GDD 6-17 갈래 지도 다듬기 — 마스터AT: 타일 칩 잘림·자동 중 흐림·지도 끝 잘림): 1배 844×390.
 // 01 모험 준비 = '이번 모험 타일 고르기'(최대 5) · 02 지도 출발(오른쪽 출발 → 왼쪽 보스, 갈 수 있는 칸 강조) · 03 지도 중간(지나온 길) ·
 // 04 자동 켠 지도 · 05 이벤트 칸 = 고른 타일 중 하나 · 06 휴식 칸 창(귀환/계속)
-// 실행: node scripts/c600-proof.cjs [저장 폴더]
+// 실행: node scripts/c601-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
 
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c600'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c601'));
 const PC = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const TILES = { 'prey-nest-a': 2, 'elite-den-a': 1, 'rest-a': 1, 'env-fog': 1, 'env-training': 1 };

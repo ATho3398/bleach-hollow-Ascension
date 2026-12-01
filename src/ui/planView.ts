@@ -155,7 +155,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     if (owned.size === 0) row.append(el('span', 'bha-faint', '가진 타일이 없다 — 이벤트 칸은 떠돌이 적'));
     box.dataset.branchPick = '';
     box.append(head, row);
-    edgeCue(row); // 넘친 쪽 끝 흐리게 — 잘린 칩 글자가 보이지 않게 (C.600)
+    edgeCue(row); // 넘친 쪽 끝 흐리게 — 잘린 칩 글자가 보이지 않게 (C.601)
     paint();
     return box;
   };

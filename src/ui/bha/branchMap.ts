@@ -114,7 +114,7 @@ export function branchMapView(o: BranchMapViewOpts): HTMLElement {
   }
   box.append(field);
   enableDragScrollX(box);
-  // 넘친 쪽 끝 흐리게(is-more-left·is-more-right — C.600 마스터AT '오른쪽 끝 칸이 잘려 보임': 잘린 칸이 페이드로 사라짐)
+  // 넘친 쪽 끝 흐리게(is-more-left·is-more-right — C.601 마스터AT '오른쪽 끝 칸이 잘려 보임': 잘린 칸이 페이드로 사라짐)
   edgeCue(box);
   // 처음 위치: 지금 칸(없으면 출발)이 가운데 오게 (그리기 뒤, 레이아웃 px = clientWidth — 기기 칸 안 좌표 그대로)
   const focusX = o.at ? bmapX(map, map.nodes[o.at]!.floor) : bmapX(map, 0);
