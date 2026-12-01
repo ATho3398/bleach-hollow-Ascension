@@ -77,21 +77,18 @@ describe('흙 공통 지각 파열 — 데이터', () => {
   });
 });
 
-describe('흙 강화 수치 (쌓은 걸 공격으로 돌려주는 몫 +40~50%)', () => {
+// C.587 (GDD 8-7 v6.284 사용자 '느리지만 안 지는' — 처치 시간 +0~15%): 늘 붙는 공격 몫(반석 perShield·에스카라바호 basicBonus·태산압정 extra·토르투가 reflect·무랄라 endMult)은
+// 다시 내림 → 목록에서 뺌(새 값은 tests/c587). 남은 칸 = 긴 판·해방에서만 터지는 몫(만해·레스렉시온·굳음·갑각 반격)
+describe('흙 강화 수치 (쌓은 걸 공격으로 돌려주는 몫 +40~50% — C.587 뒤 남은 칸)', () => {
   const ratio = (now: number, old: number) => now / old;
   const OLD: [string, string, string, number, boolean][] = [
     // [진화체, 종족, 키, 옛 값, 해방 값인가]
-    ['t4:earth:physical', 'shinigami', 'perShield', 0.015, false],
     ['t4:earth:physical', 'shinigami', 'storedMult', 1, false],
-    ['t4:earth:physical', 'hollow', 'basicBonus', 0.15, false],
     ['t4:earth:physical', 'hollow', 'breakMult', 1, false],
-    ['t4:earth:mixed', 'shinigami', 'extra', 0.2, false],
     ['t4:earth:mixed', 'shinigami', 'extra', 0.3, true],
-    ['t4:earth:mixed', 'hollow', 'reflect', 0.4, false],
     ['t4:earth:mixed', 'hollow', 'reflect', 2, true],
     ['t4:earth:special', 'shinigami', 'hardBonus', 0.4, false],
     ['t4:earth:special', 'shinigami', 'hardBonus', 0.7, true],
-    ['t4:earth:special', 'hollow', 'endMult', 4, false],
     ['t4:earth:special', 'hollow', 'endMult', 6, true],
   ];
   it.each(OLD)('%s %s %s (옛 %s)', (id, fac, key, old, rel) => {
@@ -100,10 +97,9 @@ describe('흙 강화 수치 (쌓은 걸 공격으로 돌려주는 몫 +40~50%)',
     expect(ratio(now, old)).toBeGreaterThanOrEqual(1.3);
     expect(ratio(now, old)).toBeLessThanOrEqual(1.5 + 1e-9);
   });
-  it('3단계 흙 특성 되갚기 되돌림 0.6 → +30~50%', () => {
+  it('3단계 흙 특성 되갚기 되돌림 0.6 → 늘어남 (C.587: 0.85 → 1.2 — 3단계 처치 시간 +0~15%, 옛 기대 ×1.3~1.5)', () => {
     const r = BALANCE.provisional.abilities.element.earth!.thornsReturn! / 0.6;
     expect(r).toBeGreaterThanOrEqual(1.3);
-    expect(r).toBeLessThanOrEqual(1.5);
   });
   it('토르투가 해방 기울기: 다 키운 해방 = 다 키운 평소 ×2 그대로 (C.527 원칙)', () => {
     const n = EU.forms['t4:earth:mixed']!.hollow as Record<string, number> & { release: Record<string, number> };

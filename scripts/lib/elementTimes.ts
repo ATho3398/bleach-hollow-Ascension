@@ -1,0 +1,77 @@
+// 원소별 처치 시간 비교 (C.587, GDD 8-7 v6.284 흙 속성 목표 — 사용자 2026-12-01 "다른 캐들 전투가 평균 1분이면, 한 1분 10초정도여야지, 막 2분, 3분걸려서 깨고 그러면 안돼"):
+// 같은 단계 진화체는 같은 적·같은 시드 순서로 싸우므로(판마다 처치 초, 진 판 = null) 판 순서가 같다 → 평균 비 · 상위 10% 긴 판(p90) 비 · 같은 판 쌍(둘 다 이긴 판) 비를 낸다.
+// '이긴 판만 평균'은 승률이 높은 쪽(남이 지는 긴 판까지 이김)을 느려 보이게 하므로 같은 판 쌍 비를 같이 본다.
+
+/** 판별 처치 초 (null = 진 판) */
+export type GameTimes = readonly (number | null)[];
+
+/** 처치 시간 범위 (흙 = 같은 타입 다른 원소 평균 대비 +0% ~ +15%, 평균·p90 모두) */
+export const EARTH_TIME_BAND = { min: 1.0, max: 1.15 } as const;
+
+const won = (xs: GameTimes): number[] => xs.filter((x): x is number => x !== null);
+const mean = (xs: readonly number[]): number => (xs.length ? xs.reduce((a, x) => a + x, 0) / xs.length : NaN);
+
+/** p 분위 (가장 가까운 순위, 0~1) — 이긴 판만 */
+export function percentile(xs: readonly number[], p: number): number {
+  if (xs.length === 0) return NaN;
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.max(0, Math.ceil(p * s.length) - 1))]!;
+}
+
+export interface TimeCmp {
+  /** 이긴 판 비율 차 (대상 − 비교, 0~1) */
+  winDiff: number;
+  /** 이긴 판 평균 처치 초 비 (대상 ÷ 비교) */
+  meanRatio: number;
+  /** 상위 10% 긴 판 (p90) 비 */
+  p90Ratio: number;
+  /** 같은 판 쌍(둘 다 이긴 판) 처치 초 합 비 · 쌍 수 */
+  pairedRatio: number;
+  pairs: number;
+}
+
+/** 대상 몸들(예: 흙 2칸) vs 비교 몸들(물·불·뇌 칸) — 몸마다 같은 판 순서여야 한다 */
+export function compareTimes(target: readonly GameTimes[], others: readonly GameTimes[]): TimeCmp {
+  const tw = target.flatMap(won);
+  const ow = others.flatMap(won);
+  const winRate = (list: readonly GameTimes[]) => {
+    const g = list.reduce((a, x) => a + x.length, 0);
+    return g ? list.reduce((a, x) => a + won(x).length, 0) / g : 0;
+  };
+  let st = 0, so = 0, pairs = 0;
+  for (const t of target) for (const o of others) {
+    const n = Math.min(t.length, o.length);
+    for (let i = 0; i < n; i++) {
+      const a = t[i], b = o[i];
+      if (a === null || a === undefined || b === null || b === undefined) continue;
+      st += a; so += b; pairs++;
+    }
+  }
+  return {
+    winDiff: winRate(target) - winRate(others),
+    meanRatio: mean(tw) / mean(ow),
+    p90Ratio: percentile(tw, 0.9) / percentile(ow, 0.9),
+    pairedRatio: so > 0 ? st / so : NaN,
+    pairs,
+  };
+}
+
+/** 범위 밖이면 그 이유 (평균·p90 — 같은 판 쌍은 참고). failures = +15% 초과(사용자 핵심 걱정: 2~3분 판) · 흙 승률이 낮음, warnings = +0% 미만(흙이 더 빨리 잡음 — 목표 밖이지만 거의 같으면 경고) */
+export function timeBandIssues(label: string, c: TimeCmp, band = EARTH_TIME_BAND): { failures: string[]; warnings: string[] } {
+  const failures: string[] = [];
+  const warnings: string[] = [];
+  const pct = (x: number) => `${((x - 1) * 100).toFixed(1)}%`;
+  for (const [name, r] of [['평균', c.meanRatio], ['p90', c.p90Ratio]] as const) {
+    if (!Number.isFinite(r)) continue;
+    if (r > band.max) failures.push(`${label}: 흙 처치 시간 ${name} ${pct(r)} > +${((band.max - 1) * 100).toFixed(0)}% (같은 타입 물·불·뇌 대비, GDD 8-7 v6.284)`);
+    if (r < band.min) warnings.push(`${label}: 흙 처치 시간 ${name} ${pct(r)} < +0% — 다른 원소보다 빨리 잡음 (GDD 8-7 v6.284 '느리지만 안 지는')`);
+  }
+  if (c.winDiff < -0.02) failures.push(`${label}: 흙 승률 ${(c.winDiff * 100).toFixed(1)}%p < −2%p — 클리어율은 다른 원소보다 위여야 (GDD 8-7 v6.284)`);
+  return { failures, warnings };
+}
+
+/** 표 한 줄 */
+export function timeCmpLine(c: TimeCmp): string {
+  const pct = (x: number) => (Number.isFinite(x) ? `${x >= 1 ? '+' : ''}${((x - 1) * 100).toFixed(1)}%` : '—');
+  return `승률 ${c.winDiff >= 0 ? '+' : ''}${(c.winDiff * 100).toFixed(1)}%p · 평균 ${pct(c.meanRatio)} · p90 ${pct(c.p90Ratio)} · 같은 판 쌍 ${pct(c.pairedRatio)}(${c.pairs}쌍)`;
+}

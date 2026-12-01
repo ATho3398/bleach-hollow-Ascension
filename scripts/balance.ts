@@ -27,6 +27,7 @@ import { TRANSCENDENTS } from '../src/data/transcendents';
 import { trackCostSum } from '../src/engine/transcend';
 const TRANSCENDENTS_COUNT = TRANSCENDENTS.length;
 import { bossSetupOf } from '../src/engine/expedition';
+import { compareTimes, timeBandIssues, timeCmpLine } from './lib/elementTimes';
 import { EVO_BAL_KNOWN, EVO_BAL_NOTE, EVO_BAL_RULE, EVO_BAL_SEEDS, evoBalKey, evoBalTargets, evoContribution, judgeEvoBal, measureEvoBal, type EvoBalRow } from './lib/evoUniqueBalance';
 import { createTowerCombat, towerFloor } from '../src/engine/tower';
 import { bossRushEnemy, bossRushEntries, createSpecialCombat, DAILY_DUNGEONS, dailyEnemies, dayStartOf, hpFractionAfter, raidEntries } from '../src/engine/specialDungeon';
@@ -955,6 +956,7 @@ if (want('abilities')) {
       const evo = { ...newEvolution(), tierIndex: tier, formId: id, formHistory: ['t2:base', ...(tier === 3 ? [prev] : []), id], ability: abilityFor(zeroStats(), form) };
       const stat = (cls: 'normal' | 'elite', on: boolean) => {
         let g = 0, w = 0, secs = 0;
+        const times: (number | null)[] = []; // C.587 판별 처치 초(진 판 null) — 원소별 같은 판 쌍·p90
         for (const base of POOL_ENEMIES.filter((e) => e.class === cls)) {
           for (let seed = 1; seed <= NA; seed++) {
             const params = { ...buildOf(['t-thunder-c']) } as Partial<CombatParams>;
@@ -966,15 +968,23 @@ if (want('abilities')) {
             applyDifficultyToParams(params, star);
             const end = playCombatHuman(createCombat(seed * 37 + star, { enemy: enemyAtDifficulty(base, star), params }));
             g++;
-            if (end.status === 'won') { w++; secs += elapsedSeconds(end); }
+            if (end.status === 'won') { w++; secs += elapsedSeconds(end); times.push(elapsedSeconds(end)); } else times.push(null);
           }
         }
-        return { win: g ? w / g : 0, secs: w ? secs / w : 0 };
+        return { win: g ? w / g : 0, secs: w ? secs / w : 0, times };
       };
       return { id, on: { n: stat('normal', true), e: stat('elite', true) }, off: { n: stat('normal', false), e: stat('elite', false) } };
     });
-    // 원소별 비교 (C.584 흙 속성 강화, 출력만): 흙 vs 물·불·뇌 (켬)
+    // 원소별 비교 (C.584 흙 속성 강화): 흙 vs 물·불·뇌 (켬) · C.587 처치 시간 범위(평균·p90 +0~15%, 같은 판 쌍 참고) 가드
     {
+      const tOf = (el: string, k: 'e' | 'n') => rows.filter((r) => r.id === `t${tier + 1}:${el}` || r.id === `t${tier + 1}:${el}:mixed`).map((r) => r.on[k].times);
+      if (tier === 2) for (const [k, name] of [['e', '강적'], ['n', '일반']] as const) {
+        const c = compareTimes(tOf('earth', k), ['water', 'fire', 'thunder'].flatMap((el) => tOf(el, k)));
+        console.log(`  3단계 ${name} 처치 시간(흙 ÷ 물·불·뇌, C.587): ${timeCmpLine(c)}`);
+        const iss = timeBandIssues(`원소별 처치 시간 3단계 ${name}`, c);
+        for (const f of iss.failures) failures.push(f);
+        for (const w of iss.warnings) console.log(`  △ 경고: ${w}`);
+      }
       const of = (el: string) => rows.find((r) => r.id === `t${tier + 1}:${el}` || r.id === `t${tier + 1}:${el}:mixed`);
       const e = of('earth');
       const os = ['water', 'fire', 'thunder'].map(of).filter((r): r is (typeof rows)[number] => !!r);
@@ -1036,6 +1046,17 @@ if (want('evoUnique')) {
     const cell = (x: { n: number; ew: number; es: number; ns: number; bw: number }) => `${(x.ew * 100).toFixed(0).padStart(3)}% · ${x.es.toFixed(1).padStart(4)}초 · ${x.ns.toFixed(1).padStart(4)}초 · ${(x.bw * 100).toFixed(0).padStart(3)}%`;
     console.log(`    ${cat.padEnd(8)} 흙(${ea.n}) ${cell(ea)}  |  ${others.map((x) => `${x.el}(${x.n}) ${cell(x)}`).join('  |  ')}`);
     console.log(`    ${''.padEnd(8)} → 흙 − 물·불·뇌 평균: 강적 승률 ${((ea.ew - om('ew')) * 100).toFixed(1)}%p · 강적 초 ${(((ea.es / om('es')) - 1) * 100).toFixed(1)}% · 일반 초 ${(((ea.ns / om('ns')) - 1) * 100).toFixed(1)}% · 보스 승률 ${((ea.bw - om('bw')) * 100).toFixed(1)}%p`);
+    // 처치 시간 범위 (C.587, GDD 8-7 v6.284 사용자 "평균 1분이면 1분 10초 … 2분, 3분걸려서 깨고 그러면 안돼"): 판별 시간을 모아 평균 비 · p90 비 · 같은 판 쌍 비.
+    // 가드 = 강적·일반 평균·p90 모두 +0~15%, 흙 승률 ≥ 다른 원소. 보스는 판 수가 적고 다른 원소 승률이 반쯤이라 출력만
+    const timesOf = (el: string, k: 'e' | 'n' | 'b') => rows.filter((r) => r.target.category === cat && r.target.formId.startsWith(`t4:${el}:`)).map((r) => r.on[k].times ?? []);
+    for (const [k, name] of [['e', '강적'], ['n', '일반'], ['b', '보스']] as const) {
+      const c = compareTimes(timesOf('earth', k), EL_CMP.slice(1).flatMap((el) => timesOf(el, k)));
+      console.log(`    ${''.padEnd(8)}   ${name} 처치 시간(흙 ÷ 물·불·뇌): ${timeCmpLine(c)}`);
+      if (k === 'b') continue;
+      const iss = timeBandIssues(`원소별 처치 시간 4단계 ${cat} ${name}`, c);
+      for (const f of iss.failures) failures.push(f);
+      for (const w of iss.warnings) console.log(`  △ 경고: ${w}`);
+    }
   }
   for (const v of judgeEvoBal(rows)) if (v.profiled.length) console.log(`  · ${v.tier}단계 목표 모양이 있어 '진화체 모양' 가드로 넘긴 칸: ${v.profiled.join(', ')}`);
   for (const [k, why] of Object.entries(EVO_BAL_KNOWN)) console.log(`  · 목표 미달 사유 ${k}: ${why}`);

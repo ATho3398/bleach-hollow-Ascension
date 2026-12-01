@@ -109,7 +109,8 @@ export function evoBodyParams(t: EvoBalTarget, on: boolean, ascended: boolean, s
   return params;
 }
 
-export interface EvoBalSide { win: number; secs: number; taken: number; games: number }
+/** times (C.587): 판마다 처치 초(진 판 = null), 같은 순서(적 종류 × 시드, 해방 전 몸 → 해방 몸) — 같은 단계 진화체끼리 같은 판 쌍 비교·p90 용 */
+export interface EvoBalSide { win: number; secs: number; taken: number; games: number; times?: (number | null)[] }
 export type EvoBalBody = { n: EvoBalSide; e: EvoBalSide; b: EvoBalSide };
 /** pre = 해방 전 몸(기본 해방만), rel = 레스렉시온/만해 몸. on/off = 두 몸의 평균(해방 구간 포함 전체 전투 — 같은 무게) */
 export interface EvoBalRow { target: EvoBalTarget; star: number; on: EvoBalBody; off: EvoBalBody; pre: { on: EvoBalBody; off: EvoBalBody }; rel: { on: EvoBalBody; off: EvoBalBody } }
@@ -123,27 +124,29 @@ function fightBody(t: EvoBalTarget, on: boolean, ascended: boolean, star: number
   const params = evoBalParams(t, on, ascended, star);
   const run = (cls: 'normal' | 'elite', n: number): EvoBalSide => {
     let g = 0, w = 0, secs = 0, taken = 0;
+    const times: (number | null)[] = [];
     POOL.filter((e) => e.class === cls).forEach((base, ei) => {
       for (let k = 1; k <= n; k++) {
         const end = playCombatHuman(createCombat(70000 + ei * 211 + k * 37 + star, { enemy: enemyAtDifficulty(base, star), params: { ...params } }));
         g++; taken += (end.damageTaken ?? 0) / end.player.maxHp;
-        if (end.status === 'won') { w++; secs += elapsedSeconds(end); }
+        if (end.status === 'won') { w++; secs += elapsedSeconds(end); times.push(elapsedSeconds(end)); } else times.push(null);
       }
     });
-    return { win: g ? w / g : 0, secs: w ? secs / w : 0, taken: g ? taken / g : 0, games: g };
+    return { win: g ? w / g : 0, secs: w ? secs / w : 0, taken: g ? taken / g : 0, games: g, times };
   };
   let bg = 0, bw = 0, bs = 0, bt = 0;
+  const btimes: (number | null)[] = [];
   BOSSES.filter((b) => b.difficulty === star).forEach((boss, bi) => {
     for (let k = 1; k <= seeds.b; k++) {
       const end = playCombatHuman(createCombat(71000 + bi * 307 + k * 41, { enemy: scaleEnemy(boss.enemy, enemyScale(1, 'forest', boss.difficulty)), params: { ...params }, boss: bossSetupOf(boss.id) }));
       bg++; bt += (end.damageTaken ?? 0) / end.player.maxHp;
-      if (end.status === 'won') { bw++; bs += elapsedSeconds(end); }
+      if (end.status === 'won') { bw++; bs += elapsedSeconds(end); btimes.push(elapsedSeconds(end)); } else btimes.push(null);
     }
   });
-  return { n: run('normal', seeds.n), e: run('elite', seeds.e), b: { win: bg ? bw / bg : 0, secs: bw ? bs / bw : 0, taken: bg ? bt / bg : 0, games: bg } };
+  return { n: run('normal', seeds.n), e: run('elite', seeds.e), b: { win: bg ? bw / bg : 0, secs: bw ? bs / bw : 0, taken: bg ? bt / bg : 0, games: bg, times: btimes } };
 }
 
-const meanSide = (a: EvoBalSide, b: EvoBalSide): EvoBalSide => ({ win: (a.win + b.win) / 2, secs: (a.secs + b.secs) / 2, taken: (a.taken + b.taken) / 2, games: a.games + b.games });
+const meanSide = (a: EvoBalSide, b: EvoBalSide): EvoBalSide => ({ win: (a.win + b.win) / 2, secs: (a.secs + b.secs) / 2, taken: (a.taken + b.taken) / 2, games: a.games + b.games, times: [...(a.times ?? []), ...(b.times ?? [])] });
 const meanBody = (a: EvoBalBody, b: EvoBalBody): EvoBalBody => ({ n: meanSide(a.n, b.n), e: meanSide(a.e, b.e), b: meanSide(a.b, b.b) });
 
 /** 한 진화체 × 종족: 권장 ★ 일반·강적·보스, 해방 전 몸·레스렉시온/만해 몸 × 고유 능력 켬/끔 (같은 시드) */
