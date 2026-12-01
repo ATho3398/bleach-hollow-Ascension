@@ -146,6 +146,8 @@ export interface CombatParams {
   playerHpScale: number;
   /** 적 기본 공격 피해 배율 (C.306, GDD 193장 1): 적 등급(class)별로 기본 공격 한 대에 곱한다 — 체력 배율로 짧아진 전투의 피해 총량 보정. 강공격·반격·졸개는 그대로(105장 수정 5 '강공격 = 최대 체력 약 20%'). 표에 없는 등급은 1 */
   attackScale: Record<string, number>;
+  /** 적 등급별 체력 배율 (GDD 7-15 전투 시간 목표 — 전투 시작 블록 3개 보정). 없으면 1 */
+  hpClassScale?: Record<string, number>;
   basicBlockPowerInAttacks: number;
   basicBlockChainBonus: ChainBonus;
   /** 상성 (GDD 20-2): 강 / 약 배율, 자기 속성 보정 (진화체 stab 이 있으면 그 값) */
@@ -1662,7 +1664,7 @@ export function createCombat(seed: number, setup: CombatSetup): CombatState {
   const params: CombatParams = { ...defaultCombatParams(), ...setup.params, ...(setup.boss ? { timeLimitSeconds: setup.boss.timeLimitSeconds } : {}) };
   const t = (sec: number) => ticksOf(params, sec);
   // 적 체력 = 플레이어 기본 공격 N회 분량 (CLAUDE.md 규칙 3). 육성으로 공격력이 오르면 같이 오른다
-  const maxHp = setup.enemy.hpInAttacks * params.hpAttackScale * params.playerAttackDamage * params.growthMultiplier * params.hpScale;
+  const maxHp = setup.enemy.hpInAttacks * params.hpAttackScale * params.playerAttackDamage * params.growthMultiplier * params.hpScale * (params.hpClassScale?.[setup.enemy.class] ?? 1); // 등급별 배율 (GDD 7-15, 시작 블록 보정)
   const pStats = playerStatsOf(params);
   // 내 체력 = 기본 체력 × (체력 ÷ 세계 기준 능력치) (GDD 20-3·32-1: 기준은 1단계 값으로 고정 — 진화하면 최대 체력이 실제로 커진다)
   const playerHp = params.playerMaxHp * (pStats.hp / params.playerRefStat) * params.playerHpScale;
