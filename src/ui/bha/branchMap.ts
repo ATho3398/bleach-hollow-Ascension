@@ -4,7 +4,7 @@
 // 색·간격은 bha 토큰만(expedition.css .bha-bmap) — 칸 종류 색은 타일 색(--bha-tile-*)·희귀(--bha-rare)·강조(--bha-accent)를 빌린다
 import type { BranchMap, NodeKind } from '../../engine/expedition/branchMap';
 import { el, icon } from './dom';
-import { enableDragScrollX } from './dragScroll';
+import { edgeCue, enableDragScrollX } from './dragScroll';
 
 /** 칸 종류 → 아이콘·이름·색 이름(CSS) */
 export const NODE_LOOK: Readonly<Record<NodeKind, { icon: string; name: string; css: string }>> = {
@@ -114,10 +114,12 @@ export function branchMapView(o: BranchMapViewOpts): HTMLElement {
   }
   box.append(field);
   enableDragScrollX(box);
-  // 처음 위치: 지금 칸(없으면 출발) 이 가운데쯤 오게 (그리기 뒤)
+  // 넘친 쪽 끝 흐리게(is-more-left·is-more-right — C.601 마스터AT '오른쪽 끝 칸이 잘려 보임': 잘린 칸이 페이드로 사라짐)
+  edgeCue(box);
+  // 처음 위치: 지금 칸(없으면 출발)이 가운데 오게 (그리기 뒤, 레이아웃 px = clientWidth — 기기 칸 안 좌표 그대로)
   const focusX = o.at ? bmapX(map, map.nodes[o.at]!.floor) : bmapX(map, 0);
   requestAnimationFrame(() => {
-    box.scrollLeft = Math.max(0, focusX - box.clientWidth * 0.6);
+    box.scrollLeft = Math.max(0, focusX - box.clientWidth / 2);
   });
   return box;
 }

@@ -104,7 +104,7 @@ export function createRigPlayer(rig: Rig, motions: Record<string, Motion>, wake:
   const recent: Record<string, number[]> = {};
   let loopAction: AnimAction | null = null;
   /** loop = 끝 자세 뒤 이어 붙인 반복 동작(RIG_HOLD_THEN) — 끝나지 않고 돈다 */
-  /** speed = 길이 맞춤 빠르기 (lengthMs — 동작 시각 ÷ 맞출 길이, C.476·C.599 꽉 채움). 없으면 동작 재생 속도(speedOf) */
+  /** speed = 길이 맞춤 빠르기 (lengthMs — 동작 시각 ÷ 맞출 길이, C.476·C.602 꽉 채움). 없으면 동작 재생 속도(speedOf) */
   let once: { action: AnimAction; id: string; opts: PlayOptions; hitFired: boolean; loop?: boolean; speed?: number } | null = null;
   /** 동작 재생 속도 (GDD 225장): t 는 동작 시각(ms), 밖으로 알려 주는 길이·타격 시각은 실제 ms = 동작 시각 ÷ speed */
   const speedOf = (id?: string | null) => motionSpeedOf(rig, id);
@@ -145,7 +145,7 @@ export function createRigPlayer(rig: Rig, motions: Record<string, Motion>, wake:
       const id = list[k]!;
       const m = motions[id]!;
       const hitAt = m.hit ?? m.duration / 2;
-      // 길이 맞춤 (GDD 7절 v6.106, C.476): 고른 변형을 lengthMs 에 꽉 맞춘다 — 길면 빠르게, 짧으면 느리게 (GDD 7절 v6.295 블록 시간줄, C.599 — 옛 v6.167 '늘이지 않음, 하한 1배' 폐기)
+      // 길이 맞춤 (GDD 7절 v6.106, C.476): 고른 변형을 lengthMs 에 꽉 맞춘다 — 길면 빠르게, 짧으면 느리게 (GDD 7절 v6.295 블록 시간줄, C.602 — 옛 v6.167 '늘이지 않음, 하한 1배' 폐기)
       const speed = o.lengthMs && o.lengthMs > 0 && m.duration > 0 ? m.duration / o.lengthMs : speedOf(id);
       // 시작 위치 (GDD 214장, C.357): hitInMs 가 있으면 타격이 그때 오게 — 더 늦은 타격은 앞을 건너뛰고, 더 이른 타격은 기다렸다(음수 t, 첫 자세) 시작.
       // 타격부터 (GDD 117장 3, 옛 블록 즉발 = hitInMs 0): 휘두른 끝 자세에서 시작해 되돌아온다. 타격 콜백은 바로

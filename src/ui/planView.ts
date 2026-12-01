@@ -9,7 +9,7 @@ import { elementName } from '../data/elements';
 import { getTile, synergyName, tileName } from '../data/tiles';
 import { tileCss, tileIconId } from './bha/expedition';
 import { button, el, icon, mountApp } from './bha/dom';
-import { enableDragScrollY } from './bha/dragScroll';
+import { edgeCue, enableDragScrollY } from './bha/dragScroll';
 import { groundSceneBg, sceneBgEl } from './bha/sceneBg';
 import { applyTilePreset, cellsOfPlan, type PresetResult, type TilePreset } from '../tilePresets';
 import { roadPlanner } from './bha/road';
@@ -24,6 +24,8 @@ export interface PlanViewHandlers {
   /** [출발]: 배치가 끝났다 (손은 이미 비웠다). 원정 시작 */
   onStart: (placed: number) => void;
   onHelp: () => void;
+  /** [자동 흡수 설정] (GDD 6-17 v6.294 ③, C.600): 있으면 머리 줄에 버튼 — 흡수할 속성·능력치 고르기 창 */
+  onAutoAbsorb?: () => void;
   /** [스토리] 탭 (GDD 25-7): 있으면 머리에 [자유 원정]/[스토리] 탭을 보인다. 탑은 월드맵 장소 (139장 1) */
   onTab?: (id: Exclude<DepartTab, 'free'>) => void;
   /** 연 원정 난이도 ★ 최대 (GDD 32-1, 세이브 difficulty.unlocked). 없으면 1 */
@@ -155,6 +157,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     if (owned.size === 0) row.append(el('span', 'bha-faint', '가진 타일이 없다 — 이벤트 칸은 떠돌이 적'));
     box.dataset.branchPick = '';
     box.append(head, row);
+    edgeCue(row); // 넘친 쪽 끝 흐리게 — 잘린 칩 글자가 보이지 않게 (C.601)
     paint();
     return box;
   };
@@ -280,11 +283,13 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   desc.append(descScroll, descMore, descInfo);
 
   const help = button({ label: '도움말', icon: 'i-help', iconOnly: true, variant: 'ghost', size: 'small', onClick: h.onHelp });
+  const autoBtn = h.onAutoAbsorb ? button({ label: '자동 흡수 설정', icon: 'i-absorb', iconOnly: true, variant: 'ghost', size: 'small', onClick: h.onAutoAbsorb }) : null; // 머리 줄이 넘치지 않게 아이콘만(이름은 aria-label·툴팁)
+  if (autoBtn) autoBtn.dataset.autoAbsorbOpen = '';
   const head = el('div', `bha-head bha-exp__head${h.onTab ? ' bha-depart-head' : ''}`);
   // [자유 원정]/[스토리] 탭이 있으면 제목 자리를 대신한다 (머리 한 줄 높이를 지킨다)
   const onTab = h.onTab;
   const grow = el('span', 'bha-grow');
-  head.append(onTab && !h.placeOnly ? departTabs('free', (id) => { if (id !== 'free') onTab(id); }) : title, grow, help);
+  head.append(onTab && !h.placeOnly ? departTabs('free', (id) => { if (id !== 'free') onTab(id); }) : title, grow, ...(autoBtn ? [autoBtn] : []), help);
 
   // 체력이 문턱 아래면 [출발] 전에 확인 창 (GDD 193장 2) — 기본 선택 = 그만
   const depart = () => {

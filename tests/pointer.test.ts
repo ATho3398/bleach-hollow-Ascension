@@ -18,7 +18,7 @@ describe('바 칸 찾기', () => {
 
 describe('클릭 판정', () => {
   it('누른 블록 위에서 떼면 사용 (오래 눌러도 사용된다: 시간 제한 없음)', () => {
-    expect(releaseUse(11, 1, tray)).toEqual({ type: 'use', cell: 1, uid: 11 }); // C.599: uid 도 실어 적용 순간 칸을 다시 찾는다
+    expect(releaseUse(11, 1, tray)).toEqual({ type: 'use', cell: 1, uid: 11 }); // C.602: uid 도 실어 적용 순간 칸을 다시 찾는다
   });
   it('다른 칸에서 떼면 아무 일도 없다 (드래그 같은 순서 바꾸기는 없다)', () => {
     expect(releaseUse(11, 3, tray)).toBeNull();

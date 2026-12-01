@@ -467,7 +467,7 @@ if (want('absorb')) for (const stopLap of [4, 6]) {
 }
 // 회귀 가드(흡수 봇은 쉬지도 놓아주지도 않는 극단이다): 기본 4바퀴 흡수 플레이는 절반 이하만 돌파하고, 항상 놓아주면 돌파하지 않으며, 6바퀴 흡수 플레이는 돌파가 의미 있게 생겨야 한다
 if (want('absorb')) {
-// C.599 (마스터AT 12-01 '4바퀴 흡수 돌파는 새 전투 모델로 기준 갱신'): 50% → 60% — 전투 시작 블록 3개에 폭주 몫이 들어가 흡수 플레이 리스크가 빨리 참(38/60 → perVoidBlock 4.0 뒤 34/60)
+// C.602 (마스터AT 12-01 '4바퀴 흡수 돌파는 새 전투 모델로 기준 갱신'): 50% → 60% — 전투 시작 블록 3개에 폭주 몫이 들어가 흡수 플레이 리스크가 빨리 참(38/60 → perVoidBlock 4.0 뒤 34/60)
 if ((absorbStats['4-absorb']?.breakthrough ?? 0) > M * 0.6) failures.push(`4바퀴 흡수 플레이 돌파 ${absorbStats['4-absorb']?.breakthrough}/${M} > 60%`);
 if ((absorbStats['6-absorb']?.breakthrough ?? 0) < M * 0.5) failures.push(`6바퀴 흡수 플레이 돌파 ${absorbStats['6-absorb']?.breakthrough}/${M} < 50% (리스크가 약하다)`);
 if ((absorbStats['4-release']?.breakthrough ?? 0) > 0) failures.push('4바퀴에서 항상 놓아줘도 한계 돌파가 생긴다');

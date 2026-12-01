@@ -190,12 +190,12 @@ describe('중간 저장', () => {
 describe('세이브 형식 106 (C.597)', () => {
   it('105 → 106: 값 변환 없음 — 새 칸(원정 중간 저장 branch · 런 로그 map)은 없어도 되는 칸', async () => {
     const { SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, migrateSave, newSaveData } = await import('../src/game');
-    expect(SAVE_FORMAT_VERSION).toBe(106);
+    expect(SAVE_FORMAT_VERSION).toBe(107);
     expect(SAVE_MIGRATIONS[105]).toBeTypeOf('function');
     const old = JSON.parse(JSON.stringify(newSaveData('hollow', 1)));
     old.meta.format = 105;
     const m = migrateSave(old)!;
-    expect(m.meta.format).toBe(106);
+    expect(m.meta.format).toBe(107);
     expect(m.activeExpedition ?? null).toBeNull();
   });
 });

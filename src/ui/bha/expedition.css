@@ -310,8 +310,17 @@
 .bha-bmapsheet__head { display: flex; align-items: center; gap: var(--bha-sp-2); }
 .bha-bmapsheet__legend { display: flex; flex-wrap: wrap; gap: var(--bha-sp-1) var(--bha-sp-3); font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
 .bha-bmapsheet__legend > span { display: inline-flex; align-items: center; gap: var(--bha-sp-1); }
-.bha-bmappick { display: flex; flex-wrap: nowrap; gap: var(--bha-sp-1); overflow-x: auto; padding: 2px; }
-.bha-bmappick__chip { flex: none; min-height: 0; padding: var(--bha-sp-1) var(--bha-sp-2); font-size: var(--bha-fs-xs); border-radius: var(--bha-r-sm); gap: var(--bha-sp-1); }
+/* C.601 (마스터AT: 양 끝 칩 글자 잘림): 줄은 정보 칸 폭 그대로(넘쳐서 왼쪽이 잘리지 않게) · 칩 단위로 멈추는 가로 넘김 · 넘친 쪽 끝 흐리게(edgeCue) */
+.bha-bmappick__box { width: 100%; min-width: 0; }
+.bha-bmappick { display: flex; flex-wrap: nowrap; gap: var(--bha-sp-1); width: 100%; min-width: 0; overflow-x: auto; padding: 2px; scroll-snap-type: x mandatory; scroll-padding-inline: 2px; scrollbar-width: none; }
+.bha-bmappick__chip { flex: none; min-height: 0; padding: var(--bha-sp-1) var(--bha-sp-2); font-size: var(--bha-fs-xs); border-radius: var(--bha-r-sm); gap: var(--bha-sp-1); scroll-snap-align: start; }
+.bha-bmappick.is-more-right, .bha-bmap.is-more-right { -webkit-mask-image: linear-gradient(to right, black calc(100% - 32px), transparent); mask-image: linear-gradient(to right, black calc(100% - 32px), transparent); }
+.bha-bmappick.is-more-left, .bha-bmap.is-more-left { -webkit-mask-image: linear-gradient(to left, black calc(100% - 32px), transparent); mask-image: linear-gradient(to left, black calc(100% - 32px), transparent); }
+.bha-bmappick.is-more-left.is-more-right, .bha-bmap.is-more-left.is-more-right { -webkit-mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent); mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent); }
+/* C.601 (마스터AT: 자동 중 지도 창이 흐려지고 캐릭터·말풍선이 겹침): 다시 그릴 때 튀어나오는 애니 없음(처음 뜰 때만) · 지도 창이 떠 있으면 걷는 화면 말풍선 숨김(안내는 창 안 아래 줄) */
+.bha-lcd .bha-exp .bha-sheet.bha-win.bha-bmapsheet.is-steady { animation: none; }
+.bha-exp.has-map .bha-exp__msg { visibility: hidden; }
+.bha-bmapsheet__hint.is-auto { color: var(--bha-text-1); font-weight: 700; }
 .bha-bmappick__chip.is-on { box-shadow: 0 0 0 2px var(--bha-rare); }
 .bha-bmapsheet .bha-win-body { gap: var(--bha-sp-1); }
 .bha-bmapsheet__hint { margin: 0; font-size: var(--bha-fs-xs); color: var(--bha-text-2); }

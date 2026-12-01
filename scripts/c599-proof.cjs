@@ -1,130 +1,108 @@
-// C.599 proof (GDD 7절 v6.295 전투 시작 블록 3개 · 블록 시간줄 선딜/타격/후딜 · 연속 사용 줄 순서): 1배 844×390.
-// 01 전투 시작 직후 블록 3개 · 02~04 블록 하나 = 선딜레이·타격·후딜레이(몸동작이 기준 길이를 꽉 채움) · 05 블록 3개 연달아 → 줄 순서 숫자 1·2
-// 실행: node scripts/c599-proof.cjs [저장 폴더]
-const fs = require('node:fs');
+// C.599 proof (GDD 17절 '아이폰 두 가지' v6.301 → v6.307): 세로로 쥔 아이폰(돌려 그림)에서
+// 01 상태 바(위 47px)·홈 바(아래 34px) 자리를 비우고 기기 칸을 그 안에 — 안전 영역은 Playwright 가 env() 를 못 흉내 내 측정 상자(.bha-dev__probe) 패딩을 주입해 흉내,
+//    캡처에는 그 띠를 점선으로 표시(게임 화면 아님) · 02 숫자 패드(노력치 아이템 '숫자 입력' 칸, 상한 확인) · 03 두벌식 한글 키보드(슬롯 삭제 확인 창 입력 칸, ㄷㅏㄹㄱ → 닭).
+// 가로 폰에서는 칸을 눌러도 자체 키보드가 안 뜨는지도 잰다. facts.json. 실행: node scripts/c599-proof.cjs [저장 폴더]. 실기기(사파리·홈 화면 추가) 확인은 사용자 몫.
 const path = require('node:path');
-const { chromium } = require('playwright');
+const fs = require('node:fs');
+const { chromium, devices } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
-
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c599'));
-const PC = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 };
-const PHONE = { viewport: { width: 796, height: 384 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true };
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+fs.mkdirSync(OUT, { recursive: true });
+const SAFE = { top: 47, bottom: 34 };
+const preset = (n) => { const d = { ...devices[n], deviceScaleFactor: 1 }; delete d.defaultBrowserType; return d; };
 
-async function seed(page, url, flip) {
-  await page.goto(`${url}?test=1`);
+async function boot(page, url) {
+  await page.goto(url + '?test=1');
   await page.evaluate(() => localStorage.clear());
-  await page.evaluate(async (flip) => {
-    const m = { g: await import('/src/game.ts'), tut: await import('/src/engine/tutorial.ts'), tm: await import('/src/engine/testMode.ts') };
-    const slots = await import('/src/saveSlots.ts');
-    const store = m.tm.testStorage(localStorage);
-    const now = Date.now();
-    const s = m.g.newSaveData('hollow', now);
-    s.name = '시험';
-    s.gender = 'male';
-    s.help.tutorialSeen = true;
-    for (const id of m.tut.GUIDE_IDS) s.help.guides[id] = 'done';
-    s.nest.hunger = 30;
-    s.nest.condition = 90;
-    m.tm.fillAllUnlocked(s);
-    m.tm.setForm(s, 't3:fire');
-    slots.writeSlotSave(store, s, 1);
-    slots.touchSlot(store, 1, now);
-    if (flip) localStorage.setItem('bha-tray-flip', '1');
-  }, flip);
-  await page.goto(`${url}?test=1`);
-  await wait(1500);
-  const cont = page.getByRole('button', { name: '이어하기' });
-  if (await cont.count()) await cont.click({ timeout: 5000 });
-  await wait(2500);
-}
-
-async function openTest(page, tabName) {
-  await page.getByRole('button', { name: /더보기/ }).first().click({ timeout: 3000 });
-  await wait(400);
-  await page.getByRole('button', { name: '테스트', exact: true }).first().click({ timeout: 3000 });
-  await wait(700);
-  await page.locator('.bha-test-page .bha-viewtitle, .bha-test-page [aria-haspopup]').first().click({ timeout: 2000 }).catch(() => {});
-  await wait(300);
-  await page.getByRole('option', { name: tabName }).or(page.getByRole('menuitemradio', { name: tabName })).or(page.getByRole('button', { name: tabName })).first().click({ timeout: 3000 });
-  await wait(600);
-}
-
-async function enterBattle(page) {
-  await openTest(page, '바로 전투');
-  await page.getByRole('button', { name: '전투 들어가기' }).first().click({ timeout: 3000 });
-  await wait(800);
-  const ok = page.getByRole('button', { name: '확인', exact: true }).filter({ visible: true });
-  if (await ok.count()) await ok.last().click({ timeout: 3000 });
-  await page.waitForFunction(() => !!window.__bhaCombat && window.__bhaCombat.tick > 5, null, { timeout: 15000 });
-}
-
-
-/** 전투를 멈춰 세우고(적 공격·생성·평타 멈춤) 계열이 다른 블록 3개 (체인 아님) */
-async function setTray(page) {
-  return page.evaluate(async () => {
-    const c = await import('/src/engine/combat/combat.ts');
-    const s = window.__bhaCombat;
-    s.enemy.maxHp *= 50; s.enemy.hp = s.enemy.maxHp; s.player.maxHp *= 3; s.player.hp = s.player.maxHp;
-    s.spawnTimer = 1e9; s.enemy.attackTimer = 1e9; s.enemy.actionTimer = 1e9; s.params.timeLimitSeconds = 1e6; s.player.attackTimer = 1e9;
-    const b = (family) => ({ uid: s.nextUid++, kind: 'skill', traitId: c.BASIC_SKILL_ID, family }); // 기본 공격 블록 (계열만 다르게 — 체인 아님)
-    s.tray = [b('family-a'), b('family-c'), b('family-b')];
-    return s.tray.map((x) => x.uid);
+  await page.evaluate(async () => {
+    const g = await import('/src/game.ts'); const tut = await import('/src/engine/tutorial.ts'); const tm = await import('/src/engine/testMode.ts'); const slots = await import('/src/saveSlots.ts');
+    const store = tm.testStorage(localStorage); const now = Date.now(); const s = g.newSaveData('hollow', now);
+    s.name = '시험'; s.gender = 'male'; s.help.tutorialSeen = true; for (const id of tut.GUIDE_IDS) s.help.guides[id] = 'done'; tm.fillAllUnlocked(s);
+    slots.writeSlotSave(store, s, 1); slots.touchSlot(store, 1, now); localStorage.setItem('bha-fullscreen-start', '0');
   });
+  await page.goto(url + '?test=1');
+  await page.waitForTimeout(1500);
+  const c = page.getByRole('button', { name: '이어하기' });
+  if (await c.count()) await c.evaluate((e) => e.click());
+  await page.waitForTimeout(3000);
+  await page.waitForFunction(() => !document.querySelector('.bha-toast'), null, { timeout: 12000 }).catch(() => {});
+  const ok = page.getByRole('button', { name: '알겠어요' }); // 아이폰 UA 의 홈 화면 설치 안내
+  if (await ok.count()) { await ok.first().evaluate((e) => e.click()); await page.waitForTimeout(500); }
 }
+const rects = (page) => page.evaluate(() => {
+  const r = (e) => { const q = e.getBoundingClientRect(); return { top: Math.round(q.top), bottom: Math.round(q.bottom), left: Math.round(q.left), right: Math.round(q.right) }; };
+  return { lcd: r(document.querySelector('.bha-lcd')), buttons: [...document.querySelectorAll('.bha-dev__btn')].map(r), vh: innerHeight };
+});
 
 (async () => {
-  fs.mkdirSync(OUT, { recursive: true });
   const srv = await startServer();
-  const browser = await chromium.launch();
-  const proof = { shots: [], errors: [], checks: {} };
-  const C = proof.checks;
-  try {
-    const page = await browser.newPage(PC);
-    page.on('pageerror', (e) => proof.errors.push(e.message.slice(0, 200)));
-    const shot = async (name) => { await page.screenshot({ path: path.join(OUT, `${name}.png`) }); proof.shots.push(`${name}.png`); };
-    await seed(page, srv.url, false);
-    await enterBattle(page);
-    C.startTray = await page.evaluate(() => ({ tick: window.__bhaCombat.tick, blocks: window.__bhaCombat.tray.length, cells: document.querySelectorAll('.bha-v2tray__grid .bha-block').length }));
-    await shot('01-battle-start-3-blocks');
-    // 블록 하나: 시간줄 길이·타격 시각(엔진 값)
-    const uids = await setTray(page);
-    await wait(400);
-    const tl = await page.evaluate(async () => {
-      const c = await import('/src/engine/combat/combat.ts');
-      const s = window.__bhaCombat;
-      return { total: c.blockMotionTarget(s.params.motion, 1), hit: c.blockHitDelayOf(s.params, 'family-c:1', 1), rate: c.blockMotionOf(s.params, 'family-c:1', 1)?.rate ?? null };
-    });
-    C.timeline = tl;
-    const t0 = Date.now();
-    await page.locator(`.bha-block[data-uid="${uids[1]}"]`).click();
-    const at = async (ms, name) => { await wait(Math.max(0, ms - (Date.now() - t0))); await shot(name); };
-    await at(Math.round(tl.hit * 1000 * 0.45), '02-block-windup');
-    await at(Math.round(tl.hit * 1000) + 30, '03-block-hit');
-    await at(Math.round((tl.hit + (tl.total - tl.hit) * 0.6) * 1000), '04-block-recovery');
-    C.busyAtRecovery = await page.evaluate(async () => (await import('/src/engine/combat/combat.ts')).blockMotionBusy(window.__bhaCombat));
-    await wait(1500);
-    // 3개 연달아 → 줄 순서
-    const u2 = await setTray(page);
-    C.u2 = u2;
-    await wait(300);
-    // 빠르게 세 번 (실제 손가락처럼 한 프레임 안팎 간격) — 블록 칸 가운데를 마우스로
-    for (const u of u2) {
-      await wait(40); // 바가 다시 그려질 틈 (앞 블록이 빠지면 칸이 당겨진다)
-      const bb = await page.locator(`.bha-block[data-uid="${u}"]`).boundingBox();
-      await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
-      await page.mouse.down();
-      await page.mouse.up();
+  const b = await chromium.launch();
+  const facts = {};
+  // ── 세로 아이폰 + 안전 영역 흉내 ──
+  const page = await (await b.newContext(preset('iPhone 13'))).newPage();
+  page.on('pageerror', (e) => console.log('ERR', e.message));
+  await boot(page, srv.url);
+  facts.before = await rects(page);
+  await page.addStyleTag({ content: `.bha-dev__probe { padding: ${SAFE.top}px 0 ${SAFE.bottom}px 0 !important; }` });
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+  await page.waitForTimeout(500);
+  facts.safe = SAFE;
+  facts.after = await rects(page);
+  const all = [facts.after.lcd, ...facts.after.buttons];
+  facts.clearOfBars = all.every((r) => r.top >= SAFE.top && r.bottom <= facts.after.vh - SAFE.bottom);
+  await page.evaluate((s) => {
+    for (const [top, h] of [[0, s.top], [innerHeight - s.bottom, s.bottom]]) {
+      const d = document.createElement('div');
+      d.className = 'proof-band';
+      d.style.cssText = `position:fixed;left:0;right:0;top:${top}px;height:${h}px;outline:2px dashed #ff8c96;outline-offset:-2px;z-index:2147483647;pointer-events:none`;
+      document.body.append(d);
     }
-    await wait(120);
-    C.queue = await page.evaluate(() => ({ useQueue: [...(window.__bhaCombat.useQueue ?? [])], badges: [...document.querySelectorAll('.bha-block__queue')].map((n) => n.textContent) }));
-    await shot('05-queued-order-numbers');
-  } catch (e) {
-    proof.errors.push(String((e && e.stack) || e).slice(0, 600));
-  } finally {
-    fs.writeFileSync(path.join(OUT, 'proof.json'), JSON.stringify(proof, null, 2));
-    await browser.close();
-    srv.stop();
-    console.log(JSON.stringify(proof, null, 2));
-  }
+  }, SAFE);
+  await page.screenshot({ path: path.join(OUT, '01-rotated-iphone-safe-area.png') });
+  await page.evaluate(() => document.querySelectorAll('.proof-band').forEach((e) => e.remove()));
+  // ── 숫자 패드 ──
+  await page.evaluate(async () => {
+    const { evItemDialog } = await import('/src/ui/evItemDialog.ts'); const { getFaction } = await import('/src/data/factions/index.ts');
+    const ev = await import('/src/engine/evItems.ts'); const g = await import('/src/game.ts');
+    const s = g.newSaveData('hollow', Date.now()); const id = ev.EV_BOOK_IDS[0]; s.shared.items[id] = 12;
+    evItemDialog(getFaction('hollow'), s, id, () => {});
+  });
+  await page.waitForTimeout(500);
+  await page.locator('.bha-evitem .bha-seg__item', { hasText: '숫자 입력' }).first().evaluate((e) => e.click());
+  await page.waitForTimeout(300);
+  await page.locator('[data-ev-number]').first().evaluate((e) => { e.focus(); e.click(); });
+  await page.waitForTimeout(300);
+  const tapKey = async (k) => { await page.locator(`.bha-vkb [data-vkb-key="${k}"]`).first().evaluate((e) => e.click()); await page.waitForTimeout(60); };
+  await tapKey('⌫'); await tapKey('9'); await tapKey('9');
+  facts.numpad = await page.evaluate(() => ({ layer: document.querySelector('.bha-vkb')?.dataset.vkbLayer ?? null, value: document.querySelector('[data-ev-number]').value, readOnly: document.querySelector('[data-ev-number]').readOnly, inputMode: document.querySelector('[data-ev-number]').inputMode, max: document.querySelector('[data-ev-number]').max }));
+  await page.screenshot({ path: path.join(OUT, '02-numpad.png') });
+  await page.evaluate(() => document.querySelectorAll('.bha-lcd .bha-overlay, .bha-vkb').forEach((e) => e.remove()));
+  // ── 한글 키보드 ──
+  await page.evaluate(async () => {
+    const { confirmDialog } = await import('/src/ui/confirmDialog.ts');
+    confirmDialog({ title: '슬롯 1 삭제', body: '되돌릴 수 없다.', typeToConfirm: { word: '삭제', hint: '“삭제” 를 입력하면 지워진다' }, danger: true, onYes: () => {} });
+  });
+  await page.waitForTimeout(500);
+  await page.locator('[data-confirm-input]').first().evaluate((e) => { e.focus(); e.click(); });
+  await page.waitForTimeout(300);
+  for (const k of ['ㄷ', 'ㅏ', 'ㄹ', 'ㄱ']) await tapKey(k);
+  facts.hangul = await page.evaluate(() => ({ layer: document.querySelector('.bha-vkb')?.dataset.vkbLayer ?? null, value: document.querySelector('[data-confirm-input]').value, shown: document.querySelector('.bha-vkb__text')?.textContent }));
+  await page.screenshot({ path: path.join(OUT, '03-hangul-keyboard.png') });
+  await page.context().close();
+  // ── 가로 폰: 자체 키보드 안 뜸 ──
+  const p2 = await (await b.newContext(preset('iPhone 13 landscape'))).newPage();
+  await boot(p2, srv.url);
+  await p2.evaluate(async () => {
+    const { confirmDialog } = await import('/src/ui/confirmDialog.ts');
+    confirmDialog({ title: '슬롯 1 삭제', typeToConfirm: { word: '삭제', hint: '입력' }, onYes: () => {} });
+  });
+  await p2.waitForTimeout(400);
+  await p2.locator('[data-confirm-input]').first().evaluate((e) => { e.focus(); e.click(); });
+  await p2.waitForTimeout(300);
+  facts.landscape = await p2.evaluate(() => ({ vkb: !!document.querySelector('.bha-vkb'), readOnly: document.querySelector('[data-confirm-input]').readOnly }));
+  await p2.context().close();
+  await b.close();
+  srv.stop();
+  fs.writeFileSync(path.join(OUT, 'facts.json'), JSON.stringify(facts, null, 2));
+  console.log(JSON.stringify(facts));
 })();

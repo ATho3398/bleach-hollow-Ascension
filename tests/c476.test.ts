@@ -66,7 +66,7 @@ describe('엔진: 몸동작 줄·평타 멈춤·타격 틱이 기준 길이', ()
       expect(m.total).toBeCloseTo(LEN[c - 1]!, 9);
       const nat = p.motion.blockBy![`family-a:${c}`]!;
       expect(m.rate).toBeCloseTo(nat.total / LEN[c - 1]!, 9);
-      // C.599 (GDD 7절 v6.295 블록 시간줄 = 모션이 꽉 채움): 느린 몸도 늘린다 — 타격 비율 그대로, 지연 ÷ 배율 (C.476 처음 기대값으로 돌아옴. C.519 하한 1배 폐기)
+      // C.602 (GDD 7절 v6.295 블록 시간줄 = 모션이 꽉 채움): 느린 몸도 늘린다 — 타격 비율 그대로, 지연 ÷ 배율 (C.476 처음 기대값으로 돌아옴. C.519 하한 1배 폐기)
       expect(m.hit).toBeCloseTo(nat.hit / m.rate, 9);
       expect(m.hit / m.total).toBeCloseTo(nat.hit / nat.total, 9); // 타격 비율 그대로
       expect(blockHitDelayOf(p, `family-a:${c}`, c)).toBeCloseTo(p.hitDelay.blockBy![`family-a:${c}`]! / m.rate, 9);
@@ -89,7 +89,7 @@ describe('엔진: 몸동작 줄·평타 멈춤·타격 틱이 기준 길이', ()
       expect(s.player.attackTimer).toBeGreaterThanOrEqual(t0 - 1); // 모션 중엔 평타 없음 — 타이머 그대로(모션이 끝난 틱에 다시 돎)
     }
   });
-  it('블록 연속 사용 = 줄 (C.599, GDD 7절 v6.295 — 옛 절충안 폐기): 재생 중 다음 블록 → 앞 모션 그대로 끝까지(빨리 감기 없음), 다음 블록은 그 뒤 1배로', () => {
+  it('블록 연속 사용 = 줄 (C.602, GDD 7절 v6.295 — 옛 절충안 폐기): 재생 중 다음 블록 → 앞 모션 그대로 끝까지(빨리 감기 없음), 다음 블록은 그 뒤 1배로', () => {
     const s = quiet();
     s.tray = [blk('family-a'), blk('family-a'), blk('family-a'), blk('family-b')];
     applyInput(s, { type: 'use', cell: 3 }); // family-b 1체인 (1.2초 — C.552, 옛 0.8초)
@@ -124,7 +124,7 @@ describe('화면: 실제 종이인형 재생 길이 (진짜 재생기로 측정)
   ];
   for (const [name, look, fac, fam] of cases) {
     it(`${name}: 1/2/3체인 몸동작 = 기준 길이 (변형이 달라도), 옛 길이는 몸마다 다름`, () => {
-      // C.599 (GDD 7절 v6.295 블록 시간줄 = 모션이 꽉 채움): 잰 길이 = 기준 길이(짧은 몸은 늘리고 긴 몸은 줄임 — C.476 처음 기대값). 옛 C.519: ≤ 기준 길이, 짧은 동작은 1배 그대로.
+      // C.602 (GDD 7절 v6.295 블록 시간줄 = 모션이 꽉 채움): 잰 길이 = 기준 길이(짧은 몸은 늘리고 긴 몸은 줄임 — C.476 처음 기대값). 옛 C.519: ≤ 기준 길이, 짧은 동작은 1배 그대로.
       // 연결 동작(chain)은 이펙트가 몸보다 먼저 시작하는 앞 기다림(1배)만큼 짧을 수 있다 — tests/c519-motion-floor 설명
       for (const rng of [() => 0, () => 0.99]) {
         for (const c of [1, 2, 3]) {
@@ -146,7 +146,7 @@ describe('화면: 실제 종이인형 재생 길이 (진짜 재생기로 측정)
     expect(old[1]).toBeGreaterThan(1000);
   });
   it('프레임 그림 재생기도 lengthMs 로 길이를 맞춘다 (늘이고 줄임, 타격 비율 그대로)', () => {
-    // C.599 (GDD 7절 v6.295): 'lengthMs 800 → 400ms 동작을 800ms 로 늘림'(C.476 처음 기대값으로 돌아옴). 옛 C.519: 늘이지 않음(400ms 1배)
+    // C.602 (GDD 7절 v6.295): 'lengthMs 800 → 400ms 동작을 800ms 로 늘림'(C.476 처음 기대값으로 돌아옴). 옛 C.519: 늘이지 않음(400ms 1배)
     const shown: string[] = [];
     const clip = { action: 'skill', frames: ['a', 'b', 'c', 'd'], frameMs: [100, 100, 100, 100], hitFrame: 2, mode: 'once' } as never;
     const p = createAnimPlayer({ skill: clip }, 'still', { show: (u: string) => shown.push(u) } as never);

@@ -15,7 +15,7 @@ import { rollTrainingTicket } from '../training/training';
 import { getTrait } from '../../data/traits';
 import {
   absorbModeRule, absorbRisk, addEnhance, blocklessReason, breakthroughSpawnBonus, buildCombatParams, buildOffer, changeRisk, isSpecialTrait, cloneBuild, gainTrait, ownsTraitBlock, lateLapRisk,
-  newBuild, releaseEffect, rerollCandidates, type AbsorbMode, type AbsorbOffer, type BuildState, type EngineEvent, type GainPlace, type RiskState,
+  autoAbsorbChoice, isFull, newBuild, releaseEffect, rerollCandidates, type AutoAbsorbChoice, type AutoAbsorbOptions, type AutoAbsorbState, type AbsorbMode, type AbsorbOffer, type BuildState, type EngineEvent, type GainPlace, type RiskState,
 } from '../absorb';
 import {
   addEv, addEvFree, applyEvolutionToParams, kitActive, cloneEvolution, newEvolution, recordEvolutionAbsorb, recordEvolutionDotKill, recordEvolutionElite, recordEvolutionRelease, recordEvolutionStep,
@@ -1465,6 +1465,35 @@ export function chooseRelease(exp: ExpeditionState): AbsorbResult {
   exp.phase = 'moving';
   checkStoryClear(exp);
   return { ok: true };
+}
+
+/** 자동 흡수에 넘길 지금 상태 (GDD 6-17 v6.294 ③, C.600): 능력치마다 이번 흡수로 실제로 오를 몫(능력치만 갈래 미리보기 — 노력치 상한이면 0) · 리스크 · 보스 블록 */
+export function autoAbsorbState(exp: ExpeditionState): AutoAbsorbState {
+  const offer = exp.absorbOffer;
+  const boss = offer && isBossId(offer.enemyId) ? offer.enemyId : null;
+  return {
+    build: exp.build,
+    evRoom: offer && !exp.tutorial ? previewAbsorb(exp, 'stat').ev : {},
+    risk: exp.risk,
+    riskLimit: BALANCE.provisional.risk.limit,
+    bossTrait: boss ? getBoss(boss).trait : null,
+  };
+}
+
+/** 자동 흡수 실행 (GDD 6-17 ③, C.600): autoAbsorbChoice 로 갈래·블록을 고르고 그대로 흡수/놓아주기. 칸이 가득인데 새 블록이면 보유에만 넣는다.
+ *  흡수 기록에 auto: true 와 그때 옵션을 남긴다(수동과 구분). 튜토리얼 흡수는 자동으로 하지 않는다 */
+export function autoAbsorb(exp: ExpeditionState, options: AutoAbsorbOptions): AbsorbResult & { choice?: AutoAbsorbChoice } {
+  const offer = exp.absorbOffer;
+  if (exp.phase !== 'absorb' || !offer) return { ok: false, reason: '흡수를 고를 수 없는 때' };
+  if (exp.tutorial) return { ok: false, reason: '튜토리얼 흡수는 자동으로 하지 않는다' };
+  const choice = autoAbsorbChoice(offer, options, autoAbsorbState(exp));
+  const before = exp.absorbRecords.length;
+  const place: GainPlace | undefined = choice.blockId && !ownsTraitBlock(exp.build, choice.blockId) && isFull(exp.build) ? 'owned' : undefined;
+  const r = choice.mode === 'none' ? chooseRelease(exp) : chooseAbsorb(exp, choice.blockId ?? null, place, choice.mode);
+  if (!r.ok) return r;
+  const rec = exp.absorbRecords[before];
+  if (rec) Object.assign(rec, { auto: true, autoOptions: { elements: [...options.elements], stats: [...options.stats] } });
+  return { ok: true, choice };
 }
 
 /** 흡수 갈래의 노력치: 적 ev × 갈래 배율(둘 다 1·속성만 0·스탯만 2) × 난이도 보상 배율 (GDD 52·32-1 5번, 정수 반올림) */
