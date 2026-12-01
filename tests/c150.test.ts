@@ -266,7 +266,7 @@ describe('91장 세이브·참고 줄', () => {
     const r5 = referenceLoadout(4);
     expect(Object.keys(r1.stats).sort()).toEqual(['aspd', 'atk', 'def', 'hp', 'spr']);
     expect(r5.stats.atk!).toBeGreaterThan(r1.stats.atk!);
-    expect(r1.crit).toBeCloseTo(3 * GX.critLine.rare! * 1.2);
+    expect(r1.crit).toBeCloseTo(3 * GX.critLine.rare! * 1.2 + BALANCE.provisional.weapon.critPerLevel * BALANCE.provisional.weapon.refLevel); // C.593: + 무기 손잡이 +3 치명
     expect(read('scripts/balance.ts')).toContain('참고 — 그 단계 평균 장비');
   });
 });

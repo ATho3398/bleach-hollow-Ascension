@@ -4,6 +4,7 @@
 // 종족 무관 — 무기·부위·재화 이름은 종족 설정 weaponName·weaponParts·refineStoneName, 계산은 engine/weapon.ts, 기록은 src/weapon.ts.
 // 무기 그림 = 임시 실루엣(SVG, 토큰 색) — 정식 그림은 사용자·픽셀FX 대기.
 import { BALANCE } from '../config/balance';
+import { fixParticles } from '../engine/josa';
 import { statName } from '../data/elements';
 import type { FactionConfig } from '../engine/faction';
 import { combatEvolutionOf } from '../engine/evolution';
@@ -107,9 +108,9 @@ function row(label: string, value: string | Node, mod?: 'good' | 'bad' | 'em'): 
 
 /** 부위 효과 설명 한 줄 */
 function partRule(faction: FactionConfig, p: WeaponPart): string {
-  if (p === 'blade') return `강화하면 ${statName('atk', faction.id)}/${statName('int', faction.id)}이 오른다 (진화체 타입 — 물리 ${statName('atk', faction.id)} · 특수 ${statName('int', faction.id)} · 혼합 반씩).`;
+  if (p === 'blade') return fixParticles(`강화하면 ${statName('atk', faction.id)}/${statName('int', faction.id)}이(가) 오른다 (진화체 타입 — 물리 ${statName('atk', faction.id)} · 특수 ${statName('int', faction.id)} · 혼합 반씩).`);
   if (p === 'handle') return '강화하면 치명 확률이 오른다.';
-  if (p === 'guard') return `강화하면 ${statName('def', faction.id)}·${statName('spr', faction.id)}이 오른다.`;
+  if (p === 'guard') return fixParticles(`강화하면 ${statName('def', faction.id)}·${statName('spr', faction.id)}이(가) 오른다.`);
   return `강화 ${WX.slotLevels.map((l) => `+${l}`).join('·')} 에 각인 칸이 1칸씩 열린다. 칸에 각인석을 박으면 그 효과가 붙는다.`;
 }
 
@@ -198,7 +199,7 @@ export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabH
   const enh = button({ label: '강화', icon: 'i-plus', variant: 'primary', block: true, onClick: () => {
     const r = enhanceWeapon(save, ui.part);
     if (!r.ok) {
-      const why = r.reason === 'gold' ? '골드가 모자라다' : r.reason === 'stones' ? `${faction.refineStoneName}이 모자라다` : r.reason === 'max' ? '최대 강화' : '모험 중에는 강화할 수 없다';
+      const why = r.reason === 'gold' ? '골드가 모자라다' : r.reason === 'stones' ? fixParticles(`${faction.refineStoneName}이(가) 모자라다`) : r.reason === 'max' ? '최대 강화' : '모험 중에는 강화할 수 없다';
       showToast({ eyebrow: weaponPartName(faction, ui.part), title: '강화할 수 없다', meta: why }, 0, 2400);
       return;
     }
