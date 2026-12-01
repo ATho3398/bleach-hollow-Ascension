@@ -334,10 +334,10 @@ export function initTamago(dev: Device, hooks: TamagoHooks = {}): Tamago {
     if (f?.tile) frame.style.setProperty('--tama-fill-tile', `url("${f.tile}")`);
     else frame.style.removeProperty('--tama-fill-tile');
     if (f?.rgb) {
-      frame.style.setProperty('--tama-fill-rgb', f.rgb.join(' '));
+      frame.style.setProperty('--tama-fill-color', `rgb(${f.rgb.join(' ')})`);
       rootStyle.setProperty('--bha-dev-fill', `rgb(${f.rgb.join(' ')})`);
     } else {
-      frame.style.removeProperty('--tama-fill-rgb');
+      frame.style.removeProperty('--tama-fill-color');
       rootStyle.removeProperty('--bha-dev-fill');
     }
   };

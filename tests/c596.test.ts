@@ -76,7 +76,7 @@ describe('몸체 층 CSS·배치', () => {
     expect(css).toContain('.bha-tama__fill { position: absolute; z-index: -2; pointer-events: none; background: var(--bha-shell-body); }');
     expect(css).toContain('.bha-dev.is-tama .bha-tama__fill { display: none; }');
     expect(css).toContain(':not(.bha-tama__body):not(.bha-tama__fill) { display: none; }');
-    expect(css).toContain('.bha-dev.has-tama-art .bha-tama__fill { background: var(--tama-fill-tile, none) 0 0 / var(--tama-fill-size, auto) repeat, rgb(var(--tama-fill-rgb, 0 0 0)); }');
+    expect(css).toContain('.bha-dev.has-tama-art .bha-tama__fill { background: var(--tama-fill-tile, none) 0 0 / var(--tama-fill-size, auto) repeat, var(--tama-fill-color, var(--bha-shell-body)); }');
     expect(ts).toContain('box(fill, vr);');
     expect(ts).toContain('root.append(fill, cap,');
   });

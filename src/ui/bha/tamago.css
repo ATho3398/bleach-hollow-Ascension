@@ -172,7 +172,7 @@ html.bha-tama-on, html.bha-tama-on body, html.bha-tama-on .bha-dev, html.bha-tam
 .bha-tama__fill { position: absolute; z-index: -2; pointer-events: none; background: var(--bha-shell-body); }
 .bha-dev.is-tama .bha-tama__fill { display: none; }
 .bha-dev:not(.is-tama) .bha-tama__body { border-color: transparent; box-shadow: none; }
-.bha-dev.has-tama-art .bha-tama__fill { background: var(--tama-fill-tile, none) 0 0 / var(--tama-fill-size, auto) repeat, rgb(var(--tama-fill-rgb, 0 0 0)); }
+.bha-dev.has-tama-art .bha-tama__fill { background: var(--tama-fill-tile, none) 0 0 / var(--tama-fill-size, auto) repeat, var(--tama-fill-color, var(--bha-shell-body)); }
 
 /* [디자인] 고르기 큰 창 (GDD 47장 2번): 기기 바깥, 브라우저 화면 전체 위. 창 = 화면의 약 90%, 카드마다 기기 앞면 큰 그림 */
 .bha-designs { padding: 5dvh 5vw; }
