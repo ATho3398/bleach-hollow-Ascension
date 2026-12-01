@@ -1,17 +1,15 @@
 // 가방 '장비' 탭 (GDD 108장 C.179 장비 화면 → 109장 4번 C.180 가방 첫 탭으로 옮김).
-// 왼쪽 = 캐릭터 외형 + 착용 칸 60×66(왼쪽 세로 무기·방어구·신발·펫 / 오른쪽 세로 장신구 1·2·3·소모품 칸) + 이름·단계 (리디자인 v2 S14 — 능력치 줄은 상세 창으로, 241-D 2·3 장신구 3·펫 칸),
+// 왼쪽 = 캐릭터 외형 + 착용 칸 60×66(왼쪽 세로 방어구·신발·펫 — 무기는 가방 '무기' 탭, GDD 9-1 v6.297 / 오른쪽 세로 장신구 1·2·3·소모품 칸) + 이름·단계 (리디자인 v2 S14 — 능력치 줄은 상세 창으로, 241-D 2·3 장신구 3·펫 칸),
 // 오른쪽 = 탭(전체·무기·방어구·신발·장신구·펫 — 좁히지 않고 가로 드래그) + 바둑판 4열, 아래 고정 줄(보관 개수·[정렬]·[자동 착용]·[일괄 판매]).
 // 조작: ▲▼ = 차례로 고르기, 좌우 키 = 왼쪽 칸 ↔ 오른쪽 바둑판(탭 위에서는 탭 바꾸기), ✓ = 상세 창(착용·해제·강화·판매), 뒤로 = 가방 닫기 → 방. 끌어다 칸에 놓기(C.149 슬롯 화면과 같은 enableDrag).
 // 종족 무관 — 칸·화면 이름은 종족 설정 gearSlotNames·gearScreen, 판정·기록은 inventory.ts·engine/gear.ts.
 import { BALANCE } from '../config/balance';
-import { GEAR_GRADE_NAMES, GEAR_ITEM_KINDS, GEAR_KIND_ICONS, GEAR_KINDS, GEAR_SLOT_KIND, GEAR_SLOTS, isGearItemKind, slotsForKind, type GearKind, type GearSlot } from '../data/gear';
+import { GEAR_GRADE_NAMES, GEAR_ITEM_KINDS, GEAR_KIND_ICONS, GEAR_KINDS, GEAR_SLOT_KIND, GEAR_SLOTS, slotsForKind, type GearKind, type GearSlot } from '../data/gear';
 import { STAT_IDS, type StatId } from '../data/schema';
 import { statName } from '../data/elements';
 import { roomOf, type FactionConfig } from '../engine/faction';
 import { combatEvolutionOf, currentStats, formDisplayName } from '../engine/evolution';
-import { weaponEnhanceCost } from '../engine/weapon';
-import { enhanceWeapon, engraveGradeName, engraveName, setEngrave, weaponStatText, WEAPON_MAX_LEVEL, weaponCarryOf } from '../weapon';
-import { evoUniqueLines } from './evolutionPanel';
+import { weaponCarryOf } from '../weapon';
 import { carryOfItems, enhanceCost, equippedSlotOf, findGear, gearScore, gearStatsOf, sellGold, type GearItem } from '../engine/gear';
 import { artSkinOf, noEvolutionLabel, petSlotsOf, statBonusOf, type SaveData, artTierIndexOf } from '../game';
 import { evoExtraPetPower } from '../data/evolution/uniques';
@@ -177,84 +175,7 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
   });
 }
 
-/** 고유 무기 칸 그림 (C.583): 무기 종류 아이콘 (등급 색 없음 — 무기는 아이템이 아니다) */
-function weaponArt(): HTMLElement {
-  return iconArt(GEAR_KIND_ICONS.weapon);
-}
-
-/** 무기 능력 창 (GDD 9-1 v6.269, C.583 — 사용자 "장비에서 무기는 누르면 능력 옵션으로 띄워라. 지금 진화체의 능력이 무기 능력인거지. 진화체 고유 능력은 특성인거고."):
- *  무기 능력 = 지금 진화체의 고유 능력·특수 블록·해방(8-7) · 무기 강화(골드 + 제련석, 실패 없음) · 각인 칸(박기·바꾸기·빼기). 원정 중에는 강화·각인 잠김 */
-export function openWeapon(faction: FactionConfig, save: SaveData, changed: () => void): void {
-  const w = save.weapon;
-  const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null;
-  const cost = weaponEnhanceCost(w.level);
-  const st = (k: 'atk' | 'int') => statName(k, faction.id);
-  const evo = combatEvolutionOf(save.evolution);
-  const ability = evoUniqueLines(evo.formId, faction.id, faction.liberation.name);
-  const slotsMax = BALANCE.provisional.weapon.slotLevels;
-  // 순서: 강화 단계·능력치 → 무기 능력(누르면 능력이 먼저 보인다) → 각인 칸 → 다음 강화(비용)
-  const lines = [
-    `강화 +${w.level}/${WEAPON_MAX_LEVEL} · 능력치: ${weaponStatText(save, st)}`,
-    '— 무기 능력 —',
-    ...(ability.length ? ability.map((l) => `${l.label}: ${l.text}`) : ['고유 능력 없음 — 4단계 진화체부터 무기 능력이 붙는다 (진화 특성은 특성 그대로)']),
-    '— 각인 —',
-    ...slotsMax.map((lv, i) => (i < w.engraves.length ? `각인 ${i + 1}: ${w.engraves[i] ? `${engraveName(w.engraves[i]!, faction)} (${engraveGradeName(w.engraves[i]!)})` : '비어 있음'}` : `각인 ${i + 1}: 강화 +${lv} 에 열림`)),
-    cost === null ? '최대 강화' : `강화 +${w.level + 1}: ${weaponStatText(save, st, w.level + 1)} · 골드 ${cost.gold} · ${faction.refineStoneName} ${cost.stones} (실패 없음)`,
-  ];
-  let close: () => void = () => {};
-  const short = cost === null ? '더 강화할 수 없다'
-    : save.shared.tradeCoins < cost.gold ? `골드 ${cost.gold - save.shared.tradeCoins} 모자람`
-      : save.shared.refineStones < cost.stones ? `${faction.refineStoneName} ${cost.stones - save.shared.refineStones} 모자람` : undefined;
-  const actions: Parameters<typeof itemDialog>[0]['actions'] = [
-    {
-      key: 'engrave', label: () => '각인', variant: 'ghost', disabled: locked !== null || w.engraves.length === 0,
-      note: w.engraves.length === 0 ? `강화 +${slotsMax[0] ?? 1} 에 각인 칸이 열린다` : undefined,
-      onClick: () => { close(); pickEngraveSlot(faction, save, changed); },
-    },
-    {
-      key: 'enhance', label: () => (cost === null ? '최대 강화' : `강화 +${w.level + 1}`), variant: 'primary',
-      disabled: locked !== null || short !== undefined, note: short,
-      onClick: () => {
-        const r = enhanceWeapon(save);
-        close();
-        if (!r.ok) showToast({ eyebrow: faction.weaponName, title: '강화할 수 없다', meta: r.reason }, 0, 2400);
-        else {
-          changed();
-          openWeapon(faction, save, changed);
-        }
-      },
-    },
-  ];
-  close = itemDialog({
-    heading: '무기 능력', id: 'weapon', name: `${faction.weaponName}${w.level ? ` +${w.level}` : ''}`, desc: lines.join('\n'), art: weaponArt(),
-    have: `골드 ${save.shared.tradeCoins} · ${faction.refineStoneName} ${save.shared.refineStones}`, lock: locked, actions,
-  });
-}
-
-/** 각인 칸 고르기 → 각인석 고르기 (C.583): 칸마다 지금 든 것, 고르면 가진 각인석 목록 + 빼기 */
-function pickEngraveSlot(faction: FactionConfig, save: SaveData, changed: () => void): void {
-  const w = save.weapon;
-  pickDialog({
-    title: '각인 칸 고르기',
-    body: '각인석을 박으면 그 효과가 붙는다. 바꾸거나 빼면 있던 각인석은 가방으로 돌아온다.',
-    options: w.engraves.map((cur, i) => ({ key: `slot-${i}`, label: `각인 ${i + 1}: ${cur ? engraveName(cur, faction) : '비어 있음'}`, onPick: () => pickEngraveStone(faction, save, i, changed) })),
-  });
-}
-
-function pickEngraveStone(faction: FactionConfig, save: SaveData, slot: number, changed: () => void): void {
-  const cur = save.weapon.engraves[slot] ?? null;
-  const owned = Object.entries(save.shared.engraves).filter(([id, n]) => n > 0 && id !== cur).sort(([a], [b]) => a.localeCompare(b));
-  const options = [
-    ...(cur ? [{ key: 'out', label: `빼기 — ${engraveName(cur, faction)}`, onPick: () => { if (setEngrave(save, slot, null)) changed(); openWeapon(faction, save, changed); } }] : []),
-    ...owned.map(([id, n]) => ({ key: id, label: `${engraveName(id, faction)} (${engraveGradeName(id)}) ×${n}`, onPick: () => { if (setEngrave(save, slot, id)) changed(); openWeapon(faction, save, changed); } })),
-  ];
-  if (options.length === 0) {
-    showToast({ eyebrow: faction.weaponName, title: '박을 각인석이 없다', meta: '강적·보스 드롭·우라하라에게서 얻는다' }, 0, 2400);
-    openWeapon(faction, save, changed);
-    return;
-  }
-  pickDialog({ title: `각인 ${slot + 1}`, body: cur ? `지금: ${engraveName(cur, faction)}` : '빈 칸 — 박을 각인석을 고른다', options, cls: options.length > 3 ? 'bha-shoppick--two' : undefined });
-}
+// 무기 능력 창·무기 강화·각인 칸은 가방 '무기' 탭으로 옮겼다 (GDD 9-1 v6.297, C.593 — src/ui/weaponView.ts)
 
 /** 전투용 소모품 상세 창 (GDD 108장 3번): [소모품 칸에 넣기]/[빼기] */
 function openBattleItem(faction: FactionConfig, save: SaveData, id: string, changed: () => void): void {
@@ -390,18 +311,6 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   // 장신구 3칸은 해방 클리어 후 (GDD 241-0 수정) — 잠긴 칸은 자물쇠, 누르면 언제 열리는지
   const accOpen = gateOpen(save, 'accessory');
   const slotBtn = (s: GearSlot): HTMLButtonElement => {
-    // 무기 칸 = 고유 무기 (GDD 9-1 v6.269, C.583): 아이템을 끼우지 않고, 누르면 무기 능력 창
-    if (!isGearItemKind(GEAR_SLOT_KIND[s])) {
-      const wb = h('button', 'bha-eqslot bha-eqslot--weapon');
-      wb.type = 'button';
-      wb.dataset.slot = s;
-      wb.append(icon(GEAR_KIND_ICONS[GEAR_SLOT_KIND[s]]), h('span', 'bha-eqslot__name', shownName(faction.weaponName)));
-      if (save.weapon.level) wb.append(h('b', 'bha-eqslot__plus', `+${save.weapon.level}`));
-      wb.setAttribute('aria-label', `${faction.weaponName}: 무기 능력 · 강화 +${save.weapon.level}`);
-      wb.title = `${faction.weaponName} — 무기 능력·강화·각인`;
-      wb.onclick = () => openWeapon(faction, save, changedAt(`slot:${s}`));
-      return wb;
-    }
     const it = g.equipped[s] ? findGear(g, g.equipped[s]!) : undefined;
     if (!accOpen && GEAR_SLOT_KIND[s] === 'accessory' && !it) {
       const lb = h('button', 'bha-eqslot is-empty is-locked');
@@ -460,7 +369,8 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     return b;
   })() : null;
   const colL = h('div', 'bha-eqcol');
-  colL.append(...(['weapon', 'armor', 'shoes'] as GearSlot[]).map(slotBtn), petBtn, ...(pet2Btn ? [pet2Btn] : []));
+  // 무기 칸 없음 — 무기는 가방 '무기' 탭 (GDD 9-1 v6.297, C.593): 왼쪽 세로 = 방어구·신발·펫(펫 2)
+  colL.append(...(['armor', 'shoes'] as GearSlot[]).map(slotBtn), petBtn, ...(pet2Btn ? [pet2Btn] : []));
   const colR = h('div', 'bha-eqcol');
   colR.append(...(['acc1', 'acc2', 'acc3'] as GearSlot[]).map(slotBtn), battleBtn);
   const figure = h('div', 'bha-eqfigure');
@@ -498,7 +408,8 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   const petCards = ui.tab !== 'pet' || !petOpen ? [] : inventoryOf(save, faction).filter((e) => e.category === 'pet').map((e) => {
     const on = petSlotOf(save, e.id) !== 0;
     const card = itemCard({
-      id: e.id, name: e.name, detail: petEffectText(e.id, affinityOf(save.shared.pets.owned[e.id]?.laps ?? 0)), art: petCardArt(e.id, faction),
+      // 카드에는 이름만 — 효과·친밀도는 눌러서 여는 상세 창에서 (GDD 9-3 v6.297, 사용자 2026-12-01 "이름 밑에 효과 띄우지 말고, 눌러야 세부 스텟 나오게")
+      id: e.id, name: e.name, art: petCardArt(e.id, faction),
       badge: on ? '동행 중' : undefined, state: on ? 'worn' : undefined,
       onClick: () => openPet(faction, save, e.id, changedAt(`item:${e.id}`)),
     });
@@ -639,17 +550,18 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
       return;
     }
     const slots = [...doll.querySelectorAll<HTMLElement>('.bha-eqslot')];
+    const nL = colL.querySelectorAll('.bha-eqslot').length; // 왼쪽 세로줄 칸 수 (방어구·신발·펫(·펫 2))
     const cards = [...grid.querySelectorAll<HTMLElement>('.bha-itemcard')];
     if (slots.includes(cur)) {
       // 왼쪽 세로줄 → 오른쪽 세로줄 → 바둑판
       const i = slots.indexOf(cur);
-      if (dir > 0) target = i < 4 ? slots[i + 4]! : cards[0] ?? tabs.querySelector<HTMLElement>('[aria-selected="true"]');
-      else target = i >= 4 ? slots[i - 4]! : null;
+      if (dir > 0) target = i < nL ? slots[Math.min(slots.length - 1, i + nL)]! : cards[0] ?? tabs.querySelector<HTMLElement>('[aria-selected="true"]');
+      else target = i >= nL ? slots[Math.min(nL - 1, i - nL)]! : null;
     } else if (cards.includes(cur) || right.contains(cur)) {
       if (dir < 0) {
         const cols = Math.max(1, Math.round(grid.clientWidth / Math.max(1, cards[0]?.offsetWidth ?? 1)));
         const i = cards.indexOf(cur);
-        target = i >= 0 && i % cols !== 0 ? cards[i - 1]! : slots[4] ?? null;
+        target = i >= 0 && i % cols !== 0 ? cards[i - 1]! : slots[nL] ?? null;
       } else {
         const i = cards.indexOf(cur);
         target = i >= 0 && i + 1 < cards.length ? cards[i + 1]! : null;
