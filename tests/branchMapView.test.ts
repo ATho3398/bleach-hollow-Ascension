@@ -1,0 +1,42 @@
+// 갈래 지도 화면 (GDD 6-17, C.594 3단계): 오른쪽 끝 출발 → 왼쪽 끝 보스 · 지도 시트(자동 켜기·갈 수 있는 칸 = 버튼) · 모험 준비 = 타일 최대 5 고르기 ·
+// 일반 모험 = 지도(스토리·튜토리얼은 고정 길) — DOM 환경이 없어 좌표 함수 + 화면 코드 문자열로 본다
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { BMAP_COL, NODE_LOOK, bmapX, bmapY } from '../src/ui/bha/branchMap';
+
+const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+
+describe('지도 그림 좌표', () => {
+  it('오른쪽 끝 = 출발(층 0) · 층이 오를수록 왼쪽 · 왼쪽 끝 = 보스(층 11)', () => {
+    const m = { floors: 10 };
+    expect(bmapX(m, 0)).toBeGreaterThan(bmapX(m, 1));
+    for (let f = 1; f <= 11; f++) expect(bmapX(m, f)).toBe(bmapX(m, f - 1) - BMAP_COL);
+    expect(bmapX(m, 11)).toBe(BMAP_COL / 2);
+    expect(bmapY(1)).toBeGreaterThan(bmapY(0));
+  });
+  it('칸 종류 6개 모두 아이콘·이름', () => {
+    expect(Object.keys(NODE_LOOK).sort()).toEqual(['battle', 'boss', 'elite', 'event', 'rest', 'treasure']);
+  });
+});
+
+describe('화면 연결', () => {
+  it('지도 시트: 걷기 중 지도 · [자동] 켜기/끄기 · 첫 선택지가 기기 시작 칸 · 갈 수 있는 칸만 버튼', () => {
+    const v = src('src/ui/expeditionView.ts');
+    expect(v).toContain("const mapOpen = !!exp.branch && exp.phase === 'moving'");
+    expect(v).toContain('autoBtn.dataset.branchAuto');
+    expect(v).toContain("'branch-map'");
+    expect(v).toContain('setBranchAuto(');
+    expect(v).toContain('enterBranchNode(');
+    const b = src('src/ui/bha/branchMap.ts');
+    expect(b).toContain("const node = can ? el('button', '') : el('span', '')");
+  });
+  it('모험 준비: 지도 모드면 타일 배치판 대신 이번 모험 타일 고르기(최대 picksMax) → 출발 때 pickBranchTiles', () => {
+    const p = src('src/ui/planView.ts');
+    expect(p).toContain('branchPickRow()');
+    expect(p).toContain('picksMax');
+    expect(p).toContain('pickBranchTiles(exp, branchPicked)');
+  });
+  it('일반 모험 출발 = 지도 (branch: true)', () => {
+    expect(src('src/ui/app.ts')).toMatch(/갈래 지도[^\n]*\n\s*branch: true,/);
+  });
+});

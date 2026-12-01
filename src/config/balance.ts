@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 193; // C.593 (GDD 6-17 갈래 지도 2단계 — 모험 연결, 마스터 추천안 provisional): provisional.branchMap.stepsPerNode 3(칸 하나 = 걸음 3) · picksMax 5(출발 전 타일) · itemCharges 3(소모품 한 판 3번, 휴식 칸 +1). 지금 게임 모험은 그대로(화면 연결 전)
+export const BALANCE_VERSION = 194; // C.594 (GDD 6-17 갈래 지도 3단계 — 화면 연결 + 봇 측정, provisional): provisional.branchMap.bossScale 0.6(지도 보스 = 장 보스 체력·공격 ×0.6 — 그대로면 권장 ★ 갓 닿은 몸 보스 승률 0%) · restHeal 0.35(휴식 칸 체력 추가 회복 — 바퀴 사이 둥지 몫). 바퀴 원정 수치 그대로
+// 이전: BALANCE_VERSION = 193; // C.593 (GDD 6-17 갈래 지도 2단계 — 모험 연결, 마스터 추천안 provisional): provisional.branchMap.stepsPerNode 3(칸 하나 = 걸음 3) · picksMax 5(출발 전 타일) · itemCharges 3(소모품 한 판 3번, 휴식 칸 +1). 지금 게임 모험은 그대로(화면 연결 전)
 // 이전: BALANCE_VERSION = 192; // C.592 (GDD 6-17 v6.294 갈래 지도 1단계 — 생성 엔진, 마스터 추천안 provisional): provisional.branchMap 신설(10층·7줄·길 6·층당 2~4·확률 전투 45·이벤트 22·강적 12·휴식 12·보물 9·강적/휴식 4층부터·고정 층 1 전투·5 보물·마지막 휴식·길마다 전투 2~7·시드 재시도 500). 게임 수치 그대로(아직 모험에 안 붙음)
 // 이전: BALANCE_VERSION = 191; // C.591 (GDD 5-3 v6.293 상점 먹이 = 눅눅한 건빵만, 사용자 2026-12-01): shop.goldPrices 에서 food-scrap 12·food-basic 35·food-hearty 60 삭제(건빵 20 그대로) · sell.prices 에 식은 죽 6·주먹밥 17·군고구마 30(옛 산 값 절반, 팔기 값 그대로) · 가드 basicFoodPerRunGuard [2, 5] → snackFoodPerRunGuard [3.5, 8.75](같은 골드 구간을 건빵 수로)
 // 이전: BALANCE_VERSION = 190; // C.590 (GDD 8-7 v6.284·v6.285 흙 = 느리지만 안 지는 — 사용자 2026-12-01 "평균 1분이면, 한 1분 10초정도여야지 …" · "좀 못깨도 더 빨리깨는 다른속성할 지, 좀 오래걸려도 클리어는 더 잘되는 흙을 할 지 선택이 되게", provisional): 처치 시간 같은 타입 물·불·뇌 대비 +0~15%(평균·p90) · 시간당 클리어 ±10% — 되갚기 0.85 → 1.2·문턱 20% → 8% · 반석 perShield 0.021 → 0.006(기울기 6 → 16)·perSpawn 0.04 → 0.03 · 에스카라바호 basicBonus 0.2 → 0.06(기울기 4.5 → 15) · 무랄라 endMult 6 → 4.5 · 태산압정 extra 0.3 → 0.2·체인당 방어막 4% → 3% · 토르투가 reflect 0.6 → 0.45·체인당 방어막 7% → 4.5%(해방 기울기 → 9.9/3−1) · 지각 파열 경직 0.4 → 0.2초·배율 물리 반석 ×0.1·에스카라바호 ×0.3·혼합 ×1(특수 ×2 그대로)
@@ -1052,6 +1053,10 @@ export const BALANCE = {
       stepsPerNode: 3,
       picksMax: 5,
       itemCharges: 3,
+      /** 지도 세기 (C.594 3단계 봇 측정): 지도 보스(사냥터 장 보스) 체력·공격 배율 — 장 보스는 스토리에서 다음 단계 몸이 잡는 세기라 그대로면 권장 ★ 몸이 0% ·
+       *  휴식 칸 추가 체력 회복(최대 체력 비율, 바퀴 휴식 회복 위에 더함 — 지도엔 바퀴 사이 둥지가 없다) */
+      bossScale: 0.6,
+      restHeal: 0.35,
     },
     // ── 원정 루프(P2) 임시값. 기획서 2-1·6·7장에 수치가 없는 것 ──
     expedition: {

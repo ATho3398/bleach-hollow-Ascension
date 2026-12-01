@@ -31,7 +31,7 @@ describe('타일 안내 = 새 [타일 배치] 창 (GDD 213장)', () => {
 
   it('안내 차례면 모험 준비를 [타일 배치] 탭으로 연다 (보통은 [준비])', () => {
     expect(read('src/ui/planView.ts')).toContain("setMode?.(h.placeOnly ? 'place' : h.startMode ?? 'prep');"); // 241-D 7 배치만 하는 창은 늘 [타일 배치]
-    expect(read('src/ui/app.ts')).toContain("startMode: tilesUnlocked(save!) && guidePending(save!.help, 'tile-plan') ? 'place' : 'prep',");
+    expect(read('src/ui/app.ts')).toContain("startMode: !exp.branch && tilesUnlocked(save!) && guidePending(save!.help, 'tile-plan') ? 'place' : 'prep',"); // C.594 갈래 지도는 [타일 배치] 탭 없음 (옛 기대 = branch 조건 없음)
   });
 
   it('카드 제목 아이콘이 있다 (새 카드 tabs·preset)', () => {

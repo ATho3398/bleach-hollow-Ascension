@@ -11,9 +11,12 @@ import { getTile, mutationName, synergyName, tileName } from '../data/tiles';
 import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { getTrait, traitName } from '../data/traits';
 import {
-  abortExpedition, advance, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, finishRest, goldAvailable, hpFractionOf, inFrenzy, mutationMods, pendingFreeBoss, resolveEvent, riskBonus, type ExpeditionState,
-  type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
+  abortExpedition, advance, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, inFrenzy,
+  mutationMods, pendingFreeBoss, resolveEvent, riskBonus, setBranchAuto, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
 } from '../engine/expedition';
+import { branchMapView, NODE_LOOK } from './bha/branchMap';
+import { isTestMode } from './testMode';
+import { groundBossId } from '../data/story';
 import { passWanderer } from './bha/wandererPass';
 import { BLOCK_WORDS, eventHint, tileHint, variantModsText } from './labels';
 import { tileCss, tileIconId } from './bha/expedition';
@@ -88,6 +91,7 @@ export function setSpeed(v: number): void {
 }
 
 export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: ExpeditionState, h: ExpeditionViewHandlers, startMsg = ''): void {
+  if (isTestMode()) (window as unknown as { __bhaExp?: unknown }).__bhaExp = exp; // 테스트 모드 점검용 (전투 __bhaCombat 와 같은 자리)
   let paused = false;
   let msg = startMsg;
   const tn = (id: string) => tileName(id, faction.id);
@@ -198,7 +202,21 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
   function tick(): void {
     const w = h.wanderer;
     const ev = advance(exp, w?.ctx());
-    if (!ev) return resumeClock();
+    // 갈래 지도 (GDD 6-17, C.594): 수동이면 엔진이 고르기를 기다린다(null) — 지도 창이 이미 떠 있으니 다시 그리지 않는다(기기 초점 유지)
+    if (!ev) return exp.branch ? undefined : resumeClock();
+    afterStep(ev);
+  }
+
+  /** 갈래 지도 칸을 골랐을 때 (지도 창 칸 버튼 · 기기 ✓) */
+  function pickBranch(nodeId: string): void {
+    if (dead || exp.phase !== 'moving') return;
+    const ev = enterBranchNode(exp, nodeId, h.wanderer?.ctx());
+    if (ev) afterStep(ev);
+  }
+
+  /** 한 걸음 뒤처리 (바퀴 길 advance · 갈래 지도 칸 고르기 공통): 우라하라 마주침·진화 임박·폭주 연출 → 사건 처리 */
+  function afterStep(ev: StepEvent): void {
+    const w = h.wanderer;
     const events = drainEvents(exp);
     let met: WandererMeet | null = null;
     for (const e of events) {
@@ -261,17 +279,20 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
         h.onSave();
         render();
         return;
-      case 'rest':
-        msg = `${tn(exp.slots[ev.cell]!)}에서 쉰다…`;
+      case 'rest': {
+        // 갈래 지도 휴식 칸은 길에 타일이 없다 → 기본 휴식 타일 그림·이름 (C.594)
+        const restTile = exp.slots[ev.cell] ?? 'rest-a';
+        msg = `${tn(restTile)}에서 쉰다…`;
         // 휴식 칸 장소 (GDD 128장 3, C.202): 장소가 앞쪽에서 다가와 닿으면 회복 연출. 시간은 휴식 시간 안에서 쓴다
         restArrived = false;
-        ahead.place({ tileId: exp.slots[ev.cell]!, factionId: faction.id, label: tn(exp.slots[ev.cell]!), spring: exp.restSpring === true }, speed, () => {
+        ahead.place({ tileId: restTile, factionId: faction.id, label: tn(restTile), spring: exp.restSpring === true }, speed, () => {
           restArrived = true;
           if (!dead) render();
         });
         render();
         clock.set('phase', PX.restTimeTiles * EX.restSecondsPerTile * 1000, endRest);
         return;
+      }
       case 'lap-complete':
         planner.reset();
         // 바퀴 끝 임시 타일 (GDD 210장 2, C.355): 고르기 창 없이 받은 1장을 한 줄로 (못 받으면 도착만)
@@ -584,12 +605,67 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     main.classList.toggle('is-paused', paused);
 
     // 둥지 칸 도착: 귀환 / 한 바퀴 더. 이벤트 타일: 고르기 창
-    main.classList.toggle('has-sheet', exp.phase === 'nest-choice' || exp.phase === 'event');
+    const mapOpen = !!exp.branch && exp.phase === 'moving';
+    main.classList.toggle('has-sheet', exp.phase === 'nest-choice' || exp.phase === 'event' || mapOpen);
     if (exp.phase === 'nest-choice') sheetBox.replaceChildren(...nestSheet());
     else if (exp.phase === 'event') sheetBox.replaceChildren(...eventSheet());
+    else if (mapOpen) sheetBox.replaceChildren(...mapSheet());
     else {
       sheetBox.replaceChildren();
     }
+  }
+
+  /** 갈래 지도 창 (GDD 6-17, C.594): 오른쪽 출발 → 왼쪽 보스. 수동 = 갈 수 있는 칸을 눌러(기기 ▲▼·✓) 이동, [자동] = 갈림길을 무작위로 골라 간다 */
+  function mapSheet(): HTMLElement[] {
+    const m = branchMapOf(exp)!;
+    const b = exp.branch!;
+    const auto = b.auto;
+    const atNode = b.at ? m.nodes[b.at] : null;
+    const floorNow = atNode ? atNode.floor : 0;
+    const title = el('h2', 'bha-sheet__title bha-title bha-grow');
+    title.append(icon('i-target'), floorNow === 0 ? '갈래 지도 · 출발' : floorNow > m.floors ? '갈래 지도 · 보스' : `갈래 지도 · ${floorNow}/${m.floors}층`);
+    const hpFrac = hpFractionOf(exp);
+    const hpPct = Math.round(hpFrac * 100);
+    const hpBar = meter({ kind: 'player', label: '체력', icon: 'i-heal', value: hpPct, max: 100, compact: true, inside: true, zoneLow: 0.3, danger: hpFrac < 0.3, valueText: `${hpPct}%` });
+    hpBar.classList.add('bha-lapend__hp');
+    const autoBtn = button({
+      label: auto ? '자동 켬' : '자동', icon: auto ? 'i-play' : 'i-pause', size: 'small', variant: auto ? 'primary' : 'ghost',
+      onClick: () => {
+        setBranchAuto(exp, !exp.branch!.auto);
+        h.onSave();
+        msg = exp.branch!.auto ? '자동 — 갈림길을 알아서 고른다' : '자동 끔 — 갈 칸을 고른다';
+        render();
+        if (exp.branch!.auto) nextStep();
+        else clock.cancel();
+      },
+    });
+    autoBtn.dataset.branchAuto = String(auto);
+    autoBtn.setAttribute('aria-pressed', String(auto));
+    autoBtn.dataset.devOrder = '1'; // 기기 ▲▼ 는 칸 먼저, [자동]은 뒤 (data-dev-order)
+    const winHead = el('div', 'bha-win-head bha-bmapsheet__head');
+    winHead.append(title, autoBtn, hpBar, helpBtn);
+    const choices = auto ? [] : branchChoices(exp);
+    const bossId = groundBossId(exp.factionId, exp.groundId);
+    const view = branchMapView({ map: m, at: b.at, visited: b.visited, choices, onPick: pickBranch, bossName: bossId ? anyBossName(bossId, faction.id) : undefined });
+    const first = view.querySelector<HTMLElement>('.bha-bmap__node.is-choice');
+    if (first) first.dataset.devStart = 'branch-map'; // 창이 뜨면 기기 초점 = 첫 갈 수 있는 칸
+    const legend = el('div', 'bha-bmapsheet__legend');
+    for (const k of ['battle', 'elite', 'event', 'rest', 'treasure', 'boss'] as const) {
+      const look = NODE_LOOK[k];
+      const s = el('span', `bha-bmapsheet__key bha-bmapsheet__key--${look.css}`);
+      s.append(icon(look.icon, 'sm'), look.name);
+      legend.append(s);
+    }
+    const hint = el('p', 'bha-bmapsheet__hint', auto ? '자동 — 갈림길을 무작위로 골라 간다. [자동]을 누르면 멈추고 직접 고른다.' : '빛나는 칸 중 하나를 눌러 간다. 귀환은 휴식 칸에서만 할 수 있다.');
+    const info = el('div', 'bha-win-body bha-sheet__scroll');
+    legend.append(hint);
+    info.append(view, legend);
+    const sheet = el('div', 'bha-sheet bha-win bha-sheet--wide bha-bmapsheet');
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-label', '갈래 지도');
+    sheet.dataset.branchSheet = auto ? 'auto' : 'pick';
+    sheet.append(winHead, info);
+    return [el('div', 'bha-sheet__scrim'), sheet];
   }
 
   function nestSheet(): HTMLElement[] {
@@ -597,7 +673,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const d = exp.draft;
     const title = el('h2', 'bha-sheet__title bha-title bha-grow');
     // 머리 한 줄 (C.218, GDD 140장 2): "1바퀴 끝 — 타일 1장 고르기". v2 창 머리 48(.bha-win-head) — [?] 는 머리 오른쪽 칸 (T-2: 시트가 머리 줄을 대신)
-    title.append(icon('i-nest'), d && d.picked === null ? `${exp.lap}바퀴 끝 — 타일 1장 고르기` : `${exp.lap}바퀴 끝 — ${faction.nestName}에 도착`);
+    title.append(icon('i-nest'), exp.branch ? '휴식 칸 — 귀환할까?' : d && d.picked === null ? `${exp.lap}바퀴 끝 — 타일 1장 고르기` : `${exp.lap}바퀴 끝 — ${faction.nestName}에 도착`);
     // 지금 체력 (GDD 193장 3): 머리 줄 오른쪽 = 걷기 화면과 같은 C.281 체력 막대(숫자 막대 안) — 더 갈지 말지의 근거. 본문(뽑기·배치판)을 밀지 않는다
     const hpFrac = hpFractionOf(exp);
     const hpPct = Math.round(hpFrac * 100);
@@ -629,14 +705,19 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       },
     });
     const label = el('span', 'bha-btn__label');
-    label.append('한 바퀴 더', el('span', 'bha-btn__sub', `(${exp.lap + 1}바퀴)`));
+    // 갈래 지도 (GDD 6-17, C.594): 휴식 칸 창 = [귀환] / [계속](지도를 이어 간다, 남은 층)
+    const bm = exp.branch ? branchMapOf(exp) : null;
+    const leftFloors = bm && exp.branch!.at ? bm.floors + 1 - bm.nodes[exp.branch!.at]!.floor : 0;
+    if (bm) label.append('계속', el('span', 'bha-btn__sub', `(남은 ${leftFloors}층)`));
+    else label.append('한 바퀴 더', el('span', 'bha-btn__sub', `(${exp.lap + 1}바퀴)`));
     more.append(label);
     // 이어하기 배율 (GDD 121장 5 · 193장 3): [한 바퀴 더] 아래에 다음 바퀴를 말로('적이 더 세지고 보상이 늘어난다'), 배율 숫자는 옆 ⓘ
     const nx = exp.lap + 1;
-    const multLine = el('p', 'bha-continue-mult', continueWords(nx));
+    const multLine = el('p', 'bha-continue-mult', bm ? '다음 층으로 간다 — 귀환은 휴식 칸에서만 할 수 있다' : continueWords(nx));
     multLine.dataset.continueMult = '';
     const multInfo = infoTip('다음 바퀴', () => ({ lead: '한 바퀴 더 돌면 적과 보상이 이만큼 커진다', groups: [continueDetail(nx)] }));
     multInfo.classList.add('bha-continue__info');
+    if (bm) multInfo.hidden = true;
     // 창이 뜨면 기기 초점 = [귀환] (GDD 176장 2) — 창 뒤 모서리 버튼은 visibility 로 숨어 초점 순서에서 빠진다
     ret.dataset.devStart = 'nest-choice';
     const grid = el('div', 'bha-grid2');
@@ -659,7 +740,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const info = el('div', 'bha-win-body bha-sheet__scroll');
     // 노란 알림은 맨 위 (GDD 140장 2)
     // 권장 바퀴 딱 = '다 돌았다', 넘기면 '넘겼다' (GDD 176장 18: 2바퀴 막 끝냈는데 '넘겼다'였다)
-    if (over) info.append(notice('warn', exp.lap === EX.defaultLaps ? '권장 바퀴를 다 돌았다. 더 돌수록 보상도 위험도 커진다.' : `권장 ${EX.defaultLaps}바퀴를 넘겼다. 더 돌수록 보상도 위험도 커진다.`));
+    if (over && !exp.branch) info.append(notice('warn', exp.lap === EX.defaultLaps ? '권장 바퀴를 다 돌았다. 더 돌수록 보상도 위험도 커진다.' : `권장 ${EX.defaultLaps}바퀴를 넘겼다. 더 돌수록 보상도 위험도 커진다.`));
     // 바퀴 끝 임시 타일 한 줄 알림 (GDD 210장 2, C.355): 이번 바퀴 끝에 받은 임시 타일(고르기 없음) — 없으면 줄 없음
     const lapTemp = (exp.tempLog ?? []).find((t) => t.from === 'lap' && t.lap === exp.lap);
     if (lapTemp) {
@@ -703,7 +784,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       box.append(head, row);
       body.append(box);
     }
-    if (exp.hand.length > 0 || planner.canEdit() || d) {
+    if (!exp.branch && (exp.hand.length > 0 || planner.canEdit() || d)) {
       // 받은 타일(임시, GDD 121장 4 ②)은 지금 다음 바퀴 칸에 놓거나 손에 두고 다음 바퀴에 놓는다. 원정이 끝나면 사라진다. 이 팝업이 길 순서가 보이는 유일한 곳
       // 놓는 법은 배치판 안내 줄(road note)이 말한다 — 같은 설명을 두 번 쓰지 않는다 (C.218)
       body.append(planner.el);
