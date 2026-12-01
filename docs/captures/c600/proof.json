@@ -1,0 +1,40 @@
+{
+  "shots": [
+    "01-depart-auto-absorb-button.png",
+    "02-auto-absorb-settings.png",
+    "03-shinigami-auto-absorb-settings.png"
+  ],
+  "errors": [],
+  "checks": {
+    "hollow.depart": true,
+    "hollow.dialog": {
+      "text": "자동 모드자동 포식 설정둘 다 맞으면 포식 · 속성만 속성 포식 · 능력치만 능력치 포식 · 아니면 놓아주기 (새 블록 먼저 · 광기 한계면 놓아주기)흡수할 속성노노멀물물불불흙흙뇌뇌혈혈독독허무허무흡수할 능력치체력힘지능방어정신력공격속도블록속도속성 5/8 · 능력치 4/7더 있음닫기전부 켜기확인",
+      "on": [
+        "normal",
+        "water",
+        "fire",
+        "earth",
+        "thunder",
+        "hp",
+        "atk",
+        "int",
+        "def"
+      ]
+    },
+    "shinigami.depart": true,
+    "shinigami.dialog": {
+      "text": "자동 모드자동 정화 흡수 설정둘 다 맞으면 정화 흡수 · 속성만 속성 흡수 · 능력치만 능력치 흡수 · 아니면 놓아주기 (새 블록 먼저 · 호로화 한계면 놓아주기)흡수할 속성노노멀물물불불흙흙뇌뇌혈혈독독허무허무흡수할 능력치체력힘지능방어정신력공격속도블록속도속성 5/8 · 능력치 4/7더 있음닫기전부 켜기확인",
+      "on": [
+        "normal",
+        "water",
+        "fire",
+        "earth",
+        "thunder",
+        "hp",
+        "atk",
+        "int",
+        "def"
+      ]
+    }
+  }
+}

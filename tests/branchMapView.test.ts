@@ -61,6 +61,11 @@ describe('화면 연결', () => {
     expect(p).toContain('picksMax');
     expect(p).toContain('pickBranchTiles(exp, branchPicked)');
   });
+  it('자동 모드 = 자동 흡수 (C.601): 흡수 화면 대신 트랙 옵션으로 autoAbsorb, 자동 아니면 흡수 화면', () => {
+    const a = src('src/ui/app.ts');
+    expect(a).toContain("if (exp.phase === 'absorb' && exp.branch?.auto && save && autoAbsorb(exp, save.autoAbsorb).ok) return proceed();");
+    expect(a.indexOf('autoAbsorb(exp, save.autoAbsorb)')).toBeLessThan(a.indexOf("if (exp.phase === 'absorb') absorbView("));
+  });
   it('일반 모험 출발 = 지도 (branch: true)', () => {
     expect(src('src/ui/app.ts')).toMatch(/갈래 지도[^\n]*\n\s*branch: true,/);
   });
