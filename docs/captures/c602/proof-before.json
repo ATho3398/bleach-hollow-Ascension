@@ -1,0 +1,19 @@
+{
+  "shots": [
+    "before-01-hollow-prep.png",
+    "before-02-shinigami-prep.png"
+  ],
+  "errors": [],
+  "checks": {
+    "before.hollow": {
+      "cornerInHead": false,
+      "float": true,
+      "headTag": "DIV"
+    },
+    "before.shinigami": {
+      "cornerInHead": false,
+      "float": true,
+      "headTag": "DIV"
+    }
+  }
+}
