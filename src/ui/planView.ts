@@ -9,7 +9,7 @@ import { elementName } from '../data/elements';
 import { getTile, synergyName, tileName } from '../data/tiles';
 import { tileCss, tileIconId } from './bha/expedition';
 import { button, el, icon, mountApp } from './bha/dom';
-import { enableDragScrollY } from './bha/dragScroll';
+import { edgeCue, enableDragScrollY } from './bha/dragScroll';
 import { groundSceneBg, sceneBgEl } from './bha/sceneBg';
 import { applyTilePreset, cellsOfPlan, type PresetResult, type TilePreset } from '../tilePresets';
 import { roadPlanner } from './bha/road';
@@ -157,6 +157,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     if (owned.size === 0) row.append(el('span', 'bha-faint', '가진 타일이 없다 — 이벤트 칸은 떠돌이 적'));
     box.dataset.branchPick = '';
     box.append(head, row);
+    edgeCue(row); // 넘친 쪽 끝 흐리게 — 잘린 칩 글자가 보이지 않게 (C.601)
     paint();
     return box;
   };

@@ -19,6 +19,31 @@ describe('지도 그림 좌표', () => {
   });
 });
 
+describe('다듬기 (C.601 마스터AT)', () => {
+  it('지도·타일 칩 줄: 넘친 쪽 끝 흐리게(edgeCue) · 지도는 지금 칸이 가운데 · 칩 단위로 멈춤', () => {
+    const b = src('src/ui/bha/branchMap.ts');
+    expect(b).toContain('edgeCue(box)');
+    expect(b).toContain('focusX - box.clientWidth / 2');
+    expect(b).not.toContain('getBoundingClientRect');
+    expect(src('src/ui/planView.ts')).toContain('edgeCue(row)');
+    const css = src('src/ui/bha/expedition.css');
+    expect(css).toMatch(/\.bha-bmappick \{[^}]*scroll-snap-type: x mandatory/);
+    expect(css).toMatch(/\.bha-bmappick__chip \{[^}]*scroll-snap-align: start/);
+    expect(css).toMatch(/\.bha-bmap\.is-more-right[^{]*\{[^}]*mask-image/);
+  });
+  it('자동 중 지도 창: 다시 그릴 때 튀어나오는 애니 없음(is-steady) · 지도 창이 뜨면 걷는 화면 말풍선 숨김(has-map)', () => {
+    const v = src('src/ui/expeditionView.ts');
+    expect(v).toContain("parts[1]!.classList.add('is-steady')");
+    expect(v).toContain("main.classList.toggle('has-map', mapOpen)");
+    const css = src('src/ui/bha/expedition.css');
+    expect(css).toMatch(/\.bha-bmapsheet\.is-steady \{ animation: none; \}/);
+    expect(css).toMatch(/\.bha-exp\.has-map \.bha-exp__msg \{ visibility: hidden; \}/);
+  });
+  it('기기 비교 점검(ui-audit:devices)에 갈래 지도 장면', () => {
+    expect(src('scripts/ui-audit/devices.cjs')).toContain("['갈래 지도', async (page, url) => {");
+  });
+});
+
 describe('화면 연결', () => {
   it('지도 시트: 걷기 중 지도 · [자동] 켜기/끄기 · 첫 선택지가 기기 시작 칸 · 갈 수 있는 칸만 버튼', () => {
     const v = src('src/ui/expeditionView.ts');
@@ -35,6 +60,11 @@ describe('화면 연결', () => {
     expect(p).toContain('branchPickRow()');
     expect(p).toContain('picksMax');
     expect(p).toContain('pickBranchTiles(exp, branchPicked)');
+  });
+  it('자동 모드 = 자동 흡수 (C.601): 흡수 화면 대신 트랙 옵션으로 autoAbsorb, 자동 아니면 흡수 화면', () => {
+    const a = src('src/ui/app.ts');
+    expect(a).toContain("if (exp.phase === 'absorb' && exp.branch?.auto && save && autoAbsorb(exp, save.autoAbsorb).ok) return proceed();");
+    expect(a.indexOf('autoAbsorb(exp, save.autoAbsorb)')).toBeLessThan(a.indexOf("if (exp.phase === 'absorb') absorbView("));
   });
   it('일반 모험 출발 = 지도 (branch: true)', () => {
     expect(src('src/ui/app.ts')).toMatch(/갈래 지도[^\n]*\n\s*branch: true,/);

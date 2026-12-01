@@ -1,6 +1,6 @@
 // 기기별 같은 자리 점검 (GDD 14-2 v6.300 ④ '모든 것을 844×390 기기 칸 안 좌표로', C.598):
 // Playwright 기기 프리셋(아이폰 2·갤럭시 1·아이패드 1·PC 1920×1080·1366×768 + 세로로 쥔 아이폰)으로 같은 장면
-// (방 · 알림 하나 · 확인 창 하나 · 가방 · 무기 탭 · 전투)을 열고, LCD 안 모든 보이는 요소의 '기기 칸 안 좌표'
+// (방 · 알림 하나 · 확인 창 하나 · 가방 · 무기 탭 · 전투 · 갈래 지도(C.601))을 열고, LCD 안 모든 보이는 요소의 '기기 칸 안 좌표'
 // (getBoundingClientRect 를 LCD 왼쪽 위 기준·기기 배율로 나누고, 돌린 기기는 되돌린 값)를 기준 기기(첫 프리셋)와 비교한다.
 // ±1px 넘게 다르면 어떤 요소가 어느 기기에서 몇 px 다른지 출력하고 실패(종료 코드 1).
 // 같은 컴퓨터의 Chromium 하나로 돌리므로 기기 기본 글꼴 차이는 여기서 안 보인다 — 글꼴은 tests/c593.test.ts 가 서브셋 범위로 따로 본다.
@@ -89,10 +89,11 @@ async function freeze(page) {
   await page.waitForTimeout(80);
 }
 
-async function boot(page, url) {
+/** map = true 면 갈래 지도 모험 중간 저장(수동 · 3칸 간 뒤 · 고르기 기다림)으로 시작 — '갈래 지도' 장면 (C.601) */
+async function boot(page, url, map = false) {
   await page.goto(`${url}?test=1`);
   await page.evaluate(() => localStorage.clear());
-  await page.evaluate(async () => {
+  await page.evaluate(async (map) => {
     const g = await import('/src/game.ts');
     const tut = await import('/src/engine/tutorial.ts');
     const tm = await import('/src/engine/testMode.ts');
@@ -105,10 +106,31 @@ async function boot(page, url) {
     s.help.tutorialSeen = true;
     for (const id of tut.GUIDE_IDS) s.help.guides[id] = 'done';
     tm.fillAllUnlocked(s);
+    if (map) {
+      const E = await import('/src/engine/expedition/index.ts');
+      const deck = ['prey-nest-a', 'prey-nest-a', 'elite-den-a', 'rest-a', 'env-fog'];
+      const exp = E.createExpedition({ factionId: 'hollow', seed: 4242, runId: 1, hunger: 20, condition: 90, deck, build: s.build, evolution: s.evolution, difficulty: 1, branch: { auto: false } });
+      E.pickBranchTiles(exp, ['rest-a']);
+      for (let k = 0; k < 3; k++) {
+        E.enterBranchNode(exp, E.branchChoices(exp)[0]);
+        for (let g2 = 0; g2 < 8 && exp.phase !== 'moving'; g2++) {
+          if (exp.phase === 'battle') { const b = E.startBattle(exp); b.enemy.hp = 0; b.status = 'won'; E.finishBattle(exp, b); }
+          else if (exp.phase === 'absorb') E.chooseRelease(exp);
+          else if (exp.phase === 'rest') E.finishRest(exp);
+          else if (exp.phase === 'nest-choice') E.chooseContinue(exp);
+          else if (exp.phase === 'event') { if (!E.resolveEvent(exp, 0).ok) E.resolveEvent(exp, null); }
+        }
+      }
+      exp.risk = 10;
+      exp.breakthrough = null;
+      exp.events = [];
+      s.activeExpedition = E.serializeExpedition(exp, 1);
+      s.lastScreen = 'expedition';
+    }
     slots.writeSlotSave(store, s, 1);
     slots.touchSlot(store, 1, now);
     localStorage.setItem('bha-fullscreen-start', '0');
-  });
+  }, map);
   await page.goto(`${url}?test=1`);
   await page.waitForTimeout(1500);
   const c = page.getByRole('button', { name: '이어하기' });
@@ -162,6 +184,12 @@ const SCENES = [
     await page.locator('.bha-lcd .bha-overlay').getByRole('button', { name: '확인', exact: true }).first().evaluate((e) => e.click());
     await page.locator('.bha-battle').waitFor({ timeout: 20000 });
     await page.waitForTimeout(2500);
+  }],
+  ['갈래 지도', async (page, url) => {
+    // 일반 모험 = 갈래 지도(GDD 6-17, C.597) — 수동 모드 중간(3층)에서 고르기를 기다리는 지도 창 (C.601)
+    await boot(page, url, true);
+    await page.locator('[data-branch-sheet]').waitFor({ timeout: 15000 });
+    await page.waitForTimeout(600);
   }],
 ];
 
