@@ -119,7 +119,7 @@ describe('C.527 해방 값 기울기 (데이터 검사)', () => {
       const n = evoNumsOf(id, fac);
       return n.release![key]! * (1 + n.release![gk]!);
     };
-    expect(v('t4:earth:mixed', 'hollow', 'reflect', 'reflectGrow')).toBeCloseTo(9.9, 6); // C.588 다 키운 해방 = 다 키운 평소 4.95 ×2 (옛 기대 C.584 13.2 · C.527 8.8)
+    expect(v('t4:earth:mixed', 'hollow', 'reflect', 'reflectGrow')).toBeCloseTo(9.9, 6); // C.590 다 키운 해방 = 다 키운 평소 4.95 ×2 (옛 기대 C.584 13.2 · C.527 8.8)
     expect(v('t4:fire:special', 'shinigami', 'shotMult', 'shotGrow')).toBeCloseTo(14, 6);
     // C.536 소로 재설계: 해방 기울기 덮어쓰기 없음(평소 ×18 그대로) — 다 키운 해방 1개당 0.0075×19 = 0.1425 (평소 0.095 의 ×1.5). 옛 기대 = 해방 다 키우면 2.2 (C.528: 평소 기울기 ×20 → ×48(다 키우면 +147%) → 해방 1.26 → 2.2)
     const so = evoNumsOf('t4:fire:physical', 'hollow');
@@ -150,7 +150,7 @@ describe('C.527 설명 문구', () => {
     expect(rel('t4:thunder:mixed')).toBe('9초 · 간격 −40%');
     expect(relFull('t4:thunder:mixed')).toBe('16초 · 간격 −60%');
     expect(rel('t4:earth:mixed')).toBe('반사 300%'); // C.584 흙 강화 (옛 기대 200%·880%)
-    expect(relFull('t4:earth:mixed')).toBe('반사 990%'); // C.588 (옛 기대 C.584 1320%)
+    expect(relFull('t4:earth:mixed')).toBe('반사 990%'); // C.590 (옛 기대 C.584 1320%)
   });
   it('패치 C.527 · BALANCE 162', () => {
     expect(BALANCE_VERSION).toBeGreaterThanOrEqual(162); // C.528: 163 · C.529: 164 (정확한 값은 c529 가 지킨다)

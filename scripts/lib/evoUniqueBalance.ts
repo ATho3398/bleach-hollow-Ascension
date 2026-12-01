@@ -109,7 +109,7 @@ export function evoBodyParams(t: EvoBalTarget, on: boolean, ascended: boolean, s
   return params;
 }
 
-/** durations (C.588, GDD 8-7 v6.285 시간당 클리어): 판마다 걸린 초(진 판 포함, times 와 같은 순서) · times (C.588): 판마다 처치 초(진 판 = null), 같은 순서(적 종류 × 시드, 해방 전 몸 → 해방 몸) — 같은 단계 진화체끼리 같은 판 쌍 비교·p90 용 */
+/** durations (C.590, GDD 8-7 v6.285 시간당 클리어): 판마다 걸린 초(진 판 포함, times 와 같은 순서) · times (C.590): 판마다 처치 초(진 판 = null), 같은 순서(적 종류 × 시드, 해방 전 몸 → 해방 몸) — 같은 단계 진화체끼리 같은 판 쌍 비교·p90 용 */
 export interface EvoBalSide { win: number; secs: number; taken: number; games: number; times?: (number | null)[]; durations?: number[] }
 export type EvoBalBody = { n: EvoBalSide; e: EvoBalSide; b: EvoBalSide };
 /** pre = 해방 전 몸(기본 해방만), rel = 레스렉시온/만해 몸. on/off = 두 몸의 평균(해방 구간 포함 전체 전투 — 같은 무게) */

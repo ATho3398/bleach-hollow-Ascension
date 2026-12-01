@@ -956,8 +956,8 @@ if (want('abilities')) {
       const evo = { ...newEvolution(), tierIndex: tier, formId: id, formHistory: ['t2:base', ...(tier === 3 ? [prev] : []), id], ability: abilityFor(zeroStats(), form) };
       const stat = (cls: 'normal' | 'elite', on: boolean) => {
         let g = 0, w = 0, secs = 0;
-        const times: (number | null)[] = []; // C.588 판별 처치 초(진 판 null) — 원소별 같은 판 쌍·p90
-        const durations: number[] = []; // C.588 판마다 걸린 초(진 판 포함) — 시간당 클리어(GDD 8-7 v6.285)
+        const times: (number | null)[] = []; // C.590 판별 처치 초(진 판 null) — 원소별 같은 판 쌍·p90
+        const durations: number[] = []; // C.590 판마다 걸린 초(진 판 포함) — 시간당 클리어(GDD 8-7 v6.285)
         for (const base of POOL_ENEMIES.filter((e) => e.class === cls)) {
           for (let seed = 1; seed <= NA; seed++) {
             const params = { ...buildOf(['t-thunder-c']) } as Partial<CombatParams>;
@@ -977,14 +977,14 @@ if (want('abilities')) {
       };
       return { id, on: { n: stat('normal', true), e: stat('elite', true) }, off: { n: stat('normal', false), e: stat('elite', false) } };
     });
-    // 원소별 비교 (C.584 흙 속성 강화): 흙 vs 물·불·뇌 (켬) · C.588 처치 시간 범위(평균·p90 +0~15%, 같은 판 쌍 참고) 가드
+    // 원소별 비교 (C.584 흙 속성 강화): 흙 vs 물·불·뇌 (켬) · C.590 처치 시간 범위(평균·p90 +0~15%, 같은 판 쌍 참고) 가드
     {
       const rOf = (el: string) => rows.filter((r) => r.id === `t${tier + 1}:${el}` || r.id === `t${tier + 1}:${el}:mixed`);
       const tOf = (el: string, k: 'e' | 'n') => rOf(el).map((r) => r.on[k].times);
       const dOf = (el: string, k: 'e' | 'n') => rOf(el).map((r) => r.on[k].durations);
       if (tier === 2) for (const [k, name] of [['e', '강적'], ['n', '일반']] as const) {
         const c = compareTimes(tOf('earth', k), ['water', 'fire', 'thunder'].flatMap((el) => tOf(el, k)), { target: dOf('earth', k), others: ['water', 'fire', 'thunder'].flatMap((el) => dOf(el, k)) });
-        console.log(`  3단계 ${name} 처치 시간(흙 ÷ 물·불·뇌, C.588): ${timeCmpLine(c)}`);
+        console.log(`  3단계 ${name} 처치 시간(흙 ÷ 물·불·뇌, C.590): ${timeCmpLine(c)}`);
         const iss = timeBandIssues(`원소별 처치 시간 3단계 ${name}`, c);
         for (const f of iss.failures) failures.push(f);
         for (const w of iss.warnings) console.log(`  △ 경고: ${w}`);
@@ -1050,7 +1050,7 @@ if (want('evoUnique')) {
     const cell = (x: { n: number; ew: number; es: number; ns: number; bw: number }) => `${(x.ew * 100).toFixed(0).padStart(3)}% · ${x.es.toFixed(1).padStart(4)}초 · ${x.ns.toFixed(1).padStart(4)}초 · ${(x.bw * 100).toFixed(0).padStart(3)}%`;
     console.log(`    ${cat.padEnd(8)} 흙(${ea.n}) ${cell(ea)}  |  ${others.map((x) => `${x.el}(${x.n}) ${cell(x)}`).join('  |  ')}`);
     console.log(`    ${''.padEnd(8)} → 흙 − 물·불·뇌 평균: 강적 승률 ${((ea.ew - om('ew')) * 100).toFixed(1)}%p · 강적 초 ${(((ea.es / om('es')) - 1) * 100).toFixed(1)}% · 일반 초 ${(((ea.ns / om('ns')) - 1) * 100).toFixed(1)}% · 보스 승률 ${((ea.bw - om('bw')) * 100).toFixed(1)}%p`);
-    // 처치 시간 범위 (C.588, GDD 8-7 v6.284 사용자 "평균 1분이면 1분 10초 … 2분, 3분걸려서 깨고 그러면 안돼"): 판별 시간을 모아 평균 비 · p90 비 · 같은 판 쌍 비.
+    // 처치 시간 범위 (C.590, GDD 8-7 v6.284 사용자 "평균 1분이면 1분 10초 … 2분, 3분걸려서 깨고 그러면 안돼"): 판별 시간을 모아 평균 비 · p90 비 · 같은 판 쌍 비.
     // 가드 = 강적·일반 평균·p90 모두 +0~15%, 흙 승률 ≥ 다른 원소. 보스는 판 수가 적고 다른 원소 승률이 반쯤이라 출력만
     const rowsOf = (el: string) => rows.filter((r) => r.target.category === cat && r.target.formId.startsWith(`t4:${el}:`));
     const timesOf = (el: string, k: 'e' | 'n' | 'b') => rowsOf(el).map((r) => r.on[k].times ?? []);

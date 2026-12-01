@@ -91,7 +91,7 @@ describe('노력치 기울기 보정 (시간 제한 몸, 3회)', () => {
   it('노도 ×2.5 → ×4·연격 ×1.5 → ×2.5 · 소로 ×20 → ×48 · 에스카라바호 ×5.5 → ×9 · 무랄라 ×6 → ×14 (C.530: 노도 ×3.2·×2 · 에스카라바호 ×6.5)', () => {
     expect(F['t4:water:physical']!.shinigami).toMatchObject({ perStackGrow: 3.2, hitsGrow: 2 }); // C.530 (옛 기대 4·2.5)
     expect(F['t4:fire:physical']!.hollow).toMatchObject({ burn: 0.005, burnGrow: 18 }); // C.536 재설계: 여우불 1개당 (옛 기대 burn 0.03·burnGrow 48)
-    expect(F['t4:earth:physical']!.hollow).toMatchObject({ bonusGrow: 15, regrow: 12 }); // C.588 기본 0.06·기울기 15(노력 곡선) · C.584 흙 강화: 기본 0.15 → 0.2 · 기울기 6.5 → 4.5(다 키운 값 그대로) (옛 기대 C.530 6.5 · C.528 9)
+    expect(F['t4:earth:physical']!.hollow).toMatchObject({ bonusGrow: 15, regrow: 12 }); // C.590 기본 0.06·기울기 15(노력 곡선) · C.584 흙 강화: 기본 0.15 → 0.2 · 기울기 6.5 → 4.5(다 키운 값 그대로) (옛 기대 C.530 6.5 · C.528 9)
     expect(F['t4:earth:special']!.hollow).toMatchObject({ shieldGrow: 14, s1: 0.03, s2: 0.06, s3: 0.1 });
   });
   it('소로 해방: 다 키운 해방 = 다 키운 평소 ×1.5 (2배 안 · 평소보다 큼, C.527 원칙)', () => {
@@ -104,7 +104,7 @@ describe('노력치 기울기 보정 (시간 제한 몸, 3회)', () => {
   });
   it('되돌린 몸 = C.527 값 그대로 (에스칼레라·토르투가·브라사·게파르도·비전·토르멘타·비보라·나다·석양홍)', () => {
     expect(F['t4:normal:mixed']!.hollow).toMatchObject({ stepGrow: 20, stepSecondsGrow: 3 });
-    expect(F['t4:earth:mixed']!.hollow).toMatchObject({ reflect: 0.45, reflectGrow: 10 }); // C.588 (옛 기대 C.584 0.6 · reflect 0.4)
+    expect(F['t4:earth:mixed']!.hollow).toMatchObject({ reflect: 0.45, reflectGrow: 10 }); // C.590 (옛 기대 C.584 0.6 · reflect 0.4)
     expect(F['t4:fire:mixed']!.hollow).toMatchObject({ dealtGrow: 30 });
     expect(F['t4:thunder:mixed']!.hollow).toMatchObject({ cutGrow: 2, boltSecondsGrow: 1 });
     expect(F['t4:thunder:mixed']!.shinigami).toMatchObject({ hasteGrow: 4, hasteSecondsGrow: 2 });
@@ -116,9 +116,9 @@ describe('노력치 기울기 보정 (시간 제한 몸, 3회)', () => {
   it('목표 미달 사유: 시간 제한 몸은 C.528 수치 · 새로 미달 4칸(무랄라·콜리브리·반석·섬뢰각) · 통과한 노도·에스카라바호는 없음', () => {
     expect(EVO_PROFILE_KNOWN['t4:earth:special/hollow']).toMatch(/C\.528/);
     // C.530: 콜리브리·반석·섬뢰각 통과로 빠짐 · 소로 사유 = C.530 (옛 기대 = 5칸 모두 C.528)
-    // C.588: 반석은 GDD 8-7 v6.284·v6.285 흙 처치 시간·시간당 클리어 목표 때문에 다시 목록에 (옛 기대 = 반석도 undefined)
+    // C.590: 반석은 GDD 8-7 v6.284·v6.285 흙 처치 시간·시간당 클리어 목표 때문에 다시 목록에 (옛 기대 = 반석도 undefined)
     for (const k of ['t4:thunder:physical/hollow', 't4:thunder:physical/shinigami']) expect(EVO_PROFILE_KNOWN[k]).toBeUndefined();
-    expect(EVO_PROFILE_KNOWN['t4:earth:physical/shinigami']).toContain('C.588');
+    expect(EVO_PROFILE_KNOWN['t4:earth:physical/shinigami']).toContain('C.590');
     expect(EVO_PROFILE_KNOWN['t4:fire:physical/hollow']).toMatch(/C\.530/);
     expect(EVO_PROFILE_KNOWN['t4:water:physical/shinigami']).toBeUndefined();
     expect(EVO_PROFILE_KNOWN['t4:earth:physical/hollow']).toBeUndefined();
