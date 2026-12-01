@@ -25,6 +25,8 @@ const build = (...ids: string[]) => {
 };
 const quiet = (s: CombatState) => {
   s.spawnTimer = 1e9;
+  s.tray = []; // C.595: 전투 시작 블록 비움
+  s.params.useQueue = false; // C.595: 연속 사용 줄 세우기 끔 — 블록마다 바로 쓰여 게이지만 본다(옛 동작)
   s.params.voidChance = s.params.voidChanceBonus = 0;
   s.enemy.attackTimer = 1e9;
   s.player.attackTimer = 1e9;

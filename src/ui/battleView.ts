@@ -22,6 +22,7 @@ import {
   stanceOf, kitStanceStackOf, canSwitchStance, stanceSwitchWaitOf, stanceHoldBonusOf, stanceBreakTakenOf, stanceLitCountOf, stanceCloneCountOf, stanceDrawPreviewOf,
   statusMarksOf,
   blockMotionTarget,
+  blockQueueOrder,
   evoSpecialOf, evoSpecialUsable, evoExecLinesOf, evoSpecialOffReason,
   chainCapOf, evoChainTierOf, evoHardenedStarts, evoHardenName,
   foeExecuteRingOf,
@@ -1683,6 +1684,18 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       node.setAttribute('aria-disabled', String(locked));
       cell.toggleAttribute('data-dev-off', locked);
       node.classList.toggle('is-pressed', !!down && down.uid === b.uid);
+      // 줄 순서 숫자 (GDD 7절 v6.295 '연속 사용은 순서대로 하나씩', C.595): 줄 선 블록 왼쪽 위에 1·2·3 — 앞 블록 시간줄이 끝나면 차례대로 쓰인다
+      const order = blockQueueOrder(s, b.uid);
+      let qn = node.querySelector<HTMLElement>(':scope > .bha-block__queue');
+      if (order > 0) {
+        if (!qn) {
+          qn = el('span', 'bha-block__queue');
+          qn.setAttribute('aria-hidden', 'true');
+          node.append(qn);
+        }
+        if (qn.textContent !== String(order)) qn.textContent = String(order);
+      } else qn?.remove();
+      node.classList.toggle('is-queued', order > 0);
       // 반격 창 (GDD 12-4 v6.048 경화수월): 적 공격을 받은 뒤 창 동안 반격 블록 테두리 발광 · 천쇄참월 불 켠 블록도 같은 발광 (C.460)
       node.classList.toggle('bha-kitglow', (counterOpen && !!kitBlockOf(p, b.traitId)?.counter) || !!b.lit);
       // 천쇄참월 (C.460): 블록은 회색(기존 봉인 회색 .is-sealed) — 누르면 불이 켜진다
@@ -2116,7 +2129,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     const from = Number.isFinite(uid) ? indexOfUid(uid) : -1;
     if (from < 0 || s.status !== 'playing' || halted()) return;
     e.preventDefault();
-    queue.push({ type: 'use', cell: from });
+    queue.push({ type: 'use', cell: from, uid });
   });
 
   // ── 끝: 결과 오버레이 (버튼을 누르면 다음 화면) ──

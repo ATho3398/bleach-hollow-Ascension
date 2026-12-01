@@ -4,7 +4,7 @@
 // 클릭 시간 규칙(누른 뒤 0.3초 이내)은 화면 몫이라 봇은 흉내 내지 않는다.
 import { hasSpecialActions } from '../../data/enemies';
 import {
-  blockDamage, blockEffect, canGuard, chainCapOf, canLiberate, canUseGear, canUseItem, foeExecuteRingOf, halted, step, ticksOf, type CombatInput, type CombatState, type ComboRule,
+  blockDamage, blockEffect, blockMotionBusy, canGuard, chainCapOf, canLiberate, canUseGear, canUseItem, foeExecuteRingOf, halted, step, ticksOf, type CombatInput, type CombatState, type ComboRule,
 } from './combat';
 import { createRng, nextFloat } from '../rng';
 import { evoSpecialOf, evoSpecialUsable } from './evoUnique';
@@ -103,6 +103,12 @@ export function botInput(s: CombatState, opt: BotOptions = {}): CombatInput | nu
   if (cast && opt.allowGuard !== false && cast.ticks < guardWindowTicks(s) && canGuard(s)) return { type: 'guard' };
   // 막기·경직 중에는 블록을 쓸 수 없다 (GDD 105장 1번)
   if (halted(s)) return null;
+  // 블록 시간줄 (GDD 7절 v6.295, C.595): 블록 하나가 선딜·타격·후딜 중이거나 줄 선 블록이 있으면 다음 블록은 그 뒤에야 쓰인다 — 봇은 줄을 세우지 않고 끝나길 기다렸다 고른다(같은 결과, 고르는 시점만 최신)
+  if (blockMotionBusy(s)) {
+    if (p.battleItem && canUseItem(s) && (p.battleItem.effect === 'haste' || s.player.hp < s.player.maxHp * 0.4)) return { type: 'item' };
+    if (canUseGear(s)) return { type: 'gear' };
+    return null;
+  }
   // 1.5 상대가 방어 자세면(블록 피해 감소 + 쓸 때마다 반격) 자세가 풀릴 때까지 블록을 아낀다: 마무리 가능하면 쓰고, 같은 블록만 붙이고, 바가 가득 차면 하나 쓴다
   if (s.enemy.stance && !opt.ignoreStance) {
     const kill = skills.find((c) => blockDamage(s, c.b, groupSize(s, c)) >= s.enemy.hp);

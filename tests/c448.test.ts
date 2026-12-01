@@ -17,6 +17,7 @@ const mk = (params: Partial<CombatParams> = {}) => {
   const s = createCombat(1, { enemy: normal, params: { blockPlayDamage: 1, blockPlayCrit: 0, critChance: 0, enemyCritChance: 0, motion: MOTION, ...params } });
   s.enemy.hp = s.enemy.maxHp = 1e12;
   s.enemy.attackTimer = 1e9;
+  s.tray = []; // C.595: 전투 시작 블록 3개는 비우고 시험 블록만
   return s;
 };
 const ev = (s: CombatState) => drainCombatEvents(s);
@@ -89,29 +90,35 @@ describe('모션 중엔 평타 없음 · 블록 줄 세우기', () => {
     expect(n).toBeGreaterThanOrEqual(1);
   });
 
-  it('연속으로 쓴 블록은 누른 순서대로 줄: 뒤에 기다리는 게 있으면 재생 중 모션은 1.5배속, 기다리던 모션은 빠른 간격 규칙, 줄이 비면 원래 속도', () => {
+  it('연속으로 쓴 블록은 누른 순서대로 줄 (C.595, GDD 7절 v6.295 — 옛 절충안 1.5배속·앞 자르기 폐기): 첫 블록만 바로, 나머지는 바에 남아 줄 순서 → 앞 블록이 끝난 틱에 차례로 쓰인다(빨리 감기 없음)', () => {
     const s = mk();
     s.tray.push(blk('family-a'), blk('family-b'), blk('family-c'));
-    // 같은 틱에 3개 (블록 하나씩 따로 — 계열이 달라 체인이 아니다)
-    step(s, [{ type: 'use', cell: 0 }, { type: 'use', cell: 0 }, { type: 'use', cell: 0 }]);
+    const [u1, u2, u3] = s.tray.map((b) => b.uid);
+    // 같은 틱에 3개 누름 (계열이 달라 체인이 아니다): 0칸 → 바로, 다음 둘은 줄 (바 칸 번호는 앞이 빠져 0·1)
+    step(s, [{ type: 'use', cell: 0 }, { type: 'use', cell: 0 }, { type: 'use', cell: 1 }]);
     const evs = ev(s);
-    const motions = evs.filter((e): e is Extract<CombatEvent, { kind: 'block-motion' }> => e.kind === 'block-motion');
-    expect(motions.map((m) => m.id)).toEqual([1]);
-    expect(evs.find((e) => e.kind === 'motion-hasten')).toMatchObject({ id: 1, rate: 1.5 });
-    // 블록 3개의 사건(이펙트·피해 예약)은 누른 틱에 모두 나왔다
-    expect(evs.filter((e) => e.kind === 'swing' && e.hit.kind === 'block').length).toBe(3);
-    const all: CombatEvent[] = [];
+    expect(evs.filter((e) => e.kind === 'block-motion').map((m) => (m as { id: number }).id)).toEqual([1]);
+    expect(evs.find((e) => e.kind === 'motion-hasten')).toBeUndefined();
+    expect(evs.filter((e) => e.kind === 'swing' && e.hit.kind === 'block').length).toBe(1); // 옛: 3개 모두 누른 틱에
+    expect(evs.filter((e) => e.kind === 'block-queue')).toEqual([{ kind: 'block-queue', uid: u2, order: 1 }, { kind: 'block-queue', uid: u3, order: 2 }]);
+    expect(s.useQueue).toEqual([u2, u3]);
+    expect(s.tray.map((b) => b.uid)).toEqual([u2, u3]); // 줄 선 블록은 바에 남는다
+    expect(blockMotionBusy(s)).toBe(true);
+    expect(u1).toBeLessThan(u2!);
+    const all: { tick: number; e: CombatEvent }[] = [];
     for (let i = 0; i < 40; i++) {
       step(s);
-      all.push(...ev(s));
+      for (const e of ev(s)) all.push({ tick: s.tick, e });
     }
-    const later = all.filter((e): e is Extract<CombatEvent, { kind: 'block-motion' }> => e.kind === 'block-motion');
-    expect(later.map((m) => m.id)).toEqual([2, 3]);
-    // 2번: 3번이 같은 틱에 눌려 기다림 → 간격 0 → 1.5배속 + 준비 동작 전부 자름
-    expect(later[0]!.rate).toBe(1.5);
-    expect(later[0]!.trim).toBeCloseTo(MOTION.block.hit);
-    // 3번: 뒤에 아무것도 없음 → 원래 속도
-    expect(later[1]).toMatchObject({ rate: 1, trim: 0 });
+    const later = all.filter((x) => x.e.kind === 'block-motion');
+    expect(later.map((x) => (x.e as { id: number }).id)).toEqual([2, 3]);
+    for (const x of later) expect(x.e).toMatchObject({ rate: 1, trim: 0 }); // 줄 선 블록도 원래 속도 (옛 2번 1.5배속·앞 자르기)
+    const len = ticksOf(s.params, MOTION.block.total);
+    expect(later[1]!.tick - later[0]!.tick).toBe(len); // 앞 블록 시간줄(선딜+타격+후딜)이 다 끝난 뒤에 다음
+    // 블록 사건(이펙트·피해 예약)도 자기 차례에 — 시작 틱 = 몸동작 시작 틱
+    const blocks = all.filter((x) => x.e.kind === 'swing' && x.e.hit.kind === 'block');
+    expect(blocks.map((x) => x.tick)).toEqual(later.map((x) => x.tick));
+    expect(s.useQueue).toEqual([]);
   });
 
   it('motion 이 없는 params(옛 동작)는 줄도 멈춤도 없다', () => {

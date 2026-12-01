@@ -123,16 +123,17 @@ describe('고정 틱 시뮬레이션', () => {
 
 describe('블록 생성과 블록 바 (일자 8칸)', () => {
   it('바는 8칸, 흡수 0칸이면 기본 블록 5종(공격·막기·회복)만 생성되고 왼쪽부터 빈 칸 없이 오른쪽 끝에 붙는다', () => {
-    const s = mk();
+    const s = mk({ params: { voidChance: 0, startBlocks: 3 } }); // 이 파일은 useImmediateHits(시작 블록 0 으로 바꿔 둠) — 여기만 게임 값 3
     expect(s.params.trayCapacity).toBe(8);
-    expect(s.tray).toHaveLength(0);
+    // C.595 (GDD 7절 v6.295): 전투 시작 블록 3개 — 옛: 빈 바, 첫 블록은 간격의 절반 뒤
+    expect(s.tray).toHaveLength(3);
     expect(blockSources(s.params).map((x) => x.id)).toEqual([BASIC_SKILL_ID, BASIC_GUARD_ID, BASIC_HEAL_ID]);
-    s.params.voidChance = s.params.voidChanceBonus = 0;
-    wait(s, spawnTableOf(s.params).seconds * 1.6); // C.173: 막기 몫 0.45 로 간격이 출현표 총량에서 나온다. 첫 블록은 간격의 절반 뒤, 둘째는 1.5배 뒤 (C.118 간격 1.9초 = 19틱이라 반올림 여유로 1.6배)
-    expect(s.tray).toHaveLength(2);
+    s.params.voidChanceBonus = 0;
+    wait(s, spawnTableOf(s.params).seconds * 1.3); // 생성 타이머는 0부터 — 간격 하나 뒤에 넷째 (반올림 여유 1.3배)
+    expect(s.tray).toHaveLength(4);
     expect(s.tray.every((b) => isBasicBlockId(b.traitId))).toBe(true);
     const spawns = drainCombatEvents(s).filter((e) => e.kind === 'spawn');
-    expect(spawns.map((e) => e.kind === 'spawn' && e.index)).toEqual([0, 1]);
+    expect(spawns.map((e) => e.kind === 'spawn' && e.index)).toEqual([0, 1, 2, 3]);
   });
 
   it('블록은 타이머 하나 + 출현표 한 장에서 나온다 (GDD 84장 6번, C.136): 흡수 특성·기본 블록이 모두 표에 있고 합 1', () => {

@@ -1,6 +1,7 @@
-// C.519 (GDD 7절 v6.167, 사용자 2026-11-22 "모션 슬로우걸리는거 왜 아직도 남아있음?" → 11-23 "1.남는 시간은 끝자세 말고 기본 아이들로 남겨놔. 2.튜토 슬로우는 딱 좋아"):
-// 블록 모션 길이 통일 배율의 하한 = 1배. 기준 길이보다 짧은 몸동작은 1배로 끝까지 재생하고 남는 시간은 그 몸의 기본 대기(idle) 동작 — 긴 동작만 빠르게 줄인다.
-// 블록 총 길이·몸동작 줄 = 기준 길이 그대로, 타격 = 1배 재생 기준 원래 시각(엔진 몸 몫 ÷ max(1, 배율)), 이펙트는 1배(C.512).
+// C.595 (GDD 7절 v6.295 — 사용자 2026-12-01 "모션 먼저 나오고, 딜레이 n초동안 멀뚱히 있다가 다음 공격 하거든?? 블록 누른 시점부터 선딜레이, 딜 들어가는 시점, 후딜레이 싹 맞추고,
+// 그 딜레이동안 모션이 정확히 나오게 해서 기다린다는 느낌보단, 스킬 사용중이구나가 느껴지게"): 옛 C.519(v6.167 '배율 하한 1배 · 남는 시간 기본 대기')를 뒤집는다 —
+// 블록 몸동작은 기준 길이를 꽉 채운다(짧은 동작은 느리게, 긴 동작은 빠르게). 타격 = 그림 타격 비율 × 기준 길이(엔진 몸 몫 ÷ 배율). 이펙트는 1배 그대로(C.512).
+// 옛 C.519 기대값: bodyPace 하한 1 · 재생기 lengthMs 늘이지 않음 · 짧은 몸은 1배로 끝나고 대기 동작.
 import './helpers/rigMotions'; // 종이인형 동작 데이터 채우기 (C.509)
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
@@ -17,58 +18,61 @@ const LEN = [1.2, 1.2, 1.2]; // C.552 (GDD 7절 v6.226): 기본(1·2단계) = �
 const ALL_LOOKS = RIG_PACKS.flatMap((p) => Object.keys(p.rig.looks));
 const FACS = ['hollow', 'shinigami'] as const;
 
-describe('배율 하한 1배 (bodyPace)', () => {
-  it('느린 몸(배율 < 1)은 1배, 빠른 몸은 그대로, 값 없음 = 1', () => {
-    expect(bodyPace(0.136)).toBe(1);
-    expect(bodyPace(0.999)).toBe(1);
+describe('재생 배율 = 실제 길이 ÷ 기준 길이 그대로 (bodyPace — 옛 하한 1배 폐기)', () => {
+  it('느린 몸(배율 < 1)은 그 배율로 느리게, 빠른 몸은 그대로, 값 없음 = 1', () => {
+    expect(bodyPace(0.136)).toBeCloseTo(0.136, 9); // 옛 1
+    expect(bodyPace(0.999)).toBeCloseTo(0.999, 9);
     expect(bodyPace(1)).toBe(1);
     expect(bodyPace(1.333)).toBe(1.333);
     expect(bodyPace(undefined)).toBe(1);
     expect(bodyPace(0)).toBe(1);
   });
-  it('몸통박치기(holdMs 포함)는 느린 몸에서 늘어나지 않는다 — 빠른 몸만 줄인다', () => {
+  it('몸통박치기(holdMs 포함)도 기준 길이에 맞춰 늘거나 준다', () => {
     const lv = ATTACK_FX.chain3;
-    expect(paced(lv, bodyPace(0.4))).toEqual(lv);
+    expect(paced(lv, bodyPace(0.4)).holdMs).toBeCloseTo(lv.holdMs / 0.4, 9); // 옛: 그대로
     expect(paced(lv, bodyPace(2)).holdMs).toBeCloseTo(lv.holdMs / 2, 9);
   });
-  it('도트 연결 동작 몸 빠르기 = 시전 속도 × max(1, 배율)', () => {
+  it('도트 연결 동작 몸 빠르기 = 시전 속도 × 배율', () => {
     const st: PixelFxStage = { hits: 1, gaps: [], speed: 1.25, layers: [], bodies: { male: { chain: [{ id: 'straight', rate: 1 }], bodyAt: 100, bodyFromHit: false } } };
-    expect(pixelPlan(st, 'male', bodyPace(0.4)).body!.speed).toBeCloseTo(1.25, 9);
+    expect(pixelPlan(st, 'male', bodyPace(0.4)).body!.speed).toBeCloseTo(0.5, 9); // 옛 1.25(하한)
     expect(pixelPlan(st, 'male', bodyPace(2)).body!.speed).toBeCloseTo(2.5, 9);
   });
 });
 
-describe('재생기 길이 맞춤(lengthMs) = 상한: 늘이지 않고 줄이기만', () => {
+describe('재생기 길이 맞춤(lengthMs) = 꽉 채움: 짧으면 늘이고 길면 줄인다', () => {
   const clip = { action: 'skill', frames: ['a', 'b', 'c', 'd'], frameMs: [100, 100, 100, 100], hitFrame: 2, mode: 'once' } as never;
   const idle = { action: 'idle', frames: ['i1', 'i2'], frameMs: [150, 150], hitFrame: 0, mode: 'loop' } as never;
-  it('프레임 그림: 400ms 동작에 1200ms 를 줘도 400ms 1배 → 남는 시간은 대기(idle) 반복', () => {
+  it('프레임 그림: 400ms 동작에 1200ms 를 주면 1/3 배속으로 1200ms 동안 — 끝난 뒤에야 대기(idle)', () => {
     const shown: string[] = [];
     const p = createAnimPlayer({ skill: clip, idle }, 'still', { show: (u: string) => shown.push(u) } as never);
     p.setLoop('idle');
     let end = -1;
     let t = 0;
     p.play('skill', { lengthMs: 1200, onEnd: () => { end = t; } });
-    while (t < 1200) {
+    while (t < 1300) {
+      t++;
+      p.advance(1);
+      if (t === 1100) expect(p.playing).toBe('skill'); // 옛: 400ms 에 끝나고 대기
+    }
+    expect(Math.abs(end - 1200)).toBeLessThanOrEqual(2);
+    expect(p.playing).toBe('idle');
+  });
+  it('긴 동작은 줄인다: 400ms 동작에 200ms → 2배속', () => {
+    const p = createAnimPlayer({ skill: clip }, 'still', { show: () => {} } as never);
+    let end = -1;
+    let t = 0;
+    p.play('skill', { lengthMs: 200, onEnd: () => { end = t; } });
+    while (t < 400) {
       t++;
       p.advance(1);
     }
-    expect(end).toBe(400);
-    expect(p.playing).toBe('idle'); // 끝 자세(d)에 멈추지 않는다
-    expect(shown.slice(shown.indexOf('d') + 1)).toEqual(expect.arrayContaining(['i1', 'i2'])); // 대기 동작이 돈다
-  });
-  it('대기 동작이 없는 몸(그림 한 장): 끝나면 정지 그림', () => {
-    const shown: string[] = [];
-    const p = createAnimPlayer({ skill: clip }, 'still', { show: (u: string) => shown.push(u) } as never);
-    p.play('skill', { lengthMs: 1200 });
-    for (let t = 0; t < 1200; t++) p.advance(1);
-    expect(p.playing).toBeNull();
-    expect(shown.at(-1)).toBe('still');
+    expect(Math.abs(end - 200)).toBeLessThanOrEqual(2);
   });
 });
 
-describe('실제 종족 데이터 전 외형(종이인형 65종 × 호로·사신 × 계열 × 1~3체인)', () => {
+describe('실제 종족 데이터 전 외형(종이인형 × 호로·사신 × 계열 × 1~3체인): 몸동작 = 기준 길이 꽉 채움', () => {
   for (const look of ALL_LOOKS) {
-    it(`${look}: 몸 배율 ≥ 1 · 몸동작 ≤ 기준 길이 · 짧은 동작은 1배 그대로 · 엔진 타격 = 원래 시각 ÷ max(1, 배율)`, () => {
+    it(`${look}: 몸동작 = 기준 길이(서 있는 구간 0) · 엔진 타격 = 원래 시각 ÷ 배율`, () => {
       for (const fac of FACS) {
         const b = bodyRig(look, fac);
         const p = defaultCombatParams();
@@ -77,22 +81,22 @@ describe('실제 종족 데이터 전 외형(종이인형 65종 × 호로·사�
         for (const fam of b.familyIds) {
           for (const c of [1, 2, 3]) {
             const r = measureBlockMs(bodyRig(look, fac), fam, c, true);
-            const nat = measureBlockMs(bodyRig(look, fac), fam, c, false).ms;
-            expect(r.play).toBeGreaterThanOrEqual(1);
-            expect(r.ms).toBeLessThanOrEqual(LEN[c - 1]! * 1000 + 4);
-            if (r.pace <= 1) expect(Math.abs(r.ms - nat)).toBeLessThanOrEqual(3); // 느리게 재생하지 않음 = 원래 길이
-            // 엔진: 줄 길이 = 기준 길이, 타격 = 원래 시각 ÷ max(1, 배율)
+            expect(r.play).toBeCloseTo(r.pace, 9); // 화면 재생 배율 = 배율 그대로
+            // 옛: ≤ 기준 길이(짧은 몸은 남음). 도트 연결 동작(chain)은 이펙트가 몸보다 먼저 시작하는 앞 기다림(shift, 1배 — 몸 배율 밖)만큼 짧을 수 있다(최대 약 50ms, 몸이 움직이기 전 — 동작 뒤 서 있는 구간 아님).
+            if (r.ms > 0 && look !== 'ichigo-bloody') { // ichigo-bloody = 연결 동작 그림이 일부 없는 몸(재생 0~90ms — 측정 밖)
+              const d = r.ms - LEN[c - 1]! * 1000;
+              expect(d, `${fac} ${fam} ${c}체인 ${r.kind} ${r.ms}ms`).toBeLessThanOrEqual(6);
+              if (r.kind !== 'lunge') expect(d, `${fac} ${fam} ${c}체인 ${r.kind} ${r.ms}ms`).toBeGreaterThanOrEqual(r.kind === 'chain' ? -60 : -6);
+            }
             const key = blockHitKey(fam, c)!;
             const m = blockMotionOf(p, key, c)!;
             const n = p.motion.blockBy![key]!;
             expect(m.total).toBeCloseTo(LEN[c - 1]!, 9);
-            expect(m.hit).toBeCloseTo(Math.min(m.total, n.hit / Math.max(1, m.rate)), 9);
-            expect(Math.abs(m.rate - r.pace)).toBeLessThan(0.01); // 화면 배율(cue.pace)과 엔진 배율이 같은 몸 데이터
-            // C.551 (GDD 7절 v6.225): 타격 지연 = 몸동작 타격 프레임 ÷ max(1, 배율)만 — 화면 cueHitParts.hitMs 와 같은 값, 엔진 몸동작 표 타격(기준 길이 위)과 같은 순간.
-            // 옛 C.512 기대값: bodyMs ÷ max(1, 배율) + fxMs(1배 이펙트 몫)
+            expect(m.hit).toBeCloseTo(Math.min(m.total, n.hit / m.rate), 9); // 옛 ÷ max(1, 배율)
+            expect(Math.abs(m.rate - r.pace)).toBeLessThan(0.01);
             const cue = attackCueOf(blockEvent(fam, c), 3, b.familyFx) as AttackCue;
             const parts = cueHitParts(cue, b.player, b.slot);
-            expect(Math.abs(blockHitDelayOf(p, key, c) - parts.hitMs / 1000 / Math.max(1, m.rate))).toBeLessThanOrEqual(0.003);
+            expect(Math.abs(blockHitDelayOf(p, key, c) - parts.hitMs / 1000 / m.rate)).toBeLessThanOrEqual(0.003);
             expect(Math.abs(blockHitDelayOf(p, key, c) - m.hit)).toBeLessThanOrEqual(0.003);
           }
         }
@@ -112,41 +116,38 @@ function watchRates(p: ReturnType<typeof bodyRig>['player']): number[] {
   return out;
 }
 
-describe('남는 시간 = 기본 대기(idle) 동작 (끝 자세 정지 아님)', () => {
+describe('짧은 동작은 느리게 기준 길이 끝까지 (옛: 1배로 끝나고 대기 동작)', () => {
   const cases: [string, string, string, string, number][] = [
-    ['아란칼 조 3체인(가장 느렸던 몸 ×0.136)', 'arrancar-base', 'hollow', 'family-a', 3],
+    ['아란칼 조 3체인(가장 짧은 몸 ×0.136)', 'arrancar-base', 'hollow', 'family-a', 3],
     ['사신 학생(평대원) 참 1체인', 'shinigami-base', 'shinigami', 'family-a', 1],
     ['길리안 교 3체인(손 모션 없음 — 대신 동작)', 'gillian-base', 'hollow', 'family-b', 3],
     ['덩치 조 3체인', 'brute-base', 'hollow', 'family-a', 3],
   ];
   for (const [name, look, fac, fam, c] of cases) {
-    it(`${name}: 1배로 끝까지 → 기준 길이까지 대기 동작이 돈다`, () => {
+    it(`${name}: 기준 길이 동안 블록 동작이 돌고 끝나야 대기`, () => {
       const b = bodyRig(look, fac);
-      expect(b.player.has('idle')).toBe(true);
       b.player.setLoop('idle');
-      const rates = watchRates(b.player);
-      const r = measureBlockMs(b, fam, c, true);
-      expect(rates.length).toBeGreaterThan(0);
-      expect(Math.min(...rates)).toBeGreaterThanOrEqual(1); // 블록 몸동작 내내 실제 재생 배율 ≥ 1 (옛: 0.136~)
       const target = blockMotionTarget(BALANCE.provisional.combat.motion, c)! * 1000;
+      const r = measureBlockMs(b, fam, c, true);
       expect(r.pace).toBeLessThan(1);
-      expect(r.play).toBe(1);
-      expect(r.ms).toBeLessThan(target - 30); // 남는 시간이 있다
-      const blockMotion = b.player.pose().motion; // 동작이 끝난 직후 = 이미 대기 동작
-      const t0 = b.player.pose().t;
-      for (let t = r.ms; t < target; t++) b.player.advance(1);
-      expect(b.player.playing).toBe('idle');
-      expect(b.player.pose().motion).toBe(blockMotion);
-      expect(b.player.pose().t).toBeGreaterThan(t0); // 대기 동작 시계가 흐른다(정지 아님)
+      expect(r.play).toBeCloseTo(r.pace, 9);
+      expect(r.ms).toBeLessThanOrEqual(target + 6);
+      expect(r.ms).toBeGreaterThanOrEqual(target - (r.kind === 'chain' ? 60 : 6)); // 멀뚱히 서 있는 구간 없음 (연결 동작 앞 기다림만 — 위 설명)
     });
   }
+  it('짧은 동작을 트는 동안 실제 재생 배율 < 1 (느리게)', () => {
+    const b = bodyRig('arrancar-base', 'hollow');
+    const rates = watchRates(b.player);
+    measureBlockMs(b, 'family-a', 3, true);
+    expect(rates.length).toBeGreaterThan(0);
+    expect(Math.min(...rates)).toBeLessThan(1);
+  });
   it('긴 동작(사신 길리안 몸 참 3체인, 배율 1.45)은 빨라져 기준 길이 안에 끝난다', () => {
-    // C.552 (GDD 7절 v6.226): 기준 1.2초(체인 무관)라 옛 예시(호로 길리안 탄 1체인, 기준 0.8초에서 배율 1.33)는 이제 1배 — 1.2초보다 긴 동작으로 바꿈
     const g = bodyRig('gillian-base', 'shinigami');
     const rates = watchRates(g.player);
     const r = measureBlockMs(g, 'family-a', 3, true);
     expect(r.kind).toBe('chain');
-    expect(Math.min(...rates)).toBeGreaterThanOrEqual(r.play - 1e-6); // 연결 동작 재생 빠르기 = 시전 속도 × 배율 ≥ 배율 (옛 예시는 동작 하나라 = 배율)
+    expect(Math.min(...rates)).toBeGreaterThanOrEqual(r.play - 1e-6);
     const nat = blockBodyMs(attackCueOf(blockEvent('family-a', 3), 3, bodyRig('gillian-base', 'shinigami').familyFx) as AttackCue, bodyRig('gillian-base', 'shinigami').player, 'male')!;
     expect(r.pace).toBeGreaterThan(1);
     expect(r.play).toBeCloseTo(r.pace, 9);

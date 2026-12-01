@@ -66,13 +66,10 @@ describe('엔진: 몸동작 줄·평타 멈춤·타격 틱이 기준 길이', ()
       expect(m.total).toBeCloseTo(LEN[c - 1]!, 9);
       const nat = p.motion.blockBy![`family-a:${c}`]!;
       expect(m.rate).toBeCloseTo(nat.total / LEN[c - 1]!, 9);
-      // C.519 (GDD 7절 v6.167, 사용자 11-22 "모션 슬로우걸리는거 왜 아직도 남아있음?"): 배율 하한 1배 — 옛 기대값 'hit/total = 원래 비율(느린 몸도 늘림)'·'지연 ÷ 배율' →
-      // 빠른 몸(배율 > 1)만 비율 그대로 줄이고, 느린 몸(1체인 0.4초·3체인 0.6초)은 타격 = 원래 시각(1배)·지연 ÷ 1
-      const play = Math.max(1, m.rate);
-      expect(m.hit).toBeCloseTo(nat.hit / play, 9);
-      if (m.rate >= 1) expect(m.hit / m.total).toBeCloseTo(nat.hit / nat.total, 9); // 타격 비율 그대로
-      // 이펙트 몫(blockFxBy)이 없는 표 = 전부 몸 몫 → ÷ max(1, 배율) (C.512 사용자 11-20: 이펙트 몫이 있으면 그만큼은 1배 — tests/c512-fx-speed)
-      expect(blockHitDelayOf(p, `family-a:${c}`, c)).toBeCloseTo(p.hitDelay.blockBy![`family-a:${c}`]! / play, 9);
+      // C.595 (GDD 7절 v6.295 블록 시간줄 = 모션이 꽉 채움): 느린 몸도 늘린다 — 타격 비율 그대로, 지연 ÷ 배율 (C.476 처음 기대값으로 돌아옴. C.519 하한 1배 폐기)
+      expect(m.hit).toBeCloseTo(nat.hit / m.rate, 9);
+      expect(m.hit / m.total).toBeCloseTo(nat.hit / nat.total, 9); // 타격 비율 그대로
+      expect(blockHitDelayOf(p, `family-a:${c}`, c)).toBeCloseTo(p.hitDelay.blockBy![`family-a:${c}`]! / m.rate, 9);
     }
   });
   it('1/2/3체인을 쓰면 그만큼(8/10/12틱) 평타 타이머가 멈춘다 — 화면 없는 기본값(1.4초 동작)도 기준 길이로', () => {
@@ -92,17 +89,18 @@ describe('엔진: 몸동작 줄·평타 멈춤·타격 틱이 기준 길이', ()
       expect(s.player.attackTimer).toBeGreaterThanOrEqual(t0 - 1); // 모션 중엔 평타 없음 — 타이머 그대로(모션이 끝난 틱에 다시 돎)
     }
   });
-  it('블록 연속 사용 절충안은 기준 길이 위에서 그대로: 재생 중 다음 블록 → 남은 부분 1.5배속, 다음 블록은 간격에 맞춰 빨리 감기', () => {
+  it('블록 연속 사용 = 줄 (C.595, GDD 7절 v6.295 — 옛 절충안 폐기): 재생 중 다음 블록 → 앞 모션 그대로 끝까지(빨리 감기 없음), 다음 블록은 그 뒤 1배로', () => {
     const s = quiet();
     s.tray = [blk('family-a'), blk('family-a'), blk('family-a'), blk('family-b')];
     applyInput(s, { type: 'use', cell: 3 }); // family-b 1체인 (1.2초 — C.552, 옛 0.8초)
     drainCombatEvents(s);
     step(s);
     step(s);
-    applyInput(s, { type: 'use', cell: 0 }); // family-a 3체인을 0.2초 뒤에
+    applyInput(s, { type: 'use', cell: 0 }); // family-a 3체인을 0.2초 뒤에 — 줄에 선다
     const ev = drainCombatEvents(s);
-    expect(ev.find((e) => e.kind === 'motion-hasten')).toMatchObject({ rate: M.fastMax });
-    // 앞 모션 남은 1.0초 ÷ 1.5 = 0.67초(7틱) 뒤 다음 모션 시작(1배 — 뒤에 기다리는 블록 없음). 옛 C.476: 남은 0.6초 ÷ 1.5 = 4틱
+    expect(ev.find((e) => e.kind === 'motion-hasten')).toBeUndefined(); // 옛: rate 1.5
+    expect(ev.find((e) => e.kind === 'block-queue')).toMatchObject({ order: 1 });
+    // 앞 모션 남은 1.0초(10틱) 그대로 뒤에 다음 모션 시작(1배). 옛: 남은 1.0초 ÷ 1.5 = 7틱
     let n = 0;
     let started: { rate: number } | undefined;
     while (!started && n < 30) {
@@ -110,7 +108,7 @@ describe('엔진: 몸동작 줄·평타 멈춤·타격 틱이 기준 길이', ()
       n++;
       started = drainCombatEvents(s).find((e) => e.kind === 'block-motion') as { rate: number } | undefined;
     }
-    expect(n).toBe(7);
+    expect(n).toBe(10);
     expect(started!.rate).toBe(1);
   });
 });
@@ -125,16 +123,14 @@ describe('화면: 실제 종이인형 재생 길이 (진짜 재생기로 측정)
     ['아란칼 해방(여)', 'arrancar-base-f-released', 'hollow', 'family-c'],
   ];
   for (const [name, look, fac, fam] of cases) {
-    it(`${name}: 1/2/3체인 몸동작 ≤ 0.8/1.0/1.2초 (변형이 달라도), 옛 길이는 몸마다 다름`, () => {
-      // C.519 (GDD 7절 v6.167): 옛 기대값 '잰 길이 = 기준 길이(느린 몸은 늘림)' → 몸동작은 기준 길이를 넘지 않고(긴 동작은 줄임), 짧은 동작은 1배 그대로(남는 시간 = 대기 동작, tests/c519)
+    it(`${name}: 1/2/3체인 몸동작 = 기준 길이 (변형이 달라도), 옛 길이는 몸마다 다름`, () => {
+      // C.595 (GDD 7절 v6.295 블록 시간줄 = 모션이 꽉 채움): 잰 길이 = 기준 길이(짧은 몸은 늘리고 긴 몸은 줄임 — C.476 처음 기대값). 옛 C.519: ≤ 기준 길이, 짧은 동작은 1배 그대로.
+      // 연결 동작(chain)은 이펙트가 몸보다 먼저 시작하는 앞 기다림(1배)만큼 짧을 수 있다 — tests/c519-motion-floor 설명
       for (const rng of [() => 0, () => 0.99]) {
         for (const c of [1, 2, 3]) {
           const r = measureBlockMs(bodyRig(look, fac, rng), fam, c, true);
-          const nat = measureBlockMs(bodyRig(look, fac, rng), fam, c, false).ms;
-          expect(r.ms).toBeLessThanOrEqual(LEN[c - 1]! * 1000 + 3);
-          // 1배 그대로(배율 ≤ 1) / 긴 동작은 빨라진다: 연결 동작·몸통박치기 = ÷ 배율, 동작 하나 = 고른 변형이 기준보다 길 때만 기준 길이로
-          const want = r.kind === 'clip' ? Math.min(nat, LEN[c - 1]! * 1000) : nat / r.play;
-          expect(Math.abs(r.ms - want)).toBeLessThanOrEqual(4);
+          expect(r.ms).toBeLessThanOrEqual(LEN[c - 1]! * 1000 + 6);
+          expect(r.ms).toBeGreaterThanOrEqual(LEN[c - 1]! * 1000 - (r.kind === 'chain' ? 60 : 6));
         }
       }
       // 엔진 몸동작 표도 같은 몸 데이터로 같은 길이
@@ -149,16 +145,16 @@ describe('화면: 실제 종이인형 재생 길이 (진짜 재생기로 측정)
     expect(old[0]).toBeLessThan(300);
     expect(old[1]).toBeGreaterThan(1000);
   });
-  it('프레임 그림 재생기도 lengthMs 로 길이를 맞춘다 (긴 동작만 줄임, 타격 비율 그대로)', () => {
-    // C.519 (GDD 7절 v6.167): 옛 기대값 'lengthMs 800 → 400ms 동작을 800ms 로 늘림' → 늘이지 않음(400ms 1배), 줄이기(200ms)만
+  it('프레임 그림 재생기도 lengthMs 로 길이를 맞춘다 (늘이고 줄임, 타격 비율 그대로)', () => {
+    // C.595 (GDD 7절 v6.295): 'lengthMs 800 → 400ms 동작을 800ms 로 늘림'(C.476 처음 기대값으로 돌아옴). 옛 C.519: 늘이지 않음(400ms 1배)
     const shown: string[] = [];
     const clip = { action: 'skill', frames: ['a', 'b', 'c', 'd'], frameMs: [100, 100, 100, 100], hitFrame: 2, mode: 'once' } as never;
     const p = createAnimPlayer({ skill: clip }, 'still', { show: (u: string) => shown.push(u) } as never);
     const nat = p.peek('skill')!;
     expect(nat.durationMs).toBe(400);
-    expect(p.peek('skill', { lengthMs: 800 })).toEqual(nat);
+    expect(p.peek('skill', { lengthMs: 800 })).toEqual({ durationMs: 800, hitAtMs: nat.hitAtMs * 2 });
     expect(p.peek('skill', { lengthMs: 200 })).toEqual({ durationMs: 200, hitAtMs: nat.hitAtMs / 2 });
-    for (const [len, want] of [[800, 400], [200, 200]] as const) {
+    for (const [len, want] of [[800, 800], [200, 200]] as const) {
       let done = false;
       let hitAt = -1;
       let t = 0;

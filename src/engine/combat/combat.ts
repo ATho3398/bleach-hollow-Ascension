@@ -122,6 +122,10 @@ export interface CombatParams {
   enemyDamageVariance: number;
   /** 블록 바 칸 수 (일자 8칸, GDD 3-5 v0.8) */
   trayCapacity: number;
+  /** 전투 시작 블록 수 (GDD 7절 v6.295, C.595): 출현표 평소 뽑기로 이만큼(칸 수 상한) 받고 시작, 생성 타이머는 0부터 */
+  startBlocks: number;
+  /** 연속 사용 줄 세우기 (GDD 7절 v6.295, C.595): 블록 시간줄 중에 누른 블록은 줄을 선다. false = 누르면 바로(옛 동작) */
+  useQueue: boolean;
   /** 흡수 특성 블록 생성 간격(초): 특성마다 타이머 (GDD 3-5, 44-1 B안) */
   blockSpawnSeconds: number;
   /** 같은 계열 공격 특성이 여럿이면 그 계열 블록 간격을 (같은 계열 수 − 1)당 이 비율만큼 늘린다 (C.34) */
@@ -557,7 +561,8 @@ export function blockMotionOf(p: Pick<CombatParams, 'motion'>, key: string | nul
   const target = blockMotionTarget(p.motion, chain);
   if (target === null) return { total: n.total, hit: n.hit, rate: 1 };
   const k = n.total / target;
-  return { total: target, hit: Math.min(target, Math.max(0, n.hit) / Math.max(1, k)), rate: k };
+  // 블록 시간줄 = 선딜레이 → 타격 → 후딜레이, 모션이 꽉 채운다 (GDD 7절 v6.295, C.595 — 옛 v6.167 '배율 하한 1배·남는 시간 기본 대기' 폐기): 짧은 동작은 느리게, 긴 동작은 빠르게 — 타격 = 그림 타격 비율 × 기준 길이
+  return { total: target, hit: Math.min(target, Math.max(0, n.hit) / k), rate: k };
 }
 
 /** 간격에 맞춘 몸동작 (GDD 7-2 '빠른 간격의 모션'): rate 재생 배율 · trim 앞에서 자른 길이(1배 초) · length 실제 재생 길이(초) · hitIn 시작부터 타격까지(초) */
@@ -602,7 +607,7 @@ export function blockHitDelayOf(p: Pick<CombatParams, 'hitDelay' | 'motion'>, ke
   const d = (key ? p.hitDelay.blockBy?.[key] : undefined) ?? p.hitDelay.block;
   const m = blockMotionOf(p, key, chain);
   if (!m || !(m.rate > 0)) return d;
-  return d / Math.max(1, m.rate); // 몸 몫 ÷ max(1, 배율) — 느린 몸도 1배(GDD 7절 v6.167, C.519)
+  return d / m.rate; // 몸 몫 ÷ 배율 — 짧은 동작도 기준 길이에 맞춰 늘어난 타격 프레임에 (GDD 7절 v6.295, C.595 — 옛 max(1, 배율))
 }
 
 /** 블록 공격 타격 지연 키: 계열 공격 = `계열:단계(1~3)`, 콤보 'combo', 해방 블록 'liberation', 그 밖(계열 없는 기본 블록) null */
@@ -791,7 +796,7 @@ export function defaultCombatParams(): CombatParams {
  *  use: 바의 cell 번째 블록 클릭 — 붙어 있는 같은 계열 공격 블록(막기·회복·기본 블록은 같은 특성)이 함께 발동해 체인이 된다 (GDD 17-3).
  *  liberate: 해방 (GDD 83장: 게이지 100 이면, 한 전투 여러 번). 저장형 필살기('stored')는 C.134 에 삭제 (GDD 83장). */
 export type CombatInput =
-  | { type: 'use'; cell: number }
+  | { type: 'use'; cell: number; /** 누른 블록 (C.595): 있으면 적용 순간의 칸을 uid 로 찾는다 — 한 틱에 여러 번 눌러 앞 블록이 빠져도 그 블록 */ uid?: number }
   | { type: 'liberate' }
   /** 막기 (GDD 105장 수정 v5.233): 게이지가 다 차야 누른다 */
   | { type: 'guard' }
@@ -842,6 +847,8 @@ export type CombatEvent =
   | { kind: 'block-motion'; id: number; rate: number; trim: number }
   /** 재생 중인 블록 몸동작 뒤에 블록이 줄을 섰다: 남은 부분을 rate 배속으로 (GDD 7-2 절충안) */
   | { kind: 'motion-hasten'; id: number; rate: number }
+  /** 블록이 줄에 섰다 (GDD 7절 v6.295, C.595): 그 블록 uid · 줄 순서(1부터) — 앞 블록 시간줄이 끝나면 차례대로 쓰인다 */
+  | { kind: 'block-queue'; uid: number; order: number }
   /** 초월자 반격 창이 열렸다 (GDD 12-4 v6.048 경화수월): seconds 동안 반격 블록 테두리 발광 */
   | { kind: 'kit-window'; seconds: number }
   /** 초월자 대사 띠 (반격 성공·되살아남 등) */
@@ -1058,6 +1065,8 @@ export interface CombatState {
   pendingHits?: PendingHit[];
   /** 블록 몸동작 줄 (GDD 7-2, C.448): 재생 중(끝 틱·배율) + 기다리는 것(누른 틱·키). 재생 중이거나 기다리는 게 있으면 평타 타이머가 멈춘다. 옛 상태(없음) = 빈 줄 */
   motion?: { cur: { id: number; endTick: number; rate: number } | null; queue: { id: number; key: string | null; chain: number; pressTick: number }[]; seq: number };
+  /** 줄 선 블록 (GDD 7절 v6.295 '연속 사용은 순서대로 하나씩', C.595): 블록 uid, 누른 순서. 앞 블록 시간줄이 끝나면 맨 앞을 쓴다 */
+  useQueue?: number[];
   /** 보스전이면 페이즈·기믹 상태 (GDD 25-3), 일반 전투는 없음 */
   boss?: BossState;
   /** 받아들여진 입력 기록 (같은 시드로 다시 돌리면 같은 결과) */
@@ -1719,6 +1728,7 @@ export function createCombat(seed: number, setup: CombatSetup): CombatState {
   };
   // 진화체 고유 능력 (GDD 8-7 1차, C.499): 고정 특수 블록(바 맨 앞)·전투 시작 규칙
   if (evo) evoStart(state);
+  grantStartBlocks(state); // 전투 시작 블록 3개 (GDD 7절 v6.295, C.595)
   return state;
 }
 
@@ -2041,15 +2051,13 @@ function basicHitDelayOf(s: CombatState): { delay: number; rate: number } {
   return { delay: fit.hitIn, rate: fit.rate };
 }
 
-/** 블록 몸동작 시작 (GDD 7-2 절충안): 뒤에 기다리는 블록이 있으면 '빠른 간격' 규칙(간격 = 이 블록과 다음 블록을 누른 틱 차), 없으면 원래 속도 */
+/** 블록 몸동작 시작 (GDD 7절 v6.295, C.595): 기준 길이 그대로(선딜·타격·후딜) — 줄 선 블록도 빨리 감기·앞 자르기 없음(옛 절충안 폐기) */
 function startBlockMotion(s: CombatState, item: { id: number; key: string | null; chain: number; pressTick: number }, now: number): void {
   const p = s.params;
   const m = s.motion!;
   const spec = blockMotionOf(p, item.key, item.chain) ?? { total: 0, hit: 0 };
-  const next = m.queue[0];
-  const fit = fitMotion(spec, next ? (next.pressTick - item.pressTick) * p.tickSeconds : null, p.motion!.fastMax);
-  m.cur = { id: item.id, endTick: now + Math.max(1, Math.ceil(fit.length / p.tickSeconds - 1e-6)), rate: fit.rate };
-  emit(s, { kind: 'block-motion', id: item.id, rate: fit.rate, trim: fit.trim });
+  m.cur = { id: item.id, endTick: now + Math.max(1, Math.ceil(spec.total / p.tickSeconds - 1e-6)), rate: 1 };
+  emit(s, { kind: 'block-motion', id: item.id, rate: 1, trim: 0 });
 }
 
 /** 블록을 썼다: 몸동작 줄에 세운다 (GDD 7-2 절충안). 줄이 비었으면 바로 시작, 아니면 기다리고 — 재생 중인 모션은 남은 부분을 최대 배속으로. 각본 전투·motion 없는 params 는 안 함 */
@@ -2066,27 +2074,58 @@ function queueBlockMotion(s: CombatState, key: string | null, chain: number): nu
     startBlockMotion(s, item, now);
     return id;
   }
-  m.queue.push(item);
-  if (m.cur && m.cur.rate < fm) {
-    const left = m.cur.endTick - now;
-    m.cur.endTick = now + Math.max(1, Math.ceil((left * m.cur.rate) / fm - 1e-6));
-    m.cur.rate = fm;
-    emit(s, { kind: 'motion-hasten', id: m.cur.id, rate: fm });
-  }
+  m.queue.push(item); // 줄 세우기는 블록 사용 자체(useQueue)가 맡아 여기는 거의 오지 않는다 — 와도 빨리 감기 없이 차례대로 (C.595)
   return id;
 }
 
-/** 틱마다: 끝난 모션을 내리고 줄 맨 앞을 시작한다 */
+/** 틱마다: 끝난 모션을 내리고 줄 맨 앞을 시작한다. 몸동작이 비면 줄 선 블록(useQueue, 누른 순서)을 하나 쓴다 (GDD 7절 v6.295, C.595) */
 function advanceBlockMotion(s: CombatState): void {
   const m = s.motion;
   if (!m) return;
   if (m.cur && s.tick >= m.cur.endTick) m.cur = null;
   if (!m.cur && m.queue.length > 0) startBlockMotion(s, m.queue.shift()!, s.tick);
+  const q = s.useQueue;
+  while (q && q.length > 0 && !m.cur && m.queue.length === 0 && s.status === 'playing') {
+    if (halted(s)) break; // 막기·경직 중엔 기다렸다가 풀리면
+    const uid = q.shift()!;
+    const i = s.tray.findIndex((b) => b.uid === uid);
+    if (i < 0 || blockSealed(s.tray[i])) continue; // 앞 블록 체인에 같이 쓰였거나 사라짐 — 다음 차례
+    useWithMotion(s, i);
+  }
 }
 
-/** 블록 몸동작이 재생 중이거나 기다리는가 (GDD 7-2 '모션 중엔 평타 없음' — 모션 시간만, 이펙트 무관) */
-export function blockMotionBusy(s: Pick<CombatState, 'motion'>): boolean {
-  return !!s.motion && (!!s.motion.cur || s.motion.queue.length > 0);
+/** 블록 몸동작이 재생 중이거나 기다리는가 (GDD 7-2 '모션 중엔 평타 없음' — 모션 시간만, 이펙트 무관). 줄 선 블록(useQueue)도 기다리는 것 (C.595) */
+export function blockMotionBusy(s: Pick<CombatState, 'motion'> & Partial<Pick<CombatState, 'useQueue'>>): boolean {
+  return (!!s.motion && (!!s.motion.cur || s.motion.queue.length > 0)) || (s.useQueue?.length ?? 0) > 0;
+}
+
+/** 이 블록을 쓰면 몸동작 줄에 서나 (C.595): 각본 전투·몸동작 표 없음·공허·몸동작 없는 전용 블록(월아천충)·몸 그림 없는 몸(블록 몸동작 0)이면 아니다 — 그런 블록은 누르면 바로 */
+function blockHasMotion(s: CombatState, b: Block): boolean {
+  const p = s.params;
+  if (s.script || !p.motion) return false;
+  if (b.kind === 'void' || (b.kind === 'skill' && kitBlockOf(p, b.traitId)?.noMotion)) return false;
+  return blockMotionOf(p, null, 1) !== null || Object.keys(p.motion.blockBy ?? {}).some((k) => blockMotionOf(p, k) !== null);
+}
+
+/** 줄 선 블록 차례 (GDD 7절 v6.295 '블록 바에 줄 순서 숫자', C.595): uid → 1부터. 줄에 없으면 0 */
+export function blockQueueOrder(s: Pick<CombatState, 'useQueue'>, uid: number): number {
+  return (s.useQueue?.indexOf(uid) ?? -1) + 1;
+}
+
+/** 블록 사용 + 몸동작 줄 (C.448): 이번 사용의 블록 사건(공허 제외)에 id 를 달고 몸동작을 시작한다 */
+function useWithMotion(s: CombatState, cell: number): boolean {
+  const from = s.events.length;
+  const ok = useBlock(s, cell);
+  if (!ok) return false;
+  for (let i = from; i < s.events.length; i++) {
+    const ev = s.events[i]!;
+    const b = ev.kind === 'block' ? ev : ev.kind === 'swing' && ev.hit.kind === 'block' ? ev.hit : null;
+    if (!b || b.block === 'void' || (b.block === 'skill' && kitBlockOf(s.params, b.traitId)?.noMotion)) continue; // 몸동작 없는 전용 블록(월아천충)은 줄에 안 섬 — 평타가 안 멈춘다 (GDD 12-4 v6.073)
+    const id = queueBlockMotion(s, motionKeyOf(b), b.chain);
+    if (id !== null) b.motionId = id;
+    break;
+  }
+  return true;
 }
 
 /** 블록 사건 → 몸동작 키 (타격 지연 키와 같음): 콤보·해방 블록·공격 계열(계열:단계), 그 밖 null(기본값) */
@@ -2948,19 +2987,18 @@ export function applyInput(s: CombatState, input: CombatInput): boolean {
   if (input.type === 'liberate') {
     ok = liberate(s);
   } else if (input.type === 'use') {
-    const from = s.events.length;
-    ok = inTray(s.tray, input.cell) && !blockSealed(s.tray[input.cell]) && useBlock(s, input.cell);
-    if (ok) {
-      // 블록 몸동작 줄 (GDD 7-2, C.448): 이번 사용의 블록 사건(공허 제외)에 id 를 달고 줄에 세운다
-      for (let i = from; i < s.events.length; i++) {
-        const ev = s.events[i]!;
-        const b = ev.kind === 'block' ? ev : ev.kind === 'swing' && ev.hit.kind === 'block' ? ev.hit : null;
-        if (!b || b.block === 'void' || (b.block === 'skill' && kitBlockOf(s.params, b.traitId)?.noMotion)) continue; // 몸동작 없는 전용 블록(월아천충)은 줄에 안 섬 — 평타가 안 멈춘다 (GDD 12-4 v6.073)
-        const id = queueBlockMotion(s, motionKeyOf(b), b.chain);
-        if (id !== null) b.motionId = id;
-        break;
+    const cell = input.uid !== undefined ? s.tray.findIndex((x) => x.uid === input.uid) : input.cell;
+    const b = cell >= 0 && inTray(s.tray, cell) ? s.tray[cell] : undefined;
+    if (!b || blockSealed(b)) ok = false;
+    else if (s.params.useQueue && blockHasMotion(s, b) && blockMotionBusy(s)) {
+      // 연속 사용 = 누른 순서대로 줄 (GDD 7절 v6.295, C.595): 앞 블록 후딜레이까지 끝나야 이 블록이 시작(선딜레이부터) — 블록은 바에 남고 줄 순서 숫자가 붙는다
+      if (halted(s) || (s.useQueue ?? []).includes(b.uid)) ok = false;
+      else {
+        (s.useQueue ??= []).push(b.uid);
+        emit(s, { kind: 'block-queue', uid: b.uid, order: s.useQueue.length });
+        ok = true;
       }
-    }
+    } else ok = useWithMotion(s, cell);
   } else if (input.type === 'guard') {
     ok = useGuard(s);
   } else if (input.type === 'item') {
@@ -3044,6 +3082,28 @@ function liberate(s: CombatState): boolean {
   // 진화체 레스렉시온/만해 시작 규칙 (GDD 8-7 1차, C.499)
   if (s.evo && p.liberationUnique) evoReleaseStart(s);
   return true;
+}
+
+/** 출현표 뽑기 한 번 (블록 생성 타이머가 다 됐을 때 · 전투 시작 블록, GDD 84장 6번·7절 v6.295): 공허·물공·흡수 특성·기본 공격·고유 블록 몫 그대로 하나 */
+function spawnFromTable(s: CombatState): void {
+  const p = s.params;
+  const e = drawSpawnEvo(s, spawnTableOf(p, liberationActive(s), kitRiskOf(s), kitStanceBlockOf(s)).entries);
+  if (e?.kind === 'void') spawn(s, 'void', null);
+  else if (evoVoidOnly(p)) {
+    // 진화체 '허 블록 말고는 저절로 안 생김' (GDD 8-7 1차 백련, C.499): 허가 아니면 이번 생성은 없다
+  } else if (e?.phys) {
+    // 물공 생성원 (GDD 49-11): 그 속성 물공 블록(기본 공격 블록) 1개, 계열은 종족 계열 표에서 고르게
+    if (spawn(s, 'skill', BASIC_SKILL_ID, drawPhysFamily(s))) s.physSpawned = (s.physSpawned ?? 0) + 1;
+  } else if (e?.source) spawn(s, 'skill', e.source.id, e.family);
+}
+
+/** 전투 시작 블록 (GDD 7절 v6.295, 사용자 2026-12-01 "전투 첫 시작하면, 블록 계산식 맞춰서 3개 주고 시작하고"): 출현표 평소 뽑기로 n개(폭주 몫 포함, 칸 수 상한)
+ *  — 생성 타이머는 0부터(간격 하나 다 기다림). 각본(튜토리얼) 전투는 각본이 블록을 정한다 */
+function grantStartBlocks(s: CombatState): void {
+  if (s.script) return;
+  const n = s.params.startBlocks;
+  for (let i = 0; i < n && s.tray.length < s.params.trayCapacity; i++) spawnFromTable(s);
+  s.spawnTimer = ticksOf(s.params, spawnIntervalOf(s));
 }
 
 /** 해방 순간 지급 (GDD 95장 B2 C.166 후속·106장 4): 평소 출현표(공허 빼고)에서 n개를 바로 넣어 첫 블록까지 공백을 없앤다. 바가 차 있으면 맨 오른쪽 옛 블록을 밀어낸다.
@@ -3825,14 +3885,7 @@ function advanceTick(s: CombatState): void {
   // 해방 중(GDD 83장)에는 해방 표(장착 블록, 공허 없음)를 해방 생성 배율만큼 빠른 간격으로
   if (!s.script && s.sealTicks === 0 && !halted(s) && s.tray.length < p.trayCapacity && --s.spawnTimer <= 0) {
     s.spawnTimer = t(spawnIntervalOf(s));
-    const e = drawSpawnEvo(s, spawnTableOf(p, liberationActive(s), kitRiskOf(s), kitStanceBlockOf(s)).entries);
-    if (e?.kind === 'void') spawn(s, 'void', null);
-    else if (evoVoidOnly(p)) {
-      // 진화체 '허 블록 말고는 저절로 안 생김' (GDD 8-7 1차 백련, C.499): 허가 아니면 이번 생성은 없다
-    } else if (e?.phys) {
-      // 물공 생성원 (GDD 49-11): 그 속성 물공 블록(기본 공격 블록) 1개, 계열은 종족 계열 표에서 고르게
-      if (spawn(s, 'skill', BASIC_SKILL_ID, drawPhysFamily(s))) s.physSpawned = (s.physSpawned ?? 0) + 1;
-    } else if (e?.source) spawn(s, 'skill', e.source.id, e.family);
+    spawnFromTable(s);
   }
   if (s.boss && !cineHold) bossGimmick(s, s.boss);
   // 내 자동 기본 공격: 막기 중(GDD 84장 2번)에는 멈춘다
