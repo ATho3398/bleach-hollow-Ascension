@@ -283,3 +283,35 @@
 .bha-lcd .bha-plan .bha-road__hand > .bha-empty { grid-column: 1 / -1; }
 /* 놓을 수 있는 수를 다 놓은 뒤 남은 빈 칸 (GDD 193장 19): 흐리게, 누를 수 없음 표시 */
 .bha-road__cell.is-full { opacity: .35; cursor: not-allowed; }
+
+/* ── 갈래 지도 (GDD 6-17, C.597): 오른쪽 출발 → 왼쪽 보스. 가로 끌기 상자 안에 칸(절대 위치)·이음(svg 선) — 색은 타일·희귀·강조 토큰만 ── */
+.bha-bmap { position: relative; overflow-x: auto; overflow-y: hidden; max-width: 100%; background: var(--bha-bg-1); border: 1px solid var(--bha-line-1); border-radius: var(--bha-r-sm); touch-action: pan-x; }
+.bha-bmap__field { position: relative; }
+.bha-bmap__lines { position: absolute; inset: 0; pointer-events: none; }
+.bha-bmap__line { stroke: var(--bha-line-2); stroke-width: 2; stroke-dasharray: 3 4; }
+.bha-bmap__line.is-walked { stroke: var(--bha-text-2); stroke-dasharray: none; stroke-width: 3; }
+.bha-bmap__line.is-open { stroke: var(--bha-rare); stroke-dasharray: none; stroke-width: 3; }
+.bha-bmap__node {
+  position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center;
+  width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid var(--bha-line-2);
+  background: var(--bha-bg-0); color: var(--bha-text-2); opacity: .55;
+}
+.bha-bmap__node--battle { border-color: var(--bha-tile-prey); color: var(--bha-tile-prey); }
+.bha-bmap__node--elite { border-color: var(--bha-tile-elite); color: var(--bha-tile-elite); }
+.bha-bmap__node--event { border-color: var(--bha-tile-env); color: var(--bha-tile-env); }
+.bha-bmap__node--rest { border-color: var(--bha-tile-rest); color: var(--bha-tile-rest); }
+.bha-bmap__node--treasure { border-color: var(--bha-rare); color: var(--bha-rare); }
+.bha-bmap__node--boss { width: 26px; height: 26px; border-color: var(--bha-accent); color: var(--bha-accent); opacity: .85; }
+.bha-bmap__node--start { color: var(--bha-text-1); border-color: var(--bha-text-2); opacity: 1; }
+.bha-bmap__node.is-visited { opacity: 1; background: var(--bha-bg-3); }
+.bha-bmap__node.is-here { opacity: 1; box-shadow: 0 0 0 3px var(--bha-text-1); }
+.bha-bmap__node.is-choice { opacity: 1; cursor: pointer; box-shadow: 0 0 0 3px var(--bha-rare); }
+.bha-bmap__node.is-choice:hover, .bha-bmap__node.is-choice:focus-visible { background: var(--bha-bg-3); outline: none; box-shadow: 0 0 0 4px var(--bha-rare); }
+.bha-bmapsheet__head { display: flex; align-items: center; gap: var(--bha-sp-2); }
+.bha-bmapsheet__legend { display: flex; flex-wrap: wrap; gap: var(--bha-sp-1) var(--bha-sp-3); font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
+.bha-bmapsheet__legend > span { display: inline-flex; align-items: center; gap: var(--bha-sp-1); }
+.bha-bmappick { display: flex; flex-wrap: nowrap; gap: var(--bha-sp-1); overflow-x: auto; padding: 2px; }
+.bha-bmappick__chip { flex: none; min-height: 0; padding: var(--bha-sp-1) var(--bha-sp-2); font-size: var(--bha-fs-xs); border-radius: var(--bha-r-sm); gap: var(--bha-sp-1); }
+.bha-bmappick__chip.is-on { box-shadow: 0 0 0 2px var(--bha-rare); }
+.bha-bmapsheet .bha-win-body { gap: var(--bha-sp-1); }
+.bha-bmapsheet__hint { margin: 0; font-size: var(--bha-fs-xs); color: var(--bha-text-2); }

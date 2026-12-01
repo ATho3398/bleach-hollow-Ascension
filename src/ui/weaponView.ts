@@ -111,7 +111,7 @@ function partRule(faction: FactionConfig, p: WeaponPart): string {
   if (p === 'blade') return fixParticles(`강화하면 ${statName('atk', faction.id)}/${statName('int', faction.id)}이(가) 오른다 (진화체 타입 — 물리 ${statName('atk', faction.id)} · 특수 ${statName('int', faction.id)} · 혼합 반씩).`);
   if (p === 'handle') return '강화하면 치명 확률이 오른다.';
   if (p === 'guard') return fixParticles(`강화하면 ${statName('def', faction.id)}·${statName('spr', faction.id)}이(가) 오른다.`);
-  return `강화 ${WX.slotLevels.map((l) => `+${l}`).join('·')} 에 각인 칸이 1칸씩 열린다. 칸에 각인석을 박으면 그 효과가 붙는다.`;
+  return '';
 }
 
 /** 오른쪽 상세: 고른 부위 — 단계·지금 효과·다음 강화(효과·비용) · 각인이면 각인석 칸 3개(누르면 박기/빼기) */
@@ -153,7 +153,7 @@ function partDetail(faction: FactionConfig, save: SaveData, p: WeaponPart, chang
       cell.append(b, h('small', 'bha-wpengraves__text', opened ? (cur ? engraveName(cur, faction).replace(/^각인석 · /, '') : '비어 있음') : `+${open} 에 열림`));
       slots.append(cell);
     });
-    pp.append(slots, h('p', 'bha-hgcap', `${partRule(faction, p)} 바꾸거나 빼면 있던 각인석은 가방으로 돌아온다.`));
+    pp.append(slots); // 설명 줄은 두지 않는다 — 칸 높이 안에 다 들어가게(C.596). 여는 단계는 칸 글자, 빼기·바꾸기 안내는 고르기 창 본문
   }
   return pp;
 }
@@ -171,7 +171,7 @@ function pickEngraveStone(faction: FactionConfig, save: SaveData, slot: number, 
     showToast({ eyebrow: faction.weaponName, title: '박을 각인석이 없다', meta: '강적·보스 드롭·우라하라에게서 얻는다' }, 0, 2400);
     return;
   }
-  pickDialog({ title: `각인 ${slot + 1}`, body: cur ? `지금: ${engraveName(cur, faction)}` : '빈 칸 — 박을 각인석을 고른다', options, cls: options.length > 3 ? 'bha-shoppick--two' : undefined });
+  pickDialog({ title: `각인 ${slot + 1}`, body: `${cur ? `지금: ${engraveName(cur, faction)}` : '빈 칸 — 박을 각인석을 고른다'} · 빼거나 바꾼 각인석은 가방으로 돌아온다.`, options, cls: options.length > 3 ? 'bha-shoppick--two' : undefined });
 }
 
 /** 무기 능력 창 (GDD 9-1 v6.269 → v6.297: 무기 탭 [무기 능력]): 지금 진화체의 고유 능력·특수 블록·해방(8-7). 강화·각인은 무기 탭에서 */
