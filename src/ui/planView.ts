@@ -160,7 +160,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   };
   beginPlanning(exp, h.placeLimit);
   // 첫 진화 전 타일 잠김(GDD 64장 1번)이면 바둑판을 아예 만들지 않는다 (C.170, GDD 100장 #23: 한 줄 안내 + 바로 [출발])
-  // 갈래 지도 (GDD 6-17, C.594): 길 배치판·프리셋 대신 '이번 모험 타일 최대 5개' 고르기 줄 — 이벤트 칸을 밟으면 고른 타일 중 하나
+  // 갈래 지도 (GDD 6-17, C.596): 길 배치판·프리셋 대신 '이번 모험 타일 최대 5개' 고르기 줄 — 이벤트 칸을 밟으면 고른 타일 중 하나
   const branchMode = !!exp.branch;
   const planner = h.tilesLocked || branchMode ? null : roadPlanner({ exp, tileName: (id) => tileName(id, faction.id), synergyName: (id) => synergyName(id, faction.id), onPlaced: () => paintCount() });
 

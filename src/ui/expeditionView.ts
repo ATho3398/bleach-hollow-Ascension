@@ -202,7 +202,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
   function tick(): void {
     const w = h.wanderer;
     const ev = advance(exp, w?.ctx());
-    // 갈래 지도 (GDD 6-17, C.594): 수동이면 엔진이 고르기를 기다린다(null) — 지도 창이 이미 떠 있으니 다시 그리지 않는다(기기 초점 유지)
+    // 갈래 지도 (GDD 6-17, C.596): 수동이면 엔진이 고르기를 기다린다(null) — 지도 창이 이미 떠 있으니 다시 그리지 않는다(기기 초점 유지)
     if (!ev) return exp.branch ? undefined : resumeClock();
     afterStep(ev);
   }
@@ -280,7 +280,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
         render();
         return;
       case 'rest': {
-        // 갈래 지도 휴식 칸은 길에 타일이 없다 → 기본 휴식 타일 그림·이름 (C.594)
+        // 갈래 지도 휴식 칸은 길에 타일이 없다 → 기본 휴식 타일 그림·이름 (C.596)
         const restTile = exp.slots[ev.cell] ?? 'rest-a';
         msg = `${tn(restTile)}에서 쉰다…`;
         // 휴식 칸 장소 (GDD 128장 3, C.202): 장소가 앞쪽에서 다가와 닿으면 회복 연출. 시간은 휴식 시간 안에서 쓴다
@@ -615,7 +615,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     }
   }
 
-  /** 갈래 지도 창 (GDD 6-17, C.594): 오른쪽 출발 → 왼쪽 보스. 수동 = 갈 수 있는 칸을 눌러(기기 ▲▼·✓) 이동, [자동] = 갈림길을 무작위로 골라 간다 */
+  /** 갈래 지도 창 (GDD 6-17, C.596): 오른쪽 출발 → 왼쪽 보스. 수동 = 갈 수 있는 칸을 눌러(기기 ▲▼·✓) 이동, [자동] = 갈림길을 무작위로 골라 간다 */
   function mapSheet(): HTMLElement[] {
     const m = branchMapOf(exp)!;
     const b = exp.branch!;
@@ -705,7 +705,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       },
     });
     const label = el('span', 'bha-btn__label');
-    // 갈래 지도 (GDD 6-17, C.594): 휴식 칸 창 = [귀환] / [계속](지도를 이어 간다, 남은 층)
+    // 갈래 지도 (GDD 6-17, C.596): 휴식 칸 창 = [귀환] / [계속](지도를 이어 간다, 남은 층)
     const bm = exp.branch ? branchMapOf(exp) : null;
     const leftFloors = bm && exp.branch!.at ? bm.floors + 1 - bm.nodes[exp.branch!.at]!.floor : 0;
     if (bm) label.append('계속', el('span', 'bha-btn__sub', `(남은 ${leftFloors}층)`));

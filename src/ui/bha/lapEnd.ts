@@ -19,7 +19,7 @@ export function lapGainLine(exp: LapView, foodName: string, goldName: string, ab
     countLap(exp.gearFinds ?? [], lap) > 0 ? `장비 ${countLap(exp.gearFinds ?? [], lap)}` : '',
     countLap(exp.petFinds ?? [], lap) > 0 ? `펫 ${countLap(exp.petFinds ?? [], lap)}` : '',
   ].filter(Boolean);
-  return `${exp.branch ? '이번 모험' : '이번 바퀴'}: ${parts.length > 0 ? parts.join(' · ') : '얻은 것 없음'}`; // 갈래 지도 = 한 판 (C.594)
+  return `${exp.branch ? '이번 모험' : '이번 바퀴'}: ${parts.length > 0 ? parts.join(' · ') : '얻은 것 없음'}`; // 갈래 지도 = 한 판 (C.596)
 }
 
 function countLap(list: { lap: number }[], lap: number): number {

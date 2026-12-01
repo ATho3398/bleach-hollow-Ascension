@@ -1,5 +1,5 @@
 // 갈래 지도 모험 연결 (GDD 6-17 v6.294, C.593 2단계): 일반 모험을 바퀴 대신 지도로 — 출발 전 타일 최대 5개 · 칸 종류대로 처리 · 자동 모드(갈림길 무작위) ·
-// 소모품 한 판 3번·휴식 칸 충전 · 귀환 = 휴식 칸에서만 · 지도 세기(C.594 bossScale·restHeal) · 보스를 이기면 지도 클리어 귀환 · 중간 저장 · 런 로그(시드·지나온 칸·자동 여부)
+// 소모품 한 판 3번·휴식 칸 충전 · 귀환 = 휴식 칸에서만 · 지도 세기(C.596 bossScale·restHeal) · 보스를 이기면 지도 클리어 귀환 · 중간 저장 · 런 로그(시드·지나온 칸·자동 여부)
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import {
@@ -93,7 +93,7 @@ describe('칸 처리', () => {
     chooseReturn(e);
     expect(e.endReason).toBe('returned');
   });
-  it('지도 세기 (C.594): 휴식 칸 체력 + restHeal · 보스 = 장 보스 × bossScale', () => {
+  it('지도 세기 (C.596): 휴식 칸 체력 + restHeal · 보스 = 장 보스 × bossScale', () => {
     expect(BM.restHeal).toBe(0.35);
     expect(BM.bossScale).toBe(0.6);
     const e = mk();
@@ -184,5 +184,18 @@ describe('중간 저장', () => {
     }
     snap.exp.branch.visited = 'x';
     expect(restoreExpedition(snap)).toMatchObject({ ok: false, reason: 'corrupt' });
+  });
+});
+
+describe('세이브 형식 106 (C.596)', () => {
+  it('105 → 106: 값 변환 없음 — 새 칸(원정 중간 저장 branch · 런 로그 map)은 없어도 되는 칸', async () => {
+    const { SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, migrateSave, newSaveData } = await import('../src/game');
+    expect(SAVE_FORMAT_VERSION).toBe(106);
+    expect(SAVE_MIGRATIONS[105]).toBeTypeOf('function');
+    const old = JSON.parse(JSON.stringify(newSaveData('hollow', 1)));
+    old.meta.format = 105;
+    const m = migrateSave(old)!;
+    expect(m.meta.format).toBe(106);
+    expect(m.activeExpedition ?? null).toBeNull();
   });
 });

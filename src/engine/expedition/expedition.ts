@@ -1167,7 +1167,7 @@ function startBattleAt(
   applyGearToParams(params, exp.gear, cls === 'elite' || bossId !== null);
   // 보스는 보스 데이터의 적 (원정 ★·연속 클리어·사냥터 강도만 입힌다 — 바퀴 강화 없음, GDD 37장 3번), 아니면 출현 풀에서
   let enemy = bossId ? scaleEnemy(exp.raid ? applyBossWall(applyFoeLeaning(bossEnemyOf(bossId), raidLeaning(bossId)), bossId) : bossEnemyOf(bossId), enemyScale(1, exp.groundId, exp.difficulty, exp.streak, 'normal')) : pickEnemy(exp, cls, combo ? 'combo' : tile ? tile.kind : 'wild', m.elementBias);
-  // 갈래 지도 보스 (C.594): 장 보스 × branchMap.bossScale (체력·공격, provisional)
+  // 갈래 지도 보스 (C.596): 장 보스 × branchMap.bossScale (체력·공격, provisional)
   if (bossId && exp.branch && !exp.raid) enemy = scaleEnemy(enemy, { hp: BALANCE.provisional.branchMap.bossScale, attack: BALANCE.provisional.branchMap.bossScale });
   const hpK = (m.enemyHpMult ?? 1) * (cls === 'elite' ? m.eliteHpMult ?? 1 : 1) * (exp.tutorial ? TUT.enemyHpMult : 1);
   // 원정 체력 이어 가기 보정 (GDD 119장 1): 원정 안 적 공격 × ★별 배율. 첫 원정 튜토리얼은 자기 배율(tutorialRun)만, 보스는 보스 조정값 그대로(C.195 — 배율을 곱하면 자유 원정 보스가 너무 쉬워짐)
@@ -1584,7 +1584,7 @@ export function finishRest(exp: ExpeditionState): void {
     exp.condition = Math.min(PX.conditionMax, exp.condition + PX.conditionMax * frac);
     // 웅덩이 체력 회복 (GDD 107장 3번 ② → 210장 1): 배부름·컨디션과 같은 비율
     healCarry(exp, frac);
-    // 갈래 지도 (C.594): 휴식 칸 = 바퀴 사이 둥지 몫 — 체력만 더 회복 (provisional branchMap.restHeal)
+    // 갈래 지도 (C.596): 휴식 칸 = 바퀴 사이 둥지 몫 — 체력만 더 회복 (provisional branchMap.restHeal)
     if (exp.branch) healCarry(exp, BALANCE.provisional.branchMap.restHeal);
   }
   exp.restMult = 1;

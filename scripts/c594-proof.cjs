@@ -1,6 +1,6 @@
-// C.594 proof (GDD 6-17 갈래 지도 3단계 — 화면 연결): 1배 844×390.
-// 01 모험 준비 = '이번 모험 타일 고르기'(최대 5) · 02 지도 출발(오른쪽 출발 → 왼쪽 보스, 갈 수 있는 칸 강조) · 03 지도 중간(지나온 길) ·
-// 04 자동 켠 지도 · 05 이벤트 칸 = 고른 타일 중 하나 · 06 휴식 칸 창(귀환/계속)
+// C.581 proof (픽셀FX — 절제형 클로즈업: 대나무 물대롱 → 방울 따라 카메라 이동 → 수면 왕관·물기둥·큰 파장): 1배 844×390 캡처. 게임 화면 안에서 evolutionView 를 바로 연다
+//  A. 일반 진화(호로, 귀환 → C.568 부터 묻지 않고 바로 진화): 진화 전 모습은 해방 동작 · 애니가 끝나면 새 진화체를 띄워 둔 채 '화면을 누르면 계속' → 누르면 결과.
+//  B. 특수 진화(호로 h4:void 허무형 · h4:hunter 사냥꾼): evolutionView 를 바로 열어 화면 가득 시트(모델 숨김) → 끝나면 새 진화체 + 누르면 계속.
 // 실행: node scripts/c594-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
@@ -10,166 +10,104 @@ const { startServer } = require('./c276-proof.cjs');
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c594'));
 const PC = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const TILES = { 'prey-nest-a': 2, 'elite-den-a': 1, 'rest-a': 1, 'env-fog': 1, 'env-training': 1 };
 
-/** 2단계 호로 · 타일 열림 · (mid 면) 지도 n칸 진행한 원정 중간 저장 */
-async function seed(page, url, mid) {
-  await page.goto(`${url}?test=1`);
+/** 진화 기준에 닿은 3단계 호로 + 원정 중간 저장 (c497·c539 와 같음) → 이어하기 → 귀환 */
+async function seedEvolve(page, url) {
+  await page.goto(url);
   await page.evaluate(() => localStorage.clear());
-  await page.evaluate(async ({ TILES, mid }) => {
+  await page.evaluate(async () => {
     const g = await import('/src/game.ts');
     const slots = await import('/src/saveSlots.ts');
+    const ex = await import('/src/engine/expedition/index.ts');
+    const snap = await import('/src/engine/expedition/snapshot.ts');
+    const ev = await import('/src/engine/evolution/index.ts');
+    const ab = await import('/src/engine/absorb/build.ts');
     const tut = await import('/src/engine/tutorial.ts');
-    const tm = await import('/src/engine/testMode.ts');
-    const E = await import('/src/engine/expedition/index.ts');
-    const store = tm.testStorage(localStorage);
     const now = Date.now();
     const s = g.newSaveData('hollow', now);
-    s.name = '호영';
+    s.name = '시험';
     s.gender = 'male';
     s.help.tutorialSeen = true;
     for (const id of tut.GUIDE_IDS) s.help.guides[id] = 'done';
-    s.evolution.tierIndex = 1;
-    s.tiles.unlocked = true;
-    s.tiles.collection = { ...TILES };
+    const e = s.evolution;
+    e.tierIndex = 2;
+    e.formHistory = ['t2:base', 't3:water'];
+    e.formId = 't3:water';
+    e.steps = ev.stepsNeeded(e);
+    while (s.build.slots.length < 4) s.build.slots.push(null);
+    ab.gainTrait(s.build, 't-water-a');
     s.nest.hunger = 20;
-    s.nest.condition = 90;
-    if (mid) {
-      const exp = E.createExpedition({ factionId: 'hollow', seed: 4242, runId: 1, hunger: 20, condition: 90, deck: Object.entries(TILES).flatMap(([k, n]) => Array(n).fill(k)), build: s.build, evolution: s.evolution, difficulty: 2, branch: { auto: mid.auto } });
-      E.pickBranchTiles(exp, mid.picks);
-      const m = E.branchMapOf(exp);
-      for (let k = 0; k < mid.steps; k++) {
-        const ch = E.branchChoices(exp);
-        // 다음 칸 종류를 고른다(가능하면): mid.prefer[k]
-        const want = mid.prefer?.[k];
-        const id = ch.find((c) => m.nodes[c].kind === want) ?? ch[0];
-        E.enterBranchNode(exp, id);
-        for (let g2 = 0; g2 < 8 && exp.phase !== 'moving'; g2++) {
-          if (exp.phase === 'battle') { const b = E.startBattle(exp); b.enemy.hp = 0; b.status = 'won'; E.finishBattle(exp, b); }
-          else if (exp.phase === 'absorb') E.chooseRelease(exp);
-          else if (exp.phase === 'rest') E.finishRest(exp);
-          else if (exp.phase === 'nest-choice') E.chooseContinue(exp);
-          else if (exp.phase === 'event') { if (!E.resolveEvent(exp, 0).ok) E.resolveEvent(exp, null); }
-        }
-      }
-      exp.hpFraction = 0.72;
-      exp.risk = 10;
-      exp.breakthrough = null;
-      exp.events = [];
-      s.activeExpedition = E.serializeExpedition(exp, 1);
-      s.lastScreen = 'expedition';
-    }
-    slots.writeSlotSave(store, s, 1);
-    slots.touchSlot(store, 1, now);
-  }, { TILES, mid });
-  await page.goto(`${url}?test=1`);
+    s.nest.condition = 80;
+    g.checkUnlocks?.(s, now);
+    const exp = ex.createExpedition({ factionId: 'hollow', seed: 11, runId: g.nextRunId(s), hunger: 20, condition: 80, deck: [], build: s.build, evolution: s.evolution, risk: s.nest.risk });
+    s.activeExpedition = snap.serializeExpedition(exp, 1, now);
+    s.lastScreen = 'expedition';
+    slots.writeSlotSave(localStorage, s, 1);
+    slots.touchSlot(localStorage, 1, now);
+  });
+  await page.goto(url);
   await wait(1500);
-  const cont = page.getByRole('button', { name: '이어하기' });
-  if (await cont.count()) await cont.click({ timeout: 5000 });
+  await page.getByRole('button', { name: '이어하기' }).click({ timeout: 5000 });
   await wait(2500);
   for (let i = 0; i < 4 && (await page.locator('[data-dev-layer], .bha-tut').count()); i++) { await page.keyboard.press('Escape'); await wait(250); }
+  await page.locator('.bha-exp__pausebtn').first().click({ timeout: 5000 });
+  await wait(400);
+  await page.locator('.bha-exp__abort').first().click({ timeout: 5000 });
+  await wait(500);
+  const yes = page.locator('.bha-confirm').getByRole('button', { name: '귀환하기' }).filter({ visible: true });
+  if (await yes.count()) await yes.last().click({ timeout: 3000 });
+  await wait(1800);
 }
 
-async function toDepart(page) {
-  for (let t = 0; t < 12; t++) {
-    if (await page.locator('[data-screen="expedition-plan"]').count()) return true;
-    await page.getByRole('button', { name: /건너뛰기/ }).first().click({ timeout: 300 }).catch(() => {});
-    await wait(300);
-    await page.locator('.bha-prop--outside, .bha-worldmap [data-place="adventure"]').first().click({ timeout: 2000 }).catch(() => {});
-    await wait(900);
-    await page.getByRole('button', { name: /^(확인|나간다)$/ }).first().click({ timeout: 300 }).catch(() => {});
-  }
-  return false;
+/** 특수 진화 연출만 바로: 게임 화면 틀(기기) 안의 앱 자리에 evolutionView 를 연다 */
+async function openSpecial(page, url, formId) {
+  await page.goto(url);
+  await wait(1200);
+  await page.evaluate(async (fid) => {
+    const fac = (await import('/src/data/factions/index.ts')).getFaction('hollow');
+    const evo = await import('/src/data/evolution/index.ts');
+    const panel = await import('/src/ui/evolutionPanel.ts');
+    const room = await import('/src/engine/faction.ts');
+    const battle = await import('/src/ui/bha/battle.ts');
+    const art = battle.heroArtOf(room.roomOf(fac), 'hollow', 3, null);
+    const fromArt = battle.heroArtOf(room.roomOf(fac), 'hollow', 2, null);
+    const host = document.querySelector('.bha-stage')?.parentElement ?? document.body; // 기기 화면 안 (게임과 같은 자리)
+    window.__done = false;
+    panel.evolutionView(host, fac, 2, 3, evo.getForm(fid), () => { window.__done = true; }, 4, { elements: [], ability: null, art, fromArt });
+  }, formId);
 }
-
-const mapState = (page) => page.evaluate(() => {
-  const e = window.__bhaExp;
-  return {
-    screen: document.querySelector('[data-screen]')?.getAttribute('data-screen') ?? null,
-    sheet: document.querySelector('[data-branch-sheet]')?.getAttribute('data-branch-sheet') ?? null,
-    choices: [...document.querySelectorAll('.bha-bmap__node.is-choice')].map((n) => `${n.dataset.node}:${n.dataset.kind}`),
-    here: document.querySelector('.bha-bmap__node.is-here')?.getAttribute('data-node') ?? null,
-    visited: e?.branch?.visited ?? null, phase: e?.phase ?? null, picked: e?.branch?.picked ?? null,
-    title: document.querySelector('.bha-sheet__title')?.textContent ?? null,
-    msg: document.querySelector('.bha-exp__msg')?.textContent ?? null,
-  };
-});
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const srv = await startServer();
   const browser = await chromium.launch();
   const proof = { shots: [], errors: [], checks: {} };
-  const shot = async (page, name) => { await wait(300); await page.screenshot({ path: path.join(OUT, `${name}.png`) }); proof.shots.push(`${name}.png`); };
+  const shot = async (page, name) => { await page.screenshot({ path: path.join(OUT, `${name}.png`) }); proof.shots.push(`${name}.png`); };
   try {
-    // 01·02 출발 전 타일 고르기 → 출발 → 지도 출발
-    {
+    // B. 특수 진화
+    for (const [fid, name, times] of [['h4:stable', 'stable', [500, 1150, 1650]], ['h4:awakened', 'awakened', [450, 1600, 2350]]]) {
       const page = await browser.newPage(PC);
-      page.on('pageerror', (e) => proof.errors.push(`01: ${e.message}`));
-      await seed(page, srv.url, null);
-      if (!(await toDepart(page))) throw new Error('모험 준비 화면에 못 감');
-      const chips = page.locator('[data-branch-pick] .bha-bmappick__chip');
-      proof.checks.pickChips = await chips.count();
-      for (const id of ['prey-nest-a', 'env-training', 'rest-a']) await page.locator(`[data-branch-pick] [data-tile="${id}"]`).click();
-      proof.checks.pickCount = await page.locator('[data-branch-pick] .bha-num').first().textContent();
-      await shot(page, '01-depart-tile-pick');
-      await page.getByRole('button', { name: '출발' }).last().click();
-      await wait(2500);
-      proof.checks.start = await mapState(page);
-      await shot(page, '02-map-start');
-      await page.close();
-    }
-    // 03 지도 중간 (지나온 길) · 06 휴식 창
-    {
-      const page = await browser.newPage(PC);
-      page.on('pageerror', (e) => proof.errors.push(`03: ${e.message}`));
-      await seed(page, srv.url, { auto: false, steps: 6, picks: ['env-training', 'rest-a'] });
-      proof.checks.mid = await mapState(page);
-      await shot(page, '03-map-mid');
-      // 이벤트 칸이 선택지에 있으면 눌러서 결과(고른 타일 중 하나)를 본다
-      const ev = page.locator('.bha-bmap__node.is-choice[data-kind="event"]');
-      if (await ev.count()) {
-        await ev.first().click();
-        await wait(450);
-        proof.checks.event = await mapState(page);
-        await shot(page, '05-event-node');
+      page.on('pageerror', (e) => proof.errors.push(`${name}: ${e.message}`));
+      await openSpecial(page, srv.url, fid);
+      await page.locator('.bha-evolve__pxfull').waitFor({ timeout: 8000 });
+      const t0 = Date.now();
+      proof.checks[`${name}Sheet`] = await page.locator('.bha-evolve__pxfull').getAttribute('data-fx');
+      proof.checks[`${name}ModelHidden`] = await page.locator('.bha-evolve__fig.is-hidden').count();
+      for (const ms of times) {
+        await wait(Math.max(0, ms - (Date.now() - t0)));
+        await shot(page, `${name}-${ms}`);
       }
+      await wait(Math.max(0, 4200 - (Date.now() - t0)));
+      proof.checks[`${name}Hold`] = await page.locator('.bha-evolve__tapgo').isVisible();
+      proof.checks[`${name}ModelShown`] = (await page.locator('.bha-evolve__fig.is-hidden').count()) === 0;
       await page.close();
     }
-    // 04 자동 켬
-    {
-      const page = await browser.newPage(PC);
-      page.on('pageerror', (e) => proof.errors.push(`04: ${e.message}`));
-      await seed(page, srv.url, { auto: false, steps: 3, picks: ['prey-nest-a'] });
-      await page.locator('[data-branch-auto]').click();
-      await wait(150);
-      await page.screenshot({ path: path.join(OUT, '04-map-auto.png') });
-      proof.shots.push('04-map-auto.png');
-      proof.checks.auto = await mapState(page);
-      await page.close();
-    }
-    // 06 휴식 칸 창 (휴식 칸을 골라 쉰 뒤)
-    {
-      const page = await browser.newPage(PC);
-      page.on('pageerror', (e) => proof.errors.push(`06: ${e.message}`));
-      await seed(page, srv.url, { auto: false, steps: 9, picks: ['rest-a'] });
-      const rest = page.locator('.bha-bmap__node.is-choice[data-kind="rest"]');
-      proof.checks.restChoices = await rest.count();
-      if (await rest.count()) {
-        await rest.first().click();
-        for (let i = 0; i < 20 && !(await page.locator('.bha-lapend').count()); i++) await wait(500);
-        proof.checks.rest = await mapState(page);
-        await shot(page, '06-rest-window');
-      }
-      await page.close();
-    }
-  } catch (err) {
-    proof.errors.push(String(err && err.stack || err));
+  } catch (e) {
+    proof.errors.push(String(e && e.stack || e));
   } finally {
     fs.writeFileSync(path.join(OUT, 'proof.json'), JSON.stringify(proof, null, 2));
-    console.log(JSON.stringify(proof, null, 2));
     await browser.close();
-    srv.stop?.();
-    process.exit(0);
+    srv.stop();
+    console.log(JSON.stringify(proof, null, 2));
   }
 })();
