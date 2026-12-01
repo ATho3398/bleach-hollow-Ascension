@@ -1,6 +1,7 @@
 // 메인 방 화면 (GDD 16장, T-1): LCD 창 안의 방 장면. 방 안 물건이 곧 선택 항목이다.
 //   문=원정 · 수련장=수련(진화 정보) · 책장=도감(진화체·칭호 탭) · 상자=덱·슬롯 · 장터=장터 화면(상점·온천·우라하라, C.201 GDD 127장) · 캐릭터=반응 · 캐릭터 머리 위 상태 칩=상태 화면(GDD 18-8). 아래 독(GDD 18-2·18-9)=돌보기 3개 + [더보기 ⋯] 하나(설정·도움말·사진·다마고치·트랙 전환·백업·처음 화면·닫기, GDD 100장).
 // 위 한 줄: 원정 이어하기만 (이름표는 상태 칩 위, C.170). 방 모양·물건 이름·위치·말풍선 문구는 종족 설정(room)에서 읽는다 (종족 id 분기 없음).
+import { elementLocalBox } from './bha/viewport';
 import { fixParticles } from '../engine/josa';
 import { guidePending } from '../engine/tutorial';
 import { petBuddy } from './bha/pet';
@@ -202,23 +203,23 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
     }
     const sideFirst: 'left' | 'right' = first === 'above' ? (char.offsetLeft > scene.clientWidth / 2 ? 'left' : 'right') : first;
     const spots: ('above' | 'left' | 'right')[] = [...(first === 'above' ? ['above' as const] : []), sideFirst, sideFirst === 'left' ? 'right' : 'left'];
-    const sceneBox = scene.getBoundingClientRect();
+    const sceneBox = elementLocalBox(scene); // 기기 안 좌표 (C.596): --bubble-shift 를 CSS px 로 넣으므로 화면 px 로 재면 기기 배율마다 달랐다
     // 피할 것: 상태창 박스·ⓘ·이름표(박스 위로 삐져나옴)·방 물건 버튼·떠 있는 알림 띠
     const blockers = [statusBtn, statusInfoBtn, ...(nameTag ? [nameTag] : []), ...(note.hidden ? [] : [note]), ...props.values(), ...extras, ...document.querySelectorAll<HTMLElement>('.bha-toast')]
-      .filter((b) => b.isConnected && b.offsetWidth > 0).map((b) => b.getBoundingClientRect());
+      .filter((b) => b.isConnected && b.offsetWidth > 0).map((b) => elementLocalBox(b));
     const gap = parseFloat(getComputedStyle(scene).getPropertyValue('--bha-sp-2')) || 4;
     for (const spot of spots) {
       bubble.classList.toggle('is-side', spot !== 'above');
       bubble.classList.toggle('is-left', spot === 'left');
       scene.style.setProperty('--bubble-shift', '0px');
-      let r = bubble.getBoundingClientRect();
+      let r = elementLocalBox(bubble);
       if (bubbleClear(r, sceneBox, blockers)) return true;
       if (spot === 'above') continue;
       // 옆 자리가 상태창·이름표에 걸리면 걸린 것 바깥까지 캐릭터에서 더 떨어뜨린다
       const hits = blockers.filter((b) => r.right > b.left && r.left < b.right && r.bottom > b.top && r.top < b.bottom);
       const shift = Math.max(0, ...hits.map((b) => (spot === 'right' ? b.right - r.left : r.right - b.left) + gap));
       scene.style.setProperty('--bubble-shift', `${Math.ceil(shift)}px`);
-      r = bubble.getBoundingClientRect();
+      r = elementLocalBox(bubble);
       if (bubbleClear(r, sceneBox, blockers)) return true;
     }
     scene.style.setProperty('--bubble-shift', '0px');
@@ -377,7 +378,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
   chipRow.append(statusBtn, statusInfoBtn, note, probe);
   /** 알림 자리 (209장 1 · 마스터 결정): 늘 상태창 아래 ~ 머리 위 한 곳. 상태창·ⓘ·이름표·물건 버튼·그린 머리와 겹치면 가로로만 밀고, 그래도 안 되면 숨기고 false */
   const placeNote = (): boolean => placeChangeNote(note, {
-    scene, head: { ...horiz(char.getBoundingClientRect()), y: drawnHeadY(char) ?? scene.getBoundingClientRect().top + char.offsetTop + charHeadOffset(charArtUrls) }, // 그린 머리 윗변 (실제 픽셀 → 못 읽으면 계산식) · 캐릭터 상자 좌우
+    scene, head: { ...horiz(elementLocalBox(char)), y: drawnHeadY(char) ?? elementLocalBox(scene).top + char.offsetTop + charHeadOffset(charArtUrls) }, // 기기 안 좌표 (C.596) // 그린 머리 윗변 (실제 픽셀 → 못 읽으면 계산식) · 캐릭터 상자 좌우
     blockers: [statusBtn, statusInfoBtn, ...(nameTag ? [nameTag] : []), ...props.values(), ...extras],
   });
   /**
@@ -392,7 +393,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
     if ((!src && !emptyBox) || !scene.isConnected || scene.clientWidth === 0) return;
     let drawnTop: number;
     if (emptyBox) {
-      const er = emptyBox.getBoundingClientRect();
+      const er = elementLocalBox(emptyBox); // 기기 안 좌표 (C.596): --note-lift 를 CSS px 로 넣는다
       if (!er.height) return;
       drawnTop = er.top;
     } else {
@@ -402,7 +403,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
         return;
       }
       const art = char.querySelector<HTMLElement>('.bha-char__body canvas, .bha-char__body img');
-      const ar = art?.getBoundingClientRect();
+      const ar = art ? elementLocalBox(art) : null;
       if (ratio === null || !ar || !ar.height) return;
       // 머리 윗변 = 정지 그림의 첫 안 투명한 줄 (GDD 3-2 v6.004): 움직이는 캔버스의 지금 프레임으로 재면 잴 때마다 몇 px 달라 박스가 들쭉날쭉했다(제자리 안 지킴)
       drawnTop = ar.top + ratio * ar.height;
@@ -414,10 +415,10 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
       measureChips();
       scene.style.setProperty('--note-lift', '0px');
       // 박스 아래 끝 = 상태이상 줄을 뺀 끝 (GDD 3-2 v6.004 — 자리는 상태이상 없는 박스로 정한다). 화면 배율(확대)만큼 줄여 뺀다
-      const br = statusBtn.getBoundingClientRect();
+      const br = elementLocalBox(statusBtn);
       const natural = br.bottom - stateRowsH() * (statusBtn.offsetHeight > 0 ? br.height / statusBtn.offsetHeight : 1);
       scene.style.setProperty('--note-lift', '9999px');
-      const room = natural - (statusBtn.getBoundingClientRect().bottom - (br.bottom - natural));
+      const room = natural - (elementLocalBox(statusBtn).bottom - (br.bottom - natural));
       return { room, need: noteLift({ statusBottom: natural, drawnTop, noteH: probe.offsetHeight, gap, lift: 0 }) };
     };
     // 1) 머리 위 자리 그대로 → 2) 위 끝 하한에 막히면 박스를 조인다 → 3) 그래도 모자라면 하한(알림은 머리 윗 몇 px 와 겹침)
@@ -640,8 +641,8 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
   const main = mountApp(dev.view, { cls: 'bha-room bha-room--home bha-v2' }, ...(hud.childElementCount > 0 ? [hud] : []), ...(warn ? [warn] : []), body, dock.root);
   // 위 가장자리 공용 알림 띠는 방에서는 아래쪽(하단 버튼 줄 바로 위)으로 — 이름표·상태창을 덮지 않게 (GDD 209장 보충)
   keepToastsLow(main, {
-    floor: () => dock.root.getBoundingClientRect().top,
-    ceil: () => scene.getBoundingClientRect().top,
+    floor: () => elementLocalBox(dock.root).top, // 기기 안 좌표 (C.596)
+    ceil: () => elementLocalBox(scene).top,
     blockers: () => [...props.values(), ...extras, ...(reviveBtn ? [reviveBtn] : []), ...(resumeBtn ? [resumeBtn] : [])], // 물건 이름표(물건 버튼)·버튼. 발밑 체력 막대는 2.6초 잠깐 덮을 수 있음(폰은 그 줄에 자리가 없다)
   });
   main.dataset.devLayout = 'visual'; // 기기 버튼 선택 순서 = 화면에 보이는 위치 순서 (GDD 63장)

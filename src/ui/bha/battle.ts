@@ -1,6 +1,7 @@
 // 전투 화면 전용 헬퍼 (U-2, 디자인 HANDOFF 5-1·5-2·5-4·7장).
 // 위쪽은 DOM 에 의존하지 않는 순수 함수(약어 선택, 묶음 계산, 삽입 막대·밀림 위치, 로그 역할 …)라 단위 테스트한다 (tests/bha-battle.test.ts).
 // 아래쪽은 블록·블록 바·로그 줄·플로팅 숫자·적 실루엣을 만드는 DOM 조립과 1회성 클래스 재생 도구.
+import { elementLocalBox } from './viewport';
 import { charArt, enemyArt, type ArtUrls } from '../../data/art/manifest';
 import type { RoomConfig } from '../../engine/faction';
 import type { EnemyPatternKind } from '../../data/schema';
@@ -627,9 +628,10 @@ export function stackFloatGroup(number: HTMLElement | null, labels: readonly HTM
 export function afxNameBottomPct(layer: HTMLElement, container: HTMLElement): number | null {
   const names = layer.querySelectorAll<HTMLElement>('.bha-afx-name');
   if (!names.length) return null;
-  const host = container.getBoundingClientRect();
+  // 기기 안 좌표 (C.596): offsetTop(레이아웃 px)과 더하므로 화면 px 로 재면 기기 배율·세로 회전마다 달랐다
+  const host = elementLocalBox(container);
   if (host.height <= 0) return null;
-  const base = layer.getBoundingClientRect().top - host.top;
+  const base = elementLocalBox(layer).top - host.top;
   let max = 0;
   for (const n of names) max = Math.max(max, base + n.offsetTop + n.offsetHeight / 2);
   return (max / host.height) * 100;

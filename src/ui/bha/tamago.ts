@@ -18,9 +18,9 @@ import { showToast } from './nest';
 /** 다마고치 모드 첫 진입 안내를 봤는가 (localStorage, 세이브 아님) */
 const TAMA_HINT_KEY = 'bha-tamago-hint';
 import { isTypingTarget, registerCancelHook } from './shortcuts';
-import { currentFit, toLocal, type Fit } from './viewport';
+import { currentFit, toLocal, viewportLocalRect, type Fit } from './viewport';
 import {
-  BODY, SIDE_BANDS, designsLayerPlace, silhouetteBands, deviceSkin, deviceSkinV2, defaultGravity, deviceArtPlacement, deviceArtPlacementV2, edgeThickness, isResting, kick, loadTamagoPrefs, restingAt, saveTamagoPrefs, screenGravity, smoothVec, stepPendulum, tamaLayout, tapKick, PHYS,
+  BODY, SIDE_BANDS, bandsColor, designsLayerPlace, fillPatch, silhouetteBands, deviceSkin, deviceSkinV2, defaultGravity, deviceArtPlacement, deviceArtPlacementV2, edgeThickness, isResting, kick, loadTamagoPrefs, restingAt, saveTamagoPrefs, screenGravity, smoothVec, stepPendulum, tamaLayout, tapKick, PHYS,
   TAMAGO_EVENT, toDeviceVec, clampView, zoomAt, wheelFactor, VIEW_HOME, type Pendulum, type Rect, type TamagoPrefs, type TamaLayout, type TamaView, type SilBand,
 } from './tamagoLogic';
 
@@ -148,6 +148,46 @@ function bakeLite(img: HTMLImageElement): string {
   return url;
 }
 
+/**
+ * 남는 여백을 채울 기기 디자인 무늬 (GDD 14-2 v6.300, C.596): 그림에서 몸체 재질만 있는 정사각형 조각(fillPatch)을 원본 해상도로 잘라
+ * 좌우·위아래로 뒤집은 2×2 판(이음매 없이 반복)으로 굽는다. natW = 조각 한 변(그림 원본 px) — 기기 안 크기는 그림 배율로 place() 가 넣는다.
+ * 조각이 없으면 tile = null, rgb = 실루엣 둘레 색 평균
+ */
+const FILL_SEARCH = 0.1; // 찾는 조각 한 변 = 그림 가로의 10%
+const FILL_TEX = 192; // 굽는 조각 한 변 최대 px (2×2 판 = 384px)
+const fillCache = new Map<string, { tile: string | null; rgb: [number, number, number] | null; natW: number }>();
+function bakeFill(img: HTMLImageElement, bands: readonly SilBand[]): { tile: string | null; rgb: [number, number, number] | null; natW: number } {
+  const hit = fillCache.get(img.src);
+  if (hit) return hit;
+  let out: { tile: string | null; rgb: [number, number, number] | null; natW: number } = { tile: null, rgb: bandsColor(bands), natW: 0 };
+  try {
+    const cv = document.createElement('canvas');
+    cv.width = SIL_TEX;
+    cv.height = Math.max(1, Math.round((SIL_TEX * img.naturalHeight) / Math.max(1, img.naturalWidth)));
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    const p = g ? (g.drawImage(img, 0, 0, cv.width, cv.height), fillPatch(g.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, SIL_TEX * FILL_SEARCH)) : null;
+    if (p) {
+      const sx = p.x * img.naturalWidth, sy = p.y * img.naturalHeight, sw = p.w * img.naturalWidth, sh = p.h * img.naturalHeight;
+      const t = Math.max(8, Math.min(FILL_TEX, Math.round(sw)));
+      const tc = document.createElement('canvas');
+      tc.width = tc.height = t * 2;
+      const tg = tc.getContext('2d');
+      if (tg) {
+        // 원본 → 왼쪽 위, 좌우 뒤집기 → 오른쪽 위, 위아래 → 왼쪽 아래, 둘 다 → 오른쪽 아래: 반복해도 이음매가 맞닿는다
+        for (const [fx, fy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) {
+          tg.setTransform(fx, 0, 0, fy, fx < 0 ? t * 2 : 0, fy < 0 ? t * 2 : 0);
+          tg.drawImage(img, sx, sy, sw, sh, 0, 0, t, t);
+        }
+        out = { tile: tc.toDataURL('image/png'), rgb: p.rgb, natW: sw };
+      } else out = { tile: null, rgb: p.rgb, natW: 0 };
+    }
+  } catch {
+    /* 그림을 못 읽으면 둘레 색만 */
+  }
+  fillCache.set(img.src, out);
+  return out;
+}
+
 export interface TamagoHooks {
   /** 기기 디자인을 바꾼 뒤 저장 */
   persist?: () => void;
@@ -177,6 +217,9 @@ export function initTamago(dev: Device, hooks: TamagoHooks = {}): Tamago {
   // ── 요소 ──
   const root = el('div', 'bha-tama');
   root.setAttribute('aria-hidden', 'true'); // 늘 보인다: 평소 화면에서도 남는 여백을 몸체가 채운다 (C.557, syncRoot)
+  // 화면 끝까지 채우는 몸체 (GDD 14-2 v6.300, C.596): 평소 화면에서 기기 틀 바깥 남는 곳 전부 — 기본형 = 몸체 색, 기기 디자인 = 그림 무늬 조각 반복
+  const fill = el('div', 'bha-tama__fill');
+  let fillNatW = 0;
   const body = el('div', 'bha-tama__body');
   const bodyArt = el('img', 'bha-tama__art') as HTMLImageElement;
   bodyArt.alt = '';
@@ -242,7 +285,7 @@ export function initTamago(dev: Device, hooks: TamagoHooks = {}): Tamago {
     };
     hits.set(b, hb);
   }
-  root.append(cap, ...bands, edgeL, edgeR, body, bodyArt, frontLite, ring, backFace, key, ...hits.values());
+  root.append(fill, cap, ...bands, edgeL, edgeR, body, bodyArt, frontLite, ring, backFace, key, ...hits.values());
   frame.append(root);
   // 화면(LCD) 탭 = 줌인. 줌아웃 중에만 LCD 를 덮는다 (화면은 그 밑에서 그대로 움직인다)
   const shield = el('button', 'bha-tama__shield');
@@ -285,6 +328,20 @@ export function initTamago(dev: Device, hooks: TamagoHooks = {}): Tamago {
     } else seg2.append(charmSvg(shape));
   };
 
+  /** 여백 몸체 색·무늬 (기기 디자인을 입었을 때만 — 기본형은 CSS 몸체 색). 브라우저 바닥(html)도 같은 색으로 깔아 틈이 비쳐도 몸체 색 */
+  const paintFill = (f: { tile: string | null; rgb: [number, number, number] | null } | null): void => {
+    const rootStyle = document.documentElement.style;
+    if (f?.tile) frame.style.setProperty('--tama-fill-tile', `url("${f.tile}")`);
+    else frame.style.removeProperty('--tama-fill-tile');
+    if (f?.rgb) {
+      frame.style.setProperty('--tama-fill-rgb', f.rgb.join(' '));
+      rootStyle.setProperty('--bha-dev-fill', `rgb(${f.rgb.join(' ')})`);
+    } else {
+      frame.style.removeProperty('--tama-fill-rgb');
+      rootStyle.removeProperty('--bha-dev-fill');
+    }
+  };
+
   let artId = '';
   const paintDevice = () => {
     const c = worn('device');
@@ -304,6 +361,8 @@ export function initTamago(dev: Device, hooks: TamagoHooks = {}): Tamago {
     frontLite.hidden = backLite.hidden = true;
     cap.hidden = true;
     sil = [];
+    fillNatW = 0;
+    paintFill(null);
     dev.setSkin(null);
     if (!c || !art) {
       syncRoot();
@@ -317,6 +376,9 @@ export function initTamago(dev: Device, hooks: TamagoHooks = {}): Tamago {
       const baked = bakeSilhouette(bodyArt);
       sil = baked.bands;
       cap.src = baked.cap;
+      const f = bakeFill(bodyArt, sil);
+      fillNatW = f.tile ? f.natW : 0;
+      paintFill(f);
       frame.classList.add('has-tama-art');
       bodyArt.hidden = false;
       backArt.hidden = !art.back;
@@ -402,6 +464,14 @@ export function initTamago(dev: Device, hooks: TamagoHooks = {}): Tamago {
   }
   function place(): void {
     if (!layout) return;
+    if (fit) {
+      const vr = viewportLocalRect(fit);
+      box(fill, vr);
+      fill.style.backgroundPosition = `${-vr.x}px ${-vr.y}px`; // 무늬 반복의 시작 = 기기 왼쪽 위 (화면 크기가 달라도 무늬가 기기에 붙어 같은 자리)
+    }
+    // 무늬 조각 한 변 = 그림 원본 px × 그림 배율 (2×2 판이라 두 배) — 기기 틀과 같은 배율이라 어느 기기에서든 그림과 같은 크기의 무늬
+    if (artBox && artNat && fillNatW > 0) frame.style.setProperty('--tama-fill-size', `${Math.round(((fillNatW * artBox.box.w) / artNat.w) * 2 * 100) / 100}px`);
+    else frame.style.removeProperty('--tama-fill-size');
     box(body, layout.body);
     box(backFace, layout.body);
     const thick = edgeThickness(layout.body);

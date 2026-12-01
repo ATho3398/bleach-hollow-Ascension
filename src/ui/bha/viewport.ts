@@ -105,6 +105,15 @@ export function localRect(f: Fit, r: RectLike): { left: number; top: number; wid
   return { left: Math.min(a.x, b.x), top: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) };
 }
 
+/**
+ * 브라우저 화면 전체를 기기 안 좌표로 (GDD 14-2 v6.300, C.596): 평소 화면에서 기기 틀 바깥 남는 곳 전부를 몸체로 채울 칸.
+ * pad = 반올림·주소창 움직임에 틈이 안 보이게 사방으로 더 덮는 논리 px. 돌린 기기·PC 배율 모두 toLocal 과 같은 식
+ */
+export function viewportLocalRect(f: Fit, pad = 2): { x: number; y: number; w: number; h: number } {
+  const r = localRect(f, { left: 0, top: 0, right: f.vw, bottom: f.vh });
+  return { x: r.left - pad, y: r.top - pad, w: r.width + pad * 2, h: r.height + pad * 2 };
+}
+
 // ── 현재 맞춤 (기기가 갱신한다. 화면 코드는 읽기만) ──
 let current: Fit = IDENTITY_FIT;
 
@@ -123,6 +132,14 @@ export function pointerLocal(e: { clientX: number; clientY: number }): { x: numb
 
 export function elementLocalRect(el: Element): { left: number; top: number; width: number; height: number } {
   return localRect(current, el.getBoundingClientRect());
+}
+
+/** 요소의 기기 안 상자 (left/top/right/bottom/width/height) — 화면 px(getBoundingClientRect) 대신 자리 계산에 쓴다 (GDD 14-2 v6.300 ①, C.596):
+ *  화면 px 는 기기 배율·세로 회전·PC 배율마다 달라, 그 차이를 CSS px 로 넣으면 기기마다 자리가 미묘하게 달라졌다 */
+export interface LocalBox { left: number; top: number; right: number; bottom: number; width: number; height: number }
+export function elementLocalBox(el: Element): LocalBox {
+  const r = elementLocalRect(el);
+  return { ...r, right: r.left + r.width, bottom: r.top + r.height };
 }
 
 /** 스크롤 위치를 0 에 묶는 상자 (기기 틀·LCD). overflow: hidden 상자도 scrollIntoView·focus 로 밀리므로, 밀리면 바로 되돌린다 (C.93 QA) */

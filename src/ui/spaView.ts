@@ -2,6 +2,7 @@
 // 평소 온천은 가득 차도 머문다(GDD v6.005 — 가득 뒤엔 방과 같은 속도로 배가 꺼짐), 튜토리얼 온천만 가득 차면 저절로 나온다. 뒤로·[방으로 돌아가기] = 나오기.
 // C.201 (GDD 128장 6): 화면 전체가 온천 장면, 캐릭터가 걸어 들어와 탕에 앉는다, [방으로 돌아가기]·ⓘ(쉬는 중 설명) = 왼쪽 위 작게, 체력·배부름 = 방처럼 머리 위 상태 창.
 // 배경 그림 키 scene.spa·온천 모션은 사용자 그림 대기 — 없으면 임시 배경(탕 도형)과 CSS 임시 연출(몸 아래쪽을 물이 가림). 이름은 종족 설정 worldmap.spaName(월드맵 장소, GDD 153장 1).
+import { elementLocalBox } from './bha/viewport';
 import { BALANCE } from '../config/balance';
 import { fixParticles } from '../engine/josa';
 import { artUrls } from '../data/art/manifest';
@@ -187,7 +188,7 @@ export function spaView(root: HTMLElement, faction: FactionConfig, save: SaveDat
   };
   /** 알림 자리 (209장 1, 방과 같은 함수): 그린 머리 윗변 = 캐릭터 상자 중심 + charHeadOffset */
   const placeNote = () => {
-    const cr = char.getBoundingClientRect();
+    const cr = elementLocalBox(char); // 기기 안 좌표 (C.596)
     placeChangeNote(note, { scene, head: { ...horiz(cr), y: drawnHeadY(char) ?? cr.top + cr.height / 2 + charHeadOffset(art) }, blockers: [status, statusInfoBtn, ...(nameTag ? [nameTag] : []), ...scene.querySelectorAll<HTMLElement>('button:not(.bha-char)')] }); // 상태창·이름표·장면 버튼(돌아가기·ⓘ)
   };
   const put = (left: number, bottom: number, wl: number | null) => {
@@ -315,8 +316,8 @@ export function spaView(root: HTMLElement, faction: FactionConfig, save: SaveDat
   const app = mountApp(root, { cls: 'bha-spa bha-v2' }, scene);
   // 위 가장자리 공용 알림 띠는 온천에서는 장면 아래쪽으로 — 상태창·이름표를 덮지 않게 (GDD 209장 보충). '다 찼다' 안내 띠도 같은 규칙
   keepToastsLow(app, {
-    floor: () => scene.getBoundingClientRect().bottom,
-    ceil: () => scene.getBoundingClientRect().top,
+    floor: () => elementLocalBox(scene).bottom, // 기기 안 좌표 (C.596)
+    ceil: () => elementLocalBox(scene).top,
     blockers: () => [status, ...(nameTag ? [nameTag] : []), ...scene.querySelectorAll<HTMLElement>('button:not(.bha-char)')],
   });
   app.setAttribute('aria-label', name);

@@ -3,6 +3,7 @@
 // 배경과 함께 오른쪽으로 흘러가고, 캐릭터 바로 앞을 지날 때 인사(몸 살짝 숙였다 펴기 2번 + 머리 위 말풍선 '어이~')를 한 뒤 뒤로 흘러가 사라진다.
 // 걷기는 멈추지 않는다. 움직임은 CSS(encounter.css .bha-passer)가 맡고 걷기가 멈추면 같이 멈춘다 — 여기서는 상자와 시간표(px·ms)만 만든다.
 // 인사 동작은 도트가 한 장뿐이라 임시(provisional) — 사용자가 인사 동작 그림을 주면 바꾼다.
+import { elementLocalBox } from './viewport';
 import { artUrls } from '../../data/art/manifest';
 import { WANDERER_TEXT } from '../../data/shop';
 import { el } from './dom';
@@ -81,9 +82,9 @@ export function passWanderer(scene: HTMLElement, walker: HTMLElement, speed: num
   scene.querySelector('.bha-passer')?.remove();
   const sw = scene.offsetWidth || scene.clientWidth;
   const sh = scene.offsetHeight || scene.clientHeight;
-  // 캐릭터 자리 = 화면 배율(기기 틀 확대·축소)과 상관없게 장면 폭 비율로 잰다
-  const sr = scene.getBoundingClientRect();
-  const wr = walker.getBoundingClientRect();
+  // 캐릭터 자리 = 기기 안 좌표 (C.596 — 세로로 쥔 폰은 화면 폭이 기기 세로라 옛 '화면 폭 비율'이 틀렸다)
+  const sr = elementLocalBox(scene);
+  const wr = elementLocalBox(walker);
   const k = sr.width > 0 ? sw / sr.width : 1;
   const figH = (parseFloat(getComputedStyle(scene).getPropertyValue('--bha-fig-h')) || 53) / 100;
   const t = passTiming({ sceneW: sw, sceneH: sh, walkerX: (wr.left + wr.width / 2 - sr.left) * k, walkerHalf: (wr.width / 2) * k, figH, speed });

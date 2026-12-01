@@ -1,6 +1,7 @@
 // '무엇이 바뀌나' 알림 (GDD 209장): 상태창 바로 아래 ~ 캐릭터 머리 위 빈 공간에 이번에 바뀐 값만 한 줄 칩 묶음.
 // 칩 = 그 값의 상태창 아이콘 + 이름 + 정확한 변화량('배부름 +20'·'광기 −3', GDD 216장 4 — C.346 의 ▲▼ 대신). 오름/내림 색 = 기존 칩 토큰(좋음 guard · 나쁨 danger — 리스크는 내림이 좋음).
 // 상태창 깜빡임(gaugeBlink)과 같이 떴다가 깜빡임이 끝나면 사라진다. 연달아 바뀌면 같은 자리에서 새 내용(쌓지 않음). 종족 차이는 넘겨받은 이름(faction)뿐.
+import { elementLocalBox } from './viewport';
 import type { FactionConfig } from '../../engine/faction';
 import { el, icon } from './dom';
 import { ACTION_FILL_MS } from './actionFx';
@@ -181,8 +182,9 @@ export function changeNoteFit(note: Rect, scene: Rect, blockers: readonly Rect[]
 export function placeChangeNote(note: HTMLElement, o: { scene: HTMLElement; head: { y: number; left: number; right: number }; blockers: readonly HTMLElement[] }): boolean {
   if (note.hidden) return false;
   if (!o.scene.isConnected || o.scene.clientWidth === 0) return true;
-  const sb = o.scene.getBoundingClientRect();
-  const rects: Rect[] = o.blockers.filter((b) => b.isConnected && b.offsetWidth > 0).map((b) => b.getBoundingClientRect());
+  // 모두 기기 안 좌표(C.596): 밀 거리(dx)를 CSS px 로 그대로 넣으므로 화면 px(배율·회전마다 다름)로 재면 기기마다 자리가 달랐다
+  const sb = elementLocalBox(o.scene);
+  const rects: Rect[] = o.blockers.filter((b) => b.isConnected && b.offsetWidth > 0).map((b) => elementLocalBox(b));
   rects.push({ left: o.head.left, right: o.head.right, top: o.head.y + NOTE_HEAD_OVERLAP, bottom: Infinity }); // 머리 윗 4px 까지는 겹쳐도 됨 (C.350 — 사람 종이인형처럼 머리가 높을 때만 실제로 겹친다)
   const sayText = changeSayText(note);
   for (const withSay of sayText ? [true, false] : [false]) {
@@ -190,7 +192,7 @@ export function placeChangeNote(note: HTMLElement, o: { scene: HTMLElement; head
     for (const compact of [false, true]) {
       note.classList.toggle('is-compact', compact);
       note.style.setProperty('--change-dx', '0px');
-      const r = note.getBoundingClientRect();
+      const r = elementLocalBox(note);
       const fit = changeNoteFit(r, sb, rects, { slide: true, maxSlide: (r.right - r.left) / 2 });
       if (fit) {
         note.style.setProperty('--change-dx', `${fit.dx}px`);
@@ -265,7 +267,7 @@ function opaqueTopRatio(src: CanvasImageSource, w: number, h: number, g?: Canvas
 export function drawnHeadY(char: HTMLElement): number | null {
   const art = char.querySelector<HTMLCanvasElement | HTMLImageElement>('.bha-char__body canvas, .bha-char__body img');
   if (!art) return null;
-  const r = art.getBoundingClientRect();
+  const r = elementLocalBox(art); // 기기 안 좌표 (C.596)
   if (!r.height) return null;
   let ratio: number | null;
   if (art instanceof HTMLCanvasElement) {

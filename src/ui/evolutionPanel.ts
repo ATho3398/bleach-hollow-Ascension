@@ -1,5 +1,6 @@
 // 진화 제단·진화 연출 (GDD 20-5). 문구는 종족 설정(tierNames, slotName, appearanceChange)·진화 데이터에서 읽는다.
 // 진화 타이밍(걸음 수)·후보는 숨긴다(v4.1): 제단은 지금 진화체·속성·고유 특성만 보이고, 진화는 둥지에 돌아오면 저절로 일어난다.
+import { elementLocalBox } from './bha/viewport';
 import { abilityNameByEffect, formName, physProcText, tryGetForm } from '../data/evolution';
 import { lookUnitName } from '../engine/evolution/lookDex';
 import { STAT_IDS, type FormDef, type StatId, type Stats } from '../data/schema';
@@ -501,7 +502,7 @@ export function evolutionView(
       };
       if (!sheet) return showNew(); // 시트를 못 받았다 → 새 진화체만
       // 화면 한 장을 화면 가득(덮기, 시트 가운데 = 화면 가운데) — 글·그림보다 위
-      const a = app.getBoundingClientRect();
+      const a = elementLocalBox(app); // 기기 안 크기 (C.596): 화면 px 는 기기 배율마다 달라 연출 크기가 달랐다
       const scale = Math.max(a.width / sheet.frame[0], a.height / sheet.frame[1]);
       const play = playPixelFx(app, sheet, { x: a.width / 2 + (sheet.pivot[0] - sheet.frame[0] / 2) * scale, y: a.height / 2 + (sheet.pivot[1] - sheet.frame[1] / 2) * scale, scale, onEnd: showNew });
       play.el.classList.add('bha-evolve__pxfull');
@@ -540,7 +541,7 @@ function playEvolvePixel(
       return onFail();
     }
     // 그림 상자(fig, 진화체 칸을 꽉 채움) 안에 붙인다 — 글줄이 떠오르며 칸이 움직여도 몸 가운데를 따라간다. 크기는 화면을 덮게(시트 = 화면 한 장)
-    const a = app.getBoundingClientRect(), host = fig.parentElement ?? fig;
+    const a = elementLocalBox(app), host = fig.parentElement ?? fig; // 기기 안 크기 (C.596)
     const scale = Math.max(a.width / sheet.frame[0], a.height / sheet.frame[1]);
     const play = playPixelFx(host, sheet, { x: host.clientWidth / 2, y: host.clientHeight / 2, scale });
     play.el.classList.add('bha-evolve__px');
