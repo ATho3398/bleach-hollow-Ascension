@@ -297,6 +297,8 @@ export function absorbDesc(text: string): string {
 export interface RerollHandle {
   tickets: () => number;
   use: () => boolean;
+  /** [자동 흡수 설정] (GDD 6-17 v6.294 ③, C.593): 있으면 머리 줄 [내 상태] 옆에 버튼 */
+  autoSettings?: () => void;
 }
 
 let absorbSeq = 0;
@@ -607,7 +609,9 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     const me = button({ label: '내 상태', size: 'small', onClick: () => openAbsorbStatus(faction, exp) });
     me.prepend(v2Icon('figure'));
     me.dataset.absorbMe = '';
-    head.append(el('h1', 'bha-title', parts.title), steps(stepNo), el('span', 'bha-absorb__grow'), me);
+    const auto = reroll?.autoSettings ? button({ label: '자동 흡수 설정', size: 'small', variant: 'ghost', onClick: reroll.autoSettings }) : null;
+    if (auto) auto.dataset.autoAbsorbOpen = '';
+    head.append(el('h1', 'bha-title', parts.title), steps(stepNo), el('span', 'bha-absorb__grow'), ...(auto ? [auto] : []), me);
     const left = el('section', 'bha-panel bha-absorb__left');
     left.append(...main);
     const right = el('section', 'bha-absorb__right');

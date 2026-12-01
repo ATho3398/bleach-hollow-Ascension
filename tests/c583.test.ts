@@ -193,7 +193,7 @@ describe('밸런스 참고 줄 · 세이브', () => {
   });
 
   it('형식 104 · 103 → 104: 옛 무기 아이템 = 판매가 골드(칸 비움), 다른 장비 그대로, 트랙마다 새 무기', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(104);
+    expect(SAVE_FORMAT_VERSION).toBe(105);
     expect(typeof SAVE_MIGRATIONS[103]).toBe('function');
     const s = newSaveData('hollow', 0) as unknown as Record<string, any>;
     s.meta.format = 103;
@@ -211,7 +211,7 @@ describe('밸런스 참고 줄 · 세이브', () => {
     delete s.shared.engraves;
     delete s.runLog.weapon;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.meta.format).toBe(104);
+    expect(m.meta.format).toBe(105);
     expect(m.shared.gear.items.map((i) => i.uid)).toEqual(['g2']);
     expect(m.shared.gear.equipped).toMatchObject({ weapon: null, armor: 'g2' });
     expect(m.shared.tradeCoins).toBe(10 + sellGold({ grade: 'epic' }) + sellGold({ grade: 'normal' }));
