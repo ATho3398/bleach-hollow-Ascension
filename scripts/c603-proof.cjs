@@ -1,12 +1,12 @@
-// C.602 proof (GDD 7절 v6.295 전투 시작 블록 3개 · 블록 시간줄 선딜/타격/후딜 · 연속 사용 줄 순서): 1배 844×390.
+// C.603 proof (GDD 7절 v6.295 전투 시작 블록 3개 · 블록 시간줄 선딜/타격/후딜 · 연속 사용 줄 순서): 1배 844×390.
 // 01 전투 시작 직후 블록 3개 · 02~04 블록 하나 = 선딜레이·타격·후딜레이(몸동작이 기준 길이를 꽉 채움) · 05 블록 3개 연달아 → 줄 순서 숫자 1·2
-// 실행: node scripts/c602-proof.cjs [저장 폴더]
+// 실행: node scripts/c603-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
 
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c602'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c603'));
 const PC = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 };
 const PHONE = { viewport: { width: 796, height: 384 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

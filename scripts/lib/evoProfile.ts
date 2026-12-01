@@ -339,7 +339,7 @@ export function classifyAll(rs: readonly ProfileInput[]): { medians: Map<number,
 /** 목표 비교 가드 (balanceProfile 이 있는 몸만): 곡선 조건 · 목표 성향 점수 ≥ 1 · 가치 총량 같은 단계 중앙값 ±band. 실패 한 줄씩 */
 export function judgeProfileGoal(goal: BalanceProfile, v: ProfileVerdict): string[] {
   const G0 = P().guard;
-  const ov = P().guardByKey?.[v.key] ?? {}; // 칸별 기준 갱신 (C.602)
+  const ov = P().guardByKey?.[v.key] ?? {}; // 칸별 기준 갱신 (C.603)
   const G = { ...G0, effort: { ...G0.effort, ...(ov.evMin !== undefined ? { evMin: ov.evMin } : {}), ...(ov.timedHiMin !== undefined ? { timedHiMin: ov.timedHiMin } : {}) } };
   const f = v.feat;
   const pct = (x: number) => `${(x * 100).toFixed(1)}%`;

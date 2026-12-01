@@ -7,7 +7,7 @@ import { BALANCE } from '../../src/config/balance';
 type HitDelay = typeof BALANCE.provisional.combat.hitDelay;
 const slot = BALANCE.provisional.combat as unknown as { hitDelay: HitDelay; startBlocks: number; useQueue: boolean };
 
-/** 타격 지연 0 (모든 공격이 발동한 틱에 바로 맞는다). C.602: 전투 시작 블록 0개·연속 사용 줄 세우기 끔도 같이 — 옛 시험은 빈 바에 블록을 놓고 연달아 써서 수치를 본다(시간줄 시험은 c595) */
+/** 타격 지연 0 (모든 공격이 발동한 틱에 바로 맞는다). C.603: 전투 시작 블록 0개·연속 사용 줄 세우기 끔도 같이 — 옛 시험은 빈 바에 블록을 놓고 연달아 써서 수치를 본다(시간줄 시험은 c595) */
 export const NO_HIT_DELAY: HitDelay = { basic: 0, block: 0, enemy: 0, heavy: 0, counter: 0 };
 
 export function useImmediateHits(): void {

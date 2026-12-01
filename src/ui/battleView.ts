@@ -1684,7 +1684,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       node.setAttribute('aria-disabled', String(locked));
       cell.toggleAttribute('data-dev-off', locked);
       node.classList.toggle('is-pressed', !!down && down.uid === b.uid);
-      // 줄 순서 숫자 (GDD 7절 v6.295 '연속 사용은 순서대로 하나씩', C.602): 줄 선 블록 왼쪽 위에 1·2·3 — 앞 블록 시간줄이 끝나면 차례대로 쓰인다
+      // 줄 순서 숫자 (GDD 7절 v6.295 '연속 사용은 순서대로 하나씩', C.603): 줄 선 블록 왼쪽 위에 1·2·3 — 앞 블록 시간줄이 끝나면 차례대로 쓰인다
       const order = blockQueueOrder(s, b.uid);
       let qn = node.querySelector<HTMLElement>(':scope > .bha-block__queue');
       if (order > 0) {

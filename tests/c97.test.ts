@@ -25,7 +25,7 @@ describe('치명 상한 (GDD 45장 1번)', () => {
     const water = formOf(3, ['water'])!;
     const fire = formOf(3, ['fire'])!;
     expect(paramsFor(water.id, 2).critChanceMax).toBeCloseTo(CX.critChanceMax + WATER);
-    expect(paramsFor(water.id, 2).critChanceMax).toBeCloseTo(0.8); // C.602 물·불·뇌 특성 +25%(물 치명 8→10%p · 불 작열 8→10% · 뇌 연타 12→15%) — 옛 기대 0.78
+    expect(paramsFor(water.id, 2).critChanceMax).toBeCloseTo(0.8); // C.603 물·불·뇌 특성 +25%(물 치명 8→10%p · 불 작열 8→10% · 뇌 연타 12→15%) — 옛 기대 0.78
     expect(paramsFor(fire.id, 2).critChanceMax ?? CX.critChanceMax).toBeCloseTo(CX.critChanceMax);
   });
 
@@ -36,7 +36,7 @@ describe('치명 상한 (GDD 45장 1번)', () => {
     // 특성 치명 확률이 넘치는 몸: 표시 상한 = 70% + 물 값
     const many = { ...newBuild(), slots: Array(20).fill('t-thunder-part') as (string | null)[] };
     const shown = Number(critPercentText(many, evoOf(water.id, 2)).replace('%', ''));
-    expect(shown).toBeLessThanOrEqual(80); // C.602 물·불·뇌 특성 +25%(물 치명 8→10%p · 불 작열 8→10% · 뇌 연타 12→15%) — 옛 기대 78
+    expect(shown).toBeLessThanOrEqual(80); // C.603 물·불·뇌 특성 +25%(물 치명 8→10%p · 불 작열 8→10% · 뇌 연타 12→15%) — 옛 기대 78
     const fire = formOf(3, ['fire'])!;
     expect(Number(critPercentText(many, evoOf(fire.id, 2)).replace('%', ''))).toBeLessThanOrEqual(70);
   });
@@ -57,7 +57,7 @@ describe("불 속성 특성 '작열' = 방어·정신력 8% 무시 (GDD 45장 3�
   };
   it('4단계 8%, 5단계 ×1.5 = 12%, 융합 불+뇌 50% 세기 = 4%. 다른 속성은 없음', () => {
     // C.220: 3단계 8%, 4단계 ×1.5 = 12%, 융합 불+뇌(4단계 히든) 각 50% × 4단계 1.5 = 6%
-    // C.602 물·불·뇌 특성 +25%(물 치명 8→10%p · 불 작열 8→10% · 뇌 연타 12→15%) — 옛 기대 0.08 · 0.12 · 0.06
+    // C.603 물·불·뇌 특성 +25%(물 치명 8→10%p · 불 작열 8→10% · 뇌 연타 12→15%) — 옛 기대 0.08 · 0.12 · 0.06
     expect(ignoreOf(3, ['fire'])).toBeCloseTo(0.1);
     expect(ignoreOf(4, ['fire'])).toBeCloseTo(0.15);
     expect(ignoreOf(4, ['fire', 'thunder'])).toBeCloseTo(0.075);
@@ -70,6 +70,6 @@ describe("불 속성 특성 '작열' = 방어·정신력 8% 무시 (GDD 45장 3�
     expect(statRatio(a, a, 'physical', 0.08)).toBeCloseTo(1 / 0.92); // 식 확인 (값과 무관)
     const fire = formOf(3, ['fire'])!;
     const s = createCombat(1, { enemy: getEnemy('test-a'), params: paramsFor(fire.id, 2) });
-    expect(s.params.abilityEffects.ignoreDefense).toBeCloseTo(0.1); // C.602 물·불·뇌 특성 +25%(물 치명 8→10%p · 불 작열 8→10% · 뇌 연타 12→15%) — 옛 기대 0.08
+    expect(s.params.abilityEffects.ignoreDefense).toBeCloseTo(0.1); // C.603 물·불·뇌 특성 +25%(물 치명 8→10%p · 불 작열 8→10% · 뇌 연타 12→15%) — 옛 기대 0.08
   });
 });

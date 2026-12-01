@@ -83,7 +83,7 @@ describe('C.89 사용자 지정 효과 4종 (39장 2번)', () => {
   it('물 = 치명타 확률 +8%p (기존 critChance 에 더함)', () => {
     const p: Partial<CombatParams> = {};
     applyEvolutionToParams(p, { ...newEvolution(), tierIndex: 3, formId: 't3:water', formHistory: [], ability: 'atk' }, 'hollow');
-    expect(p.critChance).toBeCloseTo(BALANCE.provisional.combat.critChance + 0.1); // C.602 물·불·뇌 특성 +25%(물 치명 8→10%p · 불 작열 8→10% · 뇌 연타 12→15%) — 옛 기대 +0.08
+    expect(p.critChance).toBeCloseTo(BALANCE.provisional.combat.critChance + 0.1); // C.603 물·불·뇌 특성 +25%(물 치명 8→10%p · 불 작열 8→10% · 뇌 연타 12→15%) — 옛 기대 +0.08
   });
   it('뇌 = 기본 공격이 확률로 한 번 더 (같은 위력, 연타는 다시 연타 안 함)', () => {
     const s = mk({ doubleHit: 1 }, { enemyAttackSeconds: 999, blockSpawnSeconds: 999, voidChance: 0, timeLimitSeconds: 999 }, getEnemy('test-a'));
@@ -184,6 +184,6 @@ describe('C.89 상태 화면 치명 확률', () => {
     const base = critPercentText(sv.build, sv.evolution);
     // C.220: 특성은 칸에 낀 것만 — 진화로 얻은 물 속성 특성을 칸에 끼운 몸
     Object.assign(sv.evolution, { tierIndex: 2, formId: 't3:water', formHistory: ['t2:base', 't3:water'], ability: 'atk', abilities: { owned: { 'el:water': 1, 'disp:atk': 1 }, equipped: ['el:water'], slots: 1, ascendedEver: false } });
-    expect(parseInt(critPercentText(sv.build, sv.evolution))).toBe(parseInt(base) + 10); // C.602 물·불·뇌 특성 +25%(물 치명 8→10%p · 불 작열 8→10% · 뇌 연타 12→15%) — 옛 기대 +8
+    expect(parseInt(critPercentText(sv.build, sv.evolution))).toBe(parseInt(base) + 10); // C.603 물·불·뇌 특성 +25%(물 치명 8→10%p · 불 작열 8→10% · 뇌 연타 12→15%) — 옛 기대 +8
   });
 });

@@ -107,7 +107,7 @@ describe('고정 틱 시뮬레이션', () => {
   it('적 체력은 "플레이어 기본 공격 N회 분량" (CLAUDE.md 규칙 3)', () => {
     const s = mk();
     // C.118 (GDD 62장): 전투 시간 배율 hpScale(0.5)이 양쪽 최대 체력에 곱해진다
-    expect(s.enemy.maxHp).toBeCloseTo(normal.hpInAttacks * CX.hpAttackScale * CX.playerAttackDamage * CX.hpScale * (CX.hpClassScale?.[normal.class] ?? 1)); // C.602 분류별 체력 배율
+    expect(s.enemy.maxHp).toBeCloseTo(normal.hpInAttacks * CX.hpAttackScale * CX.playerAttackDamage * CX.hpScale * (CX.hpClassScale?.[normal.class] ?? 1)); // C.603 분류별 체력 배율
     const grown = mk({ params: { growthMultiplier: 2 } });
     expect(grown.enemy.maxHp / s.enemy.maxHp).toBeCloseTo(2);
   });
@@ -125,7 +125,7 @@ describe('블록 생성과 블록 바 (일자 8칸)', () => {
   it('바는 8칸, 흡수 0칸이면 기본 블록 5종(공격·막기·회복)만 생성되고 왼쪽부터 빈 칸 없이 오른쪽 끝에 붙는다', () => {
     const s = mk({ params: { voidChance: 0, startBlocks: 3 } }); // 이 파일은 useImmediateHits(시작 블록 0 으로 바꿔 둠) — 여기만 게임 값 3
     expect(s.params.trayCapacity).toBe(8);
-    // C.602 (GDD 7절 v6.295): 전투 시작 블록 3개 — 옛: 빈 바, 첫 블록은 간격의 절반 뒤
+    // C.603 (GDD 7절 v6.295): 전투 시작 블록 3개 — 옛: 빈 바, 첫 블록은 간격의 절반 뒤
     expect(s.tray).toHaveLength(3);
     expect(blockSources(s.params).map((x) => x.id)).toEqual([BASIC_SKILL_ID, BASIC_GUARD_ID, BASIC_HEAL_ID]);
     s.params.voidChanceBonus = 0;

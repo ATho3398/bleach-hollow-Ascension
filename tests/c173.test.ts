@@ -99,7 +99,7 @@ describe('C.173 공허 블록 (GDD 101장)', () => {
   // ── 101장 추가 결정·추가 결정 2 ──
   const blk = (traitId: string, uid: number): Block => ({ uid, kind: 'skill', traitId, family: null, element: null });
   const quiet = (params: Partial<CombatParams> = {}) => {
-    const s = createCombat(4, { enemy: getEnemy('test-a'), params: { critChance: 0, enemyCritChance: 0, voidChance: 0, liberationEnabled: false, startBlocks: 0, ...params } }); // C.602: 시작 블록 0 (빈 바에서 본다)
+    const s = createCombat(4, { enemy: getEnemy('test-a'), params: { critChance: 0, enemyCritChance: 0, voidChance: 0, liberationEnabled: false, startBlocks: 0, ...params } }); // C.603: 시작 블록 0 (빈 바에서 본다)
     s.player.hp = s.player.maxHp = 1e9;
     s.enemy.hp = s.enemy.maxHp = 1e9;
     s.enemy.attackTimer = 1e9;

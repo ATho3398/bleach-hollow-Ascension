@@ -55,7 +55,7 @@ export interface AnimPlayer {
 }
 
 /** 길이 맞춤 빠르기 (lengthMs, C.476): 길이 ÷ 맞출 길이 — 짧은 동작은 느리게, 긴 동작은 빠르게 = 맞출 길이를 꽉 채운다
- *  (GDD 7절 v6.295 '블록 시간줄 = 선딜·타격·후딜을 모션이 꽉 채움', C.602 — 옛 v6.167 '하한 1배·남는 시간 기본 대기' 폐기) */
+ *  (GDD 7절 v6.295 '블록 시간줄 = 선딜·타격·후딜을 모션이 꽉 채움', C.603 — 옛 v6.167 '하한 1배·남는 시간 기본 대기' 폐기) */
 export function fitRate(durationMs: number, lengthMs: number | undefined): number {
   return lengthMs && lengthMs > 0 && durationMs > 0 ? durationMs / lengthMs : 1;
 }
