@@ -1,0 +1,27 @@
+{
+  "shots": [
+    "stable-700.png",
+    "stable-1800.png",
+    "stable-2600.png",
+    "complete-400.png",
+    "complete-2150.png",
+    "complete-2700.png",
+    "blood-300.png",
+    "blood-1700.png"
+  ],
+  "errors": [],
+  "checks": {
+    "stableSheet": "evolve-stable",
+    "stableModelHidden": 1,
+    "stableHold": true,
+    "stableModelShown": true,
+    "completeSheet": "evolve-complete",
+    "completeModelHidden": 1,
+    "completeHold": true,
+    "completeModelShown": true,
+    "bloodSheet": "evolve-blood",
+    "bloodModelHidden": 1,
+    "bloodHold": true,
+    "bloodModelShown": true
+  }
+}
