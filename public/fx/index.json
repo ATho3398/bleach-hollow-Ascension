@@ -1127,6 +1127,10 @@
    "id": "custom/evolve-shinigami"
   },
   {
+   "name": "evolve-stable",
+   "id": "custom/evolve-stable"
+  },
+  {
    "name": "evolve-void",
    "id": "custom/evolve-void"
   },
