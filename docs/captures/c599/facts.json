@@ -1,0 +1,93 @@
+{
+  "before": {
+    "lcd": {
+      "top": 78,
+      "bottom": 586,
+      "left": 53,
+      "right": 337
+    },
+    "buttons": [
+      {
+        "top": 16,
+        "bottom": 57,
+        "left": 201,
+        "right": 242
+      },
+      {
+        "top": 16,
+        "bottom": 57,
+        "left": 148,
+        "right": 189
+      },
+      {
+        "top": 603,
+        "bottom": 653,
+        "left": 193,
+        "right": 244
+      },
+      {
+        "top": 611,
+        "bottom": 645,
+        "left": 146,
+        "right": 181
+      }
+    ],
+    "vh": 664
+  },
+  "safe": {
+    "top": 47,
+    "bottom": 34
+  },
+  "after": {
+    "lcd": {
+      "top": 115,
+      "bottom": 562,
+      "left": 71,
+      "right": 319
+    },
+    "buttons": [
+      {
+        "top": 61,
+        "bottom": 97,
+        "left": 201,
+        "right": 236
+      },
+      {
+        "top": 61,
+        "bottom": 97,
+        "left": 154,
+        "right": 189
+      },
+      {
+        "top": 576,
+        "bottom": 620,
+        "left": 194,
+        "right": 238
+      },
+      {
+        "top": 583,
+        "bottom": 613,
+        "left": 152,
+        "right": 183
+      }
+    ],
+    "vh": 664
+  },
+  "clearOfBars": true,
+  "numpad": {
+    "layer": "num",
+    "value": "7",
+    "readOnly": true,
+    "inputMode": "none",
+    "max": "7"
+  },
+  "hangul": {
+    "layer": "text",
+    "value": "닭",
+    "shown": "닭"
+  },
+  "landscape": {
+    "vkb": false,
+    "readOnly": false
+  }
+}

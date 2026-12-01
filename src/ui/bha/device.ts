@@ -10,7 +10,8 @@ import { BASE_H, BASE_W, currentViewState, isPcMode, loadViewScale, resolveViewS
 import { actionFor, isNavAction } from '../shortcutMap';
 import { KEY_HINTS_EVENT, loadKeyHints } from '../keyHints';
 import { badgePlan, detectCtx, isTypingTarget, runAction, runCancelHooks, syncBadges } from './shortcuts';
-import { computeFit, computePcFit, fitTransform, pickViewport, pinScroll, setFit, type Fit } from './viewport';
+import { computeFit, computePcFit, currentFit, fitTransform, pickViewport, pinScroll, setFit, type Fit } from './viewport';
+import { installVirtualKeyboard } from './vkeyboard';
 import { skinLcdAt, type DeviceSkin } from './tamagoLogic';
 
 export interface SelectItem {
@@ -287,6 +288,8 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
   };
   root.append(probe);
   fitDevice();
+  // 세로로 쥔 폰(기기를 돌려 그림)에서는 OS 키보드 대신 기기 칸 안 가로 키보드 (GDD 17절 아이폰 ②, C.599)
+  installVirtualKeyboard({ isRotated: () => currentFit().rotated, watch: dev });
   // 방향 전환 직후에는 브라우저가 옛 크기를 잠깐 돌려주는 일이 있어(iOS) 한 프레임·0.3초 뒤에 한 번씩 더 계산한다
   const refit = () => {
     fitDevice();
