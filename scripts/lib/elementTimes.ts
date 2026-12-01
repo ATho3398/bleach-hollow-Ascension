@@ -7,6 +7,15 @@ export type GameTimes = readonly (number | null)[];
 
 /** 처치 시간 범위 (흙 = 같은 타입 다른 원소 평균 대비 +0% ~ +15%, 평균·p90 모두) */
 export const EARTH_TIME_BAND = { min: 1.0, max: 1.15 } as const;
+/** 시간당 클리어 범위 (GDD 8-7 v6.285 사용자 "좀 못깨도 더 빨리깨는 다른속성할 지, 좀 오래걸려도 클리어는 더 잘되는 흙을 할 지 선택이 되게" — 흙 ÷ 다른 원소 ±10%) */
+export const EARTH_CLEAR_RATE_BAND = { min: 0.9, max: 1.1 } as const;
+
+/** 시간당 클리어 = 이긴 판 수 ÷ 걸린 시간 합(진 판 포함) — 분당 */
+export function clearsPerMinute(times: readonly GameTimes[], durations: readonly (readonly number[])[]): number {
+  const wins = times.reduce((a, t) => a + won(t).length, 0);
+  const secs = durations.reduce((a, d) => a + d.reduce((x, y) => x + y, 0), 0);
+  return secs > 0 ? (wins * 60) / secs : NaN;
+}
 
 const won = (xs: GameTimes): number[] => xs.filter((x): x is number => x !== null);
 const mean = (xs: readonly number[]): number => (xs.length ? xs.reduce((a, x) => a + x, 0) / xs.length : NaN);
@@ -28,10 +37,12 @@ export interface TimeCmp {
   /** 같은 판 쌍(둘 다 이긴 판) 처치 초 합 비 · 쌍 수 */
   pairedRatio: number;
   pairs: number;
+  /** 시간당 클리어 비 (대상 ÷ 비교, 진 판 시간 포함 — durations 가 있을 때) */
+  clearRateRatio?: number;
 }
 
-/** 대상 몸들(예: 흙 2칸) vs 비교 몸들(물·불·뇌 칸) — 몸마다 같은 판 순서여야 한다 */
-export function compareTimes(target: readonly GameTimes[], others: readonly GameTimes[]): TimeCmp {
+/** 대상 몸들(예: 흙 2칸) vs 비교 몸들(물·불·뇌 칸) — 몸마다 같은 판 순서여야 한다. durations(진 판 포함 판마다 초)를 주면 시간당 클리어 비도 */
+export function compareTimes(target: readonly GameTimes[], others: readonly GameTimes[], durations?: { target: readonly (readonly number[])[]; others: readonly (readonly number[])[] }): TimeCmp {
   const tw = target.flatMap(won);
   const ow = others.flatMap(won);
   const winRate = (list: readonly GameTimes[]) => {
@@ -53,6 +64,7 @@ export function compareTimes(target: readonly GameTimes[], others: readonly Game
     p90Ratio: percentile(tw, 0.9) / percentile(ow, 0.9),
     pairedRatio: so > 0 ? st / so : NaN,
     pairs,
+    ...(durations ? { clearRateRatio: clearsPerMinute(target, durations.target) / clearsPerMinute(others, durations.others) } : {}),
   };
 }
 
@@ -66,6 +78,10 @@ export function timeBandIssues(label: string, c: TimeCmp, band = EARTH_TIME_BAND
     if (r > band.max) failures.push(`${label}: 흙 처치 시간 ${name} ${pct(r)} > +${((band.max - 1) * 100).toFixed(0)}% (같은 타입 물·불·뇌 대비, GDD 8-7 v6.284)`);
     if (r < band.min) warnings.push(`${label}: 흙 처치 시간 ${name} ${pct(r)} < +0% — 다른 원소보다 빨리 잡음 (GDD 8-7 v6.284 '느리지만 안 지는')`);
   }
+  const cr = c.clearRateRatio;
+  if (cr !== undefined && Number.isFinite(cr) && (cr < EARTH_CLEAR_RATE_BAND.min || cr > EARTH_CLEAR_RATE_BAND.max)) {
+    failures.push(`${label}: 흙 시간당 클리어 ${cr >= 1 ? '+' : ''}${((cr - 1) * 100).toFixed(1)}% — ±10% 밖 (GDD 8-7 v6.285 '어느 쪽도 압도하지 않게')`);
+  }
   if (c.winDiff < -0.02) failures.push(`${label}: 흙 승률 ${(c.winDiff * 100).toFixed(1)}%p < −2%p — 클리어율은 다른 원소보다 위여야 (GDD 8-7 v6.284)`);
   return { failures, warnings };
 }
@@ -73,5 +89,5 @@ export function timeBandIssues(label: string, c: TimeCmp, band = EARTH_TIME_BAND
 /** 표 한 줄 */
 export function timeCmpLine(c: TimeCmp): string {
   const pct = (x: number) => (Number.isFinite(x) ? `${x >= 1 ? '+' : ''}${((x - 1) * 100).toFixed(1)}%` : '—');
-  return `승률 ${c.winDiff >= 0 ? '+' : ''}${(c.winDiff * 100).toFixed(1)}%p · 평균 ${pct(c.meanRatio)} · p90 ${pct(c.p90Ratio)} · 같은 판 쌍 ${pct(c.pairedRatio)}(${c.pairs}쌍)`;
+  return `승률 ${c.winDiff >= 0 ? '+' : ''}${(c.winDiff * 100).toFixed(1)}%p · 평균 ${pct(c.meanRatio)} · p90 ${pct(c.p90Ratio)} · 같은 판 쌍 ${pct(c.pairedRatio)}(${c.pairs}쌍)${c.clearRateRatio !== undefined ? ` · 시간당 클리어 ${pct(c.clearRateRatio)}` : ''}`;
 }

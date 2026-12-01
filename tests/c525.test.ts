@@ -92,7 +92,7 @@ describe('③ 블록 기본 피해 유지', () => {
 
 describe('④ 목표 미달 목록 · 버전', () => {
   it('목표 미달 25칸(섬뢰각은 통과로 빠짐) — 시간 제한 몸은 사유에 「시간 제한」', () => {
-    expect(Object.keys(EVO_PROFILE_KNOWN)).toHaveLength(26); // C.530: 공속 = 간격 0.6초까지 측정으로 콜리브리·반석·섬뢰각 통과 — 옛 기대 29(C.528)·25
+    expect(Object.keys(EVO_PROFILE_KNOWN)).toHaveLength(27); // C.588: 반석 다시 들어옴(GDD 8-7 v6.285 흙 목표 — 옛 기대 26) · C.530: 공속 = 간격 0.6초까지 측정으로 콜리브리·반석·섬뢰각 통과 — 옛 기대 29(C.528)·25
     expect(EVO_PROFILE_KNOWN['t4:thunder:physical/shinigami']).toBeUndefined(); // C.530: 섬뢰각 공속 몰기로 넓이 −12% 통과(옛 기대 = C.528 미달)
     for (const [id, fac] of timed()) if (EVO_PROFILE_KNOWN[`${id}/${fac}`] && !(id === 'h4:void' && fac === 'shinigami')) expect(EVO_PROFILE_KNOWN[`${id}/${fac}`]).toMatch(/시간 제한/);
   });

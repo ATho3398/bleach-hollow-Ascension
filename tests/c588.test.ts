@@ -1,11 +1,12 @@
 // C.588 흙 = 느리지만 안 지는 (GDD 8-7 v6.284, 사용자 2026-12-01 "클리어률을 다른거보다 좀 더 크게 올려도 된단 뜻 … 다른 캐들 전투가 평균 1분이면, 한 1분 10초정도여야지,
-// 막 2분, 3분걸려서 깨고 그러면 안돼" — provisional): 처치 시간 = 같은 타입 물·불·뇌 대비 +0~15%(평균·p90), 승률은 위.
+// 막 2분, 3분걸려서 깨고 그러면 안돼" · v6.285 "좀 못깨도 더 빨리깨는 다른속성할 지, 좀 오래걸려도 클리어는 더 잘되는 흙을 할 지 선택이 되게" — provisional):
+// 처치 시간 = 같은 타입 물·불·뇌 대비 +0~15%(평균·p90), 승률은 위, 시간당 클리어(진 판 포함) ±10%.
 // ① 비교 함수(scripts/lib/elementTimes — 평균 비·p90 비·같은 판 쌍 비·가드) ② 측정이 판별 처치 초를 남김 ③ 재조정 수치(늘 붙는 공격 몫 ↓, 다 키운 값·해방 원칙 유지)
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { evoNumsOf } from '../src/data/evolution/uniques';
 import { evoUniqueLines } from '../src/ui/evolutionPanel';
-import { EARTH_TIME_BAND, compareTimes, percentile, timeBandIssues, timeCmpLine } from '../scripts/lib/elementTimes';
+import { EARTH_CLEAR_RATE_BAND, EARTH_TIME_BAND, clearsPerMinute, compareTimes, percentile, timeBandIssues, timeCmpLine } from '../scripts/lib/elementTimes';
 import { evoBalTargets, measureEvoBal } from '../scripts/lib/evoUniqueBalance';
 
 describe('원소별 처치 시간 비교 (scripts/lib/elementTimes)', () => {
@@ -29,6 +30,17 @@ describe('원소별 처치 시간 비교 (scripts/lib/elementTimes)', () => {
     expect(c.pairs).toBe(4);
     expect(c.pairedRatio).toBeCloseTo((10 + 10 + 12 + 12) / (10 + 8 + 10 + 8), 9);
   });
+  it('시간당 클리어 = 이긴 판 ÷ 진 판 포함 걸린 시간 (분당) · 비교 비', () => {
+    expect(clearsPerMinute([[30, null]], [[30, 30]])).toBeCloseTo(1, 9); // 1승 / 60초
+    const c = compareTimes([[40, 40]], [[30, null]], { target: [[40, 40]], others: [[30, 50]] });
+    expect(c.clearRateRatio).toBeCloseTo((2 * 60 / 80) / (1 * 60 / 80), 9); // 흙이 느려도 다 이기면 시간당 클리어는 2배
+    expect(timeCmpLine(c)).toContain('시간당 클리어 +100.0%');
+    expect(EARTH_CLEAR_RATE_BAND).toEqual({ min: 0.9, max: 1.1 });
+    const mk = (cr: number) => ({ meanRatio: 1.05, p90Ratio: 1.05, winDiff: 0.05, pairedRatio: 1, pairs: 1, clearRateRatio: cr });
+    expect(timeBandIssues('x', mk(1.05)).failures).toEqual([]);
+    expect(timeBandIssues('x', mk(1.12)).failures[0]).toContain('시간당 클리어');
+    expect(timeBandIssues('x', mk(0.88)).failures[0]).toContain('시간당 클리어');
+  });
   it('가드: +15% 넘으면 실패(평균·p90) · +0% 아래면 경고 · 흙 승률이 2%p 넘게 낮으면 실패', () => {
     expect(EARTH_TIME_BAND).toEqual({ min: 1, max: 1.15 });
     const mk = (meanRatio: number, p90Ratio: number, winDiff = 0.05) => ({ meanRatio, p90Ratio, winDiff, pairedRatio: 1, pairs: 1 });
@@ -48,6 +60,8 @@ describe('측정이 판별 처치 초를 남긴다 (같은 판 쌍·p90 용)', (
     for (const k of ['n', 'e', 'b'] as const) {
       const side = r.on[k];
       expect(side.times, k).toHaveLength(side.games);
+      expect(side.durations, k).toHaveLength(side.games);
+      side.times!.forEach((x, i) => { if (x !== null) expect(side.durations![i]).toBe(x); });
       expect(side.times!.filter((x) => x !== null).length / side.games, k).toBeCloseTo(side.win, 9);
       expect(r.pre.on[k].times!.length + r.rel.on[k].times!.length).toBe(side.games);
     }
@@ -61,18 +75,20 @@ describe('재조정 수치 (C.588, 전부 provisional)', () => {
     return (r[k] ?? n[k]!) * (1 + (r[g] ?? n[g]!));
   };
   it('늘 붙는 공격 몫은 무투자 값만 내리고 다 키운 값은 거의 그대로 (모양 곡선 유지)', () => {
-    expect(evoNumsOf('t4:earth:physical', 'shinigami')).toMatchObject({ perShield: 0.006, perShieldGrow: 16 });
+    expect(evoNumsOf('t4:earth:physical', 'shinigami')).toMatchObject({ perShield: 0.006, perShieldGrow: 16, perSpawn: 0.03, cap: 0.3 });
     expect(full('t4:earth:physical', 'shinigami', 'perShield', 'perShieldGrow')).toBeCloseTo(0.102, 6); // C.526 다 키운 값 0.105 근처
     expect(evoNumsOf('t4:earth:physical', 'hollow')).toMatchObject({ basicBonus: 0.06, bonusGrow: 15 });
     expect(full('t4:earth:physical', 'hollow', 'basicBonus', 'bonusGrow')).toBeCloseTo(0.96, 6);
   });
-  it('혼합·특수 · 되갚기 · 지각 파열(혼합만 ×1)', () => {
-    expect(evoNumsOf('t4:earth:mixed', 'shinigami')).toMatchObject({ extra: 0.2, quakeMult: 1, release: { extra: 0.45 } });
-    expect(evoNumsOf('t4:earth:mixed', 'hollow')).toMatchObject({ reflect: 0.45, quakeMult: 1, release: { reflect: 3 } });
+  it('혼합·특수 · 되갚기 · 지각 파열 배율(물리 반석 ×0.1·에스카라바호 ×0.3 · 혼합 ×1 · 특수 ×2) · 경직 0.2초', () => {
+    expect(evoNumsOf('t4:earth:mixed', 'shinigami')).toMatchObject({ perChain: 0.03, extra: 0.2, quakeMult: 1, release: { extra: 0.45 } });
+    expect(evoNumsOf('t4:earth:mixed', 'hollow')).toMatchObject({ perChain: 0.045, reflect: 0.45, quakeMult: 1, release: { reflect: 3 } });
     expect(evoNumsOf('t4:earth:special', 'hollow')).toMatchObject({ endMult: 4.5, quakeMult: 2, release: { endMult: 9 } });
-    for (const id of ['t4:earth:physical', 't4:earth:special']) for (const fac of ['hollow', 'shinigami']) expect(evoNumsOf(id, fac).quakeMult, `${id}/${fac}`).toBe(2);
-    for (const id of ['t4:earth:physical', 't4:earth:mixed', 't4:earth:special']) for (const fac of ['hollow', 'shinigami']) expect(evoNumsOf(id, fac).quakeStun).toBe(0.4);
-    expect(BALANCE.provisional.abilities.element.earth).toMatchObject({ thornsReturn: 1.2, thornsThreshold: 0.2 });
+    expect(evoNumsOf('t4:earth:special', 'shinigami').quakeMult).toBe(2);
+    expect(evoNumsOf('t4:earth:physical', 'shinigami').quakeMult).toBe(0.1);
+    expect(evoNumsOf('t4:earth:physical', 'hollow')).toMatchObject({ quakeMult: 0.3, shield: 0.2 });
+    for (const id of ['t4:earth:physical', 't4:earth:mixed', 't4:earth:special']) for (const fac of ['hollow', 'shinigami']) expect(evoNumsOf(id, fac).quakeStun).toBe(0.2);
+    expect(BALANCE.provisional.abilities.element.earth).toMatchObject({ thornsReturn: 1.2, thornsThreshold: 0.08 });
     expect(BALANCE.provisional.physBlocks.damageByElement.earth).toBe(0.85); // 흙 물리 몸 피해는 그대로 (낮추면 물공 '흙 버티기' 강적 패배율 최저가 깨짐)
   });
   it('토르투가 해방: 다 키운 해방 = 다 키운 평소 ×2 (C.527 원칙)', () => {
@@ -82,5 +98,6 @@ describe('재조정 수치 (C.588, 전부 provisional)', () => {
   it('문구 = 진화체마다 지각 파열 배율', () => {
     expect(evoUniqueLines('t4:earth:mixed', 'shinigami', '만해')[0]!.text).toContain('그 방어막 ×1 흙 피해');
     expect(evoUniqueLines('t4:earth:special', 'hollow', '레스렉시온')[0]!.text).toContain('그 방어막 ×2 흙 피해');
+    expect(evoUniqueLines('t4:earth:physical', 'shinigami', '만해')[0]!.text).toContain('그 방어막 ×0.1 흙 피해 + 적 경직 0.2초');
   });
 });
