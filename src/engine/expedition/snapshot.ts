@@ -190,8 +190,17 @@ function validShape(e: unknown): e is ExpeditionState {
   } else if (e.absorbOffer !== null) return false;
   if (e.outcome !== null || e.endReason !== null) return false;
   if (e.statBonus !== undefined && !(isNum(e.statBonus) && e.statBonus >= 0)) return false;
-  if (!validStory(e) || !validFreeBoss(e)) return false;
+  if (!validStory(e) || !validFreeBoss(e) || !validBranch(e)) return false;
   return validVariants(e);
+}
+
+/** 갈래 지도 (GDD 6-17, C.593 — 없어도 되는 칸, 없으면 바퀴 길): 시드·지금 칸·지나온 칸·자동·고른 타일·소모품 남은 횟수 */
+function validBranch(e: Record<string, unknown>): boolean {
+  const b = e.branch;
+  if (b === undefined || b === null) return true;
+  if (!isObj(b) || !isInt(b.seed) || !(b.at === null || typeof b.at === 'string') || !isStrArr(b.visited) || typeof b.auto !== 'boolean') return false;
+  if (!isInt(b.autoPicks) || !isStrArr(b.picked) || !isInt(b.itemCharges)) return false;
+  return e.story === null && e.raid === undefined;
 }
 
 /** 저장된 값을 원정 상태로 되살린다. 손상되거나 형식 버전이 달라 읽을 수 없으면 ok:false (앱이 죽지 않게 예외는 던지지 않는다).
