@@ -2060,3 +2060,12 @@ BALANCE 193 → 194 · 세이브 형식 104 → 105.
 - 2단계 클리어율이 낮은 까닭은 C.597 에 적었다: 2단계 몸은 특성이 없고, 같은 몸의 바퀴 원정에서도 패배 61% 로 가장 높다.
 - **시험**: `tests/branchMapView.test.ts` +4(끝 흐리게·가운데·칩 단위 · is-steady·has-map · 기기 점검 장면 · 자동 흡수 연결).
 - 캡처 `docs/captures/c601/`(1배, `scripts/c601-proof.cjs`, proof.json 오류 0): 01 타일 칩 줄(칸 폭 안·끝 흐림) · 03 지도 중간(지금 칸 가운데·양 끝 흐림) · 04 자동 켬(창 또렷·말풍선 없음) (02·05·06 = C.597 캡처 그대로).
+
+## C.602 — 모험 준비 머리 줄 = header: 오른쪽 위 재화 칩이 버튼·탭을 가리지 않게 (S-23, 코딩363)
+기획서 변경 없음(14-4 '오른쪽 위 재화 칩' 규칙 그대로 — 구현 버그). 세이브·BALANCE 그대로.
+- 마스터AT(2026-12-01, C.600 보고에서 찾은 것) "모험 준비 머리 줄 오른쪽을 재화 칩이 덮어 [타일 배치] 탭 글자·도움말 ? 가림 고쳐줘 — 같은 문제가 다른 화면 머리 줄에도 있는지 훑어서 같이".
+- 까닭: 재화 칩(`placeCorner`, src/ui/bha/corner.ts)은 `header.bha-lcdpage__head`·`header.bha-exp__head` 머리 줄이 있으면 그 줄 안 끝자리(margin-left: auto)에 들어가고, 없으면 LCD 오른쪽 위에 떠 있는다(.is-float, 방·월드맵·장터용). 모험 준비(planView) 머리 줄만 `div.bha-exp__head` 라 칩이 떠서 머리 줄 오른쪽 버튼(자동 흡수 설정·도움말, 갈래 지도 전에는 [타일 배치] 탭 글자)을 덮었다. 다른 출발 화면(탑·스토리·특수던전·수련장)은 이미 `header`.
+- 고침: planView 머리 줄 `el('div', …)` → `el('header', …)` 한 줄 — 칩이 줄 안 끝자리를 차지하고 다른 것은 왼쪽으로(새 CSS·토큰 없음, 기기 칸 안 좌표 그대로).
+- 다른 화면 훑기: `scripts/c602-corner-audit.cjs` — 두 종족 × 방 물건(제단·책장·가방·붕옥) · 월드맵 · 장소(장터·등급전·모험·탑·온천) · 장터 가게 5곳(상점·장비·스킨·특성·대장장이) + 화면마다 탭 8개까지 눌러 보며, 칩과 4px² 넘게 겹치는 버튼·탭·제목을 잰다(32화면). 고치기 전 = 모험 준비(두 종족)만 2곳씩 겹침 · 고친 뒤 = 0. 결과 `docs/captures/c602/audit-before.json`·`audit-after.json`.
+- 캡처 `docs/captures/c602/`(1배, `scripts/c602-proof.cjs`): before/after-01 호로 준비 · before/after-02 사신 준비 — 전: 칩이 자동 흡수 설정·? 를 덮음(떠 있음) / 후: 칩이 머리 줄 안 끝, 두 버튼이 보임.
+- **시험**: 새 `tests/c602.test.ts` 2건(bha-exp__head·bha-lcdpage__head 를 단 요소는 모두 header · planView 머리 줄 = header·placeCorner 가 header 를 찾음).
