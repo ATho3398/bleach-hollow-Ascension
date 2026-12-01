@@ -1,12 +1,12 @@
-// C.599 proof (GDD 6-17 v6.294 자동 흡수 옵션): 1배 844×390.
+// C.600 proof (GDD 6-17 v6.294 자동 흡수 옵션): 1배 844×390.
 // 01 모험 준비 화면 머리 줄 [자동 흡수 설정] · 02 자동 흡수 설정 창(속성 칩·능력치 칩, 몇 개 끈 상태) · 03 사신 창(종족 설정 이름, 능력치 칩 묶음까지 스크롤)
-// 실행: node scripts/c599-proof.cjs [저장 폴더]
+// 실행: node scripts/c600-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
 
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c599'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c600'));
 const PC = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 

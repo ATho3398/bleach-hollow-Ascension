@@ -78,7 +78,7 @@ import { EV_ITEM_IDS, rollEvBook } from './engine/evItems';
 import { rollTileDraw, storeConsumable } from './shop';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 107; // C.599 (GDD 6-17 v6.294 자동 흡수 옵션, 사용자 2026-12-01): 트랙 칸 autoAbsorb(고른 속성·능력치) · 런 로그 흡수 기록 auto·autoOptions(선택). 106 → 107 변환 SAVE_MIGRATIONS[106](트랙마다 기본값 = 전부)
+export const SAVE_FORMAT_VERSION = 107; // C.600 (GDD 6-17 v6.294 자동 흡수 옵션, 사용자 2026-12-01): 트랙 칸 autoAbsorb(고른 속성·능력치) · 런 로그 흡수 기록 auto·autoOptions(선택). 106 → 107 변환 SAVE_MIGRATIONS[106](트랙마다 기본값 = 전부)
 // 이전: SAVE_FORMAT_VERSION = 106; // C.597 (GDD 6-17 v6.305 갈래 지도 — 일반 모험 B형): 원정 중간 저장 branch(지도 시드·지금 칸·지나온 칸·자동·고른 타일·소모품 남은 횟수, 선택)·런 로그 원정 기록 map(시드·지나온 칸·자동·자동 고른 수·고른 타일, 선택)·끝 이유 map-clear. 105 → 106 변환 SAVE_MIGRATIONS[105](값 변환 없음 — 옛 바퀴 원정은 바퀴로 이어 감)
 // 이전: SAVE_FORMAT_VERSION = 105; // C.595 (GDD 9-1 v6.297 무기 부위 4개, 사용자 2026-12-01): 트랙 칸 weapon = { parts: 손잡이·코등이·칼날·각인 단계(0~10), engraves: 각인 칸(각인 부위 단계로 열림) } — 옛 { level, engraves } 대체 · 런 로그 weapon enhance part(선택). 104 → 105 변환 SAVE_MIGRATIONS[104](옛 강화 단계 → 칼날, 박힌 각인석 → 각인 부위 칸·각인 단계 = 그 칸을 여는 최소 단계, 넘친 각인석 = 가방)
 // 이전: SAVE_FORMAT_VERSION = 104; // C.583 (GDD 9-1 v6.269 무기 = 고유 무기, 사용자 2026-11-30): 트랙 칸 weapon(강화 단계·각인 칸)·슬롯 공유 shared.refineStones(제련석)·shared.engraves(각인석 개수)·런 로그 weapon·원정 중간 저장 engraveFinds(선택)·특수던전 기록 refine(선택). 값 규칙 — 장비 보관함에 무기 아이템 없음. 103 → 104 변환 SAVE_MIGRATIONS[103](옛 무기 아이템 = 판매가 골드, 무기 칸 비움, 트랙마다 새 무기)
@@ -192,7 +192,7 @@ export interface SaveData {
   tower: TowerState;
   /** 고유 무기 (GDD 9-1 v6.269, C.583 — 형식 104): 그 트랙 캐릭터의 무기 강화 단계·각인 칸. 진화·환생에도 남는다(트랙마다, 임시) */
   weapon: WeaponState;
-  /** 자동 흡수 옵션 (GDD 6-17 v6.294 ③, C.599 — 형식 105): 흡수할 속성·능력치. 트랙마다, 기본 = 전부 */
+  /** 자동 흡수 옵션 (GDD 6-17 v6.294 ③, C.600 — 형식 105): 흡수할 속성·능력치. 트랙마다, 기본 = 전부 */
   autoAbsorb: AutoAbsorbOptions;
   /** 스토리 진행 (GDD 25-4, 형식 22): 트랙(종족 id)마다 깬 화와 보상을 받은 장. 환생해도 남는다 */
   story: Record<string, StoryProgress>;
@@ -1363,7 +1363,7 @@ export function inheritTranscendentTrack(chars: readonly Pick<SaveData, TrackKey
     rank: newRankState(), training: jsonClone(base.training), skin, rebirth, wear: { ...base.wear },
     difficulty: { unlocked, last: Math.min(unlocked, tierStar), streak: { star: Math.min(unlocked, tierStar), count: 0 } },
     tower: { best: Math.max(...chars.map((t) => t.tower.best)), tickets: newTickets() },
-    autoAbsorb: sanitizeAutoAbsorbOptions(base.autoAbsorb), // 자동 흡수 옵션 (C.599): 키웠던 캐릭터 것을 그대로
+    autoAbsorb: sanitizeAutoAbsorbOptions(base.autoAbsorb), // 자동 흡수 옵션 (C.600): 키웠던 캐릭터 것을 그대로
     weapon: newWeaponState(), // 고유 무기 (C.583, 임시): 초월자 트랙은 새 무기로 시작 — 키웠던 캐릭터 트랙의 무기는 그 트랙에 그대로
   };
 }
@@ -2879,7 +2879,7 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   // 105 → 106 (C.597, GDD 6-17 갈래 지도): 새 칸은 모두 없어도 되는 칸(원정 중간 저장 branch · 런 로그 원정 기록 map) — 값 변환 없음.
   // 옛 바퀴 원정 중간 저장은 그대로 바퀴 길로 이어 간다(엔진이 바퀴 길을 그대로 지원 — 끝내고 귀환시키는 것보다 잃는 게 없다, 다음 출발부터 지도)
   105: () => undefined,
-  // 106 → 107 (C.599, GDD 6-17 v6.294 자동 흡수 옵션): 트랙마다 autoAbsorb = 기본값(속성·능력치 전부 — 지금처럼 늘 '둘 다')
+  // 106 → 107 (C.600, GDD 6-17 v6.294 자동 흡수 옵션): 트랙마다 autoAbsorb = 기본값(속성·능력치 전부 — 지금처럼 늘 '둘 다')
   106: (save) => forEachTrack(save, (t) => { (t as unknown as Record<string, unknown>).autoAbsorb = defaultAutoAbsorbOptions(); }),
 };
 
@@ -3744,7 +3744,7 @@ function sanitizeTrackFields(t: Pick<SaveData, TrackKey>, owned: readonly string
   t.difficulty = sanitizeDifficulty(t);
   t.tower = sanitizeTower(t.tower);
   t.weapon = sanitizeWeapon(t.weapon); // 고유 무기 (C.583, 형식 104)
-  t.autoAbsorb = sanitizeAutoAbsorbOptions(t.autoAbsorb); // 자동 흡수 옵션 (C.599, 형식 107)
+  t.autoAbsorb = sanitizeAutoAbsorbOptions(t.autoAbsorb); // 자동 흡수 옵션 (C.600, 형식 107)
   t.runLog.weapon = Array.isArray(t.runLog.weapon) ? t.runLog.weapon : [];
   t.runLog.towerBattles = Array.isArray(t.runLog.towerBattles) ? t.runLog.towerBattles : [];
   t.wear = sanitizeWear(t.wear, owned);
