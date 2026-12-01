@@ -1,4 +1,4 @@
-// C.587 흙 = 느리지만 안 지는 (GDD 8-7 v6.284, 사용자 2026-12-01 "클리어률을 다른거보다 좀 더 크게 올려도 된단 뜻 … 다른 캐들 전투가 평균 1분이면, 한 1분 10초정도여야지,
+// C.588 흙 = 느리지만 안 지는 (GDD 8-7 v6.284, 사용자 2026-12-01 "클리어률을 다른거보다 좀 더 크게 올려도 된단 뜻 … 다른 캐들 전투가 평균 1분이면, 한 1분 10초정도여야지,
 // 막 2분, 3분걸려서 깨고 그러면 안돼" — provisional): 처치 시간 = 같은 타입 물·불·뇌 대비 +0~15%(평균·p90), 승률은 위.
 // ① 비교 함수(scripts/lib/elementTimes — 평균 비·p90 비·같은 판 쌍 비·가드) ② 측정이 판별 처치 초를 남김 ③ 재조정 수치(늘 붙는 공격 몫 ↓, 다 키운 값·해방 원칙 유지)
 import { describe, expect, it } from 'vitest';
@@ -54,7 +54,7 @@ describe('측정이 판별 처치 초를 남긴다 (같은 판 쌍·p90 용)', (
   });
 });
 
-describe('재조정 수치 (C.587, 전부 provisional)', () => {
+describe('재조정 수치 (C.588, 전부 provisional)', () => {
   const full = (id: string, fac: string, k: string, g: string, rel = false) => {
     const n = evoNumsOf(id, fac);
     const r = (rel ? n.release ?? {} : {}) as Record<string, number>;
