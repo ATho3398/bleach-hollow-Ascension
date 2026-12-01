@@ -25,6 +25,7 @@ import './ui/bha/absorb-status.css'; // 흡수 [내 상태] 창 (C.202)
 import './ui/bha/shop.css';
 import './ui/bha/cosmetics.css';
 import './ui/bha/tamago.css';
+import './ui/bha/vkeyboard.css'; // 게임 안 가로 키보드 (C.599)
 import './ui/bha/testMode.css';
 import './ui/bha/install.css';
 import './ui/bha/birth.css';

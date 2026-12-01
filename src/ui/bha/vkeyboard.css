@@ -1,0 +1,32 @@
+/* 게임 안 가로 키보드 (GDD 17절 '아이폰 두 가지' ②, vkeyboard.ts): 세로로 쥔 폰(기기를 돌려 그림)에서만, LCD 안 아래쪽에 붙는다.
+   맨 위 줄 = 칸 이름 + 지금 글(칸이 키보드에 가려도 보임). 토큰만 (새 색·간격 없음) */
+.bha-vkb {
+  position: absolute; z-index: calc(var(--bha-z-tutorial) + 3); left: 0; right: 0; bottom: 0;
+  display: flex; flex-direction: column; gap: var(--bha-sp-2);
+  padding: var(--bha-sp-2) var(--bha-sp-3) var(--bha-sp-3);
+  background: var(--bha-bg-1); border-top: 1px solid var(--bha-line-2);
+  box-shadow: var(--bha-shadow-3);
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+.bha-vkb__shown {
+  display: flex; align-items: baseline; gap: var(--bha-sp-3); min-height: 24px;
+  padding: var(--bha-sp-1) var(--bha-sp-3);
+  background: var(--bha-bg-0); border: 1px solid var(--bha-line-1); border-radius: var(--bha-r-sm);
+}
+.bha-vkb__label { flex: none; font-size: var(--bha-fs-xs); }
+.bha-vkb__text { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--bha-fs-md); color: var(--bha-text-1); }
+.bha-vkb__text::after { content: ""; display: inline-block; width: 2px; height: 1em; margin-left: 1px; vertical-align: text-bottom; background: var(--bha-focus); }
+.bha-vkb__text.is-empty::before { content: attr(data-placeholder); color: var(--bha-text-3); }
+.bha-vkb__keys { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
+.bha-vkb__row { display: flex; justify-content: center; gap: var(--bha-sp-1); }
+.bha-vkb .bha-vkb__key {
+  flex: 1 1 0; min-width: 0; max-width: 64px; min-height: 34px; height: 34px; padding: 0;
+  font-size: var(--bha-fs-md); border-radius: var(--bha-r-sm);
+}
+.bha-vkb .bha-vkb__key--wide { max-width: 88px; font-size: var(--bha-fs-sm); }
+.bha-vkb .bha-vkb__key--space { flex-grow: 3; max-width: none; font-size: var(--bha-fs-sm); }
+.bha-vkb .bha-vkb__key--ok { max-width: 96px; }
+.bha-vkb .bha-vkb__key.is-on { background: var(--bha-accent-soft); border-color: var(--bha-accent); }
+/* 숫자 패드: 숫자 한 줄 + [지우기][확인] */
+.bha-vkb--num .bha-vkb__key { height: 40px; min-height: 40px; }
+.bha-vkb--num .bha-vkb__row:last-child { justify-content: flex-end; }
