@@ -1,7 +1,7 @@
 // 세이브 슬롯 (Q-3, C.31): 슬롯 3개, 슬롯별 localStorage 키. 슬롯 1 = 기존 키 그대로라 옛 세이브는 마이그레이션 없이 슬롯 1이 된다.
 // 슬롯 밖 정보(마지막 플레이 시각)는 별도 키 하나에 둔다 → SaveData 구조와 SAVE_FORMAT_VERSION 은 그대로.
 // 입력 설정(bha-input-settings)·전투 효과 설정(bha-fx-settings)은 기기별이라 슬롯과 무관하다.
-import { migrateSave, noEvolutionLabel, saveFormatGate, SAVE_FORMAT_VERSION, SAVE_KEY, saveFormatStatus, writeSave, type SaveData, type StorageLike } from './game';
+import { migrateSave, noEvolutionLabel, tutorialFinished, saveFormatGate, SAVE_FORMAT_VERSION, SAVE_KEY, saveFormatStatus, writeSave, type SaveData, type StorageLike } from './game';
 import { collectChunks, parseSaveText } from './saveCodec';
 import { rankOf } from './engine/rank/rank';
 
@@ -38,6 +38,8 @@ export type SlotSummary =
       rebirths?: number;
       /** 진화 없는 트랙(초월자)이 지금 트랙이면 슬롯 제목 = '초월자 이치고' — 단계 이름 대신 (사용자 2026-11-15, GDD 12-4) */
       ownTitle?: string;
+      /** 이 슬롯이 튜토리얼을 끝까지 마쳤다 (GDD 13-1 v6.334 튜토리얼 건너뛰기, C.623) */
+      tutorialDone?: boolean;
     };
 
 interface SlotsMeta {
@@ -110,6 +112,7 @@ export function slotSummary(storage: StorageLike, slot: number, min: number = sa
     inExpedition: save.activeExpedition != null,
     rank: (() => { try { return save.rank ? rankOf(save.rank) : null; } catch { return null; } })(),
     rebirths: save.rebirth?.count ?? 0,
+    tutorialDone: tutorialFinished(save),
     ...(() => { try { const own = noEvolutionLabel(save); return own ? { ownTitle: `${own.kind} ${own.name}` } : {}; } catch { return {}; } })(),
   };
 }
@@ -310,4 +313,31 @@ export function formatPlayedAt(ms: number): string {
   const d = new Date(ms);
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+// ── 튜토리얼 '한 번 마침' 기록 (GDD 13-1 v6.334 '튜토리얼 건너뛰기', C.623): 슬롯 공용 — 이 기기 어느 슬롯이든 튜토리얼을 끝까지 마치면 켜진다 ──
+// 세이브마다 마침 여부는 세이브 값(tutorialFinished)에서 다시 읽으므로 옛 세이브·클라우드에서 받은 세이브도 저절로 센다(세이브 형식 그대로).
+// 한 번 켜지면 이 열쇠로 기억 — 그 슬롯을 지워도 그대로 (사용자 "한 계정에서, 첫 튜토 끝내면, 그 이후로 새 슬롯으로 만들어도 튜토리얼 건너뛸 수 있게")
+export const TUTORIAL_DONE_KEY = `${SAVE_KEY}.tutorialDone`;
+
+/** 기록을 켠다 (이미 켜졌으면 그대로) */
+export function markTutorialDoneHere(storage: StorageLike, nowMs: number = Date.now()): void {
+  try {
+    if (storage.getItem(TUTORIAL_DONE_KEY) !== null) return;
+    storage.setItem(TUTORIAL_DONE_KEY, JSON.stringify({ at: nowMs }));
+  } catch {
+    // 저장소를 못 쓰면 다음에 슬롯을 다시 읽어 센다
+  }
+}
+
+/** 이 기기에서 튜토리얼을 끝까지 마친 적이 있나: 기록이 있거나, 마친 슬롯이 하나라도 있으면(옛 세이브 — 그때 기록을 켠다) */
+export function tutorialDoneHere(storage: StorageLike, nowMs: number = Date.now()): boolean {
+  try {
+    if (storage.getItem(TUTORIAL_DONE_KEY) !== null) return true;
+  } catch {
+    return false;
+  }
+  const done = allSlotSummaries(storage).some((s) => s.state === 'ok' && s.tutorialDone === true);
+  if (done) markTutorialDoneHere(storage, nowMs);
+  return done;
 }

@@ -9,6 +9,7 @@ import { clearFoodStreak } from './engine/nest';
 import { NORMAL_FOODS } from './engine/foodPref';
 import { cureNest, feedNest, tickIdle, type SaveData } from './game';
 import { grantFood, homeHp, setHomeHpOf, spaEnter, spaLeave, spaSoak } from './home';
+import { consumableName, HEAL_ITEM_IDS } from './inventory';
 import { storeConsumable } from './shop';
 
 const TR = BALANCE.provisional.tutorialRecover;
@@ -55,14 +56,27 @@ export function grantCureReward(save: SaveData): boolean {
   return true;
 }
 
-/** ③ 구급상자 → 빈사 해제 (구급상자 1개 사용) */
-export function recoverCure(save: SaveData, nowMs: number): boolean {
+/** 빈사 치료 보상 알림 문구 (GDD 13-5 v6.335): 실제 지급 목록(cureReward)에서 — 치료제·회복 물건(전투 회복 HEAL_ITEM_IDS) 갈래와 개수가 같은 것끼리 이어 묶는다.
+ *  예 '구급상자·링거·에너지 드링크 +3 · 반창고 +3 · 붕대 +2 · 회복약 +1' */
+export function cureRewardText(): string {
+  const parts: { heal: boolean; n: number; names: string[] }[] = [];
+  for (const [id, n] of Object.entries(TR.cureReward)) {
+    const heal = HEAL_ITEM_IDS.includes(id);
+    const last = parts.at(-1);
+    if (last && last.heal === heal && last.n === n) last.names.push(consumableName(id));
+    else parts.push({ heal, n, names: [consumableName(id)] });
+  }
+  return parts.map((p) => `${p.names.join('·')} +${p.n}`).join(' · ');
+}
+
+/** ③ 구급상자 → 빈사 해제 (구급상자 1개 사용). reward = 빈사 치료 보상도 바로 (화면은 false — '빈사가 풀렸다' 카드 뒤 노란 알림 때 grantCureReward, GDD 13-5 v6.335) */
+export function recoverCure(save: SaveData, nowMs: number, reward = true): boolean {
   recoverGrantBag(save);
   if (!cureNest(save, 'collapsed', nowMs)) return false;
   const n = (save.shared.items[CURE_ITEM_ID] ?? 1) - 1;
   if (n <= 0) delete save.shared.items[CURE_ITEM_ID];
   else save.shared.items[CURE_ITEM_ID] = n;
-  grantCureReward(save); // 빈사 치료 뒤 치료제 보상 (GDD 245장 9)
+  if (reward) grantCureReward(save); // 빈사 치료 뒤 치료제 보상 (GDD 245장 9)
   return true;
 }
 
@@ -100,11 +114,20 @@ export function grantRecoverReward(save: SaveData): [FoodId, number][] {
   return NORMAL_FOODS.map((f) => [f, grantFood(save, f, TR.rewardEach)] as [FoodId, number]);
 }
 
-/** ⑥ 사용자가 먹이를 준 뒤: 배부름·체력 가득(튜토리얼 각본 값) · 안내를 마친다 → 다음 안내('다음 할 일') 차례 */
-export function recoverFeedDone(save: SaveData): void {
+/** 첫 식사 보상 (GDD 13-5 v6.335): 첫 끼니를 먹인 뒤 '첫 식사 보상' 노란 알림 때 일반 먹이 6종 각 rewardEach 개. 받을 차례('recover-feed-reward' pending)일 때만 한 번 — 줬으면 받은 목록, 아니면 null */
+export function grantFirstMealReward(save: SaveData): [FoodId, number][] | null {
+  if (save.help.guides['recover-feed-reward'] !== 'pending') return null;
+  markGuideDone(save.help, 'recover-feed-reward');
+  return grantRecoverReward(save);
+}
+
+/** ⑥ 사용자가 먹이를 준 뒤: 배부름·체력 가득(튜토리얼 각본 값) · 안내를 마친다 → 다음 안내('다음 할 일') 차례.
+ *  첫 식사 보상은 받을 차례로 두고 reward 면 바로 준다 (화면은 false — '배가 든든해졌다' 카드 뒤 노란 알림 때 grantFirstMealReward, GDD 13-5 v6.335) */
+export function recoverFeedDone(save: SaveData, reward = true): void {
   save.nest.hunger = 0;
   setHomeHpOf(save, 1);
-  grantRecoverReward(save);
+  queueGuide(save.help, 'recover-feed-reward');
+  if (reward) grantFirstMealReward(save);
   markGuideDone(save.help, 'recover');
   queueGuide(save.help, 'first-run-room');
 }
@@ -115,9 +138,5 @@ export function recoverFeed(save: SaveData, nowMs: number): void {
   grantFood(save, food, 1);
   clearFoodStreak(save.nest, food); // 튜토리얼 예외 (GDD 234장 3)
   feedNest(save, food, nowMs);
-  save.nest.hunger = 0;
-  setHomeHpOf(save, 1);
-  grantRecoverReward(save);
-  markGuideDone(save.help, 'recover');
-  queueGuide(save.help, 'first-run-room');
+  recoverFeedDone(save);
 }

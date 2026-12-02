@@ -2,8 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  AUTH_ERROR_TEXT, CLOUD_GATE_KEY, CLOUD_PREF_KEY, CLOUD_RECLAIM_MIN_MS, CloudSync, deviceLabel, LINK_TAKEN_TEXT, makeCloudDoc, markLoginGateDone, needsLoginGate, sanitizeActive,
-  type ActiveDevice, type CloudBackend, type CloudDoc, type CloudUser, type LinkResult,
+  AUTH_ERROR_TEXT, CLOUD_GATE_KEY, CLOUD_PREF_KEY, CLOUD_RECLAIM_MIN_MS, CloudSync, deviceLabel, LINK_TAKEN_TEXT, markLoginGateDone, needsLoginGate, sanitizeActive,
+  type ActiveDevice, type CloudAccountMeta, type CloudBackend, type CloudRead, type CloudSlotDoc, type CloudUser, type LinkResult,
 } from '../src/cloudSave';
 import { newSaveData, type SaveData } from '../src/game';
 import { touchSlot, writeSlotSave } from '../src/saveSlots';
@@ -27,14 +27,15 @@ const GOOGLE: CloudUser = { uid: 'u1', name: '테스터', email: 't@example.com'
 const GUEST: CloudUser = { uid: 'g1', name: null, email: null, anonymous: true };
 
 /** 가짜 Firebase: 로그인 상태 · 세이브 문서 · 활성 기기 문서 · 연동 각본(taken = 그 계정에 세이브 있음, exists = 계정만 있음) · 끊기 */
-function fakeBackend(init: { user?: CloudUser | null; doc?: CloudDoc | null; active?: ActiveDevice | null; offline?: boolean; popupBlocked?: boolean; link?: 'linked' | 'taken' | 'exists' | 'error' } = {}) {
+// C.616: 세이브 문서 = 계정 목록(meta) + 슬롯 원문 — writes 는 올린 목록(meta)
+function fakeBackend(init: { user?: CloudUser | null; account?: CloudRead; active?: ActiveDevice | null; offline?: boolean; popupBlocked?: boolean; link?: 'linked' | 'taken' | 'exists' | 'error' } = {}) {
   let user: CloudUser | null = init.user ?? null;
-  let doc: CloudDoc | null = init.doc ?? null;
+  const docs = new Map<string, CloudRead>(); // C.616: 계정(uid)마다
+  if (init.account) docs.set((init.user ?? GOOGLE).uid, init.account);
   let active: ActiveDevice | null = init.active ?? null;
   const authSubs = new Set<(u: CloudUser | null) => void>();
-  const docSubs = new Set<(d: CloudDoc | null) => void>();
   const activeSubs = new Set<(d: ActiveDevice | null) => void>();
-  const writes: CloudDoc[] = [];
+  const writes: CloudAccountMeta[] = [];
   const activeWrites: ActiveDevice[] = [];
   const state = { offline: init.offline ?? false, loads: 0, popupBlocked: init.popupBlocked ?? false, link: init.link ?? 'linked', switched: 0, guestSignIns: 0 };
   const setUser = (u: CloudUser | null): void => {
@@ -79,18 +80,16 @@ function fakeBackend(init: { user?: CloudUser | null; doc?: CloudDoc | null; act
       };
     },
     signOut: async () => setUser(null),
-    read: async () => {
+    readAccount: async (uid) => {
       net();
-      return doc;
+      return docs.get(uid) ?? null;
     },
-    write: async (_uid, d) => {
+    writeAccount: async (uid, meta, put: readonly CloudSlotDoc[]) => {
       net();
-      doc = d;
-      writes.push(d);
-    },
-    watchDoc: (_uid, cb) => {
-      docSubs.add(cb);
-      return () => docSubs.delete(cb);
+      const prev = docs.get(uid);
+      const old = prev?.kind === 'account' ? prev.account.slots.filter((d) => !put.some((p) => p.slot === d.slot)) : [];
+      docs.set(uid, { kind: 'account', account: { meta, slots: [...old, ...put] } });
+      writes.push(meta);
     },
     readActive: async () => {
       net();
@@ -129,8 +128,8 @@ function fakeBackend(init: { user?: CloudUser | null; doc?: CloudDoc | null; act
 function harness(store: Store, fb: ReturnType<typeof fakeBackend>, o: { slot?: number; save?: SaveData | null; online?: () => boolean } = {}) {
   const blocked: ActiveDevice[] = [];
   const toasts: string[] = [];
-  const applied: number[] = [];
-  const conflicts: number[] = [];
+  const asks: boolean[] = [];
+  let replaced = 0;
   let unblocked = 0;
   const cur = { slot: o.slot ?? 0, save: o.save ?? null };
   const sync = new CloudSync({
@@ -141,8 +140,8 @@ function harness(store: Store, fb: ReturnType<typeof fakeBackend>, o: { slot?: n
     },
     build: 'test-build',
     current: () => cur,
-    onConflict: (c) => conflicts.push(c.slot),
-    onApplied: (n) => applied.push(n),
+    confirmDiscard: async (a) => { asks.push(a.guest); return true; },
+    onReplaced: () => { replaced++; },
     notify: (t) => toasts.push(t),
     deviceName: 'Windows Chrome',
     onBlocked: (by) => blocked.push(by),
@@ -150,7 +149,7 @@ function harness(store: Store, fb: ReturnType<typeof fakeBackend>, o: { slot?: n
     online: o.online ?? (() => !fb.offline),
     now: () => Date.now(),
   });
-  return { sync, blocked, toasts, applied, conflicts, cur, get unblocked() { return unblocked; } };
+  return { sync, blocked, toasts, asks, cur, get replaced() { return replaced; }, get unblocked() { return unblocked; } };
 }
 
 const flushAsync = async (n = 8) => {
@@ -240,7 +239,7 @@ describe('C.325 게스트 · 계정 연동 (GDD 199장 3)', () => {
     expect(JSON.parse(store.getItem(CLOUD_PREF_KEY)!).anonymous).toBe(true);
     expect(fb.writes.length).toBe(1);
     expect(fb.activeWrites.length).toBe(1); // 차지도 한다 (199장 4 — 게스트도 같은 규칙)
-    expect(h.toasts[0]).toBe('게스트로 시작했다');
+    expect(h.toasts).toContain('이 기기의 진행을 계정에 저장한다'); // C.616 ②: 게스트 진행이 그 게스트 계정에
     expect(h.sync.state().status).toBe('synced');
   });
   it('연동 성공: 같은 uid 에 붙어 사용자만 바뀐다(세이브 그대로) · 게스트가 아니면 거절', async () => {
@@ -273,22 +272,34 @@ describe('C.325 게스트 · 계정 연동 (GDD 199장 3)', () => {
     await flushAsync(12);
     expect(h.sync.state().user?.uid).toBe('e-new@example.com');
     expect(fb.writes.length).toBe(2); // 바뀐 계정(문서 없음)에 기기 세이브를 올렸다
-    expect(fb.writes[1]!.summary.factionId).toBe('shinigami');
+    expect(fb.writes[1]!.slots[0]!.summary.factionId).toBe('shinigami');
     expect(h.toasts).toContain('그 계정으로 옮겼다');
   });
-  it('연동 대상 계정에 세이브가 있으면 거절 + 안내 문구 + 그래도 그 계정으로 로그인하는 길(switchTo)만 준다', async () => {
+  it('연동 대상 계정에 진행이 있고 기기에도 진행이 있으면 ③ — confirm 을 돌려주고(게스트 그대로), confirm 이면 그 계정으로 (C.616, GDD 16-4 v6.336)', async () => {
+    const store = memStore();
+    writeSlotSave(store, newSaveData('hollow', 1), 1);
     const fb = fakeBackend({ link: 'taken' });
-    const h = harness(memStore(), fb);
+    const h = harness(store, fb);
     await h.sync.signInGuest();
     await flushAsync(10);
     const r = await h.sync.linkAccount('google');
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.text).toBe(LINK_TAKEN_TEXT);
-    expect(typeof r.switchTo).toBe('function');
+    expect(typeof r.confirm).toBe('function');
     expect(fb.state.switched).toBe(0);
     expect(h.sync.state().user).toEqual(GUEST); // 게스트 그대로
-    await r.switchTo!();
+    await r.confirm!();
+    await flushAsync(10);
+    expect(h.sync.state().user?.uid).toBe('u1');
+    expect(h.asks).toEqual([]); // 화면이 이미 물었다 — 다시 묻지 않는다
+  });
+  it('연동 대상 계정에 진행이 있어도 기기에 진행이 없으면 묻지 않고 그 계정으로', async () => {
+    const fb = fakeBackend({ link: 'taken' });
+    const h = harness(memStore(), fb);
+    await h.sync.signInGuest();
+    await flushAsync(10);
+    expect(await h.sync.linkAccount('google')).toEqual({ ok: true, moved: true });
     await flushAsync(10);
     expect(h.sync.state().user?.uid).toBe('u1');
   });
@@ -351,9 +362,9 @@ describe('C.325 한 기기만 (GDD 199장 4)', () => {
     expect(h.blocked.length).toBe(2);
   });
   it('[다시 이 기기에서 하기](reclaim): 다시 쓰고 막힘이 풀린다(onUnblocked) · 밀린 저장을 맞춘다 · 차지 쓰기 중 들어온 옛 스냅샷은 무시', async () => {
-    const { store, fb, h } = await mk();
+    const { save, fb, h } = await mk();
     fb.otherClaims();
-    touchSlot(store, 1, Date.now() + 5);
+    save.nest.hunger = 7; // C.616: 바뀐 내용이 있어야 올린다(슬롯 원문 해시)
     h.sync.schedule();
     expect(h.sync.state().status).toBe('other-device');
     const p = h.sync.reclaim();
@@ -436,20 +447,16 @@ describe('C.325 한 기기만 (GDD 199장 4)', () => {
     const rules = read('firestore.rules');
     expect(rules).toContain('match /devices/{uid}');
     expect(rules).toContain("hasOnly(['device', 'at', 'name', 'build'])");
-    expect(rules).toContain("hasOnly(['format', 'savedAt', 'slot', 'device', 'build', 'base', 'summary', 'text'])");
+    expect(rules).toContain("hasOnly(['v', 'format', 'savedAt', 'device', 'build', 'base', 'slots', 'common'])"); // C.616 계정 목록 문서
     expect(rules).toContain('allow read, write: if false;');
-    expect((rules.match(/request\.auth\.uid == uid/g) ?? []).length).toBe(4);
-  });
-  it('문서 꼴: 세이브 문서는 그대로(makeCloudDoc) — 활성 기기와 섞이지 않는다', () => {
-    const d = makeCloudDoc(newSaveData('hollow', 1), { slot: 1, device: 'A', build: 'b', base: null, nowMs: 1 });
-    expect(Object.keys(d).sort()).toEqual(['base', 'build', 'device', 'format', 'savedAt', 'slot', 'summary', 'text']);
+    expect((rules.match(/isOwner\(uid\)/g) ?? []).length).toBe(7); // 함수 정의 1 + users·slots·devices 각 2
   });
 });
 
 describe('C.325 화면 문구·구조', () => {
   it('처음 로그인 창·막기 창·연동 창 문구는 ~다 체, 버튼 이름은 기획서 그대로 · app.ts 는 처음 화면 뒤 창을 띄우고 막히면 저장 먼저', () => {
     const view = read('src/ui/cloudView.ts');
-    for (const t of ['Google 로그인', '이메일 로그인', '게스트로 시작', '계정 연동', '다시 이 기기에서 하기', '다른 기기에서 로그인했다', '이 계정에는 이미 세이브가 있다']) expect(view).toContain(t);
+    for (const t of ['Google 로그인', '이메일 로그인', '게스트로 시작', '계정 연동', '다시 이 기기에서 하기', '다른 기기에서 로그인했다', '이 계정에는 이미 저장된 진행이 있다']) expect(view).toContain(t);
     const texts = [...view.matchAll(/'([^']*다\.)'/g)].map((m) => m[1]!);
     for (const t of texts) expect(t).not.toMatch(/요\.|습니다|하세요/);
     const app = read('src/ui/app.ts');

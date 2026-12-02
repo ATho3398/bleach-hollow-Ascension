@@ -10,7 +10,7 @@ import { buildCombatParams } from '../engine/absorb';
 import { homeHp, setHomeHpOf, SPA_BLOCK_TEXT, spaEnter, spaLeave } from '../home';
 import { GUIDES, guideVars, HOME_INTRO, RECOVER_SCENES, type SceneGuideId, type TutorialScene } from '../data/help';
 import { fixParticles } from '../engine/josa';
-import { grantCureReward, grantRecoverFood, recoverFeedDone, recoverGrantBag, recoverStep } from '../recoverTutorial';
+import { cureRewardText, grantCureReward, grantFirstMealReward, grantRecoverFood, recoverFeedDone, recoverGrantBag, recoverStep } from '../recoverTutorial';
 import { tutorialOverlay, type TutorialAct } from './tutorialOverlay';
 import { spaExitFx, spaView } from './spaView';
 import { applyEvolutionToParams, baseStatsOf, formDisplayName, isFailLine, playerElementsOf, recordEvolutionPractice, type EvolveResult } from '../engine/evolution';
@@ -39,7 +39,9 @@ import {
   applyTrackRiskFloor,
   evolveAfterReturn, cancelEvolution, pendingEvolution, evolutionCancelAllowed,
   expireWanderer, meetWanderer, wandererHere,
+  tutorialFinished, tutorialInProgress as tutorialRunning,
 } from '../game';
+import { skipTutorial } from '../tutorialSkip';
 import { identityScreen, type IdentityMode } from './identityView';
 import { registerCancelHook } from './bha/shortcuts';
 import { developAllPreview, fusionConfirmView, fusionFinalText, fusionPickView, fusionView, gainedText, hogyokuView, resetHogyokuSel, transcendentDexView } from './hogyokuView';
@@ -66,10 +68,10 @@ import { IDLE, rotateStep, type RotateEvent, type RotateState } from './bha/rota
 import { afterTutorials, blockInput, coverTutorials, getOverlayHost, registerLayer } from './bha/overlayHost';
 import { button, el, mountApp } from './bha/dom';
 import { BUILD_ID, setUpdateHost } from '../pwa';
-import { CloudSync, deviceLabel, firstGateNote, markLoginGateDone, needsLoginGate, type ActiveDevice, type CloudConflict } from '../cloudSave';
-import { GATE_TEXT, loginGateDialog, otherDeviceDialog, showCloudConflict, type CloudUi } from './cloudView';
+import { CloudSync, deviceLabel, firstGateNote, markLoginGateDone, needsLoginGate, type ActiveDevice } from '../cloudSave';
+import { discardConfirmDialog, GATE_TEXT, loginGateDialog, otherDeviceDialog, type CloudUi } from './cloudView';
 import { isStandalone } from '../pwaInstall';
-import { allSlotSummaries, archiveOldSaves, SAVE_RESET_TEXT, saveResetNoticeActive, collectSlotChunks, deleteSlot, lastPlayedSlot, slotKey, stashSlot, touchSlot, writeSlotSave } from '../saveSlots';
+import { allSlotSummaries, archiveOldSaves, SAVE_RESET_TEXT, saveResetNoticeActive, collectSlotChunks, deleteSlot, lastPlayedSlot, markTutorialDoneHere, slotKey, stashSlot, touchSlot, tutorialDoneHere, writeSlotSave } from '../saveSlots';
 import { monoNow } from './bha/expClock';
 import { forgetConfirmedChunks, isChunkStorageKey } from '../saveCodec';
 import { backupFileName, exportRawSlot, needsMigration, recoverFromBackup } from '../saveBackup';
@@ -320,6 +322,53 @@ export function startApp(host: HTMLElement): void {
   window.setInterval(tickWandererChip, 1000);
   new MutationObserver(() => tickWandererChip()).observe(root, { childList: true });
 
+  // ── 튜토리얼 건너뛰기 (GDD 13-1 v6.334 — 사용자 2026-12-02 "한 계정에서, 첫 튜토 끝내면, 그 이후로 새 슬롯으로 만들어도 튜토리얼 건너뛸 수 있게 해. 튜토리얼 건너뛰기 버튼 만들어서,
+  //    건너뛰기 누르면 정말 건너뛰겠습니까? 하고, 튜토에서 얻는 보상은 그대로 주셈.", C.623): 이 기기에서 튜토리얼을 한 번 마쳤으면(슬롯 공용 기록) 새 슬롯의 튜토리얼 동안
+  //    방·월드맵·온천 화면 왼쪽 아래에 [튜토리얼 건너뛰기]. 첫 모험(원정·각본 전투) 동안은 없다 — 돌아온 회복 안내 때 다시 보인다. 종족·이름·성별(세이브가 생기기 전)엔 없음
+  const TUTORIAL_SKIP_SCREENS = new Set(['room', 'worldmap', 'spa']);
+  let tutSkipBtn: HTMLButtonElement | null = null;
+  const canSkipTutorial = (): boolean => !!save && slot !== 0 && !activeExp && !save.activeExpedition && tutorialRunning(save) && tutorialDoneHere(store);
+  const askSkipTutorial = (): void => void confirmDialog({
+    title: '튜토리얼 건너뛰기',
+    body: '정말 건너뛰겠습니까? 튜토리얼에서 얻는 것(능력치 +3·구급상자·치료제·먹이 등)은 그대로 받는다.',
+    yes: '건너뛰기', no: '취소',
+    onNo: () => { if (tutSkipBtn) tutSkipBtn.hidden = false; },
+    onYes: () => {
+      if (!save || !canSkipTutorial()) return;
+      skipTutorial(save, Date.now());
+      persist();
+      // 떠 있던 튜토리얼 카드·강조를 치우고(가드도 같이 풀린다) 끝까지 한 방으로 다시 연다
+      for (const n of document.querySelectorAll('.bha-tut')) n.remove();
+      for (const n of document.querySelectorAll('.bha-tut-shape')) n.classList.remove('bha-tut-shape');
+      enterSlot(slot);
+      showToast({ eyebrow: '튜토리얼', title: '튜토리얼을 건너뛰었다', meta: '튜토리얼에서 얻는 것은 모두 받았다.' }, 0, 3200);
+    },
+  });
+  // 버튼은 튜토리얼 카드 레이어와 같은 곳(덮개 칸)에 그 위로 — 카드 레이어가 화면 전체를 덮어 방 안에 두면 눌리지 않는다. 확인 창이 떠 있는 동안은 숨긴다
+  const tickTutorialSkip = (): void => {
+    const host = getOverlayHost();
+    if (!root.querySelector(':scope > .bha-stage > .bha-app') || !TUTORIAL_SKIP_SCREENS.has(nav.top?.id ?? '') || !canSkipTutorial()) {
+      tutSkipBtn?.remove();
+      tutSkipBtn = null;
+      return;
+    }
+    if (tutSkipBtn && tutSkipBtn.parentElement === host) {
+      host.append(tutSkipBtn); // 새로 뜬 안내 카드 레이어보다 뒤(위)에
+      return;
+    }
+    tutSkipBtn?.remove();
+    tutSkipBtn = button({ label: '튜토리얼 건너뛰기', icon: 'i-chevron-right', size: 'small', onClick: () => {
+      if (tutSkipBtn) tutSkipBtn.hidden = true;
+      askSkipTutorial();
+    } });
+    tutSkipBtn.classList.add('bha-tutskip');
+    tutSkipBtn.dataset.tutSkip = ''; // 튜토리얼 입력 막기에서 빠진다 (tutorialOverlay tutorialAllows)
+    host.append(tutSkipBtn);
+  };
+  new MutationObserver(() => tickTutorialSkip()).observe(root, { childList: true, subtree: false });
+  // 안내 카드 레이어가 새로 붙으면 버튼을 그 위로 (덮개 칸 = 기기 LCD 창 또는 body)
+  new MutationObserver((recs) => { if (tutSkipBtn && recs.some((r) => [...r.addedNodes].some((n) => n !== tutSkipBtn && n instanceof HTMLElement && n.classList.contains('bha-tut')))) tickTutorialSkip(); }).observe(document.body, { childList: true, subtree: true });
+
   // 클라우드 세이브 (GDD 196장, C.323): 로그인은 선택. Firebase 층(cloudFirebase.ts + SDK)은 로그인 버튼을 누르거나 이미 로그인된 기기에서만 동적 import.
   // 테스트 모드(가짜 저장소)에서는 아예 없다. 저장할 때마다 schedule(묶어서 올림), 연결되면 onOnline, 앱이 숨겨지면 flush
   const cloudFake = import.meta.env.DEV && new URLSearchParams(location.search).has('cloudfake');
@@ -331,11 +380,10 @@ export function startApp(host: HTMLElement): void {
       : import('../cloudFirebase').then((m) => m.loadFirebaseBackend())),
     build: BUILD_ID,
     current: () => ({ slot, save }),
-    onConflict: (c) => queueCloudConflict(c),
-    onApplied: (n) => {
-      if (slot !== 0 && n === slot) reloadSlot(); // 플레이 중인 슬롯이 바뀌었다 → 다시 연다
-      else if (slot === 0 && nav.top?.id === 'title') nav.top.render(); // 처음 화면의 슬롯 줄 갱신
-    },
+    // ③ '이 기기의 진행은 사라진다' (GDD 16-4 v6.336, C.616)
+    confirmDiscard: (o) => discardConfirmDialog(o),
+    // 이 기기 세이브가 통째로 바뀌었다(계정 데이터로·로그아웃) → 열어 둔 슬롯을 닫고 처음 화면. 로그아웃이면 처음 로그인 창
+    onReplaced: () => onCloudReplaced(),
     notify: (title, meta) => showToast({ eyebrow: '클라우드', title, meta }, 0, 4600),
     deviceName: deviceLabel(navigator.userAgent, isStandalone()),
     onBlocked: (by) => onCloudBlocked(by),
@@ -346,7 +394,8 @@ export function startApp(host: HTMLElement): void {
     state: () => cloud.state(),
     signIn: (o) => cloud.signIn(o),
     signInGuest: (o) => cloud.signInGuest(o),
-    signOut: () => void cloud.signOut(),
+    signOut: (o) => cloud.signOut(o),
+    switchAccount: (kind, email, password) => cloud.switchAccount(kind, email, password),
     email: (kind, email, password) => cloud.emailAction(kind, email, password),
     link: (kind, email, password) => cloud.linkAccount(kind, email, password),
     reclaim: () => cloud.reclaim(),
@@ -355,18 +404,10 @@ export function startApp(host: HTMLElement): void {
     notify: (title, meta) => showToast({ eyebrow: '클라우드', title, meta }, 0, 4600),
     onChange: (cb) => cloud.onChange(cb),
   } : undefined;
-  /** 기기·클라우드 세이브가 다를 때 고르는 창 (GDD 196장 4): 잠긴 흐름(전투·원정·연출)·안내 중·처음 로그인 창·막기 창이면 방·처음 화면으로 돌아올 때 띄운다 */
-  let pendingCloudConflict: CloudConflict | null = null;
-  function queueCloudConflict(c: CloudConflict): void {
-    pendingCloudConflict = c;
-    showCloudConflictIfIdle();
-  }
-  function showCloudConflictIfIdle(): void {
-    const c = pendingCloudConflict;
-    if (!c || !nav.top || nav.top.locked || guideOpen || recoverOpen || closeGate || closeBlocked) return;
-    if (nav.top.id !== 'title' && nav.top.id !== 'room' && nav.top.id !== 'settings') return;
-    pendingCloudConflict = null;
-    showCloudConflict(c);
+  /** 계정 데이터로 이 기기 세이브가 바뀌었다 (GDD 16-4 v6.336, C.616): 열어 둔 슬롯을 닫고(옛 세이브를 더 저장하지 않게 save = null) 처음 화면. 로그인이 풀렸으면(로그아웃) 처음 로그인 창 */
+  function onCloudReplaced(): void {
+    titleScreen();
+    if (cloud && !cloud.state().user) showLoginGate();
   }
   // 한 기기만 (GDD 199장 4, C.325): 잠긴 화면(전투·원정·연출)에서 막히면 원정 떠남 시각을 적고 저장한 뒤 표시를 남기고 다시 켠다 — 켜지면 처음 화면 + 막기 창(차지하지 않음).
   // 안 잠긴 화면이면 저장하고 처음 화면으로 돌아가 막기 창. 표시는 sessionStorage(같은 탭의 다시 켜기까지만 — 앱을 껐다 켜는 것은 '켜짐'이라 다시 차지한다)
@@ -391,7 +432,6 @@ export function startApp(host: HTMLElement): void {
   let closeGate: (() => void) | null = null;
   function onCloudBlocked(by: ActiveDevice): void {
     if (!cloudUi) return;
-    pendingCloudConflict = null;
     writeBlockedFlag(by);
     if (closeBlocked) return; // 이미 막기 창이 떠 있다(저쪽이 다시 차지했다) — 그대로
     if (nav.top?.locked) {
@@ -416,7 +456,6 @@ export function startApp(host: HTMLElement): void {
     if (!was || !cloud) return;
     if (cloud.state().user) showToast({ eyebrow: '클라우드', title: '이 기기에서 이어 한다' }, 0, 3200);
     else showLoginGate(); // 막기 창에서 로그아웃했다 → 다시 고른다
-    showCloudConflictIfIdle();
   }
   /** 처음 로그인 창 (GDD 199장 2): 처음 화면 위에. 로그인하면 기억해 다음부터 안 띄운다. 뒤로(로그인 없이)는 기억하지 않는다 — 다음에 다시 묻는다 */
   function showLoginGate(): void {
@@ -427,8 +466,7 @@ export function startApp(host: HTMLElement): void {
       if (how !== 'skipped') markLoginGateDone(store);
       if (how === 'guest-failed') showToast({ eyebrow: '클라우드', title: `${(why ?? '게스트로 시작하지 못했다.').replace(/\.$/, '')} — 로그인 없이 하기로 계속한다`, meta: GATE_TEXT.guestFailed }, 0, 4600);
       else if (how !== 'signed-in' && firstGateNote(store)) showToast({ eyebrow: '클라우드', title: '로그인 없이 시작한다', meta: GATE_TEXT.skipped }, 0, 3200); // 처음 한 번만
-      showCloudConflictIfIdle();
-    });
+      });
   }
   if (cloud) {
     cloud.start({ blocked: readBlockedFlag() });
@@ -443,6 +481,8 @@ export function startApp(host: HTMLElement): void {
     applyTrackRiskFloor(save); // 리스크 최솟값 (GDD 12-4 v6.054 아이젠 붕옥 감응도 20) — 둥지 행동·먹이 등 어떤 감소 뒤에도
     // 튜토리얼 보상 (GDD 23-3): 저장할 때마다 새로 이룬 목표를 판정해 바로 지급하고 토스트. 기존 세이브는 처음 저장 때 한꺼번에
     showTutorialToasts(claimTutorialGoals(save), trackFaction(save));
+    // 튜토리얼 '한 번 마침' 슬롯 공용 기록 (GDD 13-1 v6.334, C.623): 끝까지 마친(또는 클라우드에서 받은 마친) 세이브면 켠다 — 그 뒤 새 슬롯에서 [튜토리얼 건너뛰기]
+    if (tutorialFinished(save)) markTutorialDoneHere(store);
     // 도감 보상 (GDD 24-3): 같은 틀·같은 토스트. 기존 세이브는 처음 저장 때 이미 닿은 이정표를 한꺼번에
     showDexToasts(claimDexRewards(save), trackFaction(save));
     tickIdle(save); // 켜 둔 동안 대기 보상(95장 B1)을 쌓고 마지막 접속(정산) 시각을 지금으로 (GDD 24-1)
@@ -497,10 +537,29 @@ export function startApp(host: HTMLElement): void {
   /** 안내 오버레이가 떠 있다 (방을 다시 그려도 겹쳐 띄우지 않는다) */
   let guideOpen = false;
 
+  /** 튜토리얼 보상 노란 알림이 떠 있는 시간 — 그동안 다음 안내 카드를 미룬다 (GDD 13-5 v6.335, C.624) */
+  const TUTORIAL_REWARD_TOAST_MS = 2600;
   /** 튜토리얼 회복 안내가 진행 중이다 (GDD 123장 5 수정 v5.280, C.199) */
   let recoverOpen = false;
   /** 회복 안내 먹이 카드: 먹인 순간 각본 값(배부름·체력 가득)을 넣는다 (방 onFed, GDD 132장 3) */
   let recoverFedHook: (() => void) | null = null;
+
+  /** 튜토리얼 보상 노란 알림 (GDD 13-5 v6.335 사용자 "그 노란 창으로 띄우고 음식 줘" — 획득 알림 규칙의 예외): 알림이 뜨는 순간 가방에 넣는다. 줄 차례가 아니면 아무것도 안 함 */
+  //  다음 안내 카드는 알림이 사라진 뒤에 띄운다(TUTORIAL_REWARD_TOAST_MS) — 맨 위 가운데 알림을 다음 카드가 덮지 않게. 띄웠으면 true
+  function cureRewardToast(s: SaveData): boolean {
+    if (!grantCureReward(s)) return false;
+    persist();
+    showToast({ eyebrow: '빈사 치료 보상', title: cureRewardText(), center: true }, 0, TUTORIAL_REWARD_TOAST_MS);
+    return true;
+  }
+  function firstMealToast(s: SaveData, faction: FactionConfig): boolean {
+    const got = grantFirstMealReward(s);
+    if (!got) return false;
+    persist();
+    const each = BALANCE.provisional.tutorialRecover.rewardEach;
+    showToast({ eyebrow: '첫 식사 보상', title: `모든 일반 ${faction.nestActionsShort?.feed ?? faction.foodGroupName} +${each}`, meta: got.map(([f]) => faction.foodNames[f]).join(' · '), center: true }, 0, TUTORIAL_REWARD_TOAST_MS);
+    return true;
+  }
 
   /**
    * 튜토리얼 원정 뒤 회복 안내 (GDD 123장 5 수정 v5.280, C.199 · 129-2 2, C.206 · 144장 4, C.223): 카드 4장(GDD 193장 8, C.304 — 옛 7장)을 순서대로. 건너뛰기 없음.
@@ -513,7 +572,7 @@ export function startApp(host: HTMLElement): void {
     const s = save;
     const start = recoverStep(s);
     if (!start) return false;
-    if (grantCureReward(s)) persist(); // 빈사를 고친 뒤 껐다 켰으면 여기서 치료제 보상 (GDD 245장 9)
+    cureRewardToast(s); // 빈사를 고친 뒤 '빈사가 풀렸다' 카드를 닫기 전에 껐다 켰으면 여기서 치료제 보상 알림 (GDD 245장 9 · 13-5 v6.335)
     recoverOpen = true;
     const props = roomOf(faction).props;
     const wm = worldMapOf(faction); // 온천 = 월드맵 장소 (GDD 153장 1)
@@ -552,14 +611,14 @@ export function startApp(host: HTMLElement): void {
         act: { selector: '.bha-prop--chest', autoFinish: true, done: () => nav.top?.id === 'chest' },
       },
       // 구급상자 다음은 방에서 온천 카드 (GDD 144장 4 — 방에서 포션 마시는 단계 삭제)
+      // 빈사 치료 보상 (GDD 245장 9 · 13-5 v6.335): '빈사가 풀렸다!' 카드 [다음] 뒤 노란 알림 '빈사 치료 보상 — …' 이 뜰 때 치료제·회복 물건을 넣는다 (그 전엔 가방에 없음 · 옛 '가방에 회복 물건' 알림 대체)
       cure: { skip: () => !s.nest.collapsed, act: { selector: '[data-item="med-cure"]', done: () => {
-        // 빈사가 풀린 순간 치료제·회복 물건 보상 (GDD 245장 9 · v6.005 — 새 게임 시작 지급 대신, 싸구려 간식은 C.613 에 삭제 — GDD v6.329)
-        if (!s.nest.collapsed && grantCureReward(s)) {
-          persist();
-          showToast({ eyebrow: '튜토리얼 보상', title: '가방에 회복 물건이 들어왔다', meta: [...Object.entries(TR.cureReward).map(([id, n]) => `${consumableName(id)} ${n}`)].join(' · '), center: true }, 0, 3600); // 치료제·회복 물건 (GDD v6.005 — 간식 삭제 C.613)
-        }
-        return closeItemWhen(!s.nest.collapsed);
-      } }, next: (go) => { toRoom(); go(); } },
+        return closeItemWhen(!s.nest.collapsed); // 썼으면 물건 창을 닫는다 (C.214)
+      } }, next: (go) => {
+        toRoom();
+        if (cureRewardToast(s)) holdInput(TUTORIAL_REWARD_TOAST_MS, go);
+        else go();
+      } },
       'to-spa': {
         // 온천에 들어가면(원래 조작, 방 → 월드맵 → 온천 단계 안내 — GDD 157장 4) 실제 시간으로 찬다 (GDD 139장 2 — 10초에 가득이라 시간을 흘리는 연출 없이 막대가 실시간으로 차오름).
         // 체력이 spaTo 에 닿으면 [다음]. 배부름이 먼저 바닥나 나왔으면 각본 값 spaTo 까지 채운다
@@ -587,12 +646,12 @@ export function startApp(host: HTMLElement): void {
       fullness: { show: () => toRoom() },
       feed: {
         // 먹인 순간(방 onFed) 각본 값을 넣어, 방 막대가 약 1초에 걸쳐 그 값까지 차는 걸 보여 준다 (GDD 132장 3)
-        show: () => { grantRecoverFood(s); fedAt = s.nest.lastFedAt; recoverFedHook = () => recoverFeedDone(s); persist(); onRoomRender(); },
-        // 먹는 연출(막대 차오름)이 끝나면 [다음] 없이 바로 다음 안내('다음 할 일')로 — 먹은 뒤 '먹어 보자' 카드에 [다음]을 한 번 더 누르게 하지 않는다 (GDD 162장 2).
+        show: () => { grantRecoverFood(s); fedAt = s.nest.lastFedAt; recoverFedHook = () => recoverFeedDone(s, false); persist(); onRoomRender(); },
+        // 먹는 연출(막대 차오름) 동안 창을 숨기고, 끝나면 같은 카드가 결과 '배가 든든해졌다.'로 바뀐다(GDD 13-5 ⑤ — 사용자 v6.335 "튜토창으로 설명하고") → [다음] 뒤 첫 식사 보상 알림.
         // 옛 결과 카드 '회복 끝'은 193장 8(C.304)에서 삭제 — '방에서 쉬어도 체력이 찬다'는 도움말 방 화면 요약으로
-        act: { selector: `.bha-homedock__carebtn--feed, .bha-homedock__food[data-food="${TR.food}"]`, autoFinish: true, done: () => {
+        act: { selector: `.bha-homedock__carebtn--feed, .bha-homedock__food[data-food="${TR.food}"]`, done: () => {
           if (s.nest.lastFedAt === fedAt) return false;
-          if (recoverFedHook) recoverFeedDone(s); // 훅을 못 탔으면(다른 길로 먹임) 여기서
+          if (recoverFedHook) recoverFeedDone(s, false); // 훅을 못 탔으면(다른 길로 먹임) 여기서 — 첫 식사 보상은 받을 차례로만
           recoverFedHook = null;
           persist();
           return true;
@@ -600,10 +659,11 @@ export function startApp(host: HTMLElement): void {
         // 끝나면: 펼친 먹이 줄이 남아 있으면 닫는다 — 옛 '회복 끝' 카드가 하던 일 (GDD 162장 2)
         next: (go) => {
           document.querySelector<HTMLButtonElement>('.bha-homedock__carebtn--feed[aria-expanded="true"]')?.click();
-          // 보상 (GDD 241-B 5): 일반 먹이 6종 각 rewardEach 개 — 지급은 recoverFeedDone, 여기선 알림만
-          showToast({ eyebrow: '튜토리얼 보상', title: `일반 ${faction.foodGroupName} 6종 각 ${TR.rewardEach}개`, meta: NORMAL_FOODS.map((f) => faction.foodNames[f]).join(' · '), center: true }, 0, 3200);
-          onRoomRender();
-          go();
+          // 첫 식사 보상 (GDD 241-B 5 · 13-5 v6.335): 노란 알림 '첫 식사 보상 — 모든 일반 먹이 +3' 이 뜰 때 일반 먹이 6종 각 rewardEach 개를 넣는다
+          const shown = firstMealToast(s, faction);
+          onRoomRender(); // 받은 먹이 개수가 독에 보이게
+          if (shown) holdInput(TUTORIAL_REWARD_TOAST_MS, go);
+          else go();
         },
       },
     };
@@ -1008,7 +1068,6 @@ export function startApp(host: HTMLElement): void {
     renderRotateCard();
     armBackTrap();
     nav.reset({ id: 'title', render: () => { renderTitle(note); root.scrollTop = 0; } });
-    showCloudConflictIfIdle();
   }
 
   function renderTitle(note = ''): void {
@@ -1088,6 +1147,7 @@ export function startApp(host: HTMLElement): void {
         yes: '확인', no: '취소',
         onYes: () => {
           if (!deleteSlot(store, sum.slot)) showToast({ eyebrow: '슬롯', title: '지우지 못했다', meta: '저장소가 막혀 있다.' }, 0, 4200);
+          else cloud?.schedule(); // 계정 세이브 = 슬롯 전부 (GDD 16-4 v6.336) — 지운 슬롯도 계정에서 지운다
           renderSlotPick(mode, sum.slot);
         },
       }),
@@ -1302,7 +1362,6 @@ export function startApp(host: HTMLElement): void {
     nav.reset({ id: 'room', home: true, render: () => { renderRoom(); root.scrollTop = 0; } });
     // 온천에 있던 채로 껐다 켰으면 온천 화면으로 (GDD 123장 4: 앱을 꺼도 온천 유지)
     if (save.nest.spa && !save.nest.dead) openSpa(trackFaction(save), save, false);
-    showCloudConflictIfIdle();
   }
 
   /** 온천 (GDD 123장 4): enter = 방 물건을 눌러 들어감(못 들어가면 이유 알림), false = 이미 온천에 있는 세이브를 다시 염. 뒤로 = 나와서 방 */
@@ -1453,6 +1512,8 @@ export function startApp(host: HTMLElement): void {
     if (!holdRoomGuides) window.setTimeout(() => {
       if (nav.top?.id !== 'room' || holdRoomGuides || recoverOpen) return;
       if (runRecover(faction)) return; // 튜토리얼 원정 뒤 회복 안내가 먼저 (GDD 123장 5 수정)
+      // 첫 끼니를 먹고 결과 카드를 닫기 전에 껐다 켰으면 여기서 첫 식사 보상 알림 (GDD 13-5 v6.335) — 알림이 사라지면 방을 다시 그려 다음 안내
+      if (firstMealToast(s, faction)) return void window.setTimeout(() => { if (nav.top?.id === 'room') nav.top.render(); }, TUTORIAL_REWARD_TOAST_MS);
       if (runHomeIntro(faction)) return; // 처음 켰을 때 홈 안내 → 첫 모험 강제 (GDD 131장). 탄생 연출 중이면 연출이 끝난 뒤
       if (homeIntroOpen) return;
       if (!runGuide('first-run-room', faction) && !runWandererGuide(faction)) runUnlockGuides(faction); // 우라하라 첫 안내가 먼저 — 15분 뒤 떠나므로 (GDD 5-5 v6.333)
