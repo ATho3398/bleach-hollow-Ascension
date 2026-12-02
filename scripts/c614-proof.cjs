@@ -1,11 +1,11 @@
 // 감성 문구 전부 삭제 (GDD 14-6 v6.329) 캡처: 1배 844×390. 01 토벌전 목록 · 02 토벌전 작전 고름(규칙 줄) · 03 스킨 상점 말투 팩 이름
-// 실행: node scripts/plain-text2-proof.cjs [저장 폴더]
+// 실행: node scripts/c614-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
 
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/plain-text2'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c614'));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
