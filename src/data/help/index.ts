@@ -70,8 +70,10 @@ export const SCRIPT_SCENES: Readonly<Record<string, TutorialScene>> = Object.fro
 export const RECOVER_SCENES: readonly TutorialScene[] = tutorialJson.recover;
 export const GLOSSARY: readonly GlossaryTerm[] = glossaryJson.terms;
 export const SCREEN_HELPS: readonly ScreenHelp[] = screensJson.screens;
-/** 한 번만 뜨는 안내 (C.120, GDD 64·67장): 안내 id → 장면 ('first-absorb' 는 튜토리얼 흡수 화면 위 장면, 저장 상태 없음) */
-export const GUIDES: Readonly<Record<TextGuideId | 'first-absorb', readonly TutorialScene[]>> = guidesJson.guides;
+/** 저장 상태 없이 그 화면 위에 뜨는 안내: 튜토리얼 흡수 화면(first-absorb) · 튜토리얼 미로 갈림길(first-junction — GDD 13-2 v6.333, C.617) */
+export type SceneGuideId = 'first-absorb' | 'first-junction';
+/** 한 번만 뜨는 안내 (C.120, GDD 64·67장): 안내 id → 장면 (SceneGuideId 는 저장 상태 없음) */
+export const GUIDES: Readonly<Record<TextGuideId | SceneGuideId, readonly TutorialScene[]>> = guidesJson.guides;
 /** 처음 켰을 때 홈 안내 (GDD 131장, C.207 → 193장 8 C.304 3장): 첫 카드(방·상태·체력) · 돌보기 카드(방에 있을 때만) · 마지막 첫 모험 카드 */
 export const HOME_INTRO: { intro: Omit<TutorialScene, 'id'>; items: readonly TutorialScene[]; last: Omit<TutorialScene, 'targets'> } = guidesJson.homeIntro;
 

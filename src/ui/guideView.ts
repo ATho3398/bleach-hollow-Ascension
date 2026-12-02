@@ -3,7 +3,7 @@
 import { BALANCE } from '../config/balance';
 import { findEnemyDef } from '../data/bosses';
 import { statName } from '../data/elements';
-import { GUIDES, guideVars } from '../data/help';
+import { GUIDES, guideVars, type SceneGuideId } from '../data/help';
 import { pickFaction, STAT_IDS } from '../data/schema';
 import { getTile, tileName } from '../data/tiles';
 import { tutorialAbsorb, type ExpeditionState } from '../engine/expedition';
@@ -35,7 +35,7 @@ export interface GuideOptions {
 }
 
 /** 안내 하나를 띄운다 (LCD 위 오버레이) */
-export function showGuide(faction: FactionConfig, id: TextGuideId | 'first-absorb', o: GuideOptions = {}): TutorialHandle {
+export function showGuide(faction: FactionConfig, id: TextGuideId | SceneGuideId, o: GuideOptions = {}): TutorialHandle {
   return tutorialOverlay(faction, {
     scenes: GUIDES[id], vars: guideVars(faction), name: id, pauseLabel: o.pauseLabel ?? null, finishLabel: o.finishLabel ?? '알겠어요', replay: o.replay,
     onFinish: () => o.onDone?.(),

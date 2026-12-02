@@ -10,6 +10,7 @@
         "body": "모험을 떠나 길을 나아가다 보면 적을 마주친다.\n적과 마주치면 전투가 시작된다."
       }
     ],
+    "first-junction": [{ "id": "junction", "targets": [], "title": "갈림길", "body": "갈림길이 나올 때가 있다.\n어느 길로 가는지에 따라 나오는 타일이 달라진다.\n선택해 보자." }],
     "first-absorb": [
       {
         "id": "absorb",
