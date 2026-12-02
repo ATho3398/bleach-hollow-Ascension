@@ -113,6 +113,8 @@ export interface MeterOpts {
   valueText?: string;
   /** 숫자를 막대 안에 (GDD 127장 1, C.200): 두꺼운 막대 가운데에 값. 라벨은 위 줄에 그대로(숨기려면 쓰는 곳 CSS) */
   inside?: boolean;
+  /** 차오를 수 있는 끝 (0~1, GDD 3절 v6.320 빈사 체력, C.610): 이 비율 위는 막힌 구간(어둡게 사선). 1·없음이면 안 그림 */
+  cap?: number;
 }
 
 /** 상태 바. 채움은 width 가 아니라 --fill(0~1) 로 scaleX 한다 */
@@ -153,6 +155,11 @@ export function meter(o: MeterOpts): HTMLElement {
     const z = el('i', 'bha-meter__zone is-low');
     z.style.setProperty('--zone', String(o.zoneLow));
     track.append(z);
+  }
+  if (o.cap !== undefined && o.cap < 1) {
+    const c = el('i', 'bha-meter__cap');
+    c.style.setProperty('--cap', String(Math.max(0, o.cap)));
+    track.append(c);
   }
   if (o.inside) track.append(valueEl); // 채움·위험 구간 위 층
   root.append(head, track);

@@ -146,6 +146,14 @@
   pointer-events: none;
 }
 .bha-meter__zone.is-low { left: 0; right: calc((1 - var(--zone, 0)) * 100%); }  /* C.63 배부름: 아래쪽 위험 구간 */
+/* 막힌 구간 (GDD 3절 v6.320 빈사 체력 = 지금 / 원래 최대, C.610): 상한 위는 차오르지 않는다 — 어둡게 사선 */
+.bha-meter__cap, .bha-gauge__cap {
+  position: absolute; top: 0; bottom: 0; right: 0;
+  left: calc(var(--cap, 1) * 100%);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--bha-bg-0) 80%, transparent) 0 3px, color-mix(in srgb, var(--bha-bg-0) 50%, transparent) 3px 6px);
+  border-left: 1px solid var(--bha-line-1);
+  pointer-events: none;
+}
 .bha-meter__note { display: flex; align-items: center; gap: 4px; font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); color: var(--bha-warn); }
 .bha-meter__note .bha-icon { width: 14px; height: 14px; }
 

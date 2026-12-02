@@ -19,7 +19,8 @@ describe('C.551 블록 피해 = 몸동작 타격 순간 (GDD 7절 v6.225)', () =
     p.motion = { ...p.motion!, blockBy: { 'f:1': { total: 2.4, hit: 0.6 }, 'f:2': { total: 0.4, hit: 0.2 } } }; // C.552: 기준 1.2초 → 2.4초 몸 = 배율 2
     p.hitDelay = { ...p.hitDelay, blockBy: { 'f:1': 0.6, 'f:2': 0.2 } };
     expect(blockHitDelayOf(p, 'f:1', 1)).toBeCloseTo(0.6 / 2, 9); // 2.4초 몸 → 기준 1.2초, 배율 2
-    expect(blockHitDelayOf(p, 'f:2', 2)).toBeCloseTo(0.2 / (0.4 / 1.2), 9); // C.603: 짧은 몸도 기준 길이로 늘림 — 타격 0.6초 (옛 C.519: 1배 그대로 0.2)
+    expect(blockHitDelayOf(p, 'f:2', 2)).toBeCloseTo(0.2 + 0.2, 9); // C.610: 짧은 몸 = 1배 + 준비 동작 2배 늘임(+0.2) — 타격 0.4초 (옛 C.603 ÷ 1/3 = 0.6 · 옛 C.519 1배 0.2)
+    expect(blockHitDelayOf(p, 'f:2', 2)).toBeCloseTo(blockMotionOf(p, 'f:2', 2)!.hit, 9);
     expect(blockHitDelayOf(p, 'f:1', 1)).toBeCloseTo(blockMotionOf(p, 'f:1', 1)!.hit, 9); // = 몸동작 표 타격(기준 길이 위)
     const src = readFileSync('src/engine/combat/combat.ts', 'utf8');
     expect(src).not.toMatch(/blockFxBy/);

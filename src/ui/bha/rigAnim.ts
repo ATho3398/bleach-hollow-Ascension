@@ -105,7 +105,7 @@ export function createRigPlayer(rig: Rig, motions: Record<string, Motion>, wake:
   let loopAction: AnimAction | null = null;
   /** loop = 끝 자세 뒤 이어 붙인 반복 동작(RIG_HOLD_THEN) — 끝나지 않고 돈다 */
   /** speed = 길이 맞춤 빠르기 (lengthMs — 동작 시각 ÷ 맞출 길이, C.476·C.603 꽉 채움). 없으면 동작 재생 속도(speedOf) */
-  let once: { action: AnimAction; id: string; opts: PlayOptions; hitFired: boolean; loop?: boolean; speed?: number } | null = null;
+  let once: { action: AnimAction; id: string; opts: PlayOptions; hitFired: boolean; loop?: boolean; speed?: number; /** 타격 앞 빠르기 (windupMs, C.610) */ preSpeed?: number; /** 타격 뒤 남은 멈춤 ms (C.610) */ holdLeft?: number } | null = null;
   /** 동작 재생 속도 (GDD 225장): t 는 동작 시각(ms), 밖으로 알려 주는 길이·타격 시각은 실제 ms = 동작 시각 ÷ speed */
   const speedOf = (id?: string | null) => motionSpeedOf(rig, id);
   let t = 0;
@@ -149,13 +149,18 @@ export function createRigPlayer(rig: Rig, motions: Record<string, Motion>, wake:
       const speed = o.lengthMs && o.lengthMs > 0 && m.duration > 0 ? m.duration / o.lengthMs : speedOf(id);
       // 시작 위치 (GDD 214장, C.357): hitInMs 가 있으면 타격이 그때 오게 — 더 늦은 타격은 앞을 건너뛰고, 더 이른 타격은 기다렸다(음수 t, 첫 자세) 시작.
       // 타격부터 (GDD 117장 3, 옛 블록 즉발 = hitInMs 0): 휘두른 끝 자세에서 시작해 되돌아온다. 타격 콜백은 바로
-      const start = o.hitInMs !== undefined ? hitAt - Math.max(0, o.hitInMs) * speed : o.fromHit && m.hit !== undefined ? hitAt : 0;
+      // 준비 동작 길이 (GDD 7절 v6.320 '바라처럼 준비 → 타격 → 돌아옴', C.610): 처음부터 — 타격 앞만 windupMs 에 맞춘 빠르기, 타격 뒤는 speed. 타격 앞이 없으면 첫 자세로 기다림
+      const wu = o.windupMs !== undefined ? Math.max(0, o.windupMs) : null;
+      const preSpeed = wu !== null && hitAt > 0 && wu > 0 ? hitAt / wu : undefined;
+      const start = wu !== null ? (hitAt > 0 ? 0 : -wu * speed) : o.hitInMs !== undefined ? hitAt - Math.max(0, o.hitInMs) * speed : o.fromHit && m.hit !== undefined ? hitAt : 0;
       const fired = m.hit !== undefined && start >= hitAt;
-      once = { action: a, id, opts: o, hitFired: m.hit === undefined || fired, ...(o.lengthMs && o.lengthMs > 0 ? { speed } : {}) };
+      once = { action: a, id, opts: o, hitFired: m.hit === undefined || fired, ...(o.lengthMs && o.lengthMs > 0 ? { speed } : {}), ...(preSpeed !== undefined ? { preSpeed, speed } : {}), ...(o.afterHitHoldMs ? { holdLeft: o.afterHitHoldMs } : {}) };
       t = start;
       if (fired) o.onHit?.();
       wake();
-      return { durationMs: (m.duration - start) / speed, hitAtMs: (hitAt - start) / speed };
+      const held = Math.max(0, o.afterHitHoldMs ?? 0);
+      if (preSpeed !== undefined) return { durationMs: hitAt / preSpeed + held + (m.duration - hitAt) / speed, hitAtMs: hitAt / preSpeed };
+      return { durationMs: (m.duration - start) / speed + held, hitAtMs: (hitAt - start) / speed };
     },
     peek(a, o = {}) {
       const fixed = rigMotionIds(o.rigMotion, motions);
@@ -186,7 +191,15 @@ export function createRigPlayer(rig: Rig, motions: Record<string, Motion>, wake:
     advance(dt) {
       if (paused) return;
       clock += dt;
-      t += dt * rate * (once?.speed ?? speedOf(curId()));
+      const hitT = once ? motions[once.id]!.hit ?? motions[once.id]!.duration / 2 : 0;
+      let step = dt * rate;
+      // 타격 자세 멈춤 (C.610): 타격을 지난 뒤 holdLeft 동안 동작 시간이 흐르지 않는다
+      if (once && (once.holdLeft ?? 0) > 0 && once.hitFired && t >= hitT) {
+        const use = Math.min(once.holdLeft!, step);
+        once.holdLeft! -= use;
+        step -= use;
+      }
+      t += step * (once?.preSpeed !== undefined && t >= 0 && t < hitT ? once.preSpeed : once?.speed ?? speedOf(curId()));
       if (!once) return;
       const m = motions[once.id]!;
       if (once.loop) return; // 이어 붙인 반복 동작 (쓰러짐 숨): 자세는 samplePose 가 길이로 되감는다

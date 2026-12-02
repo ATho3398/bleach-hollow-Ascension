@@ -1462,6 +1462,8 @@ export const BALANCE = {
       trayCapacity: 8,
       /** 전투 시작 블록 (GDD 7절 v6.295, 사용자 2026-12-01 "전투 첫 시작하면, 블록 계산식 맞춰서 3개 주고 시작하고", C.603 — provisional): 출현표 평소 뽑기로 n개(칸 수 상한), 생성 타이머는 0부터 */
       startBlocks: 3,
+      /** 시작 블록 보이는 간격 (GDD 7절 v6.320 사용자 2026-12-02 "전투 시작하면 띵띵띵하고 블록이 생겨야지", C.610 — provisional, 화면만): 엔진은 시작에 3개를 받고, 블록 바가 이 간격(초, 전투 시간)으로 하나씩 평소 등장 연출(is-popin)로 보인다 */
+      startBlockGapSeconds: 0.25,
       /** 연속 사용 줄 세우기 (GDD 7절 v6.295 '연속 사용은 순서대로 하나씩', C.603): 블록 시간줄 중에 누른 블록은 바에 남아 줄 순서를 받고, 앞 블록 후딜레이가 끝나면 쓰인다. false = 옛 동작(누르면 바로 — 수치만 보는 옛 엔진 시험용) */
       useQueue: true,
       /** 흡수 skill 특성 하나당 블록 생성 간격(초, 특성마다 타이머 — GDD 44-1 B안, 2칸부터 blockPool.absorbedSlowdownPerSlot 만큼 늘어남). 기본 블록은 blockPool 의 별도 타이머. 바가 가득 차거나 봉인 중이면 멈춘다 (C.98 4 → 6.5: 기본 블록이 같이 나오게) */
@@ -1526,7 +1528,7 @@ export const BALANCE = {
        *  블록 몸동작 총 길이(1배 초), 체인 무관(줄에 값 하나). 1·2단계 = default 1.2 · 3단계(tierIndex 2) 1.0 · 4단계(tierIndex 3) 0.9 · 아란칼화/만해 구상화 뒤 ascended 0.8. 두 종족 공통.
        *  옛 C.476: default [0.8, 1.0, 1.2](1/2/3체인) · byTier {}.
        *  그림은 그대로 재생 배율만 바꾸고(실제 동작 길이 ÷ 기준 길이), 타격 시각도 같은 배율 — 엔진(평타 멈춤·타격 틱)과 화면(동작·이펙트 재생)이 같은 값. 몸 그림이 없는 몸·noMotion 블록은 0 그대로 */
-      motion: { fastMax: 1.5, basic: { total: 0.6, hit: 0.3 }, block: { total: 1.4, hit: 0.8 }, blockLength: { default: [1.2], byTier: { '2': [1.0], '3': [0.9] }, ascended: [0.8] } } as { fastMax: number; basic: { total: number; hit: number }; block: { total: number; hit: number }; blockBy?: Record<string, { total: number; hit: number }>; blockLength?: { default: readonly number[]; byTier?: Record<string, readonly number[]>; ascended?: readonly number[] }; tier?: number },
+      motion: { fastMax: 1.5, basic: { total: 0.6, hit: 0.3 }, block: { total: 1.4, hit: 0.8 }, blockLength: { default: [1.2], byTier: { '2': [1.0], '3': [0.9] }, ascended: [0.8] }, windupStretchMax: 2 } as { /** 짧은 블록 동작의 준비 동작(타격 앞)을 최대 이 배까지 늘인다 — 남는 시간은 타격 자세 멈춤 (GDD 7절 v6.320 '바라처럼 준비 → 타격 → 돌아옴', C.610 provisional) */ windupStretchMax?: number; fastMax: number; basic: { total: number; hit: number }; block: { total: number; hit: number }; blockBy?: Record<string, { total: number; hit: number }>; blockLength?: { default: readonly number[]; byTier?: Record<string, readonly number[]>; ascended?: readonly number[] }; tier?: number },
     },
     /** 우라하라 (GDD 5-5, C.549 provisional — 사용자 2026-11-27 "모험하다가 한 스테이지당 1%? 확률로 우라하라 만나게 하고 … 모험 3바퀴째부턴 스테이지당 우라하라 만날 확률 높이고", 3% 값은 마스터 정함).
      *  자유 모험에서 길 한 칸에 들어설 때마다 meetChance(3바퀴째부터 meetChanceFromLap3)로 마주친다(펫 seekWanderer 배율을 곱함, 최대 1). 이미 와 있는 동안·튜토리얼·스토리는 안 굴린다.

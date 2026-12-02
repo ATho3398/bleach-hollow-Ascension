@@ -11,7 +11,7 @@ import { getTile, mutationName, synergyName, tileName } from '../data/tiles';
 import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { getTrait, traitName } from '../data/traits';
 import {
-  abortExpedition, advance, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, inFrenzy,
+  abortExpedition, advance, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, hpShownOf, inFrenzy,
   mutationMods, pendingFreeBoss, resolveEvent, riskBonus, setBranchAuto, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
 } from '../engine/expedition';
 import { branchMapView, NODE_LOOK } from './bha/branchMap';
@@ -525,7 +525,8 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const bonus = riskBonus(exp);
     const fullNow = Math.round(fillOver?.full ?? fullnessOf(exp.hunger, PX.hungerMax));
     const condNow = Math.round(fillOver?.cond ?? exp.condition);
-    const hpFrac = fillOver?.hp ?? hpFractionOf(exp);
+    const hpShown = hpShownOf(exp); // 빈사 = 지금 / 원래 최대 (GDD 3절 v6.320, C.610)
+    const hpFrac = (fillOver?.hp ?? hpFractionOf(exp)) * hpShown.cap;
     // 바퀴 진행 (pos/12) · 이어 오는 체력(GDD 107장 4번, 30% 아래 위험 색) · 배부름 · 컨디션 · 광기/호로화(+ 폭주 블록 가산, C.513)
     // 왼쪽 위 판 (GDD 197장 3 = C.281 막대 줄 그대로, 체력만 발밑)
     meters.replaceChildren(
@@ -539,7 +540,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       }), 'risk'),
     );
     const hpPct = Math.round(hpFrac * 100);
-    hpBox.replaceChildren(tagGauge(meter({ kind: 'player', label: '체력', icon: 'i-heal', value: hpPct, max: 100, compact: true, inside: true, zoneLow: 0.3, danger: hpFrac < 0.3, valueText: `${hpPct}%` }), 'hp'));
+    hpBox.replaceChildren(tagGauge(meter({ kind: 'player', label: '체력', icon: 'i-heal', value: hpPct, max: 100, compact: true, inside: true, zoneLow: 0.3, danger: hpFrac < 0.3, valueText: `${hpPct}%`, cap: hpShown.cap }), 'hp'));
     applyBlink(meters); // 깜빡이는 중이면 다시 그린 줄에도 (GDD 208장 3)
     applyBlink(hpBox);
     hpBox.title = `체력 ${hpPct}%`;
@@ -631,9 +632,10 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const floorNow = atNode ? atNode.floor : 0;
     const title = el('h2', 'bha-sheet__title bha-title bha-grow');
     title.append(icon('i-target'), floorNow === 0 ? '갈래 지도 · 출발' : floorNow > m.floors ? '갈래 지도 · 보스' : `갈래 지도 · ${floorNow}/${m.floors}층`);
-    const hpFrac = hpFractionOf(exp);
+    const hpShown = hpShownOf(exp); // 빈사 = 지금 / 원래 최대 (GDD 3절 v6.320, C.610)
+    const hpFrac = hpShown.fraction;
     const hpPct = Math.round(hpFrac * 100);
-    const hpBar = meter({ kind: 'player', label: '체력', icon: 'i-heal', value: hpPct, max: 100, compact: true, inside: true, zoneLow: 0.3, danger: hpFrac < 0.3, valueText: `${hpPct}%` });
+    const hpBar = meter({ kind: 'player', label: '체력', icon: 'i-heal', value: hpPct, max: 100, compact: true, inside: true, zoneLow: 0.3, danger: hpFrac < 0.3, valueText: `${hpPct}%`, cap: hpShown.cap });
     hpBar.classList.add('bha-lapend__hp');
     const autoBtn = button({
       label: auto ? '자동 켬' : '자동', icon: auto ? 'i-play' : 'i-pause', size: 'small', variant: auto ? 'primary' : 'ghost',
@@ -682,9 +684,10 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     // 머리 한 줄 (C.218, GDD 140장 2): "1바퀴 끝 — 타일 1장 고르기". v2 창 머리 48(.bha-win-head) — [?] 는 머리 오른쪽 칸 (T-2: 시트가 머리 줄을 대신)
     title.append(icon('i-nest'), exp.branch ? '휴식 칸 — 귀환할까?' : d && d.picked === null ? `${exp.lap}바퀴 끝 — 타일 1장 고르기` : `${exp.lap}바퀴 끝 — ${faction.nestName}에 도착`);
     // 지금 체력 (GDD 193장 3): 머리 줄 오른쪽 = 걷기 화면과 같은 C.281 체력 막대(숫자 막대 안) — 더 갈지 말지의 근거. 본문(뽑기·배치판)을 밀지 않는다
-    const hpFrac = hpFractionOf(exp);
+    const hpShown = hpShownOf(exp); // 빈사 = 지금 / 원래 최대 (GDD 3절 v6.320, C.610)
+    const hpFrac = hpShown.fraction;
     const hpPct = Math.round(hpFrac * 100);
-    const hpBar = meter({ kind: 'player', label: '체력', icon: 'i-heal', value: hpPct, max: 100, compact: true, inside: true, zoneLow: 0.3, danger: hpFrac < 0.3, valueText: `${hpPct}%` });
+    const hpBar = meter({ kind: 'player', label: '체력', icon: 'i-heal', value: hpPct, max: 100, compact: true, inside: true, zoneLow: 0.3, danger: hpFrac < 0.3, valueText: `${hpPct}%`, cap: hpShown.cap });
     hpBar.classList.add('bha-lapend__hp');
     hpBar.dataset.lapHp = String(hpPct);
     const winHead = el('div', 'bha-win-head');

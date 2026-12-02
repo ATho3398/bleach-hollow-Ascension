@@ -1234,6 +1234,7 @@ export function applyCareToParams(params: Partial<CombatParams>, care: Partial<C
   if (care.tired) params.blockSpawnMultiplier = (params.blockSpawnMultiplier ?? 1) / (1 + CP.tiredSpawnSlow);
   if (care.dying) {
     params.playerHpScale = (params.playerHpScale ?? BALANCE.provisional.combat.playerHpScale) * CP.dying.hpFraction;
+    params.playerHpShown = 1 / CP.dying.hpFraction; // 화면은 지금 / 원래 최대 (GDD 3절 v6.320, C.610) — 엔진 최대는 상한 그대로
     params.attackSpeedMultiplier = (params.attackSpeedMultiplier ?? 1) * CP.dying.speedMult;
     params.blockSpawnMultiplier = (params.blockSpawnMultiplier ?? 1) * CP.dying.speedMult;
   }
@@ -1269,6 +1270,13 @@ export function startBattle(exp: ExpeditionState): CombatState {
 /** 지금 이어 온 체력 비율 (GDD 107장): 옛 중간 저장에 없으면 1 */
 export function hpFractionOf(exp: Pick<ExpeditionState, 'hpFraction'>): number {
   return Math.min(1, Math.max(0, exp.hpFraction ?? 1));
+}
+
+/** 화면 체력 (GDD 3절 v6.320 '빈사 중 체력 표시 = 지금 체력 / 원래 최대 체력', C.610): fraction = 원래 최대 대비 지금(빈사 원정은 hpFraction × 상한) ·
+ *  cap = 차오를 수 있는 끝(빈사 = 상한 10%, 아니면 1). exp.hpFraction 은 그대로 빈사 최대 대비 */
+export function hpShownOf(exp: Pick<ExpeditionState, 'hpFraction' | 'care'>): { fraction: number; cap: number } {
+  const cap = exp.care?.dying ? BALANCE.provisional.nest.care.dying.hpFraction : 1;
+  return { fraction: hpFractionOf(exp) * cap, cap };
 }
 
 /** 체력 비율 회복 (GDD 107장 3번): 최대 체력 대비 amount 만큼, 가득 위로 안 감 */
