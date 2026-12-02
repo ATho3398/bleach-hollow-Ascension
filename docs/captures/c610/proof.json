@@ -1,0 +1,45 @@
+{
+  "shots": [
+    "01-depart-tile-consumable.png",
+    "02-tutorial-junction.png",
+    "03-tutorial-supply.png",
+    "04-feed-guide-food.png"
+  ],
+  "errors": [],
+  "checks": {
+    "01-seed": null,
+    "pick": {
+      "head": "가져갈 타일(출발하면 사라짐) — 그 종류 특수 방이 더 잘 나온다 · 0/5",
+      "chips": [
+        "prey-nest-a",
+        "elite-den-a",
+        "env-fog",
+        "rest-a",
+        "env-training"
+      ]
+    },
+    "02-seed": {
+      "at": "3,1",
+      "cards": 2
+    },
+    "tutCards": {
+      "cards": [
+        "up:-:-",
+        "down:-:-"
+      ],
+      "auto": false
+    },
+    "supplyMsg": "구급상자·첫 끼니를 얻었다",
+    "04-seed": {
+      "step": "feed",
+      "food": {
+        "snack": 5,
+        "tutorial": 1
+      },
+      "gold": 91
+    },
+    "dockFood": [
+      "tutorial:첫 끼니 ×1+100+1"
+    ]
+  }
+}
