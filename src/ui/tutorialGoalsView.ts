@@ -23,7 +23,7 @@ export function rewardText(reward: TutorialReward | { food: [FoodId, number][]; 
   const p = plus ? '+' : ''; // 알림 띠는 받은 양 "영옥 +11" (GDD 159장 30)
   const food = Array.isArray(reward.food) ? reward.food : (Object.entries(reward.food ?? {}) as [FoodId, number][]);
   const parts = food.filter(([, n]) => n > 0).map(([id, n]) => `${faction.foodNames[id]} ${p}${n}`);
-  if ((reward.gold ?? 0) > 0) parts.push(`골드 ${p}${reward.gold}`); // C.610: 튜토리얼 중 채워지는 목표 = 골드
+  if ((reward.gold ?? 0) > 0) parts.push(`골드 ${p}${reward.gold}`); // C.611: 튜토리얼 중 채워지는 목표 = 골드
   const jade = 'jade' in reward ? reward.jade ?? 0 : 0;
   if (jade > 0) parts.push(`${JADE_NAME} ${p}${jade}`);
   return parts.length > 0 ? parts.join(' · ') : '보관 한도가 차서 받지 못했다';

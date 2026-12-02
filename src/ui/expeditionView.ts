@@ -304,7 +304,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
         return;
       }
       case 'supply': {
-        // 보급 칸 (튜토리얼 미로 — GDD 13-2 v6.313, C.610): 담백한 획득 한 줄 (GDD 14-6 — '구급상자를 얻었다' 식). 가방에는 귀환 정산 때 들어간다
+        // 보급 칸 (튜토리얼 미로 — GDD 13-2 v6.313, C.611): 담백한 획득 한 줄 (GDD 14-6 — '구급상자를 얻었다' 식). 가방에는 귀환 정산 때 들어간다
         const sup = exp.branch?.dungeon ? getMazeDungeon(exp.branch.dungeon)?.supply : undefined;
         const names = [...Object.keys(sup?.items ?? {}).map((id) => consumableName(id)), ...Object.keys(sup?.food ?? {}).map((id) => faction.foodNames[id as keyof typeof faction.foodNames] ?? id)];
         msg = names.length ? fixParticles(`${names.join('·')}을(를) 얻었다`) : '보급을 얻었다';

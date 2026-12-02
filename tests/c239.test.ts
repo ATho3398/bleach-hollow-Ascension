@@ -96,7 +96,7 @@ describe('159장 3·28·31~35: 상점 · 전투 소모품 상세', () => {
     const rows = goldRows(s, H);
     expect(rows.find((r) => r.id === 'heal-patch')!.have).toMatch(/^보유 \d+\/\d+$/);
     expect(rows.find((r) => r.id === 'tile-draw')!.have).toBeNull();
-    // C.610 (GDD 6-17 v6.314): 타일 배치 칸은 판매 중지 — 골드 탭에 없다 (옛: 효과에 트랙 없음 · 보유 +n/n · 잠김 먼저 · 다 산 칸은 가득)
+    // C.611 (GDD 6-17 v6.314): 타일 배치 칸은 판매 중지 — 골드 탭에 없다 (옛: 효과에 트랙 없음 · 보유 +n/n · 잠김 먼저 · 다 산 칸은 가득)
     expect(rows.find((r) => r.id === 'deck-slot')).toBeUndefined();
     s.shared.unlocks.tiles = 0;
     expect(goldRows(s, H).find((r) => r.id === 'deck-slot')).toBeUndefined();

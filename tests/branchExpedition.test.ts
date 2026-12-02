@@ -284,7 +284,7 @@ describe('중간 저장 · 세이브 형식 108', () => {
   });
 });
 
-describe('타일 = 소모품 · 특수 방 (GDD 6-17 v6.314, C.610)', () => {
+describe('타일 = 소모품 · 특수 방 (GDD 6-17 v6.314, C.611)', () => {
   const R = BALANCE.provisional.maze.rooms;
   it('타일이 없어도 이벤트 칸 = 기본 특수 방 표에서 · 가져간 타일 = 그 바탕 id 가중치 + · grade 종류는 상위 방', async () => {
     const { roomWeights } = await import('../src/engine/expedition');
@@ -335,7 +335,7 @@ describe('타일 = 소모품 · 특수 방 (GDD 6-17 v6.314, C.610)', () => {
   });
 });
 
-describe('튜토리얼 미로 (GDD 13-2 v6.313 · 5-8 v6.317, C.610)', () => {
+describe('튜토리얼 미로 (GDD 13-2 v6.313 · 5-8 v6.317, C.611)', () => {
   const tut = (seed: number) => createExpedition({ factionId: 'hollow', seed, hunger: 10, condition: 100, deck: [], tutorial: true, branch: { dungeon: 'tutorial' } });
   it('튜토리얼 + 튜토리얼 던전 = 손으로 짠 미로 · 갈림길 카드 2장 · 어느 쪽이든 보급 칸 → 각본 전투 → 튜토리얼 흡수로 끝', () => {
     for (const pick of [0, 1]) {

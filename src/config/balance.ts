@@ -24,7 +24,7 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 199; // C.610 (GDD 6-17 v6.314 타일 소모품·특수 방 · 5-8 v6.317 튜토리얼 먹이 — provisional): maze.rooms 신설(특수 방 표 base · 가져간 타일 종류별 chance·grade) · maze.bossGoldScale 0.1 → 0.05(특수 방 보물·상인 몫이 늘어 분당 골드) · 튜토리얼 목표 '첫 튜토리얼 끝내기'·'첫 모험에서 돌아오기'·'첫 3체인' 보상 먹이 → 골드 51·34·34(data/tutorials/goals.json)
+export const BALANCE_VERSION = 200; // C.611 (GDD 6-17 v6.314 타일 소모품·특수 방 · 5-8 v6.317 튜토리얼 먹이 — provisional): maze.rooms 신설(특수 방 표 base · 가져간 타일 종류별 chance·grade) · maze.bossGoldScale 0.1 → 0.05(특수 방 보물·상인 몫이 늘어 분당 골드) · 튜토리얼 목표 '첫 튜토리얼 끝내기'·'첫 모험에서 돌아오기'·'첫 3체인' 보상 먹이 → 골드 51·34·34(data/tutorials/goals.json)
 // 이전: BALANCE_VERSION = 198; // C.609 (GDD 6-17 사각 미로 2단계 — 원정 연결·화면, 봇 측정 provisional): provisional.branchMap 삭제 → maze 로(picksMax 5·itemCharges 3·bossScale 0.6 그대로 · restHeal 0.35 → 0.5) · maze.size 9×6 → 16×10 · contentChance 0.3 → 0.35 · weights 전투 50→62·이벤트 18→12·강적 10→8·휴식 10→14·보물 12→4 · minPerPathFromCells 12 · bossGoldScale 0.1·bossFoodChance 0.3 신설(미로 목적지 보스 보상 — 판마다 늘 있음)
 // 이전: BALANCE_VERSION = 197; // C.604 (GDD 6-17 v6.311~v6.313 사각 미로 1단계 — 생성 엔진, 마스터안 provisional): provisional.maze 신설(기본 9×6 · 내용 칸 30% · 확률 전투 50·이벤트 18·강적 10·휴식 10·보물 12 · 강적/휴식 4걸음부터 · 곁길 칸 수 × 0.12·최대 7칸 · 큰 길 쏠림 0.2 · 어느 길이든 강적·휴식 ≥ 1 · 재시도 300). 게임 수치 그대로(아직 모험에 안 붙음)
 // 이전: BALANCE_VERSION = 196; // C.603 (GDD 7절 v6.295 전투 시작 블록 3개 · 블록 시간줄 · 연속 사용 줄, 사용자 2026-12-01 — provisional): combat.startBlocks 3 · combat.useQueue true 신설. 블록 몸동작 배율 하한 1배(v6.167) 폐기 — 수치 그대로, 전투 시간·승률은 dev-log C.595 전후 비교 · C.603 밸런스: combat.hpClassScale { normal 1.27, elite 1 } 신설(전투 시간 GDD 7-15) · 물·불·뇌 속성 특성 +25%(물 치명 0.08 → 0.1 · 불 작열 0.08 → 0.1 · 뇌 연타 0.12 → 0.15) · 흙 되갚기 1.2 → 1.9·문턱 0.08 → 0.035 · risk.perVoidBlock 4.5 → 4.0 · evoProfile.guardByKey 신설(dev-log C.603 전후 표)
@@ -1067,7 +1067,7 @@ export const BALANCE = {
       /** 목적지 보스 보상 (판마다 늘 있음 — 바퀴 원정 자유 보스는 드묾): 골드 × 이 값 · 희귀 먹이 확률 (분당 보상을 바퀴 원정과 비슷하게) */
       bossGoldScale: 0.05,
       bossFoodChance: 0.3,
-      /** 특수 방 (GDD 6-17 v6.314 '모험 타일 = 소모품', C.610 — provisional): 이벤트 칸 = 기본 표(타일 id → 가중치, 타일이 없어도 나옴) ·
+      /** 특수 방 (GDD 6-17 v6.314 '모험 타일 = 소모품', C.611 — provisional): 이벤트 칸 = 기본 표(타일 id → 가중치, 타일이 없어도 나옴) ·
        *  가져간 타일은 종류마다 chance = 그 타일 바탕 id 가중치 +, grade = 그 종류 방이 나오면 상위("+") 방 (상위 타일이 있는 종류만). 표에 없는 종류(메아리 등)는 미로에 못 가져감 */
       rooms: {
         base: { 'prey-nest-a': 30, 'event-treasure': 8, 'env-fog': 10, 'env-training': 10, 'rest-a': 10, 'event-crossroads': 10, 'event-merchant': 8, 'event-altar': 8 } as Readonly<Record<string, number>>,

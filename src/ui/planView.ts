@@ -123,7 +123,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     const box = el('div', 'bha-bmappick__box');
     const head = el('p', 'bha-plan__sub bha-plan__line');
     const count = el('b', 'bha-num');
-    // 미로 타일 = 소모품 (GDD 6-17 v6.314, C.610): 가져간 타일은 출발할 때 사라지고, 그 종류 특수 방이 더 잘(또는 상위 방으로) 나온다
+    // 미로 타일 = 소모품 (GDD 6-17 v6.314, C.611): 가져간 타일은 출발할 때 사라지고, 그 종류 특수 방이 더 잘(또는 상위 방으로) 나온다
     head.append('가져갈 타일(출발하면 사라짐) — 그 종류 특수 방이 더 잘 나온다 · ', count);
     const row = el('div', 'bha-bmappick');
     const owned = new Map<string, number>();

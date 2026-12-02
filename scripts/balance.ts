@@ -1527,7 +1527,7 @@ if (want('branch')) {
       if (mRatio < 0.6 || mRatio > 1.6) failures.push(`미로: ${tier + 1}단계 ★${star} 분당 얻은 붕옥 재료 바퀴 원정의 ${mRatio.toFixed(2)}배 — 0.6~1.6 밖`);
       if (r.lost / r.runs > laps.lost / laps.runs + 0.2) failures.push(`미로: ${tier + 1}단계 권장 ★${star} 봇 고르기 패배 ${pc(r.lost, r.runs).trim()} > 바퀴 원정 ${pc(laps.lost, laps.runs).trim()} + 20%p (maze.restHeal·weights.rest·bossScale)`);
       if (r.clear / r.runs > 0.97) failures.push(`미로: ${tier + 1}단계 권장 ★${star} 봇 고르기 클리어 ${pc(r.clear, r.runs).trim()} > 97% (너무 쉬움)`);
-      // 타일 소모품 (GDD 6-17 v6.314, C.610 — 참고·가드 없음): 한 판에 가져가 쓰는 타일 vs 지켜 온 타일(귀환·클리어) · 특수 방 수
+      // 타일 소모품 (GDD 6-17 v6.314, C.611 — 참고·가드 없음): 한 판에 가져가 쓰는 타일 vs 지켜 온 타일(귀환·클리어) · 특수 방 수
       const net = avg(r.tilesGot) - avg(r.tilesUsed);
       console.log(`    → 타일: 쓰는 ${avg(r.tilesUsed).toFixed(1)}장 · 얻는 ${avg(r.tilesGot).toFixed(1)}장(지킨 것) · 한 판 ${net >= 0 ? '+' : ''}${net.toFixed(1)}장 · 특수 방 ${avg(r.rooms).toFixed(1)}번${net < 0 ? ` — 보유 ${BALANCE.provisional.maze.picksMax * 4}장이면 약 ${Math.floor((BALANCE.provisional.maze.picksMax * 4) / -net)}판 뒤 바닥(뽑기·상인 제외)` : ''}`);
       console.log(`    → 봇 고르기: 클리어한 판 = 바퀴 ${lapsEq.toFixed(1)}개 · 분당 얻은 골드 ${gRatio.toFixed(2)}배 · 분당 얻은 재료 ${mRatio.toFixed(2)}배 (바퀴 원정 대비)`);

@@ -17,7 +17,7 @@ export const MAZE_DIRS: Readonly<Record<MazeDir, readonly [number, number]>> = {
 /** 칸 내용: 빈 길 · 내용 5종 · 체크포인트 · 목적지(보스/출구) · 출발 */
 export const MAZE_CONTENT = ['battle', 'elite', 'event', 'rest', 'treasure'] as const;
 export type MazeContent = (typeof MAZE_CONTENT)[number];
-/** supply = 보급 칸 (고정 던전 데이터 supply 를 줍는다 — 튜토리얼 미로의 구급상자·첫 끼니, C.610) */
+/** supply = 보급 칸 (고정 던전 데이터 supply 를 줍는다 — 튜토리얼 미로의 구급상자·첫 끼니, C.611) */
 export type MazeKind = 'start' | 'path' | MazeContent | 'checkpoint' | 'boss' | 'exit' | 'supply';
 
 export interface MazeCell {

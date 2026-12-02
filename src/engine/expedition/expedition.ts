@@ -428,9 +428,9 @@ export interface BranchRun {
   dungeon: string | null;
   /** 고정 던전에서 전에 간 칸 (지도에 보임 — 세이브 mazeMemory 에서) */
   known: string[];
-  /** 이벤트 칸에서 나온 특수 방(타일 id, 상위 방은 "-plus", 순서 — C.610 런 로그). 옛 중간 저장엔 없다 */
+  /** 이벤트 칸에서 나온 특수 방(타일 id, 상위 방은 "-plus", 순서 — C.611 런 로그). 옛 중간 저장엔 없다 */
   rooms?: string[];
-  /** 밟은 보급 칸 수 (튜토리얼 미로 — C.610). 옛 중간 저장엔 없다 */
+  /** 밟은 보급 칸 수 (튜토리얼 미로 — C.611). 옛 중간 저장엔 없다 */
   supplies?: number;
 }
 
@@ -642,7 +642,7 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
   if (episode) for (const [cell, id] of Object.entries(episode.road)) exp.slots[Number(cell)] = id;
   planLap(exp);
   // 갈래 지도 (GDD 6-17, C.593): 일반 모험만 — 바퀴 길(떠돌이 칸·자유 보스 굴림)을 쓰지 않는다
-  // 튜토리얼 원정은 고정 던전(튜토리얼 미로, GDD 13-2 v6.313 — C.610)이 주어질 때만 미로
+  // 튜토리얼 원정은 고정 던전(튜토리얼 미로, GDD 13-2 v6.313 — C.611)이 주어질 때만 미로
   if (setup.branch && !setup.story && !setup.raid && (!setup.tutorial || (typeof setup.branch === 'object' && !!setup.branch.dungeon))) {
     exp.maxLaps = 1;
     exp.wildCells = [];
@@ -678,7 +678,7 @@ export function branchMapOf(exp: Pick<ExpeditionState, 'branch' | 'groundId'>): 
   if (!m) {
     const d = b.dungeon ? getMazeDungeon(b.dungeon) : null;
     if (d?.layout) {
-      // 손으로 짠 길 (튜토리얼 미로 — C.610)
+      // 손으로 짠 길 (튜토리얼 미로 — C.611)
       branchCache.set(key, d.layout);
       return d.layout;
     }
@@ -748,7 +748,7 @@ export function enterBranchNode(exp: ExpeditionState, nodeId: string, meet?: Wan
   return enterMazeCell(exp, nodeId, meet);
 }
 
-/** 특수 방 고르기 (GDD 6-17 v6.314, C.610 — provisional maze.rooms): 기본 표 + 가져간 타일 가중치(+chance, 그 타일의 바탕 id) → 시드 난수로 하나.
+/** 특수 방 고르기 (GDD 6-17 v6.314, C.611 — provisional maze.rooms): 기본 표 + 가져간 타일 가중치(+chance, 그 타일의 바탕 id) → 시드 난수로 하나.
  *  그 방 종류의 타일을 가져갔고 그 종류가 grade 면 상위 타일("+") 방. 미로에 쓸 수 없는 타일(메아리 등)은 무시 */
 export function roomWeights(picked: readonly string[]): { weights: Map<string, number>; grade: Set<string> } {
   const R = BALANCE.provisional.maze.rooms;
@@ -816,7 +816,7 @@ function enterMazeCell(exp: ExpeditionState, id: string, meet?: WandererMeetCtx)
       exp.phase = 'event';
       return { kind: 'event', cell, event: 'treasure' };
     case 'supply':
-      // 보급 칸 (튜토리얼 미로 — GDD 13-2 v6.313, C.610): 던전 데이터 supply 를 줍는다 — 정산 때 가방으로(이미 가졌으면 안 줌, recordExpedition)
+      // 보급 칸 (튜토리얼 미로 — GDD 13-2 v6.313, C.611): 던전 데이터 supply 를 줍는다 — 정산 때 가방으로(이미 가졌으면 안 줌, recordExpedition)
       b.supplies = (b.supplies ?? 0) + 1;
       return { kind: 'supply', cell };
     case 'checkpoint':
@@ -832,7 +832,7 @@ function enterMazeCell(exp: ExpeditionState, id: string, meet?: WandererMeetCtx)
       return startBattleAt(exp, cell, 'elite', false, null, null, false, bossId);
     }
     case 'event': {
-      // 이벤트 칸 = 특수 방 (GDD 6-17 v6.314 '모험 타일 = 소모품', C.610): 타일이 없어도 기본 특수 방 표(maze.rooms.base)에서 나온다.
+      // 이벤트 칸 = 특수 방 (GDD 6-17 v6.314 '모험 타일 = 소모품', C.611): 타일이 없어도 기본 특수 방 표(maze.rooms.base)에서 나온다.
       // 가져간 타일 = 그 종류 방이 더 잘 나오게(가중치 +chance) · 상위 타일이 있는 종류(사냥 무리·강적 소굴·환경·휴식)는 그 종류 방이 나오면 상위("+") 방으로(grade)
       const tid = drawRoom(exp, b);
       b.rooms = [...(b.rooms ?? []), tid];
@@ -1453,7 +1453,7 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
   }
   // 먹이 전리품 (GDD 23-1): 일반 50% 1개, 강적 확정 1개 + 30% 1개 더. 시너지·변이·상위 타일·함정 배율은 굴림 횟수로 (GDD 25-5)
   // 모험 먹이 배율 (GDD 4-5 v6.232, C.555 — provisional expedition.foodRate): 일반·강적 확률 모두에 곱한다(강적 '확정'도 확률로). 바퀴당 개수 상한 없음
-  // 튜토리얼 원정은 먹이 드롭 없음 (GDD 5-8 v6.317, C.610 — 먹이 안내 때 가방 먹이 = 첫 끼니뿐)
+  // 튜토리얼 원정은 먹이 드롭 없음 (GDD 5-8 v6.317, C.611 — 먹이 안내 때 가방 먹이 = 첫 끼니뿐)
   if (!exp.tutorial) for (const food of rollBattleFoodMult(exp.lootRng, elite, getGround(exp.groundId).food, mods.rewardMult * mods.foodMult * (1 + sortieMods(exp.sortie).drop), mods.foodChanceBonus, foodRate())) exp.foodLoot.push({ food, lap: exp.lap }); // 출정품 드롭 (241-D 5)
   // 골드 (C.57): 일반·강적 바탕값 × 보상·골드 배율
   const gold = Math.round((elite ? GX.elite : GX.normal) * mods.rewardMult * mods.goldMult * petGoldMult(exp));
@@ -1983,7 +1983,7 @@ function dropTempCell(exp: ExpeditionState, cell: number): boolean {
 /** 원정 끝 영구 타일 (GDD 121장 4 ①): 귀환으로 끝나고 마친 바퀴가 1 이상이면 확률 굴림 — 원정 2~3번에 1장 꼴. 덱에서 1장 */
 function rollPermTile(exp: ExpeditionState, reason: EndReason): void {
   if (exp.tutorial || exp.tilesLocked || reason === 'tutorial-clear' || exp.deck.length === 0) return;
-  // 미로 (C.610): 바퀴가 없어 걸은 칸 ÷ 바퀴 칸 수(12)를 간 바퀴로 친다 — 타일 얻는 곳(영구 타일 굴림)은 바퀴 모험과 같게
+  // 미로 (C.611): 바퀴가 없어 걸은 칸 ÷ 바퀴 칸 수(12)를 간 바퀴로 친다 — 타일 얻는 곳(영구 타일 굴림)은 바퀴 모험과 같게
   const laps = exp.branch ? Math.floor((exp.branch.visited.length - 1) / EX.loopTiles) : reason === 'story-clear' ? exp.lap : exp.lapsCompleted;
   if (laps < 1) return;
   const P = PX.permTile;

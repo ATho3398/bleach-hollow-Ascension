@@ -9,7 +9,7 @@ const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'ut
 
 describe('미로 그림', () => {
   it('칸 종류마다 이름·색 · 방향 4개(대각선 없음) 이름·아이콘', () => {
-    expect(Object.keys(CELL_LOOK).sort()).toEqual(['battle', 'boss', 'checkpoint', 'elite', 'event', 'exit', 'path', 'rest', 'start', 'supply', 'treasure']); // supply = 튜토리얼 미로 보급 칸 (C.610)
+    expect(Object.keys(CELL_LOOK).sort()).toEqual(['battle', 'boss', 'checkpoint', 'elite', 'event', 'exit', 'path', 'rest', 'start', 'supply', 'treasure']); // supply = 튜토리얼 미로 보급 칸 (C.611)
     expect(CELL_LOOK.path.icon).toBeNull();
     expect(Object.keys(DIR_LOOK).sort()).toEqual(Object.keys(MAZE_DIRS).sort());
   });
@@ -33,7 +33,7 @@ describe('원정 화면 연결', () => {
     const v = src('src/ui/expeditionView.ts');
     expect(v).toContain("const junction = !!exp.branch && exp.phase === 'moving' && !exp.branch.auto && branchChoices(exp).length >= 2;");
     expect(v).toContain("mazeHud.hidden = !(exp.branch && exp.phase === 'moving' && !junction);");
-    expect(v).toContain('choices.map((to) => ({ to, dir: dirOf(m.cells[b.at]!, m.cells[to]!), hint: tut ? null : mazeHintText(mazeHint(m, b.at, to)), toward: !tut && towardGoal(m, b.at, to) }))'); // 튜토리얼 미로 = 힌트 없음 (C.610)
+    expect(v).toContain('choices.map((to) => ({ to, dir: dirOf(m.cells[b.at]!, m.cells[to]!), hint: tut ? null : mazeHintText(mazeHint(m, b.at, to)), toward: !tut && towardGoal(m, b.at, to) }))'); // 튜토리얼 미로 = 힌트 없음 (C.611)
     expect(v).toContain("autoToggle('sheet')");
     expect(v).toContain("autoToggle('hud')");
   });

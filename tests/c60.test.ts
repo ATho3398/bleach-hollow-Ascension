@@ -140,7 +140,7 @@ describe('골드 탭: 산 즉시 쓰기·상한·잠김', () => {
     expect(useRerollTicket(s)).toBe(true);
     expect(s.shared.rerollTickets).toBe(2);
   });
-  it('배치 칸: 판매 중지 (C.610 — GDD 6-17 v6.314 미로엔 길 배치판이 없다. 옛: 400 → 800, 최대 +2, 원정 배치 8 → 9 → 10)', () => {
+  it('배치 칸: 판매 중지 (C.611 — GDD 6-17 v6.314 미로엔 길 배치판이 없다. 옛: 400 → 800, 최대 +2, 원정 배치 8 → 9 → 10)', () => {
     const s = rich();
     s.shared.unlocks.tiles = 0; // GDD 243장 2: 배치 칸은 타일 해금 뒤
     expect(row(s, 'deck-slot')).toBeUndefined();

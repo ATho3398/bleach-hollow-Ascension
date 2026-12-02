@@ -568,7 +568,7 @@ export function isFullyFed(nest: Pick<NestState, 'hunger'>): boolean {
 export interface TutorialGrant {
   goal: TutorialGoalDef;
   food: [FoodId, number][];
-  /** 골드 (C.610 — 튜토리얼 중 채워지는 목표의 먹이 보상 대신) */
+  /** 골드 (C.611 — 튜토리얼 중 채워지는 목표의 먹이 보상 대신) */
   gold?: number;
   /** 영옥 (GDD 25-9: 목표마다 +1) */
   jade: number;
@@ -1462,7 +1462,7 @@ export interface RecordExpeditionOptions {
   holdEvolution?: boolean;
 }
 
-/** 미로 타일 = 소모품 (GDD 6-17 v6.314 사용자 "모험에 쓰면 그냥 사라지게 해", C.610): 출발 전 골라 간 타일(exp.branch.picked)을 가방 타일(tiles.collection)에서 1장씩 뺀다.
+/** 미로 타일 = 소모품 (GDD 6-17 v6.314 사용자 "모험에 쓰면 그냥 사라지게 해", C.611): 출발 전 골라 간 타일(exp.branch.picked)을 가방 타일(tiles.collection)에서 1장씩 뺀다.
  *  출발하는 순간 쓴 것으로 — 이벤트 칸을 밟았는지·자동 모드와 무관. 쓴 것을 돌려준다(런 로그 map.picked 가 같은 값) */
 export function spendBranchTiles(save: Pick<SaveData, 'tiles'>, exp: Pick<ExpeditionState, 'branch'>): string[] {
   const picked = exp.branch?.picked ?? [];
@@ -1477,7 +1477,7 @@ export function spendBranchTiles(save: Pick<SaveData, 'tiles'>, exp: Pick<Expedi
   return used;
 }
 
-/** 보급 칸 정산 (튜토리얼 미로 — GDD 13-2 v6.313, C.610): 밟은 보급 칸이 있으면 던전 데이터 supply 를 가방으로. 물건·먹이마다 이미 그 개수만큼 가졌으면 안 준다
+/** 보급 칸 정산 (튜토리얼 미로 — GDD 13-2 v6.313, C.611): 밟은 보급 칸이 있으면 던전 데이터 supply 를 가방으로. 물건·먹이마다 이미 그 개수만큼 가졌으면 안 준다
  *  (사용자 "어느길로 가도 그 튜토리얼에서 쓰이는 먹이랑 구급상자 있잖아. 그거 줘" — 13-5 회복 안내 지급은 이미 가졌으면 건너뜀). 준 것을 돌려준다 */
 export function grantMazeSupplies(save: SaveData, map: { dungeon?: string; supplies?: number } | undefined): { items: [string, number][]; food: [FoodId, number][] } {
   const out = { items: [] as [string, number][], food: [] as [FoodId, number][] };
@@ -1507,7 +1507,7 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
   log.runs.push({ ...buildRunRecord(exp), gender: save.gender, ...(save.name ? { name: save.name } : {}) });
   // 고정 던전 기억 (GDD 6-17 ⑫·⑪, C.609): 간 칸 · 체크포인트에서 귀환했으면 거기서 이어 감
   rememberMaze(save, log.runs[log.runs.length - 1]!.map);
-  grantMazeSupplies(save, log.runs[log.runs.length - 1]!.map); // 보급 칸 (튜토리얼 미로 — C.610)
+  grantMazeSupplies(save, log.runs[log.runs.length - 1]!.map); // 보급 칸 (튜토리얼 미로 — C.611)
   // 적 도감 (GDD 200장 3·4): 치른 전투마다 만남 +1, 이겼으면 잡은 수 +1 (일반·강적·보스 모두). 처음 만난 곳 = 이 원정의 사냥터
   for (const b of exp.battles) noteEnemyBattle((save.enemyDex ??= {}), b.enemyId, b.won, whereGround(exp.groundId), nowMs);
   for (const a of exp.absorbRecords) noteEnemyAbsorb(save.enemyDex, a.enemyId, absorbModeOf(a), nowMs); // 흡수 종류별 횟수 (200장 9)

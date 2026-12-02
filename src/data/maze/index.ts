@@ -20,7 +20,7 @@ export function mazeHintText(h: Pick<MazeHint, 'kind' | 'variant'> | null): stri
   return pool[h.variant % pool.length]!;
 }
 
-/** 고정 던전 (GDD 6-17 11·12번): 시드 고정 미로 — 간 칸 기억·체크포인트 이어하기. layout 이 있으면 생성기 대신 손으로 짠 길(튜토리얼 미로, C.610) */
+/** 고정 던전 (GDD 6-17 11·12번): 시드 고정 미로 — 간 칸 기억·체크포인트 이어하기. layout 이 있으면 생성기 대신 손으로 짠 길(튜토리얼 미로, C.611) */
 export interface MazeDungeon {
   id: string;
   name: string;
@@ -29,9 +29,9 @@ export interface MazeDungeon {
   spec: MazeSpec;
   /** 시험용·전용 (화면 목록에 안 나옴) */
   test?: boolean;
-  /** 손으로 짠 길: 칸마다 [x, y]·종류·앞으로 가는 이웃 칸들 (C.610) */
+  /** 손으로 짠 길: 칸마다 [x, y]·종류·앞으로 가는 이웃 칸들 (C.611) */
   layout?: Maze;
-  /** 보급 칸에서 줍는 것 (C.610 — 튜토리얼 구급상자·첫 끼니): 물건 id → 개수, 먹이 id → 개수. 이미 그만큼 가졌으면 안 준다 */
+  /** 보급 칸에서 줍는 것 (C.611 — 튜토리얼 구급상자·첫 끼니): 물건 id → 개수, 먹이 id → 개수. 이미 그만큼 가졌으면 안 준다 */
   supply?: { items: Record<string, number>; food: Record<string, number> };
 }
 

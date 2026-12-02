@@ -1,12 +1,12 @@
-// C.610 proof (GDD 6-17 v6.314 타일 소모품 · 13-2 v6.313 튜토리얼 미로 · 5-8 v6.317 튜토리얼 먹이): 1배 844×390.
+// C.611 proof (GDD 6-17 v6.314 타일 소모품 · 13-2 v6.313 튜토리얼 미로 · 5-8 v6.317 튜토리얼 먹이): 1배 844×390.
 // 01 모험 준비 타일(출발하면 사라짐) · 02 튜토리얼 갈림길 카드 2장(힌트 없음·자동 없음) · 03 튜토리얼 보급 칸 획득 한 줄 · 04 먹이 안내 시점 방 먹이 줄(첫 끼니 + 빈사 치료 보상 간식)
-// 실행: node scripts/c610-proof.cjs [저장 폴더]
+// 실행: node scripts/c611-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
 
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c610'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c611'));
 const PC = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const TILES = { 'prey-nest-a': 2, 'elite-den-a': 1, 'rest-a': 1, 'env-fog': 1, 'env-training': 1, echo: 1 };
