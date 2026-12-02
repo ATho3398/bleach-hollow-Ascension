@@ -35,6 +35,11 @@ export function recoverStep(save: SaveData): RecoverStep | null {
 /** ② 가방: 안내용 구급상자 1개는 시작 구급상자(GDD 134장 1)와 따로 한 번만 넣는다(빈사 중에만, 다 썼으면 다시). 체력 포션 지급은 삭제 (GDD 144장 4) */
 export function recoverGrantBag(save: SaveData): void {
   const cures = save.shared.items[CURE_ITEM_ID] ?? 0;
+  // 튜토리얼 미로 보급 칸에서 이미 주웠으면 다시 주지 않는다 (GDD 13-2 v6.313, C.610 — 옛 세이브·못 주운 경우는 옛 지급 그대로)
+  if (save.nest.collapsed && cures > 0 && save.help.guides['recover-cure'] !== 'done') {
+    markGuideDone(save.help, 'recover-cure');
+    return;
+  }
   if (save.nest.collapsed && (save.help.guides['recover-cure'] !== 'done' || cures <= 0)) {
     storeConsumable(save, CURE_ITEM_ID, 1);
     markGuideDone(save.help, 'recover-cure');

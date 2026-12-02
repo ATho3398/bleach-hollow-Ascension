@@ -1,12 +1,162 @@
 {
-  "_doc": "고정 던전 (GDD 6-17 11·12번, C.609 2단계): 맵이 정해진 던전 = 시드 고정 — 이미 간 칸이 다음에도 보이고(세이브 mazeMemory), 체크포인트 칸에서 귀환하면 다음에 거기서 이어 간다. 지금은 시험용 하나만(test = 화면 목록에 안 나옴) — 실제 큰 특별 던전 데이터는 나중에",
+  "_doc": "고정 던전 (GDD 6-17 11·12번, C.609 2단계): 맵이 정해진 던전 = 시드 고정 — 이미 간 칸이 다음에도 보이고(세이브 mazeMemory), 체크포인트 칸에서 귀환하면 다음에 거기서 이어 간다. 지금은 시험용 하나만(test = 화면 목록에 안 나옴) — 실제 큰 특별 던전 데이터는 나중에 · tutorial = 튜토리얼 모험 미로(GDD 13-2 v6.313, C.610): 손으로 짠 길(layout) — 갈림길 카드 2장(힌트 없음) 어느 쪽이든 보급 칸(supply: 구급상자 1·첫 끼니 1 — 이미 가졌으면 안 줌) → 합류 칸 = 튜토리얼 각본 전투",
   "dungeons": [
     {
       "id": "test-vault",
       "name": "시험 금고",
       "seed": 9001,
-      "spec": { "width": 14, "height": 9, "checkpointEvery": 12, "goalKind": "exit" },
+      "spec": {
+        "width": 14,
+        "height": 9,
+        "checkpointEvery": 12,
+        "goalKind": "exit"
+      },
       "test": true
+    },
+    {
+      "id": "tutorial",
+      "name": "첫 모험",
+      "seed": 1,
+      "test": true,
+      "spec": {
+        "width": 5,
+        "height": 3,
+        "start": [
+          4,
+          1
+        ],
+        "goal": [
+          0,
+          1
+        ],
+        "goalKind": "exit"
+      },
+      "layout": [
+        {
+          "at": [
+            4,
+            1
+          ],
+          "kind": "start",
+          "next": [
+            [
+              3,
+              1
+            ]
+          ]
+        },
+        {
+          "at": [
+            3,
+            1
+          ],
+          "kind": "path",
+          "next": [
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              2
+            ]
+          ]
+        },
+        {
+          "at": [
+            3,
+            0
+          ],
+          "kind": "path",
+          "next": [
+            [
+              2,
+              0
+            ]
+          ]
+        },
+        {
+          "at": [
+            3,
+            2
+          ],
+          "kind": "path",
+          "next": [
+            [
+              2,
+              2
+            ]
+          ]
+        },
+        {
+          "at": [
+            2,
+            0
+          ],
+          "kind": "supply",
+          "next": [
+            [
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "at": [
+            2,
+            2
+          ],
+          "kind": "supply",
+          "next": [
+            [
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "at": [
+            2,
+            1
+          ],
+          "kind": "battle",
+          "next": [
+            [
+              1,
+              1
+            ]
+          ]
+        },
+        {
+          "at": [
+            1,
+            1
+          ],
+          "kind": "path",
+          "next": [
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "at": [
+            0,
+            1
+          ],
+          "kind": "exit",
+          "next": []
+        }
+      ],
+      "supply": {
+        "items": {
+          "med-cure": 1
+        },
+        "food": {
+          "tutorial": 1
+        }
+      }
     }
   ]
 }

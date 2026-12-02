@@ -334,3 +334,53 @@ describe('타일 = 소모품 · 특수 방 (GDD 6-17 v6.314, C.610)', () => {
     expect(goldRows(s, getFaction('hollow')).some((r) => r.id.includes('deck'))).toBe(false);
   });
 });
+
+describe('튜토리얼 미로 (GDD 13-2 v6.313 · 5-8 v6.317, C.610)', () => {
+  const tut = (seed: number) => createExpedition({ factionId: 'hollow', seed, hunger: 10, condition: 100, deck: [], tutorial: true, branch: { dungeon: 'tutorial' } });
+  it('튜토리얼 + 튜토리얼 던전 = 손으로 짠 미로 · 갈림길 카드 2장 · 어느 쪽이든 보급 칸 → 각본 전투 → 튜토리얼 흡수로 끝', () => {
+    for (const pick of [0, 1]) {
+      const e = tut(3 + pick);
+      const m = branchMapOf(e)!;
+      expect(e.tutorial).toBe(true);
+      expect(m.goalKind).toBe('exit');
+      toJunctionNoBattle(e);
+      const ch = branchChoices(e);
+      expect(ch).toHaveLength(2);
+      enterBranchNode(e, ch[pick]!);
+      for (let g = 0; g < 20 && e.phase === 'moving'; g++) advance(e);
+      expect(e.phase).toBe('battle');
+      expect(e.branch!.supplies).toBe(1);
+      winBattle(e);
+      expect(e.phase).toBe('ended');
+      expect(e.endReason).toBe('tutorial-clear');
+      expect(e.foodLoot).toEqual([]); // 튜토리얼 원정은 먹이 드롭 없음 (v6.317)
+      expect(buildRunRecord(e).map).toMatchObject({ dungeon: 'tutorial', supplies: 1 });
+    }
+    // 튜토리얼이 아니면 던전 없이는 미로가 아니고, 튜토리얼도 던전이 없으면 옛 고정 길
+    expect(createExpedition({ factionId: 'hollow', seed: 1, hunger: 10, condition: 100, deck: [], tutorial: true }).branch).toBeUndefined();
+  });
+  it('보급 정산 = 구급상자 1·첫 끼니 1 — 이미 그만큼 가졌으면 안 줌 · 회복 안내 구급상자도 이미 있으면 건너뜀', async () => {
+    const { grantMazeSupplies } = await import('../src/game');
+    const { recoverGrantBag } = await import('../src/recoverTutorial');
+    const s = newSaveData('hollow', 1);
+    expect(grantMazeSupplies(s, { dungeon: 'tutorial', supplies: 1 })).toEqual({ items: [['med-cure', 1]], food: [['tutorial', 1]] });
+    expect(s.shared.items['med-cure']).toBe(1);
+    expect(s.shared.food.tutorial).toBe(1);
+    expect(grantMazeSupplies(s, { dungeon: 'tutorial', supplies: 1 })).toEqual({ items: [], food: [] });
+    expect(grantMazeSupplies(s, { dungeon: 'tutorial' })).toEqual({ items: [], food: [] }); // 보급 칸을 안 밟음
+    s.nest.collapsed = true;
+    recoverGrantBag(s);
+    expect(s.shared.items['med-cure']).toBe(1); // 다시 주지 않음
+    expect(s.help.guides['recover-cure']).toBe('done');
+    // 옛 세이브·못 주운 경우: 옛 지급 그대로
+    const old = newSaveData('hollow', 2);
+    old.nest.collapsed = true;
+    recoverGrantBag(old);
+    expect(old.shared.items['med-cure']).toBe(1);
+  });
+});
+
+/** 튜토리얼 미로 첫 갈림길까지 (전투 전) */
+function toJunctionNoBattle(exp: ExpeditionState): void {
+  for (let g = 0; g < 20 && exp.phase === 'moving' && branchChoices(exp).length === 0; g++) advance(exp);
+}

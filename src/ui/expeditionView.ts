@@ -15,7 +15,8 @@ import {
   dirOf, mazeHint, mutationMods, pendingFreeBoss, resolveEvent, riskBonus, setBranchAuto, towardGoal, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
 } from '../engine/expedition';
 import { junctionCards, mazeView } from './bha/mazeView';
-import { mazeHintText } from '../data/maze';
+import { getMazeDungeon, mazeHintText } from '../data/maze';
+import { consumableName } from '../inventory';
 
 /** 미로 지도 칸 한 변 (px, 기기 칸 안 좌표): 걷기 지도 · 갈림길 카드 창 지도 */
 const MAZE_HUD_CELL = 12;
@@ -301,6 +302,13 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
         render();
         clock.set('phase', PX.restTimeTiles * EX.restSecondsPerTile * 1000, endRest);
         return;
+      }
+      case 'supply': {
+        // 보급 칸 (튜토리얼 미로 — GDD 13-2 v6.313, C.610): 담백한 획득 한 줄 (GDD 14-6 — '구급상자를 얻었다' 식). 가방에는 귀환 정산 때 들어간다
+        const sup = exp.branch?.dungeon ? getMazeDungeon(exp.branch.dungeon)?.supply : undefined;
+        const names = [...Object.keys(sup?.items ?? {}).map((id) => consumableName(id)), ...Object.keys(sup?.food ?? {}).map((id) => faction.foodNames[id as keyof typeof faction.foodNames] ?? id)];
+        msg = names.length ? fixParticles(`${names.join('·')}을(를) 얻었다`) : '보급을 얻었다';
+        break;
       }
       case 'checkpoint':
         // 체크포인트 칸 (GDD 6-17 ⑪): 귀환/계속 창 — 고정 던전은 여기서 귀환하면 다음에 여기서 이어 간다
@@ -686,7 +694,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     mazeHud.replaceChildren(
       mazeView({ maze: m, at: b.at, visited: b.visited, known: b.known, cell: MAZE_HUD_CELL, window: { cols: 7, rows: 5 } }),
       el('span', 'bha-mazehud__steps bha-num', `${b.visited.length - 1}걸음`),
-      autoToggle('hud'),
+      ...(exp.tutorial ? [] : [autoToggle('hud')]),
     );
   }
 
@@ -702,15 +710,17 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const hpBar = meter({ kind: 'player', label: '체력', icon: 'i-heal', value: hpPct, max: 100, compact: true, inside: true, zoneLow: 0.3, danger: hpFrac < 0.3, valueText: `${hpPct}%` });
     hpBar.classList.add('bha-lapend__hp');
     const winHead = el('div', 'bha-win-head bha-mazesheet__head');
-    winHead.append(title, autoToggle('sheet'), hpBar, helpBtn);
+    // 튜토리얼 미로 (GDD 13-2 v6.313 "튜토에선 힌트 알려주지 말고"): 기척·목적지 쪽 표시·[자동] 없음
+    const tut = exp.tutorial === true;
+    winHead.append(...(tut ? [title, hpBar, helpBtn] : [title, autoToggle('sheet'), hpBar, helpBtn]));
     const gName = goalName();
     const cards = junctionCards(
-      choices.map((to) => ({ to, dir: dirOf(m.cells[b.at]!, m.cells[to]!), hint: mazeHintText(mazeHint(m, b.at, to)), toward: towardGoal(m, b.at, to) })),
+      choices.map((to) => ({ to, dir: dirOf(m.cells[b.at]!, m.cells[to]!), hint: tut ? null : mazeHintText(mazeHint(m, b.at, to)), toward: !tut && towardGoal(m, b.at, to) })),
       gName,
       pickBranch,
     );
     const mapCol = el('div', 'bha-mazesheet__map');
-    mapCol.append(mazeView({ maze: m, at: b.at, visited: b.visited, known: b.known, cell: MAZE_SHEET_CELL, window: { cols: 7, rows: 7 } }), el('span', 'bha-mazesheet__steps bha-num', `${b.visited.length - 1}걸음 · 기척으로 길을 고른다`));
+    mapCol.append(mazeView({ maze: m, at: b.at, visited: b.visited, known: b.known, cell: MAZE_SHEET_CELL, window: { cols: 7, rows: 7 } }), el('span', 'bha-mazesheet__steps bha-num', tut ? `${b.visited.length - 1}걸음` : `${b.visited.length - 1}걸음 · 기척으로 길을 고른다`));
     const body = el('div', 'bha-win-body bha-mazesheet__body');
     body.append(mapCol, cards);
     const sheet = el('div', 'bha-sheet bha-win bha-sheet--wide bha-mazesheet');

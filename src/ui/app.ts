@@ -2107,6 +2107,8 @@ export function startApp(host: HTMLElement): void {
       gold: save.shared.tradeCoins,
       statBonus: statBonusOf(save).total,
       tutorial: true,
+      // 튜토리얼 미로 (GDD 13-2 v6.313, C.610): 갈림길 카드 2장(힌트 없음) → 어느 쪽이든 보급 칸(구급상자·첫 끼니) → 각본 전투
+      branch: { dungeon: 'tutorial' },
     });
     resumeNote = '';
     activeExp = exp;

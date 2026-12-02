@@ -428,8 +428,10 @@ export interface BranchRun {
   dungeon: string | null;
   /** 고정 던전에서 전에 간 칸 (지도에 보임 — 세이브 mazeMemory 에서) */
   known: string[];
-  /** 이벤트 칸에서 나온 특수 방(타일 id, 상위 방은 "+", 순서 — C.610 런 로그). 옛 중간 저장엔 없다 */
+  /** 이벤트 칸에서 나온 특수 방(타일 id, 상위 방은 "-plus", 순서 — C.610 런 로그). 옛 중간 저장엔 없다 */
   rooms?: string[];
+  /** 밟은 보급 칸 수 (튜토리얼 미로 — C.610). 옛 중간 저장엔 없다 */
+  supplies?: number;
 }
 
 export interface WandererMeet {
@@ -640,7 +642,8 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
   if (episode) for (const [cell, id] of Object.entries(episode.road)) exp.slots[Number(cell)] = id;
   planLap(exp);
   // 갈래 지도 (GDD 6-17, C.593): 일반 모험만 — 바퀴 길(떠돌이 칸·자유 보스 굴림)을 쓰지 않는다
-  if (setup.branch && !setup.story && !setup.tutorial && !setup.raid) {
+  // 튜토리얼 원정은 고정 던전(튜토리얼 미로, GDD 13-2 v6.313 — C.610)이 주어질 때만 미로
+  if (setup.branch && !setup.story && !setup.raid && (!setup.tutorial || (typeof setup.branch === 'object' && !!setup.branch.dungeon))) {
     exp.maxLaps = 1;
     exp.wildCells = [];
     const o = typeof setup.branch === 'object' ? setup.branch : {};
@@ -674,6 +677,11 @@ export function branchMapOf(exp: Pick<ExpeditionState, 'branch' | 'groundId'>): 
   let m = branchCache.get(key);
   if (!m) {
     const d = b.dungeon ? getMazeDungeon(b.dungeon) : null;
+    if (d?.layout) {
+      // 손으로 짠 길 (튜토리얼 미로 — C.610)
+      branchCache.set(key, d.layout);
+      return d.layout;
+    }
     const spec = d ? d.spec : groundMazeSpec(exp.groundId);
     // 작은 던전(칸이 모자라 강적·휴식을 못 넣는 크기)은 '어느 길이든 강적·휴식' 규칙을 뺀다
     const rules = spec.width * spec.height < BALANCE.provisional.maze.minPerPathFromCells ? mazeRules({ minPerPath: {} }) : mazeRules();
@@ -807,6 +815,10 @@ function enterMazeCell(exp: ExpeditionState, id: string, meet?: WandererMeetCtx)
       exp.eventPending = makeEvent(exp.varRng, 'event-treasure', cell, exp);
       exp.phase = 'event';
       return { kind: 'event', cell, event: 'treasure' };
+    case 'supply':
+      // 보급 칸 (튜토리얼 미로 — GDD 13-2 v6.313, C.610): 던전 데이터 supply 를 줍는다 — 정산 때 가방으로(이미 가졌으면 안 줌, recordExpedition)
+      b.supplies = (b.supplies ?? 0) + 1;
+      return { kind: 'supply', cell };
     case 'checkpoint':
       // 체크포인트 (GDD 6-17 ⑪): 귀환/계속 창 — 귀환하면 고정 던전은 다음에 여기서 이어 간다(세이브 mazeMemory)
       exp.phase = 'nest-choice';
@@ -1054,6 +1066,7 @@ export type StepEvent =
   | { kind: 'battle'; cell: number; battle: PendingBattle }
   | { kind: 'rest'; cell: number }
   | { kind: 'checkpoint'; cell: number }
+  | { kind: 'supply'; cell: number }
   | { kind: 'event'; cell: number; event: string }
   | { kind: 'lap-complete'; lap: number; rewardTile: string | null; petTile?: string | null; petFound?: string | null }
   | { kind: 'ended'; outcome: 'returned' | 'defeated'; reason: EndReason };
@@ -1440,7 +1453,8 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
   }
   // 먹이 전리품 (GDD 23-1): 일반 50% 1개, 강적 확정 1개 + 30% 1개 더. 시너지·변이·상위 타일·함정 배율은 굴림 횟수로 (GDD 25-5)
   // 모험 먹이 배율 (GDD 4-5 v6.232, C.555 — provisional expedition.foodRate): 일반·강적 확률 모두에 곱한다(강적 '확정'도 확률로). 바퀴당 개수 상한 없음
-  for (const food of rollBattleFoodMult(exp.lootRng, elite, getGround(exp.groundId).food, mods.rewardMult * mods.foodMult * (1 + sortieMods(exp.sortie).drop), mods.foodChanceBonus, foodRate())) exp.foodLoot.push({ food, lap: exp.lap }); // 출정품 드롭 (241-D 5)
+  // 튜토리얼 원정은 먹이 드롭 없음 (GDD 5-8 v6.317, C.610 — 먹이 안내 때 가방 먹이 = 첫 끼니뿐)
+  if (!exp.tutorial) for (const food of rollBattleFoodMult(exp.lootRng, elite, getGround(exp.groundId).food, mods.rewardMult * mods.foodMult * (1 + sortieMods(exp.sortie).drop), mods.foodChanceBonus, foodRate())) exp.foodLoot.push({ food, lap: exp.lap }); // 출정품 드롭 (241-D 5)
   // 골드 (C.57): 일반·강적 바탕값 × 보상·골드 배율
   const gold = Math.round((elite ? GX.elite : GX.normal) * mods.rewardMult * mods.goldMult * petGoldMult(exp));
   if (gold > 0) (exp.goldLoot ??= []).push({ amount: gold, lap: exp.lap });
@@ -2229,6 +2243,7 @@ export function mapRecordOf(exp: Pick<ExpeditionState, 'branch' | 'groundId' | '
   const atCp = exp.phase === 'ended' && exp.endReason === 'returned' && m?.cells[b.at]?.kind === 'checkpoint';
   return {
     seed: b.seed, visited: [...b.visited], auto: b.auto, autoPicks: b.autoPicks, picked: [...b.picked], cards: [...b.cards], rooms: [...(b.rooms ?? [])],
+    ...(b.supplies ? { supplies: b.supplies } : {}),
     ...(b.dungeon ? { dungeon: b.dungeon } : {}), ...(atCp ? { checkpoint: b.at } : {}),
   };
 }

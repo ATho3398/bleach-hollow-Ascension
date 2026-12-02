@@ -17,6 +17,7 @@ export const CELL_LOOK: Readonly<Record<MazeKind, { icon: string | null; name: s
   rest: { icon: 'campfire', name: '휴식', css: 'rest' },
   treasure: { icon: 'box', name: '보물', css: 'treasure' },
   checkpoint: { icon: 'save', name: '체크포인트', css: 'checkpoint' },
+  supply: { icon: 'gift', name: '보급', css: 'supply' },
   boss: { icon: 'boss', name: '보스', css: 'boss' },
   exit: { icon: 'door', name: '출구', css: 'exit' },
 };

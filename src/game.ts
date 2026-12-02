@@ -76,6 +76,7 @@ import { BATTLE_ITEM_IDS, CONSUMABLE_IDS } from './inventory';
 import { MATERIAL_IDS } from './data/materials';
 import { EV_ITEM_IDS, rollEvBook } from './engine/evItems';
 import { rollTileDraw, storeConsumable } from './shop';
+import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
 export const SAVE_FORMAT_VERSION = 108; // C.609 (GDD 6-17 v6.311~ 사각 미로, 사용자 2026-12-01·02): 트랙 칸 mazeMemory(고정 던전 → 간 칸·체크포인트) · 원정 중간 저장 branch 새 모양(지금 칸 'x,y'·카드·던전·기억 칸) · 런 로그 map.cards·dungeon·checkpoint(선택). 107 → 108 변환 SAVE_MIGRATIONS[107](mazeMemory {} · 진행 중 옛 갈래 지도 원정 = 귀환 정산)
@@ -567,6 +568,8 @@ export function isFullyFed(nest: Pick<NestState, 'hunger'>): boolean {
 export interface TutorialGrant {
   goal: TutorialGoalDef;
   food: [FoodId, number][];
+  /** 골드 (C.610 — 튜토리얼 중 채워지는 목표의 먹이 보상 대신) */
+  gold?: number;
   /** 영옥 (GDD 25-9: 목표마다 +1) */
   jade: number;
 }
@@ -582,10 +585,12 @@ export function claimTutorialGoals(save: SaveData, nowMs: number = Date.now(), d
     claims.push({ goalId: goal.id, at: nowMs });
     const food: [FoodId, number][] = [];
     for (const [id, n] of Object.entries(goal.reward.food ?? {}) as [FoodId, number][]) food.push([id, addFood(save.shared.food, id, n)]);
+    const gold = goal.reward.gold ?? 0;
+    save.shared.tradeCoins += gold;
     // 영옥 (GDD 25-9): 목표 하나마다 +1 (기존 보상은 그대로)
     const jade = BALANCE.shop.tutorialJade;
     save.shared.jade += jade;
-    return { goal, food, jade };
+    return { goal, food, jade, ...(gold > 0 ? { gold } : {}) };
   });
 }
 
@@ -1472,6 +1477,27 @@ export function spendBranchTiles(save: Pick<SaveData, 'tiles'>, exp: Pick<Expedi
   return used;
 }
 
+/** 보급 칸 정산 (튜토리얼 미로 — GDD 13-2 v6.313, C.610): 밟은 보급 칸이 있으면 던전 데이터 supply 를 가방으로. 물건·먹이마다 이미 그 개수만큼 가졌으면 안 준다
+ *  (사용자 "어느길로 가도 그 튜토리얼에서 쓰이는 먹이랑 구급상자 있잖아. 그거 줘" — 13-5 회복 안내 지급은 이미 가졌으면 건너뜀). 준 것을 돌려준다 */
+export function grantMazeSupplies(save: SaveData, map: { dungeon?: string; supplies?: number } | undefined): { items: [string, number][]; food: [FoodId, number][] } {
+  const out = { items: [] as [string, number][], food: [] as [FoodId, number][] };
+  if (!map?.dungeon || !map.supplies) return out;
+  const sup = getMazeDungeon(map.dungeon)?.supply;
+  if (!sup) return out;
+  for (const [id, n] of Object.entries(sup.items)) {
+    const add = n - (save.shared.items[id] ?? 0);
+    if (add > 0) {
+      storeConsumable(save, id, add);
+      out.items.push([id, add]);
+    }
+  }
+  for (const [id, n] of Object.entries(sup.food) as [FoodId, number][]) {
+    const add = n - (save.shared.food[id] ?? 0);
+    if (add > 0) out.food.push([id, addFood(save.shared.food, id, add)]);
+  }
+  return out;
+}
+
 /** 끝난 원정을 세이브에 반영: 전투 기록·런 기록, 보존된 타일을 보유에 더함, 둥지 상태 갱신.
  *  진화 타이밍(걸음 수)에 닿았으면 둥지에 돌아온 그 순간 상태로 자동 진화한다 (GDD 20-5 v4.1, 패배로 돌아와도). 진화했으면 그 결과를 돌려준다(화면이 연출).
  *  opts.holdEvolution 이고 물어도 되는 때면(GDD 8-5) 진화하지 않고 null — evolutionChoicePending 이 true 가 된다 */
@@ -1481,6 +1507,7 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
   log.runs.push({ ...buildRunRecord(exp), gender: save.gender, ...(save.name ? { name: save.name } : {}) });
   // 고정 던전 기억 (GDD 6-17 ⑫·⑪, C.609): 간 칸 · 체크포인트에서 귀환했으면 거기서 이어 감
   rememberMaze(save, log.runs[log.runs.length - 1]!.map);
+  grantMazeSupplies(save, log.runs[log.runs.length - 1]!.map); // 보급 칸 (튜토리얼 미로 — C.610)
   // 적 도감 (GDD 200장 3·4): 치른 전투마다 만남 +1, 이겼으면 잡은 수 +1 (일반·강적·보스 모두). 처음 만난 곳 = 이 원정의 사냥터
   for (const b of exp.battles) noteEnemyBattle((save.enemyDex ??= {}), b.enemyId, b.won, whereGround(exp.groundId), nowMs);
   for (const a of exp.absorbRecords) noteEnemyAbsorb(save.enemyDex, a.enemyId, absorbModeOf(a), nowMs); // 흡수 종류별 횟수 (200장 9)

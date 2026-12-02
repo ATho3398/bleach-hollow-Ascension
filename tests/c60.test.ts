@@ -140,17 +140,14 @@ describe('골드 탭: 산 즉시 쓰기·상한·잠김', () => {
     expect(useRerollTicket(s)).toBe(true);
     expect(s.shared.rerollTickets).toBe(2);
   });
-  it('배치 칸: 400 → 800, 최대 +2, 원정 배치 8 → 9 → 10 (확인 창 품목)', () => {
+  it('배치 칸: 판매 중지 (C.610 — GDD 6-17 v6.314 미로엔 길 배치판이 없다. 옛: 400 → 800, 최대 +2, 원정 배치 8 → 9 → 10)', () => {
     const s = rich();
     s.shared.unlocks.tiles = 0; // GDD 243장 2: 배치 칸은 타일 해금 뒤
-    expect(row(s, 'deck-slot')).toMatchObject({ price: 400, confirm: true });
+    expect(row(s, 'deck-slot')).toBeUndefined();
     expect(row(s, 'food-snack')!.confirm).toBe(false); // C.591 (옛 food-basic)
-    buyShopItem(s, H, 'deck-slot');
-    expect([placementLimitOf(s), row(s, 'deck-slot')!.price]).toEqual([9, 800]);
-    buyShopItem(s, H, 'deck-slot');
+    expect(placementLimitOf(s)).toBe(8);
+    s.shared.deckSlots = 2; // 이미 산 칸은 세이브에 그대로
     expect(placementLimitOf(s)).toBe(10);
-    expect(row(s, 'deck-slot')).toMatchObject({ price: null, canBuy: false });
-    expect(s.shared.tradeCoins).toBe(5000 - 1200);
     for (const id of Object.keys(BALANCE.provisional.expedition.referenceCollection)) s.tiles.collection[id] = 3; // C.120: 새 세이브는 0장이라 기준 21장 종류로
     expect(sanitizeDeck({ ...s.tiles, deck: [] }, 'hollow', placementLimitOf(s)).length).toBe(10);
   });
