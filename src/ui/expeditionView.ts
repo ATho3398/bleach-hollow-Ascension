@@ -55,6 +55,7 @@ import { onScreenBack } from './bha/screenBack';
 import { showToast } from './bha/nest';
 import { coverTutorials, registerLayer } from './bha/overlayHost';
 import { keepOldIcons } from './bha/iconMap';
+import { showGuide } from './guideView';
 
 const WALK_ART_BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 
@@ -106,6 +107,8 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
   let held = false;
   let dead = false;
   let away = false;
+  /** 튜토리얼 갈림길 안내를 이 화면에서 이미 띄웠다 (C.617 — 저장 상태 없음, 흡수 안내 first-absorb 와 같은 방식) */
+  let junctionGuided = false;
   // 다음 할 일(한 칸 이동·전투 진입·휴식 끝)은 시계가 들고 있다: 일시정지·도움말은 남은 시간만 다시 셈하고 할 일을 지우지 않는다 (19-1)
   const clock = createExpClock({ speed: () => speed, blocked: () => paused || held || dead || away || isAppAway() }); // 앱 이탈도 멈춤 (GDD 119장 2)
   const stepMs = EX.secondsPerTile * 1000;
@@ -647,6 +650,11 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       const parts = junctionSheet();
       if (steady) parts[1]!.classList.add('is-steady');
       sheetBox.replaceChildren(...parts);
+      // 튜토리얼 갈림길 안내 (GDD 13-2 v6.333, C.617): 갈림길 카드가 처음 뜰 때 안내 카드 1장(다른 튜토리얼 카드와 같은 틀 · 갈림길이라 시계는 이미 멈춤) — 닫으면 카드를 고른다
+      if (exp.tutorial && !junctionGuided) {
+        junctionGuided = true;
+        showGuide(faction, 'first-junction', { pauseLabel: '안내 중' });
+      }
     }
     else {
       sheetBox.replaceChildren();
@@ -873,7 +881,8 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const winHead = el('div', 'bha-win-head');
     winHead.append(title, helpBtn);
     const info = el('div', 'bha-win-body bha-sheet__scroll');
-    info.append(el('p', 'bha-sheet__body', eventHint(ev.event)));
+    // 던전에 정해 둔 보물(튜토리얼 — C.617)은 무작위 설명 줄('희귀 음식 또는 골드') 없이 내용 줄만
+    if (!ev.treasure?.supply) info.append(el('p', 'bha-sheet__body', eventHint(ev.event)));
     const choices = el('div', 'bha-event__choices');
     const act = (choice: number | null) => {
       const r = resolveEvent(exp, choice);
@@ -912,7 +921,9 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       leave = button({ label: '바치지 않는다', icon: 'i-close', variant: 'ghost', onClick: () => act(null) });
     } else if (ev.event === 'treasure') {
       const t = ev.treasure ?? {};
-      info.append(el('p', 'bha-sheet__body bha-event__loot', t.food ? `${faction.foodNames[t.food]} 1개` : `${TRADE_CURRENCY_NAME} ${t.gold ?? 0}`));
+      // 던전에 정해 둔 보물(튜토리얼 미로 구급상자·첫 끼니 — GDD 13-2 v6.333, C.617): 같은 보물 창에 '이름 n개'를 줄줄이
+      const sup = t.supply ? [...Object.entries(t.supply.items).map(([id, n]) => `${consumableName(id)} ${n}개`), ...Object.entries(t.supply.food).map(([id, n]) => `${faction.foodNames[id as keyof typeof faction.foodNames] ?? id} ${n}개`)].join(' · ') : '';
+      info.append(el('p', 'bha-sheet__body bha-event__loot', sup || (t.food ? `${faction.foodNames[t.food]} 1개` : `${TRADE_CURRENCY_NAME} ${t.gold ?? 0}`)));
       choices.append(button({ label: '챙긴다', icon: 'i-check', variant: 'primary', onClick: () => act(null) }));
     } else if (ev.event === 'trap') {
       choices.append(button({ label: '각오하고 지나간다', icon: 'i-warn', variant: 'danger', onClick: () => act(null) }));

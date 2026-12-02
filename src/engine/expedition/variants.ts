@@ -145,8 +145,8 @@ export interface EventPending {
   cell: number;
   event: TileEvent;
   offers?: MerchantOffer[];
-  /** 보물: 먹이 하나 또는 골드 */
-  treasure?: { food?: FoodId; gold?: number };
+  /** 보물: 먹이 하나 또는 골드 · supply = 던전에 정해 둔 보물 내용(튜토리얼 미로 구급상자·첫 끼니 — GDD 13-2 v6.333, C.617). 정산 때 가방으로(이미 가졌으면 안 줌) */
+  treasure?: { food?: FoodId; gold?: number; supply?: { items: Record<string, number>; food: Record<string, number> } };
   /** 제단: 위력을 올릴 수 있는 장착 특성 */
   traits?: string[];
 }

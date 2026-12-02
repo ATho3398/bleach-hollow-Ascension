@@ -1,0 +1,43 @@
+{
+  "shots": [
+    "01-junction-guide.png",
+    "02-junction-cards.png",
+    "03-treasure-room.png"
+  ],
+  "errors": [],
+  "checks": {
+    "seed": {
+      "at": "3,1",
+      "cards": 2
+    },
+    "guide": {
+      "text": "1 / 1건너뛰기알겠어요갈림길갈림길이 나올 때가 있다.어느 길로 가는지에 따라 나오는 타일이 달라진다.선택해 보자.",
+      "cards": 2,
+      "steps": 2
+    },
+    "afterGuide": {
+      "guide": false,
+      "cards": 2,
+      "steps": 2
+    },
+    "treasure": {
+      "loot": "구급상자 1개 · 첫 끼니 1개",
+      "cell": "3,0",
+      "pending": {
+        "supply": {
+          "items": {
+            "med-cure": 1
+          },
+          "food": {
+            "tutorial": 1
+          }
+        }
+      }
+    },
+    "afterTake": {
+      "supplies": 1,
+      "msg": "보물을 챙겼다",
+      "phase": "moving"
+    }
+  }
+}

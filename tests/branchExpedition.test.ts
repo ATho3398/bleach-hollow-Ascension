@@ -7,7 +7,7 @@ import { getMazeDungeon } from '../src/data/maze';
 import {
   abortExpedition, advance, botBranchPick, branchChoices, branchMapOf, buildRunRecord, canAbort, chooseContinue, chooseRelease, chooseReturn, createExpedition,
   enterBranchNode, finishBattle, finishRest, lapItemUsed, markLapItem, mazeChoices, mazeHint, pickBranchTiles, playExpedition, restoreExpedition, serializeExpedition,
-  setBranchAuto, startBattle, type ExpeditionState,
+  resolveEvent, setBranchAuto, startBattle, type ExpeditionState,
 } from '../src/engine/expedition';
 import { SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, migrateSave, newSaveData, rememberMaze, sanitizeMazeMemory } from '../src/game';
 
@@ -337,7 +337,8 @@ describe('타일 = 소모품 · 특수 방 (GDD 6-17 v6.314, C.611)', () => {
 
 describe('튜토리얼 미로 (GDD 13-2 v6.313 · 5-8 v6.317, C.611)', () => {
   const tut = (seed: number) => createExpedition({ factionId: 'hollow', seed, hunger: 10, condition: 100, deck: [], tutorial: true, branch: { dungeon: 'tutorial' } });
-  it('튜토리얼 + 튜토리얼 던전 = 손으로 짠 미로 · 갈림길 카드 2장 · 어느 쪽이든 보급 칸 → 각본 전투 → 튜토리얼 흡수로 끝', () => {
+  // 갈림길 바로 다음 칸 = 보물 방 (GDD 13-2 v6.333, C.617 — 옛 보급 칸 C.611): 같은 보물 창, 내용 = 던전 supply(구급상자 1·첫 끼니 1)
+  it('튜토리얼 + 튜토리얼 던전 = 손으로 짠 미로 · 갈림길 카드 2장 · 어느 쪽이든 바로 다음 칸 보물 방 → 각본 전투 → 튜토리얼 흡수로 끝', () => {
     for (const pick of [0, 1]) {
       const e = tut(3 + pick);
       const m = branchMapOf(e)!;
@@ -346,10 +347,16 @@ describe('튜토리얼 미로 (GDD 13-2 v6.313 · 5-8 v6.317, C.611)', () => {
       toJunctionNoBattle(e);
       const ch = branchChoices(e);
       expect(ch).toHaveLength(2);
-      enterBranchNode(e, ch[pick]!);
+      const ev = enterBranchNode(e, ch[pick]!);
+      expect(ev).toMatchObject({ kind: 'event', event: 'treasure' }); // 갈림길 바로 다음 칸
+      expect(m.cells[e.branch!.at]!.kind).toBe('treasure');
+      expect(e.eventPending?.treasure).toEqual({ supply: { items: { 'med-cure': 1 }, food: { tutorial: 1 } } });
+      expect(e.branch!.supplies ?? 0).toBe(0); // 챙기기 전
+      expect(resolveEvent(e, null)).toMatchObject({ ok: true, text: '보물을 챙겼다' });
+      expect(e.branch!.supplies).toBe(1);
       for (let g = 0; g < 20 && e.phase === 'moving'; g++) advance(e);
       expect(e.phase).toBe('battle');
-      expect(e.branch!.supplies).toBe(1);
+      expect(Object.values(m.cells).some((c) => c.kind === 'supply')).toBe(false); // 옛 보급 칸 없음
       winBattle(e);
       expect(e.phase).toBe('ended');
       expect(e.endReason).toBe('tutorial-clear');
