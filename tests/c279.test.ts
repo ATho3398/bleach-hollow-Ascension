@@ -65,9 +65,9 @@ describe('182-1 화면 이동을 시키는 안내는 그 화면에 닿으면 넘
   it("'가방을 열어 보자' = 가방이 열리면 [다음] 없이 다음 카드(가방 안 구급상자 옆)", () => {
     expect(app).toContain("act: { selector: '.bha-prop--chest', autoFinish: true, done: () => nav.top?.id === 'chest' },");
   });
-  it('첫 모험(월드맵 → 모험)·먹이 주기도 저절로 넘어간다', () => {
+  it('첫 모험(월드맵 → 모험)은 저절로 넘어간다 · 먹이 주기는 결과 카드 \'배가 든든해졌다.\' [다음] (C.624 GDD 13-5 v6.335)', () => {
     expect(app).toMatch(/act: \{ selector: go, autoFinish: true/);
-    expect(app).toMatch(/\.bha-homedock__food\[data-food="\$\{TR\.food\}"\]`, autoFinish: true/);
+    expect(app).toMatch(/\.bha-homedock__food\[data-food="\$\{TR\.food\}"\]`, done: /);
   });
 });
 
