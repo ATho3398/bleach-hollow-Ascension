@@ -184,9 +184,9 @@ describe('기척 힌트 (갈래 카드)', () => {
       expect(towardGoal(m, c.id, to)).toBe(Math.abs(t.x - g.x) + Math.abs(t.y - g.y) < Math.abs(c.x - g.x) + Math.abs(c.y - g.y));
     }
   });
-  it('힌트 4종(강적·전투 많음·보물·휴식) · 문구 = data/maze/hints.json 같은 뜻 2개 이상 · 두 종족 같은 말투 · 힌트 없으면 줄 없음', () => {
+  it('힌트 4종(강적·전투 많음·보물·휴식) · 문구 = data/maze/hints.json 사용자 승인 문구(C.608 — 옛 같은 뜻 3줄 중 2줄은 지음 문구라 뺌) · 두 종족 같은 말투 · 힌트 없으면 줄 없음', () => {
     expect([...MAZE_HINTS]).toEqual(['elite', 'battles', 'treasure', 'rest']);
-    for (const k of MAZE_HINTS) expect(MAZE_HINT_TEXT[k].length).toBeGreaterThanOrEqual(2);
+    expect(MAZE_HINT_TEXT).toEqual({ elite: ['숨이 막힐 듯한 영압이 눌러온다.'], battles: ['피 냄새가 짙다.'], treasure: ['어딘가 희미하게 반짝인다.'], rest: ['바람이 따뜻하다.'] });
     expect(mazeHintText({ kind: null, variant: 3 })).toBeNull();
     expect(mazeHintText({ kind: 'rest', variant: 4 })).toBe(MAZE_HINT_TEXT.rest[4 % MAZE_HINT_TEXT.rest.length]);
     let none = 0;
