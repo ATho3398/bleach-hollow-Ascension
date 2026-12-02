@@ -2553,3 +2553,11 @@ BALANCE → 199(provisional `combat.motion.windupStretchMax` 2 · `combat.startB
   - ④ 수치(balance.ts)·세이브 형식 변경 없음.
 - **시험**: 새 `tests/c629.test.ts` 9건 — 결과 칸 순수 함수 · 튜토리얼 보물 방 칸·[확인] 뒤 걷기 · 조우·평타·흔들림·hit-spark·열림 · 바둑판·상세·자동 닫힘 · 가방 상세 재사용 · 같은 아이콘 · 토큰만. `c617` 시험 한 줄은 새 연출 기준으로, `c348-size`(적 칸 키 하나 규칙)는 적이 아닌 물건 예외에 상자를 더했다(휴식 장소와 같이).
 - 캡처 `docs/captures/c629/`(1배, `scripts/c629-proof.cjs`): 01 상자 조우(멈춤) · 02 때림 → 열림 · 03 결과 바둑판(구급상자·첫 끼니) · 04 칸 눌러 상세.
+
+## C.630 — 지금 로그인한 계정 표시 · 권한 거부 때 서버 규칙 판 알아보기 (GDD 16-4 v6.354, S-23, 코딩365)
+세이브 형식·BALANCE 그대로. 사용자 캡처('클라우드 저장에 실패했다: 권한 없음(규칙 확인) · permission-denied')는 C.626 전 빌드 문구 — 원인은 C.626 과 같이 콘솔 규칙이 옛 판.
+- **계정 표시**: 로그인 줄 = '로그인한 계정: Google · 이름 (aaa@gmail.com). …' / '이메일 · aaa@b.com' / 게스트는 그대로 '게스트로 로그인했다…'. 로그아웃·계정 바꾸기 확인 창 첫 줄에도 같은 표시. `CloudUser.provider`(google·email·guest) = SDK `providerData`(Google 이 붙어 있으면 Google, password = 이메일, 익명 = 게스트) — `providerOf`, 이메일이 비면 providerData 의 이메일. 로그인 기억(`bha-cloud`)에도 둔다(옛 기억엔 없음 → 이름·이메일만). 콘솔 로그는 그대로 uid·이메일 없음.
+- **규칙 판 알아보기**: 읽기·올리기가 permission-denied 면 `backend.probeRules(uid)` = 슬롯 원문 문서(users/{uid}/slots/1) 읽기 하나. 새 규칙은 본인이면 (없는 문서라도) 읽힘 → current, 옛 규칙은 하위 경로 규칙이 없어 거절 → outdated. `CloudError.rules` 에 남기고 문구: outdated '거절됨 — 서버 보안 규칙이 옛 판이다(슬롯 문서 읽기도 거절). Firebase 콘솔 > Firestore Database > 규칙에 새 firestore.rules 를 붙여 넣고 [게시]해야 함' · current '서버 규칙은 새 판인데 이 계정의 쓰기가 막혔다(로그인 계정을 확인)' · 모름 '거절됨 — 서버 보안 규칙이 이 버전과 맞지 않는다(…다시 게시해야 함)'.
+- **실제 규칙 점검**(`npm run cloud:emulator-check`, 에뮬레이터 안에서): 새 규칙 13/13(C.626 10개 + 게스트 provider=guest · 이메일 provider=email·주소 · probeRules=current), 옛 규칙 2/2(올리기 permission-denied · probeRules=outdated). 실행 = `firebase emulators:exec --only auth,firestore "npm run cloud:emulator-check"`(옛 규칙은 `CHECK_EXPECT=old`) — 자바 필요, CI 밖.
+- 가짜 클라우드: 사용자에 provider, fail=permission-denied 면 probeRules=outdated.
+- 시험: `tests/c630.test.ts`(providerOf·계정 한 줄·로그인 줄·기억·규칙 판 문구 3종·올리기 거부 → 규칙 판 기록 3종), c383 기대값. 캡처 `docs/captures/c630/`(1배, 가짜 클라우드) 01 로그인 줄(계정 + 옛 판 문구) · 02 로그아웃 확인 창(계정).

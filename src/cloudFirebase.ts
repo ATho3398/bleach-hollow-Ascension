@@ -10,7 +10,7 @@
 //     auth/popup-blocked → ① 로 넘어가 실패. 수리 = 팝업만 쓰고(리다이렉트 폐기), SDK 는 로그인 창이 보일 때 미리 받는다(CloudSync.warm — 모바일에서는 getAuth 가 인증 iframe 도 미리 띄운다).
 //     그래도 막히면 '팝업이 막혔다. 한 번 더 누른다' — 두 번째 누름은 SDK 가 있어 바로 열린다.
 import type { ActiveDevice, CloudAccountMeta, CloudBackend, CloudRead, CloudSlotDoc, CloudUser, LinkResult } from './cloudSave';
-import { classifyUserDoc, sanitizeActive, sanitizeSlotDoc } from './cloudSave';
+import { classifyUserDoc, providerOf, sanitizeActive, sanitizeSlotDoc } from './cloudSave';
 import { CLOUD_COLLECTION, DEVICE_COLLECTION, FIREBASE_CONFIG, SLOT_SUBCOLLECTION } from './config/firebase';
 
 /** 연동하려는 계정이 이미 있을 때(credential-already-in-use·email-already-in-use) — 임시 앱으로 그 계정에 로그인해 세이브 유무만 본다 */
@@ -43,8 +43,13 @@ export async function loadFirebaseBackend(config: Record<string, string> = FIREB
   const ref = (uid: string) => fsMod.doc(db, CLOUD_COLLECTION, uid);
   const slotRef = (uid: string, slot: number) => fsMod.doc(db, CLOUD_COLLECTION, uid, SLOT_SUBCOLLECTION, String(slot));
   const devRef = (uid: string) => fsMod.doc(db, DEVICE_COLLECTION, uid);
-  type U = { uid: string; displayName: string | null; email: string | null; isAnonymous: boolean };
-  const toUser = (u: U | null): CloudUser | null => (u ? { uid: u.uid, name: u.displayName, email: u.email, anonymous: u.isAnonymous } : null);
+  type U = { uid: string; displayName: string | null; email: string | null; isAnonymous: boolean; providerData: readonly { providerId: string; email?: string | null }[] };
+  const toUser = (u: U | null): CloudUser | null => {
+    if (!u) return null;
+    const provider = providerOf(u.providerData.map((p) => p.providerId), u.isAnonymous);
+    const email = u.email ?? u.providerData.find((p) => p.email)?.email ?? null;
+    return { uid: u.uid, name: u.displayName, email, anonymous: u.isAnonymous, ...(provider ? { provider } : {}) };
+  };
   // 옛 빌드(C.323)가 리다이렉트로 떠났다 돌아온 경우만 결과를 받아 둔다 (지금은 팝업만 — 실패·결과 없음은 무시, 최종 상태는 onAuthStateChanged)
   try {
     await authMod.getRedirectResult(auth);
@@ -143,5 +148,14 @@ export async function loadFirebaseBackend(config: Record<string, string> = FIREB
         if (snap.metadata.hasPendingWrites || snap.metadata.fromCache) return; // 서버에서 확정된 상태만 — 내 쓰기 전 상태·오프라인 캐시로 판정하지 않는다
         cb(snap.exists() ? sanitizeActive(snap.data()) : null);
       }, () => { /* 규칙 미게시·끊김: 다음 연결 때 readActive 로 판정 */ }),
+    // 규칙 판 알아보기 (권한 거부 때만, 읽기 하나): 새 규칙이면 본인 슬롯 문서는 (없어도) 읽힌다, 옛 규칙은 하위 경로가 없어 거절
+    async probeRules(uid) {
+      try {
+        await fsMod.getDoc(slotRef(uid, 1));
+        return 'current';
+      } catch (e) {
+        return (e as { code?: unknown }).code === 'permission-denied' ? 'outdated' : 'unknown';
+      }
+    },
   };
 }

@@ -89,6 +89,17 @@ export interface CloudUser {
   email: string | null;
   /** 게스트(익명 로그인) — 계정을 연동하면 false */
   anonymous: boolean;
+  /** 로그인 방법 (GDD 16-4 지금 로그인한 계정 표시) — SDK providerData 에서. 모르면 없음(옛 기억) */
+  provider?: CloudProvider;
+}
+
+export type CloudProvider = 'google' | 'email' | 'guest';
+
+/** SDK providerData 의 providerId 목록 → 로그인 방법 (Google 이 붙어 있으면 Google 먼저) */
+export function providerOf(ids: readonly string[], anonymous: boolean): CloudProvider | undefined {
+  if (ids.includes('google.com')) return 'google';
+  if (ids.includes('password')) return 'email';
+  return anonymous ? 'guest' : undefined;
 }
 
 /** devices/{uid} 문서: 이 계정을 마지막으로 켠 기기 (GDD 16-4 한 기기만) */
@@ -125,7 +136,12 @@ export interface CloudBackend {
   readActive(uid: string): Promise<ActiveDevice | null>;
   writeActive(uid: string, d: ActiveDevice): Promise<void>;
   watchActive(uid: string, cb: (d: ActiveDevice | null) => void): () => void;
+  /** 서버 보안 규칙 판 알아보기 (권한 거부 때만): 슬롯 원문 문서(users/{uid}/slots/1) 읽기 — 새 규칙은 본인이면 허용, 옛 규칙(C.615 까지)은 하위 경로가 없어 거절 */
+  probeRules?(uid: string): Promise<CloudRulesProbe>;
 }
+
+/** 규칙 판 알아보기 결과: current = 새 규칙(슬롯 문서 읽힘) · outdated = 옛 규칙(슬롯 문서 읽기도 거절) · unknown = 알 수 없음(연결 등) */
+export type CloudRulesProbe = 'current' | 'outdated' | 'unknown';
 
 /** 로그인 기억(uid·이름·이메일): 있으면 켤 때 SDK 를 바로 불러 자동 로그인을 확인한다 */
 export const CLOUD_PREF_KEY = 'bha-cloud';
@@ -169,6 +185,8 @@ export interface CloudState {
 export interface CloudError {
   code: string;
   stage: 'sdk' | 'auth' | 'read' | 'write' | 'device';
+  /** 권한 거부 때 알아본 서버 규칙 판 (없으면 못 알아봄) */
+  rules?: CloudRulesProbe;
 }
 
 /** 실패 단계 이름 (로그인 줄에 — 캡처만 보고도 어디서 났는지 알게) */
@@ -184,19 +202,25 @@ export function cloudErrorCode(e: unknown): string {
 
 /** 코드별 쉬운 말 (GDD 232장 1) */
 export const CLOUD_ERROR_LABEL: Readonly<Record<string, string>> = {
-  'permission-denied': '권한 없음 — Firebase 콘솔에 새 firestore.rules 를 다시 게시해야 한다',
+  'permission-denied': '거절됨 — 서버 보안 규칙이 이 버전과 맞지 않는다(Firebase 콘솔에서 firestore.rules 를 다시 게시해야 함)',
   'not-found': '데이터베이스 없음',
   'failed-precondition': '데이터베이스 없음',
   unavailable: '연결 불안정',
   'deadline-exceeded': '연결 불안정',
 };
 export const CLOUD_ERROR_SDK_LABEL = '불러오기 실패(앱 다시 열기)';
+/** 권한 거부 + 규칙 판을 알아봤을 때 (GDD 16-4 실패 표시) */
+export const CLOUD_RULES_LABEL: Readonly<Record<Exclude<CloudRulesProbe, 'unknown'>, string>> = {
+  outdated: '거절됨 — 서버 보안 규칙이 옛 판이다(슬롯 문서 읽기도 거절). Firebase 콘솔 > Firestore Database > 규칙에 새 firestore.rules 를 붙여 넣고 [게시]해야 함',
+  current: '거절됨 — 서버 규칙은 새 판인데 이 계정의 쓰기가 막혔다(로그인 계정을 확인)',
+};
 
 /** 설정 '로그인' 줄에 붙는 실패 설명: "권한 없음 — … 다시 게시해야 한다 · permission-denied" · SDK 준비 실패 "불러오기 실패(앱 다시 열기) · TypeError" · 그 밖 "알 수 없음(코드)" */
 export function cloudErrorText(err: CloudError): string {
   if (err.stage === 'sdk') return `${CLOUD_ERROR_SDK_LABEL} · ${err.code}`;
   if (err.stage === 'auth') return `${(AUTH_ERROR_TEXT[err.code] ?? AUTH_ERROR_DEFAULT).replace(/\.$/, '')} · ${err.code}`;
-  const label = CLOUD_ERROR_LABEL[err.code];
+  const rules = err.code === 'permission-denied' && err.rules && err.rules !== 'unknown' ? CLOUD_RULES_LABEL[err.rules] : null;
+  const label = rules ?? CLOUD_ERROR_LABEL[err.code];
   return label ? `${label} · ${err.code}` : `알 수 없음(${err.code})`;
 }
 
@@ -521,7 +545,8 @@ function writeJson(storage: StorageLike, key: string, value: unknown): void {
 export function readCloudPref(storage: StorageLike): CloudUser | null {
   const p = readJson<Partial<CloudUser>>(storage, CLOUD_PREF_KEY);
   return p && typeof p.uid === 'string'
-    ? { uid: p.uid, name: typeof p.name === 'string' ? p.name : null, email: typeof p.email === 'string' ? p.email : null, anonymous: p.anonymous === true }
+    ? { uid: p.uid, name: typeof p.name === 'string' ? p.name : null, email: typeof p.email === 'string' ? p.email : null, anonymous: p.anonymous === true,
+      ...(p.provider === 'google' || p.provider === 'email' || p.provider === 'guest' ? { provider: p.provider } : {}) }
     : null;
 }
 
@@ -1144,6 +1169,7 @@ export class CloudSync {
       this.failed = this.host.online() ? 'error' : 'offline';
       this.emit();
       this.armRetry(() => void this.syncWithServer(fresh));
+      await this.probeRulesAfterDenied(b, u.uid);
       return;
     }
     if (this.user?.uid !== u.uid || this.blockedBy) return;
@@ -1372,7 +1398,24 @@ export class CloudSync {
       this.recordError('write', e);
       this.failed = this.host.online() ? 'error' : 'offline';
       this.armRetry(() => void this.flush());
+      await this.probeRulesAfterDenied(b, u.uid);
     }
+  }
+
+  /** 권한 거부면 서버 규칙 판을 알아봐 로그인 줄 문구를 정확히 (옛 규칙 = 슬롯 문서 읽기도 거절) */
+  private async probeRulesAfterDenied(b: CloudBackend, uid: string): Promise<void> {
+    if (this.lastError?.code !== 'permission-denied' || !b.probeRules) return;
+    const err = this.lastError;
+    let rules: CloudRulesProbe = 'unknown';
+    try {
+      rules = await b.probeRules(uid);
+    } catch {
+      rules = 'unknown';
+    }
+    if (this.lastError !== err || this.user?.uid !== uid) return;
+    this.lastError = { ...err, rules };
+    if (rules !== 'unknown') console.warn(`[클라우드] 서버 규칙 판: ${rules}`);
+    this.emit();
   }
 
   /** 연결이 돌아왔다: 기기 판정 → 서버 판을 모르면 읽어 맞추고, 밀린 것이 있으면 올린다 */
