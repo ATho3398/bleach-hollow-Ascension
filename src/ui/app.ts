@@ -147,7 +147,7 @@ function battleBasis(save: SaveData): { combatFaction: FactionConfig; formId: st
 import { battleItemBrief, battleItemText, useRerollTicket } from '../shop';
 import { withKitRiskName } from '../engine/transcendKit';
 import { pickDialog } from './pickDialog';
-import { applyTestArenaParams, applyTestExpeditionForce, clearTestSlot, newTestSave, openTestHogyoku, testArenaEnemy, testRefillSpecial, testStorage, type FullStorage, type TestArenaChoice, type TestBattleChoice } from '../engine/testMode';
+import { applyTestArenaParams, applyTestExpeditionForce, clearTestSlot, newTestSave, openTestHogyoku, testArenaEnemy, testEvolveTo, testPrepareEvolve, testRefillSpecial, testStorage, type FullStorage, type TestArenaChoice, type TestBattleChoice } from '../engine/testMode';
 import { arenaDialog, practiceArenaSource, testArenaSlot, testArenaSource, type ArenaSource } from './testModeArena';
 import { PRACTICE_DUMMY_ID, practiceArenaEnemy, practiceFlagsOf, practiceFoes } from '../engine/practiceArena';
 import { initTestMode, keyringTestTap, testSpeed } from './testMode';
@@ -2616,15 +2616,24 @@ export function startApp(host: HTMLElement): void {
         persist();
         nestScreen();
       },
-      // 진화 전 그림 (도트 진화 연출이 이 모습으로 시작)
-      artNow: () => evolvedArtOf(roomOf(faction), s),
-      // 다음 진화 (GDD 109장 7): 원정 귀환 때와 같은 진화 연출 → 끝나면 테스트 패널로
-      onEvolved: (fromTier, r, fromArt) => {
+      // 고른 진화체로 진화 (GDD 17절 v6.313, C.607): 귀환 진화와 같은 연출(playEvolveCut — 해방 동작·특수 연출·3번 터치 취소 창) → 끝나면 테스트 패널로.
+      //   귀환 진화(playPendingEvolution)처럼 세이브 사본으로 미리 진화해 연출을 그리고, 애니가 끝나는 순간 진짜 테스트 칸을 진화시킨다. [취소한다] = 진화 안 함(테스트라 배제 목록은 남기지 않음)
+      onEvolveTo: (formId) => {
+        const preview = structuredClone(s);
+        if (!testPrepareEvolve(preview, formId)) return;
+        const fromTier = preview.evolution.tierIndex;
+        const fromArt = evolvedArtOf(roomOf(faction), preview); // 진화 전 모습 (두 단계 위면 바로 아래 단계로 바꾼 몸)
+        const pr = testEvolveTo(preview, formId);
+        if (!pr.ok) return showToast({ eyebrow: '테스트', title: '진화 못 함', meta: pr.reason }, 0, 1600);
+        let done = false;
+        const commit = () => {
+          if (done) return;
+          done = true;
+          testEvolveTo(s, formId);
+          persist();
+        };
         dress(s.wear);
-        const extra = { elements: playerElementsOf(s.evolution), ability: s.evolution.ability, ev: { ...s.evolution.ev }, failLine: isFailLine(s.evolution), look: s.evolution.look ?? null, stats: baseStatsOf(s.evolution, faction.id), ...gainExtra(s.evolution, r.abilityGain, r.abilitySlotsAdded), art: evolvedArtOf(roomOf(faction), s), fromArt }; // 새 진화체 그림 (GDD 241-B 7·246장 1: 바뀐 뒤 모습) · 진화 전 그림
-        open('evolve-cutscene', () => evolutionView(root, faction, fromTier, s.evolution.tierIndex, r.form, () => {
-          nav.pop();
-        }, s.build.slots.length, extra), true);
+        playEvolveCut(faction, preview, fromTier, pr, commit, fromArt, { onCommit: commit, onCancel: () => { done = true; } });
       },
     }, tab);
   }
