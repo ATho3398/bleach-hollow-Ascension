@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 200; // C.611 (GDD 6-17 v6.314 타일 소모품·특수 방 · 5-8 v6.317 튜토리얼 먹이 — provisional): maze.rooms 신설(특수 방 표 base · 가져간 타일 종류별 chance·grade) · maze.bossGoldScale 0.1 → 0.05(특수 방 보물·상인 몫이 늘어 분당 골드) · 튜토리얼 목표 '첫 튜토리얼 끝내기'·'첫 모험에서 돌아오기'·'첫 3체인' 보상 먹이 → 골드 51·34·34(data/tutorials/goals.json)
+export const BALANCE_VERSION = 201; // C.613 (GDD 4·13절 v6.329 사용자 "그거 왜 빈사치료 보상으로 줌? 주지 마"): tutorialRecover.cureFood { snack: 5 } 삭제 — 빈사 치료 보상 = 치료제·회복 물건만(cureReward 그대로). 첫 끼니 뒤 일반 먹이 rewardEach 3 그대로
+// 이전: BALANCE_VERSION = 200; // C.611 (GDD 6-17 v6.314 타일 소모품·특수 방 · 5-8 v6.317 튜토리얼 먹이 — provisional): maze.rooms 신설(특수 방 표 base · 가져간 타일 종류별 chance·grade) · maze.bossGoldScale 0.1 → 0.05(특수 방 보물·상인 몫이 늘어 분당 골드) · 튜토리얼 목표 '첫 튜토리얼 끝내기'·'첫 모험에서 돌아오기'·'첫 3체인' 보상 먹이 → 골드 51·34·34(data/tutorials/goals.json)
 // 이전: BALANCE_VERSION = 199; // C.610 (GDD 7절 v6.320 정정 '바라처럼 준비 → 타격 → 돌아옴' · 시작 블록 띵·띵·띵, 사용자 2026-12-02 — provisional): combat.motion.windupStretchMax 2(짧은 블록 동작의 준비 동작 최대 늘임 — 남는 시간은 타격 자세 멈춤, 엔진 타격 = 늘인 준비 동작 끝) · combat.startBlockGapSeconds 0.25(화면만 — 시작 블록이 하나씩 보이는 간격). 봇 전투·밸런스 수치 그대로(balance:check 회귀 가드 통과)
 // 이전: BALANCE_VERSION = 198; // C.609 (GDD 6-17 사각 미로 2단계 — 원정 연결·화면, 봇 측정 provisional): provisional.branchMap 삭제 → maze 로(picksMax 5·itemCharges 3·bossScale 0.6 그대로 · restHeal 0.35 → 0.5) · maze.size 9×6 → 16×10 · contentChance 0.3 → 0.35 · weights 전투 50→62·이벤트 18→12·강적 10→8·휴식 10→14·보물 12→4 · minPerPathFromCells 12 · bossGoldScale 0.1·bossFoodChance 0.3 신설(미로 목적지 보스 보상 — 판마다 늘 있음)
 // 이전: BALANCE_VERSION = 197; // C.604 (GDD 6-17 v6.311~v6.313 사각 미로 1단계 — 생성 엔진, 마스터안 provisional): provisional.maze 신설(기본 9×6 · 내용 칸 30% · 확률 전투 50·이벤트 18·강적 10·휴식 10·보물 12 · 강적/휴식 4걸음부터 · 곁길 칸 수 × 0.12·최대 7칸 · 큰 길 쏠림 0.2 · 어느 길이든 강적·휴식 ≥ 1 · 재시도 300). 게임 수치 그대로(아직 모험에 안 붙음)
@@ -455,7 +456,7 @@ export const BALANCE = {
     food: {
       // 종류별 보관 상한(옛 cap 9)·넘침 골드(옛 overflowGoldRate 0.2)는 GDD v6.005 에서 삭제 — 먹이는 무제한 보관
       /** 새 게임 시작 지급 (기존 세이브 마이그레이션도 이 값) */
-      start: {} as Record<string, number>, // 새 게임 먹이 없음: 싸구려 간식 5(옛 시작 지급)는 빈사 치료 뒤 tutorialRecover.cureFood (GDD v6.005), 일반 먹이는 첫 끼니 뒤 tutorialRecover.rewardEach (GDD 245장 2)
+      start: {} as Record<string, number>, // 새 게임 먹이 없음: 싸구려 간식 5(옛 시작 지급 → GDD v6.005 빈사 치료 뒤 cureFood)는 C.613 에 삭제(GDD v6.329 사용자 "그거 왜 빈사치료 보상으로 줌? 주지 마"), 일반 먹이는 첫 끼니 뒤 tutorialRecover.rewardEach (GDD 245장 2)
       /** 일반 적을 이기면 이 확률로 1개 (종류 가중치) */
       normalDropChance: 0.5,
       normalTable: { basic: 10, hearty: 10, sushi: 10, fizz: 10, mushroom: 10, roast: 10 } as Record<string, number>, // C.387 (GDD 235장): 일반 6종 같은 비율 (옛 간식 50·고기 35·사냥감 15)
@@ -1152,7 +1153,7 @@ export const BALANCE = {
     tutorialScript: { autoHits: 3, autoHits2: 2, castSeconds: 1.5, leaveHpFraction: 0.12, afterSkillSeconds: 2, spawnGapSeconds: 0.35, chainLength: 3, hurtHoldSeconds: 1, stackHoldSeconds: 1, killSlowSeconds: 1.6, chainHitMaxSeconds: 1.6, libReadySeconds: 0.8, libHoldSeconds: 1.2 },
     // C.562 (GDD 13절 v6.243): 튜토리얼 각본 블록 계열은 종족 설정 tutorial.blockFamily(호로 탄·사신 참) — 옛 C.559 공통 키 blockFamily 'family-c' 삭제
     /** 튜토리얼 원정 뒤 회복 안내 (GDD 123장 5 수정 v5.280, C.199, provisional): 빈사로 복귀 → 구급상자 → (체력 포션 단계·potionTo 는 C.223 삭제, GDD 144장 4) → 온천에서 spaTo 까지(그만큼 온천 시간을 바로 흘림, 배부름 줄어듦) → 먹이 food 1개 = 배부름·체력 가득 */
-    tutorialRecover: { spaTo: 1, food: 'tutorial' as const, rewardEach: 3, cureReward: { 'med-cure': 3, 'med-iv': 3, 'med-energy': 3, 'heal-patch': 3, 'battle-potion': 2, 'heal-salve': 1 } as Record<string, number>, cureFood: { snack: 5 } as Record<string, number> }, // GDD v6.005: 시작 가방 물건 전부(소모품·싸구려 간식) = 빈사 치료 뒤 // GDD 241-B 5: 안내 먹이 = 전용 '첫 끼니'(배부름 가득), 먹인 뒤 보상 = 일반 먹이 6종 각 rewardEach 개 (GDD 245장 2: 1 → 3 — 새 게임 시작 일반 먹이 지급을 이리로 옮김). 온천 spaTo = 체력 가득까지(245장 7 — 옛 0.8)
+    tutorialRecover: { spaTo: 1, food: 'tutorial' as const, rewardEach: 3, cureReward: { 'med-cure': 3, 'med-iv': 3, 'med-energy': 3, 'heal-patch': 3, 'battle-potion': 2, 'heal-salve': 1 } as Record<string, number> }, // GDD v6.005: 시작 가방 물건 전부(소모품·싸구려 간식) = 빈사 치료 뒤 // GDD 241-B 5: 안내 먹이 = 전용 '첫 끼니'(배부름 가득), 먹인 뒤 보상 = 일반 먹이 6종 각 rewardEach 개 (GDD 245장 2: 1 → 3 — 새 게임 시작 일반 먹이 지급을 이리로 옮김). 온천 spaTo = 체력 가득까지(245장 7 — 옛 0.8)
     /** 해금 흐름 (GDD 241-0 사용자 수정 v5.570, C.399, provisional): 진화마다 하나씩 열린다. tierIndex = 어느 트랙이든 그 단계에 닿은 적이 있으면(0 = 1단계), ascended = 해방 클리어(아란칼화/만해 구상화), rebirths = 환생 수. 한 번 열리면 영구(슬롯 공유).
      *  tiles = 지형 타일(2단계 — 옛 '첫 진화' 그대로) · gear = 장비(무기·방어구·신발)·장비 상점 · battleItem = 전투 소모품 칸(2단계 — C.518 사용자 2026-11-22 "전투소모품은 2단겨 ㄱㄱ", 옛 3단계)
      *  · instinct = 본능 수련·rankBattle = 번호 쟁탈전(4단계 — 이번 생에 할 수 있나는 liberation.minTierIndex·rank.unlockTierIndex 가 따로 본다, 같은 값으로 맞춘다) · accessory = 장신구 3칸(해방 클리어) · pet = 펫·sortie = 출정품 칸(첫 환생) */
