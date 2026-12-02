@@ -28,7 +28,7 @@ describe('3 종족 말: 화면 글자는 종족 설정에서', () => {
 describe('6 결과 진화 줄', () => {
   it('성장 요약에 진화체 이름이 없다, 결과 진화 안내는 이름 없는 한 줄', () => {
     expect(growthLines({ newTraits: 1, evolvedTo: '길리안', newTitles: [] }).join(' ')).not.toContain('길리안');
-    expect(EVOLVE_HINT).toContain('몸에 변화가 일어난다');
+    expect(EVOLVE_HINT).toContain('진화한다');
   });
 });
 

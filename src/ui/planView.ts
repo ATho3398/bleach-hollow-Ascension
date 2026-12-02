@@ -119,7 +119,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   const branchPicked: string[] = [...(exp.branch?.picked ?? [])];
   /** 갈래 지도: 가진 타일 칩(종류별 ×n) — 누를 때마다 하나 더 고르기, 다 고른 종류를 다시 누르면 그 종류 빼기. 최대 picksMax */
   const branchPickRow = (): HTMLElement => {
-    const max = BALANCE.provisional.branchMap.picksMax;
+    const max = BALANCE.provisional.maze.picksMax;
     const box = el('div', 'bha-bmappick__box');
     const head = el('p', 'bha-plan__sub bha-plan__line');
     const count = el('b', 'bha-num');

@@ -258,7 +258,7 @@ function eventLine(e: CombatEvent, s: CombatState, labels: BattleLabels, faction
     case 'foe-execute-end':
       return e.ok
         ? { role: 'guard', icon: 'i-guard', text: `처형을 막았다! ${n(e.damage)} 피해 · 적 ${e.stunSeconds}초 스턴(받는 피해 ×${s.params.foeExecute?.stunTakenMult ?? 1})` }
-        : { role: 'cast', icon: 'i-broken', text: '처형당했다…' };
+        : { role: 'cast', icon: 'i-broken', text: '처형당했다.' };
     case 'heavy-hit':
       return e.guarded
         ? { role: 'guard', icon: 'i-guard', text: `강공격을 막았다! ${n(e.damage)} ${catWord(e.cat, factionId)}피해${e.reflected > 0 ? ` · ${n(e.reflected)} 반사` : ''}` }
@@ -2273,7 +2273,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
         window.setTimeout(() => opts.onEnd(s), slow * 1000 + 200);
         return;
       }
-      if (s.status === 'lost') say({ role: 'cast', icon: 'i-broken', text: s.lossReason === 'timeout' ? '시간 제한을 넘겼다…' : s.lossReason === 'executed' ? '처형당했다…' : `${labels.defeatState}…` });
+      if (s.status === 'lost') say({ role: 'cast', icon: 'i-broken', text: s.lossReason === 'timeout' ? '시간 제한을 넘겼다.' : s.lossReason === 'executed' ? '처형당했다.' : `${labels.defeatState}.` });
       endPress();
       if (opts.autoEnd) {
         // 테스트 모드 연속 전투 (C.457): 결과 창 없이 — 적이 사라진 뒤 바로 다음(적 설정 창)

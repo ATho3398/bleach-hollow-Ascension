@@ -1446,14 +1446,21 @@ if (want('laps')) {
   }
 }
 
-// ── 갈래 지도 (GDD 6-17 v6.302, C.597 3단계): 일반 모험 = 지도 한 판(10층 + 보스). 그 단계에 갓 닿은 몸(1단계 = 새 몸)이 권장 ★ 지도를
-//    봇 길 고르기(체력 < 40% 휴식, ≥ 70% 강적 — botBranchPick) · 자동(갈림길 무작위)으로 끝까지 — 지도 클리어·패배·귀환(휴식 칸, 체력 < 50%) 비율,
-//    한 판 시간(걷기 + 전투), 지킨 골드·먹이. 비교 = 같은 몸의 옛 바퀴 원정(4바퀴 귀환 계획, 사람형 봇). 참고 출력 + 가드: 모든 판이 끝남 · 지나온 칸이 이어진 길 ──
+// ── 미로 (GDD 6-17 v6.311~, C.609 — 옛 갈래 지도 C.597 구간 자리): 일반 모험 = 사각 미로 한 판. 그 단계에 갓 닿은 몸(1단계 = 새 몸)이 권장 ★ 미로를
+//    봇 카드 고르기(기척 힌트만 봄 — botBranchPick) · 자동(갈림길 무작위)으로 끝까지 — 클리어·패배·귀환(휴식 칸·체크포인트, 체력 < 50%) 비율,
+//    한 판 시간(걷기 + 전투), 분당 얻은 골드·먹이·붕옥 재료(일반 승리 × 일반 확률 + 강적 승리 × 강적 개수). 비교 = 같은 몸의 바퀴 원정(4바퀴 귀환 계획, 사람형 봇) —
+//    바퀴 1개 시간 = 걸린 시간 ÷ 간 바퀴(끝 바퀴는 칸 비율만큼). 가드(provisional — 사용자 v6.312 '한 판 = 모험 3~4바퀴 도는 시간'):
+//    ① 모든 판이 끝남 · 밟은 칸이 이어진 길 ② 봇 고르기 클리어한 판 시간 = 바퀴 n개, 단계 평균 2.8~4.5 ③ 분당 얻은 골드·붕옥 재료 = 바퀴 원정의 0.6~1.6배
+//    ④ 봇 고르기 패배율 ≤ 같은 몸 바퀴 원정 패배율 + 20%p · 클리어 ≤ 97% (C.597 의 절대 클리어 35~95% 대신 — 2단계 몸은 ★2 바퀴 원정에서도 66% 패배라 미로만의 문제가 아님:
+//    죽는 칸은 대부분 중간 일반 전투, 보스 아님 — C.609 측정).
+//    이렇게 이해했다: '분당'은 얻은 양(패배로 잃기 전) — 패배 확률이 두 방식에서 달라(미로는 휴식·보스 앞까지 이어 가고 바퀴는 바퀴마다 귀환 판단) 지킨 양으로 재면
+//    보상 속도가 아니라 생존율 차이를 잰다. 한 판 시간은 끝까지 간(클리어) 판으로 잰다 ──
 if (want('branch')) {
   const BR = 3;
-  type BrRow = { runs: number; clear: number; lost: number; back: number; secs: number[]; gold: number[]; food: number[]; battles: number[] };
+  const HD = BALANCE.provisional.hogyokuDrops;
+  type BrRow = { runs: number; clear: number; lost: number; back: number; secs: number[]; clearSecs: number[]; laps: number[]; gold: number[]; food: number[]; mats: number[]; battles: number[]; cards: number[] };
   const brRow = (bodies: SaveData[], star: number, tier: number, mode: 'pick' | 'auto' | 'laps'): BrRow => {
-    const row: BrRow = { runs: 0, clear: 0, lost: 0, back: 0, secs: [], gold: [], food: [], battles: [] };
+    const row: BrRow = { runs: 0, clear: 0, lost: 0, back: 0, secs: [], clearSecs: [], laps: [], gold: [], food: [], mats: [], battles: [], cards: [] };
     bodies.forEach((body, bi) => {
       for (let k = 0; k < BR; k++) {
         const save = structuredClone(body);
@@ -1466,39 +1473,63 @@ if (want('branch')) {
           { returnAfterLap: 4, minContinueHp: HUMAN_CONTINUE_HP, absorb: 'absorb', playBattle: (b) => void playCombatHuman(b) },
         );
         row.runs++;
-        if (e.phase !== 'ended') failures.push(`갈래 지도: ${tier + 1}단계 ★${star} ${mode} 판이 끝나지 않음 (${e.phase})`);
+        if (e.phase !== 'ended') failures.push(`미로: ${tier + 1}단계 ★${star} ${mode} 판이 끝나지 않음 (${e.phase})`);
         if (e.branch) {
           const m = branchMapOf(e)!;
           const v = e.branch.visited;
-          if (v.some((id, i) => (i === 0 ? !m.start.includes(id) : !m.nodes[v[i - 1]!]!.next.includes(id)))) failures.push(`갈래 지도: 지나온 칸이 이어진 길이 아님 (${v.join('>')})`);
+          if (v[0] !== m.start || v.some((id, i) => i > 0 && !m.cells[v[i - 1]!]!.next.includes(id))) failures.push(`미로: 밟은 칸이 이어진 길이 아님 (${v.join('>')})`);
+          row.cards.push(e.branch.cards.length);
         }
         if (e.endReason === 'map-clear') row.clear++;
         else if (e.outcome === 'defeated') row.lost++;
         else row.back++;
-        row.secs.push(e.elapsedSeconds + e.battles.reduce((a, b) => a + b.durationSeconds, 0));
+        const sec = e.elapsedSeconds + e.battles.reduce((a, b) => a + b.durationSeconds, 0);
+        row.secs.push(sec);
+        if (e.endReason === 'map-clear') row.clearSecs.push(sec);
+        row.laps.push(e.lapsCompleted + (e.lap > e.lapsCompleted ? e.pos / BALANCE.expedition.loopTiles : 0));
         const sm = summarize(e);
-        row.gold.push(sm.keptGold);
-        row.food.push(sm.keptFood.length);
+        row.gold.push(sm.keptGold + sm.lostGold);
+        row.food.push(sm.keptFood.length + sm.lostFood.length);
+        const won = (c: string) => e.battles.filter((x) => x.won && (c === 'normal' ? x.enemyClass === 'normal' : x.enemyClass === c)).length;
+        row.mats.push(won('normal') * HD.normalChance + won('elite') * HD.eliteCount);
         row.battles.push(e.battles.length);
       }
     });
     return row;
   };
   const pc = (n: number, d: number) => `${((n / Math.max(1, d)) * 100).toFixed(0)}%`.padStart(4);
-  console.log(`\n갈래 지도 (GDD 6-17, hollow, 사람형 봇 · 그 단계에 갓 닿은 몸 × ${BR}판 · 권장 ★): 클리어/패배/귀환 · 한 판 분 · 지킨 골드·먹이 · 전투 수 (비교 = 바퀴 원정 4바퀴 귀환 계획)`);
+  const perMin = (xs: number[], secs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1e-9, secs.reduce((a, b) => a + b, 0) / 60);
+  console.log(`\n미로 (GDD 6-17, hollow, 사람형 봇 · 그 단계에 갓 닿은 몸 × ${BR}판 · 권장 ★ · 기본 ${BALANCE.provisional.maze.size.join('×')}): 클리어/패배/귀환 · 한 판 분(= 바퀴 n개) · 분당 얻은 골드·먹이·붕옥 재료(잃기 전) · 전투·카드 수 (비교 = 바퀴 원정 4바퀴 귀환 계획)`);
   const fresh: SaveData[] = Array.from({ length: CAMPAIGNS }, (_, i) => { const sv = newSaveData('hollow', 777 + i * 31); botTutorialRun(sv, 4242 + i); botDecks.set(sv.tiles, botDeck(sv.tiles, 'hollow')); return sv; });
+  const lapsEqs: number[] = [];
   for (let tier = 0; tier < MAX_DIFFICULTY - 1; tier++) {
     const bodies = tier === 0 ? fresh : (campaignFirstAt[tier] ?? []).filter((b) => !isFailLine(b.evolution));
     if (bodies.length === 0) continue;
     const star = recommendedDifficulty(tier);
+    const laps = brRow(bodies, star, tier, 'laps');
+    const lapSec = laps.secs.reduce((a, b) => a + b, 0) / Math.max(1e-9, laps.laps.reduce((a, b) => a + b, 0));
     for (const mode of ['pick', 'auto', 'laps'] as const) {
-      const r = brRow(bodies, star, tier, mode);
-      const name = { pick: '지도·봇 고르기', auto: '지도·자동   ', laps: '바퀴 원정   ' }[mode];
-      console.log(`  ${tier + 1}단계 ${String(bodies.length).padStart(2)}명 ★${star} ${name} ${mode === 'laps' ? '  -  ' : `클리어 ${pc(r.clear, r.runs)}`} 패배 ${pc(r.lost, r.runs)} 귀환 ${pc(r.back, r.runs)} · ${(avg(r.secs) / 60).toFixed(1)}분 · 골드 ${avg(r.gold).toFixed(0)}(분당 ${(avg(r.gold) / (avg(r.secs) / 60)).toFixed(0)}) · 먹이 ${avg(r.food).toFixed(1)} · 전투 ${avg(r.battles).toFixed(1)}`);
-      // 가드 (C.597, provisional — 이렇게 이해했다: 지도 한 판 ≈ 옛 2바퀴 전투량이라 바퀴 곡선 '2바퀴 40~60%' 근처): 권장 ★ 봇 고르기 지도 클리어 35~95%
-      if (mode === 'pick' && (r.clear / r.runs < 0.35 || r.clear / r.runs > 0.95)) failures.push(`갈래 지도: ${tier + 1}단계 권장 ★${star} 봇 고르기 클리어 ${pc(r.clear, r.runs).trim()} — 35~95% 밖 (branchMap.bossScale·restHeal)`);
+      const r = mode === 'laps' ? laps : brRow(bodies, star, tier, mode);
+      const name = { pick: '미로·봇 고르기', auto: '미로·자동   ', laps: '바퀴 원정   ' }[mode];
+      const min = avg(r.secs) / 60;
+      const gMin = perMin(r.gold, r.secs);
+      const mMin = perMin(r.mats, r.secs);
+      console.log(`  ${tier + 1}단계 ${String(bodies.length).padStart(2)}명 ★${star} ${name} ${mode === 'laps' ? '  -  ' : `클리어 ${pc(r.clear, r.runs)}`} 패배 ${pc(r.lost, r.runs)} 귀환 ${pc(r.back, r.runs)} · ${min.toFixed(1)}분(바퀴 ${(avg(r.secs) / lapSec).toFixed(1)}개) · 분당 골드 ${gMin.toFixed(0)}·먹이 ${perMin(r.food, r.secs).toFixed(2)}·재료 ${mMin.toFixed(2)} · 전투 ${avg(r.battles).toFixed(1)}${mode === 'laps' ? ` · 바퀴 1개 ${(lapSec / 60).toFixed(2)}분` : ` · 카드 ${avg(r.cards).toFixed(1)}`}`);
+      if (mode !== 'pick') continue;
+      const lapsEq = avg(r.clearSecs.length ? r.clearSecs : r.secs) / lapSec;
+      lapsEqs.push(lapsEq);
+      const gRatio = gMin / Math.max(1e-9, perMin(laps.gold, laps.secs));
+      const mRatio = mMin / Math.max(1e-9, perMin(laps.mats, laps.secs));
+      if (gRatio < 0.6 || gRatio > 1.6) failures.push(`미로: ${tier + 1}단계 ★${star} 분당 얻은 골드 바퀴 원정의 ${gRatio.toFixed(2)}배 — 0.6~1.6 밖 (maze.bossGoldScale·weights.treasure)`);
+      if (mRatio < 0.6 || mRatio > 1.6) failures.push(`미로: ${tier + 1}단계 ★${star} 분당 얻은 붕옥 재료 바퀴 원정의 ${mRatio.toFixed(2)}배 — 0.6~1.6 밖`);
+      if (r.lost / r.runs > laps.lost / laps.runs + 0.2) failures.push(`미로: ${tier + 1}단계 권장 ★${star} 봇 고르기 패배 ${pc(r.lost, r.runs).trim()} > 바퀴 원정 ${pc(laps.lost, laps.runs).trim()} + 20%p (maze.restHeal·weights.rest·bossScale)`);
+      if (r.clear / r.runs > 0.97) failures.push(`미로: ${tier + 1}단계 권장 ★${star} 봇 고르기 클리어 ${pc(r.clear, r.runs).trim()} > 97% (너무 쉬움)`);
+      console.log(`    → 봇 고르기: 클리어한 판 = 바퀴 ${lapsEq.toFixed(1)}개 · 분당 얻은 골드 ${gRatio.toFixed(2)}배 · 분당 얻은 재료 ${mRatio.toFixed(2)}배 (바퀴 원정 대비)`);
     }
   }
+  const meanLaps = avg(lapsEqs);
+  console.log(`  한 판 길이(봇 고르기 클리어한 판, 단계 평균) = 바퀴 ${meanLaps.toFixed(1)}개 (목표 3~4, 가드 2.8~4.5)`);
+  if (lapsEqs.length && (meanLaps < 2.8 || meanLaps > 4.5)) failures.push(`미로: 한 판 = 바퀴 ${meanLaps.toFixed(1)}개(단계 평균) — 2.8~4.5 밖 (maze.size·contentChance)`);
 }
 
 // ── 사냥터 (C.53, GDD 24-2 → C.75 32-1 6번): 강도는 난이도로 일원화(모두 ×1). 새로 열린 사냥터는 먹이가 기본 사냥터보다 좋은지만 본다 ──

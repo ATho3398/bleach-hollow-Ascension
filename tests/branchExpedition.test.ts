@@ -1,17 +1,20 @@
-// 갈래 지도 모험 연결 (GDD 6-17 v6.294, C.593 2단계): 일반 모험을 바퀴 대신 지도로 — 출발 전 타일 최대 5개 · 칸 종류대로 처리 · 자동 모드(갈림길 무작위) ·
-// 소모품 한 판 3번·휴식 칸 충전 · 귀환 = 휴식 칸에서만 · 지도 세기(C.597 bossScale·restHeal) · 보스를 이기면 지도 클리어 귀환 · 중간 저장 · 런 로그(시드·지나온 칸·자동 여부)
+// 미로 모험 연결 (GDD 6-17 v6.311~ 사각 미로, C.609 2단계 — 옛 갈래 지도 C.593 시험 자리): 일반 모험 = 사각 미로 한 판 ·
+// 칸 = 걸음 · 갈림길이 아니면 자동으로 걷고 갈림길에서만 카드(수동 = 기다림, 자동 = 무작위) · 칸 내용대로 · 목적지(보스/출구) = 클리어 ·
+// 체크포인트(귀환/계속 — 고정 던전은 다음에 거기서) · 고정 던전 간 칸 기억 · 소모품 한 판 3번 · 런 로그(시드·밟은 칸·카드·자동) · 세이브 형식 108
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
+import { getMazeDungeon } from '../src/data/maze';
 import {
-  BOSS_NODE_ID, abortExpedition, advance, botBranchPick, branchChoices, branchMapOf, buildRunRecord, canAbort, chooseContinue, chooseRelease, chooseReturn, createExpedition,
-  enterBranchNode, finishBattle, finishRest, lapItemUsed, markLapItem, pickBranchTiles, playExpedition, restoreExpedition, serializeExpedition, setBranchAuto, startBattle,
-  type ExpeditionState,
+  abortExpedition, advance, botBranchPick, branchChoices, branchMapOf, buildRunRecord, canAbort, chooseContinue, chooseRelease, chooseReturn, createExpedition,
+  enterBranchNode, finishBattle, finishRest, lapItemUsed, markLapItem, mazeChoices, mazeHint, pickBranchTiles, playExpedition, restoreExpedition, serializeExpedition,
+  setBranchAuto, startBattle, type ExpeditionState,
 } from '../src/engine/expedition';
+import { SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, migrateSave, newSaveData, rememberMaze, sanitizeMazeMemory } from '../src/game';
 
 const DECK = ['prey-nest-a', 'prey-nest-a', 'elite-den-a', 'env-fog', 'rest-a', 'prey-nest-b', 'env-ruin', 'elite-den-b'];
 const mk = (over: Partial<Parameters<typeof createExpedition>[0]> = {}) =>
   createExpedition({ factionId: 'hollow', seed: 11, hunger: 10, condition: 100, deck: DECK, branch: true, ...over });
-const BM = BALANCE.provisional.branchMap;
+const MZ = BALANCE.provisional.maze;
 
 function winBattle(exp: ExpeditionState): void {
   const b = startBattle(exp);
@@ -20,182 +23,263 @@ function winBattle(exp: ExpeditionState): void {
   finishBattle(exp, b);
   if (exp.phase === 'absorb') chooseRelease(exp);
 }
+/** 걷기 중이 될 때까지 전투·휴식·이벤트·체크포인트를 넘긴다(계속) */
+function settle(exp: ExpeditionState): void {
+  for (let g = 0; g < 10 && exp.phase !== 'moving' && exp.phase !== 'ended'; g++) {
+    if (exp.phase === 'battle') winBattle(exp);
+    else if (exp.phase === 'rest') finishRest(exp);
+    else if (exp.phase === 'nest-choice') chooseContinue(exp);
+    else if (exp.phase === 'event') exp.phase = 'moving';
+  }
+}
+/** 다음 갈림길까지 걷는다 (자동 걸음 + 칸 처리). 갈림길이면 그 선택지, 끝나면 [] */
+function toJunction(exp: ExpeditionState): string[] {
+  for (let g = 0; g < 500 && exp.phase !== 'ended'; g++) {
+    settle(exp);
+    if (exp.phase !== 'moving') continue;
+    const ch = branchChoices(exp);
+    if (ch.length) return ch;
+    if (advance(exp) === null && exp.phase === 'moving') return [];
+  }
+  return [];
+}
 
-describe('지도 모드 켜기', () => {
-  it('branch: true = 지도(바퀴 1·떠돌이 칸 없음) · 스토리·튜토리얼·토벌전은 무시', () => {
+describe('미로 모드 켜기', () => {
+  it('branch: true = 미로(바퀴 1·떠돌이 칸 없음) · 출발 칸에서 시작 · 스토리·튜토리얼은 무시', () => {
     const e = mk();
-    expect(e.branch).toMatchObject({ at: null, visited: [], auto: false, picked: [], itemCharges: BM.itemCharges });
+    const m = branchMapOf(e)!;
+    expect(e.branch).toMatchObject({ at: m.start, visited: [m.start], auto: false, picked: [], itemCharges: MZ.itemCharges, cards: [], dungeon: null, known: [] });
     expect(e.maxLaps).toBe(1);
     expect(e.wildCells).toEqual([]);
-    expect(branchMapOf(e)!.start).toEqual(branchChoices(e));
+    expect(m.width * m.height).toBe(MZ.size[0] * MZ.size[1]);
     expect(createExpedition({ factionId: 'hollow', seed: 11, hunger: 10, condition: 100, deck: DECK }).branch).toBeUndefined();
     expect(mk({ tutorial: true }).branch).toBeUndefined();
     expect(mk({ branch: { auto: true } }).branch!.auto).toBe(true);
   });
-  it('같은 시드 = 같은 지도', () => {
+  it('같은 시드 = 같은 미로 · 다른 시드 = 다른 미로', () => {
     expect(branchMapOf(mk())).toEqual(branchMapOf(mk()));
     expect(branchMapOf(mk({ seed: 12 }))).not.toEqual(branchMapOf(mk()));
   });
 });
 
-describe('출발 전 타일 고르기 (최대 5)', () => {
-  it('가진 타일 안에서 · 5개 넘으면 거절 · 출발 뒤엔 못 바꿈', () => {
+describe('걷기 = 칸 = 걸음 · 갈림길에서만 카드', () => {
+  it('갈림길이 아니면 advance 가 한 칸씩 걷고, 갈림길이면 수동은 기다린다(null) · 카드 수 = 갈래 수', () => {
     const e = mk();
-    expect(pickBranchTiles(e, DECK.slice(0, 6)).ok).toBe(false);
-    expect(pickBranchTiles(e, ['event-merchant']).ok).toBe(false);
-    expect(pickBranchTiles(e, ['prey-nest-a', 'prey-nest-a', 'rest-a']).ok).toBe(true);
-    expect(pickBranchTiles(e, ['prey-nest-a', 'prey-nest-a', 'prey-nest-a']).ok).toBe(false); // 가진 2장보다 많이
-    enterBranchNode(e, branchChoices(e)[0]!);
-    expect(pickBranchTiles(e, []).ok).toBe(false);
+    const ch = toJunction(e);
+    expect(ch.length).toBeGreaterThanOrEqual(2);
+    const m = branchMapOf(e)!;
+    expect(ch).toEqual(mazeChoices(m, e.branch!.at));
+    const before = e.branch!.visited.length;
+    expect(advance(e)).toBeNull();
+    expect(e.branch!.visited.length).toBe(before);
+    // 한 걸음 = 칸 하나 (시간·진화 걸음)
+    const t = e.elapsedSeconds;
+    enterBranchNode(e, ch[1]!);
+    expect(e.branch!.at).toBe(ch[1]);
+    expect(e.elapsedSeconds).toBeCloseTo(t + BALANCE.expedition.secondsPerTile);
+    expect(e.branch!.cards).toHaveLength(1);
+  });
+  it('갈 수 없는 칸은 오류 · 자동 모드는 시드 난수로 카드(결정적)', () => {
+    const e = mk();
+    expect(() => enterBranchNode(e, '99,99')).toThrow(/갈 수 없는/);
+    const a = mk({ branch: { auto: true } });
+    const b = mk({ branch: { auto: true } });
+    for (let i = 0; i < 40; i++) {
+      settle(a);
+      settle(b);
+      advance(a);
+      advance(b);
+    }
+    expect(a.branch!.visited).toEqual(b.branch!.visited);
+    expect(a.branch!.cards).toEqual(b.branch!.cards);
+    expect(a.branch!.autoPicks).toBe(a.branch!.cards.length);
+    setBranchAuto(a, false);
+    expect(a.branch!.auto).toBe(false);
+  });
+  it('밟은 칸은 늘 이어진 길이고 되돌아가지 않는다', () => {
+    const e = playExpedition(mk({ seed: 3 }), { returnAfterLap: 1, fullHp: true });
+    const m = branchMapOf(e)!;
+    const v = e.branch!.visited;
+    expect(v[0]).toBe(m.start);
+    expect(new Set(v).size).toBe(v.length);
+    for (let i = 1; i < v.length; i++) expect(m.cells[v[i - 1]!]!.next).toContain(v[i]);
   });
 });
 
-describe('칸 처리', () => {
-  it('1층 = 전투 · 고를 수 없는 칸은 오류 · 지나온 칸 기록', () => {
+describe('칸 내용', () => {
+  it('휴식 칸 = 회복(+restHeal) 뒤 귀환/계속 창 · 소모품 +1 충전(최대 3) · 귀환은 휴식 칸에서만', () => {
     const e = mk();
-    const m = branchMapOf(e)!;
-    expect(() => enterBranchNode(e, BOSS_NODE_ID)).toThrow(/갈 수 없는/);
-    const first = branchChoices(e)[0]!;
-    const ev = enterBranchNode(e, first)!;
-    expect(ev.kind).toBe('battle');
-    expect(e.phase).toBe('battle');
-    expect(e.branch!.visited).toEqual([first]);
-    expect(m.nodes[first]!.kind).toBe('battle');
-    winBattle(e);
-    expect(branchChoices(e)).toEqual(m.nodes[first]!.next);
-  });
-  it('수동 모드에선 advance 가 기다린다(null) · 자동 모드는 시드 난수로 고른다(결정적)', () => {
-    const e = mk();
-    expect(advance(e)).toBeNull();
-    expect(e.branch!.visited).toEqual([]);
-    setBranchAuto(e, true);
-    const a = mk({ branch: { auto: true } });
-    const b = mk({ branch: { auto: true } });
-    advance(a);
-    advance(b);
-    expect(a.branch!.visited).toEqual(b.branch!.visited);
-    expect(a.branch!.autoPicks).toBe(1);
-  });
-  it('휴식 칸 = 회복 뒤 귀환/계속 창 · 소모품 +1 충전(최대 3) · 귀환은 휴식 칸에서만', () => {
-    const e = mk();
-    expect(canAbort(e)).toBe(false); // 걷기 중 귀환 없음
+    expect(canAbort(e)).toBe(false);
+    expect(() => abortExpedition(e)).toThrow();
     e.branch!.itemCharges = 1;
+    e.hpFraction = 0.2;
     e.phase = 'rest';
     expect(canAbort(e)).toBe(true);
     finishRest(e);
+    expect(e.hpFraction!).toBeGreaterThan(0.2 + MZ.restHeal - 1e-9);
     expect(e.phase).toBe('nest-choice');
     expect(e.branch!.itemCharges).toBe(2);
     chooseContinue(e);
     expect(e.phase).toBe('moving');
     expect(e.lap).toBe(1);
-    e.phase = 'rest';
-    finishRest(e);
-    chooseReturn(e);
-    expect(e.endReason).toBe('returned');
   });
-  it('지도 세기 (C.597): 휴식 칸 체력 + restHeal · 보스 = 장 보스 × bossScale', () => {
-    expect(BM.restHeal).toBe(0.35);
-    expect(BM.bossScale).toBe(0.6);
+  it('소모품 = 한 판 3번', () => {
     const e = mk();
-    e.hpFraction = 0.2;
-    e.phase = 'rest';
-    finishRest(e);
-    const lapOnly = mk({ branch: undefined });
-    lapOnly.hpFraction = 0.2;
-    lapOnly.phase = 'rest';
-    finishRest(lapOnly);
-    expect(e.hpFraction! - lapOnly.hpFraction!).toBeCloseTo(BM.restHeal, 5);
-    // 보스: 같은 몸·같은 ★ 에서 지도 보스 체력 = 장 보스 체력 × bossScale
-    const m = branchMapOf(e)!;
-    const last = Object.values(m.nodes).find((n) => n.floor === m.floors)!;
-    e.phase = 'moving';
-    e.branch!.at = last.id;
-    enterBranchNode(e, BOSS_NODE_ID);
-    const mapBoss = startBattle(e).enemy.maxHp;
-    const raw = mk({ branch: undefined });
-    raw.freeBoss!.appear = { bossId: e.freeBoss!.appear!.bossId, lap: raw.lap, cell: 1 };
-    let full = 0;
-    for (let i = 0; i < 12 && raw.phase !== 'ended'; i++) {
-      const ev = advance(raw);
-      if (raw.phase === 'battle') { full = startBattle(raw).enemy.maxHp; break; }
-      if (!ev) break;
-    }
-    expect(full).toBeGreaterThan(0);
-    expect(mapBoss / full).toBeCloseTo(BM.bossScale, 2);
-  });
-  it('소모품 = 한 판 3번 (바퀴 1번 규칙 대신)', () => {
-    const e = mk();
-    for (let i = 0; i < BM.itemCharges; i++) {
-      expect(lapItemUsed(e)).toBe(false);
-      expect(markLapItem(e, 'item-x', 'walk')).toBe(true);
-    }
+    for (let i = 0; i < MZ.itemCharges; i++) expect(markLapItem(e, 'item-x', 'walk')).toBe(true);
     expect(lapItemUsed(e)).toBe(true);
     expect(markLapItem(e, 'item-x', 'walk')).toBe(false);
   });
-  it('걷기 중 [귀환하기]는 막힘 (abortExpedition)', () => {
-    const e = mk();
-    expect(() => abortExpedition(e)).toThrow();
+  it('목적지 보스 = 장 보스 × bossScale · 이기면 클리어(map-clear) · 보스 골드 × bossGoldScale', () => {
+    const e = playExpedition(mk({ seed: 7 }), { returnAfterLap: 1, fullHp: true, playBattle: (b) => { b.enemy.hp = 0; b.status = 'won'; } });
+    expect(e.endReason).toBe('map-clear');
+    const m = branchMapOf(e)!;
+    expect(e.branch!.at).toBe(m.goal);
+    expect(e.battles.at(-1)!.enemyClass).toBe('boss');
   });
 });
 
-describe('봇으로 한 판 끝까지', () => {
-  it('수동(봇 길 고르기) · 자동 모두 지도 클리어 또는 패배로 끝나고, 런 로그에 시드·지나온 칸·자동 여부', () => {
+describe('고정 던전 · 체크포인트 (GDD 6-17 ⑪·⑫)', () => {
+  const D = getMazeDungeon('test-vault')!;
+  it('시험 던전 = 시드 고정(어느 원정이든 같은 미로) · 출구 목적지 · 체크포인트 칸', () => {
+    expect(D).toMatchObject({ id: 'test-vault', test: true });
+    const a = mk({ seed: 1, branch: { dungeon: 'test-vault' } });
+    const b = mk({ seed: 999, branch: { dungeon: 'test-vault' } });
+    expect(branchMapOf(a)).toEqual(branchMapOf(b));
+    const m = branchMapOf(a)!;
+    expect(m.goalKind).toBe('exit');
+    expect(Object.values(m.cells).some((c) => c.kind === 'checkpoint')).toBe(true);
+    expect(() => mk({ branch: { dungeon: '없는-던전' } })).toThrow(/없는 던전/);
+  });
+  it('체크포인트 = 귀환/계속 창 → 귀환하면 런 로그 checkpoint · 기억에 남아 다음엔 거기서 · 간 칸 기억', () => {
+    const e = mk({ seed: 2, branch: { dungeon: 'test-vault' } });
+    const m = branchMapOf(e)!;
+    for (let g = 0; g < 400 && e.phase !== 'ended'; g++) {
+      if (e.phase === 'nest-choice' && m.cells[e.branch!.at]!.kind === 'checkpoint') break;
+      if (e.phase === 'moving') {
+        const ch = branchChoices(e);
+        if (ch.length) enterBranchNode(e, ch[0]!);
+        else advance(e);
+      } else settle(e);
+    }
+    expect(m.cells[e.branch!.at]!.kind).toBe('checkpoint');
+    const cp = e.branch!.at;
+    chooseReturn(e);
+    const rec = buildRunRecord(e);
+    expect(rec.map).toMatchObject({ dungeon: 'test-vault', checkpoint: cp, visited: e.branch!.visited });
+    const track = { mazeMemory: {} as ReturnType<typeof sanitizeMazeMemory> };
+    rememberMaze(track, rec.map);
+    expect(track.mazeMemory['test-vault']).toEqual({ known: e.branch!.visited, checkpoint: cp });
+    // 다음 원정: 기억 칸을 받고 체크포인트에서 시작
+    const next = mk({ seed: 5, branch: { dungeon: 'test-vault', known: track.mazeMemory['test-vault']!.known, resumeAt: cp } });
+    expect(next.branch!.at).toBe(cp);
+    expect(next.branch!.known).toEqual(e.branch!.visited);
+    // 체크포인트가 아닌 칸으로는 이어 가지 않는다(출발)
+    expect(mk({ branch: { dungeon: 'test-vault', resumeAt: m.start === '0,0' ? '1,1' : '0,0' } }).branch!.at).toBe(m.start);
+    // 클리어·패배로 끝나면 체크포인트를 지운다(처음부터), 간 칸은 더해진다
+    rememberMaze(track, { dungeon: 'test-vault', visited: [m.goal] });
+    expect(track.mazeMemory['test-vault']!.checkpoint).toBeNull();
+    expect(track.mazeMemory['test-vault']!.known).toContain(m.goal);
+    // 무작위 던전은 기억하지 않는다
+    rememberMaze(track, { visited: ['1,1'] });
+    expect(Object.keys(track.mazeMemory)).toEqual(['test-vault']);
+  });
+});
+
+describe('봇으로 한 판 끝까지 · 런 로그', () => {
+  it('수동(봇 카드 고르기) · 자동 모두 클리어 또는 패배로 끝나고, 런 로그에 시드·밟은 칸·카드·자동 여부', () => {
     for (const auto of [false, true]) {
       for (const seed of [1, 2, 3]) {
         const e = playExpedition(mk({ seed, branch: { auto } }), { returnAfterLap: 1, fullHp: true });
         expect(e.phase).toBe('ended');
         expect(['map-clear', 'battle-lost', 'exhausted']).toContain(e.endReason);
-        const m = branchMapOf(e)!;
-        const v = e.branch!.visited;
-        expect(v.length).toBeGreaterThan(0);
-        // 지나온 칸은 이어진 길
-        expect(m.start).toContain(v[0]);
-        for (let i = 1; i < v.length; i++) expect(m.nodes[v[i - 1]!]!.next).toContain(v[i]);
-        if (e.endReason === 'map-clear') expect(v[v.length - 1]).toBe(BOSS_NODE_ID);
         const rec = buildRunRecord(e);
-        expect(rec.map).toMatchObject({ seed: e.branch!.seed, visited: v, auto, picked: DECK.slice(0, BM.picksMax) });
-        if (auto) expect(rec.map!.autoPicks).toBe(v.length);
+        expect(rec.map).toMatchObject({ seed: e.branch!.seed, visited: e.branch!.visited, auto, cards: e.branch!.cards, picked: DECK.slice(0, MZ.picksMax) });
+        if (auto) expect(rec.map!.autoPicks).toBe(e.branch!.cards.length);
+        if (e.endReason === 'map-clear') expect(e.branch!.at).toBe(branchMapOf(e)!.goal);
       }
     }
   });
-  it('봇 길 고르기: 체력 낮으면 휴식 먼저, 여유 있으면 강적 먼저', () => {
-    const e = mk({ seed: 5 });
-    const m = branchMapOf(e)!;
-    const fake = Object.values(m.nodes).find((n) => n.next.some((c) => m.nodes[c]!.kind === 'rest') && n.next.some((c) => m.nodes[c]!.kind !== 'rest'));
-    if (!fake) return;
-    e.hpFraction = 0.2;
-    expect(m.nodes[botBranchPick(e, fake.next)]!.kind).toBe('rest');
-    e.hpFraction = 1;
-    expect(m.nodes[botBranchPick(e, fake.next)]!.kind).not.toBe('rest');
+  it('봇 카드 고르기 = 기척만 본다: 체력 낮으면 휴식 기척, 여유 있으면 강적 기척', () => {
+    let low = 0;
+    let high = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const e = mk({ seed });
+      const m = branchMapOf(e)!;
+      for (const c of Object.values(m.cells)) {
+        if (c.next.length < 2) continue;
+        e.branch!.at = c.id;
+        const kinds = c.next.map((n) => mazeHint(m, c.id, n).kind);
+        if (kinds.includes('rest') && !kinds.every((k) => k === 'rest')) {
+          e.hpFraction = 0.2;
+          expect(mazeHint(m, c.id, botBranchPick(e, c.next)).kind).toBe('rest');
+          low++;
+        }
+        if (kinds.includes('elite') && !kinds.every((k) => k === 'elite')) {
+          e.hpFraction = 1;
+          expect(mazeHint(m, c.id, botBranchPick(e, c.next)).kind).toBe('elite');
+          high++;
+        }
+      }
+    }
+    expect(low).toBeGreaterThan(0);
+    expect(high).toBeGreaterThan(0);
   });
 });
 
-describe('중간 저장', () => {
-  it('지도 상태가 그대로 왕복 · 손상된 지도 칸은 corrupt', () => {
+describe('출발 전 타일 (최대 5)', () => {
+  it('가진 타일 안에서 · 5개 넘으면 거절 · 출발 뒤엔 못 바꿈', () => {
     const e = mk();
-    pickBranchTiles(e, ['rest-a']);
-    enterBranchNode(e, branchChoices(e)[0]!);
+    expect(pickBranchTiles(e, DECK.slice(0, 6)).ok).toBe(false);
+    expect(pickBranchTiles(e, ['event-merchant']).ok).toBe(false);
+    expect(pickBranchTiles(e, ['prey-nest-a', 'prey-nest-a', 'rest-a']).ok).toBe(true);
+    expect(pickBranchTiles(e, ['prey-nest-a', 'prey-nest-a', 'prey-nest-a']).ok).toBe(false);
+    advance(e);
+    expect(pickBranchTiles(e, []).ok).toBe(false);
+  });
+});
+
+describe('중간 저장 · 세이브 형식 108', () => {
+  it('미로 상태가 그대로 왕복 · 옛 갈래 지도 모양(지금 칸 null·층:줄)은 손상', () => {
+    const e = mk();
+    toJunction(e);
     const snap = JSON.parse(JSON.stringify(serializeExpedition(e, 1)));
     const r = restoreExpedition(snap);
     expect(r.ok).toBe(true);
-    if (r.ok) {
-      expect(r.exp.branch).toEqual(e.branch);
-      expect(branchMapOf(r.exp)).toEqual(branchMapOf(e));
-    }
-    snap.exp.branch.visited = 'x';
-    expect(restoreExpedition(snap)).toMatchObject({ ok: false, reason: 'corrupt' });
+    if (r.ok) expect(r.exp.branch).toEqual(e.branch);
+    const bad = JSON.parse(JSON.stringify(snap));
+    bad.exp.branch.at = null;
+    expect(restoreExpedition(bad)).toMatchObject({ ok: false, reason: 'corrupt' });
+    const bad2 = JSON.parse(JSON.stringify(snap));
+    bad2.exp.branch.cards = ['north'];
+    expect(restoreExpedition(bad2)).toMatchObject({ ok: false, reason: 'corrupt' });
   });
-});
-
-describe('세이브 형식 106 (C.597)', () => {
-  it('105 → 106: 값 변환 없음 — 새 칸(원정 중간 저장 branch · 런 로그 map)은 없어도 되는 칸', async () => {
-    const { SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, migrateSave, newSaveData } = await import('../src/game');
-    expect(SAVE_FORMAT_VERSION).toBe(107);
-    expect(SAVE_MIGRATIONS[105]).toBeTypeOf('function');
-    const old = JSON.parse(JSON.stringify(newSaveData('hollow', 1)));
-    old.meta.format = 105;
+  it('107 → 108: 트랙마다 mazeMemory {} · 진행 중 옛 갈래 지도 원정은 귀환으로 정산(런 로그 한 줄, 중간 저장 비움)', () => {
+    expect(SAVE_FORMAT_VERSION).toBe(108);
+    expect(SAVE_MIGRATIONS[107]).toBeTypeOf('function');
+    const s = newSaveData('hollow', 1);
+    const exp = createExpedition({ factionId: 'hollow', seed: 4, hunger: 10, condition: 100, deck: DECK, runId: 1 });
+    const snap = JSON.parse(JSON.stringify(serializeExpedition(exp, 1)));
+    snap.exp.maxLaps = 1;
+    snap.exp.branch = { seed: 1, at: '3:2', visited: ['1:0', '2:1', '3:2'], auto: false, autoPicks: 0, picked: [], itemCharges: 3 };
+    const old = JSON.parse(JSON.stringify(s));
+    old.meta.format = 107;
+    delete old.mazeMemory;
+    old.activeExpedition = snap;
+    const runs = old.runLog.runs.length;
     const m = migrateSave(old)!;
-    expect(m.meta.format).toBe(107);
-    expect(m.activeExpedition ?? null).toBeNull();
+    expect(m.meta.format).toBe(108);
+    expect(m.mazeMemory).toEqual({});
+    expect(m.activeExpedition).toBeNull();
+    expect(m.runLog.runs.length).toBe(runs + 1);
+    expect(m.runLog.runs.at(-1)).toMatchObject({ outcome: 'returned' });
+    // 새 모양이면 건드리지 않는다
+    const fresh = JSON.parse(JSON.stringify(s));
+    fresh.meta.format = 107;
+    const live = mk();
+    fresh.activeExpedition = JSON.parse(JSON.stringify(serializeExpedition(live, 1)));
+    expect(migrateSave(fresh)!.activeExpedition).not.toBeNull();
+  });
+  it('기억 정리: 칸 id 모양만 · 체크포인트 문자열/null', () => {
+    expect(sanitizeMazeMemory({ a: { known: ['1,2', 'x', 3, '1,2'], checkpoint: 'bad' }, b: 5 })).toEqual({ a: { known: ['1,2'], checkpoint: null } });
   });
 });

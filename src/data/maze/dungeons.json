@@ -1,0 +1,12 @@
+{
+  "_doc": "고정 던전 (GDD 6-17 11·12번, C.609 2단계): 맵이 정해진 던전 = 시드 고정 — 이미 간 칸이 다음에도 보이고(세이브 mazeMemory), 체크포인트 칸에서 귀환하면 다음에 거기서 이어 간다. 지금은 시험용 하나만(test = 화면 목록에 안 나옴) — 실제 큰 특별 던전 데이터는 나중에",
+  "dungeons": [
+    {
+      "id": "test-vault",
+      "name": "시험 금고",
+      "seed": 9001,
+      "spec": { "width": 14, "height": 9, "checkpointEvery": 12, "goalKind": "exit" },
+      "test": true
+    }
+  ]
+}
