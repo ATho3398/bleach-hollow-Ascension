@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 202; // C.615 (GDD 8-7 v6.329 '진화체 밸런스 = AI 재량', 사용자 2026-12-02 — provisional): 흙 시간당 클리어 3칸 범위 안(토르투가 체인당 방어막 4.5% → 2.5%·3초·반사 45% → 81% · 태산압정 체인당 3% → 2.5%·상한 30% → 15% · 무랄라 방어막 3/6/10% → 2/4/7% · 3단계 되갚기 문턱 최대 체력 3.5% → 1.5%(thornsThresholdTier3)) · 사신 백련 전투 시작 블록 2개
+export const BALANCE_VERSION = 203; // C.618 (GDD 5-5 v6.333 우라하라 첫 방문 — provisional): provisional.wanderer.firstVisit { items: 작은 먹이 상자·깊은 정화제·큰 먹이 상자·영혼 정수, priceRate 0.5 } 신설. 다른 수치 그대로.
+// 이전: BALANCE_VERSION = 202; // C.615 (GDD 8-7 v6.329 '진화체 밸런스 = AI 재량', 사용자 2026-12-02 — provisional): 흙 시간당 클리어 3칸 범위 안(토르투가 체인당 방어막 4.5% → 2.5%·3초·반사 45% → 81% · 태산압정 체인당 3% → 2.5%·상한 30% → 15% · 무랄라 방어막 3/6/10% → 2/4/7% · 3단계 되갚기 문턱 최대 체력 3.5% → 1.5%(thornsThresholdTier3)) · 사신 백련 전투 시작 블록 2개
 // 이전: BALANCE_VERSION = 201; // C.613 (GDD 4·13절 v6.329 사용자 "그거 왜 빈사치료 보상으로 줌? 주지 마"): tutorialRecover.cureFood { snack: 5 } 삭제 — 빈사 치료 보상 = 치료제·회복 물건만(cureReward 그대로). 첫 끼니 뒤 일반 먹이 rewardEach 3 그대로
 // 이전: BALANCE_VERSION = 200; // C.611 (GDD 6-17 v6.314 타일 소모품·특수 방 · 5-8 v6.317 튜토리얼 먹이 — provisional): maze.rooms 신설(특수 방 표 base · 가져간 타일 종류별 chance·grade) · maze.bossGoldScale 0.1 → 0.05(특수 방 보물·상인 몫이 늘어 분당 골드) · 튜토리얼 목표 '첫 튜토리얼 끝내기'·'첫 모험에서 돌아오기'·'첫 3체인' 보상 먹이 → 골드 51·34·34(data/tutorials/goals.json)
 // 이전: BALANCE_VERSION = 199; // C.610 (GDD 7절 v6.320 정정 '바라처럼 준비 → 타격 → 돌아옴' · 시작 블록 띵·띵·띵, 사용자 2026-12-02 — provisional): combat.motion.windupStretchMax 2(짧은 블록 동작의 준비 동작 최대 늘임 — 남는 시간은 타격 자세 멈춤, 엔진 타격 = 늘인 준비 동작 끝) · combat.startBlockGapSeconds 0.25(화면만 — 시작 블록이 하나씩 보이는 간격). 봇 전투·밸런스 수치 그대로(balance:check 회귀 가드 통과)
@@ -1550,6 +1551,9 @@ export const BALANCE = {
         { normal: 15, rare: 40, epic: 37, legendary: 8 },
         { normal: 0, rare: 25, epic: 45, legendary: 30 },
       ] as Record<string, number>[],
+      /** 첫 방문 (GDD 5-5 v6.333 '첫 마주침 → 우라하라 안내 + 첫 품목 고정·반값', C.618 — 사용자 "일단 임의로 고정시키고, 템값 반값"): 처음 마주친 방문의 품목 4칸은 무작위 대신 이 목록(등급마다 하나 —
+       *  해금과 상관없이 바로 쓰는 것만: 작은 먹이 상자·깊은 정화제·큰 먹이 상자·영혼 정수), 값 = 정가 × priceRate 내림(최소 1). 두 번째 방문부터 무작위·정가 */
+      firstVisit: { items: ['w-snack-crate', 'w-calm-deep', 'w-feast-crate', 'w-soul-elixir'] as string[], priceRate: 0.5 },
       /** 특별 품목 (상인 전용, 목록·이름·등급은 src/data/shop/wanderer.json): 골드 가격 · 효과량 */
       items: {
         'w-snack-crate': { price: 90, amount: 3 },

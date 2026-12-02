@@ -8,7 +8,7 @@ import { mutationName, synergyName, tileName } from '../data/tiles';
 import { buildBattleRecord, createCombat, elapsedSeconds, liberationStartGaugeOf, newCombatScript, type CombatParams, type CombatState } from '../engine/combat';
 import { buildCombatParams } from '../engine/absorb';
 import { homeHp, setHomeHpOf, SPA_BLOCK_TEXT, spaEnter, spaLeave } from '../home';
-import { GUIDES, guideVars, HOME_INTRO, RECOVER_SCENES, type TutorialScene } from '../data/help';
+import { GUIDES, guideVars, HOME_INTRO, RECOVER_SCENES, type SceneGuideId, type TutorialScene } from '../data/help';
 import { fixParticles } from '../engine/josa';
 import { grantCureReward, grantRecoverFood, recoverFeedDone, recoverGrantBag, recoverStep } from '../recoverTutorial';
 import { tutorialOverlay, type TutorialAct } from './tutorialOverlay';
@@ -812,6 +812,45 @@ export function startApp(host: HTMLElement): void {
   }
 
   /**
+   * 우라하라 첫 마주침 안내 (GDD 5-5 v6.333, C.618 — 사용자 "처음 조우할 때 … 홈으로 돌아오면 우라하라 상점에 관한 설명 튜토리얼로 진행"): 처음 마주친 모험에서 돌아와 방에 오면 한 번.
+   * 카드 1 = 실제 조작(단계: 방 월드맵 물건 → 월드맵 시장 → 시장 우라하라, 강조가 지금 화면 대상을 따라감) — 우라하라 창이 열리면 저절로 다음,
+   * 카드 2 = 품목·첫 방문 반값·떠나는 시간 설명. 이미 떠났으면 안내 없이 본 것으로(첫 방문 품목도 그 방문과 함께 끝). 한 번만(help.guides 'wanderer-intro')
+   */
+  function runWandererGuide(faction: FactionConfig): boolean {
+    if (!save || guideOpen || !guidePending(save.help, 'wanderer-intro')) return false;
+    const s = save;
+    const finish = (): void => {
+      guideOpen = false;
+      markGuideDone(s.help, 'wanderer-intro');
+      persist();
+    };
+    if (!wandererHere(s)) {
+      finish();
+      return false;
+    }
+    guideOpen = true;
+    const scenes = GUIDES['wanderer-intro'];
+    const acts: Record<string, TutorialAct | undefined> = {
+      go: { selector: '.bha-prop--outside, .bha-worldmap [data-place="market"], [data-spot="wanderer"]', autoFinish: true, done: () => nav.top?.id === 'wanderer' },
+    };
+    const show = (i: number): void => {
+      const scene = scenes[i];
+      if (!scene || !wandererHere(s)) return finish();
+      if (scene.id === 'go' && nav.top?.id === 'wanderer') return show(i + 1);
+      tutorialOverlay(faction, {
+        scenes: [scene], name: 'wanderer-intro', pauseLabel: null, finishLabel: i === scenes.length - 1 ? '알겠어요' : '다음', vars: guideVars(faction),
+        script: { step: `우라하라 안내 ${i + 1} / ${scenes.length}`, act: acts[scene.id] },
+        onFinish: (status) => {
+          if (status !== 'completed') return finish();
+          window.setTimeout(() => show(i + 1), 500); // 우라하라 창이 다 그려진 뒤
+        },
+      });
+    };
+    show(0);
+    return true;
+  }
+
+  /**
    * 장비 해금 안내 = 따라 하기 (GDD 243장 3): ① 가방을 눌러 장비 탭 열기 ② 받은 낡은 방어구·신발을 하나씩 [착용](방어구·신발 칸이 차면 [다음] — 무기는 고유 무기, C.583) ③ 강화 설명.
    * 실제 조작 카드(TutorialAct) — 그동안 눌러도 되는 것은 가방·장비 카드·상세 창뿐. 낄 장비가 없는 종류는 기다리지 않는다(보관함이 가득이라 못 받은 옛 세이브)
    */
@@ -918,7 +957,7 @@ export function startApp(host: HTMLElement): void {
 
   /** 안내 다시 보기 (GDD 64장 3번·67장 4번): 첫 원정 안내(걷기·조우 → 흡수 4갈래 → 다음 할 일), 타일 안내(받은 타일 → 덱·배치·조합 → 뽑기)는 타일이 열린 뒤에만 */
   function guideReplays(faction: FactionConfig): { label: string; run: () => void }[] {
-    const chain = (ids: (TextGuideId | 'first-absorb')[]) => () => {
+    const chain = (ids: (TextGuideId | SceneGuideId)[]) => () => {
       const next = (i: number): void => {
         if (i < ids.length) showGuide(faction, ids[i]!, { finishLabel: i === ids.length - 1 ? '닫기' : '다음 안내', replay: true, onDone: () => next(i + 1) });
       };
@@ -1467,7 +1506,7 @@ export function startApp(host: HTMLElement): void {
       if (runRecover(faction)) return; // 튜토리얼 원정 뒤 회복 안내가 먼저 (GDD 123장 5 수정)
       if (runHomeIntro(faction)) return; // 처음 켰을 때 홈 안내 → 첫 모험 강제 (GDD 131장). 탄생 연출 중이면 연출이 끝난 뒤
       if (homeIntroOpen) return;
-      if (!runGuide('first-run-room', faction)) runUnlockGuides(faction);
+      if (!runGuide('first-run-room', faction) && !runWandererGuide(faction)) runUnlockGuides(faction); // 우라하라 첫 안내가 먼저 — 15분 뒤 떠나므로 (GDD 5-5 v6.333)
     }, 400);
     const greet = hungryGreet;
     hungryGreet = false;

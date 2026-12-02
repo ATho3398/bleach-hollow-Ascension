@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import type { FoodId } from '../src/engine/faction';
-import { advance, branchChoices, chooseAbsorb, createExpedition, enterBranchNode, finishBattle, startBattle } from '../src/engine/expedition';
+import { advance, branchChoices, chooseAbsorb, createExpedition, enterBranchNode, finishBattle, resolveEvent, startBattle } from '../src/engine/expedition';
 import { guidePending, markGuideDone, markTutorialSeen, queueGuide } from '../src/engine/tutorial';
 import {
   claimTutorialGoals, departCareOf, departHpOf, feedNest, finishGuide, newSaveData, nextRunId, recordExpedition, statBonusOf, tutorialFinished, tutorialInProgress, type SaveData,
@@ -47,6 +47,7 @@ const expeditionStage = (s: SaveData) => {
       b.status = 'won';
       finishBattle(e, b);
     } else if (e.phase === 'absorb') chooseAbsorb(e, null);
+    else if (e.phase === 'event') resolveEvent(e, null); // 보물 방 (C.617)
   }
   markTutorialSeen(s.help); // 각본 전투 카드를 끝까지 봄
   recordExpedition(s, e, T0);

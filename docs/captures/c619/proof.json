@@ -42,7 +42,7 @@
       "inProgress": false,
       "finished": true,
       "skipped": {
-        "at": 1796206201446,
+        "at": 1796206888204,
         "from": "home"
       },
       "ev": {
@@ -71,7 +71,7 @@
         "mushroom": 3
       },
       "collapsed": false,
-      "hunger": 0.000018055555555555555,
+      "hunger": 0.000016666666666666664,
       "gold": 91,
       "jade": 2,
       "runs": 1

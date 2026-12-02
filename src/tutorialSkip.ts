@@ -1,11 +1,11 @@
 // 튜토리얼 건너뛰기 (GDD 13-1 v6.334 — 사용자 2026-12-02 "그리고 한 계정에서, 첫 튜토 끝내면, 그 이후로 새 슬롯으로 만들어도 튜토리얼 건너뛸 수 있게 해.
 // 튜토리얼 건너뛰기 버튼 만들어서, 건너뛰기 누르면 정말 건너뛰겠습니까? 하고, 튜토에서 얻는 보상은 그대로 주셈.(올스텟+3, 구급상자 등)", C.619).
 // 세이브 쪽 순수 함수 — 화면은 ui/app.ts. 남은 튜토리얼을 화면 없이 **화면이 부르는 것과 같은 엔진 함수로** 끝까지 진행해 '끝까지 한 것과 같은 상태'를 만든다:
-// 첫 모험(튜토리얼 미로 → 보급 칸 구급상자·첫 끼니 → 각본 전투 승리 → 흡수 연습 노력치 각 +3 → 빈사 귀환) → 회복 안내(구급상자 → 빈사 치료 보상 → 온천 → 첫 끼니 → 일반 먹이 각 3)
+// 첫 모험(튜토리얼 미로 → 갈림길 → 보물 방·보급 칸 구급상자·첫 끼니 → 각본 전투 승리 → 흡수 연습 노력치 각 +3 → 빈사 귀환) → 회복 안내(구급상자 → 빈사 치료 보상 → 온천 → 첫 끼니 → 일반 먹이 각 3)
 // → '다음 할 일' → 튜토리얼 목표 보상. 다른 점은 런 로그 tutorialSkipped 하나. 이미 지난 단계는 다시 하지 않는다(어느 단계에서 눌러도). 종족 분기 없음.
 import { BALANCE } from './config/balance';
 import type { FoodId } from './engine/faction';
-import { advance, branchChoices, chooseAbsorb, createExpedition, enterBranchNode, finishBattle, startBattle } from './engine/expedition';
+import { advance, branchChoices, chooseAbsorb, createExpedition, enterBranchNode, finishBattle, resolveEvent, startBattle } from './engine/expedition';
 import { guidePending, markGuideDone, markTutorialSeen } from './engine/tutorial';
 import {
   claimTutorialGoals, departCareOf, departHpOf, feedNest, finishGuide, nextRunId, recordExpedition, statBonusOf, tutorialInProgress, type SaveData,
@@ -53,6 +53,7 @@ function runTutorialExpedition(save: SaveData, nowMs: number, seed: number): voi
       b.status = 'won';
       finishBattle(exp, b);
     } else if (exp.phase === 'absorb') chooseAbsorb(exp, null);
+    else if (exp.phase === 'event') resolveEvent(exp, null); // 갈림길 다음 칸 보물 방 (C.617 — 고르기 없이 챙김)
     else break;
   }
   recordExpedition(save, exp, nowMs);
