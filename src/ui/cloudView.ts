@@ -179,7 +179,7 @@ export const GUEST_HINT = '게스트로 로그인했다. 계정을 연동하면 
 
 /** 실패 줄 (GDD 232장 1): "클라우드 저장에 실패했다(올리기 단계): 권한 없음 — … 다시 게시해야 한다 · permission-denied. 잠시 뒤 다시 올린다." */
 export function cloudErrorLine(s: CloudState): string {
-  // 단계(불러오기·로그인·읽기·올리기·기기 등록) + 쉬운 말 + 코드 — 캡처만 보고도 어디서 났는지 알게 (C.623)
+  // 단계(불러오기·로그인·읽기·올리기·기기 등록) + 쉬운 말 + 코드 — 캡처만 보고도 어디서 났는지 알게 (C.626)
   return s.lastError ? `클라우드 저장에 실패했다(${CLOUD_ERROR_STAGE_LABEL[s.lastError.stage]} 단계): ${cloudErrorText(s.lastError)}. 잠시 뒤 다시 올린다.` : CLOUD_STATUS_TEXT.error;
 }
 

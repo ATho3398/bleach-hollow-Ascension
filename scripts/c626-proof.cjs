@@ -1,11 +1,11 @@
-// C.623 proof: 로그인 줄 오류 = 단계 + 쉬운 말 + 코드 (옛 규칙 그대로일 때 = 올리기 단계 permission-denied). dev 가짜 클라우드(?cloudfake, fail 각본) 화면. 1배 844×390.
-// 실행: node scripts/c623-proof.cjs [저장 폴더]
+// C.626 proof: 로그인 줄 오류 = 단계 + 쉬운 말 + 코드 (옛 규칙 그대로일 때 = 올리기 단계 permission-denied). dev 가짜 클라우드(?cloudfake, fail 각본) 화면. 1배 844×390.
+// 실행: node scripts/c626-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { startServer, newGame } = require('./c276-proof.cjs');
 
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c623'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c626'));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });

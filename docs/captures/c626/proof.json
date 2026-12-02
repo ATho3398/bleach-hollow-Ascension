@@ -1,0 +1,9 @@
+{
+  "shots": [
+    "01-login-row-error.png"
+  ],
+  "errors": [],
+  "checks": {
+    "hint": "테스트 사용자 계정으로 로그인했다. 클라우드 저장에 실패했다(읽기 단계): 권한 없음 — Firebase 콘솔에 새 firestore.rules 를 다시 게시해야 한다 · permission-denied. 잠시 뒤 다시 올린다."
+  }
+}
