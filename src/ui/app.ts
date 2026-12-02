@@ -10,7 +10,7 @@ import { buildCombatParams } from '../engine/absorb';
 import { homeHp, setHomeHpOf, SPA_BLOCK_TEXT, spaEnter, spaLeave } from '../home';
 import { GUIDES, guideVars, HOME_INTRO, RECOVER_SCENES, type SceneGuideId, type TutorialScene } from '../data/help';
 import { fixParticles } from '../engine/josa';
-import { grantCureReward, grantRecoverFood, recoverFeedDone, recoverGrantBag, recoverStep } from '../recoverTutorial';
+import { cureRewardText, grantCureReward, grantFirstMealReward, grantRecoverFood, recoverFeedDone, recoverGrantBag, recoverStep } from '../recoverTutorial';
 import { tutorialOverlay, type TutorialAct } from './tutorialOverlay';
 import { spaExitFx, spaView } from './spaView';
 import { applyEvolutionToParams, baseStatsOf, formDisplayName, isFailLine, playerElementsOf, recordEvolutionPractice, type EvolveResult } from '../engine/evolution';
@@ -537,10 +537,29 @@ export function startApp(host: HTMLElement): void {
   /** 안내 오버레이가 떠 있다 (방을 다시 그려도 겹쳐 띄우지 않는다) */
   let guideOpen = false;
 
+  /** 튜토리얼 보상 노란 알림이 떠 있는 시간 — 그동안 다음 안내 카드를 미룬다 (GDD 13-5 v6.335, C.624) */
+  const TUTORIAL_REWARD_TOAST_MS = 2600;
   /** 튜토리얼 회복 안내가 진행 중이다 (GDD 123장 5 수정 v5.280, C.199) */
   let recoverOpen = false;
   /** 회복 안내 먹이 카드: 먹인 순간 각본 값(배부름·체력 가득)을 넣는다 (방 onFed, GDD 132장 3) */
   let recoverFedHook: (() => void) | null = null;
+
+  /** 튜토리얼 보상 노란 알림 (GDD 13-5 v6.335 사용자 "그 노란 창으로 띄우고 음식 줘" — 획득 알림 규칙의 예외): 알림이 뜨는 순간 가방에 넣는다. 줄 차례가 아니면 아무것도 안 함 */
+  //  다음 안내 카드는 알림이 사라진 뒤에 띄운다(TUTORIAL_REWARD_TOAST_MS) — 맨 위 가운데 알림을 다음 카드가 덮지 않게. 띄웠으면 true
+  function cureRewardToast(s: SaveData): boolean {
+    if (!grantCureReward(s)) return false;
+    persist();
+    showToast({ eyebrow: '빈사 치료 보상', title: cureRewardText(), center: true }, 0, TUTORIAL_REWARD_TOAST_MS);
+    return true;
+  }
+  function firstMealToast(s: SaveData, faction: FactionConfig): boolean {
+    const got = grantFirstMealReward(s);
+    if (!got) return false;
+    persist();
+    const each = BALANCE.provisional.tutorialRecover.rewardEach;
+    showToast({ eyebrow: '첫 식사 보상', title: `모든 일반 ${faction.nestActionsShort?.feed ?? faction.foodGroupName} +${each}`, meta: got.map(([f]) => faction.foodNames[f]).join(' · '), center: true }, 0, TUTORIAL_REWARD_TOAST_MS);
+    return true;
+  }
 
   /**
    * 튜토리얼 원정 뒤 회복 안내 (GDD 123장 5 수정 v5.280, C.199 · 129-2 2, C.206 · 144장 4, C.223): 카드 4장(GDD 193장 8, C.304 — 옛 7장)을 순서대로. 건너뛰기 없음.
@@ -553,7 +572,7 @@ export function startApp(host: HTMLElement): void {
     const s = save;
     const start = recoverStep(s);
     if (!start) return false;
-    if (grantCureReward(s)) persist(); // 빈사를 고친 뒤 껐다 켰으면 여기서 치료제 보상 (GDD 245장 9)
+    cureRewardToast(s); // 빈사를 고친 뒤 '빈사가 풀렸다' 카드를 닫기 전에 껐다 켰으면 여기서 치료제 보상 알림 (GDD 245장 9 · 13-5 v6.335)
     recoverOpen = true;
     const props = roomOf(faction).props;
     const wm = worldMapOf(faction); // 온천 = 월드맵 장소 (GDD 153장 1)
@@ -592,14 +611,14 @@ export function startApp(host: HTMLElement): void {
         act: { selector: '.bha-prop--chest', autoFinish: true, done: () => nav.top?.id === 'chest' },
       },
       // 구급상자 다음은 방에서 온천 카드 (GDD 144장 4 — 방에서 포션 마시는 단계 삭제)
+      // 빈사 치료 보상 (GDD 245장 9 · 13-5 v6.335): '빈사가 풀렸다!' 카드 [다음] 뒤 노란 알림 '빈사 치료 보상 — …' 이 뜰 때 치료제·회복 물건을 넣는다 (그 전엔 가방에 없음 · 옛 '가방에 회복 물건' 알림 대체)
       cure: { skip: () => !s.nest.collapsed, act: { selector: '[data-item="med-cure"]', done: () => {
-        // 빈사가 풀린 순간 치료제·회복 물건 보상 (GDD 245장 9 · v6.005 — 새 게임 시작 지급 대신, 싸구려 간식은 C.613 에 삭제 — GDD v6.329)
-        if (!s.nest.collapsed && grantCureReward(s)) {
-          persist();
-          showToast({ eyebrow: '튜토리얼 보상', title: '가방에 회복 물건이 들어왔다', meta: [...Object.entries(TR.cureReward).map(([id, n]) => `${consumableName(id)} ${n}`)].join(' · '), center: true }, 0, 3600); // 치료제·회복 물건 (GDD v6.005 — 간식 삭제 C.613)
-        }
-        return closeItemWhen(!s.nest.collapsed);
-      } }, next: (go) => { toRoom(); go(); } },
+        return closeItemWhen(!s.nest.collapsed); // 썼으면 물건 창을 닫는다 (C.214)
+      } }, next: (go) => {
+        toRoom();
+        if (cureRewardToast(s)) holdInput(TUTORIAL_REWARD_TOAST_MS, go);
+        else go();
+      } },
       'to-spa': {
         // 온천에 들어가면(원래 조작, 방 → 월드맵 → 온천 단계 안내 — GDD 157장 4) 실제 시간으로 찬다 (GDD 139장 2 — 10초에 가득이라 시간을 흘리는 연출 없이 막대가 실시간으로 차오름).
         // 체력이 spaTo 에 닿으면 [다음]. 배부름이 먼저 바닥나 나왔으면 각본 값 spaTo 까지 채운다
@@ -627,12 +646,12 @@ export function startApp(host: HTMLElement): void {
       fullness: { show: () => toRoom() },
       feed: {
         // 먹인 순간(방 onFed) 각본 값을 넣어, 방 막대가 약 1초에 걸쳐 그 값까지 차는 걸 보여 준다 (GDD 132장 3)
-        show: () => { grantRecoverFood(s); fedAt = s.nest.lastFedAt; recoverFedHook = () => recoverFeedDone(s); persist(); onRoomRender(); },
-        // 먹는 연출(막대 차오름)이 끝나면 [다음] 없이 바로 다음 안내('다음 할 일')로 — 먹은 뒤 '먹어 보자' 카드에 [다음]을 한 번 더 누르게 하지 않는다 (GDD 162장 2).
+        show: () => { grantRecoverFood(s); fedAt = s.nest.lastFedAt; recoverFedHook = () => recoverFeedDone(s, false); persist(); onRoomRender(); },
+        // 먹는 연출(막대 차오름) 동안 창을 숨기고, 끝나면 같은 카드가 결과 '배가 든든해졌다.'로 바뀐다(GDD 13-5 ⑤ — 사용자 v6.335 "튜토창으로 설명하고") → [다음] 뒤 첫 식사 보상 알림.
         // 옛 결과 카드 '회복 끝'은 193장 8(C.304)에서 삭제 — '방에서 쉬어도 체력이 찬다'는 도움말 방 화면 요약으로
-        act: { selector: `.bha-homedock__carebtn--feed, .bha-homedock__food[data-food="${TR.food}"]`, autoFinish: true, done: () => {
+        act: { selector: `.bha-homedock__carebtn--feed, .bha-homedock__food[data-food="${TR.food}"]`, done: () => {
           if (s.nest.lastFedAt === fedAt) return false;
-          if (recoverFedHook) recoverFeedDone(s); // 훅을 못 탔으면(다른 길로 먹임) 여기서
+          if (recoverFedHook) recoverFeedDone(s, false); // 훅을 못 탔으면(다른 길로 먹임) 여기서 — 첫 식사 보상은 받을 차례로만
           recoverFedHook = null;
           persist();
           return true;
@@ -640,10 +659,11 @@ export function startApp(host: HTMLElement): void {
         // 끝나면: 펼친 먹이 줄이 남아 있으면 닫는다 — 옛 '회복 끝' 카드가 하던 일 (GDD 162장 2)
         next: (go) => {
           document.querySelector<HTMLButtonElement>('.bha-homedock__carebtn--feed[aria-expanded="true"]')?.click();
-          // 보상 (GDD 241-B 5): 일반 먹이 6종 각 rewardEach 개 — 지급은 recoverFeedDone, 여기선 알림만
-          showToast({ eyebrow: '튜토리얼 보상', title: `일반 ${faction.foodGroupName} 6종 각 ${TR.rewardEach}개`, meta: NORMAL_FOODS.map((f) => faction.foodNames[f]).join(' · '), center: true }, 0, 3200);
-          onRoomRender();
-          go();
+          // 첫 식사 보상 (GDD 241-B 5 · 13-5 v6.335): 노란 알림 '첫 식사 보상 — 모든 일반 먹이 +3' 이 뜰 때 일반 먹이 6종 각 rewardEach 개를 넣는다
+          const shown = firstMealToast(s, faction);
+          onRoomRender(); // 받은 먹이 개수가 독에 보이게
+          if (shown) holdInput(TUTORIAL_REWARD_TOAST_MS, go);
+          else go();
         },
       },
     };
@@ -1492,6 +1512,8 @@ export function startApp(host: HTMLElement): void {
     if (!holdRoomGuides) window.setTimeout(() => {
       if (nav.top?.id !== 'room' || holdRoomGuides || recoverOpen) return;
       if (runRecover(faction)) return; // 튜토리얼 원정 뒤 회복 안내가 먼저 (GDD 123장 5 수정)
+      // 첫 끼니를 먹고 결과 카드를 닫기 전에 껐다 켰으면 여기서 첫 식사 보상 알림 (GDD 13-5 v6.335) — 알림이 사라지면 방을 다시 그려 다음 안내
+      if (firstMealToast(s, faction)) return void window.setTimeout(() => { if (nav.top?.id === 'room') nav.top.render(); }, TUTORIAL_REWARD_TOAST_MS);
       if (runHomeIntro(faction)) return; // 처음 켰을 때 홈 안내 → 첫 모험 강제 (GDD 131장). 탄생 연출 중이면 연출이 끝난 뒤
       if (homeIntroOpen) return;
       if (!runGuide('first-run-room', faction) && !runWandererGuide(faction)) runUnlockGuides(faction); // 우라하라 첫 안내가 먼저 — 15분 뒤 떠나므로 (GDD 5-5 v6.333)

@@ -221,7 +221,8 @@
         "@.bha-room__status",
         "@.bha-room__hp",
         "@.bha-room__bubble"
-      ]
+      ],
+      "done": "배가 든든해졌다."
     }
   ]
 }

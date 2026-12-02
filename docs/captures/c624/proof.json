@@ -1,0 +1,83 @@
+{
+  "shots": [
+    "01-cure-card.png",
+    "02-cure-reward-toast.png",
+    "03-feed-card.png",
+    "04-first-meal-toast.png"
+  ],
+  "errors": [],
+  "checks": {
+    "cure-seed": {
+      "step": "dying"
+    },
+    "cureCard": "빈사가 풀렸다!",
+    "cureBagBefore": {
+      "items": {
+        "med-cure": 0,
+        "med-iv": 0,
+        "med-energy": 0,
+        "heal-patch": 0,
+        "battle-potion": 0,
+        "heal-salve": 0
+      },
+      "food": {
+        "tutorial": 1
+      }
+    },
+    "cureToast": [
+      "가방 빈사가 풀렸다",
+      "빈사 치료 보상 구급상자·링거·에너지 드링크 +3 · 반창고 +3 · 붕대 +2 · 회복약 +1"
+    ],
+    "cureBagAfter": {
+      "items": {
+        "med-cure": 3,
+        "med-iv": 3,
+        "med-energy": 3,
+        "heal-patch": 3,
+        "battle-potion": 2,
+        "heal-salve": 1
+      },
+      "food": {
+        "tutorial": 1
+      }
+    },
+    "cureNextCard": "온천",
+    "feed-seed": {
+      "step": "feed"
+    },
+    "feedCard": "배가 든든해졌다.",
+    "feedBagBefore": {
+      "items": {
+        "med-cure": 3,
+        "med-iv": 3,
+        "med-energy": 3,
+        "heal-patch": 3,
+        "battle-potion": 2,
+        "heal-salve": 1
+      },
+      "food": {}
+    },
+    "feedToast": [
+      "첫 식사 보상 모든 일반 먹이 +3"
+    ],
+    "feedBagAfter": {
+      "items": {
+        "med-cure": 3,
+        "med-iv": 3,
+        "med-energy": 3,
+        "heal-patch": 3,
+        "battle-potion": 2,
+        "heal-salve": 1
+      },
+      "food": {
+        "basic": 3,
+        "sushi": 3,
+        "roast": 3,
+        "hearty": 3,
+        "fizz": 3,
+        "mushroom": 3
+      }
+    },
+    "feedNextCard": "다음 할 일"
+  }
+}

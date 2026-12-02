@@ -13,7 +13,7 @@
 import { migrateSave, saveFormatGate, SAVE_FORMAT_VERSION, type SaveData, type StorageLike } from './game';
 import { parseSaveText } from './saveCodec';
 import { parseImport, serializeSave } from './saveBackup';
-import { collectSlotChunks, slotBackupKey, slotBackupMetaKey, slotKey, slotNumbers, slotSummary, SLOTS_META_KEY, touchSlot, writeBackupMeta } from './saveSlots';
+import { collectSlotChunks, slotBackupKey, slotBackupMetaKey, slotKey, slotNumbers, slotSummary, SLOTS_META_KEY, touchSlot, TUTORIAL_DONE_KEY, writeBackupMeta } from './saveSlots';
 
 /** 진행 요약 (슬롯 목록용) */
 export interface CloudSummary {
@@ -150,7 +150,7 @@ export const CLOUD_COMMON_MAX_BYTES = 100_000;
  * 계정 공용 키: 슬롯 밖이지만 계정 데이터에 들어가는 기기 저장소 키 (GDD 16-4 '슬롯 전부 + 슬롯 공용 데이터 한 벌'). 이 목록의 키는 올라가고, 계정을 바꾸면 지워지고 받은 값으로 바뀐다.
  * 설정·입력·브금처럼 기기별인 키는 넣지 않는다. 새 공용 기록(예: 튜토리얼 한 번 마침)을 만들면 여기에 키를 더한다
  */
-export const ACCOUNT_COMMON_KEYS: string[] = [];
+export const ACCOUNT_COMMON_KEYS: string[] = [TUTORIAL_DONE_KEY]; // 튜토리얼 '한 번 마침' (GDD 13-1 v6.334, C.623 — 계정에 같이 올라가고 계정을 바꾸면 같이 바뀐다, C.624)
 
 export type CloudStatus = 'signed-out' | 'loading' | 'synced' | 'pending' | 'saving' | 'offline' | 'error' | 'blocked' | 'too-big' | 'other-device';
 

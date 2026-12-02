@@ -10,7 +10,7 @@ import { guidePending, markGuideDone, markTutorialSeen, queueGuide } from '../sr
 import {
   claimTutorialGoals, departCareOf, departHpOf, feedNest, finishGuide, newSaveData, nextRunId, recordExpedition, statBonusOf, tutorialFinished, tutorialInProgress, type SaveData,
 } from '../src/game';
-import { grantRecoverFood, recoverCure, recoverFeedDone, recoverGrantBag, recoverSpa } from '../src/recoverTutorial';
+import { grantCureReward, grantFirstMealReward, grantRecoverFood, recoverCure, recoverFeedDone, recoverGrantBag, recoverSpa } from '../src/recoverTutorial';
 import { markTutorialDoneHere, slotKey, TUTORIAL_DONE_KEY, tutorialDoneHere, writeSlotSave } from '../src/saveSlots';
 import { skipTutorial, tutorialStage } from '../src/tutorialSkip';
 
@@ -55,13 +55,15 @@ const expeditionStage = (s: SaveData) => {
 };
 const recoverStage = (s: SaveData, upTo: 'cure' | 'all' = 'all') => {
   recoverGrantBag(s); // ① 가방 카드
-  recoverCure(s, T0); // ② 구급상자 사용 → 빈사 치료 보상
+  recoverCure(s, T0, false); // ② 구급상자 사용 → '빈사가 풀렸다!' 카드
+  grantCureReward(s); // 카드 [다음] 뒤 노란 알림 '빈사 치료 보상' 때 지급 (C.624)
   claimTutorialGoals(s, T0);
   if (upTo === 'cure') return;
   recoverSpa(s, T0); // ③ 온천
   grantRecoverFood(s); // ⑤ 첫 끼니 카드
   feedNest(s, BALANCE.provisional.tutorialRecover.food as FoodId, T0); // 독 [먹이]
-  recoverFeedDone(s);
+  recoverFeedDone(s, false); // '배가 든든해졌다.' 카드
+  grantFirstMealReward(s); // 카드 [다음] 뒤 노란 알림 '첫 식사 보상' 때 지급 (C.624)
 };
 const roomStage = (s: SaveData) => {
   finishGuide(s, 'first-run-room', T0);
