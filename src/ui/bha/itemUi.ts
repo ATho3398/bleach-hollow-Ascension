@@ -47,7 +47,7 @@ export interface ItemCardSpec {
   /** 아래 줄: 가격 등 (글자) */
   foot?: string;
   /** 아래 줄이 가격이면 화폐 아이콘 (i-* 이름) + 숫자만 보인다 — 글자 전체는 aria-label·title (리디자인 v2 .bha-card-price) */
-  price?: { icon: string; value: number };
+  price?: { icon: string; value: number; was?: number }; // was = 깎기 전 값 (줄 긋기, 우라하라 첫 방문 반값 — GDD 5-5 v6.333)
   /** 카드 상태 */
   state?: 'worn' | 'locked' | 'owned';
   /** 등급 (장비, GDD 91장 3번): 테두리 색 = 등급 색 (normal · rare · epic · legendary) */
@@ -69,7 +69,9 @@ export function itemCard(s: ItemCardSpec): HTMLElement {
   if (s.badge) card.append(el('span', 'bha-count bha-itemcard__badge', s.badge));
   if (s.price) {
     const p = el('span', 'bha-card-price bha-itemcard__foot bha-itemcard__price');
-    p.append(icon(s.price.icon), el('span', 'bha-num', String(s.price.value)));
+    p.append(icon(s.price.icon));
+    if (s.price.was !== undefined && s.price.was > s.price.value) p.append(el('s', 'bha-num bha-itemcard__was', String(s.price.was)));
+    p.append(el('span', 'bha-num', String(s.price.value)));
     if (s.foot) p.title = s.foot;
     card.append(p);
   } else if (s.foot) card.append(el('span', 'bha-itemcard__foot', s.foot));

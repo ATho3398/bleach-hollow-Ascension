@@ -67,6 +67,7 @@ describe('85장 5번 우라하라', () => {
     const s = newSaveData('hollow', 1);
     recordExpedition(s, ended(s, 3), 100);
     expect(s.shared.wanderer.visit).toBeNull(); // 귀환으로는 오지 않는다
+    s.shared.wanderer.met = true; // C.618: 첫 방문(고정·반값·first)은 tests/c618 — 여기는 지금 규칙
     const v = meetWanderer(s, { seed: 7, runId: 0 }, { lap: 2, cell: 4, at: 100 })!;
     expect(v.stock).toHaveLength(WX.stockSize);
     expect(s.runLog.wanderer).toEqual([{ at: 100, factionId: 'hollow', kind: 'arrive', tier: v.tier, runId: 0, lap: 2, cell: 4 }]);
@@ -108,8 +109,8 @@ describe('85장 5번 우라하라', () => {
   });
   it('상인 상태 저장 정리: 모르는 품목은 버리고, 칸이 없으면 방문 없음', () => {
     expect(sanitizeWanderer({ lapsSince: -3, visit: { at: 5, runId: 2, tier: 9, stock: [{ itemId: 'x' }, { itemId: 'w-calm-deep', price: 140, sold: true }] } }))
-      .toEqual({ visit: { at: 5, runId: 2, tier: 4, stock: [{ itemId: 'w-calm-deep', price: 140, sold: true }] } });
-    expect(sanitizeWanderer({ lapsSince: 4, visit: { stock: [{ itemId: 'nope' }] } })).toEqual({ visit: null });
+      .toEqual({ visit: { at: 5, runId: 2, tier: 4, stock: [{ itemId: 'w-calm-deep', price: 140, sold: true }] }, met: true }); // C.618 met (방문이 있으면 마주친 것)
+    expect(sanitizeWanderer({ lapsSince: 4, visit: { stock: [{ itemId: 'nope' }] } })).toEqual({ visit: null, met: false });
     expect(sanitizeWanderer(null)).toEqual(newWandererState());
   });
 });
@@ -282,12 +283,12 @@ describe('86장 보관함', () => {
 
 describe('세이브 형식 41→42 (61장: 마이그레이션 없음)', () => {
   it('형식·문턱 44(C.150 장비로 올림), 프리셋·보관함 소모품·상인·런 로그 wanderer/idle 이 저장·불러오기로 남고 깨진 값은 정리', () => {
-    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([108, 87]); // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188 // C.184 // C.181: 먹이 한도로 49. C.167: 해방 칸 폐지로 45
+    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([109, 87]); // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188 // C.184 // C.181: 먹이 한도로 49. C.167: 해방 칸 폐지로 45
     const s = newSaveData('hollow', 1);
     s.tiles.collection = { 'rest-a': 1 };
     saveTilePreset(s, 'p', [null, 'rest-a', ...Array(10).fill(null)]);
     s.shared.items = { calm: 3 };
-    s.shared.wanderer = { visit: { at: 1, runId: 2, tier: 3, stock: [{ itemId: 'w-calm-deep', price: 140, sold: false }] } };
+    s.shared.wanderer = { visit: { at: 1, runId: 2, tier: 3, stock: [{ itemId: 'w-calm-deep', price: 140, sold: false }] }, met: true }; // C.618: met (형식 109)
     s.runLog.idle.push({ at: 1, factionId: 'hollow', from: 0, hours: 1, activeHours: 1, share: 0.1, laps: 4, steps: 48, gold: 88, ev: 1, tiles: [], food: 0, gear: 0 });
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
     expect(m.tiles.presets).toEqual(s.tiles.presets);
