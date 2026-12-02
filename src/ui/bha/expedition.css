@@ -284,43 +284,59 @@
 /* 놓을 수 있는 수를 다 놓은 뒤 남은 빈 칸 (GDD 193장 19): 흐리게, 누를 수 없음 표시 */
 .bha-road__cell.is-full { opacity: .35; cursor: not-allowed; }
 
-/* ── 갈래 지도 (GDD 6-17, C.597): 오른쪽 출발 → 왼쪽 보스. 가로 끌기 상자 안에 칸(절대 위치)·이음(svg 선) — 색은 타일·희귀·강조 토큰만 ── */
-.bha-bmap { position: relative; overflow-x: auto; overflow-y: hidden; max-width: 100%; background: var(--bha-bg-1); border: 1px solid var(--bha-line-1); border-radius: var(--bha-r-sm); touch-action: pan-x; }
-.bha-bmap__field { position: relative; }
-.bha-bmap__lines { position: absolute; inset: 0; pointer-events: none; }
-.bha-bmap__line { stroke: var(--bha-line-2); stroke-width: 2; stroke-dasharray: 3 4; }
-.bha-bmap__line.is-walked { stroke: var(--bha-text-2); stroke-dasharray: none; stroke-width: 3; }
-.bha-bmap__line.is-open { stroke: var(--bha-rare); stroke-dasharray: none; stroke-width: 3; }
-.bha-bmap__node {
-  position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center;
-  width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid var(--bha-line-2);
-  background: var(--bha-bg-0); color: var(--bha-text-2); opacity: .55;
-}
-.bha-bmap__node--battle { border-color: var(--bha-tile-prey); color: var(--bha-tile-prey); }
-.bha-bmap__node--elite { border-color: var(--bha-tile-elite); color: var(--bha-tile-elite); }
-.bha-bmap__node--event { border-color: var(--bha-tile-env); color: var(--bha-tile-env); }
-.bha-bmap__node--rest { border-color: var(--bha-tile-rest); color: var(--bha-tile-rest); }
-.bha-bmap__node--treasure { border-color: var(--bha-rare); color: var(--bha-rare); }
-.bha-bmap__node--boss { width: 26px; height: 26px; border-color: var(--bha-accent); color: var(--bha-accent); opacity: .85; }
-.bha-bmap__node--start { color: var(--bha-text-1); border-color: var(--bha-text-2); opacity: 1; }
-.bha-bmap__node.is-visited { opacity: 1; background: var(--bha-bg-3); }
-.bha-bmap__node.is-here { opacity: 1; box-shadow: 0 0 0 3px var(--bha-text-1); }
-.bha-bmap__node.is-choice { opacity: 1; cursor: pointer; box-shadow: 0 0 0 3px var(--bha-rare); }
-.bha-bmap__node.is-choice:hover, .bha-bmap__node.is-choice:focus-visible { background: var(--bha-bg-3); outline: none; box-shadow: 0 0 0 4px var(--bha-rare); }
-.bha-bmapsheet__head { display: flex; align-items: center; gap: var(--bha-sp-2); }
-.bha-bmapsheet__legend { display: flex; flex-wrap: wrap; gap: var(--bha-sp-1) var(--bha-sp-3); font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
-.bha-bmapsheet__legend > span { display: inline-flex; align-items: center; gap: var(--bha-sp-1); }
+/* ── 모험 준비 '이번 모험 타일 고르기' 칩 줄 (GDD 6-17, C.597 · C.601) ── */
 /* C.601 (마스터AT: 양 끝 칩 글자 잘림): 줄은 정보 칸 폭 그대로(넘쳐서 왼쪽이 잘리지 않게) · 칩 단위로 멈추는 가로 넘김 · 넘친 쪽 끝 흐리게(edgeCue) */
 .bha-bmappick__box { width: 100%; min-width: 0; }
 .bha-bmappick { display: flex; flex-wrap: nowrap; gap: var(--bha-sp-1); width: 100%; min-width: 0; overflow-x: auto; padding: 2px; scroll-snap-type: x mandatory; scroll-padding-inline: 2px; scrollbar-width: none; }
 .bha-bmappick__chip { flex: none; min-height: 0; padding: var(--bha-sp-1) var(--bha-sp-2); font-size: var(--bha-fs-xs); border-radius: var(--bha-r-sm); gap: var(--bha-sp-1); scroll-snap-align: start; }
-.bha-bmappick.is-more-right, .bha-bmap.is-more-right { -webkit-mask-image: linear-gradient(to right, black calc(100% - 32px), transparent); mask-image: linear-gradient(to right, black calc(100% - 32px), transparent); }
-.bha-bmappick.is-more-left, .bha-bmap.is-more-left { -webkit-mask-image: linear-gradient(to left, black calc(100% - 32px), transparent); mask-image: linear-gradient(to left, black calc(100% - 32px), transparent); }
-.bha-bmappick.is-more-left.is-more-right, .bha-bmap.is-more-left.is-more-right { -webkit-mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent); mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent); }
+.bha-bmappick.is-more-right { -webkit-mask-image: linear-gradient(to right, black calc(100% - 32px), transparent); mask-image: linear-gradient(to right, black calc(100% - 32px), transparent); }
+.bha-bmappick.is-more-left { -webkit-mask-image: linear-gradient(to left, black calc(100% - 32px), transparent); mask-image: linear-gradient(to left, black calc(100% - 32px), transparent); }
+.bha-bmappick.is-more-left.is-more-right { -webkit-mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent); mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent); }
 /* C.601 (마스터AT: 자동 중 지도 창이 흐려지고 캐릭터·말풍선이 겹침): 다시 그릴 때 튀어나오는 애니 없음(처음 뜰 때만) · 지도 창이 떠 있으면 걷는 화면 말풍선 숨김(안내는 창 안 아래 줄) */
-.bha-lcd .bha-exp .bha-sheet.bha-win.bha-bmapsheet.is-steady { animation: none; }
 .bha-exp.has-map .bha-exp__msg { visibility: hidden; }
-.bha-bmapsheet__hint.is-auto { color: var(--bha-text-1); font-weight: 700; }
 .bha-bmappick__chip.is-on { box-shadow: 0 0 0 2px var(--bha-rare); }
-.bha-bmapsheet .bha-win-body { gap: var(--bha-sp-1); }
-.bha-bmapsheet__hint { margin: 0; font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
+
+/* ═════ 사각 미로 (GDD 6-17 v6.311~v6.313, C.604 — 옛 갈래 지도 .bha-bmap 자리): 안개 지도 · 걷기 지도 · 갈림길 카드(초안 D) ═════ */
+.bha-maze { position: relative; flex: none; background: var(--bha-bg-0); border: 1px solid var(--bha-line-1); border-radius: var(--bha-r-sm); overflow: hidden; }
+.bha-maze__cell {
+  position: absolute; display: grid; place-items: center; width: var(--maze-cell); height: var(--maze-cell); box-sizing: border-box;
+  border: 1px solid var(--bha-bg-0); background: var(--bha-bg-1); color: var(--bha-text-2);
+}
+.bha-maze__cell .bha-i { width: 70%; height: 70%; }
+.bha-maze__cell.is-fog { background: var(--bha-bg-0); }
+.bha-maze__cell.is-seen { background: var(--bha-bg-3); color: var(--bha-text-1); }
+.bha-maze__cell.is-ahead { background: var(--bha-bg-2); box-shadow: inset 0 0 0 2px var(--bha-rare); }
+.bha-maze__cell.is-here { background: var(--bha-bg-3); box-shadow: inset 0 0 0 2px var(--bha-text-1); color: var(--bha-text-1); }
+.bha-maze__cell.is-goal { background: var(--bha-bg-0); color: var(--bha-danger); }
+.bha-maze__cell--battle { color: var(--bha-tile-prey); }
+.bha-maze__cell--elite { color: var(--bha-tile-elite); }
+.bha-maze__cell--event { color: var(--bha-tile-env); }
+.bha-maze__cell--rest { color: var(--bha-tile-rest); }
+.bha-maze__cell--treasure, .bha-maze__cell--checkpoint { color: var(--bha-rare); }
+.bha-maze__cell--boss, .bha-maze__cell--exit { color: var(--bha-danger); }
+.bha-maze__link { position: absolute; z-index: 1; background: var(--bha-text-2); pointer-events: none; }
+.bha-maze__link.is-h { width: 6px; height: 2px; margin: -1px 0 0 -3px; }
+.bha-maze__link.is-v { width: 2px; height: 6px; margin: -3px 0 0 -1px; }
+.bha-maze__link.is-open { background: var(--bha-rare); }
+/* 걷기 지도: 오른쪽 위 아이콘 밑 (창이 뜨면 숨김 — has-sheet) */
+.bha-mazehud { position: absolute; z-index: 3; top: 54px; right: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding: 4px; border-radius: var(--bha-r-sm); background: var(--bha-plate-bg); box-shadow: 0 0 0 1px var(--bha-line-2); }
+.bha-mazehud[hidden] { display: none; }
+.bha-mazehud__steps { font-size: var(--bha-fs-xs); font-weight: 700; color: var(--bha-text-2); }
+.bha-lcd .bha-exp.has-sheet .bha-mazehud { visibility: hidden; }
+/* 갈림길 카드 창: 머리 · 왼쪽 지도 · 오른쪽 카드 2~3장 */
+.bha-lcd .bha-exp .bha-sheet.bha-win.bha-mazesheet { width: 600px; bottom: auto; height: auto; }
+.bha-lcd .bha-exp .bha-sheet.bha-win.bha-mazesheet.is-steady { animation: none; }
+.bha-mazesheet__body { display: flex; flex-direction: row; align-items: stretch; gap: var(--bha-sp-3); padding: var(--bha-sp-3); }
+.bha-mazesheet__map { display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-1); flex: none; }
+.bha-mazesheet__steps { font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
+.bha-mazecards { display: flex; flex: 1 1 0; min-width: 0; gap: var(--bha-sp-2); }
+.bha-mazecard {
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: var(--bha-sp-1);
+  padding: var(--bha-sp-3) var(--bha-sp-2); border: 2px solid var(--bha-line-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-2); color: var(--bha-text-1);
+  font: inherit; text-align: center; cursor: pointer;
+}
+.bha-mazecard:hover, .bha-mazecard:focus-visible { border-color: var(--bha-rare); background: var(--bha-bg-3); outline: none; }
+.bha-mazecard__dir { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--bha-bg-0); color: var(--bha-rare); }
+.bha-mazecard__name { font-size: var(--bha-fs-md); font-weight: 800; }
+.bha-mazecard__hint { font-size: var(--bha-fs-xs); line-height: 1.35; color: var(--bha-text-2); }
+.bha-mazecard__goal { display: inline-flex; align-items: center; gap: 2px; margin-top: auto; font-size: var(--bha-fs-xs); font-weight: 700; color: var(--bha-danger); }

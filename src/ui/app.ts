@@ -1488,7 +1488,7 @@ export function startApp(host: HTMLElement): void {
     roomView(dev, faction, s, {
       greet: greet ? 'hungry' : null,
       resume: active.ok
-        ? { info: active.exp.branch ? `갈래 지도 ${active.exp.branch.at ? `${active.exp.pos}층` : '출발'}` : `${active.exp.lap}바퀴 · ${active.exp.pos}번 칸`, onResume: () => open('expedition', () => resumeExpedition(active.exp), true) }
+        ? { info: active.exp.branch ? `미로 ${active.exp.branch.visited.length - 1}걸음` : `${active.exp.lap}바퀴 · ${active.exp.pos}번 칸`, onResume: () => open('expedition', () => resumeExpedition(active.exp), true) }
         : null,
       resumeNote,
       idle: { badge: idleBadge(s), onOpen: () => showIdlePanel(s, faction, claim) },
@@ -1710,7 +1710,7 @@ export function startApp(host: HTMLElement): void {
       petDrops: petsUnlocked(save),
       gear: loadoutCarry(save),
       gearDrops: gearUnlocked(save), // 장비 = 2단계부터 (GDD 241-0)
-      // 갈래 지도 (GDD 6-17, C.597): 일반 모험 = 바퀴 대신 오른쪽→왼쪽 지도. 자동 모드는 지도 화면 [자동]
+      // 미로 (GDD 6-17 — C.597 갈래 지도 → C.604 사각 미로): 일반 모험 = 바퀴 대신 사각 미로 한 판. 자동 모드는 갈림길 카드 창·걷기 지도의 [자동]
       branch: true,
     });
     // 테스트 패널 [불러오기] 원정 예약 (GDD 112장 2): 이벤트 타일은 첫 빈 칸, 변이는 1바퀴에
@@ -2253,7 +2253,7 @@ export function startApp(host: HTMLElement): void {
       if (exp.phase === 'ended') settleExpeditionEnd(faction, exp);
       else saveProgress(exp); // 전투가 끝날 때마다 저장 (흡수 대기 중이면 그 상태째)
     };
-    const where = `${exp.branch ? `${p.cell}층` : `${exp.lap}바퀴 · ${p.cell}번 칸`}${p.tileId ? ` · ${tileName(p.tileId, faction.id)}` : ''}${p.combo ? ' · 조합!' : ''}${p.synergy ? ` · ${synergyName(p.synergy, faction.id)}${p.second ? ' 2연전' : ''}` : ''}${p.trap ? ' · 함정' : ''}${exp.mutation ? ` · ${mutationName(exp.mutation, faction.id)}` : ''}`;
+    const where = `${exp.branch ? `미로 ${exp.branch.visited.length - 1}걸음` : `${exp.lap}바퀴 · ${p.cell}번 칸`}${p.tileId ? ` · ${tileName(p.tileId, faction.id)}` : ''}${p.combo ? ' · 조합!' : ''}${p.synergy ? ` · ${synergyName(p.synergy, faction.id)}${p.second ? ' 2연전' : ''}` : ''}${p.trap ? ' · 함정' : ''}${exp.mutation ? ` · ${mutationName(exp.mutation, faction.id)}` : ''}`;
     // 보스전 (GDD 25-3): 음악 boss, 등장 이름 띠
     setBgm(p.boss ? 'boss' : p.enemy.class === 'elite' ? 'elite' : 'battle');
     battleView(root, faction, s, {
