@@ -2616,7 +2616,7 @@ export function startApp(host: HTMLElement): void {
         persist();
         nestScreen();
       },
-      // 고른 진화체로 진화 (GDD 17절 v6.313, C.606): 귀환 진화와 같은 연출(playEvolveCut — 해방 동작·특수 연출·3번 터치 취소 창) → 끝나면 테스트 패널로.
+      // 고른 진화체로 진화 (GDD 17절 v6.313, C.607): 귀환 진화와 같은 연출(playEvolveCut — 해방 동작·특수 연출·3번 터치 취소 창) → 끝나면 테스트 패널로.
       //   귀환 진화(playPendingEvolution)처럼 세이브 사본으로 미리 진화해 연출을 그리고, 애니가 끝나는 순간 진짜 테스트 칸을 진화시킨다. [취소한다] = 진화 안 함(테스트라 배제 목록은 남기지 않음)
       onEvolveTo: (formId) => {
         const preview = structuredClone(s);

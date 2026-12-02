@@ -1,12 +1,12 @@
-// C.606 proof (GDD 17절 v6.313 테스트 패널 '진화' 하나): 1배 844×390.
+// C.607 proof (GDD 17절 v6.313 테스트 패널 '진화' 하나): 1배 844×390.
 // 01 합쳐진 '진화' 패널(3단계 몸, 4단계 히든 진화체를 고름 — 방법 줄 '진화 연출') · 02 고른 진화체로 진화 연출 중 · 03 연출 끝(화면을 누르면 계속) · 04 결과 창(새 진화체 = 고른 것) · 05 [둥지로] 뒤 테스트 패널 지금 몸.
-// 실행: node scripts/c606-proof.cjs [저장 폴더]
+// 실행: node scripts/c607-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
 
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c606'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c607'));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function skipTut(page) {
