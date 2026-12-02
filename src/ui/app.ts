@@ -39,7 +39,9 @@ import {
   applyTrackRiskFloor,
   evolveAfterReturn, cancelEvolution, pendingEvolution, evolutionCancelAllowed,
   expireWanderer, meetWanderer, wandererHere,
+  tutorialFinished, tutorialInProgress as tutorialRunning,
 } from '../game';
+import { skipTutorial } from '../tutorialSkip';
 import { identityScreen, type IdentityMode } from './identityView';
 import { registerCancelHook } from './bha/shortcuts';
 import { developAllPreview, fusionConfirmView, fusionFinalText, fusionPickView, fusionView, gainedText, hogyokuView, resetHogyokuSel, transcendentDexView } from './hogyokuView';
@@ -69,7 +71,7 @@ import { BUILD_ID, setUpdateHost } from '../pwa';
 import { CloudSync, deviceLabel, firstGateNote, markLoginGateDone, needsLoginGate, type ActiveDevice, type CloudConflict } from '../cloudSave';
 import { GATE_TEXT, loginGateDialog, otherDeviceDialog, showCloudConflict, type CloudUi } from './cloudView';
 import { isStandalone } from '../pwaInstall';
-import { allSlotSummaries, archiveOldSaves, SAVE_RESET_TEXT, saveResetNoticeActive, collectSlotChunks, deleteSlot, lastPlayedSlot, slotKey, stashSlot, touchSlot, writeSlotSave } from '../saveSlots';
+import { allSlotSummaries, archiveOldSaves, SAVE_RESET_TEXT, saveResetNoticeActive, collectSlotChunks, deleteSlot, lastPlayedSlot, markTutorialDoneHere, slotKey, stashSlot, touchSlot, tutorialDoneHere, writeSlotSave } from '../saveSlots';
 import { monoNow } from './bha/expClock';
 import { forgetConfirmedChunks, isChunkStorageKey } from '../saveCodec';
 import { backupFileName, exportRawSlot, needsMigration, recoverFromBackup } from '../saveBackup';
@@ -320,6 +322,53 @@ export function startApp(host: HTMLElement): void {
   window.setInterval(tickWandererChip, 1000);
   new MutationObserver(() => tickWandererChip()).observe(root, { childList: true });
 
+  // ── 튜토리얼 건너뛰기 (GDD 13-1 v6.334 — 사용자 2026-12-02 "한 계정에서, 첫 튜토 끝내면, 그 이후로 새 슬롯으로 만들어도 튜토리얼 건너뛸 수 있게 해. 튜토리얼 건너뛰기 버튼 만들어서,
+  //    건너뛰기 누르면 정말 건너뛰겠습니까? 하고, 튜토에서 얻는 보상은 그대로 주셈.", C.616): 이 기기에서 튜토리얼을 한 번 마쳤으면(슬롯 공용 기록) 새 슬롯의 튜토리얼 동안
+  //    방·월드맵·온천 화면 왼쪽 아래에 [튜토리얼 건너뛰기]. 첫 모험(원정·각본 전투) 동안은 없다 — 돌아온 회복 안내 때 다시 보인다. 종족·이름·성별(세이브가 생기기 전)엔 없음
+  const TUTORIAL_SKIP_SCREENS = new Set(['room', 'worldmap', 'spa']);
+  let tutSkipBtn: HTMLButtonElement | null = null;
+  const canSkipTutorial = (): boolean => !!save && slot !== 0 && !activeExp && !save.activeExpedition && tutorialRunning(save) && tutorialDoneHere(store);
+  const askSkipTutorial = (): void => void confirmDialog({
+    title: '튜토리얼 건너뛰기',
+    body: '정말 건너뛰겠습니까? 튜토리얼에서 얻는 것(능력치 +3·구급상자·치료제·먹이 등)은 그대로 받는다.',
+    yes: '건너뛰기', no: '취소',
+    onNo: () => { if (tutSkipBtn) tutSkipBtn.hidden = false; },
+    onYes: () => {
+      if (!save || !canSkipTutorial()) return;
+      skipTutorial(save, Date.now());
+      persist();
+      // 떠 있던 튜토리얼 카드·강조를 치우고(가드도 같이 풀린다) 끝까지 한 방으로 다시 연다
+      for (const n of document.querySelectorAll('.bha-tut')) n.remove();
+      for (const n of document.querySelectorAll('.bha-tut-shape')) n.classList.remove('bha-tut-shape');
+      enterSlot(slot);
+      showToast({ eyebrow: '튜토리얼', title: '튜토리얼을 건너뛰었다', meta: '튜토리얼에서 얻는 것은 모두 받았다.' }, 0, 3200);
+    },
+  });
+  // 버튼은 튜토리얼 카드 레이어와 같은 곳(덮개 칸)에 그 위로 — 카드 레이어가 화면 전체를 덮어 방 안에 두면 눌리지 않는다. 확인 창이 떠 있는 동안은 숨긴다
+  const tickTutorialSkip = (): void => {
+    const host = getOverlayHost();
+    if (!root.querySelector(':scope > .bha-stage > .bha-app') || !TUTORIAL_SKIP_SCREENS.has(nav.top?.id ?? '') || !canSkipTutorial()) {
+      tutSkipBtn?.remove();
+      tutSkipBtn = null;
+      return;
+    }
+    if (tutSkipBtn && tutSkipBtn.parentElement === host) {
+      host.append(tutSkipBtn); // 새로 뜬 안내 카드 레이어보다 뒤(위)에
+      return;
+    }
+    tutSkipBtn?.remove();
+    tutSkipBtn = button({ label: '튜토리얼 건너뛰기', icon: 'i-chevron-right', size: 'small', onClick: () => {
+      if (tutSkipBtn) tutSkipBtn.hidden = true;
+      askSkipTutorial();
+    } });
+    tutSkipBtn.classList.add('bha-tutskip');
+    tutSkipBtn.dataset.tutSkip = ''; // 튜토리얼 입력 막기에서 빠진다 (tutorialOverlay tutorialAllows)
+    host.append(tutSkipBtn);
+  };
+  new MutationObserver(() => tickTutorialSkip()).observe(root, { childList: true, subtree: false });
+  // 안내 카드 레이어가 새로 붙으면 버튼을 그 위로 (덮개 칸 = 기기 LCD 창 또는 body)
+  new MutationObserver((recs) => { if (tutSkipBtn && recs.some((r) => [...r.addedNodes].some((n) => n !== tutSkipBtn && n instanceof HTMLElement && n.classList.contains('bha-tut')))) tickTutorialSkip(); }).observe(document.body, { childList: true, subtree: true });
+
   // 클라우드 세이브 (GDD 196장, C.323): 로그인은 선택. Firebase 층(cloudFirebase.ts + SDK)은 로그인 버튼을 누르거나 이미 로그인된 기기에서만 동적 import.
   // 테스트 모드(가짜 저장소)에서는 아예 없다. 저장할 때마다 schedule(묶어서 올림), 연결되면 onOnline, 앱이 숨겨지면 flush
   const cloudFake = import.meta.env.DEV && new URLSearchParams(location.search).has('cloudfake');
@@ -443,6 +492,8 @@ export function startApp(host: HTMLElement): void {
     applyTrackRiskFloor(save); // 리스크 최솟값 (GDD 12-4 v6.054 아이젠 붕옥 감응도 20) — 둥지 행동·먹이 등 어떤 감소 뒤에도
     // 튜토리얼 보상 (GDD 23-3): 저장할 때마다 새로 이룬 목표를 판정해 바로 지급하고 토스트. 기존 세이브는 처음 저장 때 한꺼번에
     showTutorialToasts(claimTutorialGoals(save), trackFaction(save));
+    // 튜토리얼 '한 번 마침' 슬롯 공용 기록 (GDD 13-1 v6.334, C.616): 끝까지 마친(또는 클라우드에서 받은 마친) 세이브면 켠다 — 그 뒤 새 슬롯에서 [튜토리얼 건너뛰기]
+    if (tutorialFinished(save)) markTutorialDoneHere(store);
     // 도감 보상 (GDD 24-3): 같은 틀·같은 토스트. 기존 세이브는 처음 저장 때 이미 닿은 이정표를 한꺼번에
     showDexToasts(claimDexRewards(save), trackFaction(save));
     tickIdle(save); // 켜 둔 동안 대기 보상(95장 B1)을 쌓고 마지막 접속(정산) 시각을 지금으로 (GDD 24-1)

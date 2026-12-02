@@ -626,6 +626,12 @@ export function tutorialInProgress(save: Pick<SaveData, 'help'>): boolean {
 }
 const TUTORIAL_FLOW_GUIDES = ['home-intro', 'first-run', 'recover', 'first-run-room'] as const;
 
+/** 이 세이브가 튜토리얼을 끝까지 마쳤나 (GDD 13-1 v6.334 튜토리얼 건너뛰기, C.616): 각본 전투를 봤고(tutorialSeen) 튜토리얼 흐름 안내가 하나도 안 남았다.
+ *  건너뛴 세이브도 마친 것으로 센다(같은 상태). 안내 키가 없는 옛 세이브는 tutorialSeen 만으로 */
+export function tutorialFinished(save: Pick<SaveData, 'help'>): boolean {
+  return save.help.tutorialSeen === true && !tutorialInProgress(save);
+}
+
 /** 돌봄 수치 시계 (GDD 13-5 v6.200, C.537): 첫 튜토리얼(tutorialInProgress)이 끝나기 전에는 시간·미접속으로 배부름·컨디션·교감·쇠약/빈사 시계·홈 체력 자연 회복이 변하지 않는다
  *  (수치가 안 닳는 트랙과 같은 passNestFrozen 길 + 대기 회복도 멈춤). 온천·먹이·구급상자 등 플레이어 행동은 그대로. 정산 시각(lastTickMs·lastSeenAt)은 평소처럼 지금으로 옮겨 — 끝난 뒤 튜토리얼 시간을 몰아 빼지 않는다 */
 export function careClockOf(save: SaveData): { decay: boolean; idleHeal: boolean } {
