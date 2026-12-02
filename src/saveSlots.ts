@@ -38,7 +38,7 @@ export type SlotSummary =
       rebirths?: number;
       /** 진화 없는 트랙(초월자)이 지금 트랙이면 슬롯 제목 = '초월자 이치고' — 단계 이름 대신 (사용자 2026-11-15, GDD 12-4) */
       ownTitle?: string;
-      /** 이 슬롯이 튜토리얼을 끝까지 마쳤다 (GDD 13-1 v6.334 튜토리얼 건너뛰기, C.619) */
+      /** 이 슬롯이 튜토리얼을 끝까지 마쳤다 (GDD 13-1 v6.334 튜토리얼 건너뛰기, C.621) */
       tutorialDone?: boolean;
     };
 
@@ -315,7 +315,7 @@ export function formatPlayedAt(ms: number): string {
   return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-// ── 튜토리얼 '한 번 마침' 기록 (GDD 13-1 v6.334 '튜토리얼 건너뛰기', C.619): 슬롯 공용 — 이 기기 어느 슬롯이든 튜토리얼을 끝까지 마치면 켜진다 ──
+// ── 튜토리얼 '한 번 마침' 기록 (GDD 13-1 v6.334 '튜토리얼 건너뛰기', C.621): 슬롯 공용 — 이 기기 어느 슬롯이든 튜토리얼을 끝까지 마치면 켜진다 ──
 // 세이브마다 마침 여부는 세이브 값(tutorialFinished)에서 다시 읽으므로 옛 세이브·클라우드에서 받은 세이브도 저절로 센다(세이브 형식 그대로).
 // 한 번 켜지면 이 열쇠로 기억 — 그 슬롯을 지워도 그대로 (사용자 "한 계정에서, 첫 튜토 끝내면, 그 이후로 새 슬롯으로 만들어도 튜토리얼 건너뛸 수 있게")
 export const TUTORIAL_DONE_KEY = `${SAVE_KEY}.tutorialDone`;

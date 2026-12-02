@@ -175,7 +175,7 @@ export function tutorialAllows(g: TutorialGuard, t: EventTarget | null): boolean
   if (!(t instanceof Element)) return true;
   if (t.closest(DEVICE_BUTTON_SELECTOR)) return true; // 기기 버튼은 device.ts 가 대상으로 좁힌다
   if (t.closest(VIEW_CONTROL_SELECTOR)) return true; // 기기 보기 조작(다마고치 뒤집기·확대)은 게임을 진행시키지 않는다
-  if (t.closest('[data-tut-skip]')) return true; // [튜토리얼 건너뛰기] (GDD 13-1 v6.334, C.619) — 확인 창을 거친다
+  if (t.closest('[data-tut-skip]')) return true; // [튜토리얼 건너뛰기] (GDD 13-1 v6.334, C.621) — 확인 창을 거친다
   if (g.card.contains(t)) return true;
   const sel = g.allow();
   return !!sel && !!t.closest(sel);
