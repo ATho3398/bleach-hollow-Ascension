@@ -328,6 +328,18 @@
         "title": "붕옥이 공명한다",
         "body": "두 캐릭터의 스토리를 모두 끝냈다.\n붕옥 개발 50~100%가 열렸다 — 100%에 두 캐릭터 모두 등급 1위면 합체할 수 있다."
       }
+    ],
+    "wanderer-intro": [
+      {
+        "id": "go", "targets": ["@.bha-prop--outside"], "title": "{wanderer}이(가) {marketName}에 왔다",
+        "body": "모험 중 {wanderer}과(와) 마주치면 그때부터 {wandererMinutes}분 동안 {marketName}에 와 있다.",
+        "stages": [
+          { "targets": ["@.bha-prop--outside"], "body": "모험 중 {wanderer}과(와) 마주치면 그때부터 {wandererMinutes}분 동안 {marketName}에 와 있다.\n{worldmap.name}(으)로 나가 보자." },
+          { "targets": ["@.bha-worldmap [data-place=\"market\"]"], "body": "{marketName}(으)로 가자." },
+          { "targets": ["@[data-spot=\"wanderer\"]"], "body": "{wanderer}을(를) 누르면 품목 창이 열린다." }
+        ]
+      },
+      { "id": "shop", "targets": [], "title": "{wanderer}의 품목", "body": "기본 상점에 없는 물건을 판다 — 이번은 첫 방문이라 모든 품목이 반값이다.\n남은 시간이 끝나면 떠난다 — 남은 시간은 오른쪽 위 칩에 보인다." }
     ]
   },
   "homeIntro": {

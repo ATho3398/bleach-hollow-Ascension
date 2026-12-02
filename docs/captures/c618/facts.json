@@ -1,0 +1,58 @@
+{
+  "shots": [
+    {
+      "name": "01-home-guide",
+      "screen": null,
+      "card": "우라하라 안내 1 / 2다음우라하라가 시장에 왔다모험 중 우라하라와 마주치면 그때부터 15분 동안 시장에 와 있다.웨코문도로 나가 보자.",
+      "hole": true
+    },
+    {
+      "name": "02-worldmap-market",
+      "screen": null,
+      "card": "우라하라 안내 1 / 2다음우라하라가 시장에 왔다시장으로 가자.",
+      "hole": true
+    },
+    {
+      "name": "03-market-wanderer",
+      "screen": null,
+      "card": "우라하라 안내 1 / 2다음우라하라가 시장에 왔다우라하라를 누르면 품목 창이 열린다.",
+      "hole": true
+    },
+    {
+      "name": "04-wanderer-guide",
+      "screen": null,
+      "card": "우라하라 안내 2 / 2알겠어요우라하라의 품목기본 상점에 없는 물건을 판다 — 이번은 첫 방문이라 모든 품목이 반값이다.남은 시간이 끝나면 떠난다 — 남은 시간은 오른쪽 위 칩에 보인다.",
+      "hole": true
+    },
+    {
+      "name": "05-wanderer-half-price",
+      "screen": null,
+      "card": null,
+      "hole": false
+    }
+  ],
+  "prices": [
+    {
+      "name": "작은 먹이 상자",
+      "was": "90",
+      "price": "45"
+    },
+    {
+      "name": "깊은 정화제",
+      "was": "140",
+      "price": "70"
+    },
+    {
+      "name": "큰 먹이 상자",
+      "was": "380",
+      "price": "190"
+    },
+    {
+      "name": "영혼 정수",
+      "was": "700",
+      "price": "350"
+    }
+  ],
+  "note": "첫 방문 할인: 모든 품목 반값",
+  "guideDone": "done"
+}

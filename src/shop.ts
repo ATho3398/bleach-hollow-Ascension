@@ -8,7 +8,7 @@ import { refillTickets, ticketsLeft } from './engine/specialDungeon';
 import { sortieEffectText, sortiePrice } from './engine/sortie';
 import { gateHint, gateOpen, type GateId } from './unlockGate';
 import { GOLD_ITEMS, COSMETIC_ITEMS, cosmeticName, deviceArt, getCosmetic, getGoldItem, getWandererItem, shopVisible, skinIdOfItem, WANDERER_GRADE_NAMES, type CosmeticCategory, type CosmeticItemDef, type GoldItemDef, type MedicineCure, type WandererGrade, type WearCategory } from './data/shop';
-import { wandererAmount } from './engine/wanderer';
+import { wandererAmount, wandererPrice } from './engine/wanderer';
 import { canWear } from './data/skins';
 import { baseTilesFor, tileName } from './data/tiles';
 import { JADE_NAME, TRADE_CURRENCY_NAME } from './data/economy';
@@ -54,6 +54,8 @@ export type ShopCurrency = 'gold' | 'jade';
 /** 상점 한 줄의 상태 */
 export interface ShopRow {
   id: string;
+  /** 깎기 전 값 (우라하라 첫 방문 반값일 때만, GDD 5-5 v6.333) */
+  fullPrice?: number;
   currency: ShopCurrency;
   name: string;
   /** 효과 한 줄 */
@@ -508,7 +510,9 @@ export function wandererRows(save: SaveData, faction: FactionConfig): (ShopRow &
   return v.stock.filter((st) => petOpen || getWandererItem(st.itemId)?.kind !== 'pet').map((st) => {
     const w = getWandererItem(st.itemId)!;
     const block = st.sold ? '팔림' : wandererBlock(save, st.itemId) ?? (wallet(save, 'gold') < st.price ? shortText('gold', st.price - wallet(save, 'gold')) : null);
-    return { id: st.itemId, currency: 'gold' as const, name: w.name, effect: wandererEffect(st.itemId, faction), price: st.price, canBuy: block === null, lock: block, have: WANDERER_GRADE_NAMES[w.grade], confirm: false, grade: w.grade, sold: st.sold };
+    // 첫 방문(GDD 5-5 v6.333, C.618): 값은 이미 반값 — 정가를 같이 넘겨 화면이 줄 그은 원래 값을 보인다
+    const full = wandererPrice(st.itemId);
+    return { id: st.itemId, currency: 'gold' as const, name: w.name, effect: wandererEffect(st.itemId, faction), price: st.price, canBuy: block === null, lock: block, have: WANDERER_GRADE_NAMES[w.grade], confirm: false, grade: w.grade, sold: st.sold, ...(v.first && full > st.price ? { fullPrice: full } : {}) };
   });
 }
 
