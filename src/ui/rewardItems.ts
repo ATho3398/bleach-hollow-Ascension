@@ -136,6 +136,13 @@ export function expeditionRewardSpecs(exp: ExpeditionState, faction: Pick<Factio
   if ((exp.ticketFinds?.length ?? 0) > 0) out.push({ kind: 'ticket', n: exp.ticketFinds!.length });
   for (const f of exp.sortieFinds ?? []) out.push({ kind: 'item', id: f.id, n: 1 });
   for (const f of exp.engraveFinds ?? []) out.push({ kind: 'engrave', id: f.stone, n: 1 });
+  // 스토리 화 보상 (따로 정산 — storySettled): 골드·먹이·영옥(첫 클리어 + 장 클리어 + 보스 첫 처치)
+  const st = exp.storySettled;
+  if (st?.cleared) {
+    if (st.gold > 0) out.push({ kind: 'gold', n: st.gold });
+    if (st.food[1] > 0) out.push({ kind: 'food', id: st.food[0], n: st.food[1] });
+  }
+  if ((st?.jade ?? 0) > 0) out.push({ kind: 'jade', n: st!.jade });
   return out;
 }
 

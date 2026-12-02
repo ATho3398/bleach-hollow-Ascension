@@ -1,5 +1,7 @@
 // 환생 화면 (GDD 22-1·22-7): 확인 1(초기화·남김 목록 + 가지고 갈 블록 1개 고르기) → 확인 2(최종, app 의 confirmDialog) → 연출(짧은 페이드 + 종족 설정 문구).
 // 문구는 종족 설정(rebirth·tierNames·slotName·rankBattleName·riskGaugeName)에서 읽는다 (종족 분기 없음). 수치는 BALANCE.provisional.rebirth.
+import { rewardGrid } from './bha/rewardGrid';
+import { rewardItemsOf } from './rewardItems';
 import { BALANCE } from '../config/balance';
 import { fixParticles } from '../engine/josa';
 import { getTrait, traitName } from '../data/traits';
@@ -181,8 +183,9 @@ export function rebirthView(root: HTMLElement, faction: FactionConfig, record: R
   row('이전 생', shownName(prev ? formName(prev, faction.id, record.prevElements) : faction.tierNames[record.prevTierIndex]!));
   row('블록', record.keptTraitId ? traitName(record.keptTraitId, faction.id) : '없음');
   row('계승 노력치', evText(carryLine(faction.id, record.carry as Stats))); // 노력치 글자 (GDD 160장 6)
-  row('보상', reward.jade ? `${JADE_NAME} +${reward.jade}` : '없음');
+  if (!reward.jade) row('보상', '없음');
   got.append(dl);
+  if (reward.jade) got.append(rewardGrid(rewardItemsOf(faction, null, [{ kind: 'jade', n: reward.jade }]))); // 받은 것 = 획득 보상 바둑판 (GDD 6-12 v6.350, C.633)
   side.append(got);
   result.append(main, side);
 

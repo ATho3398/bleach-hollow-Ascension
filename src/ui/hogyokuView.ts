@@ -1,5 +1,7 @@
 // 붕옥 화면 (GDD 22-3·22-9 → 244장, C.414): 재료 3종으로 붕옥 개발 10단계(반각성 50% → 공명 100%) → 모든 트랙 등급 1위 → 합체 미리보기 → 확인 2번 → 연출.
 // 왼쪽 = 붕옥 그림(개발 % 6단계, 불꽃은 뒤)·둘레 재료 3칸·총 효과, 오른쪽 = 고른 것의 상세 + 아래 고정 [강화], 오른쪽 위 탭 [합체][초월자 도감] = 별도 창 (C.425). 종족 문구는 각 트랙의 종족 설정에서 읽는다 (종족 분기 없음). 수치는 BALANCE.provisional.hogyoku.
+import { rewardGrid } from './bha/rewardGrid';
+import { rewardItemsOf } from './rewardItems';
 import { BALANCE } from '../config/balance';
 import { FACTIONS, getFaction } from '../data/factions';
 import { formName, tryGetForm } from '../data/evolution';
@@ -706,8 +708,10 @@ export function fusionView(root: HTMLElement, faction: FactionConfig, record: Fu
   row('새로 시작', characterTracks(save).map((t) => `${getFaction(t.factionId).name} 1단계 ${getFaction(t.factionId).tierNames[0]}`).join(' · '));
   row('초월자로 이어서', `${def.name} — 두 캐릭터가 키운 것을 그대로 (진화·${faction.rankBattleName}·스토리·${faction.rebirth.name} 없음)`);
   row('초월자 도감', `${save.transcendentDex.length} / ${TRANSCENDENTS.length}`);
-  row('보상', [record.jade ? `${JADE_NAME} +${record.jade}` : null, bonusLine(save)].filter(Boolean).join(' · ') || '없음');
+  const bonus = bonusLine(save);
+  if (bonus || !record.jade) row('보상', bonus || '없음');
   got.append(dl);
+  if (record.jade) got.append(rewardGrid(rewardItemsOf(faction, save, [{ kind: 'jade', n: record.jade }]))); // 받은 영옥 = 획득 보상 바둑판 (GDD 6-12 v6.350, C.633)
   side.append(got);
   if (save.transcendentDex.length >= TRANSCENDENTS.length) side.append(chip('칭호 「붕옥 완성」', 'rare'));
   result.append(main, side);

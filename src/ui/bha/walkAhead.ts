@@ -8,6 +8,9 @@ import { elementColor } from './element';
 
 const ART_BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 
+/** 보물 상자 도트 2장 (GDD 6-17 v6.347, C.633): 닫힘 · 열림(뚜껑 젖힘 + 빛). 그리는 코드 scripts/art/treasure-chest.py (32칸 × 10배) */
+export const CHEST_ART = { closed: `${ART_BASE}art/prop-treasure-chest.png`, open: `${ART_BASE}art/prop-treasure-chest-open.png` } as const;
+
 /** 다가오는 데 걸리는 시간 (1배 기준 ms, 배속만큼 짧아진다). 조우 → 전투 진입(ENCOUNTER_DELAY_MS)은 이보다 조금 길다 */
 export const AHEAD_APPROACH_MS = 1300;
 /** 휴식이 끝나고 장소가 뒤로 흘러가 사라지는 시간 (ms) */
@@ -127,7 +130,8 @@ export function walkAhead(): WalkAhead {
       item.dataset.ahead = 'chest';
       const fig = el('div', 'bha-ahead__chest');
       const img = el('img', 'bha-ahead__img') as HTMLImageElement;
-      img.src = `${ART_BASE}art/prop-chest.png`;
+      new Image().src = CHEST_ART.open; // 열림 그림을 미리 받아 둔다(바꿀 때 깜빡임 없게)
+      img.src = CHEST_ART.closed; // 보물 상자 도트 (C.633 — 옛 prop-chest.png 은 방 가방 그림이라 따로 그림)
       img.alt = '';
       img.draggable = false;
       // 열림 연출 (그림 한 장 — 코드 연출): 뒤쪽 빛 줄기 · 튀는 빛 점 4개
@@ -146,6 +150,8 @@ export function walkAhead(): WalkAhead {
         void item.offsetWidth; // 다시 흔들기
       }
       item.classList.add(state === 'hit' ? 'is-hit' : 'is-open');
+      const img = item.querySelector<HTMLImageElement>('.bha-ahead__img');
+      if (state === 'open' && img) img.src = CHEST_ART.open; // 뚜껑이 젖혀지고 안에서 빛
     },
     leave() {
       const item = cur;

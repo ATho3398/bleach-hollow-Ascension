@@ -41,7 +41,8 @@ describe('상자 조우 연출 (화면 코드)', () => {
     expect(v).toContain('ahead.chest(speed, () => {');
     expect(v).toContain('if (isChestEvent()) startChest();');
     const a = src('src/ui/bha/walkAhead.ts');
-    expect(a).toContain("img.src = `${ART_BASE}art/prop-chest.png`;");
+    expect(a).toContain('img.src = CHEST_ART.closed;'); // C.633: 진짜 보물 상자 도트(닫힘·열림) — 옛 prop-chest.png(방 가방 그림)
+    expect(a).toContain('if (state === \'open\' && img) img.src = CHEST_ART.open;');
   });
   it('② 평타 동작 1회(attack 동작, 없으면 앞으로 들어가기) → 타격 순간 상자 흔들림 + 타격 이펙트(hit-spark) → 열림', () => {
     expect(v).toContain("const r = anim?.has('attack') ? anim.play('attack') : null;");

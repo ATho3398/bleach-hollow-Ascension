@@ -92,6 +92,7 @@ import { formName } from '../data/evolution';
 import { evolutionView, gainExtra, type EvolveCutHooks } from './evolutionPanel';
 import { roomView } from './roomView';
 import { careView, chestView, openChestAtConsumables, openChestAtGear } from './lcdScreens';
+import { rewardGrid } from './bha/rewardGrid';
 import { expeditionRewardSpecs, rewardItemsOf, towerRewardSpecs, type RewardSpec } from './rewardItems';
 import { createDevice } from './bha/device';
 import { ScreenStack } from './bha/select';
@@ -519,7 +520,9 @@ export function startApp(host: HTMLElement): void {
   const showAbandonCard = (r: { reason: AbandonReason; settled: boolean; exp: ExpeditionState | null }, faction: FactionConfig): void => {
     const title = r.settled ? '모험 실패' : r.reason === 'corrupt' ? '모험 손상' : '첫 모험 다시';
     const tail = r.settled && r.exp ? ` ${abortSummaryLine(r.exp, faction)}${summarize(r.exp).lost.length > 0 ? ` · 잃은 타일 ${summarize(r.exp).lost.length}장` : ''}` : '';
-    confirmDialog({ title, body: `${abandonNote(r)}${tail}`, yes: '확인', single: true, onYes: () => {} });
+    // 정산했으면 받은 것 = 획득 보상 바둑판 (GDD 6-12 v6.350, C.633)
+    const got = r.settled && r.exp ? rewardItemsOf(faction, save, expeditionRewardSpecs(r.exp, faction)) : [];
+    confirmDialog({ title, body: `${abandonNote(r)}${tail}`, ...(got.length ? { content: rewardGrid(got) } : {}), yes: '확인', single: true, onYes: () => {} });
   };
   /** 이어 하지 못한 모험 안내 한 줄. 다음 원정을 시작하면 지운다 */
   let resumeNote = '';
@@ -2662,10 +2665,13 @@ export function startApp(host: HTMLElement): void {
       const evRow = evChipRow(faction.id, evGains(exp.evStart, exp.evolution.ev, exp.evBlocked));
       // 우라하라 한 줄 (C.558): 짧은 결과 카드에도 노력치 칩 아래
       const wline = resultWanderer ? wandererResultLine(resultWanderer.name, resultWanderer.remainingMs) : null;
-      let content: HTMLElement | null = evRow ?? wline;
-      if (evRow && wline) {
+      // 얻은 것 = 공용 획득 보상 바둑판 (GDD 6-12 v6.350, C.633 — 옛 '골드 +n · 먹이 n · 타일 n장' 글)
+      const got = rewardItemsOf(faction, save, expeditionRewardSpecs(exp, faction));
+      const parts = [...(got.length ? [rewardGrid(got)] : []), ...(evRow ? [evRow] : []), ...(wline ? [wline] : [])];
+      let content: HTMLElement | null = parts[0] ?? null;
+      if (parts.length > 1) {
         content = el('div', 'bha-stack bha-stack--tight');
-        content.append(evRow, wline);
+        content.append(...parts);
       }
       if (!afterResult) confirmDialog({ title: '귀환했다', body: abortSummaryLine(exp, faction), ...(content ? { content } : {}), yes: '확인', single: true, onYes: () => {} });
       notices();

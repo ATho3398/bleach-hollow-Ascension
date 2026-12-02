@@ -10,6 +10,8 @@ import type { IdleRecord } from '../engine/runLog';
 import { idleClaimable, idlePendingYield, type IdleAccrual, type SaveData } from '../game';
 import { el, meter } from './bha/dom';
 import { confirmDialog } from './confirmDialog';
+import { rewardGrid } from './bha/rewardGrid';
+import { rewardItemsOf, type RewardSpec } from './rewardItems';
 
 const IX = BALANCE.provisional.idle;
 
@@ -38,6 +40,25 @@ export function idleYieldLines(y: IdleYield, faction: Pick<FactionConfig, 'foodN
     y.food > 0 ? `${faction.foodNames[IX.foodId as FoodId]} +${y.food}` : '',
     y.tiles > 0 ? `타일 ${y.tiles}장` : '',
     // 장비는 확정 개수만 (GDD 193장 17: '장비 0~1개' 범위가 헷갈렸다 — 남은 확률로 하나 더 나오면 받은 뒤 요약에 실제 개수)
+    y.gear > 0 ? `장비 ${y.gear}개` : '',
+    y.laps > 0 ? `자동 모험 ${y.laps}바퀴` : '',
+  ].filter(Boolean);
+}
+
+/** 대기 보상 중 물건(골드·먹이) = 획득 보상 바둑판 칸 (GDD 6-12 v6.350, C.633). 타일·장비는 받을 때 굴려 아직 무엇인지 몰라 개수 글 줄 */
+export function idleRewardSpecs(y: IdleYield): RewardSpec[] {
+  return [
+    ...(y.gold > 0 ? [{ kind: 'gold', n: y.gold } as RewardSpec] : []),
+    ...(y.food > 0 ? [{ kind: 'food', id: IX.foodId as FoodId, n: y.food } as RewardSpec] : []),
+  ];
+}
+
+/** 바둑판 밖 글 줄 (순수): 진화 걸음·노력치·타일 n장·장비 n개·자동 모험 n바퀴 */
+export function idleTextLines(y: IdleYield): string[] {
+  return [
+    y.steps > 0 ? `진화 걸음 +${y.steps}` : '',
+    y.ev > 0 ? `노력치 +${y.ev}` : '',
+    y.tiles > 0 ? `타일 ${y.tiles}장` : '',
     y.gear > 0 ? `장비 ${y.gear}개` : '',
     y.laps > 0 ? `자동 모험 ${y.laps}바퀴` : '',
   ].filter(Boolean);
@@ -114,20 +135,26 @@ export function refreshIdleBadge(scope: ParentNode, save: IdleSave): void {
 }
 
 function listOf(save: SaveData, faction: FactionConfig): HTMLElement {
+  const box = el('div', 'bha-stack bha-stack--tight');
   const ul = el('ul', 'bha-modal__list');
+  box.append(ul);
   const p = save.idlePending;
   const y = idlePendingYield(save);
   if (!p || !y) {
     ul.append(el('li', 'bha-small', '쌓인 보상이 없다.'));
-    return ul;
+    return box;
   }
-  // 한 바퀴도 못 돌았으면(222장 3: 0바퀴 = 보상 0) '골드 +0' 대신 안내 한 줄만
-  if (y.laps > 0) for (const line of idleYieldLines(y, faction)) ul.append(el('li', '', line));
+  // 한 바퀴도 못 돌았으면(222장 3: 0바퀴 = 보상 0) '골드 +0' 대신 안내 한 줄만. 골드·먹이 = 획득 보상 바둑판(C.633), 나머지는 글 줄
+  if (y.laps > 0) {
+    const got = rewardItemsOf(faction, save, idleRewardSpecs(y));
+    if (got.length) box.prepend(rewardGrid(got));
+    for (const line of idleTextLines(y)) ul.append(el('li', '', line));
+  }
   else if (p.activeHours > 1e-6) ul.append(el('li', 'bha-small', '아직 한 바퀴를 다 돌지 못했다. 조금 더 쌓이면 받는다.'));
   // 시간 줄은 뺐다 (GDD 193장 17: 창 제목·진행 막대 시간 하나만). 덜 돈 까닭만 한 줄, 시간 없이
   const why = idleShortfall(p, save.nest);
   if (why) ul.append(el('li', 'bha-small', why));
-  return ul;
+  return box;
 }
 
 /** '비운 동안 줄어든 것' 묶음 (GDD 237장 1·2): 보상 줄과 구분되게 위험 색(기존 토큰 --bha-danger) — 이미 반영된 결과라 안내만 */

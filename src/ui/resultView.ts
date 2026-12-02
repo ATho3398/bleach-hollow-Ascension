@@ -35,16 +35,17 @@ export function storyResultLines(exp: ExpeditionState, faction: FactionConfig): 
     const BR = B.provisional.boss.reward;
     const gold = Math.round(BR.gold * difficultyGoldMultiplier(exp.difficulty, exp.streak));
     return [fb.won
-      ? `자유 모험 보스 ${bossName(fb.bossId, faction.id)} 처치! ${TRADE_CURRENCY_NAME} +${gold} · ${faction.foodNames[BR.food as FoodId]} 1 · 보스 도감 처치 +1`
+      ? `자유 모험 보스 ${bossName(fb.bossId, faction.id)} 처치! 보스 도감 처치 +1` // 골드 +${gold}·먹이는 전리품이라 획득 보상 바둑판 칸 (C.633)
       : `자유 모험 보스 ${bossName(fb.bossId, faction.id)}에게 졌다 (마지막 바퀴 전리품을 잃었다)`];
   }
   const r = exp.storySettled;
   if (!r) return [];
   const ep = getEpisode(faction.id, r.chapterId, r.episodeId);
   const out = [`${chapterLabel(faction.id, r.chapterId)} · ${ep.title} — ${r.cleared ? '클리어!' : '실패. 다시 도전할 수 있다'}`];
-  if (r.cleared) out.push(`화 보상 ${TRADE_CURRENCY_NAME} +${r.gold} · ${faction.foodNames[r.food[0]]} ${r.food[1]}개${r.firstClear ? ` · 첫 클리어 영옥 +${B.provisional.story.firstClearJade}` : ''}`);
-  if (r.bossFirstKill) out.push(`보스 ${bossName(r.bossFirstKill, faction.id)} 첫 처치! 칭호 · 영옥 +${B.provisional.boss.reward.firstJade}`);
-  if (r.chapterCleared) out.push(`${chapterLabel(faction.id, r.chapterId)} 완료! 칭호 · 영옥 +${chapterClearJade(r.chapterId)}`);
+  // 화 보상 골드·먹이·영옥은 획득 보상 바둑판 칸 (GDD 6-12 v6.350, C.633 — expeditionRewardSpecs). 글 줄 = 첫 클리어·첫 처치·장 완료·칭호만
+  if (r.cleared && r.firstClear) out.push('첫 클리어!');
+  if (r.bossFirstKill) out.push(`보스 ${bossName(r.bossFirstKill, faction.id)} 첫 처치! 칭호`);
+  if (r.chapterCleared) out.push(`${chapterLabel(faction.id, r.chapterId)} 완료! 칭호`);
   return out;
 }
 
@@ -204,12 +205,9 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
 
 /** 원정 도중 귀환 결과 카드 한 줄 (C.170, GDD 100장 #32): "전투 3 · 포식 1 · 골드 +40 · 먹이 2 · 타일 1장". 행동 이름은 종족 설정(absorbActionName) */
 export function abortSummaryLine(exp: ExpeditionState, faction: Pick<FactionConfig, 'absorbActionName' | 'foodGroupName'>): string {
-  const sum = summarize(exp);
+  // 얻은 물건(골드·먹이·타일 …)은 카드 안 획득 보상 바둑판 (GDD 6-12 v6.350, C.633) — 글 줄은 전투·흡수 수만
   return [
     `전투 ${exp.battles.length}`,
     `${faction.absorbActionName} ${exp.absorbRecords.filter((a) => a.absorbed).length}`,
-    `${TRADE_CURRENCY_NAME} +${sum.keptGold}`,
-    sum.keptFood.length > 0 ? `${faction.foodGroupName} ${sum.keptFood.length}` : '',
-    sum.kept.length > 0 ? `타일 ${sum.kept.length}장` : '',
-  ].filter(Boolean).join(' · ');
+  ].join(' · ');
 }
