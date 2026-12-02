@@ -451,7 +451,7 @@
     {
       "id": "absorb-light",
       "category": "absorb",
-      "name": "빛 흩어짐",
+      "name": "빛 입자",
       "look": "light"
     },
     {
@@ -487,7 +487,7 @@
     {
       "id": "win-calm",
       "category": "win",
-      "name": "고요",
+      "name": "조용히",
       "look": "calm"
     },
     {
