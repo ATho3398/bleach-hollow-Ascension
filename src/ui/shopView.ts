@@ -2,6 +2,7 @@
 // (모자라면 잠김 + "골드 n 부족"). 영옥 품목과 배치 칸만 확인 창 1번, 나머지는 바로 산다. C.140 (GDD 86장 4번): 산 꾸밈·스킨은 보관함에서 착용(여기선 "보유").
 // 우라하라(GDD 85장 5번)은 장터의 따로 된 창(mode 'wanderer', C.201 GDD 127장 2) — 같은 카드 모양, 티어는 숨김(품목 등급만).
 // 판정·구매·착용은 src/shop.ts, 화면은 그 결과만 그린다 (종족 분기 없음 — 이름은 종족 설정·데이터).
+import { fixParticles } from '../engine/josa';
 import { detachEffectText, getDetachTrait } from '../engine/traitShop';
 import { equipInventoryItem, petNoticeOf, unequipInventoryItem } from '../inventory';
 import { pickDialog } from './pickDialog';
@@ -87,12 +88,14 @@ export function boughtText(row: Pick<ShopRow, 'name'>, r: BuyResult & { ok: true
 
 type ByFaction = Record<string, string>;
 const BLURBS = blurbsJson as { gearGrade: Record<string, string>; gearNoun: Record<string, ByFaction>; wandererGear: ByFaction; kind: Record<string, ByFaction> };
-const pickBy = (m: ByFaction | undefined, factionId: string): string => m?.[factionId] ?? m?.['*'] ?? '';
+const pickByRaw = (m: ByFaction | undefined, factionId: string): string => m?.[factionId] ?? m?.['*'] ?? '';
 
 /** 상점 목록 칸 한 줄 (GDD 158장 8, provisional 데이터 blurbs.json): 장비 = "평범한 칼자루"(등급 말 + 종류 이름), 그 밖 = 품목 종류별 짧은 글.
  *  수치(효과·능력치)는 목록에 쓰지 않고 칸을 눌러 뜨는 상세 창에서 본다. 꾸밈은 분류 이름 */
-export function shopBlurb(row: Pick<ShopRow, 'id'> & { grade?: string }, faction: Pick<FactionConfig, 'id' | 'fullnessName'>): string {
+export function shopBlurb(row: Pick<ShopRow, 'id'> & { grade?: string }, faction: Pick<FactionConfig, 'id' | 'fullnessName'> & Partial<Pick<FactionConfig, 'riskGaugeName'>>): string {
   const factionId = faction.id;
+  // 종류 한 줄의 {fullness}·{risk} = 종족 설정 이름 (C.620 — 감성 문구 대신 하는 일, GDD 14-6)
+  const pickBy = (m: ByFaction | undefined, id: string): string => fixParticles(pickByRaw(m, id).replaceAll('{fullness}', faction.fullnessName).replaceAll('{risk}', faction.riskGaugeName ?? '리스크'));
   // 특성 상점 = 효과 요약 한 줄 (GDD 176장 19: 4장이 다 '끼우는 특성'이라 구분이 안 됐다 — 158장 8 '목록엔 수치 없음'의 예외)
   if (isTrait(row.id)) {
     const dt = getDetachTrait(row.id.slice('trait-'.length));
