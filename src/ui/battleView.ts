@@ -4,6 +4,7 @@
 // 텍스트는 FactionConfig·데이터에서 읽고 종족 id 로 분기하지 않는다.
 // 화면 모양(DOM·클래스)은 디자인 패키지 battle.html 을 따른다. 전투는 고정 틱으로 계속 갱신되므로 DOM 을 통째로 다시 만들지 않고
 // 바뀐 곳만 갱신한다(블록은 uid 로 같은 요소를 계속 쓰고, 묶음·삽입 막대는 달라졌을 때만 바꾼다).
+import { rewardGrid, type RewardItem } from './bha/rewardGrid';
 import { BALANCE } from '../config/balance';
 import { enemyPatternKind } from '../data/enemies';
 import { comboName, formReleaseCutin, physBlockName, tryGetForm } from '../data/evolution';
@@ -92,8 +93,8 @@ import { shownName } from './displayName';
 export const ITEM_URGE_HP = 0.3;
 
 export interface BattleViewOptions {
-  /** 이기면 승리 창 보상 칸에 보일 줄 (GDD 216장 1: 강적·보스 처치 수련권 '수련권 +1'). 없으면 보상 칸 없음 */
-  winRewards?: string[];
+  /** 이기면 승리 창에 보일 얻은 것 (GDD 216장 1: 강적·보스 처치 수련권) = 공용 획득 보상 바둑판 칸 (GDD 6-12 v6.350, C.634 — 옛 '수련권 +1' 글 칩). 없으면 칸 없음 */
+  winRewards?: RewardItem[];
   /** 조우 연출 윗줄: 원정이면 바퀴·칸·타일 정보. 없으면 "전투 연습" */
   banner?: string;
   /** 있으면 필드 가운데 칩 줄 맨 위에 안내(.bha-notice)를 보인다 (체험 전투 "기록되지 않음" 등, C.160) */
@@ -2162,13 +2163,8 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
         el('h2', 'bha-battle-ov__title', '승리'),
         el('p', 'bha-battle-ov__sub', `${enemyName}을(를) 쓰러뜨렸다.`),
         ...(opts.winRewards?.length ? [(() => {
-          const row = el('p', 'bha-battle-ov__sub');
+          const row = rewardGrid(opts.winRewards, { label: '얻은 것' });
           row.dataset.battle = 'win-rewards';
-          for (const r of opts.winRewards) {
-            const c = chip('', 'guard');
-            c.append(icon('i-rare'), r);
-            row.append(c);
-          }
           return row;
         })()] : []),
         actions,

@@ -1,5 +1,7 @@
 // 첫 원정·타일 안내 (C.120, GDD 64·67장): 한 번만 뜨는 안내 오버레이 · 튜토리얼 흡수 화면 · 타일 뽑기 카드 뒤집기.
 // 안내는 첫 전투 튜토리얼과 같은 틀(tutorialOverlay)에 장면만 바꿔 쓴다. 문구는 src/data/help/guides.json + 종족 설정.
+import { rewardGrid } from './bha/rewardGrid';
+import { rewardItemsOf } from './rewardItems';
 import { BALANCE } from '../config/balance';
 import { findEnemyDef } from '../data/bosses';
 import { statName } from '../data/elements';
@@ -174,7 +176,9 @@ export function tileDrawCard(faction: FactionConfig, tileId: string, count: numb
   const ok = button({ label: '확인', variant: 'primary', onClick: close });
   const actions = el('div', 'bha-modal__actions');
   actions.append(ok);
-  modal.append(el('h2', 'bha-modal__title', '타일 뽑기'), stage, el('p', 'bha-modal__body', `${tileName(tileId, faction.id)} → 가방 (보유 ${count}장)`), actions);
+  // 받은 타일 = 공용 획득 보상 칸 (GDD 6-12 v6.350, C.634 — 옛 '이름·가방·보유 장 수' 글 한 줄). 칸을 누르면 말풍선(이름·효과·보유 수)
+  const got = rewardItemsOf(faction, null, [{ kind: 'tile', id: tileId, n: 1 }]).map((it) => ({ ...it, have: `보유 ${count}장` }));
+  modal.append(el('h2', 'bha-modal__title', '타일 뽑기'), stage, rewardGrid(got, { label: '받은 타일' }), actions);
   layer.append(modal);
   getOverlayHost().append(layer);
   uncover = coverTutorials(layer); // GDD 222장 1

@@ -2169,7 +2169,7 @@ export function startApp(host: HTMLElement): void {
       skinId: artSkinOf(s0),
       banner: `${towerLabels(faction).name} · ${towerFloorText(faction, f.floor)} · ${difficultyText(faction, f.star)}`,
       ...(f.bossId ? { boss: { eyebrow: '보스' }, enter: true } : {}),
-      ...(towerTicketDrop(f, s.seed) ? { winRewards: ['수련권 +1'] } : {}), // 강적·보스 층 수련권 (GDD 216장 1) — recordTowerBattle 과 같은 굴림
+      ...(towerTicketDrop(f, s.seed) ? { winRewards: rewardItemsOf(faction, save, [{ kind: 'ticket', n: 1 }]) } : {}), // 강적·보스 층 수련권 (GDD 216장 1) — recordTowerBattle 과 같은 굴림
       bg: towerSceneBg(faction, f),
       onQuit: () => nav.pop(),
       onEnd: (done) => {
@@ -2377,7 +2377,7 @@ export function startApp(host: HTMLElement): void {
       absorb: !exp.raid, // 이기면 흡수 화면 (원정 전투만, C.457 — 토벌전은 흡수 없음 C.566)
       tutorial: tutorialFor(),
       // 수련권 드롭 (GDD 216장 1): 이 전투를 이기면 나올지 시드로 미리 안다 → 승리 창 보상 칸
-      ...(ticketDropOf(exp) ? { winRewards: ['수련권 +1'] } : {}),
+      ...(ticketDropOf(exp) ? { winRewards: rewardItemsOf(faction, save, [{ kind: 'ticket', n: 1 }]) } : {}),
       // 원정 전투 일시정지 [귀환] (GDD 100장 v5.220, C.172): 패배로 치지 않고 걷기 중간 귀환과 같은 처리(짧은 결과 카드 · 방)
       ...(canAbortBattle(exp) ? { onReturn: () => {
         abortExpedition(exp);

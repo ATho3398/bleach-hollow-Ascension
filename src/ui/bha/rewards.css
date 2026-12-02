@@ -26,7 +26,7 @@
 @keyframes bha-reward-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
 
 .bha-rewardtip {
-  position: absolute; z-index: 50; width: 240px; padding: var(--bha-sp-3); display: flex; flex-direction: column; gap: var(--bha-sp-2);
+  position: absolute; z-index: calc(var(--bha-z-modal) + 1); width: 240px; /* 확인 창·결과 창 위 (C.634 — 창 안 바둑판 말풍선이 창 뒤로 숨던 것) */ padding: var(--bha-sp-3); display: flex; flex-direction: column; gap: var(--bha-sp-2);
   border: 2px solid var(--bha-line-2); border-radius: var(--bha-r-md); background: var(--bha-bg-1); color: var(--bha-text-1);
   box-shadow: var(--bha-shadow-2); text-align: left;
 }

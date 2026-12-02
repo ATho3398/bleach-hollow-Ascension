@@ -1,5 +1,7 @@
 // 첫 걸음 목표 (GDD 23-3, C.170 이름 '튜토리얼' → '첫 걸음 목표' GDD 100장 #80): 도움말 [목표]. 왼쪽 목표 목록(달성/미달성/준비 중), 오른쪽 고른 목표의 보상·달성 시각.
 // 목표 문구는 종족 설정 자리표시자로 채우고, 판정·지급은 자동(game.ts claimTutorialGoals) — 여기서는 보기만 한다. 체험 전투(튜토리얼 다시 보기)도 여기서 연다.
+import { rewardGrid } from './bha/rewardGrid';
+import { goalRewardSpecs, rewardItemsOf } from './rewardItems';
 import { BALANCE } from '../config/balance';
 import { TUTORIAL_GOALS, TUTORIAL_GOALS_PROVISIONAL, type TutorialGoalDef, type TutorialReward } from '../data/tutorials';
 import { helpVars, renderHelpText } from '../data/help';
@@ -38,7 +40,7 @@ export function goalRowState(def: TutorialGoalDef, claimedAt: number | null): Go
 const STATE_TEXT: Record<GoalRowState, string> = { done: '달성', open: '미달성', locked: '준비 중' };
 const STATE_ICON: Record<GoalRowState, string> = { done: 'i-check', open: 'i-play', locked: 'i-lock' };
 
-function goalRow(def: TutorialGoalDef, faction: FactionConfig, claimedAt: number | null): ListRow {
+function goalRow(def: TutorialGoalDef, faction: FactionConfig, claimedAt: number | null, save: SaveData | null = null): ListRow {
   const st = goalRowState(def, claimedAt);
   const name = tutorialGoalText(def, faction);
   return {
@@ -48,7 +50,9 @@ function goalRow(def: TutorialGoalDef, faction: FactionConfig, claimedAt: number
     detail: () => {
       const head = h('div', 'bha-mddetail__head');
       head.append(h('h2', 'bha-mddetail__title', name), h('span', st === 'done' ? 'bha-chip bha-chip--good' : 'bha-chip', STATE_TEXT[st]));
-      const reward = h('p', 'bha-mddetail__body', `보상: ${rewardText(def.reward, faction)} · ${JADE_NAME} ${BALANCE.shop.tutorialJade}`);
+      // 보상 = 공용 획득 보상 바둑판 칸 (GDD 6-12 v6.350, C.634 — 옛 '보상: 먹이 n · 골드 n · 영옥 n' 글). 받기 전이면 미리보기
+      const reward = h('div', 'bha-mddetail__body bha-stack bha-stack--tight');
+      reward.append(h('span', 'bha-faint', st === 'done' ? '받은 보상' : '보상'), rewardGrid(rewardItemsOf(faction, save, goalRewardSpecs(def.reward, BALANCE.shop.tutorialJade))));
       const when = h('p', 'bha-faint', st === 'done' ? `받음 ${formatUnlockTime(claimedAt!)}` : st === 'locked' ? '이 기능이 아직 없다. 열리면 함께 켜진다.' : '이루면 바로 받는다.');
       return [head, reward, when];
     },
@@ -57,7 +61,7 @@ function goalRow(def: TutorialGoalDef, faction: FactionConfig, claimedAt: number
 
 export function tutorialGoalsView(root: HTMLElement, faction: FactionConfig, save: SaveData, onReplay: () => void): void {
   const claims = new Map((save.shared.tutorials[faction.id] ?? []).map((c) => [c.goalId, c.at]));
-  const rows = TUTORIAL_GOALS.map((d) => goalRow(d, faction, claims.get(d.id) ?? null));
+  const rows = TUTORIAL_GOALS.map((d) => goalRow(d, faction, claims.get(d.id) ?? null, save));
   const md = masterDetail(rows, 0, '첫 걸음 목표');
   const sub = h('span');
   sub.append(`${faction.name} 트랙 · 달성 `, h('b', '', String(TUTORIAL_GOALS.filter((d) => claims.has(d.id)).length)), ` / ${TUTORIAL_GOALS.length}`);

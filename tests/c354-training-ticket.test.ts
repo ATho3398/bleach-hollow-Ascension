@@ -60,7 +60,7 @@ describe('드롭 확률 (216장 1)', () => {
     expect(exp.ticketFinds ?? []).toEqual([]);
     const src = read('src/engine/expedition/expedition.ts');
     expect(src).toMatch(/if \(ticketDropOf\(exp, exp\.battles\.length - 1, pending\)\)/);
-    expect(read('src/ui/app.ts')).toMatch(/ticketDropOf\(exp\) \? \{ winRewards: \['수련권 \+1'\] \}/);
+    expect(read('src/ui/app.ts')).toContain("ticketDropOf(exp) ? { winRewards: rewardItemsOf(faction, save, [{ kind: 'ticket', n: 1 }]) }"); // 승리 창 = 획득 보상 칸 (C.634 — 옛 '수련권 +1' 칩)
   });
 });
 

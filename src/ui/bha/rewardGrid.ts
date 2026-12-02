@@ -97,7 +97,8 @@ export function rewardGrid(items: readonly RewardItem[], o: RewardGridOptions = 
       t.append(row);
     }
     if (it.have) t.append(el('p', 'bha-rewardtip__have bha-num', it.have));
-    const host = getOverlayHost();
+    // 창(확인 창·타일 뽑기 등) 안 바둑판이면 그 창 층에, 아니면 앱 덮개 층에 — 창이 다른 쌓임 층이라 덮개 층에 붙이면 창 뒤로 숨는다 (C.634)
+    const host = wrap.closest<HTMLElement>('.bha-overlay, dialog') ?? getOverlayHost();
     host.append(t);
     tip = t;
     const hr = host.getBoundingClientRect();

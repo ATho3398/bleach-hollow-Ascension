@@ -53,7 +53,7 @@ describe('결과 창마다 얻은 것 → 칸', () => {
 describe('화면 연결 (코드)', () => {
   it('말풍선 = 앱 덮개 층(잘리지 않게) · 다시 누름/밖 누름 = 닫힘 · 화면이 바뀌면 닫힘 · 칸 = 버튼(기기 커서)', () => {
     const g = src('src/ui/bha/rewardGrid.ts');
-    expect(g).toContain('const host = getOverlayHost();');
+    expect(g).toContain("const host = wrap.closest<HTMLElement>('.bha-overlay, dialog') ?? getOverlayHost();"); // C.634: 창 안이면 그 창 층
     expect(g).toContain('cell.onclick = () => (openKey === it.key ? close() : open(it, cell));');
     expect(g).toContain("document.addEventListener('pointerdown', onOutside, true);");
     expect(g).toContain('if (!wrap.isConnected) close();');

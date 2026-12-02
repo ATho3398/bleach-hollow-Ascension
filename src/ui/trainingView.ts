@@ -1,6 +1,7 @@
 // 해방 수련 화면 (GDD 22-4·22-5): 둥지 방 수련장 → 수련 화면(수련치·수련권·4종목 카드) → 미니게임 한 판 → 결과.
 // 규칙·시간은 engine/training 이 정하고, 화면은 상태를 그리기만 한다. 문구·종목 이름은 종족 설정 training 에서 읽는다 (종족 id 분기 없음).
 // 조작은 한 손가락: 화면 버튼 / 칸 누르기, PC 는 방향키·스페이스(숫자 1~9 = 먹이사슬 칸).
+import { evChipRow } from './bha/evChips';
 import { fullnessDeltaText } from './bha/fullness';
 import { fixParticles } from '../engine/josa';
 import { BALANCE } from '../config/balance';
@@ -400,7 +401,8 @@ export function trainingResultView(dev: Device, faction: FactionConfig, save: Sa
   const evStr = Object.entries(out.ev).filter(([, v]) => (v ?? 0) > 0).map(([k, v]) => `${statName(k as StatId, faction.id)} +${v}`).join(' · ');
   rows.append(
     el('p', '', `수련치 +${out.points} (지금 ${Math.min(t.points, TX.pointsToComplete)} / ${TX.pointsToComplete})`),
-    ...(evStr ? [labeled('노력치 ', evText(evStr))] : out.won ? [el('p', 'bha-faint', '노력치는 이미 이 단계 상한이다')] : []),
+    // 오른 노력치 = 모험 결산·탑과 같은 칩 묶음 (C.634 — 옛 '노력치 힘 +n · …' 글 줄). 노력치는 물건이 아니라 바둑판 칸이 아니라 칩
+    ...(evStr ? [evChipRow(faction.id, { gains: Object.entries(out.ev).filter(([, v]) => (v ?? 0) > 0).map(([k, v]) => ({ stat: k as StatId, amount: Math.round(v!), full: false })), fullOnly: [] })!] : out.won ? [el('p', 'bha-faint', '노력치는 이미 이 단계 상한이다')] : []),
     // 줄어든 수치·리스크 비용만 글로 (GDD 201장 2·5). 회복(먹이사슬 배부름 등)은 아래 상태창 차오름으로 보여 준다
     ...(() => {
       const down = [out.condition < 0 ? signedText('컨디션', out.condition) : '', out.hunger > 0 ? fullnessDeltaText(faction.fullnessName, out.hunger) : '', out.risk ? `${faction.riskGaugeName} +${Math.round(out.risk)}` : ''].filter(Boolean).join(' · ');

@@ -166,3 +166,13 @@ export function towerRewardSpecs(res: Pick<TowerOutcome, 'gold' | 'food' | 'jade
   if (res.ticket) out.push({ kind: 'ticket', n: 1 });
   return out;
 }
+
+/** 튜토리얼 목표 보상 (TutorialReward: 먹이·골드) + 목표마다 영옥 → 칸 (받기 전이면 미리보기) */
+export function goalRewardSpecs(reward: { food?: Partial<Record<string, number>> | [FoodId, number][]; gold?: number }, jade: number): RewardSpec[] {
+  const out: RewardSpec[] = [];
+  const food = Array.isArray(reward.food) ? reward.food : (Object.entries(reward.food ?? {}) as [FoodId, number][]);
+  for (const [id, n] of food) if ((n ?? 0) > 0) out.push({ kind: 'food', id: id as FoodId, n: n! });
+  if ((reward.gold ?? 0) > 0) out.push({ kind: 'gold', n: reward.gold! });
+  if (jade > 0) out.push({ kind: 'jade', n: jade });
+  return out;
+}
