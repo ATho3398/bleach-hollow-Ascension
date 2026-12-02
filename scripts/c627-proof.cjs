@@ -1,13 +1,13 @@
-// C.NNN proof (GDD 14절 '아이폰 = 가로로 들고 하기' v6.348): Playwright 크로미움, 1배, 누름 = tap.
+// C.627 proof (GDD 14절 '아이폰 = 가로로 들고 하기' v6.348): Playwright 크로미움, 1배, 누름 = tap.
 // 01 아이폰 13 세로 = '가로로 돌려 주세요' 화면(기기 숨김·자리 비움) · 02 가로로 돌림(844×390) = 방, 노치·홈 바 안전 영역(측정 상자 패딩 주입 — 왼·오른 47·아래 21, 점선)
 // 밖에 기기 칸 · 03 가로 이름 칸 tap = 게임 안 키보드 없음(OS 키보드 자리, readonly 아님)
 // 그 밖(캡처 없음): 전투 중 세로로 돌리면 전투 시계 멈춤 + 일시정지 → 가로로 돌아오면 안내 꺼짐 · 갤럭시(Galaxy S9+) 세로 = 안내 없이 지금처럼 돌려 그림(회귀).
-// facts.json, 하나라도 어긋나면 종료 코드 1. webkit 은 이 환경에 없어 크로미움만. 실행: node scripts/turn-proof.cjs [저장 폴더]
+// facts.json, 하나라도 어긋나면 종료 코드 1. webkit 은 이 환경에 없어 크로미움만. 실행: node scripts/c627-proof.cjs [저장 폴더]
 const path = require('node:path');
 const fs = require('node:fs');
 const { chromium, devices } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/turn'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c627'));
 fs.mkdirSync(OUT, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const preset = (n) => { const d = { ...devices[n], deviceScaleFactor: 1 }; delete d.defaultBrowserType; return d; };
