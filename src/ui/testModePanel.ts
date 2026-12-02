@@ -2,7 +2,6 @@
 // C.181 (GDD 109장 7): 진화(다음 진화 바로 + 연출)·아이템 생성·스킨 끼워보기 탭, 시간 앞당기기 +10분·+1시간·+1일.
 // C.186 (GDD 112장): '불러오기' 탭(우라하라·돌봄 요청·대기 보상·원정 이벤트 타일·바퀴 변이), 아이템 생성 = 장비 종류 × 특수 효과 전부·우라하라 물건, 오른쪽 [테스트 모드 끄기](확인 창).
 // 목록(종족·진화체·특성·적·보스·★·탑 층)은 모두 데이터에서 읽는다. 값을 바꾸면 persist 로 테스트 칸에만 저장된다.
-import type { ArtUrls } from '../data/art/manifest';
 import { FACTIONS } from '../data/factions';
 import { formName, FORM_TABLE, abilityName } from '../data/evolution';
 import { statName } from '../data/elements';
@@ -19,7 +18,7 @@ import { elementDamageAbbr, elementDamagePct } from './bha/element';
 import { MAX_DIFFICULTY, recommendedDifficulty } from '../engine/difficulty';
 import type { FactionConfig } from '../engine/faction';
 import {
-  advanceTestTime, createTestItem, testAddHogyokuMaterials, TEST_HOGYOKU_MATERIAL_STEP, testGrantTranscendent, testTrackIds, testTranscendents, testEvolveNext, testItemIds, testSkins, testUnwearAll, testWearCosmetic, testWearSkin,
+  advanceTestTime, createTestItem, testAddHogyokuMaterials, TEST_HOGYOKU_MATERIAL_STEP, testGrantTranscendent, testTrackIds, testTranscendents, testEvolveMode, testEvolveTo, testItemIds, testSkins, testUnwearAll, testWearCosmetic, testWearSkin,
   createTestGearAll, getTestExpeditionForce, parseTestGearId, setTestExpeditionForce, testCallCare, testCallIdle, testCallWanderer, testClearCare, testClearIdle,
   testEventTiles, testGearGrade, testMutations, testRerollWanderer, testSendWanderer, TEST_IDLE_HOURS, TEST_WANDERER_TIERS,
   TEST_CURRENCY_NAMES, TEST_ITEM_KINDS, TEST_ITEM_KIND_NAMES, TEST_ITEM_MAX, TEST_TIME_STEPS, type TestCurrency, type TestItemKind,
@@ -28,7 +27,6 @@ import {
 import { kitModeChoices, statBonusOf, switchKitMode, switchTrack, type SaveData } from '../game';
 import { kitModesOf } from '../engine/transcendKit';
 import type { FoodId } from '../engine/faction';
-import type { EvolveResult } from '../engine/evolution/evolution';
 import { consumableName, gearKindName } from '../inventory';
 import { categoryName, cosmeticName, getCosmetic, getWandererItem, COSMETIC_ITEMS, WANDERER_GRADE_NAMES } from '../data/shop';
 import { CARE_ACTIONS, homeHpOf, type CareAction } from '../engine/nest';
@@ -51,10 +49,9 @@ import { HOGYOKU_MATERIAL_NAMES } from '../data/hogyoku';
 import { HOGYOKU_TRACK_IDS } from '../engine/transcend';
 import { materialHave } from '../engine/hogyokuMaterials';
 
-export type TestTab = 'form' | 'evolve' | 'stats' | 'traits' | 'items' | 'skins' | 'battle' | 'nest' | 'call' | 'transcend';
+export type TestTab = 'form' | 'stats' | 'traits' | 'items' | 'skins' | 'battle' | 'nest' | 'call' | 'transcend';
 const TABS: { id: TestTab; label: string }[] = [
-  { id: 'form', label: '진화체' },
-  { id: 'evolve', label: '진화' },
+  { id: 'form', label: '진화' }, // C.605 (GDD 17절 v6.313): 옛 '진화체'·'진화' 두 탭을 하나로
   { id: 'stats', label: '능력치' },
   { id: 'traits', label: '블록' },
   { id: 'items', label: '아이템 생성' },
@@ -71,10 +68,8 @@ export interface TestPanelHandlers {
   onBattle: (c: TestBattleChoice) => void;
   /** 시간 앞당기기 (GDD 102-7·109장 7): 그 시간(분)만큼 지난 것처럼 — 패널이 셈한 뒤(advanceTestTime) 부른다. 방으로 가서 복귀 알림 */
   onTimeAdvanced?: (report: ReturnType<typeof advanceTestTime>) => void;
-  /** 진화를 했다 (GDD 109장 7): 진화 연출을 띄운다 (fromTier = 진화 전 단계) */
-  onEvolved?: (fromTier: number, r: EvolveResult & { ok: true }, fromArt?: ArtUrls) => void;
-  /** 지금 모습 그림 (진화 전 그림 — 도트 진화 연출이 이 모습으로 시작) */
-  artNow?: () => ArtUrls;
+  /** 고른 진화체로 진화 (GDD 17절 v6.313, C.605): 진짜 진화 연출(3번 터치 취소 창 포함)을 틀고, 연출 애니가 끝나는 순간 testEvolveTo 로 진짜 진화 — 화면(app)이 한다 */
+  onEvolveTo?: (formId: string) => void;
   /** 종족을 바꿔 테스트 칸을 새로 (전체 해금으로) */
   onNewFaction: (factionId: string) => void;
   /** [테스트 칸 초기화] */
@@ -181,7 +176,6 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
   else if (tab === 'stats') body = statsTab();
   else if (tab === 'traits') body = traitsTab();
   else if (tab === 'battle') body = battleTab();
-  else if (tab === 'evolve') body = evolveTab();
   else if (tab === 'items') body = itemsTab();
   else if (tab === 'skins') body = skinsTab();
   else if (tab === 'call') body = callTab();
@@ -200,27 +194,53 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
   const title = viewTitle(TABS.map((t) => ({ id: t.id, label: t.label })), tab, (id) => redraw(id as TestTab), { prefix: '테스트' });
   lcdPage(root, { cls: 'bha-test-page', cols: '3fr 2fr' }, lcdHead({ title, sub: '전체 해금된 테스트 칸이다. 진짜 세이브는 읽지도 쓰지도 않는다.' }), [...body, quit], [summary, ...stockPanel]);
 
+  // ── 진화 (GDD 17절 v6.313, C.605 — 사용자 2026-12-02 "진화랑 진화체 나눠놓은 이유가 없어. 이거 통일시키고, 진화할 때, 내가 원하는 진화체로 진화할 수 있게"):
+  //    진화체 하나를 고르면 → 지금 단계보다 높으면 진짜 진화 연출(해방 동작·진화 연출·3번 터치 취소·특수 연출 포함, 조건 무시) · 낮거나 같으면 연출 없이 바로 바꾸기
   function formTab(): Node[] {
     const fSel = select(FACTIONS.map((f) => ({ value: f.id, label: f.name })), fid, '종족');
     fSel.onchange = () => {
       if (fSel.value !== fid) hd.onNewFaction(fSel.value);
     };
-    // 진화체: 1단계 + 진화체 표 전부(단계별 묶음, 데이터 순서)
+    const t = save.evolution.tierIndex; // 지금 단계 = t + 1
     const tiers = [...new Set(FORM_TABLE.map((f) => f.tier))].sort((a, b) => a - b);
+    const optOf = (f: (typeof FORM_TABLE)[number], group: string) => ({ value: f.id, label: `${shownName(formName(f, fid))}${f.hidden ? ' (히든)' : ''}${f.retired ? ' (옛)' : ''}`, group });
+    // 맨 위 = 지금 단계에서 갈 수 있는 다음 단계 진화체(진화 연출), 아래 = 전체(다른 단계 — 위면 진화, 아래·같으면 바로 바꾸기)
+    const next = FORM_TABLE.filter((f) => f.tier === t + 2);
     const opts = [
-      { value: '', label: '1단계 (진화 전)', group: '1단계' },
-      ...tiers.flatMap((t) => FORM_TABLE.filter((f) => f.tier === t).map((f) => ({ value: f.id, label: `${shownName(formName(f, fid))}${f.hidden ? ' (히든)' : ''}`, group: `${t}단계` }))),
+      ...next.map((f) => optOf(f, `다음 진화 · ${t + 2}단계`)),
+      { value: '', label: '1단계 (진화 전)', group: '1단계 · 바로 바꾸기' },
+      ...tiers.filter((n) => n !== t + 2).flatMap((n) => FORM_TABLE.filter((f) => f.tier === n).map((f) => optOf(f, `${n}단계 · ${n > t + 1 ? '진화' : '바로 바꾸기'}`))),
     ];
-    const formSel = select(opts, save.evolution.formId ?? '', '진화체');
-    const apply = button({ label: '이 몸으로', icon: 'i-evolve', variant: 'primary', onClick: () => {
-      if (!setForm(save, formSel.value || null)) return;
+    const formSel = select(opts, next[0]?.id ?? save.evolution.formId ?? '', '진화체');
+    const how = el('span', 'bha-test__label');
+    const showHow = () => {
+      const id = formSel.value || null;
+      const f = id ? FORM_TABLE.find((x) => x.id === id) : undefined;
+      how.textContent = testEvolveMode(save, id) === 'evolve'
+        ? `진화 연출 → ${f?.tier}단계${f && f.tier > t + 2 ? ` (먼저 ${f.tier - 1}단계 몸으로 바꾼 뒤)` : ''}`
+        : '바로 바꾸기 (연출 없음)';
+    };
+    formSel.onchange = showHow;
+    showHow();
+    const go = button({ label: '이 진화체로', icon: 'i-evolve', variant: 'primary', onClick: () => {
+      const id = formSel.value || null;
+      if (id !== null && testEvolveMode(save, id) === 'evolve') {
+        if (hd.onEvolveTo) return hd.onEvolveTo(id);
+        const r = testEvolveTo(save, id); // 연출을 틀 화면이 없으면(시험) 바로 진화
+        if (!r.ok) return showToast({ eyebrow: '테스트', title: '진화 못 함', meta: r.reason }, 0, 1600);
+        saved('진화했다');
+        return hd.onBodyChanged();
+      }
+      if (!setForm(save, id)) return;
       saved('진화체를 바꿨다');
       hd.onBodyChanged();
     } });
-    return [panel({ title: '진화체 고르기', aside: `${FORM_TABLE.length + 1}종` },
-      grid([['종족', fSel.el], ['진화체', formSel.el]]),
-      row(apply),
-      note('종족을 바꾸면 테스트 칸을 그 종족으로 새로 만든다(전체 해금). 능력치는 그 진화체의 종족값 + 지금 노력치·입력값이다.'))];
+    return [panel({ title: '진화', aside: `지금 ${t + 1}단계 · ${FORM_TABLE.length + 1}종` },
+      info([{ label: '지금', value: `${faction.tierNames[t]}${form ? ` · ${shownName(formName(form, fid))}` : ''}` }]),
+      grid([['종족', fSel.el], ['진화체', formSel.el], ['방법', how]]),
+      row(go),
+      note('지금 단계보다 높은 진화체 = 진짜 진화(진화 연출·3번 터치 취소·특수 연출, 슬롯·특성·도감·칭호 같음). 속성·노력치 같은 판정 조건은 무시하고 고른 진화체로 간다. 두 단계 이상 위면 먼저 바로 아래 단계 몸으로 바꾼 뒤 진화한다.'),
+      note('지금 단계보다 낮거나 같은 진화체 = 연출 없이 바로 바꾸기. 종족을 바꾸면 테스트 칸을 그 종족으로 새로 만든다(전체 해금). 능력치는 그 진화체의 종족값 + 지금 노력치·입력값이다.'))];
   }
 
   // ── 능력치 (C.457, GDD v6.081 8절 · 사용자 2026-11-15 "스탯 수치 표기 바꾸라니까 왜 아직 999로 기준"): 능력치 숫자 ↔ 실제 값 둘 다로 넣는다 —
@@ -341,25 +361,6 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
   }
 
   // ── 진화 (GDD 109장 7): 지금 몸에서 다음 진화를 바로 — 판정은 진짜 진화와 같다(장착 특성·노력치·배부름·컨디션), 연출 포함 ──
-  function evolveTab(): Node[] {
-    const t = save.evolution.tierIndex;
-    const last = t >= faction.tierNames.length - 1;
-    const go = button({ label: '다음 진화', icon: 'i-evolve', variant: 'primary', disabled: last, onClick: () => {
-      const fromArt = hd.artNow?.();
-      const r = testEvolveNext(save);
-      if (!r.ok) return showToast({ eyebrow: '테스트', title: '진화 못 함', meta: r.reason }, 0, 1600);
-      hd.persist();
-      hd.onEvolved?.(t, r, fromArt);
-    } });
-    return [panel({ title: '진화', aside: `${t + 1}단계 → ${last ? '끝' : `${t + 2}단계`}` },
-      info([
-        { label: '지금', value: `${faction.tierNames[t]}${form ? ` · ${shownName(formName(form, fid))}` : ''}` },
-        { label: '다음', value: last ? '마지막 단계' : faction.tierNames[t + 1]! },
-      ]),
-      row(go),
-      note(last ? '마지막 단계다. [진화체] 탭에서 1단계(진화 전)로 바꾼 뒤 다시 진화해 본다.' : '걸음 수를 채우고 진짜 진화를 한다 — 진화체 판정·슬롯 +1·도감·칭호·연출 모두 같다. 진화체를 직접 고르려면 [진화체] 탭에서 고른다.'))];
-  }
-
   // ── 아이템 생성 (GDD 109장 7): 장비·소모품·먹이·꾸밈·재화 → 개수·등급·강화 넣고 [생성] ──
   /** 장비 특수 효과 짧은 이름 (고르기 목록용 — 값은 등급에 따라 붙는다) */
   function specialShort(id: string): string {

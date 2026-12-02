@@ -18,7 +18,7 @@ import { resolveMaxChain } from '../faction';
 import { tryGetTranscendent } from '../../data/transcendents';
 import type { EvolutionRecord } from '../runLog';
 import { abilityEffectsOf, equippedAbilitiesOf, type FormAbilities, evGainMultOf, formAbilitiesOf, gainEvolutionAbility, newAbilityLoadout, physBlockOf, physSpawnSecondsFor, type AbilityGain, type AbilityLoadout } from './formAbilities';
-import { judgeCandidates, judgeEvolution, type JudgeContext } from './judge';
+import { abilityFor, judgeCandidates, judgeEvolution, type JudgeContext } from './judge';
 import { pickLook } from './tierLook';
 import { lookUnitName } from './lookDex';
 
@@ -565,14 +565,19 @@ export function nextStageSeed(seed: number, tierIndex: number): number {
 }
 
 /** 진화 확정 (둥지 귀환 때 자동). 슬롯 +1, 단계 기록 리셋(노력치는 유지), 고유 특성 결정. 런 로그 기록은 호출한 쪽이 record 를 더한다 */
-export function evolve(e: EvolutionState, build: BuildState, ctx: Omit<JudgeContext, 'build'>, nowMs: number, table: readonly FormDef[] = FORM_TABLE): EvolveResult {
+export function evolve(e: EvolutionState, build: BuildState, ctx: Omit<JudgeContext, 'build'>, nowMs: number, table: readonly FormDef[] = FORM_TABLE, forceForm?: FormDef): EvolveResult {
   if (isMaxTier(e)) return { ok: false, reason: '이미 마지막 단계다' };
   if (!canEvolve(e)) return { ok: false, reason: '아직 진화할 때가 아니다' };
-  if (judgeCandidates(e, { ...ctx, build }, table).length === 0) return { ok: false, reason: '취소해 배제한 진화체뿐이다' }; // GDD 8-5 v6.254 (C.568)
+  // forceForm = 테스트 모드 '진화'(GDD 17절 v6.313)만: 판정 조건(속성·노력치·배제)을 무시하고 그 진화체로 — 다음 단계 진화체여야 한다. 진짜 게임은 넘기지 않는다
+  if (forceForm && forceForm.tier !== e.tierIndex + 2) return { ok: false, reason: '다음 단계 진화체가 아니다' };
+  if (!forceForm && judgeCandidates(e, { ...ctx, build }, table).length === 0) return { ok: false, reason: '취소해 배제한 진화체뿐이다' }; // GDD 8-5 v6.254 (C.568)
   const fromTier = e.tierIndex;
   const fromFormId = e.formId;
   const statTotal = ctx.statTotal ?? STAT_IDS.reduce((a, k) => a + currentStats(e, ctx.factionId)[k], 0);
-  const { form, snapshot } = judgeEvolution(e, { ...ctx, build, statTotal }, table);
+  // 고른 진화체(테스트)도 판정 기록(snapshot)은 그대로 남긴다 — 배제 목록은 무시(전부 배제돼도 던지지 않게), 고유 특성은 고른 진화체 기준
+  const judged = judgeEvolution(forceForm ? { ...e, excluded: undefined } : e, { ...ctx, build, statTotal }, table);
+  const form = forceForm ?? judged.form;
+  const snapshot = forceForm ? { ...judged.snapshot, ability: abilityFor(e.ev, forceForm), excluded: [...(e.excluded ?? [])] } : judged.snapshot;
   const prevForm = fromFormId ? table.find((f) => f.id === fromFormId) ?? tryGetForm(fromFormId) : undefined;
   e.tierIndex = fromTier + 1;
   e.formId = form.id;
