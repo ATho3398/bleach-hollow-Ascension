@@ -1,38 +1,64 @@
-// 점검용 가짜 클라우드 (C.323 · C.325, dev 서버에서 `?cloudfake` 일 때만 — 배포 빌드에는 들어가지 않는다, app.ts import.meta.env.DEV 분기).
-// 실제 Google·익명 로그인은 자동 점검(Playwright)에서 할 수 없어, 처음 로그인 창·게스트 설정 줄·계정 연동 거절·'다른 기기에서 로그인했다' 창·[이 기기 / 클라우드] 고르기 창을 찍을 때 쓴다.
-// 상태는 localStorage `bha-cloud-fake` = { user, doc, active, googleTaken } — 미리 넣어 두면 '다른 기기의 세이브'·'다른 기기가 차지함'이 된다. 다른 창(탭)의 쓰기는 storage 이벤트로 받는다
-// (같은 창의 쓰기는 이벤트가 없다 — 점검 스크립트는 두 번째 탭에서 쓴다). 연동: 이메일 `taken@…`·googleTaken 이면 '그 계정에 세이브 있음'(거절), 아니면 같은 uid 로 연동.
-import type { ActiveDevice, CloudBackend, CloudDoc, CloudUser } from './cloudSave';
-import { sanitizeActive, sanitizeCloudDoc } from './cloudSave';
+// 점검용 가짜 클라우드 (C.323 · C.325 · C.616, dev 서버에서 `?cloudfake` 일 때만 — 배포 빌드에는 들어가지 않는다, app.ts import.meta.env.DEV 분기).
+// 실제 Google·익명 로그인은 자동 점검(Playwright)에서 할 수 없어, 처음 로그인 창·로그인 줄·③ 확인 창·계정 바꾸기·'다른 기기에서 로그인했다' 창을 찍을 때 쓴다.
+// 상태는 localStorage `bha-cloud-fake` = { user, accounts: { uid: { meta, slots } }, legacy: { uid: 옛 문서 }, active: { uid: 기기 }, googleUid, fail } —
+// 미리 넣어 두면 '다른 기기에서 진행이 있는 계정'·'옛 문서만 있는 계정'·'다른 기기가 차지함'이 된다.
+// 로그인: [Google] = googleUid(기본 'fake-uid') · 이메일 = 'fake-<이메일>' · 게스트 = 'fake-guest'. 연동: 대상 계정에 진행(accounts·legacy)이 있으면 in-use hasSave,
+// 'empty@' 이메일이면 계정은 있지만 진행 없음, 아니면 같은 uid 로 연동.
+import type { ActiveDevice, CloudAccountMeta, CloudBackend, CloudDoc, CloudSlotDoc, CloudUser } from './cloudSave';
+import { sanitizeAccountMeta, sanitizeActive, sanitizeCloudDoc, sanitizeSlotDoc } from './cloudSave';
 
 export const CLOUD_FAKE_KEY = 'bha-cloud-fake';
 
+interface FakeAccount {
+  meta: CloudAccountMeta;
+  slots: CloudSlotDoc[];
+}
+
 interface FakeState {
   user: CloudUser | null;
-  doc: CloudDoc | null;
-  active: ActiveDevice | null;
-  /** [계정 연동] Google 이 '이미 세이브가 있는 계정'으로 나오게 */
-  googleTaken: boolean;
-  /** 클라우드 읽기·쓰기 실패 각본 (GDD 232장 점검): 'permission-denied'·'unavailable' 등 Firestore 코드 — 지우면 [다시 올리기]가 성공한다 */
+  accounts: Record<string, FakeAccount>;
+  legacy: Record<string, CloudDoc>;
+  active: Record<string, ActiveDevice>;
+  /** [Google 로그인]이 들어가는 계정 uid */
+  googleUid: string;
+  /** 클라우드 읽기·쓰기 실패 각본: 'permission-denied'·'unavailable' 등 Firestore 코드 */
   fail: string | null;
 }
 
 export const FAKE_GOOGLE_USER: CloudUser = { uid: 'fake-uid', name: '테스트 사용자', email: 'tester@example.com', anonymous: false };
 export const FAKE_GUEST_USER: CloudUser = { uid: 'fake-guest', name: null, email: null, anonymous: true };
 
+const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
 function readState(): FakeState {
+  const empty: FakeState = { user: null, accounts: {}, legacy: {}, active: {}, googleUid: FAKE_GOOGLE_USER.uid, fail: null };
   try {
-    const raw = JSON.parse(localStorage.getItem(CLOUD_FAKE_KEY) ?? 'null') as Partial<FakeState> | null;
-    const u = raw?.user;
+    const raw = JSON.parse(localStorage.getItem(CLOUD_FAKE_KEY) ?? 'null') as Record<string, unknown> | null;
+    if (!raw) return empty;
+    const u = raw.user as Partial<CloudUser> | null | undefined;
+    const accounts: Record<string, FakeAccount> = {};
+    if (isRec(raw.accounts)) for (const [uid, a] of Object.entries(raw.accounts)) {
+      const meta = isRec(a) ? sanitizeAccountMeta(a.meta) : null;
+      if (meta && isRec(a) && Array.isArray(a.slots)) accounts[uid] = { meta, slots: a.slots.map(sanitizeSlotDoc).filter((d): d is CloudSlotDoc => d !== null) };
+    }
+    const legacy: Record<string, CloudDoc> = {};
+    if (isRec(raw.legacy)) for (const [uid, d] of Object.entries(raw.legacy)) {
+      const doc = sanitizeCloudDoc(d);
+      if (doc) legacy[uid] = doc;
+    }
+    const active: Record<string, ActiveDevice> = {};
+    if (isRec(raw.active)) for (const [uid, d] of Object.entries(raw.active)) {
+      const a = sanitizeActive(d);
+      if (a) active[uid] = a;
+    }
     return {
       user: u && typeof u.uid === 'string' ? { uid: u.uid, name: u.name ?? null, email: u.email ?? null, anonymous: u.anonymous === true } : null,
-      doc: sanitizeCloudDoc(raw?.doc),
-      active: sanitizeActive(raw?.active),
-      googleTaken: raw?.googleTaken === true,
-      fail: typeof raw?.fail === 'string' && raw.fail ? raw.fail : null,
+      accounts, legacy, active,
+      googleUid: typeof raw.googleUid === 'string' && raw.googleUid ? raw.googleUid : FAKE_GOOGLE_USER.uid,
+      fail: typeof raw.fail === 'string' && raw.fail ? raw.fail : null,
     };
   } catch {
-    return { user: null, doc: null, active: null, googleTaken: false, fail: null };
+    return empty;
   }
 }
 function writeState(s: FakeState): void {
@@ -40,19 +66,17 @@ function writeState(s: FakeState): void {
 }
 
 export async function loadFakeBackend(): Promise<CloudBackend> {
-  // `?cloudfake=sdkfail`: Firebase 조각을 못 받은 경우 (GDD 232장 1 '불러오기 실패' 문구 확인용)
+  // `?cloudfake=sdkfail`: Firebase 조각을 못 받은 경우
   if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('cloudfake') === 'sdkfail') {
     await new Promise((r) => setTimeout(r, 120));
     throw new TypeError('Failed to fetch dynamically imported module');
   }
   const authSubs = new Set<(u: CloudUser | null) => void>();
-  const docSubs = new Set<(d: CloudDoc | null) => void>();
-  const activeSubs = new Set<(d: ActiveDevice | null) => void>();
+  const activeSubs = new Map<(d: ActiveDevice | null) => void, string>();
   window.addEventListener('storage', (e) => {
     if (e.key !== CLOUD_FAKE_KEY) return;
     const s = readState();
-    for (const cb of docSubs) cb(s.doc);
-    for (const cb of activeSubs) cb(s.active);
+    for (const [cb, uid] of activeSubs) cb(s.active[uid] ?? null);
   });
   const delay = () => new Promise((r) => setTimeout(r, 120));
   const setUser = (u: CloudUser | null) => {
@@ -66,6 +90,8 @@ export async function loadFakeBackend(): Promise<CloudBackend> {
     const f = readState().fail;
     if (f) throw Object.assign(new Error(`fake ${f}`), { code: f, name: 'FirebaseError' });
   };
+  const hasData = (s: FakeState, uid: string) => (s.accounts[uid]?.meta.slots.length ?? 0) > 0 || !!s.legacy[uid];
+  const googleUser = (s: FakeState): CloudUser => (s.googleUid === FAKE_GOOGLE_USER.uid ? FAKE_GOOGLE_USER : { uid: s.googleUid, name: '다른 사용자', email: 'other@example.com', anonymous: false });
   return {
     watchAuth: (cb) => {
       authSubs.add(cb);
@@ -74,15 +100,13 @@ export async function loadFakeBackend(): Promise<CloudBackend> {
     },
     async signIn() {
       await delay();
-      setUser(FAKE_GOOGLE_USER);
+      setUser(googleUser(readState()));
     },
     async signInGuest() {
       await delay();
-      // `?cloudfake=noguest`: 익명 로그인이 꺼진 서버 응답 (GDD 222장 2 게스트 실패 안내 확인용)
       if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('cloudfake') === 'noguest') throw fail('auth/admin-restricted-operation');
       setUser(FAKE_GUEST_USER);
     },
-    // 이메일: 비밀번호 'wrong…' 이면 틀림, 'taken@' 로 시작하는 이메일 가입은 이미 가입 — 오류 문구 확인용
     async signInEmail(email, password) {
       await delay();
       if (password.startsWith('wrong')) throw fail('auth/invalid-credential');
@@ -97,15 +121,14 @@ export async function loadFakeBackend(): Promise<CloudBackend> {
     async resetPassword() {
       await delay();
     },
-    // 계정 연동 (GDD 199장 3): taken@ 이메일·googleTaken 이면 그 계정에 세이브가 있다(거절) · 'empty@' 이메일이면 계정은 있지만 세이브 없음(그 계정으로 옮김) · 아니면 같은 uid 로 연동
     async link(kind, email = '', password = '') {
       await delay();
       const s = readState();
       if (!s.user?.anonymous) throw fail('auth/provider-already-linked');
-      const target: CloudUser = kind === 'google' ? FAKE_GOOGLE_USER : { uid: `fake-${email}`, name: null, email, anonymous: false };
-      const taken = kind === 'google' ? s.googleTaken : email.startsWith('taken@');
-      const exists = taken || email.startsWith('empty@');
+      const target: CloudUser = kind === 'google' ? googleUser(s) : { uid: `fake-${email}`, name: null, email, anonymous: false };
       if (kind === 'email' && password.startsWith('wrong')) throw fail('auth/invalid-credential');
+      const taken = hasData(s, target.uid);
+      const exists = taken || email.startsWith('empty@') || (kind === 'google' && s.googleUid !== FAKE_GOOGLE_USER.uid);
       if (exists) return { kind: 'in-use', hasSave: taken, switchTo: async () => setUser(target) };
       const linked: CloudUser = { ...target, uid: s.user.uid };
       setUser(linked);
@@ -114,34 +137,37 @@ export async function loadFakeBackend(): Promise<CloudBackend> {
     async signOut() {
       setUser(null);
     },
-    async read() {
-      await delay();
-      failIfSet();
-      return readState().doc;
-    },
-    async write(_uid, doc) {
+    async readAccount(uid) {
       await delay();
       failIfSet();
       const s = readState();
-      s.doc = doc;
+      const a = s.accounts[uid];
+      if (a) return { kind: 'account', account: { meta: a.meta, slots: a.slots.filter((d) => a.meta.slots.some((m) => m.slot === d.slot)) } };
+      const l = s.legacy[uid];
+      return l ? { kind: 'legacy', doc: l } : null;
+    },
+    async writeAccount(uid, meta, put, del) {
+      await delay();
+      failIfSet();
+      const s = readState();
+      const prev = s.accounts[uid]?.slots ?? [];
+      const slots = prev.filter((d) => !del.includes(d.slot) && !put.some((p) => p.slot === d.slot)).concat(put);
+      s.accounts[uid] = { meta, slots };
+      delete s.legacy[uid];
       writeState(s);
     },
-    watchDoc: (_uid, cb) => {
-      docSubs.add(cb);
-      return () => docSubs.delete(cb);
-    },
-    async readActive() {
+    async readActive(uid) {
       await delay();
-      return readState().active;
+      return readState().active[uid] ?? null;
     },
-    async writeActive(_uid, d) {
+    async writeActive(uid, d) {
       await delay();
       const s = readState();
-      s.active = d;
+      s.active[uid] = d;
       writeState(s);
     },
-    watchActive: (_uid, cb) => {
-      activeSubs.add(cb);
+    watchActive: (uid, cb) => {
+      activeSubs.set(cb, uid);
       return () => activeSubs.delete(cb);
     },
   };

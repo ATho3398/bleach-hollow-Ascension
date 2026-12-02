@@ -1,4 +1,5 @@
-// Firebase 층 (GDD 196장, C.323 · 199장, C.325): Authentication(Google 팝업·이메일·익명) + Cloud Firestore(users/{uid} 세이브 · devices/{uid} 활성 기기).
+// Firebase 층 (GDD 16-4, C.323 · C.325 · C.616): Authentication(Google 팝업·이메일·익명) + Cloud Firestore(users/{uid} 계정 목록 · users/{uid}/slots/{n} 슬롯 원문 · devices/{uid} 활성 기기).
+// C.616 (GDD 16-4 v6.336 계정 = 세이브 전체의 주인): 옛 'users/{uid} 하나 = 슬롯 하나' 문서는 읽기만 한다(legacy — CloudSync 가 슬롯 1로 옮겨 새 꼴로 다시 올린다).
 // 이 파일과 firebase 패키지는 app.ts 가 동적 import 로만 부른다 — 로그인 창이 보이거나(미리 받기) 버튼을 누르거나 이미 로그인된 기기에서만 받는다
 // (첫 로딩·오프라인·서비스 워커 미리 캐시 목록에 영향 없음, vite.config.ts 'firebase' 덩어리). 세이브 논리는 cloudSave.ts(CloudSync) — 여기는 SDK 호출을 CloudBackend 모양으로 감싸기만 한다.
 //
@@ -8,9 +9,9 @@
 //  ② 팝업은 사용자 누름(transient activation, 크롬 약 5초) 안에 열려야 하는데, 옛 흐름은 누른 뒤에야 SDK(940kB)를 받고 인증 iframe 을 띄운 다음 window.open 을 했다 → 폰 망에서는 늦어
 //     auth/popup-blocked → ① 로 넘어가 실패. 수리 = 팝업만 쓰고(리다이렉트 폐기), SDK 는 로그인 창이 보일 때 미리 받는다(CloudSync.warm — 모바일에서는 getAuth 가 인증 iframe 도 미리 띄운다).
 //     그래도 막히면 '팝업이 막혔다. 한 번 더 누른다' — 두 번째 누름은 SDK 가 있어 바로 열린다.
-import type { ActiveDevice, CloudBackend, CloudDoc, CloudUser, LinkResult } from './cloudSave';
-import { sanitizeActive, sanitizeCloudDoc } from './cloudSave';
-import { CLOUD_COLLECTION, DEVICE_COLLECTION, FIREBASE_CONFIG } from './config/firebase';
+import type { ActiveDevice, CloudAccountMeta, CloudBackend, CloudRead, CloudSlotDoc, CloudUser, LinkResult } from './cloudSave';
+import { classifyUserDoc, sanitizeActive, sanitizeSlotDoc } from './cloudSave';
+import { CLOUD_COLLECTION, DEVICE_COLLECTION, FIREBASE_CONFIG, SLOT_SUBCOLLECTION } from './config/firebase';
 
 /** 연동하려는 계정이 이미 있을 때(credential-already-in-use·email-already-in-use) — 임시 앱으로 그 계정에 로그인해 세이브 유무만 본다 */
 export const PROBE_APP_NAME = 'bha-link-probe';
@@ -29,6 +30,7 @@ export async function loadFirebaseBackend(config: Record<string, string> = FIREB
   const provider = new authMod.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' }); // 연동·다른 계정 로그인 때 계정을 고를 수 있게
   const ref = (uid: string) => fsMod.doc(db, CLOUD_COLLECTION, uid);
+  const slotRef = (uid: string, slot: number) => fsMod.doc(db, CLOUD_COLLECTION, uid, SLOT_SUBCOLLECTION, String(slot));
   const devRef = (uid: string) => fsMod.doc(db, DEVICE_COLLECTION, uid);
   type U = { uid: string; displayName: string | null; email: string | null; isAnonymous: boolean };
   const toUser = (u: U | null): CloudUser | null => (u ? { uid: u.uid, name: u.displayName, email: u.email, anonymous: u.isAnonymous } : null);
@@ -39,7 +41,7 @@ export async function loadFirebaseBackend(config: Record<string, string> = FIREB
     /* 돌아온 것이 아니거나 취소 */
   }
 
-  /** 그 계정에 세이브가 있는가: 임시 앱(메모리 persistence)에 그 자격으로 로그인해 users/{uid} 를 읽고 바로 로그아웃·정리 */
+  /** 그 계정에 진행이 있는가: 임시 앱(메모리 persistence)에 그 자격으로 로그인해 users/{uid} 를 읽고 바로 로그아웃·정리 (슬롯 목록이 있거나 옛 문서면 있음) */
   async function probeHasSave(cred: import('firebase/auth').AuthCredential): Promise<boolean> {
     const old = appMod.getApps().find((a) => a.name === PROBE_APP_NAME);
     if (old) await appMod.deleteApp(old).catch(() => {});
@@ -48,7 +50,8 @@ export async function loadFirebaseBackend(config: Record<string, string> = FIREB
       const auth2 = authMod.initializeAuth(app2, { persistence: authMod.inMemoryPersistence });
       const uc = await authMod.signInWithCredential(auth2, cred);
       const snap = await fsMod.getDoc(fsMod.doc(fsMod.getFirestore(app2), CLOUD_COLLECTION, uc.user.uid));
-      const has = snap.exists() && sanitizeCloudDoc(snap.data()) !== null;
+      const c = snap.exists() ? classifyUserDoc(snap.data()) : null;
+      const has = c !== null && (c.kind === 'legacy' || c.meta.slots.length > 0);
       await authMod.signOut(auth2).catch(() => {});
       return has;
     } finally {
@@ -97,16 +100,27 @@ export async function loadFirebaseBackend(config: Record<string, string> = FIREB
       }
     },
     signOut: () => authMod.signOut(auth),
-    async read(uid) {
+    // 계정 세이브 (GDD 16-4 v6.336): 목록 문서 → 목록에 있는 슬롯 원문만 읽는다
+    async readAccount(uid): Promise<CloudRead> {
       const snap = await fsMod.getDoc(ref(uid));
-      return snap.exists() ? sanitizeCloudDoc(snap.data()) : null;
+      if (!snap.exists()) return null;
+      const c = classifyUserDoc(snap.data());
+      if (!c) return null;
+      if (c.kind === 'legacy') return c;
+      const slots = (await Promise.all(c.meta.slots.map(async (m) => {
+        const s = await fsMod.getDoc(slotRef(uid, m.slot));
+        return s.exists() ? sanitizeSlotDoc(s.data()) : null;
+      }))).filter((d): d is CloudSlotDoc => d !== null);
+      return { kind: 'account', account: { meta: c.meta, slots } };
     },
-    write: (uid, doc: CloudDoc) => fsMod.setDoc(ref(uid), doc),
-    watchDoc: (uid, cb) =>
-      fsMod.onSnapshot(ref(uid), (snap) => {
-        if (snap.metadata.hasPendingWrites) return; // 내 쓰기의 되돌림은 건너뛴다
-        cb(snap.exists() ? sanitizeCloudDoc(snap.data()) : null);
-      }, () => { /* 구독 오류는 다음 연결 때 다시 읽는다 */ }),
+    // 한 묶음(batch): 목록 문서 통째(옛 슬롯 하나 문서의 칸은 이때 사라진다) + 바뀐 슬롯 원문 + 없어진 슬롯
+    async writeAccount(uid, meta: CloudAccountMeta, put: readonly CloudSlotDoc[], del: readonly number[]) {
+      const batch = fsMod.writeBatch(db);
+      batch.set(ref(uid), meta);
+      for (const d of put) batch.set(slotRef(uid, d.slot), d);
+      for (const n of del) batch.delete(slotRef(uid, n));
+      await batch.commit();
+    },
     // 활성 기기 (GDD 199장 4)
     async readActive(uid) {
       const snap = await fsMod.getDoc(devRef(uid));

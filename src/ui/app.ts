@@ -68,8 +68,8 @@ import { IDLE, rotateStep, type RotateEvent, type RotateState } from './bha/rota
 import { afterTutorials, blockInput, coverTutorials, getOverlayHost, registerLayer } from './bha/overlayHost';
 import { button, el, mountApp } from './bha/dom';
 import { BUILD_ID, setUpdateHost } from '../pwa';
-import { CloudSync, deviceLabel, firstGateNote, markLoginGateDone, needsLoginGate, type ActiveDevice, type CloudConflict } from '../cloudSave';
-import { GATE_TEXT, loginGateDialog, otherDeviceDialog, showCloudConflict, type CloudUi } from './cloudView';
+import { CloudSync, deviceLabel, firstGateNote, markLoginGateDone, needsLoginGate, type ActiveDevice } from '../cloudSave';
+import { discardConfirmDialog, GATE_TEXT, loginGateDialog, otherDeviceDialog, type CloudUi } from './cloudView';
 import { isStandalone } from '../pwaInstall';
 import { allSlotSummaries, archiveOldSaves, SAVE_RESET_TEXT, saveResetNoticeActive, collectSlotChunks, deleteSlot, lastPlayedSlot, markTutorialDoneHere, slotKey, stashSlot, touchSlot, tutorialDoneHere, writeSlotSave } from '../saveSlots';
 import { monoNow } from './bha/expClock';
@@ -380,11 +380,10 @@ export function startApp(host: HTMLElement): void {
       : import('../cloudFirebase').then((m) => m.loadFirebaseBackend())),
     build: BUILD_ID,
     current: () => ({ slot, save }),
-    onConflict: (c) => queueCloudConflict(c),
-    onApplied: (n) => {
-      if (slot !== 0 && n === slot) reloadSlot(); // 플레이 중인 슬롯이 바뀌었다 → 다시 연다
-      else if (slot === 0 && nav.top?.id === 'title') nav.top.render(); // 처음 화면의 슬롯 줄 갱신
-    },
+    // ③ '이 기기의 진행은 사라진다' (GDD 16-4 v6.336, C.616)
+    confirmDiscard: (o) => discardConfirmDialog(o),
+    // 이 기기 세이브가 통째로 바뀌었다(계정 데이터로·로그아웃) → 열어 둔 슬롯을 닫고 처음 화면. 로그아웃이면 처음 로그인 창
+    onReplaced: () => onCloudReplaced(),
     notify: (title, meta) => showToast({ eyebrow: '클라우드', title, meta }, 0, 4600),
     deviceName: deviceLabel(navigator.userAgent, isStandalone()),
     onBlocked: (by) => onCloudBlocked(by),
@@ -395,7 +394,8 @@ export function startApp(host: HTMLElement): void {
     state: () => cloud.state(),
     signIn: (o) => cloud.signIn(o),
     signInGuest: (o) => cloud.signInGuest(o),
-    signOut: () => void cloud.signOut(),
+    signOut: (o) => cloud.signOut(o),
+    switchAccount: (kind, email, password) => cloud.switchAccount(kind, email, password),
     email: (kind, email, password) => cloud.emailAction(kind, email, password),
     link: (kind, email, password) => cloud.linkAccount(kind, email, password),
     reclaim: () => cloud.reclaim(),
@@ -404,18 +404,10 @@ export function startApp(host: HTMLElement): void {
     notify: (title, meta) => showToast({ eyebrow: '클라우드', title, meta }, 0, 4600),
     onChange: (cb) => cloud.onChange(cb),
   } : undefined;
-  /** 기기·클라우드 세이브가 다를 때 고르는 창 (GDD 196장 4): 잠긴 흐름(전투·원정·연출)·안내 중·처음 로그인 창·막기 창이면 방·처음 화면으로 돌아올 때 띄운다 */
-  let pendingCloudConflict: CloudConflict | null = null;
-  function queueCloudConflict(c: CloudConflict): void {
-    pendingCloudConflict = c;
-    showCloudConflictIfIdle();
-  }
-  function showCloudConflictIfIdle(): void {
-    const c = pendingCloudConflict;
-    if (!c || !nav.top || nav.top.locked || guideOpen || recoverOpen || closeGate || closeBlocked) return;
-    if (nav.top.id !== 'title' && nav.top.id !== 'room' && nav.top.id !== 'settings') return;
-    pendingCloudConflict = null;
-    showCloudConflict(c);
+  /** 계정 데이터로 이 기기 세이브가 바뀌었다 (GDD 16-4 v6.336, C.616): 열어 둔 슬롯을 닫고(옛 세이브를 더 저장하지 않게 save = null) 처음 화면. 로그인이 풀렸으면(로그아웃) 처음 로그인 창 */
+  function onCloudReplaced(): void {
+    titleScreen();
+    if (cloud && !cloud.state().user) showLoginGate();
   }
   // 한 기기만 (GDD 199장 4, C.325): 잠긴 화면(전투·원정·연출)에서 막히면 원정 떠남 시각을 적고 저장한 뒤 표시를 남기고 다시 켠다 — 켜지면 처음 화면 + 막기 창(차지하지 않음).
   // 안 잠긴 화면이면 저장하고 처음 화면으로 돌아가 막기 창. 표시는 sessionStorage(같은 탭의 다시 켜기까지만 — 앱을 껐다 켜는 것은 '켜짐'이라 다시 차지한다)
@@ -440,7 +432,6 @@ export function startApp(host: HTMLElement): void {
   let closeGate: (() => void) | null = null;
   function onCloudBlocked(by: ActiveDevice): void {
     if (!cloudUi) return;
-    pendingCloudConflict = null;
     writeBlockedFlag(by);
     if (closeBlocked) return; // 이미 막기 창이 떠 있다(저쪽이 다시 차지했다) — 그대로
     if (nav.top?.locked) {
@@ -465,7 +456,6 @@ export function startApp(host: HTMLElement): void {
     if (!was || !cloud) return;
     if (cloud.state().user) showToast({ eyebrow: '클라우드', title: '이 기기에서 이어 한다' }, 0, 3200);
     else showLoginGate(); // 막기 창에서 로그아웃했다 → 다시 고른다
-    showCloudConflictIfIdle();
   }
   /** 처음 로그인 창 (GDD 199장 2): 처음 화면 위에. 로그인하면 기억해 다음부터 안 띄운다. 뒤로(로그인 없이)는 기억하지 않는다 — 다음에 다시 묻는다 */
   function showLoginGate(): void {
@@ -476,8 +466,7 @@ export function startApp(host: HTMLElement): void {
       if (how !== 'skipped') markLoginGateDone(store);
       if (how === 'guest-failed') showToast({ eyebrow: '클라우드', title: `${(why ?? '게스트로 시작하지 못했다.').replace(/\.$/, '')} — 로그인 없이 하기로 계속한다`, meta: GATE_TEXT.guestFailed }, 0, 4600);
       else if (how !== 'signed-in' && firstGateNote(store)) showToast({ eyebrow: '클라우드', title: '로그인 없이 시작한다', meta: GATE_TEXT.skipped }, 0, 3200); // 처음 한 번만
-      showCloudConflictIfIdle();
-    });
+      });
   }
   if (cloud) {
     cloud.start({ blocked: readBlockedFlag() });
@@ -1059,7 +1048,6 @@ export function startApp(host: HTMLElement): void {
     renderRotateCard();
     armBackTrap();
     nav.reset({ id: 'title', render: () => { renderTitle(note); root.scrollTop = 0; } });
-    showCloudConflictIfIdle();
   }
 
   function renderTitle(note = ''): void {
@@ -1139,6 +1127,7 @@ export function startApp(host: HTMLElement): void {
         yes: '확인', no: '취소',
         onYes: () => {
           if (!deleteSlot(store, sum.slot)) showToast({ eyebrow: '슬롯', title: '지우지 못했다', meta: '저장소가 막혀 있다.' }, 0, 4200);
+          else cloud?.schedule(); // 계정 세이브 = 슬롯 전부 (GDD 16-4 v6.336) — 지운 슬롯도 계정에서 지운다
           renderSlotPick(mode, sum.slot);
         },
       }),
@@ -1353,7 +1342,6 @@ export function startApp(host: HTMLElement): void {
     nav.reset({ id: 'room', home: true, render: () => { renderRoom(); root.scrollTop = 0; } });
     // 온천에 있던 채로 껐다 켰으면 온천 화면으로 (GDD 123장 4: 앱을 꺼도 온천 유지)
     if (save.nest.spa && !save.nest.dead) openSpa(trackFaction(save), save, false);
-    showCloudConflictIfIdle();
   }
 
   /** 온천 (GDD 123장 4): enter = 방 물건을 눌러 들어감(못 들어가면 이유 알림), false = 이미 온천에 있는 세이브를 다시 염. 뒤로 = 나와서 방 */

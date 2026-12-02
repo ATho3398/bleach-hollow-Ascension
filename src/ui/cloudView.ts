@@ -1,7 +1,7 @@
-// 클라우드 세이브 화면 조각 (GDD 196장, C.323 · 199장, C.325): 처음 로그인 창 · 설정 > 기타 '로그인' 줄의 글·버튼 · 이메일 창(로그인/연동) · 계정 연동 고르기·거절 창 ·
-// [이 기기 / 클라우드] 고르기 창 · '다른 기기에서 로그인했다' 막기 창.
+// 클라우드 세이브 화면 조각 (GDD 16-4, C.323 · C.325 · C.616): 처음 로그인 창 · 설정 > 기타 '로그인' 줄의 글·버튼 · 이메일 창(로그인/연동/계정 바꾸기) · 계정 연동·계정 바꾸기 고르기 창 ·
+// ③ '이 기기의 진행은 사라진다' 확인 창 · '다른 기기에서 로그인했다' 막기 창. (C.616: 옛 [이 기기 / 클라우드] 고르기 창·연동 거절 창은 없앴다 — 계정이 세이브 전체의 주인, GDD 16-4 v6.336)
 // 문구는 text-style '~다' 체, 모양은 기존 bha- 부품(button·info·notice·confirmDialog)만 — 새 CSS 는 창 폭·버튼 세로 쌓기 두 줄(screens-lcd.css). 종족 이름·단계 이름은 종족 설정에서 읽는다.
-import { cloudErrorText, LINK_TAKEN_TEXT, type ActiveDevice, type CloudConflict, type CloudState, type CloudSummary, type EmailAction, type LinkKind, type LinkOutcome } from '../cloudSave';
+import { cloudErrorText, LINK_TAKEN_TEXT, type ActiveDevice, type CloudState, type CloudSummary, type DiscardAsk, type EmailAction, type LinkKind, type LinkOutcome } from '../cloudSave';
 import { FACTIONS } from '../data/factions';
 import { fixParticles } from '../engine/josa';
 import { formatPlayedAt } from '../saveSlots';
@@ -17,7 +17,10 @@ export interface CloudUi {
   signIn(o?: { quiet?: boolean }): Promise<string | null>;
   /** 게스트(익명) 로그인 (GDD 199장 3) */
   signInGuest(o?: { quiet?: boolean }): Promise<string | null>;
-  signOut(): void;
+  /** 로그아웃 (GDD 16-4 v6.336): 마지막 저장을 올리고 이 기기의 계정 데이터를 지운다. 실패 문구(없으면 null). force = 막기 창에서 */
+  signOut(o?: { force?: boolean }): Promise<string | null>;
+  /** [계정 바꾸기] (GDD 16-4 ④⑤): 실패 문구(없으면 null) */
+  switchAccount(kind: 'google' | 'email', email?: string, password?: string): Promise<string | null>;
   /** 이메일 로그인·가입·비밀번호 재설정 (GDD 196장 결정 7): 실패 문구를 돌려준다(없으면 null) */
   email(kind: EmailAction, email: string, password: string): Promise<string | null>;
   /** 게스트에 계정 연동 (GDD 199장 3) */
@@ -39,6 +42,7 @@ export const EMAIL_DIALOG_TEXT = {
   linkTitle: '이메일 연동',
   email: '이메일',
   password: '비밀번호 (6자 이상)',
+  switchTitle: '다른 계정으로 로그인',
   sent: '비밀번호 재설정 메일을 보냈다. 메일함을 확인한다.',
   signedUp: '가입했다. 로그인됐다.',
 } as const;
@@ -78,8 +82,8 @@ function modalLayer(cls: string, title: string, role: 'dialog' | 'alertdialog', 
  * 실패 문구는 창 안에 남고 창은 열려 있다. 폰(796 터치)에서 키보드가 올라오면 기기 틀이 줄어든다(device.ts visualViewport) — 칸은 창 맨 위, 창 본문은 스크롤, 초점 칸은 보이게 민다.
  * 연동 거절(그 계정에 세이브 있음)은 창을 닫고 onRefused 로 넘긴다(거절 창)
  */
-export function emailLoginDialog(ui: CloudUi, mode: 'login' | 'link' = 'login', onRefused?: (text: string, switchTo: () => Promise<void>) => void): () => void {
-  const title = mode === 'link' ? EMAIL_DIALOG_TEXT.linkTitle : EMAIL_DIALOG_TEXT.title;
+export function emailLoginDialog(ui: CloudUi, mode: 'login' | 'link' | 'switch' = 'login', onTaken?: (text: string, confirm: () => Promise<void>) => void): () => void {
+  const title = mode === 'link' ? EMAIL_DIALOG_TEXT.linkTitle : mode === 'switch' ? EMAIL_DIALOG_TEXT.switchTitle : EMAIL_DIALOG_TEXT.title;
   const m = modalLayer('bha-cloud-email', title, 'dialog', () => m.close());
   const form = el('form', 'bha-cloud-email__form');
   form.noValidate = true;
@@ -119,13 +123,13 @@ export function emailLoginDialog(ui: CloudUi, mode: 'login' | 'link' = 'login', 
         const r = await ui.link('email', emailIn.value, pwIn.value);
         if (m.isClosed()) return;
         if (r.ok) m.close();
-        else if (r.switchTo) {
+        else if (r.confirm) {
           m.close();
-          onRefused?.(r.text, r.switchTo);
+          onTaken?.(r.text, r.confirm);
         } else say('warn', r.text);
         return;
       }
-      const err = await ui.email(kind, emailIn.value, pwIn.value);
+      const err = mode === 'switch' && kind === 'login' ? await ui.switchAccount('email', emailIn.value, pwIn.value) : await ui.email(kind, emailIn.value, pwIn.value);
       if (m.isClosed()) return;
       if (err) say('warn', err);
       else if (kind === 'reset') say('good', EMAIL_DIALOG_TEXT.sent);
@@ -158,9 +162,9 @@ export function summaryLine(s: CloudSummary, factions: readonly { id: string; na
 }
 
 export const CLOUD_STATUS_TEXT: Record<CloudState['status'], string> = {
-  'signed-out': '로그인하면 세이브가 클라우드에도 저장된다. 다른 기기에서 같은 계정으로 로그인하면 이어 할 수 있다. 로그인하지 않아도 이 기기에는 그대로 저장된다.',
+  'signed-out': '로그인하면 이 기기의 세이브(슬롯 전부)가 계정에 저장된다. 다른 기기에서 같은 계정으로 로그인하면 이어 할 수 있다. 로그인하지 않아도 이 기기에는 그대로 저장된다.',
   loading: '로그인을 확인하는 중이다.',
-  synced: '클라우드와 맞다.',
+  synced: '계정과 맞다.',
   pending: '잠시 뒤 클라우드에 올린다.',
   saving: '클라우드에 올리는 중이다.',
   offline: '오프라인이라 연결되면 올린다.',
@@ -171,7 +175,7 @@ export const CLOUD_STATUS_TEXT: Record<CloudState['status'], string> = {
 };
 
 /** 게스트 상태 설명 (GDD 199장 3) */
-export const GUEST_HINT = '게스트로 로그인했다. 계정을 연동하면 다른 기기에서도 이어 할 수 있다. 로그아웃하면 게스트 계정에는 다시 들어올 수 없다.';
+export const GUEST_HINT = '게스트로 로그인했다. 계정을 연동하면 다른 기기에서도 이어 할 수 있다. 로그아웃하면 게스트 계정과 이 기기의 진행은 사라진다.';
 
 /** 실패 줄 (GDD 232장 1): "클라우드 저장에 실패했다: 권한 없음(규칙 확인) · permission-denied. 잠시 뒤 다시 올린다." */
 export function cloudErrorLine(s: CloudState): string {
@@ -184,7 +188,7 @@ export const cloudRetryShown = (s: CloudState): boolean => !!s.user && (s.status
 /** 설정 줄 설명 글 */
 export function cloudHintText(s: CloudState): string {
   if (!s.user) return CLOUD_STATUS_TEXT[s.status === 'loading' ? 'loading' : 'signed-out'];
-  const tail = s.status === 'synced' && s.savedAt !== null ? `클라우드 저장 ${formatPlayedAt(s.savedAt)}.` : s.status === 'error' && s.lastError ? cloudErrorLine(s) : CLOUD_STATUS_TEXT[s.status];
+  const tail = s.status === 'synced' && s.savedAt !== null ? `계정 저장 ${formatPlayedAt(s.savedAt)}.` : s.status === 'error' && s.lastError ? cloudErrorLine(s) : CLOUD_STATUS_TEXT[s.status];
   if (s.user.anonymous) return `${GUEST_HINT} ${tail}`;
   const who = s.user.name ?? s.user.email ?? '계정';
   const head = `${who} 계정으로 로그인했다.`; // 이메일(영문)로 끝나면 조사를 못 붙여 '계정으로'
@@ -193,57 +197,95 @@ export function cloudHintText(s: CloudState): string {
 
 /** 첫 버튼 이름: 로그인 전 [Google 로그인] · 게스트 [계정 연동] · 로그인 뒤 [로그아웃] — 같은 자리 한 버튼 (173장 2 버튼 자리 고정) */
 export const cloudButtonLabel = (s: CloudState): string => (s.user ? (s.user.anonymous ? '계정 연동' : '로그아웃') : 'Google 로그인');
-/** 둘째 버튼 이름: 로그인 전 [이메일 로그인] · 게스트 [로그아웃] · 로그인 뒤 자리만 */
-export const cloudSecondLabel = (s: CloudState): string => (s.user?.anonymous ? '로그아웃' : '이메일 로그인');
+/** 둘째 버튼 이름: 로그인 전 [이메일 로그인] · 게스트 [로그아웃] · 로그인 뒤 [계정 바꾸기] (GDD 16-4 ④⑤, C.616) */
+export const cloudSecondLabel = (s: CloudState): string => (s.user ? (s.user.anonymous ? '로그아웃' : '계정 바꾸기') : '이메일 로그인');
 
 export const LINK_DIALOG_TEXT = {
   title: '계정 연동',
-  body: '연동하면 이 세이브를 그 계정으로 이어 간다. 세이브가 이미 있는 계정에는 연동하지 못한다.',
-  refusedTitle: '이 계정에는 이미 세이브가 있다',
-  refusedBody: '게스트 세이브는 그 계정으로 옮기지 못한다. 그 계정으로 로그인하면 이 기기 세이브와 클라우드 세이브 중 하나를 고른다.',
-  switchYes: '그 계정으로 로그인',
+  body: '연동하면 이 기기의 진행을 그 계정으로 이어 간다. 그 계정에 이미 저장된 진행이 있으면 그 계정의 진행으로 바뀐다.',
 } as const;
 
-/** 연동 거절 창 (GDD 199장 3): [취소] · [그 계정으로 로그인](게스트를 버리고 그 계정으로 — 기기 세이브는 고르기 창으로) */
-export function linkRefusedDialog(text: string, switchTo: () => Promise<void>): () => void {
-  return confirmDialog({
-    title: LINK_DIALOG_TEXT.refusedTitle,
-    body: text === LINK_TAKEN_TEXT ? LINK_DIALOG_TEXT.refusedBody : `${text} ${LINK_DIALOG_TEXT.refusedBody}`, // 제목과 같은 문구는 되풀이하지 않는다
-    no: '취소', yes: LINK_DIALOG_TEXT.switchYes,
-    focusNo: true,
-    onYes: () => void switchTo().catch(() => { /* 실패는 CloudSync 가 다음 로그인 상태로 보여 준다 */ }),
+/** ③ 확인 창 문구 (GDD 16-4 v6.336) */
+export const DISCARD_TEXT = {
+  title: '계정의 진행으로 바꾼다',
+  guest: '이 계정에는 이미 저장된 진행이 있다. 이 기기의 게스트 진행은 저장되지 않고 사라진다. 계속할까?',
+  local: '이 계정에는 이미 저장된 진행이 있다. 이 기기의 진행은 저장되지 않고 사라진다. 계속할까?',
+  yes: '계속',
+  no: '취소',
+} as const;
+
+/** ③ 확인 창: [취소](기본 초점)·[계속]. 뒤로·Esc = 취소 */
+export function discardConfirmDialog(o: DiscardAsk): Promise<boolean> {
+  return new Promise((resolve) => {
+    let done = false;
+    const end = (v: boolean) => {
+      if (done) return;
+      done = true;
+      resolve(v);
+    };
+    confirmDialog({
+      title: DISCARD_TEXT.title,
+      body: o.guest ? DISCARD_TEXT.guest : DISCARD_TEXT.local,
+      yes: DISCARD_TEXT.yes, no: DISCARD_TEXT.no,
+      danger: true, focusNo: true,
+      onYes: () => end(true),
+      onNo: () => end(false),
+      onCancel: () => end(false),
+    });
   });
 }
 
-/** 계정 연동 고르기 (GDD 199장 3): [취소][이메일][Google]. Google 은 바로 팝업, 이메일은 연동 모드 이메일 창 */
+/** 계정 연동 고르기 (게스트): [취소][이메일][Google]. Google 은 바로 팝업, 이메일은 연동 모드 이메일 창 */
 export function linkPickerDialog(ui: CloudUi, onResult: (r: LinkOutcome) => void): () => void {
   return confirmDialog({
     title: LINK_DIALOG_TEXT.title,
     body: LINK_DIALOG_TEXT.body,
     no: '취소',
-    alt: { label: '이메일', onClick: () => void emailLoginDialog(ui, 'link', (text, switchTo) => onResult({ ok: false, text, switchTo })) },
+    alt: { label: '이메일', onClick: () => void emailLoginDialog(ui, 'link', (text, confirm) => onResult({ ok: false, text, confirm })) },
     yes: 'Google',
     onYes: () => void ui.link('google').then(onResult),
   });
 }
 
-/** 연동 결과 처리(설정 줄·처음 창 공용): 거절이면 거절 창, 실패 문구는 토스트(notify), 성공은 CloudSync 가 토스트 */
+/** 연동 결과 처리: 그 계정에 진행이 있으면 ③ 확인 창 → [계속] = 기기 진행을 버리고 그 계정으로. 실패 문구는 토스트 */
 export function handleLinkOutcome(r: LinkOutcome, notify: (title: string, meta?: string) => void): void {
   if (r.ok) return;
-  if (r.switchTo) linkRefusedDialog(r.text, r.switchTo);
+  const confirm = r.confirm;
+  if (confirm) void discardConfirmDialog({ guest: true }).then((yes) => { if (yes) void confirm(); });
   else notify('연동하지 못했다', r.text);
 }
 
-/** 설정 '로그인' 줄의 버튼 둘(Google 로그인/계정 연동/로그아웃 · 이메일 로그인/로그아웃)과 설명. paint 를 부르면 지금 상태로 글을 바꾼다 */
+export const SWITCH_TEXT = {
+  title: '계정 바꾸기',
+  body: '지금 계정의 진행을 올린 뒤 다른 계정으로 로그인한다. 지금 계정의 진행은 그 계정에 그대로 남는다.',
+} as const;
+
+/** 계정 바꾸기 고르기 (GDD 16-4 ④⑤): [취소][이메일][Google] */
+export function switchPickerDialog(ui: CloudUi): () => void {
+  return confirmDialog({
+    title: SWITCH_TEXT.title,
+    body: SWITCH_TEXT.body,
+    no: '취소',
+    alt: { label: '이메일', onClick: () => void emailLoginDialog(ui, 'switch') },
+    yes: 'Google',
+    onYes: () => void ui.switchAccount('google').then((err) => { if (err) ui.notify('계정을 바꾸지 못했다', err); }),
+  });
+}
+
+export const SIGN_OUT_TEXT = {
+  title: '로그아웃',
+  account: '로그아웃하면 진행을 계정에 올린 뒤 이 기기에서는 지운다. 같은 계정으로 다시 로그인하면 이어 한다.',
+  guest: '게스트 계정은 로그아웃하면 다시 들어올 수 없다. 이 기기의 진행도 지워져 사라진다.',
+} as const;
+
+/** 설정 '로그인' 줄의 버튼 둘(Google 로그인/계정 연동/로그아웃 · 이메일 로그인/로그아웃/계정 바꾸기)과 설명. paint 를 부르면 지금 상태로 글을 바꾼다 */
 export function cloudPanelNodes(ui: CloudUi): { button: HTMLButtonElement; emailButton: HTMLButtonElement; retryButton: HTMLButtonElement; hint: HTMLElement; paint: () => void } {
   const b = button({ label: cloudButtonLabel(ui.state()), icon: 'i-cloud', size: 'small' });
   b.dataset.set = 'cloud-login';
   b.classList.add('bha-settings__cloud-btn'); // 로그인 전·후 글자 길이가 달라도 같은 폭·자리 (173장 2)
-  // 둘째 버튼: 로그인 전 [이메일 로그인](196장 결정 7) · 게스트 [로그아웃](199장 3) · 로그인 뒤에는 자리만 남기고 숨긴다(위 버튼 자리 고정)
   const eb = button({ label: cloudSecondLabel(ui.state()), icon: 'i-key', size: 'small' });
   eb.dataset.set = 'cloud-email';
   eb.classList.add('bha-settings__cloud-btn');
-  // [다시 올리기] (GDD 232장 2): 실패했을 때만 둘째 버튼 아래에 보인다 — 누르면 재시도 대기 없이 한 번, 진행 중이면 흐림
   const rb = button({ label: '다시 올리기', icon: 'i-cloud', size: 'small' });
   rb.dataset.set = 'cloud-retry';
   rb.classList.add('bha-settings__cloud-btn');
@@ -253,13 +295,12 @@ export function cloudPanelNodes(ui: CloudUi): { button: HTMLButtonElement; email
   };
   const hint = el('p', 'bha-faint bha-settings__hint', cloudHintText(ui.state()));
   const askSignOut = (s: CloudState) => confirmDialog({
-    title: '로그아웃',
-    body: s.user?.anonymous
-      ? '게스트 계정은 로그아웃하면 다시 들어올 수 없다. 이 기기의 세이브는 그대로 남고, 클라우드 저장만 멈춘다.'
-      : '로그아웃해도 이 기기의 세이브는 그대로 남는다. 클라우드 저장만 멈춘다.',
+    title: SIGN_OUT_TEXT.title,
+    body: s.user?.anonymous ? SIGN_OUT_TEXT.guest : SIGN_OUT_TEXT.account,
     yes: '로그아웃', no: '아니요',
     danger: !!s.user?.anonymous,
-    onYes: () => ui.signOut(),
+    focusNo: !!s.user?.anonymous,
+    onYes: () => void ui.signOut().then((err) => { if (err) ui.notify('로그아웃하지 못했다', err); }),
   });
   b.onclick = () => {
     const s = ui.state();
@@ -277,6 +318,7 @@ export function cloudPanelNodes(ui: CloudUi): { button: HTMLButtonElement; email
       ui.warm();
       emailLoginDialog(ui);
     } else if (s.user.anonymous) askSignOut(s);
+    else switchPickerDialog(ui);
   };
   const relabel = (btn: HTMLButtonElement, label: string) => btn.replaceChildren(...[...btn.childNodes].filter((n) => n.nodeType !== Node.TEXT_NODE), label);
   const paint = () => {
@@ -285,7 +327,6 @@ export function cloudPanelNodes(ui: CloudUi): { button: HTMLButtonElement; email
     relabel(eb, cloudSecondLabel(s));
     b.disabled = s.status === 'loading';
     eb.disabled = s.status === 'loading';
-    eb.classList.toggle('bha-settings__cloud-btn--hidden', !!s.user && !s.user.anonymous);
     rb.hidden = !cloudRetryShown(s);
     rb.disabled = s.retrying || s.status === 'saving';
     hint.textContent = cloudHintText(s);
@@ -294,27 +335,9 @@ export function cloudPanelNodes(ui: CloudUi): { button: HTMLButtonElement; email
   return { button: b, emailButton: eb, retryButton: rb, hint, paint };
 }
 
-/** [이 기기 / 클라우드] 고르기 창 (GDD 196장 4). 뒤로·Esc = 이 기기(클라우드 복사본은 슬롯 백업에 남아 되돌릴 수 있다) */
-export function showCloudConflict(c: CloudConflict): () => void {
-  const rows = info([
-    { label: '이 기기', value: `${summaryLine(c.device.summary)}${c.device.playedAt !== null ? ` · ${formatPlayedAt(c.device.playedAt)}` : ''}`, mod: c.suggested === 'device' ? 'em' : undefined },
-    { label: '클라우드', value: `${summaryLine(c.cloud.summary)} · ${formatPlayedAt(c.cloud.savedAt)}`, mod: c.suggested === 'cloud' ? 'em' : undefined },
-  ]);
-  rows.classList.add('bha-cloud-pick');
-  return confirmDialog({
-    title: `슬롯 ${c.slot} 세이브 고르기`,
-    body: '이 기기와 클라우드의 세이브가 다르다. 고르지 않은 쪽은 슬롯 백업에 한 벌 남는다.',
-    content: rows,
-    no: '이 기기', yes: '클라우드',
-    focusNo: c.suggested === 'device',
-    onYes: () => c.choose('cloud'),
-    onNo: () => c.choose('device'),
-  });
-}
-
 export const GATE_TEXT = {
   title: '로그인',
-  body: '로그인하면 세이브가 클라우드에 저장되고 다른 기기에서 이어 할 수 있다. 게스트도 나중에 설정에서 계정을 연동할 수 있다.',
+  body: '로그인하면 세이브가 계정에 저장되고 다른 기기에서 이어 할 수 있다. 게스트도 나중에 설정에서 계정을 연동할 수 있다.',
   /** 게스트 vs 로그인 없이 차이 한 줄 (C.522 점검D TOP 6, GDD 16-4: 게스트 = 익명 로그인·클라우드에도 저장 / 로그인 없이 = 기기에만) */
   choices: '게스트로 시작 = 계정 없이 클라우드에도 저장 · 로그인 없이 하기 = 이 기기에만 저장',
   google: 'Google 로그인',
@@ -403,7 +426,7 @@ export const BLOCKED_TEXT = {
   body: '이 계정을 다른 기기에서 켰다. 이 기기의 진행은 저장했다. 여기서 이어 하면 그 기기가 막힌다.',
   retake: '다시 이 기기에서 하기',
   signOut: '로그아웃',
-  signOutBody: '로그아웃하면 이 기기는 기기 저장으로만 이어 한다. 세이브는 그대로 남는다.',
+  signOutBody: '로그아웃하면 이 기기에서 이 계정의 진행을 지운다. 계정의 진행은 다른 기기에서 쓰는 판 그대로 남는다.',
 } as const;
 
 /**
@@ -441,7 +464,7 @@ export function otherDeviceDialog(ui: CloudUi, by: ActiveDevice): () => void {
       out.disabled = false;
     }
   };
-  out.onclick = () => confirmDialog({ title: BLOCKED_TEXT.signOut, body: BLOCKED_TEXT.signOutBody, yes: BLOCKED_TEXT.signOut, no: '아니요', focusNo: true, onYes: () => ui.signOut() });
+  out.onclick = () => confirmDialog({ title: BLOCKED_TEXT.signOut, body: BLOCKED_TEXT.signOutBody, yes: BLOCKED_TEXT.signOut, no: '아니요', focusNo: true, onYes: () => void ui.signOut({ force: true }) });
   const actions = el('div', 'bha-modal__actions');
   actions.append(out, retake);
   m.modal.append(actions);
