@@ -249,7 +249,7 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
     const crop = skin?.crop ?? null;
     const cs = getComputedStyle(probe);
     const read = { top: parseFloat(cs.paddingTop) || 0, right: parseFloat(cs.paddingRight) || 0, bottom: parseFloat(cs.paddingBottom) || 0, left: parseFloat(cs.paddingLeft) || 0 };
-    // 아이폰 홈 화면 앱에서 안전 영역을 0 으로 읽어도 상태 바·홈 바만큼은 비운다 (GDD 17절 '아이폰 다시 확인' ①, C.616)
+    // 아이폰 홈 화면 앱에서 안전 영역을 0 으로 읽어도 상태 바·홈 바만큼은 비운다 (GDD 17절 '아이폰 다시 확인' ①, C.619)
     const safe = iosBarFallback(read, { ios: isIosLike(navigator), innerW: vp.w, innerH: vp.h, screenW: screen.width, screenH: screen.height });
     const f = pc ? computePcFit(vp.w, vp.h, view.scale, BASE_W, BASE_H, crop) : computeFit(vp.w, vp.h, crop, safe);
     setFit(f);

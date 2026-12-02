@@ -1,6 +1,6 @@
 // 아이폰 다시 확인 (GDD 17절 v6.334 사용자 2026-12-02 "아이폰 전체화면 아직 못고침? 왜 그대로지?" · "자체 키보드 … 확인도 안눌리고, 넘어가지도 않음"):
 // ① 안전 영역을 0 으로 읽어도 아이폰 홈 화면 앱(창 = 화면 전체)에서는 상태 바·홈 바만큼 비운다 ② 자체 키보드는 실제 누름에서만 열리고 [확인] = 닫고 Enter.
-// 실제 터치(tap) 흐름은 scripts/c616-proof.cjs(Playwright iPhone 13 hasTouch, 실패면 종료 코드 1)가 잰다.
+// 실제 터치(tap) 흐름은 scripts/c619-proof.cjs(Playwright iPhone 13 hasTouch, 실패면 종료 코드 1)가 잰다.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { computeFit, IOS_BARS, iosBarFallback, isIosLike } from '../src/ui/bha/viewport';

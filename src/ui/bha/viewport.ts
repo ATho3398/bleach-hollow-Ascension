@@ -38,7 +38,7 @@ export function rotateInsets(rotated: boolean, s: Insets): Insets {
   return rotated ? { top: s.right, right: s.bottom, bottom: s.left, left: s.top } : s;
 }
 
-/** 아이폰 상태 바·홈 바 기본 여백 (CSS px, 노치·다이내믹 아일랜드 기종 = 화면 긴 변 812 이상) — 안전 영역을 못 읽었을 때만 쓴다 (C.616) */
+/** 아이폰 상태 바·홈 바 기본 여백 (CSS px, 노치·다이내믹 아일랜드 기종 = 화면 긴 변 812 이상) — 안전 영역을 못 읽었을 때만 쓴다 (C.619) */
 export const IOS_BARS = { notchTop: 59, notchBottom: 34, plainTop: 20, plainBottom: 0 } as const;
 
 export interface ScreenInfo {
@@ -52,7 +52,7 @@ export interface ScreenInfo {
 }
 
 /**
- * 안전 영역 방어 값 (GDD 17절 '아이폰 다시 확인' ①, C.616): C.599 는 env(safe-area-inset-*) 만 믿었는데 실기기에서 상태 바가 그대로 덮였다.
+ * 안전 영역 방어 값 (GDD 17절 '아이폰 다시 확인' ①, C.619): C.599 는 env(safe-area-inset-*) 만 믿었는데 실기기에서 상태 바가 그대로 덮였다.
  * 아이폰에서 세로로 쥐었고 화면이 상태 바 밑까지 차 있으면(홈 화면 앱 black-translucent — 창 높이 = 화면 높이) 읽은 값이 0 이어도
  * 상태 바·홈 바 높이만큼은 비운다(큰 쪽). 사파리 안(창이 화면보다 작음)·안드로이드·PC 는 그대로.
  */

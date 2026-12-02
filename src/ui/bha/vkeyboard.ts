@@ -65,7 +65,7 @@ export function installVirtualKeyboard(o: { isRotated: () => boolean; watch: HTM
   mo2.observe(o.watch, { attributes: true, attributeFilter: ['class'] });
   sync();
 
-  // C.616 (GDD 17절 '아이폰 다시 확인' ②): 실제 누름(click — 손가락 탭·기기 ✓ 의 click())에서만 연다. 예전엔 focusin 에서도 열어,
+  // C.619 (GDD 17절 '아이폰 다시 확인' ②): 실제 누름(click — 손가락 탭·기기 ✓ 의 click())에서만 연다. 예전엔 focusin 에서도 열어,
   // [확인]으로 닫자마자 기기 선택 커서가 '연 칸'으로 초점을 되돌리면(device.ts RESTORE) 곧바로 다시 열려 [확인]이 안 먹는 것처럼 보였다.
   // [확인] 뒤 보내는 Enter 가 기기 ✓(confirm → 칸 click)로 이어져도 그 칸은 HOLD_MS 동안 다시 열지 않는다
   let hold: { f: Field; until: number } | null = null;

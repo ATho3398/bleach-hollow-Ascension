@@ -1,13 +1,13 @@
-// C.616 proof (GDD 17절 '아이폰 다시 확인' v6.334): 실제 터치(Playwright tap, hasTouch·isMobile, 클릭 흉내 금지)로 잰다. 1배.
+// C.619 proof (GDD 17절 '아이폰 다시 확인' v6.334): 실제 터치(Playwright tap, hasTouch·isMobile, 클릭 흉내 금지)로 잰다. 1배.
 // 01 홈 화면 앱처럼 창 = 화면 전체(390×844)인 세로 아이폰 — 안전 영역 env() 는 0(Playwright) 이어도 기기 칸이 상태 바(위 59)·홈 바(아래 34) 밖
 // 02 이름 칸 → 두벌식 탭 → [확인] 뒤 키보드 닫힘(다시 안 열림) · 03 성별 → [시작] 뒤 다음 화면
 // 그 밖(캡처 없음): 노력치 숫자 칸 [확인] · 슬롯 삭제 확인 칸 '삭제' → [확인] = Enter → 슬롯 지워짐.
-// webkit 은 이 환경에 없어 크로미움만. facts.json, 하나라도 어긋나면 종료 코드 1. 실행: node scripts/c616-proof.cjs [저장 폴더]
+// webkit 은 이 환경에 없어 크로미움만. facts.json, 하나라도 어긋나면 종료 코드 1. 실행: node scripts/c619-proof.cjs [저장 폴더]
 const path = require('node:path');
 const fs = require('node:fs');
 const { chromium, devices } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c616'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c619'));
 fs.mkdirSync(OUT, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let stepName = '';
