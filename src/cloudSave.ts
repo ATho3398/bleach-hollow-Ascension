@@ -20,7 +20,7 @@ export interface CloudSummary {
   factionId: string;
   tierIndex: number;
   expeditions: number;
-  /** 이 슬롯이 튜토리얼을 끝까지 마쳤다 (C.626 — 계정 목록 문서만 봐도 '한 번 마침'을 안다. 없으면 모름/아님) */
+  /** 이 슬롯이 튜토리얼을 끝까지 마쳤다 (C.627 — 계정 목록 문서만 봐도 '한 번 마침'을 안다. 없으면 모름/아님) */
   tutorialDone?: true;
 }
 
@@ -168,8 +168,11 @@ export interface CloudState {
 /** 클라우드 실패 기록 (GDD 16-4 실패 표시) */
 export interface CloudError {
   code: string;
-  stage: 'sdk' | 'read' | 'write' | 'device';
+  stage: 'sdk' | 'auth' | 'read' | 'write' | 'device';
 }
+
+/** 실패 단계 이름 (로그인 줄에 — 캡처만 보고도 어디서 났는지 알게) */
+export const CLOUD_ERROR_STAGE_LABEL: Readonly<Record<CloudError['stage'], string>> = { sdk: '불러오기', auth: '로그인', read: '읽기', write: '올리기', device: '기기 등록' };
 
 /** 오류 → 코드 문자열: Firebase `code` → 없으면 `name` → 'unknown' */
 export function cloudErrorCode(e: unknown): string {
@@ -181,7 +184,7 @@ export function cloudErrorCode(e: unknown): string {
 
 /** 코드별 쉬운 말 (GDD 232장 1) */
 export const CLOUD_ERROR_LABEL: Readonly<Record<string, string>> = {
-  'permission-denied': '권한 없음(규칙 확인)',
+  'permission-denied': '권한 없음 — Firebase 콘솔에 새 firestore.rules 를 다시 게시해야 한다',
   'not-found': '데이터베이스 없음',
   'failed-precondition': '데이터베이스 없음',
   unavailable: '연결 불안정',
@@ -189,9 +192,10 @@ export const CLOUD_ERROR_LABEL: Readonly<Record<string, string>> = {
 };
 export const CLOUD_ERROR_SDK_LABEL = '불러오기 실패(앱 다시 열기)';
 
-/** 설정 '로그인' 줄에 붙는 실패 설명: "권한 없음(규칙 확인) · permission-denied" · SDK 준비 실패 "불러오기 실패(앱 다시 열기) · TypeError" · 그 밖 "알 수 없음(코드)" */
+/** 설정 '로그인' 줄에 붙는 실패 설명: "권한 없음 — … 다시 게시해야 한다 · permission-denied" · SDK 준비 실패 "불러오기 실패(앱 다시 열기) · TypeError" · 그 밖 "알 수 없음(코드)" */
 export function cloudErrorText(err: CloudError): string {
   if (err.stage === 'sdk') return `${CLOUD_ERROR_SDK_LABEL} · ${err.code}`;
+  if (err.stage === 'auth') return `${(AUTH_ERROR_TEXT[err.code] ?? AUTH_ERROR_DEFAULT).replace(/\.$/, '')} · ${err.code}`;
   const label = CLOUD_ERROR_LABEL[err.code];
   return label ? `${label} · ${err.code}` : `알 수 없음(${err.code})`;
 }
@@ -410,7 +414,7 @@ export function clearDeviceSaves(storage: StorageLike & { removeItem?(key: strin
 
 export type ApplyAccountResult = 'ok' | 'newer' | 'failed';
 
-/** 튜토리얼 '한 번 마침' 기록에 그 계정 uid 를 붙인다 (C.626 — 로그아웃 뒤 남겨 둘 때 누구 것인지) */
+/** 튜토리얼 '한 번 마침' 기록에 그 계정 uid 를 붙인다 (C.627 — 로그아웃 뒤 남겨 둘 때 누구 것인지) */
 export function tagTutorialRecord(text: string, uid: string): string {
   let at = 0;
   try {
@@ -422,7 +426,7 @@ export function tagTutorialRecord(text: string, uid: string): string {
   return JSON.stringify({ at, uid });
 }
 
-/** 이 기기를 계정 u 것으로 바꿀 때 기기의 '한 번 마침' 기록을 지킬까 (GDD 13-1, C.626): 다른 정식 계정에서 바꾸면 아니다(그 계정 값으로).
+/** 이 기기를 계정 u 것으로 바꿀 때 기기의 '한 번 마침' 기록을 지킬까 (GDD 13-1, C.627): 다른 정식 계정에서 바꾸면 아니다(그 계정 값으로).
  *  로그인 없이·게스트·같은 계정이면 지킨다 — 단 로그아웃한 다른 계정의 기록(uid 붙음)이면 아니다 */
 export function keepTutorialFor(storage: StorageLike, u: { uid: string }): boolean {
   const owner = readOwner(storage);
@@ -441,7 +445,7 @@ export function keepTutorialFor(storage: StorageLike, u: { uid: string }): boole
  */
 export function applyAccountToDevice(storage: StorageLike & { removeItem?(key: string): void }, a: CloudAccount, o: { keepBackups?: boolean; nowMs?: number; keepTutorial?: boolean } = {}): ApplyAccountResult {
   if (accountTooNew(a)) return 'newer';
-  // 튜토리얼 '한 번 마침' (GDD 13-1, C.626): 계정에 기록이 없다는 이유로 이미 켜진 기록을 지우지 않는다 — 다른 계정으로 바꿀 때(keepTutorial false)만 그 계정 값으로
+  // 튜토리얼 '한 번 마침' (GDD 13-1, C.627): 계정에 기록이 없다는 이유로 이미 켜진 기록을 지우지 않는다 — 다른 계정으로 바꿀 때(keepTutorial false)만 그 계정 값으로
   const keepTutorial = o.keepTutorial ?? o.keepBackups === true;
   let prevTutorial: string | null = null;
   try {
@@ -771,7 +775,8 @@ export class CloudSync {
   state(): CloudState {
     const synced = this.readSynced();
     const savedAt = synced && this.user && synced.uid === this.user.uid ? synced.savedAt : null;
-    return { status: this.status(), user: this.user, savedAt, blockedBy: this.user ? this.blockedBy : null, lastError: this.user ? this.lastError : null, retrying: this.retrying };
+    const lastError = this.user || this.lastError?.stage === 'auth' ? this.lastError : null;
+    return { status: this.status(), user: this.user, savedAt, blockedBy: this.user ? this.blockedBy : null, lastError, retrying: this.retrying };
   }
 
   private recordError(stage: CloudError['stage'], e: unknown): void {
@@ -779,6 +784,16 @@ export class CloudSync {
     this.lastError = { code, stage };
     const raw = typeof e === 'object' && e !== null && typeof (e as { message?: unknown }).message === 'string' ? (e as { message: string }).message : String(e);
     console.warn(`[클라우드] ${stage} 실패: ${code} — ${scrubCloudMessage(raw, this.user?.uid ?? null)}`);
+  }
+
+  /** 로그인 실패 기록 (그만둠은 남기지 않는다) — 로그인 줄에 '로그인 단계' 로 보인다 */
+  private recordAuthError(e: unknown): void {
+    const code = cloudErrorCode(e);
+    if (AUTH_CANCEL_CODES.has(code)) return;
+    this.lastError = { code, stage: 'auth' };
+    const raw = typeof e === 'object' && e !== null && typeof (e as { message?: unknown }).message === 'string' ? (e as { message: string }).message : String(e);
+    console.warn(`[클라우드] auth 실패: ${code} — ${scrubCloudMessage(raw, this.user?.uid ?? null)}`);
+    this.emit();
   }
 
   /** [다시 올리기]: 재시도 대기를 무시하고 지금 한 번 — 서버 판을 모르면 읽어 맞추고, 밀린 것이 있으면 올린다 */
@@ -876,6 +891,7 @@ export class CloudSync {
       return null;
     } catch (e) {
       const code = (e as { code?: unknown } | null)?.code;
+      this.recordAuthError(e);
       const text = typeof code === 'string' && AUTH_ERROR_TEXT[code] ? AUTH_ERROR_TEXT[code] : this.host.online() ? AUTH_ERROR_DEFAULT : AUTH_ERROR_TEXT['auth/network-request-failed']!;
       if (!o.quiet) this.notify(typeof code === 'string' && AUTH_CANCEL_CODES.has(code) ? '로그인을 그만뒀다' : '로그인하지 못했다', text);
       return text;
@@ -926,6 +942,7 @@ export class CloudSync {
       return { ok: true, moved: true };
     } catch (err) {
       this.discardConfirmed = false;
+      this.recordAuthError(err);
       return { ok: false, text: authErrorText(err) };
     } finally {
       this.signingIn = false;
@@ -948,6 +965,7 @@ export class CloudSync {
       else await b.resetPassword(e);
       return null;
     } catch (err) {
+      this.recordAuthError(err);
       return authErrorText(err);
     } finally {
       this.signingIn = false;
@@ -994,7 +1012,7 @@ export class CloudSync {
     if (u) {
       const tut = this.host.storage.getItem(TUTORIAL_DONE_KEY);
       clearDeviceSaves(this.host.storage);
-      // 튜토리얼 '한 번 마침'은 uid 를 붙여 남긴다 (C.626) — 같은 계정으로 다시 들어오면 그대로, 다른 계정이면 takeAccount 가 그 계정 값으로
+      // 튜토리얼 '한 번 마침'은 uid 를 붙여 남긴다 (C.627) — 같은 계정으로 다시 들어오면 그대로, 다른 계정이면 takeAccount 가 그 계정 값으로
       if (tut !== null) this.host.storage.setItem(TUTORIAL_DONE_KEY, tagTutorialRecord(tut, u.uid));
       this.cache.clear();
       writeOwner(this.host.storage, null);

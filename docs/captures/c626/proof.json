@@ -1,42 +1,9 @@
 {
   "shots": [
-    "01-logged-in-new-slot-skip.png"
+    "01-login-row-error.png"
   ],
   "errors": [],
   "checks": {
-    "afterLogin": {
-      "owner": "{\"uid\":\"fake-uid\",\"anonymous\":false}",
-      "slot1": true,
-      "record": "{\"at\":1796227636441}"
-    },
-    "card": {
-      "step": "홈 안내 1 / 3",
-      "title": "대원실"
-    },
-    "button": {
-      "text": "튜토리얼 건너뛰기",
-      "x": 106,
-      "y": 22,
-      "w": 154,
-      "h": 36,
-      "visible": true
-    },
-    "slots": [
-      {
-        "slot": 1,
-        "factionId": "hollow",
-        "tutorialDone": true
-      },
-      {
-        "slot": 2,
-        "factionId": "shinigami",
-        "tutorialDone": false
-      },
-      {
-        "slot": 3,
-        "state": "empty"
-      }
-    ],
-    "loginRowUser": "{\"uid\":\"fake-uid\",\"anonymous\":false}"
+    "hint": "테스트 사용자 계정으로 로그인했다. 클라우드 저장에 실패했다(읽기 단계): 권한 없음 — Firebase 콘솔에 새 firestore.rules 를 다시 게시해야 한다 · permission-denied. 잠시 뒤 다시 올린다."
   }
 }

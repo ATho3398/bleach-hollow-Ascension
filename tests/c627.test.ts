@@ -1,4 +1,4 @@
-// C.626 (GDD 13-1 v6.334 튜토리얼 건너뛰기 — 긴급 버그): 사용자 "튜토 건너뛰기 어디감. 내 계정으로 한번 다 깼는데 왜 안떠 건너뛰기"
+// C.627 (GDD 13-1 v6.334 튜토리얼 건너뛰기 — 긴급 버그): 사용자 "튜토 건너뛰기 어디감. 내 계정으로 한번 다 깼는데 왜 안떠 건너뛰기"
 // 원인: '한 번 마침' 기록이 이 기기 열쇠 + 지금 슬롯만 보고, 계정 흐름(받기·로그아웃)이 계정에 기록이 없으면 기기 열쇠를 지웠다. 마친 슬롯 위에 새 게임을 만들면(덮어쓰기 = 백업) 기록이 사라졌다.
 // 고침: 기록 = 기기 열쇠 OR 기기 슬롯·슬롯 백업 중 마침 OR 계정 common OR 계정 슬롯 요약 중 마침. 계정에 없다는 이유로 지우지 않는다 — 다른 계정으로 바꿀 때만 그 계정 값으로.
 // 시험마다 마지막에 '새 슬롯'(튜토리얼 중)을 만들고 버튼 조건(tutorialDoneHere)을 본다
@@ -46,7 +46,7 @@ const newSlotShowsSkip = (store: Store, n: number): boolean => {
   return tutorialDoneHere(store);
 };
 
-describe('실제 사용자 경로 — 새 슬롯 방에서 건너뛰기 버튼 (C.626)', () => {
+describe('실제 사용자 경로 — 새 슬롯 방에서 건너뛰기 버튼 (C.627)', () => {
   it('(a) 로그인 없이: 슬롯 1 마침 → 새 슬롯 2', () => {
     const store = memStore();
     put(store, 1, finished(), 1000, false); // 기록 없이 옛 세이브만(C.623 전에 마침)
@@ -146,7 +146,7 @@ describe('실제 사용자 경로 — 새 슬롯 방에서 건너뛰기 버튼 (
   });
 });
 
-describe('마친 판정 — 정식 원정을 다녀온 옛 세이브 (C.626)', () => {
+describe('마친 판정 — 정식 원정을 다녀온 옛 세이브 (C.627)', () => {
   it("첫 원정이 튜토리얼 원정이 아니라 'first-run' 이 남은 옛 세이브도 마친 슬롯으로 센다 · 그 세이브엔 버튼·건너뛰기가 없다", () => {
     const s = newSaveData('hollow', 1000);
     s.help.tutorialSeen = true;
@@ -161,7 +161,7 @@ describe('마친 판정 — 정식 원정을 다녀온 옛 세이브 (C.626)', (
   });
 });
 
-describe('계정 흐름이 기록을 지우지 않는다 · 다른 계정일 때만 그 계정 값 (C.626)', () => {
+describe('계정 흐름이 기록을 지우지 않는다 · 다른 계정일 때만 그 계정 값 (C.627)', () => {
   const acc = (o: { common?: Record<string, string>; done?: boolean } = {}): CloudAccount => ({
     meta: {
       v: 2, format: SAVE_FORMAT_VERSION, savedAt: 1000, device: 'other', build: '', base: null, common: o.common ?? {},
