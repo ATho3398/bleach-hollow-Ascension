@@ -214,7 +214,7 @@ export interface RebirthConfig {
   name: string;
   /** 연출 첫 줄 (몸이 풀려 처음으로 돌아간다) */
   cutin: string;
-  /** 연출 끝 줄 (호로 "다시 굶주린 영혼으로", 사신 "다시 혼백으로") */
+  /** 연출 끝 줄 (호로 "1단계 호로부터 다시 시작", 사신 "1단계 혼백부터 다시 시작" — GDD 14-6 감성 문구 금지) */
   rebornText: string;
 }
 

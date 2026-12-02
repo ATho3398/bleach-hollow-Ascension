@@ -145,7 +145,7 @@ export function rebirthView(root: HTMLElement, faction: FactionConfig, record: R
   const linesSection = h('section');
   const lines = h('div', 'bha-evolve__lines');
   lines.setAttribute('aria-live', 'polite');
-  [faction.rebirth.cutin, '새로 태어났다.', `${faction.rebirth.rebornText}.`].forEach((t, i) => {
+  [faction.rebirth.cutin, `${faction.rebirth.name} ${record.count}회.`, `${faction.rebirth.rebornText}.`].forEach((t, i) => {
     const line = h('p', 'bha-evolve__line', t);
     line.style.setProperty('--k', String(i));
     lines.append(line);

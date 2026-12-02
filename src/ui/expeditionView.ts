@@ -282,7 +282,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       case 'rest': {
         // 갈래 지도 휴식 칸은 길에 타일이 없다 → 기본 휴식 타일 그림·이름 (C.597)
         const restTile = exp.slots[ev.cell] ?? 'rest-a';
-        msg = `${tn(restTile)}에서 쉰다…`;
+        msg = `${tn(restTile)}에서 쉰다.`;
         // 휴식 칸 장소 (GDD 128장 3, C.202): 장소가 앞쪽에서 다가와 닿으면 회복 연출. 시간은 휴식 시간 안에서 쓴다
         restArrived = false;
         ahead.place({ tileId: restTile, factionId: faction.id, label: tn(restTile), spring: exp.restSpring === true }, speed, () => {

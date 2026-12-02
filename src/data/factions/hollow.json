@@ -124,7 +124,7 @@
   "rankUnitName": "번호",
   "rankBattleName": "번호 쟁탈전",
   "rankWinText": "{rank}의 번호를 빼앗았다!",
-  "rankLoseText": "패배… 번호가 한 칸 내려갔다.",
+  "rankLoseText": "패배. 번호가 한 칸 내려갔다.",
   "skillBlockName": "기술 블록",
   "voidBlockName": "폭주 블록",
   "chainName": "체인",
@@ -139,7 +139,7 @@
   "walkAnim": "stomp",
   "slotLocation": "body",
   "appearanceChange": true,
-  "defeatStateName": "가면이 깨져 쓰러짐",
+  "defeatStateName": "쓰러짐",
   "basicSkillName": "본체 능력",
   "tower": { "starGrounds": { "1": "outskirts", "2": "outskirts", "3": "canyon", "4": "forest" }, "name": "도전의 탑", "floor": "{n}층", "finalBossName": "코로나도", "locked": "스토리 1장 클리어 후 열린다", "desc": "한 층이 한 판이다. 체력 가득으로 시작하고 져도 잃는 것이 없다." },
   "specialDungeon": {"name": "특수던전", "desc": "탑을 오르고, 요일마다 열리는 던전과 보스·토벌 작전에 도전한다.", "tabs": {"tower": "탑", "daily": "요일던전", "boss": "보스전", "raid": "토벌전"}, "raids": {"raid-seireitei": {"name": "정령정 침입 작전", "desc": "정령정 깊숙이 숨어들어 쿠치키 뱌쿠야와 맞선다.", "art": "seireitei"}, "raid-hueco": {"name": "웨코문도 강습", "desc": "흰 사막을 가로질러 우르키오라에게 닿는다.", "art": "desert"}, "raid-karakura": {"name": "카라쿠라 마을 수호", "desc": "밤의 카라쿠라를 지키고 긴죠와 결판을 낸다.", "art": "karakura-night"}, "raid-oken": {"name": "왕건 탈환 작전", "desc": "왕건을 노리는 아이젠을 막아선다.", "art": "karakura"}, "raid-tybw": {"name": "천년혈전", "desc": "천 년의 전쟁, 유하바하와의 마지막 싸움.", "art": "seireitei"}}, "tickets": {"daily": "요일던전 입장권", "boss": "보스전 입장권", "raid": "토벌전 입장권"}, "bossArt": {"br-grand-fisher": "karakura-night", "br-byakuya": "seireitei", "br-ulquiorra": "desert", "br-aizen": "karakura", "br-ginjo": "karakura", "br-yhwach": "seireitei"}, "daily": {"soul": {"name": "세공의 사구", "art": "desert"}, "shard": {"name": "정제의 숲", "art": "forest"}, "essence": {"name": "주입의 균열", "art": "dangai"}, "gold": {"name": "골드 던전", "art": "desert"}, "gear": {"name": "장비 던전", "art": "forest"}, "accessory": {"name": "장신구 던전", "art": "dangai"}, "gearMat": {"name": "장비 재료 던전", "art": "desert"}}},
@@ -150,12 +150,12 @@
     "outskirts": {
       "bg": "desert",
       "name": "웨코문도 외곽",
-      "desc": "흰 모래 언덕이 끝없이 이어진다."
+      "desc": "웨코문도 바깥의 모래 언덕."
     },
     "canyon": {
       "bg": "desert",
       "name": "모래 협곡",
-      "desc": "바람이 우는 좁은 협곡."
+      "desc": "좁은 모래 협곡."
     },
     "forest": {
       "bg": "forest",
@@ -178,11 +178,11 @@
     "weak": "효과가 별로인 듯하다…"
   },
   "evolutionNearText": [
-    "몸이 근질거린다…",
-    "가면 아래가 뜨겁다… 곧 무언가 바뀐다."
+    "진화가 가까워졌다.",
+    "곧 진화한다."
   ],
-  "evolutionReasons": [[], ["굶주림에 몸을 맡기고 수많은 호로를 삼켰다.", "뒤엉킨 영혼들이 하나로 뭉쳐 길리안이 되었다."], ["길리안 무리 속에서도 삼켜지지 않고 나를 지켰다.", "동족을 포식해 몸을 다듬고 아쥬커스로 올라섰다."], ["멈추면 무너진다는 굶주림을 끝까지 버텼다.", "다듬어진 힘이 바스트로데의 모습으로 굳었다."]],
-  "tutorialWound": [{"title": "겨우 쓰러뜨렸다", "body": "겨우 쓰러뜨렸지만 치명상을 입었다.\n이대로는 위험하다…"}],
+  "evolutionReasons": [[], ["수많은 호로를 포식했다.", "길리안이 되었다."], ["길리안 무리에서 살아남았다.", "아쥬커스가 되었다."], ["굶주림을 끝까지 버텼다.", "바스트로데가 되었다."]],
+  "tutorialWound": [{"title": "겨우 쓰러뜨렸다", "body": "겨우 쓰러뜨렸지만 치명상을 입었다.\n이대로는 위험하다."}],
   "tutorial": { "blockFamily": "family-c" },
   "families": [
     {
@@ -325,7 +325,7 @@
     "passive": "패시브",
     "part": "외형 파츠"
   },
-  "breakthroughText": "광기가 한계를 넘었다. 영압이 흔들리고 공허가 몰려든다…",
+  "breakthroughText": "광기가 한계를 넘었다.",
   "frenzyName": "폭주",
   "market": {
     "name": "시장", "sceneArt": "scene.market.hollow",
@@ -369,10 +369,10 @@
       ],
       "tired": [
         "…몸이 무겁군. 귀찮다.",
-        "지쳤다. 잠으로 풀릴 피로가 아니다."
+        "지쳤다. 몸이 무겁다."
       ],
       "risk": [
-        "가면이 들끓는다… 건드리지 마라.",
+        "광기가 오른다. 건드리지 마라.",
         "안에서 뭔가 날뛰는군."
       ],
       "weak": [
@@ -381,7 +381,7 @@
       "collapsed": ["…몸이… 안 움직인다.", "빌어먹을… 일어설 수가 없군."],
       "bondShy": ["…뭘 보나.", "가까이 오지 마라."],
       "bondClose": ["…오늘도 왔나.", "너 정도면 곁에 둬도 괜찮겠군."],
-      "bondBest": ["흥, 기다리고 있었다.", "네가 오면 가면 안이 조용해진다."],
+      "bondBest": ["흥, 기다리고 있었다.", "네가 오면 광기가 가라앉는다."],
       "happy": [
         "이 정도면 쓸 만하다.",
         "흥, 나쁘지 않군."
@@ -391,7 +391,7 @@
         "날 굶기다니, 배짱 좋군."
       ],
       "askPet": [
-        "…가면 안이 웅웅거린다. 교감해라.",
+        "교감해라.",
         "특별히 허락하지. 영혼을 맞대 봐라."
       ],
       "askSleep": [
@@ -451,11 +451,11 @@
           "쓰러지겠다… 으르…"
         ],
         "risk": [
-          "가면 속이 끓는다! 으르렁!",
+          "광기가 오른다! 으르렁!",
           "머릿속이 시끄럽다. 부수고 싶다."
         ],
         "weak": [
-          "가면이 쑤신다… 낑."
+          "아프다. 낑."
         ],
         "happy": [
           "크르르릉~! 좋다 좋다!",
@@ -463,14 +463,14 @@
         ],
         "hungry": [
           "배고파! 배고파! 배고파!",
-          "텅 빈 배가 운다… 먹을 것을 내놔."
+          "배고프다. 먹을 것을 내놔."
         ]
       },
       "talk-b": {
         "idle": [
           "…조용하군.",
           "먹잇감은 서두르지 않아도 온다.",
-          "(미동도 없이 어둠을 본다)"
+          "(가만히 있다)"
         ],
         "tired": [
           "힘을 아낀다. 사냥은 그다음이다.",
@@ -478,17 +478,17 @@
         ],
         "risk": [
           "광기가 번진다. 아직은 통제할 수 있다.",
-          "가면의 균열을 조용히 센다."
+          "광기를 누른다."
         ],
         "weak": [
           "약해진 순간은 기억해 둔다."
         ],
         "happy": [
           "나쁘지 않군.",
-          "배를 채운 짐승은 조용하다."
+          "배가 부르다."
         ],
         "hungry": [
-          "허기는 가장 정직한 감각이다.",
+          "배가 고프다.",
           "식사 시간이 한참 지났다."
         ]
       }
@@ -498,31 +498,31 @@
       "keyring-bell": "bonebell"
     }
   },
-  "ascension": { "name": "아란칼화", "desc": "가면을 깨고 사신의 힘에 닿는다. 클리어 후 레스렉시온을 쓸 수 있고 모습이 아란칼로 바뀐다.", "foe": "가면 속의 짐승", "cutin": "가면이 깨진다 — 아란칼화!", "completeText": ["가면이 깨지며 사신의 힘에 닿았다.", "짐승의 껍질을 벗고 아란칼로 눈을 떴다."], "lookChange": true, "artTier": 5, "lookName": "아란칼", "formNameKey": "name" },
+  "ascension": { "name": "아란칼화", "desc": "클리어하면 레스렉시온을 쓸 수 있고 모습이 아란칼로 바뀐다.", "foe": "내 안의 본능", "cutin": "아란칼화!", "completeText": ["아란칼화를 마쳤다.", "레스렉시온을 쓸 수 있고 모습이 아란칼로 바뀌었다."], "lookChange": true, "artTier": 5, "lookName": "아란칼", "formNameKey": "name" },
   "liberation": {
     "baseName": "영력 해방",
     "baseCutin": "영력 해방!",
-    "baseEndText": "해방이 풀렸다. 광기가 스며든다…",
+    "baseEndText": "해방이 풀렸다.",
     "name": "레스렉시온",
     "cutin": "레스렉시온!",
-    "endText": "해방이 풀렸다. 광기가 스며든다…",
+    "endText": "해방이 풀렸다.",
     "formKey": "name",
     "formCutin": "{command}, {name}!",
     "formNameKey": "name"
   },
   "rebirth": {
     "name": "환생",
-    "cutin": "가면이 부서지고, 굶주린 몸이 흩어진다…",
-    "rebornText": "다시 굶주린 영혼으로"
+    "cutin": "환생한다.",
+    "rebornText": "1단계 호로부터 다시 시작"
   },
   "training": {
     "hall": {
       "practiceDesc": "훈련 인형이나 도감에서 만난 적을 불러 마음껏 싸워 본다. 져도 잃는 것이 없다.",
-      "trainDesc": "내 안의 본능과 맞붙어 레스렉시온의 힘을 길들인다.", "ascendDesc": "가면을 깨고 사신의 힘에 닿는다."
+      "trainDesc": "이기면 레스렉시온이 강해진다.", "ascendDesc": "클리어하면 레스렉시온을 쓸 수 있다."
     },
     "title": "본능 수련",
     "foe": "내 안의 본능",
-    "completeText": "본능을 지배했다. 레스렉시온의 힘이 더 강해진다.",
+    "completeText": "수련 완료. 레스렉시온이 강해진다.",
     "games": {
       "duel": {
         "name": "본능 대결",

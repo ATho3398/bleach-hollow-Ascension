@@ -1,0 +1,55 @@
+// 감성 문구 금지 (GDD 14-6 v6.320 사용자 2026-12-02 "가면이 깨져 쓰러짐 이딴거 다 뺴라니까 … 저런 감성문구는 내가 주는거 외엔 쓰지마"):
+// 화면 문구(종족 설정·진화 연출·붕옥 안내·화면 코드)에 걷어 낸 묘사 문구가 다시 들어오지 않는지 목록으로 본다.
+// 스토리 대사(src/data/story)와 갈래 지도 기척 힌트(사용자 승인 v6.313)는 검사하지 않는다.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { FACTIONS } from '../src/data/factions';
+import { CUTSCENE } from '../src/data/evolution/cutscene';
+import { EVOLVE_HINT } from '../src/ui/bha/growthLogic';
+
+/** 걷어 낸 대표 묘사 문구 (부분 일치) */
+const BANNED = [
+  '가면이 깨져', '가면이 깨진', '가면이 부서지', '가면을 깨고', '가면에 금이', '가면 아래', '가면 안이', '가면 속', '가면이 들끓', '가면이 쑤신', '가면의 균열',
+  '틈에서', '틈으로', '빛 속에 녹', '영자로 흩어', '불러낸다 —', '불러내 굴복', '굶주린 몸이 흩어', '굶주린 영혼으로', '다시 혼백으로',
+  '근질거린다', '공허가 몰려든다', '스며든다', '꿈틀거린다', '요동친다', '허물어지', '짐승의 껍질', '눈을 떴다', '새로 태어났다', '몸에 변화가 일어난다',
+  '두 영혼을 삼킨다', '하나가 되었다', '작은 구슬', '반쯤 깨어난', '붕옥이 답한다', '끝없이 이어진다', '바람이 우는', '끝없는 밤의',
+];
+
+const SOURCES = [
+  'src/data/factions/hollow.json',
+  'src/data/factions/shinigami.json',
+  'src/data/evolution/cutscene.json',
+  'src/data/help/guides.json',
+  'src/ui/hogyokuView.ts',
+  'src/ui/rebirthView.ts',
+  'src/ui/battleView.ts',
+  'src/ui/rankView.ts',
+  'src/ui/bha/growthLogic.ts',
+];
+
+describe('감성 문구 금지 (GDD 14-6)', () => {
+  it.each(SOURCES)('%s 에 걷어 낸 묘사 문구가 없다', (path) => {
+    const text = readFileSync(path, 'utf8');
+    for (const b of BANNED) expect(text, b).not.toContain(b);
+  });
+
+  it('종족 설정의 컷인·연출 끝 줄·패배 이름은 말줄임(…) 없는 담백한 말', () => {
+    for (const f of FACTIONS) {
+      const lines = [
+        f.defeatStateName, f.breakthroughText, f.rankLoseText,
+        f.rebirth.cutin, f.rebirth.rebornText,
+        f.ascension.desc, f.ascension.cutin, ...f.ascension.completeText,
+        f.liberation.baseEndText, f.liberation.endText,
+        f.training.completeText,
+        ...f.evolutionNearText,
+        ...f.tutorialWound.map((c) => c.body),
+      ];
+      for (const l of lines) expect(l, `${f.id}: ${l}`).not.toMatch(/…/);
+    }
+  });
+
+  it('진화 연출 줄과 결과 화면 진화 알림에 말줄임이 없다', () => {
+    for (const ls of Object.values(CUTSCENE.lines)) for (const l of ls) expect(l).not.toMatch(/…/);
+    expect(EVOLVE_HINT).not.toMatch(/…/);
+  });
+});

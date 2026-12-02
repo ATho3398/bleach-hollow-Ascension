@@ -53,7 +53,7 @@ export function rankLockedText(faction: Pick<FactionConfig, 'tierNames' | 'rankB
 
 /** 패배 문구 (C.68): 원래 무번호였으면 "한 칸 내려갔다" 대신 그대로라고 쓴다 */
 export function rankLoseLine(faction: Pick<FactionConfig, 'unrankedName' | 'rankLoseText'>, res: Pick<ChallengeResult, 'before' | 'after'>): string {
-  return res.before === null && res.after === null ? `패배… ${faction.unrankedName} 그대로다.` : faction.rankLoseText;
+  return res.before === null && res.after === null ? `패배. ${faction.unrankedName} 그대로다.` : faction.rankLoseText;
 }
 
 export function rankView(root: HTMLElement, faction: FactionConfig, save: SaveData, h: RankHandlers): void {
