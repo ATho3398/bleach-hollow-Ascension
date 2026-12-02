@@ -296,7 +296,7 @@
 .bha-exp.has-map .bha-exp__msg { visibility: hidden; }
 .bha-bmappick__chip.is-on { box-shadow: 0 0 0 2px var(--bha-rare); }
 
-/* ═════ 사각 미로 (GDD 6-17 v6.311~v6.313, C.604 — 옛 갈래 지도 .bha-bmap 자리): 안개 지도 · 걷기 지도 · 갈림길 카드(초안 D) ═════ */
+/* ═════ 사각 미로 (GDD 6-17 v6.311~v6.313, C.608 — 옛 갈래 지도 .bha-bmap 자리): 안개 지도 · 걷기 지도 · 갈림길 카드(초안 D) ═════ */
 .bha-maze { position: relative; flex: none; background: var(--bha-bg-0); border: 1px solid var(--bha-line-1); border-radius: var(--bha-r-sm); overflow: hidden; }
 .bha-maze__cell {
   position: absolute; display: grid; place-items: center; width: var(--maze-cell); height: var(--maze-cell); box-sizing: border-box;

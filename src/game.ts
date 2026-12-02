@@ -78,7 +78,7 @@ import { EV_ITEM_IDS, rollEvBook } from './engine/evItems';
 import { rollTileDraw, storeConsumable } from './shop';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 108; // C.604 (GDD 6-17 v6.311~ 사각 미로, 사용자 2026-12-01·02): 트랙 칸 mazeMemory(고정 던전 → 간 칸·체크포인트) · 원정 중간 저장 branch 새 모양(지금 칸 'x,y'·카드·던전·기억 칸) · 런 로그 map.cards·dungeon·checkpoint(선택). 107 → 108 변환 SAVE_MIGRATIONS[107](mazeMemory {} · 진행 중 옛 갈래 지도 원정 = 귀환 정산)
+export const SAVE_FORMAT_VERSION = 108; // C.608 (GDD 6-17 v6.311~ 사각 미로, 사용자 2026-12-01·02): 트랙 칸 mazeMemory(고정 던전 → 간 칸·체크포인트) · 원정 중간 저장 branch 새 모양(지금 칸 'x,y'·카드·던전·기억 칸) · 런 로그 map.cards·dungeon·checkpoint(선택). 107 → 108 변환 SAVE_MIGRATIONS[107](mazeMemory {} · 진행 중 옛 갈래 지도 원정 = 귀환 정산)
 // 이전: SAVE_FORMAT_VERSION = 107; // C.600 (GDD 6-17 v6.294 자동 흡수 옵션, 사용자 2026-12-01): 트랙 칸 autoAbsorb(고른 속성·능력치) · 런 로그 흡수 기록 auto·autoOptions(선택). 106 → 107 변환 SAVE_MIGRATIONS[106](트랙마다 기본값 = 전부)
 // 이전: SAVE_FORMAT_VERSION = 106; // C.597 (GDD 6-17 v6.305 갈래 지도 — 일반 모험 B형): 원정 중간 저장 branch(지도 시드·지금 칸·지나온 칸·자동·고른 타일·소모품 남은 횟수, 선택)·런 로그 원정 기록 map(시드·지나온 칸·자동·자동 고른 수·고른 타일, 선택)·끝 이유 map-clear. 105 → 106 변환 SAVE_MIGRATIONS[105](값 변환 없음 — 옛 바퀴 원정은 바퀴로 이어 감)
 // 이전: SAVE_FORMAT_VERSION = 105; // C.595 (GDD 9-1 v6.297 무기 부위 4개, 사용자 2026-12-01): 트랙 칸 weapon = { parts: 손잡이·코등이·칼날·각인 단계(0~10), engraves: 각인 칸(각인 부위 단계로 열림) } — 옛 { level, engraves } 대체 · 런 로그 weapon enhance part(선택). 104 → 105 변환 SAVE_MIGRATIONS[104](옛 강화 단계 → 칼날, 박힌 각인석 → 각인 부위 칸·각인 단계 = 그 칸을 여는 최소 단계, 넘친 각인석 = 가방)
@@ -195,7 +195,7 @@ export interface SaveData {
   weapon: WeaponState;
   /** 자동 흡수 옵션 (GDD 6-17 v6.294 ③, C.600 — 형식 105): 흡수할 속성·능력치. 트랙마다, 기본 = 전부 */
   autoAbsorb: AutoAbsorbOptions;
-  /** 고정 던전 기억 (GDD 6-17 ⑪·⑫, C.604 — 형식 108): 던전 id → 이미 간 칸('x,y', 지도에 보임)·체크포인트에서 귀환했으면 그 칸(다음에 거기서 이어 감). 무작위 던전은 안 남김 */
+  /** 고정 던전 기억 (GDD 6-17 ⑪·⑫, C.608 — 형식 108): 던전 id → 이미 간 칸('x,y', 지도에 보임)·체크포인트에서 귀환했으면 그 칸(다음에 거기서 이어 감). 무작위 던전은 안 남김 */
   mazeMemory: Record<string, MazeMemory>;
   /** 스토리 진행 (GDD 25-4, 형식 22): 트랙(종족 id)마다 깬 화와 보상을 받은 장. 환생해도 남는다 */
   story: Record<string, StoryProgress>;
@@ -1392,7 +1392,7 @@ export function inheritTranscendentTrack(chars: readonly Pick<SaveData, TrackKey
     difficulty: { unlocked, last: Math.min(unlocked, tierStar), streak: { star: Math.min(unlocked, tierStar), count: 0 } },
     tower: { best: Math.max(...chars.map((t) => t.tower.best)), tickets: newTickets() },
     autoAbsorb: sanitizeAutoAbsorbOptions(base.autoAbsorb), // 자동 흡수 옵션 (C.600): 키웠던 캐릭터 것을 그대로
-    mazeMemory: {}, // 고정 던전 기억 (C.604): 초월자 트랙은 새로
+    mazeMemory: {}, // 고정 던전 기억 (C.608): 초월자 트랙은 새로
     weapon: newWeaponState(), // 고유 무기 (C.583, 임시): 초월자 트랙은 새 무기로 시작 — 키웠던 캐릭터 트랙의 무기는 그 트랙에 그대로
   };
 }
@@ -1464,7 +1464,7 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
   const log = save.runLog;
   log.battles.push(...exp.battles);
   log.runs.push({ ...buildRunRecord(exp), gender: save.gender, ...(save.name ? { name: save.name } : {}) });
-  // 고정 던전 기억 (GDD 6-17 ⑫·⑪, C.604): 간 칸 · 체크포인트에서 귀환했으면 거기서 이어 감
+  // 고정 던전 기억 (GDD 6-17 ⑫·⑪, C.608): 간 칸 · 체크포인트에서 귀환했으면 거기서 이어 감
   rememberMaze(save, log.runs[log.runs.length - 1]!.map);
   // 적 도감 (GDD 200장 3·4): 치른 전투마다 만남 +1, 이겼으면 잡은 수 +1 (일반·강적·보스 모두). 처음 만난 곳 = 이 원정의 사냥터
   for (const b of exp.battles) noteEnemyBattle((save.enemyDex ??= {}), b.enemyId, b.won, whereGround(exp.groundId), nowMs);
@@ -2916,7 +2916,7 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   105: () => undefined,
   // 106 → 107 (C.600, GDD 6-17 v6.294 자동 흡수 옵션): 트랙마다 autoAbsorb = 기본값(속성·능력치 전부 — 지금처럼 늘 '둘 다')
   106: (save) => forEachTrack(save, (t) => { (t as unknown as Record<string, unknown>).autoAbsorb = defaultAutoAbsorbOptions(); }),
-  // 107 → 108 (C.604, GDD 6-17 사각 미로): 트랙마다 mazeMemory = {} · 진행 중이던 옛 갈래 지도 원정(층·갈래 그래프, 지금 칸 null 또는 '층:줄')은 이어 갈 수 없어 귀환으로 정산
+  // 107 → 108 (C.608, GDD 6-17 사각 미로): 트랙마다 mazeMemory = {} · 진행 중이던 옛 갈래 지도 원정(층·갈래 그래프, 지금 칸 null 또는 '층:줄')은 이어 갈 수 없어 귀환으로 정산
   107: (save) => {
     forEachTrack(save, (t) => {
       (t as unknown as Record<string, unknown>).mazeMemory = {};
@@ -2925,7 +2925,7 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   },
 };
 
-/** 형식 107 → 108 (C.604, GDD 6-17 사각 미로): 진행 중이던 옛 갈래 지도 원정(지금 칸 null·'층:줄')은 새 미로로 이어 갈 수 없다 —
+/** 형식 107 → 108 (C.608, GDD 6-17 사각 미로): 진행 중이던 옛 갈래 지도 원정(지금 칸 null·'층:줄')은 새 미로로 이어 갈 수 없다 —
  *  지금 트랙은 걷기 중 귀환과 같이 정산(얻은 것 지킴, 진화 연출은 방에서), 다른 트랙에 남은 것은 정산할 수 없어 지운다(드묾). 이렇게 이해했다(마스터AT '끝내고 귀환 처리') */
 export function settleOldBranchExpedition(save: SaveData): void {
   const old = (raw: unknown): boolean => {
@@ -3820,7 +3820,7 @@ function sanitizeTrackFields(t: Pick<SaveData, TrackKey>, owned: readonly string
   t.tower = sanitizeTower(t.tower);
   t.weapon = sanitizeWeapon(t.weapon); // 고유 무기 (C.583, 형식 104)
   t.autoAbsorb = sanitizeAutoAbsorbOptions(t.autoAbsorb); // 자동 흡수 옵션 (C.600, 형식 107)
-  t.mazeMemory = sanitizeMazeMemory(t.mazeMemory); // 고정 던전 기억 (C.604, 형식 108)
+  t.mazeMemory = sanitizeMazeMemory(t.mazeMemory); // 고정 던전 기억 (C.608, 형식 108)
   t.runLog.weapon = Array.isArray(t.runLog.weapon) ? t.runLog.weapon : [];
   t.runLog.towerBattles = Array.isArray(t.runLog.towerBattles) ? t.runLog.towerBattles : [];
   t.wear = sanitizeWear(t.wear, owned);

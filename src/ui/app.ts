@@ -1710,7 +1710,7 @@ export function startApp(host: HTMLElement): void {
       petDrops: petsUnlocked(save),
       gear: loadoutCarry(save),
       gearDrops: gearUnlocked(save), // 장비 = 2단계부터 (GDD 241-0)
-      // 미로 (GDD 6-17 — C.597 갈래 지도 → C.604 사각 미로): 일반 모험 = 바퀴 대신 사각 미로 한 판. 자동 모드는 갈림길 카드 창·걷기 지도의 [자동]
+      // 미로 (GDD 6-17 — C.597 갈래 지도 → C.608 사각 미로): 일반 모험 = 바퀴 대신 사각 미로 한 판. 자동 모드는 갈림길 카드 창·걷기 지도의 [자동]
       branch: true,
     });
     // 테스트 패널 [불러오기] 원정 예약 (GDD 112장 2): 이벤트 타일은 첫 빈 칸, 변이는 1바퀴에

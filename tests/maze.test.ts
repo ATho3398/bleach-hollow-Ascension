@@ -33,7 +33,7 @@ function walk(m: Maze, seed: number): string[] {
 }
 
 describe('규칙 값 (balance provisional.maze)', () => {
-  it('기본 16×10 · 내용 칸 35% · 확률 전투 62·이벤트 12·강적 8·휴식 14·보물 4 · 어느 길이든 강적·휴식 ≥ 1 (C.604 2단계 봇 측정 — 1단계 9×6·30%·50/18/10/10/12)', () => {
+  it('기본 16×10 · 내용 칸 35% · 확률 전투 62·이벤트 12·강적 8·휴식 14·보물 4 · 어느 길이든 강적·휴식 ≥ 1 (C.608 2단계 봇 측정 — C.604 1단계 9×6·30%·50/18/10/10/12)', () => {
     expect(BALANCE.provisional.maze).toMatchObject({ size: [16, 10], contentChance: 0.35, eliteRestFrom: 4, minPerPath: { elite: 1, rest: 1 } });
     expect(BALANCE.provisional.maze.weights).toEqual({ battle: 62, event: 12, elite: 8, rest: 14, treasure: 4 });
     expect(defaultMazeSpec()).toMatchObject({ width: 16, height: 10, goalKind: 'boss' });

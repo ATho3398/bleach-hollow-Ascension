@@ -515,7 +515,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
   cornerRow.append(pauseBtn);
   corner.append(handCount);
 
-  // 미로 걷기 지도 (GDD 6-17 v6.311~, C.604): 오른쪽 위 아이콘 밑 — 안개 지도(지금 칸 둘레 7×5) · 걸은 칸 · [자동]
+  // 미로 걷기 지도 (GDD 6-17 v6.311~, C.608): 오른쪽 위 아이콘 밑 — 안개 지도(지금 칸 둘레 7×5) · 걸은 칸 · [자동]
   const mazeHud = el('div', 'bha-mazehud');
   mazeHud.hidden = true;
   // 둥지 칸 도착 선택은 장면 위 말풍선 오버레이 (타일 배치판은 안에 있다)
@@ -547,7 +547,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     // 바퀴 진행 (pos/12) · 이어 오는 체력(GDD 107장 4번, 30% 아래 위험 색) · 배부름 · 컨디션 · 광기/호로화(+ 폭주 블록 가산, C.513)
     // 왼쪽 위 판 (GDD 197장 3 = C.281 막대 줄 그대로, 체력만 발밑)
     meters.replaceChildren(
-      // 미로 (C.604): 바퀴 대신 걸음 수 — 막대 = 목적지까지 가까워진 정도(출발 → 목적지 거리 비율)
+      // 미로 (C.608): 바퀴 대신 걸음 수 — 막대 = 목적지까지 가까워진 정도(출발 → 목적지 거리 비율)
       exp.branch ? mazeProgressMeter() : meter({ kind: 'sp', label: '바퀴', icon: 'i-loop', value: exp.pos, max: EX.loopTiles, compact: true, valueText: `${exp.lap}바퀴` }),
       tagGauge(meter({ kind: 'hunger', label: faction.fullnessName, icon: 'i-hunger', value: fullNow, max: PX.hungerMax, compact: true, zoneLow: 0.2, danger: hungerDanger }), 'hunger'),
       // 폭주 블록 +n% 는 리스크 게이지 막대에 (C.513 사용자 2026-11-20 "컨디션은 왜 폭주 달아놨냐" — 폭주 블록 몫은 게이지에서 온다, 컨디션과 상관없음)
@@ -690,7 +690,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     );
   }
 
-  /** 갈림길 카드 창 (GDD 6-17 ⑭ 초안 D, C.604): 왼쪽 = 안개 지도(지금 칸 둘레), 오른쪽 = 갈래마다 카드(방향 + 기척 힌트 + 보스 쪽). 기기 ▲▼ 카드 · ✓ 이동 */
+  /** 갈림길 카드 창 (GDD 6-17 ⑭ 초안 D, C.608): 왼쪽 = 안개 지도(지금 칸 둘레), 오른쪽 = 갈래마다 카드(방향 + 기척 힌트 + 보스 쪽). 기기 ▲▼ 카드 · ✓ 이동 */
   function junctionSheet(): HTMLElement[] {
     const m = branchMapOf(exp)!;
     const b = exp.branch!;
@@ -759,7 +759,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       },
     });
     const label = el('span', 'bha-btn__label');
-    // 미로 (GDD 6-17, C.597 → C.604): 휴식 칸·체크포인트 창 = [귀환] / [계속](미로를 이어 간다, 걸은 칸)
+    // 미로 (GDD 6-17, C.597 → C.608): 휴식 칸·체크포인트 창 = [귀환] / [계속](미로를 이어 간다, 걸은 칸)
     const bm = exp.branch ? branchMapOf(exp) : null;
     if (bm) label.append('계속', el('span', 'bha-btn__sub', `(${exp.branch!.visited.length - 1}걸음 왔다)`));
     else label.append('한 바퀴 더', el('span', 'bha-btn__sub', `(${exp.lap + 1}바퀴)`));
