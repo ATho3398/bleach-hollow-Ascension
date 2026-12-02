@@ -151,6 +151,26 @@ export interface EventPending {
   traits?: string[];
 }
 
+/** 보물 상자 결과 칸 하나 (GDD 6-17 v6.347 바둑판, C.627): 물건(소모품 id)·먹이(먹이 id)·골드 */
+export interface TreasureLoot {
+  kind: 'item' | 'food' | 'gold';
+  id: string;
+  n: number;
+}
+
+/** 보물 상자에서 나온 것 (순수): 던전에 정해 둔 내용(supply) → 물건·먹이 칸들, 무작위 보물 → 먹이 1 또는 골드 칸 하나. 0개 칸은 없다 */
+export function treasureLootOf(t: EventPending['treasure'] | undefined): TreasureLoot[] {
+  if (!t) return [];
+  if (t.supply) {
+    return [
+      ...Object.entries(t.supply.items).filter(([, n]) => n > 0).map(([id, n]): TreasureLoot => ({ kind: 'item', id, n })),
+      ...Object.entries(t.supply.food).filter(([, n]) => n > 0).map(([id, n]): TreasureLoot => ({ kind: 'food', id, n })),
+    ];
+  }
+  if (t.food) return [{ kind: 'food', id: t.food, n: 1 }];
+  return (t.gold ?? 0) > 0 ? [{ kind: 'gold', id: 'gold', n: t.gold! }] : [];
+}
+
 function pickWeighted<T extends string>(rng: Rng, table: Record<string, number>): T {
   const entries = Object.entries(table);
   let x = nextFloat(rng) * entries.reduce((a, [, w]) => a + w, 0);

@@ -15,7 +15,7 @@ import { changeItems } from './bha/changeNote';
 import { changedKeys } from './bha/gaugeBlink';
 import { roomCharArt } from './bha/room';
 import { ownedTileList, placementLimitOf } from '../tilePresets';
-import { choosePet, choosePet2, HEAL_ROOM_LOCK, equipInventoryItem, setBattleItem, gearSlotName, inventoryOf, petAffinityText, unequipInventoryItem, useInventoryItem, type InventoryEntry } from '../inventory';
+import { choosePet, choosePet2, consumableText, HEAL_ROOM_LOCK, equipInventoryItem, setBattleItem, gearSlotName, inventoryOf, petAffinityText, unequipInventoryItem, useInventoryItem, type InventoryEntry } from '../inventory';
 import { slotsForKind } from '../data/gear';
 import { loadoutCarry } from '../weapon';
 import { battleSlotButton, battleSlotName, equipTab, equipTitle, gearArt, openGear } from './equipView';
@@ -27,6 +27,10 @@ import { categoryName, cosmeticToken, getCosmetic, getGoldItem, BATTLE_ITEMS_NAM
 import { gateHint, gateOpen } from '../unlockGate';
 import { openSortie, sortieArt, sortieSlotsRow, SORTIE_NAME } from './sortieView';
 import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, swatchArt } from './bha/itemUi';
+import { bagIconId, lootArt, lootName } from './bha/lootGrid';
+import type { TreasureLoot } from '../engine/expedition';
+import { foodEffectText } from '../foodText';
+import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { deviceCards, deviceEntries } from './bha/deviceCards';
 import { tileCss, tileIconId } from './bha/expedition';
 import { skinItemId } from '../data/shop';
@@ -42,7 +46,7 @@ import { charArt } from '../data/art/manifest';
 import { traitsTab, type TraitsTabState } from './buildPanel';
 import { abilityParagraph, evoUniqueParagraph, evolutionAbilityLines, evolutionColumns, transcendentTraitBlock, type EvoInvestNow } from './evolutionPanel';
 import { button, h, icon, notice, panel, provisionalTag, seg } from './bha/dom';
-import { FOOD_IDS, type FactionConfig } from '../engine/faction';
+import { FOOD_IDS, type FactionConfig, type FoodId } from '../engine/faction';
 import { lcdHead, lcdPage, selectLast } from './bha/lcdpage';
 import type { Device } from './bha/device';
 import { evItemDialog } from './evItemDialog';
@@ -717,9 +721,7 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
       if (c && c.category !== 'device') return swatchArt(c.category, c.category === 'keyring' ? `var(--bha-cos-keyring-${keyringShapeOf(c, faction)}-body)` : `var(${cosmeticToken(c, ({ bar: 'line', shell: 'body', cut: 'line', room: 'line' } as Record<string, string>)[c.category] ?? '')})`, c.category === 'tint' ? `var(${cosmeticToken(c)})` : undefined);
       return iconArt('i-rare');
     }
-    const med = getGoldItem(e.id)?.cures; // 약 (GDD 102-4): 상점과 같은 아이콘
-    if (med) return iconArt(med === 'collapsed' ? 'i-heal' : med === 'weak' ? 'i-hunger' : 'i-cond');
-    return iconArt(e.category === 'food' ? 'i-hunger' : e.category === 'consumable' ? (e.id.includes('calm') || e.id === 'elixir' ? 'i-risk' : e.id === 'reroll' ? 'i-swap' : 'i-cond') : 'i-practice');
+    return iconArt(bagIconId(e.id, e.category)); // 먹이·소모품·약 아이콘 = 보물 상자 바둑판과 같은 함수 (lootGrid.ts, C.627)
   };
   const rows = mode === 'pet' ? all.filter((e) => e.category === 'pet')
     : mode === 'skin' ? all.filter((e) => e.category === 'skin' && listed(e) && skinSubOf(e.cosmeticCategory) === itemsUi.skinSub)
@@ -808,6 +810,21 @@ function useFx(faction: FactionConfig, save: SaveData, e: InventoryEntry, itemAr
   const src = roomCharArt(roomOf(faction, save.wear.talk), faction.id, artTierIndexOf(save), artSkinOf(save)).src;
   statusFillFx({ title: fixParticles(`${e.name}을(를) 썼다`), art: src ? imageArt(src) : (itemArt.cloneNode(true) as HTMLElement), chips: () => statusChips(save.nest, faction), from: from ?? to, to, maxHp: homeMaxHp(save), owner: save.nest, blink, note: changeItems(before, to, faction, blink) }); // 바뀐 값 칩 (GDD 209장)
   return true;
+}
+
+/** 보물 상자 결과 칸 상세 (GDD 6-17 v6.347 — 칸을 누르면 템별 상세): 가방 상세와 같은 창(itemDialog)·같은 내용(이름·효과 전부·보유 수)·같은 아이콘.
+ *  가방에 없는 물건(0개)도 같은 글로 보인다. 보기 전용(쓰기 버튼 없음 — 모험 중이고, 물건은 정산 때 들어온다) */
+export function openLootDetail(faction: FactionConfig, save: SaveData, l: TreasureLoot): void {
+  const art = lootArt(l);
+  if (l.kind === 'gold') {
+    itemDialog({ id: 'gold', heading: '보물 상자', name: TRADE_CURRENCY_NAME, desc: '상점에서 쓴다. 모험에서 돌아오면 받는다.', art, have: `보유 ${save.shared.tradeCoins}`, actions: [] });
+    return;
+  }
+  const id = l.kind === 'food' ? `food-${l.id}` : l.id;
+  const e = inventoryOf(save, faction).find((x) => x.id === id);
+  const name = e?.name ?? lootName(l, faction);
+  const desc = e ? cardDetailOf({ ...e, brief: undefined }) : l.kind === 'food' ? foodEffectText(l.id as FoodId, faction) : consumableText(l.id, faction);
+  itemDialog({ id, heading: '보물 상자', name, desc, art, have: `보유 ${e?.count ?? 0}`, actions: [] });
 }
 
 /** 보관함 카드 상세 창: 쓰기·장착·해제 (GDD 86장 5번) */

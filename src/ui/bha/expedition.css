@@ -326,6 +326,22 @@
 /* 갈림길 카드 창: 머리 · 왼쪽 지도 · 오른쪽 카드 2~3장 */
 .bha-lcd .bha-exp .bha-sheet.bha-win.bha-mazesheet { width: 600px; bottom: auto; height: auto; }
 .bha-lcd .bha-exp .bha-sheet.bha-win.bha-mazesheet.is-steady { animation: none; }
+/* 보물 상자 결과 창 (GDD 6-17 v6.347): 얻은 것 바둑판 — 칸 = 그림 + ×개수 + 이름, 누르면 상세. 칸이 하나씩 튀어나온다 */
+.bha-lcd .bha-exp .bha-sheet.bha-win.bha-lootsheet { width: 440px; bottom: auto; height: auto; }
+.bha-lcd .bha-exp .bha-sheet.bha-win.bha-lootsheet.is-steady, .bha-lootsheet.is-steady .bha-lootcell { animation: none; }
+.bha-lootgrid { display: grid; grid-template-columns: repeat(auto-fit, 92px); justify-content: center; gap: var(--bha-sp-2); }
+.bha-lootcell {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--bha-sp-1);
+  min-height: 84px; padding: var(--bha-sp-2) var(--bha-sp-1); border: 2px solid var(--bha-line-2); border-radius: var(--bha-r-md);
+  background: var(--bha-bg-2); color: var(--bha-text-1); font: inherit; cursor: pointer;
+  animation: bha-loot-in 260ms var(--bha-ease-out) calc(var(--loot-i, 0) * 90ms) 1 both;
+}
+.bha-lootcell:hover, .bha-lootcell:focus-visible { border-color: var(--bha-accent); }
+.bha-lootcell .bha-itemart .bha-icon { width: 34px; height: 34px; }
+.bha-lootcell__n { position: absolute; top: var(--bha-sp-1); right: var(--bha-sp-2); font-size: var(--bha-fs-sm); color: var(--bha-text-1); }
+.bha-lootcell__name { font-size: var(--bha-fs-xs); color: var(--bha-text-2); text-align: center; line-height: var(--bha-lh-tight); }
+@keyframes bha-loot-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bha-lootcell { animation: none; } }
 .bha-mazesheet__body { display: flex; flex-direction: row; align-items: stretch; gap: var(--bha-sp-3); padding: var(--bha-sp-3); }
 .bha-mazesheet__map { display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-1); flex: none; }
 .bha-mazesheet__steps { font-size: var(--bha-fs-xs); color: var(--bha-text-2); }

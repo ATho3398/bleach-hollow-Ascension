@@ -1,0 +1,42 @@
+{
+  "shots": [
+    "01-chest-encounter.png",
+    "02-chest-hit-open.png",
+    "03-loot-grid.png",
+    "04-loot-detail.png"
+  ],
+  "errors": [],
+  "checks": {
+    "seed": {
+      "at": "3,1",
+      "cards": 2
+    },
+    "arrived": {
+      "phase": "event",
+      "ev": "treasure",
+      "walking": false,
+      "sheet": false,
+      "msg": "보물 상자!"
+    },
+    "hit": {
+      "spark": 1,
+      "strike": false
+    },
+    "opened": {
+      "hit": true,
+      "open": true,
+      "sparkStill": 0
+    },
+    "grid": [
+      "item:med-cure|구급상자 1개",
+      "food:tutorial|첫 끼니 1개"
+    ],
+    "detail": "보물 상자구급상자빈사 상태를 바로 푼다(수치는 안 오른다) · 가방에 쌓이고 가방에서 쓴다더 있음보유 0닫기",
+    "after": {
+      "phase": "moving",
+      "supplies": 1,
+      "msg": "보물을 챙겼다",
+      "sheet": false
+    }
+  }
+}
