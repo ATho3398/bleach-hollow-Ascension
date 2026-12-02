@@ -670,6 +670,8 @@ export interface WandererRecord {
   itemId?: string;
   price?: number;
   unsold?: number;
+  /** arrive 만: 처음 마주친 방문(품목 고정·반값, GDD 5-5 v6.333 C.618) */
+  first?: true;
 }
 
 /** 기능 해금 기록 1건 (GDD 241-0, C.394): featureId = engine/unlocks FeatureId */

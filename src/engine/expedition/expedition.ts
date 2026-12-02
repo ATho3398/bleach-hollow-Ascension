@@ -811,10 +811,15 @@ function enterMazeCell(exp: ExpeditionState, id: string, meet?: WandererMeetCtx)
       exp.restSpring = false;
       exp.phase = 'rest';
       return { kind: 'rest', cell };
-    case 'treasure':
-      exp.eventPending = makeEvent(exp.varRng, 'event-treasure', cell, exp);
+    case 'treasure': {
+      // 던전에 정해 둔 보물 내용(supply)이 있으면 그것 (튜토리얼 미로 갈림길 다음 칸 — GDD 13-2 v6.333, C.617): 구급상자·첫 끼니. 같은 보물 창 · 정산 때 가방으로
+      const sup = b.dungeon ? getMazeDungeon(b.dungeon)?.supply : undefined;
+      exp.eventPending = sup
+        ? { tileId: 'event-treasure', cell, event: 'treasure', treasure: { supply: { items: { ...sup.items }, food: { ...sup.food } } } }
+        : makeEvent(exp.varRng, 'event-treasure', cell, exp);
       exp.phase = 'event';
       return { kind: 'event', cell, event: 'treasure' };
+    }
     case 'supply':
       // 보급 칸 (튜토리얼 미로 — GDD 13-2 v6.313, C.611): 던전 데이터 supply 를 줍는다 — 정산 때 가방으로(이미 가졌으면 안 줌, recordExpedition)
       b.supplies = (b.supplies ?? 0) + 1;
@@ -1846,7 +1851,11 @@ export function resolveEvent(exp: ExpeditionState, choice: number | null): Event
     }
   } else if (ev.event === 'treasure') {
     const t = ev.treasure ?? {};
-    if (t.food) {
+    if (t.supply) {
+      // 던전 보물 내용 (튜토리얼 미로 — C.617): 보물 방을 밟은 횟수만 남기고 정산 때 가방으로(grantMazeSupplies — 이미 가졌으면 안 줌)
+      if (exp.branch) exp.branch.supplies = (exp.branch.supplies ?? 0) + 1;
+      log = 'supply';
+    } else if (t.food) {
       exp.foodLoot.push({ food: t.food, lap: exp.lap });
       log = `food:${t.food}`;
     } else {

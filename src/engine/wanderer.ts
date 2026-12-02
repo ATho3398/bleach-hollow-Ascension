@@ -24,15 +24,19 @@ export interface WandererVisit {
   /** 숨은 티어 1~4 (화면에 안 보임) */
   tier: number;
   stock: WandererStockItem[];
+  /** 처음 마주친 방문 (GDD 5-5 v6.333, C.618): 품목 고정(provisional.wanderer.firstVisit)·모두 반값 — 값은 stock[].price 에 이미 깎아 둔다 */
+  first?: true;
 }
 
 /** 슬롯 공유 상인 상태 (세이브 shared.wanderer, 형식 99 — 옛 lapsSince 는 C.549 에 삭제) */
 export interface WandererState {
   visit: WandererVisit | null;
+  /** 우라하라를 한 번이라도 마주쳤나 (형식 109, C.618 — 첫 방문 고정·반값·안내는 이것이 false 일 때 한 번) */
+  met: boolean;
 }
 
 export function newWandererState(): WandererState {
-  return { visit: null };
+  return { visit: null, met: false };
 }
 
 /** 머무는 시간 (ms) */
@@ -131,6 +135,19 @@ export function rollWandererStock(tier: number, rand: () => number, skip?: (item
   return out;
 }
 
+/** 첫 방문 값 (GDD 5-5 v6.333): 정가 × firstVisit.priceRate 내림, 최소 1 */
+export function wandererFirstPrice(itemId: string): number {
+  return Math.max(1, Math.floor(wandererPrice(itemId) * WX.firstVisit.priceRate));
+}
+
+/** 첫 방문 품목 (고정 목록, provisional): 목록 순서대로 stockSize 칸, 모두 반값. skip = 아직 못 쓰는 품목(목록에 넣지 않았지만 안전하게 한 번 더) */
+export function firstVisitStock(skip?: (itemId: string) => boolean): WandererStockItem[] {
+  return WX.firstVisit.items
+    .filter((id) => WANDERER_ITEMS.some((it) => it.id === id) && !skip?.(id))
+    .slice(0, WX.stockSize)
+    .map((itemId) => ({ itemId, price: wandererFirstPrice(itemId), sold: false }));
+}
+
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const finiteNonNeg = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
 
@@ -143,7 +160,8 @@ export function sanitizeWanderer(raw: unknown): WandererState {
     const stock = v.stock.filter((s): s is Record<string, unknown> => isRec(s) && typeof s.itemId === 'string' && WANDERER_ITEMS.some((it) => it.id === s.itemId))
       .map((s) => ({ itemId: s.itemId as string, price: finiteNonNeg(s.price), sold: s.sold === true }));
     const tier = finiteNonNeg(v.tier);
-    if (stock.length > 0) visit = { at: finiteNonNeg(v.at), runId: finiteNonNeg(v.runId), tier: Math.max(1, Math.min(WX.tierWeights.length, tier || 1)), stock };
+    if (stock.length > 0) visit = { at: finiteNonNeg(v.at), runId: finiteNonNeg(v.runId), tier: Math.max(1, Math.min(WX.tierWeights.length, tier || 1)), stock, ...(v.first === true ? { first: true as const } : {}) };
   }
-  return { visit };
+  // met 이 없는 값(형식 108 이전 — 마이그레이션이 채움)은 방문이 있으면 이미 마주친 것
+  return { visit, met: r.met === true || visit !== null };
 }

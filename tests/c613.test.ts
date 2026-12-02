@@ -2,7 +2,7 @@
 // 빈사 치료 보상 = 치료제·회복 물건만(tutorialRecover.cureReward). 먹이 안내('첫 끼니') 차례 가방 먹이 = 첫 끼니뿐 — 새 게임 처음부터 먹이 안내까지 한 줄로 묶는다
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
-import { advance, branchChoices, chooseAbsorb, createExpedition, enterBranchNode, finishBattle, startBattle } from '../src/engine/expedition';
+import { advance, branchChoices, chooseAbsorb, createExpedition, enterBranchNode, finishBattle, resolveEvent, startBattle } from '../src/engine/expedition';
 import { claimTutorialGoals, newSaveData, recordExpedition } from '../src/game';
 import { grantCureReward, recoverCure, recoverSpa, recoverStep } from '../src/recoverTutorial';
 
@@ -42,6 +42,7 @@ describe('새 게임 → 튜토리얼 미로 → 빈사 치료 → 온천 → �
           b.status = 'won';
           finishBattle(e, b);
         } else if (e.phase === 'absorb') chooseAbsorb(e, null);
+        else if (e.phase === 'event') resolveEvent(e, null); // 갈림길 다음 칸 보물 방 (C.617)
       }
       expect(e.endReason).toBe('tutorial-clear');
       recordExpedition(s, e, now);
