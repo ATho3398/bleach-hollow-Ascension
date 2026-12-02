@@ -49,7 +49,7 @@ describe('상자 조우 연출 (화면 코드)', () => {
     expect(v).toContain("void loadPixelFx('hit-spark')");
     expect(v).toContain("ahead.chestState('open');");
   });
-  // C.631 (GDD 6-12 v6.350): 바둑판·상세는 공용 획득 보상 바둑판(rewardGrid · 칸 옆 말풍선)으로 바뀜 — 옛 lootGrid·openLootDetail(가방 상세 창) 시험 자리
+  // C.632 (GDD 6-12 v6.350): 바둑판·상세는 공용 획득 보상 바둑판(rewardGrid · 칸 옆 말풍선)으로 바뀜 — 옛 lootGrid·openLootDetail(가방 상세 창) 시험 자리
   it('③ 결과 = 공용 획득 보상 바둑판 · ④ 칸 누르면 옆 말풍선(save 로 보유 수) · ⑤ [확인] = 챙기고 다시 걷기 · 자동 모드 = 잠깐 뒤 저절로 닫힘', () => {
     expect(v).toContain('body.append(rewardGrid(h.rewardItems ? h.rewardItems(specs) : rewardItemsOf(faction, null, specs)');
     expect(src('src/ui/app.ts')).toContain('rewardItems: (specs: RewardSpec[]) => rewardItemsOf(faction, save, specs)');

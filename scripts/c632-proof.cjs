@@ -1,14 +1,14 @@
-// C.631 proof (GDD 6-12 v6.350 공용 '획득 보상' 바둑판 · 6-17 v6.347 보물 상자): 1배 844×390.
+// C.632 proof (GDD 6-12 v6.350 공용 '획득 보상' 바둑판 · 6-17 v6.347 보물 상자): 1배 844×390.
 // 01 모험 결산(귀환) — 모험 요약 맨 위 획득 보상 바둑판(골드·먹이·타일·장비·펫·수련권) · 02 칸 눌러 옆 말풍선 상세(장비 = 등급 테두리)
 // 03 보물 상자 결과 = 같은 바둑판(튜토리얼 미로 보물 방, 칸 눌러 말풍선) · 04 특수던전 결과(요일던전 ★3 클리어) = 같은 바둑판
 // 결산·특수던전 화면은 실제 모험·전투 대신 게임 안에서 결과 화면 함수를 그대로 부른다(얻은 것은 시험 값). 보물 상자는 실제 원정 흐름
-// 실행: node scripts/c631-proof.cjs [저장 폴더]
+// 실행: node scripts/c632-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
 
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c631'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c632'));
 const PC = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const TUE = Date.UTC(2026, 11, 1, 3); // KST 화요일 낮 — 요일던전 장비 재료

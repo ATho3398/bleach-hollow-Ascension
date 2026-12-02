@@ -97,7 +97,7 @@ describe('귀환·탑 정산과 런 로그 (216장 1·3)', () => {
     (lost as unknown as { status: string }).status = 'lost';
     expect(recordTowerBattle(save, f, lost, 60).ticket).toBe(false);
     expect(save.training.tickets).toBe(1);
-    // 수련권 = 획득 보상 바둑판 칸 (GDD 6-12 v6.350, C.631 — 옛 '수련권 +1' 글 줄)
+    // 수련권 = 획득 보상 바둑판 칸 (GDD 6-12 v6.350, C.632 — 옛 '수련권 +1' 글 줄)
     expect(read('src/ui/rewardItems.ts')).toContain("if (res.ticket) out.push({ kind: 'ticket', n: 1 });");
   });
 });

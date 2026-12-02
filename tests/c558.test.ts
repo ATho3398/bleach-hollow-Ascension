@@ -91,7 +91,7 @@ describe('C.558 모험 결산 우라하라 한 줄', () => {
   it('보이는 때 = 이번 모험에서 마주쳤거나 지금 와 있을 때. 결과 화면·도중 귀환 카드 둘 다, 남은 시간은 실제 시각으로', () => {
     expect(app).toContain('(exp.wandererMeets?.length ?? 0) > 0 || wandererHere(ws)');
     expect(app).toContain('remainingMs: () => wandererRemainingMs(ws.shared.wanderer, Date.now())');
-    expect(app).toContain('}, growth, resultWanderer, rewardItemsOf('); // + 획득 보상 바둑판 (C.631)
+    expect(app).toContain('}, growth, resultWanderer, rewardItemsOf('); // + 획득 보상 바둑판 (C.632)
     expect(app).toContain('wandererResultLine(resultWanderer.name, resultWanderer.remainingMs)');
     expect(read('src/ui/resultView.ts')).toContain('right.append(...(storyBox ? [storyBox] : []), ...(wline ? [wline] : []), sum);');
   });
