@@ -2287,3 +2287,15 @@ BALANCE → 199(provisional `combat.motion.windupStretchMax` 2 · `combat.startB
   - `tests/branchExpedition.test.ts` +8: 특수 방 표·가중치·grade · 방 런 로그 · 메아리 거절 · 출발 소비 · 미로 영구 타일 · 상점 배치 칸 없음 · 튜토리얼 미로 한 판(두 갈래 모두) · 보급 정산·회복 안내 구급상자 건너뜀.
   - 옛 시험: c60·c239·c412(배치 칸 판매 중지)·economy(튜토리얼 목표 = 골드 51, 옛 기대 주먹밥 3)·branchMapView(supply 칸·튜토리얼 힌트 없음).
 - 캡처 `docs/captures/c611/`(1배, `scripts/c611-proof.cjs`): 01 모험 준비 타일(출발하면 사라짐 — 메아리 칩 없음) · 02 튜토리얼 갈림길 카드 2장(힌트·자동 없음) · 03 보급 칸 '구급상자·첫 끼니를 얻었다' · 04 먹이 안내 시점 먹이 줄(첫 끼니뿐).
+
+## C.612 — 오른쪽 위 재화 칩 = 모든 화면 한 자리 고정 (GDD 14-4 v6.319 → v6.328, S-23, 코딩366)
+세이브 형식·밸런스 그대로. GDD v6.328(14-4 '오른쪽 위 재화 칩' 줄 구현 표시 + 20절 한 줄).
+- **이유**: 사용자 2026-12-02 "그 어디 들어갈 떄마다, 오른쪽 위에 재화 위치 조금씩 바뀌는거 진짜 싫어. 이거 위치 무조건 고정시켜." → 마스터AT 14-4 v6.319.
+- **원인**: C.561 `placeCorner` 는 머리 줄(`header.bha-lcdpage__head`·`header.bha-exp__head`)이 있으면 그 줄 안 끝(margin-left: auto — 줄의 세로 가운데·오른쪽 여백·탭 줄 높이를 따라감), 없으면 LCD 오른쪽 위에 떠 있음(top sp-4·right gutter) — 두 갈래라 화면마다 위·오른쪽 끝이 몇 px 씩 달랐고, 스크롤되는 화면에서는 같이 밀렸다.
+- **고침**: `placeCorner` = 늘 화면(app) 바로 아래 한 상자 `.bha-corner`(머리 줄을 찾지 않음). CSS(market.css) 한 규칙: `position: fixed`(LCD 의 transform 이 기준 상자 → 스크롤·머리 줄과 무관) · `top: sp-4 + sp-3`(= 화면 위 여백 + (머리 줄 44 − 칩 줄 32) ÷ 2, 머리 줄 가운데) · `right: sp-5`(= 화면 오른쪽 여백) · `height: sp-9`(32) · 오른쪽 끝 맞춤(칩 수가 달라도 오른쪽 끝·위·높이 같음). 재화 칩은 누름 통과(`pointer-events: none` — 밑의 방·지도 물건 그림 투명 모서리를 눌러도 물건이 눌림), 우라하라 칩(버튼)만 누름.
+  - 머리 줄: 공용 두 가지(`bha-lcdpage__head`·`bha-exp__head`)는 칩 상자가 있으면 오른쪽 끝을 `--bha-corner-w`(176px = 가장 넓은 상자 — 우라하라 남은 시간 + 골드 7자리 + 영옥 5자리 잰 값 172px) + sp-4 만큼 비움(`.bha-app:has(> .bha-corner) header:is(…)` 한 곳). 탭·버튼은 그 앞에서 끝난다(가방 탭 7개·붕옥 [합체][초월자 도감]·도감 정렬·모험 준비 버튼·탑 도움말 확인).
+  - 칩 상자 높이를 머리 줄(44)이 아니라 칩 줄(32)로 한 까닭: 44 면 상자 아래 끝이 호로 월드맵 '시장' 그림 상자 위 끝(투명 지붕 위)에 1px 걸쳐 C.602 겹침 훑기에 잡혔다 — 32 로 줄여 가운데 높이는 그대로, 겹침 0.
+- **자동 점검** `scripts/ui-audit/corner.cjs` · `npm run ui-audit:corner`: ① 844×390 두 종족 — 방 · 방 물건마다(제단·책장·가방·붕옥 …) · 월드맵 · 장소(장터·서열·모험 준비·특수던전·온천) · 장터 가게마다 · 화면 안 탭마다(8개까지) = 92화면 ② 기기 7종(iPhone 13·SE 가로·iPhone 13 세로(돌림)·Galaxy S9+·iPad 7·PC 1920×1080·1366×768) × 방·가방·수련장·모험 준비·특수던전·장터·장터 가게 = 49. 칩 상자의 기기 칸 안 자리 [LCD 오른쪽 끝에서 상자 오른쪽 끝, 위, 높이] 를 첫 화면과 ±0px(0.05 반올림) 비교 + 버튼·탭·제목과 겹침(방·지도 물건은 이름표로) + 칩을 못 잰 화면도 실패. 우라하라가 와 있는 세이브(가장 넓은 상자)로 잰다. 결과: **① 92화면·② 49 모두 [13, 15, 32] 같음, 겹침 0** (`docs/captures/c612/audit-screens`·`audit-devices` corner-audit.json). C.602 겹침 훑기(`scripts/c602-corner-audit.cjs`) 다시 돌림 → 32화면 겹침 0.
+- **시험**: 새 `tests/c612.test.ts` 5건(고정 상자 규칙·LCD transform·placeCorner 가 app 에만·머리 줄 비움 한 곳·누름 통과·점검 스크립트). 고침(옛 기대값 주석): c561(옛 '머리 줄 끝·is-float 토글' → 고정 상자), c602(placeCorner 의 header 찾기 → 머리 줄 비움 규칙).
+- 캡처 `docs/captures/c612/`(1배 844×390, `scripts/c612-proof.cjs`, facts.json `sameRightTopBottom: true`): 01 방 · 02 가방(탭 머리 줄이 칩 앞에서 끝남) · 03 수련장(수련권 칩 하나, 오른쪽 끝 맞춤) · 04 모험 준비 · 05-compare = 네 화면 위 72px 띠를 쌓고 칩 상자 왼·오른쪽 끝·아래 끝에 점선.
+- 검증: typecheck · 관련 테스트(c561·c602·c509·c598) · 새 테스트 · balance:check · build · npm test 4948 통과(main 머지 뒤).
