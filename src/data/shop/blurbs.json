@@ -1,14 +1,32 @@
 {
-  "note": "C.236 (GDD 158장 8, provisional): 상점 목록 칸의 짧은 설명 한 줄. 수치(효과·능력치)는 칸을 누르면 뜨는 상세 창에서. 장비 = 등급 말 + 종류 이름(종족별), 그 밖 = 품목 종류(kind)별 한 줄. 값은 '*' 또는 종족 id 키",
+  "note": "C.236 (GDD 158장 8, provisional): 상점 목록 칸의 짧은 설명 한 줄. 수치(효과·능력치)는 칸을 누르면 뜨는 상세 창에서. 장비 = 등급 말 + 종류 이름(종족별), 그 밖 = 품목 종류(kind)별 한 줄. 값은 '*' 또는 종족 id 키 · C.619 (GDD 14-6 v6.329 '감성 문구 금지', 사용자 \"감성문구 다 빼 걍. 내가 다 쓸거니까.\"): 묘사·맛·느낌 말 없이 하는 일만 — 장비 등급 말 = 등급 이름",
   "provisional": true,
-  "gearGrade": { "normal": "평범한", "rare": "잘 다듬은", "epic": "귀한", "legendary": "전설의" },
-  "gearNoun": {
-    "weapon": { "hollow": "송곳니", "shinigami": "칼자루" },
-    "armor": { "hollow": "껍질", "shinigami": "사패장" },
-    "shoes": { "hollow": "발톱 싸개", "shinigami": "짚신" },
-    "accessory": { "*": "부적" }
+  "gearGrade": {
+    "normal": "노멀",
+    "rare": "레어",
+    "epic": "영웅",
+    "legendary": "전설"
   },
-  "wandererGear": { "*": "무엇이 나올지 모르는 장비" },
+  "gearNoun": {
+    "weapon": {
+      "hollow": "송곳니",
+      "shinigami": "칼자루"
+    },
+    "armor": {
+      "hollow": "껍질",
+      "shinigami": "사패장"
+    },
+    "shoes": {
+      "hollow": "발톱 싸개",
+      "shinigami": "짚신"
+    },
+    "accessory": {
+      "*": "부적"
+    }
+  },
+  "wandererGear": {
+    "*": "종류·능력치 무작위 장비"
+  },
   "foodNote": "C.239 (GDD 159장 25·37): 음식은 종류마다 하는 일을 짧게 — {fullness} = 종족 설정 fullnessName, {risk} = riskGaugeName (C.387 GDD 235장). 상점 음식 칸·가방 음식 칸이 같은 줄을 쓴다",
   "food": {
     "basic": "{fullness}이(가) 찬다",
@@ -21,30 +39,66 @@
     "tonic": "컨디션이 크게 오르지만 {fullness}은(는) 조금",
     "flesh": "{fullness}이(가) 꽤 차지만 {risk}이(가) 오른다",
     "elixir": "체력이 가득 차지만 컨디션이 떨어진다",
-    "purify": "{risk}이(가) 내려가지만 써서 교감이 준다",
-    "relic": "귀한 물건이라 비싸게 팔린다. 먹으면 아깝다",
-    "snack": "{fullness}이(가) 조금 찬다. 맛은 없다",
-    "scrap": "{fullness}이(가) 조금 찬다. 맛은 없다",
+    "purify": "{risk}이(가) 내려가지만 교감이 준다",
+    "relic": "비싸게 팔린다",
+    "snack": "{fullness}이(가) 조금 찬다 · 교감이 준다",
+    "scrap": "{fullness}이(가) 조금 찬다 · 교감이 준다",
     "tutorial": "{fullness}이(가) 가득 찬다. 튜토리얼용"
   },
   "kind": {
-    "food": { "*": "배를 채운다" },
-    "calm": { "*": "마음을 가라앉히는 약" },
-    "wake": { "*": "기운을 끌어올리는 약" },
-    "medicine": { "*": "상태 이상을 푸는 약" },
-    "battle": { "*": "전투에서 쓰는 소모품" },
-    "heal": { "*": "체력을 채우는 약" },
-    "hpPotion": { "*": "체력을 채우는 약" },
-    "trainingTicket": { "*": "수련을 더 할 수 있는 권" },
-    "evReset": { "*": "고른 능력치의 노력치를 깎는다" },
-    "evBook": { "*": "한 능력치의 노력치를 올리는 책" },
-    "tileDraw": { "*": "모험 타일 한 장" },
-    "rareTile": { "*": "아직 없는 타일 한 장" },
-    "reroll": { "*": "후보를 다시 뽑는 권" },
-    "deckSlot": { "*": "타일 칸을 늘린다" },
-    "specialTicket": { "*": "특수던전에 들어가는 권" },
-    "elixir": { "*": "귀한 영약" },
-    "pet": { "*": "함께 다닐 동료" },
-    "trait": { "*": "끼우는 특성" }
+    "food": {
+      "*": "{fullness}이(가) 찬다"
+    },
+    "calm": {
+      "*": "{risk}을(를) 내린다"
+    },
+    "wake": {
+      "*": "컨디션을 올린다"
+    },
+    "medicine": {
+      "*": "상태 이상을 푼다"
+    },
+    "battle": {
+      "*": "전투에서 쓰는 소모품"
+    },
+    "heal": {
+      "*": "체력을 채운다"
+    },
+    "hpPotion": {
+      "*": "체력을 채운다"
+    },
+    "trainingTicket": {
+      "*": "수련권"
+    },
+    "evReset": {
+      "*": "고른 능력치의 노력치를 깎는다"
+    },
+    "evBook": {
+      "*": "한 능력치의 노력치를 올린다"
+    },
+    "tileDraw": {
+      "*": "모험 타일 한 장"
+    },
+    "rareTile": {
+      "*": "아직 없는 타일 한 장"
+    },
+    "reroll": {
+      "*": "후보를 다시 뽑는 권"
+    },
+    "deckSlot": {
+      "*": "타일 칸을 늘린다"
+    },
+    "specialTicket": {
+      "*": "특수던전에 들어가는 권"
+    },
+    "elixir": {
+      "*": "{risk}을(를) 내리고 컨디션을 채운다"
+    },
+    "pet": {
+      "*": "아직 없는 펫 1마리"
+    },
+    "trait": {
+      "*": "끼우는 특성"
+    }
   }
 }

@@ -77,7 +77,7 @@ describe('159장 24·25·36·37: 소모품 갈래 · 한 줄 효과', () => {
     expect(cardDetailOf({ ...e, brief: undefined })).toContain('모험 걷기 중');
   });
   it('음식 한 줄 = 하는 일 (종족 배부름 이름) — 상점·가방 같은 줄', () => {
-    expect(foodBlurb('snack', H)).toBe(`${H.fullnessName}이 조금 찬다. 맛은 없다`); // C.387 (GDD 235장 3): 싸구려
+    expect(foodBlurb('snack', H)).toBe(`${H.fullnessName}이 조금 찬다 · 교감이 준다`); // C.619 (GDD 14-6): 맛 대신 하는 일 · C.387 (GDD 235장 3): 싸구려
     expect(foodBlurb('tonic', S)).toMatch(new RegExp(`^컨디션이 크게 오르지만 ${S.fullnessName}[은는] 조금$`)); // C.391 (GDD 239장): 특식 득실
     expect(foodBlurb('flesh', H)).toContain(H.riskGaugeName); // 특식 리스크 (239장) — {risk} = 종족 이름
     expect(read('src/data/shop/blurbs.json')).not.toContain('"먹이다"');
