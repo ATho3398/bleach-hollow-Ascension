@@ -794,7 +794,7 @@ button.bha-info:hover, button.bha-info.is-open, button.bha-info:focus-visible { 
 }
 .bha-pop__more[hidden] { display: none; }
 
-/* 튜토리얼 건너뛰기 (GDD 13-1 v6.334, C.616): 방·월드맵·온천 왼쪽 위 작은 버튼 — 오른쪽 위 재화 칩·아래 독과 겹치지 않게.
+/* 튜토리얼 건너뛰기 (GDD 13-1 v6.334, C.619): 방·월드맵·온천 왼쪽 위 작은 버튼 — 오른쪽 위 재화 칩·아래 독과 겹치지 않게.
    튜토리얼 카드 레이어(화면 전체를 덮음)와 같은 덮개 칸에 그 바로 위로 */
 .bha-tutskip {
   position: absolute; left: var(--bha-sp-3); top: var(--bha-sp-3);

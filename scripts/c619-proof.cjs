@@ -1,13 +1,13 @@
-// C.616 proof (GDD 13-1 v6.334 튜토리얼 건너뛰기): 1배 844×390, 테스트 모드 아님(진짜 새 게임).
+// C.619 proof (GDD 13-1 v6.334 튜토리얼 건너뛰기): 1배 844×390, 테스트 모드 아님(진짜 새 게임).
 // 이 기기에서 튜토리얼을 한 번 마친 기록(슬롯 공용)을 켜 두고 새 슬롯을 만든다 → 01 홈 안내 중 왼쪽 아래 [튜토리얼 건너뛰기] · 02 확인 창 '정말 건너뛰겠습니까?'
 // → [건너뛰기] → 03 끝까지 한 방(안내 없음·버튼 없음) · 04 가방(구급상자·치료제 등). 05 처음 하는 기기(기록 없음) 새 게임 = 버튼 없음
-// 실행: node scripts/c616-proof.cjs [저장 폴더]
+// 실행: node scripts/c619-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
 
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c616'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c619'));
 const PC = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 

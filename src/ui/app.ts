@@ -323,7 +323,7 @@ export function startApp(host: HTMLElement): void {
   new MutationObserver(() => tickWandererChip()).observe(root, { childList: true });
 
   // ── 튜토리얼 건너뛰기 (GDD 13-1 v6.334 — 사용자 2026-12-02 "한 계정에서, 첫 튜토 끝내면, 그 이후로 새 슬롯으로 만들어도 튜토리얼 건너뛸 수 있게 해. 튜토리얼 건너뛰기 버튼 만들어서,
-  //    건너뛰기 누르면 정말 건너뛰겠습니까? 하고, 튜토에서 얻는 보상은 그대로 주셈.", C.616): 이 기기에서 튜토리얼을 한 번 마쳤으면(슬롯 공용 기록) 새 슬롯의 튜토리얼 동안
+  //    건너뛰기 누르면 정말 건너뛰겠습니까? 하고, 튜토에서 얻는 보상은 그대로 주셈.", C.619): 이 기기에서 튜토리얼을 한 번 마쳤으면(슬롯 공용 기록) 새 슬롯의 튜토리얼 동안
   //    방·월드맵·온천 화면 왼쪽 아래에 [튜토리얼 건너뛰기]. 첫 모험(원정·각본 전투) 동안은 없다 — 돌아온 회복 안내 때 다시 보인다. 종족·이름·성별(세이브가 생기기 전)엔 없음
   const TUTORIAL_SKIP_SCREENS = new Set(['room', 'worldmap', 'spa']);
   let tutSkipBtn: HTMLButtonElement | null = null;
@@ -492,7 +492,7 @@ export function startApp(host: HTMLElement): void {
     applyTrackRiskFloor(save); // 리스크 최솟값 (GDD 12-4 v6.054 아이젠 붕옥 감응도 20) — 둥지 행동·먹이 등 어떤 감소 뒤에도
     // 튜토리얼 보상 (GDD 23-3): 저장할 때마다 새로 이룬 목표를 판정해 바로 지급하고 토스트. 기존 세이브는 처음 저장 때 한꺼번에
     showTutorialToasts(claimTutorialGoals(save), trackFaction(save));
-    // 튜토리얼 '한 번 마침' 슬롯 공용 기록 (GDD 13-1 v6.334, C.616): 끝까지 마친(또는 클라우드에서 받은 마친) 세이브면 켠다 — 그 뒤 새 슬롯에서 [튜토리얼 건너뛰기]
+    // 튜토리얼 '한 번 마침' 슬롯 공용 기록 (GDD 13-1 v6.334, C.619): 끝까지 마친(또는 클라우드에서 받은 마친) 세이브면 켠다 — 그 뒤 새 슬롯에서 [튜토리얼 건너뛰기]
     if (tutorialFinished(save)) markTutorialDoneHere(store);
     // 도감 보상 (GDD 24-3): 같은 틀·같은 토스트. 기존 세이브는 처음 저장 때 이미 닿은 이정표를 한꺼번에
     showDexToasts(claimDexRewards(save), trackFaction(save));
