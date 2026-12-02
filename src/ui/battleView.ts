@@ -967,7 +967,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     if (why === 'need') return note && p.evo ? fillEvoText(note, p.evo.nums) : '아직 쓸 수 없다'; // C.515 데이터 조건(추파카브라 '저장돼야')
     return note && p.evo ? fillEvoText(note, p.evo.nums) : '블록 처형선이 0%라 꺼져 있다';
   };
-  // {ascName} = 레스렉시온/만해를 여는 승급 이름(아란칼화 / 참백도 구상화 — 종족 설정 ascension.name, C.522 점검D TOP 8)
+  // {ascName} = 레스렉시온/만해를 여는 승급 이름(아란칼화 / 만해 구상화 — 종족 설정 ascension.name, C.522 점검D TOP 8)
   const scriptVars = { libName: labels.liberation.name, libFullName: bf.liberation.name, ascName: bf.ascension.name };
   const scriptStepOf = (stage: string): string => `튜토리얼 ${SCRIPT_CARDS.indexOf(stage) + 1} / ${SCRIPT_CARDS.length}`;
   /** 앞(-1)·뒤(+1) 설명 카드(ack) — 막기·블록을 기다리는 카드는 건너뛴다 (GDD 229장 1) */

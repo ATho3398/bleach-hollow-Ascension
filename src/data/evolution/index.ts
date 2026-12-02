@@ -107,7 +107,7 @@ export function formRelease(form: Pick<FormDef, 'release'> | null | undefined, f
 }
 
 /** 표시 이름: 손으로 쓴 정식 이름(종족별)이 있으면 그것, 없으면 자리 표시. inherited = 지금 캐릭터 속성(아란칼 히든의 `_속성`).
- *  ascended = 아란칼화 / 참백도 구상화를 깼다 — 종족 설정 ascension.formNameKey 가 있으면 진화체 release 의 그 칸(호로 = 레스렉시온 이름, GDD 198장) */
+ *  ascended = 아란칼화 / 만해 구상화를 깼다 — 종족 설정 ascension.formNameKey 가 있으면 진화체 release 의 그 칸(호로 = 레스렉시온 이름, GDD 198장) */
 export function formName(form: FormDef, factionId: string, inherited: readonly string[] = [], ascended = false): string {
   const fac = getFaction(factionId);
   const key = fac.ascension.formNameKey;

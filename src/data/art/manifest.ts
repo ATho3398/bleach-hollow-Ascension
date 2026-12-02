@@ -196,8 +196,11 @@ export const ART_MANIFEST: Readonly<Record<string, ArtEntry>> = {
   ...AJUCHAS_SKINS,
   'skin.raptor': { rig: 'speed-base', scale: SPEED_SCALE },
   // 아란칼(5단계) 진화체 자리 전부 = 아란칼 기본형 종이인형 (GDD 115장 2, C.189). 속성·칸별 스킨 그림(skin-arr*.png)이 오면 그쪽이 먼저(charArt 스킨 순서 그대로).
-  // 여성이면 arrancar-base-f (genderLookFromTier 5). 크기·위치는 사신 종이인형과 같은 칸(view)이라 같은 값
+  // 여성이면 arrancar-base-f (genderLookFromTier 4). 크기·위치는 사신 종이인형과 같은 칸(view)이라 같은 값
   'char.hollow.5': { rig: 'arrancar-base', scale: 1.78, fieldScale: 1.33, offsetY: 0 },
+  // 바스트로데(4단계) = 임시로 아란칼 기본형 종이인형 (GDD 15-2 v6.318, C.606 — 사용자 2026-12-02 "지금 바스트로데 모델은, 일단 아란칼 모델로 넣어놔.").
+  // 여성이면 arrancar-base-f (genderLookFromTier 4). 바스트로데 전용 모델이 오면 이 줄만 바꾼다
+  'char.hollow.4': { rig: 'arrancar-base', scale: 1.78, fieldScale: 1.33, offsetY: 0 },
   // 적 덩치 (GDD 115-A 85 · 206장 2): 덩치 몸 적 = <속성>-basic·sturdy·heavy-chain·heavy-seal·stance (8 × 5 = 40) 전부 종이인형 덩치(몸 hb, 동작 묶음 brute 하나 — 모션 통일)를
   // 그 속성 색 외형으로. 장식(쇠사슬·뼈 갑옷) 없음. swift 도 덩치(C.548, 15-5 v6.218 — 옛 마른 몸 한 장 그림 enemy-<속성>-swift.png 삭제). 배율 1.78 = 정지 그림 키(칸의 0.38)를 basic 적 그림 키(0.68)에 맞춤
   ...BRUTE_ENEMIES,

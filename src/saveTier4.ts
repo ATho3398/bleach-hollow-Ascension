@@ -1,5 +1,5 @@
 // 세이브 형식 56 → 57 (C.220, GDD 142장 9·126장 11): 진화 5단계 → 4단계.
-// 옛 5단계(아란칼/수석 대원) → 같은 속성·타입 4단계 + 아란칼화/참백도 구상화를 깬 것으로(이미 레스렉시온/만해·아란칼 모습이었다),
+// 옛 5단계(아란칼/수석 대원) → 같은 속성·타입 4단계 + 아란칼화/만해 구상화를 깬 것으로(이미 레스렉시온/만해·아란칼 모습이었다),
 // 옛 4단계(바스트로데/평대원 속성) → 4단계에 그대로 머물되 타입은 장착 최다 공격 분류로, 옛 4단계 히든 → 가장 가까운 새 4단계 진화체,
 // 옛 3단계(아쥬커스/견습 대원 base) → 3단계 속성 진화체(장착 최다 속성). 옛 특성(그 몸이 쓰던 특성) → 보유 목록 + 칸(새 규칙 수).
 // 런 로그·도감·칭호의 옛 진화체 id 는 문맥 없이 옮긴다(remapOldFormId): 옛 4단계 → 새 3단계 꼴, 옛 5단계 → 새 4단계.
@@ -74,7 +74,7 @@ export function migrateEvolutionTo4(e: EvolutionState, build: BuildState, factio
   e.tierIndex = Math.min(old, 3);
   e.formHistory = next.filter((id) => tryGetForm(id) !== undefined);
   e.formId = e.formHistory[e.formHistory.length - 1] ?? null;
-  // 옛 5단계 = 이미 아란칼/수석 대원 (레스렉시온/만해·아란칼 모습) → 아란칼화/참백도 구상화를 깬 것으로
+  // 옛 5단계 = 이미 아란칼/수석 대원 (레스렉시온/만해·아란칼 모습) → 아란칼화/만해 구상화를 깬 것으로
   const ascended = old >= 4;
   if (ascended) e.ascended = true;
   const form = e.formId ? tryGetForm(e.formId) : undefined;
