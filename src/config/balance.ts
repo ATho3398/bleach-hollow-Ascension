@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 202; // C.615 (GDD 8-7 v6.329 '진화체 밸런스 = AI 재량', 사용자 2026-12-02 — provisional): 흙 시간당 클리어 3칸 범위 안(토르투가 체인당 방어막 4.5% → 2.5%·3초·반사 45% → 81% · 태산압정 체인당 3% → 2.5%·상한 30% → 15% · 무랄라 방어막 3/6/10% → 2/4/7% · 3단계 되갚기 문턱 최대 체력 3.5% → 1.5%(thornsThresholdTier3)) · 사신 백련 전투 시작 블록 2개
+export const BALANCE_VERSION = 204; // C.619 (GDD 8-5 v6.329 '진화체 밸런스 = AI 재량' 2차, provisional): '진화체 모양' 넓이 — 호로 무랄라 방어막 기울기 21.5 → 6 (+42% → +16%) · 사신 연우 3체인 ×4.4 → ×3.2·치명/치명 피해 기울기 반 (+24% → +19%)
+// 이전: BALANCE_VERSION = 202; // C.615 (GDD 8-7 v6.329 '진화체 밸런스 = AI 재량', 사용자 2026-12-02 — provisional): 흙 시간당 클리어 3칸 범위 안(토르투가 체인당 방어막 4.5% → 2.5%·3초·반사 45% → 81% · 태산압정 체인당 3% → 2.5%·상한 30% → 15% · 무랄라 방어막 3/6/10% → 2/4/7% · 3단계 되갚기 문턱 최대 체력 3.5% → 1.5%(thornsThresholdTier3)) · 사신 백련 전투 시작 블록 2개
 // 이전: BALANCE_VERSION = 201; // C.613 (GDD 4·13절 v6.329 사용자 "그거 왜 빈사치료 보상으로 줌? 주지 마"): tutorialRecover.cureFood { snack: 5 } 삭제 — 빈사 치료 보상 = 치료제·회복 물건만(cureReward 그대로). 첫 끼니 뒤 일반 먹이 rewardEach 3 그대로
 // 이전: BALANCE_VERSION = 200; // C.611 (GDD 6-17 v6.314 타일 소모품·특수 방 · 5-8 v6.317 튜토리얼 먹이 — provisional): maze.rooms 신설(특수 방 표 base · 가져간 타일 종류별 chance·grade) · maze.bossGoldScale 0.1 → 0.05(특수 방 보물·상인 몫이 늘어 분당 골드) · 튜토리얼 목표 '첫 튜토리얼 끝내기'·'첫 모험에서 돌아오기'·'첫 3체인' 보상 먹이 → 골드 51·34·34(data/tutorials/goals.json)
 // 이전: BALANCE_VERSION = 199; // C.610 (GDD 7절 v6.320 정정 '바라처럼 준비 → 타격 → 돌아옴' · 시작 블록 띵·띵·띵, 사용자 2026-12-02 — provisional): combat.motion.windupStretchMax 2(짧은 블록 동작의 준비 동작 최대 늘임 — 남는 시간은 타격 자세 멈춤, 엔진 타격 = 늘인 준비 동작 끝) · combat.startBlockGapSeconds 0.25(화면만 — 시작 블록이 하나씩 보이는 간격). 봇 전투·밸런스 수치 그대로(balance:check 회귀 가드 통과)
@@ -878,7 +879,7 @@ export const BALANCE = {
         },
         /** 사신 연우: 2체인 streak 번 연달아 → 물·귀 블록 made 개 + 장마 +1(최대 max), 장마 ≥1 이면 3체인 치명 +crit·치명 피해 +critDmg, 3체인 → 장마 −1. 체인 배율 c1/c2/c3. 만해 = 3체인이 안 줄임·최대 5 */
         't4:water:special': {
-          shinigami: { streak: 2, made: 3, max: 3, crit: 0.2, critDmg: 0.4, c1: 0.8, c2: 1.8, c3: 4.4, critGrow: 1, critDmgGrow: 2, release: { max: 5 } },
+          shinigami: { streak: 2, made: 3, max: 3, crit: 0.2, critDmg: 0.4, c1: 0.8, c2: 1.8, c3: 3.2, critGrow: 0.5, critDmgGrow: 1, release: { max: 5 } }, // C.619 3체인 ×4.4 → ×3.2 · 치명 기울기 1 → 0.5 · 치명 피해 2 → 1 (모양 넓이 +24% → +19%)
           /** 호로 니에블라 '물안개 잔상' (C.503): 체인 2 블록 치명 +crit2·체인 3 +crit3, 치명 블록 → 잔상(1체인) 바 끝. 레스렉시온 = 보너스 2배 */
           hollow: { crit2: 0.05, crit3: 0.1, critGrow: 5, release: { crit2: 0.1, crit3: 0.3, critGrow: 2 } },
         },
@@ -895,7 +896,7 @@ export const BALANCE = {
         't4:earth:special': {
           shinigami: { hardSeconds: 2, hardBonus: 0.6, hardShield: 0.12, ...EARTH_QUAKE, release: { hardSeconds: 1, hardBonus: 1.05, hardShield: 0.18 } }, // C.584 흙 강화: 굳음 ×1.4 → ×1.6 · 만해 ×1.7 → ×2.05 (+50%) + 지각 파열
           /** 호로 무랄라 (C.515): 블록 → 방어막 1·2·3체인 s1/s2/s3(shieldSeconds 초), 끝까지 남은 방어막 × endMult 피해 1번. 레스렉시온 = 3초·×3 */
-          hollow: { s1: 0.02, s2: 0.04, s3: 0.07, shieldSeconds: 2, endMult: 4.5, shieldGrow: 21.5, shieldCap: 1, ...EARTH_QUAKE, release: { shieldSeconds: 3, endMult: 9 } }, // C.528 shieldGrow 6 → 14 · C.584 남은 방어막 ×4 → ×6·레스렉시온 ×6 → ×9 + 지각 파열 · C.590(v6.284) ×6 → ×4.5
+          hollow: { s1: 0.02, s2: 0.04, s3: 0.07, shieldSeconds: 2, endMult: 4.5, shieldGrow: 6, shieldCap: 1, ...EARTH_QUAKE, release: { shieldSeconds: 3, endMult: 9 } }, // C.619 기울기 21.5 → 6 (모양 넓이 +42% → +16% — 다 키운 방어막이 넘침) · C.528 shieldGrow 6 → 14 · C.584 남은 방어막 ×4 → ×6·레스렉시온 ×6 → ×9 + 지각 파열 · C.590(v6.284) ×6 → ×4.5
         },
         /** 사신 공화(히든 허무형): 바 맨 앞 fixed 칸 허무 블록, 3체인 within 초 안 streak 번 → 허무 +1(C.517 표시 이름 공허 → 허무)(원정 유지, 최대 stackMax), 2개당 블록 처형선 +perTwo(최대 lineMax). 만해 = 기본 해방 강화만 */
         'h4:void': {
