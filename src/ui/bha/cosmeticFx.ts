@@ -10,7 +10,7 @@ export type CosmeticFxKind = 'enter' | 'evo' | 'absorb' | 'win';
 export const COSMETIC_FX_MS: Readonly<Record<CosmeticFxKind, number>> = { enter: 1000, evo: 3000, absorb: 900, win: 1400 };
 /** 모션 줄이기 때의 짧은 페이드 길이 */
 export const REDUCED_FX_MS = 320;
-/** 입자 수 (꽃잎·빛 흩어짐) */
+/** 입자 수 (꽃잎·빛 입자) */
 const PARTICLES: Readonly<Record<string, number>> = { petal: 14, light: 12 };
 
 const dataKey = (c: CosmeticFxKind): string => `cos${c[0]!.toUpperCase()}${c.slice(1)}`;

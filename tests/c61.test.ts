@@ -59,8 +59,8 @@ describe('2차 품목 표 (25-11)', () => {
 describe('종족 설정: 방 테마·말풍선 팩 이름과 문구', () => {
   it('두 종족의 표시 이름이 표와 같다', () => {
     const name = (f: typeof H, id: string) => cosmeticName(getCosmetic(id)!, f);
-    expect(['room-dusk', 'room-bloom', 'room-night', 'talk-a', 'talk-b'].map((i) => name(H, i))).toEqual(['모래 동굴', '뼈 정원', '달빛 사막', '굶주린 짐승', '냉정한 포식자']);
-    expect(['room-dusk', 'room-bloom', 'room-night', 'talk-a', 'talk-b'].map((i) => name(S, i))).toEqual(['다다미 방', '벚꽃 마당', '밤의 대원실', '열혈 신입', '무뚝뚝한 무사']);
+    expect(['room-dusk', 'room-bloom', 'room-night', 'talk-a', 'talk-b'].map((i) => name(H, i))).toEqual(['모래 동굴', '뼈 정원', '달빛 사막', '으르렁 말투', '차분한 말투']);
+    expect(['room-dusk', 'room-bloom', 'room-night', 'talk-a', 'talk-b'].map((i) => name(S, i))).toEqual(['다다미 방', '벚꽃 마당', '밤의 대원실', '씩씩한 말투', '무뚝뚝한 말투']);
     expect(cosmeticName(getCosmetic('aura-blue')!, H)).toBe('푸른 불꽃'); // 종족 이름이 없는 품목은 데이터 이름
   });
   it('영옥 탭 줄 이름이 그 종족의 이름이다', () => {
