@@ -2492,7 +2492,7 @@ BALANCE → 199(provisional `combat.motion.windupStretchMax` 2 · `combat.startB
 - **이렇게 이해했다**: '실제 플레이 비율'은 흡수 원정 봇을 새로 재지 않고 진화체 고유 능력 가드가 이미 '표준 빌드'로 쓰는 그 속성 특성 2개로 잡았다. 무투자 칸은 1개 그대로(블록만·노력치만 둘 다 무투자보다 +1개라 비교가 대칭).
 - **시험**: c523·c525(노력치만 칸 블록 2개·몰기 = 능력 데이터) · c525·c530(목표 미달 24칸) · c528(반석 통과·소로·브라사·무랄라 기울기) · c615(무랄라 다 키운 값).
 
-## C.626 — 실기기 계정 저장 에러 조사: 실제 SDK·실제 규칙 점검 · 오류 단계 표시 (GDD 16-4 v6.348, S-23, 코딩365)
+## C.626 — 실기기 계정 저장 에러 조사: 실제 SDK·실제 규칙 점검 · 오류 단계 표시 (GDD 16-4 v6.349, S-23, 코딩365)
 세이브 형식·BALANCE 그대로.
 - **원인(가장 유력)**: C.622 는 저장 꼴이 바뀌어(`users/{uid}` 목록 + `users/{uid}/slots/{n}`) 새 `firestore.rules` 를 콘솔에 다시 게시해야 하는데, 옛 규칙(C.615 까지 — users 칸 8개만 허용, slots 하위 문서 규칙 없음)이면 첫 올리기가 `permission-denied` 로 막힌다. 에뮬레이터에서 옛 규칙으로 재현: 게스트 로그인 → 첫 올리기 = `PERMISSION_DENIED … false for 'create' @ L11` → 상태 error(올리기 단계). 새 규칙에서는 아래 10개 흐름이 모두 통과.
 - **점검**(`scripts/cloud-emulator-check.ts`, Firebase 에뮬레이터 Auth + Firestore 위에서 실제 `cloudFirebase.ts`(SDK 13.2)·CloudSync·실제 규칙 파일): 게스트 첫 올리기 · 이메일 가입 ② · 빈 기기 ① · ③ 계속 · B 만들기 · ④ A → B · ⑤ B → 빈 C · 로그아웃 · 옛 꼴 문서(관리자 권한으로 넣은 users/{uid} 옛 칸) → 슬롯 1 로 받고 새 꼴로 덮어쓰기 — 10/10. Google 팝업은 에뮬레이터에서 못 써 이메일로 대신. 의심 지점 점검: (a) undefined 값 없음(실제 SDK 쓰기 통과) (b) 목록 slots = map 목록, 규칙 칸 이름 일치 (c) 옛 꼴 문서 읽기·덮기 통과(update 규칙은 새 값 칸만 본다) (d) devices 규칙·흐름 그대로(통과) (e) 옛 규칙 = 올리기 단계 permission-denied → 아래 문구.
