@@ -23,8 +23,8 @@ export interface GroundDef {
   /** 적 체력·공격 배율 (바퀴 강화에 곱한다) */
   strength: { hp: number; attack: number };
   food: GroundFoodTable;
-  /** 갈래 지도 규칙 덮어쓰기 (GDD 6-17 ⑤ 지역 데이터 — 층 수·확률 등, 없으면 balance provisional.branchMap 기본값) */
-  branchMap?: Record<string, unknown>;
+  /** 미로 모양 덮어쓰기 (GDD 6-17 ④ 던전마다 크기 — width·height·start·goal·goalKind·checkpointEvery, 없으면 balance provisional.maze 기본값, C.604) */
+  maze?: Record<string, unknown>;
 }
 
 const isPos = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
@@ -49,12 +49,12 @@ export function parseGround(r: unknown): GroundDef {
   const chance = (v: unknown) => typeof v === 'number' && v >= 0 && v <= 1;
   if (!chance(f.normalDropChance) || !chance(f.eliteExtraChance)) errors.push('food.*Chance: 0~1');
   if (!foodTableOk(f.normalTable) || !foodTableOk(f.eliteTable)) errors.push('food.*Table: { 먹이 종류: 양수 가중치 }');
-  if (g.branchMap !== undefined && (typeof g.branchMap !== 'object' || g.branchMap === null || Array.isArray(g.branchMap))) errors.push('branchMap: 객체');
+  if (g.maze !== undefined && (typeof g.maze !== 'object' || g.maze === null || Array.isArray(g.maze))) errors.push('maze: 객체');
   if (errors.length > 0) throw new Error(`사냥터 데이터 오류 (${String(g.id ?? '?')}): ${errors.join(', ')}`);
   return {
     id: g.id as string, unlockTierIndex: g.unlockTierIndex as number, elements: [...(g.elements as string[])], elementWeight: g.elementWeight as number,
     strength: { hp: st.hp as number, attack: st.attack as number }, food: f as unknown as GroundFoodTable,
-    ...(g.branchMap ? { branchMap: { ...(g.branchMap as Record<string, unknown>) } } : {}),
+    ...(g.maze ? { maze: { ...(g.maze as Record<string, unknown>) } } : {}),
   };
 }
 

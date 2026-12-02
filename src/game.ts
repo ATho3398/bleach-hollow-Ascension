@@ -5,7 +5,7 @@ import { BALANCE_VERSION } from './config/balance';
 import { BALANCE } from './config/balance';
 import { convertRetiredRareTraits, dropBasicBlockTraits, dropEnemyOnlyTraits, gainTrait, newBuild, type BuildState } from './engine/absorb';
 import { applyAbsenceTime, applyExpeditionEnd, passNestFrozen, CARE_ACTIONS, collapseNest, cureStatus, departCare, dieNest, doNestAction, feedFood, touchNest, newNest, passNestTime, respondCare, reviveEvLossOf, tickCareRequest, tickNestOnline, homeHpOf, homeHpCap, leaveSpa, setHomeHp, type SpaEnd, type TouchOutcome, type AbsenceReport, type CareAction, type CareOutcome, type CareStatus, type NestState } from './engine/nest';
-import { buildRunRecord, expeditionLeftAt, failExpedition, restoreExpedition, summarize, type AbandonReason, type ExpeditionSnapshot, type ExpeditionState, type RestoreResult, type StorySettlement } from './engine/expedition';
+import { abortExpedition, buildRunRecord, expeditionLeftAt, failExpedition, restoreExpedition, summarize, type AbandonReason, type ExpeditionSnapshot, type ExpeditionState, type RestoreResult, type StorySettlement } from './engine/expedition';
 export type { StorySettlement } from './engine/expedition';
 import { addEv, canEvolve, capTierOf, evCaps, cloneEvolution, currentStats, evTotal, evolve, newEvolution, nextStageSeed, playerElementsOf, addEvFree, recordEvolutionBondCare, recordEvolutionCancel, type EvolutionPending, recordEvolutionBreakthrough, recordEvolutionCollapsedReturn, recordEvolutionFaint, recordEvolutionHunterRun, recordEvolutionLongAbsence, stepsNeeded, zeroStats, cloneBasisBuild, TRANSCENDENT_BASIS, type CombatBasis, type CombatBasisBuild, type EvolutionState, type EvolveResult } from './engine/evolution';
 import { tryGetForm } from './data/evolution';
@@ -78,7 +78,8 @@ import { EV_ITEM_IDS, rollEvBook } from './engine/evItems';
 import { rollTileDraw, storeConsumable } from './shop';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 107; // C.600 (GDD 6-17 v6.294 자동 흡수 옵션, 사용자 2026-12-01): 트랙 칸 autoAbsorb(고른 속성·능력치) · 런 로그 흡수 기록 auto·autoOptions(선택). 106 → 107 변환 SAVE_MIGRATIONS[106](트랙마다 기본값 = 전부)
+export const SAVE_FORMAT_VERSION = 108; // C.604 (GDD 6-17 v6.311~ 사각 미로, 사용자 2026-12-01·02): 트랙 칸 mazeMemory(고정 던전 → 간 칸·체크포인트) · 원정 중간 저장 branch 새 모양(지금 칸 'x,y'·카드·던전·기억 칸) · 런 로그 map.cards·dungeon·checkpoint(선택). 107 → 108 변환 SAVE_MIGRATIONS[107](mazeMemory {} · 진행 중 옛 갈래 지도 원정 = 귀환 정산)
+// 이전: SAVE_FORMAT_VERSION = 107; // C.600 (GDD 6-17 v6.294 자동 흡수 옵션, 사용자 2026-12-01): 트랙 칸 autoAbsorb(고른 속성·능력치) · 런 로그 흡수 기록 auto·autoOptions(선택). 106 → 107 변환 SAVE_MIGRATIONS[106](트랙마다 기본값 = 전부)
 // 이전: SAVE_FORMAT_VERSION = 106; // C.597 (GDD 6-17 v6.305 갈래 지도 — 일반 모험 B형): 원정 중간 저장 branch(지도 시드·지금 칸·지나온 칸·자동·고른 타일·소모품 남은 횟수, 선택)·런 로그 원정 기록 map(시드·지나온 칸·자동·자동 고른 수·고른 타일, 선택)·끝 이유 map-clear. 105 → 106 변환 SAVE_MIGRATIONS[105](값 변환 없음 — 옛 바퀴 원정은 바퀴로 이어 감)
 // 이전: SAVE_FORMAT_VERSION = 105; // C.595 (GDD 9-1 v6.297 무기 부위 4개, 사용자 2026-12-01): 트랙 칸 weapon = { parts: 손잡이·코등이·칼날·각인 단계(0~10), engraves: 각인 칸(각인 부위 단계로 열림) } — 옛 { level, engraves } 대체 · 런 로그 weapon enhance part(선택). 104 → 105 변환 SAVE_MIGRATIONS[104](옛 강화 단계 → 칼날, 박힌 각인석 → 각인 부위 칸·각인 단계 = 그 칸을 여는 최소 단계, 넘친 각인석 = 가방)
 // 이전: SAVE_FORMAT_VERSION = 104; // C.583 (GDD 9-1 v6.269 무기 = 고유 무기, 사용자 2026-11-30): 트랙 칸 weapon(강화 단계·각인 칸)·슬롯 공유 shared.refineStones(제련석)·shared.engraves(각인석 개수)·런 로그 weapon·원정 중간 저장 engraveFinds(선택)·특수던전 기록 refine(선택). 값 규칙 — 장비 보관함에 무기 아이템 없음. 103 → 104 변환 SAVE_MIGRATIONS[103](옛 무기 아이템 = 판매가 골드, 무기 칸 비움, 트랙마다 새 무기)
@@ -194,6 +195,8 @@ export interface SaveData {
   weapon: WeaponState;
   /** 자동 흡수 옵션 (GDD 6-17 v6.294 ③, C.600 — 형식 105): 흡수할 속성·능력치. 트랙마다, 기본 = 전부 */
   autoAbsorb: AutoAbsorbOptions;
+  /** 고정 던전 기억 (GDD 6-17 ⑪·⑫, C.604 — 형식 108): 던전 id → 이미 간 칸('x,y', 지도에 보임)·체크포인트에서 귀환했으면 그 칸(다음에 거기서 이어 감). 무작위 던전은 안 남김 */
+  mazeMemory: Record<string, MazeMemory>;
   /** 스토리 진행 (GDD 25-4, 형식 22): 트랙(종족 id)마다 깬 화와 보상을 받은 장. 환생해도 남는다 */
   story: Record<string, StoryProgress>;
   /** 보스 도감 (GDD 25-3, 형식 22): 보스 id → 처치 수·첫 처치 시각. 세이브 하나에 하나(도감처럼 트랙 구분 없음) */
@@ -251,7 +254,32 @@ export interface MachineRecord {
 export type WearState = Partial<Record<WearCategory, string>>;
 
 /** 캐릭터 트랙 하나가 가진 것 (GDD 22-3): 키우기(진화·특성·등급·환생·원정·수련)는 각자. 나머지 SaveData 필드는 슬롯 공유 */
-export const TRACK_KEYS = ['factionId', 'transcendentId', 'nest', 'build', 'evolution', 'runLog', 'activeExpedition', 'lastScreen', 'rank', 'training', 'skin', 'rebirth', 'wear', 'difficulty', 'tower', 'weapon', 'autoAbsorb'] as const;
+export const TRACK_KEYS = ['factionId', 'transcendentId', 'nest', 'build', 'evolution', 'runLog', 'activeExpedition', 'lastScreen', 'rank', 'training', 'skin', 'rebirth', 'wear', 'difficulty', 'tower', 'weapon', 'autoAbsorb', 'mazeMemory'] as const;
+
+/** 고정 던전 하나의 기억 (GDD 6-17 ⑫·⑪) */
+export interface MazeMemory {
+  known: string[];
+  checkpoint: string | null;
+}
+
+/** 고정 던전 기억 정리: 'x,y' 칸 id 만, 체크포인트는 문자열 또는 null */
+export function sanitizeMazeMemory(v: unknown): Record<string, MazeMemory> {
+  const out: Record<string, MazeMemory> = {};
+  if (!isRec(v)) return out;
+  for (const [id, m] of Object.entries(v)) {
+    if (!isRec(m)) continue;
+    const known = Array.isArray(m.known) ? [...new Set(m.known.filter((x): x is string => typeof x === 'string' && /^\d+,\d+$/.test(x)))] : [];
+    out[id] = { known, checkpoint: typeof m.checkpoint === 'string' && /^\d+,\d+$/.test(m.checkpoint) ? m.checkpoint : null };
+  }
+  return out;
+}
+
+/** 고정 던전 기억 갱신 (귀환·패배 정산 때): 간 칸을 더하고, 체크포인트에서 귀환했으면 거기, 클리어·패배면 체크포인트 지움(처음부터) */
+export function rememberMaze(track: Pick<SaveData, 'mazeMemory'>, map: { dungeon?: string; visited: readonly string[]; checkpoint?: string } | undefined): void {
+  if (!map?.dungeon) return;
+  const cur = track.mazeMemory[map.dungeon] ?? { known: [], checkpoint: null };
+  track.mazeMemory[map.dungeon] = { known: [...new Set([...cur.known, ...map.visited])], checkpoint: map.checkpoint ?? null };
+}
 export type TrackKey = (typeof TRACK_KEYS)[number];
 export type TrackData = Pick<SaveData, TrackKey> & {
   /** 이 트랙에서 떠난 시각(ms): 돌아오면 그동안의 허기가 오른다 (GDD 24-1 과 같은 계산) */
@@ -946,7 +974,7 @@ export const battleItemUnlocked = (save: Pick<SaveData, 'shared'>): boolean => f
 export function newTrack(factionId: string, nowMs: number = Date.now(), seedSalt = 0): Omit<TrackData, 'parkedAt'> {
   return {
     factionId, transcendentId: null, nest: newNest(nowMs), build: newBuild(), evolution: { ...newEvolution(nextStageSeed((Math.floor(nowMs) + seedSalt) >>> 0, 0)), abilities: newAbilityLoadout() }, runLog: emptyRunLog(), activeExpedition: null,
-    lastScreen: 'room', rank: newRankState(), training: newTrainingState(), skin: null, rebirth: newRebirthState(), wear: defaultWear(), difficulty: { unlocked: 1, last: 1, streak: { star: 1, count: 0 } }, tower: { best: 0, tickets: newTickets() }, weapon: newWeaponState(), autoAbsorb: defaultAutoAbsorbOptions(),
+    lastScreen: 'room', rank: newRankState(), training: newTrainingState(), skin: null, rebirth: newRebirthState(), wear: defaultWear(), difficulty: { unlocked: 1, last: 1, streak: { star: 1, count: 0 } }, tower: { best: 0, tickets: newTickets() }, weapon: newWeaponState(), autoAbsorb: defaultAutoAbsorbOptions(), mazeMemory: {},
   };
 }
 
@@ -1364,6 +1392,7 @@ export function inheritTranscendentTrack(chars: readonly Pick<SaveData, TrackKey
     difficulty: { unlocked, last: Math.min(unlocked, tierStar), streak: { star: Math.min(unlocked, tierStar), count: 0 } },
     tower: { best: Math.max(...chars.map((t) => t.tower.best)), tickets: newTickets() },
     autoAbsorb: sanitizeAutoAbsorbOptions(base.autoAbsorb), // 자동 흡수 옵션 (C.600): 키웠던 캐릭터 것을 그대로
+    mazeMemory: {}, // 고정 던전 기억 (C.604): 초월자 트랙은 새로
     weapon: newWeaponState(), // 고유 무기 (C.583, 임시): 초월자 트랙은 새 무기로 시작 — 키웠던 캐릭터 트랙의 무기는 그 트랙에 그대로
   };
 }
@@ -1435,6 +1464,8 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
   const log = save.runLog;
   log.battles.push(...exp.battles);
   log.runs.push({ ...buildRunRecord(exp), gender: save.gender, ...(save.name ? { name: save.name } : {}) });
+  // 고정 던전 기억 (GDD 6-17 ⑫·⑪, C.604): 간 칸 · 체크포인트에서 귀환했으면 거기서 이어 감
+  rememberMaze(save, log.runs[log.runs.length - 1]!.map);
   // 적 도감 (GDD 200장 3·4): 치른 전투마다 만남 +1, 이겼으면 잡은 수 +1 (일반·강적·보스 모두). 처음 만난 곳 = 이 원정의 사냥터
   for (const b of exp.battles) noteEnemyBattle((save.enemyDex ??= {}), b.enemyId, b.won, whereGround(exp.groundId), nowMs);
   for (const a of exp.absorbRecords) noteEnemyAbsorb(save.enemyDex, a.enemyId, absorbModeOf(a), nowMs); // 흡수 종류별 횟수 (200장 9)
@@ -2881,7 +2912,47 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   105: () => undefined,
   // 106 → 107 (C.600, GDD 6-17 v6.294 자동 흡수 옵션): 트랙마다 autoAbsorb = 기본값(속성·능력치 전부 — 지금처럼 늘 '둘 다')
   106: (save) => forEachTrack(save, (t) => { (t as unknown as Record<string, unknown>).autoAbsorb = defaultAutoAbsorbOptions(); }),
+  // 107 → 108 (C.604, GDD 6-17 사각 미로): 트랙마다 mazeMemory = {} · 진행 중이던 옛 갈래 지도 원정(층·갈래 그래프, 지금 칸 null 또는 '층:줄')은 이어 갈 수 없어 귀환으로 정산
+  107: (save) => {
+    forEachTrack(save, (t) => {
+      (t as unknown as Record<string, unknown>).mazeMemory = {};
+    });
+    settleOldBranchExpedition(save);
+  },
 };
+
+/** 형식 107 → 108 (C.604, GDD 6-17 사각 미로): 진행 중이던 옛 갈래 지도 원정(지금 칸 null·'층:줄')은 새 미로로 이어 갈 수 없다 —
+ *  지금 트랙은 걷기 중 귀환과 같이 정산(얻은 것 지킴, 진화 연출은 방에서), 다른 트랙에 남은 것은 정산할 수 없어 지운다(드묾). 이렇게 이해했다(마스터AT '끝내고 귀환 처리') */
+export function settleOldBranchExpedition(save: SaveData): void {
+  const old = (raw: unknown): boolean => {
+    if (!isRec(raw) || !isRec(raw.exp) || !isRec(raw.exp.branch)) return false;
+    const at = raw.exp.branch.at;
+    return !(typeof at === 'string' && /^\d+,\d+$/.test(at));
+  };
+  for (const t of Array.isArray(save.otherTracks) ? save.otherTracks : []) if (old(t.activeExpedition)) t.activeExpedition = null;
+  const raw = save.activeExpedition as unknown;
+  if (!old(raw)) return;
+  delete ((raw as Record<string, Record<string, unknown>>).exp)!.branch;
+  const r = restoreExpedition(raw);
+  if (!r.ok) {
+    save.activeExpedition = null;
+    return;
+  }
+  const exp = r.exp;
+  if (exp.phase !== 'ended') {
+    restoreBattleEntry(save, exp);
+    exp.phase = 'moving';
+    exp.pending = null;
+    exp.absorbOffer = null;
+    exp.eventPending = null;
+    if (exp.tutorial) {
+      save.activeExpedition = null;
+      return;
+    }
+    abortExpedition(exp);
+  }
+  recordExpedition(save, exp, Date.now(), { holdEvolution: true });
+}
 
 /** 형식 104 → 105 (C.595, GDD 9-1 v6.297 ④): 트랙마다 옛 무기(강화 단계 하나 + 각인 칸)를 부위 4개로 — 옛 강화 단계 = 칼날 단계, 박혀 있던 각인석 = 각인 부위 칸(앞부터),
  *  각인 부위 단계 = 박힌 수만큼 칸을 여는 최소 단계(+1·+5·+10), 칸보다 많으면 남는 각인석은 가방(shared.engraves). 손잡이·코등이 0. 이미 새 모양이면 그대로 */
@@ -3745,6 +3816,7 @@ function sanitizeTrackFields(t: Pick<SaveData, TrackKey>, owned: readonly string
   t.tower = sanitizeTower(t.tower);
   t.weapon = sanitizeWeapon(t.weapon); // 고유 무기 (C.583, 형식 104)
   t.autoAbsorb = sanitizeAutoAbsorbOptions(t.autoAbsorb); // 자동 흡수 옵션 (C.600, 형식 107)
+  t.mazeMemory = sanitizeMazeMemory(t.mazeMemory); // 고정 던전 기억 (C.604, 형식 108)
   t.runLog.weapon = Array.isArray(t.runLog.weapon) ? t.runLog.weapon : [];
   t.runLog.towerBattles = Array.isArray(t.runLog.towerBattles) ? t.runLog.towerBattles : [];
   t.wear = sanitizeWear(t.wear, owned);

@@ -1041,47 +1041,30 @@ export const BALANCE = {
       /** 점검 도구(analysis.ts, npm run balance)의 무작위 분포 샘플 */
       analysis: { samples: 6000, seed: 20261020 }, // C.136: 4000 → 6000 (막기·회복 속성 특성 삭제로 무작위 장착 표본이 바뀌어 드문 h4:fusion:fire+thunder 가 4000 표본에 안 뽑힘 — 점검 도구 표본 수)
     },
-    // ── 갈래 지도 (GDD 6-17 v6.294, 사용자 2026-12-01 "길은, 모험 진행방향에 맞게, 우에서 좌로 가도록 맵도 디자인해" — 마스터 추천안 provisional) ──
-    // 생성 규칙 기본값. 사냥터마다 grounds.json 의 branchMap 칸으로 덮어쓸 수 있다(지역 데이터 — 엔진은 사냥터 id 로 분기하지 않음)
-    branchMap: {
-      /** 층 수(보스 앞까지) · 격자 줄 수 · 출발→보스 길 수 */
-      floors: 10,
-      rows: 7,
-      paths: 6,
-      /** 한 층 칸 수 범위 (겹친 칸을 합친 뒤) */
-      perFloor: [2, 4] as [number, number],
-      /** 칸 종류 확률(%) — 고정 층 밖 */
-      weights: { battle: 45, event: 22, elite: 12, rest: 12, treasure: 9 } as Record<string, number>,
-      /** 강적·휴식이 나올 수 있는 첫 층 */
-      eliteRestFrom: 4,
-      /** 고정 층: 1층 = 전투 · 5층 = 보물 · 보스 바로 앞 층(= floors) = 휴식. 키 'last' = floors */
-      fixed: { '1': 'battle', '5': 'treasure', last: 'rest' } as Record<string, string>,
-      /** 출발 → 보스 어느 길이든 전투 칸 수 범위 (검사) */
-      battlesPerPath: [2, 7] as [number, number],
-      /** 검사 실패면 시드 +1 로 다시 — 이만큼 넘게 실패하면 오류 */
-      maxAttempts: 500,
-      /** 모험 연결 (C.593): 칸 하나 = 걸음 n(진화 걸음·배고픔·시간 — 옛 바퀴 12칸 × 2~4바퀴 ≈ 지도 11칸 × 3) · 출발 전 고르는 타일 최대 · 소모품 한 판 횟수(휴식 칸 +1, 최대 같음) */
-      stepsPerNode: 3,
-      picksMax: 5,
-      itemCharges: 3,
-      /** 지도 세기 (C.597 3단계 봇 측정): 지도 보스(사냥터 장 보스) 체력·공격 배율 — 장 보스는 스토리에서 다음 단계 몸이 잡는 세기라 그대로면 권장 ★ 몸이 0% ·
-       *  휴식 칸 추가 체력 회복(최대 체력 비율, 바퀴 휴식 회복 위에 더함 — 지도엔 바퀴 사이 둥지가 없다) */
-      bossScale: 0.6,
-      restHeal: 0.35,
-    },
-    /** 사각 미로 (GDD 6-17 v6.311·v6.312 갈래 지도 개편 — 마스터안 provisional, C.604): 기본 크기(너비·높이 — 사냥터·던전 데이터가 덮어씀, 크기 제한 없음) ·
+    /** 사각 미로 (GDD 6-17 v6.311·v6.312 갈래 지도 개편 — 옛 provisional.branchMap(C.592~C.597) 대체 — 마스터안 provisional, C.604): 기본 크기(너비·높이 — 사냥터·던전 데이터가 덮어씀, 크기 제한 없음) ·
      *  빈 길 칸이 내용 칸이 될 확률(3~4칸에 하나) · 내용 확률 · 강적·휴식은 출발에서 n걸음부터 · 곁길 시도(칸 수 × 비율)·곁길 최대 길이 · 큰 길 목적지 쏠림 ·
      *  어느 길이든 강적·휴식 ≥ 1 · 시드 재시도 상한 */
     maze: {
-      size: [9, 6] as readonly [number, number],
-      contentChance: 0.3,
-      weights: { battle: 50, event: 18, elite: 10, rest: 10, treasure: 12 } as Readonly<Record<'battle' | 'elite' | 'event' | 'rest' | 'treasure', number>>,
+      size: [16, 10] as readonly [number, number],
+      contentChance: 0.35,
+      weights: { battle: 62, event: 12, elite: 8, rest: 14, treasure: 4 } as Readonly<Record<'battle' | 'elite' | 'event' | 'rest' | 'treasure', number>>,
       eliteRestFrom: 4,
       branchesPerCell: 0.12,
       branchMaxLen: 7,
       goalBias: 0.2,
       minPerPath: { elite: 1, rest: 1 } as Readonly<Partial<Record<'battle' | 'elite' | 'event' | 'rest' | 'treasure', number>>>,
       maxAttempts: 300,
+      /** 이 칸 수(너비×높이)보다 작은 던전은 '어느 길이든 강적·휴식' 규칙을 뺀다 (1×2 일렬 같은 이벤트·스토리 던전) */
+      minPerPathFromCells: 12,
+      /** 모험 연결 (C.604 2단계 — 옛 branchMap 값 이어받음): 출발 전 고르는 타일 최대 · 소모품 한 판 횟수(휴식 칸 +1, 최대 같음) ·
+       *  목적지 보스 = 장 보스 체력·공격 배율 · 휴식 칸 체력 추가 회복(바퀴 사이 둥지 몫) */
+      picksMax: 5,
+      itemCharges: 3,
+      bossScale: 0.6,
+      restHeal: 0.5,
+      /** 목적지 보스 보상 (판마다 늘 있음 — 바퀴 원정 자유 보스는 드묾): 골드 × 이 값 · 희귀 먹이 확률 (분당 보상을 바퀴 원정과 비슷하게) */
+      bossGoldScale: 0.1,
+      bossFoodChance: 0.3,
     },
     // ── 원정 루프(P2) 임시값. 기획서 2-1·6·7장에 수치가 없는 것 ──
     expedition: {
