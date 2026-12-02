@@ -148,7 +148,8 @@ function listOf(save: SaveData, faction: FactionConfig): HTMLElement {
   if (y.laps > 0) {
     const got = rewardItemsOf(faction, save, idleRewardSpecs(y));
     if (got.length) box.prepend(rewardGrid(got));
-    for (const line of idleTextLines(y)) ul.append(el('li', '', line));
+    const rest = idleTextLines(y);
+    if (rest.length) ul.append(el('li', '', rest.join(' · '))); // 글 줄은 한 줄로 묶는다 (C.635 — 창 높이)
   }
   else if (p.activeHours > 1e-6) ul.append(el('li', 'bha-small', '아직 한 바퀴를 다 돌지 못했다. 조금 더 쌓이면 받는다.'));
   // 시간 줄은 뺐다 (GDD 193장 17: 창 제목·진행 막대 시간 하나만). 덜 돈 까닭만 한 줄, 시간 없이

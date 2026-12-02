@@ -317,6 +317,8 @@
   font-family: var(--bha-font-display); font-weight: 800; font-size: var(--bha-fs-lg); line-height: 1.2; text-align: left; text-wrap: pretty;
 }
 .bha-modal:where(:not(.bha-root *, .bha-win)) > :not(.bha-modal__title):not(.bha-modal__actions) { flex: none; margin: var(--bha-sp-4) var(--bha-sp-5) 0; }
+/* 확인 창 안 내용 칸 (C.635 — 바둑판 + 글 줄로 창이 넘치면 [닫기][받기]가 창 밖으로 잘리던 것): 내용 칸만 줄어들며 스크롤, 제목·버튼 줄은 늘 보인다 */
+.bha-modal > .bha-modal__content:not(.bha-modal__title) { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .bha-modal__body:where(:not(.bha-root *)) { font-size: var(--bha-fs-sm); color: var(--bha-text-2); text-align: left; line-height: 1.5; }
 /* 입력해야 열리는 확인 칸 (GDD 241-A 4 슬롯 삭제) — 토큰만 */
 .bha-modal__input { min-height: var(--bha-touch); padding: 0 var(--bha-sp-4); border: 0; border-radius: var(--bha-r-md); background: var(--bha-bg-0); box-shadow: inset 0 0 0 1px var(--bha-line-2); color: var(--bha-text-1); font: inherit; font-size: var(--bha-fs-md); }

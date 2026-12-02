@@ -41,7 +41,10 @@ export function confirmDialog(o: ConfirmOptions): () => void {
   const modal = el('div', 'bha-modal');
   modal.append(el('h2', 'bha-modal__title', o.title));
   if (o.body) modal.append(el('p', 'bha-modal__body', o.body));
-  if (o.content) modal.append(o.content);
+  if (o.content) {
+    o.content.classList.add('bha-modal__content'); // 창 높이가 넘치면 이 칸만 스크롤 — 버튼 줄은 늘 보인다 (C.635)
+    modal.append(o.content);
+  }
   let typed: HTMLInputElement | null = null;
   if (o.typeToConfirm) {
     const ttc = o.typeToConfirm;

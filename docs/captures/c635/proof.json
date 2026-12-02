@@ -1,0 +1,28 @@
+{
+  "shots": [
+    "01-idle-panel.png",
+    "02-abort-card-many.png",
+    "03-tile-draw.png"
+  ],
+  "errors": [],
+  "checks": {
+    "fit": {
+      "idle": {
+        "actionsInside": true,
+        "actionsOnScreen": true,
+        "modalH": 286,
+        "scrolls": false
+      },
+      "abort": {
+        "actionsInside": true,
+        "actionsOnScreen": true,
+        "modalH": 312,
+        "scrolls": false
+      },
+      "tileDraw": {
+        "actionsInside": true,
+        "actionsOnScreen": true
+      }
+    }
+  }
+}

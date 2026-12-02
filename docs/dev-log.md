@@ -2633,3 +2633,12 @@ BALANCE → 199(provisional `combat.motion.windupStretchMax` 2 · `combat.startB
 - 수치·세이브 형식 변경 없음.
 - **시험**: 새 `tests/c634.test.ts` 6건. 옛 시험 3곳(c354 승리 칩, c238 수련 evText, c632 말풍선 층)을 새 줄 기준으로 고쳤다.
 - 캡처 `docs/captures/c634/`(1배, `scripts/c634-proof.cjs`): 01 타일 뽑기 칸 + 창 안 말풍선 · 02 튜토리얼 목표 상세 보상 칸.
+
+## C.635 — 확인 창 넘침 고침: 바둑판이 든 창의 버튼 줄이 늘 보이게 (GDD 6-12 v6.350 → v6.359, S-23, 코딩364)
+- 마스터(C.633 캡처 04): 대기 보상 창 아래 [닫기][받기]가 창 밖으로 잘려 보인다(바둑판 + 글 줄 4개로 창 높이가 넘침). 다른 확인 창 안 바둑판(귀환 카드·타일 뽑기)도 점검.
+- 원인: 확인 창(.bha-modal)은 세로 flex + `overflow: hidden` 인데, 내용 칸이 `flex: none` 이라 줄어들지 않아 버튼 줄이 창 밖으로 밀렸다.
+- 고침:
+  - `confirmDialog` 의 내용 칸(content)에 `bha-modal__content` → CSS `flex: 0 1 auto; min-height: 0; overflow-y: auto` — 창이 넘치면 내용 칸만 스크롤하고, 제목·버튼 줄(`flex: none`)은 늘 보인다. 모든 확인 창에 같은 규칙이다.
+  - 대기 보상 글 줄(진화 걸음·노력치·장비·자동 모험)은 한 줄로 묶었다.
+- 점검(`scripts/c635-proof.cjs` checks.fit — 버튼 줄이 창 안·화면 안인지 잰다): 대기 보상 창 · 도중 귀환 카드(칸 많음 — 바둑판 칸 안 스크롤) · 타일 뽑기 모두 버튼 줄이 창 안이다.
+- 시험: 새 `tests/c635.test.ts` 2건. 캡처 `docs/captures/c635/`(1배): 01 대기 보상 창 · 02 도중 귀환 카드(칸 많음) · 03 타일 뽑기.
