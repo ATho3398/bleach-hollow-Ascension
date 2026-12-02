@@ -17,7 +17,7 @@ import { applyEvolutionToParams, baseStatsOf, formDisplayName, isFailLine, playe
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
 import { TITLES, titleName } from '../data/titles';
 import { EVOLVE_HINT, type GrowthInput } from './bha/growthLogic';
-import { abortExpedition, autoAbsorb, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, canAbortBattle, createExpedition, rerollAbsorb, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, storyEpisodeOf, summarize, takeStoryCue, ticketDropOf, type ExpeditionState } from '../engine/expedition';
+import { abortExpedition, hpShownOf, autoAbsorb, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, canAbortBattle, createExpedition, rerollAbsorb, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, storyEpisodeOf, summarize, takeStoryCue, ticketDropOf, type ExpeditionState } from '../engine/expedition';
 import { getEpisode, type StoryLine } from '../data/story';
 import { chapterLabel, storyView, type DepartTab } from './storyView';
 import { towerResultView, towerView } from './towerView';
@@ -2390,6 +2390,7 @@ export function startApp(host: HTMLElement): void {
           },
           status: () => lapItemLine(sv, exp),
           hp: () => hpFractionOf(exp),
+          hpCap: () => hpShownOf(exp).cap, // 빈사 = 지금 / 원래 최대 (GDD 3절 v6.320, C.610)
           use: (id) => {
             const r = useSlotItemOnWalk(sv, exp, id);
             if (r.ok) saveProgress(exp);

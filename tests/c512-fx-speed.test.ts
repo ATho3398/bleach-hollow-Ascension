@@ -63,16 +63,17 @@ describe('엔진: 블록 타격 지연 = 몸 몫 ÷ max(1, 배율)만 (C.551 —
     p.hitDelay = { ...p.hitDelay, blockBy: { 'family-a:1': delay } };
     return p;
   };
-  it('느린 몸(실제 0.4초 → 기준 1.2초, 배율 1/3) = ÷ 1/3(늘어난 타격) · 빠른 몸(2.4초, 배율 2) = ÷ 2 (C.603 — 옛 느린 몸 1배)', () => {
+  it('느린 몸(실제 0.4초 → 기준 1.2초) = 1배 + 준비 동작에 더한 시간(C.610 — 옛 C.603 ÷ 1/3) · 빠른 몸(2.4초, 배율 2) = ÷ 2', () => {
     // C.552 (GDD 7절 v6.226): 기본 기준 길이 1.2초(체인 무관) — 옛 0.8초 기준이라 빠른 몸 1.6초였음
-    for (const total of [0.4, 2.4]) {
-      const p = params(total, 0.5);
-      const m = blockMotionOf(p, 'family-a:1', 1)!;
-      expect(m.rate).toBeCloseTo(total / 1.2, 9);
-      // 옛 C.512 기대값: 0.2 ÷ max(1, 배율) + 0.3(이펙트 몫 blockFxBy)
-      expect(blockHitDelayOf(p, 'family-a:1', 1)).toBeCloseTo(0.5 / m.rate, 9); // C.603 (옛 ÷ max(1, 배율))
-    }
-    expect(blockHitDelayOf(params(0.4, 0.3), 'family-a:1', 1)).toBeCloseTo(0.3 / (0.4 / 1.2), 9); // C.603 꽉 채움 (옛 C.519 하한 1배 = 0.3)
+    // C.610 (GDD 7절 v6.320): 긴 몸 = ÷ 배율 · 짧은 몸 = 1배 + 준비 동작에 더한 시간(타격 0.2 → 최대 2배 = +0.2). 옛 C.603: 짧은 몸도 ÷ 배율(늘임)
+    const fast = params(2.4, 0.5);
+    expect(blockMotionOf(fast, 'family-a:1', 1)!.rate).toBeCloseTo(2, 9);
+    expect(blockHitDelayOf(fast, 'family-a:1', 1)).toBeCloseTo(0.5 / 2, 9);
+    const slow = params(0.4, 0.5);
+    expect(blockMotionOf(slow, 'family-a:1', 1)!.rate).toBe(1);
+    expect(blockHitDelayOf(slow, 'family-a:1', 1)).toBeCloseTo(0.5 + 0.2, 9);
+    // 옛 C.512 기대값: 0.2 ÷ max(1, 배율) + 0.3(이펙트 몫 blockFxBy) · 옛 C.519 하한 1배 = 0.3 · 옛 C.603 0.3 ÷ (0.4 / 1.2)
+    expect(blockHitDelayOf(params(0.4, 0.3), 'family-a:1', 1)).toBeCloseTo(0.3 + 0.2, 9);
     expect(blockHitDelayOf(params(2.4, 0.3), 'family-a:1', 1)).toBeCloseTo(0.3 / 2, 9);
   });
   it('엔진 타격 지연 표에 이펙트 몫 칸이 없다', () => {
@@ -104,8 +105,8 @@ describe('화면 → 엔진 표: hitDelaysOf = 몸동작 타격 프레임 (C.551
       expect(t.blockBy![key]).toBeCloseTo(Math.round(r.hitMs) / 1000, 9);
       const p = defaultCombatParams();
       p.hitDelay = t;
-      p.motion = { ...p.motion!, blockBy: { [key]: { total: 0.3, hit: 0.1 } } }; // 짧은 몸 → 배율 < 1 → 1배
-      expect(blockHitDelayOf(p, key, c)).toBeCloseTo(t.blockBy![key]!, 9);
+      p.motion = { ...p.motion!, blockBy: { [key]: { total: 0.3, hit: 0.1 } } }; // 짧은 몸 → 1배 + 준비 동작 늘임(타격 0.1 → 2배 = +0.1, C.610)
+      expect(blockHitDelayOf(p, key, c)).toBeCloseTo(t.blockBy![key]! + 0.1, 9);
       p.motion = { ...p.motion!, blockBy: { [key]: { total: 3, hit: 1 } } }; // 긴 몸 → 배율 > 1 → ÷ 배율
       expect(blockHitDelayOf(p, key, c)).toBeCloseTo(t.blockBy![key]! / blockMotionOf(p, key, c)!.rate, 9);
     }
