@@ -1,0 +1,35 @@
+{
+  "shots": [
+    "01-discard-warning.png",
+    "02-slots-after-account.png",
+    "03-settings-login-row.png"
+  ],
+  "errors": [],
+  "checks": {
+    "gate": true,
+    "discard": {
+      "body": "이 계정에는 이미 저장된 진행이 있다. 이 기기의 진행은 저장되지 않고 사라진다. 계속할까?",
+      "buttons": [
+        "취소",
+        "계속"
+      ],
+      "focused": "취소"
+    },
+    "storage": {
+      "owner": "{\"uid\":\"fake-uid\",\"anonymous\":false}",
+      "s1": true,
+      "s2": false,
+      "s3": true
+    },
+    "slots": [
+      "슬롯 1평대원마지막 플레이 11/14 22:13",
+      "슬롯 2비어 있음",
+      "슬롯 3바스트로데마지막 플레이 11/14 22:21"
+    ],
+    "row": {
+      "login": "로그아웃",
+      "second": "계정 바꾸기",
+      "hint": "테스트 사용자 계정으로 로그인했다. 계정 저장 11/14 22:23."
+    }
+  }
+}
