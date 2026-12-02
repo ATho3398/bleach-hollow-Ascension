@@ -2561,3 +2561,31 @@ BALANCE → 199(provisional `combat.motion.windupStretchMax` 2 · `combat.startB
 - **실제 규칙 점검**(`npm run cloud:emulator-check`, 에뮬레이터 안에서): 새 규칙 13/13(C.626 10개 + 게스트 provider=guest · 이메일 provider=email·주소 · probeRules=current), 옛 규칙 2/2(올리기 permission-denied · probeRules=outdated). 실행 = `firebase emulators:exec --only auth,firestore "npm run cloud:emulator-check"`(옛 규칙은 `CHECK_EXPECT=old`) — 자바 필요, CI 밖.
 - 가짜 클라우드: 사용자에 provider, fail=permission-denied 면 probeRules=outdated.
 - 시험: `tests/c630.test.ts`(providerOf·계정 한 줄·로그인 줄·기억·규칙 판 문구 3종·올리기 거부 → 규칙 판 기록 3종), c383 기대값. 캡처 `docs/captures/c630/`(1배, 가짜 클라우드) 01 로그인 줄(계정 + 옛 판 문구) · 02 로그아웃 확인 창(계정).
+
+## C.631 — 공용 '획득 보상' 바둑판 1차: 보물 상자 · 모험 결산 · 특수던전 · 탑 (GDD 6-12 v6.350 → v6.355, S-23, 코딩364)
+- 사용자 12-02: "그리고 보상창이든 모험 완료창이든, 이것처럼, 내가 얻은 템들 쫙 볼 수 있게 해. 택스트말고" + 레퍼런스(다른 픽셀 RPG 'STAGE CLEAR!' 화면).
+  - 레퍼런스: '획득 보상' 제목 + 한 줄 4칸 어두운 정사각 칸(그림 + 아래 개수, 좋은 등급 테두리), 칸 누르면 옆 상세 말풍선, 밖 누르면 닫힘.
+- **컴포넌트** `src/ui/bha/rewardGrid.ts` + `rewards.css`(bha 토큰만):
+  - 칸 = 그림 + 개수(천 단위 쉼표). 장비는 개수 대신 등급 색 테두리(가방 카드와 같은 토큰 heal·seal·rare).
+  - 칸이 하나씩 튀어나오고, 많으면 칸 안에서 스크롤. 칸 = 버튼이라 기기 커서 ✓로도 연다.
+  - 말풍선 = 큰 그림·이름·종류 / '효과' 줄 / 보유 수.
+    - 앱 덮개 층(overlayHost)에 붙여 스크롤 칸 안 바둑판이어도 잘리지 않는다. 자리는 칸의 화면 위치를 화면 배율로 나눠 잡는다(순수 함수 `tipPlacement` — 오른쪽 자리가 없으면 왼쪽).
+    - 다시 누름·밖 누름·화면 바뀜 = 닫힘.
+- **칸 데이터** `src/ui/rewardItems.ts`:
+  - `RewardSpec`(골드·영옥·제련석·수련권·먹이·가방 물건·붕옥 재료·타일·장비·펫·각인석) → `rewardItemsOf`.
+  - 글·아이콘은 가방 상세와 같다(inventoryOf·cardDetailOf·bagIconId·gearArt·petArtSrc·sortieArt). save 가 있으면 보유 수.
+  - 같은 종류는 합친다(`mergeRewardSpecs`).
+- **적용**:
+  - ① 보물 상자 결과(C.629 lootGrid + 가방 상세 창 → 이 바둑판 + 말풍선. lootGrid 는 가방 아이콘 함수 `bagIconId` 만 남김, lcdScreens `openLootDetail` 삭제).
+  - ② 모험 결산(resultView): 모험 요약 맨 위 '획득 보상'(`expeditionRewardSpecs` — 지킨 골드·먹이·막힘 방지 간식·지킨 타일·영구 타일·지고 와도 받는 장비·펫·수련권·출정품·각인석).
+    - 옛 골드·먹이·지킨 타일·영구 타일 글 줄을 걷어냈다. 잃은 것(골드·먹이·타일)만 '잃은 것' 글 한 줄, 얻은/잃은 블록·임시 타일·영구 타일 꽝은 글 그대로(물건이 아님).
+    - 장비·펫·수련권은 결산에 처음 보인다(전에는 알림만).
+  - ③ 특수던전 결과(요일·보스전·토벌전 — `specialRewardSpecs`): 옛 '보상' 글 한 줄 → 바둑판. 장비가 가득이라 바로 판 골드는 그 칸 말풍선 한 줄. 연습·패배는 글 그대로.
+  - ④ 탑 결과(`towerRewardSpecs` — 층 정의가 아니라 실제로 받은 것): 옛 '첫 클리어 보상'·'수련권 +1' 글 → 바둑판. 칭호는 물건이 아니라 '칭호' 글 한 줄.
+- **이렇게 이해했다**:
+  - ① 두 패치로 나눴다 — 이번 1차 = 컴포넌트 + 큰 결과 창 넷. 2차 = 도중 귀환 카드·모험 실패 카드(abortSummaryLine) · 대기 보상(idleView) · 환생(rebirthView 영옥) · 붕옥 합체(fusionView) · 전투 승리 칩(수련권) · 목표 보상(tutorialGoalsView — 받기 전 미리보기 글) · 수련 결과(trainingView — 수련치·노력치) · 바퀴 끝 창 한 줄(lapGainLine).
+  - ② 노란 알림(토스트)은 그대로 뒀다. 우편·선물 화면은 아직 없다.
+  - ③ 수치·세이브 형식 변경 없음.
+- **시험**: 새 `tests/c631.test.ts` 9건 — 개수 쉼표 · 말풍선 자리 · 합치기 · 결산/특수/탑 칸 목록 · 덮개 층·닫힘·버튼 · 네 화면 연결과 옛 글 줄 삭제 · 토큰만.
+  - 옛 시험 3곳을 새 줄 기준으로 고쳤다(c629 바둑판·상세, c354 탑 수련권, c558 결산 호출).
+- 캡처 `docs/captures/c631/`(1배, `scripts/c631-proof.cjs`): 01 모험 결산 바둑판 · 02 칸 눌러 말풍선(영웅 방어구 — 등급 테두리) · 03 보물 상자 바둑판 + 말풍선 · 04 특수던전(요일던전 ★3) 결과 바둑판.
