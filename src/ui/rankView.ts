@@ -143,7 +143,7 @@ export function rankResultView(root: HTMLElement, faction: FactionConfig, holder
   if (won) playCosmeticFx('win', app); // 승리 연출 꾸밈 (GDD 25-11): 등급 획득
 }
 
-/** 아란칼화 / 참백도 구상화 결과 (GDD 126장 3, C.220 — 지금은 보스전 임시): 머리글 + 결과 줄 + [수련장으로] */
+/** 아란칼화 / 만해 구상화 결과 (GDD 126장 3, C.220 — 지금은 보스전 임시): 머리글 + 결과 줄 + [수련장으로] */
 export function ascensionResultView(root: HTMLElement, faction: FactionConfig, won: boolean, lines: readonly string[], h: RankResultHandlers, formId: string | null = null, art?: ArtUrls): void {
   const labels = battleLabels(faction);
   const head = el('header', `bha-result bha-result--${won ? 'win' : 'lose'}`);
@@ -151,7 +151,7 @@ export function ascensionResultView(root: HTMLElement, faction: FactionConfig, w
   mark.append(icon(won ? 'i-flag-win' : 'i-broken'));
   head.append(mark, el('span', 'bha-label', `${faction.ascension.name} · ${faction.ascension.foe}`), el('h1', 'bha-result__title', won ? '승리' : labels.defeatState));
   const body = panel({});
-  // 깬 뒤 모습 (GDD 246장 1): 진화 결과 창과 같은 그림 칸 — 아란칼화(호로) = 아란칼 모델(성별 -f), 참백도 구상화(사신) = 지금 모델
+  // 깬 뒤 모습 (GDD 246장 1): 진화 결과 창과 같은 그림 칸 — 아란칼화(호로) = 아란칼 모델(성별 -f), 만해 구상화(사신) = 지금 모델
   if (won && art && (art.src || art.frames?.length || art.rig)) {
     const fig = el('div', 'bha-evolve__fig bha-evolve__fig--result');
     fig.dataset.evolveFig = '';

@@ -529,12 +529,12 @@ export interface MotionParams {
   block: MotionSpec;
   blockBy?: Record<string, MotionSpec>;
   /** 블록 모션 기준 길이 (GDD 7절 v6.106 '같은 진화 단계 = 블록 모션 길이 통일', C.476 → v6.226 진화 단계별, C.552): 줄 = [1체인, 2체인, 3체인] 초(값이 하나면 체인 무관).
-   *  ascended(아란칼화/참백도 구상화를 깬 몸) → byTier[진화 단계(tierIndex)] → default 순으로 고른다.
+   *  ascended(아란칼화/만해 구상화를 깬 몸) → byTier[진화 단계(tierIndex)] → default 순으로 고른다.
    *  있으면 블록 몸동작(위 표의 실제 동작 길이)을 이 길이로 늘이거나 줄인다 — 타격 시각은 같은 배율. 없으면 실제 동작 길이 그대로(옛 동작) */
   blockLength?: { default: readonly number[]; byTier?: Readonly<Record<string, readonly number[]>>; ascended?: readonly number[] };
   /** 이 몸의 진화 단계 (blockLength.byTier 키 — applyEvolutionToParams 가 넣는다) */
   tier?: number;
-  /** 이 몸이 아란칼화/참백도 구상화를 깼다 (blockLength.ascended — applyEvolutionToParams 가 넣는다, C.552) */
+  /** 이 몸이 아란칼화/만해 구상화를 깼다 (blockLength.ascended — applyEvolutionToParams 가 넣는다, C.552) */
   ascended?: boolean;
 }
 

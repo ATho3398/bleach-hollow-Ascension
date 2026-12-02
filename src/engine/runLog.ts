@@ -292,7 +292,7 @@ export interface RankChangeRecord {
 }
 
 /** 등급전 1회 기록 (GDD 21장, 세이브 형식 15): 이기든 지든 남긴다. 히든 등급·태그·해방 조건이 나중에 읽는다 */
-/** 아란칼화 / 참백도 구상화 도전 한 판 (C.220): 보스 id·★·승패·그때 진화체 */
+/** 아란칼화 / 만해 구상화 도전 한 판 (C.220): 보스 id·★·승패·그때 진화체 */
 export interface AscensionRecord {
   at: number;
   factionId: string;
@@ -558,7 +558,7 @@ export interface RunLog {
   trainingTickets: TrainingTicketRecord[];
   /** 전투 재시작 기록 (C.365, 세이브 형식 69, GDD 222장 6) */
   battleRestarts: BattleRestartRecord[];
-  /** 아란칼화 / 참백도 구상화 도전 기록 (C.220, 세이브 형식 57, GDD 126장 3 — 지금은 보스전 임시). 옛 세이브엔 없음 */
+  /** 아란칼화 / 만해 구상화 도전 기록 (C.220, 세이브 형식 57, GDD 126장 3 — 지금은 보스전 임시). 옛 세이브엔 없음 */
   ascensions?: AscensionRecord[];
   /** 환생 기록 (C.56, 세이브 형식 20) */
   rebirths: RebirthRecord[];

@@ -33,7 +33,7 @@ describe('성별 값 (114장 1)', () => {
 
 describe('외형이 갈리는 단계 = 종족 설정 (114장 2)', () => {
   it('호로 5(아란칼 모습 = 아란칼화를 깬 그림 단계, C.220)·사신 1, 단계 번호는 1부터', () => {
-    expect(getFaction('hollow').genderLookFromTier).toBe(5);
+    expect(getFaction('hollow').genderLookFromTier).toBe(4);
     expect(getFaction('hollow').ascension.artTier).toBe(5);
     expect(getFaction('shinigami').genderLookFromTier).toBe(1);
     expect(usesFemaleLook('female', 3, 5)).toBe(false); // 4단계 = 남녀 같음
@@ -59,10 +59,11 @@ describe('외형이 갈리는 단계 = 종족 설정 (114장 2)', () => {
 
 describe('그림 연결 (114장 3): 여성 키 -f 가 있으면 그걸, 없으면 지금 그림', () => {
   const files = ['char-hollow-5.png', 'char-hollow-5-f.png', 'char-hollow-4.png', 'skin-arrwatera.png', 'skin-arrwaterb-f.png'];
-  it('진화체 그림: 5단계 여성 = -f, 4단계는 남녀 같음, 남성은 늘 지금 그림', () => {
+  it('진화체 그림: 4단계(바스트로데)부터 여성 = -f (C.606 genderLookFromTier 4), 3단계는 남녀 같음, 남성은 늘 지금 그림', () => {
     expect(charArt('hollow', 4, 'char.hollow', '/', {}, files, null, {}, 'female').src).toBe('/art/char-hollow-5-f.png');
     expect(charArt('hollow', 4, 'char.hollow', '/', {}, files, null, {}, 'male').src).toBe('/art/char-hollow-5.png');
-    expect(charArt('hollow', 3, 'char.hollow', '/', {}, ['char-hollow-4.png', 'char-hollow-4-f.png'], null, {}, 'female').src).toBe('/art/char-hollow-4.png');
+    expect(charArt('hollow', 3, 'char.hollow', '/', {}, ['char-hollow-4.png', 'char-hollow-4-f.png'], null, {}, 'female').src).toBe('/art/char-hollow-4-f.png');
+    expect(charArt('hollow', 2, 'char.hollow', '/', {}, ['char-hollow-3.png', 'char-hollow-3-f.png'], null, {}, 'female').src).toBe('/art/char-hollow-3.png');
   });
   it('스킨: 여성 그림이 없으면 같은 스킨의 지금 그림, 스킨 그림도 없으면 진화체 그림', () => {
     expect(charArt('hollow', 4, 'char.hollow', '/', {}, files, 'arrwatera', {}, 'female').src).toBe('/art/skin-arrwatera.png');
@@ -73,12 +74,12 @@ describe('그림 연결 (114장 3): 여성 키 -f 가 있으면 그걸, 없으�
     setActiveGender('female');
     expect(charArt('hollow', 4, 'char.hollow', '/', {}, files).src).toBe('/art/char-hollow-5-f.png');
   });
-  it('지금 빌드: 한 장 여성 그림(-f 파일)은 없고, 여성 외형은 종이인형 -f (C.189, GDD 115장) — 호로 아란칼 전은 남녀 같다', () => {
+  it('지금 빌드: 한 장 여성 그림(-f 파일)은 없고, 여성 외형은 종이인형 -f (C.189, GDD 115장) — 호로 바스트로데(4단계) 전은 남녀 같다', () => {
     expect(ART_FILES.some((f) => /-f\.(png|webp)$|-f\//.test(f))).toBe(false);
     const art = (fid: string, t: number, g: 'male' | 'female') => charArt(fid, t, getFaction(fid).room?.characterArt ?? '', '/', undefined, ART_FILES, null, undefined, g);
     expect(art('hollow', 0, 'female')).toEqual(art('hollow', 0, 'male'));
-    expect(art('hollow', 3, 'female')).toEqual(art('hollow', 3, 'male'));
-    for (const [fid, t, look] of [['hollow', 4, 'arrancar-base'], ['shinigami', 0, 'shinigami-soul'], ['shinigami', 1, 'shinigami-student'], ['shinigami', 2, 'shinigami-base']] as const) {
+    expect(art('hollow', 2, 'female')).toEqual(art('hollow', 2, 'male'));
+    for (const [fid, t, look] of [['hollow', 3, 'arrancar-base'], ['hollow', 4, 'arrancar-base'], ['shinigami', 0, 'shinigami-soul'], ['shinigami', 1, 'shinigami-student'], ['shinigami', 2, 'shinigami-base']] as const) {
       expect(art(fid, t, 'male').rig?.look, `${fid}${t}`).toBe(look);
       expect(art(fid, t, 'female').rig?.look, `${fid}${t}`).toBe(`${look}-f`);
       expect(art(fid, t, 'female').src).toBe(`/art/rig/humanoid/still/${look}-f.png`);

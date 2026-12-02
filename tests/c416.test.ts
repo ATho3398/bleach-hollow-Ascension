@@ -21,7 +21,7 @@ const lookOf = (s: SaveData) => { const a = evolvedArtOf(roomOf(getFaction(s.fac
 describe('진화 결과 그림 = 바뀐 뒤 모습 (GDD 246장 1)', () => {
   for (const gender of ['male', 'female'] as const) {
     for (const fid of ['hollow', 'shinigami']) {
-      it(`${fid} ${gender}: 1→2·2→3·3→4 진화마다 새 단계 그림, 4단계에서 아란칼화/참백도 구상화`, () => {
+      it(`${fid} ${gender}: 1→2·2→3·3→4 진화마다 새 단계 그림, 4단계에서 아란칼화/만해 구상화`, () => {
         setActiveGender(gender);
         const s = newSaveData(fid, 1);
         s.gender = gender;
@@ -44,9 +44,10 @@ describe('진화 결과 그림 = 바뀐 뒤 모습 (GDD 246장 1)', () => {
         if (getFaction(fid).ascension.lookChange) {
           // 아란칼화 = 이미 있는 아란칼 모델(종이인형 arrancar-base, 여성 -f) — 호로 모습 아님
           expect(after).toBe(gender === 'female' ? 'arrancar-base-f' : 'arrancar-base');
-          expect(after).not.toBe(before);
+          // C.606 (GDD 15-2 v6.318): 바스트로데(4단계)도 임시로 아란칼 모델이라 깨기 전에도 같은 모델
+          expect(before).toBe(after);
         } else {
-          expect(after).toBe(before); // 참백도 구상화는 모습이 그대로(종족 설정 lookChange false)
+          expect(after).toBe(before); // 만해 구상화는 모습이 그대로(종족 설정 lookChange false)
         }
         setActiveGender('male');
       });
