@@ -3,7 +3,7 @@
 import { riskText, riskZones, zoneLines } from './riskText';
 import { MINUS, normalSlotNote } from './textFormat';
 import { BALANCE } from '../../config/balance';
-import { BLOCK_WORDS, type FactionConfig } from '../../engine/faction';
+import { BLOCK_WORDS, marketOf, type FactionConfig } from '../../engine/faction';
 import { fixParticles } from '../../engine/josa';
 import glossaryJson from './glossary.json';
 import screensJson from './screens.json';
@@ -90,6 +90,8 @@ export function guideVars(f: FactionConfig): Record<string, string> {
     // 해금 안내 (GDD 241-0, C.394): 2단계 이름·합성 장수·장비 화면 이름
     // C.518: 전투 소모품 칸이 열리는 단계 이름 = 해금 표(BALANCE.provisional.unlocks.battleItem) 그대로 — 단계 숫자를 문구에 박지 않는다
     battleItemTier: unlockTierName(f, 'battleItem'),
+    // 우라하라 첫 마주침 안내 (GDD 5-5 v6.333, C.618): 이름·시장 이름 = 종족 설정(시장 기본값), 머무는 분 = provisional.wanderer.stayMinutes
+    wanderer: marketOf(f).props.wanderer, marketName: marketOf(f).name, wandererMinutes: String(BALANCE.provisional.wanderer.stayMinutes),
     tier2: f.tierNames[1] ?? '', battleSlotName: f.gearScreen?.battleSlot ?? '전투 소모품', synthCost: String(BALANCE.provisional.tileVariants.synthCost), gearTitle: f.gearScreen?.title ?? '장비',
   };
 }

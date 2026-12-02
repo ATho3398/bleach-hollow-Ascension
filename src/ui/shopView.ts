@@ -260,7 +260,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       id: row.id, name: row.name, detail: gated ? (row.lock ?? undefined) : left ?? (shopBlurb(row, faction) || undefined),
       art: artOf(row), badge: gated ? '잠김' : owned ? (row.worn ? (isTrait(row.id) ? '끼움' : '착용 중') : '보유') : row.have ?? undefined,
       foot: owned ? (isTrait(row.id) ? (row.worn ? '빼기' : '끼우기') : row.worn ? '해제' : '착용') : soldOut ? SOLD_OUT_TODAY : full ? '가득' : row.price === null ? row.lock ?? '살 수 없다' : `${cur(row.currency)} ${row.price}`,
-      price: !owned && !soldOut && !full && row.price !== null ? { icon: CUR_ICON[row.currency], value: row.price } : undefined,
+      price: !owned && !soldOut && !full && row.price !== null ? { icon: CUR_ICON[row.currency], value: row.price, ...(row.fullPrice ? { was: row.fullPrice } : {}) } : undefined,
       state: owned ? (row.worn ? 'worn' : 'owned') : row.canBuy ? undefined : 'locked',
       onClick: () => (owned ? toggleWear(row) : openDetail(row)),
     });
@@ -380,6 +380,8 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     const note = shopUi.tab === 'wanderer'
       ? [(() => {
         const p = h('p', 'bha-shop__note', '특별한 물건은 우라하라만 판다. 마주친 뒤 15분이 지나면 떠난다.');
+        // 첫 방문 (GDD 5-5 v6.333, C.618): 같은 줄 끝에 한 마디 — 줄을 늘리면 카드 값 줄이 아래로 밀려 가려진다
+        if (save.shared.wanderer.visit?.first) p.append(' ', h('b', 'bha-shop__first', '첫 방문 할인: 모든 품목 반값'));
         if (WANDERER_PROVISIONAL) p.append(' ', provisionalTag('임시 품목'));
         return p;
       })()]
