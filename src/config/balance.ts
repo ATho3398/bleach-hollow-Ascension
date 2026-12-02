@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 196; // C.603 (GDD 7절 v6.295 전투 시작 블록 3개 · 블록 시간줄 · 연속 사용 줄, 사용자 2026-12-01 — provisional): combat.startBlocks 3 · combat.useQueue true 신설. 블록 몸동작 배율 하한 1배(v6.167) 폐기 — 수치 그대로, 전투 시간·승률은 dev-log C.595 전후 비교 · C.603 밸런스: combat.hpClassScale { normal 1.27, elite 1 } 신설(전투 시간 GDD 7-15) · 물·불·뇌 속성 특성 +25%(물 치명 0.08 → 0.1 · 불 작열 0.08 → 0.1 · 뇌 연타 0.12 → 0.15) · 흙 되갚기 1.2 → 1.9·문턱 0.08 → 0.035 · risk.perVoidBlock 4.5 → 4.0 · evoProfile.guardByKey 신설(dev-log C.603 전후 표)
+export const BALANCE_VERSION = 197; // C.604 (GDD 6-17 v6.311~v6.313 사각 미로 1단계 — 생성 엔진, 마스터안 provisional): provisional.maze 신설(기본 9×6 · 내용 칸 30% · 확률 전투 50·이벤트 18·강적 10·휴식 10·보물 12 · 강적/휴식 4걸음부터 · 곁길 칸 수 × 0.12·최대 7칸 · 큰 길 쏠림 0.2 · 어느 길이든 강적·휴식 ≥ 1 · 재시도 300). 게임 수치 그대로(아직 모험에 안 붙음)
+// 이전: BALANCE_VERSION = 196; // C.603 (GDD 7절 v6.295 전투 시작 블록 3개 · 블록 시간줄 · 연속 사용 줄, 사용자 2026-12-01 — provisional): combat.startBlocks 3 · combat.useQueue true 신설. 블록 몸동작 배율 하한 1배(v6.167) 폐기 — 수치 그대로, 전투 시간·승률은 dev-log C.595 전후 비교 · C.603 밸런스: combat.hpClassScale { normal 1.27, elite 1 } 신설(전투 시간 GDD 7-15) · 물·불·뇌 속성 특성 +25%(물 치명 0.08 → 0.1 · 불 작열 0.08 → 0.1 · 뇌 연타 0.12 → 0.15) · 흙 되갚기 1.2 → 1.9·문턱 0.08 → 0.035 · risk.perVoidBlock 4.5 → 4.0 · evoProfile.guardByKey 신설(dev-log C.603 전후 표)
 // 이전: BALANCE_VERSION = 195; // C.597 (GDD 6-17 갈래 지도 3단계 — 화면 연결 + 봇 측정, provisional): provisional.branchMap.bossScale 0.6(지도 보스 = 장 보스 체력·공격 ×0.6 — 그대로면 권장 ★ 갓 닿은 몸 보스 승률 0%) · restHeal 0.35(휴식 칸 체력 추가 회복 — 바퀴 사이 둥지 몫). 바퀴 원정 수치 그대로
 // 이전: BALANCE_VERSION = 194; // C.595 (GDD 9-1 v6.297 무기 부위 4개 — provisional): provisional.unlocks.weapon { tierIndex: 3 }(GDD 9-1 v6.298 무기 탭 해금 4단계) · provisional.weapon critPerLevel 0.0025(손잡이)·guardPerLevel 0.009(코등이 방어·정신력 각각) 신설 · refLevel 6 → 3(참고 줄 = 네 부위 +3) · 강화 비용식·각인 칸 단계는 부위마다 그대로
 // 이전: BALANCE_VERSION = 193; // C.593 (GDD 6-17 갈래 지도 2단계 — 모험 연결, 마스터 추천안 provisional): provisional.branchMap.stepsPerNode 3(칸 하나 = 걸음 3) · picksMax 5(출발 전 타일) · itemCharges 3(소모품 한 판 3번, 휴식 칸 +1). 지금 게임 모험은 그대로(화면 연결 전)
@@ -1067,6 +1068,20 @@ export const BALANCE = {
        *  휴식 칸 추가 체력 회복(최대 체력 비율, 바퀴 휴식 회복 위에 더함 — 지도엔 바퀴 사이 둥지가 없다) */
       bossScale: 0.6,
       restHeal: 0.35,
+    },
+    /** 사각 미로 (GDD 6-17 v6.311·v6.312 갈래 지도 개편 — 마스터안 provisional, C.604): 기본 크기(너비·높이 — 사냥터·던전 데이터가 덮어씀, 크기 제한 없음) ·
+     *  빈 길 칸이 내용 칸이 될 확률(3~4칸에 하나) · 내용 확률 · 강적·휴식은 출발에서 n걸음부터 · 곁길 시도(칸 수 × 비율)·곁길 최대 길이 · 큰 길 목적지 쏠림 ·
+     *  어느 길이든 강적·휴식 ≥ 1 · 시드 재시도 상한 */
+    maze: {
+      size: [9, 6] as readonly [number, number],
+      contentChance: 0.3,
+      weights: { battle: 50, event: 18, elite: 10, rest: 10, treasure: 12 } as Readonly<Record<'battle' | 'elite' | 'event' | 'rest' | 'treasure', number>>,
+      eliteRestFrom: 4,
+      branchesPerCell: 0.12,
+      branchMaxLen: 7,
+      goalBias: 0.2,
+      minPerPath: { elite: 1, rest: 1 } as Readonly<Partial<Record<'battle' | 'elite' | 'event' | 'rest' | 'treasure', number>>>,
+      maxAttempts: 300,
     },
     // ── 원정 루프(P2) 임시값. 기획서 2-1·6·7장에 수치가 없는 것 ──
     expedition: {
