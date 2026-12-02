@@ -721,7 +721,7 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
       if (c && c.category !== 'device') return swatchArt(c.category, c.category === 'keyring' ? `var(--bha-cos-keyring-${keyringShapeOf(c, faction)}-body)` : `var(${cosmeticToken(c, ({ bar: 'line', shell: 'body', cut: 'line', room: 'line' } as Record<string, string>)[c.category] ?? '')})`, c.category === 'tint' ? `var(${cosmeticToken(c)})` : undefined);
       return iconArt('i-rare');
     }
-    return iconArt(bagIconId(e.id, e.category)); // 먹이·소모품·약 아이콘 = 보물 상자 바둑판과 같은 함수 (lootGrid.ts, C.627)
+    return iconArt(bagIconId(e.id, e.category)); // 먹이·소모품·약 아이콘 = 보물 상자 바둑판과 같은 함수 (lootGrid.ts, C.629)
   };
   const rows = mode === 'pet' ? all.filter((e) => e.category === 'pet')
     : mode === 'skin' ? all.filter((e) => e.category === 'skin' && listed(e) && skinSubOf(e.cosmeticCategory) === itemsUi.skinSub)

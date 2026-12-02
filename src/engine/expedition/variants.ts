@@ -151,7 +151,7 @@ export interface EventPending {
   traits?: string[];
 }
 
-/** 보물 상자 결과 칸 하나 (GDD 6-17 v6.347 바둑판, C.627): 물건(소모품 id)·먹이(먹이 id)·골드 */
+/** 보물 상자 결과 칸 하나 (GDD 6-17 v6.347 바둑판, C.629): 물건(소모품 id)·먹이(먹이 id)·골드 */
 export interface TreasureLoot {
   kind: 'item' | 'food' | 'gold';
   id: string;

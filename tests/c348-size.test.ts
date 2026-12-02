@@ -39,7 +39,7 @@ describe('C.348 적·나 공용 크기 규칙', () => {
     const walk = css('walk-scene.css');
     expect(enc).toMatch(/\.bha-walk \{ --bha-fig-h: 53; --bha-fig-gap: 0\.4; \}/); // 53 = C.345 걷기 적 46·나 60 의 중간 (사용자)
     expect(enc).toMatch(/--ahead-h: calc\(var\(--bha-fig-h\) \* 1cqh\)/);
-    // 적 종류별로 칸 키를 따로 두지 않는다 (적이 아닌 물건 — 휴식 장소·보물 상자(C.627 GDD 6-17 v6.347)만 따로)
+    // 적 종류별로 칸 키를 따로 두지 않는다 (적이 아닌 물건 — 휴식 장소·보물 상자(C.629 GDD 6-17 v6.347)만 따로)
     const own = [...enc.matchAll(/\.bha-ahead--(\w+)[^{]*\{[^}]*--ahead-h:/g)].map((m) => m[1]);
     expect(own).toEqual(['rest', 'chest']);
     expect(walk).toMatch(/\.bha-lcd \.bha-walker \{[^}]*height: calc\(var\(--bha-fig-h, 53\) \* 1%\)/);

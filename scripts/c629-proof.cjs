@@ -1,12 +1,12 @@
-// C.627 proof (GDD 6-17 v6.347 보물 상자 = 조우 → 공격으로 열기 → 바둑판 결과): 1배 844×390. 튜토리얼 미로 갈림길 다음 칸 보물 방으로 찍는다.
+// C.629 proof (GDD 6-17 v6.347 보물 상자 = 조우 → 공격으로 열기 → 바둑판 결과): 1배 844×390. 튜토리얼 미로 갈림길 다음 칸 보물 방으로 찍는다.
 // 01 상자 조우 — 캐릭터 멈춤 · 02 때림 → 열림(빛 고리·빛 점) · 03 결과 바둑판(구급상자 · 첫 끼니) · 04 칸을 눌러 상세(가방 상세와 같은 창)
-// 실행: node scripts/c627-proof.cjs [저장 폴더]
+// 실행: node scripts/c629-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
 
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c627'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c629'));
 const PC = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const TILES = { 'prey-nest-a': 2, 'elite-den-a': 1, 'rest-a': 1, 'env-fog': 1, 'env-training': 1, echo: 1 };
