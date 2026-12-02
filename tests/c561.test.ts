@@ -121,15 +121,15 @@ describe('오른쪽 위 재화 칩 (GDD 14-4 v6.242)', () => {
     expect(cornerValues('money', s)).toEqual([{ kind: 'trade', value: 321 }, { kind: 'jade', value: 7 }]);
     expect(cornerValues('tickets', s)).toEqual([{ kind: 'ticket', value: 5 }]);
   });
-  it('자리: 머리 줄(bha-lcdpage__head·bha-exp__head) 끝, 없으면 LCD 오른쪽 위에 띄움 · 우라하라 칩은 그 칸 안 왼쪽', () => {
-    expect(corner).toContain("app.querySelector<HTMLElement>(':scope > header.bha-lcdpage__head, :scope > header.bha-exp__head')");
-    expect(corner).toContain("box.classList.toggle('is-float', !head);");
+  it('자리: 모든 화면 LCD 오른쪽 위 한 상자(C.612 — 옛 머리 줄 끝 자리 폐기) · 우라하라 칩은 그 칸 안 왼쪽', () => {
+    expect(corner).not.toContain(':scope > header.bha-lcdpage__head');
+    expect(corner).toContain("box = el('div', 'bha-corner is-float');");
     expect(app).toContain("const inline = root.querySelector<HTMLElement>('.bha-exp__cornerrow, .bha-v2bar') ?? corner;");
     expect(app).toContain('if (inline) host.prepend(wchip.el);');
     expect(app).toContain('tickCorner(); // 오른쪽 위 재화 칩 값');
     const css = read('src/ui/bha/market.css');
     const mine = css.slice(css.indexOf('.bha-corner {'));
-    expect(mine).toContain('margin-left: auto;');
+    expect(mine).toContain('position: fixed; top: calc(var(--bha-sp-4) + var(--bha-sp-3)); right: var(--bha-sp-5);'); // C.612
     expect(mine).not.toMatch(/#[0-9a-f]{3,6}\b|rgba?\(/i);
   });
   it('화면마다 따로 있던 재화 표시를 합침: 가방 bagWallet · 상점 coinChip · 수련 화면 수련권 칸', () => {

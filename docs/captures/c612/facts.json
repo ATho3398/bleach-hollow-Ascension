@@ -1,0 +1,45 @@
+{
+  "shots": [
+    {
+      "name": "01-room",
+      "box": [
+        560,
+        30,
+        732,
+        62
+      ],
+      "screen": null
+    },
+    {
+      "name": "02-bag",
+      "box": [
+        560,
+        30,
+        732,
+        62
+      ],
+      "screen": null
+    },
+    {
+      "name": "03-training",
+      "box": [
+        687,
+        30,
+        732,
+        62
+      ],
+      "screen": "training-hall"
+    },
+    {
+      "name": "04-adventure-plan",
+      "box": [
+        560,
+        30,
+        732,
+        62
+      ],
+      "screen": "expedition-plan"
+    }
+  ],
+  "sameRightTopBottom": true
+}

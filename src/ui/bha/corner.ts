@@ -1,7 +1,9 @@
 // 오른쪽 위 재화 칩 (GDD 14-4 v6.242 '오른쪽 위 재화 칩', C.561 — 사용자 2026-11-27 "수련장 외에도 오른쪽 위에 골드랑 영옥 갯수 항상(모험때 뺴고) 띄워놓고,
 // 뭐 수련장 가면 그때만 수련권으로 바꾸는 식으로 해"): 모험(걷기·전투·바퀴 끝) 밖의 모든 화면 머리 줄 오른쪽 위에 골드·영옥 칩(상점 재화 칩과 같은 부품),
 // 수련장 화면들에서는 그 자리를 수련권(지금 트랙 장수) 칩으로. 우라하라 남은 시간 칩(C.549)은 이 칸 안 재화 칩 왼쪽.
-// 머리 줄(bha-lcdpage__head · bha-exp__head)이 있으면 그 줄 끝에, 없는 화면(방·월드맵·시장)은 LCD 오른쪽 위 같은 자리에 띄운다. 붙이기·갱신은 app.ts 가 한다.
+// 자리 (GDD 14-4 v6.319, C.612 — 사용자 2026-12-02 "그 어디 들어갈 떄마다, 오른쪽 위에 재화 위치 조금씩 바뀌는거 진짜 싫어. 이거 위치 무조건 고정시켜."):
+// 모든 화면에서 LCD(기기 칸) 오른쪽 위 한 좌표·한 높이 상자(position: fixed — LCD 의 transform 이 기준 상자라 스크롤·머리 줄과 무관). 머리 줄 안으로 넣지 않고,
+// 머리 줄이 있는 화면은 오른쪽 끝을 칩 상자 폭만큼 비운다(market.css). 칩 수가 달라도 오른쪽 끝 맞춤. 붙이기·갱신은 app.ts 가 한다.
 // 특수던전 요일던전·보스전 탭(C.564, GDD 6-16 v6.248): 그 자리를 지금 탭의 입장권 장수(지금 트랙) 칩으로.
 import { JADE_NAME, TRADE_CURRENCY_NAME } from '../../data/economy';
 import type { SaveData } from '../../game';
@@ -53,16 +55,14 @@ export function cornerValues(kind: CornerKind, save: Pick<SaveData, 'shared' | '
 
 /** 오른쪽 위 칸을 화면에 붙이거나 값을 고친다 (같은 값이면 그대로 — 1초 시계가 불러도 깜빡이지 않게). 칸 = .bha-corner (안에 우라하라 칩 → 재화 칩) */
 export function placeCorner(app: HTMLElement, kind: CornerKind, save: Pick<SaveData, 'shared' | 'training'> & Partial<Pick<SaveData, 'tower'>>, ticketName?: string): HTMLElement {
-  const head = app.querySelector<HTMLElement>(':scope > header.bha-lcdpage__head, :scope > header.bha-exp__head');
-  const host = head ?? app;
+  // 늘 화면(app) 바로 아래 한 상자 — 옛 '머리 줄 끝' 자리는 없다 (C.612)
   let box = app.querySelector<HTMLElement>(':scope > .bha-corner, :scope > header > .bha-corner');
-  if (box && box.parentElement !== host) (box.remove(), (box = null));
+  if (box && box.parentElement !== app) (box.remove(), (box = null));
   if (!box) {
-    box = el('div', 'bha-corner');
+    box = el('div', 'bha-corner is-float');
     box.dataset.corner = '';
-    host.append(box);
+    app.append(box);
   }
-  box.classList.toggle('is-float', !head);
   const vals = cornerValues(kind, save);
   const key = `${kind}:${vals.map((v) => v.value).join(',')}`;
   if (box.dataset.corner !== key) {
