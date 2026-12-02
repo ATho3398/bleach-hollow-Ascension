@@ -8,7 +8,7 @@ import { STAT_IDS, type Stats } from '../src/data/schema';
 import {
   attackSecondsNow, baseSpawnSecondsOf, createCombat, defaultCombatParams, playerAttackSecondsOf, spawnTableOf, speedSeconds, drainCombatEvents, extraBasicAttack, grantExtraBlocks, spawnSecondsNow, step, ticksOf, type CombatParams, type CombatState,
 } from '../src/engine/combat';
-import { decideReconcile, type CloudDoc } from '../src/cloudSave';
+import { normalizeRead, type CloudDoc } from '../src/cloudSave';
 import { refStatOf } from '../src/engine/evolution';
 import { FORM_TABLE } from '../src/data/evolution';
 import { MIN_LOADABLE_SAVE_FORMAT, newSaveData, SAVE_FORMAT_VERSION, writeSave, type StorageLike } from '../src/game';
@@ -183,7 +183,7 @@ describe('세이브: 옛 형식은 이어 쓰지 않는다 (사용자 "세이브
   });
   it('클라우드: 옛 형식 판은 없는 것으로 — 내려받지 않고, 기기 세이브가 있으면 덮어 올린다', () => {
     const cloud = { format: 86, savedAt: 10, slot: 1, device: 'x', build: '', base: null, summary: { factionId: 'hollow', tierIndex: 0, expeditions: 0 }, text: '{}' } as CloudDoc;
-    expect(decideReconcile(cloud, { slot: 1, exists: false, playedAt: null }, null, 'me', false)).toEqual({ kind: 'none' });
-    expect(decideReconcile(cloud, { slot: 1, exists: true, playedAt: 5 }, null, 'me', false)).toEqual({ kind: 'upload', slot: 1 });
+    // C.616 (GDD 16-4 v6.336): 계정 꼴로 맞출 때 문턱 밖 옛 판은 빈 계정 — 받을 것이 없고, 기기 세이브가 있으면 그것이 올라간다(cloudAccount.test.ts)
+    expect(normalizeRead({ kind: 'legacy', doc: cloud })?.slots).toEqual([]);
   });
 });

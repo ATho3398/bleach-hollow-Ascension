@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CLOUD_PREF_KEY, CloudSync, cloudErrorCode, cloudErrorText, scrubCloudMessage,
-  type ActiveDevice, type CloudBackend, type CloudDoc, type CloudState, type CloudUser,
+  type ActiveDevice, type CloudAccountMeta, type CloudBackend, type CloudRead, type CloudState, type CloudUser,
 } from '../src/cloudSave';
 import { newSaveData } from '../src/game';
 import { touchSlot, writeSlotSave } from '../src/saveSlots';
@@ -26,7 +26,7 @@ const USER: CloudUser = { uid: 'uid-secret-123', name: '테스터', email: 'me@e
 
 /** 가짜 Firestore: fail 에 코드를 넣으면 read·write·writeActive 가 그 코드로 실패한다 */
 function fake(o: { fail?: string | null } = {}) {
-  const st = { fail: o.fail ?? null as string | null, writes: [] as CloudDoc[], doc: null as CloudDoc | null };
+  const st = { fail: o.fail ?? null as string | null, writes: [] as CloudAccountMeta[], doc: null as CloudRead };
   const boom = () => {
     if (st.fail) throw Object.assign(new Error(`Missing or insufficient permissions. (users/${USER.uid}, ${USER.email})`), { code: st.fail, name: 'FirebaseError' });
   };
@@ -35,9 +35,8 @@ function fake(o: { fail?: string | null } = {}) {
     signIn: async () => {}, signInGuest: async () => {}, signInEmail: async () => {}, signUpEmail: async () => {}, resetPassword: async () => {},
     link: async () => { throw new Error('x'); },
     signOut: async () => {},
-    read: async () => { boom(); return st.doc; },
-    write: async (_u, d) => { boom(); st.doc = d; st.writes.push(d); },
-    watchDoc: () => () => {},
+    readAccount: async () => { boom(); return st.doc; },
+    writeAccount: async (_u, meta, put) => { boom(); st.doc = { kind: 'account', account: { meta, slots: [...put] } }; st.writes.push(meta); },
     readActive: async () => null,
     writeActive: async (_u, _d: ActiveDevice) => { boom(); },
     watchActive: () => () => {},
@@ -59,7 +58,7 @@ function setup(o: { fail?: string | null; sdkFail?: boolean } = {}) {
       if (sdkFail) throw new TypeError('Failed to fetch dynamically imported module');
       return f.backend;
     },
-    build: 'b', current: () => ({ slot: 1, save }), onConflict: () => {}, onApplied: () => {}, notify: () => {},
+    build: 'b', current: () => ({ slot: 1, save }), confirmDiscard: async () => true, onReplaced: () => {}, notify: () => {},
     deviceName: 'Windows Chrome', onBlocked: () => {}, onUnblocked: () => {}, online: () => true, now: () => 5000,
   });
   return { sync, f, setSdk: (v: boolean) => { sdkFail = v; } };
@@ -172,7 +171,7 @@ describe('C.383 [다시 올리기] (GDD 232장 2)', () => {
     const { sync, f } = setup({ fail: 'unavailable' });
     sync.start();
     await tick();
-    const writes = vi.spyOn(f.backend, 'write');
+    const writes = vi.spyOn(f.backend, 'writeAccount');
     const a = sync.retryNow();
     const b = sync.retryNow();
     await Promise.all([a, b]);

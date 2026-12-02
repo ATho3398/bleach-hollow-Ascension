@@ -1,27 +1,43 @@
 rules_version = '2';
-// 블리치 할로우 어센션 — Cloud Firestore 보안 규칙 (GDD 196장 5 · 199장 4·5, C.323 · C.325)
-// users/{uid} 문서 하나 = 그 계정의 세이브. devices/{uid} 문서 하나 = 그 계정을 마지막으로 켠 기기(한 기기만 플레이).
+// 블리치 할로우 어센션 — Cloud Firestore 보안 규칙 (GDD 16-4, C.323 · C.325 · C.616)
+// users/{uid} = 그 계정 세이브의 목록·요약(슬롯마다 시각·형식·요약·해시, 계정 공용 키). users/{uid}/slots/{1|2|3} = 슬롯 원문 하나씩.
+// devices/{uid} = 그 계정을 마지막으로 켠 기기(한 기기만 플레이).
 // 로그인한 본인(uid 일치 — 게스트(익명)도 로그인이다)만 읽고 쓴다. 다른 경로는 전부 막는다.
-// 쓰기는 정해진 칸만, 세이브 원문(text)은 900,000자 아래(Firestore 문서 1MiB 한도 — 코드 CLOUD_TEXT_MAX_BYTES 와 같은 뜻).
+// 쓰기는 정해진 칸만, 슬롯 원문(text)은 900,000자 아래(Firestore 문서 1MiB 한도 — 코드 CLOUD_TEXT_MAX_BYTES 와 같은 뜻).
+// 옛 'users/{uid} 하나 = 슬롯 하나' 문서(C.323~C.615)는 읽기만 되고, 새 앱이 받은 뒤 새 꼴로 통째로 덮어쓴다(set).
 // 사용자가 Firebase 콘솔 > Firestore Database > 규칙 탭에 이 파일 전체를 붙여 넣고 [게시]한다.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
     match /users/{uid} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['format', 'savedAt', 'slot', 'device', 'build', 'base', 'summary', 'text'])
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['v', 'format', 'savedAt', 'device', 'build', 'base', 'slots', 'common'])
+        && request.resource.data.v is number
         && request.resource.data.format is number
         && request.resource.data.savedAt is number
-        && request.resource.data.slot is number
         && request.resource.data.device is string
         && request.resource.data.build is string
-        && request.resource.data.summary is map
-        && request.resource.data.text is string
-        && request.resource.data.text.size() < 900000;
+        && request.resource.data.slots is list
+        && request.resource.data.slots.size() <= 3
+        && request.resource.data.common is map;
+      match /slots/{slot} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && slot in ['1', '2', '3']
+          && request.resource.data.keys().hasOnly(['slot', 'format', 'savedAt', 'text'])
+          && request.resource.data.slot is number
+          && request.resource.data.format is number
+          && request.resource.data.savedAt is number
+          && request.resource.data.text is string
+          && request.resource.data.text.size() < 900000;
+      }
     }
     match /devices/{uid} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
         && request.resource.data.keys().hasOnly(['device', 'at', 'name', 'build'])
         && request.resource.data.device is string
         && request.resource.data.device.size() > 0
