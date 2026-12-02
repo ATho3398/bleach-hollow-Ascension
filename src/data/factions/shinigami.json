@@ -414,7 +414,7 @@
       "keyring-bell": "bell"
     }
   },
-  "ascension": { "name": "참백도 구상화", "desc": "클리어하면 만해를 쓸 수 있다.", "foe": "참백도의 정령", "cutin": "참백도 구상화!", "completeText": ["참백도의 정령을 이겼다.", "만해를 쓸 수 있다."], "lookChange": false },
+  "ascension": { "name": "참백도 구상화", "desc": "클리어 후 만해를 쓸 수 있다.", "foe": "참백도의 정령", "cutin": "참백도 구상화!", "completeText": ["참백도의 정령을 이겼다.", "만해를 쓸 수 있다."], "lookChange": false },
   "liberation": {
     "baseName": "한정 해제",
     "baseCutin": "한정 해제!",
@@ -434,7 +434,7 @@
   "training": {
     "hall": {
       "practiceDesc": "훈련 인형이나 도감에서 만난 적을 불러 마음껏 겨뤄 본다. 져도 잃는 것이 없다.",
-      "trainDesc": "이기면 만해가 강해진다.", "ascendDesc": "클리어하면 만해를 쓸 수 있다."
+      "trainDesc": "이기면 만해가 강해진다.", "ascendDesc": "클리어 후 만해를 쓸 수 있다."
     },
     "title": "참백도 수련",
     "foe": "참백도의 정령",
