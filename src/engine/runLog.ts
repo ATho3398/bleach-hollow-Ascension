@@ -535,7 +535,7 @@ export type EvItemRecord =
   | { at: number; factionId: string; kind: 'gain'; itemId: string; source: 'bossRush' | 'raid' | 'wanderer'; count: number };
 
 export interface RunLog {
-  /** 튜토리얼 건너뛰기 (GDD 13-1 v6.334, C.621): 건너뛴 시각 · 건너뛴 자리(home 홈 안내 · expedition 첫 모험 · recover 회복 안내 · room '다음 할 일'). 끝까지 한 튜토리얼은 없음.
+  /** 튜토리얼 건너뛰기 (GDD 13-1 v6.334, C.623): 건너뛴 시각 · 건너뛴 자리(home 홈 안내 · expedition 첫 모험 · recover 회복 안내 · room '다음 할 일'). 끝까지 한 튜토리얼은 없음.
    *  건너뛰어도 튜토리얼에서 생기는 기록(첫 모험 원정·전투·흡수 연습 등)은 그대로 남는다 — 이 칸만 다르다. 선택 필드(옛 세이브 그대로) */
   tutorialSkipped?: { at: number; from: 'home' | 'expedition' | 'recover' | 'room' };
   /** 노력치 초기화권·책 사용·얻음 기록 (GDD 8-1 v6.266, C.582). 선택 필드 — 없으면 없음(옛 세이브 그대로) */
