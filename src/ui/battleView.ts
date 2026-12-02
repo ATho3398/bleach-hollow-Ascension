@@ -495,7 +495,16 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   const playerHp = hpBar('hp', '내 체력', hpNumbers(s.player.hp, s.player.maxHp).now, hpNumbers(s.player.hp, s.player.maxHp).max);
   playerHp.root.dataset.help = 'battle.hp'; // 각본 전투 카드 대상 (C.199)
   hero.root.dataset.help = 'battle.hero'; // 각본 전투 '일반 공격은 자동' 카드 대상 (GDD 224장 1)
-  setHpBar(enemyHp, s.enemy.hp, s.enemy.maxHp);
+  /** 적 체력 바: 무적 적(수련장 기본 훈련 인형 · 적 설정 창 '무적', GDD 8-9 v6.316)은 늘 가득 + 숫자 '∞' (C.605) */
+  const foeImmortal = s.params.enemyImmortal === true;
+  const drawEnemyHp = (): void => {
+    if (!foeImmortal) return setHpBar(enemyHp, s.enemy.hp, s.enemy.maxHp);
+    setHpBar(enemyHp, s.enemy.maxHp, s.enemy.maxHp);
+    if (enemyHp.nowEl.textContent !== '∞') enemyHp.nowEl.textContent = '∞';
+    if (enemyHp.maxEl.textContent !== '') enemyHp.maxEl.textContent = '';
+  };
+  if (foeImmortal) enemyHp.root.dataset.immortal = '';
+  drawEnemyHp();
   setHpBar(playerHp, s.player.hp, s.player.maxHp);
   // 처형선 (GDD 8-8, C.499 — 사용자 "블록용 처형 선은 다른 색으로"): 적 체력 막대 위 세로선 두 개 — 평타선(처형 특성)·블록선(처형 특수 블록)
   const execLines = { basic: el('span', 'bha-execline'), block: el('span', 'bha-execline bha-execline--block') };
@@ -1762,7 +1771,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     const eRatio = `${Math.round(s.enemy.hp * 10)}`;
     if (meterCache.enemy !== eRatio) {
       meterCache.enemy = eRatio;
-      setHpBar(enemyHp, s.enemy.hp, s.enemy.maxHp);
+      drawEnemyHp();
       drawExecLines();
       if (riskChipValue && !riskRel) {
         const rv = String(Math.round((opts.risk ?? 0) + s.riskGained));

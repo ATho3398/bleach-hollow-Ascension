@@ -149,7 +149,7 @@ import { withKitRiskName } from '../engine/transcendKit';
 import { pickDialog } from './pickDialog';
 import { applyTestArenaParams, applyTestExpeditionForce, clearTestSlot, newTestSave, openTestHogyoku, testArenaEnemy, testEvolveTo, testPrepareEvolve, testRefillSpecial, testStorage, type FullStorage, type TestArenaChoice, type TestBattleChoice } from '../engine/testMode';
 import { arenaDialog, practiceArenaSource, testArenaSlot, testArenaSource, type ArenaSource } from './testModeArena';
-import { PRACTICE_DUMMY_ID, practiceArenaEnemy, practiceFoes } from '../engine/practiceArena';
+import { PRACTICE_DUMMY_ID, practiceArenaEnemy, practiceFlagsOf, practiceFoes } from '../engine/practiceArena';
 import { initTestMode, keyringTestTap, testSpeed } from './testMode';
 import { testPanelView, type TestTab } from './testModePanel';
 import { devText, shownName } from './displayName';
@@ -2778,7 +2778,7 @@ export function startApp(host: HTMLElement): void {
     const star = lastPractice?.star ?? recommendedDifficulty(s0.evolution.tierIndex);
     arenaBattle(faction, {
       navId: 'practice-battle',
-      pick: lastPractice ? { ...lastPractice, star: Math.min(maxStar, lastPractice.star) } : { foeId: PRACTICE_DUMMY_ID, star: Math.min(maxStar, star), streak: 0, floor: null, hpAttacks: null, attackAttacks: null, attackSeconds: null, attacks: true, immortal: false },
+      pick: lastPractice ? { ...lastPractice, star: Math.min(maxStar, lastPractice.star) } : { foeId: PRACTICE_DUMMY_ID, star: Math.min(maxStar, star), streak: 0, floor: null, hpAttacks: null, attackAttacks: null, attackSeconds: null, ...practiceFlagsOf(PRACTICE_DUMMY_ID) }, // 처음 = 기본 훈련 인형 · 공격 안 함 · 무적 (GDD 8-9 v6.316, C.605)
       source: () => practiceArenaSource(faction, s0.enemyDex, maxStar, devText()),
       enemyOf: (pick) => practiceArenaEnemy(practiceFoes(s0.enemyDex, devText()), pick, maxStar),
       onPicked: (pick) => { lastPractice = pick; },
