@@ -16,6 +16,8 @@ const BANNED = [
   // v6.329 사용자 "감성문구 다 빼 걍. 내가 다 쓸거니까." — 초월자 소개·토벌전 설명·꾸밈/말투 팩 이름
   '거둬들이는 자', '규칙 밖의 길', '한 몸에서 공명', '세 세계를 떠받치는', '숨어들어', '가로질러', '결판을', '아이젠을 막아선다', '마지막 싸움',
   '빛 흩어짐', '"고요"', '굶주린 짐승', '냉정한 포식자', '열혈 신입', '무뚝뚝한 무사',
+  // C.620 물건 설명 한 줄(상점·우라하라·가방, blurbs.json) — 맛·느낌·묘사 대신 하는 일만
+  '맛은 없다', '마음을 가라앉히는', '기운을 끌어올리는', '귀한 영약', '귀한 물건', '먹으면 아깝다', '함께 다닐 동료', '잘 다듬은', '무엇이 나올지 모르는', '써서 교감', '배를 채운다',
 ];
 
 const SOURCES = [
@@ -30,6 +32,8 @@ const SOURCES = [
   'src/ui/bha/growthLogic.ts',
   'src/data/transcendents/transcendents.json',
   'src/data/shop/items.json',
+  'src/data/shop/blurbs.json',
+  'src/data/shop/wanderer.json',
 ];
 
 describe('감성 문구 금지 (GDD 14-6)', () => {

@@ -65,15 +65,23 @@ export function installVirtualKeyboard(o: { isRotated: () => boolean; watch: HTM
   mo2.observe(o.watch, { attributes: true, attributeFilter: ['class'] });
   sync();
 
-  const onFocus = (e: Event) => {
+  // C.619 (GDD 17절 '아이폰 다시 확인' ②): 실제 누름(click — 손가락 탭·기기 ✓ 의 click())에서만 연다. 예전엔 focusin 에서도 열어,
+  // [확인]으로 닫자마자 기기 선택 커서가 '연 칸'으로 초점을 되돌리면(device.ts RESTORE) 곧바로 다시 열려 [확인]이 안 먹는 것처럼 보였다.
+  // [확인] 뒤 보내는 Enter 가 기기 ✓(confirm → 칸 click)로 이어져도 그 칸은 HOLD_MS 동안 다시 열지 않는다
+  let hold: { f: Field; until: number } | null = null;
+  const onPress = (e: Event) => {
     const f = e.target;
     if (!(f instanceof HTMLInputElement || f instanceof HTMLTextAreaElement) || f.dataset.vkb !== '1' || f.disabled) return;
     if (open?.field === f) return;
+    if (hold && hold.f === f && performance.now() < hold.until) return;
     open?.close();
-    open = showKeyboard(f, () => (open = null));
+    open = showKeyboard(f, (how) => {
+      open = null;
+      hold = { f, until: performance.now() + HOLD_MS };
+      if (how === 'ok') pressEnter(f);
+    });
   };
-  document.addEventListener('focusin', onFocus, true);
-  document.addEventListener('click', onFocus, true);
+  document.addEventListener('click', onPress, true);
   // 키보드·칸 밖을 누르면 닫는다
   const onDown = (e: PointerEvent) => {
     if (!open) return;
@@ -85,17 +93,24 @@ export function installVirtualKeyboard(o: { isRotated: () => boolean; watch: HTM
   return () => {
     mo.disconnect();
     mo2.disconnect();
-    document.removeEventListener('focusin', onFocus, true);
-    document.removeEventListener('click', onFocus, true);
+    document.removeEventListener('click', onPress, true);
     document.removeEventListener('pointerdown', onDown, true);
     open?.close();
   };
 }
 
 const fire = (f: Field, type: 'input' | 'change') => f.dispatchEvent(new Event(type, { bubbles: true }));
+/** [확인]으로 닫은 뒤 그 칸을 다시 열지 않는 시간 (ms) */
+export const HOLD_MS = 600;
+/** OS 키보드의 [return] 과 같게: 칸에 Enter 를 보낸다 — 화면마다 Enter = 다음(이름 → 성별·시작, 삭제 확인 → 예, 프리셋 이름 → 확인), 받는 곳이 없으면 기기 ✓ */
+export function pressEnter(f: Field): void {
+  for (const type of ['keydown', 'keyup'] as const) f.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }));
+}
+/** 키보드가 닫힌 까닭: ok = [확인], cancel = 기기 ◀·칸 밖 누름·돌림 풀림 */
+export type CloseHow = 'ok' | 'cancel';
 
 /** 칸 하나에 키보드를 띄운다 */
-export function showKeyboard(field: Field, onClosed: () => void): { field: Field; layer: HTMLElement; close: () => void } {
+export function showKeyboard(field: Field, onClosed: (how: CloseHow) => void): { field: Field; layer: HTMLElement; close: () => void } {
   const numeric = isNumericField(field as HTMLInputElement);
   const layer = el('div', `bha-vkb${numeric ? ' bha-vkb--num' : ''}`);
   layer.setAttribute('role', 'group');
@@ -137,7 +152,7 @@ export function showKeyboard(field: Field, onClosed: () => void): { field: Field
     return b;
   };
   let closed = false;
-  const close = () => {
+  const close = (how: CloseHow = 'cancel') => {
     if (closed) return;
     closed = true;
     st = { ...st, composing: false };
@@ -145,7 +160,7 @@ export function showKeyboard(field: Field, onClosed: () => void): { field: Field
     layer.remove();
     fire(field, 'change');
     field.blur();
-    onClosed();
+    onClosed(how);
   };
   const backKey = () => key('⌫', () => {
     if (numeric) set(field.value.slice(0, -1));
@@ -154,7 +169,7 @@ export function showKeyboard(field: Field, onClosed: () => void): { field: Field
       set(st.text);
     }
   }, 'bha-vkb__key--wide');
-  const okKey = () => key('확인', close, 'bha-btn--primary bha-vkb__key--ok');
+  const okKey = () => key('확인', () => close('ok'), 'bha-btn--primary bha-vkb__key--ok');
 
   const paint = () => {
     keys.replaceChildren();
@@ -211,6 +226,6 @@ export function showKeyboard(field: Field, onClosed: () => void): { field: Field
   paint();
   paintShown();
   getOverlayHost().append(layer);
-  const unreg = registerLayer(layer, close);
-  return { field, layer, close };
+  const unreg = registerLayer(layer, () => close('cancel'));
+  return { field, layer, close: () => close('cancel') };
 }
