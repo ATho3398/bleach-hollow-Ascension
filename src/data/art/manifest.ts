@@ -18,6 +18,7 @@ import { tryGetTranscendent } from '../transcendents';
 import { activeGender, FEMALE_KEY_SUFFIX, usesFemaleLook, type Gender } from '../../engine/gender';
 import { rigPackOfLook } from './rig/pose';
 import enemyBodies from '../enemies/bodies.json';
+import practiceRaw from '../enemies/practice.json';
 import enemyTintRaw from './enemyTint.json';
 import { ENEMIES } from '../enemies';
 import { getElement } from '../elements';
@@ -63,6 +64,8 @@ export interface ArtEntry {
    *  몸 그림과 같은 칸 크기로 겹쳐, 레이어마다 자기 프레임 수만큼 ms 간격으로 반복한다(길이가 달라도 각자) */
   /** live = 몸 뒤를 실시간 불꽃(src/data/art/flames/<id>.json, C.461)으로 — back 프레임은 동작 줄이기 때 대신 */
   layers?: { back?: string; front?: string; ms: number; live?: string };
+  /** 다른 그림 키의 파일을 그대로 쓴다 (C.605 — 기본 훈련 인형 = 방 수련장 짚 인형 그림 prop.altar, GDD 8-9 v6.316) */
+  alias?: string;
 }
 
 /** 화면이 쓰는 그림 정보 */
@@ -220,6 +223,8 @@ export const ART_MANIFEST: Readonly<Record<string, ArtEntry>> = {
   'skin.shackled': { rig: 'brute-red', scale: HOLLOW_BRUTE_SCALE },
   'prop.door': {},
   'prop.altar': {},
+  // 기본 훈련 인형 (GDD 8-9 v6.316, C.605): 전투 그림 = 방 수련장 짚 인형 그림(키 = practice.json dummyArt, 두 종족 같은 방 물건 키)
+  [`enemy.${practiceRaw.dummy.id}`]: { alias: practiceRaw.dummyArt, fieldScale: 1 },
   'prop.book': {},
   'prop.chest': {},
   // 붕옥 (GDD 12-2·15-1, C.421 사용자 그림 hogyoku-1112): 방 물건·메뉴 아이콘 = prop-hogyoku.png(32×32, 반각성/공명 한 모양) ·
@@ -336,6 +341,11 @@ export function enemyArt(enemyId: string, base = '/', manifest: Readonly<Record<
     // 속성 색 바꾸기 (C.546, GDD 15-5): 몸이 표(enemyTint.json)에 있으면 — 길리안 몸 눈동자 = 그 적 속성 색
     const tint = enemyTintOf(enemyId, rig);
     return tint ? { ...rigArt(rig, manifest[key]!, base), tint } : rigArt(rig, manifest[key]!, base);
+  }
+  const alias = manifest[key]?.alias;
+  if (alias) {
+    const a = artUrls(alias, base, manifest, files);
+    return a.src ? { ...a, scale: manifest[key]!.scale ?? a.scale, ...(manifest[key]!.fieldScale !== undefined ? { fieldScale: manifest[key]!.fieldScale } : {}) } : null;
   }
   const a = artUrls(key, base, manifest, files);
   const anims = resolveAnims([key], base, files, overrides);

@@ -7,7 +7,7 @@ import { enemyDexName } from '../data/enemies';
 import { MAX_DIFFICULTY } from '../engine/difficulty';
 import type { EnemyDex } from '../engine/enemyDex';
 import type { FactionConfig } from '../engine/faction';
-import { practiceArenaDefaults, practiceFoes, practiceStar } from '../engine/practiceArena';
+import { practiceArenaDefaults, practiceFlagsOf, practiceFoes, practiceStar } from '../engine/practiceArena';
 import { testArenaDefaults, testFoes, TEST_ARENA_ATTACKS_MAX, TEST_ARENA_SECONDS_RANGE, type TestArenaChoice } from '../engine/testMode';
 import type { PickOption } from './bha/pickList';
 import { pickList } from './bha/pickList';
@@ -19,6 +19,8 @@ export interface ArenaSource {
   foes: PickOption[];
   maxStar: number;
   defaults: (foeId: string, star: number) => { hpAttacks: number; attackAttacks: number; attackSeconds: number } | null;
+  /** 적을 고르면 맞출 공격·무적 기본값 (수련장 — 기본 훈련 인형 = 공격 안 함·무적, C.605). 없으면(테스트 모드) 창 값 그대로 */
+  flags?: (foeId: string) => { attacks: boolean; immortal: boolean };
 }
 
 /** 테스트 모드 출처 (C.457 그대로): 적·보스 전부, ★ 전부, 기본값 = 패널의 연속·탑 층 배율 포함 */
@@ -42,6 +44,7 @@ export function practiceArenaSource(faction: FactionConfig, dex: Readonly<EnemyD
     foes: foes.map((f, i) => ({ value: f.id, label: enemyDexName(f, faction.id), group: i === 0 ? '기본' : f.class === 'elite' ? '강적' : '일반' })),
     maxStar: practiceStar(maxStar, maxStar),
     defaults: (foeId, star) => practiceArenaDefaults(foes, foeId, star, maxStar),
+    flags: practiceFlagsOf,
   };
 }
 
@@ -100,12 +103,19 @@ export function arenaDialog(src: ArenaSource, prev: TestArenaChoice, note: strin
     atk.value = String(r2(d.attackAttacks));
     sec.value = String(r2(d.attackSeconds));
   };
-  foeSel.onchange = refill;
-  starSel.onchange = refill;
   let attacks = prev.attacks;
   let immortal = prev.immortal;
   const atkSeg = seg([{ id: 'on', label: '공격함' }, { id: 'off', label: '안 함' }], attacks ? 'on' : 'off', (id) => { attacks = id === 'on'; }, { small: true });
   const immSeg = seg([{ id: 'off', label: '죽음' }, { id: 'on', label: '무적' }], immortal ? 'on' : 'off', (id) => { immortal = id === 'on'; }, { small: true });
+  /** 적을 바꾸면 그 적의 공격·무적 기본값도 (수련장, C.605 — 기본 훈련 인형 = 안 함·무적, 도감 적 = 공격함·죽음) */
+  const refillFlags = (): void => {
+    const f = src.flags?.(foeSel.value);
+    if (!f) return;
+    atkSeg.querySelector<HTMLElement>(`[data-id="${f.attacks ? 'on' : 'off'}"]`)?.click();
+    immSeg.querySelector<HTMLElement>(`[data-id="${f.immortal ? 'on' : 'off'}"]`)?.click();
+  };
+  foeSel.onchange = () => { refill(); refillFlags(); };
+  starSel.onchange = refill;
 
   const grid = el('div', 'bha-test__grid');
   const cell = (label: string, node: Node) => grid.append(el('span', 'bha-test__label', label), node);
@@ -116,7 +126,7 @@ export function arenaDialog(src: ArenaSource, prev: TestArenaChoice, note: strin
   cell('공격 간격 (초)', sec);
   cell('공격', atkSeg);
   cell('죽음', immSeg);
-  cell('', button({ label: '적 기본값', icon: 'i-loop', size: 'small', onClick: refill }));
+  cell('', button({ label: '적 기본값', icon: 'i-loop', size: 'small', onClick: () => { refill(); refillFlags(); } }));
   const content = el('div', 'bha-testarena__body');
   content.append(grid);
   if (note) content.append(el('p', 'bha-test__note', note));
