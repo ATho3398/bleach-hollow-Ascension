@@ -2366,7 +2366,7 @@ BALANCE → 199(provisional `combat.motion.windupStretchMax` 2 · `combat.startB
 - 캡처 `docs/captures/c618/`(1배 844×390, `scripts/c618-proof.cjs`, facts.json — 안내 끝 = done): 01 방 안내 카드 1(월드맵 강조) · 02 월드맵 시장 강조 · 03 시장 우라하라 강조 · 04 우라하라 창 안내 카드 2 · 05 반값 품목 창.
 - 검증: typecheck · 관련 테스트 · 새 테스트 · balance:check · build · npm test.
 
-## C.619 — 진화체 밸런스 2차: '진화체 모양' 넓이 넘친 칸 (GDD 8-5 v6.329 → v6.338, S-23, 코딩363)
+## C.619 — 진화체 밸런스 2차: '진화체 모양' 넓이 넘친 칸 (GDD 8-5 v6.329 → v6.339, S-23, 코딩363)
 
 - 마스터AT 12-02 "2차(노력 곡선 미달 약 25칸 + 가능하면 콜리브리) 그대로 이어서 — 묻지 말고 끝까지" (사용자 "진화체 밸런스는 뭐 니가 알아서 잡어", GDD 8-5 v6.329).
 - **바꾼 것**(provisional, BALANCE_VERSION 204):
