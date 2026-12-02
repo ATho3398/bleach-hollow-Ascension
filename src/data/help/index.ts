@@ -138,7 +138,7 @@ export function helpVars(f: FactionConfig): Record<string, string> {
   vars.liberationRisk = String(LIB.riskOnEnd);
   // 놓아주기 = 리스크 게이지 −releaseRelief (GDD 168장 2): 흡수 설명 칸·확인 창·도움말이 같은 값
   vars.releaseRelief = `${MINUS}${BALANCE.provisional.risk.releaseRelief}`;
-  // 진화 단계 이름 (GDD 126장 4단계 설명용): {tier3} = 아쥬커스/평대원, {tier4} = 바스트로데/수석 대원, {ascensionName} = 아란칼화/참백도 구상화
+  // 진화 단계 이름 (GDD 126장 4단계 설명용): {tier3} = 아쥬커스/평대원, {tier4} = 바스트로데/수석 대원, {ascensionName} = 아란칼화/만해 구상화
   // 능력치 자세한 설명 (C.137, GDD 85장 9): 이름은 종족 설정 표기, 수치는 BALANCE 에서 읽는다 (숫자 하드코딩 없음)
   for (const id of STAT_IDS) vars[`stat.${id}`] = statName(id, f.id);
   vars.statRef = String(BALANCE.provisional.stats.tierTotals[0]! / STAT_IDS.length);

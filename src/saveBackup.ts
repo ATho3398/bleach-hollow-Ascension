@@ -173,7 +173,7 @@ export const BACKUP_REASON_TEXT: Record<BackupReason, string> = {
   fusion: '합체 직전',
   revert: '되돌리기 직전',
   delete: '슬롯 지우기 직전',
-  ascension: '아란칼화·참백도 구상화 도전 직전',
+  ascension: '아란칼화·만해 구상화 도전 직전',
   cloud: '클라우드 세이브와 맞추기 직전(고르지 않은 쪽)',
 };
 

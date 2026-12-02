@@ -18,7 +18,7 @@ import { resolveMaxChain } from '../faction';
 import { tryGetTranscendent } from '../../data/transcendents';
 import type { EvolutionRecord } from '../runLog';
 import { abilityEffectsOf, equippedAbilitiesOf, type FormAbilities, evGainMultOf, formAbilitiesOf, gainEvolutionAbility, newAbilityLoadout, physBlockOf, physSpawnSecondsFor, type AbilityGain, type AbilityLoadout } from './formAbilities';
-import { judgeCandidates, judgeEvolution, type JudgeContext } from './judge';
+import { abilityFor, judgeCandidates, judgeEvolution, type JudgeContext } from './judge';
 import { pickLook } from './tierLook';
 import { lookUnitName } from './lookDex';
 
@@ -98,7 +98,7 @@ export interface EvolutionState {
   final?: boolean;
   /** 특성 보유·장착 (C.220, GDD 126-1 수정): 진화할 때 얻고 환생해도 넘긴다. 없으면(점검 도구가 만든 옛 모양) 지금 진화체 특성을 전부 쓴다 */
   abilities?: AbilityLoadout;
-  /** 아란칼화 / 참백도 구상화를 깼다 (C.220, GDD 126장 3): 이번 생의 레스렉시온/만해 해금 · 외형(종족 설정 ascension.lookChange). 환생하면 false */
+  /** 아란칼화 / 만해 구상화를 깼다 (C.220, GDD 126장 3): 이번 생의 레스렉시온/만해 해금 · 외형(종족 설정 ascension.lookChange). 환생하면 false */
   ascended?: boolean;
   /** 전투 기반 (GDD 12-4 v6.037, C.435 — 초월자 트랙만): 합체 순간 저장한 기반별 빌드와 지금 고른 기반. 없으면 캐릭터(자기 진화체 그대로) */
   basis?: CombatBasis;
@@ -565,14 +565,19 @@ export function nextStageSeed(seed: number, tierIndex: number): number {
 }
 
 /** 진화 확정 (둥지 귀환 때 자동). 슬롯 +1, 단계 기록 리셋(노력치는 유지), 고유 특성 결정. 런 로그 기록은 호출한 쪽이 record 를 더한다 */
-export function evolve(e: EvolutionState, build: BuildState, ctx: Omit<JudgeContext, 'build'>, nowMs: number, table: readonly FormDef[] = FORM_TABLE): EvolveResult {
+export function evolve(e: EvolutionState, build: BuildState, ctx: Omit<JudgeContext, 'build'>, nowMs: number, table: readonly FormDef[] = FORM_TABLE, forceForm?: FormDef): EvolveResult {
   if (isMaxTier(e)) return { ok: false, reason: '이미 마지막 단계다' };
   if (!canEvolve(e)) return { ok: false, reason: '아직 진화할 때가 아니다' };
-  if (judgeCandidates(e, { ...ctx, build }, table).length === 0) return { ok: false, reason: '취소해 배제한 진화체뿐이다' }; // GDD 8-5 v6.254 (C.568)
+  // forceForm = 테스트 모드 '진화'(GDD 17절 v6.313)만: 판정 조건(속성·노력치·배제)을 무시하고 그 진화체로 — 다음 단계 진화체여야 한다. 진짜 게임은 넘기지 않는다
+  if (forceForm && forceForm.tier !== e.tierIndex + 2) return { ok: false, reason: '다음 단계 진화체가 아니다' };
+  if (!forceForm && judgeCandidates(e, { ...ctx, build }, table).length === 0) return { ok: false, reason: '취소해 배제한 진화체뿐이다' }; // GDD 8-5 v6.254 (C.568)
   const fromTier = e.tierIndex;
   const fromFormId = e.formId;
   const statTotal = ctx.statTotal ?? STAT_IDS.reduce((a, k) => a + currentStats(e, ctx.factionId)[k], 0);
-  const { form, snapshot } = judgeEvolution(e, { ...ctx, build, statTotal }, table);
+  // 고른 진화체(테스트)도 판정 기록(snapshot)은 그대로 남긴다 — 배제 목록은 무시(전부 배제돼도 던지지 않게), 고유 특성은 고른 진화체 기준
+  const judged = judgeEvolution(forceForm ? { ...e, excluded: undefined } : e, { ...ctx, build, statTotal }, table);
+  const form = forceForm ?? judged.form;
+  const snapshot = forceForm ? { ...judged.snapshot, ability: abilityFor(e.ev, forceForm), excluded: [...(e.excluded ?? [])] } : judged.snapshot;
   const prevForm = fromFormId ? table.find((f) => f.id === fromFormId) ?? tryGetForm(fromFormId) : undefined;
   e.tierIndex = fromTier + 1;
   e.formId = form.id;
@@ -665,7 +670,7 @@ export function applyEvolutionToParams(params: Partial<CombatParams>, stat: Evol
   params.playerStats = currentStats(stat, statFaction, statBonus);
   params.playerElements = playerElementsOf(e);
   params.stabMultiplier = stabOf(e);
-  // 해방 (GDD 83장 → 126장 3, C.220): 아란칼화 / 참백도 구상화를 깨면 고유 효과(레스렉시온/만해). 수련 완료(22-4)면 능력치 배율이 더 크다
+  // 해방 (GDD 83장 → 126장 3, C.220): 아란칼화 / 만해 구상화를 깨면 고유 효과(레스렉시온/만해). 수련 완료(22-4)면 능력치 배율이 더 크다
   const LB = BALANCE.provisional.liberation;
   const unique = hasUniqueLiberation(e, factionId);
   params.liberationUnique = unique;
@@ -800,7 +805,7 @@ export function applyTraitTotals(params: Partial<CombatParams>, t: { dealt: numb
   }
 }
 
-/** 레스렉시온/만해(고유 해방)를 쓸 수 있는가 (GDD 126장 3): 아란칼화 / 참백도 구상화를 깬 생 */
+/** 레스렉시온/만해(고유 해방)를 쓸 수 있는가 (GDD 126장 3): 아란칼화 / 만해 구상화를 깬 생 */
 export function hasUniqueLiberation(e: Pick<EvolutionState, 'ascended' | 'formId'>, factionId?: string): boolean {
   if (e.ascended !== true) return false;
   // 해방 없음 진화체 (GDD 8-7 프레네시, C.499)

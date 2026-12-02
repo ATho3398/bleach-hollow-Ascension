@@ -639,6 +639,38 @@ export function testEvolveNext(save: SaveData, nowMs: number = Date.now()): Evol
   return performEvolution(save, nowMs);
 }
 
+// ── 진화 하나로 (GDD 17절 v6.313, C.607 — 사용자 2026-12-02 "테스트모드에서, 진화랑 진화체 나눠놓은 이유가 없어. 이거 통일시키고, 진화할 때, 내가 원하는 진화체로 진화할 수 있게 바꿔.") ──
+//    옛 '진화체 고르기'(바로 바꾸기)·'다음 진화'(판정대로) 두 갈래 → 진화체 하나를 고르면: 지금 단계보다 높으면 진짜 진화(그 진화체로, 조건 무시 — 연출은 화면이),
+//    낮거나 같으면 연출 없이 바로 바꾸기(setForm). 진짜 게임 진화 판정은 그대로(performEvolution 의 forceFormId 는 여기서만 넘긴다)
+
+/** 고른 진화체로 가는 방법: 'evolve' = 진짜 진화 흐름(연출) · 'swap' = 바로 바꾸기. null = 1단계(진화 전) */
+export function testEvolveMode(save: SaveData, formId: string | null): 'evolve' | 'swap' {
+  const form = formId === null ? undefined : tryGetForm(formId);
+  return form && form.tier > save.evolution.tierIndex + 1 ? 'evolve' : 'swap';
+}
+
+/** 진화 앞 몸 (고른 진화체 바로 아래 단계): 두 단계 이상 위를 고르면 먼저 그 아래 단계로 바로 바꾼다 — 그 단계 진화체 = 고른 진화체와 속성이 겹치는
+ *  첫 일반 진화체(없으면 그 단계 첫 일반 진화체), 2단계 진화체를 고르면 1단계. 그다음 진화 걸음을 채운다. 연출의 '진화 전 모습'이 이 몸이다 */
+export function testPrepareEvolve(save: SaveData, formId: string, nowMs: number = Date.now()): boolean {
+  const form = tryGetForm(formId);
+  if (!form || testEvolveMode(save, formId) !== 'evolve') return false;
+  if (form.tier - 1 > save.evolution.tierIndex + 1) {
+    const below = FORM_TABLE.filter((f) => f.tier === form.tier - 1 && !f.retired && !f.hidden);
+    const pick = below.find((f) => (f.elements ?? []).some((el) => (form.elements ?? []).includes(el))) ?? below[0];
+    if (!setForm(save, form.tier - 1 <= 1 ? null : pick?.id ?? null, nowMs)) return false;
+  }
+  const need = stepsNeeded(save.evolution);
+  if (need === null) return false;
+  save.evolution.steps = Math.max(save.evolution.steps, need);
+  return true;
+}
+
+/** 고른 진화체로 진짜 진화 (testPrepareEvolve + performEvolution 고른 진화체): 슬롯 +1·특성·도감·칭호·해금·체력 가득 — 귀환 진화와 같고 판정만 고른 것. 런 로그 진화 기록에 test 표시 */
+export function testEvolveTo(save: SaveData, formId: string, nowMs: number = Date.now()): EvolveResult {
+  if (!testPrepareEvolve(save, formId, nowMs)) return { ok: false, reason: '지금 단계보다 높은 진화체가 아니다' };
+  return performEvolution(save, nowMs, save.nest, { forceFormId: formId });
+}
+
 // ── 아이템 생성 (GDD 109장 7): 장비·소모품·먹이·꾸밈·재화 ──
 
 export const TEST_ITEM_KINDS = ['gear', 'engrave', 'wanderer', 'consumable', 'food', 'cosmetic', 'currency'] as const;

@@ -109,6 +109,10 @@ export const ENEMIES: readonly EnemyDef[] = (raw as unknown[]).map(parseEnemy).m
 
 /** 기본 훈련 인형 (GDD 8-9, C.471): 수련장 적 설정 창 전용 — ENEMIES·출현표·도감에 들어가지 않는다 */
 export const PRACTICE_DUMMY: EnemyDef = parseEnemy(practiceRaw.dummy);
+/** 기본 훈련 인형 창 기본값 (GDD 8-9 v6.316, C.605): 공격 안 함 · 무적 */
+export const PRACTICE_DUMMY_DEFAULTS: { attacks: boolean; immortal: boolean } = { attacks: practiceRaw.dummyDefaults.attacks === true, immortal: practiceRaw.dummyDefaults.immortal === true };
+/** 기본 훈련 인형 전투 그림 키 (GDD 8-9 v6.316): 방 수련장 짚 인형 그림 — 데이터에서 읽는다 */
+export const PRACTICE_DUMMY_ART: string = practiceRaw.dummyArt;
 
 export function getEnemy(id: string): EnemyDef {
   const e = ENEMIES.find((x) => x.id === id);
