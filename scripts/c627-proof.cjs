@@ -1,81 +1,41 @@
-// C.627 proof (GDD 13-1 튜토리얼 건너뛰기 — 긴급 버그 "내 계정으로 한번 다 깼는데 왜 안떠 건너뛰기"): 1배 844×390, 테스트 모드 아님, dev 가짜 클라우드(`?cloudfake`).
-// 계정(Google) 서버 판 = 옛 클라이언트가 올린 꼴(공용 키 없음 · 요약에 마침 칸 없음)에 튜토리얼을 마친 슬롯 1. 처음 쓰는 기기에서 로그인 → 계정 판을 받음
-// → 빈 슬롯 2 에 새 게임(종족·이름·성별) → 01 홈 안내 1/3 + 왼쪽 위 [튜토리얼 건너뛰기]
-// 실행: node scripts/c627-proof.cjs [저장 폴더]
-const fs = require('node:fs');
+// C.627 proof (GDD 16-1 v6.348 '슬롯 줄 이름 = 내가 지은 캐릭터 이름'): 불러오기 화면 1배 844×390.
+// 슬롯 1 = 사신 '이치고'(1단계) · 슬롯 2 = 호로 '그림죠'(3단계) · 슬롯 3 = 이름 없는 옛 세이브(호로 2단계 — 단계 이름 그대로).
+// 01 불러오기 목록(슬롯 1 골라 오른쪽 상세) · 02 슬롯 2 고름. facts.json = 줄 글. 실행: node scripts/c627-proof.cjs [저장 폴더]
 const path = require('node:path');
+const fs = require('node:fs');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
-
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c627'));
-const PC = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 };
+fs.mkdirSync(OUT, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-
 (async () => {
-  fs.mkdirSync(OUT, { recursive: true });
   const srv = await startServer();
-  const browser = await chromium.launch();
-  const proof = { shots: [], errors: [], checks: {} };
-  const C = proof.checks;
-  const page = await browser.newPage(PC);
-  page.on('pageerror', (e) => proof.errors.push(e.message.slice(0, 200)));
-  const shot = async (n) => { await page.screenshot({ path: path.join(OUT, `${n}.png`) }); proof.shots.push(`${n}.png`); };
-  try {
-    await page.goto(srv.url);
-    await page.evaluate(() => localStorage.clear());
-    // 서버: 'fake-uid' 계정 = 다른 기기에서 튜토리얼을 마친 슬롯 1 (옛 꼴: common 없음 · 요약에 tutorialDone 없음)
-    await page.evaluate(async () => {
-      const g = await import('/src/game.ts');
-      const b = await import('/src/saveBackup.ts');
-      const c = await import('/src/cloudSave.ts');
-      const t = await import('/src/tutorialSkip.ts');
-      const s = g.newSaveData('hollow', 1_700_000_000_000);
-      s.name = '호영';
-      s.gender = 'male';
-      t.skipTutorial(s, 1_700_000_000_000, 7);
-      const text = b.serializeSave(s);
-      const { tutorialDone, ...oldSummary } = c.summaryOf(s);
-      const meta = { v: c.CLOUD_ACCOUNT_VERSION, format: g.SAVE_FORMAT_VERSION, savedAt: 1_700_000_600_000, device: 'pc', build: 'old', base: null,
-        slots: [{ slot: 1, savedAt: 1_700_000_000_000, format: g.SAVE_FORMAT_VERSION, summary: oldSummary, hash: c.textHash(text) }], common: {} };
-      localStorage.setItem('bha-cloud-fake', JSON.stringify({ user: null, accounts: { 'fake-uid': { meta, slots: [{ slot: 1, format: g.SAVE_FORMAT_VERSION, savedAt: 1_700_000_000_000, text }] } }, legacy: {}, active: {} }));
-    });
-    await page.goto(`${srv.url}?cloudfake`);
-    await wait(1500);
-    await page.locator('[data-set="gate-google"]').click();
-    await wait(2500);
-    C.afterLogin = await page.evaluate(() => ({ owner: localStorage.getItem('bha-cloud-owner'), slot1: !!localStorage.getItem('bleach-hollow-ascension.save'), record: localStorage.getItem('bleach-hollow-ascension.save.tutorialDone') }));
-    // 빈 슬롯 2 에 새 게임
-    await page.getByRole('button', { name: '새로 시작' }).click({ timeout: 5000 });
-    await wait(400);
-    await page.locator('.bha-slot[data-slot="2"]').click();
-    await page.getByRole('button', { name: '확인' }).click({ timeout: 3000 }).catch(() => {});
-    await wait(400);
-    await page.locator('.bha-species__card').nth(1).click();
-    await wait(300);
-    await page.getByRole('button', { name: '네', exact: true }).click();
-    await wait(400);
-    const nm = page.locator('[data-ident="name"]');
-    await nm.fill('권영');
-    await nm.press('Enter');
-    await wait(300);
-    await page.locator('.bha-ident__gender[data-gender="male"]').click();
-    await page.locator('.bha-ident .bha-btn--primary').last().click();
-    await wait(6000); // 탄생 연출 → 홈 안내
-    C.card = await page.evaluate(() => ({ step: document.querySelector('.bha-tut__step')?.textContent.trim() ?? null, title: document.querySelector('.bha-tut__title')?.textContent.trim() ?? null }));
-    C.button = await page.evaluate(() => { const b = document.querySelector('[data-tut-skip]'); const r = b?.getBoundingClientRect(); return b ? { text: b.textContent.trim(), x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), visible: !b.hidden } : null; });
-    C.slots = await page.evaluate(async () => {
-      const slots = await import('/src/saveSlots.ts');
-      return slots.allSlotSummaries(localStorage).map((s) => (s.state === 'ok' ? { slot: s.slot, factionId: s.factionId, tutorialDone: s.tutorialDone } : { slot: s.slot, state: s.state }));
-    });
-    C.loginRowUser = await page.evaluate(() => localStorage.getItem('bha-cloud-owner'));
-    await shot('01-logged-in-new-slot-skip');
-  } catch (e) {
-    proof.errors.push(String(e && e.stack || e));
-  } finally {
-    fs.writeFileSync(path.join(OUT, 'proof.json'), JSON.stringify(proof, null, 2));
-    console.log(JSON.stringify(proof, null, 2));
-    await browser.close();
-    srv.stop?.();
-    process.exit(0);
-  }
+  const b = await chromium.launch();
+  const page = await b.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 });
+  page.on('pageerror', (e) => console.log('ERR', e.message));
+  await page.goto(srv.url); await wait(400);
+  await page.evaluate(async () => {
+    localStorage.clear();
+    const g = await import('/src/game.ts'); const slots = await import('/src/saveSlots.ts'); const tut = await import('/src/engine/tutorial.ts');
+    const mk = (fid, name, tier) => { const s = g.newSaveData(fid, Date.now()); s.name = name; s.gender = 'male'; s.help.tutorialSeen = true; for (const id of tut.GUIDE_IDS) s.help.guides[id] = 'done'; s.evolution.tierIndex = tier; return s; };
+    slots.writeSlotSave(localStorage, mk('shinigami', '이치고', 0), 1); slots.touchSlot(localStorage, 1, Date.now() - 3600_000);
+    slots.writeSlotSave(localStorage, mk('hollow', '그림죠', 2), 2); slots.touchSlot(localStorage, 2, Date.now() - 600_000);
+    slots.writeSlotSave(localStorage, mk('hollow', null, 1), 3); slots.touchSlot(localStorage, 3, Date.now() - 86400_000);
+    localStorage.setItem('bha-fullscreen-start', '0');
+  });
+  await page.goto(srv.url); await wait(1200);
+  await page.getByRole('button', { name: /불러오기/ }).first().evaluate((e) => e.click());
+  await wait(1200);
+  await page.locator('.bha-slot[data-slot="1"]').first().click().catch(() => {});
+  await wait(500);
+  const rows = await page.evaluate(() => [...document.querySelectorAll('.bha-slot')].map((r) => r.textContent.replace(/\s+/g, ' ').trim()));
+  const head = await page.evaluate(() => document.querySelector('.bha-slotpage__sel-main')?.textContent ?? null);
+  await page.screenshot({ path: path.join(OUT, '01-load-slot1.png') });
+  await page.locator('.bha-slot[data-slot="2"]').first().click().catch(() => {});
+  await wait(500);
+  const head2 = await page.evaluate(() => document.querySelector('.bha-slotpage__sel-main')?.textContent ?? null);
+  await page.screenshot({ path: path.join(OUT, '02-load-slot2.png') });
+  fs.writeFileSync(path.join(OUT, 'facts.json'), JSON.stringify({ rows, head, head2 }, null, 2));
+  console.log(JSON.stringify({ rows, head, head2 }, null, 1));
+  await b.close(); srv.stop();
 })();

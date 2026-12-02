@@ -20,7 +20,9 @@ export interface CloudSummary {
   factionId: string;
   tierIndex: number;
   expeditions: number;
-  /** 이 슬롯이 튜토리얼을 끝까지 마쳤다 (C.627 — 계정 목록 문서만 봐도 '한 번 마침'을 안다. 없으면 모름/아님) */
+  /** 지은 캐릭터 이름 (GDD 16-1 v6.348, C.627 — 선택: 이름 없는 세이브·옛 문서는 없음) */
+  name?: string;
+  /** 이 슬롯이 튜토리얼을 끝까지 마쳤다 (C.629 — 계정 목록 문서만 봐도 '한 번 마침'을 안다. 없으면 모름/아님) */
   tutorialDone?: true;
 }
 
@@ -209,8 +211,9 @@ export function scrubCloudMessage(msg: string, uid: string | null): string {
 }
 
 
-export function summaryOf(save: Pick<SaveData, 'factionId' | 'evolution' | 'runLog' | 'help'>): CloudSummary {
-  return { factionId: save.factionId, tierIndex: save.evolution.tierIndex, expeditions: save.runLog.runs.length, ...(tutorialFinished(save) ? { tutorialDone: true as const } : {}) };
+export function summaryOf(save: Pick<SaveData, 'factionId' | 'evolution' | 'runLog' | 'help'> & { name?: string | null; transcendentId?: string | null }): CloudSummary {
+  const name = !save.transcendentId && typeof save.name === 'string' ? save.name.trim() : '';
+  return { factionId: save.factionId, tierIndex: save.evolution.tierIndex, expeditions: save.runLog.runs.length, ...(name ? { name } : {}), ...(tutorialFinished(save) ? { tutorialDone: true as const } : {}) };
 }
 
 /** 글의 UTF-8 바이트 수 */
@@ -236,7 +239,7 @@ const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 
 function sanitizeSummary(s: unknown): CloudSummary | null {
   if (!isRec(s) || typeof s.factionId !== 'string' || !num(s.tierIndex) || !num(s.expeditions)) return null;
-  return { factionId: s.factionId, tierIndex: s.tierIndex, expeditions: s.expeditions, ...(s.tutorialDone === true ? { tutorialDone: true as const } : {}) };
+  return { factionId: s.factionId, tierIndex: s.tierIndex, expeditions: s.expeditions, ...(typeof s.name === 'string' && s.name.trim() ? { name: s.name.trim().slice(0, 40) } : {}), ...(s.tutorialDone === true ? { tutorialDone: true as const } : {}) };
 }
 
 /** 옛 문서(슬롯 하나) 모양 검사. 틀리면 null */
@@ -414,7 +417,7 @@ export function clearDeviceSaves(storage: StorageLike & { removeItem?(key: strin
 
 export type ApplyAccountResult = 'ok' | 'newer' | 'failed';
 
-/** 튜토리얼 '한 번 마침' 기록에 그 계정 uid 를 붙인다 (C.627 — 로그아웃 뒤 남겨 둘 때 누구 것인지) */
+/** 튜토리얼 '한 번 마침' 기록에 그 계정 uid 를 붙인다 (C.629 — 로그아웃 뒤 남겨 둘 때 누구 것인지) */
 export function tagTutorialRecord(text: string, uid: string): string {
   let at = 0;
   try {
@@ -426,7 +429,7 @@ export function tagTutorialRecord(text: string, uid: string): string {
   return JSON.stringify({ at, uid });
 }
 
-/** 이 기기를 계정 u 것으로 바꿀 때 기기의 '한 번 마침' 기록을 지킬까 (GDD 13-1, C.627): 다른 정식 계정에서 바꾸면 아니다(그 계정 값으로).
+/** 이 기기를 계정 u 것으로 바꿀 때 기기의 '한 번 마침' 기록을 지킬까 (GDD 13-1, C.629): 다른 정식 계정에서 바꾸면 아니다(그 계정 값으로).
  *  로그인 없이·게스트·같은 계정이면 지킨다 — 단 로그아웃한 다른 계정의 기록(uid 붙음)이면 아니다 */
 export function keepTutorialFor(storage: StorageLike, u: { uid: string }): boolean {
   const owner = readOwner(storage);
@@ -445,7 +448,7 @@ export function keepTutorialFor(storage: StorageLike, u: { uid: string }): boole
  */
 export function applyAccountToDevice(storage: StorageLike & { removeItem?(key: string): void }, a: CloudAccount, o: { keepBackups?: boolean; nowMs?: number; keepTutorial?: boolean } = {}): ApplyAccountResult {
   if (accountTooNew(a)) return 'newer';
-  // 튜토리얼 '한 번 마침' (GDD 13-1, C.627): 계정에 기록이 없다는 이유로 이미 켜진 기록을 지우지 않는다 — 다른 계정으로 바꿀 때(keepTutorial false)만 그 계정 값으로
+  // 튜토리얼 '한 번 마침' (GDD 13-1, C.629): 계정에 기록이 없다는 이유로 이미 켜진 기록을 지우지 않는다 — 다른 계정으로 바꿀 때(keepTutorial false)만 그 계정 값으로
   const keepTutorial = o.keepTutorial ?? o.keepBackups === true;
   let prevTutorial: string | null = null;
   try {
@@ -1012,7 +1015,7 @@ export class CloudSync {
     if (u) {
       const tut = this.host.storage.getItem(TUTORIAL_DONE_KEY);
       clearDeviceSaves(this.host.storage);
-      // 튜토리얼 '한 번 마침'은 uid 를 붙여 남긴다 (C.627) — 같은 계정으로 다시 들어오면 그대로, 다른 계정이면 takeAccount 가 그 계정 값으로
+      // 튜토리얼 '한 번 마침'은 uid 를 붙여 남긴다 (C.629) — 같은 계정으로 다시 들어오면 그대로, 다른 계정이면 takeAccount 가 그 계정 값으로
       if (tut !== null) this.host.storage.setItem(TUTORIAL_DONE_KEY, tagTutorialRecord(tut, u.uid));
       this.cache.clear();
       writeOwner(this.host.storage, null);

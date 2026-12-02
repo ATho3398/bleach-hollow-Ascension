@@ -7,7 +7,7 @@
     "afterLogin": {
       "owner": "{\"uid\":\"fake-uid\",\"anonymous\":false}",
       "slot1": true,
-      "record": "{\"at\":1796228396320}"
+      "record": "{\"at\":1796228474534}"
     },
     "card": {
       "step": "홈 안내 1 / 3",

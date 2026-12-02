@@ -38,6 +38,8 @@ export type SlotSummary =
       rebirths?: number;
       /** 진화 없는 트랙(초월자)이 지금 트랙이면 슬롯 제목 = '초월자 이치고' — 단계 이름 대신 (사용자 2026-11-15, GDD 12-4) */
       ownTitle?: string;
+      /** 지은 캐릭터 이름 (GDD 16-1 v6.348 '슬롯 줄 이름 = 내가 지은 캐릭터 이름', C.627) — 지금 트랙이 캐릭터이고 이름이 있을 때만(초월자 트랙 = ownTitle, 이름 없는 옛 세이브 = 없음) */
+      name?: string;
       /** 이 슬롯이 튜토리얼을 끝까지 마쳤다 (GDD 13-1 v6.334 튜토리얼 건너뛰기, C.623) */
       tutorialDone?: boolean;
     };
@@ -114,6 +116,8 @@ export function slotSummary(storage: StorageLike, slot: number, min: number = sa
     rebirths: save.rebirth?.count ?? 0,
     tutorialDone: tutorialFinished(save),
     ...(() => { try { const own = noEvolutionLabel(save); return own ? { ownTitle: `${own.kind} ${own.name}` } : {}; } catch { return {}; } })(),
+    // 방 이름표와 같은 규칙 (statusNameTag): 초월자 트랙은 초월자 이름(ownTitle), 캐릭터는 지은 이름
+    ...(!save.transcendentId && typeof save.name === 'string' && save.name.trim() ? { name: save.name.trim() } : {}),
   };
 }
 
@@ -189,7 +193,7 @@ export function stashSlot(storage: StorageLike, slot: number, reason: BackupReas
   try {
     const cur = storage.getItem(slotKey(slot));
     if (cur !== null) {
-      if (textTutorialDone(cur)) markTutorialDoneHere(storage, nowMs); // 마친 세이브를 덮거나 지우기 전에 기록 (C.627 — 마친 슬롯 위에 새 게임을 만들면 기록이 사라졌다)
+      if (textTutorialDone(cur)) markTutorialDoneHere(storage, nowMs); // 마친 세이브를 덮거나 지우기 전에 기록 (C.629 — 마친 슬롯 위에 새 게임을 만들면 기록이 사라졌다)
       storage.setItem(slotBackupKey(slot), cur);
       writeBackupMeta(storage, slot, reason, nowMs);
     }
@@ -342,7 +346,7 @@ export function textTutorialDone(text: string | null): boolean {
   }
 }
 
-/** 이 기기에서 튜토리얼을 끝까지 마친 적이 있나: 기록이 있거나, 마친 슬롯·슬롯 백업이 하나라도 있으면(옛 세이브·덮어쓴 슬롯 — 그때 기록을 켠다, C.627) */
+/** 이 기기에서 튜토리얼을 끝까지 마친 적이 있나: 기록이 있거나, 마친 슬롯·슬롯 백업이 하나라도 있으면(옛 세이브·덮어쓴 슬롯 — 그때 기록을 켠다, C.629) */
 export function tutorialDoneHere(storage: StorageLike, nowMs: number = Date.now()): boolean {
   try {
     if (storage.getItem(TUTORIAL_DONE_KEY) !== null) return true;

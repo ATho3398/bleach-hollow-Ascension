@@ -10,8 +10,9 @@ import { BASE_H, BASE_W, currentViewState, isPcMode, loadViewScale, resolveViewS
 import { actionFor, isNavAction } from '../shortcutMap';
 import { KEY_HINTS_EVENT, loadKeyHints } from '../keyHints';
 import { badgePlan, detectCtx, isTypingTarget, runAction, runCancelHooks, syncBadges } from './shortcuts';
-import { computeFit, computePcFit, currentFit, fitTransform, iosBarFallback, isIosLike, pickViewport, pinScroll, setFit, type Fit } from './viewport';
+import { computeFit, computePcFit, currentFit, fitTransform, pickViewport, pinScroll, setFit, type Fit } from './viewport';
 import { installVirtualKeyboard } from './vkeyboard';
+import { createTurnGate, isIphoneLike, needsTurn } from './turnGate';
 import { skinLcdAt, type DeviceSkin } from './tamagoLogic';
 
 export interface SelectItem {
@@ -226,6 +227,8 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
   };
   const probe = el('div', 'bha-dev__probe');
   probe.setAttribute('aria-hidden', 'true');
+  const iphone = typeof navigator !== 'undefined' && isIphoneLike(navigator);
+  const turnGate = createTurnGate();
   let lastRotated: boolean | null = null;
   let stageFn: ((f: Fit) => string) | null = null;
   let skin: DeviceSkin | null = null;
@@ -248,9 +251,9 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
     setViewState({ pc, pref, view });
     const crop = skin?.crop ?? null;
     const cs = getComputedStyle(probe);
-    const read = { top: parseFloat(cs.paddingTop) || 0, right: parseFloat(cs.paddingRight) || 0, bottom: parseFloat(cs.paddingBottom) || 0, left: parseFloat(cs.paddingLeft) || 0 };
-    // 아이폰 홈 화면 앱에서 안전 영역을 0 으로 읽어도 상태 바·홈 바만큼은 비운다 (GDD 17절 '아이폰 다시 확인' ①, C.619)
-    const safe = iosBarFallback(read, { ios: isIosLike(navigator), innerW: vp.w, innerH: vp.h, screenW: screen.width, screenH: screen.height });
+    const safe = { top: parseFloat(cs.paddingTop) || 0, right: parseFloat(cs.paddingRight) || 0, bottom: parseFloat(cs.paddingBottom) || 0, left: parseFloat(cs.paddingLeft) || 0 };
+    // 아이폰을 세로로 쥐면 돌려 그리지 않고 '가로로 돌려 주세요' (GDD 14절 '아이폰 = 가로로 들고 하기', C.628 — C.619 세로 아이폰 상태 바 방어 여백은 정리)
+    turnGate.set(!pc && needsTurn(iphone, vp.w, vp.h));
     const f = pc ? computePcFit(vp.w, vp.h, view.scale, BASE_W, BASE_H, crop) : computeFit(vp.w, vp.h, crop, safe);
     setFit(f);
     document.documentElement.classList.toggle('bha-pc', pc);
@@ -288,7 +291,7 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
     }
     dev.style.setProperty('--dev-scale', pc ? '1' : String(f.scale));
   };
-  root.append(probe);
+  root.append(probe, turnGate.el);
   fitDevice();
   // 세로로 쥔 폰(기기를 돌려 그림)에서는 OS 키보드 대신 기기 칸 안 가로 키보드 (GDD 17절 아이폰 ②, C.599)
   installVirtualKeyboard({ isRotated: () => currentFit().rotated, watch: dev });
