@@ -31,7 +31,7 @@ export interface MazeDungeon {
   test?: boolean;
   /** 손으로 짠 길: 칸마다 [x, y]·종류·앞으로 가는 이웃 칸들 (C.611) */
   layout?: Maze;
-  /** 보급 칸에서 줍는 것 (C.611 — 튜토리얼 구급상자·첫 끼니): 물건 id → 개수, 먹이 id → 개수. 이미 그만큼 가졌으면 안 준다 */
+  /** 이 던전 보물 방에서 나오는 것 (C.617 v6.333 — 튜토리얼 구급상자·첫 끼니. 옛 보급 칸 C.611): 물건 id → 개수, 먹이 id → 개수. 이미 그만큼 가졌으면 안 준다 */
   supply?: { items: Record<string, number>; food: Record<string, number> };
 }
 

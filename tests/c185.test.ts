@@ -118,7 +118,8 @@ describe('111장 4: 설명 데이터 말투', () => {
       ...RECOVER_SCENES.map((x) => ({ key: `recover/${x.id}`, body: x.body })),
     ];
     for (const c of cards) {
-      if (c.key !== 'first-absorb/absorb') expect(c.body.split('\n').length, c.key).toBeLessThanOrEqual(2);
+      // 예외: 흡수 갈래 목록 카드 · 튜토리얼 갈림길 안내(사용자 문구 세 문장 그대로, 문장마다 줄바꿈 — GDD 13-2 v6.333, C.617)
+      if (c.key !== 'first-absorb/absorb' && c.key !== 'first-junction/junction') expect(c.body.split('\n').length, c.key).toBeLessThanOrEqual(2);
       expect(c.body, c.key).not.toMatch(/누른다|\{tutorialCell\}|한 칸씩/);
     }
     expect(cards.some((c) => /해 보자\.$/.test(c.body))).toBe(true);
