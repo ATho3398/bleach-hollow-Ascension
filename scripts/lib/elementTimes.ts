@@ -9,14 +9,9 @@ export type GameTimes = readonly (number | null)[];
 export const EARTH_TIME_BAND = { min: 1.0, max: 1.15 } as const;
 /** 시간당 클리어 범위 (GDD 8-7 v6.285 사용자 "좀 못깨도 더 빨리깨는 다른속성할 지, 좀 오래걸려도 클리어는 더 잘되는 흙을 할 지 선택이 되게" — 흙 ÷ 다른 원소 ±10%) */
 export const EARTH_CLEAR_RATE_BAND = { min: 0.9, max: 1.1 } as const;
-/** 시간당 클리어 목표 미달로 남긴 칸 (C.603, 마스터AT 12-01 결정 '(b) 물·불·뇌 쪽 되돌림 3회 → 안 되면 (c) 그 칸만 목표 미달 경고'): 가드 라벨에 이 키가 들어가면 실패 대신 '목표 미달' 경고 + 사유.
- *  원인 = 블록 연속 사용 줄 세우기(GDD 7절 v6.295)가 물·불·뇌 4단계의 블록 몰아치기를 몸동작 하나(0.9초)에 1개로 묶어 그쪽 보스 승률이 내려감 — 흙은 방어막으로 버텨 승률 차가 벌어짐.
- *  흙 수치(되갚기·진화체 방어막)·물·불·뇌 속성 특성 +25~50% 로 3회씩 조정해도 안 움직임(dev-log C.603 표) */
-export const EARTH_CLEAR_RATE_KNOWN: Readonly<Record<string, string>> = {
-  '4단계 mixed 보스': '줄 세우기로 물·불·뇌 4단계 보스 승률이 내려간 몫 — 흙 수치·물·불·뇌 특성 3회 조정에 둔감 (+20~34%)',
-  '4단계 special 보스': '같은 원인 (+12~18%)',
-  '3단계 일반': '흙 3단계 일반 −10.0~−10.6% — 되갚기 1.2→2.1·문턱·굳은 주먹 조정에 둔감 (경계 0.2%p 밖)',
-};
+/** 시간당 클리어 목표 미달로 남긴 칸 — 없음 (C.615, GDD 8-7 v6.329 '진화체 밸런스 = AI 재량'): 옛 C.603 3칸(4단계 혼합·특수 보스 +20~34%·+12~18%, 3단계 일반 −10.2%)은
+ *  흙 혼합·특수 방어막을 줄이고(토르투가 체인당 4.5% → 2.5%·3초·반사 45% → 81% · 태산압정 체인당 3% → 2.5%·상한 30% → 15% · 무랄라 3/6/10% → 2/4/7%) 되갚기 문턱 3.5% → 1.5% 로 범위 안. 다시 생기면 여기에 사유를 적는다 */
+export const EARTH_CLEAR_RATE_KNOWN: Readonly<Record<string, string>> = {};
 
 /** 시간당 클리어 = 이긴 판 수 ÷ 걸린 시간 합(진 판 포함) — 분당 */
 export function clearsPerMinute(times: readonly GameTimes[], durations: readonly (readonly number[])[]): number {

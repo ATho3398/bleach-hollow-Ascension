@@ -92,7 +92,7 @@ describe('노력치 기울기 보정 (시간 제한 몸, 3회)', () => {
     expect(F['t4:water:physical']!.shinigami).toMatchObject({ perStackGrow: 3.2, hitsGrow: 2 }); // C.530 (옛 기대 4·2.5)
     expect(F['t4:fire:physical']!.hollow).toMatchObject({ burn: 0.005, burnGrow: 18 }); // C.536 재설계: 여우불 1개당 (옛 기대 burn 0.03·burnGrow 48)
     expect(F['t4:earth:physical']!.hollow).toMatchObject({ bonusGrow: 15, regrow: 12 }); // C.590 기본 0.06·기울기 15(노력 곡선) · C.584 흙 강화: 기본 0.15 → 0.2 · 기울기 6.5 → 4.5(다 키운 값 그대로) (옛 기대 C.530 6.5 · C.528 9)
-    expect(F['t4:earth:special']!.hollow).toMatchObject({ shieldGrow: 14, s1: 0.03, s2: 0.06, s3: 0.1 });
+    expect(F['t4:earth:special']!.hollow).toMatchObject({ shieldGrow: 21.5, s1: 0.02, s2: 0.04, s3: 0.07 }); // C.615 방어막 3/6/10% → 2/4/7%, 기울기 14 → 21.5 (다 키운 값 약 그대로)
   });
   it('소로 해방: 다 키운 해방 = 다 키운 평소 ×1.5 (2배 안 · 평소보다 큼, C.527 원칙)', () => {
     const n = full('t4:fire:physical', 'hollow', 'burn', 'burnGrow');
@@ -104,7 +104,7 @@ describe('노력치 기울기 보정 (시간 제한 몸, 3회)', () => {
   });
   it('되돌린 몸 = C.527 값 그대로 (에스칼레라·토르투가·브라사·게파르도·비전·토르멘타·비보라·나다·석양홍)', () => {
     expect(F['t4:normal:mixed']!.hollow).toMatchObject({ stepGrow: 20, stepSecondsGrow: 3 });
-    expect(F['t4:earth:mixed']!.hollow).toMatchObject({ reflect: 0.45, reflectGrow: 10 }); // C.590 (옛 기대 C.584 0.6 · reflect 0.4)
+    expect(F['t4:earth:mixed']!.hollow).toMatchObject({ reflect: 0.81, reflectGrow: 4.95 / 0.81 - 1 }); // C.615 0.45·10 → 0.81 (다 키운 반사 4.95 그대로) · C.590 (옛 기대 C.584 0.6 · reflect 0.4)
     expect(F['t4:fire:mixed']!.hollow).toMatchObject({ dealtGrow: 30 });
     expect(F['t4:thunder:mixed']!.hollow).toMatchObject({ cutGrow: 2, boltSecondsGrow: 1 });
     expect(F['t4:thunder:mixed']!.shinigami).toMatchObject({ hasteGrow: 4, hasteSecondsGrow: 2 });

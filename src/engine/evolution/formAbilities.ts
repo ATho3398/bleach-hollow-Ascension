@@ -19,7 +19,7 @@ export interface FormAbilities {
   /** 성향 특성 (보통 1개, 실패형 2개 = 노력치 1·2위) */
   dispositions: StatId[];
   /** 속성 특성: 속성과 세기 (3단계 1, 4단계 ×1.5, 융합·허무형 각 ×0.5, 안정형 ×1.5). tier4 = 4단계 몫(이름 name4, GDD 149장 1) */
-  elements: { element: string; scale: number; tier4?: boolean }[];
+  elements: { element: string; scale: number; tier4?: boolean; tier?: number }[];
   /** 전용 특성 (4속성형·폭주형·절제형·사냥꾼·각성형 + C.226 히든 통로·망한 진화체·실패형) — uniqueAbilities 키 */
   uniques: string[];
   /** 물공 특수 블록 (GDD 49장, C.103): kindSlots.physical 인 진화체 중 공격 분류 물리·속성 하나이고 physBlocks.json 에 그 속성이 있을 때. 블록은 몸(진화체)에 붙는다 */
@@ -233,7 +233,7 @@ export function equippedAbilitiesOf(form: FormDef | null, l: AbilityLoadout): Fo
     const [kind, key] = id.split(':') as [string, string];
     const scale = l.owned[id] ?? 1;
     if (kind === 'disp' && (STAT_IDS as readonly string[]).includes(key)) out.dispositions.push(key as StatId);
-    else if (kind === 'el' || kind === 'el4') for (const element of key.split('+')) out.elements.push({ element, scale, ...(kind === 'el4' ? { tier4: true } : {}) });
+    else if (kind === 'el' || kind === 'el4') for (const element of key.split('+')) out.elements.push({ element, scale, tier: kind === 'el4' ? 4 : 3, ...(kind === 'el4' ? { tier4: true } : {}) });
     else if (kind === 'uniq') out.uniques.push(key);
     else if (kind === 'phys' && physElementOf(key)) out.physAbilities.push(key);
     else if (kind === 'evo' && evoTraitDef(key)) (out.evoTraits ??= []).push({ key, home: evoTraitIsHome(form?.id, key) });
@@ -266,7 +266,7 @@ export function formAbilitiesOf(form: FormDef | null, ev: Stats, ability: StatId
   if (slot.element === 'unique') out.uniques = [form.label.kind];
   else if (slot.element === 'label') {
     const scale = (AB.scale.tier[form.tier] ?? 1) * (slot.scale ? AB.scale[slot.scale] : 1);
-    out.elements = form.label.elements.map((element) => ({ element, scale }));
+    out.elements = form.label.elements.map((element) => ({ element, scale, tier: form.tier }));
   }
   return out;
 }
@@ -275,13 +275,14 @@ export function formAbilitiesOf(form: FormDef | null, ev: Stats, ability: StatId
 export function abilityEffectsOf(fa: FormAbilities): { effects: AbilityEffects; critChance: number } {
   const fx: AbilityEffects = {};
   let critChance = 0;
-  for (const { element, scale } of fa.elements) {
+  for (const { element, scale, tier } of fa.elements) {
     const v = AB.element[element] ?? {};
     switch (elementAbility(element).effect) {
       case 'blockPower': fx.blockPower = (fx.blockPower ?? 0) + v.blockPower! * scale; break;
       case 'crit': critChance += v.critChance! * scale; break;
       case 'ignoreDefense': fx.ignoreDefense = (fx.ignoreDefense ?? 0) + v.ignoreDefense! * scale; break;
-      case 'thorns': fx.thorns = { threshold: v.thornsThreshold!, ret: (fx.thorns?.ret ?? 0) + v.thornsReturn! * scale }; break;
+      // 문턱은 단계별 값이 있으면 그것 (C.615, GDD 8-7 v6.329: thornsThresholdTier3 — 3단계 짧은 일반 판만 문턱을 낮춤, 4단계는 기본 값)
+      case 'thorns': fx.thorns = { threshold: (tier !== undefined ? v[`thornsThresholdTier${tier}`] : undefined) ?? v.thornsThreshold!, ret: (fx.thorns?.ret ?? 0) + v.thornsReturn! * scale }; break;
       case 'doubleHit': fx.doubleHit = (fx.doubleHit ?? 0) + v.doubleHitChance! * scale; break;
       case 'bloodlust': fx.bloodlust = { max: (fx.bloodlust?.max ?? 0) + v.bloodlustMax! * scale, fullAt: v.bloodlustFullAt! }; break;
       case 'corrode': fx.corrode = { per: v.corrodePer! * scale, everySeconds: v.corrodeEverySeconds!, max: v.corrodeMax! * scale }; break;

@@ -198,7 +198,7 @@ describe('견본: 사신 백련 (t4:normal:physical)', () => {
     const s = mk({ evo: evo() });
     tick(s, ticksOf(s.params, 3)); // 생성 타이머가 돌아도
     const before = s.tray.length;
-    expect(before).toBe(Math.floor((s.basicCount ?? 0) / N.every!)); // 옛: toBe(0) (every 4 라 3초 안에 평타 몫이 없었다)
+    expect(before).toBe(N.startBlocks! + Math.floor((s.basicCount ?? 0) / N.every!)); // 옛: toBe(0) (every 4 라 3초 안에 평타 몫이 없었다) · C.615 전투 시작 블록 startBlocks 개
     s.tray.length = 0;
     s.basicCount = 0;
     const evs = basics(s, N.every!);
@@ -213,6 +213,7 @@ describe('견본: 사신 백련 (t4:normal:physical)', () => {
   });
   it('바에 쌓인 블록 1개당 공속·평타 +perBlock(C.520: 3% → 6%)', () => {
     const s = mk({ evo: evo() });
+    s.tray.length = 0; // C.615 시작 블록을 비우고 잰다
     const p0 = basicPowerOf(s);
     const t0 = attackSecondsNow(s);
     s.tray.push(blk(), blk(), blk());
@@ -223,13 +224,15 @@ describe('견본: 사신 백련 (t4:normal:physical)', () => {
   it('만해 중 평타 release.every 대마다(C.520: 2 → 1)', () => {
     const s = mk({ evo: evo(), liberationUnique: true });
     expect(libNow(s)).toBe(true);
-    expect(s.tray.length).toBe(0); // 해방 순간 지급도 없음(저절로 안 생김)
+    expect(s.tray.length).toBe(N.startBlocks); // 해방 순간 지급도 없음(저절로 안 생김) — C.615 전투 시작 블록만
+    s.tray.length = 0;
     basics(s, N.release.every!);
     expect(s.tray.length).toBe(1);
   });
   it('기본 해방(만해 아님) 때는 every 대 그대로', () => {
     const s = mk({ evo: evo(), liberationUnique: false });
     expect(libNow(s)).toBe(true);
+    s.tray.length = 0; // C.615 시작 블록을 비우고 잰다
     basics(s, N.release.every!); // 만해 값(C.520: 1대 — 옛 2대)만큼 쳐도
     expect(s.tray.length).toBe(0); // 기본 해방이라 every(2대) 전엔 없음
     basics(s, N.every! - N.release.every!);

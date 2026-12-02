@@ -81,8 +81,8 @@ describe('재조정 수치 (C.590, 전부 provisional)', () => {
     expect(full('t4:earth:physical', 'hollow', 'basicBonus', 'bonusGrow')).toBeCloseTo(0.96, 6);
   });
   it('혼합·특수 · 되갚기 · 지각 파열 배율(물리 반석 ×0.1·에스카라바호 ×0.3 · 혼합 ×1 · 특수 ×2) · 경직 0.2초', () => {
-    expect(evoNumsOf('t4:earth:mixed', 'shinigami')).toMatchObject({ perChain: 0.03, extra: 0.2, quakeMult: 1, release: { extra: 0.45 } });
-    expect(evoNumsOf('t4:earth:mixed', 'hollow')).toMatchObject({ perChain: 0.045, reflect: 0.45, quakeMult: 1, release: { reflect: 3 } });
+    expect(evoNumsOf('t4:earth:mixed', 'shinigami')).toMatchObject({ perChain: 0.025, cap: 0.15, extra: 0.2, quakeMult: 1, release: { extra: 0.45 } }); // C.615 방어막 3% → 2.5%·상한 30% → 15% (보스 시간당 클리어)
+    expect(evoNumsOf('t4:earth:mixed', 'hollow')).toMatchObject({ perChain: 0.025, shieldSeconds: 3, reflect: 0.81, quakeMult: 1, release: { reflect: 3 } }); // C.615 4.5%·5초·45% → 2.5%·3초·81% (다 키운 반사 4.95 그대로)
     expect(evoNumsOf('t4:earth:special', 'hollow')).toMatchObject({ endMult: 4.5, quakeMult: 2, release: { endMult: 9 } });
     expect(evoNumsOf('t4:earth:special', 'shinigami').quakeMult).toBe(2);
     expect(evoNumsOf('t4:earth:physical', 'shinigami').quakeMult).toBe(0.1);

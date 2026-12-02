@@ -275,12 +275,16 @@ describe('토르투가 (흙·교) — 방어막 반사, 강공격 제외', () =>
     tick(s, ticksOf(s.params, n.shieldSeconds!) + 1);
     expect(s.player.shield ?? 0).toBe(0);
   });
-  it('일반 공격을 막으면 막은 양 60% 반사', () => {
+  it('일반 공격을 막으면 막은 양 × reflect 반사', () => {
     const s = mk({ evo: evo('t4:earth:mixed'), enemyPassive: false });
     useChain(s, 3);
     let evs: CombatEvent[] = [];
-    for (let i = 0; i < 2000 && !procOf(evs, '반사!'); i++) evs = evs.concat(tick(s));
-    const hit = evs.find((e): e is Extract<CombatEvent, { kind: 'enemy-attack' }> => e.kind === 'enemy-attack')!;
+    // C.615 방어막 5초 → 3초: 적 첫 공격 전에 사라질 수 있어 방어막이 없으면 다시 쓴다(블록 동작이 끝난 뒤)
+    for (let i = 0; i < 2000 && !procOf(evs, '반사!'); i++) {
+      if ((s.player.shield ?? 0) <= 0 && useChain(s, 3).ok) evs = [];
+      evs = evs.concat(tick(s));
+    }
+    const hit = evs.filter((e): e is Extract<CombatEvent, { kind: 'enemy-attack' }> => e.kind === 'enemy-attack').pop()!;
     expect(procs(evs, '반사!')[0]!.damage).toBeCloseTo(hit.damage * n.reflect!, 4);
   });
   it('강공격으로 받은 피해는 반사 안 함', () => {
@@ -299,8 +303,12 @@ describe('토르투가 (흙·교) — 방어막 반사, 강공격 제외', () =>
     libNow(s);
     useChain(s, 3);
     let evs: CombatEvent[] = [];
-    for (let i = 0; i < 2000 && !procOf(evs, '반사!'); i++) evs = evs.concat(tick(s));
-    const hit = evs.find((e): e is Extract<CombatEvent, { kind: 'enemy-attack' }> => e.kind === 'enemy-attack')!;
+    // C.615 방어막 5초 → 3초: 적 첫 공격 전에 사라질 수 있어 방어막이 없으면 다시 쓴다(블록 동작이 끝난 뒤)
+    for (let i = 0; i < 2000 && !procOf(evs, '반사!'); i++) {
+      if ((s.player.shield ?? 0) <= 0 && useChain(s, 3).ok) evs = [];
+      evs = evs.concat(tick(s));
+    }
+    const hit = evs.filter((e): e is Extract<CombatEvent, { kind: 'enemy-attack' }> => e.kind === 'enemy-attack').pop()!;
     expect(procs(evs, '반사!')[0]!.damage).toBeCloseTo(hit.damage * n.release.reflect!, 4);
   });
 });

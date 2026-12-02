@@ -51,10 +51,11 @@
         "trait": "aspd10",
         "ability": {
           "effortBasis": "attackInterval",
-          "description": { "*": "폭주 블록 말고는 블록이 저절로 생기지 않는다. 일반 공격 {every}대마다 블록 1개(폭주 제외 무작위). 바에 쌓인 블록 1개당 공격 속도·일반 공격 피해 +{perBlock@perBlockGrow%}" },
+          "description": { "*": "전투 시작 때 블록 {startBlocks}개. 그 밖에는 폭주 블록 말고는 블록이 저절로 생기지 않는다. 일반 공격 {every}대마다 블록 1개(폭주 제외 무작위). 바에 쌓인 블록 1개당 공격 속도·일반 공격 피해 +{perBlock@perBlockGrow%}" },
           "releaseDescription": { "*": "일반 공격 {every}대마다 블록 1개" },
           "spawnRule": "voidOnly",
           "rules": [
+            { "on": "start", "do": [{ "act": "spawn", "block": "draw", "value": "startBlocks" }] },
             { "on": "basic", "every": "every", "do": [{ "act": "spawn", "block": "draw" }], "proc": "백련!" }
           ],
           "passives": [
