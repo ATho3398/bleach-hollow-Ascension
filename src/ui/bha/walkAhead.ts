@@ -13,7 +13,7 @@ export const AHEAD_APPROACH_MS = 1300;
 /** 휴식이 끝나고 장소가 뒤로 흘러가 사라지는 시간 (ms) */
 export const AHEAD_LEAVE_MS = 1400;
 
-export type AheadKind = 'foe' | 'elite' | 'boss' | 'rest';
+export type AheadKind = 'foe' | 'elite' | 'boss' | 'rest' | 'chest';
 
 /** 조우 종류 (순수): 보스 > 강적 > 일반 */
 export function foeAheadKind(p: { boss?: string | null; elite: boolean }): AheadKind {
@@ -41,6 +41,10 @@ export interface WalkAhead {
   foe(o: { enemyId: string; element: string; kind: AheadKind; label: string }, speed: number, onArrive?: () => void): void;
   /** 다가오는 휴식 장소를 세운다. 도착하면 onArrive */
   place(o: { tileId: string; factionId: string; label: string; spring?: boolean }, speed: number, onArrive?: () => void): void;
+  /** 다가오는 보물 상자를 세운다 (GDD 6-17 v6.347 — 그림 prop-chest.png). 도착하면 onArrive */
+  chest(speed: number, onArrive?: () => void): void;
+  /** 서 있는 상자: 맞음(흔들림) → 열림(빛·튀어 오름). 상자가 아니면 아무것도 안 한다 */
+  chestState(state: 'hit' | 'open'): void;
   /** 서 있는 것을 뒤로 흘려보낸다(휴식 끝) */
   leave(): void;
   /** 바로 지운다 */
@@ -117,6 +121,31 @@ export function walkAhead(): WalkAhead {
       }
       item.append(fig, el('span', 'bha-ahead__tag', o.label));
       mount(item, 'rest', speed, onArrive);
+    },
+    chest(speed, onArrive) {
+      const item = el('div', 'bha-ahead bha-ahead--chest');
+      item.dataset.ahead = 'chest';
+      const fig = el('div', 'bha-ahead__chest');
+      const img = el('img', 'bha-ahead__img') as HTMLImageElement;
+      img.src = `${ART_BASE}art/prop-chest.png`;
+      img.alt = '';
+      img.draggable = false;
+      // 열림 연출 (그림 한 장 — 코드 연출): 뒤쪽 빛 줄기 · 튀는 빛 점 4개
+      const rays = el('span', 'bha-ahead__rays');
+      const sparks = el('span', 'bha-ahead__sparks');
+      for (let i = 0; i < 4; i++) sparks.append(el('i', ''));
+      fig.append(rays, img, sparks);
+      item.append(fig);
+      mount(item, 'chest', speed, onArrive);
+    },
+    chestState(state) {
+      if (!cur || kind !== 'chest') return;
+      const item = cur;
+      if (state === 'hit') {
+        item.classList.remove('is-hit');
+        void item.offsetWidth; // 다시 흔들기
+      }
+      item.classList.add(state === 'hit' ? 'is-hit' : 'is-open');
     },
     leave() {
       const item = cur;

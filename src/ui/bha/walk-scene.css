@@ -15,6 +15,7 @@
 /* 걷는 앞쪽(encounter.css)의 멈춤 자리를 캐릭터 자리(62%)에 맞춘다: 오른쪽 끝에서 (100 − 62)% + 캐릭터 반 폭(30cqh) */
 .bha-lcd .bha-exp .bha-ahead { --ahead-stop: calc((100 - var(--walker-x)) * 1cqw + var(--bha-fig-h) * (0.5 + var(--bha-fig-gap)) * 1cqh); }
 .bha-lcd .bha-exp .bha-ahead--rest { --ahead-stop: calc((100 - var(--walker-x)) * 1cqw + 26cqh); }
+.bha-lcd .bha-exp .bha-ahead--chest { --ahead-stop: calc((100 - var(--walker-x)) * 1cqw + var(--bha-fig-h) * 0.78 * 1cqh); } /* 보물 상자 (C.629): 캐릭터 바로 앞 — 때릴 수 있는 거리(몸과 겹치지 않게) */
 
 /* GDD 197장 3 (C.319): 왼쪽 위 = C.281(68acec7) 능력치 상태창 값 그대로 — 사냥터 이름 · 폭주/강적 칩 · 바퀴·배부름·컨디션·광기 막대 · 슬롯 줄.
    판 배경은 C.281 rgb(0 0 0 / 0.45) 대신 가장 가까운 토큰 --bha-scene-box(0.55, C.281 방 상자 값)를 쓴다. 체력은 발밑 막대(189장 ②) */

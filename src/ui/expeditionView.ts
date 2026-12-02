@@ -12,7 +12,7 @@ import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { getTrait, traitName } from '../data/traits';
 import {
   abortExpedition, advance, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, hpShownOf, inFrenzy,
-  dirOf, mazeHint, mutationMods, pendingFreeBoss, resolveEvent, riskBonus, setBranchAuto, towardGoal, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
+  dirOf, mazeHint, mutationMods, pendingFreeBoss, resolveEvent, treasureLootOf, type TreasureLoot, riskBonus, setBranchAuto, towardGoal, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
 } from '../engine/expedition';
 import { junctionCards, mazeView } from './bha/mazeView';
 import { getMazeDungeon, mazeHintText } from '../data/maze';
@@ -56,6 +56,10 @@ import { showToast } from './bha/nest';
 import { coverTutorials, registerLayer } from './bha/overlayHost';
 import { keepOldIcons } from './bha/iconMap';
 import { showGuide } from './guideView';
+import { lootGrid } from './bha/lootGrid';
+import { animOf } from './bha/animPlayer';
+import { loadPixelFx, playPixelFx, type PixelFxSheet } from './bha/pixelFx';
+import { v2Icon } from './bha/iconMap';
 
 const WALK_ART_BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 
@@ -80,6 +84,8 @@ export interface ExpeditionViewHandlers {
   /** 우라하라 마주침 (GDD 5-5, C.549): name = 종족 설정 이름, ctx = 칸마다 굴리기 전에 묻는 재료(실제 시각·이미 와 있나 — 시각은 부른 쪽이 잰다, 이 화면 시계는 단조 시계),
    *  onMeet = 마주쳤다(방문 세우기·저장). 없으면 굴리지 않는다 */
   wanderer?: { name: string; ctx: () => WandererMeetCtx; onMeet: (m: WandererMeet) => void };
+  /** 보물 상자 결과 칸을 눌렀을 때 (GDD 6-17 v6.347): 그 물건 상세(가방 상세와 같은 창 — 이름·효과·보유 수). 없으면 칸은 눌러도 아무것도 안 한다 */
+  lootDetail?: (l: TreasureLoot) => void;
 }
 
 const EX = BALANCE.expedition;
@@ -107,6 +113,12 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
   let held = false;
   let dead = false;
   let away = false;
+  /** 보물 상자 (GDD 6-17 v6.347): 'come' 다가옴 · 'strike' 때림 · 'open' 열림 · 'result' 결과 바둑판. null = 상자 없음 */
+  let chest: null | 'come' | 'strike' | 'open' | 'result' = null;
+  let chestSteady = false;
+  /** 상자를 때릴 때 타격 이펙트 (전투 타격과 같은 도트 시트 hit-spark — 받기 전이면 건너뜀) */
+  let sparkSheet: PixelFxSheet | null = null;
+  void loadPixelFx('hit-spark').then((sh) => (sparkSheet = sh));
   /** 튜토리얼 갈림길 안내를 이 화면에서 이미 띄웠다 (C.617 — 저장 상태 없음, 흡수 안내 first-absorb 와 같은 방식) */
   let junctionGuided = false;
   // 다음 할 일(한 칸 이동·전투 진입·휴식 끝)은 시계가 들고 있다: 일시정지·도움말은 남은 시간만 다시 셈하고 할 일을 지우지 않는다 (19-1)
@@ -286,6 +298,8 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
         clock.set('phase', ENCOUNTER_DELAY_MS, enterBattle);
         return;
       case 'event':
+        // 보물 방 = 상자 조우 → 때려서 열기 → 바둑판 결과 (GDD 6-17 v6.347 — 옛 '묻힌 보물' 글 창·[챙긴다] 대체)
+        if (exp.eventPending?.event === 'treasure') return startChest();
         // 이벤트 타일 (GDD 25-5 ③): 장면 위 창에서 고른다. 시간은 멈춘다
         msg = `${tn(exp.eventPending?.tileId ?? exp.slots[ev.cell]!)}!`;
         eventNote = '';
@@ -637,12 +651,19 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
 
     // 둥지 칸 도착: 귀환 / 한 바퀴 더. 이벤트 타일: 고르기 창. 미로 갈림길(수동): 카드 창 (GDD 6-17 ⑭)
     const junction = !!exp.branch && exp.phase === 'moving' && !exp.branch.auto && branchChoices(exp).length >= 2;
-    main.classList.toggle('has-sheet', exp.phase === 'nest-choice' || exp.phase === 'event' || junction);
+    const chestEv = isChestEvent();
+    main.classList.toggle('has-sheet', exp.phase === 'nest-choice' || (exp.phase === 'event' && (!chestEv || chest === 'result')) || junction);
     main.classList.toggle('has-map', junction);
     // 걷는 동안 미로 칸 지도(오른쪽 위, 안개) + [자동] — 갈림길 카드 창이 떠 있으면 창 안 지도를 본다
     mazeHud.hidden = !(exp.branch && exp.phase === 'moving' && !junction);
     if (!mazeHud.hidden) paintMazeHud();
     if (exp.phase === 'nest-choice') sheetBox.replaceChildren(...nestSheet());
+    else if (exp.phase === 'event' && chestEv) {
+      const parts = chest === 'result' ? lootSheet() : [];
+      if (parts[1] && chestSteady) parts[1].classList.add('is-steady');
+      chestSteady = parts.length > 0;
+      sheetBox.replaceChildren(...parts);
+    }
     else if (exp.phase === 'event') sheetBox.replaceChildren(...eventSheet());
     else if (junction) {
       // 이미 카드 창이 떠 있으면(다시 그리기) 튀어나오는 애니를 다시 하지 않는다 — 반쯤 투명한 틈에 뒤 화면이 비치지 않게 (C.601)
@@ -873,6 +894,107 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
   }
 
   /** 이벤트 타일 창 (GDD 25-5 ③): 상인(골드로 1개)·제단(특성 하나 위력↑ 대신 리스크↑)·보물·함정·갈림길(둘 중 하나) */
+  function isChestEvent(): boolean {
+    return exp.phase === 'event' && exp.eventPending?.event === 'treasure';
+  }
+
+  /** 보물 상자 ① 조우 (GDD 6-17 v6.347): 적 조우처럼 앞에서 상자가 다가와 서고 캐릭터가 멈춘다(이벤트 단계 — 원정 시간 멈춤).
+   *  자동 모드는 같은 연출을 짧게 (결과 창은 잠깐 뒤 저절로 닫힘) */
+  function startChest(): void {
+    if (chest) return;
+    chest = 'come';
+    chestSteady = false;
+    eventBack = null;
+    msg = '보물 상자!';
+    approaching = true;
+    ahead.chest(speed, () => {
+      approaching = false;
+      if (dead || chest !== 'come') return;
+      render();
+      clock.set('phase', exp.branch?.auto ? 120 : 420, strikeChest);
+    });
+    h.onSave();
+    render();
+  }
+
+  /** ② 때리기: 평타 동작(그림에 attack 이 있으면 그 동작, 없으면 앞으로 한 번 들어가기) → 타격 순간 상자 흔들림 + 타격 이펙트 */
+  function strikeChest(): void {
+    if (dead || chest !== 'come') return;
+    chest = 'strike';
+    const anim = animOf(walk.walker);
+    const r = anim?.has('attack') ? anim.play('attack') : null;
+    if (!r) {
+      walk.walker.classList.remove('is-strike');
+      void walk.walker.offsetWidth;
+      walk.walker.classList.add('is-strike');
+      window.setTimeout(() => walk.walker.classList.remove('is-strike'), 600);
+    }
+    clock.set('phase', r ? Math.max(60, r.hitAtMs) : 150, () => {
+      if (dead) return;
+      ahead.chestState('hit');
+      const box = ahead.el.querySelector<HTMLElement>('.bha-ahead--chest .bha-ahead__img');
+      if (sparkSheet && box) {
+        const a = box.getBoundingClientRect();
+        const w = walk.el.getBoundingClientRect();
+        const k = w.width > 0 ? walk.el.offsetWidth / w.width : 1; // 화면 배율(LCD 맞춤)을 걷어 낸 좌표
+        playPixelFx(walk.el, sparkSheet, { x: (a.left + a.width * 0.55 - w.left) * k, y: (a.top + a.height * 0.55 - w.top) * k, scale: 2 });
+      }
+      clock.set('phase', exp.branch?.auto ? 200 : 300, openChest);
+    });
+  }
+
+  /** ③ 열림: 상자가 튀어 오르고 빛 고리·빛 점 → 결과 바둑판 */
+  function openChest(): void {
+    if (dead || chest !== 'strike') return;
+    chest = 'open';
+    ahead.chestState('open');
+    msg = '상자가 열렸다';
+    render();
+    clock.set('phase', exp.branch?.auto ? 450 : 950, () => {
+      if (dead || chest !== 'open') return;
+      chest = 'result';
+      eventBack = takeChest;
+      render();
+      if (exp.branch?.auto) clock.set('phase', 1500, takeChest); // 자동 모드: 결과 창 잠깐 → 저절로 닫힘
+    });
+  }
+
+  /** ⑤ [확인]: 챙기고(지급 규칙 그대로 — 정산 때 가방) 다시 걷는다 */
+  function takeChest(): void {
+    if (dead || chest !== 'result' || !isChestEvent()) return;
+    chest = null;
+    chestSteady = false;
+    eventBack = null;
+    const r = resolveEvent(exp, null);
+    msg = r.ok ? r.text : r.reason;
+    ahead.leave();
+    h.onSave();
+    render();
+    nextStep();
+  }
+
+  /** ④ 결과 창: 얻은 것 바둑판(칸 = 그림 + 개수, 누르면 상세) + [확인] */
+  function lootSheet(): HTMLElement[] {
+    const loot = treasureLootOf(exp.eventPending?.treasure);
+    const title = el('h2', 'bha-sheet__title bha-title bha-grow');
+    title.append(v2Icon('box'), '보물 상자');
+    const winHead = el('div', 'bha-win-head');
+    winHead.append(title);
+    const body = el('div', 'bha-win-body bha-stack');
+    body.append(lootGrid(loot, faction, (l) => h.lootDetail?.(l)));
+    if (h.lootDetail) body.append(el('p', 'bha-small bha-faint', '칸을 누르면 자세히 본다'));
+    const ok = button({ label: '확인', icon: 'i-check', variant: 'primary', onClick: takeChest });
+    ok.dataset.devStart = 'loot';
+    const foot = el('div', 'bha-event__foot bha-win-foot');
+    foot.append(ok);
+    const sheet = el('div', 'bha-sheet bha-win bha-lootsheet');
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-label', '보물 상자');
+    sheet.dataset.loot = '';
+    sheet.append(winHead, body, foot);
+    return [el('div', 'bha-sheet__scrim'), sheet];
+  }
+
   function eventSheet(): HTMLElement[] {
     const ev = exp.eventPending!;
     const E = BALANCE.provisional.tileVariants.events;
@@ -881,8 +1003,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const winHead = el('div', 'bha-win-head');
     winHead.append(title, helpBtn);
     const info = el('div', 'bha-win-body bha-sheet__scroll');
-    // 던전에 정해 둔 보물(튜토리얼 — C.617)은 무작위 설명 줄('희귀 음식 또는 골드') 없이 내용 줄만
-    if (!ev.treasure?.supply) info.append(el('p', 'bha-sheet__body', eventHint(ev.event)));
+    info.append(el('p', 'bha-sheet__body', eventHint(ev.event)));
     const choices = el('div', 'bha-event__choices');
     const act = (choice: number | null) => {
       const r = resolveEvent(exp, choice);
@@ -919,12 +1040,6 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
         choices.append(b);
       });
       leave = button({ label: '바치지 않는다', icon: 'i-close', variant: 'ghost', onClick: () => act(null) });
-    } else if (ev.event === 'treasure') {
-      const t = ev.treasure ?? {};
-      // 던전에 정해 둔 보물(튜토리얼 미로 구급상자·첫 끼니 — GDD 13-2 v6.333, C.617): 같은 보물 창에 '이름 n개'를 줄줄이
-      const sup = t.supply ? [...Object.entries(t.supply.items).map(([id, n]) => `${consumableName(id)} ${n}개`), ...Object.entries(t.supply.food).map(([id, n]) => `${faction.foodNames[id as keyof typeof faction.foodNames] ?? id} ${n}개`)].join(' · ') : '';
-      info.append(el('p', 'bha-sheet__body bha-event__loot', sup || (t.food ? `${faction.foodNames[t.food]} 1개` : `${TRADE_CURRENCY_NAME} ${t.gold ?? 0}`)));
-      choices.append(button({ label: '챙긴다', icon: 'i-check', variant: 'primary', onClick: () => act(null) }));
     } else if (ev.event === 'trap') {
       choices.append(button({ label: '각오하고 지나간다', icon: 'i-warn', variant: 'danger', onClick: () => act(null) }));
     } else {
@@ -938,8 +1053,8 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     note.style.visibility = eventNote ? 'visible' : 'hidden';
     note.dataset.eventNote = '';
     info.append(note);
-    // 뒤로 (GDD 128장 4): 그냥 지나가기가 있는 창은 그것, 하나뿐인 선택(보물·함정)은 그 선택, 갈림길은 고르라는 안내
-    eventBack = leave || ev.event === 'treasure' || ev.event === 'trap' ? () => act(null) : null;
+    // 뒤로 (GDD 128장 4): 그냥 지나가기가 있는 창은 그것, 하나뿐인 선택(함정)은 그 선택, 갈림길은 고르라는 안내 — 보물은 상자 연출(startChest, v6.347)
+    eventBack = leave || ev.event === 'trap' ? () => act(null) : null;
     const sheet = el('div', 'bha-sheet bha-win bha-event');
     sheet.dataset.event = ev.event;
     sheet.setAttribute('role', 'dialog');
@@ -970,6 +1085,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
         });
       } else if (exp.phase === 'event') {
         if (eventBack) eventBack();
+        else if (isChestEvent()) return; // 보물 상자 연출 중: 결과 창이 뜨면 뒤로 = [확인]
         else showToast({ eyebrow: '안내', title: '둘 중 하나를 고른다' });
       } else pauseBtn.click();
     },
@@ -977,6 +1093,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
 
   render();
   resumeClock();
+  if (isChestEvent()) startChest(); // 보물 상자 앞에서 다시 열린 화면(새로고침·이어하기): 조우부터 다시
 
   let wasPaused = false;
   if (!dead) unhold = onHold((sig) => {

@@ -39,9 +39,9 @@ describe('갈림길 바로 다음 칸 = 보물 방 (구급상자·첫 끼니)', 
     expect(Object.values(m.cells).some((c) => c.kind === 'supply')).toBe(false);
     expect(d.supply).toEqual({ items: { 'med-cure': 1 }, food: { tutorial: 1 } });
   });
-  it('보물 창은 일반 보물 방과 같은 창 · 내용 줄 = 물건 이름 n개 · 일반 미로 보물은 그대로 무작위', () => {
+  it('보물 방은 일반 보물 방과 같은 연출(C.629 상자 조우 → 바둑판 — 옛 글 창 C.617) · 내용 = 정해 둔 물건 · 일반 미로 보물은 그대로 무작위', () => {
     const v = src('src/ui/expeditionView.ts');
-    expect(v).toContain("const sup = t.supply ? [...Object.entries(t.supply.items).map(([id, n]) => `${consumableName(id)} ${n}개`)");
+    expect(v).toContain("if (exp.eventPending?.event === 'treasure') return startChest();");
     const x = src('src/engine/expedition/expedition.ts');
     expect(x).toContain('const sup = b.dungeon ? getMazeDungeon(b.dungeon)?.supply : undefined;');
     expect(x).toContain(": makeEvent(exp.varRng, 'event-treasure', cell, exp);"); // 던전에 정해 둔 내용이 없으면(일반 미로) 무작위 보물 그대로
