@@ -669,7 +669,7 @@ export function fusionView(root: HTMLElement, faction: FactionConfig, record: Fu
   const linesSection = h('section');
   const lines = h('div', 'bha-evolve__lines');
   lines.setAttribute('aria-live', 'polite');
-  ['붕옥이 두 영혼을 삼킨다.', '하나가 되었다.', null].forEach((t, i) => {
+  ['붕옥 합체.', '두 캐릭터가 합체했다.', null].forEach((t, i) => {
     const line = t === null ? hx('p', 'bha-evolve__line', '초월자 「', transcendentNameNode(def), '」.') : h('p', 'bha-evolve__line', t);
     line.style.setProperty('--k', String(i));
     lines.append(line);
