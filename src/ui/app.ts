@@ -17,7 +17,7 @@ import { applyEvolutionToParams, baseStatsOf, formDisplayName, isFailLine, playe
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
 import { TITLES, titleName } from '../data/titles';
 import { EVOLVE_HINT, type GrowthInput } from './bha/growthLogic';
-import { abortExpedition, hpShownOf, autoAbsorb, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, canAbortBattle, createExpedition, rerollAbsorb, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, storyEpisodeOf, summarize, takeStoryCue, ticketDropOf, type ExpeditionState, type TreasureLoot } from '../engine/expedition';
+import { abortExpedition, hpShownOf, autoAbsorb, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, canAbortBattle, createExpedition, rerollAbsorb, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, storyEpisodeOf, summarize, takeStoryCue, ticketDropOf, type ExpeditionState } from '../engine/expedition';
 import { getEpisode, type StoryLine } from '../data/story';
 import { chapterLabel, storyView, type DepartTab } from './storyView';
 import { towerResultView, towerView } from './towerView';
@@ -91,7 +91,8 @@ import { showTitleToasts } from './titleDexView';
 import { formName } from '../data/evolution';
 import { evolutionView, gainExtra, type EvolveCutHooks } from './evolutionPanel';
 import { roomView } from './roomView';
-import { careView, chestView, openChestAtConsumables, openChestAtGear, openLootDetail } from './lcdScreens';
+import { careView, chestView, openChestAtConsumables, openChestAtGear } from './lcdScreens';
+import { expeditionRewardSpecs, rewardItemsOf, towerRewardSpecs, type RewardSpec } from './rewardItems';
 import { createDevice } from './bha/device';
 import { ScreenStack } from './bha/select';
 import { marketOf, roomOf, worldMapOf } from '../engine/faction';
@@ -2180,7 +2181,7 @@ export function startApp(host: HTMLElement): void {
               onNext: res.won && res.next !== null ? () => towerBattle(faction, towerFloor(res.next!), true) : null,
               onAgain: () => towerBattle(faction, f, true),
               onBack: () => nav.pop(),
-            }, evRow);
+            }, evRow, rewardItemsOf(faction, save, towerRewardSpecs(res))); // 획득 보상 바둑판 (GDD 6-12 v6.350)
             root.scrollTop = 0;
           },
         });
@@ -2444,7 +2445,7 @@ export function startApp(host: HTMLElement): void {
       skinId: save ? artSkinOf(save) : undefined,
       onBattle: () => runBattle(faction, exp),
       onSave: () => saveProgress(exp),
-      ...(save ? { lootDetail: (l: TreasureLoot) => save && openLootDetail(faction, save, l) } : {}), // 보물 상자 결과 칸 상세 (GDD 6-17 v6.347)
+      rewardItems: (specs: RewardSpec[]) => rewardItemsOf(faction, save, specs), // 보물 상자 결과 칸 = 공용 획득 보상 바둑판 (GDD 6-12 v6.350 · 6-17 v6.347)
       // 바퀴 끝 창 소모품 칸 (GDD 212장 3): 가진 전투 소모품으로 바꿔 끼우기 · 빼기 — 바꾸면 바로 저장
       ...(save && battleItemUnlocked(save) ? { lapItem: { // 전투 소모품 칸이 열린 뒤에만 (GDD 241-0)
         line: () => (save ? lapItemLine(save, { lap: exp.lap + 1, lapItems: exp.lapItems }, '다음 바퀴') : ''), // 바퀴 끝 창 = 다음 바퀴 기준
@@ -2640,7 +2641,7 @@ export function startApp(host: HTMLElement): void {
         const next = afterResult;
         afterResult = null;
         next?.();
-      }, growth, resultWanderer);
+      }, growth, resultWanderer, rewardItemsOf(faction, save, expeditionRewardSpecs(exp, faction))); // 획득 보상 바둑판 (GDD 6-12 v6.350)
       notices();
     };
     /** 칭호·펫·장비 알림: 진화가 걸렸으면 연출이 끝난 뒤 (GDD 193장 18), 아니면 바로 */

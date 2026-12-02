@@ -49,23 +49,19 @@ describe('상자 조우 연출 (화면 코드)', () => {
     expect(v).toContain("void loadPixelFx('hit-spark')");
     expect(v).toContain("ahead.chestState('open');");
   });
-  it('③ 결과 = 아이콘 바둑판 · ④ 칸 누르면 상세(h.lootDetail) · ⑤ [확인] = 챙기고 다시 걷기 · 자동 모드 = 잠깐 뒤 저절로 닫힘', () => {
-    expect(v).toContain('body.append(lootGrid(loot, faction, (l) => h.lootDetail?.(l)));');
+  // C.631 (GDD 6-12 v6.350): 바둑판·상세는 공용 획득 보상 바둑판(rewardGrid · 칸 옆 말풍선)으로 바뀜 — 옛 lootGrid·openLootDetail(가방 상세 창) 시험 자리
+  it('③ 결과 = 공용 획득 보상 바둑판 · ④ 칸 누르면 옆 말풍선(save 로 보유 수) · ⑤ [확인] = 챙기고 다시 걷기 · 자동 모드 = 잠깐 뒤 저절로 닫힘', () => {
+    expect(v).toContain('body.append(rewardGrid(h.rewardItems ? h.rewardItems(specs) : rewardItemsOf(faction, null, specs)');
+    expect(src('src/ui/app.ts')).toContain('rewardItems: (specs: RewardSpec[]) => rewardItemsOf(faction, save, specs)');
     expect(v).toContain("const ok = button({ label: '확인', icon: 'i-check', variant: 'primary', onClick: takeChest });");
     expect(v).toContain("if (exp.branch?.auto) clock.set('phase', 1500, takeChest);");
     expect(v).toContain('const r = resolveEvent(exp, null);');
-  });
-  it('상세 = 가방 상세와 같은 창(itemDialog)·같은 내용(cardDetailOf·보유 수) · app 이 save 로 연다', () => {
-    const l = src('src/ui/lcdScreens.ts');
-    expect(l).toContain('export function openLootDetail(faction: FactionConfig, save: SaveData, l: TreasureLoot): void {');
-    expect(l).toContain("itemDialog({ id, heading: '보물 상자', name, desc, art, have: `보유 ${e?.count ?? 0}`, actions: [] });");
-    expect(src('src/ui/app.ts')).toContain('lootDetail: (l: TreasureLoot) => save && openLootDetail(faction, save, l)');
   });
   it('칸 그림 = 가방 카드와 같은 아이콘(같은 함수) · 골드 = 재화 칩 동전', () => {
     expect(src('src/ui/lcdScreens.ts')).toContain('return iconArt(bagIconId(e.id, e.category));');
     expect(bagIconId('med-cure', 'consumable')).toBe('i-heal'); // 빈사 약 = 체력 아이콘 (상점과 같음)
     expect(bagIconId('sushi', 'food')).toBe('i-hunger');
-    expect(src('src/ui/bha/lootGrid.ts')).toContain("iconArt(l.kind === 'gold' ? 'v2-coin'");
+    expect(src('src/ui/rewardItems.ts')).toContain("art: () => iconArt('v2-coin')");
   });
   it('bha 클래스·토큰만 (새 색 없음)', () => {
     const css = src('src/ui/bha/encounter.css') + src('src/ui/bha/expedition.css');

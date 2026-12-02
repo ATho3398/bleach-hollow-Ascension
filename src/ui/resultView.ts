@@ -1,7 +1,7 @@
 // 원정 결과 (U-4, 기획서 2-1·9장): 종료 이유 4가지 → 귀환 계열 = 승리 톤, 패배 계열 = 패배 톤. 요약·시드·기록 저장 줄, [둥지로].
 import { fullnessOf } from './bha/fullness';
 import { BALANCE } from '../config/balance';
-import { mutationName, synergyName, tileName } from '../data/tiles';
+import { tileName } from '../data/tiles';
 import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { traitNameWithElement } from '../data/traits';
 import type { ExpeditionState } from '../engine/expedition';
@@ -25,6 +25,7 @@ import { asBack } from './bha/screenBack';
 import { devText } from './displayName';
 import { evChipRow, evGains } from './bha/evChips';
 import { wandererResultLine } from './bha/wandererChip';
+import { rewardGrid, type RewardItem } from './bha/rewardGrid';
 
 /** 스토리 화 결과 줄 (GDD 25-4·25-7): 클리어/실패, 화 보상(골드·먹이), 첫 클리어·장 클리어·보스 첫 처치 영옥 */
 export function storyResultLines(exp: ExpeditionState, faction: FactionConfig): string[] {
@@ -66,7 +67,7 @@ export interface ResultWanderer {
   remainingMs: () => number;
 }
 
-export function resultView(root: HTMLElement, faction: FactionConfig, exp: ExpeditionState, onHome: () => void, growth?: GrowthInput, wanderer?: ResultWanderer): void {
+export function resultView(root: HTMLElement, faction: FactionConfig, exp: ExpeditionState, onHome: () => void, growth?: GrowthInput, wanderer?: ResultWanderer, rewards?: RewardItem[]): void {
   const s = summarize(exp);
   const win = endTone(exp.endReason!) === 'win';
   const wins = exp.battles.filter((b) => b.won).length;
@@ -80,46 +81,24 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   // 영구 타일·임시 타일 (GDD 121장 4): 원정 끝 굴림 결과(꽝이면 '이번엔 없음'), 바퀴 중 받은 임시 타일은 원정과 함께 사라짐
   function permTileRows(): IconInfoRow[] {
     const out: IconInfoRow[] = [];
-    if (exp.permTile !== undefined) {
-      out.push(exp.permTile
-        ? { label: '영구 타일', icon: 'i-deck', value: val(tileName(exp.permTile, faction.id)), mod: 'good' }
-        : { label: '영구 타일', icon: 'i-deck', value: val('이번엔 없음') });
-    }
+    // 받은 영구 타일은 획득 보상 바둑판 칸 (GDD 6-12 v6.350) — 꽝만 한 줄
+    if (exp.permTile === null) out.push({ label: '영구 타일', icon: 'i-deck', value: val('이번엔 없음') });
     const temp = exp.tempLog?.length ?? 0;
     if (temp > 0) out.push({ label: '임시 타일', icon: 'i-deck', value: val(`${temp}장`, '이번 모험만') });
     return out;
   }
 
-  // 얻은 먹이 (GDD 23-1 전리품): 종류별 개수, 상한(9)으로 못 넣은 것·패배로 잃은 것, 막힘 방지 간식
-  function foodRow(): IconInfoRow {
-    const fs = exp.foodSettled;
-    const gained = fs?.gained ?? s.keptFood;
-    const lost = fs?.lost ?? s.lostFood;
-    const v = val(`${gained.length}개`);
-    const list = (ids: FoodId[]) => countFoods(ids).map(([id, n]) => `${faction.foodNames[id]} ${n}`).join(', ');
-    const notes: string[] = [];
-    if (gained.length > 0) notes.push(list(gained));
-    if (lost.length > 0) notes.push(`잃음 ${list(lost)}`);
-    if ((fs?.fallback ?? 0) > 0) notes.push(`주변에서 겨우 먹을 것을 찾았다 (${faction.foodNames.snack} ${fs!.fallback})`);
-    for (const n of notes) v.append(el('br'), el('small', '', n));
-    return { label: `얻은 ${faction.foodGroupName}`, icon: 'i-care-feed', value: v, mod: gained.length > 0 || (fs?.fallback ?? 0) > 0 ? 'good' : lost.length > 0 ? 'bad' : undefined };
-  }
-
-  // 골드 (C.57, GDD 25-5): 번 것 − 상인에게 쓴 것, 패배로 잃은 것. 타일 변수 기록(시너지·변이·이벤트)은 한 줄로
-  function goldRow(): IconInfoRow {
-    const v = val(`${s.keptGold >= 0 ? '+' : ''}${s.keptGold}`, TRADE_CURRENCY_NAME);
-    if (s.lostGold > 0) v.append(el('br'), el('small', '', `잃음 ${s.lostGold}`));
-    const log = exp.variantLog;
-    const notes: string[] = [];
-    if (log && log.synergies.length > 0) {
-      const n: Record<string, number> = {};
-      for (const x of log.synergies) n[x.id] = (n[x.id] ?? 0) + 1;
-      notes.push(`시너지 ${Object.entries(n).map(([id, k]) => `${synergyName(id, faction.id)}${k > 1 ? ` ×${k}` : ''}`).join(', ')}`);
-    }
-    if (log && log.mutations.length > 0) notes.push(`변이 ${log.mutations.map((m) => `${m.lap}바퀴 ${mutationName(m.id, faction.id)}`).join(', ')}`);
-    if (log && log.events.length > 0) notes.push(`이벤트 ${log.events.length}번`);
-    for (const n of notes) v.append(el('br'), el('small', '', n));
-    return { label: TRADE_CURRENCY_NAME, icon: 'i-rare', value: v, mod: s.keptGold > 0 ? 'good' : s.lostGold > 0 ? 'bad' : undefined };
+  // 잃은 것 한 줄 (GDD 6-12 v6.350 — 얻은 것은 바둑판, 잃은 것만 글): 패배로 잃은 골드·먹이·타일
+  function lostRow(): IconInfoRow | null {
+    const lostFood = exp.foodSettled?.lost ?? s.lostFood;
+    const parts: string[] = [];
+    if (s.lostGold > 0) parts.push(`${TRADE_CURRENCY_NAME} ${s.lostGold}`);
+    if (lostFood.length > 0) parts.push(countFoods(lostFood).map(([id, n]) => `${faction.foodNames[id as FoodId]} ${n}`).join(', '));
+    if (s.lost.length > 0) parts.push(names(s.lost, (id) => tileName(id, faction.id)));
+    if (parts.length === 0) return null;
+    const v = val('잃음');
+    v.append(el('br'), el('small', '', parts.join(' · ')));
+    return { label: '잃은 것', icon: 'i-broken', value: v, mod: 'bad' };
   }
 
   // 리디자인 v2 (GDD 183장 S13): 승리/패배 톤은 맨 위 4px 띠 + 제목 색만. 머리 = 제목 · 무대 이름 · 끝난 이유
@@ -133,13 +112,12 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   const home = expeditionEndVitals(exp);
   // 요약 두 칸 (GDD 222장 4): 오른쪽 '모험 요약' = 얻고 잃은 것(블록·골드·먹이·타일)이 위 — '▼ 더 있음' 아래로 숨지 않게.
   // 둥지로 가져가는 상태 값(리스크·안정·배부름·컨디션)은 왼쪽 판 빈 자리 '둥지 상태' 칸으로
+  // 얻은 물건(골드·먹이·타일·장비·펫·수련권 …)은 맨 위 획득 보상 바둑판 (GDD 6-12 v6.350 — 옛 골드·먹이·지킨 타일 글 줄 대체). 아래 줄 = 블록·잃은 것·임시 타일
+  const lost = lostRow();
   const rows: IconInfoRow[] = [
     countRow('얻은 블록', 'i-slot', s.keptTraits, (id) => traitNameWithElement(id, faction.id), '개', 'good'), // 속성까지 '흙 탄 · 물 조' (GDD 176장 17)
     countRow('잃은 블록', 'i-slot', s.lostTraits, (id) => traitNameWithElement(id, faction.id), '개', 'bad'),
-    goldRow(),
-    foodRow(),
-    countRow('지킨 타일', 'i-deck', s.kept, (id) => tileName(id, faction.id), '장', 'good'),
-    countRow('잃은 타일', 'i-deck', s.lost, (id) => tileName(id, faction.id), '장', 'bad'),
+    ...(lost ? [lost] : []),
     ...permTileRows(),
   ];
   const sideRows: IconInfoRow[] = [
@@ -171,6 +149,11 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   const scroller = el('div', 'bha-result__scroll');
   const more = el('div', 'bha-more bha-result__more', '▼ 더 있음'); // 공용 띠 (C.296)
   more.setAttribute('aria-hidden', 'true');
+  if (rewards) {
+    const got = el('div', 'bha-result__rewards');
+    got.append(el('h3', 'bha-result__rewardsHead', '획득 보상'), rewardGrid(rewards, { empty: '이번엔 얻은 것 없음' }));
+    scroller.append(got);
+  }
   scroller.append(info);
   const syncMore = (): void => { more.hidden = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2; };
   scroller.addEventListener('scroll', syncMore, { passive: true });

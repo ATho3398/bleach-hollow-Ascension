@@ -26,7 +26,7 @@
 @keyframes bha-reward-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
 
 .bha-rewardtip {
-  position: absolute; z-index: 5; width: 240px; padding: var(--bha-sp-3); display: flex; flex-direction: column; gap: var(--bha-sp-2);
+  position: absolute; z-index: 50; width: 240px; padding: var(--bha-sp-3); display: flex; flex-direction: column; gap: var(--bha-sp-2);
   border: 2px solid var(--bha-line-2); border-radius: var(--bha-r-md); background: var(--bha-bg-1); color: var(--bha-text-1);
   box-shadow: var(--bha-shadow-2); text-align: left;
 }
@@ -45,3 +45,8 @@
 .bha-rewardtip__text { font-size: var(--bha-fs-sm); line-height: var(--bha-lh-body); max-height: 7.5em; overflow-y: auto; }
 .bha-rewardtip__have { margin: 0; font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
 @media (prefers-reduced-motion: reduce) { .bha-rewards__cell { animation: none; } }
+/* 모험 결산 (resultView): 모험 요약 스크롤 칸 맨 위 '획득 보상' — 칸은 왼쪽부터, 높이 제한 없이 요약 칸과 같이 스크롤 */
+.bha-result__rewards { flex: none; display: flex; flex-direction: column; gap: var(--bha-sp-1); padding-bottom: var(--bha-sp-2); border-bottom: 1px solid var(--bha-line-1); }
+.bha-result__rewardsHead { margin: 0; font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); color: var(--bha-text-3); }
+.bha-result__rewards .bha-rewards__grid { max-height: none; overflow: visible; justify-content: start; grid-template-columns: repeat(auto-fill, 56px); }
+.bha-result__rewards .bha-rewards__cell { width: 56px; height: 56px; }

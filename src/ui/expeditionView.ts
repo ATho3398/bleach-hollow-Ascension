@@ -12,7 +12,7 @@ import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { getTrait, traitName } from '../data/traits';
 import {
   abortExpedition, advance, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, hpShownOf, inFrenzy,
-  dirOf, mazeHint, mutationMods, pendingFreeBoss, resolveEvent, treasureLootOf, type TreasureLoot, riskBonus, setBranchAuto, towardGoal, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
+  dirOf, mazeHint, mutationMods, pendingFreeBoss, resolveEvent, treasureLootOf, riskBonus, setBranchAuto, towardGoal, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
 } from '../engine/expedition';
 import { junctionCards, mazeView } from './bha/mazeView';
 import { getMazeDungeon, mazeHintText } from '../data/maze';
@@ -56,7 +56,8 @@ import { showToast } from './bha/nest';
 import { coverTutorials, registerLayer } from './bha/overlayHost';
 import { keepOldIcons } from './bha/iconMap';
 import { showGuide } from './guideView';
-import { lootGrid } from './bha/lootGrid';
+import { rewardGrid, type RewardItem } from './bha/rewardGrid';
+import { lootSpecs, rewardItemsOf, type RewardSpec } from './rewardItems';
 import { animOf } from './bha/animPlayer';
 import { loadPixelFx, playPixelFx, type PixelFxSheet } from './bha/pixelFx';
 import { v2Icon } from './bha/iconMap';
@@ -84,8 +85,8 @@ export interface ExpeditionViewHandlers {
   /** 우라하라 마주침 (GDD 5-5, C.549): name = 종족 설정 이름, ctx = 칸마다 굴리기 전에 묻는 재료(실제 시각·이미 와 있나 — 시각은 부른 쪽이 잰다, 이 화면 시계는 단조 시계),
    *  onMeet = 마주쳤다(방문 세우기·저장). 없으면 굴리지 않는다 */
   wanderer?: { name: string; ctx: () => WandererMeetCtx; onMeet: (m: WandererMeet) => void };
-  /** 보물 상자 결과 칸을 눌렀을 때 (GDD 6-17 v6.347): 그 물건 상세(가방 상세와 같은 창 — 이름·효과·보유 수). 없으면 칸은 눌러도 아무것도 안 한다 */
-  lootDetail?: (l: TreasureLoot) => void;
+  /** 얻은 것 → 공용 획득 보상 칸 (GDD 6-12 v6.350): save 로 보유 수까지. 없으면 보유 수 줄 없이 같은 칸 */
+  rewardItems?: (specs: RewardSpec[]) => RewardItem[];
 }
 
 const EX = BALANCE.expedition;
@@ -981,8 +982,9 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const winHead = el('div', 'bha-win-head');
     winHead.append(title);
     const body = el('div', 'bha-win-body bha-stack');
-    body.append(lootGrid(loot, faction, (l) => h.lootDetail?.(l)));
-    if (h.lootDetail) body.append(el('p', 'bha-small bha-faint', '칸을 누르면 자세히 본다'));
+    const specs = lootSpecs(loot);
+    body.append(rewardGrid(h.rewardItems ? h.rewardItems(specs) : rewardItemsOf(faction, null, specs), { label: '보물 상자에서 얻은 것' })); // 공용 획득 보상 바둑판 (GDD 6-12 v6.350) — 칸 누르면 옆 말풍선
+    body.append(el('p', 'bha-small bha-faint', '칸을 누르면 자세히 본다'));
     const ok = button({ label: '확인', icon: 'i-check', variant: 'primary', onClick: takeChest });
     ok.dataset.devStart = 'loot';
     const foot = el('div', 'bha-event__foot bha-win-foot');

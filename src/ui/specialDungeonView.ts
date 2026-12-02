@@ -5,6 +5,8 @@
 //    왼쪽 = 위아래로 끌어 넘기는 버튼 목록, 누르면 선택 강조 + 오른쪽 큰 칸에 그 던전/보스 그림 + 이름·★ 고르기·이번 주 남은 횟수·보상·[입장].
 //    그림은 아직 없어 사냥터 배경·무대 장면으로 대신 — 장면 키는 종족 설정 specialDungeon.daily[던전].art · bossArt[칸 id](파일만 바꾸면 된다)
 // 문구는 종족 설정, 화면은 종족 id 로 분기하지 않는다.
+import { rewardGrid } from './bha/rewardGrid';
+import { rewardItemsOf, specialRewardSpecs } from './rewardItems';
 import { sceneBg } from '../data/art/backgrounds';
 import { bossRushDisplayName } from '../data/bossRush';
 import { foeEl } from './bha/battle';
@@ -317,12 +319,17 @@ export function specialResultView(root: HTMLElement, faction: FactionConfig, sav
     label: run.total > 1 ? `${i + 1}판` : '전투', icon: b.status === 'won' ? 'i-check' : 'i-broken', mod: b.status === 'won' ? 'good' : undefined,
     value: `${b.status === 'won' ? '승리' : '패배'} · ${elapsedSeconds(b).toFixed(1)}초 · 시작 체력 ${Math.round(b.params.playerStartHpFraction * 100)}%`,
   }));
-  rows.push({ label: '보상', icon: 'i-rare', mod: won && !run.practice ? 'good' : undefined, value: run.practice ? '연습 — 보상 없음' : won ? specialRewardText(res, faction) : '없음 (다 이겨야 받는다)' });
+  // 받은 보상 = 공용 획득 보상 바둑판 (GDD 6-12 v6.350 — 옛 '보상' 글 한 줄 대체). 연습·패배는 한 줄 그대로
+  const gotRewards = won && !run.practice;
+  if (!gotRewards) rows.push({ label: '보상', icon: 'i-rare', value: run.practice ? '연습 — 보상 없음' : '없음 (다 이겨야 받는다)' });
   const tk = ticketOf(run.mode);
   rows.push({ label: '입장권', icon: 'i-timer', value: `${L.tickets[tk]} ${ticketsLeft(save.tower.tickets, tk, nowMs)}장` });
   const dock = el('div', 'bha-dock');
   dock.append(asBack(button({ label: L.name, icon: 'i-return', size: 'lg', variant: 'primary', onClick: h.onBack })));
-  const app = splitApp(root, { cls: 'bha-resultpage', sticky: true }, null, [head, dock], [panel({}, iconInfo(rows))]);
+  const body: HTMLElement[] = [];
+  if (gotRewards) body.push(panel({ title: '획득 보상' }, rewardGrid(rewardItemsOf(faction, save, specialRewardSpecs(res)), { empty: '없음' })));
+  body.push(panel({}, iconInfo(rows)));
+  const app = splitApp(root, { cls: 'bha-resultpage', sticky: true }, null, [head, dock], body);
   app.dataset.screen = 'special-result';
   if (won) playCosmeticFx('win', app);
 }

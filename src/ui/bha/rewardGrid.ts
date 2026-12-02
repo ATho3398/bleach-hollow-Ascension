@@ -1,7 +1,9 @@
 // 공용 '획득 보상' 바둑판 (GDD 6-12 v6.350 · 6-17 v6.347): 물건을 얻는 모든 결과 창이 이 하나를 쓴다 — 글 목록 대신 칸(그림 + 개수, 장비는 등급 테두리).
 // 칸을 누르면 그 칸 옆에 상세 말풍선(큰 그림·이름·종류·효과·설명·보유 수 — 가방 상세와 같은 데이터, 만드는 쪽이 넘긴다). 다시 누르거나 밖을 누르면 닫힌다.
+// 말풍선은 앱 덮개 층(overlayHost)에 붙인다 — 스크롤 칸 안의 바둑판이어도 잘리지 않게. 자리는 칸의 화면 위치를 화면 배율로 나눠 잡는다.
 // 칸은 버튼이라 기기 커서(✓)로도 옮기고 연다. 많으면 바둑판 안에서 스크롤. 종족 무관 — 이름·글은 부르는 쪽이 데이터에서 만든다. bha- 클래스·토큰만.
 import { el } from './dom';
+import { getOverlayHost } from './overlayHost';
 
 export type RewardGrade = 'normal' | 'rare' | 'epic' | 'legendary';
 
@@ -58,6 +60,7 @@ export function rewardGrid(items: readonly RewardItem[], o: RewardGridOptions = 
   }
   let tip: HTMLElement | null = null;
   let openKey: string | null = null;
+  let watch = 0;
   const onOutside = (e: Event): void => {
     if (!tip) return;
     const t = e.target as Node | null;
@@ -65,6 +68,7 @@ export function rewardGrid(items: readonly RewardItem[], o: RewardGridOptions = 
     close();
   };
   function close(): void {
+    window.clearInterval(watch);
     tip?.remove();
     tip = null;
     openKey = null;
@@ -93,13 +97,18 @@ export function rewardGrid(items: readonly RewardItem[], o: RewardGridOptions = 
       t.append(row);
     }
     if (it.have) t.append(el('p', 'bha-rewardtip__have bha-num', it.have));
-    wrap.append(t);
+    const host = getOverlayHost();
+    host.append(t);
     tip = t;
-    const p = tipPlacement({ left: cell.offsetLeft - grid.scrollLeft, top: cell.offsetTop - grid.scrollTop, width: cell.offsetWidth, height: cell.offsetHeight }, { width: t.offsetWidth, height: t.offsetHeight }, { width: wrap.clientWidth, height: Math.max(wrap.clientHeight, t.offsetHeight) });
+    const hr = host.getBoundingClientRect();
+    const cr = cell.getBoundingClientRect();
+    const k = host.offsetWidth > 0 && hr.width > 0 ? hr.width / host.offsetWidth : 1; // 화면 배율(기기 맞춤)을 걷어 낸 좌표
+    const p = tipPlacement({ left: (cr.left - hr.left) / k, top: (cr.top - hr.top) / k, width: cr.width / k, height: cr.height / k }, { width: t.offsetWidth, height: t.offsetHeight }, { width: host.offsetWidth || hr.width, height: host.offsetHeight || hr.height });
     t.style.left = `${p.left}px`;
     t.style.top = `${p.top}px`;
     t.dataset.side = p.side;
     document.addEventListener('pointerdown', onOutside, true);
+    watch = window.setInterval(() => { if (!wrap.isConnected) close(); }, 300); // 화면이 바뀌면(기기 버튼 등) 말풍선도 닫는다
   }
   items.forEach((it, i) => {
     const cell = el('button', `bha-rewards__cell${it.grade && it.grade !== 'normal' ? ` is-grade-${it.grade}` : ''}`);
