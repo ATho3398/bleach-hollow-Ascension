@@ -1,0 +1,19 @@
+{
+  "shots": [
+    "01-feed-guide-food.png"
+  ],
+  "errors": [],
+  "checks": {
+    "04-seed": {
+      "step": "feed",
+      "food": {
+        "tutorial": 1
+      },
+      "gold": 91
+    },
+    "dockFood": [
+      "tutorial:첫 끼니 ×1+100+1"
+    ],
+    "bagFood": null
+  }
+}

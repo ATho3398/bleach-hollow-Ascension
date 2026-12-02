@@ -2299,3 +2299,13 @@ BALANCE → 199(provisional `combat.motion.windupStretchMax` 2 · `combat.startB
 - **시험**: 새 `tests/c612.test.ts` 5건(고정 상자 규칙·LCD transform·placeCorner 가 app 에만·머리 줄 비움 한 곳·누름 통과·점검 스크립트). 고침(옛 기대값 주석): c561(옛 '머리 줄 끝·is-float 토글' → 고정 상자), c602(placeCorner 의 header 찾기 → 머리 줄 비움 규칙).
 - 캡처 `docs/captures/c612/`(1배 844×390, `scripts/c612-proof.cjs`, facts.json `sameRightTopBottom: true`): 01 방 · 02 가방(탭 머리 줄이 칩 앞에서 끝남) · 03 수련장(수련권 칩 하나, 오른쪽 끝 맞춤) · 04 모험 준비 · 05-compare = 네 화면 위 72px 띠를 쌓고 칩 상자 왼·오른쪽 끝·아래 끝에 점선.
 - 검증: typecheck · 관련 테스트(c561·c602·c509·c598) · 새 테스트 · balance:check · build · npm test 4948 통과(main 머지 뒤).
+
+## C.613 — 빈사 치료 보상 싸구려 간식 5 삭제 (GDD 4·13절 v6.329 → v6.330, S-23, 코딩364)
+- 사용자 12-02: "그거 왜 빈사치료 보상으로 줌? 주지 마. 먹이 튜토 하면 잔뜩 주잖아."
+- `balance.ts tutorialRecover.cureFood`(싸구려 간식 5 — GDD v6.005 옛 새 게임 시작 지급을 빈사 치료 뒤로 옮긴 것)를 지웠다.
+  - 빈사 치료 보상(`recoverTutorial.ts grantCureReward`)은 치료제·회복 물건(`cureReward`)만 준다. 보상 알림 문구도 먹이 줄을 뺐다(`app.ts`).
+  - 먹이는 '첫 끼니'를 먹인 뒤 일반 6종 각 3개(`rewardEach`, v6.317 그대로)뿐이다.
+- 새 세이브 기준이고 소급하지 않는다(이미 받은 간식은 그대로).
+- BALANCE_VERSION 201.
+- **시험**: 새 `tests/c613.test.ts` 3건 — `cureFood` 없음·치료제 그대로 · 빈사가 풀려도 먹이 그대로 · 새 게임 → 튜토리얼 미로(두 갈래) → 정산·목표 보상 → 빈사 치료 → 온천 → 먹이 안내 차례 가방 먹이 = `{ 첫 끼니: 1 }`.
+- 캡처 `docs/captures/c613/`(1배, `scripts/c613-proof.cjs` — C.611 시나리오 04 재사용): 먹이 안내 때 먹이 줄.

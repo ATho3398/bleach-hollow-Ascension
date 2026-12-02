@@ -553,10 +553,10 @@ export function startApp(host: HTMLElement): void {
       },
       // 구급상자 다음은 방에서 온천 카드 (GDD 144장 4 — 방에서 포션 마시는 단계 삭제)
       cure: { skip: () => !s.nest.collapsed, act: { selector: '[data-item="med-cure"]', done: () => {
-        // 빈사가 풀린 순간 옛 시작 가방 물건 전부(치료제·회복 물건·싸구려 간식) 보상 (GDD 245장 9 · v6.005 — 새 게임 시작 지급 대신)
+        // 빈사가 풀린 순간 치료제·회복 물건 보상 (GDD 245장 9 · v6.005 — 새 게임 시작 지급 대신, 싸구려 간식은 C.613 에 삭제 — GDD v6.329)
         if (!s.nest.collapsed && grantCureReward(s)) {
           persist();
-          showToast({ eyebrow: '튜토리얼 보상', title: '가방에 회복 물건이 들어왔다', meta: [...Object.entries(TR.cureReward).map(([id, n]) => `${consumableName(id)} ${n}`), ...Object.entries(TR.cureFood).map(([id, n]) => `${faction.foodNames[id as keyof typeof faction.foodNames]} ${n}`)].join(' · '), center: true }, 0, 3600); // 옛 시작 가방 물건 전부 (GDD v6.005)
+          showToast({ eyebrow: '튜토리얼 보상', title: '가방에 회복 물건이 들어왔다', meta: [...Object.entries(TR.cureReward).map(([id, n]) => `${consumableName(id)} ${n}`)].join(' · '), center: true }, 0, 3600); // 치료제·회복 물건 (GDD v6.005 — 간식 삭제 C.613)
         }
         return closeItemWhen(!s.nest.collapsed);
       } }, next: (go) => { toRoom(); go(); } },

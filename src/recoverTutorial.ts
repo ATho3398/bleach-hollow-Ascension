@@ -46,11 +46,11 @@ export function recoverGrantBag(save: SaveData): void {
   }
 }
 
-/** 빈사 치료 보상 (GDD 245장 9 · v6.005): 회복 안내 중 빈사가 풀렸으면 한 번만 옛 시작 가방 물건 전부(tutorialRecover.cureReward 소모품 + cureFood 먹이). 줬으면 true */
+/** 빈사 치료 보상 (GDD 245장 9 · v6.005): 회복 안내 중 빈사가 풀렸으면 한 번만 치료제·회복 물건(tutorialRecover.cureReward). 먹이는 주지 않는다 — 옛 싸구려 간식 5(cureFood)는 C.613 에 삭제
+ *  (GDD v6.329 사용자 "그거 왜 빈사치료 보상으로 줌? 주지 마. 먹이 튜토 하면 잔뜩 주잖아."). 줬으면 true */
 export function grantCureReward(save: SaveData): boolean {
   if (!recoverPending(save) || save.nest.collapsed || save.nest.dead || save.help.guides['recover-cure-reward'] === 'done') return false;
   for (const [id, n] of Object.entries(TR.cureReward)) storeConsumable(save, id, n);
-  for (const [id, n] of Object.entries(TR.cureFood)) grantFood(save, id as FoodId, n); // 싸구려 간식 (GDD v6.005 — 옛 새 게임 시작 지급)
   markGuideDone(save.help, 'recover-cure-reward');
   return true;
 }
