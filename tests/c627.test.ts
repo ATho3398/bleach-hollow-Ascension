@@ -1,64 +1,69 @@
-// C.627 지금 로그인한 계정 표시 · 권한 거부 때 서버 규칙 판 알아보기 (GDD 16-4)
+// C.627 (GDD 16-1 v6.348 '슬롯 줄 이름 = 내가 지은 캐릭터 이름', 사용자 2026-12-02 "그리고 슬롯 이름을 내가 지은 이름으로 띄워라."):
+// 슬롯 줄 큰 글자 = 지은 이름, 작게 '단계(칭호) 이름 · 종족'. 이름 없는 옛 세이브·초월자 트랙 = 옛 제목 그대로.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cloudErrorText, providerOf, readCloudPref, CLOUD_PREF_KEY, type CloudRulesProbe, type CloudState } from '../src/cloudSave';
-import { accountLabel, cloudHintText } from '../src/ui/cloudView';
-import { FakeServer, deviceBackend, device, flushAsync, memStore, GOOGLE_A } from './helpers/cloudTest';
+import { FACTIONS } from '../src/data/factions';
 import { newSaveData } from '../src/game';
-import { touchSlot, writeSlotSave } from '../src/saveSlots';
+import { slotSummary, writeSlotSave, type SlotSummary } from '../src/saveSlots';
+import { slotLine } from '../src/ui/startView';
+import { summaryOf } from '../src/cloudSave';
+import { summaryLine } from '../src/ui/cloudView';
 
-const st = (user: CloudState['user']): CloudState => ({ status: 'synced', user, savedAt: null, blockedBy: null, lastError: null, retrying: false });
+function memStore() {
+  const m = new Map<string, string>();
+  return {
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, v),
+    removeItem: (k: string) => void m.delete(k),
+    key: (i: number) => [...m.keys()][i] ?? null,
+    get length() { return m.size; },
+  };
+}
+type Ok = Extract<SlotSummary, { state: 'ok' }>;
 
-describe('C.627 지금 로그인한 계정 표시', () => {
-  it('providerData → 로그인 방법 (Google 먼저)', () => {
-    expect(providerOf(['password', 'google.com'], false)).toBe('google');
-    expect(providerOf(['password'], false)).toBe('email');
-    expect(providerOf([], true)).toBe('guest');
-    expect(providerOf([], false)).toBeUndefined();
-  });
-  it('계정 한 줄: 방법 · 이름 (이메일) · 게스트', () => {
-    expect(accountLabel({ uid: 'u', name: '가', email: 'a@x.com', anonymous: false, provider: 'google' })).toBe('Google · 가 (a@x.com)');
-    expect(accountLabel({ uid: 'u', name: null, email: 'a@x.com', anonymous: false, provider: 'email' })).toBe('이메일 · a@x.com');
-    expect(accountLabel({ uid: 'u', name: null, email: null, anonymous: true, provider: 'guest' })).toBe('게스트');
-    expect(accountLabel({ uid: 'u', name: '가', email: null, anonymous: false })).toBe('가');
-  });
-  it('로그인 줄에 계정이 보인다', () => {
-    expect(cloudHintText(st({ uid: 'u', name: '가', email: 'a@x.com', anonymous: false, provider: 'google' }))).toMatch(/^로그인한 계정: Google · 가 \(a@x\.com\)\. /);
-    expect(cloudHintText(st({ uid: 'u', name: null, email: null, anonymous: true, provider: 'guest' }))).toMatch(/^게스트로 로그인했다/);
-  });
-  it('로그인 기억에 방법이 남고, 이상한 값은 버린다', () => {
-    const s = memStore({ [CLOUD_PREF_KEY]: JSON.stringify({ uid: 'u', name: null, email: 'a@x.com', anonymous: false, provider: 'email' }) });
-    expect(readCloudPref(s)?.provider).toBe('email');
-    const t = memStore({ [CLOUD_PREF_KEY]: JSON.stringify({ uid: 'u', provider: 'facebook' }) });
-    expect(readCloudPref(t)?.provider).toBeUndefined();
+describe('슬롯 요약 = 지은 이름', () => {
+  it('이름이 있으면 summary.name, 없거나 빈 글이면 없음', () => {
+    const st = memStore();
+    const s = newSaveData('shinigami', 1);
+    s.name = '이치고';
+    writeSlotSave(st, s, 1);
+    expect((slotSummary(st, 1) as Ok).name).toBe('이치고');
+    const t = newSaveData('hollow', 1);
+    t.name = null;
+    writeSlotSave(st, t, 2);
+    expect((slotSummary(st, 2) as Ok).name).toBeUndefined();
   });
 });
 
-describe('C.627 권한 거부 → 규칙 판', () => {
-  it('문구: 옛 규칙 · 새 규칙 · 모름', () => {
-    expect(cloudErrorText({ code: 'permission-denied', stage: 'write', rules: 'outdated' })).toMatch(/^거절됨 — 서버 보안 규칙이 옛 판이다.*\[게시\]해야 함 · permission-denied$/);
-    expect(cloudErrorText({ code: 'permission-denied', stage: 'write', rules: 'current' })).toMatch(/서버 규칙은 새 판인데/);
-    expect(cloudErrorText({ code: 'permission-denied', stage: 'write', rules: 'unknown' })).toMatch(/이 버전과 맞지 않는다/);
+describe('슬롯 줄 글', () => {
+  const ok = (o: Partial<Ok>): Ok => ({ slot: 1, state: 'ok', factionId: 'hollow', tierIndex: 0, expeditions: 3, playedAt: null, inExpedition: false, ...o });
+  it('이름 = 큰 글자, 작게 단계 이름 · 종족 (번호 쟁탈전 칭호면 칭호)', () => {
+    const H = FACTIONS.find((f) => f.id === 'hollow')!;
+    const l = slotLine(ok({ name: '시험', tierIndex: 2 }), FACTIONS);
+    expect(l.main).toBe('시험');
+    expect(l.form).toBe(`${H.tierNames[2]} · ${H.name}`);
+    expect(slotLine(ok({ name: '시험', tierIndex: 4, rank: 3 }), FACTIONS).form).toBe(`${H.rankNames[2]} · ${H.name}`);
   });
-  for (const probe of ['outdated', 'current', 'unknown'] as CloudRulesProbe[]) {
-    it(`올리기 거부 → 규칙 판 ${probe} 가 기록된다`, async () => {
-      const server = new FakeServer();
-      const fb = deviceBackend(server, { google: GOOGLE_A });
-      let probes = 0;
-      fb.backend.probeRules = async () => { probes++; return probe; };
-      const store = memStore();
-      writeSlotSave(store, newSaveData('hollow', 1), 1);
-      touchSlot(store, 1, 1);
-      const d = device(store, fb);
-      server.fail = 'permission-denied';
-      const origRead = fb.backend.readAccount;
-      fb.backend.readAccount = async (uid) => { const f = server.fail; server.fail = null; try { return await origRead(uid); } finally { server.fail = f; } };
-      await d.sync.signIn();
-      for (let i = 0; i < 10; i++) await flushAsync(50);
-      const e = d.sync.state().lastError;
-      expect(e?.stage).toBe('write');
-      expect(e?.code).toBe('permission-denied');
-      expect(probes).toBeGreaterThan(0);
-      expect(e?.rules).toBe(probe);
-    });
-  }
+  it('이름 없는 옛 세이브 = 단계 이름 그대로, 초월자 트랙 = 초월자 제목 그대로', () => {
+    const l = slotLine(ok({ tierIndex: 2 }), FACTIONS);
+    expect(l.main).toBe('아쥬커스');
+    expect(l.form).toBeUndefined();
+    expect(slotLine(ok({ name: '시험', ownTitle: '초월자 이치고' }), FACTIONS)).toMatchObject({ main: '초월자 이치고' });
+  });
+  it('목록·오른쪽 상세 제목·삭제 확인 창이 같은 글을 쓴다', () => {
+    expect(readFileSync('src/ui/startView.ts', 'utf8')).toContain("if (t.form) main.append(' ', el('small', 'bha-slot__form', t.form));");
+    expect(readFileSync('src/ui/slotView.ts', 'utf8')).toContain("if (line.form) head.append(' ', el('small', 'bha-slot__form', line.form));");
+    expect(readFileSync('src/ui/app.ts', 'utf8')).toContain('`슬롯 ${sum.slot} ${slotLine(sum, FACTIONS).main}`');
+  });
+});
+
+describe('계정(클라우드) 요약', () => {
+  it('summaryOf 에 지은 이름(초월자 트랙 빼고), 한 줄 앞에 이름', () => {
+    const s = newSaveData('hollow', 1);
+    s.name = '시험';
+    const sum = summaryOf(s);
+    expect(sum.name).toBe('시험');
+    expect(summaryLine(sum)).toMatch(/^시험 · /);
+    expect(summaryOf({ ...s, transcendentId: 'tr-x' }).name).toBeUndefined();
+  });
 });

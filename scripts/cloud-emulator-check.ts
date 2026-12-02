@@ -1,6 +1,6 @@
 // 실제 Firebase SDK + 실제 firestore.rules 로 계정 저장 흐름 점검 (GDD 16-4 v6.336 — C.622 실기기 에러 조사).
 // Firebase 에뮬레이터(Auth + Firestore) 위에서 src/cloudFirebase.ts(실제 SDK 층)와 CloudSync 를 그대로 돌린다. Google 팝업은 에뮬레이터에서 못 써 이메일 로그인으로 대신한다.
-// C.627: 로그인 방법(providerData)·규칙 판 알아보기(probeRules)도 본다.
+// C.629: 로그인 방법(providerData)·규칙 판 알아보기(probeRules)도 본다.
 // 실행(에뮬레이터를 띄운 채): firebase emulators:exec --only auth,firestore "npx vite-node scripts/cloud-emulator-check.ts"
 //   환경: FIRESTORE_EMULATOR_HOST(127.0.0.1:8080) · FIREBASE_AUTH_EMULATOR_HOST(127.0.0.1:9099) · CHECK_EXPECT=old 이면 옛 규칙(C.615) 에서의 증상을 본다
 import { CloudSync, type CloudBackend, type CloudHost } from '../src/cloudSave';

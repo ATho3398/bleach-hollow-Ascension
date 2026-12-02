@@ -158,7 +158,7 @@ export function emailLoginDialog(ui: CloudUi, mode: 'login' | 'link' | 'switch' 
 /** 진행 요약 한 줄: "호로 3단계 · 모험 12회" (종족 이름은 종족 설정, 단계는 번호 — 1단계 이름이 종족 이름과 같아 '호로 호로'가 되는 것을 피한다) */
 export function summaryLine(s: CloudSummary, factions: readonly { id: string; name: string }[] = FACTIONS): string {
   const f = factions.find((x) => x.id === s.factionId);
-  return `${f?.name ?? s.factionId} ${s.tierIndex + 1}단계 · 모험 ${s.expeditions}회`;
+  return `${s.name ? `${s.name} · ` : ''}${f?.name ?? s.factionId} ${s.tierIndex + 1}단계 · 모험 ${s.expeditions}회`; // 지은 이름 먼저 (GDD 16-1 v6.348)
 }
 
 export const CLOUD_STATUS_TEXT: Record<CloudState['status'], string> = {

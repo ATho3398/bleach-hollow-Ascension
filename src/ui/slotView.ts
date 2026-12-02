@@ -62,7 +62,9 @@ export function slotPickView(root: HTMLElement, mode: SlotPickMode, summaries: r
     actions.replaceChildren();
     if (sum) {
       const line = slotLine(sum, factions);
-      info.append(el('strong', 'bha-slotpage__sel-main', `슬롯 ${sum.slot} · ${line.main}`));
+      const head = el('strong', 'bha-slotpage__sel-main', `슬롯 ${sum.slot} · ${line.main}`);
+      if (line.form) head.append(' ', el('small', 'bha-slot__form', line.form)); // GDD 16-1 v6.348 (C.627)
+      info.append(head);
       info.append(el('span', 'bha-faint', line.sub || '\u00a0'));
     } else info.append(el('span', 'bha-faint', '슬롯을 먼저 고른다'), el('span', 'bha-faint', '\u00a0'));
     // ↑ 둘째 줄은 늘 둔다 — 빈 슬롯을 고르거나 슬롯을 지우면 줄이 빠져 [확인]·[삭제]가 위로 올라갔다 (C.182 UI 검수)

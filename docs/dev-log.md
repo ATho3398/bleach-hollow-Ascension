@@ -2501,10 +2501,34 @@ BALANCE → 199(provisional `combat.motion.windupStretchMax` 2 · `combat.startB
 - **정리(필요할 때만)**: 콘솔 Authentication > 사용자 전부 삭제 · Firestore > users·devices 모음 삭제(users 하위 slots 포함). 코드는 옛 꼴 문서·옛 기기를 그대로 견디므로 지우지 않아도 된다.
 - 시험: c383 문구 기대값(단계 포함). 캡처 `docs/captures/c626/01-login-row-error.png`(1배, 가짜 클라우드 fail 각본 — 단계·코드·다시 게시 문구).
 
-## C.627 — 지금 로그인한 계정 표시 · 권한 거부 때 서버 규칙 판 알아보기 (GDD 16-4 v6.351, S-23, 코딩365)
+## C.627 — 슬롯 줄 이름 = 지은 캐릭터 이름 (GDD 16-1 v6.348 → v6.351, S-23, 코딩366)
+세이브 형식·밸런스 그대로. GDD v6.351(16-1 '슬롯 줄 이름' 줄 구현 표시 + 20절 한 줄).
+- **이유**: 사용자 2026-12-02 "그리고 슬롯 이름을 내가 지은 이름으로 띄워라." (불러오기 화면이 '슬롯 1 평대원'·'슬롯 3 바스트로데'처럼 진화체 이름이 큰 글자) → 마스터AT 16-1 v6.348.
+- **슬롯 요약** (`slotSummary`, saveSlots.ts): 새 선택 칸 `name` = 지은 이름 — 방 이름표(statusNameTag)와 같은 규칙: 지금 트랙이 캐릭터이고 이름이 있을 때만. 초월자 트랙은 옛 `ownTitle`('초월자 이름') 그대로, 이름 없는 옛 세이브는 없음.
+- **줄 글** (`slotLine`, startView.ts): 이름이 있으면 main = 이름, 새 `form` = '단계(번호 쟁탈전·진급 칭호면 칭호, 환생 표시 포함) 이름 · 종족 이름' — 목록 줄(`slotRows`)·오른쪽 상세 제목(slotView)이 이름 옆에 작게(`.bha-slot__form`, 토큰만). 이름 없으면 옛 제목 그대로. 삭제 확인 창 본문 = '슬롯 n 이름을(를) 지운다.'(이름 없으면 단계 이름). 처음 화면 [이어하기]는 원래 슬롯 줄이 없음.
+- **계정(클라우드) 요약** (cloudSave.ts — 365 에 알림): `CloudSummary.name`(선택) — summaryOf 가 지은 이름을 넣고(초월자 트랙 빼고), sanitize 가 살림(40자까지), `summaryLine` = '이름 · 종족 n단계 · 모험 n회'. 문서 모양·형식 번호 그대로. 계정 바꾸기 뒤 목록은 받은 슬롯을 로컬 slotSummary 로 그리므로 위와 같은 글.
+- **시험**: 새 `tests/c627.test.ts` 5건(요약 name · 줄 글 이름/칭호/종족 · 옛 세이브·초월자 그대로 · 목록·상세·삭제 창 · 계정 요약).
+- 캡처 `docs/captures/c627/`(1배 844×390, `scripts/c627-proof.cjs`, facts.json): 01 불러오기 — 슬롯 1 '이치고 혼백 · 사신'(고름) · 슬롯 2 '그림죠 아쥬커스 · 호로' · 슬롯 3 이름 없는 옛 세이브 '길리안' · 02 슬롯 2 고름.
+- 검증: typecheck · 관련 테스트(c201·c117·cloudAccount) · 새 테스트 · balance:check · build · npm test.
+
+## C.628 — 아이폰 = 가로로 들고 하기: 세로면 '가로로 돌려 주세요' (GDD 14절 v6.348 → v6.352, S-23, 코딩367)
+세이브 형식·밸런스 그대로.
+- 사용자 2026-12-02: "아직도 아이폰 알림창 떠있음 못없애 기술적으로?" → (세로 웹에선 상태 바를 못 숨긴다) → "그럼 아이폰 한정으로 폰을 가로로 돌려서 하게 만들면 되겠네. 저번에 강제로 가로로 돌리라고 하지 않았나?? 갤럭시는 글케 하지 않았어?"
+- **레퍼런스**: 가로 전용 HTML5 웹게임(포키·크레이지게임즈 류)은 세로면 게임을 멈추고 '기기를 돌려 주세요' 화면(폰 그림 + 90° 돌리는 화살표, 짧은 문구)을 띄우고, Phaser 는 Scale Manager 방향 이벤트로 같은 처리(멈춤 + 안내)를 한다 — 그대로 따름.
+- **안내 화면** `src/ui/bha/turnGate.ts`(+ `device.css` `.bha-turn`, 토큰·아이콘만): 아이폰(UA iPhone·iPod — 아이패드 데스크톱 UA 는 제외, 지금처럼 돌려 그림)이고 창이 세로면 기기 칸을 숨기고(html.bha-turning) 폰 그림이 한 번씩 90° 눕는 움직임 하나(i-loop 표시, 설정 화면 흔들림 끔·OS 동작 줄이기면 멈춤) + 문구 2줄 '가로로 돌려서 한다' · '세로 방향 고정이 켜져 있으면 제어 센터에서 끈다'. 홈 화면 설치 안내·튜토리얼보다 위(z = tutorial + 1). 기기(device.ts)가 맞춤 계산 때마다 켜고 끈다(PC 제외).
+- **멈춤**: 자리 비움(`appAway`)을 까닭 여러 개로 넓힘 — 'hidden'(탭 숨김·앱 전환, 옛 동작) · 'turn'(돌리기 안내). 하나라도 있으면 자리 비움이라 원정 걷기·휴식 시계와 전투가 탭 숨김 때처럼 멈춘다(전투는 일시정지 창, 돌아와서 [계속]). 둘 다 풀려야 돌아옴.
+- **가로**: 돌려 그리지 않으므로 게임 안 키보드는 안 뜨고 OS 키보드(C.599 는 돌려 그릴 때만). 노치·홈 바(가로에서 왼·오른·아래) 안전 영역은 기존 배율 계산이 빼고 남는 곳은 기기 몸체(14-2). 홈 화면 앱은 가로에서 OS 가 상태 바를 숨긴다.
+- **정리**: C.619 의 세로 아이폰 상태 바 방어 여백(`iosBarFallback`·`isIosLike`)을 뺐다 — 아이폰 세로에선 게임을 그리지 않는다. 아이패드 세로는 C.619 전처럼 env() 안전 영역만.
+- 갤럭시·안드로이드(가로 고정 시도 + 실패 시 CSS 회전)·아이패드·PC 그대로. 종족 분기 없음.
+- **시험**: 새 `tests/turnGate.test.ts` 8건(아이폰 판정·아이패드/갤럭시 제외 · 세로만 안내 · 갤럭시 세로 돌려 그림 회귀 · 자리 비움 까닭 여러 개 · 기기 연결·방어 여백 정리 · 문구·bha-turning·자리 비움 turn·종족 분기 없음 · CSS 토큰만·움직임 줄이기). `tests/iphoneRecheck.test.ts` ① 방어 여백 시험을 메타 확인만 남김.
+- 캡처 `docs/captures/c628/`(1배, Playwright 크로미움, 누름 = tap, `scripts/c628-proof.cjs` 실패면 종료 코드 1, facts.json `fail: []`, webkit 은 환경에 없음): 01 아이폰 13 세로 = 안내 화면(기기 숨김·자리 비움) · 02 가로로 돌림 = 방(노치·홈 바 띠 왼·오른 47·아래 21 점선 밖) · 03 가로 새 게임 이름 칸 tap = 게임 안 키보드 없음·readonly 아님(OS 키보드 자리). 그 밖 facts: 전투 중 세로로 돌리면 전투 시계 멈춤(tick 6 → 6) + 일시정지 창, 가로로 돌아오면 안내 꺼짐 · 갤럭시 S9+ 세로 = 안내 없이 돌려 그림.
+- **사용자가 폰에서 할 일**: 아이폰을 가로로 돌려서 한다(세로 방향 고정이 켜져 있으면 제어 센터에서 끈다).
+- 검증: typecheck · 관련 테스트 · 새 테스트 · balance:check(회귀 가드 통과) · build · npm test(5013 통과).
+
+## C.629 — 지금 로그인한 계정 표시 · 권한 거부 때 서버 규칙 판 알아보기 (GDD 16-4 v6.353, S-23, 코딩365)
 세이브 형식·BALANCE 그대로. 사용자 캡처('클라우드 저장에 실패했다: 권한 없음(규칙 확인) · permission-denied')는 C.626 전 빌드 문구 — 원인은 C.626 과 같이 콘솔 규칙이 옛 판.
 - **계정 표시**: 로그인 줄 = '로그인한 계정: Google · 이름 (aaa@gmail.com). …' / '이메일 · aaa@b.com' / 게스트는 그대로 '게스트로 로그인했다…'. 로그아웃·계정 바꾸기 확인 창 첫 줄에도 같은 표시. `CloudUser.provider`(google·email·guest) = SDK `providerData`(Google 이 붙어 있으면 Google, password = 이메일, 익명 = 게스트) — `providerOf`, 이메일이 비면 providerData 의 이메일. 로그인 기억(`bha-cloud`)에도 둔다(옛 기억엔 없음 → 이름·이메일만). 콘솔 로그는 그대로 uid·이메일 없음.
 - **규칙 판 알아보기**: 읽기·올리기가 permission-denied 면 `backend.probeRules(uid)` = 슬롯 원문 문서(users/{uid}/slots/1) 읽기 하나. 새 규칙은 본인이면 (없는 문서라도) 읽힘 → current, 옛 규칙은 하위 경로 규칙이 없어 거절 → outdated. `CloudError.rules` 에 남기고 문구: outdated '거절됨 — 서버 보안 규칙이 옛 판이다(슬롯 문서 읽기도 거절). Firebase 콘솔 > Firestore Database > 규칙에 새 firestore.rules 를 붙여 넣고 [게시]해야 함' · current '서버 규칙은 새 판인데 이 계정의 쓰기가 막혔다(로그인 계정을 확인)' · 모름 '거절됨 — 서버 보안 규칙이 이 버전과 맞지 않는다(…다시 게시해야 함)'.
 - **실제 규칙 점검**(`npm run cloud:emulator-check`, 에뮬레이터 안에서): 새 규칙 13/13(C.626 10개 + 게스트 provider=guest · 이메일 provider=email·주소 · probeRules=current), 옛 규칙 2/2(올리기 permission-denied · probeRules=outdated). 실행 = `firebase emulators:exec --only auth,firestore "npm run cloud:emulator-check"`(옛 규칙은 `CHECK_EXPECT=old`) — 자바 필요, CI 밖.
 - 가짜 클라우드: 사용자에 provider, fail=permission-denied 면 probeRules=outdated.
-- 시험: `tests/c627.test.ts`(providerOf·계정 한 줄·로그인 줄·기억·규칙 판 문구 3종·올리기 거부 → 규칙 판 기록 3종), c383 기대값. 캡처 `docs/captures/c627/`(1배, 가짜 클라우드) 01 로그인 줄(계정 + 옛 판 문구) · 02 로그아웃 확인 창(계정).
+- 시험: `tests/c629.test.ts`(providerOf·계정 한 줄·로그인 줄·기억·규칙 판 문구 3종·올리기 거부 → 규칙 판 기록 3종), c383 기대값. 캡처 `docs/captures/c629/`(1배, 가짜 클라우드) 01 로그인 줄(계정 + 옛 판 문구) · 02 로그아웃 확인 창(계정).
