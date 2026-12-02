@@ -23,7 +23,7 @@ export interface GroundDef {
   /** 적 체력·공격 배율 (바퀴 강화에 곱한다) */
   strength: { hp: number; attack: number };
   food: GroundFoodTable;
-  /** 미로 모양 덮어쓰기 (GDD 6-17 ④ 던전마다 크기 — width·height·start·goal·goalKind·checkpointEvery, 없으면 balance provisional.maze 기본값, C.608) */
+  /** 미로 모양 덮어쓰기 (GDD 6-17 ④ 던전마다 크기 — width·height·start·goal·goalKind·checkpointEvery, 없으면 balance provisional.maze 기본값, C.609) */
   maze?: Record<string, unknown>;
 }
 

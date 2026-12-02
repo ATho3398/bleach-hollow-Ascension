@@ -194,7 +194,7 @@ function validShape(e: unknown): e is ExpeditionState {
   return validVariants(e);
 }
 
-/** 미로 (GDD 6-17 — C.593 갈래 지도 → C.608 사각 미로, 없어도 되는 칸 — 없으면 바퀴 길): 시드·지금 칸·밟은 칸·자동·고른 타일·소모품 남은 횟수·카드·던전·기억 칸.
+/** 미로 (GDD 6-17 — C.593 갈래 지도 → C.609 사각 미로, 없어도 되는 칸 — 없으면 바퀴 길): 시드·지금 칸·밟은 칸·자동·고른 타일·소모품 남은 횟수·카드·던전·기억 칸.
  *  옛 갈래 지도 모양(지금 칸 null·'층:줄' 칸)은 손상으로 본다 — 세이브 형식 108 변환이 미리 귀환 처리한다 */
 function validBranch(e: Record<string, unknown>): boolean {
   const b = e.branch;

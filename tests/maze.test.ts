@@ -33,7 +33,7 @@ function walk(m: Maze, seed: number): string[] {
 }
 
 describe('규칙 값 (balance provisional.maze)', () => {
-  it('기본 16×10 · 내용 칸 35% · 확률 전투 62·이벤트 12·강적 8·휴식 14·보물 4 · 어느 길이든 강적·휴식 ≥ 1 (C.608 2단계 봇 측정 — C.604 1단계 9×6·30%·50/18/10/10/12)', () => {
+  it('기본 16×10 · 내용 칸 35% · 확률 전투 62·이벤트 12·강적 8·휴식 14·보물 4 · 어느 길이든 강적·휴식 ≥ 1 (C.609 2단계 봇 측정 — C.604 1단계 9×6·30%·50/18/10/10/12)', () => {
     expect(BALANCE.provisional.maze).toMatchObject({ size: [16, 10], contentChance: 0.35, eliteRestFrom: 4, minPerPath: { elite: 1, rest: 1 } });
     expect(BALANCE.provisional.maze.weights).toEqual({ battle: 62, event: 12, elite: 8, rest: 14, treasure: 4 });
     expect(defaultMazeSpec()).toMatchObject({ width: 16, height: 10, goalKind: 'boss' });
@@ -184,7 +184,7 @@ describe('기척 힌트 (갈래 카드)', () => {
       expect(towardGoal(m, c.id, to)).toBe(Math.abs(t.x - g.x) + Math.abs(t.y - g.y) < Math.abs(c.x - g.x) + Math.abs(c.y - g.y));
     }
   });
-  it('힌트 4종(강적·전투 많음·보물·휴식) · 문구 = data/maze/hints.json 사용자 승인 문구(C.608 — 옛 같은 뜻 3줄 중 2줄은 지음 문구라 뺌) · 두 종족 같은 말투 · 힌트 없으면 줄 없음', () => {
+  it('힌트 4종(강적·전투 많음·보물·휴식) · 문구 = data/maze/hints.json 사용자 승인 문구(C.609 — 옛 같은 뜻 3줄 중 2줄은 지음 문구라 뺌) · 두 종족 같은 말투 · 힌트 없으면 줄 없음', () => {
     expect([...MAZE_HINTS]).toEqual(['elite', 'battles', 'treasure', 'rest']);
     expect(MAZE_HINT_TEXT).toEqual({ elite: ['숨이 막힐 듯한 영압이 눌러온다.'], battles: ['피 냄새가 짙다.'], treasure: ['어딘가 희미하게 반짝인다.'], rest: ['바람이 따뜻하다.'] });
     expect(mazeHintText({ kind: null, variant: 3 })).toBeNull();

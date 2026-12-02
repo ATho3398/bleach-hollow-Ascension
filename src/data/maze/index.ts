@@ -1,4 +1,4 @@
-// 미로 기척 힌트 문구 (GDD 6-17 v6.313, C.604 → C.608): 힌트 종류 → 문구 목록(지금은 사용자 승인 문구 1줄씩 — 더 받으면 무작위 하나). 두 종족 같은 말투(사용자 "말투 그냥 통일해")
+// 미로 기척 힌트 문구 (GDD 6-17 v6.313, C.604 → C.609): 힌트 종류 → 문구 목록(지금은 사용자 승인 문구 1줄씩 — 더 받으면 무작위 하나). 두 종족 같은 말투(사용자 "말투 그냥 통일해")
 import raw from './hints.json';
 import dungeonsRaw from './dungeons.json';
 import { MAZE_HINTS, defaultMazeSpec, type MazeHint, type MazeHintKind, type MazeSpec } from '../../engine/expedition/maze';

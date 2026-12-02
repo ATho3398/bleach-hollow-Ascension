@@ -1,13 +1,13 @@
-// C.608 proof (GDD 6-17 v6.311~v6.313 사각 미로 — 원정 연결·화면): 1배 844×390.
+// C.609 proof (GDD 6-17 v6.311~v6.313 사각 미로 — 원정 연결·화면): 1배 844×390.
 // 01 모험 준비 타일 고르기 · 02 미로 걷는 중(오른쪽 위 안개 지도·[자동]) · 03 갈림길 카드 2장 · 04 갈림길 카드 3장 · 05 고정 던전 재방문(전에 간 칸 보임) ·
 // 06 체크포인트 창(귀환하면 다음에 여기서)
-// 실행: node scripts/c608-proof.cjs [저장 폴더]
+// 실행: node scripts/c609-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
 
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c608'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c609'));
 const PC = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const TILES = { 'prey-nest-a': 2, 'elite-den-a': 1, 'rest-a': 1, 'env-fog': 1, 'env-training': 1 };

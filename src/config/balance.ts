@@ -24,7 +24,7 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 198; // C.608 (GDD 6-17 사각 미로 2단계 — 원정 연결·화면, 봇 측정 provisional): provisional.branchMap 삭제 → maze 로(picksMax 5·itemCharges 3·bossScale 0.6 그대로 · restHeal 0.35 → 0.5) · maze.size 9×6 → 16×10 · contentChance 0.3 → 0.35 · weights 전투 50→62·이벤트 18→12·강적 10→8·휴식 10→14·보물 12→4 · minPerPathFromCells 12 · bossGoldScale 0.1·bossFoodChance 0.3 신설(미로 목적지 보스 보상 — 판마다 늘 있음)
+export const BALANCE_VERSION = 198; // C.609 (GDD 6-17 사각 미로 2단계 — 원정 연결·화면, 봇 측정 provisional): provisional.branchMap 삭제 → maze 로(picksMax 5·itemCharges 3·bossScale 0.6 그대로 · restHeal 0.35 → 0.5) · maze.size 9×6 → 16×10 · contentChance 0.3 → 0.35 · weights 전투 50→62·이벤트 18→12·강적 10→8·휴식 10→14·보물 12→4 · minPerPathFromCells 12 · bossGoldScale 0.1·bossFoodChance 0.3 신설(미로 목적지 보스 보상 — 판마다 늘 있음)
 // 이전: BALANCE_VERSION = 197; // C.604 (GDD 6-17 v6.311~v6.313 사각 미로 1단계 — 생성 엔진, 마스터안 provisional): provisional.maze 신설(기본 9×6 · 내용 칸 30% · 확률 전투 50·이벤트 18·강적 10·휴식 10·보물 12 · 강적/휴식 4걸음부터 · 곁길 칸 수 × 0.12·최대 7칸 · 큰 길 쏠림 0.2 · 어느 길이든 강적·휴식 ≥ 1 · 재시도 300). 게임 수치 그대로(아직 모험에 안 붙음)
 // 이전: BALANCE_VERSION = 196; // C.603 (GDD 7절 v6.295 전투 시작 블록 3개 · 블록 시간줄 · 연속 사용 줄, 사용자 2026-12-01 — provisional): combat.startBlocks 3 · combat.useQueue true 신설. 블록 몸동작 배율 하한 1배(v6.167) 폐기 — 수치 그대로, 전투 시간·승률은 dev-log C.595 전후 비교 · C.603 밸런스: combat.hpClassScale { normal 1.27, elite 1 } 신설(전투 시간 GDD 7-15) · 물·불·뇌 속성 특성 +25%(물 치명 0.08 → 0.1 · 불 작열 0.08 → 0.1 · 뇌 연타 0.12 → 0.15) · 흙 되갚기 1.2 → 1.9·문턱 0.08 → 0.035 · risk.perVoidBlock 4.5 → 4.0 · evoProfile.guardByKey 신설(dev-log C.603 전후 표)
 // 이전: BALANCE_VERSION = 195; // C.597 (GDD 6-17 갈래 지도 3단계 — 화면 연결 + 봇 측정, provisional): provisional.branchMap.bossScale 0.6(지도 보스 = 장 보스 체력·공격 ×0.6 — 그대로면 권장 ★ 갓 닿은 몸 보스 승률 0%) · restHeal 0.35(휴식 칸 체력 추가 회복 — 바퀴 사이 둥지 몫). 바퀴 원정 수치 그대로
@@ -1057,7 +1057,7 @@ export const BALANCE = {
       maxAttempts: 300,
       /** 이 칸 수(너비×높이)보다 작은 던전은 '어느 길이든 강적·휴식' 규칙을 뺀다 (1×2 일렬 같은 이벤트·스토리 던전) */
       minPerPathFromCells: 12,
-      /** 모험 연결 (C.608 2단계 — 옛 branchMap 값 이어받음): 출발 전 고르는 타일 최대 · 소모품 한 판 횟수(휴식 칸 +1, 최대 같음) ·
+      /** 모험 연결 (C.609 2단계 — 옛 branchMap 값 이어받음): 출발 전 고르는 타일 최대 · 소모품 한 판 횟수(휴식 칸 +1, 최대 같음) ·
        *  목적지 보스 = 장 보스 체력·공격 배율 · 휴식 칸 체력 추가 회복(바퀴 사이 둥지 몫) */
       picksMax: 5,
       itemCharges: 3,

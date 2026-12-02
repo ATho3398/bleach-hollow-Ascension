@@ -406,7 +406,7 @@ function rollWandererAt(exp: ExpeditionState, cell: number, meet: WandererMeetCt
   exp.events.push({ kind: 'wanderer-meet', ...m });
 }
 
-/** 미로 한 판 (GDD 6-17 v6.311~ 사각 미로, C.608 — 옛 갈래 지도 C.593 자리) */
+/** 미로 한 판 (GDD 6-17 v6.311~ 사각 미로, C.609 — 옛 갈래 지도 C.593 자리) */
 export interface BranchRun {
   /** 미로 시드 (generateMaze — 사냥터 모양 groundMazeSpec 또는 고정 던전 시드) */
   seed: number;
@@ -657,7 +657,7 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
   return exp;
 }
 
-// ── 사각 미로 (GDD 6-17 v6.311~, C.608 — 옛 갈래 지도 C.593 자리: 함수 이름은 그대로 두고 지도 = 미로) ──
+// ── 사각 미로 (GDD 6-17 v6.311~, C.609 — 옛 갈래 지도 C.593 자리: 함수 이름은 그대로 두고 지도 = 미로) ──
 
 const BRANCH_SEED_SALT = 0x3c6ef372;
 const BRANCH_AUTO_SALT = 0x6a09e667;
@@ -1390,7 +1390,7 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
   }
   if (pending.boss) {
     // 보스 보상 (GDD 25-3): 골드·희귀 먹이 (일반 전리품 대신), 흡수 화면은 늘 열리고 보스 특성이 확정 후보. 자유 원정은 골드 × 원정 골드 배율 (GDD 37장 4번)
-    // 미로 목적지 보스 (C.608): 판마다 늘 있어 보상을 줄인다 — 골드 × maze.bossGoldScale, 희귀 먹이는 maze.bossFoodChance 확률 (분당 보상 = 바퀴 원정 비슷하게, provisional)
+    // 미로 목적지 보스 (C.609): 판마다 늘 있어 보상을 줄인다 — 골드 × maze.bossGoldScale, 희귀 먹이는 maze.bossFoodChance 확률 (분당 보상 = 바퀴 원정 비슷하게, provisional)
     const MZ = BALANCE.provisional.maze;
     const bossGold = Math.round((exp.story ? BX.reward.gold : Math.round(BX.reward.gold * difficultyGoldMultiplier(exp.difficulty, exp.streak))) * petGoldMult(exp) * lapRewardMult(exp.lap) * (exp.branch ? MZ.bossGoldScale : 1));
     exp.goldLoot.push({ amount: bossGold, lap: exp.lap });
@@ -1652,7 +1652,7 @@ export function finishRest(exp: ExpeditionState): void {
     exp.condition = Math.min(PX.conditionMax, exp.condition + PX.conditionMax * frac);
     // 웅덩이 체력 회복 (GDD 107장 3번 ② → 210장 1): 배부름·컨디션과 같은 비율
     healCarry(exp, frac);
-    // 미로 (C.597 → C.608): 휴식 칸 = 바퀴 사이 둥지 몫 — 체력만 더 회복 (provisional maze.restHeal)
+    // 미로 (C.597 → C.609): 휴식 칸 = 바퀴 사이 둥지 몫 — 체력만 더 회복 (provisional maze.restHeal)
     if (exp.branch) healCarry(exp, BALANCE.provisional.maze.restHeal);
   }
   exp.restMult = 1;
@@ -2185,7 +2185,7 @@ function goldSplit(exp: ExpeditionState): { keptGold: number; lostGold: number }
   return { keptGold: loot.reduce((a, g) => a + g.amount, 0) - lostGold, lostGold };
 }
 
-/** 런 로그 미로 기록 (GDD 6-17, C.608): 시드·밟은 칸·고른 카드(방향)·자동 여부·자동 고른 수·고른 타일·고정 던전·체크포인트에서 귀환했으면 그 칸 */
+/** 런 로그 미로 기록 (GDD 6-17, C.609): 시드·밟은 칸·고른 카드(방향)·자동 여부·자동 고른 수·고른 타일·고정 던전·체크포인트에서 귀환했으면 그 칸 */
 export function mapRecordOf(exp: Pick<ExpeditionState, 'branch' | 'groundId' | 'endReason' | 'phase'>): NonNullable<RunRecord['map']> {
   const b = exp.branch!;
   const m = branchMapOf(exp);
@@ -2229,7 +2229,7 @@ export function buildRunRecord(exp: ExpeditionState): RunRecord {
     ...(exp.sortie?.length ? { sortie: [...exp.sortie] } : {}), // 출발 때 쓴 출정품 (GDD 241-D 5)
     ...(exp.sortieFinds?.length ? { sortieFinds: exp.sortieFinds.map((f) => f.id) } : {}),
     ...(exp.wandererMeets?.length ? { wandererMeets: exp.wandererMeets.map((m) => ({ ...m })) } : {}), // 우라하라 마주침 (GDD 5-5, C.549)
-    ...(exp.branch ? { map: mapRecordOf(exp) } : {}), // 미로 (GDD 6-17, C.593 → C.608): 시드·밟은 칸·고른 카드·자동 여부·고른 타일·던전·체크포인트
+    ...(exp.branch ? { map: mapRecordOf(exp) } : {}), // 미로 (GDD 6-17, C.593 → C.609): 시드·밟은 칸·고른 카드·자동 여부·고른 타일·던전·체크포인트
   };
 }
 
