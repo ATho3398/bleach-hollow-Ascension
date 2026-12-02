@@ -23,7 +23,8 @@ describe('① 측정 칸 — 무투자·노력치만에도 그 속성 공격 블
   it('무투자·노력치만 = 표준 공격 특성 앞 1개(강화 0), 블록만·둘 다 = 2개 + 강화 표준', () => {
     const t = evoProfileTargets().find((x) => x.formId === 't4:fire:physical' && x.factionId === 'hollow')!;
     expect(BALANCE.provisional.evoProfile.invest.baseSkills).toBe(1);
-    for (const i of ['none', 'ev'] as const) expect(evoProfileInvest(t, i)).toMatchObject({ skills: 1, enhance: 0 });
+    expect(evoProfileInvest(t, 'none')).toMatchObject({ skills: 1, enhance: 0 });
+    expect(evoProfileInvest(t, 'ev')).toMatchObject({ skills: 2, enhance: 0 }); // C.625 노력치만 = 표준 빌드 블록 2개 (옛 1)
     for (const i of ['blk', 'both'] as const) expect(evoProfileInvest(t, i)).toMatchObject({ skills: 2, enhance: BALANCE.provisional.evoProfile.invest.enhance });
     expect(evoBalSkills(t)[0]).toBe('t-fire-a'); // 소로 = 불 블록 1개 → 여우불 조건(불 블록)이 무투자 칸에서도 켜질 수 있다
   });
@@ -92,7 +93,7 @@ describe('③ 블록 기본 피해 유지', () => {
 
 describe('④ 목표 미달 목록 · 버전', () => {
   it('목표 미달 25칸(섬뢰각은 통과로 빠짐) — 시간 제한 몸은 사유에 「시간 제한」', () => {
-    expect(Object.keys(EVO_PROFILE_KNOWN)).toHaveLength(27); // C.590: 반석 다시 들어옴(GDD 8-7 v6.285 흙 목표 — 옛 기대 26) · C.530: 공속 = 간격 0.6초까지 측정으로 콜리브리·반석·섬뢰각 통과 — 옛 기대 29(C.528)·25
+    expect(Object.keys(EVO_PROFILE_KNOWN)).toHaveLength(24); // C.625 새 측정(노력치만 칸 표준 빌드·몰기 스탯 = 능력 데이터)으로 추파카브라·주홍장·반석 통과(옛 27) · C.590: 반석 다시 들어옴(GDD 8-7 v6.285 흙 목표 — 옛 기대 26) · C.530: 공속 = 간격 0.6초까지 측정으로 콜리브리·반석·섬뢰각 통과 — 옛 기대 29(C.528)·25
     expect(EVO_PROFILE_KNOWN['t4:thunder:physical/shinigami']).toBeUndefined(); // C.530: 섬뢰각 공속 몰기로 넓이 −12% 통과(옛 기대 = C.528 미달)
     for (const [id, fac] of timed()) if (EVO_PROFILE_KNOWN[`${id}/${fac}`] && !(id === 'h4:void' && fac === 'shinigami')) expect(EVO_PROFILE_KNOWN[`${id}/${fac}`]).toMatch(/시간 제한/);
   });

@@ -123,7 +123,7 @@ describe('C.527 해방 값 기울기 (데이터 검사)', () => {
     expect(v('t4:fire:special', 'shinigami', 'shotMult', 'shotGrow')).toBeCloseTo(14, 6);
     // C.536 소로 재설계: 해방 기울기 덮어쓰기 없음(평소 ×18 그대로) — 다 키운 해방 1개당 0.0075×19 = 0.1425 (평소 0.095 의 ×1.5). 옛 기대 = 해방 다 키우면 2.2 (C.528: 평소 기울기 ×20 → ×48(다 키우면 +147%) → 해방 1.26 → 2.2)
     const so = evoNumsOf('t4:fire:physical', 'hollow');
-    expect(so.release!.burn! * (1 + so.burnGrow!)).toBeCloseTo(0.1425, 6);
+    expect(so.release!.burn! * (1 + so.burnGrow!)).toBeCloseTo(0.0825, 6); // C.625 기울기 18 → 10: 0.0075×11 (평소 0.055 의 ×1.5 그대로, 옛 0.1425)
     expect(v('t4:water:mixed', 'hollow', 'crit', 'critGrow')).toBeCloseTo(0.9, 6);
   });
   it('해방 기본값(투자 0)은 그대로 — 기울기만 낮춤', () => {

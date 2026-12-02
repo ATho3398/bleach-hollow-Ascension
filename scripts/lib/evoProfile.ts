@@ -70,11 +70,20 @@ export function evProfileAllocation(t: Pick<EvoBalTarget, 'tier' | 'category'> &
   return out;
 }
 
+/** 노력치만 칸의 몰기 스탯 (C.625, 마스터AT 12-02 '몰기 스탯 = 그 진화체 고유 능력이 쓰는 스탯'): 능력 데이터 effortBasis 가 'attackInterval'(공속 간격으로 키움)이면 공속,
+ *  아니면 없음(능력 effort = 그 몸 타입 주 노력치 합이라 어느 주 스탯이든 같이 셈 → 타입 비율 evSplit 그대로). 옛 C.528 = 목표 표 investFocus(지능·블록속도 몰기)라
+ *  지능 몰기 칸이 몸 자체로 크게 뜨고(니에블라·루시에르나가 넓이 +40%) 블록속도 몰기 칸은 같은 타입 중앙값보다 처져 노력 곡선이 능력과 상관없이 갈렸다 */
+export function measureFocusOf(t: Pick<EvoBalTarget, 'formId' | 'factionId'>): StatId | null {
+  return evoFormEntry(t.formId, t.factionId)?.ability?.effortBasis === 'attackInterval' ? 'aspd' : null;
+}
+
 /** 투자 칸 → 기준 몸에 얹을 것. 무투자 = 노력치 0·그 진화체 속성 공격 블록 baseSkills(1)개(강화 0 — C.525 마스터 결정: 블록으로 켜지는 능력도 켜지게), 블록만 = 그 속성 공격 특성 2개 + 강화 표준, 둘 다 = 둘 다 */
 export function evoProfileInvest(t: EvoBalTarget & { goal?: Pick<BalanceProfile, 'investFocus'> | null }, inv: InvestId): EvoBodyInvest {
   const blk = inv === 'blk' || inv === 'both';
   const ev = inv === 'ev' || inv === 'both';
-  return { skills: blk ? 2 : P().invest.baseSkills, enhance: blk ? P().invest.enhance : 0, ev: ev ? evProfileAllocation(t) : null };
+  // C.625: 노력치만 칸 = 표준 빌드 블록 수(evSkills) — 무투자 칸만 baseSkills(1). 몰기 스탯 = 능력 데이터(measureFocusOf), 목표 표의 investFocus 는 문서용
+  const focus = measureFocusOf(t);
+  return { skills: blk ? 2 : ev ? P().invest.evSkills : P().invest.baseSkills, enhance: blk ? P().invest.enhance : 0, ev: ev ? evProfileAllocation({ ...t, goal: focus ? { investFocus: focus } : null }) : null };
 }
 
 export interface CellStat { win: number; secs: number; games: number }
@@ -363,10 +372,9 @@ export function judgeProfileGoal(goal: BalanceProfile, v: ProfileVerdict): strin
 /** 목표 미달로 남긴 몸 (C.524 → C.525 재조정 3회 규칙, docs/automation.md 4장) — 목표 모양 가드에서 벗어나도 경고만. 키 = 진화체 id/종족.
  *  C.525: 무투자·노력치만 칸에도 그 속성 공격 블록 1개(측정 고침) · 시간 제한 능력 = 노력 곡선·고점 ≥ +10%(GDD v6.178, balanceProfiles.json timed).
  *  C.528: 노력치 칸 = 요구 스탯 몰기(investFocus, GDD v6.181) — 시간 제한 몸 사유는 C.528 수치, 그 밖은 C.525 수치(사유 그대로) + 새로 미달 4(무랄라·콜리브리·반석·섬뢰각).
- *  C.530: 공속 몸 = 간격 0.6초까지(GDD v6.186) — 콜리브리·반석·섬뢰각 통과로 뺌(29 → 26), 라나·소로·나다 사유 C.530 수치 */
+ *  C.530: 공속 몸 = 간격 0.6초까지(GDD v6.186) — 콜리브리·반석·섬뢰각 통과로 뺌(29 → 26), 라나·소로·나다 사유 C.530 수치
+ *  C.625 (마스터AT 12-02 측정 정의 변경): 노력치만 칸 = 표준 빌드 블록 2개 · 몰기 스탯 = 능력 데이터(measureFocusOf) — 경고 63 → 53, 추파카브라·주홍장·반석 통과로 뺌(27 → 24). 아래 사유 숫자는 옛 측정 기준(그 패치 때 값) */
 export const EVO_PROFILE_KNOWN: Readonly<Record<string, string>> = {
-  't4:earth:physical/shinigami':
-    '사신 반석(블록·생존) — C.590 GDD 8-7 v6.284·v6.285 흙 = 느리지만 안 지는(처치 시간 같은 타입 +0~15% · 시간당 클리어 ±10%, 사용자 2026-12-01)이 넓이 ±10% 보다 우선. 넓이는 처치 속도가 거의 전부라 흙 물리 강적 시간당 클리어 ≤ +10% 와 같이 못 맞춤: 블록 기울기 16 → 넓이 −11.8%·강적 시간당 클리어 +9.3% / 22 → −9%·+10.4%(초과) / 방어막 상한 30 → 40% 도 −11.9% → 블록 기울기 16 — 3회',
   't4:normal:mixed/hollow':
     '호로 에스칼레라(노력·시간 제한, 동반 → 노력 v6.178) — C.528 요구 스탯 블록속도 몰기: 노력치 4.2%·블록 10.3%·고점 −8%. 체인당 2%×(1+20 → 32 → 50 → 60×노력치)·지속 ×(1+3 → 4×노력치)로 노력치 이득 16%까지 올렸지만 고점(둘 다)이 −2%(버프가 혼합 몸 평타 몫에만 붙음) → C.527 값 — 3회',
   't4:water:physical/hollow':
@@ -409,10 +417,6 @@ export const EVO_PROFILE_KNOWN: Readonly<Record<string, string>> = {
     '사신 만리장(특성) — 저점 −2.2%. 무투자 칸에 흙 블록 1개가 생겨도 굳음 +피해·방어막을 줄여 봐도(×1.4 → ×1.05) 저점 그대로(저점 = 몸) → C.524 값 — 3회',
   't4:earth:mixed/shinigami':
     '사신 태산압정(평탄·선공) — 저점 4.9%·선공 −0.20. 방어막이 블록으로만 생겨 흙 추가 피해·방어막을 올려도 선공이 안 생김(전투 시작 n초 규칙은 새 동작이라 C.524 에서 되돌림) → C.524 값 — 3회',
-  't4:blood:physical/hollow':
-    '호로 추파카브라(평탄·생존) — 곡선·생존 통과, 넓이 +11% = 몸(혈 물리·흡혈) 차. 저장 ×1 → ×0.3·상한 50 → 30% 로도 +12%·생존 미달 → C.524 값. 사용 문턱 30%(마스터 확정) 그대로 — 3회',
-  't4:blood:physical/shinigami':
-    '사신 주홍장(평탄·생존) — 곡선·생존 통과, 넓이 +10.6% = 몸(혈 물리) 차. 잃은 체력 비례 0.006 → 0.001 로도 +13% → C.524 값 — 3회',
   'h4:frenzy/shinigami':
     '사신 흑귀(평탄·해방) — 해방 통과, 저점 4.7%(문턱 5%). 게이지당 0.27 → 0.33% 면 저점 4.9%·둘 다 이득 +2.6%(블록 이득 +12% = 몸) → C.524 값 — 3회',
   'h4:hunter/shinigami':

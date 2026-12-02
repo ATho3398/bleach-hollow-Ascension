@@ -13,7 +13,7 @@ import { enemyAtDifficulty } from '../src/engine/difficulty';
 import { ENEMIES } from '../src/data/enemies';
 import { EVO_BAL_STANDARD_INVEST, evoBalParams, evoBalTargets, evoBodyParams, judgeEvoBal, type EvoBalBody } from '../scripts/lib/evoUniqueBalance';
 import {
-  classifyAll, classifyProfile, scoreTable, evoProfileInvest, evoProfileTargets, evProfileAllocation, judgeProfileGoal, leanScores, measureEvoProfile, profileDistribution, profileValue, tierMedians, typeGap,
+  classifyAll, classifyProfile, scoreTable, evoProfileInvest, evoProfileTargets, evProfileAllocation, measureFocusOf, judgeProfileGoal, leanScores, measureEvoProfile, profileDistribution, profileValue, tierMedians, typeGap,
   type InvestId, type ProfileInput, type ProfileTarget,
 } from '../scripts/lib/evoProfile';
 
@@ -50,7 +50,7 @@ describe('투자 4칸', () => {
   it('무투자 = 노력치 없음·그 속성 공격 블록 1개(강화 0) / 노력치만 / 블록만 = 특성 2개 + 강화 표준 / 둘 다', () => {
     expect(EP.invest.baseSkills).toBe(1);
     expect(evoProfileInvest(t, 'none')).toEqual({ skills: 1, enhance: 0, ev: null });
-    expect(evoProfileInvest(t, 'ev')).toEqual({ skills: 1, enhance: 0, ev: evProfileAllocation(t) });
+    expect(evoProfileInvest(t, 'ev')).toEqual({ skills: EP.invest.evSkills, enhance: 0, ev: evProfileAllocation({ ...t, goal: measureFocusOf(t) ? { investFocus: measureFocusOf(t)! } : null }) }); // C.625 노력치만 = 표준 빌드 블록 2개 · 몰기 = 능력 데이터
     expect(evoProfileInvest(t, 'blk')).toEqual({ skills: 2, enhance: EP.invest.enhance, ev: null });
     expect(evoProfileInvest(t, 'both')).toEqual({ skills: 2, enhance: EP.invest.enhance, ev: evProfileAllocation(t) });
   });

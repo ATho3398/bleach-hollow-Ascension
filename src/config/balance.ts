@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 204; // C.621 (GDD 8-5 v6.329 '진화체 밸런스 = AI 재량' 2차, provisional): '진화체 모양' 넓이 — 호로 무랄라 방어막 기울기 21.5 → 6 (+42% → +16%) · 사신 연우 3체인 ×4.4 → ×3.2·치명/치명 피해 기울기 반 (+24% → +19%)
+export const BALANCE_VERSION = 205; // C.625 (GDD 8-5 v6.329 'AI 재량' 3차, 마스터AT 12-02 '측정 정의 = 실제로 그 진화체를 고른 사람이 하는 투자' — provisional): 진화체 모양 측정 — 노력치만 칸 블록 = 표준 빌드 2개(evoProfile.invest.evSkills) · 몰기 스탯 = 능력 데이터(공속 간격 능력만 공속) · 수치: 무랄라 방어막 기울기 6 → 3 · 니에블라 치명 5 → 3(해방 2 → 1.5) · 루시에르나가 불빛 3 → 2(다 키운 해방 0.96 → 0.7) · 소로 화상 18 → 10 · 브라사 열기 30 → 20
+// 이전: BALANCE_VERSION = 204; // C.621 (GDD 8-5 v6.329 '진화체 밸런스 = AI 재량' 2차, provisional): '진화체 모양' 넓이 — 호로 무랄라 방어막 기울기 21.5 → 6 (+42% → +16%) · 사신 연우 3체인 ×4.4 → ×3.2·치명/치명 피해 기울기 반 (+24% → +19%)
 // 이전: BALANCE_VERSION = 203; // C.618 (GDD 5-5 v6.333 우라하라 첫 방문 — provisional): provisional.wanderer.firstVisit { items: 작은 먹이 상자·깊은 정화제·큰 먹이 상자·영혼 정수, priceRate 0.5 } 신설. 다른 수치 그대로.
 // 이전: BALANCE_VERSION = 202; // C.615 (GDD 8-7 v6.329 '진화체 밸런스 = AI 재량', 사용자 2026-12-02 — provisional): 흙 시간당 클리어 3칸 범위 안(토르투가 체인당 방어막 4.5% → 2.5%·3초·반사 45% → 81% · 태산압정 체인당 3% → 2.5%·상한 30% → 15% · 무랄라 방어막 3/6/10% → 2/4/7% · 3단계 되갚기 문턱 최대 체력 3.5% → 1.5%(thornsThresholdTier3)) · 사신 백련 전투 시작 블록 2개
 // 이전: BALANCE_VERSION = 201; // C.613 (GDD 4·13절 v6.329 사용자 "그거 왜 빈사치료 보상으로 줌? 주지 마"): tutorialRecover.cureFood { snack: 5 } 삭제 — 빈사 치료 보상 = 치료제·회복 물건만(cureReward 그대로). 첫 끼니 뒤 일반 먹이 rewardEach 3 그대로
@@ -735,6 +736,9 @@ export const BALANCE = {
         enhance: 10,
         /** C.525 (마스터AS 결정): 무투자·노력치만 칸에도 그 진화체 속성 공격 블록 n개(강화 0·특성 없음) — 블록으로 켜지는 능력이 켜지게 */
         baseSkills: 1,
+        /** C.625 (GDD 8-5 v6.329 'AI 재량' — 마스터AT 12-02 '실제로 그 진화체를 고른 사람이 하는 투자'): 노력치만 칸의 그 속성 공격 블록 수 = 표준 빌드(진화체 고유 능력 가드 EVO_BAL_STANDARD_INVEST — 그 속성 공격 특성 2개, 강화 0).
+         *  옛 = baseSkills(1) — 블록 체인으로 켜지는 능력(토르멘타·비보라·석양홍·게파르도 등)이 노력치만 칸에서 거의 안 켜져 노력치 이득이 능력 몫을 못 셌다 */
+        evSkills: 2,
         evSplit: {
           physical: { atk: 0.35, aspd: 0.35, hp: 0.1, def: 0.1, spr: 0.1 },
           special: { int: 0.35, bspd: 0.35, hp: 0.1, def: 0.1, spr: 0.1 },
@@ -858,7 +862,7 @@ export const BALANCE = {
           /** 호로 소로 (C.503 → C.536 재설계, GDD 8-7 v6.196 사용자 "여우불일 때 블록쓰면 화상 … 여우불 1개당 효과 … 5개이상+화상이면 더 더 쎄지는거로" — provisional):
            *  평타마다 여우불 1(seconds 초, 하나씩 따로). 여우불 1개 이상일 때 불 블록 → 적 화상(burnSeconds 초, 걸린 적이 받는 피해 +여우불 개수 × burn, 다시 걸면 시간 새로·% 큰 쪽).
            *  여우불 need 개 이상 + 적이 이미 화상 → 센 화상(여우불 개수 × burnBoost = burn × 강화 배율). 레스렉시온 = 여우불 3초 · 1개당 값 위 */
-          hollow: { seconds: 2.5, need: 5, burn: 0.005, burnBoost: 0.005 * 2, burnSeconds: 6, burnGrow: 18, release: { seconds: 3, burn: 0.0075, burnBoost: 0.0075 * 2 } }, // 여우불 2.5초 = C.507 사용자 "2.5초에 5스텍" · 5개 = 사용자 11-23 "여우불은 5개로 하라고 건들지말고"(강화 문턱) · C.536: 옛 burnGrow 48(노력치 기울기)·문턱 5개 → 여우불 개수 비례(공속이 빠를수록 많이 쌓임)
+          hollow: { seconds: 2.5, need: 5, burn: 0.005, burnBoost: 0.005 * 2, burnSeconds: 6, burnGrow: 10, release: { seconds: 3, burn: 0.0075, burnBoost: 0.0075 * 2 } }, // C.625 화상 기울기 18 → 10 (새 측정 넓이 +19% → +15%) // 여우불 2.5초 = C.507 사용자 "2.5초에 5스텍" · 5개 = 사용자 11-23 "여우불은 5개로 하라고 건들지말고"(강화 문턱) · C.536: 옛 burnGrow 48(노력치 기울기)·문턱 5개 → 여우불 개수 비례(공속이 빠를수록 많이 쌓임)
         },
         /** 사신 반석: 평타 간격 ×slow(slowCut = 1 − slow, 둘이 같아야), 흙 블록 생길 때 방어막 +perSpawn(상한 cap), 방어막 1%당 평타 +perShield, 흙 블록 → 방어막 체인 수×cutPerChain 삭제. 만해 = 막은 피해 × storedMult 를 끝날 때 */
         't4:earth:physical': {
@@ -882,11 +886,11 @@ export const BALANCE = {
         't4:water:special': {
           shinigami: { streak: 2, made: 3, max: 3, crit: 0.2, critDmg: 0.4, c1: 0.8, c2: 1.8, c3: 3.2, critGrow: 0.5, critDmgGrow: 1, release: { max: 5 } }, // C.621 3체인 ×4.4 → ×3.2 · 치명 기울기 1 → 0.5 · 치명 피해 2 → 1 (모양 넓이 +24% → +19%)
           /** 호로 니에블라 '물안개 잔상' (C.503): 체인 2 블록 치명 +crit2·체인 3 +crit3, 치명 블록 → 잔상(1체인) 바 끝. 레스렉시온 = 보너스 2배 */
-          hollow: { crit2: 0.05, crit3: 0.1, critGrow: 5, release: { crit2: 0.1, crit3: 0.3, critGrow: 2 } },
+          hollow: { crit2: 0.05, crit3: 0.1, critGrow: 3, release: { crit2: 0.1, crit3: 0.3, critGrow: 1.5 } }, // C.625 치명 기울기 5 → 3 (새 측정 넓이 +19% → +15%) · 해방 기울기 2 → 1.5 (다 키운 해방 ≤ 다 키운 평소 ×2, C.527)
         },
         /** 호로 루시에르나가 '꾀는 불빛' (C.503): 1체인 → 불빛 +1(최대 max, 영구), 3체인 → 불빛 전부 소모, 1개당 위력 +perGlow·화상 burnPerGlow 초(+burn). 레스렉시온 = 최대 5·2체인도 소모 */
         't4:fire:special': {
-          hollow: { max: 3, perGlow: 0.12, burnPerGlow: 3, burn: 0.12, glowGrow: 3, release: { max: 5, perGlow: 0.4, glowGrow: 0.96 / 0.4 - 1 } },
+          hollow: { max: 3, perGlow: 0.12, burnPerGlow: 3, burn: 0.12, glowGrow: 2, release: { max: 5, perGlow: 0.4, glowGrow: 0.7 / 0.4 - 1 } }, // C.625 불빛 기울기 3 → 2 (새 측정 넓이 +16% → +15%) · 다 키운 해방 0.96 → 0.7 (≤ 다 키운 평소 0.36 ×2, C.527)
           /** 사신 석양홍 (C.514, 2차): 화상 걸린 적에게 귀 블록 → 다음 평타 1회 「석양」(지능 기준 ×shotMult, 불), 충전 최대 shotMax. 만해 = 체인 수만큼·최대 3·×2.5.
            *  화상 = 불 블록이 건다(burnSeconds 초, 걸린 적을 때리면 +burnPct) — 표에 화상 거는 쪽이 없어 사신 천일야장도 만해 화상(8초 +8%) 값을 빌림(provisional, 마스터 확인) */
           shinigami: { shotMult: 1, shotMax: 1, burnSeconds: SHARED_BURN.burnSeconds, burnPct: SHARED_BURN.burnPct, shotGrow: 6, release: { shotMult: 3, shotMax: 3, shotGrow: 14 / 3 - 1 } },
@@ -897,7 +901,7 @@ export const BALANCE = {
         't4:earth:special': {
           shinigami: { hardSeconds: 2, hardBonus: 0.6, hardShield: 0.12, ...EARTH_QUAKE, release: { hardSeconds: 1, hardBonus: 1.05, hardShield: 0.18 } }, // C.584 흙 강화: 굳음 ×1.4 → ×1.6 · 만해 ×1.7 → ×2.05 (+50%) + 지각 파열
           /** 호로 무랄라 (C.515): 블록 → 방어막 1·2·3체인 s1/s2/s3(shieldSeconds 초), 끝까지 남은 방어막 × endMult 피해 1번. 레스렉시온 = 3초·×3 */
-          hollow: { s1: 0.02, s2: 0.04, s3: 0.07, shieldSeconds: 2, endMult: 4.5, shieldGrow: 6, shieldCap: 1, ...EARTH_QUAKE, release: { shieldSeconds: 3, endMult: 9 } }, // C.621 기울기 21.5 → 6 (모양 넓이 +42% → +16% — 다 키운 방어막이 넘침) · C.528 shieldGrow 6 → 14 · C.584 남은 방어막 ×4 → ×6·레스렉시온 ×6 → ×9 + 지각 파열 · C.590(v6.284) ×6 → ×4.5
+          hollow: { s1: 0.02, s2: 0.04, s3: 0.07, shieldSeconds: 2, endMult: 4.5, shieldGrow: 3, shieldCap: 1, ...EARTH_QUAKE, release: { shieldSeconds: 3, endMult: 9 } }, // C.625 기울기 6 → 3 (새 측정 넓이 +27% → +15%, 노력 곡선 유지) · C.621 기울기 21.5 → 6 (모양 넓이 +42% → +16% — 다 키운 방어막이 넘침) · C.528 shieldGrow 6 → 14 · C.584 남은 방어막 ×4 → ×6·레스렉시온 ×6 → ×9 + 지각 파열 · C.590(v6.284) ×6 → ×4.5
         },
         /** 사신 공화(히든 허무형): 바 맨 앞 fixed 칸 허무 블록, 3체인 within 초 안 streak 번 → 허무 +1(C.517 표시 이름 공허 → 허무)(원정 유지, 최대 stackMax), 2개당 블록 처형선 +perTwo(최대 lineMax). 만해 = 기본 해방 강화만 */
         'h4:void': {
@@ -924,7 +928,7 @@ export const BALANCE = {
           shinigami: { perChain: 2, bladePower: 0.1, maxBlades: 12, burnSeconds: 8, burnPct: 0, release: { maxBlades: 20, burnPct: 0.08 } },
           /** 호로 브라사 (C.515): 화상 1번마다 seconds 초 열기 1(스택마다 따로, 최대 max) — 1당 자기 블록(불·교) 생성 확률 +spawnPer p·주는 피해 +dealtPer. 해방 = 기본 강화만.
            *  화상 = 불 블록을 쓰면 공용 화상(SHARED_BURN — 석양홍과 같은 8초·+8%, C.517 마스터 11-21. 옛 C.515 = 소로 값 6초·+10%) (provisional) */
-          hollow: { burn: SHARED_BURN.burnPct, burnSeconds: SHARED_BURN.burnSeconds, seconds: 3, max: 5, spawnPer: 0.1, dealtPer: 0.008, dealtGrow: 30 },
+          hollow: { burn: SHARED_BURN.burnPct, burnSeconds: SHARED_BURN.burnSeconds, seconds: 3, max: 5, spawnPer: 0.1, dealtPer: 0.008, dealtGrow: 20 }, // C.625 열기 피해 기울기 30 → 20 (새 측정 넓이 +12% → +11%)
         },
         /** 사신 태산압정: 블록 → 방어막 +체인 수×perChain(상한 cap), 방어막 있는 동안 평타에 흙 추가 피해 +extra. 만해 = 체인당 6%·+30% */
         't4:earth:mixed': {

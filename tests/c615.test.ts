@@ -37,7 +37,7 @@ describe('흙 혼합·특수 방어막 (보스 시간당 클리어 ±10%)', () =
     expect([tae.perChain, tae.cap]).toEqual([0.025, 0.15]);
     const mur = U['t4:earth:special']!.hollow as Record<string, number>;
     expect([mur.s1, mur.s2, mur.s3]).toEqual([0.02, 0.04, 0.07]);
-    expect(mur.s1! * (1 + mur.shieldGrow!)).toBeCloseTo(0.14); // C.621 기울기 21.5 → 6 (다 키운 값이 넘쳐 모양 넓이 +42%)
+    expect(mur.s1! * (1 + mur.shieldGrow!)).toBeCloseTo(0.08); // C.625 기울기 6 → 3 · C.621 기울기 21.5 → 6 (다 키운 값이 넘쳐 모양 넓이 +42%)
   });
   it('시간당 클리어 목표 미달로 남긴 칸 없음', () => {
     expect(EARTH_CLEAR_RATE_KNOWN).toEqual({});
