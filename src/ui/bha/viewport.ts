@@ -38,6 +38,41 @@ export function rotateInsets(rotated: boolean, s: Insets): Insets {
   return rotated ? { top: s.right, right: s.bottom, bottom: s.left, left: s.top } : s;
 }
 
+/** 아이폰 상태 바·홈 바 기본 여백 (CSS px, 노치·다이내믹 아일랜드 기종 = 화면 긴 변 812 이상) — 안전 영역을 못 읽었을 때만 쓴다 (C.616) */
+export const IOS_BARS = { notchTop: 59, notchBottom: 34, plainTop: 20, plainBottom: 0 } as const;
+
+export interface ScreenInfo {
+  /** 아이폰·아이패드(사파리·홈 화면 앱) */
+  ios: boolean;
+  innerW: number;
+  innerH: number;
+  /** screen.width / height (아이폰은 방향과 상관없이 세로 기준 값) */
+  screenW: number;
+  screenH: number;
+}
+
+/**
+ * 안전 영역 방어 값 (GDD 17절 '아이폰 다시 확인' ①, C.616): C.599 는 env(safe-area-inset-*) 만 믿었는데 실기기에서 상태 바가 그대로 덮였다.
+ * 아이폰에서 세로로 쥐었고 화면이 상태 바 밑까지 차 있으면(홈 화면 앱 black-translucent — 창 높이 = 화면 높이) 읽은 값이 0 이어도
+ * 상태 바·홈 바 높이만큼은 비운다(큰 쪽). 사파리 안(창이 화면보다 작음)·안드로이드·PC 는 그대로.
+ */
+export function iosBarFallback(safe: Insets, s: ScreenInfo): Insets {
+  if (!s.ios || s.innerH <= s.innerW) return safe;
+  const long = Math.max(s.screenW, s.screenH);
+  if (s.innerH < long - 2) return safe; // 상태 바 밖에 그리는 창(사파리·옛 설치) — 겹칠 일이 없다
+  const notch = long >= 812;
+  return {
+    ...safe,
+    top: Math.max(safe.top, notch ? IOS_BARS.notchTop : IOS_BARS.plainTop),
+    bottom: Math.max(safe.bottom, notch ? IOS_BARS.notchBottom : IOS_BARS.plainBottom),
+  };
+}
+
+/** 지금 기기가 아이폰·아이패드인가 (아이패드 데스크톱 UA = MacIntel + 터치) */
+export function isIosLike(nav: { userAgent?: string; platform?: string; maxTouchPoints?: number }): boolean {
+  return /iPhone|iPad|iPod/.test(nav.userAgent ?? '') || (nav.platform === 'MacIntel' && (nav.maxTouchPoints ?? 0) > 1);
+}
+
 /** 뷰포트 크기를 고른다: 고정 위치 프로브(inset 0)가 재는 "지금 보이는 영역"이 있으면 그것(주소창이 접히고 펴져도 맞음), 없으면 window 크기 */
 export function pickViewport(probe: { width: number; height: number } | null, win: { innerWidth: number; innerHeight: number }): { w: number; h: number } {
   if (probe && probe.width > 0 && probe.height > 0) return { w: probe.width, h: probe.height };
