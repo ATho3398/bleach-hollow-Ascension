@@ -242,7 +242,7 @@ export interface EvolutionRecord {
   deferrals?: number;
   /** C.568 (GDD 8-5 v6.254 진화 연출 취소, 형식 101): 이 진화 전에 그 단계에서 취소한 횟수. 옛 기록엔 없음(= 0) */
   cancels?: number;
-  /** C.605 (GDD 17절 v6.313 테스트 패널 '진화'): 테스트 모드에서 고른 진화체로 진화한 기록(판정 조건 무시). 진짜 게임 진화엔 없음 */
+  /** C.606 (GDD 17절 v6.313 테스트 패널 '진화'): 테스트 모드에서 고른 진화체로 진화한 기록(판정 조건 무시). 진짜 게임 진화엔 없음 */
   test?: true;
   /** C.470 (GDD 8-5 v6.096, 형식 91): 진화 뒤 외형 id (evolution.look — 모델 단위 진화체는 모델 + 색, 예 wyrmwater). 없으면 null. 옛 기록엔 없음 */
   look?: string | null;

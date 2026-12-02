@@ -2032,7 +2032,7 @@ function applySpecialLook(save: SaveData, record: EvolutionRecord, bondCare: num
 export function performEvolution(save: SaveData, nowMs: number = Date.now(), care: { hunger: number; condition: number } = save.nest, opts: { forceFormId?: string } = {}): EvolveResult {
   const bondCare = save.evolution.bondCare ?? 0; // 이 단계 동안 교감한 수 — 진화하면 지워지므로 먼저 읽는다 (GDD 241-C 4)
   const { build: _build, ...ctx } = judgeContextOf(save, care);
-  // opts.forceFormId = 테스트 모드 '진화'(GDD 17절 v6.313, C.605)만 넘긴다: 그 진화체로(조건 무시) · 런 로그 test 표시. 진짜 게임 진화(귀환·연출)는 넘기지 않는다
+  // opts.forceFormId = 테스트 모드 '진화'(GDD 17절 v6.313, C.606)만 넘긴다: 그 진화체로(조건 무시) · 런 로그 test 표시. 진짜 게임 진화(귀환·연출)는 넘기지 않는다
   const force = opts.forceFormId !== undefined ? tryGetForm(opts.forceFormId) : undefined;
   if (opts.forceFormId !== undefined && !force) return { ok: false, reason: '없는 진화체다' };
   const r = evolve(save.evolution, save.build, ctx, nowMs, undefined, force);

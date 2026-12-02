@@ -51,7 +51,7 @@ import { materialHave } from '../engine/hogyokuMaterials';
 
 export type TestTab = 'form' | 'stats' | 'traits' | 'items' | 'skins' | 'battle' | 'nest' | 'call' | 'transcend';
 const TABS: { id: TestTab; label: string }[] = [
-  { id: 'form', label: '진화' }, // C.605 (GDD 17절 v6.313): 옛 '진화체'·'진화' 두 탭을 하나로
+  { id: 'form', label: '진화' }, // C.606 (GDD 17절 v6.313): 옛 '진화체'·'진화' 두 탭을 하나로
   { id: 'stats', label: '능력치' },
   { id: 'traits', label: '블록' },
   { id: 'items', label: '아이템 생성' },
@@ -68,7 +68,7 @@ export interface TestPanelHandlers {
   onBattle: (c: TestBattleChoice) => void;
   /** 시간 앞당기기 (GDD 102-7·109장 7): 그 시간(분)만큼 지난 것처럼 — 패널이 셈한 뒤(advanceTestTime) 부른다. 방으로 가서 복귀 알림 */
   onTimeAdvanced?: (report: ReturnType<typeof advanceTestTime>) => void;
-  /** 고른 진화체로 진화 (GDD 17절 v6.313, C.605): 진짜 진화 연출(3번 터치 취소 창 포함)을 틀고, 연출 애니가 끝나는 순간 testEvolveTo 로 진짜 진화 — 화면(app)이 한다 */
+  /** 고른 진화체로 진화 (GDD 17절 v6.313, C.606): 진짜 진화 연출(3번 터치 취소 창 포함)을 틀고, 연출 애니가 끝나는 순간 testEvolveTo 로 진짜 진화 — 화면(app)이 한다 */
   onEvolveTo?: (formId: string) => void;
   /** 종족을 바꿔 테스트 칸을 새로 (전체 해금으로) */
   onNewFaction: (factionId: string) => void;
@@ -194,7 +194,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
   const title = viewTitle(TABS.map((t) => ({ id: t.id, label: t.label })), tab, (id) => redraw(id as TestTab), { prefix: '테스트' });
   lcdPage(root, { cls: 'bha-test-page', cols: '3fr 2fr' }, lcdHead({ title, sub: '전체 해금된 테스트 칸이다. 진짜 세이브는 읽지도 쓰지도 않는다.' }), [...body, quit], [summary, ...stockPanel]);
 
-  // ── 진화 (GDD 17절 v6.313, C.605 — 사용자 2026-12-02 "진화랑 진화체 나눠놓은 이유가 없어. 이거 통일시키고, 진화할 때, 내가 원하는 진화체로 진화할 수 있게"):
+  // ── 진화 (GDD 17절 v6.313, C.606 — 사용자 2026-12-02 "진화랑 진화체 나눠놓은 이유가 없어. 이거 통일시키고, 진화할 때, 내가 원하는 진화체로 진화할 수 있게"):
   //    진화체 하나를 고르면 → 지금 단계보다 높으면 진짜 진화 연출(해방 동작·진화 연출·3번 터치 취소·특수 연출 포함, 조건 무시) · 낮거나 같으면 연출 없이 바로 바꾸기
   function formTab(): Node[] {
     const fSel = select(FACTIONS.map((f) => ({ value: f.id, label: f.name })), fid, '종족');
