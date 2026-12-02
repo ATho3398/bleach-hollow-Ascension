@@ -86,7 +86,7 @@ describe('C.383 오류 코드 → 쉬운 말 (GDD 232장 1)', () => {
     expect(cloudErrorCode(null)).toBe('unknown');
   });
   it('코드별 문구', () => {
-    expect(cloudErrorText({ code: 'permission-denied', stage: 'write' })).toBe('권한 없음(규칙 확인) · permission-denied');
+    expect(cloudErrorText({ code: 'permission-denied', stage: 'write' })).toBe('권한 없음 — Firebase 콘솔에 새 firestore.rules 를 다시 게시해야 한다 · permission-denied');
     expect(cloudErrorText({ code: 'not-found', stage: 'read' })).toBe('데이터베이스 없음 · not-found');
     expect(cloudErrorText({ code: 'failed-precondition', stage: 'write' })).toBe('데이터베이스 없음 · failed-precondition');
     expect(cloudErrorText({ code: 'unavailable', stage: 'read' })).toBe('연결 불안정 · unavailable');
@@ -105,7 +105,7 @@ describe('C.383 오류 코드 → 쉬운 말 (GDD 232장 1)', () => {
 
 describe('C.383 가짜 백엔드로 실패 상태 (GDD 232장 1·3·4)', () => {
   for (const [code, words] of [
-    ['permission-denied', '권한 없음(규칙 확인) · permission-denied'],
+    ['permission-denied', '권한 없음 — Firebase 콘솔에 새 firestore.rules 를 다시 게시해야 한다 · permission-denied'],
     ['unavailable', '연결 불안정 · unavailable'],
     ['failed-precondition', '데이터베이스 없음 · failed-precondition'],
     ['internal', '알 수 없음(internal)'],
@@ -117,7 +117,7 @@ describe('C.383 가짜 백엔드로 실패 상태 (GDD 232장 1·3·4)', () => {
       const s = sync.state();
       expect(s.status).toBe('error');
       expect(s.lastError?.code).toBe(code);
-      expect(cloudHintText(s)).toBe(`테스터 계정으로 로그인했다. 클라우드 저장에 실패했다: ${words}. 잠시 뒤 다시 올린다.`);
+      expect(cloudHintText(s)).toBe(`테스터 계정으로 로그인했다. 클라우드 저장에 실패했다(읽기 단계): ${words}. 잠시 뒤 다시 올린다.`);
       expect(cloudRetryShown(s)).toBe(true);
     });
   }
@@ -129,7 +129,7 @@ describe('C.383 가짜 백엔드로 실패 상태 (GDD 232장 1·3·4)', () => {
     const s = sync.state();
     expect(s.status).toBe('error');
     expect(s.lastError).toEqual({ code: 'TypeError', stage: 'sdk' });
-    expect(cloudHintText(s)).toContain('클라우드 저장에 실패했다: 불러오기 실패(앱 다시 열기) · TypeError.');
+    expect(cloudHintText(s)).toContain('클라우드 저장에 실패했다(불러오기 단계): 불러오기 실패(앱 다시 열기) · TypeError.');
   });
 
   it('콘솔 한 줄: 코드·메시지 — uid·이메일 없음', async () => {
