@@ -251,7 +251,7 @@ describe('사신 연우 (t4:water:special)', () => {
     expect((r3.evs.find((e) => e.kind === 'block') as { crit?: boolean }).crit).toBe(true);
     expect(s.evo!.stacks.rain!.n).toBe(0);
     expect(s.params.evo!.ability.chainMultipliers).toEqual(['c1', 'c2', 'c3']);
-    expect([n.c1, n.c2, n.c3]).toEqual([0.8, 1.8, 3.2]); // C.619 3체인 ×4.4 → ×3.2
+    expect([n.c1, n.c2, n.c3]).toEqual([0.8, 1.8, 3.2]); // C.621 3체인 ×4.4 → ×3.2
   });
   it('만해: 3체인이 장마를 안 줄임 · 최대 5', () => {
     const s = mk({ evo: evo('t4:water:special'), liberationUnique: true, liberationSeconds: 600 });
