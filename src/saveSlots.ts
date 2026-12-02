@@ -38,6 +38,8 @@ export type SlotSummary =
       rebirths?: number;
       /** 진화 없는 트랙(초월자)이 지금 트랙이면 슬롯 제목 = '초월자 이치고' — 단계 이름 대신 (사용자 2026-11-15, GDD 12-4) */
       ownTitle?: string;
+      /** 지은 캐릭터 이름 (GDD 16-1 v6.348 '슬롯 줄 이름 = 내가 지은 캐릭터 이름', C.627) — 지금 트랙이 캐릭터이고 이름이 있을 때만(초월자 트랙 = ownTitle, 이름 없는 옛 세이브 = 없음) */
+      name?: string;
       /** 이 슬롯이 튜토리얼을 끝까지 마쳤다 (GDD 13-1 v6.334 튜토리얼 건너뛰기, C.623) */
       tutorialDone?: boolean;
     };
@@ -114,6 +116,8 @@ export function slotSummary(storage: StorageLike, slot: number, min: number = sa
     rebirths: save.rebirth?.count ?? 0,
     tutorialDone: tutorialFinished(save),
     ...(() => { try { const own = noEvolutionLabel(save); return own ? { ownTitle: `${own.kind} ${own.name}` } : {}; } catch { return {}; } })(),
+    // 방 이름표와 같은 규칙 (statusNameTag): 초월자 트랙은 초월자 이름(ownTitle), 캐릭터는 지은 이름
+    ...(!save.transcendentId && typeof save.name === 'string' && save.name.trim() ? { name: save.name.trim() } : {}),
   };
 }
 

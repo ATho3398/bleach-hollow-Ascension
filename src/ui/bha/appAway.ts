@@ -7,6 +7,9 @@ type Listener = (away: boolean) => void;
 
 const listeners = new Set<Listener>();
 let away = false;
+/** 자리 비움 까닭 (C.628): hidden = 탭 숨김·앱 전환, turn = 아이폰을 세로로 쥠('가로로 돌려 주세요' 화면, GDD 14절 '아이폰 = 가로로 들고 하기'). 하나라도 있으면 자리 비움 */
+export type AwayReason = 'hidden' | 'turn';
+const reasons = new Set<AwayReason>();
 
 /** 지금 앱을 떠나 있는가 */
 export function isAppAway(): boolean {
@@ -19,10 +22,13 @@ export function onAppAway(fn: Listener): () => void {
   return () => void listeners.delete(fn);
 }
 
-/** 자리 비움 상태를 정한다 (같은 값이면 알리지 않는다) */
-export function setAppAway(on: boolean): void {
-  if (on === away) return;
-  away = on;
+/** 자리 비움 까닭 하나를 켜고 끈다 (전체 상태가 같으면 알리지 않는다). 까닭을 안 주면 탭 숨김 */
+export function setAppAway(on: boolean, reason: AwayReason = 'hidden'): void {
+  if (on) reasons.add(reason);
+  else reasons.delete(reason);
+  const next = reasons.size > 0;
+  if (next === away) return;
+  away = next;
   for (const fn of [...listeners]) {
     try {
       fn(on);
@@ -55,6 +61,7 @@ export function installAppAway(doc: DocLike | undefined = typeof document !== 'u
 /** 테스트용: 상태·설치 표시를 처음으로 */
 export function resetAppAwayForTest(): void {
   listeners.clear();
+  reasons.clear();
   away = false;
   installed = false;
 }
