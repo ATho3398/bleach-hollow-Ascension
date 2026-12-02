@@ -170,7 +170,7 @@ export async function loadFakeBackend(): Promise<CloudBackend> {
       activeSubs.set(cb, uid);
       return () => activeSubs.delete(cb);
     },
-    // 규칙 판: 실패 각본이 permission-denied 면 옛 규칙처럼 (C.629)
+    // 규칙 판: 실패 각본이 permission-denied 면 옛 규칙처럼 (C.630)
     async probeRules() {
       await delay();
       return readState().fail === 'permission-denied' ? 'outdated' : 'current';

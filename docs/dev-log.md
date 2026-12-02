@@ -2525,10 +2525,39 @@ BALANCE → 199(provisional `combat.motion.windupStretchMax` 2 · `combat.startB
 - **사용자가 폰에서 할 일**: 아이폰을 가로로 돌려서 한다(세로 방향 고정이 켜져 있으면 제어 센터에서 끈다).
 - 검증: typecheck · 관련 테스트 · 새 테스트 · balance:check(회귀 가드 통과) · build · npm test(5013 통과).
 
-## C.629 — 지금 로그인한 계정 표시 · 권한 거부 때 서버 규칙 판 알아보기 (GDD 16-4 v6.353, S-23, 코딩365)
+## C.629 — 보물 상자 = 조우 → 공격으로 열기 → 아이콘 바둑판 결과 → 칸 눌러 상세 (GDD 6-17 v6.347 → v6.353, S-23, 코딩364)
+- 사용자 12-02: "튜토든 뭐든 보물상자를 저렇게 알림창으로만 띄우면 안되지. 몬스터 조우마냥 상자 조우하고, 잠시 멈춰서 공격하면 상자 열리고 그럼 거기서 알림창 띄워서 뭐뭐 떴는지 바둑판식 이미지로 보여줘야지. 누르면 템별 상세설명 뜨고."
+- **레퍼런스(먼저 정리)**:
+  - 루프 히어로: 길 위 칸에 닿으면 걷기가 멈추고 그 자리 일이 끝나야 다시 걷는다.
+  - 다키스트 던전: 복도의 상자 앞에서 멈춤 → 상호작용 → 보상 칸 창(아이콘 + 개수, 눌러 설명).
+  - 원신·쿠키런 보상 창: 아이콘 바둑판(칸 = 그림 + 개수, 하나씩 튀어나옴), 칸을 누르면 그 물건 상세.
+  - 이 셋을 '적 조우와 같은 멈춤 → 평타로 열기 → 바둑판 → 칸 상세'로 합쳤다.
+- **엔진**: 보물 방은 이벤트 단계(원정 시간 멈춤) 그대로다.
+  - 새 순수 함수 `treasureLootOf`(variants.ts): 정해 둔 보물(supply) → 물건·먹이 칸들, 무작위 보물 → 먹이 1 또는 골드 칸.
+  - [확인] = `resolveEvent(exp, null)`. 지급 규칙(정산 때 가방·이미 가졌으면 안 줌, C.611·C.617)은 그대로다.
+- **화면 흐름** (`expeditionView` `startChest` → `strikeChest` → `openChest` → `lootSheet` → `takeChest`, 단계 시간은 원정 시계(멈춤·도움말에 같이 멈춤)):
+  - ① 조우: `walkAhead.chest` — `prop-chest.png` 가 적처럼 앞에서 다가와 캐릭터 바로 앞에 선다. 말풍선 '보물 상자!'.
+  - ② 공격: 그림에 평타(attack) 동작이 있으면 그 동작(전투와 같은 `animOf().play('attack')`), 없으면 앞으로 한 번 들어가기(.is-strike).
+    - 타격 순간 상자 흔들림(.is-hit) + 전투와 같은 타격 도트 `hit-spark`(pixelFx).
+  - ③ 열림: 그림이 한 장이라 코드 연출 — 튀어 오름 + 빛 고리 + 빛 점 4개(단색·토큰 색). 말풍선 '상자가 열렸다'.
+  - ④ 결과 창 `lootGrid`(새 `src/ui/bha/lootGrid.ts`):
+    - 칸 = 가방 카드와 같은 아이콘(`bagIconId` — 가방 artOf 도 이 함수로 바꿈) + ×개수 + 이름. 골드 = 재화 칩 동전. 칸이 하나씩 튀어나온다.
+  - ⑤ 칸 누르기 = `openLootDetail`(lcdScreens) — 가방 상세와 같은 창(itemDialog)·같은 글(cardDetailOf/효과 전부)·보유 수. 보기 전용이다.
+  - ⑥ [확인] = 챙기고 다시 걷기('보물을 챙겼다'). 뒤로 = [확인]. 보물 상자 앞에서 다시 연 화면(새로고침)은 조우부터 다시 한다.
+  - 자동 모드: 같은 연출을 짧게, 결과 창은 1.5초 뒤 저절로 닫힌다.
+- 옛 '묻힌 보물' 글 창·[챙긴다] 분기(eventSheet)를 걷어냈다.
+- **이렇게 이해했다**:
+  - ① 지정 그림 `prop-chest.png` 은 실제로는 가죽 배낭 모양이다(방 보관함 소품). 지시대로 썼다 — 상자 그림이 오면 파일만 바꾸면 된다.
+  - ② 칸 상세는 지시대로 가방 상세 창을 그대로 썼다. 이후 v6.350(모든 결과 창 공용 '획득 보상' 바둑판, 칸 옆 말풍선 상세·장비 등급 테두리)은 이번 범위 밖이다 — `lootGrid` 를 그 바탕으로 넓히면 된다.
+  - ③ 골드 상세 글은 담백하게 '상점에서 쓴다. 모험에서 돌아오면 받는다.'
+  - ④ 수치(balance.ts)·세이브 형식 변경 없음.
+- **시험**: 새 `tests/c629.test.ts` 9건 — 결과 칸 순수 함수 · 튜토리얼 보물 방 칸·[확인] 뒤 걷기 · 조우·평타·흔들림·hit-spark·열림 · 바둑판·상세·자동 닫힘 · 가방 상세 재사용 · 같은 아이콘 · 토큰만. `c617` 시험 한 줄은 새 연출 기준으로, `c348-size`(적 칸 키 하나 규칙)는 적이 아닌 물건 예외에 상자를 더했다(휴식 장소와 같이).
+- 캡처 `docs/captures/c629/`(1배, `scripts/c629-proof.cjs`): 01 상자 조우(멈춤) · 02 때림 → 열림 · 03 결과 바둑판(구급상자·첫 끼니) · 04 칸 눌러 상세.
+
+## C.630 — 지금 로그인한 계정 표시 · 권한 거부 때 서버 규칙 판 알아보기 (GDD 16-4 v6.354, S-23, 코딩365)
 세이브 형식·BALANCE 그대로. 사용자 캡처('클라우드 저장에 실패했다: 권한 없음(규칙 확인) · permission-denied')는 C.626 전 빌드 문구 — 원인은 C.626 과 같이 콘솔 규칙이 옛 판.
 - **계정 표시**: 로그인 줄 = '로그인한 계정: Google · 이름 (aaa@gmail.com). …' / '이메일 · aaa@b.com' / 게스트는 그대로 '게스트로 로그인했다…'. 로그아웃·계정 바꾸기 확인 창 첫 줄에도 같은 표시. `CloudUser.provider`(google·email·guest) = SDK `providerData`(Google 이 붙어 있으면 Google, password = 이메일, 익명 = 게스트) — `providerOf`, 이메일이 비면 providerData 의 이메일. 로그인 기억(`bha-cloud`)에도 둔다(옛 기억엔 없음 → 이름·이메일만). 콘솔 로그는 그대로 uid·이메일 없음.
 - **규칙 판 알아보기**: 읽기·올리기가 permission-denied 면 `backend.probeRules(uid)` = 슬롯 원문 문서(users/{uid}/slots/1) 읽기 하나. 새 규칙은 본인이면 (없는 문서라도) 읽힘 → current, 옛 규칙은 하위 경로 규칙이 없어 거절 → outdated. `CloudError.rules` 에 남기고 문구: outdated '거절됨 — 서버 보안 규칙이 옛 판이다(슬롯 문서 읽기도 거절). Firebase 콘솔 > Firestore Database > 규칙에 새 firestore.rules 를 붙여 넣고 [게시]해야 함' · current '서버 규칙은 새 판인데 이 계정의 쓰기가 막혔다(로그인 계정을 확인)' · 모름 '거절됨 — 서버 보안 규칙이 이 버전과 맞지 않는다(…다시 게시해야 함)'.
 - **실제 규칙 점검**(`npm run cloud:emulator-check`, 에뮬레이터 안에서): 새 규칙 13/13(C.626 10개 + 게스트 provider=guest · 이메일 provider=email·주소 · probeRules=current), 옛 규칙 2/2(올리기 permission-denied · probeRules=outdated). 실행 = `firebase emulators:exec --only auth,firestore "npm run cloud:emulator-check"`(옛 규칙은 `CHECK_EXPECT=old`) — 자바 필요, CI 밖.
 - 가짜 클라우드: 사용자에 provider, fail=permission-denied 면 probeRules=outdated.
-- 시험: `tests/c629.test.ts`(providerOf·계정 한 줄·로그인 줄·기억·규칙 판 문구 3종·올리기 거부 → 규칙 판 기록 3종), c383 기대값. 캡처 `docs/captures/c629/`(1배, 가짜 클라우드) 01 로그인 줄(계정 + 옛 판 문구) · 02 로그아웃 확인 창(계정).
+- 시험: `tests/c630.test.ts`(providerOf·계정 한 줄·로그인 줄·기억·규칙 판 문구 3종·올리기 거부 → 규칙 판 기록 3종), c383 기대값. 캡처 `docs/captures/c630/`(1배, 가짜 클라우드) 01 로그인 줄(계정 + 옛 판 문구) · 02 로그아웃 확인 창(계정).

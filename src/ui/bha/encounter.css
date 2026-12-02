@@ -71,8 +71,48 @@
 }
 @keyframes bha-passer-say { 0% { opacity: 0; } 12%, 85% { opacity: 1; } 100% { opacity: 0; } }
 
+/* 보물 상자 (GDD 6-17 v6.347): 적처럼 앞에서 다가와 선다 → 캐릭터가 한 번 때린다(.is-hit 흔들림) → 열린다(.is-open 튀어 오름·빛 고리·빛 점).
+   그림은 한 장(prop-chest.png)이라 여는 모양은 코드 연출 — 단색 + 테두리(그라데이션 없음), 토큰 색만 */
+.bha-ahead--chest { --ahead-h: calc(var(--bha-fig-h) * 0.62cqh); }
+.bha-ahead__chest { position: relative; width: 100%; height: 100%; }
+.bha-ahead__chest .bha-ahead__img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; image-rendering: pixelated; transform-origin: 50% 100%; }
+.bha-ahead--chest.is-hit .bha-ahead__img { animation: bha-chest-hit 280ms var(--bha-ease-out) 1 both; }
+.bha-ahead--chest.is-open .bha-ahead__img { animation: bha-chest-pop 520ms var(--bha-ease-out) 1 both; }
+.bha-ahead__rays {
+  position: absolute; left: 50%; top: 40%; width: 120%; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; scale: 0.2; opacity: 0;
+  border: 4px solid var(--bha-accent); background: color-mix(in srgb, var(--bha-accent) 28%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--bha-accent) 40%, transparent);
+}
+.bha-ahead--chest.is-open .bha-ahead__rays { animation: bha-chest-ring 900ms var(--bha-ease-out) 1 both; }
+.bha-ahead__sparks { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.bha-ahead__sparks > i { position: absolute; left: 50%; top: 40%; width: 10px; height: 10px; background: var(--bha-accent); box-shadow: 0 0 0 2px var(--bha-bg-0); opacity: 0; }
+.bha-ahead--chest.is-open .bha-ahead__sparks > i { animation: bha-chest-spark 900ms var(--bha-ease-out) 1 both; }
+.bha-ahead__sparks > i:nth-child(1) { --sx: -150%; --sy: -420%; }
+.bha-ahead__sparks > i:nth-child(2) { --sx: 160%; --sy: -380%; animation-delay: 40ms; }
+.bha-ahead__sparks > i:nth-child(3) { --sx: -320%; --sy: -180%; animation-delay: 80ms; }
+.bha-ahead__sparks > i:nth-child(4) { --sx: 330%; --sy: -220%; animation-delay: 60ms; }
+@keyframes bha-chest-hit {
+  0% { transform: none; filter: none; }
+  20% { transform: translateX(-6%) rotate(-6deg); filter: brightness(1.8); }
+  45% { transform: translateX(5%) rotate(5deg); filter: none; }
+  70% { transform: translateX(-3%) rotate(-2deg); }
+  100% { transform: none; }
+}
+@keyframes bha-chest-pop {
+  0% { transform: none; }
+  25% { transform: scale(1.12, 0.84); }
+  55% { transform: translateY(-12%) scale(0.94, 1.1); filter: brightness(1.5); }
+  100% { transform: none; filter: none; }
+}
+@keyframes bha-chest-ring { 0% { scale: 0.2; opacity: 0; } 25% { opacity: 1; } 70% { opacity: 0.8; } 100% { scale: 1.6; opacity: 0; } }
+@keyframes bha-chest-spark { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 1; } 100% { opacity: 0; translate: var(--sx) var(--sy); } }
+/* 상자를 때리는 캐릭터 (평타 동작 그림이 없을 때): 앞으로 한 번 들어갔다 돌아온다 — transform 은 자리 잡기에 쓰니 translate 로 */
+.bha-walker.is-strike { animation: bha-walker-strike 360ms var(--bha-ease-out) 1 both; }
+@keyframes bha-walker-strike { 0% { translate: 0 0; } 40% { translate: -22% 0; } 100% { translate: 0 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   .bha-passer__fig { animation: none; }
   .bha-ahead, .bha-ahead.is-leaving { animation: none; }
   .bha-ahead__glow { animation: none; }
+  .bha-ahead--chest .bha-ahead__img, .bha-ahead__rays, .bha-ahead__sparks > i, .bha-walker.is-strike { animation: none !important; }
 }
