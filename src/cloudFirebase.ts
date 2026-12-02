@@ -16,10 +16,20 @@ import { CLOUD_COLLECTION, DEVICE_COLLECTION, FIREBASE_CONFIG, SLOT_SUBCOLLECTIO
 /** 연동하려는 계정이 이미 있을 때(credential-already-in-use·email-already-in-use) — 임시 앱으로 그 계정에 로그인해 세이브 유무만 본다 */
 export const PROBE_APP_NAME = 'bha-link-probe';
 
-export async function loadFirebaseBackend(config: Record<string, string> = FIREBASE_CONFIG): Promise<CloudBackend> {
+/** 점검용 에뮬레이터 연결 (실제 SDK + 실제 규칙 시험 — scripts/cloud-emulator-check.ts). 앱은 쓰지 않는다 */
+export interface EmulatorTarget {
+  auth: string;
+  firestore: { host: string; port: number };
+  /** 앱 이름 (한 프로세스에서 기기 여럿을 흉내 낼 때 기기마다 다른 이름) */
+  appName?: string;
+}
+
+export async function loadFirebaseBackend(config: Record<string, string> = FIREBASE_CONFIG, emulator?: EmulatorTarget): Promise<CloudBackend> {
   const [appMod, authMod, fsMod] = await Promise.all([import('firebase/app'), import('firebase/auth'), import('firebase/firestore')]);
-  const app = appMod.getApps().find((a) => a.name === '[DEFAULT]') ?? appMod.initializeApp(config);
+  const appName = emulator?.appName ?? '[DEFAULT]';
+  const app = appMod.getApps().find((a) => a.name === appName) ?? (emulator?.appName ? appMod.initializeApp(config, emulator.appName) : appMod.initializeApp(config));
   const auth = authMod.getAuth(app);
+  if (emulator) authMod.connectAuthEmulator(auth, emulator.auth, { disableWarnings: true });
   // 한 번 로그인하면 그 기기에서 계속 (GDD 196장 2) — 웹 기본값도 local 이지만 분명히 둔다
   try {
     await authMod.setPersistence(auth, authMod.browserLocalPersistence);
@@ -27,6 +37,7 @@ export async function loadFirebaseBackend(config: Record<string, string> = FIREB
     /* 저장소가 막힌 브라우저면 세션 동안만 */
   }
   const db = fsMod.getFirestore(app);
+  if (emulator) fsMod.connectFirestoreEmulator(db, emulator.firestore.host, emulator.firestore.port);
   const provider = new authMod.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' }); // 연동·다른 계정 로그인 때 계정을 고를 수 있게
   const ref = (uid: string) => fsMod.doc(db, CLOUD_COLLECTION, uid);

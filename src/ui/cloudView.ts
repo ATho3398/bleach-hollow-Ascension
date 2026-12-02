@@ -1,7 +1,7 @@
 // 클라우드 세이브 화면 조각 (GDD 16-4, C.323 · C.325 · C.616): 처음 로그인 창 · 설정 > 기타 '로그인' 줄의 글·버튼 · 이메일 창(로그인/연동/계정 바꾸기) · 계정 연동·계정 바꾸기 고르기 창 ·
 // ③ '이 기기의 진행은 사라진다' 확인 창 · '다른 기기에서 로그인했다' 막기 창. (C.616: 옛 [이 기기 / 클라우드] 고르기 창·연동 거절 창은 없앴다 — 계정이 세이브 전체의 주인, GDD 16-4 v6.336)
 // 문구는 text-style '~다' 체, 모양은 기존 bha- 부품(button·info·notice·confirmDialog)만 — 새 CSS 는 창 폭·버튼 세로 쌓기 두 줄(screens-lcd.css). 종족 이름·단계 이름은 종족 설정에서 읽는다.
-import { cloudErrorText, LINK_TAKEN_TEXT, type ActiveDevice, type CloudState, type CloudSummary, type DiscardAsk, type EmailAction, type LinkKind, type LinkOutcome } from '../cloudSave';
+import { CLOUD_ERROR_STAGE_LABEL, cloudErrorText, LINK_TAKEN_TEXT, type ActiveDevice, type CloudState, type CloudSummary, type DiscardAsk, type EmailAction, type LinkKind, type LinkOutcome } from '../cloudSave';
 import { FACTIONS } from '../data/factions';
 import { fixParticles } from '../engine/josa';
 import { formatPlayedAt } from '../saveSlots';
@@ -177,9 +177,10 @@ export const CLOUD_STATUS_TEXT: Record<CloudState['status'], string> = {
 /** 게스트 상태 설명 (GDD 199장 3) */
 export const GUEST_HINT = '게스트로 로그인했다. 계정을 연동하면 다른 기기에서도 이어 할 수 있다. 로그아웃하면 게스트 계정과 이 기기의 진행은 사라진다.';
 
-/** 실패 줄 (GDD 232장 1): "클라우드 저장에 실패했다: 권한 없음(규칙 확인) · permission-denied. 잠시 뒤 다시 올린다." */
+/** 실패 줄 (GDD 232장 1): "클라우드 저장에 실패했다(올리기 단계): 권한 없음 — … 다시 게시해야 한다 · permission-denied. 잠시 뒤 다시 올린다." */
 export function cloudErrorLine(s: CloudState): string {
-  return s.lastError ? `클라우드 저장에 실패했다: ${cloudErrorText(s.lastError)}. 잠시 뒤 다시 올린다.` : CLOUD_STATUS_TEXT.error;
+  // 단계(불러오기·로그인·읽기·올리기·기기 등록) + 쉬운 말 + 코드 — 캡처만 보고도 어디서 났는지 알게 (C.623)
+  return s.lastError ? `클라우드 저장에 실패했다(${CLOUD_ERROR_STAGE_LABEL[s.lastError.stage]} 단계): ${cloudErrorText(s.lastError)}. 잠시 뒤 다시 올린다.` : CLOUD_STATUS_TEXT.error;
 }
 
 /** [다시 올리기] 버튼이 보이는가 (GDD 232장 2): 실패 상태이거나 다시 올리는 중 */
@@ -187,7 +188,10 @@ export const cloudRetryShown = (s: CloudState): boolean => !!s.user && (s.status
 
 /** 설정 줄 설명 글 */
 export function cloudHintText(s: CloudState): string {
-  if (!s.user) return CLOUD_STATUS_TEXT[s.status === 'loading' ? 'loading' : 'signed-out'];
+  if (!s.user) {
+    const base = CLOUD_STATUS_TEXT[s.status === 'loading' ? 'loading' : 'signed-out'];
+    return s.lastError?.stage === 'auth' ? `${base} 마지막 로그인 실패(로그인 단계): ${cloudErrorText(s.lastError)}.` : base;
+  }
   const tail = s.status === 'synced' && s.savedAt !== null ? `계정 저장 ${formatPlayedAt(s.savedAt)}.` : s.status === 'error' && s.lastError ? cloudErrorLine(s) : CLOUD_STATUS_TEXT[s.status];
   if (s.user.anonymous) return `${GUEST_HINT} ${tail}`;
   const who = s.user.name ?? s.user.email ?? '계정';
