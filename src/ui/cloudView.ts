@@ -1,7 +1,7 @@
 // 클라우드 세이브 화면 조각 (GDD 16-4, C.323 · C.325 · C.616): 처음 로그인 창 · 설정 > 기타 '로그인' 줄의 글·버튼 · 이메일 창(로그인/연동/계정 바꾸기) · 계정 연동·계정 바꾸기 고르기 창 ·
 // ③ '이 기기의 진행은 사라진다' 확인 창 · '다른 기기에서 로그인했다' 막기 창. (C.616: 옛 [이 기기 / 클라우드] 고르기 창·연동 거절 창은 없앴다 — 계정이 세이브 전체의 주인, GDD 16-4 v6.336)
 // 문구는 text-style '~다' 체, 모양은 기존 bha- 부품(button·info·notice·confirmDialog)만 — 새 CSS 는 창 폭·버튼 세로 쌓기 두 줄(screens-lcd.css). 종족 이름·단계 이름은 종족 설정에서 읽는다.
-import { CLOUD_ERROR_STAGE_LABEL, cloudErrorText, LINK_TAKEN_TEXT, type ActiveDevice, type CloudState, type CloudSummary, type DiscardAsk, type EmailAction, type LinkKind, type LinkOutcome } from '../cloudSave';
+import { CLOUD_ERROR_STAGE_LABEL, cloudErrorText, LINK_TAKEN_TEXT, type ActiveDevice, type CloudProvider, type CloudState, type CloudUser, type CloudSummary, type DiscardAsk, type EmailAction, type LinkKind, type LinkOutcome } from '../cloudSave';
 import { FACTIONS } from '../data/factions';
 import { fixParticles } from '../engine/josa';
 import { formatPlayedAt } from '../saveSlots';
@@ -194,10 +194,20 @@ export function cloudHintText(s: CloudState): string {
   }
   const tail = s.status === 'synced' && s.savedAt !== null ? `계정 저장 ${formatPlayedAt(s.savedAt)}.` : s.status === 'error' && s.lastError ? cloudErrorLine(s) : CLOUD_STATUS_TEXT[s.status];
   if (s.user.anonymous) return `${GUEST_HINT} ${tail}`;
-  const who = s.user.name ?? s.user.email ?? '계정';
-  const head = `${who} 계정으로 로그인했다.`; // 이메일(영문)로 끝나면 조사를 못 붙여 '계정으로'
-  return `${head} ${tail}`;
+  return `${CURRENT_ACCOUNT_PREFIX} ${accountLabel(s.user)}. ${tail}`;
 }
+
+/** 로그인 방법 이름 (GDD 16-4 지금 로그인한 계정 표시) */
+export const CLOUD_PROVIDER_LABEL: Readonly<Record<CloudProvider, string>> = { google: 'Google', email: '이메일', guest: '게스트' };
+export const CURRENT_ACCOUNT_PREFIX = '로그인한 계정:';
+
+/** 지금 계정 한 줄: "Google · 이름 (aaa@gmail.com)" · "이메일 · aaa@b.com" · 게스트 = "게스트". 로그인 방법을 모르면(옛 기억) 이름·이메일만 */
+export function accountLabel(u: CloudUser): string {
+  if (u.anonymous) return CLOUD_PROVIDER_LABEL.guest;
+  const who = u.name && u.email ? `${u.name} (${u.email})` : (u.name ?? u.email ?? '이름 없는 계정');
+  return u.provider ? `${CLOUD_PROVIDER_LABEL[u.provider]} · ${who}` : who;
+}
+const withAccount = (s: CloudState, body: string): string => (s.user ? `${CURRENT_ACCOUNT_PREFIX} ${accountLabel(s.user)}. ${body}` : body);
 
 /** 첫 버튼 이름: 로그인 전 [Google 로그인] · 게스트 [계정 연동] · 로그인 뒤 [로그아웃] — 같은 자리 한 버튼 (173장 2 버튼 자리 고정) */
 export const cloudButtonLabel = (s: CloudState): string => (s.user ? (s.user.anonymous ? '계정 연동' : '로그아웃') : 'Google 로그인');
@@ -268,7 +278,7 @@ export const SWITCH_TEXT = {
 export function switchPickerDialog(ui: CloudUi): () => void {
   return confirmDialog({
     title: SWITCH_TEXT.title,
-    body: SWITCH_TEXT.body,
+    body: withAccount(ui.state(), SWITCH_TEXT.body),
     no: '취소',
     alt: { label: '이메일', onClick: () => void emailLoginDialog(ui, 'switch') },
     yes: 'Google',
@@ -300,7 +310,7 @@ export function cloudPanelNodes(ui: CloudUi): { button: HTMLButtonElement; email
   const hint = el('p', 'bha-faint bha-settings__hint', cloudHintText(ui.state()));
   const askSignOut = (s: CloudState) => confirmDialog({
     title: SIGN_OUT_TEXT.title,
-    body: s.user?.anonymous ? SIGN_OUT_TEXT.guest : SIGN_OUT_TEXT.account,
+    body: withAccount(s, s.user?.anonymous ? SIGN_OUT_TEXT.guest : SIGN_OUT_TEXT.account),
     yes: '로그아웃', no: '아니요',
     danger: !!s.user?.anonymous,
     focusNo: !!s.user?.anonymous,

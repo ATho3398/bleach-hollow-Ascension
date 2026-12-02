@@ -1,5 +1,6 @@
 // 실제 Firebase SDK + 실제 firestore.rules 로 계정 저장 흐름 점검 (GDD 16-4 v6.336 — C.622 실기기 에러 조사).
 // Firebase 에뮬레이터(Auth + Firestore) 위에서 src/cloudFirebase.ts(실제 SDK 층)와 CloudSync 를 그대로 돌린다. Google 팝업은 에뮬레이터에서 못 써 이메일 로그인으로 대신한다.
+// C.627: 로그인 방법(providerData)·규칙 판 알아보기(probeRules)도 본다.
 // 실행(에뮬레이터를 띄운 채): firebase emulators:exec --only auth,firestore "npx vite-node scripts/cloud-emulator-check.ts"
 //   환경: FIRESTORE_EMULATOR_HOST(127.0.0.1:8080) · FIREBASE_AUTH_EMULATOR_HOST(127.0.0.1:9099) · CHECK_EXPECT=old 이면 옛 규칙(C.615) 에서의 증상을 본다
 import { CloudSync, type CloudBackend, type CloudHost } from '../src/cloudSave';
@@ -87,9 +88,12 @@ async function main(): Promise<void> {
     const r = await fetch(`http://${FS.join(':')}/v1/projects/${PROJECT}/databases/(default)/documents/users/${gu}`, { headers: { Authorization: 'Bearer owner' } });
     console.log(`서버 문서: ${r.status} ${(await r.text()).slice(0, 200)}`);
     check('옛 규칙: 게스트 첫 올리기는 권한 거부로 실패하고 오류 단계·코드가 보인다', dG.sync.state().status === 'error' && dG.sync.state().lastError?.code === 'permission-denied', stateLine(dG));
+    check('옛 규칙: 규칙 판 알아보기 = outdated (로그인 줄 \'옛 판\' 문구)', dG.sync.state().lastError?.rules === 'outdated', stateLine(dG));
     return;
   }
   check('게스트 로그인 → 기기 진행을 게스트 계정에 올림', dG.sync.state().status === 'synced', stateLine(dG));
+  check('게스트: 로그인 방법 = guest', dG.sync.state().user?.provider === 'guest', String(dG.sync.state().user?.provider));
+  check('새 규칙: 규칙 판 알아보기 = current', (await dG.backend.probeRules!(dG.sync.state().user!.uid)) === 'current');
 
   // ── 2. ② 로그인 없이 진행 → 빈 계정 A(이메일 가입) ──
   const sA = memStore();
@@ -99,6 +103,7 @@ async function main(): Promise<void> {
   check('이메일 가입(A)', (await dA.sync.emailAction('signup', 'a@check.test', 'secret1')) === null);
   await settle(dA.sync);
   check('② 빈 계정 A 에 슬롯 1·3 올림', dA.sync.state().status === 'synced', stateLine(dA));
+  check('이메일 계정: 로그인 방법 = email · 이메일 주소', dA.sync.state().user?.provider === 'email' && dA.sync.state().user?.email === 'a@check.test', String(dA.sync.state().user?.provider));
 
   // ── 3. ① 같은 계정 A 를 빈 기기에서 → 계정 데이터로 ──
   const sA2 = memStore();

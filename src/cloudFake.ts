@@ -25,8 +25,8 @@ interface FakeState {
   fail: string | null;
 }
 
-export const FAKE_GOOGLE_USER: CloudUser = { uid: 'fake-uid', name: '테스트 사용자', email: 'tester@example.com', anonymous: false };
-export const FAKE_GUEST_USER: CloudUser = { uid: 'fake-guest', name: null, email: null, anonymous: true };
+export const FAKE_GOOGLE_USER: CloudUser = { uid: 'fake-uid', name: '테스트 사용자', email: 'tester@example.com', anonymous: false, provider: 'google' };
+export const FAKE_GUEST_USER: CloudUser = { uid: 'fake-guest', name: null, email: null, anonymous: true, provider: 'guest' };
 
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -52,7 +52,7 @@ function readState(): FakeState {
       if (a) active[uid] = a;
     }
     return {
-      user: u && typeof u.uid === 'string' ? { uid: u.uid, name: u.name ?? null, email: u.email ?? null, anonymous: u.anonymous === true } : null,
+      user: u && typeof u.uid === 'string' ? { uid: u.uid, name: u.name ?? null, email: u.email ?? null, anonymous: u.anonymous === true, ...(u.provider ? { provider: u.provider } : {}) } : null,
       accounts, legacy, active,
       googleUid: typeof raw.googleUid === 'string' && raw.googleUid ? raw.googleUid : FAKE_GOOGLE_USER.uid,
       fail: typeof raw.fail === 'string' && raw.fail ? raw.fail : null,
@@ -91,7 +91,7 @@ export async function loadFakeBackend(): Promise<CloudBackend> {
     if (f) throw Object.assign(new Error(`fake ${f}`), { code: f, name: 'FirebaseError' });
   };
   const hasData = (s: FakeState, uid: string) => (s.accounts[uid]?.meta.slots.length ?? 0) > 0 || !!s.legacy[uid];
-  const googleUser = (s: FakeState): CloudUser => (s.googleUid === FAKE_GOOGLE_USER.uid ? FAKE_GOOGLE_USER : { uid: s.googleUid, name: '다른 사용자', email: 'other@example.com', anonymous: false });
+  const googleUser = (s: FakeState): CloudUser => (s.googleUid === FAKE_GOOGLE_USER.uid ? FAKE_GOOGLE_USER : { uid: s.googleUid, name: '다른 사용자', email: 'other@example.com', anonymous: false, provider: 'google' });
   return {
     watchAuth: (cb) => {
       authSubs.add(cb);
@@ -110,12 +110,12 @@ export async function loadFakeBackend(): Promise<CloudBackend> {
     async signInEmail(email, password) {
       await delay();
       if (password.startsWith('wrong')) throw fail('auth/invalid-credential');
-      setUser({ uid: `fake-${email}`, name: null, email, anonymous: false });
+      setUser({ uid: `fake-${email}`, name: null, email, anonymous: false, provider: 'email' });
     },
     async signUpEmail(email, password) {
       await delay();
       if (email.startsWith('taken@')) throw fail('auth/email-already-in-use');
-      setUser({ uid: `fake-${email}`, name: null, email, anonymous: false });
+      setUser({ uid: `fake-${email}`, name: null, email, anonymous: false, provider: 'email' });
       void password;
     },
     async resetPassword() {
@@ -125,7 +125,7 @@ export async function loadFakeBackend(): Promise<CloudBackend> {
       await delay();
       const s = readState();
       if (!s.user?.anonymous) throw fail('auth/provider-already-linked');
-      const target: CloudUser = kind === 'google' ? googleUser(s) : { uid: `fake-${email}`, name: null, email, anonymous: false };
+      const target: CloudUser = kind === 'google' ? googleUser(s) : { uid: `fake-${email}`, name: null, email, anonymous: false, provider: 'email' };
       if (kind === 'email' && password.startsWith('wrong')) throw fail('auth/invalid-credential');
       const taken = hasData(s, target.uid);
       const exists = taken || email.startsWith('empty@') || (kind === 'google' && s.googleUid !== FAKE_GOOGLE_USER.uid);
@@ -169,6 +169,11 @@ export async function loadFakeBackend(): Promise<CloudBackend> {
     watchActive: (uid, cb) => {
       activeSubs.set(cb, uid);
       return () => activeSubs.delete(cb);
+    },
+    // 규칙 판: 실패 각본이 permission-denied 면 옛 규칙처럼 (C.627)
+    async probeRules() {
+      await delay();
+      return readState().fail === 'permission-denied' ? 'outdated' : 'current';
     },
   };
 }

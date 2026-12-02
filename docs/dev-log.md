@@ -2500,3 +2500,11 @@ BALANCE → 199(provisional `combat.motion.windupStretchMax` 2 · `combat.startB
 - `cloudFirebase.ts` 에 점검용 에뮬레이터 연결 인자(앱은 안 씀). 에뮬레이터 실행 = `firebase emulators:exec --only auth,firestore "npx vite-node scripts/cloud-emulator-check.ts"`(자바 + firebase-tools, 규칙 파일은 firebase.json 기준 상대 경로 — CI 밖).
 - **정리(필요할 때만)**: 콘솔 Authentication > 사용자 전부 삭제 · Firestore > users·devices 모음 삭제(users 하위 slots 포함). 코드는 옛 꼴 문서·옛 기기를 그대로 견디므로 지우지 않아도 된다.
 - 시험: c383 문구 기대값(단계 포함). 캡처 `docs/captures/c626/01-login-row-error.png`(1배, 가짜 클라우드 fail 각본 — 단계·코드·다시 게시 문구).
+
+## C.627 — 지금 로그인한 계정 표시 · 권한 거부 때 서버 규칙 판 알아보기 (GDD 16-4 v6.351, S-23, 코딩365)
+세이브 형식·BALANCE 그대로. 사용자 캡처('클라우드 저장에 실패했다: 권한 없음(규칙 확인) · permission-denied')는 C.626 전 빌드 문구 — 원인은 C.626 과 같이 콘솔 규칙이 옛 판.
+- **계정 표시**: 로그인 줄 = '로그인한 계정: Google · 이름 (aaa@gmail.com). …' / '이메일 · aaa@b.com' / 게스트는 그대로 '게스트로 로그인했다…'. 로그아웃·계정 바꾸기 확인 창 첫 줄에도 같은 표시. `CloudUser.provider`(google·email·guest) = SDK `providerData`(Google 이 붙어 있으면 Google, password = 이메일, 익명 = 게스트) — `providerOf`, 이메일이 비면 providerData 의 이메일. 로그인 기억(`bha-cloud`)에도 둔다(옛 기억엔 없음 → 이름·이메일만). 콘솔 로그는 그대로 uid·이메일 없음.
+- **규칙 판 알아보기**: 읽기·올리기가 permission-denied 면 `backend.probeRules(uid)` = 슬롯 원문 문서(users/{uid}/slots/1) 읽기 하나. 새 규칙은 본인이면 (없는 문서라도) 읽힘 → current, 옛 규칙은 하위 경로 규칙이 없어 거절 → outdated. `CloudError.rules` 에 남기고 문구: outdated '거절됨 — 서버 보안 규칙이 옛 판이다(슬롯 문서 읽기도 거절). Firebase 콘솔 > Firestore Database > 규칙에 새 firestore.rules 를 붙여 넣고 [게시]해야 함' · current '서버 규칙은 새 판인데 이 계정의 쓰기가 막혔다(로그인 계정을 확인)' · 모름 '거절됨 — 서버 보안 규칙이 이 버전과 맞지 않는다(…다시 게시해야 함)'.
+- **실제 규칙 점검**(`npm run cloud:emulator-check`, 에뮬레이터 안에서): 새 규칙 13/13(C.626 10개 + 게스트 provider=guest · 이메일 provider=email·주소 · probeRules=current), 옛 규칙 2/2(올리기 permission-denied · probeRules=outdated). 실행 = `firebase emulators:exec --only auth,firestore "npm run cloud:emulator-check"`(옛 규칙은 `CHECK_EXPECT=old`) — 자바 필요, CI 밖.
+- 가짜 클라우드: 사용자에 provider, fail=permission-denied 면 probeRules=outdated.
+- 시험: `tests/c627.test.ts`(providerOf·계정 한 줄·로그인 줄·기억·규칙 판 문구 3종·올리기 거부 → 규칙 판 기록 3종), c383 기대값. 캡처 `docs/captures/c627/`(1배, 가짜 클라우드) 01 로그인 줄(계정 + 옛 판 문구) · 02 로그아웃 확인 창(계정).
