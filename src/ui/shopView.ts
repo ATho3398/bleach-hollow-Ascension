@@ -94,7 +94,7 @@ const pickByRaw = (m: ByFaction | undefined, factionId: string): string => m?.[f
  *  수치(효과·능력치)는 목록에 쓰지 않고 칸을 눌러 뜨는 상세 창에서 본다. 꾸밈은 분류 이름 */
 export function shopBlurb(row: Pick<ShopRow, 'id'> & { grade?: string }, faction: Pick<FactionConfig, 'id' | 'fullnessName'> & Partial<Pick<FactionConfig, 'riskGaugeName'>>): string {
   const factionId = faction.id;
-  // 종류 한 줄의 {fullness}·{risk} = 종족 설정 이름 (C.619 — 감성 문구 대신 하는 일, GDD 14-6)
+  // 종류 한 줄의 {fullness}·{risk} = 종족 설정 이름 (C.620 — 감성 문구 대신 하는 일, GDD 14-6)
   const pickBy = (m: ByFaction | undefined, id: string): string => fixParticles(pickByRaw(m, id).replaceAll('{fullness}', faction.fullnessName).replaceAll('{risk}', faction.riskGaugeName ?? '리스크'));
   // 특성 상점 = 효과 요약 한 줄 (GDD 176장 19: 4장이 다 '끼우는 특성'이라 구분이 안 됐다 — 158장 8 '목록엔 수치 없음'의 예외)
   if (isTrait(row.id)) {

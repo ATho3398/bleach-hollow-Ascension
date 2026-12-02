@@ -1,11 +1,11 @@
-// C.619 proof (GDD 14-6 감성 문구 금지): 물건 한 줄 설명 = 하는 일만. 1배 844×390, 호로.
+// C.620 proof (GDD 14-6 감성 문구 금지): 물건 한 줄 설명 = 하는 일만. 1배 844×390, 호로.
 // 01 우라하라 창(품목 4칸 고정 세이브 — 작은 먹이 상자·깊은 정화제·큰 먹이 상자·영혼 정수) · 02 가방 소모품 탭 · facts.json = 카드 한 줄들.
-// 실행: node scripts/c619-proof.cjs [저장 폴더]
+// 실행: node scripts/c620-proof.cjs [저장 폴더]
 const path = require('node:path');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c619'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c620'));
 fs.mkdirSync(OUT, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
