@@ -10,16 +10,18 @@
 // - 서버 판을 모르는 동안(읽기 실패·오프라인으로 켬)에는 올리지 않는다 — 모르는 채 덮으면 다른 기기의 진행을 지운다. 연결되면 읽고 맞춘다.
 // - 한 기기만(devices/{uid}), 오류 표시·다시 올리기, Google 팝업만·SDK 미리 받기는 C.325·C.383 그대로.
 // - Firebase SDK 는 여기서 import 하지 않는다 — CloudBackend 뒤(cloudFirebase.ts, 동적 import). 테스트는 가짜 백엔드. 기기 세이브 구조(SAVE_FORMAT_VERSION)는 건드리지 않는다. 종족 분기 없음.
-import { migrateSave, saveFormatGate, SAVE_FORMAT_VERSION, type SaveData, type StorageLike } from './game';
+import { migrateSave, saveFormatGate, SAVE_FORMAT_VERSION, tutorialFinished, type SaveData, type StorageLike } from './game';
 import { parseSaveText } from './saveCodec';
 import { parseImport, serializeSave } from './saveBackup';
-import { collectSlotChunks, slotBackupKey, slotBackupMetaKey, slotKey, slotNumbers, slotSummary, SLOTS_META_KEY, touchSlot, TUTORIAL_DONE_KEY, writeBackupMeta } from './saveSlots';
+import { collectSlotChunks, markTutorialDoneHere, slotBackupKey, slotBackupMetaKey, slotKey, slotNumbers, slotSummary, SLOTS_META_KEY, touchSlot, TUTORIAL_DONE_KEY, tutorialDoneHere, writeBackupMeta } from './saveSlots';
 
 /** 진행 요약 (슬롯 목록용) */
 export interface CloudSummary {
   factionId: string;
   tierIndex: number;
   expeditions: number;
+  /** 이 슬롯이 튜토리얼을 끝까지 마쳤다 (C.626 — 계정 목록 문서만 봐도 '한 번 마침'을 안다. 없으면 모름/아님) */
+  tutorialDone?: true;
 }
 
 /** 옛 문서 꼴 (C.323~C.615: users/{uid} 하나 = 슬롯 하나). 받을 때만 읽고 슬롯 1로 옮긴다 (GDD 16-4 v6.336 '형식') */
@@ -203,8 +205,8 @@ export function scrubCloudMessage(msg: string, uid: string | null): string {
 }
 
 
-export function summaryOf(save: Pick<SaveData, 'factionId' | 'evolution' | 'runLog'>): CloudSummary {
-  return { factionId: save.factionId, tierIndex: save.evolution.tierIndex, expeditions: save.runLog.runs.length };
+export function summaryOf(save: Pick<SaveData, 'factionId' | 'evolution' | 'runLog' | 'help'>): CloudSummary {
+  return { factionId: save.factionId, tierIndex: save.evolution.tierIndex, expeditions: save.runLog.runs.length, ...(tutorialFinished(save) ? { tutorialDone: true as const } : {}) };
 }
 
 /** 글의 UTF-8 바이트 수 */
@@ -230,7 +232,7 @@ const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 
 function sanitizeSummary(s: unknown): CloudSummary | null {
   if (!isRec(s) || typeof s.factionId !== 'string' || !num(s.tierIndex) || !num(s.expeditions)) return null;
-  return { factionId: s.factionId, tierIndex: s.tierIndex, expeditions: s.expeditions };
+  return { factionId: s.factionId, tierIndex: s.tierIndex, expeditions: s.expeditions, ...(s.tutorialDone === true ? { tutorialDone: true as const } : {}) };
 }
 
 /** 옛 문서(슬롯 하나) 모양 검사. 틀리면 null */
@@ -408,12 +410,45 @@ export function clearDeviceSaves(storage: StorageLike & { removeItem?(key: strin
 
 export type ApplyAccountResult = 'ok' | 'newer' | 'failed';
 
+/** 튜토리얼 '한 번 마침' 기록에 그 계정 uid 를 붙인다 (C.626 — 로그아웃 뒤 남겨 둘 때 누구 것인지) */
+export function tagTutorialRecord(text: string, uid: string): string {
+  let at = 0;
+  try {
+    const v = JSON.parse(text) as { at?: unknown } | null;
+    if (typeof v?.at === 'number') at = v.at;
+  } catch {
+    /* 깨졌으면 시각 0 */
+  }
+  return JSON.stringify({ at, uid });
+}
+
+/** 이 기기를 계정 u 것으로 바꿀 때 기기의 '한 번 마침' 기록을 지킬까 (GDD 13-1, C.626): 다른 정식 계정에서 바꾸면 아니다(그 계정 값으로).
+ *  로그인 없이·게스트·같은 계정이면 지킨다 — 단 로그아웃한 다른 계정의 기록(uid 붙음)이면 아니다 */
+export function keepTutorialFor(storage: StorageLike, u: { uid: string }): boolean {
+  const owner = readOwner(storage);
+  if (owner && !owner.anonymous && owner.uid !== u.uid) return false;
+  try {
+    const v = JSON.parse(storage.getItem(TUTORIAL_DONE_KEY) ?? 'null') as { uid?: unknown } | null;
+    return !(v && typeof v.uid === 'string' && v.uid !== u.uid);
+  } catch {
+    return true;
+  }
+}
+
 /**
  * 계정 세이브로 이 기기를 바꾼다 (GDD 16-4 ①③④): 슬롯·플레이 시각·공용 키를 계정 것으로. keepBackups = 같은 계정 맞추기 — 기기 슬롯을 그 슬롯 백업에 한 벌('cloud') 남기고 바꾼다.
  * 아니면(계정 바꾸기) 기기 데이터를 먼저 지운다. 옛 형식 원문은 기존 마이그레이션으로 올린다. 읽을 수 없는 슬롯 원문은 빈 칸으로
  */
-export function applyAccountToDevice(storage: StorageLike & { removeItem?(key: string): void }, a: CloudAccount, o: { keepBackups?: boolean; nowMs?: number } = {}): ApplyAccountResult {
+export function applyAccountToDevice(storage: StorageLike & { removeItem?(key: string): void }, a: CloudAccount, o: { keepBackups?: boolean; nowMs?: number; keepTutorial?: boolean } = {}): ApplyAccountResult {
   if (accountTooNew(a)) return 'newer';
+  // 튜토리얼 '한 번 마침' (GDD 13-1, C.626): 계정에 기록이 없다는 이유로 이미 켜진 기록을 지우지 않는다 — 다른 계정으로 바꿀 때(keepTutorial false)만 그 계정 값으로
+  const keepTutorial = o.keepTutorial ?? o.keepBackups === true;
+  let prevTutorial: string | null = null;
+  try {
+    prevTutorial = storage.getItem(TUTORIAL_DONE_KEY);
+  } catch {
+    prevTutorial = null;
+  }
   const parsed = new Map<number, string>();
   for (const s of a.slots) {
     const r = parseImport(s.text);
@@ -438,6 +473,10 @@ export function applyAccountToDevice(storage: StorageLike & { removeItem?(key: s
       touchSlot(storage, n, a.meta.slots.find((s) => s.slot === n)?.savedAt ?? a.meta.savedAt);
     }
     for (const [k, v] of Object.entries(a.meta.common)) if (ACCOUNT_COMMON_KEYS.includes(k)) storage.setItem(k, v);
+    if (keepTutorial && prevTutorial !== null && storage.getItem(TUTORIAL_DONE_KEY) === null) storage.setItem(TUTORIAL_DONE_KEY, prevTutorial);
+    // 계정 슬롯 요약에 마친 슬롯이 있으면 켠다 · 받은 슬롯 원문도 훑는다(요약에 칸이 없던 옛 판)
+    if (a.meta.slots.some((m) => m.summary.tutorialDone === true)) markTutorialDoneHere(storage, o.nowMs);
+    tutorialDoneHere(storage, o.nowMs);
     collectSlotChunks(storage);
     return 'ok';
   } catch {
@@ -953,7 +992,10 @@ export class CloudSync {
     writeJson(this.host.storage, CLOUD_GATE_KEY, null);
     this.onAuth(null);
     if (u) {
+      const tut = this.host.storage.getItem(TUTORIAL_DONE_KEY);
       clearDeviceSaves(this.host.storage);
+      // 튜토리얼 '한 번 마침'은 uid 를 붙여 남긴다 (C.626) — 같은 계정으로 다시 들어오면 그대로, 다른 계정이면 takeAccount 가 그 계정 값으로
+      if (tut !== null) this.host.storage.setItem(TUTORIAL_DONE_KEY, tagTutorialRecord(tut, u.uid));
       this.cache.clear();
       writeOwner(this.host.storage, null);
       writeJson(this.host.storage, CLOUD_SYNC_KEY, null);
@@ -1197,7 +1239,7 @@ export class CloudSync {
   private takeAccount(u: CloudUser, server: CloudAccount | null, toast: string | null, legacy = false): void {
     const st = this.host.storage;
     const empty: CloudAccount = { meta: { v: CLOUD_ACCOUNT_VERSION, format: SAVE_FORMAT_VERSION, savedAt: 0, device: '', build: '', base: null, slots: [], common: {} }, slots: [] };
-    const res = applyAccountToDevice(st, server ?? empty, { nowMs: this.now() });
+    const res = applyAccountToDevice(st, server ?? empty, { nowMs: this.now(), keepTutorial: keepTutorialFor(st, u) });
     if (res !== 'ok') return this.applyFailed(res);
     this.cache.clear();
     writeOwner(st, { uid: u.uid, anonymous: u.anonymous });

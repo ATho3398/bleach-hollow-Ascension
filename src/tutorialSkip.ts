@@ -8,7 +8,7 @@ import type { FoodId } from './engine/faction';
 import { advance, branchChoices, chooseAbsorb, createExpedition, enterBranchNode, finishBattle, resolveEvent, startBattle } from './engine/expedition';
 import { guidePending, markGuideDone, markTutorialSeen } from './engine/tutorial';
 import {
-  claimTutorialGoals, departCareOf, departHpOf, feedNest, finishGuide, nextRunId, recordExpedition, statBonusOf, tutorialInProgress, type SaveData,
+  claimTutorialGoals, departCareOf, departHpOf, feedNest, finishGuide, nextRunId, recordExpedition, statBonusOf, tutorialFinished, tutorialInProgress, type SaveData,
 } from './game';
 import { grantRecoverFood, recoverCure, recoverFeedDone, recoverPending, recoverSpa } from './recoverTutorial';
 
@@ -64,7 +64,7 @@ function runTutorialExpedition(save: SaveData, nowMs: number, seed: number): voi
  * seed = 첫 모험 원정 시드(화면은 무작위 — 시험이 같은 값을 넘겨 정상 진행과 맞춰 본다)
  */
 export function skipTutorial(save: SaveData, nowMs: number = Date.now(), seed: number = Math.floor(Math.random() * 2 ** 32)): boolean {
-  if (!tutorialInProgress(save)) return false;
+  if (!tutorialInProgress(save) || tutorialFinished(save)) return false; // 정식 원정을 다녀온 옛 세이브에 남은 안내 차례로는 다시 하지 않는다 (C.626)
   const from = tutorialStage(save);
   // 탄생 연출·홈 안내 (13-1·13-2)
   markGuideDone(save.help, 'birth');

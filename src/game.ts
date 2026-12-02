@@ -628,8 +628,10 @@ export function tutorialInProgress(save: Pick<SaveData, 'help'>): boolean {
 const TUTORIAL_FLOW_GUIDES = ['home-intro', 'first-run', 'recover', 'first-run-room'] as const;
 
 /** 이 세이브가 튜토리얼을 끝까지 마쳤나 (GDD 13-1 v6.334 튜토리얼 건너뛰기, C.623): 각본 전투를 봤고(tutorialSeen) 튜토리얼 흐름 안내가 하나도 안 남았다.
- *  건너뛴 세이브도 마친 것으로 센다(같은 상태). 안내 키가 없는 옛 세이브는 tutorialSeen 만으로 */
-export function tutorialFinished(save: Pick<SaveData, 'help'>): boolean {
+ *  건너뛴 세이브도 마친 것으로 센다(같은 상태). 안내 키가 없는 옛 세이브는 tutorialSeen 만으로.
+ *  튜토리얼이 아닌 원정을 한 번이라도 다녀왔으면 마친 것 (C.626 — 첫 원정이 튜토리얼 원정이 아니던 옛 세이브는 'first-run' 이 끝나지 않은 채 남아 마친 슬롯으로 안 셌다) */
+export function tutorialFinished(save: Pick<SaveData, 'help'> & { runLog?: { runs?: readonly { tutorial?: boolean }[] } }): boolean {
+  if (save.runLog?.runs?.some((r) => r.tutorial !== true)) return true;
   return save.help.tutorialSeen === true && !tutorialInProgress(save);
 }
 
