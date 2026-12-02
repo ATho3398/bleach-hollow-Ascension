@@ -252,7 +252,7 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
     const crop = skin?.crop ?? null;
     const cs = getComputedStyle(probe);
     const safe = { top: parseFloat(cs.paddingTop) || 0, right: parseFloat(cs.paddingRight) || 0, bottom: parseFloat(cs.paddingBottom) || 0, left: parseFloat(cs.paddingLeft) || 0 };
-    // 아이폰을 세로로 쥐면 돌려 그리지 않고 '가로로 돌려 주세요' (GDD 14절 '아이폰 = 가로로 들고 하기', C.627 — C.619 세로 아이폰 상태 바 방어 여백은 정리)
+    // 아이폰을 세로로 쥐면 돌려 그리지 않고 '가로로 돌려 주세요' (GDD 14절 '아이폰 = 가로로 들고 하기', C.628 — C.619 세로 아이폰 상태 바 방어 여백은 정리)
     turnGate.set(!pc && needsTurn(iphone, vp.w, vp.h));
     const f = pc ? computePcFit(vp.w, vp.h, view.scale, BASE_W, BASE_H, crop) : computeFit(vp.w, vp.h, crop, safe);
     setFit(f);

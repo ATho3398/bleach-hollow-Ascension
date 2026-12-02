@@ -396,6 +396,8 @@ button.bha-slot { cursor: pointer; }
 .bha-slot__body { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .bha-slot__main { font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-bold); overflow-wrap: anywhere; }
 .bha-slot__sub { font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
+/* 지은 이름 옆 작게 단계 이름 · 종족 (GDD 16-1 v6.348 — 방 이름표와 같은 꼴) */
+.bha-slot__form { font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-regular); color: var(--bha-text-2); }
 .bha-slotpage .bha-slots { gap: var(--bha-sp-3); }
 .bha-slotpage__sel { display: flex; flex-direction: column; gap: var(--bha-sp-1); margin-top: var(--bha-sp-3); }
 /* GDD 173장 2: 고른 칸 설명 두 줄은 늘 한 줄씩 — 긴 이름이 줄바꿈되면 아래 [확인]·[삭제]가 내려갔다 */

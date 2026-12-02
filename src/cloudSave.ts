@@ -20,6 +20,8 @@ export interface CloudSummary {
   factionId: string;
   tierIndex: number;
   expeditions: number;
+  /** 지은 캐릭터 이름 (GDD 16-1 v6.348, C.627 — 선택: 이름 없는 세이브·옛 문서는 없음) */
+  name?: string;
 }
 
 /** 옛 문서 꼴 (C.323~C.615: users/{uid} 하나 = 슬롯 하나). 받을 때만 읽고 슬롯 1로 옮긴다 (GDD 16-4 v6.336 '형식') */
@@ -207,8 +209,9 @@ export function scrubCloudMessage(msg: string, uid: string | null): string {
 }
 
 
-export function summaryOf(save: Pick<SaveData, 'factionId' | 'evolution' | 'runLog'>): CloudSummary {
-  return { factionId: save.factionId, tierIndex: save.evolution.tierIndex, expeditions: save.runLog.runs.length };
+export function summaryOf(save: Pick<SaveData, 'factionId' | 'evolution' | 'runLog'> & { name?: string | null; transcendentId?: string | null }): CloudSummary {
+  const name = !save.transcendentId && typeof save.name === 'string' ? save.name.trim() : '';
+  return { factionId: save.factionId, tierIndex: save.evolution.tierIndex, expeditions: save.runLog.runs.length, ...(name ? { name } : {}) };
 }
 
 /** 글의 UTF-8 바이트 수 */
@@ -234,7 +237,7 @@ const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinit
 
 function sanitizeSummary(s: unknown): CloudSummary | null {
   if (!isRec(s) || typeof s.factionId !== 'string' || !num(s.tierIndex) || !num(s.expeditions)) return null;
-  return { factionId: s.factionId, tierIndex: s.tierIndex, expeditions: s.expeditions };
+  return { factionId: s.factionId, tierIndex: s.tierIndex, expeditions: s.expeditions, ...(typeof s.name === 'string' && s.name.trim() ? { name: s.name.trim().slice(0, 40) } : {}) };
 }
 
 /** 옛 문서(슬롯 하나) 모양 검사. 틀리면 null */

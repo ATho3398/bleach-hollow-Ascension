@@ -1,6 +1,6 @@
 // 아이폰 = 가로로 들고 하기 (GDD 14절 v6.348 사용자 2026-12-02 "그럼 아이폰 한정으로 폰을 가로로 돌려서 하게 만들면 되겠네"):
 // 아이폰을 세로로 쥐면 '가로로 돌려 주세요' 화면 + 게임 멈춤(자리 비움 'turn'), 가로면 바로 게임. 갤럭시·아이패드·PC 그대로.
-// 실제 화면 흐름(세로 → 가로 → 세로, 갤럭시 회귀)은 scripts/c627-proof.cjs(Playwright, 실패면 종료 코드 1).
+// 실제 화면 흐름(세로 → 가로 → 세로, 갤럭시 회귀)은 scripts/c628-proof.cjs(Playwright, 실패면 종료 코드 1).
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { isAppAway, onAppAway, resetAppAwayForTest, setAppAway } from '../src/ui/bha/appAway';

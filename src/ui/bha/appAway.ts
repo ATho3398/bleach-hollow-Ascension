@@ -7,7 +7,7 @@ type Listener = (away: boolean) => void;
 
 const listeners = new Set<Listener>();
 let away = false;
-/** 자리 비움 까닭 (C.627): hidden = 탭 숨김·앱 전환, turn = 아이폰을 세로로 쥠('가로로 돌려 주세요' 화면, GDD 14절 '아이폰 = 가로로 들고 하기'). 하나라도 있으면 자리 비움 */
+/** 자리 비움 까닭 (C.628): hidden = 탭 숨김·앱 전환, turn = 아이폰을 세로로 쥠('가로로 돌려 주세요' 화면, GDD 14절 '아이폰 = 가로로 들고 하기'). 하나라도 있으면 자리 비움 */
 export type AwayReason = 'hidden' | 'turn';
 const reasons = new Set<AwayReason>();
 
