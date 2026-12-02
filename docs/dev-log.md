@@ -2500,3 +2500,13 @@ BALANCE → 199(provisional `combat.motion.windupStretchMax` 2 · `combat.startB
 - `cloudFirebase.ts` 에 점검용 에뮬레이터 연결 인자(앱은 안 씀). 에뮬레이터 실행 = `firebase emulators:exec --only auth,firestore "npx vite-node scripts/cloud-emulator-check.ts"`(자바 + firebase-tools, 규칙 파일은 firebase.json 기준 상대 경로 — CI 밖).
 - **정리(필요할 때만)**: 콘솔 Authentication > 사용자 전부 삭제 · Firestore > users·devices 모음 삭제(users 하위 slots 포함). 코드는 옛 꼴 문서·옛 기기를 그대로 견디므로 지우지 않아도 된다.
 - 시험: c383 문구 기대값(단계 포함). 캡처 `docs/captures/c626/01-login-row-error.png`(1배, 가짜 클라우드 fail 각본 — 단계·코드·다시 게시 문구).
+
+## C.627 — 슬롯 줄 이름 = 지은 캐릭터 이름 (GDD 16-1 v6.348 → v6.350, S-23, 코딩366)
+세이브 형식·밸런스 그대로. GDD v6.350(16-1 '슬롯 줄 이름' 줄 구현 표시 + 20절 한 줄).
+- **이유**: 사용자 2026-12-02 "그리고 슬롯 이름을 내가 지은 이름으로 띄워라." (불러오기 화면이 '슬롯 1 평대원'·'슬롯 3 바스트로데'처럼 진화체 이름이 큰 글자) → 마스터AT 16-1 v6.348.
+- **슬롯 요약** (`slotSummary`, saveSlots.ts): 새 선택 칸 `name` = 지은 이름 — 방 이름표(statusNameTag)와 같은 규칙: 지금 트랙이 캐릭터이고 이름이 있을 때만. 초월자 트랙은 옛 `ownTitle`('초월자 이름') 그대로, 이름 없는 옛 세이브는 없음.
+- **줄 글** (`slotLine`, startView.ts): 이름이 있으면 main = 이름, 새 `form` = '단계(번호 쟁탈전·진급 칭호면 칭호, 환생 표시 포함) 이름 · 종족 이름' — 목록 줄(`slotRows`)·오른쪽 상세 제목(slotView)이 이름 옆에 작게(`.bha-slot__form`, 토큰만). 이름 없으면 옛 제목 그대로. 삭제 확인 창 본문 = '슬롯 n 이름을(를) 지운다.'(이름 없으면 단계 이름). 처음 화면 [이어하기]는 원래 슬롯 줄이 없음.
+- **계정(클라우드) 요약** (cloudSave.ts — 365 에 알림): `CloudSummary.name`(선택) — summaryOf 가 지은 이름을 넣고(초월자 트랙 빼고), sanitize 가 살림(40자까지), `summaryLine` = '이름 · 종족 n단계 · 모험 n회'. 문서 모양·형식 번호 그대로. 계정 바꾸기 뒤 목록은 받은 슬롯을 로컬 slotSummary 로 그리므로 위와 같은 글.
+- **시험**: 새 `tests/c627.test.ts` 5건(요약 name · 줄 글 이름/칭호/종족 · 옛 세이브·초월자 그대로 · 목록·상세·삭제 창 · 계정 요약).
+- 캡처 `docs/captures/c627/`(1배 844×390, `scripts/c627-proof.cjs`, facts.json): 01 불러오기 — 슬롯 1 '이치고 혼백 · 사신'(고름) · 슬롯 2 '그림죠 아쥬커스 · 호로' · 슬롯 3 이름 없는 옛 세이브 '길리안' · 02 슬롯 2 고름.
+- 검증: typecheck · 관련 테스트(c201·c117·cloudAccount) · 새 테스트 · balance:check · build · npm test.
