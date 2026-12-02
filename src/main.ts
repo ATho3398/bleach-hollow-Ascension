@@ -23,6 +23,7 @@ import './ui/bha/walk-scene.css';
 import './ui/bha/encounter.css'; // 조우·휴식 칸 앞쪽 (C.202)
 import './ui/bha/absorb-status.css'; // 흡수 [내 상태] 창 (C.202)
 import './ui/bha/shop.css';
+import './ui/bha/rewards.css'; // 공용 획득 보상 바둑판 (GDD 6-12 v6.350)
 import './ui/bha/cosmetics.css';
 import './ui/bha/tamago.css';
 import './ui/bha/vkeyboard.css'; // 게임 안 가로 키보드 (C.599)

@@ -1,0 +1,47 @@
+/* 공용 '획득 보상' 바둑판 (GDD 6-12 v6.350 · rewardGrid.ts): 칸 = 어두운 정사각 칸 안 그림 + 아래쪽 개수, 장비는 등급 색 테두리.
+   칸을 누르면 그 칸 옆 말풍선(큰 그림·이름·종류 / 효과 / 보유 수). 많으면 바둑판 안에서 스크롤. 디자인 토큰만 — 등급 색은 가방 카드와 같다(shop.css). */
+.bha-rewards { position: relative; min-width: 0; }
+.bha-rewards__grid {
+  display: grid; grid-template-columns: repeat(auto-fill, 64px); justify-content: center; gap: var(--bha-sp-2);
+  max-height: 168px; overflow-y: auto; overscroll-behavior: contain; padding: 2px;
+}
+.bha-rewards__cell {
+  position: relative; width: 64px; height: 64px; padding: 0; display: grid; place-items: center;
+  border: 2px solid var(--bha-line-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-0); color: var(--bha-text-1);
+  font: inherit; cursor: pointer; box-shadow: inset 0 -2px 0 var(--bha-lo);
+  animation: bha-reward-in 240ms var(--bha-ease-out) calc(var(--reward-i, 0) * 70ms) 1 both;
+}
+.bha-rewards__cell:hover, .bha-rewards__cell:focus-visible, .bha-rewards__cell.is-open { border-color: var(--bha-accent); }
+.bha-rewards__cell.is-grade-rare { border-color: var(--bha-heal); }
+.bha-rewards__cell.is-grade-epic { border-color: var(--bha-seal); }
+.bha-rewards__cell.is-grade-legendary { border-color: var(--bha-rare); }
+.bha-rewards__art { display: grid; place-items: center; width: 100%; height: 100%; padding-bottom: 12px; }
+.bha-rewards__art .bha-itemart .bha-icon { width: 30px; height: 30px; }
+.bha-rewards__art img, .bha-rewards__art .bha-itemart--img { max-width: 44px; max-height: 40px; object-fit: contain; image-rendering: pixelated; }
+.bha-rewards__n {
+  position: absolute; left: 2px; right: 2px; bottom: 2px; text-align: center; font-size: var(--bha-fs-xs); line-height: 1.2;
+  color: var(--bha-text-1); background: color-mix(in srgb, var(--bha-bg-0) 80%, transparent); border-radius: var(--bha-r-xs);
+}
+.bha-rewards__empty { text-align: center; }
+@keyframes bha-reward-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+
+.bha-rewardtip {
+  position: absolute; z-index: 5; width: 240px; padding: var(--bha-sp-3); display: flex; flex-direction: column; gap: var(--bha-sp-2);
+  border: 2px solid var(--bha-line-2); border-radius: var(--bha-r-md); background: var(--bha-bg-1); color: var(--bha-text-1);
+  box-shadow: var(--bha-shadow-2); text-align: left;
+}
+.bha-rewardtip.is-grade-rare { border-color: var(--bha-heal); }
+.bha-rewardtip.is-grade-epic { border-color: var(--bha-seal); }
+.bha-rewardtip.is-grade-legendary { border-color: var(--bha-rare); }
+.bha-rewardtip__head { display: flex; align-items: center; gap: var(--bha-sp-3); }
+.bha-rewardtip__art { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: var(--bha-r-sm); background: var(--bha-bg-0); }
+.bha-rewardtip__art .bha-itemart .bha-icon { width: 30px; height: 30px; }
+.bha-rewardtip__art img, .bha-rewardtip__art .bha-itemart--img { max-width: 44px; max-height: 44px; object-fit: contain; image-rendering: pixelated; }
+.bha-rewardtip__names { display: flex; flex-direction: column; min-width: 0; }
+.bha-rewardtip__name { font-size: var(--bha-fs-md); font-weight: var(--bha-fw-bold); }
+.bha-rewardtip__kind { font-size: var(--bha-fs-xs); color: var(--bha-text-3); }
+.bha-rewardtip__effect { display: grid; grid-template-columns: auto 1fr; gap: var(--bha-sp-2); padding-top: var(--bha-sp-2); border-top: 1px solid var(--bha-line-1); }
+.bha-rewardtip__label { font-size: var(--bha-fs-xs); color: var(--bha-text-3); white-space: nowrap; }
+.bha-rewardtip__text { font-size: var(--bha-fs-sm); line-height: var(--bha-lh-body); max-height: 7.5em; overflow-y: auto; }
+.bha-rewardtip__have { margin: 0; font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
+@media (prefers-reduced-motion: reduce) { .bha-rewards__cell { animation: none; } }
