@@ -379,8 +379,8 @@ export interface RunRecord {
   /** 우라하라 마주침 (GDD 5-5, C.549 — 세이브 형식 99): 이 원정에서 마주친 바퀴·칸·실제 시각. 없으면 안 마주침 */
   wandererMeets?: { lap: number; cell: number; at: number }[];
   /** 미로 (GDD 6-17 — C.593 갈래 지도 → C.609 사각 미로): 시드·밟은 칸('x,y' 순서)·자동 모드였나·자동으로 고른 갈림길 수·출발 전 고른 타일 ·
-   *  갈림길에서 고른 카드 방향(순서, 형식 108 — 옛 기록엔 없다)·고정 던전 id·체크포인트에서 귀환했으면 그 칸 */
-  map?: { seed: number; visited: string[]; auto: boolean; autoPicks: number; picked: string[]; cards?: ('up' | 'down' | 'left' | 'right')[]; dungeon?: string; checkpoint?: string };
+   *  갈림길에서 고른 카드 방향(순서, 형식 108 — 옛 기록엔 없다)·고정 던전 id·체크포인트에서 귀환했으면 그 칸 · 이벤트 칸 특수 방(타일 id, C.610 — 선택) */
+  map?: { seed: number; visited: string[]; auto: boolean; autoPicks: number; picked: string[]; cards?: ('up' | 'down' | 'left' | 'right')[]; dungeon?: string; checkpoint?: string; rooms?: string[] };
   /** 출발 때 쓴 출정품 id (GDD 241-D 5, 형식 74) · 이 원정에서 나온 출정품 id. 옛 기록엔 없다 */
   sortie?: string[];
   sortieFinds?: string[];

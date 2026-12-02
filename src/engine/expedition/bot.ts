@@ -126,7 +126,7 @@ export function playExpedition(exp: ExpeditionState, opt: AutoOptions): Expediti
   for (let guard = 0; exp.phase !== 'ended' && guard < 10000; guard++) {
     if (exp.phase === 'moving' && exp.branch) {
       // 미로 (GDD 6-17): 출발 전 타일 = 가진 타일 앞에서 최대 5개, 갈림길이 아니거나 자동이면 엔진이 걷고(자동 = 무작위 카드), 갈림길이면 봇 카드 고르기 규칙
-      if (exp.branch.visited.length === 1 && exp.branch.picked.length === 0 && opt.place !== false) pickBranchTiles(exp, exp.deck.slice(0, BALANCE.provisional.maze.picksMax));
+      if (exp.branch.visited.length === 1 && exp.branch.picked.length === 0 && opt.place !== false) pickBranchTiles(exp, exp.deck.filter((id) => BALANCE.provisional.maze.rooms.boostByKind[getTile(id).kind]).slice(0, BALANCE.provisional.maze.picksMax)); // 미로에 방이 없는 타일(메아리)은 빼고
       const choices = branchChoices(exp);
       if (exp.branch.auto || choices.length === 0) {
         if (advance(exp) === null && exp.phase === 'moving') break; // 더 갈 곳이 없다(보스에게 졌는데 끝나지 않은 것 등 — 방어)

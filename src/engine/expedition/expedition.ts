@@ -8,7 +8,7 @@ import { applyDifficultyToParams, clampDifficulty, clampStreak, difficultyEnemyS
 import { DEFAULT_GROUND_ID, getGround, isGroundId } from '../../data/grounds';
 import { enemyPool, gateSpecialEnemies, pickFromPool, specialEnemyGate } from '../enemyPool';
 import { STAT_IDS, type EnemyDef, type EnvironmentPreset, type StatId } from '../../data/schema';
-import { deckTilesFor, getTile } from '../../data/tiles';
+import { deckTilesFor, getTile, upgradeIdOf } from '../../data/tiles';
 import { buildBattleRecord, createCombat, evoCarryOut, liberationStartGaugeOf, newCombatScript, type CombatParams, type CombatState } from '../combat';
 import { createRng, nextFloat, nextInt, type Rng } from '../rng';
 import { rollTrainingTicket } from '../training/training';
@@ -428,6 +428,8 @@ export interface BranchRun {
   dungeon: string | null;
   /** 고정 던전에서 전에 간 칸 (지도에 보임 — 세이브 mazeMemory 에서) */
   known: string[];
+  /** 이벤트 칸에서 나온 특수 방(타일 id, 상위 방은 "+", 순서 — C.610 런 로그). 옛 중간 저장엔 없다 */
+  rooms?: string[];
 }
 
 export interface WandererMeet {
@@ -701,6 +703,7 @@ export function pickBranchTiles(exp: ExpeditionState, ids: readonly string[]): P
   for (const id of ids) {
     const i = left.indexOf(id);
     if (i < 0) return { ok: false, reason: `가진 타일이 아니다: ${id}` };
+    if (!BALANCE.provisional.maze.rooms.boostByKind[getTile(id).kind]) return { ok: false, reason: `미로에 가져갈 수 없는 타일: ${id}` };
     left.splice(i, 1);
   }
   b.picked = [...ids];
@@ -735,6 +738,40 @@ export function enterBranchNode(exp: ExpeditionState, nodeId: string, meet?: Wan
   if (!mazeChoices(m, b.at).includes(nodeId)) throw new Error(`갈 수 없는 칸: ${nodeId}`);
   if (mazeChoices(m, b.at).length >= 2) b.cards.push(dirOf(m.cells[b.at]!, m.cells[nodeId]!));
   return enterMazeCell(exp, nodeId, meet);
+}
+
+/** 특수 방 고르기 (GDD 6-17 v6.314, C.610 — provisional maze.rooms): 기본 표 + 가져간 타일 가중치(+chance, 그 타일의 바탕 id) → 시드 난수로 하나.
+ *  그 방 종류의 타일을 가져갔고 그 종류가 grade 면 상위 타일("+") 방. 미로에 쓸 수 없는 타일(메아리 등)은 무시 */
+export function roomWeights(picked: readonly string[]): { weights: Map<string, number>; grade: Set<string> } {
+  const R = BALANCE.provisional.maze.rooms;
+  const weights = new Map<string, number>(Object.entries(R.base));
+  const grade = new Set<string>();
+  for (const id of picked) {
+    const t = getTile(id);
+    const boost = R.boostByKind[t.kind];
+    if (!boost) continue;
+    const base = t.upgradeOf ?? id;
+    weights.set(base, (weights.get(base) ?? 0) + boost.chance);
+    if (boost.grade) grade.add(t.kind);
+  }
+  return { weights, grade };
+}
+
+function drawRoom(exp: ExpeditionState, b: BranchRun): string {
+  const { weights, grade } = roomWeights(b.picked);
+  const rng = createRng((b.seed ^ BRANCH_EVENT_SALT ^ Math.imul(b.visited.length, 2654435761)) >>> 0);
+  const list = [...weights].filter(([, w]) => w > 0);
+  const total = list.reduce((a, [, w]) => a + w, 0);
+  let r = nextFloat(rng) * total;
+  let pick = list[list.length - 1]![0];
+  for (const [id, w] of list) {
+    r -= w;
+    if (r < 0) {
+      pick = id;
+      break;
+    }
+  }
+  return grade.has(getTile(pick).kind) ? (upgradeIdOf(pick) ?? pick) : pick;
 }
 
 /** 미로 칸으로 한 걸음 (칸 = 걸음: 진화 걸음·배고픔·시간) → 칸 내용대로: 빈 길 = 이동 · 전투·강적 · 휴식 · 보물(보물 이벤트) · 이벤트(고른 타일 하나) ·
@@ -783,11 +820,10 @@ function enterMazeCell(exp: ExpeditionState, id: string, meet?: WandererMeetCtx)
       return startBattleAt(exp, cell, 'elite', false, null, null, false, bossId);
     }
     case 'event': {
-      // 이벤트 칸 = 출발 전 고른 타일 중 하나(무작위, 시드 난수). 안 골랐으면 떠돌이 전투
-      const picks = b.picked;
-      if (picks.length === 0) return startBattleAt(exp, cell, 'normal', false, null, null, false);
-      const rng = createRng((b.seed ^ BRANCH_EVENT_SALT ^ Math.imul(b.visited.length, 2654435761)) >>> 0);
-      const tid = picks[nextInt(rng, picks.length)]!;
+      // 이벤트 칸 = 특수 방 (GDD 6-17 v6.314 '모험 타일 = 소모품', C.610): 타일이 없어도 기본 특수 방 표(maze.rooms.base)에서 나온다.
+      // 가져간 타일 = 그 종류 방이 더 잘 나오게(가중치 +chance) · 상위 타일이 있는 종류(사냥 무리·강적 소굴·환경·휴식)는 그 종류 방이 나오면 상위("+") 방으로(grade)
+      const tid = drawRoom(exp, b);
+      b.rooms = [...(b.rooms ?? []), tid];
       const tile = getTile(tid);
       if (tile.effect.type === 'event') {
         exp.eventPending = makeEvent(exp.varRng, tid, cell, exp);
@@ -801,7 +837,7 @@ function enterMazeCell(exp: ExpeditionState, id: string, meet?: WandererMeetCtx)
         return { kind: 'rest', cell };
       }
       if (tile.effect.type === 'spawn') return startBattleAt(exp, cell, tile.effect.enemyClass, false, tid, null, false);
-      // 환경·조합·메아리 = 그 타일로 일반 전투 (미로에는 이웃 칸·앞 칸 타일이 없어 조합·메아리 효과는 없음)
+      // 환경 = 그 환경으로 일반 전투
       return startBattleAt(exp, cell, 'normal', false, tile.effect.type === 'environment' ? tid : null, null, false);
     }
   }
@@ -1933,7 +1969,8 @@ function dropTempCell(exp: ExpeditionState, cell: number): boolean {
 /** 원정 끝 영구 타일 (GDD 121장 4 ①): 귀환으로 끝나고 마친 바퀴가 1 이상이면 확률 굴림 — 원정 2~3번에 1장 꼴. 덱에서 1장 */
 function rollPermTile(exp: ExpeditionState, reason: EndReason): void {
   if (exp.tutorial || exp.tilesLocked || reason === 'tutorial-clear' || exp.deck.length === 0) return;
-  const laps = reason === 'story-clear' ? exp.lap : exp.lapsCompleted;
+  // 미로 (C.610): 바퀴가 없어 걸은 칸 ÷ 바퀴 칸 수(12)를 간 바퀴로 친다 — 타일 얻는 곳(영구 타일 굴림)은 바퀴 모험과 같게
+  const laps = exp.branch ? Math.floor((exp.branch.visited.length - 1) / EX.loopTiles) : reason === 'story-clear' ? exp.lap : exp.lapsCompleted;
   if (laps < 1) return;
   const P = PX.permTile;
   const rng = createRng((exp.seed ^ PERM_TILE_SEED_SALT) >>> 0);
@@ -2191,7 +2228,7 @@ export function mapRecordOf(exp: Pick<ExpeditionState, 'branch' | 'groundId' | '
   const m = branchMapOf(exp);
   const atCp = exp.phase === 'ended' && exp.endReason === 'returned' && m?.cells[b.at]?.kind === 'checkpoint';
   return {
-    seed: b.seed, visited: [...b.visited], auto: b.auto, autoPicks: b.autoPicks, picked: [...b.picked], cards: [...b.cards],
+    seed: b.seed, visited: [...b.visited], auto: b.auto, autoPicks: b.autoPicks, picked: [...b.picked], cards: [...b.cards], rooms: [...(b.rooms ?? [])],
     ...(b.dungeon ? { dungeon: b.dungeon } : {}), ...(atCp ? { checkpoint: b.at } : {}),
   };
 }

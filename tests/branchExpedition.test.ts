@@ -283,3 +283,54 @@ describe('중간 저장 · 세이브 형식 108', () => {
     expect(sanitizeMazeMemory({ a: { known: ['1,2', 'x', 3, '1,2'], checkpoint: 'bad' }, b: 5 })).toEqual({ a: { known: ['1,2'], checkpoint: null } });
   });
 });
+
+describe('타일 = 소모품 · 특수 방 (GDD 6-17 v6.314, C.610)', () => {
+  const R = BALANCE.provisional.maze.rooms;
+  it('타일이 없어도 이벤트 칸 = 기본 특수 방 표에서 · 가져간 타일 = 그 바탕 id 가중치 + · grade 종류는 상위 방', async () => {
+    const { roomWeights } = await import('../src/engine/expedition');
+    const none = roomWeights([]);
+    expect(Object.fromEntries(none.weights)).toEqual(R.base);
+    expect(none.grade.size).toBe(0);
+    const w = roomWeights(['rest-a', 'event-merchant', 'env-fog-plus']);
+    expect(w.weights.get('rest-a')).toBe(R.base['rest-a']! + R.boostByKind.rest!.chance);
+    expect(w.weights.get('event-merchant')).toBe(R.base['event-merchant']! + R.boostByKind.event!.chance);
+    expect(w.weights.get('env-fog')).toBe(R.base['env-fog']! + R.boostByKind.environment!.chance); // 상위 타일은 바탕 id 로
+    expect([...w.grade].sort()).toEqual(['environment', 'rest']);
+  });
+  it('이벤트 칸을 밟으면 특수 방이 런 로그에 남는다(고른 타일이 없어도)', () => {
+    let rooms = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const e = playExpedition(mk({ seed, deck: [] }), { returnAfterLap: 1, fullHp: true });
+      const r = buildRunRecord(e).map!.rooms ?? [];
+      rooms += r.length;
+      for (const id of r) expect(Object.keys(R.base).map((k) => [k, `${k}-plus`]).flat()).toContain(id);
+    }
+    expect(rooms).toBeGreaterThan(0);
+  });
+  it('미로에 방이 없는 타일(메아리)은 못 가져감', () => {
+    const e = mk({ deck: [...DECK, 'echo'] });
+    expect(pickBranchTiles(e, ['echo'])).toMatchObject({ ok: false });
+  });
+  it('출발하면 가져간 타일이 가방에서 사라진다 (자동 모드여도)', async () => {
+    const { spendBranchTiles } = await import('../src/game');
+    const save = { tiles: { collection: { 'rest-a': 2, 'prey-nest-a': 1 } as Record<string, number> } };
+    const e = mk({ branch: { auto: true } });
+    pickBranchTiles(e, ['rest-a', 'prey-nest-a']);
+    expect(spendBranchTiles(save as never, e)).toEqual(['rest-a', 'prey-nest-a']);
+    expect(save.tiles.collection).toEqual({ 'rest-a': 1 });
+  });
+  it('미로 영구 타일 굴림 = 걸은 칸 ÷ 12 를 간 바퀴로', () => {
+    let got = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const e = playExpedition(mk({ seed }), { returnAfterLap: 1, fullHp: true, playBattle: (b) => { b.enemy.hp = 0; b.status = 'won'; } });
+      got += e.acquired.length;
+    }
+    expect(got).toBeGreaterThan(0);
+  });
+  it("상점 '타일 배치 칸 +1' 판매 중지", async () => {
+    const { goldRows } = await import('../src/shop');
+    const { getFaction } = await import('../src/data/factions');
+    const s = newSaveData('hollow', 1);
+    expect(goldRows(s, getFaction('hollow')).some((r) => r.id.includes('deck'))).toBe(false);
+  });
+});

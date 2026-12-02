@@ -1064,8 +1064,20 @@ export const BALANCE = {
       bossScale: 0.6,
       restHeal: 0.5,
       /** 목적지 보스 보상 (판마다 늘 있음 — 바퀴 원정 자유 보스는 드묾): 골드 × 이 값 · 희귀 먹이 확률 (분당 보상을 바퀴 원정과 비슷하게) */
-      bossGoldScale: 0.1,
+      bossGoldScale: 0.05,
       bossFoodChance: 0.3,
+      /** 특수 방 (GDD 6-17 v6.314 '모험 타일 = 소모품', C.610 — provisional): 이벤트 칸 = 기본 표(타일 id → 가중치, 타일이 없어도 나옴) ·
+       *  가져간 타일은 종류마다 chance = 그 타일 바탕 id 가중치 +, grade = 그 종류 방이 나오면 상위("+") 방 (상위 타일이 있는 종류만). 표에 없는 종류(메아리 등)는 미로에 못 가져감 */
+      rooms: {
+        base: { 'prey-nest-a': 30, 'event-treasure': 8, 'env-fog': 10, 'env-training': 10, 'rest-a': 10, 'event-crossroads': 10, 'event-merchant': 8, 'event-altar': 8 } as Readonly<Record<string, number>>,
+        boostByKind: {
+          'prey-nest': { chance: 10, grade: true },
+          'elite-den': { chance: 6, grade: true },
+          environment: { chance: 10, grade: true },
+          rest: { chance: 10, grade: true },
+          event: { chance: 12, grade: false },
+        } as Readonly<Record<string, { chance: number; grade: boolean }>>,
+      },
     },
     // ── 원정 루프(P2) 임시값. 기획서 2-1·6·7장에 수치가 없는 것 ──
     expedition: {

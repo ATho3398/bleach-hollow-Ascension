@@ -123,7 +123,8 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     const box = el('div', 'bha-bmappick__box');
     const head = el('p', 'bha-plan__sub bha-plan__line');
     const count = el('b', 'bha-num');
-    head.append('이번 모험 타일 — 이벤트 칸을 밟으면 이 중 하나 · 고른 타일 ', count);
+    // 미로 타일 = 소모품 (GDD 6-17 v6.314, C.610): 가져간 타일은 출발할 때 사라지고, 그 종류 특수 방이 더 잘(또는 상위 방으로) 나온다
+    head.append('가져갈 타일(출발하면 사라짐) — 그 종류 특수 방이 더 잘 나온다 · ', count);
     const row = el('div', 'bha-bmappick');
     const owned = new Map<string, number>();
     for (const id of exp.deck) owned.set(id, (owned.get(id) ?? 0) + 1);
@@ -140,6 +141,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     };
     for (const [id, have] of owned) {
       const t = getTile(id);
+      if (!BALANCE.provisional.maze.rooms.boostByKind[t.kind]) continue; // 미로에 방이 없는 타일(메아리 등)은 못 가져감
       const c = el('button', `bha-tilechip bha-tilechip--${tileCss(t.kind)} bha-bmappick__chip`);
       c.type = 'button';
       c.dataset.tile = id;

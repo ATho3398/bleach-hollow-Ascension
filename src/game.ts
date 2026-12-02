@@ -1457,6 +1457,21 @@ export interface RecordExpeditionOptions {
   holdEvolution?: boolean;
 }
 
+/** 미로 타일 = 소모품 (GDD 6-17 v6.314 사용자 "모험에 쓰면 그냥 사라지게 해", C.610): 출발 전 골라 간 타일(exp.branch.picked)을 가방 타일(tiles.collection)에서 1장씩 뺀다.
+ *  출발하는 순간 쓴 것으로 — 이벤트 칸을 밟았는지·자동 모드와 무관. 쓴 것을 돌려준다(런 로그 map.picked 가 같은 값) */
+export function spendBranchTiles(save: Pick<SaveData, 'tiles'>, exp: Pick<ExpeditionState, 'branch'>): string[] {
+  const picked = exp.branch?.picked ?? [];
+  const col = save.tiles.collection;
+  const used: string[] = [];
+  for (const id of picked) {
+    if ((col[id] ?? 0) <= 0) continue;
+    col[id] = (col[id] ?? 0) - 1;
+    if (col[id] === 0) delete col[id];
+    used.push(id);
+  }
+  return used;
+}
+
 /** 끝난 원정을 세이브에 반영: 전투 기록·런 기록, 보존된 타일을 보유에 더함, 둥지 상태 갱신.
  *  진화 타이밍(걸음 수)에 닿았으면 둥지에 돌아온 그 순간 상태로 자동 진화한다 (GDD 20-5 v4.1, 패배로 돌아와도). 진화했으면 그 결과를 돌려준다(화면이 연출).
  *  opts.holdEvolution 이고 물어도 되는 때면(GDD 8-5) 진화하지 않고 null — evolutionChoicePending 이 true 가 된다 */

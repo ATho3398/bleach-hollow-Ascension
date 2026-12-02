@@ -202,6 +202,7 @@ function validBranch(e: Record<string, unknown>): boolean {
   if (!isObj(b) || !isInt(b.seed) || typeof b.at !== 'string' || !/^\d+,\d+$/.test(b.at) || !isStrArr(b.visited) || typeof b.auto !== 'boolean') return false;
   if (!isInt(b.autoPicks) || !isStrArr(b.picked) || !isInt(b.itemCharges) || !isStrArr(b.cards) || !isStrArr(b.known)) return false;
   if (!(b.dungeon === null || typeof b.dungeon === 'string')) return false;
+  if (b.rooms !== undefined && !isStrArr(b.rooms)) return false; // 특수 방 기록 (C.610, 선택)
   if (!(b.cards as string[]).every((d) => d === 'up' || d === 'down' || d === 'left' || d === 'right')) return false;
   return e.story === null && e.raid === undefined;
 }
