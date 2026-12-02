@@ -328,7 +328,7 @@ export function startApp(host: HTMLElement): void {
   //    방·월드맵·온천 화면 왼쪽 아래에 [튜토리얼 건너뛰기]. 첫 모험(원정·각본 전투) 동안은 없다 — 돌아온 회복 안내 때 다시 보인다. 종족·이름·성별(세이브가 생기기 전)엔 없음
   const TUTORIAL_SKIP_SCREENS = new Set(['room', 'worldmap', 'spa']);
   let tutSkipBtn: HTMLButtonElement | null = null;
-  const canSkipTutorial = (): boolean => !!save && slot !== 0 && !activeExp && !save.activeExpedition && tutorialRunning(save) && tutorialDoneHere(store);
+  const canSkipTutorial = (): boolean => !!save && slot !== 0 && !activeExp && !save.activeExpedition && tutorialRunning(save) && !tutorialFinished(save) && tutorialDoneHere(store); // 마친 세이브에 남은 옛 안내 차례로는 안 뜬다 (C.631)
   const askSkipTutorial = (): void => void confirmDialog({
     title: '튜토리얼 건너뛰기',
     body: '정말 건너뛰겠습니까? 튜토리얼에서 얻는 것(능력치 +3·구급상자·치료제·먹이 등)은 그대로 받는다.',
