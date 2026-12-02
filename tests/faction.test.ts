@@ -25,7 +25,7 @@ describe('종족 설정', () => {
     expect(getFaction('hollow').tierNames[3]).toBe('바스트로데'); // C.220 (GDD 126장 확정 1): 4단계
     expect(getFaction('shinigami').tierNames[3]).toBe('수석 대원');
     expect(getFaction('hollow').ascension.name).toBe('아란칼화');
-    expect(getFaction('shinigami').ascension.name).toBe('참백도 구상화');
+    expect(getFaction('shinigami').ascension.name).toBe('만해 구상화');
     // 등급표 (GDD 21-1): 번호 1~10 이름, 무번호 이름. 오르는 방식은 양쪽 동일이라 rankMode 는 없앴다
     expect(getFaction('hollow').rankNames).toHaveLength(10);
     expect(getFaction('hollow').rankNames[0]).toBe('에스파다 No.1');

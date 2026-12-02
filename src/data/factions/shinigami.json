@@ -414,7 +414,7 @@
       "keyring-bell": "bell"
     }
   },
-  "ascension": { "name": "참백도 구상화", "desc": "클리어 후 만해를 쓸 수 있다.", "foe": "참백도의 정령", "cutin": "참백도 구상화!", "completeText": ["참백도의 정령을 이겼다.", "만해를 쓸 수 있다."], "lookChange": false },
+  "ascension": { "name": "만해 구상화", "desc": "클리어 후 만해를 쓸 수 있다.", "foe": "참백도의 정령", "cutin": "만해 구상화!", "completeText": ["참백도의 정령을 이겼다.", "만해를 쓸 수 있다."], "lookChange": false },
   "liberation": {
     "baseName": "한정 해제",
     "baseCutin": "한정 해제!",

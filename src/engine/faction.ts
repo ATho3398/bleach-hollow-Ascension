@@ -168,13 +168,13 @@ export type RoomTalk = (typeof ROOM_TALK)[number];
 /** 해방 수련 종목 id (GDD 22-4, engine/training 의 TRAINING_GAMES 와 같은 순서) */
 export const TRAINING_GAME_IDS = ['duel', 'dodge', 'clash', 'chain'] as const;
 
-/** 해방 (GDD 83장 → 126장 3): 버튼·블록·연출 문구. 아란칼화 / 참백도 구상화 전 = base*(양 종족 "영력 해방"), 깬 뒤 = 호로 "레스렉시온" / 사신 "만해" */
+/** 해방 (GDD 83장 → 126장 3): 버튼·블록·연출 문구. 아란칼화 / 만해 구상화 전 = base*(양 종족 "영력 해방"), 깬 뒤 = 호로 "레스렉시온" / 사신 "만해" */
 export interface LiberationConfig {
   /** 고유 해방 전 이름·컷인·풀릴 때 문구 */
   baseName: string;
   baseCutin: string;
   baseEndText: string;
-  /** 아란칼화 / 참백도 구상화를 깬 뒤 버튼·상태 이름 */
+  /** 아란칼화 / 만해 구상화를 깬 뒤 버튼·상태 이름 */
   name: string;
   /** 해방하는 순간 짧은 컷인 한 줄 */
   cutin: string;
@@ -190,7 +190,7 @@ export interface LiberationConfig {
   formNameKey?: 'name' | 'final';
 }
 
-/** 아란칼화 / 참백도 구상화 (GDD 126장 3, C.220): 4단계부터 수련장에서 도전(지금은 보스전 임시). 깨면 레스렉시온/만해 해금.
+/** 아란칼화 / 만해 구상화 (GDD 126장 3, C.220): 4단계부터 수련장에서 도전(지금은 보스전 임시). 깨면 레스렉시온/만해 해금.
  *  lookChange = 깨는 순간 외형이 바뀌는가(호로 true, 사신 false) — artTier = 그때 쓰는 그림 단계 번호(1부터, 그림 키 char.<종족>.<n>·formLooks·genderLookFromTier 와 같은 수) */
 export interface AscensionConfig {
   name: string;

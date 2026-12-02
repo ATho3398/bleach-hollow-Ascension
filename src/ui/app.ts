@@ -2830,7 +2830,7 @@ export function startApp(host: HTMLElement): void {
     });
   }
 
-  // ── 아란칼화 / 참백도 구상화 (GDD 126장 3, C.220): 지금은 보스전 임시 — 둥지 빌드 그대로, 이기면 레스렉시온/만해 해금 ──
+  // ── 아란칼화 / 만해 구상화 (GDD 126장 3, C.220): 지금은 보스전 임시 — 둥지 빌드 그대로, 이기면 레스렉시온/만해 해금 ──
   function runAscensionBattle(faction: FactionConfig): void {
     if (!save) return;
     const s0 = save;

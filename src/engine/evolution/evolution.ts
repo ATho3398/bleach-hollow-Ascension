@@ -98,7 +98,7 @@ export interface EvolutionState {
   final?: boolean;
   /** 특성 보유·장착 (C.220, GDD 126-1 수정): 진화할 때 얻고 환생해도 넘긴다. 없으면(점검 도구가 만든 옛 모양) 지금 진화체 특성을 전부 쓴다 */
   abilities?: AbilityLoadout;
-  /** 아란칼화 / 참백도 구상화를 깼다 (C.220, GDD 126장 3): 이번 생의 레스렉시온/만해 해금 · 외형(종족 설정 ascension.lookChange). 환생하면 false */
+  /** 아란칼화 / 만해 구상화를 깼다 (C.220, GDD 126장 3): 이번 생의 레스렉시온/만해 해금 · 외형(종족 설정 ascension.lookChange). 환생하면 false */
   ascended?: boolean;
   /** 전투 기반 (GDD 12-4 v6.037, C.435 — 초월자 트랙만): 합체 순간 저장한 기반별 빌드와 지금 고른 기반. 없으면 캐릭터(자기 진화체 그대로) */
   basis?: CombatBasis;
@@ -665,7 +665,7 @@ export function applyEvolutionToParams(params: Partial<CombatParams>, stat: Evol
   params.playerStats = currentStats(stat, statFaction, statBonus);
   params.playerElements = playerElementsOf(e);
   params.stabMultiplier = stabOf(e);
-  // 해방 (GDD 83장 → 126장 3, C.220): 아란칼화 / 참백도 구상화를 깨면 고유 효과(레스렉시온/만해). 수련 완료(22-4)면 능력치 배율이 더 크다
+  // 해방 (GDD 83장 → 126장 3, C.220): 아란칼화 / 만해 구상화를 깨면 고유 효과(레스렉시온/만해). 수련 완료(22-4)면 능력치 배율이 더 크다
   const LB = BALANCE.provisional.liberation;
   const unique = hasUniqueLiberation(e, factionId);
   params.liberationUnique = unique;
@@ -800,7 +800,7 @@ export function applyTraitTotals(params: Partial<CombatParams>, t: { dealt: numb
   }
 }
 
-/** 레스렉시온/만해(고유 해방)를 쓸 수 있는가 (GDD 126장 3): 아란칼화 / 참백도 구상화를 깬 생 */
+/** 레스렉시온/만해(고유 해방)를 쓸 수 있는가 (GDD 126장 3): 아란칼화 / 만해 구상화를 깬 생 */
 export function hasUniqueLiberation(e: Pick<EvolutionState, 'ascended' | 'formId'>, factionId?: string): boolean {
   if (e.ascended !== true) return false;
   // 해방 없음 진화체 (GDD 8-7 프레네시, C.499)

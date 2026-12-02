@@ -33,11 +33,11 @@ describe('C.345 지운 그림 자리 = 자리표시 (깨진 그림 0)', () => {
     }
     expect(bad).toEqual([]);
   });
-  it('지운 키: 호로 1~4단계 기본·사마귀·그랜드피셔·아쥬커스 외형 = 기본 덩치 종이인형(brute-base, 사용자 "호로 기본 이미지를 덩치로해야지"), 목록·사진(기본 키 없음)도 같게', () => {
+  it('지운 키: 호로 1~3단계(4단계 = C.606 임시 아란칼 모델) 기본·사마귀·그랜드피셔·아쥬커스 외형 = 기본 덩치 종이인형(brute-base, 사용자 "호로 기본 이미지를 덩치로해야지"), 목록·사진(기본 키 없음)도 같게', () => {
     const fb = FACTIONS.find((f) => f.id === 'hollow')!.room?.characterArt ?? '';
     for (const t of [0, 1, 2, 3]) for (const key of [fb, '']) {
       const a = charArt('hollow', t, key, '/', undefined, FILES, null, undefined, 'male');
-      const tierLook = t === 1 ? 'gillian-base' : 'brute-base'; // C.360 (GDD 219장 1): 2단계 = 종이인형 길리안
+      const tierLook = t === 1 ? 'gillian-base' : t === 3 ? 'arrancar-base' : 'brute-base'; // C.360 (GDD 219장 1): 2단계 = 종이인형 길리안 · C.606 (GDD 15-2 v6.318): 4단계 바스트로데 = 임시 아란칼 모델
       expect(a.rig?.look, `${t + 1}단계`).toBe(tierLook);
       expect(a.anims, `${t + 1}단계`).toBeUndefined(); // 걷기 프레임만 남은 char-hollow/ 는 안 쓴다
       for (const s of ['mantis', 'grandfisher']) expect(charArt('hollow', t, key, '/', undefined, FILES, s, undefined, 'male').rig?.look, s).toBe(tierLook);
