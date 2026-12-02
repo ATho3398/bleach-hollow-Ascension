@@ -293,7 +293,8 @@ export function goldGate(it: Pick<GoldItemDef, 'id' | 'kind' | 'gearKind'>): Gat
 
 /** 골드 탭 줄 (GDD 25-9 표 순서). 수련권은 수련이 열린 트랙(5단계 이상)에서만 보인다 */
 export function goldRows(save: SaveData, faction: FactionConfig, nowMs: number = Date.now()): ShopRow[] {
-  return GOLD_ITEMS.filter((it) => it.kind !== 'trainingTicket' || trainingOpen(save)).map((it) => {
+  // '타일 배치 칸 +1'(deckSlot)은 판매 중지 (GDD 6-17 v6.314, C.611 — 미로엔 길 배치판이 없다. 이미 산 칸은 세이브에 그대로, 쓰는 곳 없음)
+  return GOLD_ITEMS.filter((it) => (it.kind !== 'trainingTicket' || trainingOpen(save)) && it.kind !== 'deckSlot').map((it) => {
     const price = goldPrice(save, it);
     // 해금 전 품목 (GDD 241-0 수정 · 243장 2): 타일 뽑기·희귀 타일·타일 배치 칸·전투 소모품 = 2단계(C.518) · 장비 = 3단계 · 장신구 = 해방 클리어 · 출정품 = 첫 환생 — 잠김 한 줄
     const gate = goldGate(it);

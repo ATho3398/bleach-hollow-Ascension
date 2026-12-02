@@ -20,14 +20,15 @@ describe('모델 고르기 목록 — 단계 이름·아란칼 기본', () => {
     expect(tierLookTiers('hollow')).toEqual([{ tier: 1, name: '호로' }, { tier: 4, name: '바스트로데' }, { tier: 5, name: '아란칼' }]);
     expect(tierLookTiers('shinigami').map((t) => t.name)).toEqual(['혼백', '영술원 학생', '평대원', '수석 대원']);
     const labels = tierLookOptions('hollow').map((o) => o.label);
-    expect(labels).toContain('4단계 바스트로데');
+    expect(labels).toEqual(expect.arrayContaining(['4단계 바스트로데 (남)', '4단계 바스트로데 (여)'])); // C.606: 성별 외형 4단계부터
     expect(labels).toEqual(expect.arrayContaining(['5단계 아란칼 (남)', '5단계 아란칼 (여)']));
     expect(labels.filter((l) => l.includes('아란칼')).length).toBe(2);
   });
-  it('5단계 아란칼 = 종이인형 arrancar-base(여 -f), 4단계 바스트로데 = 덩치', () => {
+  it('5단계 아란칼 = 종이인형 arrancar-base(여 -f), 4단계 바스트로데 = 임시 아란칼 모델 (C.606, GDD 15-2 v6.318)', () => {
     expect(look('hollow', 3, 'tier:5:m').rig?.look).toBe('arrancar-base');
     expect(look('hollow', 0, 'tier:5:f').rig?.look).toBe('arrancar-base-f');
-    expect(look('hollow', 4, 'tier:4').rig?.look).toBe('brute-base');
+    expect(look('hollow', 4, 'tier:4:m').rig?.look).toBe('arrancar-base');
+    expect(look('hollow', 4, 'tier:4:f').rig?.look).toBe('arrancar-base-f');
   });
   it('그림 없는 스킨(아란칼 진화체별 그림 자리)은 [그림 대기] — 일반 목록에서 빠진다', () => {
     expect(skinHasArt('arrnormala')).toBe(false);
@@ -38,11 +39,12 @@ describe('모델 고르기 목록 — 단계 이름·아란칼 기본', () => {
     const all = modelLookOptions('hollow', { test: false, owned: ['skin-arrnormala', 'skin-gillian'], dex: [] });
     expect(all.map((o) => o.id)).toEqual(['gillian']);
   });
-  it('실제 게임: 4단계 진화체 전부 아란칼화를 깨면 arrancar-base (여성 -f), 깨기 전엔 덩치', () => {
+  it('실제 게임: 4단계 진화체 전부 arrancar-base (여성 -f) — 깨기 전엔 단계 그림(C.606 임시 아란칼 모델), 깬 뒤엔 formLooks', () => {
     for (const form of FORM_TABLE.filter((f) => f.tier === 4)) {
       const s = newSaveData('hollow', 1);
       setForm(s, form.id);
-      expect(look('hollow', artTierIndexOf(s), artSkinOf(s)).rig?.look, form.id).toBe('brute-base');
+      expect(look('hollow', artTierIndexOf(s), artSkinOf(s)).rig?.look, form.id).toBe('arrancar-base');
+      expect(look('hollow', artTierIndexOf(s), artSkinOf(s), 'female').rig?.look, form.id).toBe('arrancar-base-f');
       s.evolution.ascended = true;
       setForm(s, form.id); // 깬 뒤 외형 다시 고름 (formLooks)
       expect(look('hollow', artTierIndexOf(s), artSkinOf(s)).rig?.look, form.id).toBe('arrancar-base');

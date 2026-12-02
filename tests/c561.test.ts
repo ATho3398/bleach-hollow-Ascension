@@ -35,7 +35,7 @@ describe('수련장 = 카드 3장 (GDD 8-9 v6.242)', () => {
       expect(c[1]!.sub).toBe(`상대: ${f.ascension.foe}`);
       for (const x of c) expect(x.line.length).toBeLessThan(60);
     }
-    expect(getFaction('shinigami').ascension.name).toBe('참백도 구상화');
+    expect(getFaction('shinigami').ascension.name).toBe('만해 구상화');
     expect(getFaction('shinigami').training.title).toBe('참백도 수련');
     expect(hall).not.toMatch(/'hollow'|'shinigami'/);
   });

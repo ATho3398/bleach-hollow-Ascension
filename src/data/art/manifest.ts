@@ -18,6 +18,7 @@ import { tryGetTranscendent } from '../transcendents';
 import { activeGender, FEMALE_KEY_SUFFIX, usesFemaleLook, type Gender } from '../../engine/gender';
 import { rigPackOfLook } from './rig/pose';
 import enemyBodies from '../enemies/bodies.json';
+import practiceRaw from '../enemies/practice.json';
 import enemyTintRaw from './enemyTint.json';
 import { ENEMIES } from '../enemies';
 import { getElement } from '../elements';
@@ -63,6 +64,8 @@ export interface ArtEntry {
    *  몸 그림과 같은 칸 크기로 겹쳐, 레이어마다 자기 프레임 수만큼 ms 간격으로 반복한다(길이가 달라도 각자) */
   /** live = 몸 뒤를 실시간 불꽃(src/data/art/flames/<id>.json, C.461)으로 — back 프레임은 동작 줄이기 때 대신 */
   layers?: { back?: string; front?: string; ms: number; live?: string };
+  /** 다른 그림 키의 파일을 그대로 쓴다 (C.605 — 기본 훈련 인형 = 방 수련장 짚 인형 그림 prop.altar, GDD 8-9 v6.316) */
+  alias?: string;
 }
 
 /** 화면이 쓰는 그림 정보 */
@@ -196,8 +199,11 @@ export const ART_MANIFEST: Readonly<Record<string, ArtEntry>> = {
   ...AJUCHAS_SKINS,
   'skin.raptor': { rig: 'speed-base', scale: SPEED_SCALE },
   // 아란칼(5단계) 진화체 자리 전부 = 아란칼 기본형 종이인형 (GDD 115장 2, C.189). 속성·칸별 스킨 그림(skin-arr*.png)이 오면 그쪽이 먼저(charArt 스킨 순서 그대로).
-  // 여성이면 arrancar-base-f (genderLookFromTier 5). 크기·위치는 사신 종이인형과 같은 칸(view)이라 같은 값
+  // 여성이면 arrancar-base-f (genderLookFromTier 4). 크기·위치는 사신 종이인형과 같은 칸(view)이라 같은 값
   'char.hollow.5': { rig: 'arrancar-base', scale: 1.78, fieldScale: 1.33, offsetY: 0 },
+  // 바스트로데(4단계) = 임시로 아란칼 기본형 종이인형 (GDD 15-2 v6.318, C.606 — 사용자 2026-12-02 "지금 바스트로데 모델은, 일단 아란칼 모델로 넣어놔.").
+  // 여성이면 arrancar-base-f (genderLookFromTier 4). 바스트로데 전용 모델이 오면 이 줄만 바꾼다
+  'char.hollow.4': { rig: 'arrancar-base', scale: 1.78, fieldScale: 1.33, offsetY: 0 },
   // 적 덩치 (GDD 115-A 85 · 206장 2): 덩치 몸 적 = <속성>-basic·sturdy·heavy-chain·heavy-seal·stance (8 × 5 = 40) 전부 종이인형 덩치(몸 hb, 동작 묶음 brute 하나 — 모션 통일)를
   // 그 속성 색 외형으로. 장식(쇠사슬·뼈 갑옷) 없음. swift 도 덩치(C.548, 15-5 v6.218 — 옛 마른 몸 한 장 그림 enemy-<속성>-swift.png 삭제). 배율 1.78 = 정지 그림 키(칸의 0.38)를 basic 적 그림 키(0.68)에 맞춤
   ...BRUTE_ENEMIES,
@@ -220,6 +226,8 @@ export const ART_MANIFEST: Readonly<Record<string, ArtEntry>> = {
   'skin.shackled': { rig: 'brute-red', scale: HOLLOW_BRUTE_SCALE },
   'prop.door': {},
   'prop.altar': {},
+  // 기본 훈련 인형 (GDD 8-9 v6.316, C.605): 전투 그림 = 방 수련장 짚 인형 그림(키 = practice.json dummyArt, 두 종족 같은 방 물건 키)
+  [`enemy.${practiceRaw.dummy.id}`]: { alias: practiceRaw.dummyArt, fieldScale: 1 },
   'prop.book': {},
   'prop.chest': {},
   // 붕옥 (GDD 12-2·15-1, C.421 사용자 그림 hogyoku-1112): 방 물건·메뉴 아이콘 = prop-hogyoku.png(32×32, 반각성/공명 한 모양) ·
@@ -336,6 +344,11 @@ export function enemyArt(enemyId: string, base = '/', manifest: Readonly<Record<
     // 속성 색 바꾸기 (C.546, GDD 15-5): 몸이 표(enemyTint.json)에 있으면 — 길리안 몸 눈동자 = 그 적 속성 색
     const tint = enemyTintOf(enemyId, rig);
     return tint ? { ...rigArt(rig, manifest[key]!, base), tint } : rigArt(rig, manifest[key]!, base);
+  }
+  const alias = manifest[key]?.alias;
+  if (alias) {
+    const a = artUrls(alias, base, manifest, files);
+    return a.src ? { ...a, scale: manifest[key]!.scale ?? a.scale, ...(manifest[key]!.fieldScale !== undefined ? { fieldScale: manifest[key]!.fieldScale } : {}) } : null;
   }
   const a = artUrls(key, base, manifest, files);
   const anims = resolveAnims([key], base, files, overrides);

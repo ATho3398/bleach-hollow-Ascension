@@ -21,7 +21,7 @@ const lookOf = (s: SaveData) => { const a = evolvedArtOf(roomOf(getFaction(s.fac
 describe('진화 결과 그림 = 바뀐 뒤 모습 (GDD 246장 1)', () => {
   for (const gender of ['male', 'female'] as const) {
     for (const fid of ['hollow', 'shinigami']) {
-      it(`${fid} ${gender}: 1→2·2→3·3→4 진화마다 새 단계 그림, 4단계에서 아란칼화/참백도 구상화`, () => {
+      it(`${fid} ${gender}: 1→2·2→3·3→4 진화마다 새 단계 그림, 4단계에서 아란칼화/만해 구상화`, () => {
         setActiveGender(gender);
         const s = newSaveData(fid, 1);
         s.gender = gender;
@@ -44,9 +44,10 @@ describe('진화 결과 그림 = 바뀐 뒤 모습 (GDD 246장 1)', () => {
         if (getFaction(fid).ascension.lookChange) {
           // 아란칼화 = 이미 있는 아란칼 모델(종이인형 arrancar-base, 여성 -f) — 호로 모습 아님
           expect(after).toBe(gender === 'female' ? 'arrancar-base-f' : 'arrancar-base');
-          expect(after).not.toBe(before);
+          // C.606 (GDD 15-2 v6.318): 바스트로데(4단계)도 임시로 아란칼 모델이라 깨기 전에도 같은 모델
+          expect(before).toBe(after);
         } else {
-          expect(after).toBe(before); // 참백도 구상화는 모습이 그대로(종족 설정 lookChange false)
+          expect(after).toBe(before); // 만해 구상화는 모습이 그대로(종족 설정 lookChange false)
         }
         setActiveGender('male');
       });
@@ -63,7 +64,9 @@ describe('진화 결과 그림 = 바뀐 뒤 모습 (GDD 246장 1)', () => {
   it('화면: 진화 2곳·아란칼화 결과가 evolvedArtOf 를 넘기고, 결과 창이 진화 결과와 같은 그림 칸을 쓴다', () => {
     const app = read('src/ui/app.ts');
     // C.539: 진화 전 그림(fromArt)을 잡는 곳 2곳(진화 미루기 창·테스트 패널 artNow)이 늘었다 — 옛 기대 3
-    expect(app.match(/evolvedArtOf\(roomOf\(faction\), s0?\)/g)).toHaveLength(5);
+    // C.607: 테스트 패널 진화도 playEvolveCut(귀환 진화와 같은 곳)을 타서 artNow·테스트 연출 그림 2곳이 빠짐(진화 전 그림은 사본 preview 로) — 옛 기대 5
+    expect(app.match(/evolvedArtOf\(roomOf\(faction\), s0?\)/g)).toHaveLength(3);
+    expect(app).toContain('evolvedArtOf(roomOf(faction), preview)');
     expect(read('src/ui/rankView.ts')).toContain("'bha-evolve__fig bha-evolve__fig--result'");
   });
 });

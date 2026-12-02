@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
 import {
-  BASIC_SKILL_ID, applyInput, blockHitDelayOf, blockMotionBusy, blockMotionOf, blockQueueOrder, createCombat, drainCombatEvents, step, ticksOf,
+  BASIC_SKILL_ID, applyInput, blockHitDelayOf, blockMotionBusy, blockMotionOf, createCombat, drainCombatEvents, step, ticksOf,
   type Block, type CombatEvent, type CombatParams, type CombatState,
 } from '../src/engine/combat';
 import { botInput } from '../src/engine/combat/bot';
@@ -38,12 +38,15 @@ const run = (s: CombatState, ticks: number): { tick: number; e: CombatEvent }[] 
   return out;
 };
 
+/** C.610 띵·띵·띵은 화면만 (엔진은 시작에 3개) — 그대로 */
+const settleStart = (s: ReturnType<typeof mk>) => s;
+
 describe('① 전투 시작 블록 3개 (출현표 평소 뽑기)', () => {
   it('balance 값 3 · 모든 전투가 3개를 받고 시작 · 생성 타이머는 간격 하나(0부터)', () => {
     expect(CX.startBlocks).toBe(3);
     expect(CX.useQueue).toBe(true);
     for (const seed of [1, 2, 3, 4]) {
-      const s = mk({}, seed);
+      const s = settleStart(mk({}, seed));
       expect(s.tray).toHaveLength(3);
       const spawns = drainCombatEvents(s).filter((e) => e.kind === 'spawn');
       expect(spawns).toHaveLength(3);
@@ -58,11 +61,11 @@ describe('① 전투 시작 블록 3개 (출현표 평소 뽑기)', () => {
     expect(n).toBeGreaterThanOrEqual(first - 1); // 옛: 첫 블록은 간격의 절반 뒤
   });
   it('칸 수 상한: 바가 2칸이면 2개만', () => {
-    expect(mk({ trayCapacity: 2 }).tray).toHaveLength(2);
-    expect(mk({ trayCapacity: 0 }).tray).toHaveLength(0);
+    expect(settleStart(mk({ trayCapacity: 2 })).tray).toHaveLength(2);
+    expect(settleStart(mk({ trayCapacity: 0 })).tray).toHaveLength(0);
   });
   it('폭주(공허) 블록 몫도 출현표 그대로 — 공허 확률 1이면 3개 모두 공허', () => {
-    const s = mk({ voidChance: 1, voidChanceMax: 1 });
+    const s = settleStart(mk({ voidChance: 1, voidChanceMax: 1 }));
     expect(s.tray.map((b) => b.kind)).toEqual(['void', 'void', 'void']);
   });
   it('각본(튜토리얼) 전투는 각본이 블록을 정한다 — 시작 블록 없음', () => {
@@ -72,12 +75,13 @@ describe('① 전투 시작 블록 3개 (출현표 평소 뽑기)', () => {
 });
 
 describe('② 블록 시간줄 = 선딜레이 → 타격 → 후딜레이, 합 = 기준 길이 (모션이 꽉 채움)', () => {
-  it('짧은 몸(0.4초): 몸동작 = 기준 1.2초 · 배율 1/3 · 타격 = 타격 비율 × 기준 길이 (옛: 0.4초 1배로 끝나고 0.8초 서 있음)', () => {
+  it('짧은 몸(0.4초, 타격 0.1): 몸동작 = 기준 1.2초 · 1배 · 준비 동작 2배(0.2) + 타격 멈춤 0.7 + 돌아옴 0.3 (C.610 — 옛 C.603 배율 1/3·선딜 0.3)', () => {
     const p = quiet().params;
     const m = blockMotionOf(p, null, 1)!;
     expect(m.total).toBeCloseTo(1.2, 9);
-    expect(m.rate).toBeCloseTo(0.4 / 1.2, 9);
-    expect(m.hit).toBeCloseTo((0.1 / 0.4) * 1.2, 9); // 선딜 0.3초
+    expect(m.rate).toBe(1);
+    expect(m.hit).toBeCloseTo(0.2, 9); // 선딜 = 준비 동작 0.1 × 2
+    expect(m.hold).toBeCloseTo(0.7, 9);
     expect(blockHitDelayOf(p, null, 1)).toBeCloseTo(m.hit, 9);
     const pre = m.hit;
     const post = m.total - m.hit;
@@ -90,7 +94,7 @@ describe('② 블록 시간줄 = 선딜레이 → 타격 → 후딜레이, 합 =
     expect(applyInput(s, { type: 'use', cell: 0 })).toBe(true);
     drainCombatEvents(s);
     const len = ticksOf(s.params, 1.2);
-    const hitTick = Math.ceil(blockHitDelayOf(s.params, null, 1) / s.params.tickSeconds - 1e-6); // 선딜레이 = 0.3초
+    const hitTick = Math.ceil(blockHitDelayOf(s.params, null, 1) / s.params.tickSeconds - 1e-6); // 선딜레이 = 0.2초 (C.610 — 옛 0.3)
     let landed = -1;
     let busy = 0;
     while (blockMotionBusy(s) && busy < 100) {
@@ -109,27 +113,26 @@ describe('③ 연속 사용 = 누른 순서 줄 (앞 블록 후딜레이까지 �
     const s = quiet();
     s.tray.push(blk('family-a'), blk('family-b'), blk('family-c'));
     const uids = s.tray.map((b) => b.uid);
+    // C.610 (GDD 7절 v6.320 예약): 누르면 바에서 바로 빠지므로 셋 다 맨 앞 칸 — 옛 C.603 은 바에 남아 cell 0·0·1
     applyInput(s, { type: 'use', cell: 0 });
     applyInput(s, { type: 'use', cell: 0 });
-    applyInput(s, { type: 'use', cell: 1 });
+    applyInput(s, { type: 'use', cell: 0 });
     return { s, uids, first: drainCombatEvents(s) };
   };
-  it('첫 블록만 바로 쓰이고, 나머지는 바에 남아 줄 순서 1·2 — 같은 블록을 또 누르면 무시', () => {
+  it('첫 블록만 바로 쓰이고, 나머지는 바에서 바로 빠져 예약 1·2 (옛 C.603: 바에 남아 줄 순서 숫자)', () => {
     const { s, uids, first } = three();
     expect(first.filter((e) => e.kind === 'swing' && e.hit.kind === 'block')).toHaveLength(1);
-    expect(s.useQueue).toEqual([uids[1], uids[2]]);
-    expect(blockQueueOrder(s, uids[1]!)).toBe(1);
-    expect(blockQueueOrder(s, uids[2]!)).toBe(2);
-    expect(blockQueueOrder(s, uids[0]!)).toBe(0);
-    expect(s.tray.map((b) => b.uid)).toEqual([uids[1], uids[2]]);
-    expect(applyInput(s, { type: 'use', cell: 0 })).toBe(false); // 이미 줄 선 블록
+    expect(s.useQueue?.map((r) => r.blocks.map((b) => b.uid))).toEqual([[uids[1]], [uids[2]]]);
+    expect(first.filter((e) => e.kind === 'block-queue').map((e) => e.kind === 'block-queue' && e.order)).toEqual([1, 2]);
+    expect(s.tray).toHaveLength(0); // 바가 빔 — 빈 칸엔 바로 다른 블록이 생길 수 있다
+    expect(applyInput(s, { type: 'use', cell: 0 })).toBe(false); // 바가 비어 누를 블록 없음
   });
   it('차례가 오면 그 순간 블록 사건·몸동작(1배)이 나고, 간격 = 기준 길이 (줄 선 블록 배속 1)', () => {
     const { s } = three();
     const len = ticksOf(s.params, 1.2);
     const evs = run(s, len * 3);
     const starts = evs.filter((x) => x.e.kind === 'block-motion');
-    expect(starts.map((x) => x.e)).toEqual([{ kind: 'block-motion', id: 2, rate: 1, trim: 0 }, { kind: 'block-motion', id: 3, rate: 1, trim: 0 }]);
+    expect(starts.map((x) => x.e)).toEqual([2, 3].map((id) => expect.objectContaining({ kind: 'block-motion', id, rate: 1, trim: 0 }))); // C.610: hit·hold 도 실림
     expect(starts[0]!.tick).toBe(len); // 첫 블록(0틱에 시작)이 끝난 틱
     expect(starts[1]!.tick - starts[0]!.tick).toBe(len);
     const blocks = evs.filter((x) => x.e.kind === 'swing' && x.e.hit.kind === 'block');

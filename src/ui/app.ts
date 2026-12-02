@@ -17,7 +17,7 @@ import { applyEvolutionToParams, baseStatsOf, formDisplayName, isFailLine, playe
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
 import { TITLES, titleName } from '../data/titles';
 import { EVOLVE_HINT, type GrowthInput } from './bha/growthLogic';
-import { abortExpedition, autoAbsorb, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, canAbortBattle, createExpedition, rerollAbsorb, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, storyEpisodeOf, summarize, takeStoryCue, ticketDropOf, type ExpeditionState } from '../engine/expedition';
+import { abortExpedition, hpShownOf, autoAbsorb, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, canAbortBattle, createExpedition, rerollAbsorb, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, storyEpisodeOf, summarize, takeStoryCue, ticketDropOf, type ExpeditionState } from '../engine/expedition';
 import { getEpisode, type StoryLine } from '../data/story';
 import { chapterLabel, storyView, type DepartTab } from './storyView';
 import { towerResultView, towerView } from './towerView';
@@ -32,7 +32,7 @@ import { NORMAL_FOODS } from '../engine/foodPref';
 import { playDialogue } from './dialogueView';
 import type { FactionConfig, WorldPlace } from '../engine/faction';
 import {
-  absenceOf, battleCareOf, markBattleEntry, restartBattleOnResume, careBlock, departCareOf, departHpOf, performRevive, applyStartLook, artSkinOf, firstRunPending, tilesUnlocked, petsUnlocked, carriedPetsOf, gearUnlocked, battleItemUnlocked, claimDexRewards, claimTutorialGoals, liberationAccess, loadSave, lastLoadSaveError, newSaveData, nextRunId, rankChallenge, readActiveExpedition, recordBattle, recordExpedition, recordRankBattle, resumeTarget, resumeWindowMs, accrueIdle, claimIdle, idleClaimable, idlePendingYield, tickIdle, type IdleAccrual,
+  absenceOf, battleCareOf, markBattleEntry, restartBattleOnResume, careBlock, departCareOf, departHpOf, performRevive, applyStartLook, artSkinOf, firstRunPending, tilesUnlocked, petsUnlocked, carriedPetsOf, gearUnlocked, battleItemUnlocked, claimDexRewards, claimTutorialGoals, liberationAccess, loadSave, lastLoadSaveError, newSaveData, nextRunId, rankChallenge, readActiveExpedition, recordBattle, recordExpedition, recordRankBattle, spendBranchTiles, resumeTarget, resumeWindowMs, accrueIdle, claimIdle, idleClaimable, idlePendingYield, tickIdle, type IdleAccrual,
   performRebirth, recordTraining, recordTowerBattle, enterSpecial, recordSpecialBattle, settleSpecialRun, specialState, towerTicketDrop, settleLiberationRisk, ascensionAccess, recordAscension, artTierIndexOf, type SaveData,
   canSwitchFaction, allTracks, trackIdOf, trackNameOf, trackRulesOf, developAll, developHogyoku, hogyokuPercent, performFusion, statBonusOf, switchTrack, defaultDifficulty, streakFor, bossesBeaten, setIdentity, needsIdentity,
   combatFactionIdOf, finishGuide,
@@ -147,9 +147,9 @@ function battleBasis(save: SaveData): { combatFaction: FactionConfig; formId: st
 import { battleItemBrief, battleItemText, useRerollTicket } from '../shop';
 import { withKitRiskName } from '../engine/transcendKit';
 import { pickDialog } from './pickDialog';
-import { applyTestArenaParams, applyTestExpeditionForce, clearTestSlot, newTestSave, openTestHogyoku, testArenaEnemy, testRefillSpecial, testStorage, type FullStorage, type TestArenaChoice, type TestBattleChoice } from '../engine/testMode';
+import { applyTestArenaParams, applyTestExpeditionForce, clearTestSlot, newTestSave, openTestHogyoku, testArenaEnemy, testEvolveTo, testPrepareEvolve, testRefillSpecial, testStorage, type FullStorage, type TestArenaChoice, type TestBattleChoice } from '../engine/testMode';
 import { arenaDialog, practiceArenaSource, testArenaSlot, testArenaSource, type ArenaSource } from './testModeArena';
-import { PRACTICE_DUMMY_ID, practiceArenaEnemy, practiceFoes } from '../engine/practiceArena';
+import { PRACTICE_DUMMY_ID, practiceArenaEnemy, practiceFlagsOf, practiceFoes } from '../engine/practiceArena';
 import { initTestMode, keyringTestTap, testSpeed } from './testMode';
 import { testPanelView, type TestTab } from './testModePanel';
 import { devText, shownName } from './displayName';
@@ -1488,7 +1488,7 @@ export function startApp(host: HTMLElement): void {
     roomView(dev, faction, s, {
       greet: greet ? 'hungry' : null,
       resume: active.ok
-        ? { info: active.exp.branch ? `갈래 지도 ${active.exp.branch.at ? `${active.exp.pos}층` : '출발'}` : `${active.exp.lap}바퀴 · ${active.exp.pos}번 칸`, onResume: () => open('expedition', () => resumeExpedition(active.exp), true) }
+        ? { info: active.exp.branch ? `미로 ${active.exp.branch.visited.length - 1}걸음` : `${active.exp.lap}바퀴 · ${active.exp.pos}번 칸`, onResume: () => open('expedition', () => resumeExpedition(active.exp), true) }
         : null,
       resumeNote,
       idle: { badge: idleBadge(s), onOpen: () => showIdlePanel(s, faction, claim) },
@@ -1710,7 +1710,7 @@ export function startApp(host: HTMLElement): void {
       petDrops: petsUnlocked(save),
       gear: loadoutCarry(save),
       gearDrops: gearUnlocked(save), // 장비 = 2단계부터 (GDD 241-0)
-      // 갈래 지도 (GDD 6-17, C.597): 일반 모험 = 바퀴 대신 오른쪽→왼쪽 지도. 자동 모드는 지도 화면 [자동]
+      // 미로 (GDD 6-17 — C.597 갈래 지도 → C.609 사각 미로): 일반 모험 = 바퀴 대신 사각 미로 한 판. 자동 모드는 갈림길 카드 창·걷기 지도의 [자동]
       branch: true,
     });
     // 테스트 패널 [불러오기] 원정 예약 (GDD 112장 2): 이벤트 타일은 첫 빈 칸, 변이는 1바퀴에
@@ -1758,6 +1758,7 @@ export function startApp(host: HTMLElement): void {
             save!.difficulty.last = exp.difficulty;
             if (battleItemUnlocked(save!)) departFillBattleSlot(save!); // 출발 때 빈 소모품 칸이면 자동으로 (GDD 212장 4) — 칸이 열린 뒤에만 (241-0)
             const sortieUsed = departSortie(save!, exp); // 출정품: 칸마다 1개 소모 → 이 원정 효과 (GDD 241-D 5)
+            spendBranchTiles(save!, exp); // 미로 타일 = 소모품 (GDD 6-17 v6.314, C.611): 골라 가져간 타일은 출발하는 순간 가방에서 사라진다(이벤트 칸을 밟았는지·자동 모드와 무관)
             if (sortieUsed.length) showToast({ eyebrow: '출정품', title: sortieUsed.map((id) => consumableName(id)).join(' · '), meta: '이번 모험 동안 효과' }, 0, 2400);
             activeExp = exp;
             saveProgress(exp); // 이어하던 원정이 있었다면 여기서 덮어쓴다 = 패배 처리 없이 버려진다
@@ -2106,6 +2107,8 @@ export function startApp(host: HTMLElement): void {
       gold: save.shared.tradeCoins,
       statBonus: statBonusOf(save).total,
       tutorial: true,
+      // 튜토리얼 미로 (GDD 13-2 v6.313, C.611): 갈림길 카드 2장(힌트 없음) → 어느 쪽이든 보급 칸(구급상자·첫 끼니) → 각본 전투
+      branch: { dungeon: 'tutorial' },
     });
     resumeNote = '';
     activeExp = exp;
@@ -2253,7 +2256,7 @@ export function startApp(host: HTMLElement): void {
       if (exp.phase === 'ended') settleExpeditionEnd(faction, exp);
       else saveProgress(exp); // 전투가 끝날 때마다 저장 (흡수 대기 중이면 그 상태째)
     };
-    const where = `${exp.branch ? `${p.cell}층` : `${exp.lap}바퀴 · ${p.cell}번 칸`}${p.tileId ? ` · ${tileName(p.tileId, faction.id)}` : ''}${p.combo ? ' · 조합!' : ''}${p.synergy ? ` · ${synergyName(p.synergy, faction.id)}${p.second ? ' 2연전' : ''}` : ''}${p.trap ? ' · 함정' : ''}${exp.mutation ? ` · ${mutationName(exp.mutation, faction.id)}` : ''}`;
+    const where = `${exp.branch ? `미로 ${exp.branch.visited.length - 1}걸음` : `${exp.lap}바퀴 · ${p.cell}번 칸`}${p.tileId ? ` · ${tileName(p.tileId, faction.id)}` : ''}${p.combo ? ' · 조합!' : ''}${p.synergy ? ` · ${synergyName(p.synergy, faction.id)}${p.second ? ' 2연전' : ''}` : ''}${p.trap ? ' · 함정' : ''}${exp.mutation ? ` · ${mutationName(exp.mutation, faction.id)}` : ''}`;
     // 보스전 (GDD 25-3): 음악 boss, 등장 이름 띠
     setBgm(p.boss ? 'boss' : p.enemy.class === 'elite' ? 'elite' : 'battle');
     battleView(root, faction, s, {
@@ -2387,6 +2390,7 @@ export function startApp(host: HTMLElement): void {
           },
           status: () => lapItemLine(sv, exp),
           hp: () => hpFractionOf(exp),
+          hpCap: () => hpShownOf(exp).cap, // 빈사 = 지금 / 원래 최대 (GDD 3절 v6.320, C.610)
           use: (id) => {
             const r = useSlotItemOnWalk(sv, exp, id);
             if (r.ok) saveProgress(exp);
@@ -2616,15 +2620,24 @@ export function startApp(host: HTMLElement): void {
         persist();
         nestScreen();
       },
-      // 진화 전 그림 (도트 진화 연출이 이 모습으로 시작)
-      artNow: () => evolvedArtOf(roomOf(faction), s),
-      // 다음 진화 (GDD 109장 7): 원정 귀환 때와 같은 진화 연출 → 끝나면 테스트 패널로
-      onEvolved: (fromTier, r, fromArt) => {
+      // 고른 진화체로 진화 (GDD 17절 v6.313, C.607): 귀환 진화와 같은 연출(playEvolveCut — 해방 동작·특수 연출·3번 터치 취소 창) → 끝나면 테스트 패널로.
+      //   귀환 진화(playPendingEvolution)처럼 세이브 사본으로 미리 진화해 연출을 그리고, 애니가 끝나는 순간 진짜 테스트 칸을 진화시킨다. [취소한다] = 진화 안 함(테스트라 배제 목록은 남기지 않음)
+      onEvolveTo: (formId) => {
+        const preview = structuredClone(s);
+        if (!testPrepareEvolve(preview, formId)) return;
+        const fromTier = preview.evolution.tierIndex;
+        const fromArt = evolvedArtOf(roomOf(faction), preview); // 진화 전 모습 (두 단계 위면 바로 아래 단계로 바꾼 몸)
+        const pr = testEvolveTo(preview, formId);
+        if (!pr.ok) return showToast({ eyebrow: '테스트', title: '진화 못 함', meta: pr.reason }, 0, 1600);
+        let done = false;
+        const commit = () => {
+          if (done) return;
+          done = true;
+          testEvolveTo(s, formId);
+          persist();
+        };
         dress(s.wear);
-        const extra = { elements: playerElementsOf(s.evolution), ability: s.evolution.ability, ev: { ...s.evolution.ev }, failLine: isFailLine(s.evolution), look: s.evolution.look ?? null, stats: baseStatsOf(s.evolution, faction.id), ...gainExtra(s.evolution, r.abilityGain, r.abilitySlotsAdded), art: evolvedArtOf(roomOf(faction), s), fromArt }; // 새 진화체 그림 (GDD 241-B 7·246장 1: 바뀐 뒤 모습) · 진화 전 그림
-        open('evolve-cutscene', () => evolutionView(root, faction, fromTier, s.evolution.tierIndex, r.form, () => {
-          nav.pop();
-        }, s.build.slots.length, extra), true);
+        playEvolveCut(faction, preview, fromTier, pr, commit, fromArt, { onCommit: commit, onCancel: () => { done = true; } });
       },
     }, tab);
   }
@@ -2769,7 +2782,7 @@ export function startApp(host: HTMLElement): void {
     const star = lastPractice?.star ?? recommendedDifficulty(s0.evolution.tierIndex);
     arenaBattle(faction, {
       navId: 'practice-battle',
-      pick: lastPractice ? { ...lastPractice, star: Math.min(maxStar, lastPractice.star) } : { foeId: PRACTICE_DUMMY_ID, star: Math.min(maxStar, star), streak: 0, floor: null, hpAttacks: null, attackAttacks: null, attackSeconds: null, attacks: true, immortal: false },
+      pick: lastPractice ? { ...lastPractice, star: Math.min(maxStar, lastPractice.star) } : { foeId: PRACTICE_DUMMY_ID, star: Math.min(maxStar, star), streak: 0, floor: null, hpAttacks: null, attackAttacks: null, attackSeconds: null, ...practiceFlagsOf(PRACTICE_DUMMY_ID) }, // 처음 = 기본 훈련 인형 · 공격 안 함 · 무적 (GDD 8-9 v6.316, C.605)
       source: () => practiceArenaSource(faction, s0.enemyDex, maxStar, devText()),
       enemyOf: (pick) => practiceArenaEnemy(practiceFoes(s0.enemyDex, devText()), pick, maxStar),
       onPicked: (pick) => { lastPractice = pick; },
@@ -2830,7 +2843,7 @@ export function startApp(host: HTMLElement): void {
     });
   }
 
-  // ── 아란칼화 / 참백도 구상화 (GDD 126장 3, C.220): 지금은 보스전 임시 — 둥지 빌드 그대로, 이기면 레스렉시온/만해 해금 ──
+  // ── 아란칼화 / 만해 구상화 (GDD 126장 3, C.220): 지금은 보스전 임시 — 둥지 빌드 그대로, 이기면 레스렉시온/만해 해금 ──
   function runAscensionBattle(faction: FactionConfig): void {
     if (!save) return;
     const s0 = save;

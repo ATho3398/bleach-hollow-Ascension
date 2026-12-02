@@ -26,6 +26,8 @@ export interface HealBagSpec {
   status?: () => string;
   /** 지금 체력 비율 0~1 */
   hp: () => number;
+  /** 화면 배율 = 차오를 수 있는 끝 (GDD 3절 v6.320 빈사 = 지금 / 원래 최대, C.610): 막대·% 는 hp × 이 값, 그 위는 막힌 구간. 없으면 1 */
+  hpCap?: () => number;
   /** 쓴다: 성공이면 전·후 비율, 못 쓰면 이유 */
   use: (id: string) => { ok: true; from: number; to: number } | { ok: false; reason: string };
   onClose: () => void;
@@ -48,8 +50,9 @@ export function healBag(o: HealBagSpec): () => void {
   let stopFill: () => void = () => {};
   const hpSlot = el('div', 'bha-healbag__hp');
   const paintHp = () => {
-    const pct = Math.round((fillHp ?? o.hp()) * 100);
-    hpSlot.replaceChildren(tagGauge(meter({ kind: 'player', label: '체력', icon: 'i-heal', value: pct, max: 100, compact: true, inside: true, zoneLow: 0.3, danger: pct < 30, valueText: `${pct}%` }), 'hp'));
+    const cap = o.hpCap?.() ?? 1;
+    const pct = Math.round((fillHp ?? o.hp()) * cap * 100);
+    hpSlot.replaceChildren(tagGauge(meter({ kind: 'player', label: '체력', icon: 'i-heal', value: pct, max: 100, compact: true, inside: true, zoneLow: 0.3, danger: pct < 30, valueText: `${pct}%`, cap }), 'hp'));
     applyBlink(hpSlot); // 쓰는 동안 깜빡임 (GDD 208장 3)
   };
   const close = () => {

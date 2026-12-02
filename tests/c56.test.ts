@@ -251,8 +251,8 @@ describe('세이브 형식 20', () => {
 
 describe('종족 설정 (분기 없음)', () => {
   it('두 종족 모두 환생 문구가 있고, 없으면 설정 오류', () => {
-    expect(getFaction('hollow').rebirth.rebornText).toBe('다시 굶주린 영혼으로');
-    expect(getFaction('shinigami').rebirth.rebornText).toBe('다시 혼백으로');
+    expect(getFaction('hollow').rebirth.rebornText).toBe('1단계 호로부터 다시 시작');
+    expect(getFaction('shinigami').rebirth.rebornText).toBe('1단계 혼백부터 다시 시작');
     for (const f of FACTIONS) {
       expect(() => parseFactionConfig({ ...f, rebirth: undefined })).toThrow(/rebirth/);
       const lists = rebirthLists(f);

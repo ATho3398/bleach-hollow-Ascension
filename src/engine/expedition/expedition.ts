@@ -8,7 +8,7 @@ import { applyDifficultyToParams, clampDifficulty, clampStreak, difficultyEnemyS
 import { DEFAULT_GROUND_ID, getGround, isGroundId } from '../../data/grounds';
 import { enemyPool, gateSpecialEnemies, pickFromPool, specialEnemyGate } from '../enemyPool';
 import { STAT_IDS, type EnemyDef, type EnvironmentPreset, type StatId } from '../../data/schema';
-import { deckTilesFor, getTile } from '../../data/tiles';
+import { deckTilesFor, getTile, upgradeIdOf } from '../../data/tiles';
 import { buildBattleRecord, createCombat, evoCarryOut, liberationStartGaugeOf, newCombatScript, type CombatParams, type CombatState } from '../combat';
 import { createRng, nextFloat, nextInt, type Rng } from '../rng';
 import { rollTrainingTicket } from '../training/training';
@@ -31,7 +31,8 @@ import { getBoss, isBossId } from '../../data/bosses';
 import { getBossRush } from '../../data/bossRush';
 import { killsByEnemy } from '../enemyDex';
 import { getChapter, getEpisode, groundBossId, type StoryLine } from '../../data/story';
-import { generateBranchMap, groundBranchRules, nextChoices, type BranchMap } from './branchMap';
+import { dirOf, generateMaze, mazeChoices, mazeRules, type Maze, type MazeDir } from './maze';
+import { getMazeDungeon, groundMazeSpec } from '../../data/maze';
 import type { BossSetup } from '../combat';
 import { SORTIE_IDS, sortieMods } from '../sortie';
 import { petAttackOf, petBonus, rollAnyPet, type PetCarry } from '../pet';
@@ -405,15 +406,15 @@ function rollWandererAt(exp: ExpeditionState, cell: number, meet: WandererMeetCt
   exp.events.push({ kind: 'wanderer-meet', ...m });
 }
 
-/** 갈래 지도 한 판 (GDD 6-17, C.593) */
+/** 미로 한 판 (GDD 6-17 v6.311~ 사각 미로, C.609 — 옛 갈래 지도 C.593 자리) */
 export interface BranchRun {
-  /** 지도 시드 (generateBranchMap — 사냥터 규칙 groundBranchRules) */
+  /** 미로 시드 (generateMaze — 사냥터 모양 groundMazeSpec 또는 고정 던전 시드) */
   seed: number;
-  /** 지금 칸 (출발 전 = null) */
-  at: string | null;
-  /** 지나온 칸 (순서, 런 로그) */
+  /** 지금 칸 ('x,y' — 출발 칸에서 시작) */
+  at: string;
+  /** 밟은 칸 (출발 칸부터 순서, 런 로그) */
   visited: string[];
-  /** 자동 모드 (갈림길 무작위 — 시드 난수) */
+  /** 자동 모드 (갈림길 카드 무작위 — 시드 난수) */
   auto: boolean;
   /** 자동으로 고른 갈림길 수 (런 로그) */
   autoPicks: number;
@@ -421,6 +422,16 @@ export interface BranchRun {
   picked: string[];
   /** 소모품 남은 횟수 (한 판 itemCharges, 휴식 칸에서 +1, 최대 itemCharges) */
   itemCharges: number;
+  /** 갈림길에서 고른 카드 방향 (순서, 자동 포함 — 런 로그) */
+  cards: MazeDir[];
+  /** 고정 던전 id (없으면 사냥터 무작위 미로) */
+  dungeon: string | null;
+  /** 고정 던전에서 전에 간 칸 (지도에 보임 — 세이브 mazeMemory 에서) */
+  known: string[];
+  /** 이벤트 칸에서 나온 특수 방(타일 id, 상위 방은 "-plus", 순서 — C.611 런 로그). 옛 중간 저장엔 없다 */
+  rooms?: string[];
+  /** 밟은 보급 칸 수 (튜토리얼 미로 — C.611). 옛 중간 저장엔 없다 */
+  supplies?: number;
 }
 
 export interface WandererMeet {
@@ -541,7 +552,7 @@ export interface ExpeditionSetup {
   /** 출발 체력 (GDD 123장 2, C.198): 홈 체력(최대 체력 대비, 빈사면 빈사 최대 체력 대비). 없으면 가득 (balance:check 봇) */
   hpFraction?: number;
   /** 갈래 지도 (GDD 6-17, C.593): 일반 모험을 바퀴 대신 지도로. 스토리·튜토리얼·토벌전(고정 길)에서는 무시. auto = 자동 모드(갈림길 무작위) */
-  branch?: boolean | { auto?: boolean };
+  branch?: boolean | { auto?: boolean; dungeon?: string; known?: readonly string[]; resumeAt?: string };
 }
 
 export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
@@ -631,56 +642,76 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
   if (episode) for (const [cell, id] of Object.entries(episode.road)) exp.slots[Number(cell)] = id;
   planLap(exp);
   // 갈래 지도 (GDD 6-17, C.593): 일반 모험만 — 바퀴 길(떠돌이 칸·자유 보스 굴림)을 쓰지 않는다
-  if (setup.branch && !setup.story && !setup.tutorial && !setup.raid) {
+  // 튜토리얼 원정은 고정 던전(튜토리얼 미로, GDD 13-2 v6.313 — C.611)이 주어질 때만 미로
+  if (setup.branch && !setup.story && !setup.raid && (!setup.tutorial || (typeof setup.branch === 'object' && !!setup.branch.dungeon))) {
     exp.maxLaps = 1;
     exp.wildCells = [];
+    const o = typeof setup.branch === 'object' ? setup.branch : {};
+    const dungeon = o.dungeon ? getMazeDungeon(o.dungeon) : null;
+    if (o.dungeon && !dungeon) throw new Error(`없는 던전: ${o.dungeon}`);
     exp.branch = {
-      seed: (setup.seed ^ BRANCH_SEED_SALT) >>> 0, at: null, visited: [], auto: typeof setup.branch === 'object' && !!setup.branch.auto, autoPicks: 0,
-      picked: [], itemCharges: BALANCE.provisional.branchMap.itemCharges,
+      seed: dungeon ? dungeon.seed : (setup.seed ^ BRANCH_SEED_SALT) >>> 0, at: '', visited: [], auto: !!o.auto, autoPicks: 0,
+      picked: [], itemCharges: BALANCE.provisional.maze.itemCharges, cards: [], dungeon: dungeon?.id ?? null, known: [...(o.known ?? [])],
     };
+    const m = branchMapOf(exp)!;
+    // 체크포인트 이어하기 (GDD 6-17 ⑪): 고정 던전의 체크포인트 칸에서 다시 시작
+    const at = o.resumeAt && m.cells[o.resumeAt]?.kind === 'checkpoint' ? o.resumeAt : m.start;
+    exp.branch.at = at;
+    exp.branch.visited = [at];
   }
   return exp;
 }
 
-// ── 갈래 지도 (GDD 6-17, C.593) ──
+// ── 사각 미로 (GDD 6-17 v6.311~, C.609 — 옛 갈래 지도 C.593 자리: 함수 이름은 그대로 두고 지도 = 미로) ──
 
 const BRANCH_SEED_SALT = 0x3c6ef372;
 const BRANCH_AUTO_SALT = 0x6a09e667;
 const BRANCH_EVENT_SALT = 0x510e527f;
-const branchCache = new Map<string, BranchMap>();
+const branchCache = new Map<string, Maze>();
 
-/** 이 원정의 지도 (시드·사냥터 규칙으로 다시 만든다 — 같은 시드 = 같은 지도). 지도 모드가 아니면 null */
-export function branchMapOf(exp: Pick<ExpeditionState, 'branch' | 'groundId'>): BranchMap | null {
+/** 이 원정의 미로 (시드·모양으로 다시 만든다 — 같은 시드 = 같은 미로). 미로 모드가 아니면 null */
+export function branchMapOf(exp: Pick<ExpeditionState, 'branch' | 'groundId'>): Maze | null {
   const b = exp.branch;
   if (!b) return null;
-  const key = `${exp.groundId}:${b.seed}`;
+  const key = `${b.dungeon ?? exp.groundId}:${b.seed}`;
   let m = branchCache.get(key);
   if (!m) {
-    m = generateBranchMap(b.seed, groundBranchRules(exp.groundId));
+    const d = b.dungeon ? getMazeDungeon(b.dungeon) : null;
+    if (d?.layout) {
+      // 손으로 짠 길 (튜토리얼 미로 — C.611)
+      branchCache.set(key, d.layout);
+      return d.layout;
+    }
+    const spec = d ? d.spec : groundMazeSpec(exp.groundId);
+    // 작은 던전(칸이 모자라 강적·휴식을 못 넣는 크기)은 '어느 길이든 강적·휴식' 규칙을 뺀다
+    const rules = spec.width * spec.height < BALANCE.provisional.maze.minPerPathFromCells ? mazeRules({ minPerPath: {} }) : mazeRules();
+    m = generateMaze(b.seed, spec, rules);
     if (branchCache.size > 32) branchCache.clear();
     branchCache.set(key, m);
   }
   return m;
 }
 
-/** 지금 고를 수 있는 다음 칸 (지도 모드·걷기 중만, 아니면 빈 목록) */
+/** 지금 갈림길에서 고를 수 있는 칸 (걷기 중·갈래 2개 이상일 때만 — 카드 수 = 갈래 수). 아니면 빈 목록 */
 export function branchChoices(exp: ExpeditionState): string[] {
   const m = branchMapOf(exp);
   if (!m || exp.phase !== 'moving') return [];
-  return nextChoices(m, exp.branch!.at);
+  const ch = mazeChoices(m, exp.branch!.at);
+  return ch.length >= 2 ? ch : [];
 }
 
-/** 출발 전 타일 고르기 (GDD 6-17 '출발 전 최대 5개'): 가진 타일(deck) 안에서, 첫 칸을 밟기 전까지만. 이벤트 칸 = 이 중 하나 */
+/** 출발 전 타일 고르기 (GDD 6-17 '출발 전 최대 5개'): 가진 타일(deck) 안에서, 첫 걸음 전까지만. 이벤트 칸 = 이 중 하나 */
 export function pickBranchTiles(exp: ExpeditionState, ids: readonly string[]): PlaceResult {
   const b = exp.branch;
-  if (!b) return { ok: false, reason: '갈래 지도 모험이 아니다' };
-  if (b.at !== null) return { ok: false, reason: '이미 출발했다' };
-  const max = BALANCE.provisional.branchMap.picksMax;
+  if (!b) return { ok: false, reason: '미로 모험이 아니다' };
+  if (b.visited.length > 1) return { ok: false, reason: '이미 출발했다' };
+  const max = BALANCE.provisional.maze.picksMax;
   if (ids.length > max) return { ok: false, reason: `타일은 최대 ${max}개` };
   const left = [...exp.deck];
   for (const id of ids) {
     const i = left.indexOf(id);
     if (i < 0) return { ok: false, reason: `가진 타일이 아니다: ${id}` };
+    if (!BALANCE.provisional.maze.rooms.boostByKind[getTile(id).kind]) return { ok: false, reason: `미로에 가져갈 수 없는 타일: ${id}` };
     left.splice(i, 1);
   }
   b.picked = [...ids];
@@ -692,42 +723,86 @@ export function setBranchAuto(exp: ExpeditionState, on: boolean): void {
   if (exp.branch) exp.branch.auto = on;
 }
 
-/** 지도에서 한 걸음 (advance 가 부른다): 보스를 이겼으면 지도 클리어 귀환, 자동이면 갈림길을 무작위로, 아니면 고르기를 기다린다(null) */
+/** 미로에서 한 걸음 (advance 가 부른다): 목적지(보스)를 이겼으면 클리어 귀환 · 갈림길이 아니면 그 길로 · 갈림길이면 자동은 무작위 카드, 수동은 카드를 기다린다(null) */
 function advanceBranch(exp: ExpeditionState, meet?: WandererMeetCtx): StepEvent | null {
   const m = branchMapOf(exp)!;
   const b = exp.branch!;
-  if (b.at === m.boss) return exp.freeBoss?.result?.won ? endExpedition(exp, 'returned', 'map-clear') : null;
-  if (!b.auto) return null;
-  const choices = nextChoices(m, b.at);
-  if (choices.length === 0) return null;
+  if (b.at === m.goal) return exp.freeBoss?.result?.won || m.goalKind === 'exit' ? endExpedition(exp, 'returned', 'map-clear') : null;
+  const ch = mazeChoices(m, b.at);
+  if (ch.length === 1) return enterMazeCell(exp, ch[0]!, meet);
+  if (ch.length === 0 || !b.auto) return null;
   const rng = createRng((b.seed ^ BRANCH_AUTO_SALT ^ Math.imul(b.visited.length + 1, 2654435761)) >>> 0);
   b.autoPicks++;
-  return enterBranchNode(exp, choices[nextInt(rng, choices.length)]!, meet);
+  const to = ch[nextInt(rng, ch.length)]!;
+  b.cards.push(dirOf(m.cells[b.at]!, m.cells[to]!));
+  return enterMazeCell(exp, to, meet);
 }
 
-/** 지도 칸으로 간다 (플레이어 고르기 또는 자동): 걸음·배고픔·시간을 쓰고 칸 종류대로 — 전투·강적·휴식·보물(보물 이벤트)·이벤트(고른 타일 하나)·보스 */
+/** 갈림길 카드 고르기 (플레이어 — 카드 = 방향 + 기척): 그 칸으로 한 걸음. 갈림길이 아니거나 갈 수 없는 칸이면 오류 */
 export function enterBranchNode(exp: ExpeditionState, nodeId: string, meet?: WandererMeetCtx): StepEvent | null {
   const m = branchMapOf(exp);
   const b = exp.branch;
   if (!m || !b || exp.phase !== 'moving') return null;
-  if (!nextChoices(m, b.at).includes(nodeId)) throw new Error(`갈 수 없는 칸: ${nodeId}`);
-  const node = m.nodes[nodeId]!;
-  const steps = BALANCE.provisional.branchMap.stepsPerNode;
-  for (let k = 0; k < steps; k++) {
-    exp.elapsedSeconds += EX.secondsPerTile;
-    const near = recordEvolutionStep(exp.evolution);
-    if (near !== null) exp.events.push({ kind: 'evolution-near', level: near });
-    exp.hunger += PX.hungerPerTile * (mutationMods(exp.mutation).hungerMult ?? 1);
+  if (!mazeChoices(m, b.at).includes(nodeId)) throw new Error(`갈 수 없는 칸: ${nodeId}`);
+  if (mazeChoices(m, b.at).length >= 2) b.cards.push(dirOf(m.cells[b.at]!, m.cells[nodeId]!));
+  return enterMazeCell(exp, nodeId, meet);
+}
+
+/** 특수 방 고르기 (GDD 6-17 v6.314, C.611 — provisional maze.rooms): 기본 표 + 가져간 타일 가중치(+chance, 그 타일의 바탕 id) → 시드 난수로 하나.
+ *  그 방 종류의 타일을 가져갔고 그 종류가 grade 면 상위 타일("+") 방. 미로에 쓸 수 없는 타일(메아리 등)은 무시 */
+export function roomWeights(picked: readonly string[]): { weights: Map<string, number>; grade: Set<string> } {
+  const R = BALANCE.provisional.maze.rooms;
+  const weights = new Map<string, number>(Object.entries(R.base));
+  const grade = new Set<string>();
+  for (const id of picked) {
+    const t = getTile(id);
+    const boost = R.boostByKind[t.kind];
+    if (!boost) continue;
+    const base = t.upgradeOf ?? id;
+    weights.set(base, (weights.get(base) ?? 0) + boost.chance);
+    if (boost.grade) grade.add(t.kind);
   }
+  return { weights, grade };
+}
+
+function drawRoom(exp: ExpeditionState, b: BranchRun): string {
+  const { weights, grade } = roomWeights(b.picked);
+  const rng = createRng((b.seed ^ BRANCH_EVENT_SALT ^ Math.imul(b.visited.length, 2654435761)) >>> 0);
+  const list = [...weights].filter(([, w]) => w > 0);
+  const total = list.reduce((a, [, w]) => a + w, 0);
+  let r = nextFloat(rng) * total;
+  let pick = list[list.length - 1]![0];
+  for (const [id, w] of list) {
+    r -= w;
+    if (r < 0) {
+      pick = id;
+      break;
+    }
+  }
+  return grade.has(getTile(pick).kind) ? (upgradeIdOf(pick) ?? pick) : pick;
+}
+
+/** 미로 칸으로 한 걸음 (칸 = 걸음: 진화 걸음·배고픔·시간) → 칸 내용대로: 빈 길 = 이동 · 전투·강적 · 휴식 · 보물(보물 이벤트) · 이벤트(고른 타일 하나) ·
+ *  체크포인트(귀환/계속 창) · 출구(클리어) · 보스 */
+function enterMazeCell(exp: ExpeditionState, id: string, meet?: WandererMeetCtx): StepEvent | null {
+  const m = branchMapOf(exp)!;
+  const b = exp.branch!;
+  const node = m.cells[id]!;
+  exp.elapsedSeconds += EX.secondsPerTile;
+  const near = recordEvolutionStep(exp.evolution);
+  if (near !== null) exp.events.push({ kind: 'evolution-near', level: near });
+  exp.hunger += PX.hungerPerTile * (mutationMods(exp.mutation).hungerMult ?? 1);
   if (exp.hunger >= PX.hungerMax) {
     exp.hunger = PX.hungerMax;
     return endExpedition(exp, 'defeated', 'exhausted');
   }
-  b.at = nodeId;
-  b.visited.push(nodeId);
-  const cell = Math.min(EX.loopTiles - 1, node.floor);
+  b.at = id;
+  b.visited.push(id);
+  // 칸 번호: 걸은 칸 수 (우라하라 굴림·전투 기록 — 바퀴 길 12칸 번호 대신, 화면 걷기 위치는 12칸 안으로)
+  const step = b.visited.length - 1;
+  const cell = Math.min(EX.loopTiles - 1, step);
   exp.pos = cell;
-  rollWandererAt(exp, cell, meet);
+  rollWandererAt(exp, step, meet);
   switch (node.kind) {
     case 'battle': return startBattleAt(exp, cell, 'normal', false, null, null, false);
     case 'elite': return startBattleAt(exp, cell, 'elite', false, null, null, false);
@@ -740,6 +815,16 @@ export function enterBranchNode(exp: ExpeditionState, nodeId: string, meet?: Wan
       exp.eventPending = makeEvent(exp.varRng, 'event-treasure', cell, exp);
       exp.phase = 'event';
       return { kind: 'event', cell, event: 'treasure' };
+    case 'supply':
+      // 보급 칸 (튜토리얼 미로 — GDD 13-2 v6.313, C.611): 던전 데이터 supply 를 줍는다 — 정산 때 가방으로(이미 가졌으면 안 줌, recordExpedition)
+      b.supplies = (b.supplies ?? 0) + 1;
+      return { kind: 'supply', cell };
+    case 'checkpoint':
+      // 체크포인트 (GDD 6-17 ⑪): 귀환/계속 창 — 귀환하면 고정 던전은 다음에 여기서 이어 간다(세이브 mazeMemory)
+      exp.phase = 'nest-choice';
+      return { kind: 'checkpoint', cell };
+    case 'exit':
+      return endExpedition(exp, 'returned', 'map-clear');
     case 'boss': {
       const bossId = groundBossId(exp.factionId, exp.groundId);
       if (!bossId) return startBattleAt(exp, cell, 'elite', false, null, null, false);
@@ -747,26 +832,25 @@ export function enterBranchNode(exp: ExpeditionState, nodeId: string, meet?: Wan
       return startBattleAt(exp, cell, 'elite', false, null, null, false, bossId);
     }
     case 'event': {
-      // 이벤트 칸 = 출발 전 고른 타일 중 하나(무작위, 시드 난수). 안 골랐으면 떠돌이 전투
-      const picks = b.picked;
-      if (picks.length === 0) return startBattleAt(exp, cell, 'normal', false, null, null, false);
-      const rng = createRng((b.seed ^ BRANCH_EVENT_SALT ^ Math.imul(b.visited.length, 2654435761)) >>> 0);
-      const id = picks[nextInt(rng, picks.length)]!;
-      const tile = getTile(id);
+      // 이벤트 칸 = 특수 방 (GDD 6-17 v6.314 '모험 타일 = 소모품', C.611): 타일이 없어도 기본 특수 방 표(maze.rooms.base)에서 나온다.
+      // 가져간 타일 = 그 종류 방이 더 잘 나오게(가중치 +chance) · 상위 타일이 있는 종류(사냥 무리·강적 소굴·환경·휴식)는 그 종류 방이 나오면 상위("+") 방으로(grade)
+      const tid = drawRoom(exp, b);
+      b.rooms = [...(b.rooms ?? []), tid];
+      const tile = getTile(tid);
       if (tile.effect.type === 'event') {
-        exp.eventPending = makeEvent(exp.varRng, id, cell, exp);
+        exp.eventPending = makeEvent(exp.varRng, tid, cell, exp);
         exp.phase = 'event';
         return { kind: 'event', cell, event: tile.effect.event };
       }
       if (tile.effect.type === 'rest') {
-        exp.restMult = upgradeMods(id).restMult ?? 1;
+        exp.restMult = upgradeMods(tid).restMult ?? 1;
         exp.restSpring = tile.effect.spring === true;
         exp.phase = 'rest';
         return { kind: 'rest', cell };
       }
-      if (tile.effect.type === 'spawn') return startBattleAt(exp, cell, tile.effect.enemyClass, false, id, null, false);
-      // 환경·조합·메아리 = 그 타일로 일반 전투 (지도에는 이웃 칸·앞 칸이 없어 조합·메아리 효과는 없음)
-      return startBattleAt(exp, cell, 'normal', false, tile.effect.type === 'environment' ? id : null, null, false);
+      if (tile.effect.type === 'spawn') return startBattleAt(exp, cell, tile.effect.enemyClass, false, tid, null, false);
+      // 환경 = 그 환경으로 일반 전투
+      return startBattleAt(exp, cell, 'normal', false, tile.effect.type === 'environment' ? tid : null, null, false);
     }
   }
   return { kind: 'move', cell, lap: exp.lap };
@@ -981,6 +1065,8 @@ export type StepEvent =
   | { kind: 'move'; cell: number; lap: number }
   | { kind: 'battle'; cell: number; battle: PendingBattle }
   | { kind: 'rest'; cell: number }
+  | { kind: 'checkpoint'; cell: number }
+  | { kind: 'supply'; cell: number }
   | { kind: 'event'; cell: number; event: string }
   | { kind: 'lap-complete'; lap: number; rewardTile: string | null; petTile?: string | null; petFound?: string | null }
   | { kind: 'ended'; outcome: 'returned' | 'defeated'; reason: EndReason };
@@ -1168,7 +1254,7 @@ function startBattleAt(
   // 보스는 보스 데이터의 적 (원정 ★·연속 클리어·사냥터 강도만 입힌다 — 바퀴 강화 없음, GDD 37장 3번), 아니면 출현 풀에서
   let enemy = bossId ? scaleEnemy(exp.raid ? applyBossWall(applyFoeLeaning(bossEnemyOf(bossId), raidLeaning(bossId)), bossId) : bossEnemyOf(bossId), enemyScale(1, exp.groundId, exp.difficulty, exp.streak, 'normal')) : pickEnemy(exp, cls, combo ? 'combo' : tile ? tile.kind : 'wild', m.elementBias);
   // 갈래 지도 보스 (C.597): 장 보스 × branchMap.bossScale (체력·공격, provisional)
-  if (bossId && exp.branch && !exp.raid) enemy = scaleEnemy(enemy, { hp: BALANCE.provisional.branchMap.bossScale, attack: BALANCE.provisional.branchMap.bossScale });
+  if (bossId && exp.branch && !exp.raid) enemy = scaleEnemy(enemy, { hp: BALANCE.provisional.maze.bossScale, attack: BALANCE.provisional.maze.bossScale });
   const hpK = (m.enemyHpMult ?? 1) * (cls === 'elite' ? m.eliteHpMult ?? 1 : 1) * (exp.tutorial ? TUT.enemyHpMult : 1);
   // 원정 체력 이어 가기 보정 (GDD 119장 1): 원정 안 적 공격 × ★별 배율. 첫 원정 튜토리얼은 자기 배율(tutorialRun)만, 보스는 보스 조정값 그대로(C.195 — 배율을 곱하면 자유 원정 보스가 너무 쉬워짐)
   const atkK = (m.enemyAttackMult ?? 1) * (exp.tutorial ? TUT.enemyAttackMult : bossId ? 1 : carryAttackMult(exp.difficulty));
@@ -1234,6 +1320,7 @@ export function applyCareToParams(params: Partial<CombatParams>, care: Partial<C
   if (care.tired) params.blockSpawnMultiplier = (params.blockSpawnMultiplier ?? 1) / (1 + CP.tiredSpawnSlow);
   if (care.dying) {
     params.playerHpScale = (params.playerHpScale ?? BALANCE.provisional.combat.playerHpScale) * CP.dying.hpFraction;
+    params.playerHpShown = 1 / CP.dying.hpFraction; // 화면은 지금 / 원래 최대 (GDD 3절 v6.320, C.610) — 엔진 최대는 상한 그대로
     params.attackSpeedMultiplier = (params.attackSpeedMultiplier ?? 1) * CP.dying.speedMult;
     params.blockSpawnMultiplier = (params.blockSpawnMultiplier ?? 1) * CP.dying.speedMult;
   }
@@ -1269,6 +1356,13 @@ export function startBattle(exp: ExpeditionState): CombatState {
 /** 지금 이어 온 체력 비율 (GDD 107장): 옛 중간 저장에 없으면 1 */
 export function hpFractionOf(exp: Pick<ExpeditionState, 'hpFraction'>): number {
   return Math.min(1, Math.max(0, exp.hpFraction ?? 1));
+}
+
+/** 화면 체력 (GDD 3절 v6.320 '빈사 중 체력 표시 = 지금 체력 / 원래 최대 체력', C.610): fraction = 원래 최대 대비 지금(빈사 원정은 hpFraction × 상한) ·
+ *  cap = 차오를 수 있는 끝(빈사 = 상한 10%, 아니면 1). exp.hpFraction 은 그대로 빈사 최대 대비 */
+export function hpShownOf(exp: Pick<ExpeditionState, 'hpFraction' | 'care'>): { fraction: number; cap: number } {
+  const cap = exp.care?.dying ? BALANCE.provisional.nest.care.dying.hpFraction : 1;
+  return { fraction: hpFractionOf(exp) * cap, cap };
 }
 
 /** 체력 비율 회복 (GDD 107장 3번): 최대 체력 대비 amount 만큼, 가득 위로 안 감 */
@@ -1353,9 +1447,11 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
   }
   if (pending.boss) {
     // 보스 보상 (GDD 25-3): 골드·희귀 먹이 (일반 전리품 대신), 흡수 화면은 늘 열리고 보스 특성이 확정 후보. 자유 원정은 골드 × 원정 골드 배율 (GDD 37장 4번)
-    const bossGold = Math.round((exp.story ? BX.reward.gold : Math.round(BX.reward.gold * difficultyGoldMultiplier(exp.difficulty, exp.streak))) * petGoldMult(exp) * lapRewardMult(exp.lap));
+    // 미로 목적지 보스 (C.609): 판마다 늘 있어 보상을 줄인다 — 골드 × maze.bossGoldScale, 희귀 먹이는 maze.bossFoodChance 확률 (분당 보상 = 바퀴 원정 비슷하게, provisional)
+    const MZ = BALANCE.provisional.maze;
+    const bossGold = Math.round((exp.story ? BX.reward.gold : Math.round(BX.reward.gold * difficultyGoldMultiplier(exp.difficulty, exp.streak))) * petGoldMult(exp) * lapRewardMult(exp.lap) * (exp.branch ? MZ.bossGoldScale : 1));
     exp.goldLoot.push({ amount: bossGold, lap: exp.lap });
-    exp.foodLoot.push({ food: BX.reward.food as FoodId, lap: exp.lap });
+    if (!exp.branch || nextFloat(exp.lootRng) < MZ.bossFoodChance) exp.foodLoot.push({ food: BX.reward.food as FoodId, lap: exp.lap });
     exp.victoriesThisLap++;
     exp.absorbOffer = buildOffer(exp.rng, pending.enemy, exp.build, battle, mods.absorbBonus, getBoss(pending.boss).trait, 1, offerElementsOf(pending.boss, pending.enemy.element));
     markSpecialGates(exp, exp.absorbOffer, elite, true);
@@ -1365,7 +1461,8 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
   }
   // 먹이 전리품 (GDD 23-1): 일반 50% 1개, 강적 확정 1개 + 30% 1개 더. 시너지·변이·상위 타일·함정 배율은 굴림 횟수로 (GDD 25-5)
   // 모험 먹이 배율 (GDD 4-5 v6.232, C.555 — provisional expedition.foodRate): 일반·강적 확률 모두에 곱한다(강적 '확정'도 확률로). 바퀴당 개수 상한 없음
-  for (const food of rollBattleFoodMult(exp.lootRng, elite, getGround(exp.groundId).food, mods.rewardMult * mods.foodMult * (1 + sortieMods(exp.sortie).drop), mods.foodChanceBonus, foodRate())) exp.foodLoot.push({ food, lap: exp.lap }); // 출정품 드롭 (241-D 5)
+  // 튜토리얼 원정은 먹이 드롭 없음 (GDD 5-8 v6.317, C.611 — 먹이 안내 때 가방 먹이 = 첫 끼니뿐)
+  if (!exp.tutorial) for (const food of rollBattleFoodMult(exp.lootRng, elite, getGround(exp.groundId).food, mods.rewardMult * mods.foodMult * (1 + sortieMods(exp.sortie).drop), mods.foodChanceBonus, foodRate())) exp.foodLoot.push({ food, lap: exp.lap }); // 출정품 드롭 (241-D 5)
   // 골드 (C.57): 일반·강적 바탕값 × 보상·골드 배율
   const gold = Math.round((elite ? GX.elite : GX.normal) * mods.rewardMult * mods.goldMult * petGoldMult(exp));
   if (gold > 0) (exp.goldLoot ??= []).push({ amount: gold, lap: exp.lap });
@@ -1613,8 +1710,8 @@ export function finishRest(exp: ExpeditionState): void {
     exp.condition = Math.min(PX.conditionMax, exp.condition + PX.conditionMax * frac);
     // 웅덩이 체력 회복 (GDD 107장 3번 ② → 210장 1): 배부름·컨디션과 같은 비율
     healCarry(exp, frac);
-    // 갈래 지도 (C.597): 휴식 칸 = 바퀴 사이 둥지 몫 — 체력만 더 회복 (provisional branchMap.restHeal)
-    if (exp.branch) healCarry(exp, BALANCE.provisional.branchMap.restHeal);
+    // 미로 (C.597 → C.609): 휴식 칸 = 바퀴 사이 둥지 몫 — 체력만 더 회복 (provisional maze.restHeal)
+    if (exp.branch) healCarry(exp, BALANCE.provisional.maze.restHeal);
   }
   exp.restMult = 1;
   exp.restSpring = false;
@@ -1624,7 +1721,7 @@ export function finishRest(exp: ExpeditionState): void {
   for (let i = 0; i < snacks; i++) exp.foodLoot.push({ food: 'snack', lap: exp.lap });
   // 갈래 지도 (GDD 6-17 정해 둔 값): 휴식 칸 = 소모품 1번 충전 + 귀환/계속 창(귀환은 휴식 칸에서만)
   if (exp.branch) {
-    exp.branch.itemCharges = Math.min(BALANCE.provisional.branchMap.itemCharges, exp.branch.itemCharges + 1);
+    exp.branch.itemCharges = Math.min(BALANCE.provisional.maze.itemCharges, exp.branch.itemCharges + 1);
     exp.phase = 'nest-choice';
     return;
   }
@@ -1894,7 +1991,8 @@ function dropTempCell(exp: ExpeditionState, cell: number): boolean {
 /** 원정 끝 영구 타일 (GDD 121장 4 ①): 귀환으로 끝나고 마친 바퀴가 1 이상이면 확률 굴림 — 원정 2~3번에 1장 꼴. 덱에서 1장 */
 function rollPermTile(exp: ExpeditionState, reason: EndReason): void {
   if (exp.tutorial || exp.tilesLocked || reason === 'tutorial-clear' || exp.deck.length === 0) return;
-  const laps = reason === 'story-clear' ? exp.lap : exp.lapsCompleted;
+  // 미로 (C.611): 바퀴가 없어 걸은 칸 ÷ 바퀴 칸 수(12)를 간 바퀴로 친다 — 타일 얻는 곳(영구 타일 굴림)은 바퀴 모험과 같게
+  const laps = exp.branch ? Math.floor((exp.branch.visited.length - 1) / EX.loopTiles) : reason === 'story-clear' ? exp.lap : exp.lapsCompleted;
   if (laps < 1) return;
   const P = PX.permTile;
   const rng = createRng((exp.seed ^ PERM_TILE_SEED_SALT) >>> 0);
@@ -2146,6 +2244,18 @@ function goldSplit(exp: ExpeditionState): { keptGold: number; lostGold: number }
   return { keptGold: loot.reduce((a, g) => a + g.amount, 0) - lostGold, lostGold };
 }
 
+/** 런 로그 미로 기록 (GDD 6-17, C.609): 시드·밟은 칸·고른 카드(방향)·자동 여부·자동 고른 수·고른 타일·고정 던전·체크포인트에서 귀환했으면 그 칸 */
+export function mapRecordOf(exp: Pick<ExpeditionState, 'branch' | 'groundId' | 'endReason' | 'phase'>): NonNullable<RunRecord['map']> {
+  const b = exp.branch!;
+  const m = branchMapOf(exp);
+  const atCp = exp.phase === 'ended' && exp.endReason === 'returned' && m?.cells[b.at]?.kind === 'checkpoint';
+  return {
+    seed: b.seed, visited: [...b.visited], auto: b.auto, autoPicks: b.autoPicks, picked: [...b.picked], cards: [...b.cards], rooms: [...(b.rooms ?? [])],
+    ...(b.supplies ? { supplies: b.supplies } : {}),
+    ...(b.dungeon ? { dungeon: b.dungeon } : {}), ...(atCp ? { checkpoint: b.at } : {}),
+  };
+}
+
 /** 런 로그 RunRecord (GDD 9장): 바퀴 수, 귀환/패배, 획득·상실 목록 */
 export function buildRunRecord(exp: ExpeditionState): RunRecord {
   const s = summarize(exp);
@@ -2179,7 +2289,7 @@ export function buildRunRecord(exp: ExpeditionState): RunRecord {
     ...(exp.sortie?.length ? { sortie: [...exp.sortie] } : {}), // 출발 때 쓴 출정품 (GDD 241-D 5)
     ...(exp.sortieFinds?.length ? { sortieFinds: exp.sortieFinds.map((f) => f.id) } : {}),
     ...(exp.wandererMeets?.length ? { wandererMeets: exp.wandererMeets.map((m) => ({ ...m })) } : {}), // 우라하라 마주침 (GDD 5-5, C.549)
-    ...(exp.branch ? { map: { seed: exp.branch.seed, visited: [...exp.branch.visited], auto: exp.branch.auto, autoPicks: exp.branch.autoPicks, picked: [...exp.branch.picked] } } : {}), // 갈래 지도 (GDD 6-17, C.593)
+    ...(exp.branch ? { map: mapRecordOf(exp) } : {}), // 미로 (GDD 6-17, C.593 → C.609): 시드·밟은 칸·고른 카드·자동 여부·고른 타일·던전·체크포인트
   };
 }
 

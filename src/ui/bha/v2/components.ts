@@ -145,6 +145,16 @@ export function v2Gauge(kind: V2GaugeKind, pct: number, o: { thin?: boolean; gho
   return g;
 }
 export const clampPct = (n: number): number => (Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 0);
+/** 게이지 막힌 구간 (GDD 3절 v6.320 빈사 체력, C.610): cap(0~1) 위를 어둡게. 1 이상·null 이면 지운다 */
+export function setV2GaugeCap(g: HTMLElement, cap: number | null): void {
+  let c = g.querySelector<HTMLElement>('.bha-gauge__cap');
+  if (cap === null || !(cap < 1)) return c?.remove();
+  if (!c) {
+    c = node('span', 'bha-gauge__cap');
+    g.append(c);
+  }
+  c.style.setProperty('--cap', String(Math.max(0, cap)));
+}
 /** 게이지 값만 바꾼다 (제자리 갱신) */
 export function setV2Gauge(g: HTMLElement, pct: number): void {
   const p = clampPct(pct);

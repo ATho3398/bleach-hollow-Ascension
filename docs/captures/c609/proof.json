@@ -1,0 +1,109 @@
+{
+  "shots": [
+    "01-depart-tile-pick.png",
+    "02-maze-walk.png",
+    "03-junction-2cards.png",
+    "04-junction-3cards.png",
+    "05-fixed-revisit.png",
+    "06-checkpoint-window.png"
+  ],
+  "errors": [],
+  "checks": {
+    "01-seed": null,
+    "02-seed": {
+      "at": "11,2",
+      "visited": 9,
+      "cards": 0,
+      "known": 0,
+      "phase": "moving"
+    },
+    "walk": {
+      "phase": "moving",
+      "at": "11,2",
+      "steps": 8,
+      "cards": [],
+      "hud": true,
+      "seen": 4,
+      "fog": 29,
+      "title": null
+    },
+    "03-seed": {
+      "at": "13,4",
+      "visited": 5,
+      "cards": 2,
+      "known": 0,
+      "phase": "moving"
+    },
+    "j2": {
+      "phase": "moving",
+      "at": "13,4",
+      "steps": 4,
+      "cards": [
+        "up:-",
+        "right:-"
+      ],
+      "hud": false,
+      "seen": 4,
+      "fog": 42,
+      "title": "갈림길 — 2갈래"
+    },
+    "04-seed": {
+      "at": "9,3",
+      "visited": 16,
+      "cards": 3,
+      "known": 0,
+      "phase": "moving"
+    },
+    "j3": {
+      "phase": "moving",
+      "at": "9,3",
+      "steps": 15,
+      "cards": [
+        "up:피 냄새가 짙다.",
+        "right:-",
+        "left:피 냄새가 짙다.:보스쪽"
+      ],
+      "hud": false,
+      "seen": 10,
+      "fog": 35,
+      "title": "갈림길 — 3갈래"
+    },
+    "05-seed": {
+      "at": "11,1",
+      "visited": 6,
+      "cards": 2,
+      "known": 26,
+      "phase": "moving"
+    },
+    "fixed": {
+      "phase": "moving",
+      "at": "11,1",
+      "steps": 5,
+      "cards": [
+        "up:숨이 막힐 듯한 영압이 눌러온다.",
+        "left:숨이 막힐 듯한 영압이 눌러온다.:보스쪽"
+      ],
+      "hud": false,
+      "seen": 14,
+      "fog": 33,
+      "title": "갈림길 — 2갈래"
+    },
+    "06-seed": {
+      "at": "4,1",
+      "visited": 19,
+      "cards": 0,
+      "known": 0,
+      "phase": "nest-choice"
+    },
+    "checkpoint": {
+      "phase": "nest-choice",
+      "at": "4,1",
+      "steps": 18,
+      "cards": [],
+      "hud": false,
+      "seen": 0,
+      "fog": 0,
+      "title": "체크포인트 — 귀환할까?"
+    }
+  }
+}

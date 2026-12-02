@@ -114,8 +114,8 @@ describe('등급전: 무번호에서 지면 그대로 (번호가 한 칸 내려�
   it('호로·사신 문구 모두 종족 설정의 무번호 이름을 쓴다', () => {
     const h = getFaction('hollow');
     const s = getFaction('shinigami');
-    expect(rankLoseLine(h, { before: null, after: null })).toBe('패배… 무번호 그대로다.');
-    expect(rankLoseLine(s, { before: null, after: null })).toBe('패배… 무석 그대로다.');
+    expect(rankLoseLine(h, { before: null, after: null })).toBe('패배. 무번호 그대로다.');
+    expect(rankLoseLine(s, { before: null, after: null })).toBe('패배. 무석 그대로다.');
     expect(rankLoseLine(h, { before: 9, after: 10 })).toBe(h.rankLoseText);
     expect(rankStakeText(h, '에스파다 No.10', null)).toContain('지면 무번호 그대로다.');
     expect(rankStakeText(h, '에스파다 No.9', 10)).toContain('지면 한 칸 내려간다.');

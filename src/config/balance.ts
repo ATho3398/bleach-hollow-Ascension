@@ -24,7 +24,11 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 196; // C.603 (GDD 7절 v6.295 전투 시작 블록 3개 · 블록 시간줄 · 연속 사용 줄, 사용자 2026-12-01 — provisional): combat.startBlocks 3 · combat.useQueue true 신설. 블록 몸동작 배율 하한 1배(v6.167) 폐기 — 수치 그대로, 전투 시간·승률은 dev-log C.595 전후 비교 · C.603 밸런스: combat.hpClassScale { normal 1.27, elite 1 } 신설(전투 시간 GDD 7-15) · 물·불·뇌 속성 특성 +25%(물 치명 0.08 → 0.1 · 불 작열 0.08 → 0.1 · 뇌 연타 0.12 → 0.15) · 흙 되갚기 1.2 → 1.9·문턱 0.08 → 0.035 · risk.perVoidBlock 4.5 → 4.0 · evoProfile.guardByKey 신설(dev-log C.603 전후 표)
+export const BALANCE_VERSION = 200; // C.611 (GDD 6-17 v6.314 타일 소모품·특수 방 · 5-8 v6.317 튜토리얼 먹이 — provisional): maze.rooms 신설(특수 방 표 base · 가져간 타일 종류별 chance·grade) · maze.bossGoldScale 0.1 → 0.05(특수 방 보물·상인 몫이 늘어 분당 골드) · 튜토리얼 목표 '첫 튜토리얼 끝내기'·'첫 모험에서 돌아오기'·'첫 3체인' 보상 먹이 → 골드 51·34·34(data/tutorials/goals.json)
+// 이전: BALANCE_VERSION = 199; // C.610 (GDD 7절 v6.320 정정 '바라처럼 준비 → 타격 → 돌아옴' · 시작 블록 띵·띵·띵, 사용자 2026-12-02 — provisional): combat.motion.windupStretchMax 2(짧은 블록 동작의 준비 동작 최대 늘임 — 남는 시간은 타격 자세 멈춤, 엔진 타격 = 늘인 준비 동작 끝) · combat.startBlockGapSeconds 0.25(화면만 — 시작 블록이 하나씩 보이는 간격). 봇 전투·밸런스 수치 그대로(balance:check 회귀 가드 통과)
+// 이전: BALANCE_VERSION = 198; // C.609 (GDD 6-17 사각 미로 2단계 — 원정 연결·화면, 봇 측정 provisional): provisional.branchMap 삭제 → maze 로(picksMax 5·itemCharges 3·bossScale 0.6 그대로 · restHeal 0.35 → 0.5) · maze.size 9×6 → 16×10 · contentChance 0.3 → 0.35 · weights 전투 50→62·이벤트 18→12·강적 10→8·휴식 10→14·보물 12→4 · minPerPathFromCells 12 · bossGoldScale 0.1·bossFoodChance 0.3 신설(미로 목적지 보스 보상 — 판마다 늘 있음)
+// 이전: BALANCE_VERSION = 197; // C.604 (GDD 6-17 v6.311~v6.313 사각 미로 1단계 — 생성 엔진, 마스터안 provisional): provisional.maze 신설(기본 9×6 · 내용 칸 30% · 확률 전투 50·이벤트 18·강적 10·휴식 10·보물 12 · 강적/휴식 4걸음부터 · 곁길 칸 수 × 0.12·최대 7칸 · 큰 길 쏠림 0.2 · 어느 길이든 강적·휴식 ≥ 1 · 재시도 300). 게임 수치 그대로(아직 모험에 안 붙음)
+// 이전: BALANCE_VERSION = 196; // C.603 (GDD 7절 v6.295 전투 시작 블록 3개 · 블록 시간줄 · 연속 사용 줄, 사용자 2026-12-01 — provisional): combat.startBlocks 3 · combat.useQueue true 신설. 블록 몸동작 배율 하한 1배(v6.167) 폐기 — 수치 그대로, 전투 시간·승률은 dev-log C.595 전후 비교 · C.603 밸런스: combat.hpClassScale { normal 1.27, elite 1 } 신설(전투 시간 GDD 7-15) · 물·불·뇌 속성 특성 +25%(물 치명 0.08 → 0.1 · 불 작열 0.08 → 0.1 · 뇌 연타 0.12 → 0.15) · 흙 되갚기 1.2 → 1.9·문턱 0.08 → 0.035 · risk.perVoidBlock 4.5 → 4.0 · evoProfile.guardByKey 신설(dev-log C.603 전후 표)
 // 이전: BALANCE_VERSION = 195; // C.597 (GDD 6-17 갈래 지도 3단계 — 화면 연결 + 봇 측정, provisional): provisional.branchMap.bossScale 0.6(지도 보스 = 장 보스 체력·공격 ×0.6 — 그대로면 권장 ★ 갓 닿은 몸 보스 승률 0%) · restHeal 0.35(휴식 칸 체력 추가 회복 — 바퀴 사이 둥지 몫). 바퀴 원정 수치 그대로
 // 이전: BALANCE_VERSION = 194; // C.595 (GDD 9-1 v6.297 무기 부위 4개 — provisional): provisional.unlocks.weapon { tierIndex: 3 }(GDD 9-1 v6.298 무기 탭 해금 4단계) · provisional.weapon critPerLevel 0.0025(손잡이)·guardPerLevel 0.009(코등이 방어·정신력 각각) 신설 · refLevel 6 → 3(참고 줄 = 네 부위 +3) · 강화 비용식·각인 칸 단계는 부위마다 그대로
 // 이전: BALANCE_VERSION = 193; // C.593 (GDD 6-17 갈래 지도 2단계 — 모험 연결, 마스터 추천안 provisional): provisional.branchMap.stepsPerNode 3(칸 하나 = 걸음 3) · picksMax 5(출발 전 타일) · itemCharges 3(소모품 한 판 3번, 휴식 칸 +1). 지금 게임 모험은 그대로(화면 연결 전)
@@ -48,7 +52,7 @@ export const BALANCE_VERSION = 196; // C.603 (GDD 7절 v6.295 전투 시작 블�
 // 이전: BALANCE_VERSION = 175; // C.559 (GDD 13절 v6.240 튜토리얼 각본 전투의 블록 = 탄 계열, 사용자 2026-11-27): provisional.tutorialScript.blockFamily 'family-c' 신설(호로 탄·사신 귀). 수치 그대로
 // 이전: BALANCE_VERSION = 174; // C.558 (GDD 5-5 v6.239 우라하라 마주침 연출, 사용자 2026-11-27 "우라하라 알림창 없애고 …"): 마주침 확인 창 폐기 → provisional.wanderer.confirmSeconds 5 삭제. 다른 수치 그대로
 // 이전: BALANCE_VERSION = 173; // C.555 (GDD 4-5 v6.232 모험 먹이 = 확률로 바퀴당 평균 약 0.5개, 사용자 2026-11-27 정정 — provisional): C.550 expedition.foodPerLap 0.5(바퀴당 1개 상한) 삭제 → expedition.foodRate 0.15(출처별 먹이 확률 전체 배율 — 일반 적·강적 확정+30%·보물 먹이 몫·휴식 간식). 보스 확정 먹이 밖. 전투 수치 그대로
-// 이전: BALANCE_VERSION = 172; // C.552 (GDD 7절 v6.226 블록 모션 길이 = 진화 단계별, 사용자 2026-11-27 — provisional): combat.motion.blockLength default [0.8, 1.0, 1.2](체인별) → [1.2](체인 무관, 1·2단계) · byTier {'2': [1.0], '3': [0.9]} · ascended [0.8](아란칼화/참백도 구상화 뒤) 신설. 그 밖 수치 그대로
+// 이전: BALANCE_VERSION = 172; // C.552 (GDD 7절 v6.226 블록 모션 길이 = 진화 단계별, 사용자 2026-11-27 — provisional): combat.motion.blockLength default [0.8, 1.0, 1.2](체인별) → [1.2](체인 무관, 1·2단계) · byTier {'2': [1.0], '3': [0.9]} · ascended [0.8](아란칼화/만해 구상화 뒤) 신설. 그 밖 수치 그대로
 // 이전: BALANCE_VERSION = 171; // C.550 (GDD 4-5 v6.225 모험 먹이 = 바퀴당 0~1개, 사용자 2026-11-27 — provisional): provisional.expedition.foodPerLap 0.5 신설 — 한 바퀴의 모험 출처(전투·보물·휴식 타일·보스) 먹이 최대 1개, 바퀴 굴림 1회(원정 시드·바퀴) < 0.5 × 배율. food.normalDropChance·eliteExtraChance 는 원정에서 안 씀(사냥터 표 검사용으로 남김). 전투 수치 그대로
 // 이전: BALANCE_VERSION = 170; // C.549 (GDD 5-5 v6.224 우라하라 = 모험 중 마주침, 사용자 2026-11-27 — provisional): provisional.wanderer.perLap 0.001 삭제 → meetChance 0.01(칸마다)·meetChanceFromLap3 0.03·meetFromLap 3·stayMinutes 15·confirmSeconds 5. 전투 수치 그대로
 // 이전: BALANCE_VERSION = 169; // C.536 (GDD 8-7 v6.196 소로 여우불 재설계, 사용자 2026-11-24 — provisional): evoUniques t4:fire:physical hollow — 화상 문턱(여우불 5개 이상) 폐기 → 여우불 1개 이상 + 불 블록 = 화상(여우불 개수 × burn 0.03 → 0.005, 노력치 기울기 burnGrow 48 → 18), 5개 이상 + 이미 화상 = 센 화상 burnBoost(= burn × 2) 신설, 레스렉시온 burn 0.12 → 0.0075·burnBoost 0.015(옛 해방 burnGrow 덮어쓰기 삭제 — 평소 기울기 그대로, 다 키운 해방 = 다 키운 평소 ×1.5 C.527 원칙)
@@ -373,7 +377,7 @@ export const BALANCE = {
     liberation: {
       /** C.134(GDD 83장): 저장형 필살기(14-6)를 없애고 그 게이지를 해방 게이지로. 5단계 전 = 영력 해방, 이 단계(tierIndex, 4 = 5단계 아란칼/수석 대원)부터 = 레스렉시온/만해(고유 효과).
        *  수련 진입 단계(GDD 22-4)도 이 값. 22-2 의 해금 조건(수련 완료·등급 이력)은 폐기 — 1단계부터 쓸 수 있다.
-       *  C.220 (GDD 126장 3): 레스렉시온/만해는 단계가 아니라 아란칼화 / 참백도 구상화(ascension)를 깨야 열린다. 이 값(3 = 4단계)은 이제 수련·아란칼화 도전이 열리는 단계 */
+       *  C.220 (GDD 126장 3): 레스렉시온/만해는 단계가 아니라 아란칼화 / 만해 구상화(ascension)를 깨야 열린다. 이 값(3 = 4단계)은 이제 수련·아란칼화 도전이 열리는 단계 */
       minTierIndex: 3,
       /** 게이지: 블록 1개 사용당 +gaugePerBlock(C.154: 12 → 8, C.166: 8 → 2 — 게이지는 주로 받은 피해로: 블록을 안 써도 해방하고 블록 플레이가 해방을 너무 자주 쓰지 않게), 체인 2·3 이면 사용 한 번에 보너스 +4 / +10, 정화 +40(블록 데이터). 100 이면 [해방]. 해방 중에는 차지 않는다 */
       gaugeMax: 100,
@@ -648,7 +652,7 @@ export const BALANCE = {
       tough: { price: 900, maxHp: 0.08 },
       focus: { price: 900, blockCrit: 0.05 },
     } as Readonly<Record<string, { price: number; dealt?: number; taken?: number; maxHp?: number; blockCrit?: number }>>,
-    /** 아란칼화 / 참백도 구상화 (GDD 126장 3, C.220): 미니게임이 정해질 때까지 보스전으로 임시 — 상대 보스·★ (provisional) */
+    /** 아란칼화 / 만해 구상화 (GDD 126장 3, C.220): 미니게임이 정해질 때까지 보스전으로 임시 — 상대 보스·★ (provisional) */
     ascension: { bossId: 'forest-lord', difficulty: 4 },
     /** 진화체 고유 특성 7종 (GDD 20-3·v4.0, C.446 능력치 7종): 진화 순간 노력치가 가장 높은 능력치 방향. 이름은 src/data/evolution/abilities.json */
     abilities: {
@@ -1040,33 +1044,42 @@ export const BALANCE = {
       /** 점검 도구(analysis.ts, npm run balance)의 무작위 분포 샘플 */
       analysis: { samples: 6000, seed: 20261020 }, // C.136: 4000 → 6000 (막기·회복 속성 특성 삭제로 무작위 장착 표본이 바뀌어 드문 h4:fusion:fire+thunder 가 4000 표본에 안 뽑힘 — 점검 도구 표본 수)
     },
-    // ── 갈래 지도 (GDD 6-17 v6.294, 사용자 2026-12-01 "길은, 모험 진행방향에 맞게, 우에서 좌로 가도록 맵도 디자인해" — 마스터 추천안 provisional) ──
-    // 생성 규칙 기본값. 사냥터마다 grounds.json 의 branchMap 칸으로 덮어쓸 수 있다(지역 데이터 — 엔진은 사냥터 id 로 분기하지 않음)
-    branchMap: {
-      /** 층 수(보스 앞까지) · 격자 줄 수 · 출발→보스 길 수 */
-      floors: 10,
-      rows: 7,
-      paths: 6,
-      /** 한 층 칸 수 범위 (겹친 칸을 합친 뒤) */
-      perFloor: [2, 4] as [number, number],
-      /** 칸 종류 확률(%) — 고정 층 밖 */
-      weights: { battle: 45, event: 22, elite: 12, rest: 12, treasure: 9 } as Record<string, number>,
-      /** 강적·휴식이 나올 수 있는 첫 층 */
+    /** 사각 미로 (GDD 6-17 v6.311·v6.312 갈래 지도 개편 — 옛 provisional.branchMap(C.592~C.597) 대체 — 마스터안 provisional, C.604): 기본 크기(너비·높이 — 사냥터·던전 데이터가 덮어씀, 크기 제한 없음) ·
+     *  빈 길 칸이 내용 칸이 될 확률(3~4칸에 하나) · 내용 확률 · 강적·휴식은 출발에서 n걸음부터 · 곁길 시도(칸 수 × 비율)·곁길 최대 길이 · 큰 길 목적지 쏠림 ·
+     *  어느 길이든 강적·휴식 ≥ 1 · 시드 재시도 상한 */
+    maze: {
+      size: [16, 10] as readonly [number, number],
+      contentChance: 0.35,
+      weights: { battle: 62, event: 12, elite: 8, rest: 14, treasure: 4 } as Readonly<Record<'battle' | 'elite' | 'event' | 'rest' | 'treasure', number>>,
       eliteRestFrom: 4,
-      /** 고정 층: 1층 = 전투 · 5층 = 보물 · 보스 바로 앞 층(= floors) = 휴식. 키 'last' = floors */
-      fixed: { '1': 'battle', '5': 'treasure', last: 'rest' } as Record<string, string>,
-      /** 출발 → 보스 어느 길이든 전투 칸 수 범위 (검사) */
-      battlesPerPath: [2, 7] as [number, number],
-      /** 검사 실패면 시드 +1 로 다시 — 이만큼 넘게 실패하면 오류 */
-      maxAttempts: 500,
-      /** 모험 연결 (C.593): 칸 하나 = 걸음 n(진화 걸음·배고픔·시간 — 옛 바퀴 12칸 × 2~4바퀴 ≈ 지도 11칸 × 3) · 출발 전 고르는 타일 최대 · 소모품 한 판 횟수(휴식 칸 +1, 최대 같음) */
-      stepsPerNode: 3,
+      branchesPerCell: 0.12,
+      branchMaxLen: 7,
+      goalBias: 0.2,
+      minPerPath: { elite: 1, rest: 1 } as Readonly<Partial<Record<'battle' | 'elite' | 'event' | 'rest' | 'treasure', number>>>,
+      maxAttempts: 300,
+      /** 이 칸 수(너비×높이)보다 작은 던전은 '어느 길이든 강적·휴식' 규칙을 뺀다 (1×2 일렬 같은 이벤트·스토리 던전) */
+      minPerPathFromCells: 12,
+      /** 모험 연결 (C.609 2단계 — 옛 branchMap 값 이어받음): 출발 전 고르는 타일 최대 · 소모품 한 판 횟수(휴식 칸 +1, 최대 같음) ·
+       *  목적지 보스 = 장 보스 체력·공격 배율 · 휴식 칸 체력 추가 회복(바퀴 사이 둥지 몫) */
       picksMax: 5,
       itemCharges: 3,
-      /** 지도 세기 (C.597 3단계 봇 측정): 지도 보스(사냥터 장 보스) 체력·공격 배율 — 장 보스는 스토리에서 다음 단계 몸이 잡는 세기라 그대로면 권장 ★ 몸이 0% ·
-       *  휴식 칸 추가 체력 회복(최대 체력 비율, 바퀴 휴식 회복 위에 더함 — 지도엔 바퀴 사이 둥지가 없다) */
       bossScale: 0.6,
-      restHeal: 0.35,
+      restHeal: 0.5,
+      /** 목적지 보스 보상 (판마다 늘 있음 — 바퀴 원정 자유 보스는 드묾): 골드 × 이 값 · 희귀 먹이 확률 (분당 보상을 바퀴 원정과 비슷하게) */
+      bossGoldScale: 0.05,
+      bossFoodChance: 0.3,
+      /** 특수 방 (GDD 6-17 v6.314 '모험 타일 = 소모품', C.611 — provisional): 이벤트 칸 = 기본 표(타일 id → 가중치, 타일이 없어도 나옴) ·
+       *  가져간 타일은 종류마다 chance = 그 타일 바탕 id 가중치 +, grade = 그 종류 방이 나오면 상위("+") 방 (상위 타일이 있는 종류만). 표에 없는 종류(메아리 등)는 미로에 못 가져감 */
+      rooms: {
+        base: { 'prey-nest-a': 30, 'event-treasure': 8, 'env-fog': 10, 'env-training': 10, 'rest-a': 10, 'event-crossroads': 10, 'event-merchant': 8, 'event-altar': 8 } as Readonly<Record<string, number>>,
+        boostByKind: {
+          'prey-nest': { chance: 10, grade: true },
+          'elite-den': { chance: 6, grade: true },
+          environment: { chance: 10, grade: true },
+          rest: { chance: 10, grade: true },
+          event: { chance: 12, grade: false },
+        } as Readonly<Record<string, { chance: number; grade: boolean }>>,
+      },
     },
     // ── 원정 루프(P2) 임시값. 기획서 2-1·6·7장에 수치가 없는 것 ──
     expedition: {
@@ -1140,7 +1153,7 @@ export const BALANCE = {
     // C.562 (GDD 13절 v6.243): 튜토리얼 각본 블록 계열은 종족 설정 tutorial.blockFamily(호로 탄·사신 참) — 옛 C.559 공통 키 blockFamily 'family-c' 삭제
     /** 튜토리얼 원정 뒤 회복 안내 (GDD 123장 5 수정 v5.280, C.199, provisional): 빈사로 복귀 → 구급상자 → (체력 포션 단계·potionTo 는 C.223 삭제, GDD 144장 4) → 온천에서 spaTo 까지(그만큼 온천 시간을 바로 흘림, 배부름 줄어듦) → 먹이 food 1개 = 배부름·체력 가득 */
     tutorialRecover: { spaTo: 1, food: 'tutorial' as const, rewardEach: 3, cureReward: { 'med-cure': 3, 'med-iv': 3, 'med-energy': 3, 'heal-patch': 3, 'battle-potion': 2, 'heal-salve': 1 } as Record<string, number>, cureFood: { snack: 5 } as Record<string, number> }, // GDD v6.005: 시작 가방 물건 전부(소모품·싸구려 간식) = 빈사 치료 뒤 // GDD 241-B 5: 안내 먹이 = 전용 '첫 끼니'(배부름 가득), 먹인 뒤 보상 = 일반 먹이 6종 각 rewardEach 개 (GDD 245장 2: 1 → 3 — 새 게임 시작 일반 먹이 지급을 이리로 옮김). 온천 spaTo = 체력 가득까지(245장 7 — 옛 0.8)
-    /** 해금 흐름 (GDD 241-0 사용자 수정 v5.570, C.399, provisional): 진화마다 하나씩 열린다. tierIndex = 어느 트랙이든 그 단계에 닿은 적이 있으면(0 = 1단계), ascended = 해방 클리어(아란칼화/참백도 구상화), rebirths = 환생 수. 한 번 열리면 영구(슬롯 공유).
+    /** 해금 흐름 (GDD 241-0 사용자 수정 v5.570, C.399, provisional): 진화마다 하나씩 열린다. tierIndex = 어느 트랙이든 그 단계에 닿은 적이 있으면(0 = 1단계), ascended = 해방 클리어(아란칼화/만해 구상화), rebirths = 환생 수. 한 번 열리면 영구(슬롯 공유).
      *  tiles = 지형 타일(2단계 — 옛 '첫 진화' 그대로) · gear = 장비(무기·방어구·신발)·장비 상점 · battleItem = 전투 소모품 칸(2단계 — C.518 사용자 2026-11-22 "전투소모품은 2단겨 ㄱㄱ", 옛 3단계)
      *  · instinct = 본능 수련·rankBattle = 번호 쟁탈전(4단계 — 이번 생에 할 수 있나는 liberation.minTierIndex·rank.unlockTierIndex 가 따로 본다, 같은 값으로 맞춘다) · accessory = 장신구 3칸(해방 클리어) · pet = 펫·sortie = 출정품 칸(첫 환생) */
     unlocks: {
@@ -1447,6 +1460,8 @@ export const BALANCE = {
       trayCapacity: 8,
       /** 전투 시작 블록 (GDD 7절 v6.295, 사용자 2026-12-01 "전투 첫 시작하면, 블록 계산식 맞춰서 3개 주고 시작하고", C.603 — provisional): 출현표 평소 뽑기로 n개(칸 수 상한), 생성 타이머는 0부터 */
       startBlocks: 3,
+      /** 시작 블록 보이는 간격 (GDD 7절 v6.320 사용자 2026-12-02 "전투 시작하면 띵띵띵하고 블록이 생겨야지", C.610 — provisional, 화면만): 엔진은 시작에 3개를 받고, 블록 바가 이 간격(초, 전투 시간)으로 하나씩 평소 등장 연출(is-popin)로 보인다 */
+      startBlockGapSeconds: 0.25,
       /** 연속 사용 줄 세우기 (GDD 7절 v6.295 '연속 사용은 순서대로 하나씩', C.603): 블록 시간줄 중에 누른 블록은 바에 남아 줄 순서를 받고, 앞 블록 후딜레이가 끝나면 쓰인다. false = 옛 동작(누르면 바로 — 수치만 보는 옛 엔진 시험용) */
       useQueue: true,
       /** 흡수 skill 특성 하나당 블록 생성 간격(초, 특성마다 타이머 — GDD 44-1 B안, 2칸부터 blockPool.absorbedSlowdownPerSlot 만큼 늘어남). 기본 블록은 blockPool 의 별도 타이머. 바가 가득 차거나 봉인 중이면 멈춘다 (C.98 4 → 6.5: 기본 블록이 같이 나오게) */
@@ -1508,10 +1523,10 @@ export const BALANCE = {
        *  fastMax 1.5 = 최대 빨리 감기(사용자 2026-11-13). basic·block 은 화면이 없을 때(봇·시뮬)의 기본값 = 사람형 종이인형 attack 600/300ms · skill 1400/800ms(motions.json).
        *  화면은 실제 동작 데이터로 바꿔 넣는다(attackFx motionsOf). 블록 모션이 재생 중이거나 줄을 서 있으면 평타 타이머가 멈춘다 */
       /** blockLength (GDD 7절 v6.226 '같은 진화 단계 = 블록 모션 길이 통일', 사용자 2026-11-27 "모션은 체인상관없이 1.2초 고정시켜 일단. 아쥬커스 달면 1초 바스트로데 0.9 아란칼 0.8초로" — provisional, C.552):
-       *  블록 몸동작 총 길이(1배 초), 체인 무관(줄에 값 하나). 1·2단계 = default 1.2 · 3단계(tierIndex 2) 1.0 · 4단계(tierIndex 3) 0.9 · 아란칼화/참백도 구상화 뒤 ascended 0.8. 두 종족 공통.
+       *  블록 몸동작 총 길이(1배 초), 체인 무관(줄에 값 하나). 1·2단계 = default 1.2 · 3단계(tierIndex 2) 1.0 · 4단계(tierIndex 3) 0.9 · 아란칼화/만해 구상화 뒤 ascended 0.8. 두 종족 공통.
        *  옛 C.476: default [0.8, 1.0, 1.2](1/2/3체인) · byTier {}.
        *  그림은 그대로 재생 배율만 바꾸고(실제 동작 길이 ÷ 기준 길이), 타격 시각도 같은 배율 — 엔진(평타 멈춤·타격 틱)과 화면(동작·이펙트 재생)이 같은 값. 몸 그림이 없는 몸·noMotion 블록은 0 그대로 */
-      motion: { fastMax: 1.5, basic: { total: 0.6, hit: 0.3 }, block: { total: 1.4, hit: 0.8 }, blockLength: { default: [1.2], byTier: { '2': [1.0], '3': [0.9] }, ascended: [0.8] } } as { fastMax: number; basic: { total: number; hit: number }; block: { total: number; hit: number }; blockBy?: Record<string, { total: number; hit: number }>; blockLength?: { default: readonly number[]; byTier?: Record<string, readonly number[]>; ascended?: readonly number[] }; tier?: number },
+      motion: { fastMax: 1.5, basic: { total: 0.6, hit: 0.3 }, block: { total: 1.4, hit: 0.8 }, blockLength: { default: [1.2], byTier: { '2': [1.0], '3': [0.9] }, ascended: [0.8] }, windupStretchMax: 2 } as { /** 짧은 블록 동작의 준비 동작(타격 앞)을 최대 이 배까지 늘인다 — 남는 시간은 타격 자세 멈춤 (GDD 7절 v6.320 '바라처럼 준비 → 타격 → 돌아옴', C.610 provisional) */ windupStretchMax?: number; fastMax: number; basic: { total: number; hit: number }; block: { total: number; hit: number }; blockBy?: Record<string, { total: number; hit: number }>; blockLength?: { default: readonly number[]; byTier?: Record<string, readonly number[]>; ascended?: readonly number[] }; tier?: number },
     },
     /** 우라하라 (GDD 5-5, C.549 provisional — 사용자 2026-11-27 "모험하다가 한 스테이지당 1%? 확률로 우라하라 만나게 하고 … 모험 3바퀴째부턴 스테이지당 우라하라 만날 확률 높이고", 3% 값은 마스터 정함).
      *  자유 모험에서 길 한 칸에 들어설 때마다 meetChance(3바퀴째부터 meetChanceFromLap3)로 마주친다(펫 seekWanderer 배율을 곱함, 최대 1). 이미 와 있는 동안·튜토리얼·스토리는 안 굴린다.

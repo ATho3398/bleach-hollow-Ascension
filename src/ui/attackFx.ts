@@ -194,7 +194,8 @@ export function cueHitParts(cue: Pick<AttackCue, 'tier' | 'fx' | 'ult' | 'pixel'
   const chainBody = !!pplan?.body && !!anim;
   const level = ATTACK_FX[cue.tier];
   const motion = cue.fx ? familyMotion(cue.fx) : null;
-  const clipHit = chainBody ? (cue.bodyWindup ? bodyLeadMs(pplan!.body, anim) : 0) : act && anim ? anim.peek(act, { motion: cue.motion, rigMotion: cue.rigMotion })?.hitAtMs ?? null : null;
+  // 연결 동작은 blockBodyMs 가 처음부터 휘두르는 몸으로 잰다(C.610 — 휘두르기 포함) → 따로 휘두르기 몫을 더하지 않는다 (옛: 각본만 bodyLeadMs)
+  const clipHit = chainBody ? 0 : act && anim ? anim.peek(act, { motion: cue.motion, rigMotion: cue.rigMotion })?.hitAtMs ?? null : null;
   const cast = clipHit === null && motion?.move === 'cast';
   const bodyMs = clipHit !== null ? clipHit : cast ? Math.max(60, level.backMs) : level.backMs + level.lungeMs;
   const travel = cast ? motion!.travelMs : 0;
@@ -236,7 +237,8 @@ export function hitDelaysOf(o: {
   const blockBy: Record<string, number> = { ...(o.fallback.blockBy ?? {}) };
   for (const id of o.familyIds) {
     for (let stage = 1; stage <= FAMILY_STAGE_FX.length; stage++) {
-      const cue: AttackCue = { side: 'player', tier: chainTier(stage, FAMILY_STAGE_FX.length), guarded: false, instant: true, bodyWindup: o.bodyWindup };
+      // 블록은 늘 처음부터 휘두르는 몸으로 잰다 (GDD 7절 v6.320 '준비 → 타격 → 돌아옴', C.610 — 옛: 각본 전투만 bodyWindup) — 엔진 몸동작 표(blockBodyMs)와 같은 기준
+      const cue: AttackCue = { side: 'player', tier: chainTier(stage, FAMILY_STAGE_FX.length), guarded: false, instant: true, bodyWindup: true };
       applyFamilySpec(cue, id, stage, o.familyFx?.(id, stage), null);
       // 블록 피해 = 몸동작 타격 순간 (GDD 7절 v6.225, C.551 — 옛 C.512 '몸 몫 + 1배 이펙트 몫(blockFxBy)' 폐기)
       blockBy[blockHitKey(id, stage)!] = sec(cueHitParts(cue, o.player, o.slot).hitMs);
@@ -266,7 +268,8 @@ const peekStep = (anim: AnimTiming, id: string) => ('pose' in anim ? anim.peek('
 export function blockBodyMs(cue: Pick<AttackCue, 'tier' | 'fx' | 'ult' | 'pixel' | 'motion' | 'rigMotion'>, anim: AnimTiming | null, slot: PixelBodySlot): { totalMs: number; hitMs: number } | null {
   if (!anim) return null;
   const pplan = cue.pixel && hasPixelStage(cue.pixel.stage, slot) ? pixelPlan(cue.pixel.stage, slot) : null;
-  const body = pplan?.body ? bodyMotionSpec(pplan.body, pplan.body.chain.map((st) => peekStep(anim, st.id))) : null;
+  // 첫 동작은 처음부터 (GDD 7절 v6.320 '준비 → 타격 → 돌아옴', C.610): '타격 프레임부터'(조 할퀴기)도 준비 동작까지 잰다 — 블록 시간줄이 처음부터 휘두른다
+  const body = pplan?.body ? bodyMotionSpec({ ...pplan.body, bodyFromHit: false }, pplan.body.chain.map((st) => peekStep(anim, st.id))) : null;
   if (body) return body;
   const act = animActionOf(cue, (a) => anim.has(a));
   const r = act ? anim.peek(act, { motion: cue.motion, rigMotion: cue.rigMotion }) : null;
@@ -592,7 +595,7 @@ export interface AttackFxDriver {
   /** 사건을 연출로 바꿔 큐에 넣는다. 연출이 필요 없는 사건이면 false */
   react(e: CombatEvent, extra?: Pick<AttackCue, 'windup' | 'onLand' | 'hitInMs' | 'bodyWindup' | 'guardedAt' | 'startNow'>): boolean;
   /** 블록 몸동작 시작 (엔진 block-motion, GDD 7-2 절충안): 그 블록의 연결 동작을 rate 배속·앞 trim 초 잘라 재생 */
-  blockMotion(id: number, rate: number, trimSec: number): void;
+  blockMotion(id: number, rate: number, trimSec: number, /** 시작부터 몸 타격까지(초, 엔진 block-motion hit — GDD 7절 v6.320 늘인 준비 동작 끝, C.610) */ hitSec?: number, /** 타격 뒤 타격 자세 멈춤(초, C.610) */ holdSec?: number): void;
   /** 재생 중인 블록 몸동작 빨리 감기 (엔진 motion-hasten) */
   hastenMotion(id: number, rate: number): void;
   /** 배속(1~4) 바꾸기: 재생 중인 연출도 따라간다 */
@@ -947,7 +950,7 @@ export function attackFx(opts: AttackFxOptions): AttackFxDriver {
   /** 연결 동작: 차례로, 동작마다 빠르기(× 시전 속도 × 지금 배속), 끝나면 다음 동작. 종이인형은 동작 id(rigMotion), 프레임 그림은 그 동작 이름 */
   /** onFinalHit: 마지막 동작의 타격 프레임(재생기가 실제로 그 자세를 올린 순간)에 한 번 — 마무리 체인 착탄(GDD 224장 2) */
   /** motion (GDD 7-2 절충안, C.448): 엔진 줄 번호 · 빨리 감기 배율 · 첫 동작 앞에서 건너뛸 길이(ms, 1배) — 재생 중 hastenMotion 이 배율을 바꾼다 */
-  const playChain = (anim: AnimPlayer, body: NonNullable<PixelPlan['body']>, swingProbe?: { side: Side; tier: string }, fromStart = false, onFinalHit?: () => void, onFirstHit?: () => void, motion?: { id: number; boost: number; skipMs: number }): void => {
+  const playChain = (anim: AnimPlayer, body: NonNullable<PixelPlan['body']>, swingProbe?: { side: Side; tier: string }, fromStart = false, onFinalHit?: () => void, onFirstHit?: () => void, motion?: { id: number; boost: number; skipMs: number; /** 첫 동작 타격이 지금부터 이 ms 뒤에 오게 (C.610): 앞은 첫 장(준비 자세)으로 기다렸다 원래 빠르기로 휘두른다 — '타격 프레임부터'도 무시 */ hitInMs?: number; /** 첫 동작 타격 뒤 타격 자세 멈춤 ms (C.610) */ holdMs?: number }): void => {
     const isRig = 'pose' in anim;
     let i = 0;
     const cs = motion ? (chainNow = { id: motion.id, anim, stepRate: 1, boost: motion.boost }) : null;
@@ -978,7 +981,9 @@ export function attackFx(opts: AttackFxOptions): AttackFxDriver {
       const peekHit = skip > 0 ? (isRig ? anim.peek('skill', { rigMotion: st.id }) : anim.peek(st.id as AnimAction))?.hitAtMs ?? null : null;
       // 블록 모션 길이 통일 (C.476): 고른 변형을 재기 값(가장 긴 변형) 길이에 맞춘다 — 시간줄 전체 배율은 body.speed 에 이미 있다
       const fitLen = body.fit ? peekStep(anim, st.id)?.durationMs : undefined;
-      const o = { ...(peekHit !== null ? { hitInMs: Math.max(0, (fromHit ? 0 : peekHit) - skip), onEnd: next, onHit } : { fromHit, onEnd: next, onHit }), ...(fitLen ? { lengthMs: fitLen } : {}) };
+      // 블록 시간줄 (GDD 7절 v6.320 '바라처럼 준비 → 타격 → 돌아옴', C.610): 첫 동작은 처음부터 — 준비 동작(타격 앞)을 엔진 타격 순간까지 늘이고, 타격 뒤 돌아오는 동작은 원래 빠르기
+      const aimHit = first && motion?.hitInMs !== undefined ? Math.max(0, motion.hitInMs) * stepRate : null;
+      const o = { ...(aimHit !== null ? { windupMs: aimHit, ...(motion?.holdMs ? { afterHitHoldMs: motion.holdMs * stepRate } : {}), onEnd: next, onHit } : peekHit !== null ? { hitInMs: Math.max(0, (fromHit ? 0 : peekHit) - skip), onEnd: next, onHit } : { fromHit, onEnd: next, onHit }), ...(fitLen ? { lengthMs: fitLen } : {}) };
       const r = isRig ? anim.play('skill', { ...o, rigMotion: st.id }) : anim.play(st.id as AnimAction, o);
       if (!r) {
         if (first) onFirstHit?.();
@@ -1054,7 +1059,9 @@ export function attackFx(opts: AttackFxOptions): AttackFxDriver {
     if (deferred && act && !chainBody && cue.motionId !== undefined)
       pendingBodies.set(cue.motionId, { kind: 'clip', anim: from.anim!, act, motion: cue.motion, rigMotion: cue.rigMotion, ...(clipLen > 0 ? { lengthMs: clipLen } : {}), ...(opts.onSwingFrame ? { onHit: () => opts.onSwingFrame?.(cue.side, cue.tier) } : {}) });
     if (act && !chainBody && !deferred) from.anim!.setRate(rate * mr);
-    const clipRaw = act && !chainBody && !deferred ? from.anim!.play(act, { hitInMs: clipHitIn === undefined ? undefined : clipHitIn * mr, motion: cue.motion, rigMotion: cue.rigMotion, ...(clipLen > 0 ? { lengthMs: clipLen } : {}), ...(mr !== 1 ? { onEnd: () => from.anim?.setRate(rate) } : {}), ...(opts.onSwingFrame ? { onHit: () => opts.onSwingFrame?.(cue.side, cue.tier) } : {}) }) : null;
+    // 내 블록(블록 시간줄, cue.pace)은 준비 동작을 타격 순간까지 늘인다 (GDD 7절 v6.320, C.610) — 첫 장으로 서서 기다리지 않게
+    const windup = cue.pace !== undefined && cue.side === 'player' && clipHitIn !== undefined && mr === 1;
+    const clipRaw = act && !chainBody && !deferred ? from.anim!.play(act, { ...(windup ? { windupMs: clipHitIn } : { hitInMs: clipHitIn === undefined ? undefined : clipHitIn * mr }), motion: cue.motion, rigMotion: cue.rigMotion, ...(clipLen > 0 ? { lengthMs: clipLen } : {}), ...(mr !== 1 ? { onEnd: () => from.anim?.setRate(rate) } : {}), ...(opts.onSwingFrame ? { onHit: () => opts.onSwingFrame?.(cue.side, cue.tier) } : {}) }) : null;
     const clipPlay = clipRaw ? { durationMs: clipRaw.durationMs / mr, hitAtMs: clipRaw.hitAtMs / mr } : null;
     if (mode === 'flash') {
       // 돌진 없이 맞는 쪽만 번쩍인다 (애니가 있으면 타격 프레임에 맞춰, 아니면 엔진 착탄에)
@@ -1221,7 +1228,7 @@ export function attackFx(opts: AttackFxOptions): AttackFxDriver {
       queues[cue.side].push(cue);
       return true;
     },
-    blockMotion(id, motionRate, trimSec) {
+    blockMotion(id, motionRate, trimSec, hitSec, holdSec) {
       const p = pendingBodies.get(id);
       if (!p) return;
       pendingBodies.delete(id);
@@ -1233,7 +1240,8 @@ export function attackFx(opts: AttackFxOptions): AttackFxDriver {
         const pk = p.anim.peek(p.act, { motion: p.motion, rigMotion: p.rigMotion, lengthMs: p.lengthMs });
         p.anim.setRate(rate * motionRate);
         p.anim.play(p.act, {
-          ...(pk ? { hitInMs: Math.max(0, pk.hitAtMs - trimSec * 1000) } : {}),
+          // 몸 타격 = 엔진 타격 순간 (C.610): 준비 동작(타격 앞)만 늘이고 돌아오는 동작은 원래 빠르기 — 옛 C.603 은 동작 전체를 늘여 마무리가 슬로우
+          ...(hitSec !== undefined ? { windupMs: Math.max(0, hitSec * 1000), ...(holdSec ? { afterHitHoldMs: holdSec * 1000 } : {}) } : pk ? { hitInMs: Math.max(0, pk.hitAtMs - trimSec * 1000) } : {}),
           motion: p.motion, rigMotion: p.rigMotion, ...(p.lengthMs ? { lengthMs: p.lengthMs } : {}),
           ...(p.onHit ? { onHit: p.onHit } : {}),
           onEnd: () => {
@@ -1244,8 +1252,13 @@ export function attackFx(opts: AttackFxOptions): AttackFxDriver {
         });
         return;
       }
-      const { waitMs, skipMs } = bodyStartPlan(p.startAt, motionRate, trimSec * 1000);
       chainNow = { id, anim: p.anim, stepRate: 1, boost: motionRate }; // 기다리는 동안 온 빨리 감기도 받는다
+      // 엔진 타격 시각이 있으면 (C.610): 지금 바로 첫 동작을 처음부터 — 준비 동작을 그 순간까지 늘여 타격(타격 프레임부터 시작하던 조 할퀴기도 휘두르기를 보인다), 돌아오는 동작은 원래 빠르기
+      if (hitSec !== undefined) {
+        playChain(p.anim, p.body, p.probe, true, undefined, undefined, { id, boost: motionRate, skipMs: 0, hitInMs: Math.max(0, hitSec * 1000), ...(holdSec ? { holdMs: holdSec * 1000 } : {}) });
+        return;
+      }
+      const { waitMs, skipMs } = bodyStartPlan(p.startAt, motionRate, trimSec * 1000);
       const go = () => {
         if (chainNow?.id !== id) return;
         playChain(p.anim, p.body, p.probe, false, undefined, undefined, { id, boost: chainNow.boost, skipMs });
@@ -1317,8 +1330,8 @@ export function scaled(level: AttackFxLevel, unit: number): AttackFxLevel {
 
 /** 몸동작 실제 재생 배율 (GDD 7절 v6.167, C.519): cue.pace(실제 길이 ÷ 기준 길이)의 하한 1배 — 긴 동작만 빠르게 줄이고 짧은 동작은 1배(남는 시간 = 기본 대기 동작). 엔진 blockHitDelayOf 의 몸 몫 ÷ max(1, 배율)과 같은 규칙 */
 export function bodyPace(pace: number | undefined): number {
-  // 블록 시간줄 = 모션이 기준 길이를 꽉 채운다 (GDD 7절 v6.295, C.603 — 옛 v6.167 '하한 1배·남는 시간 기본 대기' 폐기): 짧은 동작은 느리게(배율 < 1)
-  return pace && pace > 0 ? pace : 1;
+  // 짧은 동작은 늘이지 않는다 (GDD 7절 v6.320 '바라처럼 준비 → 타격 → 돌아옴', C.610 — 옛 C.603 은 늘여 교·조 마무리가 슬로우): 긴 동작만 빠르게, 남는 시간은 타격 앞 준비 자세(엔진 blockMotionOf hold)
+  return pace && pace > 1 ? pace : 1;
 }
 
 /** 몸통박치기·발사 움직임 시간을 재생 배율로 (블록 모션 길이 통일, GDD 7절 v6.106, C.476): 물러남·돌진·머묾·복귀 ÷ pace. 맞음 반응(hitMs)은 그대로 */

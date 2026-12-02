@@ -9,6 +9,7 @@ import {
 import { getTile } from '../../data/tiles';
 import { BALANCE } from '../../config/balance';
 import { synergyPairs } from './variants';
+import { mazeHint, towardGoal, type MazeHintKind } from './maze';
 
 export interface AutoOptions {
   /** 이 바퀴를 마치면 귀환 */
@@ -29,16 +30,19 @@ export interface AutoOptions {
   onLapEnd?: (exp: ExpeditionState) => void;
 }
 
-/** 갈래 지도 길 고르기 규칙 (GDD 6-17 ⑥ '체력 낮으면 휴식, 여유 있으면 강적·보물'): 체력 < low → 휴식 > 이벤트 > 보물 > 전투 > 강적,
- *  체력 ≥ high → 강적 > 보물 > 이벤트 > 전투 > 휴식, 그 사이 → 보물 > 이벤트 > 전투 > 휴식 > 강적. 같은 점수면 앞(줄 위쪽) 칸 */
+/** 미로 갈림길 카드 고르기 규칙 (GDD 6-17 ⑥ '체력 낮으면 휴식, 여유 있으면 강적·보물' — 봇도 사람처럼 칸 내용 대신 카드의 기척 힌트만 본다):
+ *  체력 < low → 휴식 > 힌트 없음 > 보물 > 전투 많음 > 강적, 체력 ≥ high → 강적 > 보물 > 전투 많음 > 힌트 없음 > 휴식, 그 사이 → 보물 > 휴식 > 힌트 없음 > 전투 많음 > 강적.
+ *  같은 점수면 보스 쪽(목적지에 가까워지는 방향) 먼저, 그다음 카드 순서(위·오른쪽·아래·왼쪽) */
 export const BOT_BRANCH = { low: 0.4, high: 0.7 } as const;
 export function botBranchPick(exp: ExpeditionState, choices: readonly string[]): string {
   const m = branchMapOf(exp)!;
+  const at = exp.branch!.at;
   const hp = exp.hpFraction ?? 1;
-  const order = hp < BOT_BRANCH.low ? ['rest', 'event', 'treasure', 'battle', 'elite', 'boss']
-    : hp >= BOT_BRANCH.high ? ['elite', 'treasure', 'event', 'battle', 'rest', 'boss']
-      : ['treasure', 'event', 'battle', 'rest', 'elite', 'boss'];
-  return [...choices].sort((a, b) => order.indexOf(m.nodes[a]!.kind) - order.indexOf(m.nodes[b]!.kind))[0]!;
+  const order: (MazeHintKind | null)[] = hp < BOT_BRANCH.low ? ['rest', null, 'treasure', 'battles', 'elite']
+    : hp >= BOT_BRANCH.high ? ['elite', 'treasure', 'battles', null, 'rest']
+      : ['treasure', 'rest', null, 'battles', 'elite'];
+  const score = (id: string) => order.indexOf(mazeHint(m, at, id).kind) * 2 + (towardGoal(m, at, id) ? 0 : 1);
+  return [...choices].sort((a, b) => score(a) - score(b))[0]!;
 }
 
 const KIND_SCORE = { skill: 3, passive: 2, part: 1 } as const;
@@ -121,8 +125,8 @@ export function botEvent(exp: ExpeditionState): void {
 export function playExpedition(exp: ExpeditionState, opt: AutoOptions): ExpeditionState {
   for (let guard = 0; exp.phase !== 'ended' && guard < 10000; guard++) {
     if (exp.phase === 'moving' && exp.branch) {
-      // 갈래 지도 (GDD 6-17): 출발 전 타일 = 가진 타일 앞에서 최대 5개, 자동 모드면 엔진이 무작위로, 아니면 봇 길 고르기 규칙
-      if (exp.branch.at === null && exp.branch.picked.length === 0 && opt.place !== false) pickBranchTiles(exp, exp.deck.slice(0, BALANCE.provisional.branchMap.picksMax));
+      // 미로 (GDD 6-17): 출발 전 타일 = 가진 타일 앞에서 최대 5개, 갈림길이 아니거나 자동이면 엔진이 걷고(자동 = 무작위 카드), 갈림길이면 봇 카드 고르기 규칙
+      if (exp.branch.visited.length === 1 && exp.branch.picked.length === 0 && opt.place !== false) pickBranchTiles(exp, exp.deck.filter((id) => BALANCE.provisional.maze.rooms.boostByKind[getTile(id).kind]).slice(0, BALANCE.provisional.maze.picksMax)); // 미로에 방이 없는 타일(메아리)은 빼고
       const choices = branchChoices(exp);
       if (exp.branch.auto || choices.length === 0) {
         if (advance(exp) === null && exp.phase === 'moving') break; // 더 갈 곳이 없다(보스에게 졌는데 끝나지 않은 것 등 — 방어)
@@ -147,7 +151,7 @@ export function playExpedition(exp: ExpeditionState, opt: AutoOptions): Expediti
     } else if (exp.phase === 'rest') finishRest(exp);
     else if (exp.phase === 'event') botEvent(exp);
     else if (exp.phase === 'nest-choice' && exp.branch) {
-      // 갈래 지도 휴식 칸 창: 체력이 기준 아래면 귀환, 아니면 계속 (바퀴 기준 returnAfterLap 은 지도에서 안 씀)
+      // 미로 휴식 칸·체크포인트 창: 체력이 기준 아래면 귀환, 아니면 계속 (바퀴 기준 returnAfterLap 은 미로에서 안 씀)
       if (opt.minContinueHp !== undefined && (exp.hpFraction ?? 1) < opt.minContinueHp) chooseReturn(exp);
       else chooseContinue(exp);
     } else if (exp.phase === 'nest-choice') {

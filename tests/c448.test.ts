@@ -90,19 +90,20 @@ describe('모션 중엔 평타 없음 · 블록 줄 세우기', () => {
     expect(n).toBeGreaterThanOrEqual(1);
   });
 
-  it('연속으로 쓴 블록은 누른 순서대로 줄 (C.603, GDD 7절 v6.295 — 옛 절충안 1.5배속·앞 자르기 폐기): 첫 블록만 바로, 나머지는 바에 남아 줄 순서 → 앞 블록이 끝난 틱에 차례로 쓰인다(빨리 감기 없음)', () => {
+  it('연속으로 쓴 블록은 누른 순서대로 예약 (C.603·C.610, GDD 7절 v6.295·v6.320 — 옛 절충안 1.5배속·앞 자르기 폐기): 첫 블록만 바로, 나머지는 바에서 빠져 예약 순서 → 앞 블록이 끝난 틱에 차례로 쓰인다(빨리 감기 없음)', () => {
     const s = mk();
     s.tray.push(blk('family-a'), blk('family-b'), blk('family-c'));
     const [u1, u2, u3] = s.tray.map((b) => b.uid);
     // 같은 틱에 3개 누름 (계열이 달라 체인이 아니다): 0칸 → 바로, 다음 둘은 줄 (바 칸 번호는 앞이 빠져 0·1)
-    step(s, [{ type: 'use', cell: 0 }, { type: 'use', cell: 0 }, { type: 'use', cell: 1 }]);
+    // C.610 (GDD 7절 v6.320 예약): 누르면 바에서 바로 빠져 셋 다 0칸 — 옛 C.603 은 바에 남아 0·0·1
+    step(s, [{ type: 'use', cell: 0 }, { type: 'use', cell: 0 }, { type: 'use', cell: 0 }]);
     const evs = ev(s);
     expect(evs.filter((e) => e.kind === 'block-motion').map((m) => (m as { id: number }).id)).toEqual([1]);
     expect(evs.find((e) => e.kind === 'motion-hasten')).toBeUndefined();
     expect(evs.filter((e) => e.kind === 'swing' && e.hit.kind === 'block').length).toBe(1); // 옛: 3개 모두 누른 틱에
     expect(evs.filter((e) => e.kind === 'block-queue')).toEqual([{ kind: 'block-queue', uid: u2, order: 1 }, { kind: 'block-queue', uid: u3, order: 2 }]);
-    expect(s.useQueue).toEqual([u2, u3]);
-    expect(s.tray.map((b) => b.uid)).toEqual([u2, u3]); // 줄 선 블록은 바에 남는다
+    expect(s.useQueue?.map((r) => r.blocks.map((b) => b.uid))).toEqual([[u2], [u3]]);
+    expect(s.tray).toHaveLength(0); // 예약 블록은 바에서 바로 빠진다 (옛 C.603: 바에 남음)
     expect(blockMotionBusy(s)).toBe(true);
     expect(u1).toBeLessThan(u2!);
     const all: { tick: number; e: CombatEvent }[] = [];

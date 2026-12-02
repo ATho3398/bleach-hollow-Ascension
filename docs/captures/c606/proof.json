@@ -1,0 +1,26 @@
+{
+  "shots": [
+    "01-hollow-t4-male-room.png",
+    "02-hollow-t4-female-room.png",
+    "03-shinigami-hall-ascension-name.png"
+  ],
+  "errors": [],
+  "checks": {
+    "01-hollow-t4-male-room": {
+      "label": "시험브라사",
+      "imgs": [],
+      "rigs": [],
+      "text": false
+    },
+    "02-hollow-t4-female-room": {
+      "label": "시험브라사",
+      "imgs": [],
+      "rigs": [],
+      "text": false
+    },
+    "hall": {
+      "ascendCard": "만해 구상화참백도의 정령을 불러내 굴복시킨다.상대: 참백도의 정령",
+      "old": false
+    }
+  }
+}

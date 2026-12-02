@@ -242,6 +242,8 @@ export interface EvolutionRecord {
   deferrals?: number;
   /** C.568 (GDD 8-5 v6.254 진화 연출 취소, 형식 101): 이 진화 전에 그 단계에서 취소한 횟수. 옛 기록엔 없음(= 0) */
   cancels?: number;
+  /** C.607 (GDD 17절 v6.313 테스트 패널 '진화'): 테스트 모드에서 고른 진화체로 진화한 기록(판정 조건 무시). 진짜 게임 진화엔 없음 */
+  test?: true;
   /** C.470 (GDD 8-5 v6.096, 형식 91): 진화 뒤 외형 id (evolution.look — 모델 단위 진화체는 모델 + 색, 예 wyrmwater). 없으면 null. 옛 기록엔 없음 */
   look?: string | null;
   /** C.9 필드(조합 키): 의미가 사라져 새 기록에서는 비운다. C.9 기록에만 있다. 같이 있던 옛 안정 수치 stability 는 C.391 (형식 72) 에서 지운다 */
@@ -290,7 +292,7 @@ export interface RankChangeRecord {
 }
 
 /** 등급전 1회 기록 (GDD 21장, 세이브 형식 15): 이기든 지든 남긴다. 히든 등급·태그·해방 조건이 나중에 읽는다 */
-/** 아란칼화 / 참백도 구상화 도전 한 판 (C.220): 보스 id·★·승패·그때 진화체 */
+/** 아란칼화 / 만해 구상화 도전 한 판 (C.220): 보스 id·★·승패·그때 진화체 */
 export interface AscensionRecord {
   at: number;
   factionId: string;
@@ -376,8 +378,9 @@ export interface RunRecord {
   lapItems?: { lap: number; itemId: string; where: 'walk' | 'battle' }[];
   /** 우라하라 마주침 (GDD 5-5, C.549 — 세이브 형식 99): 이 원정에서 마주친 바퀴·칸·실제 시각. 없으면 안 마주침 */
   wandererMeets?: { lap: number; cell: number; at: number }[];
-  /** 갈래 지도 (GDD 6-17, C.593 — 일반 모험 B형): 지도 시드·지나온 칸(순서)·자동 모드였나·자동으로 고른 갈림길 수·출발 전 고른 타일 */
-  map?: { seed: number; visited: string[]; auto: boolean; autoPicks: number; picked: string[] };
+  /** 미로 (GDD 6-17 — C.593 갈래 지도 → C.609 사각 미로): 시드·밟은 칸('x,y' 순서)·자동 모드였나·자동으로 고른 갈림길 수·출발 전 고른 타일 ·
+   *  갈림길에서 고른 카드 방향(순서, 형식 108 — 옛 기록엔 없다)·고정 던전 id·체크포인트에서 귀환했으면 그 칸 · 이벤트 칸 특수 방(타일 id, C.611 — 선택) */
+  map?: { seed: number; visited: string[]; auto: boolean; autoPicks: number; picked: string[]; cards?: ('up' | 'down' | 'left' | 'right')[]; dungeon?: string; checkpoint?: string; rooms?: string[]; supplies?: number };
   /** 출발 때 쓴 출정품 id (GDD 241-D 5, 형식 74) · 이 원정에서 나온 출정품 id. 옛 기록엔 없다 */
   sortie?: string[];
   sortieFinds?: string[];
@@ -556,7 +559,7 @@ export interface RunLog {
   trainingTickets: TrainingTicketRecord[];
   /** 전투 재시작 기록 (C.365, 세이브 형식 69, GDD 222장 6) */
   battleRestarts: BattleRestartRecord[];
-  /** 아란칼화 / 참백도 구상화 도전 기록 (C.220, 세이브 형식 57, GDD 126장 3 — 지금은 보스전 임시). 옛 세이브엔 없음 */
+  /** 아란칼화 / 만해 구상화 도전 기록 (C.220, 세이브 형식 57, GDD 126장 3 — 지금은 보스전 임시). 옛 세이브엔 없음 */
   ascensions?: AscensionRecord[];
   /** 환생 기록 (C.56, 세이브 형식 20) */
   rebirths: RebirthRecord[];

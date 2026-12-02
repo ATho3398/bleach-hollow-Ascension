@@ -124,6 +124,8 @@ export interface CombatParams {
   trayCapacity: number;
   /** 전투 시작 블록 수 (GDD 7절 v6.295, C.603): 출현표 평소 뽑기로 이만큼(칸 수 상한) 받고 시작, 생성 타이머는 0부터 */
   startBlocks: number;
+  /** 시작 블록 보이는 간격(초, GDD 7절 v6.320 '시작 순간 띵·띵·띵 하나씩', C.610 — 화면만): 엔진은 시작에 한꺼번에 받고, 화면 블록 바가 이 간격으로 하나씩 평소 등장 연출로 보인다 */
+  startBlockGapSeconds?: number;
   /** 연속 사용 줄 세우기 (GDD 7절 v6.295, C.603): 블록 시간줄 중에 누른 블록은 줄을 선다. false = 누르면 바로(옛 동작) */
   useQueue: boolean;
   /** 흡수 특성 블록 생성 간격(초): 특성마다 타이머 (GDD 3-5, 44-1 B안) */
@@ -144,6 +146,9 @@ export interface CombatParams {
   hpScale: number;
   /** 내 최대 체력 배율 (C.118): 적 0.5 보다 덜 줄인다(0.7) — 강공격 한 방의 체력 대비 변동이 커지는 것을 눌러 강적·원정 패배율을 C.115 수준으로 유지 */
   playerHpScale: number;
+  /** 화면 체력 최대치 배율 (GDD 3절 v6.320 '빈사 중 체력 표시 = 지금 / 원래 최대', 화면만): 빈사는 엔진 최대 체력을 상한(10%)으로 줄이므로 화면은 최대 × 이 값(= 1 ÷ 상한)을
+   *  원래 최대로 보이고, 그 위는 막힌 구간. 엔진 계산(회복·비율 판정)은 그대로. 없으면 1 */
+  playerHpShown?: number;
   /** 적 기본 공격 피해 배율 (C.306, GDD 193장 1): 적 등급(class)별로 기본 공격 한 대에 곱한다 — 체력 배율로 짧아진 전투의 피해 총량 보정. 강공격·반격·졸개는 그대로(105장 수정 5 '강공격 = 최대 체력 약 20%'). 표에 없는 등급은 1 */
   attackScale: Record<string, number>;
   /** 적 등급별 체력 배율 (GDD 7-15 전투 시간 목표 — 전투 시작 블록 3개 보정). 없으면 1 */
@@ -529,13 +534,15 @@ export interface MotionParams {
   block: MotionSpec;
   blockBy?: Record<string, MotionSpec>;
   /** 블록 모션 기준 길이 (GDD 7절 v6.106 '같은 진화 단계 = 블록 모션 길이 통일', C.476 → v6.226 진화 단계별, C.552): 줄 = [1체인, 2체인, 3체인] 초(값이 하나면 체인 무관).
-   *  ascended(아란칼화/참백도 구상화를 깬 몸) → byTier[진화 단계(tierIndex)] → default 순으로 고른다.
+   *  ascended(아란칼화/만해 구상화를 깬 몸) → byTier[진화 단계(tierIndex)] → default 순으로 고른다.
    *  있으면 블록 몸동작(위 표의 실제 동작 길이)을 이 길이로 늘이거나 줄인다 — 타격 시각은 같은 배율. 없으면 실제 동작 길이 그대로(옛 동작) */
   blockLength?: { default: readonly number[]; byTier?: Readonly<Record<string, readonly number[]>>; ascended?: readonly number[] };
   /** 이 몸의 진화 단계 (blockLength.byTier 키 — applyEvolutionToParams 가 넣는다) */
   tier?: number;
-  /** 이 몸이 아란칼화/참백도 구상화를 깼다 (blockLength.ascended — applyEvolutionToParams 가 넣는다, C.552) */
+  /** 이 몸이 아란칼화/만해 구상화를 깼다 (blockLength.ascended — applyEvolutionToParams 가 넣는다, C.552) */
   ascended?: boolean;
+  /** 짧은 블록 동작의 준비 동작(타격 앞) 최대 늘임 배 (GDD 7절 v6.320, C.610): 남는 시간은 타격 자세 멈춤. 없으면 2 */
+  windupStretchMax?: number;
 }
 
 /** 블록 모션 기준 길이(초) (GDD 7절 v6.226, C.552): 아란칼화/구상화 뒤 → 진화 단계 키 → default, 체인 1~3(넘으면 마지막 값 — 값 하나면 체인 무관). 표가 없으면 null */
@@ -557,14 +564,21 @@ function chainOfKey(key: string | null): number {
 /** 기준 길이에 맞춘 블록 몸동작 (GDD 7절 v6.106, C.476): total = 기준 길이, rate = 실제 길이 ÷ 기준 길이(배율), hit = 실제 타격 시각 ÷ max(1, 배율).
  *  몸동작은 느리게 재생하지 않는다(배율 하한 1배, GDD 7절 v6.167, C.519): 기준보다 짧은 동작은 1배 그대로(타격 = 원래 시각), 남는 시간은 화면이 기본 대기 동작으로 채운다 — 줄 길이는 그대로 기준 길이.
  *  몸동작이 없으면(실제 길이 0 — 그림 없는 몸) null = 줄에 안 섬. 기준 길이 표가 없으면 실제 길이 그대로(rate 1) */
-export function blockMotionOf(p: Pick<CombatParams, 'motion'>, key: string | null, chain = chainOfKey(key)): (MotionSpec & { rate: number }) | null {
+export function blockMotionOf(p: Pick<CombatParams, 'motion'>, key: string | null, chain = chainOfKey(key)): (MotionSpec & { rate: number; /** 짧은 동작의 타격 뒤 멈춤(초, C.610) */ hold?: number; /** 짧은 동작의 준비 동작에 더한 시간(초, C.610) */ extra?: number }) | null {
   const n = motionSpecOf(p, key);
   if (!n || !(n.total > 0)) return null;
   const target = blockMotionTarget(p.motion, chain);
   if (target === null) return { total: n.total, hit: n.hit, rate: 1 };
   const k = n.total / target;
-  // 블록 시간줄 = 선딜레이 → 타격 → 후딜레이, 모션이 꽉 채운다 (GDD 7절 v6.295, C.603 — 옛 v6.167 '배율 하한 1배·남는 시간 기본 대기' 폐기): 짧은 동작은 느리게, 긴 동작은 빠르게 — 타격 = 그림 타격 비율 × 기준 길이
-  return { total: target, hit: Math.min(target, Math.max(0, n.hit) / k), rate: k };
+  // 긴 동작은 빠르게 (GDD 7절 v6.106·v6.295): 타격 = 그림 타격 비율 × 기준 길이
+  if (k >= 1) return { total: target, hit: Math.min(target, Math.max(0, n.hit) / k), rate: k };
+  // 짧은 동작 = 바라처럼 '준비 → 타격 → 돌아옴' (GDD 7절 v6.320 정정, C.610 — 옛 C.603 '모션 전체를 느리게 늘임'은 교·조의 마무리가 슬로우):
+  // 남는 시간(기준 길이 − 동작 길이)을 먼저 준비 동작(타격 앞)에 — 최대 windupStretchMax 배까지 — 나머지는 타격 자세 멈춤(이펙트가 보이는 동안). 돌아오는 동작은 원래 빠르기.
+  // 타격 = 늘인 준비 동작 끝 · hold = 타격 뒤 멈춤(초)
+  const spare = target - n.total;
+  const h = Math.max(0, n.hit);
+  const windupExtra = Math.min(spare, h * Math.max(0, (p.motion?.windupStretchMax ?? 2) - 1));
+  return { total: target, hit: Math.min(target, h + windupExtra), rate: 1, hold: spare - windupExtra, extra: windupExtra };
 }
 
 /** 간격에 맞춘 몸동작 (GDD 7-2 '빠른 간격의 모션'): rate 재생 배율 · trim 앞에서 자른 길이(1배 초) · length 실제 재생 길이(초) · hitIn 시작부터 타격까지(초) */
@@ -606,10 +620,12 @@ export function hitDelayTicks(p: Pick<CombatParams, 'tickSeconds'>, seconds: num
  *  블록 피해 = 몸동작 타격 순간에 바로 (GDD 7절 v6.225, 사용자 2026-11-27 "스킬은 쓰면 그냥 모션에 맞춰서 딜 들어가게 하자", C.551):
  *  지연 = 몸 몫 ÷ max(1, 배율)만 — 이펙트·투사체 도착 시각을 기다리지 않는다(옛 C.512 '+ 1배 이펙트 몫' 폐기). 이펙트는 화면에서 1배로 보이기만 */
 export function blockHitDelayOf(p: Pick<CombatParams, 'hitDelay' | 'motion'>, key: string | null, chain = chainOfKey(key)): number {
-  const d = (key ? p.hitDelay.blockBy?.[key] : undefined) ?? p.hitDelay.block;
   const m = blockMotionOf(p, key, chain);
-  if (!m || !(m.rate > 0)) return d;
-  return d / m.rate; // 몸 몫 ÷ 배율 — 짧은 동작도 기준 길이에 맞춰 늘어난 타격 프레임에 (GDD 7절 v6.295, C.603 — 옛 max(1, 배율))
+  // 블록 피해 = 몸 타격 순간 (GDD 7절 v6.225·v6.320, C.610 — 옛 C.603 '타격 지연 표 ÷ 배율(늘임 포함)')
+  const d = (key ? p.hitDelay.blockBy?.[key] : undefined) ?? p.hitDelay.block;
+  if (!m || !(m.rate > 0) || blockMotionTarget(p.motion, chain) === null) return d; // 기준 길이가 없으면 타격 지연 표 그대로(옛 동작)
+  // 긴 동작 = ÷ 배율 · 짧은 동작 = 원래 타격 + 준비 동작에 더한 시간 (= 몸동작 표 타격과 같은 값 — 타격 지연 표도 처음부터 휘두르는 몸으로 잰다)
+  return d / Math.max(1, m.rate) + (m.extra ?? 0);
 }
 
 /** 블록 공격 타격 지연 키: 계열 공격 = `계열:단계(1~3)`, 콤보 'combo', 해방 블록 'liberation', 그 밖(계열 없는 기본 블록) null */
@@ -846,7 +862,7 @@ export type CombatEvent =
   | { kind: 'block'; block: Block['kind']; traitId: string | null; family: string | null; element: string | null; matchup: Matchup; role: SkillRole | null; chain: number; damage: number; weak: boolean; heal: number; guardSeconds: number; bonus: ChainBonusKind | null; crit?: boolean; elem?: ElemHit; landed?: boolean; noDamage?: boolean; kitName?: string; kitFx?: string; kitCounter?: boolean; kitFinisher?: boolean; kitCharge?: number; motionId?: number }
   /** 블록 몸동작 시작 (GDD 7-2 '블록 연속 사용 = 절충안'·'모션과 이펙트는 따로 계산', C.448): id = 그 블록 사건의 motionId. 누른 순서대로 줄을 서서 앞 모션이 끝나면 시작.
    *  rate 재생 배율 · trim 앞에서 자른 길이(1배 초). 이펙트·피해는 블록을 쓴 순간의 시간줄 그대로(이 사건과 무관) */
-  | { kind: 'block-motion'; id: number; rate: number; trim: number }
+  | { kind: 'block-motion'; id: number; rate: number; trim: number; /** 시작부터 몸 타격까지(초) — 짧은 동작은 늘인 준비 동작 끝 (GDD 7절 v6.320, C.610). 화면이 몸 타격을 여기에 맞춘다 */ hit?: number; /** 타격 뒤 타격 자세 멈춤(초, C.610) */ hold?: number }
   /** 재생 중인 블록 몸동작 뒤에 블록이 줄을 섰다: 남은 부분을 rate 배속으로 (GDD 7-2 절충안) */
   | { kind: 'motion-hasten'; id: number; rate: number }
   /** 블록이 줄에 섰다 (GDD 7절 v6.295, C.603): 그 블록 uid · 줄 순서(1부터) — 앞 블록 시간줄이 끝나면 차례대로 쓰인다 */
@@ -1067,8 +1083,11 @@ export interface CombatState {
   pendingHits?: PendingHit[];
   /** 블록 몸동작 줄 (GDD 7-2, C.448): 재생 중(끝 틱·배율) + 기다리는 것(누른 틱·키). 재생 중이거나 기다리는 게 있으면 평타 타이머가 멈춘다. 옛 상태(없음) = 빈 줄 */
   motion?: { cur: { id: number; endTick: number; rate: number } | null; queue: { id: number; key: string | null; chain: number; pressTick: number }[]; seq: number };
-  /** 줄 선 블록 (GDD 7절 v6.295 '연속 사용은 순서대로 하나씩', C.603): 블록 uid, 누른 순서. 앞 블록 시간줄이 끝나면 맨 앞을 쓴다 */
-  useQueue?: number[];
+  /** 예약 (GDD 7절 v6.320 '블록은 누르는 즉시 바에서 사라지고 엔진이 순서대로 기억', C.610 — 옛 C.603 '바에 남겨 두고 줄 순서 숫자' 대체):
+   *  누른 순서대로 그 사용이 쓸 블록 묶음(체인 그대로)을 바에서 빼 둔다. 앞 블록 몸동작이 끝난 틱에 맨 앞 묶음을 쓴다 */
+  useQueue?: { blocks: Block[] }[];
+  /** 예약 묶음을 쓰는 동안만: 체인 묶음 크기 = 예약한 블록 수 (C.610) */
+  useChain?: number;
   /** 보스전이면 페이즈·기믹 상태 (GDD 25-3), 일반 전투는 없음 */
   boss?: BossState;
   /** 받아들여진 입력 기록 (같은 시드로 다시 돌리면 같은 결과) */
@@ -2059,7 +2078,7 @@ function startBlockMotion(s: CombatState, item: { id: number; key: string | null
   const m = s.motion!;
   const spec = blockMotionOf(p, item.key, item.chain) ?? { total: 0, hit: 0 };
   m.cur = { id: item.id, endTick: now + Math.max(1, Math.ceil(spec.total / p.tickSeconds - 1e-6)), rate: 1 };
-  emit(s, { kind: 'block-motion', id: item.id, rate: 1, trim: 0 });
+  emit(s, { kind: 'block-motion', id: item.id, rate: 1, trim: 0, hit: spec.hit, ...('hold' in spec && spec.hold ? { hold: spec.hold } : {}) });
 }
 
 /** 블록을 썼다: 몸동작 줄에 세운다 (GDD 7-2 절충안). 줄이 비었으면 바로 시작, 아니면 기다리고 — 재생 중인 모션은 남은 부분을 최대 배속으로. 각본 전투·motion 없는 params 는 안 함 */
@@ -2089,11 +2108,36 @@ function advanceBlockMotion(s: CombatState): void {
   const q = s.useQueue;
   while (q && q.length > 0 && !m.cur && m.queue.length === 0 && s.status === 'playing') {
     if (halted(s)) break; // 막기·경직 중엔 기다렸다가 풀리면
-    const uid = q.shift()!;
-    const i = s.tray.findIndex((b) => b.uid === uid);
-    if (i < 0 || blockSealed(s.tray[i])) continue; // 앞 블록 체인에 같이 쓰였거나 사라짐 — 다음 차례
-    useWithMotion(s, i);
+    useReserved(s, q.shift()!);
   }
+}
+
+/** 예약 묶음을 쓴다 (C.610): 바 맨 앞에 잠깐 넣고 그 묶음 크기만큼 체인으로 쓴다 — 블록 사용 규칙(특수 블록·체인·진화체 능력)은 바에서 누를 때와 같다.
+ *  못 쓰면(있을 수 없음) 넣은 블록을 도로 뺀다 */
+function useReserved(s: CombatState, r: { blocks: Block[] }): void {
+  if (r.blocks.length === 0) return;
+  s.tray.unshift(...r.blocks);
+  s.useChain = r.blocks.length;
+  const ok = useWithMotion(s, 0);
+  delete s.useChain;
+  if (!ok) {
+    const uids = new Set(r.blocks.map((b) => b.uid));
+    s.tray = s.tray.filter((b) => !uids.has(b.uid));
+  }
+}
+
+/** 이 칸을 쓰면 같이 쓰이는 칸들 (C.610 예약이 바에서 미리 빼 둘 묶음): 스킬 블록 = 체인 묶음(전용 블록은 그 단계 상한·단독), 그 밖 = 그 칸 하나. useBlock 의 묶음과 같은 규칙 */
+function useGroupOf(s: CombatState, cell: number): number[] {
+  const p = s.params;
+  const b = s.tray[cell];
+  if (!b || b.kind !== 'skill' || evoSpecialOf(p, b.traitId)) return [cell];
+  const kb = kitBlockOf(p, b.traitId);
+  if (kb) {
+    const st = stanceOf(s);
+    if (kb.solo || (st && kb.id === st.block)) return [cell];
+    return chainGroup(s.tray, cell, Math.min(maxChain(p), kb.tiers.length));
+  }
+  return chainGroup(s.tray, cell, chainCapOf(s));
 }
 
 /** 블록 몸동작이 재생 중이거나 기다리는가 (GDD 7-2 '모션 중엔 평타 없음' — 모션 시간만, 이펙트 무관). 줄 선 블록(useQueue)도 기다리는 것 (C.603) */
@@ -2109,10 +2153,6 @@ function blockHasMotion(s: CombatState, b: Block): boolean {
   return blockMotionOf(p, null, 1) !== null || Object.keys(p.motion.blockBy ?? {}).some((k) => blockMotionOf(p, k) !== null);
 }
 
-/** 줄 선 블록 차례 (GDD 7절 v6.295 '블록 바에 줄 순서 숫자', C.603): uid → 1부터. 줄에 없으면 0 */
-export function blockQueueOrder(s: Pick<CombatState, 'useQueue'>, uid: number): number {
-  return (s.useQueue?.indexOf(uid) ?? -1) + 1;
-}
 
 /** 블록 사용 + 몸동작 줄 (C.448): 이번 사용의 블록 사건(공허 제외)에 id 를 달고 몸동작을 시작한다 */
 function useWithMotion(s: CombatState, cell: number): boolean {
@@ -2736,7 +2776,7 @@ function useBlock(s: CombatState, index: number): boolean {
   const kb = b.kind === 'skill' ? kitBlockOf(p, b.traitId) : undefined;
   if (kb) return useKitBlock(s, index, kb);
   // 스킬 블록: 함께 발동하는 칸들이 모두 소모된다. 체인 단계 = 함께 쓰인 블록 수
-  const group = chainGroup(s.tray, index, chainCapOf(s));
+  const group = chainGroup(s.tray, index, s.useChain ?? chainCapOf(s)); // 예약 묶음은 예약한 크기 그대로 (C.610)
   const chain = group.length;
   const usedEcho = group.some((i) => s.tray[i]?.echo);
   // 굳은 묶음 (C.514 만리장): 쓰기 전에 그 묶음이 굳었는지 본다
@@ -2808,7 +2848,7 @@ function useKitBlock(s: CombatState, index: number, kb: CombatKitBlock): boolean
       return releaseDraw(s);
     }
   }
-  const group = kb.solo ? [index] : chainGroup(s.tray, index, Math.min(maxChain(p), kb.tiers.length));
+  const group = kb.solo ? [index] : chainGroup(s.tray, index, s.useChain ?? Math.min(maxChain(p), kb.tiers.length)); // 예약 묶음은 예약한 크기 (C.610)
   const chain = group.length;
   s.tray.splice(group[0]!, chain);
   const id = KIT_TRAIT_PREFIX + kb.id;
@@ -2993,10 +3033,14 @@ export function applyInput(s: CombatState, input: CombatInput): boolean {
     const b = cell >= 0 && inTray(s.tray, cell) ? s.tray[cell] : undefined;
     if (!b || blockSealed(b)) ok = false;
     else if (s.params.useQueue && blockHasMotion(s, b) && blockMotionBusy(s)) {
-      // 연속 사용 = 누른 순서대로 줄 (GDD 7절 v6.295, C.603): 앞 블록 후딜레이까지 끝나야 이 블록이 시작(선딜레이부터) — 블록은 바에 남고 줄 순서 숫자가 붙는다
-      if (halted(s) || (s.useQueue ?? []).includes(b.uid)) ok = false;
+      // 예약 (GDD 7절 v6.320, C.610): 누른 순간 그 사용이 쓸 블록 묶음(체인)을 바에서 빼서 순서대로 기억 — 빈 칸엔 바로 다른 블록이 생길 수 있다.
+      // 앞 블록 후딜레이까지 끝나야 이 묶음이 시작(선딜레이부터). 옛 C.603: 바에 남겨 두고 줄 순서 숫자
+      if (halted(s)) ok = false;
       else {
-        (s.useQueue ??= []).push(b.uid);
+        const group = useGroupOf(s, cell);
+        const blocks = s.tray.slice(group[0]!, group[0]! + group.length);
+        s.tray.splice(group[0]!, group.length);
+        (s.useQueue ??= []).push({ blocks });
         emit(s, { kind: 'block-queue', uid: b.uid, order: s.useQueue.length });
         ok = true;
       }

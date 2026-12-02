@@ -111,16 +111,18 @@ async function boot(page, url, map = false) {
       const deck = ['prey-nest-a', 'prey-nest-a', 'elite-den-a', 'rest-a', 'env-fog'];
       const exp = E.createExpedition({ factionId: 'hollow', seed: 4242, runId: 1, hunger: 20, condition: 90, deck, build: s.build, evolution: s.evolution, difficulty: 1, branch: { auto: false } });
       E.pickBranchTiles(exp, ['rest-a']);
-      for (let k = 0; k < 3; k++) {
-        E.enterBranchNode(exp, E.branchChoices(exp)[0]);
-        for (let g2 = 0; g2 < 8 && exp.phase !== 'moving'; g2++) {
-          if (exp.phase === 'battle') { const b = E.startBattle(exp); b.enemy.hp = 0; b.status = 'won'; E.finishBattle(exp, b); }
-          else if (exp.phase === 'absorb') E.chooseRelease(exp);
-          else if (exp.phase === 'rest') E.finishRest(exp);
-          else if (exp.phase === 'nest-choice') E.chooseContinue(exp);
-          else if (exp.phase === 'event') { if (!E.resolveEvent(exp, 0).ok) E.resolveEvent(exp, null); }
-        }
+      // 첫 갈림길까지 걷는다 (C.609 사각 미로 — 갈림길이 아니면 엔진이 걷고, 갈림길에서 카드 창)
+      for (let k = 0; k < 400 && exp.phase !== 'ended'; k++) {
+        if (exp.phase === 'moving') {
+          if (E.branchChoices(exp).length >= 2) break;
+          E.advance(exp);
+        } else if (exp.phase === 'battle') { const b = E.startBattle(exp); b.enemy.hp = 0; b.status = 'won'; E.finishBattle(exp, b); }
+        else if (exp.phase === 'absorb') E.chooseRelease(exp);
+        else if (exp.phase === 'rest') E.finishRest(exp);
+        else if (exp.phase === 'nest-choice') E.chooseContinue(exp);
+        else if (exp.phase === 'event') { if (!E.resolveEvent(exp, 0).ok) E.resolveEvent(exp, null); }
       }
+      exp.hpFraction = 0.8;
       exp.risk = 10;
       exp.breakthrough = null;
       exp.events = [];
@@ -186,7 +188,7 @@ const SCENES = [
     await page.waitForTimeout(2500);
   }],
   ['갈래 지도', async (page, url) => {
-    // 일반 모험 = 갈래 지도(GDD 6-17, C.597) — 수동 모드 중간(3층)에서 고르기를 기다리는 지도 창 (C.601)
+    // 일반 모험 = 사각 미로(GDD 6-17, C.609) — 수동 모드 첫 갈림길의 카드 창 (C.601 → C.609)
     await boot(page, url, true);
     await page.locator('[data-branch-sheet]').waitFor({ timeout: 15000 });
     await page.waitForTimeout(600);

@@ -65,11 +65,20 @@ describe('엔진: 몸동작 줄·평타 멈춤·타격 틱이 기준 길이', ()
       const m = blockMotionOf(p, `family-a:${c}`, c)!;
       expect(m.total).toBeCloseTo(LEN[c - 1]!, 9);
       const nat = p.motion.blockBy![`family-a:${c}`]!;
-      expect(m.rate).toBeCloseTo(nat.total / LEN[c - 1]!, 9);
-      // C.603 (GDD 7절 v6.295 블록 시간줄 = 모션이 꽉 채움): 느린 몸도 늘린다 — 타격 비율 그대로, 지연 ÷ 배율 (C.476 처음 기대값으로 돌아옴. C.519 하한 1배 폐기)
-      expect(m.hit).toBeCloseTo(nat.hit / m.rate, 9);
-      expect(m.hit / m.total).toBeCloseTo(nat.hit / nat.total, 9); // 타격 비율 그대로
-      expect(blockHitDelayOf(p, `family-a:${c}`, c)).toBeCloseTo(p.hitDelay.blockBy![`family-a:${c}`]! / m.rate, 9);
+      const k = nat.total / LEN[c - 1]!;
+      // C.610 (GDD 7절 v6.320 '바라처럼 준비 → 타격 → 돌아옴'): 긴 몸 = 배율로 줄임(타격 비율 그대로) · 짧은 몸 = 1배, 준비 동작만 최대 2배로 늘이고 나머지는 타격 멈춤.
+      // 옛 C.603: 짧은 몸도 배율 k 로 늘임(타격 = 원래 ÷ k)
+      if (k >= 1) {
+        expect(m.rate).toBeCloseTo(k, 9);
+        expect(m.hit).toBeCloseTo(nat.hit / m.rate, 9);
+        expect(blockHitDelayOf(p, `family-a:${c}`, c)).toBeCloseTo(p.hitDelay.blockBy![`family-a:${c}`]! / m.rate, 9);
+      } else {
+        expect(m.rate).toBe(1);
+        const extra = Math.min(LEN[c - 1]! - nat.total, nat.hit);
+        expect(m.hit).toBeCloseTo(nat.hit + extra, 9);
+        expect(m.hold).toBeCloseTo(LEN[c - 1]! - nat.total - extra, 9);
+        expect(blockHitDelayOf(p, `family-a:${c}`, c)).toBeCloseTo(p.hitDelay.blockBy![`family-a:${c}`]! + extra, 9);
+      }
     }
   });
   it('1/2/3체인을 쓰면 그만큼(8/10/12틱) 평타 타이머가 멈춘다 — 화면 없는 기본값(1.4초 동작)도 기준 길이로', () => {
@@ -130,7 +139,8 @@ describe('화면: 실제 종이인형 재생 길이 (진짜 재생기로 측정)
         for (const c of [1, 2, 3]) {
           const r = measureBlockMs(bodyRig(look, fac, rng), fam, c, true);
           expect(r.ms).toBeLessThanOrEqual(LEN[c - 1]! * 1000 + 6);
-          expect(r.ms).toBeGreaterThanOrEqual(LEN[c - 1]! * 1000 - (r.kind === 'chain' ? 60 : 6));
+          // C.610: 돌아오는 동작은 고른 변형의 원래 빠르기 — 변형 길이 차이만큼 짧을 수 있다(재기 = 가장 긴 변형)
+          expect(r.ms).toBeGreaterThanOrEqual(LEN[c - 1]! * 1000 - 60);
         }
       }
       // 엔진 몸동작 표도 같은 몸 데이터로 같은 길이

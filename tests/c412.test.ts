@@ -51,7 +51,7 @@ describe('243장 1 붕옥 등장 = 스토리 전부 클리어', () => {
     const raw = JSON.parse(JSON.stringify(s)) as SaveData & { meta: { format: number } };
     raw.meta.format = 77;
     delete (raw.hogyoku as Partial<SaveData['hogyoku']>).appearedAt;
-    expect(SAVE_FORMAT_VERSION).toBe(107); // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(108); // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(typeof SAVE_MIGRATIONS[77]).toBe('function');
     const m = migrateSave(raw)!;
     expect(m.hogyoku.tabOpen).toBe(true);
@@ -79,12 +79,11 @@ describe('243장 2 상점 해금 판정', () => {
     s.shared.tradeCoins = 99999;
     const row = (id: string) => goldRows(s, H).find((r) => r.id === id)!;
     expect(row('battle-haste')).toMatchObject({ canBuy: false, lock: '길리안이 되면 전투 소모품이 열린다' }); // C.518: 전투 소모품 해금 3단계 → 2단계
-    expect(row('deck-slot').canBuy).toBe(false);
+    expect(goldRows(s, H).find((r) => r.id === 'deck-slot')).toBeUndefined(); // C.611: 타일 배치 칸 판매 중지 (옛 canBuy false → 타일 해금 뒤 true)
     expect(row('heal-patch').canBuy).toBe(true);
     s.shared.unlocks.battleItem = 0;
     s.shared.unlocks.tiles = 0;
     expect(row('battle-haste').canBuy).toBe(true);
-    expect(row('deck-slot').canBuy).toBe(true);
   });
 });
 
