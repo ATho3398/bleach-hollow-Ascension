@@ -31,17 +31,17 @@ export function slotTitle(sum: Extract<SlotSummary, { state: 'ok' }>, f: Faction
   return n > 0 ? `${grade} +${f?.rebirth.name ?? '환생'} ${n}회` : grade;
 }
 
-/** 슬롯 한 줄의 글: 제목(slotTitle) / "비어 있음" / "손상됨" 과 마지막 플레이 시각 */
-export function slotLine(sum: SlotSummary, factions: readonly FactionConfig[]): { main: string; sub: string } {
+/** 슬롯 한 줄의 글: 제목 / "비어 있음" / "손상됨" 과 마지막 플레이 시각.
+ *  제목 (GDD 16-1 v6.348, C.627): 지은 이름이 있으면 큰 글자 = 이름, form = 작게 '단계(칭호) 이름 · 종족'(방 이름표와 같은 꼴). 이름 없는 옛 세이브·초월자 = slotTitle 그대로 */
+export function slotLine(sum: SlotSummary, factions: readonly FactionConfig[]): { main: string; sub: string; form?: string } {
   if (sum.state === 'empty') return { main: '비어 있음', sub: '' };
   if (sum.state === 'incompatible') return { main: sum.reason === 'old' ? '이전 버전 세이브' : '더 새로운 버전 세이브', sub: '이어서 할 수 없다 · 내보내거나 새로 시작' };
   if (sum.state === 'broken') return sum.recoverable ? { main: '손상된 세이브', sub: '열면 슬롯 백업으로 복구한다' } : { main: '읽을 수 없는 세이브', sub: '손상되었거나 알 수 없는 형식' };
   const f = factions.find((x) => x.id === sum.factionId);
   const at = sum.playedAt !== null ? formatPlayedAt(sum.playedAt) : '시각 기록 없음';
-  return {
-    main: slotTitle(sum, f),
-    sub: `마지막 플레이 ${at}${sum.inExpedition ? ' · 모험 중' : ''}`,
-  };
+  const sub = `마지막 플레이 ${at}${sum.inExpedition ? ' · 모험 중' : ''}`;
+  if (sum.name && !sum.ownTitle) return { main: sum.name, form: `${slotTitle(sum, f)} · ${f?.name ?? sum.factionId}`, sub };
+  return { main: slotTitle(sum, f), sub };
 }
 
 /** 슬롯 목록 (표시용 한 칸). 행을 눌러 고르게 하려면 onPick 을 준다. disabled 가 true 인 슬롯은 누를 수 없다 */
@@ -60,7 +60,9 @@ export function slotRows(
     }
     row.dataset.slot = String(sum.slot);
     const body = el('span', 'bha-slot__body');
-    body.append(el('span', 'bha-slot__main', t.main));
+    const main = el('span', 'bha-slot__main', t.main);
+    if (t.form) main.append(' ', el('small', 'bha-slot__form', t.form)); // 작게 단계 이름 · 종족 (C.627)
+    body.append(main);
     body.append(el('span', 'bha-slot__sub', t.sub || '\u00a0')); // 빈 슬롯도 둘째 줄 자리 유지 — 슬롯을 지우면 칸이 줄어 아래 칸이 움직였다 (C.182 UI 검수)
     const fac = sum.state === 'ok' ? factions.find((x) => x.id === sum.factionId) : undefined;
     const mark = fac ? logoMark(fac, 'bha-logo--sm') : null;
