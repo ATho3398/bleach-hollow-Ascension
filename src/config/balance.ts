@@ -24,7 +24,10 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 208; // C.639 (GDD 7-12·25-9 v6.366 숫자 표시 꾸밈, 사용자 2026-12-03 "나머지 3개는 스킨 상점에 넣어. 영옥으로 살 수 있게"): 영옥 꾸밈 가격 cosmeticPrices.num 6 신설(가격 지정 없음 — fx·cut 과 같은 값, 임시)
+export const BALANCE_VERSION = 211; // C.642 (GDD 6-8 v6.369 ★5 '다 키운 몸' 기준 = 노력치 실제 상한 3200 + 블록 강화 최대, 마스터AU — provisional): peakRefStat 164.9 → 554.6(evCaps 총 상한) · difficulty.peak 일반 체력 ×1.45 → ×1.05·공격 ×0.8 → ×0.2 · 강적 ×1.45 → ×1.1·×0.85 → ×0.2
+// 이전: BALANCE_VERSION = 210; // C.641 (GDD 8-7 v6.368 진화체 능력 3차 ② 사신 8종, provisional): evoUniques forms 에 사신 운중뢰(t4:thunder:special)·칠보단혼사(t4:poison:special)·이소(h4:fusion:water+earth)·벽력화륜(h4:fusion:fire+thunder, 섞인 체인 −30%·블록 생성 −30%)·한매(h4:restraint)·환혼(h4:awakened)·정심(h4:stable, 명경 = 해방 고유 효과 값)·만화경(h4:complete) 수치. 그 밖 수치 그대로
+// 이전: BALANCE_VERSION = 209; // C.640 (GDD 6-8 v6.367 일반 모험 맨 위 ★5 '다 키운 몸', 사용자 2026-12-03 "다키운거 기준으로도 이제 평소 전투만큼 걸리는 맵 구현해." — provisional): difficulty.peak 신설(일반·보스 체력 ×1.45·공격 ×0.8 · 강적 ×1.45·×0.85 · 가드 처치 초 비 0.75~1.25·승률 하한 90/60/50%) · hpCarry.enemyAttackMult ★5 1.65(옛 5단계 시절 값) → 1.55(★4 와 같음)
+// 이전: BALANCE_VERSION = 208; // C.639 (GDD 7-12·25-9 v6.366 숫자 표시 꾸밈, 사용자 2026-12-03 "나머지 3개는 스킨 상점에 넣어. 영옥으로 살 수 있게"): 영옥 꾸밈 가격 cosmeticPrices.num 6 신설(가격 지정 없음 — fx·cut 과 같은 값, 임시)
 // 이전: BALANCE_VERSION = 207; // C.638 (GDD 8-7 v6.365 진화체 능력 3차 ① 공통, 사용자 2026-12-03 — provisional): 불 공통 화상 스택 FIRE_BURN { burnAdd 1 · burnPct 0.02 · burnMax 10 · burnGrow 0 } 신설·SHARED_BURN 삭제 — 소로 foxBurn 1·foxBoost 2·burnPct 0.01·burnGrow 3(해방 0.015) · 루시에르나가 burnPerGlow 2(옛 3초) · 석양홍·브라사 burnPerChain 1 · 천일야장도 bladeBurn 1(만해 2)·bladePower 0.1 → 0.09, 옛 burn·burnSeconds·burnPct 버프 값 삭제
 // 이전: BALANCE_VERSION = 206; // C.636 (GDD 7-4 v6.360 치명·회피 판정 = PRD — 평균 같음, provisional): PRD 분포로 3단계 흙 일반 시간당 클리어 −10.7% → 3단계만 되갚기 1.9 → 2.08(thornsReturnTier3)·문턱 1.5% → 1% · 진화체 모양 마르티요 노력치 이득 기준 10% → 9%
 // 이전: BALANCE_VERSION = 205; // C.625 (GDD 8-5 v6.329 'AI 재량' 3차, 마스터AT 12-02 '측정 정의 = 실제로 그 진화체를 고른 사람이 하는 투자' — provisional): 진화체 모양 측정 — 노력치만 칸 블록 = 표준 빌드 2개(evoProfile.invest.evSkills) · 몰기 스탯 = 능력 데이터(공속 간격 능력만 공속) · 수치: 무랄라 방어막 기울기 6 → 3 · 니에블라 치명 5 → 3(해방 2 → 1.5) · 루시에르나가 불빛 3 → 2(다 키운 해방 0.96 → 0.7) · 소로 화상 18 → 10 · 브라사 열기 30 → 20
@@ -537,6 +540,15 @@ export const BALANCE = {
       eliteEase: { 1: { hp: 0.7, attack: 0.7 }, 2: { hp: 0.9, attack: 0.9 }, 3: { hp: 1.15, attack: 1.15 } } as Record<number, { hp: number; attack: number }>,
       /** 연속 클리어 (GDD 32-1 10번): 같은 ★ 자유 원정을 귀환(클리어)할 때마다 다음 원정 적 체력·공격 +enemyPerClear(최대 maxClears 연속), 지거나 ★를 바꾸면 0 */
       streak: { enemyPerClear: 0.05, maxClears: 10, foodPerClear: 0.05, goldPerClear: 0.02, goldMaxBonus: 0.2 },
+      /** '다 키운 몸' ★ (GDD 6-8 v6.367 → v6.369, C.640 → C.642 — 사용자 2026-12-03 "다키운거 기준으로도 이제 평소 전투만큼 걸리는 맵 구현해.", provisional): 일반 모험 전용 맨 위 ★(★ 단계 수 + 1).
+       *  기준 플레이어(C.642, 마스터AU) = 게임에서 끝까지 키운 4단계: 노력치 실제 총 상한 3200(공격·공속·지능 능력치 상한 + 남은 몫 체력 — 분석 세션 실측 35몸 최선) + 블록 강화 최대 = 측정 '최대치' 칸.
+       *  기준 능력치 = 마지막 단계 기준 능력치 + 노력치 실제 총 상한 ÷ 능력치 수(peakRefStat 554.6) — 체력·공격은 그 위에 hpGrowth·attackGrowth 식 그대로.
+       *  normal(일반·보스)·elite = 그 위에 곱하는 보정. 공격이 작은 것은 기준 능력치를 적 공격·방어에 고르게 싣기 때문(최대치 몸은 방어·정신에 노력치가 없어 ×1 이면 강적 강공격 한 방에 진다)
+       *  C.640 (472 '둘 다' 기준, 옛): 일반 ×1.45·×0.8, 강적 ×1.45·×0.85 */
+      /*  C.642 조정 3회(npm run balance -- --only=peak, 최대치 몸 타입별 중앙값 처치 초 ÷ ★4 무투자 처치 초): 보정 ×1 = 승률 ~50%(해방 전 몸이 강적·보스에 거의 다 짐)·11~13초
+       *  → ① 체력 일반 ×1.5·강적 ×1.6, 공격 ×0.15 → 처치 비 1.14~1.45 → ② 체력 ×1.15·×1.2 → 0.99~1.24(보스 승률 100%) → ③ 체력 ×1.05·×1.1, 공격 ×0.2 = 0.92~1.15·승률 92~100% (확정)
+       *  guard: 가드(balance:check 'peak', 4단계라 후반 보류 경고) — 처치 초 비 timeRatio 안 · 승률 하한 winMin(GDD 7-16 목표 하한) */
+      peak: { normal: { hp: 1.05, attack: 0.2 }, elite: { hp: 1.1, attack: 0.2 }, guard: { timeRatio: [0.75, 1.25] as [number, number], winMin: { n: 0.9, e: 0.6, b: 0.5 } as Record<string, number> } },
     },
     /** 도전의 탑 (GDD 36장, C.85): 한 층 = 전투 한 판. 층 n 의 ★ = ⌈n ÷ bandSize⌉, 같은 구간 안에서 층마다 적 체력·공격 +perFloorInBand(구간 첫 층 +0%),
      *  마지막 층은 finalFloorBonus 를 더 곱한다. 보통 층 = 일반 적, eliteEvery 배수 = 강적, bossEvery 배수 = 보스(bossFloors, 없는 보스 id 는 fallbackBoss).
@@ -952,9 +964,36 @@ export const BALANCE = {
         /** 호로 토르멘타 (C.515 → C.517 사용자 11-21 "필드 한 5초로 할까" / "아니 강화지 강화필드,,", provisional): 2체인 바로 뒤 3체인 → 자기장 필드 fieldSeconds 초(1개, 다시 채우면 시간만 새로) — dotEvery 초마다 적 최대 체력 × fieldDot · 적 공속 −slow.
          *  2체인 streak 번 연달아(사이 다른 블록 없음) → 강화 stormSeconds 초(보통 필드를 대신, 다시 채우면 시간만 새로 — × stormDot · 마법방어 −magicCut · 공속 −slow). 레스렉시온 = 보통·강화 7초·마법방어 −25%.
          *  옛 C.515 = 필드 2초(스택마다 따로)·필드 3개 동시 → 강화 3초(stormAt 3), 레스렉시온 3초·5초 */
-        't4:thunder:special': { hollow: { fieldSeconds: 5, fieldDot: 0.004, slow: 0.2, streak: 2, stormSeconds: 5, stormDot: 0.008, magicCut: 0.15, dotEvery: 1, dotGrow: 15, release: { fieldSeconds: 7, stormSeconds: 7, magicCut: 0.25 } } },
+        't4:thunder:special': {
+          hollow: { fieldSeconds: 5, fieldDot: 0.004, slow: 0.2, streak: 2, stormSeconds: 5, stormDot: 0.008, magicCut: 0.15, dotEvery: 1, dotGrow: 15, release: { fieldSeconds: 7, stormSeconds: 7, magicCut: 0.25 } },
+          /** 사신 운중뢰 (C.641, GDD 8-7 v6.368 — 사용자 12-03 "1체인 쓰고 1초 내로 2체인 쓸 때, 2체인 쓰고 1.7초내로 3체인", provisional): 1체인 → gap1 초 안(앞 블록 모션 끝부터) 2체인 → gap2 초 안 3체인 = 「벽력 낙뢰」 그 3체인 피해 × boltMult(× (1 + boltGrow × 노력치)) 뇌. 만해 = 창 1.5·2.5초·×1.6 */
+          shinigami: { gap1: 1.0, gap2: 1.7, boltMult: 1.2, boltGrow: 0.5, release: { gap1: 1.5, gap2: 2.5, boltMult: 1.6 } },
+        },
         /** 호로 비보라 (C.515): 3체인 → 다음 블록 1개 독. 블록 → 체인 수만큼 독 스택, need 에 닿으면 적에게 독 venomSeconds 초(dotEvery 초마다 적 최대 체력 × venomDot, 다시 걸리면 시간 새로) 후 0. 레스렉시온 = 4스택·15초 */
-        't4:poison:special': { hollow: { need: 6, venomSeconds: 10, venomDot: 0.005, venomGrow: 10, dotEvery: 1, release: { need: 4, venomSeconds: 15 } } },
+        't4:poison:special': {
+          hollow: { need: 6, venomSeconds: 10, venomDot: 0.005, venomGrow: 10, dotEvery: 1, release: { need: 4, venomSeconds: 15 } },
+          /** 사신 칠보단혼사 (C.641, 기획A 12-03 provisional): 독 블록 → 칠보 +체인 수(최대 chilboMax), 칠보 need 이상 → need 소모·특수 블록 「단혼」(바에 1개). 단혼 = 블록 1단계 × danPower 독 + hondokSeconds 초 혼독(적 독 지속 피해 +hondok × (1 + hondokGrow × 노력치)). 만해 = 혼독 5초·+100% */
+          shinigami: { need: 7, chilboMax: 14, danPower: 1, hondok: 0.8, hondokSeconds: 3, hondokGrow: 0.5, release: { hondokSeconds: 5, hondok: 1 } },
+        },
+        /** 사신 이소 (C.641 히든 융합 물흙, 사용자 12-03 "흙블록 쓰면 방어막+흙 스택, 물블록 쓰면 체인당 흙 스택 1이 진흙스택 1로 … 진흙 달리면 적 공격속도 느려지고 내 남은 방어막 비례만큼 평타 추가뎀" — 방어막 = 사용자 직접 안(설계 규칙 ③ 예외), provisional):
+         *  흙 블록 → 방어막 s1/s2/s3(shieldSeconds 초, 합 상한 shieldCap) + 흙 스택 +체인 수 · 물 블록 → 체인 수만큼 흙 → 진흙 · 진흙 1당 적 공격 속도 −mudSlow · 진흙 있으면 평타마다 남은 방어막 × mudHit 흙 피해 + 흙 공통 방어막 파열(혼합 ×1) */
+        'h4:fusion:water+earth': { shinigami: { s1: 0.03, s2: 0.06, s3: 0.1, shieldSeconds: 8, shieldCap: 0.3, earthMax: 10, mudMax: 10, mudSlow: 0.03, mudHit: 0.05, mudGrow: 1, ...EARTH_QUAKE, quakeMult: 1 } },
+        /** 사신 벽력화륜 (C.641 히든 융합 불뇌, 사용자 12-03 "불3=남은 화상 다 털고 강화데미지 / 불2뇌1=화상 n 스택 / 불1뇌2=알아서 / 뇌3=평타에 강화로 지능 비례 추가뎀" — 마스터AU 결정 ③ 방어 무시 = 화상 스택 식, provisional):
+         *  불·뇌 섞인 체인(chainMix — 섞인 체인 피해 mixCut: 섞이면 3체인이 흔해져 그 몫만 +30%p, 측정 C.641) · 불3 = 화상 전부 소모, 1당 그 블록 +perBurn · 불2뇌1 = 화상 +burnPlus · 불1뇌2 = 화상 +holdBurn(그 블록이 1 을 바로 써 순증 +1)·다음 평타 holdHits 번 화상 유지 · 뇌3 = 다음 평타 boltHits 번 블록 1단계 × boltPower 뇌 */
+        'h4:fusion:fire+thunder': { shinigami: { ...FIRE_BURN, mixCut: -0.3, mixSpawn: -0.3, perBurn: 0.1, burnPlus: 3, holdBurn: 2, holdHits: 3, boltHits: 3, boltPower: 0.4 } },
+        /** 사신 한매 (C.641 히든 절제형, 사용자 12-03 "전용 스택" → 매화 · 평타 없음 — 마스터AU 결정 ④ 평타 몫 = 블록 생성 속도 +spawn·블록 피해 +power, provisional):
+         *  1·2체인 피해 weakNeg·매화 +체인 수(최대 plumMax) · 3체인 = 매화 전부 소모, 1당 +perPlum × (1 + plumGrow × 블록 투자) */
+        'h4:restraint': { shinigami: { spawn: 0.25, power: 0.15, weakNeg: -0.3, plumMax: 12, perPlum: 0.12, plumGrow: 0.5 } },
+        /** 사신 환혼 (C.641 히든 각성형, 사용자 12-03 "특이 효과 없이 뎀 존나 쎄게" · "각성형 두 캐릭터가 존나 쎄야댐. 다른 히든형보다" — provisional):
+         *  일반 공격·블록 피해 +power × (1 + powerGrow × 노력치·블록 투자율 중 큰 쪽) — 평타 쪽으로 키우면 노력, 블록 쪽이면 블록(GDD 8-7 노멀 히든) */
+        'h4:awakened': { shinigami: { power: 0.25, powerGrow: 0.8 } },
+        /** 사신 정심 (C.641 히든 안정형, 사용자 12-03 "해방 없고, 3체인 연달아쓰면 n초간 해방효과 부여 (해방은 아님)" — provisional):
+         *  3체인 두 번마다(기획A 임시 '1초 안에 연달아'는 4단계 블록 모션 1.2초보다 짧고 사이 블록이 끊어 거의 안 켜져 — 마스터 provisional) = calmSeconds 초 '명경'(× (1 + calmGrow × 노력치)) — 해방(레스렉시온/만해) 고유 효과 값 복사: 공속 +calmAspd(= liberation.uniqueAttackSpeed 1.3 − 1)·
+         *  블록 생성 +calmSpawn(= spawnSpeed 1.8 × uniqueChainSpeed 1.3 − 1)·주는 피해 +calmDealt(= uniqueStatMultiplier 1.1 − 1, 전 능력치 ×1.1 의 피해 몫) — tests/c639 가 liberation 값과 같은지 본다 */
+        'h4:stable': { shinigami: { calmEvery: 2, calmSeconds: 12, calmGrow: 0.5, calmAspd: 0.3, calmSpawn: 1.34, calmDealt: 0.1 } },
+        /** 사신 만화경 (C.641 히든 4속성형, 사용자 12-03 "1번으로 가자 … 평타n회당 추가블록 … 기본 블록 데미지가 좀 낮아야겠지" — provisional):
+         *  물·불·흙·뇌 블록 → 그 빛깔 켜짐(안 꺼짐), 1개당 주는 피해 +perLight · 4개 다 켜진 뒤 첫 블록 위력 +fullBonus(×2) 뒤 모두 꺼짐 · 평타 every 번마다 블록 1 · 블록 피해 baseCut */
+        'h4:complete': { shinigami: { perLight: 0.05, fullBonus: 1, every: 6, baseCut: -0.15 } },
         /** 사신 흑귀(히든 폭주형): 호로화 게이지 1당 주는 피해 +perRisk. 만해 = 특수 블록 '흑귀'가 허 블록 흡수, 1개당 허 블록 피해 × perVoid */
         'h4:frenzy': { shinigami: { perRisk: 0.0027, perVoid: 1 } },
         /** 사신 추성(히든 사냥꾼): 펫 칸 +petSlots(그 칸 펫 피해 × pet2Power), 평타마다 표식 +1(최대 maxMarks, 다 차면 다음 공격에 0), 표식당 펫 공격력 +perMark. 만해 = 표식당 내 치명 피해 +critPerMark·최대 12 */
@@ -1129,7 +1168,7 @@ export const BALANCE = {
       /** 원정 체력 이어 가기 (GDD 107장·119장 1): 이기면 최대 체력 × winHeal(10%). 휴식 칸(웅덩이) 체력 회복은 C.355 (GDD 210장 1) 부터 restRecover(배부름·컨디션과 같은 비율, 옛 restHeal 35% 삭제).
        *  enemyAttackMult = 원정 적 공격 배율(★별, 없으면 default — provisional, C.193): 회복값을 C.177 의 +35%·+50% 에서 기획값으로 되돌린 만큼 원정 안 적 공격만 낮춘다(원정 안 보스는 C.195 부터 제외, 탑·등급전·연습·첫 원정 튜토리얼은 그대로).
        *  ★1 은 새 몸(타일 0장 = 웅덩이 없음, 4바퀴 빈 길 전투만)이 승리 회복 10% 로만 버텨야 해 더 낮다. 조정: 일률 0.6 → 새 몸 ★1 패배 52%·권장 ★2~5 31·44·34·16% / ★1 0.4·그 밖 0.55 → 0%·28·39·21·11%(타일 변수 패배 +8.6%p > 8%p) / 그 밖 0.5(권장 ★2~5 18·30·17·8%, 타일 변수 그대로 — ★1 봇 기준) / ★1 0.45 → 타일 변수 +14.1%p / ★1 0.35 → +4.2%p·새 몸 ★1 0% / 보스 자유 원정 +8.3%p > 8%p → 원정 안 보스에도 같은 배율(+0.8%p) */
-      hpCarry: { winHeal: 0.1, enemyAttackMult: { default: 1.3, 1: 1.05, 4: 1.55, 5: 1.65 } as Record<string, number>, hitPacing: { 1: 4 } as Record<string, number> }, // C.212 (GDD 134장 5 바퀴 곡선): ★1 0.425 → 1.05·그 밖 0.5 → 1.3·★4 0.55 → 1.55·★5 0.65 → 1.65 — 1단계 ★1 1바퀴 완주(체력 약 0.65)·2바퀴 약 46%·3바퀴 0%, 권장 ★ 2바퀴 약 50%, 진화 한 단계 위 몸은 같은 ★ 에서 +1~3바퀴 // C.198 (GDD 123장 1): ★1 0.35 → 0.425 + 기본 공격 묶음 hitPacing ×4(간격 1.5 → 6초·한 대 약 0.8 → 3, 초당 피해 같음) — 1단계 새 몸 ★1 끝까지 4바퀴 패배 19% → 40%(약 60% 버팀) // C.195 (GDD 121장 8): ★4 0.5 → 0.55·★5 0.5 → 0.65 — 사냥 힐 바퀴별 축소·이어하기 적 +12%/바퀴에서 '한 단계 아래 ★ 강적 승률 ≤ 권장 − 10%p' 가드(3단계 ★4 84%·4단계 ★5 90% 로 걸림)
+      hpCarry: { winHeal: 0.1, enemyAttackMult: { default: 1.3, 1: 1.05, 4: 1.55, 5: 1.55 } as Record<string, number>, hitPacing: { 1: 4 } as Record<string, number> }, // C.212 (GDD 134장 5 바퀴 곡선): ★1 0.425 → 1.05·그 밖 0.5 → 1.3·★4 0.55 → 1.55·★5 0.65 → 1.65 — 1단계 ★1 1바퀴 완주(체력 약 0.65)·2바퀴 약 46%·3바퀴 0%, 권장 ★ 2바퀴 약 50%, 진화 한 단계 위 몸은 같은 ★ 에서 +1~3바퀴 // C.198 (GDD 123장 1): ★1 0.35 → 0.425 + 기본 공격 묶음 hitPacing ×4(간격 1.5 → 6초·한 대 약 0.8 → 3, 초당 피해 같음) — 1단계 새 몸 ★1 끝까지 4바퀴 패배 19% → 40%(약 60% 버팀) // C.195 (GDD 121장 8): ★4 0.5 → 0.55·★5 0.5 → 0.65 — 사냥 힐 바퀴별 축소·이어하기 적 +12%/바퀴에서 '한 단계 아래 ★ 강적 승률 ≤ 권장 − 10%p' 가드(3단계 ★4 84%·4단계 ★5 90% 로 걸림)
       /** 사냥 힐 (GDD 121장 6, C.195 provisional — 119장 1 의 승리 10% 고정을 대체): 승리 회복 = 바퀴 n 의 값(index n − 1), 표 끝을 넘으면 마지막 값(0) */
       winHealByLap: [0.1, 0.06, 0.03, 0],
       /** 영구 타일 (GDD 121장 4 ①, C.195 provisional): 원정을 귀환으로 끝낼 때(마친 바퀴 1 이상) chance + perExtraLap × (마친 바퀴 − 1) 확률(상한 max)로 1장 — 원정 2~3번에 1장 꼴.

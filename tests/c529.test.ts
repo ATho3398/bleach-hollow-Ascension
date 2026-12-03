@@ -87,7 +87,7 @@ describe('C.529 치명 상한 70%', () => {
     expect(on.sort()).toEqual([...WATER6, 't4:blood:physical/shinigami'].sort());
     for (const k of WATER6) { const [id, f] = k.split('/') as [string, string]; expect(forms[id]?.[f]?.ability?.critBreak).toBe(true); }
     expect(forms['t4:blood:physical']?.shinigami?.ability?.critBreak).toEqual({ when: 'release' });
-    expect(forms['h4:fusion:water+earth']).toBeUndefined(); // 물+흙 융합(판타노·이소)은 고유 능력 없음
+    expect(forms['h4:fusion:water+earth']?.shinigami?.ability?.critBreak).toBeUndefined(); // C.641 이소 고유 능력(흙·진흙)은 치명과 무관 — 돌파 없음 (옛 기대: 물+흙 융합은 고유 능력 없음)
     expect(validateEvoUniques()).toEqual([]);
   });
   it('실제 데이터: 라나(호로)·노도(사신) 다 키우면 평타 치명 70% 넘음, 니에블라·연우 블록 치명도 넘음', () => {

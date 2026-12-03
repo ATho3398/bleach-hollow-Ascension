@@ -17,9 +17,9 @@ const F = BALANCE.provisional.evoUniques.forms as Record<string, Record<string, 
 const soro = () => evoProfileTargets().find((t) => t.formId === 't4:fire:physical' && t.factionId === 'hollow')!;
 
 describe('요구 스탯 데이터 (balanceProfiles.json investFocus)', () => {
-  it('고유 능력이 있고 목표가 있는 몸 35칸 모두 요구 스탯이 있고, 능력 없는 몸은 없다 · 데이터 검사 통과', () => {
+  it('고유 능력이 있고 목표가 있는 몸 43칸(C.641 — 옛 기대 35) 모두 요구 스탯이 있고, 능력 없는 몸은 없다 · 데이터 검사 통과', () => {
     const ts = evoProfileTargets().filter((t) => t.goal);
-    expect(ts.filter((t) => t.hasAbility && t.goal!.investFocus)).toHaveLength(35);
+    expect(ts.filter((t) => t.hasAbility && t.goal!.investFocus)).toHaveLength(43);
     expect(ts.filter((t) => !t.hasAbility && t.goal!.investFocus)).toHaveLength(0);
     for (const t of ts) if (t.goal!.investFocus) expect(STAT_IDS).toContain(t.goal!.investFocus);
     expect(validateBalanceProfiles()).toEqual([]);

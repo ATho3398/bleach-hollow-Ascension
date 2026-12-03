@@ -1653,7 +1653,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     }
     // 묶음 (GDD 19-2): 같은 계열 덩어리를 앞에서부터 최대 체인 개씩 나눈 발동 묶음 + 덩어리 안 묶음 경계 표시
     const capTop = capNow();
-    const link = evoChainLinkOf(s.params); // 섞인 체인 (C.639 벽력화륜)
+    const link = evoChainLinkOf(s.params); // 섞인 체인 (C.638 벽력화륜)
     const groups = chainGroupsOf(s.tray, capTop, link);
     const specs = runSpecs(groups, (i) => s.tray[i]?.kind === 'skill', capTop);
     const cuts = groupCuts(runsOf(s.tray, link), groups).filter((i) => s.tray[i]?.kind === 'skill');

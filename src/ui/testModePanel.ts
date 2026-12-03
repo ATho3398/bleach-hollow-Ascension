@@ -15,7 +15,7 @@ import { baseStatsOf, capTierOf, currentStats, elementDamageOf, evCaps, evCapsOf
 import { ELEMENT_DAMAGE_IDS } from '../engine/combat';
 import { pickList, type PickList, type PickOption } from './bha/pickList';
 import { elementDamageAbbr, elementDamagePct } from './bha/element';
-import { MAX_DIFFICULTY, recommendedDifficulty } from '../engine/difficulty';
+import { MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, recommendedDifficulty } from '../engine/difficulty';
 import type { FactionConfig } from '../engine/faction';
 import {
   advanceTestTime, createTestItem, testAddHogyokuMaterials, TEST_HOGYOKU_MATERIAL_STEP, testGrantTranscendent, testTrackIds, testTranscendents, testEvolveMode, testEvolveTo, testItemIds, testSkins, testUnwearAll, testWearCosmetic, testWearSkin,
@@ -341,7 +341,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       label: f.kind === 'boss' ? bossName(f.id, fid) : enemyDexName(f.def, fid), // 도감 표기 (GDD 6-7 v6.210)
       group: f.kind === 'boss' ? '보스' : f.def.class === 'elite' ? '강적' : '일반',
     })), prev?.foeId ?? foes[0]?.id ?? '', '상대');
-    const starSel = select(Array.from({ length: MAX_DIFFICULTY }, (_, i) => ({ value: String(i + 1), label: `★${i + 1}` })), String(prev?.star ?? recommendedDifficulty(save.evolution.tierIndex)), '난이도');
+    const starSel = select(Array.from({ length: MAX_EXPEDITION_DIFFICULTY }, (_, i) => ({ value: String(i + 1), label: `★${i + 1}` })), String(prev?.star ?? recommendedDifficulty(save.evolution.tierIndex)), '난이도');
     const streak = numInput(prev?.streak ?? 0, 0, BALANCE.provisional.difficulty.streak.maxClears, '연속 클리어');
     const floorSel = select([{ value: '', label: '탑 아님' }, ...Array.from({ length: TOWER_FLOORS }, (_, i) => ({ value: String(i + 1), label: `${i + 1}층` }))], prev?.floor ? String(prev.floor) : '', '탑 층');
     const go = button({ label: '전투 들어가기', icon: 'i-attack', variant: 'primary', onClick: () => {

@@ -28,12 +28,13 @@ import { trackCostSum } from '../src/engine/transcend';
 const TRANSCENDENTS_COUNT = TRANSCENDENTS.length;
 import { bossSetupOf } from '../src/engine/expedition';
 import { compareTimes, timeBandIssues, timeCmpLine } from './lib/elementTimes';
+import { maxEvAllocation, measurePeak, PEAK_CATEGORIES, PEAK_CATEGORY_NAMES, PEAK_CONTENTS, PEAK_SEEDS } from './lib/peakDifficulty';
 import { EVO_BAL_KNOWN, EVO_BAL_NOTE, EVO_BAL_RULE, EVO_BAL_SEEDS, evoBalKey, evoBalTargets, evoContribution, judgeEvoBal, measureEvoBal, type EvoBalRow } from './lib/evoUniqueBalance';
 import { createTowerCombat, towerFloor } from '../src/engine/tower';
 import { bossRushEnemy, bossRushEntries, createSpecialCombat, DAILY_DUNGEONS, dailyEnemies, dayStartOf, hpFractionAfter, raidEntries } from '../src/engine/specialDungeon';
 import { applyBossWall, applyFoeLeaning, LEANING_STAT, raidLeaning } from '../src/engine/foeLeaning';
 import { cloneEvolution, evCapsOf } from '../src/engine/evolution';
-import { applyDifficultyToParams, difficultyEnemyScale, enemyAtDifficulty, recommendedDifficulty, MAX_DIFFICULTY } from '../src/engine/difficulty';
+import { applyDifficultyToParams, difficultyEnemyScale, enemyAtDifficulty, recommendedDifficulty, MAX_DIFFICULTY, PEAK_DIFFICULTY } from '../src/engine/difficulty';
 import { spawn } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
@@ -53,7 +54,7 @@ const HUMAN_CONTINUE_HP = 0.5;
 //    진화 봇 세이브(campaign)가 필요한 구간은 자식마다 캠페인을 다시 만든다(약 60초, 중복 허용). seconds = 로컬 직렬 측정(배분용 추정치) ──
 const SECTIONS: { name: string; seconds: number }[] = [
   { name: 'combat', seconds: 230 }, { name: 'expedition', seconds: 5 }, { name: 'absorb', seconds: 25 }, { name: 'variants', seconds: 105 }, { name: 'boss1', seconds: 31 },
-  { name: 'boss23', seconds: 107 }, { name: 'rebirth', seconds: 40 }, { name: 'policy', seconds: 211 }, { name: 'tree', seconds: 1 }, { name: 'equiv', seconds: 15 }, { name: 'abilities', seconds: 145 }, { name: 'evoUnique', seconds: 70 }, { name: 'evoProfile', seconds: 140 },
+  { name: 'boss23', seconds: 107 }, { name: 'rebirth', seconds: 40 }, { name: 'policy', seconds: 211 }, { name: 'tree', seconds: 1 }, { name: 'equiv', seconds: 15 }, { name: 'abilities', seconds: 145 }, { name: 'evoUnique', seconds: 70 }, { name: 'evoProfile', seconds: 140 }, { name: 'peak', seconds: 60 },
   { name: 'phys', seconds: 77 }, { name: 'difficulty', seconds: 44 }, { name: 'laps', seconds: 120 }, { name: 'grounds', seconds: 101 }, { name: 'liberation', seconds: 2 }, { name: 'bosses', seconds: 2 }, { name: 'rank', seconds: 3 }, { name: 'tower', seconds: 6 }, { name: 'hogyoku', seconds: 1 }, { name: 'special', seconds: 6 },
   { name: 'leanings', seconds: 60 },
   { name: 'branch', seconds: 60 },
@@ -1104,6 +1105,35 @@ if (want('evoProfile')) {
       const out = mdArg.slice('--profile-md='.length);
       writeFileSync(out, profileMarkdown(rows, cls, new Date().toISOString().slice(0, 10), BALANCE_VERSION));
       console.log(`  문서 → ${out}`);
+    }
+  }
+}
+
+// ── '다 키운 몸' ★ (C.640 → C.642, GDD 6-8 v6.369 — 사용자 2026-12-03 "다키운거 기준으로도 이제 평소 전투만큼 걸리는 맵 구현해."): 일반 모험 맨 위 ★ ──
+// 4단계 진화체 × 종족 전부(진화체 모양 측정과 같은 기준 몸)로 ★4 무투자(갓 4단계 몸 = 권장 ★ 평소 값) · ★4 최대치(지금 맨 위 ★ 의 다 키운 몸) · ★5 최대치(새 ★)를 재고 타입별 중앙값을 비교.
+// 최대치 칸(C.642) = 노력치 실제 총 상한 3200(공격·공속·지능 능력치 상한까지 + 남은 몫 체력) + 블록 강화 최대 — 옛 '둘 다'(472) 칸은 진화체 밸런스용, 여기선 참고 줄만
+// 가드: ★5 최대치 처치 초 ÷ ★4 무투자 처치 초가 timeRatio 안 · 승률 ≥ winMin — 4단계라 후반 보류(LATE_HOLD) 규칙으로 failAt(3)
+if (want('peak')) {
+  const PK = BALANCE.provisional.difficulty.peak;
+  const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
+  const ref = measurePeak(MAX_DIFFICULTY, 'none');
+  const top = measurePeak(MAX_DIFFICULTY, 'max');
+  const peak = measurePeak(PEAK_DIFFICULTY, 'max');
+  const both = measurePeak(PEAK_DIFFICULTY, 'both');
+  const ev = maxEvAllocation();
+  console.log(`\n'다 키운 몸' ★${PEAK_DIFFICULTY} (C.642, GDD 6-8, 사람형 봇, 4단계 몸 ${evoProfileTargets().length}칸 · 일반 종류마다 ${PEAK_SEEDS.n}·강적 ${PEAK_SEEDS.e}·미로 보스 ${PEAK_SEEDS.b}판 × 해방 전/해방 몸, 타입별 중앙값) — 최대치 칸 노력치 ${Object.entries(ev).map(([k, v]) => `${k} ${v}`).join('·')} · 블록 강화 ${BALANCE.provisional.absorb.enhance.max} · 보정 일반 체력 ×${PK.normal.hp}·공격 ×${PK.normal.attack} · 강적 ×${PK.elite.hp}·×${PK.elite.attack}`);
+  console.log('  타입   내용   ★4 무투자(권장 평소)   ★4 최대치(지금 맨 위)  ★5 최대치(다 키운 몸)  ★5 ÷ 권장 평소   (참고) ★5 둘 다(472)');
+  const cell = (c: { win: number; secs: number }) => `${pct(c.win).padStart(4)} ${c.secs.toFixed(1).padStart(5)}초`;
+  for (let i = 0; i < PEAK_CATEGORIES.length; i++) {
+    for (const c of PEAK_CONTENTS) {
+      const r = ref[i]!.cells[c], t = top[i]!.cells[c], p = peak[i]!.cells[c], o = both[i]!.cells[c];
+      const ratio = r.secs > 0 ? p.secs / r.secs : NaN;
+      const name = PEAK_CATEGORY_NAMES[PEAK_CATEGORIES[i]!]!;
+      const cname = c === 'n' ? '일반' : c === 'e' ? '강적' : '보스';
+      console.log(`  ${name.padEnd(4)} ${cname}   ${cell(r).padEnd(20)} ${cell(t).padEnd(20)} ${cell(p).padEnd(20)} ×${ratio.toFixed(2).padEnd(8)} ${cell(o)}`);
+      const [lo, hi] = PK.guard.timeRatio;
+      if (!(ratio >= lo && ratio <= hi)) failAt(3, `'다 키운 몸' ★${PEAK_DIFFICULTY} ${name} ${cname}: 최대치 몸 처치 ${p.secs.toFixed(1)}초 = 권장 평소(★${MAX_DIFFICULTY} 무투자 ${r.secs.toFixed(1)}초) ×${ratio.toFixed(2)} — 목표 ×${lo}~×${hi}`);
+      if (p.win < (PK.guard.winMin[c] ?? 0)) failAt(3, `'다 키운 몸' ★${PEAK_DIFFICULTY} ${name} ${cname}: 최대치 몸 승률 ${pct(p.win)} < ${pct(PK.guard.winMin[c] ?? 0)}`);
     }
   }
 }

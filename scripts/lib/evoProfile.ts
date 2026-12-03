@@ -16,7 +16,7 @@ import { bossSetupOf, enemyScale } from '../../src/engine/expedition';
 import { ENEMIES, scaleEnemy } from '../../src/data/enemies';
 import { BOSSES } from '../../src/data/bosses';
 import { PATCH_LABEL } from '../../src/version';
-import { buildElementOf, evoBalExemptReason, evoBalKey, evoBodyParams, median, type EvoBalTarget, type EvoBodyInvest } from './evoUniqueBalance';
+import { buildElementOf, buildElement2Of, evoBalExemptReason, evoBalKey, evoBodyParams, median, type EvoBalTarget, type EvoBodyInvest } from './evoUniqueBalance';
 
 const P = (): typeof BALANCE.provisional.evoProfile => BALANCE.provisional.evoProfile;
 
@@ -41,7 +41,7 @@ export function evoProfileTargets(): ProfileTarget[] {
       const entry = evoFormEntry(form.id, factionId);
       const ability = entry?.ability ?? null;
       out.push({
-        formId: form.id, factionId, tier: form.tier, category: formCategoryOf(form, factionId) ?? 'physical', element: buildElementOf(form),
+        formId: form.id, factionId, tier: form.tier, category: formCategoryOf(form, factionId) ?? 'physical', element: buildElementOf(form), ...(buildElement2Of(form) ? { element2: buildElement2Of(form)! } : {}),
         usesPet: evoExtraPetSlots(form.id, factionId) > 0 || JSON.stringify(ability ?? {}).includes('petPower'),
         exempt: ability ? evoBalExemptReason(ability) : null, hasAbility: ability !== null, goal: balanceProfileOf(form.id, factionId),
       });
@@ -421,6 +421,20 @@ export const EVO_PROFILE_KNOWN: Readonly<Record<string, string>> = {
     '사신 흑귀(평탄·해방) — 해방 통과, 저점 4.7%(문턱 5%). 게이지당 0.27 → 0.33% 면 저점 4.9%·둘 다 이득 +2.6%(블록 이득 +12% = 몸) → C.524 값 — 3회',
   'h4:hunter/shinigami':
     '사신 추성(평탄·강적 = 사용자 강제) — 저점 −1.0%·강적 0.36, 블록 이득 +14% = 몸(펫 블록). 시간 제한 능력 아님(표식 = 평타 횟수)이라 곡선 그대로, 펫 70%·표식 10 = 사용자 확정 — 2차 능력 때',
+  't4:thunder:special/shinigami':
+    '사신 운중뢰(노력·시간 제한) — C.641 넓이 +4%(안). 노력치 4.4%·고점 3.9%: 벽력 낙뢰(1→2→3체인 창)가 블록 체인 순서로 켜져 「노력치만」 칸(표준 블록 2개)엔 드묾 — 낙뢰 기울기 ×0.5 → ×3 에도 그대로 → 되돌림(토르멘타와 같은 사유) — 1회(반응 없음)',
+  't4:poison:special/shinigami':
+    '사신 칠보단혼사(노력·시간 제한) — C.641 넓이 −5%(안). 노력치 8.5%·고점 −10%: 칠보가 독 블록 체인 수로 쌓여 혼독(3초)이 「노력치만」 칸엔 드묾 — 혼독 기울기 ×0.5 → ×3 에도 그대로 → 되돌림(비보라와 같은 사유) — 1회(반응 없음)',
+  'h4:fusion:water+earth/shinigami':
+    '사신 이소(평탄) — C.641 넓이 −0%(안)·보스 승률 켬 59%/끔 47%. 저점 4.8%(문턱 5%) — 진흙 감속 3 → 3.5% 에도 그대로 → 되돌림 — 1회(경계)',
+  'h4:fusion:fire+thunder/shinigami':
+    '사신 벽력화륜(노력) — C.641 넓이 +8%(안). 섞인 체인만으로 +30%p(측정 진단) → 섞인 체인 피해 −30%·블록 생성 −30% 로 맞춤. 노력치 10%·블록 10%: 화상 1스택 몫 기울기 0 → ×4 = 노력치 13%·넓이 +10% 경계 → 되돌림 — 1회',
+  'h4:restraint/shinigami':
+    '사신 한매(평탄, 일반 공격 없음) — C.641 넓이 −6%(안, 마스터AU 결정 ④ 평타 0 인 채 측정). 저점 4%·둘 다 이득 −22%: 평타가 없어 노력치(공격·공속) 칸 이득이 없고 블록 몫만 — 몸 구조 — 0회(모양은 몸 몫)',
+  'h4:awakened/shinigami':
+    '사신 환혼(히든 각성형) — 넓이 +21% 는 목표(사용자 2026-12-03 "각성형 두 캐릭터가 존나 쎄야댐. 다른 히든형보다" — 실패형 계보 보상, 히든 최상위). C.641 측정: 히든 다음 순위 나다 +10%·벽력화륜 +8% — 히든 중 1위로 둠',
+  'h4:stable/shinigami':
+    '사신 정심(잡몹 = 사용자 강제, 해방 없음) — C.641 넓이 −15%·무투자/블록만 보스 0%/6%(잡몹 성향 통과). 해방 없는 몸은 보스 칸이 0 근처(호로 프레네시 해방 없음 때와 같은 현상 — 해방 몫) — 「명경」(해방 효과) 연달아 2번 → 3체인 2번마다 · 6 → 12초 · 진단으로 늘 켬 + 피해 +50% 에도 보스 무투자 16% → 수치로 못 메움 — 3회',
   't4:earth:special/hollow':
     '호로 무랄라(노력·시간 제한) — C.528 블록속도 몰기: 곡선 통과(노력치 +30%), 고점 0.3%(C.527) → 방어막 기울기 ×6 → ×10 → ×14 로 고점 +14% 통과, 넓이 +13.4%(±10% 밖). 기본 방어막 절반·다 키운 값 유지(3회째)로도 저점이 그대로(+1%, 무투자 칸 방어막 이득이 작음) → ×14 — 3회 · C.621(진화체 밸런스 AI 재량 2차): 기울기 21.5 → 6 — 넓이 +42% → +16%, 노력 곡선 통과·고점 8.5%(4 면 넓이 +8% 지만 노력치 12.6% 로 곡선 미달 → 6)',
 };

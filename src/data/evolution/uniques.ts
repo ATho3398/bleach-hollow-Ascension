@@ -18,7 +18,7 @@ export type EvoNum = number | string;
  *  risk 리스크(호로화) 게이지 · stack:<이름> · buff:<이름>(버프 값) · charge:<이름>(남은 횟수) · chargeValue:<이름>(이번 평타가 쓴 충전 값) ·
  *  maxHp 내 최대 체력 (C.515 — 추파카브라 저장 상한 '최대 체력 50%' = 스택 max × maxPer maxHp) ·
  *  effort 그 몸 타입의 주 노력치 투자율 0~1 · blockLv 그 진화체 속성 블록 투자율 0~1 (C.524 모양 손잡이 — grow 와 같이 써서 '값 × (1 + 기울기 × 투자율)') ·
- *  investMax = effort·blockLv 중 큰 쪽 (C.639 각성형 — 평타 쪽·블록 쪽 어느 쪽으로 키워도 같이 세짐, GDD 8-7) */
+ *  shield 지금 보호막 양(절대량 — C.641 이소) · investMax = effort·blockLv 중 큰 쪽 (C.638 각성형 — 평타 쪽·블록 쪽 어느 쪽으로 키워도 같이 세짐, GDD 8-7) */
 export type EvoSource = string;
 
 /** 언제 (규칙의 on) */
@@ -119,7 +119,7 @@ export interface EvoAction {
   fx?: { family: string; stage: number };
   /** heal: damage 이번 피해 · maxHp 최대 체력 · hit 이 규칙에서 방금 넣은 추가 피해(hit) — C.515 추파카브라 '그 피해만큼 회복' */
   of?: 'damage' | 'maxHp' | 'hit';
-  /** buff: 시간이 이번 블록 몸동작(그 체인 수의 블록 모션 길이)이 끝난 뒤부터 간다 (C.639 운중뢰 '1체인 쓰고 1초 안에 2체인' — 다음 블록은 모션이 끝나야 쓰이므로) */
+  /** buff: 시간이 이번 블록 몸동작(그 체인 수의 블록 모션 길이)이 끝난 뒤부터 간다 (C.638 운중뢰 '1체인 쓰고 1초 안에 2체인' — 다음 블록은 모션이 끝나야 쓰이므로) */
   afterMotion?: boolean;
 }
 
@@ -171,7 +171,7 @@ export interface EvoRule {
   echo?: boolean;
   /** block: 이 거르기를 통과한 사용이 count 번 연달아 이어지면 (사이에 거르기를 못 넘는 블록을 쓰면 끊김, withinSeconds 가 있으면 그 시간 안에서만 — 없으면 시간 제한 없음). 그 뒤 0 부터 */
   streak?: { count: EvoNum; withinSeconds?: EvoNum };
-  /** block·blockPre: 쓴 체인의 속성 구성이 정확히 이 수 (섞인 체인 chainMix — C.639 벽력화륜 '불2뇌1' = { fire: 2, thunder: 1 }, 순서 무관) */
+  /** block·blockPre: 쓴 체인의 속성 구성이 정확히 이 수 (섞인 체인 chainMix — C.638 벽력화륜 '불2뇌1' = { fire: 2, thunder: 1 }, 순서 무관) */
   mix?: Record<string, number>;
   /** block·blockPre: 바로 앞에 쓴 블록이 이 거르기에 맞았다 (C.515 토르멘타 '2체인을 쓴 바로 다음에 3체인') */
   after?: { chain?: number[]; kind?: ('skill' | 'void' | 'combo' | 'liberation' | 'special')[]; element?: string[] };
@@ -220,8 +220,8 @@ export const EVO_STATS = [
   'foeAttackSlow', // 적 일반 공격 속도 −비율 (공격 시계가 (1 − 값) 빠르기로 돈다, 상한 0.95) — C.515 토르멘타 자기장
   'foeMagicDefCut', // 적 마법방어(정신력 — 블록 피해 계산) −비율 — C.515 토르멘타 강화 자기장
   'selfSpawn', // 이 진화체 자기 블록(ability.selfBlock) 생성 확률 +비율p (다른 블록 몫에서 옮겨 옴) — C.515 브라사
-  'poisonDotPower', // 내가 건 독 지속 피해 +비율 (틱마다 곱함 — C.639 칠보단혼사 '혼독')
-  'spawnSpeed', // 블록 생성 속도 + (생성 간격 ÷ (1 + 값)) — C.639 한매(평타 몫 재배분)·정심(해방 효과)
+  'poisonDotPower', // 내가 건 독 지속 피해 +비율 (틱마다 곱함 — C.638 칠보단혼사 '혼독')
+  'spawnSpeed', // 블록 생성 속도 + (생성 간격 ÷ (1 + 값)) — C.638 한매(평타 몫 재배분)·정심(해방 효과)
 ] as const;
 export type EvoStat = (typeof EVO_STATS)[number];
 
@@ -331,11 +331,11 @@ export interface EvoAbilityDef {
    *  객체 = 그 조건(need — 규칙 거르기와 같은 틀, when = 해방 중·평소)이 켜진 동안만 돌파(폭주형·사냥꾼 '상황에 따라 잠깐' 자리 — 조건 [미정], 지금 데이터 없음).
    *  없으면 능력 치명 +도 상한 안에서 더한다. 켠 진화체 = 물 속성 6종(라나·니에블라·바라쿠다 / 노도·연우·백랑파, 사용자 "일단 수속") + 사신 주홍장 { when: release }(만해 중 혈 블록 치명 +, GDD 7절 v6.187 — C.530) */
   critBreak?: boolean | { need?: EvoNeed[]; when?: 'release' | 'normal' };
-  /** 일반 공격 없음 (C.639 사신 한매, GDD 8-7 — 평타 타이머가 돌지 않는다. 피해는 블록으로만) */
+  /** 일반 공격 없음 (C.638 사신 한매, GDD 8-7 — 평타 타이머가 돌지 않는다. 피해는 블록으로만) */
   noBasic?: boolean;
-  /** 섞인 체인 (C.639 사신 벽력화륜): 같은 묶음 안의 속성 블록끼리는 같은 블록이 아니어도 체인으로 묶인다(특수·고정 블록 제외). 규칙 거르기 mix 로 구성을 본다 */
+  /** 섞인 체인 (C.638 사신 벽력화륜): 같은 묶음 안의 속성 블록끼리는 같은 블록이 아니어도 체인으로 묶인다(특수·고정 블록 제외). 규칙 거르기 mix 로 구성을 본다 */
   chainMix?: string[][];
-  /** 봇 힌트 (측정·점검용 사람형 봇 — 게임 규칙 아님, C.639): 이 체인 수 차례로 쓰기를 노린다(운중뢰 [1,2,3] · 정심 [3,3]) */
+  /** 봇 힌트 (측정·점검용 사람형 봇 — 게임 규칙 아님, C.638): 이 체인 수 차례로 쓰기를 노린다(운중뢰 [1,2,3] · 정심 [3,3]) */
   botSequence?: number[];
 }
 
@@ -691,7 +691,7 @@ export function evoInvestOf(ability: EvoAbilityDef | undefined, src: { effort: n
   return (g) => {
     const list = map[g];
     if (!list) return 0;
-    return list.reduce((m, x) => m * (x === 'effort' ? src.effort : x === 'blockLv' ? src.blockLv : 0), 1);
+    return list.reduce((m, x) => m * (x === 'effort' ? src.effort : x === 'blockLv' ? src.blockLv : x === 'investMax' ? Math.max(src.effort, src.blockLv) : 0), 1);
   };
 }
 
@@ -842,7 +842,7 @@ export function validateEvoUniques(d: EvoFile = DATA_FULL(), balance: EvoBalance
       }
       if ((a.passives ?? []).some((p) => p.stat === 'selfSpawn') && !a.selfBlock) errors.push(`${where}: selfSpawn 은 selfBlock 이 있어야`);
       for (const x of a.spawnExclude ?? []) if (!known.elements.includes(x)) errors.push(`${where}: spawnExclude 모르는 속성 ${x}`);
-      // 섞인 체인·봇 힌트 (C.639)
+      // 섞인 체인·봇 힌트 (C.638)
       for (const g of a.chainMix ?? []) {
         if (g.length < 2) errors.push(`${where}: chainMix 묶음은 속성 2개 이상`);
         for (const x of g) if (!known.elements.includes(x)) errors.push(`${where}: chainMix 모르는 속성 ${x}`);
@@ -861,7 +861,7 @@ export function validateEvoUniques(d: EvoFile = DATA_FULL(), balance: EvoBalance
       const src = (p: EvoSource | EvoSource[] | undefined) => {
         for (const x of p === undefined ? [] : Array.isArray(p) ? p : [p]) {
           const [kind, name] = x.split(':') as [string, string | undefined];
-          const ok = ['chain', 'consumed', 'amount', 'damage', 'bar', 'lostHpPct', 'shieldPct', 'risk', 'one', 'maxHp', 'effort', 'blockLv', 'investMax'].includes(kind) && (name === undefined || kind === 'bar')
+          const ok = ['chain', 'consumed', 'amount', 'damage', 'bar', 'lostHpPct', 'shieldPct', 'risk', 'one', 'maxHp', 'effort', 'blockLv', 'investMax', 'shield'].includes(kind) && (name === undefined || kind === 'bar')
             || (kind === 'stack' && !!name && name in stacks) || (kind === 'buff' && !!name && name in buffs)
             || ((kind === 'charge' || kind === 'chargeValue') && !!name && name in charges);
           if (!ok) errors.push(`${where}: 모르는 per ${x}`);

@@ -21,8 +21,9 @@ const row = (formId: string, contrib: number, win: number, extra: Partial<EvoBal
 
 describe('측정 대상 = uniques.json 고유 능력 칸 전부 (새 진화체가 들어오면 저절로 같은 기준)', () => {
   const ts = evoBalTargets();
-  it('1·2차 구현분 35칸: 사신 18 · 호로 17 (부오·프레네시 = 고유 능력 없음 · 바시오·허곡 = 삭제 제외)', () => {
-    expect(ts.filter((t) => t.factionId === 'shinigami')).toHaveLength(18);
+  // C.641: 3차 사신 8종(운중뢰·칠보단혼사·이소·벽력화륜·한매·환혼·정심·만화경) 더함 — 옛 기대 사신 18
+  it('1·2·3차 구현분 43칸: 사신 26 · 호로 17 (부오·프레네시 = 고유 능력 없음 · 바시오·허곡 = 삭제 제외)', () => {
+    expect(ts.filter((t) => t.factionId === 'shinigami')).toHaveLength(26);
     expect(ts.filter((t) => t.factionId === 'hollow')).toHaveLength(17);
     expect(ts.some((t) => t.formId === 't4:kyo:mixed')).toBe(false);
     expect(ts.some((t) => t.formId === 't4:normal:special' && t.factionId === 'hollow')).toBe(false); // 부오

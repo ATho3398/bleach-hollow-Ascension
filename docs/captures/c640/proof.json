@@ -1,0 +1,215 @@
+{
+  "errors": [],
+  "shots": [
+    "01-pc-hollow-t4-peak.png",
+    "02-pc-hollow-t3-locked.png",
+    "03-phone-shinigami-t4-peak.png",
+    "04-phone-shinigami-t3-locked.png"
+  ],
+  "steps": {
+    "pc-t4": {
+      "stars": [
+        {
+          "star": "1",
+          "text": "★1",
+          "disabled": false,
+          "on": false,
+          "title": null,
+          "w": 41,
+          "right": 397
+        },
+        {
+          "star": "2",
+          "text": "★2",
+          "disabled": false,
+          "on": false,
+          "title": null,
+          "w": 42,
+          "right": 442
+        },
+        {
+          "star": "3",
+          "text": "★3",
+          "disabled": false,
+          "on": false,
+          "title": null,
+          "w": 43,
+          "right": 486
+        },
+        {
+          "star": "4",
+          "text": "★4 권장",
+          "disabled": false,
+          "on": false,
+          "title": null,
+          "w": 80,
+          "right": 568
+        },
+        {
+          "star": "5",
+          "text": "★5 다 키운 몸",
+          "disabled": false,
+          "on": true,
+          "title": null,
+          "w": 97,
+          "right": 667
+        }
+      ],
+      "info": "★5 다 키운 몸 — 적이 노력치·블록을 다 키운 4단계(바스트로데)만큼 세고 보상이 늘어난다",
+      "overflowX": false
+    },
+    "pc-t3": {
+      "stars": [
+        {
+          "star": "1",
+          "text": "★1",
+          "disabled": false,
+          "on": false,
+          "title": null,
+          "w": 41,
+          "right": 397
+        },
+        {
+          "star": "2",
+          "text": "★2",
+          "disabled": false,
+          "on": false,
+          "title": null,
+          "w": 42,
+          "right": 442
+        },
+        {
+          "star": "3",
+          "text": "★3 권장",
+          "disabled": false,
+          "on": true,
+          "title": null,
+          "w": 80,
+          "right": 523
+        },
+        {
+          "star": "4",
+          "text": "★4",
+          "disabled": true,
+          "on": false,
+          "title": "4단계에 열린다",
+          "w": 61,
+          "right": 586
+        },
+        {
+          "star": "5",
+          "text": "★5 다 키운 몸",
+          "disabled": true,
+          "on": false,
+          "title": "4단계에 열린다",
+          "w": 115,
+          "right": 703
+        }
+      ],
+      "info": "★3 · 권장 — 적이 3단계(아쥬커스)만큼 세고 보상이 늘어난다",
+      "overflowX": false
+    },
+    "phone-t4": {
+      "stars": [
+        {
+          "star": "1",
+          "text": "★1",
+          "disabled": false,
+          "on": false,
+          "title": null,
+          "w": 38,
+          "right": 375
+        },
+        {
+          "star": "2",
+          "text": "★2",
+          "disabled": false,
+          "on": false,
+          "title": null,
+          "w": 40,
+          "right": 417
+        },
+        {
+          "star": "3",
+          "text": "★3",
+          "disabled": false,
+          "on": false,
+          "title": null,
+          "w": 40,
+          "right": 459
+        },
+        {
+          "star": "4",
+          "text": "★4 권장",
+          "disabled": false,
+          "on": false,
+          "title": null,
+          "w": 75,
+          "right": 536
+        },
+        {
+          "star": "5",
+          "text": "★5 다 키운 몸",
+          "disabled": false,
+          "on": true,
+          "title": null,
+          "w": 91,
+          "right": 629
+        }
+      ],
+      "info": "★5 다 키운 몸 — 적이 노력치·블록을 다 키운 4단계(수석 대원)만큼 세고 보상이 늘어난다",
+      "overflowX": false
+    },
+    "phone-t3": {
+      "stars": [
+        {
+          "star": "1",
+          "text": "★1",
+          "disabled": false,
+          "on": false,
+          "title": null,
+          "w": 38,
+          "right": 375
+        },
+        {
+          "star": "2",
+          "text": "★2",
+          "disabled": false,
+          "on": false,
+          "title": null,
+          "w": 40,
+          "right": 417
+        },
+        {
+          "star": "3",
+          "text": "★3 권장",
+          "disabled": false,
+          "on": true,
+          "title": null,
+          "w": 75,
+          "right": 493
+        },
+        {
+          "star": "4",
+          "text": "★4",
+          "disabled": true,
+          "on": false,
+          "title": "4단계에 열린다",
+          "w": 58,
+          "right": 553
+        },
+        {
+          "star": "5",
+          "text": "★5 다 키운 몸",
+          "disabled": true,
+          "on": false,
+          "title": "4단계에 열린다",
+          "w": 108,
+          "right": 663
+        }
+      ],
+      "info": "★3 · 권장 — 적이 3단계(평대원)만큼 세고 보상이 늘어난다",
+      "overflowX": false
+    }
+  }
+}

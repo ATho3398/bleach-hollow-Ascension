@@ -4,7 +4,7 @@
 import { getFaction } from '../../data/factions';
 import { BALANCE } from '../../config/balance';
 import { scaleEnemy } from '../../data/enemies';
-import { applyDifficultyToParams, clampDifficulty, clampStreak, difficultyEnemyScale, difficultyGoldMultiplier, difficultyRewardMultiplier, recommendedDifficulty, scaleEv, streakEnemyFactor } from '../difficulty';
+import { applyDifficultyToParams, clampExpeditionDifficulty, clampStreak, difficultyEnemyScale, difficultyGoldMultiplier, difficultyRewardMultiplier, recommendedDifficulty, scaleEv, streakEnemyFactor } from '../difficulty';
 import { DEFAULT_GROUND_ID, getGround, isGroundId } from '../../data/grounds';
 import { enemyPool, gateSpecialEnemies, pickFromPool, specialEnemyGate } from '../enemyPool';
 import { STAT_IDS, type EnemyDef, type EnvironmentPreset, type StatId } from '../../data/schema';
@@ -565,7 +565,7 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
     runId: setup.runId ?? 0,
     factionId: setup.factionId,
     groundId: setup.story ? getChapter(setup.story.chapterId).groundId : isGroundId(setup.groundId) ? setup.groundId : DEFAULT_GROUND_ID,
-    difficulty: episode ? episode.difficulty : clampDifficulty(setup.difficulty ?? recommendedDifficulty(setup.evolution?.tierIndex ?? 0)),
+    difficulty: episode ? episode.difficulty : clampExpeditionDifficulty(setup.difficulty ?? recommendedDifficulty(setup.evolution?.tierIndex ?? 0)),
     streak: episode ? 0 : clampStreak(setup.streak ?? 0),
     seed: setup.seed,
     rng,
@@ -1002,12 +1002,12 @@ export function pendingFreeBoss(exp: Pick<ExpeditionState, 'freeBoss' | 'lap' | 
 /** 원정 체력 이어 가기 보정 (GDD 119장 1, provisional): ★별 원정 적 공격 배율 */
 export function carryAttackMult(difficulty: number): number {
   const m = PX.hpCarry.enemyAttackMult;
-  return m[String(clampDifficulty(difficulty))] ?? m.default ?? 1;
+  return m[String(clampExpeditionDifficulty(difficulty))] ?? m.default ?? 1;
 }
 
 /** 원정 적 기본 공격 묶음 (GDD 123장 1, provisional): ★별 — 기본 공격 간격·한 대 피해 × 값(초당 피해 같음). 표에 없으면 1 */
 export function carryHitPacing(difficulty: number): number {
-  return PX.hpCarry.hitPacing[String(clampDifficulty(difficulty))] ?? 1;
+  return PX.hpCarry.hitPacing[String(clampExpeditionDifficulty(difficulty))] ?? 1;
 }
 
 /** 이어하기 적 배율 (GDD 121장 5): 바퀴 n 의 적 체력 × (1 + enemy × (n − 1)), 공격 × (1 + enemyAttack × (n − 1)) (GDD 134장 5 — 공격만 더 가파르게, 처치 시간은 그대로). 옛 바퀴 강화를 대신한다(이중 적용 없음) */
@@ -2136,7 +2136,7 @@ export function chooseGround(exp: ExpeditionState, groundId: string): void {
 export function chooseDifficulty(exp: ExpeditionState, star: number, unlockedMax?: number): void {
   if (exp.phase !== 'moving' || exp.pos !== 0 || exp.lap !== 1 || exp.elapsedSeconds !== 0) throw new Error('모험 시작 전에만 난이도를 고를 수 있다');
   if (exp.story) throw new Error('스토리 화의 난이도는 정해져 있다');
-  const s = clampDifficulty(star);
+  const s = clampExpeditionDifficulty(star);
   if (s !== star) throw new Error(`알 수 없는 난이도: ${star}`);
   if (unlockedMax !== undefined && s > unlockedMax) throw new Error(`아직 열리지 않은 난이도: ${star}`);
   exp.difficulty = s;

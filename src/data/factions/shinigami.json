@@ -56,7 +56,7 @@
   "basicSkillName": "시해",
   "tower": { "starGrounds": { "1": "outskirts", "2": "outskirts", "3": "canyon", "4": "forest" }, "name": "도전의 탑", "floor": "{n}층", "finalBossName": "코로나도", "locked": "스토리 1장 클리어 후 열린다", "desc": "한 층이 한 판이다. 체력 가득으로 시작하고 져도 잃는 것이 없다." },
   "specialDungeon": {"name": "특수던전", "desc": "탑을 오르고, 요일마다 열리는 던전과 보스·토벌 작전에 도전한다.", "tabs": {"tower": "탑", "daily": "요일던전", "boss": "보스전", "raid": "토벌전"}, "raids": {"raid-seireitei": {"name": "정령정 침입 작전", "art": "seireitei"}, "raid-hueco": {"name": "웨코문도 강습", "art": "desert"}, "raid-karakura": {"name": "카라쿠라 마을 수호", "art": "karakura-night"}, "raid-oken": {"name": "왕건 탈환 작전", "art": "karakura"}, "raid-tybw": {"name": "천년혈전", "art": "seireitei"}}, "tickets": {"daily": "요일던전 입장권", "boss": "보스전 입장권", "raid": "토벌전 입장권"}, "bossArt": {"br-grand-fisher": "karakura-night", "br-byakuya": "seireitei", "br-ulquiorra": "desert", "br-aizen": "karakura", "br-ginjo": "karakura", "br-yhwach": "seireitei"}, "daily": {"soul": {"name": "세공의 마을", "art": "karakura"}, "shard": {"name": "정제의 밤거리", "art": "karakura-night"}, "essence": {"name": "주입의 틈새", "art": "dangai"}, "gold": {"name": "골드 던전", "art": "karakura"}, "gear": {"name": "장비 던전", "art": "karakura-night"}, "accessory": {"name": "장신구 던전", "art": "dangai"}, "gearMat": {"name": "장비 재료 던전", "art": "karakura"}}},
-  "difficulty": { "name": "난이도", "star": "★", "recommended": "권장", "locked": "{tier}단계에 열린다" },
+  "difficulty": { "name": "난이도", "star": "★", "recommended": "권장", "locked": "{tier}단계에 열린다", "peak": "다 키운 몸", "peakFoe": "노력치·블록을 다 키운 {tier}단계({name})" },
   "huntingGroundName": "카라쿠라 마을 / 루콘가 외곽",
   "arenaBg": "seireitei",
   "huntingGrounds": {

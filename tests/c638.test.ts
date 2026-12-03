@@ -57,7 +57,7 @@ describe('불 공통 화상 스택 (C.638)', () => {
       n++;
       expect(a.stacks?.burn?.on, `${f.id}/${fac}`).toBe('foe');
       expect(a.stacks?.burn?.seconds, '시간으로 안 사라짐').toBeUndefined();
-      expect((a.rules ?? []).filter((r) => (r.do ?? []).some((x) => x.stack === 'burn' && x.act === 'consume')).map((r) => r.on).sort()).toEqual(['basic', 'block']);
+      expect((a.rules ?? []).filter((r) => r.proc === '화상!' && (r.do ?? []).some((x) => x.stack === 'burn' && x.act === 'consume')).map((r) => r.on).sort()).toEqual(['basic', 'block']);
       expect(a.buffs?.burn, `${f.id}/${fac} 옛 시간 화상`).toBeUndefined();
       expect((a.passives ?? []).some((p) => p.per === 'buff:burn')).toBe(false);
       const nums = evoNumsOf(f.id, fac);

@@ -33,7 +33,7 @@ describe('① 측정 칸 — 무투자·노력치만에도 그 속성 공격 블
 describe('② 시간 제한 능력 = 노력 곡선 (GDD v6.178)', () => {
   it('timed 15칸: 전부 노력 곡선, 성향은 그대로(강제 배정 카사도르·추성 강적 · 칼마·정심 잡몹 유지)', () => {
     const list = timed();
-    expect(list).toHaveLength(15);
+    expect(list).toHaveLength(17); // C.641 사신 운중뢰(1→2→3체인 창)·칠보단혼사(혼독 3초) — 옛 기대 15
     for (const [id, fac] of list) expect(balanceProfileOf(id, fac)?.curve, `${id}/${fac}`).toBe('effort');
     expect(balanceProfileOf('h4:hunter', 'hollow')).toEqual({ curve: null, lean: 'elite' });
     expect(balanceProfileOf('h4:hunter', 'shinigami')?.lean).toBe('elite');
@@ -93,7 +93,7 @@ describe('③ 블록 기본 피해 유지', () => {
 
 describe('④ 목표 미달 목록 · 버전', () => {
   it('목표 미달 25칸(섬뢰각은 통과로 빠짐) — 시간 제한 몸은 사유에 「시간 제한」', () => {
-    expect(Object.keys(EVO_PROFILE_KNOWN)).toHaveLength(24); // C.625 새 측정(노력치만 칸 표준 빌드·몰기 스탯 = 능력 데이터)으로 추파카브라·주홍장·반석 통과(옛 27) · C.590: 반석 다시 들어옴(GDD 8-7 v6.285 흙 목표 — 옛 기대 26) · C.530: 공속 = 간격 0.6초까지 측정으로 콜리브리·반석·섬뢰각 통과 — 옛 기대 29(C.528)·25
+    expect(Object.keys(EVO_PROFILE_KNOWN)).toHaveLength(31); // C.641 사신 8종 중 7칸(운중뢰·칠보단혼사·이소·벽력화륜·한매 곡선 모양 · 환혼 히든 최상위 = 목표 · 정심 해방 없음 보스 바닥) 더함 (옛 기대 24) · C.625 새 측정(노력치만 칸 표준 빌드·몰기 스탯 = 능력 데이터)으로 추파카브라·주홍장·반석 통과(옛 27) · C.590: 반석 다시 들어옴(GDD 8-7 v6.285 흙 목표 — 옛 기대 26) · C.530: 공속 = 간격 0.6초까지 측정으로 콜리브리·반석·섬뢰각 통과 — 옛 기대 29(C.528)·25
     expect(EVO_PROFILE_KNOWN['t4:thunder:physical/shinigami']).toBeUndefined(); // C.530: 섬뢰각 공속 몰기로 넓이 −12% 통과(옛 기대 = C.528 미달)
     for (const [id, fac] of timed()) if (EVO_PROFILE_KNOWN[`${id}/${fac}`] && !(id === 'h4:void' && fac === 'shinigami')) expect(EVO_PROFILE_KNOWN[`${id}/${fac}`]).toMatch(/시간 제한/);
   });

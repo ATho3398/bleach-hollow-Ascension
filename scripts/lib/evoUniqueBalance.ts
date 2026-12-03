@@ -33,7 +33,8 @@ export function evoBalExemptReason(ability: EvoAbilityDef): string | null {
   return null;
 }
 
-export interface EvoBalTarget { formId: string; factionId: string; tier: number; category: string; element: string; usesPet: boolean; exempt: string | null }
+/** element2 (C.641): 두 속성 몸(히든 융합 물흙·불뇌)의 둘째 속성 — 표준 빌드 두 번째 특성이 이 속성(실제로 그 진화체를 고른 사람 = 두 속성 블록을 흡수해 온 몸). 없으면 element 두 개 */
+export interface EvoBalTarget { formId: string; factionId: string; tier: number; category: string; element: string; element2?: string; usesPet: boolean; exempt: string | null }
 
 /** 측정 대상: uniques.json 에 고유 능력(ability)이 있는 4단계 진화체 × 종족 (retired 제외). 고유 능력이 없는 칸(부오·프레네시)은 켬 = 끔이라 뺀다 */
 export function evoBalTargets(): EvoBalTarget[] {
@@ -45,7 +46,8 @@ export function evoBalTargets(): EvoBalTarget[] {
       const entry = evoFormEntry(formId, factionId);
       if (!entry?.ability) continue;
       const usesPet = evoExtraPetSlots(formId, factionId) > 0 || JSON.stringify(entry.ability).includes('petPower');
-      out.push({ formId, factionId, tier: form.tier, category: categoryOf(form, factionId), element: buildElementOf(form), usesPet, exempt: evoBalExemptReason(entry.ability) });
+      const element2 = buildElement2Of(form);
+      out.push({ formId, factionId, tier: form.tier, category: categoryOf(form, factionId), element: buildElementOf(form), ...(element2 ? { element2 } : {}), usesPet, exempt: evoBalExemptReason(entry.ability) });
     }
   }
   return out;
@@ -62,12 +64,19 @@ export function buildElementOf(form: FormDef): string {
   return el && el !== 'normal' && (NORMAL_FORM_ELEMENT_IDS as readonly string[]).includes(el) ? el : 'normal';
 }
 
-/** 표준 빌드 공격 특성 2개: 그 진화체 타입의 계열 + 다음 계열 (같은 속성, 노멀 몸이면 뇌·불) */
-export function evoBalSkills(t: Pick<EvoBalTarget, 'factionId' | 'category' | 'element'>): string[] {
+/** 두 속성 몸의 둘째 속성 (C.641 — 히든 융합: 라벨 속성 2개가 모두 일반 진화체 속성일 때만). 아니면 null */
+export function buildElement2Of(form: FormDef): string | null {
+  const els = form.elements ?? form.label.elements;
+  const second = els.length >= 2 ? els[1]! : null;
+  return second && second !== 'normal' && (NORMAL_FORM_ELEMENT_IDS as readonly string[]).includes(second) && buildElementOf(form) !== 'normal' ? second : null;
+}
+
+/** 표준 빌드 공격 특성 2개: 그 진화체 타입의 계열 + 다음 계열 (같은 속성, 노멀 몸이면 뇌·불, 두 속성 몸이면 속성 하나씩 — C.641) */
+export function evoBalSkills(t: Pick<EvoBalTarget, 'factionId' | 'category' | 'element' | 'element2'>): string[] {
   const fams = getFaction(t.factionId).families.map((f) => f.id);
   const own = getFaction(t.factionId).families.find((f) => f.category === t.category)?.id ?? fams[0]!;
   const next = fams[(fams.indexOf(own) + 1) % fams.length]!;
-  const els = t.element === 'normal' ? EVO_BAL_NEUTRAL_ELEMENTS : [t.element, t.element];
+  const els = t.element === 'normal' ? EVO_BAL_NEUTRAL_ELEMENTS : [t.element, t.element2 ?? t.element];
   return [own, next].map((fid, i) => `t-${els[i]}-${fid.replace('family-', '')}`);
 }
 
