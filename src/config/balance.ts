@@ -153,7 +153,7 @@ export const BALANCE = {
     rerollMax: 3,
     /** 영옥 꾸밈 가격: 스킨(앞으로 들어오는 스킨도 기본값), 분류별 (GDD 25-9 영옥 탭) */
     skinPrice: 30,
-    // num 6 (C.638, 숫자 표시 꾸밈 — 사용자 가격 지정 없음, 같은 전투 연출 꾸밈 fx·cut 과 같은 값으로 임시)
+    // num 6 (C.639, 숫자 표시 꾸밈 — 사용자 가격 지정 없음, 같은 전투 연출 꾸밈 fx·cut 과 같은 값으로 임시)
     cosmeticPrices: { aura: 8, tint: 6, trail: 5, fx: 6, num: 6, bar: 5, shell: 6, plate: 3, enter: 6, evo: 8, absorb: 5, cut: 6, win: 4, talk: 4, room: 10, frame: 3, keyring: 5, device: 20 } as Record<string, number>,
     /** 튜토리얼 목표(23-3) 하나마다 더 주는 영옥 (기존 보상은 그대로, 트랙마다 1회) */
     tutorialJade: 1,
