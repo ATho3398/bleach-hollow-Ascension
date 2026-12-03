@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 205; // C.625 (GDD 8-5 v6.329 'AI 재량' 3차, 마스터AT 12-02 '측정 정의 = 실제로 그 진화체를 고른 사람이 하는 투자' — provisional): 진화체 모양 측정 — 노력치만 칸 블록 = 표준 빌드 2개(evoProfile.invest.evSkills) · 몰기 스탯 = 능력 데이터(공속 간격 능력만 공속) · 수치: 무랄라 방어막 기울기 6 → 3 · 니에블라 치명 5 → 3(해방 2 → 1.5) · 루시에르나가 불빛 3 → 2(다 키운 해방 0.96 → 0.7) · 소로 화상 18 → 10 · 브라사 열기 30 → 20
+export const BALANCE_VERSION = 206; // C.636 (GDD 7-4 v6.360 치명·회피 판정 = PRD — 평균 같음, provisional): PRD 분포로 3단계 흙 일반 시간당 클리어 −10.7% → 3단계만 되갚기 1.9 → 2.08(thornsReturnTier3)·문턱 1.5% → 1% · 진화체 모양 마르티요 노력치 이득 기준 10% → 9%
+// 이전: BALANCE_VERSION = 205; // C.625 (GDD 8-5 v6.329 'AI 재량' 3차, 마스터AT 12-02 '측정 정의 = 실제로 그 진화체를 고른 사람이 하는 투자' — provisional): 진화체 모양 측정 — 노력치만 칸 블록 = 표준 빌드 2개(evoProfile.invest.evSkills) · 몰기 스탯 = 능력 데이터(공속 간격 능력만 공속) · 수치: 무랄라 방어막 기울기 6 → 3 · 니에블라 치명 5 → 3(해방 2 → 1.5) · 루시에르나가 불빛 3 → 2(다 키운 해방 0.96 → 0.7) · 소로 화상 18 → 10 · 브라사 열기 30 → 20
 // 이전: BALANCE_VERSION = 204; // C.621 (GDD 8-5 v6.329 '진화체 밸런스 = AI 재량' 2차, provisional): '진화체 모양' 넓이 — 호로 무랄라 방어막 기울기 21.5 → 6 (+42% → +16%) · 사신 연우 3체인 ×4.4 → ×3.2·치명/치명 피해 기울기 반 (+24% → +19%)
 // 이전: BALANCE_VERSION = 203; // C.618 (GDD 5-5 v6.333 우라하라 첫 방문 — provisional): provisional.wanderer.firstVisit { items: 작은 먹이 상자·깊은 정화제·큰 먹이 상자·영혼 정수, priceRate 0.5 } 신설. 다른 수치 그대로.
 // 이전: BALANCE_VERSION = 202; // C.615 (GDD 8-7 v6.329 '진화체 밸런스 = AI 재량', 사용자 2026-12-02 — provisional): 흙 시간당 클리어 3칸 범위 안(토르투가 체인당 방어막 4.5% → 2.5%·3초·반사 45% → 81% · 태산압정 체인당 3% → 2.5%·상한 30% → 15% · 무랄라 방어막 3/6/10% → 2/4/7% · 3단계 되갚기 문턱 최대 체력 3.5% → 1.5%(thornsThresholdTier3)) · 사신 백련 전투 시작 블록 2개
@@ -674,7 +675,7 @@ export const BALANCE = {
         normal: { blockPower: 0.06 },
         water: { critChance: 0.1 }, // C.603 (GDD 7절 v6.295 줄 세우기로 깎인 물·불·뇌 몰아치기 몫을 되돌림 — 흙 C.590 보스 시간당 클리어 ±10%): 0.08 → 0.1
         fire: { ignoreDefense: 0.1 }, // C.603: 0.08 → 0.1 (물·뇌와 같이) // C.97 (GDD 45장 3번): 화상 → '작열' 방어·정신력 8% 무시 (블록·평타)
-        earth: { thornsReturn: 1.9, thornsThreshold: 0.035, thornsThresholdTier3: 0.015 }, // C.615 3단계 문턱 0.035 → 0.015 (3단계 일반 시간당 클리어 −10.2% → 범위 안 — 짧은 일반 판 끝에 남아 버려지던 몫. 4단계는 0.035 그대로) · 되갚기: C.603(GDD 7절 v6.295 시작 블록·줄 — 3단계 일반 처치 +14.5%·4단계 물리 강적 +16.4% → 범위 안) 1.2 → 1.9 · 문턱 0.08 → 0.035 · C.584 되돌림 0.6 → 0.85 · C.590(v6.284·v6.285, 3단계 강적 처치 +15.4% · 일반 시간당 클리어 −10%↓ → 범위 안) 0.85 → 1.2 · 문턱 최대 체력 20% → 8%(짧은 판에서도 터지게)
+        earth: { thornsReturn: 1.9, thornsThreshold: 0.035, thornsThresholdTier3: 0.01, thornsReturnTier3: 2.08 }, // C.636 PRD(GDD 7-4 v6.360) 뒤 3단계 일반 시간당 클리어 −9.8% → −10.7% — 3단계만 되갚기 1.9 → 2.08·문턱 0.015 → 0.01 (2.1 이면 강적 +10.1%) · // C.615 3단계 문턱 0.035 → 0.015 (3단계 일반 시간당 클리어 −10.2% → 범위 안 — 짧은 일반 판 끝에 남아 버려지던 몫. 4단계는 0.035 그대로) · 되갚기: C.603(GDD 7절 v6.295 시작 블록·줄 — 3단계 일반 처치 +14.5%·4단계 물리 강적 +16.4% → 범위 안) 1.2 → 1.9 · 문턱 0.08 → 0.035 · C.584 되돌림 0.6 → 0.85 · C.590(v6.284·v6.285, 3단계 강적 처치 +15.4% · 일반 시간당 클리어 −10%↓ → 범위 안) 0.85 → 1.2 · 문턱 최대 체력 20% → 8%(짧은 판에서도 터지게)
         thunder: { doubleHitChance: 0.15 }, // C.603: 0.12 → 0.15 (물·불과 같이)
         blood: { bloodlustMax: 0.2, bloodlustFullAt: 0.3 },
         poison: { corrodePer: 0.02, corrodeEverySeconds: 10, corrodeMax: 0.1 },
@@ -789,7 +790,7 @@ export const BALANCE = {
        *  물리 4단계 몸의 투자 이득 비가 줄었다(시작 블록 = 투자와 무관한 고정 몫 · 줄 = 블록 몰아치기 상한). 옛 기준 → 새 기준, 측정값(전 = C.598 main, 후 = C.603) dev-log C.603 */
       guardByKey: {
         't4:earth:physical/hollow': { evMin: 0.05, timedHiMin: 0.02 }, // 옛 evMin 0.15 · timedHiMin 0.1 → 노력치 이득 6.4~12.5% · 고점 2.9~4.9%
-        't4:normal:physical/hollow': { evMin: 0.1 }, // 옛 0.15 → 10.7~13.1%
+        't4:normal:physical/hollow': { evMin: 0.09 }, // C.636 PRD(GDD 7-4 v6.360) 뒤 9.9% → 0.1 → 0.09 · 옛 0.15 → 10.7~13.1%
         't4:thunder:physical/hollow': { evMin: 0.005 }, // 옛 0.15 → 1.0~3.8% (블록 이득 −4~−7% 보다는 큼 — overBlk 그대로)
         't4:water:physical/shinigami': { timedHiMin: 0.07 }, // 옛 0.1 → 8.4~9.1%
       } as Record<string, { evMin?: number; timedHiMin?: number }>,
