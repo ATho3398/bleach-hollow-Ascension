@@ -290,7 +290,8 @@ describe('사신 백랑파 (t4:water:mixed)', () => {
 });
 
 describe('사신 천일야장도 (t4:fire:mixed)', () => {
-  it('불 블록 → 다음 평타 체인 수×2대 불칼(블록 1단계 30% 불 추가 피해), 최대 12 · 만해 = 불칼이 화상(8초, +8%)·최대 20', () => {
+  // C.638 (GDD 8-7 v6.365 불 공통 화상 스택): 만해 불칼 평타의 옛 '화상 8초·받는 피해 +8%'(evoStat dealt) → 화상 스택 +bladeBurn (공통 규칙이 그 평타에서 1 소모)
+  it('불 블록 → 다음 평타 체인 수×2대 불칼(블록 1단계 30% 불 추가 피해), 최대 12 · 만해 = 불칼 평타마다 화상 스택 +bladeBurn·최대 20', () => {
     const s = mk({ playerElements: ['fire'], evo: evo('t4:fire:mixed') });
     for (let k = 0; k < 3; k++) {
       s.tray.push(blk(), blk(), blk());
@@ -299,14 +300,18 @@ describe('사신 천일야장도 (t4:fire:mixed)', () => {
     expect(s.evo!.charges.blade!.n).toBe(12);
     const evs = basics(s, 1);
     expect(procs(evs, '불칼!').length).toBe(1);
+    expect(procs(evs, '화상!').length).toBe(1); // 불 블록이 남긴 화상 1 을 이 평타가 씀 (불 공통)
+    expect(s.evo!.stacks.burn!.n).toBe(0);
     expect(s.evo!.buffs.burn).toBeUndefined();
     const r = mk({ playerElements: ['fire'], evo: evo('t4:fire:mixed'), liberationUnique: true, liberationSeconds: 600 });
     libNow(r);
     r.tray.length = 0;
     r.tray.push(blk());
     use(r, 0);
+    expect(r.evo!.stacks.burn!.n).toBe(1);
     basics(r, 1);
-    expect(evoStat(r, 'dealt')).toBeCloseTo(N('t4:fire:mixed').release!.burnPct!, 6);
+    expect(r.evo!.stacks.burn!.n).toBe(1 + N('t4:fire:mixed').release!.bladeBurn! - 1);
+    expect(evoStat(r, 'dealt')).toBe(0);
   });
 });
 

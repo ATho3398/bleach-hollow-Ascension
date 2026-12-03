@@ -5,8 +5,9 @@ import type { WearState } from '../../game';
 
 /** 분류마다 쓰는 토큰 부분 ('' = 토큰 하나) */
 export const COSMETIC_PARTS: Readonly<Record<WearCategory, readonly string[]>> = {
-  aura: [''], tint: [''], trail: [''], fx: ['', 'edge'], bar: ['bg', 'line'], shell: ['body', 'line', 'lcd'], plate: [''],
+  aura: [''], tint: [''], trail: [''], fx: ['', 'edge'], num: [], bar: ['bg', 'line'], shell: ['body', 'line', 'lcd'], plate: [''],
   enter: [''], evo: [''], absorb: [''], cut: ['bg', 'line'], win: [''], talk: [''], room: ['bg', 'wall', 'floor', 'line'], frame: [''],
+  // 숫자 표시(num, GDD 7-12 v6.365)는 색 변수 없이 루트 data-cos-num 모양 키만 — 전투 도트 숫자(pixNum.ts)가 읽는다
   // 키링·기기 디자인(GDD 27장)은 루트 색 변수 없이 다마고치 모드 화면(tamago.ts)이 모양·그림을 직접 그린다
   keyring: [], device: [],
 };

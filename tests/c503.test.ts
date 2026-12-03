@@ -127,37 +127,66 @@ describe('라나 (물·조) — 물 스택', () => {
   });
 });
 
-describe('소로 (불·조) — 여우불·화상', () => {
+// C.638 (GDD 8-7 v6.365 불 공통 화상 스택, 사용자 2026-12-03 "화상은 시간 말고, 쌓인 스택 갯수만큼 … 한 대 때릴 때 마다 까이는걸로"):
+// 옛 기대(6초 버프 '받는 피해 +여우불 개수 × 1개당' = evoStat dealt)는 화상 스택으로 옮김 — 여우불 1개당 화상 foxBurn, 센 화상 foxBoost, 공격 한 번마다 1 소모·방어 무시 추가 피해
+describe('소로 (불·조) — 여우불·화상 스택 (C.638)', () => {
   const n = N('t4:fire:physical');
   const F: Partial<CombatParams> = { playerElements: ['fire'], playerAttackSeconds: 0.25 };
-  it('평타마다 여우불 1(2.5초 — C.507) → 5개 이상일 때 불 블록 = 적 화상(6초, 걸린 적이 받는 피해 +10%)', () => {
+  const burnOf = (s: CombatState) => s.evo!.stacks.burn?.n ?? 0;
+  /** 불 블록 한 번 뒤 화상: 진화체 규칙(더함) → 공통(이 블록이 1 소모 → +burnAdd) */
+  const after = (before: number, add: number) => {
+    let b = Math.min(n.burnMax!, before + add);
+    if (b > 0) b -= 1;
+    return Math.min(n.burnMax!, b + n.burnAdd!);
+  };
+  it('여우불이 있을 때 불 블록 = 화상 +여우불 개수 × foxBurn · 화상은 시간으로 안 사라짐 · 옛 받는 피해 + 없음', () => {
     const s = mk({ ...F, evo: evo('t4:fire:physical') });
     basics(s, 6);
-    expect(s.evo!.stacks.fox!.n).toBeGreaterThanOrEqual(n.need!);
     const k = s.evo!.stacks.fox!.n;
+    expect(k).toBeGreaterThanOrEqual(n.need!);
     const r = useChain(s, 1);
-    expect(procOf(r.evs, '화상!')).toBe(true);
-    expect(evoStat(s, 'dealt')).toBeCloseTo(k * n.burn!, 5); // C.536 재설계: 여우불 개수 × 1개당 (옛 기대 n.burn 한 값)
-    expect(statusMarksOf(s, 'hollow').find((m) => m.key === 'evo-b-burn')?.on).toBe('foe');
-    tick(s, ticksOf(s.params, n.burnSeconds! + 0.1));
+    expect(procOf(r.evs, '여우불 화상!')).toBe(true);
+    expect(burnOf(s)).toBeCloseTo(after(0, k * n.foxBurn!), 5);
     expect(evoStat(s, 'dealt')).toBe(0);
+    expect(statusMarksOf(s, 'hollow').find((m) => m.key === 'evo-s-burn')?.on).toBe('foe');
+    const b0 = burnOf(s);
+    s.player.attackTimer = 1e9; // 평타가 화상을 쓰지 않게 하고 시간만 흘린다
+    tick(s, ticksOf(s.params, 30));
+    expect(burnOf(s)).toBe(b0);
   });
-  it('여우불이 5개 미만이면 화상 없음 · 여우불은 2.5초 뒤 하나씩 사라짐', () => {
-    const s = mk({ playerElements: ['fire'], evo: evo('t4:fire:physical') }); // 평타 1초 간격 → 2~3개
-    basics(s, 4);
-    expect(s.evo!.stacks.fox!.n).toBeLessThan(n.need!);
+  it('여우불 need 개 이상 + 이미 화상 = 센 화상(여우불 개수 × foxBoost)', () => {
+    const s = mk({ ...F, evo: evo('t4:fire:physical') });
+    basics(s, 6);
+    useChain(s, 1);
+    const b0 = burnOf(s);
     const k = s.evo!.stacks.fox!.n;
-    // C.536 재설계: 5개 문턱 폐기 — 1개 이상이면 화상(개수 × 1개당) (옛 기대 = 화상 없음)
-    expect(procOf(useChain(s, 1).evs, '화상!')).toBe(k > 0);
-    expect(evoStat(s, 'dealt')).toBeCloseTo(k * n.burn!, 5);
+    expect(k).toBeGreaterThanOrEqual(n.need!);
+    expect(procOf(useChain(s, 1).evs, '센 화상!')).toBe(true);
+    expect(burnOf(s)).toBeCloseTo(after(b0, k * n.foxBoost!), 5);
   });
-  it('레스렉시온: 여우불 3초 · 화상 +15%', () => {
+  it('일반 공격 한 번마다 화상 1 소모 → 그 공격 피해 × 화상 수 × burnPct 방어 무시 불 피해', () => {
+    const s = mk({ ...F, evo: evo('t4:fire:physical') });
+    basics(s, 6);
+    useChain(s, 1);
+    const b0 = burnOf(s);
+    expect(b0).toBeGreaterThan(1);
+    const evs = basics(s, 1);
+    const atk = evs.find((e): e is Extract<CombatEvent, { kind: 'player-attack' }> => e.kind === 'player-attack')!;
+    const burn = evs.find((e): e is Extract<CombatEvent, { kind: 'evo-proc' }> => e.kind === 'evo-proc' && e.text === '화상!')!;
+    expect(burn).toBeTruthy();
+    expect(burn.damage).toBeCloseTo(atk.damage * b0 * n.burnPct!, 3); // 노력치 0 — 기울기 몫 없음
+    expect(burnOf(s)).toBeCloseTo(b0 - 1, 5);
+  });
+  it('레스렉시온: 여우불 3초 · 1스택 몫 burnPct 해방 값', () => {
     const s = mk({ ...F, evo: evo('t4:fire:physical'), liberationUnique: true, liberationSeconds: 120 });
     libNow(s);
     basics(s, 6);
-    const k = s.evo!.stacks.fox!.n;
     useChain(s, 1);
-    expect(evoStat(s, 'dealt')).toBeCloseTo(k * n.release.burn!, 5); // C.536 재설계: 개수 × 해방 1개당 (옛 기대 n.release.burn 한 값)
+    const b0 = burnOf(s);
+    const evs = basics(s, 1);
+    const atk = evs.find((e): e is Extract<CombatEvent, { kind: 'player-attack' }> => e.kind === 'player-attack')!;
+    const burn = evs.find((e): e is Extract<CombatEvent, { kind: 'evo-proc' }> => e.kind === 'evo-proc' && e.text === '화상!')!;
+    expect(burn.damage).toBeCloseTo(atk.damage * b0 * n.release.burnPct!, 3);
   });
 });
 
@@ -277,7 +306,7 @@ describe('니에블라 (물·탄) — 물안개 잔상', () => {
 
 describe('루시에르나가 (불·탄) — 꾀는 불빛', () => {
   const n = N('t4:fire:special');
-  it('1체인 → 불빛 +1(최대 3, 안 사라짐) · 3체인 → 전부 소모, 1개당 위력 +25%·화상 3초(+12%)', () => {
+  it('1체인 → 불빛 +1(최대 3, 안 사라짐) · 3체인 → 전부 소모, 1개당 위력 +25%·화상 스택 +burnPerGlow (C.638 — 옛 화상 3초·+12%)', () => {
     const a = mk({});
     const plain = blockDmg(useChain(a, 3).evs);
     const s = mk({ evo: evo('t4:fire:special') });
@@ -288,11 +317,11 @@ describe('루시에르나가 (불·탄) — 꾀는 불빛', () => {
     const r = useChain(s, 3, 'family-c');
     expect(procOf(r.evs, '꾀는 불빛!')).toBe(true);
     expect(s.evo!.stacks.glow!.n).toBe(0);
-    expect(blockDmg(r.evs) / plain).toBeCloseTo(1 + n.max! * n.perGlow!, 5); // 화상은 이 블록 뒤부터
-    expect(evoStat(s, 'dealt')).toBeCloseTo(n.burn!, 5);
-    const left = (s.evo!.buffs.burn!.until - s.tick) * s.params.tickSeconds;
-    expect(left).toBeCloseTo(n.max! * n.burnPerGlow!, 1); // secondsPer consumed
-    expect(s.evo!.stacks.lit!.n).toBe(0);
+    expect(blockDmg(r.evs) / plain).toBeCloseTo(1 + n.max! * n.perGlow!, 5);
+    // C.638: 불빛 1개당 화상 스택 burnPerGlow — 이 3체인도 공격이라 공통 규칙이 1 소모(노멀 블록이라 공통 +1 은 없음)
+    expect(s.evo!.stacks.burn!.n).toBeCloseTo(Math.min(n.burnMax!, n.max! * n.burnPerGlow!) - 1, 5);
+    expect(procOf(r.evs, '화상!')).toBe(true);
+    expect(evoStat(s, 'dealt')).toBe(0);
   });
   it('불빛이 없으면 3체인은 그냥 · 2체인은 불빛을 안 씀', () => {
     const s = mk({ evo: evo('t4:fire:special') });

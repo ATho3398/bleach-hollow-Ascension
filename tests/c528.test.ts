@@ -90,15 +90,15 @@ describe('노력치 기울기 보정 (시간 제한 몸, 3회)', () => {
   };
   it('노도 ×2.5 → ×4·연격 ×1.5 → ×2.5 · 소로 ×20 → ×48 · 에스카라바호 ×5.5 → ×9 · 무랄라 ×6 → ×14 (C.530: 노도 ×3.2·×2 · 에스카라바호 ×6.5)', () => {
     expect(F['t4:water:physical']!.shinigami).toMatchObject({ perStackGrow: 3.2, hitsGrow: 2 }); // C.530 (옛 기대 4·2.5)
-    expect(F['t4:fire:physical']!.hollow).toMatchObject({ burn: 0.005, burnGrow: 10 }); // C.625 18 → 10 (새 측정 넓이 +19% → +15%) · C.536 재설계: 여우불 1개당 (옛 기대 burn 0.03·burnGrow 48)
+    expect(F['t4:fire:physical']!.hollow).toMatchObject({ burnPct: 0.01, burnGrow: 3 }); // C.638 불 공통 화상 스택 1스택 몫 (옛 기대 C.625 burn 0.005·burnGrow 10 — 6초 버프) · C.536 (옛 burn 0.03·burnGrow 48)
     expect(F['t4:earth:physical']!.hollow).toMatchObject({ bonusGrow: 15, regrow: 12 }); // C.590 기본 0.06·기울기 15(노력 곡선) · C.584 흙 강화: 기본 0.15 → 0.2 · 기울기 6.5 → 4.5(다 키운 값 그대로) (옛 기대 C.530 6.5 · C.528 9)
     expect(F['t4:earth:special']!.hollow).toMatchObject({ shieldGrow: 3, s1: 0.02, s2: 0.04, s3: 0.07 }); // C.625 6 → 3 (새 측정 넓이 +27% → +15%) · C.621 기울기 21.5 → 6 (모양 넓이 +42% → +16%) · C.615 방어막 3/6/10% → 2/4/7%, 기울기 14 → 21.5 (다 키운 값 약 그대로)
   });
   it('소로 해방: 다 키운 해방 = 다 키운 평소 ×1.5 (2배 안 · 평소보다 큼, C.527 원칙)', () => {
-    const n = full('t4:fire:physical', 'hollow', 'burn', 'burnGrow');
-    const r = full('t4:fire:physical', 'hollow', 'burn', 'burnGrow', true);
-    expect(n).toBeCloseTo(0.055, 6); // C.625 기울기 18 → 10 (옛 0.095) // C.536 재설계: 여우불 1개당 (옛 기대 1.47 — 5개 문턱 한 값)
-    expect(r).toBeCloseTo(0.0825, 6); // C.625 (옛 0.1425) — 해방 ÷ 평소 = 1.5 그대로 // C.536 (옛 기대 2.2)
+    const n = full('t4:fire:physical', 'hollow', 'burnPct', 'burnGrow');
+    const r = full('t4:fire:physical', 'hollow', 'burnPct', 'burnGrow', true);
+    expect(n).toBeCloseTo(0.04, 6); // C.638 화상 스택 1스택 몫 0.01 × 4 (옛 기대 C.625 0.055 = 6초 버프 1개당) // C.536 (옛 1.47)
+    expect(r).toBeCloseTo(0.06, 6); // C.638 (옛 0.0825) — 해방 ÷ 평소 = 1.5 그대로 // C.536 (옛 기대 2.2)
     expect(r / n).toBeLessThanOrEqual(2);
     expect(r).toBeGreaterThan(n);
   });

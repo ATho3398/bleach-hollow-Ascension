@@ -126,23 +126,23 @@ describe('썬더우드 보스 특성 = 뇌 (마스터 11-21 provisional — C.51
   });
 });
 
-describe('브라사 — 화상 = 공용 화상 값 (석양홍과 같음, 마스터 11-21)', () => {
+// C.638 (GDD 8-7 v6.365 불 공통 화상 스택): 옛 '공용 화상 8초·받는 피해 +8%'(SHARED_BURN) → 불 공통 화상 스택(FIRE_BURN) — 브라사·석양홍이 같은 공통 값을 쓰는 결정은 그대로
+describe('브라사 — 화상 = 불 공통 화상 스택 (석양홍과 같은 값, 마스터 11-21 → C.638)', () => {
   const fire: CombatSkill = { id: 't-fire-b', element: 'fire', family: 'family-b', category: 'special', role: 'attack', powerInAttacks: 1, chainBonus: { kind: 'stagger', value: 0 }, powerMultiplier: 1 };
-  it('수치: 8초 · 받는 피해 +8% — 석양홍(사신 t4:fire:special)과 같은 값', () => {
+  it('수치: 화상 +1·1스택 2%·최대 10 · 체인당 +1 — 석양홍(사신 t4:fire:special)과 같은 값', () => {
     const b = N('t4:fire:mixed');
     const sunset = N('t4:fire:special', 'shinigami');
-    expect(b.burnSeconds).toBe(8);
-    expect(b.burn).toBeCloseTo(0.08, 9);
-    expect(b.burnSeconds).toBe(sunset.burnSeconds);
-    expect(b.burn).toBe(sunset.burnPct);
+    for (const k of ['burnAdd', 'burnPct', 'burnMax', 'burnPerChain']) expect(b[k], k).toBe(sunset[k]);
+    expect(b.burnSeconds).toBeUndefined();
+    expect(b.burn).toBeUndefined();
   });
-  it('불 블록 → 적 화상 8초 · 걸린 동안 주는 피해 +8%(+ 열기 1)', () => {
+  it('불 블록 → 적 화상 스택(시간 없음) · 주는 피해 + 는 열기만', () => {
     const s = mk({ evo: evo('t4:fire:mixed'), skills: [fire] });
     useChain(s, 1, 'family-b', fire.id);
-    const b = s.evo!.buffs.burn!;
-    expect(b.value).toBeCloseTo(0.08, 9);
-    expect(b.until - s.tick).toBe(ticksOf(s.params, 8));
+    expect(s.evo!.buffs.burn).toBeUndefined();
+    expect(s.evo!.stacks.burn!.n).toBeGreaterThan(0);
+    expect(s.evo!.stacks.burn!.exp).toBeUndefined();
     const nb = N('t4:fire:mixed');
-    expect(evoStat(s, 'dealt')).toBeCloseTo(0.08 + nb.dealtPer! * (1 + nb.dealtGrow! * (s.params.evo?.effort ?? 0)), 6); // C.524: 열기당 주는 피해 = 블록 투자 비례 → C.525: 노력치 비례(시간 제한 능력)
+    expect(evoStat(s, 'dealt')).toBeCloseTo(nb.dealtPer! * (1 + nb.dealtGrow! * (s.params.evo?.effort ?? 0)), 6);
   });
 });

@@ -51,7 +51,7 @@ export interface AbsorbOffer {
   specialGates?: SpecialGate[];
   /** 노력치 흡수·놓아주기만 (GDD 12-4 v6.048, C.441 — 초월자 전용 블록 몸): 특성 후보 없음, 흡수 갈래는 'stat' 만 */
   statOnly?: boolean;
-  /** 적 전용 속성(허무) 적 (GDD 8-3 v6.154, 사용자 2026-11-21): 블록으로 흡수할 수 없다 — 특성 후보 없음, 흡수 갈래는 'stat'(능력치만)·놓아주기만.
+  /** 적 전용 속성 적 (C.516 장치 — 지금 적 전용 속성 없음: 허무는 C.531 부터 흡수해야만 나오는 블록, GDD 8-2 v6.168): 블록으로 흡수할 수 없다 — 특성 후보 없음, 흡수 갈래는 'stat'(능력치만)·놓아주기만.
    *  화면은 둘 다·속성만 갈래를 흐리게 + 이유 한 줄 (statOnly 는 갈래를 숨긴다) */
   blockless?: boolean;
 }
@@ -84,7 +84,7 @@ export function ownsElement(build: Pick<BuildState, 'owned'>, element: string): 
  *  고르면 새 블록 없이 그 속성 강화 +1 만(chooseAbsorb). 화면은 가진 것 = 'n강 → n+1강', 안 가진 것 = '새 블록' */
 function offerPool(elements: readonly string[]): TraitDef[] {
   // C.220 (GDD 126-1 수정 1 "특성은 블록으로 먹는거 아냐"): 흡수는 블록(skill)과 그 강화만 — 패시브·파츠는 후보에서 뺀다(이미 가진 것은 그대로)
-  // GDD 8-3 v6.154: 적 전용 속성(허무) 특성은 후보에 넣지 않는다 (보스 속성 바뀜 기믹의 허무도)
+  // 적 전용 속성 특성은 후보에 넣지 않는다 (C.516 장치 — 지금 적 전용 속성 없음, 허무·혈·독은 흡수해야만 나오는 블록 GDD 8-2 v6.168)
   return TRAITS.filter((t) => !t.boss && t.kind === 'skill' && elements.includes(t.element) && isPlayerTrait(t));
 }
 

@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gestureListeners } from '../src/ui/bha/road';
 import { RIG_PACKS, installRigMotions, loadRigMotions, rigMotionsReady } from '../src/data/art/rig/pose';
 import { BALANCE } from '../src/config/balance';
-import { evoFileShapeErrors, evoKnown, validateEvoUniques } from '../src/data/evolution/uniques';
+import { evoFileShapeErrors, evoKnown, validateEvoUniques, withElementCommon } from '../src/data/evolution/uniques';
+import { FORM_TABLE } from '../src/data/evolution';
 import uniquesRaw from '../src/data/evolution/uniques.json';
 import { lastLoadSaveError, loadSave, newSaveData, SAVE_FORMAT_VERSION, saveRejectReason, writeSave } from '../src/game';
 
@@ -72,7 +73,8 @@ describe('B3 고유 능력 데이터 검사 (uniques.ts)', () => {
   const errorsWith = (mut: Mut, balance = EB): string[] => {
     const d = structuredClone(uniquesRaw);
     mut(d);
-    return validateEvoUniques(d as never, balance);
+    // C.638: 게임과 같이 속성 공통 능력(불 화상 스택 정의 등)을 붙인 뒤 검사 — 불 진화체 규칙이 공통 스택 burn 을 쓴다
+    return validateEvoUniques(withElementCommon(d as never, (id) => FORM_TABLE.find((f) => f.id === id)?.label.elements ?? []), balance);
   };
   const firstRule = (d: any) => d.forms['t4:normal:physical'].shinigami.ability.rules[0]; // eslint-disable-line @typescript-eslint/no-explicit-any
 

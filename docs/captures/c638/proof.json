@@ -1,0 +1,55 @@
+{
+  "shots": [
+    "dmg-simple.png",
+    "crit-simple.png",
+    "dmg-reiatsu.png",
+    "crit-reiatsu.png",
+    "dmg-ink.png",
+    "crit-ink.png",
+    "dmg-slash.png",
+    "crit-cross.png"
+  ],
+  "errors": [],
+  "checks": {
+    "dmg-simple": {
+      "crit": false,
+      "canvas": true,
+      "look": "simple"
+    },
+    "crit-simple": {
+      "crit": true,
+      "canvas": true,
+      "look": "simple"
+    },
+    "dmg-reiatsu": {
+      "crit": false,
+      "canvas": true,
+      "look": "reiatsu"
+    },
+    "crit-reiatsu": {
+      "crit": true,
+      "canvas": true,
+      "look": "reiatsu"
+    },
+    "dmg-ink": {
+      "crit": false,
+      "canvas": true,
+      "look": "ink"
+    },
+    "crit-ink": {
+      "crit": true,
+      "canvas": true,
+      "look": "ink"
+    },
+    "dmg-slash": {
+      "crit": false,
+      "canvas": true,
+      "look": "slash"
+    },
+    "crit-cross": {
+      "crit": true,
+      "canvas": true,
+      "look": "slash"
+    }
+  }
+}

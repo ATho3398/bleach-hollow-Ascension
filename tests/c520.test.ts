@@ -142,11 +142,12 @@ describe('보정 수치 (balance provisional.evoUniques)', () => {
     expect(n.perBlockGrow).toBe(4); // C.530: 공속 = 간격 0.6초까지 측정 → 고점 맞춤 2.5 → 4 (옛 기대 2.5)
     expect(n.release).toEqual({ every: 1 });
   });
-  it('사용자 확정값은 그대로: 소로 여우불 2.5초·5개, 공용 화상 8초 +8%, 토르멘타 필드 5초, 추파카브라 저장 100%·피해 ×1.0', () => {
+  // C.638: 공용 화상 '8초 +8%'(SHARED_BURN, 마스터 provisional — 사용자 확정값 아님)는 사용자 2026-12-03 불 공통 화상 스택으로 대체 — 브라사·석양홍 같은 공통 값
+  it('사용자 확정값은 그대로: 소로 여우불 2.5초·5개, 불 공통 화상 스택(공용 값), 토르멘타 필드 5초, 추파카브라 저장 100%·피해 ×1.0', () => {
     const F = BALANCE.provisional.evoUniques.forms as Record<string, Record<string, Record<string, unknown>>>;
     expect(F['t4:fire:physical']!.hollow).toMatchObject({ seconds: 2.5, need: 5 });
-    expect(F['t4:fire:mixed']!.hollow).toMatchObject({ burnSeconds: 8, burn: 0.08 });
-    expect(F['t4:fire:special']!.shinigami).toMatchObject({ burnSeconds: 8, burnPct: 0.08 });
+    expect(F['t4:fire:mixed']!.hollow).toMatchObject({ burnAdd: 1, burnPct: 0.02, burnMax: 10 });
+    expect(F['t4:fire:special']!.shinigami).toMatchObject({ burnAdd: 1, burnPct: 0.02, burnMax: 10 });
     expect(F['t4:thunder:special']!.hollow).toMatchObject({ fieldSeconds: 5, stormSeconds: 5 });
     expect(F['t4:blood:physical']!.hollow).toMatchObject({ store: 1, useMult: 1 });
   });

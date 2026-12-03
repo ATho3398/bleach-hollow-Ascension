@@ -7,8 +7,8 @@ import {
   blockDamage, blockEffect, blockMotionBusy, canGuard, chainCapOf, canLiberate, canUseGear, canUseItem, foeExecuteRingOf, halted, step, ticksOf, type CombatInput, type CombatState, type ComboRule,
 } from './combat';
 import { createRng, nextFloat } from '../rng';
-import { evoSpecialOf, evoSpecialUsable } from './evoUnique';
-import { chainGroup, runAt, type Block, type Tray } from './tray';
+import { evoChainLinkOf, evoSpecialOf, evoSpecialUsable } from './evoUnique';
+import { chainGroup, chainGroupsOf, runAt, type Block, type ChainLink, type Tray } from './tray';
 import { playScriptedCombat } from './script';
 
 export interface BotOptions {
@@ -44,14 +44,14 @@ function cells(s: CombatState): Cell[] {
 const roleOf = (s: CombatState, b: Block) => blockEffect(s, b)?.skill.role ?? null;
 
 /** 그 블록을 클릭하면 함께 발동할 블록 수 (체인 단계) */
-const groupSize = (s: CombatState, c: Cell) => chainGroup(s.tray, c.i, chainCapOf(s)).length;
+const groupSize = (s: CombatState, c: Cell) => chainGroup(s.tray, c.i, chainCapOf(s), evoChainLinkOf(s.params)).length;
 
 /** 바에서 가장 길게 붙은 같은 특성 덩어리 길이 (최대 체인으로 자른다) */
-function bestRun(t: Tray, top: number): number {
+function bestRun(t: Tray, top: number, link?: ChainLink): number {
   let best = 0;
   t.forEach((b, i) => {
     if (b.kind !== 'skill') return;
-    const [lo, hi] = runAt(t, i);
+    const [lo, hi] = runAt(t, i, link);
     best = Math.max(best, Math.min(top, hi - lo + 1));
   });
   return best;
@@ -60,13 +60,14 @@ function bestRun(t: Tray, top: number): number {
 /** 그 칸을 클릭해 쓴 뒤의 바 (원본은 건드리지 않는다): 함께 발동하는 칸이 빠지고 뒤 블록이 당겨진다 */
 function trayAfterUse(s: CombatState, i: number): Tray {
   const b = s.tray[i]!;
-  const gone = new Set(b.kind === 'skill' ? chainGroup(s.tray, i, chainCapOf(s)) : [i]);
+  const gone = new Set(b.kind === 'skill' ? chainGroup(s.tray, i, chainCapOf(s), evoChainLinkOf(s.params)) : [i]);
   return s.tray.filter((_, k) => !gone.has(k));
 }
 
 /** 다른 블록을 먼저 써서 같은 블록을 붙이는 클릭 하나 (a a b a → b 를 쓰면 a a a). 쓴 뒤 가장 긴 덩어리가 지금보다 길어지는 후보 중 가장 길어지는 것(같으면 앞쪽). 없으면 null */
 function joinUse(s: CombatState, top: number): CombatInput | null {
-  const now = bestRun(s.tray, top);
+  const link = evoChainLinkOf(s.params);
+  const now = bestRun(s.tray, top, link);
   if (now >= top) return null;
   const hasPattern = hasSpecialActions(s.enemy.def.pattern);
   let best: { i: number; run: number } | null = null;
@@ -77,10 +78,33 @@ function joinUse(s: CombatState, top: number): CombatInput | null {
     const role = c.b.kind === 'skill' ? roleOf(s, c.b) : null;
     if (role === 'guard' && hasPattern) continue;
     if (role === 'heal' && s.player.hp >= s.player.maxHp * 0.9) continue;
-    const run = bestRun(trayAfterUse(s, c.i), top);
+    const run = bestRun(trayAfterUse(s, c.i), top, link);
     if (run > now && (!best || run > best.run)) best = { i: c.i, run };
   }
   return best ? { type: 'use', cell: best.i } : null;
+}
+
+/** 체인 순서 노리기 (진화체 봇 힌트 botSequence, C.639 — 운중뢰 1→2→3 · 정심 3→3): 바로 앞에 쓴 체인 수가 순서의 k 번째면 k+1 번째 크기 묶음을,
+ *  아니면 순서 전체 크기 묶음이 바에 다 있을 때 첫 크기 묶음을 쓴다. 특수·고정 블록 묶음은 세지 않는다. 고를 게 없으면 null(평소대로) */
+function sequenceUse(s: CombatState, seq: readonly number[]): CombatInput | null {
+  const groups = chainGroupsOf(s.tray, chainCapOf(s), evoChainLinkOf(s.params)).filter((g) => {
+    const b = s.tray[g.start]!;
+    return b.kind === 'skill' && !b.fixed && !evoSpecialOf(s.params, b.traitId) && !(b.sealTicks && b.sealTicks > 0);
+  });
+  const last = s.evo?.lastBlock?.kind === 'skill' ? s.evo.lastBlock.chain : null;
+  const k = last === null ? -1 : seq.indexOf(last);
+  if (k >= 0 && k < seq.length - 1) {
+    const g = groups.find((x) => x.length === seq[k + 1]);
+    if (g) return { type: 'use', cell: g.start };
+  }
+  const pool = groups.map((g) => g.length);
+  for (const n of seq) {
+    const at = pool.indexOf(n);
+    if (at < 0) return null;
+    pool.splice(at, 1);
+  }
+  const first = groups.find((x) => x.length === seq[0]);
+  return first ? { type: 'use', cell: first.start } : null;
 }
 
 /** 지금 할 입력 하나 (없으면 null) */
@@ -127,6 +151,12 @@ export function botInput(s: CombatState, opt: BotOptions = {}): CombatInput | nu
   // 2.5 진화체 특수 블록 (GDD 8-7 1차, C.499): 켜져 있으면 바로 (처형 블록은 블록 처형선 아래에서만 켜진다)
   const evoSp = all.find((c) => evoSpecialOf(p, c.b.traitId) && evoSpecialUsable(s, c.b));
   if (evoSp) return use(evoSp);
+  // 2.6 진화체 체인 순서 노리기 (C.639 봇 힌트 botSequence)
+  const seq = p.evo?.ability.botSequence;
+  if (seq && seq.length > 0 && !s.enemy.stance) {
+    const q = sequenceUse(s, seq);
+    if (q) return q;
+  }
   // 3. 소모품 (GDD 105장 수정 3): 회복약은 체력이 40% 아래면, 각성은 바로. 장비 발동(4): 쿨다운이 끝나면 바로
   const item = p.battleItem;
   if (item && canUseItem(s) && (item.effect === 'haste' || s.player.hp < s.player.maxHp * 0.4)) return { type: 'item' };

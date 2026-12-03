@@ -9,6 +9,8 @@ import { bindAnim, type AnimPlayer } from './animPlayer';
 import { tintStillImg } from './artTint';
 import { el, emptyArtMark, icon } from './dom';
 import { elementColor } from './element';
+import { getElement } from '../../data/elements';
+import { isPixNumLook, pixNumText, playPixNum, type PixNumLook } from './pixNum';
 
 // ───────────────────────── 순수 함수 ─────────────────────────
 
@@ -545,10 +547,40 @@ function fillFloat(f: HTMLElement, kind: FloatKind, text: string, spot: { left: 
   f.style.marginTop = ''; // 이름 쌓기(stackFloatGroup)가 올린 자리를 재사용 때 되돌린다
   if (opts.element) f.style.setProperty('--bha-lin-color', elementColor(opts.element));
   else f.style.removeProperty('--bha-lin-color');
+  stopPixNum(f);
+  f.style.width = '';
+  f.style.height = '';
   f.replaceChildren();
+  // 도트 숫자 (GDD 7-12 v6.365): 내가 준 피해 숫자(숫자만인 글자)는 캔버스 도트로 — 모양 = 입은 꾸밈 '숫자 표시'(루트 data-cos-num), 없으면 심플
+  const pix = kind === 'attack' && !opts.iconId ? pixNumText(text) : null;
+  if (pix !== null) {
+    const look: PixNumLook = isPixNumLook(document.documentElement.dataset.cosNum) ? (document.documentElement.dataset.cosNum as PixNumLook) : 'simple';
+    f.classList.add('is-pix');
+    const crit = !!opts.critical;
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    PIX_STOP.set(f, playPixNum(f, { look, crit, text: crit ? `${pix}!` : pix, size: opts.size ?? 'normal', element: opts.size === 'big' && opts.element ? resolvedElementColor(opts.element) : null, weak: !!opts.weak, seed: (pixSeed = (pixSeed % 997) + 1) }, reduced));
+    return;
+  }
   if (opts.critical) f.append(el('small', 'bha-float__crit', CRIT_LABEL));
   if (opts.iconId) f.append(icon(opts.iconId));
   f.append(text);
+}
+
+/** 도트 숫자 재생 멈춤 (풀이 요소를 다시 쓸 때) */
+const PIX_STOP = new WeakMap<HTMLElement, () => void>();
+let pixSeed = 0;
+function stopPixNum(f: HTMLElement): void {
+  PIX_STOP.get(f)?.();
+  PIX_STOP.delete(f);
+}
+/** 속성 색 토큰 → 실제 색 글자 (도트 숫자 칠하기용). 못 읽으면 null */
+function resolvedElementColor(id: string): string | null {
+  try {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(getElement(id).color).trim();
+    return v || null;
+  } catch {
+    return null;
+  }
 }
 
 /** 플로팅 숫자 (역할별 모양). 내용은 아이콘(선택) + 글자. 위치는 아레나 안 % */
