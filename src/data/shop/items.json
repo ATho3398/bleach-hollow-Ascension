@@ -265,6 +265,11 @@
       "id": "device",
       "name": "기기 디자인",
       "where": "다마고치 모드의 기기 앞면·뒷면 그림 (그림이 들어온 디자인만 보인다)"
+    },
+    {
+      "id": "num",
+      "name": "숫자 표시",
+      "where": "전투에서 내가 준 피해 숫자·크리티컬 숫자 모양 (수치·판정은 그대로)"
     }
   ],
   "cosmetics": [
@@ -351,6 +356,24 @@
       "category": "fx",
       "name": "핏빛",
       "look": "crimson"
+    },
+    {
+      "id": "num-reiatsu",
+      "category": "num",
+      "name": "영압",
+      "look": "reiatsu"
+    },
+    {
+      "id": "num-ink",
+      "category": "num",
+      "name": "먹",
+      "look": "ink"
+    },
+    {
+      "id": "num-slash",
+      "category": "num",
+      "name": "참격",
+      "look": "slash"
     },
     {
       "id": "bar-bone",

@@ -40,7 +40,8 @@ describe('버전·데이터 (GDD 27장 S-17)', () => {
     expect(SAVE_FORMAT_VERSION).toBeGreaterThanOrEqual(25);
   });
   it('꾸밈 분류 keyring·device 추가, 가격 키링 5·기기 디자인 20 (provisional)', () => {
-    expect(CATEGORIES.map((c) => c.id).slice(-2)).toEqual(['keyring', 'device']);
+    // C.638: 맨 끝에 숫자 표시(num) 분류가 붙었다 — 옛 기대 slice(-2) = ['keyring', 'device']
+    expect(CATEGORIES.map((c) => c.id).slice(-3, -1)).toEqual(['keyring', 'device']);
     expect(WEAR_CATEGORIES).toEqual(expect.arrayContaining(['keyring', 'device']));
     expect(SX.cosmeticPrices).toMatchObject({ keyring: 5, device: 20 });
     expect(COSMETIC_ITEMS.filter((c) => c.category === 'keyring').map((c) => c.id)).toEqual(['keyring-charm', 'keyring-bell', 'keyring-orb']);

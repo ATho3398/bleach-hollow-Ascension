@@ -543,6 +543,10 @@ button.bha-slot:active { transform: scale(0.98); }
 /* 상성 문구 (C.47, GDD 20-2): 효과가 굉장하다(강) / 효과가 별로…(약) */
 .bha-float--strong { color: var(--bha-warn); font-size: var(--bha-fs-lg); font-family: var(--bha-font-body); font-weight: var(--bha-fw-heavy); }
 .bha-float--dull { color: var(--bha-text-3); font-size: var(--bha-fs-md); font-family: var(--bha-font-body); font-weight: var(--bha-fw-bold); }
+/* 도트 피해 숫자 (GDD 7-12 v6.365, pixNum.ts): 숫자 상자 크기의 자리 + 그 밖으로 넘치는 캔버스가 스스로 움직인다 — 글자용 애니·기울기·그림자는 끔 */
+.bha-float.is-pix { animation: none; transform: none; text-shadow: none; -webkit-text-stroke: 0; display: block; opacity: 1; }
+.bha-float.is-pix::after { content: none; }
+.bha-pixnum { position: absolute; image-rendering: pixelated; pointer-events: none; }
 
 /* =========================================================
    23. 사건 로그  .bha-log  (현재 .stage / .line) — 최근 3줄, 위로 흘러 사라짐
