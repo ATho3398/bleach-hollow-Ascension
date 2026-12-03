@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 210; // C.641 (GDD 8-7 v6.368 진화체 능력 3차 ② 사신 8종, provisional): evoUniques forms 에 사신 운중뢰(t4:thunder:special)·칠보단혼사(t4:poison:special)·이소(h4:fusion:water+earth)·벽력화륜(h4:fusion:fire+thunder, 섞인 체인 −30%·블록 생성 −30%)·한매(h4:restraint)·환혼(h4:awakened)·정심(h4:stable, 명경 = 해방 고유 효과 값)·만화경(h4:complete) 수치. 그 밖 수치 그대로
+export const BALANCE_VERSION = 211; // C.642 (GDD 6-8 v6.369 ★5 '다 키운 몸' 기준 = 노력치 실제 상한 3200 + 블록 강화 최대, 마스터AU — provisional): peakRefStat 164.9 → 554.6(evCaps 총 상한) · difficulty.peak 일반 체력 ×1.45 → ×1.05·공격 ×0.8 → ×0.2 · 강적 ×1.45 → ×1.1·×0.85 → ×0.2
+// 이전: BALANCE_VERSION = 210; // C.641 (GDD 8-7 v6.368 진화체 능력 3차 ② 사신 8종, provisional): evoUniques forms 에 사신 운중뢰(t4:thunder:special)·칠보단혼사(t4:poison:special)·이소(h4:fusion:water+earth)·벽력화륜(h4:fusion:fire+thunder, 섞인 체인 −30%·블록 생성 −30%)·한매(h4:restraint)·환혼(h4:awakened)·정심(h4:stable, 명경 = 해방 고유 효과 값)·만화경(h4:complete) 수치. 그 밖 수치 그대로
 // 이전: BALANCE_VERSION = 209; // C.640 (GDD 6-8 v6.367 일반 모험 맨 위 ★5 '다 키운 몸', 사용자 2026-12-03 "다키운거 기준으로도 이제 평소 전투만큼 걸리는 맵 구현해." — provisional): difficulty.peak 신설(일반·보스 체력 ×1.45·공격 ×0.8 · 강적 ×1.45·×0.85 · 가드 처치 초 비 0.75~1.25·승률 하한 90/60/50%) · hpCarry.enemyAttackMult ★5 1.65(옛 5단계 시절 값) → 1.55(★4 와 같음)
 // 이전: BALANCE_VERSION = 208; // C.639 (GDD 7-12·25-9 v6.366 숫자 표시 꾸밈, 사용자 2026-12-03 "나머지 3개는 스킨 상점에 넣어. 영옥으로 살 수 있게"): 영옥 꾸밈 가격 cosmeticPrices.num 6 신설(가격 지정 없음 — fx·cut 과 같은 값, 임시)
 // 이전: BALANCE_VERSION = 207; // C.638 (GDD 8-7 v6.365 진화체 능력 3차 ① 공통, 사용자 2026-12-03 — provisional): 불 공통 화상 스택 FIRE_BURN { burnAdd 1 · burnPct 0.02 · burnMax 10 · burnGrow 0 } 신설·SHARED_BURN 삭제 — 소로 foxBurn 1·foxBoost 2·burnPct 0.01·burnGrow 3(해방 0.015) · 루시에르나가 burnPerGlow 2(옛 3초) · 석양홍·브라사 burnPerChain 1 · 천일야장도 bladeBurn 1(만해 2)·bladePower 0.1 → 0.09, 옛 burn·burnSeconds·burnPct 버프 값 삭제
@@ -539,13 +540,15 @@ export const BALANCE = {
       eliteEase: { 1: { hp: 0.7, attack: 0.7 }, 2: { hp: 0.9, attack: 0.9 }, 3: { hp: 1.15, attack: 1.15 } } as Record<number, { hp: number; attack: number }>,
       /** 연속 클리어 (GDD 32-1 10번): 같은 ★ 자유 원정을 귀환(클리어)할 때마다 다음 원정 적 체력·공격 +enemyPerClear(최대 maxClears 연속), 지거나 ★를 바꾸면 0 */
       streak: { enemyPerClear: 0.05, maxClears: 10, foodPerClear: 0.05, goldPerClear: 0.02, goldMaxBonus: 0.2 },
-      /** '다 키운 몸' ★ (GDD 6-8 v6.367, C.640 — 사용자 2026-12-03 "다키운거 기준으로도 이제 평소 전투만큼 걸리는 맵 구현해.", provisional): 일반 모험 전용 맨 위 ★(★ 단계 수 + 1).
-       *  기준 능력치 = 마지막 단계 기준 능력치 + 진화체 능력 기준 노력치 상한(evoInvest.effortCapTotal) ÷ 능력치 수(peakRefStat) — 체력·공격은 그 위에 hpGrowth·attackGrowth 식 그대로.
-       *  normal(일반·보스)·elite = 그 위에 곱하는 보정 — 측정 '둘 다' 몸(4단계 + 노력치 상한 + 블록 강화 최대) 처치 시간·승률을 권장 ★ 평소 값(GDD 7-15·7-16)에 맞춘 값 */
-      /*  조정 3회(npm run balance -- --only=peak, 타입별 중앙값 처치 초 ÷ ★4 갓 4단계 몸(무투자) 처치 초): 보정 없음 일반 0.65~0.87·강적 0.63~0.90·보스 0.69~0.88
-       *  → ① 체력 ×1.3 → 일반 0.78~1.05·강적 0.76~0.92(물리 보스 승률 67%) → ② 일반 체력 ×1.45·공격 ×0.85, 강적 ×1.4·×0.9 → ③ 일반 ×1.45·×0.8, 강적 ×1.45·×0.85 = 일반 0.84~1.16·강적 0.82~1.02·보스 0.92~1.04 (확정)
+      /** '다 키운 몸' ★ (GDD 6-8 v6.367 → v6.369, C.640 → C.642 — 사용자 2026-12-03 "다키운거 기준으로도 이제 평소 전투만큼 걸리는 맵 구현해.", provisional): 일반 모험 전용 맨 위 ★(★ 단계 수 + 1).
+       *  기준 플레이어(C.642, 마스터AU) = 게임에서 끝까지 키운 4단계: 노력치 실제 총 상한 3200(공격·공속·지능 능력치 상한 + 남은 몫 체력 — 분석 세션 실측 35몸 최선) + 블록 강화 최대 = 측정 '최대치' 칸.
+       *  기준 능력치 = 마지막 단계 기준 능력치 + 노력치 실제 총 상한 ÷ 능력치 수(peakRefStat 554.6) — 체력·공격은 그 위에 hpGrowth·attackGrowth 식 그대로.
+       *  normal(일반·보스)·elite = 그 위에 곱하는 보정. 공격이 작은 것은 기준 능력치를 적 공격·방어에 고르게 싣기 때문(최대치 몸은 방어·정신에 노력치가 없어 ×1 이면 강적 강공격 한 방에 진다)
+       *  C.640 (472 '둘 다' 기준, 옛): 일반 ×1.45·×0.8, 강적 ×1.45·×0.85 */
+      /*  C.642 조정 3회(npm run balance -- --only=peak, 최대치 몸 타입별 중앙값 처치 초 ÷ ★4 무투자 처치 초): 보정 ×1 = 승률 ~50%(해방 전 몸이 강적·보스에 거의 다 짐)·11~13초
+       *  → ① 체력 일반 ×1.5·강적 ×1.6, 공격 ×0.15 → 처치 비 1.14~1.45 → ② 체력 ×1.15·×1.2 → 0.99~1.24(보스 승률 100%) → ③ 체력 ×1.05·×1.1, 공격 ×0.2 = 0.92~1.15·승률 92~100% (확정)
        *  guard: 가드(balance:check 'peak', 4단계라 후반 보류 경고) — 처치 초 비 timeRatio 안 · 승률 하한 winMin(GDD 7-16 목표 하한) */
-      peak: { normal: { hp: 1.45, attack: 0.8 }, elite: { hp: 1.45, attack: 0.85 }, guard: { timeRatio: [0.75, 1.25] as [number, number], winMin: { n: 0.9, e: 0.6, b: 0.5 } as Record<string, number> } },
+      peak: { normal: { hp: 1.05, attack: 0.2 }, elite: { hp: 1.1, attack: 0.2 }, guard: { timeRatio: [0.75, 1.25] as [number, number], winMin: { n: 0.9, e: 0.6, b: 0.5 } as Record<string, number> } },
     },
     /** 도전의 탑 (GDD 36장, C.85): 한 층 = 전투 한 판. 층 n 의 ★ = ⌈n ÷ bandSize⌉, 같은 구간 안에서 층마다 적 체력·공격 +perFloorInBand(구간 첫 층 +0%),
      *  마지막 층은 finalFloorBonus 를 더 곱한다. 보통 층 = 일반 적, eliteEvery 배수 = 강적, bossEvery 배수 = 보스(bossFloors, 없는 보스 id 는 fallbackBoss).

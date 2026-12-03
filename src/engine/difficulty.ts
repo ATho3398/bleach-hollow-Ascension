@@ -7,7 +7,7 @@ import { BALANCE } from '../config/balance';
 import { scaleEnemy } from '../data/enemies';
 import { STAT_IDS, type EnemyDef, type StatId } from '../data/schema';
 import type { CombatParams } from './combat/combat';
-import { evCapsForEffort, refStatOf, worldRefStat } from './evolution/evolution';
+import { evCaps, refStatOf, worldRefStat } from './evolution/evolution';
 
 const DX = BALANCE.provisional.difficulty;
 
@@ -47,10 +47,10 @@ export function unlockedByTier(maxTierIndex: number): number {
   return maxTierIndex >= MAX_DIFFICULTY - 1 ? PEAK_DIFFICULTY : clampDifficulty(maxTierIndex + 1);
 }
 
-/** '다 키운 몸' 기준 능력치 (GDD 6-8 v6.367): 마지막 단계 기준 능력치 + 그 단계 노력치 상한(진화체 능력 기준 — 측정 '둘 다' 몸과 같은 정의) ÷ 능력치 수 */
+/** '다 키운 몸' 기준 능력치 (GDD 6-8 v6.369): 마지막 단계 기준 능력치 + 그 단계 노력치 실제 총 상한(evCaps — 진화체 능력 기준 472 가 아님) ÷ 능력치 수 */
 export function peakRefStat(): number {
   const last = MAX_DIFFICULTY - 1;
-  return refStatOf(last) + evCapsForEffort(last).total / STAT_IDS.length;
+  return refStatOf(last) + evCaps(last).total / STAT_IDS.length;
 }
 
 /** ★n 의 적 기준 능력치 = n단계 기준 능력치 ('다 키운 몸' ★ = peakRefStat) */

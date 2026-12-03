@@ -11,8 +11,33 @@ import { groundBossId } from '../../src/data/story';
 import { createCombat, elapsedSeconds, playCombatHuman } from '../../src/engine/combat';
 import { enemyAtDifficulty } from '../../src/engine/difficulty';
 import { bossSetupOf, enemyScale } from '../../src/engine/expedition';
+import { evCaps, refStatOf, STAT_MAX } from '../../src/engine/evolution';
+import type { StatId } from '../../src/data/schema';
 import { evoProfileInvest, evoProfileTargets, type InvestId, type ProfileTarget } from './evoProfile';
-import { evoBodyParams, median } from './evoUniqueBalance';
+import { evoBodyParams, median, type EvoBodyInvest } from './evoUniqueBalance';
+
+/** 투자 칸: 진화체 모양 측정 4칸 + 'max' = 게임에서 끝까지 키운 몸 (C.642) */
+export type PeakInvest = InvestId | 'max';
+export const PEAK_INVEST_NAMES: Record<PeakInvest, string> = { none: '무투자', ev: '노력치만', blk: '블록만', both: '둘 다(472)', max: '최대치' };
+
+/** 최대치 칸 노력치 (C.642, GDD 6-8 v6.369 — 마스터AU: 분석 세션 실측으로 4단계 35몸 전부 최선인 배분): 공격·공속·지능을 능력치 상한(STAT_MAX)까지, 남은 총 상한(evCaps 3200)은 체력에.
+ *  기준 몸은 진화체 모양 측정과 같은 고른 몸(4단계 기준 능력치) — 노력치 칸 하나 상한 = STAT_MAX − 기준 능력치 */
+export function maxEvAllocation(tierIndex = 3): Partial<Record<StatId, number>> {
+  const cap = evCaps(tierIndex);
+  const room = Math.max(0, Math.floor(STAT_MAX - refStatOf(tierIndex)));
+  const out: Partial<Record<StatId, number>> = {};
+  let left = cap.total;
+  for (const k of ['atk', 'aspd', 'int'] as const) { const v = Math.min(room, cap.perStatOf[k], left); out[k] = v; left -= v; }
+  out.hp = Math.min(room, cap.perStatOf.hp, left);
+  return out;
+}
+
+/** 최대치 칸 투자 = 둘 다 칸의 블록(그 속성 공격 특성 2개) + 블록 강화 최대(absorb.enhance.max) + 최대치 노력치 */
+export function maxInvest(t: ProfileTarget): EvoBodyInvest {
+  return { skills: 2, enhance: BALANCE.provisional.absorb.enhance.max, ev: maxEvAllocation(t.tier - 1) };
+}
+
+const investOf = (t: ProfileTarget, inv: PeakInvest): EvoBodyInvest => (inv === 'max' ? maxInvest(t) : evoProfileInvest(t, inv));
 
 export const PEAK_CONTENTS = ['n', 'e', 'b'] as const;
 export type PeakContent = (typeof PEAK_CONTENTS)[number];
@@ -37,7 +62,7 @@ export function mazeBossesOf(factionId: string): { bossId: string; groundId: str
 }
 
 /** 몸 하나 × ★ 하나 × 투자 칸 하나: 일반·강적·보스 승률·이긴 판 평균 처치 초 */
-export function measurePeakBody(t: ProfileTarget, star: number, inv: InvestId, seeds: PeakSeeds = PEAK_SEEDS): Record<PeakContent, PeakCell> {
+export function measurePeakBody(t: ProfileTarget, star: number, inv: PeakInvest, seeds: PeakSeeds = PEAK_SEEDS): Record<PeakContent, PeakCell> {
   const acc: Record<PeakContent, { g: number; w: number; secs: number }> = { n: { g: 0, w: 0, secs: 0 }, e: { g: 0, w: 0, secs: 0 }, b: { g: 0, w: 0, secs: 0 } };
   const add = (c: PeakContent, s: ReturnType<typeof playCombatHuman>) => {
     acc[c].g++;
@@ -46,7 +71,7 @@ export function measurePeakBody(t: ProfileTarget, star: number, inv: InvestId, s
   const bosses = mazeBossesOf(t.factionId);
   const bs = BALANCE.provisional.maze.bossScale;
   for (const ascended of [false, true]) {
-    const params = evoBodyParams(t, true, ascended, star, evoProfileInvest(t, inv));
+    const params = evoBodyParams(t, true, ascended, star, investOf(t, inv));
     for (const [cls, c, n] of [['normal', 'n', seeds.n], ['elite', 'e', seeds.e]] as const) {
       POOL.filter((e) => e.class === cls).forEach((base, ei) => {
         for (let k = 1; k <= n; k++) add(c, playCombatHuman(createCombat(90000 + ei * 211 + k * 37 + star, { enemy: enemyAtDifficulty(base, star), params: { ...params } })));
@@ -65,7 +90,7 @@ export function measurePeakBody(t: ProfileTarget, star: number, inv: InvestId, s
 export interface PeakRow { category: string; bodies: number; cells: Record<PeakContent, PeakCell> }
 
 /** 4단계 몸 전부를 재고 타입마다 중앙값 (승률·처치 초 각각 몸별 값의 중앙값, 판 수는 합) */
-export function measurePeak(star: number, inv: InvestId, seeds: PeakSeeds = PEAK_SEEDS, targets: readonly ProfileTarget[] = evoProfileTargets()): PeakRow[] {
+export function measurePeak(star: number, inv: PeakInvest, seeds: PeakSeeds = PEAK_SEEDS, targets: readonly ProfileTarget[] = evoProfileTargets()): PeakRow[] {
   const rows = targets.map((t) => ({ t, cells: measurePeakBody(t, star, inv, seeds) }));
   return PEAK_CATEGORIES.map((category) => {
     const mine = rows.filter((r) => r.t.category === category);

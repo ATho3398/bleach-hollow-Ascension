@@ -7,7 +7,9 @@ import {
   clampDifficulty, clampExpeditionDifficulty, difficultyEnemyScale, difficultyGoldMultiplier, difficultyRefStat, difficultyRewardMultiplier, isPeakDifficulty,
   MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, PEAK_DIFFICULTY, peakRefStat, recommendedDifficulty, unlockedByTier,
 } from '../src/engine/difficulty';
-import { evCapsForEffort, refStatOf } from '../src/engine/evolution';
+import { evCaps, refStatOf, STAT_MAX } from '../src/engine/evolution';
+import { maxEvAllocation, maxInvest } from '../scripts/lib/peakDifficulty';
+import { evoProfileTargets } from '../scripts/lib/evoProfile';
 import { chooseDifficulty, createExpedition, restoreExpedition, serializeExpedition } from '../src/engine/expedition';
 import { difficultyLabels } from '../src/engine/faction';
 import { towerStar } from '../src/engine/tower';
@@ -34,8 +36,9 @@ describe("C.640 '다 키운 몸' ★ — 범위·기준 능력치", () => {
     expect(recommendedDifficulty(3)).toBe(4);
   });
 
-  it('기준 능력치 = 마지막 단계 기준 능력치 + 진화체 능력 기준 노력치 상한 ÷ 능력치 수 (측정 둘 다 몸과 같은 정의)', () => {
-    const want = refStatOf(3) + evCapsForEffort(3).total / STAT_IDS.length;
+  it('C.642 기준 능력치 = 마지막 단계 기준 능력치 + 노력치 실제 총 상한(3200) ÷ 능력치 수 (진화체 능력 기준 472 가 아님)', () => {
+    expect(evCaps(3).total).toBe(3200);
+    const want = refStatOf(3) + evCaps(3).total / STAT_IDS.length;
     expect(peakRefStat()).toBeCloseTo(want, 9);
     expect(difficultyRefStat(5)).toBeCloseTo(want, 9);
     expect(difficultyRefStat(4)).toBe(refStatOf(3));
@@ -61,6 +64,20 @@ describe("C.640 '다 키운 몸' ★ — 범위·기준 능력치", () => {
     expect(difficultyGoldMultiplier(5)).toBeCloseTo(1 + 4 * DX.goldPerStar, 9);
     expect(difficultyRewardMultiplier(5, 3)).toBeCloseTo(1 + 4 * DX.rewardPerStar + 3 * DX.streak.foodPerClear, 9);
     expect(difficultyRewardMultiplier(5)).toBeGreaterThan(difficultyRewardMultiplier(4));
+  });
+});
+
+describe("C.642 측정 '최대치' 칸 = 게임에서 끝까지 키운 4단계", () => {
+  it('노력치 = 공격·공속·지능 능력치 상한까지 + 남은 총 상한은 체력 (합 3200), 블록 강화 = 최대', () => {
+    const ev = maxEvAllocation(3);
+    const room = Math.floor(STAT_MAX - refStatOf(3));
+    expect(ev.atk).toBe(room);
+    expect(ev.aspd).toBe(room);
+    expect(ev.int).toBe(room);
+    expect(ev.hp).toBe(evCaps(3).total - 3 * room);
+    expect(Object.values(ev).reduce((a, b) => a + (b ?? 0), 0)).toBe(evCaps(3).total);
+    const t = evoProfileTargets()[0]!;
+    expect(maxInvest(t)).toMatchObject({ skills: 2, enhance: BALANCE.provisional.absorb.enhance.max });
   });
 });
 
