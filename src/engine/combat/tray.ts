@@ -41,7 +41,7 @@ export function sameChainKind(a: Block | undefined, b: Block | undefined, link?:
   return !!link && link(a, b);
 }
 
-/** 체인 연결 더하기 (GDD 8-7 v6.365 진화체 '섞인 체인', C.639 — 사신 벽력화륜 불·뇌): 같은 블록이 아니어도 이 판정이 참이면 체인으로 묶인다.
+/** 체인 연결 더하기 (GDD 8-7 v6.365 진화체 '섞인 체인', C.638 — 사신 벽력화륜 불·뇌): 같은 블록이 아니어도 이 판정이 참이면 체인으로 묶인다.
  *  봉인·단독·스킬 블록 검사는 sameChainKind 가 먼저 한다. 없으면(대부분) 옛 규칙 그대로 */
 export type ChainLink = (a: Block, b: Block) => boolean;
 

@@ -84,7 +84,7 @@ function joinUse(s: CombatState, top: number): CombatInput | null {
   return best ? { type: 'use', cell: best.i } : null;
 }
 
-/** 체인 순서 노리기 (진화체 봇 힌트 botSequence, C.639 — 운중뢰 1→2→3 · 정심 3→3): 바로 앞에 쓴 체인 수가 순서의 k 번째면 k+1 번째 크기 묶음을,
+/** 체인 순서 노리기 (진화체 봇 힌트 botSequence, C.638 — 운중뢰 1→2→3 · 정심 3→3): 바로 앞에 쓴 체인 수가 순서의 k 번째면 k+1 번째 크기 묶음을,
  *  아니면 순서 전체 크기 묶음이 바에 다 있을 때 첫 크기 묶음을 쓴다. 특수·고정 블록 묶음은 세지 않는다. 고를 게 없으면 null(평소대로) */
 function sequenceUse(s: CombatState, seq: readonly number[]): CombatInput | null {
   const groups = chainGroupsOf(s.tray, chainCapOf(s), evoChainLinkOf(s.params)).filter((g) => {
@@ -151,7 +151,7 @@ export function botInput(s: CombatState, opt: BotOptions = {}): CombatInput | nu
   // 2.5 진화체 특수 블록 (GDD 8-7 1차, C.499): 켜져 있으면 바로 (처형 블록은 블록 처형선 아래에서만 켜진다)
   const evoSp = all.find((c) => evoSpecialOf(p, c.b.traitId) && evoSpecialUsable(s, c.b));
   if (evoSp) return use(evoSp);
-  // 2.6 진화체 체인 순서 노리기 (C.639 봇 힌트 botSequence)
+  // 2.6 진화체 체인 순서 노리기 (C.638 봇 힌트 botSequence)
   const seq = p.evo?.ability.botSequence;
   if (seq && seq.length > 0 && !s.enemy.stance) {
     const q = sequenceUse(s, seq);

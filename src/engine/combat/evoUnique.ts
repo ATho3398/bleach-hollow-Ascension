@@ -104,7 +104,7 @@ export interface EvoCtx {
   hardened: boolean;
   /** basicShot (basicPre): 이 평타가 특수 공격 — 피해 ×mult · 속성 · 능력치 분류 · 화면 도트 이펙트 · 이름 (C.514) */
   shot?: EvoShot;
-  /** 쓴 체인의 속성 구성 (block·blockPre — 섞인 체인 거르기 mix, C.639) */
+  /** 쓴 체인의 속성 구성 (block·blockPre — 섞인 체인 거르기 mix, C.638) */
   mix?: Record<string, number>;
 }
 
@@ -142,7 +142,7 @@ export interface EvoApi {
   ticksOf(p: CombatParams, seconds: number): number;
   /** 지금 체인 상한 (진화체 chainExtend 포함 — 굳음 묶음 계산용) */
   chainCap(s: CombatState): number;
-  /** 이 체인 수 블록 몸동작 길이(틱) — 몸동작이 없으면 0 (buff afterMotion, C.639) */
+  /** 이 체인 수 블록 몸동작 길이(틱) — 몸동작이 없으면 0 (buff afterMotion, C.638) */
   motionTicks(s: CombatState, chain: number): number;
 }
 
@@ -237,7 +237,8 @@ function sourceValue(s: CombatState, name: string, ctx: EvoCtx): number {
     case 'maxHp': return s.player.maxHp;
     case 'effort': return Math.min(1, Math.max(0, s.params.evo?.effort ?? 0));
     case 'blockLv': return evoBlockLvOf(s.params);
-    case 'investMax': return Math.max(Math.min(1, Math.max(0, s.params.evo?.effort ?? 0)), evoBlockLvOf(s.params)); // C.639 각성형
+    case 'investMax': return Math.max(Math.min(1, Math.max(0, s.params.evo?.effort ?? 0)), evoBlockLvOf(s.params)); // C.638 각성형
+    case 'shield': return Math.max(0, s.player.shield ?? 0); // C.641 이소 '남은 방어막 비례'(절대량)
   }
   return 0;
 }
@@ -528,7 +529,7 @@ function filtersOk(s: CombatState, r: EvoRule, ctx: EvoCtx): boolean {
     if (r.family && !(ctx.family && r.family.includes(ctx.family))) return false;
     if (r.hardened !== undefined && ctx.hardened !== r.hardened) return false;
     if (r.mix) {
-      // 섞인 체인 구성 (C.639): 거르기에 적힌 속성 수가 정확히 같고, 적히지 않은 속성 블록은 없어야
+      // 섞인 체인 구성 (C.638): 거르기에 적힌 속성 수가 정확히 같고, 적히지 않은 속성 블록은 없어야
       const have = ctx.mix ?? (ctx.element ? { [ctx.element]: ctx.chain } : {});
       const keys = new Set([...Object.keys(have), ...Object.keys(r.mix)]);
       for (const k of keys) if ((have[k] ?? 0) !== (r.mix[k] ?? 0)) return false;
@@ -889,12 +890,12 @@ export function evoVoidOnly(p: CombatParams): boolean {
   return p.evo?.ability.spawnRule === 'voidOnly';
 }
 
-/** 일반 공격 없음 (C.639 사신 한매): 평타 타이머가 돌지 않는다 */
+/** 일반 공격 없음 (C.638 사신 한매): 평타 타이머가 돌지 않는다 */
 export function evoNoBasic(p: Pick<CombatParams, 'evo'>): boolean {
   return p.evo?.ability.noBasic === true;
 }
 
-/** 섞인 체인 연결 (C.639 사신 벽력화륜): chainMix 묶음 안 속성의 스킬 블록끼리(특수·고정·잔상 아님) 체인으로 묶는다. 없으면 undefined(옛 규칙) */
+/** 섞인 체인 연결 (C.638 사신 벽력화륜): chainMix 묶음 안 속성의 스킬 블록끼리(특수·고정·잔상 아님) 체인으로 묶는다. 없으면 undefined(옛 규칙) */
 export function evoChainLinkOf(p: Pick<CombatParams, 'evo'>): ChainLink | undefined {
   const groups = p.evo?.ability.chainMix;
   if (!groups || groups.length === 0) return undefined;

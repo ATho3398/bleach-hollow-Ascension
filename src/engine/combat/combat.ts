@@ -1495,8 +1495,8 @@ function drawSpawnEvo(s: CombatState, entries: readonly SpawnEntry[]): SpawnEntr
 function spawnIntervalOf(s: CombatState): number {
   const it = s.params.battleItem;
   const haste = s.hasteTicks > 0 && it?.effect === 'haste' ? it.spawnMult : 1;
-  // 진화체 고유 능력 블록 생성 속도 + (C.639 한매·정심): 간격 ÷ (1 + 값)
-  const evoSpawn = s.params.evo ? 1 + Math.max(0, evoStat(s, 'spawnSpeed')) : 1;
+  // 진화체 고유 능력 블록 생성 속도 ± (C.641 한매·정심 +, 벽력화륜 −): 간격 ÷ (1 + 값)
+  const evoSpawn = s.params.evo ? 1 + Math.max(-0.5, evoStat(s, 'spawnSpeed')) : 1; // 음수 = 느려짐(최대 간격 ×2 — C.641 벽력화륜)
   const curve = (spawnTableOf(s.params).seconds * blockSpeedFactorOf(s.params) * evoSpawnFactorOf(s.params)) / (liberationActive(s) ? liberationSpawnSpeedOf(s.params) : 1) / haste / evoSpawn;
   // 영창 스택 (GDD 12-4 v6.048 귀도): 스택만큼 주기를 줄인다(빼기) + 속도 옵션(빼기). 상한 (GDD v6.055 7절): 다 합쳐도 블록 1초에 1개보다 빨리 돌지 않는다 (옛 영창 하한 0.3초 대체)
   return speedSeconds(curve, kitSpawnCutOf(s) + (s.params.spawnSecondsCut ?? 0), CX.spawnSecondsMin);
@@ -2789,9 +2789,9 @@ function useBlock(s: CombatState, index: number): boolean {
   const kb = b.kind === 'skill' ? kitBlockOf(p, b.traitId) : undefined;
   if (kb) return useKitBlock(s, index, kb);
   // 스킬 블록: 함께 발동하는 칸들이 모두 소모된다. 체인 단계 = 함께 쓰인 블록 수
-  const group = chainGroup(s.tray, index, s.useChain ?? chainCapOf(s), evoChainLinkOf(p)); // 예약 묶음은 예약한 크기 그대로 (C.610) · 섞인 체인(C.639)
+  const group = chainGroup(s.tray, index, s.useChain ?? chainCapOf(s), evoChainLinkOf(p)); // 예약 묶음은 예약한 크기 그대로 (C.610) · 섞인 체인(C.638)
   const chain = group.length;
-  // 섞인 체인 구성 (C.639 벽력화륜): 묶음 안 속성별 블록 수 — 규칙 거르기 mix
+  // 섞인 체인 구성 (C.638 벽력화륜): 묶음 안 속성별 블록 수 — 규칙 거르기 mix
   const mix: Record<string, number> | undefined = p.evo?.ability.chainMix ? {} : undefined;
   if (mix) for (const i of group) { const el = blockElementOf(p, s.tray[i]!); if (el) mix[el] = (mix[el] ?? 0) + 1; }
   const usedEcho = group.some((i) => s.tray[i]?.echo);
@@ -3932,7 +3932,7 @@ function advanceTick(s: CombatState): void {
   // 독 지속 피해 (GDD 20-2)
   if (s.enemy.dot) {
     const d = s.enemy.dot;
-    // 진화체 고유 능력 '독 지속 피해 +' (C.639 칠보단혼사 혼독): 틱마다 곱함
+    // 진화체 고유 능력 '독 지속 피해 +' (C.638 칠보단혼사 혼독): 틱마다 곱함
     const per = d.perTick * (s.params.evo ? 1 + Math.max(0, evoStat(s, 'poisonDotPower')) : 1);
     emit(s, { kind: 'dot', target: 'enemy', damage: per });
     if (--d.ticks <= 0) s.enemy.dot = null;
@@ -3961,7 +3961,7 @@ function advanceTick(s: CombatState): void {
   // 각본 마무리 체인이 날아가는 동안(피해를 맡겨 둔 동안)도 멈춘다 (GDD 146장)
   // 블록 몸동작 (GDD 7-2 '모션 중엔 평타 없음', C.448): 블록 모션이 재생 중이거나 줄을 서 있으면 평타 타이머가 멈추고, 끝나면 다시 돈다
   advanceBlockMotion(s);
-  // 일반 공격 없는 몸 (C.639 사신 한매): 평타 타이머가 돌지 않는다
+  // 일반 공격 없는 몸 (C.638 사신 한매): 평타 타이머가 돌지 않는다
   if (!evoNoBasic(p) && !halted(s) && !s.script?.held && !blockMotionBusy(s) && --s.player.attackTimer <= 0) {
     s.player.attackTimer = t(currentAttackSeconds(s));
     // 발도 충전 중 평타 시각을 넘김 = 자세 무너짐 (C.460): 이 평타 취소
@@ -4124,7 +4124,7 @@ registerEvoApi({
   ticksOf,
   chainCap: (s) => chainCapOf(s),
   motionTicks(s, chain) {
-    // 블록 몸동작 길이 (C.639 buff afterMotion): 몸동작 표가 없는 params(점검 도구·각본)는 0
+    // 블록 몸동작 길이 (C.638 buff afterMotion): 몸동작 표가 없는 params(점검 도구·각본)는 0
     if (s.script || !s.params.motion) return 0;
     const sec = blockMotionTarget(s.params.motion, chain) ?? blockMotionOf(s.params, null, chain)?.total ?? 0;
     return sec > 0 ? ticksOf(s.params, sec) : 0;

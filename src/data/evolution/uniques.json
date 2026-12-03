@@ -588,6 +588,22 @@
             { "stat": "foeMagicDefCut", "value": "magicCut", "need": [{ "buff": "storm" }] }
           ]
         }
+      },
+      "shinigami": {
+        "ability": {
+          "botSequence": [1, 2, 3],
+          "description": { "*": "1체인을 쓰고 {gap1}초 안에 2체인을, 그 2체인을 쓰고 {gap2}초 안에 3체인을 쓰면(시간은 앞 블록 모션이 끝난 뒤부터) 「벽력 낙뢰」 — 그 3체인 피해 ×{boltMult@boltGrow} 뇌 피해를 한 번 더 준다" },
+          "releaseDescription": { "*": "이어 쓰는 시간 {gap1}초·{gap2}초 · 「벽력 낙뢰」 ×{boltMult@boltGrow}" },
+          "buffs": {
+            "step1": {},
+            "step2": {}
+          },
+          "rules": [
+            { "on": "block", "chain": [1], "do": [{ "act": "buff", "buff": "step1", "value": 1, "seconds": "gap1", "afterMotion": true }] },
+            { "on": "block", "chain": [2], "after": { "chain": [1] }, "need": [{ "buff": "step1" }], "do": [{ "act": "buff", "buff": "step2", "value": 1, "seconds": "gap2", "afterMotion": true }] },
+            { "on": "block", "chain": [3], "after": { "chain": [2] }, "need": [{ "buff": "step2" }], "do": [{ "act": "hit", "basis": "last", "value": "boltMult", "grow": { "value": "boltGrow", "per": "effort" }, "element": "thunder" }], "proc": "벽력 낙뢰!", "fx": { "sheet": "impacts-crit-hit", "element": "thunder", "shake": true } }
+          ]
+        }
       }
     },
     "t4:poison:special": {
@@ -608,6 +624,29 @@
             { "on": "block", "do": [{ "act": "add", "stack": "toxin", "value": 1, "per": "chain" }] },
             { "on": "block", "need": [{ "stack": "toxin", "atLeast": "need" }], "do": [{ "act": "buff", "buff": "venom", "value": "venomDot", "seconds": "venomSeconds", "grow": { "value": "venomGrow", "per": "effort" } }, { "act": "clear", "stack": "toxin" }], "proc": "맹독!" },
             { "on": "every", "seconds": "dotEvery", "need": [{ "buff": "venom" }], "do": [{ "act": "hit", "basis": "foeMaxHp", "value": 1, "per": "buff:venom", "dot": true, "poison": true }] }
+          ]
+        }
+      },
+      "shinigami": {
+        "ability": {
+          "description": { "*": "독 블록을 쓰면 적에게 칠보 +체인 수(최대 {chilboMax#}, 안 사라짐). 칠보가 {need#} 이상이면 칠보 {need#}를 써서 특수 블록 「단혼」을 만든다(바에 1개까지). 「단혼」을 쓰면 블록 1단계 ×{danPower} 독 피해, {hondokSeconds}초 동안 혼독 — 적의 독 지속 피해 +{hondok@hondokGrow%}" },
+          "releaseDescription": { "*": "혼독 {hondokSeconds}초 · 독 지속 피해 +{hondok@hondokGrow%}" },
+          "stacks": {
+            "chilbo": { "on": "foe", "max": "chilboMax", "mark": { "icon": "i-sp", "name": { "*": "칠보" } } }
+          },
+          "buffs": {
+            "hondok": { "on": "foe", "mark": { "icon": "i-weak", "name": { "*": "혼독" } } }
+          },
+          "specials": {
+            "danhon": { "name": { "*": "단혼" }, "short": "혼", "description": { "*": "쓰면 독 피해 + 혼독(적의 독 지속 피해 +)" }, "maxOnBar": 1, "element": "poison" }
+          },
+          "rules": [
+            { "on": "block", "element": ["poison"], "do": [{ "act": "add", "stack": "chilbo", "value": 1, "per": "chain" }] },
+            { "on": "block", "element": ["poison"], "need": [{ "stack": "chilbo", "atLeast": "need" }, { "special": "danhon", "none": true }], "do": [{ "act": "consume", "stack": "chilbo", "value": "need" }, { "act": "spawn", "block": "danhon", "force": true }], "proc": "단혼!" },
+            { "on": "special", "special": "danhon", "do": [{ "act": "hit", "basis": "block", "value": "danPower", "element": "poison" }, { "act": "buff", "buff": "hondok", "value": "hondok", "seconds": "hondokSeconds", "grow": { "value": "hondokGrow", "per": "effort" } }], "proc": "혼독!", "fx": { "sheet": "impacts-hit-spark", "element": "poison" } }
+          ],
+          "passives": [
+            { "stat": "poisonDotPower", "value": 1, "per": "buff:hondok" }
           ]
         }
       }
@@ -673,6 +712,134 @@
           "rules": [
             { "on": "blockPre", "chain": [3], "hardened": true, "do": [{ "act": "blockMult", "value": "hardBonus" }] },
             { "on": "block", "chain": [3], "hardened": true, "do": [{ "act": "shield", "value": "hardShield", "cap": "hardShield" }], "proc": "굳음!" }
+          ]
+        }
+      }
+    },
+    "h4:fusion:water+earth": {
+      "shinigami": {
+        "ability": {
+          "description": { "*": "흙 블록을 쓰면 방어막(최대 체력 × 1·2·3체인 {s1%}·{s2%}·{s3%}, {shieldSeconds}초)과 적에게 흙 스택 +체인 수(최대 {earthMax#}). 물 블록을 쓰면 체인 수만큼 흙 스택을 진흙 스택으로 바꾼다(최대 {mudMax#}, 안 사라짐). 진흙 1당 적 공격 속도 −{mudSlow%}. 진흙이 있으면 일반 공격마다 남은 방어막 × {mudHit@mudGrow%} 흙 피해를 더 준다" },
+          "stacks": {
+            "earth": { "on": "foe", "max": "earthMax", "mark": { "icon": "i-stab", "name": { "*": "흙" } } },
+            "mud": { "on": "foe", "max": "mudMax", "mark": { "icon": "i-pattern-heavy", "name": { "*": "진흙" } } }
+          },
+          "rules": [
+            { "on": "block", "element": ["earth"], "chain": [1], "do": [{ "act": "shield", "value": "s1", "cap": "shieldCap", "seconds": "shieldSeconds" }] },
+            { "on": "block", "element": ["earth"], "chain": [2], "do": [{ "act": "shield", "value": "s2", "cap": "shieldCap", "seconds": "shieldSeconds" }] },
+            { "on": "block", "element": ["earth"], "chain": [3], "do": [{ "act": "shield", "value": "s3", "cap": "shieldCap", "seconds": "shieldSeconds" }] },
+            { "on": "block", "element": ["earth"], "do": [{ "act": "add", "stack": "earth", "value": 1, "per": "chain" }] },
+            { "on": "block", "element": ["water"], "need": [{ "stack": "earth" }], "do": [{ "act": "consume", "stack": "earth", "value": 1, "per": "chain" }, { "act": "add", "stack": "mud", "value": 1, "per": "consumed" }], "proc": "진흙!" },
+            { "on": "basic", "need": [{ "stack": "mud" }, { "shield": true }], "do": [{ "act": "hit", "basis": "raw", "value": "mudHit", "per": "shield", "grow": { "value": "mudGrow", "per": "effort" }, "element": "earth" }], "proc": "진흙 일격!" }
+          ],
+          "passives": [
+            { "stat": "foeAttackSlow", "value": "mudSlow", "per": "stack:mud" }
+          ]
+        }
+      }
+    },
+    "h4:fusion:fire+thunder": {
+      "shinigami": {
+        "ability": {
+          "chainMix": [["fire", "thunder"]],
+          "description": { "*": "불·뇌 블록은 서로 섞여 체인이 된다(불·뇌가 섞인 체인은 피해 {mixCut%}). 3체인 구성마다(순서 무관) — 불3: 화상을 모두 써서 1개당 그 블록 위력 +{perBurn%} · 불2뇌1: 화상 +{burnPlus#} · 불1뇌2: 화상 +{holdBurn#}, 다음 일반 공격 {holdHits#}번은 화상이 줄지 않는다 · 뇌3: 다음 일반 공격 {boltHits#}번에 블록 1단계 ×{boltPower} 뇌 피해를 더 준다" },
+          "charges": {
+            "hold": { "max": "holdHits", "mark": { "icon": "i-timer", "name": { "*": "불씨 지킴" } } },
+            "bolt": { "max": "boltHits", "mark": { "icon": "i-fx-beam", "name": { "*": "벽력" } } }
+          },
+          "rules": [
+            { "on": "blockPre", "mix": { "fire": 1, "thunder": 1 }, "do": [{ "act": "blockMult", "value": "mixCut" }] },
+            { "on": "blockPre", "mix": { "fire": 2, "thunder": 1 }, "do": [{ "act": "blockMult", "value": "mixCut" }] },
+            { "on": "blockPre", "mix": { "fire": 1, "thunder": 2 }, "do": [{ "act": "blockMult", "value": "mixCut" }] },
+            { "on": "blockPre", "mix": { "fire": 3 }, "need": [{ "stack": "burn" }], "do": [{ "act": "consume", "stack": "burn" }, { "act": "blockMult", "value": "perBurn", "per": "consumed" }], "proc": "화륜!", "fx": { "sheet": "impacts-crit-hit", "element": "fire", "shake": true } },
+            { "on": "block", "mix": { "fire": 2, "thunder": 1 }, "do": [{ "act": "add", "stack": "burn", "value": "burnPlus" }], "proc": "점화!" },
+            { "on": "block", "mix": { "fire": 1, "thunder": 2 }, "do": [{ "act": "add", "stack": "burn", "value": "holdBurn" }, { "act": "charge", "charge": "hold", "value": "holdHits" }], "proc": "불씨 지킴!" },
+            { "on": "block", "mix": { "thunder": 3 }, "do": [{ "act": "charge", "charge": "bolt", "value": "boltHits" }], "proc": "벽력!" },
+            { "on": "basic", "charge": "hold", "do": [{ "act": "add", "stack": "burn", "value": 1 }] },
+            { "on": "basic", "charge": "bolt", "do": [{ "act": "hit", "basis": "block", "value": "boltPower", "element": "thunder" }], "proc": "벽력 일격!" }
+          ],
+          "passives": [
+            { "stat": "spawnSpeed", "value": "mixSpawn" }
+          ]
+        }
+      }
+    },
+    "h4:restraint": {
+      "shinigami": {
+        "ability": {
+          "noBasic": true,
+          "description": { "*": "일반 공격이 없다 — 피해는 블록으로만(블록 생성 속도 +{spawn%}·블록 피해 +{power%}). 1·2체인 블록은 피해 {weakNeg%}, 쓰면 매화 +체인 수(최대 {plumMax#}, 안 사라짐). 3체인을 쓰면 매화를 모두 써서 1개당 그 블록 위력 +{perPlum@plumGrow%}" },
+          "stacks": {
+            "plum": { "max": "plumMax", "mark": { "icon": "i-rare", "name": { "*": "매화" } } }
+          },
+          "rules": [
+            { "on": "blockPre", "chain": [1, 2], "do": [{ "act": "blockMult", "value": "weakNeg" }] },
+            { "on": "block", "chain": [1, 2], "do": [{ "act": "add", "stack": "plum", "value": 1, "per": "chain" }] },
+            { "on": "blockPre", "chain": [3], "need": [{ "stack": "plum" }], "do": [{ "act": "consume", "stack": "plum" }, { "act": "blockMult", "value": "perPlum", "per": "consumed", "grow": { "value": "plumGrow", "per": "blockLv" } }], "proc": "매화!", "fx": { "sheet": "impacts-crit-hit", "element": "water", "shake": false } }
+          ],
+          "passives": [
+            { "stat": "spawnSpeed", "value": "spawn" },
+            { "stat": "blockPower", "value": "power" }
+          ]
+        }
+      }
+    },
+    "h4:awakened": {
+      "shinigami": {
+        "ability": {
+          "description": { "*": "특수 효과 없이 일반 공격·블록 피해 +{power@powerGrow%}" },
+          "passives": [
+            { "stat": "basicPower", "value": "power", "grow": { "value": "powerGrow", "per": "investMax" } },
+            { "stat": "blockPower", "value": "power", "grow": { "value": "powerGrow", "per": "investMax" } }
+          ]
+        }
+      }
+    },
+    "h4:stable": {
+      "shinigami": {
+        "release": "none",
+        "ability": {
+          "botSequence": [3, 3],
+          "description": { "*": "해방이 없다. 3체인을 {calmEvery#}번 쓸 때마다 {calmSeconds@calmGrow}초 동안 해방 효과 「명경」 — 공격 속도 +{calmAspd%}·블록 생성 속도 +{calmSpawn%}·주는 피해 +{calmDealt%}(해방 상태·모션·해방 블록은 없음)" },
+          "buffs": {
+            "calm": { "mark": { "icon": "i-release", "name": { "*": "명경" } } }
+          },
+          "rules": [
+            { "on": "block", "chain": [3], "every": "calmEvery", "do": [{ "act": "buff", "buff": "calm", "value": 1, "seconds": "calmSeconds", "secondsGrow": { "value": "calmGrow", "per": "effort" } }], "proc": "명경!", "fx": { "sheet": "impacts-hit-spark", "element": "water" } }
+          ],
+          "passives": [
+            { "stat": "attackSpeed", "value": "calmAspd", "need": [{ "buff": "calm" }] },
+            { "stat": "spawnSpeed", "value": "calmSpawn", "need": [{ "buff": "calm" }] },
+            { "stat": "dealt", "value": "calmDealt", "need": [{ "buff": "calm" }] }
+          ]
+        }
+      }
+    },
+    "h4:complete": {
+      "shinigami": {
+        "ability": {
+          "description": { "*": "물·불·흙·뇌 블록을 쓰면 그 빛깔이 켜진다(안 꺼짐). 켜진 빛깔 1개당 주는 피해 +{perLight%}. 네 빛깔이 다 켜진 뒤 쓰는 블록 1개는 위력 +{fullBonus%} — 그 뒤 빛깔이 모두 꺼진다. 일반 공격 {every#}번마다 블록 1개가 더 생긴다. 블록 피해 {baseCut%}" },
+          "stacks": {
+            "lw": { "max": 1, "mark": { "icon": "i-sp", "name": { "*": "물빛" } } },
+            "lf": { "max": 1, "mark": { "icon": "i-sp", "name": { "*": "불빛" } } },
+            "le": { "max": 1, "mark": { "icon": "i-sp", "name": { "*": "흙빛" } } },
+            "lt": { "max": 1, "mark": { "icon": "i-sp", "name": { "*": "뇌빛" } } }
+          },
+          "rules": [
+            { "on": "blockPre", "need": [{ "stack": "lw" }, { "stack": "lf" }, { "stack": "le" }, { "stack": "lt" }], "do": [{ "act": "blockMult", "value": "fullBonus" }] },
+            { "on": "block", "need": [{ "stack": "lw" }, { "stack": "lf" }, { "stack": "le" }, { "stack": "lt" }], "do": [{ "act": "clear", "stack": "lw" }, { "act": "clear", "stack": "lf" }, { "act": "clear", "stack": "le" }, { "act": "clear", "stack": "lt" }], "proc": "만화경!", "fx": { "sheet": "arcane-arcane-missiles", "element": "normal", "shake": true } },
+            { "on": "block", "element": ["water"], "do": [{ "act": "add", "stack": "lw", "value": 1 }] },
+            { "on": "block", "element": ["fire"], "do": [{ "act": "add", "stack": "lf", "value": 1 }] },
+            { "on": "block", "element": ["earth"], "do": [{ "act": "add", "stack": "le", "value": 1 }] },
+            { "on": "block", "element": ["thunder"], "do": [{ "act": "add", "stack": "lt", "value": 1 }] },
+            { "on": "basic", "every": "every", "do": [{ "act": "spawn", "block": "draw", "value": 1 }] }
+          ],
+          "passives": [
+            { "stat": "dealt", "value": "perLight", "per": "stack:lw" },
+            { "stat": "dealt", "value": "perLight", "per": "stack:lf" },
+            { "stat": "dealt", "value": "perLight", "per": "stack:le" },
+            { "stat": "dealt", "value": "perLight", "per": "stack:lt" },
+            { "stat": "blockPower", "value": "baseCut" }
           ]
         }
       }
