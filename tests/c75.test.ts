@@ -11,7 +11,7 @@ import { chapterContent, STORY_CHAPTERS } from '../src/data/story';
 import { buildCombatParams, newBuild } from '../src/engine/absorb';
 import { createCombat, enemyStatsOf, playerAttackSecondsOf, step, type CombatParams, type CombatState } from '../src/engine/combat';
 import {
-  applyDifficultyToParams, clampDifficulty, clampStreak, difficultyEnemyScale, difficultyFactor, difficultyGoldMultiplier, difficultyRefStat, difficultyRewardMultiplier, enemyAtDifficulty, MAX_DIFFICULTY, recommendedDifficulty, scaleEv, streakEnemyFactor, unlockedByTier,
+  applyDifficultyToParams, clampDifficulty, clampStreak, difficultyEnemyScale, difficultyFactor, difficultyGoldMultiplier, difficultyRefStat, difficultyRewardMultiplier, enemyAtDifficulty, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, recommendedDifficulty, scaleEv, streakEnemyFactor, unlockedByTier,
 } from '../src/engine/difficulty';
 import { applyEvolutionToParams, currentStats, newEvolution, refStatOf, worldRefStat } from '../src/engine/evolution';
 import {
@@ -113,7 +113,7 @@ describe('32-1 2번: 적의 세기 = 원정 난이도 ★', () => {
     expect(clampDifficulty(99)).toBe(MAX_DIFFICULTY);
     expect(clampDifficulty(NaN)).toBe(1);
     expect(recommendedDifficulty(2)).toBe(3);
-    expect(unlockedByTier(3)).toBe(4); // C.220: ★1~4
+    expect(unlockedByTier(3)).toBe(5); // C.220: ★1~4 · C.640 (GDD 6-8 v6.367): 4단계 = '다 키운 몸' ★5 까지
     expect(MAX_DIFFICULTY).toBe(4);
   });
   it('전투 파라미터: applyDifficultyToParams 가 적 기준 능력치를 ★ 로, 적 능력치 = 기준 × 성향; enemyAtDifficulty 가 체력·공격 배율을 입힌다', () => {
@@ -147,7 +147,7 @@ describe('32-1 2번: 적의 세기 = 원정 난이도 ★', () => {
     expect(mk().difficulty).toBe(1);
     expect(mk({ evolution: atTier(2) }).difficulty).toBe(3);
     expect(mk({ evolution: atTier(2), difficulty: 1 }).difficulty).toBe(1);
-    expect(mk({ difficulty: 99 }).difficulty).toBe(MAX_DIFFICULTY);
+    expect(mk({ difficulty: 99 }).difficulty).toBe(MAX_EXPEDITION_DIFFICULTY); // C.640: 일반 모험 ★ 최대 = '다 키운 몸' ★
     const k = enemyScale(2, GROUNDS[0]!.id, 3);
     expect(k.hp).toBeCloseTo(lapScale(2).hp * difficultyEnemyScale(3).hp);
     expect(enemyScale(1, GROUNDS[0]!.id)).toEqual({ hp: 1, attack: 1 });
@@ -166,7 +166,7 @@ describe('32-1 2번: 적의 세기 = 원정 난이도 ★', () => {
     expect(() => chooseDifficulty(exp, 4, 3)).toThrow();
     expect(() => chooseDifficulty(exp, 0)).toThrow();
     expect(() => chooseDifficulty(exp, 2.5)).toThrow();
-    expect(() => chooseDifficulty(exp, MAX_DIFFICULTY + 1)).toThrow();
+    expect(() => chooseDifficulty(exp, MAX_EXPEDITION_DIFFICULTY + 1)).toThrow(); // C.640: ★5 '다 키운 몸' 까지
     chooseDifficulty(exp, MAX_DIFFICULTY);
     toBattle(exp);
     expect(() => chooseDifficulty(exp, 1)).toThrow();
@@ -249,7 +249,7 @@ describe('32-1 4·8번: ★ 열림(세이브)·마이그레이션·런 로그', 
     for (let t = 0; t < 3; t++) {
       s.evolution.steps = need[t]!;
       expect(performEvolution(s, 1, { hunger: 30, condition: 80 }).ok).toBe(true);
-      expect(s.difficulty.unlocked).toBe(t + 2);
+      expect(s.difficulty.unlocked).toBe(t === 2 ? 5 : t + 2); // C.640: 4단계 = ★5 '다 키운 몸' 까지
     }
     expect(s.evolution.tierIndex).toBe(3);
     expect(defaultDifficulty(s)).toBe(4);
@@ -257,7 +257,7 @@ describe('32-1 4·8번: ★ 열림(세이브)·마이그레이션·런 로그', 
     const r = performRebirth(s, null, 5);
     expect(r.ok).toBe(true);
     expect(s.evolution.tierIndex).toBe(0);
-    expect(s.difficulty.unlocked).toBe(4);
+    expect(s.difficulty.unlocked).toBe(5); // C.640: 환생해도 ★5 '다 키운 몸' 까지 유지
     expect(defaultDifficulty(s)).toBe(1); // 기본은 내 단계(권장)
     expect(unlockDifficultyFor(s)).toBe(false);
   });
@@ -271,13 +271,13 @@ describe('32-1 4·8번: ★ 열림(세이브)·마이그레이션·런 로그', 
     expect(maxTierReached(t)).toBe(3);
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
     expect(m.meta.format).toBe(SAVE_FORMAT_VERSION);
-    expect(m.difficulty).toEqual({ unlocked: 4, last: 3, streak: { star: 1, count: 0 } });
+    expect(m.difficulty).toEqual({ unlocked: 5, last: 3, streak: { star: 1, count: 0 } }); // C.640: 4단계에 닿은 기록 = ★5 까지
     // 환생한 세이브는 마지막 단계에 닿은 것 (C.220: 4단계 = ★4)
     const r = newSaveData('hollow', 4);
     r.rebirth.count = 1;
     delete (r as unknown as Record<string, unknown>).difficulty;
     r.meta.format = 28;
-    expect(migrateSave(JSON.parse(JSON.stringify(r)))!.difficulty).toEqual({ unlocked: 4, last: 1, streak: { star: 1, count: 0 } });
+    expect(migrateSave(JSON.parse(JSON.stringify(r)))!.difficulty).toEqual({ unlocked: 5, last: 1, streak: { star: 1, count: 0 } }); // C.640: ★5 '다 키운 몸' 까지
     // 깨진 값 보정: 연 ★ 는 최고 단계 이상, 마지막 선택은 연 범위 안
     expect(sanitizeDifficulty({ ...newSaveData('hollow', 5), evolution: atTier(1), difficulty: { unlocked: 0, last: 9 } })).toEqual({ unlocked: 2, last: 2, streak: { star: 1, count: 0 } });
     expect(sanitizeDifficulty({ ...newSaveData('hollow', 5), difficulty: { unlocked: 4, last: 2, streak: { star: 3, count: 99 } } })).toEqual({ unlocked: 4, last: 2, streak: { star: 3, count: 10 } });
@@ -295,7 +295,7 @@ describe('32-1 4·8번: ★ 열림(세이브)·마이그레이션·런 로그', 
     const r = restoreExpedition(JSON.parse(JSON.stringify(snap)));
     expect(r.ok && r.exp.difficulty).toBe(3);
     const bad = JSON.parse(JSON.stringify(snap)) as { exp: { difficulty: number } };
-    bad.exp.difficulty = MAX_DIFFICULTY + 1;
+    bad.exp.difficulty = MAX_EXPEDITION_DIFFICULTY + 1; // C.640: ★5 '다 키운 몸' 까지는 이어 감
     expect(restoreExpedition(bad).ok).toBe(false);
   });
 });
@@ -315,7 +315,7 @@ describe('32-1 9번: 종족 분기 없음·표시 문구는 종족 설정', () =
       expect(difficultyText(f, 3)).toBe('★3');
       expect(difficultyLabels(f).locked).toContain('{tier}');
     }
-    expect(difficultyLabels({ difficulty: undefined })).toEqual({ name: '난이도', star: '★', recommended: '권장', locked: '{tier}단계에 열린다' });
+    expect(difficultyLabels({ difficulty: undefined })).toEqual({ name: '난이도', star: '★', recommended: '권장', locked: '{tier}단계에 열린다', peak: '다 키운 몸', peakFoe: '노력치·블록을 다 키운 {tier}단계({name})' });
   });
   it('출발 화면: ★ 버튼 5개(잠김 자물쇠·권장 태그), 상태 막대는 마지막 단계 기준으로 고정', () => {
     const pv = src('src/ui/planView.ts');

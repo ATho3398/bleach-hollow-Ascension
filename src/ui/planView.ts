@@ -3,7 +3,7 @@
 import { beginPlanning, chooseDifficulty, chooseGround, finishPlanning, pickBranchTiles, type ExpeditionState } from '../engine/expedition';
 import { unlockHintText } from '../engine/unlocks';
 import { difficultyLabels, difficultyText, groundBgId, groundName, type FactionConfig } from '../engine/faction';
-import { clampStreak, difficultyGoldMultiplier, difficultyRewardMultiplier, MAX_DIFFICULTY, recommendedDifficulty, streakEnemyFactor } from '../engine/difficulty';
+import { clampStreak, difficultyGoldMultiplier, difficultyRewardMultiplier, isPeakDifficulty, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, recommendedDifficulty, streakEnemyFactor } from '../engine/difficulty';
 import { GROUNDS, type GroundDef } from '../data/grounds';
 import { elementName } from '../data/elements';
 import { getTile, synergyName, tileName } from '../data/tiles';
@@ -54,6 +54,17 @@ export interface PlanViewHandlers {
   };
 }
 
+/** ★ 버튼 글자: ★n, '다 키운 몸' ★ 는 이름을 붙인다 (GDD 6-8 v6.367, 문구 = 종족 설정 difficulty.peak) */
+export function difficultyButtonText(faction: FactionConfig, star: number): string {
+  return isPeakDifficulty(star) ? `${difficultyText(faction, star)} ${difficultyLabels(faction).peak}` : difficultyText(faction, star);
+}
+
+/** 그 ★ 의 적 기준 말: "n단계(이름)", '다 키운 몸' ★ = 종족 설정 difficulty.peakFoe ({tier}·{name} = 마지막 단계) */
+export function difficultyFoeText(faction: FactionConfig, star: number): string {
+  if (isPeakDifficulty(star)) return difficultyLabels(faction).peakFoe.replace('{tier}', String(MAX_DIFFICULTY)).replace('{name}', faction.tierNames[MAX_DIFFICULTY - 1] ?? '');
+  return `${star}단계(${faction.tierNames[star - 1] ?? ''})`;
+}
+
 /** 난이도 한 줄 설명 (GDD 193장 11): 숫자 대신 말 — "★3 · 연속 4번째 · 권장 — 적이 3단계(아쥬커스)보다 조금 세고 보상이 늘어난다".
  *  가산 % 는 설명 칸 ⓘ(difficultyDetail)로 (ui-review 관점 1, GDD 32-1 5·10·11번 값은 데이터에서) */
 export function difficultyInfo(faction: FactionConfig, star: number, tierIndex: number, streak = 0): string {
@@ -62,8 +73,8 @@ export function difficultyInfo(faction: FactionConfig, star: number, tierIndex: 
   const more = difficultyRewardMultiplier(star, n) > 1 || difficultyGoldMultiplier(star, n) > 1;
   const enemy = streakEnemyFactor(n);
   const rec = star === recommendedDifficulty(tierIndex) ? ` · ${L.recommended}` : '';
-  const head = `${difficultyText(faction, star)}${n > 0 ? ` · 연속 ${n}번째` : ''}${rec}`;
-  const foe = `적이 ${star}단계(${faction.tierNames[star - 1] ?? ''})${enemy > 1 ? '보다 조금 세' : '만큼 세'}`;
+  const head = `${difficultyButtonText(faction, star)}${n > 0 ? ` · 연속 ${n}번째` : ''}${rec}`;
+  const foe = `적이 ${difficultyFoeText(faction, star)}${enemy > 1 ? '보다 조금 세' : '만큼 세'}`;
   return `${head} — ${foe}${more ? '고 보상이 늘어난다' : '다'}`;
 }
 
@@ -73,12 +84,12 @@ export function difficultyDetail(faction: FactionConfig, star: number, streak = 
   const food = difficultyRewardMultiplier(star, n);
   const gold = difficultyGoldMultiplier(star, n);
   const enemy = streakEnemyFactor(n);
-  const lines = [numLine('적 기준', `${star}단계(${faction.tierNames[star - 1] ?? ''})`, enemy > 1 ? multPct(enemy) : '')];
+  const lines = [numLine('적 기준', difficultyFoeText(faction, star), enemy > 1 ? multPct(enemy) : '')];
   lines.push(numLine(`${faction.foodGroupName}·노력치`, food > 1 ? multPct(food) : '그대로'));
   lines.push(numLine('골드', gold > 1 ? multPct(gold) : '그대로'));
   if (n > 0) lines.push(numLine('연속', `${n}번째`));
   lines.push('같은 ★을 연속으로 클리어하면 적과 보상이 조금씩 는다');
-  return { title: difficultyText(faction, star), lines };
+  return { title: difficultyButtonText(faction, star), lines };
 }
 
 /** 사냥터 적 강도를 말로 (GDD 193장 11): 체력·공격 배율 평균 */
@@ -234,18 +245,19 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
 
   // 난이도 ★ 고르기 (GDD 32-1 4번): 열린 ★ 만 고를 수 있고(n단계에 처음 닿으면 ★n), 기본 = 내 단계(권장 표시), 잠긴 ★ 는 열리는 단계를 보인다
   const L = difficultyLabels(faction);
-  const unlocked = Math.max(1, Math.min(MAX_DIFFICULTY, h.unlockedDifficulty ?? 1));
+  const unlocked = Math.max(1, Math.min(MAX_EXPEDITION_DIFFICULTY, h.unlockedDifficulty ?? 1));
   const rec = recommendedDifficulty(tierIndex);
   const diff = el('div', 'bha-plan__difficulty bha-plan__row');
   diff.setAttribute('role', 'group');
   diff.setAttribute('aria-label', L.name);
   const dInfo = el('p', 'bha-plan__sub');
   dInfo.dataset.difficultyInfo = '';
-  const dBtns = Array.from({ length: MAX_DIFFICULTY }, (_, i) => {
+  // ★ 는 일반 모험 범위('다 키운 몸' ★ 포함, GDD 6-8 v6.367) — 그 ★ 는 마지막 단계에 열린다
+  const dBtns = Array.from({ length: MAX_EXPEDITION_DIFFICULTY }, (_, i) => {
     const star = i + 1;
     const open = star <= unlocked;
-    const b = button({ label: difficultyText(faction, star), icon: open ? undefined : 'i-lock', size: 'small', disabled: !open, onClick: () => pickStar(star) });
-    if (!open) b.title = L.locked.replace('{tier}', String(star));
+    const b = button({ label: difficultyButtonText(faction, star), icon: open ? undefined : 'i-lock', size: 'small', disabled: !open, onClick: () => pickStar(star) });
+    if (!open) b.title = L.locked.replace('{tier}', String(Math.min(star, MAX_DIFFICULTY)));
     if (star === rec) b.append(' ', el('span', 'bha-badge bha-plan__rec', L.recommended));
     b.dataset.difficulty = String(star);
     return b;

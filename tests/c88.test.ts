@@ -12,7 +12,7 @@ import { STORY_CHAPTERS, chapterContent, episodeKey } from '../src/data/story';
 import { TRAITS } from '../src/data/traits';
 import { buildCombatParams } from '../src/engine/absorb';
 import { buildBattleRecord, createCombat } from '../src/engine/combat';
-import { enemyAtDifficulty, MAX_DIFFICULTY } from '../src/engine/difficulty';
+import { enemyAtDifficulty, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY } from '../src/engine/difficulty';
 import { applyEvolutionToParams } from '../src/engine/evolution';
 import { FOOD_IDS } from '../src/engine/faction';
 import { canRebirth } from '../src/engine/rebirth';
@@ -99,7 +99,7 @@ describe('전체 해금 (38-3)', () => {
     it(`${f.id}: 진화체 도감·★·사냥터·스토리·수련·환생·등급전·꾸밈·재화·먹이·보스 도감`, () => {
       const s = newTestSave(f.id, 1);
       expect(s.formDex.sort()).toEqual(FORM_TABLE.map((x) => x.id).sort());
-      expect(s.difficulty.unlocked).toBe(MAX_DIFFICULTY);
+      expect(s.difficulty.unlocked).toBe(MAX_EXPEDITION_DIFFICULTY); // C.640: ★ 전부 = '다 키운 몸' ★ 까지
       expect(openGrounds(s.evolution.tierIndex).length).toBe(GROUNDS.length);
       for (const g of FACTIONS) {
         for (const ch of STORY_CHAPTERS) {
@@ -128,7 +128,7 @@ describe('전체 해금 (38-3)', () => {
     const back = loadSave(st, slotKey(1))!;
     expect(back.formDex.length).toBe(FORM_TABLE.length);
     expect(back.shared.cosmetics.length).toBe(COSMETIC_ITEMS.length);
-    expect(back.difficulty.unlocked).toBe(MAX_DIFFICULTY);
+    expect(back.difficulty.unlocked).toBe(MAX_EXPEDITION_DIFFICULTY);
   });
 
   it('탑 자리(tower.best)가 있으면 마지막 층 바로 아래까지 연다', () => {

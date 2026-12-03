@@ -8,7 +8,7 @@ import { TRACK_KINDS, getTrackKind, parseTrackKind } from '../src/data/trackKind
 import { TRANSCENDENTS } from '../src/data/transcendents';
 import { addEv, canEvolve, evCapsOf, MAX_TIER_INDEX, stepsNeeded } from '../src/engine/evolution';
 import { enhanceLevel } from '../src/engine/absorb/build';
-import { MAX_DIFFICULTY } from '../src/engine/difficulty';
+import { MAX_EXPEDITION_DIFFICULTY } from '../src/engine/difficulty';
 import { HOGYOKU_TRACK_IDS } from '../src/engine/transcend';
 import {
   absenceOf, allTracks, characterTracks, checkTrackOpen, developHogyoku, fusionGate, loadSave, migrateSave, newSaveData, performFusion, performRevive, SAVE_FORMAT_VERSION,
@@ -205,7 +205,7 @@ describe('초월자 규칙', () => {
   it('★ 전부 열림 · 부활해도 진화체 그대로(퇴화 없음)', () => {
     const s = fusionReady();
     performFusion(s, 9000);
-    expect(s.difficulty.unlocked).toBe(MAX_DIFFICULTY);
+    expect(s.difficulty.unlocked).toBe(MAX_EXPEDITION_DIFFICULTY); // C.640: ★ 전부 = '다 키운 몸' ★ 까지
     s.nest.dead = true;
     const r = performRevive(s, 20_000);
     expect(r.ok).toBe(true);
@@ -222,7 +222,7 @@ describe('초월자 규칙', () => {
     const l = loadSave(st)!;
     expect(l.transcendentId).toBe(s.transcendentId);
     expect(l.evolution.final).toBe(true);
-    expect(l.difficulty.unlocked).toBe(MAX_DIFFICULTY);
+    expect(l.difficulty.unlocked).toBe(MAX_EXPEDITION_DIFFICULTY); // C.640: ★ 전부 = '다 키운 몸' ★ 까지
     expect(l.otherTracks.map((t) => t.transcendentId)).toEqual([null, null]);
   });
 });
@@ -252,7 +252,7 @@ describe('세이브 형식 82 (81 → 82 마이그레이션)', () => {
     expect(tr.evolution).toMatchObject({ tierIndex: 3, formId: 't4:water:special', final: true });
     expect(tr.evolution.ev.hp).toBe(17); // C.446: 120 ÷ 7 = 17 (옛 ÷ 6 = 20) (상한 안), 지금 캐릭터 3 보다 높은 쪽
     expect(tr.rebirth.count).toBe(2);
-    expect(tr.difficulty.unlocked).toBe(MAX_DIFFICULTY);
+    expect(tr.difficulty.unlocked).toBe(MAX_EXPEDITION_DIFFICULTY); // C.640: ★ 전부 = '다 키운 몸' ★ 까지
     expect(tr.runLog.transcendence).toMatchObject({ migrated: true, transcendentId: TRANSCENDENTS[0]!.id, tierIndex: 3 });
     expect(characterTracks(m)).toHaveLength(2);
   });

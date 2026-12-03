@@ -35,7 +35,7 @@ import { abilitySlotCount, newAbilityLoadout, representativeAbility } from './ev
 import type { AbsenceReport } from './nest';
 import { pickLook } from './evolution/tierLook';
 import { lookCells, lookDexKey, recordLookDex } from './evolution/lookDex';
-import { clampDifficulty, clampStreak, enemyAtDifficulty, MAX_DIFFICULTY, streakEnemyFactor } from './difficulty';
+import { clampDifficulty, clampExpeditionDifficulty, clampStreak, enemyAtDifficulty, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, streakEnemyFactor } from './difficulty';
 import { baseStatsOf, currentStats, elementDamageOf, STAT_MAX, zeroStats } from './evolution';
 import { ELEMENT_DAMAGE_IDS } from './combat/combat';
 import { dropBasicBlockTraits, isBasicBlockTrait } from './absorb/build';
@@ -186,7 +186,7 @@ export function topForm(table: readonly FormDef[] = FORM_TABLE): FormDef | null 
 function unlockTrack(save: SaveData, nowMs: number): void {
   const top = topForm();
   if (top) setForm(save, top.id);
-  save.difficulty.unlocked = MAX_DIFFICULTY;
+  save.difficulty.unlocked = MAX_EXPEDITION_DIFFICULTY;
   const T = BALANCE.provisional.training;
   save.training.points = Math.max(save.training.points, T.pointsToComplete);
   save.training.tickets = Math.max(save.training.tickets, 3); // 수련권 개수 제한은 없다 (GDD 216장 2) — 테스트는 3장까지 채움
@@ -522,7 +522,7 @@ export function testBattleEnemy(c: TestBattleChoice): { enemy: EnemyDef; star: n
   const foe = testFoes().find((f) => f.id === c.foeId);
   if (!foe) return null;
   const tower = c.floor ? towerFloorScale(c.floor) : null;
-  const star = tower ? tower.star : clampDifficulty(c.star);
+  const star = tower ? tower.star : clampExpeditionDifficulty(c.star); // 일반 모험 ★ 범위 ('다 키운 몸' ★ 포함, GDD 6-8 v6.367)
   const k = tower ? tower.factor : streakEnemyFactor(clampStreak(c.streak));
   const atStar = enemyAtDifficulty(foe.def, star);
   return { enemy: k === 1 ? atStar : scaleEnemy(atStar, { hp: k, attack: k }), star, bossId: foe.kind === 'boss' ? foe.id : null };

@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 208; // C.639 (GDD 7-12·25-9 v6.366 숫자 표시 꾸밈, 사용자 2026-12-03 "나머지 3개는 스킨 상점에 넣어. 영옥으로 살 수 있게"): 영옥 꾸밈 가격 cosmeticPrices.num 6 신설(가격 지정 없음 — fx·cut 과 같은 값, 임시)
+export const BALANCE_VERSION = 209; // C.640 (GDD 6-8 v6.367 일반 모험 맨 위 ★5 '다 키운 몸', 사용자 2026-12-03 "다키운거 기준으로도 이제 평소 전투만큼 걸리는 맵 구현해." — provisional): difficulty.peak 신설(일반·보스 체력 ×1.45·공격 ×0.8 · 강적 ×1.45·×0.85 · 가드 처치 초 비 0.75~1.25·승률 하한 90/60/50%) · hpCarry.enemyAttackMult ★5 1.65(옛 5단계 시절 값) → 1.55(★4 와 같음)
+// 이전: BALANCE_VERSION = 208; // C.639 (GDD 7-12·25-9 v6.366 숫자 표시 꾸밈, 사용자 2026-12-03 "나머지 3개는 스킨 상점에 넣어. 영옥으로 살 수 있게"): 영옥 꾸밈 가격 cosmeticPrices.num 6 신설(가격 지정 없음 — fx·cut 과 같은 값, 임시)
 // 이전: BALANCE_VERSION = 207; // C.638 (GDD 8-7 v6.365 진화체 능력 3차 ① 공통, 사용자 2026-12-03 — provisional): 불 공통 화상 스택 FIRE_BURN { burnAdd 1 · burnPct 0.02 · burnMax 10 · burnGrow 0 } 신설·SHARED_BURN 삭제 — 소로 foxBurn 1·foxBoost 2·burnPct 0.01·burnGrow 3(해방 0.015) · 루시에르나가 burnPerGlow 2(옛 3초) · 석양홍·브라사 burnPerChain 1 · 천일야장도 bladeBurn 1(만해 2)·bladePower 0.1 → 0.09, 옛 burn·burnSeconds·burnPct 버프 값 삭제
 // 이전: BALANCE_VERSION = 206; // C.636 (GDD 7-4 v6.360 치명·회피 판정 = PRD — 평균 같음, provisional): PRD 분포로 3단계 흙 일반 시간당 클리어 −10.7% → 3단계만 되갚기 1.9 → 2.08(thornsReturnTier3)·문턱 1.5% → 1% · 진화체 모양 마르티요 노력치 이득 기준 10% → 9%
 // 이전: BALANCE_VERSION = 205; // C.625 (GDD 8-5 v6.329 'AI 재량' 3차, 마스터AT 12-02 '측정 정의 = 실제로 그 진화체를 고른 사람이 하는 투자' — provisional): 진화체 모양 측정 — 노력치만 칸 블록 = 표준 빌드 2개(evoProfile.invest.evSkills) · 몰기 스탯 = 능력 데이터(공속 간격 능력만 공속) · 수치: 무랄라 방어막 기울기 6 → 3 · 니에블라 치명 5 → 3(해방 2 → 1.5) · 루시에르나가 불빛 3 → 2(다 키운 해방 0.96 → 0.7) · 소로 화상 18 → 10 · 브라사 열기 30 → 20
@@ -537,6 +538,13 @@ export const BALANCE = {
       eliteEase: { 1: { hp: 0.7, attack: 0.7 }, 2: { hp: 0.9, attack: 0.9 }, 3: { hp: 1.15, attack: 1.15 } } as Record<number, { hp: number; attack: number }>,
       /** 연속 클리어 (GDD 32-1 10번): 같은 ★ 자유 원정을 귀환(클리어)할 때마다 다음 원정 적 체력·공격 +enemyPerClear(최대 maxClears 연속), 지거나 ★를 바꾸면 0 */
       streak: { enemyPerClear: 0.05, maxClears: 10, foodPerClear: 0.05, goldPerClear: 0.02, goldMaxBonus: 0.2 },
+      /** '다 키운 몸' ★ (GDD 6-8 v6.367, C.640 — 사용자 2026-12-03 "다키운거 기준으로도 이제 평소 전투만큼 걸리는 맵 구현해.", provisional): 일반 모험 전용 맨 위 ★(★ 단계 수 + 1).
+       *  기준 능력치 = 마지막 단계 기준 능력치 + 진화체 능력 기준 노력치 상한(evoInvest.effortCapTotal) ÷ 능력치 수(peakRefStat) — 체력·공격은 그 위에 hpGrowth·attackGrowth 식 그대로.
+       *  normal(일반·보스)·elite = 그 위에 곱하는 보정 — 측정 '둘 다' 몸(4단계 + 노력치 상한 + 블록 강화 최대) 처치 시간·승률을 권장 ★ 평소 값(GDD 7-15·7-16)에 맞춘 값 */
+      /*  조정 3회(npm run balance -- --only=peak, 타입별 중앙값 처치 초 ÷ ★4 갓 4단계 몸(무투자) 처치 초): 보정 없음 일반 0.65~0.87·강적 0.63~0.90·보스 0.69~0.88
+       *  → ① 체력 ×1.3 → 일반 0.78~1.05·강적 0.76~0.92(물리 보스 승률 67%) → ② 일반 체력 ×1.45·공격 ×0.85, 강적 ×1.4·×0.9 → ③ 일반 ×1.45·×0.8, 강적 ×1.45·×0.85 = 일반 0.84~1.16·강적 0.82~1.02·보스 0.92~1.04 (확정)
+       *  guard: 가드(balance:check 'peak', 4단계라 후반 보류 경고) — 처치 초 비 timeRatio 안 · 승률 하한 winMin(GDD 7-16 목표 하한) */
+      peak: { normal: { hp: 1.45, attack: 0.8 }, elite: { hp: 1.45, attack: 0.85 }, guard: { timeRatio: [0.75, 1.25] as [number, number], winMin: { n: 0.9, e: 0.6, b: 0.5 } as Record<string, number> } },
     },
     /** 도전의 탑 (GDD 36장, C.85): 한 층 = 전투 한 판. 층 n 의 ★ = ⌈n ÷ bandSize⌉, 같은 구간 안에서 층마다 적 체력·공격 +perFloorInBand(구간 첫 층 +0%),
      *  마지막 층은 finalFloorBonus 를 더 곱한다. 보통 층 = 일반 적, eliteEvery 배수 = 강적, bossEvery 배수 = 보스(bossFloors, 없는 보스 id 는 fallbackBoss).
@@ -1129,7 +1137,7 @@ export const BALANCE = {
       /** 원정 체력 이어 가기 (GDD 107장·119장 1): 이기면 최대 체력 × winHeal(10%). 휴식 칸(웅덩이) 체력 회복은 C.355 (GDD 210장 1) 부터 restRecover(배부름·컨디션과 같은 비율, 옛 restHeal 35% 삭제).
        *  enemyAttackMult = 원정 적 공격 배율(★별, 없으면 default — provisional, C.193): 회복값을 C.177 의 +35%·+50% 에서 기획값으로 되돌린 만큼 원정 안 적 공격만 낮춘다(원정 안 보스는 C.195 부터 제외, 탑·등급전·연습·첫 원정 튜토리얼은 그대로).
        *  ★1 은 새 몸(타일 0장 = 웅덩이 없음, 4바퀴 빈 길 전투만)이 승리 회복 10% 로만 버텨야 해 더 낮다. 조정: 일률 0.6 → 새 몸 ★1 패배 52%·권장 ★2~5 31·44·34·16% / ★1 0.4·그 밖 0.55 → 0%·28·39·21·11%(타일 변수 패배 +8.6%p > 8%p) / 그 밖 0.5(권장 ★2~5 18·30·17·8%, 타일 변수 그대로 — ★1 봇 기준) / ★1 0.45 → 타일 변수 +14.1%p / ★1 0.35 → +4.2%p·새 몸 ★1 0% / 보스 자유 원정 +8.3%p > 8%p → 원정 안 보스에도 같은 배율(+0.8%p) */
-      hpCarry: { winHeal: 0.1, enemyAttackMult: { default: 1.3, 1: 1.05, 4: 1.55, 5: 1.65 } as Record<string, number>, hitPacing: { 1: 4 } as Record<string, number> }, // C.212 (GDD 134장 5 바퀴 곡선): ★1 0.425 → 1.05·그 밖 0.5 → 1.3·★4 0.55 → 1.55·★5 0.65 → 1.65 — 1단계 ★1 1바퀴 완주(체력 약 0.65)·2바퀴 약 46%·3바퀴 0%, 권장 ★ 2바퀴 약 50%, 진화 한 단계 위 몸은 같은 ★ 에서 +1~3바퀴 // C.198 (GDD 123장 1): ★1 0.35 → 0.425 + 기본 공격 묶음 hitPacing ×4(간격 1.5 → 6초·한 대 약 0.8 → 3, 초당 피해 같음) — 1단계 새 몸 ★1 끝까지 4바퀴 패배 19% → 40%(약 60% 버팀) // C.195 (GDD 121장 8): ★4 0.5 → 0.55·★5 0.5 → 0.65 — 사냥 힐 바퀴별 축소·이어하기 적 +12%/바퀴에서 '한 단계 아래 ★ 강적 승률 ≤ 권장 − 10%p' 가드(3단계 ★4 84%·4단계 ★5 90% 로 걸림)
+      hpCarry: { winHeal: 0.1, enemyAttackMult: { default: 1.3, 1: 1.05, 4: 1.55, 5: 1.55 } as Record<string, number>, hitPacing: { 1: 4 } as Record<string, number> }, // C.212 (GDD 134장 5 바퀴 곡선): ★1 0.425 → 1.05·그 밖 0.5 → 1.3·★4 0.55 → 1.55·★5 0.65 → 1.65 — 1단계 ★1 1바퀴 완주(체력 약 0.65)·2바퀴 약 46%·3바퀴 0%, 권장 ★ 2바퀴 약 50%, 진화 한 단계 위 몸은 같은 ★ 에서 +1~3바퀴 // C.198 (GDD 123장 1): ★1 0.35 → 0.425 + 기본 공격 묶음 hitPacing ×4(간격 1.5 → 6초·한 대 약 0.8 → 3, 초당 피해 같음) — 1단계 새 몸 ★1 끝까지 4바퀴 패배 19% → 40%(약 60% 버팀) // C.195 (GDD 121장 8): ★4 0.5 → 0.55·★5 0.5 → 0.65 — 사냥 힐 바퀴별 축소·이어하기 적 +12%/바퀴에서 '한 단계 아래 ★ 강적 승률 ≤ 권장 − 10%p' 가드(3단계 ★4 84%·4단계 ★5 90% 로 걸림)
       /** 사냥 힐 (GDD 121장 6, C.195 provisional — 119장 1 의 승리 10% 고정을 대체): 승리 회복 = 바퀴 n 의 값(index n − 1), 표 끝을 넘으면 마지막 값(0) */
       winHealByLap: [0.1, 0.06, 0.03, 0],
       /** 영구 타일 (GDD 121장 4 ①, C.195 provisional): 원정을 귀환으로 끝낼 때(마친 바퀴 1 이상) chance + perExtraLap × (마친 바퀴 − 1) 확률(상한 max)로 1장 — 원정 2~3번에 1장 꼴.

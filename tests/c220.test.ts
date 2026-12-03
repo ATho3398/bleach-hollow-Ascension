@@ -221,8 +221,8 @@ describe('세이브 형식 57 → 58 (GDD 142장 9, 123장 6 — C.223 이 57 �
     expect(m.otherTracks[0]!.evolution.formId).toBe('t4:fire:physical');
     expect(m.otherTracks[0]!.evolution.look ?? null).toBeNull(); // 사신은 외형 그대로
     expect(m.runLog.tiers.evolutions[0]).toMatchObject({ fromFormId: 't3:thunder', toFormId: 't4:thunder:special' });
-    expect(m.difficulty.unlocked).toBe(4);
-    expect(m.difficulty.last).toBeLessThanOrEqual(4);
+    expect(m.difficulty.unlocked).toBe(5); // C.640 (GDD 6-8 v6.367): 4단계에 닿은 몸 = ★5 '다 키운 몸' 까지
+    expect(m.difficulty.last).toBeLessThanOrEqual(5); // C.640: 연 범위(★5 '다 키운 몸' 까지) 안
     writeSave(st, m);
     expect(loadSave(st)).toEqual(m);
   });

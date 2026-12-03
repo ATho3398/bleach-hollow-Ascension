@@ -47,7 +47,7 @@ import { DEX_MILESTONES, newlyReachedMilestones, type DexMilestoneDef } from './
 import { DEFAULT_GROUND_ID } from './data/grounds';
 import { DEFAULT_GENDER, parseGender, type Gender } from './engine/gender';
 import { checkName, parseName } from './engine/playerName';
-import { clampDifficulty, clampStreak, MAX_DIFFICULTY, recommendedDifficulty, unlockedByTier } from './engine/difficulty';
+import { clampExpeditionDifficulty, clampStreak, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, recommendedDifficulty, unlockedByTier } from './engine/difficulty';
 import { canWear, getSkin, transcendentOfAnyLook, validModelLook, validTierLook } from './data/skins';
 import { canRebirth, inheritableTraits, newRebirthState, nextCarry, sanitizeRebirth, startingCarry, type RebirthState } from './engine/rebirth';
 import { addTrainingTicket, rollTrainingTicket, applyTraining, newTrainingState, sanitizeTraining, type TrainingGameId, type TrainingOutcome, type TrainingState } from './engine/training';
@@ -223,7 +223,7 @@ export interface SaveData {
 }
 
 export interface DifficultyState {
-  /** 연 난이도 최대 (1~MAX_DIFFICULTY). 최고 도달 단계 번호와 같다 */
+  /** 연 난이도 최대 (1~MAX_EXPEDITION_DIFFICULTY). 최고 도달 단계 번호와 같고, 마지막 단계면 '다 키운 몸' ★ 까지 (GDD 6-8 v6.367) */
   unlocked: number;
   /** 마지막으로 고른 난이도 (기록용·표시용; 기본 선택은 내 단계 = 권장) */
   last: number;
@@ -1004,10 +1004,11 @@ export function maxTierReached(t: Pick<SaveData, 'evolution' | 'runLog' | 'rebir
 export function sanitizeDifficulty(t: Pick<SaveData, 'evolution' | 'runLog' | 'rebirth'> & Partial<Pick<SaveData, 'transcendentId'>> & { difficulty?: unknown }): DifficultyState {
   const d = (typeof t.difficulty === 'object' && t.difficulty !== null ? t.difficulty : {}) as Partial<DifficultyState>;
   // 원정 난이도 ★ 전부 열림 = 트랙 종류 allDifficulties (GDD 12-4 v6.028 — 초월자)
-  const unlocked = trackRulesOf(t).allDifficulties ? MAX_DIFFICULTY : Math.max(unlockedByTier(maxTierReached(t)), typeof d.unlocked === 'number' && Number.isFinite(d.unlocked) ? clampDifficulty(d.unlocked) : 1);
-  const want = typeof d.last === 'number' && Number.isFinite(d.last) ? clampDifficulty(d.last) : recommendedDifficulty(t.evolution?.tierIndex ?? 0);
+  // '다 키운 몸' ★ (GDD 6-8 v6.367, C.640): 일반 모험 ★ 범위 = 1~MAX_EXPEDITION_DIFFICULTY — 마지막 단계에 닿은 기록이 있으면 옛 세이브도 로드 때 열린다
+  const unlocked = trackRulesOf(t).allDifficulties ? MAX_EXPEDITION_DIFFICULTY : Math.max(unlockedByTier(maxTierReached(t)), typeof d.unlocked === 'number' && Number.isFinite(d.unlocked) ? clampExpeditionDifficulty(d.unlocked) : 1);
+  const want = typeof d.last === 'number' && Number.isFinite(d.last) ? clampExpeditionDifficulty(d.last) : recommendedDifficulty(t.evolution?.tierIndex ?? 0);
   const st = (typeof d.streak === 'object' && d.streak !== null ? d.streak : {}) as Partial<{ star: number; count: number }>;
-  const streak = { star: typeof st.star === 'number' ? clampDifficulty(st.star) : 1, count: typeof st.count === 'number' ? clampStreak(st.count) : 0 };
+  const streak = { star: typeof st.star === 'number' ? clampExpeditionDifficulty(st.star) : 1, count: typeof st.count === 'number' ? clampStreak(st.count) : 0 };
   return { unlocked, last: Math.min(unlocked, want), streak };
 }
 
@@ -1397,7 +1398,7 @@ export function inheritTranscendentTrack(chars: readonly Pick<SaveData, TrackKey
     evTotal: evTotal(evolution.ev), traits: build.owned.length, abilities: Object.keys(loadout.owned).length, ...(migrated ? { migrated: true } : {}),
   };
   const tierStar = recommendedDifficulty(evolution.tierIndex);
-  const unlocked = rules.allDifficulties ? MAX_DIFFICULTY : Math.max(...chars.map((t) => t.difficulty.unlocked));
+  const unlocked = rules.allDifficulties ? MAX_EXPEDITION_DIFFICULTY : Math.max(...chars.map((t) => t.difficulty.unlocked));
   // 스킨 잠금 (GDD 12-4 v6.093, C.465): 처음 기반 = 초월자라 키웠던 캐릭터 스킨이 이 초월자 모델 묶음 밖이면 묶음 첫 모델로
   const skin = skinAllowedNow({ transcendentId: def.id, evolution }, base.skin) ? base.skin : (skinLockOf({ transcendentId: def.id, evolution })?.looks[0] ?? null);
   return {

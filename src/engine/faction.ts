@@ -555,7 +555,7 @@ export interface FactionConfig {
   /** 등급전·보스전 무대 배경 장면 id (GDD 34-1, src/data/art/backgrounds.json). 없으면 그 사냥터 배경 / 임시 배경 */
   arenaBg?: string;
   /** 원정 난이도 표시 문구 (GDD 32-1 9번, C.75): 이름·★ 글자·"권장" 표시·잠김 문구({tier} = 열리는 단계 번호). 없으면 기본 문구 (difficultyLabels) */
-  difficulty?: { name?: string; star?: string; recommended?: string; locked?: string };
+  difficulty?: { name?: string; star?: string; recommended?: string; locked?: string; peak?: string; peakFoe?: string };
   /** 도전의 탑 문구 (GDD 36장, C.85): 이름·층 표시({n})·꼭대기 보스 이름·잠김 문구·한 줄 설명. 없으면 기본 문구 (towerLabels) */
   tower?: Partial<TowerLabels> & { starGrounds?: Record<string, string> };
   /** 특수던전 (GDD 6-16 v6.017 → v6.246, C.427·C.564): 월드맵 장소 이름·한 줄 설명·탭 이름·요일던전(던전 id → 이름·그림 장면 id)·보스전 그림(보스 칸 id → 장면 id). 없으면 기본 (specialDungeonLabels) */
@@ -712,8 +712,8 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
   for (const k of STAT_IDS) if (!isString(eb[k])) errors.push(`evBookNames.${k}: 비어 있지 않은 문자열이어야 한다`);
   if (r.difficulty !== undefined) {
     const d = r.difficulty as Record<string, unknown>;
-    if (typeof d !== 'object' || d === null || Array.isArray(d)) errors.push('difficulty: { name?, star?, recommended?, locked? }');
-    else for (const k of ['name', 'star', 'recommended', 'locked']) if (d[k] !== undefined && !isString(d[k])) errors.push(`difficulty.${k}: 비어 있지 않은 문자열`);
+    if (typeof d !== 'object' || d === null || Array.isArray(d)) errors.push('difficulty: { name?, star?, recommended?, locked?, peak?, peakFoe? }');
+    else for (const k of ['name', 'star', 'recommended', 'locked', 'peak', 'peakFoe']) if (d[k] !== undefined && !isString(d[k])) errors.push(`difficulty.${k}: 비어 있지 않은 문자열`);
   }
   if (r.tower !== undefined) {
     const t = r.tower as Record<string, unknown>;
@@ -964,9 +964,13 @@ export function familyOf(f: Pick<FactionConfig, 'families'>, familyId: string): 
 }
 
 /** 원정 난이도 문구 (GDD 32-1): 종족 설정 difficulty, 빈 곳은 기본 문구 */
-export function difficultyLabels(f: Pick<FactionConfig, 'difficulty'>): { name: string; star: string; recommended: string; locked: string } {
+export function difficultyLabels(f: Pick<FactionConfig, 'difficulty'>): { name: string; star: string; recommended: string; locked: string; peak: string; peakFoe: string } {
   const d = f.difficulty ?? {};
-  return { name: d.name ?? '난이도', star: d.star ?? '★', recommended: d.recommended ?? '권장', locked: d.locked ?? '{tier}단계에 열린다' };
+  // peak·peakFoe = '다 키운 몸' ★ 이름·적 기준 문구({tier} = 마지막 단계 번호, {name} = 그 단계 이름) (GDD 6-8 v6.367, C.640)
+  return {
+    name: d.name ?? '난이도', star: d.star ?? '★', recommended: d.recommended ?? '권장', locked: d.locked ?? '{tier}단계에 열린다',
+    peak: d.peak ?? '다 키운 몸', peakFoe: d.peakFoe ?? '노력치·블록을 다 키운 {tier}단계({name})',
+  };
 }
 
 export interface TowerLabels {
