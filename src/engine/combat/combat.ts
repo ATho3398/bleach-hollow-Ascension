@@ -10,6 +10,7 @@ import { STAT_IDS, type AttackCategory, type ChainBonus, type ChainBonusKind, ty
 import type { PhysAbilityEffect, PhysBlockEffect } from '../../data/evolution/physBlocks';
 import type { FinisherKind } from '../runLog';
 import { createRng, nextFloat, nextInt, type Rng } from '../rng';
+import { newPrdCounters, prdRoll, type PrdCounters } from './prd';
 import { chainGroup, inTray, type Block, type Tray } from './tray';
 import {
   EVO_TRAIT_PREFIX, EXECUTE_TEXT, evoBasicPost, evoChainCapOf, evoChainMultOf, evoChainTierOf, evoGroupHardened, evoBasicPre, evoBlockPost, evoBlockPre, evoDamageAdjust, evoHpFloor, evoOnShield, evoOnSpawn, evoReleaseEnd, evoReleaseSecondsOf, evoReleaseStart,
@@ -966,6 +967,8 @@ export interface CombatState {
   /** 이 전투의 치명타 횟수: 내 공격 / 적 공격 (C.63, 전투 기록) */
   crits?: number;
   enemyCrits?: number;
+  /** PRD 횟수 (GDD 7-4 v6.360, C.636): 판정마다 연속으로 안 터진 횟수 — 내 평타 치명·블록 치명·회피·적 치명 따로, 전투마다 0. 옛 상태(없음)는 0 에서 */
+  prd?: PrdCounters;
   /** 특성 난수 (C.89, 연타): 주 난수·치명타 난수와 다른 수열 — 특성이 없으면 쓰지 않는다 */
   abilityRng?: Rng;
   /** 특성 발동 횟수 (런 로그) */
@@ -1695,6 +1698,7 @@ export function createCombat(seed: number, setup: CombatSetup): CombatState {
     critRng: createRng((seed ^ CRIT_SEED_SALT) >>> 0),
     crits: 0,
     enemyCrits: 0,
+    prd: newPrdCounters(),
     tick: 0,
     status: 'playing',
     lossReason: null,
@@ -1946,13 +1950,20 @@ function rollCrit(s: CombatState, who: 'player' | 'enemy', bonus = 0, block = fa
   // 진화체 고유 능력 치명 확정 (GDD 8-7 1차 백랑파 등): 이번 평타
   if (who === 'player' && !block && s.evo?.forceCrit) {
     s.crits = (s.crits ?? 0) + 1;
+    (s.prd ??= newPrdCounters()).basicCrit = 0; // 확정 발동도 발동 — PRD 횟수 0 (GDD 7-4 v6.360)
     return true;
   }
   // 진화체 특성·고유 능력 치명 + (GDD 8-7 1차, C.499): 상한 70% 안 — 돌파는 critBreak 능력만 (GDD 7-4 v6.182, C.529)
   const chance = who === 'enemy' ? Math.min(p.critChanceMax, Math.max(0, p.enemyCritChance)) : playerCritChanceOf(s, bonus, block, evoBonus);
   if (chance <= 0) return false;
   s.critRng ??= createRng((s.seed ^ CRIT_SEED_SALT) >>> 0);
-  if (nextFloat(s.critRng) >= chance) return false;
+  // PRD (GDD 7-4 v6.360): 판정 종류마다 횟수 따로 — 판정 확률 = C(지금 확률) × (안 터진 횟수 + 1). 난수는 판정마다 한 번(같은 시드 = 같은 결과)
+  const prd = (s.prd ??= newPrdCounters());
+  const key = who === 'enemy' ? 'enemyCrit' : block ? 'blockCrit' : 'basicCrit';
+  const crit = s.critRng;
+  const r = prdRoll(prd[key], chance, () => nextFloat(crit));
+  prd[key] = r.fails;
+  if (!r.hit) return false;
   if (who === 'player') s.crits = (s.crits ?? 0) + 1;
   else s.enemyCrits = (s.enemyCrits ?? 0) + 1;
   return true;
@@ -3696,7 +3707,12 @@ export function kitCineOn(s: CombatState): boolean {
 /** 회피 (GDD 101장 4번, 폭주): 적 공격 한 번을 통째로 피했는가. 피했으면 'evade' 이벤트 (확률 0 이면 난수를 쓰지 않는다) */
 function evaded(s: CombatState): boolean {
   if (kitBare(s)) return false; // 융합 중 회피 없음 (GDD 12-4 v6.052)
-  if (s.params.evadeChance <= 0 || nextFloat(s.rng) >= s.params.evadeChance) return false;
+  if (s.params.evadeChance <= 0) return false;
+  // PRD (GDD 7-4 v6.360): 회피도 횟수로 — 판정 확률 = C(회피 확률) × (안 피한 횟수 + 1)
+  const prd = (s.prd ??= newPrdCounters());
+  const r = prdRoll(prd.evade, s.params.evadeChance, () => nextFloat(s.rng));
+  prd.evade = r.fails;
+  if (!r.hit) return false;
   s.evades = (s.evades ?? 0) + 1;
   const eb = s.params.kit?.evadeBuff;
   if (eb && s.kit) {

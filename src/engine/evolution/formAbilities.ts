@@ -281,8 +281,8 @@ export function abilityEffectsOf(fa: FormAbilities): { effects: AbilityEffects; 
       case 'blockPower': fx.blockPower = (fx.blockPower ?? 0) + v.blockPower! * scale; break;
       case 'crit': critChance += v.critChance! * scale; break;
       case 'ignoreDefense': fx.ignoreDefense = (fx.ignoreDefense ?? 0) + v.ignoreDefense! * scale; break;
-      // 문턱은 단계별 값이 있으면 그것 (C.615, GDD 8-7 v6.329: thornsThresholdTier3 — 3단계 짧은 일반 판만 문턱을 낮춤, 4단계는 기본 값)
-      case 'thorns': fx.thorns = { threshold: (tier !== undefined ? v[`thornsThresholdTier${tier}`] : undefined) ?? v.thornsThreshold!, ret: (fx.thorns?.ret ?? 0) + v.thornsReturn! * scale }; break;
+      // 문턱·되돌림은 단계별 값이 있으면 그것 (C.615 thornsThresholdTier3 · C.636 thornsReturnTier3, GDD 8-7 v6.329 — 3단계만, 4단계는 기본 값)
+      case 'thorns': fx.thorns = { threshold: (tier !== undefined ? v[`thornsThresholdTier${tier}`] : undefined) ?? v.thornsThreshold!, ret: (fx.thorns?.ret ?? 0) + ((tier !== undefined ? v[`thornsReturnTier${tier}`] : undefined) ?? v.thornsReturn!) * scale }; break;
       case 'doubleHit': fx.doubleHit = (fx.doubleHit ?? 0) + v.doubleHitChance! * scale; break;
       case 'bloodlust': fx.bloodlust = { max: (fx.bloodlust?.max ?? 0) + v.bloodlustMax! * scale, fullAt: v.bloodlustFullAt! }; break;
       case 'corrode': fx.corrode = { per: v.corrodePer! * scale, everySeconds: v.corrodeEverySeconds!, max: v.corrodeMax! * scale }; break;
