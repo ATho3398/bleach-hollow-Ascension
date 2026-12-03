@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 206; // C.636 (GDD 7-4 v6.360 치명·회피 판정 = PRD — 평균 같음, provisional): PRD 분포로 3단계 흙 일반 시간당 클리어 −10.7% → 3단계만 되갚기 1.9 → 2.08(thornsReturnTier3)·문턱 1.5% → 1% · 진화체 모양 마르티요 노력치 이득 기준 10% → 9%
+export const BALANCE_VERSION = 207; // C.638 (GDD 7-12·25-9 v6.365 숫자 표시 꾸밈, 사용자 2026-12-03 "나머지 3개는 스킨 상점에 넣어. 영옥으로 살 수 있게"): 영옥 꾸밈 가격 cosmeticPrices.num 6 신설(가격 지정 없음 — fx·cut 과 같은 값, 임시)
+// 이전: BALANCE_VERSION = 206; // C.636 (GDD 7-4 v6.360 치명·회피 판정 = PRD — 평균 같음, provisional): PRD 분포로 3단계 흙 일반 시간당 클리어 −10.7% → 3단계만 되갚기 1.9 → 2.08(thornsReturnTier3)·문턱 1.5% → 1% · 진화체 모양 마르티요 노력치 이득 기준 10% → 9%
 // 이전: BALANCE_VERSION = 205; // C.625 (GDD 8-5 v6.329 'AI 재량' 3차, 마스터AT 12-02 '측정 정의 = 실제로 그 진화체를 고른 사람이 하는 투자' — provisional): 진화체 모양 측정 — 노력치만 칸 블록 = 표준 빌드 2개(evoProfile.invest.evSkills) · 몰기 스탯 = 능력 데이터(공속 간격 능력만 공속) · 수치: 무랄라 방어막 기울기 6 → 3 · 니에블라 치명 5 → 3(해방 2 → 1.5) · 루시에르나가 불빛 3 → 2(다 키운 해방 0.96 → 0.7) · 소로 화상 18 → 10 · 브라사 열기 30 → 20
 // 이전: BALANCE_VERSION = 204; // C.621 (GDD 8-5 v6.329 '진화체 밸런스 = AI 재량' 2차, provisional): '진화체 모양' 넓이 — 호로 무랄라 방어막 기울기 21.5 → 6 (+42% → +16%) · 사신 연우 3체인 ×4.4 → ×3.2·치명/치명 피해 기울기 반 (+24% → +19%)
 // 이전: BALANCE_VERSION = 203; // C.618 (GDD 5-5 v6.333 우라하라 첫 방문 — provisional): provisional.wanderer.firstVisit { items: 작은 먹이 상자·깊은 정화제·큰 먹이 상자·영혼 정수, priceRate 0.5 } 신설. 다른 수치 그대로.
@@ -149,7 +150,8 @@ export const BALANCE = {
     rerollMax: 3,
     /** 영옥 꾸밈 가격: 스킨(앞으로 들어오는 스킨도 기본값), 분류별 (GDD 25-9 영옥 탭) */
     skinPrice: 30,
-    cosmeticPrices: { aura: 8, tint: 6, trail: 5, fx: 6, bar: 5, shell: 6, plate: 3, enter: 6, evo: 8, absorb: 5, cut: 6, win: 4, talk: 4, room: 10, frame: 3, keyring: 5, device: 20 } as Record<string, number>,
+    // num 6 (C.638, 숫자 표시 꾸밈 — 사용자 가격 지정 없음, 같은 전투 연출 꾸밈 fx·cut 과 같은 값으로 임시)
+    cosmeticPrices: { aura: 8, tint: 6, trail: 5, fx: 6, num: 6, bar: 5, shell: 6, plate: 3, enter: 6, evo: 8, absorb: 5, cut: 6, win: 4, talk: 4, room: 10, frame: 3, keyring: 5, device: 20 } as Record<string, number>,
     /** 튜토리얼 목표(23-3) 하나마다 더 주는 영옥 (기존 보상은 그대로, 트랙마다 1회) */
     tutorialJade: 1,
     /** balance:check 가드: 4바퀴 원정 1판 평균 골드로 살 수 있는 상점 먹이(눅눅한 건빵 20골드) 수 — C.591: 옛 '보통 먹이(35골드) 2~5개'와 같은 골드 구간(70~175)을 건빵 수로 (× 35/20) */

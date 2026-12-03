@@ -16,7 +16,7 @@ import { HOGYOKU_TRACK_IDS, type HogyokuTrackId } from '../../engine/transcend';
 export const GOLD_KINDS = ['food', 'calm', 'wake', 'medicine', 'battle', 'trainingTicket', 'tileDraw', 'rareTile', 'reroll', 'deckSlot', 'gear', 'sortie', 'specialTicket', 'evReset'] as const;
 export type GoldKind = (typeof GOLD_KINDS)[number];
 
-export const COSMETIC_CATEGORIES = ['skin', 'aura', 'tint', 'trail', 'fx', 'bar', 'shell', 'plate', 'enter', 'evo', 'absorb', 'cut', 'win', 'talk', 'room', 'frame', 'keyring', 'device'] as const;
+export const COSMETIC_CATEGORIES = ['skin', 'aura', 'tint', 'trail', 'fx', 'bar', 'shell', 'plate', 'enter', 'evo', 'absorb', 'cut', 'win', 'talk', 'room', 'frame', 'keyring', 'device', 'num'] as const;
 export type CosmeticCategory = (typeof COSMETIC_CATEGORIES)[number];
 /** 스킨을 뺀 꾸밈 분류 (착용은 트랙의 wear, 스킨은 트랙의 skin) */
 export type WearCategory = Exclude<CosmeticCategory, 'skin'>;
