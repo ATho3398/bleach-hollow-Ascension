@@ -52,8 +52,7 @@ const dropY = (t) => TIP[1] + 4 + (HITW[1] - TIP[1] - 4) * ease.inQuad(seg(t, DR
  */
 function camY(t) {
   if (t >= HIT) {
-    const ag = t - HIT;
-    return CAM_END + 5 * Math.exp(-ag * 7) * Math.sin(ag * 24);
+    return CAM_END; // 사용자 2026-12-03 "물 떨어지고, 수면이 아니라 카메라가 위아래로 흔들리는게 어색해" — 닿은 뒤 카메라 출렁 없앰(옛: CAM_END + 5·e^(-7t)·sin(24t))
   }
   const u = seg(t, DROP, HIT);
   if (u <= 0) return 0;

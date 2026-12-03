@@ -1,0 +1,21 @@
+{
+  "shots": [
+    "stable-1150.png",
+    "stable-1600.png",
+    "stable-2300.png",
+    "restraint-1750.png",
+    "restraint-2250.png",
+    "restraint-2700.png"
+  ],
+  "errors": [],
+  "checks": {
+    "stableSheet": "evolve-stable",
+    "stableModelHidden": 1,
+    "stableHold": true,
+    "stableModelShown": true,
+    "restraintSheet": "evolve-restraint",
+    "restraintModelHidden": 1,
+    "restraintHold": true,
+    "restraintModelShown": true
+  }
+}
