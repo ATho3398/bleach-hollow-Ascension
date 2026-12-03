@@ -123,14 +123,15 @@ describe('C.527 해방 값 기울기 (데이터 검사)', () => {
     expect(v('t4:fire:special', 'shinigami', 'shotMult', 'shotGrow')).toBeCloseTo(14, 6);
     // C.536 소로 재설계: 해방 기울기 덮어쓰기 없음(평소 ×18 그대로) — 다 키운 해방 1개당 0.0075×19 = 0.1425 (평소 0.095 의 ×1.5). 옛 기대 = 해방 다 키우면 2.2 (C.528: 평소 기울기 ×20 → ×48(다 키우면 +147%) → 해방 1.26 → 2.2)
     const so = evoNumsOf('t4:fire:physical', 'hollow');
-    expect(so.release!.burn! * (1 + so.burnGrow!)).toBeCloseTo(0.0825, 6); // C.625 기울기 18 → 10: 0.0075×11 (평소 0.055 의 ×1.5 그대로, 옛 0.1425)
+    // C.638 불 공통 화상 스택: 1스택 몫 burnPct 해방 0.015 × (1 + 3) = 0.06 = 다 키운 평소 0.04 ×1.5 (C.527 원칙 그대로 — 옛 기대 0.0075×11 = 0.0825, 키 burn → burnPct)
+    expect(so.release!.burnPct! * (1 + so.burnGrow!)).toBeCloseTo(1.5 * so.burnPct! * (1 + so.burnGrow!), 6);
     expect(v('t4:water:mixed', 'hollow', 'crit', 'critGrow')).toBeCloseTo(0.9, 6);
   });
   it('해방 기본값(투자 0)은 그대로 — 기울기만 낮춤', () => {
     expect(evoNumsOf('t4:thunder:mixed', 'hollow').release).toMatchObject({ seconds: 9, cut: 0.4 });
     expect(evoNumsOf('t4:earth:mixed', 'hollow').release).toMatchObject({ reflect: 3 }); // C.584 흙 강화 (옛 기대 2)
     expect(evoNumsOf('t4:fire:special', 'shinigami').release).toMatchObject({ shotMult: 3, shotMax: 3 });
-    expect(evoNumsOf('t4:fire:physical', 'hollow').release).toMatchObject({ seconds: 3, burn: 0.0075 }); // C.536 재설계: 여우불 1개당 (옛 기대 burn 0.12 — 5개 문턱 한 값)
+    expect(evoNumsOf('t4:fire:physical', 'hollow').release).toMatchObject({ seconds: 3, burnPct: 0.015 }); // C.638 화상 스택 1스택 몫 (옛 기대 burn 0.0075 — 6초 버프 여우불 1개당) · C.536 (옛 burn 0.12)
   });
 });
 

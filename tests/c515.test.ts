@@ -186,14 +186,16 @@ describe('브라사 (불·교) — 화상마다 열기(자기 블록 확률·주
   const n = N('t4:fire:mixed');
   const fire = skill('t-fire-b', 'fire', 'family-b');
   const water = skill('t-water-a', 'water', 'family-a');
-  it('불 블록 → 화상(공용 값 — C.517) + 열기 1(3초, 스택마다 따로, 최대 5) · 1당 자기 블록 확률 +10%p·주는 피해 +(블록 투자 비례)', () => {
+  // C.638 (GDD 8-7 v6.365 불 공통 화상 스택): 옛 '공용 화상 8초·받는 피해 +8%'(evoStat dealt 에 burn 더함) → 화상 스택 체인당 +burnPerChain(공통 +burnAdd 위에), 발동 글자 '열기!'
+  it('불 블록 → 화상 스택 + 열기 1(3초, 스택마다 따로, 최대 5) · 1당 자기 블록 확률 +10%p·주는 피해 +(블록 투자 비례)', () => {
     const s = mk({ evo: evo('t4:fire:mixed'), skills: [fire, water] });
     const r = useChain(s, 1, 'family-b', fire.id);
-    expect(procOf(r.evs, '화상!')).toBe(true);
+    expect(procOf(r.evs, '열기!')).toBe(true);
     expect(s.evo!.stacks.heat!.n).toBe(1);
+    expect(s.evo!.stacks.burn!.n).toBe(n.burnPerChain! - 1 + n.burnAdd!);
     // C.524: 열기당 주는 피해 = dealtPer × (1 + dealtGrow × blockLv) → C.525(GDD v6.178 시간 제한 능력 = 노력 곡선): × (1 + dealtGrow × effort) — 블록 투자(blockLv 0.25)와 무관, 노력치 0 이면 dealtPer 그대로
     expect(evoBlockLvOf(s.params)).toBeCloseTo(0.25, 9);
-    expect(evoStat(s, 'dealt')).toBeCloseTo(n.burn! + n.dealtPer!, 6);
+    expect(evoStat(s, 'dealt')).toBeCloseTo(n.dealtPer!, 6);
     expect(evoStat(s, 'selfSpawn')).toBeCloseTo(n.spawnPer!, 6);
     for (let k = 0; k < 7; k++) useChain(s, 1, 'family-b', fire.id);
     expect(s.evo!.stacks.heat!.n).toBe(n.max);

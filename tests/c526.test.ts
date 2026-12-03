@@ -72,6 +72,10 @@ describe('C.526 다 키우면 = 실제 값', () => {
     for (const [id, fac] of all()) {
       const json = JSON.stringify(evoFormEntry(id, fac)?.ability ?? {});
       if (!/"grow"|"secondsGrow"/.test(json)) continue;
+      // C.638: 기울기 수치가 0 인 grow(불 공통 화상 burnGrow 0 — 소로만 키움)는 기울기 없음과 같다
+      const n = evoNumsOf(id, fac);
+      const slopes = [...json.matchAll(/"(?:grow|secondsGrow)":\{"value":"(\w+)"/g)].map((m) => m[1]!);
+      if (slopes.every((k) => !n[k])) continue;
       expect(lines(id, fac).map((l) => l.text).join(' '), `${id}/${fac}`).not.toMatch(/다 키우면|키울수록/);
       expect(linesFull(id, fac).map((l) => l.text).join(' '), `${id}/${fac}`).not.toBe(lines(id, fac).map((l) => l.text).join(' '));
     }

@@ -3,11 +3,23 @@
   "_comment": "GDD 8-7 1차 구현(C.499, docs/drafts/evo-impl-1119.md): 4단계 진화체 고유 능력·특수 블록·해방(레스렉시온/만해) 변형·4단계 한 줄 특성. forms[진화체 id][종족] — 규칙(on·거르기·do)·늘 붙는 효과(passives)·스택/버프/충전/특수 블록 정의. 숫자 자리의 문자열 = balance.ts provisional.evoUniques.forms 같은 칸의 수치 키(해방 중이면 release 값). 장치 목록·쓰는 법 = src/data/evolution/uniques.ts 주석 + dev-log C.499",
   "elementCommon": {
     "earth": {
-      "_comment": "C.584 흙 공통 '지각 파열'(GDD 8-7 v6.273 흙 속성 강화, 사용자 2026-11-30 — provisional): 흙 진화체 방어막이 깨지면(amount = 그 방어막이 막은 합 = 쌓였던 양) / 시간 보호막이 끝나면(amount = 남아 있던 양) 그 양 × quakeMult 흙 피해 1번 + 적 경직 quakeStun 초. 수치 = balance EARTH_QUAKE(흙 진화체 수치 칸에 펼침). 연출 = 이미 있는 도트 이펙트 임시(전용 그림은 픽셀FX 담당)",
-      "description": { "*": " · 방어막이 깨지거나 사라지면 「지각 파열」 — 그 방어막 ×{quakeMult} 흙 피해 + 적 경직 {quakeStun}초" },
+      "_comment": "C.584 흙 공통 방어막 파열(GDD 8-7 v6.273 흙 속성 강화, 사용자 2026-11-30 — provisional · C.638 마스터AU 12-03: 공통 특성 이름 '지각 파열'로 따로 보이지 않고 각 흙 진화체 고유 능력 설명 안의 한 줄 — 동작·수치 그대로): 흙 진화체 방어막이 깨지면(amount = 그 방어막이 막은 합 = 쌓였던 양) / 시간 보호막이 끝나면(amount = 남아 있던 양) 그 양 × quakeMult 흙 피해 1번 + 적 경직 quakeStun 초. 수치 = balance EARTH_QUAKE(흙 진화체 수치 칸에 펼침). 연출 = 이미 있는 도트 이펙트 임시(전용 그림은 픽셀FX 담당)",
+      "description": { "*": " · 방어막이 깨지거나 사라지면 그 방어막 ×{quakeMult} 흙 피해 + 적 경직 {quakeStun}초" },
       "rules": [
-        { "on": "shieldBreak", "do": [{ "act": "hit", "basis": "raw", "value": "quakeMult", "per": "amount", "element": "earth" }, { "act": "stun", "seconds": "quakeStun" }], "proc": "지각 파열!", "fx": { "sheet": "impacts-crit-hit", "element": "earth", "shake": true } },
-        { "on": "shieldEnd", "do": [{ "act": "hit", "basis": "raw", "value": "quakeMult", "per": "amount", "element": "earth" }, { "act": "stun", "seconds": "quakeStun" }], "proc": "지각 파열!", "fx": { "sheet": "impacts-crit-hit", "element": "earth", "shake": true } }
+        { "on": "shieldBreak", "do": [{ "act": "hit", "basis": "raw", "value": "quakeMult", "per": "amount", "element": "earth" }, { "act": "stun", "seconds": "quakeStun" }], "proc": "파열!", "fx": { "sheet": "impacts-crit-hit", "element": "earth", "shake": true } },
+        { "on": "shieldEnd", "do": [{ "act": "hit", "basis": "raw", "value": "quakeMult", "per": "amount", "element": "earth" }, { "act": "stun", "seconds": "quakeStun" }], "proc": "파열!", "fx": { "sheet": "impacts-crit-hit", "element": "earth", "shake": true } }
+      ]
+    },
+    "fire": {
+      "_comment": "C.638 불 공통 '화상 스택'(GDD 8-7 v6.365 진화체 능력 전수 확정 — 사용자 2026-12-03 \"화상 기본 옵으로 하라고 … 데미지의 n%만큼 방무뎀\", provisional): 시간·지속 피해 없음. 불 블록을 쓰면 적에게 화상 +burnAdd(최대 burnMax, 안 사라짐). 일반 공격·블록이 맞을 때마다 화상 1 소모, 그 공격 피해 × 화상 수 × burnPct(× (1 + burnGrow × 노력치)) 를 방어·정신력 무시(이미 정해진 피해 그대로) 불 피해로 더 준다. 옛 진화체 화상(시간 버프 '받는 피해 +%', SHARED_BURN)은 이 스택으로 옮김. 수치 = balance FIRE_BURN(불 진화체 수치 칸에 펼침, 진화체가 덮어씀)",
+      "description": { "*": " · 화상: 불 블록을 쓰면 적에게 화상 +{burnAdd#}(최대 {burnMax#}, 시간으로 안 사라짐). 일반 공격·블록이 맞을 때마다 화상 1을 써서 그 공격 피해 × 화상 수 × {burnPct@burnGrow%} 만큼 방어·정신력 무시 불 피해를 더 준다" },
+      "stacks": {
+        "burn": { "on": "foe", "max": "burnMax", "mark": { "icon": "i-weak", "name": { "*": "화상" } } }
+      },
+      "rules": [
+        { "on": "block", "need": [{ "stack": "burn" }], "do": [{ "act": "hit", "basis": "last", "value": "burnPct", "per": "stack:burn", "grow": { "value": "burnGrow", "per": "effort" }, "element": "fire" }, { "act": "consume", "stack": "burn", "value": 1 }], "proc": "화상!" },
+        { "on": "block", "element": ["fire"], "do": [{ "act": "add", "stack": "burn", "value": "burnAdd" }] },
+        { "on": "basic", "need": [{ "stack": "burn" }], "do": [{ "act": "hit", "basis": "last", "value": "burnPct", "per": "stack:burn", "grow": { "value": "burnGrow", "per": "effort" }, "element": "fire" }, { "act": "consume", "stack": "burn", "value": 1 }], "proc": "화상!" }
       ]
     }
   },
@@ -112,22 +124,16 @@
       "hollow": {
         "ability": {
           "effortBasis": "attackInterval",
-          "description": { "*": "일반 공격마다 여우불 1({seconds}초, 하나씩 따로). 여우불이 있을 때 불 블록을 쓰면 적에게 화상({burnSeconds}초 — 걸린 적을 때리면 피해 +여우불 개수×{burn@burnGrow%}). 여우불이 {need}개 이상일 때 이미 화상인 적에게 불 블록을 쓰면 더 센 화상(피해 +여우불 개수×{burnBoost@burnGrow%})로 덮어쓴다" },
-          "releaseDescription": { "*": "여우불 {seconds}초 · 화상 여우불 개수×{burn@burnGrow%} · 센 화상 개수×{burnBoost@burnGrow%}" },
+          "description": { "*": "일반 공격마다 여우불 1({seconds}초, 하나씩 따로). 여우불이 있을 때 불 블록을 쓰면 적에게 화상 +여우불 개수×{foxBurn#}. 여우불이 {need}개 이상일 때 이미 화상인 적에게 불 블록을 쓰면 센 화상 — 화상 +여우불 개수×{foxBoost#}" },
+          "releaseDescription": { "*": "여우불 {seconds}초 · 화상 여우불 개수×{foxBurn#} · 센 화상 개수×{foxBoost#}" },
           "stacks": {
             "fox": { "seconds": "seconds", "mark": { "icon": "i-cast", "name": { "*": "여우불" } } }
           },
-          "buffs": {
-            "burn": { "on": "foe", "mark": { "icon": "i-weak", "name": { "*": "화상" } } }
-          },
           "rules": [
             { "on": "basic", "do": [{ "act": "add", "stack": "fox", "value": 1 }] },
-            { "on": "block", "element": ["fire"], "need": [{ "stack": "fox", "atLeast": 1, "below": "need" }], "do": [{ "act": "buff", "buff": "burn", "value": "burn", "per": "stack:fox", "seconds": "burnSeconds", "refresh": "max", "grow": { "value": "burnGrow", "per": "effort" } }], "proc": "화상!" },
-            { "on": "block", "element": ["fire"], "need": [{ "stack": "fox", "atLeast": "need" }, { "buff": "burn" }], "do": [{ "act": "buff", "buff": "burn", "value": "burnBoost", "per": "stack:fox", "seconds": "burnSeconds", "refresh": "max", "grow": { "value": "burnGrow", "per": "effort" } }], "proc": "센 화상!" },
-            { "on": "block", "element": ["fire"], "need": [{ "stack": "fox", "atLeast": "need" }, { "buff": "burn", "none": true }], "do": [{ "act": "buff", "buff": "burn", "value": "burn", "per": "stack:fox", "seconds": "burnSeconds", "refresh": "max", "grow": { "value": "burnGrow", "per": "effort" } }], "proc": "화상!" }
-          ],
-          "passives": [
-            { "stat": "dealt", "value": 1, "per": "buff:burn" }
+            { "on": "block", "element": ["fire"], "need": [{ "stack": "fox", "atLeast": 1, "below": "need" }], "do": [{ "act": "add", "stack": "burn", "value": "foxBurn", "per": "stack:fox" }], "proc": "여우불 화상!" },
+            { "on": "block", "element": ["fire"], "need": [{ "stack": "fox", "atLeast": "need" }, { "stack": "burn" }], "do": [{ "act": "add", "stack": "burn", "value": "foxBoost", "per": "stack:fox" }], "proc": "센 화상!" },
+            { "on": "block", "element": ["fire"], "need": [{ "stack": "fox", "atLeast": "need" }, { "stack": "burn", "none": true }], "do": [{ "act": "add", "stack": "burn", "value": "foxBurn", "per": "stack:fox" }], "proc": "여우불 화상!" }
           ]
         }
       },
@@ -285,45 +291,31 @@
       "hollow": {
         "trait": "chain3Power",
         "ability": {
-          "description": { "*": "1체인 블록을 쓰면 불빛 +1(최대 {max}, 안 사라짐). 3체인을 쓰면 불빛을 모두 써서 1개당 위력 +{perGlow@glowGrow%}·화상 +{burnPerGlow}초(걸린 적을 때리면 피해 +{burn%})" },
+          "description": { "*": "1체인 블록을 쓰면 불빛 +1(최대 {max}, 안 사라짐). 3체인을 쓰면 불빛을 모두 써서 1개당 위력 +{perGlow@glowGrow%}·적에게 화상 +{burnPerGlow#}" },
           "releaseDescription": { "*": "불빛 최대 {max} · 2체인도 불빛을 쓴다" },
           "stacks": {
-            "glow": { "max": "max", "mark": { "icon": "i-sp", "name": { "*": "불빛" } } },
-            "lit": {}
-          },
-          "buffs": {
-            "burn": { "on": "foe", "mark": { "icon": "i-weak", "name": { "*": "화상" } } }
+            "glow": { "max": "max", "mark": { "icon": "i-sp", "name": { "*": "불빛" } } }
           },
           "rules": [
             { "on": "block", "chain": [1], "do": [{ "act": "add", "stack": "glow", "value": 1 }] },
-            { "on": "blockPre", "chain": [3], "need": [{ "stack": "glow" }], "do": [{ "act": "consume", "stack": "glow" }, { "act": "blockMult", "value": "perGlow", "per": "consumed", "grow": { "value": "glowGrow", "per": "blockLv" } }, { "act": "add", "stack": "lit", "value": 1, "per": "consumed" }], "proc": "꾀는 불빛!" },
-            { "on": "blockPre", "chain": [2], "when": "release", "need": [{ "stack": "glow" }], "do": [{ "act": "consume", "stack": "glow" }, { "act": "blockMult", "value": "perGlow", "per": "consumed", "grow": { "value": "glowGrow", "per": "blockLv" } }, { "act": "add", "stack": "lit", "value": 1, "per": "consumed" }], "proc": "꾀는 불빛!" },
-            { "on": "block", "need": [{ "stack": "lit" }], "do": [{ "act": "buff", "buff": "burn", "value": "burn", "seconds": "burnPerGlow", "secondsPer": "stack:lit", "refresh": "max" }, { "act": "clear", "stack": "lit" }] }
-          ],
-          "passives": [
-            { "stat": "dealt", "value": 1, "per": "buff:burn" }
+            { "on": "blockPre", "chain": [3], "need": [{ "stack": "glow" }], "do": [{ "act": "consume", "stack": "glow" }, { "act": "blockMult", "value": "perGlow", "per": "consumed", "grow": { "value": "glowGrow", "per": "blockLv" } }, { "act": "add", "stack": "burn", "value": "burnPerGlow", "per": "consumed" }], "proc": "꾀는 불빛!" },
+            { "on": "blockPre", "chain": [2], "when": "release", "need": [{ "stack": "glow" }], "do": [{ "act": "consume", "stack": "glow" }, { "act": "blockMult", "value": "perGlow", "per": "consumed", "grow": { "value": "glowGrow", "per": "blockLv" } }, { "act": "add", "stack": "burn", "value": "burnPerGlow", "per": "consumed" }], "proc": "꾀는 불빛!" }
           ]
         }
       },
       "shinigami": {
         "trait": "fireDmg8",
         "ability": {
-          "description": { "*": "불 블록을 쓰면 적에게 화상({burnSeconds}초, 걸린 적을 때리면 피해 +{burnPct%}). 화상 걸린 적에게 귀 블록(불·귀)을 쓰면 다음 일반 공격 1회가 「석양」 — 지능 기준 일반 공격 ×{shotMult@shotGrow}, 불 속성(겹치지 않음, 충전 최대 {shotMax}회)" },
+          "description": { "*": "불 블록을 쓰면 적에게 화상 +체인 수×{burnPerChain#}. 화상이 있는 적에게 귀 블록(불·귀)을 쓰면 다음 일반 공격 1회가 「석양」 — 지능 기준 일반 공격 ×{shotMult@shotGrow}, 불 속성(겹치지 않음, 충전 최대 {shotMax}회)" },
           "releaseDescription": { "*": "귀 블록 체인 수만큼 충전(최대 {shotMax}회) · 「석양」 ×{shotMult@shotGrow}" },
           "charges": {
             "sunset": { "max": "shotMax", "mark": { "icon": "i-attack", "name": { "*": "석양" } } }
           },
-          "buffs": {
-            "burn": { "on": "foe", "mark": { "icon": "i-weak", "name": { "*": "화상" } } }
-          },
           "rules": [
-            { "on": "blockPre", "element": ["fire"], "family": ["family-c"], "when": "normal", "need": [{ "buff": "burn" }], "do": [{ "act": "charge", "charge": "sunset", "value": 1 }] },
-            { "on": "blockPre", "element": ["fire"], "family": ["family-c"], "when": "release", "need": [{ "buff": "burn" }], "do": [{ "act": "charge", "charge": "sunset", "value": 1, "per": "chain" }] },
-            { "on": "block", "element": ["fire"], "do": [{ "act": "buff", "buff": "burn", "seconds": "burnSeconds", "value": "burnPct", "refresh": "max" }] },
+            { "on": "blockPre", "element": ["fire"], "family": ["family-c"], "when": "normal", "need": [{ "stack": "burn" }], "do": [{ "act": "charge", "charge": "sunset", "value": 1 }] },
+            { "on": "blockPre", "element": ["fire"], "family": ["family-c"], "when": "release", "need": [{ "stack": "burn" }], "do": [{ "act": "charge", "charge": "sunset", "value": 1, "per": "chain" }] },
+            { "on": "block", "element": ["fire"], "do": [{ "act": "add", "stack": "burn", "value": "burnPerChain", "per": "chain" }] },
             { "on": "basicPre", "charge": "sunset", "do": [{ "act": "basicShot", "value": "shotMult", "element": "fire", "category": "special", "fx": { "family": "family-c", "stage": 3 }, "grow": { "value": "shotGrow", "per": "effort" } }], "proc": "석양!" }
-          ],
-          "passives": [
-            { "stat": "dealt", "value": 1, "per": "buff:burn" }
           ]
         }
       }
@@ -484,41 +476,31 @@
     "t4:fire:mixed": {
       "hollow": {
         "ability": {
-          "description": { "*": "불 블록을 쓰면 적에게 화상({burnSeconds}초 — 걸린 적을 때리면 피해 +{burn%}). 화상을 1번 걸 때마다 {seconds}초 동안 자기 블록(불·교) 생성 확률 +{spawnPer%}p · 주는 피해 +{dealtPer@dealtGrow%}(스택마다 따로, 최대 {max})" },
+          "description": { "*": "불 블록을 쓰면 적에게 화상 +체인 수×{burnPerChain#}. 화상을 1번 걸 때마다 {seconds}초 동안 열기 1 — 열기 1당 자기 블록(불·교) 생성 확률 +{spawnPer%}p · 주는 피해 +{dealtPer@dealtGrow%}(스택마다 따로, 최대 {max})" },
           "selfBlock": { "element": "fire", "family": "family-b" },
           "stacks": {
             "heat": { "max": "max", "seconds": "seconds", "mark": { "icon": "i-fx-impact", "name": { "*": "열기" } } }
           },
-          "buffs": {
-            "burn": { "on": "foe", "mark": { "icon": "i-weak", "name": { "*": "화상" } } }
-          },
           "rules": [
-            { "on": "block", "element": ["fire"], "do": [{ "act": "buff", "buff": "burn", "value": "burn", "seconds": "burnSeconds", "refresh": "max" }, { "act": "add", "stack": "heat", "value": 1 }], "proc": "화상!" }
+            { "on": "block", "element": ["fire"], "do": [{ "act": "add", "stack": "burn", "value": "burnPerChain", "per": "chain" }, { "act": "add", "stack": "heat", "value": 1 }], "proc": "열기!" }
           ],
           "passives": [
             { "stat": "selfSpawn", "value": "spawnPer", "per": "stack:heat" },
-            { "stat": "dealt", "value": "dealtPer", "per": "stack:heat", "grow": { "value": "dealtGrow", "per": "effort" } },
-            { "stat": "dealt", "value": 1, "per": "buff:burn" }
+            { "stat": "dealt", "value": "dealtPer", "per": "stack:heat", "grow": { "value": "dealtGrow", "per": "effort" } }
           ]
         }
       },
       "shinigami": {
         "ability": {
           "description": { "*": "불 블록을 쓰면 다음 일반 공격 체인 수×{perChain}대가 불칼(대당 블록 1단계 피해 {bladePower%} 불 추가 피해, 지능), 남은 불칼에 더함(최대 {maxBlades})" },
-          "releaseDescription": { "*": "불칼 일반 공격이 화상({burnSeconds}초, 받는 피해 +{burnPct%}) · 불칼 최대 {maxBlades}" },
+          "releaseDescription": { "*": "불칼 일반 공격마다 적에게 화상 +{bladeBurn#} · 불칼 최대 {maxBlades}" },
           "charges": {
             "blade": { "max": "maxBlades", "mark": { "icon": "i-attack", "name": { "*": "불칼" } } }
-          },
-          "buffs": {
-            "burn": { "on": "foe", "mark": { "icon": "i-weak", "name": { "*": "화상" } } }
           },
           "rules": [
             { "on": "block", "element": ["fire"], "do": [{ "act": "charge", "charge": "blade", "value": "perChain", "per": "chain" }] },
             { "on": "basic", "charge": "blade", "do": [{ "act": "hit", "basis": "block", "value": "bladePower", "element": "fire" }], "proc": "불칼!" },
-            { "on": "basic", "charge": "blade", "when": "release", "do": [{ "act": "buff", "buff": "burn", "seconds": "burnSeconds", "value": "burnPct", "refresh": "max" }] }
-          ],
-          "passives": [
-            { "stat": "dealt", "value": 1, "per": "buff:burn" }
+            { "on": "basic", "charge": "blade", "when": "release", "do": [{ "act": "add", "stack": "burn", "value": "bladeBurn" }] }
           ]
         }
       }

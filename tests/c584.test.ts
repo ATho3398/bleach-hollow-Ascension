@@ -38,7 +38,8 @@ const useChain = (s: CombatState, chain: number) => {
   return drainCombatEvents(s);
 };
 const procs = (evs: CombatEvent[], text: string) => evs.filter((e): e is Extract<CombatEvent, { kind: 'evo-proc' }> => e.kind === 'evo-proc' && e.text === text);
-const QUAKE = '지각 파열!';
+// C.638 (마스터AU 12-03, 사용자 "지각파열이란 공통특성은 없잖아"): 공통 특성 이름으로 보이지 않는다 — 발동 글자 '파열!', 설명은 각 흙 진화체 고유 능력 안의 한 줄(동작·수치 그대로)
+const QUAKE = '파열!';
 
 describe('흙 공통 지각 파열 — 데이터', () => {
   it('데이터 검사 통과 · 새 효과 stun', () => {
@@ -153,15 +154,16 @@ describe('지각 파열 — 전투', () => {
 });
 
 describe('능력 문구 (상세 창·도감)', () => {
-  it('흙 진화체 고유 능력 줄 끝에 지각 파열 · 수치가 채워짐', () => {
+  it('흙 진화체 고유 능력 줄 끝에 방어막 파열 한 줄(공통 특성 이름 없이) · 수치가 채워짐', () => {
     for (const id of EARTH) for (const fac of FACS) {
       const lines = evoUniqueLines(id, fac, '해방');
       const t = lines.find((l) => l.label === '고유 능력')!.text;
-      expect(t, `${id}/${fac}`).toContain('지각 파열');
+      expect(t, `${id}/${fac}`).toContain('방어막이 깨지거나 사라지면');
+      expect(t, `${id}/${fac}`).not.toContain('지각 파열');
       expect(t, `${id}/${fac}`).not.toMatch(/\{quake/);
       expect(t).toContain(`×${evoNumsOf(id, fac).quakeMult}`);
     }
-    expect(evoUniqueLines('t4:water:mixed', 'hollow', '해방')[0]!.text).not.toContain('지각 파열');
+    expect(evoUniqueLines('t4:water:mixed', 'hollow', '해방')[0]!.text).not.toContain('방어막이 깨지거나 사라지면');
   });
   it('호로 흙·물리 레스렉시온 갑각 반격 배율 문구', () => {
     const rel = evoUniqueLines('t4:earth:physical', 'hollow', '레스렉시온').find((l) => l.label === '레스렉시온')!.text;

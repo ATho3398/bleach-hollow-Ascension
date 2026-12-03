@@ -6,7 +6,7 @@
 import type { EvoAbilityDef, EvoAction, EvoNeed, EvoNum, EvoPassive, EvoRule, EvoSource, EvoSpecialDef, EvoStat, EvoTrigger } from '../../data/evolution/uniques';
 import type { PerFaction } from '../../data/schema';
 import type { CombatParams, CombatState } from './combat';
-import { chainGroupsOf, type Block } from './tray';
+import { chainGroupsOf, type Block, type ChainLink } from './tray';
 import { BALANCE } from '../../config/balance';
 import { POISON_DOT_ELEMENT } from '../../data/elements';
 
@@ -104,6 +104,8 @@ export interface EvoCtx {
   hardened: boolean;
   /** basicShot (basicPre): 이 평타가 특수 공격 — 피해 ×mult · 속성 · 능력치 분류 · 화면 도트 이펙트 · 이름 (C.514) */
   shot?: EvoShot;
+  /** 쓴 체인의 속성 구성 (block·blockPre — 섞인 체인 거르기 mix, C.639) */
+  mix?: Record<string, number>;
 }
 
 /** 특수 평타 (C.514 석양홍) */
@@ -140,6 +142,8 @@ export interface EvoApi {
   ticksOf(p: CombatParams, seconds: number): number;
   /** 지금 체인 상한 (진화체 chainExtend 포함 — 굳음 묶음 계산용) */
   chainCap(s: CombatState): number;
+  /** 이 체인 수 블록 몸동작 길이(틱) — 몸동작이 없으면 0 (buff afterMotion, C.639) */
+  motionTicks(s: CombatState, chain: number): number;
 }
 
 let API: EvoApi | null = null;
@@ -233,6 +237,7 @@ function sourceValue(s: CombatState, name: string, ctx: EvoCtx): number {
     case 'maxHp': return s.player.maxHp;
     case 'effort': return Math.min(1, Math.max(0, s.params.evo?.effort ?? 0));
     case 'blockLv': return evoBlockLvOf(s.params);
+    case 'investMax': return Math.max(Math.min(1, Math.max(0, s.params.evo?.effort ?? 0)), evoBlockLvOf(s.params)); // C.639 각성형
   }
   return 0;
 }
@@ -368,7 +373,7 @@ function runActions(s: CombatState, rule: EvoRule, ctx: EvoCtx): void {
         break;
       }
       case 'buff': {
-        const until = s.tick + api().ticksOf(s.params, v(a.seconds) * perValue(s, a.secondsPer, ctx) * (a.secondsGrow ? 1 + v(a.secondsGrow.value) * perValue(s, a.secondsGrow.per, ctx) : 1));
+        const until = s.tick + (a.afterMotion ? api().motionTicks(s, Math.max(1, ctx.chain)) : 0) + api().ticksOf(s.params, v(a.seconds) * perValue(s, a.secondsPer, ctx) * (a.secondsGrow ? 1 + v(a.secondsGrow.value) * perValue(s, a.secondsGrow.per, ctx) : 1));
         const cur = ev.buffs[a.buff!];
         const live = cur && cur.until > s.tick ? cur.value : 0;
         const nv = a.refresh === 'max' ? Math.max(live, val()) : a.refresh === 'add' ? live + val() : val();
@@ -522,6 +527,12 @@ function filtersOk(s: CombatState, r: EvoRule, ctx: EvoCtx): boolean {
     if (r.echo !== undefined && ctx.echo !== r.echo) return false;
     if (r.family && !(ctx.family && r.family.includes(ctx.family))) return false;
     if (r.hardened !== undefined && ctx.hardened !== r.hardened) return false;
+    if (r.mix) {
+      // 섞인 체인 구성 (C.639): 거르기에 적힌 속성 수가 정확히 같고, 적히지 않은 속성 블록은 없어야
+      const have = ctx.mix ?? (ctx.element ? { [ctx.element]: ctx.chain } : {});
+      const keys = new Set([...Object.keys(have), ...Object.keys(r.mix)]);
+      for (const k of keys) if ((have[k] ?? 0) !== (r.mix[k] ?? 0)) return false;
+    }
     if (r.after) {
       // 바로 앞에 쓴 블록 (C.515 토르멘타 '2체인 바로 다음 3체인')
       const prev = s.evo?.lastBlock;
@@ -643,7 +654,7 @@ function hardenCandidates(s: CombatState): { key: string; start: number; length:
   const h = s.params.evo?.ability.harden;
   if (!h) return [];
   const out: { key: string; start: number; length: number }[] = [];
-  for (const g of chainGroupsOf(s.tray, api().chainCap(s))) {
+  for (const g of chainGroupsOf(s.tray, api().chainCap(s), evoChainLinkOf(s.params))) {
     if (g.length !== h.chain) continue;
     const blocks = s.tray.slice(g.start, g.start + g.length);
     if (blocks.some((b) => b.kind !== 'skill' || b.fixed || specialIdOf(b))) continue;
@@ -734,7 +745,7 @@ export function evoBasicPost(s: CombatState, ctx: EvoCtx | null, damage: number)
 }
 
 /** 블록 쓰기 직전 (blockPre 규칙 → 이 블록 피해 +·평타 n회분·치명 +) */
-export function evoBlockPre(s: CombatState, info: { kind: EvoCtx['kind']; element: string | null; chain: number; block?: Block; echo?: boolean; special?: string; family?: string | null; hardened?: boolean }): EvoCtx | null {
+export function evoBlockPre(s: CombatState, info: { kind: EvoCtx['kind']; element: string | null; chain: number; block?: Block; echo?: boolean; special?: string; family?: string | null; hardened?: boolean; mix?: Record<string, number> }): EvoCtx | null {
   if (!s.params.evo || !s.evo) return null;
   const ctx = { ...emptyCtx(), ...info, echo: !!info.echo, family: info.family ?? null, hardened: !!info.hardened };
   fire(s, 'blockPre', ctx);
@@ -876,6 +887,19 @@ export function evoHpFloor(s: CombatState): number {
 /** 허 블록 말고는 저절로 안 생김 */
 export function evoVoidOnly(p: CombatParams): boolean {
   return p.evo?.ability.spawnRule === 'voidOnly';
+}
+
+/** 일반 공격 없음 (C.639 사신 한매): 평타 타이머가 돌지 않는다 */
+export function evoNoBasic(p: Pick<CombatParams, 'evo'>): boolean {
+  return p.evo?.ability.noBasic === true;
+}
+
+/** 섞인 체인 연결 (C.639 사신 벽력화륜): chainMix 묶음 안 속성의 스킬 블록끼리(특수·고정·잔상 아님) 체인으로 묶는다. 없으면 undefined(옛 규칙) */
+export function evoChainLinkOf(p: Pick<CombatParams, 'evo'>): ChainLink | undefined {
+  const groups = p.evo?.ability.chainMix;
+  if (!groups || groups.length === 0) return undefined;
+  const plain = (b: Block) => b.kind === 'skill' && !b.fixed && !specialIdOf(b) && !!b.element;
+  return (a, b) => plain(a) && plain(b) && groups.some((g) => g.includes(a.element!) && g.includes(b.element!));
 }
 
 /** 늘 붙는 효과 합 (passive) */

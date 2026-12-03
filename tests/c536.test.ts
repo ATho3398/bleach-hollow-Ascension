@@ -32,80 +32,102 @@ const fire = (s: CombatState): CombatEvent[] => {
 };
 const procs = (evs: CombatEvent[]) => evs.filter((e) => e.kind === 'evo-proc').map((e) => (e as { text: string }).text);
 
-describe('C.536 소로 여우불 → 화상 (1개당 · 5개 이상 + 화상 = 센 화상)', () => {
+const burn = (s: CombatState) => s.evo!.stacks.burn?.n ?? 0;
+/** 불 블록 한 번 뒤 화상 스택 (C.638): 진화체 규칙이 add 만큼 → 공통 규칙이 이 블록에서 1 소모 → 공통 +burnAdd (상한 burnMax) */
+const after = (b0: number, add: number) => {
+  let b = Math.min(n.burnMax!, b0 + add);
+  if (b > 0) b -= 1;
+  return Math.min(n.burnMax!, b + n.burnAdd!);
+};
+const blockAndBurn = (evs: CombatEvent[]) => ({
+  block: evs.find((e): e is Extract<CombatEvent, { kind: 'block' }> => e.kind === 'block')!.damage,
+  burn: evs.filter((e): e is Extract<CombatEvent, { kind: 'evo-proc' }> => e.kind === 'evo-proc' && e.text === '화상!').reduce((a, e) => a + e.damage, 0),
+});
+
+// C.638 (GDD 8-7 v6.365 불 공통 화상 스택, 사용자 2026-12-03): C.536 의 결정(여우불 0개 = 화상 없음 · 1개 이상 = 개수 비례 · 5개 이상 + 이미 화상 = 센 화상)은 그대로,
+// 화상의 모양만 '6초 버프 받는 피해 +개수 × 1개당'(evoStat dealt) → '화상 스택 +개수 × foxBurn(센 화상 foxBoost)'(공격마다 1 소모 · 방어 무시 추가 피해)
+describe('C.536 소로 여우불 → 화상 (1개당 · 5개 이상 + 화상 = 센 화상) — C.638 화상 스택', () => {
   it('데이터 검사 통과 · 수치 = 여우불 2.5초·강화 문턱 5개 그대로, 센 화상 1개당 > 1개당', () => {
     expect(validateEvoUniques()).toEqual([]);
-    expect(n).toMatchObject({ seconds: 2.5, need: 5, burnSeconds: 6 });
-    expect(n.burnBoost!).toBeGreaterThan(n.burn!);
-    expect(n.burnGrow!).toBeGreaterThan(0); // 노력 곡선(시간 제한 능력 규칙): 1개당 값 × (1 + 기울기 × 공속 투자율) — 여우불 개수도 공속에 따라 늘어난다
+    expect(n).toMatchObject({ seconds: 2.5, need: 5 });
+    expect(n.foxBoost!).toBeGreaterThan(n.foxBurn!);
+    expect(n.burnGrow!).toBeGreaterThan(0); // 노력 곡선(시간 제한 능력 규칙): 1스택 몫 × (1 + 기울기 × 공속 투자율)
   });
-  it('공속을 다 키운 몸(effort 1): 1개당 × (1 + 기울기)', () => {
+  it('공속을 다 키운 몸(effort 1): 1스택 몫 × (1 + 기울기)', () => {
     const s = mk({ evo: { ...evoParamsOf(getForm('t4:fire:physical'), 'hollow')!, effort: 1 } });
     step(s);
     fox(s, 3);
-    fire(s);
-    expect(evoStat(s, 'dealt')).toBeCloseTo(3 * n.burn! * (1 + n.burnGrow!), 6);
+    const b0 = Math.min(n.burnMax!, 3 * n.foxBurn!);
+    const r = blockAndBurn(fire(s));
+    expect(r.burn).toBeCloseTo(r.block * b0 * n.burnPct! * (1 + n.burnGrow!), 4);
   });
-  it('여우불 0개 = 화상 없음', () => {
+  it('여우불 0개 = 여우불 화상 없음(불 공통 +1 만)', () => {
     const s = mk();
     step(s);
     fox(s, 0);
-    expect(procs(fire(s))).not.toContain('화상!');
+    expect(procs(fire(s))).toEqual([]);
+    expect(burn(s)).toBe(n.burnAdd);
     expect(evoStat(s, 'dealt')).toBe(0);
   });
-  it('여우불 3개 = 3 × 1개당', () => {
+  it('여우불 3개 = 화상 +3 × foxBurn', () => {
     const s = mk();
     step(s);
     fox(s, 3);
-    expect(procs(fire(s))).toEqual(['화상!']);
-    expect(evoStat(s, 'dealt')).toBeCloseTo(3 * n.burn!, 6);
-    expect(statusMarksOf(s, 'hollow').find((m) => m.key === 'evo-b-burn')?.on).toBe('foe');
+    expect(procs(fire(s))).toContain('여우불 화상!');
+    expect(burn(s)).toBeCloseTo(after(0, 3 * n.foxBurn!), 6);
+    expect(statusMarksOf(s, 'hollow').find((m) => m.key === 'evo-s-burn')?.on).toBe('foe');
   });
-  it('여우불 5개 + 화상 아님 = 5 × 1개당 (센 화상 아님)', () => {
+  it('여우불 5개 + 화상 없음 = 5 × foxBurn (센 화상 아님)', () => {
     const s = mk();
     step(s);
     fox(s, 5);
-    expect(procs(fire(s))).toEqual(['화상!']);
-    expect(evoStat(s, 'dealt')).toBeCloseTo(5 * n.burn!, 6);
+    const ps = procs(fire(s));
+    expect(ps).toContain('여우불 화상!');
+    expect(ps).not.toContain('센 화상!');
+    expect(burn(s)).toBeCloseTo(after(0, 5 * n.foxBurn!), 6);
   });
-  it('여우불 5개 + 이미 화상 = 센 화상 5 × 센 1개당 (덮어쓰기, 발동 글자 한 번)', () => {
+  it('여우불 5개 + 이미 화상 = 센 화상 5 × foxBoost (발동 글자 한 번)', () => {
     const s = mk();
     step(s);
     fox(s, 2);
-    fire(s); // 화상(2개)
-    expect(evoStat(s, 'dealt')).toBeCloseTo(2 * n.burn!, 6);
+    fire(s);
+    const b0 = burn(s);
+    expect(b0).toBeGreaterThan(0);
     fox(s, 5);
-    expect(procs(fire(s))).toEqual(['센 화상!']);
-    expect(evoStat(s, 'dealt')).toBeCloseTo(5 * n.burnBoost!, 6);
+    const ps = procs(fire(s));
+    expect(ps.filter((x) => x === '센 화상!').length).toBe(1);
+    expect(ps).not.toContain('여우불 화상!');
+    expect(burn(s)).toBeCloseTo(after(b0, 5 * n.foxBoost!), 6);
   });
-  it('여우불 4개 + 이미 화상 = 센 화상 아님(1개당) · 화상 시간 지나면 꺼짐', () => {
+  it('여우불 4개 + 이미 화상 = 센 화상 아님 · 화상은 시간으로 안 꺼짐', () => {
     const s = mk();
     step(s);
     fox(s, 1);
     fire(s);
+    const b0 = burn(s);
     fox(s, 4);
-    expect(procs(fire(s))).toEqual(['화상!']);
-    expect(evoStat(s, 'dealt')).toBeCloseTo(4 * n.burn!, 6);
-    for (let i = 0, t = ticksOf(s.params, n.burnSeconds! + 0.1); i < t; i++) step(s);
-    expect(evoStat(s, 'dealt')).toBe(0);
+    expect(procs(fire(s))).toContain('여우불 화상!');
+    expect(burn(s)).toBeCloseTo(after(b0, 4 * n.foxBurn!), 6);
+    const b1 = burn(s);
+    for (let i = 0, t = ticksOf(s.params, 30); i < t; i++) step(s);
+    expect(burn(s)).toBe(b1);
   });
-  it('레스렉시온: 여우불 3초 · 1개당·센 화상 1개당 = 해방 값', () => {
+  it('레스렉시온: 여우불 3초 · 1스택 몫 = 해방 값', () => {
     const s = mk({ liberationUnique: true, liberationSeconds: 120 });
     step(s);
     s.liberation.gauge = 100;
     applyInput(s, { type: 'liberate' });
     drainCombatEvents(s);
     fox(s, 3);
-    fire(s);
-    expect(evoStat(s, 'dealt')).toBeCloseTo(3 * n.release.burn!, 6);
-    fox(s, 5);
-    fire(s);
-    expect(evoStat(s, 'dealt')).toBeCloseTo(5 * n.release.burnBoost!, 6);
+    const b0 = Math.min(n.burnMax!, 3 * n.foxBurn!);
+    const r = blockAndBurn(fire(s));
+    expect(r.burn).toBeCloseTo(r.block * b0 * n.release.burnPct!, 4);
   });
-  it('설명: 문턱 없는 화상 · 센 화상 · 투자 괄호 없음', () => {
+  it('설명: 문턱 없는 화상 · 센 화상 · 불 공통 화상 한 줄 · 투자 괄호 없음', () => {
     const t = evoUniqueLines('t4:fire:physical', 'hollow', '레스렉시온').map((l) => l.text).join(' / ');
     expect(t).toContain('여우불이 있을 때 불 블록을 쓰면 적에게 화상');
-    expect(t).toContain(`여우불이 ${n.need}개 이상일 때 이미 화상인 적에게 불 블록을 쓰면 더 센 화상`);
+    expect(t).toContain(`여우불이 ${n.need}개 이상일 때 이미 화상인 적에게 불 블록을 쓰면 센 화상`);
+    expect(t).toContain('일반 공격·블록이 맞을 때마다 화상 1을 써서');
     expect(t).not.toMatch(/키울수록|다 키우면|\{/);
   });
   it('패치 C.536 · BALANCE 169', () => {

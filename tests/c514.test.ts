@@ -224,7 +224,8 @@ describe('사신 석양홍 (t4:fire:special)', () => {
     s.tray.push(gwi());
     use(s, 0); // 화상 전이라 충전 없음, 이 블록이 화상을 건다
     expect(s.evo!.charges.sunset?.n ?? 0).toBe(0);
-    expect(s.evo!.buffs.burn?.value).toBeCloseTo(n.burnPct!);
+    // C.638 불 공통 화상 스택 (옛 기대: 8초 버프 받는 피해 +8%): 체인당 +burnPerChain → 이 블록이 1 소모 → 공통 +burnAdd
+    expect(s.evo!.stacks.burn!.n).toBe(n.burnPerChain! - 1 + n.burnAdd!);
     s.tray.push(gwi(), blk({ family: 'family-b' }), gwi(), gwi());
     use(s, 0);
     expect(s.evo!.charges.sunset!.n).toBe(1);
@@ -239,7 +240,7 @@ describe('사신 석양홍 (t4:fire:special)', () => {
     expect(pa[1]!.evoShot).toBeUndefined();
     expect(procs(evs, '석양!').length).toBe(1);
     expect(evoProcsOf(s)['evo:석양!']).toBe(1);
-    expect(evoMarksOf(s).some((m) => m.key === 'evo-b-burn')).toBe(true);
+    expect(evoMarksOf(s).some((m) => m.key === 'evo-s-burn' && m.on === 'foe')).toBe(true);
   });
   it('「석양」 = 평타 × shotMult (지능 기준: 지능만 올리면 석양만 세진다)', () => {
     const shotOf = (mult: number, int: number) => {
