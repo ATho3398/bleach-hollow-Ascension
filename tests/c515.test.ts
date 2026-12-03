@@ -458,7 +458,9 @@ describe('추파카브라 (혈) — 첫 칸 고정 혈 블록, 받은 피해 저
     const hpBefore = s.player.hp;
     const r = useAt(s, 0);
     expect(procs(r.evs, '흡혈!')[0]!.damage).toBeCloseTo(stored * n.useMult!, 4);
-    expect(s.player.hp - hpBefore).toBeCloseTo(Math.min(stored * n.useMult!, s.player.maxHp - hpBefore), 4);
+    // C.643 (마스터AU 너프 ②): 회복 = 흡혈 — 한 전투 흡혈 상한(최대 체력 × drainCapFraction) 안. 옛 기대 = 저장 × useMult 만큼 전부 회복
+    expect(s.player.hp - hpBefore).toBeCloseTo(Math.min(stored * n.useMult!, s.player.maxHp - hpBefore, Math.max(0, s.player.maxHp * s.params.drainCapFraction - (s.player.drained ?? 0) + (s.player.hp - hpBefore))), 4);
+    expect(s.player.drained ?? 0).toBeLessThanOrEqual(s.player.maxHp * s.params.drainCapFraction + 1e-6);
     expect(s.evo!.stacks.stored!.n).toBe(0);
     expect(s.tray[0]?.traitId).toBe('evo:vessel');
     s.params.enemyPassive = true;

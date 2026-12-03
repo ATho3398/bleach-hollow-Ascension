@@ -59,13 +59,14 @@ const basics = (s: CombatState, n: number): CombatEvent[] => {
 };
 
 describe('데이터 (종족 분기 없음)', () => {
-  it('8종 모두 사신 칸에 고유 능력 · 데이터 검사 통과 · 호로 칸은 그대로(다음 세션)', () => {
+  // C.643: 호로 칸도 고유 능력이 생겼다(3차 ③) — 옛 기대 = 호로 칸 없음(다음 세션)
+  it('8종 모두 사신 칸에 고유 능력 · 데이터 검사 통과 · 호로 칸도 C.643 부터 있음', () => {
     expect(validateEvoUniques()).toEqual([]);
     for (const id of EIGHT) {
       expect(evoFormEntry(id, SH)?.ability, id).toBeTruthy();
       expect(evoParamsOf(getForm(id), SH), id).toBeTruthy();
     }
-    for (const id of ['h4:fusion:water+earth', 'h4:fusion:fire+thunder', 'h4:restraint', 'h4:awakened', 'h4:stable', 'h4:complete']) expect(evoFormEntry(id, 'hollow')?.ability, id).toBeUndefined();
+    for (const id of ['h4:fusion:water+earth', 'h4:fusion:fire+thunder', 'h4:restraint', 'h4:awakened', 'h4:stable', 'h4:complete']) expect(evoFormEntry(id, 'hollow')?.ability, id).toBeTruthy();
   });
   it('설명: 수치가 다 채워짐 · 능력치를 얼마나 찍어야 하는지 안 씀 · 지각 파열 이름 없음', () => {
     for (const id of EIGHT) {
@@ -247,14 +248,15 @@ describe('정심 (안정형·특수) — 해방 없음 · 3체인 두 번마다 
     expect(n.calmSpawn).toBeCloseTo(LB.spawnSpeed * LB.uniqueChainSpeed - 1, 9);
     expect(n.calmDealt).toBeCloseTo(LB.uniqueStatMultiplier - 1, 9);
   });
+  // C.643 (마스터AU 너프 ⑦ '명경 발동 조건이나 크기를 한 번 더'): 3체인 2번마다 12초 → 3체인마다 8초 — 옛 기대 = 첫 3체인엔 명경 없음
   it('3체인 calmEvery 번마다 calmSeconds 초 명경 (사이에 다른 블록을 써도 셈) · 끝나면 꺼짐', () => {
     const s = mk({ evo: ev('h4:stable') });
     s.player.attackTimer = 1e9;
-    useBlocks(s, [basic(), basic(), basic()]);
-    expect(evoStat(s, 'attackSpeed')).toBe(0);
+    expect(n.calmEvery).toBe(1);
     useBlocks(s, [basic()]);
+    expect(evoStat(s, 'attackSpeed')).toBe(0);
     const r = useBlocks(s, [basic(), basic(), basic()]);
-    expect(procs(r, '명경!').length).toBe(n.calmEvery === 2 ? 1 : procs(r, '명경!').length);
+    expect(procs(r, '명경!').length).toBe(1);
     expect(evoStat(s, 'attackSpeed')).toBeCloseTo(n.calmAspd!, 6);
     expect(evoStat(s, 'spawnSpeed')).toBeCloseTo(n.calmSpawn!, 6);
     expect(evoStat(s, 'dealt')).toBeCloseTo(n.calmDealt!, 6);

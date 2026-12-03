@@ -1312,6 +1312,8 @@ export function applyFrenzy(params: Partial<CombatParams>): void {
   params.playerPowerMultiplier = (params.playerPowerMultiplier ?? 1) * RX.frenzyDamageDealt;
   params.damageTakenMultiplier = (params.damageTakenMultiplier ?? 1) * RX.frenzyDamageTaken;
   params.evadeChance = Math.max(params.evadeChance ?? 0, RX.frenzyEvadeChance);
+  // 폭주 중 공허 블록 위력 상한 (C.643 — 4단계 히든 몸 8 → 4, 일반 몸·3단계 히든 통로 그대로): 히든 몸만 돌파가 이득이던 것을 줄인다
+  if (params.voidPowerInAttacks !== undefined && params.voidPowerFrenzyCap != null) params.voidPowerInAttacks = Math.min(params.voidPowerInAttacks, params.voidPowerFrenzyCap);
   // 폭주 중에는 회복 버튼이 잠긴다 (101장 추가 결정 2 2번 → 105장)
   params.noHealSpawn = true;
 }
@@ -1396,6 +1398,8 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
   exp.condition = Math.max(conditionFloor(exp), exp.condition - PX.conditionPerBattle);
   // 공허 블록 사용 → 리스크 게이지 상승 (GDD 3-5)
   if (battle.riskGained > 0) changeRisk(exp, battle.riskGained, 'void-block');
+  // 진화체 고유 능력이 내린 리스크 (C.643 칼마 '블록 쓰면 리스크 −1'): 전투 동안 공허 블록 상승보다 많이 내렸으면 그만큼
+  else if (battle.riskGained < 0) changeRisk(exp, battle.riskGained, 'evo-ability');
   // 해방이 끝나며 오른 리스크 (GDD 22-5)
   if (battle.liberation.risk > 0) changeRisk(exp, battle.liberation.risk, 'liberation');
   // 붕옥 감응도 = 원정 리스크 그 자체 (GDD 12-4 v6.054): 전투 중 변화(붕옥 블록 +10·프라고르 −5)를 끝 값으로 맞춘다

@@ -26,6 +26,7 @@
 .bha-hero__body.has-art { width: 100%; height: 100%; aspect-ratio: auto; background: none; border: 0; border-radius: 0; margin-bottom: 0; }
 .bha-hero__body.is-empty { background: none; border: 0; border-radius: 0; } /* 그림 없는 초월자 (C.505): 빈 자리 표시(.bha-emptyart) */
 .bha-hero__img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; transform-origin: 50% 92%; transform: translateY(var(--art-dy, 0%)) scale(var(--art-scale, 1)) scaleX(-1); pointer-events: none; } /* 그림은 왼쪽을 보는 한 장, 내 쪽은 오른쪽을 본다 */
+.bha-hero.is-rest .bha-hero__lift { transform: translateY(6%) rotate(-8deg); transform-origin: 50% 92%; filter: grayscale(0.6) brightness(0.8); transition: transform 0.25s, filter 0.25s; } /* 진화체 '쉼' 빈사 모션 (C.643 아라포 지침): 주저앉아 숨 고르기 — 새 색 없이 회색조 */
 .bha-hero__alt { position: absolute; inset: 0; pointer-events: none; } /* 바꿔 입는 몸 그림 (C.456 무월): 몸 뒤 · 몸 · 몸 앞 레이어를 같은 칸에 겹친다 */
 .bha-hero__alt > .bha-hero__img { position: absolute; inset: 0; image-rendering: pixelated; }
 .bha-hero__body.is-alt > :not(.bha-hero__alt) { visibility: hidden; }
@@ -247,6 +248,8 @@
 /* 초월자 전용 블록 (GDD 12-4 v6.048, C.441) — 토큰만.
    반격 창: 적 공격을 받은 뒤 창 동안 반격 블록(경화수월) 테두리 발광 */
 .bha-root .bha-block.bha-kitglow { outline: 3px solid var(--bha-warn); outline-offset: 2px; box-shadow: 0 0 10px var(--bha-warn), 0 0 22px var(--bha-accent-hi); z-index: 2; animation: bha-kitglow 0.25s ease-in-out infinite alternate; }
+.bha-root .bha-block.is-mark { outline: 2px solid var(--bha-warn); outline-offset: 1px; } /* 표식 블록 (C.643 카사도르 사냥꾼 블록) */
+.bha-root .bha-block.is-mark-plus { outline-width: 3px; box-shadow: 0 0 10px var(--bha-warn); } /* 강화 사냥꾼 블록 */
 @keyframes bha-kitglow { from { outline-color: var(--bha-accent-hi); box-shadow: 0 0 6px var(--bha-warn), 0 0 12px var(--bha-accent-hi); } to { outline-color: var(--bha-warn); box-shadow: 0 0 12px var(--bha-warn), 0 0 26px var(--bha-accent-hi); } }
 /* 대사 띠 ('언제부터 경화수월을 쓰고 있다고 착각한 거지?' · '깨져라, 경화수월'): 해방 가능 알림과 같은 띠 모양, 조금 아래에 오래 */
 .bha-kitline { position: absolute; left: 0; right: 0; top: 34%; z-index: var(--bha-z-float); display: flex; justify-content: center; pointer-events: none; opacity: 0; padding: 0 var(--bha-sp-4); }

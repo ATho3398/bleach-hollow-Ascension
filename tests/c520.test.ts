@@ -22,12 +22,13 @@ const row = (formId: string, contrib: number, win: number, extra: Partial<EvoBal
 describe('측정 대상 = uniques.json 고유 능력 칸 전부 (새 진화체가 들어오면 저절로 같은 기준)', () => {
   const ts = evoBalTargets();
   // C.641: 3차 사신 8종(운중뢰·칠보단혼사·이소·벽력화륜·한매·환혼·정심·만화경) 더함 — 옛 기대 사신 18
-  it('1·2·3차 구현분 43칸: 사신 26 · 호로 17 (부오·프레네시 = 고유 능력 없음 · 바시오·허곡 = 삭제 제외)', () => {
-    expect(ts.filter((t) => t.factionId === 'shinigami')).toHaveLength(26);
-    expect(ts.filter((t) => t.factionId === 'hollow')).toHaveLength(17);
+  // C.643: 3차 호로 8종(아르코이리스·아르바·아유노·칼마·카사도르·프레네시·판타노·센테야)·실패형 2종(둔도·아라포) 더함 — 옛 기대 사신 26·호로 17(프레네시 = 고유 능력 없음)
+  it('1·2·3차 구현분 53칸: 사신 27 · 호로 26 (부오 = 고유 능력 없음 · 바시오·허곡 = 삭제 제외)', () => {
+    expect(ts.filter((t) => t.factionId === 'shinigami')).toHaveLength(27);
+    expect(ts.filter((t) => t.factionId === 'hollow')).toHaveLength(26);
     expect(ts.some((t) => t.formId === 't4:kyo:mixed')).toBe(false);
     expect(ts.some((t) => t.formId === 't4:normal:special' && t.factionId === 'hollow')).toBe(false); // 부오
-    expect(ts.some((t) => t.formId === 'h4:frenzy' && t.factionId === 'hollow')).toBe(false); // 프레네시
+    expect(ts.some((t) => t.formId === 'h4:frenzy' && t.factionId === 'hollow')).toBe(true); // 프레네시 (C.643)
   });
   it('ability 가 있는 칸은 하나도 빠지지 않는다 (retired 아닌 4단계)', () => {
     let n = 0;
@@ -37,11 +38,11 @@ describe('측정 대상 = uniques.json 고유 능력 칸 전부 (새 진화체�
     }
     expect(ts).toHaveLength(n);
   });
-  it('타입은 종족별(허무형 사신 특수·호로 물리), 펫 능력 = 추성만, 측정 제외 = 능력치 기반(천평환)만', () => {
+  it('타입은 종족별(허무형 사신 특수·호로 물리), 펫 능력 = 추성·카사도르(C.643 펫 필수), 측정 제외 = 능력치 기반(천평환)만', () => {
     const get = (id: string, fid: string) => ts.find((t) => t.formId === id && t.factionId === fid)!;
     expect(get('h4:void', 'shinigami').category).toBe('special');
     expect(get('h4:void', 'hollow').category).toBe('physical');
-    expect(ts.filter((t) => t.usesPet).map(evoBalKey)).toEqual(['h4:hunter/shinigami']);
+    expect(ts.filter((t) => t.usesPet).map(evoBalKey).sort()).toEqual(['h4:hunter/hollow', 'h4:hunter/shinigami']); // C.643 카사도르 '펫 필수' — 옛 기대 추성만
     expect(ts.filter((t) => t.exempt).map(evoBalKey)).toEqual(['t4:normal:mixed/shinigami']);
   });
 });
@@ -67,8 +68,8 @@ describe('기준 몸', () => {
     expect(off.liberationUnique).toBe(false);
     expect(on.refStat).toBe(refStatOf(3)); // ★4 = 4단계 기준
   });
-  it('추성만 기준 펫, 2번째 칸 펫은 고유 능력 켬일 때만', () => {
-    const t = evoBalTargets().find((x) => x.formId === 'h4:hunter')!;
+  it('추성·카사도르만 기준 펫, 2번째 칸 펫은 고유 능력 켬일 때만', () => {
+    const t = evoBalTargets().find((x) => x.formId === 'h4:hunter' && x.factionId === 'shinigami')!;
     expect(evoBalParams(t, true, false).petAttack2).toBeTruthy();
     expect(evoBalParams(t, false, false).petAttack2).toBeNull();
     expect(evoBalParams(t, false, false).petAttack).toBeTruthy();

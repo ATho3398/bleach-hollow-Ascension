@@ -57,11 +57,11 @@ const blockDmg = (evs: CombatEvent[]) => evs.filter((e): e is Extract<CombatEven
 const HOLLOW10 = ['t4:normal:physical', 't4:water:physical', 't4:fire:physical', 't4:earth:physical', 't4:thunder:physical', 't4:normal:mixed', 't4:water:special', 't4:fire:special', 'h4:frenzy', 'h4:void'];
 
 describe('호로 10종 데이터', () => {
-  it('데이터 검사 통과 · 10종 모두 호로 칸 (프레네시는 해방 없음만)', () => {
+  // C.643 (GDD 8-7 v6.363 전수 확정 — 사용자 12-03 프레네시 '해방 있음 복귀'·능력 생김): 옛 기대 = 프레네시 능력 없음·해방 없음
+  it('데이터 검사 통과 · 10종 모두 호로 칸 (프레네시도 C.643 부터 능력 있음)', () => {
     expect(validateEvoUniques()).toEqual([]);
     for (const id of HOLLOW10) expect(evoFormEntry(id, 'hollow'), id).toBeTruthy();
-    for (const id of HOLLOW10.filter((x) => x !== 'h4:frenzy')) expect(evoParamsOf(getForm(id), 'hollow'), id).toBeTruthy();
-    expect(evoParamsOf(getForm('h4:frenzy'), 'hollow')).toBeNull(); // 능력은 지금 그대로(아직 안 고름)
+    for (const id of HOLLOW10) expect(evoParamsOf(getForm(id), 'hollow'), id).toBeTruthy();
   });
   it('4단계 한 줄 특성: 니에블라 = 블록 치명 +6%p, 루시에르나가 = 3체인 위력 +10%, 나다 = 소멸선, 나머지는 그대로 el4', () => {
     expect(representativeAbility(getForm('t4:water:special'), 'hollow')?.id).toBe('evo:blockCrit6');
@@ -340,14 +340,12 @@ describe('루시에르나가 (불·탄) — 꾀는 불빛', () => {
   });
 });
 
-describe('프레네시 (히든 폭주형) — 해방 없음', () => {
-  it('호로 프레네시는 레스렉시온·아란칼화 도전 없음, 사신 폭주형은 그대로', async () => {
-    expect(evoReleaseBlocked('h4:frenzy', 'hollow')).toBe(true);
+// C.643 (GDD 8-7 v6.363 — 사용자 12-03 "ㅇㅇ 취소하고", 11-18 '호로 폭주형 해방 없음' 취소): 옛 기대 = 호로 프레네시 해방·아란칼화 도전 없음
+describe('프레네시 (히든 폭주형) — 해방 있음 복귀 (C.643)', () => {
+  it('호로 프레네시도 레스렉시온 있음, 사신 폭주형은 그대로', () => {
+    expect(evoReleaseBlocked('h4:frenzy', 'hollow')).toBe(false);
     expect(evoReleaseBlocked('h4:frenzy', 'shinigami')).toBe(false);
-    expect(hasUniqueLiberation({ ascended: true, formId: 'h4:frenzy' }, 'hollow')).toBe(false);
-    const { ascensionAccess } = await import('../src/game');
-    const save = { factionId: 'hollow', evolution: { ascended: false, formId: 'h4:frenzy', tierIndex: 3 }, nest: {} } as never;
-    expect(ascensionAccess(save)).toEqual({ ok: false, reason: 'none' });
+    expect(hasUniqueLiberation({ ascended: true, formId: 'h4:frenzy' }, 'hollow')).toBe(true);
   });
 });
 
@@ -397,7 +395,7 @@ describe('블록 종류 · 상태 화면', () => {
     const { evoUniqueLines } = await import('../src/ui/evolutionPanel');
     expect(evoUniqueLines('t4:normal:physical', 'hollow', '레스렉시온').map((l) => l.label)).toEqual(['고유 능력', '레스렉시온']);
     expect(evoUniqueLines('t4:normal:physical', 'hollow', '레스렉시온')[0]!.text).toContain('3대마다');
-    expect(evoUniqueLines('h4:frenzy', 'hollow', '레스렉시온')).toEqual([{ label: '레스렉시온', text: '없음 — 해방하지 않는다' }]);
+    expect(evoUniqueLines('h4:frenzy', 'hollow', '레스렉시온').map((l) => l.label)).toEqual(['고유 능력']); // C.643 프레네시 해방 복귀 — 옛 기대 '없음 — 해방하지 않는다'
     // C.531 (GDD 8-8 v6.160 ③, 사용자 2026-11-23 "진화하면, 허무 블록이 진화체에 맞는 오리지널 블록으로 바뀔거임"): 나다 오리지널 블록 '적막 블록' 줄이 생겼다 — 옛 기대값 ['고유 능력'](나다 = 특수 블록 없음, 11-18). 레스렉시온 줄은 여전히 없다(기본 해방 강화)
     expect(evoUniqueLines('h4:void', 'hollow', '레스렉시온').map((l) => l.label)).toEqual(['고유 능력', '특수 블록']);
     expect(evoUniqueLines('h4:void', 'hollow', '레스렉시온')[1]!.text).toContain('적막 블록');

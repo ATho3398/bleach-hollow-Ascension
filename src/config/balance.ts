@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 211; // C.642 (GDD 6-8 v6.369 ★5 '다 키운 몸' 기준 = 노력치 실제 상한 3200 + 블록 강화 최대, 마스터AU — provisional): peakRefStat 164.9 → 554.6(evCaps 총 상한) · difficulty.peak 일반 체력 ×1.45 → ×1.05·공격 ×0.8 → ×0.2 · 강적 ×1.45 → ×1.1·×0.85 → ×0.2
+export const BALANCE_VERSION = 212; // C.643 (GDD 8-7·7-8 v6.370 진화체 능력 3차 ③ 호로 8종·실패형 2종 + 센 몸 너프, provisional): evoUniques forms 에 호로 아르코이리스·아르바·아유노·칼마·카사도르·프레네시·판타노·센테야·실패형 둔도(사신)·아라포(호로) 수치 · combat.voidPowerFrenzyMax 4(폭주 중 공허 블록 위력 상한 — 히든 8 → 4) · 무랄라 endMult 4.5 → 2.4 · 정심 calmEvery 2 → 1·calmSeconds 12 → 8 · evoProfile 에스카라바호 timedHiMin 0.02 → 0.01(물리 중앙값 상승 — 기준만). 그 밖 수치 그대로
+// 이전: BALANCE_VERSION = 211; // C.642 (GDD 6-8 v6.369 ★5 '다 키운 몸' 기준 = 노력치 실제 상한 3200 + 블록 강화 최대, 마스터AU — provisional): peakRefStat 164.9 → 554.6(evCaps 총 상한) · difficulty.peak 일반 체력 ×1.45 → ×1.05·공격 ×0.8 → ×0.2 · 강적 ×1.45 → ×1.1·×0.85 → ×0.2
 // 이전: BALANCE_VERSION = 210; // C.641 (GDD 8-7 v6.368 진화체 능력 3차 ② 사신 8종, provisional): evoUniques forms 에 사신 운중뢰(t4:thunder:special)·칠보단혼사(t4:poison:special)·이소(h4:fusion:water+earth)·벽력화륜(h4:fusion:fire+thunder, 섞인 체인 −30%·블록 생성 −30%)·한매(h4:restraint)·환혼(h4:awakened)·정심(h4:stable, 명경 = 해방 고유 효과 값)·만화경(h4:complete) 수치. 그 밖 수치 그대로
 // 이전: BALANCE_VERSION = 209; // C.640 (GDD 6-8 v6.367 일반 모험 맨 위 ★5 '다 키운 몸', 사용자 2026-12-03 "다키운거 기준으로도 이제 평소 전투만큼 걸리는 맵 구현해." — provisional): difficulty.peak 신설(일반·보스 체력 ×1.45·공격 ×0.8 · 강적 ×1.45·×0.85 · 가드 처치 초 비 0.75~1.25·승률 하한 90/60/50%) · hpCarry.enemyAttackMult ★5 1.65(옛 5단계 시절 값) → 1.55(★4 와 같음)
 // 이전: BALANCE_VERSION = 208; // C.639 (GDD 7-12·25-9 v6.366 숫자 표시 꾸밈, 사용자 2026-12-03 "나머지 3개는 스킨 상점에 넣어. 영옥으로 살 수 있게"): 영옥 꾸밈 가격 cosmeticPrices.num 6 신설(가격 지정 없음 — fx·cut 과 같은 값, 임시)
@@ -806,7 +807,7 @@ export const BALANCE = {
       /** 칸별 기준 갱신 (C.603 — 마스터AT 12-01 '진화체 모양(effort 곡선) 기준은 새 전투 모델로 다시 잡아도 됨'): 전투 시작 블록 3개·블록 연속 사용 줄(GDD 7절 v6.295)로
        *  물리 4단계 몸의 투자 이득 비가 줄었다(시작 블록 = 투자와 무관한 고정 몫 · 줄 = 블록 몰아치기 상한). 옛 기준 → 새 기준, 측정값(전 = C.598 main, 후 = C.603) dev-log C.603 */
       guardByKey: {
-        't4:earth:physical/hollow': { evMin: 0.05, timedHiMin: 0.02 }, // 옛 evMin 0.15 · timedHiMin 0.1 → 노력치 이득 6.4~12.5% · 고점 2.9~4.9%
+        't4:earth:physical/hollow': { evMin: 0.05, timedHiMin: 0.01 }, // 옛 evMin 0.15 · timedHiMin 0.1 → 노력치 이득 6.4~12.5% · 고점 2.9~4.9% · C.643 0.02 → 0.01: 실패형·호로 히든 물리 칸(둔도 −48 → +2·프레네시 −19 → +5·아라포 −23 → +1%)이 올라 물리 중앙값이 올라 고점 1.1~1.7%(능력 수치 그대로 — 기준만 갱신)
         't4:normal:physical/hollow': { evMin: 0.09 }, // C.636 PRD(GDD 7-4 v6.360) 뒤 9.9% → 0.1 → 0.09 · 옛 0.15 → 10.7~13.1%
         't4:thunder:physical/hollow': { evMin: 0.005 }, // 옛 0.15 → 1.0~3.8% (블록 이득 −4~−7% 보다는 큼 — overBlk 그대로)
         't4:water:physical/shinigami': { timedHiMin: 0.07 }, // 옛 0.1 → 8.4~9.1%
@@ -919,9 +920,13 @@ export const BALANCE = {
         't4:earth:special': {
           shinigami: { hardSeconds: 2, hardBonus: 0.6, hardShield: 0.12, ...EARTH_QUAKE, release: { hardSeconds: 1, hardBonus: 1.05, hardShield: 0.18 } }, // C.584 흙 강화: 굳음 ×1.4 → ×1.6 · 만해 ×1.7 → ×2.05 (+50%) + 지각 파열
           /** 호로 무랄라 (C.515): 블록 → 방어막 1·2·3체인 s1/s2/s3(shieldSeconds 초), 끝까지 남은 방어막 × endMult 피해 1번. 레스렉시온 = 3초·×3 */
-          hollow: { s1: 0.02, s2: 0.04, s3: 0.07, shieldSeconds: 2, endMult: 4.5, shieldGrow: 3, shieldCap: 1, ...EARTH_QUAKE, release: { shieldSeconds: 3, endMult: 9 } }, // C.625 기울기 6 → 3 (새 측정 넓이 +27% → +15%, 노력 곡선 유지) · C.621 기울기 21.5 → 6 (모양 넓이 +42% → +16% — 다 키운 방어막이 넘침) · C.528 shieldGrow 6 → 14 · C.584 남은 방어막 ×4 → ×6·레스렉시온 ×6 → ×9 + 지각 파열 · C.590(v6.284) ×6 → ×4.5
+          hollow: { s1: 0.02, s2: 0.04, s3: 0.07, shieldSeconds: 2, endMult: 2.4, shieldGrow: 3, shieldCap: 1, ...EARTH_QUAKE, release: { shieldSeconds: 3, endMult: 9 } }, // C.625 기울기 6 → 3 (새 측정 넓이 +27% → +15%, 노력 곡선 유지) · C.621 기울기 21.5 → 6 (모양 넓이 +42% → +16% — 다 키운 방어막이 넘침) · C.528 shieldGrow 6 → 14 · C.584 남은 방어막 ×4 → ×6·레스렉시온 ×6 → ×9 + 지각 파열 · C.590(v6.284) ×6 → ×4.5
         },
         /** 사신 공화(히든 허무형): 바 맨 앞 fixed 칸 허무 블록, 3체인 within 초 안 streak 번 → 허무 +1(C.517 표시 이름 공허 → 허무)(원정 유지, 최대 stackMax), 2개당 블록 처형선 +perTwo(최대 lineMax). 만해 = 기본 해방 강화만 */
+        /** 실패형 (C.643, 사용자 12-03 "둔도는 … 블록이나 평타가 n%확률로 실수!하면서 빗나가는거 … 아라포는 체력이 존나 약한 컨셉. 평타 n대, 혹은 블록 당 지치는거지 … 클리어 평균값 맞춰서" — provisional):
+         *  사신 둔도 = 평타 basicMiss 빗나감 · 블록 blockMiss 체인 −1(1체인 빗나감) · 평타 +power · 블록 +bpower / 호로 아라포 = 최대 체력 hpCut · 평타 1·블록 perBlock 지침, tiredMax 면 restSeconds 초 쉼 · 평타 +power · 블록 +bpower.
+         *  목표 = 클리어 평균(넓이)을 일반 4단계(같은 단계·같은 타입 중앙값) ±5% */
+        'h4:fail': { hollow: { hpCut: -0.4, hpLow: 0.4, perBlock: 2, tiredMax: 12, restSeconds: 3, power: 1, bpower: 0.8 }, shinigami: { basicMiss: 0.15, blockMiss: 0.12, power: 1.3, bpower: 1.3 } },
         'h4:void': {
           shinigami: { fixed: 2, streak: 2, within: 1, stackMax: 60, perTwo: 0.01, lineMax: 0.3 },
           /** 호로 나다 (C.503, 히든 허무형 — 해방 = 기본 강화만): 블록 → seconds 초 평타 피해 +체인 수×perChain(갱신). 바 bar 칸 가득인 동안 every 초마다 평타 처형선 +perLine(전투 동안, 최대 maxLine) */
@@ -977,27 +982,49 @@ export const BALANCE = {
         },
         /** 사신 이소 (C.641 히든 융합 물흙, 사용자 12-03 "흙블록 쓰면 방어막+흙 스택, 물블록 쓰면 체인당 흙 스택 1이 진흙스택 1로 … 진흙 달리면 적 공격속도 느려지고 내 남은 방어막 비례만큼 평타 추가뎀" — 방어막 = 사용자 직접 안(설계 규칙 ③ 예외), provisional):
          *  흙 블록 → 방어막 s1/s2/s3(shieldSeconds 초, 합 상한 shieldCap) + 흙 스택 +체인 수 · 물 블록 → 체인 수만큼 흙 → 진흙 · 진흙 1당 적 공격 속도 −mudSlow · 진흙 있으면 평타마다 남은 방어막 × mudHit 흙 피해 + 흙 공통 방어막 파열(혼합 ×1) */
-        'h4:fusion:water+earth': { shinigami: { s1: 0.03, s2: 0.06, s3: 0.1, shieldSeconds: 8, shieldCap: 0.3, earthMax: 10, mudMax: 10, mudSlow: 0.03, mudHit: 0.05, mudGrow: 1, ...EARTH_QUAKE, quakeMult: 1 } },
+        /** 호로 판타노 (C.643 히든 융합 물흙 → 교·하이브리드, 사용자 12-03 "흙블록 쓰면 수비자세, 물블록 쓰면 반격자세 … 하이브리드로 가자" — 방어막 = 사용자 직접 안(설계 규칙 ③ 예외), provisional):
+         *  흙 블록 = 수비 자세 · 물 블록 = 반격 자세(처음 수비). 수비: 평타마다 그 피해 × guardShield 방어막(상한 최대 체력 guardCap) · 방어막이 막은 피해 × store 를 다음 평타에 흙 피해로.
+         *  반격: 맞으면 잃은 체력 1%당 치명 +critPer·치명 피해 +critDmgPer(counterSeconds 초, 최대 critMax·critDmgMax) + 흙 공통 방어막 파열(혼합 ×1) */
+        'h4:fusion:water+earth': { hollow: { guardShield: 0.3, guardGrow: 0, guardCap: 0.25, store: 0.4, storeMax: 1, critPer: 0.02, critDmgPer: 0.04, critMax: 0.2, critDmgMax: 0.4, counterSeconds: 5, ...EARTH_QUAKE, quakeMult: 1 },
+          shinigami: { s1: 0.03, s2: 0.06, s3: 0.1, shieldSeconds: 8, shieldCap: 0.3, earthMax: 10, mudMax: 10, mudSlow: 0.03, mudHit: 0.05, mudGrow: 1, ...EARTH_QUAKE, quakeMult: 1 } },
         /** 사신 벽력화륜 (C.641 히든 융합 불뇌, 사용자 12-03 "불3=남은 화상 다 털고 강화데미지 / 불2뇌1=화상 n 스택 / 불1뇌2=알아서 / 뇌3=평타에 강화로 지능 비례 추가뎀" — 마스터AU 결정 ③ 방어 무시 = 화상 스택 식, provisional):
          *  불·뇌 섞인 체인(chainMix — 섞인 체인 피해 mixCut: 섞이면 3체인이 흔해져 그 몫만 +30%p, 측정 C.641) · 불3 = 화상 전부 소모, 1당 그 블록 +perBurn · 불2뇌1 = 화상 +burnPlus · 불1뇌2 = 화상 +holdBurn(그 블록이 1 을 바로 써 순증 +1)·다음 평타 holdHits 번 화상 유지 · 뇌3 = 다음 평타 boltHits 번 블록 1단계 × boltPower 뇌 */
-        'h4:fusion:fire+thunder': { shinigami: { ...FIRE_BURN, mixCut: -0.3, mixSpawn: -0.3, perBurn: 0.1, burnPlus: 3, holdBurn: 2, holdHits: 3, boltHits: 3, boltPower: 0.4 } },
+        /** 호로 센테야 (C.643 히든 융합 불뇌, 사용자 12-03 "불이나 뇌 3체인쓰면 다른 1속성 블록 2개 … 처음 쓰는 뇌블록을 3체인으로 쓰면 추뎀" — provisional):
+         *  불/뇌 3체인 → 반대 속성 블록 gift 개(바 끝 빈 칸, 받은 블록이 낀 3체인은 다시 안 줌 — 마스터AU 12-03 너프 6) · 그 뒤 처음 반대 속성이 3체인 = 위력 +bonus × (1 + bonusGrow × 블록 투자) + 불 공통 화상 */
+        'h4:fusion:fire+thunder': { hollow: { ...FIRE_BURN, gift: 2, bonus: 0.25, bonusGrow: 0, baseCut: -0.1 },
+          shinigami: { ...FIRE_BURN, mixCut: -0.3, mixSpawn: -0.3, perBurn: 0.1, burnPlus: 3, holdBurn: 2, holdHits: 3, boltHits: 3, boltPower: 0.4 } },
         /** 사신 한매 (C.641 히든 절제형, 사용자 12-03 "전용 스택" → 매화 · 평타 없음 — 마스터AU 결정 ④ 평타 몫 = 블록 생성 속도 +spawn·블록 피해 +power, provisional):
          *  1·2체인 피해 weakNeg·매화 +체인 수(최대 plumMax) · 3체인 = 매화 전부 소모, 1당 +perPlum × (1 + plumGrow × 블록 투자) */
-        'h4:restraint': { shinigami: { spawn: 0.25, power: 0.15, weakNeg: -0.3, plumMax: 12, perPlum: 0.12, plumGrow: 0.5 } },
+        /** 호로 아유노 (C.643 히든 절제형, 사용자 12-03 "블록에 데미지 주고, 체인 스킬 쓰면 평타강화되고, 강화된 평타가 존나 쎈거로" — provisional): 블록 → 다음 평타 체인 수×perChain 번 강화(최대 moonMax), 강화 평타 +moonPower × (1 + moonGrow × 투자 큰 쪽) */
+        'h4:restraint': { hollow: { perChain: 2, moonMax: 12, moonPower: 1, moonGrow: 0 },
+          shinigami: { spawn: 0.25, power: 0.15, weakNeg: -0.3, plumMax: 12, perPlum: 0.12, plumGrow: 0.5 } },
         /** 사신 환혼 (C.641 히든 각성형, 사용자 12-03 "특이 효과 없이 뎀 존나 쎄게" · "각성형 두 캐릭터가 존나 쎄야댐. 다른 히든형보다" — provisional):
          *  일반 공격·블록 피해 +power × (1 + powerGrow × 노력치·블록 투자율 중 큰 쪽) — 평타 쪽으로 키우면 노력, 블록 쪽이면 블록(GDD 8-7 노멀 히든) */
-        'h4:awakened': { shinigami: { power: 0.25, powerGrow: 0.8 } },
+        /** 호로 아르바 (C.643 히든 각성형 — 평타캐, 사용자 12-03 "평타 4번 치면 특수 공격 … 블록 쓰면 오히려 손해" · "각성형 두 캐릭터가 존나 쎄야댐" — provisional): 평타 every 번째 = 피해 +shot × (1 + shotGrow × 투자 큰 쪽) · 방어 pierce 무시 */
+        'h4:awakened': { hollow: { every: 4, shot: 3, shotGrow: 2, pierce: 0.3 },
+          shinigami: { power: 0.25, powerGrow: 0.8 } },
         /** 사신 정심 (C.641 히든 안정형, 사용자 12-03 "해방 없고, 3체인 연달아쓰면 n초간 해방효과 부여 (해방은 아님)" — provisional):
          *  3체인 두 번마다(기획A 임시 '1초 안에 연달아'는 4단계 블록 모션 1.2초보다 짧고 사이 블록이 끊어 거의 안 켜져 — 마스터 provisional) = calmSeconds 초 '명경'(× (1 + calmGrow × 노력치)) — 해방(레스렉시온/만해) 고유 효과 값 복사: 공속 +calmAspd(= liberation.uniqueAttackSpeed 1.3 − 1)·
          *  블록 생성 +calmSpawn(= spawnSpeed 1.8 × uniqueChainSpeed 1.3 − 1)·주는 피해 +calmDealt(= uniqueStatMultiplier 1.1 − 1, 전 능력치 ×1.1 의 피해 몫) — tests/c639 가 liberation 값과 같은지 본다 */
-        'h4:stable': { shinigami: { calmEvery: 2, calmSeconds: 12, calmGrow: 0.5, calmAspd: 0.3, calmSpawn: 1.34, calmDealt: 0.1 } },
+        /** 호로 칼마 (C.643 히든 안정형 — 평타캐, 사용자 12-03 "블록 안나옴. 대신 평타 n대마다 블록 나옴. 블록 쓰면 데미지는 없고 리스크 1씩 까임. 리스크 0일 때 블록 쓰면 … 다음 평타 강화 … 해방하면 블록 나오는 평타 횟수 -1" — provisional):
+         *  블록 저절로 없음 · 평타 every 번마다 블록 1(레스렉시온 every − 1) · 블록 = 피해 없음·리스크 riskNeg · 리스크 0 에서 블록 → 다음 평타 체인 수 번 +calmPower · 블록 몫을 평타로 옮긴 평타 피해 +power(마스터 — 블록 피해가 없는 몸) */
+        'h4:stable': { hollow: { every: 5, riskCut: 1, riskNeg: -1, calmPower: 0.4, calmMax: 9, power: 3.3, powerGrow: 1, release: { every: 4 } },
+          shinigami: { calmEvery: 1, calmSeconds: 8, calmGrow: 0.5, calmAspd: 0.3, calmSpawn: 1.34, calmDealt: 0.1 } },
         /** 사신 만화경 (C.641 히든 4속성형, 사용자 12-03 "1번으로 가자 … 평타n회당 추가블록 … 기본 블록 데미지가 좀 낮아야겠지" — provisional):
          *  물·불·흙·뇌 블록 → 그 빛깔 켜짐(안 꺼짐), 1개당 주는 피해 +perLight · 4개 다 켜진 뒤 첫 블록 위력 +fullBonus(×2) 뒤 모두 꺼짐 · 평타 every 번마다 블록 1 · 블록 피해 baseCut */
-        'h4:complete': { shinigami: { perLight: 0.05, fullBonus: 1, every: 6, baseCut: -0.15 } },
+        /** 호로 아르코이리스 (C.643 히든 4속성형, 사용자 12-03 "2체인쓰면 내 주속성 변하는거임. 불-흙-물-뇌 순으로. 현재 주속성이 가장 높은 속성값만큼 올라가고 … 2배정도 … 블록 8개 이상 쓰면 강제로 다음 속성" — 마스터AU 결정 ② 초안 해석, provisional):
+         *  주속성 불 → 흙 → 물 → 뇌 · 2체인 = 다음 · 2체인 말고 블록 switchAt 개 = 다음 · 주속성 속성 피해 + 4속성 피해 중 최대값 + mainFlat · 주속성 블록 출현 ×(1 + mainWeight) */
+        'h4:complete': { hollow: { switchAt: 8, mainFlat: 0.1, mainWeight: 1 },
+          shinigami: { perLight: 0.05, fullBonus: 1, every: 6, baseCut: -0.15 } },
         /** 사신 흑귀(히든 폭주형): 호로화 게이지 1당 주는 피해 +perRisk. 만해 = 특수 블록 '흑귀'가 허 블록 흡수, 1개당 허 블록 피해 × perVoid */
-        'h4:frenzy': { shinigami: { perRisk: 0.0027, perVoid: 1 } },
+        /** 호로 프레네시 (C.643 히든 폭주형 — 해방 있음 복귀, 사용자 12-03 "스킬쓰면 해방 수치 더 빠르게 오르고, 해방 상태로 블록쓰면 해방 n초 늘어나게"): 블록 해방 게이지 +gauge · 레스렉시온 중 블록 → +체인 수 × extend 초(한 번에 최대 extendMax) */
+        'h4:frenzy': { hollow: { gauge: 0.5, extend: 0.5, extendMax: 6 },
+          shinigami: { perRisk: 0.0027, perVoid: 1 } },
         /** 사신 추성(히든 사냥꾼): 펫 칸 +petSlots(그 칸 펫 피해 × pet2Power), 평타마다 표식 +1(최대 maxMarks, 다 차면 다음 공격에 0), 표식당 펫 공격력 +perMark. 만해 = 표식당 내 치명 피해 +critPerMark·최대 12 */
-        'h4:hunter': { shinigami: { petSlots: 1, pet2Power: 0.7, maxMarks: 10, perMark: 0.05, critPerMark: 0, release: { maxMarks: 12, critPerMark: 0.04 } } },
+        /** 호로 카사도르 (C.643 히든 사냥꾼 — 펫 필수, 사용자 12-03 "펫이 n초마다 노멀블록 1개를 먹고 사냥꾼 고유블록으로 … 사냥꾼 블록밖에 없으면 강화 블록으로" — provisional):
+         *  펫(데려온 전투만) petEvery 초마다 노멀 블록 → 사냥꾼 블록(그것끼리 체인), 바가 사냥꾼 블록뿐이면 1개 강화(강화 1개당 그 체인 +plusPer) · 사냥꾼 블록 → 펫이 그 피해 × petShare × (1 + petGrow × 투자 큰 쪽) */
+        'h4:hunter': { hollow: { petEvery: 4, plusPer: 0.4, petShare: 0.4, petGrow: 0 },
+          shinigami: { petSlots: 1, pet2Power: 0.7, maxMarks: 10, perMark: 0.05, critPerMark: 0, release: { maxMarks: 12, critPerMark: 0.04 } } },
       } as Record<string, Record<string, Record<string, unknown>>>,
     },
     // ── 진화 (GDD 20-5 v3.7~v4.2): 트리·타이밍·히든. 수치 provisional ──
@@ -1554,6 +1581,9 @@ export const BALANCE = {
       voidChanceMax: 0.5, // C.173: 0.8 → 0.5 (101장 1번 상한)
       voidPowerInAttacks: 1, // C.173: 8 → 1 (101장 2번, 진짜 패널티)
       voidPowerHiddenInAttacks: 8, // C.173: 히든 진화체는 옛 값 그대로 (101장 3번)
+      /** 폭주(리스크 돌파) 중 공허 블록 위력 상한 (C.643, GDD 7-8 — 마스터AU 12-03 너프 ①: 히든 몸만 돌파가 이득이던 것. 4단계 히든 몸만 8 → 4 — 일반 몸 1·3단계 히든 통로 8 은 그대로(통로까지 걸면 canyon 3단계 원정 패배 55 → 71%).
+       *  측정(사람형 봇 ★4 강적): 히든 불뇌 융합 돌파 처치 시간 −19% → −8%(승률 97 → 81%) · 일반 몸은 돌파가 손해 그대로(+13~17%·승률 44%). 비교안 '히든은 돌파 공허 가산 +20%p 빼기'는 −20%(효과 없음 — 이득 대부분이 폭주 피해 ×1.3·경직 없음) */
+      voidPowerFrenzyMax: 4,
       /** 공허 블록 경직 (101장 추가 결정 2번): 쓰면 이 시간(초) 동안 기본 공격·블록 생성 멈춤(막기 상태와 같은 멈춤). 히든 진화체는 0 */
       voidStunSeconds: 2,
       /** 치명타 (C.63, GDD 28장 5번, 마스터 추천 provisional): 물리·마법 합친 하나. 내 기본 확률 5%, 치명 피해 ×1.5,

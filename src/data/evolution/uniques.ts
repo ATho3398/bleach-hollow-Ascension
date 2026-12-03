@@ -18,7 +18,8 @@ export type EvoNum = number | string;
  *  risk 리스크(호로화) 게이지 · stack:<이름> · buff:<이름>(버프 값) · charge:<이름>(남은 횟수) · chargeValue:<이름>(이번 평타가 쓴 충전 값) ·
  *  maxHp 내 최대 체력 (C.515 — 추파카브라 저장 상한 '최대 체력 50%' = 스택 max × maxPer maxHp) ·
  *  effort 그 몸 타입의 주 노력치 투자율 0~1 · blockLv 그 진화체 속성 블록 투자율 0~1 (C.524 모양 손잡이 — grow 와 같이 써서 '값 × (1 + 기울기 × 투자율)') ·
- *  shield 지금 보호막 양(절대량 — C.641 이소) · investMax = effort·blockLv 중 큰 쪽 (C.638 각성형 — 평타 쪽·블록 쪽 어느 쪽으로 키워도 같이 세짐, GDD 8-7) */
+ *  shield 지금 보호막 양(절대량 — C.641 이소) · investMax = effort·blockLv 중 큰 쪽 (C.638 각성형 — 평타 쪽·블록 쪽 어느 쪽으로 키워도 같이 세짐, GDD 8-7) ·
+ *  elemDmgMax 내 속성 피해(%) 중 물·불·흙·뇌 가장 큰 값 (C.643 아르코이리스 '주속성이 가장 높은 속성값만큼') · mark:<표식> 이번에 쓴 체인 안 그 표식 블록 수(mark:<표식>+ = 강화된 것만, C.643 카사도르) */
 export type EvoSource = string;
 
 /** 언제 (규칙의 on) */
@@ -75,6 +76,12 @@ export const EVO_ACTIONS = [
   'basicCrit', // (basicPre) 이 평타 치명 확률 +value(×per) — 상한 70% 안(critBreak 능력만 돌파, C.529) (C.515 바라쿠다 '다음 평타 n회 치명 +25%p')
   'forceNext', // 다음에 새로 생기는 블록 value 개를 element 속성 블록으로 (그 속성 생성원이 없으면 평소대로, 대기 상한 max — C.515 비보라)
   'stun', // 적 경직 seconds 초 — 공격·시전·특수 행동 타이머가 멈춘다(혈 블록 넉백과 같은 장치, 이미 나가는 강공격 빔은 못 멈춤) — C.584 흙 방어막 파열
+  'risk', // 리스크(호로화·광기 게이지) +value(×per) — 음수면 내림, 0 아래로는 안 감 (C.643 칼마 '블록 쓰면 리스크 −1')
+  'miss', // (basicPre) 이 평타 빗나감 — 피해 0 (C.643 실패형 '실수')
+  'chainCut', // (blockPre) 이 블록 체인 −value 로 계산 (1체인 이하 = 빗나감, 피해 0 — C.643 실패형 '실수')
+  'rest', // 내가 seconds 초 쉰다 — 일반 공격·블록 사용 없음(블록 생성은 계속), 빈사 모션 (C.643 아라포 '지침')
+  'releaseExtend', // 레스렉시온/만해 중이면 남은 시간 +seconds(×secondsPer), 한 해방에 max 초까지 (C.643 프레네시)
+  'convert', // 바의 element 속성 블록 1개(맨 앞부터, 표식 없는 스킬 블록)를 표식 mark 블록으로 — 없고 바가 그 표식 블록뿐이면 맨 앞 안 강화된 것을 강화, 바가 비면 없음 (C.643 카사도르 펫)
 ] as const;
 export type EvoActionKind = (typeof EVO_ACTIONS)[number];
 
@@ -121,6 +128,14 @@ export interface EvoAction {
   of?: 'damage' | 'maxHp' | 'hit';
   /** buff: 시간이 이번 블록 몸동작(그 체인 수의 블록 모션 길이)이 끝난 뒤부터 간다 (C.638 운중뢰 '1체인 쓰고 1초 안에 2체인' — 다음 블록은 모션이 끝나야 쓰이므로) */
   afterMotion?: boolean;
+  /** convert: 붙일 표식 (C.643 카사도르 'hunt') */
+  mark?: string;
+  /** spawn make: 능력이 준 블록 표시 (C.643 센테야 — 규칙 거르기 gift) */
+  gift?: boolean;
+  /** hit: 펫이 같이 친 것으로 (펫 작은 이펙트·숫자, 모션 없음 — C.643 카사도르) */
+  pet?: boolean;
+  /** heal: 흡혈 — 혈 속성 흡혈과 같은 한 전투 합계 상한(최대 체력 × drainCapFraction) 안에서만 (C.643 추파카브라) */
+  drain?: boolean;
 }
 
 /** 조건 하나 (규칙의 need[] — 모두 참이어야) */
@@ -143,6 +158,10 @@ export interface EvoNeed {
   none?: boolean;
   /** 전투 시작 n초 안이어야 참 (C.524 모양 손잡이 — 켜지는 상황) */
   elapsedBelow?: EvoNum;
+  /** 출처 값을 본다 (atLeast·below·none — C.643 칼마 '리스크 0일 때' = { src: 'risk', below: 1 }) */
+  src?: EvoSource;
+  /** 펫을 데리고 온 전투다 / 아니다 (C.643 카사도르 '펫 필수') */
+  pet?: boolean;
 }
 
 /** 규칙 = 언제(on) + 거르기 + 무엇을(do) */
@@ -177,6 +196,12 @@ export interface EvoRule {
   after?: { chain?: number[]; kind?: ('skill' | 'void' | 'combo' | 'liberation' | 'special')[]; element?: string[] };
   /** hurt·shieldHit: 강공격으로 받은 피해였다(true)/아니었다(false) (C.515 토르투가 '강공격은 반사 안 함') */
   heavy?: boolean;
+  /** 이 확률로만 (0~1, 다른 거르기를 다 넘은 뒤 굴림 — C.643 실패형 '실수') */
+  chance?: EvoNum;
+  /** block·blockPre: 쓴 체인에 이 표식 블록이 있다 (C.643 카사도르 사냥꾼 블록) */
+  mark?: string;
+  /** block·blockPre: 쓴 체인에 능력이 준 블록(gift)이 있었다(true)/없었다(false) (C.643 센테야) */
+  gift?: boolean;
   /** basicPre·basic: 이번 평타가 이 충전을 썼다 */
   charge?: string;
   special?: string;
@@ -222,6 +247,10 @@ export const EVO_STATS = [
   'selfSpawn', // 이 진화체 자기 블록(ability.selfBlock) 생성 확률 +비율p (다른 블록 몫에서 옮겨 옴) — C.515 브라사
   'poisonDotPower', // 내가 건 독 지속 피해 +비율 (틱마다 곱함 — C.638 칠보단혼사 '혼독')
   'spawnSpeed', // 블록 생성 속도 + (생성 간격 ÷ (1 + 값)) — C.638 한매(평타 몫 재배분)·정심(해방 효과)
+  'elementDamage', // element 속성 피해 +값(% 단위 — 속성 피해 칸(GDD 48장)에 더함) — C.643 아르코이리스 주속성
+  'spawnWeight', // element 속성 블록 출현 가중 × (1 + 값) — C.643 아르코이리스 주속성 블록 ×2
+  'releaseGauge', // 블록을 써서 차는 해방 게이지 × (1 + 값) — C.643 프레네시
+  'maxHp', // 최대 체력 × (1 + 값) — 전투 시작 때 (C.643 아라포 '체력이 약한')
 ] as const;
 export type EvoStat = (typeof EVO_STATS)[number];
 
@@ -236,6 +265,8 @@ export interface EvoPassive {
   grow?: { value: EvoNum; per: EvoSource | EvoSource[] };
   when?: 'release' | 'normal';
   need?: EvoNeed[];
+  /** elementDamage·spawnWeight 의 속성 */
+  element?: string;
 }
 
 /** 표시 네모 (GDD 7-13 스택 표시): 아이콘·이름. on 은 스택 정의의 on */
@@ -295,8 +326,8 @@ export interface EvoAbilityDef {
   description: PerFaction<string> | string;
   /** 해방(레스렉시온/만해) 때 바뀌는 것 한 줄 (같은 틀, 수치는 release 값) */
   releaseDescription?: PerFaction<string> | string;
-  /** voidOnly = 허(공허) 블록 말고는 블록이 저절로 안 생김(생성 타이머·해방 순간 지급) */
-  spawnRule?: 'voidOnly';
+  /** voidOnly = 허(공허) 블록 말고는 블록이 저절로 안 생김(생성 타이머·해방 순간 지급) · none = 블록이 저절로 하나도 안 생김(생성 타이머·전투 시작·해방 순간 지급 — 규칙 spawn 으로만, C.643 칼마) */
+  spawnRule?: 'voidOnly' | 'none';
   stacks?: Record<string, EvoStackDef>;
   buffs?: Record<string, EvoBuffDef>;
   charges?: Record<string, EvoChargeDef>;
@@ -487,7 +518,8 @@ export function evoFileShapeErrors(r: unknown): string[] {
         if (!isObj(rule)) continue;
         const rat = `${where}.rules[${i}]`;
         str(rule, 'on', rat, true);
-        for (const k of ['when', 'charge', 'special', 'timer', 'proc'] as const) str(rule, k, rat);
+        for (const k of ['when', 'charge', 'special', 'timer', 'proc', 'mark'] as const) str(rule, k, rat);
+        if (rule.gift !== undefined && typeof rule.gift !== 'boolean') errors.push(`${rat}.gift: 참·거짓이 아니다`);
         if (rule.hardened !== undefined && typeof rule.hardened !== 'boolean') errors.push(`${rat}.hardened: 참·거짓이 아니다`);
         arr(rule.family, `${rat}.family`, 'string');
         arr(rule.element, `${rat}.element`, 'string');
@@ -504,12 +536,12 @@ export function evoFileShapeErrors(r: unknown): string[] {
           if (!isObj(x)) continue;
           const xat = `${rat}.do[${j}]`;
           str(x, 'act', xat, true);
-          for (const k of ['stack', 'buff', 'charge', 'timer', 'special', 'block', 'element', 'family', 'refresh', 'basis', 'of', 'category'] as const) str(x, k, xat);
+          for (const k of ['stack', 'buff', 'charge', 'timer', 'special', 'block', 'element', 'family', 'refresh', 'basis', 'of', 'category', 'mark'] as const) str(x, k, xat);
           if (x.fx !== undefined && !(isObj(x.fx) && typeof x.fx.family === 'string' && typeof x.fx.stage === 'number')) errors.push(`${xat}.fx: { family 글자, stage 숫자 } 가 아니다`);
           for (const k of ['per', 'amountPer', 'secondsPer'] as const) srcs(x[k], `${xat}.${k}`);
           if (x.grow !== undefined && !isObj(x.grow)) errors.push(`${xat}.grow: 객체가 아니다`);
           if (x.secondsGrow !== undefined && !isObj(x.secondsGrow)) errors.push(`${xat}.secondsGrow: 객체가 아니다`);
-          for (const k of ['dot', 'poison', 'force', 'afterMotion'] as const) if (x[k] !== undefined && typeof x[k] !== 'boolean') errors.push(`${xat}.${k}: 참·거짓이 아니다`);
+          for (const k of ['dot', 'poison', 'force', 'afterMotion', 'gift', 'pet', 'drain'] as const) if (x[k] !== undefined && typeof x[k] !== 'boolean') errors.push(`${xat}.${k}: 참·거짓이 아니다`);
         }
       }
       for (const [i, pv] of (Array.isArray(a.passives) ? a.passives : []).entries()) {
@@ -705,7 +737,7 @@ export function evoReleaseNums(n: EvoNums): Record<string, number> {
 
 function numKeysOfRule(r: EvoRule): EvoNum[] {
   const out: EvoNum[] = [];
-  for (const k of ['every', 'seconds', 'minChain'] as const) if (r[k] !== undefined) out.push(r[k]!);
+  for (const k of ['every', 'seconds', 'minChain', 'chance'] as const) if (r[k] !== undefined) out.push(r[k]!);
   if (r.streak) out.push(r.streak.count, ...(r.streak.withinSeconds !== undefined ? [r.streak.withinSeconds] : []));
   for (const n of r.need ?? []) for (const k of ['atLeast', 'below', 'elapsedBelow'] as const) if (n[k] !== undefined) out.push(n[k]!);
   for (const a of r.do) {
@@ -823,7 +855,7 @@ export function validateEvoUniques(d: EvoFile = DATA_FULL(), balance: EvoBalance
         if (h.stack !== undefined && !(h.stack in stacks)) errors.push(`${where}: harden.stack 스택 ${h.stack} 없음`);
         for (const x of h.element ?? []) if (!known.elements.includes(x)) errors.push(`${where}: harden 모르는 속성 ${x}`);
       }
-      if (a.spawnRule !== undefined && a.spawnRule !== 'voidOnly') errors.push(`${where}: spawnRule 은 voidOnly 만`);
+      if (a.spawnRule !== undefined && a.spawnRule !== 'voidOnly' && a.spawnRule !== 'none') errors.push(`${where}: spawnRule 은 voidOnly·none 만`);
       const elementOk = (x: string) => x === VOID_ELEMENT || known.elements.includes(x);
       const whenOk = (w: unknown, at: string) => {
         if (w !== undefined && !EVO_WHEN.includes(w as string)) errors.push(`${at}: when 은 release·normal (${String(w)})`);
@@ -861,7 +893,8 @@ export function validateEvoUniques(d: EvoFile = DATA_FULL(), balance: EvoBalance
       const src = (p: EvoSource | EvoSource[] | undefined) => {
         for (const x of p === undefined ? [] : Array.isArray(p) ? p : [p]) {
           const [kind, name] = x.split(':') as [string, string | undefined];
-          const ok = ['chain', 'consumed', 'amount', 'damage', 'bar', 'lostHpPct', 'shieldPct', 'risk', 'one', 'maxHp', 'effort', 'blockLv', 'investMax', 'shield'].includes(kind) && (name === undefined || kind === 'bar')
+          const ok = ['chain', 'consumed', 'amount', 'amountPct', 'damage', 'bar', 'lostHpPct', 'shieldPct', 'risk', 'one', 'maxHp', 'effort', 'blockLv', 'investMax', 'shield', 'elemDmgMax'].includes(kind) && (name === undefined || kind === 'bar')
+            || (kind === 'mark' && !!name)
             || (kind === 'stack' && !!name && name in stacks) || (kind === 'buff' && !!name && name in buffs)
             || ((kind === 'charge' || kind === 'chargeValue') && !!name && name in charges);
           if (!ok) errors.push(`${where}: 모르는 per ${x}`);
@@ -874,6 +907,7 @@ export function validateEvoUniques(d: EvoFile = DATA_FULL(), balance: EvoBalance
           if (n.charge && !(n.charge in charges)) errors.push(`${where}: need 충전 ${n.charge} 없음`);
           if (n.special && !(n.special in specials)) errors.push(`${where}: need 특수 블록 ${n.special} 없음`);
           src(n.atLeastPer);
+          if (n.src) src(n.src);
         }
       };
       for (const sd of Object.values(stacks)) src(sd.maxPer);
@@ -908,6 +942,7 @@ export function validateEvoUniques(d: EvoFile = DATA_FULL(), balance: EvoBalance
         if (r.hardened !== undefined && !a.harden) errors.push(`${at}: hardened 거르기는 능력 칸 harden 이 있어야`);
         if ((r.family || r.hardened !== undefined) && !['block', 'blockPre'].includes(r.on)) errors.push(`${at}: family·hardened 거르기는 block·blockPre 에서만`);
         if (r.charge && !(r.charge in charges)) errors.push(`${at}: 충전 ${r.charge} 없음`);
+        if ((r.mark !== undefined || r.gift !== undefined) && !['block', 'blockPre'].includes(r.on)) errors.push(`${at}: mark·gift 거르기는 block·blockPre 에서만`);
         for (const v of numKeysOfRule(r)) if (!has(v)) errors.push(`${at}: 수치 키 ${String(v)} 없음`);
         need(r.need);
         if (!Array.isArray(r.do) || r.do.length === 0) errors.push(`${at}: do 비었음`);
@@ -930,6 +965,14 @@ export function validateEvoUniques(d: EvoFile = DATA_FULL(), balance: EvoBalance
           if ((x.dot !== undefined || x.poison !== undefined) && x.act !== 'hit') errors.push(`${at}: dot·poison 은 hit 에서만`);
           if (x.act === 'absorbBar' && !x.element) errors.push(`${at}: absorbBar 는 element`);
           if (x.act === 'basicShot' && r.on !== 'basicPre') errors.push(`${at}: basicShot 는 basicPre 에서만`);
+          if (x.act === 'miss' && r.on !== 'basicPre') errors.push(`${at}: miss 는 basicPre 에서만`);
+          if (x.act === 'chainCut' && r.on !== 'blockPre') errors.push(`${at}: chainCut 은 blockPre 에서만`);
+          if ((x.act === 'rest' || x.act === 'releaseExtend') && x.seconds === undefined) errors.push(`${at}: ${x.act} 는 seconds`);
+          if (x.act === 'convert' && !(x.mark && x.element)) errors.push(`${at}: convert 는 mark·element`);
+          if (x.gift !== undefined && !(x.act === 'spawn' && x.block === 'make')) errors.push(`${at}: gift 는 spawn make 에서만`);
+          if (x.pet !== undefined && x.act !== 'hit') errors.push(`${at}: pet 은 hit 에서만`);
+          if (x.drain !== undefined && x.act !== 'heal') errors.push(`${at}: drain 은 heal 에서만`);
+          if (x.act === 'shield' && x.of !== undefined && x.of !== 'damage') errors.push(`${at}: shield of 는 damage 만`);
           if (x.category !== undefined && x.category !== 'physical' && x.category !== 'special') errors.push(`${at}: category 는 physical·special`);
           if (x.fx !== undefined && (!known.families(fac).includes(x.fx.family) || !chainOk(x.fx.stage))) errors.push(`${at}: fx 는 ${fac} 계열 id·단계 1~${known.maxChain}`);
           if (x.element !== undefined && x.element !== 'self' && !elementOk(x.element)) errors.push(`${at}: 모르는 속성 ${x.element}`);
@@ -948,6 +991,8 @@ export function validateEvoUniques(d: EvoFile = DATA_FULL(), balance: EvoBalance
       }
       for (const [i, p] of (a.passives ?? []).entries()) {
         if (!(EVO_STATS as readonly string[]).includes(p.stat)) errors.push(`${where} 효과 ${i}: 모르는 능력치 ${p.stat}`);
+        if ((p.stat === 'elementDamage' || p.stat === 'spawnWeight') !== (p.element !== undefined)) errors.push(`${where} 효과 ${i}: elementDamage·spawnWeight 만 element 를 (꼭) 쓴다`);
+        if (p.element !== undefined && !known.elements.includes(p.element)) errors.push(`${where} 효과 ${i}: 모르는 속성 ${p.element}`);
         for (const v of [p.value, p.max, p.step, p.grow?.value]) if (!has(v)) errors.push(`${where} 효과 ${i}: 수치 키 없음`);
         for (const n of p.need ?? []) if (!has(n.elapsedBelow) || !has(n.atLeast) || !has(n.below)) errors.push(`${where} 효과 ${i}: need 수치 키 없음`);
         whenOk(p.when, `${where} 효과 ${i}`);

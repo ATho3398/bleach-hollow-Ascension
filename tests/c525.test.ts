@@ -35,7 +35,7 @@ describe('② 시간 제한 능력 = 노력 곡선 (GDD v6.178)', () => {
     const list = timed();
     expect(list).toHaveLength(17); // C.641 사신 운중뢰(1→2→3체인 창)·칠보단혼사(혼독 3초) — 옛 기대 15
     for (const [id, fac] of list) expect(balanceProfileOf(id, fac)?.curve, `${id}/${fac}`).toBe('effort');
-    expect(balanceProfileOf('h4:hunter', 'hollow')).toEqual({ curve: null, lean: 'elite' });
+    expect(balanceProfileOf('h4:hunter', 'hollow')).toEqual({ curve: 'flat', lean: 'elite', investFocus: 'atk' }); // C.643 카사도르 능력이 생겨 곡선 배정 (옛 기대 curve null — 강제 성향만)
     expect(balanceProfileOf('h4:hunter', 'shinigami')?.lean).toBe('elite');
     expect(balanceProfileOf('h4:stable', 'hollow')?.lean).toBe('mob');
     expect(balanceProfileOf('h4:stable', 'shinigami')?.lean).toBe('mob');
@@ -83,9 +83,12 @@ describe('② 시간 제한 능력 = 노력 곡선 (GDD v6.178)', () => {
 });
 
 describe('③ 블록 기본 피해 유지', () => {
-  it('블록 피해를 없애는 장치(noDamage)를 쓰는 진화체가 없다 · 원래부터 블록 기본 피해를 바꾸는 몸(천평환 평균·연우 체인 배율)은 그대로', () => {
+  // C.643: 호로 칼마 = 사용자 직접 안 "블록 쓰면 데미지는 없고 리스크 1씩 까임"(12-03) — 설계 규칙 ③ 예외 1칸. 옛 기대 = noDamage 쓰는 진화체 없음
+  it('블록 피해를 없애는 장치(noDamage)는 사용자 직접 안 칼마(호로 히든 안정형)만 · 원래부터 블록 기본 피해를 바꾸는 몸(천평환 평균·연우 체인 배율)은 그대로', () => {
     const json = readFileSync('src/data/evolution/uniques.json', 'utf8');
-    expect(json).not.toMatch(/"act": "noDamage"/);
+    expect(json.match(/"act": "noDamage"/g) ?? []).toHaveLength(1);
+    const raw = JSON.parse(json) as { forms: Record<string, Record<string, unknown>> };
+    expect(JSON.stringify(raw.forms['h4:stable']!.hollow)).toMatch(/"act":"noDamage"/);
     expect(F['t4:normal:mixed']!.shinigami).toMatchObject({ blockAverage: 2 });
     expect(F['t4:water:special']!.shinigami).toMatchObject({ c1: 0.8, c2: 1.8, c3: 3.2 }); // C.621 연우 3체인 ×4.4 → ×3.2 (모양 넓이 +24% → +19%)
   });
@@ -93,7 +96,7 @@ describe('③ 블록 기본 피해 유지', () => {
 
 describe('④ 목표 미달 목록 · 버전', () => {
   it('목표 미달 25칸(섬뢰각은 통과로 빠짐) — 시간 제한 몸은 사유에 「시간 제한」', () => {
-    expect(Object.keys(EVO_PROFILE_KNOWN)).toHaveLength(31); // C.641 사신 8종 중 7칸(운중뢰·칠보단혼사·이소·벽력화륜·한매 곡선 모양 · 환혼 히든 최상위 = 목표 · 정심 해방 없음 보스 바닥) 더함 (옛 기대 24) · C.625 새 측정(노력치만 칸 표준 빌드·몰기 스탯 = 능력 데이터)으로 추파카브라·주홍장·반석 통과(옛 27) · C.590: 반석 다시 들어옴(GDD 8-7 v6.285 흙 목표 — 옛 기대 26) · C.530: 공속 = 간격 0.6초까지 측정으로 콜리브리·반석·섬뢰각 통과 — 옛 기대 29(C.528)·25
+    expect(Object.keys(EVO_PROFILE_KNOWN)).toHaveLength(41); // C.643 반석(물리 중앙값 상승) + 호로 8종·실패형 9칸(추파카브라 너프 · 판타노·센테야·둔도·아르바(각성형 = 목표)·프레네시·아유노·칼마·카사도르) 더함 (옛 기대 31) // C.641 사신 8종 중 7칸(운중뢰·칠보단혼사·이소·벽력화륜·한매 곡선 모양 · 환혼 히든 최상위 = 목표 · 정심 해방 없음 보스 바닥) 더함 (옛 기대 24) · C.625 새 측정(노력치만 칸 표준 빌드·몰기 스탯 = 능력 데이터)으로 추파카브라·주홍장·반석 통과(옛 27) · C.590: 반석 다시 들어옴(GDD 8-7 v6.285 흙 목표 — 옛 기대 26) · C.530: 공속 = 간격 0.6초까지 측정으로 콜리브리·반석·섬뢰각 통과 — 옛 기대 29(C.528)·25
     expect(EVO_PROFILE_KNOWN['t4:thunder:physical/shinigami']).toBeUndefined(); // C.530: 섬뢰각 공속 몰기로 넓이 −12% 통과(옛 기대 = C.528 미달)
     for (const [id, fac] of timed()) if (EVO_PROFILE_KNOWN[`${id}/${fac}`] && !(id === 'h4:void' && fac === 'shinigami')) expect(EVO_PROFILE_KNOWN[`${id}/${fac}`]).toMatch(/시간 제한/);
   });

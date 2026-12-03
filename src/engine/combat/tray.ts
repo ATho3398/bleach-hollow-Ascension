@@ -21,6 +21,12 @@ export interface Block {
   fixed?: boolean;
   /** 진화체 잔상 블록 (GDD 8-7 1차, C.499 — 니에블라): 잔상은 다시 잔상을 남기지 않는다 */
   echo?: boolean;
+  /** 진화체 표식 블록 (C.643 호로 카사도르 '사냥꾼 블록'): 같은 표식끼리만 체인으로 묶인다(특성·계열·속성이 달라도) — 표식 없는 블록과는 안 묶임 */
+  mark?: string;
+  /** 표식 블록 강화 (C.643 강화 사냥꾼 블록) */
+  markPlus?: boolean;
+  /** 능력이 준 블록 (C.643 호로 센테야 '반대 속성 블록' — 이 블록이 낀 체인은 다시 블록을 주지 않는다, 규칙 거르기 gift) */
+  gift?: boolean;
 }
 
 /** 블록 바. 길이 = 지금 놓인 블록 수 (최대 BALANCE trayCapacity), 빈 칸이 없다 */
@@ -37,6 +43,7 @@ export function sameChainKind(a: Block | undefined, b: Block | undefined, link?:
   if (!a || !b || a.kind !== 'skill' || b.kind !== 'skill') return false;
   if ((a.sealTicks ?? 0) > 0 || (b.sealTicks ?? 0) > 0) return false;
   if (a.solo || b.solo) return false;
+  if (a.mark || b.mark) return a.mark === b.mark; // 표식 블록 (C.643): 같은 표식끼리만
   if (a.traitId === b.traitId && (a.family ?? null) === (b.family ?? null) && (a.element ?? null) === (b.element ?? null)) return true;
   return !!link && link(a, b);
 }

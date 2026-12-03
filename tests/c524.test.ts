@@ -178,8 +178,9 @@ describe('측정 (scripts/lib/evoProfile.ts)', () => {
     const ts = evoProfileTargets();
     const held = (key: string) => profileGoalHeld(ts.find((x) => `${x.formId}/${x.factionId}` === key)!);
     expect(held('t4:normal:mixed/shinigami')).toMatch(/측정 제외/); // 천평환 — 능력치 기반
-    expect(held('h4:hunter/hollow')).toMatch(/2차 능력/); // 카사도르 — 강제 강적 성향
-    expect(held('h4:stable/hollow')).toMatch(/2차 능력/); // 칼마 — 강제 잡몹 성향 (C.641: 사신 정심은 고유 능력이 생겨 목표 미달 사유로 — 옛 기대 h4:stable/shinigami)
+    expect(held('h4:hunter/hollow')).toMatch(/C\.643/); // 카사도르 — C.643 능력이 생겨 목표 미달 사유로 (옛 기대 '2차 능력' — 강제 강적 성향)
+    expect(held('h4:stable/hollow')).toMatch(/C\.643/); // 칼마 — C.643 능력이 생겨 목표 미달 사유로 (옛 기대 '2차 능력' — 강제 잡몹 성향)
+    expect(held('t4:normal:special/hollow')).toMatch(/2차 능력/); // 부오 — 고유 능력 없음
     expect(held('h4:stable/shinigami')).toMatch(/해방 없음/);
     expect(held('t4:normal:physical/hollow')).toBeNull(); // 마르티요 = 통과 → 실패로 본다
     expect(profileGoalHeld({ formId: 'a', factionId: 'b', exempt: null, hasAbility: true }, { 'a/b': '사유' })).toBe('사유');

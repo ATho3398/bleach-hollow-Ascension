@@ -17,9 +17,9 @@ const F = BALANCE.provisional.evoUniques.forms as Record<string, Record<string, 
 const soro = () => evoProfileTargets().find((t) => t.formId === 't4:fire:physical' && t.factionId === 'hollow')!;
 
 describe('요구 스탯 데이터 (balanceProfiles.json investFocus)', () => {
-  it('고유 능력이 있고 목표가 있는 몸 43칸(C.641 — 옛 기대 35) 모두 요구 스탯이 있고, 능력 없는 몸은 없다 · 데이터 검사 통과', () => {
+  it('고유 능력이 있고 목표가 있는 몸 53칸(C.643 호로 8종·실패형 2종 — 옛 기대 43·35) 모두 요구 스탯이 있고, 능력 없는 몸은 없다 · 데이터 검사 통과', () => {
     const ts = evoProfileTargets().filter((t) => t.goal);
-    expect(ts.filter((t) => t.hasAbility && t.goal!.investFocus)).toHaveLength(43);
+    expect(ts.filter((t) => t.hasAbility && t.goal!.investFocus)).toHaveLength(53);
     expect(ts.filter((t) => !t.hasAbility && t.goal!.investFocus)).toHaveLength(0);
     for (const t of ts) if (t.goal!.investFocus) expect(STAT_IDS).toContain(t.goal!.investFocus);
     expect(validateBalanceProfiles()).toEqual([]);
@@ -118,7 +118,7 @@ describe('노력치 기울기 보정 (시간 제한 몸, 3회)', () => {
     // C.530: 콜리브리·반석·섬뢰각 통과로 빠짐 · 소로 사유 = C.530 (옛 기대 = 5칸 모두 C.528)
     // C.590: 반석은 GDD 8-7 v6.284·v6.285 흙 처치 시간·시간당 클리어 목표 때문에 다시 목록에 (옛 기대 = 반석도 undefined)
     for (const k of ['t4:thunder:physical/hollow', 't4:thunder:physical/shinigami']) expect(EVO_PROFILE_KNOWN[k]).toBeUndefined();
-    expect(EVO_PROFILE_KNOWN['t4:earth:physical/shinigami']).toBeUndefined(); // C.625 새 측정으로 반석 통과 (옛 기대 C.590 사유)
+    expect(EVO_PROFILE_KNOWN['t4:earth:physical/shinigami']).toMatch(/C\.643/); // C.643 물리 중앙값 상승으로 반석 다시 목표 미달(능력 수치 그대로) — 옛 기대 C.625 통과·C.590 사유
     expect(EVO_PROFILE_KNOWN['t4:fire:physical/hollow']).toMatch(/C\.530/);
     expect(EVO_PROFILE_KNOWN['t4:water:physical/shinigami']).toBeUndefined();
     expect(EVO_PROFILE_KNOWN['t4:earth:physical/hollow']).toBeUndefined();

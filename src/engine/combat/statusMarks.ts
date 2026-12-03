@@ -47,6 +47,7 @@ const EVO_STAT_TEXT: Record<EvoStat, [string, 'pct' | 'pctp' | 'sec' | 'flag']> 
   ignoreDef: ['방어 무시', 'pct'], offenseBasic: ['일반 공격 능력치', 'flag'], offenseBlock: ['블록 능력치', 'flag'],
   foeAttackSlow: ['적 공격 속도 −', 'pct'], foeMagicDefCut: ['적 마법방어 −', 'pct'], selfSpawn: ['자기 블록 생성 확률', 'pctp'],
   poisonDotPower: ['독 지속 피해', 'pct'], spawnSpeed: ['블록 생성 속도', 'pct'],
+  elementDamage: ['속성 피해', 'pct'], spawnWeight: ['속성 블록 출현', 'pct'], releaseGauge: ['해방 게이지', 'pct'], maxHp: ['최대 체력', 'pct'],
 };
 
 export function evoStatText(stat: EvoStat, value: number): string {

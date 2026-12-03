@@ -45,7 +45,7 @@ export function evoBalTargets(): EvoBalTarget[] {
     for (const factionId of ['hollow', 'shinigami']) {
       const entry = evoFormEntry(formId, factionId);
       if (!entry?.ability) continue;
-      const usesPet = evoExtraPetSlots(formId, factionId) > 0 || JSON.stringify(entry.ability).includes('petPower');
+      const usesPet = evoExtraPetSlots(formId, factionId) > 0 || JSON.stringify(entry.ability).includes('petPower') || JSON.stringify(entry.ability).includes('"pet":true'); // C.643 카사도르 '펫 필수'(need pet·hit pet)
       const element2 = buildElement2Of(form);
       out.push({ formId, factionId, tier: form.tier, category: categoryOf(form, factionId), element: buildElementOf(form), ...(element2 ? { element2 } : {}), usesPet, exempt: evoBalExemptReason(entry.ability) });
     }

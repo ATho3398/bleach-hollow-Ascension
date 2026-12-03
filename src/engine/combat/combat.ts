@@ -16,6 +16,7 @@ import {
   EVO_TRAIT_PREFIX, EXECUTE_TEXT, evoBasicPost, evoChainCapOf, evoChainMultOf, evoChainTierOf, evoGroupHardened, evoBasicPre, evoBlockPost, evoBlockPre, evoDamageAdjust, evoHpFloor, evoOnShield, evoOnSpawn, evoReleaseEnd, evoReleaseSecondsOf, evoReleaseStart,
   evoSpecialOf, evoStart, evoStat, evoTick, evoVoidOnly, newEvoState, registerEvoApi, useEvoSpecial, type EvoParams, type EvoState,
   evoBasicCritNow, evoCritBreakOn, evoFoeSlowSkip, evoForcedUsed, evoOnHurt, evoSpawnRulesOf, evoOriginalFor, evoSpawnOriginal, evoChainLinkOf, evoNoBasic,
+  evoNoSpawn, evoResting, evoMaxHpMultOf, evoStatByElement,
 } from './evoUnique';
 
 const CX = BALANCE.provisional.combat;
@@ -204,6 +205,8 @@ export interface CombatParams {
   voidChance: number;
   voidChanceMax: number;
   voidPowerInAttacks: number;
+  /** 폭주(리스크 돌파) 중 공허 블록 위력 상한 (C.643 — 4단계 히든 진화체 몸만, applyEvolutionToParams 가 채운다). 없으면 상한 없음 */
+  voidPowerFrenzyCap?: number | null;
   /** 켜져 있는 콤보 규칙 (진화 단계마다 열림, applyEvolutionToParams 가 채운다). 비면 콤보 없음 */
   combos: ComboRule[];
   /** 공허 블록 1개 사용 → 리스크 게이지 상승량 (BALANCE.provisional.risk.perVoidBlock) */
@@ -921,6 +924,8 @@ export type CombatEvent =
   | { kind: 'evo-proc'; text: string; damage: number }
   /** 진화체 고유 능력 발동 연출 (C.584 흙 '지각 파열'): 도트 이펙트 시트 id(pixelfx)·색 속성·화면 흔들림 */
   | { kind: 'evo-fx'; sheet: string; element: string | null; shake: boolean }
+  /** 진화체 고유 능력 '쉼' (C.643 아라포 지침): seconds 초 동안 빈사 모션 — 일반 공격·블록 사용 없음 */
+  | { kind: 'evo-rest'; seconds: number }
   /** 보스 기믹 칸 봉인: 봉인된 블록 uid 와 시간 */
   | { kind: 'cell-seal'; uid: number; seconds: number }
   /** 보스 기믹 summon (GDD 35장): 졸개가 보스 앞에 섰다(체력) / 졸개의 작은 공격 / 졸개가 쓰러졌다 */
@@ -1487,6 +1492,14 @@ function drawSpawnEvo(s: CombatState, entries: readonly SpawnEntry[]): SpawnEntr
     const move = Math.min(other, rule.self.bonus);
     if (mine > 0 && move > 0) list = list.map((e) => (isSelf(e) ? { ...e, chance: e.chance * (mine + move) / mine } : e.kind === 'skill' && !(e as { excluded?: boolean }).excluded ? { ...e, chance: e.chance * (other - move) / other } : e));
   }
+  // ⑤ 속성 블록 출현 가중 (C.643 아르코이리스 주속성 ×(1 + 값)): 그 속성 스킬 블록 몫을 늘리고 전체를 다시 1 로 (공허 몫 그대로)
+  const wkeys = Object.keys(rule.weight).filter((k) => rule.weight[k]! !== 0);
+  if (wkeys.length > 0) {
+    const skillSum = list.filter((e) => e.kind === 'skill' && !(e as { excluded?: boolean }).excluded).reduce((a, e) => a + e.chance, 0);
+    const scaled = list.map((e) => (e.kind === 'skill' && !(e as { excluded?: boolean }).excluded ? { ...e, chance: e.chance * Math.max(0, 1 + (rule.weight[spawnEntryElement(p, e) ?? ''] ?? 0)) } : e));
+    const newSum = scaled.filter((e) => e.kind === 'skill' && !(e as { excluded?: boolean }).excluded).reduce((a, e) => a + e.chance, 0);
+    if (newSum > 0) list = scaled.map((e) => (e.kind === 'skill' && !(e as { excluded?: boolean }).excluded ? { ...e, chance: e.chance * skillSum / newSum } : e));
+  }
   const e = drawSpawn(s, list) as (SpawnEntry & { excluded?: boolean }) | null;
   return e?.excluded ? null : e;
 }
@@ -1691,7 +1704,7 @@ export function createCombat(seed: number, setup: CombatSetup): CombatState {
   const maxHp = setup.enemy.hpInAttacks * params.hpAttackScale * params.playerAttackDamage * params.growthMultiplier * params.hpScale * (params.hpClassScale?.[setup.enemy.class] ?? 1); // 등급별 배율 (GDD 7-15, 시작 블록 보정)
   const pStats = playerStatsOf(params);
   // 내 체력 = 기본 체력 × (체력 ÷ 세계 기준 능력치) (GDD 20-3·32-1: 기준은 1단계 값으로 고정 — 진화하면 최대 체력이 실제로 커진다)
-  const playerHp = params.playerMaxHp * (pStats.hp / params.playerRefStat) * params.playerHpScale;
+  const playerHp = params.playerMaxHp * (pStats.hp / params.playerRefStat) * params.playerHpScale * evoMaxHpMultOf(params); // 진화체 최대 체력 배율 (C.643 아라포)
   const evo = newEvoState(params);
   const state: CombatState = {
     seed,
@@ -2010,7 +2023,7 @@ export function abilityPowerOf(s: CombatState, block: boolean): number {
 /** 내 공격 피해: 특성 배율 → 블록 플레이 보정(GDD 84장 3번, 물공 몸 아님)·평타형 대가(물공 몸, C.142) → 속성 피해(GDD 48장, elements = 공격 속성, 비면 무속성) → 치명타(블록은 치명 가산). 반사·독·공허 블록은 이 길을 지나지 않는다 */
 function playerHit(s: CombatState, damage: number, block: boolean, elements: readonly string[], extraCrit = 0, evoCrit = 0): { damage: number; crit: boolean; elem?: ElemHit } {
   const p = s.params;
-  const elem = elementDamageBonus(p, elements);
+  const elem = elementDamageBonus(p.evo ? evoElementDamageParams(s) : p, elements);
   // 블록 플레이 보정은 블록형 몸만 (평타형 = 물공 몸은 블록이 평타를 돕는 몸이라 없음 — 84장 3번 "평타캐보다"), 물공 몸은 대신 평타형 대가(C.142)
   const blockPlay = block && !p.physBlock;
   const blockMult = block ? (p.blockDamageMultiplier ?? 1) * (blockPlay ? (p.blockPlayDamage ?? 1) : 1) : 1;
@@ -2021,6 +2034,16 @@ function playerHit(s: CombatState, damage: number, block: boolean, elements: rea
   const evoDealt = p.evo ? 1 + evoStat(s, 'dealt') : 1;
   const hit = playerCrit(s, damage * abilityPowerOf(s, block) * blockMult * physMult * masteryMult * evoDealt * (elem ? 1 + elem.pct / 100 : 1), (blockPlay ? (p.blockPlayCrit ?? 0) : 0) + extraCrit, block, evoCrit);
   return elem ? { ...hit, elem } : hit;
+}
+
+/** 진화체 속성 피해 + (C.643 아르코이리스 주속성): 속성 피해 칸(%)에 고유 능력 elementDamage 를 더한 표 — 없으면 params 그대로 */
+function evoElementDamageParams(s: CombatState): Pick<CombatParams, 'elementDamage'> {
+  const add = evoStatByElement(s, 'elementDamage');
+  const keys = Object.keys(add);
+  if (keys.length === 0) return s.params;
+  const out: Record<string, number> = { ...s.params.elementDamage };
+  for (const k of keys) out[k] = (out[k] ?? 0) + add[k]! * 100; // 능력 값은 비율, 속성 피해 칸은 %
+  return { elementDamage: out };
 }
 
 /** 연쇄: 체인 N 을 쓰면 다음 블록이 간격 × perChain × (N−1) 만큼 빨리 */
@@ -2215,7 +2238,8 @@ function basicAttack(s: CombatState): void {
     emit(s, { kind: 'kit-cine', seconds: cine.seconds, hitSeconds: cine.hitSeconds });
   }
   let last = 0;
-  for (let k = 0; k < flash.n; k++) {
+  // 실수 (C.643 실패형 둔도 '평타가 빗나감'): 피해 없이 넘어간다 — '실수!' 글자는 규칙 발동 글자, 평타 횟수·카운터는 그대로 센다
+  for (let k = 0; k < (evo?.miss ? 0 : flash.n); k++) {
     const { damage, crit, elem } = playerHit(s, base * flash.each, false, basicEls);
     last = damage;
     const shotFx = evoShot ? { evoShot: evoShot.name, ...(evoShot.element ? { evoShotElement: evoShot.element } : {}), ...(evoShot.fx ? { evoShotFx: evoShot.fx } : {}) } : {};
@@ -2740,8 +2764,8 @@ function evoBasicUnitOf(s: CombatState, ignore = 0): number {
 function useBlock(s: CombatState, index: number): boolean {
   const b = s.tray[index];
   if (!b) return false;
-  // 공격 불가(막기·공허 경직) 동안에는 블록을 쓸 수 없다 (GDD 105장 1번)
-  if (halted(s)) return false;
+  // 공격 불가(막기·공허 경직) 동안에는 블록을 쓸 수 없다 (GDD 105장 1번) · 진화체 '쉼'(C.643 아라포 지침) 동안도
+  if (halted(s) || evoResting(s)) return false;
   const p = s.params;
   if (b.kind === 'void') {
     s.tray.splice(index, 1);
@@ -2795,6 +2819,16 @@ function useBlock(s: CombatState, index: number): boolean {
   const mix: Record<string, number> | undefined = p.evo?.ability.chainMix ? {} : undefined;
   if (mix) for (const i of group) { const el = blockElementOf(p, s.tray[i]!); if (el) mix[el] = (mix[el] ?? 0) + 1; }
   const usedEcho = group.some((i) => s.tray[i]?.echo);
+  // 표식 블록 수 · 능력이 준 블록 (C.643 카사도르 사냥꾼 블록 · 센테야 반대 속성 블록)
+  let marks: Record<string, number> | undefined;
+  for (const i of group) {
+    const m = s.tray[i]?.mark;
+    if (!m) continue;
+    marks ??= {};
+    marks[m] = (marks[m] ?? 0) + 1;
+    if (s.tray[i]!.markPlus) marks[`${m}+`] = (marks[`${m}+`] ?? 0) + 1;
+  }
+  const usedGift = group.some((i) => s.tray[i]?.gift);
   // 굳은 묶음 (C.514 만리장): 쓰기 전에 그 묶음이 굳었는지 본다
   const hardened = s.evo ? evoGroupHardened(s, group.map((i) => s.tray[i]!.uid)) : false;
   s.tray.splice(group[0]!, chain);
@@ -2816,7 +2850,7 @@ function useBlock(s: CombatState, index: number): boolean {
     s.chain3Count++;
     if (weak) s.weakChain3Count++;
   }
-  addGauge(s, p.liberationGaugePerBlock * chain + (p.liberationChainBonus[Math.min(chain, p.liberationChainBonus.length) - 1] ?? 0));
+  addGauge(s, (p.liberationGaugePerBlock * chain + (p.liberationChainBonus[Math.min(chain, p.liberationChainBonus.length) - 1] ?? 0)) * (p.evo ? 1 + Math.max(-1, evoStat(s, 'releaseGauge')) : 1)); // 진화체 해방 게이지 + (C.643 프레네시)
   if (liberationActive(s)) s.liberation.chains++;
   // 막기·회복 블록은 생기지 않는다 (GDD 105장): 옛 상태에 남은 막기 블록은 막기 버튼과 같은 막기, 회복 블록은 피해만
   const heal = 0;
@@ -2828,11 +2862,13 @@ function useBlock(s: CombatState, index: number): boolean {
   const bonus = tierEffect(p, skill, chain).bonus;
   if (bonus) applyChainBonus(s, bonus);
   // 진화체 고유 능력 블록 직전 (GDD 8-7 1차, C.499): 이 블록 피해 +·평타 n회분 더하기·치명 + / 4단계 특성 n체인 위력 +
-  const evo = evoBlockPre(s, { kind: 'skill', element: blockElementOf(p, b), chain, block: b, echo: usedEcho, family: skill.family ?? null, hardened, ...(mix ? { mix } : {}) });
-  const raw = blockDamage(s, b, chain) * evoBlockMultOf(s, chain, evo) + (evo?.flat ?? 0) * evoBasicUnitOf(s);
+  const evo = evoBlockPre(s, { kind: 'skill', element: blockElementOf(p, b), chain, block: b, echo: usedEcho, family: skill.family ?? null, hardened, ...(mix ? { mix } : {}), ...(marks ? { marks } : {}), ...(usedGift ? { gift: true } : {}) });
+  // 실수 (C.643 실패형 chainCut): 피해만 체인 −n 으로 (1체인 이하 = 빗나감 — 피해 0). 체인 기록·효과는 쓴 체인 그대로
+  const dmgChain = chain - (evo?.chainCut ?? 0);
+  const raw = dmgChain > 0 ? blockDamage(s, b, dmgChain) * evoBlockMultOf(s, dmgChain, evo) + (evo?.flat ?? 0) * evoBasicUnitOf(s) : 0;
   if (s.evo) s.evo.critDmgNow = evo?.critDmg ?? 0;
   // 피해 없는 블록 (GDD v6.133 '강화만', C.499): 효과(규칙)만 — 치명 판정도 없음
-  const noDamage = !!evo?.noDamage;
+  const noDamage = !!evo?.noDamage || dmgChain <= 0;
   const { damage, crit, elem } = noDamage ? { damage: 0, crit: false, elem: undefined } : playerHit(s, raw, true, skill.element ? [skill.element] : [], 0, evo?.critBonus ?? 0);
   if (s.evo) s.evo.critDmgNow = 0;
   const family = skill.family ?? null;
@@ -3149,6 +3185,7 @@ function liberate(s: CombatState): boolean {
 /** 출현표 뽑기 한 번 (블록 생성 타이머가 다 됐을 때 · 전투 시작 블록, GDD 84장 6번·7절 v6.295): 공허·물공·흡수 특성·기본 공격·고유 블록 몫 그대로 하나 */
 function spawnFromTable(s: CombatState): void {
   const p = s.params;
+  if (evoNoSpawn(p)) return; // 진화체 '블록이 저절로 안 생김' (C.643 칼마 — 평타 n번마다 규칙으로만)
   const e = drawSpawnEvo(s, spawnTableOf(p, liberationActive(s), kitRiskOf(s), kitStanceBlockOf(s)).entries);
   if (e?.kind === 'void') spawn(s, 'void', null);
   else if (evoVoidOnly(p)) {
@@ -3172,7 +3209,7 @@ function grantStartBlocks(s: CombatState): void {
  *  다음 생성은 해방 간격 한 번 뒤 */
 function grantLiberationBlocks(s: CombatState, n: number): void {
   if (s.script) return; // 각본 전투(GDD 241-B 1)는 난수 없이 — 해방 뒤 블록은 각본이 3개 놓는다
-  if (evoVoidOnly(s.params)) return; // 진화체 '저절로 안 생김' (GDD 8-7 1차 백련, C.499): 해방 순간 지급도 없음
+  if (evoVoidOnly(s.params) || evoNoSpawn(s.params)) return; // 진화체 '저절로 안 생김' (GDD 8-7 1차 백련, C.499 · C.643 칼마): 해방 순간 지급도 없음
   grantExtraBlocks(s, n, true);
   s.spawnTimer = ticksOf(s.params, spawnIntervalOf(s));
 }
@@ -3962,7 +3999,7 @@ function advanceTick(s: CombatState): void {
   // 블록 몸동작 (GDD 7-2 '모션 중엔 평타 없음', C.448): 블록 모션이 재생 중이거나 줄을 서 있으면 평타 타이머가 멈추고, 끝나면 다시 돈다
   advanceBlockMotion(s);
   // 일반 공격 없는 몸 (C.638 사신 한매): 평타 타이머가 돌지 않는다
-  if (!evoNoBasic(p) && !halted(s) && !s.script?.held && !blockMotionBusy(s) && --s.player.attackTimer <= 0) {
+  if (!evoNoBasic(p) && !halted(s) && !evoResting(s) && !s.script?.held && !blockMotionBusy(s) && --s.player.attackTimer <= 0) {
     s.player.attackTimer = t(currentAttackSeconds(s));
     // 발도 충전 중 평타 시각을 넘김 = 자세 무너짐 (C.460): 이 평타 취소
     if (!drawOverheld(s)) basicAttack(s);
@@ -4079,18 +4116,20 @@ export function replayCombat(seed: number, setup: CombatSetup, inputs: { tick: n
 }
 
 // 진화체 고유 능력 장치가 쓰는 엔진 안쪽 동작 (GDD 8-7 1차, C.499 — evoUnique.ts 는 combat.ts 를 import 하지 않는다)
+/** 그 속성·계열 블록 (GDD 8-7 1차 니에블라 '물·탄 블록 3개'): 흡수 생성원 중 맞는 것 → 없으면 기본 블록(내 속성이 맞을 때). 계열이 없으면 평소 출현표에서 고른 계열 */
+function evoSpawnMade(s: CombatState, element: string | null, family: string | null): boolean {
+  const p = s.params;
+  const want = element === 'self' ? p.playerElements[0] ?? null : element;
+  const fam = family ?? spawnTableOf(p).entries.find((e) => e.kind === 'skill' && e.family)?.family ?? null;
+  const own = p.skills.find((x) => x.role === 'attack' && (want === null || x.element === want) && (family === null || x.family === family));
+  if (own) return spawn(s, 'skill', own.id, own.family ?? fam);
+  if (want !== null && want !== (p.playerElements[0] ?? null)) return false;
+  return spawn(s, 'skill', BASIC_SKILL_ID, fam);
+}
+
 registerEvoApi({
   spawnDraw: spawnEvoDraw,
-  spawnMade(s, element, family) {
-    // 그 속성·계열 블록 (GDD 8-7 1차 니에블라 '물·탄 블록 3개'): 흡수 생성원 중 맞는 것 → 없으면 기본 블록(내 속성이 맞을 때). 계열이 없으면 평소 출현표에서 고른 계열
-    const p = s.params;
-    const want = element === 'self' ? p.playerElements[0] ?? null : element;
-    const fam = family ?? spawnTableOf(p).entries.find((e) => e.kind === 'skill' && e.family)?.family ?? null;
-    const own = p.skills.find((x) => x.role === 'attack' && (want === null || x.element === want) && (family === null || x.family === family));
-    if (own) return spawn(s, 'skill', own.id, own.family ?? fam);
-    if (want !== null && want !== (p.playerElements[0] ?? null)) return false;
-    return spawn(s, 'skill', BASIC_SKILL_ID, fam);
-  },
+  spawnMade: (s, element, family) => evoSpawnMade(s, element, family),
   place: placeEvoBlock,
   extraBasic: extraBasicAttack,
   unitOf(s, basis, element, ignore) {
@@ -4122,6 +4161,24 @@ registerEvoApi({
   },
   addGauge,
   ticksOf,
+  rand: (s) => nextFloat((s.abilityRng ??= createRng((s.seed ^ ABILITY_SEED_SALT) >>> 0))),
+  petStrike(s, amount, text, element) {
+    // 펫이 같이 친 추가 피해 (C.643 카사도르): 펫 공격 사건(작은 이펙트·숫자)으로 — 펫이 없으면 보통 추가 피해. 발동 글자는 숫자 없이(숫자는 펫 공격 사건이)
+    if (text) emit(s, { kind: 'evo-proc', text, damage: 0 });
+    const pa = s.params.petAttack;
+    if (!pa) {
+      dealDamage(s, amount, { kind: 'special', traitId: null, element });
+      return;
+    }
+    emit(s, { kind: 'pet-attack', petId: pa.petId, damage: amount });
+    dealDamage(s, amount, { kind: 'pet', traitId: null, element });
+  },
+  spawnGift(s, element, family) {
+    const n = s.tray.length;
+    const ok = evoSpawnMade(s, element, family);
+    if (ok && s.tray.length > n) s.tray[s.tray.length - 1]!.gift = true;
+    return ok;
+  },
   chainCap: (s) => chainCapOf(s),
   motionTicks(s, chain) {
     // 블록 몸동작 길이 (C.638 buff afterMotion): 몸동작 표가 없는 params(점검 도구·각본)는 0

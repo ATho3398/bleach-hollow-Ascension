@@ -23,7 +23,7 @@ import {
   stanceOf, kitStanceStackOf, canSwitchStance, stanceSwitchWaitOf, stanceHoldBonusOf, stanceBreakTakenOf, stanceLitCountOf, stanceCloneCountOf, stanceDrawPreviewOf,
   statusMarksOf,
   blockMotionTarget,
-  evoSpecialOf, evoSpecialUsable, evoExecLinesOf, evoSpecialOffReason,
+  evoSpecialOf, evoSpecialUsable, evoExecLinesOf, evoSpecialOffReason, evoResting,
   chainCapOf, evoChainTierOf, evoHardenedStarts, evoHardenName, evoChainLinkOf,
   foeExecuteRingOf,
 } from '../engine/combat';
@@ -1470,6 +1470,11 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
         spawnFloat('chain', e.text);
         if (e.damage > 0) spawnFloat('attack', `−${n0(e.damage)}`);
         break;
+      case 'evo-rest':
+        // 진화체 '쉼' (C.643 아라포 지침): 빈사 모션 + 헉헉 글자 — 쉬는 동안 몸이 주저앉는다(drawTray 가 is-rest 를 끈다)
+        hero.root.classList.add('is-rest');
+        spawnFloat('chain', '헉헉…');
+        break;
       case 'evo-fx':
         // 진화체 고유 능력 발동 연출 (C.584 흙 '지각 파열' — 이미 있는 도트 이펙트 임시, 전용 그림은 픽셀FX 담당): 적 발밑에 한 번 + 흔들림
         attack.burst(e.sheet, e.element, 'enemy', 3);
@@ -1695,7 +1700,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       // 보스 기믹 칸 봉인 (GDD 25-3): 글자가 '봉'으로 바뀌고 회색, 누를 수 없다
       // 막기·공허 경직 중(공격 불가)에는 블록을 쓸 수 없다 (GDD 105장 1번): 같은 잠금 표시
       // 진화체 특수 블록이 지금 꺼져 있으면(처형 블록 = 블록 처형선 위·강적·보스, GDD 8-8) 잠긴 모습 (C.499)
-      const sealedNow = (b.sealTicks ?? 0) > 0 || combatHalted(s);
+      const sealedNow = (b.sealTicks ?? 0) > 0 || combatHalted(s) || evoResting(s); // 진화체 '쉼'(C.643 아라포) 동안도 잠김
       const evoOff = !!evoSpecialOf(p, b.traitId) && !evoSpecialUsable(s, b);
       const locked = sealedNow || evoOff;
       setV2Locked(node, locked, !sealedNow); // 꺼진 특수 블록은 제 글자 그대로 (C.508 — '봉'은 봉인만)
@@ -1708,11 +1713,15 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       // 예약한 블록은 바에서 바로 빠진다 (GDD 7절 v6.320, C.610) — 옛 C.603 줄 순서 숫자·is-queued 없음
       // 반격 창 (GDD 12-4 v6.048 경화수월): 적 공격을 받은 뒤 창 동안 반격 블록 테두리 발광 · 천쇄참월 불 켠 블록도 같은 발광 (C.460)
       node.classList.toggle('bha-kitglow', (counterOpen && !!kitBlockOf(p, b.traitId)?.counter) || !!b.lit);
+      // 표식 블록 (C.643 카사도르 사냥꾼 블록 — 펫이 바꾼 블록 테두리) · 강화 사냥꾼 블록
+      node.classList.toggle('is-mark', !!b.mark);
+      node.classList.toggle('is-mark-plus', !!b.markPlus);
       // 천쇄참월 (C.460): 블록은 회색(기존 봉인 회색 .is-sealed) — 누르면 불이 켜진다
       node.classList.toggle('is-sealed', lanternOn && !b.lit);
       if (drawUid !== null) node.classList.toggle('is-pressed', b.uid === drawUid);
     });
     seeded = true;
+    hero.root.classList.toggle('is-rest', evoResting(s)); // 진화체 '쉼' (C.643)
     marks.update(statusMarksOf(s, bf.id)); // 스택 네모 (C.471) · 진화체 고유 능력 (C.499)
     drawExecLines(); // 처형선 (C.499): 스택으로 블록선이 오를 때도
     // 자세 모드 (C.460): [자세] 대기 (스택·상태는 체력 막대 위 네모, C.471)

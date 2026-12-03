@@ -69,6 +69,10 @@ export interface EvoState {
   basicCritNow: number;
   /** 적 공격 시계 늦추기 누적 (foeAttackSlow — C.515) */
   foeSlowAcc: number;
+  /** 내가 쉬는 끝 틱 (rest — C.643 아라포 '지침'): 이 틱 전까지 일반 공격·블록 사용 없음 */
+  restUntil: number;
+  /** 이번 해방에 늘린 틱 (releaseExtend 상한 — C.643 프레네시, 해방 시작 때 0) */
+  relExt: number;
 }
 
 /** 규칙 실행 맥락 */
@@ -106,6 +110,16 @@ export interface EvoCtx {
   shot?: EvoShot;
   /** 쓴 체인의 속성 구성 (block·blockPre — 섞인 체인 거르기 mix, C.638) */
   mix?: Record<string, number>;
+  /** 쓴 체인 안 표식 블록 수 (block·blockPre — 'hunt' 전부 · 'hunt+' 강화된 것, C.643 카사도르) */
+  marks?: Record<string, number>;
+  /** 쓴 체인에 능력이 준 블록이 있었다 (block·blockPre — C.643 센테야) */
+  gift?: boolean;
+  /** basicPre miss: 이 평타 빗나감 (C.643 실패형) */
+  miss?: boolean;
+  /** blockPre chainCut: 이 블록 체인 − (C.643 실패형) */
+  chainCut: number;
+  /** 이번 규칙 효과가 아무 일도 안 했다 — 발동 글자 없음 (convert, C.643) */
+  skipProc?: boolean;
 }
 
 /** 특수 평타 (C.514 석양홍) */
@@ -144,6 +158,12 @@ export interface EvoApi {
   chainCap(s: CombatState): number;
   /** 이 체인 수 블록 몸동작 길이(틱) — 몸동작이 없으면 0 (buff afterMotion, C.638) */
   motionTicks(s: CombatState, chain: number): number;
+  /** 능력 난수 0~1 (규칙 chance — C.643) */
+  rand(s: CombatState): number;
+  /** 펫이 같이 친 추가 피해 (펫 작은 이펙트·숫자, 모션 없음 — C.643 카사도르). 펫이 없으면 그냥 추가 피해 */
+  petStrike(s: CombatState, damage: number, text: string, element: string | null): void;
+  /** spawnMade 와 같고 gift 표시 (C.643 센테야) */
+  spawnGift(s: CombatState, element: string | null, family: string | null): boolean;
 }
 
 let API: EvoApi | null = null;
@@ -167,7 +187,7 @@ export function newEvoState(p: CombatParams): EvoState | undefined {
   const st: EvoState = {
     stacks: {}, buffs: {}, charges: {}, counters: [], clocks: [], streaks: [], timers: {}, procs: {},
     shieldAbsorbed: 0, extraBonus: 0, fromEvo: false, forceCrit: false, executes: 0, groups: {},
-    shields: [], forceNext: null, basicCritNow: 0, foeSlowAcc: 0,
+    shields: [], forceNext: null, basicCritNow: 0, foeSlowAcc: 0, restUntil: 0, relExt: 0,
   };
   for (const [name, def] of Object.entries(ev?.ability.stacks ?? {})) {
     const start = def.carry ? Math.max(0, ev?.carry?.[name] ?? 0) : 0;
@@ -194,7 +214,7 @@ export function evoNum(s: Pick<CombatState, 'params' | 'liberation'>, v: EvoNum 
 const isElite = (s: CombatState): boolean => s.enemy.def.class === 'elite' || !!s.boss;
 
 function emptyCtx(): EvoCtx {
-  return { chain: 0, consumed: 0, amount: 0, damage: 0, element: null, kind: null, crit: false, echo: false, mult: 0, flat: 0, critBonus: 0, critDmg: 0, noDamage: false, forceCrit: false, ignore: 0, chargeValues: {}, family: null, hardened: false, heavy: false, hitDamage: 0 };
+  return { chain: 0, consumed: 0, amount: 0, damage: 0, element: null, kind: null, crit: false, echo: false, mult: 0, flat: 0, critBonus: 0, critDmg: 0, noDamage: false, forceCrit: false, ignore: 0, chargeValues: {}, family: null, hardened: false, heavy: false, hitDamage: 0, chainCut: 0 };
 }
 
 function specialIdOf(b: Block | undefined): string | null {
@@ -218,6 +238,7 @@ function sourceValue(s: CombatState, name: string, ctx: EvoCtx): number {
     case 'chain': return ctx.chain;
     case 'consumed': return ctx.consumed;
     case 'amount': return ctx.amount;
+    case 'amountPct': return Math.max(0, (ctx.amount / Math.max(1e-6, s.player.maxHp)) * 100); // 사건 양 = 최대 체력 % (C.643 판타노 '맞은 피해 1%당')
     case 'damage': return ctx.damage;
     case 'bar': {
       const blocks = s.tray.filter((b) => !b.fixed);
@@ -239,9 +260,14 @@ function sourceValue(s: CombatState, name: string, ctx: EvoCtx): number {
     case 'blockLv': return evoBlockLvOf(s.params);
     case 'investMax': return Math.max(Math.min(1, Math.max(0, s.params.evo?.effort ?? 0)), evoBlockLvOf(s.params)); // C.638 각성형
     case 'shield': return Math.max(0, s.player.shield ?? 0); // C.641 이소 '남은 방어막 비례'(절대량)
+    case 'elemDmgMax': return Math.max(0, ...EVO_MAIN_ELEMENTS.map((id) => s.params.elementDamage?.[id] ?? 0)) / 100; // C.643 아르코이리스 (속성 피해 칸은 % — 비율로)
+    case 'mark': return ctx.marks?.[key!] ?? 0; // C.643 카사도르
   }
   return 0;
 }
+
+/** 속성 피해 '가장 높은 값' 출처가 보는 속성 (C.643 아르코이리스 주속성 순환 물·불·흙·뇌) */
+export const EVO_MAIN_ELEMENTS = ['water', 'fire', 'earth', 'thunder'] as const;
 
 /** 출처 blockLv (C.524 모양 손잡이, GDD 8-7): 그 진화체 속성 블록 투자율 0~1 = 특성 몫 × 무게 + 강화 몫 × (1 − 무게).
  *  특성 몫 = min(1, 그 속성 공격 블록 생성원 수 ÷ traits), 강화 몫 = min(1, (그 블록들의 가장 큰 위력 배율 − 1) ÷ (enhanceLevels × 강화 1단계 이득)).
@@ -271,6 +297,7 @@ function needsOk(s: CombatState, list: EvoNeed[] | undefined, ctx: EvoCtx): bool
     else if (n.buff) v = sourceValue(s, `buff:${n.buff}`, ctx);
     else if (n.charge) v = sourceValue(s, `charge:${n.charge}`, ctx);
     else if (n.special) v = s.tray.filter((b) => specialIdOf(b) === n.special).length;
+    else if (n.src) v = sourceValue(s, n.src, ctx); // C.643 칼마 '리스크 0일 때'
     if (v !== null) {
       if (n.none) {
         if (v > 0) return false;
@@ -283,6 +310,7 @@ function needsOk(s: CombatState, list: EvoNeed[] | undefined, ctx: EvoCtx): bool
     if (n.barFull !== undefined && (s.tray.length >= s.params.trayCapacity) !== n.barFull) return false;
     if (n.shield !== undefined && ((s.player.shield ?? 0) > 0) !== n.shield) return false;
     if (n.elite !== undefined && isElite(s) !== n.elite) return false;
+    if (n.pet !== undefined && !!s.params.petAttack !== n.pet) return false; // C.643 카사도르 '펫 필수'
     // 전투 시작 n초 안 (C.524 모양 손잡이 — 켜지는 상황)
     if (n.elapsedBelow !== undefined && !(s.tick * s.params.tickSeconds < evoNum(s, n.elapsedBelow))) return false;
   }
@@ -393,7 +421,7 @@ function runActions(s: CombatState, rule: EvoRule, ctx: EvoCtx): void {
         const n = Math.max(1, Math.round(v(a.value, 1)));
         for (let k = 0; k < n; k++) {
           if (a.block === 'draw') api().spawnDraw(s);
-          else if (a.block === 'make') api().spawnMade(s, a.element ?? null, a.family ?? null);
+          else if (a.block === 'make') (a.gift ? api().spawnGift : api().spawnMade)(s, a.element ?? null, a.family ?? null);
           else spawnSpecial(s, a.block!, !!a.force);
         }
         break;
@@ -402,7 +430,7 @@ function runActions(s: CombatState, rule: EvoRule, ctx: EvoCtx): void {
         const max = s.player.maxHp;
         const cur = s.player.shield ?? 0;
         if (cur <= 0) ev.shieldAbsorbed = 0;
-        s.player.shield = Math.min(Math.max(cur, max * v(a.cap)), cur + max * val());
+        s.player.shield = Math.min(Math.max(cur, max * v(a.cap)), cur + (a.of === 'damage' ? ctx.damage : max) * val()); // of damage (C.643 판타노 '평타 피해의 n%')
         // 시간 보호막 (C.515 무랄라·토르투가): 이번에 더한 양이 seconds 뒤 사라진다(남은 양 = shieldEnd 의 amount)
         const added = s.player.shield - cur;
         if (a.seconds !== undefined && added > 0) ev.shields.push({ left: added, until: s.tick + Math.max(1, api().ticksOf(s.params, v(a.seconds))) });
@@ -437,6 +465,7 @@ function runActions(s: CombatState, rule: EvoRule, ctx: EvoCtx): void {
         ctx.hitDamage = amount;
         if (amount <= 0) break;
         if (a.dot) api().dot(s, amount, a.poison ? POISON_DOT_ELEMENT : null); // 독 지속 피해(a.poison)면 독 속성으로 남긴다 (C.532)
+        else if (a.pet) api().petStrike(s, amount, rule.proc ?? '', a.element ?? null); // 펫이 같이 (C.643 카사도르)
         else api().strike(s, amount, rule.proc ?? '', a.element ?? null, basis === 'raw' || basis === 'last' || basis === 'foeMaxHp');
         break;
       }
@@ -456,7 +485,12 @@ function runActions(s: CombatState, rule: EvoRule, ctx: EvoCtx): void {
       }
       case 'heal': {
         const base = a.of === 'damage' ? ctx.damage : a.of === 'hit' ? ctx.hitDamage : s.player.maxHp;
-        const heal = Math.min(s.player.maxHp - s.player.hp, base * val());
+        let heal = Math.min(s.player.maxHp - s.player.hp, base * val());
+        // 흡혈 전투 상한 (C.643 추파카브라 '고정 혈 블록 회복' — 마스터AU 너프 ②): 혈 속성 흡혈과 같은 한 전투 합계 상한(최대 체력 × drainCapFraction) 안에서만
+        if (a.drain) {
+          heal = Math.min(heal, Math.max(0, s.player.maxHp * s.params.drainCapFraction - (s.player.drained ?? 0)));
+          if (heal > 0) s.player.drained = (s.player.drained ?? 0) + heal;
+        }
         if (heal > 0) {
           s.player.hp += heal;
           s.events.push({ kind: 'drain', target: 'player', heal });
@@ -466,7 +500,8 @@ function runActions(s: CombatState, rule: EvoRule, ctx: EvoCtx): void {
       case 'echo': {
         const b = ctx.block;
         if (!b || ctx.echo || b.kind !== 'skill') break;
-        api().place(s, { kind: b.kind, traitId: b.traitId, family: b.family ?? null, element: b.element ?? null, echo: true });
+        // 잔상은 체인이 안 되고 늘 1개 단독 (C.643 마스터AU 너프 ⑤ — 니에블라 '블록 치명 → 공짜 블록'이 체인으로 묶여 특성 없이도 보스 0.86, 토르멘타 낙뢰처럼)
+        api().place(s, { kind: b.kind, traitId: b.traitId, family: b.family ?? null, element: b.element ?? null, echo: true, solo: true });
         break;
       }
       case 'absorb': {
@@ -507,6 +542,32 @@ function runActions(s: CombatState, rule: EvoRule, ctx: EvoCtx): void {
       case 'basicShot':
         ctx.shot = { mult: val(), element: a.element ?? null, category: a.category ?? null, fx: a.fx ?? null, name: rule.proc ?? '' };
         break;
+      case 'risk': {
+        // 리스크 증감 (C.643 칼마): 0 아래로는 안 간다 — 전투가 끝나면 원정 게이지에 riskGained 로 넘어간다
+        const cur = Math.max(0, (s.params.riskStart ?? 0) + s.riskGained);
+        s.riskGained += Math.max(-cur, val());
+        break;
+      }
+      case 'miss': ctx.miss = true; break;
+      case 'chainCut': ctx.chainCut += Math.max(0, Math.round(val())); break;
+      case 'rest': {
+        const ticks = api().ticksOf(s.params, v(a.seconds));
+        if (ticks <= 0) break;
+        ev.restUntil = Math.max(ev.restUntil, s.tick + ticks);
+        s.events.push({ kind: 'evo-rest', seconds: v(a.seconds) });
+        break;
+      }
+      case 'releaseExtend': {
+        if (!evoReleasing(s)) { ctx.skipProc = true; break; }
+        const want = api().ticksOf(s.params, v(a.seconds) * perValue(s, a.secondsPer, ctx));
+        const cap = a.max !== undefined ? api().ticksOf(s.params, v(a.max)) : Infinity;
+        const add = Math.max(0, Math.min(want, cap - ev.relExt));
+        if (add <= 0) { ctx.skipProc = true; break; }
+        s.liberation.ticksLeft += add;
+        ev.relExt += add;
+        break;
+      }
+      case 'convert': if (!convertBlock(s, a.mark!, a.element!)) ctx.skipProc = true; break;
     }
   }
 }
@@ -528,6 +589,8 @@ function filtersOk(s: CombatState, r: EvoRule, ctx: EvoCtx): boolean {
     if (r.echo !== undefined && ctx.echo !== r.echo) return false;
     if (r.family && !(ctx.family && r.family.includes(ctx.family))) return false;
     if (r.hardened !== undefined && ctx.hardened !== r.hardened) return false;
+    if (r.mark && !((ctx.marks?.[r.mark] ?? 0) > 0)) return false; // C.643 카사도르
+    if (r.gift !== undefined && !!ctx.gift !== r.gift) return false; // C.643 센테야
     if (r.mix) {
       // 섞인 체인 구성 (C.638): 거르기에 적힌 속성 수가 정확히 같고, 적히지 않은 속성 블록은 없어야
       const have = ctx.mix ?? (ctx.element ? { [ctx.element]: ctx.chain } : {});
@@ -544,7 +607,26 @@ function filtersOk(s: CombatState, r: EvoRule, ctx: EvoCtx): boolean {
     }
   }
   if (r.heavy !== undefined && ctx.heavy !== r.heavy) return false;
-  return needsOk(s, r.need, ctx);
+  if (!needsOk(s, r.need, ctx)) return false;
+  // 확률 (C.643 실패형 '실수'): 다른 거르기를 다 넘은 뒤에만 굴린다
+  return r.chance === undefined || api().rand(s) < evoNum(s, r.chance);
+}
+
+/** 표식 바꾸기 (C.643 카사도르 펫): 바 맨 앞부터 element 속성 스킬 블록(표식·고정·특수·잔상 아님) 1개 → 표식 mark.
+ *  없고 바가 그 표식 블록뿐이면 맨 앞 안 강화된 표식 블록 1개를 강화. 바가 비었거나 할 게 없으면 false */
+function convertBlock(s: CombatState, mark: string, element: string): boolean {
+  const plain = (b: Block) => b.kind === 'skill' && !b.fixed && !b.mark && !b.echo && !specialIdOf(b) && (b.sealTicks ?? 0) <= 0;
+  const target = s.tray.find((b) => plain(b) && api().elementOf(s, b) === element);
+  if (target) {
+    target.mark = mark;
+    return true;
+  }
+  const loose = s.tray.filter((b) => !b.fixed);
+  if (loose.length === 0 || !loose.every((b) => b.mark === mark)) return false;
+  const up = loose.find((b) => !b.markPlus);
+  if (!up) return false;
+  up.markPlus = true;
+  return true;
 }
 
 /** on 트리거 규칙을 돌린다 */
@@ -580,7 +662,9 @@ function fire(s: CombatState, on: EvoTrigger, ctx: EvoCtx): void {
       }
       st.counters[i] = 0;
     }
+    ctx.skipProc = false;
     runActions(s, r, ctx);
+    if (ctx.skipProc) continue; // 아무 일도 안 함 (convert·releaseExtend — C.643)
     proc(s, r.proc, 0, !r.do.some((a) => a.act === 'hit'));
     // 발동 연출 (C.584): 화면이 이미 있는 도트 이펙트를 적 위에 한 번 — 엔진은 사건만
     if (r.fx && s.status === 'playing') s.events.push({ kind: 'evo-fx', sheet: r.fx.sheet, element: r.fx.element ?? null, shake: !!r.fx.shake });
@@ -619,7 +703,9 @@ export function evoTick(s: CombatState): void {
     }
     st.clocks[i] = 0;
     runActions(s, r, ctx);
+    if (ctx.skipProc) continue;
     proc(s, r.proc, 0, !r.do.some((a) => a.act === 'hit'));
+    if (r.fx && s.status === 'playing') s.events.push({ kind: 'evo-fx', sheet: r.fx.sheet, element: r.fx.element ?? null, shake: !!r.fx.shake });
   }
   for (const x of Object.values(st.stacks)) {
     if (!x.exp || x.exp.length === 0) continue;
@@ -746,7 +832,7 @@ export function evoBasicPost(s: CombatState, ctx: EvoCtx | null, damage: number)
 }
 
 /** 블록 쓰기 직전 (blockPre 규칙 → 이 블록 피해 +·평타 n회분·치명 +) */
-export function evoBlockPre(s: CombatState, info: { kind: EvoCtx['kind']; element: string | null; chain: number; block?: Block; echo?: boolean; special?: string; family?: string | null; hardened?: boolean; mix?: Record<string, number> }): EvoCtx | null {
+export function evoBlockPre(s: CombatState, info: { kind: EvoCtx['kind']; element: string | null; chain: number; block?: Block; echo?: boolean; special?: string; family?: string | null; hardened?: boolean; mix?: Record<string, number>; marks?: Record<string, number>; gift?: boolean }): EvoCtx | null {
   if (!s.params.evo || !s.evo) return null;
   const ctx = { ...emptyCtx(), ...info, echo: !!info.echo, family: info.family ?? null, hardened: !!info.hardened };
   fire(s, 'blockPre', ctx);
@@ -778,6 +864,7 @@ export function evoReleaseSecondsOf(p: CombatParams): number | null {
 }
 
 export function evoReleaseStart(s: CombatState): void {
+  if (s.evo) s.evo.relExt = 0;
   fire(s, 'releaseStart', emptyCtx());
 }
 
@@ -851,9 +938,9 @@ export function evoSpawnOriginal(s: CombatState, special: string): boolean {
 
 /** 출현표 손질 (C.515): exclude = 저절로 안 생기는 속성 · self = 자기 블록(속성·계열)과 그 확률 +p · forced = 다음 블록 강제 속성 ·
  *  drop = 오리지널 블록(고정 칸)으로 바뀌어 더 안 생기는 속성 — 그 몫은 다른 스킬 블록으로 옮긴다 (C.531) */
-export function evoSpawnRulesOf(s: CombatState): { exclude: readonly string[]; self: { element: string; family: string; bonus: number } | null; forced: string | null; drop: string | null } {
+export function evoSpawnRulesOf(s: CombatState): { exclude: readonly string[]; self: { element: string; family: string; bonus: number } | null; forced: string | null; drop: string | null; weight: Record<string, number> } {
   const ev = s.params.evo;
-  if (!ev || !s.evo) return { exclude: [], self: null, forced: null, drop: null };
+  if (!ev || !s.evo) return { exclude: [], self: null, forced: null, drop: null, weight: {} };
   const sb = ev.ability.selfBlock;
   const bonus = sb ? evoStat(s, 'selfSpawn') : 0;
   const element = sb ? (sb.element === 'self' ? s.params.playerElements[0] ?? null : sb.element) : null;
@@ -862,6 +949,7 @@ export function evoSpawnRulesOf(s: CombatState): { exclude: readonly string[]; s
     self: sb && element && bonus > 0 ? { element, family: sb.family, bonus } : null,
     forced: s.evo.forceNext && s.evo.forceNext.n > 0 ? s.evo.forceNext.element : null,
     drop: ev.ability.originalBlock?.mode === 'fixed' ? ev.ability.originalBlock.element : null,
+    weight: evoStatByElement(s, 'spawnWeight'), // 속성 블록 출현 가중 (C.643 아르코이리스 주속성 ×2)
   };
 }
 
@@ -883,6 +971,38 @@ export function evoChainMultOf(s: CombatState, chain: number): number | null {
 export function evoHpFloor(s: CombatState): number {
   const v = s.params.evo?.ability.releaseHpFloor;
   return v !== undefined && evoReleasing(s) ? evoNum(s, v) : 0;
+}
+
+/** 블록이 저절로 하나도 안 생김 (C.643 칼마 — 규칙 spawn 으로만) */
+export function evoNoSpawn(p: Pick<CombatParams, 'evo'>): boolean {
+  return p.evo?.ability.spawnRule === 'none';
+}
+
+/** 지금 쉬는 중 (rest — C.643 아라포 '지침'): 일반 공격·블록 사용 없음 */
+export function evoResting(s: Pick<CombatState, 'evo' | 'tick'>): boolean {
+  return !!s.evo && s.tick < s.evo.restUntil;
+}
+
+/** 최대 체력 배율 (passive maxHp, 조건·출처 없는 것만 — 전투 시작 때 한 번, C.643 아라포) */
+export function evoMaxHpMultOf(p: Pick<CombatParams, 'evo'>): number {
+  const ev = p.evo;
+  if (!ev) return 1;
+  let m = 1;
+  for (const x of ev.ability.passives ?? []) if (x.stat === 'maxHp' && !x.need && !x.per && !x.when) m += typeof x.value === 'number' ? x.value : ev.nums[x.value] ?? 0;
+  return Math.max(0.05, m);
+}
+
+/** 속성별 늘 붙는 효과 합 (elementDamage·spawnWeight — C.643 아르코이리스): element → 합 */
+export function evoStatByElement(s: CombatState, stat: 'elementDamage' | 'spawnWeight'): Record<string, number> {
+  const ev = s.params.evo;
+  const out: Record<string, number> = {};
+  if (!ev) return out;
+  const ctx = emptyCtx();
+  for (const p of ev.ability.passives ?? []) {
+    if (p.stat !== stat || !p.element || !whenOk(s, p.when) || !needsOk(s, p.need, ctx)) continue;
+    out[p.element] = (out[p.element] ?? 0) + passiveValue(s, p, ctx);
+  }
+  return out;
 }
 
 /** 허 블록 말고는 저절로 안 생김 */
@@ -910,7 +1030,7 @@ export function evoStat(s: CombatState, stat: EvoStat): number {
   let sum = 0;
   const ctx = emptyCtx();
   for (const p of ev.ability.passives ?? []) {
-    if (p.stat !== stat || !whenOk(s, p.when) || !needsOk(s, p.need, ctx)) continue;
+    if (p.stat !== stat || p.element || !whenOk(s, p.when) || !needsOk(s, p.need, ctx)) continue;
     sum += passiveValue(s, p, ctx);
   }
   return sum;

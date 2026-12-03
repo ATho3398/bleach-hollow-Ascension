@@ -17,7 +17,7 @@ export function absorbModeRule(mode: AbsorbMode): { ev: number; risk: number } {
   return AX.modes[mode];
 }
 
-export type RiskCause = 'void-block' | 'absorb' | 'late-lap' | 'release' | 'rest' | 'nest-action' | 'liberation' | 'synergy' | 'altar' | 'kit-release';
+export type RiskCause = 'void-block' | 'absorb' | 'late-lap' | 'release' | 'rest' | 'nest-action' | 'liberation' | 'synergy' | 'altar' | 'kit-release' | 'evo-ability';
 
 /** 엔진 공통 이벤트. 화면이 비워 가며(drainEvents) 연출한다 */
 export type EngineEvent =

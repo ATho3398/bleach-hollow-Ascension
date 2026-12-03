@@ -696,6 +696,8 @@ export function applyEvolutionToParams(params: Partial<CombatParams>, stat: Evol
   // 공허 블록 피해 (GDD 101장 3번): 히든 진화체(진화체 데이터 hidden) 몸이면 큰 피해, 아니면 기본 공격 1회분
   const CB = BALANCE.provisional.combat;
   params.voidPowerInAttacks = form?.hidden ? CB.voidPowerHiddenInAttacks : CB.voidPowerInAttacks;
+  // 폭주(리스크 돌파) 중 공허 위력 상한 (C.643 마스터AU 너프 ① — 4단계 히든 몸만 돌파가 이득이던 것): 4단계 이상 히든 진화체 몸만. 3단계 히든 통로는 그대로(사냥터 canyon 3단계 가드)
+  params.voidPowerFrenzyCap = form?.hidden && form.tier >= 4 ? CB.voidPowerFrenzyMax : null;
   params.voidStunSeconds = form?.hidden ? 0 : CB.voidStunSeconds; // 101장 추가 결정 2번: 히든 진화체는 경직 없음
   if (critChance > 0) {
     params.critChance = (params.critChance ?? BALANCE.provisional.combat.critChance) + critChance;
