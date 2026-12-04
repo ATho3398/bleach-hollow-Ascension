@@ -1,6 +1,6 @@
 // 측정 결과 → 칸별 실측 · 판정 · 추천 수치 (trait-sim-1204).
 // 실행: npx vite-node scripts/trait-sim/report.ts -- --in=A.json,B.json,... [--verify=V.json,...] --md=out.md --rec=recPool.json
-// 세기(실측) = 처리량 % + 버티기 % (초안의 '1 ≈ 평균 처리량 또는 버티기 +1%'):
+// 세기(실측) = 처리량 % + 버티기 % × SUR_W(0.5) (초안의 '1 ≈ 평균 처리량 또는 버티기 +1%'):
 //   처리량 = 특성 없음 처치 초 ÷ 특성 처치 초 − 1 (이긴 판 평균, 일반·강적·보스 평균 → 갓 4단계 몸·다 키운 몸 평균 → 호로·사신 평균)
 //   버티기 = 특성 없음 (초당 실제로 잃은 체력 − 특성 회복) ÷ 특성 쪽 − 1 (같은 평균) — 빨리 잡아서 덜 맞는 몫은 빼고, 방어막·흡혈·회복은 넣는다
 // 목표 = 실측 일반 기준 G(속성 일반 칸 조건 없는 일반 특성의 중앙값) × 초안 추정 세기 ÷ 9. 벗어나면 주 수치를 목표 ÷ 실측 배로(선형 추정) 추천 → --verify 로 재측정.
@@ -16,6 +16,8 @@ const rows = load(arg('in'));
 const verify = load(arg('verify'));
 const yeonta = arg('yeonta') ? JSON.parse(readFileSync(arg('yeonta')!, 'utf8')) as { factionId: string; inv: string; variant: string; star: number; r: { n: { w: number; g: number; secs: number }; e: { w: number; g: number; secs: number } } }[] : [];
 
+/** 버티기 무게 (마스터 판단): 측정 몸 승률이 이미 90%대라 버티기(EHP) 1%는 처리 1%보다 값이 낮다 — 질긴 몸(버티기 +8) ≈ 완력(처리 +5)의 강적·보스 승률·미로 클리어 변화가 비슷 → 0.5 */
+const SUR_W = 0.5;
 const sec = (a: A | undefined) => (a && a.w ? a.secs / a.w : NaN);
 const tps = (a: A | undefined) => (a && a.dur > 0 ? Math.max(1e-6, a.net) / a.dur : NaN);
 const mean = (xs: number[]) => { const v = xs.filter((x) => Number.isFinite(x)); return v.length ? v.reduce((p, c) => p + c, 0) / v.length : NaN; };
@@ -71,8 +73,8 @@ function aggregate(rs: Row[], base: Map<string, Row>): TraitAgg[] {
     for (const f of ['hollow', 'shinigami']) byFaction[f] = mean(combat.filter((x) => x.r.factionId === f).map((x) => x.s.thr + x.s.sur));
     const merge = (pick: (s: Side) => Record<string, number>) => { const o: Record<string, number> = {}; const ks = new Set(combat.flatMap((x) => Object.keys(pick(x.s)))); for (const k of ks) o[k] = mean(combat.map((x) => pick(x.s)[k] ?? NaN)); return o; };
     const thr = mean(['fresh', 'full'].map((i) => byInv[i]?.thr ?? NaN)); const sur = mean(['fresh', 'full'].map((i) => byInv[i]?.sur ?? NaN));
-    out.push({ cell: r0.cell, cellName: r0.cellName, id: r0.variant, name: r0.name, hidden: r0.hidden, hiddenCell: !!cellsMeta.get(r0.cell)?.hiddenCell, est: r0.est, cond: r0.cond, growth: r0.growth,
-      power: (Number.isFinite(thr) ? thr : 0) + (Number.isFinite(sur) ? sur : 0), thr, sur, byInv, byFaction,
+    out.push({ cell: r0.cell, cellName: r0.cellName, id: r0.variant, name: r0.name, hidden: r0.hidden, hiddenCell: !!cellsMeta.get(r0.cell.replace('+exec', ''))?.hiddenCell, est: r0.est, cond: r0.cond, growth: r0.growth,
+      power: (Number.isFinite(thr) ? thr : 0) + SUR_W * (Number.isFinite(sur) ? sur : 0), thr, sur, byInv, byFaction,
       winE: mean(combat.map((x) => x.s.winE)), winB: mean(combat.map((x) => x.s.winB)), maze: mean(combat.map((x) => x.s.maze)), mazeHp: mean(combat.map((x) => x.s.mazeHp)),
       procs: merge((s) => s.procs), on: merge((s) => s.on), groups: merge((s) => s.groups), stars: mean(sides.filter((x) => x.r.inv === 'fresh').map(() => 0)) === 0 ? (() => { const o: Record<string, number> = {}; for (const st of ['1', '2', '3', '4', '5']) o[st] = mean(sides.filter((x) => x.r.inv === 'fresh').map((x) => x.s.stars[st] ?? NaN)); return o; })() : {} });
   }
@@ -103,7 +105,7 @@ const pool = structuredClone(POOL4) as unknown as { cells: { id: string; traits:
 const recs: { cell: string; id: string; name: string; from: string; to: string; k: number; reason: string }[] = [];
 const broken: { cell: string; id: string; name: string; why: string }[] = [];
 for (const a of aggs) {
-  if (a.growth || !a.est) continue;
+  if (a.growth || !a.est || a.cell.endsWith('+exec')) continue; // 소멸선 있는 몸 비교는 보고만
   const tgt = targetOf(a);
   if (Math.abs(a.power - tgt) <= BAND) continue;
   const def = pool.cells.find((c) => c.id === a.cell)!.traits.find((t) => t.id === a.id)!;
@@ -126,7 +128,7 @@ if (arg('rec')) writeFileSync(arg('rec')!, JSON.stringify(pool, null, 2));
 const L: string[] = [];
 const pr = (o: Record<string, number>, max = 4) => Object.entries(o).filter(([, v]) => Number.isFinite(v) && v > 0.05).sort((x, y) => y[1] - x[1]).slice(0, max).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(' · ');
 const GROUP_KO: Record<string, string> = { 'n:fast': '빠른 적', 'n:slow': '느린 적(한 방)', 'e:heavy': '강공격 강적', 'e:stance': '자세 강적', 'n:physical': '물리 적', 'n:special': '특수 적', 'e:physical': '물리 강적', 'e:special': '특수 강적' };
-L.push(`실측 일반 기준 G = **${G.toFixed(1)}** (속성 일반 칸 · 조건 없는 일반 특성(추정 9) 실측 중앙값). 목표 = G × 추정 ÷ 9 (조건부 13 → ${(G * 13 / 9).toFixed(1)} · 히든 12 → ${(G * 12 / 9).toFixed(1)} · 히든 칸 기본 10 → ${(G * 10 / 9).toFixed(1)} · 히든 칸 히든 14 → ${(G * 14 / 9).toFixed(1)}), 허용 ±${BAND}.`);
+L.push(`세기(실측) = 처리량 % + 버티기 % × ${SUR_W}. 실측 일반 기준 G = **${G.toFixed(1)}** (속성 일반 칸 · 조건 없는 일반 특성(추정 9) 실측 중앙값). 목표 = G × 추정 ÷ 9 (조건부 13 → ${(G * 13 / 9).toFixed(1)} · 히든 12 → ${(G * 12 / 9).toFixed(1)} · 히든 칸 기본 10 → ${(G * 10 / 9).toFixed(1)} · 히든 칸 히든 14 → ${(G * 14 / 9).toFixed(1)}), 허용 ±${BAND}.`);
 L.push('');
 const cellIds = [...new Set(aggs.map((a) => a.cell))];
 for (const c of cellIds) {

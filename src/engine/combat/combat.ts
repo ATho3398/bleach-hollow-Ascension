@@ -12,7 +12,7 @@ import type { FinisherKind } from '../runLog';
 import { createRng, nextFloat, nextInt, type Rng } from '../rng';
 import { newPrdCounters, prdRoll, type PrdCounters } from './prd';
 import { chainGroup, inTray, type Block, type Tray } from './tray';
-import { newT4State, t4AfterFoeHp, t4BasicPost, t4BasicPre, t4BlockCtx, t4BlockPost, t4BlockPre, t4CritDmgNow, t4CritPerChance, t4DealtMult, t4DoubleHit, t4EnemySwing, t4FoeDamageMult, t4FoeIntervalMult, t4FoeStunned, t4Hurt, t4Incoming, t4Interval, t4PetHit, t4Revive, t4ShieldExpire, t4SpawnMult, t4Start, t4Tick, type T4State, type Trait4Params } from './trait4';
+import { newT4State, t4AbsorbShield, t4AfterFoeHp, t4BasicPost, t4BasicPre, t4BlockCtx, t4BlockPost, t4BlockPre, t4CritDmgNow, t4CritPerChance, t4DealtMult, t4DoubleHit, t4EnemySwing, t4FoeDamageMult, t4FoeIntervalMult, t4FoeStunned, t4Hurt, t4Incoming, t4Interval, t4PetHit, t4Revive, t4ShieldExpire, t4SpawnMult, t4Start, t4Tick, type T4State, type Trait4Params } from './trait4';
 import {
   EVO_TRAIT_PREFIX, EXECUTE_TEXT, evoBasicPost, evoChainCapOf, evoChainMultOf, evoChainTierOf, evoGroupHardened, evoBasicPre, evoBlockPost, evoBlockPre, evoDamageAdjust, evoHpFloor, evoOnShield, evoOnSpawn, evoReleaseEnd, evoReleaseSecondsOf, evoReleaseStart,
   evoSpecialOf, evoStart, evoStat, evoTick, evoVoidOnly, newEvoState, registerEvoApi, useEvoSpecial, type EvoParams, type EvoState,
@@ -2595,6 +2595,7 @@ function takeDamage(s: CombatState, amount: number, heavy = false): void {
     // 해방 게이지 (95장 B2): 받은 피해(보호막에 막힌 몫 포함) ÷ 내 최대 체력
     if (s.player.maxHp > 0) addGauge(s, (amount / s.player.maxHp) * s.params.liberationGaugePerTaken);
   }
+  if (s.t4) amount = t4AbsorbShield(s, amount);
   if (s.player.shield && s.player.shield > 0) {
     const absorbed = Math.min(s.player.shield, amount);
     s.player.shield -= absorbed;

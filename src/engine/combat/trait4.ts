@@ -393,12 +393,6 @@ export function t4Incoming(s: CombatState, amount: number): number {
   const t = s.t4; const p = s.params;
   if (!t || amount <= 0) return amount;
   if (t.nullifyReady) { t.nullifyReady = false; procT4(t, 'hurtAccumNullify'); return 0; }
-  // 특성 방어막 (먼저 끝나는 조각부터)
-  if (t.shields.length) {
-    t.shields.sort((a, b) => a.until - b.until);
-    for (const x of t.shields) { if (amount <= 0) break; if (x.until <= s.tick) continue; const a = Math.min(x.left, amount); x.left -= a; amount -= a; }
-    if (amount <= 0) return 0;
-  }
   for (const f of fxOf(p, 'hurtHalve')) {
     const r = prdRoll(t.prdHalve, f.chance, () => nextFloat(t.rng));
     t.prdHalve = r.fails;
@@ -409,6 +403,15 @@ export function t4Incoming(s: CombatState, amount: number): number {
     const lim = s.player.maxHp * f.above;
     if (amount > lim) { amount = lim + (amount - lim) * (1 - f.cut); procT4(t, f.kind); }
   }
+  return amount;
+}
+
+/** 특성 방어막이 막는다 (엔진 보호막 바로 앞 — 해방 게이지는 막힌 몫도 센다, 엔진 보호막과 같은 규칙). 돌려주는 값 = 남은 피해 */
+export function t4AbsorbShield(s: CombatState, amount: number): number {
+  const t = s.t4;
+  if (!t || amount <= 0 || t.shields.length === 0) return amount;
+  t.shields.sort((a, b) => a.until - b.until);
+  for (const x of t.shields) { if (amount <= 0) break; if (x.until <= s.tick) continue; const a = Math.min(x.left, amount); x.left -= a; amount -= a; }
   return amount;
 }
 
