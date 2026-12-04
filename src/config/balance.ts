@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 212; // C.643 (GDD 8-7·7-8 v6.370 진화체 능력 3차 ③ 호로 8종·실패형 2종 + 센 몸 너프, provisional): evoUniques forms 에 호로 아르코이리스·아르바·아유노·칼마·카사도르·프레네시·판타노·센테야·실패형 둔도(사신)·아라포(호로) 수치 · combat.voidPowerFrenzyMax 4(폭주 중 공허 블록 위력 상한 — 히든 8 → 4) · 무랄라 endMult 4.5 → 2.4 · 정심 calmEvery 2 → 1·calmSeconds 12 → 8 · evoProfile 에스카라바호 timedHiMin 0.02 → 0.01(물리 중앙값 상승 — 기준만). 그 밖 수치 그대로
+export const BALANCE_VERSION = 213; // C.644 (GDD 6-17 v6.371 첫 갈림길 = 출발 뒤 1칸 이상, 사용자 2026-12-04 "무조건 1칸 걸은 후로 나오게 해"): provisional.maze.forkFrom 1 신설(출발 칸은 갈림길이 아니다 — 곁길 시작 칸에서 뺌 · 미로 검사). 같은 시드도 미로 모양이 바뀐다. 전투 수치 그대로
+// 이전: BALANCE_VERSION = 212; // C.643 (GDD 8-7·7-8 v6.370 진화체 능력 3차 ③ 호로 8종·실패형 2종 + 센 몸 너프, provisional): evoUniques forms 에 호로 아르코이리스·아르바·아유노·칼마·카사도르·프레네시·판타노·센테야·실패형 둔도(사신)·아라포(호로) 수치 · combat.voidPowerFrenzyMax 4(폭주 중 공허 블록 위력 상한 — 히든 8 → 4) · 무랄라 endMult 4.5 → 2.4 · 정심 calmEvery 2 → 1·calmSeconds 12 → 8 · evoProfile 에스카라바호 timedHiMin 0.02 → 0.01(물리 중앙값 상승 — 기준만). 그 밖 수치 그대로
 // 이전: BALANCE_VERSION = 211; // C.642 (GDD 6-8 v6.369 ★5 '다 키운 몸' 기준 = 노력치 실제 상한 3200 + 블록 강화 최대, 마스터AU — provisional): peakRefStat 164.9 → 554.6(evCaps 총 상한) · difficulty.peak 일반 체력 ×1.45 → ×1.05·공격 ×0.8 → ×0.2 · 강적 ×1.45 → ×1.1·×0.85 → ×0.2
 // 이전: BALANCE_VERSION = 210; // C.641 (GDD 8-7 v6.368 진화체 능력 3차 ② 사신 8종, provisional): evoUniques forms 에 사신 운중뢰(t4:thunder:special)·칠보단혼사(t4:poison:special)·이소(h4:fusion:water+earth)·벽력화륜(h4:fusion:fire+thunder, 섞인 체인 −30%·블록 생성 −30%)·한매(h4:restraint)·환혼(h4:awakened)·정심(h4:stable, 명경 = 해방 고유 효과 값)·만화경(h4:complete) 수치. 그 밖 수치 그대로
 // 이전: BALANCE_VERSION = 209; // C.640 (GDD 6-8 v6.367 일반 모험 맨 위 ★5 '다 키운 몸', 사용자 2026-12-03 "다키운거 기준으로도 이제 평소 전투만큼 걸리는 맵 구현해." — provisional): difficulty.peak 신설(일반·보스 체력 ×1.45·공격 ×0.8 · 강적 ×1.45·×0.85 · 가드 처치 초 비 0.75~1.25·승률 하한 90/60/50%) · hpCarry.enemyAttackMult ★5 1.65(옛 5단계 시절 값) → 1.55(★4 와 같음)
@@ -1132,6 +1133,8 @@ export const BALANCE = {
       contentChance: 0.35,
       weights: { battle: 62, event: 12, elite: 8, rest: 14, treasure: 4 } as Readonly<Record<'battle' | 'elite' | 'event' | 'rest' | 'treasure', number>>,
       eliteRestFrom: 4,
+      /** 첫 갈림길 = 출발에서 이 걸음 수 이상인 칸부터 (GDD 6-17 v6.371 — 사용자 2026-12-04 확정 '무조건 1칸 걸은 후', provisional 아님) */
+      forkFrom: 1,
       branchesPerCell: 0.12,
       branchMaxLen: 7,
       goalBias: 0.2,

@@ -50,6 +50,8 @@ export interface MazeRules {
   weights: Readonly<Record<MazeContent, number>>;
   /** 강적·휴식은 출발에서 이 걸음 수 이상인 칸부터 */
   eliteRestFrom: number;
+  /** 첫 갈림길 = 출발에서 이 걸음 수 이상인 칸부터 (GDD 6-17 v6.371, 사용자 2026-12-04 "모험 시작하자마자 갈림길 나오는거 하지마. 무조건 1칸 걸은 후로 나오게 해." — 1 = 출발 칸은 갈림길이 아니다) */
+  forkFrom: number;
   /** 곁길 시도 수 = 칸 수 × 이 값 (반올림, 최소 0) */
   branchesPerCell: number;
   /** 곁길 하나의 최대 빈 칸 수 */
@@ -84,6 +86,7 @@ export function mazeRules(over: Partial<MazeRules> = {}): MazeRules {
     contentChance: M.contentChance,
     weights: M.weights,
     eliteRestFrom: M.eliteRestFrom,
+    forkFrom: M.forkFrom,
     branchesPerCell: M.branchesPerCell,
     branchMaxLen: M.branchMaxLen,
     goalBias: M.goalBias,
@@ -213,7 +216,8 @@ function tryGenerate(seed: number, spec: MazeSpec, rules: MazeRules): Omit<Maze,
   // 곁길: 길 위 한 칸 A 에서 빈 칸을 지나 더 앞쪽 칸 B 로 합쳐진다 (A < B, 체크포인트를 건너뛰지 않게)
   const tries = Math.max(0, Math.round(w * h * rules.branchesPerCell));
   for (let t = 0; t < tries; t++) {
-    const ids = Object.keys(cells).filter((id) => id !== goalId);
+    // 곁길 시작 칸 = 출발에서 forkFrom 걸음 이상인 칸만 (큰 길 순서 — 곁길 칸은 시작 칸보다 늘 뒤라 같이 지켜진다): 출발하자마자 갈림길 없음 (C.644)
+    const ids = Object.keys(cells).filter((id) => id !== goalId && ord.get(id)! >= rules.forkFrom);
     const aId = ids[nextInt(rng, ids.length)]!;
     const a = cells[aId]!;
     const oa = ord.get(aId)!;
@@ -438,6 +442,8 @@ export function mazeErrors(m: Maze, rules: MazeRules = mazeRules()): string[] {
   if (!mazeTopo(m)) errs.push('되돌아가는 고리가 있음(순환)');
   const reach = stepsFromStart(m.cells, m.start);
   for (const id of ids) if (!reach.has(id)) errs.push(`출발에서 못 닿는 칸 ${id}`);
+  // 첫 갈림길 (GDD 6-17 v6.371): 출발에서 forkFrom 걸음 안쪽 칸은 갈림길이 아니다
+  for (const c of Object.values(m.cells)) if (c.next.length >= 2 && (reach.get(c.id) ?? 0) < rules.forkFrom) errs.push(`출발 ${reach.get(c.id)}걸음 칸이 갈림길 ${c.id}`);
   if (errs.length) return errs;
   for (const [kind, need] of Object.entries(rules.minPerPath) as [MazeContent, number][]) {
     if (mazeKindRange(m, kind).min < need) errs.push(`어느 길에 ${kind} < ${need}`);

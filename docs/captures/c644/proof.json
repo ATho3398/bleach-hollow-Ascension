@@ -1,0 +1,97 @@
+{
+  "shots": [
+    "01-maze-first-junction.png",
+    "02-chest-pass-pc.png",
+    "03-chest-pass-phone.png",
+    "04-tutorial-kill-slow-end.png"
+  ],
+  "errors": [],
+  "checks": {
+    "maze": {
+      "seed": 3,
+      "cardsAtStart": 0,
+      "steps": 1,
+      "at": "14,4",
+      "cards": 2,
+      "phase": "moving"
+    },
+    "mazeSheet": {
+      "steps": "1걸음 · 기척으로 길을 고른다",
+      "cards": 2
+    },
+    "02-chest-pass-pc": {
+      "info": {
+        "at": "3,1",
+        "cards": 2
+      },
+      "over": {
+        "cx": 505,
+        "wl": 443,
+        "wr": 633,
+        "overlap": true
+      },
+      "top": {
+        "stack": [
+          "bha-walker__body",
+          "bha-walker",
+          "bha-walk",
+          "bha-exp__scene",
+          "bha-app",
+          "bha-lcd__view"
+        ],
+        "laneZ": "0",
+        "walkerZ": "auto"
+      }
+    },
+    "03-chest-pass-phone": {
+      "info": {
+        "at": "3,1",
+        "cards": 2
+      },
+      "over": {
+        "cx": 483,
+        "wl": 418,
+        "wr": 597,
+        "overlap": true
+      },
+      "top": {
+        "stack": [
+          "bha-walker__body",
+          "bha-walker",
+          "bha-walk",
+          "bha-exp__scene",
+          "bha-app",
+          "bha-lcd__view"
+        ],
+        "laneZ": "0",
+        "walkerZ": "auto"
+      }
+    },
+    "tutorial": {
+      "won": true,
+      "blockAt": 19979,
+      "basicSwingMs": [
+        9462,
+        10462,
+        11462,
+        12465,
+        14429,
+        15412,
+        16412,
+        17413,
+        18412,
+        21112,
+        22095,
+        23095,
+        24662,
+        25661,
+        26662
+      ],
+      "minGapMs": 983,
+      "afterBlock": [
+        1133,
+        2116
+      ]
+    }
+  }
+}

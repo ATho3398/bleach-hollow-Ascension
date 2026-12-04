@@ -1123,6 +1123,8 @@ export interface CombatScript {
   /** 마무리 체인 (GDD 146장): holdHit 동안 준 피해는 바로 들어가지 않고 held 에 맡겨 둔다 → 연출이 닿는 순간 scriptLandHit 이 넣는다 */
   holdHit?: boolean;
   held?: { amount: number; finisher: Finisher } | null;
+  /** 블록 몸동작이 끝나는 틱 (C.644 — 각본 전투는 몸동작 줄 밖이라 이 틱 전까지 평타 타이머가 멈춘다, GDD 7-2 '모션 중엔 평타 없음') */
+  motionUntil?: number;
   /** ④·⑧ 각본 블록의 계열 id (GDD 13절 v6.243, C.562 — 종족 설정 tutorial.blockFamily 를 만들 때 넣는다). 없으면 출현표 기본 블록 계열 */
   blockFamily?: string;
 }
@@ -2120,7 +2122,14 @@ function startBlockMotion(s: CombatState, item: { id: number; key: string | null
 /** 블록을 썼다: 몸동작 줄에 세운다 (GDD 7-2 절충안). 줄이 비었으면 바로 시작, 아니면 기다리고 — 재생 중인 모션은 남은 부분을 최대 배속으로. 각본 전투·motion 없는 params 는 안 함 */
 function queueBlockMotion(s: CombatState, key: string | null, chain: number): number | null {
   const fm = s.params.motion?.fastMax;
-  if (s.script || fm === undefined) return null;
+  if (fm === undefined) return null;
+  if (s.script) {
+    // 각본(튜토리얼) 전투 (C.644, 사용자 2026-12-04 "모션중에 공격대기를 하지 말라니까? 걍 그동안 딜로스로 처리하랬잖아"): 몸동작 줄은 쓰지 않지만(화면이 블록 몸동작을 바로 재생)
+    // 그 몸동작 길이 동안은 평타 타이머가 멈춘다 — 옛: 각본은 줄 밖이라 모션 중에도 평타가 쌓였다가 모션이 끝나자마자 몰아서 나왔다 (GDD 7-2 '모션 중엔 평타 없음')
+    const spec = blockMotionOf(s.params, key, chain);
+    if (spec) s.script.motionUntil = Math.max(s.script.motionUntil ?? 0, s.tick + inputTickLead + Math.max(1, Math.ceil(spec.total / s.params.tickSeconds - 1e-6)));
+    return null;
+  }
   if (!blockMotionOf(s.params, key, chain)) return null; // 몸동작 없는 몸(그림 한 장 — 길이 0): 줄에 안 섬 (GDD 7절 v6.106)
   const m = (s.motion ??= { cur: null, queue: [], seq: 0 });
   const now = s.tick + inputTickLead;
@@ -2177,7 +2186,8 @@ function useGroupOf(s: CombatState, cell: number): number[] {
 }
 
 /** 블록 몸동작이 재생 중이거나 기다리는가 (GDD 7-2 '모션 중엔 평타 없음' — 모션 시간만, 이펙트 무관). 줄 선 블록(useQueue)도 기다리는 것 (C.603) */
-export function blockMotionBusy(s: Pick<CombatState, 'motion'> & Partial<Pick<CombatState, 'useQueue'>>): boolean {
+export function blockMotionBusy(s: Pick<CombatState, 'motion'> & Partial<Pick<CombatState, 'useQueue' | 'script' | 'tick'>>): boolean {
+  if (s.script?.motionUntil !== undefined && (s.tick ?? 0) < s.script.motionUntil) return true; // 각본 전투의 블록 몸동작 (C.644)
   return (!!s.motion && (!!s.motion.cur || s.motion.queue.length > 0)) || (s.useQueue?.length ?? 0) > 0;
 }
 
