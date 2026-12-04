@@ -1480,7 +1480,7 @@ if (want('laps')) {
 //    봇 카드 고르기(기척 힌트만 봄 — botBranchPick) · 자동(갈림길 무작위)으로 끝까지 — 클리어·패배·귀환(휴식 칸·체크포인트, 체력 < 50%) 비율,
 //    한 판 시간(걷기 + 전투), 분당 얻은 골드·먹이·붕옥 재료(일반 승리 × 일반 확률 + 강적 승리 × 강적 개수). 비교 = 같은 몸의 바퀴 원정(4바퀴 귀환 계획, 사람형 봇) —
 //    바퀴 1개 시간 = 걸린 시간 ÷ 간 바퀴(끝 바퀴는 칸 비율만큼). 가드(provisional — 사용자 v6.312 '한 판 = 모험 3~4바퀴 도는 시간'):
-//    ① 모든 판이 끝남 · 밟은 칸이 이어진 길 ② 봇 고르기 클리어한 판 시간 = 바퀴 n개, 단계 평균 2.8~4.5 ③ 분당 얻은 골드·붕옥 재료 = 바퀴 원정의 0.6~1.6배
+//    ① 모든 판이 끝남 · 밟은 칸이 이어진 길 ② 봇 고르기 클리어한 판 시간 = 바퀴 n개, 단계 평균 2.8~4.5 ③ 분당 얻은 골드 = 바퀴 원정의 0.6~1.75배(C.644 — 옛 1.6)·붕옥 재료 0.6~1.6배
 //    ④ 봇 고르기 패배율 ≤ 같은 몸 바퀴 원정 패배율 + 20%p · 클리어 ≤ 97% (C.597 의 절대 클리어 35~95% 대신 — 2단계 몸은 ★2 바퀴 원정에서도 66% 패배라 미로만의 문제가 아님:
 //    죽는 칸은 대부분 중간 일반 전투, 보스 아님 — C.609 측정).
 //    이렇게 이해했다: '분당'은 얻은 양(패배로 잃기 전) — 패배 확률이 두 방식에서 달라(미로는 휴식·보스 앞까지 이어 가고 바퀴는 바퀴마다 귀환 판단) 지킨 양으로 재면
@@ -1553,7 +1553,9 @@ if (want('branch')) {
       lapsEqs.push(lapsEq);
       const gRatio = gMin / Math.max(1e-9, perMin(laps.gold, laps.secs));
       const mRatio = mMin / Math.max(1e-9, perMin(laps.mats, laps.secs));
-      if (gRatio < 0.6 || gRatio > 1.6) failures.push(`미로: ${tier + 1}단계 ★${star} 분당 얻은 골드 바퀴 원정의 ${gRatio.toFixed(2)}배 — 0.6~1.6 밖 (maze.bossGoldScale·weights.treasure)`);
+      // 골드 상한 1.6 → 1.75 (C.644): 첫 갈림길 규칙(forkFrom 1)으로 지도 모양이 바뀌어 1단계 ★1 이 1.58 → 1.66배(10판 측정). 차이 = 지도마다 있는 강적 골드
+      //   (★1 바퀴 원정은 강적 0) — 보물·보스·갈림길 골드를 0 까지 내려도 1.65~1.69 로 거의 안 움직여 기준을 올림. 2·3단계는 1.2~1.3배 그대로
+      if (gRatio < 0.6 || gRatio > 1.75) failures.push(`미로: ${tier + 1}단계 ★${star} 분당 얻은 골드 바퀴 원정의 ${gRatio.toFixed(2)}배 — 0.6~1.75 밖 (maze.bossGoldScale·weights.treasure)`);
       if (mRatio < 0.6 || mRatio > 1.6) failures.push(`미로: ${tier + 1}단계 ★${star} 분당 얻은 붕옥 재료 바퀴 원정의 ${mRatio.toFixed(2)}배 — 0.6~1.6 밖`);
       if (r.lost / r.runs > laps.lost / laps.runs + 0.2) failures.push(`미로: ${tier + 1}단계 권장 ★${star} 봇 고르기 패배 ${pc(r.lost, r.runs).trim()} > 바퀴 원정 ${pc(laps.lost, laps.runs).trim()} + 20%p (maze.restHeal·weights.rest·bossScale)`);
       if (r.clear / r.runs > 0.97) failures.push(`미로: ${tier + 1}단계 권장 ★${star} 봇 고르기 클리어 ${pc(r.clear, r.runs).trim()} > 97% (너무 쉬움)`);
