@@ -1,0 +1,141 @@
+{
+  "_note": "4단계 특성 풀 시뮬레이션용 (trait-sim-1204, provisional — 초안 docs/drafts/trait-final-1204.md 을 효과 종류로 옮김, 게임에 아직 안 들어감). est = 초안 괄호 추정 세기, growth = 육성 특성(전투 효과 없음 — 봇은 능력치 환산으로 따로)",
+  "cells": [
+    { "id": "normal-physical", "name": "노멀 물리", "formId": "t4:normal:physical", "traits": [
+      { "id": "wanryeok", "name": "완력", "est": 9, "fx": [{ "kind": "stat", "stat": "atk", "pct": 0.12 }] },
+      { "id": "jilgin", "name": "질긴 몸", "est": 9, "fx": [{ "kind": "hurtHalve", "chance": 0.18 }] },
+      { "id": "gihap", "name": "기합", "est": 9, "fx": [{ "kind": "firstBasics", "n": 4, "bonus": 1.0 }] },
+      { "id": "danjjak", "name": "단짝", "est": 14, "cond": "교감 70↑", "fx": [{ "kind": "basicByFoeHp", "max": 0.4, "need": "bond" }] },
+      { "id": "kangta", "name": "강타", "hidden": true, "est": 12, "fx": [{ "kind": "nthBasic", "every": 5, "bonus": 0.85 }] }
+    ] },
+    { "id": "normal-special", "name": "노멀 특수", "formId": "t4:normal:special", "traits": [
+      { "id": "yeongap", "name": "영압", "est": 9, "fx": [{ "kind": "stat", "stat": "int", "pct": 0.12 }] },
+      { "id": "yeonsok", "name": "연속 시전", "est": 9, "fx": [{ "kind": "blockQuickFollow", "window": 1, "bonus": 0.22 }] },
+      { "id": "jipjung", "name": "집중", "est": 13, "cond": "컨디션 80↑", "fx": [{ "kind": "chain3Buff", "target": "block", "bonus": 0.22, "secs": 3, "need": "condition" }] },
+      { "id": "eungjip", "name": "응집", "hidden": true, "est": 12, "fx": [{ "kind": "chain3NextBlocks", "n": 2, "bonus": 0.25 }] }
+    ] },
+    { "id": "normal-mixed", "name": "노멀 혼합 ★", "formId": "t4:normal:mixed", "growth": true, "traits": [
+      { "id": "seongjang", "name": "성장", "growth": "evAbsorb8" },
+      { "id": "naengjeong", "name": "냉정", "growth": "risk" },
+      { "id": "suseup", "name": "수습", "growth": "winHeal" },
+      { "id": "daeseongjang", "name": "대성장", "hidden": true, "growth": "ev20" }
+    ] },
+    { "id": "water-physical", "name": "물 물리", "formId": "t4:water:physical", "traits": [
+      { "id": "geupso-norigi", "name": "급소 노리기", "est": 9, "fx": [{ "kind": "critUp", "basic": 0.3 }] },
+      { "id": "mulgil", "name": "물길", "est": 9, "fx": [{ "kind": "critHaste", "secs": 0.15 }] },
+      { "id": "yeongnyu", "name": "역류", "est": 9, "fx": [{ "kind": "hurtCritBuff", "crit": 0.3, "secs": 2 }] },
+      { "id": "manjeon", "name": "만전", "est": 13, "cond": "체력 80%↑", "fx": [{ "kind": "critDmgHpAbove", "above": 0.8, "bonus": 0.55 }] },
+      { "id": "geupso", "name": "급소", "hidden": true, "est": 12, "fx": [{ "kind": "critDmgPerCrit", "per": 1.3 }] }
+    ] },
+    { "id": "water-special", "name": "물 특수", "formId": "t4:water:special", "traits": [
+      { "id": "milmul", "name": "밀물", "est": 9, "fx": [{ "kind": "blockCritPerTray", "per": 0.08, "max": 5 }] },
+      { "id": "soyongdori", "name": "소용돌이", "est": 9, "fx": [{ "kind": "blockCritNextBlock", "bonus": 0.32 }] },
+      { "id": "janmulgyeol", "name": "잔물결", "est": 9, "fx": [{ "kind": "critDmg", "block": 0.4 }] },
+      { "id": "pamun", "name": "파문", "hidden": true, "est": 12, "fx": [{ "kind": "blockCritDmgPerChain", "per": 0.25 }] }
+    ] },
+    { "id": "water-mixed", "name": "물 혼합", "formId": "t4:water:mixed", "traits": [
+      { "id": "ilgyeok", "name": "일격", "est": 9, "fx": [{ "kind": "critDmg", "basic": 0.28, "block": 0.28 }] },
+      { "id": "muljulgi", "name": "물줄기", "est": 9, "fx": [{ "kind": "basicThenBlockCrit", "window": 1, "crit": 0.6 }] },
+      { "id": "sinroe", "name": "신뢰", "est": 13, "cond": "교감 70↑", "fx": [{ "kind": "critChainBuff", "secs": 1, "crit": 0.45, "need": "bond" }] },
+      { "id": "ssangmulgyeol", "name": "쌍물결", "hidden": true, "est": 12, "fx": [{ "kind": "crossCrit", "bonus": 0.22 }] }
+    ] },
+    { "id": "fire-physical", "name": "불 물리", "formId": "t4:fire:physical", "traits": [
+      { "id": "gise-fp", "name": "쌓은 기세", "est": 11, "fx": [{ "kind": "stackDealt", "per": 0.04, "max": 0.12 }] },
+      { "id": "jagyeol", "name": "작열", "est": 9, "fx": [{ "kind": "trueExtra", "basic": 0.1 }] },
+      { "id": "gyeogang", "name": "격앙", "est": 9, "fx": [{ "kind": "hurtNextBasic", "bonus": 0.45 }] },
+      { "id": "tuji", "name": "투지", "est": 13, "cond": "리스크 60↑", "fx": [{ "kind": "basicStackStat", "per": 0.02, "max": 10, "cond": "risk60" }] },
+      { "id": "pongnyeol", "name": "폭렬", "hidden": true, "est": 12, "fx": [{ "kind": "nthBasic", "every": 9, "bonus": 1.5 }] }
+    ] },
+    { "id": "fire-special", "name": "불 특수", "formId": "t4:fire:special", "traits": [
+      { "id": "gise-fs", "name": "쌓은 기세", "est": 11, "fx": [{ "kind": "stackDealt", "per": 0.04, "max": 0.12 }] },
+      { "id": "yeolpa", "name": "열파", "est": 9, "fx": [{ "kind": "nthBlock", "every": 4, "bonus": 0.5 }] },
+      { "id": "bulkkot-haebang", "name": "불꽃 해방", "est": 13, "cond": "해방 중", "fx": [{ "kind": "trueExtra", "block": 0.15, "cond": "liberation" }] },
+      { "id": "yeonhwan", "name": "연환", "hidden": true, "est": 12, "fx": [{ "kind": "blockRamp", "per": 0.06, "max": 0.3, "decay": 3 }] }
+    ] },
+    { "id": "fire-mixed", "name": "불 혼합", "formId": "t4:fire:mixed", "traits": [
+      { "id": "gise-fm", "name": "쌓은 기세", "est": 11, "fx": [{ "kind": "stackDealt", "per": 0.04, "max": 0.12 }] },
+      { "id": "yeolgi", "name": "열기", "est": 9, "fx": [{ "kind": "timeRamp", "per": 0.015, "every": 2, "max": 0.15 }] },
+      { "id": "dalaoreum", "name": "달아오름", "est": 13, "cond": "컨디션 80↑", "fx": [{ "kind": "trueExtra", "basic": 0.1, "block": 0.1, "need": "condition" }] },
+      { "id": "yangnal", "name": "양날", "hidden": true, "est": 12, "fx": [{ "kind": "alternate", "bonus": 0.2 }] }
+    ] },
+    { "id": "earth-physical", "name": "흙 물리", "formId": "t4:earth:physical", "traits": [
+      { "id": "ganggol", "name": "강골", "est": 9, "fx": [{ "kind": "stat", "stat": "def", "pct": 0.12 }] },
+      { "id": "cheolgwon", "name": "철권", "est": 9, "fx": [{ "kind": "hurtToBasic", "ratio": 0.5, "cd": 4, "cap": 1.0 }] },
+      { "id": "deundeunham", "name": "든든함", "est": 13, "cond": "배부름 70↑", "fx": [{ "kind": "lowHpHeal", "below": 0.3, "heal": 0.25, "need": "full" }] },
+      { "id": "gapju", "name": "갑주", "hidden": true, "est": 12, "fx": [{ "kind": "capBigHit", "above": 0.1, "cut": 0.5 }] }
+    ] },
+    { "id": "earth-special", "name": "흙 특수 ★", "formId": "t4:earth:special", "growth": true, "traits": [
+      { "id": "dallyeon", "name": "단련", "growth": "evHpDef20" },
+      { "id": "suseup-e", "name": "수습", "growth": "winHeal" },
+      { "id": "jeolsik", "name": "절식", "growth": "hunger" },
+      { "id": "daeji", "name": "대지 수양", "hidden": true, "growth": "absorbHpDef30" }
+    ] },
+    { "id": "earth-mixed", "name": "흙 혼합", "formId": "t4:earth:mixed", "traits": [
+      { "id": "gudeun-ttang", "name": "굳은 땅", "est": 9, "fx": [{ "kind": "foeSlow", "pct": 0.1 }] },
+      { "id": "heukbyeok", "name": "흙벽", "est": 9, "fx": [{ "kind": "blockShield", "perChain": 0.01, "secs": 3 }] },
+      { "id": "suho", "name": "수호", "est": 13, "cond": "교감 70↑", "fx": [{ "kind": "hurtNextBlock", "bonus": 0.35, "need": "bond" }] },
+      { "id": "gudgeonham", "name": "굳건함", "hidden": true, "est": 12, "fx": [{ "kind": "hurtAccumNullify", "at": 0.15 }] }
+    ] },
+    { "id": "thunder-physical", "name": "뇌 물리", "formId": "t4:thunder:physical", "traits": [
+      { "id": "sokgong", "name": "속공", "est": 9, "fx": [{ "kind": "intervalPct", "pct": 0.12 }] },
+      { "id": "noemyeong", "name": "뇌명", "est": 9, "fx": [{ "kind": "speedToPower", "per": 0.07, "step": 0.1, "base": "start" }] },
+      { "id": "jilpung", "name": "질풍", "est": 15, "cond": "해방 중", "fx": [{ "kind": "intervalCut", "secs": 0.1, "cond": "liberation" }] },
+      { "id": "jeongwang", "name": "전광", "hidden": true, "est": 12, "fx": [{ "kind": "nthBasicHaste", "every": 8, "secs": 2 }] }
+    ] },
+    { "id": "thunder-special", "name": "뇌 특수 ★", "formId": "t4:thunder:special", "growth": true, "traits": [
+      { "id": "seongjang-t", "name": "성장", "growth": "evAbsorb8" },
+      { "id": "suseup-t", "name": "수습", "growth": "winHeal" },
+      { "id": "jeolsik-t", "name": "절식", "growth": "hunger" },
+      { "id": "hoebok", "name": "회복", "hidden": true, "growth": "endHealPerBlock" }
+    ] },
+    { "id": "thunder-mixed", "name": "뇌 혼합", "formId": "t4:thunder:mixed", "traits": [
+      { "id": "gyeokta", "name": "격타", "est": 9, "fx": [{ "kind": "blockThenBasic", "secs": 1, "bonus": 0.25 }] },
+      { "id": "giseup", "name": "기습", "est": 8, "fx": [{ "kind": "startBlocks", "n": 4, "slowNext": 2, "slow": 0.5 }] },
+      { "id": "goyang", "name": "고양", "hidden": true, "est": 12, "fx": [{ "kind": "libExtend", "per": 0.3, "max": 6 }] }
+    ] },
+    { "id": "blood", "name": "혈", "formId": "t4:blood:physical", "hiddenCell": true, "traits": [
+      { "id": "piui-gumjurim", "name": "피의 굶주림", "est": 10, "fx": [{ "kind": "basicDrain", "pct": 0.04 }] },
+      { "id": "ireun-mankeum", "name": "잃은 만큼", "hidden": true, "est": 14, "fx": [{ "kind": "basicByLostHp", "per": 0.008, "max": 0.25 }] }
+    ] },
+    { "id": "poison", "name": "독", "formId": "t4:poison:special", "hiddenCell": true, "traits": [
+      { "id": "soeyak", "name": "쇠약", "est": 10, "fx": [{ "kind": "foeWeaken", "per": 0.01, "max": 0.12 }] },
+      { "id": "jamsik", "name": "잠식", "hidden": true, "est": 14, "fx": [{ "kind": "foeMaxHpCut", "pct": 0.08, "elite": 0.04 }] }
+    ] },
+    { "id": "fusion-we", "name": "융합 물흙", "formId": "h4:fusion:water+earth", "hiddenCell": true, "traits": [
+      { "id": "sureong", "name": "수렁", "est": 10, "fx": [{ "kind": "foeSlowStack", "per": 0.015, "max": 10 }] },
+      { "id": "gudeun-kkeopjil", "name": "굳은 껍질", "hidden": true, "est": 14, "fx": [{ "kind": "startShieldDmg", "shield": 0.1, "pct": 0.04 }] }
+    ] },
+    { "id": "fusion-ft", "name": "융합 불뇌", "formId": "h4:fusion:fire+thunder", "hiddenCell": true, "traits": [
+      { "id": "gyunyeol", "name": "균열", "est": 10, "fx": [{ "kind": "chain3TrueBlock", "pct": 0.12, "secs": 3 }] },
+      { "id": "gwabuha", "name": "과부하", "hidden": true, "est": 14, "fx": [{ "kind": "overload", "every": 10, "pct": 0.2 }] }
+    ] },
+    { "id": "complete", "name": "4속성형", "formId": "h4:complete", "hiddenCell": true, "traits": [
+      { "id": "chungman", "name": "충만", "est": 10, "fx": [{ "kind": "fullTrayBlock", "bonus": 0.22 }] },
+      { "id": "gongmyeong", "name": "공명", "hidden": true, "est": 14, "fx": [{ "kind": "resonance", "secs": 3 }] }
+    ] },
+    { "id": "awakened", "name": "각성형", "formId": "h4:awakened", "hiddenCell": true, "traits": [
+      { "id": "dasi-ireonam", "name": "다시 일어남", "est": 10, "fx": [{ "kind": "revive", "hp": 0.2, "secs": 3, "bonus": 0.4 }] },
+      { "id": "kkaedareum", "name": "깨달음", "hidden": true, "est": 14, "fx": [{ "kind": "basicStackPower", "per": 0.015, "max": 0.25 }] }
+    ] },
+    { "id": "frenzy", "name": "폭주형", "formId": "h4:frenzy", "hiddenCell": true, "traits": [
+      { "id": "pi-naemsae", "name": "피 냄새", "est": 10, "fx": [{ "kind": "basicFoeLow", "below": 0.5, "bonus": 0.15 }] },
+      { "id": "majeulsurok", "name": "맞을수록", "hidden": true, "est": 14, "fx": [{ "kind": "hurtStackBasic", "per": 0.06, "max": 3, "secs": 4 }] }
+    ] },
+    { "id": "restraint", "name": "절제형", "formId": "h4:restraint", "hiddenCell": true, "traits": [
+      { "id": "eungchuk", "name": "응축 체인", "est": 10, "fx": [{ "kind": "chain3NextBlocks", "n": 1, "bonus": 0.3 }] },
+      { "id": "suksung", "name": "숙성", "hidden": true, "est": 14, "fx": [{ "kind": "blockAge", "per": 0.08, "max": 0.4 }] }
+    ] },
+    { "id": "stable", "name": "안정형", "formId": "h4:stable", "hiddenCell": true, "traits": [
+      { "id": "goyo", "name": "고요", "est": 10, "fx": [{ "kind": "calm", "per": 0.02, "max": 8 }] },
+      { "id": "goyohan-nujeok", "name": "고요한 누적", "hidden": true, "est": 14, "fx": [{ "kind": "pctHpEvery", "every": 10, "pct": 0.035, "elite": 0.5 }] }
+    ] },
+    { "id": "hunter", "name": "사냥꾼", "formId": "h4:hunter", "hiddenCell": true, "traits": [
+      { "id": "chugyeok", "name": "추격 신호", "est": 10, "fx": [{ "kind": "petSignal", "bonus": 0.4, "noPetSecs": 6 }] },
+      { "id": "moraButigi", "name": "몰아붙이기", "hidden": true, "est": 14, "fx": [{ "kind": "hpGateStun", "gates": [0.5, 0.25], "secs": 1.2, "bonus": 0.3 }] }
+    ] },
+    { "id": "void", "name": "허무형", "formId": "h4:void", "hiddenCell": true, "traits": [
+      { "id": "gipeun-somyeol", "name": "깊은 소멸선", "est": 10, "fx": [{ "kind": "execLine", "add": 0.04, "fallbackBelow": 0.15, "fallback": 0.12 }] },
+      { "id": "beonjineun-heomu", "name": "번지는 허무", "hidden": true, "est": 14, "fx": [{ "kind": "execLineRamp", "every": 10, "add": 0.02, "max": 0.08, "fallbackBelow": 0.15, "fallbackPer": 0.03, "fallbackMax": 0.12 }] }
+    ] }
+  ]
+}
