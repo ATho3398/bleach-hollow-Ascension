@@ -40,8 +40,9 @@ describe('흙 혼합·특수 방어막 (보스 시간당 클리어 ±10%)', () =
     expect([mur.s1, mur.s2, mur.s3]).toEqual([0.02, 0.04, 0.07]);
     expect(mur.s1! * (1 + mur.shieldGrow!)).toBeCloseTo(0.08); // C.625 기울기 6 → 3 · C.621 기울기 21.5 → 6 (다 키운 값이 넘쳐 모양 넓이 +42%)
   });
-  it('시간당 클리어 목표 미달로 남긴 칸 없음', () => {
-    expect(EARTH_CLEAR_RATE_KNOWN).toEqual({});
+  it('시간당 클리어 목표 미달로 남긴 칸 = C.645 측정 누적 제거로 생긴 4단계 4칸만 (옛 기대 = 없음)', () => {
+    expect(Object.keys(EARTH_CLEAR_RATE_KNOWN).sort()).toEqual(['4단계 mixed 보스', '4단계 physical 강적', '4단계 physical 보스', '4단계 special 보스']);
+    for (const why of Object.values(EARTH_CLEAR_RATE_KNOWN)) expect(why).toMatch(/C\.645/);
   });
 });
 

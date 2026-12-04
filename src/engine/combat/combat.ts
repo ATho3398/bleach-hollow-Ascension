@@ -1512,7 +1512,7 @@ function spawnIntervalOf(s: CombatState): number {
   const haste = s.hasteTicks > 0 && it?.effect === 'haste' ? it.spawnMult : 1;
   // 진화체 고유 능력 블록 생성 속도 ± (C.641 한매·정심 +, 벽력화륜 −): 간격 ÷ (1 + 값)
   const evoSpawn = s.params.evo ? 1 + Math.max(-0.5, evoStat(s, 'spawnSpeed')) : 1; // 음수 = 느려짐(최대 간격 ×2 — C.641 벽력화륜)
-  const curve = (spawnTableOf(s.params).seconds * blockSpeedFactorOf(s.params) * evoSpawnFactorOf(s.params)) / (liberationActive(s) ? liberationSpawnSpeedOf(s.params) : 1) / haste / evoSpawn;
+  const curve = (spawnTableOf(s.params).seconds * speedFactorOf(s.params.playerRefStat, s.player.stats.bspd) * evoSpawnFactorOf(s.params)) / (liberationActive(s) ? liberationSpawnSpeedOf(s.params) : 1) / haste / evoSpawn;
   // 영창 스택 (GDD 12-4 v6.048 귀도): 스택만큼 주기를 줄인다(빼기) + 속도 옵션(빼기). 상한 (GDD v6.055 7절): 다 합쳐도 블록 1초에 1개보다 빨리 돌지 않는다 (옛 영창 하한 0.3초 대체)
   return speedSeconds(curve, kitSpawnCutOf(s) + (s.params.spawnSecondsCut ?? 0), CX.spawnSecondsMin);
 }
@@ -1607,9 +1607,9 @@ export function playerAttackSecondsOf(p: CombatParams): number {
   return speedSeconds(attackCurveOf(p), p.attackSecondsCut ?? 0, CX.attackSecondsMin);
 }
 
-/** 평타 곡선 값(반올림·옵션·상한 전) */
-function attackCurveOf(p: CombatParams): number {
-  return (p.playerAttackSeconds * speedFactorOf(p.playerRefStat, playerStatsOf(p).aspd)) / (p.attackSpeedMultiplier * (1 + (p.abilityEffects?.evoAttackSpeed ?? 0)));
+/** 평타 곡선 값(반올림·옵션·상한 전). stats = 전투 중엔 전투 복사본(s.player.stats — 해방 ×배율이 해방 중에만 실림, C.645) */
+function attackCurveOf(p: CombatParams, stats: Stats = playerStatsOf(p)): number {
+  return (p.playerAttackSeconds * speedFactorOf(p.playerRefStat, stats.aspd)) / (p.attackSpeedMultiplier * (1 + (p.abilityEffects?.evoAttackSpeed ?? 0)));
 }
 
 // ── 해방 (GDD 83장: 영력 해방 · 레스렉시온/만해, 옛 저장형 필살기 게이지) ──
@@ -1667,7 +1667,7 @@ function freeAttackSeconds(s: CombatState): number {
   // 진화체 고유 능력 (GDD 8-7 1차, C.499): 공격 속도 +(÷) · 간격 −비율(×) · 간격 −초
   const evoMul = s.params.evo ? Math.max(0, 1 - evoStat(s, 'interval')) / (1 + evoStat(s, 'attackSpeed')) : 1;
   const evoCut = s.params.evo ? evoStat(s, 'intervalCut') : 0;
-  const plain = (attackCurveOf(s.params) / (uniqueActive(s) ? s.params.liberationAttackSpeed : 1)) * haste / sp;
+  const plain = (attackCurveOf(s.params, s.player.stats) / (uniqueActive(s) ? s.params.liberationAttackSpeed : 1)) * haste / sp;
   // 진화체 능력 간격 하한 (GDD 8-7, C.527 provisional): 능력(간격 −%·공속 +·간격 −초)을 다 합쳐도 줄기 전 간격 × intervalFloor(최대 −60%) 아래로 안 줄어든다 — 옛 ×0.05
   const floor = BALANCE.provisional.evoAbilityCaps.intervalFloor;
   if (s.params.evo && plain * evoMul - evoCut < plain * floor) return speedSeconds(plain * floor, s.params.attackSecondsCut ?? 0, CX.attackSecondsMin);
@@ -1704,7 +1704,8 @@ export function createCombat(seed: number, setup: CombatSetup): CombatState {
   const t = (sec: number) => ticksOf(params, sec);
   // 적 체력 = 플레이어 기본 공격 N회 분량 (CLAUDE.md 규칙 3). 육성으로 공격력이 오르면 같이 오른다
   const maxHp = setup.enemy.hpInAttacks * params.hpAttackScale * params.playerAttackDamage * params.growthMultiplier * params.hpScale * (params.hpClassScale?.[setup.enemy.class] ?? 1); // 등급별 배율 (GDD 7-15, 시작 블록 보정)
-  const pStats = playerStatsOf(params);
+  // 전투 안 능력치는 복사본 (C.645): 해방 ×배율이 params.playerStats(원본 — 같은 params 로 여러 판 도는 봇 측정·속도 간격 계산이 읽음)를 바꾸지 않게
+  const pStats = { ...playerStatsOf(params) };
   // 내 체력 = 기본 체력 × (체력 ÷ 세계 기준 능력치) (GDD 20-3·32-1: 기준은 1단계 값으로 고정 — 진화하면 최대 체력이 실제로 커진다)
   const playerHp = params.playerMaxHp * (pStats.hp / params.playerRefStat) * params.playerHpScale * evoMaxHpMultOf(params); // 진화체 최대 체력 배율 (C.643 아라포)
   const evo = newEvoState(params);

@@ -135,8 +135,8 @@ describe('기울기 재보정 (3회) · 사용자 확정 값 그대로', () => {
     expect(F['t4:earth:physical']!.hollow).toMatchObject({ regrow: 12 });
   });
   it('목표 미달 목록 26칸 — 콜리브리·반석·섬뢰각 통과로 빠짐, 소로·라나·나다 사유 = C.530', () => {
-    expect(Object.keys(EVO_PROFILE_KNOWN)).toHaveLength(41); // C.643 반석 + 호로 8종·실패형 9칸 더함 (옛 기대 31) · C.641 사신 8종 중 7칸 더함 (옛 기대 24) · C.625 새 측정 — 추파카브라·주홍장·반석 통과 (옛 27) // C.590: 반석 다시 들어옴(GDD 8-7 v6.285 흙 목표) — 옛 기대 26
-    for (const k of ['t4:thunder:physical/hollow', 't4:thunder:physical/shinigami']) expect(EVO_PROFILE_KNOWN[k]).toBeUndefined();
+    expect(Object.keys(EVO_PROFILE_KNOWN)).toHaveLength(52); // C.645 측정 누적 제거 11칸 더함(옛 기대 41) · C.643 반석 + 호로 8종·실패형 9칸 더함 (옛 기대 31) · C.641 사신 8종 중 7칸 더함 (옛 기대 24) · C.625 새 측정 — 추파카브라·주홍장·반석 통과 (옛 27) // C.590: 반석 다시 들어옴(GDD 8-7 v6.285 흙 목표) — 옛 기대 26
+    for (const k of ['t4:thunder:physical/hollow', 't4:thunder:physical/shinigami']) expect(EVO_PROFILE_KNOWN[k]).toMatch(/C\.645/); // C.645 (옛 기대 undefined)
     for (const k of ['t4:water:physical/hollow', 'h4:void/hollow']) expect(EVO_PROFILE_KNOWN[k]).toMatch(/C\.530/);
     expect(EVO_PROFILE_KNOWN['t4:fire:physical/hollow']).toMatch(/C\.536/); // 소로 재설계 (옛 기대 /C\.530/)
   });

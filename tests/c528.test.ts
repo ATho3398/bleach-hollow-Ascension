@@ -117,11 +117,12 @@ describe('노력치 기울기 보정 (시간 제한 몸, 3회)', () => {
     expect(EVO_PROFILE_KNOWN['t4:earth:special/hollow']).toMatch(/C\.528/);
     // C.530: 콜리브리·반석·섬뢰각 통과로 빠짐 · 소로 사유 = C.530 (옛 기대 = 5칸 모두 C.528)
     // C.590: 반석은 GDD 8-7 v6.284·v6.285 흙 처치 시간·시간당 클리어 목표 때문에 다시 목록에 (옛 기대 = 반석도 undefined)
-    for (const k of ['t4:thunder:physical/hollow', 't4:thunder:physical/shinigami']) expect(EVO_PROFILE_KNOWN[k]).toBeUndefined();
+    for (const k of ['t4:thunder:physical/hollow', 't4:thunder:physical/shinigami']) expect(EVO_PROFILE_KNOWN[k]).toMatch(/C\.645/); // C.645 측정 누적 제거로 미달(옛 기대 undefined)
     expect(EVO_PROFILE_KNOWN['t4:earth:physical/shinigami']).toMatch(/C\.643/); // C.643 물리 중앙값 상승으로 반석 다시 목표 미달(능력 수치 그대로) — 옛 기대 C.625 통과·C.590 사유
     expect(EVO_PROFILE_KNOWN['t4:fire:physical/hollow']).toMatch(/C\.530/);
-    expect(EVO_PROFILE_KNOWN['t4:water:physical/shinigami']).toBeUndefined();
-    expect(EVO_PROFILE_KNOWN['t4:earth:physical/hollow']).toBeUndefined();
+    // C.645 측정 누적 제거로 노도·에스카라바호 미달(옛 기대 undefined)
+    expect(EVO_PROFILE_KNOWN['t4:water:physical/shinigami']).toMatch(/C\.645/);
+    expect(EVO_PROFILE_KNOWN['t4:earth:physical/hollow']).toMatch(/C\.645/);
   });
   it('BALANCE 163 · 패치 C.528', () => {
     expect(BALANCE_VERSION).toBeGreaterThanOrEqual(163);

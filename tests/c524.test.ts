@@ -182,7 +182,8 @@ describe('측정 (scripts/lib/evoProfile.ts)', () => {
     expect(held('h4:stable/hollow')).toMatch(/C\.643/); // 칼마 — C.643 능력이 생겨 목표 미달 사유로 (옛 기대 '2차 능력' — 강제 잡몹 성향)
     expect(held('t4:normal:special/hollow')).toMatch(/2차 능력/); // 부오 — 고유 능력 없음
     expect(held('h4:stable/shinigami')).toMatch(/해방 없음/);
-    expect(held('t4:normal:physical/hollow')).toBeNull(); // 마르티요 = 통과 → 실패로 본다
+    expect(held('t4:normal:physical/hollow')).toMatch(/C\.645/); // 마르티요 — C.645 측정 누적 제거로 목표 미달 (옛 기대 null = 통과 → 실패로 본다)
+    expect(profileGoalHeld({ formId: 'a', factionId: 'b', exempt: null, hasAbility: true }, {})).toBeNull(); // 목록에 없고 능력 있는 몸 = 실패로 본다
     expect(profileGoalHeld({ formId: 'a', factionId: 'b', exempt: null, hasAbility: true }, { 'a/b': '사유' })).toBe('사유');
   });
 });
