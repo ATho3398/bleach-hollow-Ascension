@@ -4,6 +4,9 @@
 // 목록(종족·진화체·특성·적·보스·★·탑 층)은 모두 데이터에서 읽는다. 값을 바꾸면 persist 로 테스트 칸에만 저장된다.
 import { FACTIONS } from '../data/factions';
 import { formName, FORM_TABLE, abilityName } from '../data/evolution';
+import { formCategoryOf } from '../data/schema';
+import { elementName } from '../data/elements';
+import { ATTACK_CATEGORY_WORDS } from '../data/hogyoku';
 import { statName } from '../data/elements';
 import { STAT_IDS, type StatId } from '../data/schema';
 import { enemyDexName } from '../data/enemies';
@@ -203,7 +206,12 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
     };
     const t = save.evolution.tierIndex; // 지금 단계 = t + 1
     const tiers = [...new Set(FORM_TABLE.map((f) => f.tier))].sort((a, b) => a - b);
-    const optOf = (f: (typeof FORM_TABLE)[number], group: string) => ({ value: f.id, label: `${shownName(formName(f, fid))}${f.hidden ? ' (히든)' : ''}${f.retired ? ' (옛)' : ''}`, group });
+    // 이름 옆 (속성&공격 타입) — 예 '마르티요 (물&물리)'. 데이터(elements·formCategoryOf)에서 읽고, 있는 것만 (C.654 사용자 2026-12-05)
+    const traitsOf = (f: (typeof FORM_TABLE)[number]): string => {
+      const parts = [(f.elements ?? []).map((e) => elementName(e, fid)).join('·'), (() => { const c = formCategoryOf(f, fid); return c ? ATTACK_CATEGORY_WORDS[c] : ''; })()].filter(Boolean);
+      return parts.length ? ` (${parts.join('&')})` : '';
+    };
+    const optOf = (f: (typeof FORM_TABLE)[number], group: string) => ({ value: f.id, label: `${shownName(formName(f, fid))}${traitsOf(f)}${f.hidden ? ' (히든)' : ''}${f.retired ? ' (옛)' : ''}`, group });
     // 맨 위 = 지금 단계에서 갈 수 있는 다음 단계 진화체(진화 연출), 아래 = 전체(다른 단계 — 위면 진화, 아래·같으면 바로 바꾸기)
     const next = FORM_TABLE.filter((f) => f.tier === t + 2);
     const opts = [
