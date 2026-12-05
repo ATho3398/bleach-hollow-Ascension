@@ -1,16 +1,17 @@
 // 코등이(쓰바) 정면 (블리치 할로우 어센션 커스텀, 무기 탭 '코등이' 부위 그림 초안 — 정면에서 본 한 장 + 가끔 지나가는 광택):
-// 심플한 둥근 금 코등이 — 도드라진 테두리 · 매끈한 몸판 · 가운데 칼날 구멍 하나 · 위왼쪽에서 오는 빛.
-// 사용자 2026-12-05 "코등이 정면에서 본 디자인이 필요하거든?? 하나 그려볼래 일단?? 코등이만. 정면에서 보는거임. 픽셀 fx써서"
-// 사용자 같은 날 "아냐 그냥 심플하고 간단하면 돼. 너무 디테일해. 그리고 금색으로 해줘." → 투각·상감·옆 구멍·결 없앰, 금색
-// 사용자 같은 날 "음양각 문양은 그려줘야지. 그 대칭되게 그려줘. 위아래든 양옆이던, 4분면으로 나눠서 4면이 서로 대칭이던."
-//   → 4분면 대칭(위아래·양옆 거울) 문양: 대각 넷에 도드라진 잎(양각) + 가운데 둘레 파인 고리와 위·아래·양옆 파인 물결(음각)
+// 일본도 코등이 실물 양식을 따름 — 목과형(木瓜形, mokko-gata: 꽃잎 넷처럼 네 귀가 둥글고 대각이 오목한 외형) 금 코등이,
+// 도드라진 테두리(미미) · 가운데 칼날 구멍(나카고아나)과 그 둘레 받침(셋파다이) · 받침 둘레로 국화(菊, kiku) 꽃잎이 방사형으로 도드라지고(양각)
+// 꽃잎 사이는 파인 금(음각) · 네 귀(위·아래·양옆)마다 멧돼지 눈(猪目, inome — 하트 모양) 음각. 4분면 대칭.
+// 참고: 목과형 + 국화 문양 코등이(에도 시대) — Met Museum 25746 · Walters 51.274 · Ashmolean 국화·猪目 목과형 · 국화 투각(kiku sukashi) 방사 배열.
+// 사용자 2026-12-05 "코등이 정면에서 본 디자인이 필요하거든?? … 픽셀 fx써서" · "그냥 심플하고 간단하면 돼 … 금색으로" · "음양각 문양은 그려줘야지. 그 대칭되게"
+//   · "무슨 저런 무늬가 있어;;; 인터넷에서 일본도 디자인 참고해서 다시 그려라."
 // 점묘 = pixelfx weather/_lib.js bayer (MIT, THIRD_PARTY_NOTICES.md).
 import { fit, seg, ease } from "../../core/index.js";
 import { bayer } from "../weather/_lib.js";
 
 export const meta = {
   name: "코등이 정면",
-  desc: "Tsuba, front view (custom): a plain round gold sword guard with a raised rim, a single tang hole and a four-way symmetric relief and incised pattern, catching an occasional glint.",
+  desc: "Tsuba, front view (custom): a gold four-lobed (mokko) sword guard with relief chrysanthemum petals round the tang hole and incised inome hearts in the lobes.",
   tags: ["custom", "item", "weapon", "tsuba", "guard", "gold", "loop"],
   size: [64, 64],
   origin: [32, 32],
@@ -23,37 +24,50 @@ export const meta = {
   },
 };
 
-const R = 27; // 바깥 반지름
-const RIM = 3; // 테두리 두께
+const R = 28.5; // 귀(위·아래·양옆) 끝까지 반지름
+const RIM = 2.6; // 테두리 두께
 const LX = -0.6, LY = -0.75; // 빛 방향(위왼쪽에서)
 
-/** 칼날 구멍: 위가 둥글고 아래로 조금 좁아지는 길쭉한 구멍 */
+/** 목과형 외형: 방향 a 의 바깥 반지름 — 위·아래·양옆이 둥근 귀, 대각(45°)이 오목하게 들어감 */
+function edgeR(a) {
+  const q = Math.abs(Math.cos(2 * a)); // 1 = 축(귀 가운데), 0 = 대각(오목)
+  return R * (0.86 + 0.14 * Math.sqrt(q));
+}
+
+/** 칼날 구멍: 위(칼등 쪽)가 둥글고 아래로 좁아지는 쐐기 */
 function hole(x, y) {
-  if (y < -9 || y > 8.5) return false;
-  const u = (y + 9) / 17.5, half = 2.4 - 0.9 * u;
-  if (y < -7) return x * x + (y + 7) ** 2 < half * half;
+  if (y < -8.5 || y > 8) return false;
+  const u = (y + 8.5) / 16.5, half = 2.1 - 0.8 * u;
+  if (y < -6.6) return x * x + (y + 6.6) ** 2 < half * half;
   return Math.abs(x) < half;
 }
 
-// ── 4분면 대칭 문양: |x|·|y| 로만 정해서 위아래·양옆이 똑같음
-/** 양각 잎: 대각선(45°) 위에 놓인 끝이 뾰족한 잎 넷 */
-function leaf(x, y) {
-  const ax = Math.abs(x), ay = Math.abs(y), u = (ax + ay) / Math.SQRT2, v = (ax - ay) / Math.SQRT2; // u = 대각 거리, v = 대각에서 벗어난 정도
-  const w = u - 11.5; // 잎 시작(안쪽 끝) → 길이 9
-  if (w < 0 || w > 9) return false;
-  return Math.abs(v) < 3.2 * Math.sin((Math.PI * w) / 9) ** 0.8;
-}
-/** 음각 홈: 가운데 둘레 고리 + 위·아래·양옆 축 위의 짧은 물결 */
-function groove(x, y) {
+/** 셋파다이(받침): 구멍 둘레 세로로 긴 타원 */
+const seppa = (x, y) => (x / 5.6) ** 2 + (y / 10.6) ** 2 < 1;
+
+/** 국화 꽃잎(양각): 받침 둘레 r 6.5~13.8 에 16장, 끝이 둥근 방사형. 꽃잎 사이 = 파인 금(음각) — 0 바깥 · 1 꽃잎 · 2 꽃잎 사이 */
+const PETALS = 16;
+function petal(x, y) {
   const d = Math.hypot(x, y);
-  if (Math.abs(d - 12.2) < 1.0) return true;
+  if (d < 6.5 || d > 13.8 || seppa(x, y)) return 0;
+  const a = Math.atan2(y, x), f = ((((a / (Math.PI * 2)) * PETALS + 0.5) % 1) + 1) % 1, c = Math.abs(f - 0.5) * 2; // c: 0 = 꽃잎 가운데, 1 = 사이
+  const tip = 13.8 - 2.2 * c * c; // 꽃잎 끝 둥글게
+  if (d > tip) return 0;
+  return c > 0.82 ? 2 : 1;
+}
+
+/** 猪目(이노메, 하트) 음각 홈: 네 귀 가운데(축 위 r 17~24)에 바깥을 향한 하트의 테두리만 */
+function inome(x, y) {
   const ax = Math.abs(x), ay = Math.abs(y);
-  for (const [a, b] of [[ax, ay], [ay, ax]]) {
-    // 축(b 방향 바깥)으로 r 18~23 에서, 축을 가로지르는 물결 한 줄
-    if (b > 17 && b < 23) {
-      const wave = 19.5 + 1.2 * Math.sin(a * 0.9);
-      if (Math.abs(b - wave) < 0.9 && a < 5) return true;
-    }
+  for (const [s, t] of [[ax, ay], [ay, ax]]) {
+    const u = s - 16.5, v = t; // u = 축 바깥 방향, v = 옆
+    if (u < -1.5 || u > 8.5 || v > 5) continue;
+    // 하트: 안쪽에 둥근 혹 둘(가운데가 오목) + 바깥으로 뾰족한 끝
+    const lob = Math.min(Math.hypot(u - 1.8, v - 2), Math.hypot(u - 1.8, v + 2));
+    const outer = lob < 2.6 || (u > 1.8 && v < 4.4 * (1 - (u - 1.8) / 6.4));
+    if (!outer) continue;
+    const inner = lob < 1.5 || (u > 2.4 && u < 6.6 && v < 3.0 * (1 - (u - 2.4) / 4.4));
+    return !inner;
   }
   return false;
 }
@@ -63,37 +77,30 @@ export function draw(p, t, o) {
   const sweep = -1.4 + 2.8 * ease.inOutSine(seg(t % meta.duration, 0.3, 1.5)); // 광택 띠 위치
 
   p.shade(-R - 1, -R - 1, R + 1, R + 1, (x, y) => {
-    const d = Math.hypot(x, y);
-    if (d > R || hole(x, y)) return 0;
+    const d = Math.hypot(x, y), er = edgeR(Math.atan2(y, x));
+    if (d > er || hole(x, y)) return 0;
     // 구멍 둘레 1px = 금 두께(아래·왼쪽 벽은 빛, 위·오른쪽은 그늘)
     if (hole(x, y - 1.2) || hole(x + 1.2, y)) return G[5];
     if (hole(x, y + 1.2) || hole(x - 1.2, y)) return G[1];
-    const nx = x / (d || 1), ny = y / (d || 1), face = nx * LX + ny * LY; // 빛을 향하는 정도
+    const nx = x / (d || 1), ny = y / (d || 1), face = nx * LX + ny * LY;
     let k;
-    if (d > R - RIM) {
-      // 테두리: 둥글게 솟은 띠 — 빛 쪽 바깥 모서리 밝고 안쪽 어둡게, 반대편은 거꾸로
-      const u = (d - (R - RIM)) / RIM;
+    if (d > er - RIM) {
+      // 테두리: 외형을 따라 둥글게 솟은 띠
+      const u = (d - (er - RIM)) / RIM;
       k = 3.6 + 2 * face * (u < 0.5 ? -1 : 1) + (u > 0.85 ? -1 : 0);
     } else {
-      // 몸판: 매끈한 금 — 위왼쪽이 조금 밝고 아래오른쪽으로 어두워짐, 테 바로 안쪽은 그림자
-      k = 3; // 몸판은 한 색(점묘가 문양을 가리지 않게) — 입체는 테두리·문양 빛/그늘로
-      if (d > R - RIM - 1 && face > -0.2) k -= 1;
-      // 양각(도드라짐): 빛 쪽(위왼쪽) 모서리 밝게, 반대쪽 모서리 그늘, 바깥 아래오른쪽에 그림자
-      if (leaf(x, y)) {
-        if (!leaf(x - 1, y - 1)) k = 6;
-        else if (!leaf(x + 1, y + 1)) k = 2;
-        else k = 4.4;
-      } else if (leaf(x - 1, y - 1)) k = 1.6; // 잎이 드리운 그림자
-      // 음각(파임): 홈의 위왼쪽 벽은 그늘(빛이 못 닿음), 아래오른쪽 벽은 빛을 받음
-      if (groove(x, y)) {
-        if (!groove(x - 1, y - 1)) k = 0.6;
-        else if (!groove(x + 1, y + 1)) k = 5;
-        else k = 1.4;
-      }
+      k = 3; // 몸판은 한 색 — 입체는 테두리·문양의 빛/그늘로
+      if (d > er - RIM - 1 && face > -0.2) k = 2; // 테 바로 안쪽 그림자
+      if (seppa(x, y)) k = !seppa(x - 1, y - 1) ? 5 : !seppa(x + 1, y + 1) ? 2 : 3.6; // 받침: 살짝 솟음
+      const pt = petal(x, y);
+      if (pt === 2) k = 1; // 꽃잎 사이 금(음각)
+      else if (pt === 1) k = petal(x - 1, y - 1) !== 1 ? 5.6 : petal(x + 1, y + 1) !== 1 ? 2.2 : 4.2; // 꽃잎(양각)
+      else if (petal(x - 1, y - 1) === 1 && !seppa(x, y)) k = 2; // 꽃잎이 드리운 그림자
+      if (inome(x, y)) k = !inome(x - 1, y - 1) ? 0.6 : !inome(x + 1, y + 1) ? 5 : 1.2; // 猪目(음각 홈)
     }
     // 광택: 대각 띠가 지나감
     const band = (x - y) / (R * 2) - sweep * 0.5;
-    if (Math.abs(band) < 0.06) k += 1.6;
+    if (Math.abs(band) < 0.06) k += 1.4;
     k = Math.max(0, Math.min(6, k));
     const i = Math.floor(k);
     return G[Math.min(6, i + (k - i > bayer(x, y) ? 1 : 0))];
