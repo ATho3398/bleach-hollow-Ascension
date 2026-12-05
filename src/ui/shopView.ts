@@ -6,7 +6,7 @@ import { fixParticles } from '../engine/josa';
 import { detachEffectText, getDetachTrait } from '../engine/traitShop';
 import { equipInventoryItem, petNoticeOf, unequipInventoryItem } from '../inventory';
 import { pickDialog } from './pickDialog';
-import { SHOP_KIND_TABS, type ShopKind, type ShopTabId, CATEGORIES, getCosmetic, getGoldItem, cosmeticToken, itemCategoryOf, ITEM_CATEGORY_NAMES, SKIN_SUBTABS, SKIN_SUB_EMPTY, skinListed, skinSubOf, type SkinSubTab, keyringShapeOf, SHOP_PROVISIONAL, type CosmeticCategory, type ItemCategory, type MedicineCure } from '../data/shop';
+import { SHOP_KIND_TABS, type ShopKind, type ShopTabId, CATEGORIES, getCosmetic, getGoldItem, cosmeticToken, itemCategoryOf, ITEM_CATEGORY_NAMES, SKIN_SUBTABS, SHOP_SKIN_SUBTABS, SKIN_SUB_EMPTY, skinListed, skinSubOf, type SkinSubTab, keyringShapeOf, SHOP_PROVISIONAL, type CosmeticCategory, type ItemCategory, type MedicineCure } from '../data/shop';
 import { JADE_NAME, TRADE_CURRENCY_NAME } from '../data/economy';
 import { marketOf, type FactionConfig, type MarketSpot } from '../engine/faction';
 import type { SaveData } from '../game';
@@ -370,7 +370,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     const devices = shopUi.tab === 'skin' && shopUi.skinSub === 'device' ? deviceCards(save, faction, () => { hd.persist(); hd.onWear?.(); render(); }) : null;
     const subTabs = shopUi.tab === 'skin'
       // 숫자 = 지금 살 수 있는 수 '판매 n' (기기 탭은 가진 기기 '보유 n') — 보관함은 '보유 n' (GDD 100장 #65)
-      ? categoryTabs(SKIN_SUBTABS.map(([id, label]) => ({ id, label, count: id === 'device' ? `보유 ${deviceEntries(save, faction).length}` : `판매 ${skinRows.filter((r) => skinSubOf(r.category) === id && !r.owned).length}` })), shopUi.skinSub, (id) => {
+      ? categoryTabs(SHOP_SKIN_SUBTABS.map(([id, label]) => ({ id, label, count: id === 'device' ? `보유 ${deviceEntries(save, faction).length}` : `판매 ${skinRows.filter((r) => skinSubOf(r.category) === id && !r.owned).length}` })), shopUi.skinSub, (id) => {
         shopUi.skinSub = id as SkinSubTab;
         lastScroll = 0;
         render();

@@ -88,13 +88,13 @@ describe('C1 진화 연출 차례 표시 (GDD 8-5 — C.568 choice → pending)'
     expect(reload(t).evolution.pending).toBeUndefined();
   });
   it('93 → 94 변환이 남아 있다 · 끝까지 올리면 형식 101 · 문턱 87 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(111); // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(112); // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(typeof SAVE_MIGRATIONS[93]).toBe('function');
     expect(MIN_LOADABLE_SAVE_FORMAT).toBe(87);
     const s = grown();
     s.meta.format = 93;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.meta.format).toBe(111); // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(112); // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.evolution.pending).toBeUndefined();
     expect(m.evolution.tierIndex).toBe(2);
   });
@@ -133,7 +133,7 @@ describe('B2 진화체가 바뀌어 펫 칸이 줄면 2번째 펫은 보유 목�
     s.evolution.formId = 'h4:hunter';
     s.evolution.tierIndex = 3;
     s.shared.unlocks.pet = 0;
-    s.shared.pets.owned = { 'pet-gold': { laps: 0, gotAt: 1 }, 'pet-belly': { laps: 0, gotAt: 1 } } as SaveData['shared']['pets']['owned'];
+    s.shared.pets.owned = { 'pet-gold': { laps: 0, gotAt: 1 }, 'pet-belly': { laps: 0, gotAt: 1 } } as unknown as SaveData['shared']['pets']['owned'];
     choosePet(s, 'pet-gold', 1);
     choosePet(s, 'pet-belly', 1);
     expect(s.shared.pets.active2).toBe('pet-belly');

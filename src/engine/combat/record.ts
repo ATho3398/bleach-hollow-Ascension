@@ -54,6 +54,8 @@ export function buildBattleRecord(s: CombatState, ctx: BattleContext): BattleRec
     elementDamage: { ...zeroElementDamage(), ...s.params.elementDamage },
     startHp: Math.round(Math.min(1, Math.max(0, s.params.playerStartHpFraction)) * 1000) / 1000,
     itemUsed: s.itemUsed,
+    ...((s.itemUses ?? 0) > 1 ? { itemUses: s.itemUses } : {}),
+    ...(s.params.petAttack ? { pet: { id: s.params.petAttack.petId, dealt: Math.round(s.petDealt ?? 0), buffs: s.petBuff?.procs ?? 0, ...(s.petRevived ? { revived: true } : {}) } } : {}), // 펫 (C.650)
     gearUses: s.inputs.filter((x) => x.input.type === 'gear').length,
     ...(s.status === 'won' && s.finisher?.kind === 'dot' && s.finisher.dotElement ? { dotKill: s.finisher.dotElement } : {}), // 지속 피해로 처치 (GDD 8-5 v6.164 독 진화 조건, C.532)
     ...(s.execution && s.execution.attempts > 0 ? { foeExecutes: { attempts: s.execution.attempts, blocked: s.execution.blocked } } : {}),

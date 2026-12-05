@@ -81,7 +81,8 @@ import { rollTileDraw, storeConsumable } from './shop';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 111; // C.648 (GDD 5-3 v6.375 다시 뽑기권 삭제, 사용자 2026-12-05 "다시뽑기권 아예 없애."): 슬롯 공유 shared.rerollTickets 삭제. 110 → 111 변환 SAVE_MIGRATIONS[110](남은 장수 × 120 골드 환급 — migrateRemovedReroll)
+export const SAVE_FORMAT_VERSION = 112; // C.650 (GDD 9-4 v6.377 펫 개편, 사용자 2026-12-05): 슬롯 공유 shared.pets — 펫마다 강화 owned.up(공격력·공격 속도·고유 수치·고유 속도)·공통 특성 칸 owned.slots(3) · 가진 공통 특성 traits·traitSeq · 펫 스킨 skin · 원정 펫 칸 up·traits·skin(선택) · 런 로그 pets 새 kind(upgrade·traitGet·traitEnhance·traitEquip·traitUnequip·skin)·전투 pet·itemUses(선택). 111 → 112 변환 SAVE_MIGRATIONS[111](친밀도·데리고 감 그대로, 강화 0·빈 칸·특성 없음·스킨 없음)
+// 이전: SAVE_FORMAT_VERSION = 111; // C.648 (GDD 5-3 v6.375 다시 뽑기권 삭제, 사용자 2026-12-05 "다시뽑기권 아예 없애."): 슬롯 공유 shared.rerollTickets 삭제. 110 → 111 변환 SAVE_MIGRATIONS[110](남은 장수 × 120 골드 환급 — migrateRemovedReroll)
 // 이전: SAVE_FORMAT_VERSION = 110; // 코딩381 (GDD 8-6 4단계 특성 풀, 사용자 2026-12-05 "특성은 구현 시키자 게임에 이제"): 특성 보유 evolution.abilities.owned 의 4단계 특성 id 가 t4:<특성 id>(칸 풀 무작위)로 — 옛 4단계 특성(evo:·el4:·4단계 히든 uniq:)은 같은 칸 풀의 첫 일반 특성으로, 런 로그 진화 기록 poolTrait(뜬 특성 id·히든) — 109 → 110 변환 SAVE_MIGRATIONS[109](src/saveTrait4.ts).
 // 이전: SAVE_FORMAT_VERSION = 109; // C.618 (GDD 5-5 v6.333 우라하라 첫 마주침 안내·첫 품목 고정 반값, 사용자 2026-12-02): 슬롯 공유 shared.wanderer.met(한 번이라도 마주쳤나)·방문 visit.first(선택)·런 로그 우라하라 arrive first(선택)·안내 help.guides 'wanderer-intro'. 108 → 109 변환 SAVE_MIGRATIONS[108](옛 세이브 = 런 로그에 마주침이 있거나 지금 와 있으면 met = true → 안내·고정·반값 없음)
 // 이전: SAVE_FORMAT_VERSION = 108; // C.609 (GDD 6-17 v6.311~ 사각 미로, 사용자 2026-12-01·02): 트랙 칸 mazeMemory(고정 던전 → 간 칸·체크포인트) · 원정 중간 저장 branch 새 모양(지금 칸 'x,y'·카드·던전·기억 칸) · 런 로그 map.cards·dungeon·checkpoint(선택). 107 → 108 변환 SAVE_MIGRATIONS[107](mazeMemory {} · 진행 중 옛 갈래 지도 원정 = 귀환 정산)
@@ -3032,6 +3033,11 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   109: (save) => migrateSaveTrait4(allTracks(save)),
   // 110 → 111 (C.648, GDD 5-3 v6.375 다시 뽑기권 삭제): 남은 다시 뽑기권 = 장수 × 옛 상점가(rerollRefundGold 120) 골드로 돌려주고 칸을 지운다
   110: (save) => migrateRemovedReroll(save),
+  // 111 → 112 (C.650, GDD 9-4 v6.377 펫 개편): 가진 펫 친밀도·데리고 감·선물 그대로 + 강화 0 · 공통 특성 빈 칸 · 특성 없음 · 스킨 없음
+  111: (save) => {
+    const sh = save.shared as unknown as Record<string, unknown>;
+    if (isRec(sh)) sh.pets = sanitizePets(sh.pets);
+  },
 };
 
 /** 형식 110 → 111 (C.648, 사용자 2026-12-05 "다시뽑기권 아예 없애." — 환급 = 마스터 결정 '상점가 120 × 개수 골드'): shared.rerollTickets 를 골드(tradeCoins)로 바꾸고 지운다.

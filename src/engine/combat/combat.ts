@@ -9,6 +9,7 @@ import { canFoeExecute, ELEMENTAL_IDS, getElement, matchup, NORMAL_ELEMENT, weak
 import { STAT_IDS, type AttackCategory, type ChainBonus, type ChainBonusKind, type EnemyDef, type EnemyPattern, type SkillRole, type StatId, type Stats } from '../../data/schema';
 import type { PhysAbilityEffect, PhysBlockEffect } from '../../data/evolution/physBlocks';
 import type { FinisherKind } from '../runLog';
+import type { PetBuffSpec, PetTraitSum } from '../pet';
 import { createRng, nextFloat, nextInt, type Rng } from '../rng';
 import { newPrdCounters, prdRoll, type PrdCounters } from './prd';
 import { chainGroup, inTray, type Block, type Tray } from './tray';
@@ -191,9 +192,15 @@ export interface CombatParams {
   /** 전투 [장비] (GDD 105장 수정 4): 낀 장비의 '발동' 효과 하나. 없으면 버튼 비활성. 쿨다운 gearCooldownSeconds, 전투 시작 때 × gearStartCooldown */
   activeGear: ActiveGearEffect | null;
   /** 펫 공격 (GDD 241-D 4, C.397 provisional): 데리고 간 펫이 seconds 마다 기본 공격 1회 × fraction 피해. 없으면 펫 공격 없음 (튜토리얼·각본 전투는 쉼) */
-  petAttack?: { petId: string; seconds: number; fraction: number } | null;
+  petAttack?: { petId: string; seconds: number; fraction: number; skin?: string } | null;
   /** 2번째 칸 펫 공격 (GDD 8-7 1차 추성 펫 칸 +1, C.506): 같은 방식, fraction 에 그 칸 피해 배율(70%)이 이미 곱해져 있다 */
-  petAttack2?: { petId: string; seconds: number; fraction: number } | null;
+  petAttack2?: { petId: string; seconds: number; fraction: number; skin?: string } | null;
+  /** 펫 고유 특성 전투 버프 (GDD 9-4 v6.377, C.650): first 초 뒤 처음, every 초마다 duration 초 동안 (heal 은 그때 회복). 각본 전투는 쉼 */
+  petBuff?: PetBuffSpec | null;
+  /** 펫 공통 특성 합 (C.650): 속성 피해 +·회복력 +·받는 피해 −·부활·회복 소모품 추가 수 (능력치 +% 는 applyPetsToParams 가 playerStats 에 이미 곱함) */
+  petTraits?: PetTraitSum | null;
+  /** 이 전투에서 소모품을 쓸 수 있는 횟수 (원정 바퀴·미로 남은 횟수로 부르는 쪽이 줄인다). 없으면 1 + 회복 소모품이면 petTraits.healItems */
+  battleItemUses?: number;
   gearCooldownSeconds: number;
   gearStartCooldown: number;
   /** 강공격 배율: heavyInAttacks × 이 값 (101장 추가 결정 5번). 연속 강공격은 한 타마다 heavyChainHitMultiplier */
@@ -921,6 +928,11 @@ export type CombatEvent =
   | { kind: 'gear'; id: string; effect: ActiveGearEffect['effect']; damage: number }
   /** 펫 공격 한 번 (GDD 241-D 4) */
   | { kind: 'pet-attack'; petId: string; damage: number; second?: boolean }
+  /** 펫 고유 특성 발동 (C.650): 버프 켜짐(seconds 동안) 또는 회복(heal) */
+  | { kind: 'pet-buff'; petId: string; buff: string; value: number; seconds: number; heal?: number }
+  | { kind: 'pet-buff-end'; petId: string; buff: string }
+  /** 펫 공통 특성 부활 (C.650) */
+  | { kind: 'pet-revive'; heal: number }
   /** 해방이 풀렸다: 리스크 게이지 상승량. endless = 리스크 소모형 모드가 끝났다 */
   | { kind: 'liberation-end'; risk: number; endless?: boolean }
   /** 보스 페이즈가 바뀌었다 (GDD 25-3): 새 페이즈 번호(2부터) */
@@ -1048,6 +1060,12 @@ export interface CombatState {
   petTimer?: number;
   /** 2번째 칸 펫 다음 공격까지 남은 틱 (C.506) */
   petTimer2?: number;
+  /** 펫 버프 (C.650): 다음 발동까지 틱 · 켜진 남은 틱 · 능력치를 곱해 두었나 · 발동 수 */
+  petBuff?: { timer: number; left: number; statOn: boolean; procs: number };
+  /** 펫 공통 특성 부활을 이 전투에서 썼나 (C.650) */
+  petRevived?: boolean;
+  /** 이 전투에서 펫이 준 피해 합 (런 로그 C.650) */
+  petDealt?: number;
   tray: Tray;
   nextUid: number;
   /** 다음 블록 생성까지 남은 틱 (GDD 84장 6번, C.136): 생성 타이머는 하나, 나올 때마다 출현표(spawnTableOf)에서 뽑는다 */
@@ -1069,6 +1087,8 @@ export interface CombatState {
   guardFilled?: boolean;
   /** 소모품을 이 전투에서 썼는가 · 각성(블록 생성 가속) 남은 틱 */
   itemUsed: boolean;
+  /** 이 전투에서 소모품을 쓴 횟수 (회복력 공통 특성으로 2번 이상 — C.650) */
+  itemUses?: number;
   hasteTicks: number;
   /** 장비 발동 쿨다운 남은 틱 · 발동 방패(받는 피해 감소) 남은 틱 */
   gearCooldown: number;
@@ -1521,7 +1541,7 @@ function spawnIntervalOf(s: CombatState): number {
   const haste = s.hasteTicks > 0 && it?.effect === 'haste' ? it.spawnMult : 1;
   // 진화체 고유 능력 블록 생성 속도 ± (C.641 한매·정심 +, 벽력화륜 −): 간격 ÷ (1 + 값)
   const evoSpawn = s.params.evo ? 1 + Math.max(-0.5, evoStat(s, 'spawnSpeed')) : 1; // 음수 = 느려짐(최대 간격 ×2 — C.641 벽력화륜)
-  const curve = (spawnCurveOf(s.params, s.player.stats.bspd) * evoSpawnFactorOf(s.params)) / (liberationActive(s) ? liberationSpawnSpeedOf(s.params) : 1) / haste / evoSpawn;
+  const curve = (spawnCurveOf(s.params, s.player.stats.bspd) * evoSpawnFactorOf(s.params)) / (liberationActive(s) ? liberationSpawnSpeedOf(s.params) : 1) / haste / evoSpawn / petBuffMul(s, 'bspd'); // 펫 블록 속도 버프 (C.650, 노력치 밖 몫 — 1초 한계 그대로)
   // 영창 스택 (GDD 12-4 v6.048 귀도): 스택만큼 주기를 줄인다(빼기) + 속도 옵션(빼기). 상한 (GDD v6.055 7절): 다 합쳐도 블록 1초에 1개보다 빨리 돌지 않는다 (옛 영창 하한 0.3초 대체)
   return speedSeconds(curve, kitSpawnCutOf(s) + (s.params.spawnSecondsCut ?? 0), CX.spawnSecondsMin);
 }
@@ -1713,7 +1733,8 @@ function freeAttackSeconds(s: CombatState): number {
   // 4단계 특성 (GDD 8-6): 간격 −% · −초 · 상한 간격 고정(전광)
   const t4i = s.t4 ? t4Interval(s) : null;
   if (t4i?.cap) return CX.attackSecondsMin;
-  const plain = (attackCurveOf(s.params, s.player.stats) / (uniqueActive(s) ? s.params.liberationAttackSpeed : 1)) * haste / sp * (t4i?.mult ?? 1);
+  // 펫 공격 속도 버프 (C.650): 노력치 밖 몫 — 최종 상한(0.3초)은 그대로
+  const plain = (attackCurveOf(s.params, s.player.stats) / (uniqueActive(s) ? s.params.liberationAttackSpeed : 1)) * haste / sp * (t4i?.mult ?? 1) / petBuffMul(s, 'aspd');
   // 진화체 능력 간격 하한 (GDD 8-7, C.527 provisional): 능력(간격 −%·공속 +·간격 −초)을 다 합쳐도 줄기 전 간격 × intervalFloor(최대 −60%) 아래로 안 줄어든다 — 옛 ×0.05
   const floor = BALANCE.provisional.evoAbilityCaps.intervalFloor;
   if (s.params.evo && plain * evoMul - evoCut < plain * floor) return speedSeconds(plain * floor, s.params.attackSecondsCut ?? 0, CX.attackSecondsMin);
@@ -2356,8 +2377,63 @@ function petAttack(s: CombatState, pa: NonNullable<CombatParams['petAttack']>, s
   const damage = unitDamage(s.params) * pa.fraction * plainHitMultiplier(s) * (s.params.evo ? 1 + evoStat(s, 'petPower') : 1);
   if (damage <= 0) return;
   emit(s, { kind: 'pet-attack', petId: pa.petId, damage, ...(second ? { second: true } : {}) });
+  s.petDealt = (s.petDealt ?? 0) + Math.min(damage, Math.max(0, s.enemy.hp));
   dealDamage(s, damage, { kind: 'pet', traitId: null, element: null });
   if (s.t4) t4PetHit(s);
+}
+
+/** 펫 공통 특성 속성 피해 + (이 공격 속성들 가운데 가장 큰 값, 없으면 0) */
+export function petElemBonus(p: Pick<CombatParams, 'petTraits'>, elements: readonly string[]): number {
+  const el = p.petTraits?.elem;
+  if (!el) return 0;
+  return elements.reduce((m, e) => Math.max(m, el[e] ?? 0), 0);
+}
+
+/** 펫 버프가 지금 켜져 있나 (그 종류) */
+function petBuffOn(s: CombatState, kind: string): boolean {
+  return !!s.petBuff && s.petBuff.left > 0 && s.params.petBuff?.kind === kind;
+}
+/** 펫 속도 버프 배율 (켜져 있으면 1 + 값, 아니면 1) */
+function petBuffMul(s: CombatState, kind: 'aspd' | 'bspd'): number {
+  return petBuffOn(s, kind) ? 1 + s.params.petBuff!.value : 1;
+}
+/** 펫 능력치 버프가 곱하는 능력치 */
+const PET_BUFF_STATS: Partial<Record<string, readonly StatId[]>> = { defspr: ['def', 'spr'], atkint: ['atk', 'int'] };
+/** 펫 능력치 버프 켜기·끄기: 전투 복사본 능력치(와 해방 전 값)에 곱하고 나눈다 — 해방 ×배율과 순서가 섞여도 끝나면 원래 값 (C.645 규칙) */
+function petBuffStats(s: CombatState, on: boolean): void {
+  const pb = s.params.petBuff;
+  const keys = pb ? PET_BUFF_STATS[pb.kind] : undefined;
+  if (!pb || !keys || !s.petBuff || s.petBuff.statOn === on) return;
+  const m = on ? 1 + pb.value : 1 / (1 + pb.value);
+  const base = s.liberation.base?.stats;
+  for (const k of keys) {
+    s.player.stats[k] *= m;
+    if (base) base[k] *= m;
+  }
+  s.petBuff.statOn = on;
+}
+
+/** 펫 고유 특성 한 틱 (C.650): 주기마다 버프 켜기(능력치·속도·받는 피해) 또는 회복 — 유지 시간이 지나면 끈다 */
+function petBuffTick(s: CombatState): void {
+  const pb = s.params.petBuff;
+  if (!pb) return;
+  const b = (s.petBuff ??= { timer: ticksOf(s.params, pb.first), left: 0, statOn: false, procs: 0 });
+  if (b.left > 0 && --b.left <= 0) {
+    petBuffStats(s, false);
+    emit(s, { kind: 'pet-buff-end', petId: pb.petId, buff: pb.kind });
+  }
+  if (--b.timer > 0) return;
+  b.timer = Math.max(1, ticksOf(s.params, pb.every));
+  b.procs++;
+  if (pb.kind === 'heal') {
+    const heal = Math.min(s.player.maxHp - s.player.hp, s.player.maxHp * pb.value * (1 + (s.params.petTraits?.heal ?? 0)));
+    if (heal > 0) s.player.hp += heal;
+    emit(s, { kind: 'pet-buff', petId: pb.petId, buff: pb.kind, value: pb.value, seconds: 0, heal: Math.max(0, heal) });
+    return;
+  }
+  b.left = Math.max(1, ticksOf(s.params, pb.duration));
+  petBuffStats(s, true);
+  emit(s, { kind: 'pet-buff', petId: pb.petId, buff: pb.kind, value: pb.value, seconds: pb.duration });
 }
 
 /** 물공 블록을 썼을 때의 효과 (기본 공격 블록이 물공 블록일 때만). 체인이어도 한 번 */
@@ -2438,6 +2514,9 @@ const swingsAtZero = (e: SwingHit): boolean => (e.kind === 'enemy-attack' || e.k
 
 /** 공격 한 번 (GDD 214장, C.357): 발동은 지금, 피해는 delaySeconds 뒤 틱에. 지연 0·피해 0(막아 낸 적 공격 제외, 224장)·각본 마무리 체인(holdHit)은 지금 바로(옛 동작) */
 function strike(s: CombatState, delaySeconds: number, h: Omit<PendingHit, 'atTick'>): void {
+  // 펫 공통 특성 '속성 피해 +' (C.650): 내 공격의 속성(여럿이면 가장 큰 값) — 피해와 표시 숫자 같이
+  const pe = h.target === 'enemy' && h.elements?.length ? petElemBonus(s.params, h.elements) : 0;
+  if (pe > 0) h = { ...h, amount: h.amount * (1 + pe), event: 'damage' in h.event ? ({ ...h.event, damage: (h.event as { damage: number }).damage * (1 + pe) } as SwingHit) : h.event };
   const d = s.script?.holdHit || (h.amount <= 0 && !swingsAtZero(h.event)) ? 0 : hitDelayTicks(s.params, delaySeconds);
   if (d <= 0) {
     emit(s, h.event);
@@ -2629,6 +2708,10 @@ function takeDamage(s: CombatState, amount: number, heavy = false): void {
     // 장비 발동 방패 (GDD 105장 수정 4)
     const g = s.params.activeGear;
     if (s.gearShieldTicks > 0 && g?.effect === 'shield') amount *= 1 - g.reduction;
+    // 펫 (C.650): 공통 특성 '받는 피해 −' · 고유 버프 '받는 피해 감소'(켜진 동안)
+    const pt = s.params.petTraits?.taken ?? 0;
+    if (pt > 0) amount *= 1 - pt;
+    if (petBuffOn(s, 'taken')) amount *= Math.max(0, 1 - s.params.petBuff!.value);
     // 물살: 내가 맞으면 연속 평타 수가 0 으로
     if (s.params.abilityEffects.current) s.currentHits = 0;
     s.damageTaken = (s.damageTaken ?? 0) + amount;
@@ -2664,6 +2747,13 @@ function takeDamage(s: CombatState, amount: number, heavy = false): void {
     s.kit.revives++;
     s.player.hp = s.player.maxHp * rv.hpFraction;
     emit(s, { kind: 'kit-line', text: rv.line, tone: 'revive' });
+  }
+  // 펫 공통 특성 부활 (GDD 9-4 v6.377, C.650): 전투마다 1회, 최대 체력 × 그 값으로 일어난다
+  const prv = s.params.petTraits?.revive ?? null;
+  if (s.player.hp <= 0 && prv && !s.petRevived && !s.script) {
+    s.petRevived = true;
+    s.player.hp = s.player.maxHp * prv;
+    emit(s, { kind: 'pet-revive', heal: s.player.hp });
   }
   if (s.player.hp > 0) applyThorns(s, amount);
   if (s.t4) s.t4.hpLost += Math.max(0, hpBefore - s.player.hp);
@@ -3092,8 +3182,14 @@ export function canGuard(s: CombatState): boolean {
  *  회복 소모품은 회복 잠김(폭주, noHealSpawn)이 아닐 때. 보관 개수는 부르는 쪽(화면·원정)이 확인해 battleItem 을 비운다 */
 export function canUseItem(s: CombatState): boolean {
   const it = s.params.battleItem;
-  if (s.status !== 'playing' || !it || s.itemUsed || halted(s) || scriptLocked(s, 'item')) return false;
+  if (s.status !== 'playing' || !it || (s.itemUses ?? (s.itemUsed ? 1 : 0)) >= itemUsesMaxOf(s.params) || halted(s) || scriptLocked(s, 'item')) return false;
   return !(it.effect === 'heal' && s.params.noHealSpawn);
+}
+
+/** 이 전투에서 소모품을 쓸 수 있는 횟수 (C.650): battleItemUses(부르는 쪽) 또는 1 + 회복 소모품이면 회복력 공통 특성 추가 수 */
+export function itemUsesMaxOf(p: Pick<CombatParams, 'battleItem' | 'battleItemUses' | 'petTraits'>): number {
+  if (p.battleItemUses !== undefined) return Math.max(0, p.battleItemUses);
+  return 1 + (p.battleItem?.effect === 'heal' ? p.petTraits?.healItems ?? 0 : 0);
 }
 
 /** 장비 발동을 지금 쓸 수 있는가 (GDD 105장 수정 4): 발동 장비가 있고 쿨다운이 끝났고 공격 불가 중이 아닐 때 */
@@ -3126,9 +3222,10 @@ function useItem(s: CombatState): boolean {
   if (!canUseItem(s)) return false;
   const it = s.params.battleItem!;
   s.itemUsed = true;
+  s.itemUses = (s.itemUses ?? 0) + 1;
   let heal = 0;
   if (it.effect === 'heal') {
-    heal = Math.min(s.player.maxHp - s.player.hp, s.player.maxHp * it.fraction * roleBoostOf(s.params, 'heal'));
+    heal = Math.min(s.player.maxHp - s.player.hp, s.player.maxHp * it.fraction * roleBoostOf(s.params, 'heal') * (1 + (s.params.petTraits?.heal ?? 0))); // 회복력 공통 특성 (C.650)
     s.player.hp += heal;
   } else {
     s.hasteTicks = ticksOf(s.params, it.seconds);
@@ -4110,6 +4207,11 @@ function advanceTick(s: CombatState): void {
       petAttack(s, pa);
       if (s.status !== 'playing') return;
     }
+  }
+  // 펫 고유 특성 (C.650): 주기 버프·회복. 각본 전투는 쉼
+  if (p.petBuff && !s.script && !cineHold) {
+    petBuffTick(s);
+    if (s.status !== 'playing') return;
   }
   // 2번째 칸 펫 (GDD 8-7 1차 추성, C.506): 제 간격으로 같이 공격 — 첫 공격은 반 간격 늦게(두 마리가 겹쳐 치지 않게)
   const pa2 = p.petAttack2;

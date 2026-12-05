@@ -19,6 +19,7 @@ import {
 } from '../inventory';
 import { affinityOf } from '../engine/pet';
 import { petArtSrc, petIconId, type PetArtFaction } from './bha/pet';
+import { openPetDetail } from './petView';
 import { imageArt } from './bha/itemUi';
 import { gateHint, gateOpen } from '../unlockGate';
 import { edgeCue, enableDragScroll } from './bha/dragScroll';
@@ -226,24 +227,9 @@ export function petCardArt(id: string, faction?: PetArtFaction): HTMLElement {
   return src ? imageArt(src) : iconArt(petIconId(id));
 }
 
-/** 펫 상세 창 (GDD 90장 → 241-D 3 장비 탭): 효과·친밀도·전투 공격 + [데리고 가기]/[두고 가기] */
+/** 펫 상세 창 (GDD 90장 → 241-D 3 장비 탭 → 9-4 v6.377 펫 강화·고유·공통 특성, C.650): petView.ts */
 export function openPet(faction: FactionConfig, save: SaveData, id: string, changed: () => void): void {
-  const o = save.shared.pets.owned[id];
-  if (!o) return;
-  const slot = petSlotOf(save, id);
-  const on = slot !== 0;
-  const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null;
-  // 2번째 칸 펫 (GDD 8-7 1차 추성, C.506): 같이 공격만(피해 배율), 다른 효과는 1번째 칸만
-  const second = slot === 2 ? `2번째 칸 — 같이 공격만 한다(피해 ${Math.round(evoExtraPetPower(save.evolution.formId, save.factionId ?? '') * 100)}%).` : '전투에서 같이 공격한다.';
-  let close: () => void = () => {};
-  close = itemDialog({
-    heading: '펫', name: petName(id, faction), art: petCardArt(id, faction), lock: locked,
-    desc: [`${on ? '데리고 다니는 중 · ' : ''}${petEffectText(id, affinityOf(o.laps))}`, second, petAffinityText(save, id)].join('\n'),
-    actions: [{
-      key: on ? 'leave' : 'take', label: () => (on ? '두고 가기' : '데리고 가기'), variant: on ? 'ghost' : 'primary', disabled: locked !== null,
-      onClick: () => { close(); if (slot === 2 ? choosePet2(save, null) : choosePet(save, on ? null : id)) changed(); },
-    }],
-  });
+  openPetDetail(faction, save, id, () => petCardArt(id, faction), changed);
 }
 
 /** 전투 소모품 칸 버튼 (장비 탭 오른쪽 아래 · 장비가 잠긴 2단계 장비 탭 — C.518): 잠기면 자물쇠, 누르면 넣은 것 상세 / 빈 칸 고르기 창.

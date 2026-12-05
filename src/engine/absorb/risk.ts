@@ -6,6 +6,7 @@ import { BALANCE } from '../../config/balance';
 import { traitGrowthOf } from '../evolution/traitPool';
 import type { NestAction } from '../faction';
 import type { StatId } from '../../data/schema';
+import { petBonus, type PetCarry } from '../pet';
 
 const RX = BALANCE.provisional.risk;
 const AX = BALANCE.provisional.absorb;
@@ -43,6 +44,8 @@ export interface RiskState {
   events: EngineEvent[];
   /** 초월자 전용 블록 상태 (원정 진화 상태) — 그 초월자 데이터가 riskPenaltyFree 면 돌파(폭주)가 일어나지 않는다 (GDD 12-4 v6.050) */
   evolution?: { kit?: { id: string } | null; abilities?: { equipped: string[] } };
+  /** 데리고 간 펫 (원정 상태) — 고유 특성 '리스크 오름 감소'(GDD 9-4 v6.377 길 잃은 혼백, C.650) */
+  pet?: PetCarry | null;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -53,6 +56,8 @@ export function changeRisk(s: RiskState, delta: number, _cause: RiskCause): void
   if (delta > 0 && kitRiskDrainOf(s.evolution?.kit?.id)) return;
   // 4단계 육성 특성 냉정 (GDD 8-6, 코딩381): 리스크 오르는 양 −n%
   if (delta > 0) delta *= Math.max(0, 1 - traitGrowthOf(s.evolution?.abilities?.equipped).risk);
+  // 펫 고유 특성 '리스크 오름 −' (C.650): 오르는 양에만 곱한다
+  if (delta > 0) delta *= Math.max(0, 1 - petBonus(s.pet, 'risk'));
   // 리스크 최솟값이 있는 초월자(아이젠 붕옥 감응도 20, GDD 12-4 v6.054 — 데이터 kit.riskFloor): 어떤 감소도 그 밑으로 안 간다
   s.risk = clamp(s.risk + delta, kitRiskFloorOf(s.evolution?.kit?.id), RX.limit);
   s.riskPeak = Math.max(s.riskPeak, s.risk);

@@ -108,12 +108,12 @@ describe('세이브 형식 75 (74 → 75 마이그레이션): 옛 세이브는 �
     return migrateSave(raw)!;
   };
   it('형식 74, 단계 표에 73 이 있다', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(111); // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습 // C.403 기능 해금
+    expect(SAVE_FORMAT_VERSION).toBe(112); // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습 // C.403 기능 해금
     expect(SAVE_MIGRATIONS[73]).toBeTypeOf('function');
   });
   it('1단계 옛 세이브: 쓰던 장비·전투 소모품 칸·장신구 칸은 열린 채(안내 없음), 타일·펫은 안 받았으면 표대로 잠김', () => {
     const m = old74(() => undefined);
-    expect(m.meta.format).toBe(111); // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(112); // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.shared.unlocks).toEqual({ gear: 0, battleItem: 0, accessory: 0 });
     for (const g of ['unlock-gear', 'unlock-battle-item', 'unlock-accessory'] as const) expect(guidePending(m.help, g)).toBe(false);
   });
@@ -123,7 +123,7 @@ describe('세이브 형식 75 (74 → 75 마이그레이션): 옛 세이브는 �
       s.tiles.unlocked = true;
       s.tiles.collection = { 'prey-nest-a': 1 };
       s.shared.pets.gifted = true;
-      s.shared.pets.owned = { 'pet-gold': { laps: 0, gotAt: 1 } };
+      s.shared.pets.owned = { 'pet-gold': { laps: 0, gotAt: 1 } } as unknown as ReturnType<typeof newSaveData>['shared']['pets']['owned']; // 옛 모양 (C.650 강화·칸은 마이그레이션이 채움)
       s.help.guides['tile-intro'] = 'done';
     });
     expect(m.shared.unlocks).toEqual({ gear: 0, battleItem: 0, accessory: 0, pet: 0, tiles: 0 });

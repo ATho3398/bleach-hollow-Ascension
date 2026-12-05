@@ -26,11 +26,11 @@ describe('C.482 새 펫 7종 (효과 미정)', () => {
     }
     expect(NEW.map((id) => getFaction('hollow').petNames[id])).toEqual(['길 잃은 혼백', '솔리타 바스타', '쿠카푸로', '요루이치', '차피', '콘', '미역대사']);
   });
-  it('효과 없음: 보너스 0 · 효과 문구 "효과 준비 중" · 같이 공격은 한다', () => {
+  it('C.650 고유 특성이 생겼다(GDD 9-4 v6.377): 골드 보너스 0 · 효과 문구가 있다 · 같이 공격은 한다 · 원정 상시 효과는 혼백(리스크)만', () => {
     for (const id of NEW) {
-      expect(petBonusKeys(id)).toEqual([]);
+      expect(petBonusKeys(id)).toEqual(id === 'pet-soul' ? ['risk'] : []);
       expect(petBonus({ id, level: 5 }, 'gold')).toBe(0);
-      expect(petEffectText(id, 1)).toBe('효과 준비 중');
+      expect(petEffectText(id, 1, { id: 'hollow', riskGaugeName: '리스크' })).not.toBe('');
       expect(petAttackOf({ id, level: 1 })).not.toBeNull();
     }
   });
@@ -51,7 +51,7 @@ describe('C.482 새 펫 7종 (효과 미정)', () => {
     old.shared.pets.owned['pet-gold']!.laps = 33;
     openTestHogyoku(old, 9);
     expect(Object.keys(old.shared.pets.owned).sort()).toEqual([...getFaction('shinigami').pets].sort()); // 이 종족 펫 목록 (C.569 — 사신은 pet-seek 없음)
-    expect(old.shared.pets.owned['pet-gold']).toEqual({ laps: 33, gotAt: 5 }); // 가진 펫은 그대로
+    expect(old.shared.pets.owned['pet-gold']).toMatchObject({ laps: 33, gotAt: 5 }); // 가진 펫은 그대로 (C.650 강화·칸이 붙음)
     expect(fillAllPets(old, 10)).toBe(0);
   });
 });

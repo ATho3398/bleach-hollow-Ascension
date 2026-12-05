@@ -17,13 +17,14 @@ import { changeItems } from './bha/changeNote';
 import { changedKeys } from './bha/gaugeBlink';
 import { roomCharArt } from './bha/room';
 import { ownedTileList, placementLimitOf } from '../tilePresets';
-import { choosePet, choosePet2, HEAL_ROOM_LOCK, equipInventoryItem, setBattleItem, gearSlotName, inventoryOf, petAffinityText, unequipInventoryItem, useInventoryItem, type InventoryEntry } from '../inventory';
+import { choosePet, choosePet2, choosePetSkin, petName, HEAL_ROOM_LOCK, equipInventoryItem, setBattleItem, gearSlotName, inventoryOf, petAffinityText, unequipInventoryItem, useInventoryItem, type InventoryEntry } from '../inventory';
 import { slotsForKind } from '../data/gear';
 import { loadoutCarry } from '../weapon';
 import { battleSlotButton, battleSlotName, equipTab, equipTitle, gearArt, openGear } from './equipView';
 import { weaponTab } from './weaponView';
 import { screenSignal } from './bha/screenScope';
 import { petArtSrc, petIconId } from './bha/pet';
+import { PET_IDS } from '../data/pets';
 import { fixParticles } from '../engine/josa';
 import { categoryName, cosmeticToken, getCosmetic, getGoldItem, BATTLE_ITEMS_NAME, ITEM_CATEGORY_NAMES, MEDICINE_NAME, keyringShapeOf, SKIN_SUBTABS, SKIN_SUB_EMPTY, skinListed, skinSubOf, type SkinSubTab, type CosmeticCategory } from '../data/shop';
 import { gateHint, gateOpen } from '../unlockGate';
@@ -711,10 +712,17 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
     const skins = all.filter((e) => e.category === 'skin' && listed(e));
     const test = isTestMode();
     const charCount = characterSkinEntries(faction.id, { test, owned: save.shared.cosmetics, dex: save.transcendentDex.map((x) => x.id) }).length;
-    box.append(categoryTabs(SKIN_SUBTABS.map(([id, label]) => ({ id, label, count: id === 'device' ? deviceEntries(save, faction).length : id === 'character' ? charCount : skins.filter((e) => skinSubOf(e.cosmeticCategory) === id).length })), itemsUi.skinSub, (id) => { itemsUi.skinSub = id as SkinSubTab; changed(); }, '스킨 종류', true));
+    const petSkins = petSkinIds(save, faction);
+    box.append(categoryTabs(SKIN_SUBTABS.map(([id, label]) => ({ id, label, count: id === 'device' ? deviceEntries(save, faction).length : id === 'character' ? charCount : id === 'pet' ? petSkins.length : skins.filter((e) => skinSubOf(e.cosmeticCategory) === id).length })), itemsUi.skinSub, (id) => { itemsUi.skinSub = id as SkinSubTab; changed(); }, '스킨 종류', true));
     if (itemsUi.skinSub === 'character') {
       box.classList.add('bha-skinpick');
       box.append(...characterSkinTab(faction, save, test, changed));
+      return [box, h('div')];
+    }
+    // 펫 스킨 (GDD 5절 v6.377, C.650 — 사용자 2026-12-05 "스킨에 펫도 만들어. 일단 내가 가진 펫들은 스킨으로 다 쓸 수 있게"): 기본 + 가진 펫 그림 카드, 누르면 데리고 가는 펫 겉모습
+    if (itemsUi.skinSub === 'pet') {
+      box.dataset.petSkins = '';
+      box.append(itemGrid(petSkinCards(save, faction, petSkins, changed), '아직 펫이 없다. 첫 환생 선물·모험 바퀴 끝 보상·우라하라에게서 얻는다.'));
       return [box, h('div')];
     }
   }
@@ -907,4 +915,32 @@ function abilitySlotsBlock(faction: FactionConfig, save: SaveData, changed: () =
 /** 상태 화면 특성 줄: 진화체가 있으면 성향(비었으면 생략) + 속성·전용, 1단계면 null (C.93) */
 export function statusAbilityLines(evo: EvolutionState, factionId: string): AbilityLine[] | null {
   return evo.formId ? evolutionAbilityLines(evo, factionId) : null;
+}
+
+/** 펫 스킨으로 쓸 수 있는 펫 = 이 종족 펫 목록 안의 가진 펫 (GDD 5절 v6.377) */
+function petSkinIds(save: SaveData, faction: FactionConfig): string[] {
+  return PET_IDS.filter((id) => faction.pets.includes(id) && !!save.shared.pets.owned[id]);
+}
+
+/** 펫 스킨 카드: '기본(그 펫 그대로)' + 가진 펫마다. 누르면 그 그림을 1번째 칸 펫 겉모습으로 (능력은 그대로) */
+function petSkinCards(save: SaveData, faction: FactionConfig, ids: string[], changed: () => void): HTMLElement[] {
+  const ps = save.shared.pets;
+  const lock = save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null;
+  const pick = (id: string | null) => {
+    if (lock) return showToast({ eyebrow: '펫 스킨', title: lock }, 0, 2400);
+    if (choosePetSkin(save, id)) changed();
+  };
+  const art = (id: string) => { const src = petArtSrc(id, faction); return src ? imageArt(src) : iconArt(petIconId(id)); };
+  const activeName = ps.active ? petName(ps.active, faction) : null;
+  const base = itemCard({
+    id: 'pet-skin-none', name: '기본', detail: activeName ? `데리고 가는 펫(${activeName}) 그대로` : '데리고 가는 펫 그대로',
+    art: ps.active ? art(ps.active) : iconArt('i-care-pet'), badge: ps.skin === null ? '착용 중' : undefined, state: ps.skin === null ? 'worn' : undefined,
+    onClick: () => pick(null),
+  });
+  if (ids.length === 0) return [];
+  return [base, ...ids.map((id) => itemCard({
+    id: `pet-skin-${id}`, name: petName(id, faction), detail: '데리고 가는 펫의 겉모습만 바뀐다', art: art(id),
+    badge: ps.skin === id ? '착용 중' : undefined, state: ps.skin === id ? 'worn' : undefined,
+    onClick: () => pick(id),
+  }))];
 }

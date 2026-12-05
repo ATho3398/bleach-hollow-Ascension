@@ -1,14 +1,14 @@
 {
   "provisional": true,
   "pets": [
-    { "id": "pet-gold", "effect": "gold", "art": "pet.pet-gold" },
-    { "id": "pet-seek", "effect": "seek", "art": "pet.pet-seek" },
-    { "id": "pet-soul", "effect": "none", "art": "pet.lost-soul", "pool": false },
-    { "id": "pet-solita", "effect": "none", "art": "pet.solita-vista", "pool": false },
-    { "id": "pet-kukkapuro", "effect": "none", "art": "pet.kukkapuro", "pool": false },
-    { "id": "pet-yoruichi", "effect": "none", "art": "pet.yoruichi-cat", "pool": false },
-    { "id": "pet-chappy", "effect": "none", "art": "pet.chappy", "pool": false },
-    { "id": "pet-kon", "effect": "none", "art": "pet.kon", "pool": false },
-    { "id": "pet-wakame", "effect": "none", "art": "pet.wakame", "pool": false }
+    { "id": "pet-gold", "effect": "gold", "unique": "gold", "art": "pet.pet-gold" },
+    { "id": "pet-seek", "effect": "seek", "unique": "seek", "art": "pet.pet-seek" },
+    { "id": "pet-soul", "effect": "none", "unique": "risk", "art": "pet.lost-soul", "pool": false },
+    { "id": "pet-solita", "effect": "none", "unique": "atkint", "art": "pet.solita-vista", "pool": false },
+    { "id": "pet-kukkapuro", "effect": "none", "unique": "aspd", "art": "pet.kukkapuro", "pool": false },
+    { "id": "pet-yoruichi", "effect": "none", "unique": "bspd", "art": "pet.yoruichi-cat", "pool": false },
+    { "id": "pet-chappy", "effect": "none", "unique": "heal", "art": "pet.chappy", "pool": false },
+    { "id": "pet-kon", "effect": "none", "unique": "taken", "art": "pet.kon", "pool": false },
+    { "id": "pet-wakame", "effect": "none", "unique": "defspr", "art": "pet.wakame", "pool": false }
   ]
 }

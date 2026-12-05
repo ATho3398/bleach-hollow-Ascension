@@ -147,6 +147,9 @@ export interface BattleRecord {
   /** C.177 (세이브 형식 50, GDD 107장 7번): 시작 체력 비율(최대 체력 대비, 원정에서 이어 온 체력·함정 반영)·소모품·장비 발동을 썼는가. 옛 기록은 없음 */
   startHp?: number;
   itemUsed?: boolean;
+  /** 펫 기록 (C.650 — 형식 112, GDD 9-4 v6.377): dealt = 펫(1·2번째 칸)이 준 피해 합 · buffs = 고유 특성 발동 수 · revived = 공통 특성 부활을 썼나 · items = 소모품 쓴 횟수. 펫 없는 전투·옛 기록은 없음 */
+  pet?: { id: string; dealt: number; buffs: number; revived?: boolean };
+  itemUses?: number;
   gearUses?: number;
   /** 초월자 전용 블록 기록 (GDD 12-4 v6.048, C.441 — 형식 85): 반격 성공(경화수월)·마무리 기술(흑관)·되살아남(깨져라, 경화수월) 횟수. 전용 블록 전투만 */
   kit?: { id: string; counters: number; finishers: number; revives: number; modeEnters?: number; modeExits?: number; riskSpent?: number; secondEnters?: number; finals?: number;
@@ -693,8 +696,14 @@ export interface FeatureUnlockRecord {
 export interface PetRecord {
   at: number;
   factionId: string;
-  kind: 'get' | 'take' | 'leave' | 'level' | 'dupGold';
+  kind: 'get' | 'take' | 'leave' | 'level' | 'dupGold' | 'upgrade' | 'traitGet' | 'traitEnhance' | 'traitEquip' | 'traitUnequip' | 'skin';
+  /** ↑ C.650 (형식 112, GDD 9-4 v6.377): upgrade = 펫 강화(up 축·level 오른 뒤 단계·gold) · traitGet = 공통 특성 얻음(trait 종류·uid·gold, petId 는 그때 본 펫) ·
+   *  traitEnhance = 공통 특성 강화(uid·level·gold) · traitEquip/traitUnequip = 끼기·빼기(uid·slot) · skin = 펫 스킨 바꿈(petId = 겉모습 펫, 없애면 '') */
   petId: string;
+  up?: string;
+  trait?: string;
+  uid?: string;
+  slot?: number;
   source?: 'lap' | 'wanderer' | 'evolution' | 'rebirth';
   level?: number;
   runId?: number;

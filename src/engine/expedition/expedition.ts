@@ -35,7 +35,7 @@ import { dirOf, generateMaze, mazeChoices, mazeRules, type Maze, type MazeDir } 
 import { getMazeDungeon, groundMazeSpec } from '../../data/maze';
 import type { BossSetup } from '../combat';
 import { SORTIE_IDS, sortieMods } from '../sortie';
-import { petAttackOf, petBonus, rollAnyPet, type PetCarry } from '../pet';
+import { applyPetsToParams, petBonus, petTraitSum, rollAnyPet, type PetCarry } from '../pet';
 import { applyBossWall, applyFoeLeaning, raidLeaning } from '../foeLeaning'; // 토벌전 끝 보스 숨은 피해 성향 (C.576)
 import { rollWandererMeet, wandererLeaveAt } from '../wanderer';
 import { applyGearToParams, rollGear, rollGrade, type GearCarry, type GearRoll } from '../gear';
@@ -471,14 +471,27 @@ export interface LapItemUse {
 
 /** 이번 바퀴에 끼운 소모품을 이미 썼나 (GDD 212장 2): 걷기·전투 어디서든 한 번 쓰면 그 바퀴 끝까지. 다음 바퀴(lap+1)는 새로 1번.
  *  갈래 지도(GDD 6-17, C.593)는 한 판 itemCharges 번 · 휴식 칸에서 1번 충전 — 남은 횟수가 0 이면 다 쓴 것 */
-export function lapItemUsed(exp: Pick<ExpeditionState, 'lap' | 'lapItems'> & { branch?: BranchRun | null }): boolean {
-  if (exp.branch) return exp.branch.itemCharges <= 0;
-  return (exp.lapItems ?? []).some((u) => u.lap === exp.lap);
+export function lapItemUsed(exp: LapItemState, heal = false): boolean {
+  return lapItemUsesLeft(exp, heal) <= 0;
 }
 
-/** 이번 바퀴 사용을 남긴다 (GDD 212장 2·5). 이미 썼으면 false(아무것도 안 바뀜). 갈래 지도는 남은 횟수 −1 */
-export function markLapItem(exp: Pick<ExpeditionState, 'lap' | 'lapItems'> & { branch?: BranchRun | null }, itemId: string, where: LapItemUse['where']): boolean {
-  if (lapItemUsed(exp)) return false;
+type LapItemState = Pick<ExpeditionState, 'lap' | 'lapItems'> & { branch?: BranchRun | null; pet?: PetCarry | null };
+
+/** 회복력 공통 특성으로 더 쓸 수 있는 회복 소모품 수 (GDD 9-4 v6.377, C.650 — 1번째 칸 펫) */
+export function petExtraHealItems(exp: { pet?: PetCarry | null }): number {
+  return petTraitSum(exp.pet).healItems;
+}
+
+/** 이번 바퀴(미로면 이번 판)에 소모품을 더 쓸 수 있는 횟수: 바퀴마다 1번 + 회복 소모품이면 회복력 공통 특성 추가(C.650). 미로는 남은 횟수 */
+export function lapItemUsesLeft(exp: LapItemState, heal = false): number {
+  if (exp.branch) return Math.max(0, exp.branch.itemCharges);
+  const used = (exp.lapItems ?? []).filter((u) => u.lap === exp.lap).length;
+  return Math.max(0, 1 + (heal ? petExtraHealItems(exp) : 0) - used);
+}
+
+/** 이번 바퀴 사용을 남긴다 (GDD 212장 2·5). 이미 다 썼으면 false(아무것도 안 바뀜). 갈래 지도는 남은 횟수 −1 */
+export function markLapItem(exp: LapItemState, itemId: string, where: LapItemUse['where'], heal = false): boolean {
+  if (lapItemUsed(exp, heal)) return false;
   (exp.lapItems ??= []).push({ lap: exp.lap, itemId, where });
   if (exp.branch) exp.branch.itemCharges--;
   return true;
@@ -638,8 +651,8 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
     ...(setup.raid ? { raid: { road: { ...setup.raid.road }, bossId: setup.raid.bossId, bossCell: setup.raid.bossCell ?? EX.loopTiles - 1 } } : {}),
     ...(setup.tutorial ? { tutorial: true, tutorialReward: null } : {}),
     ...(setup.tilesLocked ? { tilesLocked: true } : {}),
-    ...(setup.pet && !setup.tutorial ? { pet: { id: setup.pet.id, level: setup.pet.level } } : {}),
-    ...(setup.pet2 && !setup.tutorial ? { pet2: { id: setup.pet2.id, level: setup.pet2.level, power: setup.pet2.power ?? 1 } } : {}),
+    ...(setup.pet && !setup.tutorial ? { pet: { id: setup.pet.id, level: setup.pet.level, ...(setup.pet.up ? { up: { ...setup.pet.up } } : {}), ...(setup.pet.traits?.length ? { traits: setup.pet.traits.map((t) => ({ ...t })) } : {}), ...(setup.pet.skin ? { skin: setup.pet.skin } : {}) } } : {}),
+    ...(setup.pet2 && !setup.tutorial ? { pet2: { id: setup.pet2.id, level: setup.pet2.level, power: setup.pet2.power ?? 1, ...(setup.pet2.up ? { up: { ...setup.pet2.up } } : {}) } } : {}),
     ...(setup.petDrops && !setup.tutorial ? { petDrops: true, petFinds: [] } : {}),
     ...(setup.gear ? { gear: structuredClone(setup.gear) } : {}),
     ...(setup.gearDrops && !setup.tutorial ? { gearDrops: true, gearFinds: [] } : {}),
@@ -658,7 +671,7 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
     if (o.dungeon && !dungeon) throw new Error(`없는 던전: ${o.dungeon}`);
     exp.branch = {
       seed: dungeon ? dungeon.seed : (setup.seed ^ BRANCH_SEED_SALT) >>> 0, at: '', visited: [], auto: !!o.auto, autoPicks: 0,
-      picked: [], itemCharges: BALANCE.provisional.maze.itemCharges, cards: [], dungeon: dungeon?.id ?? null, known: [...(o.known ?? [])],
+      picked: [], itemCharges: BALANCE.provisional.maze.itemCharges + petTraitSum(exp.pet).healItems /* 회복력 공통 특성 = 횟수 + (C.650) */, cards: [], dungeon: dungeon?.id ?? null, known: [...(o.known ?? [])],
     };
     const m = branchMapOf(exp)!;
     // 체크포인트 이어하기 (GDD 6-17 ⑪): 고정 던전의 체크포인트 칸에서 다시 시작
@@ -1260,11 +1273,10 @@ function startBattleAt(
   const so = sortieMods(exp.sortie);
   if (so.power > 0) params.playerPowerMultiplier = (params.playerPowerMultiplier ?? 1) * (1 + so.power);
   if (so.guard > 0) params.damageTakenMultiplier = (params.damageTakenMultiplier ?? 1) * Math.max(0, 1 - so.guard);
-  // 펫 공격 (GDD 241-D 4): 데리고 간 펫이 전투에서 같이 때린다 (튜토리얼 원정은 펫을 싣지 않는다)
-  params.petAttack = petAttackOf(exp.pet);
-  params.petAttack2 = petAttackOf(exp.pet2); // 2번째 칸 펫 (C.506 추성)
   // 장비 (GDD 91장 4번): 능력치·치명·계열 블록 피해·치명 피해·시작 보호막, 강적·보스면 강적 피해
   applyGearToParams(params, exp.gear, cls === 'elite' || bossId !== null);
+  // 펫 (GDD 9-4 v6.377, C.650): 같이 공격(1·2번째 칸) · 고유 특성 버프 · 공통 특성 — 장비 뒤(능력치 % = 장비 더한 값). 튜토리얼 원정은 펫을 싣지 않는다
+  applyPetsToParams(params, exp.pet, exp.pet2);
   // 보스는 보스 데이터의 적 (원정 ★·연속 클리어·사냥터 강도만 입힌다 — 바퀴 강화 없음, GDD 37장 3번), 아니면 출현 풀에서
   let enemy = bossId ? scaleEnemy(exp.raid ? applyBossWall(applyFoeLeaning(bossEnemyOf(bossId), raidLeaning(bossId)), bossId) : bossEnemyOf(bossId), enemyScale(1, exp.groundId, exp.difficulty, exp.streak, 'normal')) : pickEnemy(exp, cls, combo ? 'combo' : tile ? tile.kind : 'wild', m.elementBias);
   // 갈래 지도 보스 (C.597): 장 보스 × branchMap.bossScale (체력·공격, provisional)
@@ -1731,7 +1743,7 @@ export function finishRest(exp: ExpeditionState): void {
   for (let i = 0; i < snacks; i++) exp.foodLoot.push({ food: 'snack', lap: exp.lap });
   // 갈래 지도 (GDD 6-17 정해 둔 값): 휴식 칸 = 소모품 1번 충전 + 귀환/계속 창(귀환은 휴식 칸에서만)
   if (exp.branch) {
-    exp.branch.itemCharges = Math.min(BALANCE.provisional.maze.itemCharges, exp.branch.itemCharges + 1);
+    exp.branch.itemCharges = Math.min(BALANCE.provisional.maze.itemCharges + petTraitSum(exp.pet).healItems, exp.branch.itemCharges + 1);
     exp.phase = 'nest-choice';
     return;
   }

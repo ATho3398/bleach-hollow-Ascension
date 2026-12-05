@@ -43,7 +43,10 @@ export const SHOP_KIND_TABS: Record<ShopKind, readonly ShopTabId[]> = {
 };
 
 /** '스킨' 탭 안의 하위 탭 (C.153, GDD 95장 A3): 상점·보관함이 같은 구분을 쓴다. 꾸밈 분류(skin·fx·trail·keyring·device …) → 하위 탭 */
-export const SKIN_SUBTABS = [['character', '캐릭터'], ['attackFx', '공격 이펙트'], ['moveFx', '이동 이펙트'], ['keyring', '키링'], ['device', '기기'], ['etc', '연출·꾸밈']] as const;
+// '펫' (GDD 5절 v6.377, C.650): 가방에만 — 가진 펫 그림을 데리고 가는 펫 겉모습으로(상점에는 안 판다, SHOP_SKIN_SUBTABS 에서 뺌)
+export const SKIN_SUBTABS = [['character', '캐릭터'], ['pet', '펫'], ['attackFx', '공격 이펙트'], ['moveFx', '이동 이펙트'], ['keyring', '키링'], ['device', '기기'], ['etc', '연출·꾸밈']] as const;
+/** 상점 스킨 하위 탭 (펫 스킨은 가방에서만) */
+export const SHOP_SKIN_SUBTABS = SKIN_SUBTABS.filter(([id]) => id !== 'pet');
 export type SkinSubTab = (typeof SKIN_SUBTABS)[number][0];
 const SKIN_SUB_OF: Partial<Record<CosmeticCategory, SkinSubTab>> = {
   // 색조·오라 = '연출·꾸밈' (C.440, GDD 5절 v6.044: 캐릭터 탭은 진화체·특수·한정 스킨만)

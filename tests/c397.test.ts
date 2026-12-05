@@ -49,7 +49,7 @@ describe('241-D 4 펫 공격', () => {
     expect(none.enemy.hp).toBe(none.enemy.maxHp);
   });
   it('원정 전투 params 에 실린다 · 전투 화면 펫 표시 · 마무리 일격 이름', () => {
-    expect(read('src/engine/expedition/expedition.ts')).toContain('params.petAttack = petAttackOf(exp.pet);');
+    expect(read('src/engine/expedition/expedition.ts')).toContain('applyPetsToParams(params, exp.pet, exp.pet2);'); // C.650 펫 공격·버프·특성 한 함수
     expect(read('src/ui/battleView.ts')).toContain("case 'pet-attack':");
     expect(read('src/ui/practiceView.ts')).toContain("pet: '펫 공격'");
   });
@@ -64,7 +64,7 @@ describe('241-D 1·2 장비 통일 · 장신구 3칸', () => {
     }
   });
   it('세이브 형식 73: 72 → 73 = 옛 장비·낀 칸 그대로 + 3번째 장신구 칸 null', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(111); // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
+    expect(SAVE_FORMAT_VERSION).toBe(112); // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
     const s = newSaveData('hollow', 0);
     s.shared.gear.items.push({ uid: 'g1', kind: 'accessory', grade: 'rare', star: 1, stats: { spr: 3 }, special: null, plus: 1, gotAt: 1 });
     s.shared.gear.equipped.acc2 = 'g1';
@@ -74,7 +74,7 @@ describe('241-D 1·2 장비 통일 · 장신구 3칸', () => {
     SAVE_MIGRATIONS[72]!(raw);
     expect(raw.shared.gear.equipped.acc3).toBeNull();
     const m = migrateSave(raw)!;
-    expect(m.meta.format).toBe(111); // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(112); // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.shared.gear.items.map((i) => i.uid)).toEqual(['g1']);
     expect(m.shared.gear.equipped).toMatchObject({ acc2: 'g1', acc3: null });
   });

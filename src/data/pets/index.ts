@@ -8,9 +8,18 @@ import placeRaw from './place.json';
 export const PET_EFFECTS = ['gold', 'seek', 'none'] as const; // C.569: belly·guard 효과는 그 펫과 같이 삭제
 export type PetEffect = (typeof PET_EFFECTS)[number];
 
+/** 펫 고유 특성 종류 (GDD 9-4 v6.377, C.650): 전투 버프(aspd 공격 속도·bspd 블록 속도·taken 받는 피해 감소·defspr 방어·정신력·atkint 힘·지능) ·
+ *  주기 회복(heal) · 원정 상시(gold 골드·seek 탐색·risk 리스크 오름 감소). 수치는 balance.ts provisional.pets.unique */
+export const PET_UNIQUE_KINDS = ['aspd', 'bspd', 'taken', 'defspr', 'atkint', 'heal', 'gold', 'seek', 'risk'] as const;
+export type PetUniqueKind = (typeof PET_UNIQUE_KINDS)[number];
+/** 전투에서 n초 켜지는 버프 종류 */
+export const PET_BUFF_KINDS: readonly PetUniqueKind[] = ['aspd', 'bspd', 'taken', 'defspr', 'atkint'];
+
 export interface PetDef {
   id: string;
   effect: PetEffect;
+  /** 고유 특성 종류 (C.650) */
+  unique: PetUniqueKind;
   /** 그림 키 (artUrls 키). 파일이 없으면 임시 아이콘 */
   art: string;
   /** 얻는 길(바퀴 끝 굴림·펫 알·첫 선물)에 들어가나. false = 아직 얻는 법 없음(테스트 모드에서만) — 효과가 정해질 때까지 (C.482) */
@@ -24,8 +33,9 @@ function parsePet(r: unknown): PetDef {
   if (!(PET_EFFECTS as readonly unknown[]).includes(p.effect)) errors.push(`effect: ${PET_EFFECTS.join(' | ')}`);
   if (typeof p.art !== 'string' || !p.art) errors.push('art');
   if (p.pool !== undefined && typeof p.pool !== 'boolean') errors.push('pool: true | false');
+  if (!(PET_UNIQUE_KINDS as readonly unknown[]).includes(p.unique)) errors.push(`unique: ${PET_UNIQUE_KINDS.join(' | ')}`);
   if (errors.length) throw new Error(`펫 데이터 오류 (${String(p.id ?? '?')}): ${errors.join(', ')}`);
-  return { id: p.id as string, effect: p.effect as PetEffect, art: p.art as string, pool: p.pool !== false };
+  return { id: p.id as string, effect: p.effect as PetEffect, unique: p.unique as PetUniqueKind, art: p.art as string, pool: p.pool !== false };
 }
 
 export const PETS_PROVISIONAL: boolean = petsRaw.provisional;

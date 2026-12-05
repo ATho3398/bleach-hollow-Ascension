@@ -26,9 +26,11 @@ export function petIconId(petId: string): string {
 }
 
 /** 펫 그림 (그림이 없으면 아이콘 원) */
-export function petArt(petId: string, cls = 'bha-pet', faction?: PetArtFaction): HTMLElement {
+export function petArt(petId: string, cls = 'bha-pet', faction?: PetArtFaction, artId: string = petId): HTMLElement {
   const box = el('span', cls);
   box.dataset.pet = petId;
+  if (artId !== petId) box.dataset.petSkin = artId; // 펫 스킨 (GDD 5절 v6.377, C.650): 겉모습만 다른 펫 그림
+  petId = artId;
   const src = petArtSrc(petId, faction);
   if (src) {
     const img = el('img', 'bha-pet__img') as HTMLImageElement;
@@ -49,9 +51,10 @@ export function petArt(petId: string, cls = 'bha-pet', faction?: PetArtFaction):
 }
 
 /** 캐릭터 옆에 붙는 펫 (없으면 null). label = 펫 이름 */
-export function petBuddy(petId: string | null, label: string, faction?: PetArtFaction): HTMLElement | null {
+export function petBuddy(petId: string | null, label: string, faction?: PetArtFaction, skin?: string | null): HTMLElement | null {
   if (!petId) return null;
-  const b = petArt(petId, 'bha-pet bha-pet--buddy', faction);
+  const b = petArt(petId, 'bha-pet bha-pet--buddy', faction, skin && getPet(skin) ? skin : petId);
+  if (skin && getPet(skin)) petId = skin; // 자리·크기도 겉모습 그림 기준
   // 그림 펫 자리 (C.485): 그림 키마다 맞춘 값만큼 옮긴다 (transform 과 따로 도는 translate — 전투의 튀는 동작과 안 겹침)
   const def = getPet(petId);
   const pl = def && b.classList.contains('has-art') ? petPlace(faction?.petArt?.[petId] ?? def.art) : null;

@@ -48,7 +48,7 @@ describe.each(['hollow', 'shinigami'])('C.146 방 물건 (%s)', (fid) => {
 
 describe('C.146 보관함', () => {
   it('I4 (C.153 A3): 스킨 하위 탭 = 캐릭터·공격 이펙트·이동 이펙트·키링·기기·연출·꾸밈, 꾸밈 분류가 나뉜다', () => {
-    expect(SKIN_SUBTABS.map(([id]) => id)).toEqual(['character', 'attackFx', 'moveFx', 'keyring', 'device', 'etc']);
+    expect(SKIN_SUBTABS.map(([id]) => id)).toEqual(['character', 'pet', 'attackFx', 'moveFx', 'keyring', 'device', 'etc']); // C.650 펫 스킨(가방만)
     expect(skinSubOf('skin')).toBe('character');
     expect(skinSubOf('fx')).toBe('attackFx');
     expect(skinSubOf('trail')).toBe('moveFx');

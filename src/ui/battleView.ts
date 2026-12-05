@@ -35,7 +35,7 @@ import { riskText } from '../data/help/riskText';
 import { numLine, SECTION } from '../data/help/textFormat';
 import { infoTip } from './bha/infoTip';
 import { statusInfo } from './bha/statusInfo';
-import { consumableName, petName } from '../inventory';
+import { consumableName, petName, petUniqueName } from '../inventory';
 import { petBuddy } from './bha/pet';
 import { battleItemText } from '../shop';
 import { FAMILY_TIERS, familyOf, roomOf, type FactionConfig, type FamilyConfig } from '../engine/faction';
@@ -201,6 +201,13 @@ const catWord = (cat: HitCategory | undefined, factionId: string): string => (ca
 function eventLine(e: CombatEvent, s: CombatState, labels: BattleLabels, factionId: string): LogLine | null {
   const n = (v: number) => Math.round(v);
   switch (e.kind) {
+    // 펫 고유 특성·부활 (GDD 9-4 v6.377, C.650)
+    case 'pet-buff':
+      return e.heal !== undefined
+        ? { role: 'guard', icon: 'i-heal', text: `펫 — ${petUniqueName(e.petId, factionId)}! 체력 ${n(e.heal)} 회복` }
+        : { role: 'guard', icon: 'i-care-pet', text: `펫 — ${petUniqueName(e.petId, factionId)}! ${Math.round(e.seconds * 10) / 10}초 동안 +${Math.round(e.value * 1000) / 10}%` };
+    case 'pet-revive':
+      return { role: 'chain', icon: 'i-care-pet', text: `펫 공통 특성 — 부활! 체력 ${n(e.heal)} 회복하고 일어났다` };
     case 'block': {
       // 초월자 전용 블록 (GDD 12-4 v6.048): 기술 이름(체인 단계·마무리 기술) + 반격 성공
       if (e.kitName && e.kitCharge !== undefined) {
@@ -560,7 +567,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   }
   // 펫 (GDD 241-D 4): 데리고 간 펫이 내 옆에서 같이 때린다 — 공격 때 앞으로 튀는 연출 + 피해 숫자
   const petId = s.params.petAttack?.petId ?? null;
-  const petEl = petBuddy(petId, petName(petId ?? '', faction), faction);
+  const petEl = petBuddy(petId, petName(petId ?? '', faction), faction, s.params.petAttack?.skin); // 펫 스킨 (C.650)
   if (petEl) {
     petEl.classList.add('bha-pet--battle');
     units.querySelector('.bha-unit--me .bha-unit__fig')?.append(petEl);
@@ -1395,6 +1402,21 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       case 'pet-attack':
         if (e.second ? pet2El : petEl) replayOnce((e.second ? pet2El : petEl)!, 'is-pounce', 420);
         spawnFloat('attack', `${shownName(petName(e.petId, faction))} −${n0(e.damage)}`);
+        break;
+      // 펫 고유 특성 (C.650): 회복은 내 머리 위 숫자, 버프는 이름 글자 + 펫 빛남(켜진 동안)
+      case 'pet-buff':
+        if (e.heal !== undefined) { if (e.heal > 0) spawnFloat('heal', n0(e.heal)); if (petEl) replayOnce(petEl, 'is-buff', 600); }
+        else {
+          spawnFloat('guard', petUniqueName(e.petId, faction.id));
+          petEl?.classList.add('is-buff');
+        }
+        break;
+      case 'pet-buff-end':
+        petEl?.classList.remove('is-buff');
+        break;
+      case 'pet-revive':
+        spawnFloat('heal', n0(e.heal));
+        flash('is-special', 700);
         break;
       case 'player-attack':
         // 혈쇄참월 분신 한 대 (C.460): 숫자만 (분신 그림은 휘두를 때 냈다)

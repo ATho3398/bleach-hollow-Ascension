@@ -20,7 +20,8 @@ describe('펫 데이터 (종족 설정 pets)', () => {
       expect(H.petNames[id]).toBeUndefined();
       expect(S.petNames[id]).toBeUndefined();
     }
-    expect(Object.keys(BALANCE.provisional.pets.effects).sort()).toEqual(['gold', 'seekTile', 'seekWanderer']);
+    expect(Object.keys(BALANCE.provisional.pets.unique)).not.toContain('pet-belly'); // C.650: effects → 펫별 unique 표
+    expect(Object.keys(BALANCE.provisional.pets.unique)).not.toContain('pet-guard');
   });
   it('남는 펫 = 호로 뼈 까마귀·그림자 박쥐 / 사신 지옥나비 + 양쪽 효과 미정 7종', () => {
     const unset = ['pet-soul', 'pet-solita', 'pet-kukkapuro', 'pet-yoruichi', 'pet-chappy', 'pet-kon', 'pet-wakame'];
@@ -75,21 +76,22 @@ describe('세이브 형식 102 (삭제 펫 정리)', () => {
     return migrateSave(raw)!;
   };
   it('형식 102 · 101 → 102 변환', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(111); // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(112); // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(typeof SAVE_MIGRATIONS[101]).toBe('function');
   });
   it('호로 슬롯: 모래 벌레·껍질 게는 없애고 데리고 가던 칸은 빈 칸(보상 없음), 그림자 박쥐는 그대로', () => {
     const m = old('hollow', (r) => {
       r.shared.pets = { owned: { 'pet-gold': { laps: 5, gotAt: 1 }, 'pet-belly': { laps: 40, gotAt: 1 }, 'pet-guard': { laps: 2, gotAt: 1 }, 'pet-seek': { laps: 9, gotAt: 1 } }, active: 'pet-belly', active2: 'pet-guard', gifted: true };
     });
-    expect(m.shared.pets).toEqual({ owned: { 'pet-gold': { laps: 5, gotAt: 1 }, 'pet-seek': { laps: 9, gotAt: 1 } }, active: null, active2: null, gifted: true });
+    expect(m.shared.pets).toMatchObject({ owned: { 'pet-gold': { laps: 5, gotAt: 1 }, 'pet-seek': { laps: 9, gotAt: 1 } }, active: null, active2: null, gifted: true }); // C.650 강화·칸·특성·스킨이 붙음
     expect(m.shared.tradeCoins).toBe(newSaveData('hollow', 1).shared.tradeCoins); // 보상 없음
   });
   it('사신만 있는 슬롯: 길잡이 까마귀(pet-seek)도 없앤다', () => {
     const m = old('shinigami', (r) => {
       r.shared.pets = { owned: { 'pet-gold': { laps: 5, gotAt: 1 }, 'pet-seek': { laps: 9, gotAt: 1 } }, active: 'pet-seek', active2: null, gifted: true };
     });
-    expect(m.shared.pets.owned).toEqual({ 'pet-gold': { laps: 5, gotAt: 1 } });
+    expect(Object.keys(m.shared.pets.owned)).toEqual(['pet-gold']);
+    expect(m.shared.pets.owned['pet-gold']).toMatchObject({ laps: 5, gotAt: 1 });
     expect(m.shared.pets.active).toBeNull();
   });
   it('원정 중간 저장의 펫 칸도 삭제 펫이면 빈 칸', () => {

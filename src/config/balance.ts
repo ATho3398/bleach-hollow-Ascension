@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 217; // C.649 (GDD 9-1 v6.376 무기 부위 효과 교체, 사용자 2026-12-05 "무기 강화는 손잡이=공속, 블속, 코등이 물마크확, 칼날=물마뎀 강화로 ㄱㄱ" — provisional): weapon.statPerLevel 0.018·guardPerLevel 0.009 삭제, speedPerLevel 0.006(손잡이 공속·블속) · critPerLevel 0.0025 → 0.003(코등이로) · damagePerLevel 0.01(칼날 내 피해 %)
+export const BALANCE_VERSION = 218; // C.650 (GDD 9-4 v6.377 펫 개편, 사용자 2026-12-05 — 전부 provisional): pets.attack 3초·0.2 → 2초·0.4·minSeconds 1 · pets.upgrade(공격력·공격 속도·고유 수치·고유 속도, 골드) · pets.unique(펫 9종 고유 특성, 옛 effects 대체) · pets.common(공통 특성 3칸·+10·골드)
+// 이전: BALANCE_VERSION = 217; // C.649 (GDD 9-1 v6.376 무기 부위 효과 교체, 사용자 2026-12-05 "무기 강화는 손잡이=공속, 블속, 코등이 물마크확, 칼날=물마뎀 강화로 ㄱㄱ" — provisional): weapon.statPerLevel 0.018·guardPerLevel 0.009 삭제, speedPerLevel 0.006(손잡이 공속·블속) · critPerLevel 0.0025 → 0.003(코등이로) · damagePerLevel 0.01(칼날 내 피해 %)
 // 이전: BALANCE_VERSION = 216; // C.648 (GDD 5-3·5-5 v6.375 다시 뽑기권 삭제, 사용자 2026-12-05 "다시뽑기권 아예 없애."): shop.goldPrices reroll·shop.rerollMax·wanderer.items w-reroll-pair 삭제, shop.rerollRefundGold 120(옛 남은 장수 환급, 세이브 형식 111)
 // 이전: BALANCE_VERSION = 215; // C.648 (GDD 8-6 v6.375 4단계 특성 풀, 사용자 2026-12-05 "특성은 구현 시키자 게임에 이제"): provisional.trait4 신설(히든 10%·히든 칸 15%·조건 문턱·특성 70여 개 효과 수치 — 최종본 trait-final-1204 + 봇 trait-sim-1204) · 3단계 뇌 연타 doubleHitChance 0.15 → 0.06 + doubleHitBasicPct 0.08. 허무형 소멸선·천평환 offenseMax = 고유 능력(innateTrait, 수치 그대로)
 // 이전: BALANCE_VERSION = 214; // C.646 (GDD 7절 v6.373 속도 두 단계, 사용자 2026-12-05 "노력치로는 완전 다 찍어도 최고 속도 0.5초 … 0.3이 완전 한계. 블록 등장 속도도 그렇게"): combat.attackSecondsStatMin 0.5·spawnSecondsStatMin 1.7(provisional) 신설 — 몸 능력치 곡선을 먼저 그 초에서 자르고, 노력치 밖 몫(장비 능력치·특성·진화체 능력·해방·가속·옵션)을 곱한 뒤 attackSecondsMin 0.3·spawnSecondsMin 1.0 에서 자름(넘친 몫 버림). 적 수치 그대로
@@ -1797,13 +1798,61 @@ export const BALANCE = {
      *  gold = 원정 전투·보스 골드 +8% · belly = 원정 허기 오름 −15% · guard = 전투 시작 보호막(최대 체력 4%) · seekWanderer = 우라하라 마주칠 확률 +25%(칸마다 확률 × 1.25) · seekTile = 바퀴 끝 타일 보상 +1장 확률 10%.
      *  얻기: 원정 바퀴 끝 lapDropChance(2%, 이미 가진 펫이면 dupGold 골드) · 우라하라 전설 품목(w-pet-egg) · 첫 진화 때 무작위 1마리 선물 */
     pets: {
-      effects: { gold: 0.08, seekWanderer: 0.25, seekTile: 0.1 }, // C.569 (GDD 9-4 v6.256 모델 없는 펫 삭제): pet-belly 허기 −15%·pet-guard 시작 보호막 4% 삭제
+      // effects { gold 0.08 · seekWanderer 0.25 · seekTile 0.1 } → C.650 unique 표로 옮김 (pet-gold value · pet-seek value·value2)
       affinityLaps: [10, 30, 60, 100] as number[],
       affinityStep: 0.25,
       lapDropChance: 0.02,
       dupGold: 40,
-      /** 펫 공격 (GDD 241-D 4, C.397 provisional): 전투마다 seconds 간격으로 기본 공격 1회 × fraction × 친밀도 배율(affinityMult) 피해 */
-      attack: { seconds: 3, fraction: 0.2 },
+      /** 펫 공격 (GDD 9-4 v6.377 펫 몸통박치기, C.650 provisional — 옛 C.397 3초·0.2): seconds 간격으로 기본 공격 × fraction × 공격력 강화 × 친밀도 배율 피해.
+       *  공격 속도 강화로 간격 ÷ (1 + spd 단계 × step), minSeconds 아래로는 안 간다. 목표 = 펫이 전체 처리량의 약 8~12% (봇 측정, dev-log C.650) */
+      attack: { seconds: 2, fraction: 0.4, minSeconds: 1 },
+      /** 펫 강화 (GDD 9-4 v6.377, 사용자 2026-12-05 — 펫마다, provisional): 축마다 0~max 단계, 비용 = 골드 costBase + costStep × 지금 단계 (실패 없음).
+       *  atk = 펫 공격 피해 × (1 + step × 단계) · spd = 펫 공격 간격 ÷ (1 + step × 단계) · uval = 고유 특성 수치 × (1 + step × 단계) ·
+       *  uspd = 고유 특성 속도(펫마다 speed: duration = 유지 시간 × (1 + step × 단계) / period = 주기 ÷ (1 + step × 단계) / value2 = 둘째 수치 × (1 + step × 단계)) */
+      upgrade: {
+        atk: { max: 20, step: 0.02 },
+        spd: { max: 10, step: 0.02 },
+        uval: { max: 10, step: 0.08 },
+        uspd: { max: 10, step: 0.06 },
+        costBase: 120,
+        costStep: 60,
+      } as Record<'atk' | 'spd' | 'uval' | 'uspd', { max: number; step: number }> & { costBase: number; costStep: number },
+      /** 펫 고유 특성 (GDD 9-4 v6.377 — 요루이치 블록 속도·쿠카푸로 공격 속도는 사용자 지정, 나머지 7종은 마스터 기준 provisional). 펫 id → 수치.
+       *  버프(kind aspd·bspd·taken·defspr·atkint) = 전투에서 firstSeconds 뒤 처음, 그 뒤 every 초마다 duration 초 동안 value. heal = every 초마다 최대 체력 × value 회복(유지 시간 없음).
+       *  상시(gold·seek·risk) = 원정 내내 value (seek 는 value2 = 바퀴 끝 타일 +1장 확률). 수치 × 친밀도 배율. 속도 버프는 노력치 밖 몫(평타 0.3초·블록 1초 한계, 넘침 버림 — GDD 7절 v6.373) */
+      unique: {
+        'pet-gold': { value: 0.08, speed: 'none' },
+        'pet-seek': { value: 0.25, value2: 0.1, speed: 'value2' },
+        'pet-soul': { value: 0.12, speed: 'none' },
+        'pet-solita': { value: 0.12, every: 14, duration: 5, speed: 'duration' },
+        'pet-kukkapuro': { value: 0.2, every: 14, duration: 5, speed: 'duration' },
+        'pet-yoruichi': { value: 0.2, every: 14, duration: 5, speed: 'duration' },
+        'pet-chappy': { value: 0.05, every: 12, speed: 'period' },
+        'pet-kon': { value: 0.15, every: 14, duration: 5, speed: 'duration' },
+        'pet-wakame': { value: 0.15, every: 14, duration: 5, speed: 'duration' },
+      } as Record<string, { value: number; value2?: number; every?: number; duration?: number; speed: 'duration' | 'period' | 'value2' | 'none' }>,
+      /** 버프 펫의 첫 발동 (전투 시작 뒤 초) */
+      uniqueFirstSeconds: 3,
+      /** 펫 공통 특성 (GDD 9-4 v6.377 탈착식, 사용자 2026-12-05 — 모든 펫이 공유하는 풀, provisional): 펫마다 slots 칸, 강화 0~maxPlus.
+       *  수치 = base + step × 강화. elem = 그 속성 내 공격 피해 +% (속성마다 1종) · stat = 그 능력치 +% (체력·힘·지능·방어·정신력, 속도 2종 제외) ·
+       *  heal = 회복력 +%(전투 소모품·펫 회복·걷기 회복약) + healItemEvery 강화마다 회복 소모품 1개 더 쓸 수 있음(전투당·바퀴당·미로 횟수) ·
+       *  taken = 받는 피해 −% · revive = 전투마다 1회 쓰러질 때 최대 체력 × % 로 일어남(한 펫에 1개만).
+       *  얻기 = 펫 상세 [공통 특성 얻기] 골드 getGold(고른 종류) · 강화 비용 골드 enhanceBase + enhanceStep × 지금 강화. 공통 특성은 첫 번째 칸 펫 것만 듣는다 */
+      common: {
+        slots: 3,
+        maxPlus: 10,
+        getGold: 400,
+        enhanceBase: 80,
+        enhanceStep: 40,
+        healItemEvery: 5,
+        kinds: {
+          elem: { base: 0.05, step: 0.015 },
+          stat: { base: 0.04, step: 0.01 },
+          heal: { base: 0.1, step: 0.03 },
+          taken: { base: 0.03, step: 0.007 },
+          revive: { base: 0.15, step: 0.025 },
+        } as Record<'elem' | 'stat' | 'heal' | 'taken' | 'revive', { base: number; step: number }>,
+      },
     },
     /** 장비 (GDD 91장 v5.187 확정, C.150 provisional — 이름·수치 모두 가칭, 마스터 위임으로 코드가 정함). 칸 5개(무기·방어구·신발·장신구 1·2).
      *  능력치 한 줄 값 = round(★ 기준 능력치(refStatOf(★−1)) × lineFrac[등급] × kinds[종류].weight) — 얻은 원정 ★ 가 높을수록 세다. 치명 줄은 critLine[등급](확률 절대값).

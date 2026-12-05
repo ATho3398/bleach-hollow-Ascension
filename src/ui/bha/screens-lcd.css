@@ -843,3 +843,20 @@ button.bha-slot { cursor: pointer; }
 .bha-tsynth__item > .bha-deckrow__icon { grid-row: 1 / 3; width: 28px; height: 28px; }
 .bha-tsynth__item.is-off { opacity: .5; cursor: default; }
 .bha-tsynth__slot .bha-deckrow__icon { width: 30px; height: 30px; }
+
+/* ═════ 펫 상세 창 (.bha-petmodal, GDD 9-4 v6.377, C.650): 공용 상세 창 틀을 넓게 — 왼쪽 그림 좁게, 오른쪽 = 지금 값 3줄 · 강화 2×2 · 공통 특성 3칸. 새 색·간격 토큰 없음 ═════ */
+.bha-itemmodal.bha-petmodal { width: min(800px, 98%); height: min(372px, 100%); }
+.bha-petmodal .bha-itemmodal__rich { display: flex; flex-direction: column; gap: var(--bha-sp-1); font-size: var(--bha-fs-sm); }
+.bha-petmodal .bha-itemmodal__rich > b { margin-top: var(--bha-sp-1); color: var(--bha-text-2); font-size: var(--bha-fs-xs); }
+.bha-petmodal .bha-hgrow { padding: 0; gap: 0 var(--bha-sp-2); line-height: 1.35; }
+.bha-petmodal .bha-hgrow__label { color: var(--bha-text-2); }
+.bha-petmodal .bha-petups { display: grid; grid-template-columns: 1fr 1fr; gap: var(--bha-sp-1) var(--bha-sp-5); }
+.bha-petmodal .bha-petups .bha-hgrow { flex-wrap: nowrap; align-items: center; border-bottom: 0; }
+.bha-petmodal .bha-petups .bha-hgrow__label { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bha-petmodal .bha-petups .bha-hgrow__value { flex: none; font-size: var(--bha-fs-xs); }
+.bha-petmodal .bha-petups .bha-btn { flex: none; margin-left: var(--bha-sp-2); min-height: 0; height: 28px; padding: 0 var(--bha-sp-4); font-size: var(--bha-fs-xs); }
+.bha-petmodal .bha-pettraits { justify-content: flex-start; margin-top: 0; }
+.bha-petmodal .bha-pettraits .bha-wpengraves__cell { flex: 1 1 0; min-width: 0; flex-direction: row; align-items: center; gap: var(--bha-sp-2); }
+.bha-petmodal .bha-pettraits .bha-wpengraves__text { text-align: left; font-size: var(--bha-fs-xs); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.bha-petmodal .bha-pettraits .bha-wpengraves__text b { color: var(--bha-text-1); }
+.bha-petmodal .bha-pettraits .bha-wpengrave { flex: none; width: 44px; height: 40px; }

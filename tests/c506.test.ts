@@ -438,11 +438,11 @@ describe('추성 2번째 펫 칸 — 세이브 형식 93', () => {
     s.evolution.formId = 'h4:hunter';
     s.evolution.tierIndex = 3;
     s.shared.unlocks.pet = 0;
-    s.shared.pets.owned = { 'pet-gold': { laps: 0, gotAt: 1 }, 'pet-soul': { laps: 0, gotAt: 1 } } as SaveData['shared']['pets']['owned'];
+    s.shared.pets.owned = { 'pet-gold': { laps: 0, gotAt: 1 }, 'pet-soul': { laps: 0, gotAt: 1 } } as unknown as SaveData['shared']['pets']['owned'];
     return s;
   };
   it('형식 93 · 92 → 93 변환(빈 2번째 칸) · 문턱 87 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(111); // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(112); // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(MIN_LOADABLE_SAVE_FORMAT).toBe(87);
     expect(typeof SAVE_MIGRATIONS[92]).toBe('function');
     const s = newSaveData('shinigami', 1);
@@ -450,7 +450,7 @@ describe('추성 2번째 펫 칸 — 세이브 형식 93', () => {
     delete old.shared.pets.active2;
     old.meta.format = 92;
     const m = migrateSave(old)!;
-    expect(m.meta.format).toBe(111); // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(112); // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.shared.pets.active2).toBeNull();
   });
   it('펫 칸: 추성(사신) 2칸 · 다른 진화체 1칸 · 정리(안 가진 펫·1번째와 같은 펫은 버림)', () => {
