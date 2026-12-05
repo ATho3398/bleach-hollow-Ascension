@@ -292,7 +292,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       saved('진화체 기본값으로 되돌렸다');
       redraw();
     } });
-    // 프리셋: 이 단계 최대 = 종족값 + 능력치 하나 노력치 상한(각 능력치를 따로 끝까지 — 합계 상한은 무시) · 속도 상한 = 공격 0.3초·블록 1초에 닿는 가장 작은 능력치
+    // 프리셋: 이 단계 최대 = 종족값 + 능력치 하나 노력치 상한(각 능력치를 따로 끝까지 — 합계 상한은 무시) · 속도 상한 = 지금 특성·장비로 닿는 가장 빠른 간격(능력치만 0.5초·1.7초, 최종 0.3초·1초)에 닿는 가장 작은 능력치
     const top = button({ label: '이 단계 최대', icon: 'i-rare', size: 'small', onClick: () => {
       const base = baseStatsOf(save.evolution, fid);
       const per = evCapsOf(save.evolution).perStatOf; // 4단계 = 999 − 종족값 (C.575)
@@ -305,7 +305,9 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       const C = BALANCE.provisional.combat;
       for (const r of rows) {
         if (r.k !== 'aspd' && r.k !== 'bspd') continue;
-        r.num.value = String(statForShown(save, r.k, r.k === 'aspd' ? C.attackSecondsMin : C.spawnSecondsMin));
+        // 두 단계 (GDD 7절 v6.373): 능력치만으로는 0.5초·1.7초 끝 — 지금 특성·장비로 닿는 가장 빠른 값(최종 상한 이상)에 처음 닿는 능력치
+        const best = Math.max(r.k === 'aspd' ? C.attackSecondsMin : C.spawnSecondsMin, shownAtStat(save, r.k, BALANCE.provisional.stats.statMax).value);
+        r.num.value = String(statForShown(save, r.k, best));
         r.num.oninput?.(new Event('input'));
       }
     } });

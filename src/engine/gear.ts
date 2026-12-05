@@ -320,6 +320,9 @@ export function applyGearToParams(params: Partial<CombatParams>, carry: GearCarr
     const st: Stats = { ...params.playerStats };
     for (const s of STAT_IDS) if (carry.stats[s]) st[s] += carry.stats[s]!;
     params.playerStats = st;
+    // 속도 두 단계 (GDD 7절 v6.373): 장비 속도 능력치는 노력치 밖 몫 — 몸 능력치 곡선 끝(0.5초·1.7초)을 넘을 수 있다
+    const g = params.gearSpeedStats ?? { aspd: 0, bspd: 0 };
+    params.gearSpeedStats = { aspd: g.aspd + (carry.stats.aspd ?? 0), bspd: g.bspd + (carry.stats.bspd ?? 0) };
   }
   if (carry.crit > 0) {
     params.critChance = (params.critChance ?? CX.critChance) + carry.crit;

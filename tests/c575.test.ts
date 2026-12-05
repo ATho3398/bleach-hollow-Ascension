@@ -114,10 +114,10 @@ describe('속도 상한 두 겹 (GDD 7절 v6.263)', () => {
     expect(BALANCE.provisional.combat.attackSecondsMin).toBe(0.3);
     expect(BALANCE.provisional.combat.spawnSecondsMin).toBe(1);
   });
-  it("상태 화면 상세 보기 한 줄: '능력치 끝(999) n초 · 모든 수 끝 0.30초'", () => {
+  it("상태 화면 상세 보기 한 줄 (C.646 두 단계): '능력치만 끝 0.50초 · 능력치 999 + 지금 특성·장비 n초 · 모든 수 끝 0.30초'", () => {
     const s = newSaveData('hollow', 1);
-    expect(speedCapLine(s, 'aspd')).toMatch(/^능력치 끝\(999\) 0\.3[0-9]초 · 모든 수 끝 0\.30초$/);
-    expect(speedCapLine(s, 'bspd')).toMatch(/^능력치 끝\(999\) [0-9.]+초 · 모든 수 끝 1\.00초$/);
+    expect(speedCapLine(s, 'aspd')).toBe('능력치만 끝 0.50초 · 능력치 999 + 지금 특성·장비 0.50초 · 모든 수 끝 0.30초');
+    expect(speedCapLine(s, 'bspd')).toMatch(/^능력치만 끝 1\.70초 · 능력치 999 \+ 지금 특성·장비 [0-9.]+초 · 모든 수 끝 1\.00초$/);
     const src = readFileSync('src/ui/lcdScreens.ts', 'utf8');
     expect(src).toContain("if (id === 'aspd' || id === 'bspd') lines.push(speedCapLine(save, id));");
     expect(src).toContain('노력치 총력(이 단계 최대, 계승 포함)');

@@ -155,6 +155,8 @@ export function helpVars(f: FactionConfig): Record<string, string> {
   vars.speedExponent = String(COMBAT.speedExponent);
   vars.attackSecondsMin = String(COMBAT.attackSecondsMin);
   vars.spawnSecondsMin = String(COMBAT.spawnSecondsMin);
+  vars.attackSecondsStatMin = String(COMBAT.attackSecondsStatMin);
+  vars.spawnSecondsStatMin = String(COMBAT.spawnSecondsStatMin);
   vars.critChancePct = String(Math.round(COMBAT.critChance * 100));
   vars.critChanceMaxPct = String(Math.round(COMBAT.critChanceMax * 100));
   vars.critMultiplier = String(COMBAT.critMultiplier);

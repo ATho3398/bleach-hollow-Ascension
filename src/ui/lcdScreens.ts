@@ -386,13 +386,15 @@ export function statStepLines(save: SaveData, id: StatId): string[] {
   return lines;
 }
 
-/** 속도 상한 한 줄: '능력치 끝(999) 0.35초 · 모든 수 끝 0.30초' — 능력치 끝 = 이 몸이 능력치 999 일 때(지금 특성·장비 그대로), 모든 수 끝 = 전투 상한 */
+/** 속도 상한 한 줄 (GDD 7절 v6.373 두 단계): '능력치만 끝 0.50초 · 능력치 999 + 지금 특성·장비 0.42초 · 모든 수 끝 0.30초'
+ *  능력치만 끝 = 노력치를 다 채워도 닿는 끝(장비·특성 밖), 999 + 지금 = 이 몸이 능력치 999 일 때(지금 특성·장비 그대로), 모든 수 끝 = 전투 상한 */
 export function speedCapLine(save: SaveData, id: 'aspd' | 'bspd'): string {
   const C = BALANCE.provisional.combat;
   const max = BALANCE.provisional.stats.statMax;
   const statEnd = shownAtStat(save, id, max).value;
   const allEnd = id === 'aspd' ? C.attackSecondsMin : C.spawnSecondsMin;
-  return `능력치 끝(${max}) ${Math.max(allEnd, statEnd).toFixed(2)}초 · 모든 수 끝 ${allEnd.toFixed(2)}초`;
+  const statOnly = id === 'aspd' ? C.attackSecondsStatMin : C.spawnSecondsStatMin;
+  return `능력치만 끝 ${statOnly.toFixed(2)}초 · 능력치 ${max} + 지금 특성·장비 ${Math.max(allEnd, statEnd).toFixed(2)}초 · 모든 수 끝 ${allEnd.toFixed(2)}초`;
 }
 
 function cellTip(row: HTMLElement, label: string, body: () => InfoBody): void {

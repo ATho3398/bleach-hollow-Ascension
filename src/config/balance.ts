@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 213; // C.644 (GDD 6-17 v6.371 첫 갈림길 = 출발 뒤 1칸 이상, 사용자 2026-12-04 "무조건 1칸 걸은 후로 나오게 해"): provisional.maze.forkFrom 1 신설(출발 칸은 갈림길이 아니다 — 곁길 시작 칸에서 뺌 · 미로 검사). 같은 시드도 미로 모양이 바뀐다. 전투 수치 그대로
+export const BALANCE_VERSION = 214; // C.646 (GDD 7절 v6.373 속도 두 단계, 사용자 2026-12-05 "노력치로는 완전 다 찍어도 최고 속도 0.5초 … 0.3이 완전 한계. 블록 등장 속도도 그렇게"): combat.attackSecondsStatMin 0.5·spawnSecondsStatMin 1.7(provisional) 신설 — 몸 능력치 곡선을 먼저 그 초에서 자르고, 노력치 밖 몫(장비 능력치·특성·진화체 능력·해방·가속·옵션)을 곱한 뒤 attackSecondsMin 0.3·spawnSecondsMin 1.0 에서 자름(넘친 몫 버림). 적 수치 그대로
+// 이전: BALANCE_VERSION = 213; // C.644 (GDD 6-17 v6.371 첫 갈림길 = 출발 뒤 1칸 이상, 사용자 2026-12-04 "무조건 1칸 걸은 후로 나오게 해"): provisional.maze.forkFrom 1 신설(출발 칸은 갈림길이 아니다 — 곁길 시작 칸에서 뺌 · 미로 검사). 같은 시드도 미로 모양이 바뀐다. 전투 수치 그대로
 // 이전: BALANCE_VERSION = 212; // C.643 (GDD 8-7·7-8 v6.370 진화체 능력 3차 ③ 호로 8종·실패형 2종 + 센 몸 너프, provisional): evoUniques forms 에 호로 아르코이리스·아르바·아유노·칼마·카사도르·프레네시·판타노·센테야·실패형 둔도(사신)·아라포(호로) 수치 · combat.voidPowerFrenzyMax 4(폭주 중 공허 블록 위력 상한 — 히든 8 → 4) · 무랄라 endMult 4.5 → 2.4 · 정심 calmEvery 2 → 1·calmSeconds 12 → 8 · evoProfile 에스카라바호 timedHiMin 0.02 → 0.01(물리 중앙값 상승 — 기준만). 그 밖 수치 그대로
 // 이전: BALANCE_VERSION = 211; // C.642 (GDD 6-8 v6.369 ★5 '다 키운 몸' 기준 = 노력치 실제 상한 3200 + 블록 강화 최대, 마스터AU — provisional): peakRefStat 164.9 → 554.6(evCaps 총 상한) · difficulty.peak 일반 체력 ×1.45 → ×1.05·공격 ×0.8 → ×0.2 · 강적 ×1.45 → ×1.1·×0.85 → ×0.2
 // 이전: BALANCE_VERSION = 210; // C.641 (GDD 8-7 v6.368 진화체 능력 3차 ② 사신 8종, provisional): evoUniques forms 에 사신 운중뢰(t4:thunder:special)·칠보단혼사(t4:poison:special)·이소(h4:fusion:water+earth)·벽력화륜(h4:fusion:fire+thunder, 섞인 체인 −30%·블록 생성 −30%)·한매(h4:restraint)·환혼(h4:awakened)·정심(h4:stable, 명경 = 해방 고유 효과 값)·만화경(h4:complete) 수치. 그 밖 수치 그대로
@@ -1503,8 +1504,14 @@ export const BALANCE = {
       /** 속도 상한 (GDD v6.055 7절, 사용자 2026-11-13): 일반 공격 간격 ≥ 이 초 — 능력치·특성·장비·해방·가속을 다 합친 평타 타이머 간격에 적용.
        *  능력으로 생기는 추가 평타(연타·포효 등, 타이머 밖)는 무관 */
       attackSecondsMin: 0.3,
+      /** 능력치만의 속도 끝 (GDD 7절 v6.373, 사용자 2026-12-05 "노력치로는 완전 다 찍어도 최고 속도 0.5초 … 0.3이 완전 한계"): 몸 능력치(종족값·노력치·계승·붕옥 보너스) 곡선 배율을 먼저 이 초 ÷ playerAttackSeconds 에서 자르고,
+       *  그 뒤 노력치 밖 몫(장비 능력치·특성·진화체 능력·해방·가속·옵션)을 곱·빼서 attackSecondsMin 에서 다시 자른다. 넘친 몫은 버림 */
+      attackSecondsStatMin: 0.5,
       /** 블록 생성 타이머 간격 ≥ 이 초 — 블록속도·특성·장비·해방·영창 스택·가속 소모품을 다 합친 결과에 적용. 능력으로 바로 생기는 블록(해방 순간 지급·충전·콤보 등)은 무관 */
       spawnSecondsMin: 1.0,
+      /** 블록도 같은 두 단계 (GDD 7절 v6.373, provisional — 한계 1.0초 × 평타 비율 0.5/0.3 ≈ 1.7초): 기준 몸(흡수 0칸, 출현표 간격 basicSpawnSeconds × (1 − freedRoleShare) = 3.01초)이 능력치(블록속도)만으로 닿는 끝.
+       *  엔진은 능력치 배율을 1.7 ÷ 3.01 ≈ 0.56 에서 자른다 — 특성·물공 몸처럼 출현표가 빠른 몸은 그 비율만큼 더 빠르다(노력치 밖). 끝은 spawnSecondsMin */
+      spawnSecondsStatMin: 1.7,
       /** 속도 곡선 (GDD v6.055 8절, 사용자 2026-11-13 — 공격·블록 같은 모양): 간격 = 기본 간격 × (세계 기준 50 ÷ 능력치)^이 값 ÷ 배율, 0.01초 반올림.
        *  노력치를 다 채워도 상한에 못 닿게(평타 50 → 1.0·100 → 0.79·430 → 0.47초 / 블록 3.24 → 2.54 → 1.53초) */
       speedExponent: 0.35,

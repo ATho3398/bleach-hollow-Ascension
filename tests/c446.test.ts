@@ -69,16 +69,19 @@ describe('8절 능력치 7종', () => {
 
 describe('8절 속도 곡선 (사용자: 공격·블록 같은 모양, 노력치만으론 상한 못 닿음)', () => {
   const body = (o: Partial<Stats>) => ({ ...defaultCombatParams(), playerStats: uni(50, o) });
-  it('평타: 공격속도 50 → 1.0초 · 100 → 0.78(GDD 표 0.79 = 0.785 의 올림, 0.01초 반올림이면 0.78) · 430 → 0.47', () => {
+  it('평타: 공격속도 50 → 1.0초 · 100 → 0.78(GDD 표 0.79 = 0.785 의 올림, 0.01초 반올림이면 0.78) · 430 → 곡선 0.47 이지만 능력치만 끝 0.5초 (C.646 GDD 7절 v6.373)', () => {
     expect(playerAttackSecondsOf(body({ aspd: 50 }))).toBeCloseTo(1.0, 9);
     expect(playerAttackSecondsOf(body({ aspd: 100 }))).toBeCloseTo(0.78, 9);
-    expect(playerAttackSecondsOf(body({ aspd: 430 }))).toBeCloseTo(0.47, 9);
+    expect(playerAttackSecondsOf(body({ aspd: 300 }))).toBeCloseTo(0.53, 9);
+    expect(playerAttackSecondsOf(body({ aspd: 430 }))).toBeCloseTo(0.5, 9);
   });
   it('블록: 출현표 평균 간격 × 같은 곡선 — 기본 간격 3.24초면 50 → 3.24 · 100 → 2.54 · 430 → 1.53 (GDD 표)', () => {
     const r2 = (x: number) => Math.round(x * 100) / 100;
     expect([50, 100, 430].map((v) => r2(BALANCE.provisional.blockPool.basicSpawnSeconds * Math.pow(50 / v, CX.speedExponent)))).toEqual([3.24, 2.54, 1.53]);
     const table = spawnTableOf(body({})).seconds;
-    for (const v of [50, 100, 430]) expect(baseSpawnSecondsOf(body({ bspd: v }))).toBeCloseTo(r2(table * Math.pow(50 / v, CX.speedExponent)), 9);
+    // C.646 (GDD 7절 v6.373): 능력치 배율은 1.7 ÷ 기준 몸 간격에서 잘린다 — 430 은 그 끝(1.7초)
+    for (const v of [50, 100]) expect(baseSpawnSecondsOf(body({ bspd: v }))).toBeCloseTo(r2(table * Math.pow(50 / v, CX.speedExponent)), 9);
+    expect(baseSpawnSecondsOf(body({ bspd: 430 }))).toBeCloseTo(CX.spawnSecondsStatMin, 9);
     expect(baseSpawnSecondsOf(body({ bspd: 100 }))).toBeLessThan(baseSpawnSecondsOf(body({ bspd: 50 })));
   });
   it('0.01초 반올림 뒤 옵션(−n초)을 빼고, 상한 아래로는 안 간다', () => {

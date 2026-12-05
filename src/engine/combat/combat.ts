@@ -220,6 +220,8 @@ export interface CombatParams {
   /** passive: 기본 공격 위력·속도 배율 */
   attackPowerMultiplier: number;
   attackSpeedMultiplier: number;
+  /** 장비가 더한 공격속도·블록속도 능력치 (applyGearToParams). 속도 두 단계(GDD 7절 v6.373)에서 몸 능력치 몫 = playerStats − 이 값 — 장비 몫은 노력치 밖. 없으면 0 */
+  gearSpeedStats?: { aspd: number; bspd: number };
   /** passive·환경(결계): 받는 피해 배율 */
   damageTakenMultiplier: number;
   /** 환경(황무지): 내 공격 위력 전체 배율 */
@@ -1512,9 +1514,41 @@ function spawnIntervalOf(s: CombatState): number {
   const haste = s.hasteTicks > 0 && it?.effect === 'haste' ? it.spawnMult : 1;
   // 진화체 고유 능력 블록 생성 속도 ± (C.641 한매·정심 +, 벽력화륜 −): 간격 ÷ (1 + 값)
   const evoSpawn = s.params.evo ? 1 + Math.max(-0.5, evoStat(s, 'spawnSpeed')) : 1; // 음수 = 느려짐(최대 간격 ×2 — C.641 벽력화륜)
-  const curve = (spawnTableOf(s.params).seconds * speedFactorOf(s.params.playerRefStat, s.player.stats.bspd) * evoSpawnFactorOf(s.params)) / (liberationActive(s) ? liberationSpawnSpeedOf(s.params) : 1) / haste / evoSpawn;
+  const curve = (spawnCurveOf(s.params, s.player.stats.bspd) * evoSpawnFactorOf(s.params)) / (liberationActive(s) ? liberationSpawnSpeedOf(s.params) : 1) / haste / evoSpawn;
   // 영창 스택 (GDD 12-4 v6.048 귀도): 스택만큼 주기를 줄인다(빼기) + 속도 옵션(빼기). 상한 (GDD v6.055 7절): 다 합쳐도 블록 1초에 1개보다 빨리 돌지 않는다 (옛 영창 하한 0.3초 대체)
   return speedSeconds(curve, kitSpawnCutOf(s) + (s.params.spawnSecondsCut ?? 0), CX.spawnSecondsMin);
+}
+
+/**
+ * 속도 두 단계 (GDD 7절 v6.373, 사용자 2026-12-05 "노력치로는 완전 다 찍어도 최고 속도 0.5초 … 넘는 수치는 그냥 날라가는거임. 0.3이 완전 한계"):
+ * ① 몸 능력치 배율 = (세계 기준 ÷ 몸 능력치)^지수 → 기준 몸 간격 기준 statMin 에 닿는 배율(statMin ÷ 기준 몸 간격)에서 자름(넘친 몫 버림)
+ * ② × 노력치 밖 능력치 몫 = 지금 능력치(장비 더함·해방 ×배율) 배율 ÷ 몸 능력치 배율 — 나머지 배율·옵션·최종 상한은 부르는 쪽(speedSeconds)
+ * 기준 몸 간격 = 평타 playerAttackSeconds(1초) · 블록 흡수 0칸 몸의 출현표 간격. 특성·물공 몸처럼 출현표가 빠른 몸은 그 비율만큼 더 빠르다(노력치 밖 몫).
+ * 몸 능력치 = playerStats − 장비 능력치(gearSpeedStats). 종족·진화체 분기 없음
+ */
+export function tieredSpeedFactor(ref: number, bodyStat: number, curStat: number, factorMin: number): number {
+  const body = speedFactorOf(ref, bodyStat);
+  return Math.max(factorMin, body) * (speedFactorOf(ref, curStat) / body);
+}
+
+/** 몸 능력치(장비 몫 뺌) — 속도 두 단계의 ① */
+export function bodySpeedStatOf(p: Pick<CombatParams, 'playerStats' | 'playerRefStat' | 'gearSpeedStats'>, id: 'aspd' | 'bspd'): number {
+  return Math.max(1, playerStatsOf(p)[id] - (p.gearSpeedStats?.[id] ?? 0));
+}
+
+/** 기준 몸(흡수 0칸·물공 블록 없음·블록 배율 1)의 블록 출현표 간격(초) = 기본 블록 간격 × (1 − 막기·회복 몫 — 공격 블록 속도로 돌려준 몫, spawnTableOf) — 블록 능력치 끝 배율의 기준 */
+export function refSpawnSeconds(): number {
+  return BP.basicSpawnSeconds * Math.max(0.1, 1 - (BP.freedRoleShare ?? 0));
+}
+
+/** 능력치만의 속도 끝 배율 (GDD 7절 v6.373): 평타 0.5초 ÷ 1초 · 블록 1.7초 ÷ 기준 몸 간격 */
+export function statFactorMinOf(id: 'aspd' | 'bspd'): number {
+  return id === 'aspd' ? CX.attackSecondsStatMin / CX.playerAttackSeconds : CX.spawnSecondsStatMin / refSpawnSeconds();
+}
+
+/** 블록 생성 곡선(해방·가속·영창·진화체 능력 전): 출현표 간격 × 능력치 두 단계. curBspd = 지금 블록속도(전투 복사본) */
+function spawnCurveOf(p: CombatParams, curBspd: number = playerStatsOf(p).bspd): number {
+  return spawnTableOf(p).seconds * tieredSpeedFactor(p.playerRefStat, bodySpeedStatOf(p, 'bspd'), curBspd, statFactorMinOf('bspd'));
 }
 
 /** 속도 간격 (GDD v6.055 8절, 사용자): [곡선 값을 0.01초 단위로 반올림] − 옵션 감소 합, 상한(min) 아래로는 안 간다 */
@@ -1534,7 +1568,7 @@ export function blockSpeedFactorOf(p: Pick<CombatParams, 'playerStats' | 'player
 
 /** 평소(해방·가속·스택 없음) 블록 생성 간격(초): 출현표 평균 간격 × 블록속도 배율 → 0.01초 반올림 − 옵션, 상한 적용 (상태 화면 블록속도 값) */
 export function baseSpawnSecondsOf(p: CombatParams): number {
-  return speedSeconds(spawnTableOf(p).seconds * blockSpeedFactorOf(p) * evoSpawnFactorOf(p), p.spawnSecondsCut ?? 0, CX.spawnSecondsMin);
+  return speedSeconds(spawnCurveOf(p) * evoSpawnFactorOf(p), p.spawnSecondsCut ?? 0, CX.spawnSecondsMin);
 }
 
 /** 4단계 한 줄 특성 '블록 생성 간격 −' (GDD 8-7 2차 토르멘타, C.515): 간격에 곱하는 배율 */
@@ -1607,9 +1641,11 @@ export function playerAttackSecondsOf(p: CombatParams): number {
   return speedSeconds(attackCurveOf(p), p.attackSecondsCut ?? 0, CX.attackSecondsMin);
 }
 
-/** 평타 곡선 값(반올림·옵션·상한 전). stats = 전투 중엔 전투 복사본(s.player.stats — 해방 ×배율이 해방 중에만 실림, C.645) */
+/** 평타 곡선 값(반올림·옵션·최종 상한 전). stats = 전투 중엔 전투 복사본(s.player.stats — 해방 ×배율이 해방 중에만 실림, C.645).
+ *  속도 두 단계 (GDD 7절 v6.373): 몸 능력치 곡선을 attackSecondsStatMin(0.5초)에서 먼저 자르고, 장비 능력치·해방 배율·특성·진화체 능력은 그 뒤에 곱한다 */
 function attackCurveOf(p: CombatParams, stats: Stats = playerStatsOf(p)): number {
-  return (p.playerAttackSeconds * speedFactorOf(p.playerRefStat, stats.aspd)) / (p.attackSpeedMultiplier * (1 + (p.abilityEffects?.evoAttackSpeed ?? 0)));
+  const statCurve = p.playerAttackSeconds * tieredSpeedFactor(p.playerRefStat, bodySpeedStatOf(p, 'aspd'), stats.aspd, statFactorMinOf('aspd'));
+  return statCurve / (p.attackSpeedMultiplier * (1 + (p.abilityEffects?.evoAttackSpeed ?? 0)));
 }
 
 // ── 해방 (GDD 83장: 영력 해방 · 레스렉시온/만해, 옛 저장형 필살기 게이지) ──
