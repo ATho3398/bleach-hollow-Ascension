@@ -265,10 +265,10 @@ describe('91장 세이브·참고 줄', () => {
     const r1 = referenceLoadout(0);
     const r5 = referenceLoadout(4);
     expect(Object.keys(r1.stats).sort()).toEqual(['aspd', 'def', 'hp', 'spr']); // C.595: 1단계 = 무기 몫 0(무기 4단계부터, GDD 9-1 v6.298)
-    expect(Object.keys(r5.stats).sort()).toEqual(['aspd', 'atk', 'def', 'hp', 'spr']);
+    expect(Object.keys(r5.stats).sort()).toEqual(['aspd', 'bspd', 'def', 'hp', 'spr']); // C.649: 무기 몫 = 손잡이 공속·블속(옛 칼날 힘 줄 없음)
     expect(r5.stats.def!).toBeGreaterThan(r1.stats.def!);
     expect(r1.crit).toBeCloseTo(3 * GX.critLine.rare! * 1.2);
-    expect(r5.crit).toBeCloseTo(3 * GX.critLine.rare! * 1.2 + BALANCE.provisional.weapon.critPerLevel * BALANCE.provisional.weapon.refLevel); // C.595: + 무기 손잡이 +3 치명
+    expect(r5.crit).toBeCloseTo(3 * GX.critLine.rare! * 1.2 + BALANCE.provisional.weapon.critPerLevel * BALANCE.provisional.weapon.refLevel); // C.595 → C.649: + 무기 코등이 +3 치명
     expect(read('scripts/balance.ts')).toContain('참고 — 그 단계 평균 장비');
   });
 });

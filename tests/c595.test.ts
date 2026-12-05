@@ -45,15 +45,16 @@ describe('가방 탭 · 장비 카드 (GDD 9-1 ①·9-3 v6.297)', () => {
 });
 
 describe('부위 4개 강화 (GDD 9-1 ③)', () => {
-  it('부위마다 효과: 칼날 = 힘/지능 · 손잡이 = 치명 · 코등이 = 방어·정신력 · 각인 = 능력치 없음', () => {
-    expect(weaponPartStats('blade', 6, PHYS, 'hollow')).toEqual({ atk: Math.round(refStatOf(3) * W.statPerLevel * 6) });
-    expect(weaponPartStats('handle', 6, PHYS, 'hollow')).toEqual({ crit: W.critPerLevel * 6 });
-    const g = Math.round(refStatOf(3) * W.guardPerLevel * 6);
-    expect(weaponPartStats('guard', 6, PHYS, 'hollow')).toEqual({ def: g, spr: g });
+  it('부위마다 효과 (C.649 GDD 9-1 v6.376): 손잡이 = 공격속도·블록속도 · 코등이 = 치명 · 칼날 = 내 피해 % · 각인 = 능력치 없음', () => {
+    const sp = Math.round(refStatOf(3) * W.speedPerLevel * 6);
+    expect(weaponPartStats('handle', 6, PHYS, 'hollow')).toEqual({ aspd: sp, bspd: sp });
+    expect(weaponPartStats('guard', 6, PHYS, 'hollow').crit).toBeCloseTo(W.critPerLevel * 6);
+    expect(weaponPartStats('blade', 6, PHYS, 'hollow').damage).toBeCloseTo(W.damagePerLevel * 6);
     expect(weaponPartStats('engrave', 6, PHYS, 'hollow')).toEqual({});
-    // 손잡이·코등이 +6 의 크기 ≈ 옛 무기 +6 참고 줄(기준 능력치 × 0.108) · 레어 장신구 치명 줄
-    expect(W.critPerLevel * 6).toBeCloseTo(BALANCE.provisional.gear.critLine.rare!);
-    expect(W.guardPerLevel * 2 * 6).toBeCloseTo(W.statPerLevel * 6);
+    // +10 = 장비 한 칸 이하: 코등이 치명 = 전설 장신구 치명 줄 · 손잡이 속도 합 ≤ 전설 신발 공속 줄 · 칼날 = 출정품 '용기' 한 칸
+    expect(W.critPerLevel * 10).toBeCloseTo(BALANCE.provisional.gear.critLine.legendary!);
+    expect(Math.round(refStatOf(3) * W.speedPerLevel * 10) * 2).toBeLessThanOrEqual(12);
+    expect(W.damagePerLevel * 10).toBeCloseTo(BALANCE.provisional.sortie.items['sortie-courage']!.value);
   });
 
   it('부위 따로 강화: 비용 = 그 부위 다음 단계 식, 다른 부위는 그대로 · 전투 합계에 세 부위 줄 · 런 로그 part', () => {
@@ -73,22 +74,22 @@ describe('부위 4개 강화 (GDD 9-1 ③)', () => {
     expect(s.runLog.weapon.filter((r) => r.kind === 'enhance').map((r) => r.part)).toEqual(['handle', 'handle', 'guard', 'blade']);
     const c = loadoutCarry(s)!;
     const st = weaponStats(s.weapon, s.evolution, 'hollow');
-    expect(c.crit).toBeCloseTo(W.critPerLevel * 2);
-    expect(c.stats.def).toBe(st.def);
-    expect(c.stats.spr).toBe(st.spr);
-    expect(c.stats.atk).toBe(st.atk);
+    expect(c.crit).toBeCloseTo(W.critPerLevel * 1); // 코등이 +1
+    expect(c.stats.aspd).toBe(st.aspd); // 손잡이 +2
+    expect(c.stats.bspd).toBe(st.bspd);
+    expect(c.damage).toBeCloseTo(st.damage!); // 칼날 +1
   });
 
-  it('참고 줄 무기 몫 = 세 부위 refLevel(+3): 칼날 힘·손잡이 치명·코등이 방어·정신력 — 4단계 전 단계는 무기 몫 0 (v6.298)', () => {
+  it('참고 줄 무기 몫 = 세 부위 refLevel(+3): 손잡이 속도·코등이 치명·칼날 피해 — 4단계 전 단계는 무기 몫 0 (v6.298)', () => {
     expect(referenceLoadout(2).crit).toBeCloseTo(referenceLoadout(0).crit);
     expect(referenceLoadout(2).crit).toBeLessThan(referenceLoadout(3).crit);
-    const t = 3;
-    const r = referenceLoadout(t);
-    const g = Math.round(refStatOf(t) * W.guardPerLevel * W.refLevel);
-    expect(r.stats.atk).toBe(Math.round(refStatOf(t) * W.statPerLevel * W.refLevel));
+    const r = referenceLoadout(3);
+    expect(r.stats.atk).toBeUndefined();
     expect(r.crit).toBeGreaterThanOrEqual(W.critPerLevel * W.refLevel); // + 장신구 치명 3줄
-    expect(r.stats.def).toBeGreaterThanOrEqual(g);
+    expect(r.damage).toBeCloseTo(W.damagePerLevel * W.refLevel);
+    expect(r.stats.bspd).toBe(Math.round(refStatOf(3) * W.speedPerLevel * W.refLevel));
   });
+
 });
 
 describe('해금 4단계 (GDD 9-1 v6.298)', () => {

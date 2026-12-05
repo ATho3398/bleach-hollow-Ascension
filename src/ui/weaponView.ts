@@ -38,7 +38,7 @@ export function weaponPartName(faction: Pick<FactionConfig, 'weaponParts'>, part
   return faction.weaponParts[part];
 }
 
-const st = (faction: Pick<FactionConfig, 'id'>) => (k: 'atk' | 'int' | 'def' | 'spr') => statName(k, faction.id);
+const st = (faction: Pick<FactionConfig, 'id'>) => (k: 'aspd' | 'bspd') => statName(k, faction.id);
 
 /** 무기 그림 (임시 실루엣): 대각선 칼 — 손잡이(감은 끈 무늬)·코등이·칼날·각인 무늬 + 부위 칸으로 가는 점선. 색은 토큰(CSS).
  *  판 전체를 덮는 0~100 좌표(preserveAspectRatio none — 부위 칸 % 자리와 같은 좌표), 선 굵기는 non-scaling-stroke */
@@ -135,11 +135,11 @@ function row(label: string, value: string | Node, mod?: 'good' | 'bad' | 'em'): 
   return r;
 }
 
-/** 부위 효과 설명 한 줄 */
+/** 부위 효과 설명 한 줄 (GDD 9-1 v6.376 — 사용자 2026-12-05 "무기 강화는 손잡이=공속, 블속, 코등이 물마크확, 칼날=물마뎀 강화로 ㄱㄱ") */
 function partRule(faction: FactionConfig, p: WeaponPart): string {
-  if (p === 'blade') return fixParticles(`강화하면 ${statName('atk', faction.id)}/${statName('int', faction.id)}이(가) 오른다 (진화체 타입 — 물리 ${statName('atk', faction.id)} · 특수 ${statName('int', faction.id)} · 혼합 반씩).`);
-  if (p === 'handle') return '강화하면 치명 확률이 오른다.';
-  if (p === 'guard') return fixParticles(`강화하면 ${statName('def', faction.id)}·${statName('spr', faction.id)}이(가) 오른다.`);
+  if (p === 'handle') return fixParticles(`강화하면 ${statName('aspd', faction.id)}·${statName('bspd', faction.id)}이(가) 오른다 (노력치 밖 몫 — 일반 공격 0.3초·블록 1초까지 빨라진다).`);
+  if (p === 'guard') return '강화하면 치명 확률이 오른다 (물리·특수 공격 모두 — 일반 공격·블록 치명).';
+  if (p === 'blade') return '강화하면 내 피해가 오른다 (물리·특수 피해 모두 %).';
   return '';
 }
 

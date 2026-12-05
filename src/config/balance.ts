@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 216; // C.648 (GDD 5-3·5-5 v6.375 다시 뽑기권 삭제, 사용자 2026-12-05 "다시뽑기권 아예 없애."): shop.goldPrices reroll·shop.rerollMax·wanderer.items w-reroll-pair 삭제, shop.rerollRefundGold 120(옛 남은 장수 환급, 세이브 형식 111)
+export const BALANCE_VERSION = 217; // C.649 (GDD 9-1 v6.376 무기 부위 효과 교체, 사용자 2026-12-05 "무기 강화는 손잡이=공속, 블속, 코등이 물마크확, 칼날=물마뎀 강화로 ㄱㄱ" — provisional): weapon.statPerLevel 0.018·guardPerLevel 0.009 삭제, speedPerLevel 0.006(손잡이 공속·블속) · critPerLevel 0.0025 → 0.003(코등이로) · damagePerLevel 0.01(칼날 내 피해 %)
+// 이전: BALANCE_VERSION = 216; // C.648 (GDD 5-3·5-5 v6.375 다시 뽑기권 삭제, 사용자 2026-12-05 "다시뽑기권 아예 없애."): shop.goldPrices reroll·shop.rerollMax·wanderer.items w-reroll-pair 삭제, shop.rerollRefundGold 120(옛 남은 장수 환급, 세이브 형식 111)
 // 이전: BALANCE_VERSION = 215; // C.648 (GDD 8-6 v6.375 4단계 특성 풀, 사용자 2026-12-05 "특성은 구현 시키자 게임에 이제"): provisional.trait4 신설(히든 10%·히든 칸 15%·조건 문턱·특성 70여 개 효과 수치 — 최종본 trait-final-1204 + 봇 trait-sim-1204) · 3단계 뇌 연타 doubleHitChance 0.15 → 0.06 + doubleHitBasicPct 0.08. 허무형 소멸선·천평환 offenseMax = 고유 능력(innateTrait, 수치 그대로)
 // 이전: BALANCE_VERSION = 214; // C.646 (GDD 7절 v6.373 속도 두 단계, 사용자 2026-12-05 "노력치로는 완전 다 찍어도 최고 속도 0.5초 … 0.3이 완전 한계. 블록 등장 속도도 그렇게"): combat.attackSecondsStatMin 0.5·spawnSecondsStatMin 1.7(provisional) 신설 — 몸 능력치 곡선을 먼저 그 초에서 자르고, 노력치 밖 몫(장비 능력치·특성·진화체 능력·해방·가속·옵션)을 곱한 뒤 attackSecondsMin 0.3·spawnSecondsMin 1.0 에서 자름(넘친 몫 버림). 적 수치 그대로
 // 이전: BALANCE_VERSION = 213; // C.644 (GDD 6-17 v6.371 첫 갈림길 = 출발 뒤 1칸 이상, 사용자 2026-12-04 "무조건 1칸 걸은 후로 나오게 해"): provisional.maze.forkFrom 1 신설(출발 칸은 갈림길이 아니다 — 곁길 시작 칸에서 뺌 · 미로 검사). 같은 시드도 미로 모양이 바뀐다. 전투 수치 그대로
@@ -1848,9 +1849,12 @@ export const BALANCE = {
     //  refLevel = 참고 줄 '그 단계 평균 장비'의 부위마다 단계(옛 무기 +6 = 재화 1+…+6 = 21 몫 → 네 부위 +3 = 6 × 4 = 24 몫, 옛 refLevel 6)
     weapon: {
       maxLevel: 10,
-      statPerLevel: 0.018,
-      critPerLevel: 0.0025,
-      guardPerLevel: 0.009,
+      // C.649 (GDD 9-1 v6.376 부위 효과 교체, 사용자 2026-12-05 "무기 강화는 손잡이=공속, 블속, 코등이 물마크확, 칼날=물마뎀 강화로 ㄱㄱ" — provisional, 기준 +10 = 장비 한 칸 이하):
+      //  speedPerLevel = 손잡이 공격속도·블록속도 각각 round(기준 능력치 97.5 × 0.006 × 단계) → +10 = 6·6(합 12 = 전설 신발 공격속도 줄 12 한 줄) — 노력치 밖 몫(0.3초·1초 끝, GDD 7절)
+      //  critPerLevel = 코등이 치명 확률 → +10 = 3% = 전설 장신구 치명 줄 하나 · damagePerLevel = 칼날 내 피해(물리·특수) → +10 = +10% = 출정품 '용기' 한 칸(power 0.1)
+      speedPerLevel: 0.006,
+      critPerLevel: 0.003,
+      damagePerLevel: 0.01,
       refLevel: 3,
       goldPer: 80,
       stonesPer: 1,

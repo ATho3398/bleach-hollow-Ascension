@@ -53,6 +53,8 @@ export interface GearCarry {
   elite: number;
   critDamage: number;
   shield: number;
+  /** 내 피해 + 비율 (고유 무기 칼날, GDD 9-1 v6.376) — 물리·특수 모두. 옛 원정 중간 저장엔 없음(= 0) */
+  damage?: number;
   /** 전투 [장비] 버튼 발동 효과 (GDD 105장 수정 4): 칸 순서로 첫 발동 장비 하나. 없으면 null */
   active: { id: string; effect: 'activeShield' | 'activeBurst'; value: number } | null;
 }
@@ -284,13 +286,17 @@ export function sellGearItem(state: GearState, uid: string): number | null {
 
 /** 빈 합계 */
 export function emptyCarry(): GearCarry {
-  return { stats: {}, crit: 0, family: {}, elite: 0, critDamage: 0, shield: 0, active: null };
+  return { stats: {}, crit: 0, family: {}, elite: 0, critDamage: 0, shield: 0, damage: 0, active: null };
 }
 
+/** 합계에 넣는 한 줄 = 장비(능력치·강화·특수 효과) + 고유 무기 칼날의 피해 배율(damage, GDD 9-1 v6.376) */
+export type CarryItem = Pick<GearItem, 'stats' | 'plus' | 'special'> & { damage?: number };
+
 /** 장비 목록 → 전투 합계 */
-export function carryOfItems(items: readonly Pick<GearItem, 'stats' | 'plus' | 'special'>[]): GearCarry {
+export function carryOfItems(items: readonly CarryItem[]): GearCarry {
   const c = emptyCarry();
   for (const it of items) {
+    if (it.damage) c.damage = (c.damage ?? 0) + it.damage;
     const st = gearStatsOf(it);
     for (const s of STAT_IDS) if (st[s]) c.stats[s] = (c.stats[s] ?? 0) + st[s]!;
     if (st.crit) c.crit += st.crit;
@@ -332,6 +338,7 @@ export function applyGearToParams(params: Partial<CombatParams>, carry: GearCarr
   if (carry.shield > 0) params.startShieldFraction = (params.startShieldFraction ?? 0) + carry.shield;
   const a = carry.active;
   if (a) params.activeGear = a.effect === 'activeShield' ? { id: a.id, effect: 'shield', seconds: GX.activeShieldSeconds, reduction: a.value } : { id: a.id, effect: 'burst', powerInAttacks: a.value };
+  if ((carry.damage ?? 0) > 0) params.playerPowerMultiplier = (params.playerPowerMultiplier ?? 1) * (1 + carry.damage!); // 무기 칼날 = 내 피해 + (물리·특수, GDD 9-1 v6.376)
   if (strong && carry.elite > 0) params.playerPowerMultiplier = (params.playerPowerMultiplier ?? 1) * (1 + carry.elite);
   if (params.families) {
     const fams = { ...params.families };
@@ -344,17 +351,17 @@ export function applyGearToParams(params: Partial<CombatParams>, carry: GearCarr
 }
 
 /** 그 단계 평균 장비 (balance:check 참고 줄, GDD 91장 7번 → 241-D 2 장신구 3칸): 아이템 5칸 refLoadout 등급·강화, ★ = 권장(단계 + 1). 장신구 = 정신력 + 치명. 특수 효과 없음(레어).
- *  무기 몫 = 고유 무기 부위 셋(칼날·손잡이·코등이)을 weapon.refLevel 단계씩(GDD 9-1 v6.297, C.595 — 옛 C.583 무기 +6 힘 줄과 같은 재화 몫): 칼날 = 힘 줄(봇 기준 그대로 힘) · 손잡이 치명 · 코등이 방어·정신력. 각인석 없음(레어 줄에 특수 효과 없음과 같게) */
+ *  무기 몫 = 고유 무기 부위 셋을 weapon.refLevel 단계씩(GDD 9-1 v6.376): 손잡이 공격속도·블록속도 · 코등이 치명 · 칼날 내 피해 %. 각인석 없음(레어 줄에 특수 효과 없음과 같게) */
 export function referenceLoadout(tierIndex: number): GearCarry {
   const star = Math.min(STAR_MAX, tierIndex + 1);
   const grade = GX.refLoadout.grade as GearGrade;
   const mk = (kind: GearKind, stats: GearStat[]) => ({ stats: Object.fromEntries(stats.map((s) => [s, gearLineValue(kind, grade, star, s)])), plus: GX.refLoadout.plus, special: null });
   const W = BALANCE.provisional.weapon;
   const ref = refStatOf(Math.max(0, tierIndex));
-  const guard = Math.max(1, Math.round(ref * W.guardPerLevel * W.refLevel));
+  const speed = Math.max(1, Math.round(ref * W.speedPerLevel * W.refLevel));
   const wr = BALANCE.provisional.unlocks.weapon;
   const weaponOn = 'tierIndex' in wr && tierIndex >= wr.tierIndex; // 무기는 4단계부터 (GDD 9-1 v6.298) — 그 전 단계 봇은 무기 몫 0
-  const weaponLine = { stats: weaponOn ? { atk: Math.max(1, Math.round(ref * W.statPerLevel * W.refLevel)), crit: W.critPerLevel * W.refLevel, def: guard, spr: guard } : {}, plus: 0, special: null };
+  const weaponLine: CarryItem = { stats: weaponOn ? { aspd: speed, bspd: speed, crit: W.critPerLevel * W.refLevel } : {}, plus: 0, special: null, ...(weaponOn ? { damage: W.damagePerLevel * W.refLevel } : {}) };
   return carryOfItems([weaponLine, mk('armor', ['hp', 'def']), mk('shoes', ['aspd']), mk('accessory', ['spr', 'crit']), mk('accessory', ['spr', 'crit']), mk('accessory', ['spr', 'crit'])]);
 }
 

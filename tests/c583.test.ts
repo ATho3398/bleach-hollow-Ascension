@@ -10,7 +10,7 @@ import type { CombatState } from '../src/engine/combat';
 import { createExpedition } from '../src/engine/expedition';
 import { referenceLoadout, rollGear, sellGold } from '../src/engine/gear';
 import { refStatOf } from '../src/engine/evolution/evolution';
-import { ENGRAVE_IDS, engraveId, engraveSlotsAt, engraveValue, newWeaponState, parseEngraveId, sanitizeWeapon, weaponEnhanceCost, weaponStats, weaponStatType } from '../src/engine/weapon';
+import { ENGRAVE_IDS, engraveId, engraveSlotsAt, engraveValue, newWeaponState, parseEngraveId, sanitizeWeapon, weaponEnhanceCost, weaponStats } from '../src/engine/weapon';
 import { migrateSave, migrateUniqueWeapon, newSaveData, recordExpedition, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, settleSpecialRun, TRACK_KEYS, type SaveData } from '../src/game';
 import { bossRushEntries, raidEntries, raidBattleCount } from '../src/engine/specialDungeon';
 import { buyWandererItem, goldRows } from '../src/shop';
@@ -69,18 +69,10 @@ describe('무기 강화·능력치', () => {
     expect(engraveSlotsAt(W.maxLevel)).toBe(W.slotLevels.length);
   });
 
-  it('능력치 줄 = 기준 능력치 × statPerLevel × 단계: 물리 = 힘 · 특수 = 지능 · 혼합(타입 없음) = 반씩', () => {
-    expect(weaponStatType('t4:fire:physical', 'hollow')).toBe('physical');
-    expect(weaponStatType('t4:fire:special', 'hollow')).toBe('special');
-    expect(weaponStatType('t3:fire', 'hollow')).toBe('mixed');
-    expect(weaponStatType(null, 'hollow')).toBe('mixed');
-    const total = Math.round(refStatOf(3) * W.statPerLevel * 5);
-    // C.595 (GDD 9-1 v6.297): 옛 무기 능력치 줄 = 칼날 부위
+  it('칼날 = 내 피해 damagePerLevel × 단계 (C.649 GDD 9-1 v6.376 — 옛 힘/지능 줄 대체, 진화체 타입 무관)', () => {
     const blade = (n: number) => ({ parts: { handle: 0, guard: 0, blade: n, engrave: 0 } });
-    expect(weaponStats(blade(5), { tierIndex: 3, formId: 't4:fire:physical' }, 'hollow')).toEqual({ atk: total });
-    expect(weaponStats(blade(5), { tierIndex: 3, formId: 't4:fire:special' }, 'hollow')).toEqual({ int: total });
-    const mixed = weaponStats(blade(5), { tierIndex: 3, formId: 't3:fire' }, 'hollow');
-    expect((mixed.atk ?? 0) + (mixed.int ?? 0)).toBe(total);
+    expect(weaponStats(blade(5), { tierIndex: 3, formId: 't4:fire:physical' }, 'hollow')).toEqual({ damage: Math.round(W.damagePerLevel * 5 * 10000) / 10000 });
+    expect(weaponStats(blade(5), { tierIndex: 3, formId: 't4:fire:special' }, 'hollow')).toEqual({ damage: Math.round(W.damagePerLevel * 5 * 10000) / 10000 });
     expect(weaponStats(blade(0), { tierIndex: 3, formId: 't4:fire:physical' }, 'hollow')).toEqual({});
   });
 
@@ -129,7 +121,7 @@ describe('각인석', () => {
     expect(s.shared.engraves[elite]).toBeUndefined();
     const c = loadoutCarry(s)!;
     expect(c.elite).toBeCloseTo(engraveValue(elite) * 2);
-    expect(c.stats.atk).toBe(weaponStats(s.weapon, s.evolution, 'hollow').atk);
+    expect(c.damage ?? 0).toBeCloseTo(weaponStats(s.weapon, s.evolution, 'hollow').damage ?? 0);
     expect(setEngrave(s, 1, crit, NOW)).toBe(true); // 바꾸기 — 있던 것은 가방으로
     expect(s.shared.engraves).toEqual({ [elite]: 1 });
     expect(loadoutCarry(s)!.critDamage).toBeCloseTo(engraveValue(crit));
@@ -186,13 +178,15 @@ describe('제련석 얻는 곳 · 특수던전', () => {
 });
 
 describe('밸런스 참고 줄 · 세이브', () => {
-  it('그 단계 평균 장비 = 무기 몫이 칼날 refLevel 힘 줄 (C.595: 네 부위 +3 — 칼날 힘은 옛 +6 의 절반)', () => {
-    for (const t of [0, 1, 2]) expect(referenceLoadout(t).stats.atk).toBeUndefined(); // C.595: 4단계 전 = 무기 몫 0 (GDD 9-1 v6.298)
+  it('그 단계 평균 장비 = 무기 몫(네 부위 +refLevel): 칼날 피해 · 손잡이 속도 · 코등이 치명 (C.649 GDD 9-1 v6.376), 4단계 전 = 0', () => {
+    for (const t of [0, 1, 2]) expect(referenceLoadout(t).damage ?? 0).toBe(0); // C.595: 4단계 전 = 무기 몫 0 (GDD 9-1 v6.298)
     for (const t of [3, 4]) {
-      const atk = referenceLoadout(t).stats.atk ?? 0;
-      expect(atk).toBe(Math.max(1, Math.round(refStatOf(t) * W.statPerLevel * W.refLevel)));
+      expect(referenceLoadout(t).damage).toBeCloseTo(W.damagePerLevel * W.refLevel);
+      expect(referenceLoadout(t).stats.bspd).toBe(Math.max(1, Math.round(refStatOf(t) * W.speedPerLevel * W.refLevel)));
+      expect(referenceLoadout(t).stats.atk).toBeUndefined();
     }
   });
+
 
   it('형식 104 · 103 → 104: 옛 무기 아이템 = 판매가 골드(칸 비움), 다른 장비 그대로, 트랙마다 새 무기', () => {
     expect(SAVE_FORMAT_VERSION).toBeGreaterThanOrEqual(104); // C.595 형식 105 (옛 104)

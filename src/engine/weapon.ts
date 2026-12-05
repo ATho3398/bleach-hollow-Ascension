@@ -4,15 +4,13 @@
 // 여기는 상태·비용·효과 계산만 — 세이브 기록·런 로그는 src/weapon.ts 가 한다.
 import { BALANCE } from '../config/balance';
 import { GEAR_GRADES, GEAR_SPECIALS, getGearSpecial, isActiveGearEffect, isGearGrade, type GearGrade, type GearSpecialDef } from '../data/gear';
-import { formCategoryOf } from '../data/schema';
-import { tryGetForm } from '../data/evolution';
 import { refStatOf } from './evolution/evolution';
-import type { GearItem } from './gear';
+import type { CarryItem } from './gear';
 
 const W = BALANCE.provisional.weapon;
 
 /** 무기 부위 4개 (GDD 9-1 v6.297, C.595 — 사용자 2026-12-01 "손잡이, 코등이, 칼날, 각인 이렇게 4개로 나누고"): 화면 순서 = 손잡이·코등이·칼날·각인.
- *  키는 엔진 공통, 표시 이름은 종족 설정 weaponParts. 효과(provisional): 칼날 = 힘/지능 · 손잡이 = 치명 확률 · 코등이 = 방어·정신력 · 각인 = 각인석 칸 */
+ *  키는 엔진 공통, 표시 이름은 종족 설정 weaponParts. 효과(provisional, v6.376): 손잡이 = 공격속도·블록속도 · 코등이 = 치명 확률 · 칼날 = 내 피해 % · 각인 = 각인석 칸 */
 export const WEAPON_PARTS = ['handle', 'guard', 'blade', 'engrave'] as const;
 export type WeaponPart = (typeof WEAPON_PARTS)[number];
 export const isWeaponPart = (v: unknown): v is WeaponPart => typeof v === 'string' && (WEAPON_PARTS as readonly string[]).includes(v);
@@ -93,38 +91,23 @@ export function weaponEnhanceCost(level: number): { gold: number; stones: number
   return { gold: W.goldPer * n, stones: W.stonesPer * n };
 }
 
-/** 무기 능력치 줄의 몸 타입 (GDD 9-1: 진화체 타입 따라 힘·지능, 혼합은 반씩) — 진화체 데이터(formCategoryOf), 타입 없는 진화체는 혼합 */
-export function weaponStatType(formId: string | null, factionId: string): 'physical' | 'special' | 'mixed' {
-  const form = formId ? tryGetForm(formId) : undefined;
-  const c = form ? formCategoryOf(form, factionId) : undefined;
-  return c === 'physical' || c === 'special' ? c : 'mixed';
-}
-
-export type WeaponStatLine = Partial<Record<'atk' | 'int' | 'def' | 'spr' | 'crit', number>>;
+export type WeaponStatLine = Partial<Record<'aspd' | 'bspd' | 'crit' | 'damage', number>>;
 type EvoRef = { tierIndex: number; formId: string | null };
 
-/** 칼날 능력치 줄 (옛 무기 강화 능력치 줄 그대로): 합 = round(기준 능력치 × statPerLevel × 단계), 물리 = 힘 · 특수 = 지능 · 혼합 = 반씩(힘이 올림) */
-export function bladeStats(level: number, evo: EvoRef, factionId: string): { atk?: number; int?: number } {
-  const n = clampLevel(level);
-  if (n <= 0) return {};
-  const total = Math.max(1, Math.round(refStatOf(Math.max(0, evo.tierIndex)) * W.statPerLevel * n));
-  const t = weaponStatType(evo.formId, factionId);
-  if (t === 'physical') return { atk: total };
-  if (t === 'special') return { int: total };
-  const atk = Math.ceil(total / 2);
-  return total - atk > 0 ? { atk, int: total - atk } : { atk };
-}
-
-/** 부위 하나의 효과 줄 (level = 미리보기 단계): 칼날 = 힘/지능 · 손잡이 = 치명 확률(critPerLevel × 단계) · 코등이 = 방어·정신력 각각 round(기준 능력치 × guardPerLevel × 단계) · 각인 = 능력치 없음(칸만) */
+/** 부위 하나의 효과 줄 (level = 미리보기 단계, GDD 9-1 v6.376 사용자 2026-12-05 "무기 강화는 손잡이=공속, 블속, 코등이 물마크확, 칼날=물마뎀 강화로 ㄱㄱ"):
+ *  손잡이 = 공격속도·블록속도 각각 round(기준 능력치 × speedPerLevel × 단계) — 노력치 밖 몫(장비와 같이 gearSpeedStats, GDD 7절 v6.373 0.3초·1초 끝) ·
+ *  코등이 = 치명 확률 critPerLevel × 단계(게임 치명 = 평타·블록 두 값에 같이 — 장비 치명과 같은 길) ·
+ *  칼날 = 내 피해 +damagePerLevel × 단계(물리·특수 피해 모두 — 내 공격 피해 배율) · 각인 = 능력치 없음(칸만) */
 export function weaponPartStats(part: WeaponPart, level: number, evo: EvoRef, factionId: string): WeaponStatLine {
+  void factionId;
   const n = clampLevel(level);
   if (n <= 0) return {};
-  if (part === 'blade') return bladeStats(n, evo, factionId);
-  if (part === 'handle') return { crit: Math.round(W.critPerLevel * n * 10000) / 10000 };
-  if (part === 'guard') {
-    const v = Math.max(1, Math.round(refStatOf(Math.max(0, evo.tierIndex)) * W.guardPerLevel * n));
-    return { def: v, spr: v };
+  if (part === 'handle') {
+    const v = Math.max(1, Math.round(refStatOf(Math.max(0, evo.tierIndex)) * W.speedPerLevel * n));
+    return { aspd: v, bspd: v };
   }
+  if (part === 'guard') return { crit: Math.round(W.critPerLevel * n * 10000) / 10000 };
+  if (part === 'blade') return { damage: Math.round(W.damagePerLevel * n * 10000) / 10000 };
   return {};
 }
 
@@ -137,11 +120,11 @@ export function weaponStats(w: Pick<WeaponState, 'parts'>, evo: EvoRef, factionI
   return out;
 }
 
-/** 전투 합계에 넣을 무기 몫 (gear carryOfItems 에 장비와 같이 넘긴다): 능력치 줄 하나(칼날·손잡이·코등이 합) + 박은 각인석마다 특수 효과 하나 */
-export function weaponCarryItems(w: WeaponState, evo: EvoRef, factionId: string): Pick<GearItem, 'stats' | 'plus' | 'special'>[] {
-  const out: Pick<GearItem, 'stats' | 'plus' | 'special'>[] = [];
-  const st = weaponStats(w, evo, factionId);
-  if (Object.values(st).some((v) => v)) out.push({ stats: { ...st }, plus: 0, special: null });
+/** 전투 합계에 넣을 무기 몫 (gear carryOfItems 에 장비와 같이 넘긴다): 능력치 줄 하나(손잡이 속도·코등이 치명 + 칼날 피해 배율 damage) + 박은 각인석마다 특수 효과 하나 */
+export function weaponCarryItems(w: WeaponState, evo: EvoRef, factionId: string): CarryItem[] {
+  const out: CarryItem[] = [];
+  const { damage, ...st } = weaponStats(w, evo, factionId);
+  if (Object.values(st).some((v) => v) || damage) out.push({ stats: { ...st }, plus: 0, special: null, ...(damage ? { damage } : {}) });
   for (const id of w.engraves) {
     const p = id ? parseEngraveId(id) : null;
     if (p && id) out.push({ stats: {}, plus: 0, special: { id: p.special.id, value: engraveValue(id) } });
