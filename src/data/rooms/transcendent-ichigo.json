@@ -4,10 +4,10 @@
   "sceneArt": "scene.room-ichigo",
   "floor": { "aspect": 2.1615, "poly": [[0, 0.66], [0.9, 0.66], [0.93, 0.69], [1, 0.74], [1, 1], [0, 1]] },
   "layout": {
-    "book": { "x": 9.9, "y": 91.2, "scale": 0.91 },
-    "hogyoku": { "x": 34.1, "y": 91.2, "scale": 0.77 },
-    "altar": { "x": 25, "y": 74.6, "scale": 1.03 },
-    "chest": { "x": 72.1, "y": 72.9, "scale": 0.86 },
-    "outside": { "x": 88.9, "y": 91.2, "scale": 1 }
+    "book": { "x": 80.8, "y": 66, "scale": 0.91 },
+    "hogyoku": { "x": 71.8, "y": 91.2, "scale": 0.77 },
+    "altar": { "x": 91.1, "y": 89, "scale": 1.03 },
+    "chest": { "x": 28.2, "y": 91.2, "scale": 0.86 },
+    "outside": { "x": 9, "y": 78, "scale": 1 }
   }
 }

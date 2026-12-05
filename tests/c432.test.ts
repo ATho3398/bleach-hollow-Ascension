@@ -29,8 +29,9 @@ describe('방 목록 · 초월자 자기 방', () => {
     // C.494 (사용자 2026-11-19 "이치고 방 체크 ㄱㄱ", 배치 도구): 이치고의 방 물건 자리 = 방 목록 값, 안 적은 칸(rank 등)은 종족 방 그대로
     const ich = ROOMS.find((r) => r.id === 'transcendent-ichigo')!.layout!;
     expect(own.layout).toEqual({ ...base.layout, ...ich });
-    expect(own.layout.book).toEqual({ x: 9.9, y: 91.2, scale: 0.91 });
-    expect(own.layout.outside).toEqual({ x: 88.9, y: 91.2, scale: 1 });
+    // C.652 (사용자 "이거 기준으로 사신, 이치고 방까지 위치 맞춰"): 종족 방과 같은 자리 — 책장만 이치고 방 바닥 앞 끝(0.66)으로 (호로 방 63.8 은 이 바닥 뒤)
+    expect(own.layout.book).toEqual({ x: 80.8, y: 66, scale: 0.91 });
+    for (const k of ['altar', 'chest', 'outside', 'hogyoku'] as const) expect(own.layout[k]).toEqual(base.layout[k]);
     expect(own.layout.rank).toEqual(base.layout.rank);
     expect(own.props).toEqual(base.props);
     expect(roomOf(f, null, 'nope').sceneArt).toBe(base.sceneArt);

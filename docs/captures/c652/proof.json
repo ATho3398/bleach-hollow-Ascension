@@ -1,0 +1,25 @@
+{
+  "shots": [
+    "1-room-hollow.png",
+    "2-room-shinigami.png",
+    "3-room-transcendent-ichigo.png"
+  ],
+  "errors": [],
+  "overlaps": {
+    "room.hollow": [
+      "altar×book 974px²",
+      "book×hogyoku 12px²",
+      "chest×outside 230px²"
+    ],
+    "room.shinigami": [
+      "altar×book 974px²",
+      "book×hogyoku 12px²",
+      "chest×outside 230px²"
+    ],
+    "room@transcendent-ichigo": [
+      "altar×book 1227px²",
+      "book×hogyoku 17px²",
+      "chest×outside 230px²"
+    ]
+  }
+}
