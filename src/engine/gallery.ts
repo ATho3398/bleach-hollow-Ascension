@@ -32,6 +32,8 @@ export interface AnimSlot {
   entry: AnimEntry | null;
   /** 못 본 진화 칸: 몇 단계 → 몇 단계 */
   tiers?: [number, number];
+  /** 테스트 모드 대표 진화: 특수(히든) 진화 연출 칸 */
+  special?: boolean;
 }
 
 /** 기록을 읽는 데 필요한 트랙 모양 (세이브 본체 = 지금 트랙, otherTracks = 다른 트랙) */
@@ -125,6 +127,34 @@ export function testAnimSlots(factionIds: readonly string[], maxTierIndex: numbe
       entry: { kind: 'rebirth', factionId: f, record: { at: nowMs, count: 1, factionId: f, prevFormId: null, prevTierIndex: maxTierIndex, prevElements: [], keptTraitId: null, carry: {}, runsCompleted: 0 } },
     },
   ]);
+}
+
+/** 진화 연출 판정에 필요한 진화체 모양 · 종족 특수 진화 연출 표 (evolveFx.byForm → byKind 순, 화면 evolutionView 와 같은 순서) */
+export interface SampleForm { id: string; tier: number; label: { kind: string }; retired?: boolean; hidden?: boolean }
+export interface SpecialFxTable { byKind?: Record<string, unknown>; byForm?: Record<string, unknown> }
+
+/** 테스트 모드 대표 진화 연출 (GDD 14-8 v6.383, C.656 — 사용자 2026-12-05 "일반 진화 애니, 히든 진화 애니 넣으란거였어. 그냥 대표 모델 하나만"):
+ *  일반 진화 1칸(특수 연출이 없는 첫 2단계 진화체, 1→2단계) + 특수(히든) 진화 연출 종류마다 1칸(byForm 진화체 · byKind 종류의 첫 진화체).
+ *  누르면 바로 그 연출 — 바뀌기 전 고르기 없음. forms = 진화체 표(데이터 순서) */
+export function testEvolveSamples(factionId: string, fx: SpecialFxTable | undefined, forms: readonly SampleForm[]): AnimSlot[] {
+  const live = forms.filter((x) => !x.retired);
+  const isSpecial = (x: SampleForm) => !!(fx?.byForm?.[x.id] ?? fx?.byKind?.[x.label.kind]);
+  const slot = (form: SampleForm, special: boolean, key: string): AnimSlot => ({
+    id: `evolve:${factionId}:${key}`, group: 'evolve', factionId, seen: true, special,
+    entry: { kind: 'evolve', factionId, fromTier: form.tier - 2, toTier: form.tier - 1, fromFormId: null, toFormId: form.id, fromLook: null, toLook: null },
+  });
+  const out: AnimSlot[] = [];
+  const normal = live.find((x) => x.tier === 2 && !x.hidden && !isSpecial(x));
+  if (normal) out.push(slot(normal, false, 'normal'));
+  for (const id of Object.keys(fx?.byForm ?? {})) {
+    const form = live.find((x) => x.id === id);
+    if (form) out.push(slot(form, true, `form:${id}`));
+  }
+  for (const kind of Object.keys(fx?.byKind ?? {})) {
+    const form = live.find((x) => x.label.kind === kind && !fx?.byForm?.[x.id]);
+    if (form) out.push(slot(form, true, `kind:${kind}`));
+  }
+  return out;
 }
 
 /** 일러스트가 열렸나 (테스트 모드 = 전부) */

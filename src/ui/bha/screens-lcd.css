@@ -761,8 +761,6 @@ button.bha-slot { cursor: pointer; }
 .bha-gallery__art.is-silhouette .bha-gallery__img, .bha-gallery__art.is-silhouette .bha-hero { filter: brightness(0); opacity: 0.55; }
 .bha-gallery__art.is-silhouette .bha-icon { color: var(--bha-text-3); }
 .bha-gallery__empty { grid-column: 1 / -1; margin: 0; padding: var(--bha-sp-6) var(--bha-sp-4); text-align: center; }
-.bha-gallery__pick { max-height: 100%; }
-.bha-gallery__pick .bha-btn { justify-content: flex-start; }
 .bha-illustview { inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; align-items: center; justify-items: center; padding: var(--bha-sp-4) var(--bha-sp-9); background: var(--bha-bg-0); }
 .bha-illustview__img { max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: pixelated; }
 .bha-illustview__cap { margin: var(--bha-sp-2) 0 0; color: var(--bha-text-2); font-size: var(--bha-fs-sm); }

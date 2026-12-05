@@ -5,13 +5,12 @@
 //    본 적 있는 것만 열림(engine/gallery 가 기록에서 읽는다). 다시 보기는 연출만 틀고 게임 상태는 바꾸지 않으며, 아무 데나 누르면 닫는다(3번 터치 취소 창 없음).
 // 테스트 모드 = 두 탭 전부 열림 + 진화 연출은 모든 진화체 쌍을 골라 본다. 종족마다 다른 연출·이름은 종족 설정(엔진 분기 없음).
 import { artUrls } from '../data/art/manifest';
-import { formName, formsOfTier, tryGetForm } from '../data/evolution';
+import { FORM_TABLE, formName, tryGetForm } from '../data/evolution';
 import { FACTIONS, getFaction } from '../data/factions';
 import { ILLUSTRATIONS, type IllustDef } from '../data/gallery';
-import type { FormDef } from '../data/schema';
 import { MAX_TIER_INDEX } from '../engine/evolution';
 import { roomOf, type FactionConfig } from '../engine/faction';
-import { animSlots, illustsFor, illustUnlocked, illustUnlockText, testAnimSlots, type AnimEntry, type AnimSlot, type GallerySave } from '../engine/gallery';
+import { animSlots, illustsFor, illustUnlocked, illustUnlockText, testAnimSlots, testEvolveSamples, type AnimEntry, type AnimSlot, type GallerySave } from '../engine/gallery';
 import type { SaveData } from '../game';
 import { heroArtOf, heroEl } from './bha/battle';
 import { dexCaption, dexCard, dexGrid } from './bha/dexGrid';
@@ -198,37 +197,17 @@ export function replayAnim(root: HTMLElement, entry: AnimEntry, onClose: () => v
   }
 }
 
-/** 테스트 모드 진화 연출 고르기: 바뀐 뒤 진화체를 누르면 바뀌기 전(앞 단계 진화체 전부)을 고르는 창 */
-function testEvolveCards(faction: FactionConfig, play: (e: AnimEntry) => void): HTMLElement[] {
-  const out: HTMLElement[] = [];
-  const live = (tier: number): FormDef[] => formsOfTier(tier).filter((x) => !x.retired);
-  for (let toTier = 1; toTier <= MAX_TIER_INDEX; toTier++) {
-    out.push(dexCaption(`진화 ${toTier}→${toTier + 1}단계 (고르기)`));
-    for (const to of live(toTier + 1)) {
-      const name = shownName(formName(to, faction.id));
-      const froms: (FormDef | null)[] = toTier === 1 ? [null] : live(toTier);
-      out.push(dexCard({
-        name, unknown: false, art: animArtBox(null, faction.id, toTier, true), marks: null,
-        onOpen: () => {
-          let closeDlg: () => void = () => {};
-          const pick = (from: FormDef | null) => {
-            closeDlg();
-            play({ kind: 'evolve', factionId: faction.id, fromTier: toTier - 1, toTier, fromFormId: from?.id ?? null, toFormId: to.id, fromLook: null, toLook: null });
-          };
-          const list = h('div', 'bha-stack bha-stack--tight bha-gallery__pick');
-          for (const from of froms) list.append(button({ label: from ? `← ${shownName(formName(from, faction.id))}` : `← ${faction.tierNames[0]}`, onClick: () => pick(from) }));
-          closeDlg = itemDialog({ heading: '진화 연출 — 바뀌기 전 고르기', name, desc: '', content: [list], art: animArtBox(null, faction.id, toTier, true), hero: true, cls: 'bha-dexmodal', actions: [] });
-        },
-      }));
-    }
-  }
-  return out;
+/** 테스트 모드 칸: 지금 종족의 탄생 · 대표 진화(일반 1 + 히든 연출 종류별 1) · 각성 · 환생 */
+function testSlotsOf(faction: FactionConfig): AnimSlot[] {
+  const [birth, ...rest] = testAnimSlots([faction.id], MAX_TIER_INDEX);
+  return [birth!, ...testEvolveSamples(faction.id, faction.evolveFx, FORM_TABLE), ...rest];
 }
 
-/** 애니메이션 탭: 종류별 머리줄(탄생·진화·각성·환생) + 카드. 본 것만 열림(테스트 모드 = 전부 + 진화 쌍 고르기). reopen = 다시 보기를 닫고 이 탭으로 */
+/** 애니메이션 탭: 종류별 머리줄(탄생·진화·각성·환생) + 카드. 본 것만 열림. 테스트 모드 = 지금 종족만, 연출 종류마다 대표 하나씩
+ *  (탄생 · 일반 진화 · 히든 진화 연출 종류별 · 각성 · 환생 — GDD 14-8 v6.383, C.656: 누르면 별도 창 없이 바로 재생). reopen = 다시 보기를 닫고 이 탭으로 */
 export function animView(root: HTMLElement, faction: FactionConfig, save: SaveData, title: string | Node, test = false, reopen?: () => void): void {
   const factionIds = FACTIONS.map((x) => x.id);
-  const slots = test ? testAnimSlots(factionIds, MAX_TIER_INDEX) : animSlots(save as unknown as GallerySave, factionIds, MAX_TIER_INDEX);
+  const slots = test ? testSlotsOf(faction) : animSlots(save as unknown as GallerySave, factionIds, MAX_TIER_INDEX);
   // 지금 종족 먼저
   const order = [faction.id, ...factionIds.filter((x) => x !== faction.id)];
   const back = reopen ?? (() => animView(root, faction, save, title, test));
@@ -241,15 +220,15 @@ export function animView(root: HTMLElement, faction: FactionConfig, save: SaveDa
     if (mine.length === 0 && !test) continue;
     nodes.push(dexCaption(`${f.name} · 본 연출 ${mine.filter((s) => s.seen).length}/${mine.length}`));
     for (const s of mine) {
-      const tierIndex = s.group === 'evolve' ? (s.tiers?.[1] ?? 0) : s.group === 'ascension' ? MAX_TIER_INDEX : 0;
+      const tierIndex = s.entry?.kind === 'evolve' ? s.entry.toTier : s.group === 'evolve' ? (s.tiers?.[1] ?? 0) : s.group === 'ascension' ? MAX_TIER_INDEX : 0;
       const name = s.seen ? animName(s) : s.tiers ? `${s.tiers[0] + 1}→${s.tiers[1] + 1}단계 ???` : '???';
+      const chip = s.special ? '히든 진화' : test && s.group === 'evolve' ? '일반 진화' : ANIM_GROUP_LABEL[s.group];
       nodes.push(dexCard({
-        name, unknown: !s.seen, art: animArtBox(s.entry, fid, tierIndex, s.seen), marks: h('span', 'bha-chip', ANIM_GROUP_LABEL[s.group]),
+        name, unknown: !s.seen, art: animArtBox(s.entry, fid, tierIndex, s.seen), marks: h('span', 'bha-chip', chip),
         cls: `bha-gallery__anim bha-gallery__anim--${s.group}`,
         onOpen: () => (s.seen && s.entry ? play(s.entry) : itemDialog({ heading: `애니메이션 · ${ANIM_GROUP_LABEL[s.group]}`, name: '???', desc: '본 적 있는 연출만 다시 볼 수 있다.', art: animArtBox(null, fid, tierIndex, false), hero: true, cls: 'bha-dexmodal', actions: [] })),
       }));
     }
-    if (test) nodes.push(...testEvolveCards(f, play));
   }
   grid.replaceChildren(...nodes);
   const seen = slots.filter((s) => s.seen).length;
