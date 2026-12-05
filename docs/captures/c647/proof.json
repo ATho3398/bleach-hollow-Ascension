@@ -1,0 +1,41 @@
+{
+  "shots": [
+    "01-status-traits-pc.png",
+    "02-status-traits-phone.png",
+    "03-evolve-hidden-trait.png"
+  ],
+  "errors": [],
+  "checks": {
+    "seedPc": {
+      "owned": [
+        "t4:wanryeok",
+        "t4:kangta",
+        "t4:danjjak"
+      ],
+      "bond": 80
+    },
+    "statusPc": {
+      "text": "특성 칸 3/3 · 3·4단계 진화 때 받고 환생해도 남는다1칸 · 완력 — 힘 +12%2칸 · 강타 히든 — 일반 공격 5번째마다 피해 +110%3칸 · 단짝 — 적 체력이 많이 남았을수록 일반 공격 피해 증가 (적 체력 100%일 때 +30%) · 교감 70↑: 켜짐",
+      "hidden": 1,
+      "cond": [
+        "on"
+      ]
+    },
+    "seedPhone": {
+      "owned": [
+        "t4:wanryeok",
+        "t4:kangta",
+        "t4:danjjak"
+      ],
+      "bond": 30
+    },
+    "statusPhone": {
+      "text": "특성 칸 3/3 · 3·4단계 진화 때 받고 환생해도 남는다1칸 · 완력 — 힘 +12%2칸 · 강타 히든 — 일반 공격 5번째마다 피해 +110%3칸 · 단짝 — 적 체력이 많이 남았을수록 일반 공격 피해 증가 (적 체력 100%일 때 +30%) · 교감 70↑: 꺼짐",
+      "hidden": 1,
+      "cond": [
+        "off"
+      ]
+    },
+    "evolveRows": "본체 슬롯+1칸체력가득 회복속성특성 칸+1칸히든 특성!바뀜 · 균형 → 강타 — 일반 공격 5번째마다 피해 +110%능력치진화체 기본 능력치가 바뀌었다"
+  }
+}

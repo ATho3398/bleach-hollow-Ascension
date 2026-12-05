@@ -50,7 +50,6 @@ async function openStatus(page, url, proof, name) {
   await box.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await wait(400);
   // 열려 있는 ⓘ 설명 창은 닫는다 (특성 칸이 보이게)
-  for (let i = 0; i < 3 && (await page.locator('.bha-infotip__body, [role="tooltip"]').filter({ visible: true }).count()); i++) { await page.keyboard.press('Escape'); await wait(250); }
   await box.locator('b').first().click({ timeout: 2000 }).catch(() => undefined);
   await wait(300);
   proof.checks[name] = await box.evaluate((el) => ({
