@@ -27,22 +27,15 @@ import { gainHogyokuMaterial, materialHave } from './engine/hogyokuMaterials';
 import { HOGYOKU_MATERIAL_NAMES, HOGYOKU_TRACK_NAMES } from './data/hogyoku';
 import { DETACH_TRAITS, detachedOf, detachEffectText, equipDetach, getDetachTrait, unequipDetach, detachLock } from './engine/traitShop';
 import { skinAllowedNow } from './engine/skinLock';
-import { getFaction } from './data/factions';
+import { getFaction, withBaseItemNames } from './data/factions';
+import { fixParticles } from './engine/josa';
 
 const SX = BALANCE.shop;
-/** 보관함 소모품 종류별 상한 (GDD 86장 4번) */
-export const CONSUMABLE_CAP = BALANCE.provisional.inventory.consumableCap;
-
-/** 보관함 소모품 한 개 더 넣을 수 있나 */
-export function canStoreConsumable(save: Pick<SaveData, 'shared'>, id: string): boolean {
-  return (save.shared.items[id] ?? 0) < CONSUMABLE_CAP;
-}
-
-/** 보관함 소모품 넣기 (상한까지). 넣은 개수.
+/** 보관함 소모품 넣기 (보유 상한 없음 — C.651 사용자 2026-12-05, GDD 5절). 넣은 개수.
  *  전투 소모품을 처음 얻었는데(그 물건 0개 → 1개 이상) 소모품 칸이 비었으면(0개 포함) 그 칸에 바로 넣는다 (GDD 193장 6 — 회복 물건이 있는데 칸이 비어 전투에서 못 썼다) */
 export function storeConsumable(save: Pick<SaveData, 'shared'>, id: string, n = 1): number {
   const had = save.shared.items[id] ?? 0;
-  const add = Math.max(0, Math.min(n, CONSUMABLE_CAP - had));
+  const add = Math.max(0, Math.floor(n));
   if (add > 0) save.shared.items[id] = had + add;
   const slot = save.shared.battleItem;
   if (add > 0 && had === 0 && getGoldItem(id)?.battle && (!slot || (save.shared.items[slot] ?? 0) <= 0)) save.shared.battleItem = id;
@@ -64,9 +57,9 @@ export interface ShopRow {
   price: number | null;
   /** [사기]를 누를 수 있나 */
   canBuy: boolean;
-  /** 잠긴 이유 한 줄 ("골드 20 부족", "보관 가득 (9/9)" …). 살 수 있으면 null */
+  /** 잠긴 이유 한 줄 ("골드 20 부족", "오늘 다 팔림" …). 살 수 있으면 null */
   lock: string | null;
-  /** 보유·진행 한 줄 ("보유 3/9", "덱 9칸 (+1/2)") */
+  /** 보유·진행 한 줄 ("보유 3", "덱 9칸 (+1/2)") */
   have: string | null;
   /** 사기 전 확인 창을 띄우나 (영옥 품목·덱 칸) */
   confirm: boolean;
@@ -182,34 +175,42 @@ export function battleItemText(id: string): string {
   return b.effect === 'heal' ? (b.fraction >= 1 ? '체력 가득 회복' : `최대 체력 ${Math.round(b.fraction * 100)}% 회복`) : `${b.seconds}초 동안 블록 생성 ×${b.spawnMult}`;
 }
 
-export function medicineText(cures: MedicineCure): string {
-  const name = cures === 'collapsed' ? CARE_STATUS_NAMES.collapsed : cures === 'weak' ? CARE_STATUS_NAMES.weak : CARE_STATUS_NAMES.tired;
-  return `${name} 상태를 바로 푼다(수치는 안 오른다) · 가방에 쌓이고 가방에서 쓴다`;
+/** 약 효과 한 줄 (C.651 사용자 2026-12-05): "상태이상(빈사)를 해제한다" — 괄호 안 = 푸는 상태 이름. 쓰는 법·한계 말은 넣지 않는다 */
+export function cureStatusText(name: string): string {
+  return `상태이상(${name})${fixParticles(`${name}을(를)`).slice(name.length)} 해제한다`;
 }
+export function medicineText(cures: MedicineCure): string {
+  return cureStatusText(cures === 'collapsed' ? CARE_STATUS_NAMES.collapsed : cures === 'weak' ? CARE_STATUS_NAMES.weak : CARE_STATUS_NAMES.tired);
+}
+/** 리스크 게이지 내림 한 줄 "광기 수치를 30 내린다" (C.651: 이름 = 종족 기본 riskGaugeName — 초월체 덮어쓴 이름 안 씀, withBaseItemNames) */
+export const riskDownText = (riskName: string, n: number): string => `${riskName} 수치를 ${n} 내린다`;
+/** 컨디션 올림 한 줄 */
+export const conditionUpText = (n: number): string => `컨디션을 ${n} 올린다`;
 
 function goldName(item: GoldItemDef, faction: FactionConfig): string {
   if (item.kind === 'gear') return `${GEAR_GRADE_NAMES.normal} ${gearKindLabel(item, faction)}`;
   return item.kind === 'food' ? faction.foodNames[item.food!] : item.name!;
 }
 
-function goldEffect(item: GoldItemDef, faction: FactionConfig): string {
+function goldEffect(item: GoldItemDef, kitFaction: FactionConfig): string {
+  const faction = withBaseItemNames(kitFaction); // 품목 설명 = 종족 기본 이름 (C.651)
   switch (item.kind) {
     case 'food': {
       // 효과 한 줄 (GDD 100장 #62 · 211장): 보관함 카드와 같은 글 — 먹이 효과 전부. 보유 수는 '보유 n' 배지가 말한다(보관 상한 없음, GDD v6.005)
       return foodEffectText(item.food!, faction);
     }
-    case 'calm': return `${faction.riskGaugeName} −${SX.calmRisk} (0 아래로는 안 내려간다) · 가방에 쌓이고 가방에서 쓴다`;
-    case 'wake': return `컨디션 +${SX.wakeCondition} (${BALANCE.provisional.expedition.conditionMax} 위로는 안 오른다) · 가방에 쌓이고 가방에서 쓴다`;
+    case 'calm': return riskDownText(faction.riskGaugeName, SX.calmRisk);
+    case 'wake': return conditionUpText(SX.wakeCondition);
     case 'medicine': return medicineText(item.cures!);
-    case 'battle': return healDaily(item.id) !== null ? `${battleItemText(item.id)} · 소모품 칸에 끼우면 모험 중 걷기 [가방]·전투 [소모품]에서 바퀴당 1번` : `${battleItemText(item.id)} · 소모품 칸에 끼우면 모험 전투 [소모품]으로 바퀴당 1번`;
-    case 'trainingTicket': return '지금 트랙 수련권 +1 (개수 제한 없음)';
+    case 'battle': return battleItemText(item.id);
+    case 'trainingTicket': return '지금 트랙 수련권 +1';
     case 'tileDraw': return `모험 타일 1장 → 가방 (같은 타일이면 장수 +1) · 기본 ${TD.weights.basic}% · 환경 ${TD.weights.env}% · B형 ${TD.weights.b}% · ${TD.groups.spring!.map((id) => tileName(id, faction.id)).join('·')} ${TD.weights.spring}% · 희귀(${TD.groups.rare!.map((id) => tileName(id, faction.id)).join('·')}) ${TD.weights.rare}%, 첫 뽑기는 환경 타일`;
     case 'rareTile': return '아직 안 가진 타일 무작위 1장 → 가방 (이벤트 타일 제외)';
     case 'deckSlot': return `모험 길에 놓을 수 있는 타일 칸 +1 (영구, 최대 +${SX.deckSlotPrices.length})`; // GDD 159장 32: '트랙' 말 삭제
     case 'gear': return `${GEAR_STAT_HINT[item.gearKind!]} · 노멀 · ★ = 지금 단계 권장 · 능력치 무작위 → 가방 장비 탭에서 착용`;
-    case 'sortie': return `${sortieEffectText(item.id)} · 가방 소모품 '출정품' 칸에 끼우면 모험 출발 때 1개씩 쓴다`;
-    case 'specialTicket': return `특수던전 ${item.ticket === 'daily' ? '요일던전' : item.ticket === 'boss' ? '보스전' : '토벌전'} 입장 1번 · 지금 트랙 입장권 +1 (산 것은 상한 없이 쌓인다)`;
-    case 'evReset': return `고른 능력치 하나의 노력치 −${evItemOf(item.id)?.step ?? 0} (0 아래로는 안 간다 · 상한 밖 노력치·계승분은 안 깎는다) · 가방 기타 칸에 쌓이고 둥지에서 여러 장 한 번에 쓴다`;
+    case 'sortie': return sortieEffectText(item.id);
+    case 'specialTicket': return `특수던전 ${item.ticket === 'daily' ? '요일던전' : item.ticket === 'boss' ? '보스전' : '토벌전'} 입장 1번 · 지금 트랙 입장권 +1`;
+    case 'evReset': return `고른 능력치 하나의 노력치 −${evItemOf(item.id)?.step ?? 0}`;
   }
 }
 
@@ -243,14 +244,13 @@ function goldBlock(save: SaveData, item: GoldItemDef, nowMs: number = Date.now()
     case 'wake':
     case 'medicine':
     case 'battle':
-      if (shopDailyLeft(save, item.id, nowMs) === 0) return SOLD_OUT_TODAY; // 회복 물건 하루 판매 수 (GDD 145장 4)
-      return canStoreConsumable(save, item.id) ? null : `보관 가득 (${CONSUMABLE_CAP}/${CONSUMABLE_CAP})`;
+      return shopDailyLeft(save, item.id, nowMs) === 0 ? SOLD_OUT_TODAY : null; // 회복 물건 하루 판매 수 (GDD 145장 4). 보유 상한 없음 (C.651)
     case 'trainingTicket': return null; // 수련권 개수 제한 없음 (GDD 216장 2)
     case 'tileDraw':
     case 'rareTile': return save.tiles.unlocked ? null : TILES_LOCKED_TEXT;
     case 'deckSlot': return save.shared.deckSlots >= SX.deckSlotPrices.length ? '가득' : null; // GDD 159장 32·34: 효과 줄 '최대 +n' 되풀이 대신 다른 칸과 같은 '가득'
     case 'gear': return gearFullText(save);
-    case 'sortie': return canStoreConsumable(save, item.id) ? null : `보관 가득 (${CONSUMABLE_CAP}/${CONSUMABLE_CAP})`;
+    case 'sortie': return null; // 보유 상한 없음 (C.651)
     case 'specialTicket': return null; // 산 입장권은 상한 없음 (GDD 6-16 v6.248)
     case 'evReset': return null; // 노력치 초기화권 보관 상한 없음 (C.582)
   }
@@ -260,18 +260,18 @@ function goldHave(save: SaveData, item: GoldItemDef): string | null {
   switch (item.kind) {
     case 'food': return `보유 ${save.shared.food[item.food!]}`;
     case 'trainingTicket': return `보유 ${save.training.tickets}`;
-    // 배지는 가진 수 '보유 n' 하나로 (GDD 159장 33·35: 긴 배지가 그림을 덮었다). 하루 판매 수는 칸 한 줄 'n/m개 구매 가능'(shopDailyLeft)
+    // 배지는 가진 수 '보유 n' 하나로 (GDD 159장 33·35, C.651: 분모 없음). 하루 판매 수는 카드 따로 자리 'n/m'(shopDailyLeft)
     case 'deckSlot': return `보유 +${save.shared.deckSlots}/${SX.deckSlotPrices.length}`;
     case 'calm':
     case 'wake':
     case 'medicine':
     case 'battle': {
-      return `보유 ${save.shared.items[item.id] ?? 0}/${CONSUMABLE_CAP}`;
+      return `보유 ${save.shared.items[item.id] ?? 0}`;
     }
     case 'tileDraw': return null; // 뽑은 횟수는 상세 창 효과 줄 (GDD 159장 35: 배지가 그림에 걸렸다)
     case 'rareTile': return null;
     case 'gear': return `보유 ${save.shared.gear.items.length}/${BALANCE.provisional.gear.cap}`;
-    case 'sortie': return `보유 ${save.shared.items[item.id] ?? 0}/${CONSUMABLE_CAP}`;
+    case 'sortie': return `보유 ${save.shared.items[item.id] ?? 0}`;
     case 'specialTicket': return `보유 ${ticketsLeft(save.tower.tickets, item.ticket!, Date.now())}`;
     case 'evReset': return `보유 ${save.shared.items[item.id] ?? 0}`;
   }
@@ -447,19 +447,20 @@ export function wornCosmetics(save: Pick<SaveData, 'skin' | 'wear'>): CosmeticIt
 // ── 우라하라 (GDD 85장 5번, C.140): 와 있는 동안 품목 칸마다 한 개씩, 골드로. 티어는 보이지 않는다(품목 등급만) ──
 
 /** 상인 품목 효과 한 줄 */
-export function wandererEffect(itemId: string, faction: FactionConfig): string {
+export function wandererEffect(itemId: string, kitFaction: FactionConfig): string {
+  const faction = withBaseItemNames(kitFaction); // 품목 설명 = 종족 기본 이름 (C.651)
   const w = getWandererItem(itemId);
   if (!w) return '';
   const n = wandererAmount(itemId);
   switch (w.kind) {
     case 'food': return `${faction.foodNames[w.food!]} +${n}`;
-    case 'calm': return `${faction.riskGaugeName} −${n} · 가방에 쌓이고 가방에서 쓴다`;
-    case 'wake': return `컨디션 +${n} · 가방에 쌓이고 가방에서 쓴다`;
-    case 'trainingTicket': return `지금 트랙 수련권 +${n} (개수 제한 없음)`;
+    case 'calm': return riskDownText(faction.riskGaugeName, n);
+    case 'wake': return conditionUpText(n);
+    case 'trainingTicket': return `지금 트랙 수련권 +${n}`;
     case 'rareTile': return `드문 타일(${TD.groups.rare!.map((id) => tileName(id, faction.id)).join('·')}) 1장 → 가방`;
-    case 'elixir': return `${faction.riskGaugeName} −${n} · 컨디션 가득 · 쇠약 해소 · 가방에서 쓴다`;
+    case 'elixir': return `${riskDownText(faction.riskGaugeName, n)} · 컨디션 가득 · ${cureStatusText(CARE_STATUS_NAMES.weak)}`;
     case 'pet': return '아직 없는 펫 무작위 1마리 → 가방 장비 탭 펫';
-    case 'hpPotion': return `${battleItemText(itemId)} · 모험 걷기 중 [가방]·전투 [소모품]에서 쓴다`;
+    case 'hpPotion': return battleItemText(itemId);
     case 'hogyokuMat': return `붕옥 재료 ${HOGYOKU_MATERIAL_NAMES[w.material!]} +${n} (${HOGYOKU_TRACK_NAMES[w.material!]} 강화에 쓴다)`;
     case 'engrave': return `각인석 1개 (${GEAR_GRADE_NAMES[w.grade as GearGrade]} · 효과 무작위 — 계열 블록 피해·강적·보스 피해·치명 피해·시작 보호막) → 장비 [${faction.weaponName}] 각인 칸에 박아 쓴다`;
     case 'evBook': return `노력치 책 ${n}권 (능력치 무작위 — 한 권 = 그 능력치 노력치 +${BALANCE.provisional.evItems.bookEv}, ${faction.evBookNames.hp} 등) → 가방 기타`;
@@ -481,7 +482,7 @@ function wandererBlock(save: SaveData, itemId: string): string | null {
     case 'gear': return gearFullText(save);
     case 'hogyokuMat': return null; // 붕옥 재료 상한 없음
     case 'evBook': return null; // 노력치 책 보관 상한 없음 (C.582)
-    default: return canStoreConsumable(save, itemId) ? null : `보관 가득 (${CONSUMABLE_CAP}/${CONSUMABLE_CAP})`;
+    default: return null; // 소모품 보유 상한 없음 (C.651)
   }
 }
 

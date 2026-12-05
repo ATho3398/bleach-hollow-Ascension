@@ -73,7 +73,7 @@ describe('159장 24·25·36·37: 소모품 갈래 · 한 줄 효과', () => {
     s.shared.items = { 'heal-patch': 2 };
     const e = inventoryOf(s, S).find((x) => x.id === 'heal-patch')!;
     expect(cardDetailOf(e)).toBe('체력 10% 회복');
-    expect(cardDetailOf({ ...e, brief: undefined })).toContain('모험 걷기 중');
+    expect(cardDetailOf({ ...e, brief: undefined })).toBe('체력 +10%'); // C.651: 상세 = 효과만 (쓰는 법 말 없음)
   });
   it('음식 한 줄 = 하는 일 (종족 배부름 이름) — 상점·가방 같은 줄', () => {
     expect(foodBlurb('snack', H)).toBe(`${H.fullnessName}이 조금 찬다 · 교감이 준다`); // C.620 (GDD 14-6): 맛 대신 하는 일 · C.387 (GDD 235장 3): 싸구려
@@ -93,16 +93,17 @@ describe('159장 3·28·31~35: 상점 · 전투 소모품 상세', () => {
   it('배지는 보유 n 하나, 타일 배치 칸 효과에 트랙 없음 · 다 산 칸은 가득', () => {
     const s = newSaveData('hollow');
     const rows = goldRows(s, H);
-    expect(rows.find((r) => r.id === 'heal-patch')!.have).toMatch(/^보유 \d+\/\d+$/);
+    expect(rows.find((r) => r.id === 'heal-patch')!.have).toMatch(/^보유 \d+$/); // C.651: 분모 없음
     expect(rows.find((r) => r.id === 'tile-draw')!.have).toBeNull();
     // C.611 (GDD 6-17 v6.314): 타일 배치 칸은 판매 중지 — 골드 탭에 없다 (옛: 효과에 트랙 없음 · 보유 +n/n · 잠김 먼저 · 다 산 칸은 가득)
     expect(rows.find((r) => r.id === 'deck-slot')).toBeUndefined();
     s.shared.unlocks.tiles = 0;
     expect(goldRows(s, H).find((r) => r.id === 'deck-slot')).toBeUndefined();
   });
-  it('우라하라: 칸 한 줄 n/1개 구매 가능, 칸마다 하나씩 문구 없음, 장비 이름에 (레어) 없음', () => {
+  it('우라하라: 남은 구매 수 n/1 (C.651: 카드 왼쪽 위 따로), 칸마다 하나씩 문구 없음, 장비 이름에 (레어) 없음', () => {
     const v = read('src/ui/shopView.ts');
-    expect(v).toContain('개 구매 가능');
+    expect(v).toContain('bha-itemcard__limit');
+    expect(v).not.toContain('개 구매 가능');
     expect(v).not.toContain('칸마다 하나씩');
     expect(read('src/data/shop/wanderer.json')).not.toMatch(/떠돌이 장비 \(/);
   });

@@ -101,8 +101,9 @@ describe('골드 탭: 산 즉시 쓰기·상한·잠김', () => {
     s.nest.risk = 50;
     s.activeExpedition = {} as SaveData['activeExpedition'];
     expect(useInventoryItem(s, H, 'calm')).toEqual({ ok: false, reason: '모험 중인 캐릭터에는 못 쓴다' });
-    s.shared.items.calm = BALANCE.provisional.inventory.consumableCap;
-    expect(row(s, 'calm')!.lock).toBe('보관 가득 (9/9)');
+    s.shared.items.calm = 30; // C.651: 소모품 보유 상한 없음 — 많이 가져도 막히지 않는다
+    expect(row(s, 'calm')!.lock).toBeNull();
+    expect(row(s, 'calm')!.have).toBe('보유 30');
   });
   it('수련권: 5단계 이상 트랙에서만 보이고, 지금 트랙 +1 (C.354 GDD 216장 2: 상한 없음)', () => {
     const s = rich();

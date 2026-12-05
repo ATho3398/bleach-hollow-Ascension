@@ -1,0 +1,229 @@
+{
+  "shots": [
+    "hollow-01-shop-medicine.png",
+    "hollow-02-calm-detail.png",
+    "hollow-03-bag-consumable.png",
+    "shinigami-01-shop-medicine.png",
+    "shinigami-02-calm-detail.png",
+    "shinigami-03-bag-consumable.png",
+    "aizen-02-calm-detail.png"
+  ],
+  "errors": [],
+  "checks": {
+    "hollow.cards": [
+      {
+        "id": "calm",
+        "line": "광기 수치를 내린다",
+        "badge": "보유 14",
+        "limit": null
+      },
+      {
+        "id": "wake",
+        "line": "컨디션을 올린다",
+        "badge": "보유 3",
+        "limit": null
+      },
+      {
+        "id": "med-cure",
+        "line": "상태이상(빈사)를 해제한다",
+        "badge": "보유 2",
+        "limit": null
+      },
+      {
+        "id": "med-iv",
+        "line": "상태이상(쇠약)을 해제한다",
+        "badge": "보유 0",
+        "limit": null
+      },
+      {
+        "id": "med-energy",
+        "line": "상태이상(피곤)을 해제한다",
+        "badge": "보유 0",
+        "limit": null
+      },
+      {
+        "id": "heal-patch",
+        "line": "체력을 채운다",
+        "badge": "보유 11",
+        "limit": "5/5"
+      },
+      {
+        "id": "battle-potion",
+        "line": "체력을 채운다",
+        "badge": "보유 0",
+        "limit": "3/3"
+      },
+      {
+        "id": "heal-salve",
+        "line": "체력을 채운다",
+        "badge": "보유 0",
+        "limit": "2/2"
+      },
+      {
+        "id": "w-hp-potion",
+        "line": "체력을 채운다",
+        "badge": "보유 0",
+        "limit": "1/1"
+      }
+    ],
+    "hollow.calmDetail": "상품 구매\n정화제\n\n광기 수치를 30 내린다\n\n보유 14\n수량 1\n최대\n닫기\n골드 80",
+    "hollow.bag": [
+      {
+        "id": "heal-patch",
+        "line": "체력 10% 회복",
+        "badge": "보유 11"
+      },
+      {
+        "id": "calm",
+        "line": "광기 −30",
+        "badge": "보유 14"
+      },
+      {
+        "id": "wake",
+        "line": "컨디션 +30",
+        "badge": "보유 3"
+      },
+      {
+        "id": "med-cure",
+        "line": "빈사 치료",
+        "badge": "보유 2"
+      }
+    ],
+    "shinigami.cards": [
+      {
+        "id": "calm",
+        "line": "호로화 수치를 내린다",
+        "badge": "보유 14",
+        "limit": null
+      },
+      {
+        "id": "wake",
+        "line": "컨디션을 올린다",
+        "badge": "보유 3",
+        "limit": null
+      },
+      {
+        "id": "med-cure",
+        "line": "상태이상(빈사)를 해제한다",
+        "badge": "보유 2",
+        "limit": null
+      },
+      {
+        "id": "med-iv",
+        "line": "상태이상(쇠약)을 해제한다",
+        "badge": "보유 0",
+        "limit": null
+      },
+      {
+        "id": "med-energy",
+        "line": "상태이상(피곤)을 해제한다",
+        "badge": "보유 0",
+        "limit": null
+      },
+      {
+        "id": "heal-patch",
+        "line": "체력을 채운다",
+        "badge": "보유 11",
+        "limit": "5/5"
+      },
+      {
+        "id": "battle-potion",
+        "line": "체력을 채운다",
+        "badge": "보유 0",
+        "limit": "3/3"
+      },
+      {
+        "id": "heal-salve",
+        "line": "체력을 채운다",
+        "badge": "보유 0",
+        "limit": "2/2"
+      },
+      {
+        "id": "w-hp-potion",
+        "line": "체력을 채운다",
+        "badge": "보유 0",
+        "limit": "1/1"
+      }
+    ],
+    "shinigami.calmDetail": "상품 구매\n정화제\n\n호로화 수치를 30 내린다\n\n보유 14\n수량 1\n최대\n닫기\n골드 80",
+    "shinigami.bag": [
+      {
+        "id": "heal-patch",
+        "line": "체력 10% 회복",
+        "badge": "보유 11"
+      },
+      {
+        "id": "calm",
+        "line": "호로화 −30",
+        "badge": "보유 14"
+      },
+      {
+        "id": "wake",
+        "line": "컨디션 +30",
+        "badge": "보유 3"
+      },
+      {
+        "id": "med-cure",
+        "line": "빈사 치료",
+        "badge": "보유 2"
+      }
+    ],
+    "aizen.cards": [
+      {
+        "id": "calm",
+        "line": "광기 수치를 내린다",
+        "badge": "보유 14",
+        "limit": null
+      },
+      {
+        "id": "wake",
+        "line": "컨디션을 올린다",
+        "badge": "보유 3",
+        "limit": null
+      },
+      {
+        "id": "med-cure",
+        "line": "상태이상(빈사)를 해제한다",
+        "badge": "보유 2",
+        "limit": null
+      },
+      {
+        "id": "med-iv",
+        "line": "상태이상(쇠약)을 해제한다",
+        "badge": "보유 0",
+        "limit": null
+      },
+      {
+        "id": "med-energy",
+        "line": "상태이상(피곤)을 해제한다",
+        "badge": "보유 0",
+        "limit": null
+      },
+      {
+        "id": "heal-patch",
+        "line": "체력을 채운다",
+        "badge": "보유 11",
+        "limit": "5/5"
+      },
+      {
+        "id": "battle-potion",
+        "line": "체력을 채운다",
+        "badge": "보유 0",
+        "limit": "3/3"
+      },
+      {
+        "id": "heal-salve",
+        "line": "체력을 채운다",
+        "badge": "보유 0",
+        "limit": "2/2"
+      },
+      {
+        "id": "w-hp-potion",
+        "line": "체력을 채운다",
+        "badge": "보유 0",
+        "limit": "1/1"
+      }
+    ],
+    "aizen.calmDetail": "상품 구매\n정화제\n\n광기 수치를 30 내린다\n\n보유 14\n수량 1\n최대\n닫기\n골드 80"
+  }
+}

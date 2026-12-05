@@ -3,6 +3,7 @@
 // 우라하라(GDD 85장 5번)은 장터의 따로 된 창(mode 'wanderer', C.201 GDD 127장 2) — 같은 카드 모양, 티어는 숨김(품목 등급만).
 // 판정·구매·착용은 src/shop.ts, 화면은 그 결과만 그린다 (종족 분기 없음 — 이름은 종족 설정·데이터).
 import { fixParticles } from '../engine/josa';
+import { withBaseItemNames } from '../data/factions';
 import { detachEffectText, getDetachTrait } from '../engine/traitShop';
 import { equipInventoryItem, petNoticeOf, unequipInventoryItem } from '../inventory';
 import { pickDialog } from './pickDialog';
@@ -11,7 +12,7 @@ import { JADE_NAME, TRADE_CURRENCY_NAME } from '../data/economy';
 import { marketOf, type FactionConfig, type MarketSpot } from '../engine/faction';
 import type { SaveData } from '../game';
 import { artTierIndexOf } from '../game';
-import { buyTraitItem, equipTrait, traitRows, traitToggleLock, unequipTrait, buyShopItem, buyWandererItem, goldGate, goldRows, healDaily, consumableGroupOf, shopDailyLeft, SOLD_OUT_TODAY, jadeRows, wandererRows, type BuyResult, type ShopRow } from '../shop';
+import { buyTraitItem, equipTrait, traitRows, traitToggleLock, unequipTrait, buyShopItem, buyWandererItem, goldGate, goldRows, healDaily, consumableGroupOf, shopDailyLeft, SOLD_OUT_TODAY, jadeRows, medicineText, wandererRows, type BuyResult, type ShopRow } from '../shop';
 import { gateOpen } from '../unlockGate';
 import { BATTLE_ITEMS_NAME, MEDICINE_NAME, foodBlurb, getWandererItem, WANDERER_PROVISIONAL } from '../data/shop';
 import { GEAR_KIND_ICONS } from '../data/gear';
@@ -92,7 +93,8 @@ const pickByRaw = (m: ByFaction | undefined, factionId: string): string => m?.[f
 
 /** 상점 목록 칸 한 줄 (GDD 158장 8, provisional 데이터 blurbs.json): 장비 = "평범한 칼자루"(등급 말 + 종류 이름), 그 밖 = 품목 종류별 짧은 글.
  *  수치(효과·능력치)는 목록에 쓰지 않고 칸을 눌러 뜨는 상세 창에서 본다. 꾸밈은 분류 이름 */
-export function shopBlurb(row: Pick<ShopRow, 'id'> & { grade?: string }, faction: Pick<FactionConfig, 'id' | 'fullnessName'> & Partial<Pick<FactionConfig, 'riskGaugeName'>>): string {
+export function shopBlurb(row: Pick<ShopRow, 'id'> & { grade?: string }, kitFaction: Pick<FactionConfig, 'id' | 'fullnessName'> & Partial<Pick<FactionConfig, 'riskGaugeName'>>): string {
+  const faction = withBaseItemNames(kitFaction); // 품목 설명 = 종족 기본 이름 (C.651 — 초월체가 덮어쓴 게이지 이름 안 씀)
   const factionId = faction.id;
   // 종류 한 줄의 {fullness}·{risk} = 종족 설정 이름 (C.620 — 감성 문구 대신 하는 일, GDD 14-6)
   const pickBy = (m: ByFaction | undefined, id: string): string => fixParticles(pickByRaw(m, id).replaceAll('{fullness}', faction.fullnessName).replaceAll('{risk}', faction.riskGaugeName ?? '리스크'));
@@ -105,6 +107,7 @@ export function shopBlurb(row: Pick<ShopRow, 'id'> & { grade?: string }, faction
   if (gold?.kind === 'gear') return `${BLURBS.gearGrade.normal} ${pickBy(BLURBS.gearNoun[gold.gearKind!], factionId)}`;
   // 음식은 종류마다 하는 일, 체력 회복 물건은 약 (GDD 159장 36·37)
   if (gold?.kind === 'food' && gold.food) return foodBlurb(gold.food, faction);
+  if (gold?.kind === 'medicine' && gold.cures) return medicineText(gold.cures); // 무슨 상태를 푸는지 (C.651 "상태이상(빈사)를 해제한다")
   if (gold) return pickBy(BLURBS.kind[healDaily(row.id) !== null ? 'heal' : gold.kind], factionId);
   const wi = getWandererItem(row.id);
   if (wi?.kind === 'food' && wi.food) return foodBlurb(wi.food, faction);
@@ -207,7 +210,8 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       heading: '상품 구매',
       name: row.name,
       // 상세 = 한 줄 설명 + 수치(효과·능력치) (GDD 158장 8)
-      desc: [shopBlurb(row, faction), [row.effect, cos && cos.category !== 'skin' ? `${CATEGORIES.find((c) => c.id === cos.category)?.where ?? ''}`.trim() : ''].filter(Boolean).join(' · ') || (cos?.category === 'skin' ? '입히면 모습이 바뀐다. 사면 카드를 눌러 바로 착용한다.' : '')].filter(Boolean).join('\n'),
+      // 소모품(약·전투 소모품·출정품)은 효과 줄 하나만 — '광기 수치를 내린다 / 광기 수치를 30 내린다' 되풀이 없음 (C.651)
+      desc: [...new Set([consumableGroupOf(row.id) !== 'etc' && row.effect ? '' : shopBlurb(row, faction), [row.effect, cos && cos.category !== 'skin' ? `${CATEGORIES.find((c) => c.id === cos.category)?.where ?? ''}`.trim() : ''].filter(Boolean).join(' · ') || (cos?.category === 'skin' ? '입히면 모습이 바뀐다. 사면 카드를 눌러 바로 착용한다.' : '')])].filter(Boolean).join('\n'), // 한 줄 설명 = 효과 줄이면 한 번만 (약)
       art: artOf(row, true),
       tag: cos?.category === 'skin' ? '미리보기' : undefined,
       have: row.have ?? (row.owned ? '보유' : undefined),
@@ -252,15 +256,15 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     const full = !owned && !row.canBuy && /가득/.test(row.lock ?? '');
     const soldOut = !owned && row.lock === SOLD_OUT_TODAY; // 회복 물건 하루 판매 수 (GDD 145장 4)
     // 목록 = 그림·이름·한 줄(+가격), 수치는 상세 창 (GDD 158장 8)
-    // 남은 구매 수가 정해진 품목은 한 줄 = 'n/m개 구매 가능' (GDD 159장 3·33: 우라하라 칸마다 1개 · 회복 물건 하루 판매 수)
+    // 남은 구매 수가 정해진 품목 (GDD 159장 3·33: 우라하라 칸마다 1개 · 회복 물건 하루 판매 수): 설명 줄은 효과, 남은 수는 왼쪽 위 따로 'n/m' (C.651 사용자 2026-12-05)
     const daily = shopDailyLeft(save, row.id);
-    const left = shopUi.tab === 'wanderer' ? `${(row as { sold?: boolean }).sold ? 0 : 1}/1개 구매 가능` : daily !== null ? `오늘 ${daily}/${healDaily(row.id)}개 구매 가능` : null;
+    const left = shopUi.tab === 'wanderer' ? `${(row as { sold?: boolean }).sold ? 0 : 1}/1` : daily !== null ? `${daily}/${healDaily(row.id)}` : null;
     // 해금 전 품목 (GDD 243장 2): 배지 '잠김' + 한 줄 = 열리는 때 (unlockHintText)
     const gi = shopUi.tab === 'wanderer' ? undefined : getGoldItem(row.id);
     const gate = gi ? goldGate(gi) : null;
     const gated = !owned && gate !== null && !gateOpen(save, gate);
     const c = itemCard({
-      id: row.id, name: row.name, detail: gated ? (row.lock ?? undefined) : left ?? (shopBlurb(row, faction) || undefined),
+      id: row.id, name: row.name, detail: gated ? (row.lock ?? undefined) : shopBlurb(row, faction) || undefined,
       art: artOf(row), badge: gated ? '잠김' : owned ? (row.worn ? (isTrait(row.id) ? '끼움' : '착용 중') : '보유') : row.have ?? undefined,
       foot: owned ? (isTrait(row.id) ? (row.worn ? '빼기' : '끼우기') : row.worn ? '해제' : '착용') : soldOut ? SOLD_OUT_TODAY : full ? '가득' : row.price === null ? row.lock ?? '살 수 없다' : `${cur(row.currency)} ${row.price}`,
       price: !owned && !soldOut && !full && row.price !== null ? { icon: CUR_ICON[row.currency], value: row.price, ...(row.fullPrice ? { was: row.fullPrice } : {}) } : undefined,
@@ -268,10 +272,10 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       onClick: () => (owned ? toggleWear(row) : openDetail(row)),
     });
     if (row.grade) c.dataset.grade = row.grade;
-    // 우라하라 (GDD 189장 엑셀 20): 카드가 4장뿐이라 아래가 비었다 — 큰 카드에 무엇인지 한 줄을 더 보인다
-    if (shopUi.tab === 'wanderer') {
-      const blurb = shopBlurb(row, faction);
-      if (blurb) c.querySelector('.bha-itemcard__name')?.after(h('small', 'bha-card-line bha-itemcard__blurb', blurb));
+    if (left && !gated && !owned) {
+      const lim = h('span', 'bha-itemcard__limit', left);
+      lim.title = shopUi.tab === 'wanderer' ? '남은 구매 수' : '오늘 남은 구매 수';
+      c.append(lim);
     }
     if (getGoldItem(row.id)?.kind === 'gear') c.classList.add('is-grade-normal');
     else if (getWandererItem(row.id)?.kind === 'gear') c.classList.add(`is-grade-${row.grade}`);

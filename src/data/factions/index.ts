@@ -31,3 +31,10 @@ export function getFaction(id: string): FactionConfig {
   if (!f) throw new Error(`알 수 없는 종족: ${id}`);
   return f;
 }
+
+/** 품목 설명용 종족 기본 이름 (C.651, 사용자 2026-12-05): 초월체 키트가 덮어쓴 리스크 게이지 이름(아이젠 '붕옥 감응도' 등) 대신
+ *  종족 설정의 원래 riskGaugeName 을 쓴다 — 품목 설명은 캐릭터마다 바뀌지 않는다. 모르는 종족 id 면 받은 그대로 */
+export function withBaseItemNames<F extends { id: string; riskGaugeName?: string }>(f: F): F {
+  const base = FACTIONS.find((x) => x.id === f.id)?.riskGaugeName;
+  return base && base !== f.riskGaugeName ? { ...f, riskGaugeName: base } : f;
+}

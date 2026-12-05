@@ -29,6 +29,8 @@
 .bha-itemcard__name { max-width: 100%; font-size: var(--bha-fs-sm); line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
 .bha-itemcard__detail { max-width: 100%; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
 .bha-itemcard__badge { max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 남은 구매 수 'n/m' (C.651): 왼쪽 위 — 오른쪽 위 '보유 n' 배지와 같은 글꼴 */
+.bha-itemcard__limit { position: absolute; top: 4px; left: 6px; font-family: var(--bha-font-num); font-size: var(--bha-fs-xs); line-height: 1; color: var(--bha-text-2); }
 .bha-itemcard__foot { margin-top: auto; font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); color: var(--bha-text-2); white-space: nowrap; }
 .bha-itemcard__price { color: var(--bha-sp-hi); }
 .bha-itemcard__price .bha-icon { width: 16px; height: 16px; color: var(--bha-sp); }

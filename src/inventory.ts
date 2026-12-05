@@ -17,7 +17,8 @@ import type { StatId } from './data/schema';
 import { wandererAmount } from './engine/wanderer';
 import { kitRiskFloorOf } from './engine/transcendKit';
 import { guidePending } from './engine/tutorial';
-import { battleItemBrief, battleItemText, CONSUMABLE_CAP, isWorn, medicineText, unwearCategory, wearCosmetic } from './shop';
+import { battleItemBrief, battleItemText, conditionUpText, cureStatusText, isWorn, medicineText, riskDownText, unwearCategory, wearCosmetic } from './shop';
+import { withBaseItemNames } from './data/factions';
 import type { SaveData } from './game';
 import { getPet, PET_IDS } from './data/pets';
 import { addPetTrait, affinityOf, enhancePetTrait, nextAffinityLaps, petBonus, petTraitEnhanceCost, petTraitGroup, petTraitSum, petTraitValue, petUniqueNumbers, petUpgradeCost, PET_MAX_LEVEL, PET_TRAIT_KINDS, petHealItemsOf, setActivePet, setActivePet2, setPetSkin, setPetTrait, upgradePet, type PetCarry, type PetUpKey } from './engine/pet';
@@ -67,14 +68,14 @@ function consumableEffect(id: string): ConsumableEffect | null {
   return null;
 }
 
-/** 소모품 효과 설명 (종족 이름은 설정에서) */
-export function consumableText(id: string, faction: Pick<FactionConfig, 'riskGaugeName'>): string {
+/** 소모품 효과 설명 (C.651: 효과만 한 줄 — 쓰는 법·한계 말 없음. 게이지 이름 = 종족 기본 이름, 초월체 덮어쓴 이름 안 씀) */
+export function consumableText(id: string, kitFaction: Pick<FactionConfig, 'id' | 'riskGaugeName'>): string {
+  const faction = withBaseItemNames(kitFaction);
   const e = consumableEffect(id);
   if (!e) return '';
   if (e.medicine) return medicineText(e.medicine);
   if (e.heal !== undefined) return healItemText(id);
-  const parts = [e.risk > 0 ? `${faction.riskGaugeName} −${e.risk}` : '', e.condition > 0 ? (e.condition >= COND_MAX ? '컨디션 가득' : `컨디션 +${e.condition}`) : '', e.cure ? '쇠약 해소' : ''].filter(Boolean);
-  return `${parts.join(' · ')} (가방에서 사용, 지금 캐릭터에 바로)`;
+  return [e.risk > 0 ? riskDownText(faction.riskGaugeName, e.risk) : '', e.condition > 0 ? (e.condition >= COND_MAX ? '컨디션 가득' : conditionUpText(e.condition)) : '', e.cure ? cureStatusText(CARE_STATUS_NAMES.weak) : ''].filter(Boolean).join(' · ');
 }
 
 /** 소모품 이름 */
@@ -83,7 +84,8 @@ export function consumableName(id: string): string {
 }
 
 /** 소모품 짧은 효과 한 줄 (가방 목록 칸, GDD 159장 25): "체력 10% 회복" · "빈사 치료" · "광기 −30". 자세한 수치는 상세 창(detail) */
-export function consumableBrief(id: string, faction: Pick<FactionConfig, 'riskGaugeName'>): string {
+export function consumableBrief(id: string, kitFaction: Pick<FactionConfig, 'id' | 'riskGaugeName'>): string {
+  const faction = withBaseItemNames(kitFaction);
   if (BALANCE.provisional.battleItems[id]) return battleItemBrief(id);
   const e = consumableEffect(id);
   if (!e) return '';
@@ -149,7 +151,7 @@ export function inventoryOf(save: SaveData, faction: FactionConfig, files?: read
   for (const id of BATTLE_ITEM_IDS) {
     if (CONSUMABLE_IDS.includes(id)) continue;
     const n = save.shared.items[id] ?? 0;
-    if (n > 0 || save.shared.battleItem === id) out.push({ id, category: 'consumable', name: consumableName(id), count: n, brief: battleItemBrief(id) || undefined, detail: `${battleItemText(id)} · 전투 소모품 칸에 넣으면 전투 중 한 번 쓴다`, action: null, lock: null, ...battleSlotOf(save, id) });
+    if (n > 0 || save.shared.battleItem === id) out.push({ id, category: 'consumable', name: consumableName(id), count: n, brief: battleItemBrief(id) || undefined, detail: battleItemText(id), action: null, lock: null, ...battleSlotOf(save, id) });
   }
   // 출정품 (GDD 241-D 5): 가방 소모품 탭 '출정품' 칸 — 칸에 끼우면 모험 출발 때 1개씩 쓴다(가방에서 [사용]은 없음). 칸에 든 0개짜리도 보인다
   for (const id of SORTIE_IDS) {
@@ -253,7 +255,7 @@ export function useInventoryItem(save: SaveData, faction: FactionConfig, id: str
 /** 회복 물건 효과 한 줄 (GDD 144장): 회복량 · 쓰는 곳 */
 export function healItemText(id: string): string {
   const f = healItemFraction(id);
-  return f === null ? '' : `체력 ${f >= 1 ? '가득' : `+${Math.round(f * 100)}%`} · 소모품 칸에 끼우면 모험 걷기 중 [가방]·전투 [소모품]에서 바퀴당 1번`;
+  return f === null ? '' : `체력 ${f >= 1 ? '가득' : `+${Math.round(f * 100)}%`}`; // 효과만 (C.651)
 }
 
 /** 원정 걷기 중 회복 물건 쓰기 (GDD 144장 3): 가방에서 하나 써서 이어 가는 체력(최대 체력 대비)을 채운다. 빈사 원정은 최대 체력이 이미 줄어 있어 그 안에서 찬다.

@@ -84,7 +84,7 @@ export function openSortie(save: SaveData, id: string, changed: () => void): voi
   }
   close = itemDialog({
     heading: SORTIE_NAME, name: consumableName(id), art: sortieArt(id), lock: locked,
-    desc: [`남은 개수 ${n}${slots.length ? ` · 칸 ${slots.map((i) => i + 1).join('·')}에 넣음` : ''}`, sortieEffectText(id), '칸에 넣으면 모험 출발 때 1개씩 쓴다.'].join('\n'),
+    desc: [`남은 개수 ${n}${slots.length ? ` · 칸 ${slots.map((i) => i + 1).join('·')}에 넣음` : ''}`, sortieEffectText(id)].join('\n'),
     actions,
   });
 }

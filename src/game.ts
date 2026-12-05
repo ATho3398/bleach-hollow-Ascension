@@ -1738,7 +1738,7 @@ function settlePets(save: SaveData, exp: ExpeditionState, nowMs: number): void {
   if (exp.pet2) petLaps(save, exp.pet2.id, exp.lapsCompleted, nowMs, exp.runId); // 2번째 칸 펫도 친밀도 (C.506)
 }
 
-/** 출정품 드롭 정산 (GDD 241-D 5): 원정에서 나온 출정품을 가방에(가득이면 버림). 지고 와도 받는다(장비와 같이) */
+/** 출정품 드롭 정산 (GDD 241-D 5): 원정에서 나온 출정품을 가방에(보유 상한 없음, C.651). 지고 와도 받는다(장비와 같이) */
 function settleSortieFinds(save: SaveData, exp: ExpeditionState): void {
   for (const f of exp.sortieFinds ?? []) storeConsumable(save, f.id);
 }
