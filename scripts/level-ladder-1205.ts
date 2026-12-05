@@ -80,7 +80,7 @@ const RUNGS: Rung[] = [
 ];
 
 /** 노력치 E 배분: 1~3단계 = 공격 30·공속 20·지능 30·체력 20%(능력치 하나 0.7 상한 안).
- *  4단계 = C.646(GDD 8-1 v6.373) 뒤 '똑똑한 배분': 공속은 능력치만의 끝(약 360 → 평타 0.5초)까지만, 공격·지능 반씩(능력치 하나 999−종족값까지), 남으면 체력 → 방어 */
+ *  4단계 = C.646(GDD 8-1 v6.373) 뒤 '똑똑한 배분': 공속은 능력치만의 끝(약 360 → 평타 0.5초)까지만, 나머지 = 공격 35·지능 35·체력 30%(능력치 하나 999−종족값까지), 넘친 몫 방어 */
 const ASPD_CAP_STAT = 360;
 function evAlloc(tier: number, E: number): Partial<Record<StatId, number>> {
   if (tier < 3) return { atk: Math.round(E * 0.3), aspd: Math.round(E * 0.2), int: Math.round(E * 0.3), hp: Math.round(E * 0.2) };
@@ -89,8 +89,8 @@ function evAlloc(tier: number, E: number): Partial<Record<StatId, number>> {
   const out: Partial<Record<StatId, number>> = {};
   let left = E;
   const aspd = Math.min(Math.round(E * 0.3), Math.max(0, Math.round(ASPD_CAP_STAT - base)), left); out.aspd = aspd; left -= aspd;
-  const half = Math.min(room, Math.floor(left / 2)); out.atk = half; out.int = half; left -= 2 * half;
-  out.hp = Math.min(room, left); left -= out.hp;
+  const rest = left;
+  for (const [k, w] of [['atk', 0.35], ['int', 0.35], ['hp', 0.3]] as const) { const v = Math.min(room, Math.floor(rest * w)); out[k] = v; left -= v; }
   out.def = Math.min(room, left);
   return out;
 }
