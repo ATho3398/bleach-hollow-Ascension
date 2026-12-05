@@ -45,8 +45,6 @@ export interface AbsorbOffer {
   chain3Count: number;
   weakChain3Count: number;
   finisherElement: string | null;
-  /** 다시 뽑기권으로 후보를 다시 뽑았나 (GDD 25-9, 흡수 1번에 1장) */
-  rerolled?: boolean;
   /** 특수 속성(혈·독·허) 적이었다면 그 적의 등장 숨김이 풀린 까닭 (런 로그용, GDD 75장·9장). 부르는 쪽(원정)이 채운다 */
   specialGates?: SpecialGate[];
   /** 노력치 흡수·놓아주기만 (GDD 12-4 v6.048, C.441 — 초월자 전용 블록 몸): 특성 후보 없음, 흡수 갈래는 'stat' 만 */
@@ -144,29 +142,6 @@ export function buildOffer(rng: Rng, enemy: EnemyDef, build: BuildState, combat:
     finisherElement: combat.finisher?.element ?? null,
     ...(blockless ? { blockless: true } : {}),
   };
-}
-
-/**
- * 다시 뽑기 (GDD 25-9 다시 뽑기권, C.60): 확정 후보(보스 특성)는 그대로 두고 나머지 후보를 같은 수만큼 새로 뽑는다.
- * 지금 후보와 겹치지 않게 뽑고(모자라면 겹침 허용), buildOffer 와 같이 그 적의 속성(elements) 특성에서만(C.125 GDD 70장 — 모자라면 줄인다)·공격 계열 섞임
- */
-export function rerollCandidates(rng: Rng, offer: Pick<AbsorbOffer, 'candidates' | 'element'>, build: BuildState, bossTrait: string | null = null, elements: readonly string[] = [offer.element]): string[] {
-  const fixed = offer.candidates.filter((id) => id === bossTrait || getTrait(id).boss === true);
-  const want = offer.candidates.length - fixed.length;
-  const usable = offerPool(elements);
-  const free = usable.filter((t) => !fixed.includes(t.id));
-  const unseen = free.filter((t) => !offer.candidates.includes(t.id));
-  const enough = unseen.length >= want;
-  const list = [...(enough ? unseen : free)];
-  const out = [...fixed];
-  for (let n = 0; n < want && list.length > 0; n++) {
-    const t = pick(rng, list);
-    out.push(t.id);
-    list.splice(list.indexOf(t), 1);
-  }
-  // 공격 계열 섞임도 지금 후보와 겹치지 않는 특성에서 (속성 안 풀이 작아 옛 후보로 되돌아가지 않게)
-  mixAttackFamilies(rng, out, enough ? usable.filter((t) => !offer.candidates.includes(t.id) || fixed.includes(t.id)) : usable, build);
-  return out;
 }
 
 /**

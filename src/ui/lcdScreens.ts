@@ -8,9 +8,9 @@ import { infoTip, type InfoBody } from './bha/infoTip';
 import { critChanceBonus } from '../engine/absorb/build';
 import { marketOf, roomOf } from '../engine/faction';
 import { BALANCE } from '../config/balance';
-import { baseTilesFor, deckTilesFor, getTile, tileName, upgradeIdOf } from '../data/tiles';
+import { baseTilesFor, deckTilesFor, getTile, tileName } from '../data/tiles';
 import { kitLevelMultiplier, kitLevelOf, kitUpgradeCost, upgradableBlocks } from '../engine/transcendKit';
-import { basisChoices, combatFactionIdOf, upgradeTranscendentBlock, switchCombatBasis, kitModeChoices, switchKitMode, trackRulesOf, noEvolutionLabel, artSkinOf, canSynthesize, statBonusOf, synthesizeTile, type SaveData, artTierIndexOf } from '../game';
+import { basisChoices, combatFactionIdOf, upgradeTranscendentBlock, switchCombatBasis, kitModeChoices, switchKitMode, trackRulesOf, noEvolutionLabel, artSkinOf, canSynthesize, statBonusOf, type SaveData, artTierIndexOf } from '../game';
 import { homeHp, homeMaxHp, shownAtStat, statusStatDisplay, statusStatSteps } from '../home';
 import { nestShown, riseFrom, statusFillFx, type GaugeShown } from './bha/statusBox';
 import { changeItems } from './bha/changeNote';
@@ -65,12 +65,12 @@ import { elementDamageRows, elementsMark } from './bha/element';
 import { ELEMENT_DAMAGE_IDS, evoBlockLvOf } from '../engine/combat';
 import { buildCombatParams } from '../engine/absorb';
 import { countText, toward } from './bha/nestLogic';
-import { tileHint, variantModsText } from './labels';
+import { tileHint } from './labels';
 import { logoMark } from './bha/logo';
 import { bondStage, CARE_STATUS_NAMES, dyingLeftMs } from '../engine/nest';
 import { BOND_STAGE_NAMES, careStatusShort, dyingClock, statusChips } from './bha/roomLogic';
 import { statusInfo, type StatusInfoKind } from './bha/statusInfo';
-import type { VariantMods } from '../engine/expedition';
+import { openTileSynth } from './tileSynthView';
 
 /** 치명 두 값 (GDD 126-1 확정 ②, C.220): 평타 치명 / 블록 치명 확률(0~1)과 상한·가산 내역. 기본 + 장착 특성 + 칸에 낀 진화체 특성 + 장비,
  *  블록 치명은 블록형 몸(물공 블록이 없는 몸)만 블록 보정(blockPlayCrit)을 더한다 — 전투와 같은 규칙 */
@@ -421,7 +421,7 @@ function cellTip(row: HTMLElement, label: string, body: () => InfoBody): void {
 // 상태 화면의 '가진 것' 칸(먹이·영혼 결정·골드·영옥)은 뺐다 (GDD 241-C 9, C.406) — 재화는 가방·상점 머리에서 본다
 
 type ChestTab = 'weapon' | 'gear' | 'slots' | 'tiles' | 'items' | 'skin' | 'material';
-const chestUi: { tab: ChestTab; traits: TraitsTabState; synth: boolean } = { tab: 'gear', traits: {}, synth: false };
+const chestUi: { tab: ChestTab; traits: TraitsTabState } = { tab: 'gear', traits: {} };
 
 /** 가방을 장비 탭으로 연다 (상태 화면 장비 바로가기, GDD 109장 4번) */
 /** 가방을 물건 탭의 소모품 분류로 연다 (튜토리얼 회복 안내 — 구급상자·체력 포션, GDD 123장 5 수정) */
@@ -442,7 +442,7 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
   if ((chestUi.tab === 'gear' || chestUi.tab === 'weapon') && !gateOpen(save, 'gear')) chestUi.tab = 'items';
 
   // 위쪽 탭 [장비 · 슬롯 · 타일 · 소모품 · 스킨 · 펫 · 기타] (C.149, 94장 A-6 · 109장 4번 장비 = 첫 탭 · 154장 1 기타 = 재료 · 159장 24 물건 → 소모품, 스킨은 위 탭으로).
-  // 장비·타일·펫·기타에는 가진 수를 같이 보인다 (기타 = 재료 + 다시 뽑기권·수련권)
+  // 장비·타일·펫·기타에는 가진 수를 같이 보인다 (기타 = 재료 + 수련권 등)
   // 펫은 장비 탭 안 '펫' 분류로 옮겼다 (GDD 241-D 3)
   const headTabs = (): HTMLElement => selectLast(categoryTabs([
     // 장비 탭 숫자 = 장비 수 (GDD 159장 27 → 193장 9: 전투 소모품은 소모품 탭 한 곳)
@@ -576,14 +576,10 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
     info.querySelector('.bha-panel__title')?.prepend(icon('i-deck'));
     // 한 줄 요약만, 합성 규칙은 합성 목록을 열었을 때만 (GDD 159장 29)
     info.append(h('p', 'bha-dim', `모험 출발 때 길에 최대 ${placementLimitOf(save)}칸 놓는다.`));
-    // 타일 합성 (GDD 25-5 ⑤): 같은 타일 3장 → 상위 타일("+") 1장. 오른쪽 목록을 합성 목록으로 바꾼다
-    const cost = BALANCE.provisional.tileVariants.synthCost;
+    // 타일 합성 (GDD 6-6 v6.375, C.648): [합성] → 합성 창(위 결과 칸 1개 · 아래 재료 칸 3개). 같은 3장 = 그 타일 '+', 서로 다르면 무작위 '+'
     const synthBtn = button({
-      label: chestUi.synth ? '가진 타일 보기로' : '합성', icon: chestUi.synth ? 'i-deck' : 'i-plus', block: true,
-      onClick: () => {
-        chestUi.synth = !chestUi.synth;
-        fill();
-      },
+      label: '합성', icon: 'i-plus', block: true,
+      onClick: () => openTileSynth(save, baseTilesFor(faction.id).filter((x) => canSynthesize(x.id)).map((x) => x.id), () => { persist(); fill(); }),
     });
     synthBtn.dataset.sc = 'synth';
     info.append(synthBtn);
@@ -592,42 +588,6 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
       const placeBtn = button({ label: '타일 배치하러 가기', icon: 'i-deck', block: true, variant: 'primary', onClick: onTilePlace });
       placeBtn.dataset.sc = 'tile-place';
       info.append(placeBtn);
-    }
-    if (chestUi.synth) info.append(h('p', 'bha-faint', `같은 타일 ${cost}장 → "+" 상위 타일 1장`));
-    if (chestUi.synth) {
-      const list = h('div', 'bha-stack');
-      list.dataset.synth = '';
-      for (const t of baseTilesFor(faction.id).filter((x) => canSynthesize(x.id))) {
-        const up = upgradeIdOf(t.id)!;
-        const have = save.tiles.collection[t.id] ?? 0;
-        const row = h('div', have >= cost ? 'bha-deckrow' : 'bha-deckrow is-zero');
-        const kind = tileKindOf(t);
-        row.style.setProperty('--tile', `var(--bha-tile-${kind.cls})`);
-        const ic = h('span', 'bha-deckrow__icon');
-        ic.append(icon(kind.icon));
-        const main = h('span', 'bha-deckrow__main');
-        const upHave = save.tiles.collection[up] ?? 0;
-        main.append(
-          h('span', 'bha-deckrow__name', tileName(up, faction.id)),
-          h('span', 'bha-deckrow__desc', `${variantModsText(BALANCE.provisional.tileVariants.upgrade[t.kind] as VariantMods, faction.id).join(' · ')} · 재료 ${have}/${cost}${upHave > 0 ? ` · 보유 ${upHave}` : ''}`),
-        );
-        const go = button({
-          label: `합성 (${cost}장)`, size: 'small', disabled: have < cost,
-          onClick: () => {
-            const r = synthesizeTile(save, t.id);
-            if (!r.ok) return;
-            persist();
-            showToast({ eyebrow: '타일 합성', title: tileName(r.upgradedId, faction.id), meta: `${tileName(t.id, faction.id)} ${cost}장 → 1장` });
-            fill();
-          },
-        });
-        go.dataset.synthId = t.id;
-        row.append(ic, main, go);
-        list.append(row);
-      }
-      page.left.replaceChildren(info);
-      page.right.replaceChildren(list);
-      return;
     }
     // 가진 타일 목록 (GDD 100장 #57): 배치(길에 놓기·프리셋)는 원정 출발 화면에서만 — 보관함은 보기·합성만
     const owned = deckTilesFor(faction.id).filter((t) => (save.tiles.collection[t.id] ?? 0) > 0);
@@ -653,17 +613,17 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
 }
 
 /** 가방 소모품 탭 (GDD 86장 4·5번 · 159장 24): 칸 탭(음식 · 약 · 전투 소모품) + 카드 격자. 카드를 누르면 상세 창([사용]).
- *  스킨·펫은 위쪽 탭이 따로, 다시 뽑기권·수련권은 위쪽 '기타' 탭 */
+ *  스킨·펫은 위쪽 탭이 따로, 수련권 등은 위쪽 '기타' 탭 */
 type BagGroup = 'food' | 'medicine' | 'battle' | 'sortie';
 const BAG_GROUPS: readonly [BagGroup, string][] = [['food', ITEM_CATEGORY_NAMES.food], ['medicine', MEDICINE_NAME], ['battle', BATTLE_ITEMS_NAME], ['sortie', SORTIE_NAME]]; // 출정품 칸 (GDD 241-D 5)
 const itemsUi: { group: BagGroup; skinSub: SkinSubTab } = { group: 'food', skinSub: 'character' };
-/** 가방 칸 하나가 드는 소모품 칸 (음식·소모품만, 나머지 null). 다시 뽑기권·수련권 = 'etc' (위쪽 '기타' 탭) */
+/** 가방 칸 하나가 드는 소모품 칸 (음식·소모품만, 나머지 null). 수련권 등 = 'etc' (위쪽 '기타' 탭) */
 export function bagGroupOf(e: Pick<InventoryEntry, 'id' | 'category'>): BagGroup | 'etc' | null {
   if (e.category === 'food') return 'food';
   if (e.category === 'consumable') return consumableGroupOf(e.id);
   return e.category === 'etc' ? 'etc' : null;
 }
-/** 위쪽 '기타' 탭에 재료와 같이 보이는 권(다시 뽑기권·수련권) */
+/** 위쪽 '기타' 탭에 재료와 같이 보이는 권(수련권·노력치 물건) */
 function etcEntries(save: SaveData, faction: FactionConfig): InventoryEntry[] {
   return inventoryOf(save, faction).filter((e) => bagGroupOf(e) === 'etc');
 }
@@ -683,7 +643,8 @@ export function actionChipOf(e: Pick<InventoryEntry, 'action' | 'gear'> & { lock
   if (e.action === null && e.battleSlot) return e.battleSlot.inSlot ? '칸에 넣음' : '칸에 넣기';
   switch (e.action) {
     // 지금 못 쓰면 '사용' 대신 쓰는 곳·이유 (GDD 176장 16: 방에서 회복 물건 카드가 '사용'인데 열면 꺼져 있었다)
-    case 'use': return !e.lock ? '사용' : e.lock === HEAL_ROOM_LOCK ? '모험 중' : '못 씀';
+    // 쓸 수 있으면 칩 없음 (C.648, 사용자 2026-12-05 "사용 왜 써놓은거임? 없어도 되지 않음?" — 카드를 누르면 상세 창 [사용])
+    case 'use': return !e.lock ? undefined : e.lock === HEAL_ROOM_LOCK ? '모험 중' : '못 씀';
     case 'equip': return '착용';
     case 'unequip': return '해제';
     case 'take': return '데리고 가기';
@@ -765,9 +726,9 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
 function materialsTab(faction: FactionConfig, save: SaveData, changed: () => void): HTMLElement {
   const box = h('div', 'bha-stack bha-itembox');
   box.dataset.materials = '';
-  // 다시 뽑기권·수련권 (GDD 159장 24: 소모품 탭에서 '기타' 칸을 없애며 이리로)
+  // 수련권·노력치 물건 (GDD 159장 24: 소모품 탭에서 '기타' 칸을 없애며 이리로)
   const tickets = etcEntries(save, faction).map((e) => {
-    const art = () => iconArt(e.id === 'reroll' ? 'i-swap' : evItemOf(e.id)?.kind === 'reset' ? 'i-return' : evItemOf(e.id)?.kind === 'book' ? 'i-dex' : 'i-practice');
+    const art = () => iconArt(evItemOf(e.id)?.kind === 'reset' ? 'i-return' : evItemOf(e.id)?.kind === 'book' ? 'i-dex' : 'i-practice');
     return itemCard({ id: e.id, name: e.name, detail: e.brief ?? e.detail, art: art(), badge: `×${e.count}`, state: e.lock ? 'locked' : undefined, onClick: () => openItem(faction, save, e, art(), changed) });
   });
   const cards = ownedMaterials(save.shared.items).map(({ def, count }) => {

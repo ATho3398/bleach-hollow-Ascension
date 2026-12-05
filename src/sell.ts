@@ -22,7 +22,7 @@ export const SELL_GROUP_NAMES: Record<SellGroup, string> = { all: '전부', food
 
 /** 팔 수 있는 것 한 줄 */
 export interface SellEntry {
-  /** 팔기 키: food-<id> · 소모품 id · reroll · gear:<uid> · trait-<id> */
+  /** 팔기 키: food-<id> · 소모품 id · gear:<uid> · trait-<id> */
   key: string;
   group: Exclude<SellGroup, 'all'>;
   name: string;
@@ -77,7 +77,6 @@ export function sellRows(save: SaveData, faction: FactionConfig): SellEntry[] {
     const g = consumableGroupOf(id);
     out.push({ key: id, group: g === 'medicine' ? 'medicine' : g === 'battle' || g === 'sortie' ? 'battle' : 'etc', name: consumableName(id), count: n, unit: itemSellPrice(id), lock: recoverCure && id === 'med-cure' ? '튜토리얼에서 쓴다' : null });
   }
-  if (save.shared.rerollTickets > 0) out.push({ key: 'reroll', group: 'etc', name: getGoldItem('reroll')?.name ?? '다시 뽑기권', count: save.shared.rerollTickets, unit: itemSellPrice('reroll'), lock: null });
   for (const it of sortedGear(save)) {
     if (equippedSlotOf(save.shared.gear, it.uid)) continue; // 낀 장비는 빼고 판다
     out.push({ key: `gear:${it.uid}`, group: 'equipment', name: gearName(it, faction), count: 1, unit: sellGold(it), grade: it.grade, lock: null });
@@ -109,7 +108,6 @@ export function sellEntry(save: SaveData, faction: FactionConfig, key: string, c
   let gold = e.unit * n;
   let logId = key;
   if (key.startsWith('food-')) save.shared.food[key.slice(5) as FoodId] -= n;
-  else if (key === 'reroll') save.shared.rerollTickets -= n;
   else if (key.startsWith('gear:')) {
     const uid = key.slice(5);
     const it = save.shared.gear.items.find((g) => g.uid === uid);

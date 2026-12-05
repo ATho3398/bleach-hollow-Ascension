@@ -5,5 +5,5 @@ import { getGoldItem } from '../../data/shop';
 export function bagIconId(id: string, category: string): string {
   const med = getGoldItem(id)?.cures; // 약 (GDD 102-4): 상점과 같은 아이콘
   if (med) return med === 'collapsed' ? 'i-heal' : med === 'weak' ? 'i-hunger' : 'i-cond';
-  return category === 'food' ? 'i-hunger' : category === 'consumable' ? (id.includes('calm') || id === 'elixir' ? 'i-risk' : id === 'reroll' ? 'i-swap' : 'i-cond') : 'i-practice';
+  return category === 'food' ? 'i-hunger' : category === 'consumable' ? (id.includes('calm') || id === 'elixir' ? 'i-risk' : 'i-cond') : 'i-practice';
 }

@@ -74,7 +74,7 @@ describe('C.425 붕옥 재료별 강화 트랙 (GDD v6.014 12-3·12-4)', () => {
   });
 
   it('옛 세이브 형식 79 → 80: n단계 → 세 트랙 n×5강, 오른 보너스 보존', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(110); // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(111); // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     const raw = JSON.parse(JSON.stringify(newSaveData('hollow', 1))) as Record<string, unknown> & { meta: { format: number } };
     raw.meta.format = 79;
     raw.hogyoku = { tabOpen: true, tabNotice: false, appearedAt: 0, level: 5, developed: 15, resonance: true, resonatedAt: 0 }; // 합체 2번 뒤 5단계 (옛 +15%)

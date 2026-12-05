@@ -15,7 +15,7 @@ import { rollTrainingTicket } from '../training/training';
 import { getTrait } from '../../data/traits';
 import {
   absorbModeRule, absorbRisk, addEnhance, blocklessReason, breakthroughSpawnBonus, buildCombatParams, buildOffer, changeRisk, isSpecialTrait, cloneBuild, gainTrait, ownsTraitBlock, lateLapRisk,
-  autoAbsorbChoice, isFull, newBuild, releaseEffect, rerollCandidates, type AutoAbsorbChoice, type AutoAbsorbOptions, type AutoAbsorbState, type AbsorbMode, type AbsorbOffer, type BuildState, type EngineEvent, type GainPlace, type RiskState,
+  autoAbsorbChoice, isFull, newBuild, releaseEffect, type AutoAbsorbChoice, type AutoAbsorbOptions, type AutoAbsorbState, type AbsorbMode, type AbsorbOffer, type BuildState, type EngineEvent, type GainPlace, type RiskState,
 } from '../absorb';
 import {
   addEv, addEvFree, applyEvolutionToParams, kitActive, cloneEvolution, newEvolution, recordEvolutionAbsorb, recordEvolutionDotKill, recordEvolutionElite, recordEvolutionRelease, recordEvolutionStep,
@@ -53,8 +53,6 @@ const GX = BALANCE.provisional.gold;
 const LOOT_SEED_SALT = 0x5f3759df;
 /** 타일 변수 난수 시드 = 원정 시드 xor 이 값 (드래프트·변이·이벤트 내용이 적·타일·흡수 난수를 바꾸지 않게) */
 const VARIANT_SEED_SALT = 0x2545f491;
-/** 다시 뽑기(GDD 25-9) 전용 난수 소금 */
-const REROLL_SEED_SALT = 0x6c8e9cf5;
 /** 자유 원정 보스 등장 굴림(GDD 37장) 전용 난수 소금: 바퀴마다 시드에서 새로 만든다 (적·타일·흡수 난수를 바꾸지 않는다) */
 const FREE_BOSS_SEED_SALT = 0x1b873593;
 /** 펫 굴림 (GDD 90장): 바퀴마다 (시드 ^ 이 값 ^ 바퀴) — 원정 난수(rng·lootRng·varRng)를 건드리지 않는다. 펫이 없으면 굴리지 않는다 */
@@ -1559,23 +1557,7 @@ function logAbsorb(exp: ExpeditionState, offer: AbsorbOffer, absorbed: boolean, 
   // 특수 속성 적 (GDD 75장, 9장): 그 적이 나온 까닭(등장 숨김이 풀린 까닭)과, 고른 특성이 특수 속성이었는지
   const hidden = offer.specialGates ? { specialGates: [...offer.specialGates], ...(absorbed && traitId && isSpecialTrait(getTrait(traitId)) ? { hiddenTrait: true } : {}) } : {};
   // 흡수 갈래 (GDD 52, 9장): 흡수했을 때만, 기본 갈래(둘 다)는 적지 않는다(없음 = both, absorbModeOf) — 저장 크기
-  exp.absorbRecords.push({ runId: exp.runId, enemyId: offer.enemyId, element: offer.element, rare: false, absorbed, traitId, lap: exp.lap, ...(offer.rerolled ? { rerolled: true } : {}), ...hidden, ...(absorbed && mode && mode !== 'both' ? { mode } : {}), ...(enhance !== undefined ? { enhance } : {}) });
-}
-
-/** 다시 뽑기 (GDD 25-9): 흡수 화면에서 특성 후보를 한 번 다시 뽑는다(흡수 1번에 1장 — 이미 다시 뽑았으면 거절). 다시 뽑기권은 부르는 쪽(세이브)이 쓴다.
- *  난수는 원정 난수와 따로(같은 시드 원정의 적·타일·흡수 결과를 바꾸지 않는다) */
-export function rerollAbsorb(exp: ExpeditionState): AbsorbResult {
-  const offer = exp.absorbOffer;
-  if (exp.phase !== 'absorb' || !offer) return { ok: false, reason: '흡수를 고를 수 없는 때' };
-  if (offer.rerolled) return { ok: false, reason: '이 흡수에서는 이미 다시 뽑았다' };
-  if (offer.statOnly) return { ok: false, reason: '초월자는 노력치 흡수·놓아주기만 할 수 있다' };
-  if (offer.blockless) return { ok: false, reason: blocklessReason(offer.element) };
-  if (offer.candidates.length === 0) return { ok: false, reason: '다시 뽑을 후보가 없다' };
-  const rng = createRng((exp.seed ^ REROLL_SEED_SALT ^ Math.imul(exp.absorbRecords.length + 1, 2654435761)) >>> 0);
-  const boss = isBossId(offer.enemyId) ? offer.enemyId : null;
-  offer.candidates = rerollCandidates(rng, offer, exp.build, boss ? getBoss(boss).trait : null, offerElementsOf(boss, offer.element));
-  offer.rerolled = true;
-  return { ok: true };
+  exp.absorbRecords.push({ runId: exp.runId, enemyId: offer.enemyId, element: offer.element, rare: false, absorbed, traitId, lap: exp.lap, ...hidden, ...(absorbed && mode && mode !== 'both' ? { mode } : {}), ...(enhance !== undefined ? { enhance } : {}) });
 }
 
 /** 놓아줌: 리스크 하락 (GDD 4장 "흡수 안 하면" — 안정 수치 상승은 C.391 에서 삭제) */

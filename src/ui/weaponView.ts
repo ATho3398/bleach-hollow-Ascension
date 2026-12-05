@@ -1,6 +1,6 @@
 // 가방 '무기' 탭 (GDD 9-1 v6.297, C.595 — 사용자 2026-12-01 "무기 눌렀을 떄 관련 새 창 뜨는게 아니라, 장비 앞에 무기 탭 따로 만들어 …
 // 손잡이, 코등이, 칼날, 각인 이렇게 4개로 나누고, 붕옥처럼 칼 이미지에 4개 칸 딱딱 띄우고, 그거 하나씩 눌러서 세부 사항 볼 수 있게").
-// 붕옥 화면(hogyokuView)처럼: 왼쪽 = 가운데 무기 그림 + 그 위 부위 4칸(누르면 오른쪽 상세) · 이름·[무기 능력] / 오른쪽 = 고른 부위 상세(단계·효과·다음 강화·[강화], 각인은 각인석 칸 3개).
+// 붕옥 화면(hogyokuView)처럼: 왼쪽 = 대각선 무기 그림 + 둘레에 제각각 놓인 부위 4칸(누르면 오른쪽 상세) · 이름 · 무기 능력 칸(늘 보임, C.648) / 오른쪽 = 고른 부위 상세(단계·효과·다음 강화·[강화], 각인은 각인석 칸 3개).
 // 종족 무관 — 무기·부위·재화 이름은 종족 설정 weaponName·weaponParts·refineStoneName, 계산은 engine/weapon.ts, 기록은 src/weapon.ts.
 // 무기 그림 = 임시 실루엣(SVG, 토큰 색) — 정식 그림은 사용자·픽셀FX 대기.
 import { BALANCE } from '../config/balance';
@@ -13,7 +13,6 @@ import type { SaveData } from '../game';
 import { enhanceWeapon, engraveGradeName, engraveName, setEngrave, weaponLevelSum, weaponPartText, WEAPON_MAX_LEVEL } from '../weapon';
 import { evoUniqueLines } from './evolutionPanel';
 import { button, h, icon, panel } from './bha/dom';
-import { iconArt, itemDialog } from './bha/itemUi';
 import { showToast } from './bha/nest';
 import { pickDialog } from './pickDialog';
 
@@ -23,8 +22,17 @@ const ui: { part: WeaponPart } = { part: 'blade' };
 
 /** 부위 아이콘 (이미 있는 스프라이트 아이콘 — 부위 그림은 정식 그림 때) */
 const PART_ICONS: Record<WeaponPart, string> = { handle: 'i-fx-impact', guard: 'i-guard', blade: 'i-fx-slash', engrave: 'i-rare' };
-/** 부위 칸 자리(무기 그림 칸 가로 %) · 그 부위가 그림에서 있는 자리(선 끝 %) — 그림: 왼쪽 손잡이 → 코등이 → 칼날(끝 쪽에 각인 무늬) */
-const PART_SPOTS: Record<WeaponPart, { x: number; at: number }> = { handle: { x: 13, at: 17 }, guard: { x: 37, at: 33 }, blade: { x: 63, at: 58 }, engrave: { x: 87, at: 80 } };
+/** 무기 그림은 대각선(왼쪽 아래 손잡이 → 오른쪽 위 칼끝, 사용자 2026-12-05 "칼 대각선으로 배치하고, 저 부위 위치 제각각으로 해").
+ *  판 좌표 0~100(가로·세로 %) 하나로 칼·점선·부위 칸을 같이 놓는다 — 칼 축 A(8,92) → 칼끝, 축 위 거리 t 로 자리를 잰다 */
+const AXIS = { x: 8, y: 92, ux: Math.SQRT1_2, uy: -Math.SQRT1_2 };
+const onAxis = (t: number, off = 0) => ({ x: AXIS.x + AXIS.ux * t - AXIS.uy * off, y: AXIS.y + AXIS.uy * t + AXIS.ux * off });
+/** 부위 칸 자리(판 %, 일렬 아님 — 칼 양쪽 빈 곳에 제각각) · 그 부위가 칼에서 있는 축 거리 t */
+const PART_SPOTS: Record<WeaponPart, { x: number; y: number; t: number }> = {
+  handle: { x: 13, y: 50, t: 18 },
+  guard: { x: 43, y: 83, t: 36 },
+  blade: { x: 30, y: 19, t: 70 },
+  engrave: { x: 84, y: 58, t: 96 },
+};
 
 export function weaponPartName(faction: Pick<FactionConfig, 'weaponParts'>, part: WeaponPart): string {
   return faction.weaponParts[part];
@@ -32,55 +40,77 @@ export function weaponPartName(faction: Pick<FactionConfig, 'weaponParts'>, part
 
 const st = (faction: Pick<FactionConfig, 'id'>) => (k: 'atk' | 'int' | 'def' | 'spr') => statName(k, faction.id);
 
-/** 무기 그림 (임시 실루엣): 가로로 누운 칼 — 손잡이(감은 끈 무늬)·코등이·칼날·각인 무늬. 색은 토큰(CSS) */
+/** 무기 그림 (임시 실루엣): 대각선 칼 — 손잡이(감은 끈 무늬)·코등이·칼날·각인 무늬 + 부위 칸으로 가는 점선. 색은 토큰(CSS).
+ *  판 전체를 덮는 0~100 좌표(preserveAspectRatio none — 부위 칸 % 자리와 같은 좌표), 선 굵기는 non-scaling-stroke */
 function weaponSilhouette(): SVGSVGElement {
   const SVG = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('class', 'bha-wpboard__art');
-  svg.setAttribute('viewBox', '0 0 200 40');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('preserveAspectRatio', 'none');
   svg.setAttribute('aria-hidden', 'true');
   const add = (tag: string, cls: string, attrs: Record<string, string | number>) => {
     const n = document.createElementNS(SVG, tag);
     n.setAttribute('class', cls);
+    n.setAttribute('vector-effect', 'non-scaling-stroke');
     for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
     svg.append(n);
     return n;
   };
-  add('path', 'bha-wpart bha-wpart--blade', { d: 'M70 17 L172 15 Q188 15 197 20 Q186 24 170 24 L70 23 Z' });
-  add('path', 'bha-wpart__edge', { d: 'M70 23 L170 24 Q186 24 197 20' });
-  add('rect', 'bha-wpart bha-wpart--collar', { x: 66, y: 15.5, width: 6, height: 9, rx: 1 });
-  add('ellipse', 'bha-wpart bha-wpart--guard', { cx: 63, cy: 20, rx: 4, ry: 13 });
-  add('rect', 'bha-wpart bha-wpart--handle', { x: 12, y: 15, width: 48, height: 10, rx: 3 });
-  for (let x = 16; x < 58; x += 7) add('path', 'bha-wpart__wrap', { d: `M${x} 15 L${x + 4} 20 L${x} 25` });
-  add('rect', 'bha-wpart bha-wpart--pommel', { x: 7, y: 15.5, width: 6, height: 9, rx: 2 });
-  add('path', 'bha-wpart__mark', { d: 'M150 18 h10 M152 20.5 h8 M150 18 v3' });
+  const pt = (t: number, off = 0) => { const p = onAxis(t, off); return `${p.x.toFixed(2)} ${p.y.toFixed(2)}`; };
+  /** 축 t0~t1, 양쪽 반폭 w0 → w1 인 띠 */
+  const band = (t0: number, t1: number, w0: number, w1 = w0) => `M${pt(t0, -w0)} L${pt(t1, -w1)} L${pt(t1, w1)} L${pt(t0, w0)} Z`;
+  // 부위 칸 → 칼의 그 자리 점선 (칼 아래 층)
+  for (const p of WEAPON_PARTS) {
+    const at = onAxis(PART_SPOTS[p].t);
+    add('line', 'bha-wpboard__line', { x1: PART_SPOTS[p].x, y1: PART_SPOTS[p].y, x2: at.x.toFixed(2), y2: at.y.toFixed(2) });
+  }
+  // 칼날: 등(-) 쪽은 곧게, 날(+) 쪽은 끝에서 등 쪽으로 휘어 칼끝(t 120)
+  add('path', 'bha-wpart bha-wpart--blade', { d: `M${pt(41, -3)} L${pt(110, -3)} Q${pt(118, -2.4)} ${pt(121, 0)} Q${pt(116, 3.2)} ${pt(108, 3.4)} L${pt(41, 3.4)} Z` });
+  add('path', 'bha-wpart__edge', { d: `M${pt(41, 2.2)} L${pt(108, 2.2)} Q${pt(116, 2)} ${pt(121, 0)}` });
+  add('path', 'bha-wpart bha-wpart--collar', { d: band(37.5, 41.5, 3.6) });
+  const g = onAxis(36);
+  add('ellipse', 'bha-wpart bha-wpart--guard', { cx: g.x.toFixed(2), cy: g.y.toFixed(2), rx: 8.5, ry: 2.4, transform: `rotate(45 ${g.x.toFixed(2)} ${g.y.toFixed(2)})` });
+  add('path', 'bha-wpart bha-wpart--handle', { d: band(4, 34, 2.8) });
+  for (let t = 7; t < 33; t += 4.5) add('path', 'bha-wpart__wrap', { d: `M${pt(t, -2.8)} L${pt(t + 2.4, 0)} L${pt(t, 2.8)}` });
+  add('path', 'bha-wpart bha-wpart--pommel', { d: band(0, 4.5, 3.2) });
+  add('path', 'bha-wpart__mark', { d: `M${pt(92, -1.6)} L${pt(100, -1.6)} M${pt(93.5, 0.6)} L${pt(99, 0.6)} M${pt(92, -1.6)} L${pt(92, 0.8)}` });
   return svg;
 }
 
-/** 왼쪽 판: 무기 그림 + 그 위 부위 4칸(n/10, 누르면 오른쪽 상세) · 이름·부위 합 · [무기 능력] */
-function weaponBoard(faction: FactionConfig, save: SaveData, pick: (p: WeaponPart) => void, onAbility: () => void): HTMLElement {
+/** 무기 능력 (GDD 9-1 v6.375: 버튼 창 → 무기 탭에 늘 보이는 칸, 사용자 2026-12-05 "무기능력도 눌러서 보는게 아니라, 항상 띄워놔야지"):
+ *  지금 진화체의 고유 능력·특수 블록·해방(8-7). 길면 칸 안에서 스크롤 */
+export function weaponAbilityBox(faction: FactionConfig, save: SaveData): HTMLElement {
+  const evo = combatEvolutionOf(save.evolution);
+  const ability = evoUniqueLines(evo.formId, faction.id, faction.liberation.name);
+  const box = h('section', 'bha-wpability');
+  box.dataset.act = 'weapon-ability';
+  box.setAttribute('aria-label', '무기 능력');
+  box.append(h('b', 'bha-wpability__title', '무기 능력'));
+  const body = h('div', 'bha-wpability__body');
+  if (ability.length === 0) body.append(h('p', 'bha-wpability__none', '고유 능력 없음 — 4단계 진화체부터 무기 능력이 붙는다'));
+  for (const l of ability) {
+    const p = h('p', 'bha-wpability__line');
+    p.append(h('b', '', `${l.label} `), l.text);
+    body.append(p);
+  }
+  box.append(body);
+  return box;
+}
+
+/** 왼쪽 판: 대각선 무기 그림 + 칼 둘레에 제각각 놓인 부위 4칸(n/10, 누르면 오른쪽 상세) · 이름·부위 합 · 무기 능력 칸(늘 보임) */
+function weaponBoard(faction: FactionConfig, save: SaveData, pick: (p: WeaponPart) => void): HTMLElement {
   const w = save.weapon;
   const board = h('div', 'bha-wpboard');
   board.setAttribute('aria-label', `${faction.weaponName} 부위`);
   const field = h('div', 'bha-wpboard__field');
-  const SVG = 'http://www.w3.org/2000/svg';
-  const lines = document.createElementNS(SVG, 'svg');
-  lines.setAttribute('class', 'bha-hgorb__lines');
-  lines.setAttribute('viewBox', '0 0 100 100');
-  lines.setAttribute('preserveAspectRatio', 'none');
-  lines.setAttribute('aria-hidden', 'true');
-  for (const p of WEAPON_PARTS) {
-    const ln = document.createElementNS(SVG, 'line');
-    ln.setAttribute('x1', String(PART_SPOTS[p].x)); ln.setAttribute('y1', '24'); ln.setAttribute('x2', String(PART_SPOTS[p].at)); ln.setAttribute('y2', '68');
-    ln.setAttribute('vector-effect', 'non-scaling-stroke');
-    lines.append(ln);
-  }
-  field.append(lines, weaponSilhouette());
+  field.append(weaponSilhouette());
   for (const p of WEAPON_PARTS) {
     const lv = w.parts[p];
     const b = h('button', `bha-hgmat bha-wpslot${lv >= WEAPON_MAX_LEVEL ? ' is-max' : ''}`) as HTMLButtonElement;
     b.type = 'button';
     b.style.left = `${PART_SPOTS[p].x}%`;
+    b.style.top = `${PART_SPOTS[p].y}%`;
     b.dataset.part = p;
     b.dataset.sel = p;
     b.dataset.level = String(lv);
@@ -89,11 +119,10 @@ function weaponBoard(faction: FactionConfig, save: SaveData, pick: (p: WeaponPar
     b.onclick = () => pick(p);
     field.append(b);
   }
-  const who = h('div', 'bha-hgorb__who');
+  const who = h('div', 'bha-hgorb__who bha-wpboard__who');
   who.append(h('b', '', faction.weaponName), h('small', '', `부위 강화 합 +${weaponLevelSum(w)} · 각인 칸 ${w.engraves.length}/${WX.slotLevels.length}`));
-  const ab = button({ label: '무기 능력', icon: 'i-evolve', size: 'small', onClick: onAbility });
-  ab.dataset.act = 'weapon-ability';
-  board.append(field, who, ab);
+  field.append(who);
+  board.append(field, weaponAbilityBox(faction, save));
   return board;
 }
 
@@ -174,14 +203,6 @@ function pickEngraveStone(faction: FactionConfig, save: SaveData, slot: number, 
   pickDialog({ title: `각인 ${slot + 1}`, body: `${cur ? `지금: ${engraveName(cur, faction)}` : '빈 칸 — 박을 각인석을 고른다'} · 빼거나 바꾼 각인석은 가방으로 돌아온다.`, options, cls: options.length > 3 ? 'bha-shoppick--two' : undefined });
 }
 
-/** 무기 능력 창 (GDD 9-1 v6.269 → v6.297: 무기 탭 [무기 능력]): 지금 진화체의 고유 능력·특수 블록·해방(8-7). 강화·각인은 무기 탭에서 */
-export function openWeaponAbility(faction: FactionConfig, save: SaveData): void {
-  const evo = combatEvolutionOf(save.evolution);
-  const ability = evoUniqueLines(evo.formId, faction.id, faction.liberation.name);
-  const lines = ability.length ? ability.map((l) => `${l.label}: ${l.text}`) : ['고유 능력 없음 — 4단계 진화체부터 무기 능력이 붙는다 (진화 특성은 특성 그대로)'];
-  itemDialog({ heading: '무기 능력', id: 'weapon', name: faction.weaponName, desc: lines.join('\n'), art: iconArt('i-attack'), actions: [] });
-}
-
 export interface WeaponTabHost {
   persist: () => void;
   rerender: () => void;
@@ -226,7 +247,7 @@ export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabH
     enh.setAttribute('aria-disabled', String(short !== null));
     enh.title = short ?? '';
   };
-  board = weaponBoard(faction, save, pick, () => openWeaponAbility(faction, save));
+  board = weaponBoard(faction, save, pick);
   pick(ui.part);
   const left = h('div', 'bha-wpleft');
   left.append(board);

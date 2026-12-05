@@ -32,7 +32,7 @@ import { DEFAULT_TRACK_KIND, getTrackKind, type TrackKindConfig } from './data/t
 import { EMPTY_LOOK, lookHasOwnArt, MOSAIC_LOOK_PREFIX } from './data/art/manifest';
 import { allTranscendentsOwned, decideTranscendent, transcendentForPair, HOGYOKU_TRACK_IDS, hogyokuProgress, slotStatBonus, trackCostSum, trackStepCost, type FusionInput, type HogyokuCost, type HogyokuTrackId } from './engine/transcend';
 import { buildBattleRecord, elapsedSeconds, type CombatState } from './engine/combat';
-import { deckTilesFor, getTile, upgradeIdOf } from './data/tiles';
+import { baseTilesFor, deckTilesFor, getTile, upgradeIdOf } from './data/tiles';
 import { TITLES, titleForFaction } from './data/titles';
 import { guidePending, markGuideDone, newHelpState, queueGuide, sanitizeHelpState, type GuideId, type HelpState } from './engine/tutorial';
 import { unlockTitles, type TitleTrigger, type UnlockedTitle } from './engine/titles';
@@ -81,7 +81,8 @@ import { rollTileDraw, storeConsumable } from './shop';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 110; // 코딩381 (GDD 8-6 4단계 특성 풀, 사용자 2026-12-05 "특성은 구현 시키자 게임에 이제"): 특성 보유 evolution.abilities.owned 의 4단계 특성 id 가 t4:<특성 id>(칸 풀 무작위)로 — 옛 4단계 특성(evo:·el4:·4단계 히든 uniq:)은 같은 칸 풀의 첫 일반 특성으로, 런 로그 진화 기록 poolTrait(뜬 특성 id·히든) — 109 → 110 변환 SAVE_MIGRATIONS[109](src/saveTrait4.ts).
+export const SAVE_FORMAT_VERSION = 111; // C.648 (GDD 5-3 v6.375 다시 뽑기권 삭제, 사용자 2026-12-05 "다시뽑기권 아예 없애."): 슬롯 공유 shared.rerollTickets 삭제. 110 → 111 변환 SAVE_MIGRATIONS[110](남은 장수 × 120 골드 환급 — migrateRemovedReroll)
+// 이전: SAVE_FORMAT_VERSION = 110; // 코딩381 (GDD 8-6 4단계 특성 풀, 사용자 2026-12-05 "특성은 구현 시키자 게임에 이제"): 특성 보유 evolution.abilities.owned 의 4단계 특성 id 가 t4:<특성 id>(칸 풀 무작위)로 — 옛 4단계 특성(evo:·el4:·4단계 히든 uniq:)은 같은 칸 풀의 첫 일반 특성으로, 런 로그 진화 기록 poolTrait(뜬 특성 id·히든) — 109 → 110 변환 SAVE_MIGRATIONS[109](src/saveTrait4.ts).
 // 이전: SAVE_FORMAT_VERSION = 109; // C.618 (GDD 5-5 v6.333 우라하라 첫 마주침 안내·첫 품목 고정 반값, 사용자 2026-12-02): 슬롯 공유 shared.wanderer.met(한 번이라도 마주쳤나)·방문 visit.first(선택)·런 로그 우라하라 arrive first(선택)·안내 help.guides 'wanderer-intro'. 108 → 109 변환 SAVE_MIGRATIONS[108](옛 세이브 = 런 로그에 마주침이 있거나 지금 와 있으면 met = true → 안내·고정·반값 없음)
 // 이전: SAVE_FORMAT_VERSION = 108; // C.609 (GDD 6-17 v6.311~ 사각 미로, 사용자 2026-12-01·02): 트랙 칸 mazeMemory(고정 던전 → 간 칸·체크포인트) · 원정 중간 저장 branch 새 모양(지금 칸 'x,y'·카드·던전·기억 칸) · 런 로그 map.cards·dungeon·checkpoint(선택). 107 → 108 변환 SAVE_MIGRATIONS[107](mazeMemory {} · 진행 중 옛 갈래 지도 원정 = 귀환 정산)
 // 이전: SAVE_FORMAT_VERSION = 107; // C.600 (GDD 6-17 v6.294 자동 흡수 옵션, 사용자 2026-12-01): 트랙 칸 autoAbsorb(고른 속성·능력치) · 런 로그 흡수 기록 auto·autoOptions(선택). 106 → 107 변환 SAVE_MIGRATIONS[106](트랙마다 기본값 = 전부)
@@ -425,8 +426,6 @@ export interface SharedState {
   tutorials: Record<string, TutorialClaim[]>;
   /** 도감 보상 수령 기록 (GDD 24-3, 형식 17): 받은 이정표 id. 도감은 세이브 하나에 하나라 트랙 구분 없음 */
   dexRewards: TutorialClaim[];
-  /** 다시 뽑기권 (GDD 25-9, 형식 24): 상점에서 산 장수(상한 3). 흡수 화면에서 1장씩 */
-  rerollTickets: number;
   /** 산 타일 덱 칸 (형식 24): 0~2, 영구. 원정 덱 = 기본 8 + 이 값 */
   deckSlots: number;
   /** 보유한 꾸밈 품목 id (형식 24, 스킨 = skin-<id>). 두 트랙이 같이 쓴다 — 착용은 트랙마다(wear·skin) */
@@ -471,7 +470,7 @@ export function defaultWear(): WearState {
 }
 
 export function newSharedState(): SharedState {
-  return { soulCrystals: 0, hogyokuShards: 0, resonanceEssence: 0, transcendShards: 0, refineStones: 0, engraves: {}, food: newFoodStock(), tradeCoins: 0, jade: 0, tutorials: {}, dexRewards: [], rerollTickets: 0, deckSlots: 0, cosmetics: freeCosmeticIds(), items: {}, wanderer: newWandererState(), pets: newPetState(), gear: newGearState(), battleItem: null, shopDaily: { day: '', bought: {} }, traits: [], sortie: newSortieSlots(), unlocks: newUnlockState(), specialLooks: [], special: newSpecialState() };
+  return { soulCrystals: 0, hogyokuShards: 0, resonanceEssence: 0, transcendShards: 0, refineStones: 0, engraves: {}, food: newFoodStock(), tradeCoins: 0, jade: 0, tutorials: {}, dexRewards: [], deckSlots: 0, cosmetics: freeCosmeticIds(), items: {}, wanderer: newWandererState(), pets: newPetState(), gear: newGearState(), battleItem: null, shopDaily: { day: '', bought: {} }, traits: [], sortie: newSortieSlots(), unlocks: newUnlockState(), specialLooks: [], special: newSpecialState() };
 }
 
 const nonNegInt = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
@@ -491,7 +490,7 @@ export function sanitizeShared(raw: unknown): SharedState {
   const cosmetics = [...new Set([...freeCosmeticIds(), ...(Array.isArray(r.cosmetics) ? r.cosmetics.filter((id): id is string => typeof id === 'string' && getCosmetic(id) !== undefined) : [])])];
   return {
     soulCrystals: nonNegInt(r.soulCrystals), hogyokuShards: nonNegInt(r.hogyokuShards), resonanceEssence: nonNegInt(r.resonanceEssence), transcendShards: nonNegInt(r.transcendShards), refineStones: nonNegInt(r.refineStones), engraves: sanitizeEngraveStock(r.engraves), food: sanitizeFoodStock(r.food), tradeCoins: nonNegInt(r.tradeCoins), jade: nonNegInt(r.jade), tutorials, dexRewards,
-    rerollTickets: Math.min(SX.rerollMax, nonNegInt(r.rerollTickets)), deckSlots: Math.min(SX.deckSlotPrices.length, nonNegInt(r.deckSlots)), cosmetics,
+    deckSlots: Math.min(SX.deckSlotPrices.length, nonNegInt(r.deckSlots)), cosmetics,
     items: sanitizeItems(r.items), wanderer: sanitizeWanderer(r.wanderer), pets: sanitizePets(r.pets), gear: sanitizeGear(r.gear),
     battleItem: typeof r.battleItem === 'string' && getGoldItem(r.battleItem)?.battle ? r.battleItem : null,
     shopDaily: sanitizeShopDaily(r.shopDaily),
@@ -1978,23 +1977,64 @@ export function settleFreeBoss(save: SaveData, exp: ExpeditionState, nowMs: numb
   });
 }
 
-export type SynthResult = { ok: true; upgradedId: string } | { ok: false; reason: string };
+export type SynthResult = { ok: true; upgradedId: string; /** 서로 다른 재료 → 무작위 '+' (GDD 6-6 v6.375) */ random?: true } | { ok: false; reason: string };
 
-/** 타일 합성 (GDD 25-5 ⑤): 같은 바탕 타일 synthCost(3)장 → 상위 타일("+") 1장. 상위·이벤트 타일은 합성하지 않는다. 프리셋은 그대로(불러올 때 모자라는 장수는 건너뛴다) */
+/** 같은 타일 synthCost(3)장 합성 (옛 호출 — synthesizeTiles 의 같은 타일 경우) */
 export function synthesizeTile(save: SaveData, tileId: string): SynthResult {
-  const cost = BALANCE.provisional.tileVariants.synthCost;
-  let up: string | null;
+  return synthesizeTiles(save, Array.from({ length: BALANCE.provisional.tileVariants.synthCost }, () => tileId));
+}
+
+/** 이 종족의 합성 재료가 되는 바탕 타일인가 (상위·이벤트·메아리·다른 종족 타일 아님) */
+function synthMaterialOk(factionId: string, tileId: string): boolean {
   try {
-    up = upgradeIdOf(tileId);
+    return upgradeIdOf(tileId) !== null && deckTilesFor(factionId).some((t) => t.id === tileId);
   } catch {
-    return { ok: false, reason: '모르는 타일이다' };
+    return false;
   }
-  if (!up || !deckTilesFor(save.factionId).some((t) => t.id === tileId)) return { ok: false, reason: '합성할 수 없는 타일이다' };
-  const have = save.tiles.collection[tileId] ?? 0;
-  if (have < cost) return { ok: false, reason: `같은 타일 ${cost}장이 필요하다` };
-  save.tiles.collection[tileId] = have - cost;
+}
+
+/** 무작위 합성 결과 후보 (GDD 6-6 v6.375): 이 종족의 합성 가능한 바탕 타일의 '+' 타일 전부 — 균등 */
+export function synthRandomPool(factionId: string): string[] {
+  return baseTilesFor(factionId).filter((t) => synthMaterialOk(factionId, t.id)).map((t) => upgradeIdOf(t.id)!);
+}
+
+/** 합성 창 결과 칸 (GDD 6-6 v6.375): 재료 칸이 덜 찼으면 none · 같은 타일 3장 = 그 타일 '+' · 하나라도 다르면 random('?') */
+export type SynthPreview = { kind: 'none' } | { kind: 'same'; upgradedId: string } | { kind: 'random' };
+export function synthPreview(factionId: string, ids: readonly (string | null)[]): SynthPreview {
+  const cost = BALANCE.provisional.tileVariants.synthCost;
+  const got = ids.filter((x): x is string => typeof x === 'string');
+  if (got.length < cost || !got.every((id) => synthMaterialOk(factionId, id))) return { kind: 'none' };
+  return got.every((id) => id === got[0]) ? { kind: 'same', upgradedId: upgradeIdOf(got[0]!)! } : { kind: 'random' };
+}
+
+/** 타일 합성 (GDD 6-6 v6.375, 사용자 2026-12-05 "같은 블록 3개 넣으면 그 블록 +로 바뀌고, 서로 다른 블록 3개 넣으면, ?로 띄우고 랜덤 +블록 나오게 해"):
+ *  재료 칸 synthCost(3)장 — 모두 같은 타일이면 그 타일의 '+', 하나라도 다르면 이 종족 '+' 타일 중 균등 무작위 1장(rand 주입 — 시험은 시드 난수로 재현).
+ *  재료는 장수만큼 가방에서 빠진다(같은 타일을 두 칸에 넣으면 2장) */
+export function synthesizeTiles(save: SaveData, ids: readonly string[], rand: () => number = Math.random): SynthResult {
+  const cost = BALANCE.provisional.tileVariants.synthCost;
+  if (ids.length !== cost) return { ok: false, reason: `타일 ${cost}장이 필요하다` };
+  for (const id of ids) {
+    try {
+      getTile(id);
+    } catch {
+      return { ok: false, reason: '모르는 타일이다' };
+    }
+    if (!synthMaterialOk(save.factionId, id)) return { ok: false, reason: '합성할 수 없는 타일이다' };
+  }
+  const need = new Map<string, number>();
+  for (const id of ids) need.set(id, (need.get(id) ?? 0) + 1);
+  for (const [id, n] of need) if ((save.tiles.collection[id] ?? 0) < n) return { ok: false, reason: ids.every((x) => x === ids[0]) ? `같은 타일 ${cost}장이 필요하다` : '가진 장수가 모자라다' };
+  const pv = synthPreview(save.factionId, ids);
+  let up: string;
+  if (pv.kind === 'same') up = pv.upgradedId;
+  else {
+    const pool = synthRandomPool(save.factionId);
+    if (pool.length === 0) return { ok: false, reason: '합성할 수 없는 타일이다' };
+    up = pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))]!;
+  }
+  for (const [id, n] of need) save.tiles.collection[id] = (save.tiles.collection[id] ?? 0) - n;
   save.tiles.collection[up] = (save.tiles.collection[up] ?? 0) + 1;
-  return { ok: true, upgradedId: up };
+  return { ok: true, upgradedId: up, ...(pv.kind === 'random' ? { random: true } : {}) };
 }
 
 /** 합성할 수 있는 타일인가 (보유 수량 무관) */
@@ -2990,7 +3030,19 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   },
   // 109 → 110 (코딩381, GDD 8-6 4단계 특성 풀): 옛 4단계 특성 → 같은 칸 풀의 첫 일반 특성 (트랙마다 · 원정 중간 저장 사본 포함)
   109: (save) => migrateSaveTrait4(allTracks(save)),
+  // 110 → 111 (C.648, GDD 5-3 v6.375 다시 뽑기권 삭제): 남은 다시 뽑기권 = 장수 × 옛 상점가(rerollRefundGold 120) 골드로 돌려주고 칸을 지운다
+  110: (save) => migrateRemovedReroll(save),
 };
+
+/** 형식 110 → 111 (C.648, 사용자 2026-12-05 "다시뽑기권 아예 없애." — 환급 = 마스터 결정 '상점가 120 × 개수 골드'): shared.rerollTickets 를 골드(tradeCoins)로 바꾸고 지운다.
+ *  원정 중간 저장의 흡수 후보 rerolled 표시는 남아도 읽지 않는다(엔진 필드 삭제). 런 로그 흡수 기록 rerolled 는 옛 기록 그대로 */
+export function migrateRemovedReroll(save: SaveData): void {
+  const sh = save.shared as unknown;
+  if (!isRec(sh)) return;
+  const n = nonNegInt(sh.rerollTickets);
+  if (n > 0) sh.tradeCoins = nonNegInt(sh.tradeCoins) + n * BALANCE.shop.rerollRefundGold;
+  delete sh.rerollTickets;
+}
 
 /** 형식 107 → 108 (C.609, GDD 6-17 사각 미로): 진행 중이던 옛 갈래 지도 원정(지금 칸 null·'층:줄')은 새 미로로 이어 갈 수 없다 —
  *  지금 트랙은 걷기 중 귀환과 같이 정산(얻은 것 지킴, 진화 연출은 방에서), 다른 트랙에 남은 것은 정산할 수 없어 지운다(드묾). 이렇게 이해했다(마스터AT '끝내고 귀환 처리') */
@@ -3611,7 +3663,7 @@ export function migrateSave(raw: unknown, min: number = saveFormatGate.min): Sav
     });
     const tut = save.shared?.tutorials;
     if (tut && typeof tut === 'object') for (const list of Object.values(tut)) if (Array.isArray(list)) claimed += list.length;
-    save.shared = { ...(save.shared ?? newSharedState()), rerollTickets: 0, deckSlots: 0, cosmetics: owned };
+    save.shared = { ...(save.shared ?? newSharedState()), deckSlots: 0, cosmetics: owned };
     save.shared.jade = (typeof save.shared.jade === 'number' ? save.shared.jade : 0) + claimed * BALANCE.shop.tutorialJade;
     save.meta.format = 24;
   }

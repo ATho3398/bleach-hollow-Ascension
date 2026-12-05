@@ -329,8 +329,8 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     if (it?.plus) b.append(h('b', 'bha-eqslot__plus', `+${it.plus}`));
     b.setAttribute('aria-label', `${gearSlotName(s, faction)}: ${it ? gearName(it, faction) : '비어 있음'}`);
     b.title = it ? gearName(it, faction) : '비어 있음 — 오른쪽에서 골라 착용';
+    // 끼고 있든 비었든 그 장비 분류 탭으로 (C.648, 사용자 2026-12-05 "옵션띄우지 말고, 내가 끼고있던 말던 그냥 그 장비탭으로 이동하게 해") — 옵션은 오른쪽 카드를 눌러 본다
     b.onclick = () => {
-      if (it) return openGear(faction, save, it.uid, changedAt(`slot:${s}`));
       ui.tab = GEAR_SLOT_KIND[s];
       redraw(`slot:${s}`);
     };
@@ -348,8 +348,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   petBtn.setAttribute('aria-label', `펫: ${!petOpen ? '잠김' : pid ? petName(pid, faction) : '비어 있음'}`);
   petBtn.onclick = () => {
     if (!petOpen) return showToast({ eyebrow: '펫', title: '잠겨 있다', meta: gateHint(faction, 'pet') }, 0, 2400);
-    if (pid) return openPet(faction, save, pid, changedAt('slot:pet'));
-    ui.tab = 'pet';
+    ui.tab = 'pet'; // 장비 칸과 같이 늘 펫 탭으로 (C.648)
     redraw('slot:pet');
   };
   // 2번째 펫 칸 (GDD 8-7 1차 추성 펫 칸 +1, C.506): 진화체에 칸이 있을 때만 보인다
@@ -362,7 +361,6 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     b.append(pid2 ? petCardArt(pid2, faction) : icon('i-care-pet'), h('span', 'bha-eqslot__name', pid2 ? shownName(petName(pid2, faction)) : '펫 2'));
     b.setAttribute('aria-label', `펫 2: ${pid2 ? petName(pid2, faction) : '비어 있음'}`);
     b.onclick = () => {
-      if (pid2) return openPet(faction, save, pid2, changedAt('slot:pet2'));
       ui.tab = 'pet';
       redraw('slot:pet2');
     };
@@ -429,7 +427,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   });
   const empty = ui.tab === 'pet'
     ? (petOpen ? '아직 펫이 없다. 모험 바퀴 끝 보상·우라하라에게서 얻는다.' : gateHint(faction, 'pet'))
-    : '장비가 없다. 모험 드롭(강적·보스에게서 잘 나온다)·장비 상점·우라하라에게서 얻는다.';
+    : '비어 있음'; // 얻는 곳 안내 문구는 뺐다 (C.648, 사용자 2026-12-05 "이런 설명 없애")
   const grid = itemGrid(gearCards, empty);
   grid.classList.add('bha-itemgrid--equip');
 

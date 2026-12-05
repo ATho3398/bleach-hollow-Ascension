@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 215; // C.647 (GDD 8-6 v6.374 4단계 특성 풀, 사용자 2026-12-05 "특성은 구현 시키자 게임에 이제"): provisional.trait4 신설(히든 10%·히든 칸 15%·조건 문턱·특성 70여 개 효과 수치 — 최종본 trait-final-1204 + 봇 trait-sim-1204) · 3단계 뇌 연타 doubleHitChance 0.15 → 0.06 + doubleHitBasicPct 0.08. 허무형 소멸선·천평환 offenseMax = 고유 능력(innateTrait, 수치 그대로)
+export const BALANCE_VERSION = 216; // C.648 (GDD 5-3·5-5 v6.375 다시 뽑기권 삭제, 사용자 2026-12-05 "다시뽑기권 아예 없애."): shop.goldPrices reroll·shop.rerollMax·wanderer.items w-reroll-pair 삭제, shop.rerollRefundGold 120(옛 남은 장수 환급, 세이브 형식 111)
+// 이전: BALANCE_VERSION = 215; // C.648 (GDD 8-6 v6.375 4단계 특성 풀, 사용자 2026-12-05 "특성은 구현 시키자 게임에 이제"): provisional.trait4 신설(히든 10%·히든 칸 15%·조건 문턱·특성 70여 개 효과 수치 — 최종본 trait-final-1204 + 봇 trait-sim-1204) · 3단계 뇌 연타 doubleHitChance 0.15 → 0.06 + doubleHitBasicPct 0.08. 허무형 소멸선·천평환 offenseMax = 고유 능력(innateTrait, 수치 그대로)
 // 이전: BALANCE_VERSION = 214; // C.646 (GDD 7절 v6.373 속도 두 단계, 사용자 2026-12-05 "노력치로는 완전 다 찍어도 최고 속도 0.5초 … 0.3이 완전 한계. 블록 등장 속도도 그렇게"): combat.attackSecondsStatMin 0.5·spawnSecondsStatMin 1.7(provisional) 신설 — 몸 능력치 곡선을 먼저 그 초에서 자르고, 노력치 밖 몫(장비 능력치·특성·진화체 능력·해방·가속·옵션)을 곱한 뒤 attackSecondsMin 0.3·spawnSecondsMin 1.0 에서 자름(넘친 몫 버림). 적 수치 그대로
 // 이전: BALANCE_VERSION = 213; // C.644 (GDD 6-17 v6.371 첫 갈림길 = 출발 뒤 1칸 이상, 사용자 2026-12-04 "무조건 1칸 걸은 후로 나오게 해"): provisional.maze.forkFrom 1 신설(출발 칸은 갈림길이 아니다 — 곁길 시작 칸에서 뺌 · 미로 검사). 같은 시드도 미로 모양이 바뀐다. 전투 수치 그대로
 // 이전: BALANCE_VERSION = 212; // C.643 (GDD 8-7·7-8 v6.370 진화체 능력 3차 ③ 호로 8종·실패형 2종 + 센 몸 너프, provisional): evoUniques forms 에 호로 아르코이리스·아르바·아유노·칼마·카사도르·프레네시·판타노·센테야·실패형 둔도(사신)·아라포(호로) 수치 · combat.voidPowerFrenzyMax 4(폭주 중 공허 블록 위력 상한 — 히든 8 → 4) · 무랄라 endMult 4.5 → 2.4 · 정심 calmEvery 2 → 1·calmSeconds 12 → 8 · evoProfile 에스카라바호 timedHiMin 0.02 → 0.01(물리 중앙값 상승 — 기준만). 그 밖 수치 그대로
@@ -149,15 +150,15 @@ export const BALANCE = {
     /** 골드 품목 가격 (품목 id → 골드). 덱 칸은 deckSlotPrices */
     goldPrices: {
       'food-snack': 20, // C.591 (GDD 5-3 v6.293, 사용자 2026-12-01 "상점은 이제 그 건빵? 싸구려 그거만 남겨놔."): 상점 먹이 = 눅눅한 건빵만 — 식은 죽 12·주먹밥 35·군고구마 60 판매 삭제(팔기 값은 sell.prices 에 옛 산 값 절반). C.510: 특식(응축 tonic·대식 feast)은 상점에서 안 판다 (사용자 2026-11-20)
-      calm: 80, wake: 60, 'training-ticket': 90, 'rare-tile': 60, reroll: 120,
+      calm: 80, wake: 60, 'training-ticket': 90, 'rare-tile': 60,
     } as Record<string, number>,
     /** 타일 덱 칸 +1 의 n번째 가격 (최대 +2: 덱 8 → 9 → 10, 영구·슬롯 공유) */
     deckSlotPrices: [400, 800],
     /** 정화제: 리스크 −30 (0 아래로 안 감) · 각성제: 컨디션 +30 (최대값 위로 안 감) */
     calmRisk: 30,
     wakeCondition: 30,
-    /** 다시 뽑기권 보유 상한 (흡수 한 번에 1장까지) */
-    rerollMax: 3,
+    /** 다시 뽑기권 삭제 (C.648, GDD 5-3 v6.375 — 사용자 2026-12-05 "다시뽑기권 아예 없애."): 옛 세이브의 남은 장수 × 이 값 골드를 돌려준다(옛 상점가 120 — 세이브 형식 111 마이그레이션) */
+    rerollRefundGold: 120,
     /** 영옥 꾸밈 가격: 스킨(앞으로 들어오는 스킨도 기본값), 분류별 (GDD 25-9 영옥 탭) */
     skinPrice: 30,
     // num 6 (C.639, 숫자 표시 꾸밈 — 사용자 가격 지정 없음, 같은 전투 연출 꾸밈 fx·cut 과 같은 값으로 임시)
@@ -1747,7 +1748,6 @@ export const BALANCE = {
       /** 특별 품목 (상인 전용, 목록·이름·등급은 src/data/shop/wanderer.json): 골드 가격 · 효과량 */
       items: {
         'w-snack-crate': { price: 90, amount: 3 },
-        'w-reroll-pair': { price: 200, amount: 2 },
         'w-calm-deep': { price: 140, amount: 60 },
         'w-wake-deep': { price: 110, amount: 60 },
         'w-training-pair': { price: 160, amount: 2 },

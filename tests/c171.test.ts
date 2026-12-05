@@ -109,7 +109,7 @@ describe('포식 (#44~53)', () => {
   it('후보 0개 머리 · 기본 선택 = 첫 후보 · 다시 뽑기 숫자 하나 · 교체 단계 새 특성 카드 · 필요한 단계만 (#49~53)', () => {
     expect(a).toContain("'새 블록 없음 — 강화만'"); // 193장 14 (C.312): 흡수로 얻는 전투 블록 = '블록'
     expect(a).toContain('(first as HTMLElement | null)?.focus');
-    expect(a).toContain('다시 뽑기 · ${n}장');
+    expect(a).not.toContain('다시 뽑기 · ${n}장'); // C.648: 다시 뽑기권 삭제
     // C.312 (GDD 193장 13): 옛 3단계 교체 화면(candCard article·STEP_LABELS 3개)은 2단계 한 화면으로 합쳐졌다 — [포기]는 그대로 아래 줄 오른쪽 고정 자리
     expect(a).toContain("lab.append('포기', el('span', 'bha-btn__sub', `블록 없이 ${act}`));");
     expect(a).toContain("const STEP_LABELS = ['갈래', '블록'] as const;");
@@ -123,7 +123,7 @@ describe('보관함·상점 (#54~65)', () => {
   it("캐릭터 스킨 카드엔 '스킨' 반복 줄 없음, 카드 아래 동작 칩 (#59·61)", () => {
     expect(cardDetailOf({ category: 'skin', detail: '보유', cosmeticCategory: 'skin' })).toBe('');
     expect(cardDetailOf({ category: 'skin', detail: '보유', cosmeticCategory: 'aura' })).not.toBe('');
-    expect(actionChipOf({ action: 'use' })).toBe('사용');
+    expect(actionChipOf({ action: 'use' })).toBeUndefined(); // C.648: 쓸 수 있으면 '사용' 칩 없음
     expect(actionChipOf({ action: 'equip' })).toBe('착용');
     expect(actionChipOf({ action: 'take' })).toBe('데리고 가기');
     expect(actionChipOf({ action: 'use', lock: HEAL_ROOM_LOCK })).toBe('모험 중'); // GDD 176장 16

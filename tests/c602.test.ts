@@ -19,6 +19,6 @@ describe('재화 칩이 들어갈 머리 줄 = header', () => {
   });
   it('모험 준비 머리 줄 = header · 칩 상자가 있으면 머리 줄 오른쪽 끝을 비운다 (C.612 — 칩은 머리 줄 안으로 안 들어감)', () => {
     expect(read('src/ui/planView.ts')).toMatch(/const head = el\('header', `bha-head bha-exp__head/);
-    expect(read('src/ui/bha/market.css')).toContain('.bha-app:has(> .bha-corner) header:is(.bha-lcdpage__head, .bha-exp__head) { padding-right: calc(var(--bha-corner-w) + var(--bha-sp-4)); }');
+    expect(read('src/ui/bha/market.css')).toContain('.bha-app:has(> .bha-corner) header:is(.bha-lcdpage__head, .bha-exp__head) { padding-right: calc(var(--bha-corner-span, var(--bha-corner-w)) + var(--bha-sp-4)); }'); // C.648: 잰 칩 폭
   });
 });

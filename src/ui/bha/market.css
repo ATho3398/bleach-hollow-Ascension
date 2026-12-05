@@ -54,7 +54,8 @@ button.bha-wchip { cursor: pointer; font: inherit; font-size: var(--bha-fs-xs); 
 }
 .bha-corner > button { pointer-events: auto; }
 /* 머리 줄이 있는 화면: 오른쪽 끝 = 칩 상자 폭 + 간격만큼 비워 탭·버튼이 그 앞에서 끝난다 (머리 공용 두 가지 한 곳) */
-.bha-app:has(> .bha-corner) header:is(.bha-lcdpage__head, .bha-exp__head) { padding-right: calc(var(--bha-corner-w) + var(--bha-sp-4)); }
+/* 비우는 폭 = 잰 칩 상자 폭 + 오른쪽 여백(--bha-corner-span, corner.ts — C.648 [?]·골드 칩 겹침), 재기 전에는 고정 폭 */
+.bha-app:has(> .bha-corner) header:is(.bha-lcdpage__head, .bha-exp__head) { padding-right: calc(var(--bha-corner-span, var(--bha-corner-w)) + var(--bha-sp-4)); }
 .bha-corner .bha-chip .bha-icon { width: 16px; height: 16px; }
 .bha-corner .bha-chip--gold .bha-icon { color: var(--bha-sp); }
 .bha-corner .bha-chip--jade .bha-icon { color: var(--bha-tint-violet); }

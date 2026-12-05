@@ -25,7 +25,7 @@ describe('재화 칩 상자 = LCD 오른쪽 위 고정', () => {
   });
   it('머리 줄(공용 두 가지)은 칩 상자 폭만큼 오른쪽을 비운다 — 한 곳·토큰만', () => {
     expect(css).toContain('.bha-lcd { --bha-corner-w: 176px; }');
-    expect(css).toContain('.bha-app:has(> .bha-corner) header:is(.bha-lcdpage__head, .bha-exp__head) { padding-right: calc(var(--bha-corner-w) + var(--bha-sp-4)); }');
+    expect(css).toContain('.bha-app:has(> .bha-corner) header:is(.bha-lcdpage__head, .bha-exp__head) { padding-right: calc(var(--bha-corner-span, var(--bha-corner-w)) + var(--bha-sp-4)); }'); // C.648: 잰 칩 폭
   });
   it('재화 칩은 누름 통과(밑의 물건이 눌림), 우라하라 칩 버튼만 누름', () => {
     expect(css).toContain('pointer-events: none;');

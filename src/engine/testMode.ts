@@ -230,7 +230,6 @@ export function fillAllUnlocked(save: SaveData, nowMs: number = Date.now()): Sav
   for (const t of HOGYOKU_TRACK_IDS) spendMaterial(save, t, -(TEST_WEALTH - materialHave(save, t)));
   sh.transcendShards = Math.max(sh.transcendShards ?? 0, TEST_WEALTH);
   for (const id of FOOD_IDS) sh.food[id] = Math.max(sh.food[id], 9); // 먹이는 보관 상한이 없다(GDD v6.005) — 테스트 채우기는 옛 상한 9개씩
-  sh.rerollTickets = BALANCE.shop.rerollMax;
   sh.deckSlots = BALANCE.shop.deckSlotPrices.length;
   sh.cosmetics = [...new Set([...sh.cosmetics, ...COSMETIC_ITEMS.map((c) => c.id)])];
   fillAllPets(save, nowMs);
@@ -678,13 +677,13 @@ export const TEST_ITEM_KINDS = ['gear', 'engrave', 'wanderer', 'consumable', 'fo
 export type TestItemKind = (typeof TEST_ITEM_KINDS)[number];
 export const TEST_ITEM_KIND_NAMES: Record<TestItemKind, string> = { gear: '장비', engrave: '각인석', wanderer: '우라하라 물건', consumable: '소모품', food: '먹이', cosmetic: '꾸밈', currency: '재화' };
 /** 재화 id → 세이브 자리 (골드 = tradeCoins) */
-export const TEST_CURRENCIES = ['gold', 'jade', 'soulCrystals', 'hogyokuShards', 'resonanceEssence', 'transcendShards', 'refineStones', 'rerollTickets', 'trainingTickets'] as const;
+export const TEST_CURRENCIES = ['gold', 'jade', 'soulCrystals', 'hogyokuShards', 'resonanceEssence', 'transcendShards', 'refineStones', 'trainingTickets'] as const;
 export type TestCurrency = (typeof TEST_CURRENCIES)[number];
 /** 붕옥 재료 3종 이름은 데이터(HOGYOKU_MATERIAL_NAMES)에서 — 세이브 키 soulCrystals·hogyokuShards·resonanceEssence = 트랙 soul·shard·essence (C.457: shard·essence 가 빠져 있었다) */
 export const TEST_CURRENCY_NAMES: Record<TestCurrency, string> = {
   gold: '골드', jade: '영옥',
   soulCrystals: HOGYOKU_MATERIAL_NAMES.soul, hogyokuShards: HOGYOKU_MATERIAL_NAMES.shard, resonanceEssence: HOGYOKU_MATERIAL_NAMES.essence,
-  transcendShards: '초월 조각', refineStones: '제련석', rerollTickets: '다시 뽑기권', trainingTickets: '수련권',
+  transcendShards: '초월 조각', refineStones: '제련석', trainingTickets: '수련권',
 };
 const MATERIAL_TRACK: Partial<Record<TestCurrency, HogyokuTrackId>> = { soulCrystals: 'soul', hogyokuShards: 'shard', resonanceEssence: 'essence' };
 /** 한 번에 만들 수 있는 최대 개수 */
@@ -751,19 +750,12 @@ export function createTestItem(save: SaveData, c: TestItemChoice, nowMs: number 
   else if (MATERIAL_TRACK[cur]) spendMaterial(save, MATERIAL_TRACK[cur]!, -n);
   else if (cur === 'transcendShards') sh.transcendShards += n;
   else if (cur === 'refineStones') gainRefine(save, n, 'test', nowMs);
-  else if (cur === 'rerollTickets') return addCapped(sh, 'rerollTickets', n, BALANCE.shop.rerollMax);
   else if (cur === 'trainingTickets') {
     const add = Math.max(0, Math.floor(n)); // 수련권 개수 제한 없음 (GDD 216장 2)
     save.training.tickets += add;
     return add;
   } else return 0;
   return n;
-}
-
-function addCapped(sh: SaveData['shared'], key: 'rerollTickets', n: number, cap: number): number {
-  const add = Math.max(0, Math.min(n, cap - sh[key]));
-  sh[key] += add;
-  return add;
 }
 
 // ── 장비 전부 (GDD 112장 3): 종류(gear.json kinds) × 특수 효과(specials) — 상점(노말 종류별)·우라하라(레어~전설 무작위 종류) 장비도 이 조합 안에 든다 ──

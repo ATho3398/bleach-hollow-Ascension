@@ -4,9 +4,9 @@ import { BALANCE } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
 import { getTrait } from '../src/data/traits';
 import { getBoss } from '../src/data/bosses';
-import { buildOffer, canAbsorb, gainTrait, newBuild, rerollCandidates } from '../src/engine/absorb';
+import { buildOffer, canAbsorb, gainTrait, newBuild } from '../src/engine/absorb';
 import { createRng } from '../src/engine/rng';
-import { advance, createExpedition, finishBattle, offerElementsOf, rerollAbsorb, startBattle } from '../src/engine/expedition';
+import { advance, createExpedition, finishBattle, offerElementsOf, startBattle } from '../src/engine/expedition';
 
 const WON = { status: 'won' as const, finisher: null, chain3Count: 0, weakChain3Count: 0 };
 const elementsOf = (ids: string[]) => new Set(ids.map((id) => getTrait(id).element));
@@ -32,13 +32,6 @@ describe('C.125 70장: 포식 특성 후보 = 그 적의 속성 안에서만', (
     }
   });
 
-  it('다시 뽑기도 그 적 속성 안에서만', () => {
-    for (let seed = 1; seed <= 40; seed++) {
-      const o = buildOffer(createRng(seed), getEnemy('poison-heavy-seal'), newBuild(), WON, 1, null);
-      const again = rerollCandidates(createRng(seed + 1000), o, newBuild());
-      expect([...elementsOf(again)]).toEqual(['poison']);
-    }
-  });
 
   it('그 속성 특성이 모자라면 후보 수를 줄이고 다른 속성으로 채우지 않는다', () => {
     const build = newBuild();
@@ -95,10 +88,7 @@ describe('C.125 71장: 포식 조건 삭제', () => {
     expect(rec.absorbable).toBe(true);
     expect(exp.phase).toBe('absorb');
     expect(exp.absorbOffer!.reasons).toEqual(['victory']);
-    // 다시 뽑기도 적 속성 안에서
-    // (C.147: 노멀·가진 속성 적이면 후보가 없어 다시 뽑기도 없다 — 94장 B)
-    if (exp.absorbOffer!.candidates.length > 0) expect(rerollAbsorb(exp)).toEqual({ ok: true });
-    else expect(rerollAbsorb(exp).ok).toBe(false);
+    // (다시 뽑기권은 C.648 에 삭제)
     for (const id of exp.absorbOffer!.candidates) expect(getTrait(id).element).toBe(exp.absorbOffer!.element);
   });
 

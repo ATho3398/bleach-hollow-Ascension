@@ -130,7 +130,7 @@ describe('원정 적용 · 기록', () => {
 describe('세이브 · 화면 문구 · 종족 분기 없음', () => {
   it('트랙 칸 autoAbsorb = 기본 전부 · 형식 107 · 106 → 107 = 기본값 · 저장/불러오기', () => {
     expect(TRACK_KEYS).toContain('autoAbsorb');
-    expect(SAVE_FORMAT_VERSION).toBe(110); // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107)
+    expect(SAVE_FORMAT_VERSION).toBe(111); // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107)
     expect(typeof SAVE_MIGRATIONS[106]).toBe('function');
     const s = newSaveData('shinigami', 1);
     expect(s.autoAbsorb).toEqual(defaultAutoAbsorbOptions());

@@ -93,7 +93,7 @@ export function consumableBrief(id: string, faction: Pick<FactionConfig, 'riskGa
 
 /** 보관함 한 칸 (카드 하나) */
 export interface InventoryEntry {
-  /** 품목 id: 먹이 `food-<종류>`, 소모품·꾸밈 = 품목 id, 타일 = 타일 id, 기타 = `training-ticket`·`reroll` */
+  /** 품목 id: 먹이 `food-<종류>`, 소모품·꾸밈 = 품목 id, 타일 = 타일 id, 기타 = `training-ticket` */
   id: string;
   category: ItemCategory;
   name: string;
@@ -140,7 +140,7 @@ export function inventoryOf(save: SaveData, faction: FactionConfig, files?: read
     if (n <= 0) continue;
     out.push({ id: `food-${f}`, category: 'food', name: faction.foodNames[f], count: n, brief: foodBlurb(f, faction), detail: foodEffectText(f, faction) /* 효과 전부 (GDD 211장: 적힌 것 = 실제로 바뀌는 것) */, action: 'use', lock: save.activeExpedition != null ? '모험 중인 캐릭터에는 못 쓴다' : save.nest.dead ? `${CARE_STATUS_NAMES.dead} — 부활만 할 수 있다` : null });
   }
-  // 소모품: 보관한 정화제·각성제·상인 소모품 + 다시 뽑기권(흡수 화면에서 씀)
+  // 소모품: 보관한 정화제·각성제·상인 소모품
   for (const id of CONSUMABLE_IDS) {
     const n = save.shared.items[id] ?? 0;
     if (n > 0) out.push({ id, category: 'consumable', name: consumableName(id), count: n, brief: consumableBrief(id, faction) || undefined, detail: consumableText(id, faction), action: 'use', lock: consumableLock(save, id, faction), ...battleSlotOf(save, id) });
@@ -157,7 +157,6 @@ export function inventoryOf(save: SaveData, faction: FactionConfig, files?: read
     const slots = sortieSlotsOf(save, id);
     if (n > 0 || slots.length > 0) out.push({ id, category: 'consumable', name: consumableName(id), count: n, brief: sortieBrief(id), detail: sortieEffectText(id), action: null, lock: null, sortie: { slots } });
   }
-  if (save.shared.rerollTickets > 0) out.push({ id: 'reroll', category: 'consumable', name: getGoldItem('reroll')?.name ?? '다시 뽑기권', count: save.shared.rerollTickets, brief: '블록 다시 뽑기', detail: `${faction.absorbActionName} 화면에서 블록 후보를 한 번 다시 뽑는다`, action: null, lock: null });
   // 장비 (GDD 91장): 낀 것 먼저(칸 순서), 그다음 등급 높은 것·최근 것. 장착·해제·강화·판매는 상세 창
   for (const it of sortedGear(save)) {
     const slot = equippedSlotOf(save.shared.gear, it.uid);

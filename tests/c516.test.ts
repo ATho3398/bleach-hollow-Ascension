@@ -15,7 +15,7 @@ import { getFaction } from '../src/data/factions';
 import { TRAITS, getTrait, isPlayerTrait } from '../src/data/traits';
 import { blocklessReason, buildOffer, dropEnemyOnlyTraits, gainTrait, newBuild, statAbsorbOnly, type BuildState } from '../src/engine/absorb';
 import { createRng } from '../src/engine/rng';
-import { chooseAbsorb, chooseRelease, createExpedition, offerElementsOf, rerollAbsorb, serializeExpedition, type ExpeditionState } from '../src/engine/expedition';
+import { chooseAbsorb, chooseRelease, createExpedition, offerElementsOf, serializeExpedition, type ExpeditionState } from '../src/engine/expedition';
 import { analyzeTree } from '../src/engine/evolution/analysis';
 import { evolutionCandidates, tier3Element, tier4Normal } from '../src/engine/evolution/judge';
 import { fillDefaultTraits, newTestSave, setForm, setTraitSlots } from '../src/engine/testMode';
@@ -124,13 +124,10 @@ describe('③ 허무 적 흡수 — C.531 번복: 다른 속성과 같다 (옛 "
     expect(chooseAbsorb(st, null, undefined, 'stat').ok).toBe(true);
     expect(st.evolution.elementAbsorbs.kyo ?? 0).toBe(before); // 능력치만 = 속성 카운트 없음
     expect(st.build.enhance?.kyo).toBeUndefined();
-    const rr = kyoAbsorb(4);
-    expect(rerollAbsorb(rr).ok).toBe(true); // 다시 뽑기도 된다 (후보는 허무 블록 1종 그대로)
-    expect(rr.absorbOffer!.candidates).toEqual(['t-kyo']);
     const rel = kyoAbsorb(2);
     expect(chooseRelease(rel).ok).toBe(true);
   });
-  it('적 전용 장치(지금 켠 속성 없음): blockless 흡수 화면이면 둘 다·속성만·블록 지정·다시 뽑기 거절, 능력치만은 된다', () => {
+  it('적 전용 장치(지금 켠 속성 없음): blockless 흡수 화면이면 둘 다·속성만·블록 지정 거절, 능력치만은 된다', () => {
     const exp = kyoAbsorb();
     exp.absorbOffer!.blockless = true;
     exp.absorbOffer!.candidates = [];
@@ -139,7 +136,6 @@ describe('③ 허무 적 흡수 — C.531 번복: 다른 속성과 같다 (옛 "
     expect(chooseAbsorb(exp, null, undefined, 'both')).toEqual({ ok: false, reason });
     expect(chooseAbsorb(exp, null, undefined, 'trait')).toEqual({ ok: false, reason });
     expect(chooseAbsorb(exp, 't-kyo', 0, 'both').ok).toBe(false);
-    expect(rerollAbsorb(exp)).toEqual({ ok: false, reason });
     expect(exp.phase).toBe('absorb');
     expect(chooseAbsorb(exp, null, undefined, 'stat').ok).toBe(true);
     expect(exp.absorbRecords.at(-1)).toMatchObject({ element: 'kyo', absorbed: true, traitId: null, mode: 'stat' });
@@ -191,7 +187,7 @@ describe('④ 진화: 4단계 일반 17종 (허 삭제), 혈·독 우선, 3단�
 
 describe('⑤ 세이브 — C.531 번복: 94 → 95 는 허무를 지우지 않고, 95 → 96 이 옛 허무 조·탄·교를 허무 블록 하나로 합친다 (옛 "허무 블록 지우고 칸 비움, 허무 강화 → 노멀")', () => {
   it('형식 96 · 94·95 변환 있음 · 문턱 87 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(110); // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(111); // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(typeof SAVE_MIGRATIONS[94]).toBe('function');
     expect(typeof SAVE_MIGRATIONS[95]).toBe('function');
     expect(MIN_LOADABLE_SAVE_FORMAT).toBe(87);
@@ -227,7 +223,7 @@ describe('⑤ 세이브 — C.531 번복: 94 → 95 는 허무를 지우지 않�
     s.meta.format = 94;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
     expect(m).not.toBeNull();
-    expect(m.meta.format).toBe(110); // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(111); // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     // 옛 기대값(C.516): 칸 [null, 't-water-a', null] · 보유 ['t-water-a'] · 강화 { normal: 3, water: 1 }
     expect(m.build.slots).toEqual(['t-kyo', 't-water-a', null]);
     expect(m.build.owned).toEqual(['t-kyo', 't-water-a']);

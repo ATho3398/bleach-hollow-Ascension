@@ -21,7 +21,7 @@ describe('흡수 [흡수] 버튼 (173장 1)', () => {
 });
 
 describe('같은 종류 (173장 3)', () => {
-  it('특성 고르기: 후보 목록이 남은 높이 → [다시 뽑기] 줄 자리 고정', () => {
+  it('특성 고르기: 후보 목록이 남은 높이 고정', () => {
     expect(read('src/ui/absorbView.ts')).toContain("el('div', 'bha-stack bha-absorb__cands')");
     expect(lcd).toContain('.bha-absorbpage .bha-lcdpage__col > .bha-absorb__cands { flex: 1 1 0;');
   });

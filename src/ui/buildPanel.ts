@@ -183,7 +183,8 @@ function cellButton(faction: FactionConfig, build: BuildState, state: TraitsTabS
 export function traitsTab(faction: FactionConfig, build: BuildState, state: TraitsTabState, onChange: () => void, tierIndex = 0, formId: string | null = null): HTMLElement[] {
   if (state.held && (!build.owned.includes(state.held.id) || (state.held.from && idAt(build, state.held.from) !== state.held.id))) state.held = null;
   const filled = build.slots.filter(Boolean).length;
-  const left = panel({ title: '장착', aside: h('span', '', `${faction.slotName} ${filled} / ${build.slots.length}`) });
+  // 제목 = '블록 장착' (C.648: 사용자 2026-12-05 "슬롯은 뭐야? 특성슬롯임?" — 특성 칸과 다른 블록 칸임을 분명히. 칸 수 = 3 + 진화마다 +1, GDD 8-2)
+  const left = panel({ title: '블록 장착', aside: h('span', '', `${faction.slotName} ${filled} / ${build.slots.length}`) });
   left.querySelector('.bha-panel__title')?.prepend(icon('i-slot'));
   if (devText()) left.querySelector('.bha-panel__title')?.append(' ', provisionalTag());
   if (state.held) {

@@ -27,13 +27,12 @@ function fresh() {
 }
 
 describe('236장 2: 값', () => {
-  it('상점 물건 = 산 값 × 0.5 내림(최소 1): 먹이·약·전투 소모품·정화제·다시 뽑기권', () => {
+  it('상점 물건 = 산 값 × 0.5 내림(최소 1): 먹이·약·전투 소모품·정화제 (다시 뽑기권은 C.648 삭제)', () => {
     expect(foodSellPrice('basic')).toBe(17); // C.591: 상점에서 빠졌지만 팔기 값은 옛 산 값(35) 절반 그대로 — sell.prices
     expect(foodSellPrice('snack')).toBe(10);
     expect(foodSellPrice('feast')).toBe(70);
     expect(itemSellPrice('med-cure')).toBe(Math.floor(shopBuyPrice('med-cure')! / 2));
     expect(itemSellPrice('calm')).toBe(40);
-    expect(itemSellPrice('reroll')).toBe(60);
     expect(itemSellPrice('heal-patch')).toBe(Math.max(1, Math.floor(shopBuyPrice('heal-patch')! / 2)));
   });
   it('상점에 없는 물건 = 판매가 표: 특식 높게, 거금 특식(relic) 가장 높게, 일반 먹이 15, 우라하라 품목은 등급 값', () => {
@@ -127,7 +126,7 @@ describe('236장 4·5: 팔기 · 런 로그', () => {
 
 describe('세이브 형식 71', () => {
   it('70 → 71: 두 트랙 런 로그에 빈 sales', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(110); // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
+    expect(SAVE_FORMAT_VERSION).toBe(111); // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
     const s = newSaveData('hollow', T) as unknown as Record<string, any>;
     delete s.runLog.sales;
     s.meta.format = 70;
@@ -136,7 +135,7 @@ describe('세이브 형식 71', () => {
     delete s.runLog.sales;
     s.meta.format = 70;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.meta.format).toBe(110); // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(111); // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.runLog.sales).toEqual([]);
   });
 });

@@ -43,7 +43,7 @@ const CUR_ICON: Record<ShopRow['currency'], string> = { gold: 'v2-coin', jade: '
 /** 상점 탭 아이콘 (PROMPT 4절·S04 시안: 음식 food · 약 potion · 전투 소모품 sword · 타일 tile · 기타 box …) */
 const TAB_ICON: Partial<Record<ShopTabId, string>> = { food: 'v2-food', medicine: 'v2-potion', consumable: 'v2-sword', tile: 'v2-tile', etc: 'v2-box', equipment: 'v2-equip', skin: 'v2-shirt', trait: 'v2-spark' };
 /** 쌓아 사는 골드 품목 (수량 고르기): 나머지는 한 번에 하나 */
-const STACKABLE = new Set(['food', 'calm', 'wake', 'medicine', 'battle', 'reroll', 'trainingTicket', 'sortie', 'specialTicket', 'evReset']);
+const STACKABLE = new Set(['food', 'calm', 'wake', 'medicine', 'battle', 'trainingTicket', 'sortie', 'specialTicket', 'evReset']);
 /** 한 번에 살 수 있는 최대 수량 (화면 상한) */
 const QTY_CAP = 99;
 /** 약 아이콘 (GDD 102-4, 있는 아이콘 재사용): 구급상자 = 회복 · 링거 = 배부름 · 에너지 드링크 = 컨디션 */
@@ -51,7 +51,7 @@ const MEDICINE_ICONS: Record<MedicineCure, string> = { collapsed: 'i-heal', weak
 /** 이 줄이 약 칸인가: 약 3종(GDD 102-4) + 체력 회복 물건 4종(GDD 145장 4 — 하루 판매 수) */
 /** 특성 상점 품목인가 (trait-<id>, GDD 150장 3) */
 const isTrait = (id: string): boolean => id.startsWith('trait-');
-/** 품목이 놓이는 상점 탭 (GDD 159장 36): 소모품 분류는 약('medicine') · 전투 소모품('consumable') · 기타(다시 뽑기권)로 나눈다 — 가방 '소모품' 탭과 같은 구분 */
+/** 품목이 놓이는 상점 탭 (GDD 159장 36): 소모품 분류는 약('medicine') · 전투 소모품('consumable') · 기타로 나눈다 — 가방 '소모품' 탭과 같은 구분 */
 const shopTabOf = (id: string): ShopTabId => {
   const cat = itemCategoryOf(id) ?? 'etc';
   if (cat !== 'consumable') return cat;
@@ -194,7 +194,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     const wi = getWandererItem(row.id);
     if (wi?.kind === 'gear') return gradeArt(iconArt('i-unknown'), wi.grade);
     if (wi?.kind === 'evBook') return iconArt('i-dex'); // 노력치 책 (C.582)
-    const ic = !gold ? 'i-rare' : gold.kind === 'food' ? 'i-hunger' : gold.kind === 'calm' ? 'i-risk' : gold.kind === 'wake' ? 'i-cond' : gold.kind === 'medicine' ? MEDICINE_ICONS[gold.cures!] : healDaily(gold.id) !== null ? 'i-heal' : gold.kind === 'tileDraw' || gold.kind === 'rareTile' ? 'i-tile-combo' : gold.kind === 'deckSlot' ? 'i-deck' : gold.kind === 'reroll' ? 'i-swap' : gold.kind === 'specialTicket' ? 'i-title' : gold.kind === 'evReset' ? 'i-return' : 'i-practice';
+    const ic = !gold ? 'i-rare' : gold.kind === 'food' ? 'i-hunger' : gold.kind === 'calm' ? 'i-risk' : gold.kind === 'wake' ? 'i-cond' : gold.kind === 'medicine' ? MEDICINE_ICONS[gold.cures!] : healDaily(gold.id) !== null ? 'i-heal' : gold.kind === 'tileDraw' || gold.kind === 'rareTile' ? 'i-tile-combo' : gold.kind === 'deckSlot' ? 'i-deck' : gold.kind === 'specialTicket' ? 'i-title' : gold.kind === 'evReset' ? 'i-return' : 'i-practice';
     void big;
     return iconArt(ic);
   };

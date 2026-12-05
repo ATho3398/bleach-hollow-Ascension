@@ -1,4 +1,4 @@
-// 상점 1차 (GDD 25-9, S-16 C.60): 줄 상태(가격·잠김 이유·보유·착용)·구매·꾸밈 착용·다시 뽑기권 사용. 종족 무관 —
+// 상점 1차 (GDD 25-9, S-16 C.60): 줄 상태(가격·잠김 이유·보유·착용)·구매·꾸밈 착용. 종족 무관 —
 // 품목은 src/data/shop, 가격·상한·효과량은 balance.ts shop(확정), 문구의 종족 이름(먹이·리스크 게이지)은 종족 설정에서 읽는다.
 // C.140 (GDD 86장 4번): 산 것은 보관함으로 — 먹이 = 먹이 개수 +1, 정화제·각성제 = 보관함 소모품 +1(보관함에서 씀, inventory.ts), 수련권 = 지금 트랙 +1, 타일 = 보관함 +1,
 // 꾸밈·스킨 = 보유만(끼기는 보관함). 우라하라(GDD 85장 5번) 품목·구매도 여기(wandererRows·buyWandererItem).
@@ -157,7 +157,7 @@ function countShopDaily(save: Pick<SaveData, 'shared'>, id: string, nowMs: numbe
 
 /** 약 효과 한 줄 (GDD 102-4): 그 상태만 푼다, 수치는 안 오른다 */
 /** 전투용 소모품 효과 한 줄 (GDD 105장 수정 3, C.177 provisional) */
-/** 소모품 갈래 (GDD 159장 24·36): 약(치료·회복·정화 — 상태 이상 약·체력 회복 물건·정화제·각성제·영약) / 전투 소모품(회복이 아닌 전투용) / 기타(다시 뽑기권 등).
+/** 소모품 갈래 (GDD 159장 24·36): 약(치료·회복·정화 — 상태 이상 약·체력 회복 물건·정화제·각성제·영약) / 전투 소모품(회복이 아닌 전투용) / 기타.
  *  가방 '소모품' 탭의 칸과 상점 '약'·'전투 소모품' 탭이 같은 구분을 쓴다. 약도 지금처럼 장비 화면 소모품 칸에 끼울 수 있다(battleItems 표 그대로) */
 export type ConsumableGroup = 'medicine' | 'battle' | 'sortie' | 'etc';
 const MEDICINE_KINDS: ReadonlySet<string> = new Set(['medicine', 'calm', 'wake', 'elixir', 'hpPotion']);
@@ -205,7 +205,6 @@ function goldEffect(item: GoldItemDef, faction: FactionConfig): string {
     case 'trainingTicket': return '지금 트랙 수련권 +1 (개수 제한 없음)';
     case 'tileDraw': return `모험 타일 1장 → 가방 (같은 타일이면 장수 +1) · 기본 ${TD.weights.basic}% · 환경 ${TD.weights.env}% · B형 ${TD.weights.b}% · ${TD.groups.spring!.map((id) => tileName(id, faction.id)).join('·')} ${TD.weights.spring}% · 희귀(${TD.groups.rare!.map((id) => tileName(id, faction.id)).join('·')}) ${TD.weights.rare}%, 첫 뽑기는 환경 타일`;
     case 'rareTile': return '아직 안 가진 타일 무작위 1장 → 가방 (이벤트 타일 제외)';
-    case 'reroll': return `${faction.absorbActionName} 화면 블록 후보를 한 번 다시 뽑는다 (${faction.absorbActionName} 1번에 1장, 보유 ${SX.rerollMax}장까지)`;
     case 'deckSlot': return `모험 길에 놓을 수 있는 타일 칸 +1 (영구, 최대 +${SX.deckSlotPrices.length})`; // GDD 159장 32: '트랙' 말 삭제
     case 'gear': return `${GEAR_STAT_HINT[item.gearKind!]} · 노멀 · ★ = 지금 단계 권장 · 능력치 무작위 → 가방 장비 탭에서 착용`;
     case 'sortie': return `${sortieEffectText(item.id)} · 가방 소모품 '출정품' 칸에 끼우면 모험 출발 때 1개씩 쓴다`;
@@ -249,7 +248,6 @@ function goldBlock(save: SaveData, item: GoldItemDef, nowMs: number = Date.now()
     case 'trainingTicket': return null; // 수련권 개수 제한 없음 (GDD 216장 2)
     case 'tileDraw':
     case 'rareTile': return save.tiles.unlocked ? null : TILES_LOCKED_TEXT;
-    case 'reroll': return save.shared.rerollTickets >= SX.rerollMax ? `보유 가득 (${SX.rerollMax}/${SX.rerollMax})` : null;
     case 'deckSlot': return save.shared.deckSlots >= SX.deckSlotPrices.length ? '가득' : null; // GDD 159장 32·34: 효과 줄 '최대 +n' 되풀이 대신 다른 칸과 같은 '가득'
     case 'gear': return gearFullText(save);
     case 'sortie': return canStoreConsumable(save, item.id) ? null : `보관 가득 (${CONSUMABLE_CAP}/${CONSUMABLE_CAP})`;
@@ -262,7 +260,6 @@ function goldHave(save: SaveData, item: GoldItemDef): string | null {
   switch (item.kind) {
     case 'food': return `보유 ${save.shared.food[item.food!]}`;
     case 'trainingTicket': return `보유 ${save.training.tickets}`;
-    case 'reroll': return `보유 ${save.shared.rerollTickets}/${SX.rerollMax}`;
     // 배지는 가진 수 '보유 n' 하나로 (GDD 159장 33·35: 긴 배지가 그림을 덮었다). 하루 판매 수는 칸 한 줄 'n/m개 구매 가능'(shopDailyLeft)
     case 'deckSlot': return `보유 +${save.shared.deckSlots}/${SX.deckSlotPrices.length}`;
     case 'calm':
@@ -377,10 +374,6 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
         detail = `${tileName(tile, save.factionId)} → 가방`;
         break;
       }
-      case 'reroll':
-        save.shared.rerollTickets++;
-        detail = `다시 뽑기권 ${save.shared.rerollTickets}장`;
-        break;
       case 'deckSlot':
         save.shared.deckSlots++;
         detail = `타일 배치 ${BALANCE.provisional.expedition.deckSize + save.shared.deckSlots}칸`;
@@ -451,13 +444,6 @@ export function wornCosmetics(save: Pick<SaveData, 'skin' | 'wear'>): CosmeticIt
   return Object.values(save.wear).map((id) => getCosmetic(id)).filter((c): c is CosmeticItemDef => c !== undefined);
 }
 
-/** 다시 뽑기권 한 장을 쓴다 (흡수 화면). 없으면 false */
-export function useRerollTicket(save: SaveData): boolean {
-  if (save.shared.rerollTickets <= 0) return false;
-  save.shared.rerollTickets--;
-  return true;
-}
-
 // ── 우라하라 (GDD 85장 5번, C.140): 와 있는 동안 품목 칸마다 한 개씩, 골드로. 티어는 보이지 않는다(품목 등급만) ──
 
 /** 상인 품목 효과 한 줄 */
@@ -467,7 +453,6 @@ export function wandererEffect(itemId: string, faction: FactionConfig): string {
   const n = wandererAmount(itemId);
   switch (w.kind) {
     case 'food': return `${faction.foodNames[w.food!]} +${n}`;
-    case 'reroll': return `다시 뽑기권 +${n} (보유 ${SX.rerollMax}장까지)`;
     case 'calm': return `${faction.riskGaugeName} −${n} · 가방에 쌓이고 가방에서 쓴다`;
     case 'wake': return `컨디션 +${n} · 가방에 쌓이고 가방에서 쓴다`;
     case 'trainingTicket': return `지금 트랙 수련권 +${n} (개수 제한 없음)`;
@@ -490,7 +475,6 @@ function wandererBlock(save: SaveData, itemId: string): string | null {
   if (!w) return '모르는 품목이다';
   switch (w.kind) {
     case 'food': return null; // 먹이 보관 상한 없음 (GDD v6.005)
-    case 'reroll': return save.shared.rerollTickets >= SX.rerollMax ? `보유 가득 (${SX.rerollMax}/${SX.rerollMax})` : null;
     case 'trainingTicket': return null; // 수련권 개수 제한 없음 (GDD 216장 2)
     case 'rareTile': return save.tiles.unlocked && tileDrawGroup('rare', save.factionId).length > 0 ? null : TILES_LOCKED_TEXT;
     case 'pet': return pickNewPet(save.shared.pets, () => 0, getFaction(save.factionId).pets) === null ? '펫을 다 가졌다' : null;
@@ -533,10 +517,6 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
     case 'food':
       addFood(save.shared.food, w.food!, n);
       detail = `${faction.foodNames[w.food!]} 보유 ${save.shared.food[w.food!]}`;
-      break;
-    case 'reroll':
-      save.shared.rerollTickets = Math.min(SX.rerollMax, save.shared.rerollTickets + n);
-      detail = `다시 뽑기권 ${save.shared.rerollTickets}장`;
       break;
     case 'trainingTicket':
       save.training.tickets += n;

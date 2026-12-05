@@ -1,5 +1,5 @@
 // C.60 (S-16, GDD 25-9): 상점 1차 — 골드 탭 11종(산 즉시 쓰기·상한), 영옥 탭 꾸밈 8분류(보유 공유·착용 트랙별·분류당 1개),
-// 다시 뽑기권(흡수 1번에 1장), 덱 칸, 튜토리얼 영옥 +1, 세이브 형식 24 마이그레이션, 런 로그 shopPurchases·흡수 rerolled
+// (다시 뽑기권은 C.648 에 삭제), 덱 칸, 튜토리얼 영옥 +1, 세이브 형식 24 마이그레이션, 런 로그 shopPurchases·흡수 rerolled
 import { clearStory } from './helpers/storyClear';
 import { placementLimitOf } from '../src/tilePresets';
 import { useInventoryItem } from '../src/inventory';
@@ -12,12 +12,10 @@ import { TRAITS } from '../src/data/traits';
 import { baseTilesFor } from '../src/data/tiles';
 import { TUTORIAL_GOALS } from '../src/data/tutorials';
 import { CATEGORIES, COSMETIC_ITEMS, GOLD_ITEMS, WEAR_CATEGORIES, cosmeticToken, getCosmetic, skinIdOfItem, skinItemId } from '../src/data/shop';
-import { chooseAbsorb, createExpedition, rerollAbsorb } from '../src/engine/expedition';
-import type { AbsorbOffer } from '../src/engine/absorb';
 import {
   claimTutorialGoals, equipSkin, migrateSave, newSaveData, SAVE_FORMAT_VERSION, sanitizeDeck, switchTrack, checkTrackOpen, type SaveData,
 } from '../src/game';
-import { buyShopItem, goldRows, jadeRows, rareTilePool, shortText, unwearCategory, useRerollTicket, wearCosmetic, wornCosmetics } from '../src/shop';
+import { buyShopItem, goldRows, jadeRows, rareTilePool, shortText, unwearCategory, wearCosmetic, wornCosmetics } from '../src/shop';
 import { COSMETIC_PARTS } from '../src/ui/bha/cosmetics';
 import { boughtText, shopConfirmText } from '../src/ui/shopView';
 import { useLegacyMigrations } from './helpers/legacyGate';
@@ -36,13 +34,13 @@ const row = (s: SaveData, id: string) => [...goldRows(s, getFaction(s.factionId)
 
 describe('상점 데이터 (25-9 표)', () => {
   it('골드 품목(C.510 특식 2종 빠짐)·영옥 꾸밈 8분류, 가격은 balance.ts', () => {
-    expect(GOLD_ITEMS.map((g) => g.id)).toEqual(['food-snack', 'calm', 'wake', 'med-cure', 'med-iv', 'med-energy', 'sortie-courage', 'sortie-ironskin', 'sortie-luck', 'heal-patch', 'battle-potion', 'heal-salve', 'w-hp-potion', 'battle-haste', 'training-ticket', 'ev-reset-1', 'ev-reset-10', 'tile-draw', 'rare-tile', 'reroll', 'ticket-daily', 'ticket-boss', 'ticket-raid', 'deck-slot', 'gear-armor', 'gear-shoes', 'gear-accessory']); // C.591: 상점 먹이 = 건빵만(옛 food-scrap·food-basic·food-hearty) · C.578: ev-reset-1·ev-reset-10 = 노력치 초기화권(GDD 8-1 v6.266, 기타 탭) · C.564·C.566: ticket-daily·ticket-boss·ticket-raid = 특수던전 입장권(GDD 6-16 v6.248) · C.510: food-tonic·food-feast 빠짐(특식은 상점에서 안 판다, 사용자 2026-11-20) · tile-draw = C.120 (GDD 64장), gear-* = C.150 (GDD 91장, 가격은 provisional.gear.shopPrice) · C.583: gear-weapon 빠짐(무기 = 고유 무기, GDD 9-1 v6.269)
+    expect(GOLD_ITEMS.map((g) => g.id)).toEqual(['food-snack', 'calm', 'wake', 'med-cure', 'med-iv', 'med-energy', 'sortie-courage', 'sortie-ironskin', 'sortie-luck', 'heal-patch', 'battle-potion', 'heal-salve', 'w-hp-potion', 'battle-haste', 'training-ticket', 'ev-reset-1', 'ev-reset-10', 'tile-draw', 'rare-tile', 'ticket-daily', 'ticket-boss', 'ticket-raid', 'deck-slot', 'gear-armor', 'gear-shoes', 'gear-accessory']); // C.648: reroll(다시 뽑기권) 삭제 · C.591: 상점 먹이 = 건빵만(옛 food-scrap·food-basic·food-hearty) · C.578: ev-reset-1·ev-reset-10 = 노력치 초기화권(GDD 8-1 v6.266, 기타 탭) · C.564·C.566: ticket-daily·ticket-boss·ticket-raid = 특수던전 입장권(GDD 6-16 v6.248) · C.510: food-tonic·food-feast 빠짐(특식은 상점에서 안 판다, 사용자 2026-11-20) · tile-draw = C.120 (GDD 64장), gear-* = C.150 (GDD 91장, 가격은 provisional.gear.shopPrice) · C.583: gear-weapon 빠짐(무기 = 고유 무기, GDD 9-1 v6.269)
     expect(CATEGORIES.map((c) => c.id).slice(0, 8)).toEqual(['skin', 'aura', 'tint', 'trail', 'fx', 'bar', 'shell', 'plate']); // 2차 분류는 c61
     const count = (c: string) => COSMETIC_ITEMS.filter((x) => x.category === c).length;
     expect([count('aura'), count('tint'), count('trail'), count('fx'), count('bar'), count('shell'), count('plate')]).toEqual([4, 4, 3, 3, 3, 3, 3]);
     expect(getCosmetic('skin-grandfisher')?.category).toBe('skin');
     expect(skinIdOfItem(skinItemId('grandfisher'))).toBe('grandfisher');
-    expect(Object.values(SX.goldPrices)).toEqual([20, 80, 60, 90, 60, 120]); // C.591: 식은 죽 12·주먹밥 35·군고구마 60 삭제(건빵만) · C.510: 특식 응축 100·대식 140 판매 삭제 — 특식은 상점에서 안 판다(사용자 2026-11-20, GDD 4-5)
+    expect(Object.values(SX.goldPrices)).toEqual([20, 80, 60, 90, 60]); // C.648: 다시 뽑기권 120 삭제 // C.591: 식은 죽 12·주먹밥 35·군고구마 60 삭제(건빵만) · C.510: 특식 응축 100·대식 140 판매 삭제 — 특식은 상점에서 안 판다(사용자 2026-11-20, GDD 4-5)
     expect(SX.deckSlotPrices).toEqual([400, 800]);
     expect(SX.cosmeticPrices).toMatchObject({ aura: 8, tint: 6, trail: 5, fx: 6, bar: 5, shell: 6, plate: 3 }); // 2차 가격은 c61
     expect(SX.skinPrice).toBe(30);
@@ -67,7 +65,7 @@ describe('상점 데이터 (25-9 표)', () => {
 describe('골드 탭: 산 즉시 쓰기·상한·잠김', () => {
   it('먹이: +1, 골드 차감, 런 로그 기록. 보관 상한 없음(GDD v6.005). 모자라면 "골드 n 부족"', () => {
     const s = rich();
-    // C.591: 상점 먹이 = 건빵만 (옛 food-basic 35 · food-hearty 60 으로 시험)
+    // C.648: reroll(다시 뽑기권) 삭제 · C.591: 상점 먹이 = 건빵만 (옛 food-basic 35 · food-hearty 60 으로 시험)
     const before = s.shared.food.snack;
     const r = buyShopItem(s, H, 'food-snack', 777);
     expect(r.ok).toBe(true);
@@ -132,13 +130,11 @@ describe('골드 탭: 산 즉시 쓰기·상한·잠김', () => {
     for (const t of baseTilesFor('hollow')) s.tiles.collection[t.id] = 1;
     expect(rareTilePool(s).length).toBe(baseTilesFor('hollow').length);
   });
-  it('다시 뽑기권: 보유 상한 3, 쓰면 1장 줄어든다', () => {
+  it('다시 뽑기권은 없다 (C.648, 사용자 2026-12-05 "다시뽑기권 아예 없애.")', () => {
     const s = rich();
-    for (let i = 0; i < 3; i++) expect(buyShopItem(s, H, 'reroll').ok).toBe(true);
-    expect(s.shared.rerollTickets).toBe(3);
-    expect(row(s, 'reroll')!.lock).toBe('보유 가득 (3/3)');
-    expect(useRerollTicket(s)).toBe(true);
-    expect(s.shared.rerollTickets).toBe(2);
+    expect(row(s, 'reroll')).toBeUndefined();
+    expect(buyShopItem(s, H, 'reroll').ok).toBe(false);
+    expect('rerollTickets' in s.shared).toBe(false);
   });
   it('배치 칸: 판매 중지 (C.611 — GDD 6-17 v6.314 미로엔 길 배치판이 없다. 옛: 400 → 800, 최대 +2, 원정 배치 8 → 9 → 10)', () => {
     const s = rich();
@@ -215,41 +211,6 @@ describe('영옥 탭: 꾸밈 보유(공유)·착용(트랙별, 분류당 1개)',
   });
 });
 
-describe('다시 뽑기 (흡수 화면)', () => {
-  const offerFor = (cands: string[], el: string, enemyId: string): AbsorbOffer => ({
-    enemyId, element: el, ev: {}, elite: false, strength: 30, candidates: cands, reasons: ['victory'], chain3Count: 0, weakChain3Count: 0, finisherElement: null,
-  });
-  it('후보를 같은 수로 다시 뽑고(겹치지 않게), 흡수 1번에 1번만. 흡수 기록에 rerolled', () => {
-    const s = newSaveData('hollow', 1);
-    const e = createExpedition({ factionId: 'hollow', seed: 99, hunger: 20, condition: 80, deck: sanitizeDeck(s.tiles, 'hollow'), build: s.build, evolution: s.evolution });
-    const enemy = ENEMIES.find((x) => x.class === 'normal' && !x.testOnly && x.element !== 'normal')!; // C.147: 노멀은 강화만(후보 없음)
-    const own = TRAITS.filter((t) => t.element === enemy.element && !t.boss).map((t) => t.id);
-    e.phase = 'absorb';
-    e.absorbOffer = offerFor(own.slice(0, 2), enemy.element, enemy.id);
-    const before = [...e.absorbOffer.candidates];
-    expect(rerollAbsorb(e).ok).toBe(true);
-    const after = e.absorbOffer!.candidates;
-    expect(after.length).toBe(2);
-    expect(after.some((id) => !before.includes(id))).toBe(true);
-    expect(e.absorbOffer!.rerolled).toBe(true);
-    expect(rerollAbsorb(e)).toEqual({ ok: false, reason: '이 흡수에서는 이미 다시 뽑았다' });
-    expect(chooseAbsorb(e, after[0]!).ok).toBe(true);
-    expect(e.absorbRecords.at(-1)!.rerolled).toBe(true);
-  });
-  it('확정 후보(보스 특성)는 그대로 남는다 (희귀 특성은 C.213 에 삭제)', () => {
-    const s = newSaveData('hollow', 1);
-    const e = createExpedition({ factionId: 'hollow', seed: 5, hunger: 20, condition: 80, deck: sanitizeDeck(s.tiles, 'hollow'), build: s.build, evolution: s.evolution });
-    const boss = TRAITS.find((t) => t.boss && t.element !== 'normal')!;
-    const plain = TRAITS.find((t) => t.element === boss.element && !t.boss)!;
-    const enemy = ENEMIES.find((x) => x.element === boss.element) ?? ENEMIES[0]!;
-    e.phase = 'absorb';
-    e.absorbOffer = offerFor([boss.id, plain.id], boss.element, enemy.id);
-    rerollAbsorb(e);
-    expect(e.absorbOffer!.candidates[0]).toBe(boss.id);
-    expect(e.absorbOffer!.candidates.length).toBe(2);
-  });
-});
-
 describe('튜토리얼 영옥 +1 · 세이브 형식 24', () => {
   it('튜토리얼 목표 하나마다 영옥 +1 (기존 보상은 그대로)', () => {
     const s = newSaveData('hollow', 1);
@@ -260,7 +221,7 @@ describe('튜토리얼 영옥 +1 · 세이브 형식 24', () => {
     expect(s.shared.jade).toBe(SX.tutorialJade);
     expect(TUTORIAL_GOALS.length).toBe(10);
   });
-  it('형식 23 → 24: 그랜드피셔를 입고 있으면 보유로(벗기지 않음), 그 밖에는 보유 없음·뽑기권 0·덱 칸 0, 받은 튜토리얼만큼 영옥 소급, 구매 기록 빈 목록', () => {
+  it('형식 23 → 24: 그랜드피셔를 입고 있으면 보유로(벗기지 않음), 그 밖에는 보유 없음·덱 칸 0, 받은 튜토리얼만큼 영옥 소급, 구매 기록 빈 목록', () => {
     expect(SAVE_FORMAT_VERSION).toBeGreaterThanOrEqual(24);
     const s = newSaveData('hollow', 1);
     const old = JSON.parse(JSON.stringify(s)) as Record<string, any>;
@@ -269,14 +230,14 @@ describe('튜토리얼 영옥 +1 · 세이브 형식 24', () => {
     delete old.wear;
     delete old.runLog.shopPurchases;
     old.shared = { ...old.shared, jade: 7, tutorials: { hollow: [{ goalId: 'tutorial', at: 1 }, { goalId: 'first-return', at: 2 }] } };
-    delete old.shared.rerollTickets;
     delete old.shared.deckSlots;
     delete old.shared.cosmetics;
     const m = migrateSave(old)!;
     expect(m.meta.format).toBe(SAVE_FORMAT_VERSION);
     expect(m.skin).toBe('grandfisher');
     expect(m.shared.cosmetics).toEqual(['keyring-orb', 'device-badge', 'device-zaraki', 'skin-grandfisher']); // 기본 키링 (C.64)·기본 기기 (C.65)
-    expect([m.shared.rerollTickets, m.shared.deckSlots]).toEqual([0, 0]);
+    expect(m.shared.deckSlots).toBe(0);
+    expect('rerollTickets' in m.shared).toBe(false); // C.648 삭제
     expect(m.shared.jade).toBe(7 + 2 * SX.tutorialJade);
     expect(m.wear).toEqual({ keyring: 'keyring-orb' }); // 기본 키링 (C.64), 기기는 기본형 (C.112)
     expect(m.runLog.shopPurchases).toEqual([]);
@@ -293,13 +254,12 @@ describe('튜토리얼 영옥 +1 · 세이브 형식 24', () => {
     const raw = JSON.parse(JSON.stringify(s)) as Record<string, any>;
     raw.wear.shell = 'shell-gold'; // 안 샀다
     raw.wear.aura = 'tint-mono'; // 분류가 다르다
-    raw.shared.rerollTickets = 99;
     raw.shared.deckSlots = 7;
     raw.shared.cosmetics.push('nope');
     raw.skin = 'grandfisher'; // 안 샀다
     const m = migrateSave(raw)!;
     expect(m.wear).toEqual({ bar: 'bar-ink', keyring: 'keyring-orb' }); // 기본 키링 자동 착용 (C.64), 기기는 기본형 (C.112)
-    expect([m.shared.rerollTickets, m.shared.deckSlots]).toEqual([SX.rerollMax, SX.deckSlotPrices.length]);
+    expect(m.shared.deckSlots).toBe(SX.deckSlotPrices.length);
     expect(m.shared.cosmetics).toEqual(['keyring-orb', 'device-badge', 'device-zaraki', 'bar-ink']);
     expect(m.skin).toBeNull();
   });

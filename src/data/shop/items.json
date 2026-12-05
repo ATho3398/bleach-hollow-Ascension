@@ -124,12 +124,6 @@
       "name": "희귀 타일 꾸러미"
     },
     {
-      "id": "reroll",
-      "kind": "reroll",
-      "category": "consumable",
-      "name": "다시 뽑기권"
-    },
-    {
       "id": "ticket-daily",
       "kind": "specialTicket",
       "category": "etc",

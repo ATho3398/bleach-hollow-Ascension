@@ -293,17 +293,15 @@ export function absorbDesc(text: string): string {
   return text.split('\n').filter((l) => !/^\s*(\[임시\]\s*)?효과\s*:/.test(l) && !/회분/.test(l)).join('\n');
 }
 
-/** 다시 뽑기권 (GDD 25-9): 남은 장수와 쓰기(성공하면 후보가 바뀐다). 없으면 버튼을 그리지 않는다 */
-export interface RerollHandle {
-  tickets: () => number;
-  use: () => boolean;
+/** 흡수 화면 바깥 연결 (다시 뽑기권은 C.648 에 삭제 — 사용자 2026-12-05 "다시뽑기권 아예 없애.") */
+export interface AbsorbHooks {
   /** [자동 흡수 설정] (GDD 6-17 v6.294 ③, C.600): 있으면 머리 줄 [내 상태] 옆에 버튼 */
   autoSettings?: () => void;
 }
 
 let absorbSeq = 0;
 
-export function absorbView(root: HTMLElement, faction: FactionConfig, exp: ExpeditionState, onDone: (absorbed: boolean) => void, reroll?: RerollHandle): void {
+export function absorbView(root: HTMLElement, faction: FactionConfig, exp: ExpeditionState, onDone: (absorbed: boolean) => void, hooks?: AbsorbHooks): void {
   const offer = exp.absorbOffer;
   if (!offer) return onDone(false);
   const enemy = findEnemyDef(offer.enemyId) // 보스(GDD 25-3)도 흡수 화면에 온다;
@@ -564,7 +562,7 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
       giveUp.append(lab);
       dockGo.push(giveUp);
     } else {
-      // 후보 목록 = 남은 높이 고정(넘치면 그 안 스크롤) → 아래 [다시 뽑기] 줄 자리 고정 (GDD 173장 2)
+      // 후보 목록 = 남은 높이 고정(넘치면 그 안 스크롤) (GDD 173장 2)
       const list = el('div', 'bha-stack bha-absorb__cands');
       for (const id of cands) {
         const c = candCard(id);
@@ -575,24 +573,9 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
       }
       side.push(list);
     }
-    // 다시 뽑기 (GDD 25-9): 흡수 1번에 1장. 다 쓰거나 이미 다시 뽑았으면 잠김. 자리 = 아래 줄 [돌아가기] 옆 (C.312: 가득 한 화면에서 오른쪽 열을 넣을 곳 목록이 다 쓰므로, 두 경우 같은 자리)
-    const n = reroll?.tickets() ?? 0;
-    const dockMid: HTMLElement[] = [];
-    if (reroll && cands.length > 0 && (n > 0 || offer!.rerolled)) {
-      const line = el('div', 'bha-absorb__reroll');
-      // 숫자는 가진 장 수 하나만 (GDD 100장 #51)
-      const rb = button({ label: `다시 뽑기 · ${n}장`, icon: 'i-swap', size: 'small', disabled: offer!.rerolled === true || n <= 0, onClick: () => {
-        if (reroll.use()) render();
-      } });
-      rb.dataset.sc = 'reroll';
-      // 설명 한 줄은 아래 줄이 좁아(폰 글자 1.15 에서 [돌아가기]가 꺾였다) 버튼 툴팁으로
-      rb.title = offer!.rerolled ? `이번 ${act}에서는 이미 다시 뽑았다` : '후보를 한 번 다시 뽑는다 · 1장 씀';
-      line.append(rb);
-      dockMid.push(line);
-    }
-    // 후보 0개면 '0개 중 1개 고르기' 대신 (GDD 100장 #49). 아래 줄 = [돌아가기] · 다시 뽑기 (+ 실행·[포기] 버튼, 오른쪽 고정 자리)
+    // 후보 0개면 '0개 중 1개 고르기' 대신 (GDD 100장 #49). 아래 줄 = [돌아가기] (+ 실행·[포기] 버튼, 오른쪽 고정 자리)
     const title = cands.length === 0 ? '새 블록 없음 — 강화만' : full ? `블록 후보 ${cands.length}개 · 넣을 곳 고르기` : `블록 후보 ${cands.length}개 (1개 고르기)`;
-    return { title, main: nodes, side, dock: [backBtn('choose'), ...dockMid, ...dockGo] };
+    return { title, main: nodes, side, dock: [backBtn('choose'), ...dockGo] };
   }
 
   function render(): void {
@@ -609,7 +592,7 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     const me = button({ label: '내 상태', size: 'small', onClick: () => openAbsorbStatus(faction, exp) });
     me.prepend(v2Icon('figure'));
     me.dataset.absorbMe = '';
-    const auto = reroll?.autoSettings ? button({ label: '자동 흡수 설정', size: 'small', variant: 'ghost', onClick: reroll.autoSettings }) : null;
+    const auto = hooks?.autoSettings ? button({ label: '자동 흡수 설정', size: 'small', variant: 'ghost', onClick: hooks.autoSettings }) : null;
     if (auto) auto.dataset.autoAbsorbOpen = '';
     head.append(el('h1', 'bha-title', parts.title), steps(stepNo), el('span', 'bha-absorb__grow'), ...(auto ? [auto] : []), me);
     const left = el('section', 'bha-panel bha-absorb__left');

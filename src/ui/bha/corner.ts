@@ -71,5 +71,18 @@ export function placeCorner(app: HTMLElement, kind: CornerKind, save: Pick<SaveD
     box.querySelectorAll(':scope > [data-currency]').forEach((n) => n.remove());
     box.append(...vals.map((v) => currencyChip(v.kind, v.value, ticketName)));
   }
+  fitCornerSpan(app, box);
   return box;
+}
+
+/** 머리 줄이 비울 오른쪽 폭 = 칩 상자 실제 폭 + 오른쪽 여백 (C.648, 사용자 2026-12-05 "물음표가 옆에 골드랑 겹침" — 고정 176px 로는 6자리 골드·영옥 + 오른쪽 여백을 못 덮어
+ *  타일 배치 머리 [?] 가 칩 밑에 들어갔다). 레이아웃 px(offsetWidth — 폰 90° 회전 transform 과 무관)로 재어 화면(app)에 --bha-corner-span, 못 재면(아직 안 붙음) 고정 폭 그대로 */
+function fitCornerSpan(app: HTMLElement, box: HTMLElement): void {
+  const measure = () => {
+    if (!box.isConnected || box.offsetWidth === 0) return;
+    const span = Math.ceil(box.offsetWidth + (parseFloat(getComputedStyle(box).right) || 0));
+    if (app.style.getPropertyValue('--bha-corner-span') !== `${span}px`) app.style.setProperty('--bha-corner-span', `${span}px`);
+  };
+  measure();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(measure);
 }

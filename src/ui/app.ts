@@ -18,7 +18,7 @@ import { applyEvolutionToParams, baseStatsOf, formDisplayName, isFailLine, playe
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
 import { TITLES, titleName } from '../data/titles';
 import { EVOLVE_HINT, type GrowthInput } from './bha/growthLogic';
-import { abortExpedition, hpShownOf, autoAbsorb, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, canAbortBattle, createExpedition, rerollAbsorb, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, storyEpisodeOf, summarize, takeStoryCue, ticketDropOf, type ExpeditionState } from '../engine/expedition';
+import { abortExpedition, hpShownOf, autoAbsorb, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, canAbortBattle, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, storyEpisodeOf, summarize, takeStoryCue, ticketDropOf, type ExpeditionState } from '../engine/expedition';
 import { getEpisode, type StoryLine } from '../data/story';
 import { chapterLabel, storyView, type DepartTab } from './storyView';
 import { towerResultView, towerView } from './towerView';
@@ -149,7 +149,7 @@ function trackFaction(save: Pick<SaveData, 'factionId' | 'transcendentId'>): Fac
 function battleBasis(save: SaveData): { combatFaction: FactionConfig; formId: string | null } {
   return { combatFaction: getFaction(combatFactionIdOf(save)), formId: combatEvolutionOf(save.evolution).formId };
 }
-import { battleItemBrief, battleItemText, useRerollTicket } from '../shop';
+import { battleItemBrief, battleItemText } from '../shop';
 import { withKitRiskName } from '../engine/transcendKit';
 import { pickDialog } from './pickDialog';
 import { applyTestArenaParams, applyTestExpeditionForce, clearTestSlot, newTestSave, openTestHogyoku, testArenaEnemy, testEvolveTo, testPrepareEvolve, testRefillSpecial, testStorage, type FullStorage, type TestArenaChoice, type TestBattleChoice } from '../engine/testMode';
@@ -2434,19 +2434,8 @@ export function startApp(host: HTMLElement): void {
     // 갈래 지도 자동 모드 = 자동 흡수 (GDD 6-17 자동 ③, C.601): 트랙의 자동 흡수 옵션(코딩363 C.600 autoAbsorb — 고른 속성·능력치 → 둘 다/속성만/능력치만/놓아주기)으로
     //   흡수 화면 없이 바로 처리한다. 엔진이 못 하면(튜토리얼 등) 흡수 화면을 사람이 고른다. 자동이 꺼진 지도·바퀴 원정은 흡수 화면 그대로
     if (exp.phase === 'absorb' && exp.branch?.auto && save && autoAbsorb(exp, save.autoAbsorb).ok) return proceed();
-    // 다시 뽑기권 (GDD 25-9): 흡수 1번에 1장. 쓰면 바로 저장(원정 중간 저장에 바뀐 후보가 들어간다)
     if (exp.phase === 'absorb') absorbView(root, faction, exp, proceed, {
       autoSettings: () => { if (save) openAutoAbsorbSettings(faction, save, persist); }, // 자동 흡수 설정 (GDD 6-17 v6.294, C.600)
-      tickets: () => save?.shared.rerollTickets ?? 0,
-      use: () => {
-        if (!save || !useRerollTicket(save)) return false;
-        if (!rerollAbsorb(exp).ok) {
-          save.shared.rerollTickets++;
-          return false;
-        }
-        saveProgress(exp);
-        return true;
-      },
     });
     else proceed();
   }

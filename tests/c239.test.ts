@@ -53,12 +53,11 @@ describe('159장 20·40: 화면 문구 원정 → 모험', () => {
 });
 
 describe('159장 24·25·36·37: 소모품 갈래 · 한 줄 효과', () => {
-  it('약 = 상태 이상 약·체력 회복 물건·정화제·각성제, 전투 소모품 = 전투 각성제, 다시 뽑기권 = 기타', () => {
+  it('약 = 상태 이상 약·체력 회복 물건·정화제·각성제, 전투 소모품 = 전투 각성제', () => {
     for (const id of ['med-cure', 'med-iv', 'med-energy', 'heal-patch', 'battle-potion', 'heal-salve', 'w-hp-potion', 'calm', 'wake', 'w-calm-deep', 'w-soul-elixir']) expect(consumableGroupOf(id)).toBe('medicine');
     expect(consumableGroupOf('battle-haste')).toBe('battle');
-    expect(consumableGroupOf('reroll')).toBe('etc');
   });
-  it('가방 칸: 음식·약·전투 소모품, 수련권·다시 뽑기권은 기타(위쪽 탭), 스킨·타일·장비·펫은 소모품 탭 밖', () => {
+  it('가방 칸: 음식·약·전투 소모품, 수련권은 기타(위쪽 탭), 스킨·타일·장비·펫은 소모품 탭 밖', () => {
     expect(bagGroupOf({ id: 'food-snack', category: 'food' })).toBe('food');
     expect(bagGroupOf({ id: 'heal-patch', category: 'consumable' })).toBe('medicine');
     expect(bagGroupOf({ id: 'battle-haste', category: 'consumable' })).toBe('battle');

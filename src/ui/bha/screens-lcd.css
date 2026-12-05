@@ -745,6 +745,8 @@ button.bha-slot { cursor: pointer; }
 .bha-charpick__strip.is-more-left.is-more-right { box-shadow: inset 3px 0 0 var(--bha-accent), inset -3px 0 0 var(--bha-accent); }
 .bha-charpick__card { flex: 0 0 120px; justify-content: flex-start; }
 .bha-charpick__card .bha-dexcard__art { width: 64px; height: 64px; }
+/* 카드 그림 = 칸 안에 다 (C.648, 사용자 2026-12-05 "꺠지잖아. 그림을 줄여서 칸안에 보이게 해야지"): 방·전투용 표시 배율(--art-scale 1.28~1.78)·아래 붙임을 빼고 비율 유지 contain — 칼·머리가 잘리지 않는다 */
+.bha-charpick__card .bha-dexart > :is(img, canvas) { transform: none; object-position: 50% 50%; }
 .bha-charpick__card .bha-dexcard__name { font-size: var(--bha-fs-sm); }
 .bha-charpick__card.is-locked { opacity: 0.45; }
 .bha-charpick__card.is-locked .bha-dexart .bha-icon { width: 32px; height: 32px; }
@@ -784,12 +786,19 @@ button.bha-slot { cursor: pointer; }
    무기 그림 = 임시 실루엣 SVG(토큰 색) — 정식 그림은 대기 */
 .bha-weapon-page .bha-lcdpage__col--left, .bha-weapon-page .bha-lcdpage__col--right { min-height: 0; }
 .bha-wpleft { display: flex; flex-direction: column; gap: var(--bha-sp-2); min-width: 0; min-height: 0; height: 100%; }
-.bha-wpboard { display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-1); flex: 1 1 auto; min-width: 0; min-height: 0; }
-.bha-wpboard__field { position: relative; flex: 1 1 auto; align-self: stretch; min-height: 180px; }
-.bha-wpboard__field .bha-hgorb__lines { z-index: 0; }
-.bha-wpboard__art { position: absolute; left: 2%; right: 2%; top: 56%; width: 96%; height: auto; z-index: 1; }
-.bha-wpslot { top: 22%; }
+.bha-wpboard { display: flex; flex-direction: column; align-items: stretch; gap: var(--bha-sp-1); flex: 1 1 auto; min-width: 0; min-height: 0; }
+/* 판 = 칼·점선·부위 칸이 같은 0~100% 좌표 (C.648 대각선 칼, 부위 칸 제각각 — 자리는 style.left/top) */
+.bha-wpboard__field { position: relative; flex: 1 1 auto; min-height: 150px; }
+.bha-wpboard__art { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.bha-wpboard__line { stroke: var(--bha-line-2); stroke-width: 2; stroke-dasharray: 4 3; }
+.bha-wpboard__who { position: absolute; right: 0; bottom: 0; z-index: 2; align-items: flex-end; text-align: right; }
 .bha-wpslot > .bha-icon { color: var(--bha-accent); }
+/* 무기 능력 칸 (C.648: 버튼 창 → 늘 보임). 길면 칸 안 스크롤 */
+.bha-wpability { flex: 0 0 auto; max-height: 30%; min-height: 0; display: flex; flex-direction: column; gap: 2px; padding: var(--bha-sp-1) var(--bha-sp-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-2); box-shadow: inset 0 0 0 1px var(--bha-line-2); }
+.bha-wpability__title { font-size: var(--bha-fs-xs); color: var(--bha-accent); }
+.bha-wpability__body { min-height: 0; overflow-y: auto; font-size: var(--bha-fs-xs); line-height: 1.3; color: var(--bha-text-2); }
+.bha-wpability__body p { margin: 0; }
+.bha-wpability__line b { color: var(--bha-text-1); }
 .bha-wpart { fill: var(--bha-bg-2); stroke: var(--bha-text-2); stroke-width: 1; }
 .bha-wpart--blade { fill: var(--bha-text-3); stroke: var(--bha-text-1); }
 .bha-wpart--guard { fill: var(--bha-rare); stroke: var(--bha-text-1); }
@@ -805,3 +814,32 @@ button.bha-slot { cursor: pointer; }
 .bha-wpengrave.is-grade-legendary { --g: var(--bha-rare); }
 .bha-wpengraves .bha-wpengrave { width: 56px; height: 48px; gap: 0; padding: var(--bha-sp-1); }
 .bha-wpengraves .bha-wpengrave .bha-icon { width: 20px; height: 20px; }
+
+/* 타일 합성 창 (GDD 6-6 v6.375, C.648): 왼쪽 판 = 위 결과 칸 1개 · ▲ · 아래 재료 칸 3개 · 규칙 한 줄 / 오른쪽 = 가진 바탕 타일(누르면 빈 재료 칸에). 토큰만 */
+.bha-tsynth__win { position: relative; width: min(600px, 96%); height: min(320px, 96%); }
+.bha-tsynth__x { margin-left: auto; }
+.bha-tsynth__body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--bha-sp-4); }
+.bha-tsynth__board { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--bha-sp-2); min-width: 0; min-height: 0; }
+.bha-tsynth__mats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--bha-sp-2); width: 100%; }
+.bha-tsynth__slot {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 68px; padding: var(--bha-sp-1);
+  border: 0; border-radius: var(--bha-r-sm); background: var(--bha-bg-2); box-shadow: inset 0 0 0 1px var(--bha-line-2);
+  color: var(--bha-text-1); font: inherit; line-height: 1.15; text-align: center; cursor: pointer; touch-action: manipulation;
+}
+.bha-tsynth__slot.is-empty { background: var(--bha-bg-0); box-shadow: inset 0 0 0 1px var(--bha-line-1); cursor: default; }
+.bha-tsynth__result { width: 46%; min-height: 76px; box-shadow: inset 0 0 0 2px var(--bha-rare); cursor: default; }
+.bha-tsynth__result.is-empty { box-shadow: inset 0 0 0 1px var(--bha-line-2); }
+.bha-tsynth__q { font-size: var(--bha-fs-xl); color: var(--bha-rare); line-height: 1; }
+.bha-tsynth__name { max-width: 100%; font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); word-break: keep-all; overflow-wrap: anywhere; }
+.bha-tsynth__hint { font-size: var(--bha-fs-xs); color: var(--bha-text-3); }
+.bha-tsynth__n { font-size: var(--bha-fs-xs); color: var(--bha-text-2); font-variant-numeric: tabular-nums; }
+.bha-tsynth__arrow { color: var(--bha-text-3); font-size: var(--bha-fs-xs); line-height: 1; }
+.bha-tsynth__rule { margin: 0; font-size: var(--bha-fs-xs); color: var(--bha-text-2); text-align: center; }
+.bha-tsynth__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: min-content; gap: var(--bha-sp-2); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.bha-tsynth__item {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: var(--bha-sp-2); align-items: center; min-height: var(--bha-touch); padding: var(--bha-sp-1);
+  border: 0; border-radius: var(--bha-r-sm); background: var(--bha-bg-2); box-shadow: inset 0 0 0 1px var(--bha-line-2); color: var(--bha-text-1); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation;
+}
+.bha-tsynth__item > .bha-deckrow__icon { grid-row: 1 / 3; width: 28px; height: 28px; }
+.bha-tsynth__item.is-off { opacity: .5; cursor: default; }
+.bha-tsynth__slot .bha-deckrow__icon { width: 30px; height: 30px; }

@@ -3,7 +3,6 @@
    토큰만 (hex·glow·그라데이션 없음). 꾸밈 견본 색은 --bha-cos-* 를 shopView 가 --sw 로 넘긴다 */
 
 /* 흡수 화면 [다시 뽑기 (n)] (흡수 화면 몫, 자리만 여기) */
-.bha-absorb__reroll { display: flex; align-items: center; justify-content: space-between; gap: var(--bha-sp-2); }
 
 /* ═════ 탭 (v2 .bha-tabs 위) ═════ */
 .bha-shop--cards .bha-lcdpage__col--right, .bha-chest-page .bha-lcdpage__col--right[hidden] { display: none; }

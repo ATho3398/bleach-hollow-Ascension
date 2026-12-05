@@ -4,7 +4,7 @@ import { BALANCE } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
 import { SPECIAL_ELEMENT_IDS } from '../src/data/elements';
 import { getTrait } from '../src/data/traits';
-import { buildOffer, newBuild, rerollCandidates } from '../src/engine/absorb';
+import { buildOffer, newBuild } from '../src/engine/absorb';
 import { enemyPool, gateSpecialEnemies, specialEnemyGate } from '../src/engine/enemyPool';
 import { advance, chooseAbsorb, createExpedition, finishBattle, startBattle, type ExpeditionState } from '../src/engine/expedition';
 import { mutationMods } from '../src/engine/expedition/variants';
@@ -78,7 +78,7 @@ describe('C.127 75장: 혈·독·허 적 등장 숨김', () => {
     expect(specialCount(1, { mutation: 'void-night' })).toBeGreaterThan(10);
   });
 
-  it('독 적을 포식하면 독 특성 후보가 늘 1개 이상 (특성 숨김 없음, 다시 뽑기도)', () => {
+  it('독 적을 포식하면 독 특성 후보가 늘 1개 이상 (특성 숨김 없음)', () => {
     for (let seed = 1; seed <= 60; seed++) {
       // C.531 (GDD 8-8 v6.160, 사용자 2026-11-23 "허무도 흡수 가능해" — v6.154 '후보 0·blockless' 번복): 허무 적 = 허무 블록 후보 1개(계열 없는 1종)
       const kyo = buildOffer(createRng(seed), getEnemy('kyo-basic'), newBuild(), WON);
@@ -89,7 +89,6 @@ describe('C.127 75장: 혈·독·허 적 등장 숨김', () => {
         const o = buildOffer(createRng(seed), enemy, newBuild(), WON);
         expect(o.candidates.length, `${id} ${seed}`).toBeGreaterThanOrEqual(1);
         for (const t of o.candidates) expect(getTrait(t).element).toBe(enemy.element);
-        for (const t of rerollCandidates(createRng(seed + 7), o, newBuild())) expect(getTrait(t).element).toBe(enemy.element);
       }
     }
   });

@@ -1,0 +1,318 @@
+{
+  "shots": [
+    "pc-01-weapon.png",
+    "pc-07-equip-slot-tab.png",
+    "pc-08-consumables.png",
+    "pc-03-synth-same.png",
+    "pc-04-synth-diff.png",
+    "pc-09-skins.png",
+    "pc-06-tile-place-head.png",
+    "pc-05-charpick.png",
+    "phone-01-weapon.png",
+    "phone-03-synth-same.png",
+    "phone-04-synth-diff.png",
+    "phone-06-tile-place-head.png",
+    "phone-05-charpick.png"
+  ],
+  "errors": [],
+  "checks": {
+    "pc.weaponSlots": [
+      {
+        "part": "handle",
+        "x": 133,
+        "y": 150,
+        "w": 44,
+        "h": 53
+      },
+      {
+        "part": "guard",
+        "x": 231,
+        "y": 217,
+        "w": 44,
+        "h": 53
+      },
+      {
+        "part": "blade",
+        "x": 188,
+        "y": 86,
+        "w": 44,
+        "h": 53
+      },
+      {
+        "part": "engrave",
+        "x": 365,
+        "y": 166,
+        "w": 44,
+        "h": 53
+      }
+    ],
+    "pc.slotOverlap": 0,
+    "pc.ability": "무기 능력고유 능력 일반 공격 3대마다 적에게 찢김 +1(최대 5), 찢김 1당 그 적이 받는 일반 공격 피해 +1%. 블록을 쓰면 체인 수만큼 찢김을 소모해 1개당 그 블록에 일반 공격 0.3회분 피해를 더한다레스",
+    "pc.slotClick": {
+      "dialog": false,
+      "tab": "신발1",
+      "empty": null
+    },
+    "pc.wornSlotClick": {
+      "dialog": false,
+      "tab": "방어구1"
+    },
+    "pc.useChips": 0,
+    "pc.synthSame": {
+      "kind": "same",
+      "tile": "prey-nest-a-plus",
+      "text": "떠도는 영혼+"
+    },
+    "pc.synthDiff": {
+      "kind": "random",
+      "text": "?무작위 + 타일"
+    },
+    "pc.synthDone": "타일 합성 · 무작위 하급 호로+",
+    "pc.skinOverflow": [
+      {
+        "name": "아이젠",
+        "over": false,
+        "art": [
+          44,
+          44
+        ],
+        "img": [
+          44,
+          44
+        ]
+      },
+      {
+        "name": "혈쇄",
+        "over": false,
+        "art": [
+          44,
+          44
+        ],
+        "img": [
+          44,
+          44
+        ]
+      },
+      {
+        "name": "태초",
+        "over": false,
+        "art": [
+          44,
+          44
+        ],
+        "img": [
+          44,
+          44
+        ]
+      },
+      {
+        "name": "현현",
+        "over": false,
+        "art": [
+          44,
+          44
+        ],
+        "img": [
+          44,
+          44
+        ]
+      },
+      {
+        "name": "Unknown;03398",
+        "over": false,
+        "art": [
+          44,
+          44
+        ],
+        "img": [
+          33,
+          44
+        ]
+      },
+      {
+        "name": "디버깅",
+        "over": false,
+        "art": [
+          44,
+          44
+        ],
+        "img": [
+          44,
+          44
+        ]
+      }
+    ],
+    "pc.helpVsCorner": false,
+    "pc.charpick": [
+      {
+        "name": "호로",
+        "transform": "none",
+        "inside": true
+      },
+      {
+        "name": "사신",
+        "transform": "none",
+        "inside": true
+      },
+      {
+        "name": "아이젠",
+        "transform": "none",
+        "inside": true
+      },
+      {
+        "name": "이치고",
+        "transform": "none",
+        "inside": true
+      }
+    ],
+    "phone.weaponSlots": [
+      {
+        "part": "handle",
+        "x": 125,
+        "y": 149,
+        "w": 41,
+        "h": 50
+      },
+      {
+        "part": "guard",
+        "x": 218,
+        "y": 213,
+        "w": 41,
+        "h": 50
+      },
+      {
+        "part": "blade",
+        "x": 177,
+        "y": 89,
+        "w": 41,
+        "h": 50
+      },
+      {
+        "part": "engrave",
+        "x": 344,
+        "y": 165,
+        "w": 41,
+        "h": 50
+      }
+    ],
+    "phone.slotOverlap": 0,
+    "phone.ability": "무기 능력고유 능력 일반 공격 3대마다 적에게 찢김 +1(최대 5), 찢김 1당 그 적이 받는 일반 공격 피해 +1%. 블록을 쓰면 체인 수만큼 찢김을 소모해 1개당 그 블록에 일반 공격 0.3회분 피해를 더한다레스",
+    "phone.slotClick": {
+      "dialog": false,
+      "tab": "신발1",
+      "empty": null
+    },
+    "phone.wornSlotClick": {
+      "dialog": false,
+      "tab": "방어구1"
+    },
+    "phone.useChips": 0,
+    "phone.synthSame": {
+      "kind": "same",
+      "tile": "prey-nest-a-plus",
+      "text": "떠도는 영혼+"
+    },
+    "phone.synthDiff": {
+      "kind": "random",
+      "text": "?무작위 + 타일"
+    },
+    "phone.synthDone": "타일 합성 · 무작위 상급 호로+",
+    "phone.skinOverflow": [
+      {
+        "name": "아이젠",
+        "over": false,
+        "art": [
+          41,
+          41
+        ],
+        "img": [
+          41,
+          41
+        ]
+      },
+      {
+        "name": "혈쇄",
+        "over": false,
+        "art": [
+          41,
+          41
+        ],
+        "img": [
+          41,
+          41
+        ]
+      },
+      {
+        "name": "태초",
+        "over": false,
+        "art": [
+          41,
+          41
+        ],
+        "img": [
+          41,
+          41
+        ]
+      },
+      {
+        "name": "현현",
+        "over": false,
+        "art": [
+          41,
+          41
+        ],
+        "img": [
+          41,
+          41
+        ]
+      },
+      {
+        "name": "Unknown;03398",
+        "over": false,
+        "art": [
+          41,
+          41
+        ],
+        "img": [
+          31,
+          41
+        ]
+      },
+      {
+        "name": "디버깅",
+        "over": false,
+        "art": [
+          41,
+          41
+        ],
+        "img": [
+          41,
+          41
+        ]
+      }
+    ],
+    "phone.helpVsCorner": false,
+    "phone.charpick": [
+      {
+        "name": "호로",
+        "transform": "none",
+        "inside": true
+      },
+      {
+        "name": "사신",
+        "transform": "none",
+        "inside": true
+      },
+      {
+        "name": "아이젠",
+        "transform": "none",
+        "inside": true
+      },
+      {
+        "name": "이치고",
+        "transform": "none",
+        "inside": true
+      }
+    ]
+  }
+}
