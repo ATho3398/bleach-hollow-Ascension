@@ -71,7 +71,7 @@ describe('첫 마주침 → 고정·반값·안내 예약, 두 번째부터 지�
 
 describe('세이브 형식 109 · 옛 세이브', () => {
   it('108 → 109: 런 로그에 마주침이 있거나 지금 와 있으면 met = true(안내·고정·반값 없음), 없으면 false', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(113); // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110)
+    expect(SAVE_FORMAT_VERSION).toBe(114); // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110)
     const old = newSaveData('hollow', 1) as unknown as { shared: { wanderer: Record<string, unknown> }; runLog: { wanderer: unknown[] } };
     delete old.shared.wanderer.met;
     old.runLog.wanderer.push({ at: 1, factionId: 'hollow', kind: 'arrive', tier: 1, lap: 1, cell: 1 });

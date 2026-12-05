@@ -220,19 +220,10 @@
     "acc3": "장신구"
   },
   "gearScreen": { "title": "장비", "battleSlot": "전투 소모품" },
-  "pets": ["pet-gold", "pet-soul", "pet-solita", "pet-kukkapuro", "pet-yoruichi", "pet-chappy", "pet-kon", "pet-wakame"],
+  "pets": ["pet-gold", "pet-butterfly", "pet-soul", "pet-solita", "pet-kukkapuro", "pet-yoruichi", "pet-chappy", "pet-kon", "pet-wakame"],
   "evBookNames": { "hp": "생명의 서", "atk": "괴력의 서", "int": "귀도의 서", "def": "단공의 서", "spr": "영압의 서", "aspd": "순보의 서", "bspd": "영자의 서" },
-  "petNames": {
-    "pet-gold": "지옥나비",
-    "pet-soul": "길 잃은 혼백",
-    "pet-solita": "솔리타 바스타",
-    "pet-kukkapuro": "쿠카푸로",
-    "pet-yoruichi": "요루이치",
-    "pet-chappy": "차피",
-    "pet-kon": "콘",
-    "pet-wakame": "미역대사"
-  },
-  "petArt": { "pet-gold": "pet.hell-butterfly" },
+  "petNames": {"pet-gold": "까마귀", "pet-butterfly": "지옥나비", "pet-soul": "영혼 펫", "pet-solita": "솔리타", "pet-kukkapuro": "쿠카푸로", "pet-yoruichi": "요루이치", "pet-chappy": "챠피", "pet-kon": "콘", "pet-wakame": "미역대사"},
+  "petArt": {},
   "fullnessName": "배부름",
   "slotName": "참백도 슬롯",
   "lineageBonusName": "참백도 속성 확정",

@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 222; // C.657 (GDD 9-1·9-2 v6.384 장비 개편 1차, 사용자 2026-12-05): provisional.gear lineFrac·kinds·critLine·special·activeShieldSeconds 삭제 → armorLines(방어구 5종 × 노말·레어·영웅)·accLines(장신구 옵션 1줄)·legendBase·legendRandom·dodgeCap 0.1 신설(장착 블록 몫은 C.653 의 equippedBlockShareBonus·basicShareFloor 를 같이 씀), enhanceCost 전설만(oldEnhanceCost = 옛 환급용), dropGrades 전설 칸 → 영웅, refLoadout 새 구성, specialDungeon gear kinds ['armor'], wanderer w-gear-legend 삭제
+export const BALANCE_VERSION = 223; // C.659 (GDD 9-4 v6.386 펫 고유 특성 정정, 사용자 2026-12-05 최종 — provisional): pets.unique 9종 다시(영혼 펫 모든 속성·솔리타 힘·챠피 지능·쿠카푸로 공속 = 14초마다 5초 · 요루이치 8초마다 블록 1개 · 까마귀 10초마다 방어막 · 미역대사 10초마다 따라 쓰기 +1(최대 5, ×30%) · 지옥나비 10초마다 체력 4% · 콘 모험 보상 +10%) · speed both/period · noValue · 옛 받는 피해·블록 속도·방어정신·힘지능·리스크·골드 효과 삭제
+// 이전: BALANCE_VERSION = 222; // C.657 (GDD 9-1·9-2 v6.384 장비 개편 1차, 사용자 2026-12-05): provisional.gear lineFrac·kinds·critLine·special·activeShieldSeconds 삭제 → armorLines(방어구 5종 × 노말·레어·영웅)·accLines(장신구 옵션 1줄)·legendBase·legendRandom·dodgeCap 0.1 신설(장착 블록 몫은 C.653 의 equippedBlockShareBonus·basicShareFloor 를 같이 씀), enhanceCost 전설만(oldEnhanceCost = 옛 환급용), dropGrades 전설 칸 → 영웅, refLoadout 새 구성, specialDungeon gear kinds ['armor'], wanderer w-gear-legend 삭제
 // 이전: BALANCE_VERSION = 221; // C.655 (GDD 7-2·8-7 v6.382 능력치 환산, 사용자 2026-12-05 "공속 고정이거나, 블록 써야 공격하는 애들 … 걔네 전용 계산식 만들어놔" — provisional): statConvert.blockSpeedShare 0.4 신설(일반 공격 없는 몸 = 효과 공속 이득 r → 블록 간격 ÷ (1 + 0.4 × (r − 1)), 블록 1.0초 끝). 적 수치 그대로
 // 이전: BALANCE_VERSION = 220; // C.653 (GDD 7-6·9-1 v6.380 코등이 = 장착 블록 등장 확률, 사용자 2026-12-05 "장착한 블록 확률 증가 … 칼 강화 코등이도 효과 이거로 바꾸고" — provisional): weapon.critPerLevel 0.003 삭제 → blockSharePerLevel 0.01 · blockPool.basicShareFloor 0.05(기본 몫 하한) 신설
 // 이전: BALANCE_VERSION = 219; // C.651 (GDD 5절 v6.378 소모품 보유 상한 삭제, 사용자 2026-12-05): provisional.inventory.consumableCap 9 삭제 — 소모품(약·정화제·각성제·전투 소모품·출정품·상인 소모품) 구매·획득·드롭이 상한 없이 쌓인다. 다른 수치 그대로
@@ -1827,20 +1828,22 @@ export const BALANCE = {
         costBase: 120,
         costStep: 60,
       } as Record<'atk' | 'spd' | 'uval' | 'uspd', { max: number; step: number }> & { costBase: number; costStep: number },
-      /** 펫 고유 특성 (GDD 9-4 v6.377 — 요루이치 블록 속도·쿠카푸로 공격 속도는 사용자 지정, 나머지 7종은 마스터 기준 provisional). 펫 id → 수치.
-       *  버프(kind aspd·bspd·taken·defspr·atkint) = 전투에서 firstSeconds 뒤 처음, 그 뒤 every 초마다 duration 초 동안 value. heal = every 초마다 최대 체력 × value 회복(유지 시간 없음).
-       *  상시(gold·seek·risk) = 원정 내내 value (seek 는 value2 = 바퀴 끝 타일 +1장 확률). 수치 × 친밀도 배율. 속도 버프는 노력치 밖 몫(평타 0.3초·블록 1초 한계, 넘침 버림 — GDD 7절 v6.373) */
+      /** 펫 고유 특성 (GDD 9-4 v6.386, C.659 — 사용자 2026-12-05 최종 지시, 수치 provisional). 펫 id → 수치. 수치 × 친밀도 배율.
+       *  버프(aspd·atk·int·allelem) = firstSeconds 뒤 처음, every(n)초마다 duration(m)초 동안 value. 한 번(spawn·shield·echo·heal) = every 초마다 —
+       *  spawn 블록 1개 · shield 공격 무시 방어막(적 일반 공격 1번 무효, 강공격 못 막음, 1개까지) · echo 따라 쓰기 횟수 +1(cap 까지 쌓임, 내 블록 피해 × value 추가) · heal 최대 체력 × value.
+       *  상시(reward 모험 보상 +·seek) = 원정 내내 value. speed: both = ④ 강화가 n 짧게·m 길게 · period = n 만 · value2 = 둘째 수치 · none = ④ 없음. noValue = ③ 수치 강화 없음 */
       unique: {
-        'pet-gold': { value: 0.08, speed: 'none' },
+        'pet-soul': { value: 0.12, every: 14, duration: 5, speed: 'both' },
+        'pet-solita': { value: 0.15, every: 14, duration: 5, speed: 'both' },
+        'pet-chappy': { value: 0.15, every: 14, duration: 5, speed: 'both' },
+        'pet-kukkapuro': { value: 0.2, every: 14, duration: 5, speed: 'both' },
+        'pet-yoruichi': { value: 0, every: 8, speed: 'period', noValue: true },
+        'pet-gold': { value: 0, every: 10, speed: 'period', noValue: true },
+        'pet-wakame': { value: 0.3, every: 10, speed: 'period', cap: 5 },
+        'pet-butterfly': { value: 0.04, every: 10, speed: 'period' },
+        'pet-kon': { value: 0.1, speed: 'none' },
         'pet-seek': { value: 0.25, value2: 0.1, speed: 'value2' },
-        'pet-soul': { value: 0.12, speed: 'none' },
-        'pet-solita': { value: 0.12, every: 14, duration: 5, speed: 'duration' },
-        'pet-kukkapuro': { value: 0.2, every: 14, duration: 5, speed: 'duration' },
-        'pet-yoruichi': { value: 0.2, every: 14, duration: 5, speed: 'duration' },
-        'pet-chappy': { value: 0.05, every: 12, speed: 'period' },
-        'pet-kon': { value: 0.15, every: 14, duration: 5, speed: 'duration' },
-        'pet-wakame': { value: 0.15, every: 14, duration: 5, speed: 'duration' },
-      } as Record<string, { value: number; value2?: number; every?: number; duration?: number; speed: 'duration' | 'period' | 'value2' | 'none' }>,
+      } as Record<string, { value: number; value2?: number; every?: number; duration?: number; cap?: number; noValue?: boolean; speed: 'both' | 'period' | 'value2' | 'none' }>,
       /** 버프 펫의 첫 발동 (전투 시작 뒤 초) */
       uniqueFirstSeconds: 3,
       /** 펫 공통 특성 (GDD 9-4 v6.377 탈착식, 사용자 2026-12-05 — 모든 펫이 공유하는 풀, provisional): 펫마다 slots 칸, 강화 0~maxPlus.

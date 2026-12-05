@@ -444,47 +444,54 @@ export function petName(id: string, faction: Pick<FactionConfig, 'petNames'>): s
 
 const pct = (v: number): string => `${Math.round(v * 1000) / 10}%`;
 
-/** 펫 고유 특성 이름 (GDD 9-4 v6.377, C.650 — 종류별, 종족 무관). statName 은 종족 표시 이름 */
+/** 펫 고유 특성 이름 (GDD 9-4 v6.386, C.659 — 종류별, 종족 무관). statName 은 종족 표시 이름 */
 export function petUniqueName(id: string, factionId: string): string {
-  const st = (k: 'atk' | 'int' | 'def' | 'spr') => statName(k, factionId);
   switch (getPet(id)?.unique) {
     case 'aspd': return '공격 속도 증가';
-    case 'bspd': return '블록 속도 증가';
-    case 'taken': return '받는 피해 감소';
-    case 'defspr': return `${st('def')}·${st('spr')} 증가`;
-    case 'atkint': return `${st('atk')}·${st('int')} 증가`;
-    case 'heal': return '주기 회복';
-    case 'gold': return '모험 골드';
+    case 'atk': return `${statName('atk', factionId)} 증가`;
+    case 'int': return `${statName('int', factionId)} 증가`;
+    case 'allelem': return '모든 속성 강화';
+    case 'spawn': return '블록 생성';
+    case 'shield': return '공격 무시 방어막';
+    case 'echo': return '따라 쓰기';
+    case 'heal': return '체력 회복';
+    case 'reward': return '모험 보상 증가';
     case 'seek': return '탐색';
-    case 'risk': return '리스크 진정';
     default: return '';
   }
 }
 
-/** 펫 고유 특성 한 줄 (그 친밀도·강화 기준): 버프면 '주기 n초 · n초 동안 +n%' */
-export function petUniqueText(carry: Pick<PetCarry, 'id' | 'level' | 'up'>, faction: Pick<FactionConfig, 'riskGaugeName'> & { id: string }): string {
+/** 펫 고유 특성 한 줄 (그 친밀도·강화 기준): 버프면 'n초마다 m초 동안 +%' */
+export function petUniqueText(carry: Pick<PetCarry, 'id' | 'level' | 'up'>, faction: { id: string }): string {
   const n = petUniqueNumbers(carry);
   if (!n) return '';
   const sec = (v: number) => `${Math.round(v * 10) / 10}초`;
-  const st = (k: 'atk' | 'int' | 'def' | 'spr') => statName(k, faction.id);
+  const buff = (what: string) => `${sec(n.every)}마다 ${sec(n.duration)} 동안 ${what} +${pct(n.value)}`;
   switch (n.kind) {
-    case 'aspd': return `${sec(n.every)}마다 ${sec(n.duration)} 동안 공격 속도 +${pct(n.value)}`;
-    case 'bspd': return `${sec(n.every)}마다 ${sec(n.duration)} 동안 블록 속도 +${pct(n.value)}`;
-    case 'taken': return `${sec(n.every)}마다 ${sec(n.duration)} 동안 받는 피해 −${pct(n.value)}`;
-    case 'defspr': return `${sec(n.every)}마다 ${sec(n.duration)} 동안 ${st('def')}·${st('spr')} +${pct(n.value)}`;
-    case 'atkint': return `${sec(n.every)}마다 ${sec(n.duration)} 동안 ${st('atk')}·${st('int')} +${pct(n.value)}`;
+    case 'aspd': return buff('공격 속도');
+    case 'atk': return buff(statName('atk', faction.id));
+    case 'int': return buff(statName('int', faction.id));
+    case 'allelem': return buff('모든 속성 피해');
+    case 'spawn': return `${sec(n.every)}마다 블록 1개 생성`;
+    case 'shield': return `${sec(n.every)}마다 공격 무시 방어막 — 적 일반 공격 1번 무효(강공격은 못 막음, 1개까지)`;
+    case 'echo': return `${sec(n.every)}마다 따라 쓰기 +1(최대 ${n.cap}) — 내가 블록을 쓰면 1번 써서 그 피해의 ${pct(n.value)} 추가`;
     case 'heal': return `${sec(n.every)}마다 최대 체력 ${pct(n.value)} 회복`;
-    case 'gold': return `모험 골드 +${pct(n.value)}`;
+    case 'reward': return `모험 보상(골드·먹이) +${pct(n.value)}`;
     case 'seek': return `우라하라 확률 +${pct(n.value)} · 바퀴 끝 타일 +1장 ${pct(n.value2)}`;
-    case 'risk': return `${faction.riskGaugeName ?? '리스크'} 오르는 양 −${pct(n.value)}`;
     default: return '';
   }
 }
 
-/** 고유 특성 속도 강화(④)가 바꾸는 것 (펫마다): 유지 시간 · 주기 · 둘째 수치 · 없음 */
+/** 고유 특성 속도 강화(④)가 바꾸는 것 (펫마다): 주기·유지 시간 · 주기 · 둘째 수치 · 없음 */
 export function petUniqueSpeedName(id: string): string | null {
   const sp = BALANCE.provisional.pets.unique[id]?.speed;
-  return sp === 'duration' ? '유지 시간' : sp === 'period' ? '주기' : sp === 'value2' ? '타일 확률' : null;
+  return sp === 'both' ? '주기↓·유지↑' : sp === 'period' ? '주기↓' : sp === 'value2' ? '타일 확률' : null;
+}
+
+/** 고유 특성 수치 강화(③)가 있는 펫인가 (요루이치·까마귀 = 없음 — 수치가 없는 효과) */
+export function petUniqueHasValue(id: string): boolean {
+  const r = BALANCE.provisional.pets.unique[id];
+  return !!r && !r.noValue;
 }
 
 /** 펫 효과 한 줄 (그 친밀도 기준, 강화 0 — 옛 부르는 곳 호환) */
@@ -523,6 +530,7 @@ export function upgradePetWithGold(save: SaveData, id: string, key: PetUpKey, no
   const cost = petUpgradeCost(key, o.up[key]);
   if (cost === null) return { ok: false, reason: '최대 강화' };
   if (key === 'uspd' && petUniqueSpeedName(id) === null) return { ok: false, reason: '이 펫은 상시 효과라 속도 강화가 없다' };
+  if (key === 'uval' && !petUniqueHasValue(id)) return { ok: false, reason: '이 펫의 고유 특성은 수치가 없어 수치 강화가 없다' };
   if (save.shared.tradeCoins < cost) return { ok: false, reason: `골드가 ${cost - save.shared.tradeCoins} 모자라다` };
   if (!upgradePet(save.shared.pets, id, key)) return { ok: false, reason: '최대 강화' };
   save.shared.tradeCoins -= cost;

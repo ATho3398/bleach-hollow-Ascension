@@ -1,14 +1,16 @@
 {
   "provisional": true,
+  "legacySplit": { "_": "C.659 형식 114: 옛 펫 id 가 종족마다 다른 펫 그림이었던 것 → 그 종족에서는 새 펫 id 로 (세이브 마이그레이션만 쓴다)", "from": "pet-gold", "to": { "shinigami": "pet-butterfly" } },
   "pets": [
-    { "id": "pet-gold", "effect": "gold", "unique": "gold", "art": "pet.pet-gold" },
-    { "id": "pet-seek", "effect": "seek", "unique": "seek", "art": "pet.pet-seek" },
-    { "id": "pet-soul", "effect": "none", "unique": "risk", "art": "pet.lost-soul", "pool": false },
-    { "id": "pet-solita", "effect": "none", "unique": "atkint", "art": "pet.solita-vista", "pool": false },
+    { "id": "pet-gold", "effect": "none", "unique": "shield", "art": "pet.bone-crow" },
+    { "id": "pet-butterfly", "effect": "none", "unique": "heal", "art": "pet.hell-butterfly" },
+    { "id": "pet-seek", "effect": "seek", "unique": "seek", "art": "pet.shadow-bat", "pool": false, "hidden": true },
+    { "id": "pet-soul", "effect": "none", "unique": "allelem", "art": "pet.lost-soul", "pool": false },
+    { "id": "pet-solita", "effect": "none", "unique": "atk", "art": "pet.solita-vista", "pool": false },
     { "id": "pet-kukkapuro", "effect": "none", "unique": "aspd", "art": "pet.kukkapuro", "pool": false },
-    { "id": "pet-yoruichi", "effect": "none", "unique": "bspd", "art": "pet.yoruichi-cat", "pool": false },
-    { "id": "pet-chappy", "effect": "none", "unique": "heal", "art": "pet.chappy", "pool": false },
-    { "id": "pet-kon", "effect": "none", "unique": "taken", "art": "pet.kon", "pool": false },
-    { "id": "pet-wakame", "effect": "none", "unique": "defspr", "art": "pet.wakame", "pool": false }
+    { "id": "pet-yoruichi", "effect": "none", "unique": "spawn", "art": "pet.yoruichi-cat", "pool": false },
+    { "id": "pet-chappy", "effect": "none", "unique": "int", "art": "pet.chappy", "pool": false },
+    { "id": "pet-kon", "effect": "none", "unique": "reward", "art": "pet.kon", "pool": false },
+    { "id": "pet-wakame", "effect": "none", "unique": "echo", "art": "pet.wakame", "pool": false }
   ]
 }

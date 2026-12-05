@@ -23,7 +23,7 @@ import { lookCellOfSkin, lookCells, lookDexKey, lookSkinOf, lookUnitTable, recor
 import { migrateBuild, migrateEvolution } from './saveLegacy';
 import { absorbModeOf, emptyLegacyMatches, emptyRunLog, emptySlotLog, type BattleRecord, type EvolutionCancelRecord, type EvolutionRecord, type FusionCharacterSummary, type FusionRecord, type HogyokuDevRecord, type HogyokuMaterialRecord, type RankBattleRecord, type IdleRecord, type RebirthRecord, type RunLog, type SlotLog, type VitalRecord, type HomeHealRecord, type IdentityRecord } from './engine/runLog';
 import { judgeCandidates, type JudgeContext } from './engine/evolution/judge';
-import { REMOVED_PET_IDS } from './data/pets';
+import { LEGACY_PET_SPLIT, REMOVED_PET_IDS } from './data/pets';
 import { applyChallenge, canChallenge, newRankState, rankOf, resetRankKeepHistory, sanitizeRankState, type ChallengeResult, type RankState } from './engine/rank';
 import { RANK_HOLDERS } from './data/ranks';
 import { FACTIONS, getFaction } from './data/factions';
@@ -81,7 +81,8 @@ import { rollTileDraw, storeConsumable } from './shop';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 113; // C.657 (GDD 9-1 v6.384 장비 개편 1차, 사용자 2026-12-05 "신발도 없애 그냥 … 강화는 전설등급만"): 장비 칸 shoes 삭제 · 장비 기록 special 삭제·opt(방어구 5종/장신구 옵션)·extra(전설 랜덤 옵션) 추가. 112 → 113 변환 SAVE_MIGRATIONS[112](migrateGearRework — 신발 = 판매가 골드, 노말~영웅 강화 골드 환급·단계 0·줄 다시 굴림, 전설 유지·강화 유지·줄 다시 굴림, 옛 전설 신발 → 회피형 전설 방어구, 비염각의 장화 = 판매가 골드)
+export const SAVE_FORMAT_VERSION = 114; // C.659 (GDD 9-4 v6.386 펫 고유 특성 정정, 사용자 2026-12-05 "까마귀펫 말고 까마귀. 지옥나비도 있지 않음?"): 옛 pet-gold(호로 = 까마귀 · 사신 = 지옥나비 그림)를 까마귀(pet-gold)·지옥나비(pet-butterfly) 두 펫으로 나눔 — 사신 트랙만 있는 슬롯은 pet-gold → pet-butterfly(강화·칸·데리고 감·스킨 그대로), 두 종족 트랙이 다 있으면 까마귀는 그대로 + 지옥나비를 같은 친밀도로 하나 더. 숨긴 그림자 박쥐(pet-seek)를 데리고 있으면 빈 칸. 사신 트랙 원정 중간 저장의 펫 칸도 같이. 113 → 114 변환 SAVE_MIGRATIONS[113]
+// 이전: SAVE_FORMAT_VERSION = 113; // C.657 (GDD 9-1 v6.384 장비 개편 1차, 사용자 2026-12-05 "신발도 없애 그냥 … 강화는 전설등급만"): 장비 칸 shoes 삭제 · 장비 기록 special 삭제·opt(방어구 5종/장신구 옵션)·extra(전설 랜덤 옵션) 추가. 112 → 113 변환 SAVE_MIGRATIONS[112](migrateGearRework — 신발 = 판매가 골드, 노말~영웅 강화 골드 환급·단계 0·줄 다시 굴림, 전설 유지·강화 유지·줄 다시 굴림, 옛 전설 신발 → 회피형 전설 방어구, 비염각의 장화 = 판매가 골드)
 // 이전: SAVE_FORMAT_VERSION = 112; // C.650 (GDD 9-4 v6.377 펫 개편, 사용자 2026-12-05): 슬롯 공유 shared.pets — 펫마다 강화 owned.up(공격력·공격 속도·고유 수치·고유 속도)·공통 특성 칸 owned.slots(3) · 가진 공통 특성 traits·traitSeq · 펫 스킨 skin · 원정 펫 칸 up·traits·skin(선택) · 런 로그 pets 새 kind(upgrade·traitGet·traitEnhance·traitEquip·traitUnequip·skin)·전투 pet·itemUses(선택). 111 → 112 변환 SAVE_MIGRATIONS[111](친밀도·데리고 감 그대로, 강화 0·빈 칸·특성 없음·스킨 없음)
 // 이전: SAVE_FORMAT_VERSION = 111; // C.648 (GDD 5-3 v6.375 다시 뽑기권 삭제, 사용자 2026-12-05 "다시뽑기권 아예 없애."): 슬롯 공유 shared.rerollTickets 삭제. 110 → 111 변환 SAVE_MIGRATIONS[110](남은 장수 × 120 골드 환급 — migrateRemovedReroll)
 // 이전: SAVE_FORMAT_VERSION = 110; // 코딩381 (GDD 8-6 4단계 특성 풀, 사용자 2026-12-05 "특성은 구현 시키자 게임에 이제"): 특성 보유 evolution.abilities.owned 의 4단계 특성 id 가 t4:<특성 id>(칸 풀 무작위)로 — 옛 4단계 특성(evo:·el4:·4단계 히든 uniq:)은 같은 칸 풀의 첫 일반 특성으로, 런 로그 진화 기록 poolTrait(뜬 특성 id·히든) — 109 → 110 변환 SAVE_MIGRATIONS[109](src/saveTrait4.ts).
@@ -3041,6 +3042,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   },
   // 112 → 113 (C.657, GDD 9-1 v6.384 장비 개편 1차): 신발 삭제·노말~영웅 강화 삭제·줄 새 규칙
   112: (save) => migrateGearRework(save),
+  // 113 → 114 (C.659, GDD 9-4 v6.386): 까마귀·지옥나비 나누기 · 숨긴 그림자 박쥐 데리고 감 풀기
+  113: (save) => migrateSplitCrowButterfly(save),
 };
 
 /** 형식 112 → 113 (C.657, GDD 9-1 v6.384 장비 개편 1차 — 기획 초안 gear-plan-1205 '옛 세이브' 추천안, 마스터AV 지시):
@@ -3270,6 +3273,44 @@ export function migrateRemovedPets(save: SaveData): void {
     }
   });
 }
+
+/** 형식 113 → 114 (C.659, GDD 9-4 v6.386): 옛 pet-gold 는 종족마다 그림이 달랐다(호로 뼈 까마귀 · 사신 지옥나비). 이제 까마귀(pet-gold)·지옥나비(pet-butterfly)는 다른 펫 —
+ *  사신 트랙만 있는 슬롯 = pet-gold 기록을 pet-butterfly 로 옮김(데리고 감·스킨·공통 특성 칸 포함) · 두 종족 = 까마귀 그대로 + 지옥나비 하나 더(같은 친밀도, 강화 0) ·
+ *  호로만 = 그대로. 그림자 박쥐(pet-seek, 숨김)를 데리고 있으면 빈 칸(가진 기록은 남김). 사신 트랙 원정 중간 저장의 pet-gold 칸 → pet-butterfly */
+export function migrateSplitCrowButterfly(save: SaveData): void {
+  const { from, to } = LEGACY_PET_SPLIT; // 데이터 (pets.json legacySplit) — 종족 분기 없음
+  const factions = new Set<string>();
+  forEachTrack(save, (t) => { const f = (t as { factionId?: unknown }).factionId; if (typeof f === 'string') factions.add(f); });
+  const targets = [...new Set([...factions].map((f) => to[f]).filter((x): x is string => !!x))];
+  const keepsOld = [...factions].some((f) => !to[f]); // 옛 그림 그대로 쓰던 종족 트랙이 있나
+  const sh = save.shared as unknown;
+  if (isRec(sh) && isRec(sh.pets)) {
+    const ps = sh.pets;
+    const owned = isRec(ps.owned) ? ps.owned : {};
+    const old = owned[from];
+    if (isRec(old)) {
+      targets.forEach((id, i) => {
+        if (owned[id]) return;
+        if (!keepsOld && i === 0) {
+          owned[id] = old;
+          delete owned[from];
+          for (const k of ['active', 'active2', 'skin'] as const) if (ps[k] === from) ps[k] = id;
+        } else owned[id] = { laps: old.laps, gotAt: old.gotAt };
+      });
+    }
+    for (const k of ['active', 'active2', 'skin'] as const) if (typeof ps[k] === 'string' && !PET_POOL_VISIBLE.has(ps[k] as string)) ps[k] = null;
+  }
+  forEachTrack(save, (t) => {
+    const f = (t as { factionId?: unknown }).factionId;
+    const id = typeof f === 'string' ? to[f] : undefined;
+    const ae = (t as { activeExpedition?: unknown }).activeExpedition;
+    const exp = isRec(ae) && isRec(ae.exp) ? ae.exp : isRec(ae) ? ae : null;
+    if (!exp || !id) return;
+    for (const k of ['pet', 'pet2'] as const) { const c = exp[k]; if (isRec(c) && c.id === from) c.id = id; }
+  });
+}
+/** 어느 종족 펫 목록에든 든 펫 (숨긴 펫 = 아무 목록에도 없음 — 그림자 박쥐) */
+const PET_POOL_VISIBLE: ReadonlySet<string> = new Set(FACTIONS.flatMap((f) => f.pets));
 
 /** 형식 100 → 101 (C.568, GDD 8-5 v6.254): 트랙마다 진화 상태 deferrals → cancels(지움), choice(숫자 셋이 맞으면) → pending(터치 취소 가능한 보통 연출), 런 로그 tiers.cancels = [].
  *  옛 미루기 기록 tiers.deferrals 는 기록으로 남긴다 */

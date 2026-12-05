@@ -1255,7 +1255,7 @@ function startBattleAt(
   // 보상 = 난이도 ★·연속 클리어 배율 (GDD 32-1 5·11번, 재화마다 다름): rewardMult 는 먹이 굴림 배율, 골드는 goldMult 에 (골드 ÷ 먹이) 비를 곱해 따로 간다. 리스크는 그대로
   const foodK = difficultyRewardMultiplier(exp.difficulty, exp.streak);
   const goldK = difficultyGoldMultiplier(exp.difficulty, exp.streak);
-  let rewardMult = (m.rewardMult ?? 1) * foodK * dyingReward(exp) * lapRewardMult(exp.lap); // 빈사면 보상 절반 (GDD 102장 수정), 이어하기 배율 (121장 5)
+  let rewardMult = (m.rewardMult ?? 1) * foodK * dyingReward(exp) * lapRewardMult(exp.lap) * petRewardMult(exp); // 콘 = 모험 보상 + (먹이·골드, C.659) // 빈사면 보상 절반 (GDD 102장 수정), 이어하기 배율 (121장 5)
   const goldMult = (m.goldMult ?? 1) * (goldK / foodK);
   let trap = false;
   if (exp.trapArmed) {
@@ -1487,7 +1487,7 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
     // 보스 보상 (GDD 25-3): 골드·희귀 먹이 (일반 전리품 대신), 흡수 화면은 늘 열리고 보스 특성이 확정 후보. 자유 원정은 골드 × 원정 골드 배율 (GDD 37장 4번)
     // 미로 목적지 보스 (C.609): 판마다 늘 있어 보상을 줄인다 — 골드 × maze.bossGoldScale, 희귀 먹이는 maze.bossFoodChance 확률 (분당 보상 = 바퀴 원정 비슷하게, provisional)
     const MZ = BALANCE.provisional.maze;
-    const bossGold = Math.round((exp.story ? BX.reward.gold : Math.round(BX.reward.gold * difficultyGoldMultiplier(exp.difficulty, exp.streak))) * petGoldMult(exp) * lapRewardMult(exp.lap) * (exp.branch ? MZ.bossGoldScale : 1));
+    const bossGold = Math.round((exp.story ? BX.reward.gold : Math.round(BX.reward.gold * difficultyGoldMultiplier(exp.difficulty, exp.streak))) * petRewardMult(exp) * lapRewardMult(exp.lap) * (exp.branch ? MZ.bossGoldScale : 1));
     exp.goldLoot.push({ amount: bossGold, lap: exp.lap });
     if (!exp.branch || nextFloat(exp.lootRng) < MZ.bossFoodChance) exp.foodLoot.push({ food: BX.reward.food as FoodId, lap: exp.lap });
     exp.victoriesThisLap++;
@@ -1502,7 +1502,7 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
   // 튜토리얼 원정은 먹이 드롭 없음 (GDD 5-8 v6.317, C.611 — 먹이 안내 때 가방 먹이 = 첫 끼니뿐)
   if (!exp.tutorial) for (const food of rollBattleFoodMult(exp.lootRng, elite, getGround(exp.groundId).food, mods.rewardMult * mods.foodMult * (1 + sortieMods(exp.sortie).drop), mods.foodChanceBonus, foodRate())) exp.foodLoot.push({ food, lap: exp.lap }); // 출정품 드롭 (241-D 5)
   // 골드 (C.57): 일반·강적 바탕값 × 보상·골드 배율
-  const gold = Math.round((elite ? GX.elite : GX.normal) * mods.rewardMult * mods.goldMult * petGoldMult(exp));
+  const gold = Math.round((elite ? GX.elite : GX.normal) * mods.rewardMult * mods.goldMult); // 콘 모험 보상 + 는 rewardMult 에 (C.659)
   if (gold > 0) (exp.goldLoot ??= []).push({ amount: gold, lap: exp.lap });
   if (elite && mods.eliteSoulBonus > 0) exp.bonusSoul = (exp.bonusSoul ?? 0) + mods.eliteSoulBonus;
   if ((mods.trainingEv ?? 0) > 0) trainingTileEv(exp, pending.enemy, mods.trainingEv!);
@@ -1905,9 +1905,9 @@ export function resolveEvent(exp: ExpeditionState, choice: number | null): Event
   return { ok: true, text };
 }
 
-/** 펫 골드 배율 (GDD 90장 pet-gold): 1 + 증가율. 펫이 없으면 1 */
-function petGoldMult(exp: Pick<ExpeditionState, 'pet'>): number {
-  return 1 + petBonus(exp.pet, 'gold');
+/** 펫 모험 보상 배율 (GDD 9-4 v6.386 콘, C.659 — 옛 pet-gold 골드 +8% 대체): 1 + 증가율. 펫이 없으면 1 */
+function petRewardMult(exp: Pick<ExpeditionState, 'pet'>): number {
+  return 1 + petBonus(exp.pet, 'reward');
 }
 
 /** 장비 드롭 굴림 (GDD 91장 2번): gearDrops 일 때만. ★ = 원정 난이도, 등급 = dropGrades[상대 등급], 종류 무작위 */

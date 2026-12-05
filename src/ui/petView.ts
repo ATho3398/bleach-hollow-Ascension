@@ -8,7 +8,7 @@ import { evoExtraPetPower } from '../data/evolution/uniques';
 import type { SaveData } from '../game';
 import {
   buyPetTrait, choosePet, choosePet2, enhancePetTraitWithGold, equipPetTrait, petAffinityText, petName, petSlotOf, petTraitName, petTraitText, petUniqueName,
-  petUniqueSpeedName, petUniqueText, upgradePetWithGold,
+  petUniqueHasValue, petUniqueSpeedName, petUniqueText, upgradePetWithGold,
 } from '../inventory';
 import { button, h, icon } from './bha/dom';
 import { itemDialog } from './bha/itemUi';
@@ -75,7 +75,7 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
   for (const key of PET_UP_KEYS) {
     const lv = o.up[key];
     const max = PX.upgrade[key].max;
-    const none = key === 'uspd' && petUniqueSpeedName(id) === null;
+    const none = (key === 'uspd' && petUniqueSpeedName(id) === null) || (key === 'uval' && !petUniqueHasValue(id)); // 콘 ④·요루이치·까마귀 ③ 없음 (C.659)
     const cost = none ? null : petUpgradeCost(key, lv);
     const short = cost !== null && save.shared.tradeCoins < cost;
     const b = button({ label: none ? '없음' : cost === null ? '최대' : `골드 ${cost}`, size: 'small', variant: short || cost === null ? 'ghost' : 'primary', onClick: () => {
@@ -86,7 +86,7 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
     b.dataset.petUp = key;
     if (locked || none || cost === null || short) { b.classList.add('is-disabled'); b.setAttribute('aria-disabled', 'true'); }
     const step = Math.round(PX.upgrade[key].step * 100);
-    const what = key === 'atk' ? `피해 +${step}%씩` : key === 'spd' ? `간격 ÷(1+${step}%)씩` : key === 'uval' ? `수치 +${step}%씩` : none ? '상시 효과라 없음' : `+${step}%씩`;
+    const what = none ? '이 펫은 없음' : key === 'atk' ? `피해 +${step}%씩` : key === 'spd' ? `간격 ÷(1+${step}%)씩` : key === 'uval' ? `수치 +${step}%씩` : none ? '이 펫은 없음' : `+${step}%씩`;
     b.title = `${petUpName(id, key)} — 단계마다 ${what}`;
     const r = row(petUpName(id, key), `+${lv}/${max}`, lv > 0 ? 'good' : undefined, b);
     r.title = b.title;

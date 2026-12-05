@@ -196,14 +196,14 @@ describe('마주침·칩 화면 (GDD 5-5)', () => {
 
 describe('세이브 형식 99 (C.549)', () => {
   it('98 → 99: lapsSince 지우고, 와 있던 방문은 지금부터 15분', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(113); // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(114); // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(SAVE_MIGRATIONS[98]).toBeTypeOf('function');
     const old = JSON.parse(JSON.stringify(newSaveData('hollow', 1)));
     old.meta.format = 98;
     old.shared.wanderer = { lapsSince: 12, visit: { at: 5, runId: 2, tier: 2, stock: [{ itemId: 'w-calm-deep', price: 140, sold: false }] } };
     const before = Date.now();
     const m = migrateSave(old)!;
-    expect(m.meta.format).toBe(113); // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(114); // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect('lapsSince' in m.shared.wanderer).toBe(false);
     expect(m.shared.wanderer.visit!.at).toBeGreaterThanOrEqual(before);
     expect(wandererHere(m, before + 14 * MIN)).toBe(true);

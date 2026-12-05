@@ -204,7 +204,14 @@ function eventLine(e: CombatEvent, s: CombatState, labels: BattleLabels, faction
     case 'pet-buff':
       return e.heal !== undefined
         ? { role: 'guard', icon: 'i-heal', text: `펫 — ${petUniqueName(e.petId, factionId)}! 체력 ${n(e.heal)} 회복` }
-        : { role: 'guard', icon: 'i-care-pet', text: `펫 — ${petUniqueName(e.petId, factionId)}! ${Math.round(e.seconds * 10) / 10}초 동안 +${Math.round(e.value * 1000) / 10}%` };
+        : e.seconds > 0
+          ? { role: 'guard', icon: 'i-care-pet', text: `펫 — ${petUniqueName(e.petId, factionId)}! ${Math.round(e.seconds * 10) / 10}초 동안 +${Math.round(e.value * 1000) / 10}%` }
+          : { role: 'guard', icon: 'i-care-pet', text: `펫 — ${petUniqueName(e.petId, factionId)}!${e.buff === 'spawn' ? ' 블록 1개' : ` (${e.value})`}` };
+    // 까마귀 방어막·미역대사 따라 쓰기 (C.659)
+    case 'pet-ward':
+      return { role: 'guard', icon: 'i-guard', text: `펫 방어막이 적 공격을 막았다 (${n(e.damage)} 무효)` };
+    case 'pet-echo':
+      return { role: 'attack', icon: 'i-care-pet', text: `펫 따라 쓰기! ${n(e.damage)} 피해` };
     case 'pet-revive':
       return { role: 'chain', icon: 'i-care-pet', text: `펫 공통 특성 — 부활! 체력 ${n(e.heal)} 회복하고 일어났다` };
     case 'block': {
@@ -1407,10 +1414,27 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       // 펫 고유 특성 (C.650): 회복은 내 머리 위 숫자, 버프는 이름 글자 + 펫 빛남(켜진 동안)
       case 'pet-buff':
         if (e.heal !== undefined) { if (e.heal > 0) spawnFloat('heal', n0(e.heal)); if (petEl) replayOnce(petEl, 'is-buff', 600); }
-        else {
+        else if (e.seconds > 0) {
           spawnFloat('guard', petUniqueName(e.petId, faction.id));
           petEl?.classList.add('is-buff');
+        } else {
+          // 한 번 종류 (C.659): 블록 생성 = 빛남 한 번 · 방어막·따라 쓰기 = 펫 위 쌓인 수 표시
+          if (petEl) replayOnce(petEl, 'is-buff', 600);
+          if (petEl && (e.buff === 'shield' || e.buff === 'echo')) { petEl.dataset.stacks = String(e.value); petEl.dataset.stackKind = e.buff; }
         }
+        break;
+      case 'pet-ward':
+        spawnFloat('guard', '방어막!');
+        if (petEl) { replayOnce(petEl, 'is-buff', 600); delete petEl.dataset.stacks; }
+        break;
+      case 'pet-echo':
+        // 따라 쓰기 = 블록 연출은 따라 하지 않고 별도 이펙트 하나(펫이 한 바퀴 튀어 오름) + 피해 숫자 (사용자 2026-12-05)
+        if (petEl) {
+          replayOnce(petEl, 'is-echo', 520);
+          const left = Number(petEl.dataset.stacks ?? 0) - 1;
+          if (left > 0) petEl.dataset.stacks = String(left); else delete petEl.dataset.stacks;
+        }
+        spawnFloat('attack', `${shownName(petName(e.petId, faction))} 따라 쓰기 −${n0(e.damage)}`);
         break;
       case 'pet-buff-end':
         petEl?.classList.remove('is-buff');

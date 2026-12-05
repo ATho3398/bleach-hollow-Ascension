@@ -6,7 +6,7 @@ import { BALANCE } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
 import { PETS } from '../src/data/pets';
 import { SHOP_SKIN_SUBTABS, SKIN_SUBTABS } from '../src/data/shop';
-import { attackSecondsNow, canUseItem, createCombat, drainCombatEvents, spawnSecondsNow, step, ticksOf, type CombatParams, type CombatState } from '../src/engine/combat';
+import { attackSecondsNow, canUseItem, createCombat, drainCombatEvents, step, ticksOf, type CombatParams, type CombatState } from '../src/engine/combat';
 import { buildBattleRecord } from '../src/engine/combat/record';
 import {
   addPetTrait, applyPetsToParams, carriedPet, grantPet, newPetState, petAttackOf, petBuffOf, petHealItemsOf, petTraitSum, petTraitValue, petUniqueNumbers, petUpgradeCost,
@@ -76,7 +76,8 @@ describe('펫 강화 (펫마다 4축, 골드)', () => {
     expect(s.shared.tradeCoins).toBe(0);
     expect(upgradePetWithGold(s, 'pet-kon', 'atk').ok).toBe(false);
     s.shared.tradeCoins = 10000;
-    expect(upgradePetWithGold(s, 'pet-gold', 'uspd').ok).toBe(false);
+    expect(upgradePetWithGold(s, 'pet-kon', 'uspd').ok).toBe(false); // C.659 콘 = 상시, ④ 없음
+    expect(upgradePetWithGold(s, 'pet-gold', 'uval').ok).toBe(false); // C.659 까마귀 = 수치 없음, ③ 없음
     expect(s.runLog.pets.at(-1)).toMatchObject({ kind: 'upgrade', petId: 'pet-kon', up: 'atk', level: 1 });
   });
   it('③ 고유 수치 × (1 + step × 단계) · ④ 펫마다 유지 시간 / 주기 / 둘째 수치', () => {
@@ -84,9 +85,9 @@ describe('펫 강화 (펫마다 4축, 골드)', () => {
     const k1 = petUniqueNumbers({ id: 'pet-kukkapuro', level: 1, up: { uval: 5, uspd: 5 } })!;
     expect(k1.value).toBeCloseTo(k0.value * (1 + 5 * PX.upgrade.uval.step));
     expect(k1.duration).toBeCloseTo(k0.duration * (1 + 5 * PX.upgrade.uspd.step));
-    expect(k1.every).toBeCloseTo(k0.every);
-    const c0 = petUniqueNumbers({ id: 'pet-chappy', level: 1 })!;
-    const c1 = petUniqueNumbers({ id: 'pet-chappy', level: 1, up: { uspd: 10 } })!;
+    expect(k1.every).toBeCloseTo(k0.every / (1 + 5 * PX.upgrade.uspd.step)); // C.659 ④ = n 짧게·m 길게
+    const c0 = petUniqueNumbers({ id: 'pet-butterfly', level: 1 })!;
+    const c1 = petUniqueNumbers({ id: 'pet-butterfly', level: 1, up: { uspd: 10 } })!;
     expect(c1.every).toBeCloseTo(c0.every / (1 + 10 * PX.upgrade.uspd.step));
     const s1 = petUniqueNumbers({ id: 'pet-seek', level: 1, up: { uspd: 10 } })!;
     expect(s1.value2).toBeCloseTo(PX.unique['pet-seek']!.value2! * (1 + 10 * PX.upgrade.uspd.step));
@@ -94,13 +95,12 @@ describe('펫 강화 (펫마다 4축, 골드)', () => {
 });
 
 describe('펫 고유 특성 9종 (데이터 주도)', () => {
-  it('9종 모두 고유 특성 수치가 있다 · 요루이치 = 블록 속도 · 쿠카푸로 = 공격 속도 (사용자 지정)', () => {
+  it('9종 모두 고유 특성 수치가 있다 · 쿠카푸로 = 공격 속도 (C.659 나머지는 tests/c659.test.ts)', () => {
     for (const p of PETS) expect(PX.unique[p.id], p.id).toBeTruthy();
-    expect(PETS.find((p) => p.id === 'pet-yoruichi')!.unique).toBe('bspd');
     expect(PETS.find((p) => p.id === 'pet-kukkapuro')!.unique).toBe('aspd');
   });
   it('엔진은 펫 이름으로 갈리지 않는다 (펫 id 하드코딩 없음)', () => {
-    for (const f of ['src/engine/combat/combat.ts', 'src/engine/pet.ts', 'src/ui/petView.ts']) expect(read(f)).not.toMatch(/'pet-(yoruichi|kukkapuro|kon|chappy|wakame|solita|soul)'/);
+    for (const f of ['src/engine/combat/combat.ts', 'src/engine/pet.ts', 'src/ui/petView.ts']) expect(read(f)).not.toMatch(/'pet-(yoruichi|kukkapuro|kon|chappy|wakame|solita|soul|gold|butterfly)'/);
   });
   it('공격 속도 버프: 켜진 동안 평타 간격 ÷ (1 + 값), 끝나면 원래', () => {
     const pet: PetCarry = { id: 'pet-kukkapuro', level: 1 };
@@ -111,30 +111,6 @@ describe('펫 고유 특성 9종 (데이터 주도)', () => {
     expect(attackSecondsNow(s)).toBeLessThan(before);
     run(s, petBuffOf(pet)!.duration + 0.1);
     expect(attackSecondsNow(s)).toBeCloseTo(before);
-  });
-  it('블록 속도 버프: 켜진 동안 블록 생성 간격이 짧다', () => {
-    const s = quiet({ petBuff: petBuffOf({ id: 'pet-yoruichi', level: 1 }) });
-    const before = spawnSecondsNow(s);
-    run(s, PX.uniqueFirstSeconds + 0.05);
-    expect(spawnSecondsNow(s)).toBeLessThan(before);
-  });
-  it('능력치 버프: 켜진 동안 곱하고 끝나면 정확히 원래 값 · 주기 회복은 최대 체력 × 값', () => {
-    const pet: PetCarry = { id: 'pet-wakame', level: 1 };
-    const s = quiet({ petBuff: petBuffOf(pet) });
-    const def0 = s.player.stats.def;
-    run(s, PX.uniqueFirstSeconds + 0.05);
-    expect(s.player.stats.def).toBeCloseTo(def0 * (1 + petBuffOf(pet)!.value));
-    run(s, petBuffOf(pet)!.duration + 0.1);
-    expect(s.player.stats.def).toBeCloseTo(def0);
-    const h = quiet({ petBuff: petBuffOf({ id: 'pet-chappy', level: 1 }) });
-    h.player.hp = h.player.maxHp * 0.5;
-    run(h, PX.uniqueFirstSeconds + 0.05);
-    expect(h.player.hp / h.player.maxHp).toBeCloseTo(0.5 + PX.unique['pet-chappy']!.value);
-  });
-  it('상시 효과: 혼백 = 리스크 오르는 양 −, 금 = 골드 그대로', () => {
-    expect(petUniqueNumbers({ id: 'pet-soul', level: 1 })!.kind).toBe('risk');
-    expect(petBuffOf({ id: 'pet-soul', level: 1 })).toBeNull();
-    expect(petBuffOf({ id: 'pet-gold', level: 1 })).toBeNull();
   });
 });
 
@@ -226,14 +202,14 @@ describe('펫 스킨 (GDD 5절 v6.377)', () => {
 
 describe('세이브 형식 112', () => {
   it('111 → 112: 친밀도·데리고 감 그대로 + 강화 0·빈 칸·특성 없음·스킨 없음', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(113); // C.657 형식 113 (옛 112)
+    expect(SAVE_FORMAT_VERSION).toBe(114); // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112)
     const s = newSaveData('hollow', 0);
     const raw = JSON.parse(JSON.stringify(s));
     raw.meta.format = 111;
     raw.shared.pets = { owned: { 'pet-gold': { laps: 40, gotAt: 3 } }, active: 'pet-gold', active2: null, gifted: true };
     SAVE_MIGRATIONS[111]!(raw);
     const m = migrateSave(raw)!;
-    expect(m.meta.format).toBe(113);
+    expect(m.meta.format).toBe(114); // C.659 형식 114 (옛 113)
     expect(m.shared.pets).toEqual({ owned: { 'pet-gold': { laps: 40, gotAt: 3, up: { atk: 0, spd: 0, uval: 0, uspd: 0 }, slots: [null, null, null] } }, active: 'pet-gold', active2: null, gifted: true, traits: [], traitSeq: 0, skin: null });
   });
   it('정리: 모르는 특성·겹친 칸·없는 스킨은 버린다', () => {

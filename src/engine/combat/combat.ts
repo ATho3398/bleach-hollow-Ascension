@@ -937,6 +937,9 @@ export type CombatEvent =
   /** 펫 고유 특성 발동 (C.650): 버프 켜짐(seconds 동안) 또는 회복(heal) */
   | { kind: 'pet-buff'; petId: string; buff: string; value: number; seconds: number; heal?: number }
   | { kind: 'pet-buff-end'; petId: string; buff: string }
+  /** 까마귀 방어막이 적 일반 공격을 막음 · 미역대사 따라 쓰기 추가 피해 (C.659) */
+  | { kind: 'pet-ward'; petId: string; damage: number }
+  | { kind: 'pet-echo'; petId: string; damage: number }
   /** 펫 공통 특성 부활 (C.650) */
   | { kind: 'pet-revive'; heal: number }
   /** 해방이 풀렸다: 리스크 게이지 상승량. endless = 리스크 소모형 모드가 끝났다 */
@@ -986,6 +989,8 @@ export interface PendingHit {
   basic?: boolean;
   /** target player: 막기로 돌려주는 반사 피해(강공격) */
   reflected?: number;
+  /** 미역대사 따라 쓰기 (C.659): 이 블록이 닿을 때 펫이 같이 넣는 추가 피해 */
+  echo?: number;
 }
 
 export interface CombatState {
@@ -1067,7 +1072,7 @@ export interface CombatState {
   /** 2번째 칸 펫 다음 공격까지 남은 틱 (C.506) */
   petTimer2?: number;
   /** 펫 버프 (C.650): 다음 발동까지 틱 · 켜진 남은 틱 · 능력치를 곱해 두었나 · 발동 수 */
-  petBuff?: { timer: number; left: number; statOn: boolean; procs: number };
+  petBuff?: { timer: number; left: number; statOn: boolean; procs: number; /** 방어막(까마귀)·따라 쓰기(미역대사) 쌓인 수 (C.659) */ stacks?: number };
   /** 펫 공통 특성 부활을 이 전투에서 썼나 (C.650) */
   petRevived?: boolean;
   /** 이 전투에서 펫이 준 피해 합 (런 로그 C.650) */
@@ -1552,7 +1557,7 @@ function spawnIntervalOf(s: CombatState): number {
   const evoSpawn = s.params.evo ? 1 + Math.max(-0.5, evoStat(s, 'spawnSpeed')) : 1; // 음수 = 느려짐(최대 간격 ×2 — C.641 벽력화륜)
   // 능력치 환산 (C.655): 일반 공격 없는 몸은 지금 효과 공속(해방·가속·펫 포함, 상한 뒤) 이득을 블록 생성 속도로
   const conv = convertSpawnDivOf(s.params, freeAttackSeconds(s));
-  const curve = (spawnCurveOf(s.params, s.player.stats.bspd) * evoSpawnFactorOf(s.params)) / (liberationActive(s) ? liberationSpawnSpeedOf(s.params) : 1) / haste / evoSpawn / petBuffMul(s, 'bspd') / conv; // 펫 블록 속도 버프 (C.650, 노력치 밖 몫 — 1초 한계 그대로)
+  const curve = (spawnCurveOf(s.params, s.player.stats.bspd) * evoSpawnFactorOf(s.params)) / (liberationActive(s) ? liberationSpawnSpeedOf(s.params) : 1) / haste / evoSpawn / conv; // (펫 블록 속도 버프는 C.659 에 삭제 — 요루이치 = 블록 생성)
   // 영창 스택 (GDD 12-4 v6.048 귀도): 스택만큼 주기를 줄인다(빼기) + 속도 옵션(빼기). 상한 (GDD v6.055 7절): 다 합쳐도 블록 1초에 1개보다 빨리 돌지 않는다 (옛 영창 하한 0.3초 대체)
   return speedSeconds(curve, kitSpawnCutOf(s) + (s.params.spawnSecondsCut ?? 0), CX.spawnSecondsMin);
 }
@@ -2426,11 +2431,11 @@ function petBuffOn(s: CombatState, kind: string): boolean {
   return !!s.petBuff && s.petBuff.left > 0 && s.params.petBuff?.kind === kind;
 }
 /** 펫 속도 버프 배율 (켜져 있으면 1 + 값, 아니면 1) */
-function petBuffMul(s: CombatState, kind: 'aspd' | 'bspd'): number {
+function petBuffMul(s: CombatState, kind: 'aspd'): number {
   return petBuffOn(s, kind) ? 1 + s.params.petBuff!.value : 1;
 }
 /** 펫 능력치 버프가 곱하는 능력치 */
-const PET_BUFF_STATS: Partial<Record<string, readonly StatId[]>> = { defspr: ['def', 'spr'], atkint: ['atk', 'int'] };
+const PET_BUFF_STATS: Partial<Record<string, readonly StatId[]>> = { atk: ['atk'], int: ['int'] }; // 솔리타 힘 · 챠피 지능 (C.659)
 /** 펫 능력치 버프 켜기·끄기: 전투 복사본 능력치(와 해방 전 값)에 곱하고 나눈다 — 해방 ×배율과 순서가 섞여도 끝나면 원래 값 (C.645 규칙) */
 function petBuffStats(s: CombatState, on: boolean): void {
   const pb = s.params.petBuff;
@@ -2458,9 +2463,23 @@ function petBuffTick(s: CombatState): void {
   b.timer = Math.max(1, ticksOf(s.params, pb.every));
   b.procs++;
   if (pb.kind === 'heal') {
+    // 지옥나비 (C.659): n초마다 최대 체력 × m 회복 (회복력 공통 특성 ×)
     const heal = Math.min(s.player.maxHp - s.player.hp, s.player.maxHp * pb.value * (1 + (s.params.petTraits?.heal ?? 0)));
     if (heal > 0) s.player.hp += heal;
     emit(s, { kind: 'pet-buff', petId: pb.petId, buff: pb.kind, value: pb.value, seconds: 0, heal: Math.max(0, heal) });
+    return;
+  }
+  if (pb.kind === 'spawn') {
+    // 요루이치 (C.659): n초마다 블록 1개 — 평소 출현표에서 뽑는다(폭주 블록 제외). 바가 가득이면 이번 차례는 없음
+    if (spawnEvoDraw(s)) emit(s, { kind: 'pet-buff', petId: pb.petId, buff: pb.kind, value: 1, seconds: 0 });
+    return;
+  }
+  if (pb.kind === 'shield' || pb.kind === 'echo') {
+    // 까마귀 방어막(1개까지) · 미역대사 따라 쓰기 횟수(cap 까지 쌓임) (C.659)
+    const cap = Math.max(1, pb.cap ?? 1);
+    if ((b.stacks ?? 0) >= cap) return;
+    b.stacks = (b.stacks ?? 0) + 1;
+    emit(s, { kind: 'pet-buff', petId: pb.petId, buff: pb.kind, value: b.stacks, seconds: 0 });
     return;
   }
   b.left = Math.max(1, ticksOf(s.params, pb.duration));
@@ -2512,11 +2531,30 @@ function landHit(s: CombatState, h: PendingHit): void {
   if (s.status !== 'playing') return;
   // 마무리 평타 연출 중 무적 (C.473): 이미 날아오던 적 공격도 피해 0
   if (h.target === 'player' && kitCineOn(s)) h = { ...h, amount: 0, reflected: 0, event: 'damage' in h.event ? ({ ...h.event, damage: 0 } as SwingHit) : h.event };
+  h = petWard(s, h);
   emit(s, { ...h.event, landed: true });
   if (h.target === 'enemy') {
     dealDamage(s, h.amount, h.finisher ?? { kind: 'basic-attack', traitId: null, element: null });
     if (h.elements) onHit(s, 'enemy', h.elements, h.amount, h.basic);
+    if (h.echo) petEcho(s, h.echo);
   } else hitPlayer(s, h);
+}
+
+/** 까마귀 공격 무시 방어막 (C.659): 적 일반 공격 1번을 통째로 막는다(강공격·반격·졸개·지속 피해는 못 막음) — 닿기 직전, 표시 숫자도 0 */
+function petWard<T extends Omit<PendingHit, 'atTick'>>(s: CombatState, h: T): T {
+  if (h.target !== 'player' || h.event.kind !== 'enemy-attack' || h.amount <= 0 || s.params.petBuff?.kind !== 'shield' || (s.petBuff?.stacks ?? 0) <= 0) return h;
+  s.petBuff!.stacks!--;
+  emit(s, { kind: 'pet-ward', petId: s.params.petBuff.petId, damage: h.amount });
+  return { ...h, amount: 0, reflected: 0, event: { ...h.event, damage: 0 } as SwingHit };
+}
+
+/** 미역대사 따라 쓰기 피해 (C.659): 별도 이펙트 사건 pet-echo + 펫 피해 (블록 연출은 따라 하지 않는다) */
+function petEcho(s: CombatState, amount: number): void {
+  if (s.status !== 'playing' || amount <= 0) return;
+  const pb = s.params.petBuff;
+  emit(s, { kind: 'pet-echo', petId: pb?.petId ?? '', damage: amount });
+  s.petDealt = (s.petDealt ?? 0) + Math.min(amount, Math.max(0, s.enemy.hp));
+  dealDamage(s, amount, { kind: 'pet', traitId: null, element: null });
 }
 
 /** 적 공격이 나에게 닿는다: 반사 → 피해 → 흡혈·독 → 초월자 반격 창 (GDD 12-4 v6.048 경화수월 — 적 공격을 받은 뒤 창 안에 쓰면 반격) */
@@ -2547,14 +2585,23 @@ const swingsAtZero = (e: SwingHit): boolean => (e.kind === 'enemy-attack' || e.k
 /** 공격 한 번 (GDD 214장, C.357): 발동은 지금, 피해는 delaySeconds 뒤 틱에. 지연 0·피해 0(막아 낸 적 공격 제외, 224장)·각본 마무리 체인(holdHit)은 지금 바로(옛 동작) */
 function strike(s: CombatState, delaySeconds: number, h: Omit<PendingHit, 'atTick'>): void {
   // 펫 공통 특성 '속성 피해 +' (C.650): 내 공격의 속성(여럿이면 가장 큰 값) — 피해와 표시 숫자 같이
-  const pe = h.target === 'enemy' && h.elements?.length ? petElemBonus(s.params, h.elements) : 0;
+  //  + 영혼 펫 '모든 속성 강화' 버프(C.659): 켜진 동안 속성이 있는 내 공격 전부 +값
+  const pe = h.target === 'enemy' && h.elements?.length ? petElemBonus(s.params, h.elements) + (petBuffOn(s, 'allelem') ? s.params.petBuff!.value : 0) : 0;
   if (pe > 0) h = { ...h, amount: h.amount * (1 + pe), event: 'damage' in h.event ? ({ ...h.event, damage: (h.event as { damage: number }).damage * (1 + pe) } as SwingHit) : h.event };
+  // 미역대사 따라 쓰기 (C.659): 내가 블록을 쓰면(피해가 있는 블록) 쌓인 횟수 1을 써서 그 블록 피해 × 값을 펫이 같이 넣는다 — 블록이 닿을 때
+  const pbk = s.params.petBuff;
+  if (pbk?.kind === 'echo' && h.target === 'enemy' && h.event.kind === 'block' && h.amount > 0 && (s.petBuff?.stacks ?? 0) > 0 && !s.script) {
+    s.petBuff!.stacks!--;
+    h = { ...h, echo: h.amount * pbk.value };
+  }
   const d = s.script?.holdHit || (h.amount <= 0 && !swingsAtZero(h.event)) ? 0 : hitDelayTicks(s.params, delaySeconds);
   if (d <= 0) {
+    h = petWard(s, h);
     emit(s, h.event);
     if (h.target === 'enemy') {
       dealDamage(s, h.amount, h.finisher ?? { kind: 'basic-attack', traitId: null, element: null });
       if (h.elements) onHit(s, 'enemy', h.elements, h.amount, h.basic);
+      if (h.echo) petEcho(s, h.echo);
     } else hitPlayer(s, h);
     return;
   }
@@ -2743,7 +2790,6 @@ function takeDamage(s: CombatState, amount: number, heavy = false): void {
     // 펫 (C.650): 공통 특성 '받는 피해 −' · 고유 버프 '받는 피해 감소'(켜진 동안)
     const pt = s.params.petTraits?.taken ?? 0;
     if (pt > 0) amount *= 1 - pt;
-    if (petBuffOn(s, 'taken')) amount *= Math.max(0, 1 - s.params.petBuff!.value);
     // 물살: 내가 맞으면 연속 평타 수가 0 으로
     if (s.params.abilityEffects.current) s.currentHits = 0;
     s.damageTaken = (s.damageTaken ?? 0) + amount;

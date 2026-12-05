@@ -2,7 +2,7 @@
 // 친밀도 1~5 = 데리고 다닌 원정 바퀴(대기 모드 바퀴 포함) 누계로 오른다. 효과 = 1단계 값 × (1 + affinityStep × (친밀도 − 1)).
 // 여기는 상태·판정만 — 세이브(shared.pets)·런 로그 기록은 game.ts·inventory.ts 가 한다.
 import { BALANCE } from '../config/balance';
-import { getPet, isPetId, petPoolOf, PET_BUFF_KINDS, type PetUniqueKind } from '../data/pets';
+import { getPet, isPetId, petPoolOf, PET_BUFF_KINDS, PET_PULSE_KINDS, type PetUniqueKind } from '../data/pets';
 import { PLAYER_ELEMENT_IDS } from '../data/elements';
 import { STAT_IDS, type Stats } from '../data/schema';
 import type { CombatParams } from './combat/combat';
@@ -162,9 +162,9 @@ export function affinityMult(level: number): number {
   return 1 + PX.affinityStep * (Math.max(1, Math.min(PET_MAX_LEVEL, level)) - 1);
 }
 
-/** 원정 상시 효과 키: gold = 원정 전투·보스 골드 + · seekWanderer = 우라하라 확률 + · seekTile = 바퀴 끝 타일 +1장 확률 · risk = 리스크 오름 − */
-export type PetBonusKey = 'gold' | 'seekWanderer' | 'seekTile' | 'risk';
-const KEYS_OF: Partial<Record<PetUniqueKind, PetBonusKey[]>> = { gold: ['gold'], seek: ['seekWanderer', 'seekTile'], risk: ['risk'] };
+/** 원정 상시 효과 키: reward = 모험 보상 +(콘, C.659) · seekWanderer = 우라하라 확률 + · seekTile = 바퀴 끝 타일 +1장 확률(숨긴 그림자 박쥐 — 데이터만) */
+export type PetBonusKey = 'reward' | 'seekWanderer' | 'seekTile';
+const KEYS_OF: Partial<Record<PetUniqueKind, PetBonusKey[]>> = { reward: ['reward'], seek: ['seekWanderer', 'seekTile'] };
 
 /** 이 펫 종류의 원정 상시 효과 키 */
 export function petBonusKeys(id: string): PetBonusKey[] {
@@ -181,7 +181,7 @@ export function petUniqueRow(id: string): (typeof PX.unique)[string] | null {
 }
 
 /** 고유 특성 지금 값 (친밀도·강화 반영): value · value2 · every(주기 초) · duration(유지 초). 펫이 없으면 null */
-export function petUniqueNumbers(pet: Pick<PetCarry, 'id' | 'level' | 'up'> | null | undefined): { kind: PetUniqueKind; value: number; value2: number; every: number; duration: number } | null {
+export function petUniqueNumbers(pet: Pick<PetCarry, 'id' | 'level' | 'up'> | null | undefined): { kind: PetUniqueKind; value: number; value2: number; every: number; duration: number; cap: number } | null {
   const def = pet ? getPet(pet.id) : undefined;
   const row = pet ? petUniqueRow(pet.id) : null;
   if (!pet || !def || !row) return null;
@@ -189,10 +189,12 @@ export function petUniqueNumbers(pet: Pick<PetCarry, 'id' | 'level' | 'up'> | nu
   const sp = upMul(pet, 'uspd');
   return {
     kind: def.unique,
-    value: row.value * a * upMul(pet, 'uval'),
+    value: row.value * a * (row.noValue ? 1 : upMul(pet, 'uval')),
     value2: (row.value2 ?? 0) * a * (row.speed === 'value2' ? sp : 1),
-    every: (row.every ?? 0) / (row.speed === 'period' ? sp : 1),
-    duration: (row.duration ?? 0) * (row.speed === 'duration' ? sp : 1),
+    // ④ 고유 속도 (사용자 "강화할떄마다 n초는 짧아지고 m초는 늘어나는거임"): both = n ÷ · m × / period = n ÷ 만
+    every: (row.every ?? 0) / (row.speed === 'period' || row.speed === 'both' ? sp : 1),
+    duration: (row.duration ?? 0) * (row.speed === 'both' ? sp : 1),
+    cap: row.cap ?? 1,
   };
 }
 
@@ -211,12 +213,13 @@ export function petAttackOf(pet: PetCarry | null | undefined): { petId: string; 
   return { petId: pet.id, seconds, fraction: PX.attack.fraction * upMul(pet, 'atk') * affinityMult(pet.level) * (pet.power ?? 1), ...(pet.skin && pet.skin !== pet.id ? { skin: pet.skin } : {}) };
 }
 
-/** 전투 펫 버프 (C.650): 1번째 칸 펫의 고유 특성 중 전투에서 도는 것(버프·주기 회복). 아니면 null */
-export interface PetBuffSpec { petId: string; kind: PetUniqueKind; value: number; every: number; duration: number; first: number }
+/** 전투 펫 고유 특성 (C.659): 1번째 칸 펫 것 중 전투에서 도는 것 — 버프(m초) · 한 번(블록·방어막·따라 쓰기·회복). 아니면 null. cap = 쌓이는 최대(따라 쓰기) */
+export interface PetBuffSpec { petId: string; kind: PetUniqueKind; value: number; every: number; duration: number; first: number; cap?: number }
 export function petBuffOf(pet: PetCarry | null | undefined): PetBuffSpec | null {
   const n = petUniqueNumbers(pet);
-  if (!pet || !n || !(PET_BUFF_KINDS.includes(n.kind) || n.kind === 'heal') || n.every <= 0) return null;
-  return { petId: pet.id, kind: n.kind, value: n.value, every: n.every, duration: n.kind === 'heal' ? 0 : n.duration, first: PX.uniqueFirstSeconds };
+  if (!pet || !n || !(PET_BUFF_KINDS.includes(n.kind) || PET_PULSE_KINDS.includes(n.kind)) || n.every <= 0) return null;
+  const pulse = PET_PULSE_KINDS.includes(n.kind);
+  return { petId: pet.id, kind: n.kind, value: n.value, every: n.every, duration: pulse ? 0 : n.duration, first: PX.uniqueFirstSeconds, ...(pulse ? { cap: n.cap } : {}) };
 }
 
 /** 전투 공통 특성 합 (C.650): 1번째 칸 펫에 낀 것만. elem = 속성 → 피해 +비율 · stat = 능력치 → +비율 · heal 회복력 + · taken 받는 피해 − · revive 부활 체력(없으면 null) · healItems 회복 소모품 추가 수 */

@@ -13,7 +13,7 @@ const NEW = ['pet-soul', 'pet-solita', 'pet-kukkapuro', 'pet-yoruichi', 'pet-cha
 
 describe('C.482 새 펫 7종 (효과 미정)', () => {
   it('데이터: 뒤에 7종, 효과 none · 얻는 길에 없음 · 양쪽 종족 같은 이름 · 그림 파일 있음(움직이는 webp)', () => {
-    expect(PET_IDS.slice(2)).toEqual(NEW); // C.569: 앞 4종 → 2종(pet-belly·pet-guard 삭제)
+    expect(PET_IDS.slice(3)).toEqual(NEW); // C.569: 앞 4종 → 2종(pet-belly·pet-guard 삭제) → C.659 까마귀·지옥나비·숨긴 그림자 박쥐
     for (const id of NEW) {
       const p = getPet(id)!;
       expect([p.effect, p.pool]).toEqual(['none', false]);
@@ -24,12 +24,11 @@ describe('C.482 새 펫 7종 (효과 미정)', () => {
       // 콘은 가만히 선 그림(C.486 — 둥실거림 없앰), 나머지는 움직이는 webp
       expect(readFileSync('public/art/' + file).includes(Buffer.from('ANIM'))).toBe(id !== 'pet-kon');
     }
-    expect(NEW.map((id) => getFaction('hollow').petNames[id])).toEqual(['길 잃은 혼백', '솔리타 바스타', '쿠카푸로', '요루이치', '차피', '콘', '미역대사']);
+    expect(NEW.map((id) => getFaction('hollow').petNames[id])).toEqual(['영혼 펫', '솔리타', '쿠카푸로', '요루이치', '챠피', '콘', '미역대사']); // C.659 사용자 표기
   });
   it('C.650 고유 특성이 생겼다(GDD 9-4 v6.377): 골드 보너스 0 · 효과 문구가 있다 · 같이 공격은 한다 · 원정 상시 효과는 혼백(리스크)만', () => {
     for (const id of NEW) {
-      expect(petBonusKeys(id)).toEqual(id === 'pet-soul' ? ['risk'] : []);
-      expect(petBonus({ id, level: 5 }, 'gold')).toBe(0);
+      expect(petBonusKeys(id)).toEqual(id === 'pet-kon' ? ['reward'] : []); // C.659 원정 상시 = 콘만
       expect(petEffectText(id, 1, { id: 'hollow', riskGaugeName: '리스크' })).not.toBe('');
       expect(petAttackOf({ id, level: 1 })).not.toBeNull();
     }
@@ -39,12 +38,12 @@ describe('C.482 새 펫 7종 (효과 미정)', () => {
     const st = newPetState();
     const H = getFaction('hollow').pets, S = getFaction('shinigami').pets;
     for (let i = 0; i < 200; i++) expect(PET_POOL_IDS).toContain(rollAnyPet(() => i / 200, H));
-    for (let i = 0; i < 200; i++) expect(rollAnyPet(() => i / 200, S)).toBe('pet-gold');
+    for (let i = 0; i < 200; i++) expect(PET_POOL_IDS).toContain(rollAnyPet(() => i / 200, S)); // C.659 두 종족 같은 목록
     for (const id of PET_POOL_IDS) grantPet(st, id, 1);
     expect(pickNewPet(st, () => 0.5, H)).toBeNull(); // 다 가지면 '다 가졌다' — 새 펫은 안 나온다
   });
   it('테스트 모드: 새 테스트 칸 = 모든 펫, 옛 테스트 칸도 열 때 채운다. 일반 새 게임은 0마리', () => {
-    expect(Object.keys(newTestSave('hollow', 1).shared.pets.owned).sort()).toEqual([...PET_IDS].sort());
+    expect(Object.keys(newTestSave('hollow', 1).shared.pets.owned).sort()).toEqual([...getFaction('hollow').pets].sort()); // C.659 숨긴 펫 빼고 이 종족 목록
     const old = newSaveData('shinigami', 1);
     expect(Object.keys(old.shared.pets.owned)).toEqual([]);
     grantPet(old.shared.pets, 'pet-gold', 5);

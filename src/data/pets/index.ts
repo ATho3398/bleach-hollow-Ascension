@@ -8,12 +8,14 @@ import placeRaw from './place.json';
 export const PET_EFFECTS = ['gold', 'seek', 'none'] as const; // C.569: belly·guard 효과는 그 펫과 같이 삭제
 export type PetEffect = (typeof PET_EFFECTS)[number];
 
-/** 펫 고유 특성 종류 (GDD 9-4 v6.377, C.650): 전투 버프(aspd 공격 속도·bspd 블록 속도·taken 받는 피해 감소·defspr 방어·정신력·atkint 힘·지능) ·
- *  주기 회복(heal) · 원정 상시(gold 골드·seek 탐색·risk 리스크 오름 감소). 수치는 balance.ts provisional.pets.unique */
-export const PET_UNIQUE_KINDS = ['aspd', 'bspd', 'taken', 'defspr', 'atkint', 'heal', 'gold', 'seek', 'risk'] as const;
+/** 펫 고유 특성 종류 (GDD 9-4 v6.386, C.659 — 사용자 2026-12-05 최종): n초마다 m초 버프(aspd 공격 속도·atk 힘·int 지능·allelem 모든 속성 피해) ·
+ *  n초마다 한 번(spawn 블록 1개·shield 공격 무시 방어막·echo 따라 쓰기 횟수 +1·heal 체력 회복) · 원정 상시(reward 모험 보상·seek 탐색 — 숨긴 펫). 수치는 balance.ts provisional.pets.unique */
+export const PET_UNIQUE_KINDS = ['aspd', 'atk', 'int', 'allelem', 'spawn', 'shield', 'echo', 'heal', 'reward', 'seek'] as const;
 export type PetUniqueKind = (typeof PET_UNIQUE_KINDS)[number];
-/** 전투에서 n초 켜지는 버프 종류 */
-export const PET_BUFF_KINDS: readonly PetUniqueKind[] = ['aspd', 'bspd', 'taken', 'defspr', 'atkint'];
+/** 전투에서 m초 켜지는 버프 종류 */
+export const PET_BUFF_KINDS: readonly PetUniqueKind[] = ['aspd', 'atk', 'int', 'allelem'];
+/** 전투에서 n초마다 한 번 일어나는 종류 (유지 시간 없음) */
+export const PET_PULSE_KINDS: readonly PetUniqueKind[] = ['spawn', 'shield', 'echo', 'heal'];
 
 export interface PetDef {
   id: string;
@@ -39,6 +41,8 @@ function parsePet(r: unknown): PetDef {
 }
 
 export const PETS_PROVISIONAL: boolean = petsRaw.provisional;
+/** 옛 펫 나누기 (C.659, 세이브 114): from 펫이 종족마다 다른 그림이던 것 — 종족 id → 그 종족에서 쓰던 새 펫 id (데이터) */
+export const LEGACY_PET_SPLIT: { from: string; to: Record<string, string> } = { from: petsRaw.legacySplit.from, to: { ...petsRaw.legacySplit.to } as Record<string, string> };
 export const PETS: readonly PetDef[] = petsRaw.pets.map(parsePet);
 export const PET_IDS: readonly string[] = PETS.map((p) => p.id);
 /** 얻는 길에 들어가는 펫 (바퀴 끝 굴림·펫 알·첫 선물) */

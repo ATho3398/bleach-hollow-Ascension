@@ -238,9 +238,19 @@
   55% { transform: translateX(calc(-1 * var(--bha-sp-5))) scale(1.08, 0.92); }
   75% { transform: translateX(calc(-1 * var(--bha-sp-3))) scale(1, 1); }
 }
+/* 미역대사 따라 쓰기 (C.659): 블록 연출 대신 별도 이펙트 하나 — 펫이 적 쪽으로 뛰어올라 한 바퀴 돈다 */
+.bha-pet--battle.is-echo { animation: bha-pet-echo 520ms var(--bha-ease-out) 1; }
+@keyframes bha-pet-echo {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); filter: none; }
+  40% { transform: translate(calc(-1 * var(--bha-sp-4)), calc(-1 * var(--bha-sp-5))) rotate(-180deg); filter: drop-shadow(0 0 var(--bha-sp-2) var(--bha-heal)); }
+  80% { transform: translate(calc(-1 * var(--bha-sp-2)), 0) rotate(-360deg); }
+}
+/* 까마귀 방어막·미역대사 따라 쓰기 쌓인 수 (C.659): 펫 머리 위 작은 숫자 */
+.bha-pet--battle[data-stacks]::after { content: attr(data-stacks); position: absolute; top: calc(-1 * var(--bha-sp-4)); right: 0; min-width: var(--bha-sp-6); padding: 0 var(--bha-sp-1); border-radius: var(--bha-r-sm); background: var(--bha-bg-3); color: var(--bha-text-1); font-size: var(--bha-fs-xs); line-height: 1.4; text-align: center; box-shadow: inset 0 0 0 1px var(--bha-line-2); }
+.bha-pet--battle[data-stack-kind="shield"][data-stacks]::after { box-shadow: inset 0 0 0 1px var(--bha-heal); }
 /* 펫 고유 특성 버프가 켜진 동안 (C.650): 몸 둘레가 빛난다 */
 .bha-pet--battle.is-buff { filter: drop-shadow(0 0 var(--bha-sp-2) var(--bha-good)); }
-@media (prefers-reduced-motion: reduce) { .bha-pet--battle.is-pounce { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bha-pet--battle.is-pounce, .bha-pet--battle.is-echo { animation: none; } }
 
 /* 막기 방어막 (GDD 241-B 2): 막는 동안 내 캐릭터 둘레 반구 막 — 색은 --bha-guard 토큰만. 켜질 때 한 번 퍼지고 이후 은은히 맥동 */
 .bha-guardshield { position: absolute; left: 50%; bottom: -2%; width: 118%; height: 112%; transform: translateX(-50%); z-index: 3; pointer-events: none; display: none;
