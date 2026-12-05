@@ -4,7 +4,8 @@
 // 꽃잎 사이는 파인 금(음각) · 네 귀(위·아래·양옆)마다 멧돼지 눈(猪目, inome — 하트 모양) 음각. 4분면 대칭.
 // 참고: 목과형 + 국화 문양 코등이(에도 시대) — Met Museum 25746 · Walters 51.274 · Ashmolean 국화·猪目 목과형 · 국화 투각(kiku sukashi) 방사 배열.
 // 사용자 2026-12-05 "코등이 정면에서 본 디자인이 필요하거든?? … 픽셀 fx써서" · "그냥 심플하고 간단하면 돼 … 금색으로" · "음양각 문양은 그려줘야지. 그 대칭되게"
-//   · "무슨 저런 무늬가 있어;;; 인터넷에서 일본도 디자인 참고해서 다시 그려라."
+//   · "무슨 저런 무늬가 있어;;; 인터넷에서 일본도 디자인 참고해서 다시 그려라." · "지금 여기서 빈공간까지 채운 문양 추가로 그려서 맞춰. 너무 심심하다"
+//   → 빈 몸판 = 나나코(魚子, 물고기 알처럼 촘촘히 찍은 작은 점 바탕) · 대각 네 자리 = 당초(唐草) 덩굴 소용돌이 양각(잎 하나씩) — 역시 4분면 대칭
 // 점묘 = pixelfx weather/_lib.js bayer (MIT, THIRD_PARTY_NOTICES.md).
 import { fit, seg, ease } from "../../core/index.js";
 import { bayer } from "../weather/_lib.js";
@@ -72,6 +73,32 @@ function inome(x, y) {
   return false;
 }
 
+/** 당초(唐草) 덩굴(양각): 대각 네 자리에 바깥에서 안으로 말려 드는 소용돌이 + 끝에서 갈라진 잎 하나 (|x|·|y| 로 거울 대칭) */
+function vine(x, y) {
+  const ax = Math.abs(x), ay = Math.abs(y), cx = 15.2, cy = 15.2, dx = ax - cx, dy = ay - cy, d = Math.hypot(dx, dy);
+  if (d > 6.2) return false;
+  // 소용돌이 r = 1 + 0.62·θ (θ 0 ~ 1.4바퀴) — 선 굵기 0.75
+  let a = Math.atan2(dy, dx) + Math.PI * 0.75; // 바깥 끝이 가운데(국화) 쪽을 향하게 돌림
+  a = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  for (let k = 0; k < 2; k++) {
+    const th = a + Math.PI * 2 * k, rs = 1 + 0.62 * th;
+    if (th > Math.PI * 2.8) break;
+    if (Math.abs(d - rs) < 0.75) return true;
+  }
+  return false;
+}
+/** 당초 잎(양각): 소용돌이 바깥 끝에서 테두리 쪽(대각 바깥)으로 뻗는 작은 잎 */
+function vleaf(x, y) {
+  const ax = Math.abs(x), ay = Math.abs(y), u = (ax + ay) / Math.SQRT2 - 26.4, v = (ax - ay) / Math.SQRT2; // 대각 위
+  if (u < 0 || u > 5) return false;
+  return Math.abs(v) < 1.7 * Math.sin((Math.PI * u) / 5);
+}
+/** 나나코(魚子) 바탕: 3px 간격으로 엇갈려 찍힌 작은 점 — 점 = 파인 자리(어두움) + 그 오른쪽 아래 빛 */
+const nanakoPit = (x, y) => {
+  const gy = Math.floor(y + 64), gx = Math.floor(x + 64) + (Math.floor(gy / 3) % 2 ? 1 : 0);
+  return gy % 3 === 0 && gx % 3 === 0;
+};
+
 export function draw(p, t, o) {
   const G = fit(o.gold, 7);
   const sweep = -1.4 + 2.8 * ease.inOutSine(seg(t % meta.duration, 0.3, 1.5)); // 광택 띠 위치
@@ -89,8 +116,13 @@ export function draw(p, t, o) {
       const u = (d - (er - RIM)) / RIM;
       k = 3.6 + 2 * face * (u < 0.5 ? -1 : 1) + (u > 0.85 ? -1 : 0);
     } else {
-      k = 3; // 몸판은 한 색 — 입체는 테두리·문양의 빛/그늘로
+      k = 3; // 몸판 — 나나코 점 바탕, 입체는 테두리·문양의 빛/그늘로
+      if (d > 15.5 && nanakoPit(x, y)) k = 2.2; // 나나코 점은 국화 둘레(맑게 둠) 밖에만, 은은하게
       if (d > er - RIM - 1 && face > -0.2) k = 2; // 테 바로 안쪽 그림자
+      // 당초 덩굴·잎(양각): 위왼쪽 모서리 빛, 아래오른쪽 그늘, 바깥에 그림자
+      const vn = (a, b) => vine(a, b) || vleaf(a, b);
+      if (vn(x, y)) k = !vn(x - 1, y - 1) ? 5.6 : !vn(x + 1, y + 1) ? 2.2 : 4.4;
+      else if (vn(x - 1, y - 1)) k = 1.6;
       if (seppa(x, y)) k = !seppa(x - 1, y - 1) ? 5 : !seppa(x + 1, y + 1) ? 2 : 3.6; // 받침: 살짝 솟음
       const pt = petal(x, y);
       if (pt === 2) k = 1; // 꽃잎 사이 금(음각)
