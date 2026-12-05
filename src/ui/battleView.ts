@@ -29,7 +29,6 @@ import {
 } from '../engine/combat';
 import { evoText, fillEvoText } from '../data/evolution/uniques';
 import { statusMarkRow, statusMarkRows } from './bha/statusMarks';
-import { getGearSpecial } from '../data/gear';
 import { SCRIPT_SCENES } from '../data/help';
 import { riskText } from '../data/help/riskText';
 import { numLine, SECTION } from '../data/help/textFormat';
@@ -149,7 +148,7 @@ export interface BattleViewOptions {
 function gearActiveText(p: CombatParams): string {
   const g = p.activeGear;
   if (!g) return '발동 장비 없음';
-  const name = getGearSpecial(g.id)?.name ?? '장비';
+  const name = '장비';
   return g.effect === 'shield' ? `${name} — ${g.seconds}초 받는 피해 −${Math.round(g.reduction * 100)}%` : `${name} — 일반 공격 ${g.powerInAttacks}회분 피해`;
 }
 
@@ -732,6 +731,8 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   spawnPill.append(spawnIcon, spawnSealIcon, el('span', 'bha-v2role__name bha-v2role__name--block', '블록'), el('span', 'bha-v2role__name bha-v2role__name--seal', '봉인'), spawnBar, spawnMeta);
   const roles = el('div', 'bha-v2roles is-alone'); // 해방 카드가 캐릭터로 옮겨 가 버튼 줄은 오른쪽 끝 (C.216)
   roles.append(spawnPill, guardBtn.root, itemBtn.root, gearBtn.root);
+  // 발동 장비(방패 부적·폭발석)는 삭제 (GDD 9-1 v6.384) — 발동 효과가 없으면 [장비] 버튼을 숨긴다(엔진 activeGear 는 그대로, 언제나 null)
+  if (!p.activeGear) gearBtn.root.style.display = 'none';
 
   // 스킬창 (핸드오프 `.bha-skillpanel`, 아래 130px): 맨 윗줄 범례(+해방 중 표시) → 블록 바 8칸(왼쪽) → 해방 카드(오른쪽)
   const legendRow = el('div', 'bha-v2legendrow');

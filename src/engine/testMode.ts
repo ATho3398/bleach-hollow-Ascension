@@ -20,10 +20,10 @@ import { canWear, validModelLook } from '../data/skins';
 import { modelLookOptions, type ModelLookOption } from '../data/skins/lookOptions';
 import { PET_IDS } from '../data/pets';
 import { grantPet } from './pet';
-import { GEAR_ITEM_KINDS, GEAR_LEGENDS, isGearItemKind, GEAR_SPECIALS, getGearLegend, getGearSpecial, isGearGrade, isGearKind, type GearGrade, type GearKind } from '../data/gear';
+import { ARMOR_TYPES, GEAR_ITEM_KINDS, GEAR_LEGENDS, isGearItemKind, getGearLegend, isGearGrade, isGearKind, type GearGrade, type GearKind } from '../data/gear';
 import { CONSUMABLE_IDS } from '../inventory';
 import { buyWandererItem, storeConsumable, wearCosmetic } from '../shop';
-import { grantGear, rollGear, specialValue } from './gear';
+import { ACC_OPTIONS, grantGear, maxPlusOf, rollGear } from './gear';
 import { rollWandererStock, type WandererVisit } from './wanderer';
 import { CARE_ACTIONS, type CareAction } from './nest';
 import { eventTilesFor, isMutationId, MUTATIONS, TERRAIN_TILES } from '../data/tiles';
@@ -758,45 +758,46 @@ export function createTestItem(save: SaveData, c: TestItemChoice, nowMs: number 
   return n;
 }
 
-// ── 장비 전부 (GDD 112장 3): 종류(gear.json kinds) × 특수 효과(specials) — 상점(노말 종류별)·우라하라(레어~전설 무작위 종류) 장비도 이 조합 안에 든다 ──
+// ── 장비 전부 (GDD 112장 3 → 9-1 v6.384): 종류 × 옵션(방어구 5종·장신구 옵션) + 전설 이름 장비 — 상점(노말)·드롭(노말~영웅) 장비도 이 조합 안에 든다 ──
 
-/** 장비 품목 id: 종류만 = "weapon"(영웅이면 특수 효과 무작위, 전설이면 그 종류 이름 장비 무작위 — 무기는 이름 장비가 있는 종류로) · 특수 효과 지정 = "weapon:sp-shield"
- *  · 전설 이름 장비 = "legend:lg-ouken" (GDD 9-1 v6.268 — 등급은 늘 전설) */
+const optsOf = (kind: GearKind): readonly string[] => (kind === 'armor' ? ARMOR_TYPES : kind === 'accessory' ? ACC_OPTIONS : []);
+
+/** 장비 품목 id: 종류만 = "armor"(옵션 무작위) · 옵션 지정 = "armor:def" · "accessory:el:fire" · 전설 이름 장비 = "legend:lg-ouken" (등급은 늘 전설) */
 export function testGearIds(): string[] {
-  return [...GEAR_ITEM_KINDS, ...GEAR_LEGENDS.map((l) => `legend:${l.id}`), ...GEAR_ITEM_KINDS.flatMap((k) => GEAR_SPECIALS.map((sp) => `${k}:${sp.id}`))]; // 무기는 아이템이 아님 (C.583)
+  return [...GEAR_ITEM_KINDS, ...GEAR_LEGENDS.map((l) => `legend:${l.id}`), ...GEAR_ITEM_KINDS.flatMap((k) => optsOf(k).map((o) => `${k}:${o}`))];
 }
 
-export function parseTestGearId(id: string): { kind: GearKind; special: string | null; legend?: string } | null {
-  const [kind, special = null, ...rest] = id.split(':');
+export function parseTestGearId(id: string): { kind: GearKind; opt: string | null; legend?: string } | null {
+  const at = id.indexOf(':');
+  const kind = at < 0 ? id : id.slice(0, at);
+  const opt = at < 0 ? null : id.slice(at + 1);
   if (kind === 'legend') {
-    const lg = special !== null && rest.length === 0 ? getGearLegend(special) : undefined;
-    return lg ? { kind: lg.kind, special: null, legend: lg.id } : null;
+    const lg = opt !== null ? getGearLegend(opt) : undefined;
+    return lg ? { kind: lg.kind, opt: null, legend: lg.id } : null;
   }
-  if (rest.length || !isGearItemKind(kind) || (special !== null && !getGearSpecial(special))) return null;
-  return { kind, special };
+  if (!isGearItemKind(kind) || (opt !== null && !optsOf(kind).includes(opt))) return null;
+  return { kind, opt };
 }
 
-/** [전부 한 개씩 받기] 목록: 종류마다 하나 + 전설 이름 장비마다 하나 + 특수 효과마다 하나(종류는 차례로 돌려 붙인다) */
+/** [전부 한 개씩 받기] 목록: 종류 × 옵션 전부 + 전설 이름 장비마다 하나 */
 export function testGearAllIds(): string[] {
-  return [...GEAR_ITEM_KINDS, ...GEAR_LEGENDS.map((l) => `legend:${l.id}`), ...GEAR_SPECIALS.map((sp, i) => `${GEAR_ITEM_KINDS[i % GEAR_ITEM_KINDS.length]}:${sp.id}`)];
+  return [...GEAR_LEGENDS.map((l) => `legend:${l.id}`), ...GEAR_ITEM_KINDS.flatMap((k) => optsOf(k).map((o) => `${k}:${o}`))];
 }
 
-/** 특수 효과 줄은 영웅만(GDD 9-1 v6.268 — 전설 능력은 [미정]) — 특수 효과를 고르면 영웅으로 만든다. 전설 이름 장비를 고르면 늘 전설 */
+/** 전설은 이름 장비만(제작 — GDD 9-1 v6.384): 전설 이름 장비를 고르면 늘 전설, 이름 장비가 아닌데 전설을 고르면 영웅 */
 export function testGearGrade(id: string, grade: GearGrade | undefined): GearGrade {
   const g = grade && isGearGrade(grade) ? grade : 'normal';
   const p = parseTestGearId(id);
   if (p?.legend) return 'legendary';
-  return p?.special && g !== 'epic' ? 'epic' : g;
+  return g === 'legendary' ? 'epic' : g;
 }
 
-function makeTestGear(save: SaveData, g: { kind: GearKind; special: string | null; legend?: string }, c: Pick<TestItemChoice, 'id' | 'grade' | 'plus' | 'star'>, nowMs: number, rand: () => number): boolean {
+function makeTestGear(save: SaveData, g: { kind: GearKind; opt: string | null; legend?: string }, c: Pick<TestItemChoice, 'id' | 'grade' | 'plus' | 'star'>, nowMs: number, rand: () => number): boolean {
   const grade = testGearGrade(c.id, c.grade);
-  const roll = rollGear({ kind: g.kind, grade, star: c.star ?? recommendedDifficulty(save.evolution.tierIndex), ...(g.legend ? { legend: g.legend } : {}) }, rand);
-  const def = g.special ? getGearSpecial(g.special) : undefined;
-  if (def) roll.special = { id: def.id, value: specialValue(def.effect, grade) };
+  const roll = rollGear({ kind: g.kind, grade, star: c.star ?? recommendedDifficulty(save.evolution.tierIndex), ...(g.legend ? { legend: g.legend } : {}), ...(g.opt ? { opt: g.opt } : {}), epicAccessory: true }, rand);
   const it = grantGear(save.shared.gear, roll, nowMs);
   if (!it) return false;
-  it.plus = Math.max(0, Math.min(BALANCE.provisional.gear.maxPlus, Math.floor(c.plus ?? 0)));
+  it.plus = Math.max(0, Math.min(maxPlusOf(it.grade), Math.floor(c.plus ?? 0))); // 강화는 전설만
   return true;
 }
 

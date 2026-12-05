@@ -157,12 +157,6 @@
       "gearKind": "armor"
     },
     {
-      "id": "gear-shoes",
-      "kind": "gear",
-      "category": "equipment",
-      "gearKind": "shoes"
-    },
-    {
       "id": "gear-accessory",
       "kind": "gear",
       "category": "equipment",

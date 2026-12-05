@@ -3,7 +3,7 @@
 import { BALANCE } from './config/balance';
 import { GEAR_GRADE_NAMES, GEAR_SLOTS } from './data/gear';
 import type { FactionConfig } from './engine/faction';
-import { carryOfItems, findGear, type CarryItem, type GearCarry, type GearItem } from './engine/gear';
+import { carryOfItems, findGear, type CarrySource, type GearCarry, type GearItem } from './engine/gear';
 import type { WeaponRecord } from './engine/runLog';
 import { engraveSlotsAt, engraveValue, parseEngraveId, weaponCarryItems, weaponEnhanceCost, weaponPartStats, WEAPON_PARTS, type WeaponPart, type WeaponStatLine } from './engine/weapon';
 import type { SaveData } from './game';
@@ -17,14 +17,14 @@ function log(save: Pick<SaveData, 'runLog' | 'factionId'>, rec: Omit<WeaponRecor
 }
 
 /** 고유 무기 몫만 (능력치 줄·각인석) — 장비 화면 능력치 합계용 */
-export function weaponCarryOf(save: Pick<SaveData, 'shared' | 'weapon' | 'evolution' | 'factionId'>): CarryItem[] {
+export function weaponCarryOf(save: Pick<SaveData, 'shared' | 'weapon' | 'evolution' | 'factionId'>): CarrySource[] {
   return save.weapon && featureUnlocked(save, 'weapon') ? weaponCarryItems(save.weapon, save.evolution, save.factionId) : [];
 }
 
 /** 전투에 싣는 합계 = 낀 장비 + 고유 무기(능력치 줄·각인석 — 무기가 열린 뒤만, GDD 9-1 v6.298 4단계). 아무것도 없으면 null (gearCarry 자리를 대신한다) */
 export function loadoutCarry(save: Pick<SaveData, 'shared' | 'weapon' | 'evolution' | 'factionId'>): GearCarry | null {
   const g = save.shared.gear;
-  const items: CarryItem[] = GEAR_SLOTS.map((s) => g.equipped[s]).filter((u): u is string => u !== null)
+  const items: CarrySource[] = GEAR_SLOTS.map((s) => g.equipped[s]).filter((u): u is string => u !== null)
     .map((u) => findGear(g, u)).filter((i): i is GearItem => i !== undefined);
   items.push(...weaponCarryOf(save));
   return items.length > 0 ? carryOfItems(items) : null;

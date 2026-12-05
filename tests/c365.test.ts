@@ -114,7 +114,7 @@ describe('222장 6: 원정 전투 도중 다시 켜면 그 전투를 들어가�
   });
 
   it('세이브 형식 69 · 68 → 69 마이그레이션 = 빈 battleRestarts', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(112); // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
+    expect(SAVE_FORMAT_VERSION).toBe(113); // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
     const s = newSaveData('hollow', T0) as unknown as Record<string, unknown>;
     delete (s.runLog as Record<string, unknown>).battleRestarts;
     s.formatVersion = 68;

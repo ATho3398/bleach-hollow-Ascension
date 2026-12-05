@@ -3,9 +3,9 @@
 // 무기는 장비 아이템이 아니라 그 트랙 캐릭터에 붙은 고유 무기다(진화·환생에도 남음). 종족 무관 — 이름은 종족 설정 weaponName·refineStoneName, 수치는 balance.ts provisional.weapon.
 // 여기는 상태·비용·효과 계산만 — 세이브 기록·런 로그는 src/weapon.ts 가 한다.
 import { BALANCE } from '../config/balance';
-import { GEAR_GRADES, GEAR_SPECIALS, getGearSpecial, isActiveGearEffect, isGearGrade, type GearGrade, type GearSpecialDef } from '../data/gear';
+import { GEAR_GRADES, GEAR_SPECIALS, getGearSpecial, isGearGrade, type GearGrade, type GearSpecialDef } from '../data/gear';
 import { refStatOf } from './evolution/evolution';
-import type { CarryItem } from './gear';
+import type { CarrySource } from './gear';
 
 const W = BALANCE.provisional.weapon;
 
@@ -26,7 +26,7 @@ export function newWeaponState(): WeaponState {
 }
 
 /** 각인석 효과가 될 수 있는 특수 효과 = 옛 장비 특수 효과 중 발동 장비가 아닌 것 (계열 블록 피해·강적·보스 피해·치명 피해·시작 보호막) */
-export const ENGRAVE_SPECIALS: readonly GearSpecialDef[] = GEAR_SPECIALS.filter((s) => !isActiveGearEffect(s.effect) && W.engrave[s.effect] !== undefined);
+export const ENGRAVE_SPECIALS: readonly GearSpecialDef[] = GEAR_SPECIALS.filter((s) => W.engrave[s.effect] !== undefined);
 const ENGRAVE_PREFIX = 'eg:';
 /** 각인석 id = 'eg:<특수 효과 id>:<등급>' (등급 = 장비 등급 4단계) */
 export const engraveId = (specialId: string, grade: GearGrade): string => `${ENGRAVE_PREFIX}${specialId}:${grade}`;
@@ -121,8 +121,8 @@ export function weaponStats(w: Pick<WeaponState, 'parts'>, evo: EvoRef, factionI
 }
 
 /** 전투 합계에 넣을 무기 몫 (gear carryOfItems 에 장비와 같이 넘긴다): 능력치 줄 하나(손잡이 속도 + 코등이 장착 블록 몫 blockShare + 칼날 피해 배율 damage) + 박은 각인석마다 특수 효과 하나 */
-export function weaponCarryItems(w: WeaponState, evo: EvoRef, factionId: string): CarryItem[] {
-  const out: CarryItem[] = [];
+export function weaponCarryItems(w: WeaponState, evo: EvoRef, factionId: string): CarrySource[] {
+  const out: CarrySource[] = [];
   const { damage, blockShare, ...st } = weaponStats(w, evo, factionId);
   if (Object.values(st).some((v) => v) || damage || blockShare) out.push({ stats: { ...st }, plus: 0, special: null, ...(damage ? { damage } : {}), ...(blockShare ? { blockShare } : {}) });
   for (const id of w.engraves) {

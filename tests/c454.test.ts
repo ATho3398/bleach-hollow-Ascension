@@ -348,9 +348,9 @@ describe('원정: 호로화 = 리스크 게이지', () => {
 describe('세이브 형식 88', () => {
   it('87 → 88 은 구조 보정 없이 올라간다', () => {
     const s = newSaveData('hollow', 1000);
-    expect(SAVE_FORMAT_VERSION).toBe(112); // C.650 형식 112 (옛 111) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(113); // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     const old = JSON.parse(JSON.stringify(s));
     old.meta.format = 87;
-    expect(migrateSave(old)?.meta.format).toBe(112); // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(migrateSave(old)?.meta.format).toBe(113); // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
   });
 });

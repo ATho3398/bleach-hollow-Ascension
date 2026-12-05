@@ -865,7 +865,7 @@ export function startApp(host: HTMLElement): void {
   }
 
   /**
-   * 장비 해금 안내 = 따라 하기 (GDD 243장 3): ① 가방을 눌러 장비 탭 열기 ② 받은 낡은 방어구·신발을 하나씩 [착용](방어구·신발 칸이 차면 [다음] — 무기는 고유 무기, C.583) ③ 강화 설명.
+   * 장비 해금 안내 = 따라 하기 (GDD 243장 3): ① 가방을 눌러 장비 탭 열기 ② 받은 낡은 방어구를 [착용](방어구 칸이 차면 [다음] — 무기는 고유 무기, C.583) ③ 강화 설명.
    * 실제 조작 카드(TutorialAct) — 그동안 눌러도 되는 것은 가방·장비 카드·상세 창뿐. 낄 장비가 없는 종류는 기다리지 않는다(보관함이 가득이라 못 받은 옛 세이브)
    */
   function runGearGuide(faction: FactionConfig): boolean {
@@ -873,7 +873,7 @@ export function startApp(host: HTMLElement): void {
     const s = save;
     guideOpen = true;
     const scenes = GUIDES['unlock-gear'];
-    const worn = (): boolean => (['armor', 'shoes'] as const).every((k) => s.shared.gear.equipped[k] !== null || !s.shared.gear.items.some((it) => it.kind === k));
+    const worn = (): boolean => (['armor'] as const).every((k) => s.shared.gear.equipped[k] !== null || !s.shared.gear.items.some((it) => it.kind === k));
     const acts: Record<string, TutorialAct | undefined> = {
       open: { selector: '.bha-prop--chest', autoFinish: true, done: () => document.querySelector('.bha-equip-page') !== null },
       wear: { selector: '.bha-equip-page .bha-eqright .bha-itemcard, .bha-equip-page .bha-eqslot[data-slot], .bha-itemdialog, .bha-prop--chest', done: worn }, // 가방을 닫아 버려도 다시 열 수 있게 가방도

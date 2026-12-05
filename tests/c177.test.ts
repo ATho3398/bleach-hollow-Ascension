@@ -126,16 +126,12 @@ describe('105장 수정 3 [소모품] · 108장 3번 소모품 칸', () => {
 });
 
 describe('105장 수정 4 [장비] 발동', () => {
-  it('발동 장비 = 칸 순서 첫 장비 하나, 전투 파라미터로 실린다', () => {
-    const c = carryOfItems([
-      { stats: {}, plus: 0, special: { id: 'sp-elite', value: 0.1 } },
-      { stats: {}, plus: 0, special: { id: 'sp-active-shield', value: 0.4 } },
-      { stats: {}, plus: 0, special: { id: 'sp-active-burst', value: 5 } },
-    ]);
-    expect(c.active).toEqual({ id: 'sp-active-shield', effect: 'activeShield', value: 0.4 });
+  it('C.657 (GDD 9-1 v6.384): 발동 장비(방패 부적·폭발석) 삭제 — 장비가 전투 발동 효과를 싣지 않는다 (엔진 발동 판정은 그대로)', () => {
+    const c = carryOfItems([{ stats: {}, plus: 0, special: { id: 'sp-elite', value: 0.1 } }]);
+    expect('active' in c).toBe(false);
     const p: Partial<CombatParams> = {};
     applyGearToParams(p, c);
-    expect(p.activeGear).toEqual({ id: 'sp-active-shield', effect: 'shield', seconds: BALANCE.provisional.gear.activeShieldSeconds, reduction: 0.4 });
+    expect(p.activeGear).toBeUndefined();
   });
 
   it('쿨다운 20초, 전투 시작 때 절반. 방패 = 받는 피해 −40%, 폭발 = 피해', () => {
@@ -235,6 +231,6 @@ describe('107장 원정 체력 이어 가기', () => {
   });
 
   it('세이브 형식·문턱 50 (마이그레이션 없음)', () => {
-    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([112, 87]); // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188 // C.184
+    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([113, 87]); // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188 // C.184
   });
 });

@@ -24,9 +24,9 @@ describe('가방 탭 · 장비 카드 (GDD 9-1 ①·9-3 v6.297)', () => {
     expect(tabs).not.toBeNull();
     expect(chest).toContain("type ChestTab = 'weapon' | 'gear'");
   });
-  it('장비 탭에 무기 칸·무기 능력 창 없음 (왼쪽 세로 = 방어구·신발·펫)', () => {
+  it('장비 탭에 무기 칸·무기 능력 창 없음 (왼쪽 세로 = 방어구·소모품·펫 — C.657 3+3)', () => {
     expect(equip).not.toMatch(/openWeapon|bha-eqslot--weapon|weaponEnhanceCost/);
-    expect(equip).toContain("colL.append(...(['armor', 'shoes'] as GearSlot[]).map(slotBtn), petBtn");
+    expect(equip).toContain("colL.append(...(['armor'] as GearSlot[]).map(slotBtn), battleBtn, petBtn");
   });
   it('장비·펫 카드에는 이름만 (itemCard 에 detail 없음 — 효과는 상세 창)', () => {
     const cards = [...equip.matchAll(/itemCard\(\{[\s\S]*?\}\)/g)].map((m) => m[0]);
@@ -112,7 +112,7 @@ describe('형식 105 변환 (GDD 9-1 ④)', () => {
   });
 
   it('104 → 105: 트랙 무기 변환 · 넘친 각인석은 가방 · 이미 새 모양이면 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(112); // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(113); // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(typeof SAVE_MIGRATIONS[104]).toBe('function');
     const a = engraveId('sp-elite', 'rare');
     const b = engraveId('sp-shield', 'epic');
@@ -121,7 +121,7 @@ describe('형식 105 변환 (GDD 9-1 ④)', () => {
     s.weapon = { level: 8, engraves: [a, b, a, b] };
     s.shared.engraves = { [a]: 1 };
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.meta.format).toBe(112); // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(113); // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.weapon).toEqual({ parts: { handle: 0, guard: 0, blade: 8, engrave: W.slotLevels[2] }, engraves: [a, b, a] });
     expect(m.shared.engraves).toEqual({ [a]: 1, [b]: 1 });
     const again = m as unknown as SaveData;

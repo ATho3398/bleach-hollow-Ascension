@@ -69,8 +69,8 @@ import { newSortieSlots, sanitizeSortie, SORTIE_IDS } from './engine/sortie';
 import { defaultAutoAbsorbOptions, sanitizeAutoAbsorbOptions, type AutoAbsorbOptions } from './engine/absorb/auto';
 import { newWeaponState, sanitizeWeapon, isEngraveId, legacyWeapon, type WeaponState } from './engine/weapon';
 import { gainEngrave, gainRefine } from './weapon';
-import { convertOldLegendary, grantGear, newGearState, rollGear, rollGrade, sanitizeGear, sellGold, type GearState } from './engine/gear';
-import { GEAR_ITEM_KINDS, isGearGrade, isGearItemKind, STARTER_GEAR, type GearKind } from './data/gear';
+import { applyRoll, convertOldLegendary, grantGear, legendRoll, newGearState, rollGear, rollGrade, sanitizeGear, sellGold, type GearState } from './engine/gear';
+import { GEAR_ITEM_KINDS, getGearLegend, isGearGrade, isGearItemKind, isGearKind, STARTER_GEAR, type GearKind } from './data/gear';
 import { applyUnlocks, featureUnlocked, newUnlockState, sanitizeUnlocks, UNLOCK_GUIDES, type FeatureId, type UnlockProgress, type UnlockState } from './engine/unlocks';
 import { addPetLaps, carriedPet, carriedPet2, grantPet, newPetState, pickNewPet, petAllowed, petBonus, sanitizePets, type PetCarry, type PetState } from './engine/pet';
 import { placementLimitOf, sanitizeTilePresets, type TilePreset } from './tilePresets';
@@ -81,7 +81,8 @@ import { rollTileDraw, storeConsumable } from './shop';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 112; // C.650 (GDD 9-4 v6.377 펫 개편, 사용자 2026-12-05): 슬롯 공유 shared.pets — 펫마다 강화 owned.up(공격력·공격 속도·고유 수치·고유 속도)·공통 특성 칸 owned.slots(3) · 가진 공통 특성 traits·traitSeq · 펫 스킨 skin · 원정 펫 칸 up·traits·skin(선택) · 런 로그 pets 새 kind(upgrade·traitGet·traitEnhance·traitEquip·traitUnequip·skin)·전투 pet·itemUses(선택). 111 → 112 변환 SAVE_MIGRATIONS[111](친밀도·데리고 감 그대로, 강화 0·빈 칸·특성 없음·스킨 없음)
+export const SAVE_FORMAT_VERSION = 113; // C.657 (GDD 9-1 v6.384 장비 개편 1차, 사용자 2026-12-05 "신발도 없애 그냥 … 강화는 전설등급만"): 장비 칸 shoes 삭제 · 장비 기록 special 삭제·opt(방어구 5종/장신구 옵션)·extra(전설 랜덤 옵션) 추가. 112 → 113 변환 SAVE_MIGRATIONS[112](migrateGearRework — 신발 = 판매가 골드, 노말~영웅 강화 골드 환급·단계 0·줄 다시 굴림, 전설 유지·강화 유지·줄 다시 굴림, 옛 전설 신발 → 회피형 전설 방어구, 비염각의 장화 = 판매가 골드)
+// 이전: SAVE_FORMAT_VERSION = 112; // C.650 (GDD 9-4 v6.377 펫 개편, 사용자 2026-12-05): 슬롯 공유 shared.pets — 펫마다 강화 owned.up(공격력·공격 속도·고유 수치·고유 속도)·공통 특성 칸 owned.slots(3) · 가진 공통 특성 traits·traitSeq · 펫 스킨 skin · 원정 펫 칸 up·traits·skin(선택) · 런 로그 pets 새 kind(upgrade·traitGet·traitEnhance·traitEquip·traitUnequip·skin)·전투 pet·itemUses(선택). 111 → 112 변환 SAVE_MIGRATIONS[111](친밀도·데리고 감 그대로, 강화 0·빈 칸·특성 없음·스킨 없음)
 // 이전: SAVE_FORMAT_VERSION = 111; // C.648 (GDD 5-3 v6.375 다시 뽑기권 삭제, 사용자 2026-12-05 "다시뽑기권 아예 없애."): 슬롯 공유 shared.rerollTickets 삭제. 110 → 111 변환 SAVE_MIGRATIONS[110](남은 장수 × 120 골드 환급 — migrateRemovedReroll)
 // 이전: SAVE_FORMAT_VERSION = 110; // 코딩381 (GDD 8-6 4단계 특성 풀, 사용자 2026-12-05 "특성은 구현 시키자 게임에 이제"): 특성 보유 evolution.abilities.owned 의 4단계 특성 id 가 t4:<특성 id>(칸 풀 무작위)로 — 옛 4단계 특성(evo:·el4:·4단계 히든 uniq:)은 같은 칸 풀의 첫 일반 특성으로, 런 로그 진화 기록 poolTrait(뜬 특성 id·히든) — 109 → 110 변환 SAVE_MIGRATIONS[109](src/saveTrait4.ts).
 // 이전: SAVE_FORMAT_VERSION = 109; // C.618 (GDD 5-5 v6.333 우라하라 첫 마주침 안내·첫 품목 고정 반값, 사용자 2026-12-02): 슬롯 공유 shared.wanderer.met(한 번이라도 마주쳤나)·방문 visit.first(선택)·런 로그 우라하라 arrive first(선택)·안내 help.guides 'wanderer-intro'. 108 → 109 변환 SAVE_MIGRATIONS[108](옛 세이브 = 런 로그에 마주침이 있거나 지금 와 있으면 met = true → 안내·고정·반값 없음)
@@ -924,7 +925,7 @@ export function checkUnlocks(save: SaveData, nowMs: number = Date.now()): Featur
   return fresh;
 }
 
-/** 장비 해금 선물 (GDD 243장 3): 낡은 무기·낡은 방어구·낡은 신발 노멀 1개씩(★1, 종족 공통 이름 — data/gear starter). 해금 순간 한 번(checkUnlocks).
+/** 장비 해금 선물 (GDD 243장 3 → 9-1 v6.384 신발 삭제): 낡은 방어구 노멀 1개(★1, 종족 공통 이름 — data/gear starter). 해금 순간 한 번(checkUnlocks).
  *  착용은 장비 안내 카드에서 직접 끼워 본다. 보관함이 가득이면 그 장비는 주지 않는다 */
 function giftStarterGear(save: SaveData, nowMs: number): void {
   const rng = createRng((nowMs ^ 0x1b873593) >>> 0);
@@ -3038,7 +3039,97 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
     const sh = save.shared as unknown as Record<string, unknown>;
     if (isRec(sh)) sh.pets = sanitizePets(sh.pets);
   },
+  // 112 → 113 (C.657, GDD 9-1 v6.384 장비 개편 1차): 신발 삭제·노말~영웅 강화 삭제·줄 새 규칙
+  112: (save) => migrateGearRework(save),
 };
+
+/** 형식 112 → 113 (C.657, GDD 9-1 v6.384 장비 개편 1차 — 기획 초안 gear-plan-1205 '옛 세이브' 추천안, 마스터AV 지시):
+ *  보관함(shared.gear.items) — 신발(낡은 신발 포함) = 등급 판매가 + 쓴 강화 골드를 돌려주고 지움(옛 전설 신발 은밀기동 각반·향전의 발톱은 회피형 전설 방어구로 옮김 — 강화 유지,
+ *  비염각의 장화는 판매가 골드) · 노말~영웅 = 쓴 강화 골드 전액 환급 + 단계 0 + 줄을 새 규칙으로 다시 굴림(종류·등급·★·이름 그대로) · 전설 = 강화 유지 + 기본·랜덤 옵션 다시 굴림.
+ *  장신구는 일반·영웅·전설(레어 없음 — 사용자 2026-12-05): 옛 노말·레어 장신구 → 일반, 영웅 → 영웅 유지(줄 다시 굴림). 착용 칸 shoes 삭제. 원정 중간 저장(트랙마다 activeExpedition)의 아직 안 받은 드롭(gearFinds[].roll)도 새 규칙으로(신발 → 같은 등급 방어구).
+ *  난수 = uid(드롭은 순번) 바탕 고정 시드 — 같은 세이브는 같은 결과. 지운 신발은 런 로그 gear 'sell'(골드) 한 줄씩 */
+export function migrateGearRework(save: SaveData, nowMs: number = Date.now()): void {
+  const GX = BALANCE.provisional.gear;
+  const seedOf = (key: string): number => {
+    let h = 0x9e3779b9;
+    for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 0x01000193) >>> 0;
+    return h >>> 0;
+  };
+  const randOf = (key: string): (() => number) => {
+    const rng = createRng(seedOf(`gear113:${key}`));
+    return () => nextFloat(rng);
+  };
+  const enhanceRefund = (grade: string, plus: number): number => (GX.oldEnhanceCost[grade] ?? 0) * ((plus * (plus + 1)) / 2);
+  const starOf = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(1, Math.floor(v)) : 1);
+  /** 새 규칙으로 다시 굴린 값을 rec 에 덮어쓴다. 지울 것이면 false */
+  const reroll = (rec: Record<string, unknown>, key: string): boolean => {
+    const grade = isGearGrade(rec.grade) ? rec.grade : 'normal';
+    const star = starOf(rec.star);
+    const rand = randOf(key);
+    if (grade === 'legendary') {
+      const def = typeof rec.legend === 'string' ? getGearLegend(rec.legend) : undefined;
+      if (!def) return false;
+      applyRoll(rec, legendRoll(def, star, rand));
+      return true;
+    }
+    if (!isGearKind(rec.kind) || !isGearItemKind(rec.kind)) return false;
+    applyRoll(rec, rollGear({ kind: rec.kind, grade, star, epicAccessory: true }, rand)); // 장신구: 노말·레어 → 일반, 영웅 유지
+    return true;
+  };
+  const sh = save.shared as unknown;
+  if (isRec(sh) && isRec(sh.gear) && Array.isArray(sh.gear.items)) {
+    const keep: unknown[] = [];
+    let gold = 0;
+    for (const it of sh.gear.items) {
+      if (!isRec(it)) continue;
+      const uid = typeof it.uid === 'string' ? it.uid : 'g?';
+      const grade = isGearGrade(it.grade) ? it.grade : 'normal';
+      const plus = nonNegInt(it.plus);
+      if (it.kind === 'weapon') { keep.push(it); continue; } // 옛 무기 아이템은 형식 103 → 104 가 이미 정리 — sanitizeGear 가 버린다
+      if (grade !== 'legendary') {
+        // 노말~영웅 강화 삭제: 쓴 골드 전액 환급, 단계 0
+        gold += enhanceRefund(grade, plus);
+        it.plus = 0;
+      }
+      if (it.kind === 'shoes' && !(grade === 'legendary' && typeof it.legend === 'string' && getGearLegend(it.legend)?.kind === 'armor')) {
+        // 신발(전설 신발 중 비염각의 장화 포함) = 판매가 골드로 지움 (전설 신발의 강화 골드도 돌려줌)
+        const g = sellGold({ grade }) + (grade === 'legendary' ? enhanceRefund(grade, plus) : 0);
+        gold += g;
+        save.runLog.gear.push({ at: nowMs, factionId: save.factionId, kind: 'sell', uid, gearKind: 'shoes', grade, star: starOf(it.star), gold: sellGold({ grade }), plus, ...(typeof it.legend === 'string' ? { legend: it.legend } : {}) });
+        continue;
+      }
+      if (reroll(it, uid)) keep.push(it);
+      else gold += sellGold({ grade }); // 데이터에 없는 전설 등 — 판매가 골드
+    }
+    sh.gear.items = keep;
+    if (isRec(sh.gear.equipped)) {
+      const eq = sh.gear.equipped;
+      // 옛 신발 칸에 끼던 회피형 전설 방어구: 방어구 칸이 비어 있으면 그리로
+      const shoeUid = eq.shoes;
+      if (typeof shoeUid === 'string' && eq.armor == null && keep.some((x) => isRec(x) && x.uid === shoeUid)) eq.armor = shoeUid;
+      delete eq.shoes;
+    }
+    if (gold > 0) sh.tradeCoins = nonNegInt(sh.tradeCoins) + gold;
+  }
+  forEachTrack(save, (t) => {
+    const ae = (t as { activeExpedition?: unknown }).activeExpedition;
+    const exp = isRec(ae) && isRec(ae.exp) ? ae.exp : isRec(ae) ? ae : null;
+    if (!exp || !Array.isArray(exp.gearFinds)) return;
+    exp.gearFinds = exp.gearFinds.filter((f, i) => {
+      if (!isRec(f) || !isRec(f.roll)) return false;
+      const r = f.roll;
+      if (r.kind === 'shoes') {
+        const lg = r.grade === 'legendary' && typeof r.legend === 'string' ? getGearLegend(r.legend) : undefined;
+        if (!lg) {
+          r.kind = 'armor';
+          if (r.grade === 'legendary') r.grade = 'epic';
+          delete r.legend;
+        }
+      }
+      return reroll(r, `find:${i}`);
+    });
+  });
+}
 
 /** 형식 110 → 111 (C.648, 사용자 2026-12-05 "다시뽑기권 아예 없애." — 환급 = 마스터 결정 '상점가 120 × 개수 골드'): shared.rerollTickets 를 골드(tradeCoins)로 바꾸고 지운다.
  *  원정 중간 저장의 흡수 후보 rerolled 표시는 남아도 읽지 않는다(엔진 필드 삭제). 런 로그 흡수 기록 rerolled 는 옛 기록 그대로 */

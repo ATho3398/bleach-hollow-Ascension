@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 221; // C.655 (GDD 7-2·8-7 v6.382 능력치 환산, 사용자 2026-12-05 "공속 고정이거나, 블록 써야 공격하는 애들 … 걔네 전용 계산식 만들어놔" — provisional): statConvert.blockSpeedShare 0.4 신설(일반 공격 없는 몸 = 효과 공속 이득 r → 블록 간격 ÷ (1 + 0.4 × (r − 1)), 블록 1.0초 끝). 적 수치 그대로
+export const BALANCE_VERSION = 222; // C.657 (GDD 9-1·9-2 v6.384 장비 개편 1차, 사용자 2026-12-05): provisional.gear lineFrac·kinds·critLine·special·activeShieldSeconds 삭제 → armorLines(방어구 5종 × 노말·레어·영웅)·accLines(장신구 옵션 1줄)·legendBase·legendRandom·dodgeCap 0.1 신설(장착 블록 몫은 C.653 의 equippedBlockShareBonus·basicShareFloor 를 같이 씀), enhanceCost 전설만(oldEnhanceCost = 옛 환급용), dropGrades 전설 칸 → 영웅, refLoadout 새 구성, specialDungeon gear kinds ['armor'], wanderer w-gear-legend 삭제
+// 이전: BALANCE_VERSION = 221; // C.655 (GDD 7-2·8-7 v6.382 능력치 환산, 사용자 2026-12-05 "공속 고정이거나, 블록 써야 공격하는 애들 … 걔네 전용 계산식 만들어놔" — provisional): statConvert.blockSpeedShare 0.4 신설(일반 공격 없는 몸 = 효과 공속 이득 r → 블록 간격 ÷ (1 + 0.4 × (r − 1)), 블록 1.0초 끝). 적 수치 그대로
 // 이전: BALANCE_VERSION = 220; // C.653 (GDD 7-6·9-1 v6.380 코등이 = 장착 블록 등장 확률, 사용자 2026-12-05 "장착한 블록 확률 증가 … 칼 강화 코등이도 효과 이거로 바꾸고" — provisional): weapon.critPerLevel 0.003 삭제 → blockSharePerLevel 0.01 · blockPool.basicShareFloor 0.05(기본 몫 하한) 신설
 // 이전: BALANCE_VERSION = 219; // C.651 (GDD 5절 v6.378 소모품 보유 상한 삭제, 사용자 2026-12-05): provisional.inventory.consumableCap 9 삭제 — 소모품(약·정화제·각성제·전투 소모품·출정품·상인 소모품) 구매·획득·드롭이 상한 없이 쌓인다. 다른 수치 그대로
 // 이전: BALANCE_VERSION = 218; // C.650 (GDD 9-4 v6.377 펫 개편, 사용자 2026-12-05 — 전부 provisional): pets.attack 3초·0.2 → 2초·0.4·minSeconds 1 · pets.upgrade(공격력·공격 속도·고유 수치·고유 속도, 골드) · pets.unique(펫 9종 고유 특성, 옛 effects 대체) · pets.common(공통 특성 3칸·+10·골드)
@@ -658,7 +659,7 @@ export const BALANCE = {
         material: [3, 5, 8, 12] as readonly number[],
         goldPerStar: 30,
         gold: { goldPerStar: 150 },
-        gear: { kinds: ['armor', 'shoes'] as readonly ('armor' | 'shoes')[], grades: 'elite' }, // C.583 (GDD 9-1 v6.269): 무기는 아이템이 아님 — 옛 ['weapon', 'armor', 'shoes']
+        gear: { kinds: ['armor'] as readonly 'armor'[], grades: 'elite' }, // C.657 (GDD 9-1 v6.384 신발 삭제) — 옛 ['armor', 'shoes'] · C.583 무기는 아이템이 아님
         accessory: { grades: 'elite' },
         gearMat: { count: [2, 3, 5, 7] as readonly number[], materials: [2, 3, 5, 7] as readonly number[] }, // C.583 (GDD 9-1 v6.269): count = 제련석 n개 · C.589 (GDD 6-16 v6.289 사용자 "제련석이랑 다른 장비 재화주면 되지"): materials = 재료 22종 중 무작위 n개(C.564 옛 개수 그대로, provisional)
       },
@@ -1348,7 +1349,7 @@ export const BALANCE = {
     /** 튜토리얼 원정 뒤 회복 안내 (GDD 123장 5 수정 v5.280, C.199, provisional): 빈사로 복귀 → 구급상자 → (체력 포션 단계·potionTo 는 C.223 삭제, GDD 144장 4) → 온천에서 spaTo 까지(그만큼 온천 시간을 바로 흘림, 배부름 줄어듦) → 먹이 food 1개 = 배부름·체력 가득 */
     tutorialRecover: { spaTo: 1, food: 'tutorial' as const, rewardEach: 3, cureReward: { 'med-cure': 3, 'med-iv': 3, 'med-energy': 3, 'heal-patch': 3, 'battle-potion': 2, 'heal-salve': 1 } as Record<string, number> }, // GDD v6.005: 시작 가방 물건 전부(소모품·싸구려 간식) = 빈사 치료 뒤 // GDD 241-B 5: 안내 먹이 = 전용 '첫 끼니'(배부름 가득), 먹인 뒤 보상 = 일반 먹이 6종 각 rewardEach 개 (GDD 245장 2: 1 → 3 — 새 게임 시작 일반 먹이 지급을 이리로 옮김). 온천 spaTo = 체력 가득까지(245장 7 — 옛 0.8)
     /** 해금 흐름 (GDD 241-0 사용자 수정 v5.570, C.399, provisional): 진화마다 하나씩 열린다. tierIndex = 어느 트랙이든 그 단계에 닿은 적이 있으면(0 = 1단계), ascended = 해방 클리어(아란칼화/만해 구상화), rebirths = 환생 수. 한 번 열리면 영구(슬롯 공유).
-     *  tiles = 지형 타일(2단계 — 옛 '첫 진화' 그대로) · gear = 장비(무기·방어구·신발)·장비 상점 · battleItem = 전투 소모품 칸(2단계 — C.518 사용자 2026-11-22 "전투소모품은 2단겨 ㄱㄱ", 옛 3단계)
+     *  tiles = 지형 타일(2단계 — 옛 '첫 진화' 그대로) · gear = 장비(방어구 — 신발 삭제 C.657)·장비 상점 · battleItem = 전투 소모품 칸(2단계 — C.518 사용자 2026-11-22 "전투소모품은 2단겨 ㄱㄱ", 옛 3단계)
      *  · instinct = 본능 수련·rankBattle = 번호 쟁탈전(4단계 — 이번 생에 할 수 있나는 liberation.minTierIndex·rank.unlockTierIndex 가 따로 본다, 같은 값으로 맞춘다) · accessory = 장신구 3칸(해방 클리어) · pet = 펫·sortie = 출정품 칸(첫 환생) */
     unlocks: {
       tiles: { tierIndex: 1 }, gear: { tierIndex: 2 }, battleItem: { tierIndex: 1 }, instinct: { tierIndex: 3 }, rankBattle: { tierIndex: 3 }, accessory: { ascended: true }, pet: { rebirths: 1 }, sortie: { rebirths: 1 },
@@ -1772,7 +1773,6 @@ export const BALANCE = {
         'w-hp-potion': { price: 320, amount: 1 },
         'w-gear-rare': { price: 300, amount: 1 },
         'w-gear-epic': { price: 700, amount: 1 },
-        'w-gear-legend': { price: 1500, amount: 1 },
         // 각인석 (C.583, GDD 9-1 v6.269 — provisional): 품목 등급 = 각인석 등급, 효과 무작위 1개 → 가방(무기 각인 칸에 박는다)
         'w-engrave-rare': { price: 400, amount: 1 },
         'w-engrave-epic': { price: 900, amount: 1 },
@@ -1864,37 +1864,48 @@ export const BALANCE = {
         } as Record<'elem' | 'stat' | 'heal' | 'taken' | 'revive', { base: number; step: number }>,
       },
     },
-    /** 장비 (GDD 91장 v5.187 확정, C.150 provisional — 이름·수치 모두 가칭, 마스터 위임으로 코드가 정함). 칸 5개(무기·방어구·신발·장신구 1·2).
-     *  능력치 한 줄 값 = round(★ 기준 능력치(refStatOf(★−1)) × lineFrac[등급] × kinds[종류].weight) — 얻은 원정 ★ 가 높을수록 세다. 치명 줄은 critLine[등급](확률 절대값).
-     *  무기 = 힘·지능 중 1줄 · 방어구 = 체력·방어 2줄 · 신발 = 속도 1줄 · 장신구 = pool 에서 1~2줄 무작위(서로 다름). 영웅·전설은 특수 효과 1줄(special[효과][0 영웅, 1 전설]).
-     *  강화 +1~+maxPlus(골드, 실패 없음): 능력치 줄 × (1 + plusStep × 단계), 정수 능력치는 단계마다 최소 +1 — 특수 효과는 그대로. 비용 = enhanceCost[등급] × (지금 단계 + 1).
-     *  드롭: 이긴 전투마다 dropChance(일반·강적·보스) → 등급 dropGrades(%). 기본 상점 = 노말 shopPrice(★ = 지금 단계 권장). 보관 상한 cap — 넘치면 sellGold 로 바로 판다.
-     *  balance:check 기준 봇은 장비 없음(가드 그대로). 참고 줄 '그 단계 평균 장비' = refLoadout(등급·강화, 5칸, 무기 힘·장신구 정신력+치명) */
+    /** 장비 (GDD 9-1 v6.384 장비 개편 1차, C.657 provisional). 칸 = 방어구·장신구 1·2·3 (무기 = 고유 무기 provisional.weapon, 신발 삭제).
+     *  드롭: 이긴 전투마다 dropChance(일반·강적·보스) → 등급 dropGrades(%) — 전설 없음. 기본 상점 = 노말 shopPrice(★ = 지금 단계 권장). 보관 상한 cap — 넘치면 sellGold.
+     *  balance:check 기준 봇은 장비 없음(가드 그대로). 참고 줄 '그 단계 평균 장비' = refLoadout */
     gear: {
-      lineFrac: { normal: 0.06, rare: 0.09, epic: 0.12, legendary: 0.16 } as Record<string, number>,
-      kinds: {
-        weapon: { weight: 1, pool: ['atk', 'int'], lines: [1, 1] },
-        armor: { weight: 0.8, pool: ['hp', 'def'], lines: [2, 2] },
-        shoes: { weight: 0.8, pool: ['aspd', 'bspd'], lines: [1, 1] }, // C.446: 공격속도·블록속도
-        accessory: { weight: 0.6, pool: ['crit', 'spr', 'hp', 'atk', 'int', 'def'], lines: [1, 2] },
-      } as Record<string, { weight: number; pool: string[]; lines: [number, number] }>,
-      critLine: { normal: 0.01, rare: 0.015, epic: 0.02, legendary: 0.03 } as Record<string, number>,
-      special: { family: [0.1, 0.15], elite: [0.08, 0.12], critDamage: [0.15, 0.25], shield: [0.03, 0.05], activeShield: [0.4, 0.5], activeBurst: [5, 7] } as Record<string, [number, number]>,
-      /** 발동 효과 (GDD 105장 수정 4, C.177): 방패 부적 = 이 시간(초) 동안 받는 피해 −special 값 · 영압 폭발석 = 기본 공격 special 값 회분 피해 */
-      activeShieldSeconds: 3,
+      // C.657 장비 개편 1차 (GDD 9-1 v6.384, 사용자 2026-12-05 — 수치 전부 provisional, 기획 초안 gear-plan-1205 v2.2 2·3·4장):
+      //  줄 값 = 기준값 R × 비율(반올림, 최소 1). R = 지금은 ★ 기준 능력치(refStatOf(★ − 1)) — 레벨 디자인 단계표(R) 미반영. 회피·치명·속성 피해·블록 확률은 확률(0~1) 그대로.
+      //  노말~영웅 방어구 5종(armorLines[등급][종류]: 물방 def · 마방 spr · 양방 both · 최대 체력 hp · 회피 dodge) — 레어부터 체력 줄, 영웅 = 레어 × 1.3.
+      armorLines: {
+        normal: { def: { def: 0.12 }, spr: { spr: 0.12 }, both: { def: 0.05, spr: 0.05 }, hp: { hp: 0.12 }, dodge: { dodge: 0.02 } },
+        rare: { def: { def: 0.17, hp: 0.06 }, spr: { spr: 0.17, hp: 0.06 }, both: { def: 0.07, spr: 0.07, hp: 0.06 }, hp: { hp: 0.23 }, dodge: { dodge: 0.03, hp: 0.06 } },
+        epic: { def: { def: 0.22, hp: 0.08 }, spr: { spr: 0.22, hp: 0.08 }, both: { def: 0.09, spr: 0.09, hp: 0.08 }, hp: { hp: 0.3 }, dodge: { dodge: 0.04, hp: 0.08 } },
+      } as Record<string, Record<string, Record<string, number>>>,
+      //  장신구 = 일반·영웅·전설 (레어 없음 — 사용자 2026-12-05 "아니, 일반, 영웅, 전설로 가자. 일반은 진짜 일반, 영웅은 우라하라 상점이나 특수한 방식으로만, 전설은 제작만 가능하게").
+      //  옵션 1줄(accLines[옵션][일반·영웅] — 기획 초안 3-1 의 노말·영웅 값 그대로, 레어 칸만 뺌): stat = 능력치 하나(체력·힘·지능·방어·정신력, R × 비율) · allStat = 다섯 능력치 각각 · elem = 그 속성 피해 +비율 ·
+      //  allElem = 모든 속성 피해 · block = 장착한 블록 등장 확률 +%p(무기 코등이와 같은 칸 equippedBlockShareBonus — 하한 blockPool.basicShareFloor) · crit = 치명 확률. 옵션은 고르게 무작위(능력치 5 + 올스탯 + 속성 8 + 올속성 + 블록 + 치명)
+      accLines: {
+        stat: [0.08, 0.14], allStat: [0.025, 0.045], elem: [0.05, 0.09], allElem: [0.02, 0.04], block: [0.02, 0.04], crit: [0.015, 0.03],
+      } as Record<string, readonly number[]>,
+      //  전설 기본 옵션(legendBase): 방어구 = 체력·방어·정신력 비율 + 회피형(armorDodge) 회피 · 장신구 = 능력치 1줄 stat · 올스탯(영왕의 신체)은 각 allStat(마스터 임시 — stat 의 1/3).
+      //  전설 랜덤 옵션 1줄(legendRandom): 방어구 풀 = 체력·방어·정신력 R × stat · 회피 dodge · 받는 피해 −taken / 장신구 풀 = accLines 영웅 값. 전설 특화 옵션 = 미구현
+      legendBase: { armor: { hp: 0.15, def: 0.1, spr: 0.1 } as Record<string, number>, armorDodge: 0.03, stat: 0.18, allStat: 0.06 },
+      legendRandom: { stat: 0.06, dodge: 0.02, taken: 0.03 },
+      /** 장비 회피 합 상한 (+10%p — 초월자 기본 회피 10% 보다 크지 않게) */
+      dodgeCap: 0.1,
+      /** 강화 = 전설만 (GDD 9-1 v6.384 "강화는 전설등급만") — 지금은 골드(재료 강화는 2차 대장장이 때). 단계마다 모든 옵션 × (1 + plusStep × 단계) */
       maxPlus: 5,
       plusStep: 0.1,
-      enhanceCost: { normal: 30, rare: 60, epic: 120, legendary: 240 } as Record<string, number>,
+      enhanceCost: { legendary: 240 } as Record<string, number>,
+      /** 옛 세이브 노말~영웅 강화 환급 (형식 112 → 113): 쓴 골드 = 이 값 × (1 + … + 단계) — 옛 enhanceCost 그대로 */
+      oldEnhanceCost: { normal: 30, rare: 60, epic: 120, legendary: 240 } as Record<string, number>,
       dropChance: { normal: 0.03, elite: 0.25, boss: 0.6 },
+      // 전설 = 제작으로만 (GDD 9-1 v6.384 "전설등급은 무조건 제작밖에 안되고") — 옛 전설 칸은 영웅으로 (elite 11+2 → 13 · boss 27+8 → 35)
       dropGrades: {
         normal: { normal: 80, rare: 17, epic: 3, legendary: 0 },
-        elite: { normal: 55, rare: 32, epic: 11, legendary: 2 },
-        boss: { normal: 25, rare: 40, epic: 27, legendary: 8 },
+        elite: { normal: 55, rare: 32, epic: 13, legendary: 0 },
+        boss: { normal: 25, rare: 40, epic: 35, legendary: 0 },
       } as Record<string, Record<string, number>>,
       shopPrice: 120,
       sellGold: { normal: 15, rare: 40, epic: 100, legendary: 250 } as Record<string, number>,
       cap: 40,
-      refLoadout: { grade: 'rare', plus: 2 },
+      /** balance:check '그 단계 평균 장비' 참고 줄 (C.657): 레어 양방 방어구 + 일반 장신구 정신력·치명·방어 (강화 없음 — 장신구는 드롭·상점에서 일반만) */
+      refLoadout: { grade: 'rare', accGrade: 'normal', armor: 'both', acc: ['spr', 'crit', 'def'] as readonly string[] },
     },
     /** 고유 무기 (C.583, GDD 9-1 v6.269 사용자 2026-11-30 "무기는 각 고유 무기 들고있는거고 … 붕옥처럼 무기만 따로 강화" — 수치 전부 provisional):
      *  무기 칸 = 아이템이 아니라 그 트랙 캐릭터의 고유 무기. 강화 단계 0~maxLevel(실패 없음), 비용 = 골드 goldPer × 다음 단계 + 제련석 stonesPer × 다음 단계.

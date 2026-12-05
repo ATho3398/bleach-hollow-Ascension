@@ -18,7 +18,6 @@
     { "id": "w-hp-potion", "name": "치료제", "grade": "epic", "kind": "hpPotion", "category": "consumable" },
     { "id": "w-gear-rare", "name": "떠돌이 장비", "grade": "rare", "kind": "gear", "category": "equipment" },
     { "id": "w-gear-epic", "name": "떠돌이 장비", "grade": "epic", "kind": "gear", "category": "equipment" },
-    { "id": "w-gear-legend", "name": "떠돌이 장비", "grade": "legendary", "kind": "gear", "category": "equipment" },
     { "id": "w-engrave-rare", "name": "떠돌이 각인석", "grade": "rare", "kind": "engrave", "category": "equipment" },
     { "id": "w-engrave-epic", "name": "떠돌이 각인석", "grade": "epic", "kind": "engrave", "category": "equipment" },
     { "id": "w-engrave-legend", "name": "떠돌이 각인석", "grade": "legendary", "kind": "engrave", "category": "equipment" },

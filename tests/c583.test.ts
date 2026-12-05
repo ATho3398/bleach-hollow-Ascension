@@ -29,12 +29,12 @@ const seq = (vals: number[]) => {
 
 describe('무기 = 아이템이 아님 (GDD 9-1 v6.269)', () => {
   it('아이템 종류·칸에서 무기가 빠진다 · 낡은 무기·상점 무기 줄 없음 · 굴림에 무기가 안 나온다', () => {
-    expect([...GEAR_ITEM_KINDS]).toEqual(['armor', 'shoes', 'accessory']);
+    expect([...GEAR_ITEM_KINDS]).toEqual(['armor', 'accessory']); // C.657 신발 삭제
     expect(GEAR_ITEM_SLOTS).not.toContain('weapon');
-    expect(STARTER_GEAR.map((s) => s.kind)).toEqual(['armor', 'shoes']);
+    expect(STARTER_GEAR.map((s) => s.kind)).toEqual(['armor']); // C.657 신발 삭제
     expect(getGoldItem('gear-weapon')).toBeUndefined();
     const s = newSaveData('hollow', 0);
-    expect(goldRows(s, H).filter((r) => getGoldItem(r.id)?.kind === 'gear').map((r) => r.id)).toEqual(['gear-armor', 'gear-shoes', 'gear-accessory']);
+    expect(goldRows(s, H).filter((r) => getGoldItem(r.id)?.kind === 'gear').map((r) => r.id)).toEqual(['gear-armor', 'gear-accessory']); // C.657 신발 삭제
     for (let i = 0; i < 60; i++) for (const grade of ['normal', 'rare', 'epic', 'legendary'] as const) expect(rollGear({ grade, star: 2 }, seq([i / 60, 0.4, 0.7])).kind).not.toBe('weapon');
     expect(BALANCE.provisional.specialDungeon.daily.gear.kinds).not.toContain('weapon');
   });
@@ -69,7 +69,7 @@ describe('무기 강화·능력치', () => {
     expect(engraveSlotsAt(W.maxLevel)).toBe(W.slotLevels.length);
   });
 
-  it('칼날 = 내 피해 damagePerLevel × 단계 (C.649 GDD 9-1 v6.376 — 옛 힘/지능 줄 대체, 진화체 타입 무관)', () => {
+  it('칼날 = 내 피해 damagePerLevel × 단계 (C.657 GDD 9-1 v6.384 — 옛 힘/지능 줄 대체, 진화체 타입 무관)', () => {
     const blade = (n: number) => ({ parts: { handle: 0, guard: 0, blade: n, engrave: 0 } });
     expect(weaponStats(blade(5), { tierIndex: 3, formId: 't4:fire:physical' }, 'hollow')).toEqual({ damage: Math.round(W.damagePerLevel * 5 * 10000) / 10000 });
     expect(weaponStats(blade(5), { tierIndex: 3, formId: 't4:fire:special' }, 'hollow')).toEqual({ damage: Math.round(W.damagePerLevel * 5 * 10000) / 10000 });
@@ -178,7 +178,7 @@ describe('제련석 얻는 곳 · 특수던전', () => {
 });
 
 describe('밸런스 참고 줄 · 세이브', () => {
-  it('그 단계 평균 장비 = 무기 몫(네 부위 +refLevel): 칼날 피해 · 손잡이 속도 · 코등이 치명 (C.649 GDD 9-1 v6.376), 4단계 전 = 0', () => {
+  it('그 단계 평균 장비 = 무기 몫(네 부위 +refLevel): 칼날 피해 · 손잡이 속도 · 코등이 치명 (C.657 GDD 9-1 v6.384), 4단계 전 = 0', () => {
     for (const t of [0, 1, 2]) expect(referenceLoadout(t).damage ?? 0).toBe(0); // C.595: 4단계 전 = 무기 몫 0 (GDD 9-1 v6.298)
     for (const t of [3, 4]) {
       expect(referenceLoadout(t).damage).toBeCloseTo(W.damagePerLevel * W.refLevel);
@@ -210,7 +210,7 @@ describe('밸런스 참고 줄 · 세이브', () => {
     expect(m.meta.format).toBe(SAVE_FORMAT_VERSION); // 103 → 104 → 105 (C.595)
     expect(m.shared.gear.items.map((i) => i.uid)).toEqual(['g2']);
     expect(m.shared.gear.equipped).toMatchObject({ weapon: null, armor: 'g2' });
-    expect(m.shared.tradeCoins).toBe(10 + sellGold({ grade: 'epic' }) + sellGold({ grade: 'normal' }));
+    expect(m.shared.tradeCoins).toBe(10 + sellGold({ grade: 'epic' }) + sellGold({ grade: 'normal' }) + BALANCE.provisional.gear.oldEnhanceCost.rare! * 1); // C.657 형식 113: 레어 +1 강화 골드 환급
     expect(m.weapon).toEqual(newWeaponState());
     expect(m.shared.refineStones).toBe(0);
     expect(m.runLog.weapon).toEqual([]);

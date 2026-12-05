@@ -21,7 +21,7 @@ import { gearFull, grantGear, rollGear, type GearRoll } from './engine/gear';
 import { rollEngrave } from './engine/weapon';
 import { engraveName, gainEngrave } from './weapon';
 import { recommendedDifficulty } from './engine/difficulty';
-import { GEAR_GRADE_NAMES, GEAR_LEGENDS, getGearLegend, type GearGrade } from './data/gear';
+import { GEAR_GRADE_NAMES, getGearLegend, type GearGrade } from './data/gear';
 import type { SaveData } from './game';
 import { gainHogyokuMaterial, materialHave } from './engine/hogyokuMaterials';
 import { HOGYOKU_MATERIAL_NAMES, HOGYOKU_TRACK_NAMES } from './data/hogyoku';
@@ -188,7 +188,7 @@ export const riskDownText = (riskName: string, n: number): string => `${riskName
 export const conditionUpText = (n: number): string => `컨디션을 ${n} 올린다`;
 
 function goldName(item: GoldItemDef, faction: FactionConfig): string {
-  if (item.kind === 'gear') return `${GEAR_GRADE_NAMES.normal} ${gearKindLabel(item, faction)}`;
+  if (item.kind === 'gear') return `${item.gearKind === 'accessory' ? '일반' : GEAR_GRADE_NAMES.normal} ${gearKindLabel(item, faction)}`; // 장신구 = 일반·영웅·전설 (C.657)
   return item.kind === 'food' ? faction.foodNames[item.food!] : item.name!;
 }
 
@@ -464,9 +464,7 @@ export function wandererEffect(itemId: string, kitFaction: FactionConfig): strin
     case 'hogyokuMat': return `붕옥 재료 ${HOGYOKU_MATERIAL_NAMES[w.material!]} +${n} (${HOGYOKU_TRACK_NAMES[w.material!]} 강화에 쓴다)`;
     case 'engrave': return `각인석 1개 (${GEAR_GRADE_NAMES[w.grade as GearGrade]} · 효과 무작위 — 계열 블록 피해·강적·보스 피해·치명 피해·시작 보호막) → 장비 [${faction.weaponName}] 각인 칸에 박아 쓴다`;
     case 'evBook': return `노력치 책 ${n}권 (능력치 무작위 — 한 권 = 그 능력치 노력치 +${BALANCE.provisional.evItems.bookEv}, ${faction.evBookNames.hp} 등) → 가방 기타`;
-    case 'gear': return w.grade === 'legendary'
-      ? `전설 장비 1개 (이름 있는 장비 ${GEAR_LEGENDS.length}종 중 무작위 — 방어구·신발·장신구 · 능력 준비 중 · ★ = 지금 단계 권장) → 가방 장비 탭` // GDD 9-1 v6.268
-      : `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 장비 1개 (종류·능력치 무작위${w.grade === 'epic' ? ' · 특수 효과 1줄' : ''} · ★ = 지금 단계 권장) → 가방 장비 탭`;
+    case 'gear': return w.grade === 'epic' ? `영웅 장비 1개 (방어구·장신구 — 영웅 장신구는 여기서만 · 옵션 무작위 · ★ = 지금 단계 권장) → 가방 장비 탭` : `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 방어구 또는 일반 장신구 1개 (옵션 무작위 · ★ = 지금 단계 권장) → 가방 장비 탭`; // 전설은 제작으로만 (GDD 9-1 v6.384)
   }
 }
 
@@ -542,7 +540,7 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
       detail = `${HOGYOKU_MATERIAL_NAMES[w.material!]} 보유 ${materialHave(save, w.material!)}`;
       break;
     case 'gear':
-      detail = giveGear(save, faction, rollGear({ grade: w.grade as GearGrade, star: gearStarOf(save) }, rand), 'wanderer', nowMs);
+      detail = giveGear(save, faction, rollGear({ grade: w.grade as GearGrade, star: gearStarOf(save), epicAccessory: true }, rand), 'wanderer', nowMs); // 영웅 장신구는 우라하라에서만 (사용자 2026-12-05)
       break;
     case 'evBook': {
       // 무작위 책 n권 (GDD 8-1 v6.266 '우라하라 상점(비쌈)', C.582): 가방 기타 + 런 로그 evItems 'gain'
@@ -577,7 +575,7 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
 // ── 장비 (GDD 91장 2번, C.150): 기본 상점 '장비' 탭 = 노말 종류별 1개씩, 우라하라 = 레어·영웅·전설 (품목 등급 = 장비 등급) ──
 
 /** 종류별 주 능력치 안내 (GDD 91장 4번) */
-const GEAR_STAT_HINT: Record<string, string> = { armor: '체력·방어 2줄', shoes: '속도 1줄', accessory: '치명·정신력 등 1~2줄' };
+const GEAR_STAT_HINT: Record<string, string> = { armor: '물방·마방·양방·체력·회피 중 하나', accessory: '능력치·속성 피해·치명·블록 등 옵션 1줄' }; // GDD 9-1 v6.384
 
 /** 상점 장비 종류 이름 (종족 설정 gearSlotNames: 그 종류의 첫 칸 이름) */
 function gearKindLabel(item: GoldItemDef, faction: FactionConfig): string {
@@ -600,7 +598,7 @@ function giveGear(save: SaveData, faction: FactionConfig, roll: GearRoll, source
   save.runLog.gear.push({ at: nowMs, factionId: save.factionId, kind: 'get', uid: it.uid, gearKind: it.kind, grade: it.grade, star: it.star, source, ...(it.legend ? { legend: it.legend } : {}) });
   const slot = it.kind === 'accessory' ? 'acc1' : it.kind;
   const lg = it.legend ? getGearLegend(it.legend) : undefined;
-  return `${lg ? `전설 ${lg.name}` : `${GEAR_GRADE_NAMES[it.grade]} ${faction.gearSlotNames[slot]}`} → 가방 장비 탭`;
+  return `${lg ? `전설 ${lg.name}` : `${it.kind === 'accessory' && it.grade === 'normal' ? '일반' : GEAR_GRADE_NAMES[it.grade]} ${faction.gearSlotNames[slot]}`} → 가방 장비 탭`;
 }
 
 // ── 특성 상점 (GDD 150장 3·4, C.227): 탈착 특성 — 골드로 한 번 사면 계속 보유(중복 구매 없음), 빈 특성 칸에 끼우고 방에서 뺀다(원정 중 잠금) ──

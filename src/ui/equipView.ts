@@ -1,6 +1,6 @@
 // 가방 '장비' 탭 (GDD 108장 C.179 장비 화면 → 109장 4번 C.180 가방 첫 탭으로 옮김).
-// 왼쪽 = 캐릭터 외형 + 착용 칸 60×66(왼쪽 세로 방어구·신발·펫 — 무기는 가방 '무기' 탭, GDD 9-1 v6.297 / 오른쪽 세로 장신구 1·2·3·소모품 칸) + 이름·단계 (리디자인 v2 S14 — 능력치 줄은 상세 창으로, 241-D 2·3 장신구 3·펫 칸),
-// 오른쪽 = 탭(전체·무기·방어구·신발·장신구·펫 — 좁히지 않고 가로 드래그) + 바둑판 4열, 아래 고정 줄(보관 개수·[정렬]·[자동 착용]·[일괄 판매]).
+// 왼쪽 = 캐릭터 외형 + 착용 칸 60×66 — 3 + 3 (GDD 9-1 v6.384, 사용자 2026-12-05 "소모품 위치 방어구 밑으로 옮겨서 장비칸에서 3 3으로"): 왼쪽 세로 방어구·소모품·펫(펫 2) / 오른쪽 세로 장신구 1·2·3 (무기는 가방 '무기' 탭, 신발 삭제) + 이름·단계 (리디자인 v2 S14 — 능력치 줄은 상세 창으로, 241-D 2·3 장신구 3·펫 칸),
+// 오른쪽 = 탭(전체·방어구·장신구·펫 — 좁히지 않고 가로 드래그) + 바둑판 4열, 아래 고정 줄(보관 개수·[정렬]·[자동 착용]·[일괄 판매]).
 // 조작: ▲▼ = 차례로 고르기, 좌우 키 = 왼쪽 칸 ↔ 오른쪽 바둑판(탭 위에서는 탭 바꾸기), ✓ = 상세 창(착용·해제·강화·판매), 뒤로 = 가방 닫기 → 방. 끌어다 칸에 놓기(C.149 슬롯 화면과 같은 enableDrag).
 // 종족 무관 — 칸·화면 이름은 종족 설정 gearSlotNames·gearScreen, 판정·기록은 inventory.ts·engine/gear.ts.
 import { BALANCE } from '../config/balance';
@@ -11,11 +11,11 @@ import { roomOf, type FactionConfig } from '../engine/faction';
 import { combatEvolutionOf, currentStats, formDisplayName } from '../engine/evolution';
 import { weaponCarryOf } from '../weapon';
 import { statConvertNote } from '../home';
-import { carryOfItems, enhanceCost, equippedSlotOf, findGear, gearScore, gearStatsOf, sellGold, type GearItem } from '../engine/gear';
+import { carryOfItems, enhanceCost, equippedSlotOf, findGear, gearLinesOf, gearScore, gearStatsOf, isIntStat, maxPlusOf, sellGold, type GearItem, type GearStat } from '../engine/gear';
 import { artSkinOf, noEvolutionLabel, petSlotsOf, statBonusOf, type SaveData, artTierIndexOf } from '../game';
 import { evoExtraPetPower } from '../data/evolution/uniques';
 import {
-  autoEquipGear, bulkSellGear, bulkSellTargets, consumableName, enhanceGearItem, equipGearItem, gearKindName, gearName, gearSlotName, gearSpecialText, gearStatText,
+  autoEquipGear, bulkSellGear, bulkSellTargets, consumableName, enhanceGearItem, equipGearItem, gearGradeName, gearKindName, gearLineLabel, gearLinesText, gearName, gearSlotName, gearStatText,
   choosePet, choosePet2, petSlotOf, inventoryOf, ownedBattleItems, petAffinityText, petEffectText, petName, sellGearEntry, setBattleItem, sortedGear, unequipGearItem,
 } from '../inventory';
 import { affinityOf } from '../engine/pet';
@@ -96,12 +96,13 @@ export function compareLines(it: GearItem, cur: GearItem | undefined, faction: P
   const a = gearStatsOf(it);
   const b = cur ? gearStatsOf(cur) : {};
   const out: string[] = [];
-  for (const k of [...STAT_IDS, 'crit'] as const) {
+  const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])] as GearStat[];
+  for (const k of keys) {
     const d = (a[k] ?? 0) - (b[k] ?? 0);
     if (Math.abs(d) < 1e-9) continue;
-    const name = k === 'crit' ? '치명' : statName(k, faction.id);
-    const v = k === 'crit' ? `${Math.round(Math.abs(d) * 1000) / 10}%` : String(Math.abs(Math.round(d)));
-    out.push(`${name} ${d > 0 ? '▲' : '▼'}${v}`);
+    // 줄 이름은 상세 문구와 같게 ('불 피해 +7%' → '불 피해 ▲7%')
+    const label = gearLineLabel(k, Math.abs(isIntStat(k) ? Math.round(d) : Math.round(d * 10000) / 10000), faction.id);
+    out.push(label.replace(/ [+−](?=[\d.]+%?p?$)/, ` ${d > 0 ? '▲' : '▼'}`));
   }
   return out;
 }
@@ -115,13 +116,19 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
   const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null;
   const cost = enhanceCost(it);
   const GX = BALANCE.provisional.gear;
+  const canPlus = maxPlusOf(it.grade) > 0; // 강화 = 전설만 (GDD 9-1 v6.384)
   const lines = [
-    `${GEAR_GRADE_NAMES[it.grade]} · ★${it.star} · 강화 +${it.plus}/${GX.maxPlus}${slot ? ` · ${gearSlotName(slot, faction)}에 착용 중` : ''}`,
-    `능력치: ${gearStatText(it, faction)}`,
+    `${gearGradeName(it)} · ★${it.star}${canPlus ? ` · 강화 +${it.plus}/${GX.maxPlus}` : ''}${slot ? ` · ${gearSlotName(slot, faction)}에 착용 중` : ''}`,
     ...((gearStatsOf(it).aspd ?? 0) > 0 && statConvertNote(save) ? [statConvertNote(save)!] : []), // 능력치 환산 (C.655)
-    ...(it.special ? [`특수: ${gearSpecialText(it, faction)}`] : []),
-    ...(it.legend ? ['능력: 능력 준비 중'] : []), // GDD 9-1 v6.268: 전설(이름 장비) 능력은 [미정]
-    cost === null ? '최대 강화' : `강화 +${it.plus + 1}: ${gearStatText(it, faction, it.plus + 1)} (실패 없음, 능력치 +${Math.round(GX.plusStep * 100)}%p)`,
+    ...(it.legend
+      ? [
+          // 전설 = 기본 옵션 + 전설 특화 옵션(미구현 — 사용자 2026-12-05 "전설템 옵션은 내가 짤테니까 일단 미구현") + 랜덤 옵션 1줄
+          `기본 옵션: ${gearLinesText(gearLinesOf(it.stats, it.plus), faction)}`,
+          '전설 옵션: 준비 중',
+          ...(it.extra ? [`랜덤 옵션: ${gearLinesText(gearLinesOf(it.extra, it.plus), faction)}`] : []),
+        ]
+      : [`능력치: ${gearStatText(it, faction)}`]),
+    ...(!canPlus ? [] : cost === null ? ['최대 강화'] : [`강화 +${it.plus + 1}: ${gearStatText(it, faction, it.plus + 1)} (실패 없음, 모든 옵션 +${Math.round(GX.plusStep * 100)}%p)`]),
   ];
   if (!slot) {
     for (const s of slotsForKind(it.kind)) {
@@ -148,7 +155,7 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
       });
     }
   }
-  actions.push({
+  if (canPlus) actions.push({
     key: 'enhance', label: () => (cost === null ? '최대 강화' : `강화 +${it.plus + 1} · 골드 ${cost}`), variant: 'primary', disabled: cost === null || save.shared.tradeCoins < cost,
     note: cost === null ? '더 강화할 수 없다' : save.shared.tradeCoins < cost ? `골드 ${cost - save.shared.tradeCoins} 모자람` : undefined,
     onClick: () => {
@@ -355,10 +362,10 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     return b;
   })() : null;
   const colL = h('div', 'bha-eqcol');
-  // 무기 칸 없음 — 무기는 가방 '무기' 탭 (GDD 9-1 v6.297, C.595): 왼쪽 세로 = 방어구·신발·펫(펫 2)
-  colL.append(...(['armor', 'shoes'] as GearSlot[]).map(slotBtn), petBtn, ...(pet2Btn ? [pet2Btn] : []));
+  // 3 + 3 (GDD 9-1 v6.384): 왼쪽 세로 = 방어구·소모품·펫(펫 2) / 오른쪽 세로 = 장신구 1·2·3 — 무기 칸 없음(가방 '무기' 탭), 신발 삭제
+  colL.append(...(['armor'] as GearSlot[]).map(slotBtn), battleBtn, petBtn, ...(pet2Btn ? [pet2Btn] : []));
   const colR = h('div', 'bha-eqcol');
-  colR.append(...(['acc1', 'acc2', 'acc3'] as GearSlot[]).map(slotBtn), battleBtn);
+  colR.append(...(['acc1', 'acc2', 'acc3'] as GearSlot[]).map(slotBtn));
   const figure = h('div', 'bha-eqfigure');
   const art = roomCharArt(roomOf(faction), faction.id, artTierIndexOf(save), artSkinOf(save));
   if (art.src) {
@@ -536,7 +543,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
       return;
     }
     const slots = [...doll.querySelectorAll<HTMLElement>('.bha-eqslot')];
-    const nL = colL.querySelectorAll('.bha-eqslot').length; // 왼쪽 세로줄 칸 수 (방어구·신발·펫(·펫 2))
+    const nL = colL.querySelectorAll('.bha-eqslot').length; // 왼쪽 세로줄 칸 수 (방어구·소모품·펫(·펫 2))
     const cards = [...grid.querySelectorAll<HTMLElement>('.bha-itemcard')];
     if (slots.includes(cur)) {
       // 왼쪽 세로줄 → 오른쪽 세로줄 → 바둑판

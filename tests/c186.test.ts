@@ -1,7 +1,8 @@
 // C.186 (GDD 112장): 테스트 모드 불러오기 — 우라하라·돌봄 요청·대기 보상·원정 이벤트 타일·바퀴 변이, 장비 종류 × 특수 효과 전부·우라하라 물건
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
-import { GEAR_ITEM_KINDS, GEAR_KINDS, GEAR_LEGENDS, GEAR_SPECIALS } from '../src/data/gear';
+import { ARMOR_TYPES, GEAR_ITEM_KINDS, GEAR_KINDS, GEAR_LEGENDS } from '../src/data/gear';
+import { ACC_OPTIONS } from '../src/engine/gear';
 import { WANDERER_ITEMS } from '../src/data/shop';
 import { idleClaimable } from '../src/game';
 import { createExpedition } from '../src/engine/expedition';
@@ -16,39 +17,37 @@ const fid = FACTIONS[0]!.id;
 let seed = 1;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
-describe('112장 3 장비 전부', () => {
-  it('품목 = 종류 + 종류 × 특수 효과 전부, 전부 한 개씩 = 종류마다·특수 효과마다 한 번', () => {
-    expect(testGearIds().length).toBe(GEAR_ITEM_KINDS.length * (1 + GEAR_SPECIALS.length) + GEAR_LEGENDS.length); // C.578 전설 이름 장비 · C.583 무기는 아이템이 아님
+describe('112장 3 장비 전부 (C.657 GDD 9-1 v6.384: 종류 × 옵션)', () => {
+  it('품목 = 종류 + 종류 × 옵션(방어구 5종·장신구 옵션) + 전설 이름 장비, 전부 한 개씩 = 옵션마다·이름 장비마다 한 번', () => {
+    expect(testGearIds().length).toBe(GEAR_ITEM_KINDS.length + ARMOR_TYPES.length + ACC_OPTIONS.length + GEAR_LEGENDS.length);
     expect(testItemIds('gear')).toEqual(testGearIds());
     for (const id of testGearIds()) expect(parseTestGearId(id)).not.toBeNull();
     expect(parseTestGearId('nope')).toBeNull();
-    expect(parseTestGearId('weapon:nope')).toBeNull();
-    const all = testGearAllIds().map((id) => parseTestGearId(id)!);
-    expect(new Set(all.map((g) => g.kind))).toEqual(new Set(GEAR_ITEM_KINDS)); // C.583: 무기는 아이템이 아님
+    expect(parseTestGearId('armor:nope')).toBeNull();
+    expect(parseTestGearId('accessory:el:fire')).toEqual({ kind: 'accessory', opt: 'el:fire' });
     expect(parseTestGearId('weapon')).toBeNull();
-    expect(new Set(all.filter((g) => g.special).map((g) => g.special))).toEqual(new Set(GEAR_SPECIALS.map((s) => s.id)));
+    const all = testGearAllIds().map((id) => parseTestGearId(id)!);
+    expect(new Set(all.map((g) => g.kind))).toEqual(new Set(GEAR_ITEM_KINDS));
+    expect(all.filter((g) => g.opt).length).toBe(ARMOR_TYPES.length + ACC_OPTIONS.length);
   });
-  it('특수 효과 지정 장비는 그 효과가 붙고, 노말·레어를 고르면 영웅으로', () => {
+  it('옵션 지정 장비는 그 옵션으로, 이름 장비가 아닌데 전설을 고르면 영웅 · 강화는 전설만', () => {
     const s = newTestSave(fid);
-    s.shared.gear = { ...s.shared.gear, items: [], equipped: { weapon: null, armor: null, shoes: null, acc1: null, acc2: null, acc3: null } };
-    expect(testGearGrade('armor:sp-shield', 'normal')).toBe('epic');
-    expect(testGearGrade('armor:sp-shield', 'legendary')).toBe('epic'); // C.578: 특수 효과는 영웅만
+    s.shared.gear = { ...s.shared.gear, items: [], equipped: { weapon: null, armor: null, acc1: null, acc2: null, acc3: null } };
+    expect(testGearGrade('armor:def', 'legendary')).toBe('epic');
     expect(testGearGrade('armor', 'rare')).toBe('rare');
-    expect(createTestItem(s, { kind: 'gear', id: 'armor:sp-shield', count: 1, grade: 'rare', plus: 2 }, 1, rnd)).toBe(1);
+    expect(testGearGrade('legend:lg-ouken', 'normal')).toBe('legendary');
+    expect(createTestItem(s, { kind: 'gear', id: 'armor:dodge', count: 1, grade: 'rare', plus: 2 }, 1, rnd)).toBe(1);
     const it = s.shared.gear.items.at(-1)!;
-    expect(it.kind).toBe('armor');
-    expect(it.grade).toBe('epic');
-    expect(it.special?.id).toBe('sp-shield');
-    expect(it.plus).toBe(2);
+    expect([it.kind, it.grade, it.opt, it.plus]).toEqual(['armor', 'rare', 'dodge', 0]);
+    expect(createTestItem(s, { kind: 'gear', id: 'legend:lg-ouken', count: 1, grade: 'normal', plus: 2 }, 1, rnd)).toBe(1);
+    expect(s.shared.gear.items.at(-1)!).toMatchObject({ grade: 'legendary', legend: 'lg-ouken', plus: 2 });
   });
-  it('[전부 한 개씩 받기]: 보관함이 비었으면 목록 수만큼, 차면 멈춘다', () => {
+  it('[전부 한 개씩 받기]: 보관함 상한까지, 전설 이름 장비 먼저', () => {
     const s = newTestSave(fid);
-    s.shared.gear = { ...s.shared.gear, items: [], equipped: { weapon: null, armor: null, shoes: null, acc1: null, acc2: null, acc3: null } };
-    const n = createTestGearAll(s, { grade: 'legendary', plus: 0 }, 1, rnd);
+    s.shared.gear = { ...s.shared.gear, items: [], equipped: { weapon: null, armor: null, acc1: null, acc2: null, acc3: null } };
+    const n = createTestGearAll(s, { grade: 'epic', plus: 0 }, 1, rnd);
     expect(n).toBe(Math.min(testGearAllIds().length, BALANCE.provisional.gear.cap));
-    const rest = s.shared.gear.items.slice(GEAR_ITEM_KINDS.length);
-    expect(rest.slice(0, GEAR_LEGENDS.length).map((g) => g.legend)).toEqual(GEAR_LEGENDS.map((l) => l.id));
-    expect(rest.slice(GEAR_LEGENDS.length).map((g) => g.special!.id).sort()).toEqual(GEAR_SPECIALS.map((x) => x.id).sort());
+    expect(s.shared.gear.items.slice(0, GEAR_LEGENDS.length).map((g) => g.legend)).toEqual(GEAR_LEGENDS.map((l) => l.id));
   });
 });
 
@@ -59,8 +58,8 @@ describe('112장 3 우라하라 물건', () => {
     s.shared.gear.items = [];
     const gold = s.shared.tradeCoins;
     const log = s.runLog.wanderer.length;
-    expect(createTestItem(s, { kind: 'wanderer', id: 'w-gear-legend', count: 1 }, 1, rnd)).toBe(1);
-    expect(s.shared.gear.items.at(-1)!.grade).toBe('legendary');
+    expect(createTestItem(s, { kind: 'wanderer', id: 'w-gear-epic', count: 1 }, 1, rnd)).toBe(1); // C.657: 우라하라 전설 장비 삭제(전설 = 제작으로만)
+    expect(s.shared.gear.items.at(-1)!.grade).toBe('epic');
     expect(s.shared.tradeCoins).toBe(gold);
     expect(s.runLog.wanderer.length).toBe(log);
     expect(s.shared.wanderer.visit).toBeNull();

@@ -165,7 +165,7 @@
           "@.bha-prop--chest"
         ],
         "title": "장비가 열렸다",
-        "body": "{tier3}이(가) 되어 낡은 방어구·신발을 하나씩 받았다.\n{room.props.chest}을(를) 눌러 [{gearTitle}] 탭을 열어 보자."
+        "body": "{tier3}이(가) 되어 낡은 방어구를 받았다.\n{room.props.chest}을(를) 눌러 [{gearTitle}] 탭을 열어 보자."
       },
       {
         "id": "wear",
@@ -174,7 +174,7 @@
           "@.bha-itemdialog [data-act^=\"equip-\"]"
         ],
         "title": "착용",
-        "body": "장비를 눌러 [착용] — 낡은 방어구·낡은 신발을 하나씩 끼워 보자.\n장비는 모험에서 떨어지고, {market.name}의 장비 상점에서도 산다."
+        "body": "장비를 눌러 [착용] — 낡은 방어구를 끼워 보자.\n장비는 모험에서 떨어지고, {market.name}의 장비 상점에서도 산다."
       },
       {
         "id": "enhance",
@@ -244,7 +244,7 @@
         "id": "wear",
         "targets": [],
         "title": "착용",
-        "body": "장신구는 칸 3개에 하나씩 착용한다.\n무기·방어구·신발과 함께 능력치를 올려 준다."
+        "body": "장신구는 칸 3개에 하나씩 착용한다.\n방어구와 함께 능력치를 올려 준다."
       }
     ],
     "unlock-pet": [

@@ -101,7 +101,7 @@ describe('236장 4·5: 팔기 · 런 로그', () => {
   });
   it('소모품 상점에서 장비 팔기 — 장비가 목록에서 빠지고 판매가만큼 골드', () => {
     const s = fresh();
-    const it = grantGear(s.shared.gear, rollGear({ grade: 'rare', star: 1 }, () => 0.5), T)!;
+    const it = grantGear(s.shared.gear, rollGear({ kind: 'armor', grade: 'rare', star: 1 }, () => 0.5), T)!;
     const r = sellEntry(s, H, `gear:${it.uid}`, 1, 'consumable', T);
     expect(r).toMatchObject({ ok: true, gold: sellGold(it) });
     expect(s.shared.gear.items.some((g) => g.uid === it.uid)).toBe(false);
@@ -126,7 +126,7 @@ describe('236장 4·5: 팔기 · 런 로그', () => {
 
 describe('세이브 형식 71', () => {
   it('70 → 71: 두 트랙 런 로그에 빈 sales', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(112); // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
+    expect(SAVE_FORMAT_VERSION).toBe(113); // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
     const s = newSaveData('hollow', T) as unknown as Record<string, any>;
     delete s.runLog.sales;
     s.meta.format = 70;
@@ -135,7 +135,7 @@ describe('세이브 형식 71', () => {
     delete s.runLog.sales;
     s.meta.format = 70;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.meta.format).toBe(112); // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(113); // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.runLog.sales).toEqual([]);
   });
 });

@@ -13,7 +13,7 @@ useLegacyMigrations();
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const H = getFaction('hollow');
-const roll = (o: Partial<GearRoll> & Pick<GearRoll, 'kind' | 'grade'>): GearRoll => ({ star: 1, stats: {}, special: null, ...o });
+const roll = (o: Partial<GearRoll> & Pick<GearRoll, 'kind' | 'grade'>): GearRoll => ({ star: 1, stats: {}, ...o });
 function give(s: SaveData, o: Partial<GearRoll> & Pick<GearRoll, 'kind' | 'grade'>, at = 1) {
   return grantGear(s.shared.gear, roll(o), at)!;
 }
@@ -37,15 +37,16 @@ describe('자동 착용 (108장 4번): 빈 칸과 더 센 것만', () => {
   });
   it('원정 중에는 0', () => {
     const s = newSaveData('hollow', 0);
-    give(s, { kind: 'shoes', grade: 'normal', stats: { aspd: 2 } });
+    give(s, { kind: 'armor', grade: 'normal', stats: { hp: 2 } });
     s.activeExpedition = {} as SaveData['activeExpedition'];
     expect(autoEquipGear(s)).toBe(0);
   });
-  it('점수: 종류가 달라도 같은 눈금(노말 ★1 줄 몇 배), 강화·특수 효과가 더한다', () => {
-    const r = rollGear({ kind: 'armor', grade: 'epic', star: 3 }, () => 0.3);
+  it('점수: 종류가 달라도 같은 눈금(노말 ★1 줄 몇 배), 전설 강화·랜덤 옵션이 더한다 (C.657)', () => {
+    const r = rollGear({ kind: 'armor', grade: 'legendary', star: 3, legend: 'lg-ouken' }, () => 0.3);
     const base = gearScore({ ...r, plus: 0 });
     expect(gearScore({ ...r, plus: 3 })).toBeGreaterThan(base);
-    expect(gearScore({ ...r, plus: 0, special: null })).toBeCloseTo(base - 1);
+    expect(gearScore({ ...r, extra: undefined, plus: 0 })).toBeLessThan(base);
+    expect(gearScore({ ...rollGear({ kind: 'armor', grade: 'epic', star: 3, opt: 'def' }, () => 0), plus: 0 })).toBeGreaterThan(gearScore({ ...rollGear({ kind: 'armor', grade: 'normal', star: 3, opt: 'def' }, () => 0), plus: 0 }));
   });
 });
 
@@ -54,7 +55,7 @@ describe('일괄 판매 (108장 4번): 노말 · 안 낀 것', () => {
     const s = newSaveData('hollow', 0);
     const n1 = give(s, { kind: 'weapon', grade: 'normal', stats: { atk: 1 } });
     const n2 = give(s, { kind: 'armor', grade: 'normal', stats: { hp: 1 } });
-    give(s, { kind: 'shoes', grade: 'rare', stats: { aspd: 1 } });
+    give(s, { kind: 'accessory', grade: 'rare', stats: { spr: 1 } });
     equipGearItem(s, n1.uid, 'weapon');
     expect(bulkSellTargets(s).map((i) => i.uid)).toEqual([n2.uid]);
     const gold0 = s.shared.tradeCoins;
@@ -69,13 +70,13 @@ describe('일괄 판매 (108장 4번): 노말 · 안 낀 것', () => {
 describe('정렬·비교·미리 보기 (108장 2·4번)', () => {
   it('정렬 3가지, 낀 것은 늘 앞', () => {
     const s = newSaveData('hollow', 0);
-    const a = give(s, { kind: 'shoes', grade: 'normal', stats: { aspd: 1 } }, 1);
+    const a = give(s, { kind: 'accessory', grade: 'normal', stats: { spr: 1 } }, 1);
     const b = give(s, { kind: 'weapon', grade: 'legendary', stats: { atk: 1 } }, 2);
     const c = give(s, { kind: 'armor', grade: 'rare', stats: { hp: 1 } }, 3);
     c.plus = 4;
     const worn = (u: string) => u === a.uid;
     expect(sortGear(s.shared.gear.items, 'grade', worn).map((i) => i.uid)).toEqual([a.uid, b.uid, c.uid]);
-    expect(sortGear(s.shared.gear.items, 'kind', () => false).map((i) => i.kind)).toEqual(['weapon', 'armor', 'shoes']);
+    expect(sortGear(s.shared.gear.items, 'kind', () => false).map((i) => i.kind)).toEqual(['weapon', 'armor', 'accessory']);
     expect(sortGear(s.shared.gear.items, 'plus', () => false)[0]!.uid).toBe(c.uid);
   });
   it('비교 ▲▼ 줄 · 끼울 칸 · 능력치 줄 미리 보기', () => {
@@ -98,7 +99,7 @@ describe('정렬·비교·미리 보기 (108장 2·4번)', () => {
 
 describe('소모품 칸 세이브 (108장 3·6번)', () => {
   it('형식·문턱 48, 새 세이브 battleItem = null, 전투용이 아닌 품목은 못 넣고 깨진 값은 버린다', () => {
-    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([112, 87]); // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188 // C.184 // C.181
+    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([113, 87]); // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188 // C.184 // C.181
     const s = newSaveData('hollow', 0);
     expect(s.shared.battleItem).toBeNull();
     expect(setBattleItem(s, 'calm')).toBe(false); // 정화제 = 둥지용

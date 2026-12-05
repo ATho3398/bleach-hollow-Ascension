@@ -7,7 +7,8 @@ import { ENEMY_PATTERN_KINDS } from '../src/data/schema';
 import { createCombat, elapsedSeconds, playCombatBot, playCombatHuman, liberationStartGaugeOf, type CombatParams, type CombatState } from '../src/engine/combat';
 import { enemyPool } from '../src/engine/enemyPool';
 import { branchMapOf, createExpedition, enemyScale, lapRewardMult, mutationMods, playExpedition, summarize, type ExpeditionState } from '../src/engine/expedition';
-import { applyGearToParams, carryOfItems, gearLineValue, referenceLoadout, specialValue, type GearCarry } from '../src/engine/gear';
+import { accLines, applyGearToParams, carryOfItems, gearRef, legendBaseLines, referenceLoadout, type GearCarry } from '../src/engine/gear';
+import { getGearLegend } from '../src/data/gear';
 import { engraveId, weaponCarryItems } from '../src/engine/weapon';
 import { addEnhance, buildCombatParams, canAbsorb, gainTrait, isBasicBlockTrait, newBuild } from '../src/engine/absorb';
 import { FORM_TABLE, formName, formsOfTier, PHYS_ABILITY_EFFECTS, PHYS_ELEMENT_IDS } from '../src/data/evolution';
@@ -1372,7 +1373,7 @@ if (want('difficulty')) {
   }
   // ── 장비 참고 줄 (GDD 91장 7번, C.150): 기준 봇은 장비 없음(위 가드 그대로) — 같은 몸·같은 시드에 '그 단계 평균 장비'(5칸 레어 +2, ★ = 권장)를 끼우면 얼마나 쉬워지나. 가드 아님 ──
   const RL = BALANCE.provisional.gear.refLoadout;
-  console.log(`  참고 — 그 단계 평균 장비 (5칸 ${RL.grade} +${RL.plus}, ★ = 권장, 기준 봇과 같은 몸·시드):`);
+  console.log(`  참고 — 그 단계 평균 장비 (${RL.grade} 방어구 ${RL.armor} + 장신구 ${RL.acc.join('·')} + 무기 부위 +${BALANCE.provisional.weapon.refLevel}, ★ = 권장, 기준 봇과 같은 몸·시드):`);
   for (let tier = 0; tier < MAX_DIFFICULTY; tier++) {
     const bodies = tier === 0 ? freshBodies : guardBodies(tier);
     const rec = recommendedDifficulty(tier);
@@ -1380,7 +1381,7 @@ if (want('difficulty')) {
     if (!base || bodies.length === 0) continue;
     const load = referenceLoadout(tier);
     const g = measure(bodies, rec, tier, 0, load);
-    const st = Object.entries(load.stats).map(([k, v]) => `${k}+${v}`).join(' ');
+    const st = [...Object.entries(load.stats).map(([k, v]) => `${k}+${v}`), ...(load.elem && Object.keys(load.elem).length ? ['속성'] : []), ...(load.dodge ? [`회피+${(load.dodge * 100).toFixed(0)}%`] : []), ...(load.blockShare ? [`블록+${(load.blockShare * 100).toFixed(0)}%p`] : [])].join(' ');
     console.log(`    ${tier + 1}단계 ★${rec} 장비 [${st} 치명+${(load.crit * 100).toFixed(1)}%] 일반 ${(g.nWin * 100).toFixed(0).padStart(3)}% ${g.nSecs.toFixed(1).padStart(5)}초 (없음 ${base.nSecs.toFixed(1)}초) · 강적 ${(g.eWin * 100).toFixed(0).padStart(3)}% ${g.eSecs.toFixed(1).padStart(5)}초 (없음 ${(base.eWin * 100).toFixed(0)}% ${base.eSecs.toFixed(1)}초) · 원정 패배 ${(g.defeat * 100).toFixed(0)}% (없음 ${(base.defeat * 100).toFixed(0)}%)`);
   }
 
@@ -1959,15 +1960,14 @@ if (want('leanings')) {
     play(`토벌전 ${r.id} 끝 보스 ${r.boss.name['*'] ?? r.boss.id}`, RL.kind, star, () => scaleEnemy(applyBossWall(applyFoeLeaning(base, RL), r.boss.id), { hp: k.hp, attack: k.attack }), r.boss.id, 93000 + r.index * 7919);
   }
   // 지금 스펙으로는 못 잡는 보스 (GDD 6-16 v6.268, C.576 — 목표 승률 0%): 4단계 몸마다 '최고 스펙' — 노력치 3200 을 여러 배분으로(가장 잘 이긴 배분),
-  // 전설 ★4 +5 장비 5칸 + 고유 무기 최대 강화·전설 각인(강적) 3칸(방어구 체력·방어+보호막 · 신발 공속+치명 피해 · 장신구 3 치명·힘+계열), 해방 게이지 가득으로 시작. 계승분은 3200 안이라 따로 없다
+  // 전설 ★4 +5 장비 4칸 + 고유 무기 최대 강화·전설 각인(강적) 3칸(방어구 왕건 기본 + 랜덤 체력 · 장신구 3 = 사신대행증 기본 힘 + 랜덤 치명 — C.657 GDD 9-1 v6.384, 전설 특화 옵션 미구현), 해방 게이지 가득으로 시작. 계승분은 3200 안이라 따로 없다
   const LG = 'legendary' as const;
-  const mkGear = (kind: 'weapon' | 'armor' | 'shoes' | 'accessory', stats: string[], special: string, effect: 'elite' | 'shield' | 'critDamage' | 'family') =>
-    ({ stats: Object.fromEntries(stats.map((x) => [x, gearLineValue(kind, LG, 4, x as never)])), plus: BALANCE.provisional.gear.maxPlus, special: { id: special, value: specialValue(effect, LG) } });
+  const mkGear = (legend: string, extra: ReturnType<typeof accLines>) => ({ stats: legendBaseLines(getGearLegend(legend)!, 4), extra, plus: BALANCE.provisional.gear.maxPlus });
   // 무기 = 고유 무기 네 부위 최대 강화(칼날 힘·손잡이 치명·코등이 방어·정신력) + 전설 각인석 칸 가득(강적·보스 피해) — GDD 9-1 v6.297, C.595 (옛 C.583 무기 +10 한 줄)
   const WP = BALANCE.provisional.weapon;
   const bestWeapon = weaponCarryItems({ parts: { handle: WP.maxLevel, guard: WP.maxLevel, blade: WP.maxLevel, engrave: WP.maxLevel }, engraves: WP.slotLevels.map(() => engraveId('sp-elite', LG)) }, { tierIndex: MAX_TIER_INDEX, formId: null }, 'hollow');
-  const bestGear = carryOfItems([...bestWeapon, mkGear('armor', ['hp', 'def'], 'sp-shield', 'shield'), mkGear('shoes', ['aspd'], 'sp-crit-damage', 'critDamage'),
-    mkGear('accessory', ['crit', 'atk'], 'sp-family-a', 'family'), mkGear('accessory', ['crit', 'atk'], 'sp-family-b', 'family'), mkGear('accessory', ['crit', 'atk'], 'sp-family-c', 'family')]);
+  const accCrit = accLines('crit', 'epic', 4);
+  const bestGear = carryOfItems([...bestWeapon, mkGear('lg-ouken', { hp: Math.max(1, Math.round(gearRef(4) * BALANCE.provisional.gear.legendRandom.stat)) }), mkGear('lg-substitute-badge', accCrit), mkGear('lg-substitute-badge', accCrit), mkGear('lg-substitute-badge', accCrit)]);
   const ALLOC: StatId[][] = [['atk', 'aspd', 'hp', 'def', 'spr', 'int', 'bspd'], ['atk', 'aspd', 'def', 'hp', 'spr', 'int', 'bspd'], ['atk', 'hp', 'aspd', 'spr', 'def', 'int', 'bspd'], ['int', 'bspd', 'hp', 'spr', 'def', 'atk', 'aspd'], ['atk', 'int', 'aspd', 'hp', 'def', 'spr', 'bspd']];
   const maxBody = (body: SaveData, order: StatId[]) => {
     const e = cloneEvolution(body.evolution);

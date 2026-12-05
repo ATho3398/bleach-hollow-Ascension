@@ -13,7 +13,7 @@ import { foodEffectText } from './foodText';
 import { cureNest, feedNest, logHomeHeal, petSlotsOf, statBonusOf } from './game';
 import { applyEvItem, evItemDelta, evItemMaxUse, evItemOf, EV_ITEM_IDS } from './engine/evItems';
 import { currentStats } from './engine/evolution/evolution';
-import type { StatId } from './data/schema';
+import { STAT_IDS, type StatId } from './data/schema';
 import { wandererAmount } from './engine/wanderer';
 import { kitRiskFloorOf } from './engine/transcendKit';
 import { guidePending } from './engine/tutorial';
@@ -23,8 +23,8 @@ import type { SaveData } from './game';
 import { getPet, PET_IDS } from './data/pets';
 import { addPetTrait, affinityOf, enhancePetTrait, nextAffinityLaps, petBonus, petTraitEnhanceCost, petTraitGroup, petTraitSum, petTraitValue, petUniqueNumbers, petUpgradeCost, PET_MAX_LEVEL, PET_TRAIT_KINDS, petHealItemsOf, setActivePet, setActivePet2, setPetSkin, setPetTrait, upgradePet, type PetCarry, type PetUpKey } from './engine/pet';
 import type { GearRecord, PetRecord } from './engine/runLog';
-import { GEAR_GRADE_NAMES, GEAR_SLOTS, getGearLegend, getGearSpecial, slotsForKind, type GearGrade, type GearKind, type GearSlot } from './data/gear';
-import { autoEquipPlan, enhanceCost, enhanceGear, equipGear, equippedSlotOf, findGear, gearStatsOf, sellGearItem, unequipGear, type GearItem, type GearRoll, type GearStat } from './engine/gear';
+import { ARMOR_TYPE_NAMES, ARMOR_TYPES, GEAR_GRADE_NAMES, GEAR_SLOTS, getGearLegend, getGearSpecial, slotsForKind, type ArmorType, type GearGrade, type GearKind, type GearSlot } from './data/gear';
+import { autoEquipPlan, enhanceCost, enhanceGear, equipGear, equippedSlotOf, findGear, GEAR_OPTION_STATS, gearStatsOf, isIntStat, maxPlusOf, sellGearItem, unequipGear, type GearItem, type GearRoll, type GearStat } from './engine/gear';
 import { elementName, statName } from './data/elements';
 import { engraveGradeName, engraveName } from './weapon';
 import type { BattleItemEffect } from './engine/combat';
@@ -652,22 +652,59 @@ export function gearKindName(kind: GearKind, faction: Pick<FactionConfig, 'gearS
   return faction.gearSlotNames[slotsForKind(kind)[0]!];
 }
 
-/** 장비 이름: "레어 송곳니 +2" · 고정 이름이면 "낡은 무기 +1" · 전설 = 이름 장비 고유 이름 "왕건 +2"(등급은 색·테두리로, GDD 9-1 v6.268) */
-export function gearName(it: Pick<GearItem, 'grade' | 'kind'> & { plus?: number; name?: string; legend?: string }, faction: Pick<FactionConfig, 'gearSlotNames'>): string {
+/** 옵션 이름 (GDD 9-1 v6.384): 방어구 5종 '물방·마방·양방·체력·회피' · 장신구 = 능력치 이름 · '올스탯' · 속성 이름 · '올속성' · '블록' · '치명' */
+export function gearOptName(opt: string, faction: Pick<FactionConfig, 'id'>): string {
+  if ((ARMOR_TYPES as readonly string[]).includes(opt)) return ARMOR_TYPE_NAMES[opt as ArmorType];
+  if ((STAT_IDS as readonly string[]).includes(opt)) return statName(opt as StatId, faction.id);
+  if (opt.startsWith('el:')) return elementName(opt.slice(3), faction.id);
+  return ({ allStat: '올스탯', allElem: '올속성', block: '블록', crit: '치명' } as Record<string, string>)[opt] ?? opt;
+}
+
+/** 등급 표시 이름: 장신구 노말 = '일반'(장신구는 일반·영웅·전설, 사용자 2026-12-05) · 나머지는 GEAR_GRADE_NAMES */
+export function gearGradeName(it: Pick<GearItem, 'grade' | 'kind'>): string {
+  return it.kind === 'accessory' && it.grade === 'normal' ? '일반' : GEAR_GRADE_NAMES[it.grade];
+}
+
+/** 장비 이름: "레어 물방 방어구" · "힘 장신구"(일반 장신구) · "영웅 힘 장신구" · 고정 이름이면 "낡은 방어구" · 전설 = 이름 장비 고유 이름 "왕건 +2"(등급은 색·테두리로, GDD 9-1 v6.268) */
+export function gearName(it: Pick<GearItem, 'grade' | 'kind'> & { plus?: number; name?: string; legend?: string; opt?: string }, faction: Pick<FactionConfig, 'gearSlotNames' | 'id'>): string {
   const lg = it.legend ? getGearLegend(it.legend) : undefined;
-  return `${lg?.name ?? it.name ?? `${GEAR_GRADE_NAMES[it.grade]} ${gearKindName(it.kind, faction)}`}${it.plus ? ` +${it.plus}` : ''}`; // 고정 이름(낡은 장비, GDD 243장 3)이 있으면 그것
+  const opt = it.opt ? `${gearOptName(it.opt, faction)} ` : '';
+  // 일반 장신구는 등급 글자 없이 옵션만('힘 장신구', 가칭) — 장신구는 일반·영웅·전설 (사용자 2026-12-05)
+  const grade = it.kind === 'accessory' && it.grade === 'normal' ? '' : `${GEAR_GRADE_NAMES[it.grade]} `;
+  return `${lg?.name ?? it.name ?? `${grade}${opt}${gearKindName(it.kind, faction)}`}${it.plus ? ` +${it.plus}` : ''}`; // 고정 이름(낡은 장비, GDD 243장 3)이 있으면 그것
 }
 
-const statLabel = (s: GearStat, factionId: string): string => (s === 'crit' ? '치명' : statName(s, factionId));
-
-/** 능력치 줄 문구: "힘 +5 · 치명 +1.5%" (plus 를 주면 그 단계로) */
-export function gearStatText(it: Pick<GearItem, 'stats' | 'plus'>, faction: Pick<FactionConfig, 'id'>, plus?: number): string {
-  const st = gearStatsOf(it, plus);
-  return (Object.keys(st) as GearStat[]).map((k) => `${statLabel(k, faction.id)} +${k === 'crit' ? pct(st[k]!) : st[k]}`).join(' · ');
+/** 줄 하나 문구: "힘 +5" · "치명 +1.5%" · "회피 +2%" · "장착 블록 등장 +3%p" · "받는 피해 −3%" · "불 피해 +7%" · "모든 속성 피해 +3%" */
+export function gearLineLabel(k: GearStat, v: number, factionId: string): string {
+  if (isIntStat(k)) return `${statName(k, factionId)} +${v}`;
+  switch (k) {
+    case 'crit': return `치명 +${pct(v)}`;
+    case 'dodge': return `회피 +${pct(v)}`;
+    case 'block': return `장착 블록 등장 +${pct(v)}p`;
+    case 'taken': return `받는 피해 −${pct(v)}`;
+    case 'allElem': return `모든 속성 피해 +${pct(v)}`;
+    default: return `${elementName(k.slice(3), factionId)} 피해 +${pct(v)}`;
+  }
 }
 
-/** 특수 효과 문구 (없으면 ''): "조(爪) 블록 피해 +10%" · "강적·보스에게 피해 +8%" · "치명 피해 +0.15배" · "전투 시작 보호막 (최대 체력 3%)" */
-export function gearSpecialText(it: Pick<GearItem, 'special'>, faction: Pick<FactionConfig, 'families'>): string {
+/** 줄 묶음 문구 (다섯 능력치가 같은 값이면 '모든 능력치 +n' 한 줄) */
+export function gearLinesText(st: Partial<Record<GearStat, number>>, faction: Pick<FactionConfig, 'id'>): string {
+  const keys = Object.keys(st) as GearStat[];
+  const five = GEAR_OPTION_STATS.map((k) => st[k]);
+  const all = five.every((v) => v !== undefined && v === five[0]) ? five[0] : undefined;
+  const parts: string[] = [];
+  if (all !== undefined) parts.push(`모든 능력치 +${all}`);
+  for (const k of keys) if (all === undefined || !(GEAR_OPTION_STATS as readonly string[]).includes(k)) parts.push(gearLineLabel(k, st[k]!, faction.id));
+  return parts.join(' · ');
+}
+
+/** 능력치 줄 문구 (기본 + 랜덤 옵션 합, plus 를 주면 그 단계로) */
+export function gearStatText(it: Pick<GearItem, 'stats' | 'plus' | 'extra'>, faction: Pick<FactionConfig, 'id'>, plus?: number): string {
+  return gearLinesText(gearStatsOf(it, plus), faction);
+}
+
+/** 각인석 특수 효과 문구 (없으면 ''): "조(爪) 블록 피해 +10%" · "강적·보스에게 피해 +8%" · "치명 피해 +0.15배" · "전투 시작 보호막 (최대 체력 3%)" — 장비 특수 효과는 삭제(GDD 9-1 v6.384), 무기 각인석만 */
+export function gearSpecialText(it: { special?: { id: string; value: number } | null }, faction: Pick<FactionConfig, 'families'>): string {
   const def = it.special ? getGearSpecial(it.special.id) : undefined;
   if (!def || !it.special) return '';
   const v = it.special.value;
@@ -676,14 +713,12 @@ export function gearSpecialText(it: Pick<GearItem, 'special'>, faction: Pick<Fac
     case 'elite': return `강적·보스에게 피해 +${pct(v)}`;
     case 'critDamage': return `치명 피해 +${Math.round(v * 100) / 100}배`;
     case 'shield': return `전투 시작 보호막 (최대 체력 ${pct(v)})`;
-    case 'activeShield': return `발동 ${def.name ?? ''}: ${BALANCE.provisional.gear.activeShieldSeconds}초 받는 피해 −${pct(v)} (전투 [장비], ${BALANCE.provisional.combat.gearCooldownSeconds}초마다)`;
-    case 'activeBurst': return `발동 ${def.name ?? ''}: 일반 공격 ${v}회분 피해 (전투 [장비], ${BALANCE.provisional.combat.gearCooldownSeconds}초마다)`;
   }
 }
 
-/** 카드·상세 한 줄: 능력치 + 특수 효과 */
-export function gearLineText(it: Pick<GearItem, 'stats' | 'plus' | 'special'>, faction: Pick<FactionConfig, 'id' | 'families'>): string {
-  return [gearStatText(it, faction), gearSpecialText(it, faction)].filter(Boolean).join(' · ');
+/** 카드·상세 한 줄: 줄 문구 */
+export function gearLineText(it: Pick<GearItem, 'stats' | 'plus' | 'extra'>, faction: Pick<FactionConfig, 'id' | 'families'>): string {
+  return gearStatText(it, faction);
 }
 
 function gearLog(save: SaveData, it: Pick<GearItem, 'kind' | 'grade' | 'star'> & { uid?: string }, rec: Omit<GearRecord, 'at' | 'factionId' | 'gearKind' | 'grade' | 'star' | 'uid'>, nowMs: number): void {
@@ -721,7 +756,7 @@ export function enhanceGearItem(save: SaveData, uid: string, nowMs: number = Dat
   const it = findGear(save.shared.gear, uid);
   if (!it) return { ok: false, reason: '없는 장비다' };
   const cost = enhanceCost(it);
-  if (cost === null) return { ok: false, reason: `최대 강화 (+${BALANCE.provisional.gear.maxPlus})` };
+  if (cost === null) return { ok: false, reason: maxPlusOf(it.grade) === 0 ? '강화는 전설 장비만 할 수 있다' : `최대 강화 (+${BALANCE.provisional.gear.maxPlus})` };
   if (save.shared.tradeCoins < cost) return { ok: false, reason: `골드가 ${cost - save.shared.tradeCoins} 모자라다` };
   const plus = enhanceGear(save.shared.gear, uid)!;
   save.shared.tradeCoins -= cost;
@@ -741,7 +776,7 @@ export function sellGearEntry(save: SaveData, uid: string, nowMs: number = Date.
 }
 
 /** 장비 런 로그 → 알림 문구 (얻음·자동 판매만) */
-export function gearNoticeOf(rec: GearRecord, faction: Pick<FactionConfig, 'gearSlotNames'>): { eyebrow: string; title: string; meta?: string } | null {
+export function gearNoticeOf(rec: GearRecord, faction: Pick<FactionConfig, 'gearSlotNames' | 'id'>): { eyebrow: string; title: string; meta?: string } | null {
   const name = gearName({ grade: rec.grade as GearGrade, kind: rec.gearKind as GearKind, ...(rec.legend ? { legend: rec.legend } : {}) }, faction);
   const where = rec.source === 'shop' ? '상점' : rec.source === 'wanderer' ? '우라하라' : rec.from === 'boss' ? '보스 드롭' : rec.from === 'elite' ? '강적 드롭' : '모험 드롭';
   if (rec.kind === 'get') return { eyebrow: '장비', title: `새 장비: ${name}`, meta: `${where} · ★${rec.star ?? 1} · 가방 장비 탭에서 착용` };

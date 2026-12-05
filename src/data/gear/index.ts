@@ -1,21 +1,19 @@
-// 장비 (GDD 91장 v5.187 확정, C.150 가칭·provisional → 241-D C.397): 칸 6개(무기·방어구·신발·장신구 1·2·3) · 종류 4(장신구 두 칸은 같은 종류) · 등급 4 · 영웅·전설 특수 효과 1줄.
+// 장비 (GDD 9-1 v6.384 장비 개편 1차, 사용자 2026-12-05): 칸 5개(무기·방어구·장신구 1·2·3 — 신발 삭제) · 종류 3(무기는 아이템 아님, 장신구 세 칸은 같은 종류) · 등급 4.
+// 노말~영웅 = 특수 효과 없음(방어구 5종·장신구 옵션 1줄), 전설 = 이름 장비(기본 옵션 + 전설 특화 옵션[미구현] + 랜덤 옵션 1줄).
 // 칸 이름은 종족 설정(faction json gearSlotNames), 수치는 balance.ts provisional.gear, 그림 없으면 종류 아이콘(아이콘 스프라이트). 여기는 종류·칸·특수 효과 종류만.
 import raw from './gear.json';
-import { STAT_IDS } from '../schema';
 
-export const GEAR_KINDS = ['weapon', 'armor', 'shoes', 'accessory'] as const;
+export const GEAR_KINDS = ['weapon', 'armor', 'accessory'] as const;
 export type GearKind = (typeof GEAR_KINDS)[number];
-export const GEAR_SLOTS = ['weapon', 'armor', 'shoes', 'acc1', 'acc2', 'acc3'] as const;
+export const GEAR_SLOTS = ['weapon', 'armor', 'acc1', 'acc2', 'acc3'] as const;
 export type GearSlot = (typeof GEAR_SLOTS)[number];
 /** 등급 (GDD 91장 3번): 블록 등급과 같은 4단계. 표시 이름은 공통 */
 export const GEAR_GRADES = ['normal', 'rare', 'epic', 'legendary'] as const;
 export type GearGrade = (typeof GEAR_GRADES)[number];
 export const GEAR_GRADE_NAMES: Record<GearGrade, string> = { normal: '노멀', rare: '레어', epic: '영웅', legendary: '전설' };
-/** 특수 효과 종류 (GDD 91장 4번 예: 조 블록 피해 +10%, 강적에게 피해 +8%): family = 그 계열 블록 피해, elite = 강적·보스에게 피해, critDamage = 치명 피해, shield = 전투 시작 보호막 */
-/** activeShield·activeBurst = 전투 [장비] 버튼 발동 효과 (GDD 105장 수정 4, C.177) */
-export const GEAR_SPECIAL_EFFECTS = ['family', 'elite', 'critDamage', 'shield', 'activeShield', 'activeBurst'] as const;
-/** 전투 [장비] 버튼이 쓰는 발동 효과인가 */
-export const isActiveGearEffect = (e: GearSpecialEffect): boolean => e === 'activeShield' || e === 'activeBurst';
+/** 특수 효과 종류 = 이제 무기 각인석 효과만 (GDD 9-1 v6.384: 장비 특수 효과·발동 장비 방패 부적·폭발석 삭제 — 각인석은 그대로):
+ *  family = 그 계열 블록 피해, elite = 강적·보스에게 피해, critDamage = 치명 피해, shield = 전투 시작 보호막 */
+export const GEAR_SPECIAL_EFFECTS = ['family', 'elite', 'critDamage', 'shield'] as const;
 export type GearSpecialEffect = (typeof GEAR_SPECIAL_EFFECTS)[number];
 
 export interface GearSpecialDef {
@@ -23,9 +21,11 @@ export interface GearSpecialDef {
   effect: GearSpecialEffect;
   /** effect 'family' 의 계열 id (종족 설정 families[].id — 이름은 종족 설정) */
   family?: string;
-  /** 발동 효과 이름 (전투 [장비] 버튼·상세 창) */
-  name?: string;
 }
+
+/** 노말~영웅 방어구 5종 (GDD 9-1 v6.384): 물방 특화·마방 특화·양방(수치 낮게)·최대 체력·회피 — 줄 수치는 balance gear.armorLines */
+export const ARMOR_TYPES = ['def', 'spr', 'both', 'hp', 'dodge'] as const;
+export type ArmorType = (typeof ARMOR_TYPES)[number];
 
 const isIn = <T extends string>(list: readonly T[], v: unknown): v is T => (list as readonly unknown[]).includes(v);
 
@@ -50,9 +50,9 @@ function parse(): { icons: Record<GearKind, string>; factions: Record<GearKind, 
   for (const k of GEAR_KINDS) if (!icons[k]) errors.push(`kinds 에 ${k} 없음`);
   for (const s of GEAR_SLOTS) if (!slotKind[s]) errors.push(`slots 에 ${s} 없음`);
   const specials: GearSpecialDef[] = [];
-  for (const r of raw.specials as { id?: unknown; effect?: unknown; family?: unknown; name?: unknown }[]) {
+  for (const r of raw.specials as { id?: unknown; effect?: unknown; family?: unknown }[]) {
     if (typeof r.id !== 'string' || !isIn(GEAR_SPECIAL_EFFECTS, r.effect) || (r.effect === 'family' && typeof r.family !== 'string')) errors.push(`specials: ${String(r.id)}`);
-    else specials.push({ id: r.id, effect: r.effect, ...(typeof r.family === 'string' ? { family: r.family } : {}), ...(typeof r.name === 'string' ? { name: r.name } : {}) });
+    else specials.push({ id: r.id, effect: r.effect, ...(typeof r.family === 'string' ? { family: r.family } : {}) });
   }
   if (errors.length) throw new Error(`장비 데이터 오류: ${errors.join(', ')}`);
   return { icons, factions, slotKind, specials, itemKinds };
@@ -79,30 +79,45 @@ export const isGearItemKind = (k: unknown): k is GearKind => (GEAR_ITEM_KINDS as
 /** 아이템을 끼우는 칸 (무기 칸 제외) */
 export const GEAR_ITEM_SLOTS: readonly GearSlot[] = GEAR_SLOTS.filter((s) => isGearItemKind(P.slotKind[s]));
 
-/** 장비 해금 때 주는 낡은 장비 (GDD 243장 3, provisional): 종류마다 노멀 1개 · 종족 공통 이름 */
+/** 방어구 5종 표시 이름 (공통 — gear.json armorTypes): 장비 이름 '레어 물방 방어구' */
+export const ARMOR_TYPE_NAMES: Readonly<Record<ArmorType, string>> = (() => {
+  const out = {} as Record<ArmorType, string>;
+  for (const r of ((raw as { armorTypes?: unknown }).armorTypes ?? []) as { id?: unknown; name?: unknown }[]) {
+    if (!isIn(ARMOR_TYPES, r.id) || typeof r.name !== 'string' || !r.name) throw new Error(`장비 데이터 오류: armorTypes ${String(r.id)}`);
+    out[r.id] = r.name;
+  }
+  for (const t of ARMOR_TYPES) if (!out[t]) throw new Error(`장비 데이터 오류: armorTypes 에 ${t} 없음`);
+  return out;
+})();
+
+/** 장비 해금 때 주는 낡은 장비 (GDD 243장 3 → 9-1 v6.384 신발 삭제, provisional): 낡은 방어구 노멀 1개 · 종족 공통 이름 */
 export const STARTER_GEAR: readonly { kind: GearKind; name: string }[] = ((raw as { starter?: unknown }).starter as { kind?: unknown; name?: unknown }[] | undefined ?? []).map((r) => {
   if (!isIn(GEAR_KINDS, r.kind) || typeof r.name !== 'string' || !r.name) throw new Error(`장비 데이터 오류: starter ${String(r.kind)}`);
   return { kind: r.kind, name: r.name };
 });
 
-/** 전설 = 이름 있는 장비 (GDD 9-1 v6.268, 사용자 2026-11-30): id·이름·종류·능력치 줄(stat 키 — 힘·체력 등 + 'crit').
- *  능력(특수 효과)은 [미정] — 지금은 전설 등급 능력치 줄만. factions 빈 배열 = 두 종족 공용(종족 전용은 나중에 데이터로) */
+/** 전설 = 이름 있는 장비 (GDD 9-1 v6.384): id·이름·종류·기본 옵션(base).
+ *  base: 방어구 'armor' = 체력·방어·정신력 · 'armorDodge' = 그것 + 회피 / 장신구 = 능력치 키(hp·atk·int·def·spr) 하나 또는 'allStat'.
+ *  전설 특화 옵션은 미구현(사용자 2026-12-05 "전설템 옵션은 내가 짤테니까 일단 미구현") — 데이터 칸도 아직 없다. factions 빈 배열 = 두 종족 공용 */
+export const LEGEND_BASES = ['armor', 'armorDodge', 'hp', 'atk', 'int', 'def', 'spr', 'allStat'] as const;
+export type LegendBase = (typeof LEGEND_BASES)[number];
 export interface GearLegendDef {
   id: string;
   name: string;
   kind: GearKind;
-  stats: readonly string[];
+  base: LegendBase;
   factions: readonly string[];
 }
 
-const LEGEND_STAT_KEYS: readonly string[] = [...STAT_IDS, 'crit'];
-export const GEAR_LEGENDS: readonly GearLegendDef[] = (((raw as { legends?: unknown }).legends ?? []) as { id?: unknown; name?: unknown; kind?: unknown; stats?: unknown; factions?: unknown }[]).map((r) => {
-  const stats = Array.isArray(r.stats) ? r.stats.filter((x): x is string => typeof x === 'string') : [];
-  if (typeof r.id !== 'string' || typeof r.name !== 'string' || !r.name || !isIn(GEAR_ITEM_KINDS, r.kind) || stats.length === 0 || stats.some((x) => !LEGEND_STAT_KEYS.includes(x))) {
+export const GEAR_LEGENDS: readonly GearLegendDef[] = (((raw as { legends?: unknown }).legends ?? []) as { id?: unknown; name?: unknown; kind?: unknown; base?: unknown; factions?: unknown }[]).map((r) => {
+  const armorBase = r.base === 'armor' || r.base === 'armorDodge';
+  if (typeof r.id !== 'string' || typeof r.name !== 'string' || !r.name || !isIn(GEAR_ITEM_KINDS, r.kind) || !isIn(LEGEND_BASES, r.base) || armorBase !== (r.kind === 'armor')) {
     throw new Error(`장비 데이터 오류: legends ${String(r.id)}`);
   }
-  return { id: r.id, name: r.name, kind: r.kind, stats, factions: Array.isArray(r.factions) ? r.factions.filter((f): f is string => typeof f === 'string') : [] };
+  return { id: r.id, name: r.name, kind: r.kind, base: r.base, factions: Array.isArray(r.factions) ? r.factions.filter((f): f is string => typeof f === 'string') : [] };
 });
+/** 삭제된 전설 id (GDD 9-1 v6.384 비염각의 장화) — 옛 세이브 변환이 판매가 골드로 바꾼다 */
+export const REMOVED_LEGEND_IDS: readonly string[] = ((raw as { removedLegends?: unknown }).removedLegends as string[] | undefined) ?? [];
 if (new Set(GEAR_LEGENDS.map((l) => l.id)).size !== GEAR_LEGENDS.length) throw new Error('장비 데이터 오류: legends id 중복');
 
 export function getGearLegend(id: string): GearLegendDef | undefined {

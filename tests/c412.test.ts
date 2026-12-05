@@ -51,7 +51,7 @@ describe('243장 1 붕옥 등장 = 스토리 전부 클리어', () => {
     const raw = JSON.parse(JSON.stringify(s)) as SaveData & { meta: { format: number } };
     raw.meta.format = 77;
     delete (raw.hogyoku as Partial<SaveData['hogyoku']>).appearedAt;
-    expect(SAVE_FORMAT_VERSION).toBe(112); // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(113); // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(typeof SAVE_MIGRATIONS[77]).toBe('function');
     const m = migrateSave(raw)!;
     expect(m.hogyoku.tabOpen).toBe(true);
@@ -88,20 +88,20 @@ describe('243장 2 상점 해금 판정', () => {
 });
 
 describe('243장 3 장비 해금 때 낡은 장비 3종', () => {
-  it('3단계에 닿는 순간 낡은 방어구·신발 노멀 1개씩 (종족 공통 이름 — C.583 낡은 무기 없음, 무기 = 고유 무기) · 런 로그 source unlock · 한 번만', () => {
-    expect(STARTER_GEAR.map((g) => g.name)).toEqual(['낡은 방어구', '낡은 신발']);
+  it('3단계에 닿는 순간 낡은 방어구 노멀 1개 (종족 공통 이름 — C.583 낡은 무기 없음, C.657 낡은 신발 없음) · 런 로그 source unlock · 한 번만', () => {
+    expect(STARTER_GEAR.map((g) => g.name)).toEqual(['낡은 방어구']);
     for (const f of FACTIONS) {
       const s = newSaveData(f.id, 1);
       s.evolution.tierIndex = 2;
       expect(checkUnlocks(s, 10)).toContain('gear');
       const items = s.shared.gear.items;
-      expect(items.map((i) => [i.kind, i.grade, i.name])).toEqual([['armor', 'normal', '낡은 방어구'], ['shoes', 'normal', '낡은 신발']]);
+      expect(items.map((i) => [i.kind, i.grade, i.name])).toEqual([['armor', 'normal', '낡은 방어구']]);
       expect(items.every((i) => Object.keys(i.stats).length > 0)).toBe(true);
       expect(Object.values(s.shared.gear.equipped).every((v) => v === null)).toBe(true); // 착용은 안내 카드에서 직접
-      expect(gearName({ ...items[0]!, plus: 1 }, getFaction(f.id))).toBe('낡은 방어구 +1');
-      expect(s.runLog.gear.map((g) => g.source)).toEqual(['unlock', 'unlock']);
+      expect(gearName(items[0]!, getFaction(f.id))).toBe('낡은 방어구');
+      expect(s.runLog.gear.map((g) => g.source)).toEqual(['unlock']);
       checkUnlocks(s, 11);
-      expect(s.shared.gear.items).toHaveLength(2);
+      expect(s.shared.gear.items).toHaveLength(1);
     }
   });
   it('이름은 저장·불러오기로 남는다', () => {
@@ -109,6 +109,6 @@ describe('243장 3 장비 해금 때 낡은 장비 3종', () => {
     s.evolution.tierIndex = 2;
     checkUnlocks(s, 1);
     const back = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(back.shared.gear.items.map((i) => i.name)).toEqual(['낡은 방어구', '낡은 신발']);
+    expect(back.shared.gear.items.map((i) => i.name)).toEqual(['낡은 방어구']);
   });
 });

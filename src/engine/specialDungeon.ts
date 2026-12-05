@@ -201,7 +201,7 @@ export interface DailyReward {
   /** 붕옥 재료 (붕옥 재료 던전만) */
   hogyoku: { track: HogyokuTrackId; amount: number } | null;
   /** 장비 1개: 종류 후보·등급표 키 (장비·장신구 던전만) */
-  gear: { kinds: readonly ('weapon' | 'armor' | 'shoes' | 'accessory')[]; grades: string } | null;
+  gear: { kinds: readonly ('armor' | 'accessory')[]; grades: string } | null;
   /** 장비 재료 개수 (장비 재료 던전만) */
   gearMats: number;
   /** 재료 22종 중 무작위 개수 (장비 재료 던전만 — C.589, GDD 6-16 v6.289: 제련석과 같이) */

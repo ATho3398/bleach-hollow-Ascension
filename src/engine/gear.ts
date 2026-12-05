@@ -1,11 +1,14 @@
-// 장비 (GDD 91장 v5.187 확정, C.150 가칭·provisional): 칸 5개(무기·방어구·신발·장신구 1·2), 등급 4(노말·레어·영웅·전설), 골드 강화 +1~+5(실패 없음).
+// 장비 (GDD 9-1 v6.384 장비 개편 1차, 사용자 2026-12-05 — 수치 provisional): 칸 = 방어구·장신구 1·2·3(신발 삭제, 무기는 고유 무기).
+// 노말~영웅 = 방어구 5종(물방·마방·양방·최대 체력·회피, 레어부터 체력 줄)·장신구 옵션 1줄, 특수 효과·강화 없음.
+// 전설 = 이름 장비(제작으로만 — 대장장이는 2차): 기본 옵션 + 전설 특화 옵션(미구현) + 랜덤 옵션 1줄, 강화 +1~+5(골드 — 재료 강화는 2차).
 // 종족 무관 — 칸 이름은 종족 설정 gearSlotNames, 수치는 balance.ts provisional.gear. 진화·환생·트랙 바꿈에도 그대로(세이브 shared.gear, 공용 보관함).
 // 여기는 상태·굴림·효과 계산만 — 세이브 기록·런 로그는 game.ts·inventory.ts·shop.ts 가 한다.
 import { BALANCE } from '../config/balance';
 import { STAT_IDS, type StatId, type Stats } from '../data/schema';
+import { ELEMENTAL_IDS, NORMAL_ELEMENT } from '../data/elements';
 import {
-  GEAR_GRADES, GEAR_ITEM_KINDS, GEAR_KINDS, GEAR_LEGEND_KINDS, isGearItemKind, GEAR_SLOT_KIND, GEAR_SLOTS, GEAR_SPECIALS, getGearLegend, getGearSpecial, isGearGrade, isGearKind, isGearSlot, legendsOfKind, slotsForKind,
-  type GearGrade, type GearKind, type GearLegendDef, type GearSlot, type GearSpecialEffect,
+  ARMOR_TYPES, GEAR_GRADES, GEAR_ITEM_KINDS, GEAR_SLOT_KIND, GEAR_SLOTS, getGearLegend, getGearSpecial, isGearGrade, isGearItemKind, isGearKind, isGearSlot, legendsOfKind, slotsForKind,
+  type ArmorType, type GearGrade, type GearKind, type GearLegendDef, type GearSlot,
 } from '../data/gear';
 import type { CombatParams } from './combat/combat';
 import { refStatOf } from './evolution/evolution';
@@ -13,26 +16,43 @@ import { refStatOf } from './evolution/evolution';
 const GX = BALANCE.provisional.gear;
 const STAR_MAX = BALANCE.provisional.stats.tierTotals.length;
 
-/** 장비 능력치 줄 키: 능력치 7종 + 치명(확률) */
-export type GearStat = StatId | 'crit';
-const GEAR_STATS: readonly GearStat[] = [...STAT_IDS, 'crit'];
+/** 장비 옵션에 붙는 능력치 5종 (속도는 무기 손잡이 몫 — 장신구 '각 스텟'에서 뺌, 기획 초안 3-1) */
+export const GEAR_OPTION_STATS = ['hp', 'atk', 'int', 'def', 'spr'] as const satisfies readonly StatId[];
+/** 속성 피해 옵션이 붙는 속성 = 노멀 + 원소 (전투 elementDamage 칸과 같음 — 특수 속성 혈·독·허무는 속성 피해 칸이 없어(GDD 48장) 뺐다, 기획 초안 '8종'과 다름 → 마스터 질문) */
+export const GEAR_ELEMENT_IDS: readonly string[] = [NORMAL_ELEMENT, ...ELEMENTAL_IDS];
 
-/** 장비 한 개 (만들 때 굴린 값이 고정된다). plus = 강화 단계 */
+/** 장비 줄 키: 능력치 7종 · crit 치명 확률 · dodge 회피 · block 장착한 블록 등장 확률 · taken 받는 피해 − · allElem 모든 속성 피해 · el:<속성> 그 속성 피해 (확률·비율은 0~1) */
+export type GearStat = StatId | 'crit' | 'dodge' | 'block' | 'taken' | 'allElem' | `el:${string}`;
+export const isGearStat = (k: string): k is GearStat =>
+  (STAT_IDS as readonly string[]).includes(k) || k === 'crit' || k === 'dodge' || k === 'block' || k === 'taken' || k === 'allElem' || (k.startsWith('el:') && GEAR_ELEMENT_IDS.includes(k.slice(3)));
+/** 정수 능력치 줄인가 (아니면 확률·비율 줄) */
+export const isIntStat = (k: string): k is StatId => (STAT_IDS as readonly string[]).includes(k);
+
+/** 장신구 옵션 (노말~영웅 1줄, 전설 랜덤 옵션 풀): 능력치 5 · 올스탯 · 속성 피해 8 · 올속성 · 장착 블록 등장 확률 · 치명 */
+export const ACC_OPTIONS: readonly string[] = [...GEAR_OPTION_STATS, 'allStat', ...GEAR_ELEMENT_IDS.map((e) => `el:${e}`), 'allElem', 'block', 'crit'];
+/** 전설 방어구 랜덤 옵션 풀: 체력·방어·정신력 · 회피 · 받는 피해 − */
+export const LEGEND_ARMOR_RANDOM: readonly string[] = ['hp', 'def', 'spr', 'dodge', 'taken'];
+
+type Lines = Partial<Record<GearStat, number>>;
+
+/** 장비 한 개 (만들 때 굴린 값이 고정된다). plus = 강화 단계(전설만) */
 export interface GearItem {
   uid: string;
   kind: GearKind;
   grade: GearGrade;
   /** 얻은 원정 ★ (값의 바탕 = 그 ★ 기준 능력치) */
   star: number;
-  /** 강화 0 일 때의 능력치 줄 (치명은 확률 0~1) */
-  stats: Partial<Record<GearStat, number>>;
-  /** 특수 효과 (영웅만 — 전설 능력은 [미정], GDD 9-1 v6.268) */
-  special: { id: string; value: number } | null;
+  /** 옵션 종류 — 방어구 = 5종(ArmorType) · 장신구 = ACC_OPTIONS 하나. 이름('레어 물방 방어구')에 쓴다. 전설은 없음 */
+  opt?: string;
+  /** 강화 0 일 때의 줄 (전설 = 기본 옵션) */
+  stats: Lines;
+  /** 전설 랜덤 옵션 1줄 (GDD 9-1 v6.384) */
+  extra?: Lines;
   plus: number;
   gotAt: number;
-  /** 고정 이름 (낡은 장비 등, GDD 243장 3). 없으면 '등급 + 종류 이름' */
+  /** 고정 이름 (낡은 장비 등, GDD 243장 3). 없으면 '등급 + 옵션 + 종류 이름' */
   name?: string;
-  /** 전설 = 이름 있는 장비 id (GDD 9-1 v6.268, gear.json legends). 이름은 데이터에서 — 전설 등급만 */
+  /** 전설 = 이름 있는 장비 id (gear.json legends). 이름은 데이터에서 — 전설 등급만 */
   legend?: string;
 }
 
@@ -44,33 +64,56 @@ export interface GearState {
   nextId: number;
 }
 
+/** 전투 합계에 넣는 한 묶음 (장비 하나·무기 몫·각인석 하나): 줄 + 강화 + 각인석 특수 효과 */
+export interface CarrySource {
+  stats: Lines;
+  extra?: Lines;
+  plus: number;
+  special?: { id: string; value: number } | null;
+  /** 내 피해 + 비율 (무기 칼날 — GDD 9-1 v6.376) */
+  damage?: number;
+  /** 장착 블록 몫 보정 (무기 코등이 — GDD 7-6 v6.384) */
+  blockShare?: number;
+}
+
 /** 전투에 싣는 장착 장비 합계 (원정 출발 때 복사, 등급전·탑·연습은 그때그때) */
 export interface GearCarry {
   stats: Partial<Record<StatId, number>>;
   crit: number;
-  /** 계열 id → 그 계열 블록 피해 + 비율 */
+  /** 회피 합 (적용 때 dodgeCap 까지) */
+  dodge: number;
+  /** 받는 피해 −비율 */
+  taken: number;
+  /** 속성 id → 그 속성 피해 +비율 (allElem 은 속성마다 더해 둔다) */
+  elem: Record<string, number>;
+  /** 계열 id → 그 계열 블록 피해 + 비율 (무기 각인석) */
   family: Record<string, number>;
   elite: number;
   critDamage: number;
   shield: number;
   /** 내 피해 + 비율 (고유 무기 칼날, GDD 9-1 v6.376) — 물리·특수 모두. 옛 원정 중간 저장엔 없음(= 0) */
   damage?: number;
-  /** 장착 블록 몫 보정 합 (GDD 7-6 v6.380: 기본 공격 블록 몫 → 장착 블록 몫, %p) — 원천 합산(지금 = 무기 코등이, 장비 옵션·특성도 이 칸). 옛 저장엔 없음 = 0 */
+  /** 장착 블록 몫 보정 합 (GDD 7-6 v6.384: 기본 공격 블록 몫 → 장착 블록 몫, %p) — 원천 합산(무기 코등이 + 장신구 옵션 '장착한 블록 등장 확률'). 옛 저장엔 없음 = 0 */
   blockShare?: number;
-  /** 전투 [장비] 버튼 발동 효과 (GDD 105장 수정 4): 칸 순서로 첫 발동 장비 하나. 없으면 null */
-  active: { id: string; effect: 'activeShield' | 'activeBurst'; value: number } | null;
 }
 
 /** 새로 굴린 장비 (uid 없음 — 보관함에 넣을 때 붙는다) */
 export type GearRoll = Omit<GearItem, 'uid' | 'plus' | 'gotAt'>;
 
 export function newGearState(): GearState {
-  return { items: [], equipped: { weapon: null, armor: null, shoes: null, acc1: null, acc2: null, acc3: null }, nextId: 1 };
+  return { items: [], equipped: { weapon: null, armor: null, acc1: null, acc2: null, acc3: null }, nextId: 1 };
 }
 
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const nonNeg = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
 const clampStar = (v: unknown): number => Math.min(STAR_MAX, Math.max(1, nonNeg(v) || 1));
+const linesOf = (v: unknown): Lines => {
+  const out: Lines = {};
+  if (isRec(v)) for (const [k, n] of Object.entries(v)) if (isGearStat(k) && typeof n === 'number' && Number.isFinite(n) && n > 0) out[k] = n;
+  return out;
+};
+/** 강화 단계 상한: 전설만 강화 (GDD 9-1 v6.384) */
+export const maxPlusOf = (grade: GearGrade): number => (grade === 'legendary' ? GX.maxPlus : 0);
 
 /** 저장된 장비 상태 정리: 모르는 종류·깨진 값은 버리고, 없는 장비·칸에 안 맞는 장비를 낀 칸은 비운다 */
 export function sanitizeGear(raw: unknown): GearState {
@@ -78,19 +121,16 @@ export function sanitizeGear(raw: unknown): GearState {
   const out = newGearState();
   const seen = new Set<string>();
   for (const v of Array.isArray(r.items) ? r.items : []) {
-    // 아이템이 아닌 종류(무기 — GDD 9-1 v6.269 고유 무기)는 버린다: 옛 무기 아이템은 형식 103 → 104 변환이 골드로 바꿔 둔다
+    // 아이템이 아닌 종류(무기)·없어진 종류(신발 — 형식 112 → 113 변환이 골드로 바꿔 둔다)는 버린다
     if (!isRec(v) || typeof v.uid !== 'string' || seen.has(v.uid) || !isGearKind(v.kind) || !isGearItemKind(v.kind) || !isGearGrade(v.grade)) continue;
-    const stats: Partial<Record<GearStat, number>> = {};
-    if (isRec(v.stats)) for (const k of GEAR_STATS) {
-      const n = v.stats[k];
-      if (typeof n === 'number' && Number.isFinite(n) && n > 0) stats[k] = n;
-    }
-    const sp = isRec(v.special) && typeof v.special.id === 'string' && getGearSpecial(v.special.id) && typeof v.special.value === 'number' && Number.isFinite(v.special.value)
-      ? { id: v.special.id, value: v.special.value } : null;
     seen.add(v.uid);
-    const lg = v.grade === 'legendary' && typeof v.legend === 'string' ? getGearLegend(v.legend) : undefined;
+    const grade = v.kind === 'accessory' ? accessoryGrade(v.grade, true) : v.grade; // 장신구에 레어 없음
+    const lg = grade === 'legendary' && typeof v.legend === 'string' ? getGearLegend(v.legend) : undefined;
+    const extra = linesOf(v.extra);
     out.items.push({
-      uid: v.uid, kind: v.kind, grade: v.grade, star: clampStar(v.star), stats, special: sp, plus: Math.min(GX.maxPlus, nonNeg(v.plus)), gotAt: nonNeg(v.gotAt),
+      uid: v.uid, kind: v.kind, grade, star: clampStar(v.star), stats: linesOf(v.stats), plus: Math.min(maxPlusOf(grade), nonNeg(v.plus)), gotAt: nonNeg(v.gotAt),
+      ...(typeof v.opt === 'string' && v.opt.length > 0 && grade !== 'legendary' ? { opt: v.opt.slice(0, 20) } : {}),
+      ...(Object.keys(extra).length > 0 ? { extra } : {}),
       ...(typeof v.name === 'string' && v.name.length > 0 ? { name: v.name.slice(0, 20) } : {}),
       ...(lg && lg.kind === v.kind ? { legend: lg.id } : {}),
     });
@@ -125,78 +165,119 @@ export function rollGrade(weights: Record<string, number>, rand: () => number): 
   return 'normal';
 }
 
-/** 능력치 한 줄 값 (강화 0): ★ 기준 능력치 × 등급 비율 × 종류 가중. 치명 줄은 등급 확률 */
-export function gearLineValue(kind: GearKind, grade: GearGrade, star: number, stat: GearStat): number {
-  if (stat === 'crit') return GX.critLine[grade]!;
-  return Math.max(1, Math.round(refStatOf(clampStar(star) - 1) * GX.lineFrac[grade]! * GX.kinds[kind]!.weight));
+/** 줄 기준값 R (provisional): 지금 ★ 기준 능력치 — 레벨 디자인 단계표(R)가 들어오면 그것으로 */
+export function gearRef(star: number): number {
+  return refStatOf(clampStar(star) - 1);
+}
+const statLine = (star: number, frac: number): number => Math.max(1, Math.round(gearRef(star) * frac));
+/** 장신구 옵션 값 칸: 일반(노말) 0 · 영웅·전설 1 (장신구는 일반·영웅·전설 — 레어 없음) */
+const accIdx = (g: GearGrade): number => (g === 'epic' || g === 'legendary' ? 1 : 0);
+/** 장신구 등급 (사용자 2026-12-05 "일반, 영웅, 전설로 가자. 일반은 진짜 일반, 영웅은 우라하라 상점이나 특수한 방식으로만, 전설은 제작만"):
+ *  레어 → 일반, 영웅은 epicOk(우라하라·테스트 모드·옛 세이브)일 때만 — 아니면 일반, 전설 그대로 */
+export function accessoryGrade(grade: GearGrade, epicOk: boolean): GearGrade {
+  return grade === 'legendary' ? grade : grade === 'epic' && epicOk ? 'epic' : 'normal';
 }
 
-/** 특수 효과 값 (영웅 = [0], 전설 = [1]). 노말·레어는 없음 */
-export function specialValue(effect: GearSpecialEffect, grade: GearGrade): number {
-  const row = GX.special[effect];
-  return row ? (grade === 'legendary' ? row[1] : row[0]) : 0;
+/** 방어구 5종 줄 (노말~영웅, GDD 9-1 v6.384) */
+export function armorLines(type: ArmorType, grade: GearGrade, star: number): Lines {
+  const row = GX.armorLines[grade === 'legendary' ? 'epic' : grade]![type]!;
+  const out: Lines = {};
+  for (const [k, f] of Object.entries(row)) out[k as GearStat] = isIntStat(k) ? statLine(star, f) : f;
+  return out;
 }
 
-/** 전설(이름 장비) 하나의 굴림 값: 데이터의 능력치 줄 × 전설 등급 비율, 특수 효과 없음(능력 [미정], GDD 9-1 v6.268) */
-export function legendRoll(def: GearLegendDef, star: number): GearRoll {
+/** 장신구 옵션 1줄 값 (일반·영웅 — 전설 랜덤 옵션은 영웅 값) */
+export function accLines(opt: string, grade: GearGrade, star: number): Lines {
+  const i = accIdx(grade);
+  const A = GX.accLines;
+  if ((GEAR_OPTION_STATS as readonly string[]).includes(opt)) return { [opt]: statLine(star, A.stat![i]!) } as Lines;
+  if (opt === 'allStat') return Object.fromEntries(GEAR_OPTION_STATS.map((s) => [s, statLine(star, A.allStat![i]!)])) as Lines;
+  if (opt.startsWith('el:')) return { [opt]: A.elem![i]! } as Lines;
+  if (opt === 'allElem' || opt === 'block' || opt === 'crit') return { [opt]: A[opt]![i]! } as Lines;
+  return {};
+}
+
+/** 전설 기본 옵션 (GDD 9-1 v6.384): 방어구 = 체력·방어·정신력(회피형은 + 회피) · 장신구 = 능력치 1줄(올스탯은 다섯 줄) */
+export function legendBaseLines(def: GearLegendDef, star: number): Lines {
+  const B = GX.legendBase;
+  if (def.base === 'armor' || def.base === 'armorDodge') {
+    const out: Lines = {};
+    for (const [k, f] of Object.entries(B.armor)) out[k as GearStat] = statLine(star, f);
+    if (def.base === 'armorDodge') out.dodge = B.armorDodge;
+    return out;
+  }
+  if (def.base === 'allStat') return Object.fromEntries(GEAR_OPTION_STATS.map((s) => [s, statLine(star, B.allStat)])) as Lines;
+  return { [def.base]: statLine(star, B.stat) } as Lines;
+}
+
+/** 전설 랜덤 옵션 1줄 굴림: 방어구 풀(체력·방어·정신력·회피·받는 피해 −) / 장신구 풀(장신구 옵션 영웅 값) */
+export function rollLegendExtra(kind: GearKind, star: number, rand: () => number): Lines {
+  if (kind === 'armor') {
+    const R = GX.legendRandom;
+    const k = pickOf(LEGEND_ARMOR_RANDOM, rand);
+    return k === 'dodge' ? { dodge: R.dodge } : k === 'taken' ? { taken: R.taken } : ({ [k]: statLine(star, R.stat) } as Lines);
+  }
+  return accLines(pickOf(ACC_OPTIONS, rand), 'epic', star);
+}
+
+/** 전설(이름 장비) 하나의 굴림 값: 기본 옵션 + 랜덤 옵션 1줄 (특화 옵션 미구현) */
+export function legendRoll(def: GearLegendDef, star: number, rand: () => number): GearRoll {
   const st = clampStar(star);
-  const stats: Partial<Record<GearStat, number>> = {};
-  for (const k of def.stats) stats[k as GearStat] = gearLineValue(def.kind, 'legendary', st, k as GearStat);
-  return { kind: def.kind, grade: 'legendary', star: st, stats, special: null, legend: def.id };
+  return { kind: def.kind, grade: 'legendary', star: st, stats: legendBaseLines(def, st), extra: rollLegendExtra(def.kind, st, rand), legend: def.id };
 }
 
-/** 전설이 뽑혔을 때 (GDD 9-1 v6.268·v6.269): 그 종류의 이름 장비 중 무작위. 이름 장비가 없는 종류(무기 — 고유 무기 개편 전까지 남은 무기 아이템)면 이름 장비가 있는 종류 중에서 다시 뽑는다(provisional) */
-export function pickLegend(kind: GearKind | undefined, rand: () => number): GearLegendDef | null {
-  if (GEAR_LEGEND_KINDS.length === 0) return null;
-  const k = kind && legendsOfKind(kind).length > 0 ? kind : pickOf(GEAR_LEGEND_KINDS, rand);
-  return pickOf(legendsOfKind(k), rand);
-}
-
-/** 장비 하나를 굴린다: 종류(없으면 무작위)·등급·★. 장신구 줄 수 1~2, 영웅은 특수 효과 1줄. 전설 = 이름 장비(legend 를 주면 그것) */
-export function rollGear(o: { kind?: GearKind; grade: GearGrade; star: number; legend?: string }, rand: () => number): GearRoll {
+/** 장비 하나를 굴린다 (노말~영웅): 종류(없으면 방어구·장신구 무작위)·등급·★ → 방어구 5종 중 하나 / 장신구 옵션 하나 (고르게).
+ *  전설은 legend 를 줄 때만(테스트 모드·옛 세이브 변환) — 드롭·상점·우라하라에는 전설이 없다(제작으로만, GDD 9-1 v6.384). legend 가 없는 전설 요청은 영웅으로 */
+export function rollGear(o: { kind?: GearKind; grade: GearGrade; star: number; legend?: string; opt?: string; epicAccessory?: boolean }, rand: () => number): GearRoll {
   if (o.grade === 'legendary') {
-    const fixed = o.legend ? getGearLegend(o.legend) : undefined;
-    const def = fixed ?? pickLegend(o.kind ?? pickOf(GEAR_ITEM_KINDS, rand), rand);
-    if (def) return legendRoll(def, o.star);
+    const def = o.legend ? getGearLegend(o.legend) : undefined;
+    if (def) return legendRoll(def, o.star, rand);
   }
-  // 종류 = 아이템 종류 중(무기는 고유 무기라 아이템이 아님 — GDD 9-1 v6.269). 무기를 주면 그대로(옛 세이브 변환·밸런스 계산용)
-  const kind = o.kind ?? pickOf(GEAR_ITEM_KINDS, rand);
+  const grade: GearGrade = o.grade === 'legendary' ? 'epic' : o.grade;
+  const kind = o.kind && isGearItemKind(o.kind) ? o.kind : pickOf(GEAR_ITEM_KINDS, rand);
   const star = clampStar(o.star);
-  const K = GX.kinds[kind]!;
-  const [lo, hi] = K.lines;
-  const n = lo + Math.min(hi - lo, Math.floor(rand() * (hi - lo + 1)));
-  const pool = [...K.pool] as GearStat[];
-  const stats: Partial<Record<GearStat, number>> = {};
-  for (let i = 0; i < n && pool.length > 0; i++) {
-    const at = Math.min(pool.length - 1, Math.floor(rand() * pool.length));
-    const stat = pool.splice(at, 1)[0]!;
-    stats[stat] = gearLineValue(kind, o.grade, star, stat);
+  if (kind === 'armor') {
+    const type = o.opt && (ARMOR_TYPES as readonly string[]).includes(o.opt) ? (o.opt as ArmorType) : pickOf(ARMOR_TYPES, rand);
+    return { kind, grade, star, opt: type, stats: armorLines(type, grade, star) };
   }
-  let special: GearRoll['special'] = null;
-  if (o.grade === 'epic') {
-    const def = pickOf(GEAR_SPECIALS, rand);
-    special = { id: def.id, value: specialValue(def.effect, o.grade) };
-  }
-  return { kind, grade: o.grade, star, stats, special };
+  // 장신구 = 일반·영웅 (레어 없음, 영웅은 우라하라 등 epicAccessory 일 때만 — 드롭·상점·대기 보상·요일던전은 늘 일반)
+  const ag = accessoryGrade(grade, o.epicAccessory === true);
+  const opt = o.opt && ACC_OPTIONS.includes(o.opt) ? o.opt : pickOf(ACC_OPTIONS, rand);
+  return { kind, grade: ag, star, opt, stats: accLines(opt, ag, star) };
 }
 
-/** 옛 전설(이름 없는 '전설 + 종류', GDD 9-1 v6.268 이전) 한 개를 새 규칙으로 바꾼다 (세이브 형식 102 → 103 · 원정 중간 저장 드롭도).
- *  같은 종류 이름 장비가 있으면 그 중 무작위(능력치 줄은 그 이름 장비 것으로 다시 — ★ 그대로), 없으면(무기) 같은 종류 영웅으로 다시 굴림(provisional — 무기 아이템 → 골드는 고유 무기 개편 때).
- *  uid·강화(plus)·얻은 때·착용 칸은 손대지 않는다. 바꿨으면 true. 이미 이름 장비이거나 전설이 아니면 그대로 */
+/** 옛 전설(이름 없는 '전설 + 종류', GDD 9-1 v6.268 이전) 한 개를 새 규칙으로 바꾼다 (세이브 형식 102 → 103).
+ *  같은 종류 이름 장비가 있으면 그 중 무작위, 없으면 같은 종류 영웅으로 다시 굴림. 옛 무기 아이템 = 영웅 무기(형식 104 가 골드로), 옛 신발은 그대로(형식 113 이 골드로).
+ *  uid·강화(plus)·얻은 때·착용 칸은 손대지 않는다. 바꿨으면 true */
 export function convertOldLegendary(rec: Record<string, unknown>, rand: () => number): boolean {
   if (rec.grade !== 'legendary' || !isGearKind(rec.kind)) return false;
+  if (!isGearItemKind(rec.kind)) {
+    // 옛 무기 아이템 전설 = 영웅 무기 (형식 103 → 104 가 영웅 판매가 골드로)
+    rec.grade = 'epic';
+    delete rec.legend;
+    return true;
+  }
   if (typeof rec.legend === 'string' && getGearLegend(rec.legend)?.kind === rec.kind) return false;
-  const star = clampStar(rec.star);
-  const pool = legendsOfKind(rec.kind);
-  const roll = pool.length > 0 ? legendRoll(pickOf(pool, rand), star) : rollGear({ kind: rec.kind, grade: 'epic', star }, rand);
+  const kind = rec.kind;
+  const pool = legendsOfKind(kind);
+  const roll = pool.length > 0 ? legendRoll(pickOf(pool, rand), clampStar(rec.star), rand) : rollGear({ kind, grade: 'epic', star: clampStar(rec.star) }, rand);
+  applyRoll(rec, roll);
+  return true;
+}
+
+/** 굴린 값을 세이브 장비 기록에 덮어쓴다 (uid·plus·gotAt·name 은 그대로) */
+export function applyRoll(rec: Record<string, unknown>, roll: GearRoll): void {
   rec.kind = roll.kind;
   rec.grade = roll.grade;
   rec.star = roll.star;
   rec.stats = { ...roll.stats };
-  rec.special = roll.special ? { ...roll.special } : null;
+  delete rec.special;
+  if (roll.extra) rec.extra = { ...roll.extra };
+  else delete rec.extra;
+  if (roll.opt) rec.opt = roll.opt;
+  else delete rec.opt;
   if (roll.legend) rec.legend = roll.legend;
   else delete rec.legend;
-  return true;
 }
 
 /** 강화 배율: 1 + plusStep × 단계 */
@@ -204,22 +285,36 @@ export function plusMult(plus: number): number {
   return 1 + GX.plusStep * Math.max(0, Math.min(GX.maxPlus, plus));
 }
 
-/** 강화가 입혀진 능력치 줄. 치명은 확률 그대로 곱, 나머지는 반올림하되 단계마다 최소 +1 (작은 값이 반올림으로 안 오르는 것을 막는다). plus 를 주면 그 단계로 셈한다(미리보기) */
-export function gearStatsOf(it: Pick<GearItem, 'stats' | 'plus'>, plus = it.plus): Partial<Record<GearStat, number>> {
-  const out: Partial<Record<GearStat, number>> = {};
-  const n = Math.max(0, Math.min(GX.maxPlus, plus));
+/** 강화가 입혀진 줄 하나 묶음. 확률·비율 줄은 그대로 곱, 정수 능력치는 반올림하되 단계마다 최소 +1 */
+function plusLines(lines: Lines | undefined, n: number, out: Lines): void {
+  if (!lines) return;
   const k = plusMult(n);
-  for (const s of GEAR_STATS) {
-    const v = it.stats[s];
-    if (v === undefined) continue;
-    out[s] = s === 'crit' ? Math.round(v * k * 10000) / 10000 : Math.max(Math.round(v * k), v + n);
+  for (const [key, v] of Object.entries(lines) as [GearStat, number][]) {
+    const add = isIntStat(key) ? Math.max(Math.round(v * k), v + n) : Math.round(v * k * 10000) / 10000;
+    out[key] = isIntStat(key) ? (out[key] ?? 0) + add : Math.round(((out[key] ?? 0) + add) * 10000) / 10000;
   }
+}
+
+/** 강화가 입혀진 모든 줄 (기본 + 랜덤 옵션 합). plus 를 주면 그 단계로 셈한다(미리보기) */
+export function gearStatsOf(it: Pick<CarrySource, 'stats' | 'plus' | 'extra'>, plus = it.plus): Lines {
+  const out: Lines = {};
+  const n = Math.max(0, Math.min(GX.maxPlus, plus));
+  plusLines(it.stats, n, out);
+  plusLines(it.extra, n, out);
   return out;
 }
 
-/** 다음 강화 비용 (최대면 null) */
+/** 강화가 입혀진 한 묶음만 (상세 창의 기본 옵션·랜덤 옵션 따로 보기) */
+export function gearLinesOf(lines: Lines | undefined, plus: number): Lines {
+  const out: Lines = {};
+  plusLines(lines, Math.max(0, Math.min(GX.maxPlus, plus)), out);
+  return out;
+}
+
+/** 다음 강화 비용 — 전설만(GDD 9-1 v6.384). 강화할 수 없거나 최대면 null */
 export function enhanceCost(it: Pick<GearItem, 'grade' | 'plus'>): number | null {
-  return it.plus >= GX.maxPlus ? null : GX.enhanceCost[it.grade]! * (it.plus + 1);
+  const base = GX.enhanceCost[it.grade];
+  return base === undefined || it.plus >= maxPlusOf(it.grade) ? null : base * (it.plus + 1);
 }
 
 /** 판매 골드 */
@@ -244,7 +339,7 @@ export function gearFull(state: GearState): boolean {
 /** 보관함에 넣는다. 가득이면 null (부르는 쪽이 골드로 바꾼다) */
 export function grantGear(state: GearState, roll: GearRoll, at: number): GearItem | null {
   if (gearFull(state)) return null;
-  const it: GearItem = { ...roll, stats: { ...roll.stats }, special: roll.special ? { ...roll.special } : null, uid: `g${state.nextId++}`, plus: 0, gotAt: at };
+  const it: GearItem = { ...roll, stats: { ...roll.stats }, ...(roll.extra ? { extra: { ...roll.extra } } : {}), uid: `g${state.nextId++}`, plus: 0, gotAt: at };
   state.items.push(it);
   return it;
 }
@@ -270,10 +365,10 @@ export function unequipGear(state: GearState, slot: GearSlot): boolean {
   return true;
 }
 
-/** 강화 +1 (돈 확인은 부르는 쪽). 최대면 null, 성공하면 새 단계 */
+/** 강화 +1 (돈 확인은 부르는 쪽). 전설이 아니거나 최대면 null, 성공하면 새 단계 */
 export function enhanceGear(state: GearState, uid: string): number | null {
   const it = findGear(state, uid);
-  if (!it || it.plus >= GX.maxPlus) return null;
+  if (!it || it.plus >= maxPlusOf(it.grade)) return null;
   it.plus++;
   return it.plus;
 }
@@ -288,28 +383,31 @@ export function sellGearItem(state: GearState, uid: string): number | null {
 
 /** 빈 합계 */
 export function emptyCarry(): GearCarry {
-  return { stats: {}, crit: 0, family: {}, elite: 0, critDamage: 0, shield: 0, damage: 0, blockShare: 0, active: null };
+  return { stats: {}, crit: 0, dodge: 0, taken: 0, elem: {}, family: {}, elite: 0, critDamage: 0, shield: 0, damage: 0, blockShare: 0 };
 }
 
-/** 합계에 넣는 한 줄 = 장비(능력치·강화·특수 효과) + 고유 무기 칼날의 피해 배율(damage, GDD 9-1 v6.376) */
-export type CarryItem = Pick<GearItem, 'stats' | 'plus' | 'special'> & { damage?: number; blockShare?: number };
-
-/** 장비 목록 → 전투 합계 */
-export function carryOfItems(items: readonly CarryItem[]): GearCarry {
+/** 장비·무기 몫 목록 → 전투 합계 (무기 칼날의 피해 배율 damage·코등이 장착 블록 몫 blockShare 포함) */
+export function carryOfItems(items: readonly CarrySource[]): GearCarry {
   const c = emptyCarry();
   for (const it of items) {
     if (it.damage) c.damage = (c.damage ?? 0) + it.damage;
     if (it.blockShare) c.blockShare = (c.blockShare ?? 0) + it.blockShare;
     const st = gearStatsOf(it);
-    for (const s of STAT_IDS) if (st[s]) c.stats[s] = (c.stats[s] ?? 0) + st[s]!;
-    if (st.crit) c.crit += st.crit;
+    for (const [k, v] of Object.entries(st) as [GearStat, number][]) {
+      if (isIntStat(k)) c.stats[k] = (c.stats[k] ?? 0) + v;
+      else if (k === 'crit') c.crit += v;
+      else if (k === 'dodge') c.dodge += v;
+      else if (k === 'block') c.blockShare = (c.blockShare ?? 0) + v; // 장신구 '장착한 블록 등장 확률' = 코등이와 같은 칸
+      else if (k === 'taken') c.taken += v;
+      else if (k === 'allElem') for (const e of GEAR_ELEMENT_IDS) c.elem[e] = (c.elem[e] ?? 0) + v;
+      else if (k.startsWith('el:')) c.elem[k.slice(3)] = (c.elem[k.slice(3)] ?? 0) + v;
+    }
     const def = it.special ? getGearSpecial(it.special.id) : undefined;
     if (!def || !it.special) continue;
     if (def.effect === 'family' && def.family) c.family[def.family] = (c.family[def.family] ?? 0) + it.special.value;
     else if (def.effect === 'elite') c.elite += it.special.value;
     else if (def.effect === 'critDamage') c.critDamage += it.special.value;
     else if (def.effect === 'shield') c.shield += it.special.value;
-    else if ((def.effect === 'activeShield' || def.effect === 'activeBurst') && !c.active) c.active = { id: def.id, effect: def.effect, value: it.special.value };
   }
   return c;
 }
@@ -320,8 +418,8 @@ export function gearCarry(state: GearState): GearCarry | null {
   return items.length > 0 ? carryOfItems(items) : null;
 }
 
-/** 전투 파라미터에 장비를 싣는다 (applyEvolutionToParams 뒤): 능력치 더함 · 치명 확률 더함 · 계열 블록 피해 · 치명 피해 · 시작 보호막.
- *  strong = 강적·보스 상대(특수 효과 elite). carry 가 없으면 그대로 */
+/** 전투 파라미터에 장비를 싣는다 (applyEvolutionToParams 뒤): 능력치 더함 · 치명 확률 · 회피(상한 dodgeCap) · 장착 블록 등장 확률 · 받는 피해 − · 속성 피해 +% ·
+ *  무기 각인석(계열 블록 피해 · 치명 피해 · 시작 보호막 · 강적). strong = 강적·보스 상대(각인석 elite). carry 가 없으면 그대로 */
 export function applyGearToParams(params: Partial<CombatParams>, carry: GearCarry | null | undefined, strong = false): void {
   if (!carry) return;
   const CX = BALANCE.provisional.combat;
@@ -337,11 +435,16 @@ export function applyGearToParams(params: Partial<CombatParams>, carry: GearCarr
     params.critChance = (params.critChance ?? CX.critChance) + carry.crit;
     params.blockCritChance = (params.blockCritChance ?? CX.blockCritChance) + carry.crit; // 치명 두 값 (C.220): 장비 치명은 둘 다
   }
+  if (carry.dodge > 0) params.evadeChance = (params.evadeChance ?? 0) + Math.min(GX.dodgeCap, carry.dodge); // 장비 회피 합 상한 +10%p (GDD 9-1 v6.384)
+  if (carry.taken > 0) params.damageTakenMultiplier = (params.damageTakenMultiplier ?? 1) * Math.max(0, 1 - carry.taken);
+  if (Object.values(carry.elem).some((v) => v > 0)) {
+    const ed = { ...(params.elementDamage ?? {}) };
+    for (const [e, v] of Object.entries(carry.elem)) if (v > 0) ed[e] = (ed[e] ?? 0) + v * 100; // 속성 피해 칸은 % (combat elementDamage)
+    params.elementDamage = ed;
+  }
   if (carry.critDamage > 0) params.critMultiplier = (params.critMultiplier ?? CX.critMultiplier) + carry.critDamage;
   if (carry.shield > 0) params.startShieldFraction = (params.startShieldFraction ?? 0) + carry.shield;
-  const a = carry.active;
-  if (a) params.activeGear = a.effect === 'activeShield' ? { id: a.id, effect: 'shield', seconds: GX.activeShieldSeconds, reduction: a.value } : { id: a.id, effect: 'burst', powerInAttacks: a.value };
-  if ((carry.blockShare ?? 0) > 0) params.equippedBlockShareBonus = (params.equippedBlockShareBonus ?? 0) + carry.blockShare!; // 장착 블록 몫 보정 (GDD 7-6 v6.380)
+  if ((carry.blockShare ?? 0) > 0) params.equippedBlockShareBonus = (params.equippedBlockShareBonus ?? 0) + carry.blockShare!; // 장착 블록 몫 보정 (GDD 7-6 v6.384 — 코등이·장신구 합산 한 지점)
   if ((carry.damage ?? 0) > 0) params.playerPowerMultiplier = (params.playerPowerMultiplier ?? 1) * (1 + carry.damage!); // 무기 칼날 = 내 피해 + (물리·특수, GDD 9-1 v6.376)
   if (strong && carry.elite > 0) params.playerPowerMultiplier = (params.playerPowerMultiplier ?? 1) * (1 + carry.elite);
   if (params.families) {
@@ -354,31 +457,39 @@ export function applyGearToParams(params: Partial<CombatParams>, carry: GearCarr
   }
 }
 
-/** 그 단계 평균 장비 (balance:check 참고 줄, GDD 91장 7번 → 241-D 2 장신구 3칸): 아이템 5칸 refLoadout 등급·강화, ★ = 권장(단계 + 1). 장신구 = 정신력 + 치명. 특수 효과 없음(레어).
- *  무기 몫 = 고유 무기 부위 셋을 weapon.refLevel 단계씩(GDD 9-1 v6.376): 손잡이 공격속도·블록속도 · 코등이 장착 블록 몫 · 칼날 내 피해 %. 각인석 없음(레어 줄에 특수 효과 없음과 같게) */
+/** 그 단계 평균 장비 (balance:check 참고 줄): refLoadout = 레어 방어구 한 종 + 일반 장신구 셋(강화 없음 — 노말~영웅은 강화가 없다), ★ = 권장(단계 + 1).
+ *  무기 몫 = 고유 무기 부위 셋을 weapon.refLevel 단계씩(GDD 9-1 v6.376·v6.384): 손잡이 공격속도·블록속도 · 코등이 장착 블록 몫 · 칼날 내 피해 %. 각인석 없음 */
 export function referenceLoadout(tierIndex: number): GearCarry {
   const star = Math.min(STAR_MAX, tierIndex + 1);
-  const grade = GX.refLoadout.grade as GearGrade;
-  const mk = (kind: GearKind, stats: GearStat[]) => ({ stats: Object.fromEntries(stats.map((s) => [s, gearLineValue(kind, grade, star, s)])), plus: GX.refLoadout.plus, special: null });
+  const RL = GX.refLoadout;
+  const grade = RL.grade as GearGrade;
   const W = BALANCE.provisional.weapon;
   const ref = refStatOf(Math.max(0, tierIndex));
   const speed = Math.max(1, Math.round(ref * W.speedPerLevel * W.refLevel));
   const wr = BALANCE.provisional.unlocks.weapon;
   const weaponOn = 'tierIndex' in wr && tierIndex >= wr.tierIndex; // 무기는 4단계부터 (GDD 9-1 v6.298) — 그 전 단계 봇은 무기 몫 0
-  const weaponLine: CarryItem = { stats: weaponOn ? { aspd: speed, bspd: speed } : {}, plus: 0, special: null, ...(weaponOn ? { damage: W.damagePerLevel * W.refLevel, blockShare: W.blockSharePerLevel * W.refLevel } : {}) };
-  return carryOfItems([weaponLine, mk('armor', ['hp', 'def']), mk('shoes', ['aspd']), mk('accessory', ['spr', 'crit']), mk('accessory', ['spr', 'crit']), mk('accessory', ['spr', 'crit'])]);
+  const weaponLine: CarrySource = { stats: weaponOn ? { aspd: speed, bspd: speed } : {}, plus: 0, ...(weaponOn ? { damage: W.damagePerLevel * W.refLevel, blockShare: W.blockSharePerLevel * W.refLevel } : {}) };
+  const armor: CarrySource = { stats: armorLines(RL.armor as ArmorType, grade, star), plus: 0 };
+  const accs: CarrySource[] = RL.acc.map((o) => ({ stats: accLines(o, RL.accGrade as GearGrade, star), plus: 0 }));
+  return carryOfItems([weaponLine, armor, ...accs]);
 }
 
-/** 장비 세기 점수 (GDD 108장 4번 자동 착용 비교, C.179 provisional): 능력치 줄을 '그 줄의 노말 ★1 값' 몇 배인지로 더한다(종류가 달라도 같은 눈금).
- *  특수 효과는 줄 하나로 친다. 같은 종류끼리만 비교한다 */
-export function gearScore(it: Pick<GearItem, 'kind' | 'stats' | 'plus' | 'special'>): number {
+/** 줄 하나의 비교 눈금 = 그 줄의 노말 ★1 값 (종류가 달라도 같은 눈금) */
+function scoreUnit(k: GearStat): number {
+  const A = GX.accLines;
+  if (isIntStat(k)) return Math.max(1, gearRef(1) * A.stat![0]!);
+  if (k === 'dodge') return GX.armorLines.normal!.dodge!.dodge!;
+  if (k === 'taken') return GX.legendRandom.taken;
+  if (k.startsWith('el:')) return A.elem![0]!;
+  return A[k]?.[0] ?? 1;
+}
+
+/** 장비 세기 점수 (GDD 108장 4번 자동 착용 비교, provisional): 줄을 '그 줄의 노말 ★1 값' 몇 배인지로 더한다. 같은 종류끼리만 비교한다 */
+export function gearScore(it: Pick<GearItem, 'stats' | 'plus' | 'extra'>): number {
   const st = gearStatsOf(it);
   let s = 0;
-  for (const k of GEAR_STATS) {
-    const v = st[k];
-    if (v) s += v / gearLineValue(it.kind, 'normal', 1, k);
-  }
-  return s + (it.special ? 1 : 0);
+  for (const [k, v] of Object.entries(st) as [GearStat, number][]) if (v) s += v / scoreUnit(k);
+  return s;
 }
 
 /** 자동 착용 계획 (GDD 108장 4번): 빈 칸은 가장 센 것, 찬 칸은 더 센 것이 있을 때만 바꾼다. 같은 장비를 두 칸에 쓰지 않는다. [칸, uid] 목록 */

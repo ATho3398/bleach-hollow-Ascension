@@ -56,17 +56,17 @@ describe('241-D 4 펫 공격', () => {
 });
 
 describe('241-D 1·2 장비 통일 · 장신구 3칸', () => {
-  it('두 종족 칸 이름 = 무기·방어구·신발·장신구 (종족 설정 값), 종족 제한 칸은 구조만(비어 있음)', () => {
-    for (const f of FACTIONS) expect(GEAR_SLOTS.map((s) => f.gearSlotNames[s])).toEqual(['무기', '방어구', '신발', '장신구', '장신구', '장신구']);
+  it('두 종족 칸 이름 = 무기·방어구·장신구 (종족 설정 값, C.657 신발 삭제), 종족 제한 칸은 구조만(비어 있음)', () => {
+    for (const f of FACTIONS) expect(GEAR_SLOTS.map((s) => f.gearSlotNames[s])).toEqual(['무기', '방어구', '장신구', '장신구', '장신구']);
     for (const k of GEAR_KINDS) {
       expect(GEAR_KIND_FACTIONS[k]).toEqual([]);
       expect(gearKindAllowed(k, 'hollow') && gearKindAllowed(k, 'shinigami')).toBe(true);
     }
   });
   it('세이브 형식 73: 72 → 73 = 옛 장비·낀 칸 그대로 + 3번째 장신구 칸 null', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(112); // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
+    expect(SAVE_FORMAT_VERSION).toBe(113); // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
     const s = newSaveData('hollow', 0);
-    s.shared.gear.items.push({ uid: 'g1', kind: 'accessory', grade: 'rare', star: 1, stats: { spr: 3 }, special: null, plus: 1, gotAt: 1 });
+    s.shared.gear.items.push({ uid: 'g1', kind: 'accessory', grade: 'rare', star: 1, stats: { spr: 3 }, plus: 0, gotAt: 1 });
     s.shared.gear.equipped.acc2 = 'g1';
     const raw = JSON.parse(JSON.stringify(s));
     raw.meta.format = 72;
@@ -74,7 +74,7 @@ describe('241-D 1·2 장비 통일 · 장신구 3칸', () => {
     SAVE_MIGRATIONS[72]!(raw);
     expect(raw.shared.gear.equipped.acc3).toBeNull();
     const m = migrateSave(raw)!;
-    expect(m.meta.format).toBe(112); // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(113); // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.shared.gear.items.map((i) => i.uid)).toEqual(['g1']);
     expect(m.shared.gear.equipped).toMatchObject({ acc2: 'g1', acc3: null });
   });
@@ -84,8 +84,8 @@ describe('241-D 3·6·8 화면', () => {
   it('펫 = 장비 탭 안 분류·칸 (가방 위 펫 탭 없음), 탭은 좁히지 않고 가로 드래그', () => {
     const eq = read('src/ui/equipView.ts');
     expect(eq).toContain("const kindTabs: EquipTab[] = ['all', ...GEAR_ITEM_KINDS, 'pet'];");
-    expect(eq).toContain("colL.append(...(['armor', 'shoes'] as GearSlot[]).map(slotBtn), petBtn, ...(pet2Btn ? [pet2Btn] : []));"); // C.506 2번째 펫 칸(추성) · C.595 무기 칸 없음(가방 무기 탭)
-    expect(eq).toContain("colR.append(...(['acc1', 'acc2', 'acc3'] as GearSlot[]).map(slotBtn), battleBtn);");
+    expect(eq).toContain("colL.append(...(['armor'] as GearSlot[]).map(slotBtn), battleBtn, petBtn, ...(pet2Btn ? [pet2Btn] : []));"); // C.657 3+3: 방어구·소모품·펫 · C.506 2번째 펫 칸(추성) · C.595 무기 칸 없음(가방 무기 탭)
+    expect(eq).toContain("colR.append(...(['acc1', 'acc2', 'acc3'] as GearSlot[]).map(slotBtn));");
     expect(eq).toContain('enableDragScroll(tabs, hd.signal);');
     expect(read('src/ui/lcdScreens.ts')).not.toContain("{ id: 'pet', label: '펫'");
   });
