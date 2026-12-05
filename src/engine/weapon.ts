@@ -10,7 +10,7 @@ import type { CarryItem } from './gear';
 const W = BALANCE.provisional.weapon;
 
 /** 무기 부위 4개 (GDD 9-1 v6.297, C.595 — 사용자 2026-12-01 "손잡이, 코등이, 칼날, 각인 이렇게 4개로 나누고"): 화면 순서 = 손잡이·코등이·칼날·각인.
- *  키는 엔진 공통, 표시 이름은 종족 설정 weaponParts. 효과(provisional, v6.376): 손잡이 = 공격속도·블록속도 · 코등이 = 치명 확률 · 칼날 = 내 피해 % · 각인 = 각인석 칸 */
+ *  키는 엔진 공통, 표시 이름은 종족 설정 weaponParts. 효과(provisional, v6.376): 손잡이 = 공격속도·블록속도 · 코등이 = 장착 블록 등장 확률 · 칼날 = 내 피해 % · 각인 = 각인석 칸 */
 export const WEAPON_PARTS = ['handle', 'guard', 'blade', 'engrave'] as const;
 export type WeaponPart = (typeof WEAPON_PARTS)[number];
 export const isWeaponPart = (v: unknown): v is WeaponPart => typeof v === 'string' && (WEAPON_PARTS as readonly string[]).includes(v);
@@ -91,12 +91,12 @@ export function weaponEnhanceCost(level: number): { gold: number; stones: number
   return { gold: W.goldPer * n, stones: W.stonesPer * n };
 }
 
-export type WeaponStatLine = Partial<Record<'aspd' | 'bspd' | 'crit' | 'damage', number>>;
+export type WeaponStatLine = Partial<Record<'aspd' | 'bspd' | 'blockShare' | 'damage', number>>;
 type EvoRef = { tierIndex: number; formId: string | null };
 
 /** 부위 하나의 효과 줄 (level = 미리보기 단계, GDD 9-1 v6.376 사용자 2026-12-05 "무기 강화는 손잡이=공속, 블속, 코등이 물마크확, 칼날=물마뎀 강화로 ㄱㄱ"):
  *  손잡이 = 공격속도·블록속도 각각 round(기준 능력치 × speedPerLevel × 단계) — 노력치 밖 몫(장비와 같이 gearSpeedStats, GDD 7절 v6.373 0.3초·1초 끝) ·
- *  코등이 = 치명 확률 critPerLevel × 단계(게임 치명 = 평타·블록 두 값에 같이 — 장비 치명과 같은 길) ·
+ *  코등이 = 장착 블록 등장 확률 +blockSharePerLevel × 단계(기본 공격 블록 몫 → 장착 블록 몫, 장비·특성과 같은 합계 칸 — GDD 7-6 v6.380 사용자 "장착한 블록 확률 증가 … 코등이도 효과 이거로 바꾸고") ·
  *  칼날 = 내 피해 +damagePerLevel × 단계(물리·특수 피해 모두 — 내 공격 피해 배율) · 각인 = 능력치 없음(칸만) */
 export function weaponPartStats(part: WeaponPart, level: number, evo: EvoRef, factionId: string): WeaponStatLine {
   void factionId;
@@ -106,7 +106,7 @@ export function weaponPartStats(part: WeaponPart, level: number, evo: EvoRef, fa
     const v = Math.max(1, Math.round(refStatOf(Math.max(0, evo.tierIndex)) * W.speedPerLevel * n));
     return { aspd: v, bspd: v };
   }
-  if (part === 'guard') return { crit: Math.round(W.critPerLevel * n * 10000) / 10000 };
+  if (part === 'guard') return { blockShare: Math.round(W.blockSharePerLevel * n * 10000) / 10000 };
   if (part === 'blade') return { damage: Math.round(W.damagePerLevel * n * 10000) / 10000 };
   return {};
 }
@@ -120,11 +120,11 @@ export function weaponStats(w: Pick<WeaponState, 'parts'>, evo: EvoRef, factionI
   return out;
 }
 
-/** 전투 합계에 넣을 무기 몫 (gear carryOfItems 에 장비와 같이 넘긴다): 능력치 줄 하나(손잡이 속도·코등이 치명 + 칼날 피해 배율 damage) + 박은 각인석마다 특수 효과 하나 */
+/** 전투 합계에 넣을 무기 몫 (gear carryOfItems 에 장비와 같이 넘긴다): 능력치 줄 하나(손잡이 속도 + 코등이 장착 블록 몫 blockShare + 칼날 피해 배율 damage) + 박은 각인석마다 특수 효과 하나 */
 export function weaponCarryItems(w: WeaponState, evo: EvoRef, factionId: string): CarryItem[] {
   const out: CarryItem[] = [];
-  const { damage, ...st } = weaponStats(w, evo, factionId);
-  if (Object.values(st).some((v) => v) || damage) out.push({ stats: { ...st }, plus: 0, special: null, ...(damage ? { damage } : {}) });
+  const { damage, blockShare, ...st } = weaponStats(w, evo, factionId);
+  if (Object.values(st).some((v) => v) || damage || blockShare) out.push({ stats: { ...st }, plus: 0, special: null, ...(damage ? { damage } : {}), ...(blockShare ? { blockShare } : {}) });
   for (const id of w.engraves) {
     const p = id ? parseEngraveId(id) : null;
     if (p && id) out.push({ stats: {}, plus: 0, special: { id: p.special.id, value: engraveValue(id) } });

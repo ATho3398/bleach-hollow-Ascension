@@ -103,16 +103,16 @@ export function engraveGradeName(stone: string): string {
   return p ? GEAR_GRADE_NAMES[p.grade] : '';
 }
 
-/** 부위 효과 줄 문구 (GDD 9-1 v6.376): 손잡이 "공격속도 +3 · 블록속도 +3" · 코등이 "치명 +0.9%" · 칼날 "피해 +3%" · 각인 "각인 칸 1/3" (level = 미리보기 단계). 0 단계 = '없음' */
+/** 부위 효과 줄 문구 (GDD 9-1 v6.376): 손잡이 "공격속도 +3 · 블록속도 +3" · 코등이 "장착 블록 등장 확률 +3%" · 칼날 "피해 +3%" · 각인 "각인 칸 1/3" (level = 미리보기 단계). 0 단계 = '없음' */
 export function weaponPartText(save: Pick<SaveData, 'weapon' | 'evolution' | 'factionId'>, part: WeaponPart, statName: (k: 'aspd' | 'bspd') => string, level: number = save.weapon.parts[part]): string {
   if (part === 'engrave') return `각인 칸 ${engraveSlotsAt(level)}/${BALANCE.provisional.weapon.slotLevels.length}`;
   return weaponStatLineText(weaponPartStats(part, level, save.evolution, save.factionId), statName);
 }
 
 const pct = (v: number) => `${Math.round(v * 10000) / 100}%`;
-/** 능력치 줄 문구 (치명·피해는 %) */
+/** 능력치 줄 문구 (장착 블록 확률·피해는 %) */
 export function weaponStatLineText(st: WeaponStatLine, statName: (k: 'aspd' | 'bspd') => string): string {
-  const parts = (['aspd', 'bspd', 'crit', 'damage'] as const).filter((k) => st[k]).map((k) => (k === 'crit' ? `치명 +${pct(st[k]!)}` : k === 'damage' ? `피해 +${pct(st[k]!)}` : `${statName(k)} +${st[k]}`));
+  const parts = (['aspd', 'bspd', 'blockShare', 'damage'] as const).filter((k) => st[k]).map((k) => (k === 'blockShare' ? `장착 블록 등장 확률 +${pct(st[k]!)}` : k === 'damage' ? `피해 +${pct(st[k]!)}` : `${statName(k)} +${st[k]}`));
   return parts.length ? parts.join(' · ') : '없음';
 }
 

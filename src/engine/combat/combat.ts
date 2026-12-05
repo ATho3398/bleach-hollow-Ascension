@@ -48,6 +48,8 @@ export interface BlockPoolParams {
   basicSpawnSeconds: number;
   /** 장착 칸 수별 기본 블록 몫(초당 생성 기대치 비율), 칸이 더 많으면 마지막 값 (GDD 80장 v5.166, C.133). 기본 타이머 간격 = 흡수 블록 총 간격 × (1 − 몫) / 몫 (GDD 44-3, C.98) */
   basicShareBySlots: readonly number[];
+  /** 장착 블록 몫 보정으로 줄어드는 기본 몫의 하한 (GDD 7-6 v6.380) */
+  basicShareFloor: number;
   /** 장착 흡수 칸이 2칸부터 1칸 늘 때마다 흡수 특성 타이머 간격 +비율 (간격 = combat.blockSpawnSeconds × (1 + 이 값 × (칸 − 1))) — 후반(4칸 이상) 블록 총량을 누를 때 쓰는 지렛대 (GDD 44-2) */
   absorbedSlowdownPerSlot: number;
   temperament: Record<string, { attack?: number; guard?: number; heal?: number; absorbedSpawn?: number }>;
@@ -234,6 +236,9 @@ export interface CombatParams {
   damageTakenMultiplier: number;
   /** 환경(황무지): 내 공격 위력 전체 배율 */
   playerPowerMultiplier: number;
+  /** 장착 블록 몫 보정 (GDD 7-6·9-1 v6.380, 사용자 2026-12-05 "장착한 블록 확률 증가"): 기본 공격 블록 몫에서 빼서 장착(흡수) 블록 몫으로 옮기는 비율(%p 합).
+   *  원천 합산 — 지금은 고유 무기 코등이, 장비·특성도 같은 칸(applyGearToParams 합계). 장착 0칸이면 효과 없음, 기본 몫 하한 blockPool.basicShareFloor */
+  equippedBlockShareBonus: number;
   /** 블록 관련 피해(블록·체인·필살·저장·콤보·해방 — playerHit 의 block 길) 배율. 실패형 줄기 0.5 (GDD 49-8, C.106), 그 밖 1 */
   blockDamageMultiplier: number;
   /** 기본 막기·회복 블록 위력 배율 (GDD 84장 7·8번, C.136): 속성 강화 단계 합에서 (buildCombatParams). 1 = 없음 */
@@ -794,6 +799,7 @@ export function defaultCombatParams(): CombatParams {
     attackSpeedMultiplier: 1,
     damageTakenMultiplier: 1,
     playerPowerMultiplier: 1,
+    equippedBlockShareBonus: 0,
     blockDamageMultiplier: 1,
     guardHealEnhance: 1,
     battleItem: null,
@@ -1289,10 +1295,13 @@ export function spawnSecondsOf(p: CombatParams, src: CombatSkill): number {
   return base * (1 + p.familySpawnSlowdown * (same - 1));
 }
 
-/** 칸 수별 기본 블록 몫 (GDD 80장 v5.166: 0칸 100% · 1칸 45% · 2칸 25% · 3칸 15%) */
+/** 칸 수별 기본 블록 몫 (GDD 80장 v5.166: 0칸 100% · 1칸 45% · 2칸 25% · 3칸 15%) − 장착 블록 몫 보정(GDD 7-6 v6.380, 하한 basicShareFloor). 0칸이면 보정 없음 */
 export function basicShareOf(p: CombatParams, slots: number = p.skills.length): number {
   const t = p.blockPool.basicShareBySlots;
-  return t[Math.min(Math.max(0, slots), t.length - 1)] ?? 1;
+  const share = t[Math.min(Math.max(0, slots), t.length - 1)] ?? 1;
+  const bonus = p.equippedBlockShareBonus ?? 0;
+  if (slots <= 0 || bonus <= 0) return share;
+  return Math.max(Math.min(share, p.blockPool.basicShareFloor ?? 0), share - bonus);
 }
 
 /**

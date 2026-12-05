@@ -24,8 +24,9 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 219; // C.651 (GDD 5절 v6.378 소모품 보유 상한 삭제, 사용자 2026-12-05): provisional.inventory.consumableCap 9 삭제 — 소모품(약·정화제·각성제·전투 소모품·출정품·상인 소모품) 구매·획득·드롭이 상한 없이 쌓인다. 다른 수치 그대로
-// 이전: export const BALANCE_VERSION = 218; // C.650 (GDD 9-4 v6.377 펫 개편, 사용자 2026-12-05 — 전부 provisional): pets.attack 3초·0.2 → 2초·0.4·minSeconds 1 · pets.upgrade(공격력·공격 속도·고유 수치·고유 속도, 골드) · pets.unique(펫 9종 고유 특성, 옛 effects 대체) · pets.common(공통 특성 3칸·+10·골드)
+export const BALANCE_VERSION = 220; // C.653 (GDD 7-6·9-1 v6.380 코등이 = 장착 블록 등장 확률, 사용자 2026-12-05 "장착한 블록 확률 증가 … 칼 강화 코등이도 효과 이거로 바꾸고" — provisional): weapon.critPerLevel 0.003 삭제 → blockSharePerLevel 0.01 · blockPool.basicShareFloor 0.05(기본 몫 하한) 신설
+// 이전: BALANCE_VERSION = 219; // C.651 (GDD 5절 v6.378 소모품 보유 상한 삭제, 사용자 2026-12-05): provisional.inventory.consumableCap 9 삭제 — 소모품(약·정화제·각성제·전투 소모품·출정품·상인 소모품) 구매·획득·드롭이 상한 없이 쌓인다. 다른 수치 그대로
+// 이전: BALANCE_VERSION = 218; // C.650 (GDD 9-4 v6.377 펫 개편, 사용자 2026-12-05 — 전부 provisional): pets.attack 3초·0.2 → 2초·0.4·minSeconds 1 · pets.upgrade(공격력·공격 속도·고유 수치·고유 속도, 골드) · pets.unique(펫 9종 고유 특성, 옛 effects 대체) · pets.common(공통 특성 3칸·+10·골드)
 // 이전: BALANCE_VERSION = 217; // C.649 (GDD 9-1 v6.376 무기 부위 효과 교체, 사용자 2026-12-05 "무기 강화는 손잡이=공속, 블속, 코등이 물마크확, 칼날=물마뎀 강화로 ㄱㄱ" — provisional): weapon.statPerLevel 0.018·guardPerLevel 0.009 삭제, speedPerLevel 0.006(손잡이 공속·블속) · critPerLevel 0.0025 → 0.003(코등이로) · damagePerLevel 0.01(칼날 내 피해 %)
 // 이전: BALANCE_VERSION = 216; // C.648 (GDD 5-3·5-5 v6.375 다시 뽑기권 삭제, 사용자 2026-12-05 "다시뽑기권 아예 없애."): shop.goldPrices reroll·shop.rerollMax·wanderer.items w-reroll-pair 삭제, shop.rerollRefundGold 120(옛 남은 장수 환급, 세이브 형식 111)
 // 이전: BALANCE_VERSION = 215; // C.648 (GDD 8-6 v6.375 4단계 특성 풀, 사용자 2026-12-05 "특성은 구현 시키자 게임에 이제"): provisional.trait4 신설(히든 10%·히든 칸 15%·조건 문턱·특성 70여 개 효과 수치 — 최종본 trait-final-1204 + 봇 trait-sim-1204) · 3단계 뇌 연타 doubleHitChance 0.15 → 0.06 + doubleHitBasicPct 0.08. 허무형 소멸선·천평환 offenseMax = 고유 능력(innateTrait, 수치 그대로)
@@ -1569,6 +1570,9 @@ export const BALANCE = {
        *  C.132 의 0.75^칸(75·56·42%)은 옛 몫보다 올라 "줄여"와 반대였다. 칸이 표보다 많으면 마지막 값. 기본 타이머 간격 = 흡수 블록 총 간격 × (1 − 몫) / 몫 (C.98 공식 그대로)
        *  나중에 추가할 거리(80장): 남은 기본 몫을 아이템·육성으로 더 줄이기 */
       basicShareBySlots: [1, 0.45, 0.25, 0.15],
+      /** 기본 몫 하한 (C.649, GDD 7-6 v6.380 장착 블록 몫 보정 — provisional): 보정(무기 코등이 등)으로 기본 몫이 줄어도 이 밑으로는 안 간다.
+       *  0.05 근거: 3칸 이상 15% 에서 코등이 +10(−10%p)이 딱 닿는 값 — 기본 블록이 아예 안 나오는 몸(노멀 강화가 헛것)은 막는다 */
+      basicShareFloor: 0.05,
       /** 장착 흡수 칸이 2칸부터 1칸 늘 때마다 흡수 특성 타이머 간격 +비율: 간격 = combat.blockSpawnSeconds × (1 + 이 값 × (칸 − 1)). 칸이 많은 몸의 블록 총량을 누르는 지렛대 (C.98: 0.4 는 2~4칸 몸의 블록을 반으로 줄여 탑 30층 보스 2%·★1 원정 패배 20% 로 무너짐 → 0.1) */
       absorbedSlowdownPerSlot: 0.12, // C.174 (GDD 105장): 0.1 → 0.12 (막기 블록 몫이 공격 블록으로 돌아와 다른 계열 2칸 강적 86~88%).  C.136: 0 → 0.1 (막기·회복 속성 특성이 없어져 칸이 모두 공격 특성이 된 2칸 몸이 강해짐 — 2칸부터 흡수 몫 조금 느리게). C.132: 0.1 → 0 → C.133: 0 그대로 (기본 몫이 45·25·15% 로 줄어 흡수 블록 몫이 커짐 — blockSpawnSeconds 4.0 으로만 조정, dev-log C.133 표)
       /** 기본 블록 가중: 공격은 종족 계열 표의 계열 각각(3종), 막기 1, 회복 1 (합 36) */
@@ -1901,9 +1905,10 @@ export const BALANCE = {
       maxLevel: 10,
       // C.649 (GDD 9-1 v6.376 부위 효과 교체, 사용자 2026-12-05 "무기 강화는 손잡이=공속, 블속, 코등이 물마크확, 칼날=물마뎀 강화로 ㄱㄱ" — provisional, 기준 +10 = 장비 한 칸 이하):
       //  speedPerLevel = 손잡이 공격속도·블록속도 각각 round(기준 능력치 97.5 × 0.006 × 단계) → +10 = 6·6(합 12 = 전설 신발 공격속도 줄 12 한 줄) — 노력치 밖 몫(0.3초·1초 끝, GDD 7절)
-      //  critPerLevel = 코등이 치명 확률 → +10 = 3% = 전설 장신구 치명 줄 하나 · damagePerLevel = 칼날 내 피해(물리·특수) → +10 = +10% = 출정품 '용기' 한 칸(power 0.1)
+      //  blockSharePerLevel = 코등이 장착 블록 등장 확률(기본 공격 블록 몫 → 장착 블록 몫, %p — 사용자 2026-12-05 "장착한 블록 확률 증가 … 코등이도 효과 이거로") → +10 = 10%p
+      //   (3칸 몸 기본 몫 15% → 5% = blockPool.basicShareFloor, 장착 블록 몫 85% → 95% ≈ 블록 수 +12% — 장신구 한 칸 수준) · damagePerLevel = 칼날 내 피해(물리·특수) → +10 = +10% = 출정품 '용기' 한 칸(power 0.1)
       speedPerLevel: 0.006,
-      critPerLevel: 0.003,
+      blockSharePerLevel: 0.01,
       damagePerLevel: 0.01,
       refLevel: 3,
       goldPer: 80,

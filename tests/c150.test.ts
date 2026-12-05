@@ -268,7 +268,8 @@ describe('91장 세이브·참고 줄', () => {
     expect(Object.keys(r5.stats).sort()).toEqual(['aspd', 'bspd', 'def', 'hp', 'spr']); // C.649: 무기 몫 = 손잡이 공속·블속(옛 칼날 힘 줄 없음)
     expect(r5.stats.def!).toBeGreaterThan(r1.stats.def!);
     expect(r1.crit).toBeCloseTo(3 * GX.critLine.rare! * 1.2);
-    expect(r5.crit).toBeCloseTo(3 * GX.critLine.rare! * 1.2 + BALANCE.provisional.weapon.critPerLevel * BALANCE.provisional.weapon.refLevel); // C.595 → C.649: + 무기 코등이 +3 치명
+    expect(r5.crit).toBeCloseTo(3 * GX.critLine.rare! * 1.2); // C.653: 무기 코등이 = 장착 블록 몫(치명 아님)
+    expect(r5.blockShare).toBeCloseTo(BALANCE.provisional.weapon.blockSharePerLevel * BALANCE.provisional.weapon.refLevel);
     expect(read('scripts/balance.ts')).toContain('참고 — 그 단계 평균 장비');
   });
 });

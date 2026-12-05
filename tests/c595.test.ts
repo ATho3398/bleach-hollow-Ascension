@@ -45,14 +45,14 @@ describe('가방 탭 · 장비 카드 (GDD 9-1 ①·9-3 v6.297)', () => {
 });
 
 describe('부위 4개 강화 (GDD 9-1 ③)', () => {
-  it('부위마다 효과 (C.649 GDD 9-1 v6.376): 손잡이 = 공격속도·블록속도 · 코등이 = 치명 · 칼날 = 내 피해 % · 각인 = 능력치 없음', () => {
+  it('부위마다 효과 (C.649 GDD 9-1 v6.376): 손잡이 = 공격속도·블록속도 · 코등이 = 장착 블록 등장 확률(C.653) · 칼날 = 내 피해 % · 각인 = 능력치 없음', () => {
     const sp = Math.round(refStatOf(3) * W.speedPerLevel * 6);
     expect(weaponPartStats('handle', 6, PHYS, 'hollow')).toEqual({ aspd: sp, bspd: sp });
-    expect(weaponPartStats('guard', 6, PHYS, 'hollow').crit).toBeCloseTo(W.critPerLevel * 6);
+    expect(weaponPartStats('guard', 6, PHYS, 'hollow').blockShare).toBeCloseTo(W.blockSharePerLevel * 6); // C.653: 코등이 = 장착 블록 등장 확률
     expect(weaponPartStats('blade', 6, PHYS, 'hollow').damage).toBeCloseTo(W.damagePerLevel * 6);
     expect(weaponPartStats('engrave', 6, PHYS, 'hollow')).toEqual({});
     // +10 = 장비 한 칸 이하: 코등이 치명 = 전설 장신구 치명 줄 · 손잡이 속도 합 ≤ 전설 신발 공속 줄 · 칼날 = 출정품 '용기' 한 칸
-    expect(W.critPerLevel * 10).toBeCloseTo(BALANCE.provisional.gear.critLine.legendary!);
+    expect(BALANCE.provisional.blockPool.basicShareBySlots[3]! - W.blockSharePerLevel * 10).toBeCloseTo(BALANCE.provisional.blockPool.basicShareFloor); // 코등이 +10 = 3칸 기본 몫 15% → 하한 5%
     expect(Math.round(refStatOf(3) * W.speedPerLevel * 10) * 2).toBeLessThanOrEqual(12);
     expect(W.damagePerLevel * 10).toBeCloseTo(BALANCE.provisional.sortie.items['sortie-courage']!.value);
   });
@@ -74,18 +74,17 @@ describe('부위 4개 강화 (GDD 9-1 ③)', () => {
     expect(s.runLog.weapon.filter((r) => r.kind === 'enhance').map((r) => r.part)).toEqual(['handle', 'handle', 'guard', 'blade']);
     const c = loadoutCarry(s)!;
     const st = weaponStats(s.weapon, s.evolution, 'hollow');
-    expect(c.crit).toBeCloseTo(W.critPerLevel * 1); // 코등이 +1
+    expect(c.blockShare).toBeCloseTo(W.blockSharePerLevel * 1); // 코등이 +1 (C.653)
     expect(c.stats.aspd).toBe(st.aspd); // 손잡이 +2
     expect(c.stats.bspd).toBe(st.bspd);
     expect(c.damage).toBeCloseTo(st.damage!); // 칼날 +1
   });
 
   it('참고 줄 무기 몫 = 세 부위 refLevel(+3): 손잡이 속도·코등이 치명·칼날 피해 — 4단계 전 단계는 무기 몫 0 (v6.298)', () => {
-    expect(referenceLoadout(2).crit).toBeCloseTo(referenceLoadout(0).crit);
-    expect(referenceLoadout(2).crit).toBeLessThan(referenceLoadout(3).crit);
+    expect(referenceLoadout(2).blockShare ?? 0).toBe(0);
     const r = referenceLoadout(3);
     expect(r.stats.atk).toBeUndefined();
-    expect(r.crit).toBeGreaterThanOrEqual(W.critPerLevel * W.refLevel); // + 장신구 치명 3줄
+    expect(r.blockShare).toBeCloseTo(W.blockSharePerLevel * W.refLevel);
     expect(r.damage).toBeCloseTo(W.damagePerLevel * W.refLevel);
     expect(r.stats.bspd).toBe(Math.round(refStatOf(3) * W.speedPerLevel * W.refLevel));
   });
