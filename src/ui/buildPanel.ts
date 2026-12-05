@@ -12,6 +12,8 @@ import { button, h, icon, panel, provisionalTag } from './bha/dom';
 import { enableDrag } from './bha/dragdrop';
 import { elementDot, paintElement } from './bha/element';
 import { iconArt, itemCard, itemDialog } from './bha/itemUi';
+import { blockTileEl } from './bha/blockTile';
+import { v2AttackKind } from './bha/v2/battle';
 import { battleLabels, skillBlockLabel } from './labels';
 import { devText, plainText } from './displayName';
 
@@ -83,8 +85,20 @@ export function traitBrief(faction: FactionConfig, id: string, formId: string | 
   return `${kind} · 위력 ${t.powerInAttacks}회분`;
 }
 
+/** 블록 특성의 블록 칸 그림 (GDD 7-6 v6.385, C.658 — 전투 블록 바와 같은 blockTileEl): 색 = 역할(막기·회복) 또는 속성, 안 그림 = 기본 블록만 계열 그림(종족 설정 families[].blockArt).
+ *  블록이 아닌 특성(외형·패시브) = null */
+export function traitBlockTile(faction: FactionConfig, id: string, size: 'sm' | 'md' | 'lg' = 'sm'): HTMLElement | null {
+  const t = getTrait(id);
+  if (t.kind !== 'skill') return null;
+  if (t.role === 'guard' || t.role === 'heal') return blockTileEl(t.role, null, size);
+  const art = isBasicBlockTrait(id) ? faction.families.find((f) => f.id === t.family)?.blockArt : undefined;
+  return blockTileEl(v2AttackKind(t.element), art, size);
+}
+
 function traitArt(faction: FactionConfig, id: string): HTMLElement {
-  const art = paintElement(iconArt(traitIconId(faction, id)), getTrait(id).element);
+  const tile = traitBlockTile(faction, id, 'md');
+  const art = paintElement(tile ? h('span', 'bha-itemart bha-itemart--block') : iconArt(traitIconId(faction, id)), getTrait(id).element);
+  if (tile) art.append(tile);
   art.classList.add('bha-sgart');
   art.append(elementDot(getTrait(id).element, faction.id));
   return art;
@@ -165,7 +179,7 @@ function cellButton(faction: FactionConfig, build: BuildState, state: TraitsTabS
     b.classList.add('bha-sgcell--filled');
     b.dataset.drag = 'cell';
     b.setAttribute('aria-label', `${areaName} ${cell.index + 1}번 칸 ${traitBlockName(faction, id, tierIndex, formId)}`);
-    b.append(num, icon(traitIconId(faction, id)), h('span', 'bha-sgcell__name', traitBlockName(faction, id, tierIndex, formId)), h('small', 'bha-sgcell__enh', `${enhanceLevel(build, getTrait(id).element)}강`), elementDot(getTrait(id).element, faction.id));
+    b.append(num, traitBlockTile(faction, id) ?? icon(traitIconId(faction, id)), h('span', 'bha-sgcell__name', traitBlockName(faction, id, tierIndex, formId)), h('small', 'bha-sgcell__enh', `${enhanceLevel(build, getTrait(id).element)}강`), elementDot(getTrait(id).element, faction.id));
   }
   b.onclick = () => {
     if (held) {

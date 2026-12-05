@@ -7,7 +7,7 @@
 import { rewardGrid, type RewardItem } from './bha/rewardGrid';
 import { BALANCE } from '../config/balance';
 import { enemyPatternKind } from '../data/enemies';
-import { comboName, formReleaseCutin, physBlockName, tryGetForm } from '../data/evolution';
+import { comboName, formRelease, formReleaseCutin, physBlockName, tryGetForm } from '../data/evolution';
 import { pickFaction } from '../data/schema';
 import { traitAbbr, traitName } from '../data/traits';
 import { absorbReasons } from '../engine/absorb';
@@ -43,7 +43,7 @@ import { button, chip, el, icon, tag } from './bha/dom';
 import { mountV2Root } from './bha/v2/root';
 import { keepOldIcons } from './bha/iconMap';
 import { setV2Gauge, setV2GaugeCap, v2Button, v2Chip, v2Gauge, v2IconButton, v2Notice, v2Svg, v2TempChip } from './bha/v2/components';
-import { V2_GLYPH, V2_PATH, setHpBar, setV2Locked, v2AttackKind, v2BlockEl, v2ChainEl, v2CutEl, v2FamilyPath, v2StatusChip, v2TrayEl, type HpBar } from './bha/v2/battle';
+import { setHpBar, setV2Locked, v2AttackKind, v2BlockEl, v2ChainEl, v2CutEl, v2StatusChip, v2TrayEl, type HpBar, type V2BlockKind } from './bha/v2/battle';
 import { animOf, switchAnim } from './bha/animPlayer';
 import { onHold } from './bha/hold';
 import { onAppAway } from './bha/appAway';
@@ -53,12 +53,12 @@ import {
   type BlockSpec, type BlockVisual, damageTier, BATTLE_LOG_MAX, hpNumbers, type FloatKind, type FloatOpts, type LogRole, type RunSpec,
 } from './bha/battle';
 import { elementColor, elementDamageAbbr, elementDamagePct, elementDot, elementMark } from './bha/element';
-import { categoryName, ELEMENT_IDS, elementAbbr, elementName, NORMAL_ELEMENT, weaknessesOf } from '../data/elements';
+import { categoryName, ELEMENT_IDS, elementName, NORMAL_ELEMENT, weaknessesOf } from '../data/elements';
 import { fxSheetName, loadPixelFx, readyPixelFx } from './bha/pixelFx';
 import { isFemaleRigLook, layeredArt } from '../data/art/manifest';
 import { tryGetTranscendent } from '../data/transcendents';
 import { elementLocalRect, pointerLocal } from './bha/viewport';
-import { battleLabels, comboBlockLabel, familyAbbr, familySkillName, liberationBlockLabel, liberationHint, skillBlockLabel, type BattleLabels } from './labels';
+import { battleLabels, comboBlockLabel, familySkillName, liberationBlockLabel, liberationHint, skillBlockLabel, type BattleLabels } from './labels';
 import { helpOverlay } from './helpView';
 import { settingsOverlay } from './settingsView';
 import { confirmDialog } from './confirmDialog';
@@ -1605,39 +1605,32 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   let cutEls: HTMLElement[] = [];
   let noteKey = '';
 
+  /** 해방 블록 안 그림 (GDD 7-6 v6.385, C.658): 지금 몸의 해방 데이터 blockArt — 없으면 빈 칸 */
+  const releaseArt = formRelease(opts.formId ? tryGetForm(opts.formId) : undefined, bf.id)?.blockArt;
   const makeBlock = (b: Block): HTMLElement => {
     const eff = blockEffect(s, b);
     const isBasic = b.kind === 'skill' && (b.traitId === BASIC_SKILL_ID || !b.traitId);
     const visual = blockVisual(b.kind, isBasic, eff?.skill.role ?? null);
     const label = blockName(b, labels, bf.id, s.params);
     const weak = eff?.matchup === 'strong';
-    // 각인 컷 (핸드오프 README 5): 공격 = 속성 색 + 계열 글자·아이콘, 막기·회복·공허·콤보·해방 = 고정 색 + 역할 글자·아이콘
-    if (visual === 'guard') return v2BlockEl({ kind: 'guard', path: V2_PATH.guard, glyph: V2_GLYPH.guard, label, uid: b.uid, weak });
-    if (visual === 'heal') return v2BlockEl({ kind: 'heal', path: V2_PATH.heal, glyph: V2_GLYPH.heal, label, uid: b.uid, weak });
-    if (visual === 'void') return v2BlockEl({ kind: 'void', path: V2_PATH.void, glyph: V2_GLYPH.void, label, uid: b.uid, weak });
-    if (b.kind === 'liberation') return v2BlockEl({ kind: 'release', path: V2_PATH.release, glyph: V2_GLYPH.release, label, uid: b.uid, weak });
-    if (b.kind === 'combo') return v2BlockEl({ kind: 'combo', path: V2_PATH.combo, glyph: V2_GLYPH.combo, label, uid: b.uid, weak });
-    // 진화체 특수 블록 (GDD 8-7 1차, C.499): 해방 각인 + 데이터의 한 글자 (처형 블록 = 허 각인)
+    // 블록 칸 그림 (GDD 7-6 v6.385, C.658): 색 = 속성(공격) / 역할 고정 색(막기·회복·폭주·콤보·해방), 안 그림 = 사용자 확정 그림만 — 없으면 빈 칸
+    if (visual === 'guard') return v2BlockEl({ kind: 'guard', label, uid: b.uid, weak });
+    if (visual === 'heal') return v2BlockEl({ kind: 'heal', label, uid: b.uid, weak });
+    if (visual === 'void') return v2BlockEl({ kind: 'void', label, uid: b.uid, weak });
+    // 해방 블록 = 그 몸의 해방 그림(releases.json blockArt — 니에블라)
+    if (b.kind === 'liberation') return v2BlockEl({ kind: 'release', art: releaseArt, label, uid: b.uid, weak });
+    if (b.kind === 'combo') return v2BlockEl({ kind: 'combo', label, uid: b.uid, weak });
+    // 진화체 특수 블록 (GDD 8-7 1차, C.499): 해방 색 (처형 블록 = 폭주 색), 속성이 적힌 것(C.515) = 그 속성 색
     const es = evoSpecialOf(s.params, b.traitId);
-    // 속성이 적힌 특수 블록(C.515 추파카브라 혈 블록·게파르도 낙뢰) = 그 속성 색 + 해방 각인
-    if (es?.element) return v2BlockEl({ kind: v2AttackKind(es.element), path: V2_PATH.release, glyph: es.short, label, uid: b.uid, weak: false });
-    if (es) return v2BlockEl({ kind: es.usable === 'execBlock' ? 'void' : 'release', path: es.usable === 'execBlock' ? V2_PATH.void : V2_PATH.release, glyph: es.short, label, uid: b.uid, weak: false });
-    // 초월자 전용 블록 (GDD 12-4 v6.048): 반격·해방 블록(경화수월·프라고르) = 해방 각인, 그 밖(귀도) = 콤보 각인 + 데이터의 한 글자
+    if (es?.element) return v2BlockEl({ kind: v2AttackKind(es.element), label, uid: b.uid, weak: false });
+    if (es) return v2BlockEl({ kind: es.usable === 'execBlock' ? 'void' : 'release', label, uid: b.uid, weak: false });
+    // 초월자 전용 블록 (GDD 12-4 v6.048): 반격·해방 블록 = 해방 색, 붕옥 블록 = 폭주 색, 그 밖(귀도) = 콤보 색
     const kb = kitBlockOf(s.params, b.traitId);
-    if (kb) {
-      const kk = kb.counter || kb.releaseOnly ? 'release' : 'combo';
-      if (kb.voidSlot?.riskGain) return v2BlockEl({ kind: 'void', path: V2_PATH.void, glyph: kb.short, label, uid: b.uid, weak: false }); // 붕옥 블록 = 허 블록 자리(허 각인)
-      return v2BlockEl({ kind: kk, path: V2_PATH[kk], glyph: kb.short, label, uid: b.uid, weak: false });
-    }
-    // 블록 색 = 그 블록의 실제 속성 (C.131, GDD 77장 ⑦·79장): 기본 블록은 내 속성이 아니라 노말
+    if (kb) return v2BlockEl({ kind: kb.voidSlot?.riskGain ? 'void' : kb.counter || kb.releaseOnly ? 'release' : 'combo', label, uid: b.uid, weak: false });
+    // 블록 색 = 그 블록의 실제 속성 (C.131, GDD 77장 ⑦·79장): 기본 블록은 내 속성이 아니라 노말. 안 그림은 기본 블록만(종족 설정 families[].blockArt)
     const elId = isBasic ? NORMAL_ELEMENT : (b.element ?? blockElementOf(s.params, b));
-    return v2BlockEl({
-      kind: v2AttackKind(elId),
-      path: v2FamilyPath(bf.families.find((f) => f.id === b.family)?.fx),
-      // 계열 없는 1종 블록(허무 블록, C.531 — GDD 8-2 v6.161): 계열 글자 자리에 속성 약어 첫 글자('허')
-      glyph: familyAbbr(labels, b.family) ?? (!isBasic && !b.family && elId ? Array.from(elementAbbr(elId, bf.id))[0] : undefined) ?? V2_GLYPH.combo,
-      label, uid: b.uid, weak,
-    });
+    const art = isBasic ? bf.families.find((f) => f.id === b.family)?.blockArt : undefined;
+    return v2BlockEl({ kind: v2AttackKind(elId), art, label, uid: b.uid, weak });
   };
 
   /** 쓰여서 바에서 사라진 블록: 제자리에서 발동 연출(is-fire)을 하고 지운다 (엔진은 바로 뒤 블록을 당긴다 — 화면에서는 왼쪽 블록이 오른쪽으로 온다, C.216) */
@@ -1687,12 +1680,14 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     const cuts = groupCuts(runsOf(s.tray, link), groups).filter((i) => s.tray[i]?.kind === 'skill');
     // 굳은 묶음 (C.514 만리장): 그 묶음 체인 표시에 '굳음'
     const hardStarts = hardName ? evoHardenedStarts(s) : [];
-    const sig = `${specs.map((r) => `${r.start}:${r.len}:${r.level}`).join('|')}/${cuts.join(',')}/${hardStarts.join(',')}`;
+    // 체인 판 색 = 묶음 첫 블록의 종류(속성) (GDD 7-6 v6.385, C.658)
+    const runKind = (r: RunSpec) => (blockEls.get(s.tray[r.start - 1]?.uid ?? -1)?.dataset.kind ?? 'normal') as V2BlockKind;
+    const sig = `${specs.map((r) => `${r.start}:${r.len}:${r.level}:${runKind(r)}`).join('|')}/${cuts.join(',')}/${hardStarts.join(',')}`;
     if (sig !== runSig) {
       runSig = sig;
       for (const r of runEls) r.node.remove();
       for (const c of cutEls) c.remove();
-      runEls = specs.map((spec) => ({ spec, node: v2ChainEl(spec, labels.chain, hardStarts.includes(spec.start - 1) ? hardName : undefined) }));
+      runEls = specs.map((spec) => ({ spec, node: v2ChainEl({ ...spec, kind: runKind(spec) }, labels.chain, hardStarts.includes(spec.start - 1) ? hardName : undefined) }));
       cutEls = cuts.map(v2CutEl);
       for (const r of runEls) tray.grid.append(r.node);
       for (const c of cutEls) tray.grid.append(c);

@@ -1,0 +1,12 @@
+{
+  "about": "블록 안 그림 (GDD 7-6 v6.385, C.658). 사용자 확정 그림만(docs/design/user-art/block-icons/README.md). place = 배치 도구 [저장] 값(db placements/current, 2026-11-19 05:33 KST): 62×62 블록 안에서 그림 한 변 크기(px)·회전(도)·가운데에서의 자리 x,y(px). 굽는 법: node scripts/block-icons/bake.cjs → public/art/block/<키>.png (62×62, 둥근 사각형 밖은 잘라 냄). 그림 키는 종족 설정 families[].blockArt(기본 블록)·releases.json 의 blockArt(해방 블록)에서 고른다",
+  "frame": { "size": 62, "radius": 20 },
+  "place": {
+    "hollow-jo-basic": { "size": 48, "rot": 0, "x": 3, "y": 2 },
+    "hollow-gyo-basic": { "size": 48, "rot": 0, "x": 0, "y": 1 },
+    "hollow-tan-basic": { "size": 62, "rot": 20, "x": 14, "y": -4 },
+    "shinigami-cham-basic": { "size": 49, "rot": 0, "x": 0, "y": 2 },
+    "shinigami-gwi-basic": { "size": 62, "rot": 0, "x": -5, "y": 5 },
+    "niebla": { "size": 62, "rot": 0, "x": -1, "y": 3 }
+  }
+}

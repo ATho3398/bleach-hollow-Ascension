@@ -358,4 +358,6 @@ export interface FormRelease {
   name: string;
   command?: string;
   final?: string;
+  /** 해방 블록 안 그림 키 (GDD 7-6 v6.385, C.658 — src/data/blockArt.json place 의 키). 사용자가 이름을 붙여 준 그림만(니에블라) */
+  blockArt?: string;
 }

@@ -1,0 +1,197 @@
+{
+  "shots": [
+    "01-hollow-battle.png",
+    "02-shinigami-battle.png",
+    "03-niebla-release-block.png",
+    "04-absorb-cands.png",
+    "05-bag-slots.png"
+  ],
+  "errors": [],
+  "checks": {
+    "hollow": {
+      "blocks": [
+        {
+          "kind": "normal",
+          "art": "hollow-jo-basic",
+          "glyph": null,
+          "label": "조"
+        },
+        {
+          "kind": "normal",
+          "art": "hollow-jo-basic",
+          "glyph": null,
+          "label": "조"
+        },
+        {
+          "kind": "normal",
+          "art": "hollow-jo-basic",
+          "glyph": null,
+          "label": "조"
+        },
+        {
+          "kind": "water",
+          "art": null,
+          "glyph": null,
+          "label": "교"
+        },
+        {
+          "kind": "fire",
+          "art": null,
+          "glyph": null,
+          "label": "조"
+        },
+        {
+          "kind": "normal",
+          "art": "hollow-tan-basic",
+          "glyph": null,
+          "label": "탄"
+        },
+        {
+          "kind": "normal",
+          "art": "hollow-gyo-basic",
+          "glyph": null,
+          "label": "교"
+        },
+        {
+          "kind": "normal",
+          "art": "hollow-jo-basic",
+          "glyph": null,
+          "label": "조"
+        }
+      ],
+      "chains": [
+        {
+          "tab": "체인3",
+          "plate": "rgb(179, 167, 147)"
+        }
+      ],
+      "tileSize": [
+        62,
+        62
+      ]
+    },
+    "shinigami": {
+      "blocks": [
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-gwi-basic",
+          "glyph": null,
+          "label": "귀"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-gwi-basic",
+          "glyph": null,
+          "label": "귀"
+        },
+        {
+          "kind": "fire",
+          "art": null,
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "normal",
+          "art": null,
+          "glyph": null,
+          "label": "권"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-gwi-basic",
+          "glyph": null,
+          "label": "귀"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        }
+      ],
+      "chains": [
+        {
+          "tab": "체인2",
+          "plate": "rgb(179, 167, 147)"
+        },
+        {
+          "tab": "체인2",
+          "plate": "rgb(179, 167, 147)"
+        }
+      ],
+      "tileSize": [
+        62,
+        62
+      ]
+    },
+    "niebla": {
+      "blocks": [
+        {
+          "kind": "normal",
+          "art": "hollow-tan-basic",
+          "glyph": null,
+          "label": "탄"
+        },
+        {
+          "kind": "normal",
+          "art": "hollow-gyo-basic",
+          "glyph": null,
+          "label": "교"
+        },
+        {
+          "kind": "normal",
+          "art": "hollow-jo-basic",
+          "glyph": null,
+          "label": "조"
+        },
+        {
+          "kind": "release",
+          "art": "niebla",
+          "glyph": null,
+          "label": "물_해방"
+        }
+      ],
+      "chains": [],
+      "tileSize": [
+        62,
+        62
+      ]
+    },
+    "absorb": [
+      {
+        "name": "흙 탄",
+        "tile": "earth"
+      },
+      {
+        "name": "흙 교",
+        "tile": "earth"
+      }
+    ],
+    "bag": [
+      {
+        "name": "조",
+        "tile": "fire"
+      },
+      {
+        "name": "교",
+        "tile": "water"
+      },
+      {
+        "name": "비어 있음",
+        "tile": null
+      }
+    ]
+  }
+}

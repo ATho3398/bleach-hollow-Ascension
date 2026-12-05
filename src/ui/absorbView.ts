@@ -12,6 +12,7 @@ import { chooseAbsorb, chooseRelease, previewAbsorb, type ExpeditionState } from
 import type { FactionConfig } from '../engine/faction';
 import { button, chip, el, icon, meter, mountApp, notice, tag } from './bha/dom';
 import { v2Icon } from './bha/iconMap';
+import { traitBlockTile } from './buildPanel';
 import { playCosmeticFx } from './bha/cosmeticFx';
 import { elementColor, elementDot, elementMark, paintElement } from './bha/element';
 import { devText, plainText, shownName } from './displayName';
@@ -448,7 +449,10 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     const c = paintElement(el('button', 'bha-cand'), t.element);
     c.type = 'button';
     const mark = el('span', 'bha-cand__mark');
-    mark.append(elementDot(t.element, faction.id));
+    // 블록 칸 그림 (GDD 7-6 v6.385, C.658 — 전투 블록 바와 같은 함수) + 속성 글자 동그라미(색에만 기대지 않게)
+    const tile = traitBlockTile(faction, id);
+    if (tile) mark.classList.add('has-tile');
+    mark.append(...(tile ? [tile] : []), elementDot(t.element, faction.id));
     const top = el('span', 'bha-cand__top');
     // C.176 (GDD 106장 1): 카드마다 지금 몇 강인지 — 안 가진 블록 = '새 블록', 가진 블록 = 'n강 → n+1강'(고르면 강화만). 강화는 속성 단위(84장 8)
     // GDD 158장 4: 이름 = "물 권", 강화 수치 = "n/100". 위력 등 효과 수치는 흡수 화면에서 뺀다(가방 블록 상세에서 본다)

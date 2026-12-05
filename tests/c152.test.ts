@@ -23,11 +23,9 @@ describe('C.152 전투 v2', () => {
   it('역할 글자는 README 규칙 그대로 (방·회·폭·콤·해·봉 — C.489 폭주 블록 = 폭, 옛 허)', () => {
     expect(V2_GLYPH).toEqual({ guard: '방', heal: '회', void: '폭', combo: '콤', release: '해', seal: '봉' });
   });
-  it('마크업 순서 face → icon → glyph → name, 이름은 aria-label 로만 (체인 원 pips 는 GDD 137장 4 로 삭제)', () => {
-    const order = ['bha-block__face', 'bha-block__icon', 'bha-block__glyph', 'bha-block__name'];
-    const at = order.map((c) => parts.indexOf(c));
-    expect(at.every((n) => n > 0)).toBe(true);
-    expect([...at].sort((a, b) => a - b)).toEqual(at);
+  it('블록 = 블록 칸 그림 + 낭독용 이름, 이름은 aria-label 로만 (C.658: 각인 컷 face·icon·glyph 는 없앴다 — tests/c658)', () => {
+    expect(parts).toContain('blockTileEl(spec.kind, spec.art)');
+    expect(parts).not.toContain('bha-block__glyph');
     expect(parts).toContain('aria-label');
   });
   it('전투 화면은 .bha-root 안에서 필드/스킬창으로 나뉜다', () => {

@@ -4,6 +4,7 @@
 import { tryGetRoom } from '../data/rooms';
 import { ATTACK_CATEGORIES, STAT_IDS, type AttackCategory, type StatId, type Stats } from '../data/schema';
 import foodNamesRaw from '../data/foods/names.json';
+import BLOCK_ART from '../data/blockArt.json';
 import { RANK_COUNT as RANK_NAME_COUNT } from '../data/ranks';
 import { PET_IDS } from '../data/pets';
 import { GEAR_SLOTS, type GearSlot } from '../data/gear';
@@ -110,6 +111,8 @@ export interface FamilyConfig {
   motion?: FamilyMotionKind;
   /** 블록 도트 이펙트·연결 동작 (이펙트 배치 도구 확정 값). 없으면 옛 연출(SVG 자국·계열 몸동작) */
   pixelFx?: FamilyPixelFx;
+  /** 기본 블록 안 그림 키 (GDD 7-6 v6.385, C.658 — src/data/blockArt.json place 의 키, public/art/block/<키>.png). 없으면 블록 안을 비운다(사용자 확정 그림만) */
+  blockArt?: string;
   /** 공격 분류 (GDD 20-1·118장 2): 물리(조·권) / 특수(탄·귀) / 혼합(교·참). 피해 계산에 쓰는 능력치를 정한다 */
   category: AttackCategory;
   /** 1·2·3단계 기술 */
@@ -757,6 +760,7 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
       if (!isString(x.name)) errors.push(`families[${i}].name: 비어 있지 않은 문자열`);
       if (!isString(x.abbr) || Array.from(x.abbr).length !== 1) errors.push(`families[${i}].abbr: 한 글자`);
       if (!(ATTACK_FX_KINDS as readonly unknown[]).includes(x.fx)) errors.push(`families[${i}].fx: ${ATTACK_FX_KINDS.join(' | ')}`);
+      if (x.blockArt !== undefined && (!isString(x.blockArt) || !Object.prototype.hasOwnProperty.call(BLOCK_ART.place, x.blockArt))) errors.push(`families[${i}].blockArt: blockArt.json place 의 키`);
       if (x.motion !== undefined && !(FAMILY_MOTION_KINDS as readonly unknown[]).includes(x.motion)) errors.push(`families[${i}].motion: ${FAMILY_MOTION_KINDS.join(' | ')}`);
       if (x.pixelFx !== undefined) {
         const st = ((x.pixelFx ?? {}) as Record<string, unknown>).stages;

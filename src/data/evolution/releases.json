@@ -48,7 +48,8 @@
     "t4:water:special": {
       "hollow": {
         "name": "니에블라",
-        "command": "떠돌아라"
+        "command": "떠돌아라",
+        "blockArt": "niebla"
       },
       "shinigami": {
         "name": "연우",

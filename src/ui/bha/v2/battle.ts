@@ -1,10 +1,10 @@
 // 전투 v2 부품 (C.152, docs/bha-ui-handoff README 5 "전투"·"스킬 블록 = 각인 컷"): 블록 카드·블록 바·체인 묶음 틀·해방 카드.
-// 마크업 순서·클래스는 핸드오프(BlockStyles.dc.html, Battle.dc.html)와 같다: face → pips → icon → glyph → name.
-// 블록 이름은 화면에 쓰지 않고(aria-label 만) 계열 글자 1자가 컷 자리에 선다. 종족 분기 없음 — 계열 글자·아이콘 종류는 종족 설정(families[].abbr/fx)에서 온다.
+// 블록 한 칸 = 블록 칸 그림(blockTileEl: 바탕 → 안 그림 → 테두리 3줄, GDD 7-6 v6.385·C.658) + 낭독용 이름.
+// 블록 이름은 화면에 쓰지 않는다(aria-label 만). 블록 안 계열 글자는 없다. 종족 분기 없음 — 안 그림 키는 종족 설정(families[].blockArt)에서 온다.
 import { hpNumbers, type TrayParts } from '../battle';
 import { setV2Gauge, v2Svg } from './components';
+import { blockTileColor, blockTileEl } from '../blockTile';
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /** 핸드오프 아이콘 경로 (24×24 선 아이콘) — 계열 연출 종류(fx) 6종 + 역할 5종 */
 export const V2_PATH = {
@@ -40,66 +40,35 @@ export function v2FamilyPath(fx: string | undefined): string {
 
 export interface V2BlockSpec {
   kind: V2BlockKind;
-  /** 24×24 선 아이콘 경로 */
-  path: string;
-  /** 컷 자리 글자 1자 */
-  glyph: string;
+  /** 블록 안 그림 키 (GDD 7-6 v6.385, C.658 — src/data/blockArt.json). 없으면 안을 비운다 */
+  art?: string | null;
   /** 화면 낭독용 이름 (화면에는 쓰지 않는다) */
   label: string;
   uid: number;
   weak: boolean;
 }
 
-function pathSvg(d: string): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('class', 'bha-svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  const p = document.createElementNS(SVG_NS, 'path');
-  p.setAttribute('d', d);
-  svg.append(p);
-  return svg;
-}
-
-/** 스킬 블록 한 개 (각인 컷). 눌림·약점·잠김은 화면이 제자리에서 바꾼다 */
+/** 스킬 블록 한 개 (GDD 7-6 v6.385, C.658): 블록 칸 그림(바탕 → 안 그림 → 테두리 3줄, blockTileEl) 한 장. 계열 글자·각인 컷은 없다(사용자 2026-11-19 "블록 안의 계열 글자는 뺀다").
+ *  눌림·약점·잠김은 화면이 제자리에서 바꾼다 */
 export function v2BlockEl(spec: V2BlockSpec): HTMLElement {
   const b = document.createElement('div');
-  b.className = `bha-block bha-block--${spec.kind}${spec.weak ? ' is-weak' : ''}`;
+  b.className = `bha-block bha-block--${spec.kind} has-tile${spec.weak ? ' is-weak' : ''}`;
   b.setAttribute('role', 'button');
   b.tabIndex = 0;
   b.setAttribute('aria-label', spec.label);
   b.dataset.uid = String(spec.uid);
   b.dataset.kind = spec.kind;
-  const face = document.createElement('span');
-  face.className = 'bha-block__face';
-  const icon = document.createElement('span');
-  icon.className = 'bha-block__icon';
-  icon.append(pathSvg(spec.path));
-  const glyph = document.createElement('span');
-  glyph.className = 'bha-block__glyph';
-  glyph.setAttribute('aria-hidden', 'true');
-  glyph.textContent = spec.glyph;
   const name = document.createElement('span');
   name.className = 'bha-block__name';
   name.textContent = spec.label;
-  // 블록 안 체인 원 3개는 없앴다 — 체인은 블록 바의 체인 알림(묶음 라벨)으로만 (GDD 137장 4, C.215)
-  b.append(face, icon, glyph, name);
+  b.append(blockTileEl(spec.kind, spec.art), name);
   return b;
 }
 
-/** 봉인(잠김) 표시: 글자를 '봉' 으로 바꾸고 회색으로 (보스 기믹 칸 봉인) — 풀리면 원래 글자.
- *  keepGlyph = 회색만, 글자는 제 것 그대로 (C.508 점검C 8: 진화체 특수 블록이 조건이 안 돼 꺼진 것 — 봉인이 아니다) */
+/** 잠김 표시 (보스 기믹 칸 봉인 · C.508 꺼진 진화체 특수 블록): 회색으로. 블록 안 글자는 없어(C.658) 봉인도 회색만 — keepGlyph 는 옛 호출 모양 그대로 받는다 */
 export function setV2Locked(block: HTMLElement, locked: boolean, keepGlyph = false): void {
   block.classList.toggle('is-locked', locked);
-  const g = block.querySelector<HTMLElement>('.bha-block__glyph');
-  if (!g) return;
-  if (locked && !keepGlyph) {
-    if (g.dataset.orig === undefined) g.dataset.orig = g.textContent ?? '';
-    g.textContent = V2_GLYPH.seal;
-  } else if (g.dataset.orig !== undefined) {
-    g.textContent = g.dataset.orig;
-    delete g.dataset.orig;
-  }
+  block.classList.toggle('is-sealed-cell', locked && !keepGlyph);
 }
 
 /** 블록 바: 핸드오프 `.bha-blockbar` 안에 칸 N개 격자. 옛 trayEl 과 같은 부품(root·grid·cells)을 돌려줘 (봉인 덮개는 GDD 178장 2 에 삭제) 입력·그리기 코드를 그대로 쓴다 */
@@ -125,10 +94,12 @@ export function v2TrayEl(capacity: number): TrayParts {
   return { root, grid, cells };
 }
 
-/** 체인 묶음 틀 (`.bha-chain`): 붙은 칸들을 금색(체인2) / 주황(체인3) 테두리로 묶고 위에 탭. 칸 위에 겹쳐 놓는 격자 아이템(클릭은 통과) */
-export function v2ChainEl(spec: { start: number; len: number; level: number; max: boolean; over: boolean }, chainName: string, note?: string): HTMLElement {
+/** 체인 묶음 (`.bha-chain`): 붙은 칸들 뒤에 한 덩어리 판을 깔고 위에 탭 (GDD 7-6 v6.385, C.658 — 판 색 = 그 블록의 속성 색, 체인 수 무관).
+ *  kind = 묶인 블록의 종류(속성). 칸 뒤에 놓는 격자 아이템(클릭은 통과) */
+export function v2ChainEl(spec: { start: number; len: number; level: number; max: boolean; over: boolean; kind?: V2BlockKind }, chainName: string, note?: string): HTMLElement {
   const c = document.createElement('div');
-  c.className = `bha-chain${spec.max ? ' bha-chain--3' : ''} bha-v2chain`;
+  c.className = `bha-chain${spec.max ? ' bha-chain--3' : ''} bha-v2chain has-plate`;
+  c.style.setProperty('--blk', blockTileColor(spec.kind ?? 'normal'));
   c.style.gridColumn = `${spec.start} / span ${spec.len}`;
   c.style.gridRow = '1';
   const tab = document.createElement('span');

@@ -1,7 +1,7 @@
 // v2 공통 컴포넌트 갤러리 (C.151, 개발 전용 — `npm run dev` 에서 `?v2gallery=<종족 theme 값>`). 배포 빌드에는 들어가지 않는다 (main.ts 의 import.meta.env.DEV 가드).
 // 컴포넌트 시트(docs/bha-ui-handoff/design/sheets/Components.dc.html)와 같은 항목을 한 화면씩 보여 준다.
 import { FACTIONS } from '../../../data/factions';
-import { V2_GLYPH, V2_PATH, setV2Locked, v2AttackKind, v2BlockEl, v2ChainEl, v2FamilyPath, v2TrayEl } from './battle';
+import { setV2Locked, v2AttackKind, v2BlockEl, v2ChainEl, v2TrayEl } from './battle';
 import { mountV2Root } from './root';
 import { v2Badge, v2Button, v2Chip, v2Gauge, v2IconButton, v2Modal, v2Notice, v2Panel, v2Tabs, v2TempChip, v2TitleToggle, v2Toast } from './components';
 
@@ -23,12 +23,13 @@ function section(title: string, ...nodes: (Node | string)[]): HTMLElement {
 
 /** 스킬 블록 시트 (각인 컷): 종류·상태·체인 묶음을 실제 크기 블록 바로 — 핸드오프 BlockStyles 시트와 같은 구성 */
 function mountBlockSheet(root: HTMLElement, faction: (typeof FACTIONS)[number]): void {
-  const fx = faction.families.map((f) => ({ abbr: f.abbr, path: v2FamilyPath(f.fx), id: f.id }));
+  // 블록 칸 그림 (C.658): 안 그림 = 종족 설정 families[].blockArt (확정 그림 없는 계열은 빈 칸)
+  const fx = faction.families.map((f) => ({ art: f.blockArt ?? null, name: f.abbr }));
   const a = fx[0]!;
   const b = fx[1] ?? a;
   const c = fx[2] ?? a;
-  const make = (kind: Parameters<typeof v2BlockEl>[0]['kind'], path: string, glyph: string, label: string, o: { weak?: boolean; pips?: number; locked?: boolean } = {}): HTMLElement => {
-    const n = v2BlockEl({ kind, path, glyph, label, uid: 0, weak: !!o.weak });
+  const make = (kind: Parameters<typeof v2BlockEl>[0]['kind'], art: string | null, label: string, o: { weak?: boolean; locked?: boolean } = {}): HTMLElement => {
+    const n = v2BlockEl({ kind, art, label, uid: 0, weak: !!o.weak });
     if (o.locked) setV2Locked(n, true);
     return n;
   };
@@ -47,7 +48,7 @@ function mountBlockSheet(root: HTMLElement, faction: (typeof FACTIONS)[number]):
       else {
         const start = col;
         for (const blk of it.chain) cellFor(col++ - 1).append(blk);
-        tray.grid.append(v2ChainEl({ start, len: it.chain.length, level: it.level, max: it.level >= 3, over: false }, '체인'));
+        tray.grid.append(v2ChainEl({ start, len: it.chain.length, level: it.level, max: it.level >= 3, over: false, kind: it.chain[0]!.dataset.kind as Parameters<typeof v2BlockEl>[0]['kind'] }, '체인'));
       }
     }
     wrap.append(t, tray.root);
@@ -58,21 +59,22 @@ function mountBlockSheet(root: HTMLElement, faction: (typeof FACTIONS)[number]):
   body.dataset.gallery = '';
   body.append(
     bar('종류', [
-      { block: make('guard', V2_PATH.guard, V2_GLYPH.guard, '막기') },
-      { block: make(v2AttackKind('normal'), a.path, a.abbr, a.abbr) },
-      { chain: [make(v2AttackKind('fire'), b.path, b.abbr, b.abbr, { pips: 2 }), make(v2AttackKind('fire'), b.path, b.abbr, b.abbr, { pips: 2 })], level: 2 },
-      { block: make(v2AttackKind('thunder'), c.path, c.abbr, c.abbr, { weak: true }) },
-      { block: make('heal', V2_PATH.heal, V2_GLYPH.heal, '회복') },
-      { block: make('void', V2_PATH.void, V2_GLYPH.void, '폭주') },
+      { block: make('guard', null, '막기') },
+      { block: make(v2AttackKind('normal'), a.art, a.name) },
+      { chain: [make(v2AttackKind('fire'), null, b.name), make(v2AttackKind('fire'), null, b.name)], level: 2 },
+      { block: make(v2AttackKind('thunder'), null, c.name, { weak: true }) },
+      { block: make('heal', null, '회복') },
+      { block: make('void', null, '폭주') },
     ]),
-    bar('속성', [
-      ...(['normal', 'fire', 'thunder', 'water', 'earth', 'poison', 'blood', 'kyo'] as const).slice(0, 8).map((e) => ({ block: make(v2AttackKind(e), a.path, a.abbr, e) })),
+    bar('기본·속성', [
+      ...fx.map((f) => ({ block: make('normal', f.art, f.name) })),
+      ...(['fire', 'thunder', 'water', 'earth', 'kyo'] as const).map((e) => ({ block: make(v2AttackKind(e), null, e) })),
     ]),
     bar('콤보·해방·잠김', [
-      { block: make('combo', V2_PATH.combo, V2_GLYPH.combo, '콤보') },
-      { chain: [make('fire', a.path, a.abbr, a.abbr, { pips: 3 }), make('fire', a.path, a.abbr, a.abbr, { pips: 3 }), make('fire', a.path, a.abbr, a.abbr, { pips: 3 })], level: 3 },
-      { block: make('release', V2_PATH.release, V2_GLYPH.release, '해방') },
-      { block: make('normal', a.path, a.abbr, '봉인', { locked: true }) },
+      { block: make('combo', null, '콤보') },
+      { chain: [make('normal', b.art, b.name), make('normal', b.art, b.name), make('normal', b.art, b.name)], level: 3 },
+      { block: make('release', null, '해방') },
+      { block: make('normal', a.art, '봉인', { locked: true }) },
     ]),
   );
   root.append(body);
