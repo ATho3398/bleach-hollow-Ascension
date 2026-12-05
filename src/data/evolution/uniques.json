@@ -848,6 +848,7 @@
       "shinigami": {
         "ability": {
           "noBasic": true,
+          "statConvert": { "attackSpeed": "blockSpeed", "basicPower": "blockPower" },
           "description": { "*": "일반 공격이 없다 — 피해는 블록으로만(블록 생성 속도 +{spawn%}·블록 피해 +{power%}). 1·2체인 블록은 피해 {weakNeg%}, 쓰면 매화 +체인 수(최대 {plumMax#}, 안 사라짐). 3체인을 쓰면 매화를 모두 써서 1개당 그 블록 위력 +{perPlum@plumGrow%}" },
           "stacks": {
             "plum": { "max": "plumMax", "mark": { "icon": "i-rare", "name": { "*": "매화" } } }

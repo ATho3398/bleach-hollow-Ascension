@@ -8,7 +8,8 @@ import { fixParticles } from '../engine/josa';
 import { statName } from '../data/elements';
 import type { FactionConfig } from '../engine/faction';
 import { combatEvolutionOf } from '../engine/evolution';
-import { engraveSlotsAt, weaponEnhanceCost, WEAPON_PARTS, type WeaponPart } from '../engine/weapon';
+import { engraveSlotsAt, weaponEnhanceCost, weaponPartStats, WEAPON_PARTS, type WeaponPart } from '../engine/weapon';
+import { statConvertNote } from '../home';
 import type { SaveData } from '../game';
 import { enhanceWeapon, engraveGradeName, engraveName, setEngrave, weaponLevelSum, weaponPartText, WEAPON_MAX_LEVEL } from '../weapon';
 import { evoUniqueLines } from './evolutionPanel';
@@ -162,6 +163,9 @@ function partDetail(faction: FactionConfig, save: SaveData, p: WeaponPart, chang
   } else rows.append(row('다음', '최대 강화', 'em'));
   pp.append(rows);
   if (p !== 'engrave') pp.append(h('p', 'bha-hgcap', partRule(faction, p)));
+  // 능력치 환산 (C.655, GDD 7-2): 이 부위가 공격속도를 주고 이 몸이 일반 공격 없는 몸이면 한 줄
+  const conv = (weaponPartStats(p, Math.max(1, lv), save.evolution, save.factionId) as { aspd?: number }).aspd ? statConvertNote(save) : null;
+  if (conv) pp.append(h('p', 'bha-hgcap', conv));
   if (p === 'engrave') {
     const slots = h('div', 'bha-wpengraves');
     WX.slotLevels.forEach((open, i) => {

@@ -17,7 +17,7 @@ import { newT4State, t4AbsorbShield, t4AfterFoeHp, t4BasicPost, t4BasicPre, t4Bl
 import {
   EVO_TRAIT_PREFIX, EXECUTE_TEXT, evoBasicPost, evoChainCapOf, evoChainMultOf, evoChainTierOf, evoGroupHardened, evoBasicPre, evoBlockPost, evoBlockPre, evoDamageAdjust, evoHpFloor, evoOnShield, evoOnSpawn, evoReleaseEnd, evoReleaseSecondsOf, evoReleaseStart,
   evoSpecialOf, evoStart, evoStat, evoTick, evoVoidOnly, newEvoState, registerEvoApi, useEvoSpecial, type EvoParams, type EvoState,
-  evoBasicCritNow, evoCritBreakOn, evoFoeSlowSkip, evoForcedUsed, evoOnHurt, evoSpawnRulesOf, evoOriginalFor, evoSpawnOriginal, evoChainLinkOf, evoNoBasic,
+  evoBasicCritNow, evoCritBreakOn, evoFoeSlowSkip, evoForcedUsed, evoOnHurt, evoSpawnRulesOf, evoOriginalFor, evoSpawnOriginal, evoChainLinkOf, evoNoBasic, evoStatConvert,
   evoNoSpawn, evoResting, evoMaxHpMultOf, evoStatByElement,
 } from './evoUnique';
 
@@ -1550,7 +1550,9 @@ function spawnIntervalOf(s: CombatState): number {
   const haste = s.hasteTicks > 0 && it?.effect === 'haste' ? it.spawnMult : 1;
   // 진화체 고유 능력 블록 생성 속도 ± (C.641 한매·정심 +, 벽력화륜 −): 간격 ÷ (1 + 값)
   const evoSpawn = s.params.evo ? 1 + Math.max(-0.5, evoStat(s, 'spawnSpeed')) : 1; // 음수 = 느려짐(최대 간격 ×2 — C.641 벽력화륜)
-  const curve = (spawnCurveOf(s.params, s.player.stats.bspd) * evoSpawnFactorOf(s.params)) / (liberationActive(s) ? liberationSpawnSpeedOf(s.params) : 1) / haste / evoSpawn / petBuffMul(s, 'bspd'); // 펫 블록 속도 버프 (C.650, 노력치 밖 몫 — 1초 한계 그대로)
+  // 능력치 환산 (C.655): 일반 공격 없는 몸은 지금 효과 공속(해방·가속·펫 포함, 상한 뒤) 이득을 블록 생성 속도로
+  const conv = convertSpawnDivOf(s.params, freeAttackSeconds(s));
+  const curve = (spawnCurveOf(s.params, s.player.stats.bspd) * evoSpawnFactorOf(s.params)) / (liberationActive(s) ? liberationSpawnSpeedOf(s.params) : 1) / haste / evoSpawn / petBuffMul(s, 'bspd') / conv; // 펫 블록 속도 버프 (C.650, 노력치 밖 몫 — 1초 한계 그대로)
   // 영창 스택 (GDD 12-4 v6.048 귀도): 스택만큼 주기를 줄인다(빼기) + 속도 옵션(빼기). 상한 (GDD v6.055 7절): 다 합쳐도 블록 1초에 1개보다 빨리 돌지 않는다 (옛 영창 하한 0.3초 대체)
   return speedSeconds(curve, kitSpawnCutOf(s) + (s.params.spawnSecondsCut ?? 0), CX.spawnSecondsMin);
 }
@@ -1604,7 +1606,28 @@ export function blockSpeedFactorOf(p: Pick<CombatParams, 'playerStats' | 'player
 
 /** 평소(해방·가속·스택 없음) 블록 생성 간격(초): 출현표 평균 간격 × 블록속도 배율 → 0.01초 반올림 − 옵션, 상한 적용 (상태 화면 블록속도 값) */
 export function baseSpawnSecondsOf(p: CombatParams): number {
-  return speedSeconds(spawnCurveOf(p) * evoSpawnFactorOf(p), p.spawnSecondsCut ?? 0, CX.spawnSecondsMin);
+  return speedSeconds((spawnCurveOf(p) * evoSpawnFactorOf(p)) / convertSpawnDivOf(p, playerAttackSecondsOf(p)), p.spawnSecondsCut ?? 0, CX.spawnSecondsMin);
+}
+
+/**
+ * 능력치 환산 (C.655, GDD 7-2·8-7 v6.382 — 사용자 2026-12-05 "공속 고정이거나, 블록 써야 공격하는 애들 … 걔네 전용 계산식"):
+ * 공속 이득 r = 몸 기본 평타 간격(노력치·장비 0) ÷ 지금 효과 간격. 효과 간격은 모든 원천(노력치·장비·무기·특성·펫·해방·가속·진화체 능력)을 합쳐
+ * 능력치 끝(0.5초)·최종 끝(0.3초)에서 이미 자른 값 — 그래서 일반 몸과 같은 투자에 같은 끝. 1 아래(느려짐)는 1. 몸 이름·종족 분기 없음(데이터 statConvert 만)
+ */
+export function speedConvertGainOf(p: Pick<CombatParams, 'evo' | 'playerAttackSeconds'>, nowSeconds: number): number {
+  const base = p.evo?.baseAttackSeconds ?? p.playerAttackSeconds;
+  return Math.max(1, base / Math.max(1e-6, nowSeconds));
+}
+
+/** 블록 생성 간격에 나누는 환산 배율: statConvert.attackSpeed = 'blockSpeed' 인 몸만 1 + 몫 × (r − 1), 아니면 1. 블록 최종 끝(1.0초)은 부르는 쪽 speedSeconds — 넘친 몫 버림 */
+export function convertSpawnDivOf(p: Pick<CombatParams, 'evo' | 'playerAttackSeconds'>, nowAttackSeconds: number): number {
+  if (evoStatConvert(p)?.attackSpeed !== 'blockSpeed') return 1;
+  return 1 + BALANCE.provisional.statConvert.blockSpeedShare * (speedConvertGainOf(p, nowAttackSeconds) - 1);
+}
+
+/** 블록 피해에 곱하는 환산 배율: statConvert.basicPower = 'blockPower' 인 몸만 평타 피해 배율(제단 평타 위력·평타 버프·단련·특성 평타 +·진화체 평타 +), 아니면 1 */
+function convertBlockPowerOf(s: CombatState): number {
+  return evoStatConvert(s.params)?.basicPower === 'blockPower' ? s.params.attackPowerMultiplier * basicPowerOf(s) : 1;
 }
 
 /** 4단계 한 줄 특성 '블록 생성 간격 −' (GDD 8-7 2차 토르멘타, C.515): 간격에 곱하는 배율 */
@@ -3047,12 +3070,12 @@ function useBlock(s: CombatState, index: number): boolean {
   const dmgChain = chain - (evo?.chainCut ?? 0);
   // 4단계 특성 시뮬레이션: 블록 배율·치명 +·치명 피해 +·더하는 피해 (공명 = 3체인 배율 ÷ 지금 체인 배율)
   const t4b = s.t4 ? t4BlockPre(s, chain, t4ctx, tierEffect(p, skill, Math.min(3, p.chainMultipliers.length)).multiplier / Math.max(1e-6, tierEffect(p, skill, Math.max(1, dmgChain)).multiplier)) : null;
-  // 평타 없는 몸 (GDD 8-6 특성 대체): 평타 효과를 블록에 — 평타 직전 효과를 이 블록에 곱한다
+  // 평타 없는 몸 (GDD 8-6 특성 대체 · 7-2 능력치 환산 C.655): 평타 효과를 블록에 — 평타 직전 효과를 이 블록에 곱한다(평타 피해 배율은 convertBlockPowerOf)
   const t4nb = s.t4 && evoNoBasic(p) ? t4BasicPre(s, CX.attackSecondsStatMin, currentAttackSeconds(s)) : null;
   if (t4b && t4nb) { t4b.mult *= t4nb.mult; t4b.crit += t4nb.crit; t4b.critDmg += t4nb.critDmg; }
   // 블록 피해 0 (피해 없는 블록): 블록 피해 강화는 다음 평타로
   if (s.t4 && t4b && (evo?.noDamage || dmgChain <= 0) && t4b.mult > 1) s.t4.carryBlockToBasic = Math.max(s.t4.carryBlockToBasic, t4b.mult - 1);
-  const raw = dmgChain > 0 ? blockDamage(s, b, dmgChain) * evoBlockMultOf(s, dmgChain, evo) * (t4b?.mult ?? 1) + (evo?.flat ?? 0) * evoBasicUnitOf(s) + (t4b?.flat ?? 0) : 0;
+  const raw = dmgChain > 0 ? blockDamage(s, b, dmgChain) * evoBlockMultOf(s, dmgChain, evo) * (t4b?.mult ?? 1) * convertBlockPowerOf(s) + (evo?.flat ?? 0) * evoBasicUnitOf(s) + (t4b?.flat ?? 0) : 0;
   if (s.evo) s.evo.critDmgNow = evo?.critDmg ?? 0;
   if (s.t4) s.t4.critDmgNow = t4b?.critDmg ?? 0;
   // 피해 없는 블록 (GDD v6.133 '강화만', C.499): 효과(규칙)만 — 치명 판정도 없음
@@ -3628,7 +3651,8 @@ export function stanceBasicPowerOf(s: CombatState): number {
   let m = 1 + (st.powerPerStack ? st.powerPerStack * kitStanceStackOf(s) : 0);
   m *= 1 + stanceHoldBonusOf(s);
   const fx = stanceFixedSecondsOf(s);
-  if (fx !== null) m *= Math.max(1, fx / Math.max(1e-6, freeAttackSeconds(s)));
+  // 공속 고정 몸의 환산 (C.655 GDD 7-2 — C.460 규칙 그대로): 고정 간격보다 빠른 효과 공속 몫 = 평타 피해 (r = 고정 간격 ÷ 효과 간격)
+  if (fx !== null) m *= speedConvertGainOf({ evo: null, playerAttackSeconds: fx }, freeAttackSeconds(s));
   return m;
 }
 

@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 220; // C.653 (GDD 7-6·9-1 v6.380 코등이 = 장착 블록 등장 확률, 사용자 2026-12-05 "장착한 블록 확률 증가 … 칼 강화 코등이도 효과 이거로 바꾸고" — provisional): weapon.critPerLevel 0.003 삭제 → blockSharePerLevel 0.01 · blockPool.basicShareFloor 0.05(기본 몫 하한) 신설
+export const BALANCE_VERSION = 221; // C.655 (GDD 7-2·8-7 v6.382 능력치 환산, 사용자 2026-12-05 "공속 고정이거나, 블록 써야 공격하는 애들 … 걔네 전용 계산식 만들어놔" — provisional): statConvert.blockSpeedShare 0.4 신설(일반 공격 없는 몸 = 효과 공속 이득 r → 블록 간격 ÷ (1 + 0.4 × (r − 1)), 블록 1.0초 끝). 적 수치 그대로
+// 이전: BALANCE_VERSION = 220; // C.653 (GDD 7-6·9-1 v6.380 코등이 = 장착 블록 등장 확률, 사용자 2026-12-05 "장착한 블록 확률 증가 … 칼 강화 코등이도 효과 이거로 바꾸고" — provisional): weapon.critPerLevel 0.003 삭제 → blockSharePerLevel 0.01 · blockPool.basicShareFloor 0.05(기본 몫 하한) 신설
 // 이전: BALANCE_VERSION = 219; // C.651 (GDD 5절 v6.378 소모품 보유 상한 삭제, 사용자 2026-12-05): provisional.inventory.consumableCap 9 삭제 — 소모품(약·정화제·각성제·전투 소모품·출정품·상인 소모품) 구매·획득·드롭이 상한 없이 쌓인다. 다른 수치 그대로
 // 이전: BALANCE_VERSION = 218; // C.650 (GDD 9-4 v6.377 펫 개편, 사용자 2026-12-05 — 전부 provisional): pets.attack 3초·0.2 → 2초·0.4·minSeconds 1 · pets.upgrade(공격력·공격 속도·고유 수치·고유 속도, 골드) · pets.unique(펫 9종 고유 특성, 옛 effects 대체) · pets.common(공통 특성 3칸·+10·골드)
 // 이전: BALANCE_VERSION = 217; // C.649 (GDD 9-1 v6.376 무기 부위 효과 교체, 사용자 2026-12-05 "무기 강화는 손잡이=공속, 블속, 코등이 물마크확, 칼날=물마뎀 강화로 ㄱㄱ" — provisional): weapon.statPerLevel 0.018·guardPerLevel 0.009 삭제, speedPerLevel 0.006(손잡이 공속·블속) · critPerLevel 0.0025 → 0.003(코등이로) · damagePerLevel 0.01(칼날 내 피해 %)
@@ -927,6 +928,10 @@ export const BALANCE = {
     //    intervalFloor = 진화체 능력(간격 −%·공속 +·간격 −초)으로 줄어든 일반 공격 간격 ≥ 줄기 전 간격 × 이 값(최대 −60%, 옛 ×0.05)
     //    critBreakMax = 치명 상한 돌파 표시(uniques.json ability.critBreak, GDD 7-4 v6.183 — 물 속성 6종) 진화체의 능력 치명 확률 최대(100%). 표시 없는 능력 치명 +는 combat.critChanceMax(70%) 안 (C.529 — 옛 critMax: 능력 치명 + 합계 ≤ 100%p 를 상한 위에 얹던 C.527 규칙 삭제)
     evoAbilityCaps: { intervalFloor: 0.4, critBreakMax: 1 },
+    /** C.655 (GDD 7-2·8-7 v6.382 능력치 환산, 사용자 2026-12-05 "공속 고정이거나, 블록 써야 공격하는 애들 … 걔네 전용 계산식" — provisional):
+     *  진화체 능력 데이터 statConvert.attackSpeed = 'blockSpeed' 인 몸(일반 공격 없음)의 공속 이득 r = 몸 기본 간격(노력치·장비 0) ÷ 지금 효과 간격(모든 원천 합산, 0.5·0.3초 상한 뒤) →
+     *  블록 생성 간격 ÷ (1 + blockSpeedShare × (r − 1)) → 블록 1.0초 상한(넘친 몫 버림). 몫 = 일반 몸의 같은 공속 투자 이득(평타가 전체 피해의 일부)에 맞춘 값 — scripts/c655-convert.ts */
+    statConvert: { blockSpeedShare: 0.4 },
     evoInvest: {
       mainStats: {
         physical: ['atk', 'aspd'],

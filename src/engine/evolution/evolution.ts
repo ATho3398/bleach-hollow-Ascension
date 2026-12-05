@@ -729,6 +729,8 @@ export function applyEvolutionToParams(params: Partial<CombatParams>, stat: Evol
   params.evo = evoParamsOf(form, factionId);
   // 모양 손잡이 출처 effort (C.524): 능력치 트랙(stat)의 노력치 — 그 몸 타입의 주 노력치 투자율
   if (params.evo && form) {
+    // C.655 (GDD 7-2 v6.382 능력치 환산): 몸 기본 평타 간격 = 노력치·장비 0 공속의 곡선 값 — 환산 이득 r 의 기준
+    params.evo.baseAttackSeconds = statAttackSecondsOf(baseStatsOf(stat, statFaction).aspd);
     // C.530 (GDD 8-7 v6.186): 능력 데이터 effortBasis = 'attackInterval' 이면 노력치 투자율 대신 일반 공격 간격 기준(몸 기본 공속 → 지금 공속)
     params.evo.effort = params.evo.ability.effortBasis === 'attackInterval'
       ? evoIntervalEffortOf(baseStatsOf(stat, statFaction).aspd, currentStats(stat, statFaction, statBonus).aspd)

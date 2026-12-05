@@ -14,7 +14,7 @@ import { PETS } from '../../src/data/pets';
 import { getFaction } from '../../src/data/factions';
 import { addEnhance, buildCombatParams, gainTrait, isBasicBlockTrait, newBuild } from '../../src/engine/absorb';
 import { createCombat, elapsedSeconds, liberationStartGaugeOf, playCombatHuman, uniformStats, type CombatParams } from '../../src/engine/combat';
-import { abilityFor, applyEvolutionToParams, evoEffortOf, evoIntervalEffortOf, newEvolution, refStatOf, STAT_MAX, zeroStats, type EvolutionState } from '../../src/engine/evolution';
+import { abilityFor, applyEvolutionToParams, evoEffortOf, evoIntervalEffortOf, newEvolution, refStatOf, STAT_MAX, statAttackSecondsOf, zeroStats, type EvolutionState } from '../../src/engine/evolution';
 import type { StatId } from '../../src/data/schema';
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../../src/engine/difficulty';
 import { petAttackOf } from '../../src/engine/pet';
@@ -105,6 +105,8 @@ export function evoBodyParams(t: EvoBalTarget, on: boolean, ascended: boolean, s
     ? evoIntervalEffortOf(refStatOf(t.tier - 1), Math.min(STAT_MAX, refStatOf(t.tier - 1) + (invest.ev?.aspd ?? 0)))
     : evoEffortOf(invest.ev ?? {}, t.tier - 1, t.category);
   params.playerStats = uniformStats(refStatOf(t.tier - 1));
+  // C.655 능력치 환산 기준: 이 측정의 기준 몸(노력치 0 = 단계 기준 능력치) 평타 간격 — 엔진 applyEvolutionToParams 와 같은 식
+  if (params.evo) params.evo.baseAttackSeconds = statAttackSecondsOf(refStatOf(t.tier - 1));
   if (invest.ev) for (const [k, v] of Object.entries(invest.ev) as [StatId, number][]) params.playerStats[k] = Math.min(STAT_MAX, params.playerStats[k] + v);
   params.liberationStartGauge = liberationStartGaugeOf();
   params.riskStart = EVO_BAL_RISK;

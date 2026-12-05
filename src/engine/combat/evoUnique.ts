@@ -22,6 +22,8 @@ export interface EvoParams {
   carry?: Record<string, number>;
   /** 출처 effort (C.524 모양 손잡이): 그 몸 타입의 주 노력치 투자율 0~1 — applyEvolutionToParams 가 채운다(evoEffortOf). 없으면 0 */
   effort?: number;
+  /** 몸 기본 평타 간격(초, 노력치·장비 0 공속의 곡선 값 — C.655 능력치 환산의 기준). applyEvolutionToParams 가 채운다. 없으면 playerAttackSeconds */
+  baseAttackSeconds?: number;
   /** 진화체 속성 (출처 blockLv 의 '그 속성' — C.524). null·없음 = 속성 없는 몸(노멀·허무 등): 모든 속성 공격 블록을 센다 */
   element?: string | null;
 }
@@ -1014,6 +1016,11 @@ export function evoVoidOnly(p: CombatParams): boolean {
 /** 일반 공격 없음 (C.638 사신 한매): 평타 타이머가 돌지 않는다 */
 export function evoNoBasic(p: Pick<CombatParams, 'evo'>): boolean {
   return p.evo?.ability.noBasic === true;
+}
+
+/** 능력치 환산 규칙 (C.655, GDD 7-2·8-7 v6.382): 몸 데이터 statConvert 만 본다 — 몸 이름·종족 분기 없음 */
+export function evoStatConvert(p: Pick<CombatParams, 'evo'>): NonNullable<EvoAbilityDef['statConvert']> | null {
+  return p.evo?.ability.statConvert ?? null;
 }
 
 /** 섞인 체인 연결 (C.638 사신 벽력화륜): chainMix 묶음 안 속성의 스킬 블록끼리(특수·고정·잔상 아님) 체인으로 묶는다. 없으면 undefined(옛 규칙) */

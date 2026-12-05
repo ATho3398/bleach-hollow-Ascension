@@ -10,6 +10,7 @@ import { statName } from '../data/elements';
 import { roomOf, type FactionConfig } from '../engine/faction';
 import { combatEvolutionOf, currentStats, formDisplayName } from '../engine/evolution';
 import { weaponCarryOf } from '../weapon';
+import { statConvertNote } from '../home';
 import { carryOfItems, enhanceCost, equippedSlotOf, findGear, gearScore, gearStatsOf, sellGold, type GearItem } from '../engine/gear';
 import { artSkinOf, noEvolutionLabel, petSlotsOf, statBonusOf, type SaveData, artTierIndexOf } from '../game';
 import { evoExtraPetPower } from '../data/evolution/uniques';
@@ -117,6 +118,7 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
   const lines = [
     `${GEAR_GRADE_NAMES[it.grade]} · ★${it.star} · 강화 +${it.plus}/${GX.maxPlus}${slot ? ` · ${gearSlotName(slot, faction)}에 착용 중` : ''}`,
     `능력치: ${gearStatText(it, faction)}`,
+    ...((gearStatsOf(it).aspd ?? 0) > 0 && statConvertNote(save) ? [statConvertNote(save)!] : []), // 능력치 환산 (C.655)
     ...(it.special ? [`특수: ${gearSpecialText(it, faction)}`] : []),
     ...(it.legend ? ['능력: 능력 준비 중'] : []), // GDD 9-1 v6.268: 전설(이름 장비) 능력은 [미정]
     cost === null ? '최대 강화' : `강화 +${it.plus + 1}: ${gearStatText(it, faction, it.plus + 1)} (실패 없음, 능력치 +${Math.round(GX.plusStep * 100)}%p)`,

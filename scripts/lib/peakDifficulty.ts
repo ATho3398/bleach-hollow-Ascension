@@ -37,7 +37,7 @@ export function maxInvest(t: ProfileTarget): EvoBodyInvest {
   return { skills: 2, enhance: BALANCE.provisional.absorb.enhance.max, ev: maxEvAllocation(t.tier - 1) };
 }
 
-const investOf = (t: ProfileTarget, inv: PeakInvest): EvoBodyInvest => (inv === 'max' ? maxInvest(t) : evoProfileInvest(t, inv));
+const investOf = (t: ProfileTarget, inv: PeakInvest | EvoBodyInvest): EvoBodyInvest => (typeof inv === 'object' ? inv : inv === 'max' ? maxInvest(t) : evoProfileInvest(t, inv));
 
 export const PEAK_CONTENTS = ['n', 'e', 'b'] as const;
 export type PeakContent = (typeof PEAK_CONTENTS)[number];
@@ -62,7 +62,7 @@ export function mazeBossesOf(factionId: string): { bossId: string; groundId: str
 }
 
 /** 몸 하나 × ★ 하나 × 투자 칸 하나: 일반·강적·보스 승률·이긴 판 평균 처치 초 */
-export function measurePeakBody(t: ProfileTarget, star: number, inv: PeakInvest, seeds: PeakSeeds = PEAK_SEEDS): Record<PeakContent, PeakCell> {
+export function measurePeakBody(t: ProfileTarget, star: number, inv: PeakInvest | EvoBodyInvest, seeds: PeakSeeds = PEAK_SEEDS): Record<PeakContent, PeakCell> {
   const acc: Record<PeakContent, { g: number; w: number; secs: number }> = { n: { g: 0, w: 0, secs: 0 }, e: { g: 0, w: 0, secs: 0 }, b: { g: 0, w: 0, secs: 0 } };
   const add = (c: PeakContent, s: ReturnType<typeof playCombatHuman>) => {
     acc[c].g++;

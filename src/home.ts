@@ -4,7 +4,9 @@
 import { trait4CondsOfNest } from './engine/evolution/traitPool';
 import { buildCombatParams } from './engine/absorb';
 import { BALANCE } from './config/balance';
-import { defaultCombatParams, playerStatsOf, type CombatParams } from './engine/combat';
+import { defaultCombatParams, evoStatConvert, playerStatsOf, type CombatParams } from './engine/combat';
+import { statName } from './data/elements';
+import { fixParticles } from './engine/josa';
 import { applyEvolutionToParams, currentStats, refStatOf } from './engine/evolution';
 import type { StatId } from './data/schema';
 import { statDisplay, type StatDisplay } from './statDisplay';
@@ -45,6 +47,20 @@ function expeditionParamsOf(save: SaveData): CombatParams {
   if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(save.nest, save.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)
   applyGearToParams(params, loadoutCarry(save), false);
   return { ...defaultCombatParams(), ...params };
+}
+
+/** 능력치 환산 한 줄 (C.655, GDD 7-2 v6.382): 이 몸이 공격속도를 다른 능력치로 쓰면 '공격속도 → 블록속도로 적용', 아니면 null.
+ *  몸 데이터(statConvert)만 본다 — 상태 화면 공격속도 칸·장비 상세·무기 부위 상세가 같이 쓴다 */
+export function statConvertNote(save: SaveData): string | null {
+  const to = statConvertTarget(save);
+  return to ? `${statName('aspd', save.factionId)} → ${to}` : null;
+}
+
+/** 환산 줄의 뒤쪽만 '블록속도로 적용' (상태 화면 공격속도 칸 값 자리), 아니면 null */
+export function statConvertTarget(save: SaveData): string | null {
+  const sc = evoStatConvert(expeditionParamsOf(save));
+  if (sc?.attackSpeed !== 'blockSpeed') return null;
+  return fixParticles(`${statName('bspd', save.factionId)}(으)로 적용`);
 }
 
 /** 상태 화면 능력치 표시 값 (GDD 245장 4): 원정 전투와 같은 수치로 — 최대 체력 = 방 체력 막대 최대값, 공격 간격, 받는 피해 배율(지금 단계 권장 적 기준) */

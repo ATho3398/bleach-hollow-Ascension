@@ -364,6 +364,10 @@ export interface EvoAbilityDef {
   critBreak?: boolean | { need?: EvoNeed[]; when?: 'release' | 'normal' };
   /** 일반 공격 없음 (C.638 사신 한매, GDD 8-7 — 평타 타이머가 돌지 않는다. 피해는 블록으로만) */
   noBasic?: boolean;
+  /** 능력치 환산 (C.655, GDD 7-2·8-7 v6.382 — 사용자 2026-12-05 "공속 고정이거나, 블록 써야 공격하는 애들 … 걔네 전용 계산식"): 이 몸에 쓸모없는 능력치를 의미 있는 능력치로.
+   *  attackSpeed 'blockSpeed' = 모든 원천을 합친 효과 공속(노력치 0.5초·전체 0.3초 상한으로 먼저 자름)의 몸 기본 간격 대비 이득을 블록 생성 속도로(블록 1.0초 상한, 넘친 몫 버림, 몫 = balance statConvert.blockSpeedShare).
+   *  basicPower 'blockPower' = 평타 피해 배율(평타 버프·단련·특성 평타 +·진화체 평타 +)을 블록 피해에. 일반 공격 없는 몸(noBasic)은 attackSpeed 가 꼭 있어야 한다(검사) */
+  statConvert?: { attackSpeed?: 'blockSpeed'; basicPower?: 'blockPower' };
   /** 섞인 체인 (C.638 사신 벽력화륜): 같은 묶음 안의 속성 블록끼리는 같은 블록이 아니어도 체인으로 묶인다(특수·고정 블록 제외). 규칙 거르기 mix 로 구성을 본다 */
   chainMix?: string[][];
   /** 봇 힌트 (측정·점검용 사람형 봇 — 게임 규칙 아님, C.638): 이 체인 수 차례로 쓰기를 노린다(운중뢰 [1,2,3] · 정심 [3,3]) */
@@ -485,6 +489,16 @@ export function evoFileShapeErrors(r: unknown): string[] {
       for (const k of ['selfBlock', 'forceNextMark', 'originalBlock'] as const) if (a[k] !== undefined && !isObj(a[k])) errors.push(`${where}.${k}: 객체가 아니다`);
       arr(a.spawnExclude, `${where}.spawnExclude`, 'string');
       if (a.noBasic !== undefined && typeof a.noBasic !== 'boolean') errors.push(`${where}.noBasic: 참·거짓이 아니다`);
+      if (a.statConvert !== undefined) {
+        if (!isObj(a.statConvert)) errors.push(`${where}.statConvert: 객체가 아니다`);
+        else {
+          const sc = a.statConvert as Record<string, unknown>;
+          for (const k of Object.keys(sc)) if (k !== 'attackSpeed' && k !== 'basicPower') errors.push(`${where}.statConvert.${k}: 모르는 칸`);
+          if (sc.attackSpeed !== undefined && sc.attackSpeed !== 'blockSpeed') errors.push(`${where}.statConvert.attackSpeed: 'blockSpeed' 만`);
+          if (sc.basicPower !== undefined && sc.basicPower !== 'blockPower') errors.push(`${where}.statConvert.basicPower: 'blockPower' 만`);
+        }
+      }
+      if (a.noBasic === true && !(isObj(a.statConvert) && (a.statConvert as Record<string, unknown>).attackSpeed)) errors.push(`${where}: 일반 공격 없는 몸은 statConvert.attackSpeed 가 있어야 한다(공속 능력치가 버려지지 않게, C.655)`);
       arr(a.botSequence, `${where}.botSequence`, 'number');
       if (a.chainMix !== undefined) {
         if (!Array.isArray(a.chainMix)) errors.push(`${where}.chainMix: 배열이 아니다`);
