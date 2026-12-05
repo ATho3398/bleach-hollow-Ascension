@@ -1,5 +1,6 @@
 // 화면 흐름: 종족 선택 → 둥지 → 원정(12칸 길) → 전투 → 원정 결과 → 둥지. DOM/CSS 만 쓴다.
 // 화면 텍스트는 FactionConfig·데이터 스킨에서 읽고, 종족 id 로 분기하지 않는다.
+import { trait4CondsOfNest } from '../engine/evolution/traitPool';
 import { ENEMIES } from '../data/enemies';
 import { FACTIONS, getFaction } from '../data/factions';
 import { DEFAULT_GENDER, setActiveGender, type Gender } from '../engine/gender';
@@ -1004,6 +1005,7 @@ export function startApp(host: HTMLElement): void {
     const params = save ? buildCombatParams(save.build, faction.id) : undefined;
     if (save && params) {
       applyEvolutionToParams(params, save.evolution, faction.id, statBonusOf(save).total, save.training.completed);
+      if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(save.nest, save.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)
       applyDifficultyToParams(params, star);
       params.liberationStartGauge = liberationStartGaugeOf();
     }
@@ -1789,6 +1791,8 @@ export function startApp(host: HTMLElement): void {
       runId: nextRunId(save),
       hunger: save.nest.hunger,
       condition: save.nest.condition,
+      bond: save.nest.bond,
+      rebirths: save.rebirth.count,
       care: departCareOf(save), // 쇠약·피곤 (GDD 102-2)
       hpFraction: departHpOf(save), // 홈 체력 그대로 출발 (GDD 123장 2)
       deck: ownedTileList(save.tiles, faction.id),
@@ -1887,7 +1891,7 @@ export function startApp(host: HTMLElement): void {
   function tilePlaceScreen(faction: FactionConfig): void {
     if (!save) return;
     const s = save;
-    const exp = createExpedition({ factionId: faction.id, seed: 1, hunger: s.nest.hunger, condition: s.nest.condition, deck: ownedTileList(s.tiles, faction.id), risk: s.nest.risk, build: s.build, evolution: s.evolution, groundId: lastGround(s) });
+    const exp = createExpedition({ factionId: faction.id, seed: 1, hunger: s.nest.hunger, condition: s.nest.condition, bond: s.nest.bond, rebirths: s.rebirth.count, deck: ownedTileList(s.tiles, faction.id), risk: s.nest.risk, build: s.build, evolution: s.evolution, groundId: lastGround(s) });
     nav.push({
       id: 'tile-place', locked: false,
       render: () => {
@@ -1981,6 +1985,8 @@ export function startApp(host: HTMLElement): void {
       seed: Math.floor(Math.random() * 2 ** 32),
       hunger: s0.nest.hunger,
       condition: s0.nest.condition,
+      bond: s0.nest.bond,
+      rebirths: s0.rebirth.count,
       deck: [],
       risk: s0.nest.risk,
       build: s0.build,
@@ -2104,6 +2110,7 @@ export function startApp(host: HTMLElement): void {
   function sideBattleParams(s0: SaveData, strong: boolean): Partial<CombatParams> {
     const params = buildCombatParams(s0.build, s0.factionId);
     applyEvolutionToParams(params, s0.evolution, s0.factionId, statBonusOf(s0).total, s0.training.completed);
+    if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(s0.nest, s0.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)
     params.liberationStartGauge = liberationStartGaugeOf();
     applyGearToParams(params, loadoutCarry(s0), strong);
     params.petAttack = petAttackOf(carriedPet(s0.shared.pets)); params.petAttack2 = petAttackOf(carriedPetsOf(s0).pet2); // 펫도 같이 공격 (GDD 241-D 4) · 2번째 칸 펫 (C.506)
@@ -2202,6 +2209,8 @@ export function startApp(host: HTMLElement): void {
       runId: nextRunId(save),
       hunger: save.nest.hunger,
       condition: save.nest.condition,
+      bond: save.nest.bond,
+      rebirths: save.rebirth.count,
       care: departCareOf(save), // 쇠약·피곤 (GDD 102-2)
       hpFraction: departHpOf(save), // 홈 체력 그대로 출발 (GDD 123장 2)
       deck: [],
@@ -2252,6 +2261,8 @@ export function startApp(host: HTMLElement): void {
       runId: nextRunId(save),
       hunger: save.nest.hunger,
       condition: save.nest.condition,
+      bond: save.nest.bond,
+      rebirths: save.rebirth.count,
       care: departCareOf(save), // 쇠약·피곤 (GDD 102-2)
       hpFraction: departHpOf(save), // 홈 체력 그대로 출발 (GDD 123장 2)
       deck: ownedTileList(save.tiles, faction.id),
@@ -2799,6 +2810,7 @@ export function startApp(host: HTMLElement): void {
       if (!enemyPick) return void nav.pop();
       const params = buildCombatParams(s0.build, faction.id);
       applyEvolutionToParams(params, s0.evolution, faction.id, statBonusOf(s0).total, s0.training.completed);
+      if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(s0.nest, s0.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)
       applyDifficultyToParams(params, enemyPick.star);
       params.liberationStartGauge = liberationStartGaugeOf();
       applyGearToParams(params, loadoutCarry(s0), enemyPick.enemy.class === 'elite' || enemyPick.bossId !== null); // 장비 (GDD 91장): 연습도 낀 장비 그대로
@@ -2924,6 +2936,7 @@ export function startApp(host: HTMLElement): void {
     setBgm('rank');
     const params = buildCombatParams(s0.build, faction.id);
     applyEvolutionToParams(params, s0.evolution, faction.id, statBonusOf(s0).total, s0.training.completed);
+    if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(s0.nest, s0.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)
     // 보유자마다 정해진 난이도 ★ (GDD 32-1 7번: 아래 번호일수록 낮고 No.1 = ★5)
     applyDifficultyToParams(params, holder.difficulty);
     params.liberationStartGauge = liberationStartGaugeOf();
@@ -2963,6 +2976,7 @@ export function startApp(host: HTMLElement): void {
     const boss = getBoss(AX.bossId);
     const params = buildCombatParams(s0.build, faction.id);
     applyEvolutionToParams(params, s0.evolution, faction.id, statBonusOf(s0).total, s0.training.completed);
+    if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(s0.nest, s0.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)
     applyDifficultyToParams(params, AX.difficulty);
     params.liberationStartGauge = liberationStartGaugeOf();
     applyGearToParams(params, loadoutCarry(s0), true);

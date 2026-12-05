@@ -17,6 +17,8 @@ import { cloneBuild, familyCategory, familyTable, type BuildState } from '../abs
 import { resolveMaxChain } from '../faction';
 import { tryGetTranscendent } from '../../data/transcendents';
 import type { EvolutionRecord } from '../runLog';
+import { createRng, nextFloat } from '../rng';
+import { T4_PREFIX, trait4ParamsOf, traitGrowthOf, traitPoolDef } from './traitPool';
 import { abilityEffectsOf, equippedAbilitiesOf, type FormAbilities, evGainMultOf, formAbilitiesOf, gainEvolutionAbility, newAbilityLoadout, physBlockOf, physSpawnSecondsFor, type AbilityGain, type AbilityLoadout } from './formAbilities';
 import { abilityFor, judgeCandidates, judgeEvolution, type JudgeContext } from './judge';
 import { pickLook } from './tierLook';
@@ -326,17 +328,26 @@ export function addEvFree(e: EvolutionState, gain: Partial<Record<StatId, number
 }
 
 /** 노력치를 더한다 (상한까지만 — 상한 밖 몫 evFree 는 세지 않는다). 실제로 오른 양을 돌려준다 */
-export function addEv(e: EvolutionState, gain: Partial<Record<StatId, number>>, blocked?: Partial<Record<StatId, number>>): Partial<Record<StatId, number>> {
+export function addEv(e: EvolutionState, gain: Partial<Record<StatId, number>>, blocked?: Partial<Record<StatId, number>>, absorb = false): Partial<Record<StatId, number>> {
   const cap = evCapsOf(e);
   const out: Partial<Record<StatId, number>> = {};
   const mult = evGainMultOf(e.abilities) * evGainMultOfTier(capTierOf(e)); // 허우적·마구잡이 (GDD 149장 3·4) × 단계 배율 (4단계 ×2.75, C.575)
+  // 4단계 육성 특성 (GDD 8-6, 코딩381): 성장(모든 능력치 +%) · 단련(체력·방어 +%) · 대지 수양(흡수로 얻는 체력·방어 +%) · 대성장(오를 때 n% 확률로 1 더 — 시드·노력치 합으로 결정적)
+  const tg = traitGrowthOf(e.abilities?.equipped);
+  const traitMult = (st: StatId): number => (1 + tg.ev) * (st === 'hp' || st === 'def' ? (1 + tg.evHpDef) * (absorb ? 1 + tg.absorbHpDef : 1) : 1);
+  const bonusRoll = (st: StatId): number => {
+    if (tg.evChance <= 0) return 0;
+    const r = nextFloat(createRng((e.stageSeed ^ Math.imul(Math.round(evTotal(e.ev) * 100) + STAT_IDS.indexOf(st) + 1, 0x9e3779b1)) >>> 0));
+    return r < tg.evChance ? 1 : 0;
+  };
   const counted = evCounted(e);
   // 4단계(withCarry, GDD 11절 v6.263): 계승분도 상한 안에 센다 — 노력치 + 계승 합이 상한을 넘지 않게
   const carry = cap.withCarry && !e.customStats ? effectiveCarry(e) : zeroStats();
   const carryPos = STAT_IDS.reduce((a, k) => a + Math.max(0, carry[k]), 0);
   for (const s of STAT_IDS) {
-    const want = (gain[s] ?? 0) * mult;
-    if (want <= 0) continue;
+    const base = (gain[s] ?? 0) * mult * traitMult(s);
+    if (base <= 0) continue;
+    const want = base + bonusRoll(s);
     const room = Math.max(0, Math.min(cap.perStatOf[s] - counted[s] - Math.max(0, carry[s]), cap.total - evTotal(counted) - carryPos));
     const v = Math.round(Math.min(want, room) * 100) / 100; // 배율(×1/4 등)이 붙으면 소수 — 둘째 자리까지
     // 상한에 막혀 못 오른 몫 (결과 화면 '가득' 표시, GDD 217장 3)
@@ -354,7 +365,7 @@ export function addEv(e: EvolutionState, gain: Partial<Record<StatId, number>>, 
 export function recordEvolutionAbsorb(e: EvolutionState, element: string, ev: Partial<Record<StatId, number>> = {}, countElement = true, blocked?: Partial<Record<StatId, number>>): Partial<Record<StatId, number>> {
   e.absorbs++;
   if (countElement) e.elementAbsorbs[element] = (e.elementAbsorbs[element] ?? 0) + 1;
-  return addEv(e, ev, blocked);
+  return addEv(e, ev, blocked, true);
 }
 
 export function recordEvolutionRelease(e: EvolutionState): void {
@@ -573,6 +584,7 @@ export function evolve(e: EvolutionState, build: BuildState, ctx: Omit<JudgeCont
   if (!forceForm && judgeCandidates(e, { ...ctx, build }, table).length === 0) return { ok: false, reason: '취소해 배제한 진화체뿐이다' }; // GDD 8-5 v6.254 (C.568)
   const fromTier = e.tierIndex;
   const fromFormId = e.formId;
+  const judgeSeed = e.stageSeed; // 진화 판정 시드 — 4단계 특성 풀 뽑기도 이것으로 (GDD 8-6, 결정적)
   const statTotal = ctx.statTotal ?? STAT_IDS.reduce((a, k) => a + currentStats(e, ctx.factionId)[k], 0);
   // 고른 진화체(테스트)도 판정 기록(snapshot)은 그대로 남긴다 — 배제 목록은 무시(전부 배제돼도 던지지 않게), 고유 특성은 고른 진화체 기준
   const judged = judgeEvolution(forceForm ? { ...e, excluded: undefined } : e, { ...ctx, build, statTotal }, table);
@@ -607,11 +619,12 @@ export function evolve(e: EvolutionState, build: BuildState, ctx: Omit<JudgeCont
   // 특성은 3·4단계 진화 때만 1개 (GDD 148·149·151장): 4단계에서는 특성 칸 +1(처음) · 3단계 특성 → 4단계 특성, 가진 것은 다시 안 받음, 칸이 꽉 차면 못 받음
   const loadout = (e.abilities ??= newAbilityLoadout());
   const abilitySlotsBefore = loadout.slots;
-  const abilityGain = gainEvolutionAbility(loadout, form, prevForm, ctx.factionId);
+  const abilityGain = gainEvolutionAbility(loadout, form, prevForm, ctx.factionId, judgeSeed);
+  const poolTrait = form.tier >= 4 && abilityGain.kind !== 'none' && abilityGain.id.startsWith(T4_PREFIX) ? { id: abilityGain.id, hidden: traitPoolDef(abilityGain.id)?.hidden === true } : null;
   return {
     ok: true,
     form,
-    record: { fromTier, toTier: fromTier + 1, fromFormId, toFormId: form.id, formId: form.id, snapshot, at: nowMs, cancels, ...(abilityGain.kind !== 'none' ? { abilityGain } : {}) },
+    record: { fromTier, toTier: fromTier + 1, fromFormId, toFormId: form.id, formId: form.id, snapshot, at: nowMs, cancels, ...(abilityGain.kind !== 'none' ? { abilityGain } : {}), ...(poolTrait ? { poolTrait } : {}) },
     slotsAdded: EV.slotsPerEvolution,
     abilityGain,
     abilitySlotsAdded: loadout.slots - abilitySlotsBefore,
@@ -683,8 +696,13 @@ export function applyEvolutionToParams(params: Partial<CombatParams>, stat: Evol
   for (const d of fa.dispositions) applyAbility(params, d);
   // 블록 풀 성향 보정 (GDD 44장 4번)
   params.dispositions = [...fa.dispositions];
-  const { effects, critChance } = abilityEffectsOf(fa);
+  // 고유 능력으로 옮긴 옛 4단계 한 줄 특성 (코딩381 GDD 8-6·8-7: 허무형 '소멸선'·사신 천평환 '치우치지 않는 힘') — 그 진화체 몸이면 늘 (센 값)
+  const innate = form ? evoFormEntry(form.id, factionId)?.innateTrait : undefined;
+  const faAll = innate ? { ...fa, evoTraits: [...(fa.evoTraits ?? []), { key: innate, home: true }] } : fa;
+  const { effects, critChance } = abilityEffectsOf(faAll);
   params.abilityEffects = effects;
+  // 4단계 특성 풀 (GDD 8-6, 코딩381): 칸에 든 t4: 특성 → 전투 효과 목록. 조건(교감·컨디션·배부름·리스크)은 원정이 덮어쓴다(없으면 꺼짐)
+  params.trait4 = trait4ParamsOf((fa.poolTraits ?? []).map((k) => T4_PREFIX + k));
   // 물공 특수 블록 (GDD 49장, C.103): 5단계 물리 단일 속성 진화체의 기본 공격 블록이 전부 이 블록이 된다
   params.physBlock = physBlockOf(fa);
   params.physBlockSpawnSeconds = physSpawnSecondsFor(params.physBlock?.element ?? null);

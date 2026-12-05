@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 214; // C.646 (GDD 7절 v6.373 속도 두 단계, 사용자 2026-12-05 "노력치로는 완전 다 찍어도 최고 속도 0.5초 … 0.3이 완전 한계. 블록 등장 속도도 그렇게"): combat.attackSecondsStatMin 0.5·spawnSecondsStatMin 1.7(provisional) 신설 — 몸 능력치 곡선을 먼저 그 초에서 자르고, 노력치 밖 몫(장비 능력치·특성·진화체 능력·해방·가속·옵션)을 곱한 뒤 attackSecondsMin 0.3·spawnSecondsMin 1.0 에서 자름(넘친 몫 버림). 적 수치 그대로
+export const BALANCE_VERSION = 215; // C.647 (GDD 8-6 v6.374 4단계 특성 풀, 사용자 2026-12-05 "특성은 구현 시키자 게임에 이제"): provisional.trait4 신설(히든 10%·히든 칸 15%·조건 문턱·특성 70여 개 효과 수치 — 최종본 trait-final-1204 + 봇 trait-sim-1204) · 3단계 뇌 연타 doubleHitChance 0.15 → 0.06 + doubleHitBasicPct 0.08. 허무형 소멸선·천평환 offenseMax = 고유 능력(innateTrait, 수치 그대로)
+// 이전: BALANCE_VERSION = 214; // C.646 (GDD 7절 v6.373 속도 두 단계, 사용자 2026-12-05 "노력치로는 완전 다 찍어도 최고 속도 0.5초 … 0.3이 완전 한계. 블록 등장 속도도 그렇게"): combat.attackSecondsStatMin 0.5·spawnSecondsStatMin 1.7(provisional) 신설 — 몸 능력치 곡선을 먼저 그 초에서 자르고, 노력치 밖 몫(장비 능력치·특성·진화체 능력·해방·가속·옵션)을 곱한 뒤 attackSecondsMin 0.3·spawnSecondsMin 1.0 에서 자름(넘친 몫 버림). 적 수치 그대로
 // 이전: BALANCE_VERSION = 213; // C.644 (GDD 6-17 v6.371 첫 갈림길 = 출발 뒤 1칸 이상, 사용자 2026-12-04 "무조건 1칸 걸은 후로 나오게 해"): provisional.maze.forkFrom 1 신설(출발 칸은 갈림길이 아니다 — 곁길 시작 칸에서 뺌 · 미로 검사). 같은 시드도 미로 모양이 바뀐다. 전투 수치 그대로
 // 이전: BALANCE_VERSION = 212; // C.643 (GDD 8-7·7-8 v6.370 진화체 능력 3차 ③ 호로 8종·실패형 2종 + 센 몸 너프, provisional): evoUniques forms 에 호로 아르코이리스·아르바·아유노·칼마·카사도르·프레네시·판타노·센테야·실패형 둔도(사신)·아라포(호로) 수치 · combat.voidPowerFrenzyMax 4(폭주 중 공허 블록 위력 상한 — 히든 8 → 4) · 무랄라 endMult 4.5 → 2.4 · 정심 calmEvery 2 → 1·calmSeconds 12 → 8 · evoProfile 에스카라바호 timedHiMin 0.02 → 0.01(물리 중앙값 상승 — 기준만). 그 밖 수치 그대로
 // 이전: BALANCE_VERSION = 211; // C.642 (GDD 6-8 v6.369 ★5 '다 키운 몸' 기준 = 노력치 실제 상한 3200 + 블록 강화 최대, 마스터AU — provisional): peakRefStat 164.9 → 554.6(evCaps 총 상한) · difficulty.peak 일반 체력 ×1.45 → ×1.05·공격 ×0.8 → ×0.2 · 강적 ×1.45 → ×1.1·×0.85 → ×0.2
@@ -670,6 +671,105 @@ export const BALANCE = {
     abilitySlots: { base: 1, perTier4: 1, perRebirth: 1, max: 4 },
     /** 특성 받는 때 (GDD 148장 → 149장, C.226): 진화체 단계 3·4 진화 때만 대표 특성 1개, 4단계 진화 때 3단계 특성은 4단계 특성으로 바뀐다 (provisional) */
     abilityGain: { tiers: [3, 4] as readonly number[] },
+    /** 4단계 특성 풀 (GDD 8-6, 코딩381 — 최종본 docs/drafts/trait-final-1204.md · 봇 검수 trait-sim-1204, provisional): 4단계 진화 때 그 진화체 칸 풀에서 1개 무작위(진화 판정 시드).
+     *  hiddenChance = 일반 칸에서 히든 특성이 뜰 확률 · hiddenCellChance = 히든 칸(혈·독·히든 진화체)에서 히든이 뜰 확률(나머지 = 기본).
+     *  fx[특성 id] = 효과 목록(엔진 효과 종류 kind + 수치 — src/engine/combat/trait4.ts · 육성 효과는 src/engine/evolution/traitPool.ts). 이름·설명·칸 = src/data/evolution/traitPool4.json */
+    trait4: {
+      hiddenChance: 0.1,
+      hiddenCellChance: 0.15,
+      /** 조건부 문턱: 교감 70↑ · 컨디션 80↑ · 배부름 70↑ (리스크 60·체력 80%·해방 중은 효과 수치에) */
+      conds: { bond: 70, condition: 80, full: 70 },
+      fx: {
+        // 노멀 물리
+        wanryeok: [{ kind: 'stat', stat: 'atk', pct: 0.12 }],
+        jilgin: [{ kind: 'hurtHalve', chance: 0.18 }],
+        gihap: [{ kind: 'firstBasics', n: 4, bonus: 1.5 }], // 봇 C.647: 1.0 → 1.5 (같은 칸 일반 ±5)
+        danjjak: [{ kind: 'basicByFoeHp', max: 0.3, need: 'bond' }], // 봇 C.647: 0.4 → 0.3
+        kangta: [{ kind: 'nthBasic', every: 5, bonus: 1.1 }], // 봇 C.647: 0.85 → 1.1 (히든 > 일반)
+        // 노멀 특수
+        yeongap: [{ kind: 'stat', stat: 'int', pct: 0.07 }],
+        yeonsok: [{ kind: 'blockQuickFollow', window: 2.5, bonus: 0.22 }],
+        jipjung: [{ kind: 'stat', stat: 'int', pct: 0.1, need: 'condition' }], // 봇 C.647: 0.15 → 0.1
+        eungjip: [{ kind: 'chain3NextBlocks', n: 2, bonus: 0.85 }], // 봇 C.647: 0.63 → 0.85
+        // 육성 (★ 칸)
+        seongjang: [{ kind: 'growEv', pct: 0.08 }],
+        naengjeong: [{ kind: 'growRisk', pct: 0.15 }],
+        suseup: [{ kind: 'growWinHeal', pct: 0.08 }],
+        daeseongjang: [{ kind: 'growEvChance', chance: 0.1 }],
+        dallyeon: [{ kind: 'growEvHpDef', pct: 0.2 }],
+        jeolsik: [{ kind: 'growHunger', pct: 0.2 }],
+        daeji: [{ kind: 'growAbsorbHpDef', pct: 0.3 }],
+        hoebok: [{ kind: 'growEndHealPerBlock', pct: 0.03 }],
+        // 물 물리
+        'geupso-norigi': [{ kind: 'critUp', basic: 0.25 }], // 봇 C.647: 0.3 → 0.25
+        mulgil: [{ kind: 'critHaste', secs: 0.3 }], // 봇 C.647: 0.15 → 0.3초
+        yeongnyu: [{ kind: 'hurtCritBuff', crit: 0.3, secs: 2 }],
+        manjeon: [{ kind: 'critDmgHpAbove', above: 0.8, bonus: 0.55 }],
+        geupso: [{ kind: 'critDmgPerCrit', per: 1.3 }],
+        // 물 특수
+        milmul: [{ kind: 'blockCritPerTray', per: 0.08, max: 5 }],
+        soyongdori: [{ kind: 'blockCritNextBlock', bonus: 0.32 }],
+        janmulgyeol: [{ kind: 'critDmg', block: 0.4 }],
+        pamun: [{ kind: 'blockCritDmgPerChain', per: 0.25 }],
+        // 물 혼합
+        ilgyeok: [{ kind: 'critDmg', basic: 0.28, block: 0.28 }],
+        muljulgi: [{ kind: 'basicThenBlockCrit', window: 1, crit: 0.21 }],
+        sinroe: [{ kind: 'critChainBuff', secs: 1, crit: 0.3, need: 'bond' }],
+        ssangmulgyeol: [{ kind: 'crossCrit', bonus: 0.22 }],
+        // 불 (쌓은 기세 = 세 칸 공유)
+        gise: [{ kind: 'stackDealt', per: 0.04, max: 0.12 }],
+        jagyeol: [{ kind: 'trueExtra', basic: 0.1 }],
+        gyeogang: [{ kind: 'hurtNextBasic', bonus: 0.23 }],
+        tuji: [{ kind: 'basicStackStat', per: 0.02, max: 10, cond: 'risk60' }],
+        pongnyeol: [{ kind: 'nthBasic', every: 9, bonus: 2.5 }], // 봇 C.647: 1.5 → 2.5 (쌓은 기세보다 위)
+        yeolpa: [{ kind: 'nthBlock', every: 4, bonus: 0.5 }],
+        'bulkkot-haebang': [{ kind: 'trueExtra', block: 0.15, cond: 'liberation' }],
+        yeonhwan: [{ kind: 'blockRamp', per: 0.18, max: 0.9, decay: 3 }],
+        yeolgi: [{ kind: 'timeRamp', per: 0.015, every: 2, max: 0.15 }],
+        dalaoreum: [{ kind: 'trueExtra', basic: 0.1, block: 0.1, need: 'condition' }],
+        yangnal: [{ kind: 'alternate', bonus: 0.2 }],
+        // 흙
+        ganggol: [{ kind: 'stat', stat: 'def', pct: 0.09 }], // 봇 C.647: 12% → 9%
+        cheolgwon: [{ kind: 'hurtToBasic', ratio: 1.5, cd: 2, cap: 1.0 }], // 봇 C.647: 받은 피해 50% → 150%·4초 → 2초
+        deundeunham: [{ kind: 'lowHpHeal', below: 0.3, heal: 0.25, need: 'full' }],
+        gapju: [{ kind: 'capBigHit', above: 0.04, cut: 0.7 }], // 봇 C.647: 최대 체력 10% 넘는 몫 절반 → 4% 넘는 몫 70% 막음
+        'gudeun-ttang': [{ kind: 'foeSlow', pct: 0.1 }],
+        heukbyeok: [{ kind: 'blockShield', perChain: 0.005, secs: 3 }],
+        suho: [{ kind: 'hurtNextBlock', bonus: 0.35, need: 'bond' }],
+        gudgeonham: [{ kind: 'hurtAccumNullify', at: 0.07 }], // 봇 C.647: 10% → 7%
+        // 뇌
+        sokgong: [{ kind: 'intervalPct', pct: 0.12 }],
+        noemyeong: [{ kind: 'speedToPower', per: 0.07, step: 0.1 }],
+        jilpung: [{ kind: 'intervalCut', secs: 0.1, cond: 'liberation' }],
+        jeongwang: [{ kind: 'nthBasicHaste', every: 8, secs: 3 }],
+        gyeokta: [{ kind: 'blockNextBasics', n: 2, bonus: 0.5 }], // 봇 C.647: 0.25 → 0.5
+        giseup: [{ kind: 'startBlocks', n: 2, slowNext: 2, slow: 0.5 }], // 봇 C.647: 시작 블록 3 → 2
+        goyang: [{ kind: 'libExtend', per: 0.6, max: 12 }], // 봇 C.647: 0.3초·최대 6초 → 0.6초·12초 (그래도 일반 아래 — 못 맞춤)
+        // 히든 칸
+        'piui-gumjurim': [{ kind: 'basicDrain', pct: 0.015 }],
+        'ireun-mankeum': [{ kind: 'basicByLostHp', per: 0.015, max: 0.48 }],
+        soeyak: [{ kind: 'foeWeaken', per: 0.01, max: 0.12 }],
+        jamsik: [{ kind: 'foeMaxHpCut', pct: 0.15, elite: 0.07 }],
+        sureong: [{ kind: 'foeSlowStack', per: 0.015, max: 10 }],
+        'gudeun-kkeopjil': [{ kind: 'startShieldDmg', shield: 0.05, pct: 0.04 }],
+        gyunyeol: [{ kind: 'chain3TrueBlock', pct: 0.12, secs: 3 }],
+        gwabuha: [{ kind: 'overload', every: 10, pct: 0.3 }],
+        chungman: [{ kind: 'fullTrayBlock', bonus: 0.22 }],
+        gongmyeong: [{ kind: 'resonance', secs: 5 }],
+        'dasi-ireonam': [{ kind: 'revive', hp: 0.2, secs: 3, bonus: 0.4 }],
+        kkaedareum: [{ kind: 'basicStackPower', per: 0.015, max: 0.25 }],
+        'pi-naemsae': [{ kind: 'basicFoeLow', below: 0.5, bonus: 0.45 }],
+        majeulsurok: [{ kind: 'hurtStackBasic', per: 0.12, max: 3, secs: 4 }],
+        eungchuk: [{ kind: 'chain3NextBlocks', n: 1, bonus: 0.85 }],
+        suksung: [{ kind: 'blockAge', per: 0.08, max: 0.4 }],
+        goyo: [{ kind: 'calm', per: 0.02, max: 8 }],
+        'goyohan-nujeok': [{ kind: 'pctHpEvery', every: 10, pct: 0.045, elite: 0.5 }], // 봇 C.647: 3.5% → 4.5%
+        chugyeok: [{ kind: 'petSignal', bonus: 0.3, noPetSecs: 6 }], // 봇 C.647: 0.4 → 0.3
+        molabutigi: [{ kind: 'hpGateStun', gates: [0.5, 0.25], secs: 1.2, bonus: 0.45 }], // 봇 C.647: 0.3 → 0.45
+        'gipeun-somyeol': [{ kind: 'execLine', add: 0.04, fallbackBelow: 0.15, fallback: 0.12 }],
+        'beonjineun-heomu': [{ kind: 'execLineRamp', every: 10, add: 0.02, max: 0.08, fallbackBelow: 0.15, fallbackPer: 0.03, fallbackMax: 0.12 }],
+      } as Record<string, readonly Record<string, unknown>[]>,
+    },
     /** 특성 상점 탈착 특성 (GDD 150장 3·4, C.227, provisional — 사용자 초안 오면 교체): 골드 가격 · 효과(dealt 주는 피해 +, taken 받는 피해 −, maxHp 최대 체력 +, blockCrit 블록 치명 +%p).
      *  한 번 사면 계속 보유(중복 구매 없음), 진화 특성과 같은 특성 칸의 빈 칸에 끼운다 */
     traitShop: {
@@ -696,7 +796,7 @@ export const BALANCE = {
         water: { critChance: 0.1 }, // C.603 (GDD 7절 v6.295 줄 세우기로 깎인 물·불·뇌 몰아치기 몫을 되돌림 — 흙 C.590 보스 시간당 클리어 ±10%): 0.08 → 0.1
         fire: { ignoreDefense: 0.1 }, // C.603: 0.08 → 0.1 (물·뇌와 같이) // C.97 (GDD 45장 3번): 화상 → '작열' 방어·정신력 8% 무시 (블록·평타)
         earth: { thornsReturn: 1.9, thornsThreshold: 0.035, thornsThresholdTier3: 0.01, thornsReturnTier3: 2.08 }, // C.636 PRD(GDD 7-4 v6.360) 뒤 3단계 일반 시간당 클리어 −9.8% → −10.7% — 3단계만 되갚기 1.9 → 2.08·문턱 0.015 → 0.01 (2.1 이면 강적 +10.1%) · // C.615 3단계 문턱 0.035 → 0.015 (3단계 일반 시간당 클리어 −10.2% → 범위 안 — 짧은 일반 판 끝에 남아 버려지던 몫. 4단계는 0.035 그대로) · 되갚기: C.603(GDD 7절 v6.295 시작 블록·줄 — 3단계 일반 처치 +14.5%·4단계 물리 강적 +16.4% → 범위 안) 1.2 → 1.9 · 문턱 0.08 → 0.035 · C.584 되돌림 0.6 → 0.85 · C.590(v6.284·v6.285, 3단계 강적 처치 +15.4% · 일반 시간당 클리어 −10%↓ → 범위 안) 0.85 → 1.2 · 문턱 최대 체력 20% → 8%(짧은 판에서도 터지게)
-        thunder: { doubleHitChance: 0.15 }, // C.603: 0.12 → 0.15 (물·불과 같이)
+        thunder: { doubleHitChance: 0.06, doubleHitBasicPct: 0.08 }, // 코딩381 (GDD 8-6 사용자 12-04 '연격은 3단계 뇌 연타 하나만'): 연격 15% → 연격 6% + 평타 피해 +8% (봇 trait-sim-1204 세기 같음). 옛 C.603: 0.12 → 0.15
         blood: { bloodlustMax: 0.2, bloodlustFullAt: 0.3 },
         poison: { corrodePer: 0.02, corrodeEverySeconds: 10, corrodeMax: 0.1 },
         kyo: { chainHastePerChain: 0.15 },

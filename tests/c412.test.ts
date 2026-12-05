@@ -51,7 +51,7 @@ describe('243장 1 붕옥 등장 = 스토리 전부 클리어', () => {
     const raw = JSON.parse(JSON.stringify(s)) as SaveData & { meta: { format: number } };
     raw.meta.format = 77;
     delete (raw.hogyoku as Partial<SaveData['hogyoku']>).appearedAt;
-    expect(SAVE_FORMAT_VERSION).toBe(109); // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(110); // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(typeof SAVE_MIGRATIONS[77]).toBe('function');
     const m = migrateSave(raw)!;
     expect(m.hogyoku.tabOpen).toBe(true);

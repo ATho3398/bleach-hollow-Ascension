@@ -289,7 +289,7 @@ describe('C.103 물 — 물결 가르기(평타 가속) · 물살', () => {
 });
 
 describe('C.103 뇌 — 전광(두 번 때림) · 충전', () => {
-  const thunder = () => mk({ playerElements: ['thunder'], physBlock: physOf('t4:thunder:physical')!, abilityEffects: { ...fxOf('t4:thunder:physical'), doubleHit: 0 } });
+  const thunder = () => mk({ playerElements: ['thunder'], physBlock: physOf('t4:thunder:physical')!, abilityEffects: { ...fxOf('t4:thunder:physical'), doubleHit: 0, basicBonus: 0 } }); // 코딩381: 연타 평타 몫(+8%)도 끔 — 전광 배율만 본다
   const FL = PB.flash;
   it('쓰면 다음 평타 n회는 두 번 때림(각 each), 그 뒤 보통 평타', () => {
     const a = thunder();

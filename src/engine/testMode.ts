@@ -31,7 +31,8 @@ import type { ExpeditionState } from './expedition';
 import { addFood } from './food';
 import { recommendedDifficulty } from './difficulty';
 import { stepsNeeded, type EvolveResult } from './evolution/evolution';
-import { abilitySlotCount, newAbilityLoadout, representativeAbility } from './evolution/formAbilities';
+import { abilitySlotCount, newAbilityLoadout } from './evolution/formAbilities';
+import { pickPoolTrait, T4_PREFIX } from './evolution/traitPool';
 import type { AbsenceReport } from './nest';
 import { pickLook } from './evolution/tierLook';
 import { lookCells, lookDexKey, recordLookDex } from './evolution/lookDex';
@@ -383,16 +384,16 @@ export function setForm(save: SaveData, formId: string | null, nowMs: number = D
   return true;
 }
 
-/** 테스트 진화체의 4단계 한 줄 특성 맞추기: evo: 특성을 다 빼고, 새 진화체가 대표로 주는 evo: 특성이 있으면 넣는다(4단계면 특성 칸 +1 도 진짜 진화처럼) */
+/** 테스트 진화체의 4단계 특성 맞추기 (코딩381 GDD 8-6 4단계 특성 풀): 옛 evo:·t4: 특성을 다 빼고, 4단계 진화체면 그 칸 풀에서 1개(진짜 진화처럼 시드로 — 특성 칸 +1 도) */
 function syncEvoTrait(save: SaveData, form: FormDef | null): void {
   const l = (save.evolution.abilities ??= newAbilityLoadout());
-  l.owned = Object.fromEntries(Object.entries(l.owned).filter(([id]) => !id.startsWith('evo:')));
-  if (l.pending?.startsWith('evo:')) delete l.pending;
-  const got = form ? representativeAbility(form, save.factionId) : null;
-  if (form && got?.id.startsWith('evo:')) {
+  l.owned = Object.fromEntries(Object.entries(l.owned).filter(([id]) => !id.startsWith('evo:') && !id.startsWith(T4_PREFIX)));
+  if (l.pending?.startsWith('evo:') || l.pending?.startsWith(T4_PREFIX)) delete l.pending;
+  const got = form && form.tier >= 4 ? pickPoolTrait(form.id, [], save.evolution.stageSeed) : null;
+  if (form && got) {
     if (!l.tier4Ever) l.tier4Ever = true;
     l.slots = Math.max(l.slots, abilitySlotCount(save.rebirth.count, true));
-    l.owned[got.id] = got.scale;
+    l.owned[got.id] = 1;
   }
   l.equipped = Object.keys(l.owned);
 }

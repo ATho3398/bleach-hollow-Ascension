@@ -154,8 +154,8 @@ describe('세이브 형식 59 → 60 (GDD 149장 7, 123장 6)', () => {
   it("'+' 강화 특성 → 그 4단계 특성(el4) · enhanced 필드 없어짐", () => {
     const m = migrateSave(old59(['t2:base', 't3:water', 't4:water:physical'], { owned: { 'el:water': 1.5 }, enhanced: ['el:water'] }))!;
     expect(m.meta.format).toBe(SAVE_FORMAT_VERSION);
-    expect(m.evolution.abilities!.owned).toEqual({ 'el4:water': 1.5 });
-    expect(m.evolution.abilities!.equipped).toEqual(['el4:water']);
+    expect(m.evolution.abilities!.owned).toEqual({ 't4:geupso-norigi': 1 }); // 코딩381 형식 110: 옛 4단계 특성 → 같은 칸 풀 첫 일반 특성
+    expect(m.evolution.abilities!.equipped).toEqual(['t4:geupso-norigi']);
     expect('enhanced' in m.evolution.abilities!).toBe(false);
   });
   it('전생에서 강화된 특성도 el4 로 · 지금 생 3단계 몫은 pending · 쉬는 트랙도', () => {
@@ -164,9 +164,9 @@ describe('세이브 형식 59 → 60 (GDD 149장 7, 123장 6)', () => {
     old.otherTracks = [old59(['t2:base', 't3:fire', 't4:blood:physical'], { owned: { 'el:fire': 1, 'el:blood': 1.5 }, slots: 2 })];
     old.otherTracks[0].factionId = 'shinigami';
     const m = migrateSave(old)!;
-    expect(m.evolution.abilities!.owned).toEqual({ 'el4:water': 1.5, 'el:fire': 1 });
+    expect(m.evolution.abilities!.owned).toEqual({ 't4:geupso-norigi': 1, 'el:fire': 1 }); // 코딩381 형식 110: 옛 4단계 특성 → 같은 칸 풀 첫 일반 특성
     expect(m.evolution.abilities!.pending).toBe('el:fire');
-    expect(m.otherTracks![0]!.evolution.abilities!.owned).toEqual({ 'el4:blood': 1.5 }); // 다른 루트: 불 3단계 특성 → 혈 4단계 특성
+    expect(m.otherTracks![0]!.evolution.abilities!.owned).toEqual({ 't4:piui-gumjurim': 1 }); // // 코딩381 형식 110: 옛 4단계 특성 → 같은 칸 풀 첫 일반 특성 · 다른 루트: 불 3단계 특성 → 혈 4단계 특성
   });
   it('특성 칸: 아란칼화 +1 → 4단계 진화 +1 (151장 2) — 4단계면 바로 받고, 3단계면 아란칼화 칸이 없다', () => {
     const at4 = old59(['t2:base', 't3:water', 't4:water:mixed'], { owned: { 'el:water': 1.5 }, enhanced: ['el:water'], ascendedEver: false });

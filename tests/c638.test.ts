@@ -134,7 +134,7 @@ describe('허무 공통 = 처형 (사용자 2026-12-03 "허무는 특성이 처�
     const voids = FORM_TABLE.filter((f) => f.tier === 4 && !f.retired && f.label.elements.includes('kyo'));
     expect(voids.length).toBeGreaterThan(0);
     for (const f of voids) for (const fac of FACS) {
-      const t = evoFormEntry(f.id, fac)?.trait;
+      const t = evoFormEntry(f.id, fac)?.innateTrait; // 코딩381 (GDD 8-6): 소멸선은 4단계 특성 풀이 대신한 옛 한 줄 특성 자리에서 허무형 고유 능력으로 옮김
       expect(t, `${f.id}/${fac}`).toBe('obliteration');
       expect((raw as unknown as EvoFile).traits[t!]!.effect).toBe('execute');
     }

@@ -120,17 +120,17 @@ describe('세이브 형식 58 → 59 → 60 (GDD 148장 7·149장 7, 123장 6)',
   it('성향·물공·2단계 몫은 빼고, 3단계 특성 → 4단계 특성 1개', () => {
     const m = migrateSave(old58(['t2:base', 't3:water', 't4:water:physical'], { 'disp:atk': 1, 'el:water': 1.5, 'phys:water': 1 }))!;
     expect(m.meta.format).toBe(SAVE_FORMAT_VERSION);
-    expect(m.evolution.abilities!.owned).toEqual({ 'el4:water': 1.5 });
-    expect(m.evolution.abilities!.equipped).toEqual(['el4:water']);
+    expect(m.evolution.abilities!.owned).toEqual({ 't4:geupso-norigi': 1 }); // 코딩381 형식 110: 옛 4단계 특성 → 같은 칸 풀 첫 일반 특성
+    expect(m.evolution.abilities!.equipped).toEqual(['t4:geupso-norigi']);
   });
   it('다른 루트·융합 조각 정리 · 칸 넘치면 먼저 얻은 것부터 · 쉬는 트랙도', () => {
     const old = old58(['t2:base', 't3:fire', 't4:blood:physical'], { 'el:blood': 1.5, 'el:fire': 1, 'disp:hp': 1 });
     old.otherTracks = [old58(['t2:base', 't3:water', 'h4:fusion:water+earth'], { 'el:water': 0.75, 'el:earth': 0.75, 'disp:int': 1 }, 1)];
     old.otherTracks[0].factionId = 'shinigami';
     const m = migrateSave(old)!;
-    expect(m.evolution.abilities!.owned).toEqual({ 'el4:blood': 1.5 }); // 불 3단계 특성 → 혈 4단계 특성
+    expect(m.evolution.abilities!.owned).toEqual({ 't4:piui-gumjurim': 1 }); // 불 3단계 특성 → 혈 4단계 특성 → // 코딩381 형식 110: 옛 4단계 특성 → 같은 칸 풀 첫 일반 특성
     const t = m.otherTracks![0]!;
     expect(t.evolution.abilities!.slots).toBe(3); // 1 + 4단계 진화 1 + 환생 1 (C.226 151장 2)
-    expect(t.evolution.abilities!.owned).toEqual({ 'el4:water+earth': 0.75 });
+    expect(t.evolution.abilities!.owned).toEqual({ 't4:sureong': 1 }); // 코딩381 형식 110: 옛 4단계 특성 → 같은 칸 풀 첫 일반 특성
   });
 });

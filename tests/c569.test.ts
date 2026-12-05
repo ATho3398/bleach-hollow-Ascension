@@ -75,7 +75,7 @@ describe('세이브 형식 102 (삭제 펫 정리)', () => {
     return migrateSave(raw)!;
   };
   it('형식 102 · 101 → 102 변환', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(109); // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(110); // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(typeof SAVE_MIGRATIONS[101]).toBe('function');
   });
   it('호로 슬롯: 모래 벌레·껍질 게는 없애고 데리고 가던 칸은 빈 칸(보상 없음), 그림자 박쥐는 그대로', () => {

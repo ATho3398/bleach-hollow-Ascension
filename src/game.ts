@@ -1,5 +1,7 @@
 // 게임 상태와 세이브. 런 로그(GDD 9장)는 처음부터 저장 구조에 들어 있다 (CLAUDE.md 규칙 4)
 
+import { T4_PREFIX, traitPoolDef } from './engine/evolution/traitPool';
+import { migrateSaveTrait4 } from './saveTrait4';
 import { getDetachTrait } from './engine/traitShop';
 import { BALANCE_VERSION } from './config/balance';
 import { BALANCE } from './config/balance';
@@ -79,7 +81,8 @@ import { rollTileDraw, storeConsumable } from './shop';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 109; // C.618 (GDD 5-5 v6.333 우라하라 첫 마주침 안내·첫 품목 고정 반값, 사용자 2026-12-02): 슬롯 공유 shared.wanderer.met(한 번이라도 마주쳤나)·방문 visit.first(선택)·런 로그 우라하라 arrive first(선택)·안내 help.guides 'wanderer-intro'. 108 → 109 변환 SAVE_MIGRATIONS[108](옛 세이브 = 런 로그에 마주침이 있거나 지금 와 있으면 met = true → 안내·고정·반값 없음)
+export const SAVE_FORMAT_VERSION = 110; // 코딩381 (GDD 8-6 4단계 특성 풀, 사용자 2026-12-05 "특성은 구현 시키자 게임에 이제"): 특성 보유 evolution.abilities.owned 의 4단계 특성 id 가 t4:<특성 id>(칸 풀 무작위)로 — 옛 4단계 특성(evo:·el4:·4단계 히든 uniq:)은 같은 칸 풀의 첫 일반 특성으로, 런 로그 진화 기록 poolTrait(뜬 특성 id·히든) — 109 → 110 변환 SAVE_MIGRATIONS[109](src/saveTrait4.ts).
+// 이전: SAVE_FORMAT_VERSION = 109; // C.618 (GDD 5-5 v6.333 우라하라 첫 마주침 안내·첫 품목 고정 반값, 사용자 2026-12-02): 슬롯 공유 shared.wanderer.met(한 번이라도 마주쳤나)·방문 visit.first(선택)·런 로그 우라하라 arrive first(선택)·안내 help.guides 'wanderer-intro'. 108 → 109 변환 SAVE_MIGRATIONS[108](옛 세이브 = 런 로그에 마주침이 있거나 지금 와 있으면 met = true → 안내·고정·반값 없음)
 // 이전: SAVE_FORMAT_VERSION = 108; // C.609 (GDD 6-17 v6.311~ 사각 미로, 사용자 2026-12-01·02): 트랙 칸 mazeMemory(고정 던전 → 간 칸·체크포인트) · 원정 중간 저장 branch 새 모양(지금 칸 'x,y'·카드·던전·기억 칸) · 런 로그 map.cards·dungeon·checkpoint(선택). 107 → 108 변환 SAVE_MIGRATIONS[107](mazeMemory {} · 진행 중 옛 갈래 지도 원정 = 귀환 정산)
 // 이전: SAVE_FORMAT_VERSION = 107; // C.600 (GDD 6-17 v6.294 자동 흡수 옵션, 사용자 2026-12-01): 트랙 칸 autoAbsorb(고른 속성·능력치) · 런 로그 흡수 기록 auto·autoOptions(선택). 106 → 107 변환 SAVE_MIGRATIONS[106](트랙마다 기본값 = 전부)
 // 이전: SAVE_FORMAT_VERSION = 106; // C.597 (GDD 6-17 v6.305 갈래 지도 — 일반 모험 B형): 원정 중간 저장 branch(지도 시드·지금 칸·지나온 칸·자동·고른 타일·소모품 남은 횟수, 선택)·런 로그 원정 기록 map(시드·지나온 칸·자동·자동 고른 수·고른 타일, 선택)·끝 이유 map-clear. 105 → 106 변환 SAVE_MIGRATIONS[105](값 변환 없음 — 옛 바퀴 원정은 바퀴로 이어 감)
@@ -2985,6 +2988,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
     const w = save.shared.wanderer as WandererState & { met?: boolean };
     w.met = w.visit !== null || save.runLog.wanderer.some((r) => r.kind === 'arrive');
   },
+  // 109 → 110 (코딩381, GDD 8-6 4단계 특성 풀): 옛 4단계 특성 → 같은 칸 풀의 첫 일반 특성 (트랙마다 · 원정 중간 저장 사본 포함)
+  109: (save) => migrateSaveTrait4(allTracks(save)),
 };
 
 /** 형식 107 → 108 (C.609, GDD 6-17 사각 미로): 진행 중이던 옛 갈래 지도 원정(지금 칸 null·'층:줄')은 새 미로로 이어 갈 수 없다 —
@@ -3946,7 +3951,7 @@ function sanitizeEvolutionExtras(e: EvolutionState, rebirths: unknown): void {
 function sanitizeLoadout(raw: unknown, tierIndex: number, rebirths: unknown): AbilityLoadout {
   const e = { tierIndex };
   const r = (isRec(raw) ? raw : {}) as Partial<Record<keyof AbilityLoadout, unknown>>;
-  const validId = (id: string) => /^(el4?:[a-z]+(\+[a-z]+)*|uniq:[a-z0-9]+|evo:[A-Za-z0-9]+)$/.test(id); // C.225: 성향·물공 특성 없음, 융합은 el:<속성>+<속성>. C.226: 4단계 몫 el4:, uniq:fail4. C.499: 4단계 한 줄 특성 evo:<키> (GDD 8-7 1차 — 새 id 종류, 구조 그대로)
+  const validId = (id: string) => /^(el4?:[a-z]+(\+[a-z]+)*|uniq:[a-z0-9]+|evo:[A-Za-z0-9]+|t4:[a-z0-9-]+)$/.test(id) && (!id.startsWith(T4_PREFIX) || traitPoolDef(id) !== null); // 코딩381: 4단계 특성 풀 t4:<id>(GDD 8-6 — 모르는 특성은 버림). C.225: 성향·물공 특성 없음, 융합은 el:<속성>+<속성>. C.226: 4단계 몫 el4:, uniq:fail4. C.499: 4단계 한 줄 특성 evo:<키> (GDD 8-7 1차 — 새 id 종류, 구조 그대로)
   const ownedRaw = isRec(r.owned) ? r.owned : {};
   const ownedAb = Object.fromEntries(Object.entries(ownedRaw).filter(([id, v]) => validId(id) && typeof v === 'number' && Number.isFinite(v) && v > 0)) as Record<string, number>;
   const tier4Ever = r.tier4Ever === true || e.tierIndex >= 3; // GDD 151장 2: 4단계 진화를 한 번이라도 했다(칸 +1)

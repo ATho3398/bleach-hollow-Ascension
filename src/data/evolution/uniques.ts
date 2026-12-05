@@ -414,8 +414,10 @@ export interface EvoTraitDef {
 
 /** 진화체 하나 × 종족 하나 */
 export interface EvoFormEntry {
-  /** 4단계 한 줄 특성 (traits 키): 이 진화체의 4단계 대표 특성(el4:)을 대신한다 */
+  /** 4단계 한 줄 특성 (traits 키): 옛 4단계 대표 특성 — 코딩381(GDD 8-6) 4단계 특성 풀로 대체, 옛 세이브 마이그레이션만 본다 */
   trait?: string;
+  /** 고유 능력으로 옮긴 옛 한 줄 특성 (traits 키, 코딩381): 이 진화체 몸이면 늘 그 효과(센 값) — 허무형 소멸선·천평환 치우치지 않는 힘 */
+  innateTrait?: string;
   ability?: EvoAbilityDef;
   /** none = 해방 없음(레스렉시온/만해·기본 해방 모두 막음, 해방 버튼·도전 숨김) */
   release?: 'none';
@@ -475,6 +477,7 @@ export function evoFileShapeErrors(r: unknown): string[] {
       const where = `${at}.${fac}`;
       if (!isObj(e)) { errors.push(`${where}: 객체가 아니다`); continue; }
       str(e, 'trait', where);
+      str(e, 'innateTrait', where);
       if (e.ability === undefined) continue;
       if (!isObj(e.ability)) { errors.push(`${where}.ability: 객체가 아니다`); continue; }
       const a = e.ability;
@@ -650,7 +653,7 @@ export function evoTraitNums(key: string): Record<string, number> {
 /** 그 진화체가 이 특성을 대표로 주는가 (종족 하나라도) — 처형 특성의 센 값(허무형) 판정 */
 export function evoTraitIsHome(formId: string | null | undefined, traitKey: string): boolean {
   if (!formId) return false;
-  return Object.values(DATA.forms[formId] ?? {}).some((e) => e.trait === traitKey);
+  return Object.values(DATA.forms[formId] ?? {}).some((e) => e.trait === traitKey || e.innateTrait === traitKey);
 }
 
 /** 해방 없음 진화체인가 (GDD 8-7 프레네시 — 해방 버튼·아란칼화/구상화 도전 숨김) */
@@ -801,6 +804,7 @@ export function validateEvoUniques(d: EvoFile = DATA_FULL(), balance: EvoBalance
       const nums = (balance.forms[formId]?.[fac] ?? {}) as EvoNums;
       const has = (v: EvoNum | undefined) => v === undefined || typeof v === 'number' || nums[v] !== undefined;
       if (e.trait && !d.traits[e.trait]) errors.push(`${where}: 모르는 특성 ${e.trait}`);
+      if (e.innateTrait && !d.traits[e.innateTrait]) errors.push(`${where}: 모르는 특성 ${e.innateTrait}`);
       if (e.release !== undefined && e.release !== 'none') errors.push(`${where}: release 는 'none' 만`);
       if (!has(e.extraPetSlots)) errors.push(`${where}: extraPetSlots 수치 키 없음`);
       if (!has(e.extraPetPower)) errors.push(`${where}: extraPetPower 수치 키 없음`);

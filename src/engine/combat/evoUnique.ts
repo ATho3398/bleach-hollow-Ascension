@@ -9,6 +9,7 @@ import type { CombatParams, CombatState } from './combat';
 import { chainGroupsOf, type Block, type ChainLink } from './tray';
 import { BALANCE } from '../../config/balance';
 import { POISON_DOT_ELEMENT } from '../../data/elements';
+import { t4ExecLineAdd } from './trait4';
 
 /** 전투에 싣는 고유 능력 (applyEvolutionToParams 가 채운다). nums = 평소 수치, relNums = 레스렉시온/만해 중 수치 */
 export interface EvoParams {
@@ -1047,7 +1048,7 @@ function passiveValue(s: CombatState, p: EvoPassive, ctx: EvoCtx): number {
 /** 처형선 (적 최대 체력 비율): 평타선 = 처형 특성 선 + execLine, 블록선 = execBlockLine (GDD 8-8 — 다른 색 선) */
 export function evoExecLinesOf(s: CombatState): { basic: number; block: number } {
   const ex = s.params.abilityEffects.execute;
-  const basic = (ex?.line ?? 0) + (ex || s.params.evo ? evoStat(s, 'execLine') : 0);
+  const basic = (ex?.line ?? 0) + (ex || s.params.evo ? evoStat(s, 'execLine') : 0) + (ex && s.t4 ? t4ExecLineAdd(s) : 0);
   const block = s.params.evo ? evoStat(s, 'execBlockLine') : 0;
   return { basic: Math.min(1, Math.max(0, basic)), block: Math.min(1, Math.max(0, block)) };
 }

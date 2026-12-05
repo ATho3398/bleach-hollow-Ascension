@@ -41,6 +41,7 @@ import { rollWandererMeet, wandererLeaveAt } from '../wanderer';
 import { applyGearToParams, rollGear, rollGrade, type GearCarry, type GearRoll } from '../gear';
 import { rollEngrave } from '../weapon';
 import { kitRiskDrainOf, kitRiskFloorOf } from '../transcendKit';
+import { trait4CondsOf, traitGrowthOf } from '../evolution/traitPool';
 
 const EX = BALANCE.expedition;
 const PX = BALANCE.provisional.expedition;
@@ -234,6 +235,9 @@ export interface AcquiredTrait {
 }
 
 export interface ExpeditionState extends RiskState {
+  /** 둥지 교감·환생 횟수 (GDD 8-6 4단계 특성 조건 입력, 코딩381). 옛 중간 저장엔 없음 = 0 */
+  bond?: number;
+  rebirths?: number;
   /** 붕옥·초월자 패시브 (GDD 22-3, C.59). 옛 원정 중간 저장에는 없다(= 0) */
   statBonus?: number;
   runId: number;
@@ -511,6 +515,9 @@ export interface ExpeditionSetup {
   /** 둥지에서 가져온 상태 */
   hunger: number;
   condition: number;
+  /** 둥지 교감·환생 횟수 (4단계 특성 조건 — 없으면 0) */
+  bond?: number;
+  rebirths?: number;
   deck: string[];
   maxLaps?: number;
   /** 둥지에서 가져온 리스크 게이지·흡수 빌드 (없으면 0 / 빈 빌드). 안정 수치는 C.391 에서 삭제 */
@@ -576,6 +583,8 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
     hunger: setup.hunger,
     condition: setup.condition,
     startCondition: setup.condition,
+    ...(setup.bond !== undefined ? { bond: setup.bond } : {}),
+    ...(setup.rebirths !== undefined ? { rebirths: setup.rebirths } : {}),
     deck: [...setup.deck],
     hand: [],
     tempHand: [],
@@ -791,7 +800,7 @@ function enterMazeCell(exp: ExpeditionState, id: string, meet?: WandererMeetCtx)
   exp.elapsedSeconds += EX.secondsPerTile;
   const near = recordEvolutionStep(exp.evolution);
   if (near !== null) exp.events.push({ kind: 'evolution-near', level: near });
-  exp.hunger += PX.hungerPerTile * (mutationMods(exp.mutation).hungerMult ?? 1);
+  exp.hunger += PX.hungerPerTile * (mutationMods(exp.mutation).hungerMult ?? 1) * traitHungerMult(exp);
   if (exp.hunger >= PX.hungerMax) {
     exp.hunger = PX.hungerMax;
     return endExpedition(exp, 'defeated', 'exhausted');
@@ -1095,7 +1104,7 @@ export function advance(exp: ExpeditionState, meet?: WandererMeetCtx): StepEvent
   // 진화 타이밍 = 걸음 수 (GDD 20-5 v4.1). 남은 걸음 20%·10% 순간 임박 알림
   const near = recordEvolutionStep(exp.evolution);
   if (near !== null) exp.events.push({ kind: 'evolution-near', level: near });
-  exp.hunger += (exp.lap >= PX.hungerSpikeLap ? PX.hungerPerTileSpike : PX.hungerPerTile) * (mutationMods(exp.mutation).hungerMult ?? 1);
+  exp.hunger += (exp.lap >= PX.hungerSpikeLap ? PX.hungerPerTileSpike : PX.hungerPerTile) * (mutationMods(exp.mutation).hungerMult ?? 1) * traitHungerMult(exp);
   const late = lateLapRisk(exp.lap, PX.lateLapStart);
   if (late > 0) changeRisk(exp, late, 'late-lap');
   if (exp.hunger >= PX.hungerMax) {
@@ -1227,6 +1236,8 @@ function startBattleAt(
   if (tile?.effect.type === 'environment') applyEnvironment(params, tile.effect.preset, m.envMult ?? 1);
   if (exp.breakthrough) applyFrenzy(params);
   applyCareToParams(params, exp.care);
+  // 4단계 특성 조건 입력 (GDD 8-6, 코딩381): 교감·컨디션·배부름(100 − 허기)·리스크·환생 — 전투 시작 순간 값
+  if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOf({ bond: exp.bond ?? 0, condition: exp.condition, fullness: PX.hungerMax - exp.hunger, risk: exp.risk, rebirths: exp.rebirths ?? 0 }) };
   if (m.voidBonus) params.voidChanceBonus = (params.voidChanceBonus ?? 0) + m.voidBonus;
   if (m.voidMult && m.voidMult !== 1) params.voidChanceBonus = (params.voidChanceBonus ?? 0) + BALANCE.provisional.combat.voidChance * (m.voidMult - 1);
   if (m.enemyFirstStrike) params.enemyFirstStrike = true;
@@ -1333,6 +1344,11 @@ export function applyCareToParams(params: Partial<CombatParams>, care: Partial<C
   }
 }
 
+/** 허기 오르는 양 배율 (4단계 육성 특성 절식, GDD 8-6) */
+function traitHungerMult(exp: Pick<ExpeditionState, 'evolution'>): number {
+  return Math.max(0, 1 - traitGrowthOf(exp.evolution.abilities?.equipped).hunger);
+}
+
 /** 빈사 보상 배율 (골드·먹이·노력치) */
 function dyingReward(exp: Pick<ExpeditionState, 'care'>): number {
   return exp.care?.dying ? BALANCE.provisional.nest.care.dying.rewardMult : 1;
@@ -1394,7 +1410,7 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
   exp.battlesByLap[exp.lap - 1] = (exp.battlesByLap[exp.lap - 1] ?? 0) + 1;
   exp.pending = null;
   delete exp.battleEntry; // 222장 6: 끝난 전투는 되돌리지 않는다
-  exp.hunger = Math.min(PX.hungerMax, exp.hunger + PX.hungerPerBattle * (mutationMods(exp.mutation).hungerMult ?? 1));
+  exp.hunger = Math.min(PX.hungerMax, exp.hunger + PX.hungerPerBattle * (mutationMods(exp.mutation).hungerMult ?? 1) * traitHungerMult(exp));
   exp.condition = Math.max(conditionFloor(exp), exp.condition - PX.conditionPerBattle);
   // 공허 블록 사용 → 리스크 게이지 상승 (GDD 3-5)
   if (battle.riskGained > 0) changeRisk(exp, battle.riskGained, 'void-block');
@@ -1428,6 +1444,9 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
     return record;
   }
   healCarry(exp, winHealOf(exp.lap)); // 사냥 힐 (GDD 121장 6): 바퀴가 갈수록 줄고 4바퀴부터 0
+  // 4단계 육성 특성 (GDD 8-6, 코딩381): 수습 = 이기면 체력 n% · 회복 = 전투가 끝날 때 바에 남은 블록 1개당 n%
+  const tg = traitGrowthOf(exp.evolution.abilities?.equipped);
+  if (tg.winHeal > 0 || tg.endHealPerBlock > 0) healCarry(exp, tg.winHeal + tg.endHealPerBlock * battle.tray.length);
   // 장비 드롭 (GDD 91장 2번): 강적·보스 높게, 일반 낮게. 따로 만든 난수라 다른 굴림을 밀지 않는다
   rollGearDrop(exp, pending.boss ? 'boss' : pending.enemy.class === 'elite' ? 'elite' : 'normal');
   rollEngraveDrop(exp, pending.boss ? 'boss' : pending.enemy.class === 'elite' ? 'elite' : 'normal');

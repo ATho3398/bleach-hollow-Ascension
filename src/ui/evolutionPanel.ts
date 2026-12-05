@@ -1,5 +1,6 @@
 // 진화 제단·진화 연출 (GDD 20-5). 문구는 종족 설정(tierNames, slotName, appearanceChange)·진화 데이터에서 읽는다.
 // 진화 타이밍(걸음 수)·후보는 숨긴다(v4.1): 제단은 지금 진화체·속성·고유 특성만 보이고, 진화는 둥지에 돌아오면 저절로 일어난다.
+import { traitCondLabel } from '../engine/evolution/traitPool';
 import { elementLocalBox } from './bha/viewport';
 import { abilityNameByEffect, formName, physProcText, tryGetForm } from '../data/evolution';
 import { lookUnitName } from '../engine/evolution/lookDex';
@@ -116,7 +117,9 @@ export function abilityParagraph(lines: readonly AbilityLine[], cls = 'bha-dim')
     if (i > 0) p.append(h('br'));
     const tag = h('span', '', `${ABILITY_SLOT_LABEL[l.slot]} 특성 `);
     tag.dataset.abilitySlot = l.slot;
-    p.append(tag, h('b', '', l.name), ` — ${l.description}`);
+    p.append(tag, h('b', '', l.name));
+    if (l.hidden) p.append(' ', h('span', 'bha-chip bha-chip--rare', '히든')); // 4단계 히든 특성 (GDD 8-6)
+    p.append(` — ${l.description}`, l.cond ? ` · ${traitCondLabel(l.cond)}일 때` : '');
   });
   return p;
 }
@@ -218,10 +221,12 @@ export function abilityGainRow(gain: AbilityGain, scale: number, factionId: stri
   if (!line) return null;
   const nameOf = (id: string) => abilityIdLine(id, 1, factionId)?.name ?? id;
   const gone = (ids: string[] | undefined) => (ids ?? []).map((id) => `${nameOf(id)} 사라짐 · `).join('');
+  // 4단계 히든 특성 (GDD 8-6·14-6 기능 문구만): 라벨 '히든 특성!'
+  const label = (gain.kind === 'new' || gain.kind === 'replaced') && gain.hidden ? '히든 특성!' : '특성';
   switch (gain.kind) {
     // 진화 특성 우선 (GDD 150장 3): 칸을 비우려고 뺀 탈착 특성은 안내 한 줄
-    case 'new': return { icon: 'i-rare', label: '특성', value: `새로 받음 · ${line.name} — ${line.description}${gain.bumped ? fixParticles(` · 칸이 모자라 ${getDetachTrait(gain.bumped)?.name ?? gain.bumped}은(는) 보유 목록으로 뺐다`) : ''}`, mod: 'good' };
-    case 'replaced': return { icon: 'i-rare', label: '특성', value: `${gone(gain.gone)}바뀜 · ${nameOf(gain.from)} → ${line.name} — ${line.description}`, mod: 'good' };
+    case 'new': return { icon: 'i-rare', label, value: `새로 받음 · ${line.name} — ${line.description}${gain.bumped ? fixParticles(` · 칸이 모자라 ${getDetachTrait(gain.bumped)?.name ?? gain.bumped}은(는) 보유 목록으로 뺐다`) : ''}`, mod: 'good' };
+    case 'replaced': return { icon: 'i-rare', label, value: `${gone(gain.gone)}바뀜 · ${nameOf(gain.from)} → ${line.name} — ${line.description}`, mod: 'good' };
     case 'owned': return { icon: 'i-rare', label: '특성', value: `${gone(gain.gone)}${line.name} — 이미 가진 특성이라 다시 받지 않았다`, mod: 'stack' };
     case 'full': return { icon: 'i-rare', label: '특성', value: `특성 칸이 없어 받지 못했다 (${line.name})`, mod: 'stack' };
   }

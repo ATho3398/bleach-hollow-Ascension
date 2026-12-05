@@ -112,7 +112,7 @@ describe('형식 105 변환 (GDD 9-1 ④)', () => {
   });
 
   it('104 → 105: 트랙 무기 변환 · 넘친 각인석은 가방 · 이미 새 모양이면 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(109); // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(110); // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(typeof SAVE_MIGRATIONS[104]).toBe('function');
     const a = engraveId('sp-elite', 'rare');
     const b = engraveId('sp-shield', 'epic');
@@ -121,7 +121,7 @@ describe('형식 105 변환 (GDD 9-1 ④)', () => {
     s.weapon = { level: 8, engraves: [a, b, a, b] };
     s.shared.engraves = { [a]: 1 };
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.meta.format).toBe(109); // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(110); // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.weapon).toEqual({ parts: { handle: 0, guard: 0, blade: 8, engrave: W.slotLevels[2] }, engraves: [a, b, a] });
     expect(m.shared.engraves).toEqual({ [a]: 1, [b]: 1 });
     const again = m as unknown as SaveData;

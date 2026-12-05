@@ -11,6 +11,7 @@ import { elementName } from '../../data/elements';
 import type { AbilityEffects, PhysBlock } from '../combat/combat';
 import { makeRoomForEvolution, trimDetached, usedAbilitySlots } from '../traitShop';
 import { evoFormEntry, evoTraitDef, evoTraitIsHome, evoTraitNums } from '../../data/evolution/uniques';
+import { pickPoolTrait, poolReplacesOf, T4_PREFIX, traitPoolDef, type TraitCond } from './traitPool';
 
 const AB = BALANCE.provisional.abilities;
 const PB = BALANCE.provisional.physBlocks;
@@ -28,6 +29,8 @@ export interface FormAbilities {
   physAbilities: string[];
   /** 4단계 한 줄 특성 (GDD 8-7 1차, C.499 — uniques.json traits 키, id evo:<키>). home = 지금 진화체가 이 특성을 대표로 주는 진화체(처형 특성 센 값) */
   evoTraits?: { key: string; home: boolean }[];
+  /** 4단계 특성 풀 (GDD 8-6, 코딩381): 칸에 든 풀 특성(머리 T4_PREFIX)의 특성 id (효과는 전투 재료 params.trait4 — traitPool.ts) */
+  poolTraits?: string[];
 }
 
 /** 특성 보유 (GDD 126-1 수정 → 147·148장, C.225): EvolutionState.abilities. 받으면 영구(빼기·바꿔 끼기 없음), 환생해도 그대로 넘긴다(slots 만 다시 센다) */
@@ -75,7 +78,7 @@ const elPrefix = (tier: number) => (tier >= 4 ? 'el4' : 'el');
  */
 export function representativeAbility(form: FormDef, factionId?: string): { id: string; scale: number } | null {
   // 4단계 한 줄 특성 (GDD 8-7 1차, C.499): 진화체 × 종족 데이터에 특성이 있으면 그것이 4단계 대표 특성(el4:)을 대신한다
-  const evoTrait = factionId ? evoFormEntry(form.id, factionId)?.trait : undefined;
+  const evoTrait = factionId ? (evoFormEntry(form.id, factionId)?.trait ?? evoFormEntry(form.id, factionId)?.innateTrait) : undefined; // 코딩381: 고유 능력으로 옮긴 특성도 옛 대표 특성(마이그레이션 시험)
   if (evoTrait && evoTraitDef(evoTrait)) return { id: `evo:${evoTrait}`, scale: 1 };
   const key = kindSlot(form.label.kind).ability?.[String(form.tier)];
   if (key) return { id: `uniq:${key}`, scale: 1 };
@@ -96,9 +99,9 @@ export function routeTier4AbilityId(third: FormDef): string | null {
 /** 진화 때 특성 받은 결과 (진화 화면 한 줄·런 로그) */
 export type AbilityGain =
   /** 새 특성을 칸에 받았다. bumped = 칸을 비우려고 보유 목록으로 뺀 탈착 특성 (GDD 150장 3) */
-  | { kind: 'new'; id: string; bumped?: string }
+  | { kind: 'new'; id: string; bumped?: string; hidden?: boolean }
   /** from 이 사라지고 같은 칸에 새 특성을 받았다 (GDD 149장 1: 3단계 특성, 151장 3: 각성형 → 허우적). gone = 함께 사라진 3단계 특성 */
-  | { kind: 'replaced'; id: string; from: string; gone?: string[] }
+  | { kind: 'replaced'; id: string; from: string; gone?: string[]; hidden?: boolean }
   /** 이미 가진 특성이라 다시 받지 않았다 (그 루트 4단계 특성을 가졌을 때 포함). gone = 그래도 사라진 특성(3단계 특성·각성형이면 허우적) */
   | { kind: 'owned'; id: string; gone?: string[] }
   /** 특성 칸이 없어 받지 못했다 */
@@ -143,7 +146,7 @@ function uniqueDef(id: string): ReturnType<typeof uniqueAbility> | null {
  *   가졌으면 그 자리에 들어가고 3단계 특성은 그냥 사라진다. 4단계 특성을 이미 가졌으면 사라질 것만 사라진다.
  * 칸이 꽉 차면 못 받는다(교체는 칸을 더 쓰지 않아 된다). prev 는 예전 인자(지금 규칙은 pending 만 본다)
  */
-export function gainEvolutionAbility(l: AbilityLoadout, form: FormDef, _prev?: FormDef, factionId?: string): AbilityGain {
+export function gainEvolutionAbility(l: AbilityLoadout, form: FormDef, _prev?: FormDef, factionId?: string, poolSeed?: number): AbilityGain {
   const AG = BALANCE.provisional.abilityGain;
   if (!AG.tiers.includes(form.tier)) return { kind: 'none' };
   const isThird = form.tier < Math.max(...AG.tiers);
@@ -154,7 +157,11 @@ export function gainEvolutionAbility(l: AbilityLoadout, form: FormDef, _prev?: F
   }
   const pend = l.pending !== undefined && l.pending in l.owned ? l.pending : undefined;
   if (l.pending !== undefined && pend === undefined) delete l.pending;
-  const got = representativeAbility(form, factionId);
+  // 4단계 특성 풀 (GDD 8-6, 코딩381): poolSeed 가 있으면 4단계 특성은 그 칸 풀에서 무작위(진화 판정 시드) — 이미 가진 것 빼고, 다 가지면/칸이 없으면(실패형) 없음.
+  // poolSeed 없음 = 옛 규칙(대표 특성, 옛 세이브 마이그레이션 시험만)
+  const pool = !isThird && poolSeed !== undefined ? pickPoolTrait(form.id, Object.keys(l.owned), poolSeed) : null;
+  const got = !isThird && poolSeed !== undefined ? (pool ? { id: pool.id, scale: 1 } : null) : representativeAbility(form, factionId);
+  const hid = pool?.hidden ? { hidden: true } : {};
   if (!got) {
     if (!isThird && pend) {
       dropOwned(l, pend);
@@ -189,7 +196,7 @@ export function gainEvolutionAbility(l: AbilityLoadout, form: FormDef, _prev?: F
   }
   // 4단계
   delete l.pending;
-  const target = (def?.replaces ?? []).map((k) => `uniq:${k}`).find((id) => id in l.owned);
+  const target = (pool ? poolReplacesOf(form.id) : (def?.replaces ?? []).map((k) => `uniq:${k}`)).find((id) => id in l.owned);
   const gone = (ids: (string | undefined)[]) => {
     const list = ids.filter((x): x is string => x !== undefined);
     for (const id of list) dropOwned(l, id);
@@ -199,12 +206,12 @@ export function gainEvolutionAbility(l: AbilityLoadout, form: FormDef, _prev?: F
   const slot = target ?? pend;
   if (slot) {
     replaceOwned(l, slot, got.id, got.scale);
-    return done({ kind: 'replaced', id: got.id, from: slot, ...gone([slot === target ? pend : undefined]) });
+    return done({ kind: 'replaced', id: got.id, from: slot, ...gone([slot === target ? pend : undefined]), ...hid });
   }
   const bumped = makeRoomForEvolution(l); // 진화 특성 우선 (GDD 150장 3)
   if (usedAbilitySlots(l) >= l.slots) return { kind: 'full', id: got.id };
   l.owned[got.id] = got.scale;
-  return done({ kind: 'new', id: got.id, ...(bumped ? { bumped } : {}) });
+  return done({ kind: 'new', id: got.id, ...(bumped ? { bumped } : {}), ...hid });
 }
 
 /** 칸 수를 다시 정한다(환생·아란칼화). 받은 특성은 빠지지 않는다 */
@@ -237,6 +244,7 @@ export function equippedAbilitiesOf(form: FormDef | null, l: AbilityLoadout): Fo
     else if (kind === 'uniq') out.uniques.push(key);
     else if (kind === 'phys' && physElementOf(key)) out.physAbilities.push(key);
     else if (kind === 'evo' && evoTraitDef(key)) (out.evoTraits ??= []).push({ key, home: evoTraitIsHome(form?.id, key) });
+    else if (`${kind}:` === T4_PREFIX && traitPoolDef(key)) (out.poolTraits ??= []).push(key);
   }
   return out;
 }
@@ -283,7 +291,7 @@ export function abilityEffectsOf(fa: FormAbilities): { effects: AbilityEffects; 
       case 'ignoreDefense': fx.ignoreDefense = (fx.ignoreDefense ?? 0) + v.ignoreDefense! * scale; break;
       // 문턱·되돌림은 단계별 값이 있으면 그것 (C.615 thornsThresholdTier3 · C.636 thornsReturnTier3, GDD 8-7 v6.329 — 3단계만, 4단계는 기본 값)
       case 'thorns': fx.thorns = { threshold: (tier !== undefined ? v[`thornsThresholdTier${tier}`] : undefined) ?? v.thornsThreshold!, ret: (fx.thorns?.ret ?? 0) + ((tier !== undefined ? v[`thornsReturnTier${tier}`] : undefined) ?? v.thornsReturn!) * scale }; break;
-      case 'doubleHit': fx.doubleHit = (fx.doubleHit ?? 0) + v.doubleHitChance! * scale; break;
+      case 'doubleHit': fx.doubleHit = (fx.doubleHit ?? 0) + v.doubleHitChance! * scale; if (v.doubleHitBasicPct) fx.basicBonus = (fx.basicBonus ?? 0) + v.doubleHitBasicPct * scale; break;
       case 'bloodlust': fx.bloodlust = { max: (fx.bloodlust?.max ?? 0) + v.bloodlustMax! * scale, fullAt: v.bloodlustFullAt! }; break;
       case 'corrode': fx.corrode = { per: v.corrodePer! * scale, everySeconds: v.corrodeEverySeconds!, max: v.corrodeMax! * scale }; break;
       case 'chainHaste': fx.chainHaste = (fx.chainHaste ?? 0) + v.chainHastePerChain! * scale; break;
@@ -372,7 +380,7 @@ export function physSpawnSecondsFor(element: string | null): number {
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 
 /** 특성 칸 화면 이름: '물공' 칸은 데이터 키일 뿐 화면에는 '기본 공격' (블록 타입 숨김, GDD 137장 1) */
-export const ABILITY_SLOT_LABEL: Record<AbilityLine['slot'], string> = { 성향: '성향', 속성: '속성', 전용: '전용', 물공: '일반 공격' };
+export const ABILITY_SLOT_LABEL: Record<AbilityLine['slot'], string> = { 성향: '성향', 속성: '속성', 전용: '전용', 물공: '일반 공격', '4단계': '4단계' };
 
 /** 물공 블록 효과 한 줄 (화면용, 종족 무관) */
 export function physBlockSummary(pb: PhysBlock): string {
@@ -395,6 +403,7 @@ function effectSummary(fx: AbilityEffects, critChance: number): string {
   if (fx.ignoreDefense) parts.push(`적 방어·정신력 ${pct(fx.ignoreDefense)} 무시`);
   if (fx.thorns) parts.push(`받은 피해가 최대 체력 ${pct(fx.thorns.threshold)} 쌓이면 ${pct(fx.thorns.ret)} 반사`);
   if (fx.doubleHit) parts.push(`일반 공격 ${pct(fx.doubleHit)} 확률 한 번 더`);
+  if (fx.basicBonus) parts.push(`일반 공격 피해 +${pct(fx.basicBonus)}`);
   if (fx.bloodlust) parts.push(`체력 ${pct(fx.bloodlust.fullAt)} 이하에서 공격 최대 +${pct(fx.bloodlust.max)}`);
   if (fx.corrode) parts.push(`${fx.corrode.everySeconds}초마다 적이 받는 피해 +${pct(fx.corrode.per)} (최대 +${pct(fx.corrode.max)})`);
   if (fx.chainHaste) parts.push(`체인 단계당 다음 블록 생성 ${pct(fx.chainHaste)} 빠르게`);
@@ -426,9 +435,12 @@ function effectSummary(fx: AbilityEffects, critChance: number): string {
 
 export interface AbilityLine {
   /** 칸 이름: 성향 / 속성 / 전용 / 물공(GDD 49장 특수 블록 + 특성 1칸) */
-  slot: '성향' | '속성' | '전용' | '물공';
+  slot: '성향' | '속성' | '전용' | '물공' | '4단계';
   name: string;
   description: string;
+  /** 4단계 특성 풀 (GDD 8-6): 히든 특성이면 true(화면 작은 '히든' 표시) · 조건부면 조건 키(켜짐/꺼짐 한 줄) */
+  hidden?: boolean;
+  cond?: TraitCond;
 }
 
 /** 표시용 특성 줄 (상태 화면·진화 결과·도감): 성향 줄들 + 속성/전용 줄 1개(융합은 이름 둘을 '·'로) */
@@ -451,6 +463,12 @@ export function abilityLines(fa: FormAbilities, factionId: string): AbilityLine[
     if (!def) continue;
     const { effects } = abilityEffectsOf({ ...none, evoTraits: [t] });
     lines.push({ slot: '전용', name: pickFaction(def.name, factionId), description: effectSummary(effects, 0) });
+  }
+  // 4단계 특성 풀 (GDD 8-6, 코딩381): 이름 + 효과 한 줄 · 히든 · 조건
+  for (const k of fa.poolTraits ?? []) {
+    const d = traitPoolDef(k);
+    if (!d) continue;
+    lines.push({ slot: '4단계', name: d.name, description: d.description, ...(d.hidden ? { hidden: true } : {}), ...(d.cond ? { cond: d.cond } : {}) });
   }
   // 물공 칸 (GDD 49장): 특성 이름 — 특성 효과 · 블록 「이름」: 블록 효과 (블록은 몸에 붙어 있을 때만)
   for (const element of fa.physAbilities) {

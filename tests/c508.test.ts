@@ -88,13 +88,13 @@ describe('C1 진화 연출 차례 표시 (GDD 8-5 — C.568 choice → pending)'
     expect(reload(t).evolution.pending).toBeUndefined();
   });
   it('93 → 94 변환이 남아 있다 · 끝까지 올리면 형식 101 · 문턱 87 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(109); // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(110); // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(typeof SAVE_MIGRATIONS[93]).toBe('function');
     expect(MIN_LOADABLE_SAVE_FORMAT).toBe(87);
     const s = grown();
     s.meta.format = 93;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.meta.format).toBe(109); // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(110); // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.evolution.pending).toBeUndefined();
     expect(m.evolution.tierIndex).toBe(2);
   });
@@ -105,18 +105,19 @@ describe('C1 진화 연출 차례 표시 (GDD 8-5 — C.568 choice → pending)'
 });
 
 describe('C3 테스트 [진화체 → 이 몸으로] = 4단계 한 줄 특성 따라감 (GDD 8-7 1차)', () => {
-  it('공화(사신 h4:void) → evo:obliteration · 나다(호로 h4:void) 도 · 다른 진화체로 바꾸면 이전 특성은 빠지고 새 것', () => {
+  // 코딩381 (GDD 8-6 4단계 특성 풀): 테스트 [이 몸으로] = 4단계 진화체면 그 칸 풀에서 1개(진화처럼 시드로), 옛 evo:·t4: 특성은 빠짐. 허무형 소멸선은 고유 능력(innateTrait)이라 특성 칸 밖
+  it('공화(사신 h4:void) → 허무형 칸 풀 특성 1개 · 다른 진화체로 바꾸면 이전 특성은 빠지고 새 칸 것 · 진화체 없음이면 없음', () => {
     const s = newSaveData('shinigami', 1);
     expect(setForm(s, 'h4:void', 1)).toBe(true);
-    expect(s.evolution.abilities?.owned).toHaveProperty('evo:obliteration');
-    expect(s.evolution.abilities?.equipped).toContain('evo:obliteration');
-    expect(setForm(s, 't4:normal:physical', 1)).toBe(true); // 백련 = 공속 +10%
-    expect(Object.keys(s.evolution.abilities!.owned).filter((k) => k.startsWith('evo:'))).toEqual(['evo:aspd10']);
+    const t4 = () => Object.keys(s.evolution.abilities!.owned).filter((k) => k.startsWith('t4:'));
+    expect(t4()).toHaveLength(1);
+    expect(['t4:gipeun-somyeol', 't4:beonjineun-heomu']).toContain(t4()[0]);
+    expect(s.evolution.abilities?.equipped).toContain(t4()[0]);
+    expect(setForm(s, 't4:normal:physical', 1)).toBe(true);
+    expect(t4()).toHaveLength(1);
+    expect(['t4:wanryeok', 't4:jilgin', 't4:gihap', 't4:danjjak', 't4:kangta']).toContain(t4()[0]);
     expect(setForm(s, null, 1)).toBe(true);
-    expect(Object.keys(s.evolution.abilities!.owned).some((k) => k.startsWith('evo:'))).toBe(false);
-    const h = newSaveData('hollow', 1);
-    setForm(h, 'h4:void', 1);
-    expect(h.evolution.abilities?.owned).toHaveProperty('evo:obliteration');
+    expect(t4()).toHaveLength(0);
   });
   it('evo: 가 아닌 특성(따로 고른 것)은 그대로', () => {
     const s = newSaveData('shinigami', 1);

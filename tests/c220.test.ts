@@ -181,7 +181,7 @@ describe('세이브 형식 57 → 58 (GDD 142장 9, 123장 6 — C.223 이 57 �
     expect(m.evolution.ascended).toBe(true);
     expect(getFaction('hollow').formLooks!['t4:water:mixed']).toContain(m.evolution.look);
     expect(m.evolution.abilities!.slots).toBe(3); // 1 + 아란칼화 1 + 환생 1
-    expect(Object.keys(m.evolution.abilities!.owned)).toEqual(['el4:water']); // 59(C.225): 성향 빠짐 → 60(C.226): 물 3단계 특성 → 4단계 특성
+    expect(Object.keys(m.evolution.abilities!.owned)).toEqual(['t4:ilgyeok']); // 110(코딩381): 물 혼합 칸 첫 일반 특성. 59(C.225): 성향 빠짐 → 60(C.226): 물 3단계 특성 → 4단계 특성
     expect(m.build.slots).toHaveLength(6);
     expect(m.formDex).toEqual(expect.arrayContaining(['t2:base', 't3:water', 't4:water:mixed']));
     expect(m.formDex).not.toContain('t5:water:mixed');

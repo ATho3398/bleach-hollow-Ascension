@@ -1,6 +1,7 @@
 // 홈 체력·회복 (GDD 123장 2·4, C.198): 세이브 쪽 API. 수치 계산은 src/engine/nest.ts(homeHpOf·passHomeHp·enterSpa·soakSpa·healHomeHp),
 // 수치는 balance.ts provisional.nest.homeHp. 런 로그 homeHeals(온천, 옛 기록은 포션도)를 여기서 남긴다. 종족 무관 — 온천 이름은 종족 설정 spaName.
 // 튜토리얼(C.199 회복 안내)도 이 함수들을 부른다: spaEnter → spaSoak(분) → spaLeave, grantFood → feedNest.
+import { trait4CondsOfNest } from './engine/evolution/traitPool';
 import { buildCombatParams } from './engine/absorb';
 import { BALANCE } from './config/balance';
 import { defaultCombatParams, playerStatsOf, type CombatParams } from './engine/combat';
@@ -41,6 +42,7 @@ export function homeMaxHp(save: SaveData): number {
 function expeditionParamsOf(save: SaveData): CombatParams {
   const params = buildCombatParams(save.build, save.factionId);
   applyEvolutionToParams(params, save.evolution, save.factionId, statBonusOf(save).total, save.training.completed);
+  if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(save.nest, save.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)
   applyGearToParams(params, loadoutCarry(save), false);
   return { ...defaultCombatParams(), ...params };
 }

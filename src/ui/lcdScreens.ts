@@ -1,5 +1,7 @@
 // 방 물건이 여는 기능 화면: 돌보기·상태 / 상자(슬롯·덱) / 제단(진화). LCD 가로 2단 배치 (T-3).
 // 취소(뒤로)는 기기 버튼이 맡아 화면에는 돌아가기 버튼을 두지 않는다. 탭·돌보기·덱 조작은 화면을 다시 만들지 않고 그 자리에서 고쳐 선택 위치가 유지된다.
+import { traitCondLabel, traitCondOn, type TraitCond } from '../engine/evolution/traitPool';
+import { trait4CondsOfNest } from '../engine/evolution/traitPool';
 import { detachedOf, detachEffectText, detachTotals, getDetachTrait } from '../engine/traitShop';
 import { pickDialog } from './pickDialog';
 import { infoTip, type InfoBody } from './bha/infoTip';
@@ -107,6 +109,7 @@ export interface CareHandlers {
 function evoInvestNowOf(save: SaveData, factionId: string): EvoInvestNow {
   const params = buildCombatParams(save.build, factionId);
   applyEvolutionToParams(params, save.evolution, factionId, statBonusOf(save).total, save.training.completed);
+  if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(save.nest, save.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)
   return { effort: params.evo?.effort ?? 0, blockLv: params.evo ? evoBlockLvOf({ skills: params.skills ?? [], evo: params.evo }) : 0 };
 }
 
@@ -872,6 +875,15 @@ function openItem(faction: FactionConfig, save: SaveData, e: InventoryEntry, art
   });
 }
 
+/** 4단계 특성 조건 한 줄 (GDD 8-6): 둥지 값으로 지금 켜짐/꺼짐, 전투 안에서만 정해지는 조건(체력·해방 중)은 '전투 중' */
+function traitCondLine(cond: TraitCond, save: SaveData): HTMLElement {
+  const n = save.nest;
+  const on = traitCondOn(cond, { bond: n.bond ?? 0, condition: n.condition, fullness: BALANCE.provisional.expedition.hungerMax - n.hunger, risk: n.risk });
+  const el = h('span', 'bha-small', ` · ${traitCondLabel(cond)}: ${on === null ? '전투 중' : on ? '켜짐' : '꺼짐'}`);
+  el.dataset.traitCond = on === null ? 'battle' : on ? 'on' : 'off';
+  return el;
+}
+
 /** 특성 칸 묶음 (GDD 126-1 수정 → 147~149장, C.226 · 150장 5, C.227): 진화 특성은 보기 전용(받으면 영구), 탈착 특성(특성 상점) 칸에만 [빼기],
  *  빈 칸에는 가진 탈착 특성이 있으면 [끼우기](고르기 창). 원정 중에는 잠금(버튼 흐림 + 이유 한 줄). 바꾸면 changed()(저장 + 다시 그림) */
 function abilitySlotsBlock(faction: FactionConfig, save: SaveData, changed: () => void): HTMLElement {
@@ -894,7 +906,13 @@ function abilitySlotsBlock(faction: FactionConfig, save: SaveData, changed: () =
     const dId = id ? undefined : det[i - l.equipped.length];
     if (id) {
       const line = abilityIdLine(id, l.owned[id] ?? 1, combatFactionIdOf(save)); // 특성 이름 = 전투 기반 종족 표기 (C.436)
-      if (line) p.append(h('b', '', `${i + 1}칸 · ${line.name}`), ` — ${line.description}`, id === l.pending ? ' · 4단계 진화 때 바뀐다' : '');
+      if (line) {
+        p.append(h('b', '', `${i + 1}칸 · ${line.name}`));
+        // 4단계 특성 풀 (GDD 8-6, 코딩381): 히든이면 작은 '히든' 표시 · 조건부면 지금 켜짐/꺼짐 한 줄
+        if (line.hidden) { const tag = h('span', 'bha-chip bha-chip--rare', '히든'); tag.dataset.traitHidden = ''; p.append(' ', tag); }
+        p.append(` — ${line.description}`, id === l.pending ? ' · 4단계 진화 때 바뀐다' : '');
+        if (line.cond) p.append(traitCondLine(line.cond, save));
+      }
       else p.append(`${i + 1}칸 · 비어 있음`);
     } else if (dId) {
       const t = getDetachTrait(dId);
