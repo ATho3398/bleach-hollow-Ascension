@@ -192,6 +192,7 @@ export function startApp(host: HTMLElement): void {
   // 기기 틀(GDD 16장): 모든 화면은 LCD 창(dev.view) 안에 그린다. 뒤로 = 열린 창·레이어 닫기(device) → 화면 스택 한 단계 뒤로 → 더 갈 곳이 없는 홈(방)이면 처음 화면 확인(GDD 124장 1, C.198).
   // 잠긴 화면(전투·원정)이나 다른 화면에서는 처음 화면으로 가지 않는다 (104장 7 버그 — 홈 표시(home)가 있는 화면 하나뿐일 때만)
   const nav = new ScreenStack({ save: () => dev.focusMark(), restore: (m) => dev.restoreFocus(m) }); // 뒤로 돌아오면 들어갔던 칸으로 초점 (GDD 176장 8)
+  nav.onChange = (ids) => { document.documentElement.dataset.bhaNav = ids.join('>'); }; // 뒤로 검수 표지 (C.666)
   const dev = createDevice(host, {
     onCancel: () => {
       const r = nav.cancel();
@@ -967,7 +968,8 @@ export function startApp(host: HTMLElement): void {
     // canReplay 가 false 면(원정 화면: 시간이 흐르는 화면 위에서 체험 전투로 갈아타지 않는다) 다시 보기는 숨긴다
     // 첫 걸음 목표 (GDD 100장 #80): ··· 메뉴의 '튜토리얼' 대신 도움말 머리 [목표] — 세이브가 있고 화면을 바꿔도 되는 곳에서만
     const s = save;
-    const onGoals = canReplay && s ? () => open('tutorials', () => tutorialGoalsView(root, trackFaction(s), s, () => tutorialDemo(trackFaction(s)))) : undefined;
+    // 목표 화면 뒤로 = 연 도움말로 다시 (C.666 — 옛: 도움말을 건너뛰고 그 밑 화면으로 두 단계 갔다)
+    const onGoals = canReplay && s ? () => nav.push({ id: 'tutorials', beforeBack: () => queueMicrotask(() => openHelp(screen, canReplay, onClose)), render: () => { setBgm('nest'); tutorialGoalsView(root, trackFaction(s), s, () => tutorialDemo(trackFaction(s))); root.scrollTop = 0; } }) : undefined;
     helpOverlay(faction, { screen, onClose, onReplayTutorial: canReplay ? () => tutorialDemo(faction) : undefined, replays: canReplay ? guideReplays(faction) : undefined, onGoals });
   }
 
@@ -1349,18 +1351,41 @@ export function startApp(host: HTMLElement): void {
     uncover = coverTutorials([...getOverlayHost().querySelectorAll('.bha-confirm')].pop() ?? null);
   }
 
-  /** 브라우저 뒤로가기도 같은 취소로 받는다: 기록 한 칸을 더 쌓아 두고, 되돌아오면 취소 처리 후 다시 쌓는다. 시작 화면에서는 그대로 앱 밖으로 나가게 둔다 */
+  /**
+   * 브라우저·폰 뒤로가기도 같은 취소로 받는다 (GDD 14-4): 기록 한 칸(덫)을 더 쌓아 두고, 뒤로로 덫이 빠지면 취소 처리 후 앞으로(forward) 덫에 되돌아간다.
+   * C.666 (사용자 2026-12-06 "상태에서 뒤로가기가 안먹는다"): 크롬은 '사용자 조작 없이 쌓은 기록'을 뒤로가기에서 건너뛴다(기록 조작 방지).
+   * 옛 코드는 켤 때·뒤로 처리 직후에 조작 없이 덫을 쌓아, 폰 뒤로가기가 덫을 건너뛰고 게임 밖으로 나가거나(이전 페이지 없으면) 아무 반응이 없었다.
+   * 그래서 덫은 화면을 누르거나 키를 친 그 순간(사용자 조작 안)에만 쌓고, 뒤로 처리 뒤에는 새로 쌓지 않고 forward 로 같은 덫에 돌아간다.
+   * 처음 화면에서는 그대로 앱 밖으로 나가게 둔다(덫에 돌아가지 않음 — 다음 조작 때 다시 쌓는다)
+   */
+  let trapWanted = false;
+  // 덫 표지 = 이번에 켠 문서만의 값: 새로 고침·앱 복귀로 옛 덫 기록의 state 를 물려받아도 '이미 쌓았다'로 속지 않게 (C.666 — 물려받은 덫 밑은 다른 문서라 뒤로가 페이지를 떠났다)
+  const trapId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   function armBackTrap(): void {
+    trapWanted = true;
+    tryArmBackTrap();
+  }
+  function tryArmBackTrap(): void {
+    if (!trapWanted) return;
     try {
-      if (history.state?.bhaTrap !== true) history.pushState({ bhaTrap: true }, '');
+      if (history.state?.bhaTrap === trapId) return;
+      const ua = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
+      if (ua && !ua.isActive) return; // 조작 없는 때 쌓으면 건너뛰는 기록이 된다 — 다음 누름·키 입력 때
+      history.pushState({ bhaTrap: trapId }, '');
     } catch {
       // history 를 못 쓰는 환경은 버튼·Esc 로만 돌아간다
     }
   }
+  for (const ev of ['pointerup', 'keydown', 'click'] as const) window.addEventListener(ev, tryArmBackTrap, true);
   window.addEventListener('popstate', () => {
+    if (history.state?.bhaTrap === trapId) return; // forward 로 덫에 돌아온 것
     if (nav.top === undefined || nav.top.id === 'title') return;
     dev.cancel();
-    armBackTrap();
+    try {
+      history.forward();
+    } catch {
+      // 다음 조작 때 다시 쌓는다
+    }
   });
 
   /** 홈(방)으로: 스택을 비우고 방 하나만 남긴다 */

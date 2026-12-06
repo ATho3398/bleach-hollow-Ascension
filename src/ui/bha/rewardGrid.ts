@@ -3,7 +3,7 @@
 // 말풍선은 앱 덮개 층(overlayHost)에 붙인다 — 스크롤 칸 안의 바둑판이어도 잘리지 않게. 자리는 칸의 화면 위치를 화면 배율로 나눠 잡는다.
 // 칸은 버튼이라 기기 커서(✓)로도 옮기고 연다. 많으면 바둑판 안에서 스크롤. 종족 무관 — 이름·글은 부르는 쪽이 데이터에서 만든다. bha- 클래스·토큰만.
 import { el } from './dom';
-import { getOverlayHost } from './overlayHost';
+import { getOverlayHost, isDeviceButtonPress, registerLayer } from './overlayHost';
 
 export type RewardGrade = 'normal' | 'rare' | 'epic' | 'legendary';
 
@@ -61,9 +61,11 @@ export function rewardGrid(items: readonly RewardItem[], o: RewardGridOptions = 
   let tip: HTMLElement | null = null;
   let openKey: string | null = null;
   let watch = 0;
+  let unreg = (): void => undefined;
   const onOutside = (e: Event): void => {
     if (!tip) return;
     const t = e.target as Node | null;
+    if (isDeviceButtonPress(t)) return; // 기기 ◀ 는 레이어 취소로 이 말풍선만 닫는다 (C.666 — 옛: 바깥 누름으로 닫히고 같은 ◀ 가 밑 창까지 닫았다)
     if (t && (tip.contains(t) || (t instanceof Element && t.closest('.bha-rewards__cell') && wrap.contains(t)))) return;
     close();
   };
@@ -71,6 +73,8 @@ export function rewardGrid(items: readonly RewardItem[], o: RewardGridOptions = 
     window.clearInterval(watch);
     tip?.remove();
     tip = null;
+    unreg();
+    unreg = () => undefined;
     openKey = null;
     wrap.querySelectorAll('.bha-rewards__cell.is-open').forEach((c) => c.classList.remove('is-open'));
     document.removeEventListener('pointerdown', onOutside, true);
@@ -109,6 +113,7 @@ export function rewardGrid(items: readonly RewardItem[], o: RewardGridOptions = 
     t.style.top = `${p.top}px`;
     t.dataset.side = p.side;
     document.addEventListener('pointerdown', onOutside, true);
+    unreg = registerLayer(t, close); // 뒤로(◀·Esc·폰 뒤로) = 이 말풍선만 닫기 (GDD 14-4 ①)
     watch = window.setInterval(() => { if (!wrap.isConnected) close(); }, 300); // 화면이 바뀌면(기기 버튼 등) 말풍선도 닫는다
   }
   items.forEach((it, i) => {

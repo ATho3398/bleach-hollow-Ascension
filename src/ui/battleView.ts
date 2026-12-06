@@ -73,7 +73,7 @@ import { tutorialOverlay, type TutorialHandle } from './tutorialOverlay';
 import { releaseUse, slotAt } from './pointer';
 import { cellsInScreenOrder, loadTrayFlip, TRAY_FLIP_CLASS, TRAY_FLIP_EVENT, trayIndexAtScreen } from './trayFlip';
 import { registerCancelHook, registerShortcutHandlers } from './bha/shortcuts';
-import { battleBackHook } from './bha/screenBack';
+import { asBack, battleBackHook } from './bha/screenBack';
 import { currentViewState } from './viewScale';
 import { cueOf, emitFeedback, hookAudioUnlock, strongestCue, type FxCue } from './fx';
 import { loadFxSettings, prefersReducedMotion } from './fxSettings';
@@ -2229,7 +2229,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     if (s.status === 'won') {
       const canAbsorb = opts.absorb === true && absorbReasons(s).length > 0;
       // 버튼 글자는 상태가 아니라 행동으로 (GDD 100장 #42)
-      const go = button({ label: canAbsorb ? `${faction.absorbActionName}하러 가기` : '계속', variant: 'primary', size: 'lg', icon: canAbsorb ? 'i-absorb' : undefined, onClick: finish });
+      const go = asBack(button({ label: canAbsorb ? `${faction.absorbActionName}하러 가기` : '계속', variant: 'primary', size: 'lg', icon: canAbsorb ? 'i-absorb' : undefined, onClick: finish })); // 뒤로 = 이 버튼 (GDD 14-4 결과 = [확인]류, C.666)
       go.append(icon('i-chevron-right'));
       actions.append(go);
       inner.append(
@@ -2246,7 +2246,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       );
     } else {
       const timeout = s.lossReason === 'timeout';
-      const go = button({ label: '결과 보기', size: 'lg', onClick: finish });
+      const go = asBack(button({ label: '결과 보기', size: 'lg', onClick: finish })); // 뒤로 = 이 버튼 (C.666)
       go.append(icon('i-chevron-right'));
       actions.append(go);
       const sub = el('p', 'bha-battle-ov__sub', timeout ? `남은 시간 안에 쓰러뜨리지 못했다. 적 체력 ${hpNumbers(s.enemy.hp, s.enemy.maxHp).now} / ${hpNumbers(s.enemy.hp, s.enemy.maxHp).max}` : s.lossReason === 'executed' ? '처형을 막지 못했다.' : '체력이 0이 되었다.'); // 처형 = 허무 적 (GDD 8-8 v6.160 ④, C.531)
@@ -2396,22 +2396,28 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     overlayOpen = true;
     const ov = showOverlay(band);
     let done = false;
+    let offBand = (): void => undefined;
     const close = () => {
       if (done) return;
       done = true;
+      offBand();
       if (overlayEl === ov) hideOverlay();
       overlayOpen = false;
     };
     ov.addEventListener('pointerdown', close);
+    offBand = registerLayer(ov, close); // 뒤로 = 띠 닫기 (C.666 — 옛: 등록 안 돼 뒤로가 안내 띠만 띄웠다)
     window.setTimeout(close, 1400);
   }
 
   overlayOpen = true;
   const encounterOverlay = showOverlay(encounter);
   let encounterDone = false;
+  // 뒤로(◀·Esc·폰 뒤로) = 조우 연출 넘기기 — 누름과 같다 (C.666, GDD 14-4 '연출 = 넘기기'. 옛: 등록 안 돼 뒤로가 안내 띠만 띄웠다)
+  const offEncounter = registerLayer(encounterOverlay, () => endEncounter());
   const endEncounter = () => {
     if (encounterDone) return;
     encounterDone = true;
+    offEncounter();
     hideOverlay();
     overlayOpen = false;
     if (scripted) {

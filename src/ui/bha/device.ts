@@ -604,7 +604,7 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
     if (e.key === 'ArrowUp') move(-1);
     else if (e.key === 'ArrowDown') move(1);
     else if (e.key === 'Enter') confirm();
-    else if (e.key === 'Escape') keyCancel();
+    else if (e.key === 'Escape' || (e.key === 'Backspace' && !typing && !e.repeat)) keyCancel(); // Backspace = Esc 와 같은 뒤로 (C.666, GDD 14-4). 글자 입력 중엔 지우기
     else return;
     e.preventDefault();
   };

@@ -42,12 +42,25 @@ export interface FocusMemory {
 export class ScreenStack {
   private entries: ScreenEntry[] = [];
   private saved = new WeakMap<ScreenEntry, unknown>();
+  /** 스택이 바뀐 뒤 부른다 — 아래 → 위 id, 잠긴 화면은 'id!' (뒤로 검수 scripts/back-audit.cjs 가 읽는 표지 data-bha-nav, C.666) */
+  onChange: ((ids: string[]) => void) | null = null;
   constructor(private readonly memory: FocusMemory | null = null) {}
+
+  /** 아래 → 위 화면 id */
+  get ids(): string[] {
+    return this.entries.map((e) => e.id);
+  }
+
+  /** 잠긴 화면은 id 뒤에 '!' */
+  private changed(): void {
+    this.onChange?.(this.entries.map((e) => (e.locked ? `${e.id}!` : e.id)));
+  }
 
   /** 아래 화면으로 돌아왔다: 기억한 초점을 돌려줄 준비를 하고 다시 그린다 */
   private reopen(): void {
     const t = this.top!;
     if (this.memory && this.saved.has(t)) this.memory.restore(this.saved.get(t));
+    this.changed();
     t.render();
   }
 
@@ -64,6 +77,7 @@ export class ScreenStack {
     const below = this.top;
     if (below && this.memory) this.saved.set(below, this.memory.save());
     this.entries.push(e);
+    this.changed();
     e.render();
   }
 
@@ -72,6 +86,7 @@ export class ScreenStack {
     this.entries.pop();
     // 바꿔 넣을 때는 아래 화면의 기억을 그대로 둔다(아래 화면에서 나간 때의 칸)
     this.entries.push(e);
+    this.changed();
     e.render();
   }
 

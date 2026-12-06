@@ -1,0 +1,50 @@
+{
+  "shots": [
+    "01-status.png",
+    "02-status-phone-back.png",
+    "03-goals.png",
+    "04-reward-tip.png",
+    "05-tip-closed.png",
+    "06-help-again.png"
+  ],
+  "errors": [],
+  "facts": {
+    "01-status": {
+      "nav": "room>care",
+      "layers": 0,
+      "top": ""
+    },
+    "trapArmed": true,
+    "02-after-phone-back": {
+      "nav": "room",
+      "layers": 0,
+      "top": ""
+    },
+    "trapAfter": true,
+    "backspace-from-status": {
+      "nav": "room",
+      "layers": 0,
+      "top": ""
+    },
+    "03-goals": {
+      "nav": "room>care>tutorials",
+      "layers": 0,
+      "top": ""
+    },
+    "04-tip": {
+      "nav": "room>care>tutorials",
+      "layers": 1,
+      "top": "bha-rewardtip:골드"
+    },
+    "05-after-back-tip": {
+      "nav": "room>care>tutorials",
+      "layers": 0,
+      "top": ""
+    },
+    "06-after-back-goals": {
+      "nav": "room>care",
+      "layers": 1,
+      "top": "bha-stage.bha-layer:도움말"
+    }
+  }
+}
