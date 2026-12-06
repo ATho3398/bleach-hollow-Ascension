@@ -1,5 +1,6 @@
 // C.223 (GDD 144·145장): 체력 회복 물건 4종(원정·전투 전용) · 상점 하루 판매 수 · 온천 5분(튜토리얼만 10초) · 진화하면 체력 가득 · 시작 가방
 import { readFileSync } from 'node:fs';
+import { buyFromWanderer } from './helpers/wanderer';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { getFaction } from '../src/data/factions';
@@ -123,20 +124,15 @@ describe('145장 2: 진화하면 체력 가득', () => {
   });
 });
 
-describe('145장 4: 상점 약 칸 — 하루 판매 수', () => {
-  it('약 칸에 4종 · 반창고 하루 5개 다 사면 오늘 다 팔림 · 다음 날 다시', () => {
+describe('145장 4 → C.664: 회복 물건은 소모품 상점에 없다 (우라하라 전용)', () => {
+  it('상점 골드 줄에 반창고·붕대·회복약·치료제 없음, 우라하라에서 산다', () => {
     const s = newSaveData('hollow', T0);
     s.shared.items = {};
     s.shared.tradeCoins = 10_000;
-    const row = () => goldRows(s, H).find((r) => r.id === 'heal-patch')!;
-    expect(row().have).toBe('보유 0'); // C.651: 배지 = '보유 n'(분모 없음), 하루 판매 수는 카드 왼쪽 위 'n/m'
-    expect(shopDailyLeft(s, 'heal-patch', T0)).toBe(5);
-    for (let i = 0; i < 5; i++) expect(buyShopItem(s, H, 'heal-patch', T0).ok).toBe(true);
-    expect(s.shared.shopDaily).toEqual({ day: dayKey(T0), bought: { 'heal-patch': 5 } });
-    expect(shopDailyLeft(s, 'heal-patch', T0)).toBe(0);
-    expect(goldRows(s, H, T0).find((r) => r.id === 'heal-patch')!.lock).toBe(SOLD_OUT_TODAY);
+    for (const id of ['heal-patch', 'battle-potion', 'heal-salve']) expect(goldRows(s, H, T0).find((r) => r.id === id), id).toBeUndefined();
     expect(buyShopItem(s, H, 'heal-patch', T0).ok).toBe(false);
-    expect(shopDailyLeft(s, 'heal-patch', T0 + 86_400_000)).toBe(5);
+    expect(buyFromWanderer(s, H, 'heal-patch', T0).ok).toBe(true);
+    expect(s.shared.items['heal-patch']).toBe(1);
     expect(shopDailyLeft(s, 'med-cure', T0)).toBeNull(); // 구급상자는 하루 제한 없음
   });
 });

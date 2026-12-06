@@ -38,7 +38,7 @@ export const SHOP_KINDS = ['consumable', 'gear', 'skin', 'trait'] as const;
 export type ShopKind = (typeof SHOP_KINDS)[number];
 export type ShopTabId = ItemCategory | 'medicine' | 'trait' | 'gacha' | 'accessory';
 export const SHOP_KIND_TABS: Record<ShopKind, readonly ShopTabId[]> = {
-  consumable: ['food', 'medicine', 'consumable', 'tile'], // '기타' 탭 삭제 (C.662 — 수련권·초기화권·입장권은 우라하라 전용, 뽑기는 가챠 상점)
+  consumable: ['food', 'consumable', 'tile'], // '약' 탭 삭제 (C.664, 사용자 2026-12-05 "회복물건 탭 자체를 뺴" — 약은 우라하라 전용) // '기타' 탭 삭제 (C.662 — 수련권·초기화권·입장권은 우라하라 전용, 뽑기는 가챠 상점)
   gear: ['equipment', 'accessory'], // C.663 (GDD 5-3 v6.390, 사용자 2026-12-05 "장비 상점에 장비랑 장신구 나눠서 팔게 해라"): [장비] = 방어구 · [장신구] = 일반 장신구
   skin: ['skin'],
   trait: ['gacha'], // 가챠 상점 (C.662): 옛 특성 상점 자리 — 뽑기 품목(GACHA_KINDS)만
@@ -295,7 +295,7 @@ export function shopVisible(c: CosmeticItemDef, owned: readonly string[], files:
 export const WANDERER_GRADES = ['normal', 'rare', 'epic', 'legendary'] as const;
 export type WandererGrade = (typeof WANDERER_GRADES)[number];
 export const WANDERER_GRADE_NAMES: Record<WandererGrade, string> = { normal: '보통', rare: '희귀', epic: '영웅', legendary: '전설' };
-export const WANDERER_KINDS = ['food', 'calm', 'wake', 'trainingTicket', 'rareTile', 'elixir', 'pet', 'gear', 'hpPotion', 'hogyokuMat', 'evBook', 'engrave', 'evReset', 'specialTicket'] as const; // evReset·specialTicket = 옛 소모품 상점 기타 탭 품목, 우라하라 전용 (C.662) // engrave = 각인석 1개(등급 = 품목 등급, 효과 무작위 — C.583 GDD 9-1 v6.269)
+export const WANDERER_KINDS = ['food', 'calm', 'wake', 'trainingTicket', 'rareTile', 'elixir', 'pet', 'gear', 'hpPotion', 'hogyokuMat', 'evBook', 'engrave', 'evReset', 'specialTicket', 'medicine'] as const; // medicine = 옛 소모품 상점 '약' 탭 물건 하나(item = 골드 품목 id) — 우라하라 전용 (C.664) // evReset·specialTicket = 옛 소모품 상점 기타 탭 품목, 우라하라 전용 (C.662) // engrave = 각인석 1개(등급 = 품목 등급, 효과 무작위 — C.583 GDD 9-1 v6.269)
 export type WandererKind = (typeof WANDERER_KINDS)[number];
 
 export interface WandererItemDef {
@@ -307,7 +307,7 @@ export interface WandererItemDef {
   food?: FoodId;
   /** kind 'hogyokuMat' 의 붕옥 재료 = 강화 트랙 id (GDD 12-3 v6.015) */
   material?: HogyokuTrackId;
-  /** kind 'evReset' 이 가방에 넣는 노력치 초기화권 = 골드 품목 id (ev-reset-1 등, C.662) */
+  /** kind 'evReset'·'medicine' 이 가방에 넣는 물건 = 골드 품목 id (ev-reset-1·med-cure 등, C.662·C.664) */
   item?: string;
   /** kind 'specialTicket' 의 입장권 종류 (C.662) */
   ticket?: 'daily' | 'boss' | 'raid';
@@ -324,7 +324,7 @@ function parseWanderer(r: unknown): WandererItemDef {
   if (w.kind === 'food' && !(FOOD_IDS as readonly unknown[]).includes(w.food)) errors.push('food');
   if (w.kind === 'hogyokuMat' && !(HOGYOKU_TRACK_IDS as readonly unknown[]).includes(w.material)) errors.push(`material: ${HOGYOKU_TRACK_IDS.join(' | ')}`);
   if (!(ITEM_CATEGORIES as readonly unknown[]).includes(w.category)) errors.push(`category: ${ITEM_CATEGORIES.join(' | ')}`);
-  if (w.kind === 'evReset' && typeof w.item !== 'string') errors.push('item (노력치 초기화권 골드 품목 id)');
+  if ((w.kind === 'evReset' || w.kind === 'medicine') && typeof w.item !== 'string') errors.push('item (노력치 초기화권 골드 품목 id)');
   if (w.kind === 'specialTicket' && !['daily', 'boss', 'raid'].includes(w.ticket as string)) errors.push('ticket: daily | boss | raid');
   if (errors.length) throw new Error(`우라하라 품목 데이터 오류 (${String(w.id ?? '?')}): ${errors.join(', ')}`);
   return { id: w.id as string, name: w.name as string, grade: w.grade as WandererGrade, kind: w.kind as WandererKind, ...(w.food ? { food: w.food as FoodId } : {}), ...(w.material ? { material: w.material as HogyokuTrackId } : {}), ...(typeof w.item === 'string' ? { item: w.item } : {}), ...(w.ticket ? { ticket: w.ticket as 'daily' | 'boss' | 'raid' } : {}), category: w.category as ItemCategory };

@@ -80,7 +80,7 @@ describe('243장 2 상점 해금 판정', () => {
     const row = (id: string) => goldRows(s, H).find((r) => r.id === id)!;
     expect(row('battle-haste')).toMatchObject({ canBuy: false, lock: '길리안이 되면 전투 소모품이 열린다' }); // C.518: 전투 소모품 해금 3단계 → 2단계
     expect(goldRows(s, H).find((r) => r.id === 'deck-slot')).toBeUndefined(); // C.611: 타일 배치 칸 판매 중지 (옛 canBuy false → 타일 해금 뒤 true)
-    expect(row('heal-patch').canBuy).toBe(true);
+    expect(goldRows(s, H).find((r) => r.id === 'heal-patch')).toBeUndefined(); // C.664: 회복 물건은 우라하라 전용
     s.shared.unlocks.battleItem = 0;
     s.shared.unlocks.tiles = 0;
     expect(row('battle-haste').canBuy).toBe(true);

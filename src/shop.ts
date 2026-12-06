@@ -302,10 +302,12 @@ export function goldGate(it: Pick<GoldItemDef, 'id' | 'kind' | 'gearKind'>): Gat
 /** 골드 탭 줄 (GDD 25-9 표 순서). 수련권은 수련이 열린 트랙(5단계 이상)에서만 보인다 */
 /** 소모품 상점에서 안 파는 골드 품목 종류 (C.662, 사용자 2026-12-05 "기타에서 파는 애들도 소모품에선 아예 안팔게 하고. 우라하라에서만 팔고"): 우라하라 품목으로만 (데이터 정의는 가방·판매 값에 그대로 쓴다) */
 const WANDERER_ONLY_KINDS: ReadonlySet<string> = new Set(['trainingTicket', 'evReset', 'specialTicket']);
+/** 소모품 상점에서 안 파는 골드 품목인가: 위 종류 + '약' 칸 물건 전부(C.664 — 정화제·각성제·상태이상 약·체력 회복 물건) */
+const wandererOnly = (it: GoldItemDef): boolean => WANDERER_ONLY_KINDS.has(it.kind) || consumableGroupOf(it.id) === 'medicine';
 
 export function goldRows(save: SaveData, faction: FactionConfig, nowMs: number = Date.now()): ShopRow[] {
   // '타일 배치 칸 +1'(deckSlot)은 판매 중지 (GDD 6-17 v6.314, C.611 — 미로엔 길 배치판이 없다. 이미 산 칸은 세이브에 그대로, 쓰는 곳 없음)
-  return GOLD_ITEMS.filter((it) => (it.kind !== 'trainingTicket' || trainingOpen(save)) && it.kind !== 'deckSlot' && !WANDERER_ONLY_KINDS.has(it.kind)).map((it) => {
+  return GOLD_ITEMS.filter((it) => (it.kind !== 'trainingTicket' || trainingOpen(save)) && it.kind !== 'deckSlot' && !wandererOnly(it)).map((it) => {
     const price = goldPrice(save, it);
     // 해금 전 품목 (GDD 241-0 수정 · 243장 2): 타일 뽑기·희귀 타일·타일 배치 칸·전투 소모품 = 2단계(C.518) · 장비 = 3단계 · 장신구 = 해방 클리어 · 출정품 = 첫 환생 — 잠김 한 줄
     const gate = goldGate(it);
@@ -484,6 +486,7 @@ export function wandererEffect(itemId: string, kitFaction: FactionConfig): strin
     case 'pet': return '아직 없는 펫 무작위 1마리 → 가방 장비 탭 펫';
     case 'hpPotion': return battleItemText(itemId);
     case 'evReset': return `고른 능력치 하나의 노력치 −${evItemOf(w.item!)?.step ?? 0}${n > 1 ? ` · ${n}장` : ''}`;
+    case 'medicine': { const g = getGoldItem(w.item!); return g ? goldEffect(g, kitFaction) : ''; } // 옛 상점 '약' 물건 = 같은 효과 글 (C.664)
     case 'specialTicket': return `특수던전 ${w.ticket === 'daily' ? '요일던전' : w.ticket === 'boss' ? '보스전' : '토벌전'} 입장 ${n}번 · 지금 트랙 입장권 +${n}`;
     case 'hogyokuMat': return `붕옥 재료 ${HOGYOKU_MATERIAL_NAMES[w.material!]} +${n} (${HOGYOKU_TRACK_NAMES[w.material!]} 강화에 쓴다)`;
     case 'engrave': return `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 각인석 1개 — 공격속도·블록속도·힘·지능·속성 피해·장착 블록 등장 확률 중 무작위`; // C.661 (GDD 9-1 v6.388): 효과만 한 줄
@@ -505,6 +508,7 @@ function wandererBlock(save: SaveData, itemId: string): string | null {
     case 'hogyokuMat': return null; // 붕옥 재료 상한 없음
     case 'evBook': return null; // 노력치 책 보관 상한 없음 (C.582)
     case 'evReset': return null;
+    case 'medicine': return null; // 소모품 보유 상한 없음
     case 'specialTicket': return null; // 산 입장권은 상한 없음
     default: return null; // 소모품 보유 상한 없음 (C.651)
   }
@@ -581,6 +585,10 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
       detail = `${got.join('·')} → 가방 기타`;
       break;
     }
+    case 'medicine':
+      storeConsumable(save, w.item!, n);
+      detail = `${w.name} → 가방 (${save.shared.items[w.item!]}개)`;
+      break;
     case 'evReset':
       save.shared.items[w.item!] = (save.shared.items[w.item!] ?? 0) + n;
       detail = `${w.name} → 가방 기타 (${save.shared.items[w.item!]}장)`;

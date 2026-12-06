@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { getFaction } from '../src/data/factions';
-import { GACHA_KINDS, getWandererItem, SHOP_KIND_TABS } from '../src/data/shop';
+import { GACHA_KINDS, getWandererItem, SHOP_KIND_TABS, WANDERER_ITEMS } from '../src/data/shop';
 import { DETACH_TRAITS } from '../src/engine/traitShop';
 import { dailyOpenText } from '../src/engine/specialDungeon';
 import { newSaveData } from '../src/game';
@@ -70,5 +70,23 @@ describe('문구', () => {
   });
   it('요일던전 = "월·수·금 플레이 가능"', () => {
     expect(dailyOpenText('gold')).toBe('월·수·금 플레이 가능');
+  });
+});
+
+describe('C.664 약 탭 삭제 = 우라하라 전용 (사용자 "회복물건 탭 자체를 뺴")', () => {
+  it('소모품 상점에 약·정화제·각성제·회복 물건 없음, 탭에 약 없음, 우라하라에서 같은 물건·같은 효과 글', () => {
+    const s = rich();
+    const ids = goldRows(s, H).map((r) => r.id);
+    for (const id of ['calm', 'wake', 'med-cure', 'med-iv', 'med-energy', 'heal-patch', 'battle-potion', 'heal-salve', 'w-hp-potion']) expect(ids, id).not.toContain(id);
+    expect(SHOP_KIND_TABS.consumable).not.toContain('medicine');
+    for (const g of ['med-cure', 'med-iv', 'med-energy', 'calm', 'wake', 'heal-patch', 'battle-potion', 'heal-salve']) {
+      const w = WANDERER_ITEMS.find((x) => x.item === g);
+      expect(w?.kind, g).toBe('medicine');
+    }
+    expect(wandererEffect('w-med-cure', H)).toBe('상태이상(빈사)를 해제한다');
+    s.shared.wanderer.visit = { at: 1, runId: 1, tier: 1, stock: [{ itemId: 'w-med-cure', price: 210, sold: false }] };
+    s.shared.items = {};
+    expect(buyWandererItem(s, H, 'w-med-cure', 1).ok).toBe(true);
+    expect(s.shared.items['med-cure']).toBe(1); // 가방에는 원래 물건 id 로
   });
 });

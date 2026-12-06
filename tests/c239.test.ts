@@ -93,7 +93,7 @@ describe('159장 3·28·31~35: 상점 · 전투 소모품 상세', () => {
   it('배지는 보유 n 하나, 타일 배치 칸 효과에 트랙 없음 · 다 산 칸은 가득', () => {
     const s = newSaveData('hollow');
     const rows = goldRows(s, H);
-    expect(rows.find((r) => r.id === 'heal-patch')!.have).toMatch(/^보유 \d+$/); // C.651: 분모 없음
+    expect(rows.find((r) => r.id === 'battle-haste')!.have).toMatch(/^보유 \d+$/); // C.651: 분모 없음 (C.664: 회복 물건은 우라하라 전용 → 전투 각성제로)
     expect(rows.find((r) => r.id === 'tile-draw')!.have).toBeNull();
     // C.611 (GDD 6-17 v6.314): 타일 배치 칸은 판매 중지 — 골드 탭에 없다 (옛: 효과에 트랙 없음 · 보유 +n/n · 잠김 먼저 · 다 산 칸은 가득)
     expect(rows.find((r) => r.id === 'deck-slot')).toBeUndefined();

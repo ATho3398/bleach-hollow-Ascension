@@ -9,7 +9,7 @@ import { SHOP_SPOT, shopName } from '../src/ui/shopView';
 describe('150장 1 상점 4개', () => {
   it('소모품 = 음식·약·소모품·타일·기타 / 장비 / 스킨 / 특성', () => {
     expect([...SHOP_KINDS]).toEqual(['consumable', 'gear', 'skin', 'trait']);
-    expect(SHOP_KIND_TABS.consumable).toEqual(['food', 'medicine', 'consumable', 'tile']); // C.662: '기타' 탭 삭제(우라하라 전용·가챠 상점)
+    expect(SHOP_KIND_TABS.consumable).toEqual(['food', 'consumable', 'tile']); // C.662: '기타' 탭 삭제(우라하라 전용·가챠 상점) · C.664: '약' 탭 삭제(우라하라 전용)
     expect(SHOP_KIND_TABS.gear).toEqual(['equipment', 'accessory']); // C.663 장비·장신구 두 탭
     expect(SHOP_KIND_TABS.skin).toEqual(['skin']);
     expect(SHOP_KIND_TABS.trait).toEqual(['gacha']); // C.662: 가챠 상점 (옛 특성 상점 자리)

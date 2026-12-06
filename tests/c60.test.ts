@@ -4,6 +4,7 @@ import { clearStory } from './helpers/storyClear';
 import { placementLimitOf } from '../src/tilePresets';
 import { useInventoryItem } from '../src/inventory';
 import { readFileSync } from 'node:fs';
+import { buyFromWanderer } from './helpers/wanderer';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { FACTIONS, getFaction } from '../src/data/factions';
@@ -88,22 +89,23 @@ describe('골드 탭: 산 즉시 쓰기·상한·잠김', () => {
     s.shared.items = {}; // 시작 구급상자(GDD 134장 1, C.211)는 이 검사 밖
     s.nest.risk = 20;
     s.nest.condition = 90;
-    expect(buyShopItem(s, H, 'calm').ok).toBe(true);
-    expect(buyShopItem(s, H, 'wake').ok).toBe(true);
+    expect(buyShopItem(s, H, 'calm').ok).toBe(false); // C.664: 소모품 상점에 없다 — 우라하라
+    expect(buyFromWanderer(s, H, 'calm').ok).toBe(true);
+    expect(buyFromWanderer(s, H, 'wake').ok).toBe(true);
     expect([s.nest.risk, s.nest.condition]).toEqual([20, 90]);
     expect(s.shared.items).toEqual({ calm: 1, wake: 1 });
     expect(useInventoryItem(s, H, 'calm').ok).toBe(true);
     expect(useInventoryItem(s, H, 'wake').ok).toBe(true);
     expect([s.nest.risk, s.nest.condition]).toEqual([0, 100]);
     expect(s.shared.items).toEqual({});
-    buyShopItem(s, H, 'calm');
+    buyFromWanderer(s, H, 'calm');
     expect(useInventoryItem(s, H, 'calm')).toEqual({ ok: false, reason: `${H.riskGaugeName} 이미 0` });
     s.nest.risk = 50;
     s.activeExpedition = {} as SaveData['activeExpedition'];
     expect(useInventoryItem(s, H, 'calm')).toEqual({ ok: false, reason: '모험 중인 캐릭터에는 못 쓴다' });
     s.shared.items.calm = 30; // C.651: 소모품 보유 상한 없음 — 많이 가져도 막히지 않는다
-    expect(row(s, 'calm')!.lock).toBeNull();
-    expect(row(s, 'calm')!.have).toBe('보유 30');
+    expect(buyFromWanderer(s, H, 'calm').ok).toBe(true); // C.664: 우라하라에서 사도 상한 없이 쌓인다
+    expect(s.shared.items.calm).toBe(31);
   });
   it('수련권: 소모품 상점에서 안 판다 (C.662 — 우라하라 전용)', () => {
     const s = rich();

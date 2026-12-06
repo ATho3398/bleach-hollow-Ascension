@@ -113,6 +113,7 @@ export function shopBlurb(row: Pick<ShopRow, 'id'> & { grade?: string }, kitFact
   if (gold?.kind === 'medicine' && gold.cures) return medicineText(gold.cures); // 무슨 상태를 푸는지 (C.651 "상태이상(빈사)를 해제한다")
   if (gold) return pickBy(BLURBS.kind[healDaily(row.id) !== null ? 'heal' : gold.kind], factionId);
   const wi = getWandererItem(row.id);
+  if (wi?.kind === 'medicine' && wi.item) return shopBlurb({ id: wi.item }, kitFaction); // 옛 상점 '약' 물건 = 그 물건의 한 줄 (C.664)
   if (wi?.kind === 'food' && wi.food) return foodBlurb(wi.food, faction);
   if (wi?.kind === 'gear') return `${BLURBS.gearGrade[wi.grade] ?? ''} ${pickBy(BLURBS.wandererGear, factionId)}`.trim();
   if (wi) return pickBy(BLURBS.kind[wi.kind], factionId);
@@ -199,6 +200,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     if (gold?.kind === 'gear') return gradeArt(iconArt(GEAR_KIND_ICONS[gold.gearKind!]), 'normal');
     const wi = getWandererItem(row.id);
     if (wi?.kind === 'gear') return gradeArt(iconArt('i-unknown'), wi.grade);
+    if (wi?.item && getGoldItem(wi.item)) return artOf({ ...row, id: wi.item }, big); // 옛 상점 물건(약·초기화권) = 그 물건 그림 (C.664)
     if (wi?.kind === 'evBook') return iconArt('i-dex'); // 노력치 책 (C.582)
     const ic = !gold ? 'i-rare' : gold.kind === 'food' ? 'i-hunger' : gold.kind === 'calm' ? 'i-risk' : gold.kind === 'wake' ? 'i-cond' : gold.kind === 'medicine' ? MEDICINE_ICONS[gold.cures!] : healDaily(gold.id) !== null ? 'i-heal' : gold.kind === 'tileDraw' || gold.kind === 'rareTile' ? 'i-tile-combo' : gold.kind === 'deckSlot' ? 'i-deck' : gold.kind === 'specialTicket' ? 'i-title' : gold.kind === 'evReset' ? 'i-return' : 'i-practice';
     void big;

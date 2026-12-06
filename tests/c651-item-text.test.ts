@@ -1,14 +1,15 @@
 // C.651 (사용자 2026-12-05): 품목 설명 = 효과만 한 줄 · 약 "상태이상(빈사)를 해제한다" · 정화제 등 "광기/호로화 수치를 n 내린다"(종족 기본 이름 — 초월체 덮어쓴 이름 안 씀) ·
 // 소모품 보유 상한 삭제(배지 '보유 n') · 구매 제한은 카드 왼쪽 위 'n/m'
 import { readFileSync } from 'node:fs';
+import { buyFromWanderer } from './helpers/wanderer';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { getFaction } from '../src/data/factions';
-import { GOLD_ITEMS } from '../src/data/shop';
+import { GOLD_ITEMS, WANDERER_ITEMS } from '../src/data/shop';
 import { withKitRiskName } from '../src/engine/transcendKit';
 import { newSaveData } from '../src/game';
 import { consumableBrief, consumableText } from '../src/inventory';
-import { buyShopItem, goldRows, medicineText, storeConsumable, wandererEffect } from '../src/shop';
+import { goldRows, medicineText, storeConsumable, wandererEffect, wandererRows } from '../src/shop';
 import { shopBlurb } from '../src/ui/shopView';
 
 const T0 = Date.UTC(2026, 11, 5, 3);
@@ -27,13 +28,15 @@ describe('C.651 품목 설명', () => {
       s.shared.tradeCoins = 1e6;
       const rows = goldRows(s, base, T0);
       for (const r of rows) expect(r.effect, r.id).not.toMatch(BANNED);
-      expect(rows.find((r) => r.id === 'calm')!.effect).toBe(`${base.riskGaugeName} 수치를 ${BALANCE.shop.calmRisk} 내린다`);
+      for (const w of WANDERER_ITEMS) expect(wandererEffect(w.id, base), w.id).not.toMatch(BANNED);
+      expect(wandererEffect('w-calm', base)).toBe(`${base.riskGaugeName} 수치를 ${BALANCE.shop.calmRisk} 내린다`); // C.664: 정화제 = 우라하라 전용
     });
     it(`${fid}: 초월체(아이젠) 게이지 이름이 바뀌어도 품목 설명은 종족 기본 이름`, () => {
       const kit = withKitRiskName(base, 'aizen');
       expect(kit.riskGaugeName).not.toBe(base.riskGaugeName);
       const s = newSaveData(fid, T0);
-      expect(goldRows(s, kit, T0).find((r) => r.id === 'calm')!.effect).toContain(`${base.riskGaugeName} 수치를`);
+      expect(wandererRows(s, kit).length).toBe(0);
+      expect(wandererEffect('w-calm', kit)).toContain(`${base.riskGaugeName} 수치를`);
       expect(consumableText('calm', kit)).toContain(`${base.riskGaugeName} 수치를`);
       expect(consumableBrief('calm', kit)).toContain(base.riskGaugeName);
       expect(shopBlurb({ id: 'calm' }, kit)).toBe(`${base.riskGaugeName} 수치를 내린다`);
@@ -52,10 +55,10 @@ describe('C.651 소모품 보유 상한 없음', () => {
     const s = newSaveData('hollow', T0);
     s.shared.tradeCoins = 1e6;
     s.shared.items.calm = 20;
-    expect(buyShopItem(s, getFaction('hollow'), 'calm', T0).ok).toBe(true);
+    expect(buyFromWanderer(s, getFaction('hollow'), 'calm', T0).ok).toBe(true);
     expect(s.shared.items.calm).toBe(21);
     expect(storeConsumable(s, 'calm', 5)).toBe(5);
-    expect(goldRows(s, getFaction('hollow'), T0).find((r) => r.id === 'calm')!.have).toBe('보유 26');
+    expect(goldRows(s, getFaction('hollow'), T0).find((r) => r.id === 'battle-haste')!.have).toBe('보유 0');
   });
   it('상점 카드: 설명 줄은 효과, 구매 제한은 왼쪽 위 n/m (bha- 클래스)', () => {
     const v = readFileSync('src/ui/shopView.ts', 'utf8');
