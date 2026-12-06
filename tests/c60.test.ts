@@ -34,7 +34,7 @@ const row = (s: SaveData, id: string) => [...goldRows(s, getFaction(s.factionId)
 
 describe('상점 데이터 (25-9 표)', () => {
   it('골드 품목(C.510 특식 2종 빠짐)·영옥 꾸밈 8분류, 가격은 balance.ts', () => {
-    expect(GOLD_ITEMS.map((g) => g.id)).toEqual(['food-snack', 'calm', 'wake', 'med-cure', 'med-iv', 'med-energy', 'sortie-courage', 'sortie-ironskin', 'sortie-luck', 'heal-patch', 'battle-potion', 'heal-salve', 'w-hp-potion', 'battle-haste', 'training-ticket', 'ev-reset-1', 'ev-reset-10', 'tile-draw', 'rare-tile', 'ticket-daily', 'ticket-boss', 'ticket-raid', 'deck-slot', 'gear-armor', 'gear-accessory']); // C.657: gear-shoes 빠짐(신발 삭제, GDD 9-1 v6.384) · C.648: reroll(다시 뽑기권) 삭제 · C.591: 상점 먹이 = 건빵만(옛 food-scrap·food-basic·food-hearty) · C.578: ev-reset-1·ev-reset-10 = 노력치 초기화권(GDD 8-1 v6.266, 기타 탭) · C.564·C.566: ticket-daily·ticket-boss·ticket-raid = 특수던전 입장권(GDD 6-16 v6.248) · C.510: food-tonic·food-feast 빠짐(특식은 상점에서 안 판다, 사용자 2026-11-20) · tile-draw = C.120 (GDD 64장), gear-* = C.150 (GDD 91장, 가격은 provisional.gear.shopPrice) · C.583: gear-weapon 빠짐(무기 = 고유 무기, GDD 9-1 v6.269)
+    expect(GOLD_ITEMS.map((g) => g.id)).toEqual(['food-snack', 'calm', 'wake', 'med-cure', 'med-iv', 'med-energy', 'sortie-courage', 'sortie-ironskin', 'sortie-luck', 'heal-patch', 'battle-potion', 'heal-salve', 'w-hp-potion', 'battle-haste', 'training-ticket', 'ev-reset-1', 'ev-reset-10', 'gacha-trait', 'tile-draw', 'rare-tile', 'ticket-daily', 'ticket-boss', 'ticket-raid', 'deck-slot', 'gear-armor', 'gear-accessory']); // C.662: gacha-trait(가챠 상점 특성 뽑기) · C.657: gear-shoes 빠짐(신발 삭제, GDD 9-1 v6.384) · C.648: reroll(다시 뽑기권) 삭제 · C.591: 상점 먹이 = 건빵만(옛 food-scrap·food-basic·food-hearty) · C.578: ev-reset-1·ev-reset-10 = 노력치 초기화권(GDD 8-1 v6.266, 기타 탭) · C.564·C.566: ticket-daily·ticket-boss·ticket-raid = 특수던전 입장권(GDD 6-16 v6.248) · C.510: food-tonic·food-feast 빠짐(특식은 상점에서 안 판다, 사용자 2026-11-20) · tile-draw = C.120 (GDD 64장), gear-* = C.150 (GDD 91장, 가격은 provisional.gear.shopPrice) · C.583: gear-weapon 빠짐(무기 = 고유 무기, GDD 9-1 v6.269)
     expect(CATEGORIES.map((c) => c.id).slice(0, 8)).toEqual(['skin', 'aura', 'tint', 'trail', 'fx', 'bar', 'shell', 'plate']); // 2차 분류는 c61
     const count = (c: string) => COSMETIC_ITEMS.filter((x) => x.category === c).length;
     expect([count('aura'), count('tint'), count('trail'), count('fx'), count('bar'), count('shell'), count('plate')]).toEqual([4, 4, 3, 3, 3, 3, 3]);
@@ -105,14 +105,12 @@ describe('골드 탭: 산 즉시 쓰기·상한·잠김', () => {
     expect(row(s, 'calm')!.lock).toBeNull();
     expect(row(s, 'calm')!.have).toBe('보유 30');
   });
-  it('수련권: 5단계 이상 트랙에서만 보이고, 지금 트랙 +1 (C.354 GDD 216장 2: 상한 없음)', () => {
+  it('수련권: 소모품 상점에서 안 판다 (C.662 — 우라하라 전용)', () => {
     const s = rich();
     expect(row(s, 'training-ticket')).toBeUndefined();
     s.evolution.tierIndex = 4;
-    s.training.tickets = 2;
-    expect(buyShopItem(s, H, 'training-ticket').ok).toBe(true);
-    expect(s.training.tickets).toBe(3);
-    expect(row(s, 'training-ticket')!.canBuy).toBe(true); // 3장이어도 더 살 수 있다
+    expect(row(s, 'training-ticket')).toBeUndefined();
+    expect(buyShopItem(s, H, 'training-ticket').ok).toBe(false);
   });
   it('희귀 타일 꾸러미: 안 가진 바탕 타일 1장 → 보관함 (C.140: 덱 밖 → 안 가진)', () => {
     const s = rich();

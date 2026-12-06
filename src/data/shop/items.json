@@ -111,6 +111,7 @@
       "category": "etc",
       "name": "노력치 초기화권 (−10)"
     },
+    { "id": "gacha-trait", "kind": "traitDraw", "category": "etc", "name": "특성 뽑기" },
     {
       "id": "tile-draw",
       "kind": "tileDraw",

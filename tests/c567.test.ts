@@ -6,6 +6,7 @@ import { BALANCE } from '../src/config/balance';
 import { getFaction } from '../src/data/factions';
 import { specialState, newSaveData, settleSpecialRun } from '../src/game';
 import { goldRows } from '../src/shop';
+import { wandererPrice } from '../src/engine/wanderer';
 import { cornerValues, specialCornerKind } from '../src/ui/bha/corner';
 import type { CombatState } from '../src/engine/combat';
 
@@ -19,7 +20,8 @@ describe('C.567 입장권 3종 + 연습 (마스터 지시 대조)', () => {
     expect([T.daily.refill, T.boss.refill, T.raid.refill]).toEqual([2, 3, 2]);
     const s = newSaveData('hollow', 1);
     specialState(s, NOW);
-    expect(goldRows(s, getFaction('hollow'), NOW).filter((r) => r.id.startsWith('ticket-')).map((r) => r.price)).toEqual([100, 300, 500]);
+    expect(goldRows(s, getFaction('hollow'), NOW).filter((r) => r.id.startsWith('ticket-'))).toEqual([]); // C.662: 우라하라 전용
+    expect(['w-ticket-daily', 'w-ticket-boss', 'w-ticket-raid'].map(wandererPrice)).toEqual([100, 300, 500]);
     expect(['daily', 'boss', 'raid'].map((k) => cornerValues(specialCornerKind(`special-${k}`)!, s, NOW)[0]!.value)).toEqual([2, 3, 2]);
     expect(specialCornerKind('tower')).toBeNull();
   });

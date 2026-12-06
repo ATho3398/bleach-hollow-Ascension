@@ -24,6 +24,11 @@
     { "id": "w-hg-soul", "name": "고순도 윤활제 묶음", "grade": "normal", "kind": "hogyokuMat", "material": "soul", "category": "etc" },
     { "id": "w-hg-shard", "name": "혼백 여과기 묶음", "grade": "rare", "kind": "hogyokuMat", "material": "shard", "category": "etc" },
     { "id": "w-hg-essence", "name": "영압 결정 묶음", "grade": "rare", "kind": "hogyokuMat", "material": "essence", "category": "etc" },
-    { "id": "w-ev-book", "name": "노력치 책", "grade": "epic", "kind": "evBook", "category": "etc" }
+    { "id": "w-ev-book", "name": "노력치 책", "grade": "epic", "kind": "evBook", "category": "etc" },
+    { "id": "w-ev-reset-1", "name": "노력치 초기화권 (−1)", "grade": "normal", "kind": "evReset", "item": "ev-reset-1", "category": "etc" },
+    { "id": "w-ev-reset-10", "name": "노력치 초기화권 (−10)", "grade": "rare", "kind": "evReset", "item": "ev-reset-10", "category": "etc" },
+    { "id": "w-ticket-daily", "name": "요일던전 입장권", "grade": "normal", "kind": "specialTicket", "ticket": "daily", "category": "etc" },
+    { "id": "w-ticket-boss", "name": "보스전 입장권", "grade": "rare", "kind": "specialTicket", "ticket": "boss", "category": "etc" },
+    { "id": "w-ticket-raid", "name": "토벌전 입장권", "grade": "rare", "kind": "specialTicket", "ticket": "raid", "category": "etc" }
   ]
 }

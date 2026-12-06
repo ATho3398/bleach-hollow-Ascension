@@ -211,6 +211,7 @@ function goldEffect(item: GoldItemDef, kitFaction: FactionConfig): string {
     case 'sortie': return sortieEffectText(item.id);
     case 'specialTicket': return `특수던전 ${item.ticket === 'daily' ? '요일던전' : item.ticket === 'boss' ? '보스전' : '토벌전'} 입장 1번 · 지금 트랙 입장권 +1`;
     case 'evReset': return `고른 능력치 하나의 노력치 −${evItemOf(item.id)?.step ?? 0}`;
+    case 'traitDraw': return `아직 없는 특성 1개 무작위 (${DETACH_TRAITS.length}종 중 같은 확률)`;
   }
 }
 
@@ -222,7 +223,8 @@ function goldPrice(save: SaveData, item: GoldItemDef): number | null {
   if (item.kind === 'battle') return BALANCE.provisional.battleItems[item.id]?.price ?? null;
   if (item.kind === 'sortie') return sortiePrice(item.id);
   if (item.kind === 'specialTicket') return BALANCE.provisional.specialDungeon.tickets[item.ticket!].price;
-  if (item.kind === 'evReset') return evResetPrice(item.id); // C.582 (GDD 8-1 v6.266, provisional evItems.resets)
+  if (item.kind === 'evReset') return evResetPrice(item.id);
+  if (item.kind === 'traitDraw') return BALANCE.provisional.gacha.traitDrawPrice; // C.582 (GDD 8-1 v6.266, provisional evItems.resets)
   return SX.goldPrices[item.id] ?? null;
 }
 
@@ -253,7 +255,13 @@ function goldBlock(save: SaveData, item: GoldItemDef, nowMs: number = Date.now()
     case 'sortie': return null; // 보유 상한 없음 (C.651)
     case 'specialTicket': return null; // 산 입장권은 상한 없음 (GDD 6-16 v6.248)
     case 'evReset': return null; // 노력치 초기화권 보관 상한 없음 (C.582)
+    case 'traitDraw': return traitDrawPool(save).length === 0 ? '특성을 다 가졌다' : null;
   }
+}
+
+/** 특성 뽑기 풀 (가챠 상점, C.662): 아직 없는 탈착 특성 */
+export function traitDrawPool(save: Pick<SaveData, 'shared'>): string[] {
+  return DETACH_TRAITS.map((t) => t.id).filter((id) => !save.shared.traits.includes(id));
 }
 
 function goldHave(save: SaveData, item: GoldItemDef): string | null {
@@ -274,6 +282,7 @@ function goldHave(save: SaveData, item: GoldItemDef): string | null {
     case 'sortie': return `보유 ${save.shared.items[item.id] ?? 0}`;
     case 'specialTicket': return `보유 ${ticketsLeft(save.tower.tickets, item.ticket!, Date.now())}`;
     case 'evReset': return `보유 ${save.shared.items[item.id] ?? 0}`;
+    case 'traitDraw': return `보유 ${save.shared.traits.length}/${DETACH_TRAITS.length}`;
   }
 }
 
@@ -291,9 +300,12 @@ export function goldGate(it: Pick<GoldItemDef, 'id' | 'kind' | 'gearKind'>): Gat
 }
 
 /** 골드 탭 줄 (GDD 25-9 표 순서). 수련권은 수련이 열린 트랙(5단계 이상)에서만 보인다 */
+/** 소모품 상점에서 안 파는 골드 품목 종류 (C.662, 사용자 2026-12-05 "기타에서 파는 애들도 소모품에선 아예 안팔게 하고. 우라하라에서만 팔고"): 우라하라 품목으로만 (데이터 정의는 가방·판매 값에 그대로 쓴다) */
+const WANDERER_ONLY_KINDS: ReadonlySet<string> = new Set(['trainingTicket', 'evReset', 'specialTicket']);
+
 export function goldRows(save: SaveData, faction: FactionConfig, nowMs: number = Date.now()): ShopRow[] {
   // '타일 배치 칸 +1'(deckSlot)은 판매 중지 (GDD 6-17 v6.314, C.611 — 미로엔 길 배치판이 없다. 이미 산 칸은 세이브에 그대로, 쓰는 곳 없음)
-  return GOLD_ITEMS.filter((it) => (it.kind !== 'trainingTicket' || trainingOpen(save)) && it.kind !== 'deckSlot').map((it) => {
+  return GOLD_ITEMS.filter((it) => (it.kind !== 'trainingTicket' || trainingOpen(save)) && it.kind !== 'deckSlot' && !WANDERER_ONLY_KINDS.has(it.kind)).map((it) => {
     const price = goldPrice(save, it);
     // 해금 전 품목 (GDD 241-0 수정 · 243장 2): 타일 뽑기·희귀 타일·타일 배치 칸·전투 소모품 = 2단계(C.518) · 장비 = 3단계 · 장신구 = 해방 클리어 · 출정품 = 첫 환생 — 잠김 한 줄
     const gate = goldGate(it);
@@ -338,6 +350,7 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
     let detail = '';
     let tile: string | undefined;
     let firstDraw: boolean | undefined;
+    let drawn: string | undefined;
     switch (gold.kind) {
       case 'food':
         addFood(save.shared.food, gold.food!, 1);
@@ -392,9 +405,18 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
         save.shared.items[gold.id] = (save.shared.items[gold.id] ?? 0) + 1;
         detail = `${gold.name} → 가방 기타 (${save.shared.items[gold.id]}장)`;
         break;
+      case 'traitDraw': {
+        const pool = traitDrawPool(save);
+        const tid = pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))]!;
+        save.shared.traits.push(tid);
+        drawn = tid; // 런 로그 구매 기록 result = 뽑힌 특성 id
+        const t = getDetachTrait(tid)!;
+        detail = `${t.name} — ${detachEffectText(t)}`;
+        break;
+      }
     }
     save.shared.tradeCoins -= price;
-    record(save, id, 'gold', price, nowMs, tile);
+    record(save, id, 'gold', price, nowMs, tile ?? drawn);
     return { ok: true, id, price, currency: 'gold', detail, ...(tile ? { tile } : {}), ...(firstDraw !== undefined ? { firstDraw } : {}) };
   }
   const c = getCosmetic(id);
@@ -461,6 +483,8 @@ export function wandererEffect(itemId: string, kitFaction: FactionConfig): strin
     case 'elixir': return `${riskDownText(faction.riskGaugeName, n)} · 컨디션 가득 · ${cureStatusText(CARE_STATUS_NAMES.weak)}`;
     case 'pet': return '아직 없는 펫 무작위 1마리 → 가방 장비 탭 펫';
     case 'hpPotion': return battleItemText(itemId);
+    case 'evReset': return `고른 능력치 하나의 노력치 −${evItemOf(w.item!)?.step ?? 0}${n > 1 ? ` · ${n}장` : ''}`;
+    case 'specialTicket': return `특수던전 ${w.ticket === 'daily' ? '요일던전' : w.ticket === 'boss' ? '보스전' : '토벌전'} 입장 ${n}번 · 지금 트랙 입장권 +${n}`;
     case 'hogyokuMat': return `붕옥 재료 ${HOGYOKU_MATERIAL_NAMES[w.material!]} +${n} (${HOGYOKU_TRACK_NAMES[w.material!]} 강화에 쓴다)`;
     case 'engrave': return `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 각인석 1개 — 공격속도·블록속도·힘·지능·속성 피해·장착 블록 등장 확률 중 무작위`; // C.661 (GDD 9-1 v6.388): 효과만 한 줄
     case 'evBook': return `노력치 책 ${n}권 (능력치 무작위 — 한 권 = 그 능력치 노력치 +${BALANCE.provisional.evItems.bookEv}, ${faction.evBookNames.hp} 등) → 가방 기타`;
@@ -480,6 +504,8 @@ function wandererBlock(save: SaveData, itemId: string): string | null {
     case 'gear': return gearFullText(save);
     case 'hogyokuMat': return null; // 붕옥 재료 상한 없음
     case 'evBook': return null; // 노력치 책 보관 상한 없음 (C.582)
+    case 'evReset': return null;
+    case 'specialTicket': return null; // 산 입장권은 상한 없음
     default: return null; // 소모품 보유 상한 없음 (C.651)
   }
 }
@@ -555,6 +581,15 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
       detail = `${got.join('·')} → 가방 기타`;
       break;
     }
+    case 'evReset':
+      save.shared.items[w.item!] = (save.shared.items[w.item!] ?? 0) + n;
+      detail = `${w.name} → 가방 기타 (${save.shared.items[w.item!]}장)`;
+      break;
+    case 'specialTicket':
+      refillTickets(save.tower.tickets, nowMs); // 먼저 날·주 채움을 끝낸 뒤 +n (상점 때와 같게)
+      save.tower.tickets[w.ticket!] += n;
+      detail = `${w.name} ${save.tower.tickets[w.ticket!]}장`;
+      break;
     case 'engrave': {
       // 각인석 (C.583, GDD 9-1 v6.269): 품목 등급 = 각인석 등급, 효과 무작위 → 가방(무기 각인 칸)
       const stone = rollEngrave(w.grade as GearGrade, rand);

@@ -466,7 +466,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     });
   } });
   sellBtn.dataset.act = 'bulk-sell';
-  why(sellBtn, locked ? LOCKED : sellTargets.length === 0 ? `팔 ${GEAR_GRADE_NAMES.normal} 등급 장비가 없다(장착한 것은 안 판다)` : null);
+  why(sellBtn, locked ? LOCKED : sellTargets.length === 0 ? `판매할 ${GEAR_GRADE_NAMES.normal} 등급 장비가 없다` : null);
   // 아래 고정 줄 (v2 .bha-dock, PROMPT 6절 S14): 가방 화면 맨 아래 두 열에 걸쳐 놓는다 (chestView)
   const foot = h('div', 'bha-eqfoot');
   const count = h('span', 'bha-chip bha-eqfoot__count');

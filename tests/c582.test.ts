@@ -138,17 +138,18 @@ describe('사용 (둥지 가방에서만) · 미리보기 · 런 로그', () => 
 });
 
 describe('얻는 곳 (provisional)', () => {
-  it('초기화권 = 소모품 상점 기타 탭 −1 50골드 · −10 400골드, 사면 가방에 쌓인다', () => {
+  it('초기화권 = 우라하라 전용 −1 50골드 · −10 400골드 (C.662: 소모품 상점 기타 탭에서 뺌), 사면 가방에 쌓인다', () => {
     const s = newSaveData('hollow', 1);
     s.shared.tradeCoins = 1000;
     const rows = goldRows(s, hollow);
-    expect(rows.find((r) => r.id === 'ev-reset-1')?.price).toBe(50);
-    expect(rows.find((r) => r.id === 'ev-reset-10')?.price).toBe(400);
-    expect(buyShopItem(s, hollow, 'ev-reset-10').ok).toBe(true);
-    expect(buyShopItem(s, hollow, 'ev-reset-1').ok).toBe(true);
+    expect(rows.find((r) => r.id.startsWith('ev-reset'))).toBeUndefined();
+    expect(buyShopItem(s, hollow, 'ev-reset-1').ok).toBe(false);
+    s.shared.wanderer.visit = { at: 1, runId: 1, tier: 1, stock: [{ itemId: 'w-ev-reset-10', price: 400, sold: false }, { itemId: 'w-ev-reset-1', price: 50, sold: false }] };
+    expect(buyWandererItem(s, hollow, 'w-ev-reset-10', 1).ok).toBe(true);
+    expect(buyWandererItem(s, hollow, 'w-ev-reset-1', 1).ok).toBe(true);
     expect(s.shared.items).toMatchObject({ 'ev-reset-10': 1, 'ev-reset-1': 1 });
     expect(s.shared.tradeCoins).toBe(550);
-    expect(s.runLog.shopPurchases.map((p) => p.itemId)).toEqual(['ev-reset-10', 'ev-reset-1']);
+    expect(s.runLog.wanderer.map((p) => p.itemId)).toEqual(['w-ev-reset-10', 'w-ev-reset-1']);
   });
   it('우라하라 = 노력치 책(무작위 1권, 비쌈) → 가방 + 런 로그 gain', () => {
     const s = newSaveData('hollow', 1);

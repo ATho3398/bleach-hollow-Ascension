@@ -12,9 +12,9 @@ import { JADE_NAME, TRADE_CURRENCY_NAME } from '../data/economy';
 import { marketOf, type FactionConfig, type MarketSpot } from '../engine/faction';
 import type { SaveData } from '../game';
 import { artTierIndexOf } from '../game';
-import { buyTraitItem, equipTrait, traitRows, traitToggleLock, unequipTrait, buyShopItem, buyWandererItem, goldGate, goldRows, healDaily, consumableGroupOf, shopDailyLeft, SOLD_OUT_TODAY, jadeRows, medicineText, wandererRows, type BuyResult, type ShopRow } from '../shop';
+import { buyTraitItem, equipTrait, traitToggleLock, unequipTrait, buyShopItem, buyWandererItem, goldGate, goldRows, healDaily, consumableGroupOf, shopDailyLeft, SOLD_OUT_TODAY, jadeRows, medicineText, wandererRows, type BuyResult, type ShopRow } from '../shop';
 import { gateOpen } from '../unlockGate';
-import { BATTLE_ITEMS_NAME, MEDICINE_NAME, foodBlurb, getWandererItem, WANDERER_PROVISIONAL } from '../data/shop';
+import { GACHA_KINDS, BATTLE_ITEMS_NAME, MEDICINE_NAME, foodBlurb, getWandererItem, WANDERER_PROVISIONAL } from '../data/shop';
 import { GEAR_KIND_ICONS } from '../data/gear';
 import blurbsJson from '../data/shop/blurbs.json';
 import { h, icon, provisionalTag } from './bha/dom';
@@ -42,7 +42,7 @@ const shopUi: { tab: ShopTab; last: Partial<Record<ShopKind, ShopTabId>>; skinSu
 /** 화폐 아이콘 (PROMPT 4절: 골드 coin · 영옥 gem) */
 const CUR_ICON: Record<ShopRow['currency'], string> = { gold: 'v2-coin', jade: 'v2-gem' };
 /** 상점 탭 아이콘 (PROMPT 4절·S04 시안: 음식 food · 약 potion · 전투 소모품 sword · 타일 tile · 기타 box …) */
-const TAB_ICON: Partial<Record<ShopTabId, string>> = { food: 'v2-food', medicine: 'v2-potion', consumable: 'v2-sword', tile: 'v2-tile', etc: 'v2-box', equipment: 'v2-equip', skin: 'v2-shirt', trait: 'v2-spark' };
+const TAB_ICON: Partial<Record<ShopTabId, string>> = { food: 'v2-food', medicine: 'v2-potion', consumable: 'v2-sword', tile: 'v2-tile', etc: 'v2-box', equipment: 'v2-equip', skin: 'v2-shirt', trait: 'v2-spark', gacha: 'v2-spark' };
 /** 쌓아 사는 골드 품목 (수량 고르기): 나머지는 한 번에 하나 */
 const STACKABLE = new Set(['food', 'calm', 'wake', 'medicine', 'battle', 'trainingTicket', 'sortie', 'specialTicket', 'evReset']);
 /** 한 번에 살 수 있는 최대 수량 (화면 상한) */
@@ -54,6 +54,8 @@ const MEDICINE_ICONS: Record<MedicineCure, string> = { collapsed: 'i-heal', weak
 const isTrait = (id: string): boolean => id.startsWith('trait-');
 /** 품목이 놓이는 상점 탭 (GDD 159장 36): 소모품 분류는 약('medicine') · 전투 소모품('consumable') · 기타로 나눈다 — 가방 '소모품' 탭과 같은 구분 */
 const shopTabOf = (id: string): ShopTabId => {
+  const gk = getGoldItem(id)?.kind;
+  if (gk && GACHA_KINDS.includes(gk)) return 'gacha'; // 뽑기 품목 = 가챠 상점 (C.662)
   const cat = itemCategoryOf(id) ?? 'etc';
   if (cat !== 'consumable') return cat;
   const g = consumableGroupOf(id);
@@ -211,7 +213,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       name: row.name,
       // 상세 = 한 줄 설명 + 수치(효과·능력치) (GDD 158장 8)
       // 소모품(약·전투 소모품·출정품)은 효과 줄 하나만 — '광기 수치를 내린다 / 광기 수치를 30 내린다' 되풀이 없음 (C.651)
-      desc: [...new Set([consumableGroupOf(row.id) !== 'etc' && row.effect ? '' : shopBlurb(row, faction), [row.effect, cos && cos.category !== 'skin' ? `${CATEGORIES.find((c) => c.id === cos.category)?.where ?? ''}`.trim() : ''].filter(Boolean).join(' · ') || (cos?.category === 'skin' ? '입히면 모습이 바뀐다. 사면 카드를 눌러 바로 착용한다.' : '')])].filter(Boolean).join('\n'), // 한 줄 설명 = 효과 줄이면 한 번만 (약)
+      desc: [...new Set([(consumableGroupOf(row.id) !== 'etc' || shopTabOf(row.id) === 'gacha') && row.effect ? '' : shopBlurb(row, faction), [row.effect, cos && cos.category !== 'skin' ? `${CATEGORIES.find((c) => c.id === cos.category)?.where ?? ''}`.trim() : ''].filter(Boolean).join(' · ') || (cos?.category === 'skin' ? '입히면 모습이 바뀐다. 사면 카드를 눌러 바로 착용한다.' : '')])].filter(Boolean).join('\n'), // 한 줄 설명 = 효과 줄이면 한 번만 (약)
       art: artOf(row, true),
       tag: cos?.category === 'skin' ? '미리보기' : undefined,
       have: row.have ?? (row.owned ? '보유' : undefined),
@@ -282,14 +284,6 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     return c;
   };
 
-  /** 특성 상점 안내 한 줄: 칸 수 (GDD 150장 3) */
-  const traitNote = (): HTMLElement => {
-    const l = save.evolution.abilities;
-    const used = l ? Object.keys(l.owned).length + (l.detached?.length ?? 0) : 0;
-    const p = h('p', 'bha-shop__note', `한 번 사면 계속 가진다. 빈 특성 칸에 끼우고 방에서 뺀다. 특성 칸 ${used}/${l?.slots ?? 0}`);
-    p.append(' ', provisionalTag('임시 품목'));
-    return p;
-  };
 
   // ── 팔기 (GDD 236장): 어느 상점에서든 같은 목록, 받는 돈 = 골드. 판 뒤 알림 없음(233장) — 골드·목록이 바로 바뀐다 ──
   const where = only ? 'wanderer' : kind;
@@ -303,16 +297,16 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
   const doSell = (e: SellEntry, q: number) => {
     const go = () => {
       const r = sellEntry(save, faction, e.key, q, where);
-      if (!r.ok) showToast({ eyebrow: '팔기', title: '팔 수 없다', meta: r.reason }, 0, 2400);
+      if (!r.ok) showToast({ eyebrow: '판매', title: '판매할 수 없다', meta: r.reason }, 0, 2400);
       else hd.persist();
       render();
     };
-    if (sellNeedsConfirm(e, q)) confirmDialog({ title: `${e.name} ${q}개 팔기`, body: `${TRADE_CURRENCY_NAME} +${e.unit * q}. 되돌릴 수 없다.`, yes: '팔기', no: '아니요', onYes: go });
+    if (sellNeedsConfirm(e, q)) confirmDialog({ title: `${e.name} ${q}개 판매`, body: `${TRADE_CURRENCY_NAME} +${e.unit * q}. 되돌릴 수 없다.`, yes: '판매', no: '아니요', onYes: go });
     else go();
   };
   const openSell = (e: SellEntry) => {
     const close = itemDialog({
-      heading: '팔기', name: e.name,
+      heading: '판매', name: e.name,
       desc: `한 개 ${TRADE_CURRENCY_NAME} ${e.unit}. 판 물건은 되돌릴 수 없다.`,
       art: sellArt(e), have: `보유 ${e.count}`,
       qty: { max: e.count, ten: true, maxLabel: '전부' },
@@ -329,7 +323,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       shopUi.sellGroup = id as SellGroup;
       lastScroll = 0;
       render();
-    }, '팔 물건 종류', true);
+    }, '판매할 물건 종류', true);
     const shown = shopUi.sellGroup === 'all' ? all : all.filter((e) => e.group === shopUi.sellGroup);
     const grid = itemGrid(shown.map((e) => {
       const c = itemCard({
@@ -340,7 +334,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       c.dataset.sell = e.group;
       if (e.grade) c.classList.add(`is-grade-${e.grade}`);
       return c;
-    }), '팔 수 있는 물건이 없다.');
+    }), '판매할 수 있는 물건이 없다.');
     const note = h('p', 'bha-shop__note', '어느 상점에서든 같은 목록이다. 상점 물건은 산 값의 절반. 장착 중 장비·끼운 특성은 빼고 판다.');
     note.append(' ', provisionalTag('임시 가격'));
     return [chips, note, grid];
@@ -354,11 +348,9 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     if (SHOP_PROVISIONAL) wallet.append(provisionalTag('임시 가격'));
     const rows: (ShopRow & { grade?: string })[] = shopUi.tab === 'sell' ? [] : shopUi.tab === 'wanderer'
       ? wandererRows(save, faction)
-      : shopUi.tab === 'trait'
-        ? traitRows(save)
-        : [...goldRows(save, faction), ...jadeRows(save, faction)].filter((r) => shopTabOf(r.id) === shopUi.tab);
+      : [...goldRows(save, faction), ...jadeRows(save, faction)].filter((r) => shopTabOf(r.id) === shopUi.tab);
     // 이 상점의 탭만 (GDD 150장 1): 탭이 하나뿐인 상점(장비·스킨·특성)은 탭 줄 없음
-    const tabLabel = (id: ShopTab): string => (id === 'sell' ? '팔기' : id === 'wanderer' ? '사기' : id === 'medicine' ? MEDICINE_NAME : id === 'trait' ? '특성' : id === 'consumable' ? BATTLE_ITEMS_NAME : ITEM_CATEGORY_NAMES[id]);
+    const tabLabel = (id: ShopTab): string => (id === 'sell' ? '판매' : id === 'wanderer' ? '사기' : id === 'medicine' ? MEDICINE_NAME : id === 'trait' ? '특성' : id === 'gacha' ? '뽑기' : id === 'consumable' ? BATTLE_ITEMS_NAME : ITEM_CATEGORY_NAMES[id]);
     // [팔기] 탭은 모든 상점 끝에 (GDD 236장 1) — 탭이 하나뿐이던 상점(장비·스킨·특성)·우라하라도 이제 탭 줄이 생긴다
     const tabIds: ShopTab[] = only ? ['wanderer', 'sell'] : [...kindTabs, 'sell'];
     const cats = tabIds.map((id) => ({ id, icon: id === 'sell' ? CUR_ICON.gold : id === 'wanderer' ? undefined : TAB_ICON[id], label: tabLabel(id) }));
@@ -381,7 +373,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       }, '스킨 종류', true)
       : null;
     const shown = shopUi.tab === 'skin' ? skinRows.filter((r) => skinSubOf(r.category) === shopUi.skinSub) : rows;
-    const empty = shopUi.tab === 'equipment' ? '지금 파는 장비가 없다.' : shopUi.tab === 'wanderer' ? (save.shared.wanderer.visit ? '오늘은 더 살 것이 없다.' : '우라하라가 떠났다.') : shopUi.tab === 'skin' ? SKIN_SUB_EMPTY : shopUi.tab === 'trait' ? '지금 파는 특성이 없다.' : '지금 파는 물건이 없다.';
+    const empty = shopUi.tab === 'equipment' ? '지금 파는 장비가 없다.' : shopUi.tab === 'wanderer' ? (save.shared.wanderer.visit ? '오늘은 더 살 것이 없다.' : '우라하라가 떠났다.') : shopUi.tab === 'skin' ? SKIN_SUB_EMPTY : shopUi.tab === 'gacha' ? '지금 뽑을 수 있는 것이 없다.' : '지금 파는 물건이 없다.';
     const sellParts = shopUi.tab === 'sell' ? sellBody() : null;
     const grid = sellParts ? sellParts[2]! : itemGrid(devices ?? shown.map(cardOf), empty);
     const note = shopUi.tab === 'wanderer'
@@ -392,9 +384,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
         if (WANDERER_PROVISIONAL) p.append(' ', provisionalTag('임시 품목'));
         return p;
       })()]
-      : shopUi.tab === 'trait'
-        ? [traitNote()]
-        : sellParts ? sellParts.slice(0, 2) : [];
+      : sellParts ? sellParts.slice(0, 2) : [];
     const page = lcdPage(root, { cls: 'bha-shop bha-shop--cards', cols: 'minmax(0, 1fr)' }, lcdHead({ title: only ? '우라하라' : shopName(faction, kind), aside: [wallet] }), [tabs, ...(subTabs ? [subTabs] : []), ...note, grid], []);
     page.app.dataset.tab = shopUi.tab;
     page.app.dataset.shop = only ? 'wanderer' : kind;

@@ -183,10 +183,10 @@ export function dailyOpenList(nowMs: number): DailyDungeonId[] {
 }
 
 const WEEKDAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'] as const;
-/** 닫힌 날 한 줄: "월·목에 열린다" (일요일은 다 열려 따로 적지 않는다) */
+/** 닫힌 날 한 줄: "월·목 플레이 가능" (사용자 2026-12-05 "월·수·금 플레이 가능 이런식으로", 일요일은 다 열려 따로 적지 않는다) */
 export function dailyOpenText(id: DailyDungeonId): string {
   const days = dailyOpenDays(id).filter((d) => d !== 0);
-  return `${days.map((d) => WEEKDAY_NAMES[d]).join('·')}에 열린다`;
+  return `${days.map((d) => WEEKDAY_NAMES[d]).join('·')} 플레이 가능`;
 }
 
 /** 이 던전을 여는 기능 해금 (장비 던전 = 장비, 장신구 던전 = 장신구 칸). 없으면 null */

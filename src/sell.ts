@@ -102,7 +102,7 @@ export type SellResult = { ok: true; gold: number; count: number } | { ok: false
 /** 판다: 개수만큼 빼고 골드를 더하고 런 로그에 남긴다. 실패하면 아무것도 안 바뀐다 */
 export function sellEntry(save: SaveData, faction: FactionConfig, key: string, count: number, where: string, nowMs: number = Date.now()): SellResult {
   const e = sellRows(save, faction).find((r) => r.key === key);
-  if (!e) return { ok: false, reason: '팔 수 있는 물건이 아니다' };
+  if (!e) return { ok: false, reason: '판매할 수 있는 물건이 아니다' };
   if (e.lock) return { ok: false, reason: e.lock };
   const n = Math.max(1, Math.min(e.count, Math.floor(count)));
   let gold = e.unit * n;
@@ -112,7 +112,7 @@ export function sellEntry(save: SaveData, faction: FactionConfig, key: string, c
     const uid = key.slice(5);
     const it = save.shared.gear.items.find((g) => g.uid === uid);
     const got = sellGearItem(save.shared.gear, uid);
-    if (got === null || !it) return { ok: false, reason: '팔 수 없는 장비다' };
+    if (got === null || !it) return { ok: false, reason: '판매할 수 없는 장비다' };
     gold = got;
     logId = `gear:${it.grade}:${it.kind}`;
   } else if (key.startsWith('trait-')) save.shared.traits = save.shared.traits.filter((id) => id !== key.slice(6));

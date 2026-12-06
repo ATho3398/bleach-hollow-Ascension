@@ -13,7 +13,9 @@ import blurbsRaw from './blurbs.json';
 import { fixParticles } from '../../engine/josa';
 import { HOGYOKU_TRACK_IDS, type HogyokuTrackId } from '../../engine/transcend';
 
-export const GOLD_KINDS = ['food', 'calm', 'wake', 'medicine', 'battle', 'trainingTicket', 'tileDraw', 'rareTile', 'deckSlot', 'gear', 'sortie', 'specialTicket', 'evReset'] as const;
+export const GOLD_KINDS = ['food', 'calm', 'wake', 'medicine', 'battle', 'trainingTicket', 'tileDraw', 'rareTile', 'deckSlot', 'gear', 'sortie', 'specialTicket', 'evReset', 'traitDraw'] as const;
+/** 가챠 상점 품목 (C.662, 사용자 2026-12-05 "특성 상점을 가챠 상점으로 바꾸고 특성도 뽑기로" · "타일, 특성도 가챠샵에 넣으면 됨"): 뽑기 종류. 새 뽑기 = 여기 kind 하나 + items.json 한 줄 */
+export const GACHA_KINDS: readonly GoldKind[] = ['tileDraw', 'traitDraw'];
 export type GoldKind = (typeof GOLD_KINDS)[number];
 
 export const COSMETIC_CATEGORIES = ['skin', 'aura', 'tint', 'trail', 'fx', 'bar', 'shell', 'plate', 'enter', 'evo', 'absorb', 'cut', 'win', 'talk', 'room', 'frame', 'keyring', 'device', 'num'] as const;
@@ -34,12 +36,12 @@ export const BATTLE_ITEMS_NAME = '전투 소모품';
  *  'medicine' = 약 칸(GDD 102-4·145장 4, 보관함에서는 소모품), 'trait' = 특성 상점 칸. 이름은 종족 설정 market.props(자리 이름) */
 export const SHOP_KINDS = ['consumable', 'gear', 'skin', 'trait'] as const;
 export type ShopKind = (typeof SHOP_KINDS)[number];
-export type ShopTabId = ItemCategory | 'medicine' | 'trait';
+export type ShopTabId = ItemCategory | 'medicine' | 'trait' | 'gacha';
 export const SHOP_KIND_TABS: Record<ShopKind, readonly ShopTabId[]> = {
-  consumable: ['food', 'medicine', 'consumable', 'tile', 'etc'],
+  consumable: ['food', 'medicine', 'consumable', 'tile'], // '기타' 탭 삭제 (C.662 — 수련권·초기화권·입장권은 우라하라 전용, 뽑기는 가챠 상점)
   gear: ['equipment'],
   skin: ['skin'],
-  trait: ['trait'],
+  trait: ['gacha'], // 가챠 상점 (C.662): 옛 특성 상점 자리 — 뽑기 품목(GACHA_KINDS)만
 };
 
 /** '스킨' 탭 안의 하위 탭 (C.153, GDD 95장 A3): 상점·보관함이 같은 구분을 쓴다. 꾸밈 분류(skin·fx·trail·keyring·device …) → 하위 탭 */
@@ -293,7 +295,7 @@ export function shopVisible(c: CosmeticItemDef, owned: readonly string[], files:
 export const WANDERER_GRADES = ['normal', 'rare', 'epic', 'legendary'] as const;
 export type WandererGrade = (typeof WANDERER_GRADES)[number];
 export const WANDERER_GRADE_NAMES: Record<WandererGrade, string> = { normal: '보통', rare: '희귀', epic: '영웅', legendary: '전설' };
-export const WANDERER_KINDS = ['food', 'calm', 'wake', 'trainingTicket', 'rareTile', 'elixir', 'pet', 'gear', 'hpPotion', 'hogyokuMat', 'evBook', 'engrave'] as const; // engrave = 각인석 1개(등급 = 품목 등급, 효과 무작위 — C.583 GDD 9-1 v6.269)
+export const WANDERER_KINDS = ['food', 'calm', 'wake', 'trainingTicket', 'rareTile', 'elixir', 'pet', 'gear', 'hpPotion', 'hogyokuMat', 'evBook', 'engrave', 'evReset', 'specialTicket'] as const; // evReset·specialTicket = 옛 소모품 상점 기타 탭 품목, 우라하라 전용 (C.662) // engrave = 각인석 1개(등급 = 품목 등급, 효과 무작위 — C.583 GDD 9-1 v6.269)
 export type WandererKind = (typeof WANDERER_KINDS)[number];
 
 export interface WandererItemDef {
@@ -305,6 +307,10 @@ export interface WandererItemDef {
   food?: FoodId;
   /** kind 'hogyokuMat' 의 붕옥 재료 = 강화 트랙 id (GDD 12-3 v6.015) */
   material?: HogyokuTrackId;
+  /** kind 'evReset' 이 가방에 넣는 노력치 초기화권 = 골드 품목 id (ev-reset-1 등, C.662) */
+  item?: string;
+  /** kind 'specialTicket' 의 입장권 종류 (C.662) */
+  ticket?: 'daily' | 'boss' | 'raid';
   category: ItemCategory;
 }
 
@@ -318,8 +324,10 @@ function parseWanderer(r: unknown): WandererItemDef {
   if (w.kind === 'food' && !(FOOD_IDS as readonly unknown[]).includes(w.food)) errors.push('food');
   if (w.kind === 'hogyokuMat' && !(HOGYOKU_TRACK_IDS as readonly unknown[]).includes(w.material)) errors.push(`material: ${HOGYOKU_TRACK_IDS.join(' | ')}`);
   if (!(ITEM_CATEGORIES as readonly unknown[]).includes(w.category)) errors.push(`category: ${ITEM_CATEGORIES.join(' | ')}`);
+  if (w.kind === 'evReset' && typeof w.item !== 'string') errors.push('item (노력치 초기화권 골드 품목 id)');
+  if (w.kind === 'specialTicket' && !['daily', 'boss', 'raid'].includes(w.ticket as string)) errors.push('ticket: daily | boss | raid');
   if (errors.length) throw new Error(`우라하라 품목 데이터 오류 (${String(w.id ?? '?')}): ${errors.join(', ')}`);
-  return { id: w.id as string, name: w.name as string, grade: w.grade as WandererGrade, kind: w.kind as WandererKind, ...(w.food ? { food: w.food as FoodId } : {}), ...(w.material ? { material: w.material as HogyokuTrackId } : {}), category: w.category as ItemCategory };
+  return { id: w.id as string, name: w.name as string, grade: w.grade as WandererGrade, kind: w.kind as WandererKind, ...(w.food ? { food: w.food as FoodId } : {}), ...(w.material ? { material: w.material as HogyokuTrackId } : {}), ...(typeof w.item === 'string' ? { item: w.item } : {}), ...(w.ticket ? { ticket: w.ticket as 'daily' | 'boss' | 'raid' } : {}), category: w.category as ItemCategory };
 }
 
 export const WANDERER_PROVISIONAL: boolean = wandererRaw.provisional;

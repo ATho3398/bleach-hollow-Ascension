@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 224; // C.661 (GDD 9-1 v6.388 각인석 6종, 사용자 2026-12-05 "무기 각인도 만들자. 일단 공속, 블속, 깡 힘, 깡 지능, 깡 속성, 내 블록 확률 증가 만들어." — provisional): weapon.engrave 표 교체(family·elite·critDamage·shield → aspd·bspd·atk·int·element·blockShare)
+export const BALANCE_VERSION = 225; // C.662 (GDD 5절 v6.389 상점 개편 1차, 사용자 2026-12-05): provisional.gacha.traitDrawPrice 850 신설(가챠 상점 특성 뽑기) · wanderer.items 에 w-ev-reset-1 50·w-ev-reset-10 400·w-ticket-daily 100·w-ticket-boss 300·w-ticket-raid 500 신설(옛 소모품 상점 기타 탭 값 그대로 — 소모품 상점 판매 삭제). 전투 수치 그대로
+// 이전: export const BALANCE_VERSION = 224; // C.661 (GDD 9-1 v6.388 각인석 6종, 사용자 2026-12-05 "무기 각인도 만들자. 일단 공속, 블속, 깡 힘, 깡 지능, 깡 속성, 내 블록 확률 증가 만들어." — provisional): weapon.engrave 표 교체(family·elite·critDamage·shield → aspd·bspd·atk·int·element·blockShare)
 // 이전: BALANCE_VERSION = 223; // C.661 (GDD 9-4 v6.388 펫 고유 특성 정정, 사용자 2026-12-05 최종 — provisional): pets.unique 9종 다시(영혼 펫 모든 속성·솔리타 힘·챠피 지능·쿠카푸로 공속 = 14초마다 5초 · 요루이치 8초마다 블록 1개 · 까마귀 10초마다 방어막 · 미역대사 10초마다 따라 쓰기 +1(최대 5, ×30%) · 지옥나비 10초마다 체력 4% · 콘 모험 보상 +10%) · speed both/period · noValue · 옛 받는 피해·블록 속도·방어정신·힘지능·리스크·골드 효과 삭제
 // 이전: BALANCE_VERSION = 222; // C.657 (GDD 9-1·9-2 v6.384 장비 개편 1차, 사용자 2026-12-05): provisional.gear lineFrac·kinds·critLine·special·activeShieldSeconds 삭제 → armorLines(방어구 5종 × 노말·레어·영웅)·accLines(장신구 옵션 1줄)·legendBase·legendRandom·dodgeCap 0.1 신설(장착 블록 몫은 C.653 의 equippedBlockShareBonus·basicShareFloor 를 같이 씀), enhanceCost 전설만(oldEnhanceCost = 옛 환급용), dropGrades 전설 칸 → 영웅, refLoadout 새 구성, specialDungeon gear kinds ['armor'], wanderer w-gear-legend 삭제
 // 이전: BALANCE_VERSION = 221; // C.655 (GDD 7-2·8-7 v6.382 능력치 환산, 사용자 2026-12-05 "공속 고정이거나, 블록 써야 공격하는 애들 … 걔네 전용 계산식 만들어놔" — provisional): statConvert.blockSpeedShare 0.4 신설(일반 공격 없는 몸 = 효과 공속 이득 r → 블록 간격 ÷ (1 + 0.4 × (r − 1)), 블록 1.0초 끝). 적 수치 그대로
@@ -781,6 +782,8 @@ export const BALANCE = {
     },
     /** 특성 상점 탈착 특성 (GDD 150장 3·4, C.227, provisional — 사용자 초안 오면 교체): 골드 가격 · 효과(dealt 주는 피해 +, taken 받는 피해 −, maxHp 최대 체력 +, blockCrit 블록 치명 +%p).
      *  한 번 사면 계속 보유(중복 구매 없음), 진화 특성과 같은 특성 칸의 빈 칸에 끼운다 */
+    /** 가챠 상점 (C.662, 사용자 2026-12-05 "특성 상점을 가챠 상점으로 바꾸고 특성도 뽑기로", provisional): 특성 뽑기 한 번 골드 — 아직 없는 탈착 특성 중 고르게 무작위 1개 */
+    gacha: { traitDrawPrice: 850 },
     traitShop: {
       sharpen: { price: 800, dealt: 0.05 },
       shell: { price: 800, taken: 0.05 },
@@ -1783,6 +1786,12 @@ export const BALANCE = {
         'w-hg-soul': { price: 150, amount: 20 },
         'w-hg-shard': { price: 150, amount: 20 },
         'w-hg-essence': { price: 150, amount: 20 },
+        // 옛 소모품 상점 기타 탭 품목 → 우라하라 전용 (C.662, 사용자 2026-12-05 "기타에서 파는 애들도 소모품에선 아예 안팔게 하고. 우라하라에서만"): 값 = 옛 상점 값
+        'w-ev-reset-1': { price: 50, amount: 1 },
+        'w-ev-reset-10': { price: 400, amount: 1 },
+        'w-ticket-daily': { price: 100, amount: 1 },
+        'w-ticket-boss': { price: 300, amount: 1 },
+        'w-ticket-raid': { price: 500, amount: 1 },
         'w-ev-book': { price: 1200, amount: 1 }, // C.582 노력치 책 무작위 1권 (GDD 8-1 v6.266 '우라하라 상점(비쌈)')
       } as Record<string, { price: number; amount: number }>,
     },

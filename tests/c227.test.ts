@@ -9,18 +9,18 @@ import { SHOP_SPOT, shopName } from '../src/ui/shopView';
 describe('150장 1 상점 4개', () => {
   it('소모품 = 음식·약·소모품·타일·기타 / 장비 / 스킨 / 특성', () => {
     expect([...SHOP_KINDS]).toEqual(['consumable', 'gear', 'skin', 'trait']);
-    expect(SHOP_KIND_TABS.consumable).toEqual(['food', 'medicine', 'consumable', 'tile', 'etc']);
+    expect(SHOP_KIND_TABS.consumable).toEqual(['food', 'medicine', 'consumable', 'tile']); // C.662: '기타' 탭 삭제(우라하라 전용·가챠 상점)
     expect(SHOP_KIND_TABS.gear).toEqual(['equipment']);
     expect(SHOP_KIND_TABS.skin).toEqual(['skin']);
-    expect(SHOP_KIND_TABS.trait).toEqual(['trait']);
-    // 펫을 뺀 아이템 분류는 모두 어느 한 상점에 있다 (펫은 상점 판매 없음)
+    expect(SHOP_KIND_TABS.trait).toEqual(['gacha']); // C.662: 가챠 상점 (옛 특성 상점 자리)
+    // 펫·기타를 뺀 아이템 분류는 모두 어느 한 상점에 있다 (펫은 상점 판매 없음, 기타 = 우라하라 전용 C.662)
     const all = Object.values(SHOP_KIND_TABS).flat();
-    for (const c of ITEM_CATEGORIES) if (c !== 'pet') expect(all).toContain(c);
+    for (const c of ITEM_CATEGORIES) if (c !== 'pet' && c !== 'etc') expect(all).toContain(c);
     expect(new Set(all).size).toBe(all.length);
   });
   it('상점 이름 = 종족 설정 market.props (두 종족 같은 이름)', () => {
     for (const f of FACTIONS) {
-      expect(SHOP_KINDS.map((k) => shopName(f, k))).toEqual(['소모품 상점', '장비 상점', '스킨 상점', '특성 상점']);
+      expect(SHOP_KINDS.map((k) => shopName(f, k))).toEqual(['소모품 상점', '장비 상점', '스킨 상점', '가챠 상점']); // C.662
       expect(marketOf(f).shopsLabel).toBe('상점');
     }
   });

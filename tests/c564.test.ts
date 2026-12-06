@@ -10,7 +10,8 @@ import {
   DAILY_DUNGEONS, dailyEnemies, dailyOpenDays, dailyOpenList, dailyOpenText, dailyReward, dayStartOf, gameWeekday, nextDayAt, SPECIAL_TABS, ticketsLeft,
 } from '../src/engine/specialDungeon';
 import { dailyAvailable, enterSpecial, migrateDailyDungeon, migrateSave, newSaveData, SAVE_FORMAT_VERSION, settleSpecialRun, specialState } from '../src/game';
-import { buyShopItem, goldRows } from '../src/shop';
+import { buyWandererItem, goldRows } from '../src/shop';
+import { wandererPrice } from '../src/engine/wanderer';
 import { cornerValues, specialCornerKind } from '../src/ui/bha/corner';
 import type { CombatState } from '../src/engine/combat';
 
@@ -42,9 +43,9 @@ describe('C.564 날 바뀜 = 05:00 KST · 요일표', () => {
     expect(dailyOpenList(day(5))).toEqual(['shard', 'gold', 'gear']);
     expect(dailyOpenList(day(6))).toEqual(['essence', 'accessory', 'gearMat']);
     for (const id of DAILY_DUNGEONS) expect(dailyOpenDays(id).length).toBeGreaterThanOrEqual(3);
-    expect(dailyOpenText('soul')).toBe('월·목에 열린다');
-    expect(dailyOpenText('gold')).toBe('월·수·금에 열린다');
-    expect(dailyOpenText('gearMat')).toBe('화·목·토에 열린다');
+    expect(dailyOpenText('soul')).toBe('월·목 플레이 가능');
+    expect(dailyOpenText('gold')).toBe('월·수·금 플레이 가능');
+    expect(dailyOpenText('gearMat')).toBe('화·목·토 플레이 가능');
   });
 });
 
@@ -63,13 +64,16 @@ describe('C.564 입장권 3종 (트랙마다)', () => {
     expect(s.tower.tickets.daily).toBe(2); // 안 써도 2장에서 멈춤
   });
 
-  it('상점(기타 탭)에서 산 입장권은 채움 위로 쌓인다, 가격 100·300골드', () => {
+  it('우라하라에서 산 입장권은 채움 위로 쌓인다, 가격 100·300·500골드 (C.662: 소모품 상점 기타 탭 → 우라하라 전용)', () => {
     const s = newSaveData('hollow', 1);
     const f = getFaction('hollow');
     s.shared.tradeCoins = 10_000;
-    const rows = goldRows(s, f, MON).filter((r) => r.id.startsWith('ticket-'));
-    expect(rows.map((r) => [r.id, r.price])).toEqual([['ticket-daily', 100], ['ticket-boss', 300], ['ticket-raid', 500]]); // C.566: 토벌전 입장권
-    for (let i = 0; i < 3; i++) expect(buyShopItem(s, f, 'ticket-daily', MON).ok).toBe(true);
+    expect(goldRows(s, f, MON).filter((r) => r.id.startsWith('ticket-'))).toEqual([]);
+    expect(['w-ticket-daily', 'w-ticket-boss', 'w-ticket-raid'].map(wandererPrice)).toEqual([100, 300, 500]);
+    for (let i = 0; i < 3; i++) {
+      s.shared.wanderer.visit = { at: MON, runId: 1, tier: 1, stock: [{ itemId: 'w-ticket-daily', price: 100, sold: false }] };
+      expect(buyWandererItem(s, f, 'w-ticket-daily', MON).ok).toBe(true);
+    }
     expect(s.tower.tickets.daily).toBe(5); // 처음 채움 2 + 산 3
     expect(s.shared.tradeCoins).toBe(10_000 - 300);
     specialState(s, kst(2026, 12, 1, 6));

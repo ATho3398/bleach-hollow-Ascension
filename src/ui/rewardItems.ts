@@ -104,7 +104,7 @@ export function rewardItemOf(faction: FactionConfig, save: SaveData | null, s: R
     case 'gear': {
       const grade = (['normal', 'rare', 'epic', 'legendary'].includes(s.grade) ? s.grade : 'normal') as RewardGrade;
       const name = s.name ?? (s.legend ? getGearLegend(s.legend)?.name : undefined) ?? `${GEAR_GRADE_NAMES[grade as GearGrade]} ${gearKindName(s.gearKind as GearKind, faction)}`;
-      const effect = [s.line, s.sold ? `가방이 가득 — 골드 +${s.sold}(바로 팔았다)` : undefined].filter(Boolean).join(' · ') || undefined;
+      const effect = [s.line, s.sold ? `가방이 가득 — 골드 +${s.sold}(바로 판매)` : undefined].filter(Boolean).join(' · ') || undefined;
       return { key: `gear:${s.gearKind}:${grade}`, name, art: () => gearArt(s.gearKind as GearKind, grade), count: null, grade, kind: `장비 · ${GEAR_GRADE_NAMES[grade as GearGrade]}`, effect };
     }
     case 'engrave':
