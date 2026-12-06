@@ -2,6 +2,7 @@
 // 노말~영웅 = 특수 효과 없음(방어구 5종·장신구 옵션 1줄), 전설 = 이름 장비(기본 옵션 + 전설 특화 옵션[미구현] + 랜덤 옵션 1줄).
 // 칸 이름은 종족 설정(faction json gearSlotNames), 수치는 balance.ts provisional.gear, 그림 없으면 종류 아이콘(아이콘 스프라이트). 여기는 종류·칸·특수 효과 종류만.
 import raw from './gear.json';
+import { MATERIAL_IDS } from '../materials';
 
 export const GEAR_KINDS = ['weapon', 'armor', 'accessory'] as const;
 export type GearKind = (typeof GEAR_KINDS)[number];
@@ -106,15 +107,19 @@ export interface GearLegendDef {
   name: string;
   kind: GearKind;
   base: LegendBase;
+  /** 그 장비 재료 (재료 22종 id, C.663): 대장장이 제작·랜덤 옵션 다시 굴리기·전설 강화에 든다 */
+  materials: readonly string[];
   factions: readonly string[];
 }
 
-export const GEAR_LEGENDS: readonly GearLegendDef[] = (((raw as { legends?: unknown }).legends ?? []) as { id?: unknown; name?: unknown; kind?: unknown; base?: unknown; factions?: unknown }[]).map((r) => {
+export const GEAR_LEGENDS: readonly GearLegendDef[] = (((raw as { legends?: unknown }).legends ?? []) as { id?: unknown; name?: unknown; kind?: unknown; base?: unknown; materials?: unknown; factions?: unknown }[]).map((r) => {
+  const mats = Array.isArray(r.materials) ? r.materials.filter((x): x is string => typeof x === 'string' && MATERIAL_IDS.includes(x)) : [];
+  if (mats.length === 0 || mats.length !== (r.materials as unknown[]).length) throw new Error(`장비 데이터 오류: legends ${String(r.id)} materials`);
   const armorBase = r.base === 'armor' || r.base === 'armorDodge';
   if (typeof r.id !== 'string' || typeof r.name !== 'string' || !r.name || !isIn(GEAR_ITEM_KINDS, r.kind) || !isIn(LEGEND_BASES, r.base) || armorBase !== (r.kind === 'armor')) {
     throw new Error(`장비 데이터 오류: legends ${String(r.id)}`);
   }
-  return { id: r.id, name: r.name, kind: r.kind, base: r.base, factions: Array.isArray(r.factions) ? r.factions.filter((f): f is string => typeof f === 'string') : [] };
+  return { id: r.id, name: r.name, kind: r.kind, base: r.base, materials: mats, factions: Array.isArray(r.factions) ? r.factions.filter((f): f is string => typeof f === 'string') : [] };
 });
 /** 삭제된 전설 id (GDD 9-1 v6.384 비염각의 장화) — 옛 세이브 변환이 판매가 골드로 바꾼다 */
 export const REMOVED_LEGEND_IDS: readonly string[] = ((raw as { removedLegends?: unknown }).removedLegends as string[] | undefined) ?? [];

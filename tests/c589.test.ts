@@ -23,7 +23,7 @@ describe('장비 재료 던전 = 제련석 + 재료 22종 (GDD 6-16 v6.289)', ()
       expect(r.gearMats).toBe(SX.daily.gearMat.count[star - 1]);
       expect(r.materials).toBe(SX.daily.gearMat.materials[star - 1]);
     }
-    expect(SX.daily.gearMat.materials).toEqual([2, 3, 5, 7]);
+    expect(SX.daily.gearMat.materials).toEqual([4, 6, 9, 12]); // C.663 대장장이 재료 확대 (옛 2·3·5·7)
     for (const id of ['gold', 'gear', 'accessory', 'soul'] as const) expect(dailyReward(id, 4).materials).toBe(0);
   });
 

@@ -7,7 +7,7 @@ import { fixParticles } from './josa';
 
 /** 해금되는 기능 (표 순서). tiles = 지형 타일(배치·합성·프리셋, 2단계) · battleItem = 전투 소모품 칸(2단계, C.518 — 타일 안내 다음) · gear = 장비(무기·방어구·신발) + 장비 상점(3단계)
  *  · instinct = 본능 수련(수련장 드롭다운) · rankBattle = 번호 쟁탈전(월드맵, 4단계) · accessory = 장신구 3칸(해방 클리어 = 아란칼화/만해 구상화) · pet = 펫 · sortie = 출정품 칸(첫 환생) */
-export const FEATURE_IDS = ['tiles', 'battleItem', 'gear', 'instinct', 'rankBattle', 'weapon', 'accessory', 'pet', 'sortie'] as const; // weapon = 가방 무기 탭·무기 효과 (GDD 9-1 v6.298, C.595)
+export const FEATURE_IDS = ['tiles', 'battleItem', 'gear', 'instinct', 'rankBattle', 'weapon', 'accessory', 'smith', 'pet', 'sortie'] as const; // smith = 시장 대장장이(전설 제작·소모품 제작, 해방 클리어 — GDD 9-2 v6.390, C.663) // weapon = 가방 무기 탭·무기 효과 (GDD 9-1 v6.298, C.595)
 export type FeatureId = (typeof FEATURE_IDS)[number];
 
 /** 열린 기능 → 열린 시각(ms). 옛 세이브에서 이미 쓰던 것은 0 (언제 열렸는지 모름) */
@@ -71,6 +71,7 @@ export interface UnlockNames {
   rankBattleName?: string;
   training?: { title: string };
   gearScreen?: { title?: string; battleSlot?: string };
+  market?: { props?: { smith?: string } };
 }
 
 /** 기능 이름: 종족 설정에 있으면 그것, 없으면 공통 이름 */
@@ -82,6 +83,7 @@ export function featureName(f: UnlockNames, id: FeatureId): string {
     case 'instinct': return f.training?.title ?? '수련';
     case 'rankBattle': return f.rankBattleName ?? '등급전';
     case 'accessory': return '장신구 칸';
+    case 'smith': return f.market?.props?.smith ?? '대장장이';
     case 'pet': return '펫';
     case 'sortie': return '출정품';
     case 'weapon': return '무기';
@@ -109,5 +111,5 @@ export function unlockHintText(f: UnlockNames, id: FeatureId): string {
 
 /** 해금 안내 카드 id (engine/tutorial GUIDE_IDS). 타일은 옛 타일 안내(tile-intro)를 그대로 쓴다 */
 export const UNLOCK_GUIDES = {
-  tiles: 'tile-intro', gear: 'unlock-gear', battleItem: 'unlock-battle-item', instinct: 'unlock-instinct', rankBattle: 'unlock-rank', accessory: 'unlock-accessory', pet: 'unlock-pet', sortie: 'unlock-sortie', weapon: 'unlock-weapon',
+  tiles: 'tile-intro', gear: 'unlock-gear', battleItem: 'unlock-battle-item', instinct: 'unlock-instinct', rankBattle: 'unlock-rank', accessory: 'unlock-accessory', smith: 'unlock-smith', pet: 'unlock-pet', sortie: 'unlock-sortie', weapon: 'unlock-weapon',
 } as const satisfies Record<FeatureId, string>;

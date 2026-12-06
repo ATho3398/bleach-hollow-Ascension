@@ -78,10 +78,12 @@ import { BATTLE_ITEM_IDS, CONSUMABLE_IDS } from './inventory';
 import { MATERIAL_IDS } from './data/materials';
 import { EV_ITEM_IDS, rollEvBook } from './engine/evItems';
 import { rollTileDraw, storeConsumable } from './shop';
+import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 115; // C.661 (GDD 9-1 v6.388 각인석 6종 — 공격속도·블록속도·힘·지능·속성·장착 블록, 사용자 2026-12-05): 필드 모양 그대로, 값 규칙 — 각인석 id = 'eg:<새 효과>:<등급>'. 114 → 115 변환 SAVE_MIGRATIONS[114](migrateEngraveEffects — 옛 각인석 → 같은 등급 새 각인석 무작위)
+export const SAVE_FORMAT_VERSION = 116; // C.663 (GDD 9-2 v6.390 대장장이, 사용자 2026-12-05 "대장장이는 해방하면 열리게 해."): 런 로그 smith(제작·다시 굴리기·전설 강화 재료·소모품 제작·재료 드롭)·원정 중간 저장 matFinds·해금 shared.unlocks.smith·장비 기록 source 'craft' — 모두 선택 필드. 115 → 116 변환 SAVE_MIGRATIONS[115](구조 보정 없음 — 해방 클리어한 슬롯은 불러올 때 checkUnlocks 가 대장장이를 연다)
+// 이전: SAVE_FORMAT_VERSION = 115; // C.661 (GDD 9-1 v6.388 각인석 6종 — 공격속도·블록속도·힘·지능·속성·장착 블록, 사용자 2026-12-05): 필드 모양 그대로, 값 규칙 — 각인석 id = 'eg:<새 효과>:<등급>'. 114 → 115 변환 SAVE_MIGRATIONS[114](migrateEngraveEffects — 옛 각인석 → 같은 등급 새 각인석 무작위)
 // 이전: SAVE_FORMAT_VERSION = 114; // C.661 (GDD 9-4 v6.388 펫 고유 특성 정정, 사용자 2026-12-05 "까마귀펫 말고 까마귀. 지옥나비도 있지 않음?"): 옛 pet-gold(호로 = 까마귀 · 사신 = 지옥나비 그림)를 까마귀(pet-gold)·지옥나비(pet-butterfly) 두 펫으로 나눔 — 사신 트랙만 있는 슬롯은 pet-gold → pet-butterfly(강화·칸·데리고 감·스킨 그대로), 두 종족 트랙이 다 있으면 까마귀는 그대로 + 지옥나비를 같은 친밀도로 하나 더. 숨긴 그림자 박쥐(pet-seek)를 데리고 있으면 빈 칸. 사신 트랙 원정 중간 저장의 펫 칸도 같이. 113 → 114 변환 SAVE_MIGRATIONS[113]
 // 이전: SAVE_FORMAT_VERSION = 113; // C.657 (GDD 9-1 v6.384 장비 개편 1차, 사용자 2026-12-05 "신발도 없애 그냥 … 강화는 전설등급만"): 장비 칸 shoes 삭제 · 장비 기록 special 삭제·opt(방어구 5종/장신구 옵션)·extra(전설 랜덤 옵션) 추가. 112 → 113 변환 SAVE_MIGRATIONS[112](migrateGearRework — 신발 = 판매가 골드, 노말~영웅 강화 골드 환급·단계 0·줄 다시 굴림, 전설 유지·강화 유지·줄 다시 굴림, 옛 전설 신발 → 회피형 전설 방어구, 비염각의 장화 = 판매가 골드)
 // 이전: SAVE_FORMAT_VERSION = 112; // C.650 (GDD 9-4 v6.377 펫 개편, 사용자 2026-12-05): 슬롯 공유 shared.pets — 펫마다 강화 owned.up(공격력·공격 속도·고유 수치·고유 속도)·공통 특성 칸 owned.slots(3) · 가진 공통 특성 traits·traitSeq · 펫 스킨 skin · 원정 펫 칸 up·traits·skin(선택) · 런 로그 pets 새 kind(upgrade·traitGet·traitEnhance·traitEquip·traitUnequip·skin)·전투 pet·itemUses(선택). 111 → 112 변환 SAVE_MIGRATIONS[111](친밀도·데리고 감 그대로, 강화 0·빈 칸·특성 없음·스킨 없음)
@@ -1574,6 +1576,7 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
   settleGear(save, exp, nowMs);
   settleEngraves(save, exp, nowMs);
   settleSortieFinds(save, exp);
+  settleMatFinds(save, exp.matFinds ?? [], exp.runId, nowMs); // 장비 재료 (C.663)
   settleWanderer(save, nowMs);
   const end = applyExpeditionEnd(save.nest, exp, nowMs);
   // 돌봄 상태 (GDD 102장·9장): 패배 = 쓰러짐, 귀환으로 풀린 쇠약·피곤
@@ -3047,6 +3050,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   113: (save) => migrateSplitCrowButterfly(save),
   // 114 → 115 (C.661, GDD 9-1 v6.388 각인석 6종): 가진·박힌·원정 중 얻은 옛 각인석 → 같은 등급 새 각인석 무작위(효과만 다시 굴림)
   114: (save) => { const rng = createRng(0xe9a7e115); migrateEngraveEffects(save, () => nextFloat(rng)); }, // 고정 시드 — 같은 세이브는 같은 결과
+  // 115 → 116 (C.663, GDD 9-2 v6.390 대장장이): 새 칸은 모두 선택 필드 — 구조 보정 없음
+  115: () => {},
 };
 
 /** 형식 112 → 113 (C.657, GDD 9-1 v6.384 장비 개편 1차 — 기획 초안 gear-plan-1205 '옛 세이브' 추천안, 마스터AV 지시):

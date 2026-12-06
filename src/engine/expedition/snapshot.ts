@@ -167,6 +167,7 @@ function validShape(e: unknown): e is ExpeditionState {
   // 우라하라 마주침 (GDD 5-5, C.549): 없으면 안 마주침
   if (e.wandererMeets !== undefined && !(Array.isArray(e.wandererMeets) && e.wandererMeets.every((m) => isObj(m) && isInt(m.lap, 1) && isInt(m.cell, 1) && (m.cell as number) < L && isNum(m.at)))) return false;
   if (e.sortieFinds !== undefined && !(Array.isArray(e.sortieFinds) && e.sortieFinds.every((f) => isObj(f) && typeof f.id === 'string' && isInt(f.lap, 1)))) return false;
+  if (e.matFinds !== undefined && !(Array.isArray(e.matFinds) && e.matFinds.every((f) => isObj(f) && isObj(f.mats) && isInt(f.lap, 1)))) return false; // 장비 재료 (C.663, 형식 114)
   if (!Array.isArray(e.wildCells) || !e.wildCells.every((c) => isInt(c, 1) && (c as number) < L)) return false;
   if (!Array.isArray(e.battlesByLap) || e.battlesByLap.length < (e.lap as number) || !e.battlesByLap.every((n) => isInt(n))) return false;
   if (!Array.isArray(e.acquired) || !e.acquired.every((a) => isObj(a) && knows(getTile, a.tileId) && isInt(a.lap, 1))) return false;

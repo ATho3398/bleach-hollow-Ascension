@@ -10,7 +10,7 @@ describe('150장 1 상점 4개', () => {
   it('소모품 = 음식·약·소모품·타일·기타 / 장비 / 스킨 / 특성', () => {
     expect([...SHOP_KINDS]).toEqual(['consumable', 'gear', 'skin', 'trait']);
     expect(SHOP_KIND_TABS.consumable).toEqual(['food', 'medicine', 'consumable', 'tile']); // C.662: '기타' 탭 삭제(우라하라 전용·가챠 상점)
-    expect(SHOP_KIND_TABS.gear).toEqual(['equipment']);
+    expect(SHOP_KIND_TABS.gear).toEqual(['equipment', 'accessory']); // C.663 장비·장신구 두 탭
     expect(SHOP_KIND_TABS.skin).toEqual(['skin']);
     expect(SHOP_KIND_TABS.trait).toEqual(['gacha']); // C.662: 가챠 상점 (옛 특성 상점 자리)
     // 펫·기타를 뺀 아이템 분류는 모두 어느 한 상점에 있다 (펫은 상점 판매 없음, 기타 = 우라하라 전용 C.662)
@@ -46,10 +46,10 @@ describe('150장 2 들어가는 곳', () => {
 });
 
 describe('153장 2 장터 대장장이', () => {
-  it('자리 + 이름만, 누르면 안내 한 줄(기능 없음)', () => {
+  it('자리 + 이름, 누르면 대장장이 화면 (C.663 — 옛 "아직 문을 열지 않았다" 대체, 해방 클리어 전엔 자물쇠)', () => {
     expect(MARKET_SPOTS as readonly string[]).toContain('smith');
     for (const f of FACTIONS) expect(marketOf(f).props.smith).toBe('대장장이');
-    expect(readFileSync('src/ui/app.ts', 'utf8')).toContain('아직 문을 열지 않았다');
+    expect(readFileSync('src/ui/app.ts', 'utf8')).toContain("onSmith: () => open('smith', () => smithView(dev, faction, s, { persist })),");
   });
 });
 

@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 225; // C.662 (GDD 5절 v6.389 상점 개편 1차, 사용자 2026-12-05): provisional.gacha.traitDrawPrice 850 신설(가챠 상점 특성 뽑기) · wanderer.items 에 w-ev-reset-1 50·w-ev-reset-10 400·w-ticket-daily 100·w-ticket-boss 300·w-ticket-raid 500 신설(옛 소모품 상점 기타 탭 값 그대로 — 소모품 상점 판매 삭제). 전투 수치 그대로
+export const BALANCE_VERSION = 226; // C.663 (GDD 9-2·5-3·10-2 v6.390 대장장이, 사용자 2026-12-05 "대장장이는 해방하면 열리게 해." — provisional): smith 신설(craft 재료 5·골드 1000 · reroll 재료 2·골드 300 · enhanceMats 1·1·2·2·3·3·4·4·5·5 · items 초기화권 2종 · matDrop 강적 10%·보스 30% 재료 1~2개), gear.maxPlus 5 → 10, unlocks.smith 해방 클리어, specialDungeon gearMat.materials 2·3·5·7 → 4·6·9·12
+// 이전: BALANCE_VERSION = 225; // C.663 (GDD 5절 v6.390 상점 개편 1차, 사용자 2026-12-05): provisional.gacha.traitDrawPrice 850 신설(가챠 상점 특성 뽑기) · wanderer.items 에 w-ev-reset-1 50·w-ev-reset-10 400·w-ticket-daily 100·w-ticket-boss 300·w-ticket-raid 500 신설(옛 소모품 상점 기타 탭 값 그대로 — 소모품 상점 판매 삭제). 전투 수치 그대로
 // 이전: export const BALANCE_VERSION = 224; // C.661 (GDD 9-1 v6.388 각인석 6종, 사용자 2026-12-05 "무기 각인도 만들자. 일단 공속, 블속, 깡 힘, 깡 지능, 깡 속성, 내 블록 확률 증가 만들어." — provisional): weapon.engrave 표 교체(family·elite·critDamage·shield → aspd·bspd·atk·int·element·blockShare)
 // 이전: BALANCE_VERSION = 223; // C.661 (GDD 9-4 v6.388 펫 고유 특성 정정, 사용자 2026-12-05 최종 — provisional): pets.unique 9종 다시(영혼 펫 모든 속성·솔리타 힘·챠피 지능·쿠카푸로 공속 = 14초마다 5초 · 요루이치 8초마다 블록 1개 · 까마귀 10초마다 방어막 · 미역대사 10초마다 따라 쓰기 +1(최대 5, ×30%) · 지옥나비 10초마다 체력 4% · 콘 모험 보상 +10%) · speed both/period · noValue · 옛 받는 피해·블록 속도·방어정신·힘지능·리스크·골드 효과 삭제
 // 이전: BALANCE_VERSION = 222; // C.657 (GDD 9-1·9-2 v6.384 장비 개편 1차, 사용자 2026-12-05): provisional.gear lineFrac·kinds·critLine·special·activeShieldSeconds 삭제 → armorLines(방어구 5종 × 노말·레어·영웅)·accLines(장신구 옵션 1줄)·legendBase·legendRandom·dodgeCap 0.1 신설(장착 블록 몫은 C.653 의 equippedBlockShareBonus·basicShareFloor 를 같이 씀), enhanceCost 전설만(oldEnhanceCost = 옛 환급용), dropGrades 전설 칸 → 영웅, refLoadout 새 구성, specialDungeon gear kinds ['armor'], wanderer w-gear-legend 삭제
@@ -664,7 +665,7 @@ export const BALANCE = {
         gold: { goldPerStar: 150 },
         gear: { kinds: ['armor'] as readonly 'armor'[], grades: 'elite' }, // C.657 (GDD 9-1 v6.384 신발 삭제) — 옛 ['armor', 'shoes'] · C.583 무기는 아이템이 아님
         accessory: { grades: 'elite' },
-        gearMat: { count: [2, 3, 5, 7] as readonly number[], materials: [2, 3, 5, 7] as readonly number[] }, // C.583 (GDD 9-1 v6.269): count = 제련석 n개 · C.589 (GDD 6-16 v6.289 사용자 "제련석이랑 다른 장비 재화주면 되지"): materials = 재료 22종 중 무작위 n개(C.564 옛 개수 그대로, provisional)
+        gearMat: { count: [2, 3, 5, 7] as readonly number[], materials: [4, 6, 9, 12] as readonly number[] }, // C.663: materials 2·3·5·7 → 4·6·9·12 (대장장이 재료 — 기획 초안 7장 제안, provisional) // C.583 (GDD 9-1 v6.269): count = 제련석 n개 · C.589 (GDD 6-16 v6.289 사용자 "제련석이랑 다른 장비 재화주면 되지"): materials = 재료 22종 중 무작위 n개(C.564 옛 개수 그대로, provisional)
       },
       /** 토벌전 (C.566, GDD 6-16 v6.246 — provisional): 보상 = 보스전 보상 × rewardMult + 장비 1개(등급표 = gear.dropGrades[gearGrades], ★ = 고른 ★) */
       raid: { rewardMult: 1.5, gearGrades: 'boss' },
@@ -1357,9 +1358,9 @@ export const BALANCE = {
      *  tiles = 지형 타일(2단계 — 옛 '첫 진화' 그대로) · gear = 장비(방어구 — 신발 삭제 C.657)·장비 상점 · battleItem = 전투 소모품 칸(2단계 — C.518 사용자 2026-11-22 "전투소모품은 2단겨 ㄱㄱ", 옛 3단계)
      *  · instinct = 본능 수련·rankBattle = 번호 쟁탈전(4단계 — 이번 생에 할 수 있나는 liberation.minTierIndex·rank.unlockTierIndex 가 따로 본다, 같은 값으로 맞춘다) · accessory = 장신구 3칸(해방 클리어) · pet = 펫·sortie = 출정품 칸(첫 환생) */
     unlocks: {
-      tiles: { tierIndex: 1 }, gear: { tierIndex: 2 }, battleItem: { tierIndex: 1 }, instinct: { tierIndex: 3 }, rankBattle: { tierIndex: 3 }, accessory: { ascended: true }, pet: { rebirths: 1 }, sortie: { rebirths: 1 },
+      tiles: { tierIndex: 1 }, gear: { tierIndex: 2 }, battleItem: { tierIndex: 1 }, instinct: { tierIndex: 3 }, rankBattle: { tierIndex: 3 }, accessory: { ascended: true }, smith: { ascended: true }, pet: { rebirths: 1 }, sortie: { rebirths: 1 },
       weapon: { tierIndex: 3 }, // C.595 (GDD 9-1 v6.298 사용자 2026-12-01 "무기는 바스트로데부터 열고"): 가방 무기 탭·무기 효과 = 4단계부터
-    } as Record<'tiles' | 'gear' | 'battleItem' | 'instinct' | 'rankBattle' | 'accessory' | 'pet' | 'sortie' | 'weapon', { tierIndex: number } | { ascended: true } | { rebirths: number }>,
+    } as Record<'tiles' | 'gear' | 'battleItem' | 'instinct' | 'rankBattle' | 'accessory' | 'smith' | 'pet' | 'sortie' | 'weapon', { tierIndex: number } | { ascended: true } | { rebirths: number }>,
     /** 새 세이브 가방 시작 소모품 (GDD 134장 1, C.211): 빈사 구급상자 3개. 튜토리얼 회복 안내 구급상자는 따로 1개(recoverTutorial) — 안내가 끝나면 이 수만큼 남는다. 진행 중 세이브엔 소급 안 함 */
     // C.223 (GDD 145장 3): + 체력 회복 물건 반창고 3·붕대 2·회복약 1 (원정·전투 중에 쓴다)
     // C.406 (GDD 241-C 5): 상태이상 치료제 각 3개 — 구급상자 3(그대로) + 링거 3 · 에너지 드링크 3
@@ -1901,8 +1902,8 @@ export const BALANCE = {
       legendRandom: { stat: 0.06, dodge: 0.02, taken: 0.03 },
       /** 장비 회피 합 상한 (+10%p — 초월자 기본 회피 10% 보다 크지 않게) */
       dodgeCap: 0.1,
-      /** 강화 = 전설만 (GDD 9-1 v6.384 "강화는 전설등급만") — 지금은 골드(재료 강화는 2차 대장장이 때). 단계마다 모든 옵션 × (1 + plusStep × 단계) */
-      maxPlus: 5,
+      /** 강화 = 전설만 (GDD 9-1 "강화는 전설등급만") — 가방 상세 창, +1~+maxPlus(C.663 +10), 비용 = 골드 enhanceCost × 다음 단계 + 그 장비 재료 종류마다 smith.enhanceMats[다음 단계 − 1]개. 단계마다 모든 옵션 × (1 + plusStep × 단계) */
+      maxPlus: 10,
       plusStep: 0.1,
       enhanceCost: { legendary: 240 } as Record<string, number>,
       /** 옛 세이브 노말~영웅 강화 환급 (형식 112 → 113): 쓴 골드 = 이 값 × (1 + … + 단계) — 옛 enhanceCost 그대로 */
@@ -1919,6 +1920,23 @@ export const BALANCE = {
       cap: 40,
       /** balance:check '그 단계 평균 장비' 참고 줄 (C.657): 레어 양방 방어구 + 일반 장신구 정신력·치명·방어 (강화 없음 — 장신구는 드롭·상점에서 일반만) */
       refLoadout: { grade: 'rare', accGrade: 'normal', armor: 'both', acc: ['spr', 'crit', 'def'] as readonly string[] },
+    },
+    /** 대장장이 (C.663, GDD 9-2 v6.390 — 사용자 2026-12-05 "대장장이는 그냥 장비 제작만 하는거로 하자" · "대장장이는 해방하면 열리게 해." · "각종 초기화권은 대장장이 제작에 소모품 제작 추가해서 거기서 제작도 가능하게"
+     *  — 수치 전부 provisional, 기획 초안 gear-plan-1205 4장): 해금 = unlocks.smith(해방 클리어).
+     *  craft = 전설 제작: 그 장비 재료(legends materials) 종류마다 matEach 개 + 골드 gold, ★ = 지금 단계 권장(상점과 같음), 기본 옵션 + 랜덤 1줄(특화 옵션 미구현).
+     *  reroll = 가진 전설의 랜덤 옵션 다시 굴리기: 그 장비 재료 종류마다 matEach 개 + 골드 (강화 단계 그대로).
+     *  enhanceMats = 전설 강화 +n 에 드는 그 장비 재료 종류마다 개수(+1~+10: 1·1·2·2·3·3·4·4·5·5 — 초안 추천안), 골드는 gear.enhanceCost.legendary × n.
+     *  items = 소모품 제작(초기화권): 재료 + 골드 → 그 품목 1개. 값 근거 = 상점가(evItems.resets 50·400)의 대략 절반 골드 + 가공 재료 몇 개.
+     *  matDrop = 이긴 강적·보스 전투에서 재료 22종 중 무작위 count[0]~count[1] 개 (원정 끝 정산, 지고 와도 받음) — 재료 던전만으로는 전설 하나에 37판 넘게 걸려서(초안 4-2) */
+    smith: {
+      craft: { matEach: 5, gold: 1000 },
+      reroll: { matEach: 2, gold: 300 },
+      enhanceMats: [1, 1, 2, 2, 3, 3, 4, 4, 5, 5] as readonly number[],
+      items: {
+        'ev-reset-1': { mats: { 'mat-dye': 1, 'mat-abrasive': 1 } as Record<string, number>, gold: 25 },
+        'ev-reset-10': { mats: { 'mat-dye': 4, 'mat-abrasive': 4, 'mat-gem-shiny': 2 } as Record<string, number>, gold: 200 },
+      } as Record<string, { mats: Record<string, number>; gold: number }>,
+      matDrop: { chance: { normal: 0, elite: 0.1, boss: 0.3 } as Record<'normal' | 'elite' | 'boss', number>, count: [1, 2] as readonly [number, number] },
     },
     /** 고유 무기 (C.583, GDD 9-1 v6.269 사용자 2026-11-30 "무기는 각 고유 무기 들고있는거고 … 붕옥처럼 무기만 따로 강화" — 수치 전부 provisional):
      *  무기 칸 = 아이템이 아니라 그 트랙 캐릭터의 고유 무기. 강화 단계 0~maxLevel(실패 없음), 비용 = 골드 goldPer × 다음 단계 + 제련석 stonesPer × 다음 단계.

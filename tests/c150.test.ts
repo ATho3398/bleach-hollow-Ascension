@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { getFaction } from '../src/data/factions';
 import { elementName, statName } from '../src/data/elements';
-import { GEAR_KINDS, GEAR_SLOTS, GEAR_SLOT_KIND } from '../src/data/gear';
+import { GEAR_KINDS, GEAR_SLOTS, GEAR_SLOT_KIND, getGearLegend } from '../src/data/gear';
 import { getGoldItem, getWandererItem } from '../src/data/shop';
 import { buildCombatParams } from '../src/engine/absorb';
 import { applyEvolutionToParams } from '../src/engine/evolution';
@@ -95,7 +95,7 @@ describe('91장 장비 데이터 (C.657 GDD 9-1 v6.384 장비 개편 1차)', () 
 });
 
 describe('91장 강화·장착·판매 (보관함)', () => {
-  it('강화 = 전설만 +1~+5 실패 없음, 단계마다 모든 옵션 +10%p · 노말~영웅은 강화 없음 (C.657)', () => {
+  it('강화 = 전설만 +1~+10(C.663 재료 + 골드) 실패 없음, 단계마다 모든 옵션 +10%p · 노말~영웅은 강화 없음 (C.657)', () => {
     const s = newSaveData('hollow', 0);
     const rare = grantGear(s.shared.gear, shoes(), 1)!;
     expect(enhanceCost(rare)).toBeNull();
@@ -103,14 +103,17 @@ describe('91장 강화·장착·판매 (보관함)', () => {
     const it = grantGear(s.shared.gear, { kind: 'accessory', grade: 'legendary', star: 1, stats: { atk: 10 }, extra: { crit: 0.02 }, legend: 'lg-substitute-badge' }, 1)!;
     expect(enhanceCost(it)).toBe(GX.enhanceCost.legendary!);
     s.shared.tradeCoins = 0;
-    expect(enhanceGearItem(s, it.uid)).toEqual({ ok: false, reason: `골드가 ${GX.enhanceCost.legendary} 모자라다` });
+    expect(enhanceGearItem(s, it.uid)).toMatchObject({ ok: false }); // C.663: 그 장비 재료 + 골드
     s.shared.tradeCoins = 100_000;
+    for (const m of getGearLegend('lg-substitute-badge')!.materials) s.shared.items[m] = 100;
     for (let i = 1; i <= GX.maxPlus; i++) expect(enhanceGearItem(s, it.uid, 5)).toMatchObject({ ok: true, plus: i, gold: GX.enhanceCost.legendary! * i });
     expect(enhanceGearItem(s, it.uid)).toMatchObject({ ok: false });
-    expect(gearStatsOf(it)).toEqual({ atk: 15, crit: 0.03 });
+    expect(gearStatsOf(it)).toEqual({ atk: 20, crit: 0.04 }); // +10
     expect(gearStatsOf(it, 2)).toEqual({ atk: 12, crit: 0.024 });
     expect([0, 1, 3, 5].map((p) => gearStatsOf({ stats: { int: 3 }, plus: p }).int)).toEqual([3, 4, 6, 8]); // 작은 값은 단계마다 최소 +1
-    expect(s.runLog.gear.filter((r) => r.kind === 'enhance').map((r) => r.plus)).toEqual([1, 2, 3, 4, 5]);
+    expect(s.runLog.gear.filter((r) => r.kind === 'enhance').map((r) => r.plus)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(s.runLog.smith!.filter((r) => r.kind === 'enhance')).toHaveLength(10); // 재료 기록 (C.663)
+    expect(s.shared.items['mat-dye']).toBe(100 - [1, 1, 2, 2, 3, 3, 4, 4, 5, 5].reduce((a, b) => a + b, 0));
   });
 
   it('장착: 장신구는 빈 칸부터 세 칸, 넷째는 첫 칸 교체 · 다른 종류 칸은 거절 · 원정 중 잠금 · 해제 · 낀 장비는 못 판다', () => {

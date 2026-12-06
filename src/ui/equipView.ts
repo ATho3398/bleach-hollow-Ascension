@@ -11,7 +11,9 @@ import { roomOf, type FactionConfig } from '../engine/faction';
 import { combatEvolutionOf, currentStats, formDisplayName } from '../engine/evolution';
 import { weaponCarryOf } from '../weapon';
 import { statConvertNote } from '../home';
-import { carryOfItems, enhanceCost, equippedSlotOf, findGear, gearLinesOf, gearScore, gearStatsOf, isIntStat, maxPlusOf, sellGold, type GearItem, type GearStat } from '../engine/gear';
+import { getMaterial } from '../data/materials';
+import { costBlock } from '../smith';
+import { carryOfItems, enhanceCost, enhanceMaterials, equippedSlotOf, findGear, gearLinesOf, gearScore, gearStatsOf, isIntStat, maxPlusOf, sellGold, type GearItem, type GearStat } from '../engine/gear';
 import { artSkinOf, noEvolutionLabel, petSlotsOf, statBonusOf, type SaveData, artTierIndexOf } from '../game';
 import { evoExtraPetPower } from '../data/evolution/uniques';
 import {
@@ -117,6 +119,8 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
   const cost = enhanceCost(it);
   const GX = BALANCE.provisional.gear;
   const canPlus = maxPlusOf(it.grade) > 0; // 강화 = 전설만 (GDD 9-1 v6.384)
+  const plusMats = enhanceMaterials(it); // 전설 강화 재료 (C.663 — 그 장비 재료 + 골드)
+  const plusBlock = cost === null ? '더 강화할 수 없다' : costBlock(save, plusMats ?? {}, cost);
   const lines = [
     `${gearGradeName(it)} · ★${it.star}${canPlus ? ` · 강화 +${it.plus}/${GX.maxPlus}` : ''}${slot ? ` · ${gearSlotName(slot, faction)}에 착용 중` : ''}`,
     ...((gearStatsOf(it).aspd ?? 0) > 0 && statConvertNote(save) ? [statConvertNote(save)!] : []), // 능력치 환산 (C.655)
@@ -128,7 +132,7 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
           ...(it.extra ? [`랜덤 옵션: ${gearLinesText(gearLinesOf(it.extra, it.plus), faction)}`] : []),
         ]
       : [`능력치: ${gearStatText(it, faction)}`]),
-    ...(!canPlus ? [] : cost === null ? ['최대 강화'] : [`강화 +${it.plus + 1}: ${gearStatText(it, faction, it.plus + 1)} (실패 없음, 모든 옵션 +${Math.round(GX.plusStep * 100)}%p)`]),
+    ...(!canPlus ? [] : cost === null ? ['최대 강화'] : [`강화 +${it.plus + 1}: ${gearStatText(it, faction, it.plus + 1)} (실패 없음, 모든 옵션 +${Math.round(GX.plusStep * 100)}%p)`, ...(plusMats ? [`강화 재료: ${Object.entries(plusMats).map(([m, n]) => `${getMaterial(m)?.name ?? m} ${save.shared.items[m] ?? 0}/${n}`).join(' · ')} · 골드 ${cost}`] : [])]),
   ];
   if (!slot) {
     for (const s of slotsForKind(it.kind)) {
@@ -156,8 +160,8 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
     }
   }
   if (canPlus) actions.push({
-    key: 'enhance', label: () => (cost === null ? '최대 강화' : `강화 +${it.plus + 1} · 골드 ${cost}`), variant: 'primary', disabled: cost === null || save.shared.tradeCoins < cost,
-    note: cost === null ? '더 강화할 수 없다' : save.shared.tradeCoins < cost ? `골드 ${cost - save.shared.tradeCoins} 모자람` : undefined,
+    key: 'enhance', label: () => (cost === null ? '최대 강화' : `강화 +${it.plus + 1} · 골드 ${cost}`), variant: 'primary', disabled: plusBlock !== null,
+    note: plusBlock ?? undefined,
     onClick: () => {
       const r = enhanceGearItem(save, uid);
       close();

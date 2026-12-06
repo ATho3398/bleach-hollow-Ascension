@@ -93,7 +93,7 @@ export function guideVars(f: FactionConfig): Record<string, string> {
     // C.518: 전투 소모품 칸이 열리는 단계 이름 = 해금 표(BALANCE.provisional.unlocks.battleItem) 그대로 — 단계 숫자를 문구에 박지 않는다
     battleItemTier: unlockTierName(f, 'battleItem'),
     // 우라하라 첫 마주침 안내 (GDD 5-5 v6.333, C.618): 이름·시장 이름 = 종족 설정(시장 기본값), 머무는 분 = provisional.wanderer.stayMinutes
-    wanderer: marketOf(f).props.wanderer, marketName: marketOf(f).name, wandererMinutes: String(BALANCE.provisional.wanderer.stayMinutes),
+    wanderer: marketOf(f).props.wanderer, smith: marketOf(f).props.smith, marketName: marketOf(f).name, wandererMinutes: String(BALANCE.provisional.wanderer.stayMinutes), // smith = 대장장이 해금 안내 (C.663)
     tier2: f.tierNames[1] ?? '', battleSlotName: f.gearScreen?.battleSlot ?? '전투 소모품', synthCost: String(BALANCE.provisional.tileVariants.synthCost), gearTitle: f.gearScreen?.title ?? '장비',
   };
 }

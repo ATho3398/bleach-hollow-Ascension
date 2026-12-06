@@ -2,6 +2,7 @@
 // 상태는 평범한 객체(rng 포함)라 structuredClone 으로 복제할 수 있고, 같은 시드 = 같은 원정.
 
 import { getFaction } from '../../data/factions';
+import { MATERIAL_IDS } from '../../data/materials';
 import { BALANCE } from '../../config/balance';
 import { scaleEnemy } from '../../data/enemies';
 import { applyDifficultyToParams, clampExpeditionDifficulty, clampStreak, difficultyEnemyScale, difficultyGoldMultiplier, difficultyRewardMultiplier, recommendedDifficulty, scaleEv, streakEnemyFactor } from '../difficulty';
@@ -67,6 +68,22 @@ function rollSortieDrop(exp: ExpeditionState, from: 'normal' | 'elite' | 'boss')
   (exp.sortieFinds ??= []).push({ id, lap: exp.lap, from });
 }
 const SORTIE_SEED_SALT = 0x5047a11e;
+/** 장비 재료 드롭 굴림 (C.663, 대장장이 재료 — provisional smith.matDrop): gearDrops 일 때만. 이긴 강적·보스 전투마다 확률 → 재료 22종 중 무작위 count 개. 따로 만든 난수 */
+export function rollMatDrop(exp: ExpeditionState, from: 'normal' | 'elite' | 'boss'): void {
+  const D = BALANCE.provisional.smith.matDrop;
+  if (!exp.gearDrops || exp.tutorial || MATERIAL_IDS.length === 0 || (D.chance[from] ?? 0) <= 0) return;
+  const rng = createRng((exp.seed ^ MAT_SEED_SALT ^ Math.imul(exp.battles.length, 2654435761)) >>> 0);
+  if (nextFloat(rng) >= D.chance[from]) return;
+  const [lo, hi] = D.count;
+  const n = lo + Math.min(hi - lo, Math.floor(nextFloat(rng) * (hi - lo + 1)));
+  const mats: Record<string, number> = {};
+  for (let i = 0; i < n; i++) {
+    const id = MATERIAL_IDS[Math.min(MATERIAL_IDS.length - 1, Math.floor(nextFloat(rng) * MATERIAL_IDS.length))]!;
+    mats[id] = (mats[id] ?? 0) + 1;
+  }
+  (exp.matFinds ??= []).push({ mats, lap: exp.lap, from });
+}
+const MAT_SEED_SALT = 0x1d8e4e27;
 
 /** 장비 드롭 굴림 (GDD 91장 2번): 이긴 전투마다 (시드 ^ 이 값 ^ 전투 번호) — 원정 난수를 건드리지 않는다. gearDrops 가 아니면 굴리지 않는다 */
 const GEAR_SEED_SALT = 0x2f6b9d43;
@@ -392,6 +409,8 @@ export interface ExpeditionState extends RiskState {
   sortie?: string[];
   /** 이 원정에서 나온 출정품 (GDD 241-D 5): 귀환 때 game.ts 가 가방에 (가득이면 버림) */
   sortieFinds?: { id: string; lap: number; from: 'normal' | 'elite' | 'boss' }[];
+  /** 이 원정에서 나온 장비 재료 (C.663, 형식 114): 귀환 때 game.ts 가 가방에(지고 와도 받음) */
+  matFinds?: { mats: Record<string, number>; lap: number; from: 'normal' | 'elite' | 'boss' }[];
   /** 전투 들어가기 직전 소모품 (GDD 222장 6, 세이브 형식 69): 전투 중간 상태는 저장하지 않으므로, 전투 도중 다시 켜면 이 값으로 소모품 칸·보관 개수를 되돌리고
    *  그 전투를 처음부터(같은 시드 · 들어갈 때 체력 · 새 블록 바) 다시 한다. seed = 그 전투(pending.seed). 전투가 끝나거나 원정이 끝나면 지운다. 옛 중간 저장에는 없다 */
   battleEntry?: BattleEntry;
@@ -1461,6 +1480,7 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
   rollGearDrop(exp, pending.boss ? 'boss' : pending.enemy.class === 'elite' ? 'elite' : 'normal');
   rollEngraveDrop(exp, pending.boss ? 'boss' : pending.enemy.class === 'elite' ? 'elite' : 'normal');
   rollSortieDrop(exp, pending.boss ? 'boss' : pending.enemy.class === 'elite' ? 'elite' : 'normal');
+  rollMatDrop(exp, pending.boss ? 'boss' : pending.enemy.class === 'elite' ? 'elite' : 'normal'); // 장비 재료 (C.663)
   // 수련권 드롭 (GDD 216장 1): 강적 20%·보스 50%. 이 전투 번호(= 방금 넣은 기록 자리)로 굴려 화면이 미리 알 수 있다(ticketDropOf)
   if (ticketDropOf(exp, exp.battles.length - 1, pending)) (exp.ticketFinds ??= []).push({ lap: exp.lap, from: pending.boss ? 'boss' : 'elite', enemyId: pending.boss ?? pending.enemy.id });
   // 승리 보상: 바퀴 첫 승리 1장, 강적(소굴·조합)이면 추가 1장. 바퀴 합계는 tilesPerLap.max 까지 — 임시 타일 (GDD 121장 4 ②)

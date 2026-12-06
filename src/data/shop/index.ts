@@ -33,13 +33,13 @@ export const MEDICINE_NAME = '약';
 export const BATTLE_ITEMS_NAME = '전투 소모품';
 
 /** 상점 4곳 (GDD 150장 1, C.227): 소모품 상점 = 음식·약·소모품·타일·기타 탭, 장비 상점 = 장비, 스킨 상점 = 스킨(하위 탭 그대로), 특성 상점 = 탈착 특성.
- *  'medicine' = 약 칸(GDD 102-4·145장 4, 보관함에서는 소모품), 'trait' = 특성 상점 칸. 이름은 종족 설정 market.props(자리 이름) */
+ *  'medicine' = 약 칸(GDD 102-4·145장 4, 보관함에서는 소모품), 'trait' = 특성 상점 칸, 'accessory' = 장비 상점 장신구 칸(장신구 해금 = 해방 클리어 전엔 잠긴 카드). 이름은 종족 설정 market.props(자리 이름) */
 export const SHOP_KINDS = ['consumable', 'gear', 'skin', 'trait'] as const;
 export type ShopKind = (typeof SHOP_KINDS)[number];
-export type ShopTabId = ItemCategory | 'medicine' | 'trait' | 'gacha';
+export type ShopTabId = ItemCategory | 'medicine' | 'trait' | 'gacha' | 'accessory';
 export const SHOP_KIND_TABS: Record<ShopKind, readonly ShopTabId[]> = {
   consumable: ['food', 'medicine', 'consumable', 'tile'], // '기타' 탭 삭제 (C.662 — 수련권·초기화권·입장권은 우라하라 전용, 뽑기는 가챠 상점)
-  gear: ['equipment'],
+  gear: ['equipment', 'accessory'], // C.663 (GDD 5-3 v6.390, 사용자 2026-12-05 "장비 상점에 장비랑 장신구 나눠서 팔게 해라"): [장비] = 방어구 · [장신구] = 일반 장신구
   skin: ['skin'],
   trait: ['gacha'], // 가챠 상점 (C.662): 옛 특성 상점 자리 — 뽑기 품목(GACHA_KINDS)만
 };

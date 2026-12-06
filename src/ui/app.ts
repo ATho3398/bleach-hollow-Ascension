@@ -123,6 +123,8 @@ import { gearToastWanted } from '../config/notify';
 import { isGearGrade } from '../data/gear';
 import { FEATURE_IDS, featureName, featureUnlocked, UNLOCK_GUIDES, unlockHintText } from '../engine/unlocks';
 import { applyGearToParams } from '../engine/gear';
+import { smithView } from './smithView';
+import { smithOpen } from '../smith';
 import { loadoutCarry } from '../weapon';
 import { openAutoAbsorbSettings } from './autoAbsorbView';
 import { applyPetsToParams, carriedPet } from '../engine/pet';
@@ -1445,12 +1447,16 @@ export function startApp(host: HTMLElement): void {
   function openMarket(faction: FactionConfig, s: SaveData): void {
     open('market', () => marketView(dev, faction, s, {
       // 장비 상점 = 장비가 열린 뒤 (GDD 241-0: 2단계) — 그 전에는 자물쇠 + 여는 때 알림
-      lockReasons: gearUnlocked(s) ? undefined : { gearShop: unlockHintText(faction, 'gear') },
-      onLocked: (spot) => showToast({ eyebrow: marketOf(faction).props[spot], title: unlockHintText(faction, 'gear'), meta: '' }, 0, 2000),
+      // 대장장이 = 해방 클리어 뒤 (C.663, GDD 10-2) — 그 전에는 자물쇠 + 여는 때 한 줄
+      lockReasons: {
+        ...(gearUnlocked(s) ? {} : { gearShop: unlockHintText(faction, 'gear') }),
+        ...(smithOpen(s) ? {} : { smith: unlockHintText({ ...faction, market: { props: { smith: marketOf(faction).props.smith } } }, 'smith') }),
+      },
+      onLocked: (spot) => showToast({ eyebrow: marketOf(faction).props[spot], title: spot === 'smith' ? unlockHintText({ ...faction, market: { props: { smith: marketOf(faction).props.smith } } }, 'smith') : unlockHintText(faction, 'gear'), meta: '' }, 0, 2000),
       onShop: (kind) => open('shop', () => shopView(dev, faction, s, { persist, kind, onWear: () => dress(s.wear) })),
       onWanderer: () => open('wanderer', () => shopView(dev, faction, s, { persist, mode: 'wanderer' })),
-      // 대장장이 (GDD 153장 2, provisional): 기능은 나중 — 노란 알림 한 줄만
-      onSmith: () => showToast({ eyebrow: marketOf(faction).props.smith, title: fixParticles(`${marketOf(faction).props.smith}은(는) 아직 문을 열지 않았다`) }, 0, 2600),
+      // 대장장이 (C.663, GDD 9-2 v6.390): 전설 제작·소모품 제작
+      onSmith: () => open('smith', () => smithView(dev, faction, s, { persist })),
       // 시장의 월드맵 물건·뒤로 = 월드맵(스택 아래) (GDD 130장 3·158장 3)
       onBack: () => nav.back(),
     }));

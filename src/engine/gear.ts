@@ -321,6 +321,14 @@ export function enhanceCost(it: Pick<GearItem, 'grade' | 'plus'>): number | null
   return base === undefined || it.plus >= maxPlusOf(it.grade) ? null : base * (it.plus + 1);
 }
 
+/** 다음 전설 강화에 드는 그 장비 재료 (C.663 — 재료 id → 개수, 종류마다 smith.enhanceMats[다음 단계 − 1]). 이름 장비가 아니거나 최대면 null */
+export function enhanceMaterials(it: Pick<GearItem, 'grade' | 'plus' | 'legend'>): Record<string, number> | null {
+  const def = it.legend ? getGearLegend(it.legend) : undefined;
+  if (!def || it.plus >= maxPlusOf(it.grade)) return null;
+  const n = BALANCE.provisional.smith.enhanceMats[it.plus] ?? 0;
+  return Object.fromEntries(def.materials.map((m) => [m, n]));
+}
+
 /** 판매 골드 */
 export function sellGold(it: Pick<GearItem, 'grade'>): number {
   return GX.sellGold[it.grade]!;

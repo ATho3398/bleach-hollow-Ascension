@@ -25,8 +25,8 @@ const evolve = (s: ReturnType<typeof newSaveData>, at = 10) => {
 describe('241-0 해금 표 (사용자 수정 v5.570, 수치 = BALANCE.provisional.unlocks)', () => {
   // C.518 (사용자 2026-11-22 "전투소모품은 2단겨 ㄱㄱ", GDD v6.158): 전투 소모품 칸 3단계 → 2단계 — 표 순서도 타일 · 전투 소모품 · 장비로 바뀌어 아래 기대값을 고쳤다
   it('2단계 타일·전투 소모품 · 3단계 장비 · 4단계 본능 수련·번호 쟁탈전 · 해방 클리어 장신구 · 첫 환생 펫·출정품', () => {
-    expect([...FEATURE_IDS]).toEqual(['tiles', 'battleItem', 'gear', 'instinct', 'rankBattle', 'weapon', 'accessory', 'pet', 'sortie']); // C.595 weapon (GDD 9-1 v6.298)
-    expect(BALANCE.provisional.unlocks).toEqual({ tiles: { tierIndex: 1 }, gear: { tierIndex: 2 }, battleItem: { tierIndex: 1 }, instinct: { tierIndex: 3 }, rankBattle: { tierIndex: 3 }, accessory: { ascended: true }, pet: { rebirths: 1 }, sortie: { rebirths: 1 }, weapon: { tierIndex: 3 } }); // C.595 weapon
+    expect([...FEATURE_IDS]).toEqual(['tiles', 'battleItem', 'gear', 'instinct', 'rankBattle', 'weapon', 'accessory', 'smith', 'pet', 'sortie']); // C.595 weapon (GDD 9-1 v6.298) · C.663 smith = 대장장이(해방 클리어)
+    expect(BALANCE.provisional.unlocks).toEqual({ tiles: { tierIndex: 1 }, gear: { tierIndex: 2 }, battleItem: { tierIndex: 1 }, instinct: { tierIndex: 3 }, rankBattle: { tierIndex: 3 }, accessory: { ascended: true }, smith: { ascended: true }, pet: { rebirths: 1 }, sortie: { rebirths: 1 }, weapon: { tierIndex: 3 } }); // C.595 weapon
     // 이번 생에 할 수 있나를 보는 옛 수치와 같은 단계
     expect(unlockRule('instinct')).toEqual({ tierIndex: BALANCE.provisional.liberation.minTierIndex });
     expect(unlockRule('rankBattle')).toEqual({ tierIndex: BALANCE.rank.unlockTierIndex });
@@ -37,9 +37,9 @@ describe('241-0 해금 표 (사용자 수정 v5.570, 수치 = BALANCE.provisiona
     expect(applyUnlocks(st, P(0), 5)).toEqual([]);
     expect(applyUnlocks(st, P(2), 7)).toEqual(['tiles', 'battleItem', 'gear']); // C.518 표 순서
     expect(applyUnlocks(st, P(2), 9)).toEqual([]);
-    expect(applyUnlocks(st, P(3, true), 11)).toEqual(['instinct', 'rankBattle', 'weapon', 'accessory']); // C.595 weapon
+    expect(applyUnlocks(st, P(3, true), 11)).toEqual(['instinct', 'rankBattle', 'weapon', 'accessory', 'smith']); // C.595 weapon
     expect(applyUnlocks(st, P(3, true, 1), 13)).toEqual(['pet', 'sortie']);
-    expect(st).toEqual({ tiles: 7, gear: 7, battleItem: 7, instinct: 11, rankBattle: 11, weapon: 11, accessory: 11, pet: 13, sortie: 13 }); // C.595 weapon
+    expect(st).toEqual({ tiles: 7, gear: 7, battleItem: 7, instinct: 11, rankBattle: 11, weapon: 11, accessory: 11, smith: 11, pet: 13, sortie: 13 }); // C.595 weapon
     expect(ruleMet({ rebirths: 1 }, P(3, true, 0))).toBe(false);
     expect(ruleMet({ ascended: true }, P(3, false, 2))).toBe(false);
     expect(sanitizeUnlocks({ gear: 3, tiles: -1, nope: 4, pet: 'x' })).toEqual({ gear: 3 });
@@ -65,10 +65,11 @@ describe('241-0 해금 표 (사용자 수정 v5.570, 수치 = BALANCE.provisiona
     expect(guidePending(s.help, 'unlock-rank')).toBe(true);
     // 해방 클리어 = 장신구 3칸
     s.evolution.ascended = true;
-    expect(checkUnlocks(s, 35)).toEqual(['accessory']);
+    expect(checkUnlocks(s, 35)).toEqual(['accessory', 'smith']); // C.663 대장장이도 해방 클리어
+    expect(guidePending(s.help, 'unlock-smith')).toBe(true);
     expect(guidePending(s.help, 'unlock-accessory')).toBe(true);
     expect(petsUnlocked(s)).toBe(false);
-    expect(s.runLog.unlocks!.map((u) => [u.featureId, u.tierIndex])).toEqual([['tiles', 1], ['battleItem', 1], ['gear', 2], ['instinct', 3], ['rankBattle', 3], ['weapon', 3], ['accessory', 3]]); // C.595 weapon
+    expect(s.runLog.unlocks!.map((u) => [u.featureId, u.tierIndex])).toEqual([['tiles', 1], ['battleItem', 1], ['gear', 2], ['instinct', 3], ['rankBattle', 3], ['weapon', 3], ['accessory', 3], ['smith', 3]]); // C.595 weapon
     // 첫 환생 = 펫(선물 1마리) + 출정품
     s.rebirth.count = 1;
     expect(checkUnlocks(s, 40)).toEqual(['pet', 'sortie']);
@@ -108,12 +109,12 @@ describe('세이브 형식 75 (74 → 75 마이그레이션): 옛 세이브는 �
     return migrateSave(raw)!;
   };
   it('형식 74, 단계 표에 73 이 있다', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(115); // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습 // C.403 기능 해금
+    expect(SAVE_FORMAT_VERSION).toBe(116); // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습 // C.403 기능 해금
     expect(SAVE_MIGRATIONS[73]).toBeTypeOf('function');
   });
   it('1단계 옛 세이브: 쓰던 장비·전투 소모품 칸·장신구 칸은 열린 채(안내 없음), 타일·펫은 안 받았으면 표대로 잠김', () => {
     const m = old74(() => undefined);
-    expect(m.meta.format).toBe(115); // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(116); // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.shared.unlocks).toEqual({ gear: 0, battleItem: 0, accessory: 0 });
     for (const g of ['unlock-gear', 'unlock-battle-item', 'unlock-accessory'] as const) expect(guidePending(m.help, g)).toBe(false);
   });
@@ -137,7 +138,7 @@ describe('세이브 형식 75 (74 → 75 마이그레이션): 옛 세이브는 �
       s.tiles.unlocked = true;
       s.shared.pets.gifted = true;
     });
-    expect(Object.keys(m.shared.unlocks).sort()).toEqual([...FEATURE_IDS].sort());
+    expect(Object.keys(m.shared.unlocks).sort()).toEqual(FEATURE_IDS.filter((id) => id !== 'smith').sort()); // 대장장이(C.663)는 해방 클리어가 있어야
     expect(m.shared.unlocks.instinct).toBe(0);
     expect(guidePending(m.help, 'unlock-instinct')).toBe(false);
     expect(guidePending(m.help, 'unlock-rank')).toBe(false);
@@ -202,7 +203,7 @@ describe('241-C 1 해금 안내 카드', () => {
     const app = read('src/ui/app.ts');
     expect(app.split('petDrops: petsUnlocked(save),').length - 1).toBe(2);
     expect(app.split('gearDrops: gearUnlocked(save),').length - 1).toBe(2);
-    expect(app).toContain("lockReasons: gearUnlocked(s) ? undefined : { gearShop: unlockHintText(faction, 'gear') },");
+    expect(app).toContain("...(gearUnlocked(s) ? {} : { gearShop: unlockHintText(faction, 'gear') }),"); // C.663 대장장이 자물쇠와 같이
   });
 });
 

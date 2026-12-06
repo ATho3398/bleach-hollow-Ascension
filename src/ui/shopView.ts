@@ -5,7 +5,7 @@
 import { fixParticles } from '../engine/josa';
 import { withBaseItemNames } from '../data/factions';
 import { detachEffectText, getDetachTrait } from '../engine/traitShop';
-import { equipInventoryItem, petNoticeOf, unequipInventoryItem } from '../inventory';
+import { equipInventoryItem, gearKindName, petNoticeOf, unequipInventoryItem } from '../inventory';
 import { pickDialog } from './pickDialog';
 import { SHOP_KIND_TABS, type ShopKind, type ShopTabId, CATEGORIES, getCosmetic, getGoldItem, cosmeticToken, itemCategoryOf, ITEM_CATEGORY_NAMES, SKIN_SUBTABS, SHOP_SKIN_SUBTABS, SKIN_SUB_EMPTY, skinListed, skinSubOf, type SkinSubTab, keyringShapeOf, SHOP_PROVISIONAL, type CosmeticCategory, type ItemCategory, type MedicineCure } from '../data/shop';
 import { JADE_NAME, TRADE_CURRENCY_NAME } from '../data/economy';
@@ -42,7 +42,7 @@ const shopUi: { tab: ShopTab; last: Partial<Record<ShopKind, ShopTabId>>; skinSu
 /** 화폐 아이콘 (PROMPT 4절: 골드 coin · 영옥 gem) */
 const CUR_ICON: Record<ShopRow['currency'], string> = { gold: 'v2-coin', jade: 'v2-gem' };
 /** 상점 탭 아이콘 (PROMPT 4절·S04 시안: 음식 food · 약 potion · 전투 소모품 sword · 타일 tile · 기타 box …) */
-const TAB_ICON: Partial<Record<ShopTabId, string>> = { food: 'v2-food', medicine: 'v2-potion', consumable: 'v2-sword', tile: 'v2-tile', etc: 'v2-box', equipment: 'v2-equip', skin: 'v2-shirt', trait: 'v2-spark', gacha: 'v2-spark' };
+const TAB_ICON: Partial<Record<ShopTabId, string>> = { food: 'v2-food', medicine: 'v2-potion', consumable: 'v2-sword', tile: 'v2-tile', etc: 'v2-box', equipment: 'v2-equip', accessory: 'v2-ring', skin: 'v2-shirt', trait: 'v2-spark', gacha: 'v2-spark' };
 /** 쌓아 사는 골드 품목 (수량 고르기): 나머지는 한 번에 하나 */
 const STACKABLE = new Set(['food', 'calm', 'wake', 'medicine', 'battle', 'trainingTicket', 'sortie', 'specialTicket', 'evReset']);
 /** 한 번에 살 수 있는 최대 수량 (화면 상한) */
@@ -57,6 +57,7 @@ const shopTabOf = (id: string): ShopTabId => {
   const gk = getGoldItem(id)?.kind;
   if (gk && GACHA_KINDS.includes(gk)) return 'gacha'; // 뽑기 품목 = 가챠 상점 (C.662)
   const cat = itemCategoryOf(id) ?? 'etc';
+  if (cat === 'equipment' && getGoldItem(id)?.gearKind === 'accessory') return 'accessory'; // 장비 상점 [장신구] 탭 (C.663)
   if (cat !== 'consumable') return cat;
   const g = consumableGroupOf(id);
   return g === 'medicine' ? 'medicine' : g === 'battle' || g === 'sortie' ? 'consumable' : 'etc'; // 출정품은 전투 소모품 탭 (241-D 5)
@@ -106,7 +107,7 @@ export function shopBlurb(row: Pick<ShopRow, 'id'> & { grade?: string }, kitFact
     return dt ? detachEffectText(dt) : pickBy(BLURBS.kind.trait, factionId);
   }
   const gold = getGoldItem(row.id);
-  if (gold?.kind === 'gear') return `${BLURBS.gearGrade.normal} ${pickBy(BLURBS.gearNoun[gold.gearKind!], factionId)}`;
+  if (gold?.kind === 'gear') return `${gold.gearKind === 'accessory' ? '일반' : BLURBS.gearGrade.normal} ${pickBy(BLURBS.gearNoun[gold.gearKind!], factionId)}`; // 장신구 = 일반·영웅·전설 (C.657)
   // 음식은 종류마다 하는 일, 체력 회복 물건은 약 (GDD 159장 36·37)
   if (gold?.kind === 'food' && gold.food) return foodBlurb(gold.food, faction);
   if (gold?.kind === 'medicine' && gold.cures) return medicineText(gold.cures); // 무슨 상태를 푸는지 (C.651 "상태이상(빈사)를 해제한다")
@@ -350,7 +351,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       ? wandererRows(save, faction)
       : [...goldRows(save, faction), ...jadeRows(save, faction)].filter((r) => shopTabOf(r.id) === shopUi.tab);
     // 이 상점의 탭만 (GDD 150장 1): 탭이 하나뿐인 상점(장비·스킨·특성)은 탭 줄 없음
-    const tabLabel = (id: ShopTab): string => (id === 'sell' ? '판매' : id === 'wanderer' ? '사기' : id === 'medicine' ? MEDICINE_NAME : id === 'trait' ? '특성' : id === 'gacha' ? '뽑기' : id === 'consumable' ? BATTLE_ITEMS_NAME : ITEM_CATEGORY_NAMES[id]);
+    const tabLabel = (id: ShopTab): string => (id === 'sell' ? '판매' : id === 'wanderer' ? '사기' : id === 'medicine' ? MEDICINE_NAME : id === 'trait' ? '특성' : id === 'gacha' ? '뽑기' : id === 'accessory' ? gearKindName('accessory', faction) : id === 'consumable' ? BATTLE_ITEMS_NAME : ITEM_CATEGORY_NAMES[id]);
     // [팔기] 탭은 모든 상점 끝에 (GDD 236장 1) — 탭이 하나뿐이던 상점(장비·스킨·특성)·우라하라도 이제 탭 줄이 생긴다
     const tabIds: ShopTab[] = only ? ['wanderer', 'sell'] : [...kindTabs, 'sell'];
     const cats = tabIds.map((id) => ({ id, icon: id === 'sell' ? CUR_ICON.gold : id === 'wanderer' ? undefined : TAB_ICON[id], label: tabLabel(id) }));
@@ -373,7 +374,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       }, '스킨 종류', true)
       : null;
     const shown = shopUi.tab === 'skin' ? skinRows.filter((r) => skinSubOf(r.category) === shopUi.skinSub) : rows;
-    const empty = shopUi.tab === 'equipment' ? '지금 파는 장비가 없다.' : shopUi.tab === 'wanderer' ? (save.shared.wanderer.visit ? '오늘은 더 살 것이 없다.' : '우라하라가 떠났다.') : shopUi.tab === 'skin' ? SKIN_SUB_EMPTY : shopUi.tab === 'gacha' ? '지금 뽑을 수 있는 것이 없다.' : '지금 파는 물건이 없다.';
+    const empty = shopUi.tab === 'equipment' || shopUi.tab === 'accessory' ? '지금 파는 장비가 없다.' : shopUi.tab === 'wanderer' ? (save.shared.wanderer.visit ? '오늘은 더 살 것이 없다.' : '우라하라가 떠났다.') : shopUi.tab === 'skin' ? SKIN_SUB_EMPTY : shopUi.tab === 'gacha' ? '지금 뽑을 수 있는 것이 없다.' : '지금 파는 물건이 없다.';
     const sellParts = shopUi.tab === 'sell' ? sellBody() : null;
     const grid = sellParts ? sellParts[2]! : itemGrid(devices ?? shown.map(cardOf), empty);
     const note = shopUi.tab === 'wanderer'

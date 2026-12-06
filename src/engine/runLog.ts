@@ -534,6 +534,25 @@ export type KitShardRecord =
   | { at: number; kind: 'gain'; runId: number; amount: number }
   | { at: number; kind: 'upgrade'; blockId: string; level: number; cost: number };
 
+/** 대장장이·장비 재료 기록 (C.663, GDD 9-2 v6.390 — 형식 114): craft = 전설 제작(legend·uid·star) · reroll = 랜덤 옵션 다시 굴리기(uid) · enhance = 전설 강화(uid·plus, 재료 + 골드) ·
+ *  item = 소모품 제작(itemId·count) · mat = 재료 얻음(drop = 원정 강적·보스 승리, from 상대 등급). mats = 쓰거나 얻은 재료 id → 개수, gold = 쓴 골드 */
+export type SmithRecord = {
+  at: number;
+  factionId: string;
+  kind: 'craft' | 'reroll' | 'enhance' | 'item' | 'mat';
+  mats: Record<string, number>;
+  gold?: number;
+  legend?: string;
+  uid?: string;
+  star?: number;
+  plus?: number;
+  itemId?: string;
+  count?: number;
+  source?: 'drop';
+  from?: 'normal' | 'elite' | 'boss';
+  runId?: number;
+};
+
 /** 노력치 품목 기록 (GDD 8-1 v6.266, C.582): 쓸 때 한 건(쓴 품목·능력치·개수·바뀐 노력치 부호 있음·쓰기 전 노력치) · 얻을 때 한 건(보스전·토벌전 보상·우라하라 — 상점 구매는 shopPurchases) */
 export type EvItemRecord =
   | { at: number; factionId: string; kind: 'use'; itemId: string; stat: string; count: number; delta: number; before: number }
@@ -545,6 +564,8 @@ export interface RunLog {
   tutorialSkipped?: { at: number; from: 'home' | 'expedition' | 'recover' | 'room' };
   /** 노력치 초기화권·책 사용·얻음 기록 (GDD 8-1 v6.266, C.582). 선택 필드 — 없으면 없음(옛 세이브 그대로) */
   evItems?: EvItemRecord[];
+  /** 대장장이·장비 재료 기록 (C.663, 형식 114). 선택 필드 — 없으면 없음 */
+  smith?: SmithRecord[];
   /** 초월 조각 얻음·전용 블록 강화 기록 (GDD 12-4 v6.048, 형식 85). 캐릭터 트랙·없으면 없음 */
   kitShards?: KitShardRecord[];
   /** 초월자 트랙이면 시작 기록 (GDD 12-4 v6.028, 형식 82). 캐릭터 트랙은 없음 */
@@ -722,7 +743,7 @@ export interface GearRecord {
   star?: number;
   /** 전설 이름 장비 id (GDD 9-1 v6.268, 형식 103 — 선택) */
   legend?: string;
-  source?: 'drop' | 'shop' | 'wanderer' | 'idle' | 'unlock' | 'special';
+  source?: 'drop' | 'shop' | 'wanderer' | 'idle' | 'unlock' | 'special' | 'craft'; // craft = 대장장이 전설 제작 (C.663)
   from?: 'normal' | 'elite' | 'boss';
   slot?: string;
   plus?: number;
