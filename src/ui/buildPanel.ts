@@ -13,6 +13,7 @@ import { enableDrag } from './bha/dragdrop';
 import { elementDot, paintElement } from './bha/element';
 import { iconArt, itemCard, itemDialog } from './bha/itemUi';
 import { blockTileEl } from './bha/blockTile';
+import { fitAbbr } from './bha/battle';
 import { v2AttackKind } from './bha/v2/battle';
 import { battleLabels, skillBlockLabel } from './labels';
 import { devText, plainText } from './displayName';
@@ -90,9 +91,11 @@ export function traitBrief(faction: FactionConfig, id: string, formId: string | 
 export function traitBlockTile(faction: FactionConfig, id: string, size: 'sm' | 'md' | 'lg' = 'sm'): HTMLElement | null {
   const t = getTrait(id);
   if (t.kind !== 'skill') return null;
-  if (t.role === 'guard' || t.role === 'heal') return blockTileEl(t.role, null, size);
+  // 그림 없는 블록 = 글자 (GDD 7-6 v6.392, C.665): 블록 이름 약어(계열 약어·막기·회복·자기 이름)
+  const text = fitAbbr(traitBlockName(faction, id));
+  if (t.role === 'guard' || t.role === 'heal') return blockTileEl(t.role, null, size, text);
   const art = isBasicBlockTrait(id) ? faction.families.find((f) => f.id === t.family)?.blockArt : undefined;
-  return blockTileEl(v2AttackKind(t.element), art, size);
+  return blockTileEl(v2AttackKind(t.element), art, size, text);
 }
 
 function traitArt(faction: FactionConfig, id: string): HTMLElement {

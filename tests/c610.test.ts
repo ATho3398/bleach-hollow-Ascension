@@ -108,7 +108,8 @@ describe('③ 시작 블록 띵·띵·띵 (화면만)', () => {
     expect(s.tray).toHaveLength(3);
     const view = readFileSync('src/ui/battleView.ts', 'utf8');
     expect(view).toContain('const startReveal = new Map<number, number>();');
-    expect(view).toContain("if (seeded || at !== undefined) playOnce(node, 'is-popin');");
+    expect(view).toContain('if (seeded || at !== undefined) {'); // C.665: 등장 연출 끝 시각도 기록(체인 판)
+    expect(view).toContain("playOnce(node, 'is-popin'); // 시작 블록도 평소 등장 연출 (C.610)");
   });
 });
 

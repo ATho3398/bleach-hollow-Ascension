@@ -1625,6 +1625,17 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     if ((p.startBlockGapSeconds ?? 0) > 0) s.tray.forEach((b, i) => startReveal.set(b.uid, (i + 1) * gapTicks));
   }
   let runSig = '';
+  /** 체인 판은 블록이 자리 잡은 뒤에 (GDD 7-7 v6.392 사용자 2026-12-06 "블록 나오고 체인표시 띄워. 나오기도 전부터 체인 떠있노", C.665 — 화면만, 엔진 체인 판정 그대로):
+   *  uid → 등장 연출(is-popin)이 끝나는 시각(performance.now ms). 그 전·아직 안 보인 시작 블록은 체인 판 계산에서 단독 취급 */
+  const settleUntil = new Map<number, number>();
+  let spawnMs = -1;
+  const spawnDurMs = (): number => {
+    if (spawnMs >= 0) return spawnMs;
+    const v = getComputedStyle(tray.root).getPropertyValue('--bha-t-spawn').trim();
+    const n = parseFloat(v);
+    spawnMs = Number.isFinite(n) ? (v.endsWith('ms') ? n : v.endsWith('s') ? n * 1000 : n) : 240;
+    return spawnMs;
+  };
   let runEls: { spec: RunSpec; node: HTMLElement }[] = [];
   let cutEls: HTMLElement[] = [];
   let noteKey = '';
@@ -1636,25 +1647,27 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     const isBasic = b.kind === 'skill' && (b.traitId === BASIC_SKILL_ID || !b.traitId);
     const visual = blockVisual(b.kind, isBasic, eff?.skill.role ?? null);
     const label = blockName(b, labels, bf.id, s.params);
+    // 그림 없는 블록 = 글자 (GDD 7-6 v6.392, C.665): 계열 약어 / 폭주 / 콤보·특수 블록 자기 이름 — 그림이 있으면 blockTileEl 이 글자를 안 쓴다
+    const text = blockAbbr(b, labels, bf.id, s.params);
     const weak = eff?.matchup === 'strong';
     // 블록 칸 그림 (GDD 7-6 v6.385, C.658): 색 = 속성(공격) / 역할 고정 색(막기·회복·폭주·콤보·해방), 안 그림 = 사용자 확정 그림만 — 없으면 빈 칸
-    if (visual === 'guard') return v2BlockEl({ kind: 'guard', label, uid: b.uid, weak });
-    if (visual === 'heal') return v2BlockEl({ kind: 'heal', label, uid: b.uid, weak });
-    if (visual === 'void') return v2BlockEl({ kind: 'void', label, uid: b.uid, weak });
+    if (visual === 'guard') return v2BlockEl({ kind: 'guard', label, text, uid: b.uid, weak });
+    if (visual === 'heal') return v2BlockEl({ kind: 'heal', label, text, uid: b.uid, weak });
+    if (visual === 'void') return v2BlockEl({ kind: 'void', label, text, uid: b.uid, weak });
     // 해방 블록 = 그 몸의 해방 그림(releases.json blockArt — 니에블라)
-    if (b.kind === 'liberation') return v2BlockEl({ kind: 'release', art: releaseArt, label, uid: b.uid, weak });
-    if (b.kind === 'combo') return v2BlockEl({ kind: 'combo', label, uid: b.uid, weak });
+    if (b.kind === 'liberation') return v2BlockEl({ kind: 'release', art: releaseArt, label, text, uid: b.uid, weak });
+    if (b.kind === 'combo') return v2BlockEl({ kind: 'combo', label, text, uid: b.uid, weak });
     // 진화체 특수 블록 (GDD 8-7 1차, C.499): 해방 색 (처형 블록 = 폭주 색), 속성이 적힌 것(C.515) = 그 속성 색
     const es = evoSpecialOf(s.params, b.traitId);
-    if (es?.element) return v2BlockEl({ kind: v2AttackKind(es.element), label, uid: b.uid, weak: false });
-    if (es) return v2BlockEl({ kind: es.usable === 'execBlock' ? 'void' : 'release', label, uid: b.uid, weak: false });
+    if (es?.element) return v2BlockEl({ kind: v2AttackKind(es.element), label, text, uid: b.uid, weak: false });
+    if (es) return v2BlockEl({ kind: es.usable === 'execBlock' ? 'void' : 'release', label, text, uid: b.uid, weak: false });
     // 초월자 전용 블록 (GDD 12-4 v6.048): 반격·해방 블록 = 해방 색, 붕옥 블록 = 폭주 색, 그 밖(귀도) = 콤보 색
     const kb = kitBlockOf(s.params, b.traitId);
-    if (kb) return v2BlockEl({ kind: kb.voidSlot?.riskGain ? 'void' : kb.counter || kb.releaseOnly ? 'release' : 'combo', label, uid: b.uid, weak: false });
+    if (kb) return v2BlockEl({ kind: kb.voidSlot?.riskGain ? 'void' : kb.counter || kb.releaseOnly ? 'release' : 'combo', label, text, uid: b.uid, weak: false });
     // 블록 색 = 그 블록의 실제 속성 (C.131, GDD 77장 ⑦·79장): 기본 블록은 내 속성이 아니라 노말. 안 그림은 기본 블록만(종족 설정 families[].blockArt)
     const elId = isBasic ? NORMAL_ELEMENT : (b.element ?? blockElementOf(s.params, b));
     const art = isBasic ? bf.families.find((f) => f.id === b.family)?.blockArt : undefined;
-    return v2BlockEl({ kind: v2AttackKind(elId), art, label, uid: b.uid, weak });
+    return v2BlockEl({ kind: v2AttackKind(elId), art, label, text, uid: b.uid, weak });
   };
 
   /** 쓰여서 바에서 사라진 블록: 제자리에서 발동 연출(is-fire)을 하고 지운다 (엔진은 바로 뒤 블록을 당긴다 — 화면에서는 왼쪽 블록이 오른쪽으로 온다, C.216) */
@@ -1699,9 +1712,16 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     // 묶음 (GDD 19-2): 같은 계열 덩어리를 앞에서부터 최대 체인 개씩 나눈 발동 묶음 + 덩어리 안 묶음 경계 표시
     const capTop = capNow();
     const link = evoChainLinkOf(s.params); // 섞인 체인 (C.638 벽력화륜)
-    const groups = chainGroupsOf(s.tray, capTop, link);
+    // 체인 판 = 자리 잡은 블록끼리만 (C.665): 아직 안 보인 시작 블록·등장 연출 중인 블록은 단독(solo)으로 — 연출이 끝나면 판이 뜬다
+    const nowMs = performance.now();
+    for (const [uid, t] of settleUntil) if (t <= nowMs || !blockEls.has(uid)) settleUntil.delete(uid);
+    const shownTray = s.tray.map((b) => {
+      const at = startReveal.get(b.uid);
+      return (at !== undefined && s.tick < at) || settleUntil.has(b.uid) || (seeded && !blockEls.has(b.uid)) ? { ...b, solo: true } : b;
+    });
+    const groups = chainGroupsOf(shownTray, capTop, link);
     const specs = runSpecs(groups, (i) => s.tray[i]?.kind === 'skill', capTop);
-    const cuts = groupCuts(runsOf(s.tray, link), groups).filter((i) => s.tray[i]?.kind === 'skill');
+    const cuts = groupCuts(runsOf(shownTray, link), groups).filter((i) => s.tray[i]?.kind === 'skill');
     // 굳은 묶음 (C.514 만리장): 그 묶음 체인 표시에 '굳음'
     const hardStarts = hardName ? evoHardenedStarts(s) : [];
     // 체인 판 색 = 묶음 첫 블록의 종류(속성) (GDD 7-6 v6.385, C.658)
@@ -1734,7 +1754,10 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       if (!node) {
         node = makeBlock(b);
         blockEls.set(b.uid, node);
-        if (seeded || at !== undefined) playOnce(node, 'is-popin'); // 시작 블록도 평소 등장 연출 (C.610)
+        if (seeded || at !== undefined) {
+          playOnce(node, 'is-popin'); // 시작 블록도 평소 등장 연출 (C.610)
+          settleUntil.set(b.uid, performance.now() + spawnDurMs()); // 체인 판은 연출이 끝난 뒤 (C.665)
+        }
       }
       placedAt.set(b.uid, i);
       if (node.parentElement !== cell) cell.replaceChildren(node);

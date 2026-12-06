@@ -32,7 +32,8 @@ export interface PlayOptions {
   /** 준비 동작 길이 (GDD 7절 v6.320 '바라처럼 준비 → 타격 → 돌아옴', C.610): 처음부터 재생해 타격이 이 ms(1배) 뒤에 오게 — 타격 앞(준비 동작)만 늘이거나 줄이고,
    *  타격 뒤(돌아오는 동작)는 원래 빠르기(lengthMs 맞춤이 있으면 그 빠르기). 그림에 타격 앞이 없으면(타격 = 첫 장) 첫 장으로 그만큼 기다린다. hitInMs·fromHit 보다 우선 */
   windupMs?: number;
-  /** 타격 뒤 타격 자세로 멈춤 (ms, 1배 — C.610 짧은 블록 동작의 남는 시간): 그만큼 타격 장을 보인 채 기다렸다 돌아오는 동작 */
+  /** 타격 뒤에 더할 시간 (ms, 1배 — 짧은 블록 동작의 남는 시간): 돌아오는 동작(타격 뒤)을 그만큼 느리게 재생해 채운다 — 멈춰 서지 않음
+   *  (GDD 7-2 v6.392 사용자 2026-12-06 "멀뚱히 멈춰있잖아 … 모션 속도를 천천히 돌리면 되잖아", C.665 — 옛 C.610 '타격 자세 멈춤' 폐기). 타격 뒤 장면이 없는 동작만 타격 장으로 멈춤 */
   afterHitHoldMs?: number;
 }
 
@@ -81,7 +82,9 @@ export function createAnimPlayer(anims: AnimSet, still: string | null, host: Ani
   /** 타격 앞 빠르기 (windupMs, C.610) — 없으면 fit · 타격 시각(동작 ms) */
   let preFit = 1;
   let curHit = 0;
-  /** 타격 뒤 남은 멈춤 (ms, C.610) */
+  /** 타격 뒤 빠르기 (afterHitHoldMs → 돌아오는 동작을 느리게, C.665) — 없으면 fit */
+  let postFit = 1;
+  /** 타격 뒤 남은 멈춤 (ms) — 타격 뒤 장면이 없는 동작만 (C.610 → C.665) */
   let holdLeft = 0;
   let paused = false;
   let shown = '';
@@ -99,6 +102,7 @@ export function createAnimPlayer(anims: AnimSet, still: string | null, host: Ani
     curOpts = {};
     fit = 1;
     preFit = 1;
+    postFit = 1;
     holdLeft = 0;
     elapsed = 0;
     hitFired = true;
@@ -128,19 +132,27 @@ export function createAnimPlayer(anims: AnimSet, still: string | null, host: Ani
       fit = fitRate(dur, o.lengthMs);
       preFit = fit;
       curHit = hitAt;
-      holdLeft = Math.max(0, o.afterHitHoldMs ?? 0);
+      const held = Math.max(0, o.afterHitHoldMs ?? 0);
+      holdLeft = 0;
+      postFit = fit;
       // 준비 동작 길이 (C.610): 처음부터 — 타격 앞만 windupMs 에 맞춘 빠르기, 타격 뒤는 fit. 타격 앞이 없으면 첫 장으로 기다림
       const wu = o.windupMs !== undefined ? Math.max(0, o.windupMs) : null;
       if (wu !== null && hitAt > 0) preFit = wu > 0 ? hitAt / wu : fit;
       // 시작 위치 (GDD 214장): hitInMs 가 있으면 타격이 그때 오게(음수 = 기다림), fromHit 은 타격부터
       const start = wu !== null ? (hitAt > 0 ? 0 : -wu * fit) : o.hitInMs !== undefined ? hitAt - Math.max(0, o.hitInMs) * fit : o.fromHit ? hitAt : 0;
       elapsed = start;
+      // 남는 시간 = 돌아오는 동작을 느리게 (C.665): 타격 뒤 구간 재생 시간 = 원래 ÷ fit + held. 타격 뒤 장면이 없으면 옛 멈춤
+      const postLen = Math.max(0, dur - Math.max(start, hitAt));
+      if (held > 0) {
+        if (postLen > 0) postFit = postLen / (postLen / fit + held);
+        else holdLeft = held;
+      }
       hitFired = start >= hitAt && !(wu !== null && hitAt <= 0 && wu > 0);
       show(c.frames[frameAt(c, Math.max(0, elapsed)).index]);
       if (hitFired) o.onHit?.();
       wake();
-      if (wu !== null && hitAt > 0) return { durationMs: hitAt / preFit + holdLeft + (dur - hitAt) / fit, hitAtMs: hitAt / preFit };
-      return { durationMs: (dur - start) / fit + holdLeft, hitAtMs: (hitAt - start) / fit };
+      if (wu !== null && hitAt > 0) return { durationMs: hitAt / preFit + held + (dur - hitAt) / fit, hitAtMs: hitAt / preFit };
+      return { durationMs: (dur - start) / fit + held, hitAtMs: (hitAt - start) / fit };
     },
     peek(action, o = {}) {
       const c = anims[action];
@@ -164,14 +176,14 @@ export function createAnimPlayer(anims: AnimSet, still: string | null, host: Ani
     advance(dtMs) {
       if (paused || !cur || phase === 'held') return;
       let dt = dtMs * rate;
-      // 타격 자세 멈춤 (C.610): 타격을 지난 뒤 holdLeft 동안 시간이 흐르지 않는다
+      // 타격 자세 멈춤 (C.610): 타격 뒤 장면이 없는 동작만 — 그 밖은 postFit 로 돌아오는 동작을 느리게(C.665)
       if (phase === 'once' && holdLeft > 0 && hitFired && elapsed >= curHit) {
         const use = Math.min(holdLeft, dt);
         holdLeft -= use;
         dt -= use;
         if (dt <= 0) return;
       }
-      elapsed += dt * (phase === 'once' ? (elapsed >= 0 && elapsed < curHit ? preFit : fit) : 1);
+      elapsed += dt * (phase === 'once' ? (elapsed >= 0 && elapsed < curHit ? preFit : elapsed >= curHit ? postFit : fit) : 1);
       const f = frameAt(cur, elapsed);
       show(cur.frames[f.index]);
       if (!hitFired && elapsed >= 0 && f.index >= cur.hitFrame) {
@@ -191,7 +203,7 @@ export function createAnimPlayer(anims: AnimSet, still: string | null, host: Ani
       return cur ? cur.action : null;
     },
     get playbackRate() {
-      return rate * (phase === 'once' ? (elapsed >= 0 && elapsed < curHit ? preFit : fit) : 1);
+      return rate * (phase === 'once' ? (elapsed >= 0 && elapsed < curHit ? preFit : elapsed >= curHit ? postFit : fit) : 1);
     },
     get active() {
       return !paused && !!cur && phase !== 'held';

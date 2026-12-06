@@ -42,13 +42,15 @@ export interface V2BlockSpec {
   kind: V2BlockKind;
   /** 블록 안 그림 키 (GDD 7-6 v6.385, C.658 — src/data/blockArt.json). 없으면 안을 비운다 */
   art?: string | null;
-  /** 화면 낭독용 이름 (화면에는 쓰지 않는다) */
+  /** 화면 낭독용 이름 */
   label: string;
+  /** 그림이 없을 때 블록 안 글자 (C.665 — 계열 약어 / 폭주 / 콤보·특수 블록 자기 이름). 그림이 있으면 쓰지 않는다 */
+  text?: string;
   uid: number;
   weak: boolean;
 }
 
-/** 스킬 블록 한 개 (GDD 7-6 v6.385, C.658): 블록 칸 그림(바탕 → 안 그림 → 테두리 3줄, blockTileEl) 한 장. 계열 글자·각인 컷은 없다(사용자 2026-11-19 "블록 안의 계열 글자는 뺀다").
+/** 스킬 블록 한 개 (GDD 7-6 v6.385, C.658): 블록 칸 그림(바탕 → 안 그림 → 테두리 3줄, blockTileEl) 한 장. 각인 컷은 없다. 그림이 없는 블록만 안에 글자(spec.text, C.665).
  *  눌림·약점·잠김은 화면이 제자리에서 바꾼다 */
 export function v2BlockEl(spec: V2BlockSpec): HTMLElement {
   const b = document.createElement('div');
@@ -61,7 +63,7 @@ export function v2BlockEl(spec: V2BlockSpec): HTMLElement {
   const name = document.createElement('span');
   name.className = 'bha-block__name';
   name.textContent = spec.label;
-  b.append(blockTileEl(spec.kind, spec.art), name);
+  b.append(blockTileEl(spec.kind, spec.art, 'md', spec.text), name);
   return b;
 }
 

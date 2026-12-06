@@ -105,7 +105,7 @@ export function createRigPlayer(rig: Rig, motions: Record<string, Motion>, wake:
   let loopAction: AnimAction | null = null;
   /** loop = 끝 자세 뒤 이어 붙인 반복 동작(RIG_HOLD_THEN) — 끝나지 않고 돈다 */
   /** speed = 길이 맞춤 빠르기 (lengthMs — 동작 시각 ÷ 맞출 길이, C.476·C.603 꽉 채움). 없으면 동작 재생 속도(speedOf) */
-  let once: { action: AnimAction; id: string; opts: PlayOptions; hitFired: boolean; loop?: boolean; speed?: number; /** 타격 앞 빠르기 (windupMs, C.610) */ preSpeed?: number; /** 타격 뒤 남은 멈춤 ms (C.610) */ holdLeft?: number } | null = null;
+  let once: { action: AnimAction; id: string; opts: PlayOptions; hitFired: boolean; loop?: boolean; speed?: number; /** 타격 앞 빠르기 (windupMs, C.610) */ preSpeed?: number; /** 타격 뒤 빠르기 (afterHitHoldMs → 돌아오는 동작을 느리게, C.665) */ postSpeed?: number; /** 타격 뒤 구간이 없는 동작만: 타격 자세 멈춤 ms */ holdLeft?: number } | null = null;
   /** 동작 재생 속도 (GDD 225장): t 는 동작 시각(ms), 밖으로 알려 주는 길이·타격 시각은 실제 ms = 동작 시각 ÷ speed */
   const speedOf = (id?: string | null) => motionSpeedOf(rig, id);
   let t = 0;
@@ -154,11 +154,15 @@ export function createRigPlayer(rig: Rig, motions: Record<string, Motion>, wake:
       const preSpeed = wu !== null && hitAt > 0 && wu > 0 ? hitAt / wu : undefined;
       const start = wu !== null ? (hitAt > 0 ? 0 : -wu * speed) : o.hitInMs !== undefined ? hitAt - Math.max(0, o.hitInMs) * speed : o.fromHit && m.hit !== undefined ? hitAt : 0;
       const fired = m.hit !== undefined && start >= hitAt;
-      once = { action: a, id, opts: o, hitFired: m.hit === undefined || fired, ...(o.lengthMs && o.lengthMs > 0 ? { speed } : {}), ...(preSpeed !== undefined ? { preSpeed, speed } : {}), ...(o.afterHitHoldMs ? { holdLeft: o.afterHitHoldMs } : {}) };
+      // 남는 시간 = 돌아오는 동작을 느리게 (GDD 7-2 v6.392 사용자 2026-12-06 "멀뚱히 멈춰있잖아 … 모션 속도를 천천히 돌리면 되잖아", C.665 — 옛 C.610 타격 자세 멈춤 폐기):
+      // 타격 뒤 구간(동작 ms) 재생 시간 = 원래 (dur − hit) ÷ speed + afterHitHoldMs. 타격 뒤 구간이 없는 동작만 옛 멈춤
+      const held = Math.max(0, o.afterHitHoldMs ?? 0);
+      const postLen = Math.max(0, m.duration - Math.max(start, hitAt));
+      const postSpeed = held > 0 && postLen > 0 ? postLen / (postLen / speed + held) : undefined;
+      once = { action: a, id, opts: o, hitFired: m.hit === undefined || fired, ...(o.lengthMs && o.lengthMs > 0 ? { speed } : {}), ...(preSpeed !== undefined ? { preSpeed, speed } : {}), ...(postSpeed !== undefined ? { postSpeed } : held > 0 ? { holdLeft: held } : {}) };
       t = start;
       if (fired) o.onHit?.();
       wake();
-      const held = Math.max(0, o.afterHitHoldMs ?? 0);
       if (preSpeed !== undefined) return { durationMs: hitAt / preSpeed + held + (m.duration - hitAt) / speed, hitAtMs: hitAt / preSpeed };
       return { durationMs: (m.duration - start) / speed + held, hitAtMs: (hitAt - start) / speed };
     },
@@ -193,13 +197,13 @@ export function createRigPlayer(rig: Rig, motions: Record<string, Motion>, wake:
       clock += dt;
       const hitT = once ? motions[once.id]!.hit ?? motions[once.id]!.duration / 2 : 0;
       let step = dt * rate;
-      // 타격 자세 멈춤 (C.610): 타격을 지난 뒤 holdLeft 동안 동작 시간이 흐르지 않는다
+      // 타격 자세 멈춤 (C.610): 타격 뒤 구간이 없는 동작만 — 그 밖은 postSpeed 로 돌아오는 동작을 느리게(C.665)
       if (once && (once.holdLeft ?? 0) > 0 && once.hitFired && t >= hitT) {
         const use = Math.min(once.holdLeft!, step);
         once.holdLeft! -= use;
         step -= use;
       }
-      t += step * (once?.preSpeed !== undefined && t >= 0 && t < hitT ? once.preSpeed : once?.speed ?? speedOf(curId()));
+      t += step * (once?.preSpeed !== undefined && t >= 0 && t < hitT ? once.preSpeed : once?.postSpeed !== undefined && t >= hitT ? once.postSpeed : once?.speed ?? speedOf(curId()));
       if (!once) return;
       const m = motions[once.id]!;
       if (once.loop) return; // 이어 붙인 반복 동작 (쓰러짐 숨): 자세는 samplePose 가 길이로 되감는다
@@ -237,7 +241,9 @@ export function createRigPlayer(rig: Rig, motions: Record<string, Motion>, wake:
     },
     get playbackRate() {
       const id = curId();
-      return rate * ((once?.speed ?? speedOf(id)) / speedOf(id));
+      const hitT = once ? motions[once.id]!.hit ?? motions[once.id]!.duration / 2 : 0;
+      const sp = once?.preSpeed !== undefined && t >= 0 && t < hitT ? once.preSpeed : once?.postSpeed !== undefined && t >= hitT ? once.postSpeed : once?.speed ?? speedOf(id);
+      return rate * (sp / speedOf(id)); // 준비·돌아오는 동작 빠르기 포함 (C.665)
     },
     get active() {
       return !paused && (!!once || !!loopAction);
