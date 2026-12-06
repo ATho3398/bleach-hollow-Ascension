@@ -7,7 +7,7 @@ import { carryOfItems, findGear, type CarrySource, type GearCarry, type GearItem
 import type { WeaponRecord } from './engine/runLog';
 import { engraveSlotsAt, engraveValue, parseEngraveId, weaponCarryItems, weaponEnhanceCost, weaponPartStats, WEAPON_PARTS, type WeaponPart, type WeaponStatLine } from './engine/weapon';
 import type { SaveData } from './game';
-import { gearSpecialText } from './inventory';
+import { statName } from './data/elements';
 import { featureUnlocked } from './engine/unlocks';
 
 type WeaponSave = Pick<SaveData, 'shared' | 'weapon' | 'evolution' | 'factionId' | 'runLog' | 'activeExpedition'>;
@@ -90,11 +90,19 @@ export function gainRefine(save: Pick<SaveData, 'shared' | 'runLog' | 'factionId
 
 // ── 문구 ──
 
-/** 각인석 이름: "각인석 · 강적·보스에게 피해 +6%" (등급은 색·테두리로, 상세에는 등급 글자) */
-export function engraveName(stone: string, faction: Pick<FactionConfig, 'families'>): string {
+/** 각인석 효과 한 줄 (C.661, GDD 9-1 v6.388 — 효과만): "공격속도 +7" · "힘 +5" · "속성 피해 +5%" · "장착 블록 등장 확률 +2%" */
+export function engraveEffectText(stone: string, factionId: string): string {
   const p = parseEngraveId(stone);
-  if (!p) return stone;
-  return `각인석 · ${gearSpecialText({ special: { id: p.special.id, value: engraveValue(stone) } }, faction)}`;
+  if (!p) return '';
+  const v = engraveValue(stone);
+  if (p.effect === 'element') return `속성 피해 +${v}%`;
+  if (p.effect === 'blockShare') return `장착 블록 등장 확률 +${Math.round(v * 10000) / 100}%`;
+  return `${statName(p.effect, factionId)} +${v}`;
+}
+
+/** 각인석 이름: "각인석 · 공격속도 +7" (등급은 색·테두리로, 상세에는 등급 글자) */
+export function engraveName(stone: string, faction: Pick<FactionConfig, 'id'>): string {
+  return parseEngraveId(stone) ? `각인석 · ${engraveEffectText(stone, faction.id)}` : stone;
 }
 
 /** 각인석 등급 이름 (장비 등급 이름과 같다) */

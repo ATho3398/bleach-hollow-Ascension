@@ -462,7 +462,7 @@ export function wandererEffect(itemId: string, kitFaction: FactionConfig): strin
     case 'pet': return '아직 없는 펫 무작위 1마리 → 가방 장비 탭 펫';
     case 'hpPotion': return battleItemText(itemId);
     case 'hogyokuMat': return `붕옥 재료 ${HOGYOKU_MATERIAL_NAMES[w.material!]} +${n} (${HOGYOKU_TRACK_NAMES[w.material!]} 강화에 쓴다)`;
-    case 'engrave': return `각인석 1개 (${GEAR_GRADE_NAMES[w.grade as GearGrade]} · 효과 무작위 — 계열 블록 피해·강적·보스 피해·치명 피해·시작 보호막) → 장비 [${faction.weaponName}] 각인 칸에 박아 쓴다`;
+    case 'engrave': return `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 각인석 1개 — 공격속도·블록속도·힘·지능·속성 피해·장착 블록 등장 확률 중 무작위`; // C.661 (GDD 9-1 v6.388): 효과만 한 줄
     case 'evBook': return `노력치 책 ${n}권 (능력치 무작위 — 한 권 = 그 능력치 노력치 +${BALANCE.provisional.evItems.bookEv}, ${faction.evBookNames.hp} 등) → 가방 기타`;
     case 'gear': return w.grade === 'epic' ? `영웅 장비 1개 (방어구·장신구 — 영웅 장신구는 여기서만 · 옵션 무작위 · ★ = 지금 단계 권장) → 가방 장비 탭` : `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 방어구 또는 일반 장신구 1개 (옵션 무작위 · ★ = 지금 단계 권장) → 가방 장비 탭`; // 전설은 제작으로만 (GDD 9-1 v6.384)
   }

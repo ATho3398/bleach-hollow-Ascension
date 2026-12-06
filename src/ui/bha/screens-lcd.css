@@ -599,8 +599,8 @@ button.bha-slot { cursor: pointer; }
 .bha-hgorb { display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-1); min-width: 0; min-height: 0; height: 100%; }
 .bha-hgorb__field { position: relative; flex: 1 1 auto; align-self: stretch; display: grid; place-items: center; min-height: calc(116px * var(--hg-s)); }
 .bha-hgorb__lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.bha-hgorb__lines line { stroke: var(--bha-line-2); stroke-width: 2; stroke-dasharray: 4 3; }
-.bha-hgorb.is-full .bha-hgorb__lines line { stroke: var(--bha-rare); }
+.bha-hgorb__lines :is(line, path) { fill: none; stroke: var(--bha-line-2); stroke-width: 2; stroke-dasharray: 4 3; }
+.bha-hgorb.is-full .bha-hgorb__lines :is(line, path) { stroke: var(--bha-rare); }
 .bha-hgorb__art { position: relative; z-index: 1; flex: none; width: calc(112px * var(--hg-s)); height: calc(116px * var(--hg-s)); }
 .bha-hgorb__img { position: absolute; z-index: 1; image-rendering: pixelated; }
 .bha-hgorb__img.is-box { left: 0; top: 0; width: calc(112px * var(--hg-s)); height: calc(116px * var(--hg-s)); }
@@ -788,7 +788,7 @@ button.bha-slot { cursor: pointer; }
 /* 판 = 칼·점선·부위 칸이 같은 0~100% 좌표 (C.648 대각선 칼, 부위 칸 제각각 — 자리는 style.left/top) */
 .bha-wpboard__field { position: relative; flex: 1 1 auto; min-height: 150px; }
 .bha-wpboard__art { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
-.bha-wpboard__line { stroke: var(--bha-line-2); stroke-width: 2; stroke-dasharray: 4 3; }
+.bha-wpboard__line { fill: none; stroke: var(--bha-line-2); stroke-width: 2; stroke-dasharray: 4 3; }
 .bha-wpboard__who { position: absolute; right: 0; bottom: 0; z-index: 2; align-items: flex-end; text-align: right; }
 .bha-wpslot > .bha-icon { color: var(--bha-accent); }
 /* 무기 능력 칸 (C.648: 버튼 창 → 늘 보임). 길면 칸 안 스크롤 */

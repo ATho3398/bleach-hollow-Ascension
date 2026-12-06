@@ -1963,9 +1963,9 @@ if (want('leanings')) {
   // 전설 ★4 +5 장비 4칸 + 고유 무기 최대 강화·전설 각인(강적) 3칸(방어구 왕건 기본 + 랜덤 체력 · 장신구 3 = 사신대행증 기본 힘 + 랜덤 치명 — C.657 GDD 9-1 v6.384, 전설 특화 옵션 미구현), 해방 게이지 가득으로 시작. 계승분은 3200 안이라 따로 없다
   const LG = 'legendary' as const;
   const mkGear = (legend: string, extra: ReturnType<typeof accLines>) => ({ stats: legendBaseLines(getGearLegend(legend)!, 4), extra, plus: BALANCE.provisional.gear.maxPlus });
-  // 무기 = 고유 무기 네 부위 최대 강화(칼날 힘·손잡이 치명·코등이 방어·정신력) + 전설 각인석 칸 가득(강적·보스 피해) — GDD 9-1 v6.297, C.595 (옛 C.583 무기 +10 한 줄)
+  // 무기 = 고유 무기 네 부위 최대 강화(손잡이 속도·코등이 장착 블록 몫·칼날 피해) + 전설 각인석 칸 가득(힘 — C.661 각인석 6종, 옛 강적·보스 피해 각인 삭제)
   const WP = BALANCE.provisional.weapon;
-  const bestWeapon = weaponCarryItems({ parts: { handle: WP.maxLevel, guard: WP.maxLevel, blade: WP.maxLevel, engrave: WP.maxLevel }, engraves: WP.slotLevels.map(() => engraveId('sp-elite', LG)) }, { tierIndex: MAX_TIER_INDEX, formId: null }, 'hollow');
+  const bestWeapon = weaponCarryItems({ parts: { handle: WP.maxLevel, guard: WP.maxLevel, blade: WP.maxLevel, engrave: WP.maxLevel }, engraves: WP.slotLevels.map(() => engraveId('atk', LG)) }, { tierIndex: MAX_TIER_INDEX, formId: null }, 'hollow');
   const accCrit = accLines('crit', 'epic', 4);
   const bestGear = carryOfItems([...bestWeapon, mkGear('lg-ouken', { hp: Math.max(1, Math.round(gearRef(4) * BALANCE.provisional.gear.legendRandom.stat)) }), mkGear('lg-substitute-badge', accCrit), mkGear('lg-substitute-badge', accCrit), mkGear('lg-substitute-badge', accCrit)]);
   const ALLOC: StatId[][] = [['atk', 'aspd', 'hp', 'def', 'spr', 'int', 'bspd'], ['atk', 'aspd', 'def', 'hp', 'spr', 'int', 'bspd'], ['atk', 'hp', 'aspd', 'spr', 'def', 'int', 'bspd'], ['int', 'bspd', 'hp', 'spr', 'def', 'atk', 'aspd'], ['atk', 'int', 'aspd', 'hp', 'def', 'spr', 'bspd']];

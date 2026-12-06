@@ -1,5 +1,6 @@
 // 붕옥 화면 (GDD 22-3·22-9 → 244장, C.414): 재료 3종으로 붕옥 개발 10단계(반각성 50% → 공명 100%) → 모든 트랙 등급 1위 → 합체 미리보기 → 확인 2번 → 연출.
 // 왼쪽 = 붕옥 그림(개발 % 6단계, 불꽃은 뒤)·둘레 재료 3칸·총 효과, 오른쪽 = 고른 것의 상세 + 아래 고정 [강화], 오른쪽 위 탭 [합체][초월자 도감] = 별도 창 (C.425). 종족 문구는 각 트랙의 종족 설정에서 읽는다 (종족 분기 없음). 수치는 BALANCE.provisional.hogyoku.
+import { elbowLine } from './bha/elbowLine';
 import { rewardGrid } from './bha/rewardGrid';
 import { rewardItemsOf } from './rewardItems';
 import { BALANCE } from '../config/balance';
@@ -188,12 +189,12 @@ function orbBoard(save: SaveData, pick: (sel: HogyokuSel) => void): HTMLElement 
   lines.setAttribute('viewBox', '0 0 100 100');
   lines.setAttribute('preserveAspectRatio', 'none');
   lines.setAttribute('aria-hidden', 'true');
-  const spots: [number, number][] = [[13, 14], [87, 14], [87, 86]];
-  HOGYOKU_MATERIALS.forEach((_, i) => {
-    const ln = document.createElementNS(SVG, 'line');
-    const [x, y] = spots[i] ?? [13, 86];
-    ln.setAttribute('x1', String(x)); ln.setAttribute('y1', String(y)); ln.setAttribute('x2', '50'); ln.setAttribute('y2', '50');
-    ln.setAttribute('vector-effect', 'non-scaling-stroke');
+  // 재료 칸 → 가운데 붕옥: 꺾임 1번 직각 선 (C.660, 공용 elbowLine) — 왼쪽 위 = 세로 먼저(왼쪽에서 들어옴) · 오른쪽 위 = 가로 먼저(위에서) · 오른쪽 아래 = 세로 먼저(오른쪽에서): 세 선이 서로 다른 쪽에서 들어와 안 겹친다
+  const spots: [number, number, 'h' | 'v'][] = [[13, 14, 'v'], [87, 14, 'h'], [87, 86, 'v']];
+  HOGYOKU_MATERIALS.forEach((m, i) => {
+    const [x, y, bend] = spots[i] ?? [13, 86, 'h'];
+    const ln = elbowLine('bha-hgorb__line', x, y, 50, 50, bend);
+    ln.dataset.material = m.id;
     lines.append(ln);
   });
   const art = orbArt(save);

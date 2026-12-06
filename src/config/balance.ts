@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 223; // C.659 (GDD 9-4 v6.386 펫 고유 특성 정정, 사용자 2026-12-05 최종 — provisional): pets.unique 9종 다시(영혼 펫 모든 속성·솔리타 힘·챠피 지능·쿠카푸로 공속 = 14초마다 5초 · 요루이치 8초마다 블록 1개 · 까마귀 10초마다 방어막 · 미역대사 10초마다 따라 쓰기 +1(최대 5, ×30%) · 지옥나비 10초마다 체력 4% · 콘 모험 보상 +10%) · speed both/period · noValue · 옛 받는 피해·블록 속도·방어정신·힘지능·리스크·골드 효과 삭제
+export const BALANCE_VERSION = 224; // C.661 (GDD 9-1 v6.388 각인석 6종, 사용자 2026-12-05 "무기 각인도 만들자. 일단 공속, 블속, 깡 힘, 깡 지능, 깡 속성, 내 블록 확률 증가 만들어." — provisional): weapon.engrave 표 교체(family·elite·critDamage·shield → aspd·bspd·atk·int·element·blockShare)
+// 이전: BALANCE_VERSION = 223; // C.661 (GDD 9-4 v6.388 펫 고유 특성 정정, 사용자 2026-12-05 최종 — provisional): pets.unique 9종 다시(영혼 펫 모든 속성·솔리타 힘·챠피 지능·쿠카푸로 공속 = 14초마다 5초 · 요루이치 8초마다 블록 1개 · 까마귀 10초마다 방어막 · 미역대사 10초마다 따라 쓰기 +1(최대 5, ×30%) · 지옥나비 10초마다 체력 4% · 콘 모험 보상 +10%) · speed both/period · noValue · 옛 받는 피해·블록 속도·방어정신·힘지능·리스크·골드 효과 삭제
 // 이전: BALANCE_VERSION = 222; // C.657 (GDD 9-1·9-2 v6.384 장비 개편 1차, 사용자 2026-12-05): provisional.gear lineFrac·kinds·critLine·special·activeShieldSeconds 삭제 → armorLines(방어구 5종 × 노말·레어·영웅)·accLines(장신구 옵션 1줄)·legendBase·legendRandom·dodgeCap 0.1 신설(장착 블록 몫은 C.653 의 equippedBlockShareBonus·basicShareFloor 를 같이 씀), enhanceCost 전설만(oldEnhanceCost = 옛 환급용), dropGrades 전설 칸 → 영웅, refLoadout 새 구성, specialDungeon gear kinds ['armor'], wanderer w-gear-legend 삭제
 // 이전: BALANCE_VERSION = 221; // C.655 (GDD 7-2·8-7 v6.382 능력치 환산, 사용자 2026-12-05 "공속 고정이거나, 블록 써야 공격하는 애들 … 걔네 전용 계산식 만들어놔" — provisional): statConvert.blockSpeedShare 0.4 신설(일반 공격 없는 몸 = 효과 공속 이득 r → 블록 간격 ÷ (1 + 0.4 × (r − 1)), 블록 1.0초 끝). 적 수치 그대로
 // 이전: BALANCE_VERSION = 220; // C.653 (GDD 7-6·9-1 v6.380 코등이 = 장착 블록 등장 확률, 사용자 2026-12-05 "장착한 블록 확률 증가 … 칼 강화 코등이도 효과 이거로 바꾸고" — provisional): weapon.critPerLevel 0.003 삭제 → blockSharePerLevel 0.01 · blockPool.basicShareFloor 0.05(기본 몫 하한) 신설
@@ -1933,7 +1934,10 @@ export const BALANCE = {
       goldPer: 80,
       stonesPer: 1,
       slotLevels: [1, 5, 10] as readonly number[],
-      engrave: { family: [0.03, 0.05, 0.08, 0.12], elite: [0.02, 0.04, 0.06, 0.09], critDamage: [0.05, 0.08, 0.12, 0.18], shield: [0.01, 0.015, 0.02, 0.03] } as Record<string, readonly number[]>,
+      /** 각인석 효과 6종 × 등급 [노말·레어·영웅·전설] (C.661, GDD 9-1 v6.388 사용자 2026-12-05 "무기 각인도 만들자. 일단 공속, 블속, 깡 힘, 깡 지능, 깡 속성, 내 블록 확률 증가 만들어." — provisional,
+       *  옛 계열 블록 피해·강적·보스·치명 피해·시작 보호막 대체). 근거: 공속·블속 = 같은 등급 ★4 신발 공속 줄(5·7·9·12) · 힘·지능 = 같은 등급 ★4 장신구 힘 줄(4·5·7·9) ·
+       *  속성 = 지금 진화체 속성의 속성 피해 %(옛 계열 블록 피해 각인 3·5·8·12% 그대로) · 블록 = 장착 블록 몫 %p(1·2·3·5, 코등이 +1~+5 몫 — 기본 몫 하한 5% = 3칸 15% 의 1/3) */
+      engrave: { aspd: [5, 7, 9, 12], bspd: [5, 7, 9, 12], atk: [4, 5, 7, 9], int: [4, 5, 7, 9], element: [3, 5, 8, 12], blockShare: [0.01, 0.02, 0.03, 0.05] } as Record<string, readonly number[]>,
       engraveDrop: { normal: 0, elite: 0.08, boss: 0.25 } as Record<'normal' | 'elite' | 'boss', number>,
     },
     /** 출정품 (GDD 241-D 5, C.400 provisional — 이름·수치 마스터 위임): 칸 slots 개(3단계 해금, 241-0). 모험 출발 때 끼운 것마다 1개 소모 → 그 원정 동안 효과.

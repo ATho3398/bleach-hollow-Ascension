@@ -96,12 +96,12 @@ describe('무기 강화·능력치', () => {
 });
 
 describe('각인석', () => {
-  it('id = 효과 × 등급 4단계 (발동 장비 효과 제외), 값 = engrave[효과][등급]', () => {
+  it('id = 효과 6종 × 등급 4단계 (C.661 공속·블속·힘·지능·속성·장착 블록), 값 = engrave[효과][등급]', () => {
     expect(ENGRAVE_IDS.length).toBe(6 * 4);
     expect(parseEngraveId('eg:sp-active-burst:epic')).toBeNull();
     expect(parseEngraveId('eg:sp-elite:nope')).toBeNull();
-    expect(engraveValue(engraveId('sp-elite', 'legendary'))).toBe(W.engrave.elite![3]);
-    expect(engraveValue(engraveId('sp-family-a', 'normal'))).toBe(W.engrave.family![0]);
+    expect(engraveValue(engraveId('atk', 'legendary'))).toBe(W.engrave.atk![3]);
+    expect(engraveValue(engraveId('element', 'normal'))).toBe(W.engrave.element![0]);
   });
 
   it('박기·바꾸기·빼기: 가방 개수가 맞고, 전투 합계에 효과가 붙는다', () => {
@@ -111,8 +111,8 @@ describe('각인석', () => {
     s.weapon = sanitizeWeapon({ parts: { engrave: W.slotLevels[1] }, engraves: [] });
     s.shared.unlocks = { ...s.shared.unlocks, weapon: NOW }; // C.595: 무기 효과는 무기가 열린 뒤 (GDD 9-1 v6.298 4단계)
     expect(s.weapon.engraves).toEqual([null, null]);
-    const elite = engraveId('sp-elite', 'epic');
-    const crit = engraveId('sp-crit-damage', 'rare');
+    const elite = engraveId('atk', 'epic');
+    const crit = engraveId('aspd', 'rare');
     expect(setEngrave(s, 0, elite, NOW)).toBe(false); // 없는 각인석
     expect(createTestItem(s, { kind: 'engrave', id: elite, count: 2 })).toBe(2);
     expect(createTestItem(s, { kind: 'engrave', id: crit, count: 1 })).toBe(1);
@@ -120,11 +120,11 @@ describe('각인석', () => {
     expect(setEngrave(s, 1, elite, NOW)).toBe(true);
     expect(s.shared.engraves[elite]).toBeUndefined();
     const c = loadoutCarry(s)!;
-    expect(c.elite).toBeCloseTo(engraveValue(elite) * 2);
+    expect(c.stats.atk).toBe(engraveValue(elite) * 2); // C.661: 각인석 힘 = 능력치 줄
     expect(c.damage ?? 0).toBeCloseTo(weaponStats(s.weapon, s.evolution, 'hollow').damage ?? 0);
     expect(setEngrave(s, 1, crit, NOW)).toBe(true); // 바꾸기 — 있던 것은 가방으로
     expect(s.shared.engraves).toEqual({ [elite]: 1 });
-    expect(loadoutCarry(s)!.critDamage).toBeCloseTo(engraveValue(crit));
+    expect(loadoutCarry(s)!.stats.aspd).toBe(engraveValue(crit)); // C.661: 각인석 공격속도
     expect(setEngrave(s, 1, null, NOW)).toBe(true);
     expect(s.shared.engraves).toEqual({ [elite]: 1, [crit]: 1 });
     expect(setEngrave(s, 5, elite, NOW)).toBe(false); // 열리지 않은 칸
@@ -134,7 +134,7 @@ describe('각인석', () => {
   it('원정 강적·보스 드롭 → 귀환 정산으로 가방 (지고 와도) · 우라하라 각인석 = 품목 등급', () => {
     const save = newSaveData('hollow', 0);
     const exp = createExpedition({ factionId: 'hollow', seed: 3, hunger: 20, condition: 80, deck: [], build: save.build, evolution: save.evolution });
-    const stone = engraveId('sp-shield', 'rare');
+    const stone = engraveId('blockShare', 'rare');
     Object.assign(exp, { phase: 'ended', outcome: 'defeated', endReason: 'battle-lost', lapsCompleted: 1, engraveFinds: [{ stone, lap: 1, from: 'boss' }] });
     recordExpedition(save, exp, 50);
     expect(save.shared.engraves[stone]).toBe(1);
@@ -222,7 +222,7 @@ describe('밸런스 참고 줄 · 세이브', () => {
 
   it('무기 강화·각인은 저장·불러오기로 남는다 (깨진 각인석·넘친 칸은 정리)', () => {
     const s = newSaveData('hollow', 0);
-    const elite = engraveId('sp-elite', 'rare');
+    const elite = engraveId('atk', 'rare');
     s.weapon = { parts: { handle: 0, guard: 0, blade: 3, engrave: W.slotLevels[0]! }, engraves: [elite] };
     s.shared.refineStones = 7;
     s.shared.engraves = { [elite]: 2, 'eg:nope:rare': 3 };

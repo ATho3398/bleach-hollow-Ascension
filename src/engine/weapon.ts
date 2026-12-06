@@ -3,7 +3,7 @@
 // 무기는 장비 아이템이 아니라 그 트랙 캐릭터에 붙은 고유 무기다(진화·환생에도 남음). 종족 무관 — 이름은 종족 설정 weaponName·refineStoneName, 수치는 balance.ts provisional.weapon.
 // 여기는 상태·비용·효과 계산만 — 세이브 기록·런 로그는 src/weapon.ts 가 한다.
 import { BALANCE } from '../config/balance';
-import { GEAR_GRADES, GEAR_SPECIALS, getGearSpecial, isGearGrade, type GearGrade, type GearSpecialDef } from '../data/gear';
+import { GEAR_GRADES, isGearGrade, type GearGrade } from '../data/gear';
 import { refStatOf } from './evolution/evolution';
 import type { CarrySource } from './gear';
 
@@ -25,28 +25,37 @@ export function newWeaponState(): WeaponState {
   return { parts: { handle: 0, guard: 0, blade: 0, engrave: 0 }, engraves: [] };
 }
 
-/** 각인석 효과가 될 수 있는 특수 효과 = 옛 장비 특수 효과 중 발동 장비가 아닌 것 (계열 블록 피해·강적·보스 피해·치명 피해·시작 보호막) */
-export const ENGRAVE_SPECIALS: readonly GearSpecialDef[] = GEAR_SPECIALS.filter((s) => W.engrave[s.effect] !== undefined);
+/** 각인석 효과 6종 (C.661, GDD 9-1 v6.388 — 사용자 2026-12-05 "무기 각인도 만들자. 일단 공속, 블속, 깡 힘, 깡 지능, 깡 속성, 내 블록 확률 증가 만들어."):
+ *  공격속도 · 블록속도 · 힘 · 지능(고정값, 노력치 밖 몫 — 속도는 C.646 끝 0.3초·1초) · 속성(지금 진화체 속성의 속성 피해 %) · 블록(장착 블록 등장 확률 %p, 코등이와 같은 보정 칸). 값 = balance weapon.engrave[효과][등급] */
+export const ENGRAVE_EFFECTS = ['aspd', 'bspd', 'atk', 'int', 'element', 'blockShare'] as const;
+export type EngraveEffect = (typeof ENGRAVE_EFFECTS)[number];
+const isEngraveEffect = (v: unknown): v is EngraveEffect => typeof v === 'string' && (ENGRAVE_EFFECTS as readonly string[]).includes(v);
 const ENGRAVE_PREFIX = 'eg:';
-/** 각인석 id = 'eg:<특수 효과 id>:<등급>' (등급 = 장비 등급 4단계) */
-export const engraveId = (specialId: string, grade: GearGrade): string => `${ENGRAVE_PREFIX}${specialId}:${grade}`;
+/** 각인석 id = 'eg:<효과>:<등급>' (등급 = 장비 등급 4단계) */
+export const engraveId = (effect: EngraveEffect, grade: GearGrade): string => `${ENGRAVE_PREFIX}${effect}:${grade}`;
 /** 모든 각인석 id (효과 × 등급) */
-export const ENGRAVE_IDS: readonly string[] = ENGRAVE_SPECIALS.flatMap((s) => GEAR_GRADES.map((g) => engraveId(s.id, g)));
+export const ENGRAVE_IDS: readonly string[] = ENGRAVE_EFFECTS.flatMap((e) => GEAR_GRADES.map((g) => engraveId(e, g)));
 
-export function parseEngraveId(id: unknown): { special: GearSpecialDef; grade: GearGrade } | null {
+export function parseEngraveId(id: unknown): { effect: EngraveEffect; grade: GearGrade } | null {
   if (typeof id !== 'string' || !id.startsWith(ENGRAVE_PREFIX)) return null;
-  const [sp, grade, ...rest] = id.slice(ENGRAVE_PREFIX.length).split(':');
-  const special = sp ? getGearSpecial(sp) : undefined;
-  if (rest.length || !special || !isGearGrade(grade) || !ENGRAVE_SPECIALS.includes(special)) return null;
-  return { special, grade };
+  const [effect, grade, ...rest] = id.slice(ENGRAVE_PREFIX.length).split(':');
+  if (rest.length || !isEngraveEffect(effect) || !isGearGrade(grade)) return null;
+  return { effect, grade };
 }
 export const isEngraveId = (id: unknown): id is string => parseEngraveId(id) !== null;
+
+/** 옛 각인석 id(형식 112 전 — 'eg:<옛 장비 특수 효과 id>:<등급>')의 등급. 옛 것이 아니면 null (마이그레이션: 같은 등급 새 각인석 무작위) */
+export function oldEngraveGrade(id: unknown): GearGrade | null {
+  if (typeof id !== 'string' || !id.startsWith(ENGRAVE_PREFIX) || parseEngraveId(id) !== null) return null;
+  const parts = id.slice(ENGRAVE_PREFIX.length).split(':');
+  return parts.length === 2 && isGearGrade(parts[1]) ? parts[1] : null;
+}
 
 /** 각인석 효과 값 (등급 순서 칸) */
 export function engraveValue(id: string): number {
   const p = parseEngraveId(id);
   if (!p) return 0;
-  return W.engrave[p.special.effect]?.[GEAR_GRADES.indexOf(p.grade)] ?? 0;
+  return W.engrave[p.effect]?.[GEAR_GRADES.indexOf(p.grade)] ?? 0;
 }
 
 /** 각인 부위 강화 단계에서 열린 각인 칸 수 */
@@ -120,20 +129,26 @@ export function weaponStats(w: Pick<WeaponState, 'parts'>, evo: EvoRef, factionI
   return out;
 }
 
-/** 전투 합계에 넣을 무기 몫 (gear carryOfItems 에 장비와 같이 넘긴다): 능력치 줄 하나(손잡이 속도 + 코등이 장착 블록 몫 blockShare + 칼날 피해 배율 damage) + 박은 각인석마다 특수 효과 하나 */
+/** 전투 합계에 넣을 무기 몫 (gear carryOfItems 에 장비와 같이 넘긴다): 한 줄 = 손잡이 속도 + 코등이 장착 블록 몫 + 칼날 피해 배율 + 박은 각인석(속도·힘·지능 = 능력치, 블록 = 장착 블록 몫, 속성 = ownElement %) */
 export function weaponCarryItems(w: WeaponState, evo: EvoRef, factionId: string): CarrySource[] {
-  const out: CarrySource[] = [];
   const { damage, blockShare, ...st } = weaponStats(w, evo, factionId);
-  if (Object.values(st).some((v) => v) || damage || blockShare) out.push({ stats: { ...st }, plus: 0, special: null, ...(damage ? { damage } : {}), ...(blockShare ? { blockShare } : {}) });
+  const stats: CarrySource['stats'] = { ...st };
+  let share = blockShare ?? 0;
+  let element = 0;
   for (const id of w.engraves) {
     const p = id ? parseEngraveId(id) : null;
-    if (p && id) out.push({ stats: {}, plus: 0, special: { id: p.special.id, value: engraveValue(id) } });
+    if (!p || !id) continue;
+    const v = engraveValue(id);
+    if (p.effect === 'blockShare') share += v;
+    else if (p.effect === 'element') element += v;
+    else stats[p.effect] = (stats[p.effect] ?? 0) + v;
   }
-  return out;
+  if (!Object.values(stats).some((v) => v) && !damage && !share && !element) return [];
+  return [{ stats, plus: 0, special: null, ...(damage ? { damage } : {}), ...(share ? { blockShare: Math.round(share * 10000) / 10000 } : {}), ...(element ? { ownElement: element } : {}) }];
 }
 
-/** 각인석 등급 굴림용 — 장비 등급표(gear.dropGrades)를 그대로 쓰고 효과는 고르게 */
+/** 각인석 등급 굴림용 — 장비 등급표(gear.dropGrades)를 그대로 쓰고 효과는 6종 고르게 */
 export function rollEngrave(grade: GearGrade, rand: () => number): string {
-  const sp = ENGRAVE_SPECIALS[Math.min(ENGRAVE_SPECIALS.length - 1, Math.floor(rand() * ENGRAVE_SPECIALS.length))]!;
-  return engraveId(sp.id, grade);
+  const e = ENGRAVE_EFFECTS[Math.min(ENGRAVE_EFFECTS.length - 1, Math.floor(rand() * ENGRAVE_EFFECTS.length))]!;
+  return engraveId(e, grade);
 }

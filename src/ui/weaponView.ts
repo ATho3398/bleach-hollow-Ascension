@@ -16,6 +16,7 @@ import { evoUniqueLines } from './evolutionPanel';
 import { button, h, icon, panel } from './bha/dom';
 import { showToast } from './bha/nest';
 import { pickDialog } from './pickDialog';
+import { elbowLine } from './bha/elbowLine';
 
 const WX = BALANCE.provisional.weapon;
 /** 고른 부위 (화면 사이에 남는다) — 처음은 칼날 */
@@ -28,11 +29,12 @@ const PART_ICONS: Record<WeaponPart, string> = { handle: 'i-fx-impact', guard: '
 const AXIS = { x: 8, y: 92, ux: Math.SQRT1_2, uy: -Math.SQRT1_2 };
 const onAxis = (t: number, off = 0) => ({ x: AXIS.x + AXIS.ux * t - AXIS.uy * off, y: AXIS.y + AXIS.uy * t + AXIS.ux * off });
 /** 부위 칸 자리(판 %, 일렬 아님 — 칼 양쪽 빈 곳에 제각각) · 그 부위가 칼에서 있는 축 거리 t */
-const PART_SPOTS: Record<WeaponPart, { x: number; y: number; t: number }> = {
-  handle: { x: 13, y: 50, t: 18 },
-  guard: { x: 43, y: 83, t: 36 },
-  blade: { x: 30, y: 19, t: 70 },
-  engrave: { x: 84, y: 58, t: 96 },
+/** bend = 꺾임 1번 직각 선의 먼저 갈 방향(C.660 — 'h' 가로 먼저 · 'v' 세로 먼저): 모서리가 칸과 같은 쪽(칼 위/아래)에 있어 칼·다른 선과 안 겹치게 고른 값 */
+const PART_SPOTS: Record<WeaponPart, { x: number; y: number; t: number; bend: 'h' | 'v' }> = {
+  handle: { x: 13, y: 50, t: 18, bend: 'v' },
+  guard: { x: 43, y: 83, t: 36, bend: 'h' },
+  blade: { x: 30, y: 19, t: 70, bend: 'h' },
+  engrave: { x: 84, y: 58, t: 96, bend: 'v' },
 };
 
 export function weaponPartName(faction: Pick<FactionConfig, 'weaponParts'>, part: WeaponPart): string {
@@ -61,10 +63,12 @@ function weaponSilhouette(): SVGSVGElement {
   const pt = (t: number, off = 0) => { const p = onAxis(t, off); return `${p.x.toFixed(2)} ${p.y.toFixed(2)}`; };
   /** 축 t0~t1, 양쪽 반폭 w0 → w1 인 띠 */
   const band = (t0: number, t1: number, w0: number, w1 = w0) => `M${pt(t0, -w0)} L${pt(t1, -w1)} L${pt(t1, w1)} L${pt(t0, w0)} Z`;
-  // 부위 칸 → 칼의 그 자리 점선 (칼 아래 층)
+  // 부위 칸 → 칼의 그 자리 점선 (칼 아래 층) — 꺾임 1번 직각 선 (C.660, 공용 elbowLine)
   for (const p of WEAPON_PARTS) {
     const at = onAxis(PART_SPOTS[p].t);
-    add('line', 'bha-wpboard__line', { x1: PART_SPOTS[p].x, y1: PART_SPOTS[p].y, x2: at.x.toFixed(2), y2: at.y.toFixed(2) });
+    const ln = elbowLine('bha-wpboard__line', PART_SPOTS[p].x, PART_SPOTS[p].y, at.x, at.y, PART_SPOTS[p].bend);
+    ln.dataset.part = p;
+    svg.append(ln);
   }
   // 칼날: 등(-) 쪽은 곧게, 날(+) 쪽은 끝에서 등 쪽으로 휘어 칼끝(t 120)
   add('path', 'bha-wpart bha-wpart--blade', { d: `M${pt(41, -3)} L${pt(110, -3)} Q${pt(118, -2.4)} ${pt(121, 0)} Q${pt(116, 3.2)} ${pt(108, 3.4)} L${pt(41, 3.4)} Z` });

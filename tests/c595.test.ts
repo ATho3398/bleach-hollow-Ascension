@@ -101,8 +101,8 @@ describe('해금 4단계 (GDD 9-1 v6.298)', () => {
 
 describe('형식 105 변환 (GDD 9-1 ④)', () => {
   it('옛 강화 단계 → 칼날, 박힌 각인석 → 각인 부위 칸, 각인 단계 = 그 칸을 여는 최소 단계', () => {
-    const a = engraveId('sp-elite', 'rare');
-    const b = engraveId('sp-shield', 'epic');
+    const a = engraveId('atk', 'rare');
+    const b = engraveId('blockShare', 'epic');
     expect(legacyWeapon({ level: 7, engraves: [a, null] })).toEqual({ weapon: { parts: { handle: 0, guard: 0, blade: 7, engrave: W.slotLevels[0] }, engraves: [a] }, overflow: [] });
     expect(legacyWeapon({ level: 10, engraves: [null, a, b] }).weapon).toEqual({ parts: { handle: 0, guard: 0, blade: 10, engrave: W.slotLevels[1] }, engraves: [a, b] });
     expect(legacyWeapon({ level: 3, engraves: [] }).weapon).toEqual({ parts: { handle: 0, guard: 0, blade: 3, engrave: 0 }, engraves: [] });
@@ -112,16 +112,16 @@ describe('형식 105 변환 (GDD 9-1 ④)', () => {
   });
 
   it('104 → 105: 트랙 무기 변환 · 넘친 각인석은 가방 · 이미 새 모양이면 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(114); // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(115); // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(typeof SAVE_MIGRATIONS[104]).toBe('function');
-    const a = engraveId('sp-elite', 'rare');
-    const b = engraveId('sp-shield', 'epic');
+    const a = engraveId('atk', 'rare');
+    const b = engraveId('blockShare', 'epic');
     const s = newSaveData('hollow', 0) as unknown as Record<string, any>;
     s.meta.format = 104;
     s.weapon = { level: 8, engraves: [a, b, a, b] };
     s.shared.engraves = { [a]: 1 };
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.meta.format).toBe(114); // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(115); // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.weapon).toEqual({ parts: { handle: 0, guard: 0, blade: 8, engrave: W.slotLevels[2] }, engraves: [a, b, a] });
     expect(m.shared.engraves).toEqual({ [a]: 1, [b]: 1 });
     const again = m as unknown as SaveData;

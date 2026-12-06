@@ -74,6 +74,8 @@ export interface CarrySource {
   damage?: number;
   /** 장착 블록 몫 보정 (무기 코등이 — GDD 7-6 v6.384) */
   blockShare?: number;
+  /** 지금 진화체 속성 칸 속성 피해 +% (무기 각인석 '속성' — GDD 9-1 v6.388) */
+  ownElement?: number;
 }
 
 /** 전투에 싣는 장착 장비 합계 (원정 출발 때 복사, 등급전·탑·연습은 그때그때) */
@@ -95,6 +97,8 @@ export interface GearCarry {
   damage?: number;
   /** 장착 블록 몫 보정 합 (GDD 7-6 v6.384: 기본 공격 블록 몫 → 장착 블록 몫, %p) — 원천 합산(무기 코등이 + 장신구 옵션 '장착한 블록 등장 확률'). 옛 저장엔 없음 = 0 */
   blockShare?: number;
+  /** 지금 진화체 속성의 속성 피해 +% (각인석 '속성', GDD 9-1 v6.388) — params.playerElements 의 속성 칸(없으면 노멀)에 더한다. 옛 저장엔 없음 = 0 */
+  ownElement?: number;
 }
 
 /** 새로 굴린 장비 (uid 없음 — 보관함에 넣을 때 붙는다) */
@@ -383,7 +387,7 @@ export function sellGearItem(state: GearState, uid: string): number | null {
 
 /** 빈 합계 */
 export function emptyCarry(): GearCarry {
-  return { stats: {}, crit: 0, dodge: 0, taken: 0, elem: {}, family: {}, elite: 0, critDamage: 0, shield: 0, damage: 0, blockShare: 0 };
+  return { stats: {}, crit: 0, dodge: 0, taken: 0, elem: {}, family: {}, elite: 0, critDamage: 0, shield: 0, damage: 0, blockShare: 0, ownElement: 0 };
 }
 
 /** 장비·무기 몫 목록 → 전투 합계 (무기 칼날의 피해 배율 damage·코등이 장착 블록 몫 blockShare 포함) */
@@ -392,6 +396,7 @@ export function carryOfItems(items: readonly CarrySource[]): GearCarry {
   for (const it of items) {
     if (it.damage) c.damage = (c.damage ?? 0) + it.damage;
     if (it.blockShare) c.blockShare = (c.blockShare ?? 0) + it.blockShare;
+    if (it.ownElement) c.ownElement = (c.ownElement ?? 0) + it.ownElement;
     const st = gearStatsOf(it);
     for (const [k, v] of Object.entries(st) as [GearStat, number][]) {
       if (isIntStat(k)) c.stats[k] = (c.stats[k] ?? 0) + v;
@@ -440,6 +445,12 @@ export function applyGearToParams(params: Partial<CombatParams>, carry: GearCarr
   if (Object.values(carry.elem).some((v) => v > 0)) {
     const ed = { ...(params.elementDamage ?? {}) };
     for (const [e, v] of Object.entries(carry.elem)) if (v > 0) ed[e] = (ed[e] ?? 0) + v * 100; // 속성 피해 칸은 % (combat elementDamage)
+    params.elementDamage = ed;
+  }
+  if ((carry.ownElement ?? 0) > 0) { // 각인석 '속성' (GDD 9-1 v6.388): 지금 내 속성(융합이면 각 속성) 칸에 속성 피해 +% — 속성 없는 몸 = 노멀 칸
+    const ed = { ...(params.elementDamage ?? {}) };
+    const own = (params.playerElements ?? []).filter((id) => id === NORMAL_ELEMENT || (ELEMENTAL_IDS as readonly string[]).includes(id));
+    for (const id of own.length > 0 ? own : [NORMAL_ELEMENT]) ed[id] = (ed[id] ?? 0) + carry.ownElement!;
     params.elementDamage = ed;
   }
   if (carry.critDamage > 0) params.critMultiplier = (params.critMultiplier ?? CX.critMultiplier) + carry.critDamage;

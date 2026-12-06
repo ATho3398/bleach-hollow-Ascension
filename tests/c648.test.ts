@@ -128,7 +128,7 @@ describe('가방 화면 (C.648)', () => {
     const v = read('src/ui/weaponView.ts');
     expect(v).toContain('weaponAbilityBox(faction, save)');
     expect(v).not.toContain("label: '무기 능력'");
-    const ys = [...v.matchAll(/(handle|guard|blade|engrave): \{ x: (\d+), y: (\d+), t: \d+ \}/g)].map((m) => Number(m[3]));
+    const ys = [...v.matchAll(/(handle|guard|blade|engrave): \{ x: (\d+), y: (\d+), t: \d+, bend/g)].map((m) => Number(m[3]));
     expect(ys.length).toBe(4);
     expect(new Set(ys).size).toBe(4); // 한 줄이 아니다
   });

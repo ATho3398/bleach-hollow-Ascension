@@ -67,7 +67,7 @@ import { gainHogyokuMaterial, materialHave, spendMaterial } from './engine/hogyo
 export { gainHogyokuMaterial, materialHave } from './engine/hogyokuMaterials';
 import { newSortieSlots, sanitizeSortie, SORTIE_IDS } from './engine/sortie';
 import { defaultAutoAbsorbOptions, sanitizeAutoAbsorbOptions, type AutoAbsorbOptions } from './engine/absorb/auto';
-import { newWeaponState, sanitizeWeapon, isEngraveId, legacyWeapon, type WeaponState } from './engine/weapon';
+import { newWeaponState, sanitizeWeapon, isEngraveId, legacyWeapon, oldEngraveGrade, rollEngrave, type WeaponState } from './engine/weapon';
 import { gainEngrave, gainRefine } from './weapon';
 import { applyRoll, convertOldLegendary, grantGear, legendRoll, newGearState, rollGear, rollGrade, sanitizeGear, sellGold, type GearState } from './engine/gear';
 import { GEAR_ITEM_KINDS, getGearLegend, isGearGrade, isGearItemKind, isGearKind, STARTER_GEAR, type GearKind } from './data/gear';
@@ -81,7 +81,8 @@ import { rollTileDraw, storeConsumable } from './shop';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 114; // C.659 (GDD 9-4 v6.386 펫 고유 특성 정정, 사용자 2026-12-05 "까마귀펫 말고 까마귀. 지옥나비도 있지 않음?"): 옛 pet-gold(호로 = 까마귀 · 사신 = 지옥나비 그림)를 까마귀(pet-gold)·지옥나비(pet-butterfly) 두 펫으로 나눔 — 사신 트랙만 있는 슬롯은 pet-gold → pet-butterfly(강화·칸·데리고 감·스킨 그대로), 두 종족 트랙이 다 있으면 까마귀는 그대로 + 지옥나비를 같은 친밀도로 하나 더. 숨긴 그림자 박쥐(pet-seek)를 데리고 있으면 빈 칸. 사신 트랙 원정 중간 저장의 펫 칸도 같이. 113 → 114 변환 SAVE_MIGRATIONS[113]
+export const SAVE_FORMAT_VERSION = 115; // C.661 (GDD 9-1 v6.388 각인석 6종 — 공격속도·블록속도·힘·지능·속성·장착 블록, 사용자 2026-12-05): 필드 모양 그대로, 값 규칙 — 각인석 id = 'eg:<새 효과>:<등급>'. 114 → 115 변환 SAVE_MIGRATIONS[114](migrateEngraveEffects — 옛 각인석 → 같은 등급 새 각인석 무작위)
+// 이전: SAVE_FORMAT_VERSION = 114; // C.661 (GDD 9-4 v6.388 펫 고유 특성 정정, 사용자 2026-12-05 "까마귀펫 말고 까마귀. 지옥나비도 있지 않음?"): 옛 pet-gold(호로 = 까마귀 · 사신 = 지옥나비 그림)를 까마귀(pet-gold)·지옥나비(pet-butterfly) 두 펫으로 나눔 — 사신 트랙만 있는 슬롯은 pet-gold → pet-butterfly(강화·칸·데리고 감·스킨 그대로), 두 종족 트랙이 다 있으면 까마귀는 그대로 + 지옥나비를 같은 친밀도로 하나 더. 숨긴 그림자 박쥐(pet-seek)를 데리고 있으면 빈 칸. 사신 트랙 원정 중간 저장의 펫 칸도 같이. 113 → 114 변환 SAVE_MIGRATIONS[113]
 // 이전: SAVE_FORMAT_VERSION = 113; // C.657 (GDD 9-1 v6.384 장비 개편 1차, 사용자 2026-12-05 "신발도 없애 그냥 … 강화는 전설등급만"): 장비 칸 shoes 삭제 · 장비 기록 special 삭제·opt(방어구 5종/장신구 옵션)·extra(전설 랜덤 옵션) 추가. 112 → 113 변환 SAVE_MIGRATIONS[112](migrateGearRework — 신발 = 판매가 골드, 노말~영웅 강화 골드 환급·단계 0·줄 다시 굴림, 전설 유지·강화 유지·줄 다시 굴림, 옛 전설 신발 → 회피형 전설 방어구, 비염각의 장화 = 판매가 골드)
 // 이전: SAVE_FORMAT_VERSION = 112; // C.650 (GDD 9-4 v6.377 펫 개편, 사용자 2026-12-05): 슬롯 공유 shared.pets — 펫마다 강화 owned.up(공격력·공격 속도·고유 수치·고유 속도)·공통 특성 칸 owned.slots(3) · 가진 공통 특성 traits·traitSeq · 펫 스킨 skin · 원정 펫 칸 up·traits·skin(선택) · 런 로그 pets 새 kind(upgrade·traitGet·traitEnhance·traitEquip·traitUnequip·skin)·전투 pet·itemUses(선택). 111 → 112 변환 SAVE_MIGRATIONS[111](친밀도·데리고 감 그대로, 강화 0·빈 칸·특성 없음·스킨 없음)
 // 이전: SAVE_FORMAT_VERSION = 111; // C.648 (GDD 5-3 v6.375 다시 뽑기권 삭제, 사용자 2026-12-05 "다시뽑기권 아예 없애."): 슬롯 공유 shared.rerollTickets 삭제. 110 → 111 변환 SAVE_MIGRATIONS[110](남은 장수 × 120 골드 환급 — migrateRemovedReroll)
@@ -3044,6 +3045,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   112: (save) => migrateGearRework(save),
   // 113 → 114 (C.659, GDD 9-4 v6.386): 까마귀·지옥나비 나누기 · 숨긴 그림자 박쥐 데리고 감 풀기
   113: (save) => migrateSplitCrowButterfly(save),
+  // 114 → 115 (C.661, GDD 9-1 v6.388 각인석 6종): 가진·박힌·원정 중 얻은 옛 각인석 → 같은 등급 새 각인석 무작위(효과만 다시 굴림)
+  114: (save) => { const rng = createRng(0xe9a7e115); migrateEngraveEffects(save, () => nextFloat(rng)); }, // 고정 시드 — 같은 세이브는 같은 결과
 };
 
 /** 형식 112 → 113 (C.657, GDD 9-1 v6.384 장비 개편 1차 — 기획 초안 gear-plan-1205 '옛 세이브' 추천안, 마스터AV 지시):
@@ -3131,6 +3134,29 @@ export function migrateGearRework(save: SaveData, nowMs: number = Date.now()): v
       }
       return reroll(r, `find:${i}`);
     });
+  });
+}
+
+/** 형식 114 → 115 (C.661, 사용자 2026-12-05 "무기 각인도 만들자. 일단 공속, 블속, 깡 힘, 깡 지능, 깡 속성, 내 블록 확률 증가 만들어." — 마스터AV '같은 등급 새 각인석 무작위'):
+ *  옛 각인석 id('eg:<옛 장비 특수 효과>:<등급>') → rollEngrave(같은 등급). 가방 shared.engraves(개수마다 따로 굴림) · 트랙마다 무기 각인 칸 · 원정 중간 저장 engraveFinds. 런 로그 weapon 기록은 옛 기록 그대로 */
+export function migrateEngraveEffects(save: SaveData, rand: () => number): void {
+  const conv = (id: unknown): unknown => { const g = oldEngraveGrade(id); return g ? rollEngrave(g, rand) : id; };
+  const sh = save.shared as unknown;
+  if (isRec(sh) && isRec(sh.engraves)) {
+    const out: Record<string, number> = {};
+    for (const [id, raw] of Object.entries(sh.engraves)) {
+      const n = nonNegInt(raw);
+      if (oldEngraveGrade(id)) for (let i = 0; i < n; i++) { const k = conv(id) as string; out[k] = (out[k] ?? 0) + 1; }
+      else if (n > 0) out[id] = (out[id] ?? 0) + n;
+    }
+    sh.engraves = out;
+  }
+  forEachTrack(save, (t) => {
+    const tr = t as unknown as Record<string, unknown>;
+    if (isRec(tr.weapon) && Array.isArray(tr.weapon.engraves)) tr.weapon.engraves = tr.weapon.engraves.map(conv);
+    const snap = tr.activeExpedition as unknown;
+    const e = isRec(snap) && isRec((snap as { exp?: unknown }).exp) ? (snap as { exp: Record<string, unknown> }).exp : null;
+    if (e && Array.isArray(e.engraveFinds)) e.engraveFinds = e.engraveFinds.map((f: unknown) => (isRec(f) ? { ...f, stone: conv(f.stone) } : f));
   });
 }
 

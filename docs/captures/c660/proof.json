@@ -1,0 +1,53 @@
+{
+  "shots": [
+    "pc-02-hogyoku.png",
+    "pc-01-weapon.png",
+    "phone-02-hogyoku.png",
+    "phone-01-weapon.png"
+  ],
+  "errors": [],
+  "checks": {
+    "pc.hogyoku": {
+      "n": 3,
+      "bends": [
+        1,
+        1,
+        1
+      ],
+      "axis": true,
+      "overlap": 0
+    },
+    "pc.weapon": {
+      "n": 4,
+      "bends": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "axis": true,
+      "overlap": 0
+    },
+    "phone.hogyoku": {
+      "n": 3,
+      "bends": [
+        1,
+        1,
+        1
+      ],
+      "axis": true,
+      "overlap": 0
+    },
+    "phone.weapon": {
+      "n": 4,
+      "bends": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "axis": true,
+      "overlap": 0
+    }
+  }
+}
