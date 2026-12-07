@@ -256,12 +256,15 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   const carried = cap.withCarry ? evTotal(effectiveCarry(evo)) : 0;
   const sumText = carried > 0 ? `${Math.round(counted * 100) / 100} + 계승 ${carried} / ${cap.total}` : `${Math.round(counted * 100) / 100} / ${cap.total}`;
   evLineP.dataset.evCap = String(cap.total);
-  evLineP.append('노력치 ', evText(sumText), cap.withCarry
-    ? ` — 노력치 총력(이 단계 최대, 계승 포함). 능력치 하나는 ${BALANCE.provisional.stats.statMax} − 종족값까지`
-    : ` — 이 단계에서 모을 수 있는 최대 (능력치 하나는 ${cap.perStat}까지)`);
-  if (free > 0) evLineP.append(h('br'), `튜토리얼 보상 +${Math.round(free * 100) / 100} — 최대치에 세지 않는다`);
-  // '초록 +n' 뜻 = 표 아래 작은 줄 (GDD 189장 5: 제목 줄에서 내림)
-  evLineP.append(h('br'), h('span', 'bha-care__evhint', `능력치 옆 초록 +숫자 = 노력치로 오른 몫, 괄호 (+숫자) = ${faction.rebirth.name} 계승`));
+  // C.673 (GDD 14-6 v6.400, 사용자 "이딴 설명 왜 필요해 — 다 빼"): 줄 = '노력치 n / 상한'만. 뜻 풀이(총력·능력치 하나 끝·초록 +n·계승 괄호·튜토리얼 몫)는 줄 끝 ⓘ 안으로
+  evLineP.append('노력치 ', evText(sumText));
+  evLineP.append(infoTip('노력치', () => [
+    cap.withCarry
+      ? `노력치 총력(이 단계 최대, 계승 포함). 능력치 하나는 ${BALANCE.provisional.stats.statMax} − 종족값까지`
+      : `이 단계에서 모을 수 있는 최대 (능력치 하나는 ${cap.perStat}까지)`,
+    `능력치 옆 초록 +숫자 = 노력치로 오른 몫, 괄호 (+숫자) = ${faction.rebirth.name} 계승`,
+    ...(free > 0 ? [`튜토리얼 보상 +${Math.round(free * 100) / 100} — 최대치에 세지 않는다`] : []),
+  ]));
   statBox.after(evLineP);
   evLineP.after(extraBox);
   const mark = rebirthMark(save.rebirth.count);
@@ -801,9 +804,9 @@ function gearShortcut(faction: FactionConfig, save: SaveData, onGear: () => void
   row.dataset.gear = '';
   const btn = button({ label: `${roomOf(faction).props.chest} · ${equipTitle(faction)}`, icon: 'i-attack', size: 'small', onClick: onGear });
   btn.dataset.act = 'gear-screen';
-  // 장비 해금 전에는 '장착한 장비가 없다' 줄을 숨긴다 (GDD 243장 4 보충) — 버튼은 그대로(누르면 가방 장비 탭의 잠김 안내)
+  // 장비 합계 줄은 낀 장비가 있을 때만 (C.673, GDD 14-6 v6.400 — 옛 '장비 없음' 안내 줄 삭제). 버튼은 그대로
   row.append(btn);
-  if (sum || gateOpen(save, 'gear')) row.append(h('span', 'bha-small', sum ? `장비 합계: ${sum}` : '장착한 장비가 없다.'));
+  if (sum) row.append(h('span', 'bha-small', `장비 합계: ${sum}`));
   return row;
 }
 

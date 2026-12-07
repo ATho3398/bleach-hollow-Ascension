@@ -1,0 +1,10 @@
+{
+  "shots": [
+    "01-status.png"
+  ],
+  "errors": [],
+  "checks": {
+    "evLine": "노력치 0 / 3200",
+    "gearRow": "가방 · 장비"
+  }
+}
