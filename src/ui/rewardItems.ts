@@ -77,7 +77,7 @@ export function rewardItemOf(faction: FactionConfig, save: SaveData | null, s: R
     case 'jade':
       return { key: 'jade', name: JADE_NAME, art: () => iconArt('v2-gem'), count: s.n, kind: '재화', effect: '꾸밈을 산다.', have: have(save?.shared.jade) };
     case 'refine':
-      return { key: 'refine', name: faction.refineStoneName, art: () => iconArt('i-rare'), count: s.n, kind: '재료', effect: '무기를 강화한다.', have: have(save?.shared.refineStones) };
+      return { key: 'refine', name: faction.refineStoneName, art: () => iconArt('i-rare'), count: s.n, kind: '재료', effect: undefined /* 쓰는 곳 말 삭제 (C.677) */, have: have(save?.shared.refineStones) };
     case 'ticket':
       return { key: 'ticket', name: '수련권', art: () => iconArt('i-practice'), count: s.n, kind: '재화', effect: undefined, have: have(save?.training.tickets) };
     case 'food': {

@@ -7,7 +7,8 @@ import { BALANCE } from './config/balance';
 import { GEAR_LEGENDS, getGearLegend, type GearLegendDef } from './data/gear';
 import { getMaterial, MATERIAL_IDS } from './data/materials';
 import { recommendedDifficulty } from './engine/difficulty';
-import { findGear, gearFull, grantGear, legendRoll, rollLegendExtra, type GearItem } from './engine/gear';
+import { findGear, gearFull, grantGear, legendRoll, rollGear, rollLegendExtra, type GearItem } from './engine/gear';
+import { BLUEPRINT_IDS, blueprintCost, parseBlueprint } from './engine/blueprint';
 import { featureUnlocked } from './engine/unlocks';
 import { createRng, nextFloat } from './engine/rng';
 import type { SaveData } from './game';
@@ -146,4 +147,28 @@ export function settleMatFinds(save: SmithSave, finds: readonly { mats: Record<s
     gainMats(save, f.mats);
     log(save, { kind: 'mat', mats: { ...f.mats }, source: 'drop', from: f.from, ...(runId !== undefined ? { runId } : {}) }, nowMs);
   }
+}
+
+/** 설계도 제작 (C.677, GDD 9-2 — 마스터 추천안 · 사용자 2026-12-07 "니맘대로 정해"): 설계도 1장 + 재료 + 골드 → 그 영웅 장비 1개(옵션 종류 = 설계도, 값만 굴림, ★ = 지금 단계 권장).
+ *  보관함이 가득이면 막는다. 런 로그 gear get(source craft) + smith craft(itemId = 설계도 id) */
+export function craftBlueprint(save: SmithSave, bpId: string, nowMs: number = Date.now(), rand: () => number = defaultRand(nowMs)): SmithResult<{ item: GearItem }> {
+  const p = parseBlueprint(bpId);
+  const c = blueprintCost(bpId);
+  if (!p || !c) return { ok: false, reason: '모르는 설계도다' };
+  const blocked = commonBlock(save);
+  if (blocked) return { ok: false, reason: blocked };
+  if ((save.shared.items[bpId] ?? 0) <= 0) return { ok: false, reason: '설계도가 없다' };
+  if (gearFull(save.shared.gear)) return { ok: false, reason: `장비 보관 가득 (${BALANCE.provisional.gear.cap})` };
+  const cost = costBlock(save, c.mats, c.gold);
+  if (cost) return { ok: false, reason: cost };
+  spendCost(save, { ...c.mats, [bpId]: 1 }, c.gold);
+  const item = grantGear(save.shared.gear, rollGear({ kind: p.kind, grade: 'epic', star: craftStar(save), opt: p.opt, epicAccessory: true }, rand), nowMs)!;
+  save.runLog.gear.push({ at: nowMs, factionId: save.factionId, kind: 'get', uid: item.uid, gearKind: item.kind, grade: item.grade, star: item.star, source: 'craft' });
+  log(save, { kind: 'craft', mats: { ...c.mats, [bpId]: 1 }, gold: c.gold, itemId: bpId, uid: item.uid, star: item.star }, nowMs);
+  return { ok: true, item };
+}
+
+/** 가진 설계도 (데이터 순서) — 화면용 */
+export function ownedBlueprints(save: Pick<SaveData, 'shared'>): string[] {
+  return BLUEPRINT_IDS.filter((id) => (save.shared.items[id] ?? 0) > 0);
 }

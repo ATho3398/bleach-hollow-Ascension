@@ -295,7 +295,7 @@ export function shopVisible(c: CosmeticItemDef, owned: readonly string[], files:
 export const WANDERER_GRADES = ['normal', 'rare', 'epic', 'legendary'] as const;
 export type WandererGrade = (typeof WANDERER_GRADES)[number];
 export const WANDERER_GRADE_NAMES: Record<WandererGrade, string> = { normal: '보통', rare: '희귀', epic: '영웅', legendary: '전설' };
-export const WANDERER_KINDS = ['food', 'calm', 'wake', 'trainingTicket', 'rareTile', 'elixir', 'pet', 'gear', 'hpPotion', 'hogyokuMat', 'evBook', 'engrave', 'evReset', 'specialTicket', 'medicine'] as const; // medicine = 옛 소모품 상점 '약' 탭 물건 하나(item = 골드 품목 id) — 우라하라 전용 (C.664) // evReset·specialTicket = 옛 소모품 상점 기타 탭 품목, 우라하라 전용 (C.662) // engrave = 각인석 1개(등급 = 품목 등급, 효과 무작위 — C.583 GDD 9-1 v6.269)
+export const WANDERER_KINDS = ['food', 'calm', 'wake', 'trainingTicket', 'rareTile', 'elixir', 'pet', 'gear', 'hpPotion', 'hogyokuMat', 'evBook', 'engrave', 'evReset', 'specialTicket', 'medicine', 'refine', 'blueprint'] as const; // refine = 제련석 n개 · blueprint = 영웅 장비 설계도(item = 'bp:…') (C.677) // medicine = 옛 소모품 상점 '약' 탭 물건 하나(item = 골드 품목 id) — 우라하라 전용 (C.664) // evReset·specialTicket = 옛 소모품 상점 기타 탭 품목, 우라하라 전용 (C.662) // engrave = 각인석 1개(등급 = 품목 등급, 효과 무작위 — C.583 GDD 9-1 v6.269)
 export type WandererKind = (typeof WANDERER_KINDS)[number];
 
 export interface WandererItemDef {
@@ -328,6 +328,7 @@ function parseWanderer(r: unknown): WandererItemDef {
   if (w.kind === 'food' && !(FOOD_IDS as readonly unknown[]).includes(w.food)) errors.push('food');
   if (w.kind === 'hogyokuMat' && !(HOGYOKU_TRACK_IDS as readonly unknown[]).includes(w.material)) errors.push(`material: ${HOGYOKU_TRACK_IDS.join(' | ')}`);
   if (!(ITEM_CATEGORIES as readonly unknown[]).includes(w.category)) errors.push(`category: ${ITEM_CATEGORIES.join(' | ')}`);
+  if (w.kind === 'blueprint' && typeof w.item !== 'string') errors.push('item (설계도 id)');
   if (w.kind === 'evBook' && typeof w.item !== 'string') errors.push('item (노력치 책 id)');
   if (w.kind === 'engrave' && typeof w.effect !== 'string') errors.push('effect (각인석 효과)');
   if ((w.kind === 'evReset' || w.kind === 'medicine') && typeof w.item !== 'string') errors.push('item (노력치 초기화권 골드 품목 id)');

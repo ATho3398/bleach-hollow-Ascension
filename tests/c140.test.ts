@@ -5,7 +5,7 @@ import { getFaction } from '../src/data/factions';
 import { TITLES, titleName } from '../src/data/titles';
 import { ITEM_CATEGORIES, itemCategoryOf, WANDERER_ITEMS } from '../src/data/shop';
 import { createExpedition, beginPlanning, placeTile } from '../src/engine/expedition';
-import { newWandererState, rollWandererStock, sanitizeWanderer, wandererGradeOdds, wandererStayMs } from '../src/engine/wanderer';
+import { newWandererState, rollWandererStock, sanitizeWanderer, wandererGradeOdds, wandererStayMs, wandererTierTable, wandererPrice } from '../src/engine/wanderer';
 import { idleActiveHours, idleYield, offlineHours } from '../src/engine/idle';
 import { createRng, nextFloat } from '../src/engine/rng';
 import { meetWanderer, migrateSave, newSaveData, recordExpedition, settleIdle, MIN_LOADABLE_SAVE_FORMAT, SAVE_FORMAT_VERSION, type SaveData } from '../src/game';
@@ -46,21 +46,20 @@ describe('85장 4번 칭호 도감 에스파다 No.1~10', () => {
 });
 
 describe('85장 5번 우라하라', () => {
-  it('숨은 티어마다 등급표가 다르다: 티어 1 은 전설 없음, 티어 4 는 보통 없음. 품목 4칸·중복 없음·상인 전용', () => {
-    expect(wandererGradeOdds(1).legendary).toBe(0);
-    expect(wandererGradeOdds(4).normal).toBe(0);
+  it('숨은 티어마다 품목 확률표가 다르다(C.677 — 티어 4개 × 품목 %, 합 100): 티어 1 은 전설 각인석 없음. 진열 7칸·칸마다 따로 굴림(같은 품목 가능)·상인 전용', () => {
     for (let t = 1; t <= 4; t++) {
-      const o = wandererGradeOdds(t);
-      expect(Object.values(o).reduce((a, b) => a + b, 0)).toBeCloseTo(1);
+      const tb = wandererTierTable(t);
+      expect(Object.values(tb).reduce((a, b) => a + b, 0)).toBeCloseTo(100, 5);
+      for (const id of Object.keys(tb)) expect(WANDERER_ITEMS.some((w) => w.id === id), id).toBe(true);
     }
+    expect(wandererTierTable(1)['w-engrave-atk-legend']).toBeUndefined();
+    expect(wandererTierTable(4)['w-engrave-atk-legend']).toBeGreaterThan(0);
+    expect(WX.stockSize).toBe(7);
     const rng = createRng(3);
     for (let i = 0; i < 50; i++) {
       const stock = rollWandererStock(4, () => nextFloat(rng));
       expect(stock).toHaveLength(WX.stockSize);
-      expect(new Set(stock.map((s) => s.itemId)).size).toBe(WX.stockSize);
-      const groupOf = (id: string) => WANDERER_ITEMS.find((w) => w.id === id)?.group ?? id; // C.676: 노력치 책·각인석 = 묶음 하나에서 한 칸, 값은 묶음 키
-      expect(new Set(stock.map((s) => groupOf(s.itemId))).size).toBe(WX.stockSize);
-      expect(stock.every((s) => s.price === (WX.items[s.itemId] ?? WX.items[groupOf(s.itemId)])!.price)).toBe(true);
+      expect(stock.every((s) => s.price === wandererPrice(s.itemId) && s.price > 0)).toBe(true);
     }
     // 상인 품목은 골드 상점 목록에 없다
     expect(WANDERER_ITEMS.every((w) => buyShopItem(newSaveData('hollow', 1), H, w.id).ok === false)).toBe(true);

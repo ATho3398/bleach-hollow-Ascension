@@ -114,9 +114,9 @@ describe('개수 제한 없음 (216장 2)', () => {
     save.evolution.tierIndex = BALANCE.provisional.liberation.minTierIndex; // 상점 수련권은 5단계부터 보임
     save.shared.tradeCoins = 10_000;
     expect(buyShopItem(save, getFaction('hollow'), 'training-ticket', 1).ok).toBe(false); // C.662: 소모품 상점에서 안 판다 — 우라하라 수련권 묶음
-    save.shared.wanderer.visit = { at: 1, runId: 1, tier: 1, stock: [{ itemId: 'w-training-pair', price: 160, sold: false }] };
-    expect(buyWandererItem(save, getFaction('hollow'), 'w-training-pair', 1).ok).toBe(true);
-    expect(save.training.tickets).toBe(9);
+    save.shared.wanderer.visit = { at: 1, runId: 1, tier: 1, stock: [{ itemId: 'w-training-ticket', price: 90, sold: false }] }; // C.677: 묶음 없이 1장
+    expect(buyWandererItem(save, getFaction('hollow'), 'w-training-ticket', 1).ok).toBe(true);
+    expect(save.training.tickets).toBe(8);
     expect('ticketsMax' in TX).toBe(false);
     expect('ticketsPerReturn' in TX).toBe(false);
   });

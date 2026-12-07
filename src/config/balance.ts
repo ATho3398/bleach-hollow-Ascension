@@ -1780,8 +1780,35 @@ export const BALANCE = {
       /** meetChanceFromLap3 를 쓰기 시작하는 바퀴 */
       meetFromLap: 3,
       stayMinutes: 15,
-      stockSize: 4,
+      stockSize: 7, // C.677 (사용자 2026-12-07 "한 7개정도 파는데, 같은 템 2개 나올수도 있음. 그냥 각 슬롯마다 계산 새로") — 옛 4
       tierWeights: [55, 30, 12, 3] as number[],
+      /** 티어별 품목 확률표 (C.677, GDD 5-5 — 사용자 2026-12-07 "티어 4개 … 품목에 각각 %를 메겨서" · "니맘대로 정해", provisional):
+       *  묶음(items)마다 티어 1~4 의 % (pct) — 묶음 % 를 품목 수로 똑같이 나눈다. 네 티어 각각 합 100. 진열 stockSize 칸은 칸마다 이 표로 따로 굴린다(같은 품목 두 칸 가능).
+       *  근거: 티어가 오를수록 약·작은 먹이·초기화권 −1 같은 소모품 몫을 줄이고 노력치 책·제련석 10개·설계도·영웅/전설 각인석·영웅 장비·영혼 정수·펫 알 몫을 올린다(옛 등급표 gradeWeights 의 흐름 그대로) */
+      tierTable: [
+        { items: ['w-med-cure', 'w-med-iv', 'w-med-energy', 'w-calm', 'w-wake', 'w-heal-patch', 'w-battle-potion', 'w-heal-salve'], pct: [29.2, 17.5, 7.8, 3.6] },
+        { items: ['w-hp-potion'], pct: [2.4, 3.5, 3.6, 2.4] },
+        { items: ['w-calm-deep', 'w-wake-deep'], pct: [4.8, 5.8, 4.7, 2.4] },
+        { items: ['w-soul-elixir'], pct: [0, 0.6, 2.4, 3.6] },
+        { items: ['w-snack-crate'], pct: [7.2, 4.7, 2.4, 1.2] },
+        { items: ['w-feast-crate'], pct: [1.2, 2.3, 3.6, 3.6] },
+        { items: ['w-hg-soul', 'w-hg-shard', 'w-hg-essence'], pct: [10.8, 9.4, 8.3, 6] },
+        { items: ['w-ev-reset-1'], pct: [4.8, 3.5, 2.4, 1.2] },
+        { items: ['w-ev-reset-10'], pct: [1.2, 2.3, 3.6, 3.6] },
+        { items: ['w-ticket-daily', 'w-ticket-boss', 'w-ticket-raid'], pct: [10.8, 9.4, 7.1, 5.4] },
+        { items: ['w-training-ticket'], pct: [4.8, 3.5, 2.4, 1.8] },
+        { items: ['w-refine-5'], pct: [4.8, 4.7, 3.6, 2.4] },
+        { items: ['w-refine-10'], pct: [0.6, 1.8, 3.6, 4.8] },
+        { items: ['w-ev-book-hp', 'w-ev-book-atk', 'w-ev-book-int', 'w-ev-book-def', 'w-ev-book-spr', 'w-ev-book-aspd', 'w-ev-book-bspd'], pct: [2.5, 4.9, 8.3, 11] },
+        { items: ['w-bp-armor-def', 'w-bp-armor-spr', 'w-bp-armor-both', 'w-bp-armor-hp', 'w-bp-armor-dodge', 'w-bp-acc-hp', 'w-bp-acc-atk', 'w-bp-acc-int', 'w-bp-acc-def', 'w-bp-acc-spr', 'w-bp-acc-allStat', 'w-bp-acc-el-normal', 'w-bp-acc-el-water', 'w-bp-acc-el-fire', 'w-bp-acc-el-earth', 'w-bp-acc-el-thunder', 'w-bp-acc-el-blood', 'w-bp-acc-el-poison', 'w-bp-acc-el-kyo', 'w-bp-acc-allElem', 'w-bp-acc-block', 'w-bp-acc-crit'], pct: [1.3, 2.6, 5.2, 10.6] },
+        { items: ['w-rare-tile'], pct: [2.4, 3.5, 3.6, 2.4] },
+        { items: ['w-pet-egg'], pct: [0, 0.6, 1.8, 3.6] },
+        { items: ['w-gear-rare'], pct: [4, 4.2, 3.1, 1.9] },
+        { items: ['w-gear-epic'], pct: [0, 2.3, 4.7, 6] },
+        { items: ['w-engrave-aspd-rare', 'w-engrave-bspd-rare', 'w-engrave-atk-rare', 'w-engrave-int-rare', 'w-engrave-element-rare', 'w-engrave-blockShare-rare'], pct: [7.2, 8.2, 7.1, 3.6] },
+        { items: ['w-engrave-aspd-epic', 'w-engrave-bspd-epic', 'w-engrave-atk-epic', 'w-engrave-int-epic', 'w-engrave-element-epic', 'w-engrave-blockShare-epic'], pct: [0, 4.7, 8.3, 11.7] },
+        { items: ['w-engrave-aspd-legend', 'w-engrave-bspd-legend', 'w-engrave-atk-legend', 'w-engrave-int-legend', 'w-engrave-element-legend', 'w-engrave-blockShare-legend'], pct: [0, 0, 2.4, 7.2] },
+      ] as { items: string[]; pct: number[] }[],
       /** 티어(1~4)별 품목 등급 확률(%): normal · rare · epic · legendary */
       gradeWeights: [
         { normal: 70, rare: 30, epic: 0, legendary: 0 },
@@ -1797,7 +1824,10 @@ export const BALANCE = {
         'w-snack-crate': { price: 90, amount: 3 },
         'w-calm-deep': { price: 140, amount: 60 },
         'w-wake-deep': { price: 110, amount: 60 },
-        'w-training-pair': { price: 160, amount: 2 },
+        'w-training-ticket': { price: 90, amount: 1 }, // C.677: 묶음 없이 1장 (옛 수련권 묶음 2장 160)
+        'w-refine-5': { price: 300, amount: 5 }, // C.677 제련석 1개 ≈ 60골드 (요일던전 ★1 장비 재료 던전 제련석 2개 ≈ 골드 던전 150골드 → 1개 75, 조금 낮게)
+        'w-refine-10': { price: 550, amount: 10 },
+        'w-bp': { price: 500, amount: 1 }, // C.677 영웅 설계도 22종 공통 값 (옛 떠돌이 영웅 장비 700 보다 낮게 — 제작에 재료·골드가 더 든다)
         'w-rare-tile': { price: 260, amount: 1 },
         'w-feast-crate': { price: 380, amount: 2 },
         'w-soul-elixir': { price: 700, amount: 100 },
@@ -1965,6 +1995,14 @@ export const BALANCE = {
      *  enhanceMats = 전설 강화 +n 에 드는 그 장비 재료 종류마다 개수(+1~+10: 1·1·2·2·3·3·4·4·5·5 — 초안 추천안), 골드는 gear.enhanceCost.legendary × n.
      *  items = 소모품 제작(초기화권): 재료 + 골드 → 그 품목 1개. 값 근거 = 상점가(evItems.resets 50·400)의 대략 절반 골드 + 가공 재료 몇 개.
      *  matDrop = 이긴 강적·보스 전투에서 재료 22종 중 무작위 count[0]~count[1] 개 (원정 끝 정산, 지고 와도 받음) — 재료 던전만으로는 전설 하나에 37판 넘게 걸려서(초안 4-2) */
+    /** 영웅 장비 설계도 (C.677, GDD 9-2 — 마스터 추천안, 사용자 2026-12-07 "니맘대로 정해", provisional): 대장장이에서 설계도 1장 + 재료(종류마다 matEach) + 골드 gold → 그 영웅 장비 1개.
+     *  재료 = 방어구는 종류별 2종(가죽·금속 계열), 장신구는 공통 2종(가면 조각·반짝이는 보석) — 전설 제작(재료 5·골드 1000)의 절반 몫 */
+    blueprint: {
+      matEach: 3,
+      gold: 500,
+      armorMats: { def: ['mat-leather-thick', 'mat-steel'], spr: ['mat-leather-supple', 'mat-obsidian'], both: ['mat-leather-tough', 'mat-metal-supple'], hp: ['mat-leather-thick', 'mat-leather-tough'], dodge: ['mat-leather-light', 'mat-metal-light'] } as Record<string, string[]>,
+      accessoryMats: ['mat-mask-shard', 'mat-gem-shiny'] as string[],
+    },
     smith: {
       craft: { matEach: 5, gold: 1000 },
       reroll: { matEach: 2, gold: 300 },

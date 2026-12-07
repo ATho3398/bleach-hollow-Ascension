@@ -9,7 +9,8 @@ import { marketOf, type FactionConfig } from '../engine/faction';
 import { legendBaseLines, type GearItem } from '../engine/gear';
 import type { SaveData } from '../game';
 import { gearKindName, gearLinesText, gearName } from '../inventory';
-import { costBlock, craftCost, craftItem, craftLegend, craftStar, itemRecipe, matsText, rerollCost, rerollLegend, SMITH_ITEM_IDS, SMITH_LEGENDS } from '../smith';
+import { costBlock, craftBlueprint, craftCost, craftItem, craftLegend, craftStar, itemRecipe, matsText, ownedBlueprints, rerollCost, rerollLegend, SMITH_ITEM_IDS, SMITH_LEGENDS } from '../smith';
+import { blueprintCost, blueprintName, parseBlueprint } from '../engine/blueprint';
 import { gearArt } from './equipView';
 import type { Device } from './bha/device';
 import { h } from './bha/dom';
@@ -75,6 +76,30 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
     close = itemDialog({ heading: TAB_NAMES.gear, name: def.name, desc: lines.join('\n'), art: gearArt(def.kind, 'legendary'), have: `골드 ${save.shared.tradeCoins}`, lock: locked(), actions });
   };
 
+  /** 설계도 제작 상세 (C.677): 영웅 장비 1개 — 옵션 종류 = 설계도, 값만 굴림 */
+  const openBlueprint = (id: string) => {
+    const p = parseBlueprint(id)!;
+    const c = blueprintCost(id)!;
+    let close: () => void = () => {};
+    const block = locked() ?? costBlock(save, { ...c.mats, [id]: 1 }, c.gold);
+    close = itemDialog({
+      heading: TAB_NAMES.gear, name: blueprintName(id, faction), art: gearArt(p.kind, 'epic'),
+      desc: [`영웅 ${gearKindName(p.kind, faction)} · ★${craftStar(save)}(지금 단계 권장)`, `재료: ${haveText(save, c.mats)} · 골드 ${c.gold}`].join('\n'),
+      have: `설계도 ${save.shared.items[id] ?? 0} · 골드 ${save.shared.tradeCoins}`, lock: locked(),
+      actions: [{
+        key: 'craft', label: () => `제작 · 골드 ${c.gold}`, variant: 'primary', disabled: block !== null, note: block ?? undefined,
+        onClick: () => {
+          const r = craftBlueprint(save, id);
+          close();
+          if (!r.ok) return void showToast({ eyebrow: title, title: '만들 수 없다', meta: r.reason }, 0, 2600);
+          hd.persist();
+          showToast({ eyebrow: title, title: `${gearName(r.item, faction)} 완성`, meta: gearLinesText(r.item.stats, faction) }, 0, 3200);
+          render();
+        },
+      }],
+    });
+  };
+
   const openItem = (id: string) => {
     const r = itemRecipe(id)!;
     const name = getGoldItem(id)?.name ?? id;
@@ -109,15 +134,19 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
         const ok = costBlock(save, c.mats, c.gold) === null;
         const n = save.shared.gear.items.filter((it: GearItem) => it.legend === def.id).length;
         return itemCard({ id: def.id, name: def.name, art: gearArt(def.kind, 'legendary'), grade: 'legendary', badge: n > 0 ? `보유 ${n}` : undefined, foot: ok ? '제작 가능' : '재료 모자람', onClick: () => openLegend(def.id) });
-      })
+      }).concat(ownedBlueprints(save).map((id) => {
+        // 가진 설계도만 칸이 열린다 (C.677, 마스터 추천안)
+        const p = parseBlueprint(id)!;
+        const c = blueprintCost(id)!;
+        const ok = costBlock(save, { ...c.mats, [id]: 1 }, c.gold) === null;
+        return itemCard({ id, name: blueprintName(id, faction), art: gearArt(p.kind, 'epic'), grade: 'epic', badge: `보유 ${save.shared.items[id] ?? 0}`, foot: ok ? '제작 가능' : '재료 모자람', onClick: () => openBlueprint(id) });
+      }))
       : SMITH_ITEM_IDS.map((id) => {
         const r = itemRecipe(id)!;
         return itemCard({ id, name: getGoldItem(id)?.name ?? id, art: iconArt('i-loop'), badge: `보유 ${save.shared.items[id] ?? 0}`, price: { icon: 'v2-coin', value: r.gold }, onClick: () => openItem(id) });
       });
-    const note = h('p', 'bha-shop__note', ui.tab === 'gear'
-      ? `전설 장비는 여기서만 만든다. 재료 = 그 장비 재료 종류마다 ${BALANCE.provisional.smith.craft.matEach}개. 강화는 가방 장비 상세 창에서.`
-      : '재료와 골드로 초기화권을 만든다.');
-    lcdPage(root, { cls: 'bha-shop bha-shop--cards bha-smith', cols: 'minmax(0, 1fr)' }, lcdHead({ title, aside: [] }), [tabs, note, itemGrid(cards, '만들 것이 없다.')], []);
+    // 안내 줄(전설은 여기서만·재료 개수·강화는 가방에서 / 초기화권을 만든다)은 삭제 — 쓰는 법 덧붙임 금지 (GDD 14-6, C.677)
+    lcdPage(root, { cls: 'bha-shop bha-shop--cards bha-smith', cols: 'minmax(0, 1fr)' }, lcdHead({ title, aside: [] }), [tabs, itemGrid(cards, '만들 것이 없다.')], []);
   }
   render();
 }

@@ -2,6 +2,8 @@
 // 품목은 src/data/shop, 가격·상한·효과량은 balance.ts shop(확정), 문구의 종족 이름(먹이·리스크 게이지)은 종족 설정에서 읽는다.
 // C.140 (GDD 86장 4번): 산 것은 보관함으로 — 먹이 = 먹이 개수 +1, 정화제·각성제 = 보관함 소모품 +1(보관함에서 씀, inventory.ts), 수련권 = 지금 트랙 +1, 타일 = 보관함 +1,
 // 꾸밈·스킨 = 보유만(끼기는 보관함). 우라하라(GDD 85장 5번) 품목·구매도 여기(wandererRows·buyWandererItem).
+import { blueprintCost, blueprintName } from './engine/blueprint';
+import { matsText } from './smith';
 import { evItemOf, evResetPrice } from './engine/evItems';
 import { statName } from './data/elements';
 import { BALANCE } from './config/balance';
@@ -477,9 +479,10 @@ export function wandererEngraveId(w: Pick<WandererItemDef, 'kind' | 'effect' | '
 }
 
 /** 우라하라 품목 이름 (C.676): 노력치 책 = 종족 설정 책 이름(괴력의 서 등) · 그 밖(각인석 포함) = 데이터 이름 */
-export function wandererItemName(w: WandererItemDef, faction: Pick<FactionConfig, 'id' | 'evBookNames'>): string {
+export function wandererItemName(w: WandererItemDef, faction: Pick<FactionConfig, 'id' | 'evBookNames' | 'gearSlotNames'>): string {
   const book = w.kind === 'evBook' && w.item ? evItemOf(w.item) : null;
   if (book?.kind === 'book') return faction.evBookNames[book.stat];
+  if (w.kind === 'blueprint' && w.item) return blueprintName(w.item, faction); // '영웅 물방 방어구 설계도' (C.677)
   return w.name; // 각인석 = '각인석'(효과는 효과 줄 — 이름·효과 같은 말 두 번 없음)
 }
 
@@ -508,7 +511,9 @@ export function wandererEffect(itemId: string, kitFaction: FactionConfig): strin
     case 'evReset': return evItemEffectText(w.item!, faction.id) + (n > 1 ? ` · ${n}장` : '');
     case 'medicine': { const g = getGoldItem(w.item!); return g ? goldEffect(g, kitFaction) : ''; } // 옛 상점 '약' 물건 = 같은 효과 글 (C.664)
     case 'specialTicket': return `특수던전 ${w.ticket === 'daily' ? '요일던전' : w.ticket === 'boss' ? '보스전' : '토벌전'} 입장 ${n}번 · 지금 트랙 입장권 +${n}`;
-    case 'hogyokuMat': return `붕옥 재료 ${HOGYOKU_MATERIAL_NAMES[w.material!]} +${n} (${HOGYOKU_TRACK_NAMES[w.material!]} 강화에 쓴다)`;
+    case 'hogyokuMat': return `${HOGYOKU_MATERIAL_NAMES[w.material!]} +${n}`; // 쓰는 곳 말 삭제 (C.677)
+    case 'refine': return `${faction.refineStoneName} +${n}`;
+    case 'blueprint': { const c = blueprintCost(w.item!); return c ? `제작 재료: ${matsText(c.mats)} · 골드 ${c.gold}` : ''; } // 설계도 = 만들 때 드는 것 (C.677)
     case 'engrave': return engraveEffectText(wandererEngraveId(w)!, faction.id); // 효과가 정해진 각인석 하나 (C.676)
     case 'evBook': return evItemEffectText(w.item!, faction.id) + (n > 1 ? ` · ${n}권` : '');
     case 'gear': return w.grade === 'epic' ? `영웅 방어구 또는 장신구 1개(★ = 지금 단계 권장)` : `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 방어구 또는 일반 장신구 1개(★ = 지금 단계 권장)`; // 전설은 제작으로만 (GDD 9-1 v6.384)
@@ -528,6 +533,8 @@ function wandererBlock(save: SaveData, itemId: string): string | null {
     case 'hogyokuMat': return null; // 붕옥 재료 상한 없음
     case 'evBook': return null; // 노력치 책 보관 상한 없음 (C.582)
     case 'evReset': return null;
+    case 'refine': return null;
+    case 'blueprint': return null;
     case 'medicine': return null; // 소모품 보유 상한 없음
     case 'specialTicket': return null; // 산 입장권은 상한 없음
     default: return null; // 소모품 보유 상한 없음 (C.651)
@@ -552,11 +559,11 @@ export function wandererRows(save: SaveData, faction: FactionConfig): (ShopRow &
 /** 상인에게 산다: 돈·상한을 다시 확인하고 효과를 낸다(소모품은 보관함으로). 런 로그 wanderer 에 buy. 실패하면 아무것도 바뀌지 않는다. rand = 희귀 타일 굴림 */
 export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: string, nowMs: number = Date.now(), rand: () => number = Math.random): BuyResult {
   const v = save.shared.wanderer.visit;
-  const st = v?.stock.find((x) => x.itemId === itemId);
+  const st = v?.stock.find((x) => x.itemId === itemId && !x.sold) ?? v?.stock.find((x) => x.itemId === itemId); // 같은 품목 두 칸 가능 (C.677) — 안 팔린 칸부터
   const w = getWandererItem(itemId);
   if (!v || !st || !w) return { ok: false, reason: '우라하라가 팔지 않는 품목이다' };
   if (st.sold) return { ok: false, reason: '이미 팔렸다' };
-  const row = wandererRows(save, faction).find((r) => r.id === itemId);
+  const row = wandererRows(save, faction).find((r) => r.id === itemId && !r.sold);
   if (!row) return { ok: false, reason: '우라하라가 팔지 않는 품목이다' }; // 아직 안 열린 품목(펫 해금 전 펫 알)
   if (!row.canBuy) return { ok: false, reason: row.lock ?? '살 수 없다' };
   const n = wandererAmount(itemId);
@@ -603,6 +610,14 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
     case 'medicine':
       storeConsumable(save, w.item!, n);
       detail = `${w.name} 보유 ${save.shared.items[w.item!]}`;
+      break;
+    case 'refine':
+      save.shared.refineStones += n;
+      detail = `${faction.refineStoneName} 보유 ${save.shared.refineStones}`;
+      break;
+    case 'blueprint':
+      save.shared.items[w.item!] = (save.shared.items[w.item!] ?? 0) + n;
+      detail = `${blueprintName(w.item!, faction)} 보유 ${save.shared.items[w.item!]}`;
       break;
     case 'evReset':
       save.shared.items[w.item!] = (save.shared.items[w.item!] ?? 0) + n;

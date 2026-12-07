@@ -8,6 +8,7 @@ import { withBaseItemNames } from '../data/factions';
 import { detachEffectText, getDetachTrait } from '../engine/traitShop';
 import { equipInventoryItem, evItemBrief, gearKindName, petNoticeOf, unequipInventoryItem } from '../inventory';
 import { engraveEffectText } from '../weapon';
+import { parseBlueprint } from '../engine/blueprint';
 import { pickDialog } from './pickDialog';
 import { SHOP_KIND_TABS, type ShopKind, type ShopTabId, CATEGORIES, getCosmetic, getGoldItem, cosmeticToken, itemCategoryOf, ITEM_CATEGORY_NAMES, SKIN_SUBTABS, SHOP_SKIN_SUBTABS, SKIN_SUB_EMPTY, skinListed, skinSubOf, type SkinSubTab, keyringShapeOf, SHOP_PROVISIONAL, type CosmeticCategory, type ItemCategory, type MedicineCure } from '../data/shop';
 import { JADE_NAME, TRADE_CURRENCY_NAME } from '../data/economy';
@@ -204,6 +205,8 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     if (gold?.kind === 'gear') return gradeArt(iconArt(GEAR_KIND_ICONS[gold.gearKind!]), 'normal');
     const wi = getWandererItem(row.id);
     if (wi?.kind === 'gear') return gradeArt(iconArt('i-unknown'), wi.grade);
+    if (wi?.kind === 'blueprint' && wi.item) { const bp = parseBlueprint(wi.item); if (bp) return gradeArt(iconArt(GEAR_KIND_ICONS[bp.kind]), 'epic'); } // 설계도 = 그 장비 종류 아이콘 (C.677)
+    if (wi?.kind === 'refine') return iconArt('v2-anvil'); // 제련석 (C.677)
     if (wi?.item && getGoldItem(wi.item)) return artOf({ ...row, id: wi.item }, big); // 옛 상점 물건(약·초기화권) = 그 물건 그림 (C.664)
     if (wi?.kind === 'evBook') return iconArt('i-dex'); // 노력치 책 (C.582)
     const ic = !gold ? 'i-rare' : gold.kind === 'food' ? 'i-hunger' : gold.kind === 'calm' ? 'i-risk' : gold.kind === 'wake' ? 'i-cond' : gold.kind === 'medicine' ? MEDICINE_ICONS[gold.cures!] : healDaily(gold.id) !== null ? 'i-heal' : gold.kind === 'tileDraw' || gold.kind === 'rareTile' ? 'i-tile-combo' : gold.kind === 'deckSlot' ? 'i-deck' : gold.kind === 'specialTicket' ? 'i-title' : gold.kind === 'evReset' ? 'i-return' : 'i-practice';

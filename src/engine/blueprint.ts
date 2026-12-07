@@ -1,0 +1,46 @@
+// 영웅 장비 설계도 (C.677, GDD 5-5·9-2 — 사용자 2026-12-07 "영웅 템 설계도 만들어서 우라하라상점에서 팔게하고" · 쓰임 = 마스터 추천안 "니맘대로 정해"):
+// 우라하라에서 산다 → 가방 기타(shared.items, id 'bp:<종류>:<옵션>') → 대장장이 [장비 제작]에서 설계도 1장 + 그 설계도 재료 종류마다 matEach 개 + 골드 → 그 영웅 장비 1개.
+// 옵션 종류는 설계도에 고정(방어구 5종 / 장신구 옵션 17종), 값만 굴린다(rollGear opt). 종족 무관 — 수치·재료는 balance provisional.blueprint.
+import { BALANCE } from '../config/balance';
+import { ARMOR_TYPE_NAMES, ARMOR_TYPES, GEAR_GRADE_NAMES, type ArmorType } from '../data/gear';
+import { elementName, statName } from '../data/elements';
+import { STAT_IDS, type StatId } from '../data/schema';
+import { ACC_OPTIONS } from './gear';
+
+export type BlueprintKind = 'armor' | 'accessory';
+const PREFIX = 'bp:';
+export const blueprintId = (kind: BlueprintKind, opt: string): string => `${PREFIX}${kind}:${opt}`;
+/** 설계도 22종 (방어구 5 + 장신구 옵션 17) */
+export const BLUEPRINT_IDS: readonly string[] = [...ARMOR_TYPES.map((o) => blueprintId('armor', o)), ...ACC_OPTIONS.map((o) => blueprintId('accessory', o))];
+
+export function parseBlueprint(id: unknown): { kind: BlueprintKind; opt: string } | null {
+  if (typeof id !== 'string' || !id.startsWith(PREFIX)) return null;
+  const rest = id.slice(PREFIX.length);
+  const i = rest.indexOf(':');
+  if (i < 0) return null;
+  const kind = rest.slice(0, i);
+  const opt = rest.slice(i + 1);
+  if (kind === 'armor' && (ARMOR_TYPES as readonly string[]).includes(opt)) return { kind, opt };
+  if (kind === 'accessory' && ACC_OPTIONS.includes(opt)) return { kind, opt };
+  return null;
+}
+
+/** 설계도 제작 비용 (provisional): 재료 = 그 설계도 재료 종류마다 matEach + 골드 */
+export function blueprintCost(id: string): { mats: Record<string, number>; gold: number } | null {
+  const p = parseBlueprint(id);
+  if (!p) return null;
+  const B = BALANCE.provisional.blueprint;
+  const mats = p.kind === 'armor' ? B.armorMats[p.opt] ?? [] : B.accessoryMats;
+  return { mats: Object.fromEntries(mats.map((m) => [m, B.matEach])), gold: B.gold };
+}
+
+/** 설계도 이름 = '영웅 물방 방어구 설계도' · '영웅 힘 장신구 설계도' (장비 이름 규칙과 같음 — 이름은 종족 설정 칸 이름) */
+export function blueprintName(id: string, faction: { id: string; gearSlotNames: Record<string, string> }): string {
+  const p = parseBlueprint(id);
+  if (!p) return id;
+  const opt = p.kind === 'armor' ? ARMOR_TYPE_NAMES[p.opt as ArmorType]
+    : (STAT_IDS as readonly string[]).includes(p.opt) ? statName(p.opt as StatId, faction.id)
+    : p.opt.startsWith('el:') ? elementName(p.opt.slice(3), faction.id)
+    : ({ allStat: '올스탯', allElem: '올속성', block: '블록', crit: '치명' } as Record<string, string>)[p.opt] ?? p.opt;
+  return `${GEAR_GRADE_NAMES.epic} ${opt} ${faction.gearSlotNames[p.kind === 'armor' ? 'armor' : 'acc1'] ?? ''} 설계도`;
+}

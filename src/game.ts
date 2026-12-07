@@ -1,5 +1,6 @@
 // 게임 상태와 세이브. 런 로그(GDD 9장)는 처음부터 저장 구조에 들어 있다 (CLAUDE.md 규칙 4)
 
+import { BLUEPRINT_IDS } from './engine/blueprint';
 import { T4_PREFIX, traitPoolDef } from './engine/evolution/traitPool';
 import { migrateSaveTrait4 } from './saveTrait4';
 import { getDetachTrait } from './engine/traitShop';
@@ -526,7 +527,7 @@ function sanitizeEngraveStock(raw: unknown): Record<string, number> {
 
 function sanitizeItems(raw: unknown): Record<string, number> {
   const r = isRec(raw) ? raw : {};
-  return Object.fromEntries([...CONSUMABLE_IDS, ...BATTLE_ITEM_IDS, ...SORTIE_IDS, ...MATERIAL_IDS, ...EV_ITEM_IDS].map((id) => [id, nonNegInt(r[id])] as const).filter(([, n]) => n > 0));
+  return Object.fromEntries([...CONSUMABLE_IDS, ...BATTLE_ITEM_IDS, ...SORTIE_IDS, ...MATERIAL_IDS, ...EV_ITEM_IDS, ...BLUEPRINT_IDS].map((id) => [id, nonNegInt(r[id])] as const).filter(([, n]) => n > 0));
 }
 
 /** 수령 기록 목록 정리: 깨진 항목·중복 id 를 버린다 */
