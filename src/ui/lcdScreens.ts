@@ -774,7 +774,7 @@ function materialsTab(faction: FactionConfig, save: SaveData, changed: () => voi
   box.dataset.materials = '';
   // 수련권·노력치 물건 (GDD 159장 24: 소모품 탭에서 '기타' 칸을 없애며 이리로)
   const tickets = etcEntries(save, faction).map((e) => {
-    const art = () => iconArt(evItemOf(e.id)?.kind === 'reset' ? 'i-return' : evItemOf(e.id)?.kind === 'book' ? 'i-dex' : 'i-practice');
+    const art = () => iconArt(evItemOf(e.id)?.kind === 'traitReset' ? 'i-slot' : evItemOf(e.id)?.kind === 'reset' || evItemOf(e.id)?.kind === 'resetAll' ? 'i-return' : evItemOf(e.id)?.kind === 'book' ? 'i-dex' : 'i-practice');
     return itemCard({ id: e.id, name: e.name, detail: e.brief ?? e.detail, art: art(), badge: `×${e.count}`, state: e.lock ? 'locked' : undefined, onClick: () => openItem(faction, save, e, art(), changed) });
   });
   const cards = ownedMaterials(save.shared.items).map(({ def, count }) => {

@@ -10,7 +10,7 @@ import { BALANCE } from './config/balance';
 import { refillTickets, ticketsLeft } from './engine/specialDungeon';
 import { sortieEffectText, sortiePrice } from './engine/sortie';
 import { gateHint, gateOpen, type GateId } from './unlockGate';
-import { GOLD_ITEMS, COSMETIC_ITEMS, cosmeticName, deviceArt, getCosmetic, getGoldItem, getWandererItem, shopVisible, skinIdOfItem, WANDERER_GRADE_NAMES, type CosmeticCategory, type CosmeticItemDef, type GoldItemDef, type MedicineCure, type WandererGrade, type WandererItemDef, type WearCategory } from './data/shop';
+import { JADE_ITEM_PREFIX, GOLD_ITEMS, COSMETIC_ITEMS, cosmeticName, deviceArt, getCosmetic, getGoldItem, getWandererItem, shopVisible, skinIdOfItem, WANDERER_GRADE_NAMES, type CosmeticCategory, type CosmeticItemDef, type GoldItemDef, type MedicineCure, type WandererGrade, type WandererItemDef, type WearCategory } from './data/shop';
 import { wandererAmount, wandererPrice } from './engine/wanderer';
 import { canWear } from './data/skins';
 import { baseTilesFor, tileName } from './data/tiles';
@@ -340,12 +340,69 @@ export function jadeRows(save: SaveData, faction?: FactionConfig, files?: readon
   });
 }
 
+// ── 영옥 상점 [소모품] (코딩393, GDD 5-3 v6.413 — 사용자 2026-12-07 "영옥으로 스킨이랑 초기화권같은 소모템 구매하게 하자"): 줄 id = jade:<골드 품목 id>, 값·수량 = balance provisional.jadeShop ──
+
+const JS = BALANCE.provisional.jadeShop;
+/** 영옥 소모품 줄 id 목록 (balance 순서) */
+export const JADE_ITEM_ROW_IDS: readonly string[] = Object.keys(JS).filter((id) => getGoldItem(id)).map((id) => `${JADE_ITEM_PREFIX}${id}`);
+/** 영옥 소모품 줄 id → 골드 품목 (아니면 null) */
+export function jadeItemOf(rowId: string): { item: GoldItemDef; price: number; amount: number } | null {
+  if (!rowId.startsWith(JADE_ITEM_PREFIX)) return null;
+  const id = rowId.slice(JADE_ITEM_PREFIX.length);
+  const item = getGoldItem(id);
+  const j = JS[id];
+  return item && j ? { item, price: j.price, amount: j.amount } : null;
+}
+
+function jadeItemHave(save: SaveData, item: GoldItemDef): number {
+  if (item.kind === 'trainingTicket') return save.training.tickets;
+  if (item.kind === 'specialTicket') return ticketsLeft(save.tower.tickets, item.ticket!, Date.now());
+  return save.shared.items[item.id] ?? 0;
+}
+
+/** 영옥 [소모품] 탭 줄: 이름(수련권 묶음은 'n장') · 효과 한 줄 · 영옥 값. 수련권은 수련이 열린 트랙에서만 */
+export function jadeItemRows(save: SaveData, faction: FactionConfig): ShopRow[] {
+  return JADE_ITEM_ROW_IDS.flatMap((rowId) => {
+    const j = jadeItemOf(rowId)!;
+    if (j.item.kind === 'trainingTicket' && !trainingOpen(save)) return [];
+    const short = wallet(save, 'jade') < j.price ? shortText('jade', j.price - wallet(save, 'jade')) : null;
+    const name = j.amount > 1 ? `${goldName(j.item, faction)} ${j.amount}장` : goldName(j.item, faction);
+    const effect = j.item.kind === 'trainingTicket' ? `지금 트랙 수련권 +${j.amount}` : goldEffect(j.item, faction);
+    return [{ id: rowId, currency: 'jade' as const, name, effect, price: j.price, canBuy: short === null, lock: short, have: `보유 ${jadeItemHave(save, j.item)}`, confirm: true }];
+  });
+}
+
+/** 영옥 소모품을 산다: 영옥 차감 → 가방(초기화권)·지금 트랙(수련권·입장권). 런 로그 shopPurchases(currency jade) */
+export function buyJadeItem(save: SaveData, faction: FactionConfig, rowId: string, nowMs: number = Date.now()): BuyResult {
+  const j = jadeItemOf(rowId);
+  const row = jadeItemRows(save, faction).find((r) => r.id === rowId);
+  if (!j || !row) return { ok: false, reason: '지금은 살 수 없는 품목이다' };
+  if (!row.canBuy) return { ok: false, reason: row.lock ?? '살 수 없다' };
+  const { item, price, amount } = j;
+  let detail: string;
+  if (item.kind === 'trainingTicket') {
+    save.training.tickets += amount;
+    detail = `수련권 ${save.training.tickets}장`;
+  } else if (item.kind === 'specialTicket') {
+    refillTickets(save.tower.tickets, nowMs);
+    save.tower.tickets[item.ticket!] += amount;
+    detail = `${item.name} ${save.tower.tickets[item.ticket!]}장`;
+  } else {
+    save.shared.items[item.id] = (save.shared.items[item.id] ?? 0) + amount;
+    detail = `${item.name} 보유 ${save.shared.items[item.id]}`;
+  }
+  save.shared.jade -= price;
+  record(save, rowId, 'jade', price, nowMs);
+  return { ok: true, id: rowId, price, currency: 'jade', detail };
+}
+
 function record(save: SaveData, id: string, currency: ShopCurrency, price: number, nowMs: number, result?: string): void {
   save.runLog.shopPurchases.push({ at: nowMs, factionId: save.factionId, itemId: id, currency, price, ...(result ? { result } : {}) });
 }
 
 /** 산다 (GDD 25-9): 돈·상한·조건을 다시 확인하고 바로 효과를 낸다. 실패하면 아무것도 바뀌지 않는다. rand = 희귀 타일 굴림(0~1) */
 export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, nowMs: number = Date.now(), rand: () => number = Math.random, files?: readonly string[]): BuyResult {
+  if (id.startsWith(JADE_ITEM_PREFIX)) return buyJadeItem(save, faction, id, nowMs); // 영옥 [소모품] (코딩393)
   const gold = getGoldItem(id);
   if (gold) {
     const row = goldRows(save, faction, nowMs).find((r) => r.id === id); // 하루 판매 수는 nowMs 기준 (C.241 — 날짜가 다르면 Date.now() 로 잘못 셌다)
@@ -504,6 +561,8 @@ export function wandererItemName(w: WandererItemDef, faction: Pick<FactionConfig
 export function evItemEffectText(id: string, factionId: string): string {
   const it = evItemOf(id);
   if (!it) return '';
+  if (it.kind === 'resetAll') return '모든 능력치 노력치 0(상한 밖·계승분은 안 깎임)'; // 코딩393
+  if (it.kind === 'traitReset') return '이번 생 4단계 특성 다시 뽑기(같은 진화체 특성 중 · 가진 특성 제외)'; // 코딩393
   return it.kind === 'book' ? `${statName(it.stat, factionId)} 노력치 +${it.step}(상한 이상 사용 불가)` : `고른 능력치 노력치 −${it.step}(0 아래·상한 밖·계승분은 안 깎임)`;
 }
 

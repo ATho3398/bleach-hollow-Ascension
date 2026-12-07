@@ -563,12 +563,17 @@ export type EvItemRecord =
   | { at: number; factionId: string; kind: 'use'; itemId: string; stat: string; count: number; delta: number; before: number }
   | { at: number; factionId: string; kind: 'gain'; itemId: string; source: 'bossRush' | 'raid' | 'wanderer'; count: number };
 
+/** 특성 초기화권 사용 기록 (코딩393, GDD 8-6 v6.413 — 형식 119): 이번 생 4단계 특성 from → 같은 칸 풀에서 다시 뽑은 to. n = 이 세이브에서 몇 번째 다시 뽑기(0부터, 시드에 섞음) */
+export interface TraitRerollRecord { at: number; factionId: string; formId: string; from: string; to: string; n: number }
+
 export interface RunLog {
   /** 튜토리얼 건너뛰기 (GDD 13-1 v6.334, C.623): 건너뛴 시각 · 건너뛴 자리(home 홈 안내 · expedition 첫 모험 · recover 회복 안내 · room '다음 할 일'). 끝까지 한 튜토리얼은 없음.
    *  건너뛰어도 튜토리얼에서 생기는 기록(첫 모험 원정·전투·흡수 연습 등)은 그대로 남는다 — 이 칸만 다르다. 선택 필드(옛 세이브 그대로) */
   tutorialSkipped?: { at: number; from: 'home' | 'expedition' | 'recover' | 'room' };
   /** 노력치 초기화권·책 사용·얻음 기록 (GDD 8-1 v6.266, C.582). 선택 필드 — 없으면 없음(옛 세이브 그대로) */
   evItems?: EvItemRecord[];
+  /** 특성 초기화권 다시 뽑기 기록 (코딩393, 형식 118). 선택 필드 — 없으면 없음 */
+  traitRerolls?: TraitRerollRecord[];
   /** 대장장이·장비 재료 기록 (C.663, 형식 114). 선택 필드 — 없으면 없음 */
   smith?: SmithRecord[];
   /** 초월 조각 얻음·전용 블록 강화 기록 (GDD 12-4 v6.048, 형식 85). 캐릭터 트랙·없으면 없음 */

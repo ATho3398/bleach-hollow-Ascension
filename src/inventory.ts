@@ -13,8 +13,9 @@ import { FOOD_IDS, type FactionConfig, type FoodId } from './engine/faction';
 import { CARE_STATUS_NAMES, homeHpCap, homeHpOf } from './engine/nest';
 import { foodEffectText } from './foodText';
 import { cureNest, feedNest, logHomeHeal, petSlotsOf, statBonusOf } from './game';
-import { applyEvItem, evItemDelta, evItemMaxUse, evItemOf, EV_ITEM_IDS } from './engine/evItems';
-import { currentStats } from './engine/evolution/evolution';
+import { applyEvItem, evItemDelta, evItemMaxUse, evItemOf, EV_ITEM_IDS, TRAIT_RESET_ID } from './engine/evItems';
+import { applyTraitReroll, traitRerollPreview } from './engine/evolution/traitReroll';
+import { currentStats, evCounted, evTotal } from './engine/evolution/evolution';
 import { STAT_IDS, type StatId } from './data/schema';
 import { wandererAmount } from './engine/wanderer';
 import { kitRiskFloorOf } from './engine/transcendKit';
@@ -371,6 +372,8 @@ export function evItemText(id: string, faction: Pick<FactionConfig, 'id'>): stri
 export function evItemBrief(id: string, faction: Pick<FactionConfig, 'id'>): string {
   const it = evItemOf(id);
   if (!it) return '';
+  if (it.kind === 'resetAll') return '모든 능력치 노력치 0';
+  if (it.kind === 'traitReset') return '4단계 특성 다시 뽑기';
   return it.kind === 'book' ? `${statName(it.stat, faction.id)} 노력치 +${it.step}` : `고른 능력치 노력치 −${it.step}`;
 }
 
@@ -396,9 +399,19 @@ export function evItemPreview(save: SaveData, id: string, stat: StatId, count: n
 /** 노력치 품목을 count 개 쓴다 (사용 창 확인): 가진 수·최대·둥지만 다시 확인 → 노력치 반영 · 가방에서 빼기 · 런 로그 evItems 'use'. 실패하면 아무것도 안 바뀐다 */
 export function useEvItems(save: SaveData, id: string, stat: StatId, count: number, nowMs: number = Date.now()): { ok: true; delta: number; count: number } | { ok: false; reason: string } {
   const it = evItemOf(id);
-  if (!it) return { ok: false, reason: '노력치 품목이 아니다' };
+  if (!it || it.kind === 'traitReset') return { ok: false, reason: '노력치 품목이 아니다' };
   const lock = evItemLock(save);
   if (lock) return { ok: false, reason: lock };
+  if (it.kind === 'resetAll') {
+    // 노력치 전체 초기화권 (코딩393, GDD 8-1 v6.413): 한 장 = 모든 능력치 상한에 세는 노력치 0
+    if ((save.shared.items[id] ?? 0) < 1) return { ok: false, reason: '가진 것이 없다' };
+    if (evItemMaxUse(save.evolution, id, stat, 1) < 1) return { ok: false, reason: '깎을 노력치가 없다' };
+    const before = evTotal(evCounted(save.evolution));
+    const delta = applyEvItem(save.evolution, id, stat, 1);
+    takeItem(save, id);
+    (save.runLog.evItems ??= []).push({ at: nowMs, factionId: save.factionId, kind: 'use', itemId: id, stat: 'all', count: 1, delta, before });
+    return { ok: true, delta, count: 1 };
+  }
   const s = it.kind === 'book' ? it.stat : stat;
   const n = Math.floor(count);
   const max = evItemMaxUse(save.evolution, id, s, save.shared.items[id] ?? 0);
@@ -412,6 +425,26 @@ export function useEvItems(save: SaveData, id: string, stat: StatId, count: numb
   if (save.shared.items[id]! <= 0) delete save.shared.items[id];
   (save.runLog.evItems ??= []).push({ at: nowMs, factionId: save.factionId, kind: 'use', itemId: id, stat: s, count: n, delta, before });
   return { ok: true, delta, count: n };
+}
+
+/** 특성 초기화권 미리보기 (코딩393, GDD 8-6 v6.413): 지금 쓰면 바뀌는 특성 from → to. 못 쓰면 이유 */
+export function traitResetPreview(save: SaveData): ReturnType<typeof traitRerollPreview> {
+  if ((save.shared.items[TRAIT_RESET_ID] ?? 0) < 1) return { ok: false, reason: '가진 것이 없다' };
+  const lock = evItemLock(save);
+  if (lock) return { ok: false, reason: lock };
+  return traitRerollPreview(save.evolution, save.runLog);
+}
+
+/** 특성 초기화권을 쓴다 (사용 창 확인): 둥지에서만 · 이번 생 4단계 특성을 같은 칸 풀에서 다시 뽑기 → 가방에서 1장 빼기 · 런 로그 traitRerolls + evItems 'use'. 실패하면 아무것도 안 바뀐다 */
+export function useTraitReset(save: SaveData, nowMs: number = Date.now()): { ok: true; from: string; to: string } | { ok: false; reason: string } {
+  const p = traitResetPreview(save);
+  if (!p.ok) return p;
+  const r = applyTraitReroll(save.evolution, save.runLog);
+  if (!r.ok) return r;
+  takeItem(save, TRAIT_RESET_ID);
+  (save.runLog.traitRerolls ??= []).push({ at: nowMs, factionId: save.factionId, formId: r.formId, from: r.from, to: r.to, n: r.n });
+  (save.runLog.evItems ??= []).push({ at: nowMs, factionId: save.factionId, kind: 'use', itemId: TRAIT_RESET_ID, stat: 'trait', count: 1, delta: 0, before: 0 });
+  return { ok: true, from: r.from, to: r.to };
 }
 
 /** 노력치 품목을 얻는다 (보스전·토벌전 보상·우라하라): 가방에 쌓고 런 로그 evItems 'gain' */

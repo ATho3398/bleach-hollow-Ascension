@@ -4,6 +4,7 @@
 // 화면은 상점과 같은 LCD 페이지·카드·상세 창(bha- 컴포넌트) — 새 색·간격 없음. 종족 무관 — 이름은 종족 설정 market.props.smith, 판정·기록은 src/smith.ts.
 import { BALANCE } from '../config/balance';
 import { getGoldItem } from '../data/shop';
+import { evItemEffectText } from '../shop';
 import { getMaterial } from '../data/materials';
 import { marketOf, type FactionConfig } from '../engine/faction';
 import { legendBaseLines, type GearItem } from '../engine/gear';
@@ -138,7 +139,7 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
     const block = locked() ?? costBlock(save, r.mats, r.gold);
     close = itemDialog({
       heading: TAB_NAMES.item, name, art: iconArt('i-loop'),
-      desc: [`재료: ${haveText(save, r.mats)} · 골드 ${r.gold}`, `가진 수 ${save.shared.items[id] ?? 0}`].join('\n'),
+      desc: [evItemEffectText(id, faction.id), `재료: ${haveText(save, r.mats)} · 골드 ${r.gold}`, `가진 수 ${save.shared.items[id] ?? 0}`].filter(Boolean).join('\n'), // 효과 한 줄 먼저 (코딩393)
       have: `골드 ${save.shared.tradeCoins}`, lock: locked(),
       actions: [{
         key: 'craft', label: () => `제작 · 골드 ${r.gold}`, variant: 'primary', disabled: block !== null, note: block ?? undefined,
@@ -178,7 +179,7 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
       }))
       : SMITH_ITEM_IDS.map((id) => {
         const r = itemRecipe(id)!;
-        return itemCard({ id, name: getGoldItem(id)?.name ?? id, art: iconArt('i-loop'), badge: `보유 ${save.shared.items[id] ?? 0}`, price: { icon: 'v2-coin', value: r.gold }, onClick: () => openItem(id) });
+        return itemCard({ id, name: getGoldItem(id)?.name ?? id, art: iconArt(id === 'trait-reset' ? 'i-slot' : 'i-loop'), badge: `보유 ${save.shared.items[id] ?? 0}`, price: { icon: 'v2-coin', value: r.gold }, onClick: () => openItem(id) });
       });
     // 안내 줄(전설은 여기서만·재료 개수·강화는 가방에서 / 초기화권을 만든다)은 삭제 — 쓰는 법 덧붙임 금지 (GDD 14-6, C.681)
     lcdPage(root, { cls: 'bha-shop bha-shop--cards bha-smith', cols: 'minmax(0, 1fr)' }, lcdHead({ title, aside: [] }), [tabs, itemGrid(cards, '만들 것이 없다.')], []);

@@ -100,6 +100,7 @@
     { "id": "w-heal-salve", "name": "회복약", "grade": "normal", "kind": "medicine", "item": "heal-salve", "category": "consumable" },
     { "id": "w-ev-reset-1", "name": "노력치 초기화권 (−1)", "grade": "normal", "kind": "evReset", "item": "ev-reset-1", "category": "etc" },
     { "id": "w-ev-reset-10", "name": "노력치 초기화권 (−10)", "grade": "rare", "kind": "evReset", "item": "ev-reset-10", "category": "etc" },
+    { "id": "w-trait-reset", "name": "특성 초기화권", "grade": "legendary", "kind": "evReset", "item": "trait-reset", "category": "etc" },
     { "id": "w-ticket-daily", "name": "요일던전 입장권", "grade": "normal", "kind": "specialTicket", "ticket": "daily", "category": "etc" },
     { "id": "w-ticket-boss", "name": "보스전 입장권", "grade": "rare", "kind": "specialTicket", "ticket": "boss", "category": "etc" },
     { "id": "w-ticket-raid", "name": "토벌전 입장권", "grade": "rare", "kind": "specialTicket", "ticket": "raid", "category": "etc" },

@@ -100,14 +100,14 @@ describe('데이터·수치·세이브', () => {
   });
 
   it('세이브 형식 89: 88 → 89 마이그레이션 = 모드 있는 초월자 kit 에 기본 · 모르는 모드는 기본으로 · 모험 중엔 못 바꿈', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(118); // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(119); // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     const s = newSaveData('shinigami', 1000);
     testGrantTranscendent(s, 'ichigo', 2000);
     const raw = JSON.parse(JSON.stringify(s));
     delete raw.evolution.kit.mode;
     raw.meta.format = 88;
     const m = migrateSave(raw)!;
-    expect(m.meta.format).toBe(118); // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(119); // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.evolution.kit?.mode).toBe('basic');
     const bad = JSON.parse(JSON.stringify(s));
     bad.evolution.kit.mode = 'nope';

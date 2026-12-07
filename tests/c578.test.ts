@@ -84,7 +84,7 @@ describe('세이브 형식 102 → 103: 옛 전설 변환', () => {
   });
 
   it('형식 103, 변환 단계가 있다', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(118); // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(119); // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(typeof SAVE_MIGRATIONS[102]).toBe('function');
   });
 
@@ -119,7 +119,7 @@ describe('세이브 형식 102 → 103: 옛 전설 변환', () => {
     };
     const m1 = mk();
     const m2 = mk();
-    expect(m1.meta.format).toBe(118); // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m1.meta.format).toBe(119); // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m1.shared.gear.items.map((i) => i.legend)).toEqual(m2.shared.gear.items.map((i) => i.legend));
     expect(m1.shared.gear.items.every((i) => i.grade === 'legendary' && getGearLegend(i.legend!))).toBe(true);
     expect(m1.shared.gear.items[0]!.plus).toBe(4);

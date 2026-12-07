@@ -28,7 +28,7 @@ function seed(): SaveData {
 
 describe('품목·이름 (가칭 — 종족마다 다른 이름은 종족 설정 evBookNames)', () => {
   it('초기화권 −1·−10 + 책 7종(능력치마다 1종)', () => {
-    expect(EV_ITEM_IDS).toEqual(['ev-reset-1', 'ev-reset-10', ...STAT_IDS.map((s) => `ev-book-${s}`)]);
+    expect(EV_ITEM_IDS).toEqual(['ev-reset-1', 'ev-reset-10', 'ev-reset-all', 'trait-reset', ...STAT_IDS.map((s) => `ev-book-${s}`)]);
     expect(EV_BOOK_IDS).toHaveLength(7);
     expect(evItemOf('ev-reset-1')).toMatchObject({ kind: 'reset', step: 1 });
     expect(evItemOf('ev-reset-10')).toMatchObject({ kind: 'reset', step: 10 });

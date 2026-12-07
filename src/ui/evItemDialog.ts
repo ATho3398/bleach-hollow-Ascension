@@ -11,7 +11,9 @@ import { evItemOf, evReducible } from '../engine/evItems';
 import { fixParticles } from '../engine/josa';
 import type { FactionConfig } from '../engine/faction';
 import type { SaveData } from '../game';
-import { evItemName, evItemPreview, useEvItems } from '../inventory';
+import { evItemLock, evItemName, evItemPreview, evItemText, traitResetPreview, useEvItems, useTraitReset } from '../inventory';
+import { evCounted, evTotal } from '../engine/evolution/evolution';
+import { T4_PREFIX, traitPoolCellOf, traitPoolDef } from '../engine/evolution/traitPool';
 
 /** 마지막으로 고른 입력 방식 (다시 열면 그대로) */
 const evUi: { mode: 'gauge' | 'number' } = { mode: 'gauge' };
@@ -21,6 +23,7 @@ const fmt = (v: number): string => String(Math.round(v * 100) / 100);
 /** 사용 창을 연다. 쓰면 changed(). 돌려주는 함수는 쓰지 않고 닫는다 */
 export function evItemDialog(faction: FactionConfig, save: SaveData, id: string, changed: () => void): () => void {
   const it = evItemOf(id);
+  if (it?.kind === 'resetAll' || it?.kind === 'traitReset') return resetTicketDialog(faction, save, id, it.kind, changed);
   const name = evItemName(id, faction);
   const layer = el('div', 'bha-overlay bha-overlay--in-app bha-confirm bha-evitem');
   layer.dataset.evItem = id;
@@ -126,6 +129,86 @@ export function evItemDialog(faction: FactionConfig, save: SaveData, id: string,
   layer.append(modal);
   getOverlayHost().append(layer);
   paintInput();
+  uncover = coverTutorials(layer);
+  untrap = trapModalFocus(layer);
+  unregister = registerLayer(layer, close);
+  return close;
+}
+
+/** 노력치 전체 초기화권 · 특성 초기화권 사용 창 (코딩393, GDD 8-1·8-6 v6.413): 한 번에 1장 — 바뀌는 것 미리보기 → [사용]. 둥지(가방)에서만.
+ *  특성 초기화권은 지금 특성과 후보 수만 보이고, 뽑힌 특성은 쓴 뒤 알림 한 줄 */
+function resetTicketDialog(faction: FactionConfig, save: SaveData, id: string, kind: 'resetAll' | 'traitReset', changed: () => void): () => void {
+  const name = evItemName(id, faction);
+  const layer = el('div', 'bha-overlay bha-overlay--in-app bha-confirm bha-evitem');
+  layer.dataset.evItem = id;
+  layer.setAttribute('role', 'dialog');
+  layer.setAttribute('aria-modal', 'true');
+  layer.setAttribute('aria-label', name);
+  const modal = el('div', 'bha-modal');
+  let closed = false;
+  let unregister: () => void = () => {};
+  let untrap: () => void = () => {};
+  let uncover: () => void = () => {};
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    unregister();
+    layer.remove();
+    uncover();
+    untrap();
+  };
+  const owned = save.shared.items[id] ?? 0;
+  const preview = el('p', 'bha-modal__body bha-evitem__preview');
+  preview.setAttribute('role', 'status');
+  preview.dataset.evPreview = '';
+  let can = false;
+  if (kind === 'resetAll') {
+    const counted = evCounted(save.evolution);
+    const rows = STAT_IDS.filter((s) => counted[s] > 0);
+    can = owned > 0 && rows.length > 0 && !evItemLock(save);
+    if (owned < 1) preview.textContent = '가진 것이 없다';
+    else if (evItemLock(save)) preview.textContent = evItemLock(save)!;
+    else if (rows.length === 0) preview.textContent = '깎을 노력치가 없다(상한 밖·계승분은 안 깎임)';
+    else preview.replaceChildren(
+      ...rows.flatMap((s, i) => [...(i > 0 ? [' · '] : []), el('b', '', statName(s, faction.id)), ` ${fmt(save.evolution.ev[s])} → ${fmt(save.evolution.ev[s] - counted[s])}`]),
+      el('br'), el('small', 'bha-faint', `노력치 합 −${fmt(evTotal(counted))} · 1장 사용 (보유 ${owned})`),
+    );
+  } else {
+    const p = traitResetPreview(save);
+    can = p.ok;
+    if (!p.ok) preview.textContent = p.reason;
+    else {
+      const cell = traitPoolCellOf(p.formId);
+      const have = new Set(Object.keys(save.evolution.abilities?.owned ?? {}));
+      const left = (cell?.traits ?? []).filter((k) => !have.has(`${T4_PREFIX}${k}`)).length;
+      preview.replaceChildren(
+        '지금 특성 ', el('b', '', traitPoolDef(p.from)?.name ?? p.from), ` → 다시 뽑기`,
+        el('br'), el('small', 'bha-faint', `후보 ${left}개 · 1장 사용 (보유 ${owned})`),
+      );
+    }
+  }
+  const use = () => {
+    close();
+    if (kind === 'resetAll') {
+      const r = useEvItems(save, id, STAT_IDS[0], 1);
+      if (r.ok) showToast({ eyebrow: '가방', title: fixParticles(`${name}을(를) 썼다`), meta: `노력치 합 ${fmt(r.delta)}` }, 0, 2400);
+      else showToast({ eyebrow: '가방', title: '쓸 수 없다', meta: r.reason }, 0, 2400);
+      if (r.ok) changed();
+      return;
+    }
+    const r = useTraitReset(save);
+    if (r.ok) showToast({ eyebrow: '가방', title: fixParticles(`${name}을(를) 썼다`), meta: `${traitPoolDef(r.from)?.name ?? r.from} → ${traitPoolDef(r.to)?.name ?? r.to}` }, 0, 3200);
+    else showToast({ eyebrow: '가방', title: '쓸 수 없다', meta: r.reason }, 0, 2400);
+    if (r.ok) changed();
+  };
+  const useBtn = button({ label: '사용', variant: 'primary', onClick: use });
+  useBtn.dataset.act = 'ev-use';
+  useBtn.disabled = !can;
+  const actions = el('div', 'bha-modal__actions');
+  actions.append(button({ label: '닫기', variant: 'ghost', onClick: close }), useBtn);
+  modal.append(el('h2', 'bha-modal__title', name), el('p', 'bha-modal__body bha-faint', evItemText(id, faction)), preview, actions);
+  layer.append(modal);
+  getOverlayHost().append(layer);
   uncover = coverTutorials(layer);
   untrap = trapModalFocus(layer);
   unregister = registerLayer(layer, close);

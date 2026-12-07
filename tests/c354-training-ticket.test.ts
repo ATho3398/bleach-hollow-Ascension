@@ -131,7 +131,7 @@ describe('개수 제한 없음 (216장 2)', () => {
 
 describe('세이브 형식 65 (216장 3)', () => {
   it('64 → 65: 두 트랙 런 로그에 빈 trainingTickets, 가진 수련권 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(118); // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫
+    expect(SAVE_FORMAT_VERSION).toBe(119); // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫
     expect(typeof SAVE_MIGRATIONS[64]).toBe('function');
     const old = newSaveData('hollow', 1);
     old.meta.format = 64;
@@ -139,7 +139,7 @@ describe('세이브 형식 65 (216장 3)', () => {
     delete (old.runLog as unknown as Record<string, unknown>).trainingTickets;
     const m = migrateSave(JSON.parse(JSON.stringify(old)));
     expect(m).not.toBeNull();
-    expect(m!.meta.format).toBe(118); // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.361 에서 67 · C.356 에서 66 (모험 소모품 바퀴, 65 → 66 변환 없음);
+    expect(m!.meta.format).toBe(119); // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.361 에서 67 · C.356 에서 66 (모험 소모품 바퀴, 65 → 66 변환 없음);
     expect(m!.runLog.trainingTickets).toEqual([]);
     expect(m!.training.tickets).toBe(3);
   });

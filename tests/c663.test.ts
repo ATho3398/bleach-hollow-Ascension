@@ -72,7 +72,7 @@ describe('제작·다시 굴리기·소모품', () => {
   });
   it('소모품 제작: 초기화권 → 가방, 모자라면 이유', () => {
     const s = opened();
-    expect(SMITH_ITEM_IDS).toEqual(['ev-reset-1', 'ev-reset-10']);
+    expect(SMITH_ITEM_IDS).toEqual(['ev-reset-1', 'ev-reset-10', 'ev-reset-all', 'trait-reset']); // 코딩393 전체·특성 초기화권
     expect(craftItem(s, 'ev-reset-1')).toMatchObject({ ok: false });
     fill(s, 10);
     s.shared.tradeCoins = 1000;
@@ -135,12 +135,12 @@ describe('재료 얻는 곳 확대', () => {
 
 describe('세이브·화면', () => {
   it('형식 116, 115 → 116 은 구조 보정 없음 · 해방 클리어 슬롯은 불러올 때 대장장이가 열린다', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(118); // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115)
+    expect(SAVE_FORMAT_VERSION).toBe(119); // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115)
     const s = newSaveData('hollow', 0) as unknown as Record<string, any>;
     s.meta.format = 115;
     s.evolution.ascended = true;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.meta.format).toBe(118);
+    expect(m.meta.format).toBe(119);
     expect(smithOpen(m)).toBe(true);
   });
   it('시장 대장장이 = 화면 · 상세 창 "전설 옵션: 준비 중" · 종족 분기 없음', () => {

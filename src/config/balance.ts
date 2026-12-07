@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 233; // C.684 (GDD 5-5 v6.412 우라하라 정해진 품목, 사용자 2026-12-07 "우라하라 남은 랜덤 품목은 추천대로 해"): tierTable 의 w-gear-rare·w-gear-epic·w-rare-tile·w-pet-egg 묶음 → 정해진 품목 목록(묶음 % 그대로, 품목 수로 나눔). 값은 묶음 키 그대로
+export const BALANCE_VERSION = 234; // C.685 코딩393 (GDD 5-1·5-3·5-5·5-8·8-1·8-6·9-2 v6.413 영옥 상점·초기화권, 사용자 2026-12-07 — provisional): provisional.jadeShop 신설(소모품 탭 영옥 값 — 노력치 −10 3·전체 15·특성 초기화권 10·요일 2·보스 4·토벌 6·수련권 3장 3) · evItems.resetAll·traitReset 신설 · wanderer.items w-trait-reset 1500 · tierTable 특성 초기화권 줄(티어 3·4 0.6·1.2, 입장권 줄에서 뺌) · smith.items ev-reset-all·trait-reset 레시피. 전투 수치 그대로
+// 이전: BALANCE_VERSION = 233; // C.684 (GDD 5-5 v6.412 우라하라 정해진 품목, 사용자 2026-12-07 "우라하라 남은 랜덤 품목은 추천대로 해"): tierTable 의 w-gear-rare·w-gear-epic·w-rare-tile·w-pet-egg 묶음 → 정해진 품목 목록(묶음 % 그대로, 품목 수로 나눔). 값은 묶음 키 그대로
 // 이전: BALANCE_VERSION = 232; // C.681 (GDD 5-5·9-2 v6.409 우라하라 개편, 사용자 2026-12-07 "니맘대로 정해" — provisional): wanderer.stockSize 4 → 7 · tierTable(티어별 품목 %) · tierWeightsByLevel(모험 ★ 1~5 → 티어 %) · items w-training-pair 삭제 → w-training-ticket 90·w-refine-5 300·w-refine-10 550·w-bp 500·w-bp-legend 1500 · blueprint(설계도 제작 재료 3·골드 500) 신설. 전투 수치 그대로
 // 이전: BALANCE_VERSION = 231; // C.679 (GDD 8-1·11-4·12-3 v6.406, 사용자 2026-12-07 "환생 한5~6회까진 노력치 상한 올리고 … 붕옥데미지로 넣어 … 총 150%" — 환생 몫 provisional): rebirth.evCapPerRebirth 340·evCapRebirthMax 5 신설(4단계 노력치 총 상한 3200 → 환생 5회 4900), hogyoku.perStepBonus 0.001(강마다 전 능력치 +0.1%) 삭제 → damagePerStep 0.01(붕옥 데미지 = 기본 피해 기준 +1%/강 덧셈, 세 트랙 150강 +150% — 사용자 지정 "강화별 1%씩 … 총 150%"), 초월자 보유 보너스는 능력치 999 위로도
 // 이전: BALANCE_VERSION = 230; // C.678 (GDD 6-8 v6.405 연속 난이도 R·A, 레벨 디자인 v3 코딩 A — provisional): adventure.stages 56줄(id·R·A·kind)·diff 쉬움 0.85/0.7·노멀 1/1·어려움 1.2/1.5·chapterBossScale 0.8·eliteStageExtra 2 신설 — 아직 아무 데서도 안 씀(★1~★5 는 stageEnemyScale 별칭, 전투 수치 그대로)
@@ -637,9 +638,25 @@ export const BALANCE = {
      *  bookEv = 책 한 권이 올리는 그 능력치 노력치(상한을 넘겨서는 안 오름). drops = 승리 보상에 책 1권이 붙을 확률(능력치는 무작위): bossRush 보스전 · raid 토벌전 */
     evItems: {
       resets: { 'ev-reset-1': { price: 50, step: 1 }, 'ev-reset-10': { price: 400, step: 10 } } as Record<string, { price: number; step: number }>,
+      /** 노력치 전체 초기화권 (코딩393, GDD 8-1 v6.413 — 사용자 2026-12-07 "특성이랑 노력치 관련 초기화권 만들어"): 한 장 = 모든 능력치의 노력치 0(상한 밖 노력치·계승분은 그대로). 골드 상점 값 없음(영옥 상점·대장장이) */
+      resetAll: 'ev-reset-all',
+      /** 특성 초기화권 (코딩393, GDD 8-6 v6.413 U-22 해제): 한 장 = 이번 생 4단계 특성 1개를 같은 진화체 칸 풀에서 다시 뽑기(가진 것 빼고, 시드 = 단계 시드 + 쓴 횟수 — 결정적) */
+      traitReset: 'trait-reset',
       bookEv: 10,
       drops: { bossRush: 0.12, raid: 0.2 },
     },
+    /** 영옥 상점 소모품 탭 (코딩393, GDD 5-3 v6.413 — 사용자 2026-12-07 "영옥으로 스킨이랑 초기화권같은 소모템 구매하게 하자", 기획D level-design-1205 ⑥장 — 값 전부 provisional):
+     *  품목 id → 영옥 값 price · 한 번에 받는 수 amount (가방 물건 = shared.items · 입장권 = 지금 트랙 입장권 · 수련권 = 지금 트랙 수련권). 노력치 −1·책·장비·붕옥 재료는 안 판다(5-1 '팔지 않는 것').
+     *  값 근거 = 스테이지 영옥 56~112: 스킨 하나(30) ≈ 챕터 3~4개, 초기화권 하나 ≈ 스테이지 3개 — 꾸밈과 편의를 다 사기엔 모자라게 */
+    jadeShop: {
+      'ev-reset-10': { price: 3, amount: 1 },
+      'ev-reset-all': { price: 15, amount: 1 },
+      'trait-reset': { price: 10, amount: 1 },
+      'ticket-daily': { price: 2, amount: 1 },
+      'ticket-boss': { price: 4, amount: 1 },
+      'ticket-raid': { price: 6, amount: 1 },
+      'training-ticket': { price: 3, amount: 3 },
+    } as Record<string, { price: number; amount: number }>,
     /** 주요 콘텐츠 적의 숨은 피해 성향 (GDD 8-1 v6.265·v6.266, C.576 — 사용자 2026-11-30 "1번 변형으로 가자. … 방어력 최소 n 이상은 되야 무난하게 깨던가. … 근데 이건 써놓는거 아니다." ·
      *  "문턱은 막 너무 높게는 하지마" — 표·수치 전부 provisional, 화면·도감·도움말 어디에도 적지 않는다).
      *  kind = physical(물리 깡딜 → 방어) · special(특수 깡딜 → 정신력) · endurance(장기전 → 최대 체력). 받는 피해 식(적 공격 능력치 ÷ 내 방어 능력치)은 그대로 —
@@ -1807,7 +1824,8 @@ export const BALANCE = {
         { items: ['w-hg-soul', 'w-hg-shard', 'w-hg-essence'], pct: [10.8, 9.4, 8.3, 6] },
         { items: ['w-ev-reset-1'], pct: [4.8, 3.5, 2.4, 1.2] },
         { items: ['w-ev-reset-10'], pct: [1.2, 2.3, 3.6, 3.6] },
-        { items: ['w-ticket-daily', 'w-ticket-boss', 'w-ticket-raid'], pct: [10.8, 9.4, 7.1, 5.4] },
+        { items: ['w-ticket-daily', 'w-ticket-boss', 'w-ticket-raid'], pct: [10.8, 9.4, 6.5, 4.2] }, // C.685 코딩393: 티어 3·4 몫 0.6·1.2 → 특성 초기화권 줄
+        { items: ['w-trait-reset'], pct: [0, 0, 0.6, 1.2] }, // C.685 코딩393 특성 초기화권 (GDD 5-5 v6.413 — 전설, 낮은 확률)
         { items: ['w-training-ticket'], pct: [4.8, 3.5, 2.4, 1.8] },
         { items: ['w-refine-5'], pct: [4.8, 4.7, 3.6, 2.4] },
         { items: ['w-refine-10'], pct: [0.6, 1.8, 3.6, 4.8] },
@@ -1874,6 +1892,7 @@ export const BALANCE = {
         'w-ticket-daily': { price: 100, amount: 1 },
         'w-ticket-boss': { price: 300, amount: 1 },
         'w-ticket-raid': { price: 500, amount: 1 },
+        'w-trait-reset': { price: 1500, amount: 1 }, // 코딩393 특성 초기화권 (GDD 5-5 v6.413 — 전설 칸, 낮은 확률)
         'w-ev-book': { price: 1200, amount: 1 }, // C.582 노력치 책 무작위 1권 (GDD 8-1 v6.266 '우라하라 상점(비쌈)')
       } as Record<string, { price: number; amount: number }>,
     },
@@ -2024,6 +2043,9 @@ export const BALANCE = {
       items: {
         'ev-reset-1': { mats: { 'mat-dye': 1, 'mat-abrasive': 1 } as Record<string, number>, gold: 25 },
         'ev-reset-10': { mats: { 'mat-dye': 4, 'mat-abrasive': 4, 'mat-gem-shiny': 2 } as Record<string, number>, gold: 200 },
+        // 코딩393 (GDD 9-2 v6.413, 기획D level-design-1205 ⑦장 표 — provisional): 노력치 전체 = −10 재료의 3배 + 1500 골드 · 특성 초기화권 = 보스 재료(전용 보스 재료가 아직 없어 '온전한 가면'·'반짝이는 보석' 임시) + 2000 골드
+        'ev-reset-all': { mats: { 'mat-dye': 12, 'mat-abrasive': 12, 'mat-gem-shiny': 6 } as Record<string, number>, gold: 1500 },
+        'trait-reset': { mats: { 'mat-mask-whole': 3, 'mat-gem-shiny': 3 } as Record<string, number>, gold: 2000 },
       } as Record<string, { mats: Record<string, number>; gold: number }>,
       matDrop: { chance: { normal: 0, elite: 0.1, boss: 0.3 } as Record<'normal' | 'elite' | 'boss', number>, count: [1, 2] as readonly [number, number] },
     },

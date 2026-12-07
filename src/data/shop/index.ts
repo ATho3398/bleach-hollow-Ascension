@@ -36,11 +36,11 @@ export const BATTLE_ITEMS_NAME = '전투 소모품';
  *  'medicine' = 약 칸(GDD 102-4·145장 4, 보관함에서는 소모품), 'trait' = 특성 상점 칸, 'accessory' = 장비 상점 장신구 칸(장신구 해금 = 해방 클리어 전엔 잠긴 카드). 이름은 종족 설정 market.props(자리 이름) */
 export const SHOP_KINDS = ['consumable', 'gear', 'skin', 'trait'] as const;
 export type ShopKind = (typeof SHOP_KINDS)[number];
-export type ShopTabId = ItemCategory | 'medicine' | 'trait' | 'gacha' | 'accessory';
+export type ShopTabId = ItemCategory | 'medicine' | 'trait' | 'gacha' | 'accessory' | 'deco' | 'jadeItem';
 export const SHOP_KIND_TABS: Record<ShopKind, readonly ShopTabId[]> = {
   consumable: ['food', 'consumable', 'tile'], // '약' 탭 삭제 (C.664, 사용자 2026-12-05 "회복물건 탭 자체를 뺴" — 약은 우라하라 전용) // '기타' 탭 삭제 (C.662 — 수련권·초기화권·입장권은 우라하라 전용, 뽑기는 가챠 상점)
   gear: ['equipment', 'accessory'], // C.663 (GDD 5-3 v6.390, 사용자 2026-12-05 "장비 상점에 장비랑 장신구 나눠서 팔게 해라"): [장비] = 방어구 · [장신구] = 일반 장신구
-  skin: ['skin'],
+  skin: ['skin', 'deco', 'jadeItem'], // 영옥 상점 (코딩393, GDD 5-3 v6.413 — 사용자 2026-12-07 "영옥으로 스킨이랑 초기화권같은 소모템 구매하게 하자"): [스킨] 캐릭터 스킨 · [꾸밈] 이펙트·키링·기기·연출 하위 탭 · [소모품] 영옥 소모품(JADE_ITEM_PREFIX)
   trait: ['gacha'], // 가챠 상점 (C.662): 옛 특성 상점 자리 — 뽑기 품목(GACHA_KINDS)만
 };
 
@@ -49,6 +49,10 @@ export const SHOP_KIND_TABS: Record<ShopKind, readonly ShopTabId[]> = {
 export const SKIN_SUBTABS = [['character', '캐릭터'], ['pet', '펫'], ['attackFx', '공격 이펙트'], ['moveFx', '이동 이펙트'], ['keyring', '키링'], ['device', '기기'], ['etc', '연출·꾸밈']] as const;
 /** 상점 스킨 하위 탭 (펫 스킨은 가방에서만) */
 export const SHOP_SKIN_SUBTABS = SKIN_SUBTABS.filter(([id]) => id !== 'pet');
+/** 영옥 상점 [꾸밈] 탭 하위 탭 (코딩393): 캐릭터 스킨은 [스킨] 탭이라 뺀다 */
+export const SHOP_DECO_SUBTABS = SHOP_SKIN_SUBTABS.filter(([id]) => id !== 'character');
+/** 영옥 상점 [소모품] 줄 id 머리 (코딩393): jade:<골드 품목 id> — 값·수량은 balance provisional.jadeShop */
+export const JADE_ITEM_PREFIX = 'jade:';
 export type SkinSubTab = (typeof SKIN_SUBTABS)[number][0];
 const SKIN_SUB_OF: Partial<Record<CosmeticCategory, SkinSubTab>> = {
   // 색조·오라 = '연출·꾸밈' (C.440, GDD 5절 v6.044: 캐릭터 탭은 진화체·특수·한정 스킨만)
