@@ -12,6 +12,7 @@ import {
 } from '../data/gear';
 import type { CombatParams } from './combat/combat';
 import { refStatOf } from './evolution/evolution';
+import { createRng, nextFloat } from './rng';
 
 const GX = BALANCE.provisional.gear;
 const STAR_MAX = BALANCE.provisional.stats.tierTotals.length;
@@ -54,6 +55,15 @@ export interface GearItem {
   name?: string;
   /** 전설 = 이름 있는 장비 id (gear.json legends). 이름은 데이터에서 — 전설 등급만 */
   legend?: string;
+  /** 전설 공통 효과 3줄 (GDD 9-1 v6.412 — 변환·세공·강화). 있으면 stats = 이 줄들의 합(강화 입힘)으로 맞춰 두고 extra 없음·plus 0 */
+  opts?: LegendOpt[];
+}
+
+/** 전설 공통 효과 한 줄: key = 효과 종류(방어구 LEGEND_ARMOR_RANDOM / 장신구 ACC_OPTIONS) · q = 세공 굴림 위치 0~1(기본 수치·색) · up = 줄 강화 0~maxUp */
+export interface LegendOpt {
+  key: string;
+  q: number;
+  up: number;
 }
 
 /** 슬롯 공유 장비 상태 (세이브 shared.gear, 형식 44) */
@@ -116,8 +126,8 @@ const linesOf = (v: unknown): Lines => {
   if (isRec(v)) for (const [k, n] of Object.entries(v)) if (isGearStat(k) && typeof n === 'number' && Number.isFinite(n) && n > 0) out[k] = n;
   return out;
 };
-/** 강화 단계 상한: 전설만 강화 (GDD 9-1 v6.384) */
-export const maxPlusOf = (grade: GearGrade): number => (grade === 'legendary' ? GX.maxPlus : 0);
+/** 장비 하나 강화 단계 상한: 없음 — 전설도 줄마다 따로 강화(GDD 9-1 v6.412 공통 효과 줄 강화). 옛 '전설 장비 +1~+10' 단계는 불러올 때 버림(마이그레이션 없음 — 사용자 2026-12-07) */
+export const maxPlusOf = (_grade: GearGrade): number => 0;
 
 /** 저장된 장비 상태 정리: 모르는 종류·깨진 값은 버리고, 없는 장비·칸에 안 맞는 장비를 낀 칸은 비운다 */
 export function sanitizeGear(raw: unknown): GearState {
@@ -130,14 +140,18 @@ export function sanitizeGear(raw: unknown): GearState {
     seen.add(v.uid);
     const grade = v.kind === 'accessory' ? accessoryGrade(v.grade, true) : v.grade; // 장신구에 레어 없음
     const lg = grade === 'legendary' && typeof v.legend === 'string' ? getGearLegend(v.legend) : undefined;
-    const extra = linesOf(v.extra);
+    // 전설 공통 효과 3줄 (GDD 9-1 v6.412): 없거나 깨졌으면(옛 전설 — 옮기지 않음, 사용자 2026-12-07 "이런식으로 시스템 수정하는건 마이그레이션 안해도 돼") 장비 uid 고정 시드로 새로 굴림. 옛 강화 단계는 버림
+    const opts = lg && lg.kind === v.kind ? (optsOf(v.opts, v.kind) ?? rollLegendOpts(v.kind, uidRand(v.uid))) : null;
+    const extra = opts ? {} : linesOf(v.extra);
     out.items.push({
       uid: v.uid, kind: v.kind, grade, star: clampStar(v.star), stats: linesOf(v.stats), plus: Math.min(maxPlusOf(grade), nonNeg(v.plus)), gotAt: nonNeg(v.gotAt),
       ...(typeof v.opt === 'string' && v.opt.length > 0 && grade !== 'legendary' ? { opt: v.opt.slice(0, 20) } : {}),
       ...(Object.keys(extra).length > 0 ? { extra } : {}),
       ...(typeof v.name === 'string' && v.name.length > 0 ? { name: v.name.slice(0, 20) } : {}),
       ...(lg && lg.kind === v.kind ? { legend: lg.id } : {}),
+      ...(opts ? { opts } : {}),
     });
+    if (opts) syncLegendStats(out.items[out.items.length - 1]!);
     if (out.items.length >= GX.cap) break;
   }
   const eq = isRec(r.equipped) ? r.equipped : {};
@@ -224,11 +238,132 @@ export function rollLegendExtra(kind: GearKind, star: number, rand: () => number
   return accLines(pickOf(ACC_OPTIONS, rand), 'epic', star);
 }
 
-/** 전설(이름 장비) 하나의 굴림 값: 기본 옵션 + 랜덤 옵션 1줄 (특화 옵션 미구현) */
+/** 전설(이름 장비) 하나의 굴림 값: 고유 효과(준비 중 — 사용자 설계) + 공통 효과 3줄(GDD 9-1 v6.412). stats = 세 줄의 합 */
 export function legendRoll(def: GearLegendDef, star: number, rand: () => number): GearRoll {
   const st = clampStar(star);
-  return { kind: def.kind, grade: 'legendary', star: st, stats: legendBaseLines(def, st), extra: rollLegendExtra(def.kind, st, rand), legend: def.id };
+  const opts = rollLegendOpts(def.kind, rand);
+  return { kind: def.kind, grade: 'legendary', star: st, stats: legendOptsLines(def.kind, st, opts), legend: def.id, opts };
 }
+
+// ───── 전설 공통 효과 3줄 (GDD 9-1 v6.412, 사용자 2026-12-07 "고유 효과는 그대로 갖고있고, 나머지 공통 효과를 3개 해서 그거 각각 변환, 세공, 강화할 수 잇게") ─────
+const LO = () => GX.legendOpts;
+/** 이 종류 전설의 공통 효과 풀 */
+export const legendOptPool = (kind: GearKind): readonly string[] => (kind === 'armor' ? LEGEND_ARMOR_RANDOM : ACC_OPTIONS);
+const isOptKey = (kind: GearKind, k: unknown): k is string => typeof k === 'string' && legendOptPool(kind).includes(k);
+
+/** 줄 기준값 (q 0.5 = 범위 가운데 × 1, 반올림 전): 방어구 = armorRef(정수 능력치 × R) · 장신구 = 장신구 옵션 영웅 값 */
+function optRef(kind: GearKind, key: string, star: number): Lines {
+  const R = gearRef(star);
+  if (kind === 'armor') {
+    const f = LO().armorRef[key] ?? 0;
+    return { [key]: isIntStat(key) ? R * f : f } as Lines;
+  }
+  const A = GX.accLines;
+  if ((GEAR_OPTION_STATS as readonly string[]).includes(key)) return { [key]: R * A.stat![1]! } as Lines;
+  if (key === 'allStat') return Object.fromEntries(GEAR_OPTION_STATS.map((s) => [s, R * A.allStat![1]!])) as Lines;
+  if (key.startsWith('el:')) return { [key]: A.elem![1]! } as Lines;
+  if (key === 'allElem' || key === 'block' || key === 'crit') return { [key]: A[key]![1]! } as Lines;
+  return {};
+}
+
+/** 세공 굴림 위치 → 배율 (range[0] ~ range[1]) */
+const qMult = (q: number): number => LO().range[0] + (LO().range[1] - LO().range[0]) * Math.max(0, Math.min(1, q));
+/** 줄 강화 배율: (1 + upStep)^up — 곱연산(복리) */
+export const optUpMult = (up: number): number => (1 + LO().upStep) ** Math.max(0, Math.min(LO().maxUp, up));
+const roundLine = (k: string, v: number): number => (isIntStat(k) ? Math.max(1, Math.round(v)) : Math.round(v * 10000) / 10000);
+
+/** 한 줄의 값 (강화 입힘). up 을 주면 그 단계로(미리 보기) */
+export function legendOptLines(kind: GearKind, star: number, o: Pick<LegendOpt, 'key' | 'q' | 'up'>, up = o.up): Lines {
+  const out: Lines = {};
+  const m = qMult(o.q) * optUpMult(up);
+  for (const [k, v] of Object.entries(optRef(kind, o.key, star)) as [GearStat, number][]) out[k] = roundLine(k, v * m);
+  return out;
+}
+/** 이 효과 기본 수치 범위 (강화 전, 세공으로 뜰 수 있는 최소~최대) */
+export function legendOptRange(kind: GearKind, star: number, key: string): { min: Lines; max: Lines } {
+  return { min: legendOptLines(kind, star, { key, q: 0, up: 0 }), max: legendOptLines(kind, star, { key, q: 1, up: 0 }) };
+}
+/** 세공 값 색 = 범위의 어디쯤인가 (하위 40%·30%·20%·10% → 노멀·레어·영웅·전설). 화면엔 '수치 티어' 글자 없이 색만 */
+export function legendOptGrade(q: number): GearGrade {
+  const c = LO().cuts;
+  return q < c[0]! ? 'normal' : q < c[1]! ? 'rare' : q < c[2]! ? 'epic' : 'legendary';
+}
+/** 색 구간 경계 (0~1) — 상세 정보 막대 */
+export const legendOptCuts = (): readonly number[] => LO().cuts;
+/** 줄 강화 상한 */
+export const legendOptMaxUp = (): number => LO().maxUp;
+
+/** 세 줄 합 (강화 입힘) */
+export function legendOptsLines(kind: GearKind, star: number, opts: readonly LegendOpt[]): Lines {
+  const out: Lines = {};
+  for (const o of opts) for (const [k, v] of Object.entries(legendOptLines(kind, star, o)) as [GearStat, number][]) out[k] = roundLine(k, (out[k] ?? 0) + v);
+  return out;
+}
+/** stats 를 줄 합으로 맞춘다 (extra 없음 · plus 0 — 전투 합계·점수·비교는 stats 를 그대로 쓴다) */
+export function syncLegendStats(it: GearItem): void {
+  if (!it.opts) return;
+  it.stats = legendOptsLines(it.kind, it.star, it.opts);
+  delete it.extra;
+  it.plus = 0;
+}
+/** 장비 uid 고정 시드 난수 (불러올 때 채우는 공통 효과 — 같은 세이브는 같은 결과) */
+function uidRand(uid: string): () => number {
+  let h = 0x811c9dc5;
+  const key = `legendOpts:${uid}`;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 0x01000193) >>> 0;
+  const rng = createRng(h >>> 0);
+  return () => nextFloat(rng);
+}
+const qOf = (rand: () => number): number => Math.round(Math.max(0, Math.min(1, rand())) * 10000) / 10000;
+/** 공통 효과 3줄 새로 굴림 — 서로 다른 효과 */
+export function rollLegendOpts(kind: GearKind, rand: () => number, keep: readonly LegendOpt[] = []): LegendOpt[] {
+  const out: LegendOpt[] = keep.slice(0, LO().count).map((o) => ({ ...o }));
+  while (out.length < LO().count) {
+    const left = legendOptPool(kind).filter((k) => !out.some((o) => o.key === k));
+    if (left.length === 0) break;
+    out.push({ key: pickOf(left, rand), q: qOf(rand), up: 0 });
+  }
+  return out;
+}
+/** 변환: 그 줄 효과를 (다른 줄과 겹치지 않는) 다른 효과로 — 기본 수치 새로 굴림 · 강화 0 */
+export function convertLegendOpt(it: GearItem, i: number, rand: () => number): LegendOpt | null {
+  const o = it.opts?.[i];
+  if (!o) return null;
+  const left = legendOptPool(it.kind).filter((k) => !it.opts!.some((x) => x.key === k));
+  if (left.length === 0) return null;
+  it.opts![i] = { key: pickOf(left, rand), q: qOf(rand), up: 0 };
+  syncLegendStats(it);
+  return it.opts![i]!;
+}
+/** 세공: 효과 그대로, 기본 수치(q) 다시 굴림 · 강화 단계 그대로 */
+export function refineLegendOpt(it: GearItem, i: number, rand: () => number): LegendOpt | null {
+  const o = it.opts?.[i];
+  if (!o) return null;
+  o.q = qOf(rand);
+  syncLegendStats(it);
+  return o;
+}
+/** 줄 강화 +1 (상한이면 null) */
+export function upLegendOpt(it: GearItem, i: number): LegendOpt | null {
+  const o = it.opts?.[i];
+  if (!o || o.up >= LO().maxUp) return null;
+  o.up++;
+  syncLegendStats(it);
+  return o;
+}
+
+/** 세이브의 공통 효과 줄 정리 (풀 밖·겹침·깨진 값은 버림). 3줄이 안 되면 null(sanitizeGear 가 새로 굴린다) */
+function optsOf(v: unknown, kind: GearKind): LegendOpt[] | null {
+  if (!Array.isArray(v)) return null;
+  const out: LegendOpt[] = [];
+  for (const o of v) {
+    if (!isRec(o) || !isOptKey(kind, o.key) || out.some((x) => x.key === o.key)) continue;
+    const q = typeof o.q === 'number' && Number.isFinite(o.q) ? Math.max(0, Math.min(1, o.q)) : 0;
+    out.push({ key: o.key, q, up: Math.min(LO().maxUp, nonNeg(o.up)) });
+  }
+  return out.length === LO().count ? out : null;
+}
+
 
 /** 장비 하나를 굴린다 (노말~영웅): 종류(없으면 방어구·장신구 무작위)·등급·★ → 방어구 5종 중 하나 / 장신구 옵션 하나 (고르게).
  *  전설은 legend 를 줄 때만(테스트 모드·옛 세이브 변환) — 드롭·상점·우라하라에는 전설이 없다(제작으로만, GDD 9-1 v6.384). legend 가 없는 전설 요청은 영웅으로 */
@@ -282,6 +417,8 @@ export function applyRoll(rec: Record<string, unknown>, roll: GearRoll): void {
   else delete rec.opt;
   if (roll.legend) rec.legend = roll.legend;
   else delete rec.legend;
+  if (roll.opts) rec.opts = roll.opts.map((o) => ({ ...o }));
+  else delete rec.opts;
 }
 
 /** 강화 배율: 1 + plusStep × 단계 */
@@ -351,7 +488,7 @@ export function gearFull(state: GearState): boolean {
 /** 보관함에 넣는다. 가득이면 null (부르는 쪽이 골드로 바꾼다) */
 export function grantGear(state: GearState, roll: GearRoll, at: number): GearItem | null {
   if (gearFull(state)) return null;
-  const it: GearItem = { ...roll, stats: { ...roll.stats }, ...(roll.extra ? { extra: { ...roll.extra } } : {}), uid: `g${state.nextId++}`, plus: 0, gotAt: at };
+  const it: GearItem = { ...roll, stats: { ...roll.stats }, ...(roll.extra ? { extra: { ...roll.extra } } : {}), ...(roll.opts ? { opts: roll.opts.map((o) => ({ ...o })) } : {}), uid: `g${state.nextId++}`, plus: 0, gotAt: at };
   state.items.push(it);
   return it;
 }

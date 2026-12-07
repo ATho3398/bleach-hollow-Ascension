@@ -40,7 +40,8 @@ describe('112장 3 장비 전부 (C.657 GDD 9-1 v6.384: 종류 × 옵션)', () =
     const it = s.shared.gear.items.at(-1)!;
     expect([it.kind, it.grade, it.opt, it.plus]).toEqual(['armor', 'rare', 'dodge', 0]);
     expect(createTestItem(s, { kind: 'gear', id: 'legend:lg-ouken', count: 1, grade: 'normal', plus: 2 }, 1, rnd)).toBe(1);
-    expect(s.shared.gear.items.at(-1)!).toMatchObject({ grade: 'legendary', legend: 'lg-ouken', plus: 2 });
+    expect(s.shared.gear.items.at(-1)!).toMatchObject({ grade: 'legendary', legend: 'lg-ouken', plus: 0 }); // C.681: 전설 강화 = 공통 효과 줄마다
+    expect(s.shared.gear.items.at(-1)!.opts!.map((o) => o.up)).toEqual([2, 2, 2]);
   });
   it('[전부 한 개씩 받기]: 보관함 상한까지, 전설 이름 장비 먼저', () => {
     const s = newTestSave(fid);

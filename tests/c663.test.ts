@@ -11,7 +11,7 @@ import { createExpedition, rollMatDrop, type ExpeditionState } from '../src/engi
 import { enhanceMaterials } from '../src/engine/gear';
 import { checkUnlocks, migrateSave, newSaveData, recordExpedition, SAVE_FORMAT_VERSION, type SaveData } from '../src/game';
 import { enhanceGearItem } from '../src/inventory';
-import { craftCost, craftItem, craftLegend, craftStar, rerollLegend, SMITH_ITEM_IDS, smithOpen } from '../src/smith';
+import { craftCost, craftItem, craftLegend, craftStar, SMITH_ITEM_IDS, smithOpen } from '../src/smith';
 
 const SX = BALANCE.provisional.smith;
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -42,7 +42,7 @@ describe('해금·데이터', () => {
 });
 
 describe('제작·다시 굴리기·소모품', () => {
-  it('전설 제작: 재료·골드를 쓰고 ★ = 지금 권장, 기본 + 랜덤 1줄, 런 로그 gear get craft + smith craft', () => {
+  it('전설 제작: 재료·골드를 쓰고 ★ = 지금 권장, 공통 효과 3줄(C.684 GDD 9-1 v6.412 — 옛 기본 + 랜덤 1줄), 런 로그 gear get craft + smith craft', () => {
     const s = opened();
     expect(craftLegend(s, 'lg-ouken')).toMatchObject({ ok: false });
     fill(s, 10);
@@ -51,25 +51,14 @@ describe('제작·다시 굴리기·소모품', () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.item).toMatchObject({ grade: 'legendary', legend: 'lg-ouken', star: craftStar(s), plus: 0 });
-    expect(Object.keys(r.item.extra!)).toHaveLength(1);
+    expect(r.item.opts).toHaveLength(3);
+    expect(r.item.extra).toBeUndefined();
     expect(s.shared.tradeCoins).toBe(5000 - SX.craft.gold);
     for (const m of getGearLegend('lg-ouken')!.materials) expect(s.shared.items[m]).toBe(10 - SX.craft.matEach);
     expect(s.runLog.gear.at(-1)).toMatchObject({ kind: 'get', source: 'craft', legend: 'lg-ouken' });
     expect(s.runLog.smith!.at(-1)).toMatchObject({ kind: 'craft', gold: SX.craft.gold, mats: craftCost(getGearLegend('lg-ouken')!).mats });
   });
-  it('랜덤 옵션 다시 굴리기: 강화·기본 옵션 그대로, 재료 + 골드', () => {
-    const s = opened();
-    fill(s, 20);
-    s.shared.tradeCoins = 9000;
-    const r = craftLegend(s, 'lg-medallion', 1, () => 0.1);
-    if (!r.ok) throw new Error(r.reason);
-    r.item.plus = 3;
-    const base = { ...r.item.stats };
-    expect(rerollLegend(s, r.item.uid, 2, () => 0.95)).toMatchObject({ ok: true });
-    expect(r.item.plus).toBe(3);
-    expect(r.item.stats).toEqual(base);
-    expect(s.runLog.smith!.at(-1)!.kind).toBe('reroll');
-  });
+  // 랜덤 옵션 다시 굴리기 → 공통 효과 줄 변환·세공 (tests/legendOpts.test.ts)
   it('소모품 제작: 초기화권 → 가방, 모자라면 이유', () => {
     const s = opened();
     expect(SMITH_ITEM_IDS).toEqual(['ev-reset-1', 'ev-reset-10']);
@@ -89,20 +78,7 @@ describe('제작·다시 굴리기·소모품', () => {
   });
 });
 
-describe('전설 강화 +10 = 그 장비 재료 + 골드', () => {
-  it('단계마다 재료 1·1·2·2·3·3·4·4·5·5개(종류마다) + 골드 240 × 단계', () => {
-    expect(BALANCE.provisional.gear.maxPlus).toBe(10);
-    const s = opened();
-    fill(s, 40);
-    s.shared.tradeCoins = 100000;
-    const r = craftLegend(s, 'lg-gikongan', 1, () => 0.2);
-    if (!r.ok) throw new Error(r.reason);
-    expect(enhanceMaterials(r.item)).toEqual({ 'mat-amber': 1, 'mat-glue': 1 });
-    for (let i = 1; i <= 10; i++) expect(enhanceGearItem(s, r.item.uid, 3)).toMatchObject({ ok: true, plus: i });
-    expect(s.shared.items['mat-amber']).toBe(40 - SX.craft.matEach - 30);
-    expect(enhanceMaterials(r.item)).toBeNull();
-  });
-});
+// 전설 장비 하나 강화 +10 → 공통 효과 줄 강화 (C.684, tests/legendOpts.test.ts)
 
 describe('재료 얻는 곳 확대', () => {
   it('재료 던전 4·6·9·12개 · 강적·보스 승리 재료 드롭 → 원정 끝 가방 + 런 로그 smith mat', () => {

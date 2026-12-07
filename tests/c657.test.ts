@@ -103,9 +103,9 @@ describe('세이브 형식 112 → 113 (옛 세이브)', () => {
     expect(acc).toMatchObject({ kind: 'accessory', grade: 'normal', plus: 0 });
     expect(Object.keys(acc!.stats)).toHaveLength(acc!.opt === 'allStat' ? 5 : 1);
     expect(gaiters).toMatchObject({ kind: 'armor', grade: 'legendary', plus: 4, legend: 'lg-onmitsu-gaiters' });
-    expect(gaiters!.stats.dodge).toBe(GX.legendBase.armorDodge);
-    expect(badge).toMatchObject({ kind: 'accessory', grade: 'legendary', plus: 5, legend: 'lg-substitute-badge', stats: { atk: expect.any(Number) } });
-    expect(Object.keys(badge!.extra)).toHaveLength(1);
+    expect(gaiters!.opts).toHaveLength(3); // C.681: 전설 = 공통 효과 3줄 (legendRoll)
+    expect(badge).toMatchObject({ kind: 'accessory', grade: 'legendary', plus: 5, legend: 'lg-substitute-badge' });
+    expect(badge!.opts).toHaveLength(3); // C.681
     expect(getGearLegend('lg-hirenkyaku-boots')).toBeUndefined();
     const eq = s.shared.gear.equipped as Record<string, unknown>;
     expect('shoes' in eq).toBe(false);

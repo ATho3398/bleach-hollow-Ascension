@@ -45,7 +45,7 @@ describe('자동 착용 (108장 4번): 빈 칸과 더 센 것만', () => {
     const r = rollGear({ kind: 'armor', grade: 'legendary', star: 3, legend: 'lg-ouken' }, () => 0.3);
     const base = gearScore({ ...r, plus: 0 });
     expect(gearScore({ ...r, plus: 3 })).toBeGreaterThan(base);
-    expect(gearScore({ ...r, extra: undefined, plus: 0 })).toBeLessThan(base);
+    expect(gearScore({ ...r, stats: {}, plus: 0 })).toBeLessThan(base); // 전설 = 공통 효과 3줄 합(C.681 GDD 9-1 v6.408)
     expect(gearScore({ ...rollGear({ kind: 'armor', grade: 'epic', star: 3, opt: 'def' }, () => 0), plus: 0 })).toBeGreaterThan(gearScore({ ...rollGear({ kind: 'armor', grade: 'normal', star: 3, opt: 'def' }, () => 0), plus: 0 }));
   });
 });

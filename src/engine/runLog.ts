@@ -544,7 +544,8 @@ export type KitShardRecord =
 export type SmithRecord = {
   at: number;
   factionId: string;
-  kind: 'craft' | 'reroll' | 'enhance' | 'item' | 'mat';
+  /** reroll·enhance = 옛 기록(형식 118 전 — 랜덤 옵션 다시 굴리기·장비 하나 강화). convert·refine·optUp = 전설 공통 효과 줄 변환·세공·강화(GDD 9-1 v6.407, 형식 118) */
+  kind: 'craft' | 'reroll' | 'enhance' | 'item' | 'mat' | 'convert' | 'refine' | 'optUp';
   mats: Record<string, number>;
   gold?: number;
   legend?: string;
@@ -556,6 +557,13 @@ export type SmithRecord = {
   source?: 'drop';
   from?: 'normal' | 'elite' | 'boss';
   runId?: number;
+  /** 공통 효과 줄 번호 0~2 · 바뀐 뒤 효과·세공 위치·줄 강화 · 바뀌기 전 효과·세공 위치 (convert·refine·optUp) */
+  line?: number;
+  key?: string;
+  q?: number;
+  up?: number;
+  prevKey?: string;
+  prevQ?: number;
 };
 
 /** 노력치 품목 기록 (GDD 8-1 v6.266, C.582): 쓸 때 한 건(쓴 품목·능력치·개수·바뀐 노력치 부호 있음·쓰기 전 노력치) · 얻을 때 한 건(보스전·토벌전 보상·우라하라 — 상점 구매는 shopPurchases) */

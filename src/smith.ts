@@ -7,7 +7,7 @@ import { BALANCE } from './config/balance';
 import { GEAR_LEGENDS, getGearLegend, type GearLegendDef } from './data/gear';
 import { getMaterial, MATERIAL_IDS } from './data/materials';
 import { recommendedDifficulty } from './engine/difficulty';
-import { findGear, gearFull, grantGear, legendRoll, rollGear, rollLegendExtra, type GearItem } from './engine/gear';
+import { convertLegendOpt, findGear, gearFull, grantGear, legendOptMaxUp, legendRoll, refineLegendOpt, rollGear, upLegendOpt, type GearItem, type LegendOpt } from './engine/gear';
 import { blueprintCost, blueprintGearKind, EPIC_BLUEPRINT_IDS, LEGEND_BLUEPRINT_IDS, legendBlueprintId, parseBlueprint } from './engine/blueprint';
 import { featureUnlocked } from './engine/unlocks';
 import { createRng, nextFloat } from './engine/rng';
@@ -61,9 +61,18 @@ const eachOf = (def: GearLegendDef, n: number): Record<string, number> => Object
 export function craftCost(def: GearLegendDef): { mats: Record<string, number>; gold: number } {
   return { mats: eachOf(def, SX.craft.matEach), gold: SX.craft.gold };
 }
-/** 랜덤 옵션 다시 굴리기 비용 */
-export function rerollCost(def: GearLegendDef): { mats: Record<string, number>; gold: number } {
-  return { mats: eachOf(def, SX.reroll.matEach), gold: SX.reroll.gold };
+/** 공통 효과 줄 변환 비용 (GDD 9-1 v6.412 — 재료 반환 없음) */
+export function convertCost(def: GearLegendDef): { mats: Record<string, number>; gold: number } {
+  return { mats: eachOf(def, SX.convert.matEach), gold: SX.convert.gold };
+}
+/** 공통 효과 줄 세공 비용 */
+export function refineCost(def: GearLegendDef): { mats: Record<string, number>; gold: number } {
+  return { mats: eachOf(def, SX.refine.matEach), gold: SX.refine.gold };
+}
+/** 공통 효과 줄 강화 +(up+1) 비용 (상한이면 null): 재료 enhanceMats[up] 개씩 + 골드 enhanceCost.legendary × (up + 1) */
+export function optUpCost(def: GearLegendDef, up: number): { mats: Record<string, number>; gold: number } | null {
+  if (up >= legendOptMaxUp()) return null;
+  return { mats: eachOf(def, SX.enhanceMats[up] ?? 0), gold: (BALANCE.provisional.gear.enhanceCost.legendary ?? 0) * (up + 1) };
 }
 /** 제작 ★ = 지금 단계 권장 (상점 장비와 같음 — 성장하면 다시 만들 이유) */
 export function craftStar(save: Pick<SaveData, 'evolution'>): number {
@@ -103,20 +112,36 @@ export function craftLegend(save: SmithSave, legendId: string, nowMs: number = D
   return { ok: true, item };
 }
 
-/** 가진 전설의 랜덤 옵션 다시 굴리기 (강화 단계·기본 옵션 그대로). 런 로그 smith reroll */
-export function rerollLegend(save: SmithSave, uid: string, nowMs: number = Date.now(), rand: () => number = defaultRand(nowMs)): SmithResult<{ item: GearItem }> {
+export type OptAction = 'convert' | 'refine' | 'optUp';
+/** 그 줄에 할 일의 비용 (줄·장비가 없거나 강화 상한이면 null) */
+export function optActionCost(save: Pick<SaveData, 'shared'>, uid: string, line: number, act: OptAction): { mats: Record<string, number>; gold: number } | null {
   const it = findGear(save.shared.gear, uid);
   const def = it?.legend ? getGearLegend(it.legend) : undefined;
-  if (!it || !def) return { ok: false, reason: '전설 장비가 아니다' };
-  const blocked = commonBlock(save);
-  if (blocked) return { ok: false, reason: blocked };
-  const c = rerollCost(def);
+  const o = it?.opts?.[line];
+  if (!it || !def || !o) return null;
+  return act === 'convert' ? convertCost(def) : act === 'refine' ? refineCost(def) : optUpCost(def, o.up);
+}
+
+/** 전설 공통 효과 줄 변환·세공·강화 (GDD 9-1 v6.412, 사용자 2026-12-07 "변환=여러 공통 효과 중 하나로 바꾸끼 / 세공=뽑은 공통효과 기본 수치 변경하기 /
+ *  강화=현재 효과에서 고정 %만큼 수치 강화(곱연산이라 세공 잘띄우는게 중요하고, 변환시 강화수치 초기화+재료반환x)"): 가방 장비 상세 창에서 — 모험 중엔 못 함.
+ *  재료(그 장비 재료) + 골드. 런 로그 smith convert·refine·optUp(줄 번호·바뀐 효과·세공 위치·강화 단계) */
+export function legendOptAction(save: SmithSave, uid: string, line: number, act: OptAction, nowMs: number = Date.now(), rand: () => number = defaultRand(nowMs)): SmithResult<{ item: GearItem; opt: LegendOpt; before: LegendOpt }> {
+  const it = findGear(save.shared.gear, uid);
+  const def = it?.legend ? getGearLegend(it.legend) : undefined;
+  if (!it || !def || !it.opts) return { ok: false, reason: '전설 장비가 아니다' };
+  const o = it.opts[line];
+  if (!o) return { ok: false, reason: '없는 줄이다' };
+  if (save.activeExpedition != null) return { ok: false, reason: '모험 중에는 할 수 없다' };
+  const c = optActionCost(save, uid, line, act);
+  if (!c) return { ok: false, reason: `최대 강화 (+${legendOptMaxUp()})` };
   const cost = costBlock(save, c.mats, c.gold);
   if (cost) return { ok: false, reason: cost };
+  const before = { ...o };
+  const opt = act === 'convert' ? convertLegendOpt(it, line, rand) : act === 'refine' ? refineLegendOpt(it, line, rand) : upLegendOpt(it, line);
+  if (!opt) return { ok: false, reason: '바꿀 수 있는 효과가 없다' };
   spendCost(save, c.mats, c.gold);
-  it.extra = rollLegendExtra(it.kind, it.star, rand);
-  log(save, { kind: 'reroll', mats: c.mats, gold: c.gold, legend: def.id, uid }, nowMs);
-  return { ok: true, item: it };
+  log(save, { kind: act, mats: c.mats, gold: c.gold, legend: def.id, uid, line, key: opt.key, q: opt.q, up: opt.up, prevKey: before.key, prevQ: before.q }, nowMs);
+  return { ok: true, item: it, opt: { ...opt }, before };
 }
 
 /** 소모품 제작 품목 (balance smith.items — 지금 = 노력치 초기화권 둘) */
