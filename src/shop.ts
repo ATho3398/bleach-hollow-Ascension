@@ -577,19 +577,19 @@ export function wandererEffect(itemId: string, kitFaction: FactionConfig): strin
     case 'calm': return riskDownText(faction.riskGaugeName, n);
     case 'wake': return conditionUpText(n);
     case 'trainingTicket': return `지금 트랙 수련권 +${n}`;
-    case 'rareTile': return w.item ? '1장' : `드문 타일 1장(${TD.groups.rare!.map((id) => tileName(id, faction.id)).join('·')} 중)`;
+    case 'rareTile': return w.item ? '' : `드문 타일 1장(${TD.groups.rare!.map((id) => tileName(id, faction.id)).join('·')} 중)`;
     case 'elixir': return `${riskDownText(faction.riskGaugeName, n)} · 컨디션 가득 · ${cureStatusText(CARE_STATUS_NAMES.weak)}`;
-    case 'pet': return w.item ? '1마리' : '아직 없는 펫 1마리';
+    case 'pet': return w.item ? '' : '아직 없는 펫 1마리';
     case 'hpPotion': return battleItemText(itemId);
     case 'evReset': return evItemEffectText(w.item!, faction.id) + (n > 1 ? ` · ${n}장` : '');
     case 'medicine': { const g = getGoldItem(w.item!); return g ? goldEffect(g, kitFaction) : ''; } // 옛 상점 '약' 물건 = 같은 효과 글 (C.664)
     case 'specialTicket': return `특수던전 ${w.ticket === 'daily' ? '요일던전' : w.ticket === 'boss' ? '보스전' : '토벌전'} 입장 ${n}번 · 지금 트랙 입장권 +${n}`;
     case 'hogyokuMat': return `${HOGYOKU_MATERIAL_NAMES[w.material!]} +${n}`; // 쓰는 곳 말 삭제 (C.681)
-    case 'refine': return `${faction.refineStoneName} +${n}`;
+    case 'refine': return ''; // 이름 '제련석 n개' 에 효과가 다 있음 (C.687)
     case 'blueprint': { const lg = parseBlueprint(w.item!); const c = lg?.kind === 'legend' ? craftCost(getGearLegend(lg.opt)!) : blueprintCost(w.item!); return c ? `제작 재료: ${matsText(c.mats)} · 골드 ${c.gold}` : ''; } // 설계도 = 만들 때 드는 것 (C.681)
     case 'engrave': return engraveEffectText(wandererEngraveId(w)!, faction.id); // 효과가 정해진 각인석 하나 (C.676)
     case 'evBook': return evItemEffectText(w.item!, faction.id) + (n > 1 ? ` · ${n}권` : '');
-    case 'gear': { const fg = wandererFixedGear(w); if (fg) return '1개(★ = 지금 단계 권장)'; } // 이름에 종류·옵션이 있어 효과 줄은 수량·제한만 (같은 말 두 번 없음)
+    case 'gear': { const fg = wandererFixedGear(w); if (fg) return ''; } // 이름에 종류·옵션이 다 있어 효과 줄 없음 (C.687 마스터 검수 — '1개(★ = 지금 단계 권장)' 삭제)
       return w.grade === 'epic' ? `영웅 방어구 또는 장신구 1개(★ = 지금 단계 권장)` : `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 방어구 또는 일반 장신구 1개(★ = 지금 단계 권장)`; // 전설은 제작으로만 (GDD 9-1 v6.384)
   }
 }

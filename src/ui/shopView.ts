@@ -15,9 +15,9 @@ import { JADE_NAME, TRADE_CURRENCY_NAME } from '../data/economy';
 import { marketOf, type FactionConfig, type MarketSpot } from '../engine/faction';
 import type { SaveData } from '../game';
 import { artTierIndexOf } from '../game';
-import { buyTraitItem, equipTrait, traitToggleLock, unequipTrait, buyShopItem, buyWandererItem, goldGate, goldRows, healDaily, consumableGroupOf, shopDailyLeft, SOLD_OUT_TODAY, jadeRows, jadeItemOf, jadeItemRows, medicineText, wandererEngraveId, wandererRows, type BuyResult, type ShopRow } from '../shop';
+import { buyTraitItem, wandererFixedGear, equipTrait, traitToggleLock, unequipTrait, buyShopItem, buyWandererItem, goldGate, goldRows, healDaily, consumableGroupOf, shopDailyLeft, SOLD_OUT_TODAY, jadeRows, jadeItemOf, jadeItemRows, medicineText, wandererEngraveId, wandererRows, type BuyResult, type ShopRow } from '../shop';
 import { gateOpen } from '../unlockGate';
-import { GACHA_KINDS, BATTLE_ITEMS_NAME, MEDICINE_NAME, foodBlurb, getWandererItem, WANDERER_PROVISIONAL } from '../data/shop';
+import { GACHA_KINDS, BATTLE_ITEMS_NAME, MEDICINE_NAME, foodBlurb, getWandererItem } from '../data/shop';
 import { GEAR_KIND_ICONS } from '../data/gear';
 import blurbsJson from '../data/shop/blurbs.json';
 import { h, icon, provisionalTag } from './bha/dom';
@@ -211,7 +211,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     // 장비 (GDD 91장): 기본 상점 = 그 종류 아이콘(노말), 우라하라 = 종류 무작위라 물음표 + 등급 색
     if (gold?.kind === 'gear') return gradeArt(iconArt(GEAR_KIND_ICONS[gold.gearKind!]), 'normal');
     const wi = getWandererItem(row.id);
-    if (wi?.kind === 'gear') return gradeArt(iconArt('i-unknown'), wi.grade);
+    if (wi?.kind === 'gear') { const fg = wandererFixedGear(wi); return gradeArt(iconArt(fg ? GEAR_KIND_ICONS[fg.kind] : 'i-unknown'), wi.grade); } // 정해진 장비 = 그 종류 아이콘 (C.687)
     if (wi?.kind === 'blueprint' && wi.item && parseBlueprint(wi.item)) return gradeArt(iconArt(GEAR_KIND_ICONS[blueprintGearKind(wi.item)]), wi.grade); // 설계도 = 그 장비 종류 아이콘 (C.681)
     if (wi?.kind === 'refine') return iconArt('v2-anvil'); // 제련석 (C.681)
     if (wi?.item && getGoldItem(wi.item)) return artOf({ ...row, id: wi.item }, big); // 옛 상점 물건(약·초기화권) = 그 물건 그림 (C.664)
@@ -230,10 +230,10 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       name: row.name,
       // 상세 = 한 줄 설명 + 수치(효과·능력치) (GDD 158장 8)
       // 효과 줄이 있으면 그 줄 하나만 — 한 줄 설명과 같은 말 두 번 없음 (C.651 소모품 → C.676 모든 품목, 사용자 2026-12-07 "상세 창에 같은 말 두 번" 금지)
-      desc: [...new Set([row.effect && !cos ? '' : shopBlurb(row, faction), [row.effect, cos && cos.category !== 'skin' ? `${CATEGORIES.find((c) => c.id === cos.category)?.where ?? ''}`.trim() : ''].filter(Boolean).join(' · ') || (cos?.category === 'skin' ? '입히면 모습이 바뀐다. 사면 카드를 눌러 바로 착용한다.' : '')])].filter(Boolean).join('\n'), // 한 줄 설명 = 효과 줄이면 한 번만 (약)
+      desc: shopUi.tab === 'wanderer' ? row.effect : [...new Set([row.effect && !cos ? '' : shopBlurb(row, faction), [row.effect, cos && cos.category !== 'skin' ? `${CATEGORIES.find((c) => c.id === cos.category)?.where ?? ''}`.trim() : ''].filter(Boolean).join(' · ') || (cos?.category === 'skin' ? '입히면 모습이 바뀐다. 사면 카드를 눌러 바로 착용한다.' : '')])].filter(Boolean).join('\n'), // 한 줄 설명 = 효과 줄이면 한 번만 (약)
       art: artOf(row, true),
       tag: cos?.category === 'skin' ? '미리보기' : undefined,
-      have: row.have ?? (row.owned ? '보유' : undefined),
+      have: shopUi.tab === 'wanderer' ? undefined : row.have ?? (row.owned ? '보유' : undefined), // 우라하라 상세 아래 등급 한 줄 뺌 (C.687 — 등급은 카드 색·배지)
       qty: { max },
       lock: row.owned ? '이미 가지고 있다' : row.lock,
       actions: [{
@@ -283,7 +283,8 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     const gate = gi ? goldGate(gi) : null;
     const gated = !owned && gate !== null && !gateOpen(save, gate);
     const c = itemCard({
-      id: row.id, name: row.name, detail: gated ? (row.lock ?? undefined) : shopBlurb(row, faction) || undefined,
+      // 우라하라 카드 한 줄 = 효과가 있는 품목만 효과 한 줄 (C.687 — '… 장비'·'… 타일 한 장' 같은 설명 줄 없음)
+      id: row.id, name: row.name, detail: gated ? (row.lock ?? undefined) : shopUi.tab === 'wanderer' ? (getWandererItem(row.id)?.kind === 'blueprint' ? undefined : row.effect.replace(/\([^)]*\)$/, '') || undefined /* 카드는 괄호 제한 뺀 효과, 상세에 괄호까지 */) : shopBlurb(row, faction) || undefined,
       art: artOf(row), badge: gated ? '잠김' : owned ? (row.worn ? (isTrait(row.id) ? '끼움' : '착용 중') : '보유') : row.have ?? undefined,
       foot: owned ? (isTrait(row.id) ? (row.worn ? '빼기' : '끼우기') : row.worn ? '해제' : '착용') : soldOut ? SOLD_OUT_TODAY : full ? '가득' : row.price === null ? row.lock ?? '살 수 없다' : `${cur(row.currency)} ${row.price}`,
       price: !owned && !soldOut && !full && row.price !== null ? { icon: CUR_ICON[row.currency], value: row.price, ...(row.fullPrice ? { was: row.fullPrice } : {}) } : undefined,
@@ -404,7 +405,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
         const p = h('p', 'bha-shop__note');
         // 첫 방문 (GDD 5-5 v6.333, C.618): 같은 줄 끝에 한 마디 — 줄을 늘리면 카드 값 줄이 아래로 밀려 가려진다
         if (save.shared.wanderer.visit?.first) p.append(h('b', 'bha-shop__first', '첫 방문 할인: 모든 품목 반값'));
-        if (WANDERER_PROVISIONAL) p.append(...(p.childNodes.length ? [' '] : []), provisionalTag('임시 품목'));
+        // '임시 품목' 칩은 화면에서 뺐다 — provisional 표시는 데이터(wanderer.json)에만 (C.687, 마스터 검수)
         return p.childNodes.length ? [p] : [];
     };
     const note = shopUi.tab === 'wanderer'

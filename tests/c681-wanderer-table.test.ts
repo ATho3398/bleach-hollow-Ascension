@@ -34,7 +34,7 @@ describe('새 품목', () => {
     s.shared.tradeCoins = 1e5;
     visit(s, ['w-refine-5', 'w-refine-5', 'w-refine-10', 'w-training-ticket']);
     const r0 = s.shared.refineStones;
-    expect(wandererEffect('w-refine-10', H)).toBe(`${H.refineStoneName} +10`);
+    expect(wandererEffect('w-refine-10', H)).toBe(''); // C.687: 이름 '제련석 10개' 에 효과가 다 있다
     expect(buyWandererItem(s, H, 'w-refine-5', 1).ok).toBe(true);
     expect(buyWandererItem(s, H, 'w-refine-5', 1).ok).toBe(true);
     expect(buyWandererItem(s, H, 'w-refine-5', 1).ok).toBe(false); // 두 칸 다 팔림

@@ -21,12 +21,22 @@ describe('정해진 장비·타일·펫', () => {
     expect(wandererItemName(W('w-gear-rare-armor-def'), H)).toMatch(/^레어 물방 /);
     expect(wandererItemName(W('w-gear-epic-acc-atk'), H)).toMatch(/^영웅 힘 /);
     expect(wandererItemName(W('w-gear-rare-acc-atk'), H)).toMatch(/^힘 /); // 레어 품목의 장신구 = 일반 장신구(등급 글자 없음)
-    expect(wandererEffect('w-gear-epic-acc-atk', H)).toBe('1개(★ = 지금 단계 권장)'); // 이름과 같은 말 두 번 없음
+    expect(wandererEffect('w-gear-epic-acc-atk', H)).toBe(''); // C.687: 효과 줄 없음 (이름에 종류·옵션이 다 있다)
     expect(wandererItemName(W('w-pet-gold'), H)).toBe(`펫 알: ${H.petNames['pet-gold']}`);
     const s = newSaveData('hollow', 1);
     s.shared.tradeCoins = 1e5;
     s.shared.wanderer.visit = { at: 1, runId: 1, tier: 3, stock: [{ itemId: 'w-gear-rare-acc-el-fire', price: 300, sold: false }] };
     expect(buyWandererItem(s, H, 'w-gear-rare-acc-el-fire', 1, () => 0.5).ok).toBe(true);
     expect(s.shared.gear.items.at(-1)).toMatchObject({ kind: 'accessory', grade: 'normal', opt: 'el:fire' });
+  });
+});
+
+describe('C.687 우라하라 화면 설명 줄 정리 (마스터 검수)', () => {
+  it("'임시 품목' 칩 없음 · 상세 아래 등급 한 줄 없음 · 카드 한 줄 = 효과만(설계도는 없음)", async () => {
+    const { readFileSync } = await import('node:fs');
+    const v = readFileSync('src/ui/shopView.ts', 'utf8');
+    expect(v).not.toContain("provisionalTag('임시 품목')");
+    expect(v).toContain("have: shopUi.tab === 'wanderer' ? undefined");
+    expect(v).toContain("desc: shopUi.tab === 'wanderer' ? row.effect");
   });
 });
