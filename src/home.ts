@@ -15,7 +15,7 @@ import { applyGearToParams } from './engine/gear';
 import { loadoutCarry } from './weapon';
 import type { FoodId } from './engine/faction';
 import { enterSpa, healHomeHp, homeHpCap, homeHpOf, leaveSpa, setHomeHp, soakSpa, type SpaEnd } from './engine/nest';
-import { logHomeHeal, logSpaEnd, statBonusOf, tickIdle, type SaveData } from './game';
+import { logHomeHeal, logSpaEnd, statBonusOf, hogyokuDamageOfSave, tickIdle, type SaveData } from './game';
 import { storeConsumable } from './shop';
 import { guidePending } from './engine/tutorial';
 
@@ -43,7 +43,7 @@ export function homeMaxHp(save: SaveData): number {
 /** 원정 전투와 같은 식으로 만든 전투 수치 (빌드·진화·붕옥/초월자 보너스·수련·장비) */
 function expeditionParamsOf(save: SaveData): CombatParams {
   const params = buildCombatParams(save.build, save.factionId);
-  applyEvolutionToParams(params, save.evolution, save.factionId, statBonusOf(save).total, save.training.completed);
+  applyEvolutionToParams(params, save.evolution, save.factionId, statBonusOf(save).total, save.training.completed, hogyokuDamageOfSave(save));
   if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(save.nest, save.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)
   applyGearToParams(params, loadoutCarry(save), false);
   return { ...defaultCombatParams(), ...params };
@@ -157,6 +157,8 @@ export interface HitStatLine {
   inc: number;
   /** 추가 데미지 = 그 타 피해의 비율만큼 피해 하나 더 (비율) */
   extra: number;
+  /** 붕옥 데미지 비율 (C.679, GDD 12-3 v6.406 — 증가 데미지와 따로 이름으로 한 줄. 전투에선 기본 피해 기준 덧셈) */
+  hogyoku: number;
   /** 치명타 피해 배율 */
   critMul: number;
 }
@@ -174,9 +176,10 @@ export function statusHitStats(save: SaveData): { basic: HitStatLine; block: Hit
   const block = both * (1 + (a.blockPower ?? 0));
   const critMul = (p.critMultiplier ?? BALANCE.provisional.combat.critMultiplier) + (a.evoCritDmg ?? 0);
   const x = p.extraDamage ?? BALANCE.provisional.combat.extraDamage;
+  const hg = p.hogyokuDamage ?? 0; // 붕옥 데미지 (C.679): 증가 데미지와 따로 한 줄
   return {
-    basic: { inc: basic - 1, extra: x.basic, critMul },
-    block: { inc: block - 1, extra: x.block, critMul },
+    basic: { inc: basic - 1, extra: x.basic, hogyoku: hg, critMul },
+    block: { inc: block - 1, extra: x.block, hogyoku: hg, critMul },
     elementDamage: { ...p.elementDamage },
   };
 }

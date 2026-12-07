@@ -14,7 +14,7 @@ import { roomOf, type FactionConfig } from '../engine/faction';
 import { currentStats, effectiveCarry, formDisplayName, refStatOf } from '../engine/evolution';
 import type { FusionRecord } from '../engine/runLog';
 import type { AttackCategory } from '../data/schema';
-import { characterTracks, artSkinOf, artTierIndexOf, developAll, developGate, hogyokuPercent, fusionGate, fusionInputOf, fusionPreview, statBonusOf, trackIsTopRank, type DevelopBlock, type FusionBlock, type SaveData, type TrackKey } from '../game';
+import { characterTracks, artSkinOf, artTierIndexOf, developAll, developGate, hogyokuPercent, fusionGate, fusionInputOf, fusionPreview, statBonusOf, hogyokuDamageOfSave, trackIsTopRank, type DevelopBlock, type FusionBlock, type SaveData, type TrackKey } from '../game';
 import { rankOf } from '../engine/rank';
 import { button, chip, h, icon, mountApp, notice, panel, provisionalTag } from './bha/dom';
 import { dexCard, dexGrid } from './bha/dexGrid';
@@ -82,14 +82,11 @@ export function developBlockText(b: DevelopBlock, track: HogyokuTrackId): string
   }
 }
 
-/** 보유 보너스 한 줄: "붕옥 개발 +5% · 초월자 2종 +4% = 전 능력치 +9%" (없으면 null) */
-export function bonusLine(save: Pick<SaveData, 'hogyoku' | 'transcendentDex'>): string | null {
+/** 보유 보너스 한 줄: "초월자 2종 = 전 능력치 +4%" (없으면 null). 붕옥 강화 몫은 C.679 에 % 능력치가 아니라 붕옥 데미지(상태 화면 피해 묶음) */
+export function bonusLine(save: Pick<SaveData, 'transcendentDex'>): string | null {
   const b = statBonusOf(save);
   if (b.total <= 0) return null;
-  const parts: string[] = [];
-  if (b.liberation > 0) parts.push(`붕옥 개발 +${pct(b.liberation)}`);
-  if (b.transcendents > 0) parts.push(`초월자 ${save.transcendentDex.length}종 +${pct(b.transcendents)}`);
-  return `${parts.join(' · ')} = 전 능력치 +${pct(b.total)}`;
+  return `초월자 ${save.transcendentDex.length}종 = 전 능력치 +${pct(b.total)}`;
 }
 
 /** 붕옥 상태 (GDD 244장 2 안 B): 반각성 → 공명 → 합체 가능 */
@@ -114,11 +111,10 @@ export function stepNameOf(percent: number): string {
   return i > 0 ? HOGYOKU_STEP_NAMES[i - 1] ?? '' : '개발 전';
 }
 
-/** 지금 얻는 총 효과 (GDD 12-2 "붕옥 개발 글씨 아래에 지금 얻는 총 효과"): 강화 트랙 합 + 초월자 보너스 */
+/** 지금 얻는 총 효과 (GDD 12-2·12-3 v6.406, C.679): main = 붕옥 데미지(내 피해 +%) · parts = 초월자 보유 보너스(전 능력치 +%) */
 export function totalEffectText(save: Pick<SaveData, 'hogyoku' | 'transcendentDex'>): { main: string; parts: string } {
   const b = statBonusOf(save);
-  const parts = [`붕옥 강화 ${save.hogyoku.developed}강 +${pct(b.liberation)}`, `초월자 ${save.transcendentDex.length}종 +${pct(b.transcendents)}`].join(' · ');
-  return { main: `전 능력치 +${pct(b.total)}`, parts };
+  return { main: `붕옥 데미지 +${pct(hogyokuDamageOfSave(save))}`, parts: `초월자 ${save.transcendentDex.length}종 · 전 능력치 +${pct(b.total)}` };
 }
 
 /** 붕옥 창 선택 (GDD 12-2 v6.014): 강화 트랙(재료 칸) 하나 또는 붕옥 그림(개발 % 요약). 처음 열면 첫 트랙 */
@@ -235,9 +231,9 @@ function hgRow(label: string, value: string | Node, mod?: 'good' | 'bad' | 'em')
   return r;
 }
 
-/** 트랙 하나 지금 효과 한 줄: '33강 · 전 능력치 +3.3%' (GDD 12-2 v6.242) */
+/** 트랙 하나 지금 효과 한 줄: '33강 · 붕옥 데미지 +33%' (GDD 12-2·12-3 v6.406, C.679 — 세 트랙 모두 강마다 내 피해 +1%) */
 export function trackNowText(lv: number): string {
-  return `${lv}강 · 전 능력치 +${pct(lv * HX.perStepBonus)}`;
+  return `${lv}강 · 붕옥 데미지 +${pct(lv * HX.damagePerStep)}`;
 }
 
 /** 상세: 트랙 하나 (GDD 12-2 v6.242 붕옥 창 간소화 — 사용자 "현재 강화수치랑 효과만"): 지금 강(n/50)·효과 한 줄 + 얻는 곳 한 줄.
@@ -267,7 +263,7 @@ export function developDialogInfo(save: SaveData, track: HogyokuTrackId): { step
     step: `${lv}강 → ${g.next}강`,
     cost: `${m.name} ${g.have} / ${g.cost}`,
     costOk: g.have >= g.cost,
-    gain: `전 능력치 +${pct(HX.perStepBonus)}`,
+    gain: `붕옥 데미지 +${pct(HX.damagePerStep)}`,
     lock: first ? developBlockText(first, track) : null,
     ok: g.ok,
   };
@@ -309,7 +305,7 @@ function orbDetail(save: SaveData): HTMLElement {
   }
   const avg = HOGYOKU_MATERIALS.reduce((a, m) => a + (hg.tracks[m.id] ?? 0), 0) / HOGYOKU_MATERIALS.length;
   rows.append(hgRow('평균', `${Math.round(avg * 10) / 10}강 → 개발 ${per}% · ${stepNameOf(per)}`, 'em'));
-  p.append(rows, h('p', 'bha-faint', `개발 % = ${HOGYOKU_MATERIALS.map((x) => x.track).join('·')} 평균 ÷ ${HX.trackMax}. 강마다 전 능력치 +${pct(HX.perStepBonus)}(영구). 1~${HX.trackHalf}강 = ${HOGYOKU_STAGE_NAMES.half}, ${HX.trackHalf + 1}강부터 = ${HOGYOKU_STAGE_NAMES.resonance} 필요. 100%(세 강화 모두 ${HX.trackMax}강)면 합체할 수 있다. 합체하면 세 강화가 ${HX.afterFusionLevel}강(개발 ${Math.round((HX.afterFusionLevel / HX.trackMax) * 100)}%)으로 돌아가지만 오른 능력치는 남는다.`));
+  p.append(rows, h('p', 'bha-faint', `개발 % = ${HOGYOKU_MATERIALS.map((x) => x.track).join('·')} 평균 ÷ ${HX.trackMax}. 강마다 붕옥 데미지 +${pct(HX.damagePerStep)}(기본 피해 기준). 1~${HX.trackHalf}강 = ${HOGYOKU_STAGE_NAMES.half}, ${HX.trackHalf + 1}강부터 = ${HOGYOKU_STAGE_NAMES.resonance} 필요. 100%(세 강화 모두 ${HX.trackMax}강)면 합체할 수 있다. 합체하면 세 강화가 ${HX.afterFusionLevel}강(개발 ${Math.round((HX.afterFusionLevel / HX.trackMax) * 100)}%)으로 돌아가고 붕옥 데미지도 그 강 몫으로 돌아간다.`));
   return p;
 }
 

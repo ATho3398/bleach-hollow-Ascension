@@ -35,7 +35,7 @@ import type { FactionConfig, WorldPlace } from '../engine/faction';
 import {
   absenceOf, battleCareOf, markBattleEntry, restartBattleOnResume, careBlock, departCareOf, departHpOf, performRevive, applyStartLook, artSkinOf, firstRunPending, tilesUnlocked, petsUnlocked, carriedPetsOf, gearUnlocked, battleItemUnlocked, claimDexRewards, claimTutorialGoals, liberationAccess, loadSave, lastLoadSaveError, newSaveData, nextRunId, rankChallenge, readActiveExpedition, recordBattle, recordExpedition, recordRankBattle, spendBranchTiles, resumeTarget, resumeWindowMs, accrueIdle, claimIdle, idleClaimable, idlePendingYield, tickIdle, type IdleAccrual,
   performRebirth, recordTraining, recordTowerBattle, enterSpecial, recordSpecialBattle, settleSpecialRun, specialState, towerTicketDrop, settleLiberationRisk, ascensionAccess, recordAscension, artTierIndexOf, type SaveData,
-  canSwitchFaction, allTracks, trackIdOf, trackNameOf, trackRulesOf, developAll, developHogyoku, hogyokuPercent, performFusion, statBonusOf, switchTrack, defaultDifficulty, streakFor, bossesBeaten, setIdentity, needsIdentity,
+  canSwitchFaction, allTracks, trackIdOf, trackNameOf, trackRulesOf, developAll, developHogyoku, hogyokuPercent, performFusion, statBonusOf, hogyokuDamageOfSave, switchTrack, defaultDifficulty, streakFor, bossesBeaten, setIdentity, needsIdentity,
   combatFactionIdOf, finishGuide,
   applyTrackRiskFloor,
   evolveAfterReturn, cancelEvolution, pendingEvolution, evolutionCancelAllowed,
@@ -1008,7 +1008,7 @@ export function startApp(host: HTMLElement): void {
     const enemy = enemyAtDifficulty(ENEMIES.find((e) => e.class === 'normal' && !e.testOnly) ?? ENEMIES[0]!, star);
     const params = save ? buildCombatParams(save.build, faction.id) : undefined;
     if (save && params) {
-      applyEvolutionToParams(params, save.evolution, faction.id, statBonusOf(save).total, save.training.completed);
+      applyEvolutionToParams(params, save.evolution, faction.id, statBonusOf(save).total, save.training.completed, hogyokuDamageOfSave(save));
       if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(save.nest, save.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)
       applyDifficultyToParams(params, star);
       params.liberationStartGauge = liberationStartGaugeOf();
@@ -1839,6 +1839,7 @@ export function startApp(host: HTMLElement): void {
       tileVariants: true,
       gold: save.shared.tradeCoins,
       statBonus: statBonusOf(save).total,
+      hogyokuDamage: hogyokuDamageOfSave(save),
       // 보스 자유 원정 등장 (GDD 37장): 스토리에서 이긴 보스. 사냥터는 배치 단계에서 바뀌므로 엔진이 바퀴 시작 때 그 사냥터 장 보스를 찾는다
       bossesBeaten: bossesBeaten(save),
       // 첫 진화 전에는 타일 잠김 (GDD 64장): 드래프트·이벤트 타일 없음
@@ -2024,6 +2025,7 @@ export function startApp(host: HTMLElement): void {
       evolution: s0.evolution,
       liberationTrained: liberationAccess(s0).trained,
       statBonus: statBonusOf(s0).total,
+      hogyokuDamage: hogyokuDamageOfSave(s0),
       groundId: e.def.ground,
       difficulty: star,
       gear: loadoutCarry(s0),
@@ -2140,7 +2142,7 @@ export function startApp(host: HTMLElement): void {
   /** 원정 밖 전투(탑·특수던전) 공통 전투 파라미터: 빌드·진화·해방 시작 게이지·장비(strong = 강적·보스 피해)·펫·빈사 */
   function sideBattleParams(s0: SaveData, strong: boolean): Partial<CombatParams> {
     const params = buildCombatParams(s0.build, s0.factionId);
-    applyEvolutionToParams(params, s0.evolution, s0.factionId, statBonusOf(s0).total, s0.training.completed);
+    applyEvolutionToParams(params, s0.evolution, s0.factionId, statBonusOf(s0).total, s0.training.completed, hogyokuDamageOfSave(s0));
     if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(s0.nest, s0.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)
     params.liberationStartGauge = liberationStartGaugeOf();
     applyGearToParams(params, loadoutCarry(s0), strong);
@@ -2250,6 +2252,7 @@ export function startApp(host: HTMLElement): void {
       evolution: save.evolution,
       gold: save.shared.tradeCoins,
       statBonus: statBonusOf(save).total,
+      hogyokuDamage: hogyokuDamageOfSave(save),
       tutorial: true,
       // 튜토리얼 미로 (GDD 13-2 v6.313, C.611): 갈림길 카드 2장(힌트 없음) → 어느 쪽이든 보급 칸(구급상자·첫 끼니) → 각본 전투
       branch: { dungeon: 'tutorial' },
@@ -2304,6 +2307,7 @@ export function startApp(host: HTMLElement): void {
       tileVariants: true,
       gold: save.shared.tradeCoins,
       statBonus: statBonusOf(save).total,
+      hogyokuDamage: hogyokuDamageOfSave(save),
       story: { chapterId, episodeId },
       tilesLocked: !tilesUnlocked(save),
       pet: petsUnlocked(save) ? carriedPet(save.shared.pets) : null, // 펫 = 첫 환생 뒤 (GDD 241-0)
@@ -2829,7 +2833,7 @@ export function startApp(host: HTMLElement): void {
       const enemyPick = run.enemyOf(foe ?? pick);
       if (!enemyPick) return void nav.pop();
       const params = buildCombatParams(s0.build, faction.id);
-      applyEvolutionToParams(params, s0.evolution, faction.id, statBonusOf(s0).total, s0.training.completed);
+      applyEvolutionToParams(params, s0.evolution, faction.id, statBonusOf(s0).total, s0.training.completed, hogyokuDamageOfSave(s0));
       if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(s0.nest, s0.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)
       applyDifficultyToParams(params, enemyPick.star);
       params.liberationStartGauge = liberationStartGaugeOf();
@@ -2955,7 +2959,7 @@ export function startApp(host: HTMLElement): void {
     stashSlot(store, slot, 'rank');
     setBgm('rank');
     const params = buildCombatParams(s0.build, faction.id);
-    applyEvolutionToParams(params, s0.evolution, faction.id, statBonusOf(s0).total, s0.training.completed);
+    applyEvolutionToParams(params, s0.evolution, faction.id, statBonusOf(s0).total, s0.training.completed, hogyokuDamageOfSave(s0));
     if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(s0.nest, s0.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)
     // 보유자마다 정해진 난이도 ★ (GDD 32-1 7번: 아래 번호일수록 낮고 No.1 = ★5)
     applyDifficultyToParams(params, holder.difficulty);
@@ -2995,7 +2999,7 @@ export function startApp(host: HTMLElement): void {
     const AX = BALANCE.provisional.ascension;
     const boss = getBoss(AX.bossId);
     const params = buildCombatParams(s0.build, faction.id);
-    applyEvolutionToParams(params, s0.evolution, faction.id, statBonusOf(s0).total, s0.training.completed);
+    applyEvolutionToParams(params, s0.evolution, faction.id, statBonusOf(s0).total, s0.training.completed, hogyokuDamageOfSave(s0));
     if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(s0.nest, s0.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)
     applyDifficultyToParams(params, AX.difficulty);
     params.liberationStartGauge = liberationStartGaugeOf();

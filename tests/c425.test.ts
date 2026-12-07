@@ -82,20 +82,19 @@ describe('C.425 붕옥 재료별 강화 트랙 (GDD v6.014 12-3·12-4)', () => {
     expect(m.hogyoku.tracks).toEqual({ soul: 25, shard: 25, essence: 25 });
     expect(m.hogyoku.developed).toBe(75 + 100); // 지금 75강 + 깎였던 10단계 × 10강
     expect('level' in m.hogyoku).toBe(false);
-    expect(m.hogyoku.developed * HX.perStepBonus).toBeGreaterThanOrEqual(0.15);
+    expect(HX.trackIds.length).toBe(3); // C.679: 옛 perStepBonus 삭제 — developed 는 기록용으로 남음
   });
 });
 
 describe('C.425 붕옥 창 재배치', () => {
-  it('지금 얻는 총 효과 = 붕옥 개발 보너스 + 초월자 보너스', () => {
+  it('지금 얻는 총 효과 = 붕옥 데미지 + 초월자 보너스 (C.679)', () => {
     const s = newSaveData('hollow', 0);
-    expect(totalEffectText(s).main).toBe('전 능력치 +0%'); // C.560: '두 캐릭터' 군말 삭제
-    s.hogyoku.developed = 30;
+    expect(totalEffectText(s).main).toBe('붕옥 데미지 +0%');
+    s.hogyoku.tracks = { soul: 10, shard: 0, essence: 10 };
     s.transcendentDex.push({ id: 'x', at: 0, fusionIndex: 1 });
     const t = totalEffectText(s);
-    expect(t.main).toMatch(/\+5%$/); // 30강 × 0.1% + 1종 × 2% (임시값)
-    expect(t.parts).toContain('붕옥 강화 30강 +3%');
-    expect(t.parts).toContain('초월자 1종 +2%');
+    expect(t.main).toBe('붕옥 데미지 +20%'); // 20강 × 1%
+    expect(t.parts).toBe('초월자 1종 · 전 능력치 +2%');
   });
 
   it('합체 창 두 칸 순서 = 종족 설정 순서 (지금 키우는 트랙과 무관, 종족 id 분기 없음)', () => {

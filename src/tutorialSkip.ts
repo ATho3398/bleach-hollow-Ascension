@@ -8,7 +8,7 @@ import type { FoodId } from './engine/faction';
 import { advance, branchChoices, chooseAbsorb, createExpedition, enterBranchNode, finishBattle, resolveEvent, startBattle } from './engine/expedition';
 import { guidePending, markGuideDone, markTutorialSeen } from './engine/tutorial';
 import {
-  claimTutorialGoals, departCareOf, departHpOf, feedNest, finishGuide, nextRunId, recordExpedition, statBonusOf, tutorialFinished, tutorialInProgress, type SaveData,
+  claimTutorialGoals, departCareOf, departHpOf, feedNest, finishGuide, nextRunId, recordExpedition, statBonusOf, hogyokuDamageOfSave, tutorialFinished, tutorialInProgress, type SaveData,
 } from './game';
 import { grantRecoverFood, recoverCure, recoverFeedDone, recoverPending, recoverSpa } from './recoverTutorial';
 
@@ -39,6 +39,7 @@ function runTutorialExpedition(save: SaveData, nowMs: number, seed: number): voi
     evolution: save.evolution,
     gold: save.shared.tradeCoins,
     statBonus: statBonusOf(save).total,
+    hogyokuDamage: hogyokuDamageOfSave(save),
     tutorial: true,
     branch: { dungeon: 'tutorial' },
   });

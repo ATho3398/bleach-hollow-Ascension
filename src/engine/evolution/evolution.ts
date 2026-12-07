@@ -116,6 +116,9 @@ export interface EvolutionState {
   testElementDamage?: Record<string, number>;
   /** 테스트 모드 추가 데미지 입력 % (GDD 7-3 v6.399, C.672): 일반 공격·블록. 진짜 게임에는 없다(원천이 생기면 extraDamageOf 에 더한다) */
   testExtraDamage?: { basic?: number; block?: number };
+  /** 환생 횟수 거울 (GDD 8-1·11-4 v6.406, C.679): 트랙 rebirth.count 를 불러올 때·환생할 때 그대로 옮겨 둔 값 — 4단계 노력치 총 상한(evCaps)에 쓴다.
+   *  진짜 값은 rebirth.count 하나(불러올 때 다시 맞춘다, 형식 변화 없음). 없으면 0 */
+  rebirths?: number;
 }
 
 /** 전투 기반 키: 'transcendent'(초월자 — 합친 빌드) 또는 키웠던 캐릭터의 종족 id (GDD 12-4 v6.037) */
@@ -247,14 +250,26 @@ export interface EvCaps {
   perStatOf: Record<StatId, number>;
   withCarry: boolean;
 }
-export function evCaps(tierIndex: number, base?: Partial<Stats>): EvCaps {
-  const total = SX.evCapTotal[Math.min(tierIndex, SX.evCapTotal.length - 1)] ?? 0;
+export function evCaps(tierIndex: number, base?: Partial<Stats>, rebirths = 0): EvCaps {
+  const total = (SX.evCapTotal[Math.min(tierIndex, SX.evCapTotal.length - 1)] ?? 0) + (tierIndex >= SX.evCapTotal.length - 1 ? rebirthEvCapBonus(rebirths) : 0);
   if (tierIndex >= SX.evCapPerStatFullFromTier) {
     const perStatOf = Object.fromEntries(STAT_IDS.map((s) => [s, Math.max(0, STAT_MAX - Math.floor(base?.[s] ?? 0))])) as Record<StatId, number>;
     return { total, perStat: Math.max(...STAT_IDS.map((s) => perStatOf[s])), perStatOf, withCarry: true };
   }
   const perStat = Math.floor(total * SX.evCapPerStatRatio);
   return { total, perStat, perStatOf: Object.fromEntries(STAT_IDS.map((s) => [s, perStat])) as Record<StatId, number>, withCarry: false };
+}
+
+/** 환생으로 오른 4단계 노력치 총 상한 몫 (GDD 8-1·11-4 v6.406, C.679 provisional): 340 × min(환생 횟수, 5) — 6회부터 더 안 오른다 */
+export function rebirthEvCapBonus(rebirths: number): number {
+  const RB = BALANCE.provisional.rebirth;
+  const n = Math.min(RB.evCapRebirthMax, Math.max(0, Math.floor(Number.isFinite(rebirths) ? rebirths : 0)));
+  return n * RB.evCapPerRebirth;
+}
+
+/** 4단계 노력치 총 상한 (환생 횟수 n): 3200 + 340 × min(n, 5) — 상태 화면·환생 확인 창 미리보기 */
+export function lastTierEvCapTotal(rebirths: number): number {
+  return (SX.evCapTotal[SX.evCapTotal.length - 1] ?? 0) + rebirthEvCapBonus(rebirths);
 }
 
 /** 진화체 능력 effort·측정 몸의 노력치 기준 (C.575): 총 상한은 balance evoInvest.effortCapTotal(옛 4단계 472) 까지, 능력치 하나 = 그 × 옛 비율 —
@@ -266,7 +281,7 @@ export function evCapsForEffort(tierIndex: number): { total: number; perStat: nu
 
 /** 그 몸의 노력치 상한 (진화체 종족값으로 4단계 능력치 하나 상한을 정한다) */
 export function evCapsOf(e: EvolutionState): EvCaps {
-  return evCaps(capTierOf(e), evCapBaseOf(e));
+  return evCaps(capTierOf(e), evCapBaseOf(e), e.rebirths ?? 0);
 }
 
 /** 노력치 상한을 재는 종족값: 진화체 종족값(실패형 줄기 보정 포함). 진화체가 없으면(1단계) 0 — 1단계는 비율 상한이라 쓰지 않는다 */
@@ -521,14 +536,15 @@ export function tierDisplayName(e: Pick<EvolutionState, 'formHistory' | 'tierInd
 /** 능력치 절대 상한 (GDD 22-1 v4.7, 6개 모두) */
 export const STAT_MAX: number = SX.statMax;
 
-/** 지금 능력치 = (종족값 + 노력치 + 환생 계승) × (1 + 슬롯 보너스) (GDD 20-4·22-7·22-3·52), 능력치마다 STAT_MAX 에서 멈춘다.
- *  statBonus = 붕옥 해방·초월자 보유 패시브 (0.05 = +5%, 반올림). 0 이면 예전과 같은 값 */
+/** 지금 능력치 = min(종족값 + 노력치 + 환생 계승, STAT_MAX) × (1 + 슬롯 보너스) (GDD 8-1·12-4 v6.406, C.679).
+ *  statBonus = 초월자 보유 패시브 (0.05 = +5%, 반올림) — 999 에서 멈춘 뒤에 곱해 999 위로도 얹힌다(사용자 확정). 0 이면 예전과 같은 값 */
 export function currentStats(e: EvolutionState, factionId: string, statBonus = 0): Stats {
   const base = baseStatsOf(e, factionId);
   const carry = effectiveCarry(e);
   for (const s of STAT_IDS) {
     const raw = base[s] + e.ev[s] + carry[s]; // 계승분 = 4단계면 상한 안으로 자른 값 (C.575)
-    base[s] = Math.min(STAT_MAX, statBonus > 0 ? Math.round(raw * (1 + statBonus)) : raw);
+    const capped = Math.min(STAT_MAX, raw);
+    base[s] = statBonus > 0 ? Math.round(capped * (1 + statBonus)) : capped;
   }
   return base;
 }
@@ -663,7 +679,7 @@ function applyAbility(params: Partial<CombatParams>, ability: StatId | null): vo
  * 진화 상태를 전투 파라미터에 싣는다: 세계 기준 능력치·내 능력치(종족값+노력치, 붕옥·초월자 보너스 statBonus)·내 속성·자기 속성 보정·고유 특성·콤보·체인 상한.
  * 전투 엔진은 종족을 모르고 이 값만 쓴다. buildCombatParams(빌드) 뒤에 부른다
  */
-export function applyEvolutionToParams(params: Partial<CombatParams>, stat: EvolutionState, factionId: string, statBonus = 0, trained = false): void {
+export function applyEvolutionToParams(params: Partial<CombatParams>, stat: EvolutionState, factionId: string, statBonus = 0, trained = false, hogyokuDamage = 0): void {
   // 전투 기반 (GDD 12-4 v6.037): 능력치는 이 트랙 값 그대로(stat), 나머지는 고른 기반의 진화체로(e). 기반 종족이 다르면 블록 계열 분류·체인 상한도 그 종족 설정으로
   const e = combatEvolutionOf(stat);
   const statFaction = factionId;
@@ -710,6 +726,7 @@ export function applyEvolutionToParams(params: Partial<CombatParams>, stat: Evol
   params.physBlockSpawnSeconds = physSpawnSecondsFor(params.physBlock?.element ?? null);
   params.elementDamage = elementDamageOf(e);
   params.extraDamage = extraDamageOf(e); // 추가 데미지 (GDD 7-3 v6.399, C.672)
+  if (hogyokuDamage > 0) params.hogyokuDamage = hogyokuDamage; else delete params.hogyokuDamage; // 붕옥 데미지 (GDD 12-3 v6.406, C.679) — 내 피해 곱
   // 4단계 한 줄 특성 속성 피해 + (C.514): 속성 피해 칸(%)에 더한다
   for (const [el, v] of Object.entries(effects.evoElementDamage ?? {})) params.elementDamage[el] = (params.elementDamage[el] ?? 0) + v * 100;
   // 실패형 줄기 (GDD 49-8 1번): 블록 관련 피해 배율

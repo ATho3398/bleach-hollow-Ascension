@@ -191,6 +191,7 @@ function validShape(e: unknown): e is ExpeditionState {
   } else if (e.absorbOffer !== null) return false;
   if (e.outcome !== null || e.endReason !== null) return false;
   if (e.statBonus !== undefined && !(isNum(e.statBonus) && e.statBonus >= 0)) return false;
+  if (e.hogyokuDamage !== undefined && !(isNum(e.hogyokuDamage) && e.hogyokuDamage >= 0)) return false;
   if (!validStory(e) || !validFreeBoss(e) || !validBranch(e)) return false;
   return validVariants(e);
 }

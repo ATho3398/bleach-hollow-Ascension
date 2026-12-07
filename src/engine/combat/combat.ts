@@ -295,6 +295,9 @@ export interface CombatParams {
   /** 추가 데미지 (GDD 7-3 v6.399, C.672 — 던파식 '추가 데미지'): 비율. 내 일반 공격(basic)·블록(block) 1타가 닿으면 그 타 피해 × 값이 같은 순간 별도 피해로 한 번 더.
    *  추가 데미지는 다시 추가 데미지·흡혈·독·되갚기 같은 맞힌 뒤 효과를 부르지 않는다(provisional). 없으면 balance combat.extraDamage(0) */
   extraDamage?: { basic: number; block: number };
+  /** 붕옥 데미지 (GDD 12-3 v6.406, C.679 — 사용자 "붕옥 부위 강화별 1%씩 올려서 총 150%" · "다름거 적용 안된 기본 뎀에서 … 붕옥뎀 증가된 만큼만"): 비율(1.5 = +150%).
+   *  내 일반 공격·블록 1타마다 1차 피해(위력 × 기본 공격 1회분 × 공격 능력치 ÷ 적 방어 능력치 × 분류 배율 — 상성·속성·치명·증가 데미지·버프 전) × 비율을 최종 피해에 더한다(한 숫자). 펫·반사·추가 데미지는 없음. 없으면 0 */
+  hogyokuDamage?: number;
   /** 물공 특수 블록 (GDD 49장, C.103): 있으면 기본 공격 블록 3계열이 전부 이 속성 물공 블록(효과 포함)이 된다. 없으면 보통 기본 블록 */
   physBlock: PhysBlock | null;
   /** 물공 블록 생성원 타이머 간격(초) (GDD 49-11, C.105): 물공 몸은 기본 블록 몫에서 공격이 빠지고 이 타이머 하나가 물공 블록을 낸다. 블록 가속 배율은 나눈다 */
@@ -1915,6 +1918,15 @@ function unitDamage(p: CombatParams): number {
   return p.playerAttackDamage * p.growthMultiplier * p.playerPowerMultiplier;
 }
 
+/** 붕옥 데미지 몫 (GDD 12-3 v6.406, C.679 — 기본 피해 기준 덧셈): 위력 power × 기본 공격 1회분 × 능력치 비(방어 무시 없음) × 분류 배율 × 붕옥 비율.
+ *  상성·속성 피해·치명·증가 데미지·버프는 곱하지 않는다. 각본 전투·붕옥 0 이면 0 */
+function hogyokuAddOf(s: CombatState, cat: AttackCategory, power: number): number {
+  const p = s.params;
+  const r = p.hogyokuDamage ?? 0;
+  if (r <= 0 || power <= 0 || s.script) return 0;
+  return power * unitDamage(p) * statRatio(attackerStatsOf(s, cat), s.enemy.stats, cat, 0) * (p.categoryPower[cat] ?? 1) * r;
+}
+
 /** 이 블록의 상성 (속성 없는 블록은 neutral) */
 export function skillMatchup(s: CombatState, skill: CombatSkill): Matchup {
   return skill.element ? matchup([skill.element], enemyElements(s.enemy.def)) : 'neutral';
@@ -2373,7 +2385,8 @@ function basicAttack(s: CombatState): void {
   if (s.t4 && t4p) s.t4.critDmgNow = t4p.critDmg + t4CritPerChance(s, playerCritChanceOf(s, t4p.crit, false));
   // 실수 (C.643 실패형 둔도 '평타가 빗나감'): 피해 없이 넘어간다 — '실수!' 글자는 규칙 발동 글자, 평타 횟수·카운터는 그대로 센다
   for (let k = 0; k < (evo?.miss ? 0 : flash.n); k++) {
-    const { damage, crit, elem } = playerHit(s, base * flash.each, false, basicEls, t4p?.crit ?? 0);
+    const { damage: dmg0, crit, elem } = playerHit(s, base * flash.each, false, basicEls, t4p?.crit ?? 0);
+    const damage = dmg0 > 0 ? dmg0 + hogyokuAddOf(s, PLAYER_BASIC_CATEGORY, flash.each * (shot?.power ?? 1)) : dmg0; // 붕옥 데미지 (C.679)
     last = damage;
     lastCrit = lastCrit || crit;
     const shotFx = evoShot ? { evoShot: evoShot.name, ...(evoShot.element ? { evoShotElement: evoShot.element } : {}), ...(evoShot.fx ? { evoShotFx: evoShot.fx } : {}) } : {};
@@ -3057,7 +3070,8 @@ function useBlock(s: CombatState, index: number): boolean {
     // 경직 (GDD 101장 추가 결정 2번): 막기처럼 기본 공격·블록 생성이 멈춘다 (히든 진화체는 voidStunSeconds 0)
     if (p.voidStunSeconds > 0) s.stunTicks = Math.max(s.stunTicks ?? 0, ticksOf(p, p.voidStunSeconds));
     const evo = evoBlockPre(s, { kind: 'void', element: 'void', chain: 1, block: b });
-    const damage = blockDamage(s, b) * abilityPowerOf(s, true) * evoBlockMultOf(s, 1, evo);
+    const dmg0 = blockDamage(s, b) * abilityPowerOf(s, true) * evoBlockMultOf(s, 1, evo);
+    const damage = dmg0 > 0 ? dmg0 + hogyokuAddOf(s, PLAYER_BLOCK_CATEGORY, p.voidPowerInAttacks) : dmg0; // 붕옥 데미지 (C.679)
     emit(s, { kind: 'block', block: 'void', traitId: null, family: null, element: null, matchup: 'neutral', role: null, chain: 1, damage, weak: false, heal: 0, guardSeconds: 0, bonus: null });
     dealDamage(s, damage, { kind: 'void', traitId: null, element: null });
     evoBlockPost(s, evo, false, damage);
@@ -3070,7 +3084,8 @@ function useBlock(s: CombatState, index: number): boolean {
     s.comboBlocksUsed++;
     addGauge(s, p.liberationGaugePerBlock);
     const evo = evoBlockPre(s, { kind: 'combo', element: null, chain: 1, block: b });
-    const { damage, crit, elem } = playerHit(s, blockDamage(s, b) * evoBlockMultOf(s, 1, evo), true, [], 0, evo?.critBonus ?? 0);
+    const { damage: dmg0, crit, elem } = playerHit(s, blockDamage(s, b) * evoBlockMultOf(s, 1, evo), true, [], 0, evo?.critBonus ?? 0);
+    const damage = dmg0 > 0 ? dmg0 + hogyokuAddOf(s, PLAYER_BLOCK_CATEGORY, comboOf(p, b.traitId)?.powerInAttacks ?? 0) : dmg0; // 붕옥 데미지 (C.679)
     strike(s, blockHitDelayOf(p, 'combo'), { target: 'enemy', amount: damage, event: { kind: 'block', block: 'combo', traitId: b.traitId, family: null, element: null, matchup: 'neutral', role: null, chain: 1, damage, weak: false, heal: 0, guardSeconds: 0, bonus: null, crit, elem }, finisher: { kind: 'combo', traitId: b.traitId, element: null } });
     evoBlockPost(s, evo, crit, damage);
     updateCombos(s, null, 0);
@@ -3081,7 +3096,8 @@ function useBlock(s: CombatState, index: number): boolean {
     s.tray.splice(index, 1);
     addGauge(s, p.liberationGaugePerBlock);
     const evo = evoBlockPre(s, { kind: 'liberation', element: p.playerElements[0] ?? null, chain: 1, block: b });
-    const { damage, crit, elem } = playerHit(s, blockDamage(s, b) * evoBlockMultOf(s, 1, evo), true, p.playerElements, 0, evo?.critBonus ?? 0);
+    const { damage: dmg0, crit, elem } = playerHit(s, blockDamage(s, b) * evoBlockMultOf(s, 1, evo), true, p.playerElements, 0, evo?.critBonus ?? 0);
+    const damage = dmg0 > 0 ? dmg0 + hogyokuAddOf(s, PLAYER_BLOCK_CATEGORY, p.liberationPowerInAttacks) : dmg0; // 붕옥 데미지 (C.679)
     const hit = liberationHit(s);
     if (liberationActive(s)) s.liberation.chains++;
     strike(s, blockHitDelayOf(p, 'liberation'), { target: 'enemy', amount: damage, event: { kind: 'block', block: 'liberation', traitId: null, family: null, element: hit.element, matchup: hit.matchup, role: null, chain: 1, damage, weak: hit.weak, heal: 0, guardSeconds: 0, bonus: null, crit, elem }, finisher: { kind: 'liberation', traitId: null, element: hit.element, weak: hit.weak, matchup: hit.matchup }, elements: [...p.playerElements] });
@@ -3160,7 +3176,8 @@ function useBlock(s: CombatState, index: number): boolean {
   if (s.t4) s.t4.critDmgNow = t4b?.critDmg ?? 0;
   // 피해 없는 블록 (GDD v6.133 '강화만', C.499): 효과(규칙)만 — 치명 판정도 없음
   const noDamage = !!evo?.noDamage || dmgChain <= 0;
-  const { damage, crit, elem } = noDamage ? { damage: 0, crit: false, elem: undefined } : playerHit(s, raw, true, skill.element ? [skill.element] : [], t4b?.crit ?? 0, evo?.critBonus ?? 0);
+  const { damage: dmg0, crit, elem } = noDamage ? { damage: 0, crit: false, elem: undefined } : playerHit(s, raw, true, skill.element ? [skill.element] : [], t4b?.crit ?? 0, evo?.critBonus ?? 0);
+  const damage = dmg0 > 0 ? dmg0 + hogyokuAddOf(s, PLAYER_BLOCK_CATEGORY, skill.powerInAttacks) : dmg0; // 붕옥 데미지 (C.679): 1차 피해 = 블록 위력(체인 단계 배율 전)
   if (s.evo) s.evo.critDmgNow = 0;
   if (s.t4) s.t4.critDmgNow = 0;
   const family = skill.family ?? null;
@@ -3222,7 +3239,8 @@ function useKitBlock(s: CombatState, index: number, kb: CombatKitBlock): boolean
   const counter = !!kb.counter && kitCounterOpen(s);
   const finisher = kitWillFinish(s, kb, chain);
   const name = kitMoveName(s, kb, chain);
-  const { damage, crit } = playerHit(s, kitDamageOf(s, kb, chain, finisher, counter), true, [], counter ? kb.counter!.critBonus : 0);
+  const { damage: dmg0, crit } = playerHit(s, kitDamageOf(s, kb, chain, finisher, counter), true, [], counter ? kb.counter!.critBonus : 0);
+  const damage = dmg0 > 0 ? dmg0 + hogyokuAddOf(s, PLAYER_BLOCK_CATEGORY, finisher && kb.stack ? kb.stack.finisherPower : kb.power) : dmg0; // 붕옥 데미지 (C.679)
   let heal = 0;
   if (counter && kb.counter) {
     k.counters++;
@@ -3958,7 +3976,8 @@ function parrySuccess(s: CombatState): void {
   s.knockbackTicks = Math.max(s.knockbackTicks ?? 0, ticksOf(p, pr.stunSeconds + (ln ? ln.perStun * lit : 0)));
   emit(s, { kind: 'kit-parry', ok: true });
   const hit = playerHitMultiplier(s, p.playerElements, PLAYER_BASIC_CATEGORY, pr.ignoreDefense);
-  const { damage, crit, elem } = playerHit(s, unitDamage(p) * p.attackPowerMultiplier * hit.mult * pr.power * (1 + (ln ? ln.perPower * lit : 0)), false, p.playerElements);
+  const { damage: dmg0, crit, elem } = playerHit(s, unitDamage(p) * p.attackPowerMultiplier * hit.mult * pr.power * (1 + (ln ? ln.perPower * lit : 0)), false, p.playerElements);
+  const damage = dmg0 > 0 ? dmg0 + hogyokuAddOf(s, PLAYER_BASIC_CATEGORY, pr.power) : dmg0; // 붕옥 데미지 (C.679)
   clearLanterns(s);
   strike(s, 0, { target: 'enemy', amount: damage, event: { kind: 'player-attack', damage, matchup: hit.matchup, crit, elem, kitShot: pr.name }, finisher: { kind: 'basic-attack', traitId: null, element: null, matchup: hit.matchup }, elements: [...p.playerElements], basic: true });
 }

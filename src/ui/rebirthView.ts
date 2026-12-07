@@ -10,7 +10,7 @@ import { JADE_NAME, TRADE_CURRENCY_NAME } from '../data/economy';
 import { statName } from '../data/elements';
 import { STAT_IDS, type Stats } from '../data/schema';
 import type { FactionConfig } from '../engine/faction';
-import { formDisplayName, playerElementsOf } from '../engine/evolution';
+import { formDisplayName, lastTierEvCapTotal, playerElementsOf } from '../engine/evolution';
 import { inheritableTraits, nextCarry, rebirthStars, startingCarry } from '../engine/rebirth';
 import type { SaveData } from '../game';
 import type { RebirthRecord } from '../engine/runLog';
@@ -121,7 +121,10 @@ export function rebirthConfirmView(dev: Device, faction: FactionConfig, save: Sa
   const reward = save.rebirth.count === 0 ? `${JADE_NAME} +${RB.firstJade} (첫 ${faction.rebirth.name})` : '없음';
   const stars = h('p', 'bha-small');
   stars.append('이름 옆 표시 ', rebirthMark(save.rebirth.count + 1)!);
-  info.append((() => { const p = h('p', 'bha-small'); p.append('시작 노력치(계승): ', evText(carryLine(faction.id, carry))); return p; })(), h('p', 'bha-small', `보상: ${reward}`), stars);
+  // 환생 노력치 상한 (GDD 8-1·11-4 v6.406, C.679): '노력치 상한 3880 → 4220' · 더 안 오르면 '노력치 상한 최대'
+  const capLine = h('p', 'bha-small', rebirthCapText(save.rebirth.count));
+  capLine.dataset.evCapNext = String(lastTierEvCapTotal(save.rebirth.count + 1));
+  info.append((() => { const p = h('p', 'bha-small'); p.append('시작 노력치(계승): ', evText(carryLine(faction.id, carry))); return p; })(), capLine, h('p', 'bha-small', `보상: ${reward}`), stars);
 
   const blocked = save.activeExpedition != null;
   const next = button({ label: '다음 — 최종 확인', icon: 'i-chevron-right', variant: 'danger', block: true, disabled: blocked, onClick: () => hd.onNext(pick) });
@@ -130,6 +133,13 @@ export function rebirthConfirmView(dev: Device, faction: FactionConfig, save: Sa
   if (blocked) right.push(notice('danger', '진행 중인 모험이 있다. 모험을 끝내고 돌아와야 환생할 수 있다.', { icon: 'i-broken' }));
   right.push(next);
   lcdPage(dev.view, { cls: 'bha-rebirth-page' }, head, [listPanel('초기화된다', lists.resets, '초기화되는 것'), listPanel('남는다', lists.keeps, '남는 것')], right);
+}
+
+/** 환생 확인 창 노력치 상한 한 줄 (C.679): 지금 환생 횟수 n → n+1 의 4단계 노력치 총 상한. 더 안 오르면 '노력치 상한 최대' */
+export function rebirthCapText(count: number): string {
+  const now = lastTierEvCapTotal(count);
+  const next = lastTierEvCapTotal(count + 1);
+  return next > now ? `노력치 상한 ${now} → ${next}` : `노력치 상한 최대 (${now})`;
 }
 
 /** 최종 확인(확인 2) 문구 */

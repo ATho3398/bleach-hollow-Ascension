@@ -30,7 +30,7 @@ import { FACTIONS, getFaction } from './data/factions';
 import { TRANSCENDENTS, tryGetTranscendent, type TranscendentDef } from './data/transcendents';
 import { DEFAULT_TRACK_KIND, getTrackKind, type TrackKindConfig } from './data/trackKinds';
 import { EMPTY_LOOK, lookHasOwnArt, MOSAIC_LOOK_PREFIX } from './data/art/manifest';
-import { allTranscendentsOwned, decideTranscendent, transcendentForPair, HOGYOKU_TRACK_IDS, hogyokuProgress, slotStatBonus, trackCostSum, trackStepCost, type FusionInput, type HogyokuCost, type HogyokuTrackId } from './engine/transcend';
+import { allTranscendentsOwned, decideTranscendent, transcendentForPair, HOGYOKU_TRACK_IDS, hogyokuProgress, hogyokuDamageOf, slotStatBonus, trackCostSum, trackStepCost, type FusionInput, type HogyokuCost, type HogyokuTrackId } from './engine/transcend';
 import { buildBattleRecord, elapsedSeconds, type CombatState } from './engine/combat';
 import { baseTilesFor, deckTilesFor, getTile, upgradeIdOf } from './data/tiles';
 import { TITLES, titleForFaction } from './data/titles';
@@ -1196,9 +1196,14 @@ export function rollHogyokuDrops(battles: readonly Pick<BattleRecord, 'won' | 'e
   return out;
 }
 
-/** 슬롯 보너스 (GDD 244장 4·22-3): 붕옥 개발 단계마다 +1%(오른 몫은 영구) + 초월자 1종마다 +2%. 지금 캐릭터 둘 모두에 */
-export function statBonusOf(save: Pick<SaveData, 'hogyoku' | 'transcendentDex'>): ReturnType<typeof slotStatBonus> {
-  return slotStatBonus(save.hogyoku.developed, save.transcendentDex.length);
+/** 슬롯 보너스 (GDD 12-4 v6.406, C.679): 초월자 1종마다 전 능력치 +2%(999 위로도). 지금 캐릭터 둘 모두에. 옛 붕옥 강화 % 몫은 삭제 → hogyokuDamageOfSave */
+export function statBonusOf(save: Pick<SaveData, 'transcendentDex'>): ReturnType<typeof slotStatBonus> {
+  return slotStatBonus(save.transcendentDex.length);
+}
+
+/** 붕옥 데미지 (GDD 12-3 v6.406, C.679): 세 트랙 강 수 합 × 1% = 내 피해 + 비율. 붕옥이 아직 안 나왔으면 강 수가 0 이라 0 */
+export function hogyokuDamageOfSave(save: Pick<SaveData, 'hogyoku'>): number {
+  return hogyokuDamageOf(save.hogyoku.tracks);
 }
 
 /** 다음 강화가 막힌 이유 (GDD 12-3 v6.014): 붕옥 미등장 · 그 트랙 50강 · 26강부터 공명 필요 · 그 트랙 재료 부족('short') */
@@ -1220,7 +1225,7 @@ export function developGate(save: SaveData, track: HogyokuTrackId): { ok: boolea
   return { ok: missing.length === 0, next, cost, have, missing };
 }
 
-/** 붕옥 강화 1강 (GDD 12-3 v6.014): 그 트랙 재료만 바치고 그 트랙 +1강 — 두 캐릭터 전 능력치 +0.1%(영구). 런 로그(slotLog.hogyokuDev)에 트랙·강·쓴 재료.
+/** 붕옥 강화 1강 (GDD 12-3 v6.014): 그 트랙 재료만 바치고 그 트랙 +1강 — 두 캐릭터 붕옥 데미지(내 피해) +1%(C.679). 런 로그(slotLog.hogyokuDev)에 트랙·강·쓴 재료.
  *  막혔으면 null */
 export function developHogyoku(save: SaveData, track: HogyokuTrackId, nowMs: number = Date.now()): HogyokuDevRecord | null {
   const g = developGate(save, track);
@@ -1400,6 +1405,7 @@ export function inheritTranscendentTrack(chars: readonly Pick<SaveData, TrackKey
   evolution.kit = { id: def.id, levels: {}, ...(firstMode ? { mode: firstMode.id } : {}) };
   evolution.basis = combatBasisFor(chars, { factionId: base.factionId, formId: evolution.formId, formHistory: evolution.formHistory, ascended: evolution.ascended, build, abilities: loadout });
   const rebirth = { ...jsonClone(base.rebirth), count: Math.max(...chars.map((t) => t.rebirth.count)) };
+  evolution.rebirths = rebirth.count; // 환생 노력치 상한 거울 (C.679)
   const nest = { ...newNest(nowMs), bond: Math.max(...chars.map((t) => t.nest.bond)) };
   const runLog = emptyRunLog();
   runLog.transcendence = {
@@ -2620,6 +2626,7 @@ export function performRebirth(save: SaveData, keepTraitId: string | null, nowMs
   checkUnlocks(save, nowMs);
   const evolution = newEvolution(nextStageSeed(prev.stageSeed, 100 + count));
   evolution.carry = startingCarry(carry);
+  evolution.rebirths = count; // 환생 노력치 상한 (GDD 8-1·11-4 v6.406, C.679): 4단계 총 상한 3200 + 340 × min(환생, 5)
   // 특성 (GDD 126-1 수정 1·2): 보유·장착은 환생해도 남고, 칸은 환생 1회당 +1 (최대 4)
   if (prev.abilities) {
     evolution.abilities = cloneLoadout(prev.abilities);
@@ -2924,7 +2931,7 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
     const oldDeveloped = Math.max(level, nonNegInt(o.developed));
     const per = BALANCE.provisional.hogyoku.trackMax / 10;
     o.tracks = Object.fromEntries(HOGYOKU_TRACK_IDS.map((id) => [id, level * per]));
-    o.developed = level * per * HOGYOKU_TRACK_IDS.length + (oldDeveloped - level) * Math.round(0.01 / BALANCE.provisional.hogyoku.perStepBonus);
+    o.developed = level * per * HOGYOKU_TRACK_IDS.length + (oldDeveloped - level) * 10; // 옛 perStepBonus 0.001 기준(1% = 10강) — C.679 에 perStepBonus 삭제, 숫자 그대로
     delete o.level;
   },
   // 형식 80 → 81 (C.427, GDD 6-16 v6.017): 특수던전 주간던전·보스전 — shared.special(주 시작 0 → 처음 쓸 때 이번 주로, 쓴 횟수 0) · 트랙마다 런 로그 specialRuns 빈 목록
@@ -3575,6 +3582,7 @@ function raiseFromFusionRecord(track: Omit<TrackData, 'parkedAt'>, rec: FusionRe
   const even = Math.floor(Math.min(cap.total, Math.max(0, ...chars.map((c) => c.evTotal ?? 0))) / STAT_IDS.length);
   for (const k of STAT_IDS) e.ev[k] = Math.max(e.ev[k], Math.min(cap.perStat, even));
   track.rebirth.count = Math.max(track.rebirth.count, ...chars.map((c) => c.rebirths ?? 0));
+  e.rebirths = track.rebirth.count;
   if (track.runLog.transcendence) Object.assign(track.runLog.transcendence, { baseFactionId: track.factionId, tierIndex: e.tierIndex, formId: e.formId, evTotal: evTotal(e.ev) });
 }
 
@@ -4134,6 +4142,10 @@ function sanitizeTrackFields(t: Pick<SaveData, TrackKey>, owned: readonly string
 
 /** 진화 상태의 C.220 칸 보정 (GDD 126장): 단계 기록 횟수 0 이상 정수, 아란칼화 여부, 특성 보유·장착(모르는 특성 id·넘친 칸 정리) */
 function sanitizeEvolutionExtras(e: EvolutionState, rebirths: unknown): void {
+  // 환생 횟수 거울 (GDD 8-1·11-4 v6.406, C.679): 진짜 값은 rebirth.count — 불러올 때마다 그대로 맞춘다(형식 변화 없음)
+  const rb = typeof rebirths === 'number' && Number.isFinite(rebirths) ? Math.max(0, Math.floor(rebirths)) : 0;
+  if (rb > 0) e.rebirths = rb;
+  else delete e.rebirths;
   for (const k of ['faints', 'longAbsences', 'hunterRuns', 'practices', 'collapsedReturns'] as const) { // collapsedReturns = C.532 (형식 97)
     if (e[k] === undefined) continue;
     const v = nonNegInt(e[k]);

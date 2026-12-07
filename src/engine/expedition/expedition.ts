@@ -255,6 +255,8 @@ export interface ExpeditionState extends RiskState {
   rebirths?: number;
   /** 붕옥·초월자 패시브 (GDD 22-3, C.59). 옛 원정 중간 저장에는 없다(= 0) */
   statBonus?: number;
+  /** 붕옥 데미지 (GDD 12-3 v6.406, C.679): 내 피해 + 비율. 옛 원정 중간 저장에는 없다(= 0) */
+  hogyokuDamage?: number;
   runId: number;
   factionId: string;
   /** 사냥터 id (GDD 24-2, 원정 형식 4): 출현 속성·먹이 표. 배치 단계에서 고른다 */
@@ -566,8 +568,10 @@ export interface ExpeditionSetup {
   story?: { chapterId: string; episodeId: string };
   /** 토벌전 고정 길 (C.566): 1바퀴·타일 없음·흡수 없음. 스토리·튜토리얼과 같이 쓰지 않는다. bossCell 없으면 마지막 칸 */
   raid?: { road: Readonly<Record<number, 'normal' | 'elite'>>; bossId: string; bossCell?: number };
-  /** 붕옥 해방·초월자 보유 패시브 (GDD 22-3, 0.05 = 전 능력치 +5%). 없으면 0 */
+  /** 초월자 보유 패시브 (GDD 12-4, 0.05 = 전 능력치 +5%). 없으면 0 */
   statBonus?: number;
+  /** 붕옥 데미지 (GDD 12-3 v6.406, C.679). 없으면 0 */
+  hogyokuDamage?: number;
   /** 스토리에서 한 번 이긴 보스 id (GDD 37장, 세이브 보스 도감). 자유 원정에서 그 사냥터 장 보스가 4바퀴째부터 나올 수 있다. 스토리 화는 무시 */
   bossesBeaten?: string[];
   /** 첫 원정 튜토리얼 (GDD 67장): 1바퀴·기본 사냥터·★1·타일 변수 끔·보스 없음, 정해진 칸에 약한 적 1마리. 스토리와 같이 쓰지 않는다 */
@@ -650,6 +654,7 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
     liberationEnabled: setup.liberationEnabled !== false,
     liberationTrained: setup.liberationTrained === true,
     statBonus: setup.statBonus ?? 0,
+    ...(setup.hogyokuDamage && setup.hogyokuDamage > 0 ? { hogyokuDamage: setup.hogyokuDamage } : {}),
     tileVariants: setup.tileVariants === true,
     varRng: createRng((setup.seed ^ VARIANT_SEED_SALT) >>> 0),
     mutation: null,
@@ -1243,7 +1248,7 @@ function startBattleAt(
   const m: VariantMods = combineMods(sm, mutationMods(exp.mutation), upgradeMods(id));
   // 장착한 특성(skill → 스킬 블록, passive → 자동 배율)이 전투 파라미터가 된다. 환경 타일 효과는 그 위에 더하거나 곱한다
   const params: Partial<CombatParams> = { ...buildCombatParams(exp.build, exp.factionId), voidChanceBonus: riskBonus(exp), liberationStartGauge: liberationStartGaugeOf(), liberationEnabled: exp.liberationEnabled !== false };
-  applyEvolutionToParams(params, exp.evolution, exp.factionId, exp.statBonus ?? 0, exp.liberationTrained === true);
+  applyEvolutionToParams(params, exp.evolution, exp.factionId, exp.statBonus ?? 0, exp.liberationTrained === true, exp.hogyokuDamage ?? 0);
   // 진화체 고유 능력 (GDD 8-7 1차, C.499): 원정 동안 잇는 스택(carry) 시작 값 · 호로화(리스크) 게이지 비례 효과의 기준 = 지금 원정 리스크
   if (params.evo) {
     params.evo = { ...params.evo, carry: { ...(exp.evoCarry ?? {}) } };

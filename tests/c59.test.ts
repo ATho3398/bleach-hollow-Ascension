@@ -11,7 +11,7 @@ import { transcendentForPair, decideTranscendent, HOGYOKU_TRACK_IDS, slotStatBon
 import { RANK_HOLDERS } from '../src/data/ranks';
 import {
   activeTrackOf, allTracks, characterTracks, checkTrackOpen, developHogyoku, fusionGate, fusionPreview, loadSave, migrateSave, newSaveData, performFusion, SAVE_FORMAT_VERSION,
-  statBonusOf, switchTrack, TRACK_KEYS, trackIsTopRank, writeSave, type SaveData, type TrackKey,
+  statBonusOf, hogyokuDamageOfSave, switchTrack, TRACK_KEYS, trackIsTopRank, writeSave, type SaveData, type TrackKey,
 } from '../src/game';
 import { fusionBlockText, fusionFinalText, fusionLists } from '../src/ui/hogyokuView';
 import { useLegacyMigrations } from './helpers/legacyGate';
@@ -228,27 +228,28 @@ describe('붕옥 (탭·해방·보너스)', () => {
     expect(s.otherTracks).toHaveLength(1);
   });
 
-  it('붕옥 강화 세 트랙 50강 + 공명 → 두 캐릭터 전 능력치 +15%, 개발 기록은 런 로그에 (GDD 12-3 v6.014)', () => {
+  it('붕옥 강화 세 트랙 50강 + 공명 → 붕옥 데미지 +150%(C.679), 개발 기록은 런 로그에 (GDD 12-3 v6.014)', () => {
     const s = fusionReady();
     expect(s.hogyoku.tracks).toEqual({ soul: HX.trackMax, shard: HX.trackMax, essence: HX.trackMax });
     expect(s.hogyoku.developed).toBe(HX.trackMax * 3);
     expect(s.hogyoku.resonance).toBe(true);
-    expect(statBonusOf(s).total).toBeCloseTo(0.15);
+    expect(statBonusOf(s).total).toBe(0); // C.679: 붕옥 강화 % 삭제
+    expect(hogyokuDamageOfSave(s)).toBeCloseTo(1.5); // 150강 × 1%
     expect(s.slotLog.hogyokuDev.filter((r) => r.track === 'soul').map((r) => r.level)).toEqual(Array.from({ length: HX.trackMax }, (_, i) => i + 1));
     const t = newSaveData('hollow', 0);
     t.shared.soulCrystals = 999;
     expect(developHogyoku(t, 'soul')).toBeNull(); // 붕옥이 아직 없다
   });
 
-  it('보너스는 능력치·전투 파라미터·원정에 곱해지고(999 상한), 초월자 1종 +2% 최대 12%', () => {
-    expect(slotStatBonus(0, 0).total).toBe(0);
-    expect(slotStatBonus(5, 3).total).toBeCloseTo(0.065); // C.425: 강마다 +0.1%
-    expect(slotStatBonus(0, 9).transcendents).toBeCloseTo(0.12);
+  it('보너스는 능력치·전투 파라미터·원정에 곱해지고(999 위로도 — C.679), 초월자 1종 +2% 최대 12%', () => {
+    expect(slotStatBonus(0).total).toBe(0);
+    expect(slotStatBonus(3).total).toBeCloseTo(0.06); // C.679: 붕옥 강화 % 몫 삭제
+    expect(slotStatBonus(9).transcendents).toBeCloseTo(0.12);
     const s = newSaveData('hollow', 0);
     toTier5(s);
     const base = currentStats(s.evolution, 'hollow');
     const up = currentStats(s.evolution, 'hollow', 0.17);
-    expect(up.atk).toBe(Math.min(999, Math.round(base.atk * 1.17)));
+    expect(up.atk).toBe(Math.round(Math.min(999, base.atk) * 1.17));
     const p: Record<string, unknown> = {};
     applyEvolutionToParams(p, s.evolution, 'hollow', 0.05);
     expect((p.playerStats as { atk: number }).atk).toBe(Math.round(base.atk * 1.05));
@@ -311,7 +312,8 @@ describe('합체 (GDD 22-3)', () => {
     expect(s.hogyoku.resonance).toBe(true);
     expect(s.hogyoku.tabOpen).toBe(true);
     expect(s.transcendentDex).toEqual([{ id: r.def.id, at: 9000, fusionIndex: 1 }]);
-    expect(statBonusOf(s).total).toBeCloseTo(0.17);
+    expect(statBonusOf(s).total).toBeCloseTo(0.02); // C.679: 초월자 1종만 (붕옥 % 삭제)
+    expect(hogyokuDamageOfSave(s)).toBeCloseTo(0.9); // 합체 뒤 30강 × 3 × 1%
     // 런 로그: 합체 기록 (두 캐릭터 요약·결과)
     const rec = s.slotLog.fusions[0]!;
     expect(rec).toMatchObject({ index: 1, transcendentId: r.def.id, soulSpent: trackCostSum('soul', HX.afterFusionLevel, HX.trackMax), jade: HX.firstTranscendentJade });
@@ -355,7 +357,7 @@ describe('합체 (GDD 22-3)', () => {
     for (const [j, t] of characterTracks(s).entries()) toTier5(t, j === 0 ? 't4:fire:physical' : 't4:water:special');
     expect(fusionGate(s).missing).toContain('owned');
     expect(performFusion(s).ok).toBe(false);
-    expect(statBonusOf(s).total).toBeCloseTo(0.15 + 0.06 * 6 + 0.12); // C.426: 세 트랙 150강 + 합체마다 60강씩 다시(30 → 50강, 6번) = 510강 × 0.1% + 초월자 6종
+    expect(statBonusOf(s).total).toBeCloseTo(0.12); // C.679: 초월자 6종만 (붕옥 % 삭제)
   });
 });
 

@@ -10,7 +10,7 @@ import { marketOf, roomOf } from '../engine/faction';
 import { BALANCE } from '../config/balance';
 import { baseTilesFor, deckTilesFor, getTile, tileName } from '../data/tiles';
 import { kitLevelMultiplier, kitLevelOf, kitUpgradeCost, upgradableBlocks } from '../engine/transcendKit';
-import { basisChoices, combatFactionIdOf, upgradeTranscendentBlock, switchCombatBasis, kitModeChoices, switchKitMode, trackRulesOf, noEvolutionLabel, artSkinOf, canSynthesize, statBonusOf, type SaveData, artTierIndexOf } from '../game';
+import { basisChoices, combatFactionIdOf, upgradeTranscendentBlock, switchCombatBasis, kitModeChoices, switchKitMode, trackRulesOf, noEvolutionLabel, artSkinOf, canSynthesize, statBonusOf, hogyokuDamageOfSave, type SaveData, artTierIndexOf } from '../game';
 import { homeHp, homeMaxHp, shownAtStat, statConvertNote, statConvertTarget, statusStatDisplay, statusStatSteps, statusHitStats } from '../home';
 import { nestShown, riseFrom, statusFillFx, type GaugeShown } from './bha/statusBox';
 import { changeItems } from './bha/changeNote';
@@ -110,7 +110,7 @@ export interface CareHandlers {
 /** 상태 화면 고유 능력 설명의 지금 값 (C.535): 전투와 같은 재료(buildCombatParams + applyEvolutionToParams)로 effort·blockLv */
 function evoInvestNowOf(save: SaveData, factionId: string): EvoInvestNow {
   const params = buildCombatParams(save.build, factionId);
-  applyEvolutionToParams(params, save.evolution, factionId, statBonusOf(save).total, save.training.completed);
+  applyEvolutionToParams(params, save.evolution, factionId, statBonusOf(save).total, save.training.completed, hogyokuDamageOfSave(save));
   if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(save.nest, save.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)
   return { effort: params.evo?.effort ?? 0, blockLv: params.evo ? evoBlockLvOf({ skills: params.skills ?? [], evo: params.evo }) : 0 };
 }
@@ -170,7 +170,7 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   const shown = statusStatDisplay(save); // 화면 값 (GDD 245장 4): 체력·속도·방어·정신력은 전투에서 쓰는 모양으로
   // 능력치 환산 (C.655, GDD 7-2 v6.382): 일반 공격 없는 몸은 공격속도 칸 값 자리에 '블록속도로 적용' (간격은 블록속도 칸에 실림)
   const convTo = statConvertTarget(save);
-  const statBox = statsBlock(faction.id, currentStats(evo, faction.id, statBonusOf(save).total), evo.ev, refStatOf(BALANCE.provisional.stats.tierTotals.length - 1), effectiveCarry(evo), { hp: shown.hp, aspd: convTo ? { ...shown.aspd, text: convTo } : shown.aspd, bspd: shown.bspd, def: shown.def, spr: shown.spr });
+  const statBox = statsBlock(faction.id, currentStats(evo, faction.id, statBonusOf(save).total), evo.ev, refStatOf(BALANCE.provisional.stats.tierTotals.length - 1), effectiveCarry(evo), { hp: shown.hp, aspd: convTo ? { ...shown.aspd, text: convTo } : shown.aspd, bspd: shown.bspd, def: shown.def, spr: shown.spr }, currentStats(evo, faction.id));
   if (convTo) statBox.querySelector<HTMLElement>('[data-real="aspd"]')?.setAttribute('data-stat-convert', 'aspd');
   // 능력치 칸 = 이름·값만 (GDD 189장 6): 칸마다 있던 ⓘ 를 빼고 칸 전체가 설명 단추 — 누르면(기기 버튼으로 골라도) 예전 ⓘ 와 같은 창.
   // 단추는 칸을 덮는 투명 ⓘ(cellTip) 라 글자 폭을 먹지 않는다. 전체 설명은 제목 옆 ⓘ 그대로
@@ -206,6 +206,7 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   const hitInfo = () => [
     '증가 데미지 = 내가 때리는 1대의 피해가 커지는 몫',
     '추가 데미지 = 1대 때릴 때마다 그 피해의 n% 만큼 피해가 하나 더 들어간다 (숫자가 따로 뜬다)',
+    '붕옥 데미지 = 기본 피해 기준 — 1대마다 상성·속성·치명·증가 데미지 전 피해의 n% 를 더한다',
     `치명타 확률 = 치명타로 터질 확률 (일반 공격 최대 ${pctText(cc.basicMax)} · 블록 최대 ${pctText(cc.blockMax)})`,
     '치명타 데미지 = 치명타가 터지면 들어가는 피해 배율',
     '전투 중에만 켜지는 버프(해방·펫·출정품·진화체 능력 발동 등)는 빼고 보여 준다',
@@ -218,6 +219,7 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
     const rowsOf: [string, string, string][] = [
       ['speed', speedName, speed],
       ['inc', '증가 데미지', incText(v.inc)],
+      ...(v.hogyoku > 0 ? [['hogyoku', '붕옥 데미지', incText(v.hogyoku)] as [string, string, string]] : []),
       ['extra', '추가 데미지', incText(v.extra)],
       ['crit', '치명타 확률', pctText(crit)],
       ['critDmg', '치명타 데미지', mulText(v.critMul)],
@@ -237,12 +239,12 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   // 치명·속성 피해 칸 (능력치 6칸 아래 노력치 줄 다음, GDD 189장)
   const extraBox = h('div', 'bha-stack bha-stats bha-care__stats2');
   extraBox.append(elemLine, ...paired);
-  // 붕옥 해방·초월자 보유 보너스 (GDD 22-3): 능력치에 이미 곱해져 있다
+  // 초월자 보유 보너스 (GDD 12-4 v6.406, C.679): 능력치에 이미 곱해져 있다(999 위로도). 붕옥 강화 몫은 피해 묶음 '붕옥 데미지' 줄로
   const bonus = bonusLine(save);
   if (bonus) {
     const line = h('p', 'bha-small');
     line.dataset.bonus = String(statBonusOf(save).total);
-    line.append('붕옥·초월자 보너스: ', h('b', '', bonus));
+    line.append('초월자 보너스: ', h('b', '', bonus));
     stats.append(line);
   }
   // 노력치 합계 / 이 단계 상한 (GDD 182장 3): '노력치가 가득 찼다'가 왜인지 보이게

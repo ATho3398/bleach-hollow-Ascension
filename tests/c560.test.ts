@@ -27,9 +27,9 @@ const opened = (resonance: boolean): SaveData => {
 const view = read('src/ui/hogyokuView.ts');
 
 describe('C.560 붕옥 창 오른쪽 = 지금 강·효과 + [강화하기] + 얻는 곳 한 줄', () => {
-  it("효과 한 줄 '33강 · 전 능력치 +3.3%'", () => {
-    expect(trackNowText(33)).toBe(`33강 · 전 능력치 +${Math.round(33 * HX.perStepBonus * 1000) / 10}%`);
-    expect(trackNowText(0)).toBe('0강 · 전 능력치 +0%');
+  it("효과 한 줄 '33강 · 붕옥 데미지 +33%' (C.679)", () => {
+    expect(trackNowText(33)).toBe('33강 · 붕옥 데미지 +33%');
+    expect(trackNowText(0)).toBe('0강 · 붕옥 데미지 +0%');
   });
 
   it("얻는 곳 = '모험 · 우라하라 상점 · 특수던전' (괄호 설명 없음)", () => {
@@ -44,7 +44,7 @@ describe('C.560 붕옥 창 오른쪽 = 지금 강·효과 + [강화하기] + 얻
   });
 
   it("'두 캐릭터' 군말 없음: 총 효과·강화 창", () => {
-    expect(totalEffectText(opened(false)).main).toBe('전 능력치 +0%');
+    expect(totalEffectText(opened(false)).main).toBe('붕옥 데미지 +0%');
     const dlg = view.slice(view.indexOf('export function developDialogInfo'), view.indexOf('/** 상세: 붕옥 그림'));
     expect(dlg).not.toContain('두 캐릭터');
   });
@@ -61,7 +61,7 @@ describe('C.560 [강화하기] 별도 창', () => {
     expect(i.step).toBe('3강 → 4강');
     expect(i.cost).toBe(`${tr.name} 5 / 4`);
     expect(i.costOk).toBe(true);
-    expect(i.gain).toBe(`전 능력치 +${Math.round(HX.perStepBonus * 1000) / 10}%`);
+    expect(i.gain).toBe('붕옥 데미지 +1%'); // C.679
     expect(i.ok).toBe(true);
     expect(i.lock).toBeNull();
   });

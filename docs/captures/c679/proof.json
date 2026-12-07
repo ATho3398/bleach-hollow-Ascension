@@ -1,0 +1,22 @@
+{
+  "shots": [
+    "01-hogyoku.png",
+    "02-status.png",
+    "03-battle-log.png"
+  ],
+  "errors": [],
+  "facts": {
+    "hgTotal": "지금 얻는 효과붕옥 데미지 +83%초월자 0종 · 전 능력치 +0%",
+    "hgItem": "33강 · 붕옥 데미지 +33%",
+    "evLine": "노력치 0 / 4220",
+    "hgRows": [
+      "붕옥 데미지+83%",
+      "붕옥 데미지+83%"
+    ],
+    "hogyokuDamage": 0.83,
+    "hitWithout": 9,
+    "hitWith": 20,
+    "floats": [],
+    "log": []
+  }
+}

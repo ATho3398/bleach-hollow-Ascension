@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 230; // C.678 (GDD 6-8 v6.405 연속 난이도 R·A, 레벨 디자인 v3 코딩 A — provisional): adventure.stages 56줄(id·R·A·kind)·diff 쉬움 0.85/0.7·노멀 1/1·어려움 1.2/1.5·chapterBossScale 0.8·eliteStageExtra 2 신설 — 아직 아무 데서도 안 씀(★1~★5 는 stageEnemyScale 별칭, 전투 수치 그대로)
+export const BALANCE_VERSION = 231; // C.679 (GDD 8-1·11-4·12-3 v6.406, 사용자 2026-12-07 "환생 한5~6회까진 노력치 상한 올리고 … 붕옥데미지로 넣어 … 총 150%" — 환생 몫 provisional): rebirth.evCapPerRebirth 340·evCapRebirthMax 5 신설(4단계 노력치 총 상한 3200 → 환생 5회 4900), hogyoku.perStepBonus 0.001(강마다 전 능력치 +0.1%) 삭제 → damagePerStep 0.01(붕옥 데미지 = 기본 피해 기준 +1%/강 덧셈, 세 트랙 150강 +150% — 사용자 지정 "강화별 1%씩 … 총 150%"), 초월자 보유 보너스는 능력치 999 위로도
+// 이전: BALANCE_VERSION = 230; // C.678 (GDD 6-8 v6.405 연속 난이도 R·A, 레벨 디자인 v3 코딩 A — provisional): adventure.stages 56줄(id·R·A·kind)·diff 쉬움 0.85/0.7·노멀 1/1·어려움 1.2/1.5·chapterBossScale 0.8·eliteStageExtra 2 신설 — 아직 아무 데서도 안 씀(★1~★5 는 stageEnemyScale 별칭, 전투 수치 그대로)
 // 이전: BALANCE_VERSION = 229; // C.672 (GDD 7-3 v6.399 추가 데미지, 사용자 2026-12-07 "던파 보면 데미지 증가랑, 추가 데미지가 달라"): combat.extraDamage { basic 0 · block 0 } 신설 — 기본 0 이라 전투 수치 그대로(원천 없음, 테스트 입력만)
 // 이전: BALANCE_VERSION = 228; // C.668 (GDD 7-5·9-2 v6.395, 사용자 2026-12-07 "혈독허랑 요일던전은 추천대로해"): 수치 표 그대로 — 속성 피해 칸 5종 → 8종(혈·독·허무, 기본 0 이라 장비 없는 전투는 그대로), 장신구 속성 피해 옵션 8종·올속성 8종, 각인석 '속성' 혈·독·허무 몸 = 자기 칸
 // 이전: BALANCE_VERSION = 227; // C.664 (GDD 5절 v6.391 소모품 상점 '약' 탭 삭제, 사용자 2026-12-05 "회복물건 탭 자체를 뺴"): wanderer.items 에 w-med-cure 210·w-med-iv 105·w-med-energy 105·w-calm 80·w-wake 60·w-heal-patch 20·w-battle-potion 50·w-heal-salve 110 신설(옛 상점 값 그대로, 한 칸 1개). 전투 수치 그대로
@@ -284,9 +285,11 @@ export const BALANCE = {
       trackHalf: 25,
       /** 합체 뒤 트랙마다 돌아가는 강 (GDD 12-4 v6.017 사용자 "붕옥 60%으로 돌리자" — 31~50강 진행만 0, 30강 = 개발 60%). 이 값 하나로 바꾼다 */
       afterFusionLevel: 30,
-      /** 한 강마다 두 캐릭터 전 능력치 배율 + (영구 — 합체로 26~50강 진행이 0 이 되어도 이미 오른 몫은 남는다). 트랙 50강 = +5%, 세 트랙 = +15% */
-      perStepBonus: 0.001,
-      /** 초월자 보유 1종마다 전 능력치 배율 + */
+      /** 붕옥 데미지 (GDD 12-3 v6.406, C.679 — 사용자 지정 수치 2026-12-07 "걍 붕옥데미지로 넣어. 그리고 이건 그냥 내 뎀 증가 효과인데 … 붕옥 부위 강화별 1%씩 올려서 총 150%붙여줘"):
+       *  세 트랙(세공·정제·주입) 강 1마다 붕옥 데미지 +1%, 세 트랙 50강 = +150%. 계산 = 기본 피해 기준 덧셈(마스터AV (나), 사용자 "다름거 적용 안된 기본 뎀에서 … 붕옥뎀 증가된 만큼만"):
+       *  내 1타 최종 피해 + 1차 피해(위력 × 공격 ÷ 방어 — 상성·속성·치명·증가 데미지·버프 전) × 비율. 옛 perStepBonus(강마다 전 능력치 +0.1%)는 삭제 */
+      damagePerStep: 0.01,
+      /** 초월자 보유 1종마다 전 능력치 배율 + (C.679: 능력치 999 위로도 얹힌다) */
       perTranscendentBonus: 0.02,
       /** 첫 초월자 획득 영옥 (25-1 일회성 달성 보상) */
       firstTranscendentJade: 10,
@@ -405,6 +408,10 @@ export const BALANCE = {
       firstJade: 10,
       /** 이름 옆 ★ 표시: 이 횟수 미만은 ★ 를 횟수만큼, 이상이면 ★ + 숫자 */
       starsUpTo: 5,
+      /** 환생 노력치 상한 (GDD 8-1·11-4 v6.406, C.679 provisional — 사용자 2026-12-07 "환생 한5~6회까진 노력치 상한 올리고, 그 이후로는 … 상한 이상으로 안오름"):
+       *  4단계(마지막 단계) 노력치 총 상한 = stats.evCapTotal 마지막 + evCapPerRebirth × min(환생 횟수, evCapRebirthMax). 3200 → 3540 → … → 4900(5회), 6회부터 그대로 */
+      evCapPerRebirth: 340,
+      evCapRebirthMax: 5,
     },
     // ── 해방 (GDD 22-2·22-5 v5.13, 수치 provisional): 전투 중 변신. 이름은 종족 설정 liberation ──
     liberation: {

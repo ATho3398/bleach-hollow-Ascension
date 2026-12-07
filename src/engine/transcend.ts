@@ -31,12 +31,17 @@ export function allTranscendentsOwned(owned: readonly string[], defs: readonly T
   return defs.every((d) => owned.includes(d.id));
 }
 
-/** 슬롯 보너스 (GDD 12-3·12-4 v6.014) = 붕옥 강화로 올린 강 수 합 × 0.1% (영구 — 합체로 26~50강 진행이 0 이 되어도 오른 몫은 남는다) + 초월자 1종마다 +2%(최대 종 수만큼).
- *  전 능력치에 곱하는 배율의 + 부분 (0.05 = +5%). liberation = 붕옥 개발 몫(옛 이름 그대로) */
-export function slotStatBonus(developedSteps: number, transcendents: number, defs: readonly TranscendentDef[] = TRANSCENDENTS): { liberation: number; transcendents: number; total: number } {
-  const liberation = Math.round(Math.max(0, Math.floor(developedSteps)) * HX.perStepBonus * 1e6) / 1e6;
-  const tr = Math.min(defs.length, Math.max(0, transcendents)) * HX.perTranscendentBonus;
-  return { liberation, transcendents: tr, total: Math.round((liberation + tr) * 1e6) / 1e6 };
+/** 슬롯 보너스 (GDD 12-4 v6.406, C.679) = 초월자 1종마다 전 능력치 +2%(최대 종 수만큼) — 능력치 999 위로도 얹힌다.
+ *  전 능력치에 곱하는 배율의 + 부분 (0.05 = +5%). 옛 붕옥 강화 몫(강마다 +0.1%)은 C.679 에 삭제 → 붕옥 데미지(hogyokuDamageOf) */
+export function slotStatBonus(transcendents: number, defs: readonly TranscendentDef[] = TRANSCENDENTS): { transcendents: number; total: number } {
+  const tr = Math.round(Math.min(defs.length, Math.max(0, transcendents)) * HX.perTranscendentBonus * 1e6) / 1e6;
+  return { transcendents: tr, total: tr };
+}
+
+/** 붕옥 데미지 (GDD 12-3 v6.406, C.679 — 사용자 지정): 세 트랙 강 수 합 × 1%(balance hogyoku.damagePerStep) = 내 피해 + 비율(곱). 150강 = 1.5(+150%) */
+export function hogyokuDamageOf(tracks: Readonly<Partial<Record<string, number>>>): number {
+  const sum = HX.trackIds.reduce((a, id) => a + Math.min(HX.trackMax, Math.max(0, Math.floor(tracks[id] ?? 0))), 0);
+  return Math.round(sum * HX.damagePerStep * 1e6) / 1e6;
 }
 
 /** 붕옥 강화 트랙 id = 재료 id (balance hogyoku.trackIds — 종족 무관) */

@@ -9,7 +9,7 @@ import { chapterContent, STORY_CHAPTERS } from '../src/data/story';
 import { TRANSCENDENTS } from '../src/data/transcendents';
 import { HOGYOKU_TRACK_IDS, trackCostSum, trackStepCost } from '../src/engine/transcend';
 import { guidePending } from '../src/engine/tutorial';
-import { checkTrackOpen, developGate, developHogyoku, hogyokuPercent, migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, settleStory, statBonusOf, type SaveData } from '../src/game';
+import { checkTrackOpen, developGate, developHogyoku, hogyokuPercent, migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, settleStory, hogyokuDamageOfSave, type SaveData } from '../src/game';
 import { clearStory } from './helpers/storyClear';
 import { useLegacyMigrations } from './helpers/legacyGate';
 
@@ -30,7 +30,7 @@ describe('12-3 강화 트랙 표 (balance 한 곳)', () => {
     expect(HOGYOKU_TRACK_IDS.map((t) => [trackCostSum(t, 0, 25), trackCostSum(t, 25, 50)])).toEqual([[325, 950], [325, 950], [325, 950]]);
     for (const t of HOGYOKU_TRACK_IDS) expect([trackStepCost(t, 1), trackStepCost(t, 26), trackStepCost(t, 50)]).toEqual([1, 26, 50]);
     expect(HX.afterFusionLevel).toBe(30);
-    expect(HX.perStepBonus * HX.trackMax * 3).toBeCloseTo(0.15); // 세 트랙 50강 = +15%
+    expect('perStepBonus' in HX).toBe(false); // C.679: 강마다 전 능력치 % 삭제 → 붕옥 추가 데미지
   });
 });
 
@@ -46,7 +46,7 @@ describe('244장 2 반각성 → 공명', () => {
     expect(developHogyoku(s, 'soul', 30)).toBeNull();
     expect(developGate(s, 'soul').missing).toEqual(['resonance']);
     expect(developGate(s, 'shard').ok).toBe(true); // 다른 트랙은 따로
-    expect(statBonusOf(s).total).toBeCloseTo(0.025);
+    expect(hogyokuDamageOfSave(s)).toBeGreaterThan(0); // C.679: 강마다 붕옥 데미지 +1% (전 능력치 % 삭제)
   });
 
   it('다른 종족 스토리도 전부 = 공명: 처음 한 번, 정수 +30, 컷, 26~50강 열림', () => {
@@ -66,7 +66,7 @@ describe('244장 2 반각성 → 공명', () => {
     expect(s.hogyoku.tracks).toEqual({ soul: 50, shard: 50, essence: 50 });
     expect(hogyokuPercent(s.hogyoku)).toBe(100);
     expect(developGate(s, 'soul').missing).toEqual(['max']);
-    expect(statBonusOf(s).total).toBeCloseTo(0.15);
+    expect(hogyokuDamageOfSave(s)).toBeCloseTo(1.5); // C.679: 세 트랙 50강 = +150%
   });
 
   it('재료가 모자라면 못 올리고 하나도 안 깎인다 · 개발 기록(트랙·강·재료·종족·회차)', () => {
