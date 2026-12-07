@@ -837,7 +837,7 @@ export function hasUniqueLiberation(e: Pick<EvolutionState, 'ascended' | 'formId
   return formHasUniqueRelease(e.formId ? tryGetForm(e.formId) : undefined, factionId);
 }
 
-/** 속성 피해 % (C.101, GDD 48장): 출처를 모두 더한 값, 칸 = 노멀 + 기본 원소(ELEMENT_DAMAGE_IDS). 지금 출처는 테스트 모드 입력뿐이라 보통 모두 0 */
+/** 속성 피해 % (C.101, GDD 48장 → 7-5 v6.395): 출처를 모두 더한 값, 칸 = 내 속성 8종(ELEMENT_DAMAGE_IDS). 지금 출처는 테스트 모드 입력뿐이라 보통 모두 0 */
 export function elementDamageOf(e: EvolutionState): Record<string, number> {
   const out = zeroElementDamage();
   for (const id of ELEMENT_DAMAGE_IDS) {

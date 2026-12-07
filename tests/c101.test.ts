@@ -32,25 +32,24 @@ const firstAttack = (params: Partial<CombatParams>) => {
 };
 
 describe('속성 피해 칸 (GDD 48장 1번)', () => {
-  it('칸 = 노멀 + 기본 원소 4종 (속성 데이터에서), 특수 속성은 칸이 없다', () => {
-    expect(ELEMENT_DAMAGE_IDS).toEqual([NORMAL_ELEMENT, ...ELEMENTAL_IDS]);
-    expect(ELEMENT_DAMAGE_IDS).toHaveLength(5);
-    for (const sp of SPECIAL_ELEMENT_IDS) expect(ELEMENT_DAMAGE_IDS).not.toContain(sp);
+  it('칸 = 내 속성 8종 (속성 데이터에서 — v6.395 혈·독·허무 추가, 옛 "특수 속성은 칸이 없다" 폐기)', () => {
+    expect(ELEMENT_DAMAGE_IDS).toEqual([NORMAL_ELEMENT, ...ELEMENTAL_IDS, ...SPECIAL_ELEMENT_IDS]);
+    expect(ELEMENT_DAMAGE_IDS).toHaveLength(8);
   });
-  it('elementDamageOf: 기본 모두 0, 테스트 입력만 더한다(특수 속성 키는 버림)', () => {
+  it('elementDamageOf: 기본 모두 0, 테스트 입력만 더한다(모르는 키는 버림)', () => {
     const e = newEvolution();
     expect(elementDamageOf(e)).toEqual(zeroElementDamage());
-    e.testElementDamage = { [ELEMENTAL_IDS[1]!]: 50, [SPECIAL]: 99 };
-    expect(elementDamageOf(e)).toEqual({ ...zeroElementDamage(), [ELEMENTAL_IDS[1]!]: 50 });
+    e.testElementDamage = { [ELEMENTAL_IDS[1]!]: 50, [SPECIAL]: 99, nope: 5 };
+    expect(elementDamageOf(e)).toEqual({ ...zeroElementDamage(), [ELEMENTAL_IDS[1]!]: 50, [SPECIAL]: 99 });
     const params: Partial<CombatParams> = {};
     applyEvolutionToParams(params, e, 'hollow');
     expect(params.elementDamage).toEqual(elementDamageOf(e));
   });
-  it('elementDamageBonus: 속성 없음 = 무속성 칸, 특수 = 없음, 0 이면 없음', () => {
+  it('elementDamageBonus: 속성 없음 = 무속성 칸, 특수 = 자기 칸(v6.395), 0 이면 없음', () => {
     const p = { elementDamage: { ...all(0), [NORMAL_ELEMENT]: 10, [ELEMENTAL_IDS[0]!]: 20, [ELEMENTAL_IDS[1]!]: 30 } };
     expect(elementDamageBonus(p, [])).toEqual({ ids: [NORMAL_ELEMENT], pct: 10 });
     expect(elementDamageBonus(p, [ELEMENTAL_IDS[0]!])).toEqual({ ids: [ELEMENTAL_IDS[0]], pct: 20 });
-    expect(elementDamageBonus({ elementDamage: { ...all(100), [SPECIAL]: 100 } }, [SPECIAL])).toBeNull();
+    expect(elementDamageBonus({ elementDamage: { ...all(0), [SPECIAL]: 100 } }, [SPECIAL])).toEqual({ ids: [SPECIAL], pct: 100 });
     expect(elementDamageBonus({ elementDamage: all(0) }, [])).toBeNull();
   });
 });
@@ -65,19 +64,20 @@ describe('속성 피해 배율 (GDD 48장 2번)', () => {
     expect(other.damage).toBe(base.damage);
     expect(other.elem).toBeUndefined();
   });
-  it('특수 속성 몸(혈·독·허) 평타는 어느 칸도 받지 않는다', () => {
+  it('특수 속성 몸(혈·독·허) 평타는 자기 칸만 받는다 (v6.395 — 사용자 2026-12-07 "혈독허랑 요일던전은 추천대로해")', () => {
     for (const sp of SPECIAL_ELEMENT_IDS) {
       const base = firstAttack({ playerElements: [sp] });
-      const boosted = firstAttack({ playerElements: [sp], elementDamage: all(200) });
-      expect(boosted.damage).toBe(base.damage);
-      expect(boosted.elem).toBeUndefined();
+      const others = firstAttack({ playerElements: [sp], elementDamage: { ...all(200), [sp]: 0 } });
+      expect(others.damage).toBe(base.damage);
+      expect(others.elem).toBeUndefined();
+      expect(firstAttack({ playerElements: [sp], elementDamage: { ...all(0), [sp]: 50 } }).elem).toEqual({ ids: [sp], pct: 50 });
     }
   });
   it('융합(속성 2개) 공격 = 각 속성 값의 1/2 합 (GDD 48장 7번: 물 +20%·흙 +10% → +15%)', () => {
     const [w, , e] = ELEMENTAL_IDS as [string, string, string];
     const p = { elementDamage: { ...all(0), [w]: 20, [e]: 10, [NORMAL_ELEMENT]: 99 } };
     expect(elementDamageBonus(p, [w, e])).toEqual({ ids: [w, e], pct: 15 });
-    expect(elementDamageBonus(p, [w, SPECIAL])).toEqual({ ids: [w], pct: 10 }); // 특수 쪽 절반은 0
+    expect(elementDamageBonus(p, [w, SPECIAL])).toEqual({ ids: [w, SPECIAL], pct: 10 }); // 특수 칸 0 → 절반은 0
     expect(elementDamageBonus({ elementDamage: { ...all(0), [NORMAL_ELEMENT]: 50 } }, [w, e])).toBeNull(); // 무속성 칸은 안 받는다
     const base = firstAttack({ playerElements: [w, e] });
     const fused = firstAttack({ playerElements: [w, e], elementDamage: p.elementDamage });
@@ -148,7 +148,7 @@ describe('속성 피해 배율 (GDD 48장 2번)', () => {
 });
 
 describe('기록·테스트 모드·표시 (GDD 48장 4~6번)', () => {
-  it('전투 기록에 그 판의 속성 피해 5종', () => {
+  it('전투 기록에 그 판의 속성 피해 8종', () => {
     const s = createCombat(7, { enemy: getEnemy('test-a'), params: { elementDamage: { ...all(0), [ELEMENTAL_IDS[2]!]: 25 } } });
     playOut(s);
     expect(buildBattleRecord(s, { factionId: 'hollow' }).elementDamage).toEqual({ ...zeroElementDamage(), [ELEMENTAL_IDS[2]!]: 25 });
@@ -157,8 +157,7 @@ describe('기록·테스트 모드·표시 (GDD 48장 4~6번)', () => {
     expect(SAVE_FORMAT_VERSION).toBeGreaterThanOrEqual(31);
     const save = newSaveData('hollow', 0);
     const out = setElementDamage(save, { [ELEMENTAL_IDS[1]!]: 50.4, [NORMAL_ELEMENT]: -5, [ELEMENTAL_IDS[0]!]: 99999, [SPECIAL]: 50 });
-    expect(out).toEqual({ ...zeroElementDamage(), [ELEMENTAL_IDS[1]!]: 50, [ELEMENTAL_IDS[0]!]: TEST_ELEMENT_DAMAGE_MAX });
-    expect(save.evolution.testElementDamage).not.toHaveProperty(SPECIAL);
+    expect(out).toEqual({ ...zeroElementDamage(), [ELEMENTAL_IDS[1]!]: 50, [ELEMENTAL_IDS[0]!]: TEST_ELEMENT_DAMAGE_MAX, [SPECIAL]: 50 }); // 특수 칸도 입력 (v6.395)
     resetStats(save);
     expect(save.evolution.testElementDamage).toBeUndefined();
     setElementDamage(save, all(0));
@@ -166,7 +165,7 @@ describe('기록·테스트 모드·표시 (GDD 48장 4~6번)', () => {
   });
   it('상태 화면·전투 로그 글자: 노멀 칸 = "노"(C.262 노멀 통일, 옛 "무"), 원소 = 속성 한 글자, % 부호', () => {
     expect(elementDamageAbbr(NORMAL_ELEMENT, 'hollow')).toBe('노');
-    expect(ELEMENT_DAMAGE_IDS.map((id) => elementDamageAbbr(id, 'hollow'))).toEqual(['노', '물', '불', '흙', '뇌']);
+    expect(ELEMENT_DAMAGE_IDS.map((id) => elementDamageAbbr(id, 'hollow'))).toEqual(['노', '물', '불', '흙', '뇌', '혈', '독', '허무']);
     expect([elementDamagePct(0), elementDamagePct(50), elementDamagePct(-10)]).toEqual(['+0%', '+50%', '−10%']);
   });
 });

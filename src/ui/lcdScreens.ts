@@ -191,7 +191,7 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   const critDmg = statRow('치명타 피해', `×${critMul}`);
   // 능력치 설명은 전부 제목 옆 ⓘ 창 한 곳 (GDD 141장 2 · 160장 7 · 165장 2): 능력치마다 한 줄 '이름 = 하는 일'
   stats.querySelector('.bha-panel__title')?.append(infoTip('능력치', () => statInfoLines(faction, { basic: pctText(cc.basicMax), block: pctText(cc.blockMax) })));
-  // 속성 피해 5종 (C.101, GDD 48장 4번 · C.137 85장 8): 치명타 밑에 속성마다 한 줄씩, 0 이어도 보인다
+  // 속성 피해 8종 (C.101, GDD 48장 4번 · C.137 85장 8 → 7-5 v6.395 혈·독·허무 추가): 치명타 밑에 속성마다 한 줄씩, 0 이어도 보인다
   const rows = [critRows, blockCritRow, critDmg, ...elementDamageRows(elementDamageOf(evo), ELEMENT_DAMAGE_IDS, faction.id)];
   // 치명·속성 피해 칸도 칸 전체를 누르면 설명 (능력치 전체 설명 창 — 칸마다 따로 쓴 설명이 없다)
   for (const r of rows) cellTip(r, (r.querySelector('.bha-statrow__name')?.textContent ?? '').trim(), () => statInfoLines(faction, { basic: pctText(cc.basicMax), block: pctText(cc.blockMax) }));

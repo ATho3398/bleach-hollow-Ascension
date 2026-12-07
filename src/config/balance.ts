@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 227; // C.664 (GDD 5절 v6.391 소모품 상점 '약' 탭 삭제, 사용자 2026-12-05 "회복물건 탭 자체를 뺴"): wanderer.items 에 w-med-cure 210·w-med-iv 105·w-med-energy 105·w-calm 80·w-wake 60·w-heal-patch 20·w-battle-potion 50·w-heal-salve 110 신설(옛 상점 값 그대로, 한 칸 1개). 전투 수치 그대로
+export const BALANCE_VERSION = 228; // C.668 (GDD 7-5·9-2 v6.395, 사용자 2026-12-07 "혈독허랑 요일던전은 추천대로해"): 수치 표 그대로 — 속성 피해 칸 5종 → 8종(혈·독·허무, 기본 0 이라 장비 없는 전투는 그대로), 장신구 속성 피해 옵션 8종·올속성 8종, 각인석 '속성' 혈·독·허무 몸 = 자기 칸
+// 이전: BALANCE_VERSION = 227; // C.664 (GDD 5절 v6.391 소모품 상점 '약' 탭 삭제, 사용자 2026-12-05 "회복물건 탭 자체를 뺴"): wanderer.items 에 w-med-cure 210·w-med-iv 105·w-med-energy 105·w-calm 80·w-wake 60·w-heal-patch 20·w-battle-potion 50·w-heal-salve 110 신설(옛 상점 값 그대로, 한 칸 1개). 전투 수치 그대로
 // 이전: BALANCE_VERSION = 226; // C.663 (GDD 9-2·5-3·10-2 v6.390 대장장이, 사용자 2026-12-05 "대장장이는 해방하면 열리게 해." — provisional): smith 신설(craft 재료 5·골드 1000 · reroll 재료 2·골드 300 · enhanceMats 1·1·2·2·3·3·4·4·5·5 · items 초기화권 2종 · matDrop 강적 10%·보스 30% 재료 1~2개), gear.maxPlus 5 → 10, unlocks.smith 해방 클리어, specialDungeon gearMat.materials 2·3·5·7 → 4·6·9·12
 // 이전: BALANCE_VERSION = 225; // C.663 (GDD 5절 v6.390 상점 개편 1차, 사용자 2026-12-05): provisional.gacha.traitDrawPrice 850 신설(가챠 상점 특성 뽑기) · wanderer.items 에 w-ev-reset-1 50·w-ev-reset-10 400·w-ticket-daily 100·w-ticket-boss 300·w-ticket-raid 500 신설(옛 소모품 상점 기타 탭 값 그대로 — 소모품 상점 판매 삭제). 전투 수치 그대로
 // 이전: export const BALANCE_VERSION = 224; // C.661 (GDD 9-1 v6.388 각인석 6종, 사용자 2026-12-05 "무기 각인도 만들자. 일단 공속, 블속, 깡 힘, 깡 지능, 깡 속성, 내 블록 확률 증가 만들어." — provisional): weapon.engrave 표 교체(family·elite·critDamage·shield → aspd·bspd·atk·int·element·blockShare)

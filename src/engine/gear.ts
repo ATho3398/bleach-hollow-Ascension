@@ -5,7 +5,7 @@
 // 여기는 상태·굴림·효과 계산만 — 세이브 기록·런 로그는 game.ts·inventory.ts·shop.ts 가 한다.
 import { BALANCE } from '../config/balance';
 import { STAT_IDS, type StatId, type Stats } from '../data/schema';
-import { ELEMENTAL_IDS, NORMAL_ELEMENT } from '../data/elements';
+import { NORMAL_ELEMENT, PLAYER_ELEMENT_IDS } from '../data/elements';
 import {
   ARMOR_TYPES, GEAR_GRADES, GEAR_ITEM_KINDS, GEAR_SLOT_KIND, GEAR_SLOTS, getGearLegend, getGearSpecial, isGearGrade, isGearItemKind, isGearKind, isGearSlot, legendsOfKind, slotsForKind,
   type ArmorType, type GearGrade, type GearKind, type GearLegendDef, type GearSlot,
@@ -18,8 +18,8 @@ const STAR_MAX = BALANCE.provisional.stats.tierTotals.length;
 
 /** 장비 옵션에 붙는 능력치 5종 (속도는 무기 손잡이 몫 — 장신구 '각 스텟'에서 뺌, 기획 초안 3-1) */
 export const GEAR_OPTION_STATS = ['hp', 'atk', 'int', 'def', 'spr'] as const satisfies readonly StatId[];
-/** 속성 피해 옵션이 붙는 속성 = 노멀 + 원소 (전투 elementDamage 칸과 같음 — 특수 속성 혈·독·허무는 속성 피해 칸이 없어(GDD 48장) 뺐다, 기획 초안 '8종'과 다름 → 마스터 질문) */
-export const GEAR_ELEMENT_IDS: readonly string[] = [NORMAL_ELEMENT, ...ELEMENTAL_IDS];
+/** 속성 피해 옵션이 붙는 속성 = 전투 속성 피해 칸 8종(노멀·물·불·흙·뇌·혈·독·허무 — GDD 7-5 v6.395, 사용자 2026-12-07 "혈독허랑 요일던전은 추천대로해") */
+export const GEAR_ELEMENT_IDS: readonly string[] = PLAYER_ELEMENT_IDS;
 
 /** 장비 줄 키: 능력치 7종 · crit 치명 확률 · dodge 회피 · block 장착한 블록 등장 확률 · taken 받는 피해 − · allElem 모든 속성 피해 · el:<속성> 그 속성 피해 (확률·비율은 0~1) */
 export type GearStat = StatId | 'crit' | 'dodge' | 'block' | 'taken' | 'allElem' | `el:${string}`;
@@ -457,7 +457,7 @@ export function applyGearToParams(params: Partial<CombatParams>, carry: GearCarr
   }
   if ((carry.ownElement ?? 0) > 0) { // 각인석 '속성' (GDD 9-1 v6.388): 지금 내 속성(융합이면 각 속성) 칸에 속성 피해 +% — 속성 없는 몸 = 노멀 칸
     const ed = { ...(params.elementDamage ?? {}) };
-    const own = (params.playerElements ?? []).filter((id) => id === NORMAL_ELEMENT || (ELEMENTAL_IDS as readonly string[]).includes(id));
+    const own = (params.playerElements ?? []).filter((id) => GEAR_ELEMENT_IDS.includes(id)); // 속성 피해 칸 8종 (v6.395 — 혈·독·허무 몸은 이제 자기 칸, 옛 노멀 칸)
     for (const id of own.length > 0 ? own : [NORMAL_ELEMENT]) ed[id] = (ed[id] ?? 0) + carry.ownElement!;
     params.elementDamage = ed;
   }

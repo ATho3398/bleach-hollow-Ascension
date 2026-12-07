@@ -22,7 +22,7 @@ describe('데이터·규칙', () => {
   });
   it('장신구 옵션 = 능력치 5 · 올스탯 · 속성 피해(노멀 + 원소) · 올속성 · 장착 블록 등장 · 치명 — 속도는 없음', () => {
     expect(ACC_OPTIONS).toEqual(['hp', 'atk', 'int', 'def', 'spr', 'allStat', ...GEAR_ELEMENT_IDS.map((e) => `el:${e}`), 'allElem', 'block', 'crit']);
-    expect(GEAR_ELEMENT_IDS).toEqual(['normal', 'water', 'fire', 'earth', 'thunder']); // 특수 속성(혈·독·허무)은 전투 속성 피해 칸이 없어 뺌 — 마스터 질문
+    expect(GEAR_ELEMENT_IDS).toEqual(['normal', 'water', 'fire', 'earth', 'thunder', 'blood', 'poison', 'kyo']); // 8종 (v6.395 혈·독·허무 칸 추가)
     expect(ACC_OPTIONS).not.toContain('aspd');
     expect(accLines('block', 'normal', 1)).toEqual({ block: 0.02 });
     expect(accLines('block', 'epic', 1)).toEqual({ block: 0.04 });

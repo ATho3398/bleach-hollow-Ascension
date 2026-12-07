@@ -5,7 +5,7 @@
 
 import { BALANCE } from '../../config/balance';
 import { hasSpecialActions } from '../../data/enemies';
-import { canFoeExecute, ELEMENTAL_IDS, getElement, matchup, NORMAL_ELEMENT, weaknessesOf, type Matchup } from '../../data/elements';
+import { canFoeExecute, ELEMENTAL_IDS, getElement, matchup, NORMAL_ELEMENT, PLAYER_ELEMENT_IDS, weaknessesOf, type Matchup } from '../../data/elements';
 import { STAT_IDS, type AttackCategory, type ChainBonus, type ChainBonusKind, type EnemyDef, type EnemyPattern, type SkillRole, type StatId, type Stats } from '../../data/schema';
 import type { PhysAbilityEffect, PhysBlockEffect } from '../../data/evolution/physBlocks';
 import type { FinisherKind } from '../runLog';
@@ -686,15 +686,16 @@ export interface ElemHit {
   pct: number;
 }
 
-/** 속성 피해 칸 (GDD 48장 1번): 무속성(노멀) + 기본 원소. 특수 속성은 칸이 없다 */
-export const ELEMENT_DAMAGE_IDS: readonly string[] = [NORMAL_ELEMENT, ...ELEMENTAL_IDS];
+/** 속성 피해 칸 (GDD 7-5 v6.395, 사용자 2026-12-07 "혈독허랑 요일던전은 추천대로해" — 옛 48장 '특수 속성은 칸이 없다' 폐기): 내가 쓰는 속성 8종 전부
+ *  (노멀 + 원소 4 + 혈·독·허무 — 데이터 elements.json, 적 전용 속성 제외). 혈·독·허무 공격도 자기 칸을 받는다(독 지속 피해·반사·되갚기·폭주 블록은 playerHit 을 지나지 않아 그대로 제외) */
+export const ELEMENT_DAMAGE_IDS: readonly string[] = PLAYER_ELEMENT_IDS;
 
-/** 속성 피해 5종 모두 0 */
+/** 속성 피해 칸 모두 0 */
 export function zeroElementDamage(): Record<string, number> {
   return Object.fromEntries(ELEMENT_DAMAGE_IDS.map((id) => [id, 0]));
 }
 
-/** 이 공격이 받는 속성 피해 (GDD 48장 2·7번): 속성이 없으면 무속성(노멀) 칸. 특수 속성은 어느 칸도 받지 않는다.
+/** 이 공격이 받는 속성 피해 (GDD 48장 2·7번 → 7-5 v6.395): 속성이 없으면 무속성(노멀) 칸. 혈·독·허무도 자기 칸(옛 '특수 속성은 받지 않는다' 폐기).
  *  융합(속성 2개)은 각 속성 값의 1/2 씩 더한다(속성 N개 = 각 1/N). 받을 칸이 없거나 합이 0 이면 null */
 export function elementDamageBonus(p: Pick<CombatParams, 'elementDamage'>, elements: readonly string[]): ElemHit | null {
   const els = elements.length > 0 ? elements : [NORMAL_ELEMENT];
@@ -2765,7 +2766,10 @@ function onHit(s: CombatState, target: 'enemy' | 'player', elements: readonly st
     const left = victim.dot ? victim.dot.ticks * victim.dot.perTick : 0;
     const up = target === 'enemy' ? 1 + (p.abilityEffects.evoPoisonDot ?? 0) : 1; // 4단계 특성 '독 지속 피해 +' (C.515 비보라)
     const dotElement = elements.find((e) => getElement(e).effect === 'poison');
-    victim.dot = { ticks, perTick: (left + damage * p.poisonFraction * up) / ticks, ...(dotElement ? { element: dotElement } : {}) };
+    // 독 지속 피해는 속성 피해를 받지 않는다 (GDD 7-5 v6.395 — 독 칸이 생겨도 그대로): 내 공격이면 그 피해에 붙은 속성 피해 배율을 걷어 내고 건다
+    const elem = target === 'enemy' ? elementDamageBonus(p.evo ? evoElementDamageParams(s) : p, elements) : null;
+    const base = elem ? damage / (1 + elem.pct / 100) : damage;
+    victim.dot = { ticks, perTick: (left + base * p.poisonFraction * up) / ticks, ...(dotElement ? { element: dotElement } : {}) };
   }
 }
 
