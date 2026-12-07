@@ -67,3 +67,13 @@ export function parseName(raw: unknown): string | null {
 export const NAME_RULE_LINE = `한글 ${NAME_RULE.hangulMax}자 · 영어 ${NAME_RULE.latinMax}자까지 · 섞으면 한글 1자 = 영어 2자`;
 /** 두 화면·설정 공용 한 줄 (GDD 199장 6) */
 export const IDENTITY_LATER_LINE = '이름과 성별은 나중에 설정에서 바꿀 수 있다.';
+
+/**
+ * 무작위 이름 (GDD 13절 v6.414): 종족 설정 randomNames 중 이름 규칙에 맞는 것 하나. 목록이 비었거나 맞는 게 없으면 null.
+ * 종족 분기 없음 — 목록은 factions/*.json 에서 온다
+ */
+export function pickRandomName(list: readonly string[] | undefined, rand: () => number = Math.random): string | null {
+  const ok = (list ?? []).map((n) => checkName(n)).filter((c): c is Extract<NameCheck, { ok: true }> => c.ok).map((c) => c.name);
+  if (ok.length === 0) return null;
+  return ok[Math.min(ok.length - 1, Math.floor(rand() * ok.length))]!;
+}

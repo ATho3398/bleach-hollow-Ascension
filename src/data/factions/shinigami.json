@@ -194,6 +194,7 @@
   "nestName": "대원실",
   "tagline": "호로를 정화하며 오르는 무사",
   "pickNote": "호로를 {absorbActionName}해 블록과 능력치를 얻고, {ascension.name} 클리어 후 {liberation.name}을(를) 쓴다. {nestName}에서 {foodGroupName}(으)로 돌보며 {riskGaugeName}을(를) 막는다.",
+  "randomNames": ["하루토", "소마", "유이", "아키라", "하야테", "소우타", "카에데", "미오", "아오이", "츠바사", "히카루", "하루카", "나기", "카즈마", "다이치", "이츠키", "코하쿠", "아야메", "스즈네", "토모에", "시즈쿠", "아즈사", "이오리", "카이토", "켄신", "사요", "치히로", "카나타", "호타루", "시노부"],
   "nestActionsShort": {"feed": "식사", "pet": "손질"},
   "foodGroupName": "식량",
   "nestActions": {

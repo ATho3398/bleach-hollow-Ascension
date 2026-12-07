@@ -583,6 +583,8 @@ export interface FactionConfig {
   nestName: string;
   /** 둥지 행동 이름 (GDD 7장): 먹이 / 재우기 / 교감(참백도 손질) */
   nestActions: Record<NestAction, string>;
+  /** 이름 칸을 비우고 시작할 때 고르는 무작위 이름 (GDD 13절 v6.414, 사용자 2026-12-07 "이름 없이 시작하면 걍 랜덤이름으로 … 호로는 스페인식 사신은 일본식"): 30개, 이름 규칙(playerName) 안. 원작 고유명 제외 */
+  randomNames?: string[];
   /** 홈 독 버튼에 쓰는 짧은 이름 (GDD 100장 #14, 4글자 안팎). 없는 행동은 nestActions */
   nestActionsShort?: Partial<Record<NestAction, string>>;
   /** 먹이 묶음 이름 (GDD 176장 3): 결과 '얻은 …'·가진 것 '…:' 등 화면 글자 — 호로 '먹이' / 사신 '식량' */

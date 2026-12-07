@@ -3,7 +3,7 @@
 // 기기 버튼: ▲▼ = 입력 칸·주 버튼·남성·여성·[이전] 사이, ✓ = 누름. 종족 차이는 넘겨받은 종족 이름·로고뿐 (종족 id 분기 없음).
 import type { FactionConfig } from '../engine/faction';
 import { GENDER_LABEL, GENDERS, type Gender } from '../engine/gender';
-import { checkName, IDENTITY_LATER_LINE, NAME_RULE, NAME_RULE_LINE, type NameCheck } from '../engine/playerName';
+import { checkName, IDENTITY_LATER_LINE, NAME_RULE, NAME_RULE_LINE, pickRandomName, type NameCheck } from '../engine/playerName';
 import { button, el, icon, mountApp } from './bha/dom';
 import { lcdHead } from './bha/lcdpage';
 import { logoMark } from './bha/logo';
@@ -64,12 +64,16 @@ export function identityScreen(root: HTMLElement, f: FactionConfig, o: IdentityS
   msg.setAttribute('role', 'status');
   msg.setAttribute('aria-live', 'polite');
   let composing = false;
+  // 빈 이름으로 시작 = 무작위 이름 (GDD 13절 v6.414): 새 게임·옛 세이브 첫 정하기만 — 설정의 바꾸기는 빈 이름을 받지 않는다
+  const randomOk = o.mode !== 'edit' && pickRandomName(f.randomNames) !== null;
+  const blank = (): boolean => randomOk && input.value.trim() === '';
   const check = (): NameCheck => {
     const c = checkName(input.value);
     paintMsg(msg, count, c, composing);
-    if (c.ok && picked === null) msg.textContent = '아래에서 성별을 고른다';
+    if (blank()) msg.textContent = '비워 두면 무작위 이름으로 시작한다';
+    if ((c.ok || blank()) && picked === null) msg.textContent = '아래에서 성별을 고른다';
     field.classList.toggle('is-bad', msg.classList.contains('is-bad')); // 오류면 바깥 박스 하나만 빨강 (C.327)
-    done.disabled = !c.ok || picked === null;
+    done.disabled = !(c.ok || blank()) || picked === null;
     return c;
   };
   const list = el('div', 'bha-ident__genders');
@@ -97,6 +101,10 @@ export function identityScreen(root: HTMLElement, f: FactionConfig, o: IdentityS
     check();
   };
   const go = () => {
+    if (blank() && picked !== null) {
+      const r = pickRandomName(f.randomNames);
+      if (r) input.value = r;
+    }
     const c = check();
     if (!c.ok) return;
     if (picked === null) {
@@ -121,7 +129,14 @@ export function identityScreen(root: HTMLElement, f: FactionConfig, o: IdentityS
       input.blur();
     }
   });
-  field.append(input, count);
+  // 🎲 무작위 이름으로 미리 채우기 (GDD 13절 v6.414) — 목록이 있는 종족·새로 정할 때만
+  const dice = randomOk ? button({ label: '무작위 이름', icon: 'i-loop', iconOnly: true, variant: 'ghost', size: 'small', onClick: () => {
+    const r = pickRandomName((f.randomNames ?? []).filter((n) => n !== input.value));
+    if (r) input.value = r;
+    check();
+  } }) : null;
+  if (dice) dice.dataset.ident = 'dice';
+  field.append(input, count, ...(dice ? [dice] : []));
   const row = el('div', 'bha-ident__row');
   row.append(field, done);
   list.append(...cards);
