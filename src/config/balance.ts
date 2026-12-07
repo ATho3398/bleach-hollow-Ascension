@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 231; // C.679 (GDD 8-1·11-4·12-3 v6.406, 사용자 2026-12-07 "환생 한5~6회까진 노력치 상한 올리고 … 붕옥데미지로 넣어 … 총 150%" — 환생 몫 provisional): rebirth.evCapPerRebirth 340·evCapRebirthMax 5 신설(4단계 노력치 총 상한 3200 → 환생 5회 4900), hogyoku.perStepBonus 0.001(강마다 전 능력치 +0.1%) 삭제 → damagePerStep 0.01(붕옥 데미지 = 기본 피해 기준 +1%/강 덧셈, 세 트랙 150강 +150% — 사용자 지정 "강화별 1%씩 … 총 150%"), 초월자 보유 보너스는 능력치 999 위로도
+export const BALANCE_VERSION = 232; // C.681 (GDD 5-5·9-2 v6.409 우라하라 개편, 사용자 2026-12-07 "니맘대로 정해" — provisional): wanderer.stockSize 4 → 7 · tierTable(티어별 품목 %) · tierWeightsByLevel(모험 ★ 1~5 → 티어 %) · items w-training-pair 삭제 → w-training-ticket 90·w-refine-5 300·w-refine-10 550·w-bp 500·w-bp-legend 1500 · blueprint(설계도 제작 재료 3·골드 500) 신설. 전투 수치 그대로
+// 이전: BALANCE_VERSION = 231; // C.679 (GDD 8-1·11-4·12-3 v6.406, 사용자 2026-12-07 "환생 한5~6회까진 노력치 상한 올리고 … 붕옥데미지로 넣어 … 총 150%" — 환생 몫 provisional): rebirth.evCapPerRebirth 340·evCapRebirthMax 5 신설(4단계 노력치 총 상한 3200 → 환생 5회 4900), hogyoku.perStepBonus 0.001(강마다 전 능력치 +0.1%) 삭제 → damagePerStep 0.01(붕옥 데미지 = 기본 피해 기준 +1%/강 덧셈, 세 트랙 150강 +150% — 사용자 지정 "강화별 1%씩 … 총 150%"), 초월자 보유 보너스는 능력치 999 위로도
 // 이전: BALANCE_VERSION = 230; // C.678 (GDD 6-8 v6.405 연속 난이도 R·A, 레벨 디자인 v3 코딩 A — provisional): adventure.stages 56줄(id·R·A·kind)·diff 쉬움 0.85/0.7·노멀 1/1·어려움 1.2/1.5·chapterBossScale 0.8·eliteStageExtra 2 신설 — 아직 아무 데서도 안 씀(★1~★5 는 stageEnemyScale 별칭, 전투 수치 그대로)
 // 이전: BALANCE_VERSION = 229; // C.672 (GDD 7-3 v6.399 추가 데미지, 사용자 2026-12-07 "던파 보면 데미지 증가랑, 추가 데미지가 달라"): combat.extraDamage { basic 0 · block 0 } 신설 — 기본 0 이라 전투 수치 그대로(원천 없음, 테스트 입력만)
 // 이전: BALANCE_VERSION = 228; // C.668 (GDD 7-5·9-2 v6.395, 사용자 2026-12-07 "혈독허랑 요일던전은 추천대로해"): 수치 표 그대로 — 속성 피해 칸 5종 → 8종(혈·독·허무, 기본 0 이라 장비 없는 전투는 그대로), 장신구 속성 피해 옵션 8종·올속성 8종, 각인석 '속성' 혈·독·허무 몸 = 자기 칸
@@ -1787,8 +1788,39 @@ export const BALANCE = {
       /** meetChanceFromLap3 를 쓰기 시작하는 바퀴 */
       meetFromLap: 3,
       stayMinutes: 15,
-      stockSize: 4,
+      stockSize: 7, // C.681 (사용자 2026-12-07 "한 7개정도 파는데, 같은 템 2개 나올수도 있음. 그냥 각 슬롯마다 계산 새로") — 옛 4
       tierWeights: [55, 30, 12, 3] as number[],
+      /** 진행도 비례 티어 (C.681, 사용자 2026-12-07 "높은 던전 갈수록 더 높은 티어 나올 확률 높아지게", provisional): 만난 콘텐츠의 단계(지금 = 모험 ★ 1~5, 나중에 R 로 바꾸는 곳은 wandererTierWeights 한 함수)
+       *  → 그 줄의 티어 1~4 % . ★2 = 옛 tierWeights 그대로, 근거 = ★ 하나마다 티어 3·4 몫을 대략 1.5~2배 */
+      tierWeightsByLevel: [[70, 22, 7, 1], [55, 30, 12, 3], [40, 35, 18, 7], [28, 35, 25, 12], [18, 32, 30, 20]] as number[][],
+      /** 티어별 품목 확률표 (C.681, GDD 5-5 — 사용자 2026-12-07 "티어 4개 … 품목에 각각 %를 메겨서" · "니맘대로 정해", provisional):
+       *  묶음(items)마다 티어 1~4 의 % (pct) — 묶음 % 를 품목 수로 똑같이 나눈다. 네 티어 각각 합 100. 진열 stockSize 칸은 칸마다 이 표로 따로 굴린다(같은 품목 두 칸 가능).
+       *  근거: 티어가 오를수록 약·작은 먹이·초기화권 −1 같은 소모품 몫을 줄이고 노력치 책·제련석 10개·설계도·영웅/전설 각인석·영웅 장비·영혼 정수·펫 알 몫을 올린다(옛 등급표 gradeWeights 의 흐름 그대로) */
+      tierTable: [
+        { items: ['w-med-cure', 'w-med-iv', 'w-med-energy', 'w-calm', 'w-wake', 'w-heal-patch', 'w-battle-potion', 'w-heal-salve'], pct: [29.2, 17.5, 6.3, 1.5] },
+        { items: ['w-hp-potion'], pct: [2.4, 3.5, 3.6, 2.4] },
+        { items: ['w-calm-deep', 'w-wake-deep'], pct: [4.8, 5.8, 4.7, 2.4] },
+        { items: ['w-soul-elixir'], pct: [0, 0.6, 2.4, 3.6] },
+        { items: ['w-snack-crate'], pct: [7.2, 4.7, 2.4, 1.2] },
+        { items: ['w-feast-crate'], pct: [1.2, 2.3, 3.6, 3.6] },
+        { items: ['w-hg-soul', 'w-hg-shard', 'w-hg-essence'], pct: [10.8, 9.4, 8.3, 6] },
+        { items: ['w-ev-reset-1'], pct: [4.8, 3.5, 2.4, 1.2] },
+        { items: ['w-ev-reset-10'], pct: [1.2, 2.3, 3.6, 3.6] },
+        { items: ['w-ticket-daily', 'w-ticket-boss', 'w-ticket-raid'], pct: [10.8, 9.4, 7.1, 5.4] },
+        { items: ['w-training-ticket'], pct: [4.8, 3.5, 2.4, 1.8] },
+        { items: ['w-refine-5'], pct: [4.8, 4.7, 3.6, 2.4] },
+        { items: ['w-refine-10'], pct: [0.6, 1.8, 3.6, 4.8] },
+        { items: ['w-ev-book-hp', 'w-ev-book-atk', 'w-ev-book-int', 'w-ev-book-def', 'w-ev-book-spr', 'w-ev-book-aspd', 'w-ev-book-bspd'], pct: [2.5, 4.9, 8.3, 11] },
+        { items: ['w-bp-armor-def', 'w-bp-armor-spr', 'w-bp-armor-both', 'w-bp-armor-hp', 'w-bp-armor-dodge', 'w-bp-acc-hp', 'w-bp-acc-atk', 'w-bp-acc-int', 'w-bp-acc-def', 'w-bp-acc-spr', 'w-bp-acc-allStat', 'w-bp-acc-el-normal', 'w-bp-acc-el-water', 'w-bp-acc-el-fire', 'w-bp-acc-el-earth', 'w-bp-acc-el-thunder', 'w-bp-acc-el-blood', 'w-bp-acc-el-poison', 'w-bp-acc-el-kyo', 'w-bp-acc-allElem', 'w-bp-acc-block', 'w-bp-acc-crit'], pct: [1.3, 2.6, 5.2, 10.6] },
+        { items: ['w-rare-tile'], pct: [2.4, 3.5, 3.6, 2.4] },
+        { items: ['w-pet-egg'], pct: [0, 0.6, 1.8, 3.6] },
+        { items: ['w-gear-rare'], pct: [4, 4.2, 3.1, 1.9] },
+        { items: ['w-gear-epic'], pct: [0, 2.3, 4.7, 6] },
+        { items: ['w-engrave-aspd-rare', 'w-engrave-bspd-rare', 'w-engrave-atk-rare', 'w-engrave-int-rare', 'w-engrave-element-rare', 'w-engrave-blockShare-rare'], pct: [7.2, 8.2, 7.1, 1.2] },
+        { items: ['w-engrave-aspd-epic', 'w-engrave-bspd-epic', 'w-engrave-atk-epic', 'w-engrave-int-epic', 'w-engrave-element-epic', 'w-engrave-blockShare-epic'], pct: [0, 4.7, 8.3, 11.7] },
+        { items: ['w-engrave-aspd-legend', 'w-engrave-bspd-legend', 'w-engrave-atk-legend', 'w-engrave-int-legend', 'w-engrave-element-legend', 'w-engrave-blockShare-legend'], pct: [0, 0, 2.4, 7.2] },
+        { items: ['w-bp-lg-ouken', 'w-bp-lg-captain-haori', 'w-bp-lg-reiatsu-cloak', 'w-bp-lg-espada-robe', 'w-bp-lg-vandenreich-cloak', 'w-bp-lg-onmitsu-gaiters', 'w-bp-lg-sonido-claws', 'w-bp-lg-kenseikan', 'w-bp-lg-ginpaku', 'w-bp-lg-gikongan', 'w-bp-lg-medallion', 'w-bp-lg-substitute-badge', 'w-bp-lg-hair-bells', 'w-bp-lg-soul-king-body', 'w-bp-lg-chinei-yaku'], pct: [0, 0, 1.5, 4.5] }, // 전설 설계도 = 티어 3·4 에서만 (사용자 2026-12-07)
+      ] as { items: string[]; pct: number[] }[],
       /** 티어(1~4)별 품목 등급 확률(%): normal · rare · epic · legendary */
       gradeWeights: [
         { normal: 70, rare: 30, epic: 0, legendary: 0 },
@@ -1804,7 +1836,11 @@ export const BALANCE = {
         'w-snack-crate': { price: 90, amount: 3 },
         'w-calm-deep': { price: 140, amount: 60 },
         'w-wake-deep': { price: 110, amount: 60 },
-        'w-training-pair': { price: 160, amount: 2 },
+        'w-training-ticket': { price: 90, amount: 1 }, // C.681: 묶음 없이 1장 (옛 수련권 묶음 2장 160)
+        'w-refine-5': { price: 300, amount: 5 }, // C.681 제련석 1개 ≈ 60골드 (요일던전 ★1 장비 재료 던전 제련석 2개 ≈ 골드 던전 150골드 → 1개 75, 조금 낮게)
+        'w-refine-10': { price: 550, amount: 10 },
+        'w-bp': { price: 500, amount: 1 },
+        'w-bp-legend': { price: 1500, amount: 1 }, // C.681 전설 설계도 15종 공통 값 (옛 우라하라 전설 장비 1500 그대로 — 사용자 "전설 설계도는 3티어이상에서만") // C.681 영웅 설계도 22종 공통 값 (옛 떠돌이 영웅 장비 700 보다 낮게 — 제작에 재료·골드가 더 든다)
         'w-rare-tile': { price: 260, amount: 1 },
         'w-feast-crate': { price: 380, amount: 2 },
         'w-soul-elixir': { price: 700, amount: 100 },
@@ -1972,6 +2008,14 @@ export const BALANCE = {
      *  enhanceMats = 전설 강화 +n 에 드는 그 장비 재료 종류마다 개수(+1~+10: 1·1·2·2·3·3·4·4·5·5 — 초안 추천안), 골드는 gear.enhanceCost.legendary × n.
      *  items = 소모품 제작(초기화권): 재료 + 골드 → 그 품목 1개. 값 근거 = 상점가(evItems.resets 50·400)의 대략 절반 골드 + 가공 재료 몇 개.
      *  matDrop = 이긴 강적·보스 전투에서 재료 22종 중 무작위 count[0]~count[1] 개 (원정 끝 정산, 지고 와도 받음) — 재료 던전만으로는 전설 하나에 37판 넘게 걸려서(초안 4-2) */
+    /** 영웅 장비 설계도 (C.681, GDD 9-2 — 마스터 추천안, 사용자 2026-12-07 "니맘대로 정해", provisional): 대장장이에서 설계도 1장 + 재료(종류마다 matEach) + 골드 gold → 그 영웅 장비 1개.
+     *  재료 = 방어구는 종류별 2종(가죽·금속 계열), 장신구는 공통 2종(가면 조각·반짝이는 보석) — 전설 제작(재료 5·골드 1000)의 절반 몫 */
+    blueprint: {
+      matEach: 3,
+      gold: 500,
+      armorMats: { def: ['mat-leather-thick', 'mat-steel'], spr: ['mat-leather-supple', 'mat-obsidian'], both: ['mat-leather-tough', 'mat-metal-supple'], hp: ['mat-leather-thick', 'mat-leather-tough'], dodge: ['mat-leather-light', 'mat-metal-light'] } as Record<string, string[]>,
+      accessoryMats: ['mat-mask-shard', 'mat-gem-shiny'] as string[],
+    },
     smith: {
       craft: { matEach: 5, gold: 1000 },
       reroll: { matEach: 2, gold: 300 },

@@ -12,7 +12,7 @@ import { buyWandererItem, wandererEffect, wandererItemName, wandererRows } from 
 const H = getFaction('hollow');
 
 describe('우라하라 = 정해진 품목 (무작위 상자 없음)', () => {
-  it('노력치 책 7종·각인석 6효과 × 3등급, 묶음 하나가 한 칸 몫, 값 = 묶음 값', () => {
+  it('노력치 책 7종·각인석 6효과 × 3등급, 값 = 묶음 값, 칸마다 따로 굴림', () => {
     const books = WANDERER_ITEMS.filter((w) => w.kind === 'evBook');
     expect(books.map((w) => w.item)).toEqual(['ev-book-hp', 'ev-book-atk', 'ev-book-int', 'ev-book-def', 'ev-book-spr', 'ev-book-aspd', 'ev-book-bspd']);
     expect(new Set(books.map((w) => w.group))).toEqual(new Set(['w-ev-book']));
@@ -20,12 +20,15 @@ describe('우라하라 = 정해진 품목 (무작위 상자 없음)', () => {
     expect(eg).toHaveLength(ENGRAVE_EFFECTS.length * 3);
     expect(eg.every((w) => w.effect && w.group)).toBe(true);
     expect(wandererPrice('w-ev-book-atk')).toBe(wandererPrice('w-ev-book-hp'));
-    for (let seed = 0; seed < 200; seed++) {
+    // C.681: 칸마다 따로 굴림 — 같은 품목·같은 묶음 두 칸 가능(옛 '같은 묶음 두 칸 없음' 삭제)
+    let dup = false;
+    for (let seed = 0; seed < 200 && !dup; seed++) {
       let x = seed + 1;
       const st = rollWandererStock(4, () => { x = (x * 16807) % 2147483647; return x / 2147483647; });
-      const groups = st.map((s) => WANDERER_ITEMS.find((w) => w.id === s.itemId)!.group ?? s.itemId);
-      expect(new Set(groups).size).toBe(st.length); // 같은 묶음 두 칸 없음
+      expect(st).toHaveLength(7);
+      dup = new Set(st.map((s) => s.itemId)).size < st.length;
     }
+    expect(dup).toBe(true);
   });
   it('이름·효과 = 그 책/각인석', () => {
     const atk = WANDERER_ITEMS.find((w) => w.id === 'w-ev-book-atk')!;

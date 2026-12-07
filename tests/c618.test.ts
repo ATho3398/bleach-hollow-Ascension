@@ -19,7 +19,7 @@ describe('첫 방문 품목 = 고정 목록·반값 (provisional)', () => {
     expect(FV.priceRate).toBe(0.5);
     const st = firstVisitStock();
     expect(st.map((x) => x.itemId)).toEqual(FV.items);
-    expect(st).toHaveLength(BALANCE.provisional.wanderer.stockSize);
+    expect(st).toHaveLength(FV.items.length); // C.681: 진열 7칸이 되어도 첫 방문은 고정 4품목
     for (const x of st) {
       const kind = getWandererItem(x.itemId)!.kind;
       expect(['pet', 'gear', 'rareTile', 'trainingTicket', 'hogyokuMat', 'engrave', 'evBook']).not.toContain(kind); // 해금·화면이 필요한 종류는 넣지 않는다

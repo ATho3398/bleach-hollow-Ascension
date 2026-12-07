@@ -1,6 +1,7 @@
 // C.663 대장장이 (GDD 9-2 v6.390 — 사용자 2026-12-05 "대장장이는 해방하면 열리게 해." · "대장장이는 그냥 장비 제작만 하는거로 하자" ·
 // "각종 초기화권은 대장장이 제작에 소모품 제작 추가해서 거기서 제작도 가능하게" · "장비 상점에 장비랑 장신구 나눠서 팔게 해라")
 import { readFileSync } from 'node:fs';
+import { LEGEND_BLUEPRINT_IDS } from '../src/engine/blueprint';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { GEAR_LEGENDS, getGearLegend } from '../src/data/gear';
@@ -21,7 +22,7 @@ const opened = (): SaveData => {
   checkUnlocks(s, 1);
   return s;
 };
-const fill = (s: SaveData, n: number) => { for (const m of MATERIAL_IDS) s.shared.items[m] = n; };
+const fill = (s: SaveData, n: number) => { for (const m of MATERIAL_IDS) s.shared.items[m] = n; for (const b of LEGEND_BLUEPRINT_IDS) s.shared.items[b] = n; }; // C.681: 전설 제작 = 설계도 1장도 든다
 
 describe('해금·데이터', () => {
   it('대장장이 = 해방 클리어 (그 전엔 닫힘, 안내 카드 unlock-smith)', () => {

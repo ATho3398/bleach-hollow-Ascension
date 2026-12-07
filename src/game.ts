@@ -1,5 +1,6 @@
 // 게임 상태와 세이브. 런 로그(GDD 9장)는 처음부터 저장 구조에 들어 있다 (CLAUDE.md 규칙 4)
 
+import { BLUEPRINT_IDS } from './engine/blueprint';
 import { T4_PREFIX, traitPoolDef } from './engine/evolution/traitPool';
 import { migrateSaveTrait4 } from './saveTrait4';
 import { getDetachTrait } from './engine/traitShop';
@@ -531,7 +532,7 @@ function sanitizeEngraveStock(raw: unknown): Record<string, number> {
 
 function sanitizeItems(raw: unknown): Record<string, number> {
   const r = isRec(raw) ? raw : {};
-  return Object.fromEntries([...CONSUMABLE_IDS, ...BATTLE_ITEM_IDS, ...SORTIE_IDS, ...MATERIAL_IDS, ...EV_ITEM_IDS].map((id) => [id, nonNegInt(r[id])] as const).filter(([, n]) => n > 0));
+  return Object.fromEntries([...CONSUMABLE_IDS, ...BATTLE_ITEM_IDS, ...SORTIE_IDS, ...MATERIAL_IDS, ...EV_ITEM_IDS, ...BLUEPRINT_IDS].map((id) => [id, nonNegInt(r[id])] as const).filter(([, n]) => n > 0));
 }
 
 /** 수령 기록 목록 정리: 깨진 항목·중복 id 를 버린다 */
@@ -1736,11 +1737,11 @@ export function expireWanderer(save: SaveData, nowMs: number = Date.now()): bool
 /** 모험 중 우라하라와 마주쳤다 (GDD 5-5, C.549 — 엔진 이벤트 wanderer-meet 를 받은 화면이 부른다): 이 순간부터 15분 시장에 와 있다.
  *  품목은 기존 규칙 그대로 오는 순간 뽑는다(원정 시드·바퀴·칸으로 재현 가능, 펫 해금 전 펫 알 빼기). 런 로그 wanderer arrive(lap·cell).
  *  이미 와 있으면 아무것도 안 하고 null (엔진이 이미 막지만 한 번 더) */
-export function meetWanderer(save: SaveData, exp: Pick<ExpeditionState, 'seed' | 'runId'>, m: { lap: number; cell: number; at: number }): WandererVisit | null {
+export function meetWanderer(save: SaveData, exp: Pick<ExpeditionState, 'seed' | 'runId'> & { difficulty?: number }, m: { lap: number; cell: number; at: number }): WandererVisit | null {
   expireWanderer(save, m.at);
   if (save.shared.wanderer.visit) return null;
   const rand = wandererCellRng(exp.seed, m.lap, m.cell, 1);
-  const tier = rollWandererTier(rand);
+  const tier = rollWandererTier(rand, exp.difficulty); // 높은 ★ 일수록 높은 티어 (C.681, 사용자 2026-12-07)
   // 펫이 열리기 전(첫 환생 전)에는 펫 품목이 목록에 안 나온다 (GDD 241-0, C.408)
   const skip = petsUnlocked(save) ? undefined : (id: string) => getWandererItem(id)?.kind === 'pet';
   // 처음 마주친 방문 (GDD 5-5 v6.333, C.618): 품목 고정(provisional)·모두 반값 + 방(홈)에 돌아오면 우라하라 안내. 한 번만(shared.wanderer.met)

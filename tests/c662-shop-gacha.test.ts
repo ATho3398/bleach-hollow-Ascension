@@ -51,7 +51,7 @@ describe('기타 품목 = 우라하라 전용', () => {
     const ids = goldRows(s, H).map((r) => r.id);
     for (const id of ['training-ticket', 'ev-reset-1', 'ev-reset-10', 'ticket-daily', 'ticket-boss', 'ticket-raid']) expect(ids).not.toContain(id);
     expect(SHOP_KIND_TABS.consumable).not.toContain('etc');
-    for (const id of ['w-training-pair', 'w-ev-reset-1', 'w-ev-reset-10', 'w-ticket-daily', 'w-ticket-boss', 'w-ticket-raid']) expect(getWandererItem(id), id).toBeDefined();
+    for (const id of ['w-training-ticket', 'w-ev-reset-1', 'w-ev-reset-10', 'w-ticket-daily', 'w-ticket-boss', 'w-ticket-raid']) expect(getWandererItem(id), id).toBeDefined();
     expect(wandererEffect('w-ev-reset-10', H)).toBe('고른 능력치 노력치 −10(0 아래·상한 밖·계승분은 안 깎임)'); // C.676 효과 + 괄호 제한
     expect(wandererEffect('w-ticket-boss', H)).toBe('특수던전 보스전 입장 1번 · 지금 트랙 입장권 +1');
     s.shared.wanderer.visit = { at: 1, runId: 1, tier: 1, stock: [{ itemId: 'w-ticket-raid', price: 500, sold: false }] };

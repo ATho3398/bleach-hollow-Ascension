@@ -60,6 +60,9 @@
 .bha-shop .bha-itemgrid { grid-auto-rows: minmax(122px, auto); }
 /* 우라하라 (GDD 189장 엑셀 20): 카드 4장 아래가 반쯤 비었다 → 카드를 세로로 키우고 무엇인지 한 줄(.bha-itemcard__blurb, 2줄까지) */
 .bha-shop[data-shop="wanderer"] .bha-itemgrid { grid-auto-rows: minmax(186px, auto); }
+/* 우라하라 7칸 = 큰 카드 한 줄 좌우 스크롤 + 스냅 (C.681, 사용자 2026-12-07 "걍 좌우 스크롤로 해") — 칸 폭은 4칸 때와 같게(4장이 보이고 나머지는 옆으로) */
+.bha-shop[data-shop="wanderer"] .bha-itemgrid { grid-auto-flow: column; grid-template-columns: none; grid-template-rows: minmax(186px, auto); grid-auto-columns: calc((100% - 3 * var(--bha-sp-4)) / 4); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
+.bha-shop[data-shop="wanderer"] .bha-itemgrid > .bha-itemcard { scroll-snap-align: start; }
 .bha-shop[data-shop="wanderer"] .bha-itemcard { gap: var(--bha-sp-2); }
 .bha-shop[data-shop="wanderer"] .bha-itemcard__art { width: 64px; height: 64px; }
 .bha-shop[data-shop="wanderer"] .bha-itemcard__art .bha-icon { width: 36px; height: 36px; }

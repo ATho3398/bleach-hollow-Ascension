@@ -95,9 +95,16 @@ function weighted<T>(entries: readonly (readonly [T, number])[], rand: () => num
   return entries.filter(([, w]) => w > 0).at(-1)![0];
 }
 
-/** 숨은 티어 뽑기 (1~티어 수) */
-export function rollWandererTier(rand: () => number): number {
-  return weighted(WX.tierWeights.map((w, i) => [i + 1, w] as const), rand);
+/** 티어 확률 (C.681 진행도 비례): 만난 콘텐츠 단계 level(지금 = 모험 ★ 1~5 — R 체계가 들어오면 여기서 R → 줄로 바꾼다). 없으면 옛 tierWeights */
+export function wandererTierWeights(level?: number): number[] {
+  if (level === undefined || !Number.isFinite(level)) return WX.tierWeights;
+  const rows = WX.tierWeightsByLevel;
+  return rows[Math.max(0, Math.min(rows.length - 1, Math.round(level) - 1))]!;
+}
+
+/** 숨은 티어 뽑기 (1~티어 수). level = 만난 곳의 단계(진행도 비례, C.681) */
+export function rollWandererTier(rand: () => number, level?: number): number {
+  return weighted(wandererTierWeights(level).map((w, i) => [i + 1, w] as const), rand);
 }
 
 /** 그 티어의 등급 확률 (0~1). 품목이 없는 등급은 뺀다 */
@@ -123,23 +130,27 @@ export function wandererAmount(itemId: string): number {
   return (WX.items[itemId] ?? WX.items[groupOf(itemId)])?.amount ?? 0;
 }
 
-/** 품목 stockSize 개 뽑기: 칸마다 등급을 티어 표로 뽑고 그 등급에서 아직 안 나온 품목 하나 (그 등급이 바닥나면 남은 품목 아무거나) */
+/** 티어 품목 확률표 (C.681): 품목 id → % (묶음 % 를 품목 수로 똑같이 나눔, 합 100) */
+export function wandererTierTable(tier: number): Record<string, number> {
+  const ti = Math.max(0, Math.min(WX.tierWeights.length - 1, tier - 1));
+  const out: Record<string, number> = {};
+  for (const c of WX.tierTable) {
+    const p = c.pct[ti] ?? 0;
+    if (p <= 0) continue;
+    for (const id of c.items) out[id] = (out[id] ?? 0) + p / c.items.length;
+  }
+  return out;
+}
+
+/** 진열 stockSize 칸 (C.681, 사용자 2026-12-07 "한 7개정도 파는데, 같은 템 2개 나올수도 있음. 그냥 각 슬롯마다 계산 새로"): 칸마다 그 티어 확률표로 따로 굴린다 — 같은 품목 두 칸 가능.
+ *  skip = 아직 못 쓰는 품목은 표에서 빼고 남은 % 로 굴린다 (GDD 241-0: 펫 해금 전 펫 알) */
 export function rollWandererStock(tier: number, rand: () => number, skip?: (itemId: string) => boolean): WandererStockItem[] {
-  const odds = wandererGradeOdds(tier);
-  // skip = 아직 못 쓰는 품목은 목록에서 뺀다 (GDD 241-0: 펫 해금 전 펫 알)
-  const left = WANDERER_ITEMS.filter((it) => !skip?.(it.id));
+  const table = Object.entries(wandererTierTable(tier)).filter(([id]) => WANDERER_ITEMS.some((it) => it.id === id) && !skip?.(id));
   const out: WandererStockItem[] = [];
-  while (out.length < WX.stockSize && left.length > 0) {
-    const grade = weighted(WANDERER_GRADES.map((g) => [g, odds[g]] as const), rand);
-    const pool = left.filter((it) => it.grade === grade);
-    const from = pool.length > 0 ? pool : left;
-    // 묶음 하나를 고른 뒤 그 안에서 하나 (C.676 — 노력치 책 7종·각인석 6종이 옛 '무작위 상자' 한 칸 몫), 고른 묶음은 이번 목록에서 뺀다
-    const groups = [...new Set(from.map((x) => x.group ?? x.id))];
-    const g = groups[Math.min(groups.length - 1, Math.floor(rand() * groups.length))]!;
-    const inG = from.filter((x) => (x.group ?? x.id) === g);
-    const it = inG[Math.min(inG.length - 1, Math.floor(rand() * inG.length))]!;
-    for (const x of left.filter((y) => (y.group ?? y.id) === g)) left.splice(left.indexOf(x), 1);
-    out.push({ itemId: it.id, price: wandererPrice(it.id), sold: false });
+  if (table.length === 0) return out;
+  for (let i = 0; i < WX.stockSize; i++) {
+    const id = weighted(table.map(([k, w]) => [k, w] as const), rand);
+    out.push({ itemId: id, price: wandererPrice(id), sold: false });
   }
   return out;
 }
