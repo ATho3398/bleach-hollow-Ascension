@@ -2,12 +2,13 @@
 // 품목은 src/data/shop, 가격·상한·효과량은 balance.ts shop(확정), 문구의 종족 이름(먹이·리스크 게이지)은 종족 설정에서 읽는다.
 // C.140 (GDD 86장 4번): 산 것은 보관함으로 — 먹이 = 먹이 개수 +1, 정화제·각성제 = 보관함 소모품 +1(보관함에서 씀, inventory.ts), 수련권 = 지금 트랙 +1, 타일 = 보관함 +1,
 // 꾸밈·스킨 = 보유만(끼기는 보관함). 우라하라(GDD 85장 5번) 품목·구매도 여기(wandererRows·buyWandererItem).
-import { evItemOf, evResetPrice, randomEvBook } from './engine/evItems';
+import { evItemOf, evResetPrice } from './engine/evItems';
+import { statName } from './data/elements';
 import { BALANCE } from './config/balance';
 import { refillTickets, ticketsLeft } from './engine/specialDungeon';
 import { sortieEffectText, sortiePrice } from './engine/sortie';
 import { gateHint, gateOpen, type GateId } from './unlockGate';
-import { GOLD_ITEMS, COSMETIC_ITEMS, cosmeticName, deviceArt, getCosmetic, getGoldItem, getWandererItem, shopVisible, skinIdOfItem, WANDERER_GRADE_NAMES, type CosmeticCategory, type CosmeticItemDef, type GoldItemDef, type MedicineCure, type WandererGrade, type WearCategory } from './data/shop';
+import { GOLD_ITEMS, COSMETIC_ITEMS, cosmeticName, deviceArt, getCosmetic, getGoldItem, getWandererItem, shopVisible, skinIdOfItem, WANDERER_GRADE_NAMES, type CosmeticCategory, type CosmeticItemDef, type GoldItemDef, type MedicineCure, type WandererGrade, type WandererItemDef, type WearCategory } from './data/shop';
 import { wandererAmount, wandererPrice } from './engine/wanderer';
 import { canWear } from './data/skins';
 import { baseTilesFor, tileName } from './data/tiles';
@@ -18,8 +19,8 @@ import { addFood } from './engine/food';
 import { foodEffectText } from './foodText';
 import { grantPet, pickNewPet } from './engine/pet';
 import { gearFull, grantGear, rollGear, type GearRoll } from './engine/gear';
-import { rollEngrave } from './engine/weapon';
-import { engraveName, gainEngrave } from './weapon';
+import { engraveId, type EngraveEffect } from './engine/weapon';
+import { engraveEffectText, engraveName, gainEngrave } from './weapon';
 import { recommendedDifficulty } from './engine/difficulty';
 import { GEAR_GRADE_NAMES, getGearLegend, type GearGrade } from './data/gear';
 import type { SaveData } from './game';
@@ -204,13 +205,13 @@ function goldEffect(item: GoldItemDef, kitFaction: FactionConfig): string {
     case 'medicine': return medicineText(item.cures!);
     case 'battle': return battleItemText(item.id);
     case 'trainingTicket': return '지금 트랙 수련권 +1';
-    case 'tileDraw': return `모험 타일 1장 → 가방 (같은 타일이면 장수 +1) · 기본 ${TD.weights.basic}% · 환경 ${TD.weights.env}% · B형 ${TD.weights.b}% · ${TD.groups.spring!.map((id) => tileName(id, faction.id)).join('·')} ${TD.weights.spring}% · 희귀(${TD.groups.rare!.map((id) => tileName(id, faction.id)).join('·')}) ${TD.weights.rare}%, 첫 뽑기는 환경 타일`;
-    case 'rareTile': return '아직 안 가진 타일 무작위 1장 → 가방 (이벤트 타일 제외)';
+    case 'tileDraw': return `모험 타일 1장 · 기본 ${TD.weights.basic}% · 환경 ${TD.weights.env}% · B형 ${TD.weights.b}% · ${TD.groups.spring!.map((id) => tileName(id, faction.id)).join('·')} ${TD.weights.spring}% · 희귀(${TD.groups.rare!.map((id) => tileName(id, faction.id)).join('·')}) ${TD.weights.rare}%(첫 뽑기는 환경 타일)`;
+    case 'rareTile': return '안 가진 타일 1장(이벤트 타일 제외)';
     case 'deckSlot': return `모험 길에 놓을 수 있는 타일 칸 +1 (영구, 최대 +${SX.deckSlotPrices.length})`; // GDD 159장 32: '트랙' 말 삭제
-    case 'gear': return `${GEAR_STAT_HINT[item.gearKind!]} · 노멀 · ★ = 지금 단계 권장 · 능력치 무작위 → 가방 장비 탭에서 착용`;
+    case 'gear': return `노멀 · 옵션 ${GEAR_STAT_HINT[item.gearKind!]}(★ = 지금 단계 권장)`;
     case 'sortie': return sortieEffectText(item.id);
     case 'specialTicket': return `특수던전 ${item.ticket === 'daily' ? '요일던전' : item.ticket === 'boss' ? '보스전' : '토벌전'} 입장 1번 · 지금 트랙 입장권 +1`;
-    case 'evReset': return `고른 능력치 하나의 노력치 −${evItemOf(item.id)?.step ?? 0}`;
+    case 'evReset': return evItemEffectText(item.id, faction.id);
     case 'traitDraw': return `아직 없는 특성 1개 무작위 (${DETACH_TRAITS.length}종 중 같은 확률)`;
   }
 }
@@ -364,11 +365,11 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
       case 'battle':
         storeConsumable(save, gold.id);
         countShopDaily(save, gold.id, nowMs);
-        detail = `${gold.name} → 가방 (${save.shared.items[gold.id]}개)`;
+        detail = `${gold.name} 보유 ${save.shared.items[gold.id]}`;
         break;
       case 'sortie':
         storeConsumable(save, gold.id);
-        detail = `${gold.name} → 가방 출정품 (${save.shared.items[gold.id]}개)`;
+        detail = `${gold.name} 보유 ${save.shared.items[gold.id]}`;
         break;
       case 'trainingTicket':
         save.training.tickets += 1;
@@ -379,14 +380,14 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
         tile = rollTileDraw(save.factionId, firstDraw, rand);
         save.tiles.draws++;
         save.tiles.collection[tile] = (save.tiles.collection[tile] ?? 0) + 1;
-        detail = `${tileName(tile, save.factionId)} → 가방 (${save.tiles.collection[tile]}장)`;
+        detail = `${tileName(tile, save.factionId)} 보유 ${save.tiles.collection[tile]}`;
         break;
       }
       case 'rareTile': {
         const pool = rareTilePool(save);
         tile = pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))]!;
         save.tiles.collection[tile] = (save.tiles.collection[tile] ?? 0) + 1;
-        detail = `${tileName(tile, save.factionId)} → 가방`;
+        detail = `${tileName(tile, save.factionId)} 보유 ${save.tiles.collection[tile]}`;
         break;
       }
       case 'deckSlot':
@@ -405,7 +406,7 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
       }
       case 'evReset':
         save.shared.items[gold.id] = (save.shared.items[gold.id] ?? 0) + 1;
-        detail = `${gold.name} → 가방 기타 (${save.shared.items[gold.id]}장)`;
+        detail = `${gold.name} 보유 ${save.shared.items[gold.id]}`;
         break;
       case 'traitDraw': {
         const pool = traitDrawPool(save);
@@ -429,7 +430,7 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
   save.shared.jade -= price;
   save.shared.cosmetics.push(id);
   record(save, id, 'jade', price, nowMs);
-  return { ok: true, id, price, currency: 'jade', detail: `${cosmeticName(c, faction)} → 가방 (가방에서 착용)` };
+  return { ok: true, id, price, currency: 'jade', detail: `${cosmeticName(c, faction)} 보유` };
 }
 
 /** 보상으로 꾸밈을 준다 (GDD 27장 기기 디자인 source 'reward' 등). 돈·상점 노출과 무관, 이미 있으면 false. 구매 기록은 남기지 않는다 */
@@ -470,6 +471,25 @@ export function wornCosmetics(save: Pick<SaveData, 'skin' | 'wear'>): CosmeticIt
 
 // ── 우라하라 (GDD 85장 5번, C.140): 와 있는 동안 품목 칸마다 한 개씩, 골드로. 티어는 보이지 않는다(품목 등급만) ──
 
+/** 우라하라 각인석 품목 → 각인석 id (효과 × 품목 등급, C.676). 각인석 품목이 아니면 null */
+export function wandererEngraveId(w: Pick<WandererItemDef, 'kind' | 'effect' | 'grade'>): string | null {
+  return w.kind === 'engrave' && w.effect ? engraveId(w.effect as EngraveEffect, w.grade as GearGrade) : null;
+}
+
+/** 우라하라 품목 이름 (C.676): 노력치 책 = 종족 설정 책 이름(괴력의 서 등) · 그 밖(각인석 포함) = 데이터 이름 */
+export function wandererItemName(w: WandererItemDef, faction: Pick<FactionConfig, 'id' | 'evBookNames'>): string {
+  const book = w.kind === 'evBook' && w.item ? evItemOf(w.item) : null;
+  if (book?.kind === 'book') return faction.evBookNames[book.stat];
+  return w.name; // 각인석 = '각인석'(효과는 효과 줄 — 이름·효과 같은 말 두 번 없음)
+}
+
+/** 노력치 품목 효과 한 줄 (C.676 사용자 2026-12-07 "걍 힘 노력치 +10(상한 이상 사용 불가) 이럼 되잖아"): 효과 + 괄호 제한만 */
+export function evItemEffectText(id: string, factionId: string): string {
+  const it = evItemOf(id);
+  if (!it) return '';
+  return it.kind === 'book' ? `${statName(it.stat, factionId)} 노력치 +${it.step}(상한 이상 사용 불가)` : `고른 능력치 노력치 −${it.step}(0 아래·상한 밖·계승분은 안 깎임)`;
+}
+
 /** 상인 품목 효과 한 줄 */
 export function wandererEffect(itemId: string, kitFaction: FactionConfig): string {
   const faction = withBaseItemNames(kitFaction); // 품목 설명 = 종족 기본 이름 (C.651)
@@ -481,17 +501,17 @@ export function wandererEffect(itemId: string, kitFaction: FactionConfig): strin
     case 'calm': return riskDownText(faction.riskGaugeName, n);
     case 'wake': return conditionUpText(n);
     case 'trainingTicket': return `지금 트랙 수련권 +${n}`;
-    case 'rareTile': return `드문 타일(${TD.groups.rare!.map((id) => tileName(id, faction.id)).join('·')}) 1장 → 가방`;
+    case 'rareTile': return `드문 타일 1장(${TD.groups.rare!.map((id) => tileName(id, faction.id)).join('·')} 중)`;
     case 'elixir': return `${riskDownText(faction.riskGaugeName, n)} · 컨디션 가득 · ${cureStatusText(CARE_STATUS_NAMES.weak)}`;
-    case 'pet': return '아직 없는 펫 무작위 1마리 → 가방 장비 탭 펫';
+    case 'pet': return '아직 없는 펫 1마리';
     case 'hpPotion': return battleItemText(itemId);
-    case 'evReset': return `고른 능력치 하나의 노력치 −${evItemOf(w.item!)?.step ?? 0}${n > 1 ? ` · ${n}장` : ''}`;
+    case 'evReset': return evItemEffectText(w.item!, faction.id) + (n > 1 ? ` · ${n}장` : '');
     case 'medicine': { const g = getGoldItem(w.item!); return g ? goldEffect(g, kitFaction) : ''; } // 옛 상점 '약' 물건 = 같은 효과 글 (C.664)
     case 'specialTicket': return `특수던전 ${w.ticket === 'daily' ? '요일던전' : w.ticket === 'boss' ? '보스전' : '토벌전'} 입장 ${n}번 · 지금 트랙 입장권 +${n}`;
     case 'hogyokuMat': return `붕옥 재료 ${HOGYOKU_MATERIAL_NAMES[w.material!]} +${n} (${HOGYOKU_TRACK_NAMES[w.material!]} 강화에 쓴다)`;
-    case 'engrave': return `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 각인석 1개 — 공격속도·블록속도·힘·지능·속성 피해·장착 블록 등장 확률 중 무작위`; // C.661 (GDD 9-1 v6.388): 효과만 한 줄
-    case 'evBook': return `노력치 책 ${n}권 (능력치 무작위 — 한 권 = 그 능력치 노력치 +${BALANCE.provisional.evItems.bookEv}, ${faction.evBookNames.hp} 등) → 가방 기타`;
-    case 'gear': return w.grade === 'epic' ? `영웅 장비 1개 (방어구·장신구 — 영웅 장신구는 여기서만 · 옵션 무작위 · ★ = 지금 단계 권장) → 가방 장비 탭` : `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 방어구 또는 일반 장신구 1개 (옵션 무작위 · ★ = 지금 단계 권장) → 가방 장비 탭`; // 전설은 제작으로만 (GDD 9-1 v6.384)
+    case 'engrave': return engraveEffectText(wandererEngraveId(w)!, faction.id); // 효과가 정해진 각인석 하나 (C.676)
+    case 'evBook': return evItemEffectText(w.item!, faction.id) + (n > 1 ? ` · ${n}권` : '');
+    case 'gear': return w.grade === 'epic' ? `영웅 방어구 또는 장신구 1개(★ = 지금 단계 권장)` : `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 방어구 또는 일반 장신구 1개(★ = 지금 단계 권장)`; // 전설은 제작으로만 (GDD 9-1 v6.384)
   }
 }
 
@@ -525,7 +545,7 @@ export function wandererRows(save: SaveData, faction: FactionConfig): (ShopRow &
     const block = st.sold ? '팔림' : wandererBlock(save, st.itemId) ?? (wallet(save, 'gold') < st.price ? shortText('gold', st.price - wallet(save, 'gold')) : null);
     // 첫 방문(GDD 5-5 v6.333, C.618): 값은 이미 반값 — 정가를 같이 넘겨 화면이 줄 그은 원래 값을 보인다
     const full = wandererPrice(st.itemId);
-    return { id: st.itemId, currency: 'gold' as const, name: w.name, effect: wandererEffect(st.itemId, faction), price: st.price, canBuy: block === null, lock: block, have: WANDERER_GRADE_NAMES[w.grade], confirm: false, grade: w.grade, sold: st.sold, ...(v.first && full > st.price ? { fullPrice: full } : {}) };
+    return { id: st.itemId, currency: 'gold' as const, name: wandererItemName(w, faction), effect: wandererEffect(st.itemId, faction), price: st.price, canBuy: block === null, lock: block, have: WANDERER_GRADE_NAMES[w.grade], confirm: false, grade: w.grade, sold: st.sold, ...(v.first && full > st.price ? { fullPrice: full } : {}) };
   });
 }
 
@@ -555,14 +575,14 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
       const pool = tileDrawGroup('rare', save.factionId);
       tile = pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))]!;
       save.tiles.collection[tile] = (save.tiles.collection[tile] ?? 0) + 1;
-      detail = `${tileName(tile, save.factionId)} → 가방 (${save.tiles.collection[tile]}장)`;
+      detail = `${tileName(tile, save.factionId)} 보유 ${save.tiles.collection[tile]}`;
       break;
     }
     case 'pet': {
       const id = pickNewPet(save.shared.pets, rand, getFaction(save.factionId).pets)!;
       grantPet(save.shared.pets, id, nowMs);
       save.runLog.pets.push({ at: nowMs, factionId: save.factionId, kind: 'get', petId: id, source: 'wanderer' });
-      detail = `${faction.petNames[id] ?? id} → 가방 장비 탭 펫`;
+      detail = faction.petNames[id] ?? id;
       break;
     }
     case 'hogyokuMat':
@@ -573,25 +593,20 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
       detail = giveGear(save, faction, rollGear({ grade: w.grade as GearGrade, star: gearStarOf(save), epicAccessory: true }, rand), 'wanderer', nowMs); // 영웅 장신구는 우라하라에서만 (사용자 2026-12-05)
       break;
     case 'evBook': {
-      // 무작위 책 n권 (GDD 8-1 v6.266 '우라하라 상점(비쌈)', C.582): 가방 기타 + 런 로그 evItems 'gain'
-      const got: string[] = [];
-      for (let i = 0; i < n; i++) {
-        const id = randomEvBook(rand);
-        save.shared.items[id] = (save.shared.items[id] ?? 0) + 1;
-        (save.runLog.evItems ??= []).push({ at: nowMs, factionId: save.factionId, kind: 'gain', itemId: id, source: 'wanderer', count: 1 });
-        const it = evItemOf(id);
-        got.push(it?.kind === 'book' ? faction.evBookNames[it.stat] : id);
-      }
-      detail = `${got.join('·')} → 가방 기타`;
+      // 정해진 책 n권 (C.676 — 옛 '능력치 무작위' 상자 대신 그 칸의 책): 가방 기타 + 런 로그 evItems 'gain'
+      const id = w.item!;
+      save.shared.items[id] = (save.shared.items[id] ?? 0) + n;
+      (save.runLog.evItems ??= []).push({ at: nowMs, factionId: save.factionId, kind: 'gain', itemId: id, source: 'wanderer', count: n });
+      detail = `${wandererItemName(w, faction)} ${save.shared.items[id]}권`;
       break;
     }
     case 'medicine':
       storeConsumable(save, w.item!, n);
-      detail = `${w.name} → 가방 (${save.shared.items[w.item!]}개)`;
+      detail = `${w.name} 보유 ${save.shared.items[w.item!]}`;
       break;
     case 'evReset':
       save.shared.items[w.item!] = (save.shared.items[w.item!] ?? 0) + n;
-      detail = `${w.name} → 가방 기타 (${save.shared.items[w.item!]}장)`;
+      detail = `${w.name} 보유 ${save.shared.items[w.item!]}`;
       break;
     case 'specialTicket':
       refillTickets(save.tower.tickets, nowMs); // 먼저 날·주 채움을 끝낸 뒤 +n (상점 때와 같게)
@@ -599,15 +614,15 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
       detail = `${w.name} ${save.tower.tickets[w.ticket!]}장`;
       break;
     case 'engrave': {
-      // 각인석 (C.583, GDD 9-1 v6.269): 품목 등급 = 각인석 등급, 효과 무작위 → 가방(무기 각인 칸)
-      const stone = rollEngrave(w.grade as GearGrade, rand);
+      // 각인석 (C.583 → C.676): 품목 등급 = 각인석 등급, 효과 = 그 칸에 정해진 효과
+      const stone = wandererEngraveId(w)!;
       gainEngrave(save, stone, 'wanderer', nowMs);
-      detail = `${engraveName(stone, faction)} → ${faction.weaponName} 각인 칸`;
+      detail = engraveName(stone, faction);
       break;
     }
     default:
       storeConsumable(save, itemId);
-      detail = `${w.name} → 가방 (${save.shared.items[itemId]}개)`;
+      detail = `${w.name} 보유 ${save.shared.items[itemId]}`;
   }
   save.shared.tradeCoins -= st.price;
   st.sold = true;
@@ -641,7 +656,7 @@ function giveGear(save: SaveData, faction: FactionConfig, roll: GearRoll, source
   save.runLog.gear.push({ at: nowMs, factionId: save.factionId, kind: 'get', uid: it.uid, gearKind: it.kind, grade: it.grade, star: it.star, source, ...(it.legend ? { legend: it.legend } : {}) });
   const slot = it.kind === 'accessory' ? 'acc1' : it.kind;
   const lg = it.legend ? getGearLegend(it.legend) : undefined;
-  return `${lg ? `전설 ${lg.name}` : `${it.kind === 'accessory' && it.grade === 'normal' ? '일반' : GEAR_GRADE_NAMES[it.grade]} ${faction.gearSlotNames[slot]}`} → 가방 장비 탭`;
+  return `${lg ? `전설 ${lg.name}` : `${it.kind === 'accessory' && it.grade === 'normal' ? '일반' : GEAR_GRADE_NAMES[it.grade]} ${faction.gearSlotNames[slot]}`}`;
 }
 
 // ── 특성 상점 (GDD 150장 3·4, C.227): 탈착 특성 — 골드로 한 번 사면 계속 보유(중복 구매 없음), 빈 특성 칸에 끼우고 방에서 뺀다(원정 중 잠금) ──

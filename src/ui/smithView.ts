@@ -54,7 +54,7 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
         close();
         if (!r.ok) return void showToast({ eyebrow: title, title: '만들 수 없다', meta: r.reason }, 0, 2600);
         hd.persist();
-        showToast({ eyebrow: title, title: `${gearName(r.item, faction)} 완성`, meta: `랜덤 옵션: ${gearLinesText(r.item.extra ?? {}, faction)} → 가방 장비 탭` }, 0, 3200);
+        showToast({ eyebrow: title, title: `${gearName(r.item, faction)} 완성`, meta: `옵션: ${gearLinesText(r.item.extra ?? {}, faction)}` }, 0, 3200);
         render();
       },
     }];

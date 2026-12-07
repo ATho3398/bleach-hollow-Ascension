@@ -108,7 +108,7 @@ export function rewardItemOf(faction: FactionConfig, save: SaveData | null, s: R
       return { key: `gear:${s.gearKind}:${grade}`, name, art: () => gearArt(s.gearKind as GearKind, grade), count: null, grade, kind: `장비 · ${GEAR_GRADE_NAMES[grade as GearGrade]}`, effect };
     }
     case 'engrave':
-      return { key: `engrave:${s.id}`, name: engraveName(s.id, faction), art: () => iconArt(bagIconId(s.id, 'etc')), count: s.n, kind: '각인석', effect: `${engraveGradeName(s.id)} 각인석 — 장비 탭 [${faction.weaponName}] 각인 칸에 박아 쓴다`, have: have(save?.shared.engraves[s.id] ?? 0) };
+      return { key: `engrave:${s.id}`, name: engraveName(s.id, faction), art: () => iconArt(bagIconId(s.id, 'etc')), count: s.n, kind: '각인석', effect: `${engraveGradeName(s.id)} 각인석`, have: have(save?.shared.engraves[s.id] ?? 0) };
     case 'pet': {
       const src = petArtSrc(s.id, faction);
       return { key: `pet:${s.id}`, name: petName(s.id, faction), art: () => (src ? imageArt(src) : iconArt(petIconId(s.id))), count: null, kind: '펫', effect: petEffectText(s.id, 1, faction) };

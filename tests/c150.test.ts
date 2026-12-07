@@ -251,7 +251,7 @@ describe('91장 얻는 법 (원정 드롭·기본 상점·우라하라)', () => 
     expect(buyShopItem(s, H, 'gear-armor', 9, () => 0)).toMatchObject({ ok: false, reason: '아쥬커스 진화 후 해방' }); // 241-0 수정: 장비 = 3단계
     s.evolution.tierIndex = 2;
     checkUnlocks(s, 1); // C.403: 해금은 진화 때 저장된다 (engine/unlocks)
-    expect(buyShopItem(s, H, 'gear-armor', 9, () => 0)).toMatchObject({ ok: true, detail: '노멀 방어구 → 가방 장비 탭' });
+    expect(buyShopItem(s, H, 'gear-armor', 9, () => 0)).toMatchObject({ ok: true, detail: '노멀 방어구' }); // C.676: '→ 가방 장비 탭' 삭제
     expect(s.shared.gear.items.map((i) => i.name ?? null)).toEqual(['낡은 방어구', null]); // GDD 243장 3: 해금 때 낡은 방어구
     expect(s.shared.gear.items.at(-1)).toMatchObject({ kind: 'armor', grade: 'normal', star: 3, opt: 'def' }); // 3단계 권장 ★3
     expect(s.runLog.gear.map((g) => g.source)).toEqual(['unlock', 'shop']);

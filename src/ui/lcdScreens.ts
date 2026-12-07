@@ -428,8 +428,7 @@ export function statStepLines(save: SaveData, id: StatId): string[] {
     ...(conv ? [conv] : []),
     STAT_USE[id],
     `지금 능력치 ${Math.round(now!.stat)} → ${real(now!)}`,
-    `노력치 10 더 넣으면 → ${real(ten!)} (${diff(now!, ten!)})`,
-    `구간 예시: ${more.map((m) => `+${m.delta} → ${real(m)}`).join(' · ')}`,
+    `노력치 +10 = ${real(ten!)} (${diff(now!, ten!)})`, // 예시 나열(구간 +20·+50·+100) 삭제 (C.676)
   ];
   // 속도 상한 두 겹 (GDD 7절 v6.263, C.575): 능력치로 닿는 끝(능력치 999) · 모든 수(특성·장비·해방·가속)를 다 써도 닿는 끝
   if (id === 'aspd' || id === 'bspd') lines.push(speedCapLine(save, id));

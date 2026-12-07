@@ -17,7 +17,7 @@ import { STAT_IDS, type StatId } from './data/schema';
 import { wandererAmount } from './engine/wanderer';
 import { kitRiskFloorOf } from './engine/transcendKit';
 import { guidePending } from './engine/tutorial';
-import { battleItemBrief, battleItemText, conditionUpText, cureStatusText, isWorn, medicineText, riskDownText, unwearCategory, wearCosmetic } from './shop';
+import { battleItemBrief, battleItemText, evItemEffectText, conditionUpText, cureStatusText, isWorn, medicineText, riskDownText, unwearCategory, wearCosmetic } from './shop';
 import { withBaseItemNames } from './data/factions';
 import type { SaveData } from './game';
 import { getPet, PET_IDS } from './data/pets';
@@ -356,8 +356,7 @@ export function evItemName(id: string, faction: Pick<FactionConfig, 'evBookNames
 export function evItemText(id: string, faction: Pick<FactionConfig, 'id'>): string {
   const it = evItemOf(id);
   if (!it) return '';
-  if (it.kind === 'book') return `${statName(it.stat, faction.id)} 노력치 +${it.step} (상한을 넘겨서는 안 오른다) · 둥지 가방에서 여러 권 한 번에`;
-  return `고른 능력치 하나의 노력치 −${it.step} (0 아래로는 안 간다 · 상한 밖 노력치·계승분은 안 깎는다) · 둥지 가방에서 여러 장 한 번에`;
+  return evItemEffectText(id, faction.id); // 효과 + 괄호 제한만 (C.676)
 }
 
 /** 노력치 품목 짧은 한 줄 (가방 카드) */
@@ -792,7 +791,7 @@ export function sellGearEntry(save: SaveData, uid: string, nowMs: number = Date.
 export function gearNoticeOf(rec: GearRecord, faction: Pick<FactionConfig, 'gearSlotNames' | 'id'>): { eyebrow: string; title: string; meta?: string } | null {
   const name = gearName({ grade: rec.grade as GearGrade, kind: rec.gearKind as GearKind, ...(rec.legend ? { legend: rec.legend } : {}) }, faction);
   const where = rec.source === 'shop' ? '상점' : rec.source === 'wanderer' ? '우라하라' : rec.from === 'boss' ? '보스 드롭' : rec.from === 'elite' ? '강적 드롭' : '모험 드롭';
-  if (rec.kind === 'get') return { eyebrow: '장비', title: `새 장비: ${name}`, meta: `${where} · ★${rec.star ?? 1} · 가방 장비 탭에서 착용` };
+  if (rec.kind === 'get') return { eyebrow: '장비', title: `새 장비: ${name}`, meta: `${where} · ★${rec.star ?? 1}` };
   if (rec.kind === 'autoSell') return { eyebrow: '장비', title: `가방 가득 → ${name} 판매`, meta: `골드 +${rec.gold ?? 0}` };
   return null;
 }

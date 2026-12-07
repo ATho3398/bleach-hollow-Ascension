@@ -6,14 +6,15 @@ import { featureLockScreen } from './bha/lockScreen';
 import { fixParticles } from '../engine/josa';
 import { withBaseItemNames } from '../data/factions';
 import { detachEffectText, getDetachTrait } from '../engine/traitShop';
-import { equipInventoryItem, gearKindName, petNoticeOf, unequipInventoryItem } from '../inventory';
+import { equipInventoryItem, evItemBrief, gearKindName, petNoticeOf, unequipInventoryItem } from '../inventory';
+import { engraveEffectText } from '../weapon';
 import { pickDialog } from './pickDialog';
 import { SHOP_KIND_TABS, type ShopKind, type ShopTabId, CATEGORIES, getCosmetic, getGoldItem, cosmeticToken, itemCategoryOf, ITEM_CATEGORY_NAMES, SKIN_SUBTABS, SHOP_SKIN_SUBTABS, SKIN_SUB_EMPTY, skinListed, skinSubOf, type SkinSubTab, keyringShapeOf, SHOP_PROVISIONAL, type CosmeticCategory, type ItemCategory, type MedicineCure } from '../data/shop';
 import { JADE_NAME, TRADE_CURRENCY_NAME } from '../data/economy';
 import { marketOf, type FactionConfig, type MarketSpot } from '../engine/faction';
 import type { SaveData } from '../game';
 import { artTierIndexOf } from '../game';
-import { buyTraitItem, equipTrait, traitToggleLock, unequipTrait, buyShopItem, buyWandererItem, goldGate, goldRows, healDaily, consumableGroupOf, shopDailyLeft, SOLD_OUT_TODAY, jadeRows, medicineText, wandererRows, type BuyResult, type ShopRow } from '../shop';
+import { buyTraitItem, equipTrait, traitToggleLock, unequipTrait, buyShopItem, buyWandererItem, goldGate, goldRows, healDaily, consumableGroupOf, shopDailyLeft, SOLD_OUT_TODAY, jadeRows, medicineText, wandererEngraveId, wandererRows, type BuyResult, type ShopRow } from '../shop';
 import { gateOpen } from '../unlockGate';
 import { GACHA_KINDS, BATTLE_ITEMS_NAME, MEDICINE_NAME, foodBlurb, getWandererItem, WANDERER_PROVISIONAL } from '../data/shop';
 import { GEAR_KIND_ICONS } from '../data/gear';
@@ -115,6 +116,8 @@ export function shopBlurb(row: Pick<ShopRow, 'id'> & { grade?: string }, kitFact
   if (gold) return pickBy(BLURBS.kind[healDaily(row.id) !== null ? 'heal' : gold.kind], factionId);
   const wi = getWandererItem(row.id);
   if (wi?.kind === 'medicine' && wi.item) return shopBlurb({ id: wi.item }, kitFaction); // 옛 상점 '약' 물건 = 그 물건의 한 줄 (C.664)
+  if (wi?.kind === 'evBook' && wi.item) return evItemBrief(wi.item, faction); // 정해진 책 = '힘 노력치 +10' (C.676)
+  if (wi?.kind === 'engrave' && wi.effect) return engraveEffectText(wandererEngraveId(wi)!, factionId); // 정해진 각인석 = 효과 (C.676)
   if (wi?.kind === 'food' && wi.food) return foodBlurb(wi.food, faction);
   if (wi?.kind === 'gear') return `${BLURBS.gearGrade[wi.grade] ?? ''} ${pickBy(BLURBS.wandererGear, factionId)}`.trim();
   if (wi) return pickBy(BLURBS.kind[wi.kind], factionId);
@@ -216,8 +219,8 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       heading: '상품 구매',
       name: row.name,
       // 상세 = 한 줄 설명 + 수치(효과·능력치) (GDD 158장 8)
-      // 소모품(약·전투 소모품·출정품)은 효과 줄 하나만 — '광기 수치를 내린다 / 광기 수치를 30 내린다' 되풀이 없음 (C.651)
-      desc: [...new Set([(consumableGroupOf(row.id) !== 'etc' || shopTabOf(row.id) === 'gacha') && row.effect ? '' : shopBlurb(row, faction), [row.effect, cos && cos.category !== 'skin' ? `${CATEGORIES.find((c) => c.id === cos.category)?.where ?? ''}`.trim() : ''].filter(Boolean).join(' · ') || (cos?.category === 'skin' ? '입히면 모습이 바뀐다. 사면 카드를 눌러 바로 착용한다.' : '')])].filter(Boolean).join('\n'), // 한 줄 설명 = 효과 줄이면 한 번만 (약)
+      // 효과 줄이 있으면 그 줄 하나만 — 한 줄 설명과 같은 말 두 번 없음 (C.651 소모품 → C.676 모든 품목, 사용자 2026-12-07 "상세 창에 같은 말 두 번" 금지)
+      desc: [...new Set([row.effect && !cos ? '' : shopBlurb(row, faction), [row.effect, cos && cos.category !== 'skin' ? `${CATEGORIES.find((c) => c.id === cos.category)?.where ?? ''}`.trim() : ''].filter(Boolean).join(' · ') || (cos?.category === 'skin' ? '입히면 모습이 바뀐다. 사면 카드를 눌러 바로 착용한다.' : '')])].filter(Boolean).join('\n'), // 한 줄 설명 = 효과 줄이면 한 번만 (약)
       art: artOf(row, true),
       tag: cos?.category === 'skin' ? '미리보기' : undefined,
       have: row.have ?? (row.owned ? '보유' : undefined),

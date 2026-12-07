@@ -110,12 +110,17 @@ export function wandererGradeOdds(tier: number): Record<WandererGrade, number> {
 
 /** 품목 가격 (balance) */
 export function wandererPrice(itemId: string): number {
-  return WX.items[itemId]?.price ?? 0;
+  return (WX.items[itemId] ?? WX.items[groupOf(itemId)])?.price ?? 0;
+}
+
+/** 품목의 묶음 키 (C.676): 묶음이 없으면 자기 id */
+function groupOf(itemId: string): string {
+  return WANDERER_ITEMS.find((it) => it.id === itemId)?.group ?? itemId;
 }
 
 /** 효과량 (balance) */
 export function wandererAmount(itemId: string): number {
-  return WX.items[itemId]?.amount ?? 0;
+  return (WX.items[itemId] ?? WX.items[groupOf(itemId)])?.amount ?? 0;
 }
 
 /** 품목 stockSize 개 뽑기: 칸마다 등급을 티어 표로 뽑고 그 등급에서 아직 안 나온 품목 하나 (그 등급이 바닥나면 남은 품목 아무거나) */
@@ -128,8 +133,12 @@ export function rollWandererStock(tier: number, rand: () => number, skip?: (item
     const grade = weighted(WANDERER_GRADES.map((g) => [g, odds[g]] as const), rand);
     const pool = left.filter((it) => it.grade === grade);
     const from = pool.length > 0 ? pool : left;
-    const it = from[Math.min(from.length - 1, Math.floor(rand() * from.length))]!;
-    left.splice(left.indexOf(it), 1);
+    // 묶음 하나를 고른 뒤 그 안에서 하나 (C.676 — 노력치 책 7종·각인석 6종이 옛 '무작위 상자' 한 칸 몫), 고른 묶음은 이번 목록에서 뺀다
+    const groups = [...new Set(from.map((x) => x.group ?? x.id))];
+    const g = groups[Math.min(groups.length - 1, Math.floor(rand() * groups.length))]!;
+    const inG = from.filter((x) => (x.group ?? x.id) === g);
+    const it = inG[Math.min(inG.length - 1, Math.floor(rand() * inG.length))]!;
+    for (const x of left.filter((y) => (y.group ?? y.id) === g)) left.splice(left.indexOf(x), 1);
     out.push({ itemId: it.id, price: wandererPrice(it.id), sold: false });
   }
   return out;

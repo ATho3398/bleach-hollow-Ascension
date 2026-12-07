@@ -142,11 +142,11 @@ describe('각인석', () => {
     expect(W.engraveDrop.normal).toBe(0);
     expect(W.engraveDrop.boss).toBeGreaterThan(W.engraveDrop.elite);
     save.shared.tradeCoins = 5000;
-    save.shared.wanderer.visit = { at: 1, runId: 1, tier: 4, stock: [{ itemId: 'w-engrave-legend', price: 1800, sold: false }] };
-    const r = buyWandererItem(save, H, 'w-engrave-legend', 10, () => 0.5);
+    save.shared.wanderer.visit = { at: 1, runId: 1, tier: 4, stock: [{ itemId: 'w-engrave-int-legend', price: 1800, sold: false }] };
+    const r = buyWandererItem(save, H, 'w-engrave-int-legend', 10, () => 0.5);
     expect(r.ok).toBe(true);
     const got = Object.keys(save.shared.engraves).find((id) => id !== stone)!;
-    expect(parseEngraveId(got)!.grade).toBe('legendary');
+    expect(parseEngraveId(got)).toEqual({ effect: 'int', grade: 'legendary' }); // C.676: 효과가 정해진 각인석
   });
 });
 

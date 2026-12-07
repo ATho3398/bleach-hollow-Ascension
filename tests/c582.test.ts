@@ -151,17 +151,17 @@ describe('얻는 곳 (provisional)', () => {
     expect(s.shared.tradeCoins).toBe(550);
     expect(s.runLog.wanderer.map((p) => p.itemId)).toEqual(['w-ev-reset-10', 'w-ev-reset-1']);
   });
-  it('우라하라 = 노력치 책(무작위 1권, 비쌈) → 가방 + 런 로그 gain', () => {
+  it('우라하라 = 정해진 노력치 책 1권(C.676 — 무작위 상자 대신 칸마다 특정 책, 비쌈) → 가방 + 런 로그 gain', () => {
     const s = newSaveData('hollow', 1);
     s.shared.tradeCoins = 5000;
     const price = BALANCE.provisional.wanderer.items['w-ev-book']!.price;
     expect(price).toBeGreaterThanOrEqual(1000);
-    s.shared.wanderer.visit = { at: 1, runId: 1, tier: 3, stock: [{ itemId: 'w-ev-book', price, sold: false }] } as SaveData['shared']['wanderer']['visit'];
-    const r = buyWandererItem(s, hollow, 'w-ev-book', 7, () => 0.5);
+    s.shared.wanderer.visit = { at: 1, runId: 1, tier: 3, stock: [{ itemId: 'w-ev-book-atk', price, sold: false }] } as SaveData['shared']['wanderer']['visit'];
+    const r = buyWandererItem(s, hollow, 'w-ev-book-atk', 7, () => 0.5);
     expect(r.ok).toBe(true);
     const got = EV_BOOK_IDS.filter((id) => (s.shared.items[id] ?? 0) > 0);
-    expect(got).toHaveLength(1);
-    expect(s.runLog.evItems).toEqual([{ at: 7, factionId: 'hollow', kind: 'gain', itemId: got[0], source: 'wanderer', count: 1 }]);
+    expect(got).toEqual(['ev-book-atk']);
+    expect(s.runLog.evItems).toEqual([{ at: 7, factionId: 'hollow', kind: 'gain', itemId: 'ev-book-atk', source: 'wanderer', count: 1 }]);
   });
   it('책 = 보스전·토벌전 승리 보상에서 가끔 (지면 없음)', () => {
     expect(rollEvBook('bossRush', () => 0.99)).toBeNull();

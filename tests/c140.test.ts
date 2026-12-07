@@ -58,7 +58,9 @@ describe('85장 5번 우라하라', () => {
       const stock = rollWandererStock(4, () => nextFloat(rng));
       expect(stock).toHaveLength(WX.stockSize);
       expect(new Set(stock.map((s) => s.itemId)).size).toBe(WX.stockSize);
-      expect(stock.every((s) => s.price === WX.items[s.itemId]!.price)).toBe(true);
+      const groupOf = (id: string) => WANDERER_ITEMS.find((w) => w.id === id)?.group ?? id; // C.676: 노력치 책·각인석 = 묶음 하나에서 한 칸, 값은 묶음 키
+      expect(new Set(stock.map((s) => groupOf(s.itemId))).size).toBe(WX.stockSize);
+      expect(stock.every((s) => s.price === (WX.items[s.itemId] ?? WX.items[groupOf(s.itemId)])!.price)).toBe(true);
     }
     // 상인 품목은 골드 상점 목록에 없다
     expect(WANDERER_ITEMS.every((w) => buyShopItem(newSaveData('hollow', 1), H, w.id).ok === false)).toBe(true);

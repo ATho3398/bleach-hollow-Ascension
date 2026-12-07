@@ -142,9 +142,11 @@ function row(label: string, value: string | Node, mod?: 'good' | 'bad' | 'em'): 
 
 /** 부위 효과 설명 한 줄 (GDD 9-1 v6.376 — 사용자 2026-12-05 "무기 강화는 손잡이=공속, 블속, 코등이 물마크확, 칼날=물마뎀 강화로 ㄱㄱ" · 코등이는 v6.380 "장착한 블록 확률 증가") */
 function partRule(faction: FactionConfig, p: WeaponPart): string {
-  if (p === 'handle') return fixParticles(`강화하면 ${statName('aspd', faction.id)}·${statName('bspd', faction.id)}이(가) 오른다 (노력치 밖 몫 — 일반 공격 0.3초·블록 1초까지 빨라진다).`);
-  if (p === 'guard') return '강화하면 장착한 블록 등장 확률이 오른다.';
-  if (p === 'blade') return '강화하면 내 피해가 오른다 (물리·특수 피해 모두 %).';
+  // 효과 한 줄 + 괄호 제한 (C.676 사용자 2026-12-07 "템설명이나 스텟설명에 이런거 싹 검수해서 바꿔")
+  const W = BALANCE.provisional.weapon;
+  if (p === 'handle') return `강화마다 ${statName('aspd', faction.id)}·${statName('bspd', faction.id)} 오름(일반 공격 0.3초·블록 1초까지)`;
+  if (p === 'guard') return `강화마다 장착 블록 등장 확률 +${Math.round(W.blockSharePerLevel * 100)}%p`;
+  if (p === 'blade') return `강화마다 내 피해 +${Math.round(W.damagePerLevel * 100)}%(물리·특수)`;
   return '';
 }
 

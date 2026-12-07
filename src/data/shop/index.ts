@@ -309,6 +309,10 @@ export interface WandererItemDef {
   material?: HogyokuTrackId;
   /** kind 'evReset'·'medicine' 이 가방에 넣는 물건 = 골드 품목 id (ev-reset-1·med-cure 등, C.662·C.664) */
   item?: string;
+  /** kind 'engrave' 의 각인석 효과 (C.676 — 우라하라는 효과가 정해진 각인석 하나를 판다, 등급 = 품목 등급) */
+  effect?: string;
+  /** 같은 묶음 (C.676): 품목 굴림은 묶음 하나를 고른 뒤 그 안에서 하나 — 옛 '무작위 상자' 한 칸과 같은 확률. 값·효과량도 묶음 키(balance wanderer.items)로 */
+  group?: string;
   /** kind 'specialTicket' 의 입장권 종류 (C.662) */
   ticket?: 'daily' | 'boss' | 'raid';
   category: ItemCategory;
@@ -324,10 +328,12 @@ function parseWanderer(r: unknown): WandererItemDef {
   if (w.kind === 'food' && !(FOOD_IDS as readonly unknown[]).includes(w.food)) errors.push('food');
   if (w.kind === 'hogyokuMat' && !(HOGYOKU_TRACK_IDS as readonly unknown[]).includes(w.material)) errors.push(`material: ${HOGYOKU_TRACK_IDS.join(' | ')}`);
   if (!(ITEM_CATEGORIES as readonly unknown[]).includes(w.category)) errors.push(`category: ${ITEM_CATEGORIES.join(' | ')}`);
+  if (w.kind === 'evBook' && typeof w.item !== 'string') errors.push('item (노력치 책 id)');
+  if (w.kind === 'engrave' && typeof w.effect !== 'string') errors.push('effect (각인석 효과)');
   if ((w.kind === 'evReset' || w.kind === 'medicine') && typeof w.item !== 'string') errors.push('item (노력치 초기화권 골드 품목 id)');
   if (w.kind === 'specialTicket' && !['daily', 'boss', 'raid'].includes(w.ticket as string)) errors.push('ticket: daily | boss | raid');
   if (errors.length) throw new Error(`우라하라 품목 데이터 오류 (${String(w.id ?? '?')}): ${errors.join(', ')}`);
-  return { id: w.id as string, name: w.name as string, grade: w.grade as WandererGrade, kind: w.kind as WandererKind, ...(w.food ? { food: w.food as FoodId } : {}), ...(w.material ? { material: w.material as HogyokuTrackId } : {}), ...(typeof w.item === 'string' ? { item: w.item } : {}), ...(w.ticket ? { ticket: w.ticket as 'daily' | 'boss' | 'raid' } : {}), category: w.category as ItemCategory };
+  return { id: w.id as string, name: w.name as string, grade: w.grade as WandererGrade, kind: w.kind as WandererKind, ...(w.food ? { food: w.food as FoodId } : {}), ...(w.material ? { material: w.material as HogyokuTrackId } : {}), ...(typeof w.item === 'string' ? { item: w.item } : {}), ...(typeof w.effect === 'string' ? { effect: w.effect } : {}), ...(typeof w.group === 'string' ? { group: w.group } : {}), ...(w.ticket ? { ticket: w.ticket as 'daily' | 'boss' | 'raid' } : {}), category: w.category as ItemCategory };
 }
 
 export const WANDERER_PROVISIONAL: boolean = wandererRaw.provisional;

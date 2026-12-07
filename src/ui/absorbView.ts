@@ -83,7 +83,7 @@ export function releaseDelta(from: number, to: number): string {
   const a = Math.round(from);
   const b = Math.round(to);
   const d = `${MINUS}${RX.releaseRelief}`;
-  return a === b ? `${d} (${a}, 0 아래로는 안 내려간다)` : `${d} (${a} → ${b})`;
+  return a === b ? `${d} (${a}, 0 아래 불가)` : `${d} (${a} → ${b})`;
 }
 
 /** 설명 칸 줄 (GDD 163장 2): 이 흡수가 뭔지 / 능력치 / 리스크 게이지 변화(+ 한계 경고) / 받는 것. 값은 엔진 previewAbsorb 그대로 */
@@ -557,7 +557,7 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
       dests.append(bag);
       select(picked);
       first = btns.find((b) => b.dataset.cand === picked) ?? btns[0]!;
-      nodes.push(pickDesc, el('p', 'bha-faint bha-absorb__note', `바뀐 블록은 보유 목록에 남아 ${faction.nestName}에서 다시 장착할 수 있다. 포기하면 블록 없이 ${act} 효과만 얻는다.`));
+      nodes.push(pickDesc); // 쓰는 법 덧붙임 줄 삭제 (C.676)
       side.push(row, dests);
       const giveUp = button({ onClick: () => finish(chooseAbsorb(exp, null, undefined, mode), true) });
       giveUp.classList.add('bha-absorb__run');
