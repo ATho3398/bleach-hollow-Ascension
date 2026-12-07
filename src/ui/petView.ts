@@ -1,5 +1,5 @@
 // 펫 상세 창 (GDD 9-4 v6.377, C.650 — 사용자 2026-12-05 "펫 강화도 가능하게 할거거든? 펫별로. 펫 공격력, 펫 공격속도, 펫 고유 특성 수치, 펫 고유 특성 속도 …
-// 펫 공통특성 강화"): 가방 장비 탭 펫 카드·펫 칸을 누르면 뜬다. 상세 = 값만 + [강화하기] → 펫 강화 창(강화 4줄·공통 특성 3칸, C.677 GDD 9-4 v6.404).
+// 펫 공통특성 강화"): 가방 장비 탭 펫 카드·펫 칸을 누르면 뜬다. 상세 = 값만 + [강화하기] → 펫 강화 창(강화 4줄·공통 특성 3칸, C.677 GDD 9-4 v6.404). 두 창 = 왼쪽 그림·친밀도 막대 | 오른쪽 (C.683 v6.411).
 // 바꾸면 같은 창을 새 값으로 다시 연다(붕옥 강화 창과 같은 방식). 종족 무관 — 이름은 종족 설정 petNames·statName, 수치는 engine/pet.ts.
 import { BALANCE } from '../config/balance';
 import type { FactionConfig } from '../engine/faction';
@@ -7,11 +7,11 @@ import { affinityOf, petAttackOf, petTraitEnhanceCost, petUpgradeCost, petWearin
 import { evoExtraPetPower } from '../data/evolution/uniques';
 import type { SaveData } from '../game';
 import {
-  buyPetTrait, choosePet, choosePet2, enhancePetTraitWithGold, equipPetTrait, petAffinityText, petName, petSlotOf, petTraitName, petTraitText, petUniqueName,
+  buyPetTrait, choosePet, choosePet2, enhancePetTraitWithGold, equipPetTrait, petAffinityProgress, petAffinityText, petName, petSlotOf, petTraitName, petTraitText, petUniqueName,
   petUniqueHasValue, petUniqueSpeedName, petUniqueText, upgradePetWithGold,
 } from '../inventory';
 import { button, h, icon } from './bha/dom';
-import { itemDialog } from './bha/itemUi';
+import { itemDialog, pixelFit } from './bha/itemUi';
 import { showToast } from './bha/nest';
 import { pickDialog } from './pickDialog';
 import type { PetArtFaction } from './bha/pet';
@@ -46,6 +46,35 @@ function attackText(carry: Parameters<typeof petAttackOf>[0]): string {
 
 type Faction = FactionConfig & PetArtFaction;
 
+/** 펫 창 틀 (C.683 GDD 9-4 v6.411 — 사용자 2026-12-07 "펫도 왼쪽에 이미지 띄우고 오른쪽에 설명쓰면 좋잖아. 빈공간이 저리 많은데" · "펫 3안하고 걸음수 이딴거좀 쓰지마라"):
+ *  왼쪽 = 큰 펫 그림(투명 여백 빼고 정수 배율 — pixelFit) + '친밀도 n/5' + 진행 막대(숫자 없음) / 오른쪽 = right. 상세 창·강화 창이 같이 쓴다 */
+function petFrame(save: SaveData, id: string, art: () => HTMLElement, right: HTMLElement): HTMLElement {
+  const box = h('div', 'bha-petframe');
+  const left = h('div', 'bha-petframe__left');
+  const pic = h('div', 'bha-petframe__art');
+  pic.append(art());
+  const aff = h('div', 'bha-petframe__aff');
+  aff.append(h('b', '', petAffinityText(save, id)));
+  const g = h('div', 'bha-gauge bha-petframe__gauge');
+  g.dataset.petAffinity = '';
+  const fill = h('i', '');
+  fill.style.right = `${Math.round((1 - petAffinityProgress(save, id)) * 1000) / 10}%`;
+  g.append(fill);
+  left.append(pic, aff, g);
+  right.classList.add('bha-petframe__right');
+  box.append(left, right);
+  pixelFit(pic);
+  return box;
+}
+
+/** 값 카드 (상세 창 오른쪽): 라벨 · 값(색) · 한 줄 설명(3줄까지) */
+function valueCard(label: string, value: string, mod: 'good' | 'em' | 'empty', text?: string, wide = false): HTMLElement {
+  const c = h('div', `bha-petcard bha-petcard--${mod}${wide ? ' is-wide' : ''}`);
+  c.append(h('small', 'bha-petcard__label', label), h('b', 'bha-petcard__value', value));
+  if (text) c.append(h('span', 'bha-petcard__text', text));
+  return c;
+}
+
 /** 펫 상세 창 (GDD 9-4 v6.404 — 사용자 2026-12-07 "펫도, 스텟만 띄우고, 강화하기 버튼 만들어서 그거 누르면 펫 강화창으로 옮겨."):
  *  펫 공격·고유 특성·친밀도·공통 특성 3칸 값만 + [강화하기](→ 펫 강화 창)·[데리고 가기/두고 가기] */
 export function openPetDetail(faction: Faction, save: SaveData, id: string, art: () => HTMLElement, changed: () => void): void {
@@ -58,27 +87,26 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
   const carry = { id, level, up: o.up };
   let close: () => void = () => {};
 
-  const info = h('div', 'bha-hgrows');
+  // 오른쪽 = 값 카드: 펫 공격 · 고유 특성(넓게) + 공통 특성 1~3(작게, 빈 칸 '비어 있음')
+  const info = h('div', 'bha-petcards');
   info.dataset.petInfo = '';
   const second = slot === 2 ? ` · 2번째 칸(피해 ${Math.round(evoExtraPetPower(save.evolution.formId, save.factionId ?? '') * 100)}%, 특성은 1번째 칸만)` : '';
   info.append(
-    row('펫 공격', `${attackText(carry)}${second}`, 'em'),
-    row(`고유 · ${petUniqueName(id, faction.id)}`, petUniqueText(carry, faction), 'good'),
-    row('친밀도', petAffinityText(save, id)),
+    valueCard('펫 공격', `${attackText(carry)}${second}`, 'em', undefined, true),
+    valueCard(`고유 특성 · ${petUniqueName(id, faction.id)}`, petUniqueText(carry, faction), 'good', undefined, true),
   );
-  // 공통 특성 3칸 = 값만 (끼기·얻기·강화는 펫 강화 창)
   for (let i = 0; i < PX.common.slots; i++) {
     const uid = o.slots[i] ?? null;
     const t = uid ? save.shared.pets.traits.find((x) => x.uid === uid) : undefined;
-    const r = row(`공통 특성 ${i + 1}`, t ? `${petTraitName(t.kind, faction.id)} +${t.plus} · ${petTraitText(t.kind, t.plus, faction.id)}` : '—', t ? 'good' : undefined);
-    r.dataset.petTraitRow = String(i);
-    info.append(r);
+    const c = t ? valueCard(`공통 특성 ${i + 1}`, `${petTraitName(t.kind, faction.id)} +${t.plus}`, 'good', petTraitText(t.kind, t.plus, faction.id)) : valueCard(`공통 특성 ${i + 1}`, '비어 있음', 'empty');
+    c.dataset.petTraitRow = String(i);
+    info.append(c);
   }
 
   close = itemDialog({
     heading: '펫', id: `pet-${id}`, name: petName(id, faction), art: art(), lock: locked, cls: 'bha-petmodal',
     desc: '',
-    content: [info],
+    content: [petFrame(save, id, art, info)],
     actions: [
       { key: 'upgrade', label: () => '강화하기', variant: 'primary', onClick: () => { close(); openPetUpgrade(faction, save, id, art, changed); } },
       {
@@ -152,7 +180,11 @@ export function openPetUpgrade(faction: Faction, save: SaveData, id: string, art
   close = itemDialog({
     heading: '펫 강화', id: `pet-up-${id}`, name: petName(id, faction), art: art(), lock: locked, cls: 'bha-petmodal',
     desc: '',
-    content: [h('b', 'bha-small', `강화 (골드, 실패 없음) · 가진 골드 ${save.shared.tradeCoins}`), ups, h('b', 'bha-small', `공통 특성 (${PX.common.slots}칸 · 최대 +${PX.common.maxPlus})`), slots],
+    content: [petFrame(save, id, art, (() => {
+      const r = h('div', 'bha-stack');
+      r.append(h('b', 'bha-small', `강화 (골드, 실패 없음) · 가진 골드 ${save.shared.tradeCoins}`), ups, h('b', 'bha-small', `공통 특성 (${PX.common.slots}칸 · 최대 +${PX.common.maxPlus})`), slots);
+      return r;
+    })())],
     actions: [{ key: 'back', label: () => '뒤로', variant: 'ghost', onClick: () => { close(); openPetDetail(faction, save, id, art, changed); } }],
   });
 }

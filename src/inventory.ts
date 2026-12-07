@@ -593,13 +593,21 @@ export function choosePetSkin(save: SaveData, id: string | null, nowMs: number =
   return true;
 }
 
-/** 친밀도 한 줄: "친밀도 2/5 · 다음까지 12바퀴 (18/30)" */
+/** 친밀도 한 줄: "친밀도 2/5" — 바퀴 수 글은 쓰지 않는다 (C.683 GDD 9-4 v6.411, 사용자 2026-12-07 "걸음수 이딴거좀 쓰지마라") */
 export function petAffinityText(save: Pick<SaveData, 'shared'>, id: string): string {
   const o = save.shared.pets.owned[id];
   if (!o) return '';
-  const lv = affinityOf(o.laps);
+  return `친밀도 ${affinityOf(o.laps)}/${PET_MAX_LEVEL}`;
+}
+
+/** 지금 친밀도 단계 안 진행도 0~1 (막대 — 숫자 없이). 최대면 1 */
+export function petAffinityProgress(save: Pick<SaveData, 'shared'>, id: string): number {
+  const o = save.shared.pets.owned[id];
+  if (!o) return 0;
   const next = nextAffinityLaps(o.laps);
-  return `친밀도 ${lv}/${PET_MAX_LEVEL}${next === null ? ' · 최대' : ` · 다음까지 ${next - o.laps}바퀴 (${o.laps}/${next})`}`;
+  if (next === null) return 1;
+  const prev = [0, ...BALANCE.provisional.pets.affinityLaps].filter((n) => n <= o.laps).at(-1) ?? 0;
+  return next > prev ? Math.max(0, Math.min(1, (o.laps - prev) / (next - prev))) : 0;
 }
 
 /** 데리고 가기(id) / 두고 가기(null). 원정 중에는 못 바꾼다. 런 로그 pets take/leave.
