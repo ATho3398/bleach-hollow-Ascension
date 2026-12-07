@@ -185,8 +185,7 @@ function resetTicketDialog(faction: FactionConfig, save: SaveData, id: string, k
       const owned = save.evolution.abilities?.owned ?? {};
       const nameOf = (tid: string) => abilityIdLine(tid, owned[tid] ?? 1, faction.id)?.name ?? tid;
       pick = c.ids[0]!;
-      const paint = () => preview.replaceChildren(el('b', '', nameOf(pick)), ' 칸을 비운다', el('br'), el('small', 'bha-faint', `빈 칸은 다음 진화 때 새 특성 · 1장 사용 (보유 ${owned2})`));
-      const owned2 = save.shared.items[id] ?? 0;
+      const paint = () => preview.replaceChildren(el('b', '', nameOf(pick)), ' 칸을 비운다'); // 한 줄만 (C.690 마스터AV 검수)
       pickRow.append(el('small', 'bha-faint', '특성'), seg(c.ids.map((tid) => ({ id: tid, label: nameOf(tid) })), pick, (tid) => { pick = tid; paint(); }, { small: true }));
       paint();
     }
