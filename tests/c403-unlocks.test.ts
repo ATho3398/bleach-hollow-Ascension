@@ -255,13 +255,13 @@ describe('C.408 우라하라 펫 품목 = 펫 해금(첫 환생) 뒤에만 (GDD 
     }
     const s = newSaveData('hollow', 1);
     s.shared.tradeCoins = 5000;
-    s.shared.wanderer.visit = { at: 1, runId: 1, tier: 4, stock: [{ itemId: 'w-pet-egg', price: 600, sold: false }] };
+    s.shared.wanderer.visit = { at: 1, runId: 1, tier: 4, stock: [{ itemId: 'w-pet-gold', price: 600, sold: false }] };
     const H = getFaction('hollow');
     expect(wandererRows(s, H)).toEqual([]);
-    expect(buyWandererItem(s, H, 'w-pet-egg', 9, () => 0).ok).toBe(false);
+    expect(buyWandererItem(s, H, 'w-pet-gold', 9, () => 0).ok).toBe(false);
     s.rebirth.count = 1;
     checkUnlocks(s, 5);
-    expect(wandererRows(s, H).map((r) => r.id)).toEqual(['w-pet-egg']);
-    expect(read('src/game.ts')).toContain("petsUnlocked(save) ? undefined : (id: string) => getWandererItem(id)?.kind === 'pet'"); // C.618 첫 방문 고정 목록에도 같은 skip
+    expect(wandererRows(s, H).map((r) => r.id)).toEqual(['w-pet-gold']);
+    expect(read('src/game.ts')).toContain("if (w?.kind === 'pet') return !petsOpen"); // C.618 첫 방문 고정 목록에도 같은 skip (C.682: 가진 펫·못 쓰는 타일도 뺀다)
   });
 });

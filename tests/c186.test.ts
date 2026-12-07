@@ -58,7 +58,7 @@ describe('112장 3 우라하라 물건', () => {
     s.shared.gear.items = [];
     const gold = s.shared.tradeCoins;
     const log = s.runLog.wanderer.length;
-    expect(createTestItem(s, { kind: 'wanderer', id: 'w-gear-epic', count: 1 }, 1, rnd)).toBe(1); // C.657: 우라하라 전설 장비 삭제(전설 = 제작으로만)
+    expect(createTestItem(s, { kind: 'wanderer', id: 'w-gear-epic-armor-def', count: 1 }, 1, rnd)).toBe(1); // C.657: 우라하라 전설 장비 삭제(전설 = 제작으로만)
     expect(s.shared.gear.items.at(-1)!.grade).toBe('epic');
     expect(s.shared.tradeCoins).toBe(gold);
     expect(s.runLog.wanderer.length).toBe(log);

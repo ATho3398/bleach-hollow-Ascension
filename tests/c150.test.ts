@@ -255,12 +255,12 @@ describe('91장 얻는 법 (원정 드롭·기본 상점·우라하라)', () => 
     expect(s.shared.gear.items.map((i) => i.name ?? null)).toEqual(['낡은 방어구', null]); // GDD 243장 3: 해금 때 낡은 방어구
     expect(s.shared.gear.items.at(-1)).toMatchObject({ kind: 'armor', grade: 'normal', star: 3, opt: 'def' }); // 3단계 권장 ★3
     expect(s.runLog.gear.map((g) => g.source)).toEqual(['unlock', 'shop']);
-    expect(['w-gear-rare', 'w-gear-epic'].map((id) => getWandererItem(id)!.grade)).toEqual(['rare', 'epic']);
+    expect(['w-gear-rare-armor-def', 'w-gear-epic-acc-atk'].map((id) => getWandererItem(id)!.grade)).toEqual(['rare', 'epic']); // C.682: 정해진 장비
     expect(getWandererItem('w-gear-legend')).toBeUndefined();
     s.shared.tradeCoins = 5000;
-    s.shared.wanderer.visit = { at: 1, runId: 1, tier: 4, stock: [{ itemId: 'w-gear-epic', price: 600, sold: false }] };
-    expect(buyWandererItem(s, H, 'w-gear-epic', 10, () => 0.5).ok).toBe(true);
-    expect(s.shared.gear.items.at(-1)).toMatchObject({ grade: 'epic' });
+    s.shared.wanderer.visit = { at: 1, runId: 1, tier: 4, stock: [{ itemId: 'w-gear-epic-armor-dodge', price: 600, sold: false }] };
+    expect(buyWandererItem(s, H, 'w-gear-epic-armor-dodge', 10, () => 0.5).ok).toBe(true);
+    expect(s.shared.gear.items.at(-1)).toMatchObject({ grade: 'epic', kind: 'armor', opt: 'dodge' });
     expect(s.shared.gear.items.at(-1)!.legend).toBeUndefined();
   });
 });

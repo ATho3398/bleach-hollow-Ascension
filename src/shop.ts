@@ -2,7 +2,7 @@
 // 품목은 src/data/shop, 가격·상한·효과량은 balance.ts shop(확정), 문구의 종족 이름(먹이·리스크 게이지)은 종족 설정에서 읽는다.
 // C.140 (GDD 86장 4번): 산 것은 보관함으로 — 먹이 = 먹이 개수 +1, 정화제·각성제 = 보관함 소모품 +1(보관함에서 씀, inventory.ts), 수련권 = 지금 트랙 +1, 타일 = 보관함 +1,
 // 꾸밈·스킨 = 보유만(끼기는 보관함). 우라하라(GDD 85장 5번) 품목·구매도 여기(wandererRows·buyWandererItem).
-import { blueprintCost, blueprintName, parseBlueprint } from './engine/blueprint';
+import { blueprintCost, blueprintName, fixedGearLabel, parseBlueprint } from './engine/blueprint';
 import { craftCost, matsText } from './smith';
 import { evItemOf, evResetPrice } from './engine/evItems';
 import { statName } from './data/elements';
@@ -478,11 +478,25 @@ export function wandererEngraveId(w: Pick<WandererItemDef, 'kind' | 'effect' | '
   return w.kind === 'engrave' && w.effect ? engraveId(w.effect as EngraveEffect, w.grade as GearGrade) : null;
 }
 
+/** 우라하라 정해진 장비 (C.684, 사용자 2026-12-07 "우라하라 남은 랜덤 품목은 추천대로 해"): item = '<종류>:<옵션>'. 레어 품목의 장신구 = 일반 장신구(장신구는 일반·영웅·전설) */
+export function wandererFixedGear(w: Pick<WandererItemDef, 'kind' | 'item' | 'grade'>): { kind: 'armor' | 'accessory'; opt: string; rollGrade: 'normal' | 'rare' | 'epic' } | null {
+  if (w.kind !== 'gear' || !w.item) return null;
+  const i = w.item.indexOf(':');
+  const kind = w.item.slice(0, i);
+  if (kind !== 'armor' && kind !== 'accessory') return null;
+  const g = w.grade === 'epic' ? 'epic' : 'rare';
+  return { kind, opt: w.item.slice(i + 1), rollGrade: kind === 'accessory' && g === 'rare' ? 'normal' : g };
+}
+
 /** 우라하라 품목 이름 (C.676): 노력치 책 = 종족 설정 책 이름(괴력의 서 등) · 그 밖(각인석 포함) = 데이터 이름 */
 export function wandererItemName(w: WandererItemDef, faction: Pick<FactionConfig, 'id' | 'evBookNames' | 'gearSlotNames'>): string {
   const book = w.kind === 'evBook' && w.item ? evItemOf(w.item) : null;
   if (book?.kind === 'book') return faction.evBookNames[book.stat];
   if (w.kind === 'blueprint' && w.item) return blueprintName(w.item, faction); // '영웅 물방 방어구 설계도' (C.681)
+  const fg = wandererFixedGear(w);
+  if (fg) return fixedGearLabel(fg.rollGrade, fg.kind, fg.opt, faction); // 정해진 장비 (C.684)
+  if (w.kind === 'rareTile' && w.item) return tileName(w.item, faction.id); // 정해진 타일 (C.684)
+  if (w.kind === 'pet' && w.item) return `펫 알: ${(faction as Partial<Pick<FactionConfig, 'petNames'>>).petNames?.[w.item] ?? w.item}`; // 정해진 펫 (C.684)
   return w.name; // 각인석 = '각인석'(효과는 효과 줄 — 이름·효과 같은 말 두 번 없음)
 }
 
@@ -504,9 +518,9 @@ export function wandererEffect(itemId: string, kitFaction: FactionConfig): strin
     case 'calm': return riskDownText(faction.riskGaugeName, n);
     case 'wake': return conditionUpText(n);
     case 'trainingTicket': return `지금 트랙 수련권 +${n}`;
-    case 'rareTile': return `드문 타일 1장(${TD.groups.rare!.map((id) => tileName(id, faction.id)).join('·')} 중)`;
+    case 'rareTile': return w.item ? '1장' : `드문 타일 1장(${TD.groups.rare!.map((id) => tileName(id, faction.id)).join('·')} 중)`;
     case 'elixir': return `${riskDownText(faction.riskGaugeName, n)} · 컨디션 가득 · ${cureStatusText(CARE_STATUS_NAMES.weak)}`;
-    case 'pet': return '아직 없는 펫 1마리';
+    case 'pet': return w.item ? '1마리' : '아직 없는 펫 1마리';
     case 'hpPotion': return battleItemText(itemId);
     case 'evReset': return evItemEffectText(w.item!, faction.id) + (n > 1 ? ` · ${n}장` : '');
     case 'medicine': { const g = getGoldItem(w.item!); return g ? goldEffect(g, kitFaction) : ''; } // 옛 상점 '약' 물건 = 같은 효과 글 (C.664)
@@ -516,7 +530,8 @@ export function wandererEffect(itemId: string, kitFaction: FactionConfig): strin
     case 'blueprint': { const lg = parseBlueprint(w.item!); const c = lg?.kind === 'legend' ? craftCost(getGearLegend(lg.opt)!) : blueprintCost(w.item!); return c ? `제작 재료: ${matsText(c.mats)} · 골드 ${c.gold}` : ''; } // 설계도 = 만들 때 드는 것 (C.681)
     case 'engrave': return engraveEffectText(wandererEngraveId(w)!, faction.id); // 효과가 정해진 각인석 하나 (C.676)
     case 'evBook': return evItemEffectText(w.item!, faction.id) + (n > 1 ? ` · ${n}권` : '');
-    case 'gear': return w.grade === 'epic' ? `영웅 방어구 또는 장신구 1개(★ = 지금 단계 권장)` : `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 방어구 또는 일반 장신구 1개(★ = 지금 단계 권장)`; // 전설은 제작으로만 (GDD 9-1 v6.384)
+    case 'gear': { const fg = wandererFixedGear(w); if (fg) return '1개(★ = 지금 단계 권장)'; } // 이름에 종류·옵션이 있어 효과 줄은 수량·제한만 (같은 말 두 번 없음)
+      return w.grade === 'epic' ? `영웅 방어구 또는 장신구 1개(★ = 지금 단계 권장)` : `${GEAR_GRADE_NAMES[w.grade as GearGrade]} 방어구 또는 일반 장신구 1개(★ = 지금 단계 권장)`; // 전설은 제작으로만 (GDD 9-1 v6.384)
   }
 }
 
@@ -527,8 +542,8 @@ function wandererBlock(save: SaveData, itemId: string): string | null {
   switch (w.kind) {
     case 'food': return null; // 먹이 보관 상한 없음 (GDD v6.005)
     case 'trainingTicket': return null; // 수련권 개수 제한 없음 (GDD 216장 2)
-    case 'rareTile': return save.tiles.unlocked && tileDrawGroup('rare', save.factionId).length > 0 ? null : TILES_LOCKED_TEXT;
-    case 'pet': return pickNewPet(save.shared.pets, () => 0, getFaction(save.factionId).pets) === null ? '펫을 다 가졌다' : null;
+    case 'rareTile': return !save.tiles.unlocked ? TILES_LOCKED_TEXT : w.item ? (tileDrawGroup('rare', save.factionId).includes(w.item) ? null : '쓸 수 없는 타일') : tileDrawGroup('rare', save.factionId).length > 0 ? null : TILES_LOCKED_TEXT;
+    case 'pet': return w.item ? (save.shared.pets.owned[w.item] ? '이미 있다' : null) : pickNewPet(save.shared.pets, () => 0, getFaction(save.factionId).pets) === null ? '펫을 다 가졌다' : null;
     case 'gear': return gearFullText(save);
     case 'hogyokuMat': return null; // 붕옥 재료 상한 없음
     case 'evBook': return null; // 노력치 책 보관 상한 없음 (C.582)
@@ -580,13 +595,13 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
       break;
     case 'rareTile': {
       const pool = tileDrawGroup('rare', save.factionId);
-      tile = pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))]!;
+      tile = w.item ?? pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))]!; // 정해진 타일 (C.684)
       save.tiles.collection[tile] = (save.tiles.collection[tile] ?? 0) + 1;
       detail = `${tileName(tile, save.factionId)} 보유 ${save.tiles.collection[tile]}`;
       break;
     }
     case 'pet': {
-      const id = pickNewPet(save.shared.pets, rand, getFaction(save.factionId).pets)!;
+      const id = w.item ?? pickNewPet(save.shared.pets, rand, getFaction(save.factionId).pets)!; // 정해진 펫 (C.684)
       grantPet(save.shared.pets, id, nowMs);
       save.runLog.pets.push({ at: nowMs, factionId: save.factionId, kind: 'get', petId: id, source: 'wanderer' });
       detail = faction.petNames[id] ?? id;
@@ -597,7 +612,7 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
       detail = `${HOGYOKU_MATERIAL_NAMES[w.material!]} 보유 ${materialHave(save, w.material!)}`;
       break;
     case 'gear':
-      detail = giveGear(save, faction, rollGear({ grade: w.grade as GearGrade, star: gearStarOf(save), epicAccessory: true }, rand), 'wanderer', nowMs); // 영웅 장신구는 우라하라에서만 (사용자 2026-12-05)
+      { const fg = wandererFixedGear(w); detail = giveGear(save, faction, rollGear({ ...(fg ? { kind: fg.kind, opt: fg.opt } : {}), grade: w.grade as GearGrade, star: gearStarOf(save), epicAccessory: w.grade === 'epic' }, rand), 'wanderer', nowMs); } // 정해진 장비 = 종류·옵션 고정, 수치만 굴림 (C.684) // 영웅 장신구는 우라하라에서만 (사용자 2026-12-05)
       break;
     case 'evBook': {
       // 정해진 책 n권 (C.676 — 옛 '능력치 무작위' 상자 대신 그 칸의 책): 가방 기타 + 런 로그 evItems 'gain'

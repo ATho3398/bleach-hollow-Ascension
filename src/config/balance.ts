@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 232; // C.681 (GDD 5-5·9-2 v6.409 우라하라 개편, 사용자 2026-12-07 "니맘대로 정해" — provisional): wanderer.stockSize 4 → 7 · tierTable(티어별 품목 %) · tierWeightsByLevel(모험 ★ 1~5 → 티어 %) · items w-training-pair 삭제 → w-training-ticket 90·w-refine-5 300·w-refine-10 550·w-bp 500·w-bp-legend 1500 · blueprint(설계도 제작 재료 3·골드 500) 신설. 전투 수치 그대로
+export const BALANCE_VERSION = 233; // C.684 (GDD 5-5 v6.412 우라하라 정해진 품목, 사용자 2026-12-07 "우라하라 남은 랜덤 품목은 추천대로 해"): tierTable 의 w-gear-rare·w-gear-epic·w-rare-tile·w-pet-egg 묶음 → 정해진 품목 목록(묶음 % 그대로, 품목 수로 나눔). 값은 묶음 키 그대로
+// 이전: BALANCE_VERSION = 232; // C.681 (GDD 5-5·9-2 v6.409 우라하라 개편, 사용자 2026-12-07 "니맘대로 정해" — provisional): wanderer.stockSize 4 → 7 · tierTable(티어별 품목 %) · tierWeightsByLevel(모험 ★ 1~5 → 티어 %) · items w-training-pair 삭제 → w-training-ticket 90·w-refine-5 300·w-refine-10 550·w-bp 500·w-bp-legend 1500 · blueprint(설계도 제작 재료 3·골드 500) 신설. 전투 수치 그대로
 // 이전: BALANCE_VERSION = 231; // C.679 (GDD 8-1·11-4·12-3 v6.406, 사용자 2026-12-07 "환생 한5~6회까진 노력치 상한 올리고 … 붕옥데미지로 넣어 … 총 150%" — 환생 몫 provisional): rebirth.evCapPerRebirth 340·evCapRebirthMax 5 신설(4단계 노력치 총 상한 3200 → 환생 5회 4900), hogyoku.perStepBonus 0.001(강마다 전 능력치 +0.1%) 삭제 → damagePerStep 0.01(붕옥 데미지 = 기본 피해 기준 +1%/강 덧셈, 세 트랙 150강 +150% — 사용자 지정 "강화별 1%씩 … 총 150%"), 초월자 보유 보너스는 능력치 999 위로도
 // 이전: BALANCE_VERSION = 230; // C.678 (GDD 6-8 v6.405 연속 난이도 R·A, 레벨 디자인 v3 코딩 A — provisional): adventure.stages 56줄(id·R·A·kind)·diff 쉬움 0.85/0.7·노멀 1/1·어려움 1.2/1.5·chapterBossScale 0.8·eliteStageExtra 2 신설 — 아직 아무 데서도 안 씀(★1~★5 는 stageEnemyScale 별칭, 전투 수치 그대로)
 // 이전: BALANCE_VERSION = 229; // C.672 (GDD 7-3 v6.399 추가 데미지, 사용자 2026-12-07 "던파 보면 데미지 증가랑, 추가 데미지가 달라"): combat.extraDamage { basic 0 · block 0 } 신설 — 기본 0 이라 전투 수치 그대로(원천 없음, 테스트 입력만)
@@ -1812,10 +1813,10 @@ export const BALANCE = {
         { items: ['w-refine-10'], pct: [0.6, 1.8, 3.6, 4.8] },
         { items: ['w-ev-book-hp', 'w-ev-book-atk', 'w-ev-book-int', 'w-ev-book-def', 'w-ev-book-spr', 'w-ev-book-aspd', 'w-ev-book-bspd'], pct: [2.5, 4.9, 8.3, 11] },
         { items: ['w-bp-armor-def', 'w-bp-armor-spr', 'w-bp-armor-both', 'w-bp-armor-hp', 'w-bp-armor-dodge', 'w-bp-acc-hp', 'w-bp-acc-atk', 'w-bp-acc-int', 'w-bp-acc-def', 'w-bp-acc-spr', 'w-bp-acc-allStat', 'w-bp-acc-el-normal', 'w-bp-acc-el-water', 'w-bp-acc-el-fire', 'w-bp-acc-el-earth', 'w-bp-acc-el-thunder', 'w-bp-acc-el-blood', 'w-bp-acc-el-poison', 'w-bp-acc-el-kyo', 'w-bp-acc-allElem', 'w-bp-acc-block', 'w-bp-acc-crit'], pct: [1.3, 2.6, 5.2, 10.6] },
-        { items: ['w-rare-tile'], pct: [2.4, 3.5, 3.6, 2.4] },
-        { items: ['w-pet-egg'], pct: [0, 0.6, 1.8, 3.6] },
-        { items: ['w-gear-rare'], pct: [4, 4.2, 3.1, 1.9] },
-        { items: ['w-gear-epic'], pct: [0, 2.3, 4.7, 6] },
+        { items: ['w-rare-tile-hunter-den', 'w-rare-tile-echo'], pct: [2.4, 3.5, 3.6, 2.4] },
+        { items: ['w-pet-gold', 'w-pet-butterfly'], pct: [0, 0.6, 1.8, 3.6] },
+        { items: ['w-gear-rare-armor-def', 'w-gear-rare-armor-spr', 'w-gear-rare-armor-both', 'w-gear-rare-armor-hp', 'w-gear-rare-armor-dodge', 'w-gear-rare-acc-hp', 'w-gear-rare-acc-atk', 'w-gear-rare-acc-int', 'w-gear-rare-acc-def', 'w-gear-rare-acc-spr', 'w-gear-rare-acc-allStat', 'w-gear-rare-acc-el-normal', 'w-gear-rare-acc-el-water', 'w-gear-rare-acc-el-fire', 'w-gear-rare-acc-el-earth', 'w-gear-rare-acc-el-thunder', 'w-gear-rare-acc-el-blood', 'w-gear-rare-acc-el-poison', 'w-gear-rare-acc-el-kyo', 'w-gear-rare-acc-allElem', 'w-gear-rare-acc-block', 'w-gear-rare-acc-crit'], pct: [4, 4.2, 3.1, 1.9] },
+        { items: ['w-gear-epic-armor-def', 'w-gear-epic-armor-spr', 'w-gear-epic-armor-both', 'w-gear-epic-armor-hp', 'w-gear-epic-armor-dodge', 'w-gear-epic-acc-hp', 'w-gear-epic-acc-atk', 'w-gear-epic-acc-int', 'w-gear-epic-acc-def', 'w-gear-epic-acc-spr', 'w-gear-epic-acc-allStat', 'w-gear-epic-acc-el-normal', 'w-gear-epic-acc-el-water', 'w-gear-epic-acc-el-fire', 'w-gear-epic-acc-el-earth', 'w-gear-epic-acc-el-thunder', 'w-gear-epic-acc-el-blood', 'w-gear-epic-acc-el-poison', 'w-gear-epic-acc-el-kyo', 'w-gear-epic-acc-allElem', 'w-gear-epic-acc-block', 'w-gear-epic-acc-crit'], pct: [0, 2.3, 4.7, 6] },
         { items: ['w-engrave-aspd-rare', 'w-engrave-bspd-rare', 'w-engrave-atk-rare', 'w-engrave-int-rare', 'w-engrave-element-rare', 'w-engrave-blockShare-rare'], pct: [7.2, 8.2, 7.1, 1.2] },
         { items: ['w-engrave-aspd-epic', 'w-engrave-bspd-epic', 'w-engrave-atk-epic', 'w-engrave-int-epic', 'w-engrave-element-epic', 'w-engrave-blockShare-epic'], pct: [0, 4.7, 8.3, 11.7] },
         { items: ['w-engrave-aspd-legend', 'w-engrave-bspd-legend', 'w-engrave-atk-legend', 'w-engrave-int-legend', 'w-engrave-element-legend', 'w-engrave-blockShare-legend'], pct: [0, 0, 2.4, 7.2] },

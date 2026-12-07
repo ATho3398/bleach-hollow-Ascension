@@ -205,19 +205,19 @@ describe('90장 얻는 법 · 정산 · 런 로그', () => {
     expect(s.runLog.pets.at(-1)).toMatchObject({ kind: 'get', source: 'rebirth' });
   });
 
-  it('우라하라 전설 품목 w-pet-egg: 안 가진 펫 1마리, 다 가졌으면 못 삼', () => {
-    expect(getWandererItem('w-pet-egg')).toMatchObject({ grade: 'legendary', kind: 'pet', category: 'pet' });
+  it('우라하라 전설 품목 = 정해진 펫 1마리(C.682 w-pet-gold 등), 이미 가졌으면 못 삼', () => {
+    expect(getWandererItem('w-pet-gold')).toMatchObject({ grade: 'legendary', kind: 'pet', category: 'pet', item: 'pet-gold' });
     const s = newSaveData('shinigami', 1);
     s.shared.tradeCoins = 5000;
-    s.shared.wanderer.visit = { at: 1, runId: 1, tier: 4, stock: [{ itemId: 'w-pet-egg', price: 600, sold: false }] };
+    s.shared.wanderer.visit = { at: 1, runId: 1, tier: 4, stock: [{ itemId: 'w-pet-gold', price: 600, sold: false }] };
     s.shared.unlocks.pet = 1; // C.408 (GDD 241-0): 펫 알은 펫이 열린 뒤(첫 환생)에만 판다
-    const r = buyWandererItem(s, S, 'w-pet-egg', 9, () => 0);
+    const r = buyWandererItem(s, S, 'w-pet-gold', 9, () => 0);
     expect(r.ok).toBe(true);
     expect(s.shared.pets.owned['pet-gold']).toBeDefined();
     expect(s.runLog.pets.at(-1)).toMatchObject({ kind: 'get', source: 'wanderer', petId: 'pet-gold' });
     for (const id of PET_IDS) grantPet(s.shared.pets, id, 1);
     s.shared.wanderer.visit.stock[0]!.sold = false;
-    expect(wandererRows(s, S)[0]!.lock).toBe('펫을 다 가졌다');
+    expect(wandererRows(s, S)[0]!.lock).toBe('이미 있다');
   });
 
   it('보관함 펫 탭: 데리고 가기/두고 가기, 원정 중에는 못 바꿈', () => {

@@ -80,7 +80,7 @@ import { placementLimitOf, sanitizeTilePresets, type TilePreset } from './tilePr
 import { BATTLE_ITEM_IDS, CONSUMABLE_IDS } from './inventory';
 import { MATERIAL_IDS } from './data/materials';
 import { EV_ITEM_IDS, rollEvBook } from './engine/evItems';
-import { rollTileDraw, storeConsumable } from './shop';
+import { rollTileDraw, storeConsumable, tileDrawGroup } from './shop';
 import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
@@ -1743,7 +1743,15 @@ export function meetWanderer(save: SaveData, exp: Pick<ExpeditionState, 'seed' |
   const rand = wandererCellRng(exp.seed, m.lap, m.cell, 1);
   const tier = rollWandererTier(rand, exp.difficulty); // 높은 ★ 일수록 높은 티어 (C.681, 사용자 2026-12-07)
   // 펫이 열리기 전(첫 환생 전)에는 펫 품목이 목록에 안 나온다 (GDD 241-0, C.408)
-  const skip = petsUnlocked(save) ? undefined : (id: string) => getWandererItem(id)?.kind === 'pet';
+  // 정해진 펫·타일 품목(C.684): 이미 가진 펫·이 종족이 못 쓰는 타일은 그 칸에 안 뜬다
+  const petsOpen = petsUnlocked(save);
+  const rarePool = tileDrawGroup('rare', save.factionId);
+  const skip = (id: string): boolean => {
+    const w = getWandererItem(id);
+    if (w?.kind === 'pet') return !petsOpen || (w.item !== undefined && (save.shared.pets.owned[w.item] !== undefined || !getFaction(save.factionId).pets.includes(w.item)));
+    if (w?.kind === 'rareTile' && w.item) return !rarePool.includes(w.item);
+    return false;
+  };
   // 처음 마주친 방문 (GDD 5-5 v6.333, C.618): 품목 고정(provisional)·모두 반값 + 방(홈)에 돌아오면 우라하라 안내. 한 번만(shared.wanderer.met)
   const first = !save.shared.wanderer.met;
   const stock = first ? firstVisitStock(skip) : rollWandererStock(tier, rand, skip);

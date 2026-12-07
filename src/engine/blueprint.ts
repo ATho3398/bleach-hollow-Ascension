@@ -44,11 +44,17 @@ export function blueprintName(id: string, faction: { id: string; gearSlotNames: 
   const p = parseBlueprint(id);
   if (!p) return id;
   if (p.kind === 'legend') return `${GEAR_GRADE_NAMES.legendary} ${getGearLegend(p.opt)!.name} 설계도`;
-  const opt = p.kind === 'armor' ? ARMOR_TYPE_NAMES[p.opt as ArmorType]
-    : (STAT_IDS as readonly string[]).includes(p.opt) ? statName(p.opt as StatId, faction.id)
-    : p.opt.startsWith('el:') ? elementName(p.opt.slice(3), faction.id)
-    : ({ allStat: '올스탯', allElem: '올속성', block: '블록', crit: '치명' } as Record<string, string>)[p.opt] ?? p.opt;
-  return `${GEAR_GRADE_NAMES.epic} ${opt} ${faction.gearSlotNames[p.kind === 'armor' ? 'armor' : 'acc1'] ?? ''} 설계도`;
+  return `${fixedGearLabel('epic', p.kind, p.opt, faction)} 설계도`;
+}
+
+/** 종류·옵션이 정해진 장비 이름 '레어 물방 방어구' · '힘 장신구'(일반 장신구는 등급 글자 없음) · '영웅 물 장신구' — 장비 이름 규칙(inventory.gearName)과 같음 (C.684 우라하라 정해진 장비) */
+export function fixedGearLabel(grade: 'normal' | 'rare' | 'epic', kind: 'armor' | 'accessory', opt: string, faction: { id: string; gearSlotNames: Record<string, string> }): string {
+  const o = kind === 'armor' ? ARMOR_TYPE_NAMES[opt as ArmorType]
+    : (STAT_IDS as readonly string[]).includes(opt) ? statName(opt as StatId, faction.id)
+    : opt.startsWith('el:') ? elementName(opt.slice(3), faction.id)
+    : ({ allStat: '올스탯', allElem: '올속성', block: '블록', crit: '치명' } as Record<string, string>)[opt] ?? opt;
+  const g = kind === 'accessory' && grade !== 'epic' ? '' : `${GEAR_GRADE_NAMES[grade]} `;
+  return `${g}${o} ${faction.gearSlotNames[kind === 'armor' ? 'armor' : 'acc1'] ?? ''}`;
 }
 
 /** 설계도가 만드는 장비 종류 (전설 = 그 이름 장비 종류) */
