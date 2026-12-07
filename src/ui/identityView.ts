@@ -67,10 +67,11 @@ export function identityScreen(root: HTMLElement, f: FactionConfig, o: IdentityS
   // 빈 이름으로 시작 = 무작위 이름 (GDD 13절 v6.414): 새 게임·옛 세이브 첫 정하기만 — 설정의 바꾸기는 빈 이름을 받지 않는다
   const randomOk = o.mode !== 'edit' && pickRandomName(f.randomNames) !== null;
   const blank = (): boolean => randomOk && input.value.trim() === '';
+  if (randomOk) input.placeholder = '무작위'; // 비워 두면 무작위 이름 (C.691)
   const check = (): NameCheck => {
     const c = checkName(input.value);
     paintMsg(msg, count, c, composing);
-    if (blank()) msg.textContent = '비워 두면 무작위 이름으로 시작한다';
+    if (blank()) msg.textContent = ''; // 안내 글 없음 — 칸 안 '무작위'로 보인다 (C.691, 사용자 규칙 '설명·사용법 글 금지')
     if ((c.ok || blank()) && picked === null) msg.textContent = '아래에서 성별을 고른다';
     field.classList.toggle('is-bad', msg.classList.contains('is-bad')); // 오류면 바깥 박스 하나만 빨강 (C.327)
     done.disabled = !(c.ok || blank()) || picked === null;

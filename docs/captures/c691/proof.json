@@ -1,0 +1,19 @@
+{
+  "shots": [
+    "01-hollow-empty-name.png",
+    "02-hollow-room.png",
+    "03-shinigami-dice.png",
+    "01-shinigami-empty-name.png",
+    "02-shinigami-room.png"
+  ],
+  "errors": [],
+  "facts": {
+    "hollow-msg": "",
+    "hollow-startEnabled": true,
+    "hollow-name": "비엔토",
+    "diceFilled": "카나타",
+    "shinigami-msg": "",
+    "shinigami-startEnabled": true,
+    "shinigami-name": "호타루"
+  }
+}
