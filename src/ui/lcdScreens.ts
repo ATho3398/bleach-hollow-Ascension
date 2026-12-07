@@ -11,7 +11,7 @@ import { BALANCE } from '../config/balance';
 import { baseTilesFor, deckTilesFor, getTile, tileName } from '../data/tiles';
 import { kitLevelMultiplier, kitLevelOf, kitUpgradeCost, upgradableBlocks } from '../engine/transcendKit';
 import { basisChoices, combatFactionIdOf, upgradeTranscendentBlock, switchCombatBasis, kitModeChoices, switchKitMode, trackRulesOf, noEvolutionLabel, artSkinOf, canSynthesize, statBonusOf, type SaveData, artTierIndexOf } from '../game';
-import { homeHp, homeMaxHp, shownAtStat, statConvertNote, statConvertTarget, statusStatDisplay, statusStatSteps } from '../home';
+import { homeHp, homeMaxHp, shownAtStat, statConvertNote, statConvertTarget, statusStatDisplay, statusStatSteps, statusHitStats } from '../home';
 import { nestShown, riseFrom, statusFillFx, type GaugeShown } from './bha/statusBox';
 import { changeItems } from './bha/changeNote';
 import { changedKeys } from './bha/gaugeBlink';
@@ -59,10 +59,10 @@ import { ATTACK_CATEGORY_WORDS } from '../data/hogyoku';
 import { getFaction } from '../data/factions';
 import { STAT_IDS, formCategoryOf, type StatId } from '../data/schema';
 import { STAT_USE, statInfoLines } from '../data/help/statText';
-import { statName } from '../data/elements';
+import { elementName, statName } from '../data/elements';
 import { canRebirth } from '../engine/rebirth';
 import { carryLine, rebirthMark } from './rebirthView';
-import { elementDamageRows, elementsMark } from './bha/element';
+import { elementDamagePct, elementDot, elementsMark } from './bha/element';
 import { ELEMENT_DAMAGE_IDS, evoBlockLvOf } from '../engine/combat';
 import { buildCombatParams } from '../engine/absorb';
 import { countText, toward } from './bha/nestLogic';
@@ -179,25 +179,63 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   });
   stats.append(statBox);
   // 치명타 (C.63, GDD 28장 5번 · C.131 77장 ②③): 속도 밑에 다른 능력치처럼 한 줄에 하나. 확률 줄에 마우스를 올리면(폰은 터치) 최대치
-  const CXM = BALANCE.provisional.combat;
   const gc = loadoutCarry(save);
-  // 치명 두 줄 (GDD 126-1 확정 ②, C.220): 평타 치명 / 블록 치명. 설명은 능력치 ⓘ 창 (GDD 160장 7·165장 2 — 최대만, '기본 n%' 없음)
+  // 치명 두 값 (GDD 126-1 확정 ②, C.220): 일반 공격 / 블록. 설명은 능력치 ⓘ 창 (GDD 160장 7·165장 2 — 최대만, '기본 n%' 없음)
   const cc = critChances(save.build, save.evolution, gc?.crit ?? 0);
-  const critRows = statRow('일반 공격 치명', pctText(cc.basic));
-  critRows.dataset.crit = 'basic';
-  const blockCritRow = statRow('블록 치명', pctText(cc.block));
-  blockCritRow.dataset.crit = 'block';
-  const critMul = Math.round((CXM.critMultiplier + (gc?.critDamage ?? 0)) * 100) / 100;
-  const critDmg = statRow('치명타 피해', `×${critMul}`);
   // 능력치 설명은 전부 제목 옆 ⓘ 창 한 곳 (GDD 141장 2 · 160장 7 · 165장 2): 능력치마다 한 줄 '이름 = 하는 일'
-  stats.querySelector('.bha-panel__title')?.append(infoTip('능력치', () => statInfoLines(faction, { basic: pctText(cc.basicMax), block: pctText(cc.blockMax) })));
-  // 속성 피해 8종 (C.101, GDD 48장 4번 · C.137 85장 8 → 7-5 v6.395 혈·독·허무 추가): 치명타 밑에 속성마다 한 줄씩, 0 이어도 보인다
-  const rows = [critRows, blockCritRow, critDmg, ...elementDamageRows(elementDamageOf(evo), ELEMENT_DAMAGE_IDS, faction.id)];
-  // 치명·속성 피해 칸도 칸 전체를 누르면 설명 (능력치 전체 설명 창 — 칸마다 따로 쓴 설명이 없다)
-  for (const r of rows) cellTip(r, (r.querySelector('.bha-statrow__name')?.textContent ?? '').trim(), () => statInfoLines(faction, { basic: pctText(cc.basicMax), block: pctText(cc.blockMax) }));
-  // 노력치 합계 줄은 능력치 6칸 바로 아래 (GDD 189장: 첫 화면에 보이게). 치명·속성 피해 칸은 그 아래 따로 두 열
+  const infoLines = () => statInfoLines(faction, { basic: pctText(cc.basicMax), block: pctText(cc.blockMax) });
+  stats.querySelector('.bha-panel__title')?.append(infoTip('능력치', infoLines));
+  // 피해 묶음 (GDD 7-3·14 v6.399, C.672 — 사용자 2026-12-07 던파식 '증가 데미지 / 추가 데미지'): 속성 피해 한 줄 → [일반 공격 | 블록] 두 열 5줄씩.
+  //  값 = 전투 밖 상시 값(장비·각인·무기·특성 상시분·노력치). 전투 중에만 켜지는 버프는 빼고 ⓘ 에 한 줄
+  const hs = statusHitStats(save);
+  const ownEls = playerElementsOf(evo);
+  const elemLine = h('div', 'bha-statrow bha-care__wide');
+  elemLine.dataset.elemLine = ownEls.map((id) => `${id}:${hs.elementDamage[id] ?? 0}`).join(',');
+  const elemVal = h('b', 'bha-statrow__value bha-num bha-care__elemval');
+  for (const id of ownEls) {
+    const one = h('span', 'bha-care__elemone');
+    one.append(elementDot(id, faction.id), ` ${elementDamagePct(hs.elementDamage[id] ?? 0)}`);
+    elemVal.append(one);
+  }
+  elemLine.append(h('span', 'bha-statrow__name', '속성 피해'), elemVal);
+  cellTip(elemLine, '속성 피해', () => [
+    '속성 피해 = 그 속성 공격 피해 +% (지금 내 속성 칸 값을 위에 보여 준다)',
+    ...ELEMENT_DAMAGE_IDS.map((id) => `${elementName(id, faction.id)} 피해 ${elementDamagePct(hs.elementDamage[id] ?? 0)}`),
+  ]);
+  const hitInfo = () => [
+    '증가 데미지 = 내가 때리는 1대의 피해가 커지는 몫',
+    '추가 데미지 = 1대 때릴 때마다 그 피해의 n% 만큼 피해가 하나 더 들어간다 (숫자가 따로 뜬다)',
+    `치명타 확률 = 치명타로 터질 확률 (일반 공격 최대 ${pctText(cc.basicMax)} · 블록 최대 ${pctText(cc.blockMax)})`,
+    '치명타 데미지 = 치명타가 터지면 들어가는 피해 배율',
+    '전투 중에만 켜지는 버프(해방·펫·출정품·진화체 능력 발동 등)는 빼고 보여 준다',
+  ];
+  const incText = (x: number) => `${x < 0 ? '−' : '+'}${Math.round(Math.abs(x) * 100)}%`;
+  const mulText = (x: number) => `×${Math.round(x * 100) / 100}`;
+  const group = (key: 'basic' | 'block', speedName: string, speed: string, crit: number): HTMLElement[] => {
+    const v = hs[key];
+    const head = h('p', 'bha-care__grouphead', key === 'basic' ? '일반 공격' : '블록');
+    const rowsOf: [string, string, string][] = [
+      ['speed', speedName, speed],
+      ['inc', '증가 데미지', incText(v.inc)],
+      ['extra', '추가 데미지', incText(v.extra)],
+      ['crit', '치명타 확률', pctText(crit)],
+      ['critDmg', '치명타 데미지', mulText(v.critMul)],
+    ];
+    return [head, ...rowsOf.map(([id, name, val]) => {
+      const r = statRow(name, val);
+      r.dataset.hit = `${key}:${id}`;
+      if (id === 'speed' && key === 'basic' && convTo) r.dataset.statConvert = 'aspd';
+      cellTip(r, `${key === 'basic' ? '일반 공격' : '블록'} ${name}`, id === 'speed' ? () => statStepLines(save, key === 'basic' ? 'aspd' : 'bspd') : hitInfo);
+      return r;
+    })];
+  };
+  const basicCol = group('basic', '공격 속도', convTo ?? shown.aspd.text, cc.basic);
+  const blockCol = group('block', '블록 생성 속도', shown.bspd.text, cc.block);
+  // 두 열 = 줄마다 [일반 공격 칸 | 블록 칸] (2열 격자를 줄 순서로 채운다)
+  const paired = basicCol.flatMap((b, i) => [b, blockCol[i]!]);
+  // 치명·속성 피해 칸 (능력치 6칸 아래 노력치 줄 다음, GDD 189장)
   const extraBox = h('div', 'bha-stack bha-stats bha-care__stats2');
-  extraBox.append(...rows);
+  extraBox.append(elemLine, ...paired);
   // 붕옥 해방·초월자 보유 보너스 (GDD 22-3): 능력치에 이미 곱해져 있다
   const bonus = bonusLine(save);
   if (bonus) {

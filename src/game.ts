@@ -82,7 +82,8 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 116; // C.663 (GDD 9-2 v6.390 대장장이, 사용자 2026-12-05 "대장장이는 해방하면 열리게 해."): 런 로그 smith(제작·다시 굴리기·전설 강화 재료·소모품 제작·재료 드롭)·원정 중간 저장 matFinds·해금 shared.unlocks.smith·장비 기록 source 'craft' — 모두 선택 필드. 115 → 116 변환 SAVE_MIGRATIONS[115](구조 보정 없음 — 해방 클리어한 슬롯은 불러올 때 checkUnlocks 가 대장장이를 연다)
+export const SAVE_FORMAT_VERSION = 117; // C.672 (GDD 7-3 v6.399 추가 데미지, 사용자 2026-12-07): 진화 상태 testExtraDamage(테스트 모드 추가 데미지 입력 % — 일반 공격·블록, 선택 필드). 116 → 117 변환 SAVE_MIGRATIONS[116](구조 보정 없음 — 없으면 0)
+// 이전: SAVE_FORMAT_VERSION = 116; // C.663 (GDD 9-2 v6.390 대장장이, 사용자 2026-12-05 "대장장이는 해방하면 열리게 해."): 런 로그 smith(제작·다시 굴리기·전설 강화 재료·소모품 제작·재료 드롭)·원정 중간 저장 matFinds·해금 shared.unlocks.smith·장비 기록 source 'craft' — 모두 선택 필드. 115 → 116 변환 SAVE_MIGRATIONS[115](구조 보정 없음 — 해방 클리어한 슬롯은 불러올 때 checkUnlocks 가 대장장이를 연다)
 // 이전: SAVE_FORMAT_VERSION = 115; // C.661 (GDD 9-1 v6.388 각인석 6종 — 공격속도·블록속도·힘·지능·속성·장착 블록, 사용자 2026-12-05): 필드 모양 그대로, 값 규칙 — 각인석 id = 'eg:<새 효과>:<등급>'. 114 → 115 변환 SAVE_MIGRATIONS[114](migrateEngraveEffects — 옛 각인석 → 같은 등급 새 각인석 무작위)
 // 이전: SAVE_FORMAT_VERSION = 114; // C.661 (GDD 9-4 v6.388 펫 고유 특성 정정, 사용자 2026-12-05 "까마귀펫 말고 까마귀. 지옥나비도 있지 않음?"): 옛 pet-gold(호로 = 까마귀 · 사신 = 지옥나비 그림)를 까마귀(pet-gold)·지옥나비(pet-butterfly) 두 펫으로 나눔 — 사신 트랙만 있는 슬롯은 pet-gold → pet-butterfly(강화·칸·데리고 감·스킨 그대로), 두 종족 트랙이 다 있으면 까마귀는 그대로 + 지옥나비를 같은 친밀도로 하나 더. 숨긴 그림자 박쥐(pet-seek)를 데리고 있으면 빈 칸. 사신 트랙 원정 중간 저장의 펫 칸도 같이. 113 → 114 변환 SAVE_MIGRATIONS[113]
 // 이전: SAVE_FORMAT_VERSION = 113; // C.657 (GDD 9-1 v6.384 장비 개편 1차, 사용자 2026-12-05 "신발도 없애 그냥 … 강화는 전설등급만"): 장비 칸 shoes 삭제 · 장비 기록 special 삭제·opt(방어구 5종/장신구 옵션)·extra(전설 랜덤 옵션) 추가. 112 → 113 변환 SAVE_MIGRATIONS[112](migrateGearRework — 신발 = 판매가 골드, 노말~영웅 강화 골드 환급·단계 0·줄 다시 굴림, 전설 유지·강화 유지·줄 다시 굴림, 옛 전설 신발 → 회피형 전설 방어구, 비염각의 장화 = 판매가 골드)
@@ -3052,6 +3053,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   114: (save) => { const rng = createRng(0xe9a7e115); migrateEngraveEffects(save, () => nextFloat(rng)); }, // 고정 시드 — 같은 세이브는 같은 결과
   // 115 → 116 (C.663, GDD 9-2 v6.390 대장장이): 새 칸은 모두 선택 필드 — 구조 보정 없음
   115: () => {},
+  // 116 → 117 (C.672, GDD 7-3 v6.399 추가 데미지): 테스트 입력 testExtraDamage 는 선택 필드 — 구조 보정 없음
+  116: () => {},
 };
 
 /** 형식 112 → 113 (C.657, GDD 9-1 v6.384 장비 개편 1차 — 기획 초안 gear-plan-1205 '옛 세이브' 추천안, 마스터AV 지시):

@@ -24,9 +24,10 @@ export function statUseLines(f: { id: string }): string[] {
 export function statInfoLines(f: { id: string }, critMax: { basic: string; block: string }): string[] {
   return [
     ...statUseLines(f),
-    `일반 공격 치명 = 일반 공격이 치명타로 터질 확률 (최대 ${critMax.basic})`,
-    `블록 치명 = 블록 공격이 치명타로 터질 확률 (최대 ${critMax.block})`,
-    '치명타 피해 = 치명타가 터지면 들어가는 피해 배율',
+    '증가 데미지 = 내가 때리는 1대의 피해가 커지는 몫 (일반 공격·블록 따로)',
+    '추가 데미지 = 1대 때릴 때마다 그 피해의 n% 만큼 피해가 하나 더 들어간다 (일반 공격·블록 따로)',
+    `치명타 확률 = 치명타로 터질 확률 (일반 공격 최대 ${critMax.basic} · 블록 최대 ${critMax.block})`,
+    '치명타 데미지 = 치명타가 터지면 들어가는 피해 배율',
     '속성 피해 = 그 속성 공격 피해 관련',
     '값 옆 굵은 +숫자 = 노력치, 괄호 (+숫자) = 환생 계승',
   ];

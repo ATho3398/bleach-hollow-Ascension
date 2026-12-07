@@ -11,9 +11,11 @@ describe('C.131 상태 화면·방·블록', () => {
     const body = nest.slice(nest.indexOf('export function statsBlock'), nest.indexOf('export function statRow'));
     expect(body).not.toContain('meter(');
     const lcd = read('src/ui/lcdScreens.ts');
-    expect(lcd).toContain("statRow('일반 공격 치명'"); // C.220: 치명 두 줄 (126-1 확정 ②)
-    expect(lcd).toContain("statRow('블록 치명'");
-    expect(lcd).toContain("statRow('치명타 피해'");
+    // C.672 (GDD 14 v6.399): 치명 두 값은 [일반 공격 | 블록] 묶음 안 '치명타 확률'·'치명타 데미지' 줄로
+    expect(lcd).toContain("['crit', '치명타 확률', pctText(crit)]");
+    expect(lcd).toContain("['critDmg', '치명타 데미지', mulText(v.critMul)]");
+    expect(lcd).toContain("group('basic', '공격 속도', convTo ?? shown.aspd.text, cc.basic)");
+    expect(lcd).toContain("group('block', '블록 생성 속도', shown.bspd.text, cc.block)");
     expect(lcd).toContain('critChanceMax');
   });
   it.each([['hollow', hollow], ['shinigami', shinigami]])('%s: 밖으로(옛 출발 문)가 맨 왼쪽, 수련장은 옛 문 자리', (_n, f) => {

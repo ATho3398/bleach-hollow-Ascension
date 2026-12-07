@@ -25,7 +25,7 @@ import {
   createTestGearAll, getTestExpeditionForce, parseTestGearId, setTestExpeditionForce, testCallCare, testCallIdle, testCallWanderer, testClearCare, testClearIdle,
   testEventTiles, testGearAllIds, testGearGrade, testMutations, testRerollWanderer, testSendWanderer, TEST_IDLE_HOURS, TEST_WANDERER_TIERS,
   TEST_CURRENCY_NAMES, TEST_ITEM_KINDS, TEST_ITEM_KIND_NAMES, TEST_ITEM_MAX, TEST_TIME_STEPS, type TestCurrency, type TestItemKind,
-  resetStats, setAbility, setCustomStats, setElementDamage, TEST_ELEMENT_DAMAGE_MAX, setForm, setNestValues, setTraitSlots, testFoes, TEST_SPEEDS, TOWER_FLOORS, type TestBattleChoice,
+  resetStats, setAbility, setCustomStats, setElementDamage, TEST_ELEMENT_DAMAGE_MAX, setExtraDamage, TEST_EXTRA_DAMAGE_MAX, setForm, setNestValues, setTraitSlots, testFoes, TEST_SPEEDS, TOWER_FLOORS, type TestBattleChoice,
 } from '../engine/testMode';
 import { kitModeChoices, statBonusOf, switchKitMode, switchTrack, type SaveData } from '../game';
 import { kitModesOf } from '../engine/transcendKit';
@@ -288,10 +288,14 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       return { k, num, real: realIn };
     });
     const elemInputs = ELEMENT_DAMAGE_IDS.map((id) => [id, numInput(elemDmg[id] ?? 0, 0, TEST_ELEMENT_DAMAGE_MAX, `${elementDamageAbbr(id, fid)} 피해 %`)] as const);
+    // 추가 데미지 입력 (GDD 7-3 v6.399, C.672): 일반 공격·블록 %
+    const xd = save.evolution.testExtraDamage;
+    const extraInputs = [['basic', '일반 공격 추가 데미지 %', numInput(xd?.basic ?? 0, 0, TEST_EXTRA_DAMAGE_MAX, '일반 공격 추가 데미지 %')], ['block', '블록 추가 데미지 %', numInput(xd?.block ?? 0, 0, TEST_EXTRA_DAMAGE_MAX, '블록 추가 데미지 %')]] as const;
     const want = (): Partial<Record<StatId, number>> => Object.fromEntries(rows.map((r) => [r.k, Number(r.num.value)]));
     const apply = button({ label: '적용', icon: 'i-check', variant: 'primary', onClick: () => {
       setCustomStats(save, want());
       setElementDamage(save, Object.fromEntries(elemInputs.map(([id, i]) => [id, Number(i.value)])));
+      setExtraDamage(save, { basic: Number(extraInputs[0][2].value), block: Number(extraInputs[1][2].value) });
       saved('능력치를 넣었다');
       redraw();
     } });
@@ -323,6 +327,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
     g.append(el('span', 'bha-test__label', ''), el('span', 'bha-test__label', '능력치'), el('span', 'bha-test__label', '실제 값'));
     for (const r of rows) g.append(el('span', 'bha-test__label', statName(r.k, fid)), r.num, r.real ?? el('span', 'bha-test__label', '= 능력치'));
     for (const [id, i] of elemInputs) g.append(el('span', 'bha-test__label', `${elementDamageAbbr(id, fid)} 피해 %`), i, el('span'));
+    for (const [k, label, i] of extraInputs) { i.dataset.testExtra = k; g.append(el('span', 'bha-test__label', label), i, el('span')); }
     return [panel({ title: '능력치 직접 입력', aside: '능력치 ↔ 실제 값' }, g, row(apply, reset), row(top, capBtn),
       note('능력치 숫자나 실제 값(최대 체력·공격 간격·블록 간격·받는 피해 ×) 중 하나를 넣으면 다른 쪽이 따라 바뀐다. [적용]해야 들어간다. 붕옥·초월자 보너스는 그 위에 더 붙는다.'),
       note('이 단계 최대 = 종족값 + 능력치 하나 노력치 상한(능력치마다 따로 끝까지). 속도 상한 = 공격 0.3초·블록 1초에 닿는 가장 작은 능력치(능력치 상한으로도 못 닿으면 상한값). 입력값은 모험·등급전·연습·바로 전투 모두에 쓰인다(노력치는 0으로).'))];

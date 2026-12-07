@@ -134,12 +134,12 @@ describe('재료 얻는 곳 확대', () => {
 
 describe('세이브·화면', () => {
   it('형식 116, 115 → 116 은 구조 보정 없음 · 해방 클리어 슬롯은 불러올 때 대장장이가 열린다', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(116); // C.663 형식 116 (옛 115)
+    expect(SAVE_FORMAT_VERSION).toBe(117); // C.663 형식 116 (옛 115)
     const s = newSaveData('hollow', 0) as unknown as Record<string, any>;
     s.meta.format = 115;
     s.evolution.ascended = true;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.meta.format).toBe(116);
+    expect(m.meta.format).toBe(117);
     expect(smithOpen(m)).toBe(true);
   });
   it('시장 대장장이 = 화면 · 상세 창 "전설 옵션: 준비 중" · 종족 분기 없음', () => {

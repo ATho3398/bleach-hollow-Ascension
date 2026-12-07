@@ -212,6 +212,9 @@ function eventLine(e: CombatEvent, s: CombatState, labels: BattleLabels, faction
       return { role: 'guard', icon: 'i-guard', text: `펫 방어막이 적 공격을 막았다 (${n(e.damage)} 무효)` };
     case 'pet-echo':
       return { role: 'attack', icon: 'i-care-pet', text: `펫 따라 쓰기! ${n(e.damage)} 피해` };
+    // 추가 데미지 (GDD 7-3 v6.399, C.672): 그 타와 따로 한 줄
+    case 'extra-hit':
+      return { role: 'attack', icon: LOG_ICON.attack, text: `추가 데미지 ${n(e.damage)}` };
     case 'pet-revive':
       return { role: 'chain', icon: 'i-care-pet', text: `펫 공통 특성 — 부활! 체력 ${n(e.heal)} 회복하고 일어났다` };
     case 'block': {
@@ -1435,6 +1438,10 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
           if (left > 0) petEl.dataset.stacks = String(left); else delete petEl.dataset.stacks;
         }
         spawnFloat('attack', `${shownName(petName(e.petId, faction))} 따라 쓰기 −${n0(e.damage)}`);
+        break;
+      case 'extra-hit':
+        // 추가 데미지 (C.672): 그 타 숫자와 따로 숫자 하나 더 (같은 틱 두 번째 숫자 = 새 자리)
+        spawnFloat('attack', `−${n0(e.damage)}`);
         break;
       case 'pet-buff-end':
         petEl?.classList.remove('is-buff');

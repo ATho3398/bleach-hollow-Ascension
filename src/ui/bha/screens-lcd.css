@@ -179,6 +179,11 @@
 .bha-care-page .bha-evo__formname { font-size: var(--bha-fs-lg); }
 /* 능력치 6칸 아래 노력치 줄(첫 화면에 보이게) · 그 아래 치명·속성 피해 칸 */
 .bha-care-page .bha-care__stats2 { margin-top: var(--bha-sp-1); }
+/* 피해 묶음 (GDD 14 v6.399, C.672): 속성 피해 한 줄(전체 폭) → [일반 공격 | 블록] 머리 → 두 열 5줄 */
+.bha-care-page .bha-care__stats2 > .bha-care__wide { grid-column: 1 / -1; }
+.bha-care-page .bha-care__grouphead { margin: var(--bha-sp-1) 0 0; padding: 0 var(--bha-sp-1); font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); color: var(--bha-text-3); }
+.bha-care-page .bha-care__elemval { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--bha-sp-2); }
+.bha-care-page .bha-care__elemone { display: inline-flex; align-items: center; gap: var(--bha-sp-1); white-space: nowrap; }
 .bha-care-page .bha-panel__title { white-space: nowrap; }
 .bha-sggrid .bha-itemcard__art { position: relative; }
 .bha-sgart { position: relative; color: var(--bha-lin-color, var(--bha-text-2)); }

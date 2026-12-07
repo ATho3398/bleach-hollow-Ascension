@@ -18,9 +18,11 @@ describe('165장 2 능력치 ⓘ 문구', () => {
       '정신력 = 받는 특수 피해 배율 — 적 지능 ÷ 내 정신력. ×1.00 = 지금 단계 권장 적 기준, 두 배면 ×0.50',
       "공격속도 = 일반 공격 간격 — 'n초에 1번' = 장비·특성까지 넣은 지금 간격(n초마다 한 대), 능력치만으론 0.5초에 1번까지 · 장비·특성까지 다 써도 0.3초에 1번이 끝", // C.576: 예시 숫자 뺌 · C.646 두 단계
       "블록속도 = 블록 생성 간격 — 'n초에 1개' = 장비·특성까지 넣은 지금 간격(n초마다 블록 하나), 능력치만으론 1.7초에 1개까지(흡수 0칸 몸) · 다 써도 1초에 1개가 끝",
-      '일반 공격 치명 = 일반 공격이 치명타로 터질 확률 (최대 50%)',
-      '블록 치명 = 블록 공격이 치명타로 터질 확률 (최대 50%)',
-      '치명타 피해 = 치명타가 터지면 들어가는 피해 배율',
+      // C.672 (GDD 7-3 v6.399): 증가 데미지·추가 데미지 · 치명타 확률 한 줄(일반 공격·블록)
+      '증가 데미지 = 내가 때리는 1대의 피해가 커지는 몫 (일반 공격·블록 따로)',
+      '추가 데미지 = 1대 때릴 때마다 그 피해의 n% 만큼 피해가 하나 더 들어간다 (일반 공격·블록 따로)',
+      '치명타 확률 = 치명타로 터질 확률 (일반 공격 최대 50% · 블록 최대 50%)',
+      '치명타 데미지 = 치명타가 터지면 들어가는 피해 배율',
       '속성 피해 = 그 속성 공격 피해 관련',
       '값 옆 굵은 +숫자 = 노력치, 괄호 (+숫자) = 환생 계승',
     ]);
@@ -29,12 +31,13 @@ describe('165장 2 능력치 ⓘ 문구', () => {
     for (const f of FACTIONS) {
       const t = statInfoLines(f, { basic: '50%', block: '50%' }).join('\n');
       expect(t).not.toMatch(/기본 \d|맞선다|따라간다|콤보|기본 공격 블록/);
-      expect(t.split('\n')).toHaveLength(12);
+      expect(t.split('\n')).toHaveLength(13); // C.672: 13줄
     }
   });
   it('상태 화면 ⓘ = statInfoLines 목록 하나(머리 줄 없음), 종족 분기 없음', () => {
     const lcd = read('src/ui/lcdScreens.ts');
-    expect(lcd).toContain("infoTip('능력치', () => statInfoLines(faction, { basic: pctText(cc.basicMax), block: pctText(cc.blockMax) }))");
+    expect(lcd).toContain("const infoLines = () => statInfoLines(faction, { basic: pctText(cc.basicMax), block: pctText(cc.blockMax) });"); // C.672
+    expect(lcd).toContain("infoTip('능력치', infoLines)");
     expect(read('src/data/help/statText.ts')).not.toMatch(/'hollow'|'shinigami'/);
   });
   it('도움말 능력치도 같은 문구', () => {

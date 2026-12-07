@@ -37,7 +37,7 @@ import type { AbsenceReport } from './nest';
 import { pickLook } from './evolution/tierLook';
 import { lookCells, lookDexKey, recordLookDex } from './evolution/lookDex';
 import { clampDifficulty, clampExpeditionDifficulty, clampStreak, enemyAtDifficulty, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, streakEnemyFactor } from './difficulty';
-import { baseStatsOf, currentStats, elementDamageOf, STAT_MAX, zeroStats } from './evolution';
+import { baseStatsOf, currentStats, elementDamageOf, extraDamageOf, STAT_MAX, zeroStats } from './evolution';
 import { ELEMENT_DAMAGE_IDS } from './combat/combat';
 import { dropBasicBlockTraits, isBasicBlockTrait } from './absorb/build';
 import { FOOD_IDS, type FoodId } from './faction';
@@ -431,12 +431,26 @@ export function setElementDamage(save: SaveData, want: Record<string, number>): 
   return elementDamageOf(save.evolution);
 }
 
-/** [진화체 기본값으로]: 노력치·계승분·속성 피해 입력을 비운다 */
+/** 추가 데미지 입력 상한 % (GDD 7-3 v6.399, C.672 — 테스트 전용) */
+export const TEST_EXTRA_DAMAGE_MAX = 500;
+
+/** 추가 데미지 직접 입력 (C.672): 일반 공격·블록 0~TEST_EXTRA_DAMAGE_MAX 정수 %. 둘 다 0 이면 지운다. 원정·등급전·연습·바로 전투에 실린다 */
+export function setExtraDamage(save: SaveData, want: { basic?: number; block?: number }): { basic: number; block: number } {
+  const clamp = (v: number | undefined) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(TEST_EXTRA_DAMAGE_MAX, Math.max(0, Math.round(v))) : 0);
+  const basic = clamp(want.basic);
+  const block = clamp(want.block);
+  if (basic > 0 || block > 0) save.evolution.testExtraDamage = { ...(basic > 0 ? { basic } : {}), ...(block > 0 ? { block } : {}) };
+  else delete save.evolution.testExtraDamage;
+  return extraDamageOf(save.evolution);
+}
+
+/** [진화체 기본값으로]: 노력치·계승분·속성 피해·추가 데미지 입력을 비운다 */
 export function resetStats(save: SaveData): Stats {
   save.evolution.ev = zeroStats();
   delete save.evolution.carry;
   delete save.evolution.customStats;
   delete save.evolution.testElementDamage;
+  delete save.evolution.testExtraDamage;
   return currentStats(save.evolution, save.factionId);
 }
 

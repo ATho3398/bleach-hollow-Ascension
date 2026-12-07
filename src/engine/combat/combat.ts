@@ -292,6 +292,9 @@ export interface CombatParams {
   abilityEffects: AbilityEffects;
   /** 속성 피해 (C.101, GDD 48장): 속성 id(노멀 + 기본 원소) → %. 없는 칸은 0. 값은 elementDamageOf(출처 합)가 정한다 */
   elementDamage: Record<string, number>;
+  /** 추가 데미지 (GDD 7-3 v6.399, C.672 — 던파식 '추가 데미지'): 비율. 내 일반 공격(basic)·블록(block) 1타가 닿으면 그 타 피해 × 값이 같은 순간 별도 피해로 한 번 더.
+   *  추가 데미지는 다시 추가 데미지·흡혈·독·되갚기 같은 맞힌 뒤 효과를 부르지 않는다(provisional). 없으면 balance combat.extraDamage(0) */
+  extraDamage?: { basic: number; block: number };
   /** 물공 특수 블록 (GDD 49장, C.103): 있으면 기본 공격 블록 3계열이 전부 이 속성 물공 블록(효과 포함)이 된다. 없으면 보통 기본 블록 */
   physBlock: PhysBlock | null;
   /** 물공 블록 생성원 타이머 간격(초) (GDD 49-11, C.105): 물공 몸은 기본 블록 몫에서 공격이 빠지고 이 타이머 하나가 물공 블록을 낸다. 블록 가속 배율은 나눈다 */
@@ -941,6 +944,8 @@ export type CombatEvent =
   /** 까마귀 방어막이 적 일반 공격을 막음 · 미역대사 따라 쓰기 추가 피해 (C.659) */
   | { kind: 'pet-ward'; petId: string; damage: number }
   | { kind: 'pet-echo'; petId: string; damage: number }
+  /** 추가 데미지 (GDD 7-3 v6.399, C.672): 내 일반 공격(basic)·블록 타에 같은 순간 따로 들어간 피해 */
+  | { kind: 'extra-hit'; damage: number; basic: boolean }
   /** 펫 공통 특성 부활 (C.650) */
   | { kind: 'pet-revive'; heal: number }
   /** 해방이 풀렸다: 리스크 게이지 상승량. endless = 리스크 소모형 모드가 끝났다 */
@@ -992,6 +997,8 @@ export interface PendingHit {
   reflected?: number;
   /** 미역대사 따라 쓰기 (C.659): 이 블록이 닿을 때 펫이 같이 넣는 추가 피해 */
   echo?: number;
+  /** 추가 데미지 (C.672): 이 타가 닿을 때 같은 순간 따로 넣는 피해 (내 일반 공격·블록만) */
+  extra?: number;
 }
 
 export interface CombatState {
@@ -1078,6 +1085,8 @@ export interface CombatState {
   petRevived?: boolean;
   /** 이 전투에서 펫이 준 피해 합 (런 로그 C.650) */
   petDealt?: number;
+  /** 추가 데미지로 넣은 피해 합 (C.672, 넘친 피해 제외) */
+  extraDealt?: number;
   tray: Tray;
   nextUid: number;
   /** 다음 블록 생성까지 남은 틱 (GDD 84장 6번, C.136): 생성 타이머는 하나, 나올 때마다 출현표(spawnTableOf)에서 뽑는다 */
@@ -2538,7 +2547,24 @@ function landHit(s: CombatState, h: PendingHit): void {
     dealDamage(s, h.amount, h.finisher ?? { kind: 'basic-attack', traitId: null, element: null });
     if (h.elements) onHit(s, 'enemy', h.elements, h.amount, h.basic);
     if (h.echo) petEcho(s, h.echo);
+    if (h.extra) extraHit(s, h.extra, h.basic === true, h.finisher);
   } else hitPlayer(s, h);
+}
+
+/** 추가 데미지 비율 (C.672): 내 일반 공격 타(basic) = basic, 블록 타(block 사건) = block, 그 밖(펫·반사·되갚기·분신 등) 0 */
+function extraDamageRateOf(p: CombatParams, h: Omit<PendingHit, 'atTick'>): number {
+  const x = p.extraDamage ?? CX.extraDamage;
+  if (h.basic && h.event.kind === 'player-attack') return Math.max(0, x.basic);
+  if (h.event.kind === 'block') return Math.max(0, x.block);
+  return 0;
+}
+
+/** 추가 데미지 한 번 (C.672): 별도 사건 extra-hit(화면에 숫자 하나 더) + 피해. 맞힌 뒤 효과(onHit 흡혈·독)·추가 데미지는 다시 부르지 않는다 */
+function extraHit(s: CombatState, amount: number, basic: boolean, finisher: Finisher | undefined): void {
+  if (s.status !== 'playing' || amount <= 0) return;
+  emit(s, { kind: 'extra-hit', damage: amount, basic });
+  s.extraDealt = (s.extraDealt ?? 0) + Math.min(amount, Math.max(0, s.enemy.hp));
+  dealDamage(s, amount, finisher ?? { kind: 'basic-attack', traitId: null, element: null });
 }
 
 /** 까마귀 공격 무시 방어막 (C.659): 적 일반 공격 1번을 통째로 막는다(강공격·반격·졸개·지속 피해는 못 막음) — 닿기 직전, 표시 숫자도 0 */
@@ -2595,6 +2621,9 @@ function strike(s: CombatState, delaySeconds: number, h: Omit<PendingHit, 'atTic
     s.petBuff!.stacks!--;
     h = { ...h, echo: h.amount * pbk.value };
   }
+  // 추가 데미지 (GDD 7-3 v6.399, C.672): 내 일반 공격(basic)·블록 타의 최종 피해 × 비율 — 닿는 순간 따로 한 번 더
+  const xr = h.target === 'enemy' && h.amount > 0 && !s.script ? extraDamageRateOf(s.params, h) : 0;
+  if (xr > 0) h = { ...h, extra: h.amount * xr };
   const d = s.script?.holdHit || (h.amount <= 0 && !swingsAtZero(h.event)) ? 0 : hitDelayTicks(s.params, delaySeconds);
   if (d <= 0) {
     h = petWard(s, h);
@@ -2603,6 +2632,7 @@ function strike(s: CombatState, delaySeconds: number, h: Omit<PendingHit, 'atTic
       dealDamage(s, h.amount, h.finisher ?? { kind: 'basic-attack', traitId: null, element: null });
       if (h.elements) onHit(s, 'enemy', h.elements, h.amount, h.basic);
       if (h.echo) petEcho(s, h.echo);
+      if (h.extra) extraHit(s, h.extra, h.basic === true, h.finisher);
     } else hitPlayer(s, h);
     return;
   }

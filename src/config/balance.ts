@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 228; // C.668 (GDD 7-5·9-2 v6.395, 사용자 2026-12-07 "혈독허랑 요일던전은 추천대로해"): 수치 표 그대로 — 속성 피해 칸 5종 → 8종(혈·독·허무, 기본 0 이라 장비 없는 전투는 그대로), 장신구 속성 피해 옵션 8종·올속성 8종, 각인석 '속성' 혈·독·허무 몸 = 자기 칸
+export const BALANCE_VERSION = 229; // C.672 (GDD 7-3 v6.399 추가 데미지, 사용자 2026-12-07 "던파 보면 데미지 증가랑, 추가 데미지가 달라"): combat.extraDamage { basic 0 · block 0 } 신설 — 기본 0 이라 전투 수치 그대로(원천 없음, 테스트 입력만)
+// 이전: BALANCE_VERSION = 228; // C.668 (GDD 7-5·9-2 v6.395, 사용자 2026-12-07 "혈독허랑 요일던전은 추천대로해"): 수치 표 그대로 — 속성 피해 칸 5종 → 8종(혈·독·허무, 기본 0 이라 장비 없는 전투는 그대로), 장신구 속성 피해 옵션 8종·올속성 8종, 각인석 '속성' 혈·독·허무 몸 = 자기 칸
 // 이전: BALANCE_VERSION = 227; // C.664 (GDD 5절 v6.391 소모품 상점 '약' 탭 삭제, 사용자 2026-12-05 "회복물건 탭 자체를 뺴"): wanderer.items 에 w-med-cure 210·w-med-iv 105·w-med-energy 105·w-calm 80·w-wake 60·w-heal-patch 20·w-battle-potion 50·w-heal-salve 110 신설(옛 상점 값 그대로, 한 칸 1개). 전투 수치 그대로
 // 이전: BALANCE_VERSION = 226; // C.663 (GDD 9-2·5-3·10-2 v6.390 대장장이, 사용자 2026-12-05 "대장장이는 해방하면 열리게 해." — provisional): smith 신설(craft 재료 5·골드 1000 · reroll 재료 2·골드 300 · enhanceMats 1·1·2·2·3·3·4·4·5·5 · items 초기화권 2종 · matDrop 강적 10%·보스 30% 재료 1~2개), gear.maxPlus 5 → 10, unlocks.smith 해방 클리어, specialDungeon gearMat.materials 2·3·5·7 → 4·6·9·12
 // 이전: BALANCE_VERSION = 225; // C.663 (GDD 5절 v6.390 상점 개편 1차, 사용자 2026-12-05): provisional.gacha.traitDrawPrice 850 신설(가챠 상점 특성 뽑기) · wanderer.items 에 w-ev-reset-1 50·w-ev-reset-10 400·w-ticket-daily 100·w-ticket-boss 300·w-ticket-raid 500 신설(옛 소모품 상점 기타 탭 값 그대로 — 소모품 상점 판매 삭제). 전투 수치 그대로
@@ -1706,6 +1707,8 @@ export const BALANCE = {
        *  C.136 A안(마스터): ×1.1·+3%p → ×1.15·+4%p (상한). 올린 만큼 강적 attackInAttacks ×1.42 로 상쇄 (dev-log C.136) */
       blockPlayDamage: 1.2, // C.174 (GDD 105장): 1.15 → 1.2 (막기 블록 피해가 없어져 불 블록형 일반 처치가 평타형(물공)보다 빠르지 않음 ×1.01 — 84장 3번 가드)
       blockPlayCrit: 0.04,
+      /** 추가 데미지 기본값 (GDD 7-3 v6.399, C.672): 내 일반 공격·블록 1타가 닿을 때 그 타 최종 피해(치명 포함) × 값을 같은 순간 별도 피해로 한 번 더. 원천(장신구·각인 등)은 [사용자 지정 대기] — 지금은 테스트 입력만 */
+      extraDamage: { basic: 0, block: 0 },
       /** 공허 블록 (GDD 101장, C.173 provisional): 따로 도는 공허 타이머 없음 — 블록이 하나 생길 때마다(기본·특성 블록 모두) 그 자리가 이 확률로 공허 블록으로 바뀐다.
        *  확률 = voidChance(기본 몫) + 리스크 게이지(C.513, 옛 컨디션)·환경·5바퀴 이후·폭주(호로화) 가산(voidChanceBonus), 상한 voidChanceMax. 사용 피해 = 기본 공격 N회 분량,
        *  히든 진화체(진화체 데이터 hidden) 몸이면 voidPowerHiddenInAttacks */

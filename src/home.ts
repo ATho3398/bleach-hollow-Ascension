@@ -150,3 +150,33 @@ export function grantFood(save: Pick<SaveData, 'shared'>, food: FoodId, n = 1): 
 export function setHomeHpOf(save: Pick<SaveData, 'nest'>, fraction: number): number {
   return setHomeHp(save.nest, fraction);
 }
+
+/** 상태 화면 일반 공격·블록 묶음 한쪽 (GDD 7-3·14 v6.399, C.672): 전투 밖 상시 값(장비·각인·무기·특성 상시분·노력치)만 — 전투 중에만 켜지는 버프는 뺀다 */
+export interface HitStatLine {
+  /** 증가 데미지 = 내 1타 피해 배율 − 1 (비율) */
+  inc: number;
+  /** 추가 데미지 = 그 타 피해의 비율만큼 피해 하나 더 (비율) */
+  extra: number;
+  /** 치명타 피해 배율 */
+  critMul: number;
+}
+
+/** 상태 화면 피해 묶음 값 (C.672): 원정 전투와 같은 식(expeditionParamsOf)에서 상시 배율만 곱한다 — 엔진 계산은 그대로, 표시만 합산.
+ *  일반 공격 = 무기 칼날 등 내 피해 +(playerPowerMultiplier) × 흡수 특성 공격력 배율 × 진화체 특성 평타 +·변이 피해 +.
+ *  블록 = 내 피해 + × 진화체 특성 블록 +·변이 피해 +.
+ *  치명 피해 = 기본 ×1.5 + 각인·장비 + 진화체 특성 치명 피해 +. 속성 피해 = 칸 값(진화체·장비·각인 '속성' 포함, %) */
+export function statusHitStats(save: SaveData): { basic: HitStatLine; block: HitStatLine; elementDamage: Record<string, number> } {
+  const p = expeditionParamsOf(save);
+  const a = p.abilityEffects ?? {};
+  // 몸 자체 보정(블록형 몸 ×1.2·물공 몸 평타형 대가·실패형 블록 배율)은 '피해 +' 원천이 아니라 빼고, 원천이 있는 상시 몫만 (provisional — 보고)
+  const both = (p.playerPowerMultiplier ?? 1) * (1 + (a.mutation?.dealt ?? 0));
+  const basic = both * (p.attackPowerMultiplier ?? 1) * (1 + (a.basicBonus ?? 0));
+  const block = both * (1 + (a.blockPower ?? 0));
+  const critMul = (p.critMultiplier ?? BALANCE.provisional.combat.critMultiplier) + (a.evoCritDmg ?? 0);
+  const x = p.extraDamage ?? BALANCE.provisional.combat.extraDamage;
+  return {
+    basic: { inc: basic - 1, extra: x.basic, critMul },
+    block: { inc: block - 1, extra: x.block, critMul },
+    elementDamage: { ...p.elementDamage },
+  };
+}

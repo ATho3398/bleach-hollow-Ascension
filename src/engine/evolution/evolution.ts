@@ -114,6 +114,8 @@ export interface EvolutionState {
   customStats?: boolean;
   /** 테스트 모드(GDD 38장·48장 5번) 속성 피해 입력 %: 속성 id → %. 진짜 게임에는 없다(출처가 생기면 elementDamageOf 에 더한다) */
   testElementDamage?: Record<string, number>;
+  /** 테스트 모드 추가 데미지 입력 % (GDD 7-3 v6.399, C.672): 일반 공격·블록. 진짜 게임에는 없다(원천이 생기면 extraDamageOf 에 더한다) */
+  testExtraDamage?: { basic?: number; block?: number };
 }
 
 /** 전투 기반 키: 'transcendent'(초월자 — 합친 빌드) 또는 키웠던 캐릭터의 종족 id (GDD 12-4 v6.037) */
@@ -220,7 +222,7 @@ export function newEvolution(stageSeed = 0): EvolutionState {
 }
 
 export function cloneEvolution(e: EvolutionState): EvolutionState {
-  return { ...e, formHistory: [...e.formHistory], elementAbsorbs: { ...e.elementAbsorbs }, ev: { ...e.ev }, ...(e.dotKills ? { dotKills: { ...e.dotKills } } : {}), ...(e.evFree ? { evFree: { ...e.evFree } } : {}), ...(e.abilities ? { abilities: cloneLoadout(e.abilities) } : {}), ...(e.carry ? { carry: { ...e.carry } } : {}), ...(e.testElementDamage ? { testElementDamage: { ...e.testElementDamage } } : {}), ...(e.basis ? { basis: cloneBasis(e.basis) } : {}), ...(e.transcendentTraits ? { transcendentTraits: [...e.transcendentTraits] } : {}), ...(e.kit ? { kit: { id: e.kit.id, levels: { ...e.kit.levels } } } : {}), ...(e.pending ? { pending: { ...e.pending } } : {}), ...(e.excluded ? { excluded: [...e.excluded] } : {}) };
+  return { ...e, formHistory: [...e.formHistory], elementAbsorbs: { ...e.elementAbsorbs }, ev: { ...e.ev }, ...(e.dotKills ? { dotKills: { ...e.dotKills } } : {}), ...(e.evFree ? { evFree: { ...e.evFree } } : {}), ...(e.abilities ? { abilities: cloneLoadout(e.abilities) } : {}), ...(e.carry ? { carry: { ...e.carry } } : {}), ...(e.testElementDamage ? { testElementDamage: { ...e.testElementDamage } } : {}), ...(e.testExtraDamage ? { testExtraDamage: { ...e.testExtraDamage } } : {}), ...(e.basis ? { basis: cloneBasis(e.basis) } : {}), ...(e.transcendentTraits ? { transcendentTraits: [...e.transcendentTraits] } : {}), ...(e.kit ? { kit: { id: e.kit.id, levels: { ...e.kit.levels } } } : {}), ...(e.pending ? { pending: { ...e.pending } } : {}), ...(e.excluded ? { excluded: [...e.excluded] } : {}) };
 }
 
 export function cloneLoadout(l: AbilityLoadout): AbilityLoadout {
@@ -707,6 +709,7 @@ export function applyEvolutionToParams(params: Partial<CombatParams>, stat: Evol
   params.physBlock = physBlockOf(fa);
   params.physBlockSpawnSeconds = physSpawnSecondsFor(params.physBlock?.element ?? null);
   params.elementDamage = elementDamageOf(e);
+  params.extraDamage = extraDamageOf(e); // 추가 데미지 (GDD 7-3 v6.399, C.672)
   // 4단계 한 줄 특성 속성 피해 + (C.514): 속성 피해 칸(%)에 더한다
   for (const [el, v] of Object.entries(effects.evoElementDamage ?? {})) params.elementDamage[el] = (params.elementDamage[el] ?? 0) + v * 100;
   // 실패형 줄기 (GDD 49-8 1번): 블록 관련 피해 배율
@@ -845,6 +848,14 @@ export function elementDamageOf(e: EvolutionState): Record<string, number> {
     if (typeof v === 'number' && Number.isFinite(v)) out[id]! += v;
   }
   return out;
+}
+
+/** 추가 데미지 비율 (GDD 7-3 v6.399, C.672): 일반 공격·블록 = balance 기본(0) + 테스트 입력 %. 원천(장신구·각인 등)은 [사용자 지정 대기] */
+export function extraDamageOf(e: Pick<EvolutionState, 'testExtraDamage'>): { basic: number; block: number } {
+  const base = BALANCE.provisional.combat.extraDamage;
+  const t = e.testExtraDamage;
+  const pct = (v: number | undefined) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) / 100 : 0);
+  return { basic: base.basic + pct(t?.basic), block: base.block + pct(t?.block) };
 }
 
 /** 진화체 하나 (외부에서 이름·속성 표시용) */

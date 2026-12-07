@@ -127,7 +127,7 @@ describe('243장 9 문구 통일', () => {
     expect(read('src/ui/shortcutMap.ts')).toContain('처음 화면: 이어하기 / 불러오기 / 새로 시작');
   });
   it("공격 이름 = 일반 공격 (평타·기본 공격 표기 없음)", () => {
-    expect(read('src/ui/lcdScreens.ts')).toContain("statRow('일반 공격 치명'");
+    expect(read('src/ui/lcdScreens.ts')).toContain("key === 'basic' ? '일반 공격' : '블록'"); // C.672: 묶음 머리 '일반 공격'
     for (const f of ['src/data/help/statText.ts', 'src/data/help/glossary.json', 'src/data/evolution/abilities.json', 'src/data/traits/traits.json', 'src/ui/traitDiff.ts']) {
       const t = read(f).split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l)).join('\n');
       expect(t, f).not.toMatch(/'[^']*(평타|기본 공격)[^']*'|"[^"]*(평타|기본 공격)[^"]*"/);
