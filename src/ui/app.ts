@@ -121,7 +121,7 @@ import { cornerKindOf, placeCorner, specialCornerKind } from './bha/corner';
 import { wandererRemainingMs } from '../engine/wanderer';
 import { gearToastWanted } from '../config/notify';
 import { isGearGrade } from '../data/gear';
-import { FEATURE_IDS, featureName, featureUnlocked, UNLOCK_GUIDES, unlockHintText } from '../engine/unlocks';
+import { FEATURE_IDS, featureName, featureUnlocked, UNLOCK_GUIDES, unlockLockText } from '../engine/unlocks';
 import { applyGearToParams } from '../engine/gear';
 import { smithView } from './smithView';
 import { smithOpen } from '../smith';
@@ -1474,10 +1474,10 @@ export function startApp(host: HTMLElement): void {
       // 장비 상점 = 장비가 열린 뒤 (GDD 241-0: 2단계) — 그 전에는 자물쇠 + 여는 때 알림
       // 대장장이 = 해방 클리어 뒤 (C.663, GDD 10-2) — 그 전에는 자물쇠 + 여는 때 한 줄
       lockReasons: {
-        ...(gearUnlocked(s) ? {} : { gearShop: unlockHintText(faction, 'gear') }),
-        ...(smithOpen(s) ? {} : { smith: unlockHintText({ ...faction, market: { props: { smith: marketOf(faction).props.smith } } }, 'smith') }),
+        ...(gearUnlocked(s) ? {} : { gearShop: unlockLockText(faction, 'gear') }),
+        ...(smithOpen(s) ? {} : { smith: unlockLockText(faction, 'smith') }),
       },
-      onLocked: (spot) => showToast({ eyebrow: marketOf(faction).props[spot], title: spot === 'smith' ? unlockHintText({ ...faction, market: { props: { smith: marketOf(faction).props.smith } } }, 'smith') : unlockHintText(faction, 'gear'), meta: '' }, 0, 2000),
+      onLocked: (spot) => showToast({ eyebrow: marketOf(faction).props[spot], title: unlockLockText(faction, spot === 'smith' ? 'smith' : 'gear'), meta: '' /* 잠김 한 줄 통일 (C.675) */ }, 0, 2000),
       onShop: (kind) => open('shop', () => shopView(dev, faction, s, { persist, kind, onWear: () => dress(s.wear) })),
       onWanderer: () => open('wanderer', () => shopView(dev, faction, s, { persist, mode: 'wanderer' })),
       // 대장장이 (C.663, GDD 9-2 v6.390): 전설 제작·소모품 제작
@@ -2510,7 +2510,7 @@ export function startApp(host: HTMLElement): void {
         if (!sv) return onClose();
         // 전투 소모품 칸이 열리기 전 (GDD 241-0: 3단계): 여는 때만 알린다
         if (!battleItemUnlocked(sv)) {
-          showToast({ eyebrow: featureName(faction, 'battleItem'), title: unlockHintText(faction, 'battleItem'), meta: '' }, 0, 2200);
+          showToast({ eyebrow: featureName(faction, 'battleItem'), title: unlockLockText(faction, 'battleItem'), meta: '' }, 0, 2200);
           return onClose();
         }
         healBag({

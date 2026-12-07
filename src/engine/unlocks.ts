@@ -104,6 +104,15 @@ export function unlockWhenText(f: UnlockNames, id: FeatureId): string {
   return rule.rebirths <= 1 ? '첫 환생 후' : `환생 ${rule.rebirths}번 후`;
 }
 
+/** 잠김 화면 한 줄 (GDD 10·14 v6.402, C.675 — 사용자 2026-12-07 "아쥬커스 진화 후 해방 일케 해야지"): 해금 표 조건에서 —
+ *  단계 = '{단계 이름} 진화 후 해방' · 해방 클리어 = '{해방 이름} 클리어 후 해방' · 환생 = '첫 환생 후 해방'/'환생 n번 후 해방'. 기능 이름은 붙이지 않는다(탭·칸 이름이 이미 말한다) */
+export function unlockLockText(f: Pick<UnlockNames, 'tierNames' | 'ascension'>, id: FeatureId): string {
+  const rule = unlockRule(id);
+  if ('tierIndex' in rule) return `${f.tierNames[rule.tierIndex] ?? `${rule.tierIndex + 1}단계`} 진화 후 해방`;
+  if ('ascended' in rule) return `${f.ascension.name} 클리어 후 해방`;
+  return rule.rebirths <= 1 ? '첫 환생 후 해방' : `환생 ${rule.rebirths}번 후 해방`;
+}
+
 /** 잠김 한 줄 (알림·툴팁): "길리안이 되면 장비가 열린다" */
 export function unlockHintText(f: UnlockNames, id: FeatureId): string {
   return fixParticles(`${unlockWhenText(f, id)} ${featureName(f, id)}이(가) 열린다`);

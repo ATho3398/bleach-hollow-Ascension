@@ -248,7 +248,7 @@ describe('91장 얻는 법 (원정 드롭·기본 상점·우라하라)', () => 
     const rows = goldRows(s, H).filter((r) => getGoldItem(r.id)?.kind === 'gear');
     expect(rows.map((r) => [r.name, r.price])).toEqual([['노멀 방어구', GX.shopPrice], ['일반 장신구', GX.shopPrice]]);
     s.shared.tradeCoins = 500;
-    expect(buyShopItem(s, H, 'gear-armor', 9, () => 0)).toMatchObject({ ok: false, reason: '아쥬커스가 되면 장비가 열린다' }); // 241-0 수정: 장비 = 3단계
+    expect(buyShopItem(s, H, 'gear-armor', 9, () => 0)).toMatchObject({ ok: false, reason: '아쥬커스 진화 후 해방' }); // 241-0 수정: 장비 = 3단계
     s.evolution.tierIndex = 2;
     checkUnlocks(s, 1); // C.403: 해금은 진화 때 저장된다 (engine/unlocks)
     expect(buyShopItem(s, H, 'gear-armor', 9, () => 0)).toMatchObject({ ok: true, detail: '노멀 방어구 → 가방 장비 탭' });

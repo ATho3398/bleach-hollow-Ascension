@@ -13,7 +13,7 @@ describe('C.159 A2 보관함 슬롯 오른쪽 창', () => {
     const slots = t.indexOf("if (chestUi.tab === 'slots')");
     expect(hide).toBeGreaterThan(0);
     expect(hide).toBeLessThan(slots);
-    expect(t.match(/page\.right\.hidden = /g)).toHaveLength(1);
+    expect(t.match(/page\.right\.hidden = /g)).toHaveLength(3); // C.675: 잠김 화면(장비·무기 / 타일)도 한 열
   });
 });
 

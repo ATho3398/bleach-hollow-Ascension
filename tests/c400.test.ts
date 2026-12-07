@@ -69,7 +69,7 @@ describe('241-D 5 상점·가방·팔기·세이브', () => {
     const s = newSaveData('hollow', 0);
     s.shared.tradeCoins = 1000;
     const row = () => goldRows(s, H).find((r) => r.id === 'sortie-courage')!;
-    expect(row()).toMatchObject({ name: '용기의 물약', price: SX.items['sortie-courage']!.price, canBuy: false, lock: '첫 환생 후 출정품이 열린다' });
+    expect(row()).toMatchObject({ name: '용기의 물약', price: SX.items['sortie-courage']!.price, canBuy: false, lock: '첫 환생 후 해방' });
     s.rebirth.count = 1;
     checkUnlocks(s, 1); // C.403: 해금은 환생 때 저장된다 (engine/unlocks)
     expect(row().canBuy).toBe(true);
@@ -119,7 +119,7 @@ describe('241-0 수정 전투 소모품 칸 게이트', () => {
     s.evolution.tierIndex = 1;
     checkUnlocks(s, 1); // C.403: 해금은 진화 때 저장된다 (engine/unlocks)
     expect(gateOpen(s, 'battleItem')).toBe(true);
-    expect(gateHint(H, 'battleItem')).toBe('길리안이 되면 전투 소모품이 열린다');
+    expect(gateHint(H, 'battleItem')).toBe('길리안 진화 후 해방'); // C.675: 잠김 한 줄 꼴 '<단계> 진화 후 해방'
     expect(read('src/ui/equipView.ts')).toContain("const battleOpen = gateOpen(save, 'battleItem');");
   });
 });

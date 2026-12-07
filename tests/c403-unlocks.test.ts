@@ -7,7 +7,7 @@ import { GUIDES, guideVars, helpVars } from '../src/data/help';
 import { roomOf, ROOM_PROPS, worldMapOf, WORLD_PLACES } from '../src/engine/faction';
 import { fillAllUnlocked } from '../src/engine/testMode';
 import { guidePending, GUIDE_IDS } from '../src/engine/tutorial';
-import { applyUnlocks, FEATURE_IDS, featureName, featureUnlocked, ruleMet, sanitizeUnlocks, UNLOCK_GUIDES, unlockHintText, unlockRule, type FeatureId } from '../src/engine/unlocks';
+import { applyUnlocks, FEATURE_IDS, featureName, featureUnlocked, ruleMet, sanitizeUnlocks, UNLOCK_GUIDES, unlockHintText, unlockLockText, unlockRule, type FeatureId } from '../src/engine/unlocks';
 import { gateHint, gateOpen } from '../src/unlockGate';
 import { battleItemUnlocked, checkUnlocks, gearUnlocked, migrateSave, newSaveData, performEvolution, petsUnlocked, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, tilesUnlocked, unlockProgressOf } from '../src/game';
 import { useLegacyMigrations } from './helpers/legacyGate';
@@ -190,7 +190,7 @@ describe('241-C 1 해금 안내 카드', () => {
     expect(gateOpen(s, 'accessory')).toBe(false);
     s.shared.unlocks.accessory = 5;
     expect(gateOpen(s, 'accessory')).toBe(true);
-    expect(gateHint(H, 'gear')).toBe(unlockHintText(H, 'gear'));
+    expect(gateHint(H, 'gear')).toBe(unlockLockText(H, 'gear')); // C.675: 잠김 한 줄 꼴 '<단계> 진화 후 해방'
   });
   it('방에 돌아오면 표 순서로 하나씩 이어서 뜬다 · 도움말에서 다시 본다', () => {
     const app = read('src/ui/app.ts');
@@ -203,7 +203,7 @@ describe('241-C 1 해금 안내 카드', () => {
     const app = read('src/ui/app.ts');
     expect(app.split('petDrops: petsUnlocked(save),').length - 1).toBe(2);
     expect(app.split('gearDrops: gearUnlocked(save),').length - 1).toBe(2);
-    expect(app).toContain("...(gearUnlocked(s) ? {} : { gearShop: unlockHintText(faction, 'gear') }),"); // C.663 대장장이 자물쇠와 같이
+    expect(app).toContain("...(gearUnlocked(s) ? {} : { gearShop: unlockLockText(faction, 'gear') }),"); // C.675 잠김 한 줄 꼴 // C.663 대장장이 자물쇠와 같이
   });
 });
 

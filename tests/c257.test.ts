@@ -53,7 +53,7 @@ describe('C.257 174장 3 잠금 그대로', () => {
     for (const f of FACTIONS) {
       const t = rankLockedText(f);
       expect(t).toContain(f.tierNames[BALANCE.rank.unlockTierIndex]!);
-      expect(t).toContain(f.rankBattleName);
+      expect(t.endsWith(' 진화 후 해방')).toBe(true); // C.675: 잠김 한 줄 꼴 통일 (옛 '…이(가) 되면 {월드맵 이름}이(가) 열린다')
       expect(t.endsWith('.')).toBe(false); // 한 줄(토스트·툴팁) — 마침표 없음
       expect(t).not.toContain('(가)');
     }

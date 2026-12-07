@@ -1,5 +1,6 @@
 // 등급전 화면 (GDD 21장, C.49): 왼쪽 = 번호 사다리(No.1 → No.10 → 무번호), 오른쪽 = 지금 도전할 상대와 [도전] / 막힌 이유. 결과 화면은 rankResultView.
 // 번호의 표시 이름은 종족 설정 rankNames·unrankedName 에서 읽는다 (엔진은 번호만, 종족 id 분기 없음). 번호 보유자는 자리 표시 데이터(provisional).
+import { featureLockScreen } from './bha/lockScreen';
 import { BALANCE } from '../config/balance';
 import { elementName } from '../data/elements';
 import { RANK_COUNT, getHolder, type RankHolderDef } from '../data/ranks';
@@ -48,7 +49,7 @@ export function rankStakeText(faction: Pick<FactionConfig, 'unrankedName'>, targ
 
 /** 진급 시험 잠김 한 줄 (GDD 174장 3): 방 물건 툴팁·토스트·화면 안내가 같이 쓴다. 해금 단계 = BALANCE.rank.unlockTierIndex, 이름 = 종족 설정 */
 export function rankLockedText(faction: Pick<FactionConfig, 'tierNames' | 'rankBattleName'>): string {
-  return fixParticles(`${faction.tierNames[BALANCE.rank.unlockTierIndex]}이(가) 되면 ${faction.rankBattleName}이(가) 열린다`);
+  return `${faction.tierNames[BALANCE.rank.unlockTierIndex]} 진화 후 해방`; // 잠김 한 줄 통일 (C.675 — 옛 '…이(가) 되면 …이(가) 열린다')
 }
 
 /** 패배 문구 (C.68): 원래 무번호였으면 "한 칸 내려갔다" 대신 그대로라고 쓴다 */
@@ -100,7 +101,7 @@ export function rankView(root: HTMLElement, faction: FactionConfig, save: SaveDa
       button({ label: `${rankLabel(faction, c.targetRank)}에 도전`, icon: 'i-attack', variant: 'primary', size: 'lg', onClick: () => h.onChallenge(holder) }),
     );
   } else if (c.reason === 'locked') {
-    right.push(notice('info', `${rankLockedText(faction)}.`, { icon: 'i-lock', title: '아직 잠김' }));
+    right.push(featureLockScreen(faction, 'rankBattle')); // 잠김 화면 공용 (C.675)
   } else if (c.reason === 'top') {
     right.push(notice('good', `${rankLabel(faction, 1)} — 더 오를 곳이 없다.`, { icon: 'i-flag-win', title: '정상' }));
   } else {

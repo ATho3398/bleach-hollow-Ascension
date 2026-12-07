@@ -46,6 +46,7 @@ import { charArt } from '../data/art/manifest';
 import { traitsTab, type TraitsTabState } from './buildPanel';
 import { abilityParagraph, evoUniqueParagraph, evolutionAbilityLines, evolutionColumns, transcendentTraitBlock, type EvoInvestNow } from './evolutionPanel';
 import { button, h, icon, notice, panel, provisionalTag, seg } from './bha/dom';
+import { featureLockScreen } from './bha/lockScreen';
 import { FOOD_IDS, type FactionConfig } from '../engine/faction';
 import { lcdHead, lcdPage, selectLast } from './bha/lcdpage';
 import type { Device } from './bha/device';
@@ -531,29 +532,21 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
     page.app.classList.toggle('bha-equip-page', chestUi.tab === 'gear');
     page.app.classList.toggle('bha-weapon-page', chestUi.tab === 'weapon');
     page.app.querySelector(':scope > .bha-eqfoot')?.remove();
-    if ((chestUi.tab === 'gear' || chestUi.tab === 'weapon') && !gateOpen(save, 'gear')) {
-      // 장비는 3단계에 열린다 (GDD 10-2): 잠김 안내 한 줄
-      const lock = panel({ title: equipTitle(faction), aside: h('span', 'bha-chip', '잠김') });
-      lock.dataset.gearLocked = '';
-      lock.querySelector('.bha-panel__title')?.prepend(icon('i-lock'));
-      lock.append(h('p', 'bha-dim', gateHint(faction, 'gear')));
-      page.left.replaceChildren(lock);
-      // 전투 소모품 칸은 2단계에 먼저 열린다 (GDD 10-2 v6.158, C.518): 장비가 잠긴 동안에도 장비 탭에 그 칸만 — 누르면 넣은 것 상세 / 고르기 창
-      if (gateOpen(save, 'battleItem')) {
-        const slot = panel({ title: battleSlotName(faction) });
+    // 잠긴 탭 = 내용 영역 전체 잠김 화면 하나 (C.675, GDD 14 v6.402 — 사용자 "화면 전체를 잠금표시 해놓고, 아쥬커스 진화 후 해방 일케 해야지").
+    //  탭마다 자기 해금 id (옛 버그: 무기 탭이 장비가 잠긴 동안 장비 카드·'…가 되면 장비가 열린다'를 띄웠다 — 무기는 4단계, 장비는 3단계)
+    const lockId = chestUi.tab === 'weapon' && !gateOpen(save, 'weapon') ? 'weapon' as const : chestUi.tab === 'gear' && !gateOpen(save, 'gear') ? 'gear' as const : null;
+    if (lockId) {
+      body.style.gridTemplateColumns = 'minmax(0, 1fr)';
+      page.right.hidden = true;
+      page.app.classList.remove('bha-equip-page', 'bha-weapon-page');
+      const lock = featureLockScreen(faction, lockId);
+      // 전투 소모품 칸은 2단계에 먼저 열린다 (GDD 10-2 v6.158, C.518): 장비가 잠긴 동안에도 장비 탭에 그 칸만 — 잠김 화면 아래 한 칸
+      if (lockId === 'gear' && gateOpen(save, 'battleItem')) {
+        const slot = h('div', 'bha-lockscreen__extra');
         slot.dataset.battleSlotOnly = '';
-        slot.append(battleSlotButton(faction, save, () => () => { persist(); fill(); })); // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
-        page.left.append(slot);
+        slot.append(battleSlotButton(faction, save, () => () => { persist(); fill(); }));
+        lock.append(slot);
       }
-      page.right.replaceChildren(h('div'));
-      return;
-    }
-    if (chestUi.tab === 'weapon' && !gateOpen(save, 'weapon')) {
-      // 무기는 4단계부터 (GDD 9-1 v6.298, C.595): 자물쇠 + 열리는 때 한 줄 (제련석·각인석은 그 전에도 모인다 — 가방 기타)
-      const lock = panel({ title: '무기', aside: h('span', 'bha-chip', '잠김') });
-      lock.dataset.weaponLocked = '';
-      lock.querySelector('.bha-panel__title')?.prepend(icon('i-lock'));
-      lock.append(h('p', 'bha-dim', gateHint(faction, 'weapon')));
       page.left.replaceChildren(lock);
       page.right.replaceChildren(h('div'));
       return;
@@ -610,11 +603,9 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
     }
     // 첫 진화 전에는 타일이 잠겨 있다 (GDD 64장 1번): 덱 대신 잠금 안내
     if (!save.tiles.unlocked) {
-      const lock = panel({ title: '타일', aside: h('span', 'bha-chip', TILES_LOCKED_TEXT) });
-      lock.dataset.tilesLocked = '';
-      lock.querySelector('.bha-panel__title')?.prepend(icon('i-lock'));
-      lock.append(h('p', 'bha-dim', `${unlockHintText(faction, 'tiles')}`)); // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
-      page.left.replaceChildren(lock);
+      body.style.gridTemplateColumns = 'minmax(0, 1fr)';
+      page.right.hidden = true;
+      page.left.replaceChildren(featureLockScreen(faction, 'tiles')); // 잠김 화면 공용 (C.675)
       page.right.replaceChildren(h('div'));
       return;
     }
@@ -746,7 +737,7 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
   // 잠긴 칸 (GDD 243장 2): 전투 소모품 = 2단계(C.518) · 출정품 = 첫 환생 — 빈 칸이면 '상점에서 사면…' 대신 잠김 한 줄(자물쇠)만
   const gate = mode !== 'items' ? null : itemsUi.group === 'battle' ? 'battleItem' as const : itemsUi.group === 'sortie' ? 'sortie' as const : null;
   const lockedEmpty = gate !== null && !gateOpen(save, gate) && cards.length === 0;
-  const empty = lockedEmpty ? gateHint(faction, gate!) : mode === 'skin' ? SKIN_SUB_EMPTY : mode === 'pet' ? '아직 펫이 없다. 첫 환생 선물·모험 바퀴 끝 보상·우라하라에게서 얻는다.' : '비어 있다. 상점에서 사면 여기에 들어온다.';
+  const empty = lockedEmpty ? '' : mode === 'skin' ? SKIN_SUB_EMPTY : mode === 'pet' ? '아직 펫이 없다. 첫 환생 선물·모험 바퀴 끝 보상·우라하라에게서 얻는다.' : '비어 있다. 상점에서 사면 여기에 들어온다.';
   const box = h('div', 'bha-stack bha-itembox');
   if (mode === 'items') box.append(tabs);
   if (mode === 'items' && itemsUi.group === 'sortie' && !lockedEmpty) box.append(sortieSlotsRow(faction, save, changed)); // 출정품 칸 2개 (GDD 241-D 5)
@@ -769,7 +760,8 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
       return [box, h('div')];
     }
   }
-  box.append(itemGrid(cards, empty, lockedEmpty ? 'i-lock' : undefined));
+  // 잠긴 분류(전투 소모품·출정품)는 카드 격자 자리 전체를 잠김 화면 공용으로 (C.675)
+  box.append(lockedEmpty ? featureLockScreen(faction, gate!) : itemGrid(cards, empty));
   return [box, h('div')];
 }
 

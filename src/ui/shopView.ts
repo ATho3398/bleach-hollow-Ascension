@@ -2,6 +2,7 @@
 // (모자라면 잠김 + "골드 n 부족"). 영옥 품목과 배치 칸만 확인 창 1번, 나머지는 바로 산다. C.140 (GDD 86장 4번): 산 꾸밈·스킨은 보관함에서 착용(여기선 "보유").
 // 우라하라(GDD 85장 5번)은 장터의 따로 된 창(mode 'wanderer', C.201 GDD 127장 2) — 같은 카드 모양, 티어는 숨김(품목 등급만).
 // 판정·구매·착용은 src/shop.ts, 화면은 그 결과만 그린다 (종족 분기 없음 — 이름은 종족 설정·데이터).
+import { featureLockScreen } from './bha/lockScreen';
 import { fixParticles } from '../engine/josa';
 import { withBaseItemNames } from '../data/factions';
 import { detachEffectText, getDetachTrait } from '../engine/traitShop';
@@ -378,7 +379,10 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     const shown = shopUi.tab === 'skin' ? skinRows.filter((r) => skinSubOf(r.category) === shopUi.skinSub) : rows;
     const empty = shopUi.tab === 'equipment' || shopUi.tab === 'accessory' ? '지금 파는 장비가 없다.' : shopUi.tab === 'wanderer' ? (save.shared.wanderer.visit ? '오늘은 더 살 것이 없다.' : '우라하라가 떠났다.') : shopUi.tab === 'skin' ? SKIN_SUB_EMPTY : shopUi.tab === 'gacha' ? '지금 뽑을 수 있는 것이 없다.' : '지금 파는 물건이 없다.';
     const sellParts = shopUi.tab === 'sell' ? sellBody() : null;
-    const grid = sellParts ? sellParts[2]! : itemGrid(devices ?? shown.map(cardOf), empty);
+    // 탭 전체가 한 해금 기능에 잠겼으면(예 장신구 탭 = 해방 클리어 전) 카드 대신 잠김 화면 공용 (C.675, GDD 14 v6.402)
+    const gates = !sellParts && !devices && shopUi.tab !== 'wanderer' && shown.length > 0 ? [...new Set(shown.map((r) => { const g = getGoldItem(r.id); return g ? goldGate(g) : null; }))] : [];
+    const tabLock = gates.length === 1 && gates[0] && !gateOpen(save, gates[0]) && shown.every((r) => !r.owned) ? gates[0] : null;
+    const grid = sellParts ? sellParts[2]! : tabLock ? featureLockScreen(faction, tabLock) : itemGrid(devices ?? shown.map(cardOf), empty);
     // 우라하라 안내 줄('특별한 물건은 우라하라만 판다. 마주친 뒤 15분이 지나면 떠난다.')은 삭제 (C.671) — 첫 방문 할인·임시 표시만 남으면 그 줄
     const wandererNote = (): HTMLElement[] => {
         const p = h('p', 'bha-shop__note');

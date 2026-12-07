@@ -8,7 +8,7 @@ import { FACTIONS, getFaction } from '../src/data/factions';
 import { GUIDES, guideVars } from '../src/data/help';
 import { advance, createExpedition, riskBonus, startBattle } from '../src/engine/expedition';
 import { guidePending } from '../src/engine/tutorial';
-import { FEATURE_IDS, featureUnlocked, UNLOCK_GUIDES, unlockHintText, unlockRule, unlockTierName } from '../src/engine/unlocks';
+import { FEATURE_IDS, featureUnlocked, UNLOCK_GUIDES, unlockHintText, unlockLockText, unlockRule, unlockTierName } from '../src/engine/unlocks';
 import { gateOpen } from '../src/unlockGate';
 import { goldGate, goldRows } from '../src/shop';
 import { getGoldItem } from '../src/data/shop';
@@ -38,7 +38,7 @@ describe('C.518 ① 전투 소모품 칸 = 2단계 해금', () => {
       s.shared.tradeCoins = 99999;
       const haste = () => goldRows(s, f).find((r) => r.id === 'battle-haste')!;
       expect(goldGate(getGoldItem('battle-haste')!)).toBe('battleItem');
-      expect(haste()).toMatchObject({ canBuy: false, lock: unlockHintText(f, 'battleItem') });
+      expect(haste()).toMatchObject({ canBuy: false, lock: unlockLockText(f, 'battleItem') }); // C.675
       evolve(s);
       expect(s.evolution.tierIndex).toBe(1);
       expect(battleItemUnlocked(s)).toBe(true);
@@ -82,7 +82,7 @@ describe('C.518 ① 전투 소모품 칸 = 2단계 해금', () => {
 
   it('장비가 잠긴 2단계: 가방 장비 탭에 전투 소모품 칸만 보인다(장비 잠김 안내 아래) — 같은 칸 버튼 함수', () => {
     const lcd = read('src/ui/lcdScreens.ts');
-    expect(lcd).toMatch(/if \(gateOpen\(save, 'battleItem'\)\) \{\n\s+const slot = panel\(\{ title: battleSlotName\(faction\) \}\);/);
+    expect(lcd).toContain("if (lockId === 'gear' && gateOpen(save, 'battleItem')) {"); // C.675: 잠김 화면 아래 한 칸
     expect(lcd).toContain('slot.append(battleSlotButton(faction, save,');
     const eq = read('src/ui/equipView.ts');
     expect(eq).toContain('export function battleSlotButton(');

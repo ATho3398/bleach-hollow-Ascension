@@ -98,7 +98,7 @@ describe('64장 2번: 상점 타일 뽑기', () => {
   it('첫 진화 전에는 잠김("첫 진화 후 열림"), 열리면 가격 = balance', () => {
     const s = rich();
     const row = goldRows(s, H).find((r) => r.id === 'tile-draw')!;
-    expect(row).toMatchObject({ canBuy: false, lock: '길리안이 되면 지형 타일이 열린다', price: TD.price }); // GDD 243장 2: 해금 판정(featureUnlocked) 잠김 한 줄
+    expect(row).toMatchObject({ canBuy: false, lock: '길리안 진화 후 해방', price: TD.price }); // GDD 243장 2: 해금 판정(featureUnlocked) 잠김 한 줄
     expect(buyShopItem(s, H, 'tile-draw').ok).toBe(false);
     expect(TILES_LOCKED_TEXT).toBeTruthy();
     grantStarterTiles(s);

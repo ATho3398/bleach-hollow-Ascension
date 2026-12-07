@@ -109,10 +109,10 @@ describe('241-D 3·6·8 화면', () => {
     expect(gateOpen(s, 'pet')).toBe(true);
     expect(gateOpen(s, 'sortie')).toBe(true);
     const H = getFaction('hollow');
-    expect(gateHint(H, 'gear')).toBe('아쥬커스가 되면 장비가 열린다');
-    expect(gateHint(H, 'accessory')).toBe('아란칼화 클리어 후 장신구 칸이 열린다');
-    expect(gateHint(H, 'pet')).toBe('첫 환생 후 펫이 열린다');
-    expect(gateHint(H, 'sortie')).toBe('첫 환생 후 출정품이 열린다');
+    expect(gateHint(H, 'gear')).toBe('아쥬커스 진화 후 해방'); // C.675: 잠김 한 줄 꼴 '<단계> 진화 후 해방'
+    expect(gateHint(H, 'accessory')).toBe('아란칼화 클리어 후 해방');
+    expect(gateHint(H, 'pet')).toBe('첫 환생 후 해방');
+    expect(gateHint(H, 'sortie')).toBe('첫 환생 후 해방');
   });
   it('가방 머리 재화(골드·영옥) · \'장착한 장비\' 문구', () => {
     const lcd = read('src/ui/lcdScreens.ts');

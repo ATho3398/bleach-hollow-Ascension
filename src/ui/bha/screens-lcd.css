@@ -863,3 +863,7 @@ button.bha-slot { cursor: pointer; }
 .bha-petmodal .bha-pettraits .bha-wpengraves__text { text-align: left; font-size: var(--bha-fs-xs); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .bha-petmodal .bha-pettraits .bha-wpengraves__text b { color: var(--bha-text-1); }
 .bha-petmodal .bha-pettraits .bha-wpengrave { flex: none; width: 44px; height: 40px; }
+/* 잠김 화면 공용 (GDD 14 v6.402, C.675): 내용 영역 전체 — 가운데 큰 자물쇠 + 한 줄. 모든 잠긴 탭·화면이 같은 크기·모양 */
+.bha-lockscreen { grid-column: 1 / -1; flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--bha-sp-5); width: 100%; height: 100%; min-height: 160px; box-sizing: border-box; padding: var(--bha-sp-6); border-radius: var(--bha-r-sm); background: var(--bha-bg-1); box-shadow: 0 0 0 1px var(--bha-line-1); color: var(--bha-text-2); text-align: center; }
+.bha-lockscreen__icon.bha-icon { width: 48px; height: 48px; color: var(--bha-text-3); }
+.bha-lockscreen__text { margin: 0; font-size: var(--bha-fs-lg); font-weight: var(--bha-fw-bold); color: var(--bha-text-1); }
