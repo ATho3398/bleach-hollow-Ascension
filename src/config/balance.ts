@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 229; // C.672 (GDD 7-3 v6.399 추가 데미지, 사용자 2026-12-07 "던파 보면 데미지 증가랑, 추가 데미지가 달라"): combat.extraDamage { basic 0 · block 0 } 신설 — 기본 0 이라 전투 수치 그대로(원천 없음, 테스트 입력만)
+export const BALANCE_VERSION = 230; // C.678 (GDD 6-8 v6.405 연속 난이도 R·A, 레벨 디자인 v3 코딩 A — provisional): adventure.stages 56줄(id·R·A·kind)·diff 쉬움 0.85/0.7·노멀 1/1·어려움 1.2/1.5·chapterBossScale 0.8·eliteStageExtra 2 신설 — 아직 아무 데서도 안 씀(★1~★5 는 stageEnemyScale 별칭, 전투 수치 그대로)
+// 이전: BALANCE_VERSION = 229; // C.672 (GDD 7-3 v6.399 추가 데미지, 사용자 2026-12-07 "던파 보면 데미지 증가랑, 추가 데미지가 달라"): combat.extraDamage { basic 0 · block 0 } 신설 — 기본 0 이라 전투 수치 그대로(원천 없음, 테스트 입력만)
 // 이전: BALANCE_VERSION = 228; // C.668 (GDD 7-5·9-2 v6.395, 사용자 2026-12-07 "혈독허랑 요일던전은 추천대로해"): 수치 표 그대로 — 속성 피해 칸 5종 → 8종(혈·독·허무, 기본 0 이라 장비 없는 전투는 그대로), 장신구 속성 피해 옵션 8종·올속성 8종, 각인석 '속성' 혈·독·허무 몸 = 자기 칸
 // 이전: BALANCE_VERSION = 227; // C.664 (GDD 5절 v6.391 소모품 상점 '약' 탭 삭제, 사용자 2026-12-05 "회복물건 탭 자체를 뺴"): wanderer.items 에 w-med-cure 210·w-med-iv 105·w-med-energy 105·w-calm 80·w-wake 60·w-heal-patch 20·w-battle-potion 50·w-heal-salve 110 신설(옛 상점 값 그대로, 한 칸 1개). 전투 수치 그대로
 // 이전: BALANCE_VERSION = 226; // C.663 (GDD 9-2·5-3·10-2 v6.390 대장장이, 사용자 2026-12-05 "대장장이는 해방하면 열리게 해." — provisional): smith 신설(craft 재료 5·골드 1000 · reroll 재료 2·골드 300 · enhanceMats 1·1·2·2·3·3·4·4·5·5 · items 초기화권 2종 · matDrop 강적 10%·보스 30% 재료 1~2개), gear.maxPlus 5 → 10, unlocks.smith 해방 클리어, specialDungeon gearMat.materials 2·3·5·7 → 4·6·9·12
@@ -567,6 +568,28 @@ export const BALANCE = {
        *  → ① 체력 일반 ×1.5·강적 ×1.6, 공격 ×0.15 → 처치 비 1.14~1.45 → ② 체력 ×1.15·×1.2 → 0.99~1.24(보스 승률 100%) → ③ 체력 ×1.05·×1.1, 공격 ×0.2 = 0.92~1.15·승률 92~100% (확정)
        *  guard: 가드(balance:check 'peak', 4단계라 후반 보류 경고) — 처치 초 비 timeRatio 안 · 승률 하한 winMin(GDD 7-16 목표 하한) */
       peak: { normal: { hp: 1.05, attack: 0.2 }, elite: { hp: 1.1, attack: 0.2 }, guard: { timeRatio: [0.75, 1.25] as [number, number], winMin: { n: 0.9, e: 0.6, b: 0.5 } as Record<string, number> } },
+    },
+    /** 일반 모험 챕터·스테이지 (GDD 6-8 v6.405, C.678 — 레벨 디자인 v3 ③장, 사용자 2026-12-07 "8x8정도로 나눠줘", provisional — 사다리 가드(코딩 F)가 다시 잰다).
+     *  스테이지 = 적 기준 능력치 R(★1 50 · ★2 62.5 · ★3 78.3 · ★4 97.5 · ★5 554.6 과 같은 축) · 공격 지수 A(8챕터 주 축) · 종류(normal 일반 · elite 강적 스테이지 · boss 챕터 보스).
+     *  체력·공격 배율 = stageEnemyScale(R × 난이도, A × 난이도(8챕터처럼 A > 1 일 때도 같은 배율), 적 분류). 챕터 4·7·10·7·6·5·5·12 = 56 */
+    adventure: {
+      stages: [
+        { id: '1-1', R: 42, A: 1, kind: 'normal' }, { id: '1-2', R: 46, A: 1, kind: 'normal' }, { id: '1-3', R: 50, A: 1, kind: 'normal' }, { id: '1-4', R: 55, A: 1, kind: 'boss' },
+        { id: '2-1', R: 58, A: 1, kind: 'normal' }, { id: '2-2', R: 62, A: 1, kind: 'normal' }, { id: '2-3', R: 67, A: 1, kind: 'normal' }, { id: '2-4', R: 72, A: 1, kind: 'elite' }, { id: '2-5', R: 78, A: 1, kind: 'normal' }, { id: '2-6', R: 84, A: 1, kind: 'normal' }, { id: '2-7', R: 90, A: 1, kind: 'boss' },
+        { id: '3-1', R: 95, A: 1, kind: 'normal' }, { id: '3-2', R: 101, A: 1, kind: 'normal' }, { id: '3-3', R: 108, A: 1, kind: 'normal' }, { id: '3-4', R: 115, A: 1, kind: 'normal' }, { id: '3-5', R: 123, A: 1, kind: 'elite' }, { id: '3-6', R: 131, A: 1, kind: 'normal' }, { id: '3-7', R: 140, A: 1, kind: 'normal' }, { id: '3-8', R: 149, A: 1, kind: 'normal' }, { id: '3-9', R: 159, A: 1, kind: 'normal' }, { id: '3-10', R: 170, A: 1, kind: 'boss' },
+        { id: '4-1', R: 178, A: 1, kind: 'normal' }, { id: '4-2', R: 188, A: 1, kind: 'normal' }, { id: '4-3', R: 199, A: 1, kind: 'normal' }, { id: '4-4', R: 211, A: 1, kind: 'elite' }, { id: '4-5', R: 223, A: 1, kind: 'normal' }, { id: '4-6', R: 236, A: 1, kind: 'normal' }, { id: '4-7', R: 250, A: 1, kind: 'boss' },
+        { id: '5-1', R: 262, A: 1, kind: 'normal' }, { id: '5-2', R: 275, A: 1, kind: 'normal' }, { id: '5-3', R: 289, A: 1, kind: 'normal' }, { id: '5-4', R: 304, A: 1, kind: 'normal' }, { id: '5-5', R: 319, A: 1, kind: 'normal' }, { id: '5-6', R: 335, A: 1, kind: 'boss' },
+        { id: '6-1', R: 350, A: 1, kind: 'normal' }, { id: '6-2', R: 364, A: 1, kind: 'normal' }, { id: '6-3', R: 379, A: 1, kind: 'normal' }, { id: '6-4', R: 394, A: 1, kind: 'normal' }, { id: '6-5', R: 410, A: 1, kind: 'boss' },
+        { id: '7-1', R: 425, A: 1, kind: 'normal' }, { id: '7-2', R: 438, A: 1.1, kind: 'normal' }, { id: '7-3', R: 452, A: 1.1, kind: 'normal' }, { id: '7-4', R: 466, A: 1.2, kind: 'normal' }, { id: '7-5', R: 480, A: 1.3, kind: 'boss' },
+        { id: '8-1', R: 490, A: 1.4, kind: 'normal' }, { id: '8-2', R: 499, A: 1.5, kind: 'normal' }, { id: '8-3', R: 508, A: 1.6, kind: 'normal' }, { id: '8-4', R: 518, A: 1.7, kind: 'normal' }, { id: '8-5', R: 527, A: 1.8, kind: 'normal' }, { id: '8-6', R: 537, A: 2.0, kind: 'elite' }, { id: '8-7', R: 547, A: 2.1, kind: 'normal' }, { id: '8-8', R: 557, A: 2.3, kind: 'normal' }, { id: '8-9', R: 568, A: 2.4, kind: 'normal' }, { id: '8-10', R: 578, A: 2.6, kind: 'normal' }, { id: '8-11', R: 589, A: 2.8, kind: 'normal' }, { id: '8-12', R: 600, A: 3.0, kind: 'boss' },
+      ] as { id: string; R: number; A: number; kind: 'normal' | 'elite' | 'boss' }[],
+      /** 쉬움·노멀·어려움 (③장): 적 R·A 에 곱하는 배율(쉬움 ≈ 3스테이지 아래, 어려움 ≈ 3스테이지 위) · 보상(먹이·노력치·골드) 배율 */
+      diff: { easy: { enemy: 0.85, reward: 0.7 }, normal: { enemy: 1, reward: 1 }, hard: { enemy: 1.2, reward: 1.5 } } as Record<'easy' | 'normal' | 'hard', { enemy: number; reward: number }>,
+      /** 챕터 보스 스테이지 목적지 = 장 보스 × chapterBossScale (일반 스테이지 미로 보스 = 장 보스 × 0.6 그대로) · 강적 스테이지 = 지도에 강적 칸 +eliteStageExtra */
+      chapterBossScale: 0.8,
+      eliteStageExtra: 2,
+      /** 스테이지 영옥 (⑥장 — 사용자 2026-12-07 "스테이지 클리어하면 1영옥씩 주고", 어려움 첫 클리어 +1 = 추천안): 노멀 첫 클리어 · 어려움 첫 클리어, 한 번만 */
+      jade: { normalFirst: 1, hardFirst: 1 },
     },
     /** 도전의 탑 (GDD 36장, C.85): 한 층 = 전투 한 판. 층 n 의 ★ = ⌈n ÷ bandSize⌉, 같은 구간 안에서 층마다 적 체력·공격 +perFloorInBand(구간 첫 층 +0%),
      *  마지막 층은 finalFloorBonus 를 더 곱한다. 보통 층 = 일반 적, eliteEvery 배수 = 강적, bossEvery 배수 = 보스(bossFloors, 없는 보스 id 는 fallbackBoss).

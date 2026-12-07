@@ -64,14 +64,48 @@ export function difficultyFactor(star: number): number {
   return difficultyRefStat(star) / worldRefStat();
 }
 
-/** ★n 적 체력·공격 배율 (바퀴 강화·사냥터와 곱한다). cls 가 'elite' 면 ★별 입문 보정(eliteEase, C.76)도 곱한다 */
+/** ★ 가 아닌 연속 난이도 (GDD 6-8 v6.405, C.678 — 레벨 디자인 v3 코딩 A): 적 기준 능력치 R · 공격 지수 A → 적 체력·공격 배율.
+ *  R ≤ ★4 기준(97.5) = 옛 ★ 식(k = R ÷ 세계 기준, 강적 입문 보정 eliteEase 는 ★ 사이 로그 보간), 그 위 = ★4 → ★5 '다 키운 몸'(peak 보정 포함) 로그 보간·연장, 공격 × A.
+ *  ★1~★5 는 이 함수를 그 ★ 기준 능력치·A 1 로 부르는 별칭(difficultyEnemyScale) — 값이 옛 ★ 식과 같다 */
+export function stageEnemyScale(R: number, A = 1, cls?: 'normal' | 'elite' | 'boss' | string): { hp: number; attack: number } {
+  const W = worldRefStat();
+  const R4 = refStatOf(MAX_DIFFICULTY - 1);
+  const elite = cls === 'elite';
+  const starScale = (k: number) => ({ hp: 1 + (k - 1) * DX.hpGrowth, attack: 1 + (k - 1) * DX.attackGrowth });
+  const r = Number.isFinite(R) && R > 0 ? R : W;
+  const a = Number.isFinite(A) && A > 0 ? A : 1;
+  let out: { hp: number; attack: number };
+  if (r <= R4) {
+    const s = starScale(r / W);
+    let eh = 1, ea = 1;
+    if (elite) {
+      // ★ 점(★1~★4)마다 eliteEase(없으면 1), 사이는 로그 보간 — ★ 점 위에서는 보간 u = 0 이라 정확히 그 ★ 값
+      const pts = Array.from({ length: MAX_DIFFICULTY }, (_, i) => refStatOf(i));
+      const ease = pts.map((_, i) => DX.eliteEase[i + 1] ?? { hp: 1, attack: 1 });
+      let i = 0;
+      while (i < pts.length - 2 && r >= pts[i + 1]!) i++;
+      const lo = pts[i]!, hi = pts[i + 1]!;
+      const u = r <= lo ? 0 : Math.log(r / lo) / Math.log(hi / lo);
+      eh = ease[i]!.hp * Math.pow(ease[i + 1]!.hp / ease[i]!.hp, u);
+      ea = ease[i]!.attack * Math.pow(ease[i + 1]!.attack / ease[i]!.attack, u);
+      if (r >= R4) { eh = ease[pts.length - 1]!.hp; ea = ease[pts.length - 1]!.attack; }
+    }
+    out = { hp: s.hp * eh, attack: s.attack * ea };
+  } else {
+    const RP = peakRefStat();
+    const s4 = starScale(R4 / W);
+    const sp = starScale(RP / W);
+    const pk = elite ? DX.peak.elite : DX.peak.normal;
+    const top = { hp: sp.hp * pk.hp, attack: sp.attack * pk.attack };
+    const u = r === RP ? 1 : Math.log(r / R4) / Math.log(RP / R4); // 0 = ★4, 1 = ★5 다 키운 몸, > 1 연장
+    out = u === 1 ? top : { hp: s4.hp * Math.pow(top.hp / s4.hp, u), attack: s4.attack * Math.pow(top.attack / s4.attack, u) };
+  }
+  return { hp: out.hp, attack: out.attack * a };
+}
+
+/** ★n 적 체력·공격 배율 (바퀴 강화·사냥터와 곱한다). cls 가 'elite' 면 ★별 입문 보정(eliteEase, C.76)도 곱한다 — 연속 난이도 stageEnemyScale 의 별칭(R = ★ 기준 능력치, A 1) */
 export function difficultyEnemyScale(star: number, cls?: 'normal' | 'elite' | string): { hp: number; attack: number } {
-  const s = clampExpeditionDifficulty(star);
-  const k = difficultyFactor(s);
-  const ease = cls === 'elite' ? DX.eliteEase[s] : undefined;
-  // '다 키운 몸' ★ 보정 (GDD 6-8 v6.367, provisional): 측정 '둘 다' 몸 처치 시간·승률을 권장 ★ 평소 값에 맞추는 배율
-  const peak = s === PEAK_DIFFICULTY ? (cls === 'elite' ? DX.peak.elite : DX.peak.normal) : undefined;
-  return { hp: (1 + (k - 1) * DX.hpGrowth) * (ease?.hp ?? 1) * (peak?.hp ?? 1), attack: (1 + (k - 1) * DX.attackGrowth) * (ease?.attack ?? 1) * (peak?.attack ?? 1) };
+  return stageEnemyScale(difficultyRefStat(star), 1, cls);
 }
 
 /** 적 정의에 ★ 배율을 입힌다 (등급전·연습·튜토리얼처럼 원정 밖에서 바로 싸울 때). 강적 입문 보정은 적 등급으로 */
@@ -111,4 +145,42 @@ export function scaleEv(ev: Partial<Record<StatId, number>>, star: number, strea
   const out: Partial<Record<StatId, number>> = {};
   for (const [k, v] of Object.entries(ev)) if (typeof v === 'number' && v > 0) out[k as StatId] = Math.round(v * m);
   return out;
+}
+
+// ── 일반 모험 스테이지 (GDD 6-8 v6.405, C.678): 스테이지 표·쉬움/노멀/어려움은 balance(provisional.adventure) ──
+export type StageDiff = 'easy' | 'normal' | 'hard';
+export type StageKind = 'normal' | 'elite' | 'boss';
+export interface StageBalance { id: string; R: number; A: number; kind: StageKind }
+
+const ADV = BALANCE.provisional.adventure;
+
+/** 스테이지 수치 한 줄 (없는 id 면 null) */
+export function stageBalance(id: string): StageBalance | null {
+  return ADV.stages.find((s) => s.id === id) ?? null;
+}
+
+/** 그 스테이지·난이도의 적 기준 능력치 R·공격 지수 A (난이도 배율을 R 과, A > 1 이면 A 에도 곱한다 — ③장 '8챕터는 A 도 같은 배율') */
+export function stageRA(id: string, diff: StageDiff = 'normal'): { R: number; A: number } {
+  const s = stageBalance(id);
+  const m = ADV.diff[diff]?.enemy ?? 1;
+  if (!s) return { R: worldRefStat() * m, A: 1 };
+  return { R: s.R * m, A: s.A > 1 ? s.A * m : s.A };
+}
+
+/** 스테이지·난이도의 적 체력·공격 배율 */
+export function stageScaleFor(id: string, diff: StageDiff, cls?: 'normal' | 'elite' | 'boss' | string): { hp: number; attack: number } {
+  const { R, A } = stageRA(id, diff);
+  return stageEnemyScale(R, A, cls);
+}
+
+/** 전투 파라미터에 스테이지 적 기준 능력치(refStat = R)를 싣는다 */
+export function applyStageToParams(params: Partial<CombatParams>, id: string, diff: StageDiff = 'normal'): void {
+  params.refStat = stageRA(id, diff).R;
+}
+
+/** R 에 맞는 ★ 별칭 (C.678): ★ 기준 능력치가 R 이하인 가장 높은 ★ (최소 ★1, '다 키운 몸' ★ 포함). 스테이지 모험의 바퀴 공격 배율·장비 ★·특수 적 문턱이 읽는다 */
+export function starForR(R: number): number {
+  let s = 1;
+  for (let i = 1; i <= MAX_EXPEDITION_DIFFICULTY; i++) if (difficultyRefStat(i) <= R * (1 + 1e-9)) s = i;
+  return s;
 }
