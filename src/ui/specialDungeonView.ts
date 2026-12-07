@@ -244,7 +244,8 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
     const reward = el('p', 'bha-sdg__reward');
     reward.append(icon('i-rare'), `승리 보상 · ${rewardText}`);
     const count = el('p', 'bha-sdg__left bha-faint');
-    count.append(icon('i-timer'), `${L.tickets[tk]} ${tickets}장 · 입장 1번 = 1장 · ${ticketRefillText(tk, nowMs)}`);
+    // 요일던전은 채움 줄 없음 (C.667, 사용자 2026-12-06 "요일던전은 추천대로해" — 마스터 추천 '매일 05:00 에 2장까지 채움' 줄 삭제, 채움 규칙은 그대로)
+    count.append(icon('i-timer'), `${L.tickets[tk]} ${tickets}장 · 입장 1번 = 1장${isDailyTicket(tk) ? '' : ` · ${ticketRefillText(tk, nowMs)}`}`);
     const go = button({ label: !c.open ? '잠김' : tickets > 0 ? '입장' : '입장권 없음', icon: 'i-play', variant: 'primary', size: 'lg', disabled: !c.open || tickets <= 0, onClick: () => c.enter(star, false) });
     go.dataset.go = tab;
     // 연습 (C.564, GDD 6-16 v6.248): 입장권 없이 같은 적·같은 ★ — 보상·도감·열림 진행·기록 없음. 잠긴 던전은 연습도 잠김
