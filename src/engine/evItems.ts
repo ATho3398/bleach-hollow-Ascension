@@ -5,7 +5,7 @@
 //  ② 책: 그 능력치 노력치 +bookEv — 상한(능력치 하나·총, 4단계는 계승분 포함)을 넘겨서는 안 오른다. 흡수 배율(허우적·단계 배율)은 붙지 않는다.
 //  한 번에 여러 개: 최대 = 가진 수와 '깎을 수 있는/올릴 수 있는 만큼'에 드는 개수 중 작은 것(마지막 한 개는 0·상한에서 멈춘다).
 //  ③ 노력치 전체 초기화권(코딩393, GDD 8-1 v6.413): 한 장 = 모든 능력치의 상한에 세는 노력치를 0 으로(상한 밖 몫·계승분은 그대로). 한 번에 1장.
-//  ④ 특성 초기화권(코딩393, GDD 8-6 v6.413): 가방 품목 id 만 여기 — 다시 뽑기는 src/engine/evolution/traitReroll.ts.
+//  ④ 특성 초기화권(코딩393, GDD 8-6 v6.413): 가방 품목 id 만 여기 — 칸 비우기는 src/engine/evolution/traitReset.ts.
 import { BALANCE } from '../config/balance';
 import { STAT_IDS, type StatId } from '../data/schema';
 import { effectiveCarry, evCapsOf, evCounted, evTotal, type EvolutionState } from './evolution/evolution';
@@ -74,7 +74,7 @@ export function evResetAllRoom(e: Pick<EvolutionState, 'ev' | 'evFree'>): number
 }
 
 /** 한 번에 쓸 수 있는 최대 개수: 가진 수와 '깎을 수 있는/올릴 수 있는 만큼'에 드는 개수(올림 — 마지막 한 개는 0·상한에서 멈춘다) 중 작은 것.
- *  전체 초기화권 = 깎을 노력치가 있으면 1장 · 특성 초기화권 = 여기서는 0(다시 뽑기 창이 따로 센다) */
+ *  전체 초기화권 = 깎을 노력치가 있으면 1장 · 특성 초기화권 = 여기서는 0(칸 비우기 창이 따로 센다) */
 export function evItemMaxUse(e: EvolutionState, id: string, stat: StatId, owned: number): number {
   const it = evItemOf(id);
   if (!it || owned <= 0) return 0;

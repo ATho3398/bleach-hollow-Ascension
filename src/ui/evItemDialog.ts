@@ -11,9 +11,9 @@ import { evItemOf, evReducible } from '../engine/evItems';
 import { fixParticles } from '../engine/josa';
 import type { FactionConfig } from '../engine/faction';
 import type { SaveData } from '../game';
-import { evItemLock, evItemName, evItemPreview, evItemText, traitResetPreview, useEvItems, useTraitReset } from '../inventory';
+import { evItemLock, evItemName, evItemPreview, evItemText, traitResetChoices, useEvItems, useTraitReset } from '../inventory';
 import { evCounted, evTotal } from '../engine/evolution/evolution';
-import { T4_PREFIX, traitPoolCellOf, traitPoolDef } from '../engine/evolution/traitPool';
+import { abilityIdLine } from '../engine/evolution/formAbilities';
 
 /** 마지막으로 고른 입력 방식 (다시 열면 그대로) */
 const evUi: { mode: 'gauge' | 'number' } = { mode: 'gauge' };
@@ -136,7 +136,7 @@ export function evItemDialog(faction: FactionConfig, save: SaveData, id: string,
 }
 
 /** 노력치 전체 초기화권 · 특성 초기화권 사용 창 (코딩393, GDD 8-1·8-6 v6.413): 한 번에 1장 — 바뀌는 것 미리보기 → [사용]. 둥지(가방)에서만.
- *  특성 초기화권은 지금 특성과 후보 수만 보이고, 뽑힌 특성은 쓴 뒤 알림 한 줄 */
+ *  특성 초기화권 = 비울 특성 칸 고르기 → [사용] → 그 칸이 빈다 */
 function resetTicketDialog(faction: FactionConfig, save: SaveData, id: string, kind: 'resetAll' | 'traitReset', changed: () => void): () => void {
   const name = evItemName(id, faction);
   const layer = el('div', 'bha-overlay bha-overlay--in-app bha-confirm bha-evitem');
@@ -162,6 +162,9 @@ function resetTicketDialog(faction: FactionConfig, save: SaveData, id: string, k
   preview.setAttribute('role', 'status');
   preview.dataset.evPreview = '';
   let can = false;
+  let pick = '';
+  const pickRow = el('div', 'bha-evitem__row');
+  pickRow.dataset.traitPick = '';
   if (kind === 'resetAll') {
     const counted = evCounted(save.evolution);
     const rows = STAT_IDS.filter((s) => counted[s] > 0);
@@ -174,17 +177,18 @@ function resetTicketDialog(faction: FactionConfig, save: SaveData, id: string, k
       el('br'), el('small', 'bha-faint', `노력치 합 −${fmt(evTotal(counted))} · 1장 사용 (보유 ${owned})`),
     );
   } else {
-    const p = traitResetPreview(save);
-    can = p.ok;
-    if (!p.ok) preview.textContent = p.reason;
+    // 특성 초기화권 (코딩393, GDD 8-6): 비울 특성 칸 고르기 → [사용] → 빈 칸
+    const c = traitResetChoices(save);
+    can = c.ok;
+    if (!c.ok) preview.textContent = c.reason;
     else {
-      const cell = traitPoolCellOf(p.formId);
-      const have = new Set(Object.keys(save.evolution.abilities?.owned ?? {}));
-      const left = (cell?.traits ?? []).filter((k) => !have.has(`${T4_PREFIX}${k}`)).length;
-      preview.replaceChildren(
-        '지금 특성 ', el('b', '', traitPoolDef(p.from)?.name ?? p.from), ` → 다시 뽑기`,
-        el('br'), el('small', 'bha-faint', `후보 ${left}개 · 1장 사용 (보유 ${owned})`),
-      );
+      const owned = save.evolution.abilities?.owned ?? {};
+      const nameOf = (tid: string) => abilityIdLine(tid, owned[tid] ?? 1, faction.id)?.name ?? tid;
+      pick = c.ids[0]!;
+      const paint = () => preview.replaceChildren(el('b', '', nameOf(pick)), ' 칸을 비운다', el('br'), el('small', 'bha-faint', `빈 칸은 다음 진화 때 새 특성 · 1장 사용 (보유 ${owned2})`));
+      const owned2 = save.shared.items[id] ?? 0;
+      pickRow.append(el('small', 'bha-faint', '특성'), seg(c.ids.map((tid) => ({ id: tid, label: nameOf(tid) })), pick, (tid) => { pick = tid; paint(); }, { small: true }));
+      paint();
     }
   }
   const use = () => {
@@ -196,8 +200,8 @@ function resetTicketDialog(faction: FactionConfig, save: SaveData, id: string, k
       if (r.ok) changed();
       return;
     }
-    const r = useTraitReset(save);
-    if (r.ok) showToast({ eyebrow: '가방', title: fixParticles(`${name}을(를) 썼다`), meta: `${traitPoolDef(r.from)?.name ?? r.from} → ${traitPoolDef(r.to)?.name ?? r.to}` }, 0, 3200);
+    const r = useTraitReset(save, pick);
+    if (r.ok) showToast({ eyebrow: '가방', title: fixParticles(`${name}을(를) 썼다`), meta: `${abilityIdLine(r.id, 1, faction.id)?.name ?? r.id} 칸을 비웠다` }, 0, 3200);
     else showToast({ eyebrow: '가방', title: '쓸 수 없다', meta: r.reason }, 0, 2400);
     if (r.ok) changed();
   };
@@ -206,7 +210,7 @@ function resetTicketDialog(faction: FactionConfig, save: SaveData, id: string, k
   useBtn.disabled = !can;
   const actions = el('div', 'bha-modal__actions');
   actions.append(button({ label: '닫기', variant: 'ghost', onClick: close }), useBtn);
-  modal.append(el('h2', 'bha-modal__title', name), el('p', 'bha-modal__body bha-faint', evItemText(id, faction)), preview, actions);
+  modal.append(el('h2', 'bha-modal__title', name), el('p', 'bha-modal__body bha-faint', evItemText(id, faction)), ...(pickRow.childNodes.length ? [pickRow] : []), preview, actions);
   layer.append(modal);
   getOverlayHost().append(layer);
   uncover = coverTutorials(layer);

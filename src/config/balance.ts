@@ -640,7 +640,7 @@ export const BALANCE = {
       resets: { 'ev-reset-1': { price: 50, step: 1 }, 'ev-reset-10': { price: 400, step: 10 } } as Record<string, { price: number; step: number }>,
       /** 노력치 전체 초기화권 (코딩393, GDD 8-1 v6.413 — 사용자 2026-12-07 "특성이랑 노력치 관련 초기화권 만들어"): 한 장 = 모든 능력치의 노력치 0(상한 밖 노력치·계승분은 그대로). 골드 상점 값 없음(영옥 상점·대장장이) */
       resetAll: 'ev-reset-all',
-      /** 특성 초기화권 (코딩393, GDD 8-6 v6.413 U-22 해제): 한 장 = 이번 생 4단계 특성 1개를 같은 진화체 칸 풀에서 다시 뽑기(가진 것 빼고, 시드 = 단계 시드 + 쓴 횟수 — 결정적) */
+      /** 특성 초기화권 (코딩393, GDD 8-6 v6.413 U-22 해제): 한 장 = 고른 특성 칸 1개 비우기(v6.416 확정 — 옛 '다시 뽑기' 취소) */
       traitReset: 'trait-reset',
       bookEv: 10,
       drops: { bossRush: 0.12, raid: 0.2 },

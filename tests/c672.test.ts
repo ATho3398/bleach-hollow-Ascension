@@ -94,7 +94,7 @@ describe('테스트 입력 · 세이브', () => {
     expect(s.evolution.testExtraDamage).toBeUndefined();
   });
   it('형식 117 · 116 → 117 구조 보정 없음', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(119); // C.680 형식 118 (옛 117)
+    expect(SAVE_FORMAT_VERSION).toBe(120); // C.680 형식 118 (옛 117)
     expect(typeof SAVE_MIGRATIONS[116]).toBe('function');
   });
 });

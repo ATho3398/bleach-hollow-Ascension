@@ -214,10 +214,11 @@ export function gainEvolutionAbility(l: AbilityLoadout, form: FormDef, _prev?: F
   return done({ kind: 'new', id: got.id, ...(bumped ? { bumped } : {}), ...hid });
 }
 
-/** 보유 특성 하나를 다른 특성으로 바꾼다 (특성 초기화권, 코딩393 GDD 8-6 v6.413): 얻은 순서·칸 자리 그대로. from 이 없거나 to 를 이미 가졌으면 false */
-export function swapOwnedAbility(l: AbilityLoadout, from: string, to: string): boolean {
-  if (!(from in l.owned) || to in l.owned) return false;
-  replaceOwned(l, from, to, l.owned[from] ?? 1);
+/** 보유 특성 하나를 지워 칸을 비운다 (특성 초기화권, 코딩393 GDD 8-6): 그 특성이 이번 생 3단계 특성(pending)이면 표시도 지운다 */
+export function dropOwnedAbility(l: AbilityLoadout, id: string): boolean {
+  if (!(id in l.owned)) return false;
+  dropOwned(l, id);
+  if (l.pending === id) delete l.pending;
   syncEquipped(l);
   return true;
 }

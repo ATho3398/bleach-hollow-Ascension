@@ -1,5 +1,5 @@
 // 코딩393 (GDD 5-1·5-3·5-5·8-1·8-6·9-2 v6.413 — 사용자 2026-12-07 "영옥으로 스킨이랑 초기화권같은 소모템 구매하게 하자" · "4.ㅇㅇ 특성이랑 노력치 관련 초기화권 만들어"):
-// 영옥 상점 [스킨][꾸밈][소모품] · 노력치 전체 초기화권 · 특성 초기화권(이번 생 4단계 특성 다시 뽑기, 결정적). 값 전부 provisional.
+// 영옥 상점 [스킨][꾸밈][소모품] · 노력치 전체 초기화권 · 특성 초기화권(고른 특성 칸 1개 비우기 — 마스터AV 확정). 값 전부 provisional.
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { getFaction } from '../src/data/factions';
@@ -7,9 +7,10 @@ import { SHOP_KIND_TABS, getWandererItem } from '../src/data/shop';
 import { STAT_IDS } from '../src/data/schema';
 import { evCounted } from '../src/engine/evolution/evolution';
 import { T4_PREFIX, TRAIT_POOL_CELLS } from '../src/engine/evolution/traitPool';
-import { lifeTier4Trait, traitRerollPreview } from '../src/engine/evolution/traitReroll';
+import { gainEvolutionAbility, representativeAbility } from '../src/engine/evolution/formAbilities';
+import { FORM_TABLE } from '../src/data/evolution';
 import { newSaveData, type SaveData } from '../src/game';
-import { inventoryOf, traitResetPreview, useEvItems, useTraitReset } from '../src/inventory';
+import { inventoryOf, traitResetChoices, useEvItems, useTraitReset } from '../src/inventory';
 import { buyShopItem, evItemEffectText, jadeItemRows } from '../src/shop';
 import { craftItem, itemRecipe, SMITH_ITEM_IDS } from '../src/smith';
 import { shopName } from '../src/ui/shopView';
@@ -92,66 +93,57 @@ describe('노력치 전체 초기화권', () => {
   });
 });
 
-/** 4단계 진화체 하나(풀 특성 3개 이상)로 진화해 그 풀의 특성 first 를 받은 세이브 */
-function tier4Save(): { s: SaveData; formId: string; first: string; cell: (typeof TRAIT_POOL_CELLS)[number] } {
-  const cell = TRAIT_POOL_CELLS.find((c) => c.traits.length >= 3)!;
-  const formId = cell.forms[0]!;
-  const first = `${T4_PREFIX}${cell.traits[0]}`;
+/** 특성 칸 2개가 다 찬 세이브: 3단계 속성 특성 + 허우적(강제) — 칸 3개 중 2개 사용 */
+function fullSave(): SaveData {
   const s = newSaveData('hollow', 1);
-  s.evolution.tierIndex = 3;
-  s.evolution.formId = formId;
-  s.evolution.formHistory = [formId];
-  s.evolution.abilities = { owned: { 'el:fire': 1, [first]: 1 }, equipped: ['el:fire', first], slots: 2, tier4Ever: true };
-  s.runLog.tiers.evolutions.push({ fromTier: 3, toTier: 4, fromFormId: null, toFormId: formId, formId, at: 100, abilityGain: { kind: 'new', id: first } });
-  return { s, formId, first, cell };
+  s.evolution.abilities = { owned: { 'el:fire': 1, [`${T4_PREFIX}${TRAIT_POOL_CELLS[0]!.traits[0]}`]: 1, 'uniq:fail': 1 }, equipped: [], slots: 3, tier4Ever: true, pending: 'el:fire' };
+  s.evolution.abilities.equipped = Object.keys(s.evolution.abilities.owned);
+  return s;
 }
 
-describe('특성 초기화권 (U-22 해제)', () => {
-  it('이번 생 4단계 특성 = 같은 칸 풀에서 다시 뽑기 (가진 것 빼고) · 칸 자리 그대로', () => {
-    const { s, formId, first, cell } = tier4Save();
-    expect(lifeTier4Trait(s.evolution, s.runLog)).toEqual({ formId, id: first });
+describe('특성 초기화권 = 고른 특성 칸 1개 비우기 (U-22, 마스터AV 확정)', () => {
+  it('고른 특성을 지워 칸이 빈다 · 순서 그대로 · 런 로그 · 1장 차감', () => {
+    const s = fullSave();
+    const t4 = `${T4_PREFIX}${TRAIT_POOL_CELLS[0]!.traits[0]}`;
     s.shared.items['trait-reset'] = 2;
-    const r = useTraitReset(s, 200);
-    expect(r.ok).toBe(true);
-    if (!r.ok) return;
-    expect(r.from).toBe(first);
-    expect(r.to).not.toBe(first);
-    expect(cell.traits.map((k) => `${T4_PREFIX}${k}`)).toContain(r.to);
-    expect(Object.keys(s.evolution.abilities!.owned)).toEqual(['el:fire', r.to]); // 순서·칸 그대로
-    expect(s.evolution.abilities!.equipped).toEqual(['el:fire', r.to]);
+    const c = traitResetChoices(s);
+    expect(c.ok && c.ids).toEqual(['el:fire', t4]); // 강제 특성(허우적 — permanent)은 대상 아님
+    expect(useTraitReset(s, t4, 200)).toEqual({ ok: true, id: t4 });
+    expect(Object.keys(s.evolution.abilities!.owned)).toEqual(['el:fire', 'uniq:fail']);
+    expect(s.evolution.abilities!.equipped).toEqual(['el:fire', 'uniq:fail']);
+    expect(s.evolution.abilities!.slots).toBe(3); // 칸 수 그대로 = 빈 칸 1
     expect(s.shared.items['trait-reset']).toBe(1);
-    expect(s.runLog.traitRerolls).toEqual([{ at: 200, factionId: 'hollow', formId, from: first, to: r.to, n: 0 }]);
-    // 다시 쓰면 바뀐 특성이 대상 (3단계 특성·지난 특성은 대상 아님)
-    expect(lifeTier4Trait(s.evolution, s.runLog)).toEqual({ formId, id: r.to });
-    const r2 = useTraitReset(s, 300);
-    expect(r2.ok && r2.from).toBe(r.to);
-    expect(r2.ok && r2.to).not.toBe(r.to);
+    expect(s.runLog.traitResets).toEqual([{ at: 200, factionId: 'hollow', id: t4 }]);
+    // 이번 생 3단계 특성을 비우면 pending 표시도 지운다
+    expect(useTraitReset(s, 'el:fire', 300).ok).toBe(true);
+    expect(s.evolution.abilities!.pending).toBeUndefined();
   });
-  it('결정적: 같은 시드·같은 보유 = 같은 결과', () => {
-    const a = tier4Save().s;
-    const b = tier4Save().s;
-    expect(traitRerollPreview(a.evolution, a.runLog)).toEqual(traitRerollPreview(b.evolution, b.runLog));
-    b.evolution.stageSeed ^= 0x1234;
-    const pa = traitRerollPreview(a.evolution, a.runLog);
-    expect(pa.ok).toBe(true);
-  });
-  it('4단계 전·환생 뒤·풀이 바닥·가진 것 없음·모험 중 = 못 씀', () => {
-    const s0 = newSaveData('hollow', 1);
-    s0.shared.items['trait-reset'] = 1;
-    expect(traitResetPreview(s0)).toEqual({ ok: false, reason: '이번 생 4단계 특성이 없다' });
-    const { s, cell } = tier4Save();
-    expect(traitResetPreview(s)).toEqual({ ok: false, reason: '가진 것이 없다' });
+  it('비운 칸은 다음 진화 때 새 특성을 받는다 (꽉 차 있으면 날아감)', () => {
+    const form = FORM_TABLE.find((f) => f.tier === 3 && representativeAbility(f, 'hollow') && !representativeAbility(f, 'hollow')!.id.startsWith('uniq:'))!;
+    const s = fullSave();
+    const l = s.evolution.abilities!;
+    delete l.pending;
+    expect(gainEvolutionAbility(structuredClone(l), form, undefined, 'hollow').kind).toMatch(/full|owned/);
     s.shared.items['trait-reset'] = 1;
-    s.evolution.abilities!.owned = Object.fromEntries([['el:fire', 1], ...cell.traits.map((k) => [`${T4_PREFIX}${k}`, 1])]);
-    expect(traitResetPreview(s)).toEqual({ ok: false, reason: '다시 뽑을 특성이 남지 않았다' });
-    const t = tier4Save().s;
-    t.shared.items['trait-reset'] = 1;
-    t.runLog.rebirths.push({ at: 150, count: 1, factionId: 'hollow' } as SaveData['runLog']['rebirths'][number]);
-    expect(traitResetPreview(t).ok).toBe(false); // 진화가 환생 전 = 지난 생
-    const u = tier4Save().s;
+    useTraitReset(s, `${T4_PREFIX}${TRAIT_POOL_CELLS[0]!.traits[0]}`);
+    const g = gainEvolutionAbility(l, form, undefined, 'hollow');
+    if (!('el:fire' in l) || g.kind !== 'owned') expect(g.kind).toBe('new');
+  });
+  it('가진 것 없음 · 모험 중 · 비울 것 없음 = 못 씀 · 모르는 특성 막힘', () => {
+    const s = fullSave();
+    expect(traitResetChoices(s)).toEqual({ ok: false, reason: '가진 것이 없다' });
+    s.shared.items['trait-reset'] = 1;
+    expect(useTraitReset(s, 'el:water').ok).toBe(false);
+    const u = fullSave();
     u.shared.items['trait-reset'] = 1;
     u.activeExpedition = {} as SaveData['activeExpedition'];
-    expect(traitResetPreview(u).ok).toBe(false);
+    expect(traitResetChoices(u).ok).toBe(false);
+    const e = newSaveData('hollow', 1);
+    e.shared.items['trait-reset'] = 1;
+    expect(traitResetChoices(e)).toEqual({ ok: false, reason: '비울 특성이 없다' });
+  });
+  it('설명 = 효과 한 줄', () => {
+    expect(evItemEffectText('trait-reset', 'hollow')).toBe('특성 1칸 비우기(빈 칸은 다음 진화 때 새 특성)');
   });
 });
 

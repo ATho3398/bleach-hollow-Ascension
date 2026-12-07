@@ -161,7 +161,7 @@ describe('세이브 형식 114 (까마귀·지옥나비 나누기)', () => {
   const pets = (owned: Record<string, unknown>, active: string | null) => ({ owned, active, active2: null, gifted: true, traits: [], traitSeq: 0, skin: null });
   const rec = (laps: number) => ({ laps, gotAt: 1, up: { atk: 3, spd: 0, uval: 0, uspd: 0 }, slots: [null, null, null] });
   it('형식 114 · 변환 113', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(119); // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114)
+    expect(SAVE_FORMAT_VERSION).toBe(120); // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114)
     expect(typeof SAVE_MIGRATIONS[113]).toBe('function');
   });
   it('사신만 = 옛 pet-gold(지옥나비 그림) → 지옥나비, 강화·데리고 감 그대로', () => {

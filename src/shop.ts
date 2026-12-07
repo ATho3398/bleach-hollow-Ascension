@@ -562,7 +562,7 @@ export function evItemEffectText(id: string, factionId: string): string {
   const it = evItemOf(id);
   if (!it) return '';
   if (it.kind === 'resetAll') return '모든 능력치 노력치 0(상한 밖·계승분은 안 깎임)'; // 코딩393
-  if (it.kind === 'traitReset') return '이번 생 4단계 특성 다시 뽑기(같은 진화체 특성 중 · 가진 특성 제외)'; // 코딩393
+  if (it.kind === 'traitReset') return '특성 1칸 비우기(빈 칸은 다음 진화 때 새 특성)'; // 코딩393 (마스터AV 확정 — 사용자 "초기화시켜서 빈칸 만들어둬야지만 가능함")
   return it.kind === 'book' ? `${statName(it.stat, factionId)} 노력치 +${it.step}(상한 이상 사용 불가)` : `고른 능력치 노력치 −${it.step}(0 아래·상한 밖·계승분은 안 깎임)`;
 }
 
