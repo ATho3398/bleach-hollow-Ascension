@@ -1,0 +1,152 @@
+# 속성 원형 로고 32×32 (픽셀FX 담당, 사용자 2026-12-07 "지금 있는 5속+히든 3속 32비트로 원형 로고 작업해줄래? 안에 한자로 노멀은 없을 무로 해서,
+# 화 수 토 뇌 혈 독 허 로 속성 만들어줘. 일단 노멀만 예시 3개 정도 만들어봐. 한자는 … 붓글씨체로 쓰고.")
+# 한자 = 붓글씨 글꼴 Yuji Boku (Google Fonts, SIL OFL 1.1) 를 큰 크기로 그린 뒤 32px 칸에 맞춰 도트로 줄임(덮인 정도 → 2단 먹색).
+# 실행: python3 scripts/icons/element-logo.py <글꼴 ttf> <출력 폴더>
+import math, sys
+from PIL import Image, ImageDraw, ImageFont
+
+FONT, OUT = sys.argv[1], sys.argv[2]
+N = 32
+C = (N - 1) / 2  # 가운데 15.5
+LX, LY = -0.6, -0.75  # 빛: 왼쪽 위
+
+def hx(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+
+BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+def bayer(x, y):
+    return (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16
+
+def glyph(ch, box, dx=0, dy=0, S=8):
+    """한자를 box px 칸에 맞춰 32×32 덮임 지도로 (0~1)"""
+    big = N * S
+    F = ImageFont.truetype(FONT, int(box * S * 1.05))
+    im = Image.new('L', (big, big), 0)
+    d = ImageDraw.Draw(im)
+    l, t, r, b = d.textbbox((0, 0), ch, font=F)
+    w, h = r - l, b - t
+    sc = box * S / max(w, h)
+    F = ImageFont.truetype(FONT, int(box * S * 1.05 * sc))
+    l, t, r, b = d.textbbox((0, 0), ch, font=F)
+    d.text(((big - (r - l)) / 2 - l + dx * S, (big - (b - t)) / 2 - t + dy * S), ch, font=F, fill=255)
+    cov = [[0.0] * N for _ in range(N)]
+    px = im.load()
+    for y in range(N):
+        for x in range(N):
+            s = 0
+            for j in range(S):
+                for i in range(S):
+                    s += px[x * S + i, y * S + j]
+            cov[y][x] = s / (S * S * 255)
+    return cov
+
+def put(img, x, y, c):
+    if 0 <= x < N and 0 <= y < N and c:
+        img.putpixel((x, y), c)
+
+def disc(img, r, fn):
+    for y in range(N):
+        for x in range(N):
+            dx, dy = x - C, y - C
+            d = math.hypot(dx, dy)
+            if d <= r + 0.5:
+                c = fn(x, y, d, dx, dy)
+                if c: put(img, x, y, c)
+
+def ink(img, cov, dark, mid, hi=0.5, lo=0.28):
+    for y in range(N):
+        for x in range(N):
+            v = cov[y][x]
+            if v >= hi: put(img, x, y, dark)
+            elif v >= lo: put(img, x, y, mid)
+
+def outline_of(cov, hi=0.28):
+    """먹 둘레 1px (바깥선)"""
+    m = [[cov[y][x] >= hi for x in range(N)] for y in range(N)]
+    out = set()
+    for y in range(N):
+        for x in range(N):
+            if m[y][x]: continue
+            for ddx, ddy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                xx, yy = x + ddx, y + ddy
+                if 0 <= xx < N and 0 <= yy < N and m[yy][xx]:
+                    out.add((x, y)); break
+    return out
+
+# ── 노멀(無) 견본 3종. 노멀 색 = 속성 색 토큰 노멀 #b3a793 계열
+NORMAL = ['#2a2620', '#4a443a', '#6e665a', '#958c7c', '#b3a793', '#d4cab6', '#f2ecdf']
+
+def a_seal(ch):
+    """A 먹 도장: 한지빛 원판 + 노멀색 이중 테, 검은 먹 붓글씨"""
+    P = [hx(c) for c in NORMAL]
+    img = Image.new('RGBA', (N, N), (0, 0, 0, 0))
+    paper = [hx('#e9e0cc'), hx('#f6f0e2'), hx('#d8cdb4')]
+    def f(x, y, d, dx, dy):
+        face = (dx * LX + dy * LY) / (d or 1)
+        if d > 14.8: return P[1]  # 바깥 선
+        if d > 13.6: return P[5] if face > 0.2 else P[3] if face < -0.3 else P[4]  # 테
+        if d > 13.0: return P[2]  # 안쪽 가는 선
+        k = 0.5 + 0.35 * (dx * LX + dy * LY) / 12
+        return paper[1] if k > bayer(x, y) + 0.25 else paper[0]
+    disc(img, 15, f)
+    cov = glyph(ch, 21.5, 0, 0.2)
+    ink(img, cov, hx('#14110e'), hx('#5a5248'), 0.46, 0.34)
+    return img
+
+def b_stone(ch):
+    """B 흑석: 짙은 돌 원판 + 노멀색 빛나는 테, 밝은 붓글씨 + 검은 외곽선"""
+    P = [hx(c) for c in NORMAL]
+    img = Image.new('RGBA', (N, N), (0, 0, 0, 0))
+    stone = [hx('#141218'), hx('#1e1b22'), hx('#2a2630')]
+    def f(x, y, d, dx, dy):
+        face = (dx * LX + dy * LY) / (d or 1)
+        if d > 14.8: return hx('#0a090c')
+        if d > 13.6: return P[6] if face > 0.45 else P[5] if face > 0 else P[3] if face > -0.5 else P[2]
+        if d > 13.0: return hx('#0a090c')
+        k = 0.45 + 0.45 * (dx * LX + dy * LY) / 12
+        return stone[2] if k > bayer(x, y) + 0.4 else stone[1] if k > bayer(x, y) else stone[0]
+    disc(img, 15, f)
+    cov = glyph(ch, 21, 0, 0.2)
+    for (x, y) in outline_of(cov, 0.52):
+        if math.hypot(x - C, y - C) < 13: put(img, x, y, hx('#060508'))
+    ink(img, cov, P[6], P[6], 0.52, 0.52)  # 밝은 글씨는 한 색(가운데 색이 섞이면 뭉개 보임)
+    return img
+
+def c_enso(ch):
+    """C 엔소(붓 원): 투명 바탕에 붓으로 한 번에 그린 원(굵다 가늘어지고 오른쪽 위가 트임) + 먹 붓글씨, 원 안은 옅은 한지"""
+    P = [hx(c) for c in NORMAL]
+    img = Image.new('RGBA', (N, N), (0, 0, 0, 0))
+    def f(x, y, d, dx, dy):
+        a = math.atan2(dy, dx)  # -π..π, 0 = 오른쪽
+        # 붓 원: 시작(오른쪽 위 -50°)에서 시계 반대로 돌아 거의 한 바퀴, 끝이 가늘어짐
+        u = ((-(a) - math.radians(50)) % (2 * math.pi)) / (2 * math.pi)  # 0 시작 → 1 끝
+        w = 2.6 * (1 - u) ** 0.5 + 0.6 * math.sin(u * 9) * (1 - u) if u < 0.93 else 0
+        r0 = 13.2 + 0.5 * math.sin(u * 6)
+        if w > 0 and abs(d - r0) < w / 2 + 0.3:
+            dry = (math.sin(a * 23) + 1) / 2 > 0.78 and u > 0.55  # 끝으로 갈수록 마른 붓결
+            if dry: return None
+            return P[0] if abs(d - r0) < w / 2 - 0.6 else P[2]
+        if d < r0 - w / 2 - 0.2 and d < 12.5:
+            return hx('#efe7d6') if 0.55 > bayer(x, y) * 0.9 else hx('#e2d7c0')
+        return None
+    disc(img, 15, f)
+    cov = glyph(ch, 19.5, -0.3, 0.3)
+    ink(img, cov, hx('#14110e'), hx('#5a5248'), 0.46, 0.34)
+    return img
+
+if __name__ == '__main__':
+    import os
+    os.makedirs(OUT, exist_ok=True)
+    tiles = []
+    for name, fn in (('normal-a-seal', a_seal), ('normal-b-stone', b_stone), ('normal-c-enso', c_enso)):
+        im = fn('無')
+        im.save(os.path.join(OUT, f'{name}-32.png'))
+        tiles.append(im)
+    # 보기용: 8배 + 1배 나란히
+    Z = 8
+    sheet = Image.new('RGBA', (len(tiles) * (N * Z + 24) + 24, N * Z + 24 + N + 16), (44, 38, 48, 255))
+    for i, im in enumerate(tiles):
+        sheet.alpha_composite(im.resize((N * Z, N * Z), Image.NEAREST), (24 + i * (N * Z + 24), 12))
+        sheet.alpha_composite(im, (24 + i * (N * Z + 24) + (N * Z - N) // 2, N * Z + 24))
+    sheet.save(os.path.join(OUT, 'normal-3.png'))
+    print('ok')
