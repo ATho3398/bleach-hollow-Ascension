@@ -185,7 +185,7 @@ export function inventoryOf(save: SaveData, faction: FactionConfig, files?: read
   // 타일: 가진 타일 보기 (덱 없음 — 원정 배치 화면에서 전부 보고 놓는다)
   for (const t of deckTilesFor(save.factionId)) {
     const n = save.tiles.collection[t.id] ?? 0;
-    if (n > 0) out.push({ id: t.id, category: 'tile', name: tileName(t.id, save.factionId), count: n, detail: '모험 배치 화면에서 길에 놓는다', action: null, lock: null });
+    if (n > 0) out.push({ id: t.id, category: 'tile', name: tileName(t.id, save.factionId), count: n, detail: '', action: null, lock: null });
   }
   // 기타: 노력치 초기화권·노력치 책 (GDD 8-1 v6.266, C.582) — 누르면 사용 창(능력치 고르기 → 게이지/숫자 → 미리보기 → 확인), 둥지에서만
   for (const id of EV_ITEM_IDS) {
@@ -193,12 +193,12 @@ export function inventoryOf(save: SaveData, faction: FactionConfig, files?: read
     if (n > 0) out.push({ id, category: 'etc', name: evItemName(id, faction), count: n, brief: evItemBrief(id, faction), detail: evItemText(id, faction), action: 'use', lock: evItemLock(save) });
   }
   // 기타: 제련석·각인석 (C.583, GDD 9-1 v6.269 — 고유 무기 강화·각인 재료. 쓰는 곳은 장비 탭 무기 칸)
-  if (save.shared.refineStones > 0) out.push({ id: 'refine-stone', category: 'etc', name: faction.refineStoneName, count: save.shared.refineStones, detail: `장비 탭 [${faction.weaponName}]을 강화할 때 골드와 같이 쓴다`, action: null, lock: null });
+  if (save.shared.refineStones > 0) out.push({ id: 'refine-stone', category: 'etc', name: faction.refineStoneName, count: save.shared.refineStones, detail: '', action: null, lock: null });
   for (const [id, n] of Object.entries(save.shared.engraves)) {
-    if (n > 0) out.push({ id, category: 'etc', name: engraveName(id, faction), count: n, detail: `${engraveGradeName(id)} 각인석 — 장비 탭 [${faction.weaponName}] 각인 칸에 박아 쓴다`, action: null, lock: null });
+    if (n > 0) out.push({ id, category: 'etc', name: engraveName(id, faction), count: n, detail: `${engraveGradeName(id)} 각인석`, action: null, lock: null });
   }
   // 기타: 수련권
-  if (save.training.tickets > 0) out.push({ id: 'training-ticket', category: 'etc', name: getGoldItem('training-ticket')?.name ?? '수련권', count: save.training.tickets, detail: '수련장에서 쓴다 (지금 트랙)', action: null, lock: null });
+  if (save.training.tickets > 0) out.push({ id: 'training-ticket', category: 'etc', name: getGoldItem('training-ticket')?.name ?? '수련권', count: save.training.tickets, detail: '', action: null, lock: null });
   return out.sort((a, b) => ITEM_CATEGORIES.indexOf(a.category) - ITEM_CATEGORIES.indexOf(b.category));
 }
 

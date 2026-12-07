@@ -639,7 +639,7 @@ export function fusionConfirmView(dev: Device, save: SaveData, hd: { onNext: (de
     // 결과는 합체 연출에서 처음 드러난다 (GDD 12-4 v6.242 합체 결과는 숨긴다): 실루엣 + '???'
     const p = panel({ title: '합체 결과', mod: 'accent', aside: provisionalTag('임시 조건') });
     p.setAttribute('aria-label', '합체 미리보기');
-    p.append(transcendentArt(false), h('p', 'bha-lcdpage__title', '「???」'), h('p', 'bha-faint', '조합 하나에 초월자 하나 — 합체하면 정체가 드러난다.'));
+    p.append(transcendentArt(false), h('p', 'bha-lcdpage__title', '「???」')); // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
     if (save.transcendentDex.length === 0) p.append(h('p', 'bha-small', `첫 초월자 보상: ${JADE_NAME} +${HX.firstTranscendentJade}`));
     right.push(p);
   }

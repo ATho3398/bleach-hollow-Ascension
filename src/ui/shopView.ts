@@ -338,8 +338,8 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       if (e.grade) c.classList.add(`is-grade-${e.grade}`);
       return c;
     }), '판매할 수 있는 물건이 없다.');
-    const note = h('p', 'bha-shop__note', '어느 상점에서든 같은 목록이다. 상점 물건은 산 값의 절반. 장착 중 장비·끼운 특성은 빼고 판다.');
-    note.append(' ', provisionalTag('임시 가격'));
+    const note = h('p', 'bha-shop__note'); // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
+    note.append(provisionalTag('임시 가격'));
     return [chips, note, grid];
   };
 
@@ -379,14 +379,16 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     const empty = shopUi.tab === 'equipment' || shopUi.tab === 'accessory' ? '지금 파는 장비가 없다.' : shopUi.tab === 'wanderer' ? (save.shared.wanderer.visit ? '오늘은 더 살 것이 없다.' : '우라하라가 떠났다.') : shopUi.tab === 'skin' ? SKIN_SUB_EMPTY : shopUi.tab === 'gacha' ? '지금 뽑을 수 있는 것이 없다.' : '지금 파는 물건이 없다.';
     const sellParts = shopUi.tab === 'sell' ? sellBody() : null;
     const grid = sellParts ? sellParts[2]! : itemGrid(devices ?? shown.map(cardOf), empty);
-    const note = shopUi.tab === 'wanderer'
-      ? [(() => {
-        const p = h('p', 'bha-shop__note', '특별한 물건은 우라하라만 판다. 마주친 뒤 15분이 지나면 떠난다.');
+    // 우라하라 안내 줄('특별한 물건은 우라하라만 판다. 마주친 뒤 15분이 지나면 떠난다.')은 삭제 (C.671) — 첫 방문 할인·임시 표시만 남으면 그 줄
+    const wandererNote = (): HTMLElement[] => {
+        const p = h('p', 'bha-shop__note');
         // 첫 방문 (GDD 5-5 v6.333, C.618): 같은 줄 끝에 한 마디 — 줄을 늘리면 카드 값 줄이 아래로 밀려 가려진다
-        if (save.shared.wanderer.visit?.first) p.append(' ', h('b', 'bha-shop__first', '첫 방문 할인: 모든 품목 반값'));
-        if (WANDERER_PROVISIONAL) p.append(' ', provisionalTag('임시 품목'));
-        return p;
-      })()]
+        if (save.shared.wanderer.visit?.first) p.append(h('b', 'bha-shop__first', '첫 방문 할인: 모든 품목 반값'));
+        if (WANDERER_PROVISIONAL) p.append(...(p.childNodes.length ? [' '] : []), provisionalTag('임시 품목'));
+        return p.childNodes.length ? [p] : [];
+    };
+    const note = shopUi.tab === 'wanderer'
+      ? wandererNote()
       : sellParts ? sellParts.slice(0, 2) : [];
     const page = lcdPage(root, { cls: 'bha-shop bha-shop--cards', cols: 'minmax(0, 1fr)' }, lcdHead({ title: only ? '우라하라' : shopName(faction, kind), aside: [wallet] }), [tabs, ...(subTabs ? [subTabs] : []), ...note, grid], []);
     page.app.dataset.tab = shopUi.tab;

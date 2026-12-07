@@ -16,7 +16,7 @@ import { nestShown, riseFrom, statusFillFx, type GaugeShown } from './bha/status
 import { changeItems } from './bha/changeNote';
 import { changedKeys } from './bha/gaugeBlink';
 import { roomCharArt } from './bha/room';
-import { ownedTileList, placementLimitOf } from '../tilePresets';
+import { ownedTileList } from '../tilePresets';
 import { choosePet, choosePet2, choosePetSkin, petName, HEAL_ROOM_LOCK, equipInventoryItem, setBattleItem, gearSlotName, inventoryOf, petAffinityText, unequipInventoryItem, useInventoryItem, type InventoryEntry } from '../inventory';
 import { slotsForKind } from '../data/gear';
 import { loadoutCarry } from '../weapon';
@@ -260,7 +260,6 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   if (uniq) evoPanel.append(uniq);
   evoPanel.append(...cols.right);
   const rebirthOk = canRebirth(evo) && trackRulesOf(save).rebirth; // 환생 없는 트랙 (초월자, GDD 12-4 v6.028)
-  if (rebirthOk) evoPanel.append(h('p', 'bha-faint', `${faction.rebirth.name}하면 1단계로 돌아가 다시 키운다. 도감·칭호와 노력치 일부, 받은 특성, 블록 1개는 남는다.`));
   // 아래 고정 버튼 줄 (183장 S15): [진화체 도감][도움말][환생] — 환생을 못 할 때도 흐리게 자리 유지 (PROMPT 5절 1)
   const rb = button({ label: faction.rebirth.name, icon: 'i-evolve', variant: 'danger', disabled: !rebirthOk, onClick: hd.onRebirth });
   rb.dataset.sc = 'rebirth';
@@ -502,7 +501,7 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
       if (gateOpen(save, 'battleItem')) {
         const slot = panel({ title: battleSlotName(faction) });
         slot.dataset.battleSlotOnly = '';
-        slot.append(battleSlotButton(faction, save, () => () => { persist(); fill(); }), h('p', 'bha-dim', '넣어 둔 소모품은 전투·모험 [소모품] 버튼으로 바퀴당 1번 쓴다.'));
+        slot.append(battleSlotButton(faction, save, () => () => { persist(); fill(); })); // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
         page.left.append(slot);
       }
       page.right.replaceChildren(h('div'));
@@ -573,15 +572,14 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
       const lock = panel({ title: '타일', aside: h('span', 'bha-chip', TILES_LOCKED_TEXT) });
       lock.dataset.tilesLocked = '';
       lock.querySelector('.bha-panel__title')?.prepend(icon('i-lock'));
-      lock.append(h('p', 'bha-dim', `${unlockHintText(faction, 'tiles')}. 그때 ${BALANCE.provisional.expedition.starterTiles.map((id) => tileName(id, faction.id)).join(' · ')} 1장씩을 받고, 그 뒤로는 소모품 상점 [타일 뽑기]로 모은다.`));
+      lock.append(h('p', 'bha-dim', `${unlockHintText(faction, 'tiles')}`)); // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
       page.left.replaceChildren(lock);
-      page.right.replaceChildren(h('p', 'bha-faint', '지금 모험은 타일 없이 기본 길을 걷는다.'));
+      page.right.replaceChildren(h('div'));
       return;
     }
     const info = panel({ title: '가진 타일', aside: h('span', 'bha-chip', `${tileCount()}장`) });
     info.querySelector('.bha-panel__title')?.prepend(icon('i-deck'));
     // 한 줄 요약만, 합성 규칙은 합성 목록을 열었을 때만 (GDD 159장 29)
-    info.append(h('p', 'bha-dim', `모험 출발 때 길에 최대 ${placementLimitOf(save)}칸 놓는다.`));
     // 타일 합성 (GDD 6-6 v6.375, C.648): [합성] → 합성 창(위 결과 칸 1개 · 아래 재료 칸 3개). 같은 3장 = 그 타일 '+', 서로 다르면 무작위 '+'
     const synthBtn = button({
       label: '합성', icon: 'i-plus', block: true,
@@ -610,8 +608,7 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
       row.append(ic, main);
       list.append(row);
     }
-    if (owned.length === 0) list.append(h('p', 'bha-faint', '가진 타일이 없다. 소모품 상점 [타일 뽑기]로 모은다.'));
-    info.append(h('p', 'bha-faint', onTilePlace ? '[타일 배치하러 가기]에서 놓아 보고 프리셋으로 저장한다.' : '길에 놓기는 모험 출발 화면에서 한다.'));
+    if (owned.length === 0) list.append(h('p', 'bha-faint', '가진 타일이 없다.'));
     page.left.replaceChildren(info);
     page.right.replaceChildren(list);
   }
@@ -868,7 +865,7 @@ function abilitySlotsBlock(faction: FactionConfig, save: SaveData, changed: () =
   const det = detachedOf(l);
   const used = l.equipped.length + det.length;
   const head = h('p', 'bha-small');
-  head.append(h('b', '', `특성 칸 ${used}/${l.slots}`), ` · 3·4단계 진화 때 받고 ${faction.rebirth.name}해도 남는다`);
+  head.append(h('b', '', `특성 칸 ${used}/${l.slots}`)); // 설명 덧붙임 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해")
   box.append(head);
   const locked = save.activeExpedition ? TRAIT_LOCKED_IN_RUN : null;
   const spare = save.shared.traits.filter((id) => !det.includes(id));

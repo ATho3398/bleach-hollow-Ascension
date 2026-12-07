@@ -1,0 +1,14 @@
+{
+  "shots": [
+    "01-status-trait-slots.png",
+    "02-wanderer.png",
+    "03-sell-tab.png",
+    "04-tower.png"
+  ],
+  "errors": [],
+  "facts": {
+    "traitHead": "특성 칸 1/2",
+    "wandererNote": "임시 품목",
+    "sellNote": "임시 가격"
+  }
+}

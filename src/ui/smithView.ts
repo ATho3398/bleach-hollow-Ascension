@@ -82,7 +82,7 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
     const block = locked() ?? costBlock(save, r.mats, r.gold);
     close = itemDialog({
       heading: TAB_NAMES.item, name, art: iconArt('i-loop'),
-      desc: [`재료: ${haveText(save, r.mats)} · 골드 ${r.gold}`, `가진 수 ${save.shared.items[id] ?? 0} · 가방 기타에서 쓴다`].join('\n'),
+      desc: [`재료: ${haveText(save, r.mats)} · 골드 ${r.gold}`, `가진 수 ${save.shared.items[id] ?? 0}`].join('\n'),
       have: `골드 ${save.shared.tradeCoins}`, lock: locked(),
       actions: [{
         key: 'craft', label: () => `제작 · 골드 ${r.gold}`, variant: 'primary', disabled: block !== null, note: block ?? undefined,

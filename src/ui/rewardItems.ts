@@ -73,13 +73,13 @@ export function rewardItemOf(faction: FactionConfig, save: SaveData | null, s: R
   const have = (n: number | undefined): string | undefined => (save && n !== undefined ? `보유 ${n}` : undefined);
   switch (s.kind) {
     case 'gold':
-      return { key: 'gold', name: TRADE_CURRENCY_NAME, art: () => iconArt('v2-coin'), count: s.n, kind: '재화', effect: '상점에서 쓴다.', have: have(save?.shared.tradeCoins) };
+      return { key: 'gold', name: TRADE_CURRENCY_NAME, art: () => iconArt('v2-coin'), count: s.n, kind: '재화', effect: undefined, have: have(save?.shared.tradeCoins) };
     case 'jade':
       return { key: 'jade', name: JADE_NAME, art: () => iconArt('v2-gem'), count: s.n, kind: '재화', effect: '꾸밈을 산다.', have: have(save?.shared.jade) };
     case 'refine':
       return { key: 'refine', name: faction.refineStoneName, art: () => iconArt('i-rare'), count: s.n, kind: '재료', effect: '무기를 강화한다.', have: have(save?.shared.refineStones) };
     case 'ticket':
-      return { key: 'ticket', name: '수련권', art: () => iconArt('i-practice'), count: s.n, kind: '재화', effect: '수련장에서 쓴다.', have: have(save?.training.tickets) };
+      return { key: 'ticket', name: '수련권', art: () => iconArt('i-practice'), count: s.n, kind: '재화', effect: undefined, have: have(save?.training.tickets) };
     case 'food': {
       const e = save ? inventoryOf(save, faction).find((x) => x.id === `food-${s.id}`) : undefined;
       return { key: `food:${s.id}`, name: faction.foodNames[s.id] ?? s.id, art: () => iconArt(bagIconId(s.id, 'food')), count: s.n, kind: faction.foodGroupName, effect: e ? cardDetailOf({ ...e, brief: undefined }) : foodEffectText(s.id, faction), have: have(save?.shared.food[s.id] ?? 0) };

@@ -984,7 +984,6 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const body = el('div', 'bha-win-body bha-stack');
     const specs = lootSpecs(loot);
     body.append(rewardGrid(h.rewardItems ? h.rewardItems(specs) : rewardItemsOf(faction, null, specs), { label: '보물 상자에서 얻은 것' })); // 공용 획득 보상 바둑판 (GDD 6-12 v6.350) — 칸 누르면 옆 말풍선
-    body.append(el('p', 'bha-small bha-faint', '칸을 누르면 자세히 본다'));
     const ok = button({ label: '확인', icon: 'i-check', variant: 'primary', onClick: takeChest });
     ok.dataset.devStart = 'loot';
     const foot = el('div', 'bha-event__foot bha-win-foot');

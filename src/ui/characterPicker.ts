@@ -101,7 +101,7 @@ export function characterPickerDialog(save: SaveData, onSwitch: (trackId: string
   const strip = el('div', 'bha-charpick__strip');
   strip.setAttribute('role', 'group');
   strip.setAttribute('aria-label', CHARACTER_PICK_LABEL);
-  const note = el('p', 'bha-charpick__note', '카드를 누르면 그 캐릭터로 바뀐다.');
+  const note = el('p', 'bha-charpick__note', ''); // 잠긴 카드 이유만 (C.671 — 옛 '카드를 누르면 그 캐릭터로 바뀐다.' 삭제)
   note.setAttribute('role', 'status');
   const btns = cards.map((c) => {
     const marks = el('span', 'bha-charpick__sub', c.sub);

@@ -87,7 +87,7 @@ export function towerView(root: HTMLElement, faction: FactionConfig, save: SaveD
     reward.append(icon('i-rare'), `첫 클리어 · ${towerRewardText(faction, f.reward)}`);
     const go = button({ label: '도전', icon: 'i-play', variant: 'primary', size: 'lg', onClick: () => h.onChallenge(f) });
     go.dataset.go = 'tower';
-    card.append(title, meta, reward, el('p', 'bha-faint', `체력 가득으로 시작하고, 져도 잃는 것이 없다. ${faction.absorbActionName}은(는) 없다.`), go);
+    card.append(title, meta, reward, go); // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
     left.push(card);
   }
 

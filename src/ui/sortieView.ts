@@ -41,7 +41,6 @@ export function sortieSlotsRow(faction: Pick<FactionConfig, 'tierNames' | 'ascen
     b.onclick = () => pickSortie(save, i, changed);
     row.append(b);
   });
-  row.append(h('p', 'bha-small bha-sortie__note', '칸에 끼운 것은 모험 출발 때 1개씩 쓰고, 그 모험 동안 효과가 있다.'));
   return row;
 }
 

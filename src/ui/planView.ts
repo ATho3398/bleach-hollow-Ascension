@@ -336,7 +336,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     // 배치만 하는 창 (241-D 7): 출발 대신 닫기 — 놓은 길은 프리셋으로 저장해 모험 때 불러온다
     const close = button({ label: '닫기', icon: 'i-return', variant: 'primary', size: 'lg', block: true, onClick: h.placeOnly.onClose });
     close.dataset.sc = 'go';
-    go.replaceChildren(el('span', 'bha-plan__sub', '프리셋으로 저장해 두면 모험 출발 때 불러온다'), close);
+    go.replaceChildren(close); // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
   } else go.append(start);
   // 처음 고른 곳 = 마지막에 간 사냥터(열린 곳만, GDD 6-2) · 내 단계 ★
   pick(GROUNDS.find((g) => g.id === exp.groundId && groundOpen(g)) ?? GROUNDS.find(groundOpen) ?? GROUNDS[0]!);

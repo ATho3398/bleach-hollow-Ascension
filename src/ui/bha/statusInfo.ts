@@ -150,7 +150,7 @@ function statusDoc(kind: StatusInfoKind, f: Names, value?: number): InfoDoc {
           '대기 보상(자동 모험)이 쌓이지 않는다', // GDD 193장 17
           '버티는 시간이 다 되거나 모험에서 지면 사망한다',
         ],
-        [`상점 약 칸의 ${medicineName('collapsed')}을(를) 쓰면 풀린다`],
+        [`가방 약 칸의 ${medicineName('collapsed')}을(를) 쓰면 풀린다`],
       );
     case 'dead':
       return ailmentDoc('오래 돌보지 않아 숨이 끊어졌다', [], ['방에서 [부활]을 하면 다시 시작한다']);

@@ -112,7 +112,7 @@ export function rebirthConfirmView(dev: Device, faction: FactionConfig, save: Sa
   add(null, '가지고 가지 않는다');
   mark2();
   pickPanel.append(list);
-  if (traits.length === 0) pickPanel.append(h('p', 'bha-faint', `장착한 블록이 없다. ${faction.slotName}에 블록을 장착해 두면 하나를 가지고 갈 수 있다.`));
+  if (traits.length === 0) pickPanel.append(h('p', 'bha-faint', '장착한 블록이 없다.'));
 
   const carry = startingCarry(nextCarry(save.rebirth, evo));
   const info = panel({ title: '다음 생', aside: provisionalTag('임시 수치') });

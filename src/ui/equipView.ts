@@ -201,7 +201,7 @@ function openBattleItem(faction: FactionConfig, save: SaveData, id: string, chan
   close = itemDialog({
     heading: slotName, name: consumableName(id),
     // 남은 개수는 본문 한 곳만 (GDD 159장 28: '보관' → '남은 개수', 아이콘 밑 줄 삭제, 버튼 이름 대괄호·괄호 부가 설명 정리)
-    desc: [`남은 개수 ${n}${inSlot ? ` · ${slotName} 칸에 넣음` : ''}`, `${slotName} 칸에 넣으면 전투 중 한 번 쓴다.`, ...(n === 0 ? ['다 쓰면 칸은 흐리게 남고 버튼은 꺼진다.'] : [])].join('\n'),
+    desc: [`남은 개수 ${n}${inSlot ? ` · ${slotName} 칸에 넣음` : ''}`].join('\n'), // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
     art: iconArt('i-heal'), lock: locked,
     actions: [
       ...(inSlot && ownedBattleItems(save).some((o) => o !== id)
@@ -228,7 +228,7 @@ export function pickBattleItem(faction: Pick<FactionConfig, 'gearScreen'>, save:
   }
   pickDialog({
     title: `${slotName} 고르기`,
-    body: `${slotName} 칸에 넣으면 전투 중 한 번 쓴다.`,
+    body: '',
     options: owned.map((id) => ({ key: id, label: `${consumableName(id)} ×${save.shared.items[id] ?? 0} · ${battleItemBrief(id)}`, onPick: () => { if (setBattleItem(save, id)) changed(); } })),
     cls: owned.length > 3 ? 'bha-shoppick--two' : undefined,
   });

@@ -56,7 +56,7 @@ export interface StatusChip {
 export const CARE_STATUS_HINTS = {
   weak: '먹이를 먹이고 모험을 한 번 다녀오거나 링거를 먹이면 풀린다', // 쇠약 = 먹이를 안 먹인 지 care.weakAfterHours 시간 (GDD 241-C 6)
   tired: `컨디션을 ${CP.tiredCondition} 넘게 올리고 모험을 한 번 다녀오거나 에너지 드링크를 먹이면 풀린다`,
-  collapsed: '상점 약 칸의 구급상자를 쓰면 풀린다. 남은 시간이 다 되거나 모험에서 지면 사망한다.',
+  collapsed: '가방 약 칸의 구급상자를 쓰면 풀린다. 남은 시간이 다 되거나 모험에서 지면 사망한다.',
 } as const;
 
 /** 쇠약 풀리는 법 한 줄 — 돌보기 이름은 종족 설정(nestActionsShort.feed: 호로 '먹이' / 사신 '식사', GDD 243장 9) */

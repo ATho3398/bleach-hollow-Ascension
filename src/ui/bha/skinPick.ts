@@ -70,7 +70,7 @@ export function openSkinDetail(faction: FactionConfig, save: SaveData, e: SkinEn
   const content: Node[] = [];
   if (e.variants.length > 1) content.push(el('b', 'bha-small', e.variants.every((v) => v.gender) ? '모습 고르기' : '색 고르기'), chips);
   if (e.waiting) content.push(el('p', 'bha-faint', '그림 대기 — 지금은 자리 표시 모습이다. 그림이 오면 바뀐다.'));
-  content.push(note, el('p', 'bha-faint', '입으면 단계와 상관없이 방·모험·전투 모두 스킨 그림으로 바뀐다. 능력치는 그대로.'));
+  content.push(note); // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
   const close = itemDialog({
     id: `skin:${e.key}`, heading: '캐릭터 스킨', name: e.name, desc: '', art, hero: true, content,
     actions: [{
