@@ -46,7 +46,7 @@ describe('① 허 속성 표시 = 허무 (데이터 키 kyo 그대로)', () => {
   it('속성 데이터: 이름·약어 허무 (C.531: 적 전용 표시는 없다 — 옛 kyo 하나)', () => {
     expect(elementName('kyo', 'hollow')).toBe('허무');
     expect(elementName('kyo', 'shinigami')).toBe('허무');
-    expect(elementAbbr('kyo', 'hollow')).toBe('허무');
+    expect(elementAbbr('kyo', 'hollow')).toBe('허'); // C.670 사용자 2026-12-07 "허무는 아이콘은 '허'로 표기해" — 이름은 '허무' 그대로
     // C.531: 허무는 더 이상 적 전용이 아니다 — 옛 기대값 ENEMY_ONLY = ['kyo'], PLAYER 에 kyo 없음(길이 −1)
     expect(ENEMY_ONLY_ELEMENT_IDS).toEqual([]);
     expect(PLAYER_ELEMENT_IDS).toContain('kyo');

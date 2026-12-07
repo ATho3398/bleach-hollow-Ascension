@@ -103,7 +103,7 @@ export function traitNameWithElement(id: string, factionId: string): string {
   if (retiredRareElement(id)) return traitName(id, factionId);
   const t = getTrait(id);
   const name = traitName(id, factionId);
-  const prefix = t.element === 'normal' ? elementName(t.element, factionId) : elementAbbr(t.element, factionId);
+  const prefix = elementName(t.element, factionId); // 글자 줄은 속성 이름 (C.670: 허무 아이콘 글자는 '허'지만 이름은 '허무' — 다른 속성은 이름 = 글자)
   return name.startsWith(`${prefix} `) ? name : `${prefix} ${name}`;
 }
 
