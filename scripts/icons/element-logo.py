@@ -76,9 +76,9 @@ def outline_of(cov, hi=0.28):
 # ── 노멀(無) 견본 3종. 노멀 색 = 속성 색 토큰 노멀 #b3a793 계열
 NORMAL = ['#2a2620', '#4a443a', '#6e665a', '#958c7c', '#b3a793', '#d4cab6', '#f2ecdf']
 
-def a_seal(ch):
-    """A 먹 도장: 한지빛 원판 + 노멀색 이중 테, 검은 먹 붓글씨"""
-    P = [hx(c) for c in NORMAL]
+def a_seal(ch, ramp=None):
+    """A 먹 도장: 한지빛 원판 + 속성색 이중 테, 검은 먹 붓글씨 (ramp = 속성색 7단, 없으면 노멀)"""
+    P = [hx(c) for c in (ramp or NORMAL)]
     img = Image.new('RGBA', (N, N), (0, 0, 0, 0))
     paper = [hx('#e9e0cc'), hx('#f6f0e2'), hx('#d8cdb4')]
     def f(x, y, d, dx, dy):
@@ -133,6 +133,45 @@ def c_enso(ch):
     cov = glyph(ch, 19.5, -0.3, 0.3)
     ink(img, cov, hx('#14110e'), hx('#5a5248'), 0.46, 0.34)
     return img
+
+# ── 속성 8종 (사용자 2026-12-07 "좋다. 1번 스타일로 다른 속성 만들어볼래?") — 속성 색 = 블록 속성 색(블록 아이콘 배치 도구와 같은 값)
+ELEMENTS = [
+    ('normal', '無', '#b3a793'), ('fire', '火', '#dc8a5c'), ('water', '水', '#62adc0'), ('earth', '土', '#b48d62'),
+    ('thunder', '雷', '#d9c063'), ('blood', '血', '#d4747f'), ('poison', '毒', '#9db45e'), ('kyo', '虚', '#a371f7'),
+]
+
+def ramp_of(base):
+    """속성 색 하나 → 7단(어둠 → 빛): 짙은 쪽은 검정 쪽으로, 밝은 쪽은 흰 쪽으로 섞음"""
+    b = tuple(int(base[i:i + 2], 16) for i in (1, 3, 5))
+    dark = (24, 20, 22)
+    mixes = [(dark, 0.82), (dark, 0.62), (dark, 0.4), (dark, 0.2), (None, 0), ((255, 255, 255), 0.35), ((255, 255, 255), 0.7)]
+    out = []
+    for tgt, k in mixes:
+        c = b if tgt is None else tuple(round(b[i] * (1 - k) + tgt[i] * k) for i in range(3))
+        out.append('#%02x%02x%02x' % c)
+    return out
+
+def all_seals(out):
+    import os
+    os.makedirs(out, exist_ok=True)
+    tiles = []
+    for eid, ch, base in ELEMENTS:
+        im = a_seal(ch, ramp_of(base))
+        im.save(os.path.join(out, f'el-{eid}-32.png'))
+        tiles.append(im)
+    Z, cols = 6, 4
+    W = N * Z + 20
+    sheet = Image.new('RGBA', (cols * W + 20, 2 * (W + N + 12) + 10), (44, 38, 48, 255))
+    for i, im in enumerate(tiles):
+        cx, cy = 20 + (i % cols) * W, 10 + (i // cols) * (W + N + 12)
+        sheet.alpha_composite(im.resize((N * Z, N * Z), Image.NEAREST), (cx, cy))
+        sheet.alpha_composite(im, (cx + (N * Z - N) // 2, cy + N * Z + 6))
+    sheet.save(os.path.join(out, 'elements-8.png'))
+
+if __name__ == '__main__' and len(sys.argv) > 3 and sys.argv[3] == 'all':
+    all_seals(OUT)
+    print('ok all')
+    sys.exit(0)
 
 if __name__ == '__main__':
     import os
