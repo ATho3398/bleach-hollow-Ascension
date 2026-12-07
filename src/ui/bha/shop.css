@@ -155,6 +155,18 @@
 .bha-itemgrid--equip .bha-itemcard { justify-content: center; padding: var(--bha-sp-3) var(--bha-sp-1) var(--bha-sp-2); gap: var(--bha-sp-1); }
 .bha-itemgrid--equip .bha-itemcard__art { width: 36px; height: 36px; background: transparent; box-shadow: none; }
 .bha-itemgrid--equip .bha-itemcard__name { font-size: var(--bha-fs-xs); }
+/* C.677 (사용자 2026-12-07 "왼쪽 캐릭터창 빈공간 뭐냐; 잘 배치 다시해"): 왼쪽 판이 칸 높이를 다 쓴다 — 칸은 세로로 나눠 늘고(최소 52) 폭 72, 캐릭터 그림은 남는 높이만큼 */
+.bha-equip-page .bha-eqleft { flex: 1 1 auto; }
+.bha-equip-page .bha-eqdoll { flex: 1 1 auto; min-height: 0; grid-template-columns: 72px minmax(0, 1fr) 72px; }
+.bha-equip-page .bha-eqcol { min-height: 0; }
+.bha-equip-page .bha-eqslot { flex: 1 1 0; width: 72px; height: auto; min-height: 52px; gap: var(--bha-sp-1); }
+.bha-equip-page .bha-eqslot .bha-icon { width: 28px; height: 28px; }
+.bha-equip-page .bha-eqslot--pet .bha-itemart--img { width: 32px; height: 32px; }
+.bha-equip-page .bha-eqfigure { justify-content: center; }
+.bha-equip-page .bha-eqfigure__art { position: relative; flex: 1 1 0; width: 100%; min-height: 0; overflow: hidden; }
+.bha-equip-page .bha-eqfigure__img { max-height: none; }
+/* pixelFit (itemUi.ts) 이 크기·자리를 정한 그림: 칸 안 절대 위치 (투명 여백은 칸 밖으로) */
+.bha-eqfigure__art > img.is-pixelfit, .bha-skinbox .bha-itemcard__art > img.is-pixelfit { position: absolute; flex: none; max-width: none; max-height: none; object-fit: fill; }
 /* 아래 고정 줄 (v2 .bha-dock): 개수 · 등급순 · 자동 착용 · 일괄 판매(못 쓸 때 흐리게, 자리 유지) */
 .bha-eqfoot { position: absolute; left: 0; right: 0; bottom: 0; height: var(--bha-dock-h); display: flex; align-items: center; gap: var(--bha-sp-4); padding: 0 var(--bha-gutter); box-sizing: border-box; background: var(--bha-bg-1); box-shadow: inset 0 1px 0 var(--bha-line-1), inset 0 2px 0 var(--bha-hi); z-index: 2; }
 .bha-eqfoot__count { margin-right: auto; }
@@ -186,3 +198,20 @@
 .bha-skinpick__bar { flex: none; flex-wrap: nowrap; gap: var(--bha-sp-3); min-width: 0; max-width: 100%; }
 .bha-skinpick__bar > .bha-skinpick__cls { flex: none; padding-right: var(--bha-sp-3); box-shadow: 1px 0 0 var(--bha-line-2); border-radius: 0; }
 .bha-skinpick__bar > .bha-skinpick__sub { flex: 1 1 auto; min-width: 0; }
+
+/* ═════ 가방 스킨 탭 카드 (C.677, 사용자 2026-12-07 "이미지 박스만하게 보여줘; 세로로 긴 비율로 바꾸고. 한 3:4정도?") ═════
+   카드 3:4 세로 · 그림 칸 = 카드 폭 (픽셀 정수 배율 pixelFit, 안 잘림) · 이름 한 줄 작게 · '그림 대기'(한 줄)·'장착'(행동)·'착용 중' = 작은 배지 */
+.bha-skinbox { container-type: inline-size; }
+/* 줄 높이 = 칸 폭 × 4/3 (5열 — 칸 폭 = (상자 폭 - 좌우 여백 - 틈 4개) / 5). 그림 칸에 비율을 주면 줄 높이 계산에서 빠져 겹친다 → 줄 높이를 직접 정한다 */
+.bha-skinbox .bha-itemgrid { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: calc((100cqw - 2 * var(--bha-sp-1) - 4 * var(--bha-sp-3)) / 5 * 4 / 3); gap: var(--bha-sp-3); }
+.bha-skinbox .bha-itemcard { position: relative; height: auto; gap: var(--bha-sp-1); padding: var(--bha-sp-2); justify-content: flex-start; }
+.bha-skinbox .bha-itemcard__art { position: relative; flex: 1 1 0; width: 100%; height: auto; min-height: 0; overflow: hidden; }
+.bha-skinbox .bha-itemcard__art .bha-itemart--img { max-width: 100%; max-height: 100%; }
+.bha-skinbox .bha-itemcard__art .bha-itemart--swatch { width: 50%; height: auto; aspect-ratio: 1; }
+.bha-skinbox .bha-itemcard__art > .bha-icon { width: 40%; height: auto; aspect-ratio: 1; }
+.bha-skinbox .bha-itemcard__name { flex: none; width: 100%; font-size: var(--bha-fs-xs); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bha-skinbox .bha-itemcard__detail, .bha-skinbox .bha-itemcard__foot { position: absolute; max-width: calc(100% - 2 * var(--bha-sp-3)); padding: 0 var(--bha-sp-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-1); box-shadow: 0 0 0 1px var(--bha-line-1); font-size: var(--bha-fs-xs); line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bha-skinbox .bha-itemcard__detail { top: var(--bha-sp-3); left: var(--bha-sp-3); color: var(--bha-text-2); }
+.bha-skinbox .bha-itemcard__detail:empty { display: none; }
+.bha-skinbox .bha-itemcard__foot { left: var(--bha-sp-3); bottom: calc(var(--bha-sp-3) + 1.35em + var(--bha-sp-1)); margin: 0; }
+.bha-skinbox .bha-itemcard__badge { position: absolute; top: var(--bha-sp-3); right: var(--bha-sp-3); }

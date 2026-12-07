@@ -79,6 +79,56 @@ export function itemCard(s: ItemCardSpec): HTMLElement {
   return card;
 }
 
+/** 그림의 보이는 부분(투명 아닌 픽셀) 테두리 — 그림 파일은 큰 투명 여백이 있어서(608×608 등) 그대로 맞추면 작게 보인다. 주소별로 한 번만 센다 */
+const opaqueCache = new Map<string, { x: number; y: number; w: number; h: number } | null>();
+function opaqueBox(img: HTMLImageElement): { x: number; y: number; w: number; h: number } | null {
+  const key = img.currentSrc || img.src;
+  if (opaqueCache.has(key)) return opaqueCache.get(key)!;
+  let box: { x: number; y: number; w: number; h: number } | null = null;
+  try {
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    const cv = document.createElement('canvas');
+    cv.width = nw; cv.height = nh;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    if (cx) {
+      cx.drawImage(img, 0, 0);
+      const d = cx.getImageData(0, 0, nw, nh).data;
+      let x0 = nw, y0 = nh, x1 = -1, y1 = -1;
+      for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) {
+        if (d[(y * nw + x) * 4 + 3]! > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      }
+      if (x1 >= x0) box = { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+    }
+  } catch { box = null; }
+  opaqueCache.set(key, box);
+  return box;
+}
+
+/** 픽셀 그림을 칸 안에 크게 (C.677 스킨 카드·장비 탭 캐릭터): 투명 여백을 빼고 보이는 부분이 칸을 채우게 — 칸보다 작으면 1·2·3…배 중 들어가는 가장 큰 정수 배율,
+ *  더 작게 줄여야 하면 비율 그대로. 보이는 부분은 안 잘리고 칸 가운데(아래 맞춤). 칸 = 그림의 부모(position relative · overflow hidden) */
+export function pixelFit(root: HTMLElement): void {
+  const fit = (img: HTMLImageElement) => {
+    const box = img.parentElement;
+    if (!box || !img.naturalWidth || !img.naturalHeight) return;
+    const bw = box.clientWidth, bh = box.clientHeight;
+    const o = opaqueBox(img) ?? { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
+    const k = Math.min(bw / o.w, bh / o.h);
+    if (!(k > 0)) return;
+    const z = k >= 1 ? Math.floor(k) : k;
+    img.classList.add('is-pixelfit');
+    img.style.width = `${Math.round(img.naturalWidth * z)}px`;
+    img.style.height = `${Math.round(img.naturalHeight * z)}px`;
+    img.style.left = `${Math.round((bw - o.w * z) / 2 - o.x * z)}px`;
+    img.style.top = `${Math.round(bh - o.h * z - o.y * z)}px`;
+  };
+  requestAnimationFrame(() => {
+    for (const img of root.querySelectorAll<HTMLImageElement>('img.bha-itemart--img, img.bha-eqfigure__img')) {
+      if (img.complete) fit(img);
+      else img.addEventListener('load', () => fit(img), { once: true });
+    }
+  });
+}
+
 /** 카드 격자: 4열, 세로로 스크롤 (2줄이 한 번에 보이는 높이) + 넘치면 바닥 '▼ 더 있음' (PROMPT 5절 2) */
 export function itemGrid(cards: HTMLElement[], empty: string, emptyIcon = 'i-shelf'): HTMLElement {
   const grid = el('div', 'bha-itemgrid');

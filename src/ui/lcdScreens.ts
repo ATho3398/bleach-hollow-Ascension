@@ -29,7 +29,7 @@ import { fixParticles } from '../engine/josa';
 import { categoryName, cosmeticToken, getCosmetic, getGoldItem, BATTLE_ITEMS_NAME, ITEM_CATEGORY_NAMES, MEDICINE_NAME, keyringShapeOf, SKIN_SUBTABS, SKIN_SUB_EMPTY, skinListed, skinSubOf, type SkinSubTab, type CosmeticCategory } from '../data/shop';
 import { gateHint, gateOpen } from '../unlockGate';
 import { openSortie, sortieArt, sortieSlotsRow, SORTIE_NAME } from './sortieView';
-import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, swatchArt } from './bha/itemUi';
+import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, pixelFit, swatchArt } from './bha/itemUi';
 import { bagIconId } from './bha/lootGrid';
 import { deviceCards, deviceEntries } from './bha/deviceCards';
 import { tileCss, tileIconId } from './bha/expedition';
@@ -741,6 +741,8 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
   if (mode === 'items') box.append(tabs);
   if (mode === 'items' && itemsUi.group === 'sortie' && !lockedEmpty) box.append(sortieSlotsRow(faction, save, changed)); // 출정품 칸 2개 (GDD 241-D 5)
   if (mode === 'skin') {
+    box.classList.add('bha-skinbox'); // C.677: 스킨 카드 = 3:4 세로, 그림이 카드 폭만큼 (shop.css .bha-skinbox)
+    pixelFit(box); // 그림 = 정수 배율, 안 잘림
     // 스킨 하위 탭 (C.153, GDD 95장 A3): 상점과 같은 구분. 캐릭터 = 분류된 스킨 목록(C.440, GDD 5절 v6.044 — 가진 것·얻은 초월자, 테스트 모드 전부)
     const skins = all.filter((e) => e.category === 'skin' && listed(e));
     const test = isTestMode();
@@ -967,13 +969,13 @@ function petSkinCards(save: SaveData, faction: FactionConfig, ids: string[], cha
   const art = (id: string) => { const src = petArtSrc(id, faction); return src ? imageArt(src) : iconArt(petIconId(id)); };
   const activeName = ps.active ? petName(ps.active, faction) : null;
   const base = itemCard({
-    id: 'pet-skin-none', name: '기본', detail: activeName ? `데리고 가는 펫(${activeName}) 그대로` : '데리고 가는 펫 그대로',
+    id: 'pet-skin-none', name: activeName ? `기본 · ${activeName}` : '기본', // C.677: 카드 = 그림 + 이름 한 줄 (설명 줄 없음)
     art: ps.active ? art(ps.active) : iconArt('i-care-pet'), badge: ps.skin === null ? '착용 중' : undefined, state: ps.skin === null ? 'worn' : undefined,
     onClick: () => pick(null),
   });
   if (ids.length === 0) return [];
   return [base, ...ids.map((id) => itemCard({
-    id: `pet-skin-${id}`, name: petName(id, faction), detail: '데리고 가는 펫의 겉모습만 바뀐다', art: art(id),
+    id: `pet-skin-${id}`, name: petName(id, faction), art: art(id),
     badge: ps.skin === id ? '착용 중' : undefined, state: ps.skin === id ? 'worn' : undefined,
     onClick: () => pick(id),
   }))];

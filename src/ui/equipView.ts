@@ -23,7 +23,6 @@ import {
 import { affinityOf } from '../engine/pet';
 import { petArtSrc, petIconId, type PetArtFaction } from './bha/pet';
 import { openPetDetail } from './petView';
-import { imageArt } from './bha/itemUi';
 import { gateHint, gateOpen } from '../unlockGate';
 import { edgeCue, enableDragScroll } from './bha/dragScroll';
 import { battleItemBrief } from '../shop';
@@ -31,7 +30,7 @@ import { pickDialog } from './pickDialog';
 import { shownName } from './displayName';
 import { confirmDialog } from './confirmDialog';
 import { button, h, icon } from './bha/dom';
-import { categoryTabs, iconArt, itemCard, itemDialog, itemGrid } from './bha/itemUi';
+import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, pixelFit } from './bha/itemUi';
 import { showToast } from './bha/nest';
 import { roomCharArt } from './bha/room';
 import { enableDrag } from './bha/dragdrop';
@@ -377,7 +376,10 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     img.src = art.src;
     img.alt = '';
     img.draggable = false;
-    figure.append(img);
+    const frame = h('span', 'bha-eqfigure__art'); // C.677: 남는 높이만큼 칸 — 그림은 투명 여백 빼고 칸을 채운다 (pixelFit)
+    frame.append(img);
+    figure.append(frame);
+    pixelFit(frame);
   } else figure.append(icon('i-nest'));
   const who = h('div', 'bha-eqfigure__who');
   const own = noEvolutionLabel(save); // 초월자 = 초월자 이름 · '초월자' (진화 단계·진화체 없음 — 사용자 2026-11-15, GDD 12-4)
