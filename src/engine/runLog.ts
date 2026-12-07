@@ -334,6 +334,11 @@ export interface RankBattleRecord {
 
 export interface RunRecord {
   runId: number;
+  /** C.678 (형식 118, GDD 6-1 v6.405): 일반 모험 스테이지 '3-5'·난이도·챕터 번호 · 클리어 정산(첫 클리어·영옥·새로 열린 스테이지). 옛 ★ 원정·스토리 등은 없다 */
+  stage?: string;
+  stageDiff?: 'easy' | 'normal' | 'hard';
+  chapter?: number;
+  stageClear?: { first: boolean; jade: number; opened?: string };
   laps: number;
   outcome: 'returned' | 'defeated';
   /** 획득한 것 / 잃은 것 (마지막 바퀴 손실 등) id 목록 */

@@ -157,6 +157,7 @@ import { pickDialog } from './pickDialog';
 import { applyTestArenaParams, applyTestExpeditionForce, clearTestSlot, newTestSave, openTestHogyoku, testArenaEnemy, testEvolveTo, testPrepareEvolve, testRefillSpecial, testStorage, type FullStorage, type TestArenaChoice, type TestBattleChoice } from '../engine/testMode';
 import { arenaDialog, practiceArenaSource, testArenaSlot, testArenaSource, type ArenaSource } from './testModeArena';
 import { PRACTICE_DUMMY_ID, practiceArenaEnemy, practiceFlagsOf, practiceFoes } from '../engine/practiceArena';
+import { frontierStage, stageForStar } from '../engine/adventure';
 import { initTestMode, keyringTestTap, testSpeed } from './testMode';
 import { testPanelView, type TestTab } from './testModePanel';
 import { devText, shownName } from './displayName';
@@ -1834,6 +1835,8 @@ export function startApp(host: HTMLElement): void {
       // 원정 난이도 ★ (GDD 32-1): 기본 = 내 단계(권장), 배치 단계에서 연 ★ 안에서 바꾼다
       difficulty: defaultDifficulty(save),
       streak: streakFor(save, defaultDifficulty(save)),
+      // 일반 모험 스테이지 (C.680, GDD 6-1 v6.407): 챕터 맵 화면 전 임시 = 지금 도전할 스테이지(열린 것 중 가장 높은 곳)·노멀
+      stage: { id: frontierStage(save.adventure).id, diff: 'normal' },
       liberationTrained: liberationAccess(save).trained,
       // 타일 변수 5종 (GDD 25-5): 드래프트·인접 시너지·이벤트 타일·바퀴 변이. 상인은 가진 골드로 산다
       tileVariants: true,
@@ -1867,6 +1870,7 @@ export function startApp(host: HTMLElement): void {
         setBgm('expedition');
         planView(root, faction, exp, save!.evolution.tierIndex, {
           unlockedDifficulty: save!.difficulty.unlocked,
+          stage: { forStar: (star) => stageForStar(save!.adventure, star) },
           streak: save!.difficulty.streak,
           tilesLocked: !tilesUnlocked(save!),
           // 타일 안내가 뜰 차례면 [타일 배치] 탭으로 연다 (GDD 213장): 안내가 가리키는 가진 타일·길·프리셋 판이 그 탭에만 있다
@@ -1896,6 +1900,7 @@ export function startApp(host: HTMLElement): void {
           },
           onStart: () => {
             save!.difficulty.last = exp.difficulty;
+            if (exp.stage) save!.adventure.last = { stage: exp.stage.id, diff: exp.stage.diff };
             if (battleItemUnlocked(save!)) departFillBattleSlot(save!); // 출발 때 빈 소모품 칸이면 자동으로 (GDD 212장 4) — 칸이 열린 뒤에만 (241-0)
             const sortieUsed = departSortie(save!, exp); // 출정품: 칸마다 1개 소모 → 이 원정 효과 (GDD 241-D 5)
             spendBranchTiles(save!, exp); // 미로 타일 = 소모품 (GDD 6-17 v6.314, C.611): 골라 가져간 타일은 출발하는 순간 가방에서 사라진다(이벤트 칸을 밟았는지·자동 모드와 무관)

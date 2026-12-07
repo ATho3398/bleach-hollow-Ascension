@@ -49,6 +49,8 @@ import { DEX_MILESTONES, newlyReachedMilestones, type DexMilestoneDef } from './
 import { DEFAULT_GROUND_ID } from './data/grounds';
 import { DEFAULT_GENDER, parseGender, type Gender } from './engine/gender';
 import { checkName, parseName } from './engine/playerName';
+import { mergeAdventure, migrateStarsToAdventure, nearestOpenStage, newAdventureState, sanitizeAdventure, settleStageClear, type AdventureState, type StageSettlement } from './engine/adventure';
+import { difficultyRefStat } from './engine/difficulty';
 import { clampExpeditionDifficulty, clampStreak, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, recommendedDifficulty, unlockedByTier } from './engine/difficulty';
 import { canWear, getSkin, transcendentOfAnyLook, validModelLook, validTierLook } from './data/skins';
 import { canRebirth, inheritableTraits, newRebirthState, nextCarry, sanitizeRebirth, startingCarry, type RebirthState } from './engine/rebirth';
@@ -82,7 +84,8 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 117; // C.672 (GDD 7-3 v6.399 추가 데미지, 사용자 2026-12-07): 진화 상태 testExtraDamage(테스트 모드 추가 데미지 입력 % — 일반 공격·블록, 선택 필드). 116 → 117 변환 SAVE_MIGRATIONS[116](구조 보정 없음 — 없으면 0)
+export const SAVE_FORMAT_VERSION = 118; // C.680 (GDD 6-1·6-9 v6.407 일반 모험 8챕터, 레벨 디자인 v3 코딩 B): 트랙 칸 adventure(스테이지 클리어 비트·영옥 받은 비트·마지막 스테이지·챕터 맵 챕터)·원정 중간 저장 stage(스테이지·난이도, 선택)·런 로그 원정 기록 stage·stageDiff·chapter·stageClear(선택). 117 → 118 변환 SAVE_MIGRATIONS[117](옛 연 ★ → 노멀 클리어 + 옮긴 클리어 영옥 지급, 연속 버림, 진행 중 미로 원정 = 가까운 열린 스테이지)
+// 이전: SAVE_FORMAT_VERSION = 117; // C.672 (GDD 7-3 v6.399 추가 데미지, 사용자 2026-12-07): 진화 상태 testExtraDamage(테스트 모드 추가 데미지 입력 % — 일반 공격·블록, 선택 필드). 116 → 117 변환 SAVE_MIGRATIONS[116](구조 보정 없음 — 없으면 0)
 // 이전: SAVE_FORMAT_VERSION = 116; // C.663 (GDD 9-2 v6.390 대장장이, 사용자 2026-12-05 "대장장이는 해방하면 열리게 해."): 런 로그 smith(제작·다시 굴리기·전설 강화 재료·소모품 제작·재료 드롭)·원정 중간 저장 matFinds·해금 shared.unlocks.smith·장비 기록 source 'craft' — 모두 선택 필드. 115 → 116 변환 SAVE_MIGRATIONS[115](구조 보정 없음 — 해방 클리어한 슬롯은 불러올 때 checkUnlocks 가 대장장이를 연다)
 // 이전: SAVE_FORMAT_VERSION = 115; // C.661 (GDD 9-1 v6.388 각인석 6종 — 공격속도·블록속도·힘·지능·속성·장착 블록, 사용자 2026-12-05): 필드 모양 그대로, 값 규칙 — 각인석 id = 'eg:<새 효과>:<등급>'. 114 → 115 변환 SAVE_MIGRATIONS[114](migrateEngraveEffects — 옛 각인석 → 같은 등급 새 각인석 무작위)
 // 이전: SAVE_FORMAT_VERSION = 114; // C.661 (GDD 9-4 v6.388 펫 고유 특성 정정, 사용자 2026-12-05 "까마귀펫 말고 까마귀. 지옥나비도 있지 않음?"): 옛 pet-gold(호로 = 까마귀 · 사신 = 지옥나비 그림)를 까마귀(pet-gold)·지옥나비(pet-butterfly) 두 펫으로 나눔 — 사신 트랙만 있는 슬롯은 pet-gold → pet-butterfly(강화·칸·데리고 감·스킨 그대로), 두 종족 트랙이 다 있으면 까마귀는 그대로 + 지옥나비를 같은 친밀도로 하나 더. 숨긴 그림자 박쥐(pet-seek)를 데리고 있으면 빈 칸. 사신 트랙 원정 중간 저장의 펫 칸도 같이. 113 → 114 변환 SAVE_MIGRATIONS[113]
@@ -202,6 +205,8 @@ export interface SaveData {
   wear: WearState;
   /** 원정 난이도 (GDD 32-1, 형식 29): 연 ★ 최대(n단계에 처음 닿으면 ★n, 영구 — 환생해도 유지)·마지막으로 고른 ★. 트랙마다 */
   difficulty: DifficultyState;
+  /** 일반 모험 진행 (GDD 6-1·6-9 v6.405, C.678 — 형식 118): 스테이지마다 깬 난이도·영옥 받은 난이도·마지막 고른 스테이지·챕터 맵에서 본 챕터. 트랙마다, 환생해도 유지 */
+  adventure: AdventureState;
   /** 도전의 탑 (GDD 36장 9번, 형식 30): 깬 최고 층. 트랙마다, 환생해도 유지(기록) */
   tower: TowerState;
   /** 고유 무기 (GDD 9-1 v6.269, C.583 — 형식 104): 그 트랙 캐릭터의 무기 강화 단계·각인 칸. 진화·환생에도 남는다(트랙마다, 임시) */
@@ -267,7 +272,7 @@ export interface MachineRecord {
 export type WearState = Partial<Record<WearCategory, string>>;
 
 /** 캐릭터 트랙 하나가 가진 것 (GDD 22-3): 키우기(진화·특성·등급·환생·원정·수련)는 각자. 나머지 SaveData 필드는 슬롯 공유 */
-export const TRACK_KEYS = ['factionId', 'transcendentId', 'nest', 'build', 'evolution', 'runLog', 'activeExpedition', 'lastScreen', 'rank', 'training', 'skin', 'rebirth', 'wear', 'difficulty', 'tower', 'weapon', 'autoAbsorb', 'mazeMemory'] as const;
+export const TRACK_KEYS = ['factionId', 'transcendentId', 'nest', 'build', 'evolution', 'runLog', 'activeExpedition', 'lastScreen', 'rank', 'training', 'skin', 'rebirth', 'wear', 'difficulty', 'adventure', 'tower', 'weapon', 'autoAbsorb', 'mazeMemory'] as const;
 
 /** 고정 던전 하나의 기억 (GDD 6-17 ⑫·⑪) */
 export interface MazeMemory {
@@ -997,7 +1002,7 @@ export const battleItemUnlocked = (save: Pick<SaveData, 'shared'>): boolean => f
 export function newTrack(factionId: string, nowMs: number = Date.now(), seedSalt = 0): Omit<TrackData, 'parkedAt'> {
   return {
     factionId, transcendentId: null, nest: newNest(nowMs), build: newBuild(), evolution: { ...newEvolution(nextStageSeed((Math.floor(nowMs) + seedSalt) >>> 0, 0)), abilities: newAbilityLoadout() }, runLog: emptyRunLog(), activeExpedition: null,
-    lastScreen: 'room', rank: newRankState(), training: newTrainingState(), skin: null, rebirth: newRebirthState(), wear: defaultWear(), difficulty: { unlocked: 1, last: 1, streak: { star: 1, count: 0 } }, tower: { best: 0, tickets: newTickets() }, weapon: newWeaponState(), autoAbsorb: defaultAutoAbsorbOptions(), mazeMemory: {},
+    lastScreen: 'room', rank: newRankState(), training: newTrainingState(), skin: null, rebirth: newRebirthState(), wear: defaultWear(), difficulty: { unlocked: 1, last: 1, streak: { star: 1, count: 0 } }, adventure: newAdventureState(), tower: { best: 0, tickets: newTickets() }, weapon: newWeaponState(), autoAbsorb: defaultAutoAbsorbOptions(), mazeMemory: {},
   };
 }
 
@@ -1420,6 +1425,7 @@ export function inheritTranscendentTrack(chars: readonly Pick<SaveData, TrackKey
     factionId: base.factionId, transcendentId: def.id, nest, build, evolution, runLog, activeExpedition: null, lastScreen: 'room',
     rank: newRankState(), training: jsonClone(base.training), skin, rebirth, wear: { ...base.wear },
     difficulty: { unlocked, last: Math.min(unlocked, tierStar), streak: { star: Math.min(unlocked, tierStar), count: 0 } },
+    adventure: mergeAdventure(chars.map((t) => t.adventure)), // 일반 모험 진행 (C.678): 탑처럼 높은 쪽 — 키웠던 캐릭터들의 클리어·영옥 기록 합침(영옥 다시 안 줌)
     tower: { best: Math.max(...chars.map((t) => t.tower.best)), tickets: newTickets() },
     autoAbsorb: sanitizeAutoAbsorbOptions(base.autoAbsorb), // 자동 흡수 옵션 (C.600): 키웠던 캐릭터 것을 그대로
     mazeMemory: {}, // 고정 던전 기억 (C.609): 초월자 트랙은 새로
@@ -1606,8 +1612,21 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
   settleTrainingTickets(save, exp, nowMs);
   save.activeExpedition = null;
   save.lastScreen = 'room';
-  // 연속 클리어 (GDD 32-1 10번): 자유 원정 귀환 +1 / 패배 0
-  settleStreak(save, exp);
+  // 연속 클리어 (GDD 32-1 10번): 자유 원정 귀환 +1 / 패배 0 — 스테이지 모험은 연속 클리어 없음(C.678, GDD 6-9 v6.405)
+  if (!exp.stage) settleStreak(save, exp);
+  // 스테이지 클리어 (C.678, GDD 6-1 v6.405): 목적지 보스를 쓰러뜨리고 귀환(map-clear) = 클리어 — 기록·영옥(노멀·어려움 첫 클리어 각 1)·다음 스테이지 열림
+  if (exp.stage) {
+    save.adventure.last = { stage: exp.stage.id, diff: exp.stage.diff };
+    if (exp.endReason === 'map-clear') {
+      const r = settleStageClear(save.adventure, exp.stage.id, exp.stage.diff);
+      if (r) {
+        save.shared.jade += r.jade;
+        exp.stageSettled = r;
+        const run = log.runs[log.runs.length - 1];
+        if (run && run.runId === exp.runId) run.stageClear = { first: r.firstClear, jade: r.jade, ...(r.opened ? { opened: r.opened } : {}) };
+      }
+    }
+  }
   // 스토리 화·보스 (GDD 25-3·25-4): 기록·보상. 칭호(보스 첫 처치·장 클리어)는 바로 아래 칭호 평가가 런 로그를 읽어 준다
   if (exp.story) exp.storySettled = settleStory(save, exp, nowMs);
   // 스토리를 전부 깼으면 붕옥 등장 + 두 번째 트랙 (GDD 243장 1)
@@ -3062,6 +3081,27 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   115: () => {},
   // 116 → 117 (C.672, GDD 7-3 v6.399 추가 데미지): 테스트 입력 testExtraDamage 는 선택 필드 — 구조 보정 없음
   116: () => {},
+  // 117 → 118 (C.680, GDD 6-1·6-9 v6.407 일반 모험 8챕터 — 레벨 디자인 v3 ⑨장): 트랙 칸 adventure 신설 — 옛 연 ★ → 노멀 클리어(★1 1-2 · ★2 2-1 · ★3 2-5 · ★4 3-1 · ★5 3-10 까지),
+  //  옮긴 클리어 영옥 지급(한 번만, 슬롯 영옥에) · 옛 연속 클리어 버림 · 진행 중 옛 미로 원정 = 열린 스테이지 중 옛 ★ 기준 능력치에 가장 가까운 스테이지(노멀)로 보고 끝까지(정산만 새 방식)
+  117: (save) => {
+    forEachTrack(save, (t) => {
+      if (isRec(t.adventure)) return; // 이미 있으면(새 구조로 만든 시험 세이브 등) 그대로
+      const d = (isRec(t.difficulty) ? t.difficulty : {}) as Partial<DifficultyState>;
+      const star = typeof d.unlocked === 'number' && Number.isFinite(d.unlocked) ? d.unlocked : 1;
+      const adv = newAdventureState();
+      const jade = migrateStarsToAdventure(adv, star);
+      t.adventure = adv;
+      if (isRec(save.shared) && typeof save.shared.jade === 'number') save.shared.jade += jade;
+      if (isRec(t.difficulty) && isRec((t.difficulty as DifficultyState).streak)) (t.difficulty as DifficultyState).streak.count = 0;
+      const snap = t.activeExpedition as unknown;
+      const ex = isRec(snap) && isRec(snap.exp) ? snap.exp : null;
+      if (ex && ex.branch && !ex.story && !ex.tutorial && !ex.raid && !ex.stage && typeof ex.difficulty === 'number') {
+        const st = nearestOpenStage(adv, difficultyRefStat(ex.difficulty));
+        ex.stage = { id: st.id, diff: 'normal' };
+        ex.streak = 0;
+      }
+    });
+  },
 };
 
 /** 형식 112 → 113 (C.657, GDD 9-1 v6.384 장비 개편 1차 — 기획 초안 gear-plan-1205 '옛 세이브' 추천안, 마스터AV 지시):
@@ -4116,6 +4156,7 @@ function sanitizeTrackFields(t: Pick<SaveData, TrackKey>, owned: readonly string
   t.runLog.sales = Array.isArray(t.runLog.sales) ? t.runLog.sales : []; // 팔기 기록 (GDD 236장 5, 형식 71)
   t.runLog.tutorialRewards = Array.isArray(t.runLog.tutorialRewards) ? t.runLog.tutorialRewards : [];
   t.difficulty = sanitizeDifficulty(t);
+  t.adventure = sanitizeAdventure(t.adventure); // 일반 모험 진행 (C.678, 형식 118)
   t.tower = sanitizeTower(t.tower);
   t.weapon = sanitizeWeapon(t.weapon); // 고유 무기 (C.583, 형식 104)
   t.autoAbsorb = sanitizeAutoAbsorbOptions(t.autoAbsorb); // 자동 흡수 옵션 (C.600, 형식 107)

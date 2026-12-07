@@ -178,7 +178,7 @@ describe('초월 특성 (GDD 12-4 v6.039)', () => {
   });
 
   it('형식 84: 83 → 84 = 이미 있는 초월자 트랙에 초월 특성 칸 (쉬는 트랙 포함), 캐릭터 트랙엔 없음', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(117); // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(118); // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     const s = ready();
     performFusion(s, 9000);
     testGrantTranscendent(s, 'zero-sage', 9500); // 두 번째 초월자 트랙 (지금 트랙이 됨)
@@ -186,7 +186,7 @@ describe('초월 특성 (GDD 12-4 v6.039)', () => {
     raw.meta.format = 83;
     for (const t of allTracks(raw)) delete t.evolution.transcendentTraits;
     const m = migrateSave(raw)!;
-    expect(m.meta.format).toBe(117); // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(118); // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     const tr = allTracks(m).filter((t) => t.transcendentId);
     expect(tr).toHaveLength(2);
     for (const t of tr) expect(t.evolution.transcendentTraits).toEqual([t.transcendentId]);

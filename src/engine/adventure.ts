@@ -1,0 +1,173 @@
+// 일반 모험 진행 (GDD 6-1·6-9 v6.405, C.678 — 레벨 디자인 v3 ③·⑥·⑨장): 스테이지 클리어 기록·해금·영옥. 종족 무관.
+//  - 다음 스테이지 = 지금 스테이지 노멀 첫 클리어 · 다음 챕터 = 그 챕터 보스(마지막 스테이지) 노멀 첫 클리어(같은 규칙) — 진화 단계 조건 없음
+//  - 쉬움·노멀 = 스테이지가 열리면 · 어려움 = 그 스테이지 노멀 클리어 뒤
+//  - 영옥: 노멀 첫 클리어 +1 · 어려움 첫 클리어 +1 (한 번만, 쉬움·반복 없음 — 5-1 원칙)
+//  - 트랙(캐릭터)마다, 환생해도 유지. 연속 클리어는 없다(옛 ★ 연속 폐지)
+import { BALANCE } from '../config/balance';
+import { CHAPTERS, FIRST_STAGE_ID, getStage, isStageId, STAGES, stageOrder, type StageDef } from '../data/adventure';
+import { starForR, type StageDiff } from './difficulty';
+
+export const STAGE_DIFFS: readonly StageDiff[] = ['easy', 'normal', 'hard'];
+/** 클리어 비트: 쉬움 1 · 노멀 2 · 어려움 4 */
+export const DIFF_BIT: Readonly<Record<StageDiff, number>> = { easy: 1, normal: 2, hard: 4 };
+
+export interface AdventureState {
+  /** 스테이지 id → 깬 난이도 비트 */
+  cleared: Record<string, number>;
+  /** 스테이지 id → 영옥을 받은 난이도 비트 (노멀 2 · 어려움 4) */
+  jadeTaken: Record<string, number>;
+  /** 마지막으로 고른 스테이지·난이도 */
+  last: { stage: string; diff: StageDiff };
+  /** 챕터 맵에서 마지막으로 본 챕터 (1부터) */
+  chapterView: number;
+}
+
+export function newAdventureState(): AdventureState {
+  return { cleared: {}, jadeTaken: {}, last: { stage: FIRST_STAGE_ID, diff: 'normal' }, chapterView: 1 };
+}
+
+export function isStageDiff(v: unknown): v is StageDiff {
+  return v === 'easy' || v === 'normal' || v === 'hard';
+}
+
+function bitsOf(raw: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (typeof raw !== 'object' || raw === null) return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!isStageId(k) || typeof v !== 'number' || !Number.isInteger(v)) continue;
+    const b = v & 7;
+    if (b) out[k] = b;
+  }
+  return out;
+}
+
+/** 세이브 보정 (없거나 깨진 값 = 새 상태) */
+export function sanitizeAdventure(raw: unknown): AdventureState {
+  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<AdventureState>;
+  const last = (typeof r.last === 'object' && r.last !== null ? r.last : {}) as Partial<AdventureState['last']>;
+  const ch = typeof r.chapterView === 'number' && Number.isInteger(r.chapterView) ? Math.min(CHAPTERS.length, Math.max(1, r.chapterView)) : 1;
+  const a: AdventureState = {
+    cleared: bitsOf(r.cleared),
+    jadeTaken: bitsOf(r.jadeTaken),
+    last: { stage: isStageId(last.stage) ? last.stage : FIRST_STAGE_ID, diff: isStageDiff(last.diff) ? last.diff : 'normal' },
+    chapterView: ch,
+  };
+  for (const k of Object.keys(a.jadeTaken)) a.jadeTaken[k]! &= 6;
+  return a;
+}
+
+export function isCleared(a: Pick<AdventureState, 'cleared'>, id: string, diff: StageDiff = 'normal'): boolean {
+  return ((a.cleared[id] ?? 0) & DIFF_BIT[diff]) !== 0;
+}
+
+/** 스테이지가 열렸나: 첫 스테이지 · 앞 스테이지 노멀 클리어 */
+export function isStageOpen(a: Pick<AdventureState, 'cleared'>, id: string): boolean {
+  const i = stageOrder(id);
+  if (i < 0) return false;
+  return i === 0 || isCleared(a, STAGES[i - 1]!.id, 'normal');
+}
+
+/** 그 난이도로 들어갈 수 있나: 열린 스테이지 · 어려움은 노멀 클리어 뒤 */
+export function isDiffOpen(a: Pick<AdventureState, 'cleared'>, id: string, diff: StageDiff): boolean {
+  return isStageOpen(a, id) && (diff !== 'hard' || isCleared(a, id, 'normal'));
+}
+
+/** 챕터가 열렸나 (첫 스테이지가 열렸나) */
+export function isChapterOpen(a: Pick<AdventureState, 'cleared'>, no: number): boolean {
+  const c = CHAPTERS[no - 1];
+  return !!c && isStageOpen(a, c.stages[0]!.id);
+}
+
+/** 지금 도전할 스테이지 = 열렸고 노멀을 아직 못 깬 첫 스테이지 (다 깼으면 마지막) */
+export function frontierStage(a: Pick<AdventureState, 'cleared'>): StageDef {
+  return STAGES.find((s) => !isCleared(a, s.id, 'normal')) ?? STAGES[STAGES.length - 1]!;
+}
+
+/** 챕터에서 노멀을 깬 스테이지 수 */
+export function chapterClearCount(a: Pick<AdventureState, 'cleared'>, no: number): number {
+  return (CHAPTERS[no - 1]?.stages ?? []).filter((s) => isCleared(a, s.id, 'normal')).length;
+}
+
+export interface StageSettlement {
+  stage: string;
+  diff: StageDiff;
+  /** 이 난이도 첫 클리어 */
+  firstClear: boolean;
+  /** 받은 영옥 (노멀·어려움 첫 클리어 각 1) */
+  jade: number;
+  /** 이번 클리어로 새로 열린 스테이지 (없으면 null) */
+  opened: string | null;
+}
+
+/** 스테이지 클리어 정산 (귀환 = 목적지 보스 처치): 클리어 비트·영옥(한 번만)·해금. 영옥은 돌려준 값을 부르는 쪽이 지갑에 더한다 */
+export function settleStageClear(a: AdventureState, id: string, diff: StageDiff): StageSettlement | null {
+  const st = getStage(id);
+  if (!st || !isDiffOpen(a, id, diff)) return null;
+  const bit = DIFF_BIT[diff];
+  const before = a.cleared[id] ?? 0;
+  const firstClear = (before & bit) === 0;
+  const nextBefore = STAGES[stageOrder(id) + 1];
+  const wasOpen = nextBefore ? isStageOpen(a, nextBefore.id) : true;
+  a.cleared[id] = before | bit;
+  let jade = 0;
+  const JX = BALANCE.provisional.adventure.jade;
+  const jadeFor = diff === 'normal' ? JX.normalFirst : diff === 'hard' ? JX.hardFirst : 0;
+  if (jadeFor > 0 && ((a.jadeTaken[id] ?? 0) & bit) === 0) {
+    a.jadeTaken[id] = (a.jadeTaken[id] ?? 0) | bit;
+    jade = jadeFor;
+  }
+  const opened = nextBefore && !wasOpen && isStageOpen(a, nextBefore.id) ? nextBefore.id : null;
+  return { stage: id, diff, firstClear, jade, opened };
+}
+
+/** 옛 ★ 개방 → 노멀 클리어 마지막 스테이지 (⑩장 코딩 B: ★1 → 1-2 · ★2 → 2-1 · ★3 → 2-5 · ★4 → 3-1 · ★5 → 3챕터 전부) */
+export const STAR_MIGRATION_THROUGH: Readonly<Record<number, string>> = { 1: '1-2', 2: '2-1', 3: '2-5', 4: '3-1', 5: '3-10' };
+
+/** 옛 세이브 마이그레이션 (형식 117 → 118): 옛 연 ★ 까지 노멀 클리어로 옮기고, 옮긴 클리어 영옥은 지급(한 번만). 지급할 영옥 수를 돌려준다 */
+export function migrateStarsToAdventure(a: AdventureState, unlockedStar: number): number {
+  const s = Math.min(5, Math.max(1, Math.round(Number.isFinite(unlockedStar) ? unlockedStar : 1)));
+  const through = stageOrder(STAR_MIGRATION_THROUGH[s]!);
+  let jade = 0;
+  for (let i = 0; i <= through; i++) {
+    const id = STAGES[i]!.id;
+    a.cleared[id] = (a.cleared[id] ?? 0) | DIFF_BIT.normal;
+    if (((a.jadeTaken[id] ?? 0) & DIFF_BIT.normal) === 0) {
+      a.jadeTaken[id] = (a.jadeTaken[id] ?? 0) | DIFF_BIT.normal;
+      jade += BALANCE.provisional.adventure.jade.normalFirst;
+    }
+  }
+  const f = frontierStage(a);
+  a.last = { stage: f.id, diff: 'normal' };
+  a.chapterView = f.chapter;
+  return jade;
+}
+
+/** 열린 스테이지 중 R 이 refStat 에 가장 가까운 것 (진행 중 옛 ★ 원정 중간 저장 정산용 — R 로그 거리) */
+export function nearestOpenStage(a: Pick<AdventureState, 'cleared'>, refStat: number): StageDef {
+  let best = STAGES[0]!;
+  for (const s of STAGES) if (isStageOpen(a, s.id) && Math.abs(Math.log(s.R / refStat)) < Math.abs(Math.log(best.R / refStat))) best = s;
+  return best;
+}
+
+/** 여러 트랙의 진행을 합친다 (초월자 트랙 만들 때 — 클리어·영옥 기록 OR, 마지막·챕터 = 가장 앞선 진행) */
+export function mergeAdventure(list: readonly (AdventureState | undefined)[]): AdventureState {
+  const a = newAdventureState();
+  for (const x of list) {
+    if (!x) continue;
+    for (const [k, v] of Object.entries(x.cleared)) a.cleared[k] = (a.cleared[k] ?? 0) | v;
+    for (const [k, v] of Object.entries(x.jadeTaken)) a.jadeTaken[k] = (a.jadeTaken[k] ?? 0) | v;
+  }
+  const f = frontierStage(a);
+  a.last = { stage: f.id, diff: 'normal' };
+  a.chapterView = f.chapter;
+  return a;
+}
+
+/** 그 ★ 별칭의 가장 높은 열린 스테이지 (챕터 맵 전 임시 연결 — 옛 준비 화면 ★ 버튼, C.680). 없으면 null */
+export function stageForStar(a: Pick<AdventureState, 'cleared'>, star: number): { id: string; title: string } | null {
+  let best: StageDef | null = null;
+  for (const s of STAGES) if (isStageOpen(a, s.id) && starForR(s.R) === star) best = s;
+  if (!best) return null;
+  const c = CHAPTERS[best.chapter - 1]!;
+  return { id: best.id, title: `${best.id} ${c.name}` };
+}

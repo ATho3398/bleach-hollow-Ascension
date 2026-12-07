@@ -1,0 +1,112 @@
+// 일반 모험 챕터·스테이지 (GDD 6-1·6-8 v6.405, C.678 — 레벨 디자인 v3 ③·⑤장). 종족 무관 데이터 — 엔진은 챕터 번호·스테이지 id 만 다룬다(종족 분기 없음).
+// 스테이지 수치(R·A·종류)는 balance provisional.adventure.stages — 여기 데이터와 id·순서가 같아야 한다(불러올 때 검사).
+import { BALANCE } from '../../config/balance';
+import { isElement } from '../elements';
+import { isGroundId } from '../grounds';
+import raw from './chapters.json';
+
+export type StageKind = 'normal' | 'elite' | 'boss';
+/** 권장 칸 키 (이름은 종족 설정 adventure.rungs) */
+export type StageRung = 't1' | 't2' | 't3' | 't4' | 'ascended' | 'rankLow' | 'rankMid' | 'rankHigh' | 'evMax' | 'hogyoku' | 'transcend';
+export const STAGE_RUNGS: readonly StageRung[] = ['t1', 't2', 't3', 't4', 'ascended', 'rankLow', 'rankMid', 'rankHigh', 'evMax', 'hogyoku', 'transcend'];
+
+export interface StageDef {
+  /** '3-5' */
+  id: string;
+  /** 챕터 번호 (1부터) · 챕터 안 순서 (1부터) */
+  chapter: number;
+  index: number;
+  /** 적 기준 능력치 R · 공격 지수 A · 종류 (balance) */
+  R: number;
+  A: number;
+  kind: StageKind;
+  rec: StageRung;
+  /** 맵 그림 위 좌표 % (0~100) — 데이터에 없으면 자동 지그재그 */
+  x: number;
+  y: number;
+}
+
+export interface ChapterDef {
+  no: number;
+  region: string;
+  name: string;
+  groundId: string;
+  /** 배경 그림 키 (scene.chapter.<n> — 그림 대기, 없으면 토큰 단색) */
+  bg: string;
+  /** 자주 나오는 속성 덮어쓰기 (없으면 사냥터 값) */
+  elements?: string[];
+  stages: StageDef[];
+}
+
+export interface RegionDef { id: string; name: string }
+
+/** 자동 노드 좌표: 왼쪽 → 오른쪽 지그재그 (그림 오기 전 임시 — ⑤장) */
+export function autoNodePos(i: number, n: number): { x: number; y: number } {
+  const x = n <= 1 ? 50 : 10 + (80 * i) / (n - 1);
+  const y = i % 2 === 0 ? 62 : 38;
+  return { x: Math.round(x * 10) / 10, y };
+}
+
+function parse(): { regions: RegionDef[]; chapters: ChapterDef[] } {
+  const r = raw as unknown as { regions: RegionDef[]; chapters: (Omit<ChapterDef, 'stages'> & { stages: { id: string; rec: string; x?: number; y?: number }[] })[] };
+  const bal = BALANCE.provisional.adventure.stages;
+  const errors: string[] = [];
+  let k = 0;
+  const regionIds = new Set(r.regions.map((x) => x.id));
+  const chapters = r.chapters.map((c, ci) => {
+    if (c.no !== ci + 1) errors.push(`챕터 번호 ${c.no} (순서 ${ci + 1})`);
+    if (!regionIds.has(c.region)) errors.push(`챕터 ${c.no} 지역 ${c.region}`);
+    if (!isGroundId(c.groundId)) errors.push(`챕터 ${c.no} 사냥터 ${c.groundId}`);
+    if (c.elements && (c.elements.length < 2 || c.elements.length > 3 || !c.elements.every(isElement))) errors.push(`챕터 ${c.no} elements`);
+    const stages: StageDef[] = c.stages.map((s, si) => {
+      const b = bal[k++];
+      if (!b || b.id !== s.id) errors.push(`스테이지 ${s.id}: balance adventure.stages 와 순서가 다르다 (${b?.id ?? '없음'})`);
+      if (s.id !== `${c.no}-${si + 1}`) errors.push(`스테이지 id ${s.id}`);
+      if (!(STAGE_RUNGS as readonly string[]).includes(s.rec)) errors.push(`스테이지 ${s.id} rec ${s.rec}`);
+      const auto = autoNodePos(si, c.stages.length);
+      return { id: s.id, chapter: c.no, index: si + 1, R: b?.R ?? 50, A: b?.A ?? 1, kind: b?.kind ?? 'normal', rec: s.rec as StageRung, x: typeof s.x === 'number' ? s.x : auto.x, y: typeof s.y === 'number' ? s.y : auto.y };
+    });
+    return { no: c.no, region: c.region, name: c.name, groundId: c.groundId, bg: c.bg, ...(c.elements ? { elements: [...c.elements] } : {}), stages };
+  });
+  if (k !== bal.length) errors.push(`스테이지 수 ${k} ≠ balance ${bal.length}`);
+  if (errors.length) throw new Error(`모험 챕터 데이터 오류: ${errors.join(', ')}`);
+  return { regions: r.regions, chapters };
+}
+
+const DATA = parse();
+export const REGIONS: readonly RegionDef[] = DATA.regions;
+export const CHAPTERS: readonly ChapterDef[] = DATA.chapters;
+/** 모든 스테이지 (진행 순서) */
+export const STAGES: readonly StageDef[] = CHAPTERS.flatMap((c) => c.stages);
+export const FIRST_STAGE_ID: string = STAGES[0]!.id;
+
+export function getStage(id: string | undefined | null): StageDef | null {
+  return (id && STAGES.find((s) => s.id === id)) || null;
+}
+export function isStageId(id: unknown): id is string {
+  return typeof id === 'string' && STAGES.some((s) => s.id === id);
+}
+export function getChapter(no: number): ChapterDef | null {
+  return CHAPTERS[no - 1] ?? null;
+}
+export function chapterOfStage(id: string): ChapterDef | null {
+  const s = getStage(id);
+  return s ? getChapter(s.chapter) : null;
+}
+export function regionOf(c: ChapterDef): RegionDef {
+  return REGIONS.find((r) => r.id === c.region) ?? REGIONS[0]!;
+}
+/** 진행 순서 번호 (0부터, 없으면 −1) */
+export function stageOrder(id: string): number {
+  return STAGES.findIndex((s) => s.id === id);
+}
+/** 다음 스테이지 (마지막이면 null) */
+export function nextStage(id: string): StageDef | null {
+  const i = stageOrder(id);
+  return i >= 0 ? STAGES[i + 1] ?? null : null;
+}
+/** 챕터 마지막(보스) 스테이지 */
+export function chapterBossStage(no: number): StageDef | null {
+  const c = getChapter(no);
+  return c ? c.stages[c.stages.length - 1]! : null;
+}

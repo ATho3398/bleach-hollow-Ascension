@@ -143,6 +143,8 @@ export function expeditionRewardSpecs(exp: ExpeditionState, faction: Pick<Factio
     if (st.food[1] > 0) out.push({ kind: 'food', id: st.food[0], n: st.food[1] });
   }
   if ((st?.jade ?? 0) > 0) out.push({ kind: 'jade', n: st!.jade });
+  // 스테이지 첫 클리어 영옥 (C.680 — 노멀·어려움 첫 클리어 각 1)
+  if ((exp.stageSettled?.jade ?? 0) > 0) out.push({ kind: 'jade', n: exp.stageSettled!.jade });
   return out;
 }
 

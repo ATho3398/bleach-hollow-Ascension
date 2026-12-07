@@ -2,6 +2,8 @@
 // 전투 중 상태는 저장하지 않는다: 전투가 시작되는 순간(phase 'battle', pending 에 시드가 있다)에 한 번 저장해 두면
 // 전투 도중 새로고침해도 그 전투를 처음부터 다시 치른다. 상태가 평범한 객체(rng 포함)라 JSON 왕복으로 결정성이 유지된다.
 
+import { isStageId } from '../../data/adventure';
+import { isStageDiff } from '../adventure';
 import { BALANCE, BALANCE_VERSION } from '../../config/balance';
 import { getTile } from '../../data/tiles';
 import { getTrait } from '../../data/traits';
@@ -143,6 +145,8 @@ function validShape(e: unknown): e is ExpeditionState {
   if (!isGroundId(e.groundId)) return false;
   if (!isInt(e.difficulty, 1) || (e.difficulty as number) > MAX_EXPEDITION_DIFFICULTY) return false;
   if (!isInt(e.streak) || (e.streak as number) > BALANCE.provisional.difficulty.streak.maxClears) return false;
+  // 스테이지 모험 (C.678): 없으면 옛 ★ 원정
+  if (e.stage !== undefined && !(isObj(e.stage) && isStageId(e.stage.id) && isStageDiff(e.stage.diff))) return false;
   if (!isInt(e.seed) || !isInt(e.runId) || !isInt(e.maxLaps, 1) || !isInt(e.lap, 1) || !isInt(e.pos) || (e.pos as number) >= L) return false;
   if (!isObj(e.rng) || !isInt(e.rng.state)) return false;
   if (!isObj(e.lootRng) || !isInt(e.lootRng.state)) return false;

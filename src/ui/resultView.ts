@@ -29,6 +29,13 @@ import { rewardGrid, type RewardItem } from './bha/rewardGrid';
 
 /** 스토리 화 결과 줄 (GDD 25-4·25-7): 클리어/실패, 화 보상(골드·먹이), 첫 클리어·장 클리어·보스 첫 처치 영옥 */
 export function storyResultLines(exp: ExpeditionState, faction: FactionConfig): string[] {
+  // 스테이지 클리어 (C.680): '3-5 클리어!' · 첫 클리어 · 새로 열린 스테이지 (영옥은 바둑판 칸)
+  const ss = exp.stageSettled;
+  const stageLines = ss ? [`${ss.stage} 클리어!${ss.firstClear ? ' 첫 클리어' : ''}`, ...(ss.opened ? [`${ss.opened} 열림`] : [])] : [];
+  return [...stageLines, ...storyResultLinesBase(exp, faction)];
+}
+
+function storyResultLinesBase(exp: ExpeditionState, faction: FactionConfig): string[] {
   // 자유 원정 보스 (GDD 37장 4번): 이기면 골드(× 원정 골드 배율)·잔치 — 전리품 줄에도 들어 있다
   const fb = exp.freeBoss?.result;
   if (fb) {

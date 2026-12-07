@@ -5,6 +5,8 @@ import { getFaction } from '../../data/factions';
 import { MATERIAL_IDS } from '../../data/materials';
 import { BALANCE } from '../../config/balance';
 import { scaleEnemy } from '../../data/enemies';
+import { applyStageToParams, stageScaleFor, starForR, stageRA, type StageDiff } from '../difficulty';
+import { getStage, chapterOfStage } from '../../data/adventure';
 import { applyDifficultyToParams, clampExpeditionDifficulty, clampStreak, difficultyEnemyScale, difficultyGoldMultiplier, difficultyRewardMultiplier, recommendedDifficulty, scaleEv, streakEnemyFactor } from '../difficulty';
 import { DEFAULT_GROUND_ID, getGround, isGroundId } from '../../data/grounds';
 import { enemyPool, gateSpecialEnemies, pickFromPool, specialEnemyGate } from '../enemyPool';
@@ -263,8 +265,10 @@ export interface ExpeditionState extends RiskState {
   groundId: string;
   /** 원정 난이도 ★ (GDD 32-1, C.75): 적 기준 능력치 = ★n 단계 기준·체력·공격 배율·보상 배율. 자유 원정은 배치 단계에서 고르고(기본 = 내 단계), 스토리 화는 화 데이터의 ★ */
   difficulty: number;
-  /** 연속 클리어 수 (GDD 32-1 10번, C.75): 출발 때 세이브에서 가져온 "같은 ★ 연속 클리어" 수 → 적 +5%/연속, 먹이·노력치 +5%/연속, 골드 +2%/연속(상한). 스토리 화는 0 */
+  /** 연속 클리어 수 (GDD 32-1 10번, C.75): 출발 때 세이브에서 가져온 "같은 ★ 연속 클리어" 수 → 적 +5%/연속, 먹이·노력치 +5%/연속, 골드 +2%/연속(상한). 스토리 화는 0. 스테이지 모험은 늘 0(연속 클리어 폐지, C.678) */
   streak: number;
+  /** 일반 모험 스테이지·난이도 (GDD 6-1·6-8 v6.405, C.678): 있으면 적 세기 = 스테이지 R·A × 난이도 배율, 사냥터 = 챕터 사냥터, difficulty(★) 는 R 에 맞는 ★ 별칭(바퀴 공격 배율·장비 ★·특수 적 문턱용). 옛 원정·스토리·탑 등은 없음 */
+  stage?: { id: string; diff: StageDiff };
   seed: number;
   rng: Rng;
   maxLaps: number;
@@ -324,6 +328,8 @@ export interface ExpeditionState extends RiskState {
   foodSettled?: FoodSettlement;
   /** 귀환 처리 때 스토리 화·보스 보상 정산 결과 (game.ts settleStory). 결과 화면 표시용 */
   storySettled?: StorySettlement;
+  /** 귀환 처리 때 스테이지 클리어 정산 결과 (game.ts — C.678: 첫 클리어·영옥·새로 열린 스테이지). 결과 화면 표시용 */
+  stageSettled?: import('../adventure').StageSettlement;
   /** 해방 (GDD 83장): 이 원정 전투에서 해방 버튼을 쓸 수 있는가 (C.134 부터 늘 켬 — false 는 테스트용), 수련 완료(고유 효과 강화) */
   liberationEnabled?: boolean;
   liberationTrained?: boolean;
@@ -542,6 +548,8 @@ export interface ExpeditionSetup {
   difficulty?: number;
   /** 같은 ★ 연속 클리어 수 (없으면 0). 스토리 화는 무시(0) */
   streak?: number;
+  /** 일반 모험 스테이지 (C.678): 있으면 groundId·difficulty·streak 는 스테이지가 정한다. 스토리·튜토리얼·토벌전은 무시 */
+  stage?: { id: string; diff: StageDiff };
   seed: number;
   runId?: number;
   /** 둥지에서 가져온 상태 */
@@ -602,12 +610,16 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
   if (setup.raid) setup = { ...setup, story: undefined, tutorial: false, streak: 0, maxLaps: 1, tileVariants: false, bossesBeaten: [], tilesLocked: true, deck: [], petDrops: false, gearDrops: false };
   const rng = createRng(setup.seed);
   const episode = setup.story ? getEpisode(setup.factionId, setup.story.chapterId, setup.story.episodeId) : null;
+  // 스테이지 모험 (C.678): 사냥터 = 챕터 사냥터 · ★ = R 별칭 · 연속 0
+  const stage = !episode && !setup.tutorial && !setup.raid && setup.stage && getStage(setup.stage.id) ? setup.stage : null;
+  if (stage) setup = { ...setup, groundId: chapterOfStage(stage.id)!.groundId, difficulty: starForR(stageRA(stage.id, stage.diff).R), streak: 0 };
   const exp: ExpeditionState = {
     runId: setup.runId ?? 0,
     factionId: setup.factionId,
     groundId: setup.story ? getChapter(setup.story.chapterId).groundId : isGroundId(setup.groundId) ? setup.groundId : DEFAULT_GROUND_ID,
     difficulty: episode ? episode.difficulty : clampExpeditionDifficulty(setup.difficulty ?? recommendedDifficulty(setup.evolution?.tierIndex ?? 0)),
     streak: episode ? 0 : clampStreak(setup.streak ?? 0),
+    ...(stage ? { stage: { id: stage.id, diff: stage.diff } } : {}),
     seed: setup.seed,
     rng,
     maxLaps: episode?.maxLaps ?? setup.maxLaps ?? EX.maxLaps,
@@ -714,10 +726,11 @@ const BRANCH_EVENT_SALT = 0x510e527f;
 const branchCache = new Map<string, Maze>();
 
 /** 이 원정의 미로 (시드·모양으로 다시 만든다 — 같은 시드 = 같은 미로). 미로 모드가 아니면 null */
-export function branchMapOf(exp: Pick<ExpeditionState, 'branch' | 'groundId'>): Maze | null {
+export function branchMapOf(exp: Pick<ExpeditionState, 'branch' | 'groundId'> & Partial<Pick<ExpeditionState, 'stage'>>): Maze | null {
   const b = exp.branch;
   if (!b) return null;
-  const key = `${b.dungeon ?? exp.groundId}:${b.seed}`;
+  const eliteStage = !b.dungeon && getStage(exp.stage?.id)?.kind === 'elite';
+  const key = `${b.dungeon ?? exp.groundId}:${b.seed}${eliteStage ? ':elite' : ''}`;
   let m = branchCache.get(key);
   if (!m) {
     const d = b.dungeon ? getMazeDungeon(b.dungeon) : null;
@@ -728,7 +741,10 @@ export function branchMapOf(exp: Pick<ExpeditionState, 'branch' | 'groundId'>): 
     }
     const spec = d ? d.spec : groundMazeSpec(exp.groundId);
     // 작은 던전(칸이 모자라 강적·휴식을 못 넣는 크기)은 '어느 길이든 강적·휴식' 규칙을 뺀다
-    const rules = spec.width * spec.height < BALANCE.provisional.maze.minPerPathFromCells ? mazeRules({ minPerPath: {} }) : mazeRules();
+    const MZ0 = BALANCE.provisional.maze;
+    // 강적 스테이지 (C.678): 어느 길이든 강적 칸 +adventure.eliteStageExtra
+    const rules = spec.width * spec.height < MZ0.minPerPathFromCells ? mazeRules({ minPerPath: {} })
+      : eliteStage ? mazeRules({ minPerPath: { ...MZ0.minPerPath, elite: (MZ0.minPerPath.elite ?? 0) + BALANCE.provisional.adventure.eliteStageExtra } }) : mazeRules();
     m = generateMaze(b.seed, spec, rules);
     if (branchCache.size > 32) branchCache.clear();
     branchCache.set(key, m);
@@ -1088,16 +1104,44 @@ export function enemyScale(lap: number, groundId: string, difficulty = 1, streak
   return { hp: l.hp * g.hp * d.hp * k, attack: l.attack * g.attack * d.attack * k };
 }
 
+/** 이 원정의 적 배율: 스테이지 모험이면 바퀴 × 사냥터 × 스테이지(R·A·난이도), 아니면 enemyScale(★·연속) (C.678) */
+export function expEnemyScale(exp: Pick<ExpeditionState, 'lap' | 'groundId' | 'difficulty' | 'streak' | 'stage'>, cls?: 'normal' | 'elite' | 'boss'): { hp: number; attack: number } {
+  if (!exp.stage) return enemyScale(exp.lap, exp.groundId, exp.difficulty, exp.streak, cls === 'boss' ? 'normal' : cls);
+  const l = lapScale(exp.lap);
+  const g = getGround(exp.groundId).strength;
+  const d = stageScaleFor(exp.stage.id, exp.stage.diff, cls);
+  return { hp: l.hp * g.hp * d.hp, attack: l.attack * g.attack * d.attack };
+}
+
+/** 이 원정 사냥터의 자주 나오는 속성 (스테이지 챕터 덮어쓰기 — C.678) */
+function groundOfExp(exp: Pick<ExpeditionState, 'groundId' | 'stage'>): ReturnType<typeof getGround> {
+  const g = getGround(exp.groundId);
+  const el = exp.stage ? chapterOfStage(exp.stage.id)?.elements : undefined;
+  return el ? { ...g, elements: [...el] } : g;
+}
+
 /** 출처(야생/타일 종류/조합)와 바퀴·사냥터에 맞는 풀에서 적을 뽑고 바퀴 강화·사냥터 강도를 입힌다 (GDD 14-5·24-2) */
 function pickEnemy(exp: ExpeditionState, cls: 'normal' | 'elite', source: string, elementBias?: string): EnemyDef {
-  const g = getGround(exp.groundId);
+  const g = groundOfExp(exp);
   // 바퀴 변이(피의 달): 그 속성 적이 사냥터 주 속성처럼 자주 나온다
   const ground = elementBias && !g.elements.includes(elementBias) ? { ...g, elements: [...g.elements, elementBias] } : g;
   // 특수 속성(혈·독·허) 적 등장 숨김 (GDD 75장, C.127): 강적·공허의 밤·★3 이상에서만 가중치 × 배율, 그 밖은 풀에서 빠진다. 피의 달이 부르는 속성은 그대로
   const pool = gateSpecialEnemies(enemyPool(cls, exp.lap, source, ground), specialGateOf(exp, cls === 'elite').chance, elementBias);
   if (pool.length === 0) throw new Error(`적 출현 풀이 비었다: ${cls} ${exp.lap}바퀴 ${source}`);
   const base = pickFromPool(exp.rng, pool);
-  return scaleEnemy(base, enemyScale(exp.lap, exp.groundId, exp.difficulty, exp.streak, cls));
+  return scaleEnemy(base, expEnemyScale(exp, cls));
+}
+
+/** 스테이지 난이도 보상 배율 (쉬움 ×0.7 · 노멀 ×1 · 어려움 ×1.5 — 먹이·노력치·골드, C.678). 스테이지 모험이 아니면 1 */
+export function stageRewardMult(exp: Pick<ExpeditionState, 'stage'>): number {
+  return exp.stage ? BALANCE.provisional.adventure.diff[exp.stage.diff]?.reward ?? 1 : 1;
+}
+
+function scaleEvBy(ev: Partial<Record<StatId, number>>, k: number): Partial<Record<StatId, number>> {
+  if (k === 1) return ev;
+  const out: Partial<Record<StatId, number>> = {};
+  for (const [s, v] of Object.entries(ev)) if (typeof v === 'number' && v > 0) out[s as StatId] = Math.round(v * k);
+  return out;
 }
 
 /** 이 칸이 조합(같은 comboGroup 3칸 인접)의 끝 칸인가 */
@@ -1266,7 +1310,8 @@ function startBattleAt(
     params.masteryStart = exp.kitMastery ?? 0;
   }
   // 적 기준 능력치 = 원정 난이도 ★ (GDD 32-1). 내 쪽은 위에서 세계 기준으로 실렸다
-  applyDifficultyToParams(params, exp.difficulty);
+  if (exp.stage) applyStageToParams(params, exp.stage.id, exp.stage.diff);
+  else applyDifficultyToParams(params, exp.difficulty);
   applyTraitBoosts(params, exp.build, exp.traitBoosts ?? {});
   if (tile?.effect.type === 'environment') applyEnvironment(params, tile.effect.preset, m.envMult ?? 1);
   if (exp.breakthrough) applyFrenzy(params);
@@ -1277,8 +1322,8 @@ function startBattleAt(
   if (m.voidMult && m.voidMult !== 1) params.voidChanceBonus = (params.voidChanceBonus ?? 0) + BALANCE.provisional.combat.voidChance * (m.voidMult - 1);
   if (m.enemyFirstStrike) params.enemyFirstStrike = true;
   // 보상 = 난이도 ★·연속 클리어 배율 (GDD 32-1 5·11번, 재화마다 다름): rewardMult 는 먹이 굴림 배율, 골드는 goldMult 에 (골드 ÷ 먹이) 비를 곱해 따로 간다. 리스크는 그대로
-  const foodK = difficultyRewardMultiplier(exp.difficulty, exp.streak);
-  const goldK = difficultyGoldMultiplier(exp.difficulty, exp.streak);
+  const foodK = difficultyRewardMultiplier(exp.difficulty, exp.streak) * stageRewardMult(exp);
+  const goldK = difficultyGoldMultiplier(exp.difficulty, exp.streak) * stageRewardMult(exp);
   let rewardMult = (m.rewardMult ?? 1) * foodK * dyingReward(exp) * lapRewardMult(exp.lap) * petRewardMult(exp); // 콘 = 모험 보상 + (먹이·골드, C.659) // 빈사면 보상 절반 (GDD 102장 수정), 이어하기 배율 (121장 5)
   const goldMult = (m.goldMult ?? 1) * (goldK / foodK);
   let trap = false;
@@ -1302,9 +1347,10 @@ function startBattleAt(
   // 펫 (GDD 9-4 v6.377, C.650): 같이 공격(1·2번째 칸) · 고유 특성 버프 · 공통 특성 — 장비 뒤(능력치 % = 장비 더한 값). 튜토리얼 원정은 펫을 싣지 않는다
   applyPetsToParams(params, exp.pet, exp.pet2);
   // 보스는 보스 데이터의 적 (원정 ★·연속 클리어·사냥터 강도만 입힌다 — 바퀴 강화 없음, GDD 37장 3번), 아니면 출현 풀에서
-  let enemy = bossId ? scaleEnemy(exp.raid ? applyBossWall(applyFoeLeaning(bossEnemyOf(bossId), raidLeaning(bossId)), bossId) : bossEnemyOf(bossId), enemyScale(1, exp.groundId, exp.difficulty, exp.streak, 'normal')) : pickEnemy(exp, cls, combo ? 'combo' : tile ? tile.kind : 'wild', m.elementBias);
+  let enemy = bossId ? scaleEnemy(exp.raid ? applyBossWall(applyFoeLeaning(bossEnemyOf(bossId), raidLeaning(bossId)), bossId) : bossEnemyOf(bossId), expEnemyScale({ ...exp, lap: 1 }, 'boss')) : pickEnemy(exp, cls, combo ? 'combo' : tile ? tile.kind : 'wild', m.elementBias);
   // 갈래 지도 보스 (C.597): 장 보스 × branchMap.bossScale (체력·공격, provisional)
-  if (bossId && exp.branch && !exp.raid) enemy = scaleEnemy(enemy, { hp: BALANCE.provisional.maze.bossScale, attack: BALANCE.provisional.maze.bossScale });
+  // 스테이지 모험 챕터 보스 스테이지 (C.678): 장 보스 × adventure.chapterBossScale (일반 스테이지는 maze.bossScale 그대로)
+  if (bossId && exp.branch && !exp.raid) { const k = getStage(exp.stage?.id)?.kind === 'boss' ? BALANCE.provisional.adventure.chapterBossScale : BALANCE.provisional.maze.bossScale; enemy = scaleEnemy(enemy, { hp: k, attack: k }); }
   const hpK = (m.enemyHpMult ?? 1) * (cls === 'elite' ? m.eliteHpMult ?? 1 : 1) * (exp.tutorial ? TUT.enemyHpMult : 1);
   // 원정 체력 이어 가기 보정 (GDD 119장 1): 원정 안 적 공격 × ★별 배율. 첫 원정 튜토리얼은 자기 배율(tutorialRun)만, 보스는 보스 조정값 그대로(C.195 — 배율을 곱하면 자유 원정 보스가 너무 쉬워짐)
   const atkK = (m.enemyAttackMult ?? 1) * (exp.tutorial ? TUT.enemyAttackMult : bossId ? 1 : carryAttackMult(exp.difficulty));
@@ -1512,7 +1558,7 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
     // 보스 보상 (GDD 25-3): 골드·희귀 먹이 (일반 전리품 대신), 흡수 화면은 늘 열리고 보스 특성이 확정 후보. 자유 원정은 골드 × 원정 골드 배율 (GDD 37장 4번)
     // 미로 목적지 보스 (C.609): 판마다 늘 있어 보상을 줄인다 — 골드 × maze.bossGoldScale, 희귀 먹이는 maze.bossFoodChance 확률 (분당 보상 = 바퀴 원정 비슷하게, provisional)
     const MZ = BALANCE.provisional.maze;
-    const bossGold = Math.round((exp.story ? BX.reward.gold : Math.round(BX.reward.gold * difficultyGoldMultiplier(exp.difficulty, exp.streak))) * petRewardMult(exp) * lapRewardMult(exp.lap) * (exp.branch ? MZ.bossGoldScale : 1));
+    const bossGold = Math.round((exp.story ? BX.reward.gold : Math.round(BX.reward.gold * difficultyGoldMultiplier(exp.difficulty, exp.streak) * stageRewardMult(exp))) * petRewardMult(exp) * lapRewardMult(exp.lap) * (exp.branch ? MZ.bossGoldScale : 1));
     exp.goldLoot.push({ amount: bossGold, lap: exp.lap });
     if (!exp.branch || nextFloat(exp.lootRng) < MZ.bossFoodChance) exp.foodLoot.push({ food: BX.reward.food as FoodId, lap: exp.lap });
     exp.victoriesThisLap++;
@@ -1672,7 +1718,7 @@ export function chooseAbsorb(exp: ExpeditionState, traitId: string | null, repla
   // 속성 강화 (GDD 84장 8번): 특성·속성 카운트가 있는 갈래면 그 적 속성 강화 +1 — 이미 가진 계열이어도, 100 뒤에도 센다(효과는 100 에서 멈춤)
   const enhance = mode !== 'stat' ? addEnhance(exp.build, offer.element) : undefined;
   logAbsorb(exp, offer, true, traitId, mode, enhance);
-  const ev = absorbEvOf(offer, mode, exp.difficulty, exp.streak);
+  const ev = scaleEvBy(absorbEvOf(offer, mode, exp.difficulty, exp.streak), stageRewardMult(exp));
   const evK = dyingReward(exp) * lapRewardMult(exp.lap); // 빈사면 노력치 절반 (GDD 102장 수정), 이어하기 배율 (121장 5)
   recordEvolutionAbsorb(exp.evolution, offer.element, evK === 1 ? ev : Object.fromEntries(Object.entries(ev).map(([k, v]) => [k, (v ?? 0) * evK])), mode !== 'stat', (exp.evBlocked ??= {}));
   for (let i = 0; i < AX.bonusTiles; i++) drawTile(exp, 1, 'absorb');
@@ -2184,6 +2230,17 @@ export function chooseDifficulty(exp: ExpeditionState, star: number, unlockedMax
   exp.difficulty = s;
 }
 
+/** 스테이지·난이도 고르기 (C.678): 배치 단계(출발 전)에서만, 스테이지 모험만. 열렸는지는 부르는 쪽이 본다. ★ 별칭·사냥터도 같이 바꾼다 */
+export function chooseStage(exp: ExpeditionState, id: string, diff: StageDiff): void {
+  if (exp.phase !== 'moving' || exp.pos !== 0 || exp.lap !== 1 || exp.elapsedSeconds !== 0) throw new Error('모험 시작 전에만 스테이지를 고를 수 있다');
+  if (!exp.stage) throw new Error('스테이지 모험이 아니다');
+  const c = chapterOfStage(id);
+  if (!c) throw new Error(`알 수 없는 스테이지: ${id}`);
+  exp.stage = { id, diff };
+  exp.groundId = c.groundId;
+  exp.difficulty = starForR(stageRA(id, diff).R);
+}
+
 /** 길에 놓인 타일 수 (0번 둥지 칸 제외) */
 export function placedCount(exp: Pick<ExpeditionState, 'slots'>): number {
   return exp.slots.filter((s, c) => c >= 1 && s !== null).length;
@@ -2326,6 +2383,7 @@ export function buildRunRecord(exp: ExpeditionState): RunRecord {
     groundId: exp.groundId,
     difficulty: exp.difficulty,
     streak: exp.streak,
+    ...(exp.stage ? { stage: exp.stage.id, stageDiff: exp.stage.diff, chapter: Number(exp.stage.id.split('-')[0]) } : {}),
     synergies: (exp.variantLog?.synergies ?? []).map((x) => x.id),
     mutations: (exp.variantLog?.mutations ?? []).map((x) => ({ ...x })),
     events: (exp.variantLog?.events ?? []).map((x) => ({ ...x })),
