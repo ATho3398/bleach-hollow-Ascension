@@ -12,7 +12,7 @@ import { homeHp, setHomeHpOf, SPA_BLOCK_TEXT, spaEnter, spaLeave } from '../home
 import { GUIDES, guideVars, HOME_INTRO, RECOVER_SCENES, type SceneGuideId, type TutorialScene } from '../data/help';
 import { fixParticles } from '../engine/josa';
 import { cureRewardText, grantCureReward, grantFirstMealReward, grantRecoverFood, recoverFeedDone, recoverGrantBag, recoverStep } from '../recoverTutorial';
-import { tutorialOverlay, type TutorialAct } from './tutorialOverlay';
+import { dismissAllTutorials, tutorialOverlay, type TutorialAct } from './tutorialOverlay';
 import { spaExitFx, spaView } from './spaView';
 import { applyEvolutionToParams, baseStatsOf, formDisplayName, isFailLine, playerElementsOf, recordEvolutionPractice, type EvolveResult } from '../engine/evolution';
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
@@ -345,7 +345,8 @@ export function startApp(host: HTMLElement): void {
       skipTutorial(save, Date.now());
       persist();
       // 떠 있던 튜토리얼 카드·강조를 치우고(가드도 같이 풀린다) 끝까지 한 방으로 다시 연다
-      for (const n of document.querySelectorAll('.bha-tut')) n.remove();
+      dismissAllTutorials(); // 기기 등록·입력 막기까지 같이 푼다 (C.682 — 옛: 카드만 문서에서 지워 뒤로가 새로 고침 전까지 막혔다)
+      for (const n of document.querySelectorAll('.bha-tut')) n.remove(); // 다른 길로 그린 안내 카드(남은 것)
       for (const n of document.querySelectorAll('.bha-tut-shape')) n.classList.remove('bha-tut-shape');
       enterSlot(slot);
       showToast({ eyebrow: '튜토리얼', title: '튜토리얼을 건너뛰었다', meta: '튜토리얼에서 얻는 것은 모두 받았다.' }, 0, 3200);

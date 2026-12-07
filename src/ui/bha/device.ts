@@ -320,8 +320,16 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
   let pending: { mark: FocusMark; until: number } | null = null;
   let extra: HTMLElement[] = [];
   const RESTORE_MS = 800;
-  /** 떠 있는 튜토리얼 안내 레이어 (data-tut-guard, GDD 180장 1) — 위에 다른 창이 있어도 찾는다 */
-  const tutLayer = () => [...layers].reverse().find((l) => l.el.isConnected && l.el.hasAttribute('data-tut-guard'));
+  /** 떠 있는 튜토리얼 안내 레이어 (data-tut-guard, GDD 180장 1) — 위에 다른 창이 있어도 찾는다. 숨겨진(display:none) 안내는 뒤로를 붙잡지 않는다 (C.682) */
+  const tutLayer = () => [...layers].reverse().find((l) => l.el.isConnected && l.el.hasAttribute('data-tut-guard') && l.el.style.display !== 'none');
+  /**
+   * 죽은 레이어 치우기 (C.682, 사용자 2026-12-07 "캐릭 첨만들고 튜토 이후에 뒤로가기키가 안먹네 … 함 껏다 켜야 먹어"):
+   * 등록 해제 없이 문서에서 빠진 창·안내가 목록에 남으면 그 뒤 모든 뒤로(◀·Esc·Backspace·폰 뒤로)가 그 죽은 창의 닫기(빈 동작)로 가서
+   * 새로 고침 전까지 무반응이 된다. 뒤로·다시 세기 전에 문서에 없는 레이어를 뺀다 — 어느 화면이 등록 해제를 빠뜨려도 뒤로가 막히지 않게
+   */
+  function pruneLayers(): void {
+    for (let i = layers.length - 1; i >= 0; i--) if (!layers[i]!.el.isConnected) layers.splice(i, 1);
+  }
   /** 전투 커서 중: ▲▼ 가 못 쓰는 대상을 건너뛴다 (GDD 122장 3) */
   let battle = false;
 
@@ -356,6 +364,8 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
   };
 
   function refresh(): void {
+    pruneLayers();
+    document.documentElement.dataset.bhaLayers = String(layers.length); // 뒤로 검수 표지 (scripts/back-audit.cjs, C.682)
     const prev = items;
     const prevIdx = index;
     const layer = layers[layers.length - 1];
@@ -540,6 +550,7 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
   }
 
   function cancel(): void {
+    pruneLayers();
     // 튜토리얼 중 뒤로 = 안내가 받는다(대상 깜빡임만) — 위에 뜬 물건 창도 닫지 않는다 (GDD 180장 1)
     const layer = tutLayer() ?? layers[layers.length - 1];
     if (layer) layer.onCancel();
@@ -549,6 +560,7 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
 
   /** 키보드 취소: 화면이 고른 것(배치판의 선택)을 먼저 풀어야 하면 그것만 하고 뒤로 가지 않는다 */
   function keyCancel(): void {
+    pruneLayers();
     if (!tutLayer() && runCancelHooks(layers[layers.length - 1]?.el ?? null)) return;
     cancel();
   }

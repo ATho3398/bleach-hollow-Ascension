@@ -36,7 +36,8 @@ describe('180-1 화면 터치: 안내 창·지금 대상만', () => {
 
 describe('180-1 기기 버튼: ▲▼ 대상만 · ◀ 아무 일 없음 · 깜빡임', () => {
   it('▲▼ 초점: 위에 다른 창이 떠도 안내 창 버튼과 지금 대상만', () => {
-    expect(dev).toContain("const tutLayer = () => [...layers].reverse().find((l) => l.el.isConnected && l.el.hasAttribute('data-tut-guard'));");
+    // C.682: 숨겨진(display:none) 안내는 빼고 — 떠 있는 안내가 ◀·초점을 받는 규칙은 그대로
+    expect(dev).toContain("const tutLayer = () => [...layers].reverse().find((l) => l.el.isConnected && l.el.hasAttribute('data-tut-guard') && l.el.style.display !== 'none');");
     expect(dev).toContain('next = next.filter((i) => tut.el.contains(i.el) || (!!allow && !!i.el.closest(allow)));');
   });
   it('◀·Esc 는 안내가 받는다(위의 물건 창도 닫지 않음), 단축키도 다른 버튼을 누르지 않는다', () => {

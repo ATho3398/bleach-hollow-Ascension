@@ -251,6 +251,16 @@ export function nudgeTargets(els: readonly Element[]): void {
   }
 }
 
+/** 떠 있는 튜토리얼 안내들의 치우기 (C.682): 밖에서 한꺼번에 닫을 때(튜토리얼 건너뛰기) 기기 등록·입력 막기·타이머까지 같이 푼다 */
+const liveTeardowns = new Set<() => void>();
+/**
+ * 떠 있는 튜토리얼 안내를 모두 닫는다 (끝남 처리 onFinish 없이). 옛 건너뛰기는 .bha-tut 을 문서에서 지우기만 해서
+ * 기기에 등록된 레이어가 남아 그 뒤 뒤로(◀·Esc·폰 뒤로)가 새로 고침 전까지 먹지 않았다 (사용자 2026-12-07 "캐릭 첨만들고 튜토 이후에 뒤로가기키가 안먹네")
+ */
+export function dismissAllTutorials(): void {
+  for (const t of [...liveTeardowns]) t();
+}
+
 export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOptions): TutorialHandle {
   const vars = { ...helpVars(faction), ...(opts.vars ?? {}) };
   const t = (s: string) => renderHelpText(s, vars);
@@ -411,6 +421,7 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
     opts.onPractice?.(on);
   };
   const teardown = () => {
+    liveTeardowns.delete(teardown);
     window.clearInterval(actTimer);
     window.clearInterval(moveTimer);
     window.clearInterval(coverTimer);
@@ -422,6 +433,7 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
     layer.remove();
     setShapes([]); // 그림 모양 윤곽도 뗀다
   };
+  liveTeardowns.add(teardown);
   const finish = (status: Exclude<TutorialStatus, 'active'>) => {
     teardown();
     opts.onFinish(status);
