@@ -26,6 +26,9 @@ function chapterArt(iconName: string, locked: boolean): HTMLElement {
 }
 
 /** 잠긴 것의 [도전]: 흐리게 자리 유지, 누르면 이유 한 줄 (PROMPT 5절 4) */
+/** 목록·그림 칸의 '…에 열린다' 조건 글은 숨긴다 — 자물쇠만 (C.674, 사용자 2026-12-07 "앞화 클리어 후 열린다. 이거랑 다른 칸도 아쥬커스에 열린다 이거 필요 없잖아. 없애고."). 누르면 뜨는 이유 한 줄은 그대로 */
+const listLockText = (t: string): string => (/(열린다|열림)\.?$/.test(t) ? '' : t);
+
 function lockedGo(reason: string): HTMLButtonElement {
   const b = button({ label: '도전', icon: 'i-play', size: 'small', onClick: () => {
     const row = b.parentElement;
@@ -123,7 +126,6 @@ export function storyView(root: HTMLElement, faction: FactionConfig, save: SaveD
       row.classList.toggle('is-open', on);
       txt.setAttribute('aria-expanded', String(on));
     };
-    if (!open) txt.append(el('small', 'bha-story-ep__cond', `열리는 조건: ${why}`));
     const state = el('span', 'bha-story-ep__state', done ? `클리어${done.clears > 1 ? ` ×${done.clears}` : ''}` : '');
     row.append(mark, txt, state);
     if (open) {
@@ -144,11 +146,11 @@ export function storyView(root: HTMLElement, faction: FactionConfig, save: SaveD
     return {
       label: chapterLabel(faction.id, c.id),
       cls: open ? (cleared ? 'bha-mdrow--unlocked' : undefined) : 'is-unknown',
-      // 장 줄 (183장, PROMPT 4절): 그림 칸(잠기면 흐림 + 자물쇠) · 이름 / 둘째 줄 진행 또는 '열리는 조건: …'
-      content: [chapterArt(cleared ? 'check' : 'scroll', !open), chapterText(chapterLabel(faction.id, c.id), open ? (cleared ? '완료' : `${content!.episodes.filter((e) => prog.cleared[episodeKey(c.id, e.id)]).length}/${content!.episodes.length}화`) : `열리는 조건: ${lockShort}`)],
+      // 장 줄 (183장, PROMPT 4절): 그림 칸(잠기면 흐림 + 자물쇠) · 이름 / 둘째 줄 진행(잠기면 '준비 중' 외 조건 글 없음, C.674)
+      content: [chapterArt(cleared ? 'check' : 'scroll', !open), chapterText(chapterLabel(faction.id, c.id), open ? (cleared ? '완료' : `${content!.episodes.filter((e) => prog.cleared[episodeKey(c.id, e.id)]).length}/${content!.episodes.length}화`) : listLockText(lockShort))],
       detail: () => {
         const head = el('div', 'bha-story-ch');
-        head.append(el('h2', 'bha-story-ch__title', chapterLabel(faction.id, c.id)), el('p', 'bha-faint', `무대 · ${groundName(faction, c.groundId, Math.max(0, gIdx))}${open ? '' : ` · ${lockText}`}`));
+        head.append(el('h2', 'bha-story-ch__title', chapterLabel(faction.id, c.id)), el('p', 'bha-faint', `무대 · ${groundName(faction, c.groundId, Math.max(0, gIdx))}${open || !listLockText(lockText) ? '' : ` · ${lockText}`}`));
         if (!content) return [head, el('p', 'bha-faint', '이 장은 아직 준비 중이다.')];
         const list = el('div', 'bha-story-eps');
         list.append(...content.episodes.map((ep, i) => episodeRow(c.id, ep, i, open ? null : lockText)));

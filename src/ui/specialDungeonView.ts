@@ -59,6 +59,8 @@ export interface SpecialDungeonHandlers {
 const pick: { daily: number; boss: number; raid: number; star: Record<string, number> } = { daily: 0, boss: 0, raid: 0, star: {} };
 
 /** 특수던전 머리: 이름 + 위 탭 + 도움말. 탑 탭도 이 머리를 쓴다 */
+/** 목록·그림 칸의 '…에 열린다' 조건 글은 숨긴다 — 자물쇠만 (C.674, 사용자 2026-12-07 "앞화 클리어 후 열린다. 이거랑 다른 칸도 아쥬커스에 열린다 이거 필요 없잖아. 없애고."). 누르면 뜨는 이유 한 줄은 그대로 */
+const listLockText = (t: string): string => (/(열린다|열림)\.?$/.test(t) ? '' : t);
 export function specialHead(faction: FactionConfig, tab: SpecialTab, h: Pick<SpecialDungeonHandlers, 'onTab' | 'onHelp'>): HTMLElement {
   const L = specialDungeonLabels(faction);
   const head = el('header', 'bha-exp__head bha-depart-head bha-sdg__head');
@@ -197,7 +199,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
     b.dataset.key = c.key;
     const best = st.best[c.key] ?? 0;
     const name = el('span', 'bha-sdg__itemname');
-    name.append(el('b', '', c.name), el('small', 'bha-faint', c.open ? c.sub : c.lockText));
+    name.append(el('b', '', c.name), el('small', 'bha-faint', c.open ? c.sub : listLockText(c.lockText)));
     // 오른쪽 작은 칸 = 이긴 최고 ★ (C.564: 던전마다 세던 남은 횟수 → 입장권으로 대체)
     b.append(icon(c.open ? c.icon : 'i-lock'), name, el('span', `bha-sdg__count bha-num${best <= 0 ? ' is-empty' : ''}`, best > 0 ? difficultyText(faction, best) : '—'));
     b.onclick = () => show(i);
@@ -233,7 +235,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
     art.append(cap);
     if (!c.open) {
       const lock = el('div', 'bha-sdg__lock');
-      lock.append(icon('i-lock'), el('span', '', c.lockText));
+      lock.append(icon('i-lock'), el('span', '', listLockText(c.lockText)));
       art.append(lock);
     }
     const info = el('div', 'bha-sdg__info');

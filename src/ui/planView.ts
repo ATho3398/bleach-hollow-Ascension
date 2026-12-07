@@ -235,7 +235,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     if (!open) {
       const lock = el('div', 'bha-sdg__lock');
       lock.dataset.groundLock = '';
-      lock.append(icon('i-lock'), el('span', '', groundLockText(g)));
+      lock.append(icon('i-lock')); // '…에 열린다' 글 없음, 자물쇠만 (C.674) — 마우스 툴팁·누름 안내는 그대로
       gArt.append(lock);
     }
     if (goBtn) goBtn.disabled = !open;

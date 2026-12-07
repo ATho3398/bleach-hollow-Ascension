@@ -32,6 +32,8 @@ const TX = BALANCE.provisional.training;
 const LB = BALANCE.provisional.liberation;
 
 /** 제단(수련) 화면 진입 문구: 4단계(liberation.minTierIndex) 미만이면 "<4단계 이름>이(가) 되면 열린다" */
+/** 목록·그림 칸의 '…에 열린다' 조건 글은 숨긴다 — 자물쇠만 (C.674, 사용자 2026-12-07 "앞화 클리어 후 열린다. 이거랑 다른 칸도 아쥬커스에 열린다 이거 필요 없잖아. 없애고."). 누르면 뜨는 이유 한 줄은 그대로 */
+const listLockText = (t: string): string => (/(열린다|열림)\.?$/.test(t) ? '' : t);
 export function trainingLockedText(f: Pick<FactionConfig, 'tierNames' | 'training'>, what: string = f.training.title): string {
   const t4 = f.tierNames[LB.minTierIndex] ?? `${LB.minTierIndex + 1}단계`;
   return fixParticles(`${t4}${hasBatchim(t4) ? '이' : '가'} 되면 ${what}이(가) 열린다.`);
@@ -160,7 +162,7 @@ export function trainingView(dev: Device, faction: FactionConfig, save: SaveData
     if (lockText) {
       const lock = el('div', 'bha-sdg__lock');
       lock.dataset.trainLock = '';
-      lock.append(icon('i-lock'), el('span', '', lockText));
+      lock.append(icon('i-lock'), el('span', '', listLockText(lockText)));
       art.append(lock);
     }
     const info = el('div', 'bha-sdg__info');

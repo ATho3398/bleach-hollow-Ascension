@@ -229,7 +229,7 @@ describe('C.564 이름·화면·세이브', () => {
   it('화면: 닫힌 날 = 자물쇠 + 열리는 요일, 입장권 장수·채움 한 줄, 종족 분기 없음', () => {
     const v = read('src/ui/specialDungeonView.ts');
     expect(v).toMatch(/lockText: !featOpen && feat \? .* : dailyOpenText\(id\)/);
-    expect(v).toMatch(/c\.open \? c\.sub : c\.lockText/);
+    expect(v).toMatch(/c\.open \? c\.sub : listLockText\(c\.lockText\)/);
     expect(v).toMatch(/입장 1번 = 1장/);
     expect(v).toMatch(/매일 05:00 에 \$\{n\}장까지 채움/);
     expect(v).toMatch(/isDailyTicket\(tk\) \? '' : ` · \$\{ticketRefillText\(tk, nowMs\)\}`/); // C.667: 요일던전 상세 칸엔 채움 줄 없음(보스전·토벌전은 그대로)

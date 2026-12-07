@@ -21,7 +21,7 @@ describe('C.290 리디자인 v2 화면 F', () => {
     const s = read('src/ui/storyView.ts');
     expect(s).toContain("`bha-art bha-art--frame bha-story-art${locked ? ' is-locked' : ''}`");
     expect(s).toContain("el('span', 'bha-lock')");
-    expect(s).toContain('`열리는 조건: ${why}`');
+    expect(s).not.toContain('열리는 조건: ${'); // C.674: 조건 글 삭제(자물쇠·흐린 [도전]만, 누르면 이유 한 줄)
     expect(s).toContain("b.setAttribute('aria-disabled', 'true');");
   });
   it('화면 F CSS 에 그라데이션·glow 없음', () => {
