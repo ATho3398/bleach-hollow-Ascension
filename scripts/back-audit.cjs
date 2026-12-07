@@ -1,7 +1,7 @@
 // 뒤로 전수 검수 (C.666, GDD 14-4 뒤로 규칙 — 사용자 2026-12-06 "상태에서 뒤로가기가 안먹는다. 이거 외에도 안먹는 경우 싹다검수돌려").
 // 화면마다 눌러서 '한 단계 깊어지는' 것(새 화면·창·펼친 줄·화면 안 상세)을 모두 찾아 열고, 기기 ◀ · Esc · 폰 뒤로(popstate)를 눌러
 // 정확히 연 곳으로 돌아오는지 본다. 깊이 2까지 따라 들어간다(창 안의 창). 세이브 두 벌: 테스트 모드 전부 해금 + 일반 진행(처음 몇 바퀴).
-// 실행: node scripts/back-audit.cjs [결과 폴더] [--only=화면이름,…] [--keys=back,esc,pop]
+// 실행: node scripts/back-audit.cjs [결과 폴더] [--only=화면이름,…] [--keys=back,esc,pop]   (BACK_AUDIT_TAMAGO=1 = 다마고치 모드 켠 갈래)
 //   서버: C276_URL 이 있으면 그 주소, 없으면 vite 를 띄운다. 결과 = <폴더>/back-audit.json + 콘솔 표
 const fs = require('node:fs');
 const path = require('node:path');
@@ -184,6 +184,12 @@ if (require.main === module) (async () => {
         await wait(900);
         await dismiss();
         await page.mouse.move(1, 1); // 마우스가 ⓘ 위에 남아 '올림 설명'이 열린 채 시작하지 않게
+        // BACK_AUDIT_TAMAGO=1: 다마고치 모드를 켠 채로 (C.669 — 모드 중에도 ◀ = 화면 뒤로)
+        if (process.env.BACK_AUDIT_TAMAGO && !(await page.evaluate(() => document.documentElement.classList.contains('bha-tama-on')))) {
+          await page.keyboard.press('KeyB');
+          await page.waitForFunction(() => document.documentElement.classList.contains('bha-tama-on'), null, { timeout: 4000 }).catch(() => result.errors.push(`${kind}: 다마고치 모드 안 켜짐`));
+          await wait(900);
+        }
       };
       /** 경로(단계 목록)를 따라 다시 연다. 단계 = {k:키} 누름 | {t:탭 이름} */
       const reach = async (route) => {
@@ -197,7 +203,9 @@ if (require.main === module) (async () => {
       };
       let armed = null;
       const press = async (how) => {
-        if (how === 'back') await page.locator('.bha-dev__btn--back').first().click({ timeout: 2000 }).catch(async () => {
+        const hit = page.locator('.bha-tama__hit[data-hit="back"]:not([hidden])');
+        if (how === 'back' && (await hit.count())) await hit.first().click({ timeout: 2000 }); // 그림 기기를 입은 다마고치 모드 = 그림 위 누름 영역
+        else if (how === 'back') await page.locator('.bha-dev__btn--back').first().click({ timeout: 2000 }).catch(async () => {
           // 기기 ◀ 가 다른 것에 가려 눌리지 않으면 그것도 실패다 — 표에 남기고 강제로 누른다
           result.errors.push(`${kind}: ◀ 버튼이 가려짐 @ ${await page.evaluate(() => document.documentElement.dataset.bhaNav)}`);
           await page.locator('.bha-dev__btn--back').first().click({ force: true, timeout: 2000 }).catch(() => {});

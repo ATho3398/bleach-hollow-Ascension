@@ -56,7 +56,9 @@ describe('176장 10 다마고치: 뒤로 = 끄기(다른 고리가 아무것도 
     const t = read('src/ui/bha/tamago.ts');
     expect(t).toContain('dev.setExtraItems([flipBtn, designBtn, zoomBtn])');
     expect(t).toContain('dev.setExtraItems(null)');
-    expect(t).toMatch(/registerCancelHook\(\(top\) => \{\s*if \(!on \|\| top\) return false;\s*toggle\(false\);/);
+    // C.669 (사용자 2026-12-07 "모드는 다른방법ㅇㅇ로 꺼야지"): ◀ = 모드 끄기 삭제 — 다마고치 모드도 ◀ = 화면 뒤로, 끄기는 조작 줄 [모드 끄기]
+    expect(t).not.toContain('registerCancelHook(');
+    expect(t).toContain("label: '모드 끄기'");
     expect(read('src/ui/app.ts')).toContain('onTamago: () => tama.toggle(),');
   });
 });

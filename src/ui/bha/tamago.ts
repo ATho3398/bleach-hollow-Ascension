@@ -17,7 +17,7 @@ import { showToast } from './nest';
 
 /** 다마고치 모드 첫 진입 안내를 봤는가 (localStorage, 세이브 아님) */
 const TAMA_HINT_KEY = 'bha-tamago-hint';
-import { isTypingTarget, registerCancelHook } from './shortcuts';
+import { isTypingTarget } from './shortcuts';
 import { currentFit, toLocal, viewportLocalRect, type Fit } from './viewport';
 import {
   BODY, SIDE_BANDS, bandsColor, designsLayerPlace, fillPatch, silhouetteBands, deviceSkin, deviceSkinV2, defaultGravity, deviceArtPlacement, deviceArtPlacementV2, edgeThickness, isResting, kick, loadTamagoPrefs, restingAt, saveTamagoPrefs, screenGravity, smoothVec, stepPendulum, tamaLayout, tapKick, PHYS,
@@ -264,7 +264,8 @@ export function initTamago(dev: Device, hooks: TamagoHooks = {}): Tamago {
   designBtn.dataset.tama = 'design';
   const flipBtn = button({ label: '뒤집기', icon: 'i-swap', onClick: () => flip() });
   flipBtn.dataset.tama = 'flip';
-  const zoomBtn = button({ label: '화면 확대', icon: 'i-plus', variant: 'ghost', onClick: () => toggle(false) });
+  // [모드 끄기] (C.669, 사용자 2026-12-07 "모드는 다른방법ㅇㅇ로 꺼야지"): 옛 [화면 확대]와 같은 동작(모드 끄기)을 이름 그대로 — 기기 ◀ 는 이제 화면 뒤로만
+  const zoomBtn = button({ label: '모드 끄기', icon: 'i-close', variant: 'ghost', onClick: () => toggle(false) });
   zoomBtn.dataset.tama = 'zoom-in';
   ctrl.append(flipBtn, designBtn, zoomBtn);
   document.body.append(ctrl);
@@ -922,12 +923,7 @@ export function initTamago(dev: Device, hooks: TamagoHooks = {}): Tamago {
     if (!document.hidden) wake();
   });
 
-  // 뒤로(◀·Esc) = 다마고치 모드 끄기 (GDD 176장 10): 열린 창·펼친 줄이 없을 때, 화면 뒤로보다 먼저
-  registerCancelHook((top) => {
-    if (!on || top) return false;
-    toggle(false);
-    return true;
-  }, { button: true, last: true });
+  // 뒤로(◀·Esc·폰 뒤로)는 다마고치 모드에서도 평소처럼 화면 뒤로 (C.669 — 옛 '◀ = 모드 끄기'(GDD 176장 10) 삭제). 끄기 = 조작 줄 [모드 끄기]·LCD 누름·[더보기]·설정·PC 키 B
 
   if (prefs.on) toggle(true);
   else relayout(); // 평소 화면 몸체(남는 여백 채움, C.557)도 처음부터 놓는다 — 기본형은 디자인 바뀜(paintDevice)이 없어 맞춤 계산이 안 돌았다
