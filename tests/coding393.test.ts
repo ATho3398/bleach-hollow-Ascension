@@ -143,7 +143,7 @@ describe('특성 초기화권 = 고른 특성 칸 1개 비우기 (U-22, 마스�
     expect(traitResetChoices(e)).toEqual({ ok: false, reason: '비울 특성이 없다' });
   });
   it('설명 = 효과 한 줄', () => {
-    expect(evItemEffectText('trait-reset', 'hollow')).toBe('특성 1칸 비우기(빈 칸은 다음 진화 때 새 특성)');
+    expect(evItemEffectText('trait-reset', 'hollow')).toBe('특성 칸 1개 비우기');
   });
 });
 

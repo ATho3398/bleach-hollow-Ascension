@@ -113,7 +113,7 @@ export function shopBlurb(row: Pick<ShopRow, 'id'> & { grade?: string }, kitFact
     return dt ? detachEffectText(dt) : pickBy(BLURBS.kind.trait, factionId);
   }
   const jade = jadeItemOf(row.id); // 영옥 [소모품] (코딩393): 초기화권 = 짧은 효과, 그 밖 = 그 물건 한 줄
-  if (jade) return jade.item.kind === 'evReset' ? evItemBrief(jade.item.id, faction) : shopBlurb({ id: jade.item.id }, kitFaction);
+  if (jade) return jade.item.kind === 'evReset' ? evItemBrief(jade.item.id, faction) : ''; // 입장권·수련권 = 이름만(설명 줄 없음 — 마스터AV 검수 C.685)
   const gold = getGoldItem(row.id);
   if (gold?.kind === 'gear') return `${gold.gearKind === 'accessory' ? '일반' : BLURBS.gearGrade.normal} ${pickBy(BLURBS.gearNoun[gold.gearKind!], factionId)}`; // 장신구 = 일반·영웅·전설 (C.657)
   // 음식은 종류마다 하는 일, 체력 회복 물건은 약 (GDD 159장 36·37)

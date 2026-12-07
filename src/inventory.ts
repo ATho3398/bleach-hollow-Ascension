@@ -373,7 +373,7 @@ export function evItemBrief(id: string, faction: Pick<FactionConfig, 'id'>): str
   const it = evItemOf(id);
   if (!it) return '';
   if (it.kind === 'resetAll') return '모든 능력치 노력치 0';
-  if (it.kind === 'traitReset') return '특성 1칸 비우기';
+  if (it.kind === 'traitReset') return '특성 칸 1개 비우기';
   return it.kind === 'book' ? `${statName(it.stat, faction.id)} 노력치 +${it.step}` : `고른 능력치 노력치 −${it.step}`;
 }
 
