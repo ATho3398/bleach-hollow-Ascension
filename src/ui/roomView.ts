@@ -5,7 +5,7 @@ import { elementLocalBox } from './bha/viewport';
 import { fixParticles } from '../engine/josa';
 import { guidePending } from '../engine/tutorial';
 import { petBuddy } from './bha/pet';
-import { inventoryOf, petName, useInventoryItem } from '../inventory';
+import { HEAL_ROOM_LOCK, inventoryOf, petName, useInventoryItem } from '../inventory';
 import { consumableGroupOf } from '../shop';
 import { gateOpen } from '../unlockGate';
 import { BALANCE } from '../config/balance';
@@ -79,7 +79,7 @@ export interface RoomHandlers {
 /** 독 [소모품] 버튼·줄 이름 (GDD 14-3, v6.004 — 가방 '소모품' 탭과 같은 말, 종족 공통) */
 const QUICK_ITEMS_LABEL = '소모품';
 /** 전투 소모품 칸에 넣어 전투 중에만 쓰는 물건 (빠른 사용 줄에서 흐리게) */
-const BATTLE_ONLY_LOCK = '전투 중에만 쓴다';
+const BATTLE_ONLY_LOCK = HEAL_ROOM_LOCK; // C.698: '모험에서 사용 가능' (옛 '전투 중에만 쓴다')
 
 /** 마지막으로 방에 있을 때의 기분: 바뀌었으면 돌아왔을 때 캐릭터가 한마디 한다 (화면 사이에 남는 UI 상태) */
 let lastMood: Mood | null = null;
@@ -613,7 +613,11 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
       label: QUICK_ITEMS_LABEL,
       list: () => inventoryOf(save, faction)
         .filter((e) => e.category === 'consumable' && (consumableGroupOf(e.id) === 'medicine' || (consumableGroupOf(e.id) === 'battle' && gateOpen(save, 'battleItem'))) && e.count > 0)
-        .map((e) => ({ id: e.id, name: e.name, count: e.count, brief: e.brief ?? e.detail, lock: e.action === 'use' ? e.lock : BATTLE_ONLY_LOCK }))
+        .map((e) => {
+          const lock = e.action === 'use' ? e.lock : BATTLE_ONLY_LOCK;
+          // 카드 아래 글 (C.698, 사용자 2026-12-08 "모험에서 사용 가능, 빈사 치료, 쇠약 치료 이렇게만 써."): 모험 전용 = '모험에서 사용 가능', 약 = '○○ 치료'(짧은 효과) — 못 쓰는 사유 글은 쓰지 않고 흐림으로만
+          return { id: e.id, name: e.name, count: e.count, brief: lock === HEAL_ROOM_LOCK ? HEAL_ROOM_LOCK : e.brief ?? e.detail, lock };
+        })
         .sort((a, b) => Number(a.lock !== null) - Number(b.lock !== null)), // 지금 쓸 수 있는 것 먼저
       onUse: (id) => useQuick(id),
     },

@@ -53,8 +53,8 @@ export const CONSUMABLE_IDS: readonly string[] = [...new Set([
   ...WANDERER_ITEMS.filter((w) => w.kind === 'calm' || w.kind === 'wake' || w.kind === 'elixir' || w.kind === 'hpPotion').map((w) => w.id),
 ])];
 
-/** 회복 물건을 방에서 눌렀을 때 (GDD 144장 2) */
-export const HEAL_ROOM_LOCK = '모험·전투 중에만 쓴다';
+/** 회복 물건을 방에서 눌렀을 때 (GDD 144장 2) — 문구 = 쓸 수 있는 곳 (C.698, 사용자 2026-12-08 "모험에서 사용 가능, 빈사 치료, 쇠약 치료 이렇게만 써.") */
+export const HEAL_ROOM_LOCK = '모험에서 사용 가능';
 
 /** 소모품 효과 한 줄: cure = 상인 정수(쇠약 풀기), medicine = 약이 푸는 상태 (GDD 102-4, 수치는 안 바뀜), heal = 회복 물건(GDD 144장) */
 type ConsumableEffect = { risk: number; condition: number; cure: boolean; medicine?: MedicineCure; heal?: number };
@@ -129,7 +129,7 @@ function consumableLock(save: SaveData, id: string, faction: Pick<FactionConfig,
   if (e.heal !== undefined) return save.activeExpedition != null ? '모험 화면 [가방]에서 쓴다' : HEAL_ROOM_LOCK; // 방에서는 안 쓴다 — 방 체력은 온천·먹이 (GDD 144장 2)
   if (save.activeExpedition != null) return '모험 중인 캐릭터에는 못 쓴다';
   if (save.nest.dead) return `${CARE_STATUS_NAMES.dead} — 부활만 할 수 있다`;
-  if (e.medicine) return medicineNeeded(save, e.medicine) ? null : `${medicineStatusName(e.medicine)} 상태가 아니다`;
+  if (e.medicine) return medicineNeeded(save, e.medicine) ? null : `${medicineStatusName(e.medicine)} 치료`; // 못 쓸 때도 '○○ 치료' — 흐림으로만 보인다 (C.698, '~가 아니다' 사유 글 없음)
   const helpsRisk = e.risk > 0 && save.nest.risk > kitRiskFloorOf(save.transcendentId);
   const helpsCond = e.condition > 0 && save.nest.condition < COND_MAX;
   const helpsCure = e.cure && save.nest.weakened;

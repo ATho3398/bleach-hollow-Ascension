@@ -48,7 +48,7 @@ describe('v6.004 14-3 홈 [소모품]', () => {
   });
   it('목록 = 약 + 해금된 전투 소모품, 전투 전용은 흐리게 + 이유, 쓴 뒤 줄 유지', () => {
     expect(room).toContain("consumableGroupOf(e.id) === 'battle' && gateOpen(save, 'battleItem')");
-    expect(room).toContain("lock: e.action === 'use' ? e.lock : BATTLE_ONLY_LOCK");
+    expect(room).toContain("const lock = e.action === 'use' ? e.lock : BATTLE_ONLY_LOCK;"); // C.698: 아래 글 = '모험에서 사용 가능'·'○○ 치료', 사유 글 없음
     expect(dock).toContain('b.disabled = q.lock !== null;');
     expect(dock).toContain("if (panel !== 'items' || !root.isConnected) return;");
   });

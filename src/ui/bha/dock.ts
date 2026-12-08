@@ -250,16 +250,16 @@ export function createDock(o: DockOpts): Dock {
       const list = it.list();
       if (list.length === 0) tray.append(el('p', 'bha-homedock__traynote bha-faint', fixParticles(`${it.label}이(가) 없다. 상점에서 사면 여기에 들어온다.`)));
       for (const q of list) {
-        // 먹이 칸과 같은 모양: 이름 ×n + 아래 짧은 효과. 못 쓰면(전투 전용 등) 흐리게 + 효과 자리에 이유 한 줄
+        // 먹이 칸과 같은 모양: 이름 ×n + 아래 짧은 효과. 못 쓰면 흐리게만 (C.698 — 이유 글 없음)
         const b = el('button', 'bha-homedock__food bha-homedock__item');
         b.type = 'button';
         b.dataset.item = q.id;
         const name = el('span', 'bha-homedock__foodname', q.name);
         name.append(' ', el('b', 'bha-num', `×${q.count}`));
-        b.append(name, el('small', '', q.lock ?? q.brief));
-        b.setAttribute('aria-label', `${q.name} ${q.count}개, ${q.lock ? `못 씀: ${q.lock}` : q.brief}`);
+        b.append(name, el('small', '', q.brief)); // 아래 글 = 짧은 효과·쓰는 곳만, 못 쓰면 흐림으로만 (C.698 — 사유 글 없음)
+        b.setAttribute('aria-label', `${q.name} ${q.count}개, ${q.brief}${q.lock ? ' (지금은 못 씀)' : ''}`);
         b.disabled = q.lock !== null;
-        b.title = q.lock ?? q.brief;
+        b.title = q.brief;
         b.onclick = () => {
           if (q.lock) return;
           it.onUse(q.id);
