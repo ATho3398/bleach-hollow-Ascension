@@ -14,10 +14,21 @@ export function paintElement<T extends HTMLElement>(node: T, id: string | null |
   return node;
 }
 
-/** 속성 한 글자 동그라미 (두 글자 약어 = 알약) */
+/** 속성 로고 그림 (GDD 20-2 v6.446, 사용자 2026-12-07~08): 속성마다 32×32 원형 로고(속성색 원판 + 흰 붓글씨 한자 無火水土雷血毒虚) 90장 가로 띠 —
+ *  3초에 한 번 광택 빛줄기가 지나간다(CSS steps). 그림 = public/art/el-<속성 id>.png (scripts/icons/element-logo.py 로 만듦) */
+const LOGO_BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+export const ELEMENT_LOGO_IDS: readonly string[] = ['normal', 'fire', 'water', 'earth', 'thunder', 'blood', 'poison', 'kyo'];
+export const elementLogoUrl = (id: string): string => `${LOGO_BASE}art/el-${id}.png`;
+
+/** 속성 한 글자 동그라미 (두 글자 약어 = 알약). 로고 그림이 있는 속성이면 그 로고(글자는 화면 낭독·그림 못 받을 때용으로 남김) */
 export function elementDot(id: string, factionId: string): HTMLElement {
   const abbr = elementAbbr(id, factionId);
-  const d = paintElement(el('i', Array.from(abbr).length > 1 ? 'bha-eldot bha-eldot--wide' : 'bha-eldot', abbr), id);
+  const wide = Array.from(abbr).length > 1;
+  const d = paintElement(el('i', wide ? 'bha-eldot bha-eldot--wide' : 'bha-eldot', abbr), id);
+  if (!wide && ELEMENT_LOGO_IDS.includes(id)) {
+    d.classList.add('bha-eldot--logo');
+    d.style.setProperty('--bha-eldot-img', `url("${elementLogoUrl(id)}")`);
+  }
   d.setAttribute('aria-hidden', 'true');
   return d;
 }

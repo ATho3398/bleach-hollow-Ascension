@@ -101,6 +101,9 @@
 .bha-eldot { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: var(--bha-r-pill); background: var(--bha-lin-color, var(--bha-text-3)); color: var(--bha-bg-0); font-size: var(--bha-fs-xs); font-style: normal; font-weight: var(--bha-fw-heavy); line-height: 1; flex: none; }
 /* 두 글자 약어(허무, GDD 8-2 v6.154): 동그라미 대신 같은 높이 알약 */
 .bha-eldot--wide { width: auto; min-width: 16px; padding-inline: var(--bha-sp-1); }
+/* 속성 로고 (GDD 20-2 v6.446): 32×32 그림 90장 가로 띠를 16px 로 — 3초에 한 바퀴(광택 빛줄기 0.7초 + 쉼). 글자는 숨기고 그림만 */
+.bha-eldot--logo { background: var(--bha-eldot-img) 0 0 / 1440px 16px no-repeat; color: transparent; font-size: 0; image-rendering: pixelated; animation: bha-eldot-shine 3s steps(90) infinite; }
+@keyframes bha-eldot-shine { to { background-position: -1440px 0; } }
 .bha-elmarks { display: inline-flex; gap: var(--bha-sp-2); }
 
 /* =========================================================
@@ -659,6 +662,7 @@ button.bha-slot:active { transform: scale(0.98); }
   .bha-road__cell.is-can { box-shadow: 0 0 0 3px rgb(108 196 255 / 0.35); animation: none; }
   .bha-slot.is-target { box-shadow: 0 0 0 4px var(--bha-accent-soft); }
   .bha-float, .bha-float.is-under-name { animation: none; opacity: 1; }
+  .bha-eldot--logo { animation: none; }
   .bha-fxflash, .bha-battle__arena.is-shake { animation: none; }
 }
 
