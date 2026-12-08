@@ -1,0 +1,135 @@
+// 코등이 공용 (블리치 할로우 어센션 커스텀, 효과 아님 — 파일 이름이 _ 로 시작). 규칙서 docs/design/tsuba/RULES.md v0.1 를 코드로:
+// 고정 규격(64×64 · 원점 가운데 · 칼날 구멍·받침 고정 · 바깥 한계 29.5 · 외곽 20~29.5) + 외곽 계열 + 재질 램프 + 문양 기법(양각·음각·투각·나나코·상감).
+// 한 장 = spec 하나 → drawTsuba(p, t, spec). 점묘 = pixelfx weather/_lib.js bayer (MIT, THIRD_PARTY_NOTICES.md).
+import { hex, seg, ease } from "../../core/index.js";
+import { bayer } from "../weather/_lib.js";
+
+export const LIMIT = 29.5, RMIN = 20;
+const LX = -0.6, LY = -0.75; // 빛: 왼쪽 위
+
+/** 재질 7단 램프(그늘 → 빛) — 규칙서 4-1 */
+export const MATERIALS = {
+  gold: ["#3a2408", "#6a4410", "#9a6a1c", "#c8912a", "#e8b844", "#ffd970", "#fff2b8"],
+  silver: ["#1a1c24", "#343844", "#555b6a", "#7c8494", "#a8b0be", "#d2d8e2", "#f6f8fc"],
+  iron: ["#0e0d11", "#1d1a22", "#2c2833", "#3e3946", "#544e5e", "#706a7c", "#9a94a6"],
+  shakudo: ["#07080e", "#11141f", "#1b2032", "#283049", "#3a4566", "#55648e", "#8496c4"],
+  copper: ["#2a0e06", "#4e1c0c", "#7a3216", "#a84e24", "#d07038", "#ee9a5c", "#ffd0a4"],
+  bronze: ["#0e1a14", "#1a2e22", "#2a4434", "#3c5e48", "#567c62", "#7ea086", "#b6d0b8"],
+  bone: ["#2a241c", "#4a4134", "#6e6450", "#968a70", "#bcb092", "#ded4b8", "#f8f2e0"],
+  obsidian: ["#0a0608", "#1a0c10", "#30121a", "#4c1620", "#701c26", "#a02a2c", "#e0503a"],
+};
+
+// ── 고정: 칼날 구멍 · 받침 · 보조 구멍 자리
+export function nakago(x, y) {
+  if (y < -8.5 || y > 8) return false;
+  const u = (y + 8.5) / 16.5, half = 2.1 - 0.8 * u;
+  if (y < -6.6) return x * x + (y + 6.6) ** 2 < half * half;
+  return Math.abs(x) < half;
+}
+export const seppa = (x, y) => (x / 5.6) ** 2 + (y / 10.6) ** 2 < 1;
+/** 보조 구멍(히츠아나): (±13, 0) 자리, 반달(왼쪽)·표주박(오른쪽) */
+export function hitsu(x, y) {
+  const dl = x + 13, dr = x - 13;
+  if (dl * dl / 3.2 + (y * y) / 16 < 1 && dl < 0.8) return true;
+  return dr * dr + (y + 2) ** 2 < 3 || dr * dr * 1.2 + (y - 2.2) ** 2 < 4;
+}
+
+// ── 외곽 계열 (규칙서 3절): 방향 a(라디안) → 반지름. 모두 RMIN ~ LIMIT 안으로 자름
+const clampR = (r) => Math.max(RMIN, Math.min(LIMIT, r));
+export const OUTLINES = {
+  /** 원형 */
+  round: ({ r = 27 }) => () => clampR(r),
+  /** 목과형: 귀 n개(4·8), 대각 오목 깊이 dent */
+  mokko: ({ r = 28.5, lobes = 4, dent = 0.14 }) => (a) => clampR(r * (1 - dent + dent * Math.sqrt(Math.abs(Math.cos((lobes / 2) * a))))),
+  /** 각형: 변 n개, 모서리 둥글기 round(0~1), 돌림 rot */
+  poly: ({ r = 28, sides = 8, round = 0.3, rot = 0 }) => (a) => {
+    const k = Math.PI / sides, t = ((((a - rot) % (2 * k)) + 2 * k) % (2 * k)) - k; // 변 가운데 기준 각
+    const flat = (r * Math.cos(k)) / Math.cos(t); // 다각형
+    return clampR(flat * (1 - round) + ((r * (1 + Math.cos(k))) / 2) * round);
+  },
+  /** 국화형: 꽃잎 n장 물결, 깊이 depth */
+  kiku: ({ r = 28.5, petals = 12, depth = 2.2 }) => (a) => clampR(r - depth * (1 - Math.abs(Math.cos((petals / 2) * a)) ** 0.6)),
+  /** 불꽃·가시형: 혀 n개(위가 길게), 길이 len, 휨 없음(좌우 대칭) */
+  flame: ({ r = 22.5, tongues = 8, len = 6.5 }) => (a) => {
+    const c = Math.abs(Math.cos((tongues / 2) * a)) ** 3; // 혀 = 뾰족
+    const up = 0.75 + 0.25 * Math.max(0, -Math.sin(a)); // 위쪽 혀가 조금 더 김
+    return clampR(r + len * c * up);
+  },
+  /** 방패·장구형: 가로:세로 비 ratio(>1 가로로 넓음), 허리 waist */
+  oval: ({ r = 28, ratio = 0.82, waist = 0 }) => (a) => {
+    const rx = ratio >= 1 ? r : r * ratio, ry = ratio >= 1 ? r / ratio : r;
+    const base = 1 / Math.sqrt((Math.cos(a) / rx) ** 2 + (Math.sin(a) / ry) ** 2);
+    return clampR(base - waist * Math.abs(Math.cos(a)) ** 4);
+  },
+};
+
+/**
+ * 코등이 한 장. spec = {
+ *   outline: { family, ...변수 }, rim: { kind: 'round'|'flat'|'double'|'none', w }, mat: 재질 키, inlay: 상감 색(hex),
+ *   hitsu: 보조 구멍 쓰나, layers: [{ mask(x, y) → bool, tech: 'relief'|'incise'|'pierce'|'inlay'|'nanako', zone: 'inner'|'outer'|'any' }]
+ * }  — layers 는 앞에서부터 칠하고, 뒤 것이 덮음. 투각(pierce)은 바깥 문양대(r ≥ 14)에서만 먹힘.
+ */
+export function drawTsuba(p, t, spec, dur = 2.4) {
+  const M = MATERIALS[spec.mat].map(hex), IN = spec.inlay ? hex(spec.inlay) : M[6];
+  const edgeR = OUTLINES[spec.outline.family](spec.outline);
+  const rimW = spec.rim?.kind === "none" ? 0 : spec.rim?.w ?? 2.6;
+  const pierce = spec.layers.filter((L) => L.tech === "pierce");
+  const isHole = (x, y) => {
+    const d = Math.hypot(x, y);
+    if (d > edgeR(Math.atan2(y, x)) || nakago(x, y) || (spec.hitsu && hitsu(x, y))) return true;
+    if (d < 14 || seppa(x, y) || d > edgeR(Math.atan2(y, x)) - rimW - 1) return false; // 투각은 바깥 문양대에서만, 테두리와 1px 떨어져
+    return pierce.some((L) => L.mask(x, y));
+  };
+  const sweep = -1.4 + 2.8 * ease.inOutSine(seg(t % dur, 0.3, 1.5));
+
+  p.shade(-LIMIT - 1, -LIMIT - 1, LIMIT + 1, LIMIT + 1, (x, y) => {
+    if (isHole(x, y)) return 0;
+    const d = Math.hypot(x, y), er = edgeR(Math.atan2(y, x));
+    // 구멍(칼날·보조·투각·외곽 안쪽 오목) 둘레 = 금속 두께: 아래·왼쪽 벽 밝게, 위·오른쪽 어둡게
+    const inner = (dx, dy) => isHole(x + dx, y + dy) && Math.hypot(x + dx, y + dy) < edgeR(Math.atan2(y + dy, x + dx));
+    if (inner(0, -1.2) || inner(1.2, 0)) return M[5];
+    if (inner(0, 1.2) || inner(-1.2, 0)) return M[1];
+    const nx = x / (d || 1), ny = y / (d || 1), face = nx * LX + ny * LY;
+    let k;
+    if (rimW > 0 && d > er - rimW) {
+      const u = (d - (er - rimW)) / rimW;
+      if (spec.rim.kind === "flat") k = 3.6 + (u > 0.7 ? 1.2 * -face : 0);
+      else if (spec.rim.kind === "double") k = u > 0.42 && u < 0.58 ? 1.4 : 3.6 + 1.8 * face * (u < 0.5 ? -1 : 1);
+      else k = 3.6 + 2 * face * (u < 0.5 ? -1 : 1) + (u > 0.85 ? -1 : 0);
+    } else {
+      k = 3;
+      if (rimW > 0 && d > er - rimW - 1 && face > -0.2) k = 2;
+      if (seppa(x, y)) k = !seppa(x - 1, y - 1) ? 5 : !seppa(x + 1, y + 1) ? 2 : 3.6;
+      for (const L of spec.layers) {
+        if (L.tech === "pierce") continue;
+        if (L.zone === "inner" && (d >= 14.5 || seppa(x, y))) continue;
+        if (L.zone === "outer" && d < 14) continue;
+        const m = L.mask;
+        if (L.tech === "relief") {
+          if (m(x, y)) k = !m(x - 1, y - 1) ? 5.6 : !m(x + 1, y + 1) ? 2.2 : 4.3;
+          else if (m(x - 1, y - 1)) k = 1.7;
+        } else if (L.tech === "incise") {
+          if (m(x, y)) k = !m(x - 1, y - 1) ? 0.6 : !m(x + 1, y + 1) ? 5 : 1.3;
+        } else if (L.tech === "nanako") {
+          if (m(x, y) && k === 3) {
+            const gy = Math.floor(y + 64), gx = Math.floor(x + 64) + (Math.floor(gy / 3) % 2 ? 1 : 0);
+            if (gy % 3 === 0 && gx % 3 === 0) k = 2.2;
+          }
+        } else if (L.tech === "inlay" && m(x, y)) return IN;
+      }
+    }
+    const band = (x - y) / 57 - sweep * 0.5;
+    if (Math.abs(band) < 0.06) k += 1.4;
+    k = Math.max(0, Math.min(6, k));
+    const i = Math.floor(k);
+    return M[Math.min(6, i + (k - i > bayer(x, y) ? 1 : 0))];
+  });
+}
+
+// ── 자주 쓰는 모양 도구 (모두 |x|·|y| 거울 대칭으로 쓰기 쉽게)
+export const polar = (x, y) => [Math.hypot(x, y), Math.atan2(y, x)];
+/** 각 a 가 n 갈래 중 어느 갈래 가운데에서 얼마나 떨어졌나 (0 = 갈래 가운데, 1 = 갈래 사이) */
+export const spoke = (a, n, off = 0) => {
+  const f = ((((a - off) / (Math.PI * 2)) * n + 0.5) % 1 + 1) % 1;
+  return Math.abs(f - 0.5) * 2;
+};
