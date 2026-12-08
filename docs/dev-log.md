@@ -3795,3 +3795,9 @@ BALANCE·세이브 그대로(화면·문구·도구). 지시 = 마스터AW 2026-
 - 제련석: 새 아이콘 id `v2-refine`(상점 떠돌이 제련석 = 옛 v2-anvil, 보상 칸 = 옛 i-rare).
 - 그림 `public/art/icon-gold.png`(24칸)·`icon-jade.png`(26칸)·`icon-refine.png`(25칸). 원본·금은동괴·칼 보관 `docs/design/user-art/items-1208/`(금은동괴·칼은 게임에 안 넣음).
 - 테스트 `tests/c723.test.ts`. 캡처 `docs/captures/c723/01-room-chips.png`·`02-chips-zoom.png`(1배, `scripts/c723-proof.cjs`, 오류 0).
+
+## C.724 — 출발 준비 타일 줄 머리 = '가져갈 타일 0/5' 만 (GDD v6.454, S-23, 코딩398)
+세이브·BALANCE 그대로(문구만).
+- **지시**(마스터AW 2026-12-08): "출발 준비 화면 타일 줄 머리 '가져갈 타일(출발하면 사라짐) — 그 종류 특수 방이 더 잘 나온다 · 0/5' → 설명 빼고 '가져갈 타일 0/5' 만."
+- `planView.ts` branchPickRow 머리 글자만 바꿈(규칙 GDD 6-17 은 그대로).
+- 캡처 `docs/captures/c724/`(PC 844×390 1배, `scripts/c720-proof.cjs … after prep`): before-stage-prep(= C.720 캡처) · after-stage-prep.
