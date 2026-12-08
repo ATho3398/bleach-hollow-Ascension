@@ -3786,3 +3786,12 @@ BALANCE·세이브 그대로(화면·문구·도구). 지시 = 마스터AW 2026-
 - **'받음' 배지**: 스테이지 창 첫 클리어 보상 칸 밖(오른쪽 아래, 적 얼굴 칸 왼쪽 끝 312px 를 넘어 317px)에 튀어나와 겹치던 `.bha-chmap__taken` 삭제. 공용 보상 바둑판 `rewardGrid` 에 `taken` 옵션 — 칸마다 어두운 덮개(`--bha-scrim` 두 겹, 새 색 없음) + 가운데 '수령'. 같은 '받음' 배지를 쓰는 다른 보상 칸은 없었다(보스전·탑·토벌전은 결과 창 '획득 보상'만).
 - 테스트 `tests/c722.test.ts`(얼굴 확대 = 데이터 zoom·칸이 그림 안 · taken 덮개 · 배지 없음).
 - 캡처 `docs/captures/c722/`(PC 844×390 1배, `scripts/c722-proof.cjs`, 오류 0): before/after-stage-hollow(스테이지 1-1 창) · after-stage-shinigami · before/after-faces-all(48적 실제 40px 칸 + 원본 그림).
+
+## C.723 — 재화 그림 아이콘: 골드 = 엽전 · 영옥 = 보라 보석 · 제련석 = 갈색 보석 (GDD 14-4 → v6.453, S-23)
+
+세이브 형식·BALANCE 그대로(표시만).
+- 사용자 2026-12-08 "보라 보석은 영옥, 엽전은 골드, 갈색 보석은 세공석(장비 강화할 때 쓰는거) 금괴들은 장비 재료들인데 나중에 매칭해줄게 일단 이미지만 기억해놔."
+- `src/data/art/iconImages.json`(아이콘 id → 그림 키·칸 수·대신 쓸 스프라이트) + `dom.ts` `iconImage`·`icon()`: 그림 아이콘이면 `<svg><image>`(pixelated), 파일이 없으면 옛 스프라이트. v2-coin·v2-gem 을 쓰는 자리 전부(재화 칩·상점 값·보상 칸)가 바뀐다.
+- 제련석: 새 아이콘 id `v2-refine`(상점 떠돌이 제련석 = 옛 v2-anvil, 보상 칸 = 옛 i-rare).
+- 그림 `public/art/icon-gold.png`(24칸)·`icon-jade.png`(26칸)·`icon-refine.png`(25칸). 원본·금은동괴·칼 보관 `docs/design/user-art/items-1208/`(금은동괴·칼은 게임에 안 넣음).
+- 테스트 `tests/c723.test.ts`. 캡처 `docs/captures/c723/01-room-chips.png`·`02-chips-zoom.png`(1배, `scripts/c723-proof.cjs`, 오류 0).

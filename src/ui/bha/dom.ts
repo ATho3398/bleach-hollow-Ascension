@@ -22,6 +22,17 @@ import { cssRatio, sliderPct } from './util';
 
 export { el };
 
+import iconImagesRaw from '../../data/art/iconImages.json';
+import { artUrls } from '../../data/art/manifest';
+
+const ICON_BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+const ICON_IMAGES = (iconImagesRaw as { icons: Record<string, { art: string; size: number; fallback: string }> }).icons;
+/** 그림 아이콘 (GDD 14-4 v6.453, C.723): 아이콘 id 가 그림 아이콘이면 { 주소(파일 없으면 null) · 한 변 칸 수 · 대신 쓸 스프라이트 }, 아니면 null */
+export function iconImage(id: string, files?: readonly string[]): { src: string | null; size: number; fallback: string } | null {
+  const e = ICON_IMAGES[id];
+  return e ? { src: artUrls(e.art, ICON_BASE, undefined, files).src, size: e.size, fallback: e.fallback } : null;
+}
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export const h = el;
@@ -43,8 +54,20 @@ export function icon(id: string, size?: IconSize, extraCls = ''): SVGSVGElement 
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('class', ['bha-icon', size ? `bha-icon--${size}` : '', extraCls].filter(Boolean).join(' '));
   svg.setAttribute('aria-hidden', 'true');
+  const pic = iconImage(id); // 그림 아이콘 (C.723, GDD 14-4 v6.453): 골드·영옥·제련석 = 색 있는 도트 그림
+  if (pic?.src) {
+    svg.setAttribute('viewBox', `0 0 ${pic.size} ${pic.size}`);
+    svg.classList.add('bha-icon--img');
+    svg.dataset.iconImg = id;
+    const img = document.createElementNS(SVG_NS, 'image');
+    img.setAttribute('href', pic.src);
+    img.setAttribute('width', String(pic.size));
+    img.setAttribute('height', String(pic.size));
+    svg.append(img);
+    return svg;
+  }
   const use = document.createElementNS(SVG_NS, 'use');
-  setSpriteHref(use, id); // v2 도트 아이콘 매핑 (C.282, iconMap.ts)
+  setSpriteHref(use, pic?.fallback ?? id); // v2 도트 아이콘 매핑 (C.282, iconMap.ts)
   svg.append(use);
   return svg;
 }

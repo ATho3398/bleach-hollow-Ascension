@@ -213,7 +213,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     const wi = getWandererItem(row.id);
     if (wi?.kind === 'gear') { const fg = wandererFixedGear(wi); return gradeArt(iconArt(fg ? GEAR_KIND_ICONS[fg.kind] : 'i-unknown'), wi.grade); } // 정해진 장비 = 그 종류 아이콘 (C.687)
     if (wi?.kind === 'blueprint' && wi.item && parseBlueprint(wi.item)) return gradeArt(iconArt(GEAR_KIND_ICONS[blueprintGearKind(wi.item)]), wi.grade); // 설계도 = 그 장비 종류 아이콘 (C.681)
-    if (wi?.kind === 'refine') return iconArt('v2-anvil'); // 제련석 (C.681)
+    if (wi?.kind === 'refine') return iconArt('v2-refine'); // 제련석 (C.681) — 그림 아이콘 (C.723)
     if (wi?.item && getGoldItem(wi.item)) return artOf({ ...row, id: wi.item }, big); // 옛 상점 물건(약·초기화권) = 그 물건 그림 (C.664)
     if (wi?.kind === 'evBook') return iconArt('i-dex'); // 노력치 책 (C.582)
     const ic = !gold ? 'i-rare' : gold.kind === 'food' ? 'i-hunger' : gold.kind === 'calm' ? 'i-risk' : gold.kind === 'wake' ? 'i-cond' : gold.kind === 'medicine' ? MEDICINE_ICONS[gold.cures!] : healDaily(gold.id) !== null ? 'i-heal' : gold.kind === 'tileDraw' || gold.kind === 'rareTile' ? 'i-tile-combo' : gold.kind === 'deckSlot' ? 'i-deck' : gold.kind === 'specialTicket' ? 'i-title' : gold.id === 'trait-reset' ? 'i-slot' : gold.kind === 'evReset' ? 'i-return' : 'i-practice';

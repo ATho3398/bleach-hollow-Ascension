@@ -107,6 +107,7 @@ table { border-collapse: collapse; width: 100%; }
 /* ---------- 아이콘 (스프라이트 <use>) ----------
    <svg class="bha-icon" aria-hidden="true"><use href="../icons/sprite.svg#i-attack"/></svg>
    선 굵기는 테마 토큰 --bha-icon-stroke 를 따른다.                               */
+.bha-icon--img { image-rendering: pixelated; } /* 그림 아이콘 (C.723, GDD 14-4): 도트가 뭉개지지 않게 */
 .bha-icon {
   width: 24px; height: 24px; flex: none;
   fill: none; stroke: currentColor;
