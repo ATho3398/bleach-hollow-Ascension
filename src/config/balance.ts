@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 253; // C.736 (GDD 6-17 v6.466 스토리 모험 바퀴 수·바퀴별 고정 맵, 마스터AW 2026-12-09 마스터안 A·B): provisional.adventure.stageLaps(임시 바퀴 공식) 삭제 — 바퀴 수 = chapters.json laps 확정값 · adventure.stageMap 신설(맵 만들기 도구 값: 챕터 목표 분·분당 걸음·갈림길 늘림·보스 앞 휴식 — 굳힌 맵은 maps/ch<N>.json). 전투 수치 그대로.
+export const BALANCE_VERSION = 254; // C.738 (GDD 6-18 무한 모험, 마스터AW 2026-12-09): provisional.endless 신설 — minRebirths 1(사용자 확정)·levels 20(사용자 확정)·chapterByLevel(마스터 결정)·top R 540·A 8(d20, 측정 맞춤)·lapGrowth 0.3(지시 0.08 → 측정 맞춤)·lapReward 0.1·mazeSize 9×6·clearLaps 3·jadePerLevel 1·maxJade 20 (임시값 provisional). 다른 수치 그대로.
+// 이전: BALANCE_VERSION = 253; // C.736 (GDD 6-17 v6.466 스토리 모험 바퀴 수·바퀴별 고정 맵, 마스터AW 2026-12-09 마스터안 A·B): provisional.adventure.stageLaps(임시 바퀴 공식) 삭제 — 바퀴 수 = chapters.json laps 확정값 · adventure.stageMap 신설(맵 만들기 도구 값: 챕터 목표 분·분당 걸음·갈림길 늘림·보스 앞 휴식 — 굳힌 맵은 maps/ch<N>.json). 전투 수치 그대로.
 // 이전: BALANCE_VERSION = 252; // C.735 (GDD 6-2 v6.465, 마스터AW 결정 2026-12-09): provisional.adventure.chapterBossJade { 1: 5, 2: 5, 3: 15 } 신설 — 옛 스토리 장 첫 완주 영옥을 스토리 모험 챕터 보스 첫 처치로. 전투 수치 그대로.
 // 이전: BALANCE_VERSION = 251; // C.734 (GDD 6-1 v6.464 옛 스토리 삭제 → 스토리 모험, 사용자 2026-12-09): provisional.story(화 골드·먹이·화 첫 클리어 영옥·장 영옥) 삭제 · adventure.unlockChapter { special 1, track 3 } 추가 · boss.reward.firstJade 를 스토리 모험 끝방 보스 첫 처치로 옮김. 전투 수치 그대로.
 // 이전: BALANCE_VERSION = 250; // C.733 (GDD 6-17 v6.463 한 모험 = 여러 바퀴, 마스터AW 2026-12-08~09): provisional.adventure.stageLaps 신설(스테이지 바퀴 수 챕터별 임시 — 1:1~2 · 2·3:2~3 · 4·5:3~4 · 6·7:4~5 · 8:5) · adventure.bossChanceByRun 값 그대로(무한 모드 전용, 기준 = 이번 모험의 바퀴). 다른 수치 그대로.
@@ -1401,6 +1402,23 @@ export const BALANCE = {
     /** 자동 진행 (GDD 6-17 자동, C.732): minRebirths = 이 환생 수부터 모험 준비 [자동 진행]이 열린다(사용자 2026-12-08 확정 '1회 환생해야') ·
      *  returnHpBelow = 자동 진행 중 휴식 칸·체크포인트 '귀환할까?' 창에서 체력(보이는 비율)이 이 값 미만이면 [귀환], 이상이면 [계속] (마스터AW 임시값 — provisional) */
     autoRun: { minRebirths: 1, returnHpBelow: 0.3 },
+    /** 무한 모험 (GDD 6-18, C.738 — 사용자 2026-12-09 "환생하면 모험 무한모드 열리는거지 … 난이도는 1부터 20까지 … 20이면 노력치 풀강, 붕옥 풀강에 효율 좋은 특성까지 작 끝난 초월체 정도가 3~4바퀴 도는 정도로"):
+     *  minRebirths = 이 환생 수부터 챕터 맵 [무한 모험]이 열린다(사용자 확정 '환생하면') · levels = 난이도 수(사용자 확정 1~20) ·
+     *  chapterByLevel[d−1] = 난이도 d 의 적 풀·사냥터·보스 챕터(마스터AW 결정) · R·A = 1-1 값 → top(d = 20) 지수 보간 · lapGrowth = 바퀴마다 적 R 누적 배율(+8%) ·
+     *  lapReward = 일반·강적 보상 × (1 + lapReward × (바퀴 − 1)) · mazeSize = 바퀴마다 새 미로 크기(너비·높이, 마스터AW 결정 9×6) · clearLaps = '깸'(다음 난이도 열림) 바퀴 수(또는 보스 1회 처치) ·
+     *  jadePerLevel = 난이도마다 첫 '깸' 영옥 d × 이 값 (최대 maxJade). top·lapGrowth·lapReward·jade = 마스터AW 임시값 — provisional (top 은 scripts/endless-calibrate.ts 측정으로 맞춤) */
+    endless: {
+      minRebirths: 1,
+      levels: 20,
+      chapterByLevel: [1, 2, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 8, 8] as readonly number[],
+      top: { R: 540, A: 8 }, // 측정 (scripts/endless-calibrate.ts 60판): 노력치 4900·붕옥 150강·초월자 6 몸 평균 3.55바퀴 (600·44 → 1.25 · 550·10 → 3.1 · 525·7 → 3.88)
+      lapGrowth: 0.3, // 측정: 0.08(지시 첫 값)이면 환생 직후 1단계 몸 d1 = 5바퀴·초월 몸 d1 = 48바퀴 → 0.3 에서 d1 1단계 2.93바퀴 (0.25 → 3.07 · 0.35 → 2.73)
+      lapReward: 0.1,
+      mazeSize: [9, 6] as readonly [number, number],
+      clearLaps: 3,
+      jadePerLevel: 1,
+      maxJade: 20,
+    },
     /** 사각 미로 (GDD 6-17 v6.311·v6.312 갈래 지도 개편 — 옛 provisional.branchMap(C.592~C.597) 대체 — 마스터안 provisional, C.604): 기본 크기(너비·높이 — 사냥터·던전 데이터가 덮어씀, 크기 제한 없음) ·
      *  빈 길 칸이 내용 칸이 될 확률(3~4칸에 하나) · 내용 확률 · 강적·휴식은 출발에서 n걸음부터 · 곁길 시도(칸 수 × 비율)·곁길 최대 길이 · 큰 길 목적지 쏠림 ·
      *  어느 길이든 강적·휴식 ≥ 1 · 시드 재시도 상한 */

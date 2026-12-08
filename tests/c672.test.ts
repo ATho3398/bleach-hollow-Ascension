@@ -94,7 +94,7 @@ describe('테스트 입력 · 세이브', () => {
     expect(s.evolution.testExtraDamage).toBeUndefined();
   });
   it('형식 117 · 116 → 117 구조 보정 없음', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(125); // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117)
+    expect(SAVE_FORMAT_VERSION).toBe(126); // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117)
     expect(typeof SAVE_MIGRATIONS[116]).toBe('function');
   });
 });

@@ -6,7 +6,8 @@ import { MATERIAL_IDS } from '../../data/materials';
 import { BALANCE } from '../../config/balance';
 import { scaleEnemy } from '../../data/enemies';
 import { bossChanceOfRun } from '../adventure';
-import { applyStageToParams, stageEnemyScale, stageScaleFor, starForR, stageRA, type StageDiff } from '../difficulty';
+import { clampEndlessLevel, endlessLapRewardMult, endlessRA, endlessStageId } from '../endless';
+import { stageEnemyScale, starForR, stageRA, type StageDiff } from '../difficulty';
 import { getStage, chapterOfStage } from '../../data/adventure';
 import { applyDifficultyToParams, clampExpeditionDifficulty, clampStreak, difficultyEnemyScale, difficultyGoldMultiplier, difficultyRewardMultiplier, recommendedDifficulty, scaleEv, streakEnemyFactor } from '../difficulty';
 import { DEFAULT_GROUND_ID, getGround, isGroundId } from '../../data/grounds';
@@ -296,6 +297,8 @@ export interface ExpeditionState extends RiskState {
   bossFirstJade?: number;
   /** 귀환 처리 때 스테이지 클리어 정산 결과 (game.ts — C.678: 첫 클리어·영옥·새로 열린 스테이지). 결과 화면 표시용 */
   stageSettled?: import('../adventure').StageSettlement;
+  /** 무한 모험 정산 (C.738 — recordExpedition 이 채운다, 결과 창: 최고 기록·영옥·열린 난이도) */
+  endlessSettled?: import('../endless').EndlessSettlement;
   /** 해방 (GDD 83장): 이 원정 전투에서 해방 버튼을 쓸 수 있는가 (C.134 부터 늘 켬 — false 는 테스트용), 수련 완료(고유 효과 강화) */
   liberationEnabled?: boolean;
   liberationTrained?: boolean;
@@ -414,6 +417,8 @@ export interface StageRunState {
   choices?: ('continue' | 'return')[];
   mode?: StageMode;
   bossKills?: number;
+  /** 무한 모험 난이도 1~20 (GDD 6-18, C.738 — mode 'endless' 만): 적 R·A = endlessRA(난이도, 바퀴), id = 그 챕터 보스 스테이지(사냥터·적 풀·보스) */
+  level?: number;
 }
 
 /** 지난 바퀴 미로 기록 (스테이지 모험 v6.463 — 런 로그): 시드·밟은 칸·고른 카드·특수 방 */
@@ -540,8 +545,8 @@ export interface ExpeditionSetup {
   difficulty?: number;
   /** 같은 ★ 연속 클리어 수 (없으면 0) */
   streak?: number;
-  /** 일반 모험 스테이지 (C.678): 있으면 groundId·difficulty·streak 는 스테이지가 정한다. 튜토리얼·토벌전은 무시 */
-  stage?: { id: string; diff: StageDiff; mode?: StageMode };
+  /** 일반 모험 스테이지 (C.678): 있으면 groundId·difficulty·streak 는 스테이지가 정한다. 튜토리얼·토벌전은 무시. 무한 모험 = mode 'endless' + level(난이도 1~20, C.738) */
+  stage?: { id: string; diff: StageDiff; mode?: StageMode; level?: number };
   seed: number;
   runId?: number;
   /** 둥지에서 가져온 상태 */
@@ -600,15 +605,17 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
   if (setup.raid) setup = { ...setup, tutorial: false, streak: 0, maxLaps: 1, tileVariants: false, bossesBeaten: [], tilesLocked: true, deck: [], petDrops: false, gearDrops: false };
   const rng = createRng(setup.seed);
   // 스테이지 모험 (C.678): 사냥터 = 챕터 사냥터 · ★ = R 별칭 · 연속 0
-  const stage = !setup.tutorial && !setup.raid && setup.stage && getStage(setup.stage.id) ? setup.stage : null;
-  if (stage) setup = { ...setup, groundId: chapterOfStage(stage.id)!.groundId, difficulty: starForR(stageRA(stage.id, stage.diff).R), streak: 0 };
+  // 무한 모험 (C.738): 난이도 → 바탕 스테이지(그 챕터 보스 스테이지)·일반 갈래, ★ 별칭 = 난이도 1바퀴 R
+  const stage0 = setup.stage?.mode === 'endless' ? { id: endlessStageId(setup.stage.level ?? 1), diff: 'normal' as const, mode: 'endless' as const, level: clampEndlessLevel(setup.stage.level ?? 1) } : setup.stage;
+  const stage = !setup.tutorial && !setup.raid && stage0 && getStage(stage0.id) ? stage0 : null;
+  if (stage) setup = { ...setup, groundId: chapterOfStage(stage.id)!.groundId, difficulty: starForR(stage.mode === 'endless' ? endlessRA(stage.level ?? 1, 1).R : stageRA(stage.id, stage.diff).R), streak: 0 };
   const exp: ExpeditionState = {
     runId: setup.runId ?? 0,
     factionId: setup.factionId,
     groundId: isGroundId(setup.groundId) ? setup.groundId : DEFAULT_GROUND_ID,
     difficulty: clampExpeditionDifficulty(setup.difficulty ?? recommendedDifficulty(setup.evolution?.tierIndex ?? 0)),
     streak: clampStreak(setup.streak ?? 0),
-    ...(stage ? { stage: { id: stage.id, diff: stage.diff, run: 1, ...(stage.mode === 'endless' ? { mode: 'endless' as const } : {}) } } : {}), // 바퀴 = 이번 모험 안에서 1부터 (v6.463)
+    ...(stage ? { stage: { id: stage.id, diff: stage.diff, run: 1, ...(stage.mode === 'endless' ? { mode: 'endless' as const, level: stage.level ?? 1 } : {}) } } : {}), // 바퀴 = 이번 모험 안에서 1부터 (v6.463)
     ...(stage && BALANCE.provisional.adventure.modes[stage.diff].risk !== 1 ? { riskGainMult: BALANCE.provisional.adventure.modes[stage.diff].risk } : {}),
     seed: setup.seed,
     rng,
@@ -777,7 +784,8 @@ export function branchMapOf(exp: Pick<ExpeditionState, 'branch' | 'groundId'> & 
   const b = exp.branch;
   if (!b) return null;
   const stageGoal: 'boss' | 'exit' | null = exp.stage && !b.dungeon ? (stageBossLap(exp) ? 'boss' : 'exit') : null;
-  const key = `${b.dungeon ?? exp.groundId}:${b.seed}${stageGoal ? `:stage-${stageGoal}` : ''}`;
+  const endless = !!exp.stage && !b.dungeon && stageModeOf(exp) === 'endless';
+  const key = `${b.dungeon ?? exp.groundId}:${b.seed}${stageGoal ? `:stage-${stageGoal}` : ''}${endless ? ':endless' : ''}`;
   let m = branchCache.get(key);
   if (!m) {
     const d = b.dungeon ? getMazeDungeon(b.dungeon) : null;
@@ -793,7 +801,9 @@ export function branchMapOf(exp: Pick<ExpeditionState, 'branch' | 'groundId'> & 
       return d.layout;
     }
     // 스테이지 모험 (v6.463): 스테이지 모드 마지막 바퀴 = 보스방(지도에 보임, 위치 고정), 그 전 바퀴·무한 모드 = 끝방(출구 — 무한은 닿을 때 바퀴 확률로 보스)
-    const spec = d ? d.spec : stageGoal ? { ...groundMazeSpec(exp.groundId), goalKind: stageGoal } : groundMazeSpec(exp.groundId);
+    // 무한 모험 (C.738): 바퀴마다 새 미로 크기 고정(endless.mazeSize)
+    const ES = BALANCE.provisional.endless.mazeSize;
+    const spec = d ? d.spec : stageGoal ? { ...groundMazeSpec(exp.groundId), goalKind: stageGoal, ...(endless ? { width: ES[0], height: ES[1] } : {}) } : groundMazeSpec(exp.groundId);
     // 작은 던전(칸이 모자라 강적·휴식을 못 넣는 크기)은 '어느 길이든 강적·휴식' 규칙을 뺀다
     const MZ0 = BALANCE.provisional.maze;
     // 작은 던전은 '어느 길이든 강적·휴식'·'갈래마다 강적'(v6.430)을 뺀다
@@ -1177,7 +1187,8 @@ export function expEnemyScale(exp: Pick<ExpeditionState, 'lap' | 'groundId' | 'd
   if (!exp.stage) return enemyScale(exp.lap, exp.groundId, exp.difficulty, exp.streak, cls === 'boss' ? 'normal' : cls);
   const l = lapScale(exp.lap);
   const g = getGround(exp.groundId).strength;
-  const d = stageScaleFor(exp.stage.id, exp.stage.diff, cls);
+  const ra = stageRAOf(exp);
+  const d = stageEnemyScale(ra.R, ra.A, cls);
   const ea = cls === 'elite' ? chapterEliteAttack(exp.stage.id, exp.stage.diff) : 1;
   return { hp: l.hp * g.hp * d.hp, attack: l.attack * g.attack * d.attack * ea };
 }
@@ -1220,7 +1231,16 @@ function pickEnemy(exp: ExpeditionState, cls: 'normal' | 'elite', source: string
 
 /** 모험 갈래 보상 배율 (일반 ×1 · 어려움 ×1.5 — v6.423 — 먹이·노력치·골드, C.678). 스테이지 모험이 아니면 1 */
 export function stageRewardMult(exp: Pick<ExpeditionState, 'stage'>): number {
-  return exp.stage ? BALANCE.provisional.adventure.modes[exp.stage.diff]?.reward ?? 1 : 1;
+  if (!exp.stage) return 1;
+  const k = BALANCE.provisional.adventure.modes[exp.stage.diff]?.reward ?? 1;
+  return exp.stage.mode === 'endless' ? k * endlessLapRewardMult(exp.stage.run ?? 1) : k; // 무한 모험 (C.738): × (1 + 0.1 × (바퀴 − 1))
+}
+
+/** 이 스테이지 모험의 적 기준 능력치 R · 공격 지수 A: 무한 모험 = 난이도·이번 바퀴(endlessRA), 아니면 스테이지 표 */
+export function stageRAOf(exp: { stage?: Pick<StageRunState, 'id' | 'diff' | 'mode' | 'level' | 'run'> | null }): { R: number; A: number } {
+  const st = exp.stage;
+  if (!st) return stageRA('1-1', 'normal');
+  return st.mode === 'endless' ? endlessRA(st.level ?? 1, st.run ?? 1) : stageRA(st.id, st.diff);
 }
 
 /** 챕터 먹이 굴림 배율 (C.712, balance adventure.chapterPools[n].food — forest = 1 → 8챕터 1.3). 표 없으면 1 */
@@ -1396,7 +1416,7 @@ function startBattleAt(
     params.masteryStart = exp.kitMastery ?? 0;
   }
   // 적 기준 능력치 = 원정 난이도 ★ (GDD 32-1). 내 쪽은 위에서 세계 기준으로 실렸다
-  if (exp.stage) applyStageToParams(params, exp.stage.id, exp.stage.diff);
+  if (exp.stage) params.refStat = stageRAOf(exp).R; // 스테이지·무한 모험 적 기준 능력치 R (applyStageToParams 와 같다 — 무한은 난이도·바퀴)
   else if (exp.raid?.ra) params.refStat = exp.raid.ra.R; // 토벌전 R (코딩 F)
   else applyDifficultyToParams(params, exp.difficulty);
   applyTraitBoosts(params, exp.build, exp.traitBoosts ?? {});
@@ -2458,7 +2478,7 @@ export function buildRunRecord(exp: ExpeditionState): RunRecord {
     groundId: exp.groundId,
     difficulty: exp.difficulty,
     streak: exp.streak,
-    ...(exp.stage ? { stage: exp.stage.id, stageDiff: exp.stage.diff, chapter: Number(exp.stage.id.split('-')[0]), stageRun: exp.stage.run ?? 1, ...(exp.stage.boss !== undefined ? { stageBoss: exp.stage.boss } : {}), ...(exp.stage.choices?.length ? { stageLapChoices: [...exp.stage.choices] } : {}), ...(exp.stage.mode === 'endless' ? { stageMode: 'endless' as const, stageBossKills: exp.stage.bossKills ?? 0 } : {}) } : {}),
+    ...(exp.stage ? { stage: exp.stage.id, stageDiff: exp.stage.diff, chapter: Number(exp.stage.id.split('-')[0]), stageRun: exp.stage.run ?? 1, ...(exp.stage.boss !== undefined ? { stageBoss: exp.stage.boss } : {}), ...(exp.stage.choices?.length ? { stageLapChoices: [...exp.stage.choices] } : {}), ...(exp.stage.mode === 'endless' ? { stageMode: 'endless' as const, stageBossKills: exp.stage.bossKills ?? 0, stageLevel: exp.stage.level ?? 1 } : {}) } : {}),
     synergies: (exp.variantLog?.synergies ?? []).map((x) => x.id),
     mutations: (exp.variantLog?.mutations ?? []).map((x) => ({ ...x })),
     events: (exp.variantLog?.events ?? []).map((x) => ({ ...x })),

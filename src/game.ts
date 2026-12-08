@@ -49,6 +49,7 @@ import { DEX_MILESTONES, newlyReachedMilestones, type DexMilestoneDef } from './
 import { DEFAULT_GROUND_ID } from './data/grounds';
 import { DEFAULT_GENDER, parseGender, type Gender } from './engine/gender';
 import { checkName, parseName } from './engine/playerName';
+import { mergeEndless, newEndlessState, sanitizeEndless, settleEndless, type EndlessState } from './engine/endless';
 import { chapterBossClearedIn, mergeAdventure, migrateStarsToAdventure, nearestOpenStage, newAdventureState, sanitizeAdventure, settleStageClear, type AdventureState, type StageSettlement } from './engine/adventure';
 import { difficultyRefStat } from './engine/difficulty';
 import { clampExpeditionDifficulty, clampStreak, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, recommendedDifficulty, unlockedByTier } from './engine/difficulty';
@@ -85,7 +86,8 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 125; // C.734 (GDD 6-1 v6.464 옛 스토리 삭제 → 스토리 모험, 사용자 2026-12-09): 슬롯 story(스토리 진행) 칸 삭제 · 원정 중간 저장 exp.story 삭제. 124 → 125 변환 SAVE_MIGRATIONS[124](story 버림, 옛 스토리 화 중간 저장 버림)
+export const SAVE_FORMAT_VERSION = 126; // C.738 (GDD 6-18 무한 모험, 마스터AW 2026-12-09): 트랙 칸 endless(열린 최고 난이도·난이도별 최고 바퀴·보스 처치) · 원정 중간 저장 stage.level(선택) · 런 로그 stageLevel(선택). 125 → 126 변환 SAVE_MIGRATIONS[125](트랙마다 새 endless)
+// 이전: SAVE_FORMAT_VERSION = 125; // C.734 (GDD 6-1 v6.464 옛 스토리 삭제 → 스토리 모험, 사용자 2026-12-09): 슬롯 story(스토리 진행) 칸 삭제 · 원정 중간 저장 exp.story 삭제. 124 → 125 변환 SAVE_MIGRATIONS[124](story 버림, 옛 스토리 화 중간 저장 버림)
 // 이전: SAVE_FORMAT_VERSION = 124; // C.733 (GDD 6-17 v6.463 한 모험 = 여러 바퀴, 마스터AW 2026-12-08): 트랙 adventure.runs(모험 사이 회차) 삭제 · 원정 중간 저장 stage.run = 이번 모험 바퀴·stage.choices·branch.prevLaps(선택) · 런 로그 stageRun 뜻 = 이번 모험 바퀴 수·stageLapChoices·map.prevLaps(선택). 123 → 124 변환 SAVE_MIGRATIONS[123](runs 버림 · 진행 중 스테이지 원정 run → 1)
 // 이전: SAVE_FORMAT_VERSION = 123; // C.731 (GDD 6-17 자동 진행 ② 자동 블록, 사용자 2026-12-08 "자동 블록 사용 끄기, 켜기 만들고"): 트랙 칸 autoBlocks(자동 진행 전투 자동 블록 켜짐, 기본 true)·원정 중간 저장 branch.autoBlocks·런 로그 map.autoBlocks(선택). 122 → 123 변환 SAVE_MIGRATIONS[122](트랙마다 autoBlocks = true)
 // 이전: SAVE_FORMAT_VERSION = 122; // 코딩 F (GDD 6-16·11-2 v6.445 레벨 디자인 v3 — 탑·요일던전 8단계·보스전/토벌전 쉬움·노멀·어려움·번호 쟁탈전 R·A): 슬롯 공유 shared.special.best 값 뜻 = 요일던전 단계(1~8)·보스전/토벌전 난이도(1 쉬움·2 노멀·3 어려움) · 런 로그 specialRuns R·A·diff, towerBattles R·A, rankBattles R·A, 장비 기록 source 'tower'(모두 선택 필드). 121 → 122 변환 SAVE_MIGRATIONS[121](옛 최고 ★ → 단계·난이도 — migrateSpecialBest)
@@ -215,6 +217,8 @@ export interface SaveData {
   difficulty: DifficultyState;
   /** 일반 모험 진행 (GDD 6-1·6-9 v6.405, C.678 — 형식 118): 스테이지마다 깬 난이도·영옥 받은 난이도·마지막 고른 스테이지·챕터 맵에서 본 챕터. 트랙마다, 환생해도 유지 */
   adventure: AdventureState;
+  /** 무한 모험 기록 (C.738, 형식 126 — GDD 6-18): 열린 최고 난이도 · 난이도별 최고 바퀴·보스 처치 */
+  endless: EndlessState;
   /** 도전의 탑 (GDD 36장 9번, 형식 30): 깬 최고 층. 트랙마다, 환생해도 유지(기록) */
   tower: TowerState;
   /** 고유 무기 (GDD 9-1 v6.269, C.583 — 형식 104): 그 트랙 캐릭터의 무기 강화 단계·각인 칸. 진화·환생에도 남는다(트랙마다, 임시) */
@@ -280,7 +284,7 @@ export interface MachineRecord {
 export type WearState = Partial<Record<WearCategory, string>>;
 
 /** 캐릭터 트랙 하나가 가진 것 (GDD 22-3): 키우기(진화·특성·등급·환생·원정·수련)는 각자. 나머지 SaveData 필드는 슬롯 공유 */
-export const TRACK_KEYS = ['factionId', 'transcendentId', 'nest', 'build', 'evolution', 'runLog', 'activeExpedition', 'lastScreen', 'rank', 'training', 'skin', 'rebirth', 'wear', 'difficulty', 'adventure', 'tower', 'weapon', 'autoAbsorb', 'autoBlocks', 'mazeMemory'] as const;
+export const TRACK_KEYS = ['factionId', 'transcendentId', 'nest', 'build', 'evolution', 'runLog', 'activeExpedition', 'lastScreen', 'rank', 'training', 'skin', 'rebirth', 'wear', 'difficulty', 'adventure', 'endless', 'tower', 'weapon', 'autoAbsorb', 'autoBlocks', 'mazeMemory'] as const;
 
 /** 고정 던전 하나의 기억 (GDD 6-17 ⑫·⑪) */
 export interface MazeMemory {
@@ -959,7 +963,7 @@ export const battleItemUnlocked = (save: Pick<SaveData, 'shared'>): boolean => f
 export function newTrack(factionId: string, nowMs: number = Date.now(), seedSalt = 0): Omit<TrackData, 'parkedAt'> {
   return {
     factionId, transcendentId: null, nest: newNest(nowMs), build: newBuild(), evolution: { ...newEvolution(nextStageSeed((Math.floor(nowMs) + seedSalt) >>> 0, 0)), abilities: newAbilityLoadout() }, runLog: emptyRunLog(), activeExpedition: null,
-    lastScreen: 'room', rank: newRankState(), training: newTrainingState(), skin: null, rebirth: newRebirthState(), wear: defaultWear(), difficulty: { unlocked: 1, last: 1, streak: { star: 1, count: 0 } }, adventure: newAdventureState(), tower: { best: 0, tickets: newTickets() }, weapon: newWeaponState(), autoAbsorb: defaultAutoAbsorbOptions(), autoBlocks: true, mazeMemory: {},
+    lastScreen: 'room', rank: newRankState(), training: newTrainingState(), skin: null, rebirth: newRebirthState(), wear: defaultWear(), difficulty: { unlocked: 1, last: 1, streak: { star: 1, count: 0 } }, adventure: newAdventureState(), endless: newEndlessState(), tower: { best: 0, tickets: newTickets() }, weapon: newWeaponState(), autoAbsorb: defaultAutoAbsorbOptions(), autoBlocks: true, mazeMemory: {},
   };
 }
 
@@ -1385,6 +1389,7 @@ export function inheritTranscendentTrack(chars: readonly Pick<SaveData, TrackKey
     factionId: base.factionId, transcendentId: def.id, nest, build, evolution, runLog, activeExpedition: null, lastScreen: 'room',
     rank: newRankState(), training: jsonClone(base.training), skin, rebirth, wear: { ...base.wear },
     difficulty: { unlocked, last: Math.min(unlocked, tierStar), streak: { star: Math.min(unlocked, tierStar), count: 0 } },
+    endless: mergeEndless(chars.map((t) => t.endless)), // 무한 모험 기록 (C.738): 높은 쪽
     adventure: mergeAdventure(chars.map((t) => t.adventure)), // 일반 모험 진행 (C.678): 탑처럼 높은 쪽 — 키웠던 캐릭터들의 클리어·영옥 기록 합침(영옥 다시 안 줌)
     tower: { best: Math.max(...chars.map((t) => t.tower.best)), tickets: newTickets() },
     autoAbsorb: sanitizeAutoAbsorbOptions(base.autoAbsorb), // 자동 흡수 옵션 (C.600): 키웠던 캐릭터 것을 그대로
@@ -1576,7 +1581,12 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
   // 연속 클리어 (GDD 32-1 10번): 자유 원정 귀환 +1 / 패배 0 — 스테이지 모험은 연속 클리어 없음(C.678, GDD 6-9 v6.405)
   if (!exp.stage) settleStreak(save, exp);
   // 스테이지 클리어 (C.678, GDD 6-1 v6.405): 목적지 보스를 쓰러뜨리고 귀환(map-clear) = 클리어 — 기록·영옥(노멀·어려움 첫 클리어 각 1)·다음 스테이지 열림
-  if (exp.stage) {
+  // 무한 모험 (C.738, GDD 6-18): 귀환·쓰러짐 모두 기록 — 난이도별 최고 바퀴·보스 · 첫 '깸' 영옥 · 다음 난이도 열림. 스테이지 클리어·마지막 스테이지는 안 건드린다
+  if (exp.stage?.mode === 'endless') {
+    const r = settleEndless(save.endless, exp.stage.level ?? 1, exp.stage.run ?? 1, exp.stage.bossKills ?? 0);
+    save.shared.jade += r.jade;
+    exp.endlessSettled = r;
+  } else if (exp.stage) {
     save.adventure.last = { stage: exp.stage.id, diff: exp.stage.diff };
     // 끝방 보스 확률 = 이번 모험 안의 바퀴 수 (v6.463) — 모험 사이에 남기는 회차는 없다
     if (exp.endReason === 'map-clear') {
@@ -3118,6 +3128,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
       if (isRec(snap) && isRec(snap.exp) && snap.exp.story != null) t.activeExpedition = null;
     });
   },
+  // 125 → 126 (C.738, GDD 6-18 무한 모험): 트랙마다 새 무한 모험 기록(난이도 1 열림). 원정 중간 저장 stage.level·런 로그 stageLevel 은 선택 필드
+  125: (save) => forEachTrack(save, (t) => { (t as unknown as Record<string, unknown>).endless = newEndlessState(); }),
 };
 
 /** 형식 112 → 113 (C.657, GDD 9-1 v6.384 장비 개편 1차 — 기획 초안 gear-plan-1205 '옛 세이브' 추천안, 마스터AV 지시):
@@ -4172,6 +4184,7 @@ function sanitizeTrackFields(t: Pick<SaveData, TrackKey>, owned: readonly string
   t.runLog.tutorialRewards = Array.isArray(t.runLog.tutorialRewards) ? t.runLog.tutorialRewards : [];
   t.difficulty = sanitizeDifficulty(t);
   t.adventure = sanitizeAdventure(t.adventure); // 일반 모험 진행 (C.678, 형식 118)
+  t.endless = sanitizeEndless(t.endless); // 무한 모험 기록 (C.738, 형식 126)
   t.tower = sanitizeTower(t.tower);
   t.weapon = sanitizeWeapon(t.weapon); // 고유 무기 (C.583, 형식 104)
   t.autoAbsorb = sanitizeAutoAbsorbOptions(t.autoAbsorb); // 자동 흡수 옵션 (C.600, 형식 107)

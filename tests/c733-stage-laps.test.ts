@@ -162,6 +162,10 @@ describe('C.733 바퀴 끝 창', () => {
 
 describe('C.733 무한 모드 (엔진만)', () => {
   it('끝방 보스 = 바퀴 확률(3~8바퀴) · 잡아도 바퀴 끝 창 · 계속 돌 수 있음 · 클리어 없음', () => {
+    // C.738: 무한 모험 바퀴마다 적 R 누적(endless.lapGrowth)은 0 으로 — 테스트 봇(새 1단계 몸)이 지지 않게 (엔진 경로 검사)
+    const EXW = BALANCE.provisional.endless as { lapGrowth: number };
+    const g0 = EXW.lapGrowth;
+    EXW.lapGrowth = 0;
     const at: number[] = [];
     for (let seed = 1; seed <= 16; seed++) {
       const exp = stageExp(seed * 7919, '1-1', 'endless');
@@ -181,6 +185,7 @@ describe('C.733 무한 모드 (엔진만)', () => {
       if (isStageLapEnd(exp)) chooseReturn(exp);
       expect(exp.endReason).not.toBe('map-clear');
     }
+    EXW.lapGrowth = g0;
     expect(Math.min(...at)).toBeGreaterThanOrEqual(3);
     expect(Math.max(...at)).toBeLessThanOrEqual(8);
   });
@@ -197,7 +202,7 @@ describe('C.733 자동 진행 바퀴 끝 고르기 (C.732 autoNestChoice 재사�
 
 describe('C.733 세이브 형식 124', () => {
   it('123 → 124: 모험 사이 회차 adventure.runs 버림 · 진행 중 스테이지 원정 run → 1', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(125);
+    expect(SAVE_FORMAT_VERSION).toBe(126); // C.738 형식 126 (옛 125) //
     const old = JSON.parse(JSON.stringify(newSaveData('hollow', 0)));
     old.meta.format = 123;
     old.adventure.runs = { 'normal:1-1': 4 };
@@ -206,7 +211,7 @@ describe('C.733 세이브 형식 124', () => {
     snap.exp.stage.run = 5;
     old.activeExpedition = snap;
     const m = migrateSave(old)!;
-    expect(m.meta.format).toBe(125);
+    expect(m.meta.format).toBe(126); // C.738 형식 126 (옛 125) //
     expect('runs' in m.adventure).toBe(false);
     expect((m.activeExpedition as unknown as { exp: ExpeditionState }).exp.stage!.run).toBe(1);
   });

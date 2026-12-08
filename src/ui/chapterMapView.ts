@@ -24,12 +24,18 @@ export function chapterLockText(no: number, mode: StageDiff): string {
 }
 
 export const DIFF_NAMES: Readonly<Record<StageDiff, string>> = { normal: '일반', hard: '어려움' };
+/** 무한 모험 이름 (GDD 6-18 — 두 종족 같음) */
+export const ENDLESS_NAME = '무한 모험';
 
 export interface ChapterMapHandlers {
   onWorld: () => void;
   onStart: (stageId: string, diff: StageDiff) => void;
   /** 챕터·고른 스테이지가 바뀌면 (세이브 chapterView·last 저장) */
   onChange?: () => void;
+  /** [무한 모험] (GDD 6-18, C.738): 있으면 왼쪽 위 버튼 — 누르면 무한 모험 준비 */
+  onEndless?: () => void;
+  /** 무한 모험 잠김: 있으면 자물쇠 + 짧은 표시(예 '환생 1회'), 눌러도 안 열림 */
+  endlessLocked?: string;
 }
 
 /** 권장 칸 이름: 1~4단계 = 종족 단계 이름, 해방 = 종족 해방 이름, 나머지 = 데이터 이름 */
@@ -80,6 +86,19 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
   pickCh.dataset.chapterList = '';
   const tl = el('div', 'bha-chmap__tl');
   tl.append(toWorld, pickCh);
+  const onEndless = h.onEndless;
+  if (onEndless) {
+    const lockT = h.endlessLocked;
+    const endless = button({ label: ENDLESS_NAME, icon: lockT ? 'i-lock' : 'i-loop', size: 'small', onClick: () => { if (!lockT) onEndless(); } });
+    endless.dataset.chapterEndless = lockT ? 'locked' : '';
+    if (lockT) {
+      // 잠김 (C.732 자동 진행 잠금과 같은 방식): 자물쇠 + '환생 1회' 짧은 표시만 — 흐림·aria-disabled
+      endless.classList.add('is-locked', 'is-disabled');
+      endless.setAttribute('aria-disabled', 'true');
+      endless.append(el('span', 'bha-btn__sub bha-chmap__endlock', lockT));
+    }
+    tl.append(endless);
+  }
 
   function save_(): void {
     adv.chapterView = chapterNo;

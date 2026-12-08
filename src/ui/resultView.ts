@@ -25,12 +25,16 @@ import { devText } from './displayName';
 import { evChipRow, evGains } from './bha/evChips';
 import { wandererResultLine } from './bha/wandererChip';
 import { rewardGrid, type RewardItem } from './bha/rewardGrid';
+import { ENDLESS_NAME } from './chapterMapView';
 
 /** 스토리 모험 결과 줄 (C.680·C.734): 스테이지 클리어·첫 클리어·새로 열린 스테이지. 스테이지가 아닌 옛 바퀴 원정이면 보스 줄 */
 export function storyResultLines(exp: ExpeditionState, faction: FactionConfig): string[] {
   // 스테이지 클리어 (C.680): '3-5 클리어!' · 첫 클리어 · 새로 열린 스테이지 (영옥은 바둑판 칸)
   const ss = exp.stageSettled;
   const stageLines = ss ? [`${ss.stage} 클리어!${ss.firstClear ? ' 첫 클리어' : ''}`, ...(ss.opened ? [`${ss.opened} 열림`] : [])] : [];
+  // 무한 모험 (C.738): 새로 열린 난이도만 한 줄 (최고 기록은 바퀴 줄 끝 한 단어, 영옥은 바둑판 칸)
+  const es = exp.endlessSettled;
+  if (es?.opened) stageLines.push(`난이도 ${es.opened} 열림`);
   return exp.stage ? stageLines : [...stageLines, ...storyResultLinesBase(exp, faction)]; // 스테이지 모험 = 설명 줄 없이 클리어·열림만 (C.702)
 }
 
@@ -50,6 +54,7 @@ function storyResultLinesBase(exp: ExpeditionState, faction: FactionConfig): str
 /** 결과 화면 머리의 무대 이름 (GDD 43장 3번, C.96): 스토리 모험 = 챕터 이름, 그 밖 = 그 사냥터 이름. 이름은 종족 설정·데이터에서 읽는다 */
 export function stageTitle(exp: Pick<ExpeditionState, 'factionId' | 'groundId'> & Partial<Pick<ExpeditionState, 'stage'>>, faction: Pick<FactionConfig, 'huntingGroundName' | 'huntingGrounds'>): string {
   // 스테이지 모험 = 챕터 이름 (C.712 — 4~8챕터는 사냥터를 빌려 써서 사냥터 이름이 아니라 챕터 이름)
+  if (exp.stage?.mode === 'endless') return ENDLESS_NAME; // 무한 모험 (C.738)
   const chap = exp.stage ? chapterOfStage(exp.stage.id) : null;
   if (chap) return `스토리 모험 · ${exp.stage!.diff === 'hard' ? '어려움 · ' : ''}${chap.name}`; // C.734 '스토리 모험'
   return groundName(faction, exp.groundId, Math.max(0, GROUNDS.findIndex((g) => g.id === exp.groundId)));
@@ -157,7 +162,10 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   // 도달 바퀴·치른 전투는 칸 머리 한 줄 (222장 4 — 줄 하나를 얻고 잃은 것에)
   // 첫 모험(튜토리얼)은 1바퀴로 끝나는 각본이라 권장 바퀴를 적지 않는다 (C.511 점검C)
   // 스테이지 모험 = 이번 모험에서 돈 바퀴(미로 한 판 = 1바퀴 — 끝방 보스 확률, v6.463). 옛 '0바퀴 (권장 2)' 삭제 (C.702)
-  const runLine = el('span', 'bha-result__runline bha-num', exp.stage
+  // 무한 모험 (C.738): '무한 d · n바퀴 · 보스 m · 전투 k회 (승 j)' + 최고 기록이면 '최고 기록'
+  const runLine = el('span', 'bha-result__runline bha-num', exp.stage?.mode === 'endless'
+    ? `무한 ${exp.stage.level ?? 1} · ${exp.stage.run ?? 1}바퀴 · 보스 ${exp.stage.bossKills ?? 0} · 전투 ${exp.battles.length}회 (승 ${wins})${exp.endlessSettled?.best ? ' · 최고 기록' : ''}`
+    : exp.stage
     ? `${exp.stage.id} · ${exp.stage.run ?? 1}바퀴 · 전투 ${exp.battles.length}회 (승 ${wins})`
     : `${s.laps}바퀴${exp.tutorial ? '' : ` (권장 ${BALANCE.expedition.defaultLaps})`} · 전투 ${exp.battles.length}회 (승 ${wins})`);
   const sum = panel({ title: '모험 요약', aside: runLine }, scroller, more);

@@ -100,7 +100,7 @@ import { ScreenStack } from './bha/select';
 import { marketOf, roomOf, worldMapOf } from '../engine/faction';
 import { marketView } from './marketView';
 import { worldMapCancelWalk, worldMapView } from './worldMapView';
-import { openGrounds } from '../data/grounds';
+import { getGround, openGrounds } from '../data/grounds';
 import { applySettingsNow, settingsView } from './settingsView';
 import { parseSlotSettings, setSlotSettingsHost } from './settingsScope';
 import { backupView } from './backupView';
@@ -158,7 +158,8 @@ import { applyTestArenaParams, applyTestExpeditionForce, clearTestSlot, newTestS
 import { arenaDialog, practiceArenaSource, testArenaSlot, testArenaSource, type ArenaSource } from './testModeArena';
 import { PRACTICE_DUMMY_ID, practiceArenaEnemy, practiceFlagsOf, practiceFoes } from '../engine/practiceArena';
 import { frontierStage, isDiffOpen, isStageOpen } from '../engine/adventure';
-import { chapterMapView, DIFF_NAMES } from './chapterMapView';
+import { clampEndlessLevel, endlessUnlocked, isEndlessLevelOpen } from '../engine/endless';
+import { chapterMapView, DIFF_NAMES, ENDLESS_NAME } from './chapterMapView';
 import { chapterOfStage } from '../data/adventure';
 import type { StageDiff } from '../engine/difficulty';
 import { initTestMode, keyringTestTap, testSpeed } from './testMode';
@@ -1827,14 +1828,19 @@ export function startApp(host: HTMLElement): void {
           onWorld: () => nav.back(),
           onStart: (id, diff) => departScreen(faction, false, { id, diff }),
           onChange: () => persist(),
+          // [무한 모험] (GDD 6-18, C.738): 환생 1회부터 — 잠기면 자물쇠 + '환생 1회', 눌러도 안 열림
+          onEndless: () => { if (save && endlessUnlocked(save.rebirth.count)) departScreen(faction, false, undefined, save.endless.open); },
+          ...(!endlessUnlocked(save!.rebirth.count) ? { endlessLocked: `환생 ${BALANCE.provisional.endless.minRebirths}회` } : {}),
         });
         root.scrollTop = 0;
       },
     });
   }
 
-  function departScreen(faction: FactionConfig, replace = false, stagePick?: { id: string; diff: StageDiff }): void {
+  /** 모험 준비 (스테이지 모험 · endless = 무한 모험 난이도 1~20 — GDD 6-18, C.738: 같은 준비 틀 + 머리 난이도 ▲▼) */
+  function departScreen(faction: FactionConfig, replace = false, stagePick?: { id: string; diff: StageDiff }, endless?: number): void {
     if (!save || careBlocked(save)) return;
+    const endLevel = endless !== undefined ? (isEndlessLevelOpen(save.endless, clampEndlessLevel(endless)) ? clampEndlessLevel(endless) : save.endless.open) : null;
     const stage0 = stagePick ?? (isStageOpen(save.adventure, save.adventure.last.stage, save.adventure.last.diff) ? save.adventure.last : { stage: frontierStage(save.adventure).id, diff: 'normal' as const });
     const stageSel = 'id' in stage0 ? stage0 : { id: stage0.stage, diff: isDiffOpen(save.adventure, stage0.stage, stage0.diff) ? stage0.diff : 'normal' as const };
     const exp = createExpedition({
@@ -1856,7 +1862,7 @@ export function startApp(host: HTMLElement): void {
       difficulty: defaultDifficulty(save),
       streak: streakFor(save, defaultDifficulty(save)),
       // 일반 모험 스테이지 (C.680, GDD 6-1 v6.407): 챕터 맵 화면 전 임시 = 지금 도전할 스테이지(열린 것 중 가장 높은 곳)·노멀
-      stage: stageSel, // 끝방 보스 확률 = 이번 모험의 바퀴 (v6.463)
+      stage: endLevel !== null ? { ...stageSel, mode: 'endless', level: endLevel } : stageSel, // 끝방 보스 확률 = 이번 모험의 바퀴 (v6.463) · 무한 모험 = 난이도 (엔진이 챕터 스테이지로 바꾼다)
       liberationTrained: liberationAccess(save).trained,
       // 타일 변수 5종 (GDD 25-5): 드래프트·인접 시너지·이벤트 타일·바퀴 변이. 상인은 가진 골드로 산다
       tileVariants: true,
@@ -1891,6 +1897,9 @@ export function startApp(host: HTMLElement): void {
           stageTitle: `스토리 모험 · ${stageSel.diff === 'hard' ? `${DIFF_NAMES.hard} · ` : ''}${stageSel.id}${chapterOfStage(stageSel.id) ? ` · ${chapterOfStage(stageSel.id)!.name}` : ''}`,
           ...(chapterOfStage(stageSel.id) ? { stageChapterName: chapterOfStage(stageSel.id)!.name } : {}),
           ...(chapterOfStage(stageSel.id)?.elements ? { foeElements: chapterOfStage(stageSel.id)!.elements } : {}),
+          // 무한 모험 (GDD 6-18): 머리 '무한 모험' · 챕터 이름·자주 나오는 속성 = 난이도 챕터 · 난이도 ▲▼ 1 ~ 열린 최고(깬 최고 + 1) — 고르면 같은 준비 화면을 그 난이도로 다시 연다
+          ...(endLevel !== null && chapterOfStage(exp.stage!.id) ? { stageChapterName: chapterOfStage(exp.stage!.id)!.name, foeElements: chapterOfStage(exp.stage!.id)!.elements ?? getGround(chapterOfStage(exp.stage!.id)!.groundId).elements } : {}),
+          ...(endLevel !== null ? { stageTitle: ENDLESS_NAME, endless: { level: endLevel, open: save!.endless.open, onPick: (d: number) => departScreen(faction, true, undefined, d) } } : {}),
           streak: save!.difficulty.streak,
           tilesLocked: !tilesUnlocked(save!),
           // 타일 안내가 뜰 차례면 [타일 배치] 탭으로 연다 (GDD 213장): 안내가 가리키는 가진 타일·길·프리셋 판이 그 탭에만 있다
@@ -1920,7 +1929,7 @@ export function startApp(host: HTMLElement): void {
           },
           onStart: () => {
             save!.difficulty.last = exp.difficulty;
-            if (exp.stage) save!.adventure.last = { stage: exp.stage.id, diff: exp.stage.diff };
+            if (exp.stage && exp.stage.mode !== 'endless') save!.adventure.last = { stage: exp.stage.id, diff: exp.stage.diff };
             if (battleItemUnlocked(save!)) departFillBattleSlot(save!); // 출발 때 빈 소모품 칸이면 자동으로 (GDD 212장 4) — 칸이 열린 뒤에만 (241-0)
             const sortieUsed = departSortie(save!, exp); // 출정품: 칸마다 1개 소모 → 이 원정 효과 (GDD 241-D 5)
             setBranchAutoBlocks(exp, save!.autoBlocks); // 자동 블록 켜기/끄기 (GDD 6-17 자동 ②, C.731): 자동 진행 설정 창의 트랙 설정을 이 원정에

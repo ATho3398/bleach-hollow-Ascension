@@ -34,6 +34,8 @@ export interface PlanViewHandlers {
   streak?: { star: number; count: number };
   /** 스테이지 모험 (C.692): 챕터 맵에서 고른 스테이지 '3-5 · 노멀' — 있으면 ★ 줄·다른 사냥터를 숨기고 이 제목을 보인다(스테이지·사냥터는 원정에 이미 정해짐) */
   stageTitle?: string;
+  /** 무한 모험 난이도 (GDD 6-18, C.738): 있으면 머리 제목 옆 [▼] 난이도 n [▲] — 1 ~ open, 고르면 onPick(새 난이도) */
+  endless?: { level: number; open: number; onPick: (level: number) => void };
   /** 스테이지 모험의 챕터 이름 (C.720): 사냥터 칸·그림 이름을 사냥터 대신 챕터 이름으로 */
   stageChapterName?: string;
   /** 자주 나오는 적 얼굴 바둑판의 속성 (스테이지 챕터 속성 치우침 — 없으면 사냥터 속성) */
@@ -312,7 +314,21 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   // 스토리 모험 (C.720 — 검수 1208 #4 → C.734 옛 [자유 모험|스토리] 탭 삭제): 머리 = '스토리 모험 · 1-1 · 챕터 이름'
   const stageHead = h.stageTitle ? el('h2', 'bha-plan__title', h.stageTitle) : null;
   if (stageHead) stageHead.dataset.stageHead = '';
-  head.append(stageHead ?? title, grow, help);
+  // 무한 모험 난이도 고르기 (GDD 6-18): [▼] 난이도 n [▲] — 설명 문장 없음, 끝(1 · 열린 최고)이면 그 쪽 버튼 흐림
+  const endless = h.endless;
+  const levelPick = endless ? el('div', 'bha-stepper bha-plan__level') : null;
+  if (levelPick && endless) {
+    const down = button({ label: '▼', size: 'small', disabled: endless.level <= 1, onClick: () => endless.onPick(endless.level - 1) });
+    down.setAttribute('aria-label', '난이도 내리기');
+    down.dataset.levelDown = '';
+    const up = button({ label: '▲', size: 'small', disabled: endless.level >= endless.open, onClick: () => endless.onPick(endless.level + 1) });
+    up.setAttribute('aria-label', '난이도 올리기');
+    up.dataset.levelUp = '';
+    const lv = el('b', 'bha-num bha-plan__levelnum', `난이도 ${endless.level}`);
+    levelPick.dataset.endlessLevel = String(endless.level);
+    levelPick.append(down, lv, up);
+  }
+  head.append(stageHead ?? title, ...(levelPick ? [levelPick] : []), grow, help);
 
   // 체력이 문턱 아래면 [출발] 전에 확인 창 (GDD 193장 2) — 기본 선택 = 그만
   // auto = [자동 진행]으로 출발 (C.703): 갈림길·흡수를 자동으로 — 수동 [출발]은 늘 끈 채

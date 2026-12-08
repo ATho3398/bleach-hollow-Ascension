@@ -143,6 +143,7 @@ function validShape(e: unknown): e is ExpeditionState {
   // 스테이지 모험 (C.678): 없으면 옛 ★ 원정
   if (e.stage !== undefined && !(isObj(e.stage) && isStageId(e.stage.id) && isStageDiff(e.stage.diff))) return false;
   if (isObj(e.stage) && e.stage.mode !== undefined && e.stage.mode !== 'stage' && e.stage.mode !== 'endless') return false; // 모험 규칙 (v6.462, 선택)
+  if (isObj(e.stage) && e.stage.level !== undefined && !(isInt(e.stage.level, 1) && (e.stage.level as number) <= BALANCE.provisional.endless.levels)) return false; // 무한 모험 난이도 (C.734, 선택)
   // 바퀴 끝 선택 기록 (C.733 v6.463, 선택)
   if (isObj(e.stage) && e.stage.choices !== undefined && !(isStrArr(e.stage.choices) && (e.stage.choices as string[]).every((c) => c === 'continue' || c === 'return'))) return false;
   if (!isInt(e.seed) || !isInt(e.runId) || !isInt(e.maxLaps, 1) || !isInt(e.lap, 1) || !isInt(e.pos) || (e.pos as number) >= L) return false;
