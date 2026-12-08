@@ -112,8 +112,10 @@ export interface StageSettlement {
   diff: StageDiff;
   /** 이 난이도 첫 클리어 */
   firstClear: boolean;
-  /** 받은 영옥 (노멀·어려움 첫 클리어 각 1) */
+  /** 받은 영옥 (노멀·어려움 첫 클리어 각 1 + 챕터 보스 영옥 chapterJade 포함) */
   jade: number;
+  /** 그중 챕터 보스 첫 처치 영옥 (C.735 — 옛 스토리 장 첫 완주 영옥을 옮김, 일반 갈래 1·2·3챕터 마지막 스테이지 5·5·15, 트랙마다 한 번). 없으면 생략 */
+  chapterJade?: number;
   /** 이번 클리어로 새로 열린 스테이지 (없으면 null) */
   opened: string | null;
   /** 챕터 보스 어려움 첫 클리어 장신구 (C.712 — 정산이 채운다, 가득이면 sold = 판 골드) */
@@ -137,8 +139,12 @@ export function settleStageClear(a: AdventureState, id: string, diff: StageDiff)
     a.jadeTaken[id] = (a.jadeTaken[id] ?? 0) | bit;
     jade = jadeFor;
   }
+  // 챕터 보스 첫 처치 영옥 (C.735, GDD 6-2 v6.465): 일반 갈래 · 챕터 마지막 스테이지 · 이 스테이지 일반 첫 클리어(영옥 받은 비트가 이번에 새로 켜진 때 = 트랙마다 한 번)
+  const chapter = CHAPTERS[st.chapter - 1];
+  const isLast = chapter?.stages[chapter.stages.length - 1]?.id === id;
+  const chapterJade = diff === 'normal' && isLast && jade > 0 ? BALANCE.provisional.adventure.chapterBossJade[st.chapter] ?? 0 : 0;
   const opened = nextBefore && !wasOpen && isStageOpen(a, nextBefore.id, diff) ? nextBefore.id : null;
-  return { stage: id, diff, firstClear, jade, opened };
+  return { stage: id, diff, firstClear, jade: jade + chapterJade, opened, ...(chapterJade > 0 ? { chapterJade } : {}) };
 }
 
 /** 옛 ★ 개방 → 노멀 클리어 마지막 스테이지 (⑩장 코딩 B: ★1 → 1-2 · ★2 → 2-1 · ★3 → 2-5 · ★4 → 3-1 · ★5 → 3챕터 전부) */
