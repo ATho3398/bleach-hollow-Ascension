@@ -1,0 +1,347 @@
+{
+ "about": "코등이 번호표 — 번호는 한번 매기면 안 바꾼다(새 그림은 끝에 이어 붙임). 시트: python3 scripts/pixelfx/tsuba-sheet.py",
+ "items": [
+  {
+   "no": 1,
+   "effect": "custom/tsuba-front",
+   "name": "기준 그림(금 목과형)",
+   "note": "사용자 첫 승인 코등이"
+  },
+  {
+   "no": 2,
+   "form": "t4:normal:physical",
+   "faction": "shinigami",
+   "name": "백련"
+  },
+  {
+   "no": 3,
+   "form": "t4:normal:special",
+   "faction": "shinigami",
+   "name": "현음"
+  },
+  {
+   "no": 4,
+   "form": "t4:normal:mixed",
+   "faction": "shinigami",
+   "name": "천평환"
+  },
+  {
+   "no": 5,
+   "form": "t4:water:physical",
+   "faction": "shinigami",
+   "name": "노도"
+  },
+  {
+   "no": 6,
+   "form": "t4:water:special",
+   "faction": "shinigami",
+   "name": "연우"
+  },
+  {
+   "no": 7,
+   "form": "t4:water:mixed",
+   "faction": "shinigami",
+   "name": "백랑파"
+  },
+  {
+   "no": 8,
+   "form": "t4:fire:physical",
+   "faction": "shinigami",
+   "name": "봉수대"
+  },
+  {
+   "no": 9,
+   "form": "t4:fire:special",
+   "faction": "shinigami",
+   "name": "석양홍"
+  },
+  {
+   "no": 10,
+   "form": "t4:fire:mixed",
+   "faction": "shinigami",
+   "name": "천일야장도"
+  },
+  {
+   "no": 11,
+   "form": "t4:earth:physical",
+   "faction": "shinigami",
+   "name": "반석"
+  },
+  {
+   "no": 12,
+   "form": "t4:earth:special",
+   "faction": "shinigami",
+   "name": "만리장"
+  },
+  {
+   "no": 13,
+   "form": "t4:earth:mixed",
+   "faction": "shinigami",
+   "name": "태산압정"
+  },
+  {
+   "no": 14,
+   "form": "t4:thunder:physical",
+   "faction": "shinigami",
+   "name": "섬뢰각"
+  },
+  {
+   "no": 15,
+   "form": "t4:thunder:special",
+   "faction": "shinigami",
+   "name": "운중뢰"
+  },
+  {
+   "no": 16,
+   "form": "t4:thunder:mixed",
+   "faction": "shinigami",
+   "name": "비전"
+  },
+  {
+   "no": 17,
+   "form": "t4:blood:physical",
+   "faction": "shinigami",
+   "name": "주홍장"
+  },
+  {
+   "no": 18,
+   "form": "t4:poison:special",
+   "faction": "shinigami",
+   "name": "칠보단혼사"
+  },
+  {
+   "no": 19,
+   "form": "t4:kyo:mixed",
+   "faction": "shinigami",
+   "name": "허곡"
+  },
+  {
+   "no": 20,
+   "form": "h4:fusion:water+earth",
+   "faction": "shinigami",
+   "name": "이소"
+  },
+  {
+   "no": 21,
+   "form": "h4:fusion:fire+thunder",
+   "faction": "shinigami",
+   "name": "벽력화륜"
+  },
+  {
+   "no": 22,
+   "form": "h4:complete",
+   "faction": "shinigami",
+   "name": "만화경"
+  },
+  {
+   "no": 23,
+   "form": "h4:fail",
+   "faction": "shinigami",
+   "name": "둔도"
+  },
+  {
+   "no": 24,
+   "form": "h4:awakened",
+   "faction": "shinigami",
+   "name": "환혼"
+  },
+  {
+   "no": 25,
+   "form": "h4:frenzy",
+   "faction": "shinigami",
+   "name": "흑귀"
+  },
+  {
+   "no": 26,
+   "form": "h4:restraint",
+   "faction": "shinigami",
+   "name": "한매"
+  },
+  {
+   "no": 27,
+   "form": "h4:stable",
+   "faction": "shinigami",
+   "name": "정심"
+  },
+  {
+   "no": 28,
+   "form": "h4:hunter",
+   "faction": "shinigami",
+   "name": "추성"
+  },
+  {
+   "no": 29,
+   "form": "h4:void",
+   "faction": "shinigami",
+   "name": "공화"
+  },
+  {
+   "no": 30,
+   "form": "t4:normal:physical",
+   "faction": "hollow",
+   "name": "마르티요"
+  },
+  {
+   "no": 31,
+   "form": "t4:normal:special",
+   "faction": "hollow",
+   "name": "부오"
+  },
+  {
+   "no": 32,
+   "form": "t4:normal:mixed",
+   "faction": "hollow",
+   "name": "에스칼레라"
+  },
+  {
+   "no": 33,
+   "form": "t4:water:physical",
+   "faction": "hollow",
+   "name": "라나"
+  },
+  {
+   "no": 34,
+   "form": "t4:water:special",
+   "faction": "hollow",
+   "name": "니에블라"
+  },
+  {
+   "no": 35,
+   "form": "t4:water:mixed",
+   "faction": "hollow",
+   "name": "바라쿠다"
+  },
+  {
+   "no": 36,
+   "form": "t4:fire:physical",
+   "faction": "hollow",
+   "name": "소로"
+  },
+  {
+   "no": 37,
+   "form": "t4:fire:special",
+   "faction": "hollow",
+   "name": "루시에르나가"
+  },
+  {
+   "no": 38,
+   "form": "t4:fire:mixed",
+   "faction": "hollow",
+   "name": "브라사"
+  },
+  {
+   "no": 39,
+   "form": "t4:earth:physical",
+   "faction": "hollow",
+   "name": "에스카라바호"
+  },
+  {
+   "no": 40,
+   "form": "t4:earth:special",
+   "faction": "hollow",
+   "name": "무랄라"
+  },
+  {
+   "no": 41,
+   "form": "t4:earth:mixed",
+   "faction": "hollow",
+   "name": "토르투가"
+  },
+  {
+   "no": 42,
+   "form": "t4:thunder:physical",
+   "faction": "hollow",
+   "name": "콜리브리"
+  },
+  {
+   "no": 43,
+   "form": "t4:thunder:special",
+   "faction": "hollow",
+   "name": "토르멘타"
+  },
+  {
+   "no": 44,
+   "form": "t4:thunder:mixed",
+   "faction": "hollow",
+   "name": "게파르도"
+  },
+  {
+   "no": 45,
+   "form": "t4:blood:physical",
+   "faction": "hollow",
+   "name": "추파카브라"
+  },
+  {
+   "no": 46,
+   "form": "t4:poison:special",
+   "faction": "hollow",
+   "name": "비보라"
+  },
+  {
+   "no": 47,
+   "form": "t4:kyo:mixed",
+   "faction": "hollow",
+   "name": "바시오"
+  },
+  {
+   "no": 48,
+   "form": "h4:fusion:water+earth",
+   "faction": "hollow",
+   "name": "판타노"
+  },
+  {
+   "no": 49,
+   "form": "h4:fusion:fire+thunder",
+   "faction": "hollow",
+   "name": "센테야"
+  },
+  {
+   "no": 50,
+   "form": "h4:complete",
+   "faction": "hollow",
+   "name": "아르코이리스"
+  },
+  {
+   "no": 51,
+   "form": "h4:fail",
+   "faction": "hollow",
+   "name": "아라포"
+  },
+  {
+   "no": 52,
+   "form": "h4:awakened",
+   "faction": "hollow",
+   "name": "아르바"
+  },
+  {
+   "no": 53,
+   "form": "h4:frenzy",
+   "faction": "hollow",
+   "name": "프레네시"
+  },
+  {
+   "no": 54,
+   "form": "h4:restraint",
+   "faction": "hollow",
+   "name": "아유노"
+  },
+  {
+   "no": 55,
+   "form": "h4:stable",
+   "faction": "hollow",
+   "name": "칼마"
+  },
+  {
+   "no": 56,
+   "form": "h4:hunter",
+   "faction": "hollow",
+   "name": "카사도르"
+  },
+  {
+   "no": 57,
+   "form": "h4:void",
+   "faction": "hollow",
+   "name": "나다"
+  }
+ ]
+}
