@@ -863,7 +863,9 @@ function advanceBranch(exp: ExpeditionState, meet?: WandererMeetCtx): StepEvent 
   const ch = mazeChoices(m, b.at);
   if (ch.length === 1) return enterMazeCell(exp, ch[0]!, meet);
   if (ch.length === 0 || !b.auto) return null;
-  const rng = createRng((b.seed ^ BRANCH_AUTO_SALT ^ Math.imul(b.visited.length + 1, 2654435761)) >>> 0);
+  // 스토리 모험(맵 고정, v6.466)은 원정 시드를 섞어 판마다 다른 길 (C.737 — 마스터AW 2026-12-09: 맵 시드만이면 자동 진행 길이 늘 같았다). 다른 모험은 그대로
+  const runMix = exp.stage ? Math.imul(exp.seed >>> 0, 0x27d4eb2d) : 0;
+  const rng = createRng((b.seed ^ BRANCH_AUTO_SALT ^ runMix ^ Math.imul(b.visited.length + 1, 2654435761)) >>> 0);
   b.autoPicks++;
   const to = ch[nextInt(rng, ch.length)]!;
   b.cards.push(dirOf(m.cells[b.at]!, m.cells[to]!));
