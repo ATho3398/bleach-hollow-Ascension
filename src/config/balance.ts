@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 236; // C.697 (GDD 9-1 v6.425 전설 공통 효과 3줄, 사용자 2026-12-07 — provisional): gear.legendOpts 신설(3줄·세공 범위 0.6~1.4·색 구간 40/30/20/10%·줄 강화 +10·단계마다 ×1.05 곱·방어구 기준값 armorRef) · smith.reroll → convert·refine(재료 2·골드 300) · 줄 강화 = enhanceMats + 골드 240 × n · 장비 하나 강화 삭제
+export const BALANCE_VERSION = 237; // C.701 (GDD 8-8 v6.429 히든 절제형, 사용자 2026-12-08 "흡수한 적보다 놔준 적이 2배 이상일 때 진화하게 해."): hidden.restraintReleaseRatio 2 신설(놓아준 수 ≥ 흡수 수 × 2, 흡수 0 이면 놓아준 1↑ — 옛 '놓아준 수 > 흡수 수') · 히든 통로 passage.restraintRatio 0.6 → 1.2(provisional, 조건의 약 60%)
+// 이전: BALANCE_VERSION = 236; // C.697 (GDD 9-1 v6.425 전설 공통 효과 3줄, 사용자 2026-12-07 — provisional): gear.legendOpts 신설(3줄·세공 범위 0.6~1.4·색 구간 40/30/20/10%·줄 강화 +10·단계마다 ×1.05 곱·방어구 기준값 armorRef) · smith.reroll → convert·refine(재료 2·골드 300) · 줄 강화 = enhanceMats + 골드 240 × n · 장비 하나 강화 삭제
 // 이전: BALANCE_VERSION = 235; // C.695 (GDD 6-8·6-9 v6.423 일반·어려움 모험, 사용자 2026-12-08 — provisional): adventure.diff(쉬움·노멀·어려움) 삭제 → hardStages 56줄(1-1 R97.5 → 8-12 R720, A × 1.2)·modes(일반 1/1/1/1 · 어려움 보상 1.5·드롭 1.5·배고픔 1.3·리스크 1.3)
 // 이전: BALANCE_VERSION = 234; // C.685 코딩393 (GDD 5-1·5-3·5-5·5-8·8-1·8-6·9-2 v6.413 영옥 상점·초기화권, 사용자 2026-12-07 — provisional): provisional.jadeShop 신설(소모품 탭 영옥 값 — 노력치 −10 3·전체 15·특성 초기화권 10·요일 2·보스 4·토벌 6·수련권 3장 3) · evItems.resetAll·traitReset 신설 · wanderer.items w-trait-reset 1500 · tierTable 특성 초기화권 줄(티어 3·4 0.6·1.2, 입장권 줄에서 뺌) · smith.items ev-reset-all·trait-reset 레시피. 전투 수치 그대로
 // 이전: BALANCE_VERSION = 233; // C.684 (GDD 5-5 v6.412 우라하라 정해진 품목, 사용자 2026-12-07 "우라하라 남은 랜덤 품목은 추천대로 해"): tierTable 의 w-gear-rare·w-gear-epic·w-rare-tile·w-pet-egg 묶음 → 정해진 품목 목록(묶음 % 그대로, 품목 수로 나눔). 값은 묶음 키 그대로
@@ -1245,7 +1246,9 @@ export const BALANCE = {
         /** 폭주형: 그 단계 폭주(호로화) 횟수 이상 + 진화 순간 리스크 게이지 frenzyRiskAtLeast 이상 (배부름 무관). C.391 (GDD 239장 4, provisional): 옛 '안정 수치 10 미만' → 리스크 게이지 90 이상(폭주 직전) */
         breakthroughs: 3,
         frenzyRiskAtLeast: 90,
-        /** 절제형: 놓아준 수 > 흡수 수 + 진화 순간 배부름(100 − 허기) 이 값 이하 */
+        /** 절제형: 놓아준 수 ≥ 흡수 수 × restraintReleaseRatio (흡수 0 이면 놓아준 1 이상) + 진화 순간 배부름(100 − 허기) restraintFullnessMax 이하.
+         *  C.701 (GDD 8-8 v6.429, 사용자 2026-12-08 "흡수한 적보다 놔준 적이 2배 이상일 때 진화하게 해." — 확정, 옛 '놓아준 수 > 흡수 수') */
+        restraintReleaseRatio: 2,
         restraintFullnessMax: 50,
         /** 안정형: 교감 이 값 이상 + 3단계 동안 빈사 0 · 폭주 0 · 24시간 넘는 미접속 0 */
         stableBond: 100,
@@ -1264,7 +1267,7 @@ export const BALANCE = {
         /** 그 단계에 흡수가 이만큼은 있어야 속성 분포 조건(융합·4속성·망함)을 본다 */
         minAbsorbs: 5,
         /** 3단계 히든 통로 문턱 (협의 답 — 2단계 동안 4단계 조건의 약 60%, 구현 뒤 빈도 측정해 조정) */
-        passage: { fusionShare: 0.25, completeShare: 0.09, breakthroughs: 2, restraintRatio: 0.6, stableBond: 60, hunterRuns: 2 },
+        passage: { fusionShare: 0.25, completeShare: 0.09, breakthroughs: 2, restraintRatio: 1.2, /* C.701: 절제형 2배의 약 60% (provisional, 옛 0.6) */ stableBond: 60, hunterRuns: 2 },
       },
       /** 후보 가중 랜덤 (v4.2): 일반 1, 히든 = 1 + (max − 1) × min(1, 초과량 ÷ fullExcess). 초과량 = 조건 값 ÷ 기준 − 1 */
       weight: { normal: 1, max: 9, fullExcess: 0.5 },

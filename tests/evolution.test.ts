@@ -148,6 +148,11 @@ describe('트리 판정 (GDD 126장, C.220)', () => {
     bt.breakthroughs = 2;
     expect(ids(bt)).toEqual(['h3:passage']);
     expect(ids(absorbs(atTier(1), { water: 5 }), { bond: 60 })).toEqual(['h3:passage']);
+    // C.701: 히든 통로 놓아줌 문턱 = 흡수 × 1.2 (절제형 2배의 약 60%)
+    expect(H.passage.restraintRatio).toBe(1.2);
+    const pr = (r: number) => { const x = absorbs(atTier(1), { water: 5 }); x.releases = r; return ids(x); };
+    expect(pr(6)).toEqual(['h3:passage']);
+    expect(pr(5)).toEqual([]);
   });
 
   it('4단계 히든 후보: 융합(각 40%)·4속성형(각 15%)·허무형(허무 블록 10개 흡수 + 미루기 3회, C.531)·폭주형·절제형·안정형·사냥꾼·각성형', () => {
@@ -179,6 +184,11 @@ describe('트리 판정 (GDD 126장, C.220)', () => {
     rs.absorbs = 1;
     expect(ids(rs, { hunger: 100 - H.restraintFullnessMax })).toEqual(['h4:restraint']);
     expect(ids(rs, { hunger: 20 })).toEqual([]); // 배부름 80 > 50
+    // C.701 (GDD 8-8 v6.429, 사용자 "흡수한 적보다 놔준 적이 2배 이상"): 놓아준 ≥ 흡수 × 2, 흡수 0 이면 놓아준 1↑
+    expect(H.restraintReleaseRatio).toBe(2);
+    const full = { hunger: 100 - H.restraintFullnessMax };
+    const rel = (r: number, a: number) => { const x = atTier(2); x.releases = r; x.absorbs = a; return ids(x, full).includes('h4:restraint'); };
+    expect([rel(10, 5), rel(9, 5), rel(6, 5), rel(1, 0), rel(0, 0), rel(2, 1)]).toEqual([true, false, false, true, false, true]);
     expect(ids(atTier(2), { bond: H.stableBond })).toEqual(['h4:stable']);
     const faint = atTier(2);
     faint.faints = 1;

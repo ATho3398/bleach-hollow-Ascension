@@ -182,7 +182,7 @@ export function formHint(form: FormDef, factionId: string): string {
     passage: '숨은 진화의 조건을 어느 정도 채운 채 진화',
     awakened: '한 번 망했던 몸을 다시 태어나서까지 고르게 단련해 진화',
     frenzy: `${getFaction(factionId).frenzyName} 상태를 여러 번 겪고, 흔들린 채 진화`,
-    restraint: '놓아준 수가 더 많고, 배를 채우지 않은 채 진화',
+    restraint: `흡수보다 ${BALANCE.provisional.evolution.hidden.restraintReleaseRatio}배 이상 놓아주고, 배를 채우지 않은 채 진화`,
     stable: '깊이 교감하며 한 번도 무너지지 않은 채 진화',
     hunter: '먼 바퀴에서 강적을 여러 번 쓰러뜨린 채 진화',
     void: `${elementName(H_VOID.element, factionId)} 블록을 ${H_VOID.absorbs}개 ${getFaction(factionId).absorbActionName}하고, 진화를 ${H_VOID.cancels}번 취소한 뒤 진화`, // C.531 (GDD 8-8 v6.166 — 옛 C.497 '미루기 0회 + 빈사 귀환' 폐기)

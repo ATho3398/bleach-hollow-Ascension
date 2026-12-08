@@ -214,7 +214,8 @@ export function tier4HiddenCandidates(e: EvolutionState, ctx: JudgeContext): Evo
     if (isScattered(e)) out.push(hidden('h4:fail', H.failTopShare / Math.max(0.01, topShare(e)) - 1));
   }
   if (e.breakthroughs >= H.breakthroughs && ctx.risk !== undefined && ctx.risk >= H.frenzyRiskAtLeast) out.push(hidden('h4:frenzy', e.breakthroughs / H.breakthroughs - 1));
-  if (e.releases > e.absorbs && 100 - ctx.hunger <= H.restraintFullnessMax) out.push(hidden('h4:restraint', e.releases / Math.max(1, e.absorbs) - 1));
+  // 절제형 (GDD 8-8 v6.429, C.701): 놓아준 수 ≥ 흡수 수 × 2 (흡수 0 이면 놓아준 1↑) + 배부름 50 이하
+  if (e.releases > 0 && e.releases >= e.absorbs * H.restraintReleaseRatio && 100 - ctx.hunger <= H.restraintFullnessMax) out.push(hidden('h4:restraint', e.releases / Math.max(1, e.absorbs * H.restraintReleaseRatio) - 1));
   if ((ctx.bond ?? 0) >= H.stableBond && faintsOf(e) === 0 && e.breakthroughs === 0 && longAbsencesOf(e) === 0) out.push(hidden('h4:stable', 0));
   if (hunterRunsOf(e) >= H.hunterRuns) out.push(hidden('h4:hunter', hunterRunsOf(e) / H.hunterRuns - 1));
   // 허무형 (GDD 8-8 v6.166, C.531 — 옛 C.497 '미루기 0회 + 빈사 귀환' 폐기): 그 단계(3단계)에서 허무 블록 absorbs 개 이상 흡수 + 진화 취소 cancels 회 이상(v6.254 — 옛 미루기 자리, C.568). 리스크·빈사 무관
