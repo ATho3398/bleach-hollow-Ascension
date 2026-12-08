@@ -44,6 +44,8 @@ export interface RewardGridOptions {
   empty?: string;
   /** 바둑판 이름 (aria) */
   label?: string;
+  /** 이미 받은 보상 (C.722 — 사용자 12-08 "영옥 위치 위에 마스크 씌우고 '수령' 써 놓으면 되지"): 칸마다 어두운 덮개 + 가운데 이 글자('수령'). 칸 밖 배지 없음 */
+  taken?: string;
 }
 
 /** 바둑판 하나: 칸 = 그림 + 개수 · 칸 누르면 옆 말풍선. 돌려주는 상자에 data-rewards */
@@ -127,6 +129,11 @@ export function rewardGrid(items: readonly RewardItem[], o: RewardGridOptions = 
     art.append(it.art());
     cell.append(art);
     if (it.count !== null) cell.append(el('b', 'bha-rewards__n bha-num', rewardCountText(it.count)));
+    if (o.taken) {
+      cell.classList.add('is-taken');
+      cell.append(el('span', 'bha-rewards__taken', o.taken));
+      cell.setAttribute('aria-label', `${cell.getAttribute('aria-label') ?? it.name} · ${o.taken}`);
+    }
     cell.onclick = () => (openKey === it.key ? close() : open(it, cell));
     grid.append(cell);
   });

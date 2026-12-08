@@ -27,8 +27,6 @@
 .bha-chmap__diffs .bha-btn { flex: 1 1 0; padding: 0 var(--bha-sp-1); }
 .bha-chmap__reward, .bha-chmap__foes { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
 .bha-chmap__reward { position: relative; }
-.bha-chmap__reward .is-taken { opacity: 0.5; }
-.bha-chmap__taken { position: absolute; left: 50px; bottom: 6px; }
 .bha-chmap__chlist { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
 .bha-chmap__chrow { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: var(--bha-sp-2); padding: var(--bha-sp-1) var(--bha-sp-2); border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-2); color: var(--bha-text-1); text-align: left; cursor: pointer; }
 .bha-chmap__chrow.is-on { border-color: var(--bha-focus); }

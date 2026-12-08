@@ -3777,3 +3777,12 @@ BALANCE·세이브 그대로(화면·문구·도구). 지시 = 마스터AW 2026-
 - **고침**(`element.ts`): `elementLogoAbsUrl` = `new URL(주소, document.baseURI)` 로 문서 기준 절대 주소를 넣는다(방 배경 `room.ts` 와 같은 처리).
 - **확인** `scripts/c721-proof.cjs` → `docs/captures/c721/proof.json`: 고치기 전 = 배포 사이트(C.719) 도감 로고 59개·전투 칩 1개 모두 그림 주소 `/bleach-hollow-Ascension/assets/art/el-*.png` **404** · 고친 뒤 = 로컬 빌드를 같은 하위 경로(`/bleach-hollow-Ascension/`)로 띄워 PC 844×390·폰 796×384 터치, 호로(도감 63 동그라미 중 로고 59)·사신(38 중 34)·전투 칩 1 — 8속성 그림 모두 **200**. 오류 0.
 - 캡처 `docs/captures/c721/`(1배): before-pc-hollow-dex/battle(빈 칸) · after-pc-hollow-dex/battle · after-pc-shinigami-dex · after-phone-hollow-dex/battle.
+
+## C.722 — 적 미니 얼굴 = 얼굴(가면) 전체 · 받은 첫 클리어 보상 = 칸 덮개 + '수령' (GDD 6-2 → v6.452, S-23, 코딩398)
+세이브 형식·BALANCE 그대로(적 데이터 faceCrop 값·화면만).
+- **사용자 원문**(2026-12-08): "미니 페이스온 장난치냐. 얼굴 전체가 보여야지. 얼굴은커녕 가면 일부만 보이잖아" · "그냥 영옥 위치 위에 마스크 씌우고 '수령' 써 놓으면 되지"
+- **미니 얼굴 원인**: C.704 `faceCropFrame` 이 도감 칸 기준 faceCrop zoom(2.2)에 도감 배율 art.scale(1.2~2.3)을 또 곱해 실제 확대가 2.5~5.1배 — 몸이 정사각 그림의 작은 부분이라 40px 칸에 가면 한 조각만 보였다.
+- **고침**(`ui/enemyFace.ts`): faceCrop = 그림 원본 기준(x·y 0~1, zoom = 그림 한 변 ÷ 칸 한 변), 배율 안 곱함. 기본 = {0.5, 0.55, 1.6}. 48적 faceCrop 다시 잼(`scripts/c722-face-crop.py`: 몸 상자 큰 변 × 0.6 정사각, 윗변 = 몸 위 끝 − 여백, 가로 = 몸 위 30% 띠 무게중심 · 머리가 왼쪽인 그림 보정 — 뱀 −0.22·짐승 −0.3·외팔 −0.1·가시 −0.08, 덩치·외눈 길리안 위 여백 −0.06) → 2.4~3.6배(외눈 길리안 4.5배). 48적 바둑판을 한 장으로 찍어 하나씩 봄 — 전부 가면·머리 전체가 칸 안.
+- **'받음' 배지**: 스테이지 창 첫 클리어 보상 칸 밖(오른쪽 아래, 적 얼굴 칸 왼쪽 끝 312px 를 넘어 317px)에 튀어나와 겹치던 `.bha-chmap__taken` 삭제. 공용 보상 바둑판 `rewardGrid` 에 `taken` 옵션 — 칸마다 어두운 덮개(`--bha-scrim` 두 겹, 새 색 없음) + 가운데 '수령'. 같은 '받음' 배지를 쓰는 다른 보상 칸은 없었다(보스전·탑·토벌전은 결과 창 '획득 보상'만).
+- 테스트 `tests/c722.test.ts`(얼굴 확대 = 데이터 zoom·칸이 그림 안 · taken 덮개 · 배지 없음).
+- 캡처 `docs/captures/c722/`(PC 844×390 1배, `scripts/c722-proof.cjs`, 오류 0): before/after-stage-hollow(스테이지 1-1 창) · after-stage-shinigami · before/after-faces-all(48적 실제 40px 칸 + 원본 그림).

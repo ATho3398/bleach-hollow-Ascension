@@ -1,0 +1,39 @@
+{
+  "shots": [
+    "before-stage-hollow.png",
+    "before-faces-all.png",
+    "after-stage-hollow.png",
+    "after-faces-all.png",
+    "after-stage-shinigami.png"
+  ],
+  "errors": [],
+  "facts": {
+    "before-hollow-stage": {
+      "takenCover": [],
+      "oldBadge": {
+        "right": 317,
+        "bottom": 235,
+        "rewRight": 304,
+        "rewBottom": 241,
+        "foesLeft": 312
+      },
+      "faces": 8
+    },
+    "before-sheetEnemies": 48,
+    "after-hollow-stage": {
+      "takenCover": [
+        "수령"
+      ],
+      "oldBadge": null,
+      "faces": 8
+    },
+    "after-sheetEnemies": 48,
+    "after-shinigami-stage": {
+      "takenCover": [
+        "수령"
+      ],
+      "oldBadge": null,
+      "faces": 8
+    }
+  }
+}

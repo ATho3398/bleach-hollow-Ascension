@@ -11,6 +11,11 @@
   font: inherit; cursor: pointer; box-shadow: inset 0 -2px 0 var(--bha-lo);
   animation: bha-reward-in 240ms var(--bha-ease-out) calc(var(--reward-i, 0) * 70ms) 1 both;
 }
+/* 받은 보상 (C.722): 칸 위 어두운 덮개 + 가운데 '수령' — 칸 밖으로 나가는 배지 없음 */
+.bha-rewards__taken {
+  position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(var(--bha-scrim), var(--bha-scrim)), var(--bha-scrim); color: var(--bha-text-1); font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-heavy); text-shadow: 0 1px 0 var(--bha-lo);
+}
 .bha-rewards__cell:hover, .bha-rewards__cell:focus-visible, .bha-rewards__cell.is-open { border-color: var(--bha-accent); }
 .bha-rewards__cell.is-grade-rare { border-color: var(--bha-heal); }
 .bha-rewards__cell.is-grade-epic { border-color: var(--bha-seal); }

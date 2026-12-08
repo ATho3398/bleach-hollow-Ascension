@@ -220,7 +220,7 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     if (sel.kind === 'elite') rec.append(icon('v2-skull', 'sm'), ' ');
     // 권장 칸: 일반 = 데이터 칸 · 어려움 = R 이 높아 칸 이름 대신 '어려움' 표지만 (권장 줄 없음)
     if (mode === 'normal') rec.append('권장: ', el('b', rungReached(save, sel.rec) ? '' : 'bha-chmap__warn', rungName(faction, sel.rec)));
-    // 첫 클리어 보상: 영옥 (일반 · 어려움 첫 클리어 각 1) — 받았으면 흐림 + '받음'
+    // 첫 클리어 보상: 영옥 (일반 · 어려움 첫 클리어 각 1) — 받았으면 칸마다 어두운 덮개 + '수령' (C.722, 옛 칸 밖 '받음' 배지 삭제)
     const J = BALANCE.provisional.adventure.jade;
     const n = mode === 'hard' ? J.hardFirst : J.normalFirst;
     const taken = ((adv.jadeTaken[sel.id] ?? 0) & DIFF_BIT[mode]) !== 0;
@@ -229,8 +229,9 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     // 챕터 보스 스테이지 어려움 = 영웅 장신구 1개 더 (C.712)
     const HG = BALANCE.provisional.adventure.hardBossFirstGear;
     const gearSpec = mode === 'hard' && sel.kind === 'boss' ? [{ kind: 'gear' as const, gearKind: HG.kind, grade: HG.grade }] : [];
-    const grid = rewardGrid(rewardItemsOf(faction, save, [...(n > 0 ? [{ kind: 'jade' as const, n }] : []), ...gearSpec]), { label: '첫 클리어 보상', empty: '없음' });
-    if (taken) { grid.classList.add('is-taken'); rew.append(grid, el('span', 'bha-badge bha-chmap__taken', '받음')); } else rew.append(grid);
+    const grid = rewardGrid(rewardItemsOf(faction, save, [...(n > 0 ? [{ kind: 'jade' as const, n }] : []), ...gearSpec]), { label: '첫 클리어 보상', empty: '없음', ...(taken ? { taken: '수령' } : {}) });
+    if (taken) grid.classList.add('is-taken');
+    rew.append(grid);
     const foes = el('div', 'bha-chmap__foes');
     foes.append(el('span', 'bha-label', '나오는 적'), foeFacesGrid(faction, c.elements ?? getGround(c.groundId).elements));
     const mid = el('div', 'bha-chmap__prow');
