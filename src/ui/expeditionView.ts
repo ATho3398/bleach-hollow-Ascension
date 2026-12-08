@@ -1,6 +1,7 @@
 // 원정 화면 (GDD 1장, 2-1, 6장, 17-1): 캐릭터가 왼쪽을 향해 걷는 화면 + 위에 얹는 상태 줄·조우 알림, 둥지 칸에서 귀환 선택·타일 배치 팝업. (U-4 → R-1)
 // 시간(칸당 5초, 1x/2x/4x)은 여기서 돌리고, 규칙은 engine/expedition 이 정한다. 12칸 길·칸 번호·바퀴는 엔진 안에만 있고 걷는 화면에는 보이지 않는다.
 // 화면 DOM 은 한 번 만들고 상태가 바뀔 때마다 제자리에서 고친다.
+import { chapterOfStage } from '../data/adventure';
 import { anyBossName } from '../data/bossRush';
 import { petBuddy } from './bha/pet';
 import { petName } from '../inventory';
@@ -371,7 +372,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
   const helpBtn = button({ label: '도움말', icon: 'i-help', iconOnly: true, variant: 'ghost', size: 'small' });
   const where = el('div', 'bha-exp__where');
   // 지금 고른 사냥터 이름 (GDD 24-2). 종족 전체 지역 이름(huntingGroundName)이 아니라 사냥터별 이름
-  const groundLabel = groundName(faction, exp.groundId, Math.max(0, GROUNDS.findIndex((g) => g.id === exp.groundId)));
+  const groundLabel = exp.stage ? `${exp.stage.id} ${chapterOfStage(exp.stage.id)?.name ?? ''}` : groundName(faction, exp.groundId, Math.max(0, GROUNDS.findIndex((g) => g.id === exp.groundId))); // 스테이지 모험 = '4-1 카라쿠라 마을' (C.712)
   where.append(el('b', '', groundLabel));
   // GDD 197장 3 (C.319): 왼쪽 위 = C.281 능력치 상태창 그대로 — 사냥터 이름 · (폭주 칩 · 다음 칸 강적 칩) · 바퀴 진행 · 배부름 · 컨디션(+공허) · 광기/호로화 · 슬롯 줄.
   // 체력만 판에서 빼고 캐릭터 발밑 막대(GDD 189장 ② 확정 자리)에 둔다. 이름은 전부 종족 설정(fullnessName·riskGaugeName·frenzyName·slotName).

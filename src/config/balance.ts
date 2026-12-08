@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 241; // C.711 (GDD 4·5-3 v6.441): 보급 먹이 간편식(instant, 보급 유형 값 그대로) 신설 · 상점 먹이 = 보급 3종(건빵 20 · 식은 죽 12 · 간편식 20 임시). 전투 수치 그대로.
+export const BALANCE_VERSION = 242; // C.712 (GDD 6-7·9-2 v6.442 챕터 적 풀·챕터 보스 어려움 첫 클리어 장신구, 마스터AW 2026-12-08 — provisional): adventure.chapterPools(4~8챕터 패턴 가중·강적 몸 배율·혈독허무 0.5(8)·먹이 1→1.3) · adventure.hardBossFirstGear(장신구·영웅·옵션 1줄) 신설
+// 이전: BALANCE_VERSION = 241; // C.711 (GDD 4·5-3 v6.441): 보급 먹이 간편식(instant, 보급 유형 값 그대로) 신설 · 상점 먹이 = 보급 3종(건빵 20 · 식은 죽 12 · 간편식 20 임시). 전투 수치 그대로.
 // 이전: BALANCE_VERSION = 240; // C.706 (GDD v6.434, 마스터AV 지시 — provisional): 방어 자세·반격(stance) 강적 8종 attackInAttacks 0.412 → 0.38(enemies.json) — 체인3 적 행동 지연 삭제(C.705) 뒤 그 적만 사람형 봇 승률 빈 슬롯 46% → 7% 로 떨어져 보정(→ 18%·skill 1개 15 → 19%·2개 27 → 41%)
 // 이전: BALANCE_VERSION = 239; // C.705 (GDD 7-2 v6.433, 사용자 2026-12-08 "없애" — 마스터AV 결정 (A), 모두 provisional): 체인3 적 행동 지연(stagger) 삭제(combat.basicBlockChainBonus { stagger 1.5 } → null · 종족 설정 단계 기술 3단계 bonus 삭제) + 보정: combat.chainMultipliers 3단계 3.6 → 4.0(종족 설정 families tiers 3단계 multiplier 도) · abilities.element.earth.thornsReturnTier3 2.08 → 1.8 · 사냥터 canyon elementWeight 2 → 1.5 · 흙 3단계 시간당 클리어 가드만 ±10% → ±11%
 // 이전: BALANCE_VERSION = 238; // C.702 (GDD 6-17 v6.430 모험 끝방 보스 회차·갈래마다 강적, 사용자 2026-12-08 — provisional): adventure.bossChanceByRun [0,0,.15,.3,.65,.8,.9,1](사용자 지정) 신설 · maze.eliteBranchMinLen 5 신설(3 → 미로 가드 2단계 패배 92% · 1단계 골드 1.88배 → 5) · maze.weights 강적 8 → 4·보물 4 → 2·전투 62 → 68 · maze.bossGoldScale 0.05 → 0.03 (조정 4회 — 1단계 분당 골드 1.88 → 1.78 → 1.76 → 통과) · 스테이지 kind 'elite'(◆ 2-4·3-5·4-4·8-6) → 'normal' · adventure.eliteStageExtra 삭제
@@ -620,6 +621,19 @@ export const BALANCE = {
       /** 끝방 보스 확률 (GDD 6-17 v6.430, 사용자 2026-12-08 "보스방을 미리 정해놓는게 아니라, 모험3회차? 4회차부터는, 모험 끝방에서 보스 나올 확률이 n만큼 생기는거야. … 한 7회차 가면 90% 확률로 나오고" · 값 확정 "5바퀴 65% 6바퀴 80%으로 ㄱㄱ" — 사용자 지정, provisional 아님):
        *  [n] = 그 스테이지·갈래를 (마지막 보스 처치 뒤) n+1 번째로 도는 회차의 끝방 보스 확률. 표보다 뒤 회차는 마지막 값 */
       bossChanceByRun: [0, 0, 0.15, 0.3, 0.65, 0.8, 0.9, 1] as readonly number[],
+      /** 챕터 적 풀 (GDD 6-7 v6.442, C.712 — 마스터AW 2026-12-08 결정, 사용자 "레벨 디자인은 너가 잡아라", provisional. 레퍼런스: 슬레이 더 스파이어 막마다 적 풀 교체·다키스트 던전 지역별 적 군).
+       *  챕터 번호 → 패턴 가중치(일반 basic·swift·sturdy / 강적 heavy-chain 연속 강공격·stance 방어 자세+반격·heavy-seal 강공격↔봉인 — 풀 표 minLap 무시) ·
+       *  강적 몸 배율(eliteBodies.json 몸 id → ×, 없으면 1 — 일반 적은 모두 덩치라 몸 배율 없음) · 혈·독·허무 가중(있으면 문턱 없이 이 배율로 나옴) · 먹이 굴림 배율(forest = 1 → 8챕터 1.3).
+       *  없는 챕터(1~3) = 사냥터 풀 그대로 */
+      chapterPools: {
+        4: { patterns: { basic: 40, swift: 40, sturdy: 20, 'heavy-chain': 50, stance: 25, 'heavy-seal': 25 }, bodies: { beast: 3, wraith: 3, serpent: 3 }, food: 1 },
+        5: { patterns: { basic: 30, swift: 20, sturdy: 50, 'heavy-chain': 25, stance: 50, 'heavy-seal': 25 }, bodies: { brute: 3, onearm: 3, beast: 3 }, food: 1.075 },
+        6: { patterns: { basic: 25, swift: 50, sturdy: 25, 'heavy-chain': 25, stance: 25, 'heavy-seal': 50 }, bodies: { spiky: 3, speed: 3, spider: 3 }, food: 1.15 },
+        7: { patterns: { basic: 30, swift: 30, sturdy: 40, 'heavy-chain': 1, stance: 1, 'heavy-seal': 1 }, bodies: {}, food: 1.225 },
+        8: { patterns: { basic: 1, swift: 1, sturdy: 1, 'heavy-chain': 1, stance: 1, 'heavy-seal': 1 }, bodies: { wraith: 3, serpent: 3, spider: 3 }, special: 0.5, food: 1.3 },
+      } as Record<number, { patterns: Record<string, number>; bodies: Record<string, number>; special?: number; food: number }>,
+      /** 챕터 보스 스테이지(★) 어려움 첫 클리어 추가 보상 (v6.442, C.712 — 레퍼런스: 로스트아크 첫 클리어 보상): 장신구 등급·옵션 줄 수 */
+      hardBossFirstGear: { kind: 'accessory', grade: 'epic', lines: 1 },
       /** 스테이지 영옥 (⑥장 — 사용자 2026-12-07 "스테이지 클리어하면 1영옥씩 주고", 어려움 첫 클리어 +1 = 추천안): 노멀 첫 클리어 · 어려움 첫 클리어, 한 번만 */
       jade: { normalFirst: 1, hardFirst: 1 },
     },

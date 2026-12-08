@@ -10,7 +10,7 @@ import { applyStageToParams, stageScaleFor, starForR, stageRA, type StageDiff } 
 import { getStage, chapterOfStage } from '../../data/adventure';
 import { applyDifficultyToParams, clampExpeditionDifficulty, clampStreak, difficultyEnemyScale, difficultyGoldMultiplier, difficultyRewardMultiplier, recommendedDifficulty, scaleEv, streakEnemyFactor } from '../difficulty';
 import { DEFAULT_GROUND_ID, getGround, isGroundId } from '../../data/grounds';
-import { enemyPool, gateSpecialEnemies, pickFromPool, specialEnemyGate } from '../enemyPool';
+import { chapterEnemyPool, enemyPool, gateSpecialEnemies, pickFromPool, specialEnemyGate } from '../enemyPool';
 import { STAT_IDS, type EnemyDef, type EnvironmentPreset, type StatId } from '../../data/schema';
 import { deckTilesFor, getTile, upgradeIdOf } from '../../data/tiles';
 import { buildBattleRecord, createCombat, evoCarryOut, liberationStartGaugeOf, newCombatScript, type CombatParams, type CombatState } from '../combat';
@@ -1140,7 +1140,10 @@ function pickEnemy(exp: ExpeditionState, cls: 'normal' | 'elite', source: string
   // 바퀴 변이(피의 달): 그 속성 적이 사냥터 주 속성처럼 자주 나온다
   const ground = elementBias && !g.elements.includes(elementBias) ? { ...g, elements: [...g.elements, elementBias] } : g;
   // 특수 속성(혈·독·허) 적 등장 숨김 (GDD 75장, C.127): 강적·공허의 밤·★3 이상에서만 가중치 × 배율, 그 밖은 풀에서 빠진다. 피의 달이 부르는 속성은 그대로
-  const pool = gateSpecialEnemies(enemyPool(cls, exp.lap, source, ground), specialGateOf(exp, cls === 'elite').chance, elementBias);
+  // 챕터 적 풀 (C.712): 스테이지 모험이고 그 챕터 표가 있으면 챕터 패턴·몸 비율 (혈·독·허무 가중이 있으면 문턱 없이)
+  const CP = exp.stage ? BALANCE.provisional.adventure.chapterPools[getStage(exp.stage.id)?.chapter ?? 0] : undefined;
+  const pool = CP ? (CP.special !== undefined ? chapterEnemyPool(cls, CP, ground) : gateSpecialEnemies(chapterEnemyPool(cls, CP, ground), specialGateOf(exp, cls === 'elite').chance, elementBias))
+    : gateSpecialEnemies(enemyPool(cls, exp.lap, source, ground), specialGateOf(exp, cls === 'elite').chance, elementBias);
   if (pool.length === 0) throw new Error(`적 출현 풀이 비었다: ${cls} ${exp.lap}바퀴 ${source}`);
   const base = pickFromPool(exp.rng, pool);
   return scaleEnemy(base, expEnemyScale(exp, cls));
@@ -1149,6 +1152,11 @@ function pickEnemy(exp: ExpeditionState, cls: 'normal' | 'elite', source: string
 /** 모험 갈래 보상 배율 (일반 ×1 · 어려움 ×1.5 — v6.423 — 먹이·노력치·골드, C.678). 스테이지 모험이 아니면 1 */
 export function stageRewardMult(exp: Pick<ExpeditionState, 'stage'>): number {
   return exp.stage ? BALANCE.provisional.adventure.modes[exp.stage.diff]?.reward ?? 1 : 1;
+}
+
+/** 챕터 먹이 굴림 배율 (C.712, balance adventure.chapterPools[n].food — forest = 1 → 8챕터 1.3). 표 없으면 1 */
+export function chapterFoodMult(exp: Pick<ExpeditionState, 'stage'>): number {
+  return exp.stage ? BALANCE.provisional.adventure.chapterPools[getStage(exp.stage.id)?.chapter ?? 0]?.food ?? 1 : 1;
 }
 
 /** 모험 갈래 보정 (어려움 모험 — 드롭·배고픔·리스크 배율, v6.423). 스테이지 모험이 아니면 1 */
@@ -1590,7 +1598,7 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
   // 먹이 전리품 (GDD 23-1): 일반 50% 1개, 강적 확정 1개 + 30% 1개 더. 시너지·변이·상위 타일·함정 배율은 굴림 횟수로 (GDD 25-5)
   // 모험 먹이 배율 (GDD 4-5 v6.232, C.555 — provisional expedition.foodRate): 일반·강적 확률 모두에 곱한다(강적 '확정'도 확률로). 바퀴당 개수 상한 없음
   // 튜토리얼 원정은 먹이 드롭 없음 (GDD 5-8 v6.317, C.611 — 먹이 안내 때 가방 먹이 = 첫 끼니뿐)
-  if (!exp.tutorial) for (const food of rollBattleFoodMult(exp.lootRng, elite, getGround(exp.groundId).food, mods.rewardMult * mods.foodMult * (1 + sortieMods(exp.sortie).drop), mods.foodChanceBonus, foodRate())) exp.foodLoot.push({ food, lap: exp.lap }); // 출정품 드롭 (241-D 5)
+  if (!exp.tutorial) for (const food of rollBattleFoodMult(exp.lootRng, elite, getGround(exp.groundId).food, mods.rewardMult * mods.foodMult * (1 + sortieMods(exp.sortie).drop) * chapterFoodMult(exp), mods.foodChanceBonus, foodRate())) exp.foodLoot.push({ food, lap: exp.lap }); // 출정품 드롭 (241-D 5)
   // 골드 (C.57): 일반·강적 바탕값 × 보상·골드 배율
   const gold = Math.round((elite ? GX.elite : GX.normal) * mods.rewardMult * mods.goldMult); // 콘 모험 보상 + 는 rewardMult 에 (C.659)
   if (gold > 0) (exp.goldLoot ??= []).push({ amount: gold, lap: exp.lap });

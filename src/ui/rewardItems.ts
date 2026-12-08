@@ -145,6 +145,9 @@ export function expeditionRewardSpecs(exp: ExpeditionState, faction: Pick<Factio
   if ((st?.jade ?? 0) > 0) out.push({ kind: 'jade', n: st!.jade });
   // 스테이지 첫 클리어 영옥 (C.680 — 노멀·어려움 첫 클리어 각 1)
   if ((exp.stageSettled?.jade ?? 0) > 0) out.push({ kind: 'jade', n: exp.stageSettled!.jade });
+  // 챕터 보스 어려움 첫 클리어 장신구 (C.712) — 가득이면 판 골드는 상세 한 줄
+  const sg = exp.stageSettled?.gear;
+  if (sg) out.push({ kind: 'gear', gearKind: sg.kind, grade: sg.grade, ...(sg.sold > 0 ? { sold: sg.sold } : {}) });
   return out;
 }
 

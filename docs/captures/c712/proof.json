@@ -1,0 +1,22 @@
+{
+  "errors": [],
+  "shots": [
+    "01-pc-4-1-battle.png",
+    "02-pc-8-1-battle.png",
+    "03-pc-hard-1-4-reward.png"
+  ],
+  "facts": {
+    "4-1": {
+      "battle": true,
+      "foe": null
+    },
+    "8-1": {
+      "battle": true,
+      "foe": null
+    },
+    "hard": [
+      "jade",
+      "gear:accessory:epic"
+    ]
+  }
+}

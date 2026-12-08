@@ -212,7 +212,10 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     const taken = ((adv.jadeTaken[sel.id] ?? 0) & DIFF_BIT[mode]) !== 0;
     const rew = el('div', 'bha-chmap__reward');
     rew.append(el('span', 'bha-label', '첫 클리어 보상'));
-    const grid = rewardGrid(n > 0 ? rewardItemsOf(faction, save, [{ kind: 'jade', n }]) : [], { label: '첫 클리어 보상', empty: '없음' });
+    // 챕터 보스 스테이지 어려움 = 영웅 장신구 1개 더 (C.712)
+    const HG = BALANCE.provisional.adventure.hardBossFirstGear;
+    const gearSpec = mode === 'hard' && sel.kind === 'boss' ? [{ kind: 'gear' as const, gearKind: HG.kind, grade: HG.grade }] : [];
+    const grid = rewardGrid(rewardItemsOf(faction, save, [...(n > 0 ? [{ kind: 'jade' as const, n }] : []), ...gearSpec]), { label: '첫 클리어 보상', empty: '없음' });
     if (taken) { grid.classList.add('is-taken'); rew.append(grid, el('span', 'bha-badge bha-chmap__taken', '받음')); } else rew.append(grid);
     const foes = el('div', 'bha-chmap__foes');
     foes.append(el('span', 'bha-label', '나오는 적'), foeFacesGrid(faction, c.elements ?? getGround(c.groundId).elements));

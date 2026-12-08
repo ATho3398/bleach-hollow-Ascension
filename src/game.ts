@@ -73,7 +73,8 @@ import { defaultAutoAbsorbOptions, sanitizeAutoAbsorbOptions, type AutoAbsorbOpt
 import { newWeaponState, sanitizeWeapon, isEngraveId, legacyWeapon, oldEngraveGrade, rollEngrave, type WeaponState } from './engine/weapon';
 import { gainEngrave, gainRefine } from './weapon';
 import { applyRoll, convertOldLegendary, grantGear, legendRoll, newGearState, rollGear, rollGrade, sanitizeGear, sellGold, type GearState } from './engine/gear';
-import { GEAR_ITEM_KINDS, getGearLegend, isGearGrade, isGearItemKind, isGearKind, STARTER_GEAR, type GearKind } from './data/gear';
+import { GEAR_ITEM_KINDS, getGearLegend, isGearGrade, isGearItemKind, isGearKind, STARTER_GEAR, type GearKind, type GearGrade } from './data/gear';
+import { getStage } from './data/adventure';
 import { applyUnlocks, featureUnlocked, newUnlockState, sanitizeUnlocks, UNLOCK_GUIDES, type FeatureId, type UnlockProgress, type UnlockState } from './engine/unlocks';
 import { addPetLaps, carriedPet, carriedPet2, grantPet, newPetState, pickNewPet, petAllowed, petBonus, sanitizePets, type PetCarry, type PetState } from './engine/pet';
 import { placementLimitOf, sanitizeTilePresets, type TilePreset } from './tilePresets';
@@ -1627,6 +1628,8 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
       const r = settleStageClear(save.adventure, exp.stage.id, exp.stage.diff);
       if (r) {
         save.shared.jade += r.jade;
+        // 챕터 보스 스테이지 어려움 첫 클리어 = 영웅 장신구 1개 (C.712, balance adventure.hardBossFirstGear — 가득이면 판 골드)
+        if (r.firstClear && exp.stage.diff === 'hard' && getStage(exp.stage.id)?.kind === 'boss') r.gear = grantStageGear(save, exp.seed, nowMs);
         exp.stageSettled = r;
         const run = log.runs[log.runs.length - 1];
         if (run && run.runId === exp.runId) run.stageClear = { first: r.firstClear, jade: r.jade, ...(r.opened ? { opened: r.opened } : {}) };
@@ -2516,6 +2519,23 @@ export interface SpecialOutcome {
   items: Record<string, number>;
   /** 받은 제련석 (C.583, GDD 9-1 v6.269): 장비 재료 던전·보스전·토벌전 */
   refine: number;
+}
+
+/** 챕터 보스 어려움 첫 클리어 장신구 (C.712): 등급·종류 = balance adventure.hardBossFirstGear, ★ = 장비 ★(gearStarOf 없이 — 장비 표 맨 위 ★4), 옵션 1줄 무작위(시드). 가득이면 바로 판 골드 */
+function grantStageGear(save: SaveData, seed: number, nowMs: number): { kind: GearKind; grade: string; opt?: string; sold: number } {
+  const G = BALANCE.provisional.adventure.hardBossFirstGear;
+  const rng = createRng((seed ^ 0x2545f491) >>> 0);
+  const roll = rollGear({ kind: G.kind as GearKind, grade: G.grade as GearGrade, star: MAX_DIFFICULTY, epicAccessory: true }, () => nextFloat(rng));
+  const base = { at: nowMs, factionId: save.factionId, gearKind: roll.kind, grade: roll.grade, star: roll.star, source: 'stage' as const };
+  const it = grantGear(save.shared.gear, roll, nowMs);
+  if (it) {
+    save.runLog.gear.push({ ...base, kind: 'get', uid: it.uid });
+    return { kind: roll.kind, grade: roll.grade, ...(roll.opt ? { opt: roll.opt } : {}), sold: 0 };
+  }
+  const gold = sellGold(roll);
+  save.shared.tradeCoins += gold;
+  save.runLog.gear.push({ ...base, kind: 'autoSell', gold });
+  return { kind: roll.kind, grade: roll.grade, ...(roll.opt ? { opt: roll.opt } : {}), sold: gold };
 }
 
 /** 요일던전 장비 1개 지급 (등급 = gear.dropGrades[grades] 표, ★ = 고른 ★). 가득이면 바로 판 골드 — 런 로그 gear source 'special' */

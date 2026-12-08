@@ -1,0 +1,29 @@
+{
+  "about": "강적 몸 표 (C.712 — 챕터 적 풀의 몸 비율이 읽는다). 그림 목록 src/data/art/manifest.ts 의 *_ENEMIES 와 같아야 한다(tests/c712 가 대조). 없는 강적 = brute(덩치). 일반 적은 모두 brute(bodies.json normal.byPattern).",
+  "byEnemy": {
+    "normal-heavy-seal": "gillian",
+    "normal-heavy-chain": "spiky",
+    "normal-stance": "speed",
+    "water-heavy-seal": "spider",
+    "water-heavy-chain": "serpent",
+    "water-stance": "onearm",
+    "fire-heavy-seal": "brute",
+    "fire-heavy-chain": "beast",
+    "fire-stance": "speed",
+    "earth-heavy-seal": "onearm",
+    "earth-heavy-chain": "spiky",
+    "earth-stance": "spider",
+    "thunder-heavy-seal": "spider",
+    "thunder-heavy-chain": "beast",
+    "thunder-stance": "onearm",
+    "blood-heavy-seal": "brute",
+    "blood-heavy-chain": "brute",
+    "blood-stance": "wraith",
+    "poison-heavy-seal": "brute",
+    "poison-heavy-chain": "serpent",
+    "poison-stance": "brute",
+    "kyo-heavy-seal": "brute",
+    "kyo-heavy-chain": "beast",
+    "kyo-stance": "brute"
+  }
+}

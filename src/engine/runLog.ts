@@ -764,7 +764,7 @@ export interface GearRecord {
   star?: number;
   /** 전설 이름 장비 id (GDD 9-1 v6.268, 형식 103 — 선택) */
   legend?: string;
-  source?: 'drop' | 'shop' | 'wanderer' | 'idle' | 'unlock' | 'special' | 'craft'; // craft = 대장장이 전설 제작 (C.663)
+  source?: 'drop' | 'shop' | 'wanderer' | 'idle' | 'unlock' | 'special' | 'craft' | 'stage'; // craft = 대장장이 전설 제작 (C.663) · stage = 챕터 보스 어려움 첫 클리어 (C.712)
   from?: 'normal' | 'elite' | 'boss';
   slot?: string;
   plus?: number;
