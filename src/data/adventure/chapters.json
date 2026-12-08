@@ -1,6 +1,19 @@
 {
   "provisional": true,
   "_note": "일반 모험 8챕터 (GDD 6-1·6-8 v6.405, 레벨 디자인 v3 ③·⑤장 — 사용자 2026-12-07 확정 챕터·지역 이름). 스테이지 수치(R·A·종류)는 balance provisional.adventure.stages, 여기는 화면·연결 데이터. 노드 x·y = 챕터 그림 위 % (없으면 자동 지그재그). 4~8챕터 사냥터 = 기존 forest + 속성 치우침 elements(임시 — 챕터 그림·적 풀 대기). rec = 권장 칸 키(이름은 종족 설정 adventure.rungs)",
+  "rungNames": {
+    "t1": "1단계",
+    "t2": "2단계",
+    "t3": "3단계",
+    "t4": "4단계",
+    "ascended": "해방",
+    "rankLow": "등급 하",
+    "rankMid": "등급 중",
+    "rankHigh": "등급 상",
+    "evMax": "노력치 최대",
+    "hogyoku": "붕옥",
+    "transcend": "초월자"
+  },
   "regions": [
     {
       "id": "hueco",

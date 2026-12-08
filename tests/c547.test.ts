@@ -121,7 +121,7 @@ describe('그대로 둔 것', () => {
     expect(sv).toContain("const { app } = lcdPage(root, { cls: 'bha-story', cols: '2fr 3fr' }, head, [md.list], [md.detail]);");
   });
   it('첫 모험(튜토리얼)은 준비 화면 없이 강제 흐름 그대로', () => {
-    expect(read('src/ui/app.ts')).toContain('askDying(s, () => (firstRunPending(s) ? startTutorialRun(faction) : departScreen(faction)));');
+    expect(read('src/ui/app.ts')).toContain('askDying(s, () => (firstRunPending(s) ? startTutorialRun(faction) : chapterMapScreen(faction)));'); // C.692 일반 모험 = 챕터 맵
   });
   it('GDD 6-2 줄 + 구현 표시', () => {
     const gdd = read('docs/GDD.md');

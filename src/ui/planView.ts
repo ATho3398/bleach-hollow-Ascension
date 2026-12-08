@@ -1,6 +1,6 @@
 // 카드 배치 단계 (GDD 17-1): 원정을 시작하기 직전, 덱의 지형 타일을 12칸 길에 놓는다. 길 순서가 보이는 두 곳 중 하나(다른 하나는 바퀴 끝 팝업).
 // 엔진 상태는 이 화면이 닫힐 때까지 저장하지 않는다 — 취소하면 이어하던 원정은 그대로 남는다.
-import { beginPlanning, chooseDifficulty, chooseGround, chooseStage, finishPlanning, pickBranchTiles, type ExpeditionState } from '../engine/expedition';
+import { beginPlanning, chooseDifficulty, chooseGround, finishPlanning, pickBranchTiles, type ExpeditionState } from '../engine/expedition';
 import { unlockLockText } from '../engine/unlocks';
 import { difficultyLabels, difficultyText, groundBgId, groundName, type FactionConfig } from '../engine/faction';
 import { clampStreak, difficultyGoldMultiplier, difficultyRewardMultiplier, isPeakDifficulty, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, recommendedDifficulty, streakEnemyFactor } from '../engine/difficulty';
@@ -32,8 +32,8 @@ export interface PlanViewHandlers {
   unlockedDifficulty?: number;
   /** 연속 클리어 (GDD 32-1 10번, 세이브 difficulty.streak): 그 ★를 고르면 "★3 · 연속 4" 와 적·보상 가산을 보인다 */
   streak?: { star: number; count: number };
-  /** 스테이지 모험 임시 연결 (C.680 — 챕터 맵 화면 전까지): ★ 버튼 = 그 ★ 별칭의 가장 높은 열린 스테이지(노멀). 없으면 그 ★ 버튼 잠김 */
-  stage?: { forStar: (star: number) => { id: string; title: string } | null };
+  /** 스테이지 모험 (C.692): 챕터 맵에서 고른 스테이지 '3-5 · 노멀' — 있으면 ★ 줄·다른 사냥터를 숨기고 이 제목을 보인다(스테이지·사냥터는 원정에 이미 정해짐) */
+  stageTitle?: string;
   /** 첫 진화 전 타일 잠김 (GDD 64장 1번): 배치 대신 "첫 진화 후 열림" 안내, 길은 빈 길 */
   tilesLocked?: boolean;
   /** 길에 놓을 수 있는 최대 칸 수 (GDD 85장 11번 8칸 + 상점 배치 칸). 없으면 제한 없음 */
@@ -191,7 +191,8 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   // 틀·CSS 는 주간던전·보스전·수련장 화면(bha-sdg)을 그대로 쓴다. 왼쪽 = 사냥터 3곳 목록(이름 + 작은 글자 자주 나오는 속성, 잠긴 곳 자물쇠·흐림),
   // 오른쪽 = 사냥터 무대 배경 그림 + 이름 + 설명 + 난이도 ★ + 길 미리보기 + [출발] 줄. 잠긴 곳을 고르면 그림 위 'n단계에 열린다' + [출발] 흐림 (GDD 24-2).
   // 고른 행을 한 번 더 누르면(기기 ✓) 하이라이트가 [출발]로 — 수련장(trainingHallView)과 같은 규칙. 이름·설명은 종족 설정 huntingGrounds
-  const groundOpen = (g: GroundDef): boolean => tierIndex >= g.unlockTierIndex;
+  // 스테이지 모험 (C.692): 사냥터 = 챕터 사냥터 하나(단계 잠김 없음 — 챕터 해금이 대신)
+  const groundOpen = (g: GroundDef): boolean => (h.stageTitle ? g.id === exp.groundId : tierIndex >= g.unlockTierIndex);
   const groundLockText = (g: GroundDef): string => `${g.unlockTierIndex + 1}단계(${faction.tierNames[g.unlockTierIndex] ?? ''})에 열린다`;
   const grounds = el('div', 'bha-sdg__list bha-plan__grounds');
   grounds.setAttribute('role', 'listbox');
@@ -257,7 +258,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   // ★ 는 일반 모험 범위('다 키운 몸' ★ 포함, GDD 6-8 v6.367) — 그 ★ 는 마지막 단계에 열린다
   const dBtns = Array.from({ length: MAX_EXPEDITION_DIFFICULTY }, (_, i) => {
     const star = i + 1;
-    const open = h.stage ? h.stage.forStar(star) !== null : star <= unlocked;
+    const open = star <= unlocked;
     const b = button({ label: difficultyButtonText(faction, star), icon: open ? undefined : 'i-lock', size: 'small', disabled: !open, onClick: () => pickStar(star) });
     if (!open) b.title = L.locked.replace('{tier}', String(Math.min(star, MAX_DIFFICULTY)));
     if (star === rec) b.append(' ', el('span', 'bha-badge bha-plan__rec', L.recommended));
@@ -265,19 +266,15 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     return b;
   });
   const pickStar = (star: number) => {
-    const st = h.stage?.forStar(star) ?? null;
-    if (h.stage && st) {
-      chooseStage(exp, st.id, 'normal');
-      const g = GROUNDS.find((x) => x.id === exp.groundId);
-      if (g && g !== curGround) pick(g);
-    } else chooseDifficulty(exp, star, unlocked);
+    if (h.stageTitle) return; // 스테이지 모험: ★ 는 스테이지 R 별칭(원정이 정함)
+    chooseDifficulty(exp, star, unlocked);
     curStar = exp.difficulty;
     dBtns.forEach((b, i) => {
       const on = i + 1 === star;
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-pressed', String(on));
     });
-    dInfo.textContent = st ? `${st.title} · ${difficultyInfo(faction, star, tierIndex, 0)}` : difficultyInfo(faction, star, tierIndex, h.streak?.star === star ? h.streak.count : 0);
+    dInfo.textContent = difficultyInfo(faction, star, tierIndex, h.streak?.star === star ? h.streak.count : 0);
     syncDescMore();
   };
   diff.append(el('span', 'bha-plan__label', L.name), ...dBtns);
@@ -347,7 +344,13 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   } else go.append(start);
   // 처음 고른 곳 = 마지막에 간 사냥터(열린 곳만, GDD 6-2) · 내 단계 ★
   pick(GROUNDS.find((g) => g.id === exp.groundId && groundOpen(g)) ?? GROUNDS.find(groundOpen) ?? GROUNDS[0]!);
-  pickStar(h.stage ? exp.difficulty : Math.min(unlocked, exp.difficulty));
+  if (h.stageTitle) {
+    // 스테이지 모험 (C.692): ★ 줄 숨김, 사냥터 목록 = 그 챕터 사냥터 하나, 설명 줄 = 스테이지 제목
+    diff.hidden = true;
+    gBtns.forEach((b, i) => { b.hidden = GROUNDS[i]!.id !== exp.groundId; });
+    dInfo.textContent = h.stageTitle;
+    dInfo.dataset.stageTitle = '';
+  } else pickStar(Math.min(unlocked, exp.difficulty));
   // 한 줄 안내 (GDD 100장 #25): 배치 요령 긴 문단은 ? 도움말(툴팁)로, 화면엔 "타일 고르기 → 빈 칸 누르기 · 놓은 타일 n/최대"
   // 준비 탭은 길 미리보기 오른쪽에 'n/최대' 만, 타일 배치 탭은 한 줄 전부
   const sub = el('p', 'bha-plan__sub bha-plan__line');

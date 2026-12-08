@@ -1,0 +1,43 @@
+/* 일반 모험 챕터 맵 (GDD 6-2, C.692 — 사용자 고른 C안: 왼쪽 지도 + 오른쪽 고정 판). 색·간격 = 토큰만 */
+.bha-lcd .bha-app.bha-chmap { position: absolute; inset: 0; width: auto; height: auto; min-height: 0; max-width: none; display: flex; flex-direction: row; gap: var(--bha-sp-2); padding: var(--bha-sp-2); box-sizing: border-box; overflow: hidden; background: var(--bha-bg-0); }
+.bha-chmap__left { position: relative; flex: 1 1 auto; min-width: 0; border-radius: var(--bha-r-md); overflow: hidden; background: var(--bha-bg-2); box-shadow: 0 0 0 1px var(--bha-line-2), inset 0 1px 0 var(--bha-hi); }
+.bha-chmap__map { position: absolute; left: 0; right: 0; top: 40px; bottom: 36px; }
+.bha-chmap__ghost { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--bha-font-display); font-size: var(--bha-fs-4xl); font-weight: var(--bha-fw-heavy); color: var(--bha-text-3); opacity: 0.16; pointer-events: none; white-space: nowrap; }
+.bha-chmap__paths { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.bha-chmap__paths line { stroke: var(--bha-line-2); stroke-width: 3; }
+.bha-chmap__paths line.is-open { stroke: var(--bha-accent); }
+.bha-chmap__paths line.is-locked { stroke-dasharray: 4 4; }
+.bha-chmap__tl { position: absolute; left: var(--bha-sp-2); top: var(--bha-sp-2); display: flex; gap: var(--bha-sp-1); z-index: var(--bha-z-raised); }
+.bha-chmap__title { position: absolute; right: var(--bha-sp-3); top: var(--bha-sp-3); font-size: var(--bha-fs-sm); color: var(--bha-text-2); font-weight: var(--bha-fw-bold); }
+.bha-chmap__arrow { position: absolute; bottom: var(--bha-sp-1); z-index: var(--bha-z-raised); }
+.bha-chmap__arrow--prev { left: var(--bha-sp-2); }
+.bha-chmap__arrow--next { right: var(--bha-sp-2); }
+.bha-chmap__arrow.is-dim { opacity: 0.4; }
+.bha-chmap__locknote { position: absolute; right: 48px; bottom: var(--bha-sp-2); margin: 0; font-size: var(--bha-fs-xs); color: var(--bha-warn); }
+.bha-chmap__node { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; padding: 0; border-radius: var(--bha-r-pill); border: 2px solid var(--bha-line-2); background: var(--bha-bg-3); color: var(--bha-text-1); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.bha-chmap__node.is-boss { width: 42px; height: 42px; margin: -21px 0 0 -21px; color: var(--bha-rare); }
+.bha-chmap__node.is-elite { outline: 2px solid var(--bha-line-2); outline-offset: 2px; }
+.bha-chmap__node.is-clear { background: var(--bha-accent-soft); border-color: var(--bha-accent); }
+.bha-chmap__node.is-locked { opacity: 0.5; cursor: default; }
+.bha-chmap__node.is-cur { border-color: var(--bha-focus); }
+.bha-chmap__node.is-sel { box-shadow: 0 0 0 3px var(--bha-focus); }
+.bha-chmap__label { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); white-space: nowrap; color: var(--bha-text-1); }
+.bha-chmap__lock { position: absolute; right: -6px; bottom: -6px; color: var(--bha-text-2); }
+.bha-chmap__dots { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 16px; display: flex; gap: 2px; }
+.bha-chmap__dots i { width: 4px; height: 4px; border-radius: var(--bha-r-pill); background: var(--bha-line-2); }
+.bha-chmap__dots i.is-on { background: var(--bha-accent); }
+.bha-chmap__panel { flex: 0 0 232px; display: flex; flex-direction: column; gap: var(--bha-sp-2); padding: var(--bha-sp-3); box-sizing: border-box; border-radius: var(--bha-r-md); background: var(--bha-bg-1); box-shadow: 0 0 0 1px var(--bha-line-2), inset 0 1px 0 var(--bha-hi); min-height: 0; overflow: hidden; }
+.bha-chmap__ptitle { margin: 0; display: flex; align-items: center; gap: var(--bha-sp-1); font-size: var(--bha-fs-md); }
+.bha-chmap__rec { margin: 0; font-size: var(--bha-fs-sm); color: var(--bha-text-2); }
+.bha-chmap__warn { color: var(--bha-warn); }
+.bha-chmap__diffs { display: flex; gap: var(--bha-sp-1); }
+.bha-chmap__diffs .bha-btn { flex: 1 1 0; padding: 0 var(--bha-sp-1); }
+.bha-chmap__reward, .bha-chmap__foes { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
+.bha-chmap__reward { position: relative; }
+.bha-chmap__reward .is-taken { opacity: 0.5; }
+.bha-chmap__taken { position: absolute; left: 50px; bottom: 6px; }
+.bha-chmap__chlist { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
+.bha-chmap__chrow { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: var(--bha-sp-2); padding: var(--bha-sp-1) var(--bha-sp-2); border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-2); color: var(--bha-text-1); text-align: left; cursor: pointer; }
+.bha-chmap__chrow.is-on { border-color: var(--bha-focus); }
+.bha-chmap__chrow.is-locked { opacity: 0.5; cursor: default; }
+.bha-chmap__chcount { font-size: var(--bha-fs-sm); color: var(--bha-text-2); }

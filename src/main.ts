@@ -9,6 +9,7 @@ import './ui/bha/screens/screens.css';
 import './ui/bha/app.css';
 import './ui/bha/expedition.css';
 import './ui/bha/story.css';
+import './ui/bha/chapterMap.css'; // 일반 모험 챕터 맵 (C.692)
 import './ui/bha/device.css';
 import './ui/bha/glitch.css'; // 초월자 이름 글리치 (C.430, GDD 12-4)
 import './ui/bha/room.css';

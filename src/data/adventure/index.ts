@@ -8,6 +8,8 @@ import raw from './chapters.json';
 export type StageKind = 'normal' | 'elite' | 'boss';
 /** 권장 칸 키 (이름은 종족 설정 adventure.rungs) */
 export type StageRung = 't1' | 't2' | 't3' | 't4' | 'ascended' | 'rankLow' | 'rankMid' | 'rankHigh' | 'evMax' | 'hogyoku' | 'transcend';
+/** 권장 칸 이름 (단계·해방은 종족 설정 이름을 쓴다 — chapterMapView.rungName). 종족 무관 */
+export const RUNG_NAMES: Readonly<Record<StageRung, string>> = (raw as unknown as { rungNames: Record<StageRung, string> }).rungNames;
 export const STAGE_RUNGS: readonly StageRung[] = ['t1', 't2', 't3', 't4', 'ascended', 'rankLow', 'rankMid', 'rankHigh', 'evMax', 'hogyoku', 'transcend'];
 
 export interface StageDef {

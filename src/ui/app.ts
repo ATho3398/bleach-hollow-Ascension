@@ -157,7 +157,9 @@ import { pickDialog } from './pickDialog';
 import { applyTestArenaParams, applyTestExpeditionForce, clearTestSlot, newTestSave, openTestHogyoku, testArenaEnemy, testEvolveTo, testPrepareEvolve, testRefillSpecial, testStorage, type FullStorage, type TestArenaChoice, type TestBattleChoice } from '../engine/testMode';
 import { arenaDialog, practiceArenaSource, testArenaSlot, testArenaSource, type ArenaSource } from './testModeArena';
 import { PRACTICE_DUMMY_ID, practiceArenaEnemy, practiceFlagsOf, practiceFoes } from '../engine/practiceArena';
-import { frontierStage, stageForStar } from '../engine/adventure';
+import { frontierStage, isDiffOpen, isStageOpen } from '../engine/adventure';
+import { chapterMapView, DIFF_NAMES } from './chapterMapView';
+import type { StageDiff } from '../engine/difficulty';
 import { initTestMode, keyringTestTap, testSpeed } from './testMode';
 import { testPanelView, type TestTab } from './testModePanel';
 import { devText, shownName } from './displayName';
@@ -1527,7 +1529,7 @@ export function startApp(host: HTMLElement): void {
   /** 모험 떠나기: 사망이면 막힘, 빈사면 확인 창, 새 세이브의 첫 원정은 고정 길 튜토리얼 (옛 방 문 = 월드맵 모험이 같이 쓴다) */
   function departFromHome(faction: FactionConfig, s: SaveData): void {
     if (careBlocked(s)) return;
-    askDying(s, () => (firstRunPending(s) ? startTutorialRun(faction) : departScreen(faction)));
+    askDying(s, () => (firstRunPending(s) ? startTutorialRun(faction) : chapterMapScreen(faction)));
   }
 
   function renderRoom(): void {
@@ -1816,8 +1818,27 @@ export function startApp(host: HTMLElement): void {
   }
 
   // ── 원정 ──
-  function departScreen(faction: FactionConfig, replace = false): void {
+  /** 일반 모험 챕터 맵 (GDD 6-2, C.692 — C안): 월드맵 '모험' → 챕터 맵 → 노드 → 오른쪽 판 [출발 준비] → 모험 준비. 뒤로 = 월드맵 */
+  function chapterMapScreen(faction: FactionConfig): void {
+    if (!save) return;
+    nav.push({
+      id: 'chapter-map', locked: false,
+      render: () => {
+        setBgm('expedition');
+        chapterMapView(root, faction, save!, {
+          onWorld: () => nav.back(),
+          onStart: (id, diff) => departScreen(faction, false, { id, diff }),
+          onChange: () => persist(),
+        });
+        root.scrollTop = 0;
+      },
+    });
+  }
+
+  function departScreen(faction: FactionConfig, replace = false, stagePick?: { id: string; diff: StageDiff }): void {
     if (!save || careBlocked(save)) return;
+    const stage0 = stagePick ?? (isStageOpen(save.adventure, save.adventure.last.stage) ? save.adventure.last : { stage: frontierStage(save.adventure).id, diff: 'normal' as const });
+    const stageSel = 'id' in stage0 ? stage0 : { id: stage0.stage, diff: isDiffOpen(save.adventure, stage0.stage, stage0.diff) ? stage0.diff : 'normal' as const };
     const exp = createExpedition({
       factionId: faction.id,
       seed: Math.floor(Math.random() * 2 ** 32),
@@ -1837,7 +1858,7 @@ export function startApp(host: HTMLElement): void {
       difficulty: defaultDifficulty(save),
       streak: streakFor(save, defaultDifficulty(save)),
       // 일반 모험 스테이지 (C.680, GDD 6-1 v6.407): 챕터 맵 화면 전 임시 = 지금 도전할 스테이지(열린 것 중 가장 높은 곳)·노멀
-      stage: { id: frontierStage(save.adventure).id, diff: 'normal' },
+      stage: stageSel,
       liberationTrained: liberationAccess(save).trained,
       // 타일 변수 5종 (GDD 25-5): 드래프트·인접 시너지·이벤트 타일·바퀴 변이. 상인은 가진 골드로 산다
       tileVariants: true,
@@ -1871,7 +1892,7 @@ export function startApp(host: HTMLElement): void {
         setBgm('expedition');
         planView(root, faction, exp, save!.evolution.tierIndex, {
           unlockedDifficulty: save!.difficulty.unlocked,
-          stage: { forStar: (star) => stageForStar(save!.adventure, star) },
+          stageTitle: `${stageSel.id} · ${DIFF_NAMES[stageSel.diff]}`,
           streak: save!.difficulty.streak,
           tilesLocked: !tilesUnlocked(save!),
           // 타일 안내가 뜰 차례면 [타일 배치] 탭으로 연다 (GDD 213장): 안내가 가리키는 가진 타일·길·프리셋 판이 그 탭에만 있다
@@ -2684,6 +2705,8 @@ export function startApp(host: HTMLElement): void {
         nestScreen();
         const next = afterResult;
         afterResult = null;
+        // 스테이지 모험 귀환 (C.692, GDD 6-2 ⑤): 진화 연출·빈사·사망이 없으면 챕터 맵으로 (다음 스테이지로 바로 이어 가게, 뒤로 = 방)
+        if (!next && exp.stage && exp.outcome === 'returned' && save && !save.nest.collapsed && !save.nest.dead) chapterMapScreen(faction);
         next?.();
       }, growth, resultWanderer, rewardItemsOf(faction, save, expeditionRewardSpecs(exp, faction))); // 획득 보상 바둑판 (GDD 6-12 v6.350)
       notices();

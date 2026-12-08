@@ -1,0 +1,65 @@
+{
+  "errors": [],
+  "shots": [
+    "01-pc-hollow-ch1-new.png",
+    "04-pc-next-locked.png",
+    "02-pc-shinigami-ch3-hard.png",
+    "03-pc-chapter-list.png",
+    "05-pc-plan-3-2.png"
+  ],
+  "steps": {
+    "new": {
+      "screen": "chapter-map",
+      "title": "1 · 사막숲",
+      "nodes": "1-1:open 1-2:lock 1-3:lock 1-4:lock",
+      "panel": "1-1 · 사막숲 권장: 1단계(호로) 쉬움 노멀 어려움 첫 클리어 보상 1 나오는 적 노 노멀 흙 흙 물 물 출발 준비",
+      "note": null,
+      "info": null,
+      "overflowX": false
+    },
+    "locked": {
+      "screen": "chapter-map",
+      "title": "1 · 사막숲",
+      "nodes": "1-1:open 1-2:lock 1-3:lock 1-4:lock",
+      "panel": "1-1 · 사막숲 권장: 1단계(호로) 쉬움 노멀 어려움 첫 클리어 보상 1 나오는 적 노 노멀 흙 흙 물 물 출발 준비",
+      "note": "1챕터 보스를 깨면 열린다",
+      "info": null,
+      "overflowX": false
+    },
+    "mid": {
+      "screen": "chapter-map",
+      "title": "3 · 라스노체스",
+      "nodes": "3-1:clear 3-2:open 3-3:lock 3-4:lock 3-5:lock 3-6:lock 3-7:lock 3-8:lock 3-9:lock 3-10:lock",
+      "panel": "3-1 · 라스노체스 권장: 3단계(평대원) 쉬움 노멀 어려움 첫 클리어 보상 1 나오는 적 혈 혈 허 허무 출발 준비",
+      "note": null,
+      "info": null,
+      "overflowX": false
+    },
+    "list": {
+      "screen": "chapter-map",
+      "title": "3 · 라스노체스",
+      "nodes": "3-1:clear 3-2:open 3-3:lock 3-4:lock 3-5:lock 3-6:lock 3-7:lock 3-8:lock 3-9:lock 3-10:lock",
+      "panel": "3-1 · 라스노체스 권장: 3단계(평대원) 쉬움 노멀 어려움 첫 클리어 보상 1 나오는 적 혈 혈 허 허무 출발 준비",
+      "note": null,
+      "info": null,
+      "overflowX": false
+    },
+    "plan": {
+      "screen": "expedition-plan",
+      "nodes": "",
+      "note": null,
+      "info": "3-2 · 노멀",
+      "overflowX": false
+    },
+    "backFromPlan": {
+      "screen": "chapter-map",
+      "title": "3 · 라스노체스",
+      "nodes": "3-1:clear 3-2:open 3-3:lock 3-4:lock 3-5:lock 3-6:lock 3-7:lock 3-8:lock 3-9:lock 3-10:lock",
+      "panel": "3-2 · 라스노체스 권장: 3단계(평대원) 쉬움 노멀 어려움 첫 클리어 보상 1 나오는 적 혈 혈 허 허무 출발 준비",
+      "note": null,
+      "info": null,
+      "overflowX": false
+    },
+    "backFromMap": "room>worldmap"
+  }
+}
