@@ -158,3 +158,92 @@ export const spoke = (a, n, off = 0) => {
   const f = ((((a - off) / (Math.PI * 2)) * n + 0.5) % 1 + 1) % 1;
   return Math.abs(f - 0.5) * 2;
 };
+
+// ── v0.2 자유 실루엣 그리기 (도형 식 = _tsuba-shapes.js)
+const N = 64;
+const gridCache = new Map();
+/** 도형 → 칸(몸/빈칸) + 바깥까지 거리(체비셰프·대각 √2 두 번 쓸기) */
+function rasterize(spec) {
+  if (gridCache.has(spec)) return gridCache.get(spec);
+  const body = new Uint8Array(N * N), dist = new Float32Array(N * N);
+  const core = (x, y) => (x / 7) ** 2 + (y / 12) ** 2 < 1; // 받침 둘레 최소 몸 — 어떤 도형이든 받침은 붙어 있다
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = i - 31.5, y = j - 31.5;
+    body[j * N + i] = Math.hypot(x, y) <= LIMIT && (spec.shape(x, y) || core(x, y)) ? 1 : 0;
+  }
+  const INF = 1e9;
+  for (let k = 0; k < N * N; k++) dist[k] = body[k] ? INF : 0;
+  const D = Math.SQRT2, at = (i, j) => (i < 0 || j < 0 || i >= N || j >= N ? 0 : dist[j * N + i]);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; if (body[k]) dist[k] = Math.min(dist[k], at(i - 1, j) + 1, at(i, j - 1) + 1, at(i - 1, j - 1) + D, at(i + 1, j - 1) + D); }
+  for (let j = N - 1; j >= 0; j--) for (let i = N - 1; i >= 0; i--) { const k = j * N + i; if (body[k]) dist[k] = Math.min(dist[k], at(i + 1, j) + 1, at(i, j + 1) + 1, at(i + 1, j + 1) + D, at(i - 1, j + 1) + D); }
+  const g = { body, dist, at };
+  gridCache.set(spec, g);
+  return g;
+}
+const idx = (x, y) => [Math.floor(x + 32), Math.floor(y + 32)];
+
+/** 몸까지 거리(바깥·도형 창 = 0) — 문양이 외곽을 따라 줄을 긋는 데 쓴다 */
+export function distAt(spec, x, y) { const g = rasterize(spec), [i, j] = idx(x, y); return g.at(i, j); }
+
+/**
+ * spec = { shape, rim: { kind: round|flat|double|none, w }, mat, inlay(hex), hitsu, layers: [{ mask, tech, zone }] }
+ * layers 기법은 _tsuba.js drawTsuba 와 같다. 투각(pierce)은 테두리에서 1px 떨어진 몸 안에서만, 받침 제외.
+ */
+export function drawShapeTsuba(p, t, spec, dur = 2.4) {
+  const M = MATERIALS[spec.mat].map(hex), IN = spec.inlay ? hex(spec.inlay) : M[6];
+  const g = rasterize(spec), rimW = spec.rim?.kind === "none" ? 0 : spec.rim?.w ?? 2.4;
+  const pierce = spec.layers.filter((L) => L.tech === "pierce");
+  const D = (x, y) => { const [i, j] = idx(x, y); return g.at(i, j); };
+  const isHole = (x, y) => {
+    if (D(x, y) === 0 || nakago(x, y) || (spec.hitsu && hitsu(x, y))) return true;
+    if (seppa(x, y) || D(x, y) <= rimW + 1.5) return false;
+    return pierce.some((L) => L.mask(x, y));
+  };
+  const sweep = -1.4 + 2.8 * ease.inOutSine(seg(t % dur, 0.3, 1.5));
+
+  p.shade(-32, -32, 32, 32, (x, y) => {
+    if (isHole(x, y)) return 0;
+    const d = D(x, y);
+    // 작은 구멍(칼날·보조·투각) 둘레 = 금속 두께 1px
+    const small = (dx, dy) => D(x + dx, y + dy) > 0 && isHole(x + dx, y + dy);
+    if (small(0, -1) || small(1, 0)) return M[5];
+    if (small(0, 1) || small(-1, 0)) return M[1];
+    // 바깥 쪽 법선 = 거리 내리막
+    let gx = D(x + 1, y) - D(x - 1, y), gy = D(x, y + 1) - D(x, y - 1);
+    const gl = Math.hypot(gx, gy) || 1; gx /= -gl; gy /= -gl;
+    const face = gx * LX + gy * LY;
+    let k;
+    if (rimW > 0 && d <= rimW) {
+      const u = 1 - (d - 0.5) / rimW; // 1 = 바깥 끝
+      if (spec.rim.kind === "flat") k = 3.6 + (u > 0.6 ? 1.3 * face : 0);
+      else if (spec.rim.kind === "double") k = u > 0.4 && u < 0.62 ? 1.4 : 3.6 + 1.8 * face * (u < 0.5 ? -1 : 1);
+      else k = 3.6 + 2 * face * (u < 0.5 ? -1 : 1) + (u > 0.92 ? -0.8 : 0);
+    } else {
+      k = 3;
+      if (rimW === 0 && d <= 1.5) k = 3.4 + 1.6 * face; // 테 없음: 가장자리 한 줄만 빛/그늘
+      if (rimW > 0 && d <= rimW + 1 && face > -0.2) k = 2.2; // 테 바로 안쪽 그림자
+      if (seppa(x, y)) k = !seppa(x - 1, y - 1) ? 5 : !seppa(x + 1, y + 1) ? 2 : 3.6;
+      for (const L of spec.layers) {
+        if (L.tech === "pierce") continue;
+        if (L.zone === "inner" && (Math.hypot(x, y) >= 14.5 || seppa(x, y))) continue;
+        if (L.zone === "outer" && Math.hypot(x, y) < 14) continue;
+        const m = L.mask;
+        if (L.tech === "relief") {
+          if (m(x, y)) k = !m(x - 1, y - 1) ? 5.6 : !m(x + 1, y + 1) ? 2.2 : 4.3;
+          else if (m(x - 1, y - 1)) k = 1.7;
+        } else if (L.tech === "incise") {
+          if (m(x, y)) k = !m(x - 1, y - 1) ? 0.6 : !m(x + 1, y + 1) ? 5 : 1.3;
+        } else if (L.tech === "nanako") {
+          if (m(x, y) && k === 3) {
+            const gy2 = Math.floor(y + 64), gx2 = Math.floor(x + 64) + (Math.floor(gy2 / 3) % 2 ? 1 : 0);
+            if (gy2 % 3 === 0 && gx2 % 3 === 0) k = 2.2;
+          }
+        } else if (L.tech === "inlay" && m(x, y)) return IN;
+      }
+    }
+    if (Math.abs((x - y) / 57 - sweep * 0.5) < 0.06) k += 1.4;
+    k = Math.max(0, Math.min(6, k));
+    const i = Math.floor(k);
+    return M[Math.min(6, i + (k - i > bayer(x, y) ? 1 : 0))];
+  });
+}

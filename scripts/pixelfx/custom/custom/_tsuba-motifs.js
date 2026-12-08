@@ -194,6 +194,10 @@ export const MOTIFS = {
   },
   /** 꽃잎 구멍(타원, 바깥 방향 길쭉) 투각 */
   petalHoles: ({ n = 8, at = 20, len = 3.4, w = 1.5, off = Math.PI / 8 }) => ({ zone: "outer", mask: (x, y) => spokes(n, off).some((c) => { const [u, v] = local(x, y, c, at); return (u / len) ** 2 + (v / w) ** 2 < 1; }) }),
+  /** 외곽(도형 창 포함)을 따라 안쪽 at px 에 줄 — 실루엣 모양 그대로 따라감 */
+  inset: ({ at = 3.5, w = 1 }, { dist }) => ({ zone: "any", mask: (x, y) => { if (seppa(x, y)) return false; const d = dist(x, y); return d >= at && d < at + w; } }),
+  /** 가로 마디 줄(대나무 마디): every px 마다 */
+  hbars: ({ every = 9, w = 0.6, off = 4.5 }) => ({ zone: "any", mask: noSeppa((x, y) => Math.abs(((Math.abs(y) + off) % every) - every / 2) < w) }),
   /** 나나코(점 바탕) */
   nanako: () => ({ zone: "any", mask: () => true }),
 };
