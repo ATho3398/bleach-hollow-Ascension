@@ -22,7 +22,7 @@ function run(stage: string, seed: number, blocks: boolean, tot: Tot) {
     if (cs.status === 'won') tot.won++;
     tot.sec += cs.tick * cs.params.tickSeconds;
   };
-  exp = createExpedition({ factionId: 'hollow', seed, hunger: 0, condition: 100, deck: [], build: s.build, evolution: s.evolution, stage: { id: stage, diff: 'normal', run: 1 }, branch: { auto: true } });
+  exp = createExpedition({ factionId: 'hollow', seed, hunger: 0, condition: 100, deck: [], build: s.build, evolution: s.evolution, stage: { id: stage, diff: 'normal' }, branch: { auto: true } });
   playExpedition(exp, { returnAfterLap: 1, absorb: 'absorb', playBattle });
 }
 const out: Record<string, unknown> = {};

@@ -118,7 +118,7 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   const mark = el('span', 'bha-result__mark');
   mark.append(icon(win ? 'i-return' : 'i-broken'));
   // 끝난 이유(한두 줄)는 왼쪽 판 결과 표시 아래 — 머리는 제목 + 무대 이름 한 줄
-  // 끝난 이유 글: 스테이지 모험은 없음 (C.702 — 사용자 2026-12-08 "얻은 것은 모두 지킨다. 이딴거 빼라고") — 제목(클리어·귀환·쓰러짐)과 회차로 충분
+  // 끝난 이유 글: 스테이지 모험은 없음 (C.702 — 사용자 2026-12-08 "얻은 것은 모두 지킨다. 이딴거 빼라고") — 제목(클리어·귀환·쓰러짐)과 바퀴로 충분
   const reasonP = el('p', 'bha-result__reason', exp.stage ? '' : endReasonText(exp.endReason!, faction, growth?.died === true));
   reasonP.hidden = !!exp.stage;
   head.append(mark, el('h1', 'bha-result__title', exp.stage && exp.endReason === 'map-clear' ? '클리어' : win ? '귀환' : faction.defeatStateName), el('span', 'bha-label', stageTitle(exp, faction)));
@@ -173,9 +173,9 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   scroller.addEventListener('scroll', syncMore, { passive: true });
   // 도달 바퀴·치른 전투는 칸 머리 한 줄 (222장 4 — 줄 하나를 얻고 잃은 것에)
   // 첫 모험(튜토리얼)은 1바퀴로 끝나는 각본이라 권장 바퀴를 적지 않는다 (C.511 점검C)
-  // 스테이지 모험 = 바퀴 대신 회차(마지막 보스 처치 뒤 n번째 — 끝방 보스 확률, v6.430). 옛 '0바퀴 (권장 2)' 삭제 (C.702)
+  // 스테이지 모험 = 이번 모험에서 돈 바퀴(미로 한 판 = 1바퀴 — 끝방 보스 확률, v6.463). 옛 '0바퀴 (권장 2)' 삭제 (C.702)
   const runLine = el('span', 'bha-result__runline bha-num', exp.stage
-    ? `${exp.stage.id} · ${exp.stage.run ?? 1}회차 · 전투 ${exp.battles.length}회 (승 ${wins})`
+    ? `${exp.stage.id} · ${exp.stage.run ?? 1}바퀴 · 전투 ${exp.battles.length}회 (승 ${wins})`
     : `${s.laps}바퀴${exp.tutorial ? '' : ` (권장 ${BALANCE.expedition.defaultLaps})`} · 전투 ${exp.battles.length}회 (승 ${wins})`);
   const sum = panel({ title: '모험 요약', aside: runLine }, scroller, more);
   sum.classList.add('bha-result__sum');

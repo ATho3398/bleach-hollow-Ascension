@@ -271,7 +271,7 @@ export interface ExpeditionState extends RiskState {
   /** 연속 클리어 수 (GDD 32-1 10번, C.75): 출발 때 세이브에서 가져온 "같은 ★ 연속 클리어" 수 → 적 +5%/연속, 먹이·노력치 +5%/연속, 골드 +2%/연속(상한). 스토리 화는 0. 스테이지 모험은 늘 0(연속 클리어 폐지, C.678) */
   streak: number;
   /** 일반 모험 스테이지·난이도 (GDD 6-1·6-8 v6.405, C.678): 있으면 적 세기 = 스테이지 R·A × 난이도 배율, 사냥터 = 챕터 사냥터, difficulty(★) 는 R 에 맞는 ★ 별칭(바퀴 공격 배율·장비 ★·특수 적 문턱용). 옛 원정·스토리·탑 등은 없음 */
-  stage?: { id: string; diff: StageDiff; run?: number; boss?: boolean };
+  stage?: StageRunState;
   seed: number;
   rng: Rng;
   maxLaps: number;
@@ -439,6 +439,30 @@ function rollWandererAt(exp: ExpeditionState, cell: number, meet: WandererMeetCt
 }
 
 /** 미로 한 판 (GDD 6-17 v6.311~ 사각 미로, C.609 — 옛 갈래 지도 C.593 자리) */
+/** 모험 규칙 (GDD 6-17 v6.463): stage = 스테이지 바퀴 수 고정·맵 고정·마지막 바퀴 끝방 보스 확정, 보스 처치 = 클리어·모험 끝 /
+ *  endless = 무한 모드(바퀴마다 확률 bossChanceByRun 으로 끝방 보스, 보스를 잡아도 바퀴 끝 창 — 쓰러지거나 귀환할 때까지, 클리어 없음. 엔진만 — 화면·진입은 다음 작업) */
+export type StageMode = 'stage' | 'endless';
+
+/** 스테이지 모험 진행 (GDD 6-17 v6.463): 한 모험 = 여러 바퀴(미로 한 판 = 출발 → 끝방). run = 지금 바퀴(1부터) · boss = 이번 바퀴 끝방에서 보스가 나왔나(끝방 전 없음) ·
+ *  choices = 바퀴 끝 창에서 고른 것(순서 — 런 로그) · mode 없음 = 'stage' · bossKills = 무한 모드에서 잡은 보스 수 */
+export interface StageRunState {
+  id: string;
+  diff: StageDiff;
+  run?: number;
+  boss?: boolean;
+  choices?: ('continue' | 'return')[];
+  mode?: StageMode;
+  bossKills?: number;
+}
+
+/** 지난 바퀴 미로 기록 (스테이지 모험 v6.463 — 런 로그): 시드·밟은 칸·고른 카드·특수 방 */
+export interface MazeLapRecord {
+  seed: number;
+  visited: string[];
+  cards: MazeDir[];
+  rooms?: string[];
+}
+
 export interface BranchRun {
   /** 미로 시드 (generateMaze — 사냥터 모양 groundMazeSpec 또는 고정 던전 시드) */
   seed: number;
@@ -466,6 +490,8 @@ export interface BranchRun {
   rooms?: string[];
   /** 밟은 보급 칸 수 (튜토리얼 미로 — C.611). 옛 중간 저장엔 없다 */
   supplies?: number;
+  /** 지난 바퀴들의 미로 (스테이지 모험 v6.463 — 바퀴마다 새 미로, 런 로그). 1바퀴째엔 없다 */
+  prevLaps?: MazeLapRecord[];
 }
 
 export interface WandererMeet {
@@ -554,7 +580,7 @@ export interface ExpeditionSetup {
   /** 같은 ★ 연속 클리어 수 (없으면 0). 스토리 화는 무시(0) */
   streak?: number;
   /** 일반 모험 스테이지 (C.678): 있으면 groundId·difficulty·streak 는 스테이지가 정한다. 스토리·튜토리얼·토벌전은 무시 */
-  stage?: { id: string; diff: StageDiff; run?: number; boss?: boolean };
+  stage?: { id: string; diff: StageDiff; mode?: StageMode };
   seed: number;
   runId?: number;
   /** 둥지에서 가져온 상태 */
@@ -624,7 +650,7 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
     groundId: setup.story ? getChapter(setup.story.chapterId).groundId : isGroundId(setup.groundId) ? setup.groundId : DEFAULT_GROUND_ID,
     difficulty: episode ? episode.difficulty : clampExpeditionDifficulty(setup.difficulty ?? recommendedDifficulty(setup.evolution?.tierIndex ?? 0)),
     streak: episode ? 0 : clampStreak(setup.streak ?? 0),
-    ...(stage ? { stage: { id: stage.id, diff: stage.diff, run: Math.max(1, Math.floor(stage.run ?? 1)) } } : {}),
+    ...(stage ? { stage: { id: stage.id, diff: stage.diff, run: 1, ...(stage.mode === 'endless' ? { mode: 'endless' as const } : {}) } } : {}), // 바퀴 = 이번 모험 안에서 1부터 (v6.463)
     ...(stage && BALANCE.provisional.adventure.modes[stage.diff].risk !== 1 ? { riskGainMult: BALANCE.provisional.adventure.modes[stage.diff].risk } : {}),
     seed: setup.seed,
     rng,
@@ -712,7 +738,7 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
     const dungeon = o.dungeon ? getMazeDungeon(o.dungeon) : null;
     if (o.dungeon && !dungeon) throw new Error(`없는 던전: ${o.dungeon}`);
     exp.branch = {
-      seed: dungeon ? dungeon.seed : (setup.seed ^ BRANCH_SEED_SALT) >>> 0, at: '', visited: [], auto: !!o.auto, autoPicks: 0,
+      seed: dungeon ? dungeon.seed : exp.stage ? stageLapSeedOf(exp, 1) : (setup.seed ^ BRANCH_SEED_SALT) >>> 0, at: '', visited: [], auto: !!o.auto, autoPicks: 0,
       picked: [], itemCharges: BALANCE.provisional.maze.itemCharges + petTraitSum(exp.pet).healItems /* 회복력 공통 특성 = 횟수 + (C.650) */, cards: [], dungeon: dungeon?.id ?? null, known: [...(o.known ?? [])],
     };
     const m = branchMapOf(exp)!;
@@ -730,13 +756,73 @@ const BRANCH_SEED_SALT = 0x3c6ef372;
 const BRANCH_AUTO_SALT = 0x6a09e667;
 const BRANCH_EVENT_SALT = 0x510e527f;
 const STAGE_BOSS_SALT = 0x9b05688c;
+const STAGE_LAP_SALT = 0x85ebca6b;
+
+/** 무한 모드 n바퀴째 미로 시드 (v6.463): 원정 시드에서 바퀴 번호로 파생 — 이어하기해도 같음 */
+export function stageLapSeed(seed: number, run: number): number {
+  return (seed ^ BRANCH_SEED_SALT ^ Math.imul(Math.max(0, Math.floor(run) - 1), STAGE_LAP_SALT)) >>> 0;
+}
+
+/** 이 모험의 규칙 (없으면 스테이지) */
+export function stageModeOf(exp: Pick<ExpeditionState, 'stage'>): StageMode | null {
+  return exp.stage ? exp.stage.mode ?? 'stage' : null;
+}
+
+/** 이 스테이지 모험의 바퀴 수 (스테이지 = 데이터 laps, 무한 = 없음 null) */
+export function stageLapsOf(exp: Pick<ExpeditionState, 'stage'>): number | null {
+  if (!exp.stage || stageModeOf(exp) === 'endless') return null;
+  return getStage(exp.stage.id)?.laps ?? 1;
+}
+
+/** n바퀴째 미로 시드: 스테이지 = 데이터 바퀴별 맵(맵 고정, v6.463) · 무한 = 원정 시드 파생 */
+export function stageLapSeedOf(exp: Pick<ExpeditionState, 'stage' | 'seed'>, run: number): number {
+  const st = exp.stage ? getStage(exp.stage.id) : undefined;
+  if (st && stageModeOf(exp) !== 'endless') return st.maps[Math.min(st.maps.length, Math.max(1, run)) - 1]!.seed;
+  return stageLapSeed(exp.seed, run);
+}
+
+/** 이번 바퀴 끝방이 보스방인가 (스테이지 모드 마지막 바퀴 — 보스 위치 고정, v6.463) */
+function stageBossLap(exp: Pick<ExpeditionState, 'stage'>): boolean {
+  const n = stageLapsOf(exp);
+  return n !== null && (exp.stage!.run ?? 1) >= n;
+}
+
+/** 스테이지 모험 바퀴 끝 창인가 (v6.463): 끝방에서 보스가 안 나와 [계속](다음 바퀴)/[귀환]을 고르는 중 */
+export function isStageLapEnd(exp: Pick<ExpeditionState, 'phase' | 'stage' | 'branch' | 'groundId'>): boolean {
+  if (exp.phase !== 'nest-choice' || !exp.stage || !exp.branch || exp.branch.dungeon) return false;
+  const m = branchMapOf(exp);
+  return !!m && exp.branch.at === m.goal;
+}
+
+/** 다음 바퀴 (스테이지 모험 v6.463): 같은 스테이지 새 미로(시드 = 원정 시드 + 바퀴 번호), 출발 칸부터. 체력·배고픔·빌드·얻은 것·소모품 횟수는 그대로 */
+function startNextStageLap(exp: ExpeditionState): void {
+  const b = exp.branch!;
+  const st = exp.stage!;
+  (st.choices ??= []).push('continue');
+  (b.prevLaps ??= []).push({ seed: b.seed, visited: [...b.visited], cards: [...b.cards], ...(b.rooms?.length ? { rooms: [...b.rooms] } : {}) });
+  st.run = (st.run ?? 1) + 1;
+  delete st.boss;
+  if (exp.freeBoss) exp.freeBoss.appear = null;
+  // 무한 모드: 지난 바퀴 보스 결과를 비운다(잡은 수는 bossKills)
+  if (exp.freeBoss) exp.freeBoss.result = null;
+  b.seed = stageLapSeedOf(exp, st.run);
+  const m = branchMapOf(exp)!;
+  b.at = m.start;
+  b.visited = [m.start];
+  b.cards = [];
+  b.rooms = [];
+  exp.pos = 0;
+  exp.phase = 'moving';
+}
+
 const branchCache = new Map<string, Maze>();
 
 /** 이 원정의 미로 (시드·모양으로 다시 만든다 — 같은 시드 = 같은 미로). 미로 모드가 아니면 null */
 export function branchMapOf(exp: Pick<ExpeditionState, 'branch' | 'groundId'> & Partial<Pick<ExpeditionState, 'stage'>>): Maze | null {
   const b = exp.branch;
   if (!b) return null;
-  const key = `${b.dungeon ?? exp.groundId}:${b.seed}${exp.stage && !b.dungeon ? ':stage' : ''}`;
+  const stageGoal: 'boss' | 'exit' | null = exp.stage && !b.dungeon ? (stageBossLap(exp) ? 'boss' : 'exit') : null;
+  const key = `${b.dungeon ?? exp.groundId}:${b.seed}${stageGoal ? `:stage-${stageGoal}` : ''}`;
   let m = branchCache.get(key);
   if (!m) {
     const d = b.dungeon ? getMazeDungeon(b.dungeon) : null;
@@ -745,8 +831,8 @@ export function branchMapOf(exp: Pick<ExpeditionState, 'branch' | 'groundId'> & 
       branchCache.set(key, d.layout);
       return d.layout;
     }
-    // 스테이지 모험 (v6.430): 목적지 = 끝방(출구) — 보스는 미리 정하지 않고 끝방에 닿을 때 회차 확률로 (enterMazeCell 'exit')
-    const spec = d ? d.spec : exp.stage ? { ...groundMazeSpec(exp.groundId), goalKind: 'exit' as const } : groundMazeSpec(exp.groundId);
+    // 스테이지 모험 (v6.463): 스테이지 모드 마지막 바퀴 = 보스방(지도에 보임, 위치 고정), 그 전 바퀴·무한 모드 = 끝방(출구 — 무한은 닿을 때 바퀴 확률로 보스)
+    const spec = d ? d.spec : stageGoal ? { ...groundMazeSpec(exp.groundId), goalKind: stageGoal } : groundMazeSpec(exp.groundId);
     // 작은 던전(칸이 모자라 강적·휴식을 못 넣는 크기)은 '어느 길이든 강적·휴식' 규칙을 뺀다
     const MZ0 = BALANCE.provisional.maze;
     // 작은 던전은 '어느 길이든 강적·휴식'·'갈래마다 강적'(v6.430)을 뺀다
@@ -805,8 +891,13 @@ export function branchAutoBlocksOn(exp: Pick<ExpeditionState, 'branch'>): boolea
 function advanceBranch(exp: ExpeditionState, meet?: WandererMeetCtx): StepEvent | null {
   const m = branchMapOf(exp)!;
   const b = exp.branch!;
-  // 스테이지 모험 끝방(v6.430): 보스를 잡았으면 클리어, 끝방에서 보스가 안 나왔으면 그냥 귀환(클리어 아님)
-  if (b.at === m.goal && exp.stage) return endExpedition(exp, 'returned', exp.freeBoss?.result?.won ? 'map-clear' : 'returned');
+  // 스테이지 모험 끝방(v6.463): 스테이지 모드 = 보스를 잡았으면 클리어 = 모험 끝 · 무한 모드 = 잡아도 바퀴 끝 창. 보스가 안 나왔으면 바퀴 끝 창(다음 바퀴/귀환)
+  if (b.at === m.goal && exp.stage) {
+    if (exp.freeBoss?.result?.won && stageModeOf(exp) === 'stage') return endExpedition(exp, 'returned', 'map-clear');
+    if (exp.freeBoss?.result?.won) exp.stage.bossKills = (exp.stage.bossKills ?? 0) + 1;
+    exp.phase = 'nest-choice';
+    return { kind: 'stage-lap-end', cell: exp.pos, run: exp.stage.run ?? 1 };
+  }
   if (b.at === m.goal) return exp.freeBoss?.result?.won || m.goalKind === 'exit' ? endExpedition(exp, 'returned', 'map-clear') : null;
   const ch = mazeChoices(m, b.at);
   if (ch.length === 1) return enterMazeCell(exp, ch[0]!, meet);
@@ -909,18 +1000,23 @@ function enterMazeCell(exp: ExpeditionState, id: string, meet?: WandererMeetCtx)
       exp.phase = 'nest-choice';
       return { kind: 'checkpoint', cell };
     case 'exit': {
-      // 스테이지 모험 끝방 (v6.430): 회차 확률로 보스 — 시드로 결정(이어하기해도 같음). 안 나오면 그냥 귀환
+      // 스테이지 모험 끝방 (v6.463): 스테이지 모드 = 마지막 바퀴 전 끝방(보스 없음 — 마지막 바퀴는 보스방 칸) · 무한 모드 = 이번 모험 바퀴 확률로 보스 —
+      // 시드(바퀴마다 다른 미로 시드)로 결정(이어하기해도 같음). 안 나오면 바퀴 끝 창
       if (exp.stage) {
         const roll = nextFloat(createRng((b.seed ^ STAGE_BOSS_SALT) >>> 0));
-        exp.stage.boss = roll < bossChanceOfRun(exp.stage.run ?? 1);
+        exp.stage.boss = stageModeOf(exp) === 'endless' && roll < bossChanceOfRun(exp.stage.run ?? 1);
         const bossId = exp.stage.boss ? groundBossId(exp.factionId, exp.groundId) : null;
-        if (!bossId) return endExpedition(exp, 'returned', 'returned');
+        if (!bossId) {
+          exp.phase = 'nest-choice';
+          return { kind: 'stage-lap-end', cell, run: exp.stage.run ?? 1 };
+        }
         if (exp.freeBoss) exp.freeBoss.appear = { bossId, lap: exp.lap, cell };
         return startBattleAt(exp, cell, 'elite', false, null, null, false, bossId);
       }
       return endExpedition(exp, 'returned', 'map-clear');
     }
     case 'boss': {
+      if (exp.stage) exp.stage.boss = true; // 스테이지 모드 마지막 바퀴 보스방 (v6.463)
       const bossId = groundBossId(exp.factionId, exp.groundId);
       if (!bossId) return startBattleAt(exp, cell, 'elite', false, null, null, false);
       if (exp.freeBoss) exp.freeBoss.appear = { bossId, lap: exp.lap, cell };
@@ -1223,6 +1319,8 @@ export type StepEvent =
   | { kind: 'battle'; cell: number; battle: PendingBattle }
   | { kind: 'rest'; cell: number }
   | { kind: 'checkpoint'; cell: number }
+  /** 스테이지 모험 바퀴 끝 (v6.463): 끝방에서 보스가 안 나옴 → [계속](다음 바퀴)/[귀환] 창. run = 끝난 바퀴 */
+  | { kind: 'stage-lap-end'; cell: number; run: number }
   | { kind: 'supply'; cell: number }
   | { kind: 'event'; cell: number; event: string }
   | { kind: 'lap-complete'; lap: number; rewardTile: string | null; petTile?: string | null; petFound?: string | null }
@@ -1890,6 +1988,7 @@ export function finishRest(exp: ExpeditionState): void {
 export function chooseReturn(exp: ExpeditionState): void {
   if (exp.phase !== 'nest-choice') throw new Error('귀환을 고를 수 없는 때');
   discardDraft(exp);
+  if (isStageLapEnd(exp)) (exp.stage!.choices ??= []).push('return');
   endExpedition(exp, 'returned', 'returned');
 }
 
@@ -1928,6 +2027,11 @@ export function failExpedition(exp: ExpeditionState, why: Exclude<AbandonReason,
 export function chooseContinue(exp: ExpeditionState): void {
   if (exp.phase !== 'nest-choice') throw new Error('계속을 고를 수 없는 때');
   discardDraft(exp);
+  // 스테이지 모험 바퀴 끝 창 [계속] = 다음 바퀴 새 미로 (v6.463)
+  if (isStageLapEnd(exp)) {
+    startNextStageLap(exp);
+    return;
+  }
   // 갈래 지도: 휴식 칸 창에서 [계속] = 지도를 이어 간다 (바퀴는 그대로)
   if (exp.branch) {
     exp.phase = 'moving';
@@ -2427,6 +2531,7 @@ export function mapRecordOf(exp: Pick<ExpeditionState, 'branch' | 'groundId' | '
     ...(b.auto ? { autoBlocks: b.autoBlocks !== false } : {}), // 자동 블록 켜짐 (C.731) — 자동 진행 옵션과 함께
     ...(b.supplies ? { supplies: b.supplies } : {}),
     ...(b.dungeon ? { dungeon: b.dungeon } : {}), ...(atCp ? { checkpoint: b.at } : {}),
+    ...(b.prevLaps?.length ? { prevLaps: b.prevLaps.map((l) => ({ seed: l.seed, visited: [...l.visited], cards: [...l.cards], ...(l.rooms ? { rooms: [...l.rooms] } : {}) })) } : {}),
   };
 }
 
@@ -2449,7 +2554,7 @@ export function buildRunRecord(exp: ExpeditionState): RunRecord {
     groundId: exp.groundId,
     difficulty: exp.difficulty,
     streak: exp.streak,
-    ...(exp.stage ? { stage: exp.stage.id, stageDiff: exp.stage.diff, chapter: Number(exp.stage.id.split('-')[0]), stageRun: exp.stage.run ?? 1, ...(exp.stage.boss !== undefined ? { stageBoss: exp.stage.boss } : {}) } : {}),
+    ...(exp.stage ? { stage: exp.stage.id, stageDiff: exp.stage.diff, chapter: Number(exp.stage.id.split('-')[0]), stageRun: exp.stage.run ?? 1, ...(exp.stage.boss !== undefined ? { stageBoss: exp.stage.boss } : {}), ...(exp.stage.choices?.length ? { stageLapChoices: [...exp.stage.choices] } : {}), ...(exp.stage.mode === 'endless' ? { stageMode: 'endless' as const, stageBossKills: exp.stage.bossKills ?? 0 } : {}) } : {}),
     synergies: (exp.variantLog?.synergies ?? []).map((x) => x.id),
     mutations: (exp.variantLog?.mutations ?? []).map((x) => ({ ...x })),
     events: (exp.variantLog?.events ?? []).map((x) => ({ ...x })),

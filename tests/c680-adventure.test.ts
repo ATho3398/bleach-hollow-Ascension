@@ -75,7 +75,7 @@ describe('세이브 형식 117 → 118', () => {
       s.difficulty = { unlocked: star, last: 1, streak: { star: 1, count: 4 } };
       s.shared.jade = 10;
       const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-      expect(m.meta.format).toBe(123); // C.731 형식 123 (옛 122)
+      expect(m.meta.format).toBe(124); // C.731 형식 123 (옛 122)
       expect(isStageOpen(m.adventure, through[star]![1])).toBe(true);
       expect(frontierStage(m.adventure).id).toBe(through[star]![1]);
       expect(m.shared.jade).toBe(10 + through[star]![2]);
@@ -99,12 +99,13 @@ describe('원정 스테이지', () => {
     expect(e.riskGainMult).toBe(1.3);
     expect(stageModeMult(mk('1-1'), 'drop')).toBe(1);
   });
-  it('C.702 모든 스테이지: 어느 길이든 강적 ≥ 1 · 목적지 = 끝방(보스 미리 안 정함)', () => {
+  it('C.702 → C.733 모든 스테이지: 어느 길이든 강적 ≥ 1 · 목적지 = 마지막 바퀴만 보스방, 그 전 바퀴 = 끝방 (v6.463 보스 위치 고정)', () => {
     for (const id of ['1-1', '2-3', '8-12']) {
       const m = branchMapOf(mk(id))!;
       expect(mazeKindRange(m, 'elite').min).toBeGreaterThanOrEqual(1);
-      expect(m.goalKind).toBe('exit');
-      expect(Object.values(m.cells).some((c) => c.kind === 'boss')).toBe(false);
+      const last = getStage(id)!.laps === 1;
+      expect(m.goalKind).toBe(last ? 'boss' : 'exit');
+      expect(Object.values(m.cells).some((c) => c.kind === 'boss')).toBe(last);
     }
   });
   it('목적지 클리어 정산 = 영옥 +1 · 런 로그 stage·diff·chapter·stageClear', () => {

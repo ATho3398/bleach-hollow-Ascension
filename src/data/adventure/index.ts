@@ -26,6 +26,30 @@ export interface StageDef {
   /** 맵 그림 위 좌표 % (0~100) — 데이터에 없으면 자동 지그재그 */
   x: number;
   y: number;
+  /** 바퀴 수 (GDD 6-17 v6.463, 1~5): 마지막 바퀴 끝방 = 보스 확정. chapters.json laps 또는 balance adventure.stageLaps(임시) */
+  laps: number;
+  /** 바퀴별 맵 (v6.463 — 맵 고정): [n-1] = n바퀴 미로. 지금은 시드 미로(seed = 스테이지 id·바퀴로 고정), 손 지도는 다음 작업에서 이 칸에 */
+  maps: StageLapMap[];
+}
+
+/** 스테이지 한 바퀴의 맵 (v6.463): 시드 미로 — 같은 스테이지·바퀴 = 늘 같은 미로 */
+export interface StageLapMap {
+  seed: number;
+}
+
+/** 스테이지 id·바퀴 → 고정 미로 시드 (FNV-1a) */
+export function stageMapSeed(id: string, lap: number): number {
+  let h = 0x811c9dc5;
+  for (const ch of `stage:${id}:${lap}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  return h >>> 0;
+}
+
+/** 챕터 안 순서로 고른 바퀴 수 (balance adventure.stageLaps, 1~5) */
+export function defaultStageLaps(chapter: number, index: number, count: number): number {
+  const t = BALANCE.provisional.adventure.stageLaps;
+  const [a, b] = t[Math.min(t.length, Math.max(1, chapter)) - 1] ?? [1, 1];
+  const f = count <= 1 ? 0 : (index - 1) / (count - 1);
+  return Math.min(5, Math.max(1, Math.round(a + (b - a) * f)));
 }
 
 export interface ChapterDef {
@@ -50,7 +74,7 @@ export function autoNodePos(i: number, n: number): { x: number; y: number } {
 }
 
 function parse(): { regions: RegionDef[]; chapters: ChapterDef[] } {
-  const r = raw as unknown as { regions: RegionDef[]; chapters: (Omit<ChapterDef, 'stages'> & { stages: { id: string; rec: string; x?: number; y?: number }[] })[] };
+  const r = raw as unknown as { regions: RegionDef[]; chapters: (Omit<ChapterDef, 'stages'> & { stages: { id: string; rec: string; x?: number; y?: number; laps?: number; maps?: { seed?: number }[] }[] })[] };
   const bal = BALANCE.provisional.adventure.stages;
   const errors: string[] = [];
   let k = 0;
@@ -66,7 +90,10 @@ function parse(): { regions: RegionDef[]; chapters: ChapterDef[] } {
       if (s.id !== `${c.no}-${si + 1}`) errors.push(`스테이지 id ${s.id}`);
       if (!(STAGE_RUNGS as readonly string[]).includes(s.rec)) errors.push(`스테이지 ${s.id} rec ${s.rec}`);
       const auto = autoNodePos(si, c.stages.length);
-      return { id: s.id, chapter: c.no, index: si + 1, R: b?.R ?? 50, A: b?.A ?? 1, kind: b?.kind ?? 'normal', rec: s.rec as StageRung, x: typeof s.x === 'number' ? s.x : auto.x, y: typeof s.y === 'number' ? s.y : auto.y };
+      const laps = typeof s.laps === 'number' ? s.laps : defaultStageLaps(c.no, si + 1, c.stages.length);
+      if (!Number.isInteger(laps) || laps < 1 || laps > 5) errors.push(`스테이지 ${s.id} laps ${laps}`);
+      const maps = Array.from({ length: laps }, (_, i) => ({ seed: typeof s.maps?.[i]?.seed === 'number' ? s.maps[i]!.seed! >>> 0 : stageMapSeed(s.id, i + 1) }));
+      return { id: s.id, chapter: c.no, index: si + 1, R: b?.R ?? 50, A: b?.A ?? 1, kind: b?.kind ?? 'normal', rec: s.rec as StageRung, x: typeof s.x === 'number' ? s.x : auto.x, y: typeof s.y === 'number' ? s.y : auto.y, laps, maps };
     });
     return { no: c.no, region: c.region, name: c.name, groundId: c.groundId, bg: c.bg, ...(c.elements ? { elements: [...c.elements] } : {}), stages };
   });
