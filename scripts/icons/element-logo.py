@@ -151,7 +151,7 @@ def ramp_of(base):
         out.append('#%02x%02x%02x' % c)
     return out
 
-def d_attr(ch, ramp):
+def d_attr(ch, ramp, inner="bold"):
     """D 속성색 원판 (사용자 2026-12-07 "유희왕처럼, 배경색이 달라져야지. 지금 구분하기가 힘들어"): 원판 전체를 속성 색으로 칠하고
     (왼쪽 위가 밝은 구슬처럼), 밝은 테 + 짙은 바깥선, 한자는 흰 붓글씨 + 짙은 외곽선."""
     P = [hx(c) for c in ramp]
@@ -160,7 +160,8 @@ def d_attr(ch, ramp):
         face = (dx * LX + dy * LY) / (d or 1)
         if d > 14.8: return P[0]  # 바깥선
         if d > 13.5: return P[6] if face > 0.35 else P[5] if face > -0.25 else P[3]  # 밝은 테
-        if d > 12.9: return P[1]  # 테 안쪽 그늘선
+        # 테 안쪽 선 (사용자 2026-12-07 "내부에테두리 아예 없애거나, 확실히 보이게 진하게 그려. 2개로 그리고"): none = 없음, bold = 끊김 없는 진한 2px
+        if inner == 'bold' and d > 12.1: return P[0]
         # 원판: 왼쪽 위 밝고 오른쪽 아래 어둡게 (구슬), 점묘로 섞음
         # 넓은 면은 한 색, 왼쪽 위 밝은 자리·오른쪽 아래 그늘만 따로 (점묘는 경계 1~2줄만)
         k = (dx * LX + dy * LY) / 12 - 0.35 * (d / 12) ** 2
@@ -175,12 +176,16 @@ def d_attr(ch, ramp):
     return img
 
 def all_seals(out):
+    for inner in ('none', 'bold'):
+        one_set(out, inner)
+
+def one_set(out, inner):
     import os
     os.makedirs(out, exist_ok=True)
     tiles = []
     for eid, ch, base in ELEMENTS:
-        im = d_attr(ch, ramp_of(base))
-        im.save(os.path.join(out, f'el-{eid}-32.png'))
+        im = d_attr(ch, ramp_of(base), inner)
+        im.save(os.path.join(out, f'el-{eid}-{inner}-32.png'))
         tiles.append(im)
     Z, cols = 6, 4
     W = N * Z + 20
@@ -189,7 +194,7 @@ def all_seals(out):
         cx, cy = 20 + (i % cols) * W, 10 + (i // cols) * (W + N + 12)
         sheet.alpha_composite(im.resize((N * Z, N * Z), Image.NEAREST), (cx, cy))
         sheet.alpha_composite(im, (cx + (N * Z - N) // 2, cy + N * Z + 6))
-    sheet.save(os.path.join(out, 'elements-8.png'))
+    sheet.save(os.path.join(out, f'elements-8-{inner}.png'))
 
 if __name__ == '__main__' and len(sys.argv) > 3 and sys.argv[3] == 'all':
     all_seals(OUT)
