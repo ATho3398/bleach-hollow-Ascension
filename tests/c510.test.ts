@@ -21,7 +21,7 @@ const SPECIAL = foodRows.kinds.find((k) => k.id === 'special')!.foods;
 describe('특식은 상점에서 안 판다 — 드롭으로만 (GDD 4-5)', () => {
   it('골드 상점 품목에 특식이 없다', () => {
     const sold = GOLD_ITEMS.filter((g) => g.kind === 'food').map((g) => g.id);
-    expect(sold).toEqual(['food-snack']); // C.591: 건빵만 (옛 food-snack·food-scrap·food-basic·food-hearty)
+    expect(sold).toEqual(['food-snack', 'food-scrap', 'food-instant']); // C.711: 보급 먹이 전부 · // C.591: 건빵만 (옛 food-snack·food-scrap·food-basic·food-hearty)
     for (const f of SPECIAL) expect(BALANCE.shop.goldPrices[`food-${f}`]).toBeUndefined();
   });
   it('특식 6종 모두 강적 드롭 표(기본·사냥터별)와 보물 표에 있다', () => {

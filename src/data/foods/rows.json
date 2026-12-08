@@ -4,6 +4,6 @@
   "kinds": [
     { "id": "special", "name": "특식", "foods": ["feast", "tonic", "flesh", "elixir", "purify", "relic"] },
     { "id": "normal", "name": "일반", "foods": ["tutorial", "basic", "sushi", "roast", "hearty", "fizz", "mushroom"] },
-    { "id": "cheap", "name": "보급", "foods": ["snack", "scrap"] }
+    { "id": "cheap", "name": "보급", "foods": ["snack", "scrap", "instant"] }
   ]
 }

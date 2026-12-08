@@ -3635,3 +3635,12 @@ BALANCE·세이브 형식 그대로(화면만).
 - 코드: `src/ui/bha/foodRows.ts` `foodArtKey`·`foodArtSrc`(그림 키 `food.<id>` — 파일 규칙으로 인식, 없으면 null) · `src/ui/bha/dock.ts` 먹이 칸 맨 위에 그림 · `room.css` `.bha-homedock__foodart`(1배·pixelated). 종족 분기 없음(두 종족 공통 파일).
 - 먹이 칸이 그림 높이(32px)만큼 높아져 식사 줄이 방 그림을 조금 더 가린다.
 - 테스트 `tests/c710.test.ts`. 캡처 `docs/captures/c710/01~03`(1배, `scripts/c710-proof.cjs`, 오류 0): 일반·보급·특식 줄.
+
+## C.711 — 보급 먹이 '간편식' 신설 · 보급 먹이 전부 상점 판매 · 전투식량 그림 = 간편식 (GDD 4·5-3 → v6.441, S-23, BALANCE 241)
+
+- 사용자 2026-12-08 "안좋은 먹이 2개정도 추가해봐. 하나는 간편식으로 해서, 건빵 이미지로 넣은걸 간편식에다가 넣어. 건빵도 이미지 따로 줄게." · 효과 "구현만 해놔. 나중에 효과 알려줄게" · "보급먹이는 전부 다 상점에서 팔게 해."
+- 간편식 = 먹이 id `instant`(FOOD_IDS 16종), 보급 유형(값은 유형 그대로 — 효과 미정), 이름 `src/data/foods/names.json`, 방 식사 줄 보급 칸(rows.json), 상점 설명(blurbs.json). 옛 세이브는 보유 0 으로 읽힌다(sanitizeFoodStock — 형식 그대로).
+- 상점: `src/data/shop/items.json` 에 food-scrap·food-instant, 값 `shop.goldPrices` 식은 죽 12(C.591 전 값)·간편식 20(임시 — 건빵과 같은 값).
+- 그림: `public/art/food-snack.png` → `food-instant.png`. 건빵·식은 죽은 그림 없음(사용자가 준다).
+- 두 번째 보급 먹이는 이름을 사용자가 고른 뒤 넣는다.
+- 테스트 기대값: c387·c510·c591·c60·c84·c710.

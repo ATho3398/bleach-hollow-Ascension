@@ -13,13 +13,13 @@ const H = getFaction('hollow');
 
 describe('상점 음식 탭 = 건빵 1종', () => {
   it('골드 품목 중 먹이는 food-snack 하나 · 값 20 그대로', () => {
-    expect(GOLD_ITEMS.filter((g) => g.kind === 'food').map((g) => g.id)).toEqual(['food-snack']);
+    expect(GOLD_ITEMS.filter((g) => g.kind === 'food').map((g) => g.id)).toEqual(['food-snack', 'food-scrap', 'food-instant']); // C.711 (GDD 5-3 v6.441): 보급 먹이 전부
     expect(BALANCE.shop.goldPrices['food-snack']).toBe(20);
-    for (const k of ['food-scrap', 'food-basic', 'food-hearty']) expect(BALANCE.shop.goldPrices[k], k).toBeUndefined();
+    for (const k of ['food-basic', 'food-hearty']) expect(BALANCE.shop.goldPrices[k], k).toBeUndefined();
     const s = newSaveData('hollow', 1);
     s.shared.tradeCoins = 500;
     const foodRows = goldRows(s, H).filter((r) => r.id.startsWith('food-'));
-    expect(foodRows.map((r) => [r.id, r.price, r.canBuy])).toEqual([['food-snack', 20, true]]);
+    expect(foodRows.map((r) => [r.id, r.price, r.canBuy])).toEqual([['food-snack', 20, true], ['food-scrap', 12, true], ['food-instant', 20, true]]);
     expect(buyShopItem(s, H, 'food-basic').ok).toBe(false);
     expect(buyShopItem(s, H, 'food-snack').ok).toBe(true);
   });

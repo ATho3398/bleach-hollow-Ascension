@@ -39,6 +39,7 @@
     "relic": "비싸게 팔린다",
     "snack": "{fullness}이(가) 조금 찬다 · 교감이 준다",
     "scrap": "{fullness}이(가) 조금 찬다 · 교감이 준다",
+    "instant": "{fullness}이(가) 조금 찬다 · 교감이 준다",
     "tutorial": "{fullness}이(가) 가득 찬다. 튜토리얼용"
   },
   "kind": {

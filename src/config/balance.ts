@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 240; // C.706 (GDD v6.434, 마스터AV 지시 — provisional): 방어 자세·반격(stance) 강적 8종 attackInAttacks 0.412 → 0.38(enemies.json) — 체인3 적 행동 지연 삭제(C.705) 뒤 그 적만 사람형 봇 승률 빈 슬롯 46% → 7% 로 떨어져 보정(→ 18%·skill 1개 15 → 19%·2개 27 → 41%)
+export const BALANCE_VERSION = 241; // C.711 (GDD 4·5-3 v6.441): 보급 먹이 간편식(instant, 보급 유형 값 그대로) 신설 · 상점 먹이 = 보급 3종(건빵 20 · 식은 죽 12 · 간편식 20 임시). 전투 수치 그대로.
+// 이전: BALANCE_VERSION = 240; // C.706 (GDD v6.434, 마스터AV 지시 — provisional): 방어 자세·반격(stance) 강적 8종 attackInAttacks 0.412 → 0.38(enemies.json) — 체인3 적 행동 지연 삭제(C.705) 뒤 그 적만 사람형 봇 승률 빈 슬롯 46% → 7% 로 떨어져 보정(→ 18%·skill 1개 15 → 19%·2개 27 → 41%)
 // 이전: BALANCE_VERSION = 239; // C.705 (GDD 7-2 v6.433, 사용자 2026-12-08 "없애" — 마스터AV 결정 (A), 모두 provisional): 체인3 적 행동 지연(stagger) 삭제(combat.basicBlockChainBonus { stagger 1.5 } → null · 종족 설정 단계 기술 3단계 bonus 삭제) + 보정: combat.chainMultipliers 3단계 3.6 → 4.0(종족 설정 families tiers 3단계 multiplier 도) · abilities.element.earth.thornsReturnTier3 2.08 → 1.8 · 사냥터 canyon elementWeight 2 → 1.5 · 흙 3단계 시간당 클리어 가드만 ±10% → ±11%
 // 이전: BALANCE_VERSION = 238; // C.702 (GDD 6-17 v6.430 모험 끝방 보스 회차·갈래마다 강적, 사용자 2026-12-08 — provisional): adventure.bossChanceByRun [0,0,.15,.3,.65,.8,.9,1](사용자 지정) 신설 · maze.eliteBranchMinLen 5 신설(3 → 미로 가드 2단계 패배 92% · 1단계 골드 1.88배 → 5) · maze.weights 강적 8 → 4·보물 4 → 2·전투 62 → 68 · maze.bossGoldScale 0.05 → 0.03 (조정 4회 — 1단계 분당 골드 1.88 → 1.78 → 1.76 → 통과) · 스테이지 kind 'elite'(◆ 2-4·3-5·4-4·8-6) → 'normal' · adventure.eliteStageExtra 삭제
 // 이전: BALANCE_VERSION = 237; // C.701 (GDD 8-8 v6.429 히든 절제형, 사용자 2026-12-08 "흡수한 적보다 놔준 적이 2배 이상일 때 진화하게 해."): hidden.restraintReleaseRatio 2 신설(놓아준 수 ≥ 흡수 수 × 2, 흡수 0 이면 놓아준 1↑ — 옛 '놓아준 수 > 흡수 수') · 히든 통로 passage.restraintRatio 0.6 → 1.2(provisional, 조건의 약 60%)
@@ -174,6 +175,7 @@ export const BALANCE = {
     /** 골드 품목 가격 (품목 id → 골드). 덱 칸은 deckSlotPrices */
     goldPrices: {
       'food-snack': 20, // C.591 (GDD 5-3 v6.293, 사용자 2026-12-01 "상점은 이제 그 건빵? 싸구려 그거만 남겨놔."): 상점 먹이 = 눅눅한 건빵만 — 식은 죽 12·주먹밥 35·군고구마 60 판매 삭제(팔기 값은 sell.prices 에 옛 산 값 절반). C.510: 특식(응축 tonic·대식 feast)은 상점에서 안 판다 (사용자 2026-11-20)
+      'food-scrap': 12, 'food-instant': 20, // C.711 (GDD 5-3 v6.441, 사용자 2026-12-08 "보급먹이는 전부 다 상점에서 팔게 해."): 식은 죽 12 = C.591 전 값 · 간편식 20 = 건빵과 같은 값(임시)
       calm: 80, wake: 60, 'training-ticket': 90, 'rare-tile': 60,
     } as Record<string, number>,
     /** 타일 덱 칸 +1 의 n번째 가격 (최대 +2: 덱 8 → 9 → 10, 영구·슬롯 공유) */
@@ -1603,6 +1605,7 @@ export const BALANCE = {
       foods: {
         snack: { type: 'cheap' },
         scrap: { type: 'cheap' },
+        instant: { type: 'cheap' }, // C.711 간편식 (GDD 4절 v6.441): 효과는 사용자가 나중에 정함 — 지금은 보급 유형 값 그대로
         basic: { type: 'normal' },
         hearty: { type: 'normal' },
         sushi: { type: 'normal' },
