@@ -28,6 +28,7 @@
       },
       {
         "id": "mode-trait",
+        "stickPrev": true,
         "targets": [
           "@.bha-absorb__actions [data-mode=\"trait\"]"
         ],
@@ -36,6 +37,7 @@
       },
       {
         "id": "mode-stat",
+        "stickPrev": true,
         "targets": [
           "@.bha-absorb__actions [data-mode=\"stat\"]"
         ],
@@ -44,6 +46,7 @@
       },
       {
         "id": "mode-none",
+        "stickPrev": true,
         "targets": [
           "@.bha-absorb__actions [data-mode=\"none\"]"
         ],

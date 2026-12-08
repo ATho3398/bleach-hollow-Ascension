@@ -38,6 +38,8 @@ export interface TutorialScene {
   avoid?: string[];
   /** 절대 가리지 않는 것 (C.508 점검C 10): avoid(되도록)와 달리 눌러야 할 버튼처럼 다룬다 — 대상 옆이 다 막히면 모서리로. 예: 첫 포식 카드가 갈래 버튼·적 카드를 덮지 않게 */
   keepClear?: string[];
+  /** 앞 카드와 같은 자리(가로 화면): 같은 줄 버튼을 하나씩 설명하는 카드들이 옆으로 밀리지 않게 — 꼬리만 대상을 가리킨다 (C.696, 사용자 2026-12-08 "4번째도 1~3번 설명하는 위치에 맞춰서 배치") */
+  stickPrev?: boolean;
 }
 
 export interface TutorialStage {

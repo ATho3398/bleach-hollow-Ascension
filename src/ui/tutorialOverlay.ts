@@ -548,7 +548,9 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
         card.style.width = `${w}px`;
         return { width: w, height: card.offsetHeight };
       });
-      const p = placeCardFit(keep, sizes, vp, protectedRects(), { soft: softRects(), prefer: keep ? prev?.side : null, prev: prev?.rect ?? null });
+      // stickPrev (C.696): 앞 카드 자리가 대상(구멍)과 겹치지 않으면 그 자리·폭 그대로 — 갈래 버튼을 차례로 설명할 때 카드가 옆으로 밀리지 않게
+      const stick = scene.stickPrev && prev && !(keep && rectsOverlap(prev.rect, keep)) && prev.rect.left + prev.rect.width <= vp.width ? prev : null;
+      const p = stick ? { width: stick.rect.width, left: stick.rect.left, top: stick.rect.top, side: stick.side ?? 'center' } : placeCardFit(keep, sizes, vp, protectedRects(), { soft: softRects(), prefer: keep ? prev?.side : null, prev: prev?.rect ?? null });
       card.style.width = `${p.width}px`;
       card.style.left = `${p.left}px`;
       card.style.top = `${p.top}px`;
