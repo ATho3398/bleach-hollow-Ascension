@@ -1671,9 +1671,10 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     // 초월자 전용 블록 (GDD 12-4 v6.048): 반격·해방 블록 = 해방 색, 붕옥 블록 = 폭주 색, 그 밖(귀도) = 콤보 색
     const kb = kitBlockOf(s.params, b.traitId);
     if (kb) return v2BlockEl({ kind: kb.voidSlot?.riskGain ? 'void' : kb.counter || kb.releaseOnly ? 'release' : 'combo', label, text, uid: b.uid, weak: false });
-    // 블록 색 = 그 블록의 실제 속성 (C.131, GDD 77장 ⑦·79장): 기본 블록은 내 속성이 아니라 노말. 안 그림은 기본 블록만(종족 설정 families[].blockArt)
+    // 블록 색 = 그 블록의 실제 속성 (C.131, GDD 77장 ⑦·79장): 기본 블록은 내 속성이 아니라 노말.
+    // 안 그림 = 계열 그림 하나 고정 (GDD 7-6 v6.428 사용자 2026-12-08 "블록 색만 바뀌는거지 안에 그림은 그대로", C.700 — 옛 C.658 기본 블록만): 노멀·속성 상관없이 같은 계열이면 같은 그림(종족 설정 families[].blockArt), 그림 없는 계열(사신 권)은 글자
     const elId = isBasic ? NORMAL_ELEMENT : (b.element ?? blockElementOf(s.params, b));
-    const art = isBasic ? bf.families.find((f) => f.id === b.family)?.blockArt : undefined;
+    const art = b.family ? bf.families.find((f) => f.id === b.family)?.blockArt : undefined;
     return v2BlockEl({ kind: v2AttackKind(elId), art, label, text, uid: b.uid, weak });
   };
 

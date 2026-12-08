@@ -94,7 +94,8 @@ export function traitBlockTile(faction: FactionConfig, id: string, size: 'sm' | 
   // 그림 없는 블록 = 글자 (GDD 7-6 v6.392, C.665): 블록 이름 약어(계열 약어·막기·회복·자기 이름)
   const text = fitAbbr(traitBlockName(faction, id));
   if (t.role === 'guard' || t.role === 'heal') return blockTileEl(t.role, null, size, text);
-  const art = isBasicBlockTrait(id) ? faction.families.find((f) => f.id === t.family)?.blockArt : undefined;
+  // 안 그림 = 계열 그림 하나 고정, 색만 속성 (GDD 7-6, 사용자 2026-12-08, C.700 — 옛 C.658 기본 블록만). 그림 없는 계열은 글자
+  const art = t.family ? faction.families.find((f) => f.id === t.family)?.blockArt : undefined;
   return blockTileEl(v2AttackKind(t.element), art, size, text);
 }
 
