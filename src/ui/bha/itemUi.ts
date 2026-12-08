@@ -181,6 +181,8 @@ export interface ItemDialogSpec {
   hero?: boolean;
   /** 창 모양 변형 클래스 (예 'bha-dexmodal') */
   cls?: string;
+  /** 머리 줄 × 앞에 넣을 요소 (전설 장비 ⓘ 도움말 버튼 — C.697 GDD 9-1) */
+  headExtra?: Node;
 }
 
 /** 상세 창을 연다 (리디자인 v2 창 틀, PROMPT 6절 S04): 머리 48 = 그림·제목(작은 분류 + 이름)·× / 본문 = 설명(고정 높이 안 스크롤 + '▼ 더 있음')·가진 수·수량·막힌 이유 /
@@ -216,7 +218,7 @@ export function itemDialog(s: ItemDialogSpec): () => void {
   titles.append(el('small', 'bha-itemmodal__heading', s.heading), el('h3', 'bha-itemmodal__name', s.name));
   const x = button({ label: '닫기', iconOnly: true, icon: 'i-close', variant: 'ghost', onClick: close });
   x.classList.add('bha-itemmodal__close');
-  head.append(headArt, titles, x);
+  head.append(headArt, titles, ...(s.headExtra ? [s.headExtra] : []), x);
   // ── 본문 ──
   const body = el('div', 'bha-win-body bha-itemmodal__body');
   const main = el('div', 'bha-itemmodal__right');

@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 235; // C.695 (GDD 6-8·6-9 v6.423 일반·어려움 모험, 사용자 2026-12-08 — provisional): adventure.diff(쉬움·노멀·어려움) 삭제 → hardStages 56줄(1-1 R97.5 → 8-12 R720, A × 1.2)·modes(일반 1/1/1/1 · 어려움 보상 1.5·드롭 1.5·배고픔 1.3·리스크 1.3)
+export const BALANCE_VERSION = 236; // C.697 (GDD 9-1 v6.425 전설 공통 효과 3줄, 사용자 2026-12-07 — provisional): gear.legendOpts 신설(3줄·세공 범위 0.6~1.4·색 구간 40/30/20/10%·줄 강화 +10·단계마다 ×1.05 곱·방어구 기준값 armorRef) · smith.reroll → convert·refine(재료 2·골드 300) · 줄 강화 = enhanceMats + 골드 240 × n · 장비 하나 강화 삭제
+// 이전: BALANCE_VERSION = 235; // C.695 (GDD 6-8·6-9 v6.423 일반·어려움 모험, 사용자 2026-12-08 — provisional): adventure.diff(쉬움·노멀·어려움) 삭제 → hardStages 56줄(1-1 R97.5 → 8-12 R720, A × 1.2)·modes(일반 1/1/1/1 · 어려움 보상 1.5·드롭 1.5·배고픔 1.3·리스크 1.3)
 // 이전: BALANCE_VERSION = 234; // C.685 코딩393 (GDD 5-1·5-3·5-5·5-8·8-1·8-6·9-2 v6.413 영옥 상점·초기화권, 사용자 2026-12-07 — provisional): provisional.jadeShop 신설(소모품 탭 영옥 값 — 노력치 −10 3·전체 15·특성 초기화권 10·요일 2·보스 4·토벌 6·수련권 3장 3) · evItems.resetAll·traitReset 신설 · wanderer.items w-trait-reset 1500 · tierTable 특성 초기화권 줄(티어 3·4 0.6·1.2, 입장권 줄에서 뺌) · smith.items ev-reset-all·trait-reset 레시피. 전투 수치 그대로
 // 이전: BALANCE_VERSION = 233; // C.684 (GDD 5-5 v6.412 우라하라 정해진 품목, 사용자 2026-12-07 "우라하라 남은 랜덤 품목은 추천대로 해"): tierTable 의 w-gear-rare·w-gear-epic·w-rare-tile·w-pet-egg 묶음 → 정해진 품목 목록(묶음 % 그대로, 품목 수로 나눔). 값은 묶음 키 그대로
 // 이전: BALANCE_VERSION = 232; // C.681 (GDD 5-5·9-2 v6.409 우라하라 개편, 사용자 2026-12-07 "니맘대로 정해" — provisional): wanderer.stockSize 4 → 7 · tierTable(티어별 품목 %) · tierWeightsByLevel(모험 ★ 1~5 → 티어 %) · items w-training-pair 삭제 → w-training-ticket 90·w-refine-5 300·w-refine-10 550·w-bp 500·w-bp-legend 1500 · blueprint(설계도 제작 재료 3·골드 500) 신설. 전투 수치 그대로
@@ -2013,6 +2014,19 @@ export const BALANCE = {
       //  전설 랜덤 옵션 1줄(legendRandom): 방어구 풀 = 체력·방어·정신력 R × stat · 회피 dodge · 받는 피해 −taken / 장신구 풀 = accLines 영웅 값. 전설 특화 옵션 = 미구현
       legendBase: { armor: { hp: 0.15, def: 0.1, spr: 0.1 } as Record<string, number>, armorDodge: 0.03, stat: 0.18, allStat: 0.06 },
       legendRandom: { stat: 0.06, dodge: 0.02, taken: 0.03 },
+      /** 전설 공통 효과 3줄 (GDD 9-1 v6.425, 사용자 2026-12-07 "고유 효과는 그대로 갖고있고, 나머지 공통 효과를 3개 해서 그거 각각 변환, 세공, 강화할 수 잇게" — 옛 기본 옵션 + 랜덤 1줄 대체, 수치 provisional):
+       *  줄 = 효과 종류(방어구 풀 체력·방어·정신력·회피·받는 피해 − / 장신구 풀 = 장신구 옵션 전부) + 기본 수치. 기본 수치 = 기준값 × (range[0] ~ range[1] 사이 세공 굴림 q).
+       *  기준값: 방어구 = armorRef(옛 기본 옵션 비율 그대로 — 체력 0.15·방어 0.1·정신력 0.1·회피 0.03·받는 피해 0.03, 정수 능력치는 × R) · 장신구 = accLines 영웅 값.
+       *  색(노멀·레어·영웅·전설) = q 가 cuts 아래 몇 번째 구간인지 — 하위 40% · 30% · 20% · 10%. 줄 강화 0~maxUp, 단계마다 × (1 + upStep) 곱(복리 — 세공 값이 클수록 이득).
+       *  근거: 기준값 = 옛 기본 옵션 크기라 세 줄 평균 ≈ 옛 기본 옵션 + 랜덤 1줄, 범위 ±40% 는 전설 구간(상위 10%)이 노멀 평균보다 약 1.6배 */
+      legendOpts: {
+        count: 3,
+        range: [0.6, 1.4] as readonly [number, number],
+        cuts: [0.4, 0.7, 0.9] as readonly number[],
+        maxUp: 10,
+        upStep: 0.05,
+        armorRef: { hp: 0.15, def: 0.1, spr: 0.1, dodge: 0.03, taken: 0.03 } as Record<string, number>,
+      },
       /** 장비 회피 합 상한 (+10%p — 초월자 기본 회피 10% 보다 크지 않게) */
       dodgeCap: 0.1,
       /** 강화 = 전설만 (GDD 9-1 "강화는 전설등급만") — 가방 상세 창, +1~+maxPlus(C.663 +10), 비용 = 골드 enhanceCost × 다음 단계 + 그 장비 재료 종류마다 smith.enhanceMats[다음 단계 − 1]개. 단계마다 모든 옵션 × (1 + plusStep × 단계) */
@@ -2037,7 +2051,7 @@ export const BALANCE = {
     /** 대장장이 (C.663, GDD 9-2 v6.390 — 사용자 2026-12-05 "대장장이는 그냥 장비 제작만 하는거로 하자" · "대장장이는 해방하면 열리게 해." · "각종 초기화권은 대장장이 제작에 소모품 제작 추가해서 거기서 제작도 가능하게"
      *  — 수치 전부 provisional, 기획 초안 gear-plan-1205 4장): 해금 = unlocks.smith(해방 클리어).
      *  craft = 전설 제작: 그 장비 재료(legends materials) 종류마다 matEach 개 + 골드 gold, ★ = 지금 단계 권장(상점과 같음), 기본 옵션 + 랜덤 1줄(특화 옵션 미구현).
-     *  reroll = 가진 전설의 랜덤 옵션 다시 굴리기: 그 장비 재료 종류마다 matEach 개 + 골드 (강화 단계 그대로).
+     *  convert·refine = 전설 공통 효과 줄 변환·세공(GDD 9-1 v6.425 — 옛 reroll '랜덤 옵션 다시 굴리기' 대체).
      *  enhanceMats = 전설 강화 +n 에 드는 그 장비 재료 종류마다 개수(+1~+10: 1·1·2·2·3·3·4·4·5·5 — 초안 추천안), 골드는 gear.enhanceCost.legendary × n.
      *  items = 소모품 제작(초기화권): 재료 + 골드 → 그 품목 1개. 값 근거 = 상점가(evItems.resets 50·400)의 대략 절반 골드 + 가공 재료 몇 개.
      *  matDrop = 이긴 강적·보스 전투에서 재료 22종 중 무작위 count[0]~count[1] 개 (원정 끝 정산, 지고 와도 받음) — 재료 던전만으로는 전설 하나에 37판 넘게 걸려서(초안 4-2) */
@@ -2051,7 +2065,10 @@ export const BALANCE = {
     },
     smith: {
       craft: { matEach: 5, gold: 1000 },
-      reroll: { matEach: 2, gold: 300 },
+      /** 전설 공통 효과 줄 (GDD 9-1 v6.425): 변환 = 다른 효과로(그 줄 강화 0, 재료 반환 없음) · 세공 = 기본 수치 다시 굴림 — 둘 다 옛 '랜덤 옵션 다시 굴리기' 값 그대로(재료 2·골드 300).
+       *  줄 강화 +n = 재료 enhanceMats[n − 1] 개씩 + 골드 gear.enhanceCost.legendary × n (옛 장비 하나 강화 표 그대로 — 줄마다 따로라 세 줄 다 올리면 3배) */
+      convert: { matEach: 2, gold: 300 },
+      refine: { matEach: 2, gold: 300 },
       enhanceMats: [1, 1, 2, 2, 3, 3, 4, 4, 5, 5] as readonly number[],
       items: {
         'ev-reset-1': { mats: { 'mat-dye': 1, 'mat-abrasive': 1 } as Record<string, number>, gold: 25 },

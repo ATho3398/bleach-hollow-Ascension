@@ -814,7 +814,7 @@ export function enhanceGearItem(save: SaveData, uid: string, nowMs: number = Dat
   const it = findGear(save.shared.gear, uid);
   if (!it) return { ok: false, reason: '없는 장비다' };
   const cost = enhanceCost(it);
-  if (cost === null) return { ok: false, reason: maxPlusOf(it.grade) === 0 ? '강화는 전설 장비만 할 수 있다' : `최대 강화 (+${BALANCE.provisional.gear.maxPlus})` };
+  if (cost === null) return { ok: false, reason: it.legend ? '전설은 공통 효과 줄마다 강화한다' : maxPlusOf(it.grade) === 0 ? '강화는 전설 장비만 할 수 있다' : `최대 강화 (+${BALANCE.provisional.gear.maxPlus})` };
   // 전설 강화 = 그 장비 재료 + 골드 (C.663, 사용자 "제작이랑 이 옵션들 강화에 그 장비 재료가 필요한거") — 이름 장비만 재료를 쓴다
   const mats = enhanceMaterials(it) ?? {};
   const blocked = costBlock(save, mats, cost);

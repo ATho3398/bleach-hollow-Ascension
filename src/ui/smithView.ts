@@ -10,7 +10,7 @@ import { marketOf, type FactionConfig } from '../engine/faction';
 import { legendBaseLines, type GearItem } from '../engine/gear';
 import type { SaveData } from '../game';
 import { gearKindName, gearLinesText, gearName } from '../inventory';
-import { exchangeLegendBlueprints, ownedLegendBlueprints, costBlock, craftBlueprint, craftCost, craftItem, craftLegend, craftStar, itemRecipe, matsText, ownedBlueprints, rerollCost, rerollLegend, SMITH_ITEM_IDS, SMITH_LEGENDS } from '../smith';
+import { exchangeLegendBlueprints, ownedLegendBlueprints, costBlock, craftBlueprint, craftCost, craftItem, craftLegend, craftStar, itemRecipe, matsText, ownedBlueprints, SMITH_ITEM_IDS, SMITH_LEGENDS } from '../smith';
 import { blueprintCost, blueprintGearKind, blueprintName, legendBlueprintId } from '../engine/blueprint';
 import { gearArt } from './equipView';
 import type { Device } from './bha/device';
@@ -39,15 +39,11 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
     const def = SMITH_LEGENDS.find((l) => l.id === id)!;
     const star = craftStar(save);
     const c = craftCost(def);
-    const owned = save.shared.gear.items.filter((it) => it.legend === def.id);
-    const rr = rerollCost(def);
     const lines = [
       `전설 ${gearKindName(def.kind, faction)} · ★${star}(지금 단계 권장)`,
-      `기본 옵션: ${gearLinesText(legendBaseLines(def, star), faction)}`,
-      '전설 옵션: 준비 중',
-      '랜덤 옵션: 만들 때 1줄 무작위',
+      '고유 효과: 준비 중',
+      '공통 효과 3줄: 만들 때 무작위 — 가방 상세 창에서 줄마다 변환·세공·강화 (GDD 9-1 v6.425)',
       `재료: ${haveText(save, c.mats)} · 설계도 ${save.shared.items[legendBlueprintId(def.id)] ?? 0}/1 · 골드 ${c.gold}`,
-      ...(owned.length > 0 ? [`가진 ${def.name} ${owned.length}개 — 랜덤 옵션 다시 굴리기: ${matsText(rr.mats)} · 골드 ${rr.gold}`] : []),
     ];
     let close: () => void = () => {};
     const block = locked() ?? ((save.shared.items[legendBlueprintId(def.id)] ?? 0) <= 0 ? '전설 설계도가 없다' : costBlock(save, c.mats, c.gold)); // 전설 제작 = 설계도 1장 필요 (C.681)
@@ -58,24 +54,10 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
         close();
         if (!r.ok) return void showToast({ eyebrow: title, title: '만들 수 없다', meta: r.reason }, 0, 2600);
         hd.persist();
-        showToast({ eyebrow: title, title: `${gearName(r.item, faction)} 완성`, meta: `옵션: ${gearLinesText(r.item.extra ?? {}, faction)}` }, 0, 3200);
+        showToast({ eyebrow: title, title: `${gearName(r.item, faction)} 완성`, meta: `공통 효과: ${gearLinesText(r.item.stats, faction)}` }, 0, 3200);
         render();
       },
     }];
-    for (const it of owned.slice(0, 2)) {
-      const rb = locked() ?? costBlock(save, rr.mats, rr.gold);
-      actions.push({
-        key: `reroll-${it.uid}`, label: () => `다시 굴리기 (${gearName(it, faction)} · 지금 ${gearLinesText(it.extra ?? {}, faction) || '없음'})`, variant: 'ghost', disabled: rb !== null, note: rb ?? undefined,
-        onClick: () => {
-          const r = rerollLegend(save, it.uid);
-          close();
-          if (!r.ok) return void showToast({ eyebrow: title, title: '굴릴 수 없다', meta: r.reason }, 0, 2600);
-          hd.persist();
-          showToast({ eyebrow: title, title: `${gearName(r.item, faction)} 랜덤 옵션`, meta: gearLinesText(r.item.extra ?? {}, faction) }, 0, 3200);
-          render();
-        },
-      });
-    }
     close = itemDialog({ heading: TAB_NAMES.gear, name: def.name, desc: lines.join('\n'), art: gearArt(def.kind, 'legendary'), have: `골드 ${save.shared.tradeCoins}`, lock: locked(), actions });
   };
 

@@ -103,9 +103,9 @@ describe('세이브 형식 112 → 113 (옛 세이브)', () => {
     expect(acc).toMatchObject({ kind: 'accessory', grade: 'normal', plus: 0 });
     expect(Object.keys(acc!.stats)).toHaveLength(acc!.opt === 'allStat' ? 5 : 1);
     expect(gaiters).toMatchObject({ kind: 'armor', grade: 'legendary', plus: 4, legend: 'lg-onmitsu-gaiters' });
-    expect(gaiters!.stats.dodge).toBe(GX.legendBase.armorDodge);
-    expect(badge).toMatchObject({ kind: 'accessory', grade: 'legendary', plus: 5, legend: 'lg-substitute-badge', stats: { atk: expect.any(Number) } });
-    expect(Object.keys(badge!.extra)).toHaveLength(1);
+    expect(gaiters!.opts).toHaveLength(3); // C.681: 전설 = 공통 효과 3줄 (legendRoll)
+    expect(badge).toMatchObject({ kind: 'accessory', grade: 'legendary', plus: 5, legend: 'lg-substitute-badge' });
+    expect(badge!.opts).toHaveLength(3); // C.681
     expect(getGearLegend('lg-hirenkyaku-boots')).toBeUndefined();
     const eq = s.shared.gear.equipped as Record<string, unknown>;
     expect('shoes' in eq).toBe(false);
@@ -125,12 +125,11 @@ describe('세이브 형식 112 → 113 (옛 세이브)', () => {
 });
 
 describe('화면', () => {
-  it('장비 탭 3 + 3: 왼쪽 방어구·소모품·펫 / 오른쪽 장신구 1·2·3 · 전설 상세 "전설 옵션: 준비 중" · 강화 버튼은 전설만', () => {
+  it('장비 탭 3 + 3: 왼쪽 방어구·소모품·펫 / 오른쪽 장신구 1·2·3 · 전설 = 따로 된 전설 상세 창(GDD 9-1 v6.425 — legendGearView)', () => {
     const eq = read('src/ui/equipView.ts');
     expect(eq).toContain("colL.append(...(['armor'] as GearSlot[]).map(slotBtn), battleBtn, petBtn");
     expect(eq).toContain("colR.append(...(['acc1', 'acc2', 'acc3'] as GearSlot[]).map(slotBtn));");
-    expect(eq).toContain("'전설 옵션: 준비 중'");
-    expect(eq).toContain('if (canPlus) actions.push({');
+    expect(eq).toContain('if (it.legend && it.opts) return openLegendGear(');
   });
   it('종족 분기 없음 (장비 엔진·데이터)', () => {
     for (const f of ['src/engine/gear.ts', 'src/data/gear/index.ts', 'src/ui/equipView.ts']) expect(read(f)).not.toMatch(/=== 'hollow'|=== 'shinigami'/);

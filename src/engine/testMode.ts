@@ -23,7 +23,7 @@ import { grantPet } from './pet';
 import { ARMOR_TYPES, GEAR_ITEM_KINDS, GEAR_LEGENDS, isGearItemKind, getGearLegend, isGearGrade, isGearKind, type GearGrade, type GearKind } from '../data/gear';
 import { CONSUMABLE_IDS } from '../inventory';
 import { buyWandererItem, storeConsumable, wearCosmetic } from '../shop';
-import { ACC_OPTIONS, grantGear, maxPlusOf, rollGear } from './gear';
+import { ACC_OPTIONS, grantGear, legendOptMaxUp, maxPlusOf, rollGear, syncLegendStats } from './gear';
 import { rollWandererStock, type WandererVisit } from './wanderer';
 import { CARE_ACTIONS, type CareAction } from './nest';
 import { eventTilesFor, isMutationId, MUTATIONS, TERRAIN_TILES } from '../data/tiles';
@@ -811,7 +811,11 @@ function makeTestGear(save: SaveData, g: { kind: GearKind; opt: string | null; l
   const roll = rollGear({ kind: g.kind, grade, star: c.star ?? recommendedDifficulty(save.evolution.tierIndex), ...(g.legend ? { legend: g.legend } : {}), ...(g.opt ? { opt: g.opt } : {}), epicAccessory: true }, rand);
   const it = grantGear(save.shared.gear, roll, nowMs);
   if (!it) return false;
-  it.plus = Math.max(0, Math.min(maxPlusOf(it.grade), Math.floor(c.plus ?? 0))); // 강화는 전설만
+  it.plus = Math.max(0, Math.min(maxPlusOf(it.grade), Math.floor(c.plus ?? 0))); // 장비 하나 강화는 없음 (C.681)
+  if (it.opts) { // 전설 = 공통 효과 줄마다 강화 (GDD 9-1 v6.408) — 테스트 입력 '강화' = 세 줄 모두 그 단계
+    for (const o of it.opts) o.up = Math.max(0, Math.min(legendOptMaxUp(), Math.floor(c.plus ?? 0)));
+    syncLegendStats(it);
+  }
   return true;
 }
 

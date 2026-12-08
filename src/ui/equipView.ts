@@ -23,6 +23,7 @@ import {
 import { affinityOf } from '../engine/pet';
 import { petArtSrc, petIconId, type PetArtFaction } from './bha/pet';
 import { openPetDetail } from './petView';
+import { openLegendGear } from './legendGearView';
 import { gateHint, gateOpen } from '../unlockGate';
 import { edgeCue, enableDragScroll } from './bha/dragScroll';
 import { battleItemBrief } from '../shop';
@@ -108,39 +109,12 @@ export function compareLines(it: GearItem, cur: GearItem | undefined, faction: P
   return out;
 }
 
-/** 장비 상세 창 (기존 보관함·상태 화면 상세 창을 옮겨 옴, GDD 91장 5·6번 + 108장 4번 비교 ▲▼): [착용](장신구는 칸 둘)/[해제] · [강화 골드 n] · [판매] */
-export function openGear(faction: FactionConfig, save: SaveData, uid: string, changed: () => void): void {
+/** 장비 상세 창 [착용](장신구는 칸마다)/[해제] 버튼 — 보통 장비 창·전설 창이 같이 쓴다 */
+export function wearActions(faction: FactionConfig, save: SaveData, uid: string, close: () => void, changed: () => void): Parameters<typeof itemDialog>[0]['actions'] {
   const g = save.shared.gear;
-  const it = findGear(g, uid);
-  if (!it) return;
+  const it = findGear(g, uid)!;
   const slot = equippedSlotOf(g, uid);
   const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null;
-  const cost = enhanceCost(it);
-  const GX = BALANCE.provisional.gear;
-  const canPlus = maxPlusOf(it.grade) > 0; // 강화 = 전설만 (GDD 9-1 v6.384)
-  const plusMats = enhanceMaterials(it); // 전설 강화 재료 (C.663 — 그 장비 재료 + 골드)
-  const plusBlock = cost === null ? '더 강화할 수 없다' : costBlock(save, plusMats ?? {}, cost);
-  const lines = [
-    `${gearGradeName(it)} · ★${it.star}${canPlus ? ` · 강화 +${it.plus}/${GX.maxPlus}` : ''}${slot ? ` · ${gearSlotName(slot, faction)}에 착용 중` : ''}`,
-    ...((gearStatsOf(it).aspd ?? 0) > 0 && statConvertNote(save) ? [statConvertNote(save)!] : []), // 능력치 환산 (C.655)
-    ...(it.legend
-      ? [
-          // 전설 = 기본 옵션 + 전설 특화 옵션(미구현 — 사용자 2026-12-05 "전설템 옵션은 내가 짤테니까 일단 미구현") + 랜덤 옵션 1줄
-          `기본 옵션: ${gearLinesText(gearLinesOf(it.stats, it.plus), faction)}`,
-          '전설 옵션: 준비 중',
-          ...(it.extra ? [`랜덤 옵션: ${gearLinesText(gearLinesOf(it.extra, it.plus), faction)}`] : []),
-        ]
-      : [`능력치: ${gearStatText(it, faction)}`]),
-    ...(!canPlus ? [] : cost === null ? ['최대 강화'] : [`강화 +${it.plus + 1}: ${gearStatText(it, faction, it.plus + 1)} (실패 없음, 모든 옵션 +${Math.round(GX.plusStep * 100)}%p)`, ...(plusMats ? [`강화 재료: ${Object.entries(plusMats).map(([m, n]) => `${getMaterial(m)?.name ?? m} ${save.shared.items[m] ?? 0}/${n}`).join(' · ')} · 골드 ${cost}`] : [])]),
-  ];
-  if (!slot) {
-    for (const s of slotsForKind(it.kind)) {
-      const cur = g.equipped[s] ? findGear(g, g.equipped[s]!) : undefined;
-      const cmp = compareLines(it, cur, faction);
-      lines.push(`비교 (${gearSlotName(s, faction)}${cur ? ` · ${gearName(cur, faction)}` : ' · 비어 있음'}): ${cmp.length ? cmp.join(' · ') : '같음'}`);
-    }
-  }
-  let close: () => void = () => {};
   const actions: Parameters<typeof itemDialog>[0]['actions'] = [];
   if (slot) {
     actions.push({ key: 'unequip', label: () => '해제', variant: 'ghost', disabled: locked !== null, onClick: () => { close(); if (unequipGearItem(save, uid)) changed(); } });
@@ -158,6 +132,37 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
       });
     }
   }
+  return actions;
+}
+
+/** 장비 상세 창 (기존 보관함·상태 화면 상세 창을 옮겨 옴, GDD 91장 5·6번 + 108장 4번 비교 ▲▼): [착용](장신구는 칸 둘)/[해제] · [강화 골드 n] · [판매] */
+export function openGear(faction: FactionConfig, save: SaveData, uid: string, changed: () => void): void {
+  const g = save.shared.gear;
+  const it = findGear(g, uid);
+  if (!it) return;
+  if (it.legend && it.opts) return openLegendGear(faction, save, uid, changed, 0); // 전설 = 고유 효과 + 공통 효과 3줄 창 (GDD 9-1 v6.425 ③안)
+  const slot = equippedSlotOf(g, uid);
+  const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null;
+  const cost = enhanceCost(it);
+  const GX = BALANCE.provisional.gear;
+  const canPlus = maxPlusOf(it.grade) > 0; // 강화 = 전설만 (GDD 9-1 v6.384)
+  const plusMats = enhanceMaterials(it); // 전설 강화 재료 (C.663 — 그 장비 재료 + 골드)
+  const plusBlock = cost === null ? '더 강화할 수 없다' : costBlock(save, plusMats ?? {}, cost);
+  const lines = [
+    `${gearGradeName(it)} · ★${it.star}${canPlus ? ` · 강화 +${it.plus}/${GX.maxPlus}` : ''}${slot ? ` · ${gearSlotName(slot, faction)}에 착용 중` : ''}`,
+    ...((gearStatsOf(it).aspd ?? 0) > 0 && statConvertNote(save) ? [statConvertNote(save)!] : []), // 능력치 환산 (C.655)
+    `능력치: ${gearStatText(it, faction)}`,
+    ...(!canPlus ? [] : cost === null ? ['최대 강화'] : [`강화 +${it.plus + 1}: ${gearStatText(it, faction, it.plus + 1)} (실패 없음, 모든 옵션 +${Math.round(GX.plusStep * 100)}%p)`, ...(plusMats ? [`강화 재료: ${Object.entries(plusMats).map(([m, n]) => `${getMaterial(m)?.name ?? m} ${save.shared.items[m] ?? 0}/${n}`).join(' · ')} · 골드 ${cost}`] : [])]),
+  ];
+  if (!slot) {
+    for (const s of slotsForKind(it.kind)) {
+      const cur = g.equipped[s] ? findGear(g, g.equipped[s]!) : undefined;
+      const cmp = compareLines(it, cur, faction);
+      lines.push(`비교 (${gearSlotName(s, faction)}${cur ? ` · ${gearName(cur, faction)}` : ' · 비어 있음'}): ${cmp.length ? cmp.join(' · ') : '같음'}`);
+    }
+  }
+  let close: () => void = () => {};
+  const actions = wearActions(faction, save, uid, () => close(), changed);
   if (canPlus) actions.push({
     key: 'enhance', label: () => (cost === null ? '최대 강화' : `강화 +${it.plus + 1} · 골드 ${cost}`), variant: 'primary', disabled: plusBlock !== null,
     note: plusBlock ?? undefined,
@@ -171,17 +176,7 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
       }
     },
   });
-  if (!slot) {
-    actions.push({
-      key: 'sell', label: () => `판매 · 골드 +${sellGold(it)}`, variant: 'danger', disabled: locked !== null,
-      onClick: () => {
-        confirmDialog({
-          title: `${gearName(it, faction)}을(를) 판다`, body: `골드 +${sellGold(it)}. 되돌릴 수 없다.`, danger: true, yes: '판매',
-          onYes: () => { close(); if (sellGearEntry(save, uid) !== null) changed(); },
-        });
-      },
-    });
-  }
+  // [판매] 없음 — 판매는 상점 [판매] 탭에서만 (C.697 GDD 9-3, 사용자 2026-12-08 "판매창 왜넣어놓지? 상점에 판매창이 버젓이 있는데")
   close = itemDialog({
     heading: equipTitle(faction), name: gearName(it, faction), desc: lines.join('\n'), art: gearArt(it.kind, it.grade),
     have: `골드 ${save.shared.tradeCoins} · 장비 ${g.items.length}/${GX.cap}`, lock: locked, actions,

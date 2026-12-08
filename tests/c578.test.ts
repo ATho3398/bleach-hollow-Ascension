@@ -29,17 +29,14 @@ describe('전설 = 이름 있는 장비만 (GDD 9-1 v6.268 → v6.384 전설 15�
     for (const l of GEAR_LEGENDS) expect(l.factions).toEqual([]);
   });
 
-  it('전설 굴림 = 기본 옵션(방어구 체력·방어·정신력, 회피형 + 회피 / 장신구 능력치 1줄) + 랜덤 옵션 1줄, 특화 옵션 없음', () => {
-    const ouken = rollGear({ kind: 'armor', grade: 'legendary', star: 3, legend: 'lg-ouken' }, seq([0.1]));
-    expect(Object.keys(ouken.stats).sort()).toEqual(['def', 'hp', 'spr']);
-    expect(Object.keys(ouken.extra!)).toHaveLength(1);
-    const claws = rollGear({ kind: 'armor', grade: 'legendary', star: 3, legend: 'lg-sonido-claws' }, seq([0.1]));
-    expect(claws.stats.dodge).toBe(GX.legendBase.armorDodge);
+  it('전설 굴림 = 고유 효과(준비 중) + 공통 효과 3줄(C.681 GDD 9-1 v6.408 — 옛 기본 옵션 + 랜덤 1줄 대체), 특화 옵션 없음', () => {
+    const ouken = rollGear({ kind: 'armor', grade: 'legendary', star: 3, legend: 'lg-ouken' }, seq([0.1, 0.5, 0.9]));
+    expect(ouken.opts).toHaveLength(3);
+    expect(ouken.extra).toBeUndefined();
     for (const l of legendsOfKind('accessory')) {
-      const r = rollGear({ kind: 'accessory', grade: 'legendary', star: 2, legend: l.id }, seq([0.5]));
+      const r = rollGear({ kind: 'accessory', grade: 'legendary', star: 2, legend: l.id }, seq([0.5, 0.1, 0.7]));
       expect(r.legend).toBe(l.id);
-      expect(Object.keys(r.stats)).toEqual(l.base === 'allStat' ? ['hp', 'atk', 'int', 'def', 'spr'] : [l.base]);
-      expect(Object.keys(r.extra!).length).toBeGreaterThanOrEqual(1);
+      expect(r.opts).toHaveLength(3);
     }
     // 드롭·상점처럼 이름 없이 전설을 굴리면 영웅 (전설 = 제작으로만)
     for (let i = 0; i < 20; i++) { const r = rollGear({ grade: 'legendary', star: 1 }, seq([i / 20, 0.5, 0.2])); expect(r.grade).toBe(r.kind === 'armor' ? 'epic' : 'normal'); expect(r.legend).toBeUndefined(); } // 장신구는 드롭 굴림에서 늘 일반 (C.657)
@@ -57,8 +54,8 @@ describe('전설 = 이름 있는 장비만 (GDD 9-1 v6.268 → v6.384 전설 15�
     expect(g.items[0]!.legend).toBe('lg-captain-haori');
     const c = gearCarry(g)!;
     expect([c.elite, c.critDamage, c.shield]).toEqual([0, 0, 0]);
-    expect(c.stats.hp).toBeGreaterThan(50);
-    expect(c.taken).toBeCloseTo(0.033);
+    expect(g.items[0]!.opts).toHaveLength(3); // C.697: 공통 효과 3줄이 없으면 불러올 때 채움 — 줄 = 그 합 (옛 랜덤 1줄·강화는 버림)
+    expect(c.stats.hp ?? 0).toBe(g.items[0]!.stats.hp ?? 0);
     expect(sanitizeGear({ items: [{ uid: 'g1', kind: 'accessory', grade: 'legendary', star: 1, stats: { atk: 3 }, plus: 0, gotAt: 0, legend: 'lg-ouken' }] }).items[0]!.legend).toBeUndefined();
   });
 
@@ -72,7 +69,8 @@ describe('전설 = 이름 있는 장비만 (GDD 9-1 v6.268 → v6.384 전설 15�
     expect(ids.length).toBe(GEAR_LEGENDS.length);
     const s = newSaveData('hollow', 0);
     expect(createTestItem(s, { kind: 'gear', id: 'legend:lg-medallion', count: 1, grade: 'normal', plus: 4 }, 1, () => 0.5)).toBe(1);
-    expect(s.shared.gear.items.at(-1)).toMatchObject({ kind: 'accessory', grade: 'legendary', legend: 'lg-medallion', plus: 4 });
+    expect(s.shared.gear.items.at(-1)).toMatchObject({ kind: 'accessory', grade: 'legendary', legend: 'lg-medallion', plus: 0 });
+    expect(s.shared.gear.items.at(-1)!.opts!.every((o) => o.up === 4)).toBe(true); // C.697: 강화 = 공통 효과 줄마다
     expect(parseTestGearId('legend:nope')).toBeNull();
   });
 });
@@ -101,13 +99,13 @@ describe('세이브 형식 102 → 103: 옛 전설 변환', () => {
     expect(items[2]).toMatchObject({ uid: 'g3', kind: 'shoes', grade: 'legendary' });
     s.shared.gear = sanitizeGear(raw.shared.gear);
     const [a, ac] = s.shared.gear.items as GearItem[];
-    expect(a).toMatchObject({ uid: 'g2', kind: 'armor', grade: 'legendary', plus: 5 });
+    expect(a).toMatchObject({ uid: 'g2', kind: 'armor', grade: 'legendary' }); // 옛 강화 단계는 버림 (C.697 — 마이그레이션 없음)
     expect(getGearLegend(a!.legend!)!.kind).toBe('armor');
-    expect(ac).toMatchObject({ uid: 'g4', kind: 'accessory', grade: 'legendary', plus: 2 });
+    expect(ac).toMatchObject({ uid: 'g4', kind: 'accessory', grade: 'legendary' });
     expect(getGearLegend(ac!.legend!)!.kind).toBe('accessory');
     expect(s.shared.gear.items.map((i) => i.uid)).toEqual(['g2', 'g4']);
     expect(s.shared.gear.equipped).toMatchObject({ weapon: null, armor: 'g2', acc1: 'g4' });
-    expect(gearName(a!, H)).toBe(`${getGearLegend(a!.legend!)!.name} +5`);
+    expect(gearName(a!, H)).toBe(getGearLegend(a!.legend!)!.name);
   });
 
   it('migrateSave 로 102 세이브를 열면 변환되고, 같은 세이브는 같은 결과', () => {
@@ -122,7 +120,7 @@ describe('세이브 형식 102 → 103: 옛 전설 변환', () => {
     expect(m1.meta.format).toBe(120); // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m1.shared.gear.items.map((i) => i.legend)).toEqual(m2.shared.gear.items.map((i) => i.legend));
     expect(m1.shared.gear.items.every((i) => i.grade === 'legendary' && getGearLegend(i.legend!))).toBe(true);
-    expect(m1.shared.gear.items[0]!.plus).toBe(4);
+    expect(m1.shared.gear.items[0]!.opts).toHaveLength(3); // 옛 강화 단계는 버림 (C.697 GDD 9-1 v6.425 — 마이그레이션 없음)
     expect(m1.shared.gear.equipped.armor).toBe('g8');
   });
 
