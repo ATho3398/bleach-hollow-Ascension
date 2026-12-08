@@ -12,7 +12,7 @@ import { getTile, mutationName, synergyName, tileName } from '../data/tiles';
 import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { getTrait, traitName } from '../data/traits';
 import {
-  abortExpedition, advance, autoNestChoice, botEventChoice, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, hpShownOf, inFrenzy,
+  abortExpedition, advance, autoNestChoice, botEventChoice, isStageLapEnd, stageLapsOf, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, hpShownOf, inFrenzy,
   dirOf, mazeHint, mutationMods, pendingFreeBoss, resolveEvent, treasureLootOf, riskBonus, setBranchAuto, towardGoal, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
 } from '../engine/expedition';
 import { junctionCards, mazeView } from './bha/mazeView';
@@ -248,13 +248,14 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     h.onEnded();
   }
 
-  /** 휴식 칸·체크포인트 [계속] · 바퀴 끝 [한 바퀴 더] */
+  /** 휴식 칸·체크포인트 [계속] · 바퀴 끝 [한 바퀴 더] · 스테이지 모험 바퀴 끝 [계속](다음 바퀴, v6.463) */
   function doContinue(): void {
+    const lapEnd = isStageLapEnd(exp);
     chooseContinue(exp);
     h.onSave();
     // 바퀴 끝 창 동안 일시정지가 걸려 있었어도 다시 걷는다 (GDD 176장 2: 서 있던 문제)
     paused = false;
-    msg = '다시 출발!';
+    msg = lapEnd ? `${lapText(exp.stage?.run ?? 1)} 출발!` : '다시 출발!';
     render();
     nextStep();
   }
@@ -391,6 +392,13 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
         msg = names.length ? fixParticles(`${names.join('·')}을(를) 얻었다`) : '보급을 얻었다';
         break;
       }
+      case 'stage-lap-end':
+        // 스테이지 모험 바퀴 끝 (GDD 6-17 v6.463): 끝방에서 보스가 안 나옴 → 'n바퀴 끝' 창([계속] 다음 바퀴 / [귀환])
+        msg = `${ev.run}바퀴 끝`;
+        h.onSave();
+        render();
+        autoChoose(); // 자동 진행: 창 없이 체력 기준으로 고른다 (autoNestChoice, C.732 규칙)
+        return;
       case 'checkpoint':
         // 체크포인트 칸 (GDD 6-17 ⑪): 귀환/계속 창 — 고정 던전은 여기서 귀환하면 다음에 여기서 이어 간다
         msg = '체크포인트에 닿았다';
@@ -778,7 +786,8 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const d = (id: string) => Math.abs(m.cells[id]!.x - m.cells[m.goal]!.x) + Math.abs(m.cells[id]!.y - m.cells[m.goal]!.y);
     const total = Math.max(1, d(m.start));
     const done = Math.round(Math.max(0, Math.min(1, 1 - d(b.at) / total)) * 100);
-    return meter({ kind: 'sp', label: '미로', icon: 'i-loop', value: done, max: 100, compact: true, valueText: `${b.visited.length - 1}걸음` });
+    // 스테이지 모험 (v6.463): 지금 바퀴를 같은 칸에 짧게 — 'n바퀴 · m걸음'
+    return meter({ kind: 'sp', label: '미로', icon: 'i-loop', value: done, max: 100, compact: true, valueText: `${exp.stage ? `${lapText(exp.stage.run ?? 1)} · ` : ''}${b.visited.length - 1}걸음` });
   }
 
   /** 목적지 이름 (카드 '○○ 쪽'): 보스 칸 = 보스 이름. 출구(끝방)는 카드에 방향을 안 보이므로 쓰지 않는다 (C.732) */
@@ -841,13 +850,20 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     return [el('div', 'bha-sheet__scrim'), sheet];
   }
 
+  /** 바퀴 표시 (v6.463): 스테이지 모드 = 'n/N바퀴'(바퀴 수 고정), 무한 모드 = 'n바퀴' */
+  function lapText(run: number): string {
+    const n = stageLapsOf(exp);
+    return n !== null ? `${run}/${n}바퀴` : `${run}바퀴`;
+  }
+
   function nestSheet(): HTMLElement[] {
     const over = exp.lap >= EX.defaultLaps;
     const d = exp.draft;
     const title = el('h2', 'bha-sheet__title bha-title bha-grow');
     // 머리 한 줄 (C.218, GDD 140장 2): "1바퀴 끝 — 타일 1장 고르기". v2 창 머리 48(.bha-win-head) — [?] 는 머리 오른쪽 칸 (T-2: 시트가 머리 줄을 대신)
     const cpHere = exp.branch ? branchMapOf(exp)!.cells[exp.branch.at]?.kind === 'checkpoint' : false;
-    title.append(icon('i-nest'), exp.branch ? (cpHere ? '체크포인트 — 귀환할까?' : '휴식 칸 — 귀환할까?') : d && d.picked === null ? `${exp.lap}바퀴 끝 — 타일 1장 고르기` : `${exp.lap}바퀴 끝 — ${faction.nestName}에 도착`);
+    const lapEnd = isStageLapEnd(exp);
+    title.append(icon('i-nest'), lapEnd ? `${exp.stage?.run ?? 1}바퀴 끝` : exp.branch ? (cpHere ? '체크포인트 — 귀환할까?' : '휴식 칸 — 귀환할까?') : d && d.picked === null ? `${exp.lap}바퀴 끝 — 타일 1장 고르기` : `${exp.lap}바퀴 끝 — ${faction.nestName}에 도착`);
     // 지금 체력 (GDD 193장 3): 머리 줄 오른쪽 = 걷기 화면과 같은 C.281 체력 막대(숫자 막대 안) — 더 갈지 말지의 근거. 본문(뽑기·배치판)을 밀지 않는다
     const hpShown = hpShownOf(exp); // 빈사 = 지금 / 원래 최대 (GDD 3절 v6.320, C.610)
     const hpFrac = hpShown.fraction;
@@ -870,7 +886,9 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const label = el('span', 'bha-btn__label');
     // 미로 (GDD 6-17, C.597 → C.609): 휴식 칸·체크포인트 창 = [귀환] / [계속](미로를 이어 간다, 걸은 칸)
     const bm = exp.branch ? branchMapOf(exp) : null;
-    if (bm) label.append('계속', el('span', 'bha-btn__sub', `(${exp.branch!.visited.length - 1}걸음 왔다)`));
+    // 스테이지 모험 바퀴 끝 (v6.463): [계속] = 다음 바퀴 새 미로
+    if (lapEnd) label.append('계속', el('span', 'bha-btn__sub', `(${lapText((exp.stage?.run ?? 1) + 1)})`));
+    else if (bm) label.append('계속', el('span', 'bha-btn__sub', `(${exp.branch!.visited.length - 1}걸음 왔다)`));
     else label.append('한 바퀴 더', el('span', 'bha-btn__sub', `(${exp.lap + 1}바퀴)`));
     more.append(label);
     // 이어하기 배율 (GDD 121장 5 · 193장 3): [한 바퀴 더] 아래에 다음 바퀴를 말로('적이 더 세지고 보상이 늘어난다'), 배율 숫자는 옆 ⓘ

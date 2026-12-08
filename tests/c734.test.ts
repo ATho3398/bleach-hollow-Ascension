@@ -1,4 +1,4 @@
-// C.733 (GDD 9-1 v6.463): 무기 강화 팝업 — 부위 그림 파일이 있으면 확대 칸에 그 도트 그림, 코등이 = 기본 코등이(코등이 번호 1)
+// C.734 (GDD 9-1 v6.464): 무기 강화 팝업 — 부위 그림 파일이 있으면 확대 칸에 그 도트 그림, 코등이 = 기본 코등이(코등이 번호 1)
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { findArtFile } from '../src/data/art/files';

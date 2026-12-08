@@ -20,8 +20,6 @@ export interface AdventureState {
   last: { stage: string; diff: StageDiff };
   /** 챕터 맵에서 마지막으로 본 챕터 (1부터) */
   chapterView: number;
-  /** 회차 (v6.430): '<갈래>:<스테이지>' → 마지막 보스 처치 뒤 돈 회차 수 (끝방 보스 확률 — balance adventure.bossChanceByRun). 없으면 0 */
-  runs?: Record<string, number>;
 }
 
 export function newAdventureState(): AdventureState {
@@ -55,12 +53,7 @@ export function sanitizeAdventure(raw: unknown): AdventureState {
     chapterView: ch,
   };
   for (const k of Object.keys(a.jadeTaken)) a.jadeTaken[k]! &= 6;
-  const runs: Record<string, number> = {};
-  if (typeof r.runs === 'object' && r.runs !== null) for (const [k, v] of Object.entries(r.runs)) {
-    const [m, id] = k.split(':');
-    if (isStageDiff(m) && isStageId(id) && typeof v === 'number' && Number.isInteger(v) && v > 0) runs[k] = v;
-  }
-  if (Object.keys(runs).length) a.runs = runs;
+  // 옛 모험 사이 회차 칸 runs (형식 121~123) 는 v6.463 에 폐지 — 읽지 않고 버린다
   return a;
 }
 
@@ -192,26 +185,9 @@ export function stageForStar(a: Pick<AdventureState, 'cleared'>, star: number): 
   return { id: best.id, title: `${best.id} ${c.name}` };
 }
 
-/** 회차 키 */
-export function runKey(id: string, mode: StageDiff): string {
-  return `${mode}:${id}`;
-}
-
-/** 이번에 떠나면 몇 회차인가 (마지막 보스 처치 뒤 1부터) */
-export function nextRunOf(a: Pick<AdventureState, 'runs'>, id: string, mode: StageDiff): number {
-  return (a.runs?.[runKey(id, mode)] ?? 0) + 1;
-}
-
-/** 그 회차 끝방 보스 확률 (v6.430, balance adventure.bossChanceByRun) */
+/** 그 바퀴 끝방 보스 확률 (v6.463 — 한 모험 안 n바퀴째, balance adventure.bossChanceByRun) */
 export function bossChanceOfRun(run: number): number {
   const t = BALANCE.provisional.adventure.bossChanceByRun;
   const i = Math.max(0, Math.floor(run) - 1);
   return t[Math.min(i, t.length - 1)] ?? 1;
-}
-
-/** 원정이 끝났을 때 회차 정산: 보스를 잡았으면 0 으로, 아니면 이번 회차 수 */
-export function settleRunCount(a: AdventureState, id: string, mode: StageDiff, run: number, bossKilled: boolean): void {
-  const runs = (a.runs ??= {});
-  if (bossKilled) delete runs[runKey(id, mode)];
-  else runs[runKey(id, mode)] = Math.max(1, Math.floor(run));
 }

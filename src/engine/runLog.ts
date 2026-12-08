@@ -342,9 +342,14 @@ export interface RunRecord {
   stageDiff?: 'easy' | 'normal' | 'hard';
   chapter?: number;
   stageClear?: { first: boolean; jade: number; opened?: string };
-  /** C.702 (형식 121, v6.430): 회차(마지막 보스 처치 뒤 n번째) · 끝방에서 보스가 나왔나(끝방에 못 닿았으면 없음) */
+  /** C.702 (형식 121) → C.733 (형식 124, v6.463): 이번 모험에서 돈 바퀴 수(마지막 바퀴 번호, 1부터 — 옛 형식 121~123 기록은 '모험 사이 회차') · 마지막 바퀴 끝방에서 보스가 나왔나(끝방에 못 닿았으면 없음) */
   stageRun?: number;
   stageBoss?: boolean;
+  /** C.733 (형식 124, v6.463): 바퀴 끝 창에서 고른 것(순서) — 'continue' 다음 바퀴 · 'return' 귀환 */
+  stageLapChoices?: ('continue' | 'return')[];
+  /** C.733 (v6.463): 무한 모드 모험이면 'endless' · 잡은 보스 수 (스테이지 모드는 없음) */
+  stageMode?: 'endless';
+  stageBossKills?: number;
   laps: number;
   outcome: 'returned' | 'defeated';
   /** 획득한 것 / 잃은 것 (마지막 바퀴 손실 등) id 목록 */
@@ -396,7 +401,7 @@ export interface RunRecord {
   wandererMeets?: { lap: number; cell: number; at: number }[];
   /** 미로 (GDD 6-17 — C.593 갈래 지도 → C.609 사각 미로): 시드·밟은 칸('x,y' 순서)·자동 모드였나·자동으로 고른 갈림길 수·출발 전 고른 타일 ·
    *  갈림길에서 고른 카드 방향(순서, 형식 108 — 옛 기록엔 없다)·고정 던전 id·체크포인트에서 귀환했으면 그 칸 · 이벤트 칸 특수 방(타일 id, C.611 — 선택) */
-  map?: { seed: number; visited: string[]; auto: boolean; autoPicks: number; /** 자동 진행이면 자동 블록 켜짐 여부 (C.731) */ autoBlocks?: boolean; picked: string[]; cards?: ('up' | 'down' | 'left' | 'right')[]; dungeon?: string; checkpoint?: string; rooms?: string[]; supplies?: number };
+  map?: { seed: number; visited: string[]; auto: boolean; autoPicks: number; /** 자동 진행이면 자동 블록 켜짐 여부 (C.731) */ autoBlocks?: boolean; picked: string[]; cards?: ('up' | 'down' | 'left' | 'right')[]; dungeon?: string; checkpoint?: string; rooms?: string[]; supplies?: number; /** C.733 (형식 124): 스테이지 모험 지난 바퀴들의 미로(바퀴마다 새 미로) — 위 seed·visited·cards·rooms 는 마지막 바퀴 */ prevLaps?: { seed: number; visited: string[]; cards: ('up' | 'down' | 'left' | 'right')[]; rooms?: string[] }[] };
   /** 출발 때 쓴 출정품 id (GDD 241-D 5, 형식 74) · 이 원정에서 나온 출정품 id. 옛 기록엔 없다 */
   sortie?: string[];
   sortieFinds?: string[];

@@ -147,6 +147,9 @@ function validShape(e: unknown): e is ExpeditionState {
   if (!isInt(e.streak) || (e.streak as number) > BALANCE.provisional.difficulty.streak.maxClears) return false;
   // 스테이지 모험 (C.678): 없으면 옛 ★ 원정
   if (e.stage !== undefined && !(isObj(e.stage) && isStageId(e.stage.id) && isStageDiff(e.stage.diff))) return false;
+  if (isObj(e.stage) && e.stage.mode !== undefined && e.stage.mode !== 'stage' && e.stage.mode !== 'endless') return false; // 모험 규칙 (v6.462, 선택)
+  // 바퀴 끝 선택 기록 (C.733 v6.463, 선택)
+  if (isObj(e.stage) && e.stage.choices !== undefined && !(isStrArr(e.stage.choices) && (e.stage.choices as string[]).every((c) => c === 'continue' || c === 'return'))) return false;
   if (!isInt(e.seed) || !isInt(e.runId) || !isInt(e.maxLaps, 1) || !isInt(e.lap, 1) || !isInt(e.pos) || (e.pos as number) >= L) return false;
   if (!isObj(e.rng) || !isInt(e.rng.state)) return false;
   if (!isObj(e.lootRng) || !isInt(e.lootRng.state)) return false;
@@ -211,6 +214,7 @@ function validBranch(e: Record<string, unknown>): boolean {
   if (b.rooms !== undefined && !isStrArr(b.rooms)) return false; // 특수 방 기록 (C.611, 선택)
   if (b.supplies !== undefined && !isInt(b.supplies)) return false; // 보급 칸 수 (C.611, 선택)
   if (b.autoBlocks !== undefined && typeof b.autoBlocks !== 'boolean') return false; // 자동 블록 (C.731, 선택)
+  if (b.prevLaps !== undefined && !(Array.isArray(b.prevLaps) && b.prevLaps.every((l) => isObj(l) && isInt(l.seed) && isStrArr(l.visited) && isStrArr(l.cards)))) return false; // 지난 바퀴 미로 (C.733, 선택)
   if (!(b.cards as string[]).every((d) => d === 'up' || d === 'down' || d === 'left' || d === 'right')) return false;
   return e.story === null && e.raid === undefined;
 }
