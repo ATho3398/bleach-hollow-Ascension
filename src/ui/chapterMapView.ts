@@ -1,7 +1,8 @@
 // 일반 모험 챕터 맵 (GDD 6-2 v6.4xx, C.692 — 레벨 디자인 v3 ⑤장 · 사용자 고른 B안 '지도 + 아래 띠 + 노드 누르면 가운데 창'):
 //  - 위 = 챕터 지도(배경 그림 키 scene.chapter.<n> — 그림 대기, 지금은 토큰 단색 + 흐린 챕터 이름) · 노드(1-1…) · 길 선(열린 구간 실선, 잠긴 구간 점선)
 //  - 왼쪽 위 [월드맵으로][챕터 선택] · 아래 띠 = 지역 · 챕터 이름 · 클리어 n/전체, 띠 양끝 작은 ◀ ▶(이전/다음 챕터, 잠긴 다음 챕터 = 흐림 + 한 줄)
-//  - 노드 누름 = 가운데 창(뒤 어둡게): 제목 · 권장 · 난이도 3칸 · 첫 클리어 보상 · 나오는 적 얼굴 바둑판(누르면 적 정보) · [닫기][출발 준비]
+//  - 노드 누름 = 가운데 창(뒤 어둡게): 제목 · 권장 · 첫 클리어 보상 · 나오는 적 얼굴 바둑판(누르면 적 정보) · [닫기][출발 준비]
+//  - 갈래 = 일반 모험 · 어려움 모험(v6.423): [챕터 선택] 창 위 [일반][어려움] 전환(잠기면 흐림 + 자물쇠), 어려움이면 지도·띠에 어려움 표지(is-hard)
 //  - 재화 칩 없음. 문구·이름은 데이터(챕터·지역)·종족 설정(단계 이름·해방 이름) — 종족 id 분기 없음
 import { button, el, icon, mountApp } from './bha/dom';
 import { foeFacesGrid } from './enemyFaces';
@@ -10,13 +11,13 @@ import { rewardItemsOf } from './rewardItems';
 import { confirmDialog } from './confirmDialog';
 import { CHAPTERS, getChapter, getStage, regionOf, RUNG_NAMES, type StageDef, type StageRung } from '../data/adventure';
 import { getGround } from '../data/grounds';
-import { chapterClearCount, DIFF_BIT, frontierStage, isChapterOpen, isCleared, isDiffOpen, isStageOpen, STAGE_DIFFS, type AdventureState } from '../engine/adventure';
+import { chapterClearCount, DIFF_BIT, frontierStage, hardModeOpen, isChapterOpen, isCleared, isStageDiff, isStageOpen, STAGE_DIFFS, type AdventureState } from '../engine/adventure';
 import { BALANCE } from '../config/balance';
 import type { StageDiff } from '../engine/difficulty';
 import type { FactionConfig } from '../engine/faction';
 import type { SaveData } from '../game';
 
-export const DIFF_NAMES: Readonly<Record<StageDiff, string>> = { easy: '쉬움', normal: '노멀', hard: '어려움' };
+export const DIFF_NAMES: Readonly<Record<StageDiff, string>> = { normal: '일반', hard: '어려움' };
 
 export interface ChapterMapHandlers {
   onWorld: () => void;
@@ -43,22 +44,27 @@ function rungReached(save: Pick<SaveData, 'evolution'>, rung: StageRung): boolea
 
 export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: SaveData, h: ChapterMapHandlers): void {
   const adv: AdventureState = save.adventure;
-  const front = frontierStage(adv);
+  let mode: StageDiff = isStageDiff(adv.last.diff) && (adv.last.diff === 'normal' || hardModeOpen(adv)) ? adv.last.diff : 'normal';
+  let front = frontierStage(adv, mode);
   let chapterNo = Math.min(Math.max(1, adv.chapterView || front.chapter), CHAPTERS.length);
-  if (!isChapterOpen(adv, chapterNo)) chapterNo = front.chapter;
+  if (!isChapterOpen(adv, chapterNo, mode)) chapterNo = front.chapter;
   let sel: StageDef = getStage(adv.last.stage) ?? front;
-  if (sel.chapter !== chapterNo || !isStageOpen(adv, sel.id)) sel = sel.chapter === front.chapter ? front : getChapter(chapterNo)!.stages.find((s) => isStageOpen(adv, s.id)) ?? front;
-  let diff: StageDiff = isDiffOpen(adv, sel.id, adv.last.diff) ? adv.last.diff : 'normal';
+  if (sel.chapter !== chapterNo || !isStageOpen(adv, sel.id, mode)) sel = pickIn(chapterNo);
+
+  /** 그 챕터에서 고를 스테이지: 지금 도전할 곳 · 아니면 열린 마지막 · 첫 스테이지 */
+  function pickIn(no: number): StageDef {
+    const c = getChapter(no)!;
+    return c.stages.find((s) => s.id === front.id) ?? [...c.stages].reverse().find((s) => isStageOpen(adv, s.id, mode)) ?? c.stages[0]!;
+  }
 
   const map = el('div', 'bha-chmap__map');
   const panel = el('div', 'bha-chmap__panel');
   const title = el('b', 'bha-chmap__title');
   const region = el('span', 'bha-chmap__region');
   const count = el('span', 'bha-chmap__count');
+  const modeTag = el('span', 'bha-badge bha-chmap__modetag', DIFF_NAMES.hard);
   const prev = button({ label: '이전 챕터', icon: 'i-chevron-left', iconOnly: true, size: 'small', onClick: () => go(chapterNo - 1) });
   const next = button({ label: '다음 챕터', icon: 'i-chevron-right', iconOnly: true, size: 'small', onClick: () => go(chapterNo + 1) });
-  prev.classList.add('bha-chmap__arrow', 'bha-chmap__arrow--prev');
-  next.classList.add('bha-chmap__arrow', 'bha-chmap__arrow--next');
   prev.dataset.chapterPrev = '';
   next.dataset.chapterNext = '';
 
@@ -71,40 +77,64 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
 
   function save_(): void {
     adv.chapterView = chapterNo;
-    adv.last = { stage: sel.id, diff };
+    adv.last = { stage: sel.id, diff: mode };
     h.onChange?.();
   }
 
   function go(no: number): void {
     const c = getChapter(no);
     if (!c) return;
-    if (!isChapterOpen(adv, no)) {
-      next.animate?.([{ transform: 'translateX(-2px)' }, { transform: 'translateX(2px)' }, { transform: 'none' }], { duration: 160 });
-      lockNote.textContent = `${chapterNo}챕터 보스를 깨면 열린다`;
+    if (!isChapterOpen(adv, no, mode)) {
+      lockNote.textContent = mode === 'hard' ? `일반 ${no}챕터를 깨면 열린다` : `${chapterNo}챕터 보스를 깨면 열린다`;
       lockNote.hidden = false;
       return;
     }
     chapterNo = no;
-    sel = c.stages.find((s) => s.id === front.id) ?? [...c.stages].reverse().find((s) => isStageOpen(adv, s.id)) ?? c.stages[0]!;
-    diff = 'normal';
+    sel = pickIn(no);
+    save_();
+    paint();
+  }
+
+  function setMode(m: StageDiff): void {
+    if (m === mode || (m === 'hard' && !hardModeOpen(adv))) return;
+    mode = m;
+    front = frontierStage(adv, mode);
+    if (!isChapterOpen(adv, chapterNo, mode)) chapterNo = front.chapter;
+    sel = pickIn(chapterNo);
     save_();
     paint();
   }
 
   function openChapterList(): void {
+    const box = el('div', 'bha-chmap__chbox');
+    const tabs = el('div', 'bha-chmap__modes');
+    tabs.setAttribute('role', 'group');
+    tabs.setAttribute('aria-label', '모험 갈래');
     const list = el('div', 'bha-chmap__chlist');
-    CHAPTERS.forEach((c) => {
-      const open = isChapterOpen(adv, c.no);
-      const b = el('button', `bha-chmap__chrow${open ? '' : ' is-locked'}${c.no === chapterNo ? ' is-on' : ''}`);
-      b.type = 'button';
-      b.dataset.chapter = String(c.no);
-      b.disabled = !open;
-      b.append(el('b', '', `${c.no} · ${c.name}`), el('small', 'bha-faint', regionOf(c).name), el('span', 'bha-chmap__chcount', `${chapterClearCount(adv, c.no)}/${c.stages.length}`));
-      if (!open) b.append(icon('i-lock', 'sm'));
-      b.onclick = () => { close(); go(c.no); };
-      list.append(b);
-    });
-    const close = confirmDialog({ title: '챕터 선택', body: '', content: list, yes: '닫기', single: true, onYes: () => {} });
+    const paintList = () => {
+      tabs.replaceChildren(...STAGE_DIFFS.map((m) => {
+        const open = m === 'normal' || hardModeOpen(adv);
+        const b = button({ label: DIFF_NAMES[m], size: 'small', on: m === mode, disabled: !open, icon: open ? undefined : 'i-lock', onClick: () => { setMode(m); paintList(); } });
+        b.dataset.mode = m;
+        b.setAttribute('aria-pressed', String(m === mode));
+        return b;
+      }));
+      list.replaceChildren(...CHAPTERS.map((c) => {
+        const open = isChapterOpen(adv, c.no, mode);
+        const b = el('button', `bha-chmap__chrow${open ? '' : ' is-locked'}${c.no === chapterNo ? ' is-on' : ''}`);
+        b.type = 'button';
+        b.dataset.chapter = String(c.no);
+        b.disabled = !open;
+        b.append(el('b', '', `${c.no} · ${c.name}`), el('small', 'bha-faint', regionOf(c).name), el('span', 'bha-chmap__chcount', `${chapterClearCount(adv, c.no, mode)}/${c.stages.length}`));
+        if (!open) b.append(icon('i-lock', 'sm'));
+        b.onclick = () => { close(); go(c.no); };
+        return b;
+      }));
+      box.classList.toggle('is-hard', mode === 'hard');
+    };
+    box.append(tabs, list);
+    paintList();
+    const close = confirmDialog({ title: '챕터 선택', content: box, yes: '닫기', single: true, onYes: () => {} });
   }
 
   const lockNote = el('p', 'bha-chmap__locknote');
@@ -112,11 +142,14 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
 
   function paint(): void {
     const c = getChapter(chapterNo)!;
+    app.classList.toggle('is-hard', mode === 'hard');
+    app.dataset.mode = mode;
+    modeTag.hidden = mode !== 'hard';
     title.textContent = `${c.no} · ${c.name}`;
     region.textContent = regionOf(c).name;
-    count.textContent = `클리어 ${chapterClearCount(adv, c.no)}/${c.stages.length}`;
+    count.textContent = `클리어 ${chapterClearCount(adv, c.no, mode)}/${c.stages.length}`;
     prev.style.visibility = c.no === 1 ? 'hidden' : '';
-    const nextOpen = c.no < CHAPTERS.length && isChapterOpen(adv, c.no + 1);
+    const nextOpen = c.no < CHAPTERS.length && isChapterOpen(adv, c.no + 1, mode);
     next.style.visibility = c.no === CHAPTERS.length ? 'hidden' : '';
     next.classList.toggle('is-dim', !nextOpen);
     next.dataset.locked = String(!nextOpen);
@@ -137,14 +170,14 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
       ln.setAttribute('x1', String(a.x)); ln.setAttribute('y1', String(a.y));
       ln.setAttribute('x2', String(b.x)); ln.setAttribute('y2', String(b.y));
       ln.setAttribute('vector-effect', 'non-scaling-stroke');
-      ln.setAttribute('class', isStageOpen(adv, b.id) ? 'is-open' : 'is-locked');
+      ln.setAttribute('class', isStageOpen(adv, b.id, mode) ? 'is-open' : 'is-locked');
       svg.append(ln);
     }
     map.append(svg);
     for (const s of c.stages) {
-      const open = isStageOpen(adv, s.id);
-      const done = isCleared(adv, s.id, 'normal');
-      const cur = s.id === front.id && !done;
+      const open = isStageOpen(adv, s.id, mode);
+      const done = isCleared(adv, s.id, mode);
+      const cur = s.id === front.id && !done && open;
       const n = el('button', `bha-chmap__node is-${s.kind}${done ? ' is-clear' : open ? ' is-open' : ' is-locked'}${cur ? ' is-cur' : ''}${s.id === sel.id ? ' is-sel' : ''}`);
       n.type = 'button';
       n.dataset.stage = s.id;
@@ -153,15 +186,9 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
       n.setAttribute('aria-label', `${s.id}${open ? '' : ' 잠김'}`);
       if (s.kind === 'boss') n.append(icon('v2-star', 'sm'));
       if (!open) { const lk = el('span', 'bha-chmap__lock'); lk.append(icon('i-lock', 'sm')); n.append(lk); }
-      const lab = el('span', 'bha-chmap__label', s.id);
-      n.append(lab);
-      if (done) {
-        const dots = el('span', 'bha-chmap__dots');
-        for (const d of STAGE_DIFFS) dots.append(el('i', isCleared(adv, s.id, d) ? 'is-on' : ''));
-        n.append(dots);
-      }
+      n.append(el('span', 'bha-chmap__label', s.id));
       n.disabled = !open;
-      n.onclick = () => { sel = s; if (!isDiffOpen(adv, s.id, diff)) diff = 'normal'; save_(); paint(); openStage(); };
+      n.onclick = () => { sel = s; save_(); paint(); openStage(); };
       map.append(n);
     }
   }
@@ -169,7 +196,7 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
   /** 스테이지 창 (B안: 화면 가운데, 뒤 어둡게 — 공용 확인 창 틀, ◀·Esc = 닫기) */
   function openStage(): void {
     paintPanel();
-    confirmDialog({ title: `${sel.id} · ${getChapter(sel.chapter)!.name}`, content: panel, yes: '출발 준비', no: '닫기', cls: 'bha-chmap__dialog', onYes: () => { save_(); h.onStart(sel.id, diff); } });
+    confirmDialog({ title: `${mode === 'hard' ? `${DIFF_NAMES.hard} · ` : ''}${sel.id} · ${getChapter(sel.chapter)!.name}`, content: panel, yes: '출발 준비', no: '닫기', cls: `bha-chmap__dialog${mode === 'hard' ? ' is-hard' : ''}`, onYes: () => { save_(); h.onStart(sel.id, mode); } });
   }
 
   function paintPanel(): void {
@@ -177,22 +204,12 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     const rec = el('p', 'bha-chmap__rec');
     if (sel.kind === 'boss') rec.append(icon('v2-star', 'sm'), ' ');
     if (sel.kind === 'elite') rec.append(icon('v2-skull', 'sm'), ' ');
-    const recName = el('b', rungReached(save, sel.rec) ? '' : 'bha-chmap__warn', rungName(faction, sel.rec));
-    rec.append('권장: ', recName);
-    const seg = el('div', 'bha-chmap__diffs');
-    seg.setAttribute('role', 'group');
-    seg.setAttribute('aria-label', '난이도');
-    for (const d of STAGE_DIFFS) {
-      const open = isDiffOpen(adv, sel.id, d);
-      const b = button({ label: DIFF_NAMES[d], size: 'small', on: d === diff, disabled: !open, icon: open ? undefined : 'i-lock', onClick: () => { diff = d; save_(); paintPanel(); } });
-      b.dataset.diff = d;
-      b.setAttribute('aria-pressed', String(d === diff));
-      seg.append(b);
-    }
-    // 첫 클리어 보상: 영옥 (노멀 · 어려움 첫 클리어 각 1) — 받았으면 '받음'
+    // 권장 칸: 일반 = 데이터 칸 · 어려움 = R 이 높아 칸 이름 대신 '어려움' 표지만 (권장 줄 없음)
+    if (mode === 'normal') rec.append('권장: ', el('b', rungReached(save, sel.rec) ? '' : 'bha-chmap__warn', rungName(faction, sel.rec)));
+    // 첫 클리어 보상: 영옥 (일반 · 어려움 첫 클리어 각 1) — 받았으면 흐림 + '받음'
     const J = BALANCE.provisional.adventure.jade;
-    const n = diff === 'hard' ? J.hardFirst : diff === 'normal' ? J.normalFirst : 0;
-    const taken = diff !== 'easy' && ((adv.jadeTaken[sel.id] ?? 0) & DIFF_BIT[diff]) !== 0;
+    const n = mode === 'hard' ? J.hardFirst : J.normalFirst;
+    const taken = ((adv.jadeTaken[sel.id] ?? 0) & DIFF_BIT[mode]) !== 0;
     const rew = el('div', 'bha-chmap__reward');
     rew.append(el('span', 'bha-label', '첫 클리어 보상'));
     const grid = rewardGrid(n > 0 ? rewardItemsOf(faction, save, [{ kind: 'jade', n }]) : [], { label: '첫 클리어 보상', empty: '없음' });
@@ -201,14 +218,14 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     foes.append(el('span', 'bha-label', '나오는 적'), foeFacesGrid(faction, c.elements ?? getGround(c.groundId).elements));
     const mid = el('div', 'bha-chmap__prow');
     mid.append(rew, foes);
-    panel.replaceChildren(rec, seg, mid);
+    panel.replaceChildren(...(rec.childNodes.length ? [rec] : []), mid);
     panel.dataset.stage = sel.id;
-    panel.dataset.diff = diff;
+    panel.dataset.mode = mode;
   }
 
   const strip = el('footer', 'bha-chmap__strip');
   const mid = el('div', 'bha-chmap__stripmid');
-  mid.append(region, title, count);
+  mid.append(modeTag, region, title, count);
   strip.append(prev, mid, next);
   const left = el('section', 'bha-chmap__left');
   left.append(map, tl, lockNote);

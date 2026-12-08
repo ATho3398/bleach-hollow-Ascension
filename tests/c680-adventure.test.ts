@@ -1,8 +1,8 @@
 // C.680 (GDD 6-1·6-9 v6.407, 레벨 디자인 v3 코딩 B): 8챕터 56스테이지 데이터 · 해금 · 영옥 정산 · 세이브 형식 118 마이그레이션 · 원정 스테이지 배율
 import { describe, expect, it } from 'vitest';
 import { CHAPTERS, STAGES, getStage, chapterOfStage } from '../src/data/adventure';
-import { frontierStage, isDiffOpen, isStageOpen, newAdventureState, settleStageClear, migrateStarsToAdventure, stageForStar, mergeAdventure } from '../src/engine/adventure';
-import { createExpedition, expEnemyScale, stageRewardMult, branchMapOf } from '../src/engine/expedition';
+import { frontierStage, hardModeOpen, isDiffOpen, isStageOpen, newAdventureState, settleStageClear, migrateStarsToAdventure, stageForStar, mergeAdventure } from '../src/engine/adventure';
+import { createExpedition, expEnemyScale, stageModeMult, stageRewardMult, branchMapOf } from '../src/engine/expedition';
 import { mazeKindRange } from '../src/engine/expedition/maze';
 import { migrateSave, newSaveData, recordExpedition } from '../src/game';
 import { stageScaleFor } from '../src/engine/difficulty';
@@ -21,20 +21,25 @@ describe('챕터 데이터', () => {
 });
 
 describe('해금·영옥 정산', () => {
-  it('처음 = 1-1 만 · 어려움은 노멀 클리어 뒤 · 노멀 첫 클리어 영옥 1 한 번 · 쉬움 0 · 어려움 첫 +1', () => {
+  it('처음 = 일반 1-1 만 · 일반 첫 클리어 영옥 1 한 번 · 어려움 = 일반 그 챕터를 다 깨야 · 어려움 첫 +1 (C.695)', () => {
     const a = newAdventureState();
     expect(isStageOpen(a, '1-1')).toBe(true);
     expect(isStageOpen(a, '1-2')).toBe(false);
-    expect(isDiffOpen(a, '1-1', 'hard')).toBe(false);
+    expect(isStageOpen(a, '1-1', 'hard')).toBe(false);
     expect(settleStageClear(a, '1-2', 'normal')).toBeNull(); // 잠긴 스테이지
-    expect(settleStageClear(a, '1-1', 'easy')).toMatchObject({ jade: 0, firstClear: true, opened: null });
-    expect(isStageOpen(a, '1-2')).toBe(false); // 쉬움은 다음을 안 연다
     expect(settleStageClear(a, '1-1', 'normal')).toMatchObject({ jade: 1, firstClear: true, opened: '1-2' });
     expect(settleStageClear(a, '1-1', 'normal')).toMatchObject({ jade: 0, firstClear: false, opened: null });
-    expect(isDiffOpen(a, '1-1', 'hard')).toBe(true);
-    expect(settleStageClear(a, '1-1', 'hard')).toMatchObject({ jade: 1, firstClear: true });
+    expect(isStageOpen(a, '1-1', 'hard')).toBe(false); // 1챕터 보스 전
+    expect(hardModeOpen(a)).toBe(false);
+    for (const id of ['1-2', '1-3', '1-4']) settleStageClear(a, id, 'normal');
+    expect(hardModeOpen(a)).toBe(true);
+    expect(isStageOpen(a, '1-1', 'hard')).toBe(true);
+    expect(isStageOpen(a, '1-2', 'hard')).toBe(false);
+    expect(isStageOpen(a, '2-1', 'hard')).toBe(false); // 일반 2챕터 전
+    expect(settleStageClear(a, '1-1', 'hard')).toMatchObject({ jade: 1, firstClear: true, opened: '1-2' });
     expect(settleStageClear(a, '1-1', 'hard')!.jade).toBe(0);
-    expect(frontierStage(a).id).toBe('1-2');
+    expect(frontierStage(a).id).toBe('2-1');
+    expect(frontierStage(a, 'hard').id).toBe('1-2');
   });
   it('챕터 보스 노멀 클리어 → 다음 챕터 첫 스테이지', () => {
     const a = newAdventureState();
@@ -82,14 +87,17 @@ describe('세이브 형식 117 → 118', () => {
 
 describe('원정 스테이지', () => {
   const s = newSaveData('hollow', 0);
-  const mk = (id: string, diff: 'easy' | 'normal' | 'hard' = 'normal') => createExpedition({ factionId: 'hollow', seed: 7, hunger: 20, condition: 80, deck: [], build: s.build, evolution: s.evolution, stage: { id, diff }, branch: true, difficulty: 1, streak: 3 });
+  const mk = (id: string, diff: 'normal' | 'hard' = 'normal') => createExpedition({ factionId: 'hollow', seed: 7, hunger: 20, condition: 80, deck: [], build: s.build, evolution: s.evolution, stage: { id, diff }, branch: true, difficulty: 1, streak: 3 });
   it('사냥터 = 챕터 사냥터 · 연속 0 · 적 배율 = 스테이지', () => {
     const e = mk('2-3', 'hard');
     expect(e.groundId).toBe(chapterOfStage('2-3')!.groundId);
     expect(e.streak).toBe(0);
     expect(expEnemyScale(e, 'normal')).toEqual(stageScaleFor('2-3', 'hard', 'normal'));
     expect(stageRewardMult(e)).toBe(1.5);
-    expect(stageRewardMult(mk('1-1', 'easy'))).toBe(0.7);
+    expect(stageRewardMult(mk('1-1'))).toBe(1);
+    expect(stageModeMult(e, 'hunger')).toBe(1.3);
+    expect(e.riskGainMult).toBe(1.3);
+    expect(stageModeMult(mk('1-1'), 'drop')).toBe(1);
   });
   it('강적 스테이지 = 어느 길이든 강적 칸 +2', () => {
     const n = branchMapOf(mk('2-3'))!, el = branchMapOf(mk('2-4'))!;

@@ -1838,7 +1838,7 @@ export function startApp(host: HTMLElement): void {
 
   function departScreen(faction: FactionConfig, replace = false, stagePick?: { id: string; diff: StageDiff }): void {
     if (!save || careBlocked(save)) return;
-    const stage0 = stagePick ?? (isStageOpen(save.adventure, save.adventure.last.stage) ? save.adventure.last : { stage: frontierStage(save.adventure).id, diff: 'normal' as const });
+    const stage0 = stagePick ?? (isStageOpen(save.adventure, save.adventure.last.stage, save.adventure.last.diff) ? save.adventure.last : { stage: frontierStage(save.adventure).id, diff: 'normal' as const });
     const stageSel = 'id' in stage0 ? stage0 : { id: stage0.stage, diff: isDiffOpen(save.adventure, stage0.stage, stage0.diff) ? stage0.diff : 'normal' as const };
     const exp = createExpedition({
       factionId: faction.id,
@@ -1893,7 +1893,7 @@ export function startApp(host: HTMLElement): void {
         setBgm('expedition');
         planView(root, faction, exp, save!.evolution.tierIndex, {
           unlockedDifficulty: save!.difficulty.unlocked,
-          stageTitle: `${stageSel.id} · ${DIFF_NAMES[stageSel.diff]}`,
+          stageTitle: `${stageSel.diff === 'hard' ? `${DIFF_NAMES.hard} · ` : ''}${stageSel.id}`,
           ...(chapterOfStage(stageSel.id)?.elements ? { foeElements: chapterOfStage(stageSel.id)!.elements } : {}),
           streak: save!.difficulty.streak,
           tilesLocked: !tilesUnlocked(save!),

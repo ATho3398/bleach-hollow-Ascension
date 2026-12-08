@@ -148,7 +148,8 @@ export function scaleEv(ev: Partial<Record<StatId, number>>, star: number, strea
 }
 
 // ── 일반 모험 스테이지 (GDD 6-8 v6.405, C.678): 스테이지 표·쉬움/노멀/어려움은 balance(provisional.adventure) ──
-export type StageDiff = 'easy' | 'normal' | 'hard';
+/** 모험 갈래: 일반 · 어려움 (v6.423 — 옛 쉬움 삭제) */
+export type StageDiff = 'normal' | 'hard';
 export type StageKind = 'normal' | 'elite' | 'boss';
 export interface StageBalance { id: string; R: number; A: number; kind: StageKind }
 
@@ -159,12 +160,11 @@ export function stageBalance(id: string): StageBalance | null {
   return ADV.stages.find((s) => s.id === id) ?? null;
 }
 
-/** 그 스테이지·난이도의 적 기준 능력치 R·공격 지수 A (난이도 배율을 R 과, A > 1 이면 A 에도 곱한다 — ③장 '8챕터는 A 도 같은 배율') */
+/** 그 스테이지·갈래의 적 기준 능력치 R · 공격 지수 A (일반 = stages, 어려움 = hardStages — GDD 6-8 v6.423) */
 export function stageRA(id: string, diff: StageDiff = 'normal'): { R: number; A: number } {
-  const s = stageBalance(id);
-  const m = ADV.diff[diff]?.enemy ?? 1;
-  if (!s) return { R: worldRefStat() * m, A: 1 };
-  return { R: s.R * m, A: s.A > 1 ? s.A * m : s.A };
+  const row = diff === 'hard' ? ADV.hardStages.find((s) => s.id === id) : stageBalance(id);
+  if (!row) return { R: worldRefStat(), A: 1 };
+  return { R: row.R, A: row.A };
 }
 
 /** 스테이지·난이도의 적 체력·공격 배율 */

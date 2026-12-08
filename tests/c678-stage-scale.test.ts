@@ -37,13 +37,17 @@ describe('C.678 연속 난이도 R·A', () => {
     for (let i = 1; i < st.length; i++) expect(st[i]!.R).toBeGreaterThan(st[i - 1]!.R);
     expect(stageBalance('8-12')).toMatchObject({ R: 600, A: 3, kind: 'boss' });
   });
-  it('쉬움 < 노멀 < 어려움 (R·체력, 8챕터는 A 도)', () => {
+  it('일반 < 어려움 (C.695 — 어려움 = 따로 표: 1-1 = ★4 기준 · 8-12 = 720, A × 1.2)', () => {
     for (const id of ['1-1', '3-10', '8-12']) {
-      const e = stageScaleFor(id, 'easy', 'normal'), n = stageScaleFor(id, 'normal', 'normal'), h = stageScaleFor(id, 'hard', 'normal');
-      expect(e.hp).toBeLessThan(n.hp); expect(n.hp).toBeLessThan(h.hp);
-      expect(e.attack).toBeLessThan(n.attack); expect(n.attack).toBeLessThan(h.attack);
+      const n = stageScaleFor(id, 'normal', 'normal'), h = stageScaleFor(id, 'hard', 'normal');
+      expect(n.hp).toBeLessThan(h.hp);
+      expect(n.attack).toBeLessThan(h.attack);
     }
-    const h12 = stageRA('8-12', 'hard'); expect(h12.R).toBeCloseTo(720, 9); expect(h12.A).toBeCloseTo(3.6, 9);
+    expect(stageRA('1-1', 'hard').R).toBeCloseTo(97.5, 0);
+    const h12 = stageRA('8-12', 'hard'); expect(h12.R).toBe(720); expect(h12.A).toBeCloseTo(3.6, 9);
     expect(stageRA('1-1', 'hard').A).toBe(1);
+    const H = BALANCE.provisional.adventure.hardStages;
+    expect(H.map((x) => x.id)).toEqual(BALANCE.provisional.adventure.stages.map((x) => x.id));
+    for (let i = 1; i < H.length; i++) expect(H[i]!.R).toBeGreaterThan(H[i - 1]!.R);
   });
 });

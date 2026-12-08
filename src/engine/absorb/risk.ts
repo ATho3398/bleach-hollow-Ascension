@@ -43,6 +43,8 @@ export interface RiskState {
   events: EngineEvent[];
   /** 초월자 전용 블록 상태 (원정 진화 상태) — 그 초월자 데이터가 riskPenaltyFree 면 돌파(폭주)가 일어나지 않는다 (GDD 12-4 v6.050) */
   evolution?: { kit?: { id: string } | null; abilities?: { equipped: string[] } };
+  /** 리스크 오르는 양 배율 (어려움 모험 — GDD 6-9 v6.423, balance adventure.modes.risk). 없으면 1 */
+  riskGainMult?: number;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -53,6 +55,7 @@ export function changeRisk(s: RiskState, delta: number, _cause: RiskCause): void
   if (delta > 0 && kitRiskDrainOf(s.evolution?.kit?.id)) return;
   // 4단계 육성 특성 냉정 (GDD 8-6, 코딩381): 리스크 오르는 양 −n%
   if (delta > 0) delta *= Math.max(0, 1 - traitGrowthOf(s.evolution?.abilities?.equipped).risk);
+  if (delta > 0 && s.riskGainMult) delta *= s.riskGainMult; // 어려움 모험 (v6.423)
   // 리스크 최솟값이 있는 초월자(아이젠 붕옥 감응도 20, GDD 12-4 v6.054 — 데이터 kit.riskFloor): 어떤 감소도 그 밑으로 안 간다
   s.risk = clamp(s.risk + delta, kitRiskFloorOf(s.evolution?.kit?.id), RX.limit);
   s.riskPeak = Math.max(s.riskPeak, s.risk);

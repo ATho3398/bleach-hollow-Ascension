@@ -64,7 +64,7 @@ const PET_SEED_SALT = 0x7f4a7c15;
 function rollSortieDrop(exp: ExpeditionState, from: 'normal' | 'elite' | 'boss'): void {
   if (!exp.gearDrops || exp.tutorial || SORTIE_IDS.length === 0) return;
   const rng = createRng((exp.seed ^ SORTIE_SEED_SALT ^ Math.imul(exp.battles.length, 2654435761)) >>> 0);
-  const chance = BALANCE.provisional.sortie.dropChance[from] * (1 + sortieMods(exp.sortie).drop);
+  const chance = BALANCE.provisional.sortie.dropChance[from] * (1 + sortieMods(exp.sortie).drop) * stageModeMult(exp, 'drop');
   if (nextFloat(rng) >= Math.min(1, chance)) return;
   const id = SORTIE_IDS[Math.min(SORTIE_IDS.length - 1, Math.floor(nextFloat(rng) * SORTIE_IDS.length))]!;
   (exp.sortieFinds ??= []).push({ id, lap: exp.lap, from });
@@ -620,6 +620,7 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
     difficulty: episode ? episode.difficulty : clampExpeditionDifficulty(setup.difficulty ?? recommendedDifficulty(setup.evolution?.tierIndex ?? 0)),
     streak: episode ? 0 : clampStreak(setup.streak ?? 0),
     ...(stage ? { stage: { id: stage.id, diff: stage.diff } } : {}),
+    ...(stage && BALANCE.provisional.adventure.modes[stage.diff].risk !== 1 ? { riskGainMult: BALANCE.provisional.adventure.modes[stage.diff].risk } : {}),
     seed: setup.seed,
     rng,
     maxLaps: episode?.maxLaps ?? setup.maxLaps ?? EX.maxLaps,
@@ -851,7 +852,7 @@ function enterMazeCell(exp: ExpeditionState, id: string, meet?: WandererMeetCtx)
   exp.elapsedSeconds += EX.secondsPerTile;
   const near = recordEvolutionStep(exp.evolution);
   if (near !== null) exp.events.push({ kind: 'evolution-near', level: near });
-  exp.hunger += PX.hungerPerTile * (mutationMods(exp.mutation).hungerMult ?? 1) * traitHungerMult(exp);
+  exp.hunger += PX.hungerPerTile * (mutationMods(exp.mutation).hungerMult ?? 1) * traitHungerMult(exp) * stageModeMult(exp, 'hunger');
   if (exp.hunger >= PX.hungerMax) {
     exp.hunger = PX.hungerMax;
     return endExpedition(exp, 'defeated', 'exhausted');
@@ -1132,9 +1133,14 @@ function pickEnemy(exp: ExpeditionState, cls: 'normal' | 'elite', source: string
   return scaleEnemy(base, expEnemyScale(exp, cls));
 }
 
-/** 스테이지 난이도 보상 배율 (쉬움 ×0.7 · 노멀 ×1 · 어려움 ×1.5 — 먹이·노력치·골드, C.678). 스테이지 모험이 아니면 1 */
+/** 모험 갈래 보상 배율 (일반 ×1 · 어려움 ×1.5 — v6.423 — 먹이·노력치·골드, C.678). 스테이지 모험이 아니면 1 */
 export function stageRewardMult(exp: Pick<ExpeditionState, 'stage'>): number {
-  return exp.stage ? BALANCE.provisional.adventure.diff[exp.stage.diff]?.reward ?? 1 : 1;
+  return exp.stage ? BALANCE.provisional.adventure.modes[exp.stage.diff]?.reward ?? 1 : 1;
+}
+
+/** 모험 갈래 보정 (어려움 모험 — 드롭·배고픔·리스크 배율, v6.423). 스테이지 모험이 아니면 1 */
+export function stageModeMult(exp: Pick<ExpeditionState, 'stage'>, k: 'drop' | 'hunger' | 'risk'): number {
+  return exp.stage ? BALANCE.provisional.adventure.modes[exp.stage.diff]?.[k] ?? 1 : 1;
 }
 
 function scaleEvBy(ev: Partial<Record<StatId, number>>, k: number): Partial<Record<StatId, number>> {
@@ -1183,7 +1189,7 @@ export function advance(exp: ExpeditionState, meet?: WandererMeetCtx): StepEvent
   // 진화 타이밍 = 걸음 수 (GDD 20-5 v4.1). 남은 걸음 20%·10% 순간 임박 알림
   const near = recordEvolutionStep(exp.evolution);
   if (near !== null) exp.events.push({ kind: 'evolution-near', level: near });
-  exp.hunger += (exp.lap >= PX.hungerSpikeLap ? PX.hungerPerTileSpike : PX.hungerPerTile) * (mutationMods(exp.mutation).hungerMult ?? 1) * traitHungerMult(exp);
+  exp.hunger += (exp.lap >= PX.hungerSpikeLap ? PX.hungerPerTileSpike : PX.hungerPerTile) * (mutationMods(exp.mutation).hungerMult ?? 1) * traitHungerMult(exp) * stageModeMult(exp, 'hunger');
   const late = lateLapRisk(exp.lap, PX.lateLapStart);
   if (late > 0) changeRisk(exp, late, 'late-lap');
   if (exp.hunger >= PX.hungerMax) {
@@ -1490,7 +1496,7 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
   exp.battlesByLap[exp.lap - 1] = (exp.battlesByLap[exp.lap - 1] ?? 0) + 1;
   exp.pending = null;
   delete exp.battleEntry; // 222장 6: 끝난 전투는 되돌리지 않는다
-  exp.hunger = Math.min(PX.hungerMax, exp.hunger + PX.hungerPerBattle * (mutationMods(exp.mutation).hungerMult ?? 1) * traitHungerMult(exp));
+  exp.hunger = Math.min(PX.hungerMax, exp.hunger + PX.hungerPerBattle * (mutationMods(exp.mutation).hungerMult ?? 1) * traitHungerMult(exp) * stageModeMult(exp, 'hunger'));
   exp.condition = Math.max(conditionFloor(exp), exp.condition - PX.conditionPerBattle);
   // 공허 블록 사용 → 리스크 게이지 상승 (GDD 3-5)
   if (battle.riskGained > 0) changeRisk(exp, battle.riskGained, 'void-block');
@@ -1987,7 +1993,7 @@ function rollGearDrop(exp: ExpeditionState, from: 'normal' | 'elite' | 'boss'): 
   const G = BALANCE.provisional.gear;
   const rng = createRng((exp.seed ^ GEAR_SEED_SALT ^ Math.imul(exp.battles.length, 2246822519)) >>> 0);
   const rand = () => nextFloat(rng);
-  if (rand() >= Math.min(1, G.dropChance[from] * lapRewardMult(exp.lap) * (1 + sortieMods(exp.sortie).drop))) return; // 이어하기 배율 (121장 5) · 출정품 드롭 (241-D 5)
+  if (rand() >= Math.min(1, G.dropChance[from] * lapRewardMult(exp.lap) * (1 + sortieMods(exp.sortie).drop) * stageModeMult(exp, 'drop'))) return; // 이어하기 배율 (121장 5) · 출정품 드롭 (241-D 5)
   const roll = rollGear({ grade: rollGrade(G.dropGrades[from]!, rand), star: exp.difficulty }, rand);
   (exp.gearFinds ??= []).push({ roll, lap: exp.lap, from });
 }

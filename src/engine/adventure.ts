@@ -1,15 +1,15 @@
-// 일반 모험 진행 (GDD 6-1·6-9 v6.405, C.678 — 레벨 디자인 v3 ③·⑥·⑨장): 스테이지 클리어 기록·해금·영옥. 종족 무관.
-//  - 다음 스테이지 = 지금 스테이지 노멀 첫 클리어 · 다음 챕터 = 그 챕터 보스(마지막 스테이지) 노멀 첫 클리어(같은 규칙) — 진화 단계 조건 없음
-//  - 쉬움·노멀 = 스테이지가 열리면 · 어려움 = 그 스테이지 노멀 클리어 뒤
-//  - 영옥: 노멀 첫 클리어 +1 · 어려움 첫 클리어 +1 (한 번만, 쉬움·반복 없음 — 5-1 원칙)
-//  - 트랙(캐릭터)마다, 환생해도 유지. 연속 클리어는 없다(옛 ★ 연속 폐지)
+// 모험 진행 (GDD 6-2·6-9 v6.423, C.680 → C.695): 일반 모험·어려움 모험 두 갈래, 같은 56스테이지. 클리어 기록·해금·영옥. 종족 무관.
+//  - 일반: 다음 스테이지 = 지금 스테이지 일반 첫 클리어 (챕터 끝 = 다음 챕터) — 진화 단계 조건 없음
+//  - 어려움: n챕터 = 일반 n챕터 마지막(보스) 스테이지 클리어로 열림, 그 안은 앞 스테이지 어려움 클리어로 차례로
+//  - 영옥: 스테이지마다 일반 첫 클리어 +1 · 어려움 첫 클리어 +1 (한 번만 — 5-1 원칙)
+//  - 트랙(캐릭터)마다, 환생해도 유지. 연속 클리어는 없다. 세이브 비트 = 옛 노멀 2 → 일반 · 옛 어려움 4 → 어려움 (옛 쉬움 1 은 무시)
 import { BALANCE } from '../config/balance';
 import { CHAPTERS, FIRST_STAGE_ID, getStage, isStageId, STAGES, stageOrder, type StageDef } from '../data/adventure';
 import { starForR, type StageDiff } from './difficulty';
 
-export const STAGE_DIFFS: readonly StageDiff[] = ['easy', 'normal', 'hard'];
-/** 클리어 비트: 쉬움 1 · 노멀 2 · 어려움 4 */
-export const DIFF_BIT: Readonly<Record<StageDiff, number>> = { easy: 1, normal: 2, hard: 4 };
+export const STAGE_DIFFS: readonly StageDiff[] = ['normal', 'hard'];
+/** 클리어 비트: 일반 2 · 어려움 4 (1 = 옛 쉬움, 안 씀) */
+export const DIFF_BIT: Readonly<Record<StageDiff, number>> = { normal: 2, hard: 4 };
 
 export interface AdventureState {
   /** 스테이지 id → 깬 난이도 비트 */
@@ -27,7 +27,7 @@ export function newAdventureState(): AdventureState {
 }
 
 export function isStageDiff(v: unknown): v is StageDiff {
-  return v === 'easy' || v === 'normal' || v === 'hard';
+  return v === 'normal' || v === 'hard';
 }
 
 function bitsOf(raw: unknown): Record<string, number> {
@@ -35,7 +35,7 @@ function bitsOf(raw: unknown): Record<string, number> {
   if (typeof raw !== 'object' || raw === null) return out;
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
     if (!isStageId(k) || typeof v !== 'number' || !Number.isInteger(v)) continue;
-    const b = v & 7;
+    const b = v & 6; // 옛 쉬움 비트(1) 버림 (v6.423)
     if (b) out[k] = b;
   }
   return out;
@@ -60,32 +60,42 @@ export function isCleared(a: Pick<AdventureState, 'cleared'>, id: string, diff: 
   return ((a.cleared[id] ?? 0) & DIFF_BIT[diff]) !== 0;
 }
 
-/** 스테이지가 열렸나: 첫 스테이지 · 앞 스테이지 노멀 클리어 */
-export function isStageOpen(a: Pick<AdventureState, 'cleared'>, id: string): boolean {
+/** 스테이지가 열렸나 (갈래마다): 일반 = 첫 스테이지 · 앞 스테이지 일반 클리어 / 어려움 = 그 챕터 일반 보스 클리어 + (챕터 첫 스테이지 · 앞 스테이지 어려움 클리어) */
+export function isStageOpen(a: Pick<AdventureState, 'cleared'>, id: string, mode: StageDiff = 'normal'): boolean {
   const i = stageOrder(id);
   if (i < 0) return false;
-  return i === 0 || isCleared(a, STAGES[i - 1]!.id, 'normal');
+  if (mode === 'normal') return i === 0 || isCleared(a, STAGES[i - 1]!.id, 'normal');
+  const st = STAGES[i]!;
+  const c = CHAPTERS[st.chapter - 1]!;
+  if (!isCleared(a, c.stages[c.stages.length - 1]!.id, 'normal')) return false;
+  return st.index === 1 || isCleared(a, STAGES[i - 1]!.id, 'hard');
 }
 
-/** 그 난이도로 들어갈 수 있나: 열린 스테이지 · 어려움은 노멀 클리어 뒤 */
+/** 그 갈래로 들어갈 수 있나 (= isStageOpen, 옛 이름) */
 export function isDiffOpen(a: Pick<AdventureState, 'cleared'>, id: string, diff: StageDiff): boolean {
-  return isStageOpen(a, id) && (diff !== 'hard' || isCleared(a, id, 'normal'));
+  return isStageOpen(a, id, diff);
 }
 
-/** 챕터가 열렸나 (첫 스테이지가 열렸나) */
-export function isChapterOpen(a: Pick<AdventureState, 'cleared'>, no: number): boolean {
+/** 챕터가 열렸나 (그 갈래 첫 스테이지가 열렸나) */
+export function isChapterOpen(a: Pick<AdventureState, 'cleared'>, no: number, mode: StageDiff = 'normal'): boolean {
   const c = CHAPTERS[no - 1];
-  return !!c && isStageOpen(a, c.stages[0]!.id);
+  return !!c && isStageOpen(a, c.stages[0]!.id, mode);
 }
 
-/** 지금 도전할 스테이지 = 열렸고 노멀을 아직 못 깬 첫 스테이지 (다 깼으면 마지막) */
-export function frontierStage(a: Pick<AdventureState, 'cleared'>): StageDef {
-  return STAGES.find((s) => !isCleared(a, s.id, 'normal')) ?? STAGES[STAGES.length - 1]!;
+/** 어려움 모험이 하나라도 열렸나 (일반 1챕터 끝) */
+export function hardModeOpen(a: Pick<AdventureState, 'cleared'>): boolean {
+  return isChapterOpen(a, 1, 'hard');
 }
 
-/** 챕터에서 노멀을 깬 스테이지 수 */
-export function chapterClearCount(a: Pick<AdventureState, 'cleared'>, no: number): number {
-  return (CHAPTERS[no - 1]?.stages ?? []).filter((s) => isCleared(a, s.id, 'normal')).length;
+/** 지금 도전할 스테이지 = 그 갈래에서 열렸고 아직 못 깬 첫 스테이지 (없으면 그 갈래의 열린 마지막 · 일반은 마지막 스테이지) */
+export function frontierStage(a: Pick<AdventureState, 'cleared'>, mode: StageDiff = 'normal'): StageDef {
+  const open = STAGES.filter((s) => isStageOpen(a, s.id, mode));
+  return open.find((s) => !isCleared(a, s.id, mode)) ?? open[open.length - 1] ?? STAGES[mode === 'normal' ? STAGES.length - 1 : 0]!;
+}
+
+/** 챕터에서 그 갈래로 깬 스테이지 수 */
+export function chapterClearCount(a: Pick<AdventureState, 'cleared'>, no: number, mode: StageDiff = 'normal'): number {
+  return (CHAPTERS[no - 1]?.stages ?? []).filter((s) => isCleared(a, s.id, mode)).length;
 }
 
 export interface StageSettlement {
@@ -107,16 +117,16 @@ export function settleStageClear(a: AdventureState, id: string, diff: StageDiff)
   const before = a.cleared[id] ?? 0;
   const firstClear = (before & bit) === 0;
   const nextBefore = STAGES[stageOrder(id) + 1];
-  const wasOpen = nextBefore ? isStageOpen(a, nextBefore.id) : true;
+  const wasOpen = nextBefore ? isStageOpen(a, nextBefore.id, diff) : true;
   a.cleared[id] = before | bit;
   let jade = 0;
   const JX = BALANCE.provisional.adventure.jade;
-  const jadeFor = diff === 'normal' ? JX.normalFirst : diff === 'hard' ? JX.hardFirst : 0;
+  const jadeFor = diff === 'normal' ? JX.normalFirst : JX.hardFirst;
   if (jadeFor > 0 && ((a.jadeTaken[id] ?? 0) & bit) === 0) {
     a.jadeTaken[id] = (a.jadeTaken[id] ?? 0) | bit;
     jade = jadeFor;
   }
-  const opened = nextBefore && !wasOpen && isStageOpen(a, nextBefore.id) ? nextBefore.id : null;
+  const opened = nextBefore && !wasOpen && isStageOpen(a, nextBefore.id, diff) ? nextBefore.id : null;
   return { stage: id, diff, firstClear, jade, opened };
 }
 

@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 234; // C.685 코딩393 (GDD 5-1·5-3·5-5·5-8·8-1·8-6·9-2 v6.413 영옥 상점·초기화권, 사용자 2026-12-07 — provisional): provisional.jadeShop 신설(소모품 탭 영옥 값 — 노력치 −10 3·전체 15·특성 초기화권 10·요일 2·보스 4·토벌 6·수련권 3장 3) · evItems.resetAll·traitReset 신설 · wanderer.items w-trait-reset 1500 · tierTable 특성 초기화권 줄(티어 3·4 0.6·1.2, 입장권 줄에서 뺌) · smith.items ev-reset-all·trait-reset 레시피. 전투 수치 그대로
+export const BALANCE_VERSION = 235; // C.695 (GDD 6-8·6-9 v6.423 일반·어려움 모험, 사용자 2026-12-08 — provisional): adventure.diff(쉬움·노멀·어려움) 삭제 → hardStages 56줄(1-1 R97.5 → 8-12 R720, A × 1.2)·modes(일반 1/1/1/1 · 어려움 보상 1.5·드롭 1.5·배고픔 1.3·리스크 1.3)
+// 이전: BALANCE_VERSION = 234; // C.685 코딩393 (GDD 5-1·5-3·5-5·5-8·8-1·8-6·9-2 v6.413 영옥 상점·초기화권, 사용자 2026-12-07 — provisional): provisional.jadeShop 신설(소모품 탭 영옥 값 — 노력치 −10 3·전체 15·특성 초기화권 10·요일 2·보스 4·토벌 6·수련권 3장 3) · evItems.resetAll·traitReset 신설 · wanderer.items w-trait-reset 1500 · tierTable 특성 초기화권 줄(티어 3·4 0.6·1.2, 입장권 줄에서 뺌) · smith.items ev-reset-all·trait-reset 레시피. 전투 수치 그대로
 // 이전: BALANCE_VERSION = 233; // C.684 (GDD 5-5 v6.412 우라하라 정해진 품목, 사용자 2026-12-07 "우라하라 남은 랜덤 품목은 추천대로 해"): tierTable 의 w-gear-rare·w-gear-epic·w-rare-tile·w-pet-egg 묶음 → 정해진 품목 목록(묶음 % 그대로, 품목 수로 나눔). 값은 묶음 키 그대로
 // 이전: BALANCE_VERSION = 232; // C.681 (GDD 5-5·9-2 v6.409 우라하라 개편, 사용자 2026-12-07 "니맘대로 정해" — provisional): wanderer.stockSize 4 → 7 · tierTable(티어별 품목 %) · tierWeightsByLevel(모험 ★ 1~5 → 티어 %) · items w-training-pair 삭제 → w-training-ticket 90·w-refine-5 300·w-refine-10 550·w-bp 500·w-bp-legend 1500 · blueprint(설계도 제작 재료 3·골드 500) 신설. 전투 수치 그대로
 // 이전: BALANCE_VERSION = 231; // C.679 (GDD 8-1·11-4·12-3 v6.406, 사용자 2026-12-07 "환생 한5~6회까진 노력치 상한 올리고 … 붕옥데미지로 넣어 … 총 150%" — 환생 몫 provisional): rebirth.evCapPerRebirth 340·evCapRebirthMax 5 신설(4단계 노력치 총 상한 3200 → 환생 5회 4900), hogyoku.perStepBonus 0.001(강마다 전 능력치 +0.1%) 삭제 → damagePerStep 0.01(붕옥 데미지 = 기본 피해 기준 +1%/강 덧셈, 세 트랙 150강 +150% — 사용자 지정 "강화별 1%씩 … 총 150%"), 초월자 보유 보너스는 능력치 999 위로도
@@ -593,8 +594,20 @@ export const BALANCE = {
         { id: '7-1', R: 425, A: 1, kind: 'normal' }, { id: '7-2', R: 438, A: 1.1, kind: 'normal' }, { id: '7-3', R: 452, A: 1.1, kind: 'normal' }, { id: '7-4', R: 466, A: 1.2, kind: 'normal' }, { id: '7-5', R: 480, A: 1.3, kind: 'boss' },
         { id: '8-1', R: 490, A: 1.4, kind: 'normal' }, { id: '8-2', R: 499, A: 1.5, kind: 'normal' }, { id: '8-3', R: 508, A: 1.6, kind: 'normal' }, { id: '8-4', R: 518, A: 1.7, kind: 'normal' }, { id: '8-5', R: 527, A: 1.8, kind: 'normal' }, { id: '8-6', R: 537, A: 2.0, kind: 'elite' }, { id: '8-7', R: 547, A: 2.1, kind: 'normal' }, { id: '8-8', R: 557, A: 2.3, kind: 'normal' }, { id: '8-9', R: 568, A: 2.4, kind: 'normal' }, { id: '8-10', R: 578, A: 2.6, kind: 'normal' }, { id: '8-11', R: 589, A: 2.8, kind: 'normal' }, { id: '8-12', R: 600, A: 3.0, kind: 'boss' },
       ] as { id: string; R: number; A: number; kind: 'normal' | 'elite' | 'boss' }[],
-      /** 쉬움·노멀·어려움 (③장): 적 R·A 에 곱하는 배율(쉬움 ≈ 3스테이지 아래, 어려움 ≈ 3스테이지 위) · 보상(먹이·노력치·골드) 배율 */
-      diff: { easy: { enemy: 0.85, reward: 0.7 }, normal: { enemy: 1, reward: 1 }, hard: { enemy: 1.2, reward: 1.5 } } as Record<'easy' | 'normal' | 'hard', { enemy: number; reward: number }>,
+      /** 어려움 모험 (GDD 6-8 v6.423 — 사용자 2026-12-08 "아예 일반 모험, 어려움 모험 따로 있는거임 … 어려움 모험 1챕터는 일반 모험 4단계 난이도 정도로", provisional):
+       *  같은 56스테이지·같은 종류(kind)에 R·A 만 따로 — 1-1 = ★4 기준(97.5) → 8-12 = 720(일반 8-12 R600 × 1.2, '다 키운 몸' 위 연장), 스테이지 순서대로 로그 등분. A = 일반 A × 1.2(A > 1 인 곳만) */
+      hardStages: [
+        { id: '1-1', R: 97.5, A: 1 }, { id: '1-2', R: 101, A: 1 }, { id: '1-3', R: 105, A: 1 }, { id: '1-4', R: 109, A: 1 },
+        { id: '2-1', R: 113, A: 1 }, { id: '2-2', R: 117, A: 1 }, { id: '2-3', R: 121, A: 1 }, { id: '2-4', R: 126, A: 1 }, { id: '2-5', R: 130, A: 1 }, { id: '2-6', R: 135, A: 1 }, { id: '2-7', R: 140, A: 1 },
+        { id: '3-1', R: 145, A: 1 }, { id: '3-2', R: 151, A: 1 }, { id: '3-3', R: 156, A: 1 }, { id: '3-4', R: 162, A: 1 }, { id: '3-5', R: 168, A: 1 }, { id: '3-6', R: 174, A: 1 }, { id: '3-7', R: 181, A: 1 }, { id: '3-8', R: 188, A: 1 }, { id: '3-9', R: 195, A: 1 }, { id: '3-10', R: 202, A: 1 },
+        { id: '4-1', R: 209, A: 1 }, { id: '4-2', R: 217, A: 1 }, { id: '4-3', R: 225, A: 1 }, { id: '4-4', R: 233, A: 1 }, { id: '4-5', R: 242, A: 1 }, { id: '4-6', R: 251, A: 1 }, { id: '4-7', R: 260, A: 1 },
+        { id: '5-1', R: 270, A: 1 }, { id: '5-2', R: 280, A: 1 }, { id: '5-3', R: 290, A: 1 }, { id: '5-4', R: 301, A: 1 }, { id: '5-5', R: 312, A: 1 }, { id: '5-6', R: 324, A: 1 },
+        { id: '6-1', R: 336, A: 1 }, { id: '6-2', R: 348, A: 1 }, { id: '6-3', R: 361, A: 1 }, { id: '6-4', R: 374, A: 1 }, { id: '6-5', R: 388, A: 1 },
+        { id: '7-1', R: 402, A: 1 }, { id: '7-2', R: 417, A: 1.32 }, { id: '7-3', R: 433, A: 1.32 }, { id: '7-4', R: 449, A: 1.44 }, { id: '7-5', R: 465, A: 1.56 },
+        { id: '8-1', R: 483, A: 1.68 }, { id: '8-2', R: 501, A: 1.8 }, { id: '8-3', R: 519, A: 1.92 }, { id: '8-4', R: 538, A: 2.04 }, { id: '8-5', R: 558, A: 2.16 }, { id: '8-6', R: 579, A: 2.4 }, { id: '8-7', R: 600, A: 2.52 }, { id: '8-8', R: 623, A: 2.76 }, { id: '8-9', R: 646, A: 2.88 }, { id: '8-10', R: 670, A: 3.12 }, { id: '8-11', R: 694, A: 3.36 }, { id: '8-12', R: 720, A: 3.6 },
+      ] as { id: string; R: number; A: number }[],
+      /** 모험 갈래 (일반·어려움, v6.423 — 옛 쉬움·노멀·어려움 3단 대체): 보상(먹이·노력치·골드) 배율 · 장비·출정품 드롭 확률 배율 · 배고픔 차는 속도 배율 · 리스크 게이지(광기·호로화 등 종족 설정 게이지) 오르는 속도 배율 */
+      modes: { normal: { reward: 1, drop: 1, hunger: 1, risk: 1 }, hard: { reward: 1.5, drop: 1.5, hunger: 1.3, risk: 1.3 } } as Record<'normal' | 'hard', { reward: number; drop: number; hunger: number; risk: number }>,
       /** 챕터 보스 스테이지 목적지 = 장 보스 × chapterBossScale (일반 스테이지 미로 보스 = 장 보스 × 0.6 그대로) · 강적 스테이지 = 지도에 강적 칸 +eliteStageExtra */
       chapterBossScale: 0.8,
       eliteStageExtra: 2,
