@@ -142,9 +142,16 @@ function cellSize(d,w,o){
   var maxC=Math.min(48,Math.max(4,Math.min(bw,bh)/4)),cand=[];
   for(var c=3;c<=maxC;c+=0.02){var ax=axis(ex,c),ay=axis(ey,c);cand.push({c:c,s:ax[0]/bh+ay[0]/bw,ox:ax[1],oy:ay[1]})}
   var top=0;cand.forEach(function(v){if(v.s>top)top=v.s});
-  // 배수 칸(2배·3배)이 점수가 더 높게 나오므로, 최고점의 78% 이상 중 가장 작은 칸 근처의 최고점을 고른다
-  var first=null;for(k=0;k<cand.length;k++) if(cand[k].s>=top*0.78){first=cand[k];break}
-  var pick=first;for(k=0;k<cand.length;k++) if(Math.abs(cand[k].c-first.c)<=first.c*0.04&&cand[k].s>pick.s) pick=cand[k];
+  // 배수 칸(2배·3배)이 점수가 더 높게 나오므로, 최고점에서 시작해 1/2·1/3 칸이 80% 이상 점수면 그쪽으로 내려간다
+  var pick=cand[0];cand.forEach(function(v){if(v.s>pick.s)pick=v});
+  function near(c){var b=null;for(var k=0;k<cand.length;k++) if(Math.abs(cand[k].c-c)<=c*0.04&&(!b||cand[k].s>b.s)) b=cand[k];return b}
+  for(var guard=0;guard<6;guard++){var h2=near(pick.c/2),h3=near(pick.c/3),nx=null;
+    if(h2&&h2.s>=pick.s*0.8)nx=h2;else if(h3&&h3.s>=pick.s*0.8)nx=h3;
+    if(!nx)break;pick=nx}
+  // 다른 기준(최고점의 78% 이상인 가장 작은 칸)도 구해서 둘 중 작은 칸을 쓴다
+  var top=pick.s;cand.forEach(function(v){if(v.s>top)top=v.s});
+  var first=null;for(k=0;k<cand.length;k++) if(cand[k].s>=top*0.78){first=near(cand[k].c)||cand[k];break}
+  if(first&&first.c<pick.c*0.9)pick=first;
   return pick;
 }
 function cellSizeFixed(d,w,o,c){
@@ -257,9 +264,9 @@ function dotify(d,w,h,opt){
   var f=foreground(d,w,h,opt.tol),objs=objects(f.fg,w,h,opt.split),out=[];
   // 이미 1배 도트(작은 그림)면 한 픽셀이 한 칸
   var css=objs.map(function(o){return opt.cell>0?cellSizeFixed(d,w,o,opt.cell):(Math.max(w,h)<=160?{c:1,ox:0,oy:0}:cellSize(d,w,o))});
-  // 한 장에 든 그림들은 칸 크기가 같다고 보고, 중앙값에서 8% 넘게 벗어난 것은 중앙값으로 다시 맞춘다
+  // 한 장에 든 그림들은 칸 크기가 같다고 보고, 중앙값에서 4% 넘게 벗어난 것은 중앙값으로 다시 맞춘다
   var cm=css.map(function(v){return v.c}).sort(num)[css.length>>1];
-  css=css.map(function(v,i){return Math.abs(v.c-cm)>cm*0.08?cellSizeFixed(d,w,objs[i],cm):v});
+  css=css.map(function(v,i){return Math.abs(v.c-cm)>cm*0.04?cellSizeFixed(d,w,objs[i],cm):v});
   objs.forEach(function(o,oi){
     var cs=css[oi];
     var g=readGrid(d,w,f.fg,o,cs,opt.dark);
