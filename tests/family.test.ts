@@ -173,16 +173,16 @@ describe('계열 체인 판정 (GDD 17-3 → 66장 C.118: 완전히 같은 블�
     expect(applyInput(s2, { type: 'use', cell: 1 })).toBe(true);
     expect(s2.tray.map((b) => b.traitId)).toEqual(['t-thunder-c', 't-fire-a']);
     expect(s2.blocksByChain).toEqual([1, 0, 0]);
-    expect(s2.params.chainMultipliers).toEqual([1, 2.2, 3.6]);
+    expect(s2.params.chainMultipliers).toEqual([1, 2.2, 4.0]);
   });
 
-  it('3단계는 종족 설정의 계열 추가 효과(적 행동 지연)가 붙는다', () => {
+  it('3단계도 위력 배율만 — 적 행동 지연 없음 (C.703, 사용자 "없애")', () => {
     const s = quiet(mk(build('t-thunder-c', 't-water-c')));
     s.enemy.attackTimer = 100;
     s.tray = [blk('t-thunder-c', 'family-c'), blk('t-thunder-c', 'family-c'), blk('t-thunder-c', 'family-c')];
     applyInput(s, { type: 'use', cell: 0 });
     expect(s.blocksByChain).toEqual([0, 0, 1]);
-    expect(s.enemy.attackTimer).toBe(100 + ticksOf(s.params, 1.5));
+    expect(s.enemy.attackTimer).toBe(100);
     expect(s.chain3Count).toBe(1);
     // 2단계에는 추가 효과가 없다
     const s2 = quiet(mk(build('t-thunder-c', 't-water-c')));

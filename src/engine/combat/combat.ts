@@ -77,7 +77,7 @@ export interface CombatSkill {
   family?: string | null;
   /** 블록 위력: 플레이어 기본 공격 N회 분량의 피해 */
   powerInAttacks: number;
-  chainBonus: ChainBonus;
+  chainBonus: ChainBonus | null;
   /** 위력 배율(속성 보너스 등). 피해·막기 지속·회복량에 모두 곱한다. 1 = 없음 */
   powerMultiplier: number;
   /** 적 체력 구간 강화 (GDD 8-8 v6.162 진화 전 허무 블록, C.531): 적 체력 비율이 above 초과인 첫 구간의 mult 를 위력에 곱한다(위에서부터). 없으면 배율 없음 */
@@ -160,7 +160,7 @@ export interface CombatParams {
   /** 적 등급별 체력 배율 (GDD 7-15 전투 시간 목표 — 전투 시작 블록 3개 보정). 없으면 1 */
   hpClassScale?: Record<string, number>;
   basicBlockPowerInAttacks: number;
-  basicBlockChainBonus: ChainBonus;
+  basicBlockChainBonus: ChainBonus | null;
   /** 상성 (GDD 20-2): 강 / 약 배율, 자기 속성 보정 (진화체 stab 이 있으면 그 값) */
   strongMultiplier: number;
   weakMultiplier: number;
@@ -3013,13 +3013,8 @@ function addGauge(s: CombatState, v: number): void {
 
 function applyChainBonus(s: CombatState, bonus: ChainBonus): void {
   const p = s.params;
-  if (bonus.kind === 'stagger') {
-    // 적의 다음 행동을 늦춘다: 기본 공격, 특수 행동, 시전 중인 강공격 모두
-    const d = ticksOf(p, bonus.value);
-    s.enemy.attackTimer += d;
-    if (hasSpecialActions(s.enemy.def.pattern)) s.enemy.actionTimer += d;
-    if (s.enemy.cast && !s.enemy.cast.windup) s.enemy.cast.ticks += d; // 빔이 이미 나가는 중이면 그대로 (GDD 245장 3)
-  } else if (bonus.kind === 'reflect') {
+  // 옛 stagger(적 행동 지연)는 C.705 에 삭제 (사용자 2026-12-08 "없애")
+  if (bonus.kind === 'reflect') {
     s.guard.reflect = Math.max(s.guard.reflect, bonus.value);
   } else {
     // 정화: 봉인 해제 + 해방 게이지 +value (C.118: SP → 저장 게이지, C.134: 저장 게이지 → 해방 게이지, GDD 83장)

@@ -244,7 +244,6 @@ function eventLine(e: CombatEvent, s: CombatState, labels: BattleLabels, faction
         if (e.damage <= 0) return { role: 'guard', icon: 'i-guard', text: `${g}!` };
         parts.push(g);
       }
-      if (e.bonus === 'stagger') parts.push('적 행동 지연');
       if (e.bonus === 'reflect') parts.push('반사 준비');
       if (e.bonus === 'cleanse') parts.push('봉인 해제');
       if (e.block === 'void') parts.push(`${labels.riskGauge} ↑`);

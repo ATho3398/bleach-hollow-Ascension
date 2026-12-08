@@ -11,7 +11,7 @@ import { newSaveData, sanitizeDeck, settleStory } from '../src/game';
 import { getFaction } from '../src/data/factions';
 
 const PX = BALANCE.provisional.expedition;
-const SKILL = { id: 't-fire-a', element: 'fire', category: 'physical', role: 'attack', powerInAttacks: 1, chainBonus: { kind: 'stagger', value: 1 }, powerMultiplier: 1 } as const;
+const SKILL = { id: 't-fire-a', element: 'fire', category: 'physical', role: 'attack', powerInAttacks: 1, chainBonus: null, powerMultiplier: 1 } as const;
 
 function mk(fid: string, story: { chapterId: string; episodeId: string } | null, over: { condition?: number } = {}): ExpeditionState {
   const save = newSaveData(fid, 1);

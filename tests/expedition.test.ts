@@ -27,7 +27,7 @@ function winBattle(exp: ExpeditionState): void {
   const b = startBattle(exp);
   b.enemy.hp = 0;
   b.status = 'won';
-  b.params = { ...b.params, skills: [{ id: 't-fire-a', element: 'fire', category: 'physical', role: 'attack', powerInAttacks: 1, chainBonus: { kind: 'stagger', value: 1 }, powerMultiplier: 1 }] };
+  b.params = { ...b.params, skills: [{ id: 't-fire-a', element: 'fire', category: 'physical', role: 'attack', powerInAttacks: 1, chainBonus: null, powerMultiplier: 1 }] };
   finishBattle(exp, b);
   // C.125 (GDD 71장): 이기면 늘 흡수 화면 — 옛 '조건 미달 → 그대로 이동' 대신 놓아준다
   if (exp.phase === 'absorb') chooseRelease(exp);

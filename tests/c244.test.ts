@@ -22,7 +22,7 @@ function toAbsorb(factionId: string, o: { tutorial?: boolean; risk?: number } = 
   b.enemy.hp = 0;
   b.status = 'won';
   b.finisher = { kind: 'basic-attack', traitId: null, element: null };
-  b.params = { ...b.params, skills: [{ id: 't-fire-a', element: 'fire', category: 'physical', role: 'attack', powerInAttacks: 1, chainBonus: { kind: 'stagger', value: 1 }, powerMultiplier: 1 }] };
+  b.params = { ...b.params, skills: [{ id: 't-fire-a', element: 'fire', category: 'physical', role: 'attack', powerInAttacks: 1, chainBonus: null, powerMultiplier: 1 }] };
   b.riskGained = 0;
   finishBattle(exp, b);
   expect(exp.phase).toBe('absorb');

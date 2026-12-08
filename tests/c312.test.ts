@@ -22,28 +22,29 @@ function toAbsorb(exp: ExpeditionState, element: string): void {
   b.enemy.hp = 0;
   b.status = 'won';
   b.finisher = { kind: 'basic-attack', traitId: null, element: null };
-  b.params = { ...b.params, skills: [{ id: 't-fire-a', element: 'fire', category: 'physical', family: 'family-a', role: 'attack', powerInAttacks: 1, chainBonus: { kind: 'stagger', value: 1 }, powerMultiplier: 1 }] };
+  b.params = { ...b.params, skills: [{ id: 't-fire-a', element: 'fire', category: 'physical', family: 'family-a', role: 'attack', powerInAttacks: 1, chainBonus: null, powerMultiplier: 1 }] };
   finishBattle(exp, b);
 }
 
 describe('193장 5: 블록마다 다른 점 한 줄 (traitDiffLine)', () => {
-  it('같은 속성 공격 블록 조·교·탄(참·권·귀)은 서로 다른 줄 — 계열 이름 · 1→2→3단계 기술 · 3단계 추가 효과 (두 종족)', () => {
+  it('같은 속성 공격 블록 조·교·탄(참·권·귀)은 서로 다른 줄 — 계열 이름 · 1→2→3단계 기술 (두 종족, C.703 3단계 추가 효과 삭제)', () => {
     for (const f of [H, S]) {
       for (const el of ['earth', 'fire', 'water']) {
         const atk = TRAITS.filter((t) => t.element === el && t.kind === 'skill' && t.role === 'attack' && !t.boss).map((t) => traitDiffLine(f, t.id));
         expect(atk.length).toBe(3);
         expect(new Set(atk).size).toBe(3);
         for (const line of atk) {
-          expect(line).toMatch(/계열 · .+ → .+ → .+ · 3단계 적 행동 [\d.]+초 지연$/);
+          expect(line).toMatch(/계열 · .+ → .+ → .+$/);
+          expect(line).not.toContain('적 행동'); // C.703
           expect(line).not.toMatch(/\.$/); // 한 줄 = 마침표 없음 (text-style 2장)
           expect(line).not.toMatch(/회분|×/); // 수치(위력·배율)는 흡수 화면에 안 보인다 (158장 4)
         }
       }
     }
-    expect(traitDiffLine(H, 't-earth-a')).toBe('조(爪) 계열 · 할퀴기 → 갈퀴 연타 → 맹조 난무 · 3단계 적 행동 1.5초 지연');
-    expect(traitDiffLine(S, 't-fire-c')).toBe('귀(鬼) 계열 · 파도 1 충 → 파도 2 백뢰 → 파도 금강폭 · 3단계 적 행동 1.5초 지연');
+    expect(traitDiffLine(H, 't-earth-a')).toBe('조(爪) 계열 · 할퀴기 → 갈퀴 연타 → 맹조 난무');
+    expect(traitDiffLine(S, 't-fire-c')).toBe('귀(鬼) 계열 · 파도 1 충 → 파도 2 백뢰 → 파도 금강폭');
     expect(traitDiffLine(H, 'boss-sand-maw')).toBe(traitDiffLine(H, 't-earth-a')); // 보스 특성도 계열 줄 (같은 계열이면 같은 줄)
-    expect(traitDiffLine(H, 't-earth-b', { short: true })).toBe('교(咬) 계열 · 3단계 적 행동 2초 지연'); // 좁은 슬롯 줄용
+    expect(traitDiffLine(H, 't-earth-b', { short: true })).toBe('교(咬) 계열'); // 좁은 슬롯 줄용 (C.703: 3단계 효과 없음)
   });
   it('패시브 = 오르는 능력치 종류(수치 없음), 외형 파츠 = 표시만, 치명타 특성은 한 토막 더', () => {
     expect(traitDiffLine(H, 't-fire-passive')).toBe(`${PASSIVE_STAT_TEXT.attackPower}이 오른다`);

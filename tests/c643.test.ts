@@ -27,7 +27,7 @@ let uid = 64200;
 const ev = (id: string, fac = HO) => evoParamsOf(getForm(id), fac)!;
 const N = (id: string, fac = HO) => ev(id, fac).nums;
 const mk = (extra: Partial<CombatParams>): CombatState => createCombat(7, { enemy: getEnemy('test-a'), params: { ...STILL, trayCapacity: 0, ...extra } });
-const skill = (id: string, element: string, family: string | null): CombatSkill => ({ id, element, family, category: 'special', role: 'attack', powerInAttacks: 1, chainBonus: { kind: 'stagger', value: 0 }, powerMultiplier: 1 });
+const skill = (id: string, element: string, family: string | null): CombatSkill => ({ id, element, family, category: 'special', role: 'attack', powerInAttacks: 1, chainBonus: null, powerMultiplier: 1 });
 const FIRE = skill('t-fire-a', 'fire', 'family-a');
 const THUNDER = skill('t-thunder-b', 'thunder', 'family-b');
 const WATER = skill('t-water-a', 'water', 'family-a');

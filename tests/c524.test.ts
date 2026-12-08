@@ -32,7 +32,7 @@ const tick = (s: CombatState, n = 1): CombatEvent[] => {
   return out;
 };
 const use = (s: CombatState, cell: number) => { applyInput(s, { type: 'use', cell }); return drainCombatEvents(s); };
-const skill = (id: string, element: string, mult = 1): CombatSkill => ({ id, element, family: 'family-b', category: 'special', role: 'attack', powerInAttacks: 1, chainBonus: { kind: 'stagger', value: 0 }, powerMultiplier: mult });
+const skill = (id: string, element: string, mult = 1): CombatSkill => ({ id, element, family: 'family-b', category: 'special', role: 'attack', powerInAttacks: 1, chainBonus: null, powerMultiplier: mult });
 const F = BALANCE.provisional.evoUniques.forms as Record<string, Record<string, Record<string, number> & { release?: Record<string, number> }>>;
 
 describe('출처 effort — 그 몸 타입의 주 노력치 투자율 (evoEffortOf)', () => {

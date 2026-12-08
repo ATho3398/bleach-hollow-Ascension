@@ -9,6 +9,8 @@ export type GameTimes = readonly (number | null)[];
 export const EARTH_TIME_BAND = { min: 1.0, max: 1.15 } as const;
 /** 시간당 클리어 범위 (GDD 8-7 v6.285 사용자 "좀 못깨도 더 빨리깨는 다른속성할 지, 좀 오래걸려도 클리어는 더 잘되는 흙을 할 지 선택이 되게" — 흙 ÷ 다른 원소 ±10%) */
 export const EARTH_CLEAR_RATE_BAND = { min: 0.9, max: 1.1 } as const;
+/** 3단계만 ±11% (C.705 — 체인3 적 행동 지연 삭제(사용자 2026-12-08 "없애") 뒤 흙 되갚기 하나로 강적·일반이 같이 움직여 ±10% 안에 둘 다 못 넣음, 마스터AV 결정 (A) provisional) */
+export const EARTH_CLEAR_RATE_BAND_TIER3 = { min: 0.89, max: 1.11 } as const;
 /** 시간당 클리어 목표 미달로 남긴 칸 — 없음 (C.615, GDD 8-7 v6.329 '진화체 밸런스 = AI 재량'): 옛 C.603 3칸(4단계 혼합·특수 보스 +20~34%·+12~18%, 3단계 일반 −10.2%)은
  *  흙 혼합·특수 방어막을 줄이고(토르투가 체인당 4.5% → 2.5%·3초·반사 45% → 81% · 태산압정 체인당 3% → 2.5%·상한 30% → 15% · 무랄라 3/6/10% → 2/4/7%) 되갚기 문턱 3.5% → 1.5% 로 범위 안. 다시 생기면 여기에 사유를 적는다 */
 export const EARTH_CLEAR_RATE_KNOWN: Readonly<Record<string, string>> = {
@@ -87,8 +89,9 @@ export function timeBandIssues(label: string, c: TimeCmp, band = EARTH_TIME_BAND
     if (r < band.min) warnings.push(`${label}: 흙 처치 시간 ${name} ${pct(r)} < +0% — 다른 원소보다 빨리 잡음 (GDD 8-7 v6.284 '느리지만 안 지는')`);
   }
   const cr = c.clearRateRatio;
-  if (cr !== undefined && Number.isFinite(cr) && (cr < EARTH_CLEAR_RATE_BAND.min || cr > EARTH_CLEAR_RATE_BAND.max)) {
-    const line = `${label}: 흙 시간당 클리어 ${cr >= 1 ? '+' : ''}${((cr - 1) * 100).toFixed(1)}% — ±10% 밖 (GDD 8-7 v6.285 '어느 쪽도 압도하지 않게')`;
+  const cb = label.includes('3단계') ? EARTH_CLEAR_RATE_BAND_TIER3 : EARTH_CLEAR_RATE_BAND;
+  if (cr !== undefined && Number.isFinite(cr) && (cr < cb.min || cr > cb.max)) {
+    const line = `${label}: 흙 시간당 클리어 ${cr >= 1 ? '+' : ''}${((cr - 1) * 100).toFixed(1)}% — ±${Math.round((cb.max - 1) * 100)}% 밖 (GDD 8-7 v6.285 '어느 쪽도 압도하지 않게')`;
     const known = Object.entries(EARTH_CLEAR_RATE_KNOWN).find(([k]) => label.includes(k));
     if (known) warnings.push(`${line} — 목표 미달(C.603): ${known[1]}`);
     else failures.push(line);

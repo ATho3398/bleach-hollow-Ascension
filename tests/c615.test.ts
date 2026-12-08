@@ -18,11 +18,11 @@ describe('흙 되갚기 문턱 = 단계별 (thornsThresholdTier3)', () => {
   it('3단계 흙 = 최대 체력 1.5%, 4단계 흙 = 3.5% 그대로 · 되돌림은 같은 1.9 (4단계 ×1.5)', () => {
     const E = BALANCE.provisional.abilities.element.earth!;
     expect(E.thornsThresholdTier3).toBe(0.01); // C.636 PRD 뒤 0.015 → 0.01 · 되돌림 3단계 2.08
-    expect(E.thornsReturnTier3).toBe(2.08);
+    expect(E.thornsReturnTier3).toBe(1.8); // C.705: 2.08 → 1.8 (체인3 적 행동 지연 삭제 뒤 흙 3단계 강적 시간당 클리어)
     expect(E.thornsThreshold).toBe(0.035);
     const t3 = thornsOf('t3:earth');
     expect(t3?.threshold).toBe(0.01);
-    expect(t3?.ret).toBeCloseTo(2.08);
+    expect(t3?.ret).toBeCloseTo(1.8);
     const t4 = thornsOf('t4:earth:mixed');
     expect(t4?.threshold).toBe(0.035);
     expect(t4?.ret).toBeCloseTo(1.9 * 1.5);

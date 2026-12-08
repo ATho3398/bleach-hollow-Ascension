@@ -296,14 +296,14 @@ describe('강적 패턴 3종류: 강공격↔봉인 / 연속 강공격 / 방어 
     expect(s.player.hp).toBe(hp);
   });
 
-  it('stagger 추가 효과는 모든 특수 행동 패턴의 다음 행동을 늦춘다 (패턴 종류별 일반 처리)', () => {
+  it('체인3 공격 블록은 특수 행동 패턴의 다음 행동을 늦추지 않는다 (C.703 — 옛 stagger 삭제)', () => {
     for (const kind of ['heavy-seal', 'heavy-chain', 'stance'] as const) {
       const e = ofKind('elite', kind);
-      const s = enemyOnly(e, { skills: [{ id: 'sk', element: null, category: 'mixed', role: 'attack', powerInAttacks: 1, chainBonus: { kind: 'stagger', value: 2 }, powerMultiplier: 1 }] });
+      const s = enemyOnly(e, { skills: [{ id: 'sk', element: null, category: 'mixed', role: 'attack', powerInAttacks: 1, chainBonus: null, powerMultiplier: 1 }] });
       const before = s.enemy.actionTimer;
       s.tray = [blk('sk'), blk('sk'), blk('sk')];
       expect(applyInput(s, { type: 'use', cell: 0 })).toBe(true);
-      expect(s.enemy.actionTimer, kind).toBe(before + ticksOf(s.params, 2));
+      expect(s.enemy.actionTimer, kind).toBeLessThanOrEqual(before);
     }
   });
 });

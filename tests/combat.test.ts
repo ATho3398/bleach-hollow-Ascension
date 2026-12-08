@@ -265,7 +265,7 @@ describe('붙어 있는 같은 블록 = 클릭 시 함께 발동 (체인)', () =
 });
 
 describe('체인 배율과 SP·필살', () => {
-  it('체인 효과 ×1.0 / ×2.2 / ×3.6 (붙은 블록 1·2·3개)', () => {
+  it('체인 효과 ×1.0 / ×2.2 / ×4.0 (붙은 블록 1·2·3개, C.705 3.6 → 4.0)', () => {
     const dmg = (n: number) => {
       const s = put(quiet(mk()), ...many(BASIC_SKILL_ID, n));
       const before = s.enemy.hp;
@@ -275,10 +275,10 @@ describe('체인 배율과 SP·필살', () => {
     const d1 = dmg(1);
     expect(d1).toBeCloseTo(CX.basicBlockPowerInAttacks * CX.playerAttackDamage);
     expect(dmg(2) / d1).toBeCloseTo(2.2);
-    expect(dmg(3) / d1).toBeCloseTo(3.6);
+    expect(dmg(3) / d1).toBeCloseTo(4.0);
   });
 
-  it('체인3 은 특성별 추가 효과가 붙는다: stagger(적 행동 지연), reflect(막기 반사 — 막기 버튼 3칸), cleanse(봉인 해제 + 게이지 — 회복 버튼 3칸). 체인2 는 없음', () => {
+  it('체인3 은 특성별 추가 효과가 붙는다 (공격 블록은 없음 — C.703 적 행동 지연 삭제), reflect(막기 반사 — 막기 버튼 3칸), cleanse(봉인 해제 + 게이지 — 회복 버튼 3칸). 체인2 는 없음', () => {
     const s = quiet(mk({ params: build('t-fire-a', 't-earth-c', 't-thunder-b') }));
     s.enemy.attackTimer = 10;
     put(s, ...many('t-fire-a', 2));
@@ -286,7 +286,7 @@ describe('체인 배율과 SP·필살', () => {
     expect(s.enemy.attackTimer).toBe(10); // 체인2 는 추가 효과 없음
     put(s, ...many('t-fire-a', 3));
     useAt(s, 0);
-    expect(s.enemy.attackTimer).toBe(10 + ticksOf(s.params, 1.5));
+    expect(s.enemy.attackTimer).toBe(10); // C.703: 체인3 공격 블록도 적 행동을 늦추지 않는다
     expect(s.chain3Count).toBe(1);
     expect(s.blocksByChain).toEqual([0, 1, 1]);
   });

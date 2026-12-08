@@ -72,7 +72,7 @@ const procs = (evs: CombatEvent[], text: string) => evs.filter((e): e is Extract
 const procOf = (evs: CombatEvent[], text: string) => procs(evs, text).length > 0;
 const blockDmg = (evs: CombatEvent[]) => evs.filter((e): e is Extract<CombatEvent, { kind: 'block' }> => e.kind === 'block').reduce((a, e) => a + e.damage, 0);
 const dots = (evs: CombatEvent[]) => evs.filter((e): e is Extract<CombatEvent, { kind: 'dot' }> => e.kind === 'dot' && e.target === 'enemy');
-const skill = (id: string, element: string, family: string): CombatSkill => ({ id, element, family, category: 'special', role: 'attack', powerInAttacks: 1, chainBonus: { kind: 'stagger', value: 0 }, powerMultiplier: 1 });
+const skill = (id: string, element: string, family: string): CombatSkill => ({ id, element, family, category: 'special', role: 'attack', powerInAttacks: 1, chainBonus: null, powerMultiplier: 1 });
 const markOf = (s: CombatState, key: string) => statusMarksOf(s, 'hollow').find((m) => m.key === key);
 const HOLLOW9 = ['t4:water:mixed', 't4:normal:special', 't4:fire:mixed', 't4:earth:special', 't4:earth:mixed', 't4:thunder:special', 't4:thunder:mixed', 't4:blood:physical', 't4:poison:special'];
 

@@ -145,8 +145,8 @@ export type TraitKind = (typeof TRAIT_KINDS)[number];
 export const SKILL_ROLES = ['attack', 'guard', 'heal'] as const;
 export type SkillRole = (typeof SKILL_ROLES)[number];
 
-/** 체인 추가 효과 종류(엔진): stagger = 적 다음 행동을 value초 늦춤, reflect = 그 막기로 막은 피해의 value배 반사, cleanse = 봉인 해제 + 저장형 필살기 게이지 +value (C.118 전에는 SP +value) */
-export const CHAIN_BONUS_KINDS = ['stagger', 'reflect', 'cleanse'] as const;
+/** 체인 추가 효과 종류(엔진): reflect = 그 막기로 막은 피해의 value배 반사, cleanse = 봉인 해제 + 저장형 필살기 게이지 +value (C.118 전에는 SP +value) */
+export const CHAIN_BONUS_KINDS = ['reflect', 'cleanse'] as const; // 옛 stagger(적 행동 지연) 삭제 (C.705, 사용자 2026-12-08 "없애")
 export type ChainBonusKind = (typeof CHAIN_BONUS_KINDS)[number];
 export interface ChainBonus {
   kind: ChainBonusKind;

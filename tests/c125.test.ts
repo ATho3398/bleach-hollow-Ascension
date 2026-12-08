@@ -83,7 +83,7 @@ describe('C.125 71장: 포식 조건 삭제', () => {
     b.status = 'won';
     b.finisher = { kind: 'basic-attack', traitId: null, element: null };
     b.weakChain3Count = 0;
-    b.params = { ...b.params, skills: [{ id: 't-fire-a', element: 'fire', category: 'physical', role: 'attack', powerInAttacks: 1, chainBonus: { kind: 'stagger', value: 1 }, powerMultiplier: 1 }] };
+    b.params = { ...b.params, skills: [{ id: 't-fire-a', element: 'fire', category: 'physical', role: 'attack', powerInAttacks: 1, chainBonus: null, powerMultiplier: 1 }] };
     const rec = finishBattle(exp, b);
     expect(rec.absorbable).toBe(true);
     expect(exp.phase).toBe('absorb');

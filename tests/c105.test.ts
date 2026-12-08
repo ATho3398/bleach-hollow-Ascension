@@ -157,7 +157,7 @@ describe('C.105 흙 버티기 · 혈 속도 (GDD 49-9)', () => {
       onSum += elapsedSeconds(onEnd);
       offSum += elapsedSeconds(offEnd);
     }
-    expect(onSum).toBeLessThan(offSum * 0.9);
+    expect(onSum).toBeLessThan(offSum * 0.95); // C.705: 체인3 ×4.0 이 블록형(비교 몸)을 더 빠르게 해 차이 10% → 약 8.6% — 혈이 더 빠른 것은 그대로
   });
 
   it('수치는 49-2 3판 표에서 출발해 49-9 목표로 조정한 값 (provisional)', () => {

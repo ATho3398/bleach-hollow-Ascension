@@ -4,7 +4,7 @@
 import { BALANCE } from '../../config/balance';
 import { getTrait, isPlayerTrait, retiredRareElement, TRAITS } from '../../data/traits';
 import { NORMAL_ELEMENT, elementName, isEnemyOnlyElement } from '../../data/elements';
-import type { AttackCategory, PassiveStat } from '../../data/schema';
+import type { AttackCategory, ChainBonus, PassiveStat } from '../../data/schema';
 import { getFaction } from '../../data/factions';
 import type { CombatParams, CombatSkill, FamilyCombat } from '../combat/combat';
 import { resolveMaxChain } from '../faction';
@@ -224,8 +224,8 @@ function skillsOf(b: BuildState, ids: readonly (string | null)[], factionId?: st
     const t = getTrait(id);
     if (t.kind !== 'skill' || !t.role || t.powerInAttacks === undefined) continue;
     // 공격 특성의 추가 효과는 계열 단계 기술로 옮겨 갔다 (②에서 엔진이 읽음). 그전까지는 기본 블록과 같은 추가 효과
+    // 공격 블록 3단계 = 위력 배율만 (C.705 — 옛 기본 추가 효과 적 행동 지연 삭제): 막기·회복만 체인 추가 효과
     const chainBonus = t.chainBonus ?? BALANCE.provisional.combat.basicBlockChainBonus;
-    if (!chainBonus) continue;
     out.push({
       id,
       element: t.element,
@@ -233,7 +233,7 @@ function skillsOf(b: BuildState, ids: readonly (string | null)[], factionId?: st
       role: t.role,
       family: t.family ?? null,
       powerInAttacks: t.powerInAttacks,
-      chainBonus: { ...chainBonus },
+      chainBonus: chainBonus ? { ...chainBonus } as ChainBonus : null,
       // 속성 강화 (GDD 84장 8번 — 공격 특성만, 막기·회복 특성은 C.136 에 삭제). 같은 속성 3개 보너스는 C.150 에 삭제 (GDD 94장 B 후속)
       powerMultiplier: t.role === 'attack' ? enhanceAttackMultiplier(b, t.element) : 1,
       // 적 체력 구간 강화 (GDD 8-8 v6.162 진화 전 허무 블록, C.531 — 특성 데이터 foeHpBands)
@@ -277,7 +277,7 @@ export function critChanceBonus(b: BuildState): number {
 /** 종족 설정의 계열 단계 기술 → 전투 엔진의 계열 표 (GDD 17-3). 엔진은 종족을 모르고 이 표만 읽는다 */
 export function familyTable(factionId: string): Record<string, FamilyCombat> {
   const out: Record<string, FamilyCombat> = {};
-  for (const f of getFaction(factionId).families) out[f.id] = { tiers: f.tiers.map((t) => ({ multiplier: t.multiplier, ...(t.bonus ? { bonus: { ...t.bonus } } : {}) })) };
+  for (const f of getFaction(factionId).families) out[f.id] = { tiers: f.tiers.map((t) => ({ multiplier: t.multiplier })) }; // 단계 기술 = 위력 배율만 (C.705)
   return out;
 }
 

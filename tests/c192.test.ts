@@ -29,10 +29,8 @@ describe('118장 2: 사신 권 = 물리 · 참 = 혼합 · 귀 = 특공', () => 
     expect(() => parseFactionConfig(hollow)).not.toThrow();
     expect(() => parseFactionConfig({ ...shinigami, families: shinigami.families.map((f) => ({ ...f, motion: 'dance' })) })).toThrow(/motion/);
   });
-  it('배수·stagger 는 블록 단계 기준 그대로(계열 따라 옮기지 않음)', () => {
-    expect(fam('참').tiers.map((t) => [t.multiplier, t.bonus?.value])).toEqual([[1, undefined], [2.2, undefined], [3.6, 1.5]]);
-    expect(fam('권').tiers.map((t) => [t.multiplier, t.bonus?.value])).toEqual([[1, undefined], [2.2, undefined], [3.6, 2.0]]);
-    expect(fam('귀').tiers.map((t) => [t.multiplier, t.bonus?.value])).toEqual([[1, undefined], [2.2, undefined], [3.6, 1.5]]);
+  it('배수는 블록 단계 기준 그대로(계열 따라 옮기지 않음) · 추가 효과 없음 (C.703 적 행동 지연 삭제)', () => {
+    for (const n of ['참', '권', '귀']) expect(fam(n).tiers.map((t) => [t.multiplier, (t as { bonus?: unknown }).bonus])).toEqual([[1, undefined], [2.2, undefined], [4.0, undefined]]);
   });
   it('원인 수정: 계열 블록 연출이 계열 몸동작을 싣고, 종이인형은 그 묶음에서만 고른다(권 = 주먹·발차기, 귀도 안 나감)', () => {
     const familyFx = (id: string) => {

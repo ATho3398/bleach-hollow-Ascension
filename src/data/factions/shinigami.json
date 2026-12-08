@@ -119,11 +119,7 @@
         },
         {
           "name": "질풍참",
-          "multiplier": 3.6,
-          "bonus": {
-            "kind": "stagger",
-            "value": 1.5
-          }
+          "multiplier": 4.0
         }
       ],
       "provisional": true
@@ -147,11 +143,7 @@
         },
         {
           "name": "파산권",
-          "multiplier": 3.6,
-          "bonus": {
-            "kind": "stagger",
-            "value": 2.0
-          }
+          "multiplier": 4.0
         }
       ],
       "provisional": true
@@ -181,11 +173,7 @@
           "name": "파도 금강폭",
           "fx": "shot",
           "fxLook": "kongobaku",
-          "multiplier": 3.6,
-          "bonus": {
-            "kind": "stagger",
-            "value": 1.5
-          }
+          "multiplier": 4.0
         }
       ],
       "provisional": true

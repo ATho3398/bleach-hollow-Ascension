@@ -23,7 +23,7 @@
         "thunder",
         "poison"
       ],
-      "elementWeight": 2,
+      "elementWeight": 1.5,
       "strength": {
         "hp": 1,
         "attack": 1

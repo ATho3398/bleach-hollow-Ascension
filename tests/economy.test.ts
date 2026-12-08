@@ -29,7 +29,7 @@ function win(exp: ExpeditionState): void {
   const b = startBattle(exp);
   b.enemy.hp = 0;
   b.status = 'won';
-  b.params = { ...b.params, skills: [{ id: 't-fire-a', element: 'fire', category: 'physical', role: 'attack', powerInAttacks: 1, chainBonus: { kind: 'stagger', value: 1 }, powerMultiplier: 1 }] };
+  b.params = { ...b.params, skills: [{ id: 't-fire-a', element: 'fire', category: 'physical', role: 'attack', powerInAttacks: 1, chainBonus: null, powerMultiplier: 1 }] };
   finishBattle(exp, b);
 }
 function toBattle(exp: ExpeditionState): void {

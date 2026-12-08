@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 238; // C.702 (GDD 6-17 v6.430 모험 끝방 보스 회차·갈래마다 강적, 사용자 2026-12-08 — provisional): adventure.bossChanceByRun [0,0,.15,.3,.65,.8,.9,1](사용자 지정) 신설 · maze.eliteBranchMinLen 5 신설(3 → 미로 가드 2단계 패배 92% · 1단계 골드 1.88배 → 5) · maze.weights 강적 8 → 4·보물 4 → 2·전투 62 → 68 · maze.bossGoldScale 0.05 → 0.03 (조정 4회 — 1단계 분당 골드 1.88 → 1.78 → 1.76 → 통과) · 스테이지 kind 'elite'(◆ 2-4·3-5·4-4·8-6) → 'normal' · adventure.eliteStageExtra 삭제
+export const BALANCE_VERSION = 239; // C.705 (GDD 7-2 v6.433, 사용자 2026-12-08 "없애" — 마스터AV 결정 (A), 모두 provisional): 체인3 적 행동 지연(stagger) 삭제(combat.basicBlockChainBonus { stagger 1.5 } → null · 종족 설정 단계 기술 3단계 bonus 삭제) + 보정: combat.chainMultipliers 3단계 3.6 → 4.0(종족 설정 families tiers 3단계 multiplier 도) · abilities.element.earth.thornsReturnTier3 2.08 → 1.8 · 사냥터 canyon elementWeight 2 → 1.5 · 흙 3단계 시간당 클리어 가드만 ±10% → ±11%
+// 이전: BALANCE_VERSION = 238; // C.702 (GDD 6-17 v6.430 모험 끝방 보스 회차·갈래마다 강적, 사용자 2026-12-08 — provisional): adventure.bossChanceByRun [0,0,.15,.3,.65,.8,.9,1](사용자 지정) 신설 · maze.eliteBranchMinLen 5 신설(3 → 미로 가드 2단계 패배 92% · 1단계 골드 1.88배 → 5) · maze.weights 강적 8 → 4·보물 4 → 2·전투 62 → 68 · maze.bossGoldScale 0.05 → 0.03 (조정 4회 — 1단계 분당 골드 1.88 → 1.78 → 1.76 → 통과) · 스테이지 kind 'elite'(◆ 2-4·3-5·4-4·8-6) → 'normal' · adventure.eliteStageExtra 삭제
 // 이전: BALANCE_VERSION = 237; // C.701 (GDD 8-8 v6.429 히든 절제형, 사용자 2026-12-08 "흡수한 적보다 놔준 적이 2배 이상일 때 진화하게 해."): hidden.restraintReleaseRatio 2 신설(놓아준 수 ≥ 흡수 수 × 2, 흡수 0 이면 놓아준 1↑ — 옛 '놓아준 수 > 흡수 수') · 히든 통로 passage.restraintRatio 0.6 → 1.2(provisional, 조건의 약 60%)
 // 이전: BALANCE_VERSION = 236; // C.697 (GDD 9-1 v6.425 전설 공통 효과 3줄, 사용자 2026-12-07 — provisional): gear.legendOpts 신설(3줄·세공 범위 0.6~1.4·색 구간 40/30/20/10%·줄 강화 +10·단계마다 ×1.05 곱·방어구 기준값 armorRef) · smith.reroll → convert·refine(재료 2·골드 300) · 줄 강화 = enhanceMats + 골드 240 × n · 장비 하나 강화 삭제
 // 이전: BALANCE_VERSION = 235; // C.695 (GDD 6-8·6-9 v6.423 일반·어려움 모험, 사용자 2026-12-08 — provisional): adventure.diff(쉬움·노멀·어려움) 삭제 → hardStages 56줄(1-1 R97.5 → 8-12 R720, A × 1.2)·modes(일반 1/1/1/1 · 어려움 보상 1.5·드롭 1.5·배고픔 1.3·리스크 1.3)
@@ -878,7 +879,7 @@ export const BALANCE = {
         normal: { blockPower: 0.06 },
         water: { critChance: 0.1 }, // C.603 (GDD 7절 v6.295 줄 세우기로 깎인 물·불·뇌 몰아치기 몫을 되돌림 — 흙 C.590 보스 시간당 클리어 ±10%): 0.08 → 0.1
         fire: { ignoreDefense: 0.1 }, // C.603: 0.08 → 0.1 (물·뇌와 같이) // C.97 (GDD 45장 3번): 화상 → '작열' 방어·정신력 8% 무시 (블록·평타)
-        earth: { thornsReturn: 1.9, thornsThreshold: 0.035, thornsThresholdTier3: 0.01, thornsReturnTier3: 2.08 }, // C.636 PRD(GDD 7-4 v6.360) 뒤 3단계 일반 시간당 클리어 −9.8% → −10.7% — 3단계만 되갚기 1.9 → 2.08·문턱 0.015 → 0.01 (2.1 이면 강적 +10.1%) · // C.615 3단계 문턱 0.035 → 0.015 (3단계 일반 시간당 클리어 −10.2% → 범위 안 — 짧은 일반 판 끝에 남아 버려지던 몫. 4단계는 0.035 그대로) · 되갚기: C.603(GDD 7절 v6.295 시작 블록·줄 — 3단계 일반 처치 +14.5%·4단계 물리 강적 +16.4% → 범위 안) 1.2 → 1.9 · 문턱 0.08 → 0.035 · C.584 되돌림 0.6 → 0.85 · C.590(v6.284·v6.285, 3단계 강적 처치 +15.4% · 일반 시간당 클리어 −10%↓ → 범위 안) 0.85 → 1.2 · 문턱 최대 체력 20% → 8%(짧은 판에서도 터지게)
+        earth: { thornsReturn: 1.9, thornsThreshold: 0.035, thornsThresholdTier3: 0.01, thornsReturnTier3: 1.8 }, // C.705: thornsReturnTier3 2.08 → 1.8 (체인3 적 행동 지연 삭제 뒤 3단계 강적 흙 시간당 클리어 +14.5% → +10.2%, 가드 ±11%) · // C.636 PRD(GDD 7-4 v6.360) 뒤 3단계 일반 시간당 클리어 −9.8% → −10.7% — 3단계만 되갚기 1.9 → 2.08·문턱 0.015 → 0.01 (2.1 이면 강적 +10.1%) · // C.615 3단계 문턱 0.035 → 0.015 (3단계 일반 시간당 클리어 −10.2% → 범위 안 — 짧은 일반 판 끝에 남아 버려지던 몫. 4단계는 0.035 그대로) · 되갚기: C.603(GDD 7절 v6.295 시작 블록·줄 — 3단계 일반 처치 +14.5%·4단계 물리 강적 +16.4% → 범위 안) 1.2 → 1.9 · 문턱 0.08 → 0.035 · C.584 되돌림 0.6 → 0.85 · C.590(v6.284·v6.285, 3단계 강적 처치 +15.4% · 일반 시간당 클리어 −10%↓ → 범위 안) 0.85 → 1.2 · 문턱 최대 체력 20% → 8%(짧은 판에서도 터지게)
         thunder: { doubleHitChance: 0.06, doubleHitBasicPct: 0.08 }, // 코딩381 (GDD 8-6 사용자 12-04 '연격은 3단계 뇌 연타 하나만'): 연격 15% → 연격 6% + 평타 피해 +8% (봇 trait-sim-1204 세기 같음). 옛 C.603: 0.12 → 0.15
         blood: { bloodlustMax: 0.2, bloodlustFullAt: 0.3 },
         poison: { corrodePer: 0.02, corrodeEverySeconds: 10, corrodeMax: 0.1 },
@@ -1753,13 +1754,14 @@ export const BALANCE = {
       /** 같은 계열 공격 특성이 슬롯에 둘 이상이면 서로 체인이 쉬워지므로(GDD 17-3), 그 계열 블록의 생성 간격을 (같은 계열 특성 수 − 1)당 이 비율만큼 늘린다 (C.34). 계열이 하나뿐이면 영향 없음 */
       familySpawnSlowdown: 0.15, // C.174 (GDD 105장): 0.5 → 0.15 (다른 계열 2칸과 같은 계열 2칸 강적 승률 차가 26~30%p 라 가드 60~85 안에 둘 다 못 들어감).  C.136 A안: 0.7 → 0.5 (강적 공격 ×1.42 로 같은 계열 2칸 강적이 65% 근처 — 가드 하한 60 여유). C.136: 0.2 → 0.7 (GDD 84장 6번 확률표: 같은 블록이 연달아 나와 같은 계열 2칸 몸 강적이 77 → 94% — 이 몫을 줄임). C.134: 1 → 0.2 (저장 필살기가 빠지고 해방 슬롯 1칸이 한 특성만 내서 같은 계열 2칸 몸 강적이 48% 로 — 가드 60~85%)
       /** 체인 배율: 체인1 ×1.0, 체인2 ×2.2, 체인3 ×3.6 (GDD 3-5) */
-      chainMultipliers: [1, 2.2, 3.6],
+      chainMultipliers: [1, 2.2, 4.0], // C.705: 3단계 3.6 → 4.0 (체인3 적 행동 지연 삭제 보정, provisional — 종족 설정 families 3단계 multiplier 와 같이)
       /** 특성별 추가 효과가 붙는 최소 체인 (GDD 3-5 "체인3 … + 추가 효과") */
       chainBonusFromChain: 3,
       // SP 게이지·필살 블록(spPerBlock·spMax·specialPowerInAttacks)은 C.118 에 삭제 (GDD 66장: 필살기는 저장형 필살기만)
       /** 기본 공격 블록 (GDD 44장: 기본 블록 5종 중 공격 3종 — 종족 계열 표의 계열마다 하나): 기본 공격 N회 분량 */
       basicBlockPowerInAttacks: 3,
-      basicBlockChainBonus: { kind: 'stagger', value: 1.5 },
+      /** 기본·공격 블록 체인 추가 효과: 없음 (C.705, GDD 7 v6.433 사용자 2026-12-08 "없애" — 옛 { stagger 1.5 } 적 행동 1.5초 지연). 3단계 = 위력 배율만 */
+      basicBlockChainBonus: null as { kind: 'reflect' | 'cleanse'; value: number } | null,
       /** 적 체력 구간 강화 (GDD 8-8 v6.162 진화 전 허무 블록, C.531 provisional — 사용자 2026-11-23 "상대 피 20% 단위로 나눠서 점점 쎄지게 해. 대신 40%보다 높을 땐 다른 블록보다 약하게"):
        *  특성 데이터 foeHpBands 블록의 위력 배율 = 적 체력 비율이 above 초과인 첫 구간의 mult (위에서부터). 처형 없음 */
       foeHpBands: [{ above: 0.8, mult: 0.6 }, { above: 0.6, mult: 0.75 }, { above: 0.4, mult: 0.9 }, { above: 0.2, mult: 1.2 }, { above: 0, mult: 1.6 }],

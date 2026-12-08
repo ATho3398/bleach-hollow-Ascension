@@ -128,7 +128,7 @@ describe('썬더우드 보스 특성 = 뇌 (마스터 11-21 provisional — C.51
 
 // C.638 (GDD 8-7 v6.365 불 공통 화상 스택): 옛 '공용 화상 8초·받는 피해 +8%'(SHARED_BURN) → 불 공통 화상 스택(FIRE_BURN) — 브라사·석양홍이 같은 공통 값을 쓰는 결정은 그대로
 describe('브라사 — 화상 = 불 공통 화상 스택 (석양홍과 같은 값, 마스터 11-21 → C.638)', () => {
-  const fire: CombatSkill = { id: 't-fire-b', element: 'fire', family: 'family-b', category: 'special', role: 'attack', powerInAttacks: 1, chainBonus: { kind: 'stagger', value: 0 }, powerMultiplier: 1 };
+  const fire: CombatSkill = { id: 't-fire-b', element: 'fire', family: 'family-b', category: 'special', role: 'attack', powerInAttacks: 1, chainBonus: null, powerMultiplier: 1 };
   it('수치: 화상 +1·1스택 2%·최대 10 · 체인당 +1 — 석양홍(사신 t4:fire:special)과 같은 값', () => {
     const b = N('t4:fire:mixed');
     const sunset = N('t4:fire:special', 'shinigami');

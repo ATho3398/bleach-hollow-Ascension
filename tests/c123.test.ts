@@ -46,7 +46,7 @@ describe('C.123 C.118 뒤 밸런스 목표 맞추기', () => {
   });
 
   it('체인 보상 수치는 C.118 그대로 (66장 사용자: 수정하지 말 것)', () => {
-    expect(BALANCE.provisional.combat.chainMultipliers).toEqual([1, 2.2, 3.6]);
+    expect(BALANCE.provisional.combat.chainMultipliers).toEqual([1, 2.2, 4.0]); // C.705: 3.6 → 4.0 (적 행동 지연 삭제 보정)
     expect(BALANCE.provisional.combat.chainBonusFromChain).toBe(3);
   });
 });

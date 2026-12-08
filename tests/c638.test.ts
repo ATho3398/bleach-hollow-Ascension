@@ -42,7 +42,7 @@ const basics = (s: CombatState, n: number): CombatEvent[] => {
   }
   return out;
 };
-const skill = (id: string, element: string, family: string): CombatSkill => ({ id, element, family, category: 'special', role: 'attack', powerInAttacks: 1, chainBonus: { kind: 'stagger', value: 0 }, powerMultiplier: 1 });
+const skill = (id: string, element: string, family: string): CombatSkill => ({ id, element, family, category: 'special', role: 'attack', powerInAttacks: 1, chainBonus: null, powerMultiplier: 1 });
 const procs = (evs: CombatEvent[], text: string) => evs.filter((e): e is Extract<CombatEvent, { kind: 'evo-proc' }> => e.kind === 'evo-proc' && e.text === text);
 const FACS = ['hollow', 'shinigami'];
 

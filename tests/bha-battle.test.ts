@@ -98,7 +98,7 @@ describe('블록 약어 선택 (GDD 15-2 결정 2)', () => {
     for (const x of f.families) {
       const eff = blockEffect(s, { uid: 1, kind: 'skill', traitId: BASIC_SKILL_ID, family: x.id }, 3)!;
       expect(eff.skill.family).toBe(x.id);
-      expect(tierEffect(s.params, eff.skill, 3).bonus).toEqual(x.tiers[2]!.bonus ?? null);
+      expect(tierEffect(s.params, eff.skill, 3).bonus).toBeNull(); // C.703: 단계 기술 = 위력 배율만 (옛 적 행동 지연)
     }
   });
 });

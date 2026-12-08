@@ -42,7 +42,7 @@ function winWith(exp: ExpeditionState, opt: { absorbable?: boolean; risk?: numbe
   b.finisher = { kind: 'basic-attack', traitId: null, element: null };
   b.weakChain3Count = opt.absorbable ? 3 : 0;
   // 첫 흡수 보장(장착 skill 없음)을 피하려고 기본은 skill 이 장착된 전투로 친다
-  if (!opt.firstAbsorb) b.params = { ...b.params, skills: [{ id: 't-fire-a', element: 'fire', category: 'physical', role: 'attack', powerInAttacks: 1, chainBonus: { kind: 'stagger', value: 1 }, powerMultiplier: 1 }] };
+  if (!opt.firstAbsorb) b.params = { ...b.params, skills: [{ id: 't-fire-a', element: 'fire', category: 'physical', role: 'attack', powerInAttacks: 1, chainBonus: null, powerMultiplier: 1 }] };
   b.riskGained = opt.risk ?? 0;
   finishBattle(exp, b);
 }
@@ -330,7 +330,7 @@ describe('skill 특성이 스킬 블록이 된다 (GDD 3-5)', () => {
     for (const id of skills) gainTrait(b, id);
     const params = buildCombatParams(b);
     expect(params.skills!.map((x) => x.id)).toEqual(skills.filter((id) => b.slots.includes(id)));
-    expect(params.skills!.every((x) => ['attack', 'guard', 'heal'].includes(x.role) && x.chainBonus.value > 0)).toBe(true);
+    expect(params.skills!.every((x) => ['attack', 'guard', 'heal'].includes(x.role) && (x.role === 'attack' ? x.chainBonus === null : (x.chainBonus?.value ?? 0) > 0))).toBe(true); // C.703: 공격 블록 3단계 = 위력 배율만
     const { s, damage } = fire(params, skills[0]!);
     expect(s.skillsUsed).toEqual([skills[0]]);
     // 위력 배율 = 속성 강화뿐 (같은 속성 3개 보너스는 C.150 에 삭제)

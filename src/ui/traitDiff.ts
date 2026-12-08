@@ -17,7 +17,6 @@ export const PASSIVE_STAT_TEXT: Record<PassiveStat, string> = {
 /** 체인 추가 효과 한 토막 (엔진 applyChainBonus 와 같은 뜻): 경직 = 적 행동 n초 지연, 반사, 정화 = 봉인 해제 */
 export function chainBonusText(bonus: ChainBonus | undefined | null): string | null {
   if (!bonus) return null;
-  if (bonus.kind === 'stagger') return `적 행동 ${bonus.value}초 지연`;
   if (bonus.kind === 'reflect') return '피해 반사';
   if (bonus.kind === 'cleanse') return '봉인 해제';
   return null;
@@ -36,9 +35,6 @@ export function traitDiffLine(faction: TraitDiffFaction, id: string, o: { short?
       if (f) {
         parts.push(`${f.name} 계열`);
         if (!o.short) parts.push(f.tiers.map((x) => x.name).join(' → '));
-        const last = f.tiers[f.tiers.length - 1];
-        const b = chainBonusText(last?.bonus);
-        if (b) parts.push(`${f.tiers.length}단계 ${b}`);
       } else parts.push(faction.roleNames.attack);
     } else if (t.role) {
       parts.push(faction.roleNames[t.role]);

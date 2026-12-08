@@ -168,11 +168,11 @@ describe('66장 2번 완전히 같은 블록끼리만 체인 (보상 수치는 �
   });
 
   it('체인 보상 수치는 바꾸지 않았다 (사용자 11:22)', () => {
-    expect(CX.chainMultipliers).toEqual([1, 2.2, 3.6]);
+    expect(CX.chainMultipliers).toEqual([1, 2.2, 4.0]); // C.705: 체인3 적 행동 지연 삭제 보정 3.6 → 4.0 (마스터AV 결정 (A), provisional)
     expect(CX.chainBonusFromChain).toBe(3);
     expect(BALANCE.provisional.liberation.chainBonus).toEqual([0, 4, 10]); // 옛 storedChainBonus (C.134 에 해방 게이지로)
     const p: CombatParams = createCombat(1, { enemy: normal }).params;
-    expect(p.chainMultipliers).toEqual([1, 2.2, 3.6]);
+    expect(p.chainMultipliers).toEqual([1, 2.2, 4.0]);
   });
 });
 

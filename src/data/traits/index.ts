@@ -33,7 +33,7 @@ export function parseTrait(r: unknown): TraitDef {
       if (t.family !== undefined) errors.push('family: 막기·회복에는 계열이 없다');
       const b = (t.chainBonus ?? {}) as Record<string, unknown>;
       if (!(CHAIN_BONUS_KINDS as readonly unknown[]).includes(b.kind) || typeof b.value !== 'number' || b.value <= 0) {
-        errors.push('chainBonus: { kind: stagger | reflect | cleanse, value: 양수 }');
+        errors.push('chainBonus: { kind: reflect | cleanse, value: 양수 }');
       }
     }
   }
