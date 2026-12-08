@@ -58,7 +58,7 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
         render();
       },
     }];
-    close = itemDialog({ heading: TAB_NAMES.gear, name: def.name, desc: lines.join('\n'), art: gearArt(def.kind, 'legendary'), have: `골드 ${save.shared.tradeCoins}`, lock: locked(), actions });
+    close = itemDialog({ heading: TAB_NAMES.gear, name: def.name, desc: lines.join('\n'), art: gearArt(def.kind, 'legendary', def.id), have: `골드 ${save.shared.tradeCoins}`, lock: locked(), actions });
   };
 
   /** 설계도 제작 상세 (C.681): 영웅 장비 1개 — 옵션 종류 = 설계도, 값만 굴림 */
@@ -148,7 +148,7 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
         const bpN = save.shared.items[legendBlueprintId(def.id)] ?? 0;
         const ok = bpN > 0 && costBlock(save, c.mats, c.gold) === null;
         const n = save.shared.gear.items.filter((it: GearItem) => it.legend === def.id).length;
-        return itemCard({ id: def.id, name: def.name, art: gearArt(def.kind, 'legendary'), grade: 'legendary', badge: bpN > 0 ? `설계도 ${bpN}` : n > 0 ? `보유 ${n}` : undefined, foot: bpN <= 0 ? '설계도 없음' : ok ? '제작 가능' : '재료 모자람', onClick: () => openLegend(def.id) });
+        return itemCard({ id: def.id, name: def.name, art: gearArt(def.kind, 'legendary', def.id), grade: 'legendary', badge: bpN > 0 ? `설계도 ${bpN}` : n > 0 ? `보유 ${n}` : undefined, foot: bpN <= 0 ? '설계도 없음' : ok ? '제작 가능' : '재료 모자람', onClick: () => openLegend(def.id) });
       }).concat([(() => {
         // 설계도 교환 (C.681): 전설 설계도 3장 → 무작위 다른 전설 설계도 1장 (첫 번째로 넣은 설계도는 결과에서 빠진다)
         const total = ownedLegendBlueprints(save).reduce((a, id) => a + (save.shared.items[id] ?? 0), 0);

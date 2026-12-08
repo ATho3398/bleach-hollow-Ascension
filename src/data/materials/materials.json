@@ -1,7 +1,7 @@
 {
-  "_note": "재료 22종 (GDD 154장, C.229). 두 종족 공통. 쓰임·얻는 곳은 사용자가 나중에 정한다 — 설명은 provisional",
+  "_note": "재료 22종 (GDD 154장, C.229). 두 종족 공통. 설명 desc = 쓰는 곳 한 줄(C.726 — 22종 모두 전설 장비 재료 gear.json legends materials, 일부는 초기화권 제작 재료)",
   "provisional": true,
-  "desc": "쓰임은 아직 알려지지 않았다",
+  "desc": "대장장이 장비 제작과 전설 장비 강화에 쓰는 재료",
   "materials": [
     {
       "id": "mat-leather-thick",

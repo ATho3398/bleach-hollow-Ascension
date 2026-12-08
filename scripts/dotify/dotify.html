@@ -1,0 +1,342 @@
+<title>도트화 도구</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#f3f1ec;--panel:#fffdf8;--ink:#1d1b18;--sub:#6b655c;--line:#d9d3c7;--accent:#b4532a;--accent-ink:#fff;--chip:#ebe6da;--stage:#606e80;--warn:#9a3412}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17161a;--panel:#211f25;--ink:#ece8e1;--sub:#a29b90;--line:#3a3640;--accent:#e08a5b;--accent-ink:#1a1210;--chip:#2c2931;--stage:#4a5565;--warn:#fdba74}}
+:root[data-theme="dark"]{--bg:#17161a;--panel:#211f25;--ink:#ece8e1;--sub:#a29b90;--line:#3a3640;--accent:#e08a5b;--accent-ink:#1a1210;--chip:#2c2931;--stage:#4a5565;--warn:#fdba74}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+.dz-wrap{max-width:1080px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+h1{font-size:22px;margin:0 0 2px;letter-spacing:-.02em}
+.dz-lead{color:var(--sub);margin:0 0 16px;font-size:14px}
+.dz-grid{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start}
+@media (max-width:760px){.dz-grid{grid-template-columns:1fr}}
+.dz-panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.dz-drop{display:block;border:2px dashed var(--line);border-radius:10px;padding:18px 12px;text-align:center;cursor:pointer;color:var(--sub);font-size:14px}
+.dz-drop.is-over{border-color:var(--accent);color:var(--ink)}
+.dz-drop b{display:block;color:var(--ink);font-size:15px}
+.dz-drop input{position:absolute;opacity:0;width:1px;height:1px}
+.dz-drop:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.dz-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:14px}
+.dz-row label{flex:1}
+.dz-row small{display:block;color:var(--sub);font-size:12px;line-height:1.35}
+.dz-row input[type=number]{width:76px}
+.dz-row input[type=range]{width:110px}
+input,select,button{font:inherit;color:inherit}
+input[type=number],select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px}
+.dz-val{font-variant-numeric:tabular-nums;color:var(--sub);min-width:34px;text-align:right}
+button{background:var(--chip);border:1px solid var(--line);border-radius:7px;padding:7px 12px;cursor:pointer}
+button.dz-primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.dz-status{margin-top:12px;font-size:13px;color:var(--sub);min-height:1.4em}
+.dz-status.is-warn{color:var(--warn)}
+.dz-src{margin-top:12px;max-width:100%;max-height:150px;border-radius:6px;display:none;background:var(--stage)}
+.dz-out{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.dz-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.dz-big{width:100%;aspect-ratio:1;image-rendering:pixelated;background:var(--stage);border-radius:6px;display:block}
+.dz-meta{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12px;color:var(--sub)}
+.dz-meta img{image-rendering:pixelated;background:var(--stage);border-radius:3px;flex:none}
+.dz-meta span{flex:1;line-height:1.35}
+.dz-empty{color:var(--sub);padding:36px 12px;text-align:center;border:1px dashed var(--line);border-radius:10px}
+.dz-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.dz-bar span{color:var(--sub);font-size:13px}
+details{margin-top:14px;font-size:13px;color:var(--sub)}
+details summary{cursor:pointer;color:var(--ink)}
+details ol{padding-left:18px;margin:8px 0 0}
+</style>
+<div class="dz-wrap">
+  <h1>도트화 도구</h1>
+  <p class="dz-lead">도트풍 그림을 넣으면 칸을 찾아 읽어서 규격 캔버스(32·48·64)의 1배 PNG로 만듭니다. 규칙으로만 동작합니다.</p>
+  <div class="dz-grid">
+    <div class="dz-panel">
+      <label class="dz-drop" id="drop"><b>그림 고르기</b>여기로 끌어다 놓거나 눌러서 선택<input type="file" id="file" accept="image/*"></label>
+      <img class="dz-src" id="src" alt="넣은 원본 그림">
+      <div class="dz-row"><label for="size">캔버스 크기<small>그림은 외곽선 포함 이 안에 맞춥니다</small></label>
+        <select id="size"><option>32</option><option>48</option><option>64</option><option>96</option></select></div>
+      <div class="dz-row"><label for="cell">한 칸 크기(px)<small>0 = 자동 찾기</small></label><input type="number" id="cell" min="0" max="80" step="0.1" value="0"></div>
+      <div class="dz-row"><label for="angle">회전(도)<small>시계 반대 방향이 +</small></label><input type="number" id="angle" min="-180" max="180" step="1" value="0"></div>
+      <div class="dz-row"><label for="colors">색 수<small>0 = 줄이지 않음</small></label><input type="number" id="colors" min="0" max="64" step="1" value="0"></div>
+      <div class="dz-row"><label for="tol">배경 허용 오차<small>투명 배경이면 무시</small></label><input type="range" id="tol" min="4" max="90" value="18"><span class="dz-val" id="tolV">18</span></div>
+      <div class="dz-row"><label for="dark">검정 판정<small>이보다 어두운 칸은 순검정</small></label><input type="range" id="dark" min="0" max="160" value="70"><span class="dz-val" id="darkV">70</span></div>
+      <div class="dz-row"><label for="strip">원본 검정 테두리 벗기기</label><input type="checkbox" id="strip" checked></div>
+      <div class="dz-row"><label for="line">검정 외곽선 1칸 다시 그리기</label><input type="checkbox" id="line" checked></div>
+      <div class="dz-row"><label for="split">덩어리별로 나누기<small>끄면 그림 전체를 한 장으로</small></label><input type="checkbox" id="split" checked></div>
+      <div class="dz-status" id="status" role="status">그림을 넣으면 바로 결과가 나옵니다.</div>
+      <details><summary>어떤 규칙으로 만드나</summary>
+        <ol>
+          <li>배경 지우기: 투명 정보가 있으면 그것을, 없으면 가장자리 색과 비슷한 곳을 바깥에서부터 지움</li>
+          <li>덩어리 나누기: 떨어져 있는 그림을 각각 한 장으로</li>
+          <li>칸 크기 찾기: 색 경계가 가장 잘 맞는 격자 간격</li>
+          <li>칸 읽기: 칸 가운데의 대표 색, 어두우면 검정</li>
+          <li>원본 검정 테두리를 벗기고, 크면 줄이고(키우지는 않음), 1칸 검정 외곽선을 다시 그림</li>
+        </ol>
+        이미 도트풍인 그림에 맞습니다. 사진·부드러운 그림은 칸을 못 찾아 뭉개집니다. 원본 칸 수가 캔버스보다 많으면 줄이면서 디테일이 사라지니 캔버스를 키우세요.
+      </details>
+    </div>
+    <div>
+      <div class="dz-bar"><button class="dz-primary" id="saveAll" disabled>전체 시트 저장</button><span id="hint"></span></div>
+      <div class="dz-out" id="out"><div class="dz-empty">아직 결과가 없습니다.</div></div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var srcImg=null, srcName='dot', results=[], saver=null, timer=0;
+
+/* ---------- 알고리즘 (DOM 없이 순수 함수) ---------- */
+// 배경 지우기: 알파가 있으면 알파, 없으면 가장자리 중앙값 색과 비슷한 곳을 바깥에서 번져 지움
+function foreground(d,w,h,tol){
+  var n=w*h,fg=new Uint8Array(n),i,hasA=false;
+  for(i=0;i<n;i++) if(d[i*4+3]<250){hasA=true;break}
+  if(hasA){for(i=0;i<n;i++) fg[i]=d[i*4+3]>235?1:0; return {fg:fg,alpha:true}}
+  var rs=[],gs=[],bs=[],x,y,B=Math.min(8,h>>1,w>>1);
+  function push(p){rs.push(d[p*4]);gs.push(d[p*4+1]);bs.push(d[p*4+2])}
+  for(y=0;y<h;y++)for(x=0;x<w;x++) if(y<B||y>=h-B||x<B||x>=w-B) push(y*w+x);
+  function med(a){a.sort(function(p,q){return p-q});return a[a.length>>1]}
+  var br=med(rs),bg=med(gs),bb=med(bs);
+  var like=new Uint8Array(n);
+  for(i=0;i<n;i++) like[i]=(Math.abs(d[i*4]-br)+Math.abs(d[i*4+1]-bg)+Math.abs(d[i*4+2]-bb))<tol?1:0;
+  var seen=new Uint8Array(n),q=new Int32Array(n),qh=0,qt=0;
+  function add(p){if(!seen[p]&&like[p]){seen[p]=1;q[qt++]=p}}
+  for(x=0;x<w;x++){add(x);add((h-1)*w+x)}
+  for(y=0;y<h;y++){add(y*w);add(y*w+w-1)}
+  while(qh<qt){var p=q[qh++];x=p%w;y=(p-x)/w;
+    if(x>0)add(p-1);if(x<w-1)add(p+1);if(y>0)add(p-w);if(y<h-1)add(p+w)}
+  for(i=0;i<n;i++) fg[i]=seen[i]?0:1;
+  return {fg:fg,alpha:false};
+}
+// 덩어리 나누기: 거칠게 줄인 마스크에서 8방향 연결 덩어리
+function objects(fg,w,h,split){
+  var s=Math.max(2,Math.round(Math.min(w,h)/160)),W=Math.ceil(w/s),H=Math.ceil(h/s),m=new Uint8Array(W*H),x,y;
+  for(y=0;y<h;y++)for(x=0;x<w;x++) if(fg[y*w+x]) m[((y/s)|0)*W+((x/s)|0)]=1;
+  var lab=new Int32Array(W*H),list=[],n=0,st=[];
+  for(var p0=0;p0<W*H;p0++){
+    if(!m[p0]||lab[p0])continue;
+    n++;lab[p0]=n;st.push(p0);var c={id:n,count:0,x0:W,y0:H,x1:0,y1:0};
+    while(st.length){var p=st.pop();x=p%W;y=(p-x)/W;c.count++;
+      if(x<c.x0)c.x0=x;if(x>c.x1)c.x1=x;if(y<c.y0)c.y0=y;if(y>c.y1)c.y1=y;
+      for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){var u=y+dy,v=x+dx;
+        if(u>=0&&u<H&&v>=0&&v<W){var r=u*W+v;if(m[r]&&!lab[r]){lab[r]=n;st.push(r)}}}}
+    list.push(c);
+  }
+  if(!list.length)return [];
+  var big=0;list.forEach(function(c){if(c.count>big)big=c.count});
+  var keep=list.filter(function(c){return c.count>=big*0.06});
+  function box(c){return {x0:c.x0*s,y0:c.y0*s,x1:Math.min(w,(c.x1+1)*s),y1:Math.min(h,(c.y1+1)*s)}}
+  if(!split){var a={x0:w,y0:h,x1:0,y1:0};keep.forEach(function(c){var b=box(c);a.x0=Math.min(a.x0,b.x0);a.y0=Math.min(a.y0,b.y0);a.x1=Math.max(a.x1,b.x1);a.y1=Math.max(a.y1,b.y1)});
+    var ids={};keep.forEach(function(c){ids[c.id]=1});a.own=function(x,y){return ids[lab[((y/s)|0)*W+((x/s)|0)]]===1};return [a]}
+  // 읽는 순서: 줄(위→아래) 안에서 왼쪽→오른쪽
+  keep.sort(function(p,q){var ph=(p.y1-p.y0+1),overlap=Math.min(p.y1,q.y1)-Math.max(p.y0,q.y0);return overlap>ph*0.3?p.x0-q.x0:p.y0-q.y0});
+  return keep.map(function(c){var b=box(c);b.own=function(x,y){return lab[((y/s)|0)*W+((x/s)|0)]===c.id};return b});
+}
+// 칸 크기 찾기: 격자선 위치의 색 경계 세기 평균이 가장 큰 간격(동점이면 작은 칸)
+function cellSize(d,w,o){
+  var bw=o.x1-o.x0,bh=o.y1-o.y0,ex=new Float32Array(bw),ey=new Float32Array(bh),x,y,k,p,q;
+  for(y=o.y0;y<o.y1;y++)for(x=o.x0;x<o.x1;x++){p=(y*w+x)*4;
+    if(x+1<o.x1){q=p+4;ex[x-o.x0+1]+=Math.abs(d[p]-d[q])+Math.abs(d[p+1]-d[q+1])+Math.abs(d[p+2]-d[q+2])+Math.abs(d[p+3]-d[q+3])}
+    if(y+1<o.y1){q=p+w*4;ey[y-o.y0+1]+=Math.abs(d[p]-d[q])+Math.abs(d[p+1]-d[q+1])+Math.abs(d[p+2]-d[q+2])+Math.abs(d[p+3]-d[q+3])}}
+  function axis(e,c){var best=-1,bo=0;for(var off=0;off<c;off+=0.5){var s=0,n=0;for(var t=off;t<e.length-0.5;t+=c){s+=e[Math.round(t)];n++}
+      if(n&&s/n>best){best=s/n;bo=off}}return [best,bo]}
+  var maxC=Math.min(48,Math.max(4,Math.min(bw,bh)/4)),cand=[];
+  for(var c=3;c<=maxC;c+=0.02){var ax=axis(ex,c),ay=axis(ey,c);cand.push({c:c,s:ax[0]/bh+ay[0]/bw,ox:ax[1],oy:ay[1]})}
+  var top=0;cand.forEach(function(v){if(v.s>top)top=v.s});
+  // 배수 칸(2배·3배)이 점수가 더 높게 나오므로, 최고점에서 시작해 1/2·1/3 칸이 80% 이상 점수면 그쪽으로 내려간다
+  var pick=cand[0];cand.forEach(function(v){if(v.s>pick.s)pick=v});
+  function near(c){var b=null;for(var k=0;k<cand.length;k++) if(Math.abs(cand[k].c-c)<=c*0.04&&(!b||cand[k].s>b.s)) b=cand[k];return b}
+  for(var guard=0;guard<6;guard++){var h2=near(pick.c/2),h3=near(pick.c/3),nx=null;
+    if(h2&&h2.s>=pick.s*0.8)nx=h2;else if(h3&&h3.s>=pick.s*0.8)nx=h3;
+    if(!nx)break;pick=nx}
+  // 다른 기준(최고점의 78% 이상인 가장 작은 칸)도 구해서 둘 중 작은 칸을 쓴다
+  var top=pick.s;cand.forEach(function(v){if(v.s>top)top=v.s});
+  var first=null;for(k=0;k<cand.length;k++) if(cand[k].s>=top*0.78){first=near(cand[k].c)||cand[k];break}
+  if(first&&first.c<pick.c*0.9)pick=first;
+  return pick;
+}
+function cellSizeFixed(d,w,o,c){
+  var bw=o.x1-o.x0,bh=o.y1-o.y0,ex=new Float32Array(bw),ey=new Float32Array(bh),x,y,p,q;
+  for(y=o.y0;y<o.y1;y++)for(x=o.x0;x<o.x1;x++){p=(y*w+x)*4;
+    if(x+1<o.x1){q=p+4;ex[x-o.x0+1]+=Math.abs(d[p]-d[q])+Math.abs(d[p+1]-d[q+1])+Math.abs(d[p+2]-d[q+2])+Math.abs(d[p+3]-d[q+3])}
+    if(y+1<o.y1){q=p+w*4;ey[y-o.y0+1]+=Math.abs(d[p]-d[q])+Math.abs(d[p+1]-d[q+1])+Math.abs(d[p+2]-d[q+2])+Math.abs(d[p+3]-d[q+3])}}
+  function axis(e){var best=-1,bo=0;for(var off=0;off<c;off+=0.25){var s=0,n=0;for(var t=off;t<e.length-0.5;t+=c){s+=e[Math.round(t)];n++}if(n&&s/n>best){best=s/n;bo=off}}return bo}
+  return {c:c,ox:axis(ex),oy:axis(ey),s:0};
+}
+// 격자: {w,h,d:Uint8ClampedArray RGBA}
+function G(w,h){return {w:w,h:h,d:new Uint8ClampedArray(w*h*4)}}
+function readGrid(d,w,fg,o,cs,dark){
+  var c=cs.c,bw=o.x1-o.x0,bh=o.y1-o.y0,gx=Math.ceil(bw/c)+2,gy=Math.ceil(bh/c)+2,g=G(gx,gy),m=c*0.28;
+  for(var j=-1;j<gy-1;j++)for(var i=-1;i<gx-1;i++){
+    var xa=Math.max(0,Math.round(cs.ox+i*c+m)),xb=Math.min(bw,Math.round(cs.ox+(i+1)*c-m)),ya=Math.max(0,Math.round(cs.oy+j*c+m)),yb=Math.min(bh,Math.round(cs.oy+(j+1)*c-m));
+    if(xb<=xa&&c<4){xa=Math.max(0,Math.floor(cs.ox+(i+.5)*c));xb=Math.min(bw,xa+1)}
+    if(yb<=ya&&c<4){ya=Math.max(0,Math.floor(cs.oy+(j+.5)*c));yb=Math.min(bh,ya+1)}
+    if(xb<=xa||yb<=ya)continue;
+    var tot=0,nf=0,nd=0,rs=[],gs=[],bs=[];
+    for(var y=ya;y<yb;y++)for(var x=xa;x<xb;x++){tot++;var X=x+o.x0,Y=y+o.y0,p=Y*w+X;
+      if(!fg[p]||!o.own(X,Y))continue;nf++;var r=d[p*4],gg=d[p*4+1],b=d[p*4+2];
+      if(r+gg+b<dark)nd++;else{rs.push(r);gs.push(gg);bs.push(b)}}
+    if(nf<tot*0.5)continue;
+    var k=((j+1)*gx+i+1)*4;g.d[k+3]=255;
+    if(nd<nf*0.5){rs.sort(num);gs.sort(num);bs.sort(num);var h2=rs.length>>1;g.d[k]=rs[h2];g.d[k+1]=gs[h2];g.d[k+2]=bs[h2]}
+  }
+  return g;
+}
+function num(a,b){return a-b}
+function opq(g,x,y){return x>=0&&y>=0&&x<g.w&&y<g.h&&g.d[(y*g.w+x)*4+3]>0}
+// 투명과 맞닿은 검정 칸 벗기기(최대 3겹)
+function stripOutline(g){
+  for(var t=0;t<3;t++){var kill=[];
+    for(var y=0;y<g.h;y++)for(var x=0;x<g.w;x++){var k=(y*g.w+x)*4;
+      if(g.d[k+3]&&g.d[k]+g.d[k+1]+g.d[k+2]===0&&!(opq(g,x-1,y)&&opq(g,x+1,y)&&opq(g,x,y-1)&&opq(g,x,y+1)))kill.push(k)}
+    if(!kill.length)break;
+    var left=0;for(var i=3;i<g.d.length;i+=4)if(g.d[i])left++;
+    if(kill.length>=left)break; // 전부 검정인 그림은 지우지 않는다
+    kill.forEach(function(k){g.d[k]=g.d[k+1]=g.d[k+2]=g.d[k+3]=0});}
+  return g;
+}
+function crop(g){
+  var x0=g.w,y0=g.h,x1=-1,y1=-1;
+  for(var y=0;y<g.h;y++)for(var x=0;x<g.w;x++)if(g.d[(y*g.w+x)*4+3]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)return G(1,1);
+  var o=G(x1-x0+1,y1-y0+1);
+  for(y=0;y<o.h;y++)for(x=0;x<o.w;x++){var s=((y+y0)*g.w+x+x0)*4,t=(y*o.w+x)*4;o.d[t]=g.d[s];o.d[t+1]=g.d[s+1];o.d[t+2]=g.d[s+2];o.d[t+3]=g.d[s+3]}
+  return o;
+}
+// 색 줄이기: 중앙값 자르기(검정은 그대로 둠)
+function quantize(g,n){
+  if(!n||n<2)return g;var px=[];
+  for(var i=0;i<g.d.length;i+=4)if(g.d[i+3]&&g.d[i]+g.d[i+1]+g.d[i+2]>0)px.push([g.d[i],g.d[i+1],g.d[i+2]]);
+  if(!px.length)return g;var boxes=[px];
+  while(boxes.length<n){var bi=-1,br=0,bc=0;
+    boxes.forEach(function(b,idx){if(b.length<2)return;for(var c=0;c<3;c++){var lo=255,hi=0;for(var k=0;k<b.length;k++){if(b[k][c]<lo)lo=b[k][c];if(b[k][c]>hi)hi=b[k][c]}
+      var r=(hi-lo)*Math.sqrt(b.length);if(r>br){br=r;bi=idx;bc=c}}});
+    if(bi<0||br===0)break;var b=boxes[bi];b.sort(function(p,q){return p[bc]-q[bc]});var mid=b.length>>1;boxes.splice(bi,1,b.slice(0,mid),b.slice(mid))}
+  var pal=boxes.map(function(b){var s=[0,0,0];b.forEach(function(p){s[0]+=p[0];s[1]+=p[1];s[2]+=p[2]});return [Math.round(s[0]/b.length),Math.round(s[1]/b.length),Math.round(s[2]/b.length)]});
+  for(i=0;i<g.d.length;i+=4){if(!g.d[i+3]||g.d[i]+g.d[i+1]+g.d[i+2]===0)continue;var best=0,bd=1e9;
+    for(var k=0;k<pal.length;k++){var dd=Math.pow(g.d[i]-pal[k][0],2)+Math.pow(g.d[i+1]-pal[k][1],2)+Math.pow(g.d[i+2]-pal[k][2],2);if(dd<bd){bd=dd;best=k}}
+    g.d[i]=pal[best][0];g.d[i+1]=pal[best][1];g.d[i+2]=pal[best][2]}
+  return g;
+}
+// 줄이기: 한 칸에 겹치는 원본 칸들의 넓이 가중 투표(투명 과반이면 투명, 아니면 평균에 가장 가까운 실제 색)
+function down(g,mx){
+  var f=Math.min(1,mx/Math.max(g.w,g.h));if(f===1)return g;
+  var W=Math.max(1,Math.round(g.w*f)),H=Math.max(1,Math.round(g.h*f)),o=G(W,H);
+  for(var j=0;j<H;j++)for(var i=0;i<W;i++){var y0=j/f,y1=(j+1)/f,x0=i/f,x1=(i+1)/f,cs=[],tw=0,ow=0,m=[0,0,0];
+    for(var y=Math.floor(y0);y<Math.min(g.h,Math.ceil(y1));y++)for(var x=Math.floor(x0);x<Math.min(g.w,Math.ceil(x1));x++){
+      var wt=(Math.min(y1,y+1)-Math.max(y0,y))*(Math.min(x1,x+1)-Math.max(x0,x));if(wt<=0.05)continue;tw+=wt;var k=(y*g.w+x)*4;
+      if(g.d[k+3]){ow+=wt;m[0]+=g.d[k]*wt;m[1]+=g.d[k+1]*wt;m[2]+=g.d[k+2]*wt;cs.push(k)}}
+    if(!cs.length||ow<tw*0.5)continue;m[0]/=ow;m[1]/=ow;m[2]/=ow;var bk=cs[0],bd=1e9;
+    cs.forEach(function(k){var dd=Math.pow(g.d[k]-m[0],2)+Math.pow(g.d[k+1]-m[1],2)+Math.pow(g.d[k+2]-m[2],2);if(dd<bd){bd=dd;bk=k}});
+    var t=(j*W+i)*4;o.d[t]=g.d[bk];o.d[t+1]=g.d[bk+1];o.d[t+2]=g.d[bk+2];o.d[t+3]=255}
+  return o;
+}
+// 회전(+줄이기): 결과 칸마다 6×6 지점을 원본으로 되돌려 다수결
+function rotate(g,deg,f){
+  var a=deg*Math.PI/180,co=Math.cos(a),si=Math.sin(a),cx=g.w/2,cy=g.h/2;
+  var rw=Math.abs(g.w*co)+Math.abs(g.h*si),rh=Math.abs(g.w*si)+Math.abs(g.h*co),W=Math.max(1,Math.ceil(rw*f)),H=Math.max(1,Math.ceil(rh*f)),o=G(W,H),S=6;
+  for(var j=0;j<H;j++)for(var i=0;i<W;i++){var cnt={},n=0,bestK=-1,bestN=0;
+    for(var sy=0;sy<S;sy++)for(var sx=0;sx<S;sx++){
+      var X=(i+(sx+.5)/S)/f-rw/2,Y=(j+(sy+.5)/S)/f-rh/2; // 화면 좌표(y 아래)에서 시계 반대 방향 회전의 역변환
+      var u=Math.floor(X*co-Y*si+cx),v=Math.floor(X*si+Y*co+cy);
+      if(u<0||v<0||u>=g.w||v>=g.h)continue;var k=(v*g.w+u)*4;if(!g.d[k+3])continue;n++;
+      var key=(g.d[k]<<16)|(g.d[k+1]<<8)|g.d[k+2];cnt[key]=(cnt[key]||0)+1;if(cnt[key]>bestN){bestN=cnt[key];bestK=key}}
+    if(n<S*S*0.45)continue;var t=(j*W+i)*4;o.d[t]=bestK>>16&255;o.d[t+1]=bestK>>8&255;o.d[t+2]=bestK&255;o.d[t+3]=255}
+  return crop(o);
+}
+function fitRotate(g,deg,mx){
+  var r=rotate(g,deg,1),f=1;
+  for(var t=0;t<6&&Math.max(r.w,r.h)>mx;t++){f=f*mx/Math.max(r.w,r.h)*(t?0.985:1);r=rotate(g,deg,f)}
+  return r;
+}
+function outline(g){
+  var o=G(g.w+2,g.h+2);
+  for(var y=0;y<o.h;y++)for(var x=0;x<o.w;x++){var t=(y*o.w+x)*4,gx=x-1,gy=y-1;
+    if(opq(g,gx,gy)){var s=(gy*g.w+gx)*4;o.d[t]=g.d[s];o.d[t+1]=g.d[s+1];o.d[t+2]=g.d[s+2];o.d[t+3]=255}
+    else if(opq(g,gx-1,gy)||opq(g,gx+1,gy)||opq(g,gx,gy-1)||opq(g,gx,gy+1)){o.d[t+3]=255}}
+  return o;
+}
+function center(g,T){
+  var o=G(T,T),ox=(T-g.w)>>1,oy=(T-g.h)>>1;
+  for(var y=0;y<g.h;y++)for(var x=0;x<g.w;x++){var s=(y*g.w+x)*4,t=((y+oy)*T+x+ox)*4;o.d[t]=g.d[s];o.d[t+1]=g.d[s+1];o.d[t+2]=g.d[s+2];o.d[t+3]=g.d[s+3]}
+  return o;
+}
+function dotify(d,w,h,opt){
+  var f=foreground(d,w,h,opt.tol),objs=objects(f.fg,w,h,opt.split),out=[];
+  // 이미 1배 도트(작은 그림)면 한 픽셀이 한 칸
+  var css=objs.map(function(o){return opt.cell>0?cellSizeFixed(d,w,o,opt.cell):(Math.max(w,h)<=160?{c:1,ox:0,oy:0}:cellSize(d,w,o))});
+  // 한 장에 든 그림들은 칸 크기가 같다고 보고, 중앙값에서 4% 넘게 벗어난 것은 중앙값으로 다시 맞춘다
+  var cm=css.map(function(v){return v.c}).sort(num)[css.length>>1];
+  css=css.map(function(v,i){return Math.abs(v.c-cm)>cm*0.04?cellSizeFixed(d,w,objs[i],cm):v});
+  objs.forEach(function(o,oi){
+    var cs=css[oi];
+    var g=readGrid(d,w,f.fg,o,cs,opt.dark);
+    if(opt.strip)g=stripOutline(g);
+    g=crop(g);var native=[g.w,g.h];
+    g=quantize(g,opt.colors);
+    var mx=opt.size-(opt.line?2:0);
+    g=opt.angle?fitRotate(g,opt.angle,mx):down(g,mx);
+    var body=[g.w,g.h];
+    if(opt.line)g=outline(g);
+    out.push({grid:center(g,opt.size),cell:cs.c,native:native,body:body,shrunk:Math.max(native[0],native[1])>mx});
+  });
+  return {items:out,alpha:f.alpha};
+}
+window.__dotify=dotify; // 점검용
+
+/* ---------- 화면 ---------- */
+function opts(){return {size:+$('size').value,cell:+$('cell').value||0,angle:+$('angle').value||0,colors:+$('colors').value||0,tol:+$('tol').value,dark:+$('dark').value,strip:$('strip').checked,line:$('line').checked,split:$('split').checked}}
+function toCanvas(g,scale){var c=document.createElement('canvas');c.width=g.w;c.height=g.h;c.getContext('2d').putImageData(new ImageData(g.d,g.w,g.h),0,0);
+  if(!scale||scale===1)return c;var b=document.createElement('canvas');b.width=g.w*scale;b.height=g.h*scale;var x=b.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(c,0,0,b.width,b.height);return b}
+function status(t,warn){var s=$('status');s.textContent=t;s.classList.toggle('is-warn',!!warn)}
+function blobOf(c){return new Promise(function(r){c.toBlob(r,'image/png')})}
+function save(c,name,btn){
+  if(!saver)return;btn.disabled=true;
+  blobOf(c).then(function(b){return saver.save({filename:name,data:b})}).then(function(){status('저장했습니다: '+name)},function(e){
+    var code=e&&e.code;status(code==='declined'?'저장을 취소했습니다.':code==='rate_limited'?'잠시 뒤 다시 눌러 주세요.':'이 화면에서는 저장할 수 없습니다. 1배 그림을 길게 눌러 저장하세요.',code!=='declined')}).then(function(){btn.disabled=false});
+}
+function run(){
+  if(!srcImg)return;var o=opts(),w=srcImg.naturalWidth,h=srcImg.naturalHeight,lim=2200,sc=Math.min(1,lim/Math.max(w,h));
+  var c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);var x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=false;x.drawImage(srcImg,0,0,c.width,c.height);
+  var img;try{img=x.getImageData(0,0,c.width,c.height)}catch(e){status('그림을 읽지 못했습니다.',true);return}
+  var t0=performance.now(),res=dotify(img.data,c.width,c.height,o);results=res.items;
+  var out=$('out');out.textContent='';
+  if(!results.length){out.innerHTML='<div class="dz-empty">그림에서 덩어리를 찾지 못했습니다. 배경 허용 오차를 낮춰 보세요.</div>';$('saveAll').disabled=true;status('찾은 덩어리 없음',true);return}
+  var base=srcName.replace(/\.[^.]+$/,'').replace(/[^\w가-힣-]+/g,'_').slice(0,40)||'dot',anyShrunk=false;
+  results.forEach(function(r,i){
+    var card=document.createElement('div');card.className='dz-card';
+    var big=toCanvas(r.grid,1);big.className='dz-big';big.setAttribute('role','img');big.setAttribute('aria-label',(i+1)+'번 결과 크게 보기');card.appendChild(big);
+    var meta=document.createElement('div');meta.className='dz-meta';
+    var one=new Image();one.src=toCanvas(r.grid,1).toDataURL('image/png');one.width=o.size;one.height=o.size;one.alt=(i+1)+'번 결과 1배';meta.appendChild(one);
+    var sp=document.createElement('span');sp.textContent='칸 '+r.cell.toFixed(1)+'px · 원본 '+r.native[0]+'×'+r.native[1]+'칸'+(r.shrunk?' → '+r.body[0]+'×'+r.body[1]+' (줄임)':'');meta.appendChild(sp);
+    if(r.shrunk)anyShrunk=true;
+    var name=base+(results.length>1?'_'+(i+1):'')+'_'+o.size+'.png';
+    var b=document.createElement('button');b.textContent='저장';b.hidden=!saver;b.className='dz-save';b.onclick=function(){save(toCanvas(r.grid,1),name,b)};meta.appendChild(b);
+    card.appendChild(meta);out.appendChild(card);
+  });
+  $('saveAll').disabled=!saver;
+  $('hint').textContent=saver?'':'1배 그림을 길게 누르거나 오른쪽 클릭해서 저장하세요.';
+  status(results.length+'개 · '+(res.alpha?'투명 배경':'단색 배경 지움')+' · '+Math.round(performance.now()-t0)+'ms'+(anyShrunk?' · 원본이 캔버스보다 커서 줄였습니다(디테일 손실) — 캔버스를 키워 보세요':''),anyShrunk);
+}
+function schedule(){clearTimeout(timer);if(!srcImg)return;status('만드는 중…');timer=setTimeout(run,120)}
+function load(file){
+  if(!file||!/^image\//.test(file.type)){status('그림 파일만 넣을 수 있습니다.',true);return}
+  srcName=file.name||'dot';var rd=new FileReader();
+  rd.onload=function(){var im=new Image();im.onload=function(){srcImg=im;var s=$('src');s.src=rd.result;s.style.display='block';schedule()};im.onerror=function(){status('그림을 열지 못했습니다.',true)};im.src=rd.result};
+  rd.readAsDataURL(file);
+}
+$('file').addEventListener('change',function(e){load(e.target.files[0])});
+var drop=$('drop');
+['dragenter','dragover'].forEach(function(n){drop.addEventListener(n,function(e){e.preventDefault();drop.classList.add('is-over')})});
+['dragleave','drop'].forEach(function(n){drop.addEventListener(n,function(e){e.preventDefault();drop.classList.remove('is-over')})});
+drop.addEventListener('drop',function(e){load(e.dataTransfer.files[0])});
+window.addEventListener('paste',function(e){var it=e.clipboardData&&e.clipboardData.files;if(it&&it[0])load(it[0])});
+['size','cell','angle','colors','tol','dark','strip','line','split'].forEach(function(id){$(id).addEventListener('input',function(){if(id==='tol')$('tolV').textContent=$('tol').value;if(id==='dark')$('darkV').textContent=$('dark').value;schedule()})});
+$('saveAll').addEventListener('click',function(){
+  if(!results.length)return;var T=results[0].grid.w,sh=document.createElement('canvas');sh.width=T*results.length;sh.height=T;var x=sh.getContext('2d');
+  results.forEach(function(r,i){x.drawImage(toCanvas(r.grid,1),i*T,0)});
+  save(sh,(srcName.replace(/\.[^.]+$/,'').replace(/[^\w가-힣-]+/g,'_').slice(0,40)||'dot')+'_sheet_'+T+'.png',$('saveAll'));
+});
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(function(d){if(!d)return;saver=d;$('hint').textContent='';$('saveAll').disabled=!results.length;
+  Array.prototype.forEach.call(document.querySelectorAll('.dz-save'),function(b){b.hidden=false})},function(){});
+})();
+</script>

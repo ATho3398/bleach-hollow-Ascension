@@ -21,7 +21,7 @@ const SPECIAL = foodRows.kinds.find((k) => k.id === 'special')!.foods;
 describe('특식은 상점에서 안 판다 — 드롭으로만 (GDD 4-5)', () => {
   it('골드 상점 품목에 특식이 없다', () => {
     const sold = GOLD_ITEMS.filter((g) => g.kind === 'food').map((g) => g.id);
-    expect(sold).toEqual(['food-snack']); // C.591: 건빵만 (옛 food-snack·food-scrap·food-basic·food-hearty)
+    expect(sold).toEqual(['food-snack', 'food-scrap', 'food-instant', 'food-driedfish']); // C.711: 보급 먹이 전부 · // C.591: 건빵만 (옛 food-snack·food-scrap·food-basic·food-hearty)
     for (const f of SPECIAL) expect(BALANCE.shop.goldPrices[`food-${f}`]).toBeUndefined();
   });
   it('특식 6종 모두 강적 드롭 표(기본·사냥터별)와 보물 표에 있다', () => {
@@ -29,7 +29,8 @@ describe('특식은 상점에서 안 판다 — 드롭으로만 (GDD 4-5)', () =
     const tables: Record<string, number>[] = [P.food.eliteTable, P.tileVariants.events.treasure.foodTable];
     for (const g of grounds.grounds as { food?: { eliteTable?: Record<string, number> } | null }[]) if (g.food?.eliteTable) tables.push(g.food.eliteTable);
     expect(tables.length).toBeGreaterThanOrEqual(4);
-    for (const t of tables) for (const f of SPECIAL) expect(t[f], f).toBeGreaterThan(0);
+    // C.718: 오리히메 특제 요리는 얻는 곳을 사용자가 아직 안 정함 — 드롭 표에 없다
+    for (const t of tables) for (const f of SPECIAL) if (f === 'orihime') expect(t[f], f).toBeUndefined(); else expect(t[f], f).toBeGreaterThan(0);
   });
   it('이미 가진 특식은 그대로 팔 수 있고 값도 그대로 (응축 50·대식 70 = 옛 산 값 절반)', () => {
     expect(foodSellPrice('tonic')).toBe(50);

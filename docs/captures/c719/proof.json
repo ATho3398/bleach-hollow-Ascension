@@ -1,0 +1,14 @@
+{
+  "shots": [
+    "battle-1x.png",
+    "chip-2x-0.png",
+    "chip-2x-1.png"
+  ],
+  "errors": [],
+  "checks": {
+    "1x-logos": 1,
+    "1x-imgLoaded": true,
+    "2x-crop-logos": 1,
+    "2x-crop-imgLoaded": true
+  }
+}

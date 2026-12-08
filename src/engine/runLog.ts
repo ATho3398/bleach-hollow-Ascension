@@ -328,8 +328,11 @@ export interface RankBattleRecord {
   durationSeconds: number;
   tierIndex: number;
   formId: string | null;
-  /** C.75 (형식 29, GDD 32-1 7번): 상대 보유자의 난이도 ★. 옛 기록에는 없다 */
+  /** C.75 (형식 29, GDD 32-1 7번): 상대 보유자의 난이도 ★. 옛 기록에만(형식 122 부터 R·A) */
   difficulty?: number;
+  /** 형식 122 (GDD 11-2 v6.445, 코딩 F): 상대 보유자의 적 기준 능력치 R · 공격 지수 A */
+  R?: number;
+  A?: number;
 }
 
 export interface RunRecord {
@@ -393,7 +396,7 @@ export interface RunRecord {
   wandererMeets?: { lap: number; cell: number; at: number }[];
   /** 미로 (GDD 6-17 — C.593 갈래 지도 → C.609 사각 미로): 시드·밟은 칸('x,y' 순서)·자동 모드였나·자동으로 고른 갈림길 수·출발 전 고른 타일 ·
    *  갈림길에서 고른 카드 방향(순서, 형식 108 — 옛 기록엔 없다)·고정 던전 id·체크포인트에서 귀환했으면 그 칸 · 이벤트 칸 특수 방(타일 id, C.611 — 선택) */
-  map?: { seed: number; visited: string[]; auto: boolean; autoPicks: number; picked: string[]; cards?: ('up' | 'down' | 'left' | 'right')[]; dungeon?: string; checkpoint?: string; rooms?: string[]; supplies?: number };
+  map?: { seed: number; visited: string[]; auto: boolean; autoPicks: number; /** 자동 진행이면 자동 블록 켜짐 여부 (C.731) */ autoBlocks?: boolean; picked: string[]; cards?: ('up' | 'down' | 'left' | 'right')[]; dungeon?: string; checkpoint?: string; rooms?: string[]; supplies?: number };
   /** 출발 때 쓴 출정품 id (GDD 241-D 5, 형식 74) · 이 원정에서 나온 출정품 id. 옛 기록엔 없다 */
   sortie?: string[];
   sortieFinds?: string[];
@@ -457,8 +460,11 @@ export interface TowerBattleRecord {
   at: number;
   factionId: string;
   floor: number;
-  /** 그 층의 ★ */
+  /** 그 층의 ★ (형식 122 부터 = 층 R 의 ★ 별칭) */
   star: number;
+  /** 층 적 기준 능력치 R · 공격 지수 A (형식 122, 선택) */
+  R?: number;
+  A?: number;
   /** 적 id (보스 층은 보스 id) */
   enemyId: string;
   bossId: string | null;
@@ -478,7 +484,13 @@ export interface SpecialRunRecord {
   mode: 'daily' | 'weekly' | 'boss' | 'raid'; // 'raid' = 토벌전 (C.566)
   /** 요일던전 = 던전 id(붕옥 트랙 id·gold·gear·accessory·gearMat), 주간던전 = 붕옥 트랙 id, 보스전 = 보스 칸 id */
   target: string;
+  /** 형식 122 부터 (GDD 6-16 v6.445, 코딩 F): 요일던전 = 단계 1~8 · 보스전·토벌전 = 난이도 1 쉬움 · 2 노멀 · 3 어려움. 그 전 기록 = ★ */
   star: number;
+  /** 적 기준 능력치 R · 공격 지수 A (형식 122, 선택 — 히든 조건이 읽는다) */
+  R?: number;
+  A?: number;
+  /** 보스전·토벌전 난이도 이름 (형식 122, 선택) */
+  diff?: 'easy' | 'normal' | 'hard';
   won: boolean;
   /** 전투 중 [나가기]로 끝냄 */
   quit: boolean;
@@ -764,7 +776,7 @@ export interface GearRecord {
   star?: number;
   /** 전설 이름 장비 id (GDD 9-1 v6.268, 형식 103 — 선택) */
   legend?: string;
-  source?: 'drop' | 'shop' | 'wanderer' | 'idle' | 'unlock' | 'special' | 'craft'; // craft = 대장장이 전설 제작 (C.663)
+  source?: 'drop' | 'shop' | 'wanderer' | 'idle' | 'unlock' | 'special' | 'craft' | 'stage' | 'tower'; // craft = 대장장이 전설 제작 (C.663) · stage = 챕터 보스 어려움 첫 클리어 (C.712) · tower = 탑 10층마다 영웅 장신구 (C.715 코딩 F)
   from?: 'normal' | 'elite' | 'boss';
   slot?: string;
   plus?: number;

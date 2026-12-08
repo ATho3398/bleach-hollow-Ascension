@@ -25,7 +25,7 @@ import { migrateBuild, migrateEvolution } from './saveLegacy';
 import { absorbModeOf, emptyLegacyMatches, emptyRunLog, emptySlotLog, type BattleRecord, type EvolutionCancelRecord, type EvolutionRecord, type FusionCharacterSummary, type FusionRecord, type HogyokuDevRecord, type HogyokuMaterialRecord, type RankBattleRecord, type IdleRecord, type RebirthRecord, type RunLog, type SlotLog, type VitalRecord, type HomeHealRecord, type IdentityRecord } from './engine/runLog';
 import { judgeCandidates, type JudgeContext } from './engine/evolution/judge';
 import { LEGACY_PET_SPLIT, REMOVED_PET_IDS } from './data/pets';
-import { applyChallenge, canChallenge, newRankState, rankOf, resetRankKeepHistory, sanitizeRankState, type ChallengeResult, type RankState } from './engine/rank';
+import { applyChallenge, canChallenge, holderRA, newRankState, rankOf, resetRankKeepHistory, sanitizeRankState, type ChallengeResult, type RankState } from './engine/rank';
 import { RANK_HOLDERS } from './data/ranks';
 import { FACTIONS, getFaction } from './data/factions';
 import { TRANSCENDENTS, tryGetTranscendent, type TranscendentDef } from './data/transcendents';
@@ -61,7 +61,8 @@ import { enemyDexFromLogs, noteEnemyAbsorb, noteEnemyBattle, sanitizeEnemyDex, W
 import { chapterClearJade, chapterContent, episodeKey, STORY_CHAPTERS } from './data/story';
 import { isBossId } from './data/bosses';
 import { nextTowerFloor, TOWER_FLOORS, type TowerFloor } from './engine/tower';
-import { bossKey, bossRushEntry, bossRushOpen, bossRushReward, raidEntry, raidKey, raidOpen, raidReward, dailyFeature, dailyKey, dailyOpenToday, dailyReward, isDailyDungeon, newSpecialState, newTickets, refillTickets, sanitizeSpecial, sanitizeTickets, spendTicket, ticketOf, type DailyDungeonId, type SpecialDungeonState, type SpecialMode, type SpecialTickets } from './engine/specialDungeon';
+import { bossKey, bossRushEntry, bossRushOpen, bossRushReward, bossRushDiffRA, raidDiffRA, dailyRewardGearStar, migrateSpecialBest, raidEntry, raidKey, raidOpen, raidReward, dailyFeature, dailyKey, dailyOpenToday, dailyReward, isDailyDungeon, newSpecialState, newTickets, refillTickets, sanitizeSpecial, sanitizeTickets, spendTicket, ticketOf, type DailyDungeonId, type SpecialDungeonState, type SpecialMode, type SpecialTickets } from './engine/specialDungeon';
+import { contentDiffOf, dailyLevelRA, type ContentDiff } from './engine/contentLevels';
 import { FREE_COSMETICS, getCosmetic, getGoldItem, getWandererItem, skinItemId, WEAR_CATEGORIES, type WearCategory } from './data/shop';
 import { firstVisitStock, newWandererState, rollWandererStock, rollWandererTier, sanitizeWanderer, wandererCellRng, wandererHereAt, wandererLeaveAt, type WandererState, type WandererVisit } from './engine/wanderer';
 import { idleActiveHours, idleBondMult, idleCounts, idleYield, offlineHours, type IdleYield } from './engine/idle';
@@ -73,7 +74,8 @@ import { defaultAutoAbsorbOptions, sanitizeAutoAbsorbOptions, type AutoAbsorbOpt
 import { newWeaponState, sanitizeWeapon, isEngraveId, legacyWeapon, oldEngraveGrade, rollEngrave, type WeaponState } from './engine/weapon';
 import { gainEngrave, gainRefine } from './weapon';
 import { applyRoll, convertOldLegendary, grantGear, legendRoll, newGearState, rollGear, rollGrade, sanitizeGear, sellGold, type GearState } from './engine/gear';
-import { GEAR_ITEM_KINDS, getGearLegend, isGearGrade, isGearItemKind, isGearKind, STARTER_GEAR, type GearKind } from './data/gear';
+import { GEAR_ITEM_KINDS, getGearLegend, isGearGrade, isGearItemKind, isGearKind, STARTER_GEAR, type GearKind, type GearGrade } from './data/gear';
+import { getStage } from './data/adventure';
 import { applyUnlocks, featureUnlocked, newUnlockState, sanitizeUnlocks, UNLOCK_GUIDES, type FeatureId, type UnlockProgress, type UnlockState } from './engine/unlocks';
 import { addPetLaps, carriedPet, carriedPet2, grantPet, newPetState, pickNewPet, petAllowed, petBonus, sanitizePets, type PetCarry, type PetState } from './engine/pet';
 import { placementLimitOf, sanitizeTilePresets, type TilePreset } from './tilePresets';
@@ -85,7 +87,9 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 121; // C.702 (GDD 6-17 v6.430 모험 끝방 보스 = 회차 확률, 사용자 2026-12-08): 트랙 adventure.runs(갈래:스테이지 → 마지막 보스 처치 뒤 회차, 선택)·원정 stage.run·boss·런 로그 stageRun·stageBoss(선택). 120 → 121 변환 SAVE_MIGRATIONS[120](구조 보정 없음)
+export const SAVE_FORMAT_VERSION = 123; // C.731 (GDD 6-17 자동 진행 ② 자동 블록, 사용자 2026-12-08 "자동 블록 사용 끄기, 켜기 만들고"): 트랙 칸 autoBlocks(자동 진행 전투 자동 블록 켜짐, 기본 true)·원정 중간 저장 branch.autoBlocks·런 로그 map.autoBlocks(선택). 122 → 123 변환 SAVE_MIGRATIONS[122](트랙마다 autoBlocks = true)
+// 이전: SAVE_FORMAT_VERSION = 122; // 코딩 F (GDD 6-16·11-2 v6.445 레벨 디자인 v3 — 탑·요일던전 8단계·보스전/토벌전 쉬움·노멀·어려움·번호 쟁탈전 R·A): 슬롯 공유 shared.special.best 값 뜻 = 요일던전 단계(1~8)·보스전/토벌전 난이도(1 쉬움·2 노멀·3 어려움) · 런 로그 specialRuns R·A·diff, towerBattles R·A, rankBattles R·A, 장비 기록 source 'tower'(모두 선택 필드). 121 → 122 변환 SAVE_MIGRATIONS[121](옛 최고 ★ → 단계·난이도 — migrateSpecialBest)
+// 이전: SAVE_FORMAT_VERSION = 121; // C.702 (GDD 6-17 v6.430 모험 끝방 보스 = 회차 확률, 사용자 2026-12-08): 트랙 adventure.runs(갈래:스테이지 → 마지막 보스 처치 뒤 회차, 선택)·원정 stage.run·boss·런 로그 stageRun·stageBoss(선택). 120 → 121 변환 SAVE_MIGRATIONS[120](구조 보정 없음)
 // 이전: SAVE_FORMAT_VERSION = 120; // 코딩393 보충 (GDD 8-6 특성 초기화권 = 고른 특성 칸 1개 비우기, 마스터AV 확정 — 사용자 "초기화시켜서 빈칸 만들어둬야지만 가능함"): 런 로그 traitRerolls → traitResets(비운 특성 id, 선택 필드). 119 → 120 변환 SAVE_MIGRATIONS[119](옛 traitRerolls 지움)
 // 이전: SAVE_FORMAT_VERSION = 119; // C.685 코딩393 (GDD 8-6 v6.413 특성 초기화권, 사용자 2026-12-07 "특성이랑 노력치 관련 초기화권 만들어"): 런 로그 traitRerolls(이번 생 4단계 특성 다시 뽑기 — from·to·formId·n, 선택 필드) · 가방 품목 ev-reset-all·trait-reset. 118 → 119 변환 SAVE_MIGRATIONS[118](구조 보정 없음 — 없으면 빈 기록)
 // 이전: SAVE_FORMAT_VERSION = 118; // C.680 (GDD 6-1·6-9 v6.407 일반 모험 8챕터, 레벨 디자인 v3 코딩 B): 트랙 칸 adventure(스테이지 클리어 비트·영옥 받은 비트·마지막 스테이지·챕터 맵 챕터)·원정 중간 저장 stage(스테이지·난이도, 선택)·런 로그 원정 기록 stage·stageDiff·chapter·stageClear(선택). 117 → 118 변환 SAVE_MIGRATIONS[117](옛 연 ★ → 노멀 클리어 + 옮긴 클리어 영옥 지급, 연속 버림, 진행 중 미로 원정 = 가까운 열린 스테이지)
@@ -217,6 +221,8 @@ export interface SaveData {
   weapon: WeaponState;
   /** 자동 흡수 옵션 (GDD 6-17 v6.294 ③, C.600 — 형식 105): 흡수할 속성·능력치. 트랙마다, 기본 = 전부 */
   autoAbsorb: AutoAbsorbOptions;
+  /** 자동 블록 (GDD 6-17 자동 진행 ②, C.731 — 형식 123): 자동 진행 전투에서 블록을 자동으로 쓰나. 트랙마다, 기본 켜기 */
+  autoBlocks: boolean;
   /** 고정 던전 기억 (GDD 6-17 ⑪·⑫, C.609 — 형식 108): 던전 id → 이미 간 칸('x,y', 지도에 보임)·체크포인트에서 귀환했으면 그 칸(다음에 거기서 이어 감). 무작위 던전은 안 남김 */
   mazeMemory: Record<string, MazeMemory>;
   /** 스토리 진행 (GDD 25-4, 형식 22): 트랙(종족 id)마다 깬 화와 보상을 받은 장. 환생해도 남는다 */
@@ -276,7 +282,7 @@ export interface MachineRecord {
 export type WearState = Partial<Record<WearCategory, string>>;
 
 /** 캐릭터 트랙 하나가 가진 것 (GDD 22-3): 키우기(진화·특성·등급·환생·원정·수련)는 각자. 나머지 SaveData 필드는 슬롯 공유 */
-export const TRACK_KEYS = ['factionId', 'transcendentId', 'nest', 'build', 'evolution', 'runLog', 'activeExpedition', 'lastScreen', 'rank', 'training', 'skin', 'rebirth', 'wear', 'difficulty', 'adventure', 'tower', 'weapon', 'autoAbsorb', 'mazeMemory'] as const;
+export const TRACK_KEYS = ['factionId', 'transcendentId', 'nest', 'build', 'evolution', 'runLog', 'activeExpedition', 'lastScreen', 'rank', 'training', 'skin', 'rebirth', 'wear', 'difficulty', 'adventure', 'tower', 'weapon', 'autoAbsorb', 'autoBlocks', 'mazeMemory'] as const;
 
 /** 고정 던전 하나의 기억 (GDD 6-17 ⑫·⑪) */
 export interface MazeMemory {
@@ -1006,7 +1012,7 @@ export const battleItemUnlocked = (save: Pick<SaveData, 'shared'>): boolean => f
 export function newTrack(factionId: string, nowMs: number = Date.now(), seedSalt = 0): Omit<TrackData, 'parkedAt'> {
   return {
     factionId, transcendentId: null, nest: newNest(nowMs), build: newBuild(), evolution: { ...newEvolution(nextStageSeed((Math.floor(nowMs) + seedSalt) >>> 0, 0)), abilities: newAbilityLoadout() }, runLog: emptyRunLog(), activeExpedition: null,
-    lastScreen: 'room', rank: newRankState(), training: newTrainingState(), skin: null, rebirth: newRebirthState(), wear: defaultWear(), difficulty: { unlocked: 1, last: 1, streak: { star: 1, count: 0 } }, adventure: newAdventureState(), tower: { best: 0, tickets: newTickets() }, weapon: newWeaponState(), autoAbsorb: defaultAutoAbsorbOptions(), mazeMemory: {},
+    lastScreen: 'room', rank: newRankState(), training: newTrainingState(), skin: null, rebirth: newRebirthState(), wear: defaultWear(), difficulty: { unlocked: 1, last: 1, streak: { star: 1, count: 0 } }, adventure: newAdventureState(), tower: { best: 0, tickets: newTickets() }, weapon: newWeaponState(), autoAbsorb: defaultAutoAbsorbOptions(), autoBlocks: true, mazeMemory: {},
   };
 }
 
@@ -1210,9 +1216,10 @@ export function statBonusOf(save: Pick<SaveData, 'transcendentDex'>): ReturnType
   return slotStatBonus(save.transcendentDex.length);
 }
 
-/** 붕옥 데미지 (GDD 12-3 v6.406, C.679): 세 트랙 강 수 합 × 1% = 내 피해 + 비율. 붕옥이 아직 안 나왔으면 강 수가 0 이라 0 */
-export function hogyokuDamageOfSave(save: Pick<SaveData, 'hogyoku'>): number {
-  return hogyokuDamageOf(save.hogyoku.tracks);
+/** 붕옥 데미지 (GDD 12-3 v6.406, C.679): 세 트랙 강 수 합 × 1% = 내 피해 + 비율. 붕옥이 아직 안 나왔으면 강 수가 0 이라 0.
+ *  합체를 한 번이라도 했으면(slotLog.fusions — 합체 조건 = 세 트랙 50강) 합체 직전 값(+150%)을 유지 (C.714 — 세이브 칸 없음, 옛 세이브도 불러올 때 같은 계산) */
+export function hogyokuDamageOfSave(save: Pick<SaveData, 'hogyoku'> & { slotLog?: { fusions?: readonly unknown[] } }): number {
+  return hogyokuDamageOf(save.hogyoku.tracks, (save.slotLog?.fusions?.length ?? 0) > 0);
 }
 
 /** 다음 강화가 막힌 이유 (GDD 12-3 v6.014): 붕옥 미등장 · 그 트랙 50강 · 26강부터 공명 필요 · 그 트랙 재료 부족('short') */
@@ -1432,6 +1439,7 @@ export function inheritTranscendentTrack(chars: readonly Pick<SaveData, TrackKey
     adventure: mergeAdventure(chars.map((t) => t.adventure)), // 일반 모험 진행 (C.678): 탑처럼 높은 쪽 — 키웠던 캐릭터들의 클리어·영옥 기록 합침(영옥 다시 안 줌)
     tower: { best: Math.max(...chars.map((t) => t.tower.best)), tickets: newTickets() },
     autoAbsorb: sanitizeAutoAbsorbOptions(base.autoAbsorb), // 자동 흡수 옵션 (C.600): 키웠던 캐릭터 것을 그대로
+    autoBlocks: base.autoBlocks !== false, // 자동 블록 (C.731): 키웠던 캐릭터 것을 그대로
     mazeMemory: {}, // 고정 던전 기억 (C.609): 초월자 트랙은 새로
     weapon: newWeaponState(), // 고유 무기 (C.583, 임시): 초월자 트랙은 새 무기로 시작 — 키웠던 캐릭터 트랙의 무기는 그 트랙에 그대로
   };
@@ -1627,6 +1635,8 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
       const r = settleStageClear(save.adventure, exp.stage.id, exp.stage.diff);
       if (r) {
         save.shared.jade += r.jade;
+        // 챕터 보스 스테이지 어려움 첫 클리어 = 영웅 장신구 1개 (C.712, balance adventure.hardBossFirstGear — 가득이면 판 골드)
+        if (r.firstClear && exp.stage.diff === 'hard' && getStage(exp.stage.id)?.kind === 'boss') r.gear = grantStageGear(save, exp.seed, nowMs);
         exp.stageSettled = r;
         const run = log.runs[log.runs.length - 1];
         if (run && run.runId === exp.runId) run.stageClear = { first: r.firstClear, jade: r.jade, ...(r.opened ? { opened: r.opened } : {}) };
@@ -2349,7 +2359,7 @@ export function recordRankBattle(save: SaveData, s: CombatState, nowMs: number =
   const rec: RankBattleRecord = {
     at: nowMs, runsCompleted: runs, opponentId: r.opponentId, won, rankBefore: r.before, rankAfter: r.after, firstRanked: r.firstRanked,
     seed: s.seed, durationSeconds: battle.durationSeconds, tierIndex: save.evolution.tierIndex, formId: save.evolution.formId,
-    difficulty: RANK_HOLDERS.find((h) => h.id === r.opponentId)?.difficulty,
+    ...rankRecordRA(r.opponentId),
   };
   save.runLog.rankBattles.push(rec);
   dieIfDyingLost(save, won, nowMs, 'rank');
@@ -2420,6 +2430,24 @@ export interface TowerOutcome {
   next: number | null;
   /** 붕옥 파편 (GDD 244장 3): 10층마다 첫 클리어 */
   shards?: number;
+  /** 영웅 장신구 (GDD 6-16 v6.445 코딩 F — 10층마다 첫 클리어). 보관함이 가득이면 sold = 바로 판 골드 */
+  gear?: { kind: string; grade: string; star: number; sold: number; opt?: string };
+}
+
+/** 탑 영웅 장신구 1개 (GDD 6-16 v6.445 — 10층마다 첫 클리어, 무작위 옵션 1줄, ★ = 층 ★). 가득이면 바로 판 골드 — 런 로그 gear source 'tower' */
+function grantTowerAccessory(save: SaveData, f: TowerFloor, seed: number, nowMs: number): NonNullable<TowerOutcome['gear']> {
+  const rng = createRng(((seed >>> 0) ^ 0x51ed270b) >>> 0);
+  const roll = rollGear({ kind: 'accessory', grade: 'epic', star: f.star, epicAccessory: true }, () => nextFloat(rng));
+  const base = { at: nowMs, factionId: save.factionId, gearKind: roll.kind, grade: roll.grade, star: roll.star, source: 'tower' as const };
+  const it = grantGear(save.shared.gear, roll, nowMs);
+  if (it) {
+    save.runLog.gear.push({ ...base, kind: 'get', uid: it.uid });
+    return { kind: roll.kind, grade: roll.grade, star: roll.star, sold: 0, ...(roll.opt ? { opt: roll.opt } : {}) };
+  }
+  const gold = sellGold(roll);
+  save.shared.tradeCoins += gold;
+  save.runLog.gear.push({ ...base, kind: 'autoSell', gold });
+  return { kind: roll.kind, grade: roll.grade, star: roll.star, sold: gold, ...(roll.opt ? { opt: roll.opt } : {}) };
 }
 
 /** 탑 전투 결과를 세이브에 반영한다 (GDD 36장 6~10번): 런 로그(towerBattles·전투 기록 enemyClass 'tower'), 이기면 최고 층·첫 클리어 보상·보스 도감, 칭호 평가.
@@ -2443,6 +2471,7 @@ export function recordTowerBattle(save: SaveData, f: TowerFloor, s: CombatState,
     if (f.reward.food) out.food = [f.reward.food, addFood(save.shared.food, f.reward.food, 1)];
     out.jade = f.reward.jade;
     save.shared.jade += out.jade;
+    if (f.reward.accessory) out.gear = grantTowerAccessory(save, f, s.seed, nowMs);
     out.next = nextTowerFloor(save.tower.best);
   }
   // 보스 층은 보스 도감에도 처치 수를 센다 (첫 처치 영옥·보스 특성은 스토리에서만)
@@ -2452,7 +2481,7 @@ export function recordTowerBattle(save: SaveData, f: TowerFloor, s: CombatState,
   }
   noteEnemyBattle((save.enemyDex ??= {}), f.bossId ?? f.enemy.id, won, WHERE_TOWER, nowMs); // 적 도감 (GDD 200장): 탑 층도 만남·잡은 수
   save.runLog.towerBattles.push({
-    at: nowMs, factionId: save.factionId, floor: f.floor, star: f.star, enemyId: f.enemy.id, bossId: f.bossId, won, durationSeconds: battle.durationSeconds,
+    at: nowMs, factionId: save.factionId, floor: f.floor, star: f.star, R: Math.round(f.ra.R * 10) / 10, A: Math.round(f.ra.A * 1000) / 1000, enemyId: f.enemy.id, bossId: f.bossId, won, durationSeconds: battle.durationSeconds,
     tierIndex: save.evolution.tierIndex, formId: save.evolution.formId, firstClear,
   });
   dieIfDyingLost(save, won, nowMs, 'tower');
@@ -2518,6 +2547,23 @@ export interface SpecialOutcome {
   refine: number;
 }
 
+/** 챕터 보스 어려움 첫 클리어 장신구 (C.712): 등급·종류 = balance adventure.hardBossFirstGear, ★ = 장비 ★(gearStarOf 없이 — 장비 표 맨 위 ★4), 옵션 1줄 무작위(시드). 가득이면 바로 판 골드 */
+function grantStageGear(save: SaveData, seed: number, nowMs: number): { kind: GearKind; grade: string; opt?: string; sold: number } {
+  const G = BALANCE.provisional.adventure.hardBossFirstGear;
+  const rng = createRng((seed ^ 0x2545f491) >>> 0);
+  const roll = rollGear({ kind: G.kind as GearKind, grade: G.grade as GearGrade, star: MAX_DIFFICULTY, epicAccessory: true }, () => nextFloat(rng));
+  const base = { at: nowMs, factionId: save.factionId, gearKind: roll.kind, grade: roll.grade, star: roll.star, source: 'stage' as const };
+  const it = grantGear(save.shared.gear, roll, nowMs);
+  if (it) {
+    save.runLog.gear.push({ ...base, kind: 'get', uid: it.uid });
+    return { kind: roll.kind, grade: roll.grade, ...(roll.opt ? { opt: roll.opt } : {}), sold: 0 };
+  }
+  const gold = sellGold(roll);
+  save.shared.tradeCoins += gold;
+  save.runLog.gear.push({ ...base, kind: 'autoSell', gold });
+  return { kind: roll.kind, grade: roll.grade, ...(roll.opt ? { opt: roll.opt } : {}), sold: gold };
+}
+
 /** 요일던전 장비 1개 지급 (등급 = gear.dropGrades[grades] 표, ★ = 고른 ★). 가득이면 바로 판 골드 — 런 로그 gear source 'special' */
 function grantSpecialGear(save: SaveData, kinds: readonly GearKind[], grades: string, star: number, rand: () => number, nowMs: number): SpecialOutcome['gear'][number] {
   const GX = BALANCE.provisional.gear;
@@ -2548,6 +2594,23 @@ function grantSpecialEvBook(save: SaveData, out: SpecialOutcome, source: 'bossRu
   (save.runLog.evItems ??= []).push({ at: nowMs, factionId: save.factionId, kind: 'gain', itemId: id, source, count: 1 });
 }
 
+/** 번호 보유자의 R·A (런 로그 — 코딩 F) */
+function rankRecordRA(opponentId: string): { R?: number; A?: number } {
+  const h = RANK_HOLDERS.find((x) => x.id === opponentId);
+  if (!h) return {};
+  const ra = holderRA(h);
+  return { R: Math.round(ra.R * 10) / 10, A: Math.round(ra.A * 1000) / 1000 };
+}
+
+/** 특수던전 입장의 R·A·난이도 (런 로그, 코딩 F — GDD 6-16 v6.445): 요일던전 = 단계 R·A, 보스전·토벌전 = 난이도 R·A + 난이도 이름 */
+export function specialRunRA(mode: SpecialMode, target: string, n: number): { R?: number; A?: number; diff?: ContentDiff } {
+  const round = (ra: { R: number; A: number }) => ({ R: Math.round(ra.R * 10) / 10, A: Math.round(ra.A * 1000) / 1000 });
+  if (mode === 'daily') return round(dailyLevelRA(n));
+  if (mode === 'boss') { const e = bossRushEntry(target); return e ? { ...round(bossRushDiffRA(e, n)), diff: contentDiffOf(n) } : {}; }
+  const e = raidEntry(target);
+  return e ? { ...round(raidDiffRA(e, n)), diff: contentDiffOf(n) } : {};
+}
+
 export function settleSpecialRun(
   save: SaveData,
   run: { mode: SpecialMode; target: string; bossId?: string; star: number; battles: CombatState[]; total: number; quit: boolean; practice?: boolean },
@@ -2558,7 +2621,7 @@ export function settleSpecialRun(
   const out: SpecialOutcome = { won, gold: 0, materials: {}, gear: [], items: {}, refine: 0 };
   if (run.practice) {
     // 연습 (C.564, GDD 6-16 v6.248): 보상·도감·열림 진행·기록 없음 — 런 로그에는 연습 표시만, 빈사 사망 규칙도 없음
-    save.runLog.specialRuns.push({ at: nowMs, factionId: save.factionId, mode: run.mode, target: run.target, star: run.star, won, quit: run.quit, practice: true, battles: [], gold: 0, materials: {}, tierIndex: save.evolution.tierIndex, formId: save.evolution.formId });
+    save.runLog.specialRuns.push({ at: nowMs, factionId: save.factionId, mode: run.mode, target: run.target, star: run.star, ...specialRunRA(run.mode, run.target, run.star), won, quit: run.quit, practice: true, battles: [], gold: 0, materials: {}, tierIndex: save.evolution.tierIndex, formId: save.evolution.formId });
     return out;
   }
   const half = save.nest.collapsed ? BALANCE.provisional.nest.care.dying.rewardMult : 1; // 빈사 골드 절반 (탑과 같다)
@@ -2572,7 +2635,7 @@ export function settleSpecialRun(
       const rand = () => nextFloat(rng);
       out.gold = Math.floor(r.gold * half);
       if (r.hogyoku) out.materials[r.hogyoku.track] = gainHogyokuMaterial(save, r.hogyoku.track, r.hogyoku.amount, 'daily', nowMs);
-      if (r.gear) out.gear.push(grantSpecialGear(save, r.gear.kinds, r.gear.grades, run.star, rand, nowMs));
+      if (r.gear) out.gear.push(grantSpecialGear(save, r.gear.kinds, r.gear.grades, dailyRewardGearStar(run.star), rand, nowMs)); // 장비 ★ = 단계 → 1~4 (코딩 F)
       // 장비 재료 던전 = 제련석 n개 (GDD 9-1 v6.269, C.583) + 재료 22종 중 무작위 n개 (GDD 6-16 v6.289, C.589 — 쓰임은 U-21 [미정] 그대로, 가방 기타). 런 로그 = specialRuns items·weapon refine
       if (r.gearMats > 0) out.refine = gainRefine(save, r.gearMats, 'daily', nowMs);
       for (let i = 0; i < r.materials && MATERIAL_IDS.length > 0; i++) {
@@ -2582,11 +2645,12 @@ export function settleSpecialRun(
       for (const [id, n] of Object.entries(out.items)) save.shared.items[id] = (save.shared.items[id] ?? 0) + n;
     } else if (run.mode === 'raid') {
       // 토벌전 (C.566): 보스전 보상 × 1.5 + 장비 1개, 끝 보스 도감 처치 +1
-      const r = raidReward(run.star);
+      const re = raidEntry(run.target);
+      const r = re ? raidReward(re, run.star) : { each: 0, gold: 0, refine: 0, gear: { grades: BALANCE.provisional.specialDungeon.raid.gearGrades, star: 1 } };
       out.gold = Math.floor(r.gold * half);
       for (const t of HOGYOKU_TRACK_IDS) out.materials[t] = gainHogyokuMaterial(save, t, r.each, 'raid', nowMs);
       const rng = createRng(((nowMs >>> 0) ^ 0x6c8e9cf5) >>> 0);
-      out.gear.push(grantSpecialGear(save, GEAR_ITEM_KINDS, r.gear.grades, run.star, () => nextFloat(rng), nowMs)); // 무기는 아이템이 아님 (C.583)
+      out.gear.push(grantSpecialGear(save, GEAR_ITEM_KINDS, r.gear.grades, r.gear.star, () => nextFloat(rng), nowMs)); // 무기는 아이템이 아님 (C.583)
       grantSpecialEvBook(save, out, 'raid', () => nextFloat(rng), nowMs); // 노력치 책 가끔 (GDD 8-1 v6.266, C.582)
       out.refine = gainRefine(save, r.refine, 'raid', nowMs);
       if (run.bossId) {
@@ -2594,7 +2658,8 @@ export function settleSpecialRun(
         save.bossDex[run.bossId] = { kills: (dex?.kills ?? 0) + 1, firstAt: dex?.firstAt ?? nowMs };
       }
     } else if (run.mode === 'boss') {
-      const r = bossRushReward(run.star);
+      const be = bossRushEntry(run.target);
+      const r = be ? bossRushReward(be, run.star) : { each: 0, gold: 0, refine: 0 };
       out.gold = Math.floor(r.gold * half);
       for (const t of HOGYOKU_TRACK_IDS) out.materials[t] = gainHogyokuMaterial(save, t, r.each, 'bossRush', nowMs);
       out.refine = gainRefine(save, r.refine, 'boss', nowMs); // 제련석 (C.583)
@@ -2608,7 +2673,7 @@ export function settleSpecialRun(
     save.shared.tradeCoins += out.gold;
   }
   save.runLog.specialRuns.push({
-    at: nowMs, factionId: save.factionId, mode: run.mode, target: run.target, star: run.star, won, quit: run.quit,
+    at: nowMs, factionId: save.factionId, mode: run.mode, target: run.target, star: run.star, ...specialRunRA(run.mode, run.target, run.star), won, quit: run.quit,
     battles: run.battles.map((b) => ({ enemyId: b.boss?.setup.id ?? b.enemy.def.id, won: b.status === 'won', durationSeconds: Math.round(elapsedSeconds(b) * 10) / 10, startHp: Math.round(b.params.playerStartHpFraction * 1000) / 1000 })),
     gold: out.gold, materials: { ...out.materials } as Record<string, number>, tierIndex: save.evolution.tierIndex, formId: save.evolution.formId,
     ...(out.gear.length > 0 ? { gear: out.gear.map((g) => ({ ...g })) } : {}),
@@ -3122,6 +3187,14 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   119: (save) => { forEachTrack(save, (t) => { if (isRec(t.runLog)) delete (t.runLog as Record<string, unknown>).traitRerolls; }); },
   // 120 → 121 (C.702, GDD 6-17 v6.430 끝방 보스 회차): 트랙 adventure.runs(선택)·원정 중간 저장 stage.run/boss·런 로그 stageRun/stageBoss(선택) — 구조 보정 없음(없으면 0회차)
   120: () => {},
+  // 121 → 122 (코딩 F, GDD 6-16 v6.445): 특수던전 최고 ★ → 요일던전 단계·보스전/토벌전 난이도 (런 로그 새 칸은 선택 필드)
+  121: (save) => {
+    if (isRec(save.shared) && isRec(save.shared.special) && isRec(save.shared.special.best)) {
+      save.shared.special.best = migrateSpecialBest(save.shared.special.best as Record<string, number>, difficultyRefStat);
+    }
+  },
+  // 122 → 123 (C.731, GDD 6-17 자동 진행 ② 자동 블록): 트랙마다 autoBlocks = true(기본 켜기). 원정 중간 저장·런 로그의 autoBlocks 는 선택 필드
+  122: (save) => forEachTrack(save, (t) => { (t as unknown as Record<string, unknown>).autoBlocks = true; }),
 };
 
 /** 형식 112 → 113 (C.657, GDD 9-1 v6.384 장비 개편 1차 — 기획 초안 gear-plan-1205 '옛 세이브' 추천안, 마스터AV 지시):
@@ -4180,6 +4253,7 @@ function sanitizeTrackFields(t: Pick<SaveData, TrackKey>, owned: readonly string
   t.tower = sanitizeTower(t.tower);
   t.weapon = sanitizeWeapon(t.weapon); // 고유 무기 (C.583, 형식 104)
   t.autoAbsorb = sanitizeAutoAbsorbOptions(t.autoAbsorb); // 자동 흡수 옵션 (C.600, 형식 107)
+  t.autoBlocks = t.autoBlocks !== false; // 자동 블록 (C.731, 형식 123): 없으면 켜기
   t.mazeMemory = sanitizeMazeMemory(t.mazeMemory); // 고정 던전 기억 (C.609, 형식 108)
   t.runLog.weapon = Array.isArray(t.runLog.weapon) ? t.runLog.weapon : [];
   t.runLog.towerBattles = Array.isArray(t.runLog.towerBattles) ? t.runLog.towerBattles : [];

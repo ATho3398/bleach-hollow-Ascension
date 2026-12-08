@@ -34,7 +34,7 @@ describe('새 품목', () => {
     s.shared.tradeCoins = 1e5;
     visit(s, ['w-refine-5', 'w-refine-5', 'w-refine-10', 'w-training-ticket']);
     const r0 = s.shared.refineStones;
-    expect(wandererEffect('w-refine-10', H)).toBe(''); // C.687: 이름 '제련석 10개' 에 효과가 다 있다
+    expect(wandererEffect('w-refine-10', H)).toBe(`${H.weaponName} 부위 강화에 쓰는 재료`); // C.726: 쓰는 곳 한 줄 (사용자 12-08 — C.687 빈 줄을 채움)
     expect(buyWandererItem(s, H, 'w-refine-5', 1).ok).toBe(true);
     expect(buyWandererItem(s, H, 'w-refine-5', 1).ok).toBe(true);
     expect(buyWandererItem(s, H, 'w-refine-5', 1).ok).toBe(false); // 두 칸 다 팔림
@@ -44,8 +44,8 @@ describe('새 품목', () => {
     expect(buyWandererItem(s, H, 'w-training-ticket', 1).ok).toBe(true);
     expect(s.training.tickets).toBe(t0 + 1);
   });
-  it('설계도 = 영웅 22종(방어구 5 + 장신구 옵션 17) + 전설 15종, 이름·효과(제작 재료)', () => {
-    expect(BLUEPRINT_IDS).toHaveLength(22 + 15); // 영웅 22 + 전설 15
+  it('설계도 = 영웅 22종(방어구 5 + 장신구 옵션 17) + 전설 16종, 이름·효과(제작 재료)', () => {
+    expect(BLUEPRINT_IDS).toHaveLength(22 + 16); // 영웅 22 + 전설 16
     const bps = WANDERER_ITEMS.filter((w) => w.kind === 'blueprint');
     expect(new Set(bps.map((w) => w.item))).toEqual(new Set(BLUEPRINT_IDS));
     expect(blueprintName('bp:armor:def', H)).toMatch(/^영웅 물방 .+ 설계도$/);
@@ -82,7 +82,7 @@ describe('진행도 비례 티어 · 전설 설계도 · 설계도 교환 (사�
     const hi = (lv: number) => { const w = wandererTierWeights(lv); return (w[2]! + w[3]!) / w.reduce((a, b) => a + b, 0); };
     for (let lv = 1; lv < 5; lv++) expect(hi(lv + 1)).toBeGreaterThan(hi(lv));
     for (const t of [1, 2]) expect(Object.keys(wandererTierTable(t)).some((id) => id.startsWith('w-bp-lg-'))).toBe(false);
-    for (const t of [3, 4]) expect(Object.keys(wandererTierTable(t)).filter((id) => id.startsWith('w-bp-lg-'))).toHaveLength(15);
+    for (const t of [3, 4]) expect(Object.keys(wandererTierTable(t)).filter((id) => id.startsWith('w-bp-lg-'))).toHaveLength(16);
   });
   it('전설 제작에 전설 설계도 1장이 든다 · 교환 = 3장 → 다른 1장(첫 번째 설계도 제외)', () => {
     const s = newSaveData('hollow', 1);

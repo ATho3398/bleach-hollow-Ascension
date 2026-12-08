@@ -222,7 +222,7 @@ export function traitsTab(faction: FactionConfig, build: BuildState, state: Trai
   right.classList.add('bha-sgown');
   right.querySelector('.bha-panel__title')?.prepend(icon('i-absorb'));
   const grid = h('div', 'bha-itemgrid bha-sggrid');
-  const emptyLine = spare.length === 0 ? h('p', 'bha-faint', build.owned.length === 0 ? `남는 블록이 없다. 모험에서 ${faction.absorbActionName}하면 얻는다.` : '남는 블록이 없다. 모두 장착 중이다.') : null;
+  const emptyLine = spare.length === 0 ? h('p', 'bha-faint', '남는 블록이 없다') : null; // 얻는 법·까닭 설명 삭제 (C.720 — 검수 1208 #10)
   for (const id of spare) {
     const t = getTrait(id);
     const card = itemCard({

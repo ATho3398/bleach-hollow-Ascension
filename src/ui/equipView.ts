@@ -4,7 +4,7 @@
 // 조작: ▲▼ = 차례로 고르기, 좌우 키 = 왼쪽 칸 ↔ 오른쪽 바둑판(탭 위에서는 탭 바꾸기), ✓ = 상세 창(착용·해제·강화·판매), 뒤로 = 가방 닫기 → 방. 끌어다 칸에 놓기(C.149 슬롯 화면과 같은 enableDrag).
 // 종족 무관 — 칸·화면 이름은 종족 설정 gearSlotNames·gearScreen, 판정·기록은 inventory.ts·engine/gear.ts.
 import { BALANCE } from '../config/balance';
-import { GEAR_GRADE_NAMES, GEAR_ITEM_KINDS, GEAR_KIND_ICONS, GEAR_KINDS, GEAR_SLOT_KIND, GEAR_SLOTS, slotsForKind, type GearKind, type GearSlot } from '../data/gear';
+import { GEAR_GRADE_NAMES, GEAR_ITEM_KINDS, GEAR_KIND_ICONS, GEAR_KINDS, gearNamedByName, GEAR_SLOT_KIND, GEAR_SLOTS, slotsForKind, type GearKind, type GearSlot } from '../data/gear';
 import { STAT_IDS, type StatId } from '../data/schema';
 import { statName } from '../data/elements';
 import { roomOf, type FactionConfig } from '../engine/faction';
@@ -30,7 +30,7 @@ import { battleItemBrief } from '../shop';
 import { pickDialog } from './pickDialog';
 import { shownName } from './displayName';
 import { confirmDialog } from './confirmDialog';
-import { button, h, icon } from './bha/dom';
+import { button, h, icon, iconImage } from './bha/dom';
 import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, pixelFit } from './bha/itemUi';
 import { showToast } from './bha/nest';
 import { roomCharArt } from './bha/room';
@@ -51,8 +51,16 @@ export function battleSlotName(faction: Pick<FactionConfig, 'gearScreen'>): stri
 }
 
 /** 장비 그림: 종류 아이콘 + 등급 색 (그림 파일은 나중 — GDD 91장 8번) */
-export function gearArt(kind: GearKind, grade: string): HTMLElement {
-  const a = iconArt(GEAR_KIND_ICONS[kind]);
+/** 장비 아이콘 id (GDD 14-4 v6.459, C.729): 전설(이름 장비) 제 그림 `gear-<전설 id>` → 노말~영웅 종류 그림 `gear-<종류>` → 종류 아이콘. 그림 파일이 없으면 다음 것 */
+export function gearIconId(kind: GearKind, grade: string, legend?: string, name?: string): string {
+  const named = legend ? undefined : gearNamedByName(name, kind); // 이름 있는 영웅 장비(부대장 완장)도 제 그림
+  const own = legend ? `gear-${legend}` : named ? `gear-${named.id}` : '';
+  if (own && iconImage(own)?.src) return own;
+  const byKind = `gear-${kind}`;
+  return grade !== 'legendary' && iconImage(byKind)?.src ? byKind : GEAR_KIND_ICONS[kind];
+}
+export function gearArt(kind: GearKind, grade: string, legend?: string, name?: string): HTMLElement {
+  const a = iconArt(gearIconId(kind, grade, legend, name));
   a.classList.add(`is-grade-${grade}`);
   return a;
 }
@@ -178,7 +186,7 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
   });
   // [판매] 없음 — 판매는 상점 [판매] 탭에서만 (C.697 GDD 9-3, 사용자 2026-12-08 "판매창 왜넣어놓지? 상점에 판매창이 버젓이 있는데")
   close = itemDialog({
-    heading: equipTitle(faction), name: gearName(it, faction), desc: lines.join('\n'), art: gearArt(it.kind, it.grade),
+    heading: equipTitle(faction), name: gearName(it, faction), desc: lines.join('\n'), art: gearArt(it.kind, it.grade, it.legend, it.name),
     have: `골드 ${save.shared.tradeCoins} · 장비 ${g.items.length}/${GX.cap}`, lock: locked, actions,
   });
 }
@@ -413,7 +421,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   const gearCards = ui.tab === 'pet' ? petCards : sortGear(ui.tab === 'all' ? g.items : g.items.filter((i) => i.kind === ui.tab), ui.sort, isWorn).map((it) => {
     const worn = equippedSlotOf(g, it.uid);
     const card = itemCard({
-      id: it.uid, name: gearName(it, faction), art: gearArt(it.kind, it.grade), grade: it.grade,
+      id: it.uid, name: gearName(it, faction), art: gearArt(it.kind, it.grade, it.legend, it.name), grade: it.grade,
       badge: worn ? (slotsForKind(it.kind).length > 1 ? `착용 · ${gearSlotName(worn, faction)}` : '착용') : undefined,
       state: worn ? 'worn' : undefined,
       onClick: () => openGear(faction, save, it.uid, changedAt(`item:${it.uid}`)),

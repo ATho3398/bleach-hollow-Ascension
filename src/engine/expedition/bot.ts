@@ -111,15 +111,21 @@ export function botDraft(exp: ExpeditionState): void {
 
 /** 이벤트 봇 (GDD 25-5 ③): 상인 = 살 수 있는 가장 싼 먹이, 제단 = 리스크가 넉넉하면 첫 특성, 갈림길 = 골드 */
 export function botEvent(exp: ExpeditionState): void {
+  if (!exp.eventPending) return;
+  resolveEvent(exp, botEventChoice(exp));
+}
+
+/** 이벤트 봇의 선택 (자동 진행 이벤트 창도 같은 규칙 — GDD 6-17 ②, C.732): 고를 번호, null = 그냥 지나간다 */
+export function botEventChoice(exp: ExpeditionState): number | null {
   const ev = exp.eventPending;
-  if (!ev) return;
+  if (!ev) return null;
   let choice: number | null = null;
   if (ev.event === 'merchant') {
     const i = (ev.offers ?? []).findIndex((o) => o.kind === 'food' && o.price <= goldAvailable(exp));
     choice = i >= 0 ? i : null;
   } else if (ev.event === 'altar') choice = (ev.traits ?? []).length > 0 && exp.risk + BALANCE.provisional.tileVariants.events.altar.risk < 70 ? 0 : null;
   else if (ev.event === 'crossroads') choice = 1;
-  resolveEvent(exp, choice);
+  return choice;
 }
 
 export function playExpedition(exp: ExpeditionState, opt: AutoOptions): ExpeditionState {

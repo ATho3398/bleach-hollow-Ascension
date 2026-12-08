@@ -39,6 +39,12 @@ describe('C.232 앱 모드 판정 (156장 2)', () => {
     const win = { matchMedia: (q: string) => ({ matches: q === '(display-mode: fullscreen)' }), navigator: {} } as unknown as Parameters<typeof isStandalone>[0];
     expect(isStandalone(win)).toBe(true);
   });
+  it('C.720: 탭에서 API 로 들어간 전체 화면(전체 화면 요소 있음)은 설치 안내 판정에서도 앱이 아니다', () => {
+    const win = { matchMedia: (q: string) => ({ matches: q === '(display-mode: fullscreen)' }), navigator: {}, document: { fullscreenElement: {} } } as unknown as Parameters<typeof isStandalone>[0];
+    expect(isStandalone(win)).toBe(false);
+    const stand = { matchMedia: (q: string) => ({ matches: q === '(display-mode: standalone)' }), navigator: {}, document: { fullscreenElement: {} } } as unknown as Parameters<typeof isStandalone>[0];
+    expect(isStandalone(stand)).toBe(true);
+  });
 });
 
 describe('C.232 앱 모드에서는 requestFullscreen 을 부르지 않는다 (156장 2)', () => {
@@ -82,6 +88,6 @@ describe('C.232 manifest·설정 줄 (156장 1·2·3)', () => {
     const src = read('src/ui/settingsView.ts');
     expect(src).toContain("hintLine('전체 화면 중')"); // C.243 (GDD 166장 3): '앱으로 실행 중' 문구 뺌
     expect(src).not.toContain('홈 화면에 앱으로 추가해 켜면'); // C.239 (GDD 159장 12): 기기·브라우저 사정 설명은 뺐다
-    expect(src).toContain("hintLine('화면을 넓게 쓴다.')");
+    expect(src).not.toContain("hintLine('화면을 넓게 쓴다.')"); // C.720: 설정 줄 설명 삭제
   });
 });

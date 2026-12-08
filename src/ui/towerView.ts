@@ -5,7 +5,8 @@ import { bossName } from '../data/bosses';
 import { pickFaction, type StatId } from '../data/schema';
 import { TITLES, titleName } from '../data/titles';
 import { elapsedSeconds, type CombatState } from '../engine/combat';
-import { difficultyText, towerFloorText, towerLabels, type FactionConfig } from '../engine/faction';
+import { towerFloorText, towerLabels, type FactionConfig } from '../engine/faction';
+import { powerText } from './specialDungeonView';
 import { nextTowerFloor, TOWER_FLOORS, towerFloor, towerOpen, type TowerFloor, type TowerReward } from '../engine/tower';
 import type { SaveData, TowerOutcome } from '../game';
 import { button, el, icon, panel, tag } from './bha/dom';
@@ -41,6 +42,7 @@ export function towerRewardText(faction: FactionConfig, r: TowerReward): string 
   if (r.jade > 0) parts.push(`영옥 ${r.jade}`);
   const t = r.titleId ? TITLES.find((x) => x.id === r.titleId) : undefined;
   if (t) parts.push(`칭호 「${titleName(t, faction.id)}」`);
+  if (r.accessory) parts.push('영웅 장신구 1개'); // 10층마다 (GDD 6-16 v6.445, 코딩 F)
   return parts.join(' · ');
 }
 
@@ -80,9 +82,9 @@ export function towerView(root: HTMLElement, faction: FactionConfig, save: SaveD
     const title = el('div', 'bha-tower__floor');
     title.append(el('span', 'bha-label', `다음 · ${towerFloorText(faction, f.floor)}`), el('b', 'bha-tower__foe', towerEnemyName(faction, f)));
     const meta = el('div', 'bha-row');
-    meta.append(tag(TOWER_KIND_LABEL[f.kind], f.kind === 'normal' ? 'normal' : 'elite'), el('span', 'bha-num', difficultyText(faction, f.star)));
-    // 층 배율은 ⓘ 를 눌러야 보인다 (GDD 159장 41: 카드에 '적 +158%'가 그대로 보였다)
-    if (f.floorMult > 1) meta.append(infoTip('층 세기', { lead: '높은 층일수록 적이 세다', groups: [{ title: '이 층', lines: [`적 체력·공격 +${Math.round((f.floorMult - 1) * 100)}%`] }] }));
+    meta.append(tag(TOWER_KIND_LABEL[f.kind], f.kind === 'normal' ? 'normal' : 'elite'), el('span', 'bha-num', powerText(f.ra.R)));
+    // 강적·보스 층 배율은 ⓘ 를 눌러야 보인다 (GDD 159장 41) — 세기 자체는 층 R(스테이지와 같은 축, 코딩 F)
+    if (f.floorMult > 1) meta.append(infoTip('층 세기', { lead: '높은 층일수록 적이 세다', groups: [{ title: '이 층', lines: [`${TOWER_KIND_LABEL[f.kind]} 층 · 적 체력·공격 +${Math.round((f.floorMult - 1) * 100)}%`] }] }));
     const reward = el('p', 'bha-tower__reward');
     reward.append(icon('i-rare'), `첫 클리어 · ${towerRewardText(faction, f.reward)}`);
     const go = button({ label: '도전', icon: 'i-play', variant: 'primary', size: 'lg', onClick: () => h.onChallenge(f) });
@@ -104,7 +106,7 @@ export function towerView(root: HTMLElement, faction: FactionConfig, save: SaveD
       icon(done ? 'i-check' : isNext ? 'i-flag-win' : f.kind === 'boss' ? 'i-attack' : 'i-lock'),
       el('span', 'bha-tower__rowfloor bha-num', towerFloorText(faction, n)),
       el('span', 'bha-tower__rowname', f.kind === 'normal' && !done && !isNext ? '' : towerEnemyName(faction, f)),
-      el('small', 'bha-faint bha-num', f.kind === 'normal' ? difficultyText(faction, f.star) : `${TOWER_KIND_LABEL[f.kind]} · ${difficultyText(faction, f.star)}`),
+      el('small', 'bha-faint bha-num', f.kind === 'normal' ? powerText(f.ra.R) : `${TOWER_KIND_LABEL[f.kind]} · ${powerText(f.ra.R)}`),
     );
     list.append(row);
   }
@@ -145,7 +147,7 @@ export function towerResultView(root: HTMLElement, faction: FactionConfig, f: To
     el('p', 'bha-result__reason', won ? `${name}을(를) 쓰러뜨렸다.` : s.lossReason === 'timeout' ? '시간 제한을 넘겼다. 그 층에서 다시 도전할 수 있다.' : s.lossReason === 'executed' ? '처형을 막지 못했다. 그 층에서 다시 도전할 수 있다.' : '체력이 다했다. 그 층에서 다시 도전할 수 있다.'),
   );
   const rows: IconInfoRow[] = [
-    { label: '층', icon: 'i-flag-win', value: `${towerFloorText(faction, f.floor)} · ${TOWER_KIND_LABEL[f.kind]} · ${difficultyText(faction, f.star)}` },
+    { label: '층', icon: 'i-flag-win', value: `${towerFloorText(faction, f.floor)} · ${TOWER_KIND_LABEL[f.kind]} · ${powerText(f.ra.R)}` },
     { label: '전투 시간', icon: 'i-timer', value: `${elapsedSeconds(s).toFixed(1)}초` },
   ];
   // 받은 것(첫 클리어 골드·먹이·영옥 · 수련권) = 공용 획득 보상 바둑판 (GDD 6-12 v6.350 — 옛 '첫 클리어 보상'·'수련권' 글 줄 대체). 칭호는 물건이 아니라 한 줄

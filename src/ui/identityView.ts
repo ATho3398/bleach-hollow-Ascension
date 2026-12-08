@@ -3,7 +3,7 @@
 // 기기 버튼: ▲▼ = 입력 칸·주 버튼·남성·여성·[이전] 사이, ✓ = 누름. 종족 차이는 넘겨받은 종족 이름·로고뿐 (종족 id 분기 없음).
 import type { FactionConfig } from '../engine/faction';
 import { GENDER_LABEL, GENDERS, type Gender } from '../engine/gender';
-import { checkName, IDENTITY_LATER_LINE, NAME_RULE, NAME_RULE_LINE, pickRandomName, type NameCheck } from '../engine/playerName';
+import { checkName, NAME_RULE, pickRandomName, type NameCheck } from '../engine/playerName';
 import { button, el, icon, mountApp } from './bha/dom';
 import { lcdHead } from './bha/lcdpage';
 import { logoMark } from './bha/logo';
@@ -142,7 +142,7 @@ export function identityScreen(root: HTMLElement, f: FactionConfig, o: IdentityS
   row.append(field, done);
   list.append(...cards);
   const body = el('div', 'bha-ident__body');
-  body.append(row, msg, list, el('p', 'bha-ident__rule', NAME_RULE_LINE), el('p', 'bha-ident__later', IDENTITY_LATER_LINE));
+  body.append(row, msg, list); // 이름 규칙·'나중에 바꿀 수 있다' 두 줄 삭제 (C.720 — 검수 1208 #10). 이름이 틀리면 msg 줄이 알린다
   mountApp(root, { cls: 'bha-lcdpage bha-ident bha-ident--one' }, head, body, backFoot(o.onBack));
   paint();
   queueMicrotask(() => input.focus({ preventScroll: true }));

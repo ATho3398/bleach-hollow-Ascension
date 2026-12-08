@@ -1,0 +1,19 @@
+{
+  "shots": [
+    "01-auto-blocks-switch.png",
+    "02-auto-chain3.png"
+  ],
+  "errors": [],
+  "facts": {
+    "autoBlocksLine": {
+      "count": 1,
+      "text": "자동 블록",
+      "checked": "true"
+    },
+    "afterToggleOff": "false",
+    "afterToggleOn": "true",
+    "placedMine": "t-fire-b",
+    "chain3Seen": true,
+    "saveAutoBlocks": true
+  }
+}

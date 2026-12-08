@@ -21,6 +21,8 @@ export interface RewardItem {
   kind?: string;
   /** 말풍선: 효과 (가방 상세 글) */
   effect?: string;
+  /** 말풍선: 설명 한 줄 (C.728 — 효과 수치가 없는 재화·재료·각인석 등. 줄 머리 '효과' 없이 글만, GDD 14-6 v6.458) */
+  desc?: string;
   /** 말풍선: 보유 수 등 한 줄 ('보유 3') */
   have?: string;
 }
@@ -44,6 +46,8 @@ export interface RewardGridOptions {
   empty?: string;
   /** 바둑판 이름 (aria) */
   label?: string;
+  /** 이미 받은 보상 (C.722 — 사용자 12-08 "영옥 위치 위에 마스크 씌우고 '수령' 써 놓으면 되지"): 칸마다 어두운 덮개 + 가운데 이 글자('수령'). 칸 밖 배지 없음 */
+  taken?: string;
 }
 
 /** 바둑판 하나: 칸 = 그림 + 개수 · 칸 누르면 옆 말풍선. 돌려주는 상자에 data-rewards */
@@ -100,6 +104,11 @@ export function rewardGrid(items: readonly RewardItem[], o: RewardGridOptions = 
       row.append(el('span', 'bha-rewardtip__label', '효과'), el('span', 'bha-rewardtip__text', it.effect));
       t.append(row);
     }
+    if (it.desc) {
+      const row = el('div', 'bha-rewardtip__effect bha-rewardtip__effect--desc');
+      row.append(el('span', 'bha-rewardtip__text', it.desc));
+      t.append(row);
+    }
     if (it.have) t.append(el('p', 'bha-rewardtip__have bha-num', it.have));
     // 창(확인 창·타일 뽑기 등) 안 바둑판이면 그 창 층에, 아니면 앱 덮개 층에 — 창이 다른 쌓임 층이라 덮개 층에 붙이면 창 뒤로 숨는다 (C.634)
     const host = wrap.closest<HTMLElement>('.bha-overlay, dialog') ?? getOverlayHost();
@@ -127,6 +136,11 @@ export function rewardGrid(items: readonly RewardItem[], o: RewardGridOptions = 
     art.append(it.art());
     cell.append(art);
     if (it.count !== null) cell.append(el('b', 'bha-rewards__n bha-num', rewardCountText(it.count)));
+    if (o.taken) {
+      cell.classList.add('is-taken');
+      cell.append(el('span', 'bha-rewards__taken', o.taken));
+      cell.setAttribute('aria-label', `${cell.getAttribute('aria-label') ?? it.name} · ${o.taken}`);
+    }
     cell.onclick = () => (openKey === it.key ? close() : open(it, cell));
     grid.append(cell);
   });

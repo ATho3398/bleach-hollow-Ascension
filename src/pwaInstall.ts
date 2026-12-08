@@ -60,9 +60,12 @@ export function shouldAutoShow(prefs: InstallPrefs, standalone: boolean, mode: I
 }
 
 /** 홈 화면 앱으로 열렸는가 (안드로이드·데스크톱 display-mode fullscreen/standalone — GDD 156장 1 manifest fullscreen, 아이폰 navigator.standalone) */
-export function isStandalone(win: Pick<Window, 'matchMedia'> & { navigator: Navigator & { standalone?: boolean } } = window): boolean {
+export function isStandalone(win: Pick<Window, 'matchMedia'> & { navigator: Navigator & { standalone?: boolean }; document?: { fullscreenElement?: Element | null; webkitFullscreenElement?: Element | null } } = window): boolean {
   try {
-    return win.matchMedia('(display-mode: fullscreen)').matches || win.matchMedia('(display-mode: standalone)').matches || win.navigator.standalone === true;
+    // display-mode fullscreen 은 전체 화면 요소가 없을 때만 앱 (C.720 — 검수 1208 #13: 탭에서 [전체 화면]으로 들어간 것도 앱으로 봐 [앱 설치]가 숨었다. isAppMode 와 같은 규칙)
+    const d = win.document;
+    const apiFullscreen = !!(d && (d.fullscreenElement ?? d.webkitFullscreenElement));
+    return (!apiFullscreen && win.matchMedia('(display-mode: fullscreen)').matches) || win.matchMedia('(display-mode: standalone)').matches || win.navigator.standalone === true;
   } catch {
     return false;
   }

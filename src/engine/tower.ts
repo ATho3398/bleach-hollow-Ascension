@@ -1,15 +1,16 @@
-// 도전의 탑 (GDD 36장, C.85): 원정과 따로, 한 층 = 전투 한 판. 1층부터 50층까지 차례로 올라간다. 종족 무관 — 이름·문구는 종족 설정 tower.
+// 도전의 탑 (GDD 36장 → 6-16, C.85): 원정과 따로, 한 층 = 전투 한 판. 1층부터 50층까지 차례로 올라간다. 종족 무관 — 이름·문구는 종족 설정 tower.
 //  - 층 구성: 보통 층 = 일반 적, 5의 배수 = 강적, 10의 배수 = 보스(BALANCE tower.bossFloors). 적은 공유 적 테이블에서 층 번호를 시드로 고른다(같은 층 = 늘 같은 적)
-//  - 세기: ★ = ⌈층 ÷ 10⌉, 같은 구간 안에서 층마다 +4%(32-1 10번 연속 클리어 배율처럼 체력·공격에 곱함), 마지막 층은 +20% 더
+//  - 세기 (GDD 6-16 v6.445, 레벨 디자인 v3 코딩 F): 층 R = 45 × 13.3^((층−1)/49) · A = 40층까지 1 → 50층 3.0 (contentLevels.towerFloorRA) — 스테이지와 같은 축.
+//    강적 층 × eliteScale, 보스 층 × bossScale. ★ 는 R 에 맞는 별칭(골드 보상·배경·런 로그)
 //  - 전투: 원정 전투 엔진 그대로(체력 가득 시작). 리스크·허기·컨디션은 바꾸지 않는다(세이브 쪽 recordTowerBattle). 흡수 없음
-//  - 보상은 첫 클리어만: 골드 10 × ★, 5의 배수 먹이 1, 10의 배수 영옥 3 + 칭호, 50층 영옥 10 추가
+//  - 보상은 첫 클리어만: 골드 10 × ★, 5의 배수 먹이 1, 10의 배수 영옥 3 + 칭호 + 영웅 장신구 1개(무작위 옵션 1줄), 50층 영옥 10 추가
 import { BALANCE } from '../config/balance';
 import { ENEMIES, scaleEnemy } from '../data/enemies';
 import { getBoss, isBossId } from '../data/bosses';
 import { chapterContent, STORY_CHAPTERS } from '../data/story';
 import type { EnemyDef } from '../data/schema';
 import { createCombat, type CombatParams, type CombatState } from './combat';
-import { applyDifficultyToParams, clampDifficulty, difficultyEnemyScale } from './difficulty';
+import { contentStar, raEnemyScale, towerFloorRA, type RA } from './contentLevels';
 import { enemyPool, pickFromPool } from './enemyPool';
 import { bossSetupOf } from './expedition';
 import type { FoodId } from './faction';
@@ -31,19 +32,24 @@ export interface TowerReward {
   jade: number;
   /** 보스 층 칭호 id ("tower-10" …) */
   titleId: string | null;
+  /** 영웅 장신구 1개 (10층마다 첫 클리어 — GDD 6-16 v6.445) */
+  accessory: boolean;
 }
 
 export interface TowerFloor {
   floor: number;
+  /** R 에 맞는 ★ 별칭 (골드 보상·배경·런 로그) */
   star: number;
+  /** 적 기준 능력치 R · 공격 지수 A (GDD 6-16 v6.445) */
+  ra: RA;
   kind: TowerFloorKind;
   /** 보스 층이면 보스 id (없는 id 는 fallbackBoss 로 이어 둔 결과) */
   bossId: string | null;
   /** 이 층이 꼭대기인가 (보스 이름은 종족 설정 tower.finalBossName) */
   final: boolean;
-  /** 층 배율 (체력·공격, ★ 배율과 곱함) */
+  /** 층 종류 배율 (강적 층 eliteScale · 보스 층 bossScale, R·A 배율과 곱함) */
   floorMult: number;
-  /** ★·층 배율을 입힌 전투용 적 정의 */
+  /** R·A·층 배율을 입힌 전투용 적 정의 */
   enemy: EnemyDef;
   reward: TowerReward;
 }
@@ -54,24 +60,15 @@ export function clampFloor(n: number): number {
   return Math.min(TOWER_FLOORS, Math.max(1, Math.floor(n)));
 }
 
-/** 층의 ★ = ⌈층 ÷ 구간⌉ (1~10층 ★1 … 41~50층 ★5) */
+/** 층의 ★ 별칭 = 층 R 에 맞는 ★ (1 ~ 단계 수) */
 export function towerStar(floor: number): number {
-  return clampDifficulty(Math.ceil(clampFloor(floor) / TX.bandSize));
+  return contentStar(towerFloorRA(clampFloor(floor)).R);
 }
 
-/** 층 배율 = 1 + 구간 안 순서(0부터) × perFloorInBand, 꼭대기 층은 × (1 + finalFloorBonus), 강적 층은 × eliteScale */
+/** 층 종류 배율 = 강적 층 eliteScale · 보스 층 bossScale · 보통 층 1 (세기 자체는 층 R·A) */
 export function towerFloorMultiplier(floor: number): number {
-  const n = clampFloor(floor);
-  const inBand = (n - 1) % TX.bandSize;
-  const star = towerStar(n);
-  const kind = towerFloorKind(n);
-  // 구간별 층당 +% (C.94): perFloorByBand 에 그 ★ 값이 있으면 그것, 없으면 perFloorInBand
-  const perFloor = TX.perFloorByBand[star] ?? TX.perFloorInBand;
-  // 구간별 강적 층 배율 (C.123): eliteScaleByBand 에 그 ★ 값이 있으면 eliteScale 에 더 곱한다
-  const elite = kind === 'elite' ? TX.eliteScale * (TX.eliteScaleByBand[star] ?? 1) : 1;
-  // 보스 층 배율 (C.94): bossScaleByBand 에 그 ★ 값이 있으면 그것, 없으면 1
-  const boss = kind === 'boss' ? TX.bossScaleByBand[star] ?? 1 : 1;
-  return (1 + inBand * perFloor) * (n === TOWER_FLOORS ? 1 + TX.finalFloorBonus : 1) * elite * boss;
+  const kind = towerFloorKind(clampFloor(floor));
+  return kind === 'elite' ? TX.eliteScale : kind === 'boss' ? TX.bossScaleByFloor[clampFloor(floor)] ?? TX.bossScale : 1;
 }
 
 export function towerFloorKind(floor: number): TowerFloorKind {
@@ -115,19 +112,20 @@ export function towerReward(floor: number): TowerReward {
     food: kind === 'elite' ? (R.eliteFood as FoodId) : null,
     jade: (kind === 'boss' ? R.bossJade : 0) + (n === TOWER_FLOORS ? R.finalJade : 0),
     titleId: towerTitleId(n),
+    accessory: (R.accessoryFloors as readonly number[]).includes(n),
   };
 }
 
 /** 층 하나의 모든 것 */
 export function towerFloor(floor: number): TowerFloor {
   const n = clampFloor(floor);
-  const star = towerStar(n);
+  const ra = towerFloorRA(n);
   const kind = towerFloorKind(n);
   const floorMult = towerFloorMultiplier(n);
-  // ★ 배율: 보스는 스토리처럼 'normal' 로(강적 입문 보정 없음), 강적은 등급대로
-  const k = difficultyEnemyScale(star, kind === 'boss' ? 'normal' : kind);
+  // R·A 배율: 보스는 스토리처럼 'normal' 로(강적 입문 보정 없음), 강적은 등급대로
+  const k = raEnemyScale(ra, kind === 'boss' ? 'normal' : kind);
   const enemy = scaleEnemy(applyFoeLeaning(towerBaseEnemy(n), kind === 'boss' ? towerLeaning(n) : null), { hp: k.hp * floorMult, attack: k.attack * floorMult }); // 보스 층 숨은 피해 성향 (C.576)
-  return { floor: n, star, kind, bossId: towerBossId(n), final: n === TOWER_FLOORS, floorMult, enemy, reward: towerReward(n) };
+  return { floor: n, star: contentStar(ra.R), ra, kind, bossId: towerBossId(n), final: n === TOWER_FLOORS, floorMult, enemy, reward: towerReward(n) };
 }
 
 /** 지금 도전할 층 = 깬 최고 층 + 1 (꼭대기를 깼으면 null) */
@@ -136,9 +134,9 @@ export function nextTowerFloor(best: number): number | null {
   return b >= TOWER_FLOORS ? null : b + 1;
 }
 
-/** 탑 전투를 만든다: 전투 파라미터(빌드·진화·안정)는 부르는 쪽이 채우고, 여기서는 ★ 기준 능력치·체력 가득·보스 재료만 */
+/** 탑 전투를 만든다: 전투 파라미터(빌드·진화·안정)는 부르는 쪽이 채우고, 여기서는 적 기준 능력치(층 R)·체력 가득·보스 재료만 */
 export function createTowerCombat(f: TowerFloor, params: Partial<CombatParams>, seed: number): CombatState {
-  applyDifficultyToParams(params, f.star);
+  params.refStat = f.ra.R;
   params.playerStartHpFraction = 1;
   return createCombat(seed, { enemy: f.enemy, params, ...(f.bossId ? { boss: bossSetupOf(f.bossId) } : {}) });
 }

@@ -34,7 +34,7 @@ import { bagIconId } from './bha/lootGrid';
 import { deviceCards, deviceEntries } from './bha/deviceCards';
 import { tileCss, tileIconId } from './bha/expedition';
 import { skinItemId } from '../data/shop';
-import { MATERIAL_DESC, MATERIALS_EMPTY, ownedMaterials } from '../data/materials';
+import { MATERIAL_DESC, materialDesc, MATERIALS_EMPTY, ownedMaterials } from '../data/materials';
 import { unlockHintText } from '../engine/unlocks';
 import { consumableGroupOf, equipTrait, TILES_LOCKED_TEXT, TRAIT_LOCKED_IN_RUN, unequipTrait } from '../shop';
 import { bonusLine } from './hogyokuView';
@@ -527,8 +527,8 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
     // 두 열/한 열 전환은 탭마다 먼저 맞춘다 (C.159 A2: 물건·펫 탭에서 숨긴 오른쪽 열이 슬롯 탭으로 돌아와도 숨은 채여서 장착 칸만 보였다)
     const body = page.left.parentElement!;
     if (!(['weapon', 'gear', 'slots', 'tiles', 'items', 'skin', 'material'] as ChestTab[]).includes(chestUi.tab)) chestUi.tab = 'gear';
-    const oneCol = chestUi.tab === 'items' || chestUi.tab === 'skin' || chestUi.tab === 'material';
-    body.style.gridTemplateColumns = oneCol ? 'minmax(0, 1fr)' : chestUi.tab === 'gear' ? '252px minmax(0, 1fr)' : chestUi.tab === 'weapon' ? 'minmax(0, 1.15fr) minmax(0, 1fr)' : '1fr 1fr';
+    const oneCol = chestUi.tab === 'items' || chestUi.tab === 'skin' || chestUi.tab === 'material' || chestUi.tab === 'weapon';
+    body.style.gridTemplateColumns = oneCol ? 'minmax(0, 1fr)' : chestUi.tab === 'gear' ? '252px minmax(0, 1fr)' : '1fr 1fr';
     page.right.hidden = oneCol;
     page.app.classList.toggle('bha-equip-page', chestUi.tab === 'gear');
     page.app.classList.toggle('bha-weapon-page', chestUi.tab === 'weapon');
@@ -553,10 +553,9 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
       return;
     }
     if (chestUi.tab === 'weapon') {
-      // 무기 탭 (GDD 9-1 v6.297, C.595): 붕옥 화면처럼 무기 그림 + 부위 4칸 · 오른쪽 부위 상세
-      const t = weaponTab(faction, save, { persist, rerender: fill });
-      page.left.replaceChildren(t.left);
-      page.right.replaceChildren(t.right);
+      // 무기 탭 (GDD 9-1, L3 C.730): 본문 한 열 전체 = 부위 카드 4장 · 가로 칼 · 무기 능력, 부위 상세는 가운데 팝업
+      page.left.replaceChildren(weaponTab(faction, save, { persist }));
+      page.right.replaceChildren(h('div'));
       return;
     }
     if (chestUi.tab === 'gear') {
@@ -704,7 +703,7 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
   }, '소모품 칸');
   const artOf = (e: InventoryEntry): HTMLElement => {
     // 장비 (GDD 91장 8번): 그림이 없으니 종류 아이콘 + 등급 색
-    if (e.gear) return gearArt(e.gear.kind, e.gear.grade);
+    if (e.gear) return gearArt(e.gear.kind, e.gear.grade, e.gear.legend, e.gear.name);
     if (e.sortie) return sortieArt(e.id);
     if (e.category === 'tile') return iconArt(tileIconId(tileCss(getTile(e.id).kind)));
     if (e.category === 'pet') {
@@ -780,8 +779,8 @@ function materialsTab(faction: FactionConfig, save: SaveData, changed: () => voi
   const cards = ownedMaterials(save.shared.items).map(({ def, count }) => {
     const art = () => iconArt(def.icon);
     return itemCard({
-      id: def.id, name: def.name, detail: def.note ?? MATERIAL_DESC, art: art(), badge: `×${count}`,
-      onClick: () => itemDialog({ id: def.id, heading: '재료', name: def.name, desc: `${def.note ? `${def.note}. ` : ''}${MATERIAL_DESC}.`, art: art(), have: `보유 ${count}`, actions: [] }),
+      id: def.id, name: def.name, detail: MATERIAL_DESC, art: art(), badge: `×${count}`,
+      onClick: () => itemDialog({ id: def.id, heading: '재료', name: def.name, desc: materialDesc(def), art: art(), have: `보유 ${count}`, actions: [] }),
     });
   });
   box.append(itemGrid([...tickets, ...cards], MATERIALS_EMPTY));

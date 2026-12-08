@@ -6,11 +6,11 @@ import { MATERIAL_IDS } from '../../data/materials';
 import { BALANCE } from '../../config/balance';
 import { scaleEnemy } from '../../data/enemies';
 import { bossChanceOfRun } from '../adventure';
-import { applyStageToParams, stageScaleFor, starForR, stageRA, type StageDiff } from '../difficulty';
+import { applyStageToParams, stageEnemyScale, stageScaleFor, starForR, stageRA, type StageDiff } from '../difficulty';
 import { getStage, chapterOfStage } from '../../data/adventure';
 import { applyDifficultyToParams, clampExpeditionDifficulty, clampStreak, difficultyEnemyScale, difficultyGoldMultiplier, difficultyRewardMultiplier, recommendedDifficulty, scaleEv, streakEnemyFactor } from '../difficulty';
 import { DEFAULT_GROUND_ID, getGround, isGroundId } from '../../data/grounds';
-import { enemyPool, gateSpecialEnemies, pickFromPool, specialEnemyGate } from '../enemyPool';
+import { chapterEnemyPool, enemyPool, gateSpecialEnemies, pickFromPool, specialEnemyGate } from '../enemyPool';
 import { STAT_IDS, type EnemyDef, type EnvironmentPreset, type StatId } from '../../data/schema';
 import { deckTilesFor, getTile, upgradeIdOf } from '../../data/tiles';
 import { buildBattleRecord, createCombat, evoCarryOut, liberationStartGaugeOf, newCombatScript, type CombatParams, type CombatState } from '../combat';
@@ -110,6 +110,8 @@ export interface RaidRun {
   road: Readonly<Record<number, 'normal' | 'elite'>>;
   bossId: string;
   bossCell: number;
+  /** 적 기준 능력치 R · 공격 지수 A (GDD 6-16 v6.445, 코딩 F — 작전 권장 스테이지 × 난이도). 없으면 옛 ★ 식(difficulty) */
+  ra?: { R: number; A: number };
 }
 
 export type EndReason = 'returned' | 'forced-max-laps' | 'battle-lost' | 'exhausted' | 'story-clear' | 'tutorial-clear' | 'abort' | 'abandoned' | 'raid-clear' | 'map-clear';
@@ -448,6 +450,8 @@ export interface BranchRun {
   auto: boolean;
   /** 자동으로 고른 갈림길 수 (런 로그) */
   autoPicks: number;
+  /** 자동 진행 전투의 자동 블록 (GDD 6-17 자동 ②, C.731): false = 끔. 없음 = 켜짐(기본) — 자동 진행일 때만 뜻이 있다 */
+  autoBlocks?: boolean;
   /** 출발 전 고른 타일 (최대 picksMax) — 이벤트 칸을 밟으면 이 중 하나 */
   picked: string[];
   /** 소모품 남은 횟수 (한 판 itemCharges, 휴식 칸에서 +1, 최대 itemCharges) */
@@ -576,7 +580,7 @@ export interface ExpeditionSetup {
   /** 스토리 화 (GDD 25-4): 그 화의 고정 길·사냥터·최대 바퀴를 쓴다 (groundId·maxLaps 는 무시) */
   story?: { chapterId: string; episodeId: string };
   /** 토벌전 고정 길 (C.566): 1바퀴·타일 없음·흡수 없음. 스토리·튜토리얼과 같이 쓰지 않는다. bossCell 없으면 마지막 칸 */
-  raid?: { road: Readonly<Record<number, 'normal' | 'elite'>>; bossId: string; bossCell?: number };
+  raid?: { road: Readonly<Record<number, 'normal' | 'elite'>>; bossId: string; bossCell?: number; ra?: { R: number; A: number } };
   /** 초월자 보유 패시브 (GDD 12-4, 0.05 = 전 능력치 +5%). 없으면 0 */
   statBonus?: number;
   /** 붕옥 데미지 (GDD 12-3 v6.406, C.679). 없으면 0 */
@@ -686,7 +690,7 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
     variantLog: { synergies: [], mutations: [], events: [], drafts: [] },
     story: setup.story ? { chapterId: setup.story.chapterId, episodeId: setup.story.episodeId, progress: 0, cleared: false, kills: 0, midShown: false, cue: null, bossResult: null } : null,
     freeBoss: setup.story || setup.tutorial || setup.raid ? null : { beaten: [...(setup.bossesBeaten ?? [])], appear: null, result: null },
-    ...(setup.raid ? { raid: { road: { ...setup.raid.road }, bossId: setup.raid.bossId, bossCell: setup.raid.bossCell ?? EX.loopTiles - 1 } } : {}),
+    ...(setup.raid ? { raid: { road: { ...setup.raid.road }, bossId: setup.raid.bossId, bossCell: setup.raid.bossCell ?? EX.loopTiles - 1, ...(setup.raid.ra ? { ra: { R: setup.raid.ra.R, A: setup.raid.ra.A } } : {}) } } : {}),
     ...(setup.tutorial ? { tutorial: true, tutorialReward: null } : {}),
     ...(setup.tilesLocked ? { tilesLocked: true } : {}),
     ...(setup.pet && !setup.tutorial ? { pet: { id: setup.pet.id, level: setup.pet.level, ...(setup.pet.up ? { up: { ...setup.pet.up } } : {}), ...(setup.pet.traits?.length ? { traits: setup.pet.traits.map((t) => ({ ...t })) } : {}), ...(setup.pet.skin ? { skin: setup.pet.skin } : {}) } } : {}),
@@ -783,6 +787,18 @@ export function pickBranchTiles(exp: ExpeditionState, ids: readonly string[]): P
 /** 자동 모드 켜기/끄기 (지도 화면 [자동]) */
 export function setBranchAuto(exp: ExpeditionState, on: boolean): void {
   if (exp.branch) exp.branch.auto = on;
+}
+
+/** 자동 진행 전투의 자동 블록 켜기/끄기 (GDD 6-17 자동 ②, C.731): 출발 때 트랙 설정(autoBlocks)을 이 원정에 싣는다. 켜짐 = 칸 없음(기본) */
+export function setBranchAutoBlocks(exp: ExpeditionState, on: boolean): void {
+  if (!exp.branch) return;
+  if (on) delete exp.branch.autoBlocks;
+  else exp.branch.autoBlocks = false;
+}
+
+/** 이 원정 전투가 자동 블록을 쓰나: 자동 진행 중이고 자동 블록이 켜져 있으면 */
+export function branchAutoBlocksOn(exp: Pick<ExpeditionState, 'branch'>): boolean {
+  return !!exp.branch?.auto && exp.branch.autoBlocks !== false;
 }
 
 /** 미로에서 한 걸음 (advance 가 부른다): 목적지(보스)를 이겼으면 클리어 귀환 · 갈림길이 아니면 그 길로 · 갈림길이면 자동은 무작위 카드, 수동은 카드를 기다린다(null) */
@@ -1119,12 +1135,33 @@ export function enemyScale(lap: number, groundId: string, difficulty = 1, streak
 }
 
 /** 이 원정의 적 배율: 스테이지 모험이면 바퀴 × 사냥터 × 스테이지(R·A·난이도), 아니면 enemyScale(★·연속) (C.678) */
-export function expEnemyScale(exp: Pick<ExpeditionState, 'lap' | 'groundId' | 'difficulty' | 'streak' | 'stage'>, cls?: 'normal' | 'elite' | 'boss'): { hp: number; attack: number } {
+export function expEnemyScale(exp: Pick<ExpeditionState, 'lap' | 'groundId' | 'difficulty' | 'streak' | 'stage'> & { raid?: Pick<RaidRun, 'ra'> }, cls?: 'normal' | 'elite' | 'boss'): { hp: number; attack: number } {
+  if (exp.raid?.ra) { // 토벌전 R·A (코딩 F): 바퀴 × 사냥터 × R·A 배율
+    const l = lapScale(exp.lap);
+    const g = getGround(exp.groundId).strength;
+    const d = stageEnemyScale(exp.raid.ra.R, exp.raid.ra.A, cls);
+    return { hp: l.hp * g.hp * d.hp, attack: l.attack * g.attack * d.attack };
+  }
   if (!exp.stage) return enemyScale(exp.lap, exp.groundId, exp.difficulty, exp.streak, cls === 'boss' ? 'normal' : cls);
   const l = lapScale(exp.lap);
   const g = getGround(exp.groundId).strength;
   const d = stageScaleFor(exp.stage.id, exp.stage.diff, cls);
-  return { hp: l.hp * g.hp * d.hp, attack: l.attack * g.attack * d.attack };
+  const ea = cls === 'elite' ? chapterEliteAttack(exp.stage.id, exp.stage.diff) : 1;
+  return { hp: l.hp * g.hp * d.hp, attack: l.attack * g.attack * d.attack * ea };
+}
+
+/** 챕터 강적 공격 배율 (코딩 F 사다리 가드, GDD 7-16 v6.445): 일반(노멀) 갈래만 adventure.eliteAttackByChapter, 어려움 = 1 */
+export function chapterEliteAttack(stageId: string, diff: StageDiff): number {
+  if (diff !== 'normal') return 1;
+  const no = chapterOfStage(stageId)?.no;
+  return (no !== undefined ? BALANCE.provisional.adventure.eliteAttackByChapter[no] : undefined) ?? 1;
+}
+
+/** 챕터 보스 스테이지 배율 (장 보스에 곱함): 일반(노멀) 갈래 = 챕터마다 덮어쓰기(adventure.chapterBossScaleBy), 없거나 어려움 = chapterBossScale */
+export function chapterBossScaleOf(stageId: string, diff: StageDiff): number {
+  const ADV = BALANCE.provisional.adventure;
+  const no = chapterOfStage(stageId)?.no;
+  return (diff === 'normal' && no !== undefined ? ADV.chapterBossScaleBy[no] : undefined) ?? ADV.chapterBossScale;
 }
 
 /** 이 원정 사냥터의 자주 나오는 속성 (스테이지 챕터 덮어쓰기 — C.678) */
@@ -1140,7 +1177,10 @@ function pickEnemy(exp: ExpeditionState, cls: 'normal' | 'elite', source: string
   // 바퀴 변이(피의 달): 그 속성 적이 사냥터 주 속성처럼 자주 나온다
   const ground = elementBias && !g.elements.includes(elementBias) ? { ...g, elements: [...g.elements, elementBias] } : g;
   // 특수 속성(혈·독·허) 적 등장 숨김 (GDD 75장, C.127): 강적·공허의 밤·★3 이상에서만 가중치 × 배율, 그 밖은 풀에서 빠진다. 피의 달이 부르는 속성은 그대로
-  const pool = gateSpecialEnemies(enemyPool(cls, exp.lap, source, ground), specialGateOf(exp, cls === 'elite').chance, elementBias);
+  // 챕터 적 풀 (C.712): 스테이지 모험이고 그 챕터 표가 있으면 챕터 패턴·몸 비율 (혈·독·허무 가중이 있으면 문턱 없이)
+  const CP = exp.stage ? BALANCE.provisional.adventure.chapterPools[getStage(exp.stage.id)?.chapter ?? 0] : undefined;
+  const pool = CP ? (CP.special !== undefined ? chapterEnemyPool(cls, CP, ground) : gateSpecialEnemies(chapterEnemyPool(cls, CP, ground), specialGateOf(exp, cls === 'elite').chance, elementBias))
+    : gateSpecialEnemies(enemyPool(cls, exp.lap, source, ground), specialGateOf(exp, cls === 'elite').chance, elementBias);
   if (pool.length === 0) throw new Error(`적 출현 풀이 비었다: ${cls} ${exp.lap}바퀴 ${source}`);
   const base = pickFromPool(exp.rng, pool);
   return scaleEnemy(base, expEnemyScale(exp, cls));
@@ -1149,6 +1189,11 @@ function pickEnemy(exp: ExpeditionState, cls: 'normal' | 'elite', source: string
 /** 모험 갈래 보상 배율 (일반 ×1 · 어려움 ×1.5 — v6.423 — 먹이·노력치·골드, C.678). 스테이지 모험이 아니면 1 */
 export function stageRewardMult(exp: Pick<ExpeditionState, 'stage'>): number {
   return exp.stage ? BALANCE.provisional.adventure.modes[exp.stage.diff]?.reward ?? 1 : 1;
+}
+
+/** 챕터 먹이 굴림 배율 (C.712, balance adventure.chapterPools[n].food — forest = 1 → 8챕터 1.3). 표 없으면 1 */
+export function chapterFoodMult(exp: Pick<ExpeditionState, 'stage'>): number {
+  return exp.stage ? BALANCE.provisional.adventure.chapterPools[getStage(exp.stage.id)?.chapter ?? 0]?.food ?? 1 : 1;
 }
 
 /** 모험 갈래 보정 (어려움 모험 — 드롭·배고픔·리스크 배율, v6.423). 스테이지 모험이 아니면 1 */
@@ -1330,6 +1375,7 @@ function startBattleAt(
   }
   // 적 기준 능력치 = 원정 난이도 ★ (GDD 32-1). 내 쪽은 위에서 세계 기준으로 실렸다
   if (exp.stage) applyStageToParams(params, exp.stage.id, exp.stage.diff);
+  else if (exp.raid?.ra) params.refStat = exp.raid.ra.R; // 토벌전 R (코딩 F)
   else applyDifficultyToParams(params, exp.difficulty);
   applyTraitBoosts(params, exp.build, exp.traitBoosts ?? {});
   if (tile?.effect.type === 'environment') applyEnvironment(params, tile.effect.preset, m.envMult ?? 1);
@@ -1369,7 +1415,7 @@ function startBattleAt(
   let enemy = bossId ? scaleEnemy(exp.raid ? applyBossWall(applyFoeLeaning(bossEnemyOf(bossId), raidLeaning(bossId)), bossId) : bossEnemyOf(bossId), expEnemyScale({ ...exp, lap: 1 }, 'boss')) : pickEnemy(exp, cls, combo ? 'combo' : tile ? tile.kind : 'wild', m.elementBias);
   // 갈래 지도 보스 (C.597): 장 보스 × branchMap.bossScale (체력·공격, provisional)
   // 스테이지 모험 챕터 보스 스테이지 (C.678): 장 보스 × adventure.chapterBossScale (일반 스테이지는 maze.bossScale 그대로)
-  if (bossId && exp.branch && !exp.raid) { const k = getStage(exp.stage?.id)?.kind === 'boss' ? BALANCE.provisional.adventure.chapterBossScale : BALANCE.provisional.maze.bossScale; enemy = scaleEnemy(enemy, { hp: k, attack: k }); }
+  if (bossId && exp.branch && !exp.raid) { const k = getStage(exp.stage?.id)?.kind === 'boss' && exp.stage ? chapterBossScaleOf(exp.stage.id, exp.stage.diff) : BALANCE.provisional.maze.bossScale; enemy = scaleEnemy(enemy, { hp: k, attack: k }); }
   const hpK = (m.enemyHpMult ?? 1) * (cls === 'elite' ? m.eliteHpMult ?? 1 : 1) * (exp.tutorial ? TUT.enemyHpMult : 1);
   // 원정 체력 이어 가기 보정 (GDD 119장 1): 원정 안 적 공격 × ★별 배율. 첫 원정 튜토리얼은 자기 배율(tutorialRun)만, 보스는 보스 조정값 그대로(C.195 — 배율을 곱하면 자유 원정 보스가 너무 쉬워짐)
   const atkK = (m.enemyAttackMult ?? 1) * (exp.tutorial ? TUT.enemyAttackMult : bossId ? 1 : carryAttackMult(exp.difficulty));
@@ -1590,7 +1636,7 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
   // 먹이 전리품 (GDD 23-1): 일반 50% 1개, 강적 확정 1개 + 30% 1개 더. 시너지·변이·상위 타일·함정 배율은 굴림 횟수로 (GDD 25-5)
   // 모험 먹이 배율 (GDD 4-5 v6.232, C.555 — provisional expedition.foodRate): 일반·강적 확률 모두에 곱한다(강적 '확정'도 확률로). 바퀴당 개수 상한 없음
   // 튜토리얼 원정은 먹이 드롭 없음 (GDD 5-8 v6.317, C.611 — 먹이 안내 때 가방 먹이 = 첫 끼니뿐)
-  if (!exp.tutorial) for (const food of rollBattleFoodMult(exp.lootRng, elite, getGround(exp.groundId).food, mods.rewardMult * mods.foodMult * (1 + sortieMods(exp.sortie).drop), mods.foodChanceBonus, foodRate())) exp.foodLoot.push({ food, lap: exp.lap }); // 출정품 드롭 (241-D 5)
+  if (!exp.tutorial) for (const food of rollBattleFoodMult(exp.lootRng, elite, getGround(exp.groundId).food, mods.rewardMult * mods.foodMult * (1 + sortieMods(exp.sortie).drop) * chapterFoodMult(exp), mods.foodChanceBonus, foodRate())) exp.foodLoot.push({ food, lap: exp.lap }); // 출정품 드롭 (241-D 5)
   // 골드 (C.57): 일반·강적 바탕값 × 보상·골드 배율
   const gold = Math.round((elite ? GX.elite : GX.normal) * mods.rewardMult * mods.goldMult); // 콘 모험 보상 + 는 rewardMult 에 (C.659)
   if (gold > 0) (exp.goldLoot ??= []).push({ amount: gold, lap: exp.lap });
@@ -2378,6 +2424,7 @@ export function mapRecordOf(exp: Pick<ExpeditionState, 'branch' | 'groundId' | '
   const atCp = exp.phase === 'ended' && exp.endReason === 'returned' && m?.cells[b.at]?.kind === 'checkpoint';
   return {
     seed: b.seed, visited: [...b.visited], auto: b.auto, autoPicks: b.autoPicks, picked: [...b.picked], cards: [...b.cards], rooms: [...(b.rooms ?? [])],
+    ...(b.auto ? { autoBlocks: b.autoBlocks !== false } : {}), // 자동 블록 켜짐 (C.731) — 자동 진행 옵션과 함께
     ...(b.supplies ? { supplies: b.supplies } : {}),
     ...(b.dungeon ? { dungeon: b.dungeon } : {}), ...(atCp ? { checkpoint: b.at } : {}),
   };

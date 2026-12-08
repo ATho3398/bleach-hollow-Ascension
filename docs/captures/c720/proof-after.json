@@ -1,0 +1,25 @@
+{
+  "shots": [
+    "after-settings-changed.png",
+    "after-urahara-sell.png",
+    "after-urahara-buy-phone.png",
+    "after-stage-prep.png",
+    "after-chapter-hard-locked.png"
+  ],
+  "errors": [],
+  "facts": {
+    "settingsTabsMove": {
+      "dx": 0,
+      "dy": 0
+    },
+    "settingsSub": null,
+    "sellPriceVisible": true,
+    "buyMore": [
+      "더 있음"
+    ],
+    "prepHead": "1-1 · 사막숲",
+    "hardToast": [
+      "어려움 일반 1챕터를 깨면 열린다"
+    ]
+  }
+}

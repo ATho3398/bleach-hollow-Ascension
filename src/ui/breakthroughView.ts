@@ -17,7 +17,14 @@ const CRACKS = [
   'M262 210 L270 150',
 ];
 
-export function breakthroughView(root: HTMLElement, faction: FactionConfig, risk: number, resume: () => void): void {
+/** autoMs = 자동 진행 중이면 그만큼 보인 뒤 저절로 [계속] (GDD 6-17 자동, C.732 — 자동 진행이 폭주 연출에서 멈추지 않게) */
+export function breakthroughView(root: HTMLElement, faction: FactionConfig, risk: number, resume: () => void, autoMs?: number): void {
+  let done = false;
+  const go1 = (): void => {
+    if (done) return;
+    done = true;
+    resume();
+  };
   const cracks = document.createElementNS(SVG_NS, 'svg');
   cracks.setAttribute('class', 'bha-break__cracks');
   cracks.setAttribute('viewBox', '0 0 390 844');
@@ -49,11 +56,12 @@ export function breakthroughView(root: HTMLElement, faction: FactionConfig, risk
   const penalty = panel({ title: `${faction.frenzyName} — 이번 모험 동안`, aside: provisionalTag('임시 수치') }, list);
   penalty.classList.add('bha-break__penalty');
 
-  const go = asBack(button({ label: '계속', variant: 'danger', size: 'lg', block: true, onClick: resume }));
+  const go = asBack(button({ label: '계속', variant: 'danger', size: 'lg', block: true, onClick: go1 }));
 
   const title = el('h1', 'bha-break__title', faction.breakthroughText);
 
   // 가로 LCD: 왼쪽 = 균열·배지·제목·게이지, 오른쪽 = 임시 페널티·[계속]
   const app = splitApp(root, { cls: 'bha-break' }, cracks, [badge, title, gauge], [penalty, go]);
   app.classList.add('bha-break--split');
+  if (autoMs !== undefined) window.setTimeout(() => { if (go.isConnected) go1(); }, autoMs);
 }

@@ -18,7 +18,7 @@ describe('154장 재료 22종', () => {
     expect(MATERIALS.map((m) => m.name)).toEqual(NAMES);
     expect(new Set(MATERIAL_IDS).size).toBe(22);
     expect(getMaterial('mat-amber')?.note).toBe('보석');
-    expect(MATERIAL_DESC).toBe('쓰임은 아직 알려지지 않았다');
+    expect(MATERIAL_DESC).toBe('대장장이 장비 제작과 전설 장비 강화에 쓰는 재료');
   });
   it('처음엔 하나도 없고, 물건 탭(inventoryOf)에는 섞이지 않는다', () => {
     for (const f of ['hollow', 'shinigami']) {

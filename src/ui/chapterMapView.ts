@@ -9,6 +9,7 @@ import { foeFacesGrid } from './enemyFaces';
 import { rewardGrid } from './bha/rewardGrid';
 import { rewardItemsOf } from './rewardItems';
 import { confirmDialog } from './confirmDialog';
+import { showToast } from './bha/nest';
 import { CHAPTERS, getChapter, getStage, regionOf, RUNG_NAMES, type StageDef, type StageRung } from '../data/adventure';
 import { getGround } from '../data/grounds';
 import { chapterClearCount, DIFF_BIT, frontierStage, hardModeOpen, isChapterOpen, isCleared, isStageDiff, isStageOpen, STAGE_DIFFS, type AdventureState } from '../engine/adventure';
@@ -16,6 +17,11 @@ import { BALANCE } from '../config/balance';
 import type { StageDiff } from '../engine/difficulty';
 import type { FactionConfig } from '../engine/faction';
 import type { SaveData } from '../game';
+
+/** 잠긴 챕터 알림 한 줄 (C.720): 일반 = 앞 챕터 보스, 어려움 = 같은 번호 일반 챕터 */
+export function chapterLockText(no: number, mode: StageDiff): string {
+  return mode === 'hard' ? `${DIFF_NAMES.normal} ${no}챕터를 깨면 열린다` : `${no - 1}챕터 보스를 깨면 열린다`;
+}
 
 export const DIFF_NAMES: Readonly<Record<StageDiff, string>> = { normal: '일반', hard: '어려움' };
 
@@ -85,7 +91,7 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     const c = getChapter(no);
     if (!c) return;
     if (!isChapterOpen(adv, no, mode)) {
-      lockNote.textContent = mode === 'hard' ? `일반 ${no}챕터를 깨면 열린다` : `${chapterNo}챕터 보스를 깨면 열린다`;
+      lockNote.textContent = chapterLockText(no, mode);
       lockNote.hidden = false;
       return;
     }
@@ -114,7 +120,12 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     const paintList = () => {
       tabs.replaceChildren(...STAGE_DIFFS.map((m) => {
         const open = m === 'normal' || hardModeOpen(adv);
-        const b = button({ label: DIFF_NAMES[m], size: 'small', on: m === mode, disabled: !open, icon: open ? undefined : 'i-lock', onClick: () => { setMode(m); paintList(); } });
+        // 잠긴 [어려움] = 흐림 + 누르면 알림 한 줄 (C.720 — 검수 1208 #5, C.716 보스전 어려움과 같은 방식)
+        const b = button({ label: DIFF_NAMES[m], size: 'small', on: m === mode, icon: open ? undefined : 'i-lock', onClick: () => {
+          if (!open) return void showToast({ eyebrow: DIFF_NAMES[m], title: chapterLockText(1, m) }, 0, 1800);
+          setMode(m); paintList();
+        } });
+        if (!open) { b.classList.add('is-locked'); b.setAttribute('aria-disabled', 'true'); }
         b.dataset.mode = m;
         b.setAttribute('aria-pressed', String(m === mode));
         return b;
@@ -124,10 +135,13 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
         const b = el('button', `bha-chmap__chrow${open ? '' : ' is-locked'}${c.no === chapterNo ? ' is-on' : ''}`);
         b.type = 'button';
         b.dataset.chapter = String(c.no);
-        b.disabled = !open;
+        if (!open) b.setAttribute('aria-disabled', 'true');
         b.append(el('b', '', `${c.no} · ${c.name}`), el('small', 'bha-faint', regionOf(c).name), el('span', 'bha-chmap__chcount', `${chapterClearCount(adv, c.no, mode)}/${c.stages.length}`));
         if (!open) b.append(icon('i-lock', 'sm'));
-        b.onclick = () => { close(); go(c.no); };
+        b.onclick = () => {
+          if (!open) return void showToast({ eyebrow: `${c.no} · ${c.name}`, title: chapterLockText(c.no, mode) }, 0, 1800);
+          close(); go(c.no);
+        };
         return b;
       }));
       box.classList.toggle('is-hard', mode === 'hard');
@@ -206,14 +220,18 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     if (sel.kind === 'elite') rec.append(icon('v2-skull', 'sm'), ' ');
     // 권장 칸: 일반 = 데이터 칸 · 어려움 = R 이 높아 칸 이름 대신 '어려움' 표지만 (권장 줄 없음)
     if (mode === 'normal') rec.append('권장: ', el('b', rungReached(save, sel.rec) ? '' : 'bha-chmap__warn', rungName(faction, sel.rec)));
-    // 첫 클리어 보상: 영옥 (일반 · 어려움 첫 클리어 각 1) — 받았으면 흐림 + '받음'
+    // 첫 클리어 보상: 영옥 (일반 · 어려움 첫 클리어 각 1) — 받았으면 칸마다 어두운 덮개 + '수령' (C.722, 옛 칸 밖 '받음' 배지 삭제)
     const J = BALANCE.provisional.adventure.jade;
     const n = mode === 'hard' ? J.hardFirst : J.normalFirst;
     const taken = ((adv.jadeTaken[sel.id] ?? 0) & DIFF_BIT[mode]) !== 0;
     const rew = el('div', 'bha-chmap__reward');
     rew.append(el('span', 'bha-label', '첫 클리어 보상'));
-    const grid = rewardGrid(n > 0 ? rewardItemsOf(faction, save, [{ kind: 'jade', n }]) : [], { label: '첫 클리어 보상', empty: '없음' });
-    if (taken) { grid.classList.add('is-taken'); rew.append(grid, el('span', 'bha-badge bha-chmap__taken', '받음')); } else rew.append(grid);
+    // 챕터 보스 스테이지 어려움 = 영웅 장신구 1개 더 (C.712)
+    const HG = BALANCE.provisional.adventure.hardBossFirstGear;
+    const gearSpec = mode === 'hard' && sel.kind === 'boss' ? [{ kind: 'gear' as const, gearKind: HG.kind, grade: HG.grade }] : [];
+    const grid = rewardGrid(rewardItemsOf(faction, save, [...(n > 0 ? [{ kind: 'jade' as const, n }] : []), ...gearSpec]), { label: '첫 클리어 보상', empty: '없음', ...(taken ? { taken: '수령' } : {}) });
+    if (taken) grid.classList.add('is-taken');
+    rew.append(grid);
     const foes = el('div', 'bha-chmap__foes');
     foes.append(el('span', 'bha-label', '나오는 적'), foeFacesGrid(faction, c.elements ?? getGround(c.groundId).elements));
     const mid = el('div', 'bha-chmap__prow');

@@ -1,5 +1,5 @@
 // 재료 22종 (GDD 154장, C.229 provisional): 가방 '기타' 창에만 보인다. 두 종족 공통 — 종족 분기 없음.
-// 쓰임·얻는 곳은 아직 없다(사용자가 나중에 정한다). 개수는 보관함 shared.items 에 id 그대로 담는다(세이브 형식 그대로).
+// 쓰는 곳 = 대장장이 제작·전설 장비 강화(C.663~). 개수는 보관함 shared.items 에 id 그대로 담는다(세이브 형식 그대로).
 import raw from './materials.json';
 
 export interface MaterialDef {
@@ -21,10 +21,15 @@ function parseMaterial(r: unknown): MaterialDef {
 
 export const MATERIALS: readonly MaterialDef[] = (raw.materials as unknown[]).map(parseMaterial);
 export const MATERIAL_IDS: readonly string[] = MATERIALS.map((m) => m.id);
-/** 설명 한 줄 (provisional — 쓰임이 정해지면 재료마다 바뀐다) */
+/** 설명 한 줄 (C.726 GDD 14-6: 무엇인지 + 쓰는 곳, 명사형) — 재료 22종 공통 */
 export const MATERIAL_DESC: string = raw.desc;
 /** 보유 0개일 때 '기타' 창 한 줄 */
 export const MATERIALS_EMPTY = '아직 가진 재료가 없다';
+
+/** 재료 설명 한 줄: 구분 말(호박 = 보석)이 있으면 앞에 '보석 · ' */
+export function materialDesc(m: Pick<MaterialDef, 'note'>): string {
+  return m.note ? `${m.note} · ${MATERIAL_DESC}` : MATERIAL_DESC;
+}
 
 export function getMaterial(id: string): MaterialDef | undefined {
   return MATERIALS.find((m) => m.id === id);

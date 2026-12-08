@@ -142,6 +142,7 @@
     { "id": "w-bp-lg-substitute-badge", "name": "설계도", "grade": "legendary", "kind": "blueprint", "item": "bp:legend:lg-substitute-badge", "group": "w-bp-legend", "category": "equipment" },
     { "id": "w-bp-lg-hair-bells", "name": "설계도", "grade": "legendary", "kind": "blueprint", "item": "bp:legend:lg-hair-bells", "group": "w-bp-legend", "category": "equipment" },
     { "id": "w-bp-lg-soul-king-body", "name": "설계도", "grade": "legendary", "kind": "blueprint", "item": "bp:legend:lg-soul-king-body", "group": "w-bp-legend", "category": "equipment" },
-    { "id": "w-bp-lg-chinei-yaku", "name": "설계도", "grade": "legendary", "kind": "blueprint", "item": "bp:legend:lg-chinei-yaku", "group": "w-bp-legend", "category": "equipment" }
+    { "id": "w-bp-lg-chinei-yaku", "name": "설계도", "grade": "legendary", "kind": "blueprint", "item": "bp:legend:lg-chinei-yaku", "group": "w-bp-legend", "category": "equipment" },
+    { "id": "w-bp-lg-super-armband", "name": "설계도", "grade": "legendary", "kind": "blueprint", "item": "bp:legend:lg-super-armband", "group": "w-bp-legend", "category": "equipment" }
   ]
 }

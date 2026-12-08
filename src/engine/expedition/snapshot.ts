@@ -210,6 +210,7 @@ function validBranch(e: Record<string, unknown>): boolean {
   if (!(b.dungeon === null || typeof b.dungeon === 'string')) return false;
   if (b.rooms !== undefined && !isStrArr(b.rooms)) return false; // 특수 방 기록 (C.611, 선택)
   if (b.supplies !== undefined && !isInt(b.supplies)) return false; // 보급 칸 수 (C.611, 선택)
+  if (b.autoBlocks !== undefined && typeof b.autoBlocks !== 'boolean') return false; // 자동 블록 (C.731, 선택)
   if (!(b.cards as string[]).every((d) => d === 'up' || d === 'down' || d === 'left' || d === 'right')) return false;
   return e.story === null && e.raid === undefined;
 }

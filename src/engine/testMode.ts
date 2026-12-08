@@ -20,7 +20,7 @@ import { canWear, validModelLook } from '../data/skins';
 import { modelLookOptions, type ModelLookOption } from '../data/skins/lookOptions';
 import { PET_IDS } from '../data/pets';
 import { grantPet } from './pet';
-import { ARMOR_TYPES, GEAR_ITEM_KINDS, GEAR_LEGENDS, isGearItemKind, getGearLegend, isGearGrade, isGearKind, type GearGrade, type GearKind } from '../data/gear';
+import { ARMOR_TYPES, GEAR_ITEM_KINDS, GEAR_LEGENDS, GEAR_NAMED, isGearItemKind, getGearLegend, getGearNamed, isGearGrade, isGearKind, type GearGrade, type GearKind } from '../data/gear';
 import { CONSUMABLE_IDS } from '../inventory';
 import { buyWandererItem, storeConsumable, wearCosmetic } from '../shop';
 import { ACC_OPTIONS, grantGear, legendOptMaxUp, maxPlusOf, rollGear, syncLegendStats } from './gear';
@@ -29,6 +29,8 @@ import { CARE_ACTIONS, type CareAction } from './nest';
 import { eventTilesFor, isMutationId, MUTATIONS, TERRAIN_TILES } from '../data/tiles';
 import type { ExpeditionState } from './expedition';
 import { addFood } from './food';
+import { CHAPTERS } from '../data/adventure';
+import { DIFF_BIT } from './adventure';
 import { recommendedDifficulty } from './difficulty';
 import { stepsNeeded, type EvolveResult } from './evolution/evolution';
 import { abilitySlotCount, newAbilityLoadout } from './evolution/formAbilities';
@@ -778,10 +780,10 @@ const optsOf = (kind: GearKind): readonly string[] => (kind === 'armor' ? ARMOR_
 
 /** 장비 품목 id: 종류만 = "armor"(옵션 무작위) · 옵션 지정 = "armor:def" · "accessory:el:fire" · 전설 이름 장비 = "legend:lg-ouken" (등급은 늘 전설) */
 export function testGearIds(): string[] {
-  return [...GEAR_ITEM_KINDS, ...GEAR_LEGENDS.map((l) => `legend:${l.id}`), ...GEAR_ITEM_KINDS.flatMap((k) => optsOf(k).map((o) => `${k}:${o}`))];
+  return [...GEAR_ITEM_KINDS, ...GEAR_LEGENDS.map((l) => `legend:${l.id}`), ...GEAR_NAMED.map((n) => `named:${n.id}`), ...GEAR_ITEM_KINDS.flatMap((k) => optsOf(k).map((o) => `${k}:${o}`))];
 }
 
-export function parseTestGearId(id: string): { kind: GearKind; opt: string | null; legend?: string } | null {
+export function parseTestGearId(id: string): { kind: GearKind; opt: string | null; legend?: string; named?: string } | null {
   const at = id.indexOf(':');
   const kind = at < 0 ? id : id.slice(0, at);
   const opt = at < 0 ? null : id.slice(at + 1);
@@ -789,13 +791,17 @@ export function parseTestGearId(id: string): { kind: GearKind; opt: string | nul
     const lg = opt !== null ? getGearLegend(opt) : undefined;
     return lg ? { kind: lg.kind, opt: null, legend: lg.id } : null;
   }
+  if (kind === 'named') { // 이름 있는 영웅 장비 = "named:ep-vice-armband" (등급은 데이터의 등급, 옵션 무작위)
+    const nd = opt !== null ? getGearNamed(opt) : undefined;
+    return nd ? { kind: nd.kind, opt: null, named: nd.id } : null;
+  }
   if (!isGearItemKind(kind) || (opt !== null && !optsOf(kind).includes(opt))) return null;
   return { kind, opt };
 }
 
 /** [전부 한 개씩 받기] 목록: 종류 × 옵션 전부 + 전설 이름 장비마다 하나 */
 export function testGearAllIds(): string[] {
-  return [...GEAR_LEGENDS.map((l) => `legend:${l.id}`), ...GEAR_ITEM_KINDS.flatMap((k) => optsOf(k).map((o) => `${k}:${o}`))];
+  return [...GEAR_LEGENDS.map((l) => `legend:${l.id}`), ...GEAR_NAMED.map((n) => `named:${n.id}`), ...GEAR_ITEM_KINDS.flatMap((k) => optsOf(k).map((o) => `${k}:${o}`))];
 }
 
 /** 전설은 이름 장비만(제작 — GDD 9-1 v6.384): 전설 이름 장비를 고르면 늘 전설, 이름 장비가 아닌데 전설을 고르면 영웅 */
@@ -803,14 +809,16 @@ export function testGearGrade(id: string, grade: GearGrade | undefined): GearGra
   const g = grade && isGearGrade(grade) ? grade : 'normal';
   const p = parseTestGearId(id);
   if (p?.legend) return 'legendary';
+  if (p?.named) return getGearNamed(p.named)!.grade;
   return g === 'legendary' ? 'epic' : g;
 }
 
-function makeTestGear(save: SaveData, g: { kind: GearKind; opt: string | null; legend?: string }, c: Pick<TestItemChoice, 'id' | 'grade' | 'plus' | 'star'>, nowMs: number, rand: () => number): boolean {
+function makeTestGear(save: SaveData, g: { kind: GearKind; opt: string | null; legend?: string; named?: string }, c: Pick<TestItemChoice, 'id' | 'grade' | 'plus' | 'star'>, nowMs: number, rand: () => number): boolean {
   const grade = testGearGrade(c.id, c.grade);
   const roll = rollGear({ kind: g.kind, grade, star: c.star ?? recommendedDifficulty(save.evolution.tierIndex), ...(g.legend ? { legend: g.legend } : {}), ...(g.opt ? { opt: g.opt } : {}), epicAccessory: true }, rand);
   const it = grantGear(save.shared.gear, roll, nowMs);
   if (!it) return false;
+  if (g.named) it.name = getGearNamed(g.named)!.name;
   it.plus = Math.max(0, Math.min(maxPlusOf(it.grade), Math.floor(c.plus ?? 0))); // 장비 하나 강화는 없음 (C.681)
   if (it.opts) { // 전설 = 공통 효과 줄마다 강화 (GDD 9-1 v6.408) — 테스트 입력 '강화' = 세 줄 모두 그 단계
     for (const o of it.opts) o.up = Math.max(0, Math.min(legendOptMaxUp(), Math.floor(c.plus ?? 0)));
@@ -893,6 +901,23 @@ export function testClearCare(save: SaveData, nowMs: number = Date.now()): boole
 export const TEST_IDLE_HOURS: readonly number[] = [1, 4, 8, BALANCE.provisional.idle.maxHours];
 
 /** 대기 보상을 지금 쌓는다 (GDD 92장): 받을 보상(idlePending)을 그 시간만큼 — 시간은 흐르지 않는다(허기·컨디션 그대로). 자동 모험 시간 = 쌓은 시간 전부 */
+/** 챕터 잠금 풀기 (C.720 — 검수 1208 #14): 1~n챕터 모든 스테이지를 일반 클리어로(어려움은 그 챕터부터 열림). 영옥 받은 기록은 그대로라 첫 클리어 영옥은 진짜 클리어 때 받는다.
+ *  n = 0 이면 일반 모험 클리어 기록을 모두 지운다. 마지막 본 챕터 = n+1(없으면 n) */
+export function testClearChapters(save: SaveData, n: number): void {
+  const a = save.adventure;
+  const upTo = Math.max(0, Math.min(CHAPTERS.length, Math.floor(n)));
+  if (upTo === 0) a.cleared = {};
+  for (const c of CHAPTERS) {
+    for (const st of c.stages) {
+      if (c.no <= upTo) a.cleared[st.id] = (a.cleared[st.id] ?? 0) | DIFF_BIT.normal;
+      else if (a.cleared[st.id] !== undefined) a.cleared[st.id] = a.cleared[st.id]! & ~DIFF_BIT.normal;
+    }
+  }
+  a.chapterView = Math.max(1, Math.min(CHAPTERS.length, upTo + 1));
+  const first = CHAPTERS[a.chapterView - 1]?.stages[0];
+  if (first) a.last = { stage: first.id, diff: 'normal' };
+}
+
 export function testCallIdle(save: SaveData, hours: number, nowMs: number = Date.now()): boolean {
   const h = Math.max(0, Math.min(BALANCE.provisional.idle.maxHours, hours));
   if (!(h > 0)) return false;

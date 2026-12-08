@@ -115,6 +115,8 @@ export interface StageSettlement {
   jade: number;
   /** 이번 클리어로 새로 열린 스테이지 (없으면 null) */
   opened: string | null;
+  /** 챕터 보스 어려움 첫 클리어 장신구 (C.712 — 정산이 채운다, 가득이면 sold = 판 골드) */
+  gear?: { kind: string; grade: string; opt?: string; sold: number };
 }
 
 /** 스테이지 클리어 정산 (귀환 = 목적지 보스 처치): 클리어 비트·영옥(한 번만)·해금. 영옥은 돌려준 값을 부르는 쪽이 지갑에 더한다 */

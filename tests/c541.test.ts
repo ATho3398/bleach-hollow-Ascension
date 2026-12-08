@@ -74,7 +74,7 @@ describe('C.541 블록 생성 위치 반전', () => {
 
   it('설정 화면: 전투 탭 [조작] 판에 토글 + 한 줄 설명, 공통 값으로 읽고 쓴다(슬롯 설정 아님)', () => {
     const sv = readFileSync('src/ui/settingsView.ts', 'utf8');
-    expect(sv).toContain("boolRow('trayFlip', '블록 생성 위치 반전'), hintLine('켜면 블록이 왼쪽부터 채워진다.')");
+    expect(sv).toContain("boolRow('trayFlip', '블록 생성 위치 반전')"); // C.720: 설명 줄 삭제
     expect(sv).toContain('trayFlip: loadTrayFlip(storage)');
     expect(sv).toContain('saveTrayFlip(storage, after.trayFlip)');
     const scope = readFileSync('src/ui/settingsScope.ts', 'utf8');

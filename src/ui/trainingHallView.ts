@@ -113,10 +113,9 @@ export function trainingHallView(root: HTMLElement, faction: FactionConfig, st: 
       art.append(lock);
     }
     const name = el('b', 'bha-thall__name', c.name);
-    const line = el('span', 'bha-thall__line', c.line);
-    line.dataset.hallLine = '';
+    // 카드 설명 줄(c.line) 삭제 (C.720 — 검수 1208 #10): 그림·이름·상태 한 줄만 (설명은 읽기 도구 aria-label 에만)
     const sub = el('small', 'bha-thall__sub bha-faint', c.sub);
-    b.append(art, name, line, sub);
+    b.append(art, name, sub);
     b.setAttribute('aria-label', [c.name, c.open ? c.line : c.lockText || '잠김', c.sub].join('. '));
     b.onclick = () => { if (c.open) c.go(); };
     row.append(b);

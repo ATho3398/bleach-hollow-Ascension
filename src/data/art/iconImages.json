@@ -1,0 +1,40 @@
+{
+  "_comment": "GDD 14-4 (v6.453, C.723): 그림 아이콘 — 아이콘 id → 그림 키(public/art/<키의 마침표를 하이픈으로>.png)·그림 한 변 칸 수(size)·그림 파일이 없을 때 쓰는 스프라이트 아이콘(fallback). 파일만 바꾸면 그림이 바뀐다.",
+  "icons": {
+    "v2-coin": {
+      "art": "icon.gold",
+      "size": 24,
+      "fallback": "v2-coin"
+    },
+    "v2-gem": {
+      "art": "icon.jade",
+      "size": 26,
+      "fallback": "v2-gem"
+    },
+    "v2-refine": {
+      "art": "icon.refine",
+      "size": 25,
+      "fallback": "v2-anvil"
+    },
+    "gear-lg-super-armband": {
+      "art": "gear.lg-super-armband",
+      "size": 64,
+      "fallback": "i-title"
+    },
+    "gear-lg-captain-haori": {
+      "art": "gear.lg-captain-haori",
+      "size": 64,
+      "fallback": "i-guard"
+    },
+    "gear-armor": {
+      "art": "gear.armor",
+      "size": 64,
+      "fallback": "i-guard"
+    },
+    "gear-ep-vice-armband": {
+      "art": "gear.ep-vice-armband",
+      "size": 64,
+      "fallback": "i-title"
+    }
+  }
+}

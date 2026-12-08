@@ -8,7 +8,7 @@ import { FACTIONS } from '../src/data/factions';
 import { RAIDS } from '../src/data/raids';
 import { specialDungeonLabels } from '../src/engine/faction';
 import { advance, createExpedition, finishBattle, startBattle, type ExpeditionState } from '../src/engine/expedition';
-import { bossRushReward, raidBattleCount, raidEntries, raidOpen, raidReward, raidStars, SPECIAL_TABS } from '../src/engine/specialDungeon';
+import { bossRushReward, raidBattleCount, raidEntries, raidOpen, raidReward, contentDiffs, SPECIAL_TABS } from '../src/engine/specialDungeon';
 import { enterSpecial, newSaveData, settleSpecialRun, specialState } from '../src/game';
 import type { CombatState } from '../src/engine/combat';
 
@@ -104,14 +104,14 @@ describe('C.566 모험 엔진 고정 길 (raid 옵션)', () => {
 });
 
 describe('C.566 열림·입장·보상', () => {
-  it('열림 = 보스전에서 끝 보스를 이긴 뒤, ★ = 1 ~ 끝 보스 권장 ★', () => {
+  it('열림 = 보스전에서 끝 보스를 이긴 뒤, 난이도 = 쉬움·노멀 (+ 노멀을 이기면 어려움 — 코딩 F)', () => {
     const s = newSaveData('hollow', 1);
     const [sei] = raidEntries();
     expect(raidOpen(sei!, s.shared.special.clears)).toBe(false);
     expect(enterSpecial(s, 'raid', 'raid-seireitei', NOW)).toBe(false);
     s.shared.special.clears['boss:br-byakuya'] = 1;
     expect(raidOpen(sei!, s.shared.special.clears)).toBe(true);
-    expect(raidStars(sei!, 4)).toEqual([1, 2]);
+    expect(contentDiffs(s.shared.special.best[`raid:${sei!.id}`] ?? 0)).toEqual([1, 2]);
     specialState(s, NOW);
     expect(s.tower.tickets.raid).toBe(2);
     expect(enterSpecial(s, 'raid', 'raid-seireitei', NOW)).toBe(true);
@@ -130,9 +130,9 @@ describe('C.566 열림·입장·보상', () => {
     const n0 = s.shared.gear.items.length;
     const r = settleSpecialRun(s, { mode: 'raid', target: e.id, bossId: e.boss.id, star: 2, battles: Array.from({ length: total }, () => fake(true)), total, quit: false }, NOW);
     expect(r.won).toBe(true);
-    expect(raidReward(2).each).toBe(Math.round(bossRushReward(2).each * SX.raid.rewardMult));
-    expect(s.shared.soulCrystals).toBe(raidReward(2).each);
-    expect(r.gold).toBe(Math.round(bossRushReward(2).gold * 1.5));
+    expect(raidReward(e, 2).each).toBe(Math.round(bossRushReward({ def: e.boss }, 2).each * SX.raid.rewardMult)); // 코딩 F: 끝 보스 권장 ★ 표 × 난이도(노멀 1)
+    expect(s.shared.soulCrystals).toBe(raidReward(e, 2).each);
+    expect(r.gold).toBe(Math.round(bossRushReward({ def: e.boss }, 2).gold * 1.5));
     expect(r.gear).toHaveLength(1);
     expect(s.shared.gear.items.length).toBe(n0 + 1);
     expect(s.bossDex['br-byakuya']?.kills).toBe(1);

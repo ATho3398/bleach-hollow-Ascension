@@ -6,7 +6,10 @@
 // 등급 이력(한 번이라도 번호를 단 적 있음)은 history 에 따로 둔다: 환생(GDD 22-1)이 ladder 는 초기화해도 history 는 유지한다 (22-2 해방 자격).
 
 import { BALANCE } from '../../config/balance';
-import { RANK_COUNT, RANK_HOLDERS } from '../../data/ranks';
+import { RANK_COUNT, RANK_HOLDERS, type RankHolderDef } from '../../data/ranks';
+import { scaleEnemy } from '../../data/enemies';
+import type { EnemyDef } from '../../data/schema';
+import { raEnemyScale, rankHolderRA, type RA } from '../contentLevels';
 
 /** 사다리에서 플레이어를 가리키는 id */
 export const PLAYER_ID = 'player';
@@ -145,4 +148,16 @@ export function sanitizeRankState(raw: unknown): RankState {
     losses: typeof r.losses === 'number' ? r.losses : 0,
     history: { everRanked: h.everRanked === true || best !== null, best, firstRankedAt: typeof h.firstRankedAt === 'number' ? h.firstRankedAt : null },
   };
+}
+
+/** 번호 보유자의 적 기준 능력치 R · 공격 지수 A (GDD 11-2 v6.445, 코딩 F): 처음 번호 기준 — No.10 R200 → No.1 R575 · A 1 → 2.0 (로그 보간) */
+export function holderRA(h: Pick<RankHolderDef, 'rank'>): RA {
+  return rankHolderRA(h.rank, RANK_COUNT);
+}
+
+/** 번호 보유자 전투용 적 (R·A 배율 × holderScale — 강적 입문 보정은 적 등급대로) */
+export function holderEnemy(h: RankHolderDef): EnemyDef {
+  const k = raEnemyScale(holderRA(h), h.class);
+  const m = BALANCE.provisional.adventure.content.rank.holderScale; // 사다리 가드 배율 (코딩 F)
+  return scaleEnemy(h, { hp: k.hp * m, attack: k.attack * m });
 }

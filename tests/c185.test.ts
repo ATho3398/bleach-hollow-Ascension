@@ -82,7 +82,7 @@ describe('111장 4: 상태 ⓘ 창 구조', () => {
     const f = FACTIONS[0]!;
     const chips = statusChips({ hunger: 90, condition: 20, risk: 85, weakened: true, tired: true }, f);
     const doc = roomStatusInfo(chips, f) as { lead: string; groups: { title: string; lines: string[] }[] };
-    expect(doc.lead).toMatch(/다$/);
+    expect(doc.lead).toBe(''); // C.720: 설명 머리 글 삭제
     expect(doc.groups).toHaveLength(chips.length);
   });
   it('광기 설명(도움말과 ⓘ 창)이 같은 줄을 쓴다', () => {
@@ -188,7 +188,7 @@ describe('111장 후속 결정 2: 노멀 빈 칸 규칙 안내 한 줄', () => {
       expect(normalT4).toBeDefined();
       expect(formHint(normalT4!, f.id)).toContain(note);
     }
-    expect(read('src/ui/absorbView.ts')).toContain('normalSlotNote(faction.slotName)');
+    expect(read('src/ui/absorbView.ts')).not.toContain('normalSlotNote(faction.slotName)'); // C.720: 흡수 화면 설명 글 삭제 (도움말·용어에만)
     expect(read('src/data/help/screens.json')).toContain('{normalSlotNote}'); // C.406 (GDD 241-C 9): 상태 화면 진화 안내 글 → 도움말 [진화]
   });
 });

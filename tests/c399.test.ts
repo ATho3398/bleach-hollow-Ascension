@@ -23,7 +23,7 @@ describe('241-A 처음 화면·새로 시작·설정', () => {
   });
   it('3 이름 아래 성별 버튼 한 화면 · 외형 안내 문구 없음', () => {
     const v = read('src/ui/identityView.ts');
-    expect(v).toContain('body.append(row, msg, list,');
+    expect(v).toContain('body.append(row, msg, list);');
     expect(v).not.toContain('export function genderScreen');
     expect(read('src/ui/app.ts')).not.toContain('genderLookNote');
   });

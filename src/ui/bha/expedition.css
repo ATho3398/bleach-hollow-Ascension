@@ -247,6 +247,9 @@
 .bha-lcd .bha-app.bha-plan:not(.is-place) .bha-road { display: none; }
 .bha-lcd .bha-plan > .bha-plan__go { z-index: var(--bha-z-raised); }
 .bha-plan__go .bha-btn { min-height: var(--bha-btn-h-lg); }
+/* 잠긴 [자동 진행] (GDD 6-17 자동, C.732): 자물쇠 + '환생 1회' 작은 글 · 흐림 */
+.bha-plan__go .bha-btn.is-locked { opacity: 0.45; cursor: not-allowed; white-space: nowrap; flex: 0 0 auto; }
+.bha-plan__autolock { font-size: var(--bha-fs-xs); color: var(--bha-text-2); white-space: nowrap; }
 /* [출발] 띠 왼쪽 출발 체력 (GDD 193장 2): 문턱 아래면 위험 색 */
 .bha-plan__hp { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 0 var(--bha-sp-2); font-size: var(--bha-fs-sm); color: var(--bha-text-2); white-space: nowrap; }
 .bha-plan__hp .bha-icon { width: 16px; height: 16px; color: var(--bha-heal); }
@@ -368,3 +371,7 @@
 .bha-exp__autofade[hidden] { display: none; }
 .bha-exp__autofade-label { color: var(--bha-text-1); font-size: var(--bha-fs-lg); letter-spacing: 0.08em; }
 .bha-exp__autofade .bha-btn { pointer-events: auto; }
+
+/* 자동 진행 설정 창 칩 묶음 머리 (GDD 6-17 자동, C.732): 이름 + 오른쪽 [모두 선택] [모두 해제] */
+.bha-autoabs__head { align-items: center; gap: var(--bha-sp-1); }
+.bha-autoabs__head > .bha-label { margin: 0; }

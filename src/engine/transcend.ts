@@ -39,8 +39,10 @@ export function slotStatBonus(transcendents: number, defs: readonly Transcendent
 }
 
 /** 붕옥 데미지 (GDD 12-3 v6.406, C.679 — 사용자 지정): 세 트랙 강 수 합 × 1%(balance hogyoku.damagePerStep) = 내 피해 + 비율(곱). 150강 = 1.5(+150%) */
-export function hogyokuDamageOf(tracks: Readonly<Partial<Record<string, number>>>): number {
-  const sum = HX.trackIds.reduce((a, id) => a + Math.min(HX.trackMax, Math.max(0, Math.floor(tracks[id] ?? 0))), 0);
+export function hogyokuDamageOf(tracks: Readonly<Partial<Record<string, number>>>, fused = false): number {
+  const now = HX.trackIds.reduce((a, id) => a + Math.min(HX.trackMax, Math.max(0, Math.floor(tracks[id] ?? 0))), 0);
+  // 합체 뒤 (GDD 12-3 v6.444, C.714 — 마스터AW 결정 '최고 기록 유지'): 합체 직전 = 세 트랙 모두 trackMax(합체 조건) → 그 값 아래로 안 떨어진다
+  const sum = fused ? Math.max(now, HX.trackMax * HX.trackIds.length) : now;
   return Math.round(sum * HX.damagePerStep * 1e6) / 1e6;
 }
 

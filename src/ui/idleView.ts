@@ -151,7 +151,7 @@ function listOf(save: SaveData, faction: FactionConfig): HTMLElement {
     const rest = idleTextLines(y);
     if (rest.length) ul.append(el('li', '', rest.join(' · '))); // 글 줄은 한 줄로 묶는다 (C.635 — 창 높이)
   }
-  else if (p.activeHours > 1e-6) ul.append(el('li', 'bha-small', '아직 한 바퀴를 다 돌지 못했다. 조금 더 쌓이면 받는다.'));
+  // 덜 돈 안내 줄 삭제 (C.720 — 검수 1208 #10): [받기] 흐림 + 진행 막대로 충분
   // 시간 줄은 뺐다 (GDD 193장 17: 창 제목·진행 막대 시간 하나만). 덜 돈 까닭만 한 줄, 시간 없이
   const why = idleShortfall(p, save.nest);
   if (why) ul.append(el('li', 'bha-small', why));
@@ -202,7 +202,7 @@ export function showIdlePanel(save: SaveData, faction: FactionConfig, onClaim: (
   if (save.idlePending && idlePendingYield(save)) box.append(listOf(save, faction));
   confirmDialog({
     title: '대기 보상',
-    body: idleRuleText(),
+    // 규칙 설명 줄(idleRuleText) 삭제 (C.720 — 검수 1208 #10): 창 = 진행 막대 + 받을 것 + [받기]
     content: box,
     yes: '받기',
     no: '닫기',

@@ -228,7 +228,7 @@ describe('세이브 형식 110 (109 → 110): 옛 4단계 특성 → 같은 칸 
     return s;
   };
   it('형식 110 · evo: 한 줄 특성 · el4: · 4단계 히든 uniq: · 실패형 · 3단계 몫은 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(121); // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110)
+    expect(SAVE_FORMAT_VERSION).toBe(123); // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110)
     const a = migrateSave(old109('shinigami', 't4:water:physical', { 'evo:crit6': 1, 'el:fire': 1 }))!;
     expect(a.evolution.abilities!.owned).toEqual({ 't4:geupso-norigi': 1, 'el:fire': 1 });
     expect(a.evolution.abilities!.equipped).toEqual(['t4:geupso-norigi', 'el:fire']);

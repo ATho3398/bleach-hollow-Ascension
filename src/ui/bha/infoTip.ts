@@ -31,7 +31,7 @@ export const INFO_TIP_SYNC_MS = 250;
 
 function bodyNodes(body: InfoBody): HTMLElement[] {
   if (typeof body === 'string') return [el('p', 'bha-pop__text', body)];
-  if (!Array.isArray(body)) return [el('p', 'bha-pop__text', body.lead), ...bodyNodes(body.groups)];
+  if (!Array.isArray(body)) return [...(body.lead ? [el('p', 'bha-pop__text', body.lead)] : []), ...bodyNodes(body.groups)]; // 빈 lead = 머리 글 없음 (C.720)
   if (body.length === 0) return [];
   if (typeof body[0] === 'string') {
     const ul = el('ul', 'bha-pop__list');

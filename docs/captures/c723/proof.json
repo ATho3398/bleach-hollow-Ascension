@@ -1,0 +1,21 @@
+{
+  "shots": [
+    "01-room-chips.png",
+    "02-chips-zoom.png"
+  ],
+  "errors": [],
+  "checks": {
+    "icons": [
+      [
+        "v2-coin",
+        16,
+        "/art/icon-gold.png"
+      ],
+      [
+        "v2-gem",
+        16,
+        "/art/icon-jade.png"
+      ]
+    ]
+  }
+}

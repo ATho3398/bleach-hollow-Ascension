@@ -48,7 +48,7 @@ import { animOf, switchAnim } from './bha/animPlayer';
 import { onHold } from './bha/hold';
 import { onAppAway } from './bha/appAway';
 import {
-  blockEl, blockVisual, heroEl, heroAltEl, cutEl, floatPool, groupCuts, floatSpot, isFloatLabel, stackFloatGroup, afxNameBottomPct, foeArtOf, foeEl, heroArtOf, HURT_SPOTS, logLineEl, LOG_ICON, PATTERN_VIEW, pickAbbr, ABBR_LINE_CHARS,
+  blockEl, blockVisual, heroEl, heroAltEl, cutEl, floatPool, groupCuts, floatSpot, isFloatLabel, stackFloatGroup, floatNudgePx, afxNameBottomPct, foeArtOf, foeEl, heroArtOf, HURT_SPOTS, logLineEl, LOG_ICON, PATTERN_VIEW, pickAbbr, ABBR_LINE_CHARS,
   playOnce, replayOnce, runEl, runSpecs, secondsText, setHidden, setText, trayEl, gaugeFill, gaugeSlots, headGaugeEl, trackTotal, type HeadGauge,
   type BlockSpec, type BlockVisual, damageTier, BATTLE_LOG_MAX, hpNumbers, type FloatKind, type FloatOpts, type LogRole, type RunSpec,
 } from './bha/battle';
@@ -57,7 +57,7 @@ import { categoryName, ELEMENT_IDS, elementName, NORMAL_ELEMENT, weaknessesOf } 
 import { fxSheetName, loadPixelFx, readyPixelFx } from './bha/pixelFx';
 import { isFemaleRigLook, layeredArt } from '../data/art/manifest';
 import { tryGetTranscendent } from '../data/transcendents';
-import { elementLocalRect, pointerLocal } from './bha/viewport';
+import { elementLocalBox, elementLocalRect, pointerLocal } from './bha/viewport';
 import { battleLabels, comboBlockLabel, familySkillName, liberationBlockLabel, liberationHint, skillBlockLabel, type BattleLabels } from './labels';
 import { helpOverlay } from './helpView';
 import { settingsOverlay } from './settingsView';
@@ -140,9 +140,18 @@ export interface BattleViewOptions {
   absorb?: boolean;
   /** 승리·패배가 판정된 순간(결과 오버레이·[결과 보기]보다 먼저) 한 번 불린다 — 원정 전투는 여기서 결과를 저장한다 (GDD 6-11 v6.147, C.510) */
   onDecided?: (s: CombatState) => void;
+  /** 자동 진행 전투 조종 (GDD 6-17 자동 ②, C.731 — 엔진 createAutoPilot): 틱마다 불러 나온 입력을 사람 입력과 같은 줄(queue)로 넣는다 */
+  autoPilot?: (s: CombatState) => CombatInput | CombatInput[] | null;
   /** 전투가 끝나고 결과 오버레이의 버튼을 누르면 한 번 불린다 */
   onEnd: (s: CombatState) => void;
+  /** 자동 진행 중 전투 (GDD 6-17 자동, C.732 — 사용자 2026-12-08 "자동모험할 때, 전투씬도 내가 못건드리게 해. 아예 해제하는거 아니면"):
+   *  블록·막기·소모품·장비·해방·일시정지·기기 버튼 입력을 모두 막고(흐림), '자동 진행 중' + [중지]만 받는다. 결과 창은 잠깐 뒤 저절로 넘어간다.
+   *  [중지] = onStop(자동 진행 끄기) 뒤 그 자리부터 손으로 */
+  autoRun?: { onStop: () => void };
 }
+
+/** 자동 진행 중 결과 창이 저절로 넘어가기까지 (C.732) */
+const AUTO_RESULT_MS = 1400;
 
 /** 장비 발동 이름·효과 한 줄 (GDD 105장 수정 4) */
 function gearActiveText(p: CombatParams): string {
@@ -758,6 +767,10 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   let armedItem = opts.battleItem;
   let tutorialOpen = false;
   let stopped = false;
+  /** 자동 진행 잠금 중 (C.732): 켜져 있으면 입력 잠금 덮개가 있고 결과 창이 저절로 넘어간다 */
+  let autoOn = !!opts.autoRun;
+  let autoResultTimer = 0;
+  let releaseAutoLock = (): void => undefined;
   /** C.139 (GDD 88장 4): 전투가 끝나거나(승패·포기·떠남) 화면을 떠날 때 hold 구독을 바로 푼다 */
   let unhold = (): void => undefined;
   let unaway = (): void => undefined;
@@ -1223,6 +1236,37 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     if (label) floatGroup.labels.push(node);
     else floatGroup.number = node;
     stackFloatGroup(floatGroup.number, floatGroup.labels, floatGroup.below);
+    nudgeFloatGroup(floatGroup);
+  };
+  /** 다른 틱에 뜬 글자 묶음과 겹치면 위아래로 비킨다 (C.701 버그 수정 — '지침!/협공!' 겹침): 자리 목록(FLOAT_SPOTS)은 이웃 칸이 4~6% 차이라
+   *  묶음이 연달아 뜨면 앞 글자와 겹쳤다. 기기 안 좌표(elementLocalBox)로 재고 top 에 px 를 더한다 */
+  const nudgeFloatGroup = (g: NonNullable<typeof floatGroup>) => {
+    const mine = [g.number, ...g.labels].filter((x): x is HTMLElement => !!x);
+    if (!mine.length) return;
+    const top0 = `${g.spot.top}%`;
+    for (const m of mine) m.style.top = top0;
+    // 도트 숫자는 그림이 상자 밖(위·옆)으로 나간다 (C.717) — 닿는 거리까지 넓혀 잰다
+    const reachBox = (n: HTMLElement) => {
+      const b = elementLocalBox(n);
+      const k = n.offsetHeight > 0 ? b.height / n.offsetHeight : 1;
+      const up = (Number(n.dataset.reachUp ?? 0) || 0) * k, down = (Number(n.dataset.reachDown ?? 0) || 0) * k, side = (Number(n.dataset.reachSide ?? 0) || 0) * k;
+      return { left: b.left - side, right: b.right + side, top: b.top - up, bottom: b.bottom + down };
+    };
+    const boxes = mine.map(reachBox);
+    const group = { left: Math.min(...boxes.map((b) => b.left)), right: Math.max(...boxes.map((b) => b.right)), top: Math.min(...boxes.map((b) => b.top)), bottom: Math.max(...boxes.map((b) => b.bottom)) };
+    const others = [...floats.children].filter((c): c is HTMLElement => c instanceof HTMLElement && !c.hidden && !('pixDone' in c.dataset) && !mine.includes(c)).map(reachBox);
+    const host = elementLocalBox(floats);
+    // 아래 끝 = 적 체력 막대 윗변 (C.717): 글자가 체력 숫자를 덮지 않게 — 넘치면 위로 올린 뒤 다시 비키기
+    const hpTop = enemyHp.root.isConnected ? elementLocalBox(enemyHp.root).top : host.bottom;
+    const bounds = { top: host.top, bottom: Math.min(host.bottom, hpTop - 2) };
+    let shift = floatNudgePx(group, others, bounds, 6); // 틈 6px = 나타날 때 1.15배 번짐 몫
+    if (group.bottom + shift > bounds.bottom) {
+      const up = bounds.bottom - group.bottom;
+      shift = up + floatNudgePx({ ...group, top: group.top + up, bottom: group.bottom + up }, others, bounds, 6);
+      // 위아래 어디도 다 비지 않으면: 체력 막대 위에 붙여 두고(막대를 덮지 않음) 가장 덜 겹치는 높이 — 거의 사라진 앞 글자와 겹치는 편이 낫다
+      if (group.bottom + shift > bounds.bottom) shift = bounds.bottom - group.bottom;
+    }
+    if (shift !== 0) for (const m of mine) m.style.top = `calc(${top0} + ${Math.round(shift)}px)`;
   };
   /** 번쩍임: 한 번에 한 종류만 */
   const FLASH_CLASSES = ['is-chain2', 'is-chain3', 'is-guard', 'is-cast', 'is-special', 'is-win', 'is-lose'];
@@ -2222,6 +2266,8 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     const finish = () => {
       if (ended) return;
       ended = true;
+      window.clearTimeout(autoResultTimer);
+      releaseAutoLock();
       opts.onEnd(s);
     };
     const inner = el('div', s.status === 'won' ? 'bha-battle-ov bha-battle-ov--win' : 'bha-battle-ov bha-battle-ov--lose');
@@ -2261,6 +2307,8 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     showOverlay(inner);
     if (s.status === 'won') playCosmeticFx('win', inner.parentElement ?? inner); // 승리 연출 꾸밈 (GDD 25-11)
     actions.querySelector<HTMLElement>('button')?.focus();
+    // 자동 진행 (C.732): 결과 창을 잠깐 보인 뒤 저절로 다음(흡수·정산) — [중지]를 누르면 타이머를 지우고 사람이 누른다
+    if (autoOn) autoResultTimer = window.setTimeout(() => { if (autoOn) finish(); }, AUTO_RESULT_MS);
   };
 
   // ── 실시간 루프: 화면 프레임마다 쌓인 시간만큼 엔진 틱을 돌린다 (1x/2x) ──
@@ -2294,6 +2342,9 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       acc = f.acc;
       for (let n = 0; n < f.ticks && s.status === 'playing' && !scriptHold(); n++) {
         const usedBefore = s.itemUsed;
+        // 자동 진행 (C.731): 이 틱의 자동 입력을 사람 입력 뒤에 — 같은 엔진 입력이라 체인 보상·게이지가 똑같다
+        const auto = opts.autoPilot && !halted() ? opts.autoPilot(s) : null;
+        if (auto) queue.push(...(Array.isArray(auto) ? auto : [auto]));
         if (s.script) scriptStep(s, queue.splice(0, queue.length));
         else step(s, queue.splice(0, queue.length));
         // 소모품을 썼으면 보관 개수 −1 (GDD 108장 3번, 부르는 쪽이 세이브에 반영)
@@ -2427,4 +2478,38 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   };
   encounterOverlay.addEventListener('pointerdown', endEncounter);
   window.setTimeout(endEncounter, opts.boss ? 2600 : 1500); // 보스 이름 띠는 조금 더 오래
+
+  // ── 자동 진행 잠금 (GDD 6-17 자동, C.732) ──
+  // 전투 화면 전체를 덮는 투명 덮개(누름을 삼킨다) + 스킬창 위 '자동 진행 중' [중지]. 스킬창·머리 버튼·내 쪽(해방 버튼)은 inert + 흐림.
+  // 기기 버튼(▲▼✓◀)·PC 단축키는 맨 위 레이어(이 덮개) 안에서만 움직이므로 [중지] 하나만 고를 수 있고, 뒤로(◀)는 아무것도 안 한다
+  if (opts.autoRun) {
+    const onStop = opts.autoRun.onStop;
+    const lock = el('div', 'bha-battle-autolock');
+    lock.dataset.autoRun = 'battle';
+    const badge = el('div', 'bha-battle-autolock__badge');
+    const stopBtn = button({ label: '중지', icon: 'i-pause', size: 'small', onClick: () => {
+      if (!autoOn) return;
+      releaseAutoLock();
+      window.clearTimeout(autoResultTimer);
+      onStop();
+      overlayEl?.querySelector<HTMLElement>('.bha-battle-ov__actions button')?.focus(); // 결과 창이 떠 있으면 사람이 누른다
+    } });
+    stopBtn.dataset.autoStop = '';
+    stopBtn.dataset.devStart = 'auto-run';
+    badge.append(el('b', 'bha-battle-autolock__label', '자동 진행 중'), stopBtn);
+    lock.append(badge);
+    const locked: HTMLElement[] = [controls, bar, units];
+    for (const n of locked) n.inert = true;
+    app.classList.add('is-autorun');
+    app.append(lock);
+    const offLock = registerLayer(lock, () => {}); // 뒤로 = 아무것도 안 함 (잠금은 [중지]로만 푼다)
+    releaseAutoLock = () => {
+      releaseAutoLock = () => undefined;
+      autoOn = false;
+      offLock();
+      lock.remove();
+      app.classList.remove('is-autorun');
+      for (const n of locked) n.inert = false;
+    };
+  }
 }

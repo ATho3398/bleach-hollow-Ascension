@@ -427,6 +427,42 @@ export function renderPixNumFrame(spec: PixNumSpec, t: number): { W: number; H: 
  * 플로팅 숫자 자리(span)에 도트 숫자 캔버스를 띄우고 30fps 로 재생한다. 자리의 크기는 숫자 상자 크기로 맞춰(이름 글자 쌓기가 그 크기를 쓴다)
  * 캔버스는 그 밖으로 넘쳐 이펙트를 그린다. 돌려주는 함수 = 멈춤. 모션 줄이기면 한 장면만 그린다
  */
+/** 그림이 숫자 상자 밖으로 나가는 거리(css px, 0 이상) — 떠오르기·커졌다 줄기 전체 프레임을 미리 그려 칠해진 가장 바깥 점으로 잰다 (C.717, 떠오르는 글자 겹침 검사용).
+ *  up = 상자 윗변 위로, down = 아랫변 아래로, left·right = 옆으로. 같은 모양·글자는 한 번만 잰다 */
+const REACH = new Map<string, { up: number; down: number; left: number; right: number }>();
+export function pixNumReach(spec: PixNumSpec): { up: number; down: number; left: number; right: number } {
+  const key = `${spec.look}|${spec.crit}|${spec.size}|${spec.text}|${spec.weak}`;
+  const hit = REACH.get(key);
+  if (hit) return hit;
+  const f = pixNumFrame(spec), z = ZOOM[spec.crit ? 'crit' : spec.size], s = spec.crit ? 3.2 : 2;
+  const w = spell(spec.text), boxW = w.w * s * z, boxH = GH * s * z;
+  const B = new Board(f.W, f.H, f.ox, f.oy);
+  let minX = f.W, maxX = -1, minY = f.H, maxY = -1;
+  for (let fr = 0; fr / 30 < f.dur; fr++) {
+    B.clear();
+    drawPixNum(B, spec, fr / 30);
+    for (let y = 0; y < f.H; y++)
+      for (let x = 0; x < f.W; x++)
+        if (B.buf[(y * f.W + x) * 4 + 3]! > 40) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+  }
+  // 캔버스 원점 = 상자 가운데 아래 (playPixNum 과 같음): 캔버스 점 (x, y) → 상자 기준 (x − ox)·z + boxW/2, (y − oy)·z + boxH
+  const r = maxX < 0
+    ? { up: 0, down: 0, left: 0, right: 0 }
+    : {
+        up: Math.max(0, -((minY - f.oy) * z + boxH)),
+        down: Math.max(0, (maxY + 1 - f.oy) * z),
+        left: Math.max(0, -((minX - f.ox) * z + boxW / 2)),
+        right: Math.max(0, (maxX + 1 - f.ox) * z + boxW / 2 - boxW),
+      };
+  REACH.set(key, r);
+  return r;
+}
+
 export function playPixNum(host: HTMLElement, spec: PixNumSpec, reduced = false): () => void {
   const f = pixNumFrame(spec), z = ZOOM[spec.crit ? 'crit' : spec.size], s = spec.crit ? 3.2 : 2;
   const w = spell(spec.text), boxW = w.w * s * z, boxH = GH * s * z;
@@ -441,6 +477,12 @@ export function playPixNum(host: HTMLElement, spec: PixNumSpec, reduced = false)
   cv.style.top = `${boxH - f.oy * z}px`;
   host.style.width = `${boxW}px`;
   host.style.height = `${boxH}px`;
+  // 그림이 상자 밖으로 나가는 거리 (C.717 겹침 검사 — battleView nudgeFloatGroup·stackFloatGroup 이 읽는다)
+  const reach = pixNumReach(spec);
+  delete host.dataset.pixDone;
+  host.dataset.reachUp = String(Math.ceil(reach.up));
+  host.dataset.reachDown = String(Math.ceil(reach.down));
+  host.dataset.reachSide = String(Math.ceil(Math.max(reach.left, reach.right)));
   host.append(cv);
   const ctx = cv.getContext('2d');
   if (!ctx) return () => undefined;
@@ -462,6 +504,7 @@ export function playPixNum(host: HTMLElement, spec: PixNumSpec, reduced = false)
     if (t >= f.dur) {
       B.clear();
       ctx.clearRect(0, 0, f.W, f.H);
+      host.dataset.pixDone = ''; // 다 그렸다 — 겹침 검사에서 뺀다 (C.717)
       return;
     }
     if (fr !== last) {

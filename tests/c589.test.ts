@@ -18,12 +18,12 @@ const NOW = Date.UTC(2026, 11, 1, 3);
 
 describe('장비 재료 던전 = 제련석 + 재료 22종 (GDD 6-16 v6.289)', () => {
   it('보상 표: ★마다 제련석·재료 개수 (balance gearMat.count·materials), 다른 던전은 재료 0', () => {
-    for (const star of [1, 2, 3, 4]) {
+    for (const star of [1, 2, 3, 4, 5, 6, 7, 8]) { // 코딩 F: 요일던전 8단계
       const r = dailyReward('gearMat', star);
       expect(r.gearMats).toBe(SX.daily.gearMat.count[star - 1]);
       expect(r.materials).toBe(SX.daily.gearMat.materials[star - 1]);
     }
-    expect(SX.daily.gearMat.materials).toEqual([4, 6, 9, 12]); // C.663 대장장이 재료 확대 (옛 2·3·5·7)
+    expect(SX.daily.gearMat.materials).toEqual([4, 6, 9, 12, 14, 16, 19, 22]); // 코딩 F 8단계 (1~4단계 = C.663 대장장이 재료 확대 값, 옛 2·3·5·7)
     for (const id of ['gold', 'gear', 'accessory', 'soul'] as const) expect(dailyReward(id, 4).materials).toBe(0);
   });
 

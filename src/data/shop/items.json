@@ -8,6 +8,24 @@
       "food": "snack"
     },
     {
+      "id": "food-scrap",
+      "kind": "food",
+      "category": "food",
+      "food": "scrap"
+    },
+    {
+      "id": "food-instant",
+      "kind": "food",
+      "category": "food",
+      "food": "instant"
+    },
+    {
+      "id": "food-driedfish",
+      "kind": "food",
+      "category": "food",
+      "food": "driedfish"
+    },
+    {
       "id": "calm",
       "kind": "calm",
       "category": "consumable",

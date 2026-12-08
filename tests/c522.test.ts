@@ -80,10 +80,10 @@ describe('TOP 4 펼친 먹이·소모품 줄 뒤 이름표', () => {
 });
 
 describe('TOP 6 첫 로그인 창 게스트 / 로그인 없이 차이 (GDD 16-4)', () => {
-  it('본문 아래 한 줄: 게스트 = 클라우드에도, 로그인 없이 = 이 기기에만', () => {
+  it('차이 문구(상수)는 남고, 창 본문 줄은 삭제 (C.720 — 설명 글 금지)', () => {
     expect(GATE_TEXT.choices).toContain(`${GATE_TEXT.guest} = 계정 없이 클라우드에도 저장`);
     expect(GATE_TEXT.choices).toContain(`${GATE_TEXT.offline} = 이 기기에만 저장`);
-    expect(read('src/ui/cloudView.ts')).toContain("el('p', 'bha-modal__body', GATE_TEXT.choices)");
+    expect(read('src/ui/cloudView.ts')).not.toContain("el('p', 'bha-modal__body', GATE_TEXT.choices)");
   });
 });
 

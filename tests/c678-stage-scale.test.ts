@@ -35,7 +35,7 @@ describe('C.678 연속 난이도 R·A', () => {
     const counts = [1, 2, 3, 4, 5, 6, 7, 8].map((c) => st.filter((s) => s.id.startsWith(`${c}-`)).length);
     expect(counts).toEqual([4, 7, 10, 7, 6, 5, 5, 12]);
     for (let i = 1; i < st.length; i++) expect(st[i]!.R).toBeGreaterThan(st[i - 1]!.R);
-    expect(stageBalance('8-12')).toMatchObject({ R: 600, A: 3, kind: 'boss' });
+    expect(stageBalance('8-12')).toMatchObject({ R: 600, A: 44, kind: 'boss' }); // 코딩 F 사다리 가드: 8챕터 A 다시 잼 (옛 3)
   });
   it('일반 < 어려움 (C.695 — 어려움 = 따로 표: 1-1 = ★4 기준 · 8-12 = 720, A × 1.2)', () => {
     for (const id of ['1-1', '3-10', '8-12']) {
@@ -44,7 +44,7 @@ describe('C.678 연속 난이도 R·A', () => {
       expect(n.attack).toBeLessThan(h.attack);
     }
     expect(stageRA('1-1', 'hard').R).toBeCloseTo(97.5, 0);
-    const h12 = stageRA('8-12', 'hard'); expect(h12.R).toBe(720); expect(h12.A).toBeCloseTo(3.6, 9);
+    const h12 = stageRA('8-12', 'hard'); expect(h12.R).toBe(720); expect(h12.A).toBeCloseTo(44 * 1.2, 9); // 코딩 F: 일반 A × 1.2
     expect(stageRA('1-1', 'hard').A).toBe(1);
     const H = BALANCE.provisional.adventure.hardStages;
     expect(H.map((x) => x.id)).toEqual(BALANCE.provisional.adventure.stages.map((x) => x.id));

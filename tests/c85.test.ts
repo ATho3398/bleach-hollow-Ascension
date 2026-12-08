@@ -6,7 +6,7 @@ import { getBoss, isBossId } from '../src/data/bosses';
 import { FACTIONS } from '../src/data/factions';
 import { TITLES } from '../src/data/titles';
 import { createCombat, playCombatBot } from '../src/engine/combat';
-import { difficultyEnemyScale } from '../src/engine/difficulty';
+import { stageEnemyScale } from '../src/engine/difficulty';
 import { towerFloorText, towerLabels } from '../src/engine/faction';
 import {
   clampFloor, createTowerCombat, nextTowerFloor, TOWER_FLOORS, towerBossId, towerFloor, towerFloorKind, towerFloorMultiplier, towerOpen, towerReward, towerStar, towerUnlockBossId,
@@ -32,9 +32,9 @@ function ended(floor: number, won: boolean) {
 }
 
 describe('36장 4·5번: 층 구성·★·배율', () => {
-  it('50층, ★ = ⌈층 ÷ 10⌉ (C.220: ★ 최대 4 — 41~50층도 ★4)', () => {
+  it('50층, ★ = 층 R 의 ★ 별칭 (코딩 F · v6.446 층 = 가장 가까운 스테이지 R — 1~7층 ★1 · 8~12층 ★2 · 13~15층 ★3 · 16층부터 ★4)', () => {
     expect(TOWER_FLOORS).toBe(50);
-    expect([1, 10, 11, 20, 21, 30, 31, 40, 41, 50].map(towerStar)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 4, 4]);
+    expect([1, 7, 8, 11, 12, 15, 16, 30, 50].map(towerStar)).toEqual([1, 1, 2, 2, 2, 3, 4, 4, 4]);
     expect(clampFloor(0)).toBe(1);
     expect(clampFloor(99)).toBe(50);
   });
@@ -67,20 +67,17 @@ describe('36장 4·5번: 층 구성·★·배율', () => {
     const normals = new Set(Array.from({ length: TOWER_FLOORS }, (_, i) => i + 1).filter((n) => towerFloorKind(n) === 'normal').map((n) => towerFloor(n).enemy.id));
     expect(normals.size).toBeGreaterThan(5);
   });
-  it('구간 안에서 층마다 +4% (첫 층 +0% → 끝 층 +36%), 50층은 finalFloorBonus 더', () => {
+  it('층 배율 = 종류 배율만 (코딩 F: 층 세기 = 층 R·A — 옛 구간 +4%·finalFloorBonus 삭제)', () => {
     expect(towerFloorMultiplier(1)).toBeCloseTo(1);
-    expect(towerFloorMultiplier(5)).toBeCloseTo(1.16 * TX.eliteScale); // 강적 층 보정 (C.85 측정)
-    expect(towerFloorMultiplier(4)).toBeCloseTo(1.12);
-    expect(towerFloorMultiplier(10)).toBeCloseTo(1.36);
-    expect(towerFloorMultiplier(11)).toBeCloseTo(1);
-    expect(towerFloorMultiplier(49)).toBeCloseTo(1.32);
-    expect(towerFloorMultiplier(50)).toBeCloseTo(1.36 * (1 + TX.finalFloorBonus));
+    expect(towerFloorMultiplier(5)).toBeCloseTo(TX.eliteScale);
+    expect(towerFloorMultiplier(49)).toBeCloseTo(1);
+    expect(towerFloorMultiplier(50)).toBeCloseTo(TX.bossScaleByFloor[50] ?? TX.bossScale);
   });
-  it('적 체력·공격 = 바탕 × ★ 배율 × 층 배율 (보스는 강적 입문 보정 없이)', () => {
+  it('적 체력·공격 = 바탕 × 층 R·A 배율 × 층 배율 (보스는 강적 입문 보정 없이)', () => {
     const boss = towerFloor(10);
-    const kb = difficultyEnemyScale(1, 'normal');
-    expect(boss.enemy.hpInAttacks).toBeCloseTo(getBoss('sand-maw').enemy.hpInAttacks * kb.hp * 1.36);
-    expect(boss.enemy.attackInAttacks).toBeCloseTo(getBoss('sand-maw').enemy.attackInAttacks * kb.attack * 1.36);
+    const kb = stageEnemyScale(boss.ra.R, boss.ra.A, 'normal');
+    expect(boss.enemy.hpInAttacks).toBeCloseTo(getBoss('sand-maw').enemy.hpInAttacks * kb.hp * boss.floorMult);
+    expect(boss.enemy.attackInAttacks).toBeCloseTo(getBoss('sand-maw').enemy.attackInAttacks * kb.attack * boss.floorMult);
   });
   it('탑 전투: 체력 가득, ★ 기준 능력치, 보스 층은 보스 재료(페이즈·기믹·시간)', () => {
     const s = createTowerCombat(towerFloor(25), { playerStartHpFraction: 0.3 }, 7);
@@ -100,14 +97,14 @@ describe('36장 4·5번: 층 구성·★·배율', () => {
 });
 
 describe('36장 8번: 보상 (첫 클리어만)', () => {
-  it('골드 10 × ★, 5의 배수 든든한 먹이 1, 10의 배수 영옥 3 + 칭호, 50층 영옥 10 추가 — 골드 합 1400 (C.220: 41~50층 ★4)', () => {
-    expect(towerReward(3)).toEqual({ gold: 10, food: null, jade: 0, titleId: null });
-    expect(towerReward(15)).toEqual({ gold: 20, food: 'hearty', jade: 0, titleId: null });
-    expect(towerReward(30)).toEqual({ gold: 30, food: null, jade: 3, titleId: 'tower-30' });
-    expect(towerReward(50)).toEqual({ gold: 40, food: null, jade: 13, titleId: 'tower-50' });
+  it('골드 10 × ★(층 R 별칭), 5의 배수 든든한 먹이 1, 10의 배수 영옥 3 + 칭호 + 영웅 장신구, 50층 영옥 10 추가 — 골드 합 1660 (코딩 F · v6.446)', () => {
+    expect(towerReward(3)).toEqual({ gold: 10, food: null, jade: 0, titleId: null, accessory: false });
+    expect(towerReward(15)).toEqual({ gold: 30, food: 'hearty', jade: 0, titleId: null, accessory: false });
+    expect(towerReward(30)).toEqual({ gold: 40, food: null, jade: 3, titleId: 'tower-30', accessory: true });
+    expect(towerReward(50)).toEqual({ gold: 40, food: null, jade: 13, titleId: 'tower-50', accessory: true });
     let gold = 0;
     for (let n = 1; n <= TOWER_FLOORS; n++) gold += towerReward(n).gold;
-    expect(gold).toBe(1400);
+    expect(gold).toBe(1660);
   });
   it('이기면 최고 층·보상, 같은 층을 다시 이겨도 보상 없음, 지면 아무것도 잃지 않는다(리스크·허기·컨디션 그대로)', () => {
     const save = newSaveData('hollow', 1);

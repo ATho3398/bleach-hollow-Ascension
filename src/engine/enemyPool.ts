@@ -6,6 +6,10 @@ import { SPECIAL_ELEMENT_IDS } from '../data/elements';
 import type { GroundDef } from '../data/grounds';
 import type { EnemyDef } from '../data/schema';
 import { nextFloat, type Rng } from './rng';
+import eliteBodies from '../data/enemies/eliteBodies.json';
+
+/** 강적 몸 (그림 목록과 같은 표 — eliteBodies.json) */
+export const ELITE_BODIES: Readonly<Record<string, string>> = (eliteBodies as { byEnemy: Record<string, string> }).byEnemy;
 
 export interface PoolEntry {
   enemy: EnemyDef;
@@ -63,6 +67,22 @@ export function gateSpecialEnemies(pool: readonly PoolEntry[], chance: number, e
   for (const e of pool) {
     if (!SPECIAL_ELEMENT_IDS.includes(e.enemy.element) || e.enemy.element === exempt) out.push(e);
     else if (chance > 0) out.push({ enemy: e.enemy, weight: e.weight * chance });
+  }
+  return out;
+}
+
+/** 챕터 적 풀 (GDD 6-7, C.712 — balance adventure.chapterPools): 패턴 가중치(풀 표 minLap 무시) × 사냥터 주 속성 가중 × 강적 몸 배율(eliteBodies.json).
+ *  special 이 있으면 혈·독·허무 적은 문턱 없이 그 배율로(없으면 부르는 쪽이 gateSpecialEnemies 로 거른다). 종족·챕터 id 분기 없음 — 표만 읽는다 */
+export function chapterEnemyPool(cls: 'normal' | 'elite', P: { patterns: Readonly<Record<string, number>>; bodies: Readonly<Record<string, number>>; special?: number }, ground?: Pick<GroundDef, 'elements' | 'elementWeight'>): PoolEntry[] {
+  const out: PoolEntry[] = [];
+  for (const enemy of ENEMIES) {
+    if (enemy.class !== cls || enemy.testOnly) continue;
+    let w = P.patterns[enemyPatternKind(enemy)] ?? 0;
+    if (w <= 0) continue;
+    if (ground?.elements.includes(enemy.element)) w *= ground.elementWeight;
+    if (cls === 'elite') w *= P.bodies[ELITE_BODIES[enemy.id] ?? 'brute'] ?? 1;
+    if (P.special !== undefined && SPECIAL_ELEMENT_IDS.includes(enemy.element)) w *= P.special;
+    out.push({ enemy, weight: w });
   }
   return out;
 }

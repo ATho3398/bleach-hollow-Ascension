@@ -1,0 +1,48 @@
+// C.729 (GDD 9-1 v6.459): 전설 장신구 '슈퍼 부대장 완장' — 구현만(고유 효과 미정) + 장비 그림(완장·대장 하오리·기본 사신복)
+import { describe, expect, it } from 'vitest';
+import { readdirSync } from 'node:fs';
+import { GEAR_KIND_ICONS, getGearLegend, legendsOfKind } from '../src/data/gear';
+import { gearIconId } from '../src/ui/equipView';
+import { GEAR_NAMED } from '../src/data/gear';
+import { createTestItem, parseTestGearId, testGearIds } from '../src/engine/testMode';
+import { newSaveData } from '../src/game';
+import { gearName } from '../src/inventory';
+import { getFaction } from '../src/data/factions';
+import { iconImage } from '../src/ui/bha/dom';
+import wanderer from '../src/data/shop/wanderer.json';
+
+describe('C.729 슈퍼 부대장 완장', () => {
+  it('전설 장신구 목록 끝에 있다', () => {
+    const def = getGearLegend('lg-super-armband');
+    expect(def).toMatchObject({ name: '슈퍼 부대장 완장', kind: 'accessory' });
+    expect(legendsOfKind('accessory').at(-1)?.id).toBe('lg-super-armband');
+  });
+  it('설계도가 떠돌이 전설 설계도 묶음에 있다', () => {
+    const items = (wanderer as { items: { id: string; item?: string; group?: string }[] }).items;
+    expect(items.find((i) => i.id === 'w-bp-lg-super-armband')).toMatchObject({ item: 'bp:legend:lg-super-armband', group: 'w-bp-legend' });
+  });
+  it('제 그림 파일이 있고, 없으면 장신구 아이콘으로 돌아간다', () => {
+    expect(iconImage('gear-lg-super-armband', readdirSync('public/art'))?.src).toMatch(/art\/gear-lg-super-armband\.png$/);
+    expect(iconImage('gear-lg-super-armband', [])).toMatchObject({ src: null, fallback: 'i-title' });
+    expect(iconImage('gear-lg-ouken')).toBeNull();
+  });
+  it('대장 하오리 = 제 그림, 방어구 노말~영웅 = 기본 사신복 그림, 그림 없는 전설·장신구 = 종류 아이콘', () => {
+    expect(gearIconId('armor', 'legendary', 'lg-captain-haori')).toBe('gear-lg-captain-haori');
+    expect(gearIconId('accessory', 'legendary', 'lg-super-armband')).toBe('gear-lg-super-armband');
+    for (const g of ['normal', 'rare', 'epic']) expect(gearIconId('armor', g)).toBe('gear-armor');
+    expect(gearIconId('armor', 'legendary', 'lg-ouken')).toBe(GEAR_KIND_ICONS.armor);
+    expect(gearIconId('accessory', 'epic')).toBe(GEAR_KIND_ICONS.accessory);
+  });
+  it('부대장 완장 = 이름 있는 영웅 장신구: 이름·그림·테스트 모드 생성', () => {
+    expect(GEAR_NAMED).toEqual([{ id: 'ep-vice-armband', name: '부대장 완장', kind: 'accessory', grade: 'epic' }]);
+    expect(testGearIds()).toContain('named:ep-vice-armband');
+    expect(parseTestGearId('named:ep-vice-armband')).toEqual({ kind: 'accessory', opt: null, named: 'ep-vice-armband' });
+    const s = newSaveData('shinigami', 0);
+    expect(createTestItem(s, { kind: 'gear', id: 'named:ep-vice-armband', count: 1, grade: 'normal', plus: 0 }, 0)).toBeTruthy();
+    const it = s.shared.gear.items.at(-1)!;
+    expect(it).toMatchObject({ kind: 'accessory', grade: 'epic', name: '부대장 완장' });
+    expect(gearName(it, getFaction('shinigami'))).toBe('부대장 완장');
+    expect(gearIconId(it.kind, it.grade, it.legend, it.name)).toBe('gear-ep-vice-armband');
+    expect(gearIconId('accessory', 'epic', undefined, '없는 이름')).toBe(GEAR_KIND_ICONS.accessory);
+  });
+});

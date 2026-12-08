@@ -19,10 +19,11 @@ import { buyTraitItem, wandererFixedGear, equipTrait, traitToggleLock, unequipTr
 import { gateOpen } from '../unlockGate';
 import { GACHA_KINDS, BATTLE_ITEMS_NAME, MEDICINE_NAME, foodBlurb, getWandererItem } from '../data/shop';
 import { GEAR_KIND_ICONS } from '../data/gear';
+import { gearIconId } from './equipView';
 import blurbsJson from '../data/shop/blurbs.json';
 import { h, icon, provisionalTag } from './bha/dom';
 import { charArt } from '../data/art/manifest';
-import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, swatchArt } from './bha/itemUi';
+import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, moreHint, swatchArt } from './bha/itemUi';
 import { deviceCards, deviceEntries } from './bha/deviceCards';
 import type { Device } from './bha/device';
 import { lcdHead, lcdPage } from './bha/lcdpage';
@@ -209,11 +210,11 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     }
     const gold = getGoldItem(row.id);
     // 장비 (GDD 91장): 기본 상점 = 그 종류 아이콘(노말), 우라하라 = 종류 무작위라 물음표 + 등급 색
-    if (gold?.kind === 'gear') return gradeArt(iconArt(GEAR_KIND_ICONS[gold.gearKind!]), 'normal');
+    if (gold?.kind === 'gear') return gradeArt(iconArt(gearIconId(gold.gearKind!, 'normal')), 'normal');
     const wi = getWandererItem(row.id);
-    if (wi?.kind === 'gear') { const fg = wandererFixedGear(wi); return gradeArt(iconArt(fg ? GEAR_KIND_ICONS[fg.kind] : 'i-unknown'), wi.grade); } // 정해진 장비 = 그 종류 아이콘 (C.687)
+    if (wi?.kind === 'gear') { const fg = wandererFixedGear(wi); return gradeArt(iconArt(fg ? gearIconId(fg.kind, wi.grade) : 'i-unknown'), wi.grade); } // 정해진 장비 = 그 종류 아이콘 (C.687)
     if (wi?.kind === 'blueprint' && wi.item && parseBlueprint(wi.item)) return gradeArt(iconArt(GEAR_KIND_ICONS[blueprintGearKind(wi.item)]), wi.grade); // 설계도 = 그 장비 종류 아이콘 (C.681)
-    if (wi?.kind === 'refine') return iconArt('v2-anvil'); // 제련석 (C.681)
+    if (wi?.kind === 'refine') return iconArt('v2-refine'); // 제련석 (C.681) — 그림 아이콘 (C.723)
     if (wi?.item && getGoldItem(wi.item)) return artOf({ ...row, id: wi.item }, big); // 옛 상점 물건(약·초기화권) = 그 물건 그림 (C.664)
     if (wi?.kind === 'evBook') return iconArt('i-dex'); // 노력치 책 (C.582)
     const ic = !gold ? 'i-rare' : gold.kind === 'food' ? 'i-hunger' : gold.kind === 'calm' ? 'i-risk' : gold.kind === 'wake' ? 'i-cond' : gold.kind === 'medicine' ? MEDICINE_ICONS[gold.cures!] : healDaily(gold.id) !== null ? 'i-heal' : gold.kind === 'tileDraw' || gold.kind === 'rareTile' ? 'i-tile-combo' : gold.kind === 'deckSlot' ? 'i-deck' : gold.kind === 'specialTicket' ? 'i-title' : gold.id === 'trait-reset' ? 'i-slot' : gold.kind === 'evReset' ? 'i-return' : 'i-practice';
@@ -308,7 +309,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
   const sellArt = (e: SellEntry): HTMLElement => {
     if (e.group === 'equipment') {
       const it = save.shared.gear.items.find((g) => `gear:${g.uid}` === e.key);
-      return gradeArt(iconArt(it ? GEAR_KIND_ICONS[it.kind] : 'i-unknown'), e.grade ?? 'normal');
+      return gradeArt(iconArt(it ? gearIconId(it.kind, it.grade, it.legend, it.name) : 'i-unknown'), e.grade ?? 'normal');
     }
     return iconArt(e.group === 'food' ? 'i-hunger' : e.group === 'trait' ? 'i-slot' : e.group === 'medicine' ? 'i-heal' : e.group === 'battle' ? 'i-practice' : 'i-rare');
   };
@@ -415,6 +416,8 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     page.app.dataset.tab = shopUi.tab;
     page.app.dataset.shop = only ? 'wanderer' : kind;
     grid.scrollTop = lastScroll;
+    // 우라하라 [사기] = 가로 스크롤 한 줄 (C.681) — 옆에 더 있으면 같은 '더 있음' 띠(▶) (C.720, 검수 1208 #3)
+    if (shopUi.tab === 'wanderer') requestAnimationFrame(() => { if (grid.isConnected && grid.parentElement) moreHint(grid, grid.parentElement, 'x'); });
   }
   render();
 }

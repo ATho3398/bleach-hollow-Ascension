@@ -1,9 +1,9 @@
 // 얻은 것 → 공용 '획득 보상' 바둑판 칸 (GDD 6-12 v6.350): 결과 창마다 얻은 것을 RewardSpec 목록으로 만들고 여기서 칸(그림·이름·종류·효과·보유 수)으로 바꾼다.
 // 글·그림은 가방 상세와 같은 데이터(inventoryOf·cardDetailOf·같은 아이콘)를 쓴다. save 가 없으면 보유 수 줄만 빠진다. 종족 무관 — 이름은 종족 설정·데이터에서.
-import { TRADE_CURRENCY_NAME, JADE_NAME } from '../data/economy';
+import { TRADE_CURRENCY_NAME, JADE_NAME, GOLD_DESC, JADE_DESC, TICKET_DESC, refineDesc, engraveDesc, hogyokuMatDesc } from '../data/economy';
 import { GEAR_GRADE_NAMES, getGearLegend, type GearGrade, type GearKind } from '../data/gear';
-import { HOGYOKU_MATERIAL_NAMES } from '../data/hogyoku';
-import { getMaterial } from '../data/materials';
+import { HOGYOKU_MATERIAL_NAMES, HOGYOKU_TRACK_NAMES } from '../data/hogyoku';
+import { getMaterial, materialDesc } from '../data/materials';
 import { getTile, tileName } from '../data/tiles';
 import { isEvItem } from '../engine/evItems';
 import type { TreasureLoot } from '../engine/expedition';
@@ -73,20 +73,20 @@ export function rewardItemOf(faction: FactionConfig, save: SaveData | null, s: R
   const have = (n: number | undefined): string | undefined => (save && n !== undefined ? `보유 ${n}` : undefined);
   switch (s.kind) {
     case 'gold':
-      return { key: 'gold', name: TRADE_CURRENCY_NAME, art: () => iconArt('v2-coin'), count: s.n, kind: '재화', effect: undefined, have: have(save?.shared.tradeCoins) };
+      return { key: 'gold', name: TRADE_CURRENCY_NAME, art: () => iconArt('v2-coin'), count: s.n, kind: '재화', desc: GOLD_DESC, have: have(save?.shared.tradeCoins) };
     case 'jade':
-      return { key: 'jade', name: JADE_NAME, art: () => iconArt('v2-gem'), count: s.n, kind: '재화', effect: '꾸밈을 산다.', have: have(save?.shared.jade) };
+      return { key: 'jade', name: JADE_NAME, art: () => iconArt('v2-gem'), count: s.n, kind: '재화', desc: JADE_DESC, have: have(save?.shared.jade) };
     case 'refine':
-      return { key: 'refine', name: faction.refineStoneName, art: () => iconArt('i-rare'), count: s.n, kind: '재료', effect: undefined /* 쓰는 곳 말 삭제 (C.681) */, have: have(save?.shared.refineStones) };
+      return { key: 'refine', name: faction.refineStoneName, art: () => iconArt('v2-refine'), count: s.n, kind: '재료', desc: refineDesc(faction.weaponName) /* 쓰는 곳 한 줄 다시 (C.726 — C.681 삭제를 사용자 12-08 지시로 되돌림) */, have: have(save?.shared.refineStones) };
     case 'ticket':
-      return { key: 'ticket', name: '수련권', art: () => iconArt('i-practice'), count: s.n, kind: '재화', effect: undefined, have: have(save?.training.tickets) };
+      return { key: 'ticket', name: '수련권', art: () => iconArt('i-practice'), count: s.n, kind: '재화', desc: TICKET_DESC, have: have(save?.training.tickets) };
     case 'food': {
       const e = save ? inventoryOf(save, faction).find((x) => x.id === `food-${s.id}`) : undefined;
       return { key: `food:${s.id}`, name: faction.foodNames[s.id] ?? s.id, art: () => iconArt(bagIconId(s.id, 'food')), count: s.n, kind: faction.foodGroupName, effect: e ? cardDetailOf({ ...e, brief: undefined }) : foodEffectText(s.id, faction), have: have(save?.shared.food[s.id] ?? 0) };
     }
     case 'item': {
       const mat = getMaterial(s.id);
-      if (mat) return { key: `item:${s.id}`, name: mat.name, art: () => iconArt(mat.icon), count: s.n, kind: '재료', effect: mat.note, have: have(save?.shared.items[s.id] ?? 0) };
+      if (mat) return { key: `item:${s.id}`, name: mat.name, art: () => iconArt(mat.icon), count: s.n, kind: '재료', desc: materialDesc(mat), have: have(save?.shared.items[s.id] ?? 0) };
       if (isEvItem(s.id)) return { key: `item:${s.id}`, name: evItemName(s.id, faction), art: () => iconArt(bagIconId(s.id, 'consumable')), count: s.n, kind: '소모품', effect: evItemText(s.id, faction), have: have(save?.shared.items[s.id] ?? 0) };
       const sortie = SORTIE_IDS.includes(s.id);
       const e = save ? inventoryOf(save, faction).find((x) => x.id === s.id) : undefined;
@@ -96,7 +96,7 @@ export function rewardItemOf(faction: FactionConfig, save: SaveData | null, s: R
       };
     }
     case 'hogyoku':
-      return { key: `hogyoku:${s.id}`, name: HOGYOKU_MATERIAL_NAMES[s.id], art: () => iconArt(HOGYOKU_ICONS[s.id]), count: s.n, kind: '붕옥 재료', have: have(save ? materialHave(save, s.id) : undefined) };
+      return { key: `hogyoku:${s.id}`, name: HOGYOKU_MATERIAL_NAMES[s.id], art: () => iconArt(HOGYOKU_ICONS[s.id]), count: s.n, kind: '붕옥 재료', desc: hogyokuMatDesc(HOGYOKU_TRACK_NAMES[s.id]), have: have(save ? materialHave(save, s.id) : undefined) };
     case 'tile': {
       const t = getTile(s.id);
       return { key: `tile:${s.id}`, name: tileName(s.id, faction.id), art: () => iconArt(tileIconId(tileCss(t.kind))), count: s.n, kind: '타일', effect: tileHint(t, faction.id), have: have(save?.tiles.collection[s.id] ?? 0) };
@@ -108,7 +108,7 @@ export function rewardItemOf(faction: FactionConfig, save: SaveData | null, s: R
       return { key: `gear:${s.gearKind}:${grade}`, name, art: () => gearArt(s.gearKind as GearKind, grade), count: null, grade, kind: `장비 · ${GEAR_GRADE_NAMES[grade as GearGrade]}`, effect };
     }
     case 'engrave':
-      return { key: `engrave:${s.id}`, name: engraveName(s.id, faction), art: () => iconArt(bagIconId(s.id, 'etc')), count: s.n, kind: '각인석', effect: `${engraveGradeName(s.id)} 각인석`, have: have(save?.shared.engraves[s.id] ?? 0) };
+      return { key: `engrave:${s.id}`, name: engraveName(s.id, faction), art: () => iconArt(bagIconId(s.id, 'etc')), count: s.n, kind: '각인석', desc: engraveDesc(faction.weaponName, engraveGradeName(s.id)), have: have(save?.shared.engraves[s.id] ?? 0) };
     case 'pet': {
       const src = petArtSrc(s.id, faction);
       return { key: `pet:${s.id}`, name: petName(s.id, faction), art: () => (src ? imageArt(src) : iconArt(petIconId(s.id))), count: null, kind: '펫', effect: petEffectText(s.id, 1, faction) };
@@ -145,6 +145,9 @@ export function expeditionRewardSpecs(exp: ExpeditionState, faction: Pick<Factio
   if ((st?.jade ?? 0) > 0) out.push({ kind: 'jade', n: st!.jade });
   // 스테이지 첫 클리어 영옥 (C.680 — 노멀·어려움 첫 클리어 각 1)
   if ((exp.stageSettled?.jade ?? 0) > 0) out.push({ kind: 'jade', n: exp.stageSettled!.jade });
+  // 챕터 보스 어려움 첫 클리어 장신구 (C.712) — 가득이면 판 골드는 상세 한 줄
+  const sg = exp.stageSettled?.gear;
+  if (sg) out.push({ kind: 'gear', gearKind: sg.kind, grade: sg.grade, ...(sg.sold > 0 ? { sold: sg.sold } : {}) });
   return out;
 }
 
@@ -160,11 +163,12 @@ export function specialRewardSpecs(res: Pick<SpecialOutcome, 'gold' | 'materials
 }
 
 /** 탑 결과 (TowerOutcome — 실제로 받은 것) → 칸: 첫 클리어 골드·먹이·영옥 + 수련권 */
-export function towerRewardSpecs(res: Pick<TowerOutcome, 'gold' | 'food' | 'jade' | 'ticket'>): RewardSpec[] {
+export function towerRewardSpecs(res: Pick<TowerOutcome, 'gold' | 'food' | 'jade' | 'ticket'> & Partial<Pick<TowerOutcome, 'gear'>>): RewardSpec[] {
   const out: RewardSpec[] = [];
   if (res.gold > 0) out.push({ kind: 'gold', n: res.gold });
   if (res.food && res.food[1] > 0) out.push({ kind: 'food', id: res.food[0], n: res.food[1] });
   if (res.jade > 0) out.push({ kind: 'jade', n: res.jade });
+  if (res.gear) out.push({ kind: 'gear', gearKind: res.gear.kind, grade: res.gear.grade, sold: res.gear.sold }); // 영웅 장신구 (10층마다, 코딩 F)
   if (res.ticket) out.push({ kind: 'ticket', n: 1 });
   return out;
 }
