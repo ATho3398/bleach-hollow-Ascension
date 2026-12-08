@@ -52,6 +52,10 @@ import { ACTION_FILL_MS, tween } from './bha/actionFx';
 import { applyBlink, blinkGauges, changedKeys, tagGauge } from './bha/gaugeBlink';
 import { foeAheadKind, walkAhead } from './bha/walkAhead';
 import { onScreenBack } from './bha/screenBack';
+/** 튜토리얼 갈림길 안내를 닫은 뒤 갈림길 카드가 기기 ✓ 를 받지 않는 시간 (C.694) */
+const JUNCTION_GUIDE_HOLD_MS = 700;
+/** 갈림길을 고른 바로 다음 칸이 상자일 때 상자가 나오기 전에 걷는 걸음 수 (C.694, 화면 연출) */
+const CHEST_AFTER_PICK_STEPS = 2;
 import { showToast } from './bha/nest';
 import { coverTutorials, registerLayer } from './bha/overlayHost';
 import { keepOldIcons } from './bha/iconMap';
@@ -237,7 +241,13 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
   function pickBranch(nodeId: string): void {
     if (dead || exp.phase !== 'moving') return;
     const ev = enterBranchNode(exp, nodeId, h.wanderer?.ctx());
-    if (ev) afterStep(ev);
+    if (!ev) return;
+    justPicked = true; // 고른 칸이 바로 상자면 몇 걸음 걸은 뒤 나온다 (C.694)
+    try {
+      afterStep(ev);
+    } finally {
+      justPicked = false;
+    }
   }
 
   /** 한 걸음 뒤처리 (바퀴 길 advance · 갈래 지도 칸 고르기 공통): 우라하라 마주침·진화 임박·폭주 연출 → 사건 처리 */
@@ -429,6 +439,10 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
   walk.el.insertBefore(ahead.el, walk.walker);
   /** 적·장소가 다가오는 동안은 캐릭터가 계속 걷는다 */
   let approaching = false;
+  /** 지금 처리 중인 걸음이 갈림길 카드를 고른 걸음인가 (C.694) */
+  let justPicked = false;
+  /** 갈림길 카드 ✓ 보호 마감 (performance.now 기준, C.694) */
+  let junctionHoldUntil = 0;
   let restArrived = exp.phase === 'rest'; // 휴식 중에 다시 열면(이어하기) 이미 도착한 것으로
   const sceneWrap = el('section', 'bha-exp__scene');
   sceneWrap.append(walk.el);
@@ -672,10 +686,13 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       const parts = junctionSheet();
       if (steady) parts[1]!.classList.add('is-steady');
       sheetBox.replaceChildren(...parts);
+      applyJunctionHold();
       // 튜토리얼 갈림길 안내 (GDD 13-2 v6.333, C.617): 갈림길 카드가 처음 뜰 때 안내 카드 1장(다른 튜토리얼 카드와 같은 틀 · 갈림길이라 시계는 이미 멈춤) — 닫으면 카드를 고른다
       if (exp.tutorial && !junctionGuided) {
         junctionGuided = true;
-        showGuide(faction, 'first-junction', { pauseLabel: '안내 중' });
+        // 안내를 닫은 바로 뒤에는 갈림길 카드가 ✓ 를 받지 않는다 (C.694, 사용자 2026-12-08 "튜토창 ㅇㅋ만 눌렀는데 선택지 지맘대로 선택함"):
+        // 안내 [알겠어요]는 ✓ 진입 보호(C.522) 때문에 여러 번 누르게 되는데, 닫히자마자 기기 초점이 첫 카드로 가서 남은 ✓ 가 그 카드를 골랐다
+        showGuide(faction, 'first-junction', { pauseLabel: '안내 중', onDone: () => holdJunctionCards(JUNCTION_GUIDE_HOLD_MS) });
       }
     }
     else {
@@ -730,6 +747,17 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
   }
 
   /** 갈림길 카드 창 (GDD 6-17 ⑭ 초안 D, C.609): 왼쪽 = 안개 지도(지금 칸 둘레), 오른쪽 = 갈래마다 카드(방향 + 기척 힌트 + 보스 쪽). 기기 ▲▼ 카드 · ✓ 이동 */
+  /** 갈림길 카드에 기기 ✓ 진입 보호를 건다 (device.ts confirm 이 data-dev-hold-until 을 본다 — 보호 중 ✓ 는 버리고 보호를 늘린다) */
+  function holdJunctionCards(ms: number): void {
+    junctionHoldUntil = performance.now() + ms;
+    applyJunctionHold();
+  }
+  /** 다시 그린 카드에도 같은 보호를 건다 — 안내를 닫으면 화면이 다시 그려져 카드가 새로 생긴다 */
+  function applyJunctionHold(): void {
+    if (performance.now() >= junctionHoldUntil) return;
+    for (const b of sheetBox.querySelectorAll<HTMLElement>('.bha-mazecard')) b.dataset.devHoldUntil = String(junctionHoldUntil);
+  }
+
   function junctionSheet(): HTMLElement[] {
     const m = branchMapOf(exp)!;
     const b = exp.branch!;
@@ -906,14 +934,22 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     chest = 'come';
     chestSteady = false;
     eventBack = null;
-    msg = '보물 상자!';
     approaching = true;
-    ahead.chest(speed, () => {
-      approaching = false;
+    // 갈림길을 고른 바로 다음 칸이 상자면 그 길로 몇 걸음 걸은 뒤 상자가 나온다 (C.694, 사용자 2026-12-08 "상자도, 선택하고 바로나와버려서 정신없음. 좀 걷다가 상자 나와야지") — 화면 연출만, 수치·칸 그대로
+    const lead = justPicked ? CHEST_AFTER_PICK_STEPS * stepMs : 0;
+    const come = (): void => {
       if (dead || chest !== 'come') return;
+      msg = '보물 상자!';
       render();
-      clock.set('phase', exp.branch?.auto ? 120 : 420, strikeChest);
-    });
+      ahead.chest(speed, () => {
+        approaching = false;
+        if (dead || chest !== 'come') return;
+        render();
+        clock.set('phase', exp.branch?.auto ? 120 : 420, strikeChest);
+      });
+    };
+    if (lead > 0) clock.set('phase', lead, come);
+    else come();
     h.onSave();
     render();
   }

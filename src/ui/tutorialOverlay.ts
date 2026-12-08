@@ -251,6 +251,29 @@ export function nudgeTargets(els: readonly Element[]): void {
   }
 }
 
+/**
+ * 안내를 닫은 그 누름이 밑 화면으로 새지 않게 (C.694, 사용자 2026-12-08 "튜토창 ㅇㅋ만 눌렀는데 선택지 지맘대로 선택함"):
+ * 안내가 닫힌 순간보다 먼저 시작한 누름의 click(폰은 놓은 뒤 click 이 늦게 온다)은 닫힌 뒤 0.7초 안이면 버린다.
+ * 안내 [알겠어요]가 갈림길 카드 바로 위에 떠서, 같은 누름이 닫힌 안내 밑의 카드를 골랐다
+ */
+let lastPressAt = 0;
+let lastTutorialCloseAt = 0;
+export const TUT_CLICK_THROUGH_MS = 700;
+/** 이 사건을 버리나 (순수): 누름 시작·안내 닫힘·지금 시각 */
+export function isClickThrough(pressAt: number, closedAt: number, now: number): boolean {
+  return closedAt > 0 && pressAt <= closedAt && now - closedAt < TUT_CLICK_THROUGH_MS;
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', () => { lastPressAt = performance.now(); }, true);
+  // click 만 거른다 — 블록 바·끌기처럼 누름/놓기(pointer)로 움직이는 것은 그대로
+  window.addEventListener('click', (e) => {
+    if (!e.isTrusted || !isClickThrough(lastPressAt, lastTutorialCloseAt, performance.now())) return;
+    if (e.target instanceof Element && e.target.closest('.bha-tut')) return; // 다음 안내 카드 안 누름은 그대로
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+}
+
 /** 떠 있는 튜토리얼 안내들의 치우기 (C.682): 밖에서 한꺼번에 닫을 때(튜토리얼 건너뛰기) 기기 등록·입력 막기·타이머까지 같이 푼다 */
 const liveTeardowns = new Set<() => void>();
 /**
@@ -422,6 +445,7 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
   };
   const teardown = () => {
     liveTeardowns.delete(teardown);
+    lastTutorialCloseAt = performance.now(); // 이 누름의 남은 사건은 밑 화면으로 보내지 않는다 (C.694)
     window.clearInterval(actTimer);
     window.clearInterval(moveTimer);
     window.clearInterval(coverTimer);

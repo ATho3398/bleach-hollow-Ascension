@@ -1,0 +1,44 @@
+{
+  "shots": [
+    "01-depart.png",
+    "02-walking-before-junction.png",
+    "03-junction-guide.png",
+    "03b-junction-waiting.png",
+    "04-walking-after-pick.png",
+    "05-chest.png"
+  ],
+  "errors": [],
+  "facts": {
+    "walking": {
+      "nav": "room>expedition!",
+      "guide": null,
+      "sheet": false,
+      "chest": false,
+      "steps": "1걸음",
+      "msg": ""
+    },
+    "walkToJunctionMs": 3731,
+    "trace": [
+      "ok0 {\"nav\":\"room>expedition!\",\"guide\":null,\"sheet\":true,\"chest\":false,\"steps\":\"2걸음\",\"msg\":\"\"} sel=bha-mazecard:위쪽 길:575",
+      "extra1 {\"nav\":\"room>expedition!\",\"guide\":null,\"sheet\":true,\"chest\":false,\"steps\":\"2걸음\",\"msg\":\"\"} sel=bha-mazecard:위쪽 길:410",
+      "extra2 {\"nav\":\"room>expedition!\",\"guide\":null,\"sheet\":true,\"chest\":false,\"steps\":\"2걸음\",\"msg\":\"\"} sel=bha-mazecard:위쪽 길:296"
+    ],
+    "afterRapidOk": {
+      "nav": "room>expedition!",
+      "guide": null,
+      "sheet": true,
+      "chest": false,
+      "steps": "2걸음",
+      "msg": ""
+    },
+    "afterPick": {
+      "nav": "room>expedition!",
+      "guide": null,
+      "sheet": false,
+      "chest": false,
+      "steps": "4걸음",
+      "msg": ""
+    },
+    "chestAfterPickMs": 2554
+  }
+}

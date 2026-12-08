@@ -22,19 +22,32 @@ describe('튜토리얼 갈림길 안내 카드', () => {
   it('튜토리얼 원정에서 갈림길 카드 창이 처음 뜰 때 한 번 — 다른 튜토리얼 카드와 같은 틀(showGuide)', () => {
     const v = src('src/ui/expeditionView.ts');
     expect(v).toContain("if (exp.tutorial && !junctionGuided) {");
-    expect(v).toContain("showGuide(faction, 'first-junction', { pauseLabel: '안내 중' });");
+    expect(v).toContain("showGuide(faction, 'first-junction', { pauseLabel: '안내 중', onDone: () => holdJunctionCards(JUNCTION_GUIDE_HOLD_MS) });"); // C.694: 닫은 뒤 카드 ✓ 보호
     // 갈림길 카드 창이 떠 있으면 시계는 이미 멈춰 있다 (엔진이 갈림길에서 기다림)
     expect(v).toContain('if (exp.branch) return render();');
   });
 });
 
 describe('갈림길 바로 다음 칸 = 보물 방 (구급상자·첫 끼니)', () => {
-  it('튜토리얼 던전: 갈림길의 다음 칸 둘 다 보물 · 옛 보급 칸 없음 · 보물 내용 = 구급상자 1·첫 끼니 1', () => {
+  it('튜토리얼 던전: 출발 3걸음 뒤 갈림길 · 갈래마다 2걸음 뒤 보물 · 옛 보급 칸 없음 · 보물 내용 = 구급상자 1·첫 끼니 1 (C.694 — 사용자 2026-12-08 "좀 걸어가다가 위 아래 선택지 … 좀 걷다가 상자 나와야지", 옛 C.617 = 갈림길 바로 다음 칸 보물)', () => {
     const d = getMazeDungeon('tutorial')!;
     const m = d.layout!;
-    const junction = Object.values(m.cells).find((c) => c.next.length >= 2)!;
+    // 출발에서 갈림길까지 걸음
+    let at = m.start;
+    let steps = 0;
+    while (m.cells[at]!.next.length === 1) { at = m.cells[at]!.next[0]!; steps++; }
+    expect(steps).toBe(3);
+    const junction = m.cells[at]!;
     expect(junction.next).toHaveLength(2);
-    for (const id of junction.next) expect(m.cells[id]!.kind).toBe('treasure');
+    for (const first of junction.next) {
+      // 갈래 첫 칸은 빈 길, 2걸음 걸은 뒤 보물
+      let c = first;
+      expect(m.cells[c]!.kind).toBe('path');
+      c = m.cells[c]!.next[0]!;
+      expect(m.cells[c]!.kind).toBe('path');
+      c = m.cells[c]!.next[0]!;
+      expect(m.cells[c]!.kind).toBe('treasure');
+    }
     expect(Object.values(m.cells).filter((c) => c.kind === 'treasure')).toHaveLength(2);
     expect(Object.values(m.cells).some((c) => c.kind === 'supply')).toBe(false);
     expect(d.supply).toEqual({ items: { 'med-cure': 1 }, food: { tutorial: 1 } });
@@ -54,7 +67,10 @@ describe('갈림길 바로 다음 칸 = 보물 방 (구급상자·첫 끼니)', 
       for (let g = 0; g < 10 && branchChoices(e).length < 2; g++) advance(e);
       const ch = branchChoices(e);
       expect(ch).toHaveLength(2);
-      expect(enterBranchNode(e, ch[pick]!)).toMatchObject({ kind: 'event', event: 'treasure' });
+      expect(enterBranchNode(e, ch[pick]!)).not.toMatchObject({ kind: 'event' }); // 갈래 첫 칸 = 빈 길 (C.694)
+      let ev = advance(e);
+      for (let g = 0; g < 4 && !(ev && ev.kind === 'event'); g++) ev = advance(e);
+      expect(ev).toMatchObject({ kind: 'event', event: 'treasure' });
       expect(e.phase).toBe('event');
       expect(resolveEvent(e, null)).toMatchObject({ ok: true });
       for (let g = 0; g < 40 && e.phase !== 'ended'; g++) {

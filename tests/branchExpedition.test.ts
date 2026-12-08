@@ -338,7 +338,7 @@ describe('타일 = 소모품 · 특수 방 (GDD 6-17 v6.314, C.611)', () => {
 describe('튜토리얼 미로 (GDD 13-2 v6.313 · 5-8 v6.317, C.611)', () => {
   const tut = (seed: number) => createExpedition({ factionId: 'hollow', seed, hunger: 10, condition: 100, deck: [], tutorial: true, branch: { dungeon: 'tutorial' } });
   // 갈림길 바로 다음 칸 = 보물 방 (GDD 13-2 v6.333, C.617 — 옛 보급 칸 C.611): 같은 보물 창, 내용 = 던전 supply(구급상자 1·첫 끼니 1)
-  it('튜토리얼 + 튜토리얼 던전 = 손으로 짠 미로 · 갈림길 카드 2장 · 어느 쪽이든 바로 다음 칸 보물 방 → 각본 전투 → 튜토리얼 흡수로 끝', () => {
+  it('튜토리얼 + 튜토리얼 던전 = 손으로 짠 미로 · 갈림길 카드 2장 · 어느 쪽이든 2걸음 뒤 보물 방(C.694) → 각본 전투 → 튜토리얼 흡수로 끝', () => {
     for (const pick of [0, 1]) {
       const e = tut(3 + pick);
       const m = branchMapOf(e)!;
@@ -347,8 +347,10 @@ describe('튜토리얼 미로 (GDD 13-2 v6.313 · 5-8 v6.317, C.611)', () => {
       toJunctionNoBattle(e);
       const ch = branchChoices(e);
       expect(ch).toHaveLength(2);
-      const ev = enterBranchNode(e, ch[pick]!);
-      expect(ev).toMatchObject({ kind: 'event', event: 'treasure' }); // 갈림길 바로 다음 칸
+      let ev = enterBranchNode(e, ch[pick]!);
+      expect(ev).not.toMatchObject({ kind: 'event' }); // 갈래 첫 칸 = 빈 길 (C.694 — 2걸음 걸은 뒤 보물)
+      for (let g = 0; g < 4 && !(ev && ev.kind === 'event'); g++) ev = advance(e);
+      expect(ev).toMatchObject({ kind: 'event', event: 'treasure' });
       expect(m.cells[e.branch!.at]!.kind).toBe('treasure');
       expect(e.eventPending?.treasure).toEqual({ supply: { items: { 'med-cure': 1 }, food: { tutorial: 1 } } });
       expect(e.branch!.supplies ?? 0).toBe(0); // 챙기기 전

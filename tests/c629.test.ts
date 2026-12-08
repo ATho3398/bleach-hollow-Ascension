@@ -22,6 +22,7 @@ describe('결과 칸 (엔진, 순수)', () => {
     const e = createExpedition({ factionId: 'hollow', seed: 4, hunger: 10, condition: 100, deck: [], tutorial: true, branch: { dungeon: 'tutorial' } });
     for (let g = 0; g < 10 && branchChoices(e).length < 2; g++) advance(e);
     enterBranchNode(e, branchChoices(e)[0]!);
+    for (let g = 0; g < 4 && e.phase === 'moving'; g++) advance(e); // 갈래 첫 칸 = 빈 길, 2걸음 뒤 보물 (C.694)
     expect(e.phase).toBe('event');
     expect(treasureLootOf(e.eventPending?.treasure).map((l) => `${l.kind}:${l.id}×${l.n}`)).toEqual(['item:med-cure×1', 'food:tutorial×1']);
     expect(resolveEvent(e, null)).toMatchObject({ ok: true });
