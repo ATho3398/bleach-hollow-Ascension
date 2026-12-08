@@ -29,13 +29,14 @@ describe('미로 그림', () => {
 });
 
 describe('원정 화면 연결', () => {
-  it('갈림길(수동)에서만 카드 창 · 카드 수 = 갈래 수(branchChoices) · 걷는 동안은 걷기 지도 + [자동]', () => {
+  it('갈림길(수동)에서만 카드 창 · 카드 수 = 갈래 수(branchChoices) · 걷는 동안은 걷기 지도 (자동 = 덮개, C.703)', () => {
     const v = src('src/ui/expeditionView.ts');
     expect(v).toContain("const junction = !!exp.branch && exp.phase === 'moving' && !exp.branch.auto && branchChoices(exp).length >= 2;");
     expect(v).toContain("mazeHud.hidden = !(exp.branch && exp.phase === 'moving' && !junction);");
     expect(v).toContain('choices.map((to) => ({ to, dir: dirOf(m.cells[b.at]!, m.cells[to]!), hint: tut ? null : mazeHintText(mazeHint(m, b.at, to)), toward: !tut && towardGoal(m, b.at, to) }))'); // 튜토리얼 미로 = 힌트 없음 (C.611)
-    expect(v).toContain("autoToggle('sheet')");
-    expect(v).toContain("autoToggle('hud')");
+    // C.703: 지도 [자동] 토글은 뺐다 — 자동은 모험 준비 [자동 진행], 원정 중엔 '자동 진행 중' 덮개 + [중지]
+    expect(v).not.toContain('autoToggle(');
+    expect(v).toContain("autoFade.hidden = !(exp.branch?.auto && exp.phase !== 'ended');");
   });
   it('갈림길에서 엔진이 기다리면(null) 카드 창을 띄우고 시계는 멈춘다 · 체크포인트 = 귀환/계속 창', () => {
     const v = src('src/ui/expeditionView.ts');

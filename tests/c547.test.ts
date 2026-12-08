@@ -84,7 +84,7 @@ describe('오른쪽 = 설명 · 난이도 ★ · 길 미리보기 · [출발]', 
   it('[출발] 규칙 그대로: 체력 n% · 낮은 체력 확인 창(그만/출발) · 빈사면 창 없음', () => {
     expect(pv).toMatch(/yes: '출발', no: '그만'/);
     expect(pv).toContain("title: '체력이 낮다'");
-    expect(pv).toContain('if (h.hpNoWarn || !lowDepartHp(h.hpFraction)) return depart();');
+    expect(pv).toContain('if (h.hpNoWarn || !lowDepartHp(h.hpFraction)) return depart(auto);');
     expect(pv).toContain("hpEl.append(icon('i-heal'), '체력 '");
     expect(lowDepartHp(0.3)).toBe(true);
     expect(lowDepartHp(0.9)).toBe(false);

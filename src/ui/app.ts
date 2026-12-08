@@ -126,7 +126,7 @@ import { applyGearToParams } from '../engine/gear';
 import { smithView } from './smithView';
 import { smithOpen } from '../smith';
 import { loadoutCarry } from '../weapon';
-import { openAutoAbsorbSettings } from './autoAbsorbView';
+import { openAutoRunSettings } from './autoAbsorbView';
 import { applyPetsToParams, carriedPet } from '../engine/pet';
 import { departSortie } from '../sortie';
 import { battleItemEffectOf, consumableName, departFillBattleSlot, fillBattleSlot, lapItemLine, gearDropText, gearNoticeOf, HEAL_ITEM_IDS, lapItemLock, LAP_ITEM_USED, ownedBattleItems, petNoticeOf, setLapItem, spendBattleItem, spendLapItem, useSlotItemOnWalk } from '../inventory';
@@ -1935,7 +1935,7 @@ export function startApp(host: HTMLElement): void {
             nav.replace({ id: 'expedition', locked: true, render: () => { armEnterFx(); showExpedition(faction, exp, '출발!'); root.scrollTop = 0; } });
           },
           onHelp: () => openHelp('expedition', false),
-          onAutoAbsorb: () => { if (save) openAutoAbsorbSettings(faction, save, persist); }, // 자동 흡수 설정 (GDD 6-17 v6.294, C.600)
+          onAutoStart: (go) => { if (save) openAutoRunSettings(faction, save, persist, go); }, // [자동 진행] → 설정 창 [진행] = 갈림길·흡수 자동 출발 (GDD 6-17 자동, C.703)
           // [스토리] 탭 (GDD 25-7): 같은 자리에서 스토리 장·화 목록으로 바꾼다. 탑은 월드맵 장소 (139장 1). 스토리 없는 트랙(초월자, 트랙 종류 story: false — GDD 12-4 v6.028)은 탭 없음
           ...(trackRulesOf(save!).story ? { onTab: () => storyScreen(faction) } : {}),
         });
@@ -2498,9 +2498,7 @@ export function startApp(host: HTMLElement): void {
     // 갈래 지도 자동 모드 = 자동 흡수 (GDD 6-17 자동 ③, C.601): 트랙의 자동 흡수 옵션(코딩363 C.600 autoAbsorb — 고른 속성·능력치 → 둘 다/속성만/능력치만/놓아주기)으로
     //   흡수 화면 없이 바로 처리한다. 엔진이 못 하면(튜토리얼 등) 흡수 화면을 사람이 고른다. 자동이 꺼진 지도·바퀴 원정은 흡수 화면 그대로
     if (exp.phase === 'absorb' && exp.branch?.auto && save && autoAbsorb(exp, save.autoAbsorb).ok) return proceed();
-    if (exp.phase === 'absorb') absorbView(root, faction, exp, proceed, {
-      autoSettings: () => { if (save) openAutoAbsorbSettings(faction, save, persist); }, // 자동 흡수 설정 (GDD 6-17 v6.294, C.600)
-    });
+    if (exp.phase === 'absorb') absorbView(root, faction, exp, proceed);
     else proceed();
   }
 

@@ -1,0 +1,50 @@
+{
+  "shots": [
+    "01-prep-auto-button.png",
+    "02-auto-settings.png",
+    "03-auto-running.png",
+    "04-manual-absorb-no-settings.png"
+  ],
+  "errors": [],
+  "facts": {
+    "prepButtons": [
+      "자동 진행",
+      "출발"
+    ],
+    "prepHasAutoAbsorbIcon": 0,
+    "dialogButtons": [
+      "노노멀",
+      "물물",
+      "불불",
+      "흙흙",
+      "뇌뇌",
+      "혈혈",
+      "독독",
+      "허허무",
+      "체력",
+      "힘",
+      "지능",
+      "방어",
+      "정신력",
+      "공격속도",
+      "블록속도",
+      "닫기",
+      "진행"
+    ],
+    "fadeShown": 1,
+    "autoAbsorbRecord": {
+      "runs": 0,
+      "lastAbsorbs": [],
+      "activeAutoMarks": 1
+    },
+    "autoAbsorbState": {
+      "runs": 0,
+      "lastAbsorbs": [],
+      "activeAutoMarks": 1
+    },
+    "manualAbsorbHeadButtons": [
+      "내 상태"
+    ],
+    "manualFadeShown": 0
+  }
+}

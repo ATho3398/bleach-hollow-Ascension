@@ -303,8 +303,8 @@ export function absorbDesc(text: string): string {
 
 /** 흡수 화면 바깥 연결 (다시 뽑기권은 C.648 에 삭제 — 사용자 2026-12-05 "다시뽑기권 아예 없애.") */
 export interface AbsorbHooks {
-  /** [자동 흡수 설정] (GDD 6-17 v6.294 ③, C.600): 있으면 머리 줄 [내 상태] 옆에 버튼 */
-  autoSettings?: () => void;
+  /** 옛 [자동 흡수 설정](C.600)은 C.703 에 뺐다 — 자동은 모험 준비 [자동 진행] 설정 창에서 */
+  _unused?: never;
 }
 
 let absorbSeq = 0;
@@ -605,9 +605,8 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     const me = button({ label: '내 상태', size: 'small', onClick: () => openAbsorbStatus(faction, exp) });
     me.prepend(v2Icon('figure'));
     me.dataset.absorbMe = '';
-    const auto = hooks?.autoSettings ? button({ label: '자동 흡수 설정', size: 'small', variant: 'ghost', onClick: hooks.autoSettings }) : null;
-    if (auto) auto.dataset.autoAbsorbOpen = '';
-    head.append(el('h1', 'bha-title', parts.title), steps(stepNo), el('span', 'bha-absorb__grow'), ...(auto ? [auto] : []), me);
+    // 수동 흡수 화면엔 자동 흡수 설정이 없다 (C.703 — 자동은 모험 준비 [자동 진행]에서 정한다)
+    head.append(el('h1', 'bha-title', parts.title), steps(stepNo), el('span', 'bha-absorb__grow'), me);
     const left = el('section', 'bha-panel bha-absorb__left');
     left.append(...main);
     const right = el('section', 'bha-absorb__right');

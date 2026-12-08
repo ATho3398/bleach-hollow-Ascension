@@ -1,6 +1,6 @@
 // 카드 배치 단계 (GDD 17-1): 원정을 시작하기 직전, 덱의 지형 타일을 12칸 길에 놓는다. 길 순서가 보이는 두 곳 중 하나(다른 하나는 바퀴 끝 팝업).
 // 엔진 상태는 이 화면이 닫힐 때까지 저장하지 않는다 — 취소하면 이어하던 원정은 그대로 남는다.
-import { beginPlanning, chooseDifficulty, chooseGround, finishPlanning, pickBranchTiles, type ExpeditionState } from '../engine/expedition';
+import { beginPlanning, chooseDifficulty, chooseGround, finishPlanning, pickBranchTiles, setBranchAuto, type ExpeditionState } from '../engine/expedition';
 import { foeFacesGrid } from './enemyFaces';
 import { difficultyLabels, difficultyText, groundBgId, groundName, type FactionConfig } from '../engine/faction';
 import { clampStreak, difficultyGoldMultiplier, difficultyRewardMultiplier, isPeakDifficulty, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, recommendedDifficulty, streakEnemyFactor } from '../engine/difficulty';
@@ -24,8 +24,9 @@ export interface PlanViewHandlers {
   /** [출발]: 배치가 끝났다 (손은 이미 비웠다). 원정 시작 */
   onStart: (placed: number) => void;
   onHelp: () => void;
-  /** [자동 흡수 설정] (GDD 6-17 v6.294 ③, C.600): 있으면 머리 줄에 버튼 — 흡수할 속성·능력치 고르기 창 */
-  onAutoAbsorb?: () => void;
+  /** [자동 진행] (GDD 6-17 자동, C.703 — 사용자 2026-12-08 "자동은 모험 준비창에 자동진행 버튼 만들고 그거로 진행"): 있으면 [출발] 옆 버튼.
+   *  누르면 자동 진행 설정 창을 띄우고, 창의 [진행]이 go() 를 부르면 갈림길·흡수 자동으로 출발한다 (갈래 지도 모험만) */
+  onAutoStart?: (go: () => void) => void;
   /** [스토리] 탭 (GDD 25-7): 있으면 머리에 [자유 원정]/[스토리] 탭을 보인다. 탑은 월드맵 장소 (139장 1) */
   onTab?: (id: Exclude<DepartTab, 'free'>) => void;
   /** 연 원정 난이도 ★ 최대 (GDD 32-1, 세이브 difficulty.unlocked). 없으면 1 */
@@ -305,30 +306,31 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   void descInfo;
 
   const help = button({ label: '도움말', icon: 'i-help', iconOnly: true, variant: 'ghost', size: 'small', onClick: h.onHelp });
-  const autoBtn = h.onAutoAbsorb ? button({ label: '자동 흡수 설정', icon: 'i-absorb', iconOnly: true, variant: 'ghost', size: 'small', onClick: h.onAutoAbsorb }) : null; // 머리 줄이 넘치지 않게 아이콘만(이름은 aria-label·툴팁)
-  if (autoBtn) autoBtn.dataset.autoAbsorbOpen = '';
   const head = el('header', `bha-head bha-exp__head${h.onTab ? ' bha-depart-head' : ''}`);
   // [자유 원정]/[스토리] 탭이 있으면 제목 자리를 대신한다 (머리 한 줄 높이를 지킨다)
   const onTab = h.onTab;
   const grow = el('span', 'bha-grow');
-  head.append(onTab && !h.placeOnly ? departTabs('free', (id) => { if (id !== 'free') onTab(id); }) : title, grow, ...(autoBtn ? [autoBtn] : []), help);
+  head.append(onTab && !h.placeOnly ? departTabs('free', (id) => { if (id !== 'free') onTab(id); }) : title, grow, help);
 
   // 체력이 문턱 아래면 [출발] 전에 확인 창 (GDD 193장 2) — 기본 선택 = 그만
-  const depart = () => {
+  // auto = [자동 진행]으로 출발 (C.703): 갈림길·흡수를 자동으로 — 수동 [출발]은 늘 끈 채
+  const depart = (auto: boolean) => {
     if (branchMode) pickBranchTiles(exp, branchPicked);
+    setBranchAuto(exp, auto);
     h.onStart(finishPlanning(exp));
   };
-  const start = button({
-    label: '출발', icon: 'i-play', variant: 'primary', size: 'lg', block: true,
-    onClick: () => {
-      if (h.hpNoWarn || !lowDepartHp(h.hpFraction)) return depart();
-      confirmDialog({
-        title: '체력이 낮다',
-        body: `체력이 ${Math.round((h.hpFraction ?? 1) * 100)}%다. 지면 이번에 얻은 것을 잃는다. 그래도 나간다.`,
-        yes: '출발', no: '그만', danger: true, onYes: depart,
-      });
-    },
-  });
+  const tryDepart = (auto: boolean) => {
+    if (h.hpNoWarn || !lowDepartHp(h.hpFraction)) return depart(auto);
+    confirmDialog({
+      title: '체력이 낮다',
+      body: `체력이 ${Math.round((h.hpFraction ?? 1) * 100)}%다. 지면 이번에 얻은 것을 잃는다. 그래도 나간다.`,
+      yes: '출발', no: '그만', danger: true, onYes: () => depart(auto),
+    });
+  };
+  const start = button({ label: '출발', icon: 'i-play', variant: 'primary', size: 'lg', block: true, onClick: () => tryDepart(false) });
+  const onAutoStart = h.onAutoStart;
+  const autoStart = onAutoStart && branchMode && !h.placeOnly ? button({ label: '자동 진행', icon: 'i-loop', size: 'lg', onClick: () => onAutoStart(() => tryDepart(true)) }) : null;
+  if (autoStart) autoStart.dataset.autoStart = '';
   start.dataset.sc = 'go';
   goBtn = start;
   // [출발] = 화면 아래 고정 띠 (GDD 100장 #3·#22, v2 .bha-dock 56): 스크롤하지 않아도 늘 보인다. 왼쪽 = 출발 체력 n% (GDD 193장 2)
@@ -345,7 +347,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     const close = button({ label: '닫기', icon: 'i-return', variant: 'primary', size: 'lg', block: true, onClick: h.placeOnly.onClose });
     close.dataset.sc = 'go';
     go.replaceChildren(close); // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
-  } else go.append(start);
+  } else go.append(...(autoStart ? [autoStart] : []), start);
   // 처음 고른 곳 = 마지막에 간 사냥터(열린 곳만, GDD 6-2) · 내 단계 ★
   pick(GROUNDS.find((g) => g.id === exp.groundId && groundOpen(g)) ?? GROUNDS.find(groundOpen) ?? GROUNDS[0]!);
   if (h.stageTitle) {

@@ -90,3 +90,33 @@ export function openAutoAbsorbSettings(faction: FactionConfig, save: Pick<SaveDa
   });
   return close;
 }
+
+/**
+ * 자동 진행 설정 창 (GDD 6-17 자동, C.703 — 사용자 2026-12-08 "자동진행 누르면 자동진행에 대한 설정창 띄우고. 설정창에 진행 버튼 하단에 메인고정으로"):
+ * 흡수할 속성·능력치 칩 + 아래 고정 [진행]. 설명 글 없음. [진행] = 옵션 저장(트랙 칸 autoAbsorb) 뒤 go() — 갈림길·흡수 자동으로 출발
+ */
+export function openAutoRunSettings(faction: FactionConfig, save: Pick<SaveData, 'autoAbsorb'>, onSaved: () => void, go: () => void): () => void {
+  const cur = sanitizeAutoAbsorbOptions(save.autoAbsorb);
+  const els = new Set<string>(cur.elements);
+  const sts = new Set<string>(cur.stats);
+  const elGroup = chipGroup('흡수할 속성', AUTO_ABSORB_ELEMENTS, els, (id) => [elementDot(id, faction.id), elementName(id, faction.id)], () => {});
+  const stGroup = chipGroup('흡수할 능력치', AUTO_ABSORB_STATS, sts, (id) => [statName(id as StatId, faction.id)], () => {});
+  let close: () => void = () => {};
+  close = itemDialog({
+    heading: '자동 진행', id: 'auto-run', name: '자동 진행', art: iconArt('i-loop'),
+    desc: '',
+    content: [elGroup, stGroup],
+    actions: [
+      {
+        key: 'go', label: () => '진행', variant: 'primary',
+        onClick: () => {
+          save.autoAbsorb = sanitizeAutoAbsorbOptions({ elements: [...els], stats: [...sts] });
+          close();
+          onSaved();
+          go();
+        },
+      },
+    ],
+  });
+  return close;
+}

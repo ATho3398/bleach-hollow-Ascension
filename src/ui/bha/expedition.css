@@ -356,3 +356,15 @@
 .bha-mazecard__name { font-size: var(--bha-fs-md); font-weight: 800; }
 .bha-mazecard__hint { font-size: var(--bha-fs-xs); line-height: 1.35; color: var(--bha-text-2); }
 .bha-mazecard__goal { display: inline-flex; align-items: center; gap: 2px; margin-top: auto; font-size: var(--bha-fs-xs); font-weight: 700; color: var(--bha-danger); }
+
+/* 자동 진행 중 덮개 (GDD 6-17 자동, C.703): 걷는 화면 위 반투명 + 가운데 '자동 진행 중' + 작은 [중지]. 덮개는 누름을 그대로 통과시키고 [중지]만 받는다 */
+.bha-exp__autofade {
+  position: absolute; inset: 0; z-index: var(--bha-z-sticky);
+  display: grid; place-content: center; justify-items: center; gap: var(--bha-sp-2);
+  background: color-mix(in srgb, var(--bha-backdrop) 55%, transparent);
+  pointer-events: none;
+  animation: bha-fade-in var(--bha-dur-3) var(--bha-ease-out) both;
+}
+.bha-exp__autofade[hidden] { display: none; }
+.bha-exp__autofade-label { color: var(--bha-text-1); font-size: var(--bha-fs-lg); letter-spacing: 0.08em; }
+.bha-exp__autofade .bha-btn { pointer-events: auto; }

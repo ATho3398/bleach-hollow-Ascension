@@ -555,12 +555,25 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
   cornerRow.append(pauseBtn);
   corner.append(handCount);
 
-  // 미로 걷기 지도 (GDD 6-17 v6.311~, C.609): 오른쪽 위 아이콘 밑 — 안개 지도(지금 칸 둘레 7×5) · 걸은 칸 · [자동]
+  // 미로 걷기 지도 (GDD 6-17 v6.311~, C.609): 오른쪽 위 아이콘 밑 — 안개 지도(지금 칸 둘레 7×5) · 걸은 칸 (옛 [자동] 토글은 C.703 에 뺐다)
   const mazeHud = el('div', 'bha-mazehud');
   mazeHud.hidden = true;
   // 둥지 칸 도착 선택은 장면 위 말풍선 오버레이 (타일 배치판은 안에 있다)
   const sheetBox = el('div', 'bha-exp__sheetbox');
-  sceneWrap.append(chips, cornerRow, corner, mazeHud, hpBox, banner, sheetBox);
+  // 자동 진행 중 (GDD 6-17 자동, C.703 — 사용자 2026-12-08 "자동 진행 눌러놓은 상태에선 화면 페이드? 걸고 자동 진행 중 보여주고"):
+  // 걷는 화면 위 반투명 덮개 + 가운데 '자동 진행 중' + 작은 [중지](수동으로 돌아감 — 남은 갈림길·흡수를 사람이 고른다)
+  const autoFade = el('div', 'bha-exp__autofade');
+  autoFade.hidden = true;
+  autoFade.dataset.autoRun = '';
+  const autoStop = button({ label: '중지', icon: 'i-pause', size: 'small', onClick: () => {
+    if (!exp.branch?.auto) return;
+    setBranchAuto(exp, false);
+    h.onSave();
+    render();
+  } });
+  autoStop.dataset.autoStop = '';
+  autoFade.append(el('b', 'bha-exp__autofade-label', '자동 진행 중'), autoStop);
+  sceneWrap.append(chips, cornerRow, corner, mazeHud, hpBox, banner, sheetBox, autoFade);
   const main = mountApp(root, { fixed: true, cls: 'bha-exp bha-v2' }, sceneWrap);
 
   helpBtn.onclick = () => {
@@ -671,6 +684,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     main.classList.toggle('has-map', junction);
     // 걷는 동안 미로 칸 지도(오른쪽 위, 안개) + [자동] — 갈림길 카드 창이 떠 있으면 창 안 지도를 본다
     mazeHud.hidden = !(exp.branch && exp.phase === 'moving' && !junction);
+    autoFade.hidden = !(exp.branch?.auto && exp.phase !== 'ended');
     if (!mazeHud.hidden) paintMazeHud();
     if (exp.phase === 'nest-choice') sheetBox.replaceChildren(...nestSheet());
     else if (exp.phase === 'event' && chestEv) {
@@ -709,25 +723,6 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     return meter({ kind: 'sp', label: '미로', icon: 'i-loop', value: done, max: 100, compact: true, valueText: `${b.visited.length - 1}걸음` });
   }
 
-  /** [자동] 켜기/끄기 (카드 창 머리 · 걷기 미로 지도 옆) — 켜면 갈림길 카드를 시드 난수로 골라 계속 걷는다 */
-  function autoToggle(where: 'sheet' | 'hud'): HTMLButtonElement {
-    const auto = exp.branch!.auto;
-    const b = button({
-      label: auto ? '자동 켬' : '자동', icon: auto ? 'i-play' : 'i-pause', size: 'small', variant: auto ? 'primary' : 'ghost',
-      onClick: () => {
-        setBranchAuto(exp, !exp.branch!.auto);
-        h.onSave();
-        msg = exp.branch!.auto ? '자동 — 갈림길을 알아서 고른다' : '자동 끔 — 갈림길에서 카드를 고른다';
-        render();
-        if (exp.branch!.auto) nextStep();
-      },
-    });
-    b.dataset.branchAuto = String(auto);
-    b.setAttribute('aria-pressed', String(auto));
-    if (where === 'sheet') b.dataset.devOrder = '1'; // 기기 ▲▼ 는 카드 먼저, [자동]은 뒤
-    return b;
-  }
-
   /** 목적지 이름 (카드 '○○ 쪽'): 보스 칸 = 보스 이름, 출구 = '출구' */
   function goalName(): string {
     const m = branchMapOf(exp)!;
@@ -742,7 +737,6 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     mazeHud.replaceChildren(
       mazeView({ maze: m, at: b.at, visited: b.visited, known: b.known, cell: MAZE_HUD_CELL, window: { cols: 7, rows: 5 } }),
       el('span', 'bha-mazehud__steps bha-num', `${b.visited.length - 1}걸음`),
-      ...(exp.tutorial ? [] : [autoToggle('hud')]),
     );
   }
 
@@ -772,7 +766,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const winHead = el('div', 'bha-win-head bha-mazesheet__head');
     // 튜토리얼 미로 (GDD 13-2 v6.313 "튜토에선 힌트 알려주지 말고"): 기척·목적지 쪽 표시·[자동] 없음
     const tut = exp.tutorial === true;
-    winHead.append(...(tut ? [title, hpBar, helpBtn] : [title, autoToggle('sheet'), hpBar, helpBtn]));
+    winHead.append(title, hpBar, helpBtn); // 지도 [자동] 토글은 뺐다 (C.703 — 자동은 모험 준비 [자동 진행])
     const gName = goalName();
     const cards = junctionCards(
       choices.map((to) => ({ to, dir: dirOf(m.cells[b.at]!, m.cells[to]!), hint: tut ? null : mazeHintText(mazeHint(m, b.at, to)), toward: !tut && towardGoal(m, b.at, to) })),
