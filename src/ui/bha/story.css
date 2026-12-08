@@ -118,6 +118,7 @@
 .bha-sdg__left .bha-icon { flex: none; width: 14px; height: 14px; }
 .bha-sdg__go { display: flex; align-items: center; gap: var(--bha-sp-2); }
 .bha-sdg__stars { flex: 1 1 auto; min-width: 0; }
+.bha-sdg__stars .bha-seg__item.is-locked { color: var(--bha-text-3); border-style: dashed; } /* 잠긴 난이도 (C.716) */
 .bha-sdg__go > .bha-btn { flex: none; min-width: 120px; }
 /* 수련장 화면 = 카드 3장 (GDD 8-9 v6.242, C.561 — 옛 C.542 특수던전식 목록 대체): 그림 칸 + 이름 + 한 줄 + 작은 상태 글. 잠긴 카드 = 점선·흐린 그림 + 자물쇠·조건 한 줄 */
 .bha-thall__cards { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--bha-sp-3); }

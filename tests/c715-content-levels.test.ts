@@ -157,6 +157,11 @@ describe('화면·종족 분기 없음', () => {
     const v = readFileSync('src/ui/specialDungeonView.ts', 'utf8');
     expect(v).toMatch(/CONTENT_DIFF_NAMES[^=]*= \{ easy: '쉬움', normal: '노멀', hard: '어려움' \}/);
     expect(v).toMatch(/starSeg\.dataset\.levels = tab/);
+    // C.716: 규칙 설명 줄 삭제 · 잠긴 어려움 = 흐림 + 알림 한 줄 · 입장권 줄 짧게
+    expect(v).not.toMatch(/bha-sdg__rule|보스 한 판 · 제한 시간|전투 3판 연속\(|모험 한 바퀴\(12칸\)/);
+    expect(v).toMatch(/classList\.add\('is-locked'\)/);
+    expect(v).toMatch(/title: '노멀을 이기면 열린다'/);
+    expect(v).toMatch(/\$\{tickets\}\/\$\{BALANCE\.provisional\.specialDungeon\.tickets\[tk\]\.refill\}/);
     expect(v).not.toMatch(/factionId === '|faction\.id === '/);
     for (const f of ['src/engine/contentLevels.ts', 'src/engine/tower.ts', 'src/engine/specialDungeon.ts']) expect(readFileSync(f, 'utf8')).not.toMatch(/'hollow'|'shinigami'/);
   });

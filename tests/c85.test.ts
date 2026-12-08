@@ -32,9 +32,9 @@ function ended(floor: number, won: boolean) {
 }
 
 describe('36장 4·5번: 층 구성·★·배율', () => {
-  it('50층, ★ = 층 R 의 ★ 별칭 (코딩 F — 1~7층 ★1 · 8~11층 ★2 · 12~15층 ★3 · 16층부터 ★4)', () => {
+  it('50층, ★ = 층 R 의 ★ 별칭 (코딩 F · v6.446 층 = 가장 가까운 스테이지 R — 1~7층 ★1 · 8~12층 ★2 · 13~15층 ★3 · 16층부터 ★4)', () => {
     expect(TOWER_FLOORS).toBe(50);
-    expect([1, 7, 8, 11, 12, 15, 16, 30, 50].map(towerStar)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 4]);
+    expect([1, 7, 8, 11, 12, 15, 16, 30, 50].map(towerStar)).toEqual([1, 1, 2, 2, 2, 3, 4, 4, 4]);
     expect(clampFloor(0)).toBe(1);
     expect(clampFloor(99)).toBe(50);
   });
@@ -97,14 +97,14 @@ describe('36장 4·5번: 층 구성·★·배율', () => {
 });
 
 describe('36장 8번: 보상 (첫 클리어만)', () => {
-  it('골드 10 × ★(층 R 별칭), 5의 배수 든든한 먹이 1, 10의 배수 영옥 3 + 칭호 + 영웅 장신구, 50층 영옥 10 추가 — 골드 합 1670 (코딩 F)', () => {
+  it('골드 10 × ★(층 R 별칭), 5의 배수 든든한 먹이 1, 10의 배수 영옥 3 + 칭호 + 영웅 장신구, 50층 영옥 10 추가 — 골드 합 1660 (코딩 F · v6.446)', () => {
     expect(towerReward(3)).toEqual({ gold: 10, food: null, jade: 0, titleId: null, accessory: false });
     expect(towerReward(15)).toEqual({ gold: 30, food: 'hearty', jade: 0, titleId: null, accessory: false });
     expect(towerReward(30)).toEqual({ gold: 40, food: null, jade: 3, titleId: 'tower-30', accessory: true });
     expect(towerReward(50)).toEqual({ gold: 40, food: null, jade: 13, titleId: 'tower-50', accessory: true });
     let gold = 0;
     for (let n = 1; n <= TOWER_FLOORS; n++) gold += towerReward(n).gold;
-    expect(gold).toBe(1670);
+    expect(gold).toBe(1660);
   });
   it('이기면 최고 층·보상, 같은 층을 다시 이겨도 보상 없음, 지면 아무것도 잃지 않는다(리스크·허기·컨디션 그대로)', () => {
     const save = newSaveData('hollow', 1);

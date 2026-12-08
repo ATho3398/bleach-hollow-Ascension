@@ -1,5 +1,5 @@
 // 다른 콘텐츠 재배치 (GDD 6-16·11-2 v6.445, 레벨 디자인 v3 코딩 F): 탑·요일던전·보스전·토벌전·번호 쟁탈전의 세기를 ★ 대신 스테이지와 같은 축 R(적 기준 능력치)·A(공격 지수)로.
-//  - 탑 50층: 층 R = 45 × 13.3^((층−1)/49), A = 40층까지 1 → 50층 3.0(로그 보간)
+//  - 탑 50층: 층 곡선 R = 45 × 13.3^((층−1)/49) 에 가장 가까운 스테이지의 R·A 그대로 (v6.446 — 50층 ≈ 8-12)
 //  - 요일던전 8단계: 단계마다 스테이지(노멀) R·A (1-3 · 2-7 · 3-7 · 3-10 · 4-6 · 5-6 · 6-4 · 7-5)
 //  - 보스전·토벌전: ★ 고르기 → 쉬움·노멀·어려움 (노멀 = 권장 스테이지 R·A, 쉬움 R × 0.85 · 어려움 R × 1.2, 보상 × 0.7 / 1 / 1.5)
 //  - 번호 쟁탈전: No.10 R200 → No.1 R575 · A 1 → 2.0 (번호 사이 로그 보간)
@@ -54,13 +54,20 @@ export function stageEquivOf(R: number): string {
 
 // ── 탑 ──
 const TOWER_FLOORS = BALANCE.provisional.tower.floors;
-/** 탑 층의 R·A */
-export function towerFloorRA(floor: number): RA {
+/** 탑 층 곡선 R (45 × 13.3^((층−1)/49)) — 층이 붙는 스테이지를 고르는 값 */
+export function towerCurveR(floor: number): number {
   const f = Math.min(TOWER_FLOORS, Math.max(1, Math.floor(Number.isFinite(floor) ? floor : 1)));
-  const T = CX.tower;
-  const R = T.R1 * Math.pow(T.growth, (f - 1) / Math.max(1, TOWER_FLOORS - 1));
-  const A = f <= T.aFrom ? 1 : Math.pow(T.aTop, Math.log(f / T.aFrom) / Math.log(TOWER_FLOORS / T.aFrom));
-  return { R, A };
+  return CX.tower.R1 * Math.pow(CX.tower.growth, (f - 1) / Math.max(1, TOWER_FLOORS - 1));
+}
+
+/** 탑 층의 스테이지 = 층 곡선 R 에 가장 가까운 일반 모험 스테이지 (화면 '세기 ≈ 스테이지' 와 같다) */
+export function towerFloorStage(floor: number): string {
+  return stageEquivOf(towerCurveR(floor));
+}
+
+/** 탑 층의 R·A = 그 스테이지(노멀)의 R·A 그대로 (v6.446 — 옛 '50층 A 3.0' 지정 철회, 8챕터 A 를 그대로 따른다) */
+export function towerFloorRA(floor: number): RA {
+  return stageRA(towerFloorStage(floor), 'normal');
 }
 
 // ── 요일던전 ──

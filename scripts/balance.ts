@@ -1778,7 +1778,7 @@ if (want('ladder')) {
 
   // 탑 (층 R · A, 가장 가까운 칸 몸 — 강적 층 40~97% · 보스 층 20~85% · 구간 첫 층 일반 ≥ 85% 가드, 옛 탑 가드 범위 그대로)
   const TT = BALANCE.provisional.tower;
-  console.log(`  탑 (층 R = ${BALANCE.provisional.adventure.content.tower.R1} × ${BALANCE.provisional.adventure.content.tower.growth}^((층−1)/${TT.floors - 1}) · 강적 층 ×${TT.eliteScale} · 보스 층 ×${TT.bossScale}, 층 R 에 가장 가까운 칸 몸)`);
+  console.log(`  탑 (층 = 곡선 ${BALANCE.provisional.adventure.content.tower.R1} × ${BALANCE.provisional.adventure.content.tower.growth}^((층−1)/${TT.floors - 1}) 에 가장 가까운 스테이지 R·A · 강적 층 ×${TT.eliteScale} · 보스 층 ×${TT.bossScale}, 층 R 에 가장 가까운 칸 몸)`);
   const towerLine: string[] = [];
   for (let n = 1; n <= TT.floors; n++) {
     if (n % 10 !== 1 && n % TT.eliteEvery !== 0) continue;
@@ -1790,7 +1790,8 @@ if (want('ladder')) {
     if (f.kind === 'normal' && w < 0.85) failAt(r.tier, `탑 ${n}층 일반 승률 ${pct(w)} < 85% (${r.id})`);
     if (n <= 10 && f.kind !== 'normal') continue; // 1~10층 강적·보스 = 한 칸 위 몸이라 참고만 (옛 탑 가드와 같다)
     if (f.kind === 'elite' && (w < 0.4 || w > 0.97)) failAt(r.tier, `탑 ${n}층 강적 승률 ${pct(w)} (가드 40~97% 밖, ${r.id})`);
-    if (f.kind === 'boss' && (w < 0.2 || w > 0.85)) failAt(r.tier, `탑 ${n}층 보스 승률 ${pct(w)} (가드 20~85% 밖, ${r.id})`);
+    if (n === TT.floors && (w < LD.boss[0] || w > LD.boss[1])) failAt(r.tier, `탑 ${n}층 보스 승률 ${pct(w)} (목표 ${pct(LD.boss[0])}~${pct(LD.boss[1])} — 챕터 보스 기준, ${r.id})`);
+    else if (f.kind === 'boss' && (w < 0.2 || w > 0.85)) failAt(r.tier, `탑 ${n}층 보스 승률 ${pct(w)} (가드 20~85% 밖, ${r.id})`);
   }
   for (let i = 0; i < towerLine.length; i += 4) console.log(`    ${towerLine.slice(i, i + 4).join(' · ')}`);
 

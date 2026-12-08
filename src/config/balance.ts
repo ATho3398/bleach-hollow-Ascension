@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 244; // C.715 (GDD 6-16·11-2·7-16·6-8 v6.445 레벨 디자인 v3 코딩 F, 마스터AW — 전부 provisional): adventure.content(탑 층 R·A · 요일던전 8단계 · 보스전/토벌전 쉬움·노멀·어려움 · 번호 쟁탈전 R200→575·A2.0 holderScale 0.55 · 그랜드 피셔 ×0.6) · tower 옛 ★ 구간 배율 삭제 → eliteScale 1.3 · bossScaleByFloor{20:0.7} · reward.accessoryFloors · specialDungeon.daily 8단계 표·levelScale · adventure.chapterBossScaleBy·eliteAttackByChapter·ladder(사다리 가드) · 8챕터 A 3.5~44(어려움 × 1.2) · difficulty.peak.elite.hp 1.1 → 1.0
+export const BALANCE_VERSION = 245; // C.716 (GDD 6-16·7-16 v6.446, 마스터AW — provisional): 탑 층 = 곡선 R 에 가장 가까운 스테이지 R·A 그대로(adventure.content.tower aFrom·aTop 삭제) · tower.bossScaleByFloor 50: 0.52
+// 이전: BALANCE_VERSION = 244; // C.715 (GDD 6-16·11-2·7-16·6-8 v6.445 레벨 디자인 v3 코딩 F, 마스터AW — 전부 provisional): adventure.content(탑 층 R·A · 요일던전 8단계 · 보스전/토벌전 쉬움·노멀·어려움 · 번호 쟁탈전 R200→575·A2.0 holderScale 0.55 · 그랜드 피셔 ×0.6) · tower 옛 ★ 구간 배율 삭제 → eliteScale 1.3 · bossScaleByFloor{20:0.7} · reward.accessoryFloors · specialDungeon.daily 8단계 표·levelScale · adventure.chapterBossScaleBy·eliteAttackByChapter·ladder(사다리 가드) · 8챕터 A 3.5~44(어려움 × 1.2) · difficulty.peak.elite.hp 1.1 → 1.0
 // 이전: BALANCE_VERSION = 243; // C.714 (GDD 8-6·12-3 v6.444, 마스터AW 결정): trait4.fx goyang 해방 연장 libExtend 0.6초·12초 → timeRamp 2초마다 +1%·최대 8%(봇 +2.4 → +4.1, 일반 중앙값 +4.2) · 합체 뒤 붕옥 데미지 = 합체 직전 +150% 유지(수치 아님, 규칙)
 // 이전: BALANCE_VERSION = 242; // C.712 (GDD 6-7·9-2 v6.442 챕터 적 풀·챕터 보스 어려움 첫 클리어 장신구, 마스터AW 2026-12-08 — provisional): adventure.chapterPools(4~8챕터 패턴 가중·강적 몸 배율·혈독허무 0.5(8)·먹이 1→1.3) · adventure.hardBossFirstGear(장신구·영웅·옵션 1줄) 신설
 // 이전: BALANCE_VERSION = 241; // C.711 (GDD 4·5-3 v6.441): 보급 먹이 간편식(instant, 보급 유형 값 그대로) 신설 · 상점 먹이 = 보급 3종(건빵 20 · 식은 죽 12 · 간편식 20 임시). 전투 수치 그대로.
@@ -646,7 +647,7 @@ export const BALANCE = {
        *  정령정 4챕터 · 웨코문도 5챕터 · 왕건 7챕터 · 카라쿠라 8챕터 앞 · 천년혈전 = 벽 유지.
        *  rank: 번호 쟁탈전 No.10 R bottomR → No.1 R topR (번호 사이 로그 보간), A = 1 → topA (로그 보간) */
       content: {
-        tower: { R1: 45, growth: 13.3, aFrom: 40, aTop: 3.0 },
+        tower: { R1: 45, growth: 13.3 }, // v6.446: 층 = 곡선 R 에 가장 가까운 스테이지의 R·A (옛 aFrom 40 · aTop 3.0 철회 — 8챕터 A 재측정 뒤 50층이 8-3 수준이 됐다)
         daily: ['1-3', '2-7', '3-7', '3-10', '4-6', '5-6', '6-4', '7-5'] as readonly string[],
         diffs: { easy: { R: 0.85, reward: 0.7 }, normal: { R: 1, reward: 1 }, hard: { R: 1.2, reward: 1.5 } } as Record<'easy' | 'normal' | 'hard', { R: number; reward: number }>,
         bossRush: { 'br-grand-fisher': '2-7', 'br-byakuya': '3-10', 'br-ulquiorra': '5-1', 'br-aizen': '6-5', 'br-ginjo': '8-3', 'br-yhwach': '8-12' } as Record<string, string>,
@@ -685,8 +686,8 @@ export const BALANCE = {
       eliteScale: 1.3,
       /** 보스 층 배율 (bossScaleByFloor 에 그 층이 있으면 그것) */
       bossScale: 1,
-      /** 20층 canyon-king(★4 설계 보스, 졸개 기믹) = 3단계 몸 ×1 6% → ×0.7 50% (조정 1회 스윕 0.55~0.7) */
-      bossScaleByFloor: { 20: 0.7 } as Record<number, number>,
+      /** 20층 canyon-king(★4 설계 보스, 졸개 기믹) = 3단계 몸 ×1 6% → ×0.7 50% (조정 1회 스윕 0.55~0.7) · 50층 = 아래 */
+      bossScaleByFloor: { 20: 0.7, 50: 0.52 } as Record<number, number>, // 50층(v6.446, 8-12 R·A = A 44) = 초월자 6 몸 ×1 11% · ×0.5 70% · ×0.52 59% · ×0.55 48% → 0.52 (목표 55~70%, 8-12 챕터 보스 ×0.55 와 같은 자리)
       eliteEvery: 5,
       bossEvery: 10,
       bossFloors: { 10: 'sand-maw', 20: 'canyon-king', 30: 'forest-lord', 40: 'sand-maw', 50: 'forest-lord' } as Record<number, string>,

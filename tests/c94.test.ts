@@ -3,24 +3,23 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { towerFloor, towerFloorMultiplier, towerReward, towerStar } from '../src/engine/tower';
 import { getBoss } from '../src/data/bosses';
-import { stageEnemyScale } from '../src/engine/difficulty';
-import { stageEquivOf, towerFloorRA } from '../src/engine/contentLevels';
+import { stageEnemyScale, stageRA } from '../src/engine/difficulty';
+import { stageEquivOf, towerCurveR, towerFloorRA, towerFloorStage } from '../src/engine/contentLevels';
 
 const TX = BALANCE.provisional.tower;
 const CT = BALANCE.provisional.adventure.content.tower;
 
 describe('코딩 F 탑 층 R·A', () => {
-  it('층 R = 45 × 13.3^((층−1)/49): 1층 45 · 50층 598.5, 층마다 오른다 — 10층 ≈ 2-4 · 20층 ≈ 3-5 · 30층 ≈ 4-4 · 40층 ≈ 6-1 · 50층 ≈ 8-12', () => {
-    expect(towerFloorRA(1).R).toBeCloseTo(CT.R1, 9);
-    expect(towerFloorRA(50).R).toBeCloseTo(45 * 13.3, 6);
-    for (let n = 2; n <= 50; n++) expect(towerFloorRA(n).R).toBeGreaterThan(towerFloorRA(n - 1).R);
-    expect([10, 20, 30, 40, 50].map((n) => stageEquivOf(towerFloorRA(n).R))).toEqual(['2-4', '3-5', '4-4', '6-1', '8-12']);
+  it('층 곡선 R = 45 × 13.3^((층−1)/49) → 가장 가까운 스테이지 — 10층 ≈ 2-4 · 20층 ≈ 3-5 · 30층 ≈ 4-4 · 40층 ≈ 6-1 · 50층 ≈ 8-12 (v6.446)', () => {
+    expect(towerCurveR(1)).toBeCloseTo(CT.R1, 9);
+    expect(towerCurveR(50)).toBeCloseTo(45 * 13.3, 6);
+    expect([10, 20, 30, 40, 50].map(towerFloorStage)).toEqual(['2-4', '3-5', '4-4', '6-1', '8-12']);
+    for (let n = 2; n <= 50; n++) expect(towerFloorRA(n).R).toBeGreaterThanOrEqual(towerFloorRA(n - 1).R);
   });
-  it('A = 40층까지 1, 50층 3.0 (사이 로그 보간)', () => {
-    for (const n of [1, 20, 40]) expect(towerFloorRA(n).A).toBe(1);
-    expect(towerFloorRA(50).A).toBeCloseTo(CT.aTop, 9);
-    expect(towerFloorRA(45).A).toBeGreaterThan(1);
-    expect(towerFloorRA(45).A).toBeLessThan(3);
+  it('층 R·A = 그 스테이지(노멀) R·A 그대로 — 50층 = 8-12 A (옛 50층 A 3.0 지정 철회)', () => {
+    for (const n of [1, 25, 45, 50]) expect(towerFloorRA(n)).toEqual(stageRA(towerFloorStage(n), 'normal'));
+    expect(towerFloorRA(50).A).toBe(stageRA('8-12', 'normal').A);
+    expect(stageEquivOf(towerFloorRA(40).R)).toBe('6-1');
   });
   it('층 배율 = 강적 층 eliteScale · 보스 층 bossScale(20층 0.7) · 보통 층 1', () => {
     expect(towerFloorMultiplier(3)).toBe(1);

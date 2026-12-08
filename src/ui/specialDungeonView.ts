@@ -31,6 +31,7 @@ import { contentDiffOf, stageEquivOf, type ContentDiff } from '../engine/content
 import { HOGYOKU_TRACK_IDS, type HogyokuTrackId } from '../engine/transcend';
 import type { SaveData } from '../game';
 import { button, el, icon, seg } from './bha/dom';
+import { showToast } from './bha/nest';
 import { enableDragScrollY } from './bha/dragScroll';
 import { lcdPage, selectLast } from './bha/lcdpage';
 import { sceneBgEl } from './bha/sceneBg';
@@ -67,6 +68,11 @@ export function specialLevelText(mode: SpecialMode, n: number): string {
 /** 세기 한 줄 "세기 ≈ 3-5" (그 R 에 가장 가까운 일반 모험 스테이지 — GDD 6-16 v6.445) */
 export function powerText(R: number): string {
   return `세기 ≈ ${stageEquivOf(R)}`;
+}
+
+/** 잠긴 난이도 번호 (어려움 = 노멀 이상을 이기기 전) */
+function lockedDiffs(best: number): number[] {
+  return [1, 2, 3].filter((n) => !contentDiffs(best).includes(n));
 }
 
 /** 화면 안에서 고른 것 (탭을 오가도 유지 — 앱이 다시 그릴 때 그대로) */
@@ -143,10 +149,11 @@ interface Card {
   open: boolean;
   lockText: string;
   reward: string;
-  rule: string;
   enter: (star: number, practice: boolean) => void;
   /** 고를 수 있는 단계(요일던전 1~8)·난이도(보스전·토벌전 1 쉬움 · 2 노멀 · 3 어려움) — GDD 6-16 v6.445 */
   stars: number[];
+  /** 보이지만 잠긴 칸 (보스전·토벌전 어려움 = 노멀 승리 전 — 흐림 + 누르면 알림 한 줄) */
+  locked?: number[];
   /** 처음 고른 칸 (요일던전 = 열린 가장 높은 단계 · 보스전·토벌전 = 노멀) */
   defaultStar: number;
   /** 단계·난이도의 적 기준 능력치 R (세기 표시) */
@@ -176,7 +183,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
         key: dailyKey(id), name: dailyName(faction, id), sub: dailySub(faction, id), icon: DAILY_ICONS[id], art: L.daily[id]?.art ?? faction.arenaBg,
         open: featOpen && today,
         lockText: !featOpen && feat ? fixParticles(`${unlockWhenText(faction, feat)} 열린다`) : dailyOpenText(id),
-        reward: '', rule: '전투 3판 연속(일반 · 일반 · 강적) · 체력은 이어 간다 · 지면 실패',
+        reward: '',
         enter: (star, practice) => h.onDaily(id, star, practice),
         stars: levels, defaultStar: levels.length,
         rOf: (n) => dailyRA(n).R,
@@ -186,9 +193,9 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
       key: raidKey(e.id), name: raidName(faction, e), sub: `끝 보스 ${bossRushName(faction, e.boss)}`, icon: 'i-flag-win', art: L.raids[e.id]?.art ?? faction.arenaBg,
       open: raidOpen(e, st.clears),
       lockText: fixParticles(`보스전에서 ${bossRushName(faction, e.boss)}을(를) 이기면 열린다`),
-      reward: '', rule: `${L.raids[e.id]?.desc ? `${L.raids[e.id]!.desc} · ` : ''}모험 한 바퀴(12칸) · 일반·강적 칸이 정해져 있고 마지막 칸 = 보스 · 체력은 이어 간다 · 지면 실패`,
+      reward: '',
       enter: (star, practice) => h.onRaid(e, star, practice),
-      stars: contentDiffs(st.best[raidKey(e.id)] ?? 0), defaultStar: 2,
+      stars: [1, 2, 3], locked: lockedDiffs(st.best[raidKey(e.id)] ?? 0), defaultStar: 2,
       rOf: (n: number) => raidDiffRA(e, n).R,
       silhouette: true,
     }))
@@ -198,9 +205,9 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
         key: bossKey(e.id), name: bossRushName(faction, e), sub: `노멀 ${powerText(bossRushDiffRA(e, 2).R)}`, icon: 'i-attack', art: L.bossArt[e.id] ?? faction.arenaBg,
         open: bossRushOpen(e, st.clears),
         lockText: prev ? fixParticles(`${bossRushName(faction, prev)}을(를) 이기면 열린다`) : '',
-        reward: '', rule: '보스 한 판 · 제한 시간 안에 쓰러뜨려야 한다 · 어려움 = 노멀을 이기면 열린다',
+        reward: '',
         enter: (star, practice) => h.onBoss(e, star, practice),
-        stars: contentDiffs(st.best[bossKey(e.id)] ?? 0), defaultStar: 2,
+        stars: [1, 2, 3], locked: lockedDiffs(st.best[bossKey(e.id)] ?? 0), defaultStar: 2,
         rOf: (n: number) => bossRushDiffRA(e, n).R,
         silhouette: true,
       };
@@ -242,7 +249,8 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
     });
     const cStars = c.stars;
     const picked = pick.star[c.key];
-    const star = picked !== undefined && cStars.includes(picked) ? picked : c.defaultStar;
+    const locked = c.locked ?? [];
+    const star = picked !== undefined && cStars.includes(picked) && !locked.includes(picked) ? picked : c.defaultStar;
     const art = el('div', 'bha-sdg__art');
     art.dataset.art = c.art ?? '';
     const bg = sceneBg(c.art, ART_BASE);
@@ -265,6 +273,13 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
     const starSeg = seg(cStars.map((n) => ({ id: String(n), label: tab === 'daily' ? String(n) : specialLevelText(mode, n) })), String(star), (id) => { pick.star[c.key] = Number(id); show(i); }, { small: true });
     starSeg.classList.add('bha-sdg__stars');
     starSeg.dataset.levels = tab;
+    // 잠긴 난이도 = 흐림 + 누르면 알림 한 줄 (설명 글 없음 — 마스터AW 상시 지시)
+    for (const b of starSeg.querySelectorAll<HTMLButtonElement>('.bha-seg__item')) {
+      if (!locked.includes(Number(b.dataset.id))) continue;
+      b.classList.add('is-locked');
+      b.setAttribute('aria-disabled', 'true');
+      b.onclick = () => showToast({ eyebrow: c.name, title: '노멀을 이기면 열린다' }, 0, 1800);
+    }
     const be = tab === 'boss' ? bossRushEntries()[i] : undefined;
     const re = tab === 'raid' ? raidEntries()[i] : undefined;
     const br = be ? bossRushReward(be, star) : re ? raidReward(re, star) : null;
@@ -273,7 +288,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
     reward.append(icon('i-rare'), `승리 보상 · ${rewardText}`);
     const count = el('p', 'bha-sdg__left bha-faint');
     // 요일던전은 채움 줄 없음 (C.667, 사용자 2026-12-06 "요일던전은 추천대로해" — 마스터 추천 '매일 05:00 에 2장까지 채움' 줄 삭제, 채움 규칙은 그대로)
-    count.append(icon('i-timer'), `${L.tickets[tk]} ${tickets}장 · 입장 1번 = 1장${isDailyTicket(tk) ? '' : ` · ${ticketRefillText(tk, nowMs)}`}`);
+    count.append(icon('i-timer'), `${L.tickets[tk]} ${tickets}/${BALANCE.provisional.specialDungeon.tickets[tk].refill}${isDailyTicket(tk) ? '' : ` · ${resetInText(nowMs)} 뒤`}`); // 짧게 (C.716 — 설명 글 금지)
     const go = button({ label: !c.open ? '잠김' : tickets > 0 ? '입장' : '입장권 없음', icon: 'i-play', variant: 'primary', size: 'lg', disabled: !c.open || tickets <= 0, onClick: () => c.enter(star, false) });
     go.dataset.go = tab;
     // 연습 (C.564, GDD 6-16 v6.248): 입장권 없이 같은 적·같은 ★ — 보상·도감·열림 진행·기록 없음. 잠긴 던전은 연습도 잠김
@@ -285,7 +300,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
     const power = el('p', 'bha-sdg__left bha-faint');
     power.dataset.power = tab;
     power.append(icon('i-attack'), `${specialLevelText(mode, star)} · ${powerText(c.rOf(star))}`);
-    info.append(el('p', 'bha-sdg__rule bha-faint', c.rule), power, reward, count, row);
+    info.append(power, reward, count, row); // 규칙 설명 줄 삭제 (C.716 — 설명 글 금지 상시 지시)
     stage.replaceChildren(art, info);
   }
   show(sel);
