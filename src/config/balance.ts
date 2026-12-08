@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 246; // C.718 (GDD 4·5-3 v6.448): 보급 먹이 말린 생선(driedfish, 상점 20 임시)·특식 오리히메 특제 요리(orihime, 특식 유형 값만 — 드롭·상점 없음) 신설. 전투 수치 그대로.
+export const BALANCE_VERSION = 247; // C.727 (GDD 6-17 v6.457, 사용자 2026-12-08 "최소한 2칸 넘어 갔을 때만 갈림길"): provisional.maze.forkFrom 1 → 3 (출발 0·1·2번째 칸 외길). 전투 수치 그대로.
+// 이전: BALANCE_VERSION = 246; // C.718 (GDD 4·5-3 v6.448): 보급 먹이 말린 생선(driedfish, 상점 20 임시)·특식 오리히메 특제 요리(orihime, 특식 유형 값만 — 드롭·상점 없음) 신설. 전투 수치 그대로.
 // 이전: BALANCE_VERSION = 245; // C.716 (GDD 6-16·7-16 v6.446, 마스터AW — provisional): 탑 층 = 곡선 R 에 가장 가까운 스테이지 R·A 그대로(adventure.content.tower aFrom·aTop 삭제) · tower.bossScaleByFloor 50: 0.52
 // 이전: BALANCE_VERSION = 244; // C.715 (GDD 6-16·11-2·7-16·6-8 v6.445 레벨 디자인 v3 코딩 F, 마스터AW — 전부 provisional): adventure.content(탑 층 R·A · 요일던전 8단계 · 보스전/토벌전 쉬움·노멀·어려움 · 번호 쟁탈전 R200→575·A2.0 holderScale 0.55 · 그랜드 피셔 ×0.6) · tower 옛 ★ 구간 배율 삭제 → eliteScale 1.3 · bossScaleByFloor{20:0.7} · reward.accessoryFloors · specialDungeon.daily 8단계 표·levelScale · adventure.chapterBossScaleBy·eliteAttackByChapter·ladder(사다리 가드) · 8챕터 A 3.5~44(어려움 × 1.2) · difficulty.peak.elite.hp 1.1 → 1.0
 // 이전: BALANCE_VERSION = 243; // C.714 (GDD 8-6·12-3 v6.444, 마스터AW 결정): trait4.fx goyang 해방 연장 libExtend 0.6초·12초 → timeRamp 2초마다 +1%·최대 8%(봇 +2.4 → +4.1, 일반 중앙값 +4.2) · 합체 뒤 붕옥 데미지 = 합체 직전 +150% 유지(수치 아님, 규칙)
@@ -1376,8 +1377,8 @@ export const BALANCE = {
       contentChance: 0.35,
       weights: { battle: 68, event: 12, elite: 4, rest: 14, treasure: 2 } as Readonly<Record<'battle' | 'elite' | 'event' | 'rest' | 'treasure', number>>,
       eliteRestFrom: 4,
-      /** 첫 갈림길 = 출발에서 이 걸음 수 이상인 칸부터 (GDD 6-17 v6.371 — 사용자 2026-12-04 확정 '무조건 1칸 걸은 후', provisional 아님) */
-      forkFrom: 1,
+      /** 첫 갈림길 = 출발에서 이 걸음 수 이상인 칸부터 (GDD 6-17 v6.457 — 사용자 2026-12-08 확정 "최소한 2칸 넘어 갔을 때만 갈림길 나오게 해": 출발 0 → 1 → 2 칸은 외길, 3걸음째 칸부터 갈림길. provisional 아님 · 옛 v6.371 = 1) */
+      forkFrom: 3,
       branchesPerCell: 0.12,
       branchMaxLen: 7,
       goalBias: 0.2,

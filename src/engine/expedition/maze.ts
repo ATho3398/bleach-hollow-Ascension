@@ -50,7 +50,7 @@ export interface MazeRules {
   weights: Readonly<Record<MazeContent, number>>;
   /** 강적·휴식은 출발에서 이 걸음 수 이상인 칸부터 */
   eliteRestFrom: number;
-  /** 첫 갈림길 = 출발에서 이 걸음 수 이상인 칸부터 (GDD 6-17 v6.371, 사용자 2026-12-04 "모험 시작하자마자 갈림길 나오는거 하지마. 무조건 1칸 걸은 후로 나오게 해." — 1 = 출발 칸은 갈림길이 아니다) */
+  /** 첫 갈림길 = 출발에서 이 걸음 수 이상인 칸부터 (GDD 6-17 v6.457, 사용자 2026-12-08 "최소한 2칸 넘어 갔을 때만 갈림길 나오게 해." — 3 = 출발 0·1·2번째 칸은 외길. 옛 v6.371 = 1) */
   forkFrom: number;
   /** 곁길 시도 수 = 칸 수 × 이 값 (반올림, 최소 0) */
   branchesPerCell: number;
@@ -461,7 +461,7 @@ export function mazeErrors(m: Maze, rules: MazeRules = mazeRules()): string[] {
   if (!mazeTopo(m)) errs.push('되돌아가는 고리가 있음(순환)');
   const reach = stepsFromStart(m.cells, m.start);
   for (const id of ids) if (!reach.has(id)) errs.push(`출발에서 못 닿는 칸 ${id}`);
-  // 첫 갈림길 (GDD 6-17 v6.371): 출발에서 forkFrom 걸음 안쪽 칸은 갈림길이 아니다
+  // 첫 갈림길 (GDD 6-17 v6.371·v6.457): 출발에서 forkFrom 걸음 안쪽 칸은 갈림길이 아니다
   for (const c of Object.values(m.cells)) if (c.next.length >= 2 && (reach.get(c.id) ?? 0) < rules.forkFrom) errs.push(`출발 ${reach.get(c.id)}걸음 칸이 갈림길 ${c.id}`);
   if (errs.length) return errs;
   for (const [kind, need] of Object.entries(rules.minPerPath) as [MazeContent, number][]) {

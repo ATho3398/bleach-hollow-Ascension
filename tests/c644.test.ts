@@ -27,12 +27,12 @@ const firstFork = (m: Maze): number => {
 };
 
 describe('① 미로 첫 갈림길 = 출발 뒤 1칸 이상 (GDD 6-17 v6.371)', () => {
-  it('규칙 값 = 1 (사용자 확정)', () => {
-    expect(BALANCE.provisional.maze.forkFrom).toBe(1);
-    expect(mazeRules().forkFrom).toBe(1);
+  it('규칙 값 = 3 (사용자 확정 — C.727 v6.457 에서 1 → 3, 자세한 검사는 c725)', () => {
+    expect(BALANCE.provisional.maze.forkFrom).toBe(3);
+    expect(mazeRules().forkFrom).toBe(3);
   });
 
-  it('사냥터마다 시드 300개: 출발 칸은 갈림길이 아니고 첫 갈림길은 1걸음 뒤부터', () => {
+  it('사냥터마다 시드 300개: 출발 칸은 갈림길이 아니고 첫 갈림길은 3걸음째 칸부터 (C.727)', () => {
     for (const g of ['outskirts', 'canyon', 'forest']) {
       getGround(g);
       const spec = groundMazeSpec(g);
@@ -41,10 +41,10 @@ describe('① 미로 첫 갈림길 = 출발 뒤 1칸 이상 (GDD 6-17 v6.371)', 
         const m = generateMaze((i * 2654435761) >>> 0, spec, mazeRules());
         expect(m.cells[m.start]!.next).toHaveLength(1);
         const f = firstFork(m);
-        expect(f).toBeGreaterThanOrEqual(1);
-        if (f === 1) forks++;
+        expect(f).toBeGreaterThanOrEqual(3);
+        if (f === 3) forks++;
       }
-      // 1칸 걸은 바로 뒤 갈림길도 나온다 (규칙이 너무 멀리 밀지 않음)
+      // 3걸음째 칸 갈림길도 나온다 (규칙이 너무 멀리 밀지 않음)
       expect(forks).toBeGreaterThan(0);
     }
   });
