@@ -181,15 +181,16 @@ function partDetail(faction: FactionConfig, save: SaveData, p: WeaponPart, chang
       b.type = 'button';
       b.dataset.engraveSlot = String(i);
       b.append(icon(opened ? 'i-rare' : 'i-lock'), h('span', 'bha-eqslot__name', opened ? (cur ? engraveGradeName(cur) : `각인 ${i + 1}`) : `+${open}`));
-      const label = opened ? (cur ? `${engraveName(cur, faction)} (${engraveGradeName(cur)})` : '비어 있음') : `${weaponPartName(faction, 'engrave')} +${open} 에 열림`;
+      const label = opened ? (cur ? `${engraveName(cur, faction)} (${engraveGradeName(cur)})` : '비어 있음') : `잠김 +${open}`; // 잠긴 칸 = 자물쇠 + '+n' 만 ('+n 에 열림' 글 삭제 — C.707 GDD 9-1 v6.437)
       b.setAttribute('aria-label', `각인 ${i + 1}: ${label}`);
       b.title = label;
       b.onclick = () => {
-        if (!opened) return showToast({ eyebrow: weaponPartName(faction, 'engrave'), title: '잠겨 있다', meta: label }, 0, 2400);
+        if (!opened) return showToast({ eyebrow: weaponPartName(faction, 'engrave'), title: '잠겨 있다' }, 0, 2400);
         pickEngraveStone(faction, save, i, changed);
       };
       const cell = h('div', 'bha-wpengraves__cell');
-      cell.append(b, h('small', 'bha-wpengraves__text', opened ? (cur ? engraveName(cur, faction).replace(/^각인석 · /, '') : '비어 있음') : `+${open} 에 열림`));
+      cell.append(b);
+      if (opened) cell.append(h('small', 'bha-wpengraves__text', cur ? engraveName(cur, faction).replace(/^각인석 · /, '') : '비어 있음'));
       slots.append(cell);
     });
     pp.append(slots); // 설명 줄은 두지 않는다 — 칸 높이 안에 다 들어가게(C.596). 여는 단계는 칸 글자, 빼기·바꾸기 안내는 고르기 창 본문
