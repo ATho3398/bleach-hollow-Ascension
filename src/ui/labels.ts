@@ -136,7 +136,7 @@ export function tileHint(t: TerrainTileDef, factionId = ''): string {
   else if (e.type === 'echo') return '바로 앞 칸 타일의 효과를 한 번 더 · 앞 칸이 빈 칸·메아리면 효과 없음';
   else {
     base = {
-      reshuffle: '전투 중 블록 바의 순서가 주기적으로 섞인다',
+      reshuffle: '전투 중 블록 바 순서가 주기적으로 섞임', // 명사형 (C.726 GDD 14-6)
       power: '전투 공격 위력 ×1.3',
       shield: '전투에서 받는 피해 ↓',
       void: '전투 폭주 블록 ↑',

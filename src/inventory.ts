@@ -1,6 +1,7 @@
 // 보관함 (GDD 86장 4·5번, C.140): 산 것·얻은 것을 카테고리(음식·소모품·장비·스킨·타일·기타)별로 보여 주고, 보관함에서 쓰고(먹이·소모품) 끼운다(스킨·꾸밈).
 // 장비·스킨은 사면 바로 끼지 않는다 — 여기서 equip. 종족 무관: 이름은 종족 설정(먹이·리스크 게이지)·데이터, 수치는 balance.ts.
 // 화면(C.141 카드형 UI)은 inventoryOf 가 돌려준 목록만 그린다. 상점 품목·가격은 그대로(src/shop.ts).
+import { BLUEPRINT_DESC, engraveDesc, refineDesc, TICKET_DESC } from './data/economy';
 import { BLUEPRINT_IDS, blueprintCost, blueprintName } from './engine/blueprint';
 import { matsText } from './smith';
 import { BALANCE } from './config/balance';
@@ -199,15 +200,15 @@ export function inventoryOf(save: SaveData, faction: FactionConfig, files?: read
   for (const id of BLUEPRINT_IDS) {
     const n = save.shared.items[id] ?? 0;
     const c = blueprintCost(id);
-    if (n > 0 && c) out.push({ id, category: 'etc', name: blueprintName(id, faction), count: n, brief: `골드 ${c.gold}`, detail: `제작 재료: ${matsText(c.mats)} · 골드 ${c.gold}`, action: null, lock: null });
+    if (n > 0 && c) out.push({ id, category: 'etc', name: blueprintName(id, faction), count: n, brief: `골드 ${c.gold}`, detail: `${BLUEPRINT_DESC}\n제작 재료: ${matsText(c.mats)} · 골드 ${c.gold}`, action: null, lock: null });
   }
   // 기타: 제련석·각인석 (C.583, GDD 9-1 v6.269 — 고유 무기 강화·각인 재료. 쓰는 곳은 장비 탭 무기 칸)
-  if (save.shared.refineStones > 0) out.push({ id: 'refine-stone', category: 'etc', name: faction.refineStoneName, count: save.shared.refineStones, detail: '', action: null, lock: null });
+  if (save.shared.refineStones > 0) out.push({ id: 'refine-stone', category: 'etc', name: faction.refineStoneName, count: save.shared.refineStones, detail: refineDesc(faction.weaponName), action: null, lock: null });
   for (const [id, n] of Object.entries(save.shared.engraves)) {
-    if (n > 0) out.push({ id, category: 'etc', name: engraveName(id, faction), count: n, detail: `${engraveGradeName(id)} 각인석`, action: null, lock: null });
+    if (n > 0) out.push({ id, category: 'etc', name: engraveName(id, faction), count: n, detail: engraveDesc(faction.weaponName, engraveGradeName(id)), action: null, lock: null });
   }
   // 기타: 수련권
-  if (save.training.tickets > 0) out.push({ id: 'training-ticket', category: 'etc', name: getGoldItem('training-ticket')?.name ?? '수련권', count: save.training.tickets, detail: '', action: null, lock: null });
+  if (save.training.tickets > 0) out.push({ id: 'training-ticket', category: 'etc', name: getGoldItem('training-ticket')?.name ?? '수련권', count: save.training.tickets, detail: TICKET_DESC, action: null, lock: null });
   return out.sort((a, b) => ITEM_CATEGORIES.indexOf(a.category) - ITEM_CATEGORIES.indexOf(b.category));
 }
 

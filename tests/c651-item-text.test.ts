@@ -39,7 +39,7 @@ describe('C.651 품목 설명', () => {
       expect(wandererEffect('w-calm', kit)).toContain(`${base.riskGaugeName} 수치를`);
       expect(consumableText('calm', kit)).toContain(`${base.riskGaugeName} 수치를`);
       expect(consumableBrief('calm', kit)).toContain(base.riskGaugeName);
-      expect(shopBlurb({ id: 'calm' }, kit)).toBe(`${base.riskGaugeName} 수치를 내린다`);
+      expect(shopBlurb({ id: 'calm' }, kit)).toBe(`${base.riskGaugeName} 수치를 내리는 약`);
       expect(wandererEffect('w-soul-elixir', kit)).toBe(`${base.riskGaugeName} 수치를 100 내린다 · 컨디션 가득 · 상태이상(쇠약)을 해제한다`);
     });
   }

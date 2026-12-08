@@ -34,7 +34,7 @@ import { bagIconId } from './bha/lootGrid';
 import { deviceCards, deviceEntries } from './bha/deviceCards';
 import { tileCss, tileIconId } from './bha/expedition';
 import { skinItemId } from '../data/shop';
-import { MATERIAL_DESC, MATERIALS_EMPTY, ownedMaterials } from '../data/materials';
+import { MATERIAL_DESC, materialDesc, MATERIALS_EMPTY, ownedMaterials } from '../data/materials';
 import { unlockHintText } from '../engine/unlocks';
 import { consumableGroupOf, equipTrait, TILES_LOCKED_TEXT, TRAIT_LOCKED_IN_RUN, unequipTrait } from '../shop';
 import { bonusLine } from './hogyokuView';
@@ -780,8 +780,8 @@ function materialsTab(faction: FactionConfig, save: SaveData, changed: () => voi
   const cards = ownedMaterials(save.shared.items).map(({ def, count }) => {
     const art = () => iconArt(def.icon);
     return itemCard({
-      id: def.id, name: def.name, detail: def.note ?? MATERIAL_DESC, art: art(), badge: `×${count}`,
-      onClick: () => itemDialog({ id: def.id, heading: '재료', name: def.name, desc: `${def.note ? `${def.note}. ` : ''}${MATERIAL_DESC}.`, art: art(), have: `보유 ${count}`, actions: [] }),
+      id: def.id, name: def.name, detail: MATERIAL_DESC, art: art(), badge: `×${count}`,
+      onClick: () => itemDialog({ id: def.id, heading: '재료', name: def.name, desc: materialDesc(def), art: art(), have: `보유 ${count}`, actions: [] }),
     });
   });
   box.append(itemGrid([...tickets, ...cards], MATERIALS_EMPTY));

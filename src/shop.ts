@@ -14,7 +14,7 @@ import { JADE_ITEM_PREFIX, GOLD_ITEMS, COSMETIC_ITEMS, cosmeticName, deviceArt, 
 import { wandererAmount, wandererPrice } from './engine/wanderer';
 import { canWear } from './data/skins';
 import { baseTilesFor, tileName } from './data/tiles';
-import { JADE_NAME, TRADE_CURRENCY_NAME } from './data/economy';
+import { JADE_NAME, refineDesc, TRADE_CURRENCY_NAME } from './data/economy';
 import type { FactionConfig } from './engine/faction';
 import { CARE_STATUS_NAMES, dayKey } from './engine/nest';
 import { addFood } from './engine/food';
@@ -585,7 +585,7 @@ export function wandererEffect(itemId: string, kitFaction: FactionConfig): strin
     case 'medicine': { const g = getGoldItem(w.item!); return g ? goldEffect(g, kitFaction) : ''; } // 옛 상점 '약' 물건 = 같은 효과 글 (C.664)
     case 'specialTicket': return `특수던전 ${w.ticket === 'daily' ? '요일던전' : w.ticket === 'boss' ? '보스전' : '토벌전'} 입장 ${n}번 · 지금 트랙 입장권 +${n}`;
     case 'hogyokuMat': return `${HOGYOKU_MATERIAL_NAMES[w.material!]} +${n}`; // 쓰는 곳 말 삭제 (C.681)
-    case 'refine': return ''; // 이름 '제련석 n개' 에 효과가 다 있음 (C.687)
+    case 'refine': return refineDesc(kitFaction.weaponName); // 쓰는 곳 한 줄 (C.726 — 사용자 12-08 지시로 C.687 빈 줄을 채움)
     case 'blueprint': { const lg = parseBlueprint(w.item!); const c = lg?.kind === 'legend' ? craftCost(getGearLegend(lg.opt)!) : blueprintCost(w.item!); return c ? `제작 재료: ${matsText(c.mats)} · 골드 ${c.gold}` : ''; } // 설계도 = 만들 때 드는 것 (C.681)
     case 'engrave': return engraveEffectText(wandererEngraveId(w)!, faction.id); // 효과가 정해진 각인석 하나 (C.676)
     case 'evBook': return evItemEffectText(w.item!, faction.id) + (n > 1 ? ` · ${n}권` : '');
