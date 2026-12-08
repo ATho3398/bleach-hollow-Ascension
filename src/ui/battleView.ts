@@ -48,7 +48,7 @@ import { animOf, switchAnim } from './bha/animPlayer';
 import { onHold } from './bha/hold';
 import { onAppAway } from './bha/appAway';
 import {
-  blockEl, blockVisual, heroEl, heroAltEl, cutEl, floatPool, groupCuts, floatSpot, isFloatLabel, stackFloatGroup, afxNameBottomPct, foeArtOf, foeEl, heroArtOf, HURT_SPOTS, logLineEl, LOG_ICON, PATTERN_VIEW, pickAbbr, ABBR_LINE_CHARS,
+  blockEl, blockVisual, heroEl, heroAltEl, cutEl, floatPool, groupCuts, floatSpot, isFloatLabel, stackFloatGroup, floatNudgePx, afxNameBottomPct, foeArtOf, foeEl, heroArtOf, HURT_SPOTS, logLineEl, LOG_ICON, PATTERN_VIEW, pickAbbr, ABBR_LINE_CHARS,
   playOnce, replayOnce, runEl, runSpecs, secondsText, setHidden, setText, trayEl, gaugeFill, gaugeSlots, headGaugeEl, trackTotal, type HeadGauge,
   type BlockSpec, type BlockVisual, damageTier, BATTLE_LOG_MAX, hpNumbers, type FloatKind, type FloatOpts, type LogRole, type RunSpec,
 } from './bha/battle';
@@ -57,7 +57,7 @@ import { categoryName, ELEMENT_IDS, elementName, NORMAL_ELEMENT, weaknessesOf } 
 import { fxSheetName, loadPixelFx, readyPixelFx } from './bha/pixelFx';
 import { isFemaleRigLook, layeredArt } from '../data/art/manifest';
 import { tryGetTranscendent } from '../data/transcendents';
-import { elementLocalRect, pointerLocal } from './bha/viewport';
+import { elementLocalBox, elementLocalRect, pointerLocal } from './bha/viewport';
 import { battleLabels, comboBlockLabel, familySkillName, liberationBlockLabel, liberationHint, skillBlockLabel, type BattleLabels } from './labels';
 import { helpOverlay } from './helpView';
 import { settingsOverlay } from './settingsView';
@@ -1223,6 +1223,22 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     if (label) floatGroup.labels.push(node);
     else floatGroup.number = node;
     stackFloatGroup(floatGroup.number, floatGroup.labels, floatGroup.below);
+    nudgeFloatGroup(floatGroup);
+  };
+  /** 다른 틱에 뜬 글자 묶음과 겹치면 위아래로 비킨다 (C.701 버그 수정 — '지침!/협공!' 겹침): 자리 목록(FLOAT_SPOTS)은 이웃 칸이 4~6% 차이라
+   *  묶음이 연달아 뜨면 앞 글자와 겹쳤다. 기기 안 좌표(elementLocalBox)로 재고 top 에 px 를 더한다 */
+  const nudgeFloatGroup = (g: NonNullable<typeof floatGroup>) => {
+    const mine = [g.number, ...g.labels].filter((x): x is HTMLElement => !!x);
+    if (!mine.length) return;
+    const top0 = `${g.spot.top}%`;
+    for (const m of mine) m.style.top = top0;
+    const boxes = mine.map((m) => elementLocalBox(m));
+    const group = { left: Math.min(...boxes.map((b) => b.left)), right: Math.max(...boxes.map((b) => b.right)), top: Math.min(...boxes.map((b) => b.top)), bottom: Math.max(...boxes.map((b) => b.bottom)) };
+    const others = [...floats.children].filter((c): c is HTMLElement => c instanceof HTMLElement && !c.hidden && !mine.includes(c)).map((c) => elementLocalBox(c));
+    if (!others.length) return;
+    const host = elementLocalBox(floats);
+    const shift = floatNudgePx(group, others, { top: host.top, bottom: host.bottom }, 6); // 틈 6px = 나타날 때 1.15배 번짐 몫
+    if (shift !== 0) for (const m of mine) m.style.top = `calc(${top0} + ${Math.round(shift)}px)`;
   };
   /** 번쩍임: 한 번에 한 종류만 */
   const FLASH_CLASSES = ['is-chain2', 'is-chain3', 'is-guard', 'is-cast', 'is-special', 'is-win', 'is-lose'];

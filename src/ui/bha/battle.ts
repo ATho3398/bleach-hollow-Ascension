@@ -655,6 +655,24 @@ export function stackFloatGroup(number: HTMLElement | null, labels: readonly HTM
   if (number) number.style.marginTop = `${labels.length ? y + numSlack : y}px`;
 }
 
+/** 떠오르는 글자 묶음 겹침 비키기 (C.701 버그 수정 — 마스터AW 2026-12-08 '지침!/협공!' 글자 겹침): 새 묶음 상자(group)가 아직 떠 있는 다른 글자(others)와 겹치면
+ *  위나 아래 중 덜 움직이는 쪽으로 비킬 거리(px, + = 아래)를 돌려준다. 자리 목록·배치는 그대로, 겹칠 때만. bounds 밖으로 나가는 쪽은 고르지 않는다. 순수 */
+export interface FloatBox { left: number; right: number; top: number; bottom: number }
+export function floatNudgePx(group: FloatBox, others: readonly FloatBox[], bounds: { top: number; bottom: number }, gap = 2): number {
+  let shift = 0;
+  for (let k = 0; k < 6; k++) {
+    const g = { ...group, top: group.top + shift, bottom: group.bottom + shift };
+    const hit = others.find((o) => o.left < g.right && o.right > g.left && o.top < g.bottom + gap && o.bottom > g.top - gap);
+    if (!hit) return shift;
+    const down = hit.bottom + gap - g.top;
+    const up = hit.top - gap - g.bottom;
+    const fitsDown = g.bottom + down <= bounds.bottom;
+    const fitsUp = g.top + up >= bounds.top;
+    shift += fitsDown && (!fitsUp || Math.abs(down) <= Math.abs(up)) ? down : fitsUp ? up : down;
+  }
+  return shift;
+}
+
 /** 장면 가운데 큰 기술 이름(.bha-afx-name, GDD 19-2 체인 기술 이름)이 떠 있으면 그 아래 끝 = 글자 상자(container) 높이 대비 % — 없으면 null.
  *  이름은 left/top 50%·46% 에 translate(-50%,-50%) 로 놓이므로 변형 전 상자(offset) 기준(커졌다 줄어드는 애니메이션과 무관) */
 export function afxNameBottomPct(layer: HTMLElement, container: HTMLElement): number | null {

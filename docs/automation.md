@@ -32,7 +32,7 @@
 - 막히면 기획서 기본값으로 진행, dev-log 에 "기획서 값 / 실제 값 / 이유". 밸런스 목표 조정은 3회까지, 안 되면 "목표 미달".
 - 테스트를 지우거나 건너뛰지 않는다. 새 기능엔 테스트. 3회 시도로 안 풀리면 브랜치에만 두고 마스터에 알림.
 - 푸시 전 `typecheck → test → balance:check → build`(CI 순서, 문서만이면 생략). main CI 가 빨간불이면 그 위에 안 올림. 푸시 후 CI 를 기다리지 않고 보고·턴 종료.
-- 배포는 차례대로(`pages.yml` concurrency `cancel-in-progress: false`, 12-08 마스터AW) — 앞 배포를 취소하지 않는다. 푸시 직전 `gh api 'repos/atho3398/bleach-hollow-Ascension/actions/runs?per_page=3'` 로 in_progress·queued 가 없을 때만 pull --rebase 후 푸시.
+- 배포는 차례대로(`pages.yml` concurrency `cancel-in-progress: false`) — 푸시 전 `git pull --rebase` 로 번호만 맞추고 바로 푸시, 실행이 비기를 기다리지 않는다(대기 줄은 최신 커밋 하나로 바뀌어 결국 최신 main 이 배포된다) [12-08 마스터AW]
 - Bash 한 호출 = 짧은 한 명령(커밋 메시지는 `-F` 파일). [11-08]
 
 ## 5. 사용량 절약 [10-20]
