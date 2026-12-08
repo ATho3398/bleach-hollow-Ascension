@@ -46,6 +46,7 @@
 .bha-rewardtip__name { font-size: var(--bha-fs-md); font-weight: var(--bha-fw-bold); }
 .bha-rewardtip__kind { font-size: var(--bha-fs-xs); color: var(--bha-text-3); }
 .bha-rewardtip__effect { display: grid; grid-template-columns: auto 1fr; gap: var(--bha-sp-2); padding-top: var(--bha-sp-2); border-top: 1px solid var(--bha-line-1); }
+.bha-rewardtip__effect--desc { grid-template-columns: 1fr; } /* 설명 한 줄 = 줄 머리 없이 (C.728) */
 .bha-rewardtip__label { font-size: var(--bha-fs-xs); color: var(--bha-text-3); white-space: nowrap; }
 .bha-rewardtip__text { font-size: var(--bha-fs-sm); line-height: var(--bha-lh-body); max-height: 7.5em; overflow-y: auto; }
 .bha-rewardtip__have { margin: 0; font-size: var(--bha-fs-xs); color: var(--bha-text-2); }

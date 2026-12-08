@@ -21,6 +21,8 @@ export interface RewardItem {
   kind?: string;
   /** 말풍선: 효과 (가방 상세 글) */
   effect?: string;
+  /** 말풍선: 설명 한 줄 (C.728 — 효과 수치가 없는 재화·재료·각인석 등. 줄 머리 '효과' 없이 글만, GDD 14-6 v6.458) */
+  desc?: string;
   /** 말풍선: 보유 수 등 한 줄 ('보유 3') */
   have?: string;
 }
@@ -100,6 +102,11 @@ export function rewardGrid(items: readonly RewardItem[], o: RewardGridOptions = 
     if (it.effect) {
       const row = el('div', 'bha-rewardtip__effect');
       row.append(el('span', 'bha-rewardtip__label', '효과'), el('span', 'bha-rewardtip__text', it.effect));
+      t.append(row);
+    }
+    if (it.desc) {
+      const row = el('div', 'bha-rewardtip__effect bha-rewardtip__effect--desc');
+      row.append(el('span', 'bha-rewardtip__text', it.desc));
       t.append(row);
     }
     if (it.have) t.append(el('p', 'bha-rewardtip__have bha-num', it.have));

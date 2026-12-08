@@ -13,18 +13,19 @@ const NOUN_END = /(재화|재료|입장권|각인석|설계도|약|소모품|초
 describe('C.726 물건 설명 한 줄', () => {
   it('영옥 = 사용자 문구 그대로', () => {
     expect(JADE_DESC).toBe('고급 아이템을 구매할 수 있는 유료 재화');
-    expect(rewardItemOf(getFaction('hollow'), null, { kind: 'jade', n: 1 }).effect).toBe(JADE_DESC);
+    expect(rewardItemOf(getFaction('hollow'), null, { kind: 'jade', n: 1 }).desc).toBe(JADE_DESC);
+    expect(rewardItemOf(getFaction('hollow'), null, { kind: 'jade', n: 1 }).effect).toBeUndefined(); // C.728: '효과' 줄 머리 없이 설명만
   });
   it('재화·재료·붕옥 재료 보상 칸: 설명이 비지 않고 명사형(서술 \'~다\' 없음), 종족 무기 이름은 종족 설정에서', () => {
     for (const fid of ['hollow', 'shinigami']) {
       const f = getFaction(fid);
       const specs = [{ kind: 'gold', n: 1 }, { kind: 'jade', n: 1 }, { kind: 'refine', n: 1 }, { kind: 'ticket', n: 1 }, { kind: 'hogyoku', id: 'soul', n: 1 }, { kind: 'item', id: 'mat-steel', n: 1 }] as const;
       for (const s of specs) {
-        const e = rewardItemOf(f, null, s).effect ?? '';
+        const e = rewardItemOf(f, null, s).desc ?? '';
         expect(e, s.kind).toMatch(NOUN_END);
         expect(e).not.toMatch(/다\.?$/);
       }
-      expect(rewardItemOf(f, null, { kind: 'refine', n: 1 }).effect).toContain(f.weaponName);
+      expect(rewardItemOf(f, null, { kind: 'refine', n: 1 }).desc).toContain(f.weaponName);
     }
   });
   it('재료 설명 = 쓰는 곳(대장장이·전설 강화), 호박은 앞에 구분 말', () => {
