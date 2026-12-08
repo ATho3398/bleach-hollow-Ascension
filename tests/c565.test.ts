@@ -1,5 +1,6 @@
 // C.565 (GDD 6-16 v6.246, 코딩361): 보스전 = 블리치 캐릭터 6명 — 그랜드 피셔 · 뱌쿠야 · 우르키오라 · 아이젠 · 긴죠 · 유하바하.
 // 옛 스토리 보스 3종·탑의 주인 다시 싸우기는 보스전 목록에서 뺀다(스토리·탑에는 그대로). 앞 보스를 이기면 다음이 열림, ★ = 권장 이하
+import { raEnemyScale } from '../src/engine/contentLevels';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
@@ -9,8 +10,7 @@ import { ENEMY_PATTERN_KINDS } from '../src/data/schema';
 import { FACTIONS } from '../src/data/factions';
 import { specialDungeonLabels } from '../src/engine/faction';
 import { ENEMY_CARDS } from '../src/engine/enemyDex';
-import { difficultyEnemyScale } from '../src/engine/difficulty';
-import { bossRushEnemy, bossRushEntries, bossRushOpen, bossRushStars, createSpecialCombat } from '../src/engine/specialDungeon';
+import { bossRushDiffRA, bossRushEnemy, bossRushEntries, bossRushOpen, contentDiffs, createSpecialCombat } from '../src/engine/specialDungeon';
 import { bossesBeaten, enterSpecial, newSaveData, settleSpecialRun } from '../src/game';
 import type { CombatState } from '../src/engine/combat';
 
@@ -34,11 +34,11 @@ describe('C.565 보스 6명 데이터', () => {
       expect(b.enemy.class).toBe('elite');
       expect(ENEMY_PATTERN_KINDS).toContain(b.enemy.pattern!.kind);
     }
-    // 세기 = ★ 배율 × scale (C.576: × 숨은 성향 체력 배율 × 못 잡는 보스 배율 — balance foeLeaning)
+    // 세기 = 난이도 R·A 배율 × scale (코딩 F: 노멀 = 권장 스테이지 R·A · C.576: × 숨은 성향 체력 배율 × 못 잡는 보스 배율 — balance foeLeaning)
     const yh = bossRushEntries().find((e) => e.id === 'br-yhwach')!;
-    const k = difficultyEnemyScale(4, 'normal');
+    const k = raEnemyScale(bossRushDiffRA(yh, 2), 'normal');
     const FL = BALANCE.provisional.foeLeaning;
-    expect(bossRushEnemy(yh, 4).hpInAttacks).toBeCloseTo(yh.def.enemy.hpInAttacks * (FL.bossRush['br-yhwach']?.hp ?? 1) * (FL.wall['br-yhwach']?.hp ?? 1) * k.hp * SX.boss.enemyScale * 1.3, 6);
+    expect(bossRushEnemy(yh, 2).hpInAttacks).toBeCloseTo(yh.def.enemy.hpInAttacks * (FL.bossRush['br-yhwach']?.hp ?? 1) * (FL.wall['br-yhwach']?.hp ?? 1) * k.hp * SX.boss.enemyScale * 1.3, 6);
   });
 
   it('스토리 보스 테이블과 섞이지 않는다 (스토리·탑 보스 그대로), 적 도감 보스 칸에 들어간다', () => {
@@ -64,12 +64,11 @@ describe('C.565 열림·★·입장', () => {
     expect(enterSpecial(s, 'boss', 'br-byakuya', NOW)).toBe(true);
   });
 
-  it('★ 고르기 = 1 ~ min(권장 ★, 연 난이도)', () => {
-    const [gf, by, , ai] = bossRushEntries();
-    expect(bossRushStars(gf!, 4)).toEqual([1]);
-    expect(bossRushStars(by!, 4)).toEqual([1, 2]);
-    expect(bossRushStars(ai!, 4)).toEqual([1, 2, 3, 4]);
-    expect(bossRushStars(ai!, 2)).toEqual([1, 2]);
+  it('난이도 고르기 (코딩 F, GDD 6-16 v6.445) = 쉬움·노멀, 노멀 이상을 이기면 어려움', () => {
+    expect(contentDiffs(0)).toEqual([1, 2]);
+    expect(contentDiffs(1)).toEqual([1, 2]);
+    expect(contentDiffs(2)).toEqual([1, 2, 3]);
+    expect(contentDiffs(3)).toEqual([1, 2, 3]);
   });
 
   it('보상 = 붕옥 재료 세 종 고루 + 골드(옛 보스전 표), 보스 도감 처치 +1 — 자유 원정 보스 후보엔 안 섞임', () => {
@@ -85,7 +84,7 @@ describe('C.565 열림·★·입장', () => {
 
   it('전투 = 보스전 보스의 페이즈·기믹 (스토리 보스 테이블 없이)', () => {
     for (const e of bossRushEntries()) {
-      const c = createSpecialCombat(bossRushEnemy(e, e.def.star), e.def.star, {}, 7, 1, e.id);
+      const c = createSpecialCombat(bossRushEnemy(e, 2), bossRushDiffRA(e, 2).R, {}, 7, 1, e.id); // 코딩 F: 노멀 = 권장 스테이지 R
       expect(c.boss?.setup.id).toBe(e.id);
       expect(c.boss?.setup.gimmick).toBe(e.def.gimmick);
       expect(c.boss?.setup.phases).toHaveLength(e.def.phases.length);

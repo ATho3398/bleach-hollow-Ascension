@@ -163,11 +163,12 @@ export function specialRewardSpecs(res: Pick<SpecialOutcome, 'gold' | 'materials
 }
 
 /** 탑 결과 (TowerOutcome — 실제로 받은 것) → 칸: 첫 클리어 골드·먹이·영옥 + 수련권 */
-export function towerRewardSpecs(res: Pick<TowerOutcome, 'gold' | 'food' | 'jade' | 'ticket'>): RewardSpec[] {
+export function towerRewardSpecs(res: Pick<TowerOutcome, 'gold' | 'food' | 'jade' | 'ticket'> & Partial<Pick<TowerOutcome, 'gear'>>): RewardSpec[] {
   const out: RewardSpec[] = [];
   if (res.gold > 0) out.push({ kind: 'gold', n: res.gold });
   if (res.food && res.food[1] > 0) out.push({ kind: 'food', id: res.food[0], n: res.food[1] });
   if (res.jade > 0) out.push({ kind: 'jade', n: res.jade });
+  if (res.gear) out.push({ kind: 'gear', gearKind: res.gear.kind, grade: res.gear.grade, sold: res.gear.sold }); // 영웅 장신구 (10층마다, 코딩 F)
   if (res.ticket) out.push({ kind: 'ticket', n: 1 });
   return out;
 }

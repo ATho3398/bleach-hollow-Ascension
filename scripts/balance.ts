@@ -32,7 +32,11 @@ import { compareTimes, timeBandIssues, timeCmpLine } from './lib/elementTimes';
 import { maxEvAllocation, measurePeak, PEAK_CATEGORIES, PEAK_CATEGORY_NAMES, PEAK_CONTENTS, PEAK_SEEDS } from './lib/peakDifficulty';
 import { EVO_BAL_KNOWN, EVO_BAL_NOTE, EVO_BAL_RULE, EVO_BAL_SEEDS, evoBalKey, evoBalTargets, evoContribution, judgeEvoBal, measureEvoBal, type EvoBalRow } from './lib/evoUniqueBalance';
 import { createTowerCombat, towerFloor } from '../src/engine/tower';
-import { bossRushEnemy, bossRushEntries, createSpecialCombat, DAILY_DUNGEONS, dailyEnemies, dayStartOf, hpFractionAfter, raidEntries } from '../src/engine/specialDungeon';
+import { bossRushDiffRA, bossRushEnemy, bossRushEntries, createSpecialCombat, DAILY_DUNGEONS, dailyEnemies, dailyRA, dayStartOf, hpFractionAfter, raidDiffRA, raidEntries } from '../src/engine/specialDungeon';
+import { DAILY_LEVELS, raEnemyScale, stageEquivOf, towerFloorRA } from '../src/engine/contentLevels';
+import { holderEnemy, holderRA } from '../src/engine/rank';
+import { cellSecs, cellWin, measureFoe, measureStage, rungBodies, rungForR, RUNGS, type Rung } from './lib/ladder';
+import { stageRA } from '../src/engine/difficulty';
 import { applyBossWall, applyFoeLeaning, LEANING_STAT, raidLeaning } from '../src/engine/foeLeaning';
 import { cloneEvolution, evCapsOf } from '../src/engine/evolution';
 import { applyDifficultyToParams, difficultyEnemyScale, enemyAtDifficulty, recommendedDifficulty, MAX_DIFFICULTY, PEAK_DIFFICULTY } from '../src/engine/difficulty';
@@ -56,12 +60,12 @@ const HUMAN_CONTINUE_HP = 0.5;
 const SECTIONS: { name: string; seconds: number }[] = [
   { name: 'combat', seconds: 230 }, { name: 'expedition', seconds: 5 }, { name: 'absorb', seconds: 25 }, { name: 'variants', seconds: 105 }, { name: 'boss1', seconds: 31 },
   { name: 'boss23', seconds: 107 }, { name: 'rebirth', seconds: 40 }, { name: 'policy', seconds: 211 }, { name: 'tree', seconds: 1 }, { name: 'equiv', seconds: 15 }, { name: 'abilities', seconds: 145 }, { name: 'evoUnique', seconds: 70 }, { name: 'evoProfile', seconds: 140 }, { name: 'peak', seconds: 60 },
-  { name: 'phys', seconds: 77 }, { name: 'difficulty', seconds: 44 }, { name: 'laps', seconds: 120 }, { name: 'grounds', seconds: 101 }, { name: 'liberation', seconds: 2 }, { name: 'bosses', seconds: 2 }, { name: 'rank', seconds: 3 }, { name: 'tower', seconds: 6 }, { name: 'hogyoku', seconds: 1 }, { name: 'special', seconds: 6 },
+  { name: 'phys', seconds: 77 }, { name: 'difficulty', seconds: 44 }, { name: 'laps', seconds: 120 }, { name: 'grounds', seconds: 101 }, { name: 'liberation', seconds: 2 }, { name: 'bosses', seconds: 2 }, { name: 'ladder', seconds: 40 }, { name: 'hogyoku', seconds: 1 },
   { name: 'leanings', seconds: 60 },
   { name: 'branch', seconds: 60 },
 ];
 const CAMPAIGN_SECONDS = 63;
-const CAMPAIGN_USERS = ['boss23', 'rebirth', 'phys', 'difficulty', 'laps', 'grounds', 'liberation', 'bosses', 'rank', 'tower', 'hogyoku', 'special', 'leanings', 'branch'];
+const CAMPAIGN_USERS = ['boss23', 'rebirth', 'phys', 'difficulty', 'laps', 'grounds', 'liberation', 'bosses', 'hogyoku', 'leanings', 'branch'];
 const onlyArg = process.argv.find((a) => a.startsWith('--only='));
 const ONLY: Set<string> | null = onlyArg ? new Set(onlyArg.slice('--only='.length).split(',').filter(Boolean)) : null;
 if (ONLY) for (const s of ONLY) if (!SECTIONS.some((x) => x.name === s) && s !== 'campaign') throw new Error(`모르는 구간 ${s} (${SECTIONS.map((x) => x.name).join(', ')})`);
@@ -1734,162 +1738,121 @@ if (want('bosses')) {
   }
 }
 
-// ── 등급전 (C.49, GDD 21장): 번호 보유자 No.10 → No.1 승률 곡선. 위 진화 봇 중 5단계(아란칼)에 닿은 세이브(원정 MAX_RUNS 회를 마친 몸)로 사람형 봇이 각 보유자와 싸운다 ──
-// 목표(provisional, 코딩41 판단): 위로 갈수록 내려가 No.1 약 20~30%. 이 봇은 원정 40회를 마친 다 자란 몸이라 No.10 은 거의 이긴다(갓 5단계가 된 몸은 약 85%, dev-log C.49). 가드: No.10 ≥ 60%, No.1 10~50%, 한 칸 위로 갈 때 승률이 12%p 넘게 오르지 않는다
-if (want('rank')) {
-  const RK = 4;
-  const ready = campaignSaves.filter((s) => s.evolution.tierIndex >= BALANCE.rank.unlockTierIndex);
-  console.log(`\n등급전 (사람형 봇, 5단계 세이브 ${ready.length}개 × 보유자마다 ${RK}판) — 목표(임시): 위로 갈수록 내려가 No.1 약 20~30%`);
-  const rates: number[] = [];
-  for (const h of [...RANK_HOLDERS].reverse()) {
-    let wins = 0;
-    let games = 0;
-    let secs = 0;
-    for (const save of ready) {
-      for (let k = 0; k < RK; k++) {
-        const params = buildCombatParams(save.build, 'hollow');
-        applyEvolutionToParams(params, save.evolution, 'hollow');
-        applyDifficultyToParams(params, h.difficulty);
-        params.liberationStartGauge = liberationStartGaugeOf();
-        const end = playCombatHuman(createCombat(9000 + h.rank * 100 + k * 7 + games, { enemy: enemyAtDifficulty(h, h.difficulty), params }));
-        games++;
-        if (end.status === 'won') {
-          wins++;
-          secs += elapsedSeconds(end);
-        }
-      }
-    }
-    const rate = games ? wins / games : 0;
-    rates.push(rate);
-    console.log(`  No.${String(h.rank).padStart(2)}  ${h.id.padEnd(15)} ★${h.difficulty} 체력 ${h.hpInAttacks}회분 · 공격 ${h.attackInAttacks} · ${h.element}/${h.category}/${enemyPatternKind(h)}  승률 ${(rate * 100).toFixed(0).padStart(3)}% · 승리 평균 ${wins ? (secs / wins).toFixed(1) : '-'}초`);
-  }
-  if (ready.length < CAMPAIGNS * 0.8) lateFail(`등급전: 5단계 세이브 ${ready.length}/${CAMPAIGNS}`);
-  const [no10, no1] = [rates[0]!, rates[rates.length - 1]!];
-  if (no10 < 0.6) lateFail(`등급전: No.10 승률 ${(no10 * 100).toFixed(0)}% < 60%`);
-  if (no1 < 0.1 || no1 > 0.5) lateFail(`등급전: No.1 승률 ${(no1 * 100).toFixed(0)}% (10~50% 밖)`);
-  for (let i = 1; i < rates.length; i++) if (rates[i]! > rates[i - 1]! + 0.12) lateFail(`등급전: No.${10 - i} 승률이 No.${11 - i} 보다 ${((rates[i]! - rates[i - 1]!) * 100).toFixed(0)}%p 높다`);
-}
-
-// ── 도전의 탑 (C.85, GDD 36장 11번): 그 ★ 권장 단계 몸(1단계 = 새 몸, 2~5단계 = 그 단계에 갓 닿은 진화 봇 몸)으로 사람형 봇이 구간 첫 층·5층(강적)·끝 층(보스)과 싸운다.
-// 50층은 5단계 + 특성·노력치를 잘 키운 몸(원정 MAX_RUNS 회를 마친 5단계 세이브). 체력 가득·흡수 없음.
-// 목표(provisional): 구간 첫 층 거의 100%, 5층 강적 약 70%, 끝 층 보스 약 40~60%, 50층 약 30~50%. 가드는 목표보다 넓게
-if (want('tower')) {
-  const TR = 4;
-  const fight = (bodies: SaveData[], floor: number, seedBase: number) => {
-    const f = towerFloor(floor);
-    let wins = 0;
-    let games = 0;
-    let secs = 0;
-    bodies.forEach((body, bi) => {
-      for (let k = 0; k < TR; k++) {
-        const params = buildCombatParams(body.build, 'hollow');
-        applyEvolutionToParams(params, body.evolution, 'hollow');
-        params.liberationStartGauge = liberationStartGaugeOf();
-        const end = playCombatHuman(createTowerCombat(f, params, seedBase + floor * 1009 + bi * 131 + k * 17));
-        games++;
-        if (end.status === 'won') {
-          wins++;
-          secs += elapsedSeconds(end);
-        }
-      }
-    });
-    return { rate: games ? wins / games : 0, secs: wins ? secs / wins : 0, games };
-  };
+// ── 사다리 가드 (레벨 디자인 v3 코딩 F, GDD 7-16 v6.445 — 옛 측정 scripts/level-ladder-1205.ts → 구간 'ladder'. 옛 '등급전'·'도전의 탑'·'특수던전' 구간(★n = n단계 캠페인 몸)을 대신한다) ──
+// 칸마다 대표 몸(scripts/lib/ladder RUNGS) × 그 칸 권장 스테이지 노멀: 일반 처치 초 · 강적 승률 · 챕터 보스 승률(목표 = balance adventure.ladder). 칸 사이 체감 = 앞 칸 스테이지에서
+// 다음 칸 몸이 강적 처치 −15% 또는 승률 +15%p. 1~3단계 칸은 실패, 4단계 이후 칸은 후반 보류(LATE_HOLD) 경고. 목표 미달로 기록한 칸(ladder.known)은 '목표 미달' 줄만.
+// 같은 몸으로 탑(층 R — 가장 가까운 칸 몸)·요일던전 8단계·보스전/토벌전 끝 보스(쉬움·노멀·어려움)·번호 쟁탈전(No.10 갓 4단계 · No.1 등급 상)을 재는 줄도 같이
+if (want('ladder')) {
+  const LD = BALANCE.provisional.adventure.ladder;
+  const known = new Set<string>(LD.known);
   const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
-  const fresh: SaveData[] = Array.from({ length: CAMPAIGNS }, (_, i) => newSaveData('hollow', 555 + i * 37));
+  const judge = (r: Rung, key: string, ok: boolean, msg: string) => {
+    if (ok) return;
+    if (known.has(`${r.id}:${key}`)) { console.log(`    목표 미달(기록): ${msg}`); return; }
+    failAt(r.tier, `사다리 ${msg}`);
+  };
+  console.log(`\n사다리 가드 (코딩 F, 사람형 봇 — 칸마다 대표 몸 × 권장 스테이지 노멀, 일반 ${LD.normalSecs[0]}~${LD.normalSecs[1]}초 · 강적 ${pct(LD.elite[0])}~${pct(LD.elite[1])} · 챕터 보스 ${pct(LD.boss[0])}~${pct(LD.boss[1])} · 칸 사이 강적 처치 −${pct(LD.step.time)} 또는 승률 +${pct(LD.step.win)}p)`);
+  console.log('  칸                         스테이지(R·A)        일반 승/초      강적 승/초      챕터 보스 승/초      칸 사이(앞 칸 스테이지 강적)');
+  let prev: Rung | null = null;
+  for (const r of RUNGS) {
+    const bodies = rungBodies(r);
+    const m = measureStage(bodies, r.stage, r.boss);
+    const ra = stageRA(r.stage, 'normal');
+    let step = '';
+    if (prev) {
+      const a = measureStage(rungBodies(prev), prev.stage, null);
+      const b = measureStage(bodies, prev.stage, null);
+      const dt = cellSecs(a.e) > 0 ? (cellSecs(b.e) - cellSecs(a.e)) / cellSecs(a.e) : 0;
+      const dw = cellWin(b.e) - cellWin(a.e);
+      step = `${prev.stage} 강적 ${pct(cellWin(a.e))} ${cellSecs(a.e).toFixed(1)}초 → ${pct(cellWin(b.e))} ${cellSecs(b.e).toFixed(1)}초 (${dt <= 0 ? '' : '+'}${pct(dt)} · ${dw >= 0 ? '+' : ''}${pct(dw)}p)`;
+      judge(r, 'step', dt <= -LD.step.time || dw >= LD.step.win || cellWin(a.e) >= 0.99, `${prev.id} → ${r.id} 체감: ${prev.stage} 강적 처치 ${pct(dt)} · 승률 ${dw >= 0 ? '+' : ''}${pct(dw)}p (목표 −${pct(LD.step.time)} 또는 +${pct(LD.step.win)}p)`);
+    }
+    const bossTxt = m.b ? `${r.boss} ${pct(cellWin(m.b))} ${cellSecs(m.b).toFixed(1)}초` : '—';
+    console.log(`  ${`${r.id} ${r.name}`.padEnd(26)} ${`${r.stage}(R${ra.R}${ra.A !== 1 ? `·A${ra.A}` : ''})`.padEnd(20)} ${`${pct(cellWin(m.n))} ${cellSecs(m.n).toFixed(1)}초`.padEnd(15)} ${`${pct(cellWin(m.e))} ${cellSecs(m.e).toFixed(1)}초`.padEnd(15)} ${bossTxt.padEnd(20)} ${step}`);
+    const ns = cellSecs(m.n);
+    judge(r, 'normal', cellWin(m.n) >= 0.95 && ns >= LD.normalSecs[0] && ns <= LD.normalSecs[1], `${r.id} ${r.stage} 일반: ${pct(cellWin(m.n))} ${ns.toFixed(1)}초 (목표 ${LD.normalSecs[0]}~${LD.normalSecs[1]}초)`);
+    judge(r, 'elite', cellWin(m.e) >= LD.elite[0] && cellWin(m.e) <= LD.elite[1], `${r.id} ${r.stage} 강적 승률 ${pct(cellWin(m.e))} (목표 ${pct(LD.elite[0])}~${pct(LD.elite[1])})`);
+    if (m.b) judge(r, 'boss', cellWin(m.b) >= LD.boss[0] && cellWin(m.b) <= LD.boss[1], `${r.id} ${r.boss} 챕터 보스 승률 ${pct(cellWin(m.b))} (목표 ${pct(LD.boss[0])}~${pct(LD.boss[1])})`);
+    prev = r;
+  }
+
+  // 탑 (층 R · A, 가장 가까운 칸 몸 — 강적 층 40~97% · 보스 층 20~85% · 구간 첫 층 일반 ≥ 85% 가드, 옛 탑 가드 범위 그대로)
   const TT = BALANCE.provisional.tower;
-  const bandText = Object.entries(TT.perFloorByBand).map(([k, v]) => `★${k} +${(v * 100).toFixed(0)}%/층`).concat(Object.entries(TT.bossScaleByBand).map(([k, v]) => `★${k} 보스 층 ×${v}`)).join('·');
-  console.log(`\n도전의 탑 (사람형 봇, ★n = n단계 몸 × ${TR}판, 층 배율 구간 안 +${TT.perFloorInBand * 100}%/층${bandText ? `(${bandText})` : ''}·강적 층 ×${TT.eliteScale}·${TT.floors}층 +${TT.finalFloorBonus * 100}%) — 목표(임시): 구간 첫 층 ≈100%, 5층 강적 ≈70%, 끝 층 보스 40~60%, ${TT.floors}층 30~50%`);
-  for (let star = 1; star <= TT.floors / TT.bandSize; star++) {
-    // ★1 은 탑이 열리는 몸(스토리 1장 보스 권장 = 2단계에 갓 닿은 몸)으로 잰다 — 특성 없는 새 1단계 몸은 탑에 들어올 수 없어 참고 줄만
-    const bodies = star === 1 ? guardBodies(1) : guardBodies(star - 1);
-    if (reachedOr(star === 1 ? 1 : star - 1, bodies) < CAMPAIGNS * 0.8) { failAt(star - 1, `탑 ★${star}: ${star}단계 몸 ${bodies.length}/${CAMPAIGNS}`); continue; }
-    const base = (star - 1) * TT.bandSize;
-    const first = fight(bodies, base + 1, 61000);
-    const elite = fight(bodies, base + TT.eliteEvery, 62000);
-    const bossFloor = base + TT.bandSize;
-    const boss = bossFloor === TT.floors ? null : fight(bodies, bossFloor, 63000);
-    const bossId = towerFloor(bossFloor).bossId;
-    console.log(`  ★${star} (${star === 1 ? 2 : star}단계 몸 ${bodies.length}명): ${base + 1}층 일반 ${pct(first.rate)} ${first.secs.toFixed(1)}초 · ${base + TT.eliteEvery}층 강적 ${pct(elite.rate)} ${elite.secs.toFixed(1)}초${boss ? ` · ${bossFloor}층 보스 ${bossId} ${pct(boss.rate)} ${boss.secs.toFixed(1)}초` : ''}`);
-    if (star === 1) {
-      const fe = fight(fresh, base + TT.eliteEvery, 62000);
-      const fb = fight(fresh, base + TT.bandSize, 63000);
-      console.log(`    (참고) 특성 없는 새 1단계 몸: ${base + TT.eliteEvery}층 강적 ${pct(fe.rate)} · ${base + TT.bandSize}층 보스 ${pct(fb.rate)}`);
-    }
-    if (first.rate < 0.85) failAt(star - 1, `탑 ${base + 1}층: 일반 승률 ${pct(first.rate)} < 85%`);
-    // ★1 은 한 단계 위 몸(탑이 열리는 2단계)이라 강적·보스는 참고만
-    if (star > 1 && (elite.rate < 0.4 || elite.rate > 0.97)) failAt(star - 1, `탑 ${base + TT.eliteEvery}층: 강적 승률 ${pct(elite.rate)} (가드 40~97% 밖)`);
-    // 보스가 아직 없어 fallbackBoss 로 이어 둔 층은 참고만 (그 보스가 들어오면 가드)
-    const tempLink = TT.bossFloors[bossFloor] !== bossId;
-    if (boss && tempLink) console.log(`    (임시 연결: ${TT.bossFloors[bossFloor]} 없음 → ${bossId}, 가드 제외)`);
-    // C.94: ★2 구간은 구간별 층당 +%·보스 층 배율(perFloorByBand·bossScaleByBand)로 맞춰 20층도 가드에 든다 (C.85·C.84 의 '기록된 미달' 예외는 지움)
-    if (boss && star > 1 && !tempLink && (boss.rate < 0.2 || boss.rate > 0.85)) failAt(star - 1, `탑 ${bossFloor}층: 보스 승률 ${pct(boss.rate)} (가드 20~85% 밖)`);
+  console.log(`  탑 (층 R = ${BALANCE.provisional.adventure.content.tower.R1} × ${BALANCE.provisional.adventure.content.tower.growth}^((층−1)/${TT.floors - 1}) · 강적 층 ×${TT.eliteScale} · 보스 층 ×${TT.bossScale}, 층 R 에 가장 가까운 칸 몸)`);
+  const towerLine: string[] = [];
+  for (let n = 1; n <= TT.floors; n++) {
+    if (n % 10 !== 1 && n % TT.eliteEvery !== 0) continue;
+    const f = towerFloor(n);
+    const r = rungForR(f.ra.R, n <= 10 ? 1 : 0); // 탑은 스토리 1장 보스(2단계 권장)를 이겨야 열려 1~10층도 2단계 몸
+    const c = measureFoe(rungBodies(r), f.ra.R, f.enemy, f.kind === 'normal' ? 1 : 3, 61000 + n * 1009, f.bossId ?? undefined);
+    towerLine.push(`${n}층 ${f.kind === 'boss' ? '보스' : f.kind === 'elite' ? '강적' : '일반'}(≈${stageEquivOf(f.ra.R)}${f.ra.A > 1 ? `·A${f.ra.A.toFixed(2)}` : ''}, ${r.id}) ${pct(cellWin(c))} ${cellSecs(c).toFixed(1)}초`);
+    const w = cellWin(c);
+    if (f.kind === 'normal' && w < 0.85) failAt(r.tier, `탑 ${n}층 일반 승률 ${pct(w)} < 85% (${r.id})`);
+    if (n <= 10 && f.kind !== 'normal') continue; // 1~10층 강적·보스 = 한 칸 위 몸이라 참고만 (옛 탑 가드와 같다)
+    if (f.kind === 'elite' && (w < 0.4 || w > 0.97)) failAt(r.tier, `탑 ${n}층 강적 승률 ${pct(w)} (가드 40~97% 밖, ${r.id})`);
+    if (f.kind === 'boss' && (w < 0.2 || w > 0.85)) failAt(r.tier, `탑 ${n}층 보스 승률 ${pct(w)} (가드 20~85% 밖, ${r.id})`);
   }
-  const grown = campaignSaves.filter((s) => s.evolution.tierIndex >= MAX_DIFFICULTY - 1);
-  const top = fight(grown, TT.floors, 64000);
-  const top5 = fight(campaignFirstAt[MAX_DIFFICULTY - 1] ?? [], TT.floors, 64000);
-  console.log(`  ${TT.floors}층 (${towerFloor(TT.floors).bossId} 강화판): 키운 5단계 몸 ${grown.length}명 ${pct(top.rate)} ${top.secs.toFixed(1)}초 · 갓 5단계 몸 ${pct(top5.rate)} (참고)`);
-  if (grown.length < CAMPAIGNS * 0.8) lateFail(`탑 ${TT.floors}층: 5단계 세이브 ${grown.length}/${CAMPAIGNS}`);
-  if (top.rate < 0.15 || top.rate > 0.75) lateFail(`탑 ${TT.floors}층: 승률 ${pct(top.rate)} (가드 15~75% 밖)`);
-}
+  for (let i = 0; i < towerLine.length; i += 4) console.log(`    ${towerLine.slice(i, i + 4).join(' · ')}`);
 
-// ── 특수던전 요일던전 (C.564, GDD 6-16 v6.246, 참고 지표 — 가드 없음): 탑처럼 ★n = n단계 몸(★1 = 특수던전이 열리는 2단계 몸)으로 사람형 봇이
-//    던전 7개의 한 입장(전투 3판 연속 일반·일반·강적, 체력 이어감)을 돈다. 적 = 2026-11-30(월) 날 시드. 수치 전부 provisional ──
-if (want('special')) {
-  const SR = 2;
-  const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
-  const paramsOf = (body: SaveData) => {
-    const params = buildCombatParams(body.build, 'hollow');
-    applyEvolutionToParams(params, body.evolution, 'hollow');
-    params.liberationStartGauge = liberationStartGaugeOf();
-    return params;
-  };
+  // 요일던전 8단계 (그 단계 기준 스테이지 칸 몸 — 한 입장 = 일반·일반·강적 체력 이어감, 목표 85% · 가드 ≥ 70%)
   const dayStart = dayStartOf(Date.UTC(2026, 10, 30, 3));
-  console.log(`\n특수던전 요일던전 (사람형 봇, ★n = n단계 몸(★1 = 2단계) × ${SR}판, 던전 7개 × 3판 연속·체력 이어감, 참고 — 가드 없음)`);
-  for (let star = 1; star <= MAX_DIFFICULTY; star++) {
-    const bodies = star === 1 ? guardBodies(1) : guardBodies(star - 1);
-    let wins = 0;
-    let games = 0;
-    let secs = 0;
-    let hpLeft = 0;
+  const dline: string[] = [];
+  for (let lv = 1; lv <= DAILY_LEVELS; lv++) {
+    const R = dailyRA(lv).R;
+    const r = rungForR(R);
+    let wins = 0, games = 0;
     for (const id of DAILY_DUNGEONS) {
-      const enemies = dailyEnemies(id, star, dayStart);
-      bodies.forEach((body, bi) => {
-        for (let k = 0; k < SR; k++) {
-          let hp = 1;
-          let t = 0;
-          let ok = true;
-          enemies.forEach((e, ei) => {
-            if (!ok) return;
-            const end = playCombatHuman(createSpecialCombat(e, star, paramsOf(body), 71000 + star * 7919 + DAILY_DUNGEONS.indexOf(id) * 1009 + bi * 131 + k * 17 + ei * 3));
-            t += elapsedSeconds(end);
-            if (end.status !== 'won') ok = false;
-            else hp = hpFractionAfter(end);
-          });
-          games++;
-          if (ok) { wins++; secs += t; hpLeft += hp; }
-        }
+      const enemies = dailyEnemies(id, lv, dayStart);
+      rungBodies(r).forEach((body, bi) => {
+        let hp = 1, ok = true;
+        enemies.forEach((e, ei) => {
+          if (!ok) return;
+          const end = playCombatHuman(createSpecialCombat(e, R, body.params(R), 71000 + lv * 7919 + DAILY_DUNGEONS.indexOf(id) * 1009 + bi * 131 + ei * 3, hp));
+          if (end.status !== 'won') ok = false; else hp = hpFractionAfter(end);
+        });
+        games++;
+        if (ok) wins++;
       });
     }
-    console.log(`  ★${star} (${star === 1 ? 2 : star}단계 몸 ${bodies.length}명): 한 입장 승률 ${pct(games ? wins / games : 0)} · 이긴 입장 3판 합 ${(wins ? secs / wins : 0).toFixed(1)}초 · 끝 체력 ${pct(wins ? hpLeft / wins : 0)}`);
+    const w = games ? wins / games : 0;
+    dline.push(`${lv}단계(≈${stageEquivOf(R)}, ${r.id}) ${pct(w)}`);
+    if (w < 0.7) failAt(r.tier, `요일던전 ${lv}단계 한 입장 승률 ${pct(w)} < 70% (${r.id}, 목표 85%)`);
   }
-  // 보스전 (C.565): 보스마다 권장 ★ 에서 그 ★ 몸(★1 = 2단계 몸)으로 한 판
-  console.log(`  보스전 (권장 ★, ★n = n단계 몸(★1 = 2단계) × ${SR * 2}판)`);
+  console.log(`  요일던전 8단계 (한 입장 = 3판, 목표 85%): ${dline.join(' · ')}`);
+
+  // 보스전·토벌전 끝 보스 (노멀 권장 스테이지 칸 몸 — 쉬움·노멀·어려움, 참고. 벽(유하바하) = 0% 목표)
+  const bline: string[] = [];
   for (const e of bossRushEntries()) {
-    const star = e.def.star;
-    const bodies = star === 1 ? guardBodies(1) : guardBodies(star - 1);
-    let wins = 0;
-    let games = 0;
-    let secs = 0;
-    bodies.forEach((body, bi) => {
-      for (let k = 0; k < SR * 2; k++) {
-        const end = playCombatHuman(createSpecialCombat(bossRushEnemy(e, star), star, paramsOf(body), 73000 + e.index * 7919 + bi * 131 + k * 17, 1, e.id));
-        games++;
-        if (end.status === 'won') { wins++; secs += elapsedSeconds(end); }
-      }
-    });
-    console.log(`    ${e.def.name['*'] ?? e.id} ★${star}${e.def.scale > 1 ? ` ×${e.def.scale}` : ''} (${star === 1 ? 2 : star}단계 몸 ${bodies.length}명): 승률 ${pct(games ? wins / games : 0)} · 이긴 판 ${(wins ? secs / wins : 0).toFixed(1)}초`);
+    const rn = rungForR(bossRushDiffRA(e, 2).R);
+    const cells = [1, 2, 3].map((d) => { const ra = bossRushDiffRA(e, d); return measureFoe(rungBodies(rn), ra.R, bossRushEnemy(e, d), 3, 73000 + e.index * 7919 + d * 31, e.id); });
+    bline.push(`${e.def.name['*'] ?? e.id}(노멀 ≈${stageEquivOf(bossRushDiffRA(e, 2).R)}, ${rn.id}) ${cells.map((c) => pct(cellWin(c))).join('/')}`);
   }
+  console.log(`  보스전 (쉬움/노멀/어려움, 참고): ${bline.join(' · ')}`);
+  const rline: string[] = [];
+  for (const re of raidEntries()) {
+    const rn = rungForR(raidDiffRA(re, 2).R);
+    const cells = [1, 2, 3].map((d) => {
+      const ra = raidDiffRA(re, d);
+      const k = raEnemyScale(ra, 'normal');
+      const base = re.boss.scale !== 1 ? scaleEnemy(re.boss.enemy, { hp: re.boss.scale, attack: re.boss.scale }) : re.boss.enemy;
+      return measureFoe(rungBodies(rn), ra.R, scaleEnemy(applyBossWall(applyFoeLeaning(base, raidLeaning(re.boss.id)), re.boss.id), k), 3, 75000 + re.index * 7919 + d * 31, re.boss.id);
+    });
+    rline.push(`${re.id}(노멀 ≈${stageEquivOf(raidDiffRA(re, 2).R)}, ${rn.id}) ${cells.map((c) => pct(cellWin(c))).join('/')}`);
+  }
+  console.log(`  토벌전 끝 보스 한 판 (쉬움/노멀/어려움, 참고 — 작전 길 전투 빼고): ${rline.join(' · ')}`);
+
+  // 번호 쟁탈전 (No.10 R ${..} → No.1, 그 번호 권장 칸 몸 — No.10 = 갓 4단계 ≥ 60% · No.1 = 등급 상 20~30%, 4단계라 후반 보류 경고)
+  const K = BALANCE.provisional.adventure.content.rank;
+  const kline: string[] = [];
+  for (const h of [...RANK_HOLDERS].reverse()) {
+    const ra = holderRA(h);
+    const r = h.rank === 10 ? RUNGS.find((x) => x.id === 'L4')! : h.rank === 1 ? RUNGS.find((x) => x.id === 'L8')! : rungForR(ra.R, 3);
+    const c = measureFoe(rungBodies(r), ra.R, holderEnemy(h), 3, 9000 + h.rank * 100);
+    kline.push(`No.${h.rank}(R${ra.R.toFixed(0)}·A${ra.A.toFixed(2)}, ${r.id}) ${pct(cellWin(c))}`);
+    if (h.rank === 10 && cellWin(c) < 0.6) failAt(3, `번호 쟁탈전 No.10 승률 ${pct(cellWin(c))} < 60% (${r.id})`);
+    if (h.rank === 1 && (cellWin(c) < 0.2 || cellWin(c) > 0.3)) failAt(3, `번호 쟁탈전 No.1 승률 ${pct(cellWin(c))} (목표 20~30%, ${r.id})`);
+  }
+  console.log(`  번호 쟁탈전 (No.10 R${K.bottomR} → No.1 R${K.topR}·A${K.topA}): ${kline.join(' · ')}`);
 }
 
 // ── 숨은 피해 성향 (C.576, GDD 8-1 v6.265·v6.266 — 참고 지표, 가드 없음): 보스전 보스·토벌전 끝 보스를 권장 ★ 몸(★1 = 2단계)으로 두 번 싸운다 —
@@ -1912,7 +1875,7 @@ if (want('leanings')) {
     if (up) e.ev[stat] = Math.min(evCapsOf(e).perStatOf[stat], e.ev[stat] + Math.floor(evCapsOf(e).perStatOf[stat] * FL.investShare));
     return currentStats(e, 'hollow')[stat];
   };
-  const play = (label: string, kind: keyof typeof LEANING_STAT, star: number, enemyOf: () => EnemyDef, bossId: string, seed: number) => {
+  const play = (label: string, kind: keyof typeof LEANING_STAT, star: number, enemyOf: () => EnemyDef, bossId: string, seed: number, R: number) => {
     const bodies = star === 1 ? guardBodies(1) : guardBodies(star - 1);
     const stat = LEANING_STAT[kind];
     const rate = (up: boolean) => {
@@ -1920,7 +1883,7 @@ if (want('leanings')) {
       let games = 0;
       bodies.forEach((body, bi) => {
         for (let k = 0; k < LR; k++) {
-          const end = playCombatHuman(createSpecialCombat(enemyOf(), star, paramsOf(body, up ? stat : null), seed + bi * 131 + k * 17, 1, bossId));
+          const end = playCombatHuman(createSpecialCombat(enemyOf(), R, paramsOf(body, up ? stat : null), seed + bi * 131 + k * 17, 1, bossId));
           games++;
           if (end.status === 'won') wins++;
         }
@@ -1941,7 +1904,7 @@ if (want('leanings')) {
       let games = 0;
       bodies.forEach((body, bi) => {
         for (let k = 0; k < LR; k++) {
-          const end = playCombatHuman(createSpecialCombat(bossRushEnemy(e, star), star, paramsOf(body, null), 91000 + e.index * 7919 + bi * 131 + k * 17, 1, e.id));
+          const end = playCombatHuman(createSpecialCombat(bossRushEnemy(e, 2), bossRushDiffRA(e, 2).R, paramsOf(body, null), 91000 + e.index * 7919 + bi * 131 + k * 17, 1, e.id));
           games++;
           if (end.status === 'won') wins++;
         }
@@ -1949,15 +1912,16 @@ if (want('leanings')) {
       console.log(`  보스전 ${e.def.name['*'] ?? e.id} ★${star} [성향 없음] (${star === 1 ? 2 : star}단계 몸 ${bodies.length}명 × ${LR}판): 승률 ${pct(games ? wins / games : 0)}`);
       continue;
     }
-    play(`보스전 ${e.def.name['*'] ?? e.id}`, L.kind, e.def.star, () => bossRushEnemy(e, e.def.star), e.id, 91000 + e.index * 7919);
+    play(`보스전 ${e.def.name['*'] ?? e.id}`, L.kind, e.def.star, () => bossRushEnemy(e, 2), e.id, 91000 + e.index * 7919, bossRushDiffRA(e, 2).R); // 노멀 (코딩 F)
   }
   for (const r of raidEntries()) {
     const RL = raidLeaning(r.boss.id);
     if (!RL) continue;
     const star = r.boss.star;
-    const k = difficultyEnemyScale(star, 'normal');
+    const ra = raidDiffRA(r, 2);
+    const k = raEnemyScale(ra, 'normal');
     const base = r.boss.scale !== 1 ? scaleEnemy(r.boss.enemy, { hp: r.boss.scale, attack: r.boss.scale }) : r.boss.enemy;
-    play(`토벌전 ${r.id} 끝 보스 ${r.boss.name['*'] ?? r.boss.id}`, RL.kind, star, () => scaleEnemy(applyBossWall(applyFoeLeaning(base, RL), r.boss.id), { hp: k.hp, attack: k.attack }), r.boss.id, 93000 + r.index * 7919);
+    play(`토벌전 ${r.id} 끝 보스 ${r.boss.name['*'] ?? r.boss.id}`, RL.kind, star, () => scaleEnemy(applyBossWall(applyFoeLeaning(base, RL), r.boss.id), { hp: k.hp, attack: k.attack }), r.boss.id, 93000 + r.index * 7919, ra.R);
   }
   // 지금 스펙으로는 못 잡는 보스 (GDD 6-16 v6.268, C.576 — 목표 승률 0%): 4단계 몸마다 '최고 스펙' — 노력치 3200 을 여러 배분으로(가장 잘 이긴 배분),
   // 전설 ★4 +5 장비 4칸 + 고유 무기 최대 강화·전설 각인(강적) 3칸(방어구 왕건 기본 + 랜덤 체력 · 장신구 3 = 사신대행증 기본 힘 + 랜덤 치명 — C.657 GDD 9-1 v6.384, 전설 특화 옵션 미구현), 해방 게이지 가득으로 시작. 계승분은 3200 안이라 따로 없다
@@ -1982,12 +1946,14 @@ if (want('leanings')) {
     params.liberationStartGauge = BALANCE.provisional.liberation.gaugeMax;
     return params;
   };
-  const wallTargets: { label: string; star: number; enemyOf: () => EnemyDef; bossId: string }[] = [];
-  for (const e of bossRushEntries()) if (FL.wall[e.id]) wallTargets.push({ label: `보스전 ${e.def.name['*'] ?? e.id}`, star: e.def.star, enemyOf: () => bossRushEnemy(e, e.def.star), bossId: e.id });
+  // 못 잡는 보스 = 가장 쉬운 난이도(쉬움)로 재도 0% (코딩 F: 보스전·토벌전 쉬움·노멀·어려움)
+  const wallTargets: { label: string; star: number; R: number; enemyOf: () => EnemyDef; bossId: string }[] = [];
+  for (const e of bossRushEntries()) if (FL.wall[e.id]) wallTargets.push({ label: `보스전 ${e.def.name['*'] ?? e.id} 쉬움`, star: e.def.star, R: bossRushDiffRA(e, 1).R, enemyOf: () => bossRushEnemy(e, 1), bossId: e.id });
   for (const r of raidEntries()) if (FL.wall[r.boss.id]) {
-    const k = difficultyEnemyScale(r.boss.star, 'normal');
+    const ra = raidDiffRA(r, 1);
+    const k = raEnemyScale(ra, 'normal');
     const base = r.boss.scale !== 1 ? scaleEnemy(r.boss.enemy, { hp: r.boss.scale, attack: r.boss.scale }) : r.boss.enemy;
-    wallTargets.push({ label: `토벌전 ${r.id} 끝 보스 ${r.boss.name['*'] ?? r.boss.id}`, star: r.boss.star, enemyOf: () => scaleEnemy(applyBossWall(applyFoeLeaning(base, raidLeaning(r.boss.id)), r.boss.id), { hp: k.hp, attack: k.attack }), bossId: r.boss.id });
+    wallTargets.push({ label: `토벌전 ${r.id} 끝 보스 ${r.boss.name['*'] ?? r.boss.id} 쉬움`, star: r.boss.star, R: ra.R, enemyOf: () => scaleEnemy(applyBossWall(applyFoeLeaning(base, raidLeaning(r.boss.id)), r.boss.id), { hp: k.hp, attack: k.attack }), bossId: r.boss.id });
   }
   for (const t of wallTargets) {
     const bodies = guardBodies(MAX_TIER_INDEX);
@@ -1997,7 +1963,7 @@ if (want('leanings')) {
       let left = 0;
       bodies.forEach((body, bi) => {
         for (let k = 0; k < LR; k++) {
-          const end = playCombatHuman(createSpecialCombat(t.enemyOf(), t.star, maxBody(body, order), 97000 + ai * 7919 + bi * 131 + k * 17, 1, t.bossId));
+          const end = playCombatHuman(createSpecialCombat(t.enemyOf(), t.R, maxBody(body, order), 97000 + ai * 7919 + bi * 131 + k * 17, 1, t.bossId));
           games++;
           if (end.status === 'won') wins++;
           else left += end.enemy.maxHp > 0 ? end.enemy.hp / end.enemy.maxHp : 0;
@@ -2010,7 +1976,7 @@ if (want('leanings')) {
   for (const [floorKey, TL] of Object.entries(FL.towerBoss)) {
     const f = towerFloor(Number(floorKey));
     if (!f.bossId || f.star > MAX_DIFFICULTY - 1) continue; // ★5 층(5단계 몸)은 탑 구간이 본다
-    play(`탑 ${f.floor}층 ${f.bossId}`, TL.kind, f.star, () => f.enemy, f.bossId, 95000 + f.floor * 131);
+    play(`탑 ${f.floor}층 ${f.bossId}`, TL.kind, f.star, () => f.enemy, f.bossId, 95000 + f.floor * 131, f.ra.R);
   }
 }
 

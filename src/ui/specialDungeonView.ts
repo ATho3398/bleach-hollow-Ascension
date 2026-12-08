@@ -13,8 +13,8 @@ import { foeEl } from './bha/battle';
 import { HOGYOKU_MATERIAL_NAMES, HOGYOKU_TRACK_NAMES } from '../data/hogyoku';
 import { difficultyLabels, difficultyText, specialDungeonLabels, towerLabels, type FactionConfig } from '../engine/faction';
 import {
-  bossKey, bossRushEntries, bossRushOpen, bossRushReward, bossRushStars, raidEntries, raidKey, raidOpen, raidReward, raidStars, DAILY_DUNGEONS, dailyFeature, dailyKey, dailyOpenText, dailyOpenToday, dailyReward, isDailyTicket, isHogyokuDungeon,
-  nextDayAt, nextResetAt, selectableStars, ticketOf, ticketsLeft,
+  bossKey, bossRushDiffRA, bossRushEntries, bossRushOpen, bossRushReward, contentDiffs, raidDiffRA, raidEntries, raidKey, raidOpen, raidReward, DAILY_DUNGEONS, dailyFeature, dailyKey, dailyLevels, dailyOpenText, dailyOpenToday, dailyRA, dailyReward, dailyRewardGearStar, isDailyTicket, isHogyokuDungeon,
+  nextDayAt, nextResetAt, ticketOf, ticketsLeft,
   type BossRushEntry, type RaidEntry, type DailyDungeonId, type SpecialMode, type SpecialTab, type TicketKind,
 } from '../engine/specialDungeon';
 import { BALANCE } from '../config/balance';
@@ -26,7 +26,8 @@ import { GEAR_GRADE_NAMES, getGearLegend, type GearGrade, type GearKind } from '
 import { gearKindName } from '../inventory';
 import { fixParticles } from '../engine/josa';
 import { TOWER_FLOORS } from '../engine/tower';
-import { recommendedDifficulty } from '../engine/difficulty';
+import { isCleared } from '../engine/adventure';
+import { contentDiffOf, stageEquivOf, type ContentDiff } from '../engine/contentLevels';
 import { HOGYOKU_TRACK_IDS, type HogyokuTrackId } from '../engine/transcend';
 import type { SaveData } from '../game';
 import { button, el, icon, seg } from './bha/dom';
@@ -53,6 +54,19 @@ export interface SpecialDungeonHandlers {
   onBoss: (e: BossRushEntry, star: number, practice: boolean) => void;
   /** 토벌전 작전 (C.566) */
   onRaid: (e: RaidEntry, star: number, practice: boolean) => void;
+}
+
+/** 보스전·토벌전 난이도 이름 (GDD 6-16 v6.445, 코딩 F — 일반 모험 갈래 이름과 따로) */
+export const CONTENT_DIFF_NAMES: Readonly<Record<ContentDiff, string>> = { easy: '쉬움', normal: '노멀', hard: '어려움' };
+
+/** 요일던전 단계 이름 "3단계" · 보스전·토벌전 난이도 이름 (단계·난이도 번호 → 글) */
+export function specialLevelText(mode: SpecialMode, n: number): string {
+  return mode === 'daily' ? `${n}단계` : CONTENT_DIFF_NAMES[contentDiffOf(n)];
+}
+
+/** 세기 한 줄 "세기 ≈ 3-5" (그 R 에 가장 가까운 일반 모험 스테이지 — GDD 6-16 v6.445) */
+export function powerText(R: number): string {
+  return `세기 ≈ ${stageEquivOf(R)}`;
 }
 
 /** 화면 안에서 고른 것 (탭을 오가도 유지 — 앱이 다시 그릴 때 그대로) */
@@ -90,12 +104,12 @@ export function dailySub(faction: FactionConfig, id: DailyDungeonId): string {
 
 const DAILY_ICONS: Record<DailyDungeonId, string> = { soul: 'i-rare', shard: 'i-rare', essence: 'i-rare', gold: 'i-sp', gear: 'i-attack', accessory: 'i-special', gearMat: 'i-shelf' };
 
-/** 요일던전 보상 한 줄 (★마다) */
-export function dailyRewardText(faction: FactionConfig, id: DailyDungeonId, star: number): string {
-  const r = dailyReward(id, star);
+/** 요일던전 보상 한 줄 (단계마다) */
+export function dailyRewardText(faction: FactionConfig, id: DailyDungeonId, level: number): string {
+  const r = dailyReward(id, level);
   const parts: string[] = [];
   if (r.hogyoku) parts.push(`${HOGYOKU_MATERIAL_NAMES[r.hogyoku.track]} ${r.hogyoku.amount}`);
-  if (r.gear) parts.push(`${r.gear.kinds.length === 1 ? gearKindName(r.gear.kinds[0] as GearKind, faction) : '장비'} 1개(${difficultyText(faction, star)} · 등급 무작위)`);
+  if (r.gear) parts.push(`${r.gear.kinds.length === 1 ? gearKindName(r.gear.kinds[0] as GearKind, faction) : '장비'} 1개(${difficultyText(faction, dailyRewardGearStar(level))} · 등급 무작위)`);
   if (r.gearMats > 0) parts.push(`${faction.refineStoneName} ${r.gearMats}개`); // 제련석 (C.583, GDD 9-1 v6.269)
   if (r.materials > 0) parts.push(`장비 재료 ${r.materials}개(무작위)`); // 재료 22종 (C.589, GDD 6-16 v6.289)
   if (r.gold > 0) parts.push(`골드 ${r.gold}`);
@@ -131,8 +145,12 @@ interface Card {
   reward: string;
   rule: string;
   enter: (star: number, practice: boolean) => void;
-  /** 고를 수 있는 ★ (없으면 1 ~ 연 난이도) — 보스전 = 권장 이하 (C.565) */
-  stars?: number[];
+  /** 고를 수 있는 단계(요일던전 1~8)·난이도(보스전·토벌전 1 쉬움 · 2 노멀 · 3 어려움) — GDD 6-16 v6.445 */
+  stars: number[];
+  /** 처음 고른 칸 (요일던전 = 열린 가장 높은 단계 · 보스전·토벌전 = 노멀) */
+  defaultStar: number;
+  /** 단계·난이도의 적 기준 능력치 R (세기 표시) */
+  rOf: (n: number) => number;
   /** 그림 칸에 실루엣 (그림 없는 보스, C.565) */
   silhouette?: boolean;
 }
@@ -153,12 +171,15 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
       const feat = dailyFeature(id);
       const featOpen = !feat || featureUnlocked(save, feat);
       const today = dailyOpenToday(id, nowMs);
+      const levels = dailyLevels(st.best[dailyKey(id)] ?? 0, (sid) => isCleared(save.adventure, sid));
       return {
         key: dailyKey(id), name: dailyName(faction, id), sub: dailySub(faction, id), icon: DAILY_ICONS[id], art: L.daily[id]?.art ?? faction.arenaBg,
         open: featOpen && today,
         lockText: !featOpen && feat ? fixParticles(`${unlockWhenText(faction, feat)} 열린다`) : dailyOpenText(id),
         reward: '', rule: '전투 3판 연속(일반 · 일반 · 강적) · 체력은 이어 간다 · 지면 실패',
         enter: (star, practice) => h.onDaily(id, star, practice),
+        stars: levels, defaultStar: levels.length,
+        rOf: (n) => dailyRA(n).R,
       };
     })
     : tab === 'raid' ? raidEntries().map((e) => ({
@@ -167,24 +188,25 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
       lockText: fixParticles(`보스전에서 ${bossRushName(faction, e.boss)}을(를) 이기면 열린다`),
       reward: '', rule: `${L.raids[e.id]?.desc ? `${L.raids[e.id]!.desc} · ` : ''}모험 한 바퀴(12칸) · 일반·강적 칸이 정해져 있고 마지막 칸 = 보스 · 체력은 이어 간다 · 지면 실패`,
       enter: (star, practice) => h.onRaid(e, star, practice),
-      stars: raidStars(e, save.difficulty.unlocked),
+      stars: contentDiffs(st.best[raidKey(e.id)] ?? 0), defaultStar: 2,
+      rOf: (n: number) => raidDiffRA(e, n).R,
       silhouette: true,
     }))
     : bossRushEntries().map((e) => {
       const prev = e.index > 0 ? bossRushEntries()[e.index - 1] : undefined;
       return {
-        key: bossKey(e.id), name: bossRushName(faction, e), sub: `권장 ${difficultyText(faction, e.def.star)}${e.def.scale > 1 ? ' 강화' : ''}`, icon: 'i-attack', art: L.bossArt[e.id] ?? faction.arenaBg,
+        key: bossKey(e.id), name: bossRushName(faction, e), sub: `노멀 ${powerText(bossRushDiffRA(e, 2).R)}`, icon: 'i-attack', art: L.bossArt[e.id] ?? faction.arenaBg,
         open: bossRushOpen(e, st.clears),
         lockText: prev ? fixParticles(`${bossRushName(faction, prev)}을(를) 이기면 열린다`) : '',
-        reward: '', rule: '보스 한 판 · 제한 시간 안에 쓰러뜨려야 한다 · 고를 수 있는 ★ = 권장 이하',
+        reward: '', rule: '보스 한 판 · 제한 시간 안에 쓰러뜨려야 한다 · 어려움 = 노멀을 이기면 열린다',
         enter: (star, practice) => h.onBoss(e, star, practice),
-        stars: bossRushStars(e, save.difficulty.unlocked),
+        stars: contentDiffs(st.best[bossKey(e.id)] ?? 0), defaultStar: 2,
+        rOf: (n: number) => bossRushDiffRA(e, n).R,
         silhouette: true,
       };
     });
   const sel = Math.min(cards.length - 1, Math.max(0, pick[tab]));
-  const stars = selectableStars(save.difficulty.unlocked);
-  const rec = Math.min(stars.length, recommendedDifficulty(save.evolution.tierIndex));
+  const mode: SpecialMode = tab;
 
   // 왼쪽: 위아래로 끌어 넘기는 버튼 목록
   const list = el('div', 'bha-sdg__list');
@@ -201,7 +223,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
     const name = el('span', 'bha-sdg__itemname');
     name.append(el('b', '', c.name), el('small', 'bha-faint', c.open ? c.sub : listLockText(c.lockText)));
     // 오른쪽 작은 칸 = 이긴 최고 ★ (C.564: 던전마다 세던 남은 횟수 → 입장권으로 대체)
-    b.append(icon(c.open ? c.icon : 'i-lock'), name, el('span', `bha-sdg__count bha-num${best <= 0 ? ' is-empty' : ''}`, best > 0 ? difficultyText(faction, best) : '—'));
+    b.append(icon(c.open ? c.icon : 'i-lock'), name, el('span', `bha-sdg__count bha-num${best <= 0 ? ' is-empty' : ''}`, best > 0 ? specialLevelText(mode, best) : '—'));
     b.onclick = () => show(i);
     list.append(b);
     return b;
@@ -218,9 +240,9 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
       b.classList.toggle('is-selected', j === i);
       b.setAttribute('aria-selected', String(j === i));
     });
-    const cStars = c.stars ?? stars;
-    const cRec = Math.min(cStars.length, rec);
-    const star = Math.min(cStars.length, pick.star[c.key] ?? (c.stars ? cStars.length : rec));
+    const cStars = c.stars;
+    const picked = pick.star[c.key];
+    const star = picked !== undefined && cStars.includes(picked) ? picked : c.defaultStar;
     const art = el('div', 'bha-sdg__art');
     art.dataset.art = c.art ?? '';
     const bg = sceneBg(c.art, ART_BASE);
@@ -239,9 +261,13 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
       art.append(lock);
     }
     const info = el('div', 'bha-sdg__info');
-    const starSeg = seg(cStars.map((n) => ({ id: String(n), label: `${difficultyText(faction, n)}${n === (c.stars ? cStars.length : cRec) ? ` ${difficultyLabels(faction).recommended}` : ''}` })), String(star), (id) => { pick.star[c.key] = Number(id); show(i); }, { small: true });
+    // 같은 자리 교체 (코딩 F): 요일던전 = 단계 1~8(열린 데까지), 보스전·토벌전 = 쉬움·노멀·어려움 3칸
+    const starSeg = seg(cStars.map((n) => ({ id: String(n), label: tab === 'daily' ? String(n) : specialLevelText(mode, n) })), String(star), (id) => { pick.star[c.key] = Number(id); show(i); }, { small: true });
     starSeg.classList.add('bha-sdg__stars');
-    const br = tab === 'boss' ? bossRushReward(star) : tab === 'raid' ? raidReward(star) : null;
+    starSeg.dataset.levels = tab;
+    const be = tab === 'boss' ? bossRushEntries()[i] : undefined;
+    const re = tab === 'raid' ? raidEntries()[i] : undefined;
+    const br = be ? bossRushReward(be, star) : re ? raidReward(re, star) : null;
     const rewardText = tab === 'daily' ? dailyRewardText(faction, DAILY_DUNGEONS[i]!, star) : `${HOGYOKU_TRACK_IDS.map((t) => `${HOGYOKU_MATERIAL_NAMES[t]} ${br!.each}`).join(' · ')} · 골드 ${br!.gold} · ${faction.refineStoneName} ${br!.refine}${tab === 'raid' ? ' · 장비 1개(등급 무작위)' : ''}`;
     const reward = el('p', 'bha-sdg__reward');
     reward.append(icon('i-rare'), `승리 보상 · ${rewardText}`);
@@ -256,7 +282,10 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
     practice.title = '입장권을 쓰지 않는다 · 보상·기록 없음';
     const row = el('div', 'bha-sdg__go');
     row.append(starSeg, practice, go);
-    info.append(el('p', 'bha-sdg__rule bha-faint', c.rule), reward, count, row);
+    const power = el('p', 'bha-sdg__left bha-faint');
+    power.dataset.power = tab;
+    power.append(icon('i-attack'), `${specialLevelText(mode, star)} · ${powerText(c.rOf(star))}`);
+    info.append(el('p', 'bha-sdg__rule bha-faint', c.rule), power, reward, count, row);
     stage.replaceChildren(art, info);
   }
   show(sel);
@@ -314,7 +343,7 @@ export function specialResultView(root: HTMLElement, faction: FactionConfig, sav
     : last?.lossReason === 'timeout' ? '시간 제한을 넘겼다. 입장권은 돌려받지 못한다.' : last?.lossReason === 'executed' ? '처형을 막지 못했다. 입장권은 돌려받지 못한다.' : '체력이 다했다. 입장권은 돌려받지 못한다.';
   head.append(
     mark,
-    el('span', 'bha-label', `${L.name} · ${L.tabs[run.mode]}${run.practice ? ' 연습' : ''} · ${run.name} · ${difficultyText(faction, run.star)}`),
+    el('span', 'bha-label', `${L.name} · ${L.tabs[run.mode]}${run.practice ? ' 연습' : ''} · ${run.name} · ${specialLevelText(run.mode, run.star)}`),
     el('h1', 'bha-result__title', won ? '클리어' : battleLabels(faction).defeatState),
     el('p', 'bha-result__reason', reason),
   );

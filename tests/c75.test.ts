@@ -1,4 +1,5 @@
 // C.75 (S-20, GDD 32장): 진화 = 진짜 강해짐(내 능력치 절대값) + 원정 난이도 ★ (적 세기·★ 열림·보상 배율·세이브 형식 29·런 로그)
+import { holderRA } from '../src/engine/rank';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BALANCE, BALANCE_VERSION } from '../src/config/balance';
@@ -195,12 +196,12 @@ describe('32-1 6·7번: 사냥터 강도 일원화, 스토리 화·보스·등�
     }
     expect(BOSSES.find((b) => b.id === 'sand-maw')!.difficulty).toBe(2);
   });
-  it('등급전 보유자: No.1 = 최고 ★(C.220: ★4), 아래 번호일수록 낮거나 같다', () => {
+  it('등급전 보유자 (코딩 F, GDD 11-2 v6.445): ★ 대신 번호 R·A — No.10 R200 → No.1 R575 · A 2.0, 위 번호일수록 높다', () => {
     const byRank = [...RANK_HOLDERS].sort((a, b) => a.rank - b.rank);
-    expect(byRank[0]!.difficulty).toBe(MAX_DIFFICULTY);
-    for (let i = 1; i < byRank.length; i++) expect(byRank[i]!.difficulty).toBeLessThanOrEqual(byRank[i - 1]!.difficulty);
-    for (const h of byRank) expect(h.difficulty).toBeGreaterThanOrEqual(1);
-    expect(byRank[byRank.length - 1]!.difficulty).toBeLessThanOrEqual(MAX_DIFFICULTY); // C.220: 옛 ★5 보유자는 ★4 로 (전원 ★4)
+    expect(holderRA(byRank[0]!).R).toBeCloseTo(575, 6);
+    expect(holderRA(byRank[0]!).A).toBeCloseTo(2, 6);
+    expect(holderRA(byRank[byRank.length - 1]!)).toEqual({ R: 200, A: 1 });
+    for (let i = 1; i < byRank.length; i++) expect(holderRA(byRank[i]!).R).toBeLessThan(holderRA(byRank[i - 1]!).R);
   });
 });
 

@@ -22,8 +22,9 @@ import { abortExpedition, hpShownOf, autoAbsorb, markExpeditionBack, markExpedit
 import { getEpisode, type StoryLine } from '../data/story';
 import { chapterLabel, storyView, type DepartTab } from './storyView';
 import { towerResultView, towerView } from './towerView';
-import { bossRushName, dailyName, raidName, specialDungeonView, specialHead, specialResultView } from './specialDungeonView';
-import { bossRushEnemy, createSpecialCombat, dailyEnemies, dayStartOf, hpFractionAfter, type BossRushEntry, type DailyDungeonId, type RaidEntry, type SpecialMode, type SpecialTab } from '../engine/specialDungeon';
+import { bossRushName, dailyName, powerText, raidName, specialDungeonView, specialHead, specialResultView } from './specialDungeonView';
+import { bossRushDiffRA, bossRushEnemy, createSpecialCombat, dailyRA, raidDiffRA, dailyEnemies, dayStartOf, hpFractionAfter, type BossRushEntry, type DailyDungeonId, type RaidEntry, type SpecialMode, type SpecialTab } from '../engine/specialDungeon';
+import { contentStar, rankHolderRA } from '../engine/contentLevels';
 import type { HogyokuTrackId } from '../engine/transcend';
 import { createTowerCombat, towerFloor, towerOpen, type TowerFloor } from '../engine/tower';
 import { difficultyText, specialDungeonLabels, towerFloorText, towerLabels } from '../engine/faction';
@@ -52,7 +53,7 @@ import { trainingPlayView, trainingResultView, trainingView } from './trainingVi
 import { trainingHallView } from './trainingHallView';
 import type { RankHolderDef } from '../data/ranks';
 import { ascensionResultView, rankLabel, rankLockedText, rankResultView, rankView } from './rankView';
-import { rankUnlocked } from '../engine/rank';
+import { holderEnemy, holderRA, rankUnlocked } from '../engine/rank';
 import { getBoss } from '../data/bosses';
 import { armEnterFx } from './bha/cosmeticFx';
 import { photoView } from './photoView';
@@ -2053,12 +2054,12 @@ export function startApp(host: HTMLElement): void {
       statBonus: statBonusOf(s0).total,
       hogyokuDamage: hogyokuDamageOfSave(s0),
       groundId: e.def.ground,
-      difficulty: star,
+      difficulty: contentStar(raidDiffRA(e, star).R), // ★ 별칭 (바퀴 공격 배율·특수 적 문턱) — 세기는 raid.ra (코딩 F)
       gear: loadoutCarry(s0),
       pet: petsUnlocked(s0) ? carriedPet(s0.shared.pets) : null,
       pet2: carriedPetsOf(s0).pet2,
       hpFraction: 1, // 특수던전 = 체력 가득으로 시작 (판끼리는 이어 간다)
-      raid: { road: e.def.road, bossId: e.boss.id },
+      raid: { road: e.def.road, bossId: e.boss.id, ra: raidDiffRA(e, star) },
     });
     raidRuns.set(exp, { entry: e, star, practice, battles: [] });
     activeExp = exp;
@@ -2106,6 +2107,7 @@ export function startApp(host: HTMLElement): void {
     if (testOn) testRefillSpecial(s0); // 테스트 칸은 입장권을 쓰지 않는다 (C.457: 깨고 나오면 [이번 주 끝]으로 잠겨 진행이 막혔다)
     persist();
     const enemies = run.mode === 'daily' ? dailyEnemies(run.target as DailyDungeonId, run.star, dayStartOf(Date.now())) : [bossRushEnemy(run.entry!, run.star)];
+    const runR = run.mode === 'daily' ? dailyRA(run.star).R : bossRushDiffRA(run.entry!, run.star).R;
     const bossId = run.mode === 'boss' ? run.entry!.bossId : undefined;
     const name = run.mode === 'daily' ? dailyName(faction, run.target as DailyDungeonId) : bossRushName(faction, run.entry!);
     const done: CombatState[] = [];
@@ -2123,7 +2125,7 @@ export function startApp(host: HTMLElement): void {
         render: () => {
           const params = sideBattleParams(s0, !!bossId || enemies[i]!.class === 'elite');
           const enemy = enemies[i]!; // C.565: 탑의 주인 다시 싸우기 삭제 — 보스 이름 = 보스전 데이터
-          const s = createSpecialCombat(enemy, run.star, params, Math.floor(Math.random() * 2 ** 32), hp, bossId);
+          const s = createSpecialCombat(enemy, runR, params, Math.floor(Math.random() * 2 ** 32), hp, bossId); // 적 기준 능력치 = 단계·난이도 R (코딩 F)
           setBgm(bossId ? 'boss' : enemy.class === 'elite' ? 'elite' : 'battle');
           const bgKey = run.mode === 'daily' ? specialDungeonLabels(faction).daily[run.target]?.art : specialDungeonLabels(faction).bossArt[run.target];
           battleView(root, faction, s, {
@@ -2233,7 +2235,7 @@ export function startApp(host: HTMLElement): void {
       tierIndex: artTierIndexOf(s0),
       ...battleBasis(s0),
       skinId: artSkinOf(s0),
-      banner: `${towerLabels(faction).name} · ${towerFloorText(faction, f.floor)} · ${difficultyText(faction, f.star)}`,
+      banner: `${towerLabels(faction).name} · ${towerFloorText(faction, f.floor)} · ${powerText(f.ra.R)}`,
       ...(f.bossId ? { boss: { eyebrow: '보스' }, enter: true } : {}),
       ...(towerTicketDrop(f, s.seed) ? { winRewards: rewardItemsOf(faction, save, [{ kind: 'ticket', n: 1 }]) } : {}), // 강적·보스 층 수련권 (GDD 216장 1) — recordTowerBattle 과 같은 굴림
       bg: towerSceneBg(faction, f),
@@ -2987,14 +2989,14 @@ export function startApp(host: HTMLElement): void {
     const params = buildCombatParams(s0.build, faction.id);
     applyEvolutionToParams(params, s0.evolution, faction.id, statBonusOf(s0).total, s0.training.completed, hogyokuDamageOfSave(s0));
     if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(s0.nest, s0.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)
-    // 보유자마다 정해진 난이도 ★ (GDD 32-1 7번: 아래 번호일수록 낮고 No.1 = ★5)
-    applyDifficultyToParams(params, holder.difficulty);
+    // 보유자마다 정해진 세기 R·A (GDD 11-2 v6.445, 코딩 F: No.10 R200 → No.1 R575 · A 2.0)
+    params.refStat = holderRA(holder).R;
     params.liberationStartGauge = liberationStartGaugeOf();
     // 장비 (GDD 91장): 등급전 상대는 강적으로 본다
     applyGearToParams(params, loadoutCarry(s0), true);
     applyPetsToParams(params, carriedPet(s0.shared.pets), carriedPetsOf(s0).pet2); // 펫 공격·고유 버프·공통 특성 (GDD 9-4 v6.377, C.650) · 2번째 칸 펫 (C.506)
     applyCareToParams(params, battleCareOf(s0)); // 빈사 (GDD 102장 수정): 지면 사망
-    const s = createCombat(Math.floor(Math.random() * 2 ** 32), { enemy: enemyAtDifficulty(holder, holder.difficulty), params });
+    const s = createCombat(Math.floor(Math.random() * 2 ** 32), { enemy: holderEnemy(holder), params });
     battleView(root, faction, s, {
       ...battleItemOpts(s0, s),
       tierIndex: artTierIndexOf(s0),

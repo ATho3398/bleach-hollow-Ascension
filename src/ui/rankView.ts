@@ -7,8 +7,9 @@ import { RANK_COUNT, getHolder, type RankHolderDef } from '../data/ranks';
 import { enemyPatternKind } from '../data/enemies';
 import { pickFaction } from '../data/schema';
 import { elapsedSeconds, type CombatState } from '../engine/combat';
-import { difficultyText, type FactionConfig } from '../engine/faction';
-import { holderAt, PLAYER_ID, rankOf, type ChallengeResult } from '../engine/rank';
+import type { FactionConfig } from '../engine/faction';
+import { powerText } from './specialDungeonView';
+import { holderAt, holderRA, PLAYER_ID, rankOf, type ChallengeResult } from '../engine/rank';
 import { rankChallenge, type SaveData } from '../game';
 import { fixParticles } from '../engine/josa';
 import { button, el, icon, notice, panel, provisionalTag, tag } from './bha/dom';
@@ -76,7 +77,7 @@ export function rankView(root: HTMLElement, faction: FactionConfig, save: SaveDa
     if (mine) who.append(tag('나', 'kind'));
     else {
       const holder = getHolder(id);
-      who.append(elementDot(holder.element, faction.id), shownName(pickFaction(holder.name, faction.id)), ' ', el('span', 'bha-faint', difficultyText(faction, holder.difficulty)));
+      who.append(elementDot(holder.element, faction.id), shownName(pickFaction(holder.name, faction.id)), ' ', el('span', 'bha-faint', powerText(holderRA(holder).R)));
     }
     row.append(name, who);
     list.append(row);

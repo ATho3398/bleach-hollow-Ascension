@@ -6,7 +6,7 @@ import { MATERIAL_IDS } from '../../data/materials';
 import { BALANCE } from '../../config/balance';
 import { scaleEnemy } from '../../data/enemies';
 import { bossChanceOfRun } from '../adventure';
-import { applyStageToParams, stageScaleFor, starForR, stageRA, type StageDiff } from '../difficulty';
+import { applyStageToParams, stageEnemyScale, stageScaleFor, starForR, stageRA, type StageDiff } from '../difficulty';
 import { getStage, chapterOfStage } from '../../data/adventure';
 import { applyDifficultyToParams, clampExpeditionDifficulty, clampStreak, difficultyEnemyScale, difficultyGoldMultiplier, difficultyRewardMultiplier, recommendedDifficulty, scaleEv, streakEnemyFactor } from '../difficulty';
 import { DEFAULT_GROUND_ID, getGround, isGroundId } from '../../data/grounds';
@@ -110,6 +110,8 @@ export interface RaidRun {
   road: Readonly<Record<number, 'normal' | 'elite'>>;
   bossId: string;
   bossCell: number;
+  /** 적 기준 능력치 R · 공격 지수 A (GDD 6-16 v6.445, 코딩 F — 작전 권장 스테이지 × 난이도). 없으면 옛 ★ 식(difficulty) */
+  ra?: { R: number; A: number };
 }
 
 export type EndReason = 'returned' | 'forced-max-laps' | 'battle-lost' | 'exhausted' | 'story-clear' | 'tutorial-clear' | 'abort' | 'abandoned' | 'raid-clear' | 'map-clear';
@@ -576,7 +578,7 @@ export interface ExpeditionSetup {
   /** 스토리 화 (GDD 25-4): 그 화의 고정 길·사냥터·최대 바퀴를 쓴다 (groundId·maxLaps 는 무시) */
   story?: { chapterId: string; episodeId: string };
   /** 토벌전 고정 길 (C.566): 1바퀴·타일 없음·흡수 없음. 스토리·튜토리얼과 같이 쓰지 않는다. bossCell 없으면 마지막 칸 */
-  raid?: { road: Readonly<Record<number, 'normal' | 'elite'>>; bossId: string; bossCell?: number };
+  raid?: { road: Readonly<Record<number, 'normal' | 'elite'>>; bossId: string; bossCell?: number; ra?: { R: number; A: number } };
   /** 초월자 보유 패시브 (GDD 12-4, 0.05 = 전 능력치 +5%). 없으면 0 */
   statBonus?: number;
   /** 붕옥 데미지 (GDD 12-3 v6.406, C.679). 없으면 0 */
@@ -686,7 +688,7 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
     variantLog: { synergies: [], mutations: [], events: [], drafts: [] },
     story: setup.story ? { chapterId: setup.story.chapterId, episodeId: setup.story.episodeId, progress: 0, cleared: false, kills: 0, midShown: false, cue: null, bossResult: null } : null,
     freeBoss: setup.story || setup.tutorial || setup.raid ? null : { beaten: [...(setup.bossesBeaten ?? [])], appear: null, result: null },
-    ...(setup.raid ? { raid: { road: { ...setup.raid.road }, bossId: setup.raid.bossId, bossCell: setup.raid.bossCell ?? EX.loopTiles - 1 } } : {}),
+    ...(setup.raid ? { raid: { road: { ...setup.raid.road }, bossId: setup.raid.bossId, bossCell: setup.raid.bossCell ?? EX.loopTiles - 1, ...(setup.raid.ra ? { ra: { R: setup.raid.ra.R, A: setup.raid.ra.A } } : {}) } } : {}),
     ...(setup.tutorial ? { tutorial: true, tutorialReward: null } : {}),
     ...(setup.tilesLocked ? { tilesLocked: true } : {}),
     ...(setup.pet && !setup.tutorial ? { pet: { id: setup.pet.id, level: setup.pet.level, ...(setup.pet.up ? { up: { ...setup.pet.up } } : {}), ...(setup.pet.traits?.length ? { traits: setup.pet.traits.map((t) => ({ ...t })) } : {}), ...(setup.pet.skin ? { skin: setup.pet.skin } : {}) } } : {}),
@@ -1119,12 +1121,33 @@ export function enemyScale(lap: number, groundId: string, difficulty = 1, streak
 }
 
 /** 이 원정의 적 배율: 스테이지 모험이면 바퀴 × 사냥터 × 스테이지(R·A·난이도), 아니면 enemyScale(★·연속) (C.678) */
-export function expEnemyScale(exp: Pick<ExpeditionState, 'lap' | 'groundId' | 'difficulty' | 'streak' | 'stage'>, cls?: 'normal' | 'elite' | 'boss'): { hp: number; attack: number } {
+export function expEnemyScale(exp: Pick<ExpeditionState, 'lap' | 'groundId' | 'difficulty' | 'streak' | 'stage'> & { raid?: Pick<RaidRun, 'ra'> }, cls?: 'normal' | 'elite' | 'boss'): { hp: number; attack: number } {
+  if (exp.raid?.ra) { // 토벌전 R·A (코딩 F): 바퀴 × 사냥터 × R·A 배율
+    const l = lapScale(exp.lap);
+    const g = getGround(exp.groundId).strength;
+    const d = stageEnemyScale(exp.raid.ra.R, exp.raid.ra.A, cls);
+    return { hp: l.hp * g.hp * d.hp, attack: l.attack * g.attack * d.attack };
+  }
   if (!exp.stage) return enemyScale(exp.lap, exp.groundId, exp.difficulty, exp.streak, cls === 'boss' ? 'normal' : cls);
   const l = lapScale(exp.lap);
   const g = getGround(exp.groundId).strength;
   const d = stageScaleFor(exp.stage.id, exp.stage.diff, cls);
-  return { hp: l.hp * g.hp * d.hp, attack: l.attack * g.attack * d.attack };
+  const ea = cls === 'elite' ? chapterEliteAttack(exp.stage.id, exp.stage.diff) : 1;
+  return { hp: l.hp * g.hp * d.hp, attack: l.attack * g.attack * d.attack * ea };
+}
+
+/** 챕터 강적 공격 배율 (코딩 F 사다리 가드, GDD 7-16 v6.445): 일반(노멀) 갈래만 adventure.eliteAttackByChapter, 어려움 = 1 */
+export function chapterEliteAttack(stageId: string, diff: StageDiff): number {
+  if (diff !== 'normal') return 1;
+  const no = chapterOfStage(stageId)?.no;
+  return (no !== undefined ? BALANCE.provisional.adventure.eliteAttackByChapter[no] : undefined) ?? 1;
+}
+
+/** 챕터 보스 스테이지 배율 (장 보스에 곱함): 일반(노멀) 갈래 = 챕터마다 덮어쓰기(adventure.chapterBossScaleBy), 없거나 어려움 = chapterBossScale */
+export function chapterBossScaleOf(stageId: string, diff: StageDiff): number {
+  const ADV = BALANCE.provisional.adventure;
+  const no = chapterOfStage(stageId)?.no;
+  return (diff === 'normal' && no !== undefined ? ADV.chapterBossScaleBy[no] : undefined) ?? ADV.chapterBossScale;
 }
 
 /** 이 원정 사냥터의 자주 나오는 속성 (스테이지 챕터 덮어쓰기 — C.678) */
@@ -1338,6 +1361,7 @@ function startBattleAt(
   }
   // 적 기준 능력치 = 원정 난이도 ★ (GDD 32-1). 내 쪽은 위에서 세계 기준으로 실렸다
   if (exp.stage) applyStageToParams(params, exp.stage.id, exp.stage.diff);
+  else if (exp.raid?.ra) params.refStat = exp.raid.ra.R; // 토벌전 R (코딩 F)
   else applyDifficultyToParams(params, exp.difficulty);
   applyTraitBoosts(params, exp.build, exp.traitBoosts ?? {});
   if (tile?.effect.type === 'environment') applyEnvironment(params, tile.effect.preset, m.envMult ?? 1);
@@ -1377,7 +1401,7 @@ function startBattleAt(
   let enemy = bossId ? scaleEnemy(exp.raid ? applyBossWall(applyFoeLeaning(bossEnemyOf(bossId), raidLeaning(bossId)), bossId) : bossEnemyOf(bossId), expEnemyScale({ ...exp, lap: 1 }, 'boss')) : pickEnemy(exp, cls, combo ? 'combo' : tile ? tile.kind : 'wild', m.elementBias);
   // 갈래 지도 보스 (C.597): 장 보스 × branchMap.bossScale (체력·공격, provisional)
   // 스테이지 모험 챕터 보스 스테이지 (C.678): 장 보스 × adventure.chapterBossScale (일반 스테이지는 maze.bossScale 그대로)
-  if (bossId && exp.branch && !exp.raid) { const k = getStage(exp.stage?.id)?.kind === 'boss' ? BALANCE.provisional.adventure.chapterBossScale : BALANCE.provisional.maze.bossScale; enemy = scaleEnemy(enemy, { hp: k, attack: k }); }
+  if (bossId && exp.branch && !exp.raid) { const k = getStage(exp.stage?.id)?.kind === 'boss' && exp.stage ? chapterBossScaleOf(exp.stage.id, exp.stage.diff) : BALANCE.provisional.maze.bossScale; enemy = scaleEnemy(enemy, { hp: k, attack: k }); }
   const hpK = (m.enemyHpMult ?? 1) * (cls === 'elite' ? m.eliteHpMult ?? 1 : 1) * (exp.tutorial ? TUT.enemyHpMult : 1);
   // 원정 체력 이어 가기 보정 (GDD 119장 1): 원정 안 적 공격 × ★별 배율. 첫 원정 튜토리얼은 자기 배율(tutorialRun)만, 보스는 보스 조정값 그대로(C.195 — 배율을 곱하면 자유 원정 보스가 너무 쉬워짐)
   const atkK = (m.enemyAttackMult ?? 1) * (exp.tutorial ? TUT.enemyAttackMult : bossId ? 1 : carryAttackMult(exp.difficulty));

@@ -5,7 +5,8 @@
 //  - 보스전(C.565): 블리치 캐릭터 6명(data/bossRush) — 앞 보스를 이기면 다음이 열림, ★ = 권장 이하
 //  - 토벌전(C.566): 작전 5개(data/raids) — 모험 엔진 고정 길 1바퀴(expedition raid 옵션), 열림 = 보스전에서 끝 보스를 이긴 뒤, 보상 = 보스전 × 1.5 + 장비 1개
 //  - 연습 모드(C.564): 입장권 없이 같은 적·같은 ★ — 보상·도감·열림 진행·기록 없음(런 로그에 연습 표시만)
-//  - 적 세기: 탑처럼 ★ 배율(difficultyEnemyScale) × enemyScale — 적은 '★n 권장 단계 플레이어 일반 공격 N회분'(hpInAttacks)
+//  - 적 세기 (GDD 6-16 v6.445, 레벨 디자인 v3 코딩 F): 스테이지와 같은 축 R·A(contentLevels) × enemyScale — 요일던전 = 8단계(단계마다 스테이지 R·A),
+//    보스전·토벌전 = 쉬움·노멀·어려움(노멀 = 권장 스테이지 R·A, 쉬움 R×0.85 · 어려움 R×1.2, 보상 ×0.7/1/1.5). 적은 '그 R 권장 몸 일반 공격 N회분'(hpInAttacks)
 import { BALANCE } from '../config/balance';
 import { scaleEnemy } from '../data/enemies';
 import { applyBossWall, applyFoeLeaning, bossRushLeaning } from './foeLeaning';
@@ -13,7 +14,8 @@ import { BOSS_RUSH, getBossRush, type BossRushDef } from '../data/bossRush';
 import { RAIDS, type RaidDef } from '../data/raids';
 import type { EnemyDef } from '../data/schema';
 import { createCombat, type CombatParams, type CombatState } from './combat';
-import { applyDifficultyToParams, clampDifficulty, difficultyEnemyScale, MAX_DIFFICULTY } from './difficulty';
+import { clampDifficulty } from './difficulty';
+import { bossRushRA, clampDailyLevel, contentDiffOf, contentRewardMult, DAILY_LEVELS, dailyGearStar, dailyLevelRA, dailyLevelStage, raEnemyScale, raidRA, type ContentDiff, type RA } from './contentLevels';
 import { enemyPool, pickFromPool } from './enemyPool';
 import { bossSetupFrom, bossSetupOf } from './expedition';
 import { createRng } from './rng';
@@ -30,9 +32,9 @@ export type SpecialTab = (typeof SPECIAL_TABS)[number];
 /** 입장 종류 (런 로그 mode — 옛 기록의 'weekly' 는 주간던전) */
 export type SpecialMode = 'daily' | 'boss' | 'raid';
 
-/** 세이브 shared.special (형식 81 → 100, 슬롯 공유): 던전/보스마다 이긴 최고 ★·이긴 수. C.564 에 옛 주·하루 횟수 칸(weekStart·used)은 입장권으로 대체되어 없어짐 */
+/** 세이브 shared.special (형식 81 → 100 → 122, 슬롯 공유): 던전/보스마다 이긴 최고 단계·이긴 수. C.564 에 옛 주·하루 횟수 칸(weekStart·used)은 입장권으로 대체되어 없어짐 */
 export interface SpecialDungeonState {
-  /** 이긴 최고 ★ ('daily:<던전 id>' · 'boss:<보스전 보스 id>', 기록용·영구) */
+  /** 이긴 최고 단계 (형식 122 — GDD 6-16 v6.445): 'daily:<던전 id>' = 요일던전 단계 1~8 · 'boss:<id>'·'raid:<id>' = 난이도 1 쉬움 · 2 노멀 · 3 어려움 (영구 — 다음 단계·어려움 열림) */
   best: Record<string, number>;
   /** 이긴 횟수 (같은 키, 영구) */
   clears: Record<string, number>;
@@ -49,6 +51,29 @@ const posIntMap = (raw: unknown): Record<string, number> => {
   return out;
 };
 const nonNegNum = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
+
+/** 형식 121 → 122 (GDD 6-16 v6.445, 코딩 F): 옛 이긴 최고 ★ → 새 단계·난이도.
+ *  요일던전 = 그 ★ 기준 능력치 이하인 가장 높은 단계(★1~3 → 1단계 · ★4 → 2단계 — R 이 같은 축), 보스전·토벌전 = 권장 ★ 이상을 이겼으면 노멀(2, 어려움이 열림), 아니면 쉬움(1). 이긴 수는 그대로 */
+export function migrateSpecialBest(best: Record<string, number>, starR: (star: number) => number): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(best)) {
+    if (!(typeof v === 'number' && v > 0)) continue;
+    if (k.startsWith('daily:')) {
+      const r = starR(v) * (1 + 1e-9);
+      let lv = 1;
+      for (let n = 1; n <= DAILY_LEVELS; n++) if (dailyLevelRA(n).R <= r) lv = n;
+      out[k] = lv;
+    } else if (k.startsWith('boss:')) {
+      const def = getBossRush(k.slice('boss:'.length));
+      out[k] = def ? (v >= def.star ? 2 : 1) : v; // 모르는 보스(옛 스토리 보스 칸 등)는 그대로
+    } else if (k.startsWith('raid:')) {
+      const raid = RAIDS.find((x) => x.id === k.slice('raid:'.length));
+      const def = raid ? getBossRush(raid.boss) : undefined;
+      out[k] = def ? (v >= def.star ? 2 : 1) : v;
+    } else out[k] = v;
+  }
+  return out;
+}
 
 export function sanitizeSpecial(raw: unknown): SpecialDungeonState {
   const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
@@ -210,8 +235,9 @@ export interface DailyReward {
 
 const byStar = (list: readonly number[], s: number): number => list[s - 1] ?? list[list.length - 1] ?? 0;
 
-export function dailyReward(id: DailyDungeonId, star: number): DailyReward {
-  const s = clampDifficulty(star);
+/** 요일던전 보상 (단계 1~8마다 — GDD 6-16 v6.445): 재료·제련석 수 = 단계 표, 골드 = 단계 × goldPerStar */
+export function dailyReward(id: DailyDungeonId, level: number): DailyReward {
+  const s = clampDailyLevel(level);
   const out: DailyReward = { id, gold: 0, hogyoku: null, gear: null, gearMats: 0, materials: 0 };
   if (isHogyokuDungeon(id)) {
     out.hogyoku = { track: id, amount: byStar(SX.daily.material, s) };
@@ -226,15 +252,30 @@ export function dailyReward(id: DailyDungeonId, star: number): DailyReward {
   return out;
 }
 
-/** 한 입장의 전투 n판 적 (★ 배율 입힘). 같은 날·던전·★ = 같은 적 (오늘 시작 시각 시드) */
-export function dailyEnemies(id: DailyDungeonId, star: number, dayStart: number): EnemyDef[] {
-  const s = clampDifficulty(star);
+/** 요일던전 장비 보상 ★ (단계 → 1~단계 수) */
+export const dailyRewardGearStar = dailyGearStar;
+
+/** 요일던전 단계의 적 기준 능력치 R·A */
+export const dailyRA = dailyLevelRA;
+
+/** 한 입장의 전투 n판 적 (단계 R·A 배율 입힘). 같은 날·던전·단계 = 같은 적 (오늘 시작 시각 시드) */
+export function dailyEnemies(id: DailyDungeonId, level: number, dayStart: number): EnemyDef[] {
+  const s = clampDailyLevel(level);
+  const ra = dailyLevelRA(s);
   const ti = Math.max(0, DAILY_DUNGEONS.indexOf(id));
   const rng = createRng((Math.floor(dayStart / DAY) * 131 + ti * 977 + s * 53 + 7) >>> 0);
+  const m = SX.daily.enemyScale * (SX.daily.levelScale[s - 1] ?? 1); // 단계마다 배율 (코딩 F 사다리 가드 — 3판 연속이라)
   return SX.daily.battles.map((cls) => {
-    const k = difficultyEnemyScale(s, cls);
-    return scaleEnemy(pickFromPool(rng, enemyPool(cls, Number.MAX_SAFE_INTEGER)), { hp: k.hp * SX.daily.enemyScale, attack: k.attack * SX.daily.enemyScale });
+    const k = raEnemyScale(ra, cls);
+    return scaleEnemy(pickFromPool(rng, enemyPool(cls, Number.MAX_SAFE_INTEGER)), { hp: k.hp * m, attack: k.attack * m });
   });
+}
+
+/** 요일던전에서 고를 수 있는 단계 (GDD 6-16 v6.445): 1단계 + 그 던전에서 앞 단계를 이긴 단계 + 기준 스테이지(노멀)를 깬 단계까지 — stageCleared 는 부르는 쪽(트랙 모험 기록) */
+export function dailyLevels(best: number, stageCleared: (stageId: string) => boolean): number[] {
+  let top = Math.max(1, Math.min(DAILY_LEVELS, Math.floor(best) + 1));
+  for (let n = DAILY_LEVELS; n > top; n--) if (stageCleared(dailyLevelStage(n))) { top = n; break; }
+  return Array.from({ length: top }, (_, i) => i + 1);
 }
 
 // ── 보스전 (C.565, GDD 6-16 v6.246: 블리치 캐릭터 6명 — 옛 스토리 보스 3종·탑의 주인 다시 싸우기는 목록에서 뺌, 스토리·탑에는 그대로) ──
@@ -266,16 +307,23 @@ export interface BossRushReward {
   refine: number;
 }
 
-export function bossRushReward(star: number): BossRushReward {
-  const s = clampDifficulty(star);
-  return { each: SX.boss.materialEach[s - 1] ?? SX.boss.materialEach[SX.boss.materialEach.length - 1] ?? 0, gold: SX.boss.goldPerStar * s, refine: byStar(SX.boss.refineEach, s) };
+/** 보스전 보상 (GDD 6-16 v6.445): 그 보스 권장 ★(def.star) 표 값 × 난이도 보상 배율(쉬움 0.7 · 노멀 1 · 어려움 1.5, 반올림) */
+export function bossRushReward(e: Pick<BossRushEntry, 'def'>, diff: number): BossRushReward {
+  const s = clampDifficulty(e.def.star);
+  const m = contentRewardMult(contentDiffOf(diff));
+  return { each: Math.round((SX.boss.materialEach[s - 1] ?? SX.boss.materialEach[SX.boss.materialEach.length - 1] ?? 0) * m), gold: Math.round(SX.boss.goldPerStar * s * m), refine: Math.round(byStar(SX.boss.refineEach, s) * m) };
 }
 
-/** 보스전 적 (★ 배율 × enemyScale × 보스 scale — 유하바하 1.3). 보스는 강적 입문 보정 없음(탑 보스 층과 같다) */
-export function bossRushEnemy(e: Pick<BossRushEntry, 'def'>, star: number): EnemyDef {
-  const k = difficultyEnemyScale(clampDifficulty(star), 'normal');
-  const m = SX.boss.enemyScale * e.def.scale;
+/** 보스전 적 (난이도 R·A 배율 × enemyScale × 보스 scale — 유하바하 1.3). 보스는 강적 입문 보정 없음(탑 보스 층과 같다) */
+export function bossRushEnemy(e: Pick<BossRushEntry, 'def'>, diff: number): EnemyDef {
+  const k = raEnemyScale(bossRushRA(e.def.id, contentDiffOf(diff)), 'normal');
+  const m = SX.boss.enemyScale * e.def.scale * (BALANCE.provisional.adventure.content.bossRushScale[e.def.id] ?? 1); // 보스마다 추가 배율 (코딩 F 사다리 가드)
   return scaleEnemy(applyBossWall(applyFoeLeaning(e.def.enemy, bossRushLeaning(e.def.id)), e.def.id), { hp: k.hp * m, attack: k.attack * m }); // 숨은 피해 성향 · 지금 스펙으로 못 잡는 보스 (C.576)
+}
+
+/** 보스전 난이도의 적 기준 능력치 R·A */
+export function bossRushDiffRA(e: Pick<BossRushEntry, 'def'>, diff: number): RA {
+  return bossRushRA(e.def.id, contentDiffOf(diff));
 }
 
 /** 보스전이 열렸나: 첫 보스(그랜드 피셔)는 처음부터, 그 뒤는 앞 보스를 보스전에서 한 번 이긴 뒤(이긴 수 clears — 연습은 세지 않음) */
@@ -285,9 +333,9 @@ export function bossRushOpen(e: Pick<BossRushEntry, 'index'>, clears: Record<str
   return !!prev && (clears[bossKey(prev.id)] ?? 0) > 0;
 }
 
-/** 보스전에서 고를 수 있는 ★ = 1 ~ min(권장 ★, 연 난이도) — 권장 이하만 */
-export function bossRushStars(e: Pick<BossRushEntry, 'def'>, unlocked: number): number[] {
-  return selectableStars(Math.min(e.def.star, Math.max(1, Math.floor(unlocked))));
+/** 고를 수 있는 난이도 (GDD 6-16 v6.445): 쉬움·노멀 = 늘, 어려움 = 노멀(이상)을 한 번 이긴 뒤 — best = 이긴 최고 난이도 번호 */
+export function contentDiffs(best: number): number[] {
+  return best >= 2 ? [1, 2, 3] : [1, 2];
 }
 
 // ── 토벌전 (C.566, GDD 6-16 v6.246) ──
@@ -314,16 +362,16 @@ export function raidOpen(e: Pick<RaidEntry, 'boss'>, clears: Record<string, numb
   return (clears[bossKey(e.boss.id)] ?? 0) > 0;
 }
 
-/** 고를 수 있는 ★ = 1 ~ min(끝 보스 권장 ★, 연 난이도) — 보스전과 같다 */
-export function raidStars(e: Pick<RaidEntry, 'boss'>, unlocked: number): number[] {
-  return selectableStars(Math.min(e.boss.star, Math.max(1, Math.floor(unlocked))));
+/** 토벌전 보상 (임시): 보스전 보상(끝 보스 권장 ★ · 난이도) × raid.rewardMult(재료 각·골드 반올림) + 장비 1개(등급표 raid.gearGrades, ★ = 끝 보스 권장 ★) */
+export function raidReward(e: Pick<RaidEntry, 'boss'>, diff: number): BossRushReward & { gear: { grades: string; star: number } } {
+  const b = bossRushReward({ def: e.boss }, diff);
+  const m = SX.raid.rewardMult;
+  return { each: Math.round(b.each * m), gold: Math.round(b.gold * m), refine: Math.round(b.refine * m), gear: { grades: SX.raid.gearGrades, star: clampDifficulty(e.boss.star) } };
 }
 
-/** 토벌전 보상 (임시): 보스전 보상 × raid.rewardMult(재료 각·골드 반올림) + 장비 1개(등급표 raid.gearGrades) */
-export function raidReward(star: number): BossRushReward & { gear: { grades: string } } {
-  const b = bossRushReward(star);
-  const m = SX.raid.rewardMult;
-  return { each: Math.round(b.each * m), gold: Math.round(b.gold * m), refine: Math.round(b.refine * m), gear: { grades: SX.raid.gearGrades } };
+/** 토벌전 난이도의 적 기준 능력치 R·A (작전 권장 스테이지 — 끝 보스 권장과 따로) */
+export function raidDiffRA(e: Pick<RaidEntry, 'id'>, diff: number): RA {
+  return raidRA(e.id, contentDiffOf(diff));
 }
 
 /** 작전 한 바퀴의 전투 수 (일반·강적 칸 + 보스) — 다 이겨야 보상 */
@@ -333,15 +381,9 @@ export function raidBattleCount(e: Pick<RaidEntry, 'def'>): number {
 
 // ── 공통 ──
 
-/** 고를 수 있는 ★ = 1 ~ 연 난이도 */
-export function selectableStars(unlocked: number): number[] {
-  const n = Math.min(MAX_DIFFICULTY, Math.max(1, Math.floor(unlocked)));
-  return Array.from({ length: n }, (_, i) => i + 1);
-}
-
-/** 특수던전 전투 하나: ★ 기준 능력치 + 시작 체력 비율 + (보스면) 보스 재료 — 보스전 보스(br-…)는 data/bossRush, 그 밖은 스토리 보스 테이블 */
-export function createSpecialCombat(enemy: EnemyDef, star: number, params: Partial<CombatParams>, seed: number, startHp = 1, bossId?: string): CombatState {
-  applyDifficultyToParams(params, clampDifficulty(star));
+/** 특수던전 전투 하나: 적 기준 능력치(R) + 시작 체력 비율 + (보스면) 보스 재료 — 보스전 보스(br-…)는 data/bossRush, 그 밖은 스토리 보스 테이블 */
+export function createSpecialCombat(enemy: EnemyDef, R: number, params: Partial<CombatParams>, seed: number, startHp = 1, bossId?: string): CombatState {
+  params.refStat = R;
   params.playerStartHpFraction = Math.min(1, Math.max(0.01, startHp));
   const rush = bossId ? getBossRush(bossId) : undefined;
   return createCombat(seed, { enemy, params, ...(bossId ? { boss: rush ? bossSetupFrom(rush) : bossSetupOf(bossId) } : {}) });

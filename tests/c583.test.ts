@@ -155,9 +155,9 @@ describe('제련석 얻는 곳 · 특수던전', () => {
     const SX = BALANCE.provisional.specialDungeon;
     const s = newSaveData('hollow', 0);
     const b = bossRushEntries()[0]!;
-    const r = settleSpecialRun(s, { mode: 'boss', target: b.id, bossId: b.bossId, star: 2, battles: [fake(true)], total: 1, quit: false }, NOW);
-    expect(r.refine).toBe(SX.boss.refineEach[1]);
-    expect(s.shared.refineStones).toBe(SX.boss.refineEach[1]);
+    const r = settleSpecialRun(s, { mode: 'boss', target: b.id, bossId: b.bossId, star: 2, battles: [fake(true)], total: 1, quit: false }, NOW); // 코딩 F: star = 난이도(2 노멀) — 보상 = 보스 권장 ★ 표 × 1
+    expect(r.refine).toBe(SX.boss.refineEach[b.def.star - 1]);
+    expect(s.shared.refineStones).toBe(SX.boss.refineEach[b.def.star - 1]);
     const e = raidEntries()[0]!;
     const total = raidBattleCount(e);
     for (let i = 0; i < 12; i++) {
