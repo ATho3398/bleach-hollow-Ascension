@@ -424,3 +424,17 @@ BALANCE·세이브 그대로(화면·문구·도구). 지시 = 마스터AW 2026-
 - **테스트** `tests/c731-auto-blocks.test.ts`(진화 전 가장 강화된 블록 · 진화 후 속성·분류 · 1·2개 안 씀/3개 3체인 · 남의 블록 즉시 · 바 가득 예외 · 공허 · 끄기 · 세이브 123 마이그레이션 · 원정 켜짐 판정). 형식 고정 테스트 57개 122 → 123.
 - **캡처** `docs/captures/c731/`(PC 844×390 1배, `scripts/c731-proof.cjs`, 오류 0): 01 자동 진행 설정 창 '자동 블록' 줄(켬 → 끔 → 켬 확인) · 02 자동 진행 전투 중 3체인 순간(테스트 모드 훅으로 바 끝에 내 블록 3개를 붙여 두고 자동 조종이 씀).
 - **확인**: typecheck · test(5579) · balance:check(회귀 가드 통과) · build.
+
+## C.732 — 자동 진행 고침: 휴식 칸·이벤트 자동 선택 · 전투 입력 잠금 · 환생 1회부터 · 모두 선택/해제 · '출구 쪽' 삭제 (GDD 6-17 v6.462, S-23)
+세이브 그대로 · BALANCE_VERSION 248 → 249(provisional.autoRun { minRebirths 1, returnHpBelow 0.3 } 신설 — 전투 수치 그대로).
+- **지시**(사용자 2026-12-08 폰 캡처, 마스터AW 결정): "휴식만나니까 자동 적용 안됨 + 출구가 어딨다고 출구쪽 ㅇㅈㄹ하냐." · "자동 전투 흡수 설정할 때 모두 선택, 모두 선택 해제 기능 만들고." · "자동모험할 때, 전투씬도 내가 못건드리게 해. 아예 해제하는거 아니면." · "1회 환생해야 자동전투 가능하게 하라니까 왜 바로 써짐".
+- **① 고르기 창 자동**(`expeditionView.ts` autoChoose): 자동 진행이면 휴식 칸·체크포인트 '귀환할까?' 창과 이벤트 창을 띄우지 않고 0.9초 뒤 고른다 — 귀환/계속 = 엔진 `autoNestChoice`(보이는 체력 < `autoRun.returnHpBelow` 0.3 이면 귀환, 임시) · 이벤트 = 밸런스 봇과 같은 `botEventChoice`(bot.ts botEvent 에서 뽑아냄 — GDD 6-17 ② '밸런스 봇과 같은 규칙'). 휴식 끝·체크포인트 도착·이벤트 도착·다시 연 화면 4곳에서 부르고, [중지]면 걸어 둔 고르기를 지운다(창이 떠서 사람이 고름). 다른 멈춤 곳 점검: 보물 상자 = C.703 자동 닫힘, 흡수 = 자동 흡수(C.601), 전투 결과 창 = ③에서 저절로, 폭주(호로화) 연출 = 자동 진행이면 2초 보인 뒤 저절로 [계속](`breakthroughView` autoMs).
+- **② '출구 쪽' 삭제**: 갈림길 카드 toward = 목적지가 출구(goalKind 'exit', 스테이지 모험 끝방)면 끔. 보스 칸 목적지는 그대로 '○○ 쪽'.
+- **③ 전투 입력 잠금**(`battleView.ts` autoRun 옵션, app.ts 가 자동 진행 원정 전투에 넘김 — C.731 `autoPilot` 과 같이 감, [중지]로 `branch.auto` 가 꺼지면 autoPilot 도 그 틱부터 null): 전투 화면 전체 투명 덮개(z modal) + 스킬창 위 '자동 진행 중' [중지] · 스킬창·머리 버튼·내 쪽(해방 버튼) inert + 흐림 · 덮개를 기기 레이어로 등록(▲▼✓ = [중지]만, ◀·Esc = 아무것도 안 함). [중지] = `setBranchAuto(false)` + 저장 → 잠금 풀림, 그 전투부터 손으로. 결과 창은 1.4초 뒤 저절로 넘어감(중지하면 사람이 누름).
+- **④ 환생 1회부터**: 엔진 `autoRunUnlocked(rebirth.count)`(≥ `autoRun.minRebirths` 1, 한 곳). 환생 0회면 모험 준비 [자동 진행] = 자물쇠 + '환생 1회' 작은 글 · 흐림 · aria-disabled, 눌러도 설정 창 안 열림(app.ts 도 같은 조건으로 막음). 테스트 모드도 같은 규칙(해금 표가 아니라 환생 수를 직접 봄).
+- **⑤ 모두 선택/해제**(`autoAbsorbView.ts` chipGroup bulk): 자동 진행 설정 창 속성 줄·능력치 줄 머리 오른쪽에 작은 ghost 버튼 [모두 선택] [모두 해제]. (코딩405 가 이 창에 넣을 블록 자동 토글은 건드리지 않음)
+- **재사용 한 곳**(마스터AW 요청 — 코딩406 바퀴 끝 창도 같은 기준): 엔진 함수 `autoNestChoice(exp) → 'return' | 'continue'`(`src/engine/expedition/autoRun.ts`, `engine/expedition` 에서 export) · 값 `BALANCE.provisional.autoRun.returnHpBelow`(0.3). 잠금 판정 `autoRunUnlocked(rebirthCount)` · 값 `autoRun.minRebirths`(1).
+- **문서**: 기획서 6-17 자동 진행 단락·미로 힌트 줄 그 자리 고침, 20절 30줄 유지(v6.431·v6.432 → GDD-history). C.731(코딩405 자동 블록)과 같은 시기라 번호 C.731 → C.732·v6.461 → v6.462 로 다시 매김, 6-17 단락은 두 패치 내용을 한 줄에 합침.
+- **테스트**: `tests/c732-auto-run.test.ts` 새로(자동 진행 흐름으로 휴식 칸을 지나 계속 감 — 시드 40개, 체력 20%면 휴식 칸 귀환 등) · `branchMapView.test` toward 줄 갱신.
+- **캡처**(`scripts/c732-proof.cjs`, PC 844×390 1배): `docs/captures/c732/` 01 갈림길 카드(출구 쪽 없음) · 02 자동 진행 중 전투(잠금 + 중지) · 03 환생 0회 모험 준비(잠긴 자동 진행) · 04 설정 창(모두 선택/해제) · 05 속성 모두 해제 뒤.
+- **확인**: typecheck · test · balance:check · build.

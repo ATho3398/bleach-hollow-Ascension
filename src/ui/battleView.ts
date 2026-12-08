@@ -144,7 +144,14 @@ export interface BattleViewOptions {
   autoPilot?: (s: CombatState) => CombatInput | CombatInput[] | null;
   /** 전투가 끝나고 결과 오버레이의 버튼을 누르면 한 번 불린다 */
   onEnd: (s: CombatState) => void;
+  /** 자동 진행 중 전투 (GDD 6-17 자동, C.732 — 사용자 2026-12-08 "자동모험할 때, 전투씬도 내가 못건드리게 해. 아예 해제하는거 아니면"):
+   *  블록·막기·소모품·장비·해방·일시정지·기기 버튼 입력을 모두 막고(흐림), '자동 진행 중' + [중지]만 받는다. 결과 창은 잠깐 뒤 저절로 넘어간다.
+   *  [중지] = onStop(자동 진행 끄기) 뒤 그 자리부터 손으로 */
+  autoRun?: { onStop: () => void };
 }
+
+/** 자동 진행 중 결과 창이 저절로 넘어가기까지 (C.732) */
+const AUTO_RESULT_MS = 1400;
 
 /** 장비 발동 이름·효과 한 줄 (GDD 105장 수정 4) */
 function gearActiveText(p: CombatParams): string {
@@ -760,6 +767,10 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   let armedItem = opts.battleItem;
   let tutorialOpen = false;
   let stopped = false;
+  /** 자동 진행 잠금 중 (C.732): 켜져 있으면 입력 잠금 덮개가 있고 결과 창이 저절로 넘어간다 */
+  let autoOn = !!opts.autoRun;
+  let autoResultTimer = 0;
+  let releaseAutoLock = (): void => undefined;
   /** C.139 (GDD 88장 4): 전투가 끝나거나(승패·포기·떠남) 화면을 떠날 때 hold 구독을 바로 푼다 */
   let unhold = (): void => undefined;
   let unaway = (): void => undefined;
@@ -2255,6 +2266,8 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     const finish = () => {
       if (ended) return;
       ended = true;
+      window.clearTimeout(autoResultTimer);
+      releaseAutoLock();
       opts.onEnd(s);
     };
     const inner = el('div', s.status === 'won' ? 'bha-battle-ov bha-battle-ov--win' : 'bha-battle-ov bha-battle-ov--lose');
@@ -2294,6 +2307,8 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     showOverlay(inner);
     if (s.status === 'won') playCosmeticFx('win', inner.parentElement ?? inner); // 승리 연출 꾸밈 (GDD 25-11)
     actions.querySelector<HTMLElement>('button')?.focus();
+    // 자동 진행 (C.732): 결과 창을 잠깐 보인 뒤 저절로 다음(흡수·정산) — [중지]를 누르면 타이머를 지우고 사람이 누른다
+    if (autoOn) autoResultTimer = window.setTimeout(() => { if (autoOn) finish(); }, AUTO_RESULT_MS);
   };
 
   // ── 실시간 루프: 화면 프레임마다 쌓인 시간만큼 엔진 틱을 돌린다 (1x/2x) ──
@@ -2463,4 +2478,38 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   };
   encounterOverlay.addEventListener('pointerdown', endEncounter);
   window.setTimeout(endEncounter, opts.boss ? 2600 : 1500); // 보스 이름 띠는 조금 더 오래
+
+  // ── 자동 진행 잠금 (GDD 6-17 자동, C.732) ──
+  // 전투 화면 전체를 덮는 투명 덮개(누름을 삼킨다) + 스킬창 위 '자동 진행 중' [중지]. 스킬창·머리 버튼·내 쪽(해방 버튼)은 inert + 흐림.
+  // 기기 버튼(▲▼✓◀)·PC 단축키는 맨 위 레이어(이 덮개) 안에서만 움직이므로 [중지] 하나만 고를 수 있고, 뒤로(◀)는 아무것도 안 한다
+  if (opts.autoRun) {
+    const onStop = opts.autoRun.onStop;
+    const lock = el('div', 'bha-battle-autolock');
+    lock.dataset.autoRun = 'battle';
+    const badge = el('div', 'bha-battle-autolock__badge');
+    const stopBtn = button({ label: '중지', icon: 'i-pause', size: 'small', onClick: () => {
+      if (!autoOn) return;
+      releaseAutoLock();
+      window.clearTimeout(autoResultTimer);
+      onStop();
+      overlayEl?.querySelector<HTMLElement>('.bha-battle-ov__actions button')?.focus(); // 결과 창이 떠 있으면 사람이 누른다
+    } });
+    stopBtn.dataset.autoStop = '';
+    stopBtn.dataset.devStart = 'auto-run';
+    badge.append(el('b', 'bha-battle-autolock__label', '자동 진행 중'), stopBtn);
+    lock.append(badge);
+    const locked: HTMLElement[] = [controls, bar, units];
+    for (const n of locked) n.inert = true;
+    app.classList.add('is-autorun');
+    app.append(lock);
+    const offLock = registerLayer(lock, () => {}); // 뒤로 = 아무것도 안 함 (잠금은 [중지]로만 푼다)
+    releaseAutoLock = () => {
+      releaseAutoLock = () => undefined;
+      autoOn = false;
+      offLock();
+      lock.remove();
+      app.classList.remove('is-autorun');
+      for (const n of locked) n.inert = false;
+    };
+  }
 }

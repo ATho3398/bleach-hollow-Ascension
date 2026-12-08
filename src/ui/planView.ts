@@ -27,6 +27,8 @@ export interface PlanViewHandlers {
   /** [자동 진행] (GDD 6-17 자동, C.703 — 사용자 2026-12-08 "자동은 모험 준비창에 자동진행 버튼 만들고 그거로 진행"): 있으면 [출발] 옆 버튼.
    *  누르면 자동 진행 설정 창을 띄우고, 창의 [진행]이 go() 를 부르면 갈림길·흡수 자동으로 출발한다 (갈래 지도 모험만) */
   onAutoStart?: (go: () => void) => void;
+  /** [자동 진행] 잠김 (GDD 6-17 자동, C.732 — 사용자 2026-12-08 "1회 환생해야 자동전투 가능하게 하라니까"): 있으면 버튼 = 자물쇠 + 짧은 표시(예 '환생 1회'), 눌러도 설정 창이 열리지 않는다 */
+  autoLocked?: string;
   /** [스토리] 탭 (GDD 25-7): 있으면 머리에 [자유 원정]/[스토리] 탭을 보인다. 탑은 월드맵 장소 (139장 1) */
   onTab?: (id: Exclude<DepartTab, 'free'>) => void;
   /** 연 원정 난이도 ★ 최대 (GDD 32-1, 세이브 difficulty.unlocked). 없으면 1 */
@@ -334,8 +336,15 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   };
   const start = button({ label: '출발', icon: 'i-play', variant: 'primary', size: 'lg', block: true, onClick: () => tryDepart(false) });
   const onAutoStart = h.onAutoStart;
-  const autoStart = onAutoStart && branchMode && !h.placeOnly ? button({ label: '자동 진행', icon: 'i-loop', size: 'lg', onClick: () => onAutoStart(() => tryDepart(true)) }) : null;
-  if (autoStart) autoStart.dataset.autoStart = '';
+  const autoLock = h.autoLocked;
+  const autoStart = onAutoStart && branchMode && !h.placeOnly ? button({ label: '자동 진행', icon: autoLock ? 'i-lock' : 'i-loop', size: 'lg', onClick: () => { if (!autoLock) onAutoStart(() => tryDepart(true)); } }) : null;
+  if (autoStart) autoStart.dataset.autoStart = autoLock ? 'locked' : '';
+  if (autoStart && autoLock) {
+    // 잠김 (C.732): 자물쇠 + '환생 1회' 짧은 표시만(설명 문장 없음) — 흐림·aria-disabled, 눌러도 아무 창도 안 열린다
+    autoStart.classList.add('is-locked', 'is-disabled');
+    autoStart.setAttribute('aria-disabled', 'true');
+    autoStart.append(el('span', 'bha-btn__sub bha-plan__autolock', autoLock));
+  }
   start.dataset.sc = 'go';
   goBtn = start;
   // [출발] = 화면 아래 고정 띠 (GDD 100장 #3·#22, v2 .bha-dock 56): 스크롤하지 않아도 늘 보인다. 왼쪽 = 출발 체력 n% (GDD 193장 2)

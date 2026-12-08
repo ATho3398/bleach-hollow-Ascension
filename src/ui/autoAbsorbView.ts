@@ -6,7 +6,7 @@ import type { StatId } from '../data/schema';
 import { AUTO_ABSORB_ELEMENTS, AUTO_ABSORB_STATS, sanitizeAutoAbsorbOptions, type AutoAbsorbOptions } from '../engine/absorb/auto';
 import type { FactionConfig } from '../engine/faction';
 import type { SaveData } from '../game';
-import { el } from './bha/dom';
+import { button, el } from './bha/dom';
 import { elementDot } from './bha/element';
 import { iconArt, itemDialog } from './bha/itemUi';
 
@@ -21,10 +21,26 @@ export function autoAbsorbSummary(o: AutoAbsorbOptions): string {
   return `속성 ${o.elements.length}/${AUTO_ABSORB_ELEMENTS.length} · 능력치 ${o.stats.length}/${AUTO_ABSORB_STATS.length}`;
 }
 
-/** 칩 한 묶음 (켜고 끄기 — role checkbox) */
-function chipGroup(label: string, ids: readonly string[], on: Set<string>, text: (id: string) => (Node | string)[], changed: () => void): HTMLElement {
+/** 칩 한 묶음 (켜고 끄기 — role checkbox). bulk = 이름 줄 오른쪽 [모두 선택] [모두 해제] 작은 버튼 (자동 진행 설정 창, C.732) */
+function chipGroup(label: string, ids: readonly string[], on: Set<string>, text: (id: string) => (Node | string)[], changed: () => void, bulk = false): HTMLElement {
   const wrap = el('div', 'bha-autoabs__group');
-  wrap.append(el('h4', 'bha-label', label));
+  const paints: (() => void)[] = [];
+  const head = el('h4', 'bha-label', label);
+  if (bulk) {
+    // 사용자 2026-12-08 "자동 전투 흡수 설정할 때 모두 선택, 모두 선택 해제 기능 만들고"
+    const bar = el('div', 'bha-row bha-autoabs__head');
+    const setAll = (v: boolean): void => {
+      for (const id of ids) if (v) on.add(id); else on.delete(id);
+      for (const p of paints) p();
+      changed();
+    };
+    const all = button({ label: '모두 선택', size: 'small', onClick: () => setAll(true) });
+    all.dataset.autoAbsorbAll = label;
+    const none = button({ label: '모두 해제', size: 'small', onClick: () => setAll(false) });
+    none.dataset.autoAbsorbNone = label;
+    bar.append(head, el('span', 'bha-grow'), all, none);
+    wrap.append(bar);
+  } else wrap.append(head);
   const row = el('div', 'bha-row bha-skinpick__chips');
   row.setAttribute('role', 'group');
   row.setAttribute('aria-label', label);
@@ -45,6 +61,7 @@ function chipGroup(label: string, ids: readonly string[], on: Set<string>, text:
       changed();
     };
     paint();
+    paints.push(paint);
     row.append(b);
   }
   wrap.append(row);
@@ -125,8 +142,8 @@ export function openAutoRunSettings(faction: FactionConfig, save: Pick<SaveData,
   blockLine.dataset.autoBlocks = '';
   const els = new Set<string>(cur.elements);
   const sts = new Set<string>(cur.stats);
-  const elGroup = chipGroup('흡수할 속성', AUTO_ABSORB_ELEMENTS, els, (id) => [elementDot(id, faction.id), elementName(id, faction.id)], () => {});
-  const stGroup = chipGroup('흡수할 능력치', AUTO_ABSORB_STATS, sts, (id) => [statName(id as StatId, faction.id)], () => {});
+  const elGroup = chipGroup('흡수할 속성', AUTO_ABSORB_ELEMENTS, els, (id) => [elementDot(id, faction.id), elementName(id, faction.id)], () => {}, true);
+  const stGroup = chipGroup('흡수할 능력치', AUTO_ABSORB_STATS, sts, (id) => [statName(id as StatId, faction.id)], () => {}, true);
   let close: () => void = () => {};
   close = itemDialog({
     heading: '자동 진행', id: 'auto-run', name: '자동 진행', art: iconArt('i-loop'),

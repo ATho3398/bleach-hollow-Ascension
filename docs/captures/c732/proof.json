@@ -1,0 +1,51 @@
+{
+  "errors": [],
+  "locked": {
+    "attr": "locked",
+    "text": "자동 진행환생 1회",
+    "dialogOpened": 0
+  },
+  "fork": "skipped",
+  "unlockedAttr": "",
+  "afterNone": 7,
+  "afterAll": 15,
+  "pressBlocked": {
+    "overlaysBefore": 0,
+    "overlaysAfter": 0,
+    "stillLocked": 1
+  },
+  "autoLog": [
+    {
+      "ms": 8,
+      "key": "moving",
+      "visited": 1,
+      "hp": 100
+    },
+    {
+      "ms": 8270,
+      "key": "rest",
+      "visited": 8,
+      "hp": 100
+    },
+    {
+      "ms": 11639,
+      "key": "nest-choice",
+      "visited": 8,
+      "hp": 100
+    },
+    {
+      "ms": 12506,
+      "key": "moving",
+      "visited": 8,
+      "hp": 100
+    },
+    {
+      "ms": 20000,
+      "key": "battle",
+      "visited": 14,
+      "hp": 100
+    }
+  ],
+  "restPassed": true,
+  "sheetShownInAuto": false
+}

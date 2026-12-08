@@ -20,7 +20,7 @@ import { applyEvolutionToParams, baseStatsOf, formDisplayName, isFailLine, playe
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
 import { TITLES, titleName } from '../data/titles';
 import { EVOLVE_HINT, type GrowthInput } from './bha/growthLogic';
-import { abortExpedition, hpShownOf, autoAbsorb, branchAutoBlocksOn, setBranchAutoBlocks, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, canAbortBattle, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, storyEpisodeOf, summarize, takeStoryCue, ticketDropOf, type ExpeditionState } from '../engine/expedition';
+import { abortExpedition, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, canAbortBattle, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, storyEpisodeOf, summarize, takeStoryCue, ticketDropOf, type ExpeditionState } from '../engine/expedition';
 import { getEpisode, type StoryLine } from '../data/story';
 import { chapterLabel, storyView, type DepartTab } from './storyView';
 import { towerResultView, towerView } from './towerView';
@@ -1937,7 +1937,8 @@ export function startApp(host: HTMLElement): void {
             nav.replace({ id: 'expedition', locked: true, render: () => { armEnterFx(); showExpedition(faction, exp, '출발!'); root.scrollTop = 0; } });
           },
           onHelp: () => openHelp('expedition', false),
-          onAutoStart: (go) => { if (save) openAutoRunSettings(faction, save, persist, go); }, // [자동 진행] → 설정 창 [진행] = 갈림길·흡수 자동 출발 (GDD 6-17 자동, C.703)
+          onAutoStart: (go) => { if (save && autoRunUnlocked(save.rebirth.count)) openAutoRunSettings(faction, save, persist, go); }, // [자동 진행] → 설정 창 [진행] = 갈림길·흡수 자동 출발 (GDD 6-17 자동, C.703)
+          ...(save && !autoRunUnlocked(save.rebirth.count) ? { autoLocked: `환생 ${BALANCE.provisional.autoRun.minRebirths}회` } : {}), // 자동 진행 = 환생 1회부터 (C.732) — 잠긴 버튼, 눌러도 안 열림
           // [스토리] 탭 (GDD 25-7): 같은 자리에서 스토리 장·화 목록으로 바꾼다. 탑은 월드맵 장소 (139장 1). 스토리 없는 트랙(초월자, 트랙 종류 story: false — GDD 12-4 v6.028)은 탭 없음
           ...(trackRulesOf(save!).story ? { onTab: () => storyScreen(faction) } : {}),
         });
@@ -2466,6 +2467,8 @@ export function startApp(host: HTMLElement): void {
       onDecided: (done) => settle(done),
       // 자동 진행 전투 (GDD 6-17 자동 ②, C.731): 막기·소모품·장비·해방 = 밸런스 봇 규칙, 자동 블록 켜짐이면 블록도(내 블록 = 3체인만, 나머지 = 바로). [중지]로 자동이 꺼지면 그 틱부터 사람 손
       ...(exp.branch?.auto ? { autoPilot: autoPilotOf(exp, s) } : {}),
+      // 자동 진행 중 전투 (GDD 6-17 자동, C.732): 입력 잠금 + [중지] — 누르면 자동 진행을 끄고 이 전투부터 손으로
+      ...(exp.branch?.auto ? { autoRun: { onStop: () => { setBranchAuto(exp, false); saveProgress(exp); } } } : {}),
       onEnd: (done) => {
         settle(done);
         // 장비 드롭 알림 (GDD 91장 2번): 이 전투에서 나온 장비 — 보관함에는 귀환 때 들어간다. 161장: 알림 최소 등급(NOTIFY) 이상만
@@ -2584,7 +2587,7 @@ export function startApp(host: HTMLElement): void {
 
   /** 폭주(호로화) 연출 (텍스트 수준). 정식 결과(폭주·진화 정체·가면 분기)는 미정이라 임시 페널티만 있다 */
   function breakthroughScreen(faction: FactionConfig, exp: ExpeditionState, resume: () => void): void {
-    breakthroughView(root, faction, exp.risk, resume);
+    breakthroughView(root, faction, exp.risk, resume, exp.branch?.auto ? 2000 : undefined); // 자동 진행이면 2초 뒤 저절로 [계속] (C.732)
   }
 
   /** 귀환 펫 알림 (GDD 90장): 칭호 알림 뒤에 차례로 */
