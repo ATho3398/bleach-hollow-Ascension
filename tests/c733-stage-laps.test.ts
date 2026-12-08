@@ -133,8 +133,13 @@ describe('C.733 바퀴 끝 창', () => {
   });
 
   it('마지막 바퀴 보스 처치 = 클리어·모험 끝·다음 스테이지 열림 · 런 로그 지난 바퀴 미로', () => {
-    const exp = stageExp(4242);
-    walkAll(exp);
+    // C.734 고정 맵: 갓 1단계 새 몸(흡수 놓아줌)이 보스에게 질 수도 있어 이기는 원정 시드를 고른다
+    let exp = stageExp(4242);
+    for (let seed = 4242; seed < 4242 + 40; seed++) {
+      exp = stageExp(seed);
+      walkAll(exp);
+      if (exp.endReason === 'map-clear') break;
+    }
     expect(exp.endReason).toBe('map-clear');
     expect(exp.stage!.run).toBe(2);
     expect(exp.stage!.boss).toBe(true);

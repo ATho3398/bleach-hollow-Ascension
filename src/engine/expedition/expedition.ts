@@ -36,6 +36,7 @@ import { getBossRush } from '../../data/bossRush';
 import { killsByEnemy } from '../enemyDex';
 import { dirOf, generateMaze, mazeChoices, mazeRules, type Maze, type MazeDir } from './maze';
 import { getMazeDungeon, groundMazeSpec } from '../../data/maze';
+import { stageLapMaze } from '../../data/adventure/maps';
 import type { BossSetup } from '../combat';
 import { SORTIE_IDS, sortieMods } from '../sortie';
 import { applyPetsToParams, petBonus, petTraitSum, rollAnyPet, type PetCarry } from '../pet';
@@ -780,6 +781,12 @@ export function branchMapOf(exp: Pick<ExpeditionState, 'branch' | 'groundId'> & 
   let m = branchCache.get(key);
   if (!m) {
     const d = b.dungeon ? getMazeDungeon(b.dungeon) : null;
+    // 스토리 모험 굳힌 맵 (GDD 6-17 v6.466, C.736): 스테이지 모드 n바퀴 = 데이터 맵 그대로 (일반·어려움 같은 맵). 시드가 다르면(옛 원정) 생성기로
+    const fixed = exp.stage && !b.dungeon && stageModeOf(exp) !== 'endless' ? stageLapMaze(exp.stage.id, exp.stage.run ?? 1) : null;
+    if (fixed && fixed.seed === b.seed >>> 0) {
+      branchCache.set(key, fixed);
+      return fixed;
+    }
     if (d?.layout) {
       // 손으로 짠 길 (튜토리얼 미로 — C.611)
       branchCache.set(key, d.layout);

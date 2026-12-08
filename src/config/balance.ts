@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 252; // C.735 (GDD 6-2 v6.465, 마스터AW 결정 2026-12-09): provisional.adventure.chapterBossJade { 1: 5, 2: 5, 3: 15 } 신설 — 옛 스토리 장 첫 완주 영옥을 스토리 모험 챕터 보스 첫 처치로. 전투 수치 그대로.
+export const BALANCE_VERSION = 253; // C.736 (GDD 6-17 v6.466 스토리 모험 바퀴 수·바퀴별 고정 맵, 마스터AW 2026-12-09 마스터안 A·B): provisional.adventure.stageLaps(임시 바퀴 공식) 삭제 — 바퀴 수 = chapters.json laps 확정값 · adventure.stageMap 신설(맵 만들기 도구 값: 챕터 목표 분·분당 걸음·갈림길 늘림·보스 앞 휴식 — 굳힌 맵은 maps/ch<N>.json). 전투 수치 그대로.
+// 이전: BALANCE_VERSION = 252; // C.735 (GDD 6-2 v6.465, 마스터AW 결정 2026-12-09): provisional.adventure.chapterBossJade { 1: 5, 2: 5, 3: 15 } 신설 — 옛 스토리 장 첫 완주 영옥을 스토리 모험 챕터 보스 첫 처치로. 전투 수치 그대로.
 // 이전: BALANCE_VERSION = 251; // C.734 (GDD 6-1 v6.464 옛 스토리 삭제 → 스토리 모험, 사용자 2026-12-09): provisional.story(화 골드·먹이·화 첫 클리어 영옥·장 영옥) 삭제 · adventure.unlockChapter { special 1, track 3 } 추가 · boss.reward.firstJade 를 스토리 모험 끝방 보스 첫 처치로 옮김. 전투 수치 그대로.
 // 이전: BALANCE_VERSION = 250; // C.733 (GDD 6-17 v6.463 한 모험 = 여러 바퀴, 마스터AW 2026-12-08~09): provisional.adventure.stageLaps 신설(스테이지 바퀴 수 챕터별 임시 — 1:1~2 · 2·3:2~3 · 4·5:3~4 · 6·7:4~5 · 8:5) · adventure.bossChanceByRun 값 그대로(무한 모드 전용, 기준 = 이번 모험의 바퀴). 다른 수치 그대로.
 // 이전: BALANCE_VERSION = 249; // C.732 (GDD 6-17 v6.462, 마스터AW — 사용자 2026-12-08 "휴식만나니까 자동 적용 안됨" · "1회 환생해야 자동전투 가능"): provisional.autoRun 신설 — returnHpBelow 0.3(자동 진행 휴식 칸·체크포인트 창: 체력 30% 미만 귀환, 이상 계속 — 임시) · minRebirths 1(자동 진행 = 환생 1회부터, 사용자 확정 규칙). 다른 수치 그대로.
@@ -606,12 +607,27 @@ export const BALANCE = {
      *  8-1 3.5 · 8-2 4.5 · 8-3 5.5(노력치 최대 76%) · 8-4 9.5 · 8-5 16 · 8-6 28(환생 5회 = 노력치 4900, 방어·정신력까지 999 → A 16 에도 94%, 28 = 78%) · 8-7 29 · 8-8 32(붕옥 75강 82% — C.712 챕터 적 풀 뒤 30 → 32) · 8-9 32 · 8-10 35(붕옥 150강 81%) · 8-11 39 · 8-12 44(초월자 6 82%).
      *  A 가 큰 까닭 = 환생 1~5 노력치 상한(4900)이 방어·정신력까지 채워 적 공격이 거의 안 들어감 — 8챕터 뒤쪽은 '환생해야 버티는 벽'(4~5 사이 로그 보간) */
     adventure: {
-      /** 스테이지 바퀴 수 (GDD 6-17 v6.463, 사용자 2026-12-09 "모험은 맵이랑 보스 위치까지 고정. 최대 5바퀴까지고, 1챕터 1스테이지 이런건 한 1~2바퀴로 끝내도 돼" — 임시·provisional, 마스터가 스테이지별로 다시 정함):
-       *  챕터 번호 → [첫 스테이지, 마지막 스테이지] 바퀴 수, 그 사이는 챕터 안 순서로 고르게(반올림). 마지막 바퀴 끝방 = 보스 확정. chapters.json 스테이지 laps 가 있으면 그 값 */
-      stageLaps: [[1, 2], [2, 3], [2, 3], [3, 4], [3, 4], [4, 5], [4, 5], [5, 5]] as readonly (readonly [number, number])[],
       /** 스토리 모험 챕터 보스 첫 처치로 여는 것 (C.734, GDD 6-1·6-16·12절 — 옛 스토리 조건을 옮김, 마스터 결정 2026-12-09): 일반 갈래 그 챕터 마지막 스테이지 클리어.
        *  special = 특수던전(탑·요일던전·보스전) · track = 붕옥 등장·두 번째 종족 트랙(그 종족) · 공명(모든 종족 트랙) */
       unlockChapter: { special: 1, track: 3 },
+      /** 스토리 모험 고정 맵 만들기 (GDD 6-17 v6.466, C.736 — 마스터AW 2026-12-09 마스터안 B, provisional): scripts/build-story-maps.ts 가 이 값으로 바퀴별 맵을 한 번 만들어 maps/ch<N>.json 에 굳힌다
+       *  (여기 값을 바꿔도 이미 굳힌 맵은 안 바뀐다 — 도구 --rebuild 때만).
+       *  minutes = 챕터별 스테이지 하나(보스까지 전체) 목표 분 [최소, 최대](갓 그 스테이지 권장 단계 봇·자동 진행) — 한 바퀴 걸음 목표 = 목표 가운데 × stepsPerMinute ÷ 바퀴 수
+       *  (길 길이 (최소+최대)/2 가 목표 ± stepTolerance 인 시드만 고른다 · 격자 칸 수 = 걸음 목표 × gridPerStep, aspect = 높이 ÷ 너비, minHeight 이상) ·
+       *  contentChance = 챕터별 내용 칸 비율(없으면 maze.contentChance) · forkMore = 뒤 바퀴 갈림길 수 = 앞 바퀴 + [최소, 최대] ·
+       *  bossRestAhead = 마지막 바퀴 보스방 몇 칸 앞(모든 길이 지나는 큰 길 칸)에 휴식 칸 [최소, 최대] · branchesPerLap = 곁길 시도 비율 × (1 + 이 값 × (바퀴 − 1)) — 뒤 바퀴 갈림길을 늘리려고 */
+      stageMap: {
+        minutes: [[2, 4], [5, 9], [8, 13], [10, 16], [10, 16], [14, 20], [14, 20], [14, 20]] as readonly (readonly [number, number])[],
+        stepsPerMinute: 11,
+        stepTolerance: 0.15,
+        gridPerStep: 2.2,
+        aspect: 0.6,
+        minHeight: 4,
+        contentChance: [0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35] as readonly number[],
+        forkMore: [1, 2] as readonly [number, number],
+        bossRestAhead: [2, 3] as readonly [number, number],
+        branchesPerLap: 0.35,
+      },
       stages: [
         { id: '1-1', R: 42, A: 1, kind: 'normal' }, { id: '1-2', R: 46, A: 1, kind: 'normal' }, { id: '1-3', R: 50, A: 1, kind: 'normal' }, { id: '1-4', R: 55, A: 1, kind: 'boss' },
         { id: '2-1', R: 58, A: 1, kind: 'normal' }, { id: '2-2', R: 62, A: 1, kind: 'normal' }, { id: '2-3', R: 67, A: 1, kind: 'normal' }, { id: '2-4', R: 72, A: 1, kind: 'normal' }, { id: '2-5', R: 78, A: 1, kind: 'normal' }, { id: '2-6', R: 84, A: 1, kind: 'normal' }, { id: '2-7', R: 90, A: 1, kind: 'boss' },

@@ -1,0 +1,59 @@
+{
+  "errors": [],
+  "facts": {
+    "01-1-1-walk.png": {
+      "engine": {
+        "stage": "1-1",
+        "run": 1,
+        "phase": "moving",
+        "at": "9,3",
+        "kind": "start",
+        "goal": "0,3",
+        "goalKind": "boss",
+        "size": "10x7"
+      },
+      "hud": "미로1/1바퀴 · 0걸음"
+    },
+    "02-1-1-map.png": {
+      "size": "10x7",
+      "cells": 37,
+      "goalKind": "boss"
+    },
+    "03-1-3-lap2-rest-before-boss.png": {
+      "engine": {
+        "stage": "1-3",
+        "run": 2,
+        "phase": "moving",
+        "at": "1,3",
+        "kind": "rest",
+        "goal": "0,2",
+        "goalKind": "boss",
+        "size": "7x5"
+      },
+      "hud": "미로2/2바퀴 · 18걸음"
+    },
+    "04-1-3-lap2-map.png": {
+      "size": "7x5",
+      "cells": 23,
+      "goalKind": "boss"
+    },
+    "05-4-5-walk.png": {
+      "engine": {
+        "stage": "4-5",
+        "run": 1,
+        "phase": "moving",
+        "at": "10,3",
+        "kind": "start",
+        "goal": "0,3",
+        "goalKind": "exit",
+        "size": "11x7"
+      },
+      "hud": "미로1/4바퀴 · 0걸음"
+    },
+    "06-4-5-lap4-map.png": {
+      "size": "11x7",
+      "cells": 56,
+      "goalKind": "boss"
+    }
+  }
+}
