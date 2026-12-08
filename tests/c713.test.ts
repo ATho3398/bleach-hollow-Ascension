@@ -30,6 +30,26 @@ describe('floatNudgePx', () => {
   it('전투 화면이 새 글자 묶음마다 비키기를 건다 (기기 안 좌표)', () => {
     const v = readFileSync('src/ui/battleView.ts', 'utf8');
     expect(v).toContain('nudgeFloatGroup(floatGroup);');
-    expect(v).toContain('floatNudgePx(group, others, { top: host.top, bottom: host.bottom }, 6)');
+    expect(v).toContain('floatNudgePx(group, others, bounds, 6)');
+  });
+});
+
+describe('도트 피해 숫자 ↔ 발동 글자 (마스터AW 2026-12-08 재지시 — 캡처에서 −12 가 사냥!, −37 이 협공! 을 덮음)', () => {
+  it('pixNumReach: 도트 숫자는 상자 위로 떠오르며 커진다 — 닿는 거리 > 0, 같은 모양은 한 번만 잰다', async () => {
+    const { pixNumReach } = await import('../src/ui/bha/pixNum');
+    const spec = { look: 'simple', crit: false, text: '-12', size: 'normal', element: null, weak: false, seed: 1 } as never;
+    const r = pixNumReach(spec);
+    expect(r.up).toBeGreaterThan(10); // 상자(22px) 윗변 위로 약 29px
+    expect(pixNumReach(spec)).toBe(r);
+  });
+  it('겹침 검사·묶음 쌓기·체력 막대 아래 끝이 닿는 거리를 쓴다', () => {
+    const v = readFileSync('src/ui/battleView.ts', 'utf8');
+    expect(v).toContain('const boxes = mine.map(reachBox);');
+    expect(v).toContain("!('pixDone' in c.dataset)");
+    expect(v).toContain('const hpTop = enemyHp.root.isConnected');
+    const b = readFileSync('src/ui/bha/battle.ts', 'utf8');
+    expect(b).toContain('y + numSlack + reachUp');
+    expect(b).toContain('number.dataset?.reachUp');
+    expect(readFileSync('src/ui/bha/pixNum.ts', 'utf8')).toContain('host.dataset.reachUp = String(Math.ceil(reach.up));');
   });
 });

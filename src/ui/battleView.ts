@@ -1232,12 +1232,27 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     if (!mine.length) return;
     const top0 = `${g.spot.top}%`;
     for (const m of mine) m.style.top = top0;
-    const boxes = mine.map((m) => elementLocalBox(m));
+    // 도트 숫자는 그림이 상자 밖(위·옆)으로 나간다 (C.717) — 닿는 거리까지 넓혀 잰다
+    const reachBox = (n: HTMLElement) => {
+      const b = elementLocalBox(n);
+      const k = n.offsetHeight > 0 ? b.height / n.offsetHeight : 1;
+      const up = (Number(n.dataset.reachUp ?? 0) || 0) * k, down = (Number(n.dataset.reachDown ?? 0) || 0) * k, side = (Number(n.dataset.reachSide ?? 0) || 0) * k;
+      return { left: b.left - side, right: b.right + side, top: b.top - up, bottom: b.bottom + down };
+    };
+    const boxes = mine.map(reachBox);
     const group = { left: Math.min(...boxes.map((b) => b.left)), right: Math.max(...boxes.map((b) => b.right)), top: Math.min(...boxes.map((b) => b.top)), bottom: Math.max(...boxes.map((b) => b.bottom)) };
-    const others = [...floats.children].filter((c): c is HTMLElement => c instanceof HTMLElement && !c.hidden && !mine.includes(c)).map((c) => elementLocalBox(c));
-    if (!others.length) return;
+    const others = [...floats.children].filter((c): c is HTMLElement => c instanceof HTMLElement && !c.hidden && !('pixDone' in c.dataset) && !mine.includes(c)).map(reachBox);
     const host = elementLocalBox(floats);
-    const shift = floatNudgePx(group, others, { top: host.top, bottom: host.bottom }, 6); // 틈 6px = 나타날 때 1.15배 번짐 몫
+    // 아래 끝 = 적 체력 막대 윗변 (C.717): 글자가 체력 숫자를 덮지 않게 — 넘치면 위로 올린 뒤 다시 비키기
+    const hpTop = enemyHp.root.isConnected ? elementLocalBox(enemyHp.root).top : host.bottom;
+    const bounds = { top: host.top, bottom: Math.min(host.bottom, hpTop - 2) };
+    let shift = floatNudgePx(group, others, bounds, 6); // 틈 6px = 나타날 때 1.15배 번짐 몫
+    if (group.bottom + shift > bounds.bottom) {
+      const up = bounds.bottom - group.bottom;
+      shift = up + floatNudgePx({ ...group, top: group.top + up, bottom: group.bottom + up }, others, bounds, 6);
+      // 위아래 어디도 다 비지 않으면: 체력 막대 위에 붙여 두고(막대를 덮지 않음) 가장 덜 겹치는 높이 — 거의 사라진 앞 글자와 겹치는 편이 낫다
+      if (group.bottom + shift > bounds.bottom) shift = bounds.bottom - group.bottom;
+    }
     if (shift !== 0) for (const m of mine) m.style.top = `calc(${top0} + ${Math.round(shift)}px)`;
   };
   /** 번쩍임: 한 번에 한 종류만 */

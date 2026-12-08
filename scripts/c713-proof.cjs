@@ -1,5 +1,5 @@
 // C.713 proof (떠오르는 글자 겹침 비키기 — 마스터AW 2026-12-08 '지침!/협공!' 겹침): 1배 844×390.
-// 01 호로 전투: 진화체 발동 글자 '지침!'·'협공!'(+피해 숫자)을 0.1초 간격으로 연달아 — 겹치지 않고 위아래로 비킴(proof.json overlaps = 0)
+// 01·02(0.3초 뒤) 호로 전투: 진화체 발동 글자 '지침!'·'협공!'(+피해 숫자)을 0.1초 간격으로 연달아 — 겹치지 않고 위아래로 비킴(proof.json overlaps = 0)
 // 실행: node scripts/c713-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
@@ -63,13 +63,27 @@ async function enterTestBattle(page) {
 
 const overlaps = (page) => page.evaluate(() => {
   const fl = [...document.querySelectorAll('.bha-battle__floats > .bha-float')].filter((n) => !n.hidden && n.getBoundingClientRect().width > 0);
-  const r = fl.map((n) => ({ t: n.textContent || n.getAttribute('aria-label') || '(숫자)', b: n.getBoundingClientRect() }));
+  const r = fl.map((n) => {
+    // 도트 숫자 = 지금 캔버스에 실제로 칠해진 점의 상자 (캡처 순간 그대로), 글자 = 요소 상자
+    const cv = n.querySelector('canvas');
+    if (cv) {
+      const q = cv.getBoundingClientRect(), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+      let x0 = cv.width, x1 = -1, y0 = cv.height, y1 = -1;
+      for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) if (d[(y * cv.width + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 < 0) return null;
+      const kx = q.width / cv.width, ky = q.height / cv.height;
+      return { t: '(숫자)', b: { left: q.left + x0 * kx, right: q.left + (x1 + 1) * kx, top: q.top + y0 * ky, bottom: q.top + (y1 + 1) * ky } };
+    }
+    return { t: n.textContent, b: n.getBoundingClientRect() };
+  }).filter(Boolean);
   const pairs = [];
   for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) {
     const a = r[i].b, b = r[j].b;
     if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) pairs.push([r[i].t, r[j].t]);
   }
-  return { shown: r.map((x) => `${x.t} ${Math.round(x.b.left)},${Math.round(x.b.top)}-${Math.round(x.b.right)},${Math.round(x.b.bottom)}`), overlaps: pairs };
+  const hp = document.querySelector('.bha-v2hp')?.getBoundingClientRect();
+  const onHp = hp ? r.filter((x) => x.b.bottom > hp.top && x.b.top < hp.bottom && x.b.right > hp.left && x.b.left < hp.right).map((x) => x.t) : [];
+  return { onHpBar: onHp, shown: r.map((x) => `${x.t} ${Math.round(x.b.left)},${Math.round(x.b.top)}-${Math.round(x.b.right)},${Math.round(x.b.bottom)}`), overlaps: pairs };
 });
 
 (async () => {
@@ -98,9 +112,17 @@ const overlaps = (page) => page.evaluate(() => {
       s.events.push({ kind: 'evo-proc', text: '사냥!', damage: 12 });
       await new Promise((r) => setTimeout(r, 150));
     });
+    await page.evaluate(() => { for (const a of document.getAnimations()) a.pause(); window.__bhaPauseRaf = true; });
     proof.checks.floats = await overlaps(page);
     await page.screenshot({ path: path.join(OUT, '01-hollow-procs-no-overlap.png') });
     proof.shots.push('01-hollow-procs-no-overlap.png');
+    // 02: 0.3초 뒤(도트 숫자가 떠오르는 중) — 떠오른 숫자도 이름 글자를 덮지 않는지
+    await page.evaluate(() => { for (const a of document.getAnimations()) a.play(); });
+    await wait(300);
+    await page.evaluate(() => { for (const a of document.getAnimations()) a.pause(); });
+    proof.checks.floatsLater = await overlaps(page);
+    await page.screenshot({ path: path.join(OUT, '02-hollow-procs-rising.png') });
+    proof.shots.push('02-hollow-procs-rising.png');
   } catch (e) { proof.errors.push(String(e && e.stack || e).slice(0, 400)); }
   fs.writeFileSync(path.join(OUT, 'proof.json'), JSON.stringify(proof, null, 2));
   console.log(JSON.stringify(proof, null, 2));

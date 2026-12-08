@@ -548,6 +548,10 @@ function fillFloat(f: HTMLElement, kind: FloatKind, text: string, spot: { left: 
   if (opts.element) f.style.setProperty('--bha-lin-color', elementColor(opts.element));
   else f.style.removeProperty('--bha-lin-color');
   stopPixNum(f);
+  delete f.dataset.reachUp; // 도트 숫자가 단 닿는 거리 (C.717) — 재사용 때 지운다
+  delete f.dataset.reachDown;
+  delete f.dataset.reachSide;
+  delete f.dataset.pixDone;
   f.style.width = '';
   f.style.height = '';
   f.replaceChildren();
@@ -652,7 +656,9 @@ export function stackFloatGroup(number: HTMLElement | null, labels: readonly HTM
     l.style.marginTop = `${y}px`;
     y += l.offsetHeight + Math.ceil(pop(l));
   });
-  if (number) number.style.marginTop = `${labels.length ? y + numSlack : y}px`;
+  // 도트 숫자는 상자 위로 떠오르며 커진다 (C.717): 그 닿는 높이(data-reach-up)만큼 이름 아래로 더 내려 이름을 덮지 않게
+  const reachUp = number && labels.length ? Number(number.dataset?.reachUp ?? 0) || 0 : 0;
+  if (number) number.style.marginTop = `${labels.length ? y + numSlack + reachUp : y}px`;
 }
 
 /** 떠오르는 글자 묶음 겹침 비키기 (C.701 버그 수정 — 마스터AW 2026-12-08 '지침!/협공!' 글자 겹침): 새 묶음 상자(group)가 아직 떠 있는 다른 글자(others)와 겹치면
