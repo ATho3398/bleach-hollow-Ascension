@@ -150,7 +150,7 @@ export function tileHint(t: TerrainTileDef, factionId = ''): string {
 export function eventHint(ev: TileEvent): string {
   const E = TV.events;
   return {
-    merchant: '골드로 음식·타일 1개를 산다 · 한 번 밟으면 사라진다',
+    merchant: '골드로 음식·타일 1개', // 사라짐 설명 삭제 (C.720 — 검수 1208 #9)
     altar: `리스크 +${E.altar.risk} 대신 장착 블록 하나 위력 +${Math.round(E.altar.traitPower * 100)}% (이번 모험) · 한 번`,
     treasure: `희귀 음식 1개 또는 골드 ${E.treasure.gold[0]}~${E.treasure.gold[1]} · 한 번`,
     trap: `다음 전투 시작 체력 −${Math.round((1 - E.trap.startHpFraction) * 100)}%, 이기면 보상 ×${E.trap.rewardMult} · 한 번`,
@@ -193,16 +193,16 @@ export function endReasonText(reason: EndReason, f: FactionConfig, died = false)
     return `${head} 빈사 중이라 버티지 못하고 숨이 끊어졌다 — ${f.nestName}에서 [부활]해야 다시 움직인다. 마지막 바퀴에서 얻은 것을 잃었다.`;
   }
   return {
-    returned: `출발 칸에서 ${f.nestName}에 귀환했다. 얻은 것은 모두 지킨다.`,
-    'forced-max-laps': '최대 바퀴를 채워 귀환했다. 얻은 것은 모두 지킨다.',
+    returned: `출발 칸에서 ${f.nestName}에 귀환했다.`,
+    'forced-max-laps': '최대 바퀴를 채워 귀환했다.',
     // C.175 (GDD 102-3·102장 수정): 원정 패배 = 빈사(이미 빈사였으면 사망) — 남은 시간 안에 구급상자
     'battle-lost': `전투에서 졌다(${f.defeatStateName}). 빈사 상태로 ${f.nestName}에 돌아왔다 — 시간 안에 구급상자를 써야 산다. 마지막 바퀴에서 얻은 것을 잃었다.`,
     exhausted: fixParticles(`${f.fullnessName}이(가) 바닥나 쓰러졌다. 빈사 상태로 ${f.nestName}에 돌아왔다 — 시간 안에 구급상자를 써야 산다. 마지막 바퀴에서 얻은 것을 잃었다.`),
-    'story-clear': '목표를 이뤄 귀환했다. 얻은 것은 모두 지킨다.',
-    'tutorial-clear': `첫 모험을 마치고 ${f.nestName}에 돌아왔다. 얻은 것은 모두 지킨다.`,
+    'story-clear': '목표를 이뤄 귀환했다.',
+    'tutorial-clear': `첫 모험을 마치고 ${f.nestName}에 돌아왔다.`,
     'raid-clear': '토벌 작전을 마쳤다.', // C.566 토벌전 (결과는 특수던전 결과 화면이 보여 준다)
-    'map-clear': `지도 끝의 보스를 쓰러뜨리고 ${f.nestName}에 귀환했다. 얻은 것은 모두 지킨다.`, // C.593 갈래 지도 (GDD 6-17)
-    abort: `모험 도중 ${f.nestName}에 귀환했다. 얻은 것은 지키지만 이번 바퀴 완주 보상은 없다.`,
+    'map-clear': `지도 끝의 보스를 쓰러뜨리고 ${f.nestName}에 귀환했다.`, // C.593 갈래 지도 (GDD 6-17)
+    abort: `모험 도중 ${f.nestName}에 귀환했다. 이번 바퀴 완주 보상은 없다.`,
     // C.311 (GDD 192장 1): 나간 뒤 시한 초과·새 패치 — 패배와 같은 정산 (결과 화면 없이 방 안내 한 줄로 끝나지만 기록 표시용)
     abandoned: `모험을 이어 가지 못해 실패로 끝났다. 빈사 상태로 ${f.nestName}에 돌아왔다. 마지막 바퀴에서 얻은 것을 잃었다.`,
   }[reason];

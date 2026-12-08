@@ -380,7 +380,7 @@ export function loginGateDialog(ui: CloudUi, onDone: (how: GateOutcome, why?: st
     onDone(how, why);
   };
   const m = modalLayer('bha-cloud-gate', GATE_TEXT.title, 'dialog', () => finish('skipped'));
-  m.modal.append(el('p', 'bha-modal__body', GATE_TEXT.body), el('p', 'bha-modal__body', GATE_TEXT.choices));
+  // 본문 두 줄(GATE_TEXT.body·choices) 삭제 (C.720 — 검수 1208 #10): 창 = 제목 + 버튼만 (글은 도움말·GDD 16-4 에만)
   const status = el('div', 'bha-cloud-email__status');
   m.modal.append(status);
   const say = (text: string) => status.replaceChildren(notice('warn', text));

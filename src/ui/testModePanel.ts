@@ -20,9 +20,11 @@ import { pickList, type PickList, type PickOption } from './bha/pickList';
 import { elementDamageAbbr, elementDamagePct } from './bha/element';
 import { MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, recommendedDifficulty } from '../engine/difficulty';
 import type { FactionConfig } from '../engine/faction';
+import { CHAPTERS } from '../data/adventure';
+import { isCleared } from '../engine/adventure';
 import {
   advanceTestTime, createTestItem, testAddHogyokuMaterials, TEST_HOGYOKU_MATERIAL_STEP, testGrantTranscendent, testTrackIds, testTranscendents, testEvolveMode, testEvolveTo, testItemIds, testSkins, testUnwearAll, testWearCosmetic, testWearSkin,
-  createTestGearAll, getTestExpeditionForce, parseTestGearId, setTestExpeditionForce, testCallCare, testCallIdle, testCallWanderer, testClearCare, testClearIdle,
+  createTestGearAll, getTestExpeditionForce, parseTestGearId, setTestExpeditionForce, testCallCare, testCallIdle, testCallWanderer, testClearChapters, testClearCare, testClearIdle,
   testEventTiles, testGearAllIds, testGearGrade, testMutations, testRerollWanderer, testSendWanderer, TEST_IDLE_HOURS, TEST_WANDERER_TIERS,
   TEST_CURRENCY_NAMES, TEST_ITEM_KINDS, TEST_ITEM_KIND_NAMES, TEST_ITEM_MAX, TEST_TIME_STEPS, type TestCurrency, type TestItemKind,
   resetStats, setAbility, setCustomStats, setElementDamage, TEST_ELEMENT_DAMAGE_MAX, setExtraDamage, TEST_EXTRA_DAMAGE_MAX, setForm, setNestValues, setTraitSlots, testFoes, TEST_SPEEDS, TOWER_FLOORS, type TestBattleChoice,
@@ -636,7 +638,16 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       redraw();
     } });
     const forced = [force.eventTile ? tileName(force.eventTile, fid) : null, force.mutation ? mutationName(force.mutation, fid) : null].filter(Boolean).join(' · ');
+    // 일반 모험 챕터 잠금 (C.720 — 검수 1208 #14): n챕터까지 일반 클리어로 → 다음 챕터·그 챕터들 어려움이 열린다
+    const chapCleared = CHAPTERS.filter((c) => c.stages.every((st) => isCleared(save.adventure, st.id, 'normal'))).length;
+    const chapSel = select(Array.from({ length: CHAPTERS.length + 1 }, (_, i) => ({ value: String(i), label: i === 0 ? '모두 잠금' : `${i}챕터까지` })), String(chapCleared), '클리어 처리할 챕터');
+    const callChap = button({ label: '클리어 처리', icon: 'i-check', variant: 'primary', onClick: () => {
+      const n = Number(chapSel.value);
+      testClearChapters(save, n);
+      done(n === 0 ? '챕터 기록을 지웠다' : `${n}챕터까지 클리어 처리했다`, n >= CHAPTERS.length ? '모든 챕터·어려움이 열렸다' : `${n + 1}챕터가 열렸다`);
+    } });
     return [
+      panel({ title: '챕터 잠금', aside: `${chapCleared}챕터 클리어` }, grid([['챕터', chapSel.el]]), row(callChap)),
       panel({ title: '우라하라', aside: visit ? `와 있음 · ${visit.tier}단계` : '없음' }, grid([['단계', tierSel.el]]), row(callW, rerollW, sendW),
         note('단계가 높을수록 영웅·전설 물건이 잘 나온다. 와 있으면 새 상인으로 바꾼다. 물건 목록은 오른쪽 맨 아래에 보인다.')),
       panel({ title: '돌봄 요청', aside: care ? `${faction.nestActions[care.action]} 요청 중` : '없음' }, grid([['요청', careSel.el]]), row(callC, clearC),

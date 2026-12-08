@@ -46,7 +46,7 @@ export function slotPickView(root: HTMLElement, mode: SlotPickMode, summaries: r
 
   const info = el('div', 'bha-slotpage__sel');
   const actions = el('div', 'bha-slotpage__actions');
-  const right = panel({ title: t.title }, el('p', 'bha-faint', t.help), info, actions);
+  const right = panel({ title: t.title }, info, actions); // 안내 문단(t.help)·머리 아래 안내(t.sub) 삭제 (C.720 — 검수 1208 #10)
   const rows = slotRows(summaries, factions, (s) => {
     selected = s.slot;
     sync();
@@ -86,5 +86,5 @@ export function slotPickView(root: HTMLElement, mode: SlotPickMode, summaries: r
   const hasBroken = summaries.some((s) => s.state === 'broken');
   const rightNodes: Node[] = [right];
   if (hasBroken && !isLoad) rightNodes.push(notice('warn', '읽을 수 없는 슬롯은 덮어쓸 수 있다. 덮어쓰기 전의 내용은 슬롯 백업에 한 번 보관한다.'));
-  lcdPage(root, { cls: 'bha-slotpage' }, lcdHead({ title: t.title, sub: t.sub }), [list], rightNodes);
+  lcdPage(root, { cls: 'bha-slotpage' }, lcdHead({ title: t.title }), [list], rightNodes);
 }

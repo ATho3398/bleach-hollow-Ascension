@@ -100,8 +100,8 @@ describe('243장 7 돌봄 요청', () => {
     tickCareRequest(n, Math.max(n.nextCareAt, MIN), () => 0);
     expect(n.careRequest?.action).toBe('sleep');
   });
-  it('상태 설명 창 첫 줄 = 플레이어 말투', () => {
-    expect(read('src/ui/bha/statusInfo.ts')).toContain("lead: '지금 상태가 모험에 주는 영향이다");
+  it('상태 설명 창 = 설명 머리 글 없음 (C.720 — 옛 243장 7 플레이어 말투 첫 줄도 삭제)', () => {
+    expect(read('src/ui/bha/statusInfo.ts')).not.toContain('지금 상태가 모험에 주는 영향이다');
   });
 });
 
@@ -123,7 +123,7 @@ describe('243장 9 문구 통일', () => {
     for (const f of ['src/ui/app.ts', 'src/ui/shopView.ts', 'src/ui/equipView.ts', 'src/ui/roomView.ts', 'src/ui/cloudView.ts']) expect(read(f)).not.toContain('아니오');
   });
   it("처음 화면 한 이름 · 단축키 도움말 = 실제 순서", () => {
-    expect(read('src/ui/app.ts')).toContain('지금 상태를 저장하고 처음 화면으로 돌아간다');
+    expect(read('src/ui/app.ts')).toContain("title: '처음 화면으로'"); // C.720: 저장·이어하기 설명 본문 삭제
     expect(read('src/ui/shortcutMap.ts')).toContain('처음 화면: 이어하기 / 불러오기 / 새로 시작');
   });
   it("공격 이름 = 일반 공격 (평타·기본 공격 표기 없음)", () => {

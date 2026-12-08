@@ -97,7 +97,7 @@ export function rankView(root: HTMLElement, faction: FactionConfig, save: SaveDa
     card.append(mark, body);
     right.push(
       card,
-      el('p', 'bha-faint', rankStakeText(faction, rankLabel(faction, c.targetRank), me)),
+      // '이기면 …을(를) 빼앗고 …' 설명 줄 삭제 (C.720 — 검수 1208 #10). 규칙은 도움말 [진급 시험]
       // 버튼 = "<상대 번호>에 도전" (C.68: 사신 이름이 "석차 도전"이라 "석차 도전 도전"으로 겹쳤다)
       button({ label: `${rankLabel(faction, c.targetRank)}에 도전`, icon: 'i-attack', variant: 'primary', size: 'lg', onClick: () => h.onChallenge(holder) }),
     );

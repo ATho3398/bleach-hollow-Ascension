@@ -4,7 +4,7 @@ import { BALANCE } from '../config/balance';
 import { fixParticles } from '../engine/josa';
 import { findEnemyDef } from '../data/bosses';
 import { NORMAL_ELEMENT, elementName, statName, weaknessesOf } from '../data/elements';
-import { MINUS, normalSlotNote, signed } from '../data/help/textFormat';
+import { MINUS, signed } from '../data/help/textFormat';
 import { STAT_IDS, pickFaction, type EnemyDef, type StatId } from '../data/schema';
 import { getTrait, traitName } from '../data/traits';
 import { absorbModeRule, blocklessReason, enhanceLevel, isFull, ownsElement, ownsTraitBlock, type AbsorbMode, type AbsorbOffer } from '../engine/absorb';
@@ -416,8 +416,7 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     const sp = el('span');
     // 가진 속성 = 강화만, 처음 먹는 속성 = 새 블록 + 강화 (옛 코드는 가진 속성에도 '새 블록' 줄이 한 번 더 붙었다 — C.236 수리)
     sp.append(chip(owned() ? '강화' : '새 블록'), ' ', enhanceText());
-    // GDD 111장 후속 결정 2: 노멀 강화 설명에 진화 판정 빈 칸 규칙 한 줄
-    if (offer!.element === NORMAL_ELEMENT) sp.append(el('br'), el('small', 'bha-faint', normalSlotNote(faction.slotName)));
+    // 노멀 빈 칸 규칙 한 줄은 흡수 화면에서 뺐다 (C.720 — 검수 1208 #9 흐름 중 설명 글 금지, 도움말 [진화]·진화 조건 용어에는 남음)
     return sp;
   }
 
@@ -497,9 +496,8 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     const fresh = cands.filter((id) => !ownsTraitBlock(exp.build, id));
     // GDD 193장 13 (C.312): 슬롯이 가득이고 새 블록 후보가 있으면 한 화면 — 후보 버튼 줄 → 넣을 곳(칸마다 [이것과 바꾸기] + [보유에만 넣기]) · 아래 줄 [포기]. 옛 3단계 교체 화면은 없다
     const full = isFull(exp.build) && fresh.length > 0;
-    const where = offer!.element === NORMAL_ELEMENT ? `고르면 ${elementName(NORMAL_ELEMENT, faction.id)} 강화가 오른다.`
-      : full ? `${faction.slotName}이(가) 가득 찼다. 블록을 고른 뒤 넣을 곳을 고른다.` : '고르면 빈 슬롯에 들어간다.';
-    const nodes: HTMLElement[] = [foeCard(), el('p', 'bha-dim', fixParticles(`${MODE_LABELS[mode].label}: ${foeName}에게서 얻을 블록을 고른다. ${where}`))];
+    // 갈래 설명 줄(무엇을 얻는지·고르면 어디로 가는지) 삭제 (C.720 — 검수 1208 #9). 가득 찼을 때만 한 줄(무엇을 해야 하는지)
+    const nodes: HTMLElement[] = [foeCard(), ...(full ? [el('p', 'bha-dim', fixParticles(`${faction.slotName}이(가) 가득 찼다`))] : [])];
     const side: HTMLElement[] = [];
     if (cands.length === 0) {
       // 후보가 없을 때(그 속성 특성이 없는 적 등): 가진 속성이면 강화만

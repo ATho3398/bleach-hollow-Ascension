@@ -22,7 +22,7 @@ import { GEAR_KIND_ICONS } from '../data/gear';
 import blurbsJson from '../data/shop/blurbs.json';
 import { h, icon, provisionalTag } from './bha/dom';
 import { charArt } from '../data/art/manifest';
-import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, swatchArt } from './bha/itemUi';
+import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, moreHint, swatchArt } from './bha/itemUi';
 import { deviceCards, deviceEntries } from './bha/deviceCards';
 import type { Device } from './bha/device';
 import { lcdHead, lcdPage } from './bha/lcdpage';
@@ -415,6 +415,8 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     page.app.dataset.tab = shopUi.tab;
     page.app.dataset.shop = only ? 'wanderer' : kind;
     grid.scrollTop = lastScroll;
+    // 우라하라 [사기] = 가로 스크롤 한 줄 (C.681) — 옆에 더 있으면 같은 '더 있음' 띠(▶) (C.720, 검수 1208 #3)
+    if (shopUi.tab === 'wanderer') requestAnimationFrame(() => { if (grid.isConnected && grid.parentElement) moreHint(grid, grid.parentElement, 'x'); });
   }
   render();
 }

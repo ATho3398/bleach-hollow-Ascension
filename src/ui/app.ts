@@ -992,7 +992,7 @@ export function startApp(host: HTMLElement): void {
       tutorialOverlay(faction, { scenes, name: 'home-intro', pauseLabel: null, finishLabel: '닫기', vars, replay: true, onFinish: () => undefined });
     } });
     if (faction.birthFx) out.push({ label: '탄생 연출', run: () => void playBirth(faction) });
-    if (save && tilesUnlocked(save)) out.push({ label: '타일 안내', run: chain(['tile-intro', 'tile-plan', 'tile-draw']) });
+    if (save && tilesUnlocked(save)) out.push({ label: '타일 안내', run: chain(['tile-intro', 'tile-draw']) }); // 'tile-plan'(길 배치판 안내)은 뺌 — 미로 모험엔 배치판이 없다 (C.720)
     // 해금 안내 다시 보기 (GDD 241-0): 열린 것만
     if (save) for (const id of FEATURE_IDS) {
       const g = UNLOCK_GUIDES[id];
@@ -1335,7 +1335,7 @@ export function startApp(host: HTMLElement): void {
     let uncover = (): void => undefined;
     confirmDialog({
       title: '처음 화면으로',
-      body: inExpedition ? '모험은 지금 상태로 저장된다. 이어하기로 돌아오면 이어서 할 수 있다(싸우던 전투는 처음부터 다시 시작한다).' : '지금 상태를 저장하고 처음 화면으로 돌아간다. 이어하기로 다시 열 수 있다.',
+      body: inExpedition ? '싸우던 전투는 처음부터 다시 시작한다.' : '', // 저장·이어하기 설명 삭제 (C.720 — 검수 1208 #9), 모험 중엔 잃는 것 한 줄만
       yes: '네', no: '아니요', focusNo: true, // 기본 선택 = 아니요 (GDD 124장 1)
       onYes: () => {
         confirmingTitle = false;
@@ -1891,7 +1891,8 @@ export function startApp(host: HTMLElement): void {
         setBgm('expedition');
         planView(root, faction, exp, save!.evolution.tierIndex, {
           unlockedDifficulty: save!.difficulty.unlocked,
-          stageTitle: `${stageSel.diff === 'hard' ? `${DIFF_NAMES.hard} · ` : ''}${stageSel.id}`,
+          stageTitle: `${stageSel.diff === 'hard' ? `${DIFF_NAMES.hard} · ` : ''}${stageSel.id}${chapterOfStage(stageSel.id) ? ` · ${chapterOfStage(stageSel.id)!.name}` : ''}`,
+          ...(chapterOfStage(stageSel.id) ? { stageChapterName: chapterOfStage(stageSel.id)!.name } : {}),
           ...(chapterOfStage(stageSel.id)?.elements ? { foeElements: chapterOfStage(stageSel.id)!.elements } : {}),
           streak: save!.difficulty.streak,
           tilesLocked: !tilesUnlocked(save!),
@@ -2704,8 +2705,7 @@ export function startApp(host: HTMLElement): void {
         nestScreen();
         const next = afterResult;
         afterResult = null;
-        // 스테이지 모험 귀환 (C.692, GDD 6-2 ⑤): 진화 연출·빈사·사망이 없으면 챕터 맵으로 (다음 스테이지로 바로 이어 가게, 뒤로 = 방)
-        if (!next && exp.stage && exp.outcome === 'returned' && save && !save.nest.collapsed && !save.nest.dead) chapterMapScreen(faction);
+        // [둥지로] = 둥지 (C.720 — 옛 C.692 스테이지 귀환 → 챕터 맵은 글자와 가는 곳이 달라 뺌, GDD 6-2 ⑤)
         next?.();
       }, growth, resultWanderer, rewardItemsOf(faction, save, expeditionRewardSpecs(exp, faction))); // 획득 보상 바둑판 (GDD 6-12 v6.350)
       notices();

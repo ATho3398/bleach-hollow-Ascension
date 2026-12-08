@@ -60,5 +60,6 @@
 .bha-chmap__modetag { background: var(--bha-danger); color: var(--bha-text-1); }
 .bha-chmap__modes { display: flex; gap: var(--bha-sp-1); margin-bottom: var(--bha-sp-2); }
 .bha-chmap__modes .bha-btn { flex: 1 1 0; }
+.bha-chmap__modes .bha-btn.is-locked { opacity: 0.5; cursor: default; } /* 잠긴 어려움 = 흐림 + 누르면 알림 (C.720) */
 .bha-chmap__chbox.is-hard .bha-chmap__chrow.is-on { border-color: var(--bha-danger); }
 .bha-chmap__dialog.is-hard .bha-modal { box-shadow: 0 0 0 2px var(--bha-danger), var(--bha-shadow-3); }

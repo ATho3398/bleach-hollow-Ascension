@@ -1,0 +1,21 @@
+{
+  "shots": [
+    "before-settings-changed.png",
+    "before-urahara-sell.png",
+    "before-urahara-buy-phone.png",
+    "before-stage-prep.png",
+    "before-chapter-hard-locked.png"
+  ],
+  "errors": [],
+  "facts": {
+    "settingsTabsMove": {
+      "dx": 43.4,
+      "dy": 3.9
+    },
+    "settingsSub": "바꾼 설정이 있다 · 저장 안 됨",
+    "sellPriceVisible": false,
+    "buyMore": [],
+    "prepHead": "자유 모험자유 모험스토리",
+    "hardToast": []
+  }
+}

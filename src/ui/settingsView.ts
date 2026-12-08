@@ -22,6 +22,7 @@ import { detectPlatform, installMode, installPrompt, isStandalone, loadInstallPr
 import { FULLSCREEN_EVENT, fullscreenSupported, isAppMode, isFullscreen, loadFullscreenStart, saveFullscreenStart, toggleFullscreen } from './fullscreen';
 import { currentViewState, loadViewScale, saveViewScale, shrunkNote, VIEW_SCALE_EVENT, VIEW_SCALES, type ViewScalePref } from './viewScale';
 import { confirmDialog } from './confirmDialog';
+import { showToast } from './bha/nest';
 import { parseSlotSettings, setActiveSlotSettings, slotSettingsHost, SLOT_SETTING_KEYS, type SlotSettings } from './settingsScope';
 import { versionLabel } from '../version';
 import { GENDER_LABEL } from '../engine/gender';
@@ -430,10 +431,11 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
     pickRow(options, label, () => val(k), (v) => setVal(k, v), () => editable(k), (tag) => tagPaint(tag, k));
 
   // ── 화면 탭 ──
+  // 줄마다 설명 글 삭제 (C.720 — 검수 1208 #10, 마스터 설명 글 금지 상시 지시): 이름·조작만, 상태 한 줄(전체 화면 중·이름·성별 값·로그인 상태)만 남김
   // 성별 (GDD 114장)은 화면 탭에서 기타 탭 [이름·성별 바꾸기]로 옮겼다 (GDD 199장 7, C.326)
   const tamaPanel = panel('다마고치 모드',
-    boolRow('tamago', '다마고치 모드'), hintLine('기기 전체(몸체·고리·키링)가 보이게 물러난다. 기기 버튼도 눌린다. 화면을 누르면 다시 확대된다. 컴퓨터는 B 키로 바꾼다.'),
-    boolRow('tilt', '기울기로 흔들기'), hintLine('키링이 폰 기울기를 따라 흔들린다(다마고치 모드에서만). 아이폰은 저장할 때 움직임 허용을 묻는다.'),
+    boolRow('tamago', '다마고치 모드'),
+    boolRow('tilt', '기울기로 흔들기'),
   );
   tamaPanel.dataset.panel = 'tamago';
   // 전체 화면 (GDD 46장): 지원하지 않는 브라우저(아이폰 사파리 등)에서는 패널 자체를 만들지 않는다. [전체 화면]은 설정이 아니라 바로 하는 동작
@@ -449,7 +451,7 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
   const fsPanel = appMode
     ? panel('전체 화면', hintLine('전체 화면 중'))
     // 설명은 한 줄씩 — 브라우저·기기 사정 설명은 뺐다 (GDD 159장 12)
-    : panel('전체 화면', fsBtn, hintLine('화면을 넓게 쓴다.'), boolRow('fsStart', '시작할 때 전체 화면'), hintLine('켜 두면 시작할 때 전체 화면이 된다.'));
+    : panel('전체 화면', fsBtn, boolRow('fsStart', '시작할 때 전체 화면'));
   fsPanel.dataset.panel = 'fullscreen';
   paintFs();
   const fsPanels: HTMLElement[] = appMode || fullscreenSupported() ? [fsPanel] : [];
@@ -458,20 +460,18 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
   const paintSize = () => {
     const st = currentViewState();
     sizeNote.textContent = !st.pc
-      ? '컴퓨터(마우스·넓은 창)에서만 바뀐다. 폰·태블릿은 화면에 맞춰 보인다.'
-      : shrunkNote({ ...st.view }, common.viewScale) ?? `기기 틀을 ${st.view.scale}배(${Math.round(844 * st.view.scale)}×${Math.round(390 * st.view.scale)})로 표시 중. 키보드 + / − 로도 바꾼다.`;
+      ? '컴퓨터에서만 바뀐다'
+      : shrunkNote({ ...st.view }, common.viewScale) ?? '';
+    sizeNote.hidden = !sizeNote.textContent;
   };
   const sizePanel = panel('화면 크기', choiceRow('viewScale', VIEW_SCALES, (v) => `${v}배`), sizeNote);
   // 단축키 표시 (GDD 18-5): 버튼 구석의 키 글자 배지. 컴퓨터에서만 보인다
-  const keyPanel = panel('단축키', boolRow('keyHints', '단축키 표시'), hintLine(currentViewState().pc
-    ? '버튼 구석에 키 글자를 보인다. 꺼도 단축키는 그대로 쓸 수 있다. 전체 표는 도움말의 [단축키]에 있다.'
-    : '컴퓨터(마우스·넓은 창)에서만 보인다. 폰·태블릿에서는 나타나지 않는다.'));
+  const keyPanel = panel('단축키', boolRow('keyHints', '단축키 표시'), ...(currentViewState().pc ? [] : [hintLine('컴퓨터에서만 보인다')]));
 
   // ── 소리 탭 (GDD 24-4·97장·103장 3) ──
   const soundPanel = panel('소리',
     volumeRow('bgmVolume', '배경음', previewBgm),
     volumeRow('sfxVolume', '효과음', () => {}),
-    hintLine('0 이면 끈다. 화면을 한 번 만진 뒤부터 난다. 효과음은 파일 없이 만든 짧은 소리다.'),
   );
   const musicNodes: HTMLElement[] = [];
   const nowLine = el('p', 'bha-faint');
@@ -526,23 +526,20 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
     const bar = el('div', 'bha-music__bar');
     nowLine.classList.add('bha-music__now');
     bar.append(nowLine, ctl);
-    const hint = hintLine('한 곡이 끝나면 다음 곡으로, 목록에서 뺀 곡은 건너뛴다(▶ 로 직접 고르면 바로 재생).');
-    hint.classList.add('bha-setrow__hint');
-    box.append(el('b', 'bha-setrow__label', '음악 목록'), bar, listBox, hint);
+    box.append(el('b', 'bha-setrow__label', '음악 목록'), bar, listBox);
     music.append(box);
     musicNodes.push(music);
   }
 
   // ── 전투 탭 (전투 연출 — 소리와 분리, GDD 103장 2) ──
   const fxPanel = panel('전투 효과',
-    ...(prefersReducedMotion() ? [hintLine('기기의 "동작 줄이기" 설정을 따라 화면 흔들림이 기본으로 꺼져 있다.')] : []),
-    boolRow('damageNumbers', '피해 숫자'), hintLine('적과 내가 받은 피해가 짧게 떠오른다.'),
-    boolRow('vibration', '진동', (on) => { if (on) emitFeedback('chain2', { vibration: true, sound: false }); }), hintLine('블록·체인·막기·피격에 짧게 울린다. 지원하지 않는 기기(아이폰 등)는 저절로 안 울린다.'),
-    boolRow('shake', '화면 흔들림'), hintLine('강공격에 맞을 때, 해방할 때, 체인 3 블록을 쓸 때만 짧게 흔들린다.'),
+    boolRow('damageNumbers', '피해 숫자'),
+    boolRow('vibration', '진동', (on) => { if (on) emitFeedback('chain2', { vibration: true, sound: false }); }),
+    boolRow('shake', '화면 흔들림'),
   );
-  const ctlPanel = panel('조작', hintLine('블록은 누르면 바로 쓴다. 블록 순서는 바꿀 수 없고, 나온 순서대로 쓴다.'),
+  const ctlPanel = panel('조작',
     // [블록 생성 위치 반전] (GDD 7절 v6.206, C.541): 기본 끔 = 칸 1 이 맨 오른쪽(오른쪽부터 채워짐)
-    boolRow('trayFlip', '블록 생성 위치 반전'), hintLine('켜면 블록이 왼쪽부터 채워진다.'));
+    boolRow('trayFlip', '블록 생성 위치 반전'));
 
   // ── 기타 탭 ──
   // 버전 줄은 한 번만 (C.324): 이 글 줄 자체가 7번 누르면 테스트 모드 — 같은 글을 단추로 또 그리지 않는다
@@ -570,14 +567,14 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
       }
       common = defaultsOf(common);
       previewBgm(common.bgmVolume);
-      note = '기본값으로 바꿨다. [저장]하면 반영된다.';
+      note = '기본값으로 바꿨다';
       paintAll();
     },
   });
   paints.push(() => { reset.disabled = scope !== 'common'; }); // 늘 켜짐 (공통만 고친다)
   // 기타 = 줄마다 버튼 하나 (183장 S16)
-  const etcPanel = panel('기본값 복원', reset, hintLine('전투 효과·소리·음악 목록(공통)을 되돌린다.'));
-  if (o.onHelp) etcPanel.append(...panel('도움말', button({ label: '도움말', icon: 'i-help', size: 'small', onClick: o.onHelp }), hintLine('안내를 다시 볼 수 있다.')).childNodes);
+  const etcPanel = panel('기본값 복원', reset);
+  if (o.onHelp) etcPanel.append(...panel('도움말', button({ label: '도움말', icon: 'i-help', size: 'small', onClick: o.onHelp })).childNodes);
   if (o.onBackup) etcPanel.append(...panel('세이브 백업', button({ label: '세이브 백업', icon: 'i-check', size: 'small', onClick: o.onBackup })).childNodes);
   // 이름·성별 (GDD 199장 7, C.326): 버튼 하나 + 지금 값 한 줄. 바꾼 설정이 저장 안 됐으면 먼저 저장 확인 창
   if (identityHost && o.onIdentity) {
@@ -599,7 +596,7 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
     // 옛 세이브에 이 캐릭터만 쓰던 값이 남아 있을 때만 보인다 (GDD 159장 13: 공통/이 슬롯 나누기는 뺐다)
     const clearBtn = button({ label: '지우기', icon: 'i-close', variant: 'danger', size: 'small', onClick: () => askClearSlot() });
     clearBtn.dataset.set = 'slot-clear';
-    const slotPanel = panel('이 캐릭터만 쓰던 설정', clearBtn, hintLine('지우면 다른 캐릭터와 같은 설정을 쓴다.'));
+    const slotPanel = panel('이 캐릭터만 쓰던 설정', clearBtn);
     paints.push(() => {
       const has = parseSlotSettings(slotSaved) !== null || parseSlotSettings(slot) !== null;
       clearBtn.disabled = !has;
@@ -641,11 +638,11 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
   }
   aside.push(saveBtn);
   if (o.onClose) aside.push(closeX(o.onClose));
-  const sub = el('span', '');
   const tabsBox = el('div', 'bha-tabs bha-settings__tabs');
   tabsBox.setAttribute('role', 'tablist');
   tabsBox.setAttribute('aria-label', '설정 분류');
-  const head = lcdHead({ title: '설정', sub, aside });
+  // 머리 아래 상태 줄(저장 여부 글) 삭제 (C.720 — 검수 1208 #6: 두 줄로 꺾여 탭 줄이 밀림). 저장 안 한 값 = [저장] 빨간 점, 저장·초기화 = 알림 한 줄
+  const head = lcdHead({ title: '설정', aside });
   // 탭은 머리 줄 제목 바로 오른쪽, [저장]은 머리 오른쪽 고정 (183장 S16)
   head.insertBefore(tabsBox, head.querySelector('.bha-lcdpage__aside'));
 
@@ -695,7 +692,8 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
       // 체크 아이콘은 늘 두고 안 고른 쪽은 숨김 — 고를 때마다 두 버튼 폭·위치가 바뀌던 문제 (C.182 UI 검수)
       b.replaceChildren(icon('i-check'), id === 'common' ? '공통' : '이 슬롯');
     }
-    sub.textContent = note || (dirty ? '바꾼 설정이 있다 · 저장 안 됨' : '바꾼 뒤 저장한다');
+    if (note) showToast({ eyebrow: '설정', title: note }, 0, 1800);
+    note = '';
   }
   function paintAll(): void {
     for (const p of paints) p();
@@ -724,7 +722,7 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
         }
       });
     }
-    note = '저장했다.';
+    note = '저장했다';
     paintAll();
   }
   function discard(): void {
@@ -759,7 +757,7 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
         slot = {};
         slotSaved = {};
         applySettingsNow(storage);
-        note = '이 캐릭터만 쓰던 설정을 지웠다.';
+        note = '이 캐릭터 설정을 지웠다';
         paintAll();
       },
     });

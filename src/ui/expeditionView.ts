@@ -775,7 +775,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       pickBranch,
     );
     const mapCol = el('div', 'bha-mazesheet__map');
-    mapCol.append(mazeView({ maze: m, at: b.at, visited: b.visited, known: b.known, cell: MAZE_SHEET_CELL, window: { cols: 7, rows: 7 } }), el('span', 'bha-mazesheet__steps bha-num', tut ? `${b.visited.length - 1}걸음` : `${b.visited.length - 1}걸음 · 기척으로 길을 고른다`));
+    mapCol.append(mazeView({ maze: m, at: b.at, visited: b.visited, known: b.known, cell: MAZE_SHEET_CELL, window: { cols: 7, rows: 7 } }), el('span', 'bha-mazesheet__steps bha-num', `${b.visited.length - 1}걸음`)); // 길 고르기 설명 삭제 (C.720 — 검수 1208 #9)
     const body = el('div', 'bha-win-body bha-mazesheet__body');
     body.append(mapCol, cards);
     const sheet = el('div', 'bha-sheet bha-win bha-sheet--wide bha-mazesheet');
@@ -832,7 +832,9 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     more.append(label);
     // 이어하기 배율 (GDD 121장 5 · 193장 3): [한 바퀴 더] 아래에 다음 바퀴를 말로('적이 더 세지고 보상이 늘어난다'), 배율 숫자는 옆 ⓘ
     const nx = exp.lap + 1;
-    const multLine = el('p', 'bha-continue-mult', bm ? (cpHere ? '여기서 귀환하면 다음에 이 체크포인트에서 이어 간다' : '미로를 이어 간다 — 귀환은 휴식 칸에서만 할 수 있다') : continueWords(nx));
+    // 미로: 설명 줄(계속·귀환 규칙·체크포인트 안내) 삭제 (C.720 — 검수 1208 #9)
+    const multLine = el('p', 'bha-continue-mult', bm ? '' : continueWords(nx));
+    multLine.hidden = !!bm;
     multLine.dataset.continueMult = '';
     const multInfo = infoTip('다음 바퀴', () => ({ lead: '한 바퀴 더 돌면 적과 보상이 이만큼 커진다', groups: [continueDetail(nx)] }));
     multInfo.classList.add('bha-continue__info');

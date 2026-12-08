@@ -324,7 +324,7 @@ export interface HogyokuHandlers {
  *  오른쪽 판 = 고른 것(트랙·붕옥 요약)의 상세 하나 + 아래 고정 [강화][일괄 강화]. 머리 오른쪽 위 탭 [합체][초월자 도감] = 별도 창 */
 export function hogyokuView(dev: Device, save: SaveData, hd: HogyokuHandlers): void {
   const sub = h('span');
-  sub.append(`재료마다 따로 강화한다 `, provisionalTag('임시 수치'));
+  sub.append(provisionalTag('임시 수치')); // 강화 방식 설명 삭제 (C.720 — 검수 1208 #10). '임시' 태그는 마스터 판단 대기(보고만)
   const fusionTab = button({ label: '합체', icon: 'i-evolve', size: 'small', onClick: hd.onFusion });
   fusionTab.dataset.sc = 'hogyoku-fusion';
   if (fusionGate(save).ok) fusionTab.classList.add('is-on');

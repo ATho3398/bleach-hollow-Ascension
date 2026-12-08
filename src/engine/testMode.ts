@@ -29,6 +29,8 @@ import { CARE_ACTIONS, type CareAction } from './nest';
 import { eventTilesFor, isMutationId, MUTATIONS, TERRAIN_TILES } from '../data/tiles';
 import type { ExpeditionState } from './expedition';
 import { addFood } from './food';
+import { CHAPTERS } from '../data/adventure';
+import { DIFF_BIT } from './adventure';
 import { recommendedDifficulty } from './difficulty';
 import { stepsNeeded, type EvolveResult } from './evolution/evolution';
 import { abilitySlotCount, newAbilityLoadout } from './evolution/formAbilities';
@@ -893,6 +895,23 @@ export function testClearCare(save: SaveData, nowMs: number = Date.now()): boole
 export const TEST_IDLE_HOURS: readonly number[] = [1, 4, 8, BALANCE.provisional.idle.maxHours];
 
 /** 대기 보상을 지금 쌓는다 (GDD 92장): 받을 보상(idlePending)을 그 시간만큼 — 시간은 흐르지 않는다(허기·컨디션 그대로). 자동 모험 시간 = 쌓은 시간 전부 */
+/** 챕터 잠금 풀기 (C.720 — 검수 1208 #14): 1~n챕터 모든 스테이지를 일반 클리어로(어려움은 그 챕터부터 열림). 영옥 받은 기록은 그대로라 첫 클리어 영옥은 진짜 클리어 때 받는다.
+ *  n = 0 이면 일반 모험 클리어 기록을 모두 지운다. 마지막 본 챕터 = n+1(없으면 n) */
+export function testClearChapters(save: SaveData, n: number): void {
+  const a = save.adventure;
+  const upTo = Math.max(0, Math.min(CHAPTERS.length, Math.floor(n)));
+  if (upTo === 0) a.cleared = {};
+  for (const c of CHAPTERS) {
+    for (const st of c.stages) {
+      if (c.no <= upTo) a.cleared[st.id] = (a.cleared[st.id] ?? 0) | DIFF_BIT.normal;
+      else if (a.cleared[st.id] !== undefined) a.cleared[st.id] = a.cleared[st.id]! & ~DIFF_BIT.normal;
+    }
+  }
+  a.chapterView = Math.max(1, Math.min(CHAPTERS.length, upTo + 1));
+  const first = CHAPTERS[a.chapterView - 1]?.stages[0];
+  if (first) a.last = { stage: first.id, diff: 'normal' };
+}
+
 export function testCallIdle(save: SaveData, hours: number, nowMs: number = Date.now()): boolean {
   const h = Math.max(0, Math.min(BALANCE.provisional.idle.maxHours, hours));
   if (!(h > 0)) return false;

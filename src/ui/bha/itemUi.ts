@@ -145,12 +145,16 @@ export function itemGrid(cards: HTMLElement[], empty: string, emptyIcon = 'i-she
 }
 
 /** 스크롤 칸 바닥의 '▼ 더 있음' 띠 (PROMPT 5절 2): 넘칠 때만 보이고 끝까지 내리면 숨는다. box = 스크롤하는 칸, host = 띠를 붙일 칸(position: relative) */
-export function moreHint(box: HTMLElement, host: HTMLElement = box.parentElement ?? box): () => void {
+export function moreHint(box: HTMLElement, host: HTMLElement = box.parentElement ?? box, axis: 'x' | 'y' = 'y'): () => void {
   const more = el('span', 'bha-more bha-itemmore');
   more.setAttribute('aria-hidden', 'true');
-  more.append(icon('i-down'), '더 있음');
+  // 가로 목록 (C.720 — 우라하라 [사기] 7칸): 같은 띠에 '더 있음 ▶', 오른쪽 끝까지 넘기면 숨김
+  if (axis === 'x') more.append('더 있음', icon('i-chevron-right'));
+  else more.append(icon('i-down'), '더 있음');
   host.append(more);
-  const sync = () => { more.hidden = box.scrollHeight - box.clientHeight - box.scrollTop <= 2; };
+  const sync = () => {
+    more.hidden = axis === 'x' ? box.scrollWidth - box.clientWidth - box.scrollLeft <= 2 : box.scrollHeight - box.clientHeight - box.scrollTop <= 2;
+  };
   box.addEventListener('scroll', sync, { passive: true });
   requestAnimationFrame(sync);
   return sync;

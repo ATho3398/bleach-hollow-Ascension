@@ -7,6 +7,23 @@ async function toAdventure(h) {
   await h.click('.bha-worldmap [data-place="adventure"]', { ms: 2000 });
 }
 
+/** 방 → 챕터 맵 → 지금 스테이지(노드) 창 [출발 준비] → 모험 준비 화면 (C.720: 옛 ★1·[타일 배치] 탭 흐름 대체 — GDD 6-2 챕터·스테이지) */
+async function toStagePrep(h) {
+  await toAdventure(h);
+  const node = h.page.locator('.bha-lcd .bha-chmap__node.is-sel, .bha-lcd .bha-chmap__node.is-cur').first();
+  await node.click({ timeout: 5000 });
+  await h.wait(600);
+  await h.btn('출발 준비', { within: '.bha-lcd [data-dev-layer]', ms: 1500 });
+}
+
+/** 미로 걷기 중 갈림길 창이면 첫 길 카드 (C.720) */
+async function pickJunction(h) {
+  const card = h.page.locator('.bha-lcd .bha-mazecard').filter({ visible: true });
+  if (!(await card.count())) return false;
+  await card.first().click({ timeout: 3000 }).catch(() => {});
+  return true;
+}
+
 /** 방 → 시장 화면 (GDD 130장): [월드맵] → 지도 [시장] */
 async function toMarket(h) {
   await h.click('.bha-prop--outside', { ms: 700 });
@@ -155,12 +172,15 @@ async function armItems(h) {
   await h.wait(1500);
 }
 
-/** 원정 ★1 출발 → 첫 전투 조우 연출 뒤 */
+/** 지금 스테이지 출발 → 첫 전투 조우 연출 뒤 (갈림길이 먼저 오면 첫 길) */
 async function toBattle(h) {
-  await toAdventure(h);
-  await h.btn('★1', { exact: true });
+  await toStagePrep(h);
   await h.btn('출발', { exact: true, ms: 600 });
-  await h.page.locator('.bha-battle').waitFor({ timeout: 60_000 });
+  for (let t = 0; t < 60 && !(await h.page.locator('.bha-battle').count()); t++) {
+    await pickJunction(h);
+    await h.wait(1000);
+  }
+  await h.page.locator('.bha-battle').waitFor({ timeout: 10_000 });
   await h.wait(2600);
 }
 
@@ -181,8 +201,7 @@ async function testBody(h, stat) {
 
 /** 원정을 끝까지: 포식은 '… 안 함', 둥지 칸에서 [귀환], 지면 [결과 보기] → 원정 결과 화면(.bha-resultpage) */
 async function runToResult(h) {
-  await toAdventure(h);
-  await h.btn('★1', { exact: true });
+  await toStagePrep(h);
   await h.btn('출발', { exact: true, ms: 1200 });
   const vis = (l) => l.filter({ visible: true });
   for (let t = 0; t < 200 && !(await h.has('.bha-resultpage, .bha-resultv2')); t++) {
@@ -190,7 +209,8 @@ async function runToResult(h) {
     const nest = vis(h.page.getByRole('button', { name: '귀환', exact: true }));
     const res = vis(h.page.getByRole('button', { name: '결과 보기' }));
     const layerGo = vis(h.page.locator('.bha-lcd [data-dev-layer] button.bha-btn--primary'));
-    if (await layerGo.count()) await layerGo.first().click({ timeout: 3000 }).catch(() => {});
+    if (await pickJunction(h)) { /* 갈림길 = 첫 길 (C.720 미로) */ }
+    else if (await layerGo.count()) await layerGo.first().click({ timeout: 3000 }).catch(() => {});
     else if (await res.count()) await res.first().click({ timeout: 3000 }).catch(() => {});
     else if (await nest.count()) await nest.first().click({ timeout: 3000 }).catch(() => {});
     else if (await eat.count()) {
@@ -326,26 +346,26 @@ const SCREENS = [
   {
     name: '원정 출발',
     async run(h, n) {
+      // C.720: 챕터 맵 → 스테이지 창 → 모험 준비(★ 줄·[타일 배치] 탭 없음 — GDD 6-2). 가져갈 타일 칩 고르기
       await toAdventure(h);
-      // C.522: 준비 화면 = 위 탭 [준비]/[타일 배치](role=tab, GDD 241-D) — 길 칸·가진 타일·프리셋은 [타일 배치] 탭에만 보인다
-      await h.explore(n, { views: true, viewOpts: { 스토리: { pick: '.bha-lcd .bha-mdrow, .bha-lcd .bha-story__ep' } } });
-      await h.stable(n, '난이도 ★1', () => h.btn('★1', { exact: true }));
-      await h.stable(n, '지역 바꾸기', () => h.click('.bha-lcd .bha-btn--small >> nth=1'));
-      await h.stable(n, '타일 배치 탭', () => h.btn('타일 배치', { within: '.bha-plan__sidetabs', role: 'tab' }));
-      await h.explore(`${n}/타일 배치`, { pick: '.bha-lcd .bha-road__cell', tabs: false });
-      // 타일 놓기: 카드 고르고 칸 누르기
-      await h.stable(n, '타일 카드 고르기', () => h.click('.bha-lcd .bha-tilecard >> nth=0'), null, h.page.locator('.bha-lcd .bha-tilecard').first());
-      await h.stable(n, '칸에 놓기', () => h.click('.bha-lcd .bha-road__cell >> nth=2'));
-      await h.check(`${n}/놓은 뒤`);
-      await h.stable(n, '준비 탭으로', () => h.btn('준비', { within: '.bha-plan__sidetabs', role: 'tab' }));
-      await h.check(`${n}/준비`);
+      await h.explore(`${n}/챕터 맵`, { tabs: false });
+      await h.page.locator('.bha-lcd .bha-chmap__node.is-sel, .bha-lcd .bha-chmap__node.is-cur').first().click({ timeout: 5000 });
+      await h.wait(600);
+      await h.check(`${n}/스테이지 창`, { keys: false });
+      await h.btn('출발 준비', { within: '.bha-lcd [data-dev-layer]', ms: 1500 });
+      await h.explore(n, { tabs: false });
+      const chip = h.page.locator('.bha-lcd .bha-bmappick__chip');
+      if (await chip.count()) {
+        await h.stable(n, '가져갈 타일 고르기', () => chip.first().click({ timeout: 3000 }), /bmappick/, chip.first());
+        await h.stable(n, '가져갈 타일 빼기', () => chip.first().click({ timeout: 3000 }), /bmappick/, chip.first());
+      }
+      await h.check(`${n}/고른 뒤`);
     },
   },
   {
     name: '원정 걷기',
     async run(h, n) {
-      await toAdventure(h);
-      await h.btn('★1', { exact: true });
+      await toStagePrep(h);
       await h.btn('출발', { exact: true, ms: 1500 });
       await h.check(n, { keys: false });
       await h.explore(`${n}/2`, { tabs: false });
@@ -548,11 +568,14 @@ const SCREENS = [
       await h.click(h.page.locator('.bha-lcd .bha-seg__item').filter({ hasText: '×4' }));
       await h.closeLayers();
       await h.back();
-      await toAdventure(h);
-      await h.btn('★1', { exact: true });
+      await toStagePrep(h);
       await h.btn('출발', { exact: true, ms: 1200 });
-      // 버튼 이름은 종족 설정(absorbActionName)을 따른다 — '포식하러 가기' 등
-      await h.page.getByRole('button', { name: /하러 가기$/ }).waitFor({ timeout: 120_000 });
+      // 버튼 이름은 종족 설정(absorbActionName)을 따른다 — '포식하러 가기' 등. 갈림길은 첫 길 (C.720 미로)
+      for (let t = 0; t < 120 && !(await h.page.getByRole('button', { name: /하러 가기$/ }).filter({ visible: true }).count()); t++) {
+        await pickJunction(h);
+        await h.wait(1000);
+      }
+      await h.page.getByRole('button', { name: /하러 가기$/ }).waitFor({ timeout: 10_000 });
       await h.click(h.page.getByRole('button', { name: /하러 가기$/ }), { ms: 900 });
       await h.explore(`${n}/포식`, { tabs: false });
       // C.202 (GDD 128장 4·7): 뒤로 = '흡수 안 하고 넘어가기' 확인(기본 아니오) → 닫기 · [내 상태] 창 열고 뒤로로 닫기
@@ -601,7 +624,8 @@ const SCREENS = [
         const eat = h.page.getByRole('button', { name: /하러 가기$/ }).filter({ visible: true });
         const layerGo = h.page.locator('.bha-lcd [data-dev-layer] button.bha-btn--primary, .bha-lcd [data-dev-layer] button.bha-btn--danger').filter({ visible: true });
         const nestHome = h.page.getByRole('button', { name: '귀환', exact: true }).filter({ visible: true });
-        if (await layerGo.count()) {
+        if (await pickJunction(h)) { /* 갈림길 = 첫 길 (C.720) */ }
+        else if (await layerGo.count()) {
           await h.check(`${n}/확인 창 ${(await layerGo.first().textContent())?.trim()}`, { keys: false });
           await layerGo.first().click({ timeout: 3000 }).catch(() => {});
         } else if (await nestHome.count()) {
@@ -713,34 +737,7 @@ const SCREENS = [
       await h.backReacts(n); // 결과 뒤로 = [둥지로] (C.202)
     },
   },
-  {
-    // C.183 (2차): 긴 이름 — 배치 프리셋을 다 채우고(5개) 이름을 최대 길이(12자)로 바꾼 뒤 칩 줄·버튼 줄·삭제 확인 창 점검.
-    // 칩은 이름 길이만큼 폭이 바뀌는 게 맞다(칩끼리는 비교에서 뺌) — 아래 버튼 줄·안내 줄이 움직이면 에러
-    name: '프리셋 긴 이름',
-    async run(h, n) {
-      await toAdventure(h);
-      await h.btn('★1', { exact: true });
-      await h.btn('타일 배치', { within: '.bha-plan__sidetabs', role: 'tab' }); // C.522: 타일·프리셋은 [타일 배치] 탭(role=tab)에
-      await h.click('.bha-lcd .bha-tilecard >> nth=0');
-      await h.click('.bha-lcd .bha-road__cell >> nth=2');
-      const LONG = ['가나다라마바사아자차카타', 'WWWWWWWWWWWW', '웨코문도외곽최강배치세트', 'ＭＭＭＭＭＭＭＭＭＭＭＭ', '레스렉시온연습용긴이름이'];
-      for (let i = 0; i < LONG.length; i++) {
-        const empty = h.page.locator('.bha-lcd .bha-presets__chip.is-empty');
-        if (await empty.count()) await h.click(empty);
-        await h.click('.bha-lcd [data-preset-save]');
-        await h.stable(n, `프리셋 ${i + 1} 이름 열기`, () => h.click('.bha-lcd [data-preset-rename]'), /presets__chip/);
-        await h.page.locator('.bha-lcd [data-preset-rename-input]').fill(LONG[i]);
-        await h.stable(n, `프리셋 ${i + 1} 긴 이름 확인`, () => h.click('.bha-lcd [data-preset-rename-ok]'), /presets__chip/);
-      }
-      await h.check(`${n}/다섯 개`);
-      await h.stable(n, '첫 칩 고르기', () => h.click('.bha-lcd .bha-presets__chip >> nth=0'), /presets__chip/);
-      await h.stable(n, '마지막 칩 고르기', () => h.click('.bha-lcd .bha-presets__chip >> nth=4'), /presets__chip/, h.page.locator('.bha-lcd .bha-presets__chip').nth(4));
-      await h.btn('삭제', { within: '.bha-presets__acts' });
-      await h.check(`${n}/삭제 확인 창`);
-      await h.stable(n, '긴 이름 프리셋 삭제', () => h.btn('삭제', { within: '.bha-lcd [data-dev-layer]' }), /presets__chip/);
-      await h.check(`${n}/지운 뒤`);
-    },
-  },
+  // '프리셋 긴 이름' 화면은 뺐다 (C.720): 미로 모험(GDD 6-17)엔 길 배치판·배치 프리셋이 없다
   {
     name: '슬롯 지우기',
     fresh: true,

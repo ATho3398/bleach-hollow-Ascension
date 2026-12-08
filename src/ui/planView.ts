@@ -35,6 +35,8 @@ export interface PlanViewHandlers {
   streak?: { star: number; count: number };
   /** 스테이지 모험 (C.692): 챕터 맵에서 고른 스테이지 '3-5 · 노멀' — 있으면 ★ 줄·다른 사냥터를 숨기고 이 제목을 보인다(스테이지·사냥터는 원정에 이미 정해짐) */
   stageTitle?: string;
+  /** 스테이지 모험의 챕터 이름 (C.720): 사냥터 칸·그림 이름을 사냥터 대신 챕터 이름으로 */
+  stageChapterName?: string;
   /** 자주 나오는 적 얼굴 바둑판의 속성 (스테이지 챕터 속성 치우침 — 없으면 사냥터 속성) */
   foeElements?: readonly string[];
   /** 첫 진화 전 타일 잠김 (GDD 64장 1번): 배치 대신 "첫 진화 후 열림" 안내, 길은 빈 길 */
@@ -211,7 +213,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     b.setAttribute('role', 'option');
     b.dataset.ground = g.id;
     const name = el('span', 'bha-sdg__itemname');
-    name.append(el('b', '', groundName(faction, g.id, i))); // '자주 나오는 속성' 글 삭제 (C.692 — 사용자 12-08, 자주 나오는 적 얼굴 바둑판이 대신)
+    name.append(el('b', '', h.stageChapterName && g.id === exp.groundId ? h.stageChapterName : groundName(faction, g.id, i))); // '자주 나오는 속성' 글 삭제 (C.692 — 사용자 12-08, 자주 나오는 적 얼굴 바둑판이 대신)
     b.append(icon(open ? 'i-loop' : 'i-lock'), name);
     if (!open) b.title = groundLockText(g);
     b.onclick = () => {
@@ -236,7 +238,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     gArt.dataset.art = groundBgId(faction, g.id) ?? '';
     const bg = groundSceneBg(faction, g.id);
     const cap = el('div', 'bha-sdg__cap');
-    cap.append(el('span', 'bha-label', '사냥터'), el('b', 'bha-sdg__title', groundName(faction, g.id, GROUNDS.indexOf(g))));
+    cap.append(el('span', 'bha-label', h.stageChapterName ? '챕터' : '사냥터'), el('b', 'bha-sdg__title', h.stageChapterName ?? groundName(faction, g.id, GROUNDS.indexOf(g))));
     gArt.replaceChildren(...(bg ? [sceneBgEl(bg, false)] : []), cap);
     if (!open) {
       const lock = el('div', 'bha-sdg__lock');
@@ -310,7 +312,10 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   // [자유 원정]/[스토리] 탭이 있으면 제목 자리를 대신한다 (머리 한 줄 높이를 지킨다)
   const onTab = h.onTab;
   const grow = el('span', 'bha-grow');
-  head.append(onTab && !h.placeOnly ? departTabs('free', (id) => { if (id !== 'free') onTab(id); }) : title, grow, help);
+  // 스테이지 모험 (C.720 — 검수 1208 #4): 머리 = '1-1 · 챕터 이름'(자유 모험/스토리 고르기 없음)
+  const stageHead = h.stageTitle ? el('h2', 'bha-plan__title', h.stageTitle) : null;
+  if (stageHead) stageHead.dataset.stageHead = '';
+  head.append(stageHead ?? (onTab && !h.placeOnly ? departTabs('free', (id) => { if (id !== 'free') onTab(id); }) : title), grow, help);
 
   // 체력이 문턱 아래면 [출발] 전에 확인 창 (GDD 193장 2) — 기본 선택 = 그만
   // auto = [자동 진행]으로 출발 (C.703): 갈림길·흡수를 자동으로 — 수동 [출발]은 늘 끈 채
