@@ -136,15 +136,16 @@ def c_enso(ch):
 
 # ── 속성 8종 (사용자 2026-12-07 "좋다. 1번 스타일로 다른 속성 만들어볼래?") — 속성 색 = 블록 속성 색(블록 아이콘 배치 도구와 같은 값)
 ELEMENTS = [
-    ('normal', '無', '#b3a793'), ('fire', '火', '#dc8a5c'), ('water', '水', '#62adc0'), ('earth', '土', '#b48d62'),
-    ('thunder', '雷', '#d9c063'), ('blood', '血', '#d4747f'), ('poison', '毒', '#9db45e'), ('kyo', '虚', '#a371f7'),
+    # 채도 높은 로고 전용 색 (2026-12-08) — 흰 한자가 또렷하도록 조금 짙게 (옛 값 = 블록 속성 색 #b3a793 #dc8a5c #62adc0 #b48d62 #d9c063 #d4747f #9db45e #a371f7)
+    ('normal', '無', '#6c6862'), ('fire', '火', '#e8400a'), ('water', '水', '#1270e0'), ('earth', '土', '#a85c14'),
+    ('thunder', '雷', '#d89c00'), ('blood', '血', '#c80c2c'), ('poison', '毒', '#4c9e10'), ('kyo', '虚', '#7a1ee0'),
 ]
 
 def ramp_of(base):
     """속성 색 하나 → 7단(어둠 → 빛): 짙은 쪽은 검정 쪽으로, 밝은 쪽은 흰 쪽으로 섞음"""
     b = tuple(int(base[i:i + 2], 16) for i in (1, 3, 5))
     dark = (24, 20, 22)
-    mixes = [(dark, 0.82), (dark, 0.62), (dark, 0.4), (dark, 0.2), (None, 0), ((255, 255, 255), 0.35), ((255, 255, 255), 0.7)]
+    mixes = [(dark, 0.88), (dark, 0.7), (dark, 0.45), (dark, 0.2), (None, 0), ((255, 255, 255), 0.3), ((255, 255, 255), 0.62)]
     out = []
     for tgt, k in mixes:
         c = b if tgt is None else tuple(round(b[i] * (1 - k) + tgt[i] * k) for i in range(3))
@@ -159,25 +160,23 @@ def d_attr(ch, ramp, inner="bold"):
     def f(x, y, d, dx, dy):
         face = (dx * LX + dy * LY) / (d or 1)
         if d > 14.8: return P[0]  # 바깥선
-        if d > 13.5: return P[6] if face > 0.35 else P[5] if face > -0.25 else P[3]  # 밝은 테
+        if d > 13.5: return P[6] if face > 0.25 else P[5] if face > -0.35 else P[3]  # 밝은 테
         # 테 안쪽 선 (사용자 2026-12-07 "내부에테두리 아예 없애거나, 확실히 보이게 진하게 그려. 2개로 그리고"): none = 없음, bold = 끊김 없는 진한 2px
         if inner == 'bold' and d > 12.1: return P[0]
         # 원판: 왼쪽 위 밝고 오른쪽 아래 어둡게 (구슬), 점묘로 섞음
         # 넓은 면은 한 색, 왼쪽 위 밝은 자리·오른쪽 아래 그늘만 따로 (점묘는 경계 1~2줄만)
         k = (dx * LX + dy * LY) / 12 - 0.35 * (d / 12) ** 2
-        if k > 0.55 + 0.12 * bayer(x, y): return P[5]
-        if k < -0.55 - 0.12 * bayer(x, y): return P[3]
+        if k > 0.62 + 0.12 * bayer(x, y): return P[6] if k > 0.9 else P[5]  # 왼쪽 위 반짝
+        if k < -0.45 - 0.12 * bayer(x, y): return P[2]  # 오른쪽 아래 짙은 그늘
         return P[4]
     disc(img, 15, f)
     cov = glyph(ch, 21, 0, 0.2)
-    for (x, y) in outline_of(cov, 0.5):
-        if math.hypot(x - C, y - C) < 13: put(img, x, y, P[0])
-    ink(img, cov, hx('#fffaf0'), hx('#fffaf0'), 0.5, 0.5)
+    ink(img, cov, hx('#ffffff'), hx('#ffffff'), 0.5, 0.5)  # 흰 한자, 외곽선 없음
     return img
 
 def all_seals(out):
-    for inner in ('none', 'bold'):
-        one_set(out, inner)
+    # 사용자 2026-12-08 "2번으로 하고 채도 확 올려. 대비도 쎄게 하고. 한자 테두리는 없애도 되고." → 진한 안쪽 테 하나만, 진한 색·센 대비, 한자 외곽선 없음
+    one_set(out, 'bold')
 
 def one_set(out, inner):
     import os
