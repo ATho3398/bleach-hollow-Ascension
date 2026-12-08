@@ -84,7 +84,7 @@ describe('세이브 형식 112 → 113 (옛 세이브)', () => {
     return s as unknown as SaveData;
   };
   it('형식 113, 변환 단계가 있다', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(120); // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113 — 이 변환 112 → 113 은 그대로)
+    expect(SAVE_FORMAT_VERSION).toBe(121); // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113 — 이 변환 112 → 113 은 그대로)
     expect(typeof SAVE_MIGRATIONS[112]).toBe('function');
   });
   it('신발 = 판매가 골드(+ 강화 골드)로 지움 · 노말~영웅 강화 환급·단계 0·줄 다시 · 전설 유지·강화 유지 · 옛 전설 신발 → 회피형 방어구 · 비염각 = 판매가', () => {
@@ -117,7 +117,7 @@ describe('세이브 형식 112 → 113 (옛 세이브)', () => {
   it('migrateSave 로 열면 변환되고 같은 세이브는 같은 결과', () => {
     const m1 = migrateSave(JSON.parse(JSON.stringify(old())))!;
     const m2 = migrateSave(JSON.parse(JSON.stringify(old())))!;
-    expect(m1.meta.format).toBe(120); // C.659 형식 114 (옛 113)
+    expect(m1.meta.format).toBe(121); // C.659 형식 114 (옛 113)
     expect(m1.shared.gear.items).toEqual(m2.shared.gear.items);
     expect(m1.shared.gear.items.every((i) => i.kind === 'armor' || i.kind === 'accessory')).toBe(true);
     expect(m1.shared.gear.items.filter((i) => i.grade !== 'legendary').every((i) => i.plus === 0)).toBe(true);

@@ -32,7 +32,7 @@ export function storyResultLines(exp: ExpeditionState, faction: FactionConfig): 
   // 스테이지 클리어 (C.680): '3-5 클리어!' · 첫 클리어 · 새로 열린 스테이지 (영옥은 바둑판 칸)
   const ss = exp.stageSettled;
   const stageLines = ss ? [`${ss.stage} 클리어!${ss.firstClear ? ' 첫 클리어' : ''}`, ...(ss.opened ? [`${ss.opened} 열림`] : [])] : [];
-  return [...stageLines, ...storyResultLinesBase(exp, faction)];
+  return exp.stage ? stageLines : [...stageLines, ...storyResultLinesBase(exp, faction)]; // 스테이지 모험 = 설명 줄 없이 클리어·열림만 (C.702)
 }
 
 function storyResultLinesBase(exp: ExpeditionState, faction: FactionConfig): string[] {
@@ -114,8 +114,10 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   const mark = el('span', 'bha-result__mark');
   mark.append(icon(win ? 'i-return' : 'i-broken'));
   // 끝난 이유(한두 줄)는 왼쪽 판 결과 표시 아래 — 머리는 제목 + 무대 이름 한 줄
-  const reasonP = el('p', 'bha-result__reason', endReasonText(exp.endReason!, faction, growth?.died === true));
-  head.append(mark, el('h1', 'bha-result__title', win ? '귀환' : faction.defeatStateName), el('span', 'bha-label', stageTitle(exp, faction)));
+  // 끝난 이유 글: 스테이지 모험은 없음 (C.702 — 사용자 2026-12-08 "얻은 것은 모두 지킨다. 이딴거 빼라고") — 제목(클리어·귀환·쓰러짐)과 회차로 충분
+  const reasonP = el('p', 'bha-result__reason', exp.stage ? '' : endReasonText(exp.endReason!, faction, growth?.died === true));
+  reasonP.hidden = !!exp.stage;
+  head.append(mark, el('h1', 'bha-result__title', exp.stage && exp.endReason === 'map-clear' ? '클리어' : win ? '귀환' : faction.defeatStateName), el('span', 'bha-label', stageTitle(exp, faction)));
 
   const home = expeditionEndVitals(exp);
   // 요약 두 칸 (GDD 222장 4): 오른쪽 '모험 요약' = 얻고 잃은 것(블록·골드·먹이·타일)이 위 — '▼ 더 있음' 아래로 숨지 않게.
@@ -167,7 +169,10 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   scroller.addEventListener('scroll', syncMore, { passive: true });
   // 도달 바퀴·치른 전투는 칸 머리 한 줄 (222장 4 — 줄 하나를 얻고 잃은 것에)
   // 첫 모험(튜토리얼)은 1바퀴로 끝나는 각본이라 권장 바퀴를 적지 않는다 (C.511 점검C)
-  const runLine = el('span', 'bha-result__runline bha-num', `${s.laps}바퀴${exp.tutorial ? '' : ` (권장 ${BALANCE.expedition.defaultLaps})`} · 전투 ${exp.battles.length}회 (승 ${wins})`);
+  // 스테이지 모험 = 바퀴 대신 회차(마지막 보스 처치 뒤 n번째 — 끝방 보스 확률, v6.430). 옛 '0바퀴 (권장 2)' 삭제 (C.702)
+  const runLine = el('span', 'bha-result__runline bha-num', exp.stage
+    ? `${exp.stage.id} · ${exp.stage.run ?? 1}회차 · 전투 ${exp.battles.length}회 (승 ${wins})`
+    : `${s.laps}바퀴${exp.tutorial ? '' : ` (권장 ${BALANCE.expedition.defaultLaps})`} · 전투 ${exp.battles.length}회 (승 ${wins})`);
   const sum = panel({ title: '모험 요약', aside: runLine }, scroller, more);
   sum.classList.add('bha-result__sum');
 

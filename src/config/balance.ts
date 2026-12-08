@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 237; // C.701 (GDD 8-8 v6.429 히든 절제형, 사용자 2026-12-08 "흡수한 적보다 놔준 적이 2배 이상일 때 진화하게 해."): hidden.restraintReleaseRatio 2 신설(놓아준 수 ≥ 흡수 수 × 2, 흡수 0 이면 놓아준 1↑ — 옛 '놓아준 수 > 흡수 수') · 히든 통로 passage.restraintRatio 0.6 → 1.2(provisional, 조건의 약 60%)
+export const BALANCE_VERSION = 238; // C.702 (GDD 6-17 v6.430 모험 끝방 보스 회차·갈래마다 강적, 사용자 2026-12-08 — provisional): adventure.bossChanceByRun [0,0,.15,.3,.65,.8,.9,1](사용자 지정) 신설 · maze.eliteBranchMinLen 5 신설(3 → 미로 가드 2단계 패배 92% · 1단계 골드 1.88배 → 5) · maze.weights 강적 8 → 4·보물 4 → 2·전투 62 → 68 · maze.bossGoldScale 0.05 → 0.03 (조정 4회 — 1단계 분당 골드 1.88 → 1.78 → 1.76 → 통과) · 스테이지 kind 'elite'(◆ 2-4·3-5·4-4·8-6) → 'normal' · adventure.eliteStageExtra 삭제
+// 이전: BALANCE_VERSION = 237; // C.701 (GDD 8-8 v6.429 히든 절제형, 사용자 2026-12-08 "흡수한 적보다 놔준 적이 2배 이상일 때 진화하게 해."): hidden.restraintReleaseRatio 2 신설(놓아준 수 ≥ 흡수 수 × 2, 흡수 0 이면 놓아준 1↑ — 옛 '놓아준 수 > 흡수 수') · 히든 통로 passage.restraintRatio 0.6 → 1.2(provisional, 조건의 약 60%)
 // 이전: BALANCE_VERSION = 236; // C.697 (GDD 9-1 v6.425 전설 공통 효과 3줄, 사용자 2026-12-07 — provisional): gear.legendOpts 신설(3줄·세공 범위 0.6~1.4·색 구간 40/30/20/10%·줄 강화 +10·단계마다 ×1.05 곱·방어구 기준값 armorRef) · smith.reroll → convert·refine(재료 2·골드 300) · 줄 강화 = enhanceMats + 골드 240 × n · 장비 하나 강화 삭제
 // 이전: BALANCE_VERSION = 235; // C.695 (GDD 6-8·6-9 v6.423 일반·어려움 모험, 사용자 2026-12-08 — provisional): adventure.diff(쉬움·노멀·어려움) 삭제 → hardStages 56줄(1-1 R97.5 → 8-12 R720, A × 1.2)·modes(일반 1/1/1/1 · 어려움 보상 1.5·드롭 1.5·배고픔 1.3·리스크 1.3)
 // 이전: BALANCE_VERSION = 234; // C.685 코딩393 (GDD 5-1·5-3·5-5·5-8·8-1·8-6·9-2 v6.413 영옥 상점·초기화권, 사용자 2026-12-07 — provisional): provisional.jadeShop 신설(소모품 탭 영옥 값 — 노력치 −10 3·전체 15·특성 초기화권 10·요일 2·보스 4·토벌 6·수련권 3장 3) · evItems.resetAll·traitReset 신설 · wanderer.items w-trait-reset 1500 · tierTable 특성 초기화권 줄(티어 3·4 0.6·1.2, 입장권 줄에서 뺌) · smith.items ev-reset-all·trait-reset 레시피. 전투 수치 그대로
@@ -588,13 +589,13 @@ export const BALANCE = {
     adventure: {
       stages: [
         { id: '1-1', R: 42, A: 1, kind: 'normal' }, { id: '1-2', R: 46, A: 1, kind: 'normal' }, { id: '1-3', R: 50, A: 1, kind: 'normal' }, { id: '1-4', R: 55, A: 1, kind: 'boss' },
-        { id: '2-1', R: 58, A: 1, kind: 'normal' }, { id: '2-2', R: 62, A: 1, kind: 'normal' }, { id: '2-3', R: 67, A: 1, kind: 'normal' }, { id: '2-4', R: 72, A: 1, kind: 'elite' }, { id: '2-5', R: 78, A: 1, kind: 'normal' }, { id: '2-6', R: 84, A: 1, kind: 'normal' }, { id: '2-7', R: 90, A: 1, kind: 'boss' },
-        { id: '3-1', R: 95, A: 1, kind: 'normal' }, { id: '3-2', R: 101, A: 1, kind: 'normal' }, { id: '3-3', R: 108, A: 1, kind: 'normal' }, { id: '3-4', R: 115, A: 1, kind: 'normal' }, { id: '3-5', R: 123, A: 1, kind: 'elite' }, { id: '3-6', R: 131, A: 1, kind: 'normal' }, { id: '3-7', R: 140, A: 1, kind: 'normal' }, { id: '3-8', R: 149, A: 1, kind: 'normal' }, { id: '3-9', R: 159, A: 1, kind: 'normal' }, { id: '3-10', R: 170, A: 1, kind: 'boss' },
-        { id: '4-1', R: 178, A: 1, kind: 'normal' }, { id: '4-2', R: 188, A: 1, kind: 'normal' }, { id: '4-3', R: 199, A: 1, kind: 'normal' }, { id: '4-4', R: 211, A: 1, kind: 'elite' }, { id: '4-5', R: 223, A: 1, kind: 'normal' }, { id: '4-6', R: 236, A: 1, kind: 'normal' }, { id: '4-7', R: 250, A: 1, kind: 'boss' },
+        { id: '2-1', R: 58, A: 1, kind: 'normal' }, { id: '2-2', R: 62, A: 1, kind: 'normal' }, { id: '2-3', R: 67, A: 1, kind: 'normal' }, { id: '2-4', R: 72, A: 1, kind: 'normal' }, { id: '2-5', R: 78, A: 1, kind: 'normal' }, { id: '2-6', R: 84, A: 1, kind: 'normal' }, { id: '2-7', R: 90, A: 1, kind: 'boss' },
+        { id: '3-1', R: 95, A: 1, kind: 'normal' }, { id: '3-2', R: 101, A: 1, kind: 'normal' }, { id: '3-3', R: 108, A: 1, kind: 'normal' }, { id: '3-4', R: 115, A: 1, kind: 'normal' }, { id: '3-5', R: 123, A: 1, kind: 'normal' }, { id: '3-6', R: 131, A: 1, kind: 'normal' }, { id: '3-7', R: 140, A: 1, kind: 'normal' }, { id: '3-8', R: 149, A: 1, kind: 'normal' }, { id: '3-9', R: 159, A: 1, kind: 'normal' }, { id: '3-10', R: 170, A: 1, kind: 'boss' },
+        { id: '4-1', R: 178, A: 1, kind: 'normal' }, { id: '4-2', R: 188, A: 1, kind: 'normal' }, { id: '4-3', R: 199, A: 1, kind: 'normal' }, { id: '4-4', R: 211, A: 1, kind: 'normal' }, { id: '4-5', R: 223, A: 1, kind: 'normal' }, { id: '4-6', R: 236, A: 1, kind: 'normal' }, { id: '4-7', R: 250, A: 1, kind: 'boss' },
         { id: '5-1', R: 262, A: 1, kind: 'normal' }, { id: '5-2', R: 275, A: 1, kind: 'normal' }, { id: '5-3', R: 289, A: 1, kind: 'normal' }, { id: '5-4', R: 304, A: 1, kind: 'normal' }, { id: '5-5', R: 319, A: 1, kind: 'normal' }, { id: '5-6', R: 335, A: 1, kind: 'boss' },
         { id: '6-1', R: 350, A: 1, kind: 'normal' }, { id: '6-2', R: 364, A: 1, kind: 'normal' }, { id: '6-3', R: 379, A: 1, kind: 'normal' }, { id: '6-4', R: 394, A: 1, kind: 'normal' }, { id: '6-5', R: 410, A: 1, kind: 'boss' },
         { id: '7-1', R: 425, A: 1, kind: 'normal' }, { id: '7-2', R: 438, A: 1.1, kind: 'normal' }, { id: '7-3', R: 452, A: 1.1, kind: 'normal' }, { id: '7-4', R: 466, A: 1.2, kind: 'normal' }, { id: '7-5', R: 480, A: 1.3, kind: 'boss' },
-        { id: '8-1', R: 490, A: 1.4, kind: 'normal' }, { id: '8-2', R: 499, A: 1.5, kind: 'normal' }, { id: '8-3', R: 508, A: 1.6, kind: 'normal' }, { id: '8-4', R: 518, A: 1.7, kind: 'normal' }, { id: '8-5', R: 527, A: 1.8, kind: 'normal' }, { id: '8-6', R: 537, A: 2.0, kind: 'elite' }, { id: '8-7', R: 547, A: 2.1, kind: 'normal' }, { id: '8-8', R: 557, A: 2.3, kind: 'normal' }, { id: '8-9', R: 568, A: 2.4, kind: 'normal' }, { id: '8-10', R: 578, A: 2.6, kind: 'normal' }, { id: '8-11', R: 589, A: 2.8, kind: 'normal' }, { id: '8-12', R: 600, A: 3.0, kind: 'boss' },
+        { id: '8-1', R: 490, A: 1.4, kind: 'normal' }, { id: '8-2', R: 499, A: 1.5, kind: 'normal' }, { id: '8-3', R: 508, A: 1.6, kind: 'normal' }, { id: '8-4', R: 518, A: 1.7, kind: 'normal' }, { id: '8-5', R: 527, A: 1.8, kind: 'normal' }, { id: '8-6', R: 537, A: 2.0, kind: 'normal' }, { id: '8-7', R: 547, A: 2.1, kind: 'normal' }, { id: '8-8', R: 557, A: 2.3, kind: 'normal' }, { id: '8-9', R: 568, A: 2.4, kind: 'normal' }, { id: '8-10', R: 578, A: 2.6, kind: 'normal' }, { id: '8-11', R: 589, A: 2.8, kind: 'normal' }, { id: '8-12', R: 600, A: 3.0, kind: 'boss' },
       ] as { id: string; R: number; A: number; kind: 'normal' | 'elite' | 'boss' }[],
       /** 어려움 모험 (GDD 6-8 v6.423 — 사용자 2026-12-08 "아예 일반 모험, 어려움 모험 따로 있는거임 … 어려움 모험 1챕터는 일반 모험 4단계 난이도 정도로", provisional):
        *  같은 56스테이지·같은 종류(kind)에 R·A 만 따로 — 1-1 = ★4 기준(97.5) → 8-12 = 720(일반 8-12 R600 × 1.2, '다 키운 몸' 위 연장), 스테이지 순서대로 로그 등분. A = 일반 A × 1.2(A > 1 인 곳만) */
@@ -610,9 +611,11 @@ export const BALANCE = {
       ] as { id: string; R: number; A: number }[],
       /** 모험 갈래 (일반·어려움, v6.423 — 옛 쉬움·노멀·어려움 3단 대체): 보상(먹이·노력치·골드) 배율 · 장비·출정품 드롭 확률 배율 · 배고픔 차는 속도 배율 · 리스크 게이지(광기·호로화 등 종족 설정 게이지) 오르는 속도 배율 */
       modes: { normal: { reward: 1, drop: 1, hunger: 1, risk: 1 }, hard: { reward: 1.5, drop: 1.5, hunger: 1.3, risk: 1.3 } } as Record<'normal' | 'hard', { reward: number; drop: number; hunger: number; risk: number }>,
-      /** 챕터 보스 스테이지 목적지 = 장 보스 × chapterBossScale (일반 스테이지 미로 보스 = 장 보스 × 0.6 그대로) · 강적 스테이지 = 지도에 강적 칸 +eliteStageExtra */
+      /** 챕터 보스 스테이지 목적지 = 장 보스 × chapterBossScale (일반 스테이지 미로 보스 = 장 보스 × 0.6 그대로) (옛 ◆ 강적 스테이지·강적 칸 +2 는 v6.430 '갈래마다 강적' maze.eliteBranchMinLen 으로 대체) */
       chapterBossScale: 0.8,
-      eliteStageExtra: 2,
+      /** 끝방 보스 확률 (GDD 6-17 v6.430, 사용자 2026-12-08 "보스방을 미리 정해놓는게 아니라, 모험3회차? 4회차부터는, 모험 끝방에서 보스 나올 확률이 n만큼 생기는거야. … 한 7회차 가면 90% 확률로 나오고" · 값 확정 "5바퀴 65% 6바퀴 80%으로 ㄱㄱ" — 사용자 지정, provisional 아님):
+       *  [n] = 그 스테이지·갈래를 (마지막 보스 처치 뒤) n+1 번째로 도는 회차의 끝방 보스 확률. 표보다 뒤 회차는 마지막 값 */
+      bossChanceByRun: [0, 0, 0.15, 0.3, 0.65, 0.8, 0.9, 1] as readonly number[],
       /** 스테이지 영옥 (⑥장 — 사용자 2026-12-07 "스테이지 클리어하면 1영옥씩 주고", 어려움 첫 클리어 +1 = 추천안): 노멀 첫 클리어 · 어려움 첫 클리어, 한 번만 */
       jade: { normalFirst: 1, hardFirst: 1 },
     },
@@ -1318,7 +1321,7 @@ export const BALANCE = {
     maze: {
       size: [16, 10] as readonly [number, number],
       contentChance: 0.35,
-      weights: { battle: 62, event: 12, elite: 8, rest: 14, treasure: 4 } as Readonly<Record<'battle' | 'elite' | 'event' | 'rest' | 'treasure', number>>,
+      weights: { battle: 68, event: 12, elite: 4, rest: 14, treasure: 2 } as Readonly<Record<'battle' | 'elite' | 'event' | 'rest' | 'treasure', number>>,
       eliteRestFrom: 4,
       /** 첫 갈림길 = 출발에서 이 걸음 수 이상인 칸부터 (GDD 6-17 v6.371 — 사용자 2026-12-04 확정 '무조건 1칸 걸은 후', provisional 아님) */
       forkFrom: 1,
@@ -1327,6 +1330,8 @@ export const BALANCE = {
       goalBias: 0.2,
       minPerPath: { elite: 1, rest: 1 } as Readonly<Partial<Record<'battle' | 'elite' | 'event' | 'rest' | 'treasure', number>>>,
       maxAttempts: 300,
+      /** 갈래마다 강적 (GDD 6-17 v6.430, 사용자 2026-12-08 "어느 갈림길로 가도 강적 만나게 하라니까" — provisional): 갈림길의 갈래 구간이 이 칸 수 이상이면 강적 ≥ 1 (0 = 끔) */
+      eliteBranchMinLen: 5,
       /** 이 칸 수(너비×높이)보다 작은 던전은 '어느 길이든 강적·휴식' 규칙을 뺀다 (1×2 일렬 같은 이벤트·스토리 던전) */
       minPerPathFromCells: 12,
       /** 모험 연결 (C.609 2단계 — 옛 branchMap 값 이어받음): 출발 전 고르는 타일 최대 · 소모품 한 판 횟수(휴식 칸 +1, 최대 같음) ·
@@ -1336,7 +1341,7 @@ export const BALANCE = {
       bossScale: 0.6,
       restHeal: 0.5,
       /** 목적지 보스 보상 (판마다 늘 있음 — 바퀴 원정 자유 보스는 드묾): 골드 × 이 값 · 희귀 먹이 확률 (분당 보상을 바퀴 원정과 비슷하게) */
-      bossGoldScale: 0.05,
+      bossGoldScale: 0.03,
       bossFoodChance: 0.3,
       /** 특수 방 (GDD 6-17 v6.314 '모험 타일 = 소모품', C.611 — provisional): 이벤트 칸 = 기본 표(타일 id → 가중치, 타일이 없어도 나옴) ·
        *  가져간 타일은 종류마다 chance = 그 타일 바탕 id 가중치 +, grade = 그 종류 방이 나오면 상위("+") 방 (상위 타일이 있는 종류만). 표에 없는 종류(메아리 등)는 미로에 못 가져감 */

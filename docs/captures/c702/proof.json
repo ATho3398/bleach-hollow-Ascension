@@ -1,0 +1,33 @@
+{
+  "errors": [],
+  "shots": [
+    "01-result-clear-boss.png",
+    "02-result-return-no-boss.png",
+    "03-maze-1-1-elites.png"
+  ],
+  "facts": {
+    "01-result-clear-boss.png": {
+      "seed": 1,
+      "reason": "map-clear",
+      "boss": true,
+      "run": 5,
+      "title": "클리어",
+      "runline": "1-1 · 5회차 · 전투 9회 (승 9)",
+      "reason2": true
+    },
+    "02-result-return-no-boss.png": {
+      "seed": 1,
+      "reason": "returned",
+      "boss": false,
+      "run": 2,
+      "title": "귀환",
+      "runline": "1-1 · 2회차 · 전투 8회 (승 8)",
+      "reason2": true
+    },
+    "maze": {
+      "elites": 4,
+      "forks": 10,
+      "minElitePerRoute": 1
+    }
+  }
+}

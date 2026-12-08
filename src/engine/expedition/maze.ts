@@ -62,6 +62,9 @@ export interface MazeRules {
   minPerPath: Readonly<Partial<Record<MazeContent, number>>>;
   /** 시드 재시도 상한 */
   maxAttempts: number;
+  /** 갈래마다 강적 (GDD 6-17 v6.430, 사용자 2026-12-08 "어느 갈림길로 가도 강적 만나게 하라니까"): 갈림길에서 나가는 갈래 구간(다음 갈림길·합류·목적지 전까지)이
+   *  이 칸 수 이상이면 그 구간에 강적 칸 ≥ 1. 0 = 끔 (작은 던전·스토리) */
+  eliteBranchMinLen?: number;
 }
 
 export interface Maze {
@@ -92,6 +95,7 @@ export function mazeRules(over: Partial<MazeRules> = {}): MazeRules {
     goalBias: M.goalBias,
     minPerPath: M.minPerPath,
     maxAttempts: M.maxAttempts,
+    eliteBranchMinLen: M.eliteBranchMinLen,
     ...over,
   };
 }
@@ -306,6 +310,21 @@ function tryGenerate(seed: number, spec: MazeSpec, rules: MazeRules): Omit<Maze,
       const spots = route2.filter((id) => cells[id]!.kind === 'path' && late(id));
       if (spots.length === 0) break; // 못 채움 — 검사가 잡는다(시드 + 1)
       cells[spots[nextInt(rng, spots.length)]!]!.kind = kind;
+    }
+  }
+  // 갈래마다 강적 (v6.430): 갈림길의 각 갈래 구간에 강적이 없으면 그 구간의 빈 길(없으면 전투) 칸 하나를 강적으로 — 출발 쪽 eliteRestFrom 걸음 안은 빼고
+  const minLen = rules.eliteBranchMinLen ?? 0;
+  if (minLen > 0) {
+    const m = { cells, goal: goalId };
+    for (const c of sorted) {
+      if (c.next.length < 2) continue;
+      for (const n of c.next) {
+        const seg = mazeSegment(m, n).filter((id) => id !== goalId);
+        if (seg.length < minLen || seg.some((id) => cells[id]!.kind === 'elite')) continue;
+        const ok = (k: string) => seg.filter((id) => cells[id]!.kind === k && (dist.get(id) ?? 0) >= rules.eliteRestFrom);
+        const spots = ok('path').length ? ok('path') : ok('battle');
+        if (spots.length) cells[spots[nextInt(rng, spots.length)]!]!.kind = 'elite';
+      }
     }
   }
   return { seed, usedSeed: seed, width: w, height: h, start: startId, goal: goalId, goalKind: spec.goalKind ?? 'boss', cells };

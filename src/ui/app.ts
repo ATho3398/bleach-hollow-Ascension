@@ -157,7 +157,7 @@ import { pickDialog } from './pickDialog';
 import { applyTestArenaParams, applyTestExpeditionForce, clearTestSlot, newTestSave, openTestHogyoku, testArenaEnemy, testEvolveTo, testPrepareEvolve, testRefillSpecial, testStorage, type FullStorage, type TestArenaChoice, type TestBattleChoice } from '../engine/testMode';
 import { arenaDialog, practiceArenaSource, testArenaSlot, testArenaSource, type ArenaSource } from './testModeArena';
 import { PRACTICE_DUMMY_ID, practiceArenaEnemy, practiceFlagsOf, practiceFoes } from '../engine/practiceArena';
-import { frontierStage, isDiffOpen, isStageOpen } from '../engine/adventure';
+import { frontierStage, isDiffOpen, isStageOpen, nextRunOf } from '../engine/adventure';
 import { chapterMapView, DIFF_NAMES } from './chapterMapView';
 import { chapterOfStage } from '../data/adventure';
 import type { StageDiff } from '../engine/difficulty';
@@ -1859,7 +1859,7 @@ export function startApp(host: HTMLElement): void {
       difficulty: defaultDifficulty(save),
       streak: streakFor(save, defaultDifficulty(save)),
       // 일반 모험 스테이지 (C.680, GDD 6-1 v6.407): 챕터 맵 화면 전 임시 = 지금 도전할 스테이지(열린 것 중 가장 높은 곳)·노멀
-      stage: stageSel,
+      stage: { ...stageSel, run: nextRunOf(save.adventure, stageSel.id, stageSel.diff) }, // 회차 = 끝방 보스 확률 (v6.430)
       liberationTrained: liberationAccess(save).trained,
       // 타일 변수 5종 (GDD 25-5): 드래프트·인접 시너지·이벤트 타일·바퀴 변이. 상인은 가진 골드로 산다
       tileVariants: true,

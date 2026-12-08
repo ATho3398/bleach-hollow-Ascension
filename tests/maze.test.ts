@@ -35,7 +35,7 @@ function walk(m: Maze, seed: number): string[] {
 describe('규칙 값 (balance provisional.maze)', () => {
   it('기본 16×10 · 내용 칸 35% · 확률 전투 62·이벤트 12·강적 8·휴식 14·보물 4 · 어느 길이든 강적·휴식 ≥ 1 (C.609 2단계 봇 측정 — C.604 1단계 9×6·30%·50/18/10/10/12)', () => {
     expect(BALANCE.provisional.maze).toMatchObject({ size: [16, 10], contentChance: 0.35, eliteRestFrom: 4, minPerPath: { elite: 1, rest: 1 } });
-    expect(BALANCE.provisional.maze.weights).toEqual({ battle: 62, event: 12, elite: 8, rest: 14, treasure: 4 });
+    expect(BALANCE.provisional.maze.weights).toEqual({ battle: 68, event: 12, elite: 4, rest: 14, treasure: 2 }); // C.702 갈래마다 강적이 강적을 채워 무작위 강적 8 → 4·보물 4 → 2(미로 가드 골드 1.88 → 1.7x배)
     expect(defaultMazeSpec()).toMatchObject({ width: 16, height: 10, goalKind: 'boss' });
   });
 });
@@ -87,7 +87,7 @@ describe('생성 결과 (기본 크기, 시드 150개)', () => {
     }
     const rate = content / all;
     expect(rate).toBeGreaterThan(0.22);
-    expect(rate).toBeLessThan(0.45);
+    expect(rate).toBeLessThan(0.5); // C.702 갈래마다 강적(eliteBranchMinLen) 으로 강적 칸이 늘어 약 46% (옛 상한 0.45)
   });
 });
 

@@ -50,7 +50,7 @@ import { DEX_MILESTONES, newlyReachedMilestones, type DexMilestoneDef } from './
 import { DEFAULT_GROUND_ID } from './data/grounds';
 import { DEFAULT_GENDER, parseGender, type Gender } from './engine/gender';
 import { checkName, parseName } from './engine/playerName';
-import { mergeAdventure, migrateStarsToAdventure, nearestOpenStage, newAdventureState, sanitizeAdventure, settleStageClear, type AdventureState, type StageSettlement } from './engine/adventure';
+import { settleRunCount, mergeAdventure, migrateStarsToAdventure, nearestOpenStage, newAdventureState, sanitizeAdventure, settleStageClear, type AdventureState, type StageSettlement } from './engine/adventure';
 import { difficultyRefStat } from './engine/difficulty';
 import { clampExpeditionDifficulty, clampStreak, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, recommendedDifficulty, unlockedByTier } from './engine/difficulty';
 import { canWear, getSkin, transcendentOfAnyLook, validModelLook, validTierLook } from './data/skins';
@@ -85,7 +85,8 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 120; // 코딩393 보충 (GDD 8-6 특성 초기화권 = 고른 특성 칸 1개 비우기, 마스터AV 확정 — 사용자 "초기화시켜서 빈칸 만들어둬야지만 가능함"): 런 로그 traitRerolls → traitResets(비운 특성 id, 선택 필드). 119 → 120 변환 SAVE_MIGRATIONS[119](옛 traitRerolls 지움)
+export const SAVE_FORMAT_VERSION = 121; // C.702 (GDD 6-17 v6.430 모험 끝방 보스 = 회차 확률, 사용자 2026-12-08): 트랙 adventure.runs(갈래:스테이지 → 마지막 보스 처치 뒤 회차, 선택)·원정 stage.run·boss·런 로그 stageRun·stageBoss(선택). 120 → 121 변환 SAVE_MIGRATIONS[120](구조 보정 없음)
+// 이전: SAVE_FORMAT_VERSION = 120; // 코딩393 보충 (GDD 8-6 특성 초기화권 = 고른 특성 칸 1개 비우기, 마스터AV 확정 — 사용자 "초기화시켜서 빈칸 만들어둬야지만 가능함"): 런 로그 traitRerolls → traitResets(비운 특성 id, 선택 필드). 119 → 120 변환 SAVE_MIGRATIONS[119](옛 traitRerolls 지움)
 // 이전: SAVE_FORMAT_VERSION = 119; // C.685 코딩393 (GDD 8-6 v6.413 특성 초기화권, 사용자 2026-12-07 "특성이랑 노력치 관련 초기화권 만들어"): 런 로그 traitRerolls(이번 생 4단계 특성 다시 뽑기 — from·to·formId·n, 선택 필드) · 가방 품목 ev-reset-all·trait-reset. 118 → 119 변환 SAVE_MIGRATIONS[118](구조 보정 없음 — 없으면 빈 기록)
 // 이전: SAVE_FORMAT_VERSION = 118; // C.680 (GDD 6-1·6-9 v6.407 일반 모험 8챕터, 레벨 디자인 v3 코딩 B): 트랙 칸 adventure(스테이지 클리어 비트·영옥 받은 비트·마지막 스테이지·챕터 맵 챕터)·원정 중간 저장 stage(스테이지·난이도, 선택)·런 로그 원정 기록 stage·stageDiff·chapter·stageClear(선택). 117 → 118 변환 SAVE_MIGRATIONS[117](옛 연 ★ → 노멀 클리어 + 옮긴 클리어 영옥 지급, 연속 버림, 진행 중 미로 원정 = 가까운 열린 스테이지)
 // 이전: SAVE_FORMAT_VERSION = 117; // C.672 (GDD 7-3 v6.399 추가 데미지, 사용자 2026-12-07): 진화 상태 testExtraDamage(테스트 모드 추가 데미지 입력 % — 일반 공격·블록, 선택 필드). 116 → 117 변환 SAVE_MIGRATIONS[116](구조 보정 없음 — 없으면 0)
@@ -1620,6 +1621,8 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
   // 스테이지 클리어 (C.678, GDD 6-1 v6.405): 목적지 보스를 쓰러뜨리고 귀환(map-clear) = 클리어 — 기록·영옥(노멀·어려움 첫 클리어 각 1)·다음 스테이지 열림
   if (exp.stage) {
     save.adventure.last = { stage: exp.stage.id, diff: exp.stage.diff };
+    // 회차 (v6.430): 보스를 잡으면 0, 아니면 이번 회차 수 — 다음 회차 끝방 보스 확률이 오른다
+    settleRunCount(save.adventure, exp.stage.id, exp.stage.diff, exp.stage.run ?? 1, exp.endReason === 'map-clear');
     if (exp.endReason === 'map-clear') {
       const r = settleStageClear(save.adventure, exp.stage.id, exp.stage.diff);
       if (r) {
@@ -3117,6 +3120,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   118: () => {},
   // 119 → 120 (코딩393 보충, GDD 8-6): 다시 뽑기 기록 traitRerolls 삭제 — 특성 초기화권 = 칸 비우기(traitResets, 선택 필드)
   119: (save) => { forEachTrack(save, (t) => { if (isRec(t.runLog)) delete (t.runLog as Record<string, unknown>).traitRerolls; }); },
+  // 120 → 121 (C.702, GDD 6-17 v6.430 끝방 보스 회차): 트랙 adventure.runs(선택)·원정 중간 저장 stage.run/boss·런 로그 stageRun/stageBoss(선택) — 구조 보정 없음(없으면 0회차)
+  120: () => {},
 };
 
 /** 형식 112 → 113 (C.657, GDD 9-1 v6.384 장비 개편 1차 — 기획 초안 gear-plan-1205 '옛 세이브' 추천안, 마스터AV 지시):

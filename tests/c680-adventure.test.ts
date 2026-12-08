@@ -14,7 +14,7 @@ describe('챕터 데이터', () => {
     expect(CHAPTERS.map((c) => c.name)).toEqual(['사막숲', '가시무덤', '라스노체스', '카라쿠라 마을', '루콘가 외곽 지구', '정령정', '쌍극의 언덕', '무간']);
     expect(CHAPTERS.map((c) => c.region)).toEqual(['hueco', 'hueco', 'hueco', 'karakura', 'soulSociety', 'soulSociety', 'soulSociety', 'mugen']);
     for (const c of CHAPTERS) expect(c.stages.at(-1)!.kind).toBe('boss');
-    expect(['2-4', '3-5', '4-4', '8-6'].map((id) => getStage(id)!.kind)).toEqual(['elite', 'elite', 'elite', 'elite']);
+    expect(STAGES.filter((s) => s.kind === 'elite')).toEqual([]); // C.702: ◆ 강적 스테이지 삭제 → 모든 스테이지 '갈래마다 강적'
     for (const s of STAGES) { expect(s.x).toBeGreaterThanOrEqual(0); expect(s.x).toBeLessThanOrEqual(100); }
     expect(CHAPTERS.slice(0, 3).map((c) => c.groundId)).toEqual(['outskirts', 'canyon', 'forest']);
   });
@@ -75,7 +75,7 @@ describe('세이브 형식 117 → 118', () => {
       s.difficulty = { unlocked: star, last: 1, streak: { star: 1, count: 4 } };
       s.shared.jade = 10;
       const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-      expect(m.meta.format).toBe(120);
+      expect(m.meta.format).toBe(121);
       expect(isStageOpen(m.adventure, through[star]![1])).toBe(true);
       expect(frontierStage(m.adventure).id).toBe(through[star]![1]);
       expect(m.shared.jade).toBe(10 + through[star]![2]);
@@ -99,9 +99,13 @@ describe('원정 스테이지', () => {
     expect(e.riskGainMult).toBe(1.3);
     expect(stageModeMult(mk('1-1'), 'drop')).toBe(1);
   });
-  it('강적 스테이지 = 어느 길이든 강적 칸 +2', () => {
-    const n = branchMapOf(mk('2-3'))!, el = branchMapOf(mk('2-4'))!;
-    expect(mazeKindRange(el, 'elite').min).toBeGreaterThanOrEqual(mazeKindRange(n, 'elite').min + 2);
+  it('C.702 모든 스테이지: 어느 길이든 강적 ≥ 1 · 목적지 = 끝방(보스 미리 안 정함)', () => {
+    for (const id of ['1-1', '2-3', '8-12']) {
+      const m = branchMapOf(mk(id))!;
+      expect(mazeKindRange(m, 'elite').min).toBeGreaterThanOrEqual(1);
+      expect(m.goalKind).toBe('exit');
+      expect(Object.values(m.cells).some((c) => c.kind === 'boss')).toBe(false);
+    }
   });
   it('목적지 클리어 정산 = 영옥 +1 · 런 로그 stage·diff·chapter·stageClear', () => {
     const sv = newSaveData('hollow', 0);

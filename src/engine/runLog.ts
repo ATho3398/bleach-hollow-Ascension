@@ -339,6 +339,9 @@ export interface RunRecord {
   stageDiff?: 'easy' | 'normal' | 'hard';
   chapter?: number;
   stageClear?: { first: boolean; jade: number; opened?: string };
+  /** C.702 (형식 121, v6.430): 회차(마지막 보스 처치 뒤 n번째) · 끝방에서 보스가 나왔나(끝방에 못 닿았으면 없음) */
+  stageRun?: number;
+  stageBoss?: boolean;
   laps: number;
   outcome: 'returned' | 'defeated';
   /** 획득한 것 / 잃은 것 (마지막 바퀴 손실 등) id 목록 */
