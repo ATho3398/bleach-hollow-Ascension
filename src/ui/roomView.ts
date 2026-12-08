@@ -61,6 +61,7 @@ export interface RoomHandlers {
   onTitle: () => void;
   persist: () => void;
   resume: { info: string; onResume: () => void } | null;
+  /** C.709: 쓰지 않음(방에 그리지 않는다) — 옛 이어 하지 못한 모험 한 줄 */
   resumeNote: string;
   /** 대기 보상 아이콘 (GDD 92장 1번): 쌓인 시간 배지(없으면 null) · 누르면 대기 모드 창 */
   idle?: { badge: string | null; onOpen: () => void };
@@ -641,8 +642,8 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
   const body = el('div', 'bha-room__body');
   body.append(scene);
   if (reviveBtn) body.append(reviveBtn); // 장면 밖(어두운 사망 장면 필터를 안 받게), 장면 왼쪽 위에 겹쳐 둔다 (GDD 177장 3)
-  const warn = hd.resumeNote ? el('p', 'bha-room__note', hd.resumeNote) : null; // C.311: 이어 하지 못한 모험 안내 한 줄 (GDD 192장 1)
-  const main = mountApp(dev.view, { cls: 'bha-room bha-room--home bha-v2' }, ...(hud.childElementCount > 0 ? [hud] : []), ...(warn ? [warn] : []), body, dock.root);
+  // C.709: 옛 방 오른쪽 위 안내 한 줄(resumeNote — 재화 칩과 겹치고 계속 남음)은 그리지 않는다. 이어 하지 못한 모험 안내 = 토스트 2.5초(app.ts showAbandonCard)
+  const main = mountApp(dev.view, { cls: 'bha-room bha-room--home bha-v2' }, ...(hud.childElementCount > 0 ? [hud] : []), body, dock.root);
   // 위 가장자리 공용 알림 띠는 방에서는 아래쪽(하단 버튼 줄 바로 위)으로 — 이름표·상태창을 덮지 않게 (GDD 209장 보충)
   keepToastsLow(main, {
     floor: () => elementLocalBox(dock.root).top, // 기기 안 좌표 (C.598)

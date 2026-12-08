@@ -524,14 +524,12 @@ export function startApp(host: HTMLElement): void {
     const why = r.reason === 'stale' ? `${BALANCE.provisional.expedition.resumeWindowMinutes}분 넘게 비워` : '새 버전이 나와';
     return r.settled ? `${why} 모험이 실패로 끝났다.` : `${why} 첫 모험을 처음부터 다시 한다.`;
   };
-  /** 이어 하지 못한 모험 알림 창 (GDD 193장 4, 코딩216 개선점 4: 옛 '지웠다' 글은 방 구석 한 줄뿐이라 눈에 안 띄었다) — 방 위에 [확인] 하나짜리 창(귀환 카드 C.170 과 같은 틀).
-   *  본문 = 안내 한 줄 + 정산했으면 전투·흡수·골드·타일 요약. 방 구석 한 줄(resumeNote)은 창을 닫은 뒤에도 남는다 */
-  const showAbandonCard = (r: { reason: AbandonReason; settled: boolean; exp: ExpeditionState | null }, faction: FactionConfig): void => {
+  /** 이어 하지 못한 모험 알림 (C.709, 마스터AW 2026-12-08 — 사용자 "여기다가 알람 띄우지마. 그리고 저거 한 2~3초만 보여주면 되지"): 다른 알림과 같은 자리 토스트 2.5초.
+   *  옛 방 오른쪽 위 한 줄(resumeNote — 재화 칩과 겹치고 계속 남음)·[확인] 창은 없앴다 */
+  const ABANDON_TOAST_MS = 2500;
+  const showAbandonCard = (r: { reason: AbandonReason; settled: boolean; exp: ExpeditionState | null }, _faction: FactionConfig): void => {
     const title = r.settled ? '모험 실패' : r.reason === 'corrupt' ? '모험 손상' : '첫 모험 다시';
-    const tail = r.settled && r.exp ? ` ${abortSummaryLine(r.exp, faction)}${summarize(r.exp).lost.length > 0 ? ` · 잃은 타일 ${summarize(r.exp).lost.length}장` : ''}` : '';
-    // 정산했으면 받은 것 = 획득 보상 바둑판 (GDD 6-12 v6.350, C.633)
-    const got = r.settled && r.exp ? rewardItemsOf(faction, save, expeditionRewardSpecs(r.exp, faction)) : [];
-    confirmDialog({ title, body: `${abandonNote(r)}${tail}`, ...(got.length ? { content: rewardGrid(got) } : {}), yes: '확인', single: true, onYes: () => {} });
+    showToast({ eyebrow: title, title: abandonNote(r) }, 0, ABANDON_TOAST_MS);
   };
   /** 이어 하지 못한 모험 안내 한 줄. 다음 원정을 시작하면 지운다 */
   let resumeNote = '';
@@ -1257,7 +1255,7 @@ export function startApp(host: HTMLElement): void {
       return;
     }
     // 이어 하지 못한 원정(시한 초과·새 버전·손상)은 readActiveExpedition 이 실패로 정산하고 비웠다 → 방에서 안내 한 줄 (GDD 192장 1, C.311)
-    if (active && active.reason !== 'none') resumeNote = abandonNote(active);
+    // C.709: 방 한 줄(resumeNote)은 쓰지 않는다 — 안내는 방에 들어간 뒤 토스트 2.5초(showAbandonCard)
     persist();
     const toRoom = () => {
       resumePendingEvolution(); // C.568: 진화 연출 도중 껐으면 방에서 연출을 다시 (방 안내는 연출 뒤)
@@ -1542,9 +1540,8 @@ export function startApp(host: HTMLElement): void {
     showTitleToasts(s, faction, persist);
     const active = readActiveExpedition(s);
     if (!active.ok && active.reason !== 'none') {
-      persist(); // 실패 정산·비운 것을 저장 (GDD 192장 1, C.311)
-      resumeNote = abandonNote(active);
-      showAbandonCard(active, faction);
+      persist(); // 정산·비운 것을 저장 (GDD 192장 1, C.311)
+      showAbandonCard(active, faction); // C.709: 토스트 2.5초만 (방 한 줄 없음)
     }
     const props = roomOf(faction).props;
     setBgm('nest');
