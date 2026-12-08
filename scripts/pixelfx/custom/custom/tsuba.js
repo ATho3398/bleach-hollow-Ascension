@@ -5,13 +5,14 @@ import { drawTsuba, MATERIALS, OUTLINES } from "./_tsuba.js";
 import { MOTIFS } from "./_tsuba-motifs.js";
 import { drawShapeTsuba, distAt } from "./_tsuba.js";
 import { TSUBA_SPECS } from "./_tsuba-specs.js";
+import { TSUBA_SPECS_V1 } from "./_tsuba-specs-v1.js";
 
 export const meta = {
   name: "코등이 — 진화체별",
   desc: "Tsuba (custom): one sword guard from the evolution-form table — outline family, material, inlay and motifs come from the spec table.",
   tags: ["custom", "item", "weapon", "tsuba", "loop"],
   size: [64, 64], origin: [32, 32], duration: 2.4, loop: true, fps: 30, bg: "dark",
-  options: { form: "t4:normal:physical", faction: "shinigami", mat: "" },
+  options: { form: "t4:normal:physical", faction: "shinigami", mat: "", set: "" }, // set: "v1" = 원형 1차판 표
 };
 
 /** 상감 색: 속성 = 디자인 토큰 속성 색(--bha-el-*)을 금속 위에서 보이게 밝힌 값, 금속 = 그 재질 램프의 밝은 단 */
@@ -28,10 +29,10 @@ const inlayHex = (k, mat) => {
 };
 
 const cache = new Map();
-export function buildSpec(form, faction, matOverride) {
-  const key = `${form}|${faction}|${matOverride}`;
+export function buildSpec(form, faction, matOverride, set = "") {
+  const key = `${set}|${form}|${faction}|${matOverride}`;
   if (cache.has(key)) return cache.get(key);
-  const s = TSUBA_SPECS[form]?.[faction];
+  const s = (set === "v1" ? TSUBA_SPECS_V1 : TSUBA_SPECS)[form]?.[faction];
   if (!s) throw new Error(`코등이 표에 없음: ${form} ${faction}`);
   const mat = matOverride || s.mat;
   const spec = { shape: s.shape, outline: s.outline, rim: s.rim, mat, inlay: inlayHex(s.inlay, mat), hitsu: s.hitsu };
@@ -42,6 +43,6 @@ export function buildSpec(form, faction, matOverride) {
 }
 
 export function draw(p, t, o) {
-  const spec = buildSpec(o.form, o.faction, o.mat);
+  const spec = buildSpec(o.form, o.faction, o.mat, o.set);
   (spec.shape ? drawShapeTsuba : drawTsuba)(p, t, spec); // shape = v0.2 자유 실루엣, outline = 견본 3장(옛 r(θ) 외곽)
 }

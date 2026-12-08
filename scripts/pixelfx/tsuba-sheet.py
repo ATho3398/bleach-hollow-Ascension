@@ -1,4 +1,4 @@
-# 코등이 번호 시트: python3 scripts/pixelfx/tsuba-sheet.py <out.png> [배율=4] [열=8]   (tsuba-render.mjs 뒤에)
+# 코등이 번호 시트: python3 scripts/pixelfx/tsuba-sheet.py <out.png> [배율=4] [열=8]   (tsuba-render.mjs --gold 와 --gold --v1 뒤에)
 # docs/design/tsuba/catalog.json 번호 순서로, 칸마다 번호 + 배율 그림 + 1배 그림. 번호는 시트 라벨일 뿐 그림(64×64)에는 글자 없음.
 import sys, json, os, subprocess
 from PIL import Image, ImageDraw, ImageFont
@@ -12,7 +12,7 @@ def frame(it):
         p = f"{fx}/records/custom/{name}/{name}.png"
         if not os.path.exists(p): subprocess.run(["node", "tools/render.mjs", it["effect"], "--sheet"], cwd=fx, check=True, capture_output=True)
     else:
-        p = f"{fx}/records/tsuba/{it['faction']}/{it['form'].replace(':','_').replace('+','_')}/custom/tsuba/tsuba.png"
+        p = f"{fx}/records/{'tsuba-v1' if it.get('set') == 'v1' else 'tsuba'}/{it['faction']}/{it['form'].replace(':','_').replace('+','_')}/custom/tsuba/tsuba.png"
     return Image.open(p).convert("RGBA").crop((0, 0, 64, 64))
 C, G, LH = 64 * S, 14, 70
 font = ImageFont.load_default(size=26)
