@@ -3626,3 +3626,12 @@ BALANCE·세이브 형식 그대로(화면만).
 - 오른쪽 위에 겹치는 다른 알림: 방에서는 이것뿐이었다(다른 알림은 이미 토스트 자리).
 - 테스트 새 `tests/c709-abandon-toast.test.ts` 3건 + c633 기대값. 전체 501 파일 통과.
 - 캡처 `docs/captures/c709/01-room-abandon-toast.png`(1배 PC, `scripts/c709-proof.cjs`, 오류 0 — 같은 showToast 호출): 토스트가 재화 칩과 안 겹침(overlap false), 2.6초 뒤 사라짐 확인.
+
+
+## C.710 — 방 식사 줄 먹이 칸에 먹이 도트 그림 14종 (GDD 4-4 → v6.440, S-23)
+
+- 사용자 2026-12-08 "이거로 음식 이미지에 넣을건데, 뭐가 어디들어가는지 모르겠는거 나한테 물어봐" → 답: 스테이크 정식 = 첫 끼니 · 전투식량 봉투 = 눅눅한 건빵 · 장어덮밥 = 명가의 진상품 · 그림 없는 먹이(식은 죽) = 지금 모양 유지.
+- 그림: `public/art/food-<먹이 id>.png` 14장(34×32 틀, 색 줄이지 않은 판 — 사용자 "컬러 줄이기 전 원래대로 가자"). 원본·배정표 `docs/design/user-art/food/`.
+- 코드: `src/ui/bha/foodRows.ts` `foodArtKey`·`foodArtSrc`(그림 키 `food.<id>` — 파일 규칙으로 인식, 없으면 null) · `src/ui/bha/dock.ts` 먹이 칸 맨 위에 그림 · `room.css` `.bha-homedock__foodart`(1배·pixelated). 종족 분기 없음(두 종족 공통 파일).
+- 먹이 칸이 그림 높이(32px)만큼 높아져 식사 줄이 방 그림을 조금 더 가린다.
+- 테스트 `tests/c710.test.ts`. 캡처 `docs/captures/c710/01~03`(1배, `scripts/c710-proof.cjs`, 오류 0): 일반·보급·특식 줄.

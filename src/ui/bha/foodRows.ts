@@ -3,6 +3,15 @@
 // 기억 = 기기 저장(설정처럼, 슬롯과 무관). 저장소가 막혀도 게임은 그대로(처음 종류).
 import raw from '../../data/foods/rows.json';
 import type { FoodId } from '../../engine/faction';
+import { artUrls } from '../../data/art/manifest';
+
+const BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+/** 먹이 그림 키 (GDD 4-4 v6.440, C.710): 파일 = public/art/food-<먹이 id>.png — 넣기만 하면 인식한다 */
+export const foodArtKey = (food: FoodId): string => `food.${food}`;
+/** 먹이 그림 주소 (파일이 없으면 null — 카드는 그림 없이 지금 모양 그대로) */
+export function foodArtSrc(food: FoodId, files?: readonly string[]): string | null {
+  return artUrls(foodArtKey(food), BASE, undefined, files).src;
+}
 
 export interface FoodKind {
   id: string;

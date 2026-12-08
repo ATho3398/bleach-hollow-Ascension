@@ -12,7 +12,7 @@ import { registerCancelHook } from './shortcuts';
 import { fixParticles } from '../../engine/josa';
 import { BALANCE } from '../../config/balance';
 import { enableDragScrollX, revealInRow } from './dragScroll';
-import { foodKindOf, foodKindOfFood, loadFoodKind, nextFoodKind, saveFoodKind } from './foodRows';
+import { foodArtSrc, foodKindOf, foodKindOfFood, loadFoodKind, nextFoodKind, saveFoodKind } from './foodRows';
 
 export interface DockMenuItem {
   label: string;
@@ -220,6 +220,14 @@ export function createDock(o: DockOpts): Dock {
         name.append(' ', el('b', 'bha-num', `×${have}`));
         b.setAttribute('aria-label', `${faction.foodNames[id]} ${have}개, ${all}`);
         b.title = all;
+        const artSrc = foodArtSrc(id); // 먹이 도트 (GDD 4-4 v6.440) — 그림 없는 먹이는 글만
+        if (artSrc) {
+          const art = el('img', 'bha-homedock__foodart');
+          art.src = artSrc;
+          art.alt = '';
+          art.draggable = false;
+          b.append(art);
+        }
         b.append(name, foodCardFx(o.foodEffectsNow?.(id) ?? foodEffectList(id), faction));
         b.onclick = () => {
           if (o.foodCount(id) <= 0) return;

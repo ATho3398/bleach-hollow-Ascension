@@ -1,0 +1,113 @@
+{
+  "shots": [
+    "01-room-food-0.png",
+    "02-room-food-1.png",
+    "03-room-food-2.png"
+  ],
+  "errors": [],
+  "checks": {
+    "01-room-food-0.png": {
+      "names": [
+        "첫 끼니 ×3",
+        "주먹밥 ×3",
+        "초밥 ×3",
+        "구운 고기 ×3",
+        "군고구마 ×5",
+        "가라아게 ×3",
+        "검은 버섯 ×3"
+      ],
+      "arts": [
+        [
+          "food-tutorial.png",
+          34,
+          34
+        ],
+        [
+          "food-basic.png",
+          34,
+          34
+        ],
+        [
+          "food-sushi.png",
+          34,
+          34
+        ],
+        [
+          "food-roast.png",
+          34,
+          34
+        ],
+        [
+          "food-hearty.png",
+          34,
+          34
+        ],
+        [
+          "food-fizz.png",
+          34,
+          34
+        ],
+        [
+          "food-mushroom.png",
+          34,
+          34
+        ]
+      ]
+    },
+    "02-room-food-1.png": {
+      "names": [
+        "눅눅한 건빵 ×3",
+        "식은 죽 ×3"
+      ],
+      "arts": [
+        [
+          "food-snack.png",
+          34,
+          34
+        ]
+      ]
+    },
+    "03-room-food-2.png": {
+      "names": [
+        "잔칫상 ×3",
+        "영력 차 ×3",
+        "정체 모를 고깃점 ×3",
+        "4번대 비약 ×3",
+        "쓴 약탕 ×3",
+        "명가의 진상품 ×3"
+      ],
+      "arts": [
+        [
+          "food-feast.png",
+          34,
+          34
+        ],
+        [
+          "food-tonic.png",
+          34,
+          34
+        ],
+        [
+          "food-flesh.png",
+          34,
+          34
+        ],
+        [
+          "food-elixir.png",
+          34,
+          34
+        ],
+        [
+          "food-purify.png",
+          34,
+          34
+        ],
+        [
+          "food-relic.png",
+          34,
+          34
+        ]
+      ]
+    }
+  }
+}
