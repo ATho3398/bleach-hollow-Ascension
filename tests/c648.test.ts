@@ -124,13 +124,10 @@ describe('가방 화면 (C.648)', () => {
     expect(v).not.toMatch(/if \(pid\) return openPet/);
     expect(v).not.toContain('장비가 없다. 모험 드롭');
   });
-  it('무기 탭: 대각선 칼 · 부위 칸 제각각(일렬 아님) · 무기 능력 칸 늘 보임(버튼 창 없음)', () => {
+  it('무기 탭: 무기 능력 칸 늘 보임(버튼 창 없음) — 칼·부위 칸 배치는 C.730 L3(가로 칼 + 위 카드 4장)으로 바뀜, tests/c730', () => {
     const v = read('src/ui/weaponView.ts');
     expect(v).toContain('weaponAbilityBox(faction, save)');
     expect(v).not.toContain("label: '무기 능력'");
-    const ys = [...v.matchAll(/(handle|guard|blade|engrave): \{ x: (\d+), y: (\d+), t: \d+, bend/g)].map((m) => Number(m[3]));
-    expect(ys.length).toBe(4);
-    expect(new Set(ys).size).toBe(4); // 한 줄이 아니다
   });
   it("소모품 카드: 쓸 수 있으면 '사용' 칩 없음, 못 쓰면 이유", () => {
     expect(actionChipOf({ action: 'use' })).toBeUndefined();

@@ -785,19 +785,60 @@ button.bha-slot { cursor: pointer; }
 .bha-evitem__num { max-width: 8em; }
 .bha-evitem__preview { margin: 0; }
 
-/* 가방 '무기' 탭 (GDD 9-1 v6.297, C.595): 붕옥 화면 배치 — 왼쪽 무기 그림 + 위 부위 4칸(bha-hgmat 재사용, 가로 자리는 style.left) · 오른쪽 부위 상세(bha-hgright·hgrows 재사용).
-   무기 그림 = 임시 실루엣 SVG(토큰 색) — 정식 그림은 대기 */
-.bha-weapon-page .bha-lcdpage__col--left, .bha-weapon-page .bha-lcdpage__col--right { min-height: 0; }
-.bha-wpleft { display: flex; flex-direction: column; gap: var(--bha-sp-2); min-width: 0; min-height: 0; height: 100%; }
-.bha-wpboard { display: flex; flex-direction: column; align-items: stretch; gap: var(--bha-sp-1); flex: 1 1 auto; min-width: 0; min-height: 0; }
-/* 판 = 칼·점선·부위 칸이 같은 0~100% 좌표 (C.648 대각선 칼, 부위 칸 제각각 — 자리는 style.left/top) */
-.bha-wpboard__field { position: relative; flex: 1 1 auto; min-height: 150px; }
-.bha-wpboard__art { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
-.bha-wpboard__line { fill: none; stroke: var(--bha-line-2); stroke-width: 2; stroke-dasharray: 4 3; }
-.bha-wpboard__who { position: absolute; right: 0; bottom: 0; z-index: 2; align-items: flex-end; text-align: right; }
-.bha-wpslot > .bha-icon { color: var(--bha-accent); }
+/* 가방 '무기' 탭 (GDD 9-1, L3 C.730 — 사용자 2026-12-08 'B 메인 + A 상세 팝업'): 본문 한 열 전체.
+   메인 = 필드(위 부위 카드 4장 · 지시선 · 가로 칼 · 오른쪽 아래 이름) + 맨 아래 무기 능력 칸 / 팝업 = 가운데 창(왼쪽 확대 그림 · 오른쪽 상세).
+   필드 세로 자리(px)는 weaponView.ts FIELD_H·LEAD_TOP·AXIS_Y 와 같이 고친다. 무기 그림 = 임시 실루엣 SVG(토큰 색) */
+.bha-weapon-page .bha-lcdpage__col--left { overflow: hidden; }
+.bha-weapon-page .bha-lcdpage__col > .bha-wptab { flex: 1 1 auto; }
+.bha-wptab { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.bha-wpmain { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--bha-sp-2); }
+.bha-wpfield { position: relative; flex: 0 0 196px; container-type: inline-size; }
+.bha-wpfield__leads { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.bha-wpfield__lead { fill: none; stroke: var(--bha-line-2); stroke-width: 1; stroke-dasharray: 4 3; }
+.bha-wpfield__dot { position: absolute; top: 128px; z-index: 3; width: 7px; height: 7px; border-radius: 50%; background: var(--bha-accent); transform: translate(-50%, -50%); pointer-events: none; }
+/* 칼 상자: 폭 93%, 비율 = viewBox 128:20, 축(가운데)이 필드 위 128px 에 오게 (cqw = 필드 폭) */
+.bha-wpsword { position: absolute; left: 2%; width: 93%; height: calc(0.93 * 100cqw * 20 / 128); top: calc(128px - 0.93 * 100cqw * 10 / 128); z-index: 2; }
+.bha-wpsword__art { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.bha-wpart__hit { fill: transparent; stroke: none; pointer-events: all; cursor: pointer; }
+.bha-wpcard { position: absolute; top: var(--bha-sp-1); z-index: 4; transform: translateX(-50%); width: 112px; min-height: 64px; display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-1);
+  padding: var(--bha-sp-3) var(--bha-sp-2); border: 0; border-radius: var(--bha-r-sm); background: var(--bha-bg-2); box-shadow: inset 0 0 0 1px var(--bha-line-2); color: var(--bha-text-1); font: inherit; line-height: 1.1; text-align: center; cursor: pointer; }
+.bha-wpcard__t { font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
+.bha-wpcard__n { font: var(--bha-fw-heavy) var(--bha-fs-md)/1.1 var(--bha-font-num); color: var(--bha-accent); }
+.bha-wpcard__fx { font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); color: var(--bha-good); word-break: keep-all; }
+.bha-wpcard.is-max .bha-wpcard__n { color: var(--bha-rare); }
+.bha-wpfield__who { position: absolute; right: var(--bha-sp-4); bottom: 0; z-index: 3; align-items: flex-end; text-align: right; }
+/* 부위 팝업 (A안): 탭 본문 위 덮개 + 가운데 창 — 반은 그림, 반은 숫자. 닫기 = X · 덮개 누르기 · 뒤로 */
+.bha-wpmodal { position: absolute; inset: 0; z-index: var(--bha-z-modal); }
+.bha-wpmodal__scrim { position: absolute; inset: 0; background: var(--bha-scrim); }
+.bha-wpwin { position: absolute; left: var(--bha-sp-7); right: var(--bha-sp-7); top: var(--bha-sp-3); bottom: var(--bha-sp-3); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); overflow: hidden; padding: 0; }
+.bha-wpwin__x { position: absolute; right: var(--bha-sp-3); top: var(--bha-sp-3); z-index: 3; }
+.bha-wpzoom { position: relative; min-width: 0; overflow: hidden; background: var(--bha-bg-0); }
+.bha-wpzoom__art { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.bha-wpzoom__t { position: absolute; left: var(--bha-sp-5); top: var(--bha-sp-4); z-index: 1; font: var(--bha-fw-heavy) var(--bha-fs-xl)/1 var(--bha-font-display); color: var(--bha-text-1); }
+.bha-wpzoom__art.is-zoomed .bha-wpart, .bha-wpzoom__art.is-zoomed .bha-wpart__wrap, .bha-wpzoom__art.is-zoomed .bha-wpart__edge, .bha-wpzoom__art.is-zoomed .bha-wpart__mark { opacity: 0.28; }
+.bha-wpzoom__art.is-zoomed .is-lit { opacity: 1; stroke: var(--bha-accent); stroke-width: 2.5; }
+.bha-wpinfo { display: flex; flex-direction: column; gap: var(--bha-sp-3); min-width: 0; min-height: 0; overflow-y: auto; padding: var(--bha-sp-5) var(--bha-sp-5) var(--bha-sp-4); }
+.bha-wpinfo__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--bha-sp-4); margin-right: 40px; }
+.bha-wpinfo__name { margin: 0; font: var(--bha-fw-heavy) var(--bha-fs-lg)/1.1 var(--bha-font-display); color: var(--bha-text-1); }
+.bha-wpinfo__lv { font: var(--bha-fw-heavy) var(--bha-fs-xl)/1 var(--bha-font-num); color: var(--bha-accent); }
+.bha-wpinfo__lv small { font-size: var(--bha-fs-sm); color: var(--bha-text-3); }
+.bha-wppips { display: grid; grid-template-columns: repeat(10, 1fr); gap: var(--bha-sp-1); }
+.bha-wppips i { height: 5px; border-radius: 1px; background: var(--bha-bg-3); }
+.bha-wppips i.is-on { background: var(--bha-accent); }
+.bha-wppips i.is-next { background: var(--bha-accent-soft); box-shadow: inset 0 0 0 1px var(--bha-accent); }
+.bha-wpstep { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--bha-sp-3); padding: var(--bha-sp-3) var(--bha-sp-4); border-radius: var(--bha-r-sm); background: var(--bha-bg-0); }
+.bha-wpstep > div { display: flex; flex-direction: column; gap: var(--bha-sp-1); min-width: 0; }
+.bha-wpstep > div:last-child { text-align: right; }
+.bha-wpstep small { font-size: var(--bha-fs-xs); color: var(--bha-text-3); }
+.bha-wpstep b { font: var(--bha-fw-bold) var(--bha-fs-sm)/1.2 var(--bha-font-body); color: var(--bha-text-1); word-break: keep-all; }
+.bha-wpstep > div:last-child b { color: var(--bha-good); }
+.bha-wpstep > .bha-icon { color: var(--bha-text-3); }
+.bha-wpcost { display: flex; gap: var(--bha-sp-3); flex-wrap: wrap; }
+.bha-wpcost .bha-chip small { color: var(--bha-text-3); font-size: var(--bha-fs-xs); }
+.bha-wpinfo > .bha-btn { margin-top: auto; flex: none; }
+.bha-wpinfo .bha-wpengraves { margin-top: 0; justify-content: flex-start; }
 /* 무기 능력 칸 (C.648: 버튼 창 → 늘 보임). 길면 칸 안 스크롤 */
-.bha-wpability { flex: 0 0 auto; max-height: 30%; min-height: 0; display: flex; flex-direction: column; gap: 2px; padding: var(--bha-sp-1) var(--bha-sp-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-2); box-shadow: inset 0 0 0 1px var(--bha-line-2); }
+.bha-wpability { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; padding: var(--bha-sp-1) var(--bha-sp-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-2); box-shadow: inset 0 0 0 1px var(--bha-line-2); }
 .bha-wpability__title { font-size: var(--bha-fs-xs); color: var(--bha-accent); }
 .bha-wpability__body { min-height: 0; overflow-y: auto; font-size: var(--bha-fs-xs); line-height: 1.3; color: var(--bha-text-2); }
 .bha-wpability__body p { margin: 0; }

@@ -1,6 +1,7 @@
 // 가방 '무기' 탭 (GDD 9-1 v6.297, C.595 — 사용자 2026-12-01 "무기 눌렀을 떄 관련 새 창 뜨는게 아니라, 장비 앞에 무기 탭 따로 만들어 …
 // 손잡이, 코등이, 칼날, 각인 이렇게 4개로 나누고, 붕옥처럼 칼 이미지에 4개 칸 딱딱 띄우고, 그거 하나씩 눌러서 세부 사항 볼 수 있게").
-// 붕옥 화면(hogyokuView)처럼: 왼쪽 = 대각선 무기 그림 + 둘레에 제각각 놓인 부위 4칸(누르면 오른쪽 상세) · 이름 · 무기 능력 칸(늘 보임, C.648) / 오른쪽 = 고른 부위 상세(단계·효과·다음 강화·[강화], 각인은 각인석 칸 3개).
+// 배치 = L3 (C.730, 사용자 2026-12-08 결정 'B 메인 + A 상세 팝업', docs/layouts/README.md): 메인 = 위 부위 카드 4장 + 지시선 · 가로 칼 · 오른쪽 아래 이름·부위 합 ·
+// 맨 아래 무기 능력 칸(늘 보임, C.648) / 카드·칼 부위를 누르면 가운데 팝업(왼쪽 = 그 부위 확대, 오른쪽 = 단계 칸·지금→다음·비용·[강화], 각인은 각인석 칸 3개).
 // 종족 무관 — 무기·부위·재화 이름은 종족 설정 weaponName·weaponParts·refineStoneName, 계산은 engine/weapon.ts, 기록은 src/weapon.ts.
 // 무기 그림 = 임시 실루엣(SVG, 토큰 색) — 정식 그림은 사용자·픽셀FX 대기.
 import { BALANCE } from '../config/balance';
@@ -13,29 +14,33 @@ import { statConvertNote } from '../home';
 import type { SaveData } from '../game';
 import { enhanceWeapon, engraveGradeName, engraveName, setEngrave, weaponLevelSum, weaponPartText, WEAPON_MAX_LEVEL } from '../weapon';
 import { evoUniqueLines } from './evolutionPanel';
-import { button, h, icon, panel } from './bha/dom';
+import { button, h, icon } from './bha/dom';
+import { registerLayer } from './bha/overlayHost';
 import { showToast } from './bha/nest';
 import { pickDialog } from './pickDialog';
 import { elbowLine } from './bha/elbowLine';
 
 const WX = BALANCE.provisional.weapon;
-/** 고른 부위 (화면 사이에 남는다) — 처음은 칼날 */
-const ui: { part: WeaponPart } = { part: 'blade' };
 
-/** 부위 아이콘 (이미 있는 스프라이트 아이콘 — 부위 그림은 정식 그림 때) */
-const PART_ICONS: Record<WeaponPart, string> = { handle: 'i-fx-impact', guard: 'i-guard', blade: 'i-fx-slash', engrave: 'i-rare' };
-/** 무기 그림은 대각선(왼쪽 아래 손잡이 → 오른쪽 위 칼끝, 사용자 2026-12-05 "칼 대각선으로 배치하고, 저 부위 위치 제각각으로 해").
- *  판 좌표 0~100(가로·세로 %) 하나로 칼·점선·부위 칸을 같이 놓는다 — 칼 축 A(8,92) → 칼끝, 축 위 거리 t 로 자리를 잰다 */
-const AXIS = { x: 8, y: 92, ux: Math.SQRT1_2, uy: -Math.SQRT1_2 };
-const onAxis = (t: number, off = 0) => ({ x: AXIS.x + AXIS.ux * t - AXIS.uy * off, y: AXIS.y + AXIS.uy * t + AXIS.ux * off });
-/** 부위 칸 자리(판 %, 일렬 아님 — 칼 양쪽 빈 곳에 제각각) · 그 부위가 칼에서 있는 축 거리 t */
-/** bend = 꺾임 1번 직각 선의 먼저 갈 방향(C.660 — 'h' 가로 먼저 · 'v' 세로 먼저): 모서리가 칸과 같은 쪽(칼 위/아래)에 있어 칼·다른 선과 안 겹치게 고른 값 */
-const PART_SPOTS: Record<WeaponPart, { x: number; y: number; t: number; bend: 'h' | 'v' }> = {
-  handle: { x: 13, y: 50, t: 18, bend: 'v' },
-  guard: { x: 43, y: 83, t: 36, bend: 'h' },
-  blade: { x: 30, y: 19, t: 70, bend: 'h' },
-  engrave: { x: 84, y: 58, t: 96, bend: 'v' },
-};
+/** 무기 그림 (임시 실루엣) — 가로로 누운 칼(L3 B안, C.730 사용자 2026-12-08 결정 '칼을 가로로 크게').
+ *  칼 축 = y 0 위 가로선, x = 축 위 거리 t (손잡이 끝 0 → 칼끝 121). 반폭은 옛 대각선 칼과 같은 값 */
+const VB = { x: -4, y: -10, w: 128, h: 20 };
+/** 부위 → 칼 축 위 거리 t (지시선이 닿는 점 · 팝업 확대 가운데) */
+const PART_T: Record<WeaponPart, number> = { handle: 18, guard: 36, blade: 70, engrave: 96 };
+/** 칼에서 누를 수 있는 부위 영역(축 t0~t1, 반폭) — 각인 무늬는 칼날 끝쪽 위 */
+const PART_ZONE: Record<WeaponPart, [number, number, number]> = { handle: [0, 34.5, 4], guard: [34.5, 41.5, 9], blade: [41.5, 89, 4], engrave: [89, 102, 4] };
+/** 부위 카드 가운데 x(필드 폭 %) — 손잡이·코등이가 가까워 카드끼리 안 겹치게 벌리고, 지시선은 가로 → 세로로 꺾여 부위에 닿는다 */
+const CARD_X: Record<WeaponPart, number> = { handle: 11, guard: 30.5, blade: 56, engrave: 80.5 };
+/** 필드 안 칼 상자(필드 폭·높이 %, px) — CSS .bha-wpsword 와 같은 값 */
+const SWORD_BOX = { left: 2, width: 93 };
+/** 팝업 확대: 정사각 보기 칸 한 변(축 단위) — 긴 칼날은 덜, 작은 코등이·각인은 더 당긴다 · 기울기(도) */
+const ZOOM: Record<WeaponPart, { t: number; span: number }> = { handle: { t: 18, span: 58 }, guard: { t: 36, span: 42 }, blade: { t: 80, span: 91 }, engrave: { t: 96, span: 42 } };
+const ZOOM_TILT = -27;
+/** 부위 → 그 부위를 이루는 그림 조각 (팝업에서 강조) */
+const PIECES: Record<WeaponPart, string[]> = { handle: ['bha-wpart--handle', 'bha-wpart--pommel', 'bha-wpart__wrap'], guard: ['bha-wpart--guard', 'bha-wpart--collar'], blade: ['bha-wpart--blade', 'bha-wpart__edge'], engrave: ['bha-wpart__mark'] };
+
+/** 칼 축 거리 t → 필드 폭 % */
+const partX = (t: number): number => SWORD_BOX.left + (SWORD_BOX.width * (t - VB.x)) / VB.w;
 
 export function weaponPartName(faction: Pick<FactionConfig, 'weaponParts'>, part: WeaponPart): string {
   return faction.weaponParts[part];
@@ -43,43 +48,57 @@ export function weaponPartName(faction: Pick<FactionConfig, 'weaponParts'>, part
 
 const st = (faction: Pick<FactionConfig, 'id'>) => (k: 'aspd' | 'bspd') => statName(k, faction.id);
 
-/** 무기 그림 (임시 실루엣): 대각선 칼 — 손잡이(감은 끈 무늬)·코등이·칼날·각인 무늬 + 부위 칸으로 가는 점선. 색은 토큰(CSS).
- *  판 전체를 덮는 0~100 좌표(preserveAspectRatio none — 부위 칸 % 자리와 같은 좌표), 선 굵기는 non-scaling-stroke */
-function weaponSilhouette(): SVGSVGElement {
-  const SVG = 'http://www.w3.org/2000/svg';
+const SVG = 'http://www.w3.org/2000/svg';
+
+/** 무기 그림 (임시 실루엣): 가로 칼 — 손잡이(감은 끈 무늬)·코등이·칼날·각인 무늬. 색은 토큰(CSS), 선 굵기는 non-scaling-stroke.
+ *  onPart 를 주면 부위 영역(투명 칸)을 눌러 그 부위를 연다. zoom 을 주면 그 부위를 가운데 두고 기울여 확대하고 그 부위만 강조한다 */
+function weaponSilhouette(o: { onPart?: (p: WeaponPart) => void; zoom?: WeaponPart } = {}): SVGSVGElement {
   const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('class', 'bha-wpboard__art');
-  svg.setAttribute('viewBox', '0 0 100 100');
-  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('class', o.zoom ? 'bha-wpzoom__art is-zoomed' : 'bha-wpsword__art');
   svg.setAttribute('aria-hidden', 'true');
+  const z = o.zoom ? ZOOM[o.zoom] : null;
+  if (z) {
+    svg.setAttribute('viewBox', `${z.t - z.span / 2} ${-z.span / 2} ${z.span} ${z.span}`);
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+  } else {
+    svg.setAttribute('viewBox', `${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
+    svg.setAttribute('preserveAspectRatio', 'none'); // 칼 상자 비율 = viewBox 비율(CSS) — 부위 x 가 필드 % 와 맞게
+  }
+  const g = document.createElementNS(SVG, 'g');
+  if (z) g.setAttribute('transform', `rotate(${ZOOM_TILT} ${z.t} 0)`);
+  svg.append(g);
   const add = (tag: string, cls: string, attrs: Record<string, string | number>) => {
     const n = document.createElementNS(SVG, tag);
     n.setAttribute('class', cls);
     n.setAttribute('vector-effect', 'non-scaling-stroke');
     for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
-    svg.append(n);
+    g.append(n);
     return n;
   };
-  const pt = (t: number, off = 0) => { const p = onAxis(t, off); return `${p.x.toFixed(2)} ${p.y.toFixed(2)}`; };
+  const pt = (t: number, off = 0) => `${t} ${off}`;
   /** 축 t0~t1, 양쪽 반폭 w0 → w1 인 띠 */
   const band = (t0: number, t1: number, w0: number, w1 = w0) => `M${pt(t0, -w0)} L${pt(t1, -w1)} L${pt(t1, w1)} L${pt(t0, w0)} Z`;
-  // 부위 칸 → 칼의 그 자리 점선 (칼 아래 층) — 꺾임 1번 직각 선 (C.660, 공용 elbowLine)
-  for (const p of WEAPON_PARTS) {
-    const at = onAxis(PART_SPOTS[p].t);
-    const ln = elbowLine('bha-wpboard__line', PART_SPOTS[p].x, PART_SPOTS[p].y, at.x, at.y, PART_SPOTS[p].bend);
-    ln.dataset.part = p;
-    svg.append(ln);
-  }
-  // 칼날: 등(-) 쪽은 곧게, 날(+) 쪽은 끝에서 등 쪽으로 휘어 칼끝(t 120)
+  // 칼날: 등(-) 쪽은 곧게, 날(+) 쪽은 끝에서 등 쪽으로 휘어 칼끝(t 121)
   add('path', 'bha-wpart bha-wpart--blade', { d: `M${pt(41, -3)} L${pt(110, -3)} Q${pt(118, -2.4)} ${pt(121, 0)} Q${pt(116, 3.2)} ${pt(108, 3.4)} L${pt(41, 3.4)} Z` });
   add('path', 'bha-wpart__edge', { d: `M${pt(41, 2.2)} L${pt(108, 2.2)} Q${pt(116, 2)} ${pt(121, 0)}` });
   add('path', 'bha-wpart bha-wpart--collar', { d: band(37.5, 41.5, 3.6) });
-  const g = onAxis(36);
-  add('ellipse', 'bha-wpart bha-wpart--guard', { cx: g.x.toFixed(2), cy: g.y.toFixed(2), rx: 8.5, ry: 2.4, transform: `rotate(45 ${g.x.toFixed(2)} ${g.y.toFixed(2)})` });
+  add('ellipse', 'bha-wpart bha-wpart--guard', { cx: 36, cy: 0, rx: 2.4, ry: 8.5 });
   add('path', 'bha-wpart bha-wpart--handle', { d: band(4, 34, 2.8) });
   for (let t = 7; t < 33; t += 4.5) add('path', 'bha-wpart__wrap', { d: `M${pt(t, -2.8)} L${pt(t + 2.4, 0)} L${pt(t, 2.8)}` });
   add('path', 'bha-wpart bha-wpart--pommel', { d: band(0, 4.5, 3.2) });
   add('path', 'bha-wpart__mark', { d: `M${pt(92, -1.6)} L${pt(100, -1.6)} M${pt(93.5, 0.6)} L${pt(99, 0.6)} M${pt(92, -1.6)} L${pt(92, 0.8)}` });
+  if (o.zoom) {
+    for (const p of WEAPON_PARTS) for (const c of PIECES[p]) g.querySelectorAll(`.${c}`).forEach((n) => n.classList.toggle('is-lit', p === o.zoom));
+  }
+  if (o.onPart) {
+    const pick = o.onPart;
+    for (const p of WEAPON_PARTS) {
+      const [t0, t1, w] = PART_ZONE[p];
+      const r = add('rect', 'bha-wpart__hit', { x: t0, y: -w, width: t1 - t0, height: w * 2 });
+      r.dataset.part = p;
+      r.addEventListener('click', () => pick(p));
+    }
+  }
   return svg;
 }
 
@@ -103,99 +122,144 @@ export function weaponAbilityBox(faction: FactionConfig, save: SaveData): HTMLEl
   return box;
 }
 
-/** 왼쪽 판: 대각선 무기 그림 + 칼 둘레에 제각각 놓인 부위 4칸(n/10, 누르면 오른쪽 상세) · 이름·부위 합 · 무기 능력 칸(늘 보임) */
-function weaponBoard(faction: FactionConfig, save: SaveData, pick: (p: WeaponPart) => void): HTMLElement {
+/** 메인(L3 B안): 위 부위 카드 4장(이름 · +n/10 · 지금 효과 한 줄) + 카드에서 칼 부위로 내려오는 지시선 · 가로 칼(부위 영역도 누름) ·
+ *  오른쪽 아래 무기 이름 / 부위 강화 합 · 각인 칸 · 맨 아래 무기 능력 칸 */
+function weaponMain(faction: FactionConfig, save: SaveData, open: (p: WeaponPart) => void): HTMLElement[] {
   const w = save.weapon;
-  const board = h('div', 'bha-wpboard');
-  board.setAttribute('aria-label', `${faction.weaponName} 부위`);
-  const field = h('div', 'bha-wpboard__field');
-  field.append(weaponSilhouette());
+  const field = h('div', 'bha-wpfield');
+  field.setAttribute('aria-label', `${faction.weaponName} 부위`);
+  // 지시선: 카드 아래 가운데 → 가로 → 세로로 부위 점까지 (꺾임 1번, 공용 elbowLine). 세로 좌표 = 필드 높이 % (CSS 와 같은 px 값)
+  const leads = document.createElementNS(SVG, 'svg');
+  leads.setAttribute('class', 'bha-wpfield__leads');
+  leads.setAttribute('viewBox', '0 0 100 100');
+  leads.setAttribute('preserveAspectRatio', 'none');
+  leads.setAttribute('aria-hidden', 'true');
   for (const p of WEAPON_PARTS) {
-    const lv = w.parts[p];
-    const b = h('button', `bha-hgmat bha-wpslot${lv >= WEAPON_MAX_LEVEL ? ' is-max' : ''}`) as HTMLButtonElement;
-    b.type = 'button';
-    b.style.left = `${PART_SPOTS[p].x}%`;
-    b.style.top = `${PART_SPOTS[p].y}%`;
-    b.dataset.part = p;
-    b.dataset.sel = p;
-    b.dataset.level = String(lv);
-    b.setAttribute('aria-label', `${weaponPartName(faction, p)} +${lv} / ${WEAPON_MAX_LEVEL}`);
-    b.append(h('small', 'bha-hgmat__t', weaponPartName(faction, p)), icon(PART_ICONS[p]), h('b', 'bha-hgmat__n', `+${lv}/${WEAPON_MAX_LEVEL}`));
-    b.onclick = () => pick(p);
-    field.append(b);
+    const ln = elbowLine('bha-wpfield__lead', CARD_X[p], LEAD_TOP, partX(PART_T[p]), AXIS_Y, 'h');
+    ln.dataset.part = p;
+    leads.append(ln);
   }
-  const who = h('div', 'bha-hgorb__who bha-wpboard__who');
+  const sword = h('div', 'bha-wpsword');
+  sword.append(weaponSilhouette({ onPart: open }));
+  field.append(leads, sword);
+  for (const p of WEAPON_PARTS) {
+    const dot = h('i', 'bha-wpfield__dot');
+    dot.style.left = `${partX(PART_T[p])}%`;
+    field.append(dot);
+    const lv = w.parts[p];
+    const c = h('button', `bha-wpcard${lv >= WEAPON_MAX_LEVEL ? ' is-max' : ''}`) as HTMLButtonElement;
+    c.type = 'button';
+    c.style.left = `${CARD_X[p]}%`;
+    c.dataset.part = p;
+    c.dataset.level = String(lv);
+    c.setAttribute('aria-label', `${weaponPartName(faction, p)} +${lv} / ${WEAPON_MAX_LEVEL}`);
+    c.append(h('small', 'bha-wpcard__t', weaponPartName(faction, p)), h('b', 'bha-wpcard__n', `+${lv}/${WEAPON_MAX_LEVEL}`), h('span', 'bha-wpcard__fx', weaponPartText(save, p, st(faction))));
+    c.onclick = () => open(p);
+    field.append(c);
+  }
+  const who = h('div', 'bha-hgorb__who bha-wpfield__who');
   who.append(h('b', '', faction.weaponName), h('small', '', `부위 강화 합 +${weaponLevelSum(w)} · 각인 칸 ${w.engraves.length}/${WX.slotLevels.length}`));
   field.append(who);
-  board.append(field, weaponAbilityBox(faction, save));
-  return board;
+  return [field, weaponAbilityBox(faction, save)];
+}
+/** 지시선 세로 자리(필드 높이 %): 카드 아래 · 칼 축 — CSS .bha-wpfield(높이)·.bha-wpcard·.bha-wpsword 의 px 값과 같이 고친다 */
+const FIELD_H = 196;
+const LEAD_TOP = (66 / FIELD_H) * 100;
+const AXIS_Y = (128 / FIELD_H) * 100;
+
+/** 단계 칸 10개 (채움 = 지금까지, 다음 칸 = 옅은 강조) */
+function pips(lv: number): HTMLElement {
+  const box = h('div', 'bha-wppips');
+  box.setAttribute('aria-hidden', 'true');
+  for (let i = 1; i <= WEAPON_MAX_LEVEL; i++) box.append(h('i', i <= lv ? 'is-on' : i === lv + 1 ? 'is-next' : ''));
+  return box;
 }
 
-/** 상세 줄 하나 (붕옥 상세와 같은 모양) */
-function row(label: string, value: string | Node, mod?: 'good' | 'bad' | 'em'): HTMLElement {
-  const r = h('div', `bha-hgrow${mod ? ` bha-hgrow--${mod}` : ''}`);
-  const v = h('span', 'bha-hgrow__value');
-  v.append(value);
-  r.append(h('span', 'bha-hgrow__label', label), v);
-  return r;
+/** 비용 칩: 아이콘 · 필요 수 · '/ 가진 것' — 모자라면 경고 칩(bha-chip--warn) */
+function costChip(iconId: string, cls: string, need: string, have: number, short: boolean, label: string): HTMLElement {
+  const c = h('span', `bha-chip ${cls}${short ? ' bha-chip--warn' : ''}`);
+  c.dataset.short = String(short);
+  c.setAttribute('aria-label', `${label} ${need} / 가진 것 ${have}${short ? ' (모자람)' : ''}`);
+  c.append(icon(iconId), h('b', 'bha-num', need), h('small', '', `/ ${have}`));
+  return c;
 }
 
-/** 부위 효과 설명 한 줄 (GDD 9-1 v6.376 — 사용자 2026-12-05 "무기 강화는 손잡이=공속, 블속, 코등이 물마크확, 칼날=물마뎀 강화로 ㄱㄱ" · 코등이는 v6.380 "장착한 블록 확률 증가") */
-function partRule(faction: FactionConfig, p: WeaponPart): string {
-  // 효과 한 줄 + 괄호 제한 (C.676 사용자 2026-12-07 "템설명이나 스텟설명에 이런거 싹 검수해서 바꿔")
-  const W = BALANCE.provisional.weapon;
-  if (p === 'handle') return `강화마다 ${statName('aspd', faction.id)}·${statName('bspd', faction.id)} 오름(일반 공격 0.3초·블록 1초까지)`;
-  if (p === 'guard') return `강화마다 장착 블록 등장 확률 +${Math.round(W.blockSharePerLevel * 100)}%p`;
-  if (p === 'blade') return `강화마다 내 피해 +${Math.round(W.damagePerLevel * 100)}%(물리·특수)`;
-  return '';
-}
-
-/** 오른쪽 상세: 고른 부위 — 단계·지금 효과·다음 강화(효과·비용) · 각인이면 각인석 칸 3개(누르면 박기/빼기) */
-function partDetail(faction: FactionConfig, save: SaveData, p: WeaponPart, changed: () => void): HTMLElement {
+/** 팝업 오른쪽 반쪽(L3 A안): 이름 · +n/10 · 단계 칸 10개 · 지금 → 다음 · (각인이면 각인 칸 3개) · 비용 칩 '/ 가진 것' · [강화 +n] */
+function partInfo(faction: FactionConfig, save: SaveData, p: WeaponPart, enhance: () => void, changed: () => void): HTMLElement {
   const w = save.weapon;
   const lv = w.parts[p];
-  const pp = panel({ title: weaponPartName(faction, p), aside: `+${lv} / ${WEAPON_MAX_LEVEL}` });
-  pp.setAttribute('aria-label', `${weaponPartName(faction, p)} 상세`);
-  pp.dataset.part = p;
-  pp.dataset.level = String(lv);
+  const box = h('div', 'bha-wpinfo');
+  box.dataset.part = p;
+  box.dataset.level = String(lv);
+  const head = h('div', 'bha-wpinfo__head');
+  const lvTag = h('span', 'bha-wpinfo__lv', `+${lv}`);
+  lvTag.append(h('small', '', ` / ${WEAPON_MAX_LEVEL}`));
+  head.append(h('h2', 'bha-wpinfo__name', weaponPartName(faction, p)), lvTag);
+  box.append(head, pips(lv));
   const cost = weaponEnhanceCost(lv);
-  const rows = h('div', 'bha-hgrows');
-  rows.append(row('지금 효과', weaponPartText(save, p, st(faction)), lv > 0 ? 'good' : undefined));
+  const stepBox = h('div', 'bha-wpstep');
+  const now = h('div');
+  now.append(h('small', '', `지금 +${lv}`), h('b', '', weaponPartText(save, p, st(faction))));
   if (cost) {
-    rows.append(row(`다음 +${lv + 1}`, weaponPartText(save, p, st(faction), lv + 1)));
-    const shortGold = save.shared.tradeCoins < cost.gold;
-    const shortStone = save.shared.refineStones < cost.stones;
-    rows.append(row('강화 비용', `골드 ${cost.gold} · ${faction.refineStoneName} ${cost.stones} (실패 없음)`, shortGold || shortStone ? 'bad' : undefined));
-  } else rows.append(row('다음', '최대 강화', 'em'));
-  pp.append(rows);
-  if (p !== 'engrave') pp.append(h('p', 'bha-hgcap', partRule(faction, p)));
+    const next = h('div');
+    next.append(h('small', '', `다음 +${lv + 1}`), h('b', '', weaponPartText(save, p, st(faction), lv + 1)));
+    stepBox.append(now, icon('i-chevron-right'), next);
+  } else {
+    const next = h('div');
+    next.append(h('small', '', '다음'), h('b', '', '최대 강화'));
+    stepBox.append(now, icon('i-chevron-right'), next);
+  }
+  box.append(stepBox);
   // 능력치 환산 (C.655, GDD 7-2): 이 부위가 공격속도를 주고 이 몸이 일반 공격 없는 몸이면 한 줄
   const conv = (weaponPartStats(p, Math.max(1, lv), save.evolution, save.factionId) as { aspd?: number }).aspd ? statConvertNote(save) : null;
-  if (conv) pp.append(h('p', 'bha-hgcap', conv));
-  if (p === 'engrave') {
-    const slots = h('div', 'bha-wpengraves');
-    WX.slotLevels.forEach((open, i) => {
-      const opened = i < engraveSlotsAt(lv);
-      const cur = opened ? w.engraves[i] ?? null : null;
-      const b = h('button', `bha-eqslot bha-wpengrave${cur ? ` is-grade-${cur.split(':')[2] ?? ''}` : ' is-empty'}${opened ? '' : ' is-locked'}`) as HTMLButtonElement;
-      b.type = 'button';
-      b.dataset.engraveSlot = String(i);
-      b.append(icon(opened ? 'i-rare' : 'i-lock'), h('span', 'bha-eqslot__name', opened ? (cur ? engraveGradeName(cur) : `각인 ${i + 1}`) : `+${open}`));
-      const label = opened ? (cur ? `${engraveName(cur, faction)} (${engraveGradeName(cur)})` : '비어 있음') : `잠김 +${open}`; // 잠긴 칸 = 자물쇠 + '+n' 만 ('+n 에 열림' 글 삭제 — C.707 GDD 9-1 v6.437)
-      b.setAttribute('aria-label', `각인 ${i + 1}: ${label}`);
-      b.title = label;
-      b.onclick = () => {
-        if (!opened) return showToast({ eyebrow: weaponPartName(faction, 'engrave'), title: '잠겨 있다' }, 0, 2400);
-        pickEngraveStone(faction, save, i, changed);
-      };
-      const cell = h('div', 'bha-wpengraves__cell');
-      cell.append(b);
-      if (opened) cell.append(h('small', 'bha-wpengraves__text', cur ? engraveName(cur, faction).replace(/^각인석 · /, '') : '비어 있음'));
-      slots.append(cell);
-    });
-    pp.append(slots); // 설명 줄은 두지 않는다 — 칸 높이 안에 다 들어가게(C.596). 여는 단계는 칸 글자, 빼기·바꾸기 안내는 고르기 창 본문
+  if (conv) box.append(h('p', 'bha-hgcap', conv));
+  if (p === 'engrave') box.append(engraveSlots(faction, save, lv, changed));
+  const locked = save.activeExpedition != null;
+  const shortGold = !!cost && save.shared.tradeCoins < cost.gold;
+  const shortStone = !!cost && save.shared.refineStones < cost.stones;
+  if (cost) {
+    const chips = h('div', 'bha-wpcost');
+    chips.append(
+      costChip('v2-coin', 'bha-chip--gold', String(cost.gold), save.shared.tradeCoins, shortGold, '골드'),
+      costChip('v2-refine', '', `${faction.refineStoneName} ${cost.stones}`, save.shared.refineStones, shortStone, faction.refineStoneName),
+    );
+    box.append(chips);
   }
-  return pp;
+  const why = locked ? '모험 중' : !cost ? '최대 강화' : shortGold ? '골드 모자람' : shortStone ? `${faction.refineStoneName} 모자람` : null;
+  const btn = button({ label: cost ? `강화 +${lv + 1}` : '최대 강화', icon: 'i-plus', variant: 'primary', block: true, onClick: enhance });
+  btn.dataset.act = 'weapon-enhance';
+  btn.classList.toggle('is-disabled', why !== null);
+  btn.setAttribute('aria-disabled', String(why !== null));
+  btn.title = why ?? '';
+  box.append(btn);
+  if (locked) box.append(h('p', 'bha-eqnote', '모험 중에는 강화·각인을 바꿀 수 없다.'));
+  return box;
+}
+
+/** 각인 칸 3개 (각인 부위 팝업에만): 열린 칸 = 각인석(누르면 박기·바꾸기·빼기) · 잠긴 칸 = 자물쇠 + '+n' */
+function engraveSlots(faction: FactionConfig, save: SaveData, lv: number, changed: () => void): HTMLElement {
+  const w = save.weapon;
+  const slots = h('div', 'bha-wpengraves');
+  WX.slotLevels.forEach((at, i) => {
+    const opened = i < engraveSlotsAt(lv);
+    const cur = opened ? w.engraves[i] ?? null : null;
+    const b = h('button', `bha-eqslot bha-wpengrave${cur ? ` is-grade-${cur.split(':')[2] ?? ''}` : ' is-empty'}${opened ? '' : ' is-locked'}`) as HTMLButtonElement;
+    b.type = 'button';
+    b.dataset.engraveSlot = String(i);
+    b.append(icon(opened ? 'i-rare' : 'i-lock'), h('span', 'bha-eqslot__name', opened ? (cur ? engraveGradeName(cur) : `각인 ${i + 1}`) : `+${at}`));
+    const label = opened ? (cur ? `${engraveName(cur, faction)} (${engraveGradeName(cur)})` : '비어 있음') : `잠김 +${at}`; // 잠긴 칸 = 자물쇠 + '+n' 만 (C.707 GDD 9-1 v6.437)
+    b.setAttribute('aria-label', `각인 ${i + 1}: ${label}`);
+    b.title = label;
+    b.onclick = () => {
+      if (!opened) return showToast({ eyebrow: weaponPartName(faction, 'engrave'), title: '잠겨 있다' }, 0, 2400);
+      pickEngraveStone(faction, save, i, changed);
+    };
+    const cell = h('div', 'bha-wpengraves__cell');
+    cell.append(b);
+    if (opened) cell.append(h('small', 'bha-wpengraves__text', cur ? engraveName(cur, faction).replace(/^각인석 · /, '') : '비어 있음'));
+    slots.append(cell);
+  });
+  return slots;
 }
 
 /** 각인석 고르기 (C.583 그대로): 지금 든 것 빼기 + 가진 각인석 목록 */
@@ -216,54 +280,71 @@ function pickEngraveStone(faction: FactionConfig, save: SaveData, slot: number, 
 
 export interface WeaponTabHost {
   persist: () => void;
-  rerender: () => void;
 }
 
-/** 가방 무기 탭: left = 무기 판, right = 부위 상세 + [강화] (붕옥 화면과 같은 배치) */
-export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabHost): { left: HTMLElement; right: HTMLElement } {
+/** 가방 무기 탭 (L3 — C.730 사용자 2026-12-08 결정 'B 메인 + A 상세 팝업'): 탭 본문 전체 = 메인(카드 4장 · 가로 칼 · 무기 능력).
+ *  카드나 칼의 부위를 누르면 가운데 팝업(왼쪽 = 그 부위 확대 그림, 오른쪽 = 상세 + [강화]). 닫기 = X · 바깥 누르기 · 뒤로.
+ *  강화·각인을 바꾸면 팝업은 열린 채 숫자·칸·비용만, 뒤의 카드도 같이 다시 그린다(연속 강화) */
+export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabHost): HTMLElement {
+  const root = h('div', 'bha-wptab');
+  const main = h('div', 'bha-wpmain');
+  root.append(main);
+  let openPart: WeaponPart | null = null;
+  let modal: { el: HTMLElement; info: HTMLElement; close: () => void } | null = null;
+
   const changed = () => {
     hd.persist();
-    hd.rerender();
+    draw();
   };
-  const locked = save.activeExpedition != null;
-  const detail = h('div', 'bha-hgdetail');
-  detail.setAttribute('aria-live', 'polite');
-  const enh = button({ label: '강화', icon: 'i-plus', variant: 'primary', block: true, onClick: () => {
-    const r = enhanceWeapon(save, ui.part);
+  const enhance = () => {
+    if (!openPart) return;
+    const r = enhanceWeapon(save, openPart);
     if (!r.ok) {
       const why = r.reason === 'gold' ? '골드가 모자라다' : r.reason === 'stones' ? fixParticles(`${faction.refineStoneName}이(가) 모자라다`) : r.reason === 'max' ? '최대 강화' : '모험 중에는 강화할 수 없다';
-      showToast({ eyebrow: weaponPartName(faction, ui.part), title: '강화할 수 없다', meta: why }, 0, 2400);
+      showToast({ eyebrow: weaponPartName(faction, openPart), title: '강화할 수 없다', meta: why }, 0, 2400);
       return;
     }
     changed();
-  } });
-  enh.dataset.act = 'weapon-enhance';
-  const have = h('p', 'bha-hgcap', `가진 것: 골드 ${save.shared.tradeCoins} · ${faction.refineStoneName} ${save.shared.refineStones}`);
-  const foot = h('div', 'bha-hgfoot');
-  foot.append(have, enh);
-  let board: HTMLElement;
-  const pick = (p: WeaponPart) => {
-    ui.part = p;
-    board.querySelectorAll<HTMLElement>('[data-sel]').forEach((b) => {
-      b.classList.toggle('is-on', b.dataset.sel === p);
-      b.setAttribute('aria-pressed', String(b.dataset.sel === p));
-    });
-    detail.replaceChildren(partDetail(faction, save, p, changed));
-    detail.dataset.part = p;
-    detail.scrollTop = 0;
-    const cost = weaponEnhanceCost(save.weapon.parts[p]);
-    const short = locked ? '모험 중' : !cost ? '최대 강화' : save.shared.tradeCoins < cost.gold ? '골드 모자람' : save.shared.refineStones < cost.stones ? `${faction.refineStoneName} 모자람` : null;
-    enh.replaceChildren(icon('i-plus'), cost ? `${weaponPartName(faction, p)} 강화 +${save.weapon.parts[p] + 1}` : '최대 강화');
-    enh.classList.toggle('is-disabled', short !== null);
-    enh.setAttribute('aria-disabled', String(short !== null));
-    enh.title = short ?? '';
   };
-  board = weaponBoard(faction, save, pick);
-  pick(ui.part);
-  const left = h('div', 'bha-wpleft');
-  left.append(board);
-  if (locked) left.append(h('p', 'bha-eqnote', '모험 중에는 강화·각인을 바꿀 수 없다.'));
-  const right = h('div', 'bha-hgright');
-  right.append(detail, foot);
-  return { left, right };
+  /** 메인과 (열려 있으면) 팝업 오른쪽 반쪽을 지금 값으로 */
+  function draw(): void {
+    main.replaceChildren(...weaponMain(faction, save, openModal));
+    if (modal && openPart) {
+      const next = partInfo(faction, save, openPart, enhance, changed);
+      modal.info.replaceWith(next);
+      modal.info = next;
+    }
+  }
+  function openModal(p: WeaponPart): void {
+    modal?.close();
+    openPart = p;
+    const wrap = h('div', 'bha-wpmodal');
+    wrap.dataset.part = p;
+    const scrim = h('div', 'bha-wpmodal__scrim');
+    const win = h('section', 'bha-panel bha-panel--raised bha-wpwin');
+    win.setAttribute('role', 'dialog');
+    win.setAttribute('aria-label', `${weaponPartName(faction, p)} 강화`);
+    const pic = h('div', 'bha-wpzoom');
+    pic.append(weaponSilhouette({ zoom: p }), h('span', 'bha-wpzoom__t', weaponPartName(faction, p)));
+    const info = partInfo(faction, save, p, enhance, changed);
+    const x = button({ label: '닫기', iconOnly: true, icon: 'i-close', variant: 'ghost', size: 'small', onClick: () => close() });
+    x.classList.add('bha-wpwin__x');
+    win.append(pic, info, x);
+    wrap.append(scrim, win);
+    root.append(wrap);
+    let done = false;
+    const unregister = registerLayer(wrap, () => close());
+    const close = (): void => {
+      if (done) return;
+      done = true;
+      unregister();
+      wrap.remove();
+      if (modal?.el === wrap) modal = null;
+      if (openPart === p) openPart = null;
+    };
+    scrim.onclick = close;
+    modal = { el: wrap, info, close };
+  }
+  draw();
+  return root;
 }
