@@ -438,3 +438,14 @@ BALANCE·세이브 그대로(화면·문구·도구). 지시 = 마스터AW 2026-
 - **테스트**: `tests/c732-auto-run.test.ts` 새로(자동 진행 흐름으로 휴식 칸을 지나 계속 감 — 시드 40개, 체력 20%면 휴식 칸 귀환 등) · `branchMapView.test` toward 줄 갱신.
 - **캡처**(`scripts/c732-proof.cjs`, PC 844×390 1배): `docs/captures/c732/` 01 갈림길 카드(출구 쪽 없음) · 02 자동 진행 중 전투(잠금 + 중지) · 03 환생 0회 모험 준비(잠긴 자동 진행) · 04 설정 창(모두 선택/해제) · 05 속성 모두 해제 뒤.
 - **확인**: typecheck · test · balance:check · build.
+
+## C.733 — 무기 강화 팝업: 코등이 확대 칸에 기본 코등이 도트 그림 (GDD 9-1 ② → v6.463, S-23)
+
+사용자 2026-12-08 "기본 코등이는 무기 코등이 상세칸에 넣어라" (코등이 세션 — 그림 규칙서 `docs/design/tsuba/RULES.md`, 번호표 `docs/design/tsuba/catalog.json`).
+
+- **그림** `public/art/weapon-guard.png` = 코등이 번호 1 '기준 그림'(금 목과형 정면도 64×64, 투명, pixelfx 커스텀 `tsuba-front` 첫 프레임).
+- **화면** `src/ui/weaponView.ts`: 부위 그림 키 `PART_ART_KEY`(`weapon.handle·guard·blade·engrave`) — 팝업 확대 칸이 `artSrc(키)` 로 그림 파일을 찾아 있으면 `<img class="bha-wpzoom__img">`(픽셀 그대로, 칸 안에 맞춤), 없으면 지금처럼 칼 실루엣 확대. 파일 규칙(GDD 17-6)이라 다른 부위 그림도 `public/art/weapon-<부위>.png` 만 넣으면 붙는다. 종족 분기 없음(두 종족 같은 기본 코등이 — 진화체별 코등이 연결은 아직).
+- **CSS** `screens-lcd.css` `.bha-wpzoom__img`(토큰 간격 `--bha-sp-6`, 새 색 없음).
+- **테스트** `tests/c733.test.ts`(그림 키·파일 규칙 · 64×64 PNG · 그림 있으면 img / 없으면 실루엣).
+- **캡처** `docs/captures/c733/`(PC 844×390 1배, `scripts/c733-proof.cjs`, 오류 0): 01 사신 코등이 팝업 · 02 칼날 팝업(그림 없음 = 실루엣 그대로) · 03 호로 코등이 팝업.
+- **확인**: typecheck · test(5592) · balance:check(회귀 가드 통과) · build.

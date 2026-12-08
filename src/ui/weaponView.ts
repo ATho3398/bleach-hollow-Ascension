@@ -19,6 +19,7 @@ import { registerLayer } from './bha/overlayHost';
 import { showToast } from './bha/nest';
 import { pickDialog } from './pickDialog';
 import { elbowLine } from './bha/elbowLine';
+import { artSrc } from './bha/artIcon';
 
 const WX = BALANCE.provisional.weapon;
 
@@ -37,6 +38,20 @@ const SWORD_BOX = { left: 2, width: 93 };
 const ZOOM: Record<WeaponPart, { t: number; span: number }> = { handle: { t: 18, span: 58 }, guard: { t: 36, span: 42 }, blade: { t: 80, span: 91 }, engrave: { t: 96, span: 42 } };
 const ZOOM_TILT = -27;
 /** 부위 → 그 부위를 이루는 그림 조각 (팝업에서 강조) */
+/** 부위 그림 키 (C.733): `public/art/weapon-<부위>.png` 가 있으면 팝업 확대 칸에 칼 실루엣 대신 그 도트 그림(정면도)을 띄운다.
+ *  코등이 = 기본 코등이(코등이 번호 1, docs/design/tsuba — 사용자 2026-12-08 "기본 코등이는 무기 코등이 상세칸에 넣어라") */
+export const PART_ART_KEY: Record<WeaponPart, string> = { handle: 'weapon.handle', guard: 'weapon.guard', blade: 'weapon.blade', engrave: 'weapon.engrave' };
+/** 팝업 확대 칸 그림: 부위 그림 파일이 있으면 그 그림, 없으면 칼 실루엣 확대 */
+function partZoomArt(p: WeaponPart): Element {
+  const src = artSrc(PART_ART_KEY[p]);
+  if (!src) return weaponSilhouette({ zoom: p });
+  const img = h('img', 'bha-wpzoom__img') as HTMLImageElement;
+  img.src = src;
+  img.alt = '';
+  img.draggable = false;
+  img.dataset.art = PART_ART_KEY[p];
+  return img;
+}
 const PIECES: Record<WeaponPart, string[]> = { handle: ['bha-wpart--handle', 'bha-wpart--pommel', 'bha-wpart__wrap'], guard: ['bha-wpart--guard', 'bha-wpart--collar'], blade: ['bha-wpart--blade', 'bha-wpart__edge'], engrave: ['bha-wpart__mark'] };
 
 /** 칼 축 거리 t → 필드 폭 % */
@@ -325,7 +340,7 @@ export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabH
     win.setAttribute('role', 'dialog');
     win.setAttribute('aria-label', `${weaponPartName(faction, p)} 강화`);
     const pic = h('div', 'bha-wpzoom');
-    pic.append(weaponSilhouette({ zoom: p }), h('span', 'bha-wpzoom__t', weaponPartName(faction, p)));
+    pic.append(partZoomArt(p), h('span', 'bha-wpzoom__t', weaponPartName(faction, p)));
     const info = partInfo(faction, save, p, enhance, changed);
     const x = button({ label: '닫기', iconOnly: true, icon: 'i-close', variant: 'ghost', size: 'small', onClick: () => close() });
     x.classList.add('bha-wpwin__x');
