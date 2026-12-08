@@ -3,13 +3,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { BOSSES, bossName, getBoss } from '../src/data/bosses';
-import { chapterClearJade, chapterContent, parseChapterContent } from '../src/data/story';
 import { SHOP_PROVISIONAL } from '../src/data/shop';
 import { getTrait, traitName } from '../src/data/traits';
 import { TITLES, titleName } from '../src/data/titles';
 import { createCombat, replayCombat, step, type CombatState } from '../src/engine/combat';
 import { bossSetupOf, createExpedition, finishBattle, startBattle, advance, finishRest, chooseRelease, chooseContinue, type ExpeditionState } from '../src/engine/expedition';
-import { newSaveData, sanitizeDeck, settleStory, chapterOpen, storyProgressOf } from '../src/game';
 
 const BX = BALANCE.provisional.boss;
 const FIDS = ['hollow', 'shinigami'];
@@ -24,118 +22,6 @@ function bossCombat(id: string, seed = 5): CombatState {
 const secs = (s: CombatState, sec: number) => {
   for (let i = 0; i < Math.round(sec / s.params.tickSeconds); i++) step(s);
 };
-
-describe('스토리 2장·3장 데이터 (GDD 35-1~35-4)', () => {
-  it('두 종족 모두 2·3장 4화, 목표·권장 단계·고정 ★ 가 35장 그대로', () => {
-    for (const fid of FIDS) {
-      const c2 = chapterContent(fid, 'ch2')!;
-      const c3 = chapterContent(fid, 'ch3')!;
-      expect(c2.episodes.map((e) => e.objective)).toEqual([
-        { type: 'defeat', enemyClass: 'normal', count: 5 },
-        { type: 'survive', laps: 3 },
-        { type: 'absorb', enemyClass: 'elite', count: 2 },
-        { type: 'boss' },
-      ]);
-      expect(c3.episodes.map((e) => e.objective)).toEqual([
-        { type: 'defeat', enemyClass: 'elite', count: 2 },
-        { type: 'survive', laps: 4 },
-        { type: 'absorb', enemyClass: 'elite', count: 2 },
-        { type: 'boss' },
-      ]);
-      expect(c2.episodes.map((e) => [e.recommendedTier, e.difficulty])).toEqual([[3, 3], [3, 3], [4, 4], [4, 4]]);
-      expect(c3.episodes.map((e) => [e.recommendedTier, e.difficulty])).toEqual([[4, 4], [4, 4], [4, 4], [4, 4]]); // C.220: 옛 ★5 → ★4
-      expect(c2.episodes[0]!.maxLaps).toBe(3);
-      expect(c3.episodes[0]!.maxLaps).toBe(3);
-      expect(c2.episodes[3]!.boss).toEqual({ id: 'canyon-king', cell: 11 });
-      expect(c3.episodes[3]!.boss).toEqual({ id: 'forest-lord', cell: 11 });
-      // 보스의 ★ = 그 화의 ★ (32-1 7번)
-      expect(getBoss('canyon-king').difficulty).toBe(c2.episodes[3]!.difficulty);
-      expect(getBoss('forest-lord').difficulty).toBe(c3.episodes[3]!.difficulty);
-      // 강적 목표 화에는 강적 소굴이 길에 있다
-      for (const e of [...c2.episodes, ...c3.episodes].filter((x) => 'enemyClass' in x.objective && x.objective.enemyClass === 'elite')) {
-        expect(Object.values(e.road).filter((t) => t.startsWith('elite-den')).length).toBeGreaterThanOrEqual(2);
-      }
-      // 3화는 중간 대사가 있다
-      expect(c2.episodes[2]!.dialogue.mid?.lines.length).toBe(1);
-      expect(c3.episodes[2]!.dialogue.mid?.lines.length).toBe(1);
-    }
-    expect(chapterContent('hollow', 'ch2')!.title).toBe('무리 속의 나');
-    expect(chapterContent('hollow', 'ch3')!.title).toBe('가면을 깨는 자');
-    expect(chapterContent('shinigami', 'ch2')!.title).toBe('현세 파견');
-    expect(chapterContent('shinigami', 'ch3')!.title).toBe('석차를 향해');
-  });
-
-  it('대사는 35장 초안 글자 그대로 (몇 줄 표본)', () => {
-    const h2 = chapterContent('hollow', 'ch2')!.episodes;
-    expect(h2[0]!.dialogue.start).toEqual([
-      { speaker: '나', text: '협곡에 들어서자, 수많은 굶주림이 한꺼번에 울린다.' },
-      { speaker: '늙은 호로', text: '여기선 무리가 곧 몸이다. 무리에 먹히지 마라.' },
-    ]);
-    expect(h2[3]!.dialogue.start[1]).toEqual({ speaker: '엠버 스론', text: '하나의 목소리로 무엇을 할 수 있지? 내 무리가 되어라.' });
-    expect(chapterContent('hollow', 'ch3')!.episodes[3]!.dialogue.end[0]).toEqual({ speaker: '???', text: '재미있는 놈이군. 번호를 원하나? 그렇다면 올라와라.' });
-    expect(chapterContent('shinigami', 'ch2')!.episodes[2]!.dialogue.mid!.lines).toEqual([{ speaker: '나', text: '이름이… 들린다.' }]);
-    expect(chapterContent('shinigami', 'ch3')!.episodes[3]!.dialogue.end).toEqual([
-      { speaker: '대장', text: '웨코문도를 넘어온 자가 있다고 들었다. 석차를 원하나? 그럼 증명해라.' },
-      { speaker: '나', text: '증명하겠습니다.' },
-    ]);
-  });
-
-  it('장은 단계에 맞춰 열린다 (2장 3단계, 3장 5단계) — 더는 준비 중이 아니다', () => {
-    for (const fid of FIDS) {
-      const s = newSaveData(fid, 1);
-      s.evolution.tierIndex = 2;
-      expect(chapterOpen(s, 'ch2')).toBe(true);
-      expect(chapterOpen(s, 'ch3')).toBe(false);
-      s.evolution.tierIndex = 4;
-      expect(chapterOpen(s, 'ch3')).toBe(true);
-    }
-  });
-
-  it('강적 처치 목표(defeat elite)는 데이터 검사를 통과하고, 강적을 이기면 진행이 오른다', () => {
-    expect(() => parseChapterContent({ ...chapterContent('hollow', 'ch3')! })).not.toThrow();
-    const save = newSaveData('hollow', 1);
-    save.evolution.tierIndex = 4;
-    const e: ExpeditionState = createExpedition({ factionId: 'hollow', seed: 7, hunger: 20, condition: 80, deck: sanitizeDeck(save.tiles, 'hollow'), build: save.build, evolution: save.evolution, tileVariants: true, story: { chapterId: 'ch3', episodeId: 'ep1' } });
-    let elites = 0;
-    for (let g = 0; g < 3000 && e.phase !== 'ended'; g++) {
-      if (e.phase === 'moving') advance(e);
-      else if (e.phase === 'rest') finishRest(e);
-      else if (e.phase === 'absorb') chooseRelease(e);
-      else if (e.phase === 'nest-choice') chooseContinue(e);
-      else if (e.phase === 'battle') {
-        const b = startBattle(e);
-        const elite = e.pending!.enemy.class === 'elite';
-        b.enemy.hp = 1e-9;
-        for (let i = 0; i < 400 && b.status === 'playing'; i++) step(b);
-        const before = e.story!.progress;
-        finishBattle(e, b);
-        if (elite) elites++;
-        expect(e.story!.progress - before).toBe(elite ? 1 : 0);
-      } else break;
-    }
-    expect(elites).toBe(2);
-    expect(e.endReason).toBe('story-clear');
-  });
-
-  it('장 완료 칭호(장 제목 기반) + 영옥 5, 3장은 영옥 10 추가(스킨 자리)', () => {
-    expect(chapterClearJade('ch1')).toBe(5);
-    expect(chapterClearJade('ch2')).toBe(5);
-    expect(chapterClearJade('ch3')).toBe(15);
-    for (const id of ['story-ch2', 'story-ch3', 'boss-canyon-king', 'boss-forest-lord']) expect(TITLES.some((t) => t.id === id)).toBe(true);
-    expect(titleName(TITLES.find((t) => t.id === 'story-ch2')!, 'hollow')).toBe('무리를 삼킨 자');
-    expect(titleName(TITLES.find((t) => t.id === 'story-ch3')!, 'shinigami')).toBe('석차에 도전하는 자');
-    // 3장 마지막 화를 깨며 장을 처음 다 깨면: 첫 클리어 2 + 장 15 (+ 보스 첫 처치 10)
-    const save = newSaveData('shinigami', 1);
-    save.evolution.tierIndex = 4;
-    for (const id of ['ep1', 'ep2', 'ep3']) storyProgressOf(save).cleared[`ch3/${id}`] = { firstAt: 1, clears: 1 };
-    const exp = { runId: 'r', factionId: 'shinigami', evolution: save.evolution, story: { chapterId: 'ch3', episodeId: 'ep4', progress: 1, cleared: true, kills: 1, midShown: true, cue: null, bossResult: { bossId: 'forest-lord', won: true, durationSeconds: 100, phase: 3, seals: 0, lossReason: null } } } as unknown as ExpeditionState;
-    const jade0 = save.shared.jade;
-    const r = settleStory(save, exp, 1000);
-    expect(r.chapterCleared).toBe(true);
-    expect(r.bossFirstKill).toBe('forest-lord');
-    expect(save.shared.jade - jade0).toBe(BALANCE.provisional.story.firstClearJade + 15 + BX.reward.firstJade);
-  });
-});
 
 describe('새 보스 2종 (GDD 35장)', () => {
   it('데이터: 두 종족 공유·이름과 보스 특성 이름은 종족별, 체력 150회분, 기믹·페이즈', () => {

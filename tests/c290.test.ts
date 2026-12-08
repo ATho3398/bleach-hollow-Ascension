@@ -17,13 +17,6 @@ describe('C.290 리디자인 v2 화면 F', () => {
     expect(s).toContain("el('section', 'bha-setgroup')");
     expect(read('src/ui/bha/screens-lcd.css')).toContain('.bha-setgroup { display: contents; }');
   });
-  it('스토리: 잠긴 장·화 = 그림 흐림 + 자물쇠 + 열리는 조건 + [도전] 흐리게 자리 유지', () => {
-    const s = read('src/ui/storyView.ts');
-    expect(s).toContain("`bha-art bha-art--frame bha-story-art${locked ? ' is-locked' : ''}`");
-    expect(s).toContain("el('span', 'bha-lock')");
-    expect(s).not.toContain('열리는 조건: ${'); // C.674: 조건 글 삭제(자물쇠·흐린 [도전]만, 누르면 이유 한 줄)
-    expect(s).toContain("b.setAttribute('aria-disabled', 'true');");
-  });
   it('화면 F CSS 에 그라데이션·glow 없음', () => {
     expect(read('src/ui/bha/training.css')).not.toMatch(/gradient|glow|text-shadow/);
     const story = read('src/ui/bha/story.css');

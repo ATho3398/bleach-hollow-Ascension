@@ -28,8 +28,10 @@ export interface BossDef {
   elementShifts?: string[];
   /** 처치 보상 보스 특성 (흡수 화면 확정 후보) */
   trait: string;
-  /** 이 보스의 난이도 ★ (GDD 32-1 7번, C.75): 보스가 나오는 스토리 화의 ★ 와 같아야 한다(테스트가 본다). 자유 원정 등장은 미정 */
+  /** 이 보스의 난이도 ★ (GDD 32-1 7번, C.75) */
   difficulty: number;
+  /** 이 보스가 장 보스인 사냥터 (C.734 — 옛 스토리 장 마지막 화 보스에서 옮김): 스토리 모험 끝방 보스(groundBossId) */
+  groundId?: string;
   provisional?: boolean;
 }
 
@@ -62,10 +64,11 @@ export function parseBoss(r: unknown): BossDef {
       errors.push(`trait: 없는 특성 ${b.trait}`);
     }
   }
+  if (b.groundId !== undefined && typeof b.groundId !== 'string') errors.push('groundId');
   if (errors.length > 0) throw new Error(`보스 데이터 오류 (${String(b.id ?? '?')}): ${errors.join(', ')}`);
   const enemy = parseEnemy({ ...b, class: 'elite' });
-  const { id, name, gimmick, trait, provisional, difficulty } = b as unknown as BossDef;
-  return { id, name, enemy, phases: phases as unknown as BossPhase[], gimmick, ...(gimmick === 'element' ? { elementShifts: [...(shifts as string[])] } : {}), trait, difficulty, provisional };
+  const { id, name, gimmick, trait, provisional, difficulty, groundId } = b as unknown as BossDef;
+  return { id, name, enemy, phases: phases as unknown as BossPhase[], gimmick, ...(gimmick === 'element' ? { elementShifts: [...(shifts as string[])] } : {}), trait, difficulty, ...(groundId ? { groundId } : {}), provisional };
 }
 
 export const BOSSES: readonly BossDef[] = ((raw as { bosses: unknown[] }).bosses).map(parseBoss);
@@ -82,6 +85,12 @@ export function isBossId(id: unknown): id is string {
 
 export function bossName(id: string, factionId: string): string {
   return pickFaction(getBoss(id).name, factionId);
+}
+
+/** 사냥터의 장 보스 (GDD 6-17, C.734 — 옛 스토리 데이터에서 보스 테이블 groundId 로 옮김): 스토리 모험 끝방 보스. 없으면 null.
+ *  두 종족 같은 보스(이름만 종족별) — factionId 는 부르는 쪽 호환용, 분기하지 않는다 */
+export function groundBossId(_factionId: string, groundId: string): string | null {
+  return BOSSES.find((b) => b.groundId === groundId)?.id ?? null;
 }
 
 /** 적 id 로 정의 찾기: 적 테이블, 없으면 보스 (흡수 화면 등 offer.enemyId 를 읽는 곳) */

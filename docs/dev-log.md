@@ -453,3 +453,20 @@ BALANCE·세이브 그대로(화면·문구·도구). 지시 = 마스터AW 2026-
 - **테스트**: `tests/c733-stage-laps.test.ts`(c680 목적지 검사 = 마지막 바퀴만 보스방으로 갱신 · 바퀴 수 1~5·맵 고정·마지막 바퀴 보스방·바퀴 끝 창·계속/귀환·보스 전 귀환 = 다음 스테이지 안 열림·이어하기·클리어 정산·무한 모드 3~8바퀴 보스·잡아도 계속·자동 고르기·형식 123 → 124), `c702-stage-boss` 회차 칸 검사 삭제, 형식 기대값 123 → 124.
 - **캡처** `docs/captures/c733/`(PC 844×390 1배, `scripts/c733-proof.cjs` dev 서버, 1-3 을 엔진으로 장면 직전까지 걸은 원정 이어하기, 오류 0): 01 1바퀴 끝 창 · 02 2/2바퀴 걷기(오른쪽 위 지도에 보스방) · 03 클리어 결과 '1-3 · 2바퀴' · 04 자동 진행 바퀴 끝 → 계속.
 - **동시 작업**: C.731(자동 블록, 형식 123·v6.461)·C.732(자동 진행 고침, v6.463)가 먼저 올라와 번호를 C.733·형식 124·v6.463 으로 다시 매김(`scripts/c731-auto-blocks-sim.ts` 의 stage.run 인자 삭제, 내 autoNestPick·autoRun 값은 C.732 것으로 합침).
+## C.734 — 옛 스토리 삭제 → 챕터 스테이지 모험 = '스토리 모험' · 옛 스토리 조건을 챕터 보스 첫 처치로 (GDD 6-1·6-14·6-15·6-16·10·12절 → v6.464, S-23)
+세이브 형식 124 → 125(슬롯 `story` 칸 삭제 · 원정 중간 저장 `exp.story` 삭제 — `SAVE_MIGRATIONS[124]`: story 버림, 진행 중이던 옛 스토리 화 원정 중간 저장은 정산 없이 버림) · BALANCE_VERSION 250 → 251(`provisional.story` 삭제 · `adventure.unlockChapter { special 1, track 3 }` 추가 · `boss.reward.firstJade` 를 끝방 보스 첫 처치로 — 전투 수치 그대로).
+- **지시**(사용자 2026-12-09 "이걸 스토리 모험으로 하고 기존 스토리 모험은 지워라", 마스터AW 결정 — 일반 갈래 기준).
+- **삭제**: `src/data/story/`(장·화·고정 길·목표 4종·대사) · `src/ui/storyView.ts` · `src/ui/dialogueView.ts` · story.css 의 스토리 목록·대화창·목표 칩 규칙 · 모험 준비 머리 [자유 모험|스토리] 탭(`planView onTab`) · app.ts `storyScreen`·`startStory`·`storyTalk`·중간/끝 대사 · 엔진 `ExpeditionState.story`·`StoryRun`·`StorySettlement`·`storyEpisodeOf`·`takeStoryCue`·`checkStoryClear`·EndReason `story-clear`(런 로그 타입엔 옛 기록용으로 남김) · game.ts `StoryProgress`·`sanitizeStory`·`storyProgressOf`·`chapterOpen`·`episodeOpen`·`settleStory`·`storyAllCleared`·`bossesBeaten` · 트랙 종류 `story` 플래그 · 테스트 모드 스토리 채우기 · `scripts/b1-check.ts` ① 스토리 1장 측정.
+- **판정 한 곳**: 엔진 `chapterBossClearedIn(adventure, n)`(engine/adventure.ts) + `chapterBossCleared(save, n, factionId?)`(game.ts — 그 종족 캐릭터 트랙의 일반 n챕터 마지막 스테이지 클리어, 종족 분기 없음). 챕터 번호 = balance `adventure.unlockChapter`.
+  - 특수던전(탑·요일·보스전) 열림 = 1챕터 보스 — `towerOpen(adventure, best)` (옛 runLog 의 스토리 1장 보스 이김).
+  - 붕옥 등장·두 번째 종족 트랙 = 3챕터(라스노체스) 보스 — `checkTrackOpen` 이 스테이지 클리어 정산 직후·불러올 때 본다. 공명 = 모든 종족 트랙 3챕터.
+  - 칭호 '스토리 n장'(story-ch1~3, id·이름 그대로) = 조건 `chapterBossCleared { chapter: n }`(런 로그 일반 갈래 그 스테이지 클리어). 칭호 도감 탭 '스토리' → '스토리 모험'.
+  - 보스 첫 처치 영옥 10 = 스토리 모험 끝방 보스 첫 처치(보스 도감 처치 0 → 1, `settleFreeBoss` — 결과 창 획득 칸 `exp.bossFirstJade`).
+  - 장 보스 = 보스 데이터 `groundId`(`groundBossId` 를 data/bosses 로 — 옛 스토리 장 마지막 화 boss id 와 같은 값). 옛 '자유 모험 보스 등장(스토리에서 이긴 뒤)' 규칙은 자유 모험이 없어 삭제(게임이 이긴 목록을 넘기지 않음 — 바퀴 굴림 코드는 코딩406 영역이라 손대지 않음).
+- **이름**: 챕터 맵 아래 띠 앞 '스토리 모험' · 모험 준비 머리 '스토리 모험 · 2-1 · 가시무덤' · 결과 창 무대 이름 '스토리 모험 · 챕터 이름' · 보스 띠 '보스 · 스토리 모험'. 갈래 '일반'/'어려움'·월드맵 장소 '모험' 그대로.
+- **옛 스토리에서만 얻던 것**: 화 클리어 골드 20·기본 먹이 1(매번) · 화 첫 클리어 영옥 2(종족당 12화 = 24) · 장 첫 완주 영옥 5(3장 +10, 종족당 25) — 삭제(못 옮김, 마스터 질문) · 보스 첫 처치 영옥 10·칭호 — 옮김 · 장 칭호 — 옮김 · 보스 도감 — 끝방 보스로 그대로 쌓임 · BGM `story` 트랙 — 쓰는 곳 없음(키만 남김).
+- **밸런스 스크립트**: balance.ts 보스 측정(`boss23`·`bosses`) 몸·★·사냥터 = 보스 데이터 `difficulty`·`groundId`(옛 스토리 화 권장 단계·★ 와 같은 값 — 결과 그대로), ladder·peakDifficulty 의 `groundBossId` import 를 data/bosses 로.
+- **테스트**: `tests/c734.test.ts` 새로(파일 삭제·이름 · chapterBossCleared · 특수던전 1챕터 · 붕옥·트랙 3챕터·공명 · 칭호 조건 · groundId · 보스 첫 처치 영옥 · 형식 125 마이그레이션) · `helpers/storyClear` = 1~3챕터 일반 클리어 표시로 · c58(스토리 부분)·c84(2·3장 데이터)·c68·c95·c75·c86·c290·c547 등의 옛 스토리 시험 삭제·새 조건으로 · 형식 125 기대값.
+- **캡처** `docs/captures/c734/`(PC 844×390 1배, `scripts/c734-proof.cjs`, 오류 0): 01 챕터 맵(띠 '스토리 모험') · 02 모험 준비 머리('스토리 모험 · 2-1 · 가시무덤', 탭 없음).
+- **문서**: 기획서 6절 제목·6-2 이름·머리 줄·6-14 보스 보상/자유 모험 등장 줄·6-15 → '삭제' 한 줄·6-16 열림·5절 골드/영옥 얻는 곳·8절 흡수 목표 줄·10절 해금 표·11절 칭호·12절 붕옥/트랙/공명·16절 세이브 줄·부록 A 그 자리에서 고침, 20절 30줄 유지(v6.433 → GDD-history). 코딩404(C.732·v6.462)·코딩406(C.733·v6.463·세이브 형식 124)이 먼저 올려 번호 C.734·v6.464·세이브 형식 125.
+- **확인**: typecheck · test(5583) · balance:check(회귀 가드 통과) · build. 코딩406 `tests/c733-stage-laps` 의 클리어 영옥 기대값에 보스 첫 처치 영옥 +10 반영.

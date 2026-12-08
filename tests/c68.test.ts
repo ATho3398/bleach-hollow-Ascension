@@ -74,30 +74,6 @@ describe('패배 결과 화면의 남은 배부름·컨디션 = 둥지에 돌아
   });
 });
 
-describe('스토리 목표를 바퀴 도중에 이루면 도달 바퀴 = 지금 바퀴 (0 이 아님)', () => {
-  it('1장 1화(일반 적 3마리)를 1바퀴 안에 깨면 결과·런 로그의 바퀴가 1', () => {
-    const save = newSaveData('hollow', 1);
-    const e: ExpeditionState = createExpedition({ factionId: 'hollow', seed: 11, hunger: 20, condition: 80, deck: sanitizeDeck(save.tiles, 'hollow'), build: save.build, evolution: save.evolution, tileVariants: true, story: { chapterId: 'ch1', episodeId: 'ep1' } });
-    const phase = (): string => e.phase;
-    for (let k = 0; k < 3 && phase() !== 'ended'; k++) {
-      for (let g = 0; g < 200 && phase() !== 'battle' && phase() !== 'ended'; g++) {
-        if (e.phase === 'moving') advance(e);
-        else if (e.phase === 'rest') finishRest(e);
-        else if (e.phase === 'absorb') chooseRelease(e);
-      }
-      const b = startBattle(e);
-      b.enemy.hp = 1e-9;
-      for (let i = 0; i < 400 && b.status === 'playing'; i++) step(b);
-      finishBattle(e, b);
-      if (phase() === 'absorb') chooseRelease(e);
-    }
-    expect(e.endReason).toBe('story-clear');
-    expect(e.lapsCompleted).toBe(0);
-    expect(e.lap).toBe(1);
-    expect(summarize(e).laps).toBe(1);
-  });
-});
-
 describe('체력 표시: 남은 값이 최대를 넘지 않는다 (4107 / 4106)', () => {
   it('최대 체력이 소수면 남은·최대 모두 올림', () => {
     expect(hpNumbers(4106.4, 4106.4)).toEqual({ now: 4107, max: 4107 });

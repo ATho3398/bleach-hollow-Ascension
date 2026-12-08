@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 250; // C.733 (GDD 6-17 v6.463 한 모험 = 여러 바퀴, 마스터AW 2026-12-08~09): provisional.adventure.stageLaps 신설(스테이지 바퀴 수 챕터별 임시 — 1:1~2 · 2·3:2~3 · 4·5:3~4 · 6·7:4~5 · 8:5) · adventure.bossChanceByRun 값 그대로(무한 모드 전용, 기준 = 이번 모험의 바퀴). 다른 수치 그대로.
+export const BALANCE_VERSION = 251; // C.734 (GDD 6-1 v6.464 옛 스토리 삭제 → 스토리 모험, 사용자 2026-12-09): provisional.story(화 골드·먹이·화 첫 클리어 영옥·장 영옥) 삭제 · adventure.unlockChapter { special 1, track 3 } 추가 · boss.reward.firstJade 를 스토리 모험 끝방 보스 첫 처치로 옮김. 전투 수치 그대로.
+// 이전: BALANCE_VERSION = 250; // C.733 (GDD 6-17 v6.463 한 모험 = 여러 바퀴, 마스터AW 2026-12-08~09): provisional.adventure.stageLaps 신설(스테이지 바퀴 수 챕터별 임시 — 1:1~2 · 2·3:2~3 · 4·5:3~4 · 6·7:4~5 · 8:5) · adventure.bossChanceByRun 값 그대로(무한 모드 전용, 기준 = 이번 모험의 바퀴). 다른 수치 그대로.
 // 이전: BALANCE_VERSION = 249; // C.732 (GDD 6-17 v6.462, 마스터AW — 사용자 2026-12-08 "휴식만나니까 자동 적용 안됨" · "1회 환생해야 자동전투 가능"): provisional.autoRun 신설 — returnHpBelow 0.3(자동 진행 휴식 칸·체크포인트 창: 체력 30% 미만 귀환, 이상 계속 — 임시) · minRebirths 1(자동 진행 = 환생 1회부터, 사용자 확정 규칙). 다른 수치 그대로.
 // 이전: BALANCE_VERSION = 248; // C.729 (GDD 9-1 v6.459): 전설 장신구 '슈퍼 부대장 완장'(lg-super-armband) 추가 — 기본 옵션 힘·재료 3종·설계도(떠돌이 전설 설계도 묶음 15 → 16종, 묶음 확률 그대로) 임시(provisional), 고유 효과 [미정]. 다른 수치 그대로.
 // 이전: BALANCE_VERSION = 247; // C.727 (GDD 6-17 v6.457, 사용자 2026-12-08 "최소한 2칸 넘어 갔을 때만 갈림길"): provisional.maze.forkFrom 1 → 3 (출발 0·1·2번째 칸 외길). 전투 수치 그대로.
@@ -290,7 +291,7 @@ export const BALANCE = {
     twoTrack: {
       /** 슬롯 하나의 캐릭터 트랙 수 */
       maxTracks: 2,
-      // 다른 종족 트랙·붕옥 탭은 스토리를 전부 깨면 같은 순간 열린다 (GDD 243장 1, C.412 — 옛 openTierIndex 4단계 도착 폐기)
+      // 다른 종족 트랙·붕옥 탭은 스토리 모험 3챕터 보스 첫 처치(adventure.unlockChapter.track) 순간 열린다 (C.734 — 옛 '스토리 전부 클리어', C.412 옛 openTierIndex 폐기)
     },
     hogyoku: {
       /** 붕옥 개발 = 재료마다 따로 강화하는 트랙 3개 (GDD 12-3 v6.014~v6.016, C.425·C.426 provisional — 사용자 "재료마다 따로 강화임 … 각 강화탭마다 50까지").
@@ -607,6 +608,9 @@ export const BALANCE = {
       /** 스테이지 바퀴 수 (GDD 6-17 v6.463, 사용자 2026-12-09 "모험은 맵이랑 보스 위치까지 고정. 최대 5바퀴까지고, 1챕터 1스테이지 이런건 한 1~2바퀴로 끝내도 돼" — 임시·provisional, 마스터가 스테이지별로 다시 정함):
        *  챕터 번호 → [첫 스테이지, 마지막 스테이지] 바퀴 수, 그 사이는 챕터 안 순서로 고르게(반올림). 마지막 바퀴 끝방 = 보스 확정. chapters.json 스테이지 laps 가 있으면 그 값 */
       stageLaps: [[1, 2], [2, 3], [2, 3], [3, 4], [3, 4], [4, 5], [4, 5], [5, 5]] as readonly (readonly [number, number])[],
+      /** 스토리 모험 챕터 보스 첫 처치로 여는 것 (C.734, GDD 6-1·6-16·12절 — 옛 스토리 조건을 옮김, 마스터 결정 2026-12-09): 일반 갈래 그 챕터 마지막 스테이지 클리어.
+       *  special = 특수던전(탑·요일던전·보스전) · track = 붕옥 등장·두 번째 종족 트랙(그 종족) · 공명(모든 종족 트랙) */
+      unlockChapter: { special: 1, track: 3 },
       stages: [
         { id: '1-1', R: 42, A: 1, kind: 'normal' }, { id: '1-2', R: 46, A: 1, kind: 'normal' }, { id: '1-3', R: 50, A: 1, kind: 'normal' }, { id: '1-4', R: 55, A: 1, kind: 'boss' },
         { id: '2-1', R: 58, A: 1, kind: 'normal' }, { id: '2-2', R: 62, A: 1, kind: 'normal' }, { id: '2-3', R: 67, A: 1, kind: 'normal' }, { id: '2-4', R: 72, A: 1, kind: 'normal' }, { id: '2-5', R: 78, A: 1, kind: 'normal' }, { id: '2-6', R: 84, A: 1, kind: 'normal' }, { id: '2-7', R: 90, A: 1, kind: 'boss' },
@@ -1532,20 +1536,12 @@ export const BALANCE = {
       seal: { everySeconds: 10, seconds: 4, cells: 1 },
       /** 기믹 summon (GDD 35장, C.84): everySeconds 마다 졸개 1마리(한 번에 1마리). 졸개 체력 = 기본 공격 hpInAttacks 회분(내 피해를 먼저 받는 방패), attackSeconds 마다 기본 공격 attackInAttacks 회분 */
       summon: { everySeconds: 20, hpInAttacks: 6, attackSeconds: 3, attackInAttacks: 0.1 },
+      /** firstJade = 보스 첫 처치 영옥 (C.734: 옛 스토리 보스 첫 처치 → 스토리 모험 끝방 보스 첫 처치 — 보스 도감 처치 0 → 1) */
       reward: { gold: 100, food: 'feast', firstJade: 10 },
-      /** 자유 원정 등장 (GDD 37장, C.86): 그 사냥터 장 보스를 스토리에서 이긴 뒤, freeFromLap 바퀴째부터 바퀴 시작마다 freeChance (원정당 최대 1번).
+      /** 옛 자유 원정 등장 (GDD 37장, C.86 — 자유 모험이 없어져 쓰지 않음, 옛 바퀴 원정 코드만): freeFromLap 바퀴째부터 바퀴 시작마다 freeChance (원정당 최대 1번).
        *  보상 골드 = reward.gold × 원정 골드 배율(★·연속), 먹이 = reward.food. 첫 처치 영옥·칭호 없음 */
       freeChance: 0.1,
       freeFromLap: 4,
-    },
-    /** 스토리 모드 (GDD 25-4·25-7): 화 클리어(매번) 골드·먹이, 첫 클리어 영옥, 장 클리어 영옥 */
-    story: {
-      episodeGold: 20,
-      episodeFood: 'basic',
-      firstClearJade: 2,
-      chapterJade: 5,
-      /** 장 첫 완료에 더 주는 영옥 (GDD 35장, C.84): 3장 = 25-4 "마지막 장에 스킨" 자리 — 그림이 오면 스킨으로 바꾼다 */
-      chapterBonusJade: { ch3: 10 } as Record<string, number>,
     },
     /** 타일 변수 5종 (GDD 25-5, S-13 C.57). 표의 이름·짝은 src/data/tiles/*.json, 여기는 수치만. 효과 키는 engine/expedition/variants.ts VariantMods */
     tileVariants: {

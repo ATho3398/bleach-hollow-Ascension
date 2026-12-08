@@ -243,7 +243,9 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
 
   const strip = el('footer', 'bha-chmap__strip');
   const mid = el('div', 'bha-chmap__stripmid');
-  mid.append(modeTag, region, title, count);
+  // 화면 이름 = '스토리 모험' (C.734 — 옛 스토리 삭제, 챕터 스테이지 모험 이름. 갈래 '일반'/'어려움'은 그대로)
+  const kind = el('span', 'bha-label bha-chmap__kind', '스토리 모험');
+  mid.append(kind, modeTag, region, title, count);
   strip.append(prev, mid, next);
   const left = el('section', 'bha-chmap__left');
   left.append(map, tl, lockNote);

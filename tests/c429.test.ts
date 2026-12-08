@@ -77,8 +77,8 @@ function fusionReady(): SaveData {
 describe('트랙 종류 설정 (src/data/trackKinds)', () => {
   it('캐릭터·초월자 두 종류, 초월자 = 진화·퇴화·시간 감소·돌봄 요청·등급전·스토리·환생·합체 없음, ★ 전부', () => {
     expect(TRACK_KINDS.map((k) => k.id).sort()).toEqual(['character', 'transcendent']);
-    expect(getTrackKind('transcendent')).toMatchObject({ evolution: false, devolution: false, timeDecay: false, careRequests: false, rank: false, story: false, rebirth: false, fusion: false, allDifficulties: true, provisional: true });
-    expect(getTrackKind('character')).toMatchObject({ evolution: true, devolution: true, timeDecay: true, careRequests: true, rank: true, story: true, rebirth: true, fusion: true, allDifficulties: false });
+    expect(getTrackKind('transcendent')).toMatchObject({ evolution: false, devolution: false, timeDecay: false, careRequests: false, rank: false, rebirth: false, fusion: false, allDifficulties: true, provisional: true });
+    expect(getTrackKind('character')).toMatchObject({ evolution: true, devolution: true, timeDecay: true, careRequests: true, rank: true, rebirth: true, fusion: true, allDifficulties: false });
     for (const d of TRANSCENDENTS) expect(TRACK_KINDS.some((k) => k.id === d.trackKind)).toBe(true);
     expect(() => parseTrackKind({ id: 'x', label: 'x' })).toThrow(/evolution/);
   });
@@ -275,7 +275,7 @@ describe('화면 (초월자 트랙)', () => {
     expect(picker).toContain('if (nl) return nl.kind;');
     const app = read('src/ui/app.ts');
     expect(app).toContain('...(trackRulesOf(s).rank ? {} : { rank: trackLockedText(s) })');
-    expect(app).toContain('...(trackRulesOf(save!).story ? { onTab: () => storyScreen(faction) } : {})');
+    expect(app).not.toContain('storyScreen'); // C.734 옛 스토리 탭 삭제 (모든 트랙 같은 스토리 모험)
     expect(read('src/ui/lcdScreens.ts')).toContain('canRebirth(evo) && trackRulesOf(save).rebirth');
     expect(read('src/ui/bha/statusBox.ts')).toContain('if (save.transcendentId)');
   });

@@ -3,6 +3,7 @@
   "bosses": [
     {
       "id": "sand-maw",
+      "groundId": "outskirts",
       "name": {
         "*": "아레나 보라스"
       },
@@ -41,6 +42,7 @@
     },
     {
       "id": "canyon-king",
+      "groundId": "canyon",
       "name": {
         "*": "엠버 스론"
       },
@@ -79,6 +81,7 @@
     },
     {
       "id": "forest-lord",
+      "groundId": "forest",
       "name": {
         "*": "썬더우드"
       },

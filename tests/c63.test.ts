@@ -184,8 +184,7 @@ describe('종족 바꾸기 잠금 (28장 7번, 22-3)', () => {
 });
 
 describe('출발 화면 탭 고정 (28장 8번)', () => {
-  it('자유 원정·스토리 두 화면 모두 머리 맨 왼쪽에 같은 탭 머리(bha-depart-head)', () => {
-    expect(src('src/ui/storyView.ts')).toMatch(/head\.append\(departTabs\('story'/);
+  it('모험 준비 머리(bha-depart-head) — 옛 스토리 화면은 C.734 삭제', () => {
     expect(src('src/ui/planView.ts')).toContain('bha-depart-head');
   });
 });
@@ -258,7 +257,7 @@ describe('체인 이펙트·세로 오스큐라스 (28장 11~13번)', () => {
 
 describe('종족 분기 없음', () => {
   it('바꾼 화면 파일에 종족 id 분기가 없다', () => {
-    for (const p of ['src/ui/battleView.ts', 'src/ui/roomView.ts', 'src/ui/storyView.ts', 'src/ui/attackFx.ts', 'src/ui/bha/fullness.ts', 'src/ui/bha/tamago.ts', 'src/engine/combat/combat.ts']) {
+    for (const p of ['src/ui/battleView.ts', 'src/ui/roomView.ts', 'src/ui/attackFx.ts', 'src/ui/bha/fullness.ts', 'src/ui/bha/tamago.ts', 'src/engine/combat/combat.ts']) {
       expect(src(p), p).not.toMatch(/=== ?'(hollow|shinigami)'/);
     }
   });

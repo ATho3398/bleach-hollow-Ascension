@@ -145,7 +145,7 @@ describe('C.733 바퀴 끝 창', () => {
     recordExpedition(save, exp, Date.now());
     expect(isCleared(save.adventure, '1-3')).toBe(true);
     expect(isStageOpen(save.adventure, '1-4')).toBe(true);
-    expect(save.shared.jade).toBe(jade + 1);
+    expect(save.shared.jade).toBe(jade + 1 + BALANCE.provisional.boss.reward.firstJade); // 스테이지 첫 클리어 1 + 보스 첫 처치 10 (C.734 — 옛 스토리 보스 첫 처치 영옥을 옮김)
     const r = save.runLog.runs[save.runLog.runs.length - 1]!;
     expect(r.stageRun).toBe(2);
     expect(r.stageBoss).toBe(true);
@@ -192,7 +192,7 @@ describe('C.733 자동 진행 바퀴 끝 고르기 (C.732 autoNestChoice 재사�
 
 describe('C.733 세이브 형식 124', () => {
   it('123 → 124: 모험 사이 회차 adventure.runs 버림 · 진행 중 스테이지 원정 run → 1', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(124);
+    expect(SAVE_FORMAT_VERSION).toBe(125);
     const old = JSON.parse(JSON.stringify(newSaveData('hollow', 0)));
     old.meta.format = 123;
     old.adventure.runs = { 'normal:1-1': 4 };
@@ -201,7 +201,7 @@ describe('C.733 세이브 형식 124', () => {
     snap.exp.stage.run = 5;
     old.activeExpedition = snap;
     const m = migrateSave(old)!;
-    expect(m.meta.format).toBe(124);
+    expect(m.meta.format).toBe(125);
     expect('runs' in m.adventure).toBe(false);
     expect((m.activeExpedition as unknown as { exp: ExpeditionState }).exp.stage!.run).toBe(1);
   });

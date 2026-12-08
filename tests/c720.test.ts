@@ -10,7 +10,7 @@ import { hardModeOpen, isChapterOpen, isStageOpen } from '../src/engine/adventur
 import { CHAPTERS } from '../src/data/adventure';
 
 const read = (p: string) => readFileSync(p, 'utf8');
-const REASONS = ['returned', 'forced-max-laps', 'battle-lost', 'exhausted', 'story-clear', 'tutorial-clear', 'raid-clear', 'map-clear', 'abort', 'abandoned'] as const;
+const REASONS = ['returned', 'forced-max-laps', 'battle-lost', 'exhausted', 'tutorial-clear', 'raid-clear', 'map-clear', 'abort', 'abandoned'] as const;
 
 describe('C.720 #1 결과 화면 끝난 이유 문장', () => {
   it("어느 끝난 이유에도 '얻은 것은 모두 지킨다'·'얻은 것은 지키지만'이 없다 (튜토리얼 첫 모험 포함)", () => {

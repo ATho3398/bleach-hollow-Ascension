@@ -198,7 +198,6 @@ export function endReasonText(reason: EndReason, f: FactionConfig, died = false)
     // C.175 (GDD 102-3·102장 수정): 원정 패배 = 빈사(이미 빈사였으면 사망) — 남은 시간 안에 구급상자
     'battle-lost': `전투에서 졌다(${f.defeatStateName}). 빈사 상태로 ${f.nestName}에 돌아왔다 — 시간 안에 구급상자를 써야 산다. 마지막 바퀴에서 얻은 것을 잃었다.`,
     exhausted: fixParticles(`${f.fullnessName}이(가) 바닥나 쓰러졌다. 빈사 상태로 ${f.nestName}에 돌아왔다 — 시간 안에 구급상자를 써야 산다. 마지막 바퀴에서 얻은 것을 잃었다.`),
-    'story-clear': '목표를 이뤄 귀환했다.',
     'tutorial-clear': `첫 모험을 마치고 ${f.nestName}에 돌아왔다.`,
     'raid-clear': '토벌 작전을 마쳤다.', // C.566 토벌전 (결과는 특수던전 결과 화면이 보여 준다)
     'map-clear': `지도 끝의 보스를 쓰러뜨리고 ${f.nestName}에 귀환했다.`, // C.593 갈래 지도 (GDD 6-17)

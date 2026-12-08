@@ -11,13 +11,12 @@ describe('결과 화면 무대 이름 (GDD 43장 3번)', () => {
   for (const fid of ['hollow', 'shinigami']) {
     const f = getFaction(fid);
     it(`${fid}: 자유 원정 = 사냥터 이름, 세계 이름 아님`, () => {
-      const t = stageTitle({ story: null, factionId: fid, groundId: 'outskirts' }, f);
+      const t = stageTitle({ factionId: fid, groundId: 'outskirts' }, f);
       expect(t).toBe(f.huntingGrounds?.outskirts?.name);
       expect(t).not.toBe(f.huntingGroundName);
     });
-    it(`${fid}: 스토리 = n장 m화 · 화 이름`, () => {
-      const t = stageTitle({ story: { chapterId: 'ch2', episodeId: 'ep3' } as never, factionId: fid, groundId: 'canyon' }, f);
-      expect(t).toMatch(/^2장 3화 · .+/);
+    it(`${fid}: 스토리 모험 = 챕터 이름`, () => {
+      expect(stageTitle({ factionId: fid, groundId: 'outskirts', stage: { id: '1-1', diff: 'normal' } }, f)).not.toBe('');
     });
   }
 });

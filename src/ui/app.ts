@@ -20,9 +20,7 @@ import { applyEvolutionToParams, baseStatsOf, formDisplayName, isFailLine, playe
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
 import { TITLES, titleName } from '../data/titles';
 import { EVOLVE_HINT, type GrowthInput } from './bha/growthLogic';
-import { abortExpedition, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, canAbortBattle, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, storyEpisodeOf, summarize, takeStoryCue, ticketDropOf, type ExpeditionState } from '../engine/expedition';
-import { getEpisode, type StoryLine } from '../data/story';
-import { chapterLabel, storyView, type DepartTab } from './storyView';
+import { abortExpedition, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, canAbortBattle, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
 import { towerResultView, towerView } from './towerView';
 import { bossRushName, dailyName, powerText, raidName, specialDungeonView, specialHead, specialResultView } from './specialDungeonView';
 import { bossRushDiffRA, bossRushEnemy, createSpecialCombat, dailyRA, raidDiffRA, dailyEnemies, dayStartOf, hpFractionAfter, type BossRushEntry, type DailyDungeonId, type RaidEntry, type SpecialMode, type SpecialTab } from '../engine/specialDungeon';
@@ -33,12 +31,11 @@ import { difficultyText, specialDungeonLabels, towerFloorText, towerLabels } fro
 import { absenceLossLines, careBlockText, lossOnlyReturnShown } from './bha/roomLogic';
 import { fullnessOfNest, previewHomeHp, type AbsenceReport } from '../engine/nest';
 import { NORMAL_FOODS } from '../engine/foodPref';
-import { playDialogue } from './dialogueView';
 import type { FactionConfig, WorldPlace } from '../engine/faction';
 import {
   absenceOf, battleCareOf, markBattleEntry, restartBattleOnResume, careBlock, departCareOf, departHpOf, performRevive, applyStartLook, artSkinOf, firstRunPending, tilesUnlocked, petsUnlocked, carriedPetsOf, gearUnlocked, battleItemUnlocked, claimDexRewards, claimTutorialGoals, liberationAccess, loadSave, lastLoadSaveError, newSaveData, nextRunId, rankChallenge, readActiveExpedition, recordBattle, recordExpedition, recordRankBattle, spendBranchTiles, resumeTarget, resumeWindowMs, accrueIdle, claimIdle, idleClaimable, idlePendingYield, tickIdle, type IdleAccrual,
   performRebirth, recordTraining, recordTowerBattle, enterSpecial, recordSpecialBattle, settleSpecialRun, specialState, towerTicketDrop, settleLiberationRisk, ascensionAccess, recordAscension, artTierIndexOf, type SaveData,
-  canSwitchFaction, allTracks, trackIdOf, trackNameOf, trackRulesOf, developAll, developHogyoku, hogyokuPercent, performFusion, statBonusOf, hogyokuDamageOfSave, switchTrack, defaultDifficulty, streakFor, bossesBeaten, setIdentity, needsIdentity,
+  canSwitchFaction, allTracks, trackIdOf, trackNameOf, trackRulesOf, developAll, developHogyoku, hogyokuPercent, performFusion, statBonusOf, hogyokuDamageOfSave, switchTrack, defaultDifficulty, streakFor, setIdentity, needsIdentity,
   combatFactionIdOf, finishGuide,
   applyTrackRiskFloor,
   evolveAfterReturn, cancelEvolution, pendingEvolution, evolutionCancelAllowed,
@@ -1518,7 +1515,7 @@ export function startApp(host: HTMLElement): void {
       // 첫 모험 강제 (GDD 131장 2): 홈·시장·수련장·탑·온천 잠김. 탑 해금 전(36장)이면 탑은 이유 한 줄과 함께 잠김
       locked: forceAdventure ? ['home', 'market', 'rank', 'tower', 'spa'] : undefined,
       lockReasons: {
-        ...(towerOpen(s.runLog, faction.id, s.tower.best) ? {} : { tower: towerLabels(faction).locked }),
+        ...(towerOpen(s.adventure, s.tower.best) ? {} : { tower: towerLabels(faction).locked }),
         ...(rankUnlocked(s.evolution.tierIndex) ? {} : { rank: rankLockedText(faction) }), // 번호 쟁탈전 = 4단계부터 (GDD 241-0)
         ...(trackRulesOf(s).rank ? {} : { rank: trackLockedText(s) }), // 등급전 없는 트랙 (초월자, GDD 12-4 v6.028) — 자물쇠 + 이유
       },
@@ -1577,7 +1574,7 @@ export function startApp(host: HTMLElement): void {
       if (t?.transcendentId) {
         // 합체 직후 초월자 방 (GDD 12-4 v6.028): 지금 트랙 = 새 초월자
         const kind = trackRulesOf(t).label;
-        notes.push({ eyebrow: `새 ${kind}`, title: `${trackNameOf(t)}의 방`, meta: `두 캐릭터가 키운 것을 그대로 이어받았다. 진화·${faction.rankBattleName}·스토리·${faction.rebirth.name} 없이 빌드를 깎는다. 시간이 지나도 수치가 닳지 않는다. 캐릭터는 ··· 더보기에서 바꾼다.` });
+        notes.push({ eyebrow: `새 ${kind}`, title: `${trackNameOf(t)}의 방`, meta: `두 캐릭터가 키운 것을 그대로 이어받았다. 진화·${faction.rankBattleName}·${faction.rebirth.name} 없이 빌드를 깎는다. 시간이 지나도 수치가 닳지 않는다. 캐릭터는 ··· 더보기에서 바꾼다.` });
       } else if (t) {
         const opened = getFaction(t.factionId);
         notes.push({ eyebrow: '새 트랙', title: `${opened.name} 트랙이 열렸다`, meta: `같은 슬롯에서 새 ${opened.name} 캐릭터를 1단계부터 키운다. 이름표 옆 [${toward(opened.name)}] 버튼으로 바꾼다.` });
@@ -1866,8 +1863,6 @@ export function startApp(host: HTMLElement): void {
       gold: save.shared.tradeCoins,
       statBonus: statBonusOf(save).total,
       hogyokuDamage: hogyokuDamageOfSave(save),
-      // 보스 자유 원정 등장 (GDD 37장): 스토리에서 이긴 보스. 사냥터는 배치 단계에서 바뀌므로 엔진이 바퀴 시작 때 그 사냥터 장 보스를 찾는다
-      bossesBeaten: bossesBeaten(save),
       // 첫 진화 전에는 타일 잠김 (GDD 64장): 드래프트·이벤트 타일 없음
       tilesLocked: !tilesUnlocked(save),
       // 펫 (GDD 90장): 데리고 다니는 펫(친밀도까지) · 바퀴 끝 보상 펫
@@ -1893,7 +1888,7 @@ export function startApp(host: HTMLElement): void {
         setBgm('expedition');
         planView(root, faction, exp, save!.evolution.tierIndex, {
           unlockedDifficulty: save!.difficulty.unlocked,
-          stageTitle: `${stageSel.diff === 'hard' ? `${DIFF_NAMES.hard} · ` : ''}${stageSel.id}${chapterOfStage(stageSel.id) ? ` · ${chapterOfStage(stageSel.id)!.name}` : ''}`,
+          stageTitle: `스토리 모험 · ${stageSel.diff === 'hard' ? `${DIFF_NAMES.hard} · ` : ''}${stageSel.id}${chapterOfStage(stageSel.id) ? ` · ${chapterOfStage(stageSel.id)!.name}` : ''}`,
           ...(chapterOfStage(stageSel.id) ? { stageChapterName: chapterOfStage(stageSel.id)!.name } : {}),
           ...(chapterOfStage(stageSel.id)?.elements ? { foeElements: chapterOfStage(stageSel.id)!.elements } : {}),
           streak: save!.difficulty.streak,
@@ -1939,8 +1934,6 @@ export function startApp(host: HTMLElement): void {
           onHelp: () => openHelp('expedition', false),
           onAutoStart: (go) => { if (save && autoRunUnlocked(save.rebirth.count)) openAutoRunSettings(faction, save, persist, go); }, // [자동 진행] → 설정 창 [진행] = 갈림길·흡수 자동 출발 (GDD 6-17 자동, C.703)
           ...(save && !autoRunUnlocked(save.rebirth.count) ? { autoLocked: `환생 ${BALANCE.provisional.autoRun.minRebirths}회` } : {}), // 자동 진행 = 환생 1회부터 (C.732) — 잠긴 버튼, 눌러도 안 열림
-          // [스토리] 탭 (GDD 25-7): 같은 자리에서 스토리 장·화 목록으로 바꾼다. 탑은 월드맵 장소 (139장 1). 스토리 없는 트랙(초월자, 트랙 종류 story: false — GDD 12-4 v6.028)은 탭 없음
-          ...(trackRulesOf(save!).story ? { onTab: () => storyScreen(faction) } : {}),
         });
         root.scrollTop = 0;
         // 진화 후 첫 출발: 덱 고르기 → 첫 배치 → 조합 안내 (GDD 64장 3번 ①~③)
@@ -1974,30 +1967,6 @@ export function startApp(host: HTMLElement): void {
         root.scrollTop = 0;
       },
     });
-  }
-
-  /** 스토리 장·화 목록 (GDD 25-4·25-7): 원정 출발 화면의 [스토리] 탭. [자유 원정] 탭이면 배치 단계로 돌아간다 */
-  function storyScreen(faction: FactionConfig): void {
-    if (!save || !trackRulesOf(save).story) return;
-    nav.replace({
-      id: 'story', locked: false,
-      render: () => {
-        setBgm('expedition');
-        storyView(root, faction, save!, {
-          onTab: (id) => departTab(faction, id),
-          // 스토리도 자유 모험 [출발]과 같은 출발 체력 확인 창 (GDD 193장 2)
-          onPick: (chapterId, episodeId) => askLowHp(save!, () => startStory(faction, chapterId, episodeId)),
-          onHelp: () => openHelp('expedition', false),
-        });
-        root.scrollTop = 0;
-      },
-    });
-  }
-
-  /** 출발 화면 머리 탭 전환 (자유 원정 = 배치 단계 / 스토리) */
-  function departTab(faction: FactionConfig, id: DepartTab): void {
-    if (id === 'free') departScreen(faction, true);
-    else storyScreen(faction);
   }
 
   // ── 특수던전 (GDD 6-16 v6.017 → v6.246, C.427·C.564 — 옛 도전의 탑 36장 → 139장 1): 월드맵 장소. 위 탭 [탑][요일던전][보스전], 처음 = 탑. 뒤로 = 월드맵.
@@ -2312,75 +2281,6 @@ export function startApp(host: HTMLElement): void {
     });
   }
 
-  /** 대화 캡션: "1장 「굶주린 영혼」 · 1화 첫 사냥" */
-  const storyCaption = (exp: ExpeditionState, faction: FactionConfig): string => {
-    const st = exp.story!;
-    const ep = storyEpisodeOf(exp)!;
-    return `${chapterLabel(faction.id, st.chapterId)} · ${ep.title}`;
-  };
-
-  /** 스토리 화 시작 (GDD 25-4): 고정 길(배치 단계 없음) → 시작 대사 → 원정. 목표·대화 말고는 자유 원정과 같은 흐름 */
-  function startStory(faction: FactionConfig, chapterId: string, episodeId: string): void {
-    if (!save || careBlocked(save)) return;
-    const exp = createExpedition({
-      factionId: faction.id,
-      seed: Math.floor(Math.random() * 2 ** 32),
-      runId: nextRunId(save),
-      hunger: save.nest.hunger,
-      condition: save.nest.condition,
-      bond: save.nest.bond,
-      rebirths: save.rebirth.count,
-      care: departCareOf(save), // 쇠약·피곤 (GDD 102-2)
-      hpFraction: departHpOf(save), // 홈 체력 그대로 출발 (GDD 123장 2)
-      deck: ownedTileList(save.tiles, faction.id),
-      risk: save.nest.risk,
-      build: save.build,
-      evolution: save.evolution,
-      liberationTrained: liberationAccess(save).trained,
-      tileVariants: true,
-      gold: save.shared.tradeCoins,
-      statBonus: statBonusOf(save).total,
-      hogyokuDamage: hogyokuDamageOfSave(save),
-      story: { chapterId, episodeId },
-      tilesLocked: !tilesUnlocked(save),
-      pet: petsUnlocked(save) ? carriedPet(save.shared.pets) : null, // 펫 = 첫 환생 뒤 (GDD 241-0)
-      pet2: carriedPetsOf(save).pet2, // 2번째 칸 펫 (GDD 8-7 1차 추성, C.506)
-      petDrops: petsUnlocked(save),
-      gear: loadoutCarry(save),
-      gearDrops: gearUnlocked(save), // 장비 = 2단계부터 (GDD 241-0)
-    });
-    resumeNote = '';
-    activeExp = exp;
-    if (battleItemUnlocked(save)) departFillBattleSlot(save); // 출발 때 빈 소모품 칸이면 자동으로 (GDD 212장 4) — 칸이 열린 뒤에만 (241-0)
-    saveProgress(exp);
-    const ep = getEpisode(faction.id, chapterId, episodeId);
-    let opened = false;
-    nav.replace({
-      id: 'expedition', locked: true,
-      render: () => {
-        armEnterFx();
-        showExpedition(faction, exp, '출발!');
-        root.scrollTop = 0;
-        if (opened) return;
-        opened = true;
-        // 시작 대사: 원정 화면 위에 띄우고, 다 넘긴 뒤 걷기 시작한다 (대화 중에는 원정 시간이 멈춘다)
-        storyTalk(faction, exp, ep.dialogue.start, '시작', () => {}, true);
-      },
-    });
-  }
-
-  /** 스토리 대사 한 묶음 (GDD 25-7): 지금 화면 위에 대화창. hold = 아래 원정 화면의 시간을 대화 동안 멈춘다 */
-  function storyTalk(faction: FactionConfig, exp: ExpeditionState, lines: readonly StoryLine[], when: string, then: () => void, hold = false): void {
-    if (hold) signalHold('hold');
-    playDialogue(lines, {
-      caption: `${storyCaption(exp, faction)} — ${when}`,
-      onDone: () => {
-        if (hold) signalHold('release');
-        then();
-      },
-    });
-  }
-
   /** 사냥터 기본 선택 (GDD 24-2): 마지막 원정의 사냥터가 아직 열려 있으면 그것, 아니면 기본 사냥터 */
   function lastGround(s: SaveData): string | undefined {
     const last = s.runLog.runs[s.runLog.runs.length - 1]?.groundId;
@@ -2447,8 +2347,8 @@ export function startApp(host: HTMLElement): void {
       tierIndex: save ? artTierIndexOf(save) : undefined,
       ...(save ? battleBasis(save) : {}),
       skinId: save ? artSkinOf(save) : undefined,
-      banner: raidRuns.has(exp) ? raidCaption(faction, exp) : p.boss && exp.story ? storyCaption(exp, faction) : where,
-      ...(p.boss ? { boss: { eyebrow: exp.story || exp.raid ? '보스' : '보스 · 자유 모험' } } : {}),
+      banner: raidRuns.has(exp) ? raidCaption(faction, exp) : where,
+      ...(p.boss ? { boss: { eyebrow: exp.raid ? '보스' : '보스 · 스토리 모험' } } : {}),
       // 배경 (GDD 34-1): 보스전은 무대(없으면 사냥터), 그 밖은 사냥터
       bg: (p.boss ? arenaSceneBg(faction) : null) ?? groundSceneBg(faction, exp.groundId),
       frenzy: inFrenzy(exp) ? faction.frenzyName : undefined,
@@ -2498,13 +2398,7 @@ export function startApp(host: HTMLElement): void {
           return tutorialWoundView(root, faction, art, hpFractionOf(exp), BALANCE.provisional.nest.care.dying.hpFraction, () => endExpedition(faction, exp));
         }
         if (exp.phase === 'ended') return endExpedition(faction, exp);
-        // 스토리 중간 대사 (GDD 25-7): 조건(처치 수)을 채운 뒤 원정으로 돌아가기 전에 한 번
-        const cue = takeStoryCue(exp);
         showExpedition(faction, exp, '전투 승리!');
-        if (cue) {
-          saveProgress(exp);
-          storyTalk(faction, exp, cue, '중간', () => {}, true);
-        }
       };
       if (drainEvents(exp).length > 0) breakthroughScreen(faction, exp, next);
       else next();
@@ -2715,7 +2609,7 @@ export function startApp(host: HTMLElement): void {
       else if (askEvolve) afterResult = () => playPendingEvolution(faction, s, afterEvolveDone);
     }
     const showResult = () => {
-      setBgm('expedition'); // 결과 화면은 원정 음악 (스토리 끝 대사의 story 음악에서 돌아온다)
+      setBgm('expedition'); // 결과 화면은 원정 음악
       resultView(root, faction, exp, () => {
         if (afterResult) holdRoomGuides = true;
         nestScreen();
@@ -2757,13 +2651,7 @@ export function startApp(host: HTMLElement): void {
       afterResult?.();
       return;
     }
-    // 스토리 화를 깼으면 끝 대사 다음에 결과 (GDD 25-7)
-    const ep = storyEpisodeOf(exp);
-    if (ep && exp.story?.cleared) {
-      mountApp(root, { fixed: true }); // 전투·흡수 화면을 걷고 빈 화면 위에 끝 대사
-      storyTalk(faction, exp, ep.dialogue.end, '끝', showResult);
-    }
-    else showResult();
+    showResult();
     };
   }
 

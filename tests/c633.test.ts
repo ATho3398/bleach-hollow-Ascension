@@ -45,10 +45,10 @@ describe('획득 보상 바둑판 2차', () => {
     expect(src('src/ui/rebirthView.ts')).toContain("rewardGrid(rewardItemsOf(faction, null, [{ kind: 'jade', n: reward.jade }]))");
     expect(src('src/ui/hogyokuView.ts')).toContain("rewardGrid(rewardItemsOf(faction, save, [{ kind: 'jade', n: record.jade }]))");
   });
-  it('스토리 화 보상 골드·먹이·영옥 = 결산 칸 · 글 줄은 첫 클리어·첫 처치·장 완료·칭호만', () => {
+  it('보스 첫 처치 영옥 = 결산 칸 (C.734 — 옛 스토리 화 보상 칸 삭제)', () => {
     const items = src('src/ui/rewardItems.ts');
-    expect(items).toContain('const st = exp.storySettled;');
-    expect(items).toContain("if ((st?.jade ?? 0) > 0) out.push({ kind: 'jade', n: st!.jade });");
+    expect(items).not.toContain('storySettled');
+    expect(items).toContain("if (exp.freeBoss?.result?.won && exp.bossFirstJade) out.push({ kind: 'jade', n: exp.bossFirstJade });");
     const r = src('src/ui/resultView.ts');
     expect(r).not.toContain('`화 보상 ${TRADE_CURRENCY_NAME}');
   });

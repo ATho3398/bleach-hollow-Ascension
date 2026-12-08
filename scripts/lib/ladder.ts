@@ -7,7 +7,7 @@ import { BOSSES } from '../../src/data/bosses';
 import { ENEMIES, scaleEnemy } from '../../src/data/enemies';
 import { FORM_TABLE } from '../../src/data/evolution';
 import { chapterOfStage } from '../../src/data/adventure';
-import { groundBossId } from '../../src/data/story';
+import { groundBossId } from '../../src/data/bosses';
 import type { EnemyDef, StatId } from '../../src/data/schema';
 import { addEnhance, buildCombatParams, gainTrait, isBasicBlockTrait, newBuild } from '../../src/engine/absorb';
 import { createCombat, elapsedSeconds, liberationStartGaugeOf, playCombatHuman, uniformStats, type CombatParams } from '../../src/engine/combat';

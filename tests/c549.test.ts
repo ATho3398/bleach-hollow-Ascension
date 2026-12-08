@@ -108,9 +108,6 @@ describe('안 굴리는 때 (GDD 5-5)', () => {
     const t = freeExp(seed);
     t.tutorial = true;
     expect(wandererRollable(t, { at: 1, here: false })).toBe(false);
-    const st = freeExp(seed);
-    st.story = { chapterId: 'c1', episodeId: 'e1', progress: 0, cleared: false, kills: 0, midShown: false, cue: null, bossResult: null };
-    expect(wandererRollable(st, { at: 1, here: false })).toBe(false);
     expect(wandererRollable(freeExp(seed), { at: 1, here: false })).toBe(true);
   });
   it('이 원정에서 마주친 뒤 15분 동안은 화면이 here 를 늦게 알려도 안 굴리고, 15분 뒤에는 다시 굴린다', () => {
@@ -196,14 +193,14 @@ describe('마주침·칩 화면 (GDD 5-5)', () => {
 
 describe('세이브 형식 99 (C.549)', () => {
   it('98 → 99: lapsSince 지우고, 와 있던 방문은 지금부터 15분', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(124); // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(125); // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(SAVE_MIGRATIONS[98]).toBeTypeOf('function');
     const old = JSON.parse(JSON.stringify(newSaveData('hollow', 1)));
     old.meta.format = 98;
     old.shared.wanderer = { lapsSince: 12, visit: { at: 5, runId: 2, tier: 2, stock: [{ itemId: 'w-calm-deep', price: 140, sold: false }] } };
     const before = Date.now();
     const m = migrateSave(old)!;
-    expect(m.meta.format).toBe(124); // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(125); // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect('lapsSince' in m.shared.wanderer).toBe(false);
     expect(m.shared.wanderer.visit!.at).toBeGreaterThanOrEqual(before);
     expect(wandererHere(m, before + 14 * MIN)).toBe(true);

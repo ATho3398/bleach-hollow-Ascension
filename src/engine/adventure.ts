@@ -83,6 +83,14 @@ export function isChapterOpen(a: Pick<AdventureState, 'cleared'>, no: number, mo
   return !!c && isStageOpen(a, c.stages[0]!.id, mode);
 }
 
+/** 스토리 모험 n챕터 마지막(보스) 스테이지를 그 갈래로 깼나 = 챕터 보스 첫 처치 (C.734, GDD 6-1 — 옛 스토리 장 클리어 조건을 옮김).
+ *  특수던전 열림(1챕터)·붕옥 등장·두 번째 종족 트랙·공명(3챕터)이 이것 하나만 본다. 종족 무관 */
+export function chapterBossClearedIn(a: Pick<AdventureState, 'cleared'>, no: number, mode: StageDiff = 'normal'): boolean {
+  const c = CHAPTERS[no - 1];
+  const last = c?.stages[c.stages.length - 1];
+  return !!last && isCleared(a, last.id, mode);
+}
+
 /** 어려움 모험이 하나라도 열렸나 (일반 1챕터 끝) */
 export function hardModeOpen(a: Pick<AdventureState, 'cleared'>): boolean {
   return isChapterOpen(a, 1, 'hard');

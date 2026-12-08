@@ -9,8 +9,10 @@ import { createCombat, playCombatBot } from '../src/engine/combat';
 import { stageEnemyScale } from '../src/engine/difficulty';
 import { towerFloorText, towerLabels } from '../src/engine/faction';
 import {
-  clampFloor, createTowerCombat, nextTowerFloor, TOWER_FLOORS, towerBossId, towerFloor, towerFloorKind, towerFloorMultiplier, towerOpen, towerReward, towerStar, towerUnlockBossId,
+  clampFloor, createTowerCombat, nextTowerFloor, TOWER_FLOORS, towerBossId, towerFloor, towerFloorKind, towerFloorMultiplier, towerOpen, towerReward, towerStar,
 } from '../src/engine/tower';
+import { CHAPTERS } from '../src/data/adventure';
+import { DIFF_BIT, newAdventureState } from '../src/engine/adventure';
 import { checkCondition } from '../src/engine/titles';
 import { emptyRunLog } from '../src/engine/runLog';
 import { migrateSave, newSaveData, performRebirth, recordTowerBattle, sanitizeTower, SAVE_FORMAT_VERSION, TRACK_KEYS, type SaveData } from '../src/game';
@@ -155,31 +157,29 @@ describe('36장 8번: 보상 (첫 클리어만)', () => {
 });
 
 describe('36장 2·3번: 열림·화면 문구', () => {
-  it('스토리 1장 보스(종족별 스토리 데이터)를 이기면 열린다', () => {
-    for (const f of FACTIONS) {
-      const boss = towerUnlockBossId(f.id);
-      expect(boss).toBe('sand-maw');
-      const log = emptyRunLog();
-      expect(towerOpen(log, f.id)).toBe(false);
-      log.bossBattles.push({ at: 1, runId: 1, factionId: f.id, bossId: boss!, won: false, firstKill: false, durationSeconds: 1, phase: 1, seals: 0, lossReason: 'hp', tierIndex: 1, episode: 'ch1/ep4' });
-      expect(towerOpen(log, f.id)).toBe(false);
-      log.bossBattles.push({ ...log.bossBattles[0]!, won: true, firstKill: true });
-      expect(towerOpen(log, f.id)).toBe(true);
-      expect(towerOpen(emptyRunLog(), f.id, 3)).toBe(true);
-    }
+  it('스토리 모험 1챕터 마지막 스테이지 보스를 일반으로 잡으면 열린다 (C.734 — 옛 스토리 1장 보스)', () => {
+    const a = newAdventureState();
+    expect(towerOpen(a)).toBe(false);
+    const ch1 = CHAPTERS[0]!;
+    for (const st of ch1.stages.slice(0, -1)) a.cleared[st.id] = DIFF_BIT.normal;
+    expect(towerOpen(a)).toBe(false);
+    a.cleared[ch1.stages[ch1.stages.length - 1]!.id] = DIFF_BIT.hard; // 어려움만으로는 아니다 (일반 갈래 기준)
+    expect(towerOpen(a)).toBe(false);
+    a.cleared[ch1.stages[ch1.stages.length - 1]!.id] = DIFF_BIT.normal;
+    expect(towerOpen(a)).toBe(true);
+    expect(towerOpen(newAdventureState(), 3)).toBe(true);
   });
   it('종족 설정 tower: 이름 "도전의 탑", 50층 보스 "코로나도", 층 표시 "n층"', () => {
     for (const f of FACTIONS) {
       const L = towerLabels(f);
       expect(L.name).toBe('도전의 탑');
       expect(L.finalBossName).toBe('코로나도');
-      expect(L.locked).toContain('스토리 1장');
+      expect(L.locked).toContain('스토리 모험 1챕터'); // C.734
       expect(towerFloorText(f, 12)).toBe('12층');
       expect(towerRewardText(f, towerReward(10))).toContain('칭호 「탑 10층 돌파」');
     }
   });
-  it('원정 출발 화면 머리 탭 [자유 원정]/[스토리] (탑은 C.217 부터 월드맵 장소, GDD 139장 1), 칭호 도감 [탑] 탭', () => {
-    expect(src('src/ui/storyView.ts')).not.toMatch(/id: 'tower', label: '탑'/);
+  it('탑은 월드맵 장소 (C.217, GDD 139장 1), 칭호 도감 [탑] 탭', () => {
     expect(src('src/ui/worldMapView.ts')).toContain('tower: hd.onTower');
     expect(TITLE_TABS.map((t) => t.label)).toContain('탑');
   });

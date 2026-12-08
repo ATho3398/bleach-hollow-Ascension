@@ -16,8 +16,6 @@ export interface TrackKindConfig {
   careRequests: boolean;
   /** 등급전(번호 쟁탈전·진급 시험) */
   rank: boolean;
-  /** 스토리 */
-  story: boolean;
   /** 환생 */
   rebirth: boolean;
   /** 합체 재료·두 번째 캐릭터 개방 셈에 드나 */
@@ -29,7 +27,7 @@ export interface TrackKindConfig {
   provisional?: boolean;
 }
 
-const BOOLS = ['evolution', 'devolution', 'timeDecay', 'careRequests', 'rank', 'story', 'rebirth', 'fusion', 'allDifficulties'] as const;
+const BOOLS = ['evolution', 'devolution', 'timeDecay', 'careRequests', 'rank', 'rebirth', 'fusion', 'allDifficulties'] as const;
 
 export function parseTrackKind(r: unknown): TrackKindConfig {
   const t = (r ?? {}) as Partial<Record<string, unknown>>;

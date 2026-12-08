@@ -5,8 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { FACTIONS } from '../src/data/factions';
 import { BALANCE } from '../src/config/balance';
 import { checkTrackOpen, developAll, developGate, fusionGate, developHogyoku, hogyokuPercent, migrateSave, newSaveData, performFusion, SAVE_FORMAT_VERSION, type SaveData } from '../src/game';
-import { STORY_CHAPTERS, chapterContent, episodeKey } from '../src/data/story';
-import { newStoryProgress } from '../src/game';
+import { clearStory } from './helpers/storyClear';
 import { totalEffectText, tracksInFactionOrder } from '../src/ui/hogyokuView';
 import { useLegacyMigrations } from './helpers/legacyGate';
 
@@ -15,10 +14,7 @@ useLegacyMigrations();
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const HX = BALANCE.provisional.hogyoku;
-const clear = (s: SaveData, fid: string) => {
-  const p = (s.story[fid] ??= newStoryProgress());
-  for (const c of STORY_CHAPTERS) { for (const e of chapterContent(fid, c.id)?.episodes ?? []) p.cleared[episodeKey(c.id, e.id)] = { firstAt: 1, clears: 1 }; if (!p.chapters.includes(c.id)) p.chapters.push(c.id); }
-};
+const clear = (s: SaveData, fid: string) => clearStory(s, fid); // 스토리 모험 3챕터 보스 첫 처치 (C.734 — 옛 스토리 전부 클리어)
 /** 붕옥 등장(반각성) 세이브, resonance = 두 종족 모두 클리어(공명) */
 const opened = (resonance: boolean): SaveData => {
   const s = newSaveData(FACTIONS[0]!.id, 1);
@@ -74,7 +70,7 @@ describe('C.425 붕옥 재료별 강화 트랙 (GDD v6.014 12-3·12-4)', () => {
   });
 
   it('옛 세이브 형식 79 → 80: n단계 → 세 트랙 n×5강, 오른 보너스 보존', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(124); // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(125); // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     const raw = JSON.parse(JSON.stringify(newSaveData('hollow', 1))) as Record<string, unknown> & { meta: { format: number } };
     raw.meta.format = 79;
     raw.hogyoku = { tabOpen: true, tabNotice: false, appearedAt: 0, level: 5, developed: 15, resonance: true, resonatedAt: 0 }; // 합체 2번 뒤 5단계 (옛 +15%)

@@ -128,7 +128,7 @@ describe('241-C 6 쇠약 = 마지막으로 먹인 뒤 24시간', () => {
     expect(n.cureOnReturn.weak).toBe(true);
   });
   it('세이브 형식 77: 76 → 77 = 쇠약 시계는 지금부터, 터치 빈 기록, 숨은 모습 보너스 빈 목록', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(124); // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
+    expect(SAVE_FORMAT_VERSION).toBe(125); // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
     expect(SAVE_MIGRATIONS[76]).toBeTypeOf('function');
     const s = newSaveData('hollow', 1);
     const raw = JSON.parse(JSON.stringify(s));
@@ -139,7 +139,7 @@ describe('241-C 6 쇠약 = 마지막으로 먹인 뒤 24시간', () => {
     raw.lastSeenAt = Date.now() - 40 * H; // 40시간 비운 옛 세이브
     const before = Date.now();
     const m = migrateSave(raw)!;
-    expect(m.meta.format).toBe(124); // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(125); // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.nest.lastMealAt).toBeGreaterThanOrEqual(before);
     expect(m.nest.touch).toEqual({ count: 0, at: 0 });
     expect(m.shared.specialLooks).toEqual([]);
@@ -193,7 +193,7 @@ describe('241-C 8·9·11 문구·화면 · 241-G 이름', () => {
     expect(read('src/ui/lcdScreens.ts')).not.toContain("title: '가진 것'");
   });
   it('칭호 도감 탭 = 일반 · 에픽 · 히든 (+ 스토리 · 탑)', () => {
-    expect(TITLE_TABS.map((t) => t.label)).toEqual(['일반', '에픽', '히든', '스토리', '탑']);
+    expect(TITLE_TABS.map((t) => t.label)).toEqual(['일반', '에픽', '히든', '스토리 모험', '탑']); // C.734 스토리 → 스토리 모험
     expect(TITLE_TABS.map((t) => t.kind)).toEqual(['rank', 'tag', 'hidden-rank', 'story', 'tower']);
   });
   it('사신 흙·권 4단계 = 반석 / 부동반석 (옛 금강저)', () => {
@@ -213,13 +213,13 @@ describe('C.407 241-C 10 문구 검수', () => {
     expect(iv).not.toMatch(/켜 두든|직접 돌았을 때|덜 돌았다/);
   });
   it("'깬 뒤'·'깨면' → '클리어 후'·'클리어하면' (화면 문구 — 이야기 대사 '가면을 깨는 자' 같은 말은 그대로)", () => {
-    for (const f of ['src/ui/planView.ts', 'src/ui/storyView.ts', 'src/data/help/glossary.json', 'src/data/help/tutorial.json', 'src/engine/gender.ts']) {
+    for (const f of ['src/ui/planView.ts', 'src/data/help/glossary.json', 'src/data/help/tutorial.json', 'src/engine/gender.ts']) {
       const strings = read2(f).split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
       expect(strings, f).not.toMatch(/깨면|깬 뒤`|을\(를\) 깬/);
     }
     for (const f of FACTIONS) {
       const raw = read2(`src/data/factions/${f.id}.json`);
-      expect(raw).toContain('"locked": "스토리 1장 클리어 후 열린다"');
+      expect(raw).toContain('"locked": "스토리 모험 1챕터 보스를 잡으면 열린다"'); // C.734
       expect(f.ascension.desc).toContain('클리어 후');
     }
   });

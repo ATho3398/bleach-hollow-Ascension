@@ -1,9 +1,8 @@
 // C.86 (S-23, GDD 37장 v5.71): 보스 자유 원정 등장 — 장 보스를 스토리에서 이긴 사냥터에서 4바퀴째부터 바퀴마다 10%, 원정당 1번, 보상·런 로그 source "free"
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
-import { getBoss } from '../src/data/bosses';
+import { getBoss, groundBossId } from '../src/data/bosses';
 import { scaleEnemy } from '../src/data/enemies';
-import { chapterContent, groundBossId, STORY_CHAPTERS } from '../src/data/story';
 import { step, type CombatState } from '../src/engine/combat';
 import { difficultyGoldMultiplier } from '../src/engine/difficulty';
 import {
@@ -11,7 +10,7 @@ import {
   serializeExpedition, startBattle, type ExpeditionState,
   lapRewardMult,
 } from '../src/engine/expedition';
-import { bossesBeaten, newSaveData, recordExpedition, sanitizeDeck } from '../src/game';
+import { newSaveData, recordExpedition, sanitizeDeck } from '../src/game';
 import { bossOmenSub } from '../src/ui/bha/expedition';
 import { storyResultLines } from '../src/ui/resultView';
 import { getFaction } from '../src/data/factions';
@@ -71,17 +70,14 @@ function walkIntoBoss(e: ExpeditionState): void {
 }
 
 describe('사냥터 ↔ 장 보스 (데이터로 찾는다)', () => {
-  it('outskirts = sand-maw, 나머지 사냥터는 그 장 마지막 화 보스(데이터가 없으면 null)', () => {
-    expect(groundBossId('hollow', 'outskirts')).toBe('sand-maw');
-    expect(groundBossId('shinigami', 'outskirts')).toBe('sand-maw');
-    for (const ch of STORY_CHAPTERS) {
-      for (const fid of ['hollow', 'shinigami']) {
-        const eps = chapterContent(fid, ch.id)?.episodes ?? [];
-        const want = eps[eps.length - 1]?.boss?.id ?? null;
-        expect(groundBossId(fid, ch.groundId)).toBe(want);
-        if (want) expect(getBoss(want).id).toBe(want);
-      }
+  it('보스 테이블 groundId (C.734 — 옛 스토리 장 마지막 화 보스에서 옮김): outskirts = sand-maw · canyon = canyon-king · forest = forest-lord, 두 종족 같음', () => {
+    for (const fid of ['hollow', 'shinigami']) {
+      expect(groundBossId(fid, 'outskirts')).toBe('sand-maw');
+      expect(groundBossId(fid, 'canyon')).toBe('canyon-king');
+      expect(groundBossId(fid, 'forest')).toBe('forest-lord');
+      expect(groundBossId(fid, 'no-such-ground')).toBeNull();
     }
+    for (const id of ['sand-maw', 'canyon-king', 'forest-lord']) expect(getBoss(id).id).toBe(id);
   });
 });
 
@@ -125,12 +121,6 @@ describe('등장 조건 (GDD 37장 1·2번)', () => {
     expect(hits / rolls).toBeLessThan(BX.freeChance + 0.02);
   });
 
-  it('스토리 화에는 자유 원정 보스가 없다', () => {
-    const save = newSaveData('hollow', 1);
-    const e = createExpedition({ factionId: 'hollow', seed: 3, hunger: 0, condition: 100, deck: [], build: save.build, evolution: save.evolution, story: { chapterId: 'ch1', episodeId: 'ep2' }, bossesBeaten: ['sand-maw'] });
-    expect(e.freeBoss).toBeNull();
-  });
-
   it('보스 칸 = 그 바퀴 길의 강적 소굴 한 칸, 없으면 둥지 앞 칸(바퀴 마지막 칸)', () => {
     const { e } = seedWithBoss();
     e.slots[5] = 'elite-den-a';
@@ -142,12 +132,6 @@ describe('등장 조건 (GDD 37장 1·2번)', () => {
     expect(e2.wildCells).not.toContain(L - 1);
   });
 
-  it('세이브: 보스 도감에 처치가 있는 보스만 bossesBeaten', () => {
-    const s = newSaveData('hollow', 1);
-    expect(bossesBeaten(s)).toEqual([]);
-    s.bossDex['sand-maw'] = { kills: 1, firstAt: 5 };
-    expect(bossesBeaten(s)).toEqual(['sand-maw']);
-  });
 });
 
 describe('보스전·보상·런 로그 (GDD 37장 3~6번)', () => {
@@ -203,7 +187,7 @@ describe('보스전·보상·런 로그 (GDD 37장 3~6번)', () => {
     expect(s.shared.jade).toBe(jade0);
     const rec = s.runLog.bossBattles.at(-1)!;
     expect(rec).toMatchObject({ bossId: 'sand-maw', won: true, firstKill: false, source: 'free', difficulty: 2, episode: null });
-    expect(storyResultLines(e, getFaction('hollow'))[0]).toContain('자유 모험 보스');
+    expect(storyResultLines(e, getFaction('hollow'))[0]).toContain('모험 보스');
   });
 
   it('지면 원정 패배와 같다 (마지막 바퀴 전리품을 잃는다), 런 로그 won false', () => {

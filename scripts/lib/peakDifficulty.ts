@@ -7,7 +7,7 @@ import { BALANCE } from '../../src/config/balance';
 import { BOSSES } from '../../src/data/bosses';
 import { ENEMIES, scaleEnemy } from '../../src/data/enemies';
 import { GROUNDS } from '../../src/data/grounds';
-import { groundBossId } from '../../src/data/story';
+import { groundBossId } from '../../src/data/bosses';
 import { createCombat, elapsedSeconds, playCombatHuman } from '../../src/engine/combat';
 import { enemyAtDifficulty } from '../../src/engine/difficulty';
 import { bossSetupOf, enemyScale } from '../../src/engine/expedition';

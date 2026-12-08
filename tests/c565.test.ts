@@ -11,7 +11,7 @@ import { FACTIONS } from '../src/data/factions';
 import { specialDungeonLabels } from '../src/engine/faction';
 import { ENEMY_CARDS } from '../src/engine/enemyDex';
 import { bossRushDiffRA, bossRushEnemy, bossRushEntries, bossRushOpen, contentDiffs, createSpecialCombat } from '../src/engine/specialDungeon';
-import { bossesBeaten, enterSpecial, newSaveData, settleSpecialRun } from '../src/game';
+import { enterSpecial, newSaveData, settleSpecialRun } from '../src/game';
 import type { CombatState } from '../src/engine/combat';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -79,7 +79,6 @@ describe('C.565 열림·★·입장', () => {
     expect([s.shared.soulCrystals, s.shared.hogyokuShards, s.shared.resonanceEssence]).toEqual([each, each, each]);
     expect(r.gold).toBe(SX.boss.goldPerStar * 2);
     expect(s.bossDex['br-byakuya']?.kills).toBe(1);
-    expect(bossesBeaten(s)).toEqual([]);
   });
 
   it('전투 = 보스전 보스의 페이즈·기믹 (스토리 보스 테이블 없이)', () => {

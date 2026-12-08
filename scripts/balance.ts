@@ -22,8 +22,7 @@ import { createRng, nextFloat } from '../src/engine/rng';
 import { inheritableTraits } from '../src/engine/rebirth';
 import { RANK_HOLDERS } from '../src/data/ranks';
 import { GROUNDS } from '../src/data/grounds';
-import { BOSSES } from '../src/data/bosses';
-import { STORY_CHAPTERS, chapterContent, groundBossId } from '../src/data/story';
+import { BOSSES, getBoss, groundBossId } from '../src/data/bosses';
 import { TRANSCENDENTS } from '../src/data/transcendents';
 import { trackCostSum } from '../src/engine/transcend';
 const TRANSCENDENTS_COUNT = TRANSCENDENTS.length;
@@ -768,15 +767,9 @@ if (want('boss23')) {
   for (const g of GROUNDS.filter((x) => x.unlockTierIndex > 0)) {
     const boss = groundBossId('hollow', g.id);
     if (!boss) continue;
-    let tier = 0;
-    let star = 1;
-    for (const ch of STORY_CHAPTERS) {
-      const ep = chapterContent('hollow', ch.id)?.episodes.find((e) => e.boss?.id === boss);
-      if (ep) {
-        tier = ep.recommendedTier - 1;
-        star = ep.difficulty;
-      }
-    }
+    // 측정 몸·★ = 보스 ★ (옛 스토리 보스 화의 권장 단계·★ 와 같은 값 — C.734 옛 스토리 데이터 삭제로 보스 테이블 difficulty 에서)
+    const star = getBoss(boss).difficulty;
+    const tier = star - 1;
     const bodies = guardBodies(tier);
     let defOff = 0;
     let defOn = 0;
@@ -1686,19 +1679,10 @@ if (want('liberation')) {
 if (want('bosses')) {
   const BR = 4;
   for (const boss of BOSSES) {
-    // 이 보스가 나오는 화의 권장 단계 (두 종족 중 처음 찾은 것)
-    let tier = -1;
-    let ground = GROUNDS[0]!.id;
-    for (const ch of STORY_CHAPTERS) {
-      for (const fid of (process.env.LAPS_FID ?? 'hollow,shinigami').split(',')) { // LAPS_FID=hollow 로 한 종족만 (조정할 때)
-        const ep = chapterContent(fid, ch.id)?.episodes.find((e) => e.boss?.id === boss.id);
-        if (ep && tier < 0) {
-          tier = ep.recommendedTier - 1;
-          ground = ch.groundId;
-        }
-      }
-    }
-    if (tier < 0) continue;
+    // 측정 몸 = 보스 ★ 단계 · 사냥터 = 보스 테이블 groundId (옛 스토리 보스 화의 권장 단계·장 사냥터와 같은 값 — C.734)
+    if (!boss.groundId) continue;
+    const tier = boss.difficulty - 1;
+    const ground = boss.groundId;
     const bodies = guardBodies(tier);
     let wins = 0;
     let games = 0;
