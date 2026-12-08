@@ -1,0 +1,15 @@
+{
+  "shots": [
+    "01-all-enemy-faces.png",
+    "02-battle-attr-chip.png",
+    "03-pause.png"
+  ],
+  "errors": [],
+  "checks": {
+    "count": 51,
+    "attrChip": [
+      "불불"
+    ],
+    "pause": "일시정지계속설정그만두기"
+  }
+}

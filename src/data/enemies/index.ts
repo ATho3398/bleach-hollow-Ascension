@@ -70,6 +70,9 @@ export function parseEnemy(r: unknown): EnemyDef {
   if (e.statBias !== undefined && !statMap(e.statBias, 0.01)) errors.push('statBias: { 능력치: 양수 배율 }');
   if (!statMap(e.ev, 0)) errors.push('ev: { 능력치: 0 이상 }');
   if (e.pattern !== undefined) errors.push(...patternErrors((e.pattern ?? {}) as Record<string, unknown>));
+  const fc = e.faceCrop as { x?: unknown; y?: unknown; zoom?: unknown } | undefined;
+  const unit = (v: unknown) => typeof v === 'number' && v >= 0 && v <= 1;
+  if (fc !== undefined && !(typeof fc === 'object' && fc !== null && unit(fc.x) && unit(fc.y) && (fc.zoom === undefined || (typeof fc.zoom === 'number' && fc.zoom >= 1 && fc.zoom <= 6)))) errors.push('faceCrop: { x·y 0~1, zoom 1~6 }');
   if (e.grade !== undefined && !isEnemyGrade(e.grade)) errors.push(`grade: ${ENEMY_GRADES.order.join(' | ')}`);
   if (errors.length > 0) throw new Error(`적 데이터 오류 (${String(e.id ?? '?')}): ${errors.join(', ')}`);
   return r as EnemyDef;

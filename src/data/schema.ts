@@ -35,6 +35,9 @@ export interface EnemyDef {
   pattern?: EnemyPattern;
   /** true 면 원정 출현 풀에 들어가지 않는다 (테스트·연습용 고정 적) */
   testOnly?: boolean;
+  /** 미니 얼굴 자르기 기준점 (사용자 2026-12-08 "샌드트랩 미니 페이스온 뭐야. 사진 바꿔 얼굴쪽으로"): 적 도감 그림 칸과 같은 화면(배율 적용 뒤)에서 얼굴 가운데 x·y(0~1) · 확대 zoom(1 = 그림 전체).
+   *  없으면 FACE_CROP_DEFAULT(그림 위쪽 가운데). 미니 얼굴(모험 자주 나오는 적 바둑판·흡수 화면 상대 초상)이 같은 함수(ui/enemyFace)로 읽는다 */
+  faceCrop?: { x: number; y: number; zoom?: number };
   /** 등급 (GDD 198장): 강적·보스만, src/data/enemies/grades.json 의 id. 도감에서만 보인다 */
   grade?: string;
   provisional?: boolean;

@@ -9,6 +9,7 @@ import { itemDialog } from './bha/itemUi';
 import { shownName } from './displayName';
 import { ENEMY_KIND_LABEL, enemyArtBox } from './enemyDexView';
 import { PATTERN_LABEL } from './practiceView';
+import { enemyFaceBox } from './enemyFace';
 
 /** 이 속성들이 주 속성인 곳에 자주 나오는 적: 일반 먼저, 강적 뒤 (시험용 적 제외), 최대 max */
 export function frequentFoes(elements: readonly string[], max = 8): EnemyDef[] {
@@ -38,7 +39,7 @@ export function foeFacesGrid(faction: FactionConfig, elements: readonly string[]
     b.type = 'button';
     b.dataset.foe = def.id;
     b.setAttribute('aria-label', shownName(enemyDexName(def, faction.id)));
-    b.append(enemyArtBox(def.id, true, 'bha-foefaces__art'));
+    b.append(enemyFaceBox(def.id, 'bha-foefaces__art')); // 미니 얼굴 공용 (C.704 — 얼굴 쪽 확대)
     b.onclick = () => openFoeInfo(faction, def);
     grid.append(b);
   }

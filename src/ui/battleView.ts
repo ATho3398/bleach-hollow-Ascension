@@ -236,7 +236,7 @@ function eventLine(e: CombatEvent, s: CombatState, labels: BattleLabels, faction
         : e.block === 'combo' ? comboBlockLabel(labels, comboOf(s.params, e.traitId)?.family) : e.block === 'liberation' ? liberationBlockLabel(factionId, e.element) : labels.voidBlock;
       // 피해 없는 진화체 블록 (GDD v6.133, C.499): 이름만
       if (e.noDamage) return { role: e.chain > 1 ? 'chain' : 'attack', icon: e.chain > 1 ? `i-chain-${Math.min(3, e.chain)}` : LOG_ICON.attack, text: `${name}!` };
-      const parts = [`${name}! ${n(e.damage)} 피해${elemText(e.elem, factionId)}${e.crit ? ' (치명!)' : ''}${e.matchup === 'strong' ? ` (${labels.matchupText.strong})` : e.matchup === 'weak' ? ` (${labels.matchupText.weak})` : ''}`];
+      const parts = [`${name}! ${n(e.damage)} 피해${elemText(e.elem, factionId)}${e.crit ? ' (치명!)' : ''}`]; // 상성 문구 삭제 (C.704, 사용자 "효과가 굉장하다 안보여 빼")
       if (e.heal > 0) parts.push(`${labels.role.heal} +${n(e.heal)}`);
       if (e.guardSeconds > 0) {
         // 막기 (GDD 105장 수정 v5.233): 강공격만 완전히 막는다 — 막기 버튼은 피해 줄 없이 이 줄만
@@ -400,16 +400,11 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   /** 설정 화면 '전투 효과' (피해 숫자·진동·효과음·흔들림). 전투 시작 때 읽는다 */
   const fx = loadFxSettings(safeStorage());
   if (fx.sound) hookAudioUnlock();
-  /** 적 속성 칩 (GDD 20-2): 속성 + 약점 속성(원소만). 약점은 그 속성 블록이 ×1.2 */
+  /** 적 속성 칩 (GDD 20-2): 적 속성만 — 약점 속성은 보여 주지 않는다 (C.704, 사용자 2026-12-08 "전투창에 적 약점 속성 보여주지 마". 상성 계산은 그대로) */
   // 보스 기믹 element 는 전투 중 속성이 바뀐다 (GDD 35장) — 칩은 지금 속성(s.enemy.def)으로 다시 그린다
   const fillElementChip = (c: HTMLElement): HTMLElement => {
     const elId = s.enemy.def.element;
-    const weakIds = weaknessesOf([elId]);
     c.replaceChildren(elementMark(elId, faction.id));
-    if (weakIds.length > 0) {
-      c.append(' · ', icon('i-weak'), '약점 ');
-      weakIds.forEach((w) => c.append(elementDot(w, faction.id)));
-    }
     return c;
   };
   const elementChip = (): HTMLElement => fillElementChip(el('span', 'bha-chip bha-chip--attr'));
@@ -1137,7 +1132,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
         onNo: () => (overlayOpen = false),
       });
     } }));
-    inner.append(ovMark('i-pause'), el('h2', 'bha-battle-ov__title', '일시정지'), el('p', 'bha-battle-ov__sub', '전투가 멈춰 있다. 블록 바와 시간도 멈춘다.'), actions);
+    inner.append(ovMark('i-pause'), el('h2', 'bha-battle-ov__title', '일시정지'), actions); // 설명 줄 삭제 (C.704, 사용자 2026-12-08 "이거 설명 뺴고")
     // 튜토리얼 카드·강조 틀은 일시정지 창이 열려 있는 동안 숨는다 — [계속]/[설정]이 가리지 않게, [계속]이면 같은 단계 카드가 다시 뜬다 (GDD 194장 1·2)
     const ov = showOverlay(inner);
     const uncover = coverTutorials(ov);
@@ -1326,9 +1321,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       const ult = e.block === 'combo' || e.block === 'liberation';
       spawnFloat('attack', `−${n0(e.damage)}`, { weak: e.matchup === 'strong', chained: e.chain > 1, size: damageTier(e.damage, myUnit, { chain: e.chain, ult }), critical: !!e.crit, element: e.element });
     }
-    // 상성 문구 (GDD 20-2, 종족 설정 matchupText)
-    if (e.matchup === 'strong') spawnFloat('strong', labels.matchupText.strong);
-    else if (e.matchup === 'weak') spawnFloat('dull', labels.matchupText.weak);
+    // 상성 문구('효과가 굉장하다'·'효과가 별로인 듯하다') 띄우지 않음 (C.704, 사용자 2026-12-08 "효과가 굉장하다 안보여 빼") — 피해 숫자 표시는 그대로
     if (e.chain > 1) {
       // 계열 공격은 단계 기술 이름을 공격 연출이 장면 위쪽에 크게 띄운다(GDD 19-2). 그 밖(막기·회복·기본 블록)은 체인 N. 초월자 전용 블록은 기술 이름(아래 react)
       if (!familySkillName(labels, e.family, e.chain) && !e.kitName && !(e.role === 'attack' && e.family && overTierName(e.chain))) spawnFloat('chain', `${labels.chain}${e.chain}!`, { chain3: e.chain >= top });

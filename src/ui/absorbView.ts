@@ -20,6 +20,8 @@ import { confirmDialog } from './confirmDialog';
 import { openAbsorbStatus } from './absorbStatus';
 import { traitDiffLine } from './traitDiff';
 import { onScreenBack } from './bha/screenBack';
+import { enemyFaceBox } from './enemyFace';
+import { foeArtOf } from './bha/battle';
 
 const AX = BALANCE.provisional.absorb;
 const RX = BALANCE.provisional.risk;
@@ -233,12 +235,16 @@ export function foeCardEl(faction: FactionConfig, offer: AbsorbOffer, foeName: s
   const foe = el('div', 'bha-foe');
   foe.style.setProperty('--aura', elementColor(offer.element));
   const body = el('span', 'bha-foe__body');
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 100 100');
-  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-  use.setAttribute('href', offer.elite ? '#foe-b' : '#foe-a');
-  svg.append(use);
-  body.append(svg);
+  // 상대 초상 = 적 그림의 얼굴 쪽(미니 얼굴 공용, C.704). 그림이 없는 적만 옛 기본 실루엣
+  if (foeArtOf(offer.enemyId)?.src) body.append(enemyFaceBox(offer.enemyId, 'bha-foe__face'));
+  else {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 100 100');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', offer.elite ? '#foe-b' : '#foe-a');
+    svg.append(use);
+    body.append(svg);
+  }
   foe.append(el('span', 'bha-foe__aura'), body);
   const tags = el('div', 'bha-foecard__tags');
   tags.append(tag(offer.elite ? '강적' : '일반', offer.elite ? 'elite' : 'normal'), elementMark(offer.element, faction.id));
