@@ -190,14 +190,6 @@
     "sleep": "재우기",
     "pet": "참백도 손질"
   },
-  "foodNames": {
-    "feast": "잔칫상",
-    "tonic": "영력 차",
-    "flesh": "정체 모를 고깃점",
-    "elixir": "4번대 비약",
-    "purify": "쓴 약탕",
-    "relic": "명가의 진상품"
-  },
   "weaponName": "참백도",
   "refineStoneName": "제련석",
   "weaponParts": { "handle": "손잡이", "guard": "코등이", "blade": "칼날", "engrave": "각인" },

@@ -340,7 +340,7 @@ export function startApp(host: HTMLElement): void {
   const canSkipTutorial = (): boolean => !!save && slot !== 0 && !activeExp && !save.activeExpedition && tutorialRunning(save) && !tutorialFinished(save) && tutorialDoneHere(store); // 마친 세이브에 남은 옛 안내 차례로는 안 뜬다 (C.631)
   const askSkipTutorial = (): void => void confirmDialog({
     title: '튜토리얼 건너뛰기',
-    body: '정말 건너뛰겠습니까? 튜토리얼에서 얻는 것(능력치 +3·구급상자·치료제·먹이 등)은 그대로 받는다.',
+    body: '정말 건너뛰겠습니까? 튜토리얼에서 얻는 것(능력치 +3·구급상자·치료제·식량 등)은 그대로 받는다.',
     yes: '건너뛰기', no: '취소',
     onNo: () => { if (tutSkipBtn) tutSkipBtn.hidden = false; },
     onYes: () => {

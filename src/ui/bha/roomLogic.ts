@@ -54,7 +54,7 @@ export interface StatusChip {
 
 /** 상태 칩 풀리는 법 한 줄 (GDD 102-2·102-3, C.185 '~다' 체 · 문턱은 BALANCE). 자세한 설명은 상태 ⓘ 창(statusInfo) */
 export const CARE_STATUS_HINTS = {
-  weak: '먹이를 먹이고 모험을 한 번 다녀오거나 링거를 먹이면 풀린다', // 쇠약 = 먹이를 안 먹인 지 care.weakAfterHours 시간 (GDD 241-C 6)
+  weak: '식사를 하고 모험을 한 번 다녀오거나 링거를 먹이면 풀린다', // 쇠약 = 먹이를 안 먹인 지 care.weakAfterHours 시간 (GDD 241-C 6)
   tired: `컨디션을 ${CP.tiredCondition} 넘게 올리고 모험을 한 번 다녀오거나 에너지 드링크를 먹이면 풀린다`,
   collapsed: '가방 약 칸의 구급상자를 쓰면 풀린다. 남은 시간이 다 되거나 모험에서 지면 사망한다.',
 } as const;
@@ -68,7 +68,7 @@ export function weakHintOf(feedName: string): string {
 export function careStatusShort(s: { hunger: number; condition: number; lastMealAt?: number }, names: { feedName?: string; fullnessName?: string }, nowMs: number = Date.now()): { weak: string; tired: string; collapsed: string; dead: string } {
   return {
     // 쇠약 (GDD 241-C 6): 아직 안 먹였으면 먹이부터, 먹였으면 모험 1번
-    weak: mealOverdue({ lastMealAt: s.lastMealAt ?? 0 }, nowMs) ? `${names.feedName ?? '먹이'} 주기` : '모험 1번',
+    weak: mealOverdue({ lastMealAt: s.lastMealAt ?? 0 }, nowMs) ? `${names.feedName ?? '식사'} 주기` : '모험 1번',
     tired: s.condition > CP.tiredCondition ? '모험 1번' : '컨디션 채우기',
     collapsed: '구급상자',
     dead: '부활',

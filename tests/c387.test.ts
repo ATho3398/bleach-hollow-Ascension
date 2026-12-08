@@ -152,11 +152,10 @@ describe('235장: 먹이 3유형', () => {
     expect(foodReactionOf('snack', ['fire'])).toBe('cheap');
     expect(foodReactionOf('feast', ['fire'])).toBe(null);
   });
-  it('이름: 일반·싸구려 = 두 종족 공통, 특식만 종족별', () => {
+  it('이름: 15종 모두 두 종족 공통 (C.708 — 특식 = 옛 사신 이름)', () => {
     const S = getFaction('shinigami');
     for (const f of FOOD_IDS) {
-      if (foodTypeOf(f) === 'special' && f !== 'tutorial') expect(H.foodNames[f]).not.toBe(S.foodNames[f]); // 첫 끼니(GDD 241-B 5)는 공용 이름
-      else expect(H.foodNames[f]).toBe(S.foodNames[f]);
+      expect(H.foodNames[f]).toBe(S.foodNames[f]);
     }
     expect(H.foodNames.roast).toBe('구운 고기');
     expect(H.foodNames.sushi).toBe('초밥');

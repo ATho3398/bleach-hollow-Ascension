@@ -123,11 +123,11 @@ export interface FamilyConfig {
 export const NEST_ACTIONS = ['feed', 'sleep', 'pet'] as const;
 export type NestAction = (typeof NEST_ACTIONS)[number];
 
-/** 일반·싸구려 먹이 공통 이름 (GDD 235장) */
+/** 먹이 공통 이름 15종 (GDD 4절 — C.708 특식도 두 종족 공통, 사용자 2026-12-08 "사신 음식으로 사신 호로 맞추자") */
 const COMMON_FOOD_NAMES = (foodNamesRaw as { common: Record<string, string> }).common;
 
 /** 먹이 종류 12종 (GDD 235장, C.387 — 옛 18-2 5종): 일반 6(속성 묶음 노멀·물·불·흙·뇌·특수) · 특식 4 · 싸구려 2 순서(방 먹이 줄·가방 순서).
- *  유형·수치는 BALANCE.provisional.nest.foods. 이름: 일반·싸구려 = 두 종족 공통(src/data/foods/names.json), 특식만 종족 설정 foodNames — parseFactionConfig 가 합친다 */
+ *  유형·수치는 BALANCE.provisional.nest.foods. 이름: 모두 두 종족 공통(src/data/foods/names.json, C.708), 종족 설정 foodNames 는 있으면 덮어쓰기(선택) — parseFactionConfig 가 합친다 */
 export const FOOD_IDS = ['basic', 'sushi', 'roast', 'hearty', 'fizz', 'mushroom', 'feast', 'tonic', 'flesh', 'elixir', 'purify', 'relic', 'snack', 'scrap', 'tutorial'] as const; // C.391 특식 6종 (GDD 239장 3) · tutorial = 튜토리얼 회복 안내 전용 먹이(GDD 241-B 5 — 상점·드롭 없음)
 export type FoodId = (typeof FOOD_IDS)[number];
 
@@ -684,7 +684,7 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
     if (!isString(na[a])) errors.push(`nestActions.${a}: 비어 있지 않은 문자열이어야 한다`);
   }
   // 일반·싸구려 먹이 이름 = 두 종족 공통 (GDD 235장 사용자 추가): 공용 데이터가 이기고, 종족 설정에는 특식 이름만 적는다
-  const fn = { ...((r.foodNames ?? {}) as Record<string, unknown>), ...COMMON_FOOD_NAMES } as Record<string, unknown>;
+  const fn = { ...COMMON_FOOD_NAMES, ...((r.foodNames ?? {}) as Record<string, unknown>) } as Record<string, unknown>; // 공통 이름 + 종족 설정이 있으면 덮음(3번째 종족용)
   (r as Record<string, unknown>).foodNames = fn;
   for (const f of FOOD_IDS) {
     if (!isString(fn[f])) errors.push(`foodNames.${f}: 비어 있지 않은 문자열이어야 한다`);

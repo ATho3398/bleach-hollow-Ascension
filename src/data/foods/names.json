@@ -1,5 +1,5 @@
 {
-  "_comment": "GDD 235장 (C.387, provisional): 일반·싸구려 먹이 이름 = 두 종족 공통. 일반 6종은 속성과 이어진 이름(선호는 src/data/foods/prefs.json). 특식 이름은 종족 설정 foodNames.",
+  "_comment": "GDD 4절 (C.387 → C.708, provisional): 먹이 이름 15종 모두 두 종족 공통(사용자 2026-12-08 \"이거 사신 음식으로 사신 호로 맞추자. 호로 음식 용어 싹 다 지워.\" — 특식 6종 = 옛 사신 이름). 일반 6종은 속성과 이어진 이름(선호는 src/data/foods/prefs.json). 종족 설정 foodNames 가 있으면 그쪽이 먼저(3번째 종족용 — 지금 두 종족 다 없음).",
   "common": {
     "basic": "주먹밥",
     "sushi": "초밥",
@@ -9,6 +9,12 @@
     "mushroom": "검은 버섯",
     "snack": "눅눅한 건빵",
     "scrap": "식은 죽",
-    "tutorial": "첫 끼니"
+    "tutorial": "첫 끼니",
+    "feast": "잔칫상",
+    "tonic": "영력 차",
+    "flesh": "정체 모를 고깃점",
+    "elixir": "4번대 비약",
+    "purify": "쓴 약탕",
+    "relic": "명가의 진상품"
   }
 }

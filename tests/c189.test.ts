@@ -17,8 +17,8 @@ const H = getFaction('hollow');
 const S = getFaction('shinigami');
 
 describe('3 종족 말: 화면 글자는 종족 설정에서', () => {
-  it('foodGroupName = 호로 먹이 / 사신 식량, 귀환 문구에 둥지 칸 없음', () => {
-    expect(H.foodGroupName).toBe('먹이');
+  it('foodGroupName = 두 종족 식량 (C.708 GDD 4절 v6.438 — 호로 음식 용어 삭제), 귀환 문구에 둥지 칸 없음', () => {
+    expect(H.foodGroupName).toBe('식량');
     expect(S.foodGroupName).toBe('식량');
     expect(endReasonText('returned', S)).toContain(S.nestName);
     expect(endReasonText('returned', S)).not.toContain('둥지');

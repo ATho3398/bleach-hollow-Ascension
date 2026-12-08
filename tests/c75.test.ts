@@ -392,7 +392,7 @@ describe('32-1 10번: 연속 클리어 (같은 ★ 클리어마다 다음 원정
     const f = getFaction('hollow');
     expect(difficultyInfo(f, 3, 2, 4)).toBe('★3 · 연속 4번째 · 권장 — 적이 3단계(아쥬커스)보다 조금 세고 보상이 늘어난다');
     expect(difficultyInfo(f, 1, 0, 0)).toBe('★1 · 권장 — 적이 1단계(호로)만큼 세다');
-    expect(difficultyDetail(f, 3, 4).lines.slice(0, 3)).toEqual(['적 기준: 3단계(아쥬커스) · +20%', '먹이·노력치: +70%', '골드: +28%']);
+    expect(difficultyDetail(f, 3, 4).lines.slice(0, 3)).toEqual(['적 기준: 3단계(아쥬커스) · +20%', '식량·노력치: +70%', '골드: +28%']);
     expect(src('src/ui/planView.ts')).toContain('h.streak');
   });
 });

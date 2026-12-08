@@ -33,7 +33,7 @@ export const ANIM_ACTIONS: readonly AnimActionDef[] = [
   { key: 'hit', label: '맞음', mode: 'once', ms: 140, where: '피격', fallback: '흰 실루엣 깜빡임 2번 + 뒤로 튕김' },
   { key: 'win', label: '기뻐하기', mode: 'hold', ms: 180, where: '전투 승리, 교감', fallback: '지금 연출' },
   { key: 'lose', label: '패배', mode: 'hold', ms: 180, where: '전투 패배(적은 쓰러짐)', fallback: '지금 연출' },
-  { key: 'eat', label: '먹기', mode: 'once', ms: 180, where: '먹이 주기', fallback: '지금 연출' },
+  { key: 'eat', label: '먹기', mode: 'once', ms: 180, where: '식사', fallback: '지금 연출' },
   { key: 'sleep', label: '잠', mode: 'loop', ms: 450, where: '재우기', fallback: '지금 연출' },
   { key: 'release', label: '해방 변신', mode: 'once', ms: 150, where: '해방(캐릭터 누르기)', fallback: '공통 컷인' },
   { key: 'homeIdle', label: '홈 대기', mode: 'loop', ms: 300, endMs: 450, where: '방(둥지) 평소', fallback: '대기' },

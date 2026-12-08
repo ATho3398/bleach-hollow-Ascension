@@ -92,7 +92,7 @@ describe('튜토리얼 보상 = 노란 알림 때 지급 (C.624, GDD 13-5 v6.335
     expect(app).not.toContain('가방에 회복 물건이 들어왔다');
     expect(app).toContain("eyebrow: '빈사 치료 보상'");
     expect(app).toContain("eyebrow: '첫 식사 보상', title: `모든 일반 ${faction.nestActionsShort?.feed ?? faction.foodGroupName} +${each}`");
-    expect(getFaction('hollow').nestActionsShort?.feed).toBe('먹이');
+    expect(getFaction('hollow').nestActionsShort?.feed).toBe('식사'); // C.708 호로 = 사신 음식 용어
     expect(getFaction('shinigami').nestActionsShort?.feed).toBe('식사');
     // 첫 끼니 결과 카드 (먹는 연출 뒤 같은 카드가 결과로 바뀌고 [다음] → 알림)
     const feed = (JSON.parse(readFileSync('src/data/help/tutorial.json', 'utf8')).recover as { id: string; done?: string }[]).find((x) => x.id === 'feed');

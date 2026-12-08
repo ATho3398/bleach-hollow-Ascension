@@ -268,20 +268,12 @@
   "tagline": "적을 포식해 자라는 괴물",
   "pickNote": "적을 {absorbActionName}해 블록과 능력치를 얻고, 진화할수록 모습이 바뀐다. {nestName}에서 {foodGroupName}(으)로 돌보며 {riskGaugeName}을(를) 다스린다.",
   "randomNames": ["솜브라", "루세로", "비엔토", "피에드라", "아세로", "칼라베라", "렐람파고", "트루에노", "티니에블라", "세니사", "에스피나", "콜미요", "그라니소", "알라크란", "쿠에르보", "세르피엔테", "브루마", "오소", "파하로", "로시오", "오르카", "루나", "에스트레야", "플로르", "산그레", "우에소", "코메타", "볼칸", "벤다발", "니에베"],
-  "nestActionsShort": {"feed": "먹이"},
-  "foodGroupName": "먹이",
+  "nestActionsShort": {"feed": "식사"},
+  "foodGroupName": "식량",
   "nestActions": {
-    "feed": "먹이 주기",
+    "feed": "식사 / 영력 보급",
     "sleep": "재우기",
     "pet": "교감"
-  },
-  "foodNames": {
-    "feast": "영혼 덩어리",
-    "tonic": "영압 응축물",
-    "flesh": "호로의 살점",
-    "elixir": "초속재생 핵",
-    "purify": "정화된 영자",
-    "relic": "가면 파편"
   },
   "weaponName": "몸의 무기",
   "refineStoneName": "제련석",

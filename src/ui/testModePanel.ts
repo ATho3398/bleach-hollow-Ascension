@@ -438,7 +438,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
     } });
     return [panel({ title: '아이템 생성', aside: TEST_ITEM_KIND_NAMES[kindSel.value as TestItemKind] }, g, row(make, all),
       note('장비는 종류 × 옵션(방어구 5종·장신구 옵션) 전부와 전설 이름 장비를 고른다(상점 장비 = 노멀, 드롭·우라하라 = 노멀~영웅). 전설은 이름 장비만이라 이름 장비가 아닌 것에 전설을 고르면 영웅으로 만든다. 강화는 전설만. 전설 특화 옵션은 준비 중.'),
-      note('우라하라 물건은 사는 것과 같은 효과를 공짜로 낸다. 먹이·소모품·뽑기권은 보관 상한까지(수련권은 제한 없음), 장비는 보관함이 차면 멈춘다. 꾸밈은 1개(보유)다. 골드·영옥·붕옥 재료 3종·초월 조각은 상한이 없다.'))];
+      note('우라하라 물건은 사는 것과 같은 효과를 공짜로 낸다. 식량·소모품·뽑기권은 보관 상한까지(수련권은 제한 없음), 장비는 보관함이 차면 멈춘다. 꾸밈은 1개(보유)다. 골드·영옥·붕옥 재료 3종·초월 조각은 상한이 없다.'))];
   }
 
   // ── 스킨 끼워보기 (GDD 109장 7): 가진 것 상관없이 이 종족 스킨·꾸밈 전부 착용·해제 ──
@@ -516,7 +516,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       ...(hd.onTimeAdvanced ? [panel({ title: '시간 앞당기기' },
         row(...TEST_TIME_STEPS.map((t) => button({ label: t.label, icon: 'i-timer', size: 'small', variant: 'primary', onClick: () => advance(t.minutes) }))),
         row(...[12, 48, 72].map((hr) => button({ label: `+${hr}시간`, icon: 'i-timer', size: 'small', onClick: () => advance(hr * 60) }))),
-        note('그 시간만큼 지난 것처럼 셈한다 (배부름·컨디션·교감·대기 보상·먹이 10분 한도·돌봄 요청·빈사·사망). 셈한 뒤 방으로 간다.'))] : []),
+        note('그 시간만큼 지난 것처럼 셈한다 (배부름·컨디션·교감·대기 보상·식사 10분 한도·돌봄 요청·빈사·사망). 셈한 뒤 방으로 간다.'))] : []),
       panel({ title: '테스트 칸' }, row(
         button({ label: '테스트 칸 초기화', icon: 'i-loop', variant: 'danger', onClick: hd.onReset }),
       ), note('초기화하면 테스트 칸을 지우고 처음 화면으로 간다. 테스트 모드 끄기는 맨 아래에 있다.')),
