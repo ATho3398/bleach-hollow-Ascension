@@ -1,7 +1,7 @@
 // 카드 배치 단계 (GDD 17-1): 원정을 시작하기 직전, 덱의 지형 타일을 12칸 길에 놓는다. 길 순서가 보이는 두 곳 중 하나(다른 하나는 바퀴 끝 팝업).
 // 엔진 상태는 이 화면이 닫힐 때까지 저장하지 않는다 — 취소하면 이어하던 원정은 그대로 남는다.
 import { beginPlanning, chooseDifficulty, chooseGround, finishPlanning, pickBranchTiles, type ExpeditionState } from '../engine/expedition';
-import { unlockLockText } from '../engine/unlocks';
+import { foeFacesGrid } from './enemyFaces';
 import { difficultyLabels, difficultyText, groundBgId, groundName, type FactionConfig } from '../engine/faction';
 import { clampStreak, difficultyGoldMultiplier, difficultyRewardMultiplier, isPeakDifficulty, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, recommendedDifficulty, streakEnemyFactor } from '../engine/difficulty';
 import { GROUNDS, type GroundDef } from '../data/grounds';
@@ -34,6 +34,8 @@ export interface PlanViewHandlers {
   streak?: { star: number; count: number };
   /** 스테이지 모험 (C.692): 챕터 맵에서 고른 스테이지 '3-5 · 노멀' — 있으면 ★ 줄·다른 사냥터를 숨기고 이 제목을 보인다(스테이지·사냥터는 원정에 이미 정해짐) */
   stageTitle?: string;
+  /** 자주 나오는 적 얼굴 바둑판의 속성 (스테이지 챕터 속성 치우침 — 없으면 사냥터 속성) */
+  foeElements?: readonly string[];
   /** 첫 진화 전 타일 잠김 (GDD 64장 1번): 배치 대신 "첫 진화 후 열림" 안내, 길은 빈 길 */
   tilesLocked?: boolean;
   /** 길에 놓을 수 있는 최대 칸 수 (GDD 85장 11번 8칸 + 상점 배치 칸). 없으면 제한 없음 */
@@ -199,7 +201,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   grounds.setAttribute('aria-label', '사냥터');
   enableDragScrollY(grounds);
   const gArt = el('div', 'bha-sdg__art bha-plan__art');
-  const gInfo = el('p', 'bha-plan__sub');
+  const gInfo = el('div', 'bha-plan__sub bha-plan__foes');
   let goBtn: HTMLButtonElement | null = null; // [출발] (아래에서 만든다)
   const gBtns = GROUNDS.map((g, i) => {
     const open = groundOpen(g);
@@ -208,7 +210,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     b.setAttribute('role', 'option');
     b.dataset.ground = g.id;
     const name = el('span', 'bha-sdg__itemname');
-    name.append(el('b', '', groundName(faction, g.id, i)), el('small', 'bha-faint', groundElementsText(faction, g)));
+    name.append(el('b', '', groundName(faction, g.id, i))); // '자주 나오는 속성' 글 삭제 (C.692 — 사용자 12-08, 자주 나오는 적 얼굴 바둑판이 대신)
     b.append(icon(open ? 'i-loop' : 'i-lock'), name);
     if (!open) b.title = groundLockText(g);
     b.onclick = () => {
@@ -242,7 +244,8 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
       gArt.append(lock);
     }
     if (goBtn) goBtn.disabled = !open;
-    gInfo.textContent = groundInfo(faction, g);
+    // 설명 칸 = 자주 나오는 적 얼굴 바둑판 (C.692 — 사용자 2026-12-08 "자주나오는 적 미니 페이스 바둑판식으로 띄워서, 그거 누르면 적 정보 뜨게", 글 없음)
+    gInfo.replaceChildren(foeFacesGrid(faction, h.foeElements ?? g.elements));
     syncDescMore();
   };
 
@@ -298,7 +301,8 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     groups: [groundDetail(faction, curGround), difficultyDetail(faction, curStar, h.streak?.star === curStar ? h.streak.count : 0)],
   }));
   descInfo.classList.add('bha-plan__descinfo');
-  desc.append(descScroll, descMore, descInfo);
+  desc.append(descScroll, descMore); // ⓘ 삭제 (C.692)
+  void descInfo;
 
   const help = button({ label: '도움말', icon: 'i-help', iconOnly: true, variant: 'ghost', size: 'small', onClick: h.onHelp });
   const autoBtn = h.onAutoAbsorb ? button({ label: '자동 흡수 설정', icon: 'i-absorb', iconOnly: true, variant: 'ghost', size: 'small', onClick: h.onAutoAbsorb }) : null; // 머리 줄이 넘치지 않게 아이콘만(이름은 aria-label·툴팁)
@@ -348,7 +352,6 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     // 스테이지 모험 (C.692): ★ 줄 숨김, 사냥터 목록 = 그 챕터 사냥터 하나, 설명 줄 = 스테이지 제목
     diff.hidden = true;
     gBtns.forEach((b, i) => { b.hidden = GROUNDS[i]!.id !== exp.groundId; });
-    dInfo.textContent = h.stageTitle;
     dInfo.dataset.stageTitle = '';
   } else pickStar(Math.min(unlocked, exp.difficulty));
   // 한 줄 안내 (GDD 100장 #25): 배치 요령 긴 문단은 ? 도움말(툴팁)로, 화면엔 "타일 고르기 → 빈 칸 누르기 · 놓은 타일 n/최대"
@@ -377,7 +380,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     mini.setAttribute('aria-label', `길 ${exp.slots.length}칸 · 놓은 타일 ${cap}`);
   };
   if (h.tilesLocked) {
-    sub.append(icon('i-lock'), ` ${unlockLockText(faction, 'tiles')}. 지금은 기본 길을 걷는다(빈 칸마다 떠돌이 적).`);
+    // 타일 잠김 안내 글 삭제 (C.692 — 사용자 12-08 "쓰잘데기없는 설명")
     sub.dataset.tilesLocked = '';
   } else {
     // 두 탭 같은 말 '놓은 타일 n/최대' (GDD 193장 19) — 최대를 다 놓으면 남은 빈 칸은 흐려진다(road.ts is-full)

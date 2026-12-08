@@ -159,6 +159,7 @@ import { arenaDialog, practiceArenaSource, testArenaSlot, testArenaSource, type 
 import { PRACTICE_DUMMY_ID, practiceArenaEnemy, practiceFlagsOf, practiceFoes } from '../engine/practiceArena';
 import { frontierStage, isDiffOpen, isStageOpen } from '../engine/adventure';
 import { chapterMapView, DIFF_NAMES } from './chapterMapView';
+import { chapterOfStage } from '../data/adventure';
 import type { StageDiff } from '../engine/difficulty';
 import { initTestMode, keyringTestTap, testSpeed } from './testMode';
 import { testPanelView, type TestTab } from './testModePanel';
@@ -1893,6 +1894,7 @@ export function startApp(host: HTMLElement): void {
         planView(root, faction, exp, save!.evolution.tierIndex, {
           unlockedDifficulty: save!.difficulty.unlocked,
           stageTitle: `${stageSel.id} · ${DIFF_NAMES[stageSel.diff]}`,
+          ...(chapterOfStage(stageSel.id)?.elements ? { foeElements: chapterOfStage(stageSel.id)!.elements } : {}),
           streak: save!.difficulty.streak,
           tilesLocked: !tilesUnlocked(save!),
           // 타일 안내가 뜰 차례면 [타일 배치] 탭으로 연다 (GDD 213장): 안내가 가리키는 가진 타일·길·프리셋 판이 그 탭에만 있다

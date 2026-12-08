@@ -1,19 +1,14 @@
-/* 일반 모험 챕터 맵 (GDD 6-2, C.692 — 사용자 고른 C안: 왼쪽 지도 + 오른쪽 고정 판). 색·간격 = 토큰만 */
-.bha-lcd .bha-app.bha-chmap { position: absolute; inset: 0; width: auto; height: auto; min-height: 0; max-width: none; display: flex; flex-direction: row; gap: var(--bha-sp-2); padding: var(--bha-sp-2); box-sizing: border-box; overflow: hidden; background: var(--bha-bg-0); }
+/* 일반 모험 챕터 맵 (GDD 6-2, C.692 — 사용자 고른 B안: 지도 + 아래 띠 + 노드 누르면 가운데 창). 색·간격 = 토큰만 */
+.bha-lcd .bha-app.bha-chmap { position: absolute; inset: 0; width: auto; height: auto; min-height: 0; max-width: none; display: flex; flex-direction: column; gap: var(--bha-sp-2); padding: var(--bha-sp-2); box-sizing: border-box; overflow: hidden; background: var(--bha-bg-0); }
 .bha-chmap__left { position: relative; flex: 1 1 auto; min-width: 0; border-radius: var(--bha-r-md); overflow: hidden; background: var(--bha-bg-2); box-shadow: 0 0 0 1px var(--bha-line-2), inset 0 1px 0 var(--bha-hi); }
-.bha-chmap__map { position: absolute; left: 0; right: 0; top: 40px; bottom: 36px; }
+.bha-chmap__map { position: absolute; left: 6%; right: 6%; top: 44px; bottom: 26px; }
 .bha-chmap__ghost { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--bha-font-display); font-size: var(--bha-fs-4xl); font-weight: var(--bha-fw-heavy); color: var(--bha-text-3); opacity: 0.16; pointer-events: none; white-space: nowrap; }
 .bha-chmap__paths { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .bha-chmap__paths line { stroke: var(--bha-line-2); stroke-width: 3; }
 .bha-chmap__paths line.is-open { stroke: var(--bha-accent); }
 .bha-chmap__paths line.is-locked { stroke-dasharray: 4 4; }
 .bha-chmap__tl { position: absolute; left: var(--bha-sp-2); top: var(--bha-sp-2); display: flex; gap: var(--bha-sp-1); z-index: var(--bha-z-raised); }
-.bha-chmap__title { position: absolute; right: var(--bha-sp-3); top: var(--bha-sp-3); font-size: var(--bha-fs-sm); color: var(--bha-text-2); font-weight: var(--bha-fw-bold); }
-.bha-chmap__arrow { position: absolute; bottom: var(--bha-sp-1); z-index: var(--bha-z-raised); }
-.bha-chmap__arrow--prev { left: var(--bha-sp-2); }
-.bha-chmap__arrow--next { right: var(--bha-sp-2); }
-.bha-chmap__arrow.is-dim { opacity: 0.4; }
-.bha-chmap__locknote { position: absolute; right: 48px; bottom: var(--bha-sp-2); margin: 0; font-size: var(--bha-fs-xs); color: var(--bha-warn); }
+.bha-chmap__locknote { position: absolute; right: var(--bha-sp-3); bottom: var(--bha-sp-1); margin: 0; font-size: var(--bha-fs-xs); color: var(--bha-warn); }
 .bha-chmap__node { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; padding: 0; border-radius: var(--bha-r-pill); border: 2px solid var(--bha-line-2); background: var(--bha-bg-3); color: var(--bha-text-1); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .bha-chmap__node.is-boss { width: 42px; height: 42px; margin: -21px 0 0 -21px; color: var(--bha-rare); }
 .bha-chmap__node.is-elite { outline: 2px solid var(--bha-line-2); outline-offset: 2px; }
@@ -26,8 +21,6 @@
 .bha-chmap__dots { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 16px; display: flex; gap: 2px; }
 .bha-chmap__dots i { width: 4px; height: 4px; border-radius: var(--bha-r-pill); background: var(--bha-line-2); }
 .bha-chmap__dots i.is-on { background: var(--bha-accent); }
-.bha-chmap__panel { flex: 0 0 232px; display: flex; flex-direction: column; gap: var(--bha-sp-2); padding: var(--bha-sp-3); box-sizing: border-box; border-radius: var(--bha-r-md); background: var(--bha-bg-1); box-shadow: 0 0 0 1px var(--bha-line-2), inset 0 1px 0 var(--bha-hi); min-height: 0; overflow: hidden; }
-.bha-chmap__ptitle { margin: 0; display: flex; align-items: center; gap: var(--bha-sp-1); font-size: var(--bha-fs-md); }
 .bha-chmap__rec { margin: 0; font-size: var(--bha-fs-sm); color: var(--bha-text-2); }
 .bha-chmap__warn { color: var(--bha-warn); }
 .bha-chmap__diffs { display: flex; gap: var(--bha-sp-1); }
@@ -41,3 +34,22 @@
 .bha-chmap__chrow.is-on { border-color: var(--bha-focus); }
 .bha-chmap__chrow.is-locked { opacity: 0.5; cursor: default; }
 .bha-chmap__chcount { font-size: var(--bha-fs-sm); color: var(--bha-text-2); }
+/* 아래 띠: ◀ · 지역 · 챕터 이름 · 클리어 n/전체 · ▶ */
+.bha-chmap__strip { flex: 0 0 44px; display: flex; align-items: center; gap: var(--bha-sp-2); padding: 0 var(--bha-sp-2); border-radius: var(--bha-r-md); background: var(--bha-bg-1); box-shadow: 0 0 0 1px var(--bha-line-2), inset 0 1px 0 var(--bha-hi); }
+.bha-chmap__stripmid { flex: 1 1 auto; display: flex; align-items: baseline; justify-content: center; gap: var(--bha-sp-4); min-width: 0; white-space: nowrap; }
+.bha-chmap__region, .bha-chmap__count { font-size: var(--bha-fs-sm); color: var(--bha-text-2); }
+.bha-chmap__title { font-size: var(--bha-fs-md); color: var(--bha-text-1); }
+.bha-chmap__strip .bha-btn.is-dim { opacity: 0.4; }
+/* 스테이지 창 (가운데, 공용 확인 창 틀) */
+.bha-chmap__panel { display: flex; flex-direction: column; gap: var(--bha-sp-2); min-width: 340px; }
+.bha-chmap__prow { display: flex; gap: var(--bha-sp-4); align-items: flex-start; }
+.bha-chmap__prow > .bha-chmap__foes { flex: 1 1 auto; min-width: 0; }
+.bha-chmap__rec { display: flex; align-items: center; gap: 2px; }
+/* 자주 나오는 적 얼굴 바둑판 (글 없음) — 모험 준비 화면도 같이 쓴다 */
+.bha-foefaces { display: grid; grid-template-columns: repeat(auto-fill, 40px); gap: var(--bha-sp-1); }
+.bha-foefaces__cell { width: 40px; height: 40px; padding: 0; border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-3); cursor: pointer; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.bha-foefaces__cell.is-elite { outline: 2px solid var(--bha-line-2); outline-offset: -4px; }
+.bha-foefaces__art { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.bha-foefaces__art img { width: 100%; height: 100%; object-fit: contain; }
+/* 스테이지 창 위에서 연 적 정보 창은 그 위로 (스테이지 창 = 공용 확인 창 층) */
+.bha-lcd .bha-overlay.bha-chmap__dialog ~ .bha-overlay.bha-itemdialog { z-index: calc(var(--bha-z-tutorial) + 2); }

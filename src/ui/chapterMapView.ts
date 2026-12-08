@@ -1,10 +1,10 @@
-// 일반 모험 챕터 맵 (GDD 6-2 v6.4xx, C.692 — 레벨 디자인 v3 ⑤장 · 사용자 고른 C안 '왼쪽 지도 + 오른쪽 고정 판'):
-//  - 왼쪽 = 챕터 지도(배경 그림 키 scene.chapter.<n> — 그림 대기, 지금은 토큰 단색 + 흐린 챕터 이름) · 노드(1-1…) · 길 선(열린 구간 실선, 잠긴 구간 점선)
-//  - 왼쪽 위 [월드맵으로][챕터 선택] · 지도 아래 왼쪽·오른쪽 작은 ◀ ▶(이전/다음 챕터, 잠긴 다음 챕터 = 흐림 + 한 줄)
-//  - 오른쪽 고정 판 = 고른 스테이지(처음 = 지금 도전할 스테이지): 제목 · 권장 · 난이도 3칸 · 첫 클리어 보상 · 나오는 적 · [출발 준비]
+// 일반 모험 챕터 맵 (GDD 6-2 v6.4xx, C.692 — 레벨 디자인 v3 ⑤장 · 사용자 고른 B안 '지도 + 아래 띠 + 노드 누르면 가운데 창'):
+//  - 위 = 챕터 지도(배경 그림 키 scene.chapter.<n> — 그림 대기, 지금은 토큰 단색 + 흐린 챕터 이름) · 노드(1-1…) · 길 선(열린 구간 실선, 잠긴 구간 점선)
+//  - 왼쪽 위 [월드맵으로][챕터 선택] · 아래 띠 = 지역 · 챕터 이름 · 클리어 n/전체, 띠 양끝 작은 ◀ ▶(이전/다음 챕터, 잠긴 다음 챕터 = 흐림 + 한 줄)
+//  - 노드 누름 = 가운데 창(뒤 어둡게): 제목 · 권장 · 난이도 3칸 · 첫 클리어 보상 · 나오는 적 얼굴 바둑판(누르면 적 정보) · [닫기][출발 준비]
 //  - 재화 칩 없음. 문구·이름은 데이터(챕터·지역)·종족 설정(단계 이름·해방 이름) — 종족 id 분기 없음
 import { button, el, icon, mountApp } from './bha/dom';
-import { elementsMark } from './bha/element';
+import { foeFacesGrid } from './enemyFaces';
 import { rewardGrid } from './bha/rewardGrid';
 import { rewardItemsOf } from './rewardItems';
 import { confirmDialog } from './confirmDialog';
@@ -51,8 +51,10 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
   let diff: StageDiff = isDiffOpen(adv, sel.id, adv.last.diff) ? adv.last.diff : 'normal';
 
   const map = el('div', 'bha-chmap__map');
-  const panel = el('aside', 'bha-chmap__panel');
-  const title = el('span', 'bha-chmap__title');
+  const panel = el('div', 'bha-chmap__panel');
+  const title = el('b', 'bha-chmap__title');
+  const region = el('span', 'bha-chmap__region');
+  const count = el('span', 'bha-chmap__count');
   const prev = button({ label: '이전 챕터', icon: 'i-chevron-left', iconOnly: true, size: 'small', onClick: () => go(chapterNo - 1) });
   const next = button({ label: '다음 챕터', icon: 'i-chevron-right', iconOnly: true, size: 'small', onClick: () => go(chapterNo + 1) });
   prev.classList.add('bha-chmap__arrow', 'bha-chmap__arrow--prev');
@@ -111,9 +113,11 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
   function paint(): void {
     const c = getChapter(chapterNo)!;
     title.textContent = `${c.no} · ${c.name}`;
-    prev.hidden = c.no === 1;
+    region.textContent = regionOf(c).name;
+    count.textContent = `클리어 ${chapterClearCount(adv, c.no)}/${c.stages.length}`;
+    prev.style.visibility = c.no === 1 ? 'hidden' : '';
     const nextOpen = c.no < CHAPTERS.length && isChapterOpen(adv, c.no + 1);
-    next.hidden = c.no === CHAPTERS.length;
+    next.style.visibility = c.no === CHAPTERS.length ? 'hidden' : '';
     next.classList.toggle('is-dim', !nextOpen);
     next.dataset.locked = String(!nextOpen);
     lockNote.hidden = true;
@@ -157,18 +161,22 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
         n.append(dots);
       }
       n.disabled = !open;
-      n.onclick = () => { sel = s; if (!isDiffOpen(adv, s.id, diff)) diff = 'normal'; save_(); paint(); };
+      n.onclick = () => { sel = s; if (!isDiffOpen(adv, s.id, diff)) diff = 'normal'; save_(); paint(); openStage(); };
       map.append(n);
     }
+  }
+
+  /** 스테이지 창 (B안: 화면 가운데, 뒤 어둡게 — 공용 확인 창 틀, ◀·Esc = 닫기) */
+  function openStage(): void {
     paintPanel();
+    confirmDialog({ title: `${sel.id} · ${getChapter(sel.chapter)!.name}`, content: panel, yes: '출발 준비', no: '닫기', cls: 'bha-chmap__dialog', onYes: () => { save_(); h.onStart(sel.id, diff); } });
   }
 
   function paintPanel(): void {
     const c = getChapter(sel.chapter)!;
-    const head = el('h3', 'bha-chmap__ptitle', `${sel.id} · ${c.name}`);
-    if (sel.kind === 'boss') head.prepend(icon('v2-star', 'sm'));
-    if (sel.kind === 'elite') head.prepend(icon('v2-skull', 'sm'));
     const rec = el('p', 'bha-chmap__rec');
+    if (sel.kind === 'boss') rec.append(icon('v2-star', 'sm'), ' ');
+    if (sel.kind === 'elite') rec.append(icon('v2-skull', 'sm'), ' ');
     const recName = el('b', rungReached(save, sel.rec) ? '' : 'bha-chmap__warn', rungName(faction, sel.rec));
     rec.append('권장: ', recName);
     const seg = el('div', 'bha-chmap__diffs');
@@ -190,17 +198,21 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     const grid = rewardGrid(n > 0 ? rewardItemsOf(faction, save, [{ kind: 'jade', n }]) : [], { label: '첫 클리어 보상', empty: '없음' });
     if (taken) { grid.classList.add('is-taken'); rew.append(grid, el('span', 'bha-badge bha-chmap__taken', '받음')); } else rew.append(grid);
     const foes = el('div', 'bha-chmap__foes');
-    foes.append(el('span', 'bha-label', '나오는 적'), elementsMark(c.elements ?? getGround(c.groundId).elements, faction.id));
-    const go = button({ label: '출발 준비', icon: 'i-play', variant: 'primary', size: 'lg', block: true, onClick: () => { save_(); h.onStart(sel.id, diff); } });
-    go.dataset.stageGo = '';
-    panel.replaceChildren(head, rec, seg, rew, foes, el('div', 'bha-grow'), go);
+    foes.append(el('span', 'bha-label', '나오는 적'), foeFacesGrid(faction, c.elements ?? getGround(c.groundId).elements));
+    const mid = el('div', 'bha-chmap__prow');
+    mid.append(rew, foes);
+    panel.replaceChildren(rec, seg, mid);
     panel.dataset.stage = sel.id;
     panel.dataset.diff = diff;
   }
 
+  const strip = el('footer', 'bha-chmap__strip');
+  const mid = el('div', 'bha-chmap__stripmid');
+  mid.append(region, title, count);
+  strip.append(prev, mid, next);
   const left = el('section', 'bha-chmap__left');
-  left.append(map, tl, title, prev, next, lockNote);
-  const app = mountApp(root, { fixed: true, cls: 'bha-chmap bha-v2' }, left, panel);
+  left.append(map, tl, lockNote);
+  const app = mountApp(root, { fixed: true, cls: 'bha-chmap bha-v2' }, left, strip);
   app.dataset.screen = 'chapter-map';
   paint();
 }

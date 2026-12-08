@@ -1,5 +1,5 @@
-// C.692 proof (GDD 6-2 일반 모험 챕터 맵 — 사용자 고른 C안 '왼쪽 지도 + 오른쪽 고정 판'): 1배 PC 844×390.
-// 01 새 몸 1챕터(1-1 만 열림) · 02 3챕터 중간(옛 ★4 → 3-2, 어려움 고름) · 03 챕터 선택 창 · 04 잠긴 ▶ 한 줄 · 05 [출발 준비] → 모험 준비 '3-2 · 노멀'. 실행: node scripts/c692-proof.cjs [저장 폴더]
+// C.692 proof (GDD 6-2 일반 모험 챕터 맵 — 사용자 고른 B안 '지도 + 아래 띠 + 가운데 창'): 1배 PC 844×390.
+// 01 새 몸 1챕터 · 02 3챕터 노드 → 가운데 스테이지 창(어려움·적 얼굴) · 02b 적 얼굴 → 적 정보 창 · 03 챕터 선택 창 · 04 잠긴 ▶ 한 줄 · 05 [출발 준비] → 모험 준비(적 얼굴 바둑판). 실행: node scripts/c692-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
@@ -53,6 +53,10 @@ const st = (page) => page.evaluate(() => ({
   title: document.querySelector('.bha-chmap__title')?.textContent,
   nodes: [...document.querySelectorAll('.bha-chmap__node')].map((n) => n.dataset.stage + (n.classList.contains('is-locked') ? ':lock' : n.classList.contains('is-clear') ? ':clear' : ':open')).join(' '),
   panel: document.querySelector('.bha-chmap__panel')?.innerText?.replace(/\s+/g, ' '),
+  strip: document.querySelector('.bha-chmap__strip')?.innerText?.replace(/\s+/g, ' '),
+  faces: document.querySelectorAll('.bha-foefaces__cell').length,
+  dialog: document.querySelector('.bha-dexmodal')?.innerText?.replace(/\s+/g, ' ') ?? null,
+  planText: document.querySelector('[data-plan-prep]')?.innerText?.replace(/\s+/g, ' ') ?? null,
   note: document.querySelector('.bha-chmap__locknote:not([hidden])')?.textContent ?? null,
   info: document.querySelector('[data-stage-title]')?.textContent ?? null,
   overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -81,11 +85,14 @@ const st = (page) => page.evaluate(() => ({
       if (!(await toMap(page))) throw new Error('챕터 맵에 못 감');
       await page.locator('[data-stage="3-1"]').first().click(); await wait(300);
       await page.locator('[data-diff="hard"]').click();
-      await shot(page, '02-pc-shinigami-ch3-hard.png', 'mid');
+      await shot(page, '02-pc-shinigami-ch3-stage-dialog.png', 'mid');
+      await page.locator('.bha-chmap__panel .bha-foefaces__cell').first().click(); await shot(page, '02b-pc-foe-info.png', 'foe');
+      await page.keyboard.press('Escape'); await wait(400);
+      await page.keyboard.press('Escape'); await wait(400);
       await page.locator('[data-chapter-list]').click(); await shot(page, '03-pc-chapter-list.png', 'list');
       await page.keyboard.press('Escape'); await wait(400);
-      await page.locator('[data-stage="3-2"]').first().click(); await wait(300);
-      await page.locator('[data-stage-go]').click(); await wait(1200);
+      await page.locator('[data-stage="3-2"]').first().click(); await wait(400);
+      await page.getByRole('button', { name: '출발 준비' }).click(); await wait(1200);
       await shot(page, '05-pc-plan-3-2.png', 'plan');
       await page.keyboard.press('Escape'); await wait(900);
       proof.steps.backFromPlan = await st(page);

@@ -53,7 +53,8 @@ describe('왼쪽 = 사냥터 3곳 (이름 + 자주 나오는 속성, 잠긴 곳 
         expect(groundInfo(f, g)).toContain(groundElementsText(f, g)); // 설명 칸도 같은 말
       });
     }
-    expect(pv).toContain("el('small', 'bha-faint', groundElementsText(faction, g))");
+    expect(pv).not.toContain("el('small', 'bha-faint', groundElementsText(faction, g))"); // C.693: 줄의 '자주 나오는 속성' 글 삭제 → 얼굴 바둑판
+    expect(pv).toContain('foeFacesGrid(faction');
   });
   it('열리는 단계 = 첫 곳 기본 · 둘째 3단계 · 셋째 4단계, 잠긴 곳 = 자물쇠 아이콘 + is-locked(점선·흐림)', () => {
     expect(GROUNDS.map((g) => g.unlockTierIndex)).toEqual([0, 2, 3]);

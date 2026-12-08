@@ -55,7 +55,7 @@ export function whereText(faction: FactionConfig, where: string | null | undefin
 }
 
 /** 그림 칸: 파일(`enemy-<적id>.png`, GDD 17-6 자동 인식)이 있으면 그 그림, 없으면 아이콘(미발견 ? / 만난 뒤 강적 소굴 마크 — 보스 그림은 아직 없다). 미발견은 실루엣(.is-silhouette) */
-function enemyArtBox(enemyId: string, known: boolean, cls: string): HTMLElement {
+export function enemyArtBox(enemyId: string, known: boolean, cls: string): HTMLElement {
   const box = h('span', `bha-art bha-art--frame bha-edex__art ${cls}${known ? '' : ' is-silhouette'}`);
   const art = foeArtOf(enemyId);
   if (art?.src) {
