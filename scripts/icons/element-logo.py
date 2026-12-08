@@ -172,7 +172,42 @@ def d_attr(ch, ramp, inner="bold"):
     disc(img, 15, f)
     cov = glyph(ch, 21, 0, 0.2)
     ink(img, cov, hx('#ffffff'), hx('#ffffff'), 0.5, 0.5)  # 흰 한자, 외곽선 없음
+    gloss(img)
     return img
+
+def gloss_sweep(img, sw):
+    for y in range(N):
+        for x in range(N):
+            dx, dy = x - C, y - C
+            if math.hypot(dx, dy) > 13 or img.getpixel((x, y))[3] == 0: continue
+            b = (dx - dy) / 24 - sw
+            if abs(b) < 0.06: img.putpixel((x, y), lighten(img.getpixel((x, y)), 0.55))
+            elif abs(b) < 0.11: img.putpixel((x, y), lighten(img.getpixel((x, y)), 0.25))
+
+def lighten(c, k):
+    return tuple(round(c[i] + (255 - c[i]) * k) for i in range(3)) + (c[3],)
+
+def gloss(img, sweep=None):
+    """광택 (사용자 2026-12-08 "여기에 광택만 넣어줄래?"): 유리 구슬처럼 왼쪽 위 초승달 빛 + 반짝 점 둘.
+    sweep(−1~1)을 주면 대각 빛줄기가 지나가는 프레임 (움직이는 판)"""
+    for y in range(N):
+        for x in range(N):
+            dx, dy = x - C, y - C
+            d = math.hypot(dx, dy)
+            if d > 12 or img.getpixel((x, y))[3] == 0: continue
+            c = img.getpixel((x, y))
+            # 초승달: 원판 안 r 11.5 원에서, 오른쪽 아래로 2.6 옮긴 원을 뺀 왼쪽 위 띠
+            if d < 11.5 and math.hypot(dx - 2.6, dy - 2.6) > 11.2 and dx + dy < -4:
+                img.putpixel((x, y), lighten(c, 0.42 if math.hypot(dx - 2.6, dy - 2.6) > 12.2 else 0.26))
+            # 지나가는 빛줄기
+            if sweep is not None:
+                b = (dx - dy) / 24 - sweep
+                if abs(b) < 0.06: img.putpixel((x, y), lighten(img.getpixel((x, y)), 0.55))
+                elif abs(b) < 0.11: img.putpixel((x, y), lighten(img.getpixel((x, y)), 0.25))
+    # 반짝 점: 왼쪽 위 테 안쪽
+    for (x, y, k) in ((9, 8, 0.85), (10, 7, 0.6), (8, 9, 0.6), (11, 6, 0.35)):
+        c = img.getpixel((x, y))
+        if c[3]: img.putpixel((x, y), lighten(c, k))
 
 def all_seals(out):
     # 사용자 2026-12-08 "2번으로 하고 채도 확 올려. 대비도 쎄게 하고. 한자 테두리는 없애도 되고." → 진한 안쪽 테 하나만, 진한 색·센 대비, 한자 외곽선 없음
@@ -194,6 +229,20 @@ def one_set(out, inner):
         sheet.alpha_composite(im.resize((N * Z, N * Z), Image.NEAREST), (cx, cy))
         sheet.alpha_composite(im, (cx + (N * Z - N) // 2, cy + N * Z + 6))
     sheet.save(os.path.join(out, f'elements-8-{inner}.png'))
+    # 움직이는 판: 대각 빛줄기가 한 번 지나가고 쉼 (30fps, 1.6초)
+    frames = []
+    for f in range(48):
+        u = f / 18
+        sw = -1.2 + 2.4 * u if u <= 1 else None
+        fr = Image.new('RGBA', sheet.size, (44, 38, 48, 255))
+        for i, (eid, ch, base) in enumerate(ELEMENTS):
+            im = d_attr(ch, ramp_of(base), inner)
+            if sw is not None: gloss_sweep(im, sw)
+            cx, cy = 20 + (i % cols) * W, 10 + (i // cols) * (W + N + 12)
+            fr.alpha_composite(im.resize((N * Z, N * Z), Image.NEAREST), (cx, cy))
+            fr.alpha_composite(im, (cx + (N * Z - N) // 2, cy + N * Z + 6))
+        frames.append(fr.convert('RGB'))
+    frames[0].save(os.path.join(out, f'elements-8-{inner}-shine.gif'), save_all=True, append_images=frames[1:], duration=33, loop=0)
 
 if __name__ == '__main__' and len(sys.argv) > 3 and sys.argv[3] == 'all':
     all_seals(OUT)
