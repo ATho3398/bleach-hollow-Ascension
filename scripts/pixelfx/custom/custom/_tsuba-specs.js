@@ -87,7 +87,7 @@ export const TSUBA_SPECS = {
     shinigami: { name: "만리장", outline: { family: "poly", r: 29, sides: 8, round: 0.25, rot: Math.PI / 8 }, rim: { kind: "double", w: 3 }, mat: "bronze", inlay: null, hitsu: true,
       motifs: [{ m: "nanako", tech: "nanako" }, { m: "diamonds", tech: "relief", at: 9.4, size: 3.4 }, { m: "mountains", tech: "pierce", at: 16.2 }] },
     hollow: { name: "무랄라", outline: { family: "poly", r: 28.5, sides: 4, round: 0.2, rot: 0 }, rim: { kind: "round", w: 2.4 }, mat: "obsidian", inlay: "earth", hitsu: false,
-      motifs: [{ m: "bricks", tech: "pierce", at: 19 }, { m: "rings", tech: "incise", at: [10, 13] }] },
+      motifs: [{ m: "petalHoles", tech: "pierce", n: 8, at: 20, len: 4, w: 1, off: 0 }, { m: "rings", tech: "incise", at: [10, 13] }] },
   },
   "t4:earth:mixed": {
     shinigami: { name: "태산압정", outline: { family: "poly", r: 28.5, sides: 6, round: 0.25, rot: 0 }, rim: { kind: "double", w: 3 }, mat: "copper", inlay: "gold", hitsu: true,
@@ -104,9 +104,9 @@ export const TSUBA_SPECS = {
       motifs: [{ m: "fangs", tech: "relief", n: 4, r0: 7, r1: 15, off: 0.785 }, { m: "zigzag", tech: "inlay", n: 4, r0: 21, r1: 25 }] },
   },
   "t4:thunder:special": {
-    shinigami: { name: "운중뢰", outline: { family: "ring", r: 28, gap: 19, gapW: 3.6, spokes: 8, spokeW: 1.6, zig: true }, rim: { kind: "round", w: 2.2 }, mat: "silver", inlay: "thunder", hitsu: false,
+    shinigami: { name: "운중뢰", outline: { family: "ring", r: 28, gap: 19, gapW: 3.6, spokes: 8, spokeW: 1.6 }, rim: { kind: "round", w: 2.2 }, mat: "silver", inlay: "thunder", hitsu: false,
       motifs: [{ m: "clouds", tech: "incise", at: 10.5 }, { m: "rings", tech: "inlay", at: [15] }] },
-    hollow: { name: "토르멘타", outline: { family: "ring", r: 28, gap: 19, gapW: 3.6, spokes: 8, spokeW: 1.6, zig: true }, rim: { kind: "round", w: 2.2 }, mat: "obsidian", inlay: "thunder", hitsu: false,
+    hollow: { name: "토르멘타", outline: { family: "ring", r: 28, gap: 19, gapW: 3.6, spokes: 8, spokeW: 1.6 }, rim: { kind: "round", w: 2.2 }, mat: "obsidian", inlay: "thunder", hitsu: false,
       motifs: [{ m: "cracks", tech: "incise", n: 8, r0: 7, r1: 14 }, { m: "rings", tech: "inlay", at: [15] }] },
   },
   "t4:thunder:mixed": {
@@ -119,7 +119,7 @@ export const TSUBA_SPECS = {
   // ───────── 혈 · 독 · 허 ─────────
   "t4:blood:physical": {
     shinigami: { name: "주홍장", outline: { family: "oval", r: 29, ratio: 0.82 }, rim: { kind: "flat", w: 2.6 }, mat: "shakudo", inlay: "blood", hitsu: false,
-      motifs: [{ m: "shoji", tech: "pierce", cell: 4.5 }, { m: "drops", tech: "inlay", n: 4, at: 11 }] },
+      motifs: [{ m: "shoji", tech: "pierce", cell: 6, bar: 1.5, band: [16, 22.5] }, { m: "drops", tech: "inlay", n: 4, at: 11 }] },
     hollow: { name: "추파카브라", outline: { family: "oval", r: 29, ratio: 0.82 }, rim: { kind: "none" }, mat: "obsidian", inlay: "blood", hitsu: false,
       motifs: [{ m: "fangs", tech: "pierce", n: 8, r0: 15, r1: 23 }, { m: "drops", tech: "inlay", n: 4, at: 11 }] },
   },
@@ -127,7 +127,7 @@ export const TSUBA_SPECS = {
     shinigami: { name: "칠보단혼사", outline: { family: "mokko", r: 28.5, lobes: 4, dent: 0.15 }, rim: { kind: "round", w: 2.4 }, mat: "bronze", inlay: "poison", hitsu: false,
       motifs: [{ m: "shippo", tech: "pierce", at: 20, r: 3.6 }, { m: "vine", tech: "relief" }, { m: "rings", tech: "inlay", at: [14.2] }] },
     hollow: { name: "비보라", outline: { family: "mokko", r: 28.5, lobes: 4, dent: 0.15 }, rim: { kind: "round", w: 2.4 }, mat: "iron", inlay: "poison", hitsu: false,
-      motifs: [{ m: "scales", tech: "incise", cell: 5 }, { m: "fangs", tech: "pierce", n: 4, r0: 16, r1: 23 }, { m: "rings", tech: "inlay", at: [13.5] }] },
+      motifs: [{ m: "scales", tech: "incise", cell: 8.5 }, { m: "rings", tech: "inlay", at: [13.5] }] },
   },
   "t4:kyo:mixed": {
     // forms.json retired: true (지금 게임에서 나오지 않음) — 표에는 두고, 렌더는 사용자 답에 따라
@@ -147,8 +147,8 @@ export const TSUBA_SPECS = {
   },
   "h4:fusion:fire+thunder": {
     // 불+뇌 융합: 바람개비형(돌아가는 불 수레) — 히든 전용 계열
-    shinigami: { name: "벽력화륜", outline: { family: "manji", r: 22.5, arms: 4, len: 6.8 }, rim: { kind: "none" }, mat: "copper", inlay: "thunder", hitsu: false,
-      motifs: [{ m: "swirl", tech: "relief", n: 4, r0: 6.5, r1: 14 }, { m: "edgeLine", tech: "inlay", inset: 2.4 }] },
+    shinigami: { name: "벽력화륜", outline: { family: "manji", r: 22.5, arms: 6, len: 6.5 }, rim: { kind: "none" }, mat: "copper", inlay: "thunder", hitsu: false,
+      motifs: [{ m: "swirl", tech: "relief", n: 6, r0: 6.5, r1: 14 }, { m: "edgeLine", tech: "inlay", inset: 2.4 }] },
     hollow: { name: "센테야", outline: { family: "manji", r: 22.5, arms: 8, len: 5.5 }, rim: { kind: "none" }, mat: "obsidian", inlay: "thunder", hitsu: false,
       motifs: [{ m: "swirl", tech: "incise", n: 8, r0: 6.5, r1: 14 }, { m: "dots", tech: "inlay", n: 8, at: 18, r: 1 }] },
   },

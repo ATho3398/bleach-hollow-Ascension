@@ -42,18 +42,33 @@ export const OUTLINES = {
   /** 목과형: 귀 n개(4·8), 대각 오목 깊이 dent */
   mokko: ({ r = 28.5, lobes = 4, dent = 0.14 }) => (a) => clampR(r * (1 - dent + dent * Math.sqrt(Math.abs(Math.cos((lobes / 2) * a))))),
   /** 각형: 변 n개, 모서리 둥글기 round(0~1), 돌림 rot */
-  poly: ({ r = 28, sides = 8, round = 0.3, rot = 0 }) => (a) => {
+  poly: ({ r = 28, sides = 8, round = 0.3, rot = 0, notch = 0 }) => (a) => {
     const k = Math.PI / sides, t = ((((a - rot) % (2 * k)) + 2 * k) % (2 * k)) - k; // 변 가운데 기준 각
     const flat = (r * Math.cos(k)) / Math.cos(t); // 다각형
-    return clampR(flat * (1 - round) + ((r * (1 + Math.cos(k))) / 2) * round);
+    let v = flat * (1 - round) + ((r * (1 + Math.cos(k))) / 2) * round;
+    if (notch) { // 이 빠진 자리(실패형): 좌우 거울로만 — 위아래는 다르게
+      const ax = Math.atan2(Math.sin(a), Math.abs(Math.cos(a)));
+      for (const [c, w] of [[-1.05, 0.13], [-0.2, 0.09], [0.55, 0.16], [1.3, 0.1]]) if (Math.abs(ax - c) < w) v -= notch * (1 - Math.abs(ax - c) / w);
+    }
+    return clampR(v);
   },
+  /** 이중 고리형: 원형 외곽 + 반지름 gap 에 폭 gapW 고리 투각, 살 spokes 개(굵기 spokeW) — 투각은 drawTsuba 가 ringHole 로 */
+  ring: ({ r = 28 }) => () => clampR(r),
   /** 국화형: 꽃잎 n장 물결, 깊이 depth */
   kiku: ({ r = 28.5, petals = 12, depth = 2.2 }) => (a) => clampR(r - depth * (1 - Math.abs(Math.cos((petals / 2) * a)) ** 0.6)),
   /** 불꽃·가시형: 혀 n개(위가 길게), 길이 len, 휨 없음(좌우 대칭) */
-  flame: ({ r = 22.5, tongues = 8, len = 6.5 }) => (a) => {
-    const c = Math.abs(Math.cos((tongues / 2) * a)) ** 3; // 혀 = 뾰족
-    const up = 0.75 + 0.25 * Math.max(0, -Math.sin(a)); // 위쪽 혀가 조금 더 김
-    return clampR(r + len * c * up);
+  flame: ({ r = 22.5, tongues = 8, len = 6.5, sharp = 3, lopsided = 0 }) => (a) => {
+    const c = Math.abs(Math.cos((tongues / 2) * a)) ** sharp; // 혀 = 뾰족
+    const lo = 0.25 + lopsided * 0.5;
+    const up = 1 - lo + lo * Math.max(0, -Math.sin(a)); // 위쪽 혀가 더 김 (lopsided = 폭주형, 좌우 대칭만)
+    const jag = lopsided ? 1 - lopsided * 0.35 * (0.5 + 0.5 * Math.cos(5 * Math.abs(a) + 1)) : 1; // 혀 길이 들쭉날쭉(좌우 거울)
+    return clampR(r + len * c * up * jag);
+  },
+  /** 만(卍)·바람개비형(히든 전용): 팔 arms 개가 한 방향으로 휘어 감김(회전 대칭) */
+  manji: ({ r = 22.5, arms = 4, len = 6.8 }) => (a) => {
+    const f = ((((a * arms) / (Math.PI * 2)) % 1) + 1) % 1;
+    const saw = f < 0.72 ? (f / 0.72) ** 2.2 : ((1 - f) / 0.28) ** 0.7;
+    return clampR(r + len * saw);
   },
   /** 방패·장구형: 가로:세로 비 ratio(>1 가로로 넓음), 허리 waist */
   oval: ({ r = 28, ratio = 0.82, waist = 0 }) => (a) => {
@@ -69,6 +84,15 @@ export const OUTLINES = {
  *   hitsu: 보조 구멍 쓰나, layers: [{ mask(x, y) → bool, tech: 'relief'|'incise'|'pierce'|'inlay'|'nanako', zone: 'inner'|'outer'|'any' }]
  * }  — layers 는 앞에서부터 칠하고, 뒤 것이 덮음. 투각(pierce)은 바깥 문양대(r ≥ 14)에서만 먹힘.
  */
+/** 이중 고리형 투각: 고리 틈(반지름 gap ± gapW/2)에서 살 자리를 뺀 곳 */
+export function ringHole({ gap = 19.5, gapW = 3, spokes = 4, spokeW = 3, off }, x, y) {
+  const d = Math.hypot(x, y);
+  if (Math.abs(d - gap) > gapW / 2) return false;
+  const a = Math.atan2(y, x), step = (Math.PI * 2) / spokes, o = off ?? (spokes % 4 === 2 ? Math.PI / 2 : 0);
+  let da = ((((a - o) % step) + step * 1.5) % step) - step / 2; // 가장 가까운 살까지 각
+  return Math.abs(d * Math.sin(da)) > spokeW / 2;
+}
+
 export function drawTsuba(p, t, spec, dur = 2.4) {
   const M = MATERIALS[spec.mat].map(hex), IN = spec.inlay ? hex(spec.inlay) : M[6];
   const edgeR = OUTLINES[spec.outline.family](spec.outline);
@@ -78,6 +102,7 @@ export function drawTsuba(p, t, spec, dur = 2.4) {
     const d = Math.hypot(x, y);
     if (d > edgeR(Math.atan2(y, x)) || nakago(x, y) || (spec.hitsu && hitsu(x, y))) return true;
     if (d < 14 || seppa(x, y) || d > edgeR(Math.atan2(y, x)) - rimW - 1) return false; // 투각은 바깥 문양대에서만, 테두리와 1px 떨어져
+    if (spec.outline.family === "ring" && ringHole(spec.outline, x, y)) return true;
     return pierce.some((L) => L.mask(x, y));
   };
   const sweep = -1.4 + 2.8 * ease.inOutSine(seg(t % dur, 0.3, 1.5));
