@@ -6,7 +6,7 @@ import { findEnemyDef } from '../data/bosses';
 import { NORMAL_ELEMENT, elementName, statName, weaknessesOf } from '../data/elements';
 import { MINUS, normalSlotNote, signed } from '../data/help/textFormat';
 import { STAT_IDS, pickFaction, type EnemyDef, type StatId } from '../data/schema';
-import { getTrait, traitDescription, traitName } from '../data/traits';
+import { getTrait, traitName } from '../data/traits';
 import { absorbModeRule, blocklessReason, enhanceLevel, isFull, ownsElement, ownsTraitBlock, type AbsorbMode, type AbsorbOffer } from '../engine/absorb';
 import { chooseAbsorb, chooseRelease, previewAbsorb, type ExpeditionState } from '../engine/expedition';
 import type { FactionConfig } from '../engine/faction';
@@ -15,7 +15,7 @@ import { v2Icon } from './bha/iconMap';
 import { traitBlockTile } from './buildPanel';
 import { playCosmeticFx } from './bha/cosmeticFx';
 import { elementColor, elementDot, elementMark, paintElement } from './bha/element';
-import { devText, plainText, shownName } from './displayName';
+import { devText, shownName } from './displayName';
 import { confirmDialog } from './confirmDialog';
 import { openAbsorbStatus } from './absorbStatus';
 import { traitDiffLine } from './traitDiff';
@@ -290,6 +290,13 @@ export function enhanceFraction(build: Parameters<typeof enhanceLevel>[0], eleme
 }
 
 /** 흡수 화면에서는 블록 효과 수치 줄("효과: 위력 기본 공격 n회분")을 뺀다 — 수치는 가방 블록 상세에서 (GDD 158장 4·5) */
+/** 흡수 화면 후보의 한 줄 (C.699, GDD 6-12 v6.427): 효과 수치가 있는 패시브만 '효과 한 줄'(traitDiffLine), 공격·막기·회복 블록·외형 파츠는 없음(null) —
+ *  계열 이름·체인 단계 기술·3단계 효과·'○ 속성 본체 기술이다' 설명은 보이지 않는다 */
+export function absorbInfoLine(faction: FactionConfig, id: string): string | null {
+  const t = getTrait(id);
+  return t.kind === 'passive' && t.passive ? traitDiffLine(faction, id) : null;
+}
+
 export function absorbDesc(text: string): string {
   return text.split('\n').filter((l) => !/^\s*(\[임시\]\s*)?효과\s*:/.test(l) && !/회분/.test(l)).join('\n');
 }
@@ -465,9 +472,10 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     // 카드 자체가 고르기 버튼이라는 표시 (GDD 100장 #50)
     foot.append(el('b', 'bha-cand__pick', '✓ 고르기'));
     const body = el('span', 'bha-cand__body');
-    const desc = absorbDesc(plainText(traitDescription(id, faction.id)));
-    // GDD 193장 5 (C.312): 같은 속성 블록 설명이 글자까지 같아 고를 근거가 없었다 → 블록마다 실제 데이터 차이 한 줄 (계열·단계 기술·추가 효과)
-    body.append(top, el('span', 'bha-cand__diff', traitDiffLine(faction, id)), ...(desc ? [el('span', 'bha-cand__desc', desc)] : []), foot);
+    // 설명 줄 삭제 (C.699, GDD 6-12 v6.427 — 사용자 2026-12-08 "체인별로 무슨 스킬 쓰는지 왜알려주는데. 저거 다 지우고 … 불속성 본체기술이다 이런거 다뺴"):
+    //  카드 = 이름·칩·강화·[고르기]만. 효과 수치가 있는 패시브만 효과 한 줄
+    const info = absorbInfoLine(faction, id);
+    body.append(top, ...(info ? [el('span', 'bha-cand__diff', info)] : []), foot);
     c.append(mark, body);
     return c;
   }
@@ -505,8 +513,9 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
       const pickDesc = el('div', 'bha-panel bha-panel--inset bha-absorb__pickdesc');
       pickDesc.setAttribute('aria-live', 'polite');
       const paintPickDesc = (id: string): void => {
-        const desc = absorbDesc(plainText(traitDescription(id, faction.id)));
-        pickDesc.replaceChildren(el('b', 'bha-absorb__diff', traitDiffLine(faction, id)), ...(desc ? [el('p', 'bha-small bha-dim', desc)] : []));
+        // 설명 줄 삭제 (C.699): 고른 후보 이름만 + 패시브면 효과 한 줄
+        const info = absorbInfoLine(faction, id);
+        pickDesc.replaceChildren(el('b', 'bha-absorb__diff', absorbBlockName(faction, id)), ...(info ? [el('p', 'bha-small bha-dim', info)] : []));
       };
       const dests = el('div', 'bha-stack bha-absorb__slotlist');
       const btns = cands.map((id) => {
@@ -544,7 +553,7 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
         const t = getTrait(id!);
         const b = paintElement(el('button', 'bha-slot bha-slot--filled'), t.element);
         b.type = 'button';
-        b.append(el('span', 'bha-slot__name', `${i + 1}번 ${absorbBlockName(faction, id!)}`), el('span', 'bha-slot__enh bha-num', `강화 ${enhanceFraction(exp.build, t.element)} · 이것과 바꾸기`), el('span', 'bha-slot__diff', traitDiffLine(faction, id!, { short: true })));
+        b.append(el('span', 'bha-slot__name', `${i + 1}번 ${absorbBlockName(faction, id!)}`), el('span', 'bha-slot__enh bha-num', `강화 ${enhanceFraction(exp.build, t.element)} · 이것과 바꾸기`), ...((info) => (info ? [el('span', 'bha-slot__diff', info)] : []))(absorbInfoLine(faction, id!))); // 설명 줄 삭제 (C.699)
         b.onclick = () => finish(chooseAbsorb(exp, picked, i, mode), true);
         dests.append(b);
       });

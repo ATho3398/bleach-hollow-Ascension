@@ -56,11 +56,11 @@ describe('193장 5: 블록마다 다른 점 한 줄 (traitDiffLine)', () => {
     expect(chainBonusText({ kind: 'cleanse', value: 20 })).toBe('봉인 해제');
     expect(chainBonusText(undefined)).toBeNull();
   });
-  it('흡수 후보 카드·슬롯 가득 한 화면의 넣을 곳 줄·고른 후보 설명이 이 한 줄을 읽는다 (종족 분기 없음)', () => {
+  it('흡수 후보 카드·넣을 곳 줄·고른 후보 판 = 설명 줄 없음, 패시브만 효과 한 줄 (C.699 — 사용자 "체인별로 무슨 스킬 쓰는지 왜알려주는데. 저거 다 지우고")', () => {
     const a = read('src/ui/absorbView.ts');
-    expect(a).toContain("el('span', 'bha-cand__diff', traitDiffLine(faction, id))");
-    expect(a).toContain("el('span', 'bha-slot__diff', traitDiffLine(faction, id!, { short: true }))");
-    expect(a).toContain("el('b', 'bha-absorb__diff', traitDiffLine(faction, id))");
+    expect(a).toContain("return t.kind === 'passive' && t.passive ? traitDiffLine(faction, id) : null;");
+    expect(a).not.toContain('traitDescription(');
+    expect(a).toContain("...(info ? [el('span', 'bha-cand__diff', info)] : [])");
     expect(read('src/ui/traitDiff.ts')).not.toMatch(/faction(Id)?\s*===\s*'(hollow|shinigami)'/);
     // '1/100' → '강화 1/100' (개선점 5 추천): 후보 카드·슬롯 줄·왼쪽 슬롯 현황
     expect(a).toContain("`강화 ${enhanceFraction(exp.build, t.element)}`");
