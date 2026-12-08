@@ -1,0 +1,119 @@
+{
+  "checks": {
+    "before-pc-hollow-dex": {
+      "eldot": 63,
+      "logo": 59,
+      "img": {
+        "/bleach-hollow-Ascension/assets/art/el-normal.png": 404,
+        "/bleach-hollow-Ascension/assets/art/el-water.png": 404,
+        "/bleach-hollow-Ascension/assets/art/el-fire.png": 404,
+        "/bleach-hollow-Ascension/assets/art/el-earth.png": 404,
+        "/bleach-hollow-Ascension/assets/art/el-thunder.png": 404,
+        "/bleach-hollow-Ascension/assets/art/el-blood.png": 404,
+        "/bleach-hollow-Ascension/assets/art/el-poison.png": 404,
+        "/bleach-hollow-Ascension/assets/art/el-kyo.png": 404
+      }
+    },
+    "before-pc-hollow-battle": {
+      "eldot": 1,
+      "logo": 1,
+      "img": {
+        "/bleach-hollow-Ascension/assets/art/el-fire.png": 404
+      }
+    },
+    "after-pc-hollow-dex": {
+      "eldot": 63,
+      "logo": 59,
+      "img": {
+        "/bleach-hollow-Ascension/art/el-normal.png": 200,
+        "/bleach-hollow-Ascension/art/el-water.png": 200,
+        "/bleach-hollow-Ascension/art/el-fire.png": 200,
+        "/bleach-hollow-Ascension/art/el-earth.png": 200,
+        "/bleach-hollow-Ascension/art/el-thunder.png": 200,
+        "/bleach-hollow-Ascension/art/el-blood.png": 200,
+        "/bleach-hollow-Ascension/art/el-poison.png": 200,
+        "/bleach-hollow-Ascension/art/el-kyo.png": 200
+      }
+    },
+    "after-pc-hollow-battle": {
+      "eldot": 1,
+      "logo": 1,
+      "img": {
+        "/bleach-hollow-Ascension/art/el-fire.png": 200
+      }
+    },
+    "after-pc-shinigami-dex": {
+      "eldot": 38,
+      "logo": 34,
+      "img": {
+        "/bleach-hollow-Ascension/art/el-normal.png": 200,
+        "/bleach-hollow-Ascension/art/el-water.png": 200,
+        "/bleach-hollow-Ascension/art/el-fire.png": 200,
+        "/bleach-hollow-Ascension/art/el-earth.png": 200,
+        "/bleach-hollow-Ascension/art/el-thunder.png": 200,
+        "/bleach-hollow-Ascension/art/el-blood.png": 200,
+        "/bleach-hollow-Ascension/art/el-poison.png": 200,
+        "/bleach-hollow-Ascension/art/el-kyo.png": 200
+      }
+    },
+    "after-pc-shinigami-battle": {
+      "eldot": 1,
+      "logo": 1,
+      "img": {
+        "/bleach-hollow-Ascension/art/el-fire.png": 200
+      }
+    },
+    "after-phone-hollow-dex": {
+      "eldot": 63,
+      "logo": 59,
+      "img": {
+        "/bleach-hollow-Ascension/art/el-normal.png": 200,
+        "/bleach-hollow-Ascension/art/el-water.png": 200,
+        "/bleach-hollow-Ascension/art/el-fire.png": 200,
+        "/bleach-hollow-Ascension/art/el-earth.png": 200,
+        "/bleach-hollow-Ascension/art/el-thunder.png": 200,
+        "/bleach-hollow-Ascension/art/el-blood.png": 200,
+        "/bleach-hollow-Ascension/art/el-poison.png": 200,
+        "/bleach-hollow-Ascension/art/el-kyo.png": 200
+      }
+    },
+    "after-phone-hollow-battle": {
+      "eldot": 1,
+      "logo": 1,
+      "img": {
+        "/bleach-hollow-Ascension/art/el-fire.png": 200
+      }
+    },
+    "after-phone-shinigami-dex": {
+      "eldot": 38,
+      "logo": 34,
+      "img": {
+        "/bleach-hollow-Ascension/art/el-normal.png": 200,
+        "/bleach-hollow-Ascension/art/el-water.png": 200,
+        "/bleach-hollow-Ascension/art/el-fire.png": 200,
+        "/bleach-hollow-Ascension/art/el-earth.png": 200,
+        "/bleach-hollow-Ascension/art/el-thunder.png": 200,
+        "/bleach-hollow-Ascension/art/el-blood.png": 200,
+        "/bleach-hollow-Ascension/art/el-poison.png": 200,
+        "/bleach-hollow-Ascension/art/el-kyo.png": 200
+      }
+    },
+    "after-phone-shinigami-battle": {
+      "eldot": 1,
+      "logo": 1,
+      "img": {
+        "/bleach-hollow-Ascension/art/el-fire.png": 200
+      }
+    }
+  },
+  "shots": [
+    "before-pc-hollow-dex.png",
+    "before-pc-hollow-battle.png",
+    "after-pc-hollow-dex.png",
+    "after-pc-hollow-battle.png",
+    "after-pc-shinigami-dex.png",
+    "after-phone-hollow-dex.png",
+    "after-phone-hollow-battle.png"
+  ],
+  "errors": []
+}

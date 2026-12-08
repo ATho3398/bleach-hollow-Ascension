@@ -3769,3 +3769,11 @@ BALANCE·세이브 그대로(화면·문구·도구). 지시 = 마스터AW 2026-
 - 하지 않음(지시): [자동 진행] 환생 0회(코딩389 대기분), 소모품 상점 그림, '임시' 태그(보고만 — 판매 탭 '임시 가격', 슬롯 탭 '블록 장착 임시', 붕옥·환생 '임시 수치', 진급 시험 '상대 임시'), 가방 타일 탭 [타일 배치하러 가기] 버튼(배치판 자체 정리는 따로).
 - 테스트: `tests/c720.test.ts`(13건) + 옛 문구를 지키던 단언 8곳을 새 규칙으로(c185·c232·c292·c326·c399·c411·c522·c541). 
 - 캡처 `docs/captures/c720/`(1배, `scripts/c720-proof.cjs`, 오류 0 — before = main C.717, after = 이번): settings-changed(탭 이동 43px → 0) · urahara-sell(값 줄 안 보임 → 보임) · urahara-buy-phone(796×384 — '더 있음 ▶') · stage-prep('자유 모험' → '1-1 · 사막숲') · chapter-hard-locked(반응 없음 → 알림 '일반 1챕터를 깨면 열린다').
+
+## C.721 — 속성 로고가 배포 화면에 하나도 안 보이던 것 고침 (GDD 8-2 → v6.451, S-23, 코딩398)
+세이브 형식·BALANCE 그대로(표시만).
+- **사용자 원문**(2026-12-08): "속성 로고 왜 안 들어감? 하나도 반영 안 돼 있는데"
+- **원인**: C.719 는 그림 주소를 CSS 사용자 정의 속성(`--bha-eldot-img: url("./art/el-fire.png")`)으로 넣었다. 변수 안의 상대 url() 은 그 값을 쓰는 **CSS 파일 위치 기준**으로 풀려, 배포(vite base './', CSS = `assets/index-*.css`)에서는 `…/assets/art/el-*.png`(없는 주소, 404)를 찾았다 → 로고 칸이 글자도 그림도 없는 빈 16px(글자는 숨김). 개발 서버는 CSS 를 문서에 직접 넣어 문서 기준으로 풀리므로 C.719 proof(개발 서버)는 통과했다. 서비스 워커·다른 CSS 덮어쓰기·직접 그린 동그라미는 원인이 아님(속성 동그라미는 전부 elementDot 을 거침 — 도감 '특' 만 따로, 그대로).
+- **고침**(`element.ts`): `elementLogoAbsUrl` = `new URL(주소, document.baseURI)` 로 문서 기준 절대 주소를 넣는다(방 배경 `room.ts` 와 같은 처리).
+- **확인** `scripts/c721-proof.cjs` → `docs/captures/c721/proof.json`: 고치기 전 = 배포 사이트(C.719) 도감 로고 59개·전투 칩 1개 모두 그림 주소 `/bleach-hollow-Ascension/assets/art/el-*.png` **404** · 고친 뒤 = 로컬 빌드를 같은 하위 경로(`/bleach-hollow-Ascension/`)로 띄워 PC 844×390·폰 796×384 터치, 호로(도감 63 동그라미 중 로고 59)·사신(38 중 34)·전투 칩 1 — 8속성 그림 모두 **200**. 오류 0.
+- 캡처 `docs/captures/c721/`(1배): before-pc-hollow-dex/battle(빈 칸) · after-pc-hollow-dex/battle · after-pc-shinigami-dex · after-phone-hollow-dex/battle.
