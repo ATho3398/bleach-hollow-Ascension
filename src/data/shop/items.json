@@ -20,6 +20,12 @@
       "food": "instant"
     },
     {
+      "id": "food-driedfish",
+      "kind": "food",
+      "category": "food",
+      "food": "driedfish"
+    },
+    {
       "id": "calm",
       "kind": "calm",
       "category": "consumable",

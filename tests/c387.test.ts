@@ -84,10 +84,10 @@ describe('234장 3: 같은 먹이 10분에 2개 — 3개째는 거절(먹이 그
 describe('235장: 먹이 3유형', () => {
   it('14종 = 일반 6 · 특식 6 · 싸구려 2 (C.391 GDD 239장: 특식 살점·정화 추가), 옛 id 매핑(간식 → 싸구려, 고기·사냥감 → 일반, 보양·잔치 → 특식)', () => {
     const by = (t: string) => FOOD_IDS.filter((f) => foodTypeOf(f) === t);
-    expect(FOOD_IDS).toHaveLength(16); // C.711 + 보급 '간편식'(instant) // + 튜토리얼 전용 '첫 끼니'(GDD 241-B 5, 특식 유형·공용 이름)
+    expect(FOOD_IDS).toHaveLength(18); // C.718 + 말린 생선·오리히메 특제 요리 // C.711 + 보급 '간편식'(instant) // + 튜토리얼 전용 '첫 끼니'(GDD 241-B 5, 특식 유형·공용 이름)
     expect(by('normal')).toHaveLength(6);
-    expect(by('special')).toEqual(['feast', 'tonic', 'flesh', 'elixir', 'purify', 'relic', 'tutorial']);
-    expect(by('cheap')).toEqual(['snack', 'scrap', 'instant']);
+    expect(by('special')).toEqual(['feast', 'tonic', 'flesh', 'elixir', 'purify', 'relic', 'orihime', 'tutorial']);
+    expect(by('cheap')).toEqual(['snack', 'scrap', 'instant', 'driedfish']);
     expect([foodTypeOf('basic'), foodTypeOf('hearty')]).toEqual(['normal', 'normal']);
     for (const id of ['hollow', 'shinigami'] as const) for (const f of FOOD_IDS) expect(getFaction(id).foodNames[f].length).toBeGreaterThan(0);
   });
@@ -184,7 +184,7 @@ describe('235장: 먹이 3유형', () => {
   it('상점: 싸구려 건빵만 판매(C.591 사용자 2026-12-01 "상점은 이제 그 건빵? 싸구려 그거만 남겨놔." — 옛: 일반 먹이 + 싸구려 2종), 특식은 안 판다 (C.510)', () => {
     const g = BALANCE.shop.goldPrices;
     expect(g['food-snack']).toBeGreaterThan(0);
-    for (const k of ['food-scrap', 'food-instant']) expect(g[k]).toBeGreaterThan(0); // C.711 (사용자 2026-12-08 "보급먹이는 전부 다 상점에서 팔게 해.")
+    for (const k of ['food-scrap', 'food-instant', 'food-driedfish']) expect(g[k]).toBeGreaterThan(0); // C.711 (사용자 2026-12-08 "보급먹이는 전부 다 상점에서 팔게 해.")
     for (const k of ['food-basic', 'food-hearty']) expect(g[k]).toBeUndefined();
     for (const k of ['food-tonic', 'food-feast']) expect(g[k]).toBeUndefined();
   });

@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 245; // C.716 (GDD 6-16·7-16 v6.446, 마스터AW — provisional): 탑 층 = 곡선 R 에 가장 가까운 스테이지 R·A 그대로(adventure.content.tower aFrom·aTop 삭제) · tower.bossScaleByFloor 50: 0.52
+export const BALANCE_VERSION = 246; // C.718 (GDD 4·5-3 v6.448): 보급 먹이 말린 생선(driedfish, 상점 20 임시)·특식 오리히메 특제 요리(orihime, 특식 유형 값만 — 드롭·상점 없음) 신설. 전투 수치 그대로.
+// 이전: BALANCE_VERSION = 245; // C.716 (GDD 6-16·7-16 v6.446, 마스터AW — provisional): 탑 층 = 곡선 R 에 가장 가까운 스테이지 R·A 그대로(adventure.content.tower aFrom·aTop 삭제) · tower.bossScaleByFloor 50: 0.52
 // 이전: BALANCE_VERSION = 244; // C.715 (GDD 6-16·11-2·7-16·6-8 v6.445 레벨 디자인 v3 코딩 F, 마스터AW — 전부 provisional): adventure.content(탑 층 R·A · 요일던전 8단계 · 보스전/토벌전 쉬움·노멀·어려움 · 번호 쟁탈전 R200→575·A2.0 holderScale 0.55 · 그랜드 피셔 ×0.6) · tower 옛 ★ 구간 배율 삭제 → eliteScale 1.3 · bossScaleByFloor{20:0.7} · reward.accessoryFloors · specialDungeon.daily 8단계 표·levelScale · adventure.chapterBossScaleBy·eliteAttackByChapter·ladder(사다리 가드) · 8챕터 A 3.5~44(어려움 × 1.2) · difficulty.peak.elite.hp 1.1 → 1.0
 // 이전: BALANCE_VERSION = 243; // C.714 (GDD 8-6·12-3 v6.444, 마스터AW 결정): trait4.fx goyang 해방 연장 libExtend 0.6초·12초 → timeRamp 2초마다 +1%·최대 8%(봇 +2.4 → +4.1, 일반 중앙값 +4.2) · 합체 뒤 붕옥 데미지 = 합체 직전 +150% 유지(수치 아님, 규칙)
 // 이전: BALANCE_VERSION = 242; // C.712 (GDD 6-7·9-2 v6.442 챕터 적 풀·챕터 보스 어려움 첫 클리어 장신구, 마스터AW 2026-12-08 — provisional): adventure.chapterPools(4~8챕터 패턴 가중·강적 몸 배율·혈독허무 0.5(8)·먹이 1→1.3) · adventure.hardBossFirstGear(장신구·영웅·옵션 1줄) 신설
@@ -179,7 +180,7 @@ export const BALANCE = {
     /** 골드 품목 가격 (품목 id → 골드). 덱 칸은 deckSlotPrices */
     goldPrices: {
       'food-snack': 20, // C.591 (GDD 5-3 v6.293, 사용자 2026-12-01 "상점은 이제 그 건빵? 싸구려 그거만 남겨놔."): 상점 먹이 = 눅눅한 건빵만 — 식은 죽 12·주먹밥 35·군고구마 60 판매 삭제(팔기 값은 sell.prices 에 옛 산 값 절반). C.510: 특식(응축 tonic·대식 feast)은 상점에서 안 판다 (사용자 2026-11-20)
-      'food-scrap': 12, 'food-instant': 20, // C.711 (GDD 5-3 v6.441, 사용자 2026-12-08 "보급먹이는 전부 다 상점에서 팔게 해."): 식은 죽 12 = C.591 전 값 · 간편식 20 = 건빵과 같은 값(임시)
+      'food-scrap': 12, 'food-instant': 20, 'food-driedfish': 20, // C.711 (GDD 5-3 v6.441, 사용자 2026-12-08 "보급먹이는 전부 다 상점에서 팔게 해."): 식은 죽 12 = C.591 전 값 · 간편식 20 = 건빵과 같은 값(임시)
       calm: 80, wake: 60, 'training-ticket': 90, 'rare-tile': 60,
     } as Record<string, number>,
     /** 타일 덱 칸 +1 의 n번째 가격 (최대 +2: 덱 8 → 9 → 10, 영구·슬롯 공유) */
@@ -1654,6 +1655,8 @@ export const BALANCE = {
         snack: { type: 'cheap' },
         scrap: { type: 'cheap' },
         instant: { type: 'cheap' }, // C.711 간편식 (GDD 4절 v6.441): 효과는 사용자가 나중에 정함 — 지금은 보급 유형 값 그대로
+        driedfish: { type: 'cheap' }, // C.718 말린 생선 (GDD 4절 v6.448): 보급 유형 값 그대로(효과 따로 없음)
+        orihime: { type: 'special' }, // C.718 오리히메 특제 요리: 특식 유형 값만 — 추가 효과·얻는 곳은 사용자가 정한 뒤
         basic: { type: 'normal' },
         hearty: { type: 'normal' },
         sushi: { type: 'normal' },
