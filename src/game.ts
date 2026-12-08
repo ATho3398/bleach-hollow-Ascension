@@ -87,7 +87,8 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 122; // 코딩 F (GDD 6-16·11-2 v6.445 레벨 디자인 v3 — 탑·요일던전 8단계·보스전/토벌전 쉬움·노멀·어려움·번호 쟁탈전 R·A): 슬롯 공유 shared.special.best 값 뜻 = 요일던전 단계(1~8)·보스전/토벌전 난이도(1 쉬움·2 노멀·3 어려움) · 런 로그 specialRuns R·A·diff, towerBattles R·A, rankBattles R·A, 장비 기록 source 'tower'(모두 선택 필드). 121 → 122 변환 SAVE_MIGRATIONS[121](옛 최고 ★ → 단계·난이도 — migrateSpecialBest)
+export const SAVE_FORMAT_VERSION = 123; // C.731 (GDD 6-17 자동 진행 ② 자동 블록, 사용자 2026-12-08 "자동 블록 사용 끄기, 켜기 만들고"): 트랙 칸 autoBlocks(자동 진행 전투 자동 블록 켜짐, 기본 true)·원정 중간 저장 branch.autoBlocks·런 로그 map.autoBlocks(선택). 122 → 123 변환 SAVE_MIGRATIONS[122](트랙마다 autoBlocks = true)
+// 이전: SAVE_FORMAT_VERSION = 122; // 코딩 F (GDD 6-16·11-2 v6.445 레벨 디자인 v3 — 탑·요일던전 8단계·보스전/토벌전 쉬움·노멀·어려움·번호 쟁탈전 R·A): 슬롯 공유 shared.special.best 값 뜻 = 요일던전 단계(1~8)·보스전/토벌전 난이도(1 쉬움·2 노멀·3 어려움) · 런 로그 specialRuns R·A·diff, towerBattles R·A, rankBattles R·A, 장비 기록 source 'tower'(모두 선택 필드). 121 → 122 변환 SAVE_MIGRATIONS[121](옛 최고 ★ → 단계·난이도 — migrateSpecialBest)
 // 이전: SAVE_FORMAT_VERSION = 121; // C.702 (GDD 6-17 v6.430 모험 끝방 보스 = 회차 확률, 사용자 2026-12-08): 트랙 adventure.runs(갈래:스테이지 → 마지막 보스 처치 뒤 회차, 선택)·원정 stage.run·boss·런 로그 stageRun·stageBoss(선택). 120 → 121 변환 SAVE_MIGRATIONS[120](구조 보정 없음)
 // 이전: SAVE_FORMAT_VERSION = 120; // 코딩393 보충 (GDD 8-6 특성 초기화권 = 고른 특성 칸 1개 비우기, 마스터AV 확정 — 사용자 "초기화시켜서 빈칸 만들어둬야지만 가능함"): 런 로그 traitRerolls → traitResets(비운 특성 id, 선택 필드). 119 → 120 변환 SAVE_MIGRATIONS[119](옛 traitRerolls 지움)
 // 이전: SAVE_FORMAT_VERSION = 119; // C.685 코딩393 (GDD 8-6 v6.413 특성 초기화권, 사용자 2026-12-07 "특성이랑 노력치 관련 초기화권 만들어"): 런 로그 traitRerolls(이번 생 4단계 특성 다시 뽑기 — from·to·formId·n, 선택 필드) · 가방 품목 ev-reset-all·trait-reset. 118 → 119 변환 SAVE_MIGRATIONS[118](구조 보정 없음 — 없으면 빈 기록)
@@ -220,6 +221,8 @@ export interface SaveData {
   weapon: WeaponState;
   /** 자동 흡수 옵션 (GDD 6-17 v6.294 ③, C.600 — 형식 105): 흡수할 속성·능력치. 트랙마다, 기본 = 전부 */
   autoAbsorb: AutoAbsorbOptions;
+  /** 자동 블록 (GDD 6-17 자동 진행 ②, C.731 — 형식 123): 자동 진행 전투에서 블록을 자동으로 쓰나. 트랙마다, 기본 켜기 */
+  autoBlocks: boolean;
   /** 고정 던전 기억 (GDD 6-17 ⑪·⑫, C.609 — 형식 108): 던전 id → 이미 간 칸('x,y', 지도에 보임)·체크포인트에서 귀환했으면 그 칸(다음에 거기서 이어 감). 무작위 던전은 안 남김 */
   mazeMemory: Record<string, MazeMemory>;
   /** 스토리 진행 (GDD 25-4, 형식 22): 트랙(종족 id)마다 깬 화와 보상을 받은 장. 환생해도 남는다 */
@@ -279,7 +282,7 @@ export interface MachineRecord {
 export type WearState = Partial<Record<WearCategory, string>>;
 
 /** 캐릭터 트랙 하나가 가진 것 (GDD 22-3): 키우기(진화·특성·등급·환생·원정·수련)는 각자. 나머지 SaveData 필드는 슬롯 공유 */
-export const TRACK_KEYS = ['factionId', 'transcendentId', 'nest', 'build', 'evolution', 'runLog', 'activeExpedition', 'lastScreen', 'rank', 'training', 'skin', 'rebirth', 'wear', 'difficulty', 'adventure', 'tower', 'weapon', 'autoAbsorb', 'mazeMemory'] as const;
+export const TRACK_KEYS = ['factionId', 'transcendentId', 'nest', 'build', 'evolution', 'runLog', 'activeExpedition', 'lastScreen', 'rank', 'training', 'skin', 'rebirth', 'wear', 'difficulty', 'adventure', 'tower', 'weapon', 'autoAbsorb', 'autoBlocks', 'mazeMemory'] as const;
 
 /** 고정 던전 하나의 기억 (GDD 6-17 ⑫·⑪) */
 export interface MazeMemory {
@@ -1009,7 +1012,7 @@ export const battleItemUnlocked = (save: Pick<SaveData, 'shared'>): boolean => f
 export function newTrack(factionId: string, nowMs: number = Date.now(), seedSalt = 0): Omit<TrackData, 'parkedAt'> {
   return {
     factionId, transcendentId: null, nest: newNest(nowMs), build: newBuild(), evolution: { ...newEvolution(nextStageSeed((Math.floor(nowMs) + seedSalt) >>> 0, 0)), abilities: newAbilityLoadout() }, runLog: emptyRunLog(), activeExpedition: null,
-    lastScreen: 'room', rank: newRankState(), training: newTrainingState(), skin: null, rebirth: newRebirthState(), wear: defaultWear(), difficulty: { unlocked: 1, last: 1, streak: { star: 1, count: 0 } }, adventure: newAdventureState(), tower: { best: 0, tickets: newTickets() }, weapon: newWeaponState(), autoAbsorb: defaultAutoAbsorbOptions(), mazeMemory: {},
+    lastScreen: 'room', rank: newRankState(), training: newTrainingState(), skin: null, rebirth: newRebirthState(), wear: defaultWear(), difficulty: { unlocked: 1, last: 1, streak: { star: 1, count: 0 } }, adventure: newAdventureState(), tower: { best: 0, tickets: newTickets() }, weapon: newWeaponState(), autoAbsorb: defaultAutoAbsorbOptions(), autoBlocks: true, mazeMemory: {},
   };
 }
 
@@ -1436,6 +1439,7 @@ export function inheritTranscendentTrack(chars: readonly Pick<SaveData, TrackKey
     adventure: mergeAdventure(chars.map((t) => t.adventure)), // 일반 모험 진행 (C.678): 탑처럼 높은 쪽 — 키웠던 캐릭터들의 클리어·영옥 기록 합침(영옥 다시 안 줌)
     tower: { best: Math.max(...chars.map((t) => t.tower.best)), tickets: newTickets() },
     autoAbsorb: sanitizeAutoAbsorbOptions(base.autoAbsorb), // 자동 흡수 옵션 (C.600): 키웠던 캐릭터 것을 그대로
+    autoBlocks: base.autoBlocks !== false, // 자동 블록 (C.731): 키웠던 캐릭터 것을 그대로
     mazeMemory: {}, // 고정 던전 기억 (C.609): 초월자 트랙은 새로
     weapon: newWeaponState(), // 고유 무기 (C.583, 임시): 초월자 트랙은 새 무기로 시작 — 키웠던 캐릭터 트랙의 무기는 그 트랙에 그대로
   };
@@ -3189,6 +3193,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
       save.shared.special.best = migrateSpecialBest(save.shared.special.best as Record<string, number>, difficultyRefStat);
     }
   },
+  // 122 → 123 (C.731, GDD 6-17 자동 진행 ② 자동 블록): 트랙마다 autoBlocks = true(기본 켜기). 원정 중간 저장·런 로그의 autoBlocks 는 선택 필드
+  122: (save) => forEachTrack(save, (t) => { (t as unknown as Record<string, unknown>).autoBlocks = true; }),
 };
 
 /** 형식 112 → 113 (C.657, GDD 9-1 v6.384 장비 개편 1차 — 기획 초안 gear-plan-1205 '옛 세이브' 추천안, 마스터AV 지시):
@@ -4247,6 +4253,7 @@ function sanitizeTrackFields(t: Pick<SaveData, TrackKey>, owned: readonly string
   t.tower = sanitizeTower(t.tower);
   t.weapon = sanitizeWeapon(t.weapon); // 고유 무기 (C.583, 형식 104)
   t.autoAbsorb = sanitizeAutoAbsorbOptions(t.autoAbsorb); // 자동 흡수 옵션 (C.600, 형식 107)
+  t.autoBlocks = t.autoBlocks !== false; // 자동 블록 (C.731, 형식 123): 없으면 켜기
   t.mazeMemory = sanitizeMazeMemory(t.mazeMemory); // 고정 던전 기억 (C.609, 형식 108)
   t.runLog.weapon = Array.isArray(t.runLog.weapon) ? t.runLog.weapon : [];
   t.runLog.towerBattles = Array.isArray(t.runLog.towerBattles) ? t.runLog.towerBattles : [];

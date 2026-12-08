@@ -367,7 +367,7 @@ describe('⑥ 6-7 특수 속성 적 ★1~2 일반 칸 0 → 0.1 · 허무 일반
 
 describe('⑦ 세이브 형식 96 (95 → 96) — 옛 세이브를 이어 쓴다', () => {
   it('형식 96 · 95 → 96 변환 있음 · 문턱 87 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(122); // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(123); // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(typeof SAVE_MIGRATIONS[95]).toBe('function');
     expect(MIN_LOADABLE_SAVE_FORMAT).toBe(87);
   });
@@ -378,7 +378,7 @@ describe('⑦ 세이브 형식 96 (95 → 96) — 옛 세이브를 이어 쓴다
     s.meta.format = 95;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
     expect(m).not.toBeNull();
-    expect(m.meta.format).toBe(122); // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(123); // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.build.owned).toEqual(['t-water-a']);
     expect(m.build.slots[0]).toBe('t-water-a');
     expect(m.build.enhance).toEqual({ normal: 5, water: 2 });

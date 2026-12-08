@@ -450,6 +450,8 @@ export interface BranchRun {
   auto: boolean;
   /** 자동으로 고른 갈림길 수 (런 로그) */
   autoPicks: number;
+  /** 자동 진행 전투의 자동 블록 (GDD 6-17 자동 ②, C.731): false = 끔. 없음 = 켜짐(기본) — 자동 진행일 때만 뜻이 있다 */
+  autoBlocks?: boolean;
   /** 출발 전 고른 타일 (최대 picksMax) — 이벤트 칸을 밟으면 이 중 하나 */
   picked: string[];
   /** 소모품 남은 횟수 (한 판 itemCharges, 휴식 칸에서 +1, 최대 itemCharges) */
@@ -785,6 +787,18 @@ export function pickBranchTiles(exp: ExpeditionState, ids: readonly string[]): P
 /** 자동 모드 켜기/끄기 (지도 화면 [자동]) */
 export function setBranchAuto(exp: ExpeditionState, on: boolean): void {
   if (exp.branch) exp.branch.auto = on;
+}
+
+/** 자동 진행 전투의 자동 블록 켜기/끄기 (GDD 6-17 자동 ②, C.731): 출발 때 트랙 설정(autoBlocks)을 이 원정에 싣는다. 켜짐 = 칸 없음(기본) */
+export function setBranchAutoBlocks(exp: ExpeditionState, on: boolean): void {
+  if (!exp.branch) return;
+  if (on) delete exp.branch.autoBlocks;
+  else exp.branch.autoBlocks = false;
+}
+
+/** 이 원정 전투가 자동 블록을 쓰나: 자동 진행 중이고 자동 블록이 켜져 있으면 */
+export function branchAutoBlocksOn(exp: Pick<ExpeditionState, 'branch'>): boolean {
+  return !!exp.branch?.auto && exp.branch.autoBlocks !== false;
 }
 
 /** 미로에서 한 걸음 (advance 가 부른다): 목적지(보스)를 이겼으면 클리어 귀환 · 갈림길이 아니면 그 길로 · 갈림길이면 자동은 무작위 카드, 수동은 카드를 기다린다(null) */
@@ -2410,6 +2424,7 @@ export function mapRecordOf(exp: Pick<ExpeditionState, 'branch' | 'groundId' | '
   const atCp = exp.phase === 'ended' && exp.endReason === 'returned' && m?.cells[b.at]?.kind === 'checkpoint';
   return {
     seed: b.seed, visited: [...b.visited], auto: b.auto, autoPicks: b.autoPicks, picked: [...b.picked], cards: [...b.cards], rooms: [...(b.rooms ?? [])],
+    ...(b.auto ? { autoBlocks: b.autoBlocks !== false } : {}), // 자동 블록 켜짐 (C.731) — 자동 진행 옵션과 함께
     ...(b.supplies ? { supplies: b.supplies } : {}),
     ...(b.dungeon ? { dungeon: b.dungeon } : {}), ...(atCp ? { checkpoint: b.at } : {}),
   };

@@ -219,7 +219,7 @@ export function playCombatBot(s: CombatState, opt: BotOptions = {}): CombatState
 }
 
 /** 처형 막기 (GDD 8-8 v6.160 ④, C.531): 허무 적의 처형 시도는 원이 닿는 틱에 누른다 — 봇은 늘 맞춘다(밸런스 측정 기준, provisional). 다른 입력과 같은 틱에 같이 넣는다 */
-function withExecuteGuard(s: CombatState, input: CombatInput | null): CombatInput | CombatInput[] | null {
+export function withExecuteGuard(s: CombatState, input: CombatInput | null): CombatInput | CombatInput[] | null {
   const ring = foeExecuteRingOf(s);
   if (!ring || s.tick + 1 !== ring.hitTick) return input;
   const guard: CombatInput = { type: 'execute-guard' };
@@ -241,7 +241,7 @@ export interface HumanBotOptions extends BotOptions {
 }
 
 /** 막기가 버티는 틱: 착탄이 이보다 가까우면 막는다 (막기 틱은 착탄 틱 앞에 줄어들어 같으면 착탄 때 이미 풀린다 — 그래서 < ) */
-function guardWindowTicks(s: CombatState): number {
+export function guardWindowTicks(s: CombatState): number {
   return ticksOf(s.params, s.params.guardSeconds);
 }
 

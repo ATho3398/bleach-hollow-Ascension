@@ -91,12 +91,38 @@ export function openAutoAbsorbSettings(faction: FactionConfig, save: Pick<SaveDa
   return close;
 }
 
+/** 켬/끔 한 줄 (설정 화면 켬/끔 줄과 같은 bha-setswitch 모양 — 설명 글 없음) */
+function switchLine(label: string, on: boolean, changed: (on: boolean) => void): HTMLButtonElement {
+  const b = el('button', 'bha-setswitch bha-setrow') as HTMLButtonElement;
+  b.type = 'button';
+  b.setAttribute('role', 'switch');
+  const text = el('span', 'bha-setrow__text');
+  text.append(el('span', 'bha-setswitch__label', label));
+  const track = el('span', 'bha-setswitch__track');
+  track.append(el('i', 'bha-setswitch__knob'));
+  b.append(text, track);
+  const paint = (): void => {
+    b.classList.toggle('is-checked', on);
+    b.setAttribute('aria-checked', String(on));
+  };
+  b.onclick = () => {
+    on = !on;
+    paint();
+    changed(on);
+  };
+  paint();
+  return b;
+}
+
 /**
  * 자동 진행 설정 창 (GDD 6-17 자동, C.703 — 사용자 2026-12-08 "자동진행 누르면 자동진행에 대한 설정창 띄우고. 설정창에 진행 버튼 하단에 메인고정으로"):
- * 흡수할 속성·능력치 칩 + 아래 고정 [진행]. 설명 글 없음. [진행] = 옵션 저장(트랙 칸 autoAbsorb) 뒤 go() — 갈림길·흡수 자동으로 출발
+ * '자동 블록' 켬/끔 한 줄(C.731, 기본 켬) + 흡수할 속성·능력치 칩 + 아래 고정 [진행]. 설명 글 없음. [진행] = 옵션 저장(트랙 칸 autoBlocks·autoAbsorb) 뒤 go() — 갈림길·전투 블록·흡수 자동으로 출발
  */
-export function openAutoRunSettings(faction: FactionConfig, save: Pick<SaveData, 'autoAbsorb'>, onSaved: () => void, go: () => void): () => void {
+export function openAutoRunSettings(faction: FactionConfig, save: Pick<SaveData, 'autoAbsorb' | 'autoBlocks'>, onSaved: () => void, go: () => void): () => void {
   const cur = sanitizeAutoAbsorbOptions(save.autoAbsorb);
+  let blocks = save.autoBlocks !== false;
+  const blockLine = switchLine('자동 블록', blocks, (on) => { blocks = on; });
+  blockLine.dataset.autoBlocks = '';
   const els = new Set<string>(cur.elements);
   const sts = new Set<string>(cur.stats);
   const elGroup = chipGroup('흡수할 속성', AUTO_ABSORB_ELEMENTS, els, (id) => [elementDot(id, faction.id), elementName(id, faction.id)], () => {});
@@ -105,11 +131,12 @@ export function openAutoRunSettings(faction: FactionConfig, save: Pick<SaveData,
   close = itemDialog({
     heading: '자동 진행', id: 'auto-run', name: '자동 진행', art: iconArt('i-loop'),
     desc: '',
-    content: [elGroup, stGroup],
+    content: [blockLine, elGroup, stGroup],
     actions: [
       {
         key: 'go', label: () => '진행', variant: 'primary',
         onClick: () => {
+          save.autoBlocks = blocks;
           save.autoAbsorb = sanitizeAutoAbsorbOptions({ elements: [...els], stats: [...sts] });
           close();
           onSaved();

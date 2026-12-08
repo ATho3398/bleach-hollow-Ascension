@@ -75,7 +75,7 @@ describe('세이브 형식 117 → 118', () => {
       s.difficulty = { unlocked: star, last: 1, streak: { star: 1, count: 4 } };
       s.shared.jade = 10;
       const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-      expect(m.meta.format).toBe(122);
+      expect(m.meta.format).toBe(123); // C.731 형식 123 (옛 122)
       expect(isStageOpen(m.adventure, through[star]![1])).toBe(true);
       expect(frontierStage(m.adventure).id).toBe(through[star]![1]);
       expect(m.shared.jade).toBe(10 + through[star]![2]);

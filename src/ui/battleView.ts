@@ -140,6 +140,8 @@ export interface BattleViewOptions {
   absorb?: boolean;
   /** 승리·패배가 판정된 순간(결과 오버레이·[결과 보기]보다 먼저) 한 번 불린다 — 원정 전투는 여기서 결과를 저장한다 (GDD 6-11 v6.147, C.510) */
   onDecided?: (s: CombatState) => void;
+  /** 자동 진행 전투 조종 (GDD 6-17 자동 ②, C.731 — 엔진 createAutoPilot): 틱마다 불러 나온 입력을 사람 입력과 같은 줄(queue)로 넣는다 */
+  autoPilot?: (s: CombatState) => CombatInput | CombatInput[] | null;
   /** 전투가 끝나고 결과 오버레이의 버튼을 누르면 한 번 불린다 */
   onEnd: (s: CombatState) => void;
 }
@@ -2325,6 +2327,9 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       acc = f.acc;
       for (let n = 0; n < f.ticks && s.status === 'playing' && !scriptHold(); n++) {
         const usedBefore = s.itemUsed;
+        // 자동 진행 (C.731): 이 틱의 자동 입력을 사람 입력 뒤에 — 같은 엔진 입력이라 체인 보상·게이지가 똑같다
+        const auto = opts.autoPilot && !halted() ? opts.autoPilot(s) : null;
+        if (auto) queue.push(...(Array.isArray(auto) ? auto : [auto]));
         if (s.script) scriptStep(s, queue.splice(0, queue.length));
         else step(s, queue.splice(0, queue.length));
         // 소모품을 썼으면 보관 개수 −1 (GDD 108장 3번, 부르는 쪽이 세이브에 반영)
