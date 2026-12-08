@@ -1211,9 +1211,10 @@ export function statBonusOf(save: Pick<SaveData, 'transcendentDex'>): ReturnType
   return slotStatBonus(save.transcendentDex.length);
 }
 
-/** 붕옥 데미지 (GDD 12-3 v6.406, C.679): 세 트랙 강 수 합 × 1% = 내 피해 + 비율. 붕옥이 아직 안 나왔으면 강 수가 0 이라 0 */
-export function hogyokuDamageOfSave(save: Pick<SaveData, 'hogyoku'>): number {
-  return hogyokuDamageOf(save.hogyoku.tracks);
+/** 붕옥 데미지 (GDD 12-3 v6.406, C.679): 세 트랙 강 수 합 × 1% = 내 피해 + 비율. 붕옥이 아직 안 나왔으면 강 수가 0 이라 0.
+ *  합체를 한 번이라도 했으면(slotLog.fusions — 합체 조건 = 세 트랙 50강) 합체 직전 값(+150%)을 유지 (C.714 — 세이브 칸 없음, 옛 세이브도 불러올 때 같은 계산) */
+export function hogyokuDamageOfSave(save: Pick<SaveData, 'hogyoku'> & { slotLog?: { fusions?: readonly unknown[] } }): number {
+  return hogyokuDamageOf(save.hogyoku.tracks, (save.slotLog?.fusions?.length ?? 0) > 0);
 }
 
 /** 다음 강화가 막힌 이유 (GDD 12-3 v6.014): 붕옥 미등장 · 그 트랙 50강 · 26강부터 공명 필요 · 그 트랙 재료 부족('short') */

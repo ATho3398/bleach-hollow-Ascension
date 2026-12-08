@@ -313,7 +313,8 @@ describe('합체 (GDD 22-3)', () => {
     expect(s.hogyoku.tabOpen).toBe(true);
     expect(s.transcendentDex).toEqual([{ id: r.def.id, at: 9000, fusionIndex: 1 }]);
     expect(statBonusOf(s).total).toBeCloseTo(0.02); // C.679: 초월자 1종만 (붕옥 % 삭제)
-    expect(hogyokuDamageOfSave(s)).toBeCloseTo(0.9); // 합체 뒤 30강 × 3 × 1%
+    expect(hogyokuDamageOfSave(s)).toBeCloseTo(1.5); // C.714: 합체 뒤 트랙 30강이어도 합체 직전 +150% 유지
+    expect(hogyokuDamageOfSave({ hogyoku: s.hogyoku })).toBeCloseTo(0.9); // (합체 기록 없으면 지금 강 수 = 30강 × 3 × 1%)
     // 런 로그: 합체 기록 (두 캐릭터 요약·결과)
     const rec = s.slotLog.fusions[0]!;
     expect(rec).toMatchObject({ index: 1, transcendentId: r.def.id, soulSpent: trackCostSum('soul', HX.afterFusionLevel, HX.trackMax), jade: HX.firstTranscendentJade });

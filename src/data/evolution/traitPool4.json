@@ -85,7 +85,7 @@
     "hoebok": { "name": "회복", "hidden": true, "description": "전투가 끝날 때 바에 남은 블록 1개당 체력 {pct%} 회복" },
     "gyeokta": { "name": "격타", "description": "블록을 쓰면 다음 일반 공격 {n#}번 피해 +{bonus%}" },
     "giseup": { "name": "기습", "description": "전투 시작 때 블록 +{n#}, 대신 그다음 블록 {slowNext#}개는 생기는 시간 +{slow%}" },
-    "goyang": { "name": "고양", "hidden": true, "description": "해방 중 일반 공격·블록이 맞을 때마다 해방 시간 +{per#}초 (한 해방 최대 +{max#}초)" },
+    "goyang": { "name": "고양", "hidden": true, "description": "전투 {every#}초마다 힘·지능 +{per%} (최대 +{max%})" },
     "piui-gumjurim": { "name": "피의 굶주림", "description": "일반 공격 피해의 {pct%} 흡혈 (체력이 가득이면 그 몫을 다음 일반 공격에 더함)" },
     "ireun-mankeum": { "name": "잃은 만큼", "hidden": true, "description": "잃은 체력 1%당 일반 공격 +{per%} (최대 +{max%})" },
     "soeyak": { "name": "쇠약", "description": "내 공격이 맞을 때마다 적 공격력 −{per%} (최대 −{max%})" },

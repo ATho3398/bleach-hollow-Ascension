@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 242; // C.712 (GDD 6-7·9-2 v6.442 챕터 적 풀·챕터 보스 어려움 첫 클리어 장신구, 마스터AW 2026-12-08 — provisional): adventure.chapterPools(4~8챕터 패턴 가중·강적 몸 배율·혈독허무 0.5(8)·먹이 1→1.3) · adventure.hardBossFirstGear(장신구·영웅·옵션 1줄) 신설
+export const BALANCE_VERSION = 243; // C.714 (GDD 8-6·12-3 v6.444, 마스터AW 결정): trait4.fx goyang 해방 연장 libExtend 0.6초·12초 → timeRamp 2초마다 +1%·최대 8%(봇 +2.4 → +4.1, 일반 중앙값 +4.2) · 합체 뒤 붕옥 데미지 = 합체 직전 +150% 유지(수치 아님, 규칙)
+// 이전: BALANCE_VERSION = 242; // C.712 (GDD 6-7·9-2 v6.442 챕터 적 풀·챕터 보스 어려움 첫 클리어 장신구, 마스터AW 2026-12-08 — provisional): adventure.chapterPools(4~8챕터 패턴 가중·강적 몸 배율·혈독허무 0.5(8)·먹이 1→1.3) · adventure.hardBossFirstGear(장신구·영웅·옵션 1줄) 신설
 // 이전: BALANCE_VERSION = 241; // C.711 (GDD 4·5-3 v6.441): 보급 먹이 간편식(instant, 보급 유형 값 그대로) 신설 · 상점 먹이 = 보급 3종(건빵 20 · 식은 죽 12 · 간편식 20 임시). 전투 수치 그대로.
 // 이전: BALANCE_VERSION = 240; // C.706 (GDD v6.434, 마스터AV 지시 — provisional): 방어 자세·반격(stance) 강적 8종 attackInAttacks 0.412 → 0.38(enemies.json) — 체인3 적 행동 지연 삭제(C.705) 뒤 그 적만 사람형 봇 승률 빈 슬롯 46% → 7% 로 떨어져 보정(→ 18%·skill 1개 15 → 19%·2개 27 → 41%)
 // 이전: BALANCE_VERSION = 239; // C.705 (GDD 7-2 v6.433, 사용자 2026-12-08 "없애" — 마스터AV 결정 (A), 모두 provisional): 체인3 적 행동 지연(stagger) 삭제(combat.basicBlockChainBonus { stagger 1.5 } → null · 종족 설정 단계 기술 3단계 bonus 삭제) + 보정: combat.chainMultipliers 3단계 3.6 → 4.0(종족 설정 families tiers 3단계 multiplier 도) · abilities.element.earth.thornsReturnTier3 2.08 → 1.8 · 사냥터 canyon elementWeight 2 → 1.5 · 흙 3단계 시간당 클리어 가드만 ±10% → ±11%
@@ -843,7 +844,7 @@ export const BALANCE = {
         jeongwang: [{ kind: 'nthBasicHaste', every: 8, secs: 3 }],
         gyeokta: [{ kind: 'blockNextBasics', n: 2, bonus: 0.5 }], // 봇 C.647: 0.25 → 0.5
         giseup: [{ kind: 'startBlocks', n: 2, slowNext: 2, slow: 0.5 }], // 봇 C.647: 시작 블록 3 → 2
-        goyang: [{ kind: 'libExtend', per: 0.6, max: 12 }], // 봇 C.647: 0.3초·최대 6초 → 0.6초·12초 (그래도 일반 아래 — 못 맞춤)
+        goyang: [{ kind: 'timeRamp', per: 0.01, every: 2, max: 0.08 }], // C.714 (마스터AW): 옛 해방 연장 libExtend 0.6초·12초(봇 +2.4, 일반 아래) → 후보 3개 실측(누적 가속 +8.1·해방 연장+해방 중 간격 +2.7·n번째 평타 가속 +7.6) → 누적 2초마다 +1%·최대 8% = +4.1 (일반 중앙값 +4.2)
         // 히든 칸
         'piui-gumjurim': [{ kind: 'basicDrain', pct: 0.015 }],
         'ireun-mankeum': [{ kind: 'basicByLostHp', per: 0.015, max: 0.48 }],
