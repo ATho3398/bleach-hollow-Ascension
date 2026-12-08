@@ -125,6 +125,22 @@ export const GEAR_LEGENDS: readonly GearLegendDef[] = (((raw as { legends?: unkn
 export const REMOVED_LEGEND_IDS: readonly string[] = ((raw as { removedLegends?: unknown }).removedLegends as string[] | undefined) ?? [];
 if (new Set(GEAR_LEGENDS.map((l) => l.id)).size !== GEAR_LEGENDS.length) throw new Error('장비 데이터 오류: legends id 중복');
 
+/** 이름 있는 전설 아래 등급 장비 (GDD 9-1 v6.459, 사용자 2026-12-08 부대장 완장 = 영웅): id·이름·종류·등급만 — 능력은 그 등급의 보통 굴림(고유 능력·얻는 곳 [미정]).
+ *  장비에는 이름(GearItem.name — 고정 이름 칸)으로 남고, 그림은 `gear-<id>` */
+export interface GearNamedDef { id: string; name: string; kind: GearKind; grade: GearGrade }
+export const GEAR_NAMED: readonly GearNamedDef[] = (((raw as { named?: unknown }).named ?? []) as { id?: unknown; name?: unknown; kind?: unknown; grade?: unknown }[]).map((r) => {
+  if (typeof r.id !== 'string' || typeof r.name !== 'string' || !r.name || !isIn(GEAR_ITEM_KINDS, r.kind) || !isIn(GEAR_GRADES, r.grade) || r.grade === 'legendary') throw new Error(`장비 데이터 오류: named ${String(r.id)}`);
+  return { id: r.id, name: r.name, kind: r.kind, grade: r.grade };
+});
+if (new Set(GEAR_NAMED.map((n) => n.name)).size !== GEAR_NAMED.length || GEAR_NAMED.some((n) => GEAR_LEGENDS.some((l) => l.name === n.name))) throw new Error('장비 데이터 오류: named 이름 중복');
+export function getGearNamed(id: string): GearNamedDef | undefined {
+  return GEAR_NAMED.find((n) => n.id === id);
+}
+/** 장비의 고정 이름으로 이름 장비 찾기 (그림 고르기) */
+export function gearNamedByName(name: string | undefined, kind: GearKind): GearNamedDef | undefined {
+  return name ? GEAR_NAMED.find((n) => n.name === name && n.kind === kind) : undefined;
+}
+
 export function getGearLegend(id: string): GearLegendDef | undefined {
   return GEAR_LEGENDS.find((l) => l.id === id);
 }

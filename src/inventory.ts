@@ -120,7 +120,7 @@ export interface InventoryEntry {
   /** 출정품 (GDD 241-D 5): 든 칸 번호들 (없으면 빈 배열) */
   sortie?: { slots: number[] };
   /** 장비 (GDD 91장): 등급 · 종류 · 낀 칸 (안 꼈으면 null) */
-  gear?: { grade: GearGrade; kind: GearKind; slot: GearSlot | null };
+  gear?: { grade: GearGrade; kind: GearKind; slot: GearSlot | null; legend?: string; name?: string };
 }
 
 /** 소모품을 지금 못 쓰는 이유 */
@@ -169,7 +169,7 @@ export function inventoryOf(save: SaveData, faction: FactionConfig, files?: read
     const slot = equippedSlotOf(save.shared.gear, it.uid);
     out.push({
       id: it.uid, category: 'equipment', name: gearName(it, faction), count: 1, detail: gearLineText(it, faction),
-      action: slot ? 'unequip' : 'equip', lock: save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null, gear: { grade: it.grade, kind: it.kind, slot },
+      action: slot ? 'unequip' : 'equip', lock: save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null, gear: { grade: it.grade, kind: it.kind, slot, ...(it.legend ? { legend: it.legend } : {}), ...(it.name ? { name: it.name } : {}) },
     });
   }
   // 펫 (GDD 90장): 가진 펫, 1마리만 데리고 다닌다 — 이 종족 펫 목록(종족 설정 pets, C.569) 안에서만

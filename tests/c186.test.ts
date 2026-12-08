@@ -1,7 +1,7 @@
 // C.186 (GDD 112장): 테스트 모드 불러오기 — 우라하라·돌봄 요청·대기 보상·원정 이벤트 타일·바퀴 변이, 장비 종류 × 특수 효과 전부·우라하라 물건
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
-import { ARMOR_TYPES, GEAR_ITEM_KINDS, GEAR_KINDS, GEAR_LEGENDS } from '../src/data/gear';
+import { ARMOR_TYPES, GEAR_ITEM_KINDS, GEAR_KINDS, GEAR_LEGENDS, GEAR_NAMED } from '../src/data/gear';
 import { ACC_OPTIONS } from '../src/engine/gear';
 import { WANDERER_ITEMS } from '../src/data/shop';
 import { idleClaimable } from '../src/game';
@@ -19,7 +19,7 @@ const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 describe('112장 3 장비 전부 (C.657 GDD 9-1 v6.384: 종류 × 옵션)', () => {
   it('품목 = 종류 + 종류 × 옵션(방어구 5종·장신구 옵션) + 전설 이름 장비, 전부 한 개씩 = 옵션마다·이름 장비마다 한 번', () => {
-    expect(testGearIds().length).toBe(GEAR_ITEM_KINDS.length + ARMOR_TYPES.length + ACC_OPTIONS.length + GEAR_LEGENDS.length);
+    expect(testGearIds().length).toBe(GEAR_ITEM_KINDS.length + ARMOR_TYPES.length + ACC_OPTIONS.length + GEAR_LEGENDS.length + GEAR_NAMED.length);
     expect(testItemIds('gear')).toEqual(testGearIds());
     for (const id of testGearIds()) expect(parseTestGearId(id)).not.toBeNull();
     expect(parseTestGearId('nope')).toBeNull();

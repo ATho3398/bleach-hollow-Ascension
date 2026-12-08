@@ -40,7 +40,7 @@ import { confirmDialog } from './confirmDialog';
 import { getSkin } from '../data/skins';
 import { MODEL_LOOK_GROUP_NAMES } from '../data/skins/lookOptions';
 import { engraveGradeName, engraveName } from '../weapon';
-import { GEAR_GRADES, GEAR_GRADE_NAMES, GEAR_ITEM_KINDS, GEAR_LEGENDS, getGearLegend, type GearGrade } from '../data/gear';
+import { GEAR_GRADES, GEAR_GRADE_NAMES, GEAR_ITEM_KINDS, GEAR_LEGENDS, getGearLegend, getGearNamed, type GearGrade } from '../data/gear';
 import { isWorn } from '../shop';
 import { button, el, info, panel, seg } from './bha/dom';
 import { lcdHead, lcdPage } from './bha/lcdpage';
@@ -384,6 +384,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       const g = parseTestGearId(id);
       if (!g) return { label: id };
       const kindName = gearKindName(g.kind, faction);
+      if (g.named) return { label: `${getGearNamed(g.named)?.name ?? g.named} (${kindName})`, group: '이름 있는 영웅 장비' };
       if (g.legend) return { label: `${getGearLegend(g.legend)?.name ?? g.legend} (${kindName})`, group: '전설 이름 장비' }; // GDD 9-1 v6.268
       return { label: g.opt ? `${kindName} · ${gearOptName(g.opt, faction)}` : `${kindName} (옵션 무작위)`, group: kindName };
     }

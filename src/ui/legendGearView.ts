@@ -83,7 +83,7 @@ export function openLegendGear(faction: FactionConfig, save: SaveData, uid: stri
   const help = button({ label: '도움말', icon: 'i-info', iconOnly: true, variant: 'ghost', size: 'small', onClick: () => openLegendHelp() });
   help.dataset.legendHelp = '';
   close = itemDialog({
-    heading: equipTitle(faction), id: `legend-${uid}`, name: gearName(it, faction), art: gearArt(it.kind, it.grade), lock: locked, cls: 'bha-petmodal bha-legendmodal',
+    heading: equipTitle(faction), id: `legend-${uid}`, name: gearName(it, faction), art: gearArt(it.kind, it.grade, it.legend), lock: locked, cls: 'bha-petmodal bha-legendmodal',
     desc: '', content: [box], headExtra: help,
     actions: wearActions(faction, save, uid, () => close(), changed),
   });
@@ -122,7 +122,7 @@ function openConfirm(faction: FactionConfig, save: SaveData, uid: string, line: 
   const block = !c ? `최대 강화 (+${legendOptMaxUp()})` : costBlock(save, c.mats, c.gold);
   let close: () => void = () => {};
   close = itemDialog({
-    heading: ACT_NAMES[act], id: `legend-${act}`, name: gearName(it, faction), art: gearArt(it.kind, it.grade), cls: 'bha-lgconfirmmodal',
+    heading: ACT_NAMES[act], id: `legend-${act}`, name: gearName(it, faction), art: gearArt(it.kind, it.grade, it.legend), cls: 'bha-lgconfirmmodal',
     desc: '', content: [rows],
     actions: [{
       key: 'confirm', label: () => '확인', variant: 'primary', disabled: block !== null, note: block ?? undefined,
@@ -170,6 +170,6 @@ function openOptInfo(faction: FactionConfig, it: GearItem): void {
     row.onclick = () => { more.hidden = !more.hidden; row.classList.toggle('is-on', !more.hidden); };
     box.append(row, more);
   }
-  itemDialog({ heading: '전설 장비', id: 'legend-opt-info', name: '공통 효과 상세정보', art: gearArt(it.kind, 'legendary'), desc: '', content: [box], actions: [], cls: 'bha-lginfomodal' });
+  itemDialog({ heading: '전설 장비', id: 'legend-opt-info', name: '공통 효과 상세정보', art: gearArt(it.kind, 'legendary', it.legend), desc: '', content: [box], actions: [], cls: 'bha-lginfomodal' });
 }
 

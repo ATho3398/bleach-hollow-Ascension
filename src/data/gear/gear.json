@@ -47,7 +47,11 @@
     { "id": "lg-substitute-badge", "name": "사신대행증", "kind": "accessory", "base": "atk", "materials": ["mat-metal-light", "mat-dye", "mat-abrasive"], "factions": [] },
     { "id": "lg-hair-bells", "name": "머리 방울", "kind": "accessory", "base": "atk", "materials": ["mat-metal-soft", "mat-gold-shard", "mat-lubricant"], "factions": [] },
     { "id": "lg-soul-king-body", "name": "영왕의 신체", "kind": "accessory", "base": "allStat", "materials": ["mat-obsidian", "mat-amber", "mat-gem-shiny"], "factions": [] },
-    { "id": "lg-chinei-yaku", "name": "침영약", "kind": "accessory", "base": "hp", "materials": ["mat-amber", "mat-glue", "mat-dye"], "factions": [] }
+    { "id": "lg-chinei-yaku", "name": "침영약", "kind": "accessory", "base": "hp", "materials": ["mat-amber", "mat-glue", "mat-dye"], "factions": [] },
+    { "id": "lg-super-armband", "name": "슈퍼 부대장 완장", "kind": "accessory", "base": "atk", "materials": ["mat-cloth-scrap", "mat-gold-shard", "mat-thread-tough"], "factions": [] }
   ],
-  "removedLegends": ["lg-hirenkyaku-boots"]
+  "removedLegends": ["lg-hirenkyaku-boots"],
+  "named": [
+    { "id": "ep-vice-armband", "name": "부대장 완장", "kind": "accessory", "grade": "epic" }
+  ]
 }

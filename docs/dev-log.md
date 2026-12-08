@@ -384,3 +384,12 @@ BALANCE·세이브 그대로(화면·문구·도구). 지시 = 마스터AW 2026-
 - `rewardGrid.ts` RewardItem 에 `desc`(줄 머리 없는 설명 한 줄, 같은 구분선·글 크기) — `rewards.css` `.bha-rewardtip__effect--desc`(한 칸, 기존 토큰만).
 - `rewardItems.ts`: 골드·영옥·제련석·수련권·재료·붕옥 재료·각인석 = desc. 소모품·먹이·출정품·노력치·타일·장비·펫 = 그대로 effect('효과'). 설계도는 보상 칸에 안 나온다(가방 상세는 원래 머리 없음).
 - 테스트 `tests/c726-item-desc.test.ts` 갱신. 캡처 `docs/captures/c728/`(PC 844×390 1배, `scripts/c726-proof.cjs`, 오류 0): 01 보상 칸 영옥 · 03 보상 칸 제련석.
+
+## C.729 — 전설 장신구 '슈퍼 부대장 완장' · 영웅 장신구 '부대장 완장' + 장비 그림(완장·대장 하오리·기본 사신복) (GDD 9-1 → v6.459, S-23)
+
+- **지시**(사용자 2026-12-08): "전설 장신구에 슈퍼 부대장 완장 추가하고 얘 이미지로 넣어. 능력은 나중에 하고 구현만" · "대장 하오리는 전설템으로 이미 있으니까 넣고 … 사신복은 일반부터 영웅까지 … 기본 사신 복으로 장비에 넣어봐".
+- **데이터**: `gear.json` legends 에 `lg-super-armband`(장신구, 기본 옵션 칸 힘·재료 3종 = 임시) · 떠돌이 설계도 `w-bp-lg-super-armband`(전설 설계도 묶음 15 → 16종, 묶음 확률 그대로) · BALANCE_VERSION 248. 고유 효과는 미정(다른 전설과 같이 칸만).
+- **그림**: `iconImages.json` 에 `gear-lg-super-armband` · `gear-lg-captain-haori` · `gear-armor`(64칸), `public/art/gear-*.png` 3장. `equipView.gearIconId(종류, 등급, 전설 id)` = 전설 제 그림 → 노말~영웅 종류 그림 → 종류 아이콘 순서, `gearArt` 와 상점·가방·대장장이·전설 상세가 이걸 쓴다(가방 항목에 legend 전달).
+- **부대장 완장**(사용자 답 "이름 있는 영웅 장신구 신설"): `gear.json` named(`ep-vice-armband`, 영웅 장신구) · 장비의 고정 이름 칸(`GearItem.name`)에 이름을 넣어 구분(저장 구조 그대로) · 그림 `gear-ep-vice-armband` · 테스트 모드 품목 `named:<id>`. 고유 능력·얻는 곳은 미정이라 테스트 모드로만 생긴다.
+- **남은 것**: 카드 그림 자리가 30px 라 64칸 그림이 절반으로 줄어 보이고, 검은 사신복은 어두운 바탕에서 띠만 보인다(캡처 `docs/captures/c729/01-gear-art.png`) — 그림 자리 크기·바탕은 사용자 결정.
+- **확인**: typecheck · test · balance:check · build, `tests/c729.test.ts`.

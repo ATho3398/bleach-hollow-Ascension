@@ -8,7 +8,7 @@ const files = readdirSync('public/art');
 
 describe('C.723 그림 아이콘', () => {
   it('세 아이콘 모두 그림 파일이 있다', () => {
-    expect(Object.keys(raw.icons)).toEqual(['v2-coin', 'v2-gem', 'v2-refine']);
+    expect(Object.keys(raw.icons).slice(0, 3)).toEqual(['v2-coin', 'v2-gem', 'v2-refine']);
     expect(iconImage('v2-coin', files)?.src).toMatch(/art\/icon-gold\.png$/);
     expect(iconImage('v2-gem', files)?.src).toMatch(/art\/icon-jade\.png$/);
     expect(iconImage('v2-refine', files)?.src).toMatch(/art\/icon-refine\.png$/);

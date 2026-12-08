@@ -1,0 +1,50 @@
+{
+  "shots": [
+    "01-gear-art.png"
+  ],
+  "errors": [],
+  "checks": {
+    "gear": [
+      [
+        "gear-lg-super-armband",
+        30,
+        "/art/gear-lg-super-armband.png"
+      ],
+      [
+        "gear-lg-captain-haori",
+        30,
+        "/art/gear-lg-captain-haori.png"
+      ],
+      [
+        "gear-armor",
+        30,
+        "/art/gear-armor.png"
+      ],
+      [
+        "gear-armor",
+        30,
+        "/art/gear-armor.png"
+      ],
+      [
+        "gear-armor",
+        30,
+        "/art/gear-armor.png"
+      ],
+      [
+        "sprite",
+        30,
+        null
+      ],
+      [
+        "sprite",
+        30,
+        null
+      ],
+      [
+        "gear-ep-vice-armband",
+        30,
+        "/art/gear-ep-vice-armband.png"
+      ]
+    ]
+  }
+}
