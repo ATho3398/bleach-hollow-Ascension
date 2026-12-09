@@ -25,13 +25,13 @@ export const meta = {
   },
 };
 
-const X0 = -46, X1 = 46; // 손잡이 왼쪽 끝(가시라) · 오른쪽 끝(후치, 코등이 쪽)
 const KA = 6, FU = 6; // 가시라·후치 길이
-const W0 = X0 + KA, W1 = X1 - FU; // 끈 감긴 구간
-const LX = -0.6, LY = -0.8;
+
+/** 손잡이 길이 len(기본 92) → 왼쪽 끝(가시라) X0 · 오른쪽 끝(후치, 코등이 쪽) X1 · 끈 감긴 구간 W0~W1. 가운데 = 0 */
+const geom = (len) => { const X0 = -len / 2, X1 = len / 2; return { X0, X1, W0: X0 + KA, W1: X1 - FU }; };
 
 /** 반 높이: 가운데가 아주 살짝 잘록하고 코등이 쪽이 조금 굵음, 가시라 끝은 둥글게 */
-function halfH(x) {
+function halfH(x, { X0, X1, W1 }) {
   const u = (x - X0) / (X1 - X0);
   let h = 7.2 - 0.6 * Math.sin(Math.PI * u) + 0.4 * u;
   if (x > W1) h += 0.5; // 후치가 끈보다 살짝 두껍다
@@ -40,16 +40,18 @@ function halfH(x) {
   return h;
 }
 
-export function draw(p, t, o) {
+/** 손잡이 한 자루 픽셀 함수(가운데 = 0, 코등이 쪽 = 오른쪽). 조립 카타나(katana)도 이것을 쓴다. o.len = 길이, o.glint = false 면 광택 없음 */
+export function tsukaFn(t, o) {
+  const g = geom(o.len ?? 92), { X0, X1, W0, W1 } = g;
   const I = fit(o.ito, 6), S = fit(o.same, 5), A = fit(o.silver, 6), G = fit(o.gold, 7);
   const N = o.wraps, P = (W1 - W0) / N;
   const sweep = -1.4 + 2.8 * ease.inOutSine(seg(t % meta.duration, 0.3, 1.5));
-  const glint = (x, y) => Math.abs((x * 0.35 - y) / 40 - sweep * 0.5) < 0.05;
+  const glint = (x, y) => o.glint !== false && Math.abs((x * 0.35 - y) / 40 - sweep * 0.5) < 0.05;
   const menukiAt = o.menuki ? Math.floor(N / 2) + 1 : -1; // 메누키가 비치는 마름모(가운데에서 코등이 쪽으로 하나)
 
-  p.shade(X0 - 1, -11, X1 + 1, 11, (x, y) => {
+  return (x, y) => {
     if (x < X0 || x > X1) return 0;
-    const h = halfH(x);
+    const h = halfH(x, g);
     if (Math.abs(y) > h) return 0;
     const c = -y / h; // +1 = 위(빛), -1 = 아래(그늘) — 둥근 원통
     const edgeTop = y < -h + 1, edgeBot = y > h - 1;
@@ -109,5 +111,9 @@ export function draw(p, t, o) {
     if (edgeTop) k += 1; if (edgeBot) k = 0;
     if (glint(x, y)) k += 1.6;
     return I[Math.max(0, Math.min(5, Math.round(k)))];
-  });
+  };
+}
+
+export function draw(p, t, o) {
+  p.shade(-47, -11, 47, 11, tsukaFn(t, o));
 }

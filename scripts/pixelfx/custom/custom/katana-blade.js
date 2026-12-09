@@ -39,6 +39,8 @@ function width(x) {
   const u = (x - XM) / (XT - XM);
   return 8.6 - 2.2 * u;
 }
+/** 칼 모양 — 조립 카타나(katana)가 칼과 하바키 자리를 맞추는 데 쓴다 */
+export const BLADE = { XB, XM, XT, XK, spineY: (x, sori) => spineY(x, sori), width: (x) => width(x) };
 /** 나카고 등쪽 턱(무네마치)은 아주 작게: 등 선을 나카고에서 0.6px 올림 */
 const spineLift = (x) => (x < XM ? 0.6 : 0);
 
