@@ -52,19 +52,19 @@ describe('무기 탭 메인 카타나 그림', () => {
 });
 
 describe('종족별 칼날 그림', () => {
-  it('종족 설정 weaponPartArt: 사신 칼날 = weapon.blade.dark · 호로 = weapon.blade.white, 나머지 부위는 공용 키', () => {
+  it('종족 설정 weaponPartArt: 사신 칼날 = weapon.blade.dark · 호로 = weapon.blade.white, 손잡이 = weapon.tsuka(C.767), 코등이는 공용 키', () => {
     expect(partArtKey(getFaction('shinigami'), 'blade')).toBe('weapon.blade.dark');
     expect(partArtKey(getFaction('hollow'), 'blade')).toBe('weapon.blade.white');
     for (const f of [getFaction('shinigami'), getFaction('hollow')]) {
       expect(partArtKey(f, 'guard')).toBe(PART_ART_KEY.guard);
-      expect(partArtKey(f, 'handle')).toBe(PART_ART_KEY.handle);
+      expect(partArtKey(f, 'handle')).toBe('weapon.tsuka');
     }
     expect(partArtKey({}, 'blade')).toBe('weapon.blade');
   });
-  it('그림 파일 = public/art/weapon-blade-dark.png · weapon-blade-white.png (156×156, 움직이는 PNG = acTL 조각)', () => {
+  it('그림 파일 = public/art/weapon-blade-dark.png · weapon-blade-white.png (C.767 큰 판 269×270, 움직이는 PNG = acTL 조각)', () => {
     expect(findArtFile('weapon.blade.dark', ['weapon-blade-dark.png'])).toBe('art/weapon-blade-dark.png');
     for (const n of ['weapon-blade-dark.png', 'weapon-blade-white.png']) {
-      expect(png(n)).toEqual([156, 156]);
+      expect(png(n)).toEqual([269, 270]);
       expect(readFileSync(new URL(`../public/art/${n}`, import.meta.url)).includes(Buffer.from('acTL'))).toBe(true); // 칼날 따라 빛줄기 → 칼끝 반짝(3.6초)
     }
   });

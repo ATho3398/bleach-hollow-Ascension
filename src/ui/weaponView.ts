@@ -41,11 +41,14 @@ const ZOOM_TILT = -27;
  *  코등이 = 기본 코등이(코등이 번호 1, docs/design/tsuba — 사용자 2026-12-08 "기본 코등이는 무기 코등이 상세칸에 넣어라").
  *  메인 칼 그림은 옆모습(코등이 = 세로 타원)이라 정면도를 쓰지 않는다 */
 export const PART_ART_KEY: Record<WeaponPart, string> = { handle: 'weapon.handle', guard: 'weapon.guard', blade: 'weapon.blade', engrave: 'weapon.engrave' };
-/** 부위 그림 키 (C.761): 종족 설정 weaponPartArt 에 그 부위 키가 있으면 그것(칼날 = 사신 먹색 · 호로 흰 칼날, 45° 대각선 판), 없으면 공용 키 */
+/** 부위 그림 키 (C.761): 종족 설정 weaponPartArt 에 그 부위 키가 있으면 그것(칼날 = 사신 먹색 · 호로 흰 칼날, 손잡이 = 쓰카(C.767) — 45° 대각선 판), 없으면 공용 키 */
 export function partArtKey(faction: Pick<FactionConfig, 'weaponPartArt'>, p: WeaponPart): string {
   return faction.weaponPartArt?.[p] ?? PART_ART_KEY[p];
 }
-/** 도트 그림 정수 배율: 칸(여백 뺀) 안에 들어가는 가장 큰 정수 배, 최소 1 */
+/** 확대 칸 크기 규칙 (C.767, 사용자 2026-12-09 "칼날 너무 작고"): 그림은 칸 짧은 변의 이 비율 안에서 가장 큰 정수 배율.
+ *  칼날·손잡이 대각선 판은 이 크기(칸의 85~90%)로 뽑은 큰 원본이라 1배, 코등이 정면도(64)는 3배(4배는 칸을 넘음) */
+export const ZOOM_FILL = 0.9;
+/** 도트 그림 정수 배율: 칸 안에 들어가는 가장 큰 정수 배, 최소 1 */
 export function pixelScale(box: number, art: number): number {
   return art > 0 ? Math.max(1, Math.floor(box / art)) : 1;
 }
@@ -59,9 +62,7 @@ function partZoomArt(faction: Pick<FactionConfig, 'weaponPartArt'>, p: WeaponPar
   img.draggable = false;
   img.dataset.art = key;
   const fit = (): void => {
-    const cs = getComputedStyle(pic);
-    const pad = parseFloat(cs.getPropertyValue('--bha-sp-6')) || 0;
-    const box = Math.min(pic.clientWidth, pic.clientHeight) - pad * 2;
+    const box = Math.floor(Math.min(pic.clientWidth, pic.clientHeight) * ZOOM_FILL);
     const k = pixelScale(box, Math.max(img.naturalWidth, img.naturalHeight));
     img.style.width = `${img.naturalWidth * k}px`;
     img.style.height = `${img.naturalHeight * k}px`;

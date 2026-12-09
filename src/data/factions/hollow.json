@@ -277,7 +277,7 @@
   "weaponName": "레스렉시온",
   "refineStoneName": "제련석",
   "weaponParts": { "handle": "손잡이", "guard": "코등이", "blade": "칼날", "engrave": "각인" },
-  "weaponPartArt": { "blade": "weapon.blade.white" },
+  "weaponPartArt": { "blade": "weapon.blade.white", "handle": "weapon.tsuka" },
   "weaponArt": "weapon.katana.white",
   "gearSlotNames": {
     "weapon": "무기",
