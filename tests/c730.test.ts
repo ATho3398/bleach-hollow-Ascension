@@ -10,7 +10,7 @@ describe('무기 탭 L3 배치', () => {
   it('메인 = 부위 카드 4장 + 지시선(꺾임 1번) + 가로 칼 + 무기 능력 칸, 칼 부위 영역도 누름', () => {
     expect(view).toContain("h('button', `bha-wpcard");
     expect(view).toContain("elbowLine('bha-wpfield__lead'");
-    expect(view).toContain('weaponSilhouette({ onPart: open })');
+    expect(view).toContain('weaponSilhouette({ onPart })'); // C.761: 종족 칼 그림(weaponArt)이 없을 때 실루엣
     expect(view).toContain('weaponAbilityBox(faction, save)');
     expect(view).toMatch(/r\.addEventListener\('click', \(\) => pick\(p\)\)/);
   });

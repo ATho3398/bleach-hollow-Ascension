@@ -76,6 +76,53 @@ const PIECES: Record<WeaponPart, string[]> = { handle: ['bha-wpart--handle', 'bh
 /** 칼 축 거리 t → 필드 폭 % */
 const partX = (t: number): number => SWORD_BOX.left + (SWORD_BOX.width * (t - VB.x)) / VB.w;
 
+/** 메인 칼 도트 그림 (C.761, 사용자 2026-12-09 "이거로 무기 넣어놔"): 종족 설정 weaponArt = 카타나 옆모습(pixelfx custom/katana, 212×32).
+ *  그림 x(px) 자리: 손잡이 6~55 · 코등이 옆면 57~61 · 하바키 62~68 · 칼날 ~205(칼끝). 가로 3배(636px)로 필드(620px) 가운데 — 양 끝 투명 여백만 넘친다 */
+export const KATANA_ART = { w: 212, h: 32, scale: 3, fieldW: 620 } as const;
+/** 부위 → 그림 x(px): 지시선이 닿는 점 */
+export const KATANA_T: Record<WeaponPart, number> = { handle: 31, guard: 59, blade: 118, engrave: 178 };
+/** 그림에서 누를 수 있는 부위 영역(x0~x1, 축(y 16) 위아래 반폭, 그림 px) */
+const KATANA_ZONE: Record<WeaponPart, [number, number, number]> = { handle: [4, 56.5, 6], guard: [56.5, 61.5, 12], blade: [61.5, 158, 6], engrave: [158, 208, 7] };
+/** 그림 상자(필드 폭 %) */
+export const KATANA_BOX = { width: (KATANA_ART.w * KATANA_ART.scale * 100) / KATANA_ART.fieldW, left: 50 - (KATANA_ART.w * KATANA_ART.scale * 50) / KATANA_ART.fieldW };
+/** 그림 x(px) → 필드 폭 % (픽셀 가운데) */
+export const katanaX = (x: number): number => KATANA_BOX.left + (KATANA_BOX.width * (x + 0.5)) / KATANA_ART.w;
+
+/** 메인 칼 그림: 종족 그림(weaponArt)이 있으면 도트 그림 + 부위 누름 칸, 없으면 칼 실루엣. 부위 점 x(필드 %)도 같이 준다 */
+function weaponMainArt(faction: Pick<FactionConfig, 'weaponArt'>, onPart: (p: WeaponPart) => void): { sword: HTMLElement; at: (p: WeaponPart) => number } {
+  const sword = h('div', 'bha-wpsword');
+  const src = faction.weaponArt ? artSrc(faction.weaponArt) : null;
+  if (!src || !faction.weaponArt) {
+    sword.append(weaponSilhouette({ onPart }));
+    return { sword, at: (p) => partX(PART_T[p]) };
+  }
+  sword.classList.add('bha-wpsword--art');
+  sword.style.left = `${KATANA_BOX.left}%`;
+  sword.style.width = `${KATANA_BOX.width}%`;
+  const img = h('img', 'bha-wpsword__img') as HTMLImageElement;
+  img.alt = '';
+  img.draggable = false;
+  img.dataset.art = faction.weaponArt;
+  img.src = src;
+  const hits = document.createElementNS(SVG, 'svg');
+  hits.setAttribute('class', 'bha-wpsword__art');
+  hits.setAttribute('viewBox', `0 0 ${KATANA_ART.w} ${KATANA_ART.h}`);
+  hits.setAttribute('preserveAspectRatio', 'none');
+  hits.setAttribute('aria-hidden', 'true');
+  const axis = KATANA_ART.h / 2;
+  for (const p of WEAPON_PARTS) {
+    const [x0, x1, w] = KATANA_ZONE[p];
+    const r = document.createElementNS(SVG, 'rect');
+    r.setAttribute('class', 'bha-wpart__hit');
+    for (const [k, v] of Object.entries({ x: x0, y: axis - w, width: x1 - x0, height: w * 2 })) r.setAttribute(k, String(v));
+    r.dataset.part = p;
+    r.addEventListener('click', () => onPart(p));
+    hits.append(r);
+  }
+  sword.append(img, hits);
+  return { sword, at: (p) => katanaX(KATANA_T[p]) };
+}
+
 export function weaponPartName(faction: Pick<FactionConfig, 'weaponParts'>, part: WeaponPart): string {
   return faction.weaponParts[part];
 }
@@ -169,17 +216,16 @@ function weaponMain(faction: FactionConfig, save: SaveData, open: (p: WeaponPart
   leads.setAttribute('viewBox', '0 0 100 100');
   leads.setAttribute('preserveAspectRatio', 'none');
   leads.setAttribute('aria-hidden', 'true');
+  const { sword, at } = weaponMainArt(faction, open);
   for (const p of WEAPON_PARTS) {
-    const ln = elbowLine('bha-wpfield__lead', CARD_X[p], LEAD_TOP, partX(PART_T[p]), AXIS_Y, 'h');
+    const ln = elbowLine('bha-wpfield__lead', CARD_X[p], LEAD_TOP, at(p), AXIS_Y, 'h');
     ln.dataset.part = p;
     leads.append(ln);
   }
-  const sword = h('div', 'bha-wpsword');
-  sword.append(weaponSilhouette({ onPart: open }));
   field.append(leads, sword);
   for (const p of WEAPON_PARTS) {
     const dot = h('i', 'bha-wpfield__dot');
-    dot.style.left = `${partX(PART_T[p])}%`;
+    dot.style.left = `${at(p)}%`;
     field.append(dot);
     const lv = w.parts[p];
     const c = h('button', `bha-wpcard${lv >= WEAPON_MAX_LEVEL ? ' is-max' : ''}`) as HTMLButtonElement;
