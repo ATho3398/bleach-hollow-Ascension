@@ -1,0 +1,150 @@
+/* ==========================================================================
+   픽셀 스킨 시안 (전투 위 줄 + 블록 바) — 게임에 아직 안 들어간 시안 파일
+   --------------------------------------------------------------------------
+   원칙: DOM·클래스·자리는 그대로, 모양만 도트로.
+   - 색은 전부 기존 토큰(--bha-*, 꾸밈 --cos-… · --bha-cos-…)을 그대로 쓴다 → 종족 테마·꾸밈 색이 그대로 먹힌다.
+   - 모양은 ① clip-path 계단 모서리(그림 없음) ② 9-slice 마스크(px/frame-*.png, 흰 모양+알파만) ③ 아이콘 마스크(px/icon-*.png).
+     그림에는 색이 없다 — 채우는 색은 background: var(--토큰) / currentColor.
+   - 켜는 법: <html data-bha-skin="pixel"> (시안에서는 캡처 스크립트가 붙인다).
+   - 새 토큰 후보(마스터 제안용)는 아래 :root 블록의 --bha-px* 들. 새 '색'은 없다.
+   ========================================================================== */
+
+@font-face { font-family: "Galmuri11"; src: url("fonts/Galmuri11.subset.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Galmuri11"; src: url("fonts/Galmuri11-Bold.subset.woff2") format("woff2"); font-weight: 700; font-display: block; }
+@font-face { font-family: "Galmuri9"; src: url("fonts/Galmuri9.subset.woff2") format("woff2"); font-weight: 400; font-display: block; }
+
+html[data-bha-skin="pixel"] {
+  /* --- 새 토큰 후보 --- */
+  --bha-px: 2px;                                   /* 도트 1칸 = 화면 2px (기준 844×390 1배) */
+  --bha-px-font: "Galmuri11", var(--bha-font-body); /* 라벨·버튼·칩: 12px 또는 24px 에서만 또렷 */
+  --bha-px-font-sm: "Galmuri9", var(--bha-font-body); /* 작은 라벨: 10px 에서만 또렷 */
+  --bha-px-fs: 12px;
+  --bha-px-fs-sm: 10px;
+  --bha-px-notch: polygon(                          /* 1단 계단 모서리 (도트 1칸 깎기) */
+    0 var(--bha-px), var(--bha-px) var(--bha-px), var(--bha-px) 0,
+    calc(100% - var(--bha-px)) 0, calc(100% - var(--bha-px)) var(--bha-px), 100% var(--bha-px),
+    100% calc(100% - var(--bha-px)), calc(100% - var(--bha-px)) calc(100% - var(--bha-px)), calc(100% - var(--bha-px)) 100%,
+    var(--bha-px) 100%, var(--bha-px) calc(100% - var(--bha-px)), 0 calc(100% - var(--bha-px)));
+  --bha-px-bevel: inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-lo);
+  --bha-px-sunk: inset 0 calc(var(--bha-px) * 2) 0 var(--bha-lo);
+
+  /* --- 기존 토큰 덮어쓰기: 둥근 모서리 0, 제목·숫자 글꼴 --- */
+  --bha-r-xs: 0px; --bha-r-sm: 0px; --bha-r-md: 0px; --bha-r-lg: 0px;
+  --bha-font-display: "Galmuri11", var(--bha-font-body);
+}
+
+/* 1) 버튼 · 칩 · 역할 알약 · 붕 뜬 게이지 — 계단 모서리 + 2px 테두리 + 딱딱한 윗빛/아랫그늘 */
+html[data-bha-skin="pixel"] .bha-root :is(.bha-btn, .bha-chip, .bha-v2role, .bha-hgauge) {
+  border-width: var(--bha-px);
+  border-radius: 0;
+  clip-path: var(--bha-px-notch);
+  box-shadow: var(--bha-px-bevel);
+  font-family: var(--bha-px-font);
+  font-size: var(--bha-px-fs);
+  font-weight: 700;
+  letter-spacing: 0;
+  -webkit-font-smoothing: none;
+  transition: none;                                  /* 도트는 한 칸씩: 눌림은 즉시 2px */
+}
+html[data-bha-skin="pixel"] .bha-root .bha-btn { background: var(--bha-bg-2); }   /* 세로 그라데이션 → 단색 면 */
+html[data-bha-skin="pixel"] .bha-root .bha-btn:active,
+html[data-bha-skin="pixel"] .bha-root .bha-btn.is-pressed { transform: translateY(var(--bha-px)); box-shadow: var(--bha-px-sunk); background: var(--bha-bg-3); }
+html[data-bha-skin="pixel"] .bha-root .bha-btn:disabled { box-shadow: none; }
+html[data-bha-skin="pixel"] .bha-root .bha-btn.is-on { box-shadow: inset 0 calc(var(--bha-px) * -2) 0 var(--bha-accent); }
+html[data-bha-skin="pixel"] .bha-root .bha-v2role { height: 28px; padding: 0 8px 0 6px; }
+html[data-bha-skin="pixel"] .bha-root .bha-v2role__bar { border-radius: 0; height: 6px; clip-path: none; }
+html[data-bha-skin="pixel"] .bha-root .bha-v2role__name { font-family: var(--bha-px-font); font-size: var(--bha-px-fs); }
+html[data-bha-skin="pixel"] .bha-root .bha-hgauge { font-family: var(--bha-px-font-sm); font-size: var(--bha-px-fs-sm); }
+html[data-bha-skin="pixel"] .bha-root .bha-hgauge__label { font-size: var(--bha-px-fs-sm); }
+html[data-bha-skin="pixel"] .bha-root .bha-legend { font-family: var(--bha-px-font); font-size: var(--bha-px-fs); }
+html[data-bha-skin="pixel"] .bha-root .bha-legend i { border-radius: 0; }
+
+/* 2) 적 이름 — 제목 글꼴도 도트 (12px 굵게 · 24px 은 칸이 모자람) */
+html[data-bha-skin="pixel"] .bha-root .bha-v2foename__text { font-family: var(--bha-px-font); font-weight: 700; font-size: var(--bha-px-fs); -webkit-font-smoothing: none; }
+
+/* 3) 숫자 — 이미 도트 글꼴(Silkscreen). 8px 배수에서만 또렷해서 크기만 맞춘다 */
+html[data-bha-skin="pixel"] .bha-root .bha-v2time { font-size: 16px; font-weight: 400; }
+html[data-bha-skin="pixel"] .bha-root .bha-v2time b { font-family: var(--bha-font-num); font-weight: 400; }
+html[data-bha-skin="pixel"] .bha-root .bha-v2time > .bha-sm { font-family: var(--bha-px-font); font-size: var(--bha-px-fs); }
+html[data-bha-skin="pixel"] .bha-root .bha-v2hp > .bha-num { font-family: var(--bha-px-font); font-size: var(--bha-px-fs); font-weight: 700; text-shadow: var(--bha-px) var(--bha-px) 0 var(--bha-bg-0); -webkit-font-smoothing: none; }
+html[data-bha-skin="pixel"] .bha-root .bha-riskchip .bha-num { font-family: var(--bha-px-font); font-size: var(--bha-px-fs); font-weight: 700; }
+
+/* 4) 체력 막대 — 네모 + 2px 테두리 + 5칸마다 눈금, 윗줄 빛 한 줄 */
+html[data-bha-skin="pixel"] .bha-root .bha-gauge {
+  border-radius: 0;
+  border-width: var(--bha-px);
+  clip-path: var(--bha-px-notch);
+  height: 18px;
+}
+html[data-bha-skin="pixel"] .bha-root .bha-gauge__fill,
+html[data-bha-skin="pixel"] .bha-root .bha-gauge__ghost { border-radius: 0; transition: none; }
+html[data-bha-skin="pixel"] .bha-root .bha-gauge__fill {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(var(--bha-px) * 5), var(--bha-lo) calc(var(--bha-px) * 5) calc(var(--bha-px) * 6)),
+    var(--g, var(--bha-text-2));
+  box-shadow: inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-lo);
+}
+html[data-bha-skin="pixel"] .bha-root .bha-v2role__bar { background-image: none; }
+
+/* 5) 블록 바(트레이) — 9-slice 마스크 2장: 바탕 모양(frame-fill) + 테두리(frame-ring, 모서리 눈금 포함).
+      바탕 색은 기존 규칙(꾸밈 --cos-bar-bg 포함)을 그대로 두고 모양만 바꾼다. 테두리 색 = 꾸밈 줄 색 → 없으면 --bha-line-2 */
+html[data-bha-skin="pixel"] .bha-root .bha-blockbar.bha-v2tray::before {
+  border: 0;
+  border-radius: 0;
+  box-shadow: var(--bha-px-sunk);
+  -webkit-mask-box-image: url("px/frame-fill.png") 32 fill / 8px stretch;
+  mask-border: url("px/frame-fill.png") 32 fill / 8px stretch;
+}
+html[data-bha-skin="pixel"] .bha-root .bha-blockbar.bha-v2tray::after {
+  content: "";
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: var(--cos-bar-line, var(--bha-line-2));
+  -webkit-mask-box-image: url("px/frame-ring.png") 32 fill / 8px stretch;
+  mask-border: url("px/frame-ring.png") 32 fill / 8px stretch;
+}
+/* 빈 칸 점선 → 도트 점선(2px 칸 · 4px 간격, 브라우저 점선 대신 그라데이션) */
+html[data-bha-skin="pixel"] .bha-root .bha-v2cell:empty,
+html[data-bha-skin="pixel"] .bha-root .bha-v2cell.bha-block--empty:empty {
+  border: 0;
+  border-radius: 0;
+  --dash: repeating-linear-gradient(90deg, var(--bha-line-2) 0 4px, transparent 4px 8px);
+  --dashv: repeating-linear-gradient(180deg, var(--bha-line-2) 0 4px, transparent 4px 8px);
+  background:
+    var(--dash) top / 100% var(--bha-px) no-repeat,
+    var(--dash) bottom / 100% var(--bha-px) no-repeat,
+    var(--dashv) left / var(--bha-px) 100% no-repeat,
+    var(--dashv) right / var(--bha-px) 100% no-repeat;
+}
+/* 고른 칸 테두리(.bha-sel): 둥근 링 → 계단 링 */
+html[data-bha-skin="pixel"] .bha-root .bha-v2cell.bha-sel,
+html[data-bha-skin="pixel"] .bha-root .bha-v2cell.bha-sel::before,
+html[data-bha-skin="pixel"] .bha-root .bha-v2cell.bha-sel::after { border-radius: 0; }
+
+/* 6) 패널 바탕(아래 줄) — 부드러운 세로 그라데이션 → 2단 띠 */
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-skillpanel {
+  background:
+    linear-gradient(var(--bha-line-1), var(--bha-line-1)) top / 100% var(--bha-px) no-repeat,
+    linear-gradient(var(--bha-bg-2), var(--bha-bg-2)) top var(--bha-px) left 0 / 100% 40px no-repeat,
+    var(--bha-bg-1);
+}
+
+/* 7) 아이콘 — SVG 선 그림 대신 8×8 도트 마스크(색 = currentColor 그대로). 바깥 <svg> 상자에 마스크를 씌우고 안의 <use> 는 숨긴다 */
+html[data-bha-skin="pixel"] .bha-root svg:is(.bha-svg, .bha-icon):has(> use:is([href="#i-pause"], [href="#i-help"], [href="#i-timer"], [href="#i-risk"], [href="#i-info"], [href="#i-guard"], [href="#i-deck"], [href="#i-heal"], [href="#i-cast"], [href="#i-pattern-heavy"])) {
+  background: currentColor;
+  -webkit-mask: var(--px-ico) center / 16px 16px no-repeat;
+  mask: var(--px-ico) center / 16px 16px no-repeat;
+}
+html[data-bha-skin="pixel"] .bha-root svg:has(> use:is([href="#i-pause"], [href="#i-help"], [href="#i-timer"], [href="#i-risk"], [href="#i-info"], [href="#i-guard"], [href="#i-deck"], [href="#i-heal"], [href="#i-cast"], [href="#i-pattern-heavy"])) > use { display: none; }
+html[data-bha-skin="pixel"] .bha-root svg:has(> use[href="#i-pause"]) { --px-ico: url("px/icon-pause.png"); }
+html[data-bha-skin="pixel"] .bha-root svg:has(> use[href="#i-help"]) { --px-ico: url("px/icon-help.png"); }
+html[data-bha-skin="pixel"] .bha-root svg:has(> use[href="#i-timer"]) { --px-ico: url("px/icon-timer.png"); }
+html[data-bha-skin="pixel"] .bha-root svg:has(> use[href="#i-risk"]) { --px-ico: url("px/icon-risk.png"); }
+html[data-bha-skin="pixel"] .bha-root svg:has(> use[href="#i-info"]) { --px-ico: url("px/icon-info.png"); }
+html[data-bha-skin="pixel"] .bha-root svg:has(> use[href="#i-guard"]) { --px-ico: url("px/icon-guard.png"); }
+html[data-bha-skin="pixel"] .bha-root svg:has(> use[href="#i-deck"]) { --px-ico: url("px/icon-deck.png"); }
+html[data-bha-skin="pixel"] .bha-root svg:has(> use[href="#i-heal"]) { --px-ico: url("px/icon-heal.png"); }
+html[data-bha-skin="pixel"] .bha-root svg:has(> use:is([href="#i-cast"], [href="#i-pattern-heavy"])) { --px-ico: url("px/icon-heavy.png"); }
+/* 12px 자리(머리 위 예고)는 도트 1칸 = 1px 로 8px 아이콘 */
+html[data-bha-skin="pixel"] .bha-root .bha-hgauge svg { -webkit-mask-size: 8px 8px !important; mask-size: 8px 8px !important; }
+/* 정보 버튼(ⓘ)·광기 칩 안의 동그라미 */
+html[data-bha-skin="pixel"] .bha-root .bha-info { border-radius: 0; }

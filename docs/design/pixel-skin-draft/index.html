@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>픽셀 스킨 시안 · 전투 화면</title>
+<meta name="claude:search" content="블리치 할로우 어센션 전투 화면의 픽셀 스킨 시안. 지금 화면과, DOM은 그대로 두고 CSS 한 장으로 버튼·칩·막대·블록 바·아이콘·글꼴을 도트로 바꾼 화면을 슬라이더와 나란히 보기로 비교한다. 잘 된 점과 문제점, 새 토큰·에셋 목록, 화면별 적용 계획을 함께 적은 어두운 게임풍 비교 페이지.">
+<style>
+/* VOICE  작업 보고: 차분하게, 판정이 먼저
+   IDEA   게임 기기의 LCD 화면 — 시안 그림이 기기 화면처럼 놓이고 나머지는 설명판
+   PICTURE 실제 전투 화면 전/후를 한 장에 겹친 끌기 비교
+   COLOUR/TYPE 호로 테마 토큰(재·숯 바탕, 뼈백색 글자, 크림슨) · 제목 = 갈무리11 굵게(시안 글꼴), 본문 = 기기 산세리프
+   LAYOUT 위: 제목+비교 그림 / 나란히 / 판정 두 단 / 토큰·에셋 표 / 화면별 계획 */
+@font-face{font-family:"Galmuri11";src:url("fonts/Galmuri11-Bold.subset.woff2") format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:dark;--bg:#1a1412;--bg1:#241c19;--bg2:#2f2521;--line:#3f322d;--line2:#5e4b43;--ink:#efe5d3;--ink2:#cbbca6;--ink3:#ab9b8b;--acc:#a03c3d;--acc-hi:#d6766e;--good:#79b08a;--warn:#d79a5a;--px:"Galmuri11","Pretendard Variable","Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard Variable","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:var(--px);font-weight:700;line-height:1.15;margin:0 0 12px;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,48px)}
+h2{font-size:24px;margin-top:8px}
+h3{font-size:17px;margin:0 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{color:var(--ink2);font-size:17px}
+code{font-size:.88em;background:var(--bg2);padding:1px 5px;overflow-wrap:anywhere}
+.top{display:grid;gap:20px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.tab{font:700 15px var(--px);color:var(--ink2);background:var(--bg2);border:2px solid var(--line2);padding:10px 14px;min-height:44px;cursor:pointer;clip-path:polygon(0 2px,2px 2px,2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px))}
+.tab[aria-pressed=true]{color:var(--ink);border-color:var(--acc-hi);background:#3a2422}
+.tab:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.cmp{position:relative;border:2px solid var(--line2);background:#0d0a09;aspect-ratio:1688/780;overflow:hidden;touch-action:pan-y}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cmp .after{clip-path:inset(0 0 0 var(--x,50%))}
+.cmp .rule{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;background:var(--ink);pointer-events:none}
+.cmp .tagL,.cmp .tagR{position:absolute;top:8px;font:700 13px var(--px);background:rgb(13 10 9/.85);padding:4px 8px;pointer-events:none}
+.cmp .tagL{left:8px}.cmp .tagR{right:8px;color:var(--acc-hi)}
+.range{width:100%;height:44px;accent-color:var(--acc-hi);margin:4px 0 0}
+.note{color:var(--ink3);font-size:14px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+figure{margin:0}
+figure img{width:100%;height:auto;display:block;border:2px solid var(--line)}
+figcaption{font-size:14px;color:var(--ink3);margin-top:6px}
+.pix{image-rendering:pixelated}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.card{background:var(--bg1);border:2px solid var(--line);padding:18px 20px}
+.card.good h3{color:var(--good)}.card.bad h3{color:var(--warn)}
+ul{margin:0;padding-left:1.2em}li{margin:0 0 8px}li b{color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:700 14px var(--px);color:var(--ink2)}
+td:first-child{white-space:nowrap}
+.steps{counter-reset:s;list-style:none;padding:0;display:grid;gap:10px}
+.steps li{counter-increment:s;background:var(--bg1);border:2px solid var(--line);padding:12px 16px 12px 52px;position:relative;margin:0}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:10px;font:700 20px var(--px);color:var(--acc-hi)}
+.ask{border:2px solid var(--acc-hi);background:#2a1918;padding:18px 20px}
+.alt{background:var(--bg1)}
+.phone{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:760px){.pair,.cols,.phone{grid-template-columns:minmax(0,1fr)}td:first-child{white-space:normal}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--ink3)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band"><div class="wrap top">
+  <div>
+    <h1>픽셀 스킨 시안 — 전투 화면</h1>
+    <p class="lead">DOM·클래스·자리는 그대로 두고 CSS 한 장(<code>pixel-skin.css</code>)만 얹어 위 줄·블록 바를 도트로 바꿨습니다. 그림은 실제 게임 전투 화면(현재 코드)을 같은 순간에 스킨 끔/켬으로 찍은 것입니다(844×390, 2배 캡처).</p>
+  </div>
+  <div>
+    <div class="tabs" role="group" aria-label="비교할 화면">
+      <button class="tab" data-set="hollow" aria-pressed="true">호로</button>
+      <button class="tab" data-set="shinigami" aria-pressed="false">사신</button>
+      <button class="tab" data-set="gold" aria-pressed="false">호로 + 금 블록 바 꾸밈</button>
+    </div>
+    <div class="cmp" id="cmp">
+      <img id="imgL" alt="현재 전투 화면" src="img/hollow-now.webp">
+      <img id="imgR" class="after" alt="픽셀 스킨을 얹은 전투 화면" src="img/hollow-pixel.webp">
+      <span class="rule"></span><span class="tagL" id="tagL">현재</span><span class="tagR" id="tagR">픽셀 스킨</span>
+    </div>
+    <input class="range" id="rng" type="range" min="0" max="100" value="50" aria-label="비교선 위치 (왼쪽 = 현재, 오른쪽 = 픽셀 스킨)">
+    <p class="note">선을 끌어 비교합니다. 전투가 움직이는 중이라 체력 숫자·캐릭터 자세는 두 장이 조금 다릅니다.</p>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>나란히 보기</h2>
+  <div class="pair">
+    <figure><img src="img/hollow-now.webp" alt="호로 현재" loading="lazy"><figcaption>호로 · 현재</figcaption></figure>
+    <figure><img src="img/hollow-pixel.webp" alt="호로 픽셀 스킨" loading="lazy"><figcaption>호로 · 픽셀 스킨</figcaption></figure>
+    <figure><img src="img/shinigami-now.webp" alt="사신 현재" loading="lazy"><figcaption>사신 · 현재</figcaption></figure>
+    <figure><img src="img/shinigami-pixel.webp" alt="사신 픽셀 스킨" loading="lazy"><figcaption>사신 · 픽셀 스킨 (테마 토큰이 그대로 먹음 — 코드 분기 없음)</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>스킨이 바꾼 것</h2>
+  <div class="cols">
+    <ul>
+      <li><b>버튼·칩·역할 알약·예고 칩</b>: 둥근 모서리 → 1칸 계단 모서리(<code>clip-path</code>, 그림 없음) + 2px 테두리 + 딱딱한 윗빛·아랫그늘. 테두리·바탕 색은 기존 변형 클래스 그대로(강적 = accent, 희귀 = rare …).</li>
+      <li><b>체력 막대</b>: 네모 + 5칸마다 눈금, 윗줄 빛 한 줄.</li>
+      <li><b>블록 바</b>: 9-slice 마스크 2장(바탕 모양 + 모서리 눈금 테두리). 그림엔 색이 없고 색은 꾸밈 줄 색 <code>--cos-bar-line</code> → 없으면 <code>--bha-line-2</code>.</li>
+      <li><b>빈 칸 점선</b>: 브라우저 점선 → 2px 도트 점선.</li>
+    </ul>
+    <ul>
+      <li><b>아이콘 10종</b>: 8×8 도트 마스크(<code>px/icon-*.png</code>), 색 = <code>currentColor</code> 그대로.</li>
+      <li><b>글꼴</b>: 라벨·버튼·칩·적 이름 = 갈무리11 굵게 12px, 머리 위 예고 = 갈무리9 10px, 타이머 = 기존 숫자 글꼴 Silkscreen 16px.</li>
+      <li><b>블록 그림</b>: 이미 도트(마스크 + pixelated)라 손대지 않음. 배경·캐릭터도 그대로.</li>
+      <li>켜는 법: <code>&lt;html data-bha-skin="pixel"&gt;</code>. 끄면 원래 화면.</li>
+    </ul>
+  </div>
+  <h3 style="margin-top:18px">버튼 상태 · 칩 변형 (위: 현재 / 아래: 픽셀 — 호로, 사신 순)</h3>
+  <figure><img class="pix" src="img/states.webp" alt="버튼 보통·눌림·못 누름·켜짐과 칩 다섯 가지의 현재와 픽셀 스킨 비교" loading="lazy" style="max-width:954px"><figcaption>보통 · 눌림 · 못 누름 · 켜짐 · 칩 · 강적 · 희귀 · 막기 · 봉인. 상태마다 그림을 따로 만들지 않고 토큰만 바꿨습니다. 픽셀 줄이 더 긴 것(870 → 954px)은 굵은 갈무리 글자가 넓어서입니다.</figcaption></figure>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>판정</h2>
+  <div class="cols">
+    <div class="card good"><h3>도트로 잘 맞은 것</h3><ul>
+      <li>배경·캐릭터·블록 그림(이미 도트)과 위 줄·블록 바가 한 결로 붙습니다. 지금은 둥근 벡터 UI가 도트 그림 위에 떠 보입니다.</li>
+      <li>종족 테마·꾸밈 색이 코드 수정 없이 따라옵니다(사신 테마, 금 블록 바 꾸밈으로 확인). 새 색 0개.</li>
+      <li>DOM·클래스·자리가 같아서 누르기·테스트·<code>ui:audit</code> 대상이 그대로입니다.</li>
+      <li>세로로 든 폰(90° 회전)은 도트가 깨지지 않습니다.</li>
+      <li>버튼 상태(눌림·못 누름·켜짐)가 그림 추가 없이 토큰으로 됩니다.</li>
+    </ul></div>
+    <div class="card bad"><h3>문제점</h3><ul>
+      <li><b>작은 한글</b>: 갈무리는 12px(·24px)·10px에서만 또렷합니다. 지금 13·14·15·16·18px 글자는 전부 크기를 맞춰야 하고, 굵은 갈무리는 지금 글꼴보다 넓어(위 상태표 +10%) 이름 줄이기·말줄임·버튼 폭을 다시 검사해야 합니다.</li>
+      <li><b>숫자</b>: 체력 숫자가 막대 눈금 위에 겹쳐 덜 읽힙니다(눈금 빼기 또는 숫자 뒤 판). Silkscreen 타이머는 굵은 갈무리 옆에서 가늘어 보여 숫자 글꼴을 하나로 정해야 합니다.</li>
+      <li><b>정수 아닌 배율</b>: 아래 확대 참고.</li>
+      <li><b>막대 끝</b>: 채움 폭이 %라 끝이 반 칸에 걸립니다 → JS에서 2px 단위로 내림 필요.</li>
+      <li><b>바깥 그림자</b>: 계단 모서리(<code>clip-path</code>)가 칩·버튼 바깥 그림자를 잘라냅니다.</li>
+      <li><b>9-slice 테두리 마스크</b>(<code>-webkit-mask-box-image</code>)는 크롬·사파리만 됩니다. 파이어폭스는 테두리 없는 네모 바탕으로 나옵니다(기능은 정상).</li>
+      <li><b>빈 칸 점선</b>: 칸(66px)이 8px 배수가 아니라 모서리 점선이 어긋납니다.</li>
+      <li><b>아이콘</b>: SVG 아이콘 전부를 도트로 다시 그려야 합니다(시안은 10종).</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>폰 배율 · 안전 영역</h2>
+  <p>기기 배율 = min(가로 ÷ 844, 세로 ÷ 390)이고 노치·홈 바 안전 영역을 뺀 크기로 잽니다. 844×390 폰은 배율 1이라 도트 1칸 = 기기 6px로 깔끔합니다. 780×360 폰(갤럭시 S23류)은 0.924배라 1칸 = 5.54px가 되어 선 굵기가 칸마다 5·6px로 들쭉날쭉합니다. 기기 밀도 3배에선 잘 안 보이지만 밀도 1~1.5배(PC 창 크기 조절, 저가 태블릿)에선 흐려짐이 보일 것입니다. 안전 영역이 있는 폰은 거의 항상 정수가 아닙니다.</p>
+  <div class="phone">
+    <div>
+      <figure><img class="pix" src="img/phone-int-crop.webp" alt="정수 배율 확대: 선 굵기 고름" loading="lazy"><figcaption>844×390 @3 (배율 1) — 위 줄 오른쪽, 기기 화소 2배 확대</figcaption></figure>
+      <figure style="margin-top:12px"><img class="pix" src="img/phone-frac-crop.webp" alt="정수 아닌 배율 확대: 선 굵기 들쭉날쭉" loading="lazy" style="width:92.4%"><figcaption>780×360 @3 (배율 0.924) — 같은 자리. '117'·테두리 굵기가 칸마다 다름</figcaption></figure>
+    </div>
+    <figure><img src="img/phone-portrait.webp" alt="세로로 든 폰에서 90도 돌린 픽셀 스킨 전투 화면" loading="lazy"><figcaption>세로 폰 390×844 (90° 회전) — 깨짐 없음</figcaption></figure>
+  </div>
+  <p class="note" style="margin-top:12px">대책 후보: 배율을 '도트 1칸 = 정수 기기 px'가 되게 내림(여백이 조금 늘어남). <code>viewport.ts</code> 규칙(기획서 14-2)을 바꾸는 일이라 결정이 필요합니다.</p>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>전체 적용에 필요한 토큰·에셋 (마스터 제안)</h2>
+  <table class="stack">
+    <thead><tr><th>이름</th><th>값 (시안)</th><th>쓰임</th></tr></thead>
+    <tbody>
+      <tr><td><code>--bha-px</code></td><td>2px</td><td>도트 1칸 크기. 모서리·테두리·그림자·눈금이 전부 이 배수</td></tr>
+      <tr><td><code>--bha-px-font</code> · <code>--bha-px-font-sm</code></td><td>갈무리11 · 갈무리9</td><td>라벨·버튼·칩·제목 / 작은 라벨. 긴 설명·로그는 본문 글꼴 유지</td></tr>
+      <tr><td><code>--bha-px-fs</code> · <code>--bha-px-fs-sm</code></td><td>12px · 10px</td><td>도트 글꼴이 또렷한 크기만 (제목은 24px)</td></tr>
+      <tr><td><code>--bha-px-notch</code></td><td>polygon(1칸 계단)</td><td>버튼·칩·막대·창 모서리</td></tr>
+      <tr><td><code>--bha-px-bevel</code> · <code>--bha-px-sunk</code></td><td>윗빛 1칸 + 아랫그늘 2칸 / 눌림</td><td>기존 <code>--bha-hi</code>·<code>--bha-lo</code>만 씀</td></tr>
+      <tr><td><code>--bha-r-*</code> 덮어쓰기</td><td>0px</td><td>둥근 모서리 끄기 (스킨 켰을 때만)</td></tr>
+      <tr><td>새 색</td><td>없음</td><td>전부 기존 테마·꾸밈 토큰</td></tr>
+    </tbody>
+  </table>
+  <h3 style="margin-top:22px">에셋</h3>
+  <ul>
+    <li><b>글꼴</b>: 갈무리11·11 굵게·9 (SIL OFL, 셀프 호스팅). 게임 글자만 남겨 각 약 45KB(합 131KB, 원본은 각 0.4~0.5MB) — 지금 Pretendard 서브셋과 같은 방식.</li>
+    <li><b>아이콘</b>: <code>sprite.svg</code> 아이콘 전부를 도트 마스크 PNG로(8×8 기본, 큰 자리는 12×12·16×16). 4배 밀도로 구워 1·2·4배 기기에서 정수로 줄어들게.</li>
+    <li><b>9-slice 마스크</b>: 판 바탕·판 테두리(모서리 장식). 종족마다 장식이 달라야 하면 마스크 주소를 테마 파일 토큰(<code>--bha-px-frame-ring</code>)으로 — 코드 분기 없음.</li>
+    <li><b>도구</b>: <code>make-assets.py</code>(마스크·아이콘 굽기)를 <code>scripts/</code>로 옮기고, 아이콘 비트맵을 데이터 파일로.</li>
+  </ul>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>화면별 대략 계획</h2>
+  <ol class="steps">
+    <li><b>기반</b> — 토큰·글꼴 추가, 공용 컴포넌트(btn·chip·panel·gauge·tag·tab) 스킨, 아이콘을 <code>iconMap.ts</code>에서 도트 PNG로. 공용이라 모든 화면에 한 번에 퍼집니다.</li>
+    <li><b>전투</b> — 이 시안 + 결과 창·흡수 창, 막대 끝 2px 내림, 체력 숫자 판.</li>
+    <li><b>방(둥지)</b> — 탭·소모품 목록·상태 창. 긴 설명은 본문 글꼴.</li>
+    <li><b>원정 걷기·챕터 지도·월드맵</b>.</li>
+    <li><b>상점·가방·도감 카드</b> — 9-slice 카드 틀, '▼ 더 있음' 띠.</li>
+    <li><b>창(모달)·튜토리얼·로그</b> — 제목만 도트, 본문은 그대로.</li>
+    <li><b>기기 틀</b>(LCD 밖 ▲▼✓◀) — 기기 꾸밈 스킨과 겹쳐서 마지막.</li>
+  </ol>
+  <p class="note">단계마다 <code>npm run ui:audit</code>를 다시 돌려 겹침·잘림 0을 확인합니다(글자 폭이 바뀌므로 필수).</p>
+  <div class="ask" style="margin-top:20px">
+    <h3>정해 주셔야 할 것</h3>
+    <ul>
+      <li>방향: 이 느낌으로 진행할지.</li>
+      <li>적용 방식: 기본 화면을 통째로 바꿀지, 설정·꾸밈에서 고르는 스킨(<code>data-bha-skin</code>)으로 둘지.</li>
+      <li>정수 배율: 도트를 또렷하게 하려고 기기 배율을 정수 칸에 맞춰 내릴지(여백 늘어남).</li>
+    </ul>
+  </div>
+  <p class="note" style="margin-top:16px">시안 파일: <code>docs/design/pixel-skin-draft/</code> — <code>pixel-skin.css</code> · <code>make-assets.py</code> · <code>capture.cjs</code> · <code>fonts/</code>(갈무리, OFL) · <code>px/</code>(마스크). 게임 코드는 바꾸지 않았습니다.</p>
+</div></section>
+
+<script>
+{
+  const sets = {
+    hollow: ['img/hollow-now.webp', 'img/hollow-pixel.webp', '현재', '픽셀 스킨'],
+    shinigami: ['img/shinigami-now.webp', 'img/shinigami-pixel.webp', '현재', '픽셀 스킨'],
+    gold: ['img/hollow-pixel.webp', 'img/hollow-pixel-cosgold.webp', '픽셀 · 꾸밈 없음', '픽셀 · 금 블록 바'],
+  };
+  const cmp = document.getElementById('cmp');
+  const rng = document.getElementById('rng');
+  const setX = (v) => cmp.style.setProperty('--x', v + '%');
+  rng.addEventListener('input', () => setX(rng.value));
+  const drag = (e) => { const r = cmp.getBoundingClientRect(); const v = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100)); rng.value = v; setX(v); };
+  cmp.addEventListener('pointerdown', (e) => { cmp.setPointerCapture(e.pointerId); drag(e); });
+  cmp.addEventListener('pointermove', (e) => { if (cmp.hasPointerCapture(e.pointerId)) drag(e); });
+  for (const b of document.querySelectorAll('.tab')) {
+    b.addEventListener('click', () => {
+      const s = sets[b.dataset.set];
+      document.getElementById('imgL').src = s[0];
+      document.getElementById('imgR').src = s[1];
+      document.getElementById('tagL').textContent = s[2];
+      document.getElementById('tagR').textContent = s[3];
+      for (const o of document.querySelectorAll('.tab')) o.setAttribute('aria-pressed', String(o === b));
+    });
+  }
+}
+</script>
+</body>
+</html>
