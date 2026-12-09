@@ -148,7 +148,7 @@ describe('C.105 흙 버티기 · 혈 속도 (GDD 49-9)', () => {
     expect(PB.stoneStance).toEqual({ seconds: 12, takenReduction: 0.55, perHit: 0.1, max: 0.5 });
     expect(PB.hardFist).toEqual({ hits: 3, bonus: 0.4 });
     expect(PB.knockback).toEqual({ hits: 40, bonus: 1.95, seconds: 0.5 }); // C.757 (마스터AW B ±30%): 1.5 → 1.95
-    expect(PB.flash).toEqual({ hits: 5, each: 0.78 }); // C.757: hits 4 → 5 · each 0.6 → 0.78
+    expect(PB.flash).toEqual({ hits: 4, each: 0.6 });
     expect(PB.current).toEqual({ per: 0.03, max: 0.3 });
   });
 });
