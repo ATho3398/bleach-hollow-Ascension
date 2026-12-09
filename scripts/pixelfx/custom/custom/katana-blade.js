@@ -43,7 +43,8 @@ export function draw(p, t, o) {
   const sweep = -1.4 + 2.8 * ease.inOutSine(seg(t % meta.duration, 0.3, 1.5));
   const glint = (x, y) => Math.abs((x * 0.18 - y) / 40 - sweep * 0.5) < 0.04;
   // 하몬 경계 물결: 칼날에서 떨어진 거리(px) — 고르지 않은 굽이(미다레) 두세 겹 사인
-  const hamon = (x) => 2.1 + 0.55 * Math.sin(x * 0.42 + sd) + 0.35 * Math.sin(x * 0.97 + sd * 2.1) + 0.25 * Math.sin(x * 0.19 + 1.3);
+  // 사용자 2026-12-09 "칼날 좀만 더 깔끔히(20% 정도)" → 가장 잔 굽이 빼고 진폭 줄임 · 지 결·녹 얼룩 덜 찍음
+  const hamon = (x) => 2.1 + 0.5 * Math.sin(x * 0.34 + sd) + 0.25 * Math.sin(x * 0.17 + 1.3);
 
   p.shade(XB - 1, -11, XT + 1, 11, (x, y) => {
     if (x < XB || x > XT) return 0;
@@ -67,7 +68,7 @@ export function draw(p, t, o) {
       else if (hole(XB + 14) < 2.2 || hole(XB + 27) < 2.2) k = 0.4; // 구멍 위왼쪽 벽 = 그늘
       else if (d >= 1 && fromSpine >= 1) {
         if (((Math.floor(x - y * 0.8 + 64) % 3) + 3) % 3 === 0) k -= 1; // 야스리메(비스듬한 줄 자국)
-        const n = hash(Math.floor((x + 128) / 4), Math.floor((y + 64) / 3), 11 + sd) % 5; // 녹 얼룩 = 덩어리 단위
+        const n = hash(Math.floor((x + 128) / 4), Math.floor((y + 64) / 3), 11 + sd) % 8; // 녹 얼룩 = 덩어리 단위
         if (n === 0) k += 0.6; else if (n === 1) k -= 0.6;
         if (x > XM - 5) k += (x - (XM - 5)) * 0.25; // 마치 가까이는 녹이 옅음
       }
@@ -88,7 +89,7 @@ export function draw(p, t, o) {
     else if (d < shinogi) {
       k = 2; // 지(地): 짙은 강철
       if (d < hb + 0.8) k = 3; // 하몬 바로 위 흐린 띠(니오이)
-      else if (hash(Math.floor(x / 3 + 128), Math.floor(y + 64), 9 + sd) % 6 === 0) k = 2.6; // 결(하다) — 가로로 긴 결
+      else if (hash(Math.floor(x / 3 + 128), Math.floor(y + 64), 9 + sd) % 12 === 0) k = 2.6; // 결(하다) — 가로로 긴 결
     } else k = 1.2; // 시노기지: 어두운 면
     if (x > XK && x < XK + 1 && d >= 1 && fromSpine >= 1) k = 5; // 요코테
     if (glint(x, y)) k += 2;

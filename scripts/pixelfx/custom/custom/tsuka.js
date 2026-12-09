@@ -1,13 +1,13 @@
 // 쓰카(柄, 칼 손잡이) 옆면 (블리치 할로우 어센션 커스텀, 무기 탭 '손잡이' 부위 그림 초안 — 옆에서 본 한 장 + 가끔 지나가는 광택):
 // 일본도 손잡이 실물 양식 — 검은 쓰카이토(柄糸, 비단 끈)를 엇갈려 감은 히네리마키(捻巻) · 끈 사이로 드러난 흰 사메가와(鮫皮, 가오리 가죽) 마름모 한 줄 ·
-// 왼쪽 끝 가시라(頭, 끝 마개) · 오른쪽(코등이 쪽) 후치(縁, 은 고리) · 끈 밑에 살짝 보이는 금 메누키(目貫, 장식). 칼날 쪽 = 오른쪽.
+// 왼쪽 끝 가시라(頭, 끝 마개) · 오른쪽(코등이 쪽) 후치(縁, 은 고리) · 금 메누키(目貫, 장식)는 옵션(menuki, 기본 끔). 칼날 쪽 = 오른쪽.
 // 사용자 2026-12-09 "이 카타나 손잡이랑 나카고도 픽셀fx써서 그려줄래?" (사진: 검은 끈·흰 마름모 쓰카 3자루)
 // 빛 = 위왼쪽(코등이 v0.2 와 같은 규칙: 딱 끊긴 단, 디더 없음).
 import { fit, seg, ease, hash } from "../../core/index.js";
 
 export const meta = {
   name: "쓰카(손잡이) 옆면",
-  desc: "Katana tsuka (handle), side view (custom): black silk ito wrap crossed over white samegawa diamonds, silver fuchi collar, dark kashira cap, a gold menuki peeking through.",
+  desc: "Katana tsuka (handle), side view (custom): black silk ito wrap crossed over white samegawa diamonds, silver fuchi collar, dark kashira cap.",
   tags: ["custom", "item", "weapon", "katana", "handle", "tsuka", "loop"],
   size: [96, 24],
   origin: [48, 12],
@@ -21,6 +21,7 @@ export const meta = {
     silver: ["#15171d", "#353a45", "#5f6774", "#929bab", "#c9d0dc", "#f6f8fc"], // 후치·가시라 은
     gold: ["#1e0f04", "#4a2508", "#8a4e10", "#c98a1e", "#f0c03a", "#ffe88a", "#fffdf0"], // 메누키 금(코등이 v0.2 금)
     wraps: 9, // 마름모 개수
+    menuki: false, // 금 메누키(끈 사이로 비치는 장식) — 사용자 2026-12-09 "손잡이에 노란거 빼고" → 기본 끔
   },
 };
 
@@ -44,7 +45,7 @@ export function draw(p, t, o) {
   const N = o.wraps, P = (W1 - W0) / N;
   const sweep = -1.4 + 2.8 * ease.inOutSine(seg(t % meta.duration, 0.3, 1.5));
   const glint = (x, y) => Math.abs((x * 0.35 - y) / 40 - sweep * 0.5) < 0.05;
-  const menukiAt = Math.floor(N / 2) + 1; // 메누키가 비치는 마름모(가운데에서 코등이 쪽으로 하나)
+  const menukiAt = o.menuki ? Math.floor(N / 2) + 1 : -1; // 메누키가 비치는 마름모(가운데에서 코등이 쪽으로 하나)
 
   p.shade(X0 - 1, -11, X1 + 1, 11, (x, y) => {
     if (x < X0 || x > X1) return 0;
