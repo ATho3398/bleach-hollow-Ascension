@@ -133,7 +133,7 @@ export function pixelFit(root: HTMLElement): void {
 /** 그림이 칸에서 차지할 몫 (C.739 펫 표시, GDD 9-4): 보이는 부분이 칸의 약 80% */
 export const FIT_ART_FILL = 0.8;
 /** 정수 배율이 칸을 이만큼도 못 채우면 정수 대신 FIT_ART_FILL 비율 (C.739) */
-export const FIT_ART_MIN = 0.6;
+export const FIT_ART_MIN = 0.75; // C.746: 0.6 → 0.75 (배지 줄을 뺀 낮은 칸에서도 칸의 75~80%)
 
 /**
  * 칸에 맞춰 크기를 스스로 정하는 픽셀 그림 (C.739, 사용자 2026-12-09 "펫 하나도 안보이잖아. 여기선 잘 보이게 크기를 알아서 조절해야지").
@@ -166,8 +166,9 @@ export function bindFitArt(root: HTMLElement): void {
       const o = opaqueBox(img) ?? { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
       const k = Math.min(bw / o.w, bh / o.h); // 칸에 꽉 차는 배율
       const n = Math.max(1, Math.min(Math.floor(k), Math.round(k * fill))); // 정수 배율
-      const z = k >= 1 && n / k >= FIT_ART_MIN ? n : k * fill; // 정수로는 칸의 60%도 못 채우면(1.5배 자리에 1배) 비율 그대로 80%
+      const z = k >= 1 && n / k >= FIT_ART_MIN ? n : k * fill; // 정수로는 칸의 75%도 못 채우면 비율 그대로 80%
       img.classList.add('is-pixelfit');
+      img.classList.toggle('is-shrunk', z < 1); // 1배보다 줄일 때는 부드럽게 (픽셀 그대로면 점이 빠져 깨져 보임 — C.746 지옥나비)
       img.style.width = `${Math.round(img.naturalWidth * z)}px`;
       img.style.height = `${Math.round(img.naturalHeight * z)}px`;
       img.style.left = `${Math.round((bw - o.w * z) / 2 - o.x * z)}px`;
