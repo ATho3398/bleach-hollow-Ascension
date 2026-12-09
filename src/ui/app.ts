@@ -10,7 +10,7 @@ import { buildBattleRecord, createAutoPilot, createCombat, elapsedSeconds, liber
 import { tryGetForm } from '../data/evolution';
 import { formCategoryOf } from '../data/schema';
 import { buildCombatParams } from '../engine/absorb';
-import { homeHp, setHomeHpOf, SPA_BLOCK_TEXT, spaEnter, spaLeave, statusStatDisplay } from '../home';
+import { homeHp, setHomeHpOf, SPA_BLOCK_TEXT, spaEnter, spaLeave, evolutionStatSnapshot } from '../home';
 import type { StatDisplay } from '../statDisplay';
 import type { StatId } from '../data/schema';
 import { GUIDES, guideVars, HOME_INTRO, RECOVER_SCENES, type SceneGuideId, type TutorialScene } from '../data/help';
@@ -2508,7 +2508,7 @@ export function startApp(host: HTMLElement): void {
    *  hooks (C.568, GDD 8-5 v6.254): commit = 연출(애니)이 끝나 결과로 넘어가는 순간(진짜 진화) · cancel = 3번 터치 → [취소한다](없으면 터치 취소 없음) */
   function playEvolveCut(faction: FactionConfig, s: SaveData, fromTier: number, r: Extract<EvolveResult, { ok: true }>, onDone: () => void, fromArt?: ArtUrls, hooks: EvolveCutHooks = {}, statsBefore?: Record<StatId, StatDisplay>): void {
     // 진화 전 → 후 실제 능력치 (사용자 2026-12-09): 부른 쪽이 진화 직전 상태 화면 값을 넘기고, 후 = 진화한 세이브(s)의 같은 값
-    const extra = { ...(statsBefore ? { statsBefore, statsAfter: statusStatDisplay(s) } : {}), elements: playerElementsOf(s.evolution), ability: s.evolution.ability, ev: { ...s.evolution.ev }, failLine: isFailLine(s.evolution), look: s.evolution.look ?? null, stats: baseStatsOf(s.evolution, faction.id), ...gainExtra(s.evolution, r.abilityGain, r.abilitySlotsAdded), art: evolvedArtOf(roomOf(faction), s), fromArt }; // 새 진화체 그림 (GDD 241-B 7·246장 1: 바뀐 뒤 모습) · 진화 전 그림(도트 진화 연출이 이 모습으로 시작)
+    const extra = { ...(statsBefore ? { statsBefore, statsAfter: evolutionStatSnapshot(s) } : {}), elements: playerElementsOf(s.evolution), ability: s.evolution.ability, ev: { ...s.evolution.ev }, failLine: isFailLine(s.evolution), look: s.evolution.look ?? null, stats: baseStatsOf(s.evolution, faction.id), ...gainExtra(s.evolution, r.abilityGain, r.abilitySlotsAdded), art: evolvedArtOf(roomOf(faction), s), fromArt }; // 새 진화체 그림 (GDD 241-B 7·246장 1: 바뀐 뒤 모습) · 진화 전 그림(도트 진화 연출이 이 모습으로 시작)
     open('evolve-cutscene', () => evolutionView(root, faction, fromTier, s.evolution.tierIndex, r.form, () => {
       nav.pop(); // 연출이 끝나 방으로 돌아오면 첫 진화 타일 안내 (GDD 64장)
       onDone();
@@ -2531,7 +2531,7 @@ export function startApp(host: HTMLElement): void {
     if (!pending) return onDone();
     const fromTier = s.evolution.tierIndex;
     const fromArt = evolvedArtOf(roomOf(faction), s); // 바뀌기 전 모습 (도트 진화 연출)
-    const statsBefore = statusStatDisplay(s); // 진화 직전 실제 능력치
+    const statsBefore = evolutionStatSnapshot(s); // 진화 직전 실제 능력치
     const preview = structuredClone(s);
     const pr = evolveAfterReturn(preview, pending);
     if (!pr.ok) return onDone();
@@ -2592,7 +2592,7 @@ export function startApp(host: HTMLElement): void {
       const had = new Set(save.titles.map((t) => t.titleId));
       const fromTier = save.evolution.tierIndex;
       const fromArt = evolvedArtOf(roomOf(faction), save); // 바뀌기 전 모습 (도트 진화 연출)
-      const statsBefore = statusStatDisplay(save); // 진화 직전 실제 능력치 (결과 화면 '능력치' 줄)
+      const statsBefore = evolutionStatSnapshot(save); // 진화 직전 실제 능력치 (결과 화면 '능력치' 줄)
       // 걸음 수가 진화 타이밍에 닿았으면 귀환한 그 순간 자동 진화 (GDD 20-5 v4.1). 결과 화면 다음에 진화 연출을 보여 준다
       const petLog0 = save.runLog.pets.length;
       const gearLog0 = save.runLog.gear.length;
@@ -2717,7 +2717,7 @@ export function startApp(host: HTMLElement): void {
         if (!testPrepareEvolve(preview, formId)) return;
         const fromTier = preview.evolution.tierIndex;
         const fromArt = evolvedArtOf(roomOf(faction), preview); // 진화 전 모습 (두 단계 위면 바로 아래 단계로 바꾼 몸)
-        const statsBefore = statusStatDisplay(preview);
+        const statsBefore = evolutionStatSnapshot(preview);
         const pr = testEvolveTo(preview, formId);
         if (!pr.ok) return showToast({ eyebrow: '테스트', title: '진화 못 함', meta: pr.reason }, 0, 1600);
         let done = false;

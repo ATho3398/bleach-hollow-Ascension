@@ -139,11 +139,11 @@ describe('진화 후 달라진 점 행', () => {
   });
   it('능력치 줄 = 진화 전 → 후 실제 값 중 바뀐 것만, 오름/내림 색', () => {
     const mk = (o: Partial<Record<StatId, [string, number]>>) => Object.fromEntries(STAT_IDS.map((k) => [k, { text: (o[k] ?? ['1', 1])[0], value: (o[k] ?? ['1', 1])[1] }])) as Record<StatId, StatDisplay>;
-    const before = mk({ atk: ['120', 120], aspd: ['1.00초에 1번', 1], def: ['×0.80', 0.8] });
-    const after = mk({ atk: ['180', 180], aspd: ['0.90초에 1번', 0.9], def: ['×0.90', 0.9] });
+    const before = mk({ atk: ['120', 120], aspd: ['1.00초에 1번', 1], def: ['40', 40] });
+    const after = mk({ atk: ['180', 180], aspd: ['0.90초에 1번', 0.9], def: ['52', 52] });
     expect(statChanges(before, after)).toEqual([
       { id: 'atk', from: '120', to: '180', up: true },
-      { id: 'def', from: '×0.80', to: '×0.90', up: false },
+      { id: 'def', from: '40', to: '52', up: true },
       { id: 'aspd', from: '1.00초', to: '0.90초', up: true },
     ].sort((a, b) => STAT_IDS.indexOf(a.id as StatId) - STAT_IDS.indexOf(b.id as StatId)));
     expect(statChanges(before, before)).toEqual([]); // 안 바뀌면 능력치 줄 없음

@@ -204,7 +204,7 @@ export interface EvolutionExtra {
   art?: ArtUrls;
   /** 진화 전 그림 — 도트 진화 연출(종족 evolveFx)은 이 모습으로 시작해 임팩트 순간 art 로 바뀐다. 없으면 옛 연출(빛 속에서 드러남) */
   fromArt?: ArtUrls;
-  /** 진화 전·후 실제 능력치 (상태 화면 값 statusStatDisplay — 사용자 2026-12-09): 둘 다 있으면 바뀐 것만 '힘 120 → 180' 한 줄 */
+  /** 진화 전·후 실제 능력치 (evolutionStatSnapshot — 상태 화면 값, 방어·정신력은 능력치 숫자 · 사용자 2026-12-09): 둘 다 있으면 바뀐 것만 '힘 120 → 180' 한 줄 */
   statsBefore?: Record<StatId, StatDisplay>;
   statsAfter?: Record<StatId, StatDisplay>;
 }
@@ -236,9 +236,9 @@ export function abilityGainRow(gain: AbilityGain, scale: number, factionId: stri
   }
 }
 
-/** 진화 전 → 후 실제 능력치 중 바뀐 것만 (상태 화면 값 글자 기준). 좋아짐 = 체력·힘·지능은 오름, 속도 간격·받는 피해는 내림 */
+/** 진화 전 → 후 실제 능력치 중 바뀐 것만 (글자 기준 — 방어·정신력은 능력치 숫자, evolutionStatSnapshot). 좋아짐 = 속도 간격만 내림, 나머지는 오름 */
 export function statChanges(before: Record<StatId, StatDisplay>, after: Record<StatId, StatDisplay>): { id: StatId; from: string; to: string; up: boolean }[] {
-  const lowerIsBetter = (k: StatId) => k === 'aspd' || k === 'bspd' || k === 'def' || k === 'spr';
+  const lowerIsBetter = (k: StatId) => k === 'aspd' || k === 'bspd';
   // 속도 칸은 '0.80초에 1번' → '0.80초' (칩 한 칸에 들어가게 — 뜻은 상태 화면과 같다)
   const short = (t: string) => t.replace(/초에 1[번개]$/, '초');
   return STAT_IDS.filter((k) => before[k].text !== after[k].text).map((k) => ({
