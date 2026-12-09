@@ -55,7 +55,7 @@ describe('C.149 블록 이름·아이콘·문구', () => {
     expect(src).not.toContain('bha-owned__row');
     expect(src).toContain('안 낀 블록이 없다'); // C.755 '남는' → '안 낀'
     expect(src).not.toContain('PROVISIONAL_NOTE'); // C.247 (GDD 168장 4): 개발 메모 줄은 테스트 모드에서도 삭제
-    expect(src).toMatch(/if \(devText\(\)\) left\.querySelector/);
+    expect(src).not.toContain('provisionalTag'); // C.765: 화면에 '임시' 표시 없음 (테스트 모드 포함)
   });
   it('칸·카드에 속성 강화 n강 (C.176 GDD 106장 1, n/3 속성 칩 없음)', () => {
     const src = read('src/ui/buildPanel.ts');

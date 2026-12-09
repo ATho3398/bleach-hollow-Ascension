@@ -380,3 +380,7 @@
 /* 자동 진행 설정 창 칩 묶음 머리 (GDD 6-17 자동, C.732): 이름 + 오른쪽 [모두 선택] [모두 해제] */
 .bha-autoabs__head { align-items: center; gap: var(--bha-sp-1); }
 .bha-autoabs__head > .bha-label { margin: 0; }
+/* 무한 모험 권장 전투력 (GDD 6-18 v6.495, C.764): 난이도 칩 바로 위 한 줄 — 둘을 한 덩어리로 오른쪽 아래에 쌓는다 */
+.bha-plan__levelbox { position: absolute; right: var(--bha-sp-2); bottom: var(--bha-sp-2); z-index: var(--bha-z-raised); display: flex; flex-direction: column; align-items: flex-end; gap: var(--bha-sp-1); }
+.bha-plan__levelbox > .bha-plan__level { position: static; }
+.bha-plan__levelpower { padding: 2px var(--bha-sp-2); border-radius: var(--bha-r-md); background: var(--bha-plate-bg-soft); }

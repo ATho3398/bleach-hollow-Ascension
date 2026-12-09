@@ -1,7 +1,7 @@
 // 폭주(호로화) 연출 (U-4): 균열·떨림은 CSS(reduced-motion 이면 정지 화면). 폭주(호로화) = 폭주(GDD 23-2): 상태 이름은 종족 설정 frenzyName.
 import { BALANCE } from '../config/balance';
 import type { FactionConfig } from '../engine/faction';
-import { button, chip, el, icon, meter, panel, provisionalTag } from './bha/dom';
+import { button, chip, el, icon, meter, panel } from './bha/dom';
 import { splitApp } from './bha/split';
 import { asBack } from './bha/screenBack';
 
@@ -53,7 +53,7 @@ export function breakthroughView(root: HTMLElement, faction: FactionConfig, risk
     `· ${faction.nestName}에 돌아오면 컨디션 −${RX.frenzyConditionLoss}`,
     `· ${faction.riskGaugeName}은(는) ${RX.riskAfterBreakthrough}에서 다시 시작한다`,
   ]) list.append(el('li', '', t));
-  const penalty = panel({ title: `${faction.frenzyName} — 이번 모험 동안`, aside: provisionalTag('임시 수치') }, list);
+  const penalty = panel({ title: `${faction.frenzyName} — 이번 모험 동안` }, list);
   penalty.classList.add('bha-break__penalty');
 
   const go = asBack(button({ label: '계속', variant: 'danger', size: 'lg', block: true, onClick: go1 }));

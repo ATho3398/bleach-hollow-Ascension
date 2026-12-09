@@ -16,7 +16,7 @@ import type { SaveData, SpecialOutcome, TowerOutcome } from '../game';
 import { consumableName, consumableText, evItemName, evItemText, gearKindName, inventoryOf, petEffectText, petName } from '../inventory';
 import { tileCss, tileIconId } from './bha/expedition';
 import { iconArt, imageArt } from './bha/itemUi';
-import { bagIconId, foodArt } from './bha/lootGrid';
+import { bagIconId, consumableArt, foodArt } from './bha/lootGrid';
 import { petCardArt } from './bha/pet';
 import type { RewardGrade, RewardItem } from './bha/rewardGrid';
 import { gearArt } from './equipView';
@@ -91,7 +91,7 @@ export function rewardItemOf(faction: FactionConfig, save: SaveData | null, s: R
       const sortie = SORTIE_IDS.includes(s.id);
       const e = save ? inventoryOf(save, faction).find((x) => x.id === s.id) : undefined;
       return {
-        key: `item:${s.id}`, name: consumableName(s.id), art: () => (sortie ? sortieArt(s.id) : iconArt(bagIconId(s.id, 'consumable'))), count: s.n, kind: sortie ? '출정품' : '소모품',
+        key: `item:${s.id}`, name: consumableName(s.id), art: () => (sortie ? sortieArt(s.id) : consumableArt(s.id)), count: s.n, kind: sortie ? '출정품' : '소모품',
         effect: e ? cardDetailOf({ ...e, brief: undefined }) : sortie ? sortieEffectText(s.id) : consumableText(s.id, faction), have: have(save?.shared.items[s.id] ?? 0),
       };
     }

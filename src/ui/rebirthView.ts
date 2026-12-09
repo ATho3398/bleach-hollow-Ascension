@@ -14,7 +14,7 @@ import { formDisplayName, lastTierEvCapTotal, playerElementsOf } from '../engine
 import { inheritableTraits, nextCarry, rebirthStars, startingCarry } from '../engine/rebirth';
 import type { SaveData } from '../game';
 import type { RebirthRecord } from '../engine/runLog';
-import { button, h, mountApp, notice, panel, provisionalTag } from './bha/dom';
+import { button, h, mountApp, notice, panel } from './bha/dom';
 import { elementDot } from './bha/element';
 import type { Device } from './bha/device';
 import { lcdHead, lcdPage } from './bha/lcdpage';
@@ -115,7 +115,7 @@ export function rebirthConfirmView(dev: Device, faction: FactionConfig, save: Sa
   if (traits.length === 0) pickPanel.append(h('p', 'bha-faint', '장착한 블록이 없다.'));
 
   const carry = startingCarry(nextCarry(save.rebirth, evo));
-  const info = panel({ title: '다음 생', aside: provisionalTag('임시 수치') });
+  const info = panel({ title: '다음 생' });
   info.setAttribute('aria-label', '다음 생');
   const RB = BALANCE.provisional.rebirth;
   const reward = save.rebirth.count === 0 ? `${JADE_NAME} +${RB.firstJade} (첫 ${faction.rebirth.name})` : '없음';
@@ -180,7 +180,7 @@ export function rebirthView(root: HTMLElement, faction: FactionConfig, record: R
   } }));
   main.append(h('span', 'bha-evolve__eyebrow', `${faction.rebirth.name} ${record.count}회`), title, h('p', 'bha-evolve__path', faction.rebirth.rebornText), home);
   const side = h('div', 'bha-evolve__resside');
-  const got = panel({ title: '가지고 온 것', aside: provisionalTag('임시 수치') });
+  const got = panel({ title: '가지고 온 것' });
   const dl = h('dl', 'bha-infotable');
   const row = (label: string, value: string | HTMLElement) => {
     const r = h('div', 'bha-info__row bha-info__row--stack');

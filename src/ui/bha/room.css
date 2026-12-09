@@ -442,3 +442,7 @@
 /* 진화 취소 확인 창 (GDD 8-5 v6.254, C.568 — 옛 [진화]/[미루기] 창 C.508 점검C 10 자리): 창 바탕은 늘 불투명 — 떠오르는 동안(투명도 연출)에도 방의 캐릭터·물건 이름이 본문 뒤로 비치지 않게. 움직임만 남긴다 */
 .bha-evolve-cancel .bha-modal { background: var(--bha-bg-1); animation-name: bha-rise-solid; }
 @keyframes bha-rise-solid { from { transform: translateY(12px) scale(0.98); } }
+/* 전투력 줄 (GDD 3절·8-1 v6.495, C.764): 상태 박스 맨 위 한 줄 — 박스 폭(72px)이 좁아 오른쪽 여백(ⓘ 는 아래 오른쪽)까지 쓴다 */
+:is(.bha-room__chips > .bha-room__status, .bha-actfx__status) > .bha-room__power { grid-column: 1 / -1; margin-right: calc(-1 * var(--bha-sp-6)); line-height: 1.2; }
+/* 떠오름 숫자 = 박스 오른쪽 바깥(이름표·ⓘ 와 겹치지 않게) */
+.bha-room__power > .bha-power__delta { right: auto; bottom: auto; left: calc(100% + var(--bha-sp-4)); top: 0; text-shadow: 0 1px 0 var(--bha-scene-box); }

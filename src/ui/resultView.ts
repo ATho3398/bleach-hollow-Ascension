@@ -82,7 +82,7 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
     // 받은 영구 타일은 획득 보상 바둑판 칸 (GDD 6-12 v6.350) — 꽝만 한 줄
     if (exp.permTile === null) out.push({ label: '영구 타일', icon: 'i-deck', value: val('이번엔 없음') });
     const temp = exp.tempLog?.length ?? 0;
-    if (temp > 0) out.push({ label: '임시 타일', icon: 'i-deck', value: val(`${temp}장`, '이번 모험만') });
+    if (temp > 0) out.push({ label: '이번 모험 타일', icon: 'i-deck', value: val(`${temp}장`, '이번 모험만') });
     return out;
   }
 

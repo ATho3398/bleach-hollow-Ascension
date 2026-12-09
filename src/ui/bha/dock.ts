@@ -5,13 +5,14 @@
 import { FOOD_IDS, NEST_ACTIONS, type FactionConfig, type FoodId, type NestAction } from '../../engine/faction';
 import { foodEffectList, type FoodFx } from '../../engine/nest';
 import { foodEffectText, foodFxAmount, foodFxText } from '../../foodText';
-import { button, el, icon, provisionalTag } from './dom';
+import { button, el, icon } from './dom';
 import { artIcon } from './artIcon';
 import { CLOSED, togglePanel, type DockPanel } from './dockLogic';
 import { registerCancelHook } from './shortcuts';
 import { fixParticles } from '../../engine/josa';
 import { BALANCE } from '../../config/balance';
 import { enableDragScrollX, revealInRow } from './dragScroll';
+import { itemArtSrc } from './itemArt';
 import { foodArtSrc, foodKindOf, foodKindOfFood, loadFoodKind, nextFoodKind, saveFoodKind } from './foodRows';
 
 export interface DockMenuItem {
@@ -246,11 +247,7 @@ export function createDock(o: DockOpts): Dock {
         trayBtns.push(b);
         row.append(b);
       }
-      // 임시 배지 = 카드 아래 줄 (GDD 189장 17: 카드 위에 얹혀 ×n 과 겹치던 것)
-      const note = el('div', 'bha-homedock__traynote');
-      note.append(provisionalTag());
-      note.hidden = note.firstElementChild!.hasAttribute('hidden');
-      tray.append(note);
+      // 옛 '임시' 배지 줄 삭제 (C.765 — 사용자 2026-12-09 게임 화면에 '임시' 표시 없음)
     } else if (panel === 'items' && o.items) {
       const it = o.items;
       tray.setAttribute('aria-label', `${it.label} 고르기`);
@@ -264,6 +261,14 @@ export function createDock(o: DockOpts): Dock {
         b.dataset.item = q.id;
         const name = el('span', 'bha-homedock__foodname', q.name);
         name.append(' ', el('b', 'bha-num', `×${q.count}`));
+        const itemSrc = itemArtSrc(q.id); // 소모품 도트 (C.762, 먹이 칸과 같은 그림 자리) — 그림 없는 물건은 글만
+        if (itemSrc) {
+          const art = el('img', 'bha-homedock__foodart');
+          art.src = itemSrc;
+          art.alt = '';
+          art.draggable = false;
+          b.append(art);
+        }
         b.append(name, el('small', '', q.brief)); // 아래 글 = 짧은 효과·쓰는 곳만, 못 쓰면 흐림으로만 (C.698 — 사유 글 없음)
         b.setAttribute('aria-label', `${q.name} ${q.count}개, ${q.brief}${q.lock ? ' (지금은 못 씀)' : ''}`);
         b.disabled = q.lock !== null;

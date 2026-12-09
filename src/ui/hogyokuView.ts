@@ -16,7 +16,7 @@ import type { FusionRecord } from '../engine/runLog';
 import type { AttackCategory } from '../data/schema';
 import { characterTracks, artSkinOf, artTierIndexOf, developAll, developGate, hogyokuPercent, fusionGate, fusionInputOf, fusionPreview, statBonusOf, hogyokuDamageOfSave, trackIsTopRank, type DevelopBlock, type FusionBlock, type SaveData, type TrackKey } from '../game';
 import { rankOf } from '../engine/rank';
-import { button, chip, h, icon, mountApp, notice, panel, provisionalTag } from './bha/dom';
+import { button, chip, h, icon, mountApp, notice, panel } from './bha/dom';
 import { dexCard, dexGrid } from './bha/dexGrid';
 import { iconArt, imageArt, itemDialog } from './bha/itemUi';
 import { heroArtOf } from './bha/battle';
@@ -324,7 +324,6 @@ export interface HogyokuHandlers {
  *  오른쪽 판 = 고른 것(트랙·붕옥 요약)의 상세 하나 + 아래 고정 [강화][일괄 강화]. 머리 오른쪽 위 탭 [합체][초월자 도감] = 별도 창 */
 export function hogyokuView(dev: Device, save: SaveData, hd: HogyokuHandlers): void {
   const sub = h('span');
-  sub.append(provisionalTag('임시 수치')); // 강화 방식 설명 삭제 (C.720 — 검수 1208 #10). '임시' 태그는 마스터 판단 대기(보고만)
   const fusionTab = button({ label: '합체', icon: 'i-evolve', size: 'small', onClick: hd.onFusion });
   fusionTab.dataset.sc = 'hogyoku-fusion';
   if (fusionGate(save).ok) fusionTab.classList.add('is-on');
@@ -497,7 +496,6 @@ function fusionResultCard(save: SaveData, tracks: readonly Pick<SaveData, TrackK
 export function fusionPickView(dev: Device, save: SaveData, hd: { onPreview: () => void }): void {
   const tracks = tracksInFactionOrder(save);
   const sub = h('span', '', `${tracks.map((t) => getFaction(t.factionId).name).join(' + ')} → 초월자 `);
-  sub.append(provisionalTag('임시 조건'));
   const head = lcdHead({ title: '합체', sub });
   const fg = fusionGate(save);
   const stage = h('div', `bha-fuse${fg.ok ? ' is-ready' : ''}`);
@@ -587,7 +585,7 @@ export function transcendentDexView(dev: Device, save: SaveData): void {
   }
   const sub = h('span');
   const line = bonusLine(save);
-  sub.append('모음 ', h('b', '', String(owned.size)), ` / ${TRANSCENDENTS.length} · ${line ? `보유 보너스 ${line}` : `1종마다 전 능력치 +${pct(HX.perTranscendentBonus)}`} `, provisionalTag('임시 수치'));
+  sub.append('모음 ', h('b', '', String(owned.size)), ` / ${TRANSCENDENTS.length} · ${line ? `보유 보너스 ${line}` : `1종마다 전 능력치 +${pct(HX.perTranscendentBonus)}`}`);
   const nodes: HTMLElement[] = [grid];
   if (owned.size >= TRANSCENDENTS.length) nodes.unshift(notice('rare', '초월자 6종을 모두 모았다. 칭호 「붕옥 완성」. 이후 합체는 막히고 육성은 계속된다.', { title: '붕옥 완성' }));
   lcdPage(dev.view, { cls: 'bha-dex-page bha-dexgrid-page bha-hgdex-page', cols: 'minmax(0, 1fr)' }, lcdHead({ title: '초월자 도감', sub }), nodes, []);
@@ -633,7 +631,7 @@ export function fusionConfirmView(dev: Device, save: SaveData, hd: { onNext: (de
   const right: HTMLElement[] = [];
   if (pv.def) {
     // 결과는 합체 연출에서 처음 드러난다 (GDD 12-4 v6.242 합체 결과는 숨긴다): 실루엣 + '???'
-    const p = panel({ title: '합체 결과', mod: 'accent', aside: provisionalTag('임시 조건') });
+    const p = panel({ title: '합체 결과', mod: 'accent' });
     p.setAttribute('aria-label', '합체 미리보기');
     p.append(transcendentArt(false), h('p', 'bha-lcdpage__title', '「???」')); // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
     if (save.transcendentDex.length === 0) p.append(h('p', 'bha-small', `첫 초월자 보상: ${JADE_NAME} +${HX.firstTranscendentJade}`));
@@ -690,7 +688,7 @@ export function fusionView(root: HTMLElement, faction: FactionConfig, record: Fu
   } }));
   main.append(home);
   const side = h('div', 'bha-evolve__resside');
-  const got = panel({ title: '합체 결과', aside: provisionalTag('임시 수치') });
+  const got = panel({ title: '합체 결과' });
   const dl = h('dl', 'bha-infotable');
   const row = (label: string, value: string) => {
     const r = h('div', 'bha-info__row bha-info__row--stack');

@@ -17,6 +17,9 @@ import { BALANCE } from '../config/balance';
 import type { StageDiff } from '../engine/difficulty';
 import type { FactionConfig } from '../engine/faction';
 import type { SaveData } from '../game';
+import { combatPowerOfSave } from '../home';
+import { recPowerLine } from './bha/combatPower';
+import { stageRA } from '../engine/difficulty';
 
 /** 잠긴 챕터 알림 한 줄 (C.720): 일반 = 앞 챕터 보스, 어려움 = 같은 번호 일반 챕터 */
 export function chapterLockText(no: number, mode: StageDiff): string {
@@ -238,7 +241,8 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     if (sel.kind === 'boss') rec.append(icon('v2-star', 'sm'), ' ');
     if (sel.kind === 'elite') rec.append(icon('v2-skull', 'sm'), ' ');
     // 권장 칸: 일반 = 데이터 칸 · 어려움 = R 이 높아 칸 이름 대신 '어려움' 표지만 (권장 줄 없음)
-    if (mode === 'normal') rec.append('권장: ', el('b', rungReached(save, sel.rec) ? '' : 'bha-chmap__warn', rungName(faction, sel.rec)));
+    if (mode === 'normal') rec.append('권장: ', el('b', rungReached(save, sel.rec) ? '' : 'bha-chmap__warn', rungName(faction, sel.rec)), ' ');
+    rec.append(recPowerLine(combatPowerOfSave(save), stageRA(sel.id, mode).R)); // 권장 전투력 (GDD 6-8 v6.495, C.764) — 일반·어려움 모두
     // 첫 클리어 보상: 영옥 (일반 · 어려움 첫 클리어 각 1) — 받았으면 칸마다 어두운 덮개 + '수령' (C.722, 옛 칸 밖 '받음' 배지 삭제)
     const J = BALANCE.provisional.adventure.jade;
     const n = mode === 'hard' ? J.hardFirst : J.normalFirst;

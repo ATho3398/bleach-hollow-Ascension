@@ -10,6 +10,7 @@ import { fixParticles } from './engine/josa';
 import { applyEvolutionToParams, currentStats, refStatOf } from './engine/evolution';
 import type { StatId } from './data/schema';
 import { statDisplay, type StatDisplay } from './statDisplay';
+import { combatPower } from './engine/combatPower';
 import { addFood } from './engine/food';
 import { applyGearToParams } from './engine/gear';
 import { loadoutCarry } from './weapon';
@@ -67,6 +68,11 @@ export function statConvertTarget(save: SaveData): string | null {
 export function statusStatDisplay(save: SaveData): Record<StatId, StatDisplay> {
   const p = expeditionParamsOf(save);
   return statDisplay(playerStatsOf(p), refStatOf(save.evolution.tierIndex), p);
+}
+
+/** 전투력 (GDD 8-1 v6.495, C.764): 상태 화면 능력치와 같은 출처(원정 전투 수치)로 계산한 한눈에 보는 숫자 */
+export function combatPowerOfSave(save: SaveData): number {
+  return combatPower(expeditionParamsOf(save));
 }
 
 /** 진화 결과 '달라진 점' 능력치 칩 값 (GDD 8-5 v6.477): 상태 화면 값과 같되, 방어·정신력은 받는 피해 배율(권장 단계 적 기준 — 진화하면 기준이 바뀌어

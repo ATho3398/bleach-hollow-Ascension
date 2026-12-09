@@ -8,7 +8,7 @@ import { basicAttackMultiplier, emptySlot, enhanceAttackBonus, enhanceLevel, isB
 import { NORMAL_ELEMENT } from '../data/elements';
 import { numLine } from '../data/help/textFormat';
 import type { FactionConfig } from '../engine/faction';
-import { button, h, icon, panel, provisionalTag } from './bha/dom';
+import { button, h, icon, panel } from './bha/dom';
 import { enableDrag } from './bha/dragdrop';
 import { elementDot, paintElement } from './bha/element';
 import { iconArt, itemCard, itemDialog } from './bha/itemUi';
@@ -16,7 +16,7 @@ import { blockTileEl } from './bha/blockTile';
 import { fitAbbr } from './bha/battle';
 import { v2AttackKind } from './bha/v2/battle';
 import { battleLabels, skillBlockLabel } from './labels';
-import { devText, plainText } from './displayName';
+import { plainText } from './displayName';
 
 
 /** 장착 칸 하나: 본체 슬롯 (해방 블록 칸 'lib' 은 C.167 에 폐지 — GDD 98장 B: 해방 중에는 장착 블록이 나온다) */
@@ -218,7 +218,6 @@ export function traitsTab(faction: FactionConfig, build: BuildState, state: Trai
   // 제목 = '블록 장착' (C.648: 사용자 2026-12-05 "슬롯은 뭐야? 특성슬롯임?" — 특성 칸과 다른 블록 칸임을 분명히. 칸 수 = 3 + 진화마다 +1, GDD 8-2)
   const left = panel({ title: '블록 장착', aside: h('span', '', `${faction.slotName} ${filled} / ${build.slots.length}`) });
   left.querySelector('.bha-panel__title')?.prepend(icon('i-slot'));
-  if (devText()) left.querySelector('.bha-panel__title')?.append(' ', provisionalTag());
   if (state.held) {
     const bar = h('div', 'bha-sgbar');
     bar.append(h('span', '', `‘${traitBlockName(faction, state.held.id, tierIndex, formId)}’을(를) 놓을 칸을 누른다`), button({ label: '취소', size: 'small', onClick: () => { state.held = null; onChange(); } }));

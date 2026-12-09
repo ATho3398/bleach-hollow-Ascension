@@ -2,7 +2,6 @@
 // 마크업·클래스 이름은 핸드오프(bha.css)와 같다. 색·간격은 전부 `.bha-root` 안의 토큰이 정한다 — 이 파일은 DOM 만 만든다. 종족 분기 없음.
 import { registerLayer } from '../overlayHost';
 import { setSpriteHref } from '../iconMap';
-import { devText } from '../../displayName';
 import { trapModalFocus } from '../modalFocus';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -67,7 +66,7 @@ export function v2IconButton(o: { label: string; icon: string; size?: 36 | 44; k
 }
 
 // ───────── 칩·배지 ─────────
-export type V2ChipKind = 'default' | 'temp' | 'attr' | 'danger' | 'seal' | 'rare';
+export type V2ChipKind = 'default' | 'attr' | 'danger' | 'seal' | 'rare';
 export function v2Chip(label: string, kind: V2ChipKind = 'default', o: { icon?: string; dot?: string } = {}): HTMLSpanElement {
   const c = node('span', `bha-chip${kind === 'default' ? '' : ` bha-chip--${kind}`}`);
   if (o.dot) {
@@ -77,12 +76,6 @@ export function v2Chip(label: string, kind: V2ChipKind = 'default', o: { icon?: 
   }
   if (o.icon) c.append(v2Svg(o.icon));
   c.append(label);
-  return c;
-}
-/** 임시 데이터 칩 ("○ 임시") — 핸드오프 chip--temp. GDD 100장(C.171): 테스트 모드에서만 보임 */
-export function v2TempChip(label = '○ 임시'): HTMLSpanElement {
-  const c = v2Chip(label, 'temp');
-  c.hidden = !devText();
   return c;
 }
 /** 카드 모서리 배지 (부모가 position:relative) */

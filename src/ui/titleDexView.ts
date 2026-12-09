@@ -4,13 +4,12 @@ import { TITLES, titleName, titlesForFaction } from '../data/titles';
 import type { TitleDef, TitleKind } from '../data/schema';
 import type { FactionConfig } from '../engine/faction';
 import type { SaveData } from '../game';
-import { h, icon, provisionalTag, seg } from './bha/dom';
+import { h, icon, seg } from './bha/dom';
 import { lcdHead, lcdPage, masterDetail, selectLast, type ListRow } from './bha/lcdpage';
 import { showToast } from './bha/nest';
 import { getOverlayHost } from './bha/overlayHost';
 import { titleRowKind } from './bha/nestLogic';
 import { logoMark } from './bha/logo';
-import { devText } from './displayName';
 
 export const TITLE_TABS: { kind: TitleKind; label: string }[] = [
   // GDD 241-C 11 (C.406): '등급·히든 등급·특별 태그' → 일반·에픽·히든 (에픽 = 옛 특별 태그)
@@ -53,8 +52,7 @@ function titleRow(def: TitleDef, factionId: string, unlockedAt: number | null): 
       const body = h('p', 'bha-mddetail__body');
       if (rk === 'hidden') body.append('조건 비공개');
       else {
-        body.append(rk === 'unlocked' ? (v.sub ?? '') : !devText() ? TITLE_CONDITION_SOON : def.condition ? '조건은 임시다' : TITLE_CONDITION_SOON);
-        if (def.provisional) body.append(' ', provisionalTag('임시 조건'));
+        body.append(rk === 'unlocked' ? (v.sub ?? '') : TITLE_CONDITION_SOON);
       }
       return [head, body]; // 개발 메모 줄 삭제 (GDD 168장 4)
     },
@@ -90,7 +88,7 @@ export function showTitleToasts(save: SaveData, faction: FactionConfig, persist:
   fresh.forEach((u, i) => {
     const def = TITLES.find((d) => d.id === u.titleId);
     if (!def) return;
-    showToast({ eyebrow: '칭호 해금', title: titleName(def, faction.id), meta: def.provisional && devText() ? '임시 조건 · 책장 > 칭호 도감에서 확인' : '책장 > 칭호 도감에서 확인' }, base + i);
+    showToast({ eyebrow: '칭호 해금', title: titleName(def, faction.id), meta: '책장 > 칭호 도감에서 확인' }, base + i);
     u.seen = true;
   });
   persist();

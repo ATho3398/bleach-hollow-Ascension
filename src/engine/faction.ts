@@ -602,7 +602,7 @@ export interface FactionConfig {
   petArt?: Record<string, string>;
   /** 장비 칸 이름 (GDD 91장 1번, 가칭): 무기·방어구·장신구 1·2·3 → 이름 (신발 삭제 — GDD 9-1 v6.384). 장비 종류 이름은 그 종류의 첫 칸 이름 */
   gearSlotNames: Record<GearSlot, string>;
-  /** 고유 무기 이름 (GDD 9-1 v6.269, C.583 — 가칭·provisional): 가방 무기 탭·무기 능력 창 제목·문구 (C.595 — 옛 장비 무기 칸) (사신 참백도·호로 몸의 무기) */
+  /** 고유 무기 이름 (GDD 9-1 v6.269, C.583 · C.763 확정 — 사신 참백도(가칭) · 호로 레스렉시온(사용자 2026-12-09)): 가방 무기 탭·무기 능력 창 제목·문구 (C.595 — 옛 장비 무기 칸) (사신 참백도·호로 레스렉시온) */
   weaponName: string;
   /** 무기 강화 재화 이름 (GDD 9-1 v6.269 제련석 — 가칭, 종족별 이름은 종족 설정) */
   refineStoneName: string;
