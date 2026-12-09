@@ -1,7 +1,7 @@
 // 칼몸 + 나카고(茎, 슴베) 옆면 (블리치 할로우 어센션 커스텀, 무기 탭 '칼날' 부위 그림 초안 — 손잡이·코등이를 뺀 맨 칼 한 자루 + 가끔 지나가는 광택):
 // 일본도 실물 사진(사용자 2026-12-09 "이 카타나 손잡이랑 나카고도 픽셀fx써서 그려줄래?")처럼 칼날(하, 刃)이 위 · 칼등(무네, 棟)이 아래, 가운데가 살짝 솟은 휨(소리, 反り).
 //  · 나카고(왼쪽): 검붉게 녹슨 쇠 · 비스듬한 줄 자국(야스리메, 鑢目) · 못 구멍(메쿠기아나, 目釘穴) 2개 · 끝(나카고지리) 둥글게 · 칼몸과 만나는 곳 턱(마치, 区)
-//  · 칼몸: 위에서부터 칼날 1px(흰 반짝) → 하몬(刃文, 담금질 무늬: 흰 안개 띠, 곧은 일자 = 스구하 — 옵션 wave 로 물결) → 지(地, 고른 짙은 강철) → 시노기지·칼등(조금 더 어두운 면) — 회색 줄 없음
+//  · 칼몸: 위에서부터 칼날 1px(흰 반짝) → 하몬(刃文, 담금질 무늬: 흰 안개 띠, 곧은 일자 = 스구하 — 옵션 hamon 으로 물결·불규칙) → 지(地, 고른 짙은 강철) → 시노기지·칼등(조금 더 어두운 면) — 회색 줄 없음
 //  · 끝(깃사키, 切先): 칼날 쪽이 둥글게(후쿠라) 내려와 칼등 쪽 끝에서 만남 · 하몬도 끝을 따라 돎(보시)
 // 빛 = 위왼쪽, 딱 끊긴 단(디더 없음).
 import { fit, seg, ease, hash } from "../../core/index.js";
@@ -21,8 +21,10 @@ export const meta = {
     rust: ["#120806", "#24120a", "#3a1d10", "#552a16", "#703a1f", "#8f532d"], // 나카고 녹
     sori: 3.2, // 휨(가운데가 솟는 픽셀)
     seed: 3,
-    wave: 0, // 하몬 물결 세기(0 = 곧은 스구하)
-    style: "dark", // "dark" = 흰 띠 + 먹색 면(기본) · "white" = 칼몸 전체 흰빛 + 나뉘는 선만
+    style: "dark", // "dark" = 흰 띠 + 먹색 면(기본, 사신) · "white" = 칼몸 전체 흰빛 + 나뉘는 선만(호로)
+    hamon: "suguha", // 하몬(흰 띠 경계) 모양: suguha 곧은 일자 · notare 큰 물결 · gunome 둥근 이 반복 · midare 불규칙
+    damascus: false, // 다마스커스 강 물결 무늬(칼몸에 흐르는 물결 줄)
+    hi: false, // 보히(棒樋): 칼등 쪽 면에 길게 판 홈
   },
 };
 
@@ -40,16 +42,35 @@ function width(x) {
 /** 나카고 등쪽 턱(무네마치)은 아주 작게: 등 선을 나카고에서 0.6px 올림 */
 const spineLift = (x) => (x < XM ? 0.6 : 0);
 
-export function draw(p, t, o) {
+/** 하몬 경계 줄 수(칼날 윗줄부터 몇 줄이 흰 띠인가) — x 마다 정수라 경계가 픽셀 줄 단위로만 꺾인다 */
+function hamonRows(x, o, rows) {
+  const sd = o.seed | 0, max = Math.max(2, rows - 3); // 능선 면(아래 3줄) 바로 앞까지
+  let b = 3;
+  if (o.hamon === "notare") b = 3.5 + 1.6 * Math.sin((x * Math.PI * 2) / 40 + sd); // 큰 물결(노타레)
+  else if (o.hamon === "gunome") { const q = (((((x + 64) / 11) % 1) + 1) % 1 - 0.5) / 0.32; b = Math.abs(q) < 1 ? 2 + 3 * Math.sqrt(1 - q * q) : 2; } // 둥근 이(구노메): 흰 반원이 띄엄띄엄 내려옴
+  else if (o.hamon === "midare") {
+    // 불규칙(미다레): 길이·높이가 제각각인 굽이 — 칸마다 해시로 높이를 정하고 그 사이를 둥글게 잇는다
+    const L = 7, i = Math.floor((x + 128) / L), f = ((x + 128) / L) % 1;
+    const hgt = (n) => [2, 2, 3, 3, 4, 6][hash(n, 31 + sd) % 6]; // 낮은 굽이가 잦고 가끔 깊게
+    const h0 = hgt(i), h1 = hgt(i + 1), e = (1 - Math.cos(Math.PI * f)) / 2;
+    b = h0 + (h1 - h0) * e + (hash(i, 77 + sd) % 3 === 0 ? 1.4 * Math.sin(Math.PI * f) : 0);
+  }
+  return Math.max(2, Math.min(max, Math.round(b)));
+}
+/** 다마스커스 강 물결: 칼 길이 방향으로 길게 흐르며 굽이치는 결(강물처럼) — 높이 함수의 등고선 1px. true = 결 */
+const damascusLine = (x, y, sd) => {
+  const f = y * 0.75 + 2.2 * Math.sin(x * 0.14 + sd) + 0.5 * Math.sin(x * 0.33 + sd * 1.7);
+  return (((f % 2.5) + 2.5) % 2.5) < 0.7;
+};
+
+/** 칼 한 자루 픽셀 함수 (칼 좌표 x = 나카고 → 칼끝, y = 칼날 위 / 칼등 아래). 대각선 판(katana-blade-diag)도 이것을 돌려 쓴다 */
+export function bladeFn(t, o) {
   const T = fit(o.steel, 8), R = fit(o.rust, 6), sori = o.sori, sd = o.seed | 0;
   const sweep = -1.4 + 2.8 * ease.inOutSine(seg(t % meta.duration, 0.3, 1.5));
   const glint = (x, y) => Math.abs((x * 0.18 - y) / 40 - sweep * 0.5) < 0.04;
-  // 하몬 경계: 칼날에서 떨어진 거리(px)
-  // 사용자 2026-12-09 "칼날 좀만 더 깔끔히(20% 정도)" → 가장 잔 굽이 빼고 진폭 줄임 · 지 결·녹 얼룩 덜 찍음
-  // 사용자 2026-12-09 "무늬가 그냥 반듯하면 좋겠어. 일반적인 카타나마냥" → 하몬 = 스구하(直刃, 곧은 일자) 기본, 지 결(먹색 얼룩) 없음. o.wave > 0 이면 옛 물결(미다레)
-  const hamon = (x) => 2.1 + o.wave * (0.5 * Math.sin(x * 0.34 + sd) + 0.25 * Math.sin(x * 0.17 + 1.3));
+  // 하몬 이력: 사용자 2026-12-09 "칼날 좀만 더 깔끔히" → "무늬가 그냥 반듯하면 좋겠어. 일반적인 카타나마냥"(기본 = 곧은 스구하) → 바리에이션은 hamon 옵션
 
-  p.shade(XB - 1, -11, XT + 1, 11, (x, y) => {
+  return (x, y) => {
     if (x < XB || x > XT) return 0;
     const sy = spineY(x, sori) - spineLift(x);
     let w = width(x), top = sy - w; // top = 칼날 선(위), sy = 칼등 선(아래)
@@ -81,26 +102,35 @@ export function draw(p, t, o) {
     // ── 칼몸
     if (x < XM + 1) return T[d < 1 ? 6 : 2]; // 마치 턱(나카고와 칼몸 경계) — 칼날 쪽 턱은 빛
     let k;
-    const shinogi = w * 0.62; // 칼날에서 시노기 능선까지
-    const hb = x > XK ? Math.min(hamon(x), Math.max(1.2, w * 0.5)) : hamon(x);
     // 사용자 2026-12-09 "먹부분 회색줄이랑, 흰부분 사선으로 그어진 회색줄 없애" → 흰 띠 = 한 색, 먹 부분 = 줄 없이 두 면(지·시노기지)만
     // 줄 번호로 나눔: 하몬 = 칼날 쪽 윗줄부터 HB 줄, 시노기 = 칼등 쪽 아랫줄부터 SB 줄 — 경계가 윤곽과 같이 꺾여 사선 회색 줄이 생기지 않음
-    const j = Math.floor(y), dRow = j - Math.ceil(top - 0.5), sRow = Math.floor(sy - 0.5) - j;
-    const HB = 3, SB = 3, inK = x > XK;
+    // 줄 번호 = 칼날 선·칼등 선에서 떨어진 거리의 정수부(축과 나란할 때 픽셀 줄과 같고, 대각선 판에서도 그대로 통함)
+    const dRow = Math.floor(d), sRow = Math.floor(fromSpine), rows = Math.floor(w);
+    const SB = 3, inK = x > XK, HB = inK ? Math.min(3, hamonRows(x, o, rows)) : hamonRows(x, o, rows);
+    const hiOn = o.hi && x > XM + 7 && x < XK - 12 && (sRow === 1 || sRow === 2); // 보히 홈 2줄
     if (o.style === "white") {
       // 흰 칼날판(사용자 2026-12-09 "먹이 아니라 다 하얗고 그 나뉘는 선만 있는 칼날도"): 칼몸 전체 흰빛 · 하몬 경계·시노기 경계 1px 회색 선만 · 칼등 1px 조금 어둡게(윤곽)
       if (dRow === 0) k = 7;
       else if (sRow === 0) k = 4; // 칼등 윤곽
+      else if (hiOn) k = sRow === 2 ? 4 : 6; // 홈: 위 벽 그늘 · 아래 벽 빛
       else if (dRow === HB || (sRow === SB && !inK)) k = 5; // 나뉘는 선 = 아래 그늘 면과 같은 색 (사용자 "그 회색줄을, 아래 음영이랑 같은 컬러로")
       else if (sRow < SB && !inK) k = 5; // 시노기지(능선 아래 면) = 빛을 등져 한 단 어둡게 (사용자 "빛이 안 비치니까 아랫부분은 살짝 어둡게")
       else k = 6;
+      if (o.damascus && dRow > 0 && sRow > 0 && !hiOn && damascusLine(x, y, sd)) k -= 1; // 물결 결 = 한 단 어둡게
     } else {
       if (dRow === 0) k = 7; // 칼날: 흰 반짝
       else if (dRow < HB) k = 6; // 하몬: 흰 띠 한 색
+      else if (hiOn) k = sRow === 2 ? 0.6 : 2.6; // 홈: 위 벽 그늘 · 아래 벽 빛
       else if (sRow < SB && !inK) k = 1.4; // 시노기지·칼등: 조금 더 어두운 면
       else k = 2; // 지(地): 짙은 강철
+      if (o.damascus && dRow >= HB && sRow > 0 && !hiOn && damascusLine(x, y, sd)) k += 1; // 물결 결 = 한 단 밝게
     }
     if (glint(x, y)) k += 2;
     return T[Math.max(0, Math.min(7, Math.round(k)))];
-  });
+  };
+}
+
+export function draw(p, t, o) {
+  const f = bladeFn(t, o);
+  p.shade(XB - 1, -11, XT + 1, 11, f);
 }
