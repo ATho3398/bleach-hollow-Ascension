@@ -250,7 +250,7 @@ describe('123장 4 홈 회복', () => {
     doNestAction(n, 'feed', 'hearty', T0);
     expect(n.hpFraction).toBeCloseTo(0.5 + foodHpHeal('hearty'));
   });
-  it('치료제(옛 체력 포션, C.223 GDD 144장): 우라하라 영웅 품목 그대로 · 100% 회복 물건 — 방에서는 안 쓴다', () => {
+  it('치료제(옛 체력 포션, C.223 GDD 144장): 우라하라 영웅 품목 그대로 · 100% 회복 물건 — 방에서도 쓴다(C.760, GDD v6.491)', () => {
     const w = getWandererItem(HP_POTION_ID)!;
     expect(w.grade).toBe('epic');
     expect(w.category).toBe('consumable');
@@ -260,9 +260,9 @@ describe('123장 4 홈 회복', () => {
     s.nest.hpFraction = 0.2;
     s.shared.items[HP_POTION_ID] = 1;
     const card = inventoryOf(s, H).find((e) => e.id === HP_POTION_ID)!;
-    expect(card.lock).toBe('모험에서 사용 가능'); // C.698
-    expect(useInventoryItem(s, H, HP_POTION_ID).ok).toBe(false);
-    expect(s.nest.hpFraction).toBe(0.2);
+    expect(card.lock).toBeNull(); // C.760: 방에서도 쓴다
+    expect(useInventoryItem(s, H, HP_POTION_ID).ok).toBe(true);
+    expect(s.nest.hpFraction).toBe(1);
   });
 });
 

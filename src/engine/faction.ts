@@ -608,7 +608,7 @@ export interface FactionConfig {
   refineStoneName: string;
   /** 무기 부위 이름 (GDD 9-1 v6.297, C.595): 엔진 키 handle·guard·blade·engrave → 표시 이름. 두 종족 같은 이름 손잡이·코등이·칼날·각인 (v6.298 사용자 확정 — 호로도 4단계부터 칼) */
   weaponParts: Record<'handle' | 'guard' | 'blade' | 'engrave', string>;
-  /** 무기 부위 그림 키 바꿔치기 (GDD 9-1, C.760): 부위 → 그림 키. 없으면 공용 키 weapon.<부위>. 종족마다 다른 칼날 그림(사신 먹색 · 호로 흰 칼날)을 종족 설정에서 정한다 */
+  /** 무기 부위 그림 키 바꿔치기 (GDD 9-1, C.761): 부위 → 그림 키. 없으면 공용 키 weapon.<부위>. 종족마다 다른 칼날 그림(사신 먹색 · 호로 흰 칼날)을 종족 설정에서 정한다 */
   weaponPartArt?: Partial<Record<'handle' | 'guard' | 'blade' | 'engrave', string>>;
   /** 무기 탭 메인 칼 그림 키 (GDD 9-1, C.761): 카타나 도트 그림(옆모습 212×32 — 손잡이·코등이 옆면·하바키·칼날). 없으면 칼 실루엣 */
   weaponArt?: string;

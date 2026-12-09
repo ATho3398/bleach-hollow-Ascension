@@ -3364,7 +3364,7 @@ function useGuard(s: CombatState): boolean {
   return true;
 }
 
-/** 소모품 사용 (GDD 105장 수정 3): 회복약 = 최대 체력 × 비율 × 회복 보정, 각성 = 블록 생성 가속 */
+/** 소모품 사용 (GDD 105장 수정 3): 회복 물건 = 최대 체력 × 비율 × 회복 보정, 각성 = 블록 생성 가속 */
 function useItem(s: CombatState): boolean {
   if (!canUseItem(s)) return false;
   const it = s.params.battleItem!;

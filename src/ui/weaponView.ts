@@ -41,7 +41,7 @@ const ZOOM_TILT = -27;
  *  코등이 = 기본 코등이(코등이 번호 1, docs/design/tsuba — 사용자 2026-12-08 "기본 코등이는 무기 코등이 상세칸에 넣어라").
  *  메인 칼 그림은 옆모습(코등이 = 세로 타원)이라 정면도를 쓰지 않는다 */
 export const PART_ART_KEY: Record<WeaponPart, string> = { handle: 'weapon.handle', guard: 'weapon.guard', blade: 'weapon.blade', engrave: 'weapon.engrave' };
-/** 부위 그림 키 (C.760): 종족 설정 weaponPartArt 에 그 부위 키가 있으면 그것(칼날 = 사신 먹색 · 호로 흰 칼날, 45° 대각선 판), 없으면 공용 키 */
+/** 부위 그림 키 (C.761): 종족 설정 weaponPartArt 에 그 부위 키가 있으면 그것(칼날 = 사신 먹색 · 호로 흰 칼날, 45° 대각선 판), 없으면 공용 키 */
 export function partArtKey(faction: Pick<FactionConfig, 'weaponPartArt'>, p: WeaponPart): string {
   return faction.weaponPartArt?.[p] ?? PART_ART_KEY[p];
 }

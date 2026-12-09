@@ -11,7 +11,7 @@ import { cosmeticName, COSMETIC_ITEMS, foodBlurb, GOLD_ITEMS, getCosmetic, getGo
 import { canWear } from './data/skins';
 import { deckTilesFor, tileName } from './data/tiles';
 import { FOOD_IDS, type FactionConfig, type FoodId } from './engine/faction';
-import { CARE_STATUS_NAMES, homeHpCap, homeHpOf } from './engine/nest';
+import { CARE_STATUS_NAMES, healHomeHp, homeHpCap, homeHpOf } from './engine/nest';
 import { foodEffectText } from './foodText';
 import { cureNest, feedNest, logHomeHeal, petSlotsOf, statBonusOf } from './game';
 import { applyEvItem, evItemDelta, evItemMaxUse, evItemOf, EV_ITEM_IDS, TRAIT_RESET_ID } from './engine/evItems';
@@ -38,7 +38,7 @@ import { lapItemUsed, lapItemUsesLeft, markLapItem, type ExpeditionState } from 
 const SX = BALANCE.shop;
 const COND_MAX = BALANCE.provisional.expedition.conditionMax;
 
-/** 체력 회복 물건 4종 (GDD 144장 1, C.223): 전투용 소모품 중 회복 효과 — 반창고·붕대·회복약·치료제 순(데이터 순서). 원정 걷기·전투 중에만 쓴다 */
+/** 체력 회복 물건 4종 (GDD 144장 1, C.223 → 5절 v6.491): 전투용 소모품 중 회복 효과 — 소형·중형·대형 회복약·치료제 순(데이터 순서). 모험 걷기·전투 중 + 방(마을)에서도 쓴다 */
 export const HEAL_ITEM_IDS: readonly string[] = GOLD_ITEMS.filter((g) => g.battle && BALANCE.provisional.battleItems[g.id]?.effect === 'heal').map((g) => g.id);
 
 /** 회복 물건의 회복량 (최대 체력 대비). 회복 물건이 아니면 null */
@@ -54,7 +54,8 @@ export const CONSUMABLE_IDS: readonly string[] = [...new Set([
   ...WANDERER_ITEMS.filter((w) => w.kind === 'calm' || w.kind === 'wake' || w.kind === 'elixir' || w.kind === 'hpPotion').map((w) => w.id),
 ])];
 
-/** 회복 물건을 방에서 눌렀을 때 (GDD 144장 2) — 문구 = 쓸 수 있는 곳 (C.698, 사용자 2026-12-08 "모험에서 사용 가능, 빈사 치료, 쇠약 치료 이렇게만 써.") */
+/** 방에서 못 쓰는 모험 전용 소모품(전투 각성제 등) 문구 = 쓸 수 있는 곳 (C.698, 사용자 2026-12-08 "모험에서 사용 가능, 빈사 치료, 쇠약 치료 이렇게만 써.").
+ *  회복 물건은 C.760(GDD v6.491)부터 방에서도 쓴다 — 이 문구를 쓰지 않는다 */
 export const HEAL_ROOM_LOCK = '모험에서 사용 가능';
 
 /** 소모품 효과 한 줄: cure = 상인 정수(쇠약 풀기), medicine = 약이 푸는 상태 (GDD 102-4, 수치는 안 바뀜), heal = 회복 물건(GDD 144장) */
@@ -127,9 +128,10 @@ export interface InventoryEntry {
 function consumableLock(save: SaveData, id: string, faction: Pick<FactionConfig, 'riskGaugeName'>): string | null {
   const e = consumableEffect(id);
   if (!e) return '쓸 수 없다';
-  if (e.heal !== undefined) return save.activeExpedition != null ? '모험 화면 [가방]에서 쓴다' : HEAL_ROOM_LOCK; // 방에서는 안 쓴다 — 방 체력은 온천·먹이 (GDD 144장 2)
+  if (e.heal !== undefined && save.activeExpedition != null) return '모험 화면 [가방]에서 쓴다'; // 모험 중 = 걷기 가방·전투 [소모품] 칸 규칙 (GDD 5절)
   if (save.activeExpedition != null) return '모험 중인 캐릭터에는 못 쓴다';
   if (save.nest.dead) return `${CARE_STATUS_NAMES.dead} — 부활만 할 수 있다`;
+  if (e.heal !== undefined) return healRoomLock(save); // 방(마을)에서도 쓴다 (GDD 5절 v6.491, C.760)
   if (e.medicine) return medicineNeeded(save, e.medicine) ? null : `${medicineStatusName(e.medicine)} 치료`; // 못 쓸 때도 '○○ 치료' — 흐림으로만 보인다 (C.698, '~가 아니다' 사유 글 없음)
   const helpsRisk = e.risk > 0 && save.nest.risk > kitRiskFloorOf(save.transcendentId);
   const helpsCond = e.condition > 0 && save.nest.condition < COND_MAX;
@@ -251,6 +253,14 @@ export function useInventoryItem(save: SaveData, faction: FactionConfig, id: str
   const lock = consumableLock(save, id, faction);
   if (lock) return { ok: false, reason: lock };
   const before = statusesOf(save);
+  if (e.heal !== undefined) {
+    const from = homeHpOf(save.nest);
+    healHomeHp(save.nest, e.heal); // 빈사면 상한(10%)까지만 (GDD 3-6)
+    const to = homeHpOf(save.nest);
+    takeItem(save, id);
+    logHomeHeal(save, { at: Date.now(), kind: 'item', itemId: id, hpFrom: Math.round(from * 100) / 100, hpTo: Math.round(to * 100) / 100 }); // 런 로그 (GDD 16-2)
+    return { ok: true, detail: `체력 ${Math.round(to * 100)}%`, };
+  }
   if (e.medicine) {
     cureNest(save, e.medicine);
     takeItem(save, id);
@@ -261,6 +271,14 @@ export function useInventoryItem(save: SaveData, faction: FactionConfig, id: str
   if (e.cure) save.nest.weakened = false;
   takeItem(save, id);
   return { ok: true, detail: `${faction.riskGaugeName} ${Math.round(save.nest.risk)} · 컨디션 ${Math.round(save.nest.condition)}`, cured: curedNames(before, save) };
+}
+
+/** 방 체력이 이미 상한이면 회복 물건을 쓰지 않는다 (물건 소모 없음). 빈사면 상한 = 최대 체력 10% (GDD 3-6·5절 v6.491) */
+export const HEAL_FULL_LOCK = '체력 이미 가득';
+export const HEAL_DYING_CAP_LOCK = `${CARE_STATUS_NAMES.collapsed} 중에는 체력 ${Math.round(BALANCE.provisional.nest.care.dying.hpFraction * 100)}%까지만 찬다`;
+function healRoomLock(save: Pick<SaveData, 'nest'>): string | null {
+  if (homeHpOf(save.nest) < homeHpCap(save.nest) - 1e-9) return null;
+  return save.nest.collapsed ? HEAL_DYING_CAP_LOCK : HEAL_FULL_LOCK;
 }
 
 /** 회복 물건 효과 한 줄 (GDD 144장): 회복량 · 쓰는 곳 */
@@ -308,13 +326,13 @@ export function useSlotItemOnWalk(save: SaveData, exp: LapItemExp, id: string): 
   if (save.shared.battleItem !== id) return { ok: false, reason: '소모품 칸에 끼운 것만 쓴다 — 바퀴 끝 창에서 바꾼다' };
   const lock = lapItemLock(save, exp);
   if (lock) return { ok: false, reason: lock };
-  if (healItemFraction(id) === null) return { ok: false, reason: '전투 중에만 쓴다' };
+  if (healItemFraction(id) === null) return { ok: false, reason: '전투 중에만 쓴다' }; // 각성제 등
   const r = useHealItemOnWalk(save, exp, id);
   if (r.ok) markLapItem(exp, id, 'walk', true);
   return r;
 }
 
-/** 모험 소모품 칸 상태 한 줄 (걷기 가방 머리·바퀴 끝 창, GDD 212장 2·3): "회복약 ×2 · 이번 바퀴 1번" · "이번 바퀴에 썼다" · "비었다" */
+/** 모험 소모품 칸 상태 한 줄 (걷기 가방 머리·바퀴 끝 창, GDD 212장 2·3): "중형 회복약 ×2 · 이번 바퀴 1번" · "이번 바퀴에 썼다" · "비었다" */
 export function lapItemLine(save: Pick<SaveData, 'shared'>, exp: LapItemExp, when = '이번 바퀴'): string {
   const id = save.shared.battleItem;
   if (!id) return '소모품 칸이 비었다 — 바퀴 끝 창에서 끼운다';

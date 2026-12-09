@@ -4,7 +4,7 @@
 //  · 코등이 옆면 = 기본 코등이(금, v0.2 금)를 옆에서 본 두께 3px 판(실물처럼 얇게) — 위 끝 흰 반짝, 아래로 갈수록 어둡게, 손잡이 쪽 면 밝고 칼 쪽 면 어둡게
 //  · 반짝 연출 = 칼날과 같음(빛줄기가 칼날 선을 따라 칼끝까지 → 칼끝 별 반짝), 손잡이·코등이는 광택 없음
 // 빛 = 위왼쪽, 딱 끊긴 단(디더 없음).
-import { fit } from "../../core/index.js";
+import { fit, seg, ease } from "../../core/index.js";
 import { bladeFn, drawGlint, BLADE, meta as bladeMeta } from "./katana-blade.js";
 import { tsukaFn, meta as tsukaMeta } from "./tsuka.js";
 
@@ -14,7 +14,7 @@ export const meta = {
   tags: ["custom", "item", "weapon", "katana", "sword", "loop"],
   size: [212, 32],
   origin: [106, 16],
-  duration: 2.4,
+  duration: bladeMeta.duration,
   loop: true,
   fps: 30,
   bg: "dark",
@@ -23,6 +23,7 @@ export const meta = {
     ito: tsukaMeta.options.ito, same: tsukaMeta.options.same, silver: tsukaMeta.options.silver,
     gold: ["#1e0f04", "#4a2508", "#8a4e10", "#c98a1e", "#f0c03a", "#ffe88a", "#fffdf0"], // 코등이·셋파·하바키 금(코등이 v0.2 금)
     wraps: 6,
+    sweep: false, // 시험: 칼날 빛줄기 전에 금 빛(코등이·셋파·하바키)이 왼쪽 아래 → 오른쪽 위로 훑고 감
   },
 };
 
@@ -34,9 +35,23 @@ const BY = -2.4; // 칼 y = 화면 y + BY (마치에서 칼 가운데를 손잡�
 const TB_H = 12; // 코등이 반 높이(손잡이 굵기의 2.5배쯤)
 const HABAKI = 7; // 하바키 길이(칼 x)
 
+// 코등이 훑기(시험, 사용자 12-09 "반짝 하기 전에, 코등이 전체를 왼쪽 아래에서 오른쪽 위로 빛이 훑고가는 연출도 함 해봐바"):
+// 0.15~0.75초 금 부분 위로 빛 띠가 왼쪽 아래 → 오른쪽 위로 지나가고, 칼날 빛줄기·칼끝 별은 SWEEP_D 초 늦게 이어짐
+const SWEEP = [0.15, 0.75], SWEEP_D = 0.4, SW_CX = -43;
+
 export function draw(p, t, o) {
-  const G = fit(o.gold, 7);
-  const blade = bladeFn(t, o), tsuka = tsukaFn(t, { ...o, len: TS_LEN, scale: TS_SC, glint: false, menuki: false });
+  const G = fit(o.gold, 7), dur = bladeMeta.duration;
+  const tb = o.sweep ? (((t - SWEEP_D) % dur) + dur) % dur : t; // 칼날 연출 시간
+  const su = o.sweep ? seg(t % dur, SWEEP[0], SWEEP[1]) : 0;
+  const band = su > 0 && su < 1 ? -17 + 34 * ease.inOutSine(su) : null; // 띠 위치(대각선 거리)
+  const gold = (k, x, y) => {
+    if (band !== null) {
+      const d = Math.abs((x - SW_CX - y) / Math.SQRT2 - band);
+      if (d < 1.3) k = Math.max(k, 6); else if (d < 2.8) k += 1.6;
+    }
+    return G[Math.max(0, Math.min(6, Math.round(k)))];
+  };
+  const blade = bladeFn(tb, o), tsuka = tsukaFn(t, { ...o, len: TS_LEN, scale: TS_SC, glint: false, menuki: false });
   const { XM, spineY, width } = BLADE;
   p.shade(-106, -16, 106, 16, (x, y) => {
     // 손잡이
@@ -45,7 +60,7 @@ export function draw(p, t, o) {
     if (x < SEP1 + 1 || (x >= SEP2 && x < SEP2 + 1)) {
       if (Math.abs(y) > 6.5) return 0;
       const k = y < -5.5 ? 6 : y > 5.5 ? 1 : 3.6 - 2.2 * (y / 6.5);
-      return G[Math.max(0, Math.min(6, Math.round(k)))];
+      return gold(k, x, y);
     }
     // 코등이 옆면: 두께 3px 판, 위아래 끝은 모서리 1px 깎음
     if (x >= TB0 && x <= TB1 + 0.99) {
@@ -57,7 +72,7 @@ export function draw(p, t, o) {
       if (col === 0) k += 0.8; else if (col === 2) k -= 1.2; // 손잡이 쪽(빛) · 칼 쪽(그늘)
       if (y < -lim + 1.2) k = col === 2 ? 4.6 : 6; // 위 끝 흰 반짝
       else if (y > lim - 1.2) k = 0.6; // 아래 끝
-      return G[Math.max(0, Math.min(6, Math.round(k)))];
+      return gold(k, x, y);
     }
     // 칼 (나카고는 손잡이 안이라 안 그림)
     const bx = x - BX, by = y + BY;
@@ -69,9 +84,9 @@ export function draw(p, t, o) {
       const u = (by - top) / (bot - top);
       let k = by < top + 1 ? 6 : by > bot - 1 ? 1 : 5 - 3 * u;
       if (bx >= XM + HABAKI - 1 && k < 6) k -= 1;
-      return G[Math.max(0, Math.min(6, Math.round(k)))];
+      return gold(k, x, y);
     }
     return blade(bx, by);
   });
-  drawGlint(p, t, o, (bx, by) => [bx + BX, by - BY]);
+  drawGlint(p, tb, o, (bx, by) => [bx + BX, by - BY]);
 }

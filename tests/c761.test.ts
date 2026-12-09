@@ -1,11 +1,18 @@
-// C.761 (GDD 9-1 v6.492): 무기 탭 메인 칼 = 카타나 도트 그림(옆모습 212×32, 3배) — 사신 먹색 칼날 · 호로 흰 칼날, 종족 설정 weaponArt. 없으면 칼 실루엣
+// C.761 (GDD 9-1 v6.492): ① 무기 강화 팝업 칼날 확대 칸 = 기본 칼날 도트 그림(45° 대각선 판 156×156, 반짝 APNG) — 종족 설정 weaponPartArt
+// ② 무기 탭 메인 칼 = 카타나 도트 그림(옆모습 212×32, 3배) — 사신 먹색 칼날 · 호로 흰 칼날, 종족 설정 weaponArt. 없으면 칼 실루엣
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { findArtFile } from '../src/data/art/files';
 import { getFaction } from '../src/data/factions';
 import { parseFactionConfig } from '../src/engine/faction';
-import { KATANA_ART, KATANA_BOX, KATANA_T, katanaX } from '../src/ui/weaponView';
+import { KATANA_ART, KATANA_BOX, KATANA_T, katanaX, partArtKey, PART_ART_KEY } from '../src/ui/weaponView';
 
+const png = (name: string) => {
+  const p = new URL(`../public/art/${name}`, import.meta.url);
+  expect(existsSync(p)).toBe(true);
+  const b = readFileSync(p);
+  return [b.readUInt32BE(16), b.readUInt32BE(20)];
+};
 const file = (name: string) => new URL(`../public/art/${name}`, import.meta.url);
 const view = readFileSync(new URL('../src/ui/weaponView.ts', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/ui/bha/screens-lcd.css', import.meta.url), 'utf8');
@@ -22,7 +29,7 @@ describe('무기 탭 메인 카타나 그림', () => {
       expect(existsSync(file(n))).toBe(true);
       const b = readFileSync(file(n));
       expect([b.readUInt32BE(16), b.readUInt32BE(20)]).toEqual([KATANA_ART.w, KATANA_ART.h]);
-      expect(b.includes(Buffer.from('acTL'))).toBe(true); // 칼날 따라 빛줄기 → 칼끝 반짝
+      expect(b.includes(Buffer.from('acTL'))).toBe(true); // 칼날 따라 빛줄기 → 칼끝 반짝(3.6초)
     }
   });
   it('정수 배율 3: 그림 상자 = 필드(620px) 가운데 636px, 부위 점은 그림 자리(손잡이 → 코등이 → 칼날 → 각인 순)', () => {
@@ -41,5 +48,30 @@ describe('무기 탭 메인 카타나 그림', () => {
     expect(() => parseFactionConfig({ ...base, weaponArt: '' })).toThrow(/weaponArt/);
     const { weaponArt: _, ...noArt } = base;
     expect(parseFactionConfig(noArt).weaponArt).toBeUndefined();
+  });
+});
+
+describe('종족별 칼날 그림', () => {
+  it('종족 설정 weaponPartArt: 사신 칼날 = weapon.blade.dark · 호로 = weapon.blade.white, 나머지 부위는 공용 키', () => {
+    expect(partArtKey(getFaction('shinigami'), 'blade')).toBe('weapon.blade.dark');
+    expect(partArtKey(getFaction('hollow'), 'blade')).toBe('weapon.blade.white');
+    for (const f of [getFaction('shinigami'), getFaction('hollow')]) {
+      expect(partArtKey(f, 'guard')).toBe(PART_ART_KEY.guard);
+      expect(partArtKey(f, 'handle')).toBe(PART_ART_KEY.handle);
+    }
+    expect(partArtKey({}, 'blade')).toBe('weapon.blade');
+  });
+  it('그림 파일 = public/art/weapon-blade-dark.png · weapon-blade-white.png (156×156, 움직이는 PNG = acTL 조각)', () => {
+    expect(findArtFile('weapon.blade.dark', ['weapon-blade-dark.png'])).toBe('art/weapon-blade-dark.png');
+    for (const n of ['weapon-blade-dark.png', 'weapon-blade-white.png']) {
+      expect(png(n)).toEqual([156, 156]);
+      expect(readFileSync(new URL(`../public/art/${n}`, import.meta.url)).includes(Buffer.from('acTL'))).toBe(true); // 칼날 따라 빛줄기 → 칼끝 반짝(3.6초)
+    }
+  });
+  it('검증: weaponPartArt 는 부위 키 → 비어 있지 않은 그림 키', () => {
+    const base = JSON.parse(readFileSync(new URL('../src/data/factions/shinigami.json', import.meta.url), 'utf8'));
+    expect(() => parseFactionConfig(base)).not.toThrow();
+    expect(() => parseFactionConfig({ ...base, weaponPartArt: { sword: 'x' } })).toThrow(/weaponPartArt\.sword/);
+    expect(() => parseFactionConfig({ ...base, weaponPartArt: { blade: '' } })).toThrow(/weaponPartArt\.blade/);
   });
 });

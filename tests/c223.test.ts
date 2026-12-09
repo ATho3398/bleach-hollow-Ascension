@@ -9,7 +9,7 @@ import { RECOVER_SCENES } from '../src/data/help';
 import { dayKey, enterSpa, newNest, passNestTime } from '../src/engine/nest';
 import { testEvolveNext } from '../src/engine/testMode';
 import { migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS } from '../src/game';
-import { battleItemEffectOf, HEAL_ITEM_IDS, HEAL_ROOM_LOCK, inventoryOf, useHealItemOnWalk, useInventoryItem } from '../src/inventory';
+import { battleItemEffectOf, HEAL_ITEM_IDS, inventoryOf, useHealItemOnWalk, useInventoryItem } from '../src/inventory';
 import { buyShopItem, goldRows, shopDailyLeft, SOLD_OUT_TODAY } from '../src/shop';
 import { useLegacyMigrations } from './helpers/legacyGate';
 
@@ -23,7 +23,7 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'u
 describe('144장 1: 회복 물건 4종', () => {
   it('반창고 10% · 붕대 25%(옛 battle-potion) · 회복약 50% · 치료제 100%(옛 w-hp-potion), 값·하루 판매 수', () => {
     expect(HEAL_ITEM_IDS).toEqual(['heal-patch', 'battle-potion', 'heal-salve', 'w-hp-potion']);
-    expect(HEAL_ITEM_IDS.map((id) => getGoldItem(id)?.name)).toEqual(['반창고', '붕대', '회복약', '치료제']);
+    expect(HEAL_ITEM_IDS.map((id) => getGoldItem(id)?.name)).toEqual(['소형 회복약', '중형 회복약', '대형 회복약', '치료제']);
     const BI = BALANCE.provisional.battleItems;
     expect(HEAL_ITEM_IDS.map((id) => { const b = BI[id]!; return b.effect === 'heal' ? [b.fraction, b.price, b.daily] : null; })).toEqual([[0.1, 20, 5], [0.25, 50, 3], [0.5, 110, 2], [1, 320, 1]]);
     expect(getWandererItem('w-hp-potion')?.name).toBe('치료제'); // 우라하라도 그대로 판다
@@ -33,16 +33,18 @@ describe('144장 1: 회복 물건 4종', () => {
   });
 });
 
-describe('144장 2·3: 쓰는 곳 = 원정 걷기·전투만', () => {
-  it('방에서는 가방 카드가 잠겨 있고 안 쓴다', () => {
+describe('144장 2·3: 쓰는 곳 = 모험 걷기·전투 + 방(C.760)', () => {
+  it('방에서도 가방 카드가 열려 있고 쓴다 (C.760, GDD v6.491)', () => {
     const s = newSaveData('hollow', T0);
     s.nest.hpFraction = 0.3;
     for (const id of HEAL_ITEM_IDS) {
       s.shared.items[id] = 1;
-      expect(inventoryOf(s, H).find((e) => e.id === id)?.lock).toBe(HEAL_ROOM_LOCK);
-      expect(useInventoryItem(s, H, id).ok).toBe(false);
+      s.nest.hpFraction = 0.3;
+      expect(inventoryOf(s, H).find((e) => e.id === id)?.lock).toBeNull();
+      expect(useInventoryItem(s, H, id).ok).toBe(true);
+      expect(s.shared.items[id] ?? 0).toBe(0);
+      expect(s.nest.hpFraction).toBeGreaterThan(0.3);
     }
-    expect(s.nest.hpFraction).toBe(0.3);
   });
   it('걷기 중 가방: 원정 체력이 차고 1개 줄고 런 로그에 남는다 · 가득이면 못 쓴다', () => {
     const s = newSaveData('hollow', T0);

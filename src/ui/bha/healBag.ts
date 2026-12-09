@@ -22,7 +22,7 @@ export interface HealBagItem {
 export interface HealBagSpec {
   /** 지금 가진 회복 물건 (0개도 흐리게 보인다) */
   items: () => HealBagItem[];
-  /** 소모품 칸 상태 한 줄 (GDD 212장 2: '회복약 ×2 · 이번 바퀴 1번 쓸 수 있다' / '이번 바퀴에 이미 썼다'). 없으면 숨김 */
+  /** 소모품 칸 상태 한 줄 (GDD 212장 2: '중형 회복약 ×2 · 이번 바퀴 1번 쓸 수 있다' / '이번 바퀴에 이미 썼다'). 없으면 숨김 */
   status?: () => string;
   /** 지금 체력 비율 0~1 */
   hp: () => number;

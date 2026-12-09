@@ -80,21 +80,21 @@
       "id": "heal-patch",
       "kind": "battle",
       "category": "consumable",
-      "name": "반창고",
+      "name": "소형 회복약",
       "battle": true
     },
     {
       "id": "battle-potion",
       "kind": "battle",
       "category": "consumable",
-      "name": "붕대",
+      "name": "중형 회복약",
       "battle": true
     },
     {
       "id": "heal-salve",
       "kind": "battle",
       "category": "consumable",
-      "name": "회복약",
+      "name": "대형 회복약",
       "battle": true
     },
     {
