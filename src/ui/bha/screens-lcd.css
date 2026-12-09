@@ -982,3 +982,17 @@ button.bha-slot { cursor: pointer; }
 .bha-itemmodal .bha-stats .bha-statrow__name { flex: 1 1 auto; } /* C.770: 창 안 능력치 줄도 위 표처럼 값은 오른쪽 끝(값 '98'이 줄 가운데 떠 있었다) */
 .bha-wpability { position: relative; } /* C.770: 무기 능력 칸 '▼ 더 있음' 띠 자리 */
 .bha-wpability > .bha-more { height: auto; padding: 1px 0; border-radius: 0 0 var(--bha-r-sm) var(--bha-r-sm); } /* 칸이 낮아 공용 띠(22px)보다 얇게 */
+
+/* C.779 (사용자 2026-12-09 "스텟창 존나 중구난방됐네"): 능력치 카드 7칸 = 같은 틀. 행 단위 격자(같은 행 = 같은 높이·시작선), 윗줄 이름(왼쪽 위)·값(오른쪽),
+   아랫줄 환산 값(작게·오른쪽, 없으면 빈 자리). 값과 노력치(+n)는 같은 숫자 글꼴·크기·기준선 */
+.bha-care-page .bha-stats > .bha-statrow.bha-care__statcard { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "name val" "sub sub"; align-items: baseline; column-gap: var(--bha-sp-2); row-gap: 0; min-height: 0; padding: var(--bha-sp-1) var(--bha-sp-3); }
+.bha-care__statcard > .bha-statrow__name { grid-area: name; justify-self: start; }
+.bha-care-page .bha-care__statcard > .bha-care__val { grid-area: val; justify-self: end; margin: 0; flex-wrap: nowrap; align-items: baseline; }
+.bha-care-page .bha-care__statcard .bha-ev { font-size: var(--bha-fs-md); line-height: 1.2; }
+.bha-care-page .bha-care__statcard .bha-statrow__value { line-height: 1.2; }
+.bha-care__statcard > .bha-care__sub { grid-area: sub; justify-self: end; min-width: 0; max-width: 100%; font-size: var(--bha-fs-xs); line-height: 1.25; color: var(--bha-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bha-care__statcard > .bha-care__sub > .bha-statrow__real { font-size: inherit; }
+.bha-care-page .bha-care__power--head { flex: 1 1 auto; justify-content: flex-end; gap: var(--bha-sp-2); margin: 0 var(--bha-sp-4) 0 0; padding: 0; border: 0; } /* C.779: 제목 줄 안 전투력 */
+.bha-care-page .bha-care__power--head .bha-power__label { flex: none; }
+.bha-care-page .bha-care__statcard .bha-statrow__value, .bha-care-page .bha-care__statcard .bha-ev { line-height: 1.15; }
+.bha-care__statcard > .bha-care__sub { line-height: 1.15; }

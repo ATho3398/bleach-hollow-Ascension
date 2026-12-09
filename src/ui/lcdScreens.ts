@@ -175,12 +175,31 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   if (convTo) statBox.querySelector<HTMLElement>('[data-real="aspd"]')?.setAttribute('data-stat-convert', 'aspd');
   // 능력치 칸 = 이름·값만 (GDD 189장 6): 칸마다 있던 ⓘ 를 빼고 칸 전체가 설명 단추 — 누르면(기기 버튼으로 골라도) 예전 ⓘ 와 같은 창.
   // 단추는 칸을 덮는 투명 ⓘ(cellTip) 라 글자 폭을 먹지 않는다. 전체 설명은 제목 옆 ⓘ 그대로
+  // 능력치 카드 = 같은 틀 (C.779, 사용자 2026-12-09 "스텟창 존나 중구난방됐네. 최대체력 이런거 장난치냐진짜"): 윗줄 = 이름(왼쪽) · 값 +노력치(오른쪽),
+  // 아랫줄 = 환산 값(최대 체력·받는 피해·초당) 작게 오른쪽, 앞 '·' 없이. 환산 값이 없는 칸(힘·지능)도 아랫줄 자리를 비워 두어 모든 카드 높이가 같다
   [...statBox.children].forEach((row, i) => {
+    const r = row as HTMLElement;
+    const val = h('span', 'bha-care__val');
+    val.append(...r.querySelectorAll(':scope > .bha-statrow__value, :scope > .bha-ev'));
+    const real = r.querySelector<HTMLElement>(':scope > .bha-statrow__real');
+    const sub = h('span', 'bha-care__sub');
+    if (real) {
+      real.textContent = (real.textContent ?? '').replace(/^·\s*/, '');
+      sub.append(real);
+    } else sub.append('\u00a0');
+    r.querySelector(':scope > .bha-statrow__name')?.after(val);
+    r.append(sub);
+    r.classList.add('bha-care__statcard');
     const id = STAT_IDS[i];
-    if (id) cellTip(row as HTMLElement, statName(id, faction.id), () => statStepLines(save, id));
+    if (id) cellTip(r, statName(id, faction.id), () => statStepLines(save, id));
   });
   // 전투력 (GDD 8-1 v6.495, C.764): 능력치 창 맨 위 한 줄 — 방 상태 박스와 같은 숫자·같은 떠오름 기억
-  stats.append(powerRow(combatPowerOfSave(save), trackIdOf(save), 'bha-care__power'), statBox);
+  // C.779: 전투력은 '능력치' 제목 줄 가운데(맨 위 줄 그대로) — 따로 한 줄을 쓰면 능력치 카드 넷째 줄이 '▼ 더 있음' 띠에 덮였다
+  const powerEl = powerRow(combatPowerOfSave(save), trackIdOf(save), 'bha-care__power bha-care__power--head');
+  const headEl = stats.querySelector('.bha-panel__head');
+  if (headEl) headEl.querySelector('.bha-panel__title')?.after(powerEl);
+  else stats.append(powerEl);
+  stats.append(statBox);
   // 치명타 (C.63, GDD 28장 5번 · C.131 77장 ②③): 속도 밑에 다른 능력치처럼 한 줄에 하나. 확률 줄에 마우스를 올리면(폰은 터치) 최대치
   const gc = loadoutCarry(save);
   // 치명 두 값 (GDD 126-1 확정 ②, C.220): 일반 공격 / 블록. 설명은 능력치 ⓘ 창 (GDD 160장 7·165장 2 — 최대만, '기본 n%' 없음)
