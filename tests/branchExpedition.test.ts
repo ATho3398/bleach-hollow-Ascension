@@ -29,7 +29,10 @@ function settle(exp: ExpeditionState): void {
     if (exp.phase === 'battle') winBattle(exp);
     else if (exp.phase === 'rest') finishRest(exp);
     else if (exp.phase === 'nest-choice') chooseContinue(exp);
-    else if (exp.phase === 'event') exp.phase = 'moving';
+    else if (exp.phase === 'event') {
+      exp.eventPending = null; // 이벤트를 넘긴다 (C.742: 미로 모양이 바뀌어 이벤트 칸 바로 뒤가 갈림길이 되는 시드 — 걸린 이벤트가 남으면 중간 저장 검사가 손상으로 봄)
+      exp.phase = 'moving';
+    }
   }
 }
 /** 다음 갈림길까지 걷는다 (자동 걸음 + 칸 처리). 갈림길이면 그 선택지, 끝나면 [] */

@@ -8,7 +8,7 @@ import { BALANCE_VERSION } from './config/balance';
 import { BALANCE } from './config/balance';
 import { convertRetiredRareTraits, dropBasicBlockTraits, dropEnemyOnlyTraits, gainTrait, newBuild, type BuildState } from './engine/absorb';
 import { applyAbsenceTime, applyExpeditionEnd, passNestFrozen, CARE_ACTIONS, collapseNest, cureStatus, departCare, dieNest, doNestAction, feedFood, touchNest, newNest, passNestTime, respondCare, reviveEvLossOf, tickCareRequest, tickNestOnline, homeHpOf, homeHpCap, leaveSpa, setHomeHp, type SpaEnd, type TouchOutcome, type AbsenceReport, type CareAction, type CareOutcome, type CareStatus, type NestState } from './engine/nest';
-import { abortExpedition, buildRunRecord, expeditionLeftAt, failExpedition, restoreExpedition, summarize, type AbandonReason, type ExpeditionSnapshot, type ExpeditionState, type RestoreResult } from './engine/expedition';
+import { abortExpedition, buildRunRecord, reseatStoryBranch, expeditionLeftAt, failExpedition, restoreExpedition, summarize, type AbandonReason, type ExpeditionSnapshot, type ExpeditionState, type RestoreResult } from './engine/expedition';
 import { addEv, canEvolve, capTierOf, evCaps, cloneEvolution, currentStats, evTotal, evolve, newEvolution, nextStageSeed, playerElementsOf, addEvFree, recordEvolutionBondCare, recordEvolutionCancel, type EvolutionPending, recordEvolutionBreakthrough, recordEvolutionCollapsedReturn, recordEvolutionFaint, recordEvolutionHunterRun, recordEvolutionLongAbsence, stepsNeeded, zeroStats, cloneBasisBuild, TRANSCENDENT_BASIS, type CombatBasis, type CombatBasisBuild, type EvolutionState, type EvolveResult } from './engine/evolution';
 import { tryGetForm } from './data/evolution';
 import { evoExtraPetPower, evoExtraPetSlots, evoReleaseBlocked } from './data/evolution/uniques';
@@ -2073,6 +2073,8 @@ export function readActiveExpedition(save: SaveData, nowMs: number = Date.now())
     save.activeExpedition = null;
     return { ok: false, reason: 'corrupt', settled: logCorruptExpedition(save, raw), exp: null };
   }
+  // 옛 스토리 맵(C.736 갈림길 맵) 위 판 = 지금 외길 맵으로 옮겨 앉힌다 (C.746, GDD 6-17 v6.476) — 이어 하든 실패 정산하든 지도가 깨지지 않게
+  if (r.exp.phase !== 'ended') reseatStoryBranch(r.exp);
   const why: Exclude<AbandonReason, 'corrupt'> | null = r.balanceVersion !== BALANCE_VERSION ? 'version' : nowMs - expeditionLeftAt(r) > resumeWindowMs() ? 'stale' : null;
   if (why === null) return r; // 이어 하면 restartBattleOnResume 이 소모품을 되돌리고 기록한다 (222장 6)
   restoreBattleEntry(save, r.exp); // 222장 6: 전투 도중 저장을 실패 정산 — 소모품은 전투 직전 값

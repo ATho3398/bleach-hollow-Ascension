@@ -43,7 +43,8 @@ describe('미로 모험 중간 귀환 (C.744)', () => {
     });
   }
   it('갈림길 카드 창(걷기 단계)에서도 귀환 가능', () => {
-    const e = stageExp({ id: '1-1', diff: 'normal' }, 11);
+    // C.746: 스토리 모험은 외길(갈림길 없음) — 갈림길은 무한 모험 미로에서 찾는다
+    const e = stageExp({ id: '1-1', diff: 'normal', mode: 'endless', level: 1 }, 11);
     for (let g = 0; g < 500 && !(e.phase === 'moving' && branchChoices(e).length >= 2); g++) {
       if (e.phase === 'battle') { e.phase = 'moving'; continue; } // 전투는 건너뛰고 갈림길만 찾는다
       advance(e);

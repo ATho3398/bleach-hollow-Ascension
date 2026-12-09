@@ -6,14 +6,13 @@ import { CHAPTERS, getStage, STAGES } from '../src/data/adventure';
 import { decodeStageMap, encodeStageMap, encodedStageMaps, stageLapMaze } from '../src/data/adventure/maps';
 import { branchMapOf, chooseContinue, createExpedition, isStageLapEnd, advance, startBattle, finishBattle, chooseRelease, finishRest, botEvent, type ExpeditionState } from '../src/engine/expedition';
 import { playCombatBot } from '../src/engine/combat';
-import { generateMaze, defaultMazeSpec, mazeBranchEliteErrors, mazeChokeCells, mazeErrors, mazeForkCount, mazeStepsToGoal } from '../src/engine/expedition/maze';
+import { generateMaze, defaultMazeSpec } from '../src/engine/expedition/maze';
 import { newSaveData } from '../src/game';
 
 const LAPS: Record<number, number[]> = {
   1: [1, 1, 2, 2], 2: [2, 2, 2, 3, 2, 3, 3], 3: [2, 3, 3, 3, 3, 3, 4, 3, 4, 4], 4: [3, 3, 4, 3, 4, 4, 5], 5: [3, 4, 4, 4, 4, 5], 6: [4, 4, 4, 5, 5], 7: [4, 4, 5, 5, 5],
   8: [4, 4, 5, 4, 4, 5, 5, 5, 5, 5, 5, 5],
 };
-const shape = (m: ReturnType<typeof decodeStageMap>) => Object.values(m.cells).map((c) => `${c.id}>${c.next.join('|')}`).sort().join(';');
 
 function stageExp(id: string, diff: 'normal' | 'hard' = 'normal', seed = 77): ExpeditionState {
   const s = newSaveData('hollow', 0);
@@ -50,38 +49,7 @@ describe('C.736 바퀴별 고정 맵', () => {
       enc.forEach((e, i) => expect(st.maps[i]!.seed, `${st.id} ${i + 1}`).toBe(e.seed));
     }
   });
-  it('모든 맵 = 미로 검사 0 · 갈래마다 강적 · 마지막 바퀴만 보스방 · 바퀴마다 다른 모양 · 뒤 바퀴 갈림길 +1 이상', () => {
-    for (const st of STAGES) {
-      const shapes = new Set<string>();
-      let forks = -1;
-      for (let lap = 1; lap <= st.laps; lap++) {
-        const m = stageLapMaze(st.id, lap)!;
-        const tag = `${st.id} ${lap}바퀴`;
-        expect(mazeErrors(m), tag).toEqual([]);
-        expect(mazeBranchEliteErrors(m), tag).toEqual([]);
-        const last = lap === st.laps;
-        expect(m.goalKind, tag).toBe(last ? 'boss' : 'exit');
-        expect(m.cells[m.goal]!.kind, tag).toBe(last ? 'boss' : 'exit');
-        expect(Object.values(m.cells).filter((c) => c.kind === 'boss').length, tag).toBe(last ? 1 : 0);
-        expect(shapes.has(shape(m)), tag).toBe(false);
-        shapes.add(shape(m));
-        const f = mazeForkCount(m);
-        expect(f, tag).toBeGreaterThanOrEqual(forks < 0 ? 1 : forks + 1);
-        forks = f;
-      }
-    }
-  });
-  it('마지막 바퀴: 보스방 2~3칸 앞 모든 길이 지나는 칸에 휴식 칸', () => {
-    const [a, b] = BALANCE.provisional.adventure.stageMap.bossRestAhead;
-    for (const st of STAGES) {
-      const m = stageLapMaze(st.id, st.laps)!;
-      const ok = mazeChokeCells(m).some((id) => {
-        const d = mazeStepsToGoal(m, id);
-        return m.cells[id]!.kind === 'rest' && d.min >= a && d.max <= b;
-      });
-      expect(ok, st.id).toBe(true);
-    }
-  });
+  // (C.742: 바퀴마다 다른 모양·갈림길 늘림·갈래마다 강적·보스 앞 휴식 검사는 외길 맵 검사 tests/c742-story-line.test.ts 로 옮김)
   it('부호 ↔ 미로 왕복이 같다', () => {
     const m = generateMaze(12345, defaultMazeSpec({ width: 9, height: 6 }));
     const back = decodeStageMap(encodeStageMap(m));

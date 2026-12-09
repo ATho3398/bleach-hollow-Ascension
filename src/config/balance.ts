@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 254; // C.738 (GDD 6-18 무한 모험, 마스터AW 2026-12-09): provisional.endless 신설 — minRebirths 1(사용자 확정)·levels 20(사용자 확정)·chapterByLevel(마스터 결정)·top R 540·A 8(d20, 측정 맞춤)·lapGrowth 0.3(지시 0.08 → 측정 맞춤)·lapReward 0.1·mazeSize 9×6·clearLaps 3·jadePerLevel 1·maxJade 20 (임시값 provisional). 다른 수치 그대로.
+export const BALANCE_VERSION = 255; // C.746 (GDD 6-17·6-18 v6.476, 사용자 2026-12-09 "스토리모험은 맵 그냥 정해두랬지. 선택지가 왜나와 … 최소한 2칸 이상 지나야 선택지 나오게 해"): adventure.stageMap = 외길 맵 값(lapSteps·lapFights·aspect — 옛 minutes·stepsPerMinute·stepTolerance·gridPerStep·minHeight·forkMore·branchesPerLap 삭제) · maze.forkGap 2 신설. 전투 수치 그대로.
+// 이전: BALANCE_VERSION = 254; // C.738 (GDD 6-18 무한 모험, 마스터AW 2026-12-09): provisional.endless 신설 — minRebirths 1(사용자 확정)·levels 20(사용자 확정)·chapterByLevel(마스터 결정)·top R 540·A 8(d20, 측정 맞춤)·lapGrowth 0.3(지시 0.08 → 측정 맞춤)·lapReward 0.1·mazeSize 9×6·clearLaps 3·jadePerLevel 1·maxJade 20 (임시값 provisional). 다른 수치 그대로.
 // 이전: BALANCE_VERSION = 253; // C.736 (GDD 6-17 v6.466 스토리 모험 바퀴 수·바퀴별 고정 맵, 마스터AW 2026-12-09 마스터안 A·B): provisional.adventure.stageLaps(임시 바퀴 공식) 삭제 — 바퀴 수 = chapters.json laps 확정값 · adventure.stageMap 신설(맵 만들기 도구 값: 챕터 목표 분·분당 걸음·갈림길 늘림·보스 앞 휴식 — 굳힌 맵은 maps/ch<N>.json). 전투 수치 그대로.
 // 이전: BALANCE_VERSION = 252; // C.735 (GDD 6-2 v6.465, 마스터AW 결정 2026-12-09): provisional.adventure.chapterBossJade { 1: 5, 2: 5, 3: 15 } 신설 — 옛 스토리 장 첫 완주 영옥을 스토리 모험 챕터 보스 첫 처치로. 전투 수치 그대로.
 // 이전: BALANCE_VERSION = 251; // C.734 (GDD 6-1 v6.464 옛 스토리 삭제 → 스토리 모험, 사용자 2026-12-09): provisional.story(화 골드·먹이·화 첫 클리어 영옥·장 영옥) 삭제 · adventure.unlockChapter { special 1, track 3 } 추가 · boss.reward.firstJade 를 스토리 모험 끝방 보스 첫 처치로 옮김. 전투 수치 그대로.
@@ -611,23 +612,35 @@ export const BALANCE = {
       /** 스토리 모험 챕터 보스 첫 처치로 여는 것 (C.734, GDD 6-1·6-16·12절 — 옛 스토리 조건을 옮김, 마스터 결정 2026-12-09): 일반 갈래 그 챕터 마지막 스테이지 클리어.
        *  special = 특수던전(탑·요일던전·보스전) · track = 붕옥 등장·두 번째 종족 트랙(그 종족) · 공명(모든 종족 트랙) */
       unlockChapter: { special: 1, track: 3 },
-      /** 스토리 모험 고정 맵 만들기 (GDD 6-17 v6.466, C.736 — 마스터AW 2026-12-09 마스터안 B, provisional): scripts/build-story-maps.ts 가 이 값으로 바퀴별 맵을 한 번 만들어 maps/ch<N>.json 에 굳힌다
-       *  (여기 값을 바꿔도 이미 굳힌 맵은 안 바뀐다 — 도구 --rebuild 때만).
-       *  minutes = 챕터별 스테이지 하나(보스까지 전체) 목표 분 [최소, 최대](갓 그 스테이지 권장 단계 봇·자동 진행) — 한 바퀴 걸음 목표 = 목표 가운데 × stepsPerMinute ÷ 바퀴 수
-       *  (길 길이 (최소+최대)/2 가 목표 ± stepTolerance 인 시드만 고른다 · 격자 칸 수 = 걸음 목표 × gridPerStep, aspect = 높이 ÷ 너비, minHeight 이상) ·
-       *  contentChance = 챕터별 내용 칸 비율(없으면 maze.contentChance) · forkMore = 뒤 바퀴 갈림길 수 = 앞 바퀴 + [최소, 최대] ·
-       *  bossRestAhead = 마지막 바퀴 보스방 몇 칸 앞(모든 길이 지나는 큰 길 칸)에 휴식 칸 [최소, 최대] · branchesPerLap = 곁길 시도 비율 × (1 + 이 값 × (바퀴 − 1)) — 뒤 바퀴 갈림길을 늘리려고 */
+      /** 스토리 모험 고정 맵 = 바퀴마다 갈림길 0개인 외길 (GDD 6-17 v6.476, C.746 — 사용자 2026-12-09 "스토리모험은 맵 그냥 정해두랬지. 선택지가 왜나와", 마스터AW 결정 · provisional 맵 값):
+       *  scripts/build-story-maps.ts 가 이 값으로 바퀴별 외길(격자 안 꺾인 뱀길)을 한 번 만들어 maps/ch<N>.json 에 굳힌다(여기 값을 바꿔도 굳힌 맵은 안 바뀐다 — 도구 --rebuild 때만).
+       *  lapSteps = 스테이지별 한 바퀴 걸음 수(출발 → 끝방) = C.736 갈림길 맵에서 자동 진행(갈림길 고르게 무작위)이 실제로 걷는 평균 걸음(바퀴 평균, scripts/c742-measure.ts) ·
+       *  lapFights = 한 바퀴 전투+강적 칸 목표 = 같은 측정의 평균(내용 칸은 contentChance 비율로 뽑고, 그중 전투 수가 이 값에 가장 가까운 시드를 고른다 — 한 바퀴 시간·보상 유지) ·
+       *  contentChance = 챕터별 내용 칸 비율 · aspect = 뱀길 격자 높이 ÷ 너비 어림 · bossRestAhead = 마지막 바퀴 보스방 몇 칸 앞 휴식 칸 [최소, 최대] */
       stageMap: {
-        minutes: [[2, 4], [5, 9], [8, 13], [10, 16], [10, 16], [14, 20], [14, 20], [14, 20]] as readonly (readonly [number, number])[],
-        stepsPerMinute: 11,
-        stepTolerance: 0.15,
-        gridPerStep: 2.2,
-        aspect: 0.6,
-        minHeight: 4,
         contentChance: [0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35] as readonly number[],
-        forkMore: [1, 2] as readonly [number, number],
+        aspect: 0.6,
         bossRestAhead: [2, 3] as readonly [number, number],
-        branchesPerLap: 0.35,
+        lapSteps: {
+          '1-1': 29, '1-2': 27, '1-3': 14, '1-4': 14,
+          '2-1': 31, '2-2': 33, '2-3': 32, '2-4': 23, '2-5': 32, '2-6': 22, '2-7': 22,
+          '3-1': 50, '3-2': 32, '3-3': 32, '3-4': 33, '3-5': 34, '3-6': 34, '3-7': 26, '3-8': 31, '3-9': 24, '3-10': 26,
+          '4-1': 39, '4-2': 39, '4-3': 30, '4-4': 39, '4-5': 28, '4-6': 30, '4-7': 23,
+          '5-1': 43, '5-2': 29, '5-3': 29, '5-4': 31, '5-5': 30, '5-6': 24,
+          '6-1': 39, '6-2': 36, '6-3': 39, '6-4': 31, '6-5': 29,
+          '7-1': 37, '7-2': 40, '7-3': 31, '7-4': 30, '7-5': 31,
+          '8-1': 39, '8-2': 35, '8-3': 30, '8-4': 39, '8-5': 39, '8-6': 30, '8-7': 33, '8-8': 32, '8-9': 31, '8-10': 32, '8-11': 28, '8-12': 31,
+        } as Readonly<Record<string, number>>,
+        lapFights: {
+          '1-1': 13, '1-2': 14, '1-3': 5, '1-4': 3,
+          '2-1': 7, '2-2': 9, '2-3': 8, '2-4': 7, '2-5': 8, '2-6': 7, '2-7': 5,
+          '3-1': 14, '3-2': 10, '3-3': 12, '3-4': 9, '3-5': 11, '3-6': 11, '3-7': 6, '3-8': 7, '3-9': 7, '3-10': 10,
+          '4-1': 12, '4-2': 13, '4-3': 8, '4-4': 11, '4-5': 8, '4-6': 10, '4-7': 8,
+          '5-1': 14, '5-2': 9, '5-3': 10, '5-4': 10, '5-5': 8, '5-6': 7,
+          '6-1': 9, '6-2': 13, '6-3': 12, '6-4': 10, '6-5': 10,
+          '7-1': 11, '7-2': 11, '7-3': 9, '7-4': 9, '7-5': 10,
+          '8-1': 13, '8-2': 10, '8-3': 9, '8-4': 12, '8-5': 12, '8-6': 10, '8-7': 12, '8-8': 12, '8-9': 8, '8-10': 11, '8-11': 9, '8-12': 10,
+        } as Readonly<Record<string, number>>,
       },
       stages: [
         { id: '1-1', R: 42, A: 1, kind: 'normal' }, { id: '1-2', R: 46, A: 1, kind: 'normal' }, { id: '1-3', R: 50, A: 1, kind: 'normal' }, { id: '1-4', R: 55, A: 1, kind: 'boss' },
@@ -1429,6 +1442,9 @@ export const BALANCE = {
       eliteRestFrom: 4,
       /** 첫 갈림길 = 출발에서 이 걸음 수 이상인 칸부터 (GDD 6-17 v6.457 — 사용자 2026-12-08 확정 "최소한 2칸 넘어 갔을 때만 갈림길 나오게 해": 출발 0 → 1 → 2 칸은 외길, 3걸음째 칸부터 갈림길. provisional 아님 · 옛 v6.371 = 1) */
       forkFrom: 3,
+      /** 갈림길 사이 간격 (GDD 6-18 v6.476 — 사용자 2026-12-09 "선택지 나오는거, 2칸 연속 안나오게 해라. 최소한 2칸 이상 지나야 선택지 나오게 해", provisional 아님):
+       *  어떤 길로 가든 한 갈림길을 지나 다음 갈림길까지 일반 칸 ≥ 이 값 (길을 따라 두 갈림길 사이 거리 ≥ 3). 무한 모험·사냥터·던전 미로 모두 */
+      forkGap: 2,
       branchesPerCell: 0.12,
       branchMaxLen: 7,
       goalBias: 0.2,
