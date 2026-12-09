@@ -39,7 +39,7 @@ export function detachEffectText(t: Pick<DetachTraitDef, 'dealt' | 'taken' | 'ma
   if (t.dealt) parts.push(`주는 피해 +${pct(t.dealt)}`);
   if (t.taken) parts.push(`받는 피해 ${MINUS}${pct(t.taken)}`);
   if (t.maxHp) parts.push(`최대 체력 +${pct(t.maxHp)}`);
-  if (t.blockCrit) parts.push(`블록 치명 +${pct(t.blockCrit)}p`);
+  if (t.blockCrit) parts.push(`블록 치명 확률 +${pct(t.blockCrit)}p`);
   return parts.join(' · ');
 }
 

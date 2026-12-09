@@ -29,27 +29,28 @@ describe('C.526 다 키우면 = 실제 값', () => {
   it('마르티요: 찢김 1당 +1%(… 다 키우면 +81%)', () => {
     const t = text('t4:normal:physical', 'hollow');
     // C.535: 괄호 폐기 (옛 기대 '찢김 1당 그 적이 받는 일반 공격 피해 +1%(공격 속도를 키울수록 커짐, 일반 공격 간격 0.6초에 최대 — 다 키우면 +89%)')
-    expect(t).toContain('찢김 1당 그 적이 받는 일반 공격 피해 +1%.');
-    expect(textFull('t4:normal:physical', 'hollow')).toContain('찢김 1당 그 적이 받는 일반 공격 피해 +89%.');
+    // C.1 (옛 기대 '찢김 1당 그 적이 받는 일반 공격 피해 +1%.' · '+89%.')
+    expect(t).toContain('찢김 1스택당 일반 공격 피해 +1%\n');
+    expect(textFull('t4:normal:physical', 'hollow')).toContain('찢김 1스택당 일반 공격 피해 +89%\n');
   });
   it('에스칼레라: 시간·피해 둘 다 실제 값 (해방도)', () => {
     // C.535 (옛 기대 '2초 동안 일반 공격 피해 +체인 수×2%(노력치를 키울수록 커짐 — 다 키우면 8초 동안 체인 수×42%)' · 해방 '6초 동안 체인 수×7%(다 키우면 16초 동안 체인 수×84%)')
-    expect(text('t4:normal:mixed', 'hollow')).toContain('2초 동안 일반 공격 피해 +체인 수×2%(다시 쓰면');
-    expect(textFull('t4:normal:mixed', 'hollow')).toContain('8초 동안 일반 공격 피해 +체인 수×42%');
-    expect(text('t4:normal:mixed', 'hollow', '해방')).toBe('6초 동안 체인 수×7%');
-    expect(textFull('t4:normal:mixed', 'hollow', '해방')).toBe('16초 동안 체인 수×84%' /* C.527 해방 기울기: 다 키운 평소(8초·42%)의 2배 */);
+    expect(text('t4:normal:mixed', 'hollow')).toContain('2초 동안 일반 공격 피해 +(체인 수 × 2%) (다시 쓰면'); // C.1 (옛 기대 '+체인 수×2%(다시 쓰면' · '+체인 수×42%' · 해방 '6초 동안 체인 수×7%' · '16초 동안 체인 수×84%')
+    expect(textFull('t4:normal:mixed', 'hollow')).toContain('8초 동안 일반 공격 피해 +(체인 수 × 42%)');
+    expect(text('t4:normal:mixed', 'hollow', '해방')).toBe('지속 6초 · 일반 공격 피해 +(체인 수 × 7%)');
+    expect(textFull('t4:normal:mixed', 'hollow', '해방')).toBe('지속 16초 · 일반 공격 피해 +(체인 수 × 84%)' /* C.527 해방 기울기: 다 키운 평소(8초·42%)의 2배 */);
   });
   it('비전: 간격 −0.1초, 1.5초 동안 → 다 키우면 4.5초 동안 −0.5초 (해방도)', () => {
     // C.535 (옛 기대 '1.5초 동안 일반 공격 간격 −0.1초(노력치를 키울수록 커짐 — 다 키우면 4.5초 동안 −0.5초)' · 해방 '다 키우면 9초 동안 −0.75초')
-    expect(text('t4:thunder:mixed', 'shinigami')).toContain('1.5초 동안 일반 공격 간격 −0.1초(겹치지');
+    expect(text('t4:thunder:mixed', 'shinigami')).toContain('1.5초 동안 일반 공격 간격 −0.1초 (겹치지'); // C.1 (옛 기대 '−0.1초(겹치지' · 해방 '9초 동안 −0.75초')
     expect(textFull('t4:thunder:mixed', 'shinigami')).toContain('4.5초 동안 일반 공격 간격 −0.5초');
-    expect(textFull('t4:thunder:mixed', 'shinigami', '해방')).toBe('9초 동안 −0.75초' /* C.527 해방 기울기 */);
+    expect(textFull('t4:thunder:mixed', 'shinigami', '해방')).toBe('지속 9초 · 일반 공격 간격 −0.75초' /* C.527 해방 기울기 */);
   });
   it('블록 비례 = 「블록을 키울수록」 · 둘 다 = 「노력치·이 속성 블록을 같이 키울수록」', () => {
     // C.535: 괄호 폐기 — 다 키운 몸의 지금 값으로 확인 (옛 기대 '블록(흡수 특성·강화)을 키울수록 커짐 — 다 키우면 +10.5%' · '공격 속도·이 속성 블록을 같이 키울수록 커짐, … 다 키우면 +36%' · '다 키우면 6회')
-    expect(textFull('t4:earth:physical', 'shinigami')).toContain('방어막 1%당 일반 공격 피해 +10.2%'); // C.590 perShield 0.006 × (1 + 16) (옛 기대 C.584 +14.7% · C.526 +10.5%)
-    expect(textFull('t4:fire:physical', 'shinigami')).toContain('불 블록 1개당 피해 +36%');
-    expect(evoUniqueLines('t4:fire:physical', 'shinigami', '해방', { effort: 1, blockLv: 0 }).find((l) => l.label === '고유 능력')!.text).toContain('불 블록 1개당 피해 +6%'); // effort×blockLv 곱 — 한쪽 0 이면 기본값(6%)
+    expect(textFull('t4:earth:physical', 'shinigami')).toContain('방어막(최대 체력 대비) 1%당 일반 공격 피해 +10.2%'); // C.1 (옛 기대 '방어막 1%당' · '불 블록 1개당 피해 +36%') // C.590 perShield 0.006 × (1 + 16) (옛 기대 C.584 +14.7% · C.526 +10.5%)
+    expect(textFull('t4:fire:physical', 'shinigami')).toContain('불 블록 1개당 그 일반 공격 피해 +36%');
+    expect(evoUniqueLines('t4:fire:physical', 'shinigami', '해방', { effort: 1, blockLv: 0 }).find((l) => l.label === '고유 능력')!.text).toContain('불 블록 1개당 그 일반 공격 피해 +6%'); // effort×blockLv 곱 — 한쪽 0 이면 기본값(6%)
     expect(linesFull('t4:water:physical', 'shinigami').find((l) => l.label === '특수 블록')!.text).toContain('일반 공격 6회'); // C.530: hitsGrow 2.5 → 2 (C.528 7회·옛 기대 5회)
     expect(lines('t4:water:physical', 'shinigami').find((l) => l.label === '특수 블록')!.text).toContain('일반 공격 2회');
   });

@@ -14,8 +14,8 @@ describe('C.521 추파카브라', () => {
   });
   it('설명 = 고정 블록은 더 생기지 않고, 혈 블록도 평소대로', () => {
     const d = evoText(a.description, 'hollow');
-    expect(d).toContain('이 고정 블록은 더 생기지 않고');
-    expect(d).toContain('혈 블록도 평소대로');
+    expect(d).toContain('고정 혈 블록은 더 생기지 않음'); // C.1 (옛 기대 '이 고정 블록은 더 생기지 않고' · '혈 블록도 평소대로')
+    expect(d).toContain('다른 혈 블록은 평소대로 생성');
     expect(d).not.toContain('다른 혈 블록은 저절로 생기지 않고');
   });
   it('여전히 목표 미달(가드 경고) — 사유에 남은 원인·시도·대안이 적혀 있다', () => {

@@ -100,8 +100,8 @@ describe('토르멘타 — 보통 필드 2→3체인 5초 · 강화 필드 2체�
   });
   it('설명 문구가 새 규칙', () => {
     const d = JSON.stringify(evoFormEntry('t4:thunder:special', 'hollow')?.ability?.description);
-    expect(d).toContain('2체인을 2번 연달아');
-    expect(d).toContain('시간만 새로');
+    expect(d).toContain('2체인을 {streak}회 연달아'); // C.1 (옛 기대 '2체인을 2번 연달아' · '시간만 새로')
+    expect(d).toContain('시간만 갱신');
     expect(d).not.toContain('동시');
   });
 });

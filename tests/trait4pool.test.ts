@@ -49,7 +49,7 @@ describe('데이터', () => {
     const none = FORM_TABLE.filter((f) => f.tier === 4 && !f.retired && !traitPoolCellOf(f.id)).map((f) => f.id);
     expect(none).toEqual(['h4:fail']);
     expect(traitDescription('wanryeok')).toBe('힘 +12%');
-    expect(traitDescription('geupso-norigi')).toBe(`일반 공격 치명 +${Math.round((T4.fx['geupso-norigi']![0]!.basic as number) * 100)}%p`);
+    expect(traitDescription('geupso-norigi')).toBe(`일반 공격 치명 확률 +${Math.round((T4.fx['geupso-norigi']![0]!.basic as number) * 100)}%p`);
   });
 });
 

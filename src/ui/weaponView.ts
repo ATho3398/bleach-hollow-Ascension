@@ -13,7 +13,7 @@ import { engraveSlotsAt, weaponEnhanceCost, weaponPartStats, WEAPON_PARTS, type 
 import { statConvertNote } from '../home';
 import type { SaveData } from '../game';
 import { enhanceWeapon, engraveGradeName, engraveName, setEngrave, weaponLevelSum, weaponPartText, WEAPON_MAX_LEVEL } from '../weapon';
-import { evoUniqueLines } from './evolutionPanel';
+import { appendTextLines, evoUniqueLines } from './evolutionPanel';
 import { button, h, icon } from './bha/dom';
 import { registerLayer } from './bha/overlayHost';
 import { showToast } from './bha/nest';
@@ -115,7 +115,8 @@ export function weaponAbilityBox(faction: FactionConfig, save: SaveData): HTMLEl
   if (ability.length === 0) body.append(h('p', 'bha-wpability__none', '고유 능력 없음 — 4단계 진화체부터 무기 능력이 붙는다'));
   for (const l of ability) {
     const p = h('p', 'bha-wpability__line');
-    p.append(h('b', '', `${l.label} `), l.text);
+    p.append(h('b', '', `${l.label} `));
+    appendTextLines(p, l.text);
     body.append(p);
   }
   box.append(body);

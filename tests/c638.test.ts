@@ -122,7 +122,7 @@ describe('흙 공통 방어막 파열 — 공통 특성 이름 없이 (마스터
       const a = evoFormEntry(id, fac)!.ability!;
       const d = typeof a.description === 'string' ? a.description : a.description['*']!;
       expect(d).not.toContain('지각 파열');
-      expect(d).toContain('방어막이 깨지거나 사라지면');
+      expect(d).toContain('방어막이 깨지거나 시간이 다 돼 사라질 때'); // C.1 (옛 기대 '방어막이 깨지거나 사라지면')
       expect((a.rules ?? []).some((r) => r.on === 'shieldBreak' && r.do.some((x) => x.act === 'stun'))).toBe(true);
       expect(evoNumsOf(id, fac).quakeStun).toBeGreaterThan(0);
     }

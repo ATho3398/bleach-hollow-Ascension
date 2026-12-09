@@ -97,9 +97,18 @@ export function evoUniqueLinesParagraph(lines: readonly { label: string; text: s
   p.dataset.evoUnique = String(lines.length);
   lines.forEach((l, i) => {
     if (i > 0) p.append(h('br'));
-    p.append(h('b', '', l.label), ` ${l.text}`);
+    p.append(h('b', '', l.label), ' ');
+    appendTextLines(p, l.text);
   });
   return p;
+}
+
+/** 능력 설명 글을 줄마다 넣기 (C.1, GDD 8-7 표기 규칙 '한 줄 한 효과'): 설명의 줄바꿈(\n)마다 <br>. '· ' 로 시작하는 줄 = 위 줄의 하위 줄 */
+export function appendTextLines(el: HTMLElement, text: string): void {
+  text.split('\n').forEach((line, i) => {
+    if (i > 0) el.append(h('br'));
+    el.append(line);
+  });
 }
 
 /** 도감용 특성 줄: 성향은 진화 순간 노력치로 정해지므로 규칙만, 속성·전용은 진화체 label 로 */
