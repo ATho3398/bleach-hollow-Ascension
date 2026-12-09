@@ -515,6 +515,7 @@ button.bha-slot { cursor: pointer; }
 .bha-rankrow.is-me { border-color: var(--bha-accent); background: var(--bha-bg-3); box-shadow: inset 3px 0 0 var(--bha-accent); }
 .bha-rankrow__num { color: var(--bha-text-2); text-align: right; white-space: nowrap; }
 .bha-rankrow__name { font-weight: var(--bha-fw-bold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bha-rankrow__who > .bha-faint { margin-left: auto; } /* C.780: 세기는 오른쪽 끝 열 — 이름 길이마다 가로 자리가 달랐다 */
 .bha-rankrow__who { display: flex; align-items: center; gap: var(--bha-sp-1); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--bha-text-2); }
 .bha-rankpage .bha-lcdpage__col--right { display: flex; flex-direction: column; gap: var(--bha-sp-3); }
 .bha-rankfoe { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 10px; padding: 8px 10px 8px 8px; border: 1px solid var(--bha-line-1); border-radius: var(--bha-r-md); background: var(--bha-bg-2); }
@@ -996,3 +997,7 @@ button.bha-slot { cursor: pointer; }
 .bha-care-page .bha-care__power--head .bha-power__label { flex: none; }
 .bha-care-page .bha-care__statcard .bha-statrow__value, .bha-care-page .bha-care__statcard .bha-ev { line-height: 1.15; }
 .bha-care__statcard > .bha-care__sub { line-height: 1.15; }
+.bha-care-page .bha-stats > .bha-statrow.bha-care__statcard--one { grid-template-areas: "name val"; } /* C.780: 피해 묶음 한 줄 카드 */
+.bha-care-page .bha-care__statcard--one > .bha-care__val { min-width: 0; }
+.bha-care-page .bha-care__statcard--one .bha-statrow__value { font-size: var(--bha-fs-sm); } /* 피해 묶음 값은 한 단계 작게(같은 묶음 전부) — '블록 생성 속도 2.39초에 1개'가 한 줄에 들어가게 */
+.bha-help-page .bha-lcdpage__head .bha-btn--icon { width: var(--bha-btn-h-sm); height: var(--bha-btn-h-sm); min-height: var(--bha-btn-h-sm); } /* C.780: 머리 줄 버튼 높이 맞춤([다시 보기][목표] 36 · [닫기] 44 → 36) */

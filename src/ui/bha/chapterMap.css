@@ -29,10 +29,10 @@
 .bha-chmap__reward, .bha-chmap__foes { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
 .bha-chmap__reward { position: relative; }
 .bha-chmap__chlist { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
-.bha-chmap__chrow { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: var(--bha-sp-2); padding: var(--bha-sp-1) var(--bha-sp-2); border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-2); color: var(--bha-text-1); text-align: left; cursor: pointer; }
+.bha-chmap__chrow { display: grid; grid-template-columns: minmax(0, 1fr) auto var(--bha-sp-9) var(--bha-sp-6); /* C.780: 자물쇠 칸 폭 고정 — 열린 줄(자물쇠 없음)만 지역·개수가 오른쪽으로 밀려 줄마다 어긋났다 */ align-items: center; gap: var(--bha-sp-2); padding: var(--bha-sp-1) var(--bha-sp-2); border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-2); color: var(--bha-text-1); text-align: left; cursor: pointer; }
 .bha-chmap__chrow.is-on { border-color: var(--bha-focus); }
 .bha-chmap__chrow.is-locked { opacity: 0.5; cursor: default; }
-.bha-chmap__chcount { font-size: var(--bha-fs-sm); color: var(--bha-text-2); }
+.bha-chmap__chcount { font-size: var(--bha-fs-sm); color: var(--bha-text-2); text-align: right; } /* C.780: 개수 칸 폭 고정·오른쪽 맞춤 — 지역 이름 오른쪽 끝이 줄마다 같게 */
 /* 아래 띠: ◀ · 지역 · 챕터 이름 · 클리어 n/전체 · ▶ */
 .bha-chmap__strip { flex: 0 0 44px; display: flex; align-items: center; gap: var(--bha-sp-2); padding: 0 var(--bha-sp-2); border-radius: var(--bha-r-md); background: var(--bha-bg-1); box-shadow: 0 0 0 1px var(--bha-line-2), inset 0 1px 0 var(--bha-hi); }
 .bha-chmap__stripmid { flex: 1 1 auto; display: flex; align-items: baseline; justify-content: center; gap: var(--bha-sp-4); min-width: 0; white-space: nowrap; }

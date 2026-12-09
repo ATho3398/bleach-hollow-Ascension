@@ -364,6 +364,68 @@ function layoutInPage(cfg) {
     if (Math.min(tw, th) < MIN_TOUCH - 0.5 && !e.matches('input[type="range"]')) push('터치 영역 작음', e, `${Math.round(w)}×${Math.round(hgt)} (< ${MIN_TOUCH}px)`, a.r);
   }
 
+  // ⑧ 형제 카드 들쭉날쭉 (C.780, 사용자 2026-12-09 "스텟창 존나 중구난방됐네"): 같은 부모·같은 클래스의 테두리/바탕 있는 형제 카드(3개 이상)
+  //   - 같은 행(위 끝이 겹치는 것)인데 높이·위 끝이 다름(행 경계 어긋남)
+  //   - 카드 안 같은 클래스 요소(이름·값·보조 줄)의 세로 자리가 카드마다 다름 · 가로로 왼쪽·오른쪽 어느 쪽에도 안 맞음
+  const boxy = (e) => { const s2 = cs(e); return (s2.backgroundColor && !/rgba\(.*,\s*0\)$|transparent/.test(s2.backgroundColor)) || (s2.borderStyle !== 'none' && parseFloat(s2.borderTopWidth) > 0) || (s2.boxShadow && s2.boxShadow !== 'none'); };
+  const parents = new Set();
+  for (const a of atoms) { const c = a.e.closest('[class*="bha-"]'); if (c?.parentElement) parents.add(c.parentElement); }
+  for (const e of scope.querySelectorAll('*')) if (e.children.length >= 3) parents.add(e);
+  for (const par of parents) {
+    if (!inTop(par) || !shown(par)) continue;
+    const groups = new Map();
+    for (const c of par.children) {
+      if (!shown(c) || !boxy(c)) continue;
+      const k = [...c.classList].filter((x) => x.startsWith('bha-') && !x.includes('--') && x !== 'bha-sel').sort().join('.');
+      if (!k) continue;
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(c);
+    }
+    for (const [k, cards] of groups) {
+      if (cards.length < 3) continue;
+      const rs = cards.map((c) => c.getBoundingClientRect()).map((r) => (ROT ? { top: r.left, bottom: r.right, left: r.top, right: r.bottom, h: r.width, w: r.height } : { top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: r.height, w: r.width }));
+      if (rs.some((r) => r.h < 12 || r.w < 12)) continue;
+      if (cards.some((c) => /absolute|fixed/.test(cs(c).position))) continue; // 지도 노드처럼 자리를 따로 정한 것은 줄 맞춤 대상 아님
+      // 행: 세로로 겹치는 카드끼리(가로로 나란히)
+      const seenRow = new Set();
+      for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) {
+        const A = rs[i], B = rs[j];
+        const vo = Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top);
+        if (vo <= 0 || Math.abs(A.left - B.left) < 2) continue; // 같은 열(위아래)은 행 비교 아님
+        if (Math.abs(A.top - B.top) > 2 || Math.abs(A.h - B.h) > 2) {
+          const key = `${k}|${Math.round(A.top)}`;
+          if (seenRow.has(key)) continue; seenRow.add(key);
+          push('형제 카드 행 어긋남', cards[j], `${k} 같은 행 두 칸: 위 ${Math.round(A.top)}/${Math.round(B.top)} 높이 ${Math.round(A.h)}/${Math.round(B.h)}`, cards[j].getBoundingClientRect());
+        }
+      }
+      // 카드 안 같은 클래스 요소의 자리
+      const inner = new Map();
+      cards.forEach((c, ci) => {
+        for (const d of c.querySelectorAll('[class*="bha-"]')) {
+          if (!shown(d) || d.closest('svg') || d.closest('.bha-card, .bha-statrow, [class*="card"]') !== c && d.closest('.bha-card, .bha-statrow, [class*="card"]') !== null && d.closest('.bha-card, .bha-statrow, [class*="card"]') !== c) continue;
+          const dk = [...d.classList].filter((x) => x.startsWith('bha-') && !x.includes('--')).sort().join('.');
+          if (!dk || !(d.textContent || '').trim()) continue;
+          const r = d.getBoundingClientRect();
+          const R2 = ROT ? { top: r.left, left: r.top, right: r.bottom } : { top: r.top, left: r.left, right: r.right };
+          if (!inner.has(dk)) inner.set(dk, []);
+          inner.get(dk).push({ ci, d, dy: R2.top - rs[ci].top, dl: R2.left - rs[ci].left, dr: rs[ci].right - R2.right });
+        }
+      });
+      for (const [dk, list] of inner) {
+        const per = new Map(); for (const x of list) if (!per.has(x.ci)) per.set(x.ci, x);
+        const xs = [...per.values()];
+        if (xs.length < 3) continue;
+        const dys = xs.map((x) => x.dy);
+        const spread = Math.max(...dys) - Math.min(...dys);
+        const lSpread = Math.max(...xs.map((x) => x.dl)) - Math.min(...xs.map((x) => x.dl));
+        const rSpread = Math.max(...xs.map((x) => x.dr)) - Math.min(...xs.map((x) => x.dr));
+        if (spread > 3) push('형제 카드 안 세로 자리 다름', xs[0].d, `${k} 안 ${dk}: 카드 위에서 ${Math.round(Math.min(...dys))}~${Math.round(Math.max(...dys))}px`, xs[0].d.getBoundingClientRect());
+        const cSpread = Math.max(...xs.map((x) => x.dl - x.dr)) - Math.min(...xs.map((x) => x.dl - x.dr));
+        if (spread <= 3 && lSpread > 3 && rSpread > 3 && cSpread > 4) push('형제 카드 안 가로 정렬 다름', xs[0].d, `${k} 안 ${dk}: 왼쪽 차 ${Math.round(lSpread)} · 오른쪽 차 ${Math.round(rSpread)}`, xs[0].d.getBoundingClientRect());
+      }
+    }
+  }
+
   // 페이지 가로 스크롤
   if (document.documentElement.scrollWidth > VW + 1) out.push({ kind: '화면 밖', key: 'document', detail: `문서 폭 ${document.documentElement.scrollWidth} > ${VW}`, rect: null, path: '' });
   return out;

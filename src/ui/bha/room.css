@@ -450,3 +450,5 @@
 :is(.bha-room__chips > .bha-room__status, .bha-actfx__status) > .bha-room__power { grid-column: 1 / -1; margin-right: calc(-1 * var(--bha-sp-6)); line-height: 1.2; }
 /* 떠오름 숫자 = 박스 오른쪽 바깥(이름표·ⓘ 와 겹치지 않게) */
 .bha-room__power > .bha-power__delta { right: auto; bottom: auto; left: calc(100% + var(--bha-sp-4)); top: 0; text-shadow: 0 1px 0 var(--bha-scene-box); }
+/* C.780 (형제 카드 검사): 그림 없는 먹이·물건 칸도 그림 자리(34×32)를 비워 두어 이름·개수·효과 줄 높이를 맞춘다 */
+.bha-homedock__food:not(:has(> .bha-homedock__foodart))::before { content: ""; flex: none; width: 34px; height: 32px; }

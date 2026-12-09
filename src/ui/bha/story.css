@@ -43,7 +43,7 @@
 .bha-sdg__tabs { flex: 1 1 auto; min-width: 0; max-width: 360px; }
 .bha-sdg__head > .bha-btn { margin-left: auto; }
 .bha-sdg__list { display: flex; flex-direction: column; gap: var(--bha-sp-2); overflow-y: auto; min-height: 0; height: 100%; padding: 2px; overscroll-behavior: contain; user-select: none; scrollbar-width: thin; }
-.bha-sdg__item { flex: none; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: var(--bha-sp-2); min-height: 56px; padding: var(--bha-sp-2) var(--bha-sp-3); border: 1px solid var(--bha-line-1); border-radius: var(--bha-r-md); background: var(--bha-bg-1); color: var(--bha-text-2); font: inherit; text-align: left; cursor: pointer; box-shadow: inset 0 1px 0 var(--bha-hi); }
+.bha-sdg__item { flex: none; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: start; /* C.780: 이름은 늘 위 — 둘째 줄 없는 잠긴 칸만 이름이 가운데로 내려가 줄마다 어긋났다 */ gap: var(--bha-sp-2); min-height: 56px; padding: var(--bha-sp-2) var(--bha-sp-3); border: 1px solid var(--bha-line-1); border-radius: var(--bha-r-md); background: var(--bha-bg-1); color: var(--bha-text-2); font: inherit; text-align: left; cursor: pointer; box-shadow: inset 0 1px 0 var(--bha-hi); }
 .bha-sdg__item .bha-icon { width: 16px; height: 16px; color: var(--bha-rare); }
 .bha-sdg__item.is-selected { border-color: var(--bha-accent); background: var(--bha-bg-3); color: var(--bha-text-1); box-shadow: inset 3px 0 0 var(--bha-accent); }
 .bha-sdg__item.is-locked { color: var(--bha-text-3); border-style: dashed; }

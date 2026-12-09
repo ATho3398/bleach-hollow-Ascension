@@ -248,6 +248,7 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
     return [head, ...rowsOf.map(([id, name, val]) => {
       const r = statRow(name, val);
       r.dataset.hit = `${key}:${id}`;
+      r.classList.add('bha-care__statcard', 'bha-care__statcard--one'); // C.780: 피해 묶음 칸도 같은 틀(이름 왼쪽 위 · 값 오른쪽 한 줄) — 속도 칸만 값이 아랫줄로 내려가 줄마다 이름 자리가 달랐다
       if (id === 'speed' && key === 'basic' && convTo) r.dataset.statConvert = 'aspd';
       cellTip(r, `${key === 'basic' ? '일반 공격' : '블록'} ${name}`, id === 'speed' ? () => statStepLines(save, key === 'basic' ? 'aspd' : 'bspd') : hitInfo);
       return r;
