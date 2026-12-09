@@ -148,10 +148,12 @@
 /* 카드 배지('착용'·'n번 착용'·'동행 중')는 큰 그림 위에 (C.742) — 배지가 있는 카드는 그림 자리를 배지 줄 아래부터 (C.743, 겹치지 않게) */
 .bha-itemcard__badge { z-index: 1; }
 .bha-itemcard:has(> .bha-itemcard__badge) > .bha-itemcard__art:has(> .bha-itemart--fit, > .bha-itemart--fiticon) { margin-top: var(--bha-sp-5); }
-/* 가방 장비 탭(전체·방어구·장신구·펫) 카드 (C.746, 마스터AW "배지가 그림을 가리지 않게"): 카드 위 배지 한 줄 자리를 늘 비워 두고(배지 없는 카드도 — 그림 줄 맞춤)
-   그림 자리는 그 줄 아래부터. 배지 = 칩 바탕(.bha-chip 과 같은 bg-1·line-2 토큰) */
-.bha-itemgrid--equip .bha-itemcard > .bha-itemcard__art:has(> .bha-itemart--fit, > .bha-itemart--fiticon) { margin-top: var(--bha-sp-6); }
-.bha-itemgrid--equip .bha-itemcard__badge { top: var(--bha-sp-1); right: var(--bha-sp-1); padding: 1px var(--bha-sp-2); border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-xs); background: var(--bha-bg-1); color: var(--bha-text-1); line-height: 1.2; }
+/* 가방 장비 탭(전체·방어구·장신구·펫) 카드 (C.750, 마스터AW — C.749 배지 줄이 그림을 줄여 되돌림): 그림 자리 = C.740/742 높이(위 여백 없음),
+   배지('착용'·'n번 착용'·'동행 중')는 아래 이름 줄 오른쪽 칩 — 이름은 왼쪽 한 줄 말줄임. 배지 없는 카드는 이름 그대로(2줄까지). 칩 = .bha-chip 토큰 */
+.bha-itemgrid--equip .bha-itemcard:has(> .bha-itemcard__badge) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; align-items: center; column-gap: var(--bha-sp-1); }
+.bha-itemgrid--equip .bha-itemcard:has(> .bha-itemcard__badge) > .bha-itemcard__art { grid-column: 1 / -1; grid-row: 1; align-self: stretch; margin-top: 0; width: 100%; height: auto; min-height: 0; }
+.bha-itemgrid--equip .bha-itemcard:has(> .bha-itemcard__badge) > .bha-itemcard__name { grid-column: 1; grid-row: 2; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bha-itemgrid--equip .bha-itemcard > .bha-itemcard__badge.bha-itemcard__badge { position: static; grid-column: 2; grid-row: 2; max-width: none; padding: 0 var(--bha-sp-1); border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-xs); background: var(--bha-bg-1); color: var(--bha-text-1); line-height: 1.2; }
 /* 장비 탭 펫 카드: 그림 자리 = 이름 줄 위 남는 칸 전부 */
 .bha-itemgrid--equip .bha-itemcard:has(.bha-itemart--fit, .bha-itemart--fiticon) { justify-content: flex-start; }
 .bha-itemgrid--equip .bha-itemcard__art:has(> .bha-itemart--fit, > .bha-itemart--fiticon) { flex: 1 1 0; width: 100%; height: auto; min-height: 0; }
