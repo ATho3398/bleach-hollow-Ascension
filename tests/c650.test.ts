@@ -202,14 +202,14 @@ describe('펫 스킨 (GDD 5절 v6.377)', () => {
 
 describe('세이브 형식 112', () => {
   it('111 → 112: 친밀도·데리고 감 그대로 + 강화 0·빈 칸·특성 없음·스킨 없음', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(127); // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112)
+    expect(SAVE_FORMAT_VERSION).toBe(128); // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112)
     const s = newSaveData('hollow', 0);
     const raw = JSON.parse(JSON.stringify(s));
     raw.meta.format = 111;
     raw.shared.pets = { owned: { 'pet-gold': { laps: 40, gotAt: 3 } }, active: 'pet-gold', active2: null, gifted: true };
     SAVE_MIGRATIONS[111]!(raw);
     const m = migrateSave(raw)!;
-    expect(m.meta.format).toBe(127); // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113)
+    expect(m.meta.format).toBe(128); // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113)
     expect(m.shared.pets).toEqual({ owned: { 'pet-gold': { laps: 40, gotAt: 3, up: { atk: 0, spd: 0, uval: 0, uspd: 0 }, slots: [null, null, null] } }, active: 'pet-gold', active2: null, gifted: true, traits: [], traitSeq: 0, skin: null });
   });
   it('정리: 모르는 특성·겹친 칸·없는 스킨은 버린다', () => {

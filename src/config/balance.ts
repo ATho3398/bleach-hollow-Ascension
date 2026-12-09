@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 256; // C.748 (GDD 9-1 v6.478 무기 100강, 사용자 2026-12-09 "무기 강화 한 100강으로 하자. 수치는 지금꺼 100에 맞춰서 쪼개"): provisional.weapon maxLevel 10 → 100 · 단계 효과 ÷10(speed 0.0006·blockShare 0.001·damage 0.001) · refLevel 30 · slotLevels [10,50,100] · goldPer·stonesPer → costTotal { gold 4400, stones 55 }(옛 0→10 총비용과 같음). 다른 수치 그대로.
+export const BALANCE_VERSION = 257; // C.751 (GDD 6-18 v6.481, 사용자 2026-12-09 "내 현재스펙 계산해서 추천하는 난이도에 추천난이도 표기하고"): provisional.endless.recommend.anchors 신설(추천 난이도 기준점 [몸 점수, 난이도] 7개 — 1단계 → 1 · 해방 → 7 · 등급 상 → 12 · 환생 5회 → 19 · 풀강 초월체 → 20, scripts/endless-calibrate.ts 측정 맞춤). 다른 수치 그대로.
+// 이전: BALANCE_VERSION = 256; // C.748 (GDD 9-1 v6.478 무기 100강, 사용자 2026-12-09 "무기 강화 한 100강으로 하자. 수치는 지금꺼 100에 맞춰서 쪼개"): provisional.weapon maxLevel 10 → 100 · 단계 효과 ÷10(speed 0.0006·blockShare 0.001·damage 0.001) · refLevel 30 · slotLevels [10,50,100] · goldPer·stonesPer → costTotal { gold 4400, stones 55 }(옛 0→10 총비용과 같음). 다른 수치 그대로.
 // 이전: BALANCE_VERSION = 255; // C.746 (GDD 6-17·6-18 v6.476, 사용자 2026-12-09 "스토리모험은 맵 그냥 정해두랬지. 선택지가 왜나와 … 최소한 2칸 이상 지나야 선택지 나오게 해"): adventure.stageMap = 외길 맵 값(lapSteps·lapFights·aspect — 옛 minutes·stepsPerMinute·stepTolerance·gridPerStep·minHeight·forkMore·branchesPerLap 삭제) · maze.forkGap 2 신설. 전투 수치 그대로.
 // 이전: BALANCE_VERSION = 254; // C.738 (GDD 6-18 무한 모험, 마스터AW 2026-12-09): provisional.endless 신설 — minRebirths 1(사용자 확정)·levels 20(사용자 확정)·chapterByLevel(마스터 결정)·top R 540·A 8(d20, 측정 맞춤)·lapGrowth 0.3(지시 0.08 → 측정 맞춤)·lapReward 0.1·mazeSize 9×6·clearLaps 3·jadePerLevel 1·maxJade 20 (임시값 provisional). 다른 수치 그대로.
 // 이전: BALANCE_VERSION = 253; // C.736 (GDD 6-17 v6.466 스토리 모험 바퀴 수·바퀴별 고정 맵, 마스터AW 2026-12-09 마스터안 A·B): provisional.adventure.stageLaps(임시 바퀴 공식) 삭제 — 바퀴 수 = chapters.json laps 확정값 · adventure.stageMap 신설(맵 만들기 도구 값: 챕터 목표 분·분당 걸음·갈림길 늘림·보스 앞 휴식 — 굳힌 맵은 maps/ch<N>.json). 전투 수치 그대로.
@@ -1432,6 +1433,10 @@ export const BALANCE = {
       clearLaps: 3,
       jadePerLevel: 1,
       maxJade: 20,
+      /** 추천 난이도 (C.751, provisional): 몸 점수 S(능력치 평균 × (1 + 붕옥 데미지)) → 기준점 [점수, 난이도] 사이 로그 보간 → 반올림.
+       *  기준점 = 사다리 대표 몸 × 자동 진행 봇 측정(scripts/endless-calibrate.ts, 12판씩) '약 3바퀴' 난이도: 1단계 S57 d1 2.6 · 3단계 S115 d4 2.5 · 해방 S212 d7 3.4 · 등급 상 S469 d12 3.1 ·
+       *  노력치 최대 S555 d14 2.6 · 환생 5회 S779 d19 3.4 · 풀강 초월체(붕옥 150강) d20 3.7 */
+      recommend: { anchors: [[57, 1], [115, 3], [212, 7], [469, 12], [555, 13], [779, 19], [1000, 20]] as readonly (readonly [number, number])[] },
     },
     /** 사각 미로 (GDD 6-17 v6.311·v6.312 갈래 지도 개편 — 옛 provisional.branchMap(C.592~C.597) 대체 — 마스터안 provisional, C.604): 기본 크기(너비·높이 — 사냥터·던전 데이터가 덮어씀, 크기 제한 없음) ·
      *  빈 길 칸이 내용 칸이 될 확률(3~4칸에 하나) · 내용 확률 · 강적·휴식은 출발에서 n걸음부터 · 곁길 시도(칸 수 × 비율)·곁길 최대 길이 · 큰 길 목적지 쏠림 ·

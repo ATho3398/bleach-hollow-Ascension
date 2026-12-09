@@ -18,7 +18,7 @@ import { fixParticles } from '../engine/josa';
 import { cureRewardText, grantCureReward, grantFirstMealReward, grantRecoverFood, recoverFeedDone, recoverGrantBag, recoverStep } from '../recoverTutorial';
 import { dismissAllTutorials, tutorialOverlay, type TutorialAct } from './tutorialOverlay';
 import { spaExitFx, spaView } from './spaView';
-import { applyEvolutionToParams, baseStatsOf, formDisplayName, isFailLine, playerElementsOf, recordEvolutionPractice, type EvolveResult } from '../engine/evolution';
+import { applyEvolutionToParams, baseStatsOf, currentStats, formDisplayName, isFailLine, playerElementsOf, recordEvolutionPractice, type EvolveResult } from '../engine/evolution';
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
 import { TITLES, titleName } from '../data/titles';
 import { EVOLVE_HINT, type GrowthInput } from './bha/growthLogic';
@@ -160,7 +160,7 @@ import { applyTestArenaParams, applyTestExpeditionForce, clearTestSlot, newTestS
 import { arenaDialog, practiceArenaSource, testArenaSlot, testArenaSource, type ArenaSource } from './testModeArena';
 import { PRACTICE_DUMMY_ID, practiceArenaEnemy, practiceFlagsOf, practiceFoes } from '../engine/practiceArena';
 import { frontierStage, isDiffOpen, isStageOpen } from '../engine/adventure';
-import { clampEndlessLevel, endlessUnlocked, isEndlessLevelOpen } from '../engine/endless';
+import { clampEndlessLevel, endlessRecommend, endlessUnlocked } from '../engine/endless';
 import { chapterMapView, DIFF_NAMES, ENDLESS_NAME } from './chapterMapView';
 import { chapterOfStage } from '../data/adventure';
 import type { StageDiff } from '../engine/difficulty';
@@ -1831,7 +1831,7 @@ export function startApp(host: HTMLElement): void {
           onStart: (id, diff) => departScreen(faction, false, { id, diff }),
           onChange: () => persist(),
           // [무한 모험] (GDD 6-18, C.738): 환생 1회부터 — 잠기면 자물쇠 + '환생 1회', 눌러도 안 열림
-          onEndless: () => { if (save && endlessUnlocked(save.rebirth.count)) departScreen(faction, false, undefined, save.endless.open); },
+          onEndless: () => { if (save && endlessUnlocked(save.rebirth.count)) departScreen(faction, false, undefined, endlessRecOf(save)); }, // 처음 = 추천 난이도 (C.751)
           ...(!endlessUnlocked(save!.rebirth.count) ? { endlessLocked: `환생 ${BALANCE.provisional.endless.minRebirths}회` } : {}),
         });
         root.scrollTop = 0;
@@ -1839,10 +1839,16 @@ export function startApp(host: HTMLElement): void {
     });
   }
 
+  /** 무한 모험 추천 난이도 (C.751, GDD 6-18): 지금 능력치(종족값·노력치·초월자 보너스) 평균 × (1 + 붕옥 데미지) → endlessRecommend */
+  function endlessRecOf(s: SaveData): number {
+    return endlessRecommend({ stats: currentStats(s.evolution, s.factionId, statBonusOf(s).total), hogyokuDamage: hogyokuDamageOfSave(s) });
+  }
+
   /** 모험 준비 (스테이지 모험 · endless = 무한 모험 난이도 1~20 — GDD 6-18, C.738: 같은 준비 틀 · C.739 난이도 = 그림 칸 오른쪽 아래 ◀ n ▶) */
   function departScreen(faction: FactionConfig, replace = false, stagePick?: { id: string; diff: StageDiff }, endless?: number): void {
     if (!save || careBlocked(save)) return;
-    const endLevel = endless !== undefined ? (isEndlessLevelOpen(save.endless, clampEndlessLevel(endless)) ? clampEndlessLevel(endless) : save.endless.open) : null;
+    const endLevel = endless !== undefined ? clampEndlessLevel(endless) : null; // 난이도 1~20 전부 (C.751 잠금 삭제)
+    const endRec = endLevel !== null ? endlessRecOf(save) : 0; // 추천 난이도 — 화면 열 때 한 번
     const stage0 = stagePick ?? (isStageOpen(save.adventure, save.adventure.last.stage, save.adventure.last.diff) ? save.adventure.last : { stage: frontierStage(save.adventure).id, diff: 'normal' as const });
     const stageSel = 'id' in stage0 ? stage0 : { id: stage0.stage, diff: isDiffOpen(save.adventure, stage0.stage, stage0.diff) ? stage0.diff : 'normal' as const };
     const exp = createExpedition({
@@ -1901,7 +1907,7 @@ export function startApp(host: HTMLElement): void {
           ...(chapterOfStage(stageSel.id)?.elements ? { foeElements: chapterOfStage(stageSel.id)!.elements } : {}),
           // 무한 모험 (GDD 6-18): 머리 '무한 모험' · 챕터 이름·자주 나오는 속성 = 난이도 챕터 · 난이도 ▲▼ 1 ~ 열린 최고(깬 최고 + 1) — 고르면 같은 준비 화면을 그 난이도로 다시 연다
           ...(endLevel !== null && chapterOfStage(exp.stage!.id) ? { stageChapterName: chapterOfStage(exp.stage!.id)!.name, foeElements: chapterOfStage(exp.stage!.id)!.elements ?? getGround(chapterOfStage(exp.stage!.id)!.groundId).elements } : {}),
-          ...(endLevel !== null ? { stageTitle: ENDLESS_NAME, endless: { level: endLevel, open: save!.endless.open, onPick: (d: number) => departScreen(faction, true, undefined, d) } } : {}),
+          ...(endLevel !== null ? { stageTitle: ENDLESS_NAME, endless: { level: endLevel, recommended: endRec, onPick: (d: number) => departScreen(faction, true, undefined, d) } } : {}),
           streak: save!.difficulty.streak,
           tilesLocked: !tilesUnlocked(save!),
           // 타일 안내가 뜰 차례면 [타일 배치] 탭으로 연다 (GDD 213장): 안내가 가리키는 가진 타일·길·프리셋 판이 그 탭에만 있다

@@ -86,7 +86,8 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 127; // C.748 (GDD 9-1 v6.478 무기 100강, 사용자 2026-12-09): 트랙 weapon.parts 단계 눈금 0~10 → 0~100 · 런 로그 무기 강화 level 같은 눈금. 126 → 127 변환 SAVE_MIGRATIONS[126](부위 단계·강화 기록 level ×10)
+export const SAVE_FORMAT_VERSION = 128; // C.751 (GDD 6-18 v6.481, 사용자 2026-12-09 "무한은 걍 난이도 맘대로 선택"): 트랙 칸 endless.open(열린 최고 난이도) 삭제 — 난이도 1~20 처음부터 전부. 127 → 128 변환 SAVE_MIGRATIONS[127](open 버림, 기록·영옥 그대로)
+// 이전: SAVE_FORMAT_VERSION = 127; // C.748 (GDD 9-1 v6.478 무기 100강, 사용자 2026-12-09): 트랙 weapon.parts 단계 눈금 0~10 → 0~100 · 런 로그 무기 강화 level 같은 눈금. 126 → 127 변환 SAVE_MIGRATIONS[126](부위 단계·강화 기록 level ×10)
 // 이전: SAVE_FORMAT_VERSION = 126; // C.738 (GDD 6-18 무한 모험, 마스터AW 2026-12-09): 트랙 칸 endless(열린 최고 난이도·난이도별 최고 바퀴·보스 처치) · 원정 중간 저장 stage.level(선택) · 런 로그 stageLevel(선택). 125 → 126 변환 SAVE_MIGRATIONS[125](트랙마다 새 endless)
 // 이전: SAVE_FORMAT_VERSION = 125; // C.734 (GDD 6-1 v6.464 옛 스토리 삭제 → 스토리 모험, 사용자 2026-12-09): 슬롯 story(스토리 진행) 칸 삭제 · 원정 중간 저장 exp.story 삭제. 124 → 125 변환 SAVE_MIGRATIONS[124](story 버림, 옛 스토리 화 중간 저장 버림)
 // 이전: SAVE_FORMAT_VERSION = 124; // C.733 (GDD 6-17 v6.463 한 모험 = 여러 바퀴, 마스터AW 2026-12-08): 트랙 adventure.runs(모험 사이 회차) 삭제 · 원정 중간 저장 stage.run = 이번 모험 바퀴·stage.choices·branch.prevLaps(선택) · 런 로그 stageRun 뜻 = 이번 모험 바퀴 수·stageLapChoices·map.prevLaps(선택). 123 → 124 변환 SAVE_MIGRATIONS[123](runs 버림 · 진행 중 스테이지 원정 run → 1)
@@ -1582,7 +1583,7 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
   // 연속 클리어 (GDD 32-1 10번): 자유 원정 귀환 +1 / 패배 0 — 스테이지 모험은 연속 클리어 없음(C.678, GDD 6-9 v6.405)
   if (!exp.stage) settleStreak(save, exp);
   // 스테이지 클리어 (C.678, GDD 6-1 v6.405): 목적지 보스를 쓰러뜨리고 귀환(map-clear) = 클리어 — 기록·영옥(노멀·어려움 첫 클리어 각 1)·다음 스테이지 열림
-  // 무한 모험 (C.738, GDD 6-18): 귀환·쓰러짐 모두 기록 — 난이도별 최고 바퀴·보스 · 첫 '깸' 영옥 · 다음 난이도 열림. 스테이지 클리어·마지막 스테이지는 안 건드린다
+  // 무한 모험 (C.738, GDD 6-18): 귀환·쓰러짐 모두 기록 — 난이도별 최고 바퀴·보스 · 첫 '깸' 영옥 (C.751 난이도 잠금 없음). 스테이지 클리어·마지막 스테이지는 안 건드린다
   if (exp.stage?.mode === 'endless') {
     const r = settleEndless(save.endless, exp.stage.level ?? 1, exp.stage.run ?? 1, exp.stage.bossKills ?? 0);
     save.shared.jade += r.jade;
@@ -3141,6 +3142,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
     const rl = (t as unknown as Record<string, unknown>).runLog;
     if (isRec(rl) && Array.isArray(rl.weapon)) for (const r of rl.weapon) if (isRec(r) && r.kind === 'enhance' && typeof r.level === 'number') r.level *= WEAPON_LEVEL_SCALE_126;
   }),
+  // 127 → 128 (C.751, GDD 6-18 v6.481): 무한 모험 난이도 잠금 삭제 — endless.open 버림(난이도별 최고 기록·첫 '깸' 영옥은 그대로)
+  127: (save) => forEachTrack(save, (t) => { const e = (t as unknown as Record<string, unknown>).endless; if (isRec(e)) delete e.open; }),
 };
 
 /** 형식 112 → 113 (C.657, GDD 9-1 v6.384 장비 개편 1차 — 기획 초안 gear-plan-1205 '옛 세이브' 추천안, 마스터AV 지시):

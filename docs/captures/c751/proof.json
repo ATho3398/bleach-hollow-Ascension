@@ -1,0 +1,29 @@
+{
+  "errors": [],
+  "facts": {
+    "map1": {
+      "engine": null,
+      "first": {
+        "level": "3",
+        "text": "난이도 3추천",
+        "rec": true,
+        "downDisabled": false,
+        "upDisabled": false
+      },
+      "up1": {
+        "level": "4",
+        "text": "난이도 4",
+        "rec": false,
+        "downDisabled": false,
+        "upDisabled": false
+      },
+      "top": {
+        "level": "20",
+        "text": "난이도 20",
+        "rec": false,
+        "downDisabled": false,
+        "upDisabled": true
+      }
+    }
+  }
+}

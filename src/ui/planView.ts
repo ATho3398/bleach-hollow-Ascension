@@ -35,7 +35,8 @@ export interface PlanViewHandlers {
   /** 스테이지 모험 (C.692): 챕터 맵에서 고른 스테이지 '3-5 · 노멀' — 있으면 ★ 줄·다른 사냥터를 숨기고 이 제목을 보인다(스테이지·사냥터는 원정에 이미 정해짐) */
   stageTitle?: string;
   /** 무한 모험 난이도 (GDD 6-18, C.738): 있으면 머리 제목 옆 [▼] 난이도 n [▲] — 1 ~ open, 고르면 onPick(새 난이도) */
-  endless?: { level: number; open: number; onPick: (level: number) => void };
+  /** 무한 모험 (GDD 6-18): 지금 난이도 · 추천 난이도(같으면 '추천' 표시, C.751) · 고르기 */
+  endless?: { level: number; recommended: number; onPick: (level: number) => void };
   /** 화면 안 [돌아가기] (C.739): 머리 줄 왼쪽 — 없으면 버튼 없음(배치만 하는 창은 [닫기]) */
   onBack?: () => void;
   /** 스테이지 모험의 챕터 이름 (C.720): 사냥터 칸·그림 이름을 사냥터 대신 챕터 이름으로 */
@@ -209,17 +210,20 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   const gArt = el('div', 'bha-sdg__art bha-plan__art');
   const gInfo = el('div', 'bha-plan__sub bha-plan__foes');
   // 무한 모험 난이도 고르기 (GDD 6-18, C.739 — 사용자 2026-12-09 "사막숲 그림 오른쪽 아래에 … 좌버튼 현재난이도 우버튼"):
-  // 그림 칸 오른쪽 아래 작은 칩 [◀] 난이도 n [▶] — 설명 문장 없음, 끝(1 · 열린 최고)이면 그 쪽 버튼 흐림
+  // 그림 칸 오른쪽 아래 작은 칩 [◀] 난이도 n [▶] — 설명 문장 없음, 끝(1 · 20)이면 그 쪽 버튼 흐림 (C.751 잠금 없음)
+  // 지금 n = 추천 난이도면 숫자 옆 작은 '추천' (C.751 — 사용자 "추천하는 난이도에 추천난이도 표기하고")
   const endless = h.endless;
   const levelPick = endless ? el('div', 'bha-stepper bha-plan__level') : null;
   if (levelPick && endless) {
     const down = button({ label: '난이도 내리기', icon: 'i-chevron-left', iconOnly: true, size: 'small', disabled: endless.level <= 1, onClick: () => endless.onPick(endless.level - 1) });
     down.dataset.levelDown = '';
-    const up = button({ label: '난이도 올리기', icon: 'i-chevron-right', iconOnly: true, size: 'small', disabled: endless.level >= endless.open, onClick: () => endless.onPick(endless.level + 1) });
+    const up = button({ label: '난이도 올리기', icon: 'i-chevron-right', iconOnly: true, size: 'small', disabled: endless.level >= BALANCE.provisional.endless.levels, onClick: () => endless.onPick(endless.level + 1) });
     up.dataset.levelUp = '';
     const lv = el('b', 'bha-num bha-plan__levelnum', `난이도 ${endless.level}`);
     levelPick.dataset.endlessLevel = String(endless.level);
-    levelPick.append(down, lv, up);
+    const rec = endless.level === endless.recommended ? el('span', 'bha-badge bha-plan__levelrec', '추천') : null;
+    if (rec) levelPick.dataset.endlessRec = '';
+    levelPick.append(down, lv, ...(rec ? [rec] : []), up);
   }
   let goBtn: HTMLButtonElement | null = null; // [출발] (아래에서 만든다)
   const gBtns = GROUNDS.map((g, i) => {
