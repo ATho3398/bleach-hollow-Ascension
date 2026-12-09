@@ -47,6 +47,8 @@
 .bha-lcd .bha-toast.is-low { top: auto; bottom: var(--toast-bottom, var(--bha-sp-1)); margin-top: 0; translate: var(--toast-dx, 0px) 0; } /* 가로 비킴(--toast-dx)은 translate — 들어오고 나가는 연출(transform)과 따로 */
 .bha-lcd .bha-toast.is-low.is-in { animation-name: bha-toast-in-up; }
 .bha-lcd .bha-toast.is-low.is-out { animation-name: bha-toast-out-down; }
+/* C.776+ (UI 전수조사): 방에서 뜬 낮은 띠가 상태·가방 같은 목록 화면(.bha-lcdpage)으로 넘어가도 장면 높이에 남아 능력치 칸을 덮었다 — 목록 화면이 열리면 다른 알림과 같은 맨 위 가운데로 */
+.bha-lcd:has(.bha-app.bha-lcdpage) .bha-toast.is-low { top: var(--bha-sp-1); bottom: auto; margin-top: calc(var(--toast-i, 0) * 34px); translate: none; }
 @keyframes bha-toast-in-up { from { opacity: 0; transform: translate(-50%, 130%); } to { opacity: 1; transform: translate(-50%, 0); } }
 @keyframes bha-toast-out-down { to { opacity: 0; transform: translate(-50%, 130%); } }
 /* 튜토리얼 달성 (GDD 109장 5번, C.180 → C.196 GDD 119장 6 "전부 상단 고정"): 가운데에서 맨 위 가운데로 — 다른 알림과 같이 쌓인다.

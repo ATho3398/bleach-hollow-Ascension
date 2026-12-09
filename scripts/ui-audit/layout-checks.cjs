@@ -39,6 +39,12 @@ function layoutInPage(cfg) {
       else for (let p = e; p && p !== document.documentElement; p = p.parentElement) {
         const ps = cs(p);
         if (Number(ps.opacity) < 0.05 || ps.display === 'none') { ok = false; break; }
+        // 뒤집힌 카드 뒷면(backface-visibility: hidden 인데 등을 돌린 면)은 안 보인다
+        if (ps.backfaceVisibility === 'hidden') {
+          let m = new DOMMatrix();
+          for (let q = p; q && q !== document.documentElement; q = q.parentElement) { const t = cs(q).transform; if (t && t !== 'none') m = new DOMMatrix(t).multiply(m); }
+          if (m.m33 < 0) { ok = false; break; }
+        }
       }
     }
     shownMemo.set(e, ok);
@@ -68,10 +74,12 @@ function layoutInPage(cfg) {
       const b = [x1, y1, x2, y2].join();
       // 스크롤되는 상자 안의 것은 스크롤로 그 상자 창에 들어온다고 보고 창 자리로 옮긴다(창보다 크면 창 크기만큼만 보인다)
       // 창 안쪽 여백 안으로(열의 음수 바깥 여백 + 안쪽 여백 틀에서 바깥 상자에 다시 잘리지 않게)
-      const ip = Math.max(parseFloat(s.paddingLeft) || 0, parseFloat(s.paddingTop) || 0, parseFloat(s.paddingRight) || 0, parseFloat(s.paddingBottom) || 0);
-      if (sx) { const w = Math.min(x2 - x1, pr.width - 2 * ip); x1 = pr.left + ip; x2 = x1 + w; capW = Math.min(capW, w); }
+      const pl = parseFloat(s.paddingLeft) || 0, prr = parseFloat(s.paddingRight) || 0, pt = parseFloat(s.paddingTop) || 0, pb = parseFloat(s.paddingBottom) || 0;
+      // 세로 폰은 화면 축이 돌아가 있어 안쪽 여백 축을 가리지 않고 가장 작은 값만 쓴다
+      const ipx = ROT ? Math.min(pl, prr, pt, pb) : Math.min(pl, prr), ipy = ROT ? Math.min(pl, prr, pt, pb) : Math.min(pt, pb);
+      if (sx) { const w = Math.min(x2 - x1, pr.width - pl - prr); x1 = pr.left + ipx; x2 = x1 + w; capW = Math.min(capW, w); }
       else if (ox !== 'visible') { x1 = Math.max(x1, pr.left); x2 = Math.min(x2, pr.right); }
-      if (sy) { const hh = Math.min(y2 - y1, pr.height - 2 * ip); y1 = pr.top + ip; y2 = y1 + hh; capH = Math.min(capH, hh); }
+      if (sy) { const hh = Math.min(y2 - y1, pr.height - pt - pb); y1 = pr.top + ipy; y2 = y1 + hh; capH = Math.min(capH, hh); }
       else if (oy !== 'visible') { y1 = Math.max(y1, pr.top); y2 = Math.min(y2, pr.bottom); }
       if (b !== [x1, y1, x2, y2].join() && !clippedBy) clippedBy = p;
     }
@@ -310,7 +318,7 @@ function layoutInPage(cfg) {
     if (v.right > VW + 1 || v.bottom > VH + 1 || v.left < -1 || v.top < -1) push('화면 밖', a.e, `${a.type} 이 뷰포트(${VW}×${VH}) 밖 (${Math.round(v.left)},${Math.round(v.top)})~(${Math.round(v.right)},${Math.round(v.bottom)})`, a.r);
     else if (a.type === 'ctrl') {
       const v2 = clip(a.e, a.r, true);
-      if (area(v2) < area(a.r) * 0.9) push('버튼 잘림', a.e, `보이는 넓이 ${Math.round((100 * area(v2)) / area(a.r))}%${v2.clippedBy ? ` (자른 상자 ${bhaCls(v2.clippedBy)})` : ''}`, a.r);
+      if (area(v2) < Math.min(area(a.r), v2.want) * 0.9) push('버튼 잘림', a.e, `보이는 넓이 ${Math.round((100 * area(v2)) / area(a.r))}%${v2.clippedBy ? ` (자른 상자 ${bhaCls(v2.clippedBy)})` : ''}`, a.r);
     }
   }
 
