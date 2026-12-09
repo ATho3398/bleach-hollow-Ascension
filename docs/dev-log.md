@@ -528,3 +528,12 @@ BALANCE_VERSION 252 → 253(adventure.stageLaps 삭제 · adventure.stageMap 신
 - **[돌아가기]**: `planView` 훅 `onBack`(선택) — 머리 줄 맨 왼쪽 작은 버튼(i-chevron-left + '돌아가기', 챕터 맵 '월드맵으로'와 같은 small 버튼). 모험 준비(스토리·무한)에서 `nav.back()` = 기기 ◀ 와 같은 동작 → 챕터 맵. 배치만 하는 창(가방 타일 배치)은 [닫기]가 있어 안 붙임. 스토리 모험 준비에도 화면 안 돌아가기가 없어서 같이 넣음.
 - **난이도 칩**: 머리 줄 '[▼] 난이도 n [▲]' 삭제 → 그림 칸(`bha-plan__art`) 안 오른쪽 아래 절대 위치 칩 `bha-plan__level`(◀ i-chevron-left · '난이도 n' · ▶ i-chevron-right, 아이콘만 버튼, 바탕 `--bha-plate-bg-soft`, 간격 sp-1·sp-2 토큰). 끝(1 · 열린 최고)이면 그 쪽 버튼 disabled(흐림). 누르면 지금처럼 같은 준비 화면을 그 난이도로 다시 연다(그림·적 얼굴 줄 갱신). 기기 ▲▼ 는 원래 난이도를 바꾸지 않았다(화면 목록 이동만) — 손댈 것 없음. 머리 줄 = [돌아가기] · '무한 모험' · 도움말.
 - **캡처** `docs/captures/c739`(PC 844×390 1배, `scripts/c739-proof.cjs`): 01 무한 준비 난이도 1(◀ 흐림) · 02 ▶ 누른 뒤 난이도 2 · 03 [돌아가기] 누른 뒤 챕터 맵 · 04 스토리 모험 준비([돌아가기]). proof.json: 칩 = 그림 칸 오른쪽·아래 5px 안, 143×40(그림 424×136), afterBack = chapter-map.
+
+## C.740 — 펫 그림 칸 맞춤 크기: 가방 펫 탭·장착 칸·펫 창·펫 스킨·보상 칸 (GDD 9-4 v6.470, S-23)
+세이브 형식·BALANCE_VERSION 그대로.
+- **지시**(마스터AW 2026-12-09, 사용자 원문 — 가방 → 장비 → 펫 탭 폰 캡처): "펫 하나도 안보이잖아. 여기선 잘 보이게 크기를 알아서 조절해야지". 원인 = 펫 그림 파일의 큰 투명 여백(카드 36×36·칸 32×32 에 파일 전체를 contain → 몸은 칸 높이 1/5).
+- **헬퍼** `fitArt(src, fill=0.8)`(`src/ui/bha/itemUi.ts`): 칸(요소 = 부모 100%) 안 그림. 기존 `opaqueBox`(캔버스 알파 스캔, 주소별 1회 캐시 — C.677 pixelFit 과 공유)로 여백 뺀 상자를 재고, 칸에 꽉 차는 배율 k 에 대해 정수 n = round(k×0.8)(1 ≤ n ≤ floor k), n/k < 0.6(`FIT_ART_MIN`)이면 비율 그대로 k×0.8. 가운데 정렬·안 잘림(전신, C.722 적 얼굴처럼 자르지 않음). `ResizeObserver` 로 칸 크기가 바뀌면 다시 맞춘다. `pixelFit` 은 `.bha-itemart--fit` 안 그림을 건너뛴다. 펫 그림은 프레임 띠가 없다(한 장).
+- **펫 그림 한 곳** `petCardArt(id, faction)`(`src/ui/bha/pet.ts`, equipView 는 다시 내보내기): 그림 있으면 fitArt, 없으면 효과 아이콘.
+- **쓰는 곳(grep 목록)**: ① 가방 장비 탭 펫 카드(`equipView.ts` — 그림 자리 = 이름 줄 위 남는 칸 전부 81×56) ② 장착 칸 펫·펫 2(`bha-eqslot--pet`, 칸 폭 × 남는 높이) ③ 펫 상세·강화 창(`petView.ts` petFrame 왼쪽 큰 칸 + 머리 줄 아이콘 36) ④ 가방 스킨 탭 '펫' 카드(`lcdScreens.ts` petSkinCards)·가방 펫 줄 artOf ⑤ 보상 바둑판·결과 칸·보상 풍선(`rewardItems.ts` → `bha-rewards__art`·`bha-lootcell`·`bha-rewardtip__art` 44×44). 도감에는 펫 항목이 없다(grep: 펫은 dex 미등록). 방·원정·전투 동행 펫(`petBuddy`)은 손대지 않음(방 규칙 크기).
+- **CSS**: `.bha-itemart--fit`(shop.css) · 장비 탭 카드 `:has(> .bha-itemart--fit)` 그림 자리 flex · 펫 칸 · 상세 창 · 펫 창(screens-lcd.css) · 보상(rewards.css·expedition.css). 새 색·간격 없음.
+- **캡처** `docs/captures/c740`(PC 844×390 1배, `scripts/c740-proof.cjs`, 오류 0): 01 가방 장비 탭 펫 9마리 + 장착 칸(지옥나비) · 02 장착 칸 확대 · 03 펫 창(쿠카푸로). 카드 그림 크기(proof.json): 까마귀 106×74·지옥나비 114×92(파일 전체, 보이는 부분은 칸 80%)… 챠피·콘·와카메 = 1배(여백 뺀 몸이 칸의 약 70%).

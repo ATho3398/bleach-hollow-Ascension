@@ -23,7 +23,7 @@ import { loadoutCarry } from '../weapon';
 import { battleSlotButton, battleSlotName, equipTab, equipTitle, gearArt, openGear } from './equipView';
 import { weaponTab } from './weaponView';
 import { screenSignal } from './bha/screenScope';
-import { petArtSrc, petIconId } from './bha/pet';
+import { petCardArt } from './bha/pet';
 import { PET_IDS } from '../data/pets';
 import { fixParticles } from '../engine/josa';
 import { categoryName, cosmeticToken, getCosmetic, getGoldItem, BATTLE_ITEMS_NAME, ITEM_CATEGORY_NAMES, MEDICINE_NAME, keyringShapeOf, SKIN_SUBTABS, SKIN_SUB_EMPTY, skinListed, skinSubOf, type SkinSubTab, type CosmeticCategory } from '../data/shop';
@@ -707,8 +707,7 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
     if (e.sortie) return sortieArt(e.id);
     if (e.category === 'tile') return iconArt(tileIconId(tileCss(getTile(e.id).kind)));
     if (e.category === 'pet') {
-      const src = petArtSrc(e.id, faction);
-      return src ? imageArt(src) : iconArt(petIconId(e.id));
+      return petCardArt(e.id, faction); // C.739: 칸에 맞춰 크게
     }
     if (e.category === 'skin') {
       const c = getCosmetic(e.id);
@@ -967,7 +966,7 @@ function petSkinCards(save: SaveData, faction: FactionConfig, ids: string[], cha
     if (lock) return showToast({ eyebrow: '펫 스킨', title: lock }, 0, 2400);
     if (choosePetSkin(save, id)) changed();
   };
-  const art = (id: string) => { const src = petArtSrc(id, faction); return src ? imageArt(src) : iconArt(petIconId(id)); };
+  const art = (id: string) => petCardArt(id, faction); // C.739
   const activeName = ps.active ? petName(ps.active, faction) : null;
   const base = itemCard({
     id: 'pet-skin-none', name: activeName ? `기본 · ${activeName}` : '기본', // C.677: 카드 = 그림 + 이름 한 줄 (설명 줄 없음)

@@ -77,6 +77,7 @@
 .bha-itemmodal__icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--bha-r-sm); background: var(--bha-bg-0); box-shadow: inset 0 0 0 1px var(--bha-line-1); color: var(--bha-text-2); overflow: hidden; }
 .bha-itemmodal__icon .bha-icon { width: 24px; height: 24px; }
 .bha-itemmodal__icon .bha-itemart--img { max-height: 34px; }
+.bha-itemmodal__art > .bha-itemart--fit { min-height: 96px; }
 .bha-itemmodal__icon .bha-itemart--swatch { width: 22px; height: 22px; }
 .bha-itemmodal__titles { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .bha-itemmodal__heading { font-size: var(--bha-fs-xs); color: var(--bha-text-3); line-height: 1.2; }
@@ -128,7 +129,17 @@
 .bha-eqslot.is-dim { opacity: .5; }
 .bha-eqslot .bha-icon { width: 24px; height: 24px; flex: none; }
 /* 펫 칸 (241-D 3): 펫 그림은 아이콘 크기, 잠김은 흐리게 */
+/* C.739 칸 맞춤 그림 (itemUi.ts fitArt — 펫 목록·칸·창): 칸 크기 100%, 그림은 fitArt 가 정한 정수 배율로 가운데 (투명 여백은 칸 밖) */
+.bha-itemart--fit { position: relative; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden; }
+.bha-itemart--fit > .bha-itemart--img { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; image-rendering: pixelated; }
+.bha-itemart--fit > .bha-itemart--img.is-pixelfit { inset: auto; margin: 0; max-width: none; max-height: none; object-fit: fill; }
+.bha-itemcard__art:has(> .bha-itemart--fit) { overflow: hidden; }
+/* 장비 탭 펫 카드: 그림 자리 = 이름 줄 위 남는 칸 전부 */
+.bha-itemgrid--equip .bha-itemcard:has(.bha-itemart--fit) { justify-content: flex-start; }
+.bha-itemgrid--equip .bha-itemcard__art:has(> .bha-itemart--fit) { flex: 1 1 0; width: 100%; height: auto; min-height: 0; }
 .bha-eqslot--pet .bha-itemart--img { width: 28px; height: 28px; object-fit: contain; image-rendering: pixelated; }
+.bha-eqslot--pet > .bha-itemart--fit { flex: 1 1 0; width: 100%; min-height: 28px; }
+.bha-eqslot--pet > .bha-itemart--fit > .bha-itemart--img { width: auto; height: auto; }
 .bha-eqslot--pet:not(.is-empty) { --g: var(--bha-accent); }
 .bha-eqslot.is-locked { opacity: .55; }
 .bha-eqslot__name { font-size: var(--bha-fs-xs); color: inherit; max-width: 100%; line-height: 1.15; text-align: center; word-break: keep-all; overflow-wrap: anywhere; } /* 2줄까지 ('칼자루 장식' 등 — GDD 189장 폰 점검). 아이콘 28→24 로 66 칸 안에 */
@@ -164,7 +175,7 @@
 .bha-equip-page .bha-eqcol { min-height: 0; }
 .bha-equip-page .bha-eqslot { flex: 1 1 0; width: 72px; height: auto; min-height: 52px; gap: var(--bha-sp-1); }
 .bha-equip-page .bha-eqslot .bha-icon { width: 28px; height: 28px; }
-.bha-equip-page .bha-eqslot--pet .bha-itemart--img { width: 32px; height: 32px; }
+.bha-equip-page .bha-eqslot--pet > .bha-itemart--img { width: 32px; height: 32px; }
 .bha-equip-page .bha-eqfigure { justify-content: center; }
 .bha-equip-page .bha-eqfigure__art { position: relative; flex: 1 1 0; width: 100%; min-height: 0; overflow: hidden; }
 .bha-equip-page .bha-eqfigure__img { max-height: none; }

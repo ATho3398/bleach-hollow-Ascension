@@ -21,7 +21,7 @@ import {
   choosePet, choosePet2, petSlotOf, inventoryOf, ownedBattleItems, petAffinityText, petEffectText, petName, sellGearEntry, setBattleItem, sortedGear, unequipGearItem,
 } from '../inventory';
 import { affinityOf } from '../engine/pet';
-import { petArtSrc, petIconId, type PetArtFaction } from './bha/pet';
+import { petCardArt } from './bha/pet';
 import { openPetDetail } from './petView';
 import { openLegendGear } from './legendGearView';
 import { gateHint, gateOpen } from '../unlockGate';
@@ -236,11 +236,8 @@ export function pickBattleItem(faction: Pick<FactionConfig, 'gearScreen'>, save:
   });
 }
 
-/** 펫 그림 (그림 파일이 없으면 효과 아이콘) */
-export function petCardArt(id: string, faction?: PetArtFaction): HTMLElement {
-  const src = petArtSrc(id, faction);
-  return src ? imageArt(src) : iconArt(petIconId(id));
-}
+/** 펫 그림: bha/pet.ts petCardArt (C.739 칸 맞춤) */
+export { petCardArt };
 
 /** 펫 상세 창 (GDD 90장 → 241-D 3 장비 탭 → 9-4 v6.377 펫 강화·고유·공통 특성, C.650): petView.ts */
 export function openPet(faction: FactionConfig, save: SaveData, id: string, changed: () => void): void {

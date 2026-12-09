@@ -344,6 +344,7 @@
 }
 .bha-lootcell:hover, .bha-lootcell:focus-visible { border-color: var(--bha-accent); }
 .bha-lootcell .bha-itemart .bha-icon { width: 34px; height: 34px; }
+.bha-lootcell .bha-itemart--fit { width: 44px; height: 44px; } /* C.739 펫 칸 맞춤 */
 .bha-lootcell__n { position: absolute; top: var(--bha-sp-1); right: var(--bha-sp-2); font-size: var(--bha-fs-sm); color: var(--bha-text-1); }
 .bha-lootcell__name { font-size: var(--bha-fs-xs); color: var(--bha-text-2); text-align: center; line-height: var(--bha-lh-tight); }
 @keyframes bha-loot-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }

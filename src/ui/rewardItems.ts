@@ -17,7 +17,7 @@ import { consumableName, consumableText, evItemName, evItemText, gearKindName, i
 import { tileCss, tileIconId } from './bha/expedition';
 import { iconArt, imageArt } from './bha/itemUi';
 import { bagIconId } from './bha/lootGrid';
-import { petArtSrc, petIconId } from './bha/pet';
+import { petCardArt } from './bha/pet';
 import type { RewardGrade, RewardItem } from './bha/rewardGrid';
 import { gearArt } from './equipView';
 import { cardDetailOf } from './lcdScreens';
@@ -110,8 +110,7 @@ export function rewardItemOf(faction: FactionConfig, save: SaveData | null, s: R
     case 'engrave':
       return { key: `engrave:${s.id}`, name: engraveName(s.id, faction), art: () => iconArt(bagIconId(s.id, 'etc')), count: s.n, kind: '각인석', desc: engraveDesc(faction.weaponName, engraveGradeName(s.id)), have: have(save?.shared.engraves[s.id] ?? 0) };
     case 'pet': {
-      const src = petArtSrc(s.id, faction);
-      return { key: `pet:${s.id}`, name: petName(s.id, faction), art: () => (src ? imageArt(src) : iconArt(petIconId(s.id))), count: null, kind: '펫', effect: petEffectText(s.id, 1, faction) };
+      return { key: `pet:${s.id}`, name: petName(s.id, faction), art: () => petCardArt(s.id, faction) /* C.739 칸 맞춤 */, count: null, kind: '펫', effect: petEffectText(s.id, 1, faction) };
     }
   }
 }

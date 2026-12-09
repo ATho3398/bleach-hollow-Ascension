@@ -123,10 +123,48 @@ export function pixelFit(root: HTMLElement): void {
   };
   requestAnimationFrame(() => {
     for (const img of root.querySelectorAll<HTMLImageElement>('img.bha-itemart--img, img.bha-eqfigure__img')) {
+      if (img.closest('.bha-itemart--fit')) continue; // fitArt 가 스스로 맞춘다 (C.739)
       if (img.complete) fit(img);
       else img.addEventListener('load', () => fit(img), { once: true });
     }
   });
+}
+
+/** 그림이 칸에서 차지할 몫 (C.739 펫 표시, GDD 9-4): 보이는 부분이 칸의 약 80% */
+export const FIT_ART_FILL = 0.8;
+/** 정수 배율이 칸을 이만큼도 못 채우면 정수 대신 FIT_ART_FILL 비율 (C.739) */
+export const FIT_ART_MIN = 0.6;
+
+/**
+ * 칸에 맞춰 크기를 스스로 정하는 픽셀 그림 (C.739, 사용자 2026-12-09 "펫 하나도 안보이잖아. 여기선 잘 보이게 크기를 알아서 조절해야지").
+ * 그림의 보이는 부분(투명 여백 뺀 상자 — opaqueBox, 주소별 한 번 계산·캐시)이 칸(이 요소 = 부모 크기 100%)의 fill 만큼 차도록
+ * 정수 배율(1·2·3…, 칸에 다 들어가는 안에서 fill 에 가장 가까운 것)로 — 정수로는 60% 미만이거나 칸보다 크면 비율 그대로 fill 만큼. 전신이 다 보이고(안 잘림) 칸 가운데.
+ * 칸 크기가 바뀌면(화면 회전·창 열림) 다시 맞춘다
+ */
+export function fitArt(src: string, fill = FIT_ART_FILL): HTMLElement {
+  const box = el('span', 'bha-itemart bha-itemart--fit');
+  const img = el('img', 'bha-itemart--img') as HTMLImageElement;
+  img.src = src;
+  img.alt = '';
+  img.draggable = false;
+  box.append(img);
+  const fit = () => {
+    const bw = box.clientWidth, bh = box.clientHeight;
+    if (!img.naturalWidth || !img.naturalHeight || !(bw > 0) || !(bh > 0)) return;
+    const o = opaqueBox(img) ?? { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
+    const k = Math.min(bw / o.w, bh / o.h); // 칸에 꽉 차는 배율
+    const n = Math.max(1, Math.min(Math.floor(k), Math.round(k * fill))); // 정수 배율
+    const z = k >= 1 && n / k >= FIT_ART_MIN ? n : k * fill; // 정수로는 칸의 60%도 못 채우면(1.5배 자리에 1배) 비율 그대로 80%
+    img.classList.add('is-pixelfit');
+    img.style.width = `${Math.round(img.naturalWidth * z)}px`;
+    img.style.height = `${Math.round(img.naturalHeight * z)}px`;
+    img.style.left = `${Math.round((bw - o.w * z) / 2 - o.x * z)}px`;
+    img.style.top = `${Math.round((bh - o.h * z) / 2 - o.y * z)}px`;
+  };
+  img.addEventListener('load', fit);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(box);
+  else if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(fit);
+  return box;
 }
 
 /** 카드 격자: 4열, 세로로 스크롤 (2줄이 한 번에 보이는 높이) + 넘치면 바닥 '▼ 더 있음' (PROMPT 5절 2) */
