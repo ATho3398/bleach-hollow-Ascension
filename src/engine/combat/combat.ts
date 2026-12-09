@@ -298,8 +298,11 @@ export interface CombatParams {
   /** 붕옥 데미지 (GDD 12-3 v6.406, C.679 — 사용자 "붕옥 부위 강화별 1%씩 올려서 총 150%" · "다름거 적용 안된 기본 뎀에서 … 붕옥뎀 증가된 만큼만"): 비율(1.5 = +150%).
    *  내 일반 공격·블록 1타마다 1차 피해(위력 × 기본 공격 1회분 × 공격 능력치 ÷ 적 방어 능력치 × 분류 배율 — 상성·속성·치명·증가 데미지·버프 전) × 비율을 최종 피해에 더한다(한 숫자). 펫·반사·추가 데미지는 없음. 없으면 0 */
   hogyokuDamage?: number;
-  /** 물공 특수 블록 (GDD 49장, C.103): 있으면 기본 공격 블록 3계열이 전부 이 속성 물공 블록(효과 포함)이 된다. 없으면 보통 기본 블록 */
+  /** 물공 특수 블록 (GDD 49장, C.103): 물공 진화체의 기술(효과)·몸 보정(평타형 대가). C.757 (GDD 8-7 v6.487 진화체 고유 블록): 바뀌는 블록은 formBlock 하나뿐 — 옛 '기본 공격 블록 3계열 전부 + 자기 타이머' 폐지 */
   physBlock: PhysBlock | null;
+  /** 진화체 고유 블록 (GDD 8-7 v6.487, C.757): 지금 진화체에서 이름·기술이 바뀌는 블록 = element 속성 흡수 블록(null = 기본 공격 블록)의 family 계열(null = 계열 무관).
+   *  그 블록의 칸·강화·출현표 몫은 그대로. 없으면 null (초월자 kit 몸·데이터 없는 진화체) */
+  formBlock?: { element: string | null; family: string | null; name?: string } | null;
   /** 물공 블록 생성원 타이머 간격(초) (GDD 49-11, C.105): 물공 몸은 기본 블록 몫에서 공격이 빠지고 이 타이머 하나가 물공 블록을 낸다. 블록 가속 배율은 나눈다 */
   physBlockSpawnSeconds: number;
   /** 타격 지연 (GDD 214장, C.357): 공격 주기는 그대로, 피해만 이 초 뒤 틱에 들어간다 = 그 공격 모션이 닿는 순간. 기본값 balance, 화면이 실제 동작 데이터로 바꾼다 */
@@ -835,6 +838,7 @@ export function defaultCombatParams(): CombatParams {
     abilityEffects: {},
     elementDamage: zeroElementDamage(),
     physBlock: null,
+    formBlock: null,
     physBlockSpawnSeconds: BALANCE.provisional.physBlocks.spawnSeconds,
     kit: null,
     foeExecute: BALANCE.provisional.foeExecute,
@@ -1270,14 +1274,29 @@ export function chainCapOf(s: Pick<CombatState, 'params' | 'liberation'>): numbe
   return s.params.evo ? evoChainCapOf(s, base) : base;
 }
 
+/** 쓴 블록이 진화체 고유 블록인가 (C.757 — 엔진 formBlock.ts isFormBlock 과 같은 규칙: 기본 블록 = 대상 속성 없음·같은 계열, 흡수 블록 = 같은 속성·계열, 계열 없는 블록은 속성만) */
+export function isFormBlockUse(p: Pick<CombatParams, 'formBlock'>, id: string | null, family: string | null | undefined, element: string | null | undefined): boolean {
+  const t = p.formBlock;
+  if (!t) return false;
+  const basic = isBasicBlockId(id);
+  if (t.element === null) return basic && (t.family === null || family === t.family);
+  if (basic || element !== t.element) return false;
+  return !family || !t.family || family === t.family;
+}
+
+/** 물공 몸 보정이 켜졌나 (C.757, 마스터AW 결정 A ②): 물공 몸이고 진화체 고유 블록을 가졌을 때 — 노멀 물리(고유 블록 = 기본 공격 블록)는 늘, 그 밖은 같은 속성·계열 흡수 블록을 칸에 꼈을 때 */
+export function physBodyOn(p: Pick<CombatParams, 'physBlock' | 'formBlock' | 'skills'>): boolean {
+  if (!p.physBlock || !p.formBlock) return false;
+  if (p.formBlock.element === null) return true;
+  return p.skills.some((x) => x.role === 'attack' && isFormBlockUse(p, x.id, x.family, x.element));
+}
+
 /** 기본 블록 5종의 생성원 (GDD 44장): 공격(계열은 블록마다 풀이 정한다)·막기·회복. 막기·회복 세기 = 같은 역할 흡수 특성 기본값 × 비율 */
 export function basicSources(p: CombatParams): CombatSkill[] {
   const bp = p.blockPool;
   // 물공 특수 블록 (GDD 49-1 2번): 기본 공격 블록 3계열 전부 = 그 속성 · 물리 분류 · 표의 피해 배율. 계열(체인)·막기·회복은 그대로
-  const pb = p.physBlock;
-  const attack: CombatSkill = pb
-    ? { id: BASIC_SKILL_ID, element: pb.element, category: 'physical', family: null, role: 'attack', powerInAttacks: p.basicBlockPowerInAttacks, chainBonus: p.basicBlockChainBonus, powerMultiplier: pb.power }
-    : { id: BASIC_SKILL_ID, element: null, category: 'mixed', family: null, role: 'attack', powerInAttacks: p.basicBlockPowerInAttacks, chainBonus: p.basicBlockChainBonus, powerMultiplier: p.basicAttackEnhance ?? 1 };
+  // C.757 (GDD 8-7 v6.487): 물공 몸도 기본 공격 블록은 그대로 — 바뀌는 것은 진화체 고유 블록(formBlock) 하나의 이름·기술뿐(옛 '3계열 전부 물공 속성·위력')
+  const attack: CombatSkill = { id: BASIC_SKILL_ID, element: null, category: 'mixed', family: null, role: 'attack', powerInAttacks: p.basicBlockPowerInAttacks, chainBonus: p.basicBlockChainBonus, powerMultiplier: p.basicAttackEnhance ?? 1 };
   return [
     attack,
     { id: BASIC_GUARD_ID, element: null, category: 'mixed', family: null, role: 'guard', powerInAttacks: bp.basicRoleBlocks.guard.powerInAttacks, chainBonus: { ...bp.basicRoleBlocks.guard.chainBonus }, powerMultiplier: bp.basicGuardRatio * (p.guardHealEnhance ?? 1) },
@@ -1343,12 +1362,12 @@ export function basicSpawnSecondsOf(p: CombatParams): number {
 /** 기본 타이머가 뽑는 풀 (GDD 49-11·105장): 물공 몸이면 없음, 아니면 blockPoolOf 그대로. 충전(뇌 특성)은 blockPoolOf(공격 포함)에서 뽑는다 */
 export function basicTimerPoolOf(p: CombatParams): PoolEntry[] {
   // 물공 몸은 기본 공격 자리를 물공 블록이 차지하고, 막기·회복은 버튼이라(GDD 105장) 기본 타이머가 낼 블록이 없다
-  return p.physBlock ? [] : blockPoolOf(p);
+  return blockPoolOf(p); // C.757: 물공 몸도 기본 타이머 그대로 (옛 물공 몸 = 빈 풀 + 물공 타이머)
 }
 
 /** 물공 블록 생성원 타이머 간격(초) (GDD 49-11, C.105): 물공 몸만. 블록 가속 배율로 나눈다 */
-export function physSpawnSecondsOf(p: CombatParams): number | null {
-  return p.physBlock ? p.physBlockSpawnSeconds / p.blockSpawnMultiplier : null;
+export function physSpawnSecondsOf(_p: CombatParams): number | null {
+  return null; // C.757 (GDD 8-7 v6.487): 물공 블록 자기 타이머 폐지 — 바뀐 블록은 원래 블록의 출현표 몫 그대로
 }
 
 /**
@@ -2157,9 +2176,11 @@ function playerHit(s: CombatState, damage: number, block: boolean, elements: rea
   const p = s.params;
   const elem = elementDamageBonus(p.evo ? evoElementDamageParams(s) : p, elements);
   // 블록 플레이 보정은 블록형 몸만 (평타형 = 물공 몸은 블록이 평타를 돕는 몸이라 없음 — 84장 3번 "평타캐보다"), 물공 몸은 대신 평타형 대가(C.142)
-  const blockPlay = block && !p.physBlock;
+  // C.757 (마스터AW A ②): 평타형 대가·블록 플레이 보정 제외는 진화체 고유 블록을 가졌을 때만 — 얻는 것이 없으면 대가도 없다(대응 블록 없는 물리 몸 = 보통 몸)
+  const physOn = physBodyOn(p);
+  const blockPlay = block && !physOn;
   const blockMult = block ? (p.blockDamageMultiplier ?? 1) * (blockPlay ? (p.blockPlayDamage ?? 1) : 1) : 1;
-  const physMult = p.physBlock?.damage ?? 1;
+  const physMult = physOn ? (p.physBlock?.damage ?? 1) : 1;
   // 무월수련 동안 주는 피해 × (GDD 12-4 v6.074 — 수련 게이지 모드, 두 번째 해방 전)
   const masteryMult = p.kit?.mastery && kitMasteryOn(s) && !s.kit?.second ? p.kit.mastery.damageMult : 1;
   // 진화체 고유 능력 주는 피해 + (GDD 8-7 1차, C.499: 화상·호로화 게이지 비례 등)
@@ -3181,7 +3202,8 @@ function useBlock(s: CombatState, index: number): boolean {
   // 단련 (GDD 49장 노멀 특성): 스킬 블록 1개마다 이번 전투 평타 +
   if (p.abilityEffects.tempering) s.temperingBlocks = (s.temperingBlocks ?? 0) + chain;
   // 물공 블록 효과 (GDD 49장): 기본 공격 블록이 물공 블록인 몸에서 그 블록을 썼을 때
-  if (p.physBlock && id === BASIC_SKILL_ID && skill.role === 'attack') applyPhysBlock(s);
+  // C.757 (GDD 8-7 v6.487): 진화체 고유 블록(formBlock — 그 속성·계열 흡수 블록, 노멀 물리는 그 계열 기본 공격 블록) 하나만
+  if (p.physBlock && skill.role === 'attack' && isFormBlockUse(p, id, b.family ?? skill.family, skill.element)) applyPhysBlock(s);
   // 진화체 고유 능력 블록 뒤 (치명·피해가 정해진 뒤 — 스택·버프·잔상 등)
   evoBlockPost(s, evo, crit, damage);
   if (s.status !== 'playing') return true;

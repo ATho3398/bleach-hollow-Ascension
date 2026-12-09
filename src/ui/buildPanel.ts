@@ -2,7 +2,7 @@
 // 배치 = ① 카드·칸을 끌어다 놓기 ② 카드(✓)를 열어 [칸 고르기] → 칸을 눌러(✓) 놓기. 칸·카드를 누르면 상세 창. 문구는 종족 설정(slotName 등)에서 읽는다.
 import { BALANCE } from '../config/balance';
 import { elementName } from '../data/elements';
-import { originalBlockOf } from '../data/evolution/uniques';
+import { formBlockOfTrait } from '../engine/evolution/formBlock';
 import { getTrait, traitDescription, traitName } from '../data/traits';
 import { basicAttackMultiplier, emptySlot, enhanceAttackBonus, enhanceLevel, isBasicBlockTrait, setSlot, type BuildResult, type BuildState } from '../engine/absorb';
 import { NORMAL_ELEMENT } from '../data/elements';
@@ -65,7 +65,7 @@ export function traitIconId(faction: FactionConfig, id: string): string {
  *  formId = 지금 몸(전투 기반)의 진화체 — 그 몸이 이 속성 블록을 오리지널 블록으로 바꿨으면 그 이름(GDD 8-8 v6.160 ③ 호로 허무형 '적막 블록'·사신 허무형 '낙화 블록', C.532) */
 export function traitBlockShort(faction: FactionConfig, id: string, tierIndex = 0, formId: string | null = null): string {
   const t = getTrait(id);
-  const original = t.kind === 'skill' ? originalBlockOf(formId, faction.id, t.element) : null;
+  const original = formBlockOfTrait(formId, faction.id, id); // 진화체 고유 블록 (GDD 8-7 v6.487, C.757 — 속성·계열 대응표)
   if (original) return original.name;
   return (t.kind === 'skill' ? skillBlockLabel(battleLabels(faction, tierIndex), t.family, t.role ?? null) : null) ?? traitName(id, faction.id);
 }
@@ -76,7 +76,7 @@ export function traitBlockName(faction: FactionConfig, id: string, tierIndex = 0
   const t = getTrait(id);
   const short = traitBlockShort(faction, id, tierIndex, formId);
   if (t.boss) return traitName(id, faction.id); // 보스 블록 = 자기 이름 (계열 약어 '조'만 남지 않게)
-  if (t.kind === 'skill' && originalBlockOf(formId, faction.id, t.element)) return short;
+  if (formBlockOfTrait(formId, faction.id, id)) return short;
   const el = elementName(t.element, faction.id);
   return short.startsWith(`${el} `) ? short : `${el} ${short}`;
 }
@@ -88,7 +88,7 @@ const plainDesc = plainText;
 export function traitBrief(faction: FactionConfig, id: string, formId: string | null = null): string {
   const t = getTrait(id);
   // 오리지널 블록으로 바뀐 블록(C.532): 그 특수 블록 설명
-  const original = t.kind === 'skill' ? originalBlockOf(formId, faction.id, t.element) : null;
+  const original = formBlockOfTrait(formId, faction.id, id); // 진화체 고유 블록 (GDD 8-7 v6.487, C.757 — 속성·계열 대응표)
   if (original?.description) return original.description;
   // C.185 (GDD 111장 후속): 노멀 skill 특성 = 기본 블록 — 위력 대신 '고르면 노멀 강화 +1'
   if (isBasicBlockTrait(id)) return `고르면 ${elementName(t.element, faction.id)} 강화 +1`;
@@ -162,9 +162,12 @@ function openTraitDetail(faction: FactionConfig, build: BuildState, state: Trait
   }
   // 블록 상세 (GDD 158장 5): 설명 + 수치 줄(위력 기본 공격 n회분·체인·속성 강화). 데이터 설명의 위력 줄은 수치 줄과 겹쳐 뺀다
   const text = plainDesc(traitDescription(id, faction.id)).split('\n').filter((l) => !/회분/.test(l)).join('\n');
+  // 진화체 고유 블록 (GDD 8-7, C.757): 지금 진화체에서 바뀐 블록이면 '고유 블록 · 원래 ○ ○' + 바뀐 기술 설명 (강화는 원래 블록 속성 그대로)
+  const fb = formBlockOfTrait(formId, faction.id, id);
+  const fbLines = fb ? [`진화체 고유 블록 · 원래 ${traitBlockName(faction, id, tierIndex, null)}`, ...(fb.description ? [plainDesc(fb.description)] : [])] : [];
   close = itemDialog({
     heading: from ? `${faction.slotName} ${from.index + 1}번 칸` : '블록 상세',
-    name, desc: [`${kind} · ${elementName(t.element, faction.id)} 속성`, text, ...traitNumberLines(faction, build, id)].filter(Boolean).join('\n'),
+    name, desc: [`${kind} · ${elementName(t.element, faction.id)} 속성`, ...fbLines, fb ? '' : text, ...traitNumberLines(faction, build, id)].filter(Boolean).join('\n'),
     art: traitArt(faction, id), actions, // 속성 강화는 수치 줄 한 번만 (C.755 — 옛 아래 'have' 줄과 겹침)
   });
 }

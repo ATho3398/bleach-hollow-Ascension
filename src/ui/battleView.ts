@@ -7,12 +7,12 @@
 import { rewardGrid, type RewardItem } from './bha/rewardGrid';
 import { BALANCE } from '../config/balance';
 import { enemyPatternKind } from '../data/enemies';
-import { comboName, formRelease, formReleaseCutin, physBlockName, tryGetForm } from '../data/evolution';
+import { comboName, formRelease, formReleaseCutin, tryGetForm } from '../data/evolution';
 import { pickFaction } from '../data/schema';
 import { traitAbbr, traitName } from '../data/traits';
 import { absorbReasons } from '../engine/absorb';
 import {
-  BASIC_SKILL_ID, blockEffect, blockElementOf, isBasicBlockId, canLiberate, chainGroupsOf, comboOf, sourceOf, drainCombatEvents, elapsedSeconds, LIBERATION_GAUGE_MAX, liberationActive, maxChain, runsOf, step, timeLeftSeconds,
+  BASIC_SKILL_ID, blockEffect, blockElementOf, isBasicBlockId, isFormBlockUse, canLiberate, chainGroupsOf, comboOf, sourceOf, drainCombatEvents, elapsedSeconds, LIBERATION_GAUGE_MAX, liberationActive, maxChain, runsOf, step, timeLeftSeconds,
   type Block, type CombatEvent, type HitCategory, type ElemHit, type CombatInput, type CombatParams, type CombatState,
   canGuard, canUseGear, canUseItem, halted as combatHalted, spawnGaugeOf, voidChanceOf, kitBlockOf, kitCounterOpen, kitEvadeBuffSecondsLeft,
   scriptAck, scriptLand, scriptPrompt, scriptStep, scriptWaitOf, SCRIPT_STAGES,
@@ -174,7 +174,8 @@ export function blockName(b: Block, labels: BattleLabels, factionId: string, p: 
   if (es) return evoText(es.name, factionId);
   const src = sourceOf(p, b.traitId);
   // 물공 특수 블록 (GDD 49장): 기본 공격 블록이 물공 블록인 몸은 표의 이름(종족별 데이터)
-  if (p.physBlock && isBasicBlockId(src?.id) && src?.role === 'attack') return physBlockName(p.physBlock.element, factionId) ?? labels.skillBlock;
+  // 진화체 고유 블록 (GDD 8-7 v6.487, C.757): 그 속성·계열 블록 하나만 바뀐 이름(물공 블록·대응표 이름)
+  if (p.formBlock?.name && src?.role === 'attack' && isFormBlockUse(p, src.id, b.family ?? src.family, src.element)) return p.formBlock.name;
   const name = skillBlockLabel(labels, b.family ?? src?.family, src?.role ?? 'attack');
   return name ?? (b.traitId && !isBasicBlockId(b.traitId) ? traitName(b.traitId, factionId) : labels.skillBlock);
 }
@@ -187,7 +188,7 @@ export function blockAbbr(b: Block, labels: BattleLabels, factionId: string, p: 
 
 /** 사건의 스킬 블록 표시 이름 (계열 약어·막기·회복, 84장 4번) */
 function eventBlockLabel(e: Extract<CombatEvent, { kind: 'block' }>, s: CombatState, labels: BattleLabels, factionId: string): string {
-  if (s.params.physBlock && isBasicBlockId(e.traitId) && e.role === 'attack') return physBlockName(s.params.physBlock.element, factionId) ?? labels.skillBlock;
+  if (s.params.formBlock?.name && e.role === 'attack' && isFormBlockUse(s.params, e.traitId, e.family, e.element)) return s.params.formBlock.name; // C.757 진화체 고유 블록
   return skillBlockLabel(labels, e.family, e.role) ?? (e.traitId && !isBasicBlockId(e.traitId) ? traitName(e.traitId, factionId) : labels.skillBlock);
 }
 

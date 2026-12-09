@@ -10,7 +10,7 @@ import { branchMapOf, createExpedition, enemyScale, lapRewardMult, mutationMods,
 import { accLines, applyGearToParams, carryOfItems, gearRef, legendBaseLines, referenceLoadout, type GearCarry } from '../src/engine/gear';
 import { getGearLegend } from '../src/data/gear';
 import { engraveId, weaponCarryItems } from '../src/engine/weapon';
-import { addEnhance, buildCombatParams, canAbsorb, gainTrait, isBasicBlockTrait, newBuild } from '../src/engine/absorb';
+import { addEnhance, buildCombatParams, canAbsorb, gainTrait, isBasicBlockTrait, newBuild, type BuildState } from '../src/engine/absorb';
 import { FORM_TABLE, formName, formsOfTier, PHYS_ABILITY_EFFECTS, PHYS_ELEMENT_IDS } from '../src/data/evolution';
 import { ELEMENT_IDS, NORMAL_ELEMENT, NORMAL_FORM_ELEMENT_IDS as PLAYER_ELEMENT_IDS, SPECIAL_ELEMENT_IDS } from '../src/data/elements';
 import { ATTACK_CATEGORIES, type EnemyDef, type StatId } from '../src/data/schema';
@@ -18,6 +18,7 @@ import { abilityEffectsOf, abilityFor, analyzeTree, applyEvolutionToParams, comb
 import { newSaveData, nextRunId, performRebirth, recordExpedition, sanitizeDeck, referenceTileStock, type SaveData } from '../src/game';
 import { buyShopItem } from '../src/shop';
 import { getFaction } from '../src/data/factions';
+import { TRAITS } from '../src/data/traits';
 import { createRng, nextFloat } from '../src/engine/rng';
 import { inheritableTraits } from '../src/engine/rebirth';
 import { RANK_HOLDERS } from '../src/data/ranks';
@@ -1143,6 +1144,23 @@ if (want('peak')) {
 //  혈 뺀 5속성 ★5 강적 승률 서로 ±10%p — 5단계라 후반 보류(45-6) 경고로. 49-1 5번 ②(전 대비 −10~−25%)는 v5.180 에 폐기.
 // 84장 3번 (C.142, 가드): 블록형(같은 속성 특수·혼합 평균, 블록 다 쓰는 사람형 봇)이 평타형(물공)보다 일반 처치가 조금 빠르다 — 혈 뺀 5속성 각각 블록형/평타형 시간 비 < 1,
 //  5속성 합 비 0.8~0.97 (너무 벌어지지 않게). 혈은 49-11 "물공 중 가장 빠름"이 우선이라 예외(출력만) ──
+/** C.757 (마스터AW 결정 B, 2026-12-09): 측정 몸 = 그 진화체의 대응 블록(같은 속성·공격 분류 계열, 계열 없는 혈 블록은 속성만)을 칸에 낀 몸 — 실제로는 그 속성 블록을 흡수해야
+ *  그 속성 4단계가 되므로(8-5) 대응 블록이 없는 캠페인 몸은 현실과 다르다. 빈 칸에, 없으면 마지막 칸에. 노멀·속성 없는 진화체는 그대로(고유 블록 = 기본 공격 블록) */
+function withFormBlockOf(build: BuildState, formId: string, factionId: string): BuildState {
+  const form = FORM_TABLE.find((f) => f.id === formId);
+  const el = form?.label.elements[0];
+  if (!form || !el || el === 'normal') return build;
+  const fam = getFaction(factionId).families.find((f) => f.category === form.label.category)?.id;
+  const t = TRAITS.find((x) => x.kind === 'skill' && !x.boss && x.role === 'attack' && x.element === el && (x.family === fam || x.family === undefined));
+  if (!t) return build;
+  const b: BuildState = { ...build, owned: [...build.owned], slots: [...build.slots], equipOrder: [...(build.equipOrder ?? [])], enhance: { ...(build.enhance ?? {}) } };
+  if (b.slots.includes(t.id)) return b;
+  if (!b.owned.includes(t.id)) b.owned.push(t.id);
+  const i = b.slots.indexOf(null);
+  b.slots[i >= 0 ? i : b.slots.length - 1] = t.id;
+  return b;
+}
+
 if (want('phys')) {
   const bodies = campaignFirstAt[MAX_TIER_INDEX] ?? [];
   const PR = 1;
@@ -1151,7 +1169,7 @@ if (want('phys')) {
   type PhysRow = { nWin: number; nSecs: number; eWin: number; eSecs: number; taken: number; survive: number; physPer: number; boss: number; t41: number; t45: number; t50: number };
   const measure = (formId: string, physOn: boolean, full: boolean): PhysRow => {
     const paramsOf = (body: SaveData): Partial<CombatParams> => {
-      const params = buildCombatParams(body.build, 'hollow');
+      const params = buildCombatParams(withFormBlockOf(body.build, formId, 'hollow'), 'hollow');
       // C.220: 진화체만 바꿔 재는 비교라 특성은 칸 대신 그 진화체 특성 전부(옛 규칙 = abilities 없음)
       applyEvolutionToParams(params, { ...body.evolution, formId, abilities: undefined }, 'hollow');
       // C.520 (점검D 1): 물공 블록·속성 비교라 4단계 진화체 고유 능력은 뺀다(테스트 c105b 와 같이 evo = null) — 호로 혈 물리(추파카브라)는 혈 블록 출현 제외가 물공 블록을 지워 측정이 섞였다. 고유 능력 몫은 'evoUnique' 구간

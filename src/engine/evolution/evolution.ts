@@ -19,6 +19,7 @@ import { tryGetTranscendent } from '../../data/transcendents';
 import type { EvolutionRecord } from '../runLog';
 import { createRng, nextFloat } from '../rng';
 import { T4_PREFIX, trait4ParamsOf, traitGrowthOf, traitPoolDef } from './traitPool';
+import { formBlockTarget, formBlockText } from './formBlock';
 import { abilityEffectsOf, equippedAbilitiesOf, type FormAbilities, evGainMultOf, formAbilitiesOf, gainEvolutionAbility, newAbilityLoadout, physBlockOf, physSpawnSecondsFor, type AbilityGain, type AbilityLoadout } from './formAbilities';
 import { abilityFor, judgeCandidates, judgeEvolution, type JudgeContext } from './judge';
 import { pickLook } from './tierLook';
@@ -724,6 +725,10 @@ export function applyEvolutionToParams(params: Partial<CombatParams>, stat: Evol
   // 물공 특수 블록 (GDD 49장, C.103): 5단계 물리 단일 속성 진화체의 기본 공격 블록이 전부 이 블록이 된다
   params.physBlock = physBlockOf(fa);
   params.physBlockSpawnSeconds = physSpawnSecondsFor(params.physBlock?.element ?? null);
+  // 진화체 고유 블록 (GDD 8-7 v6.487, C.757): 지금 진화체에서 이름·기술이 바뀌는 블록(속성·계열) — 대응표 formBlockTarget
+  const fbt = formBlockTarget(form?.id ?? null, factionId);
+  const fbn = formBlockText(fbt, factionId)?.name;
+  params.formBlock = fbt ? { element: fbt.element, family: fbt.family, ...(fbn ? { name: fbn } : {}) } : null;
   params.elementDamage = elementDamageOf(e);
   params.extraDamage = extraDamageOf(e); // 추가 데미지 (GDD 7-3 v6.399, C.672)
   if (hogyokuDamage > 0) params.hogyokuDamage = hogyokuDamage; else delete params.hogyokuDamage; // 붕옥 데미지 (GDD 12-3 v6.406, C.679) — 내 피해 곱
@@ -771,6 +776,7 @@ export function applyEvolutionToParams(params: Partial<CombatParams>, stat: Evol
   if (kit) {
     params.skills = [];
     params.physBlock = null;
+    params.formBlock = null; // 초월자 kit 몸 = 고유 블록 바뀜 없음 (마스터AW Q5)
     params.combos = [];
     if (kit.evadeChance > 0) params.evadeChance = Math.max(params.evadeChance ?? 0, kit.evadeChance);
     params.liberationUnique = true;

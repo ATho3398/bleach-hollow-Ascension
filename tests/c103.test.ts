@@ -26,7 +26,8 @@ const STILL: Partial<CombatParams> = { critChance: 0, enemyCritChance: 0, enemyD
 const D = (el: string) => PB.damageByElement[el] ?? PB.damage;
 const physOf = (id: string): PhysBlock | null => physBlockOf(formAbilitiesOf(getForm(id), zeroStats(), 'atk'));
 const fxOf = (id: string) => abilityEffectsOf(formAbilitiesOf(getForm(id), zeroStats(), 'atk')).effects;
-const mk = (extra: Partial<CombatParams>, seed = 1, enemy = normal) => createCombat(seed, { enemy, params: { ...STILL, ...extra } });
+// C.757 (GDD 8-7 v6.487 진화체 고유 블록): 물공 기술은 고유 블록(formBlock) 하나에만 — 이 파일의 효과 검사는 기본 공격 블록(계열 무관)을 고유 블록으로 둔다
+const mk = (extra: Partial<CombatParams>, seed = 1, enemy = normal) => createCombat(seed, { enemy, params: { ...STILL, ...(extra.physBlock && extra.formBlock === undefined ? { formBlock: { element: null, family: null } } : {}), ...extra } });
 const run = (s: CombatState, seconds: number): CombatEvent[] => {
   const evs: CombatEvent[] = [];
   for (let i = 0; i < ticksOf(s.params, seconds) && s.status === 'playing'; i++) {
@@ -96,7 +97,7 @@ describe('C.103 데이터·매핑 (GDD 49-1 1~3번)', () => {
     expect(lines.map((l) => l.slot)).toEqual(['성향', '속성', '물공']);
     expect(lines[2]!.name).toBe('굳은 주먹');
     expect(lines[2]!.description).toContain('바위 자세');
-    expect(lines[2]!.description).toContain(`×${PB.power.earth}`);
+    expect(lines[2]!.description).toContain('고유 블록'); // C.757: 옛 '×${PB.power.earth}'(블록 피해 배율) — 물공 기술은 진화체 고유 블록 하나에, 위력은 원래 블록
     const sh = abilityLines(formAbilitiesOf(getForm('t4:earth:physical'), zeroStats(), 'atk'), 'shinigami');
     expect(sh[2]!.description).toContain('암반 베기');
   });
@@ -111,28 +112,29 @@ describe('C.103 데이터·매핑 (GDD 49-1 1~3번)', () => {
   });
 });
 
-describe('C.103 기본 공격 블록 3계열 → 물공 블록 (49-1 2번)', () => {
-  it('공격 생성원만 바뀐다: 속성·물리 분류·피해 배율. 막기·회복·계열 가중은 그대로', () => {
-    const s = mk({ physBlock: physOf('t4:earth:physical')!, families: { 'family-a': { tiers: [{ multiplier: 1 }] }, 'family-b': { tiers: [{ multiplier: 1 }] }, 'family-c': { tiers: [{ multiplier: 1 }] } } });
+// C.757 (GDD 8-7 v6.487 진화체 고유 블록, 사용자 2026-12-09 "고유 블록이라는 거는 … 모든 진화체가 다 갖고 있는 거야"): 옛 '기본 공격 블록 3계열 전부 → 물공 블록(속성·물리·피해 배율)' 폐지.
+// 이제 바뀌는 것은 진화체 고유 블록(formBlock) 하나 — 노멀 물리 = 그 계열 기본 공격 블록, 그 밖 = 그 속성·계열 흡수 블록. 블록 위력·강화·출현표 몫은 원래 블록 그대로, 이름·기술만
+describe('C.757 물공 기술 = 진화체 고유 블록 하나에만 (옛 C.103 기본 공격 블록 3계열)', () => {
+  it('기본 공격 생성원은 물공 몸도 그대로(속성 없음·혼합·위력 배율 = 노멀 강화)', () => {
+    const s = mk({ physBlock: physOf('t4:earth:physical')!, formBlock: { element: 'earth', family: 'family-a' }, families: { 'family-a': { tiers: [{ multiplier: 1 }] }, 'family-b': { tiers: [{ multiplier: 1 }] }, 'family-c': { tiers: [{ multiplier: 1 }] } } });
     const [atk, guard, heal] = basicSources(s.params);
-    expect(atk).toMatchObject({ id: BASIC_SKILL_ID, element: 'earth', category: 'physical', powerMultiplier: 0.7, role: 'attack' });
+    expect(atk).toMatchObject({ id: BASIC_SKILL_ID, element: null, category: 'mixed', role: 'attack' });
     expect(guard).toMatchObject({ id: BASIC_GUARD_ID, element: null, role: 'guard' });
     expect(heal).toMatchObject({ id: BASIC_HEAL_ID, element: null, role: 'heal' });
     const pool = blockPoolOf(s.params);
     expect(pool.filter((e) => e.source.id === BASIC_SKILL_ID).map((e) => e.family).sort()).toEqual(['family-a', 'family-b', 'family-c']);
   });
-  it('물공 블록 피해 = 보통 기본 블록 × 배율 × 자속성 보정 (물리 분류 비, 노멀 속성 상성 없음)', () => {
+  it('기본 공격 블록 피해 = 물공 몸이어도 보통 기본 블록과 같다 (옛 물공 배율·자속성 보정 없음)', () => {
     const plain = mk({ playerElements: ['normal'] });
     const phys = mk({ playerElements: ['normal'], physBlock: physOf('t4:normal:physical')! });
     const b = blk(BASIC_SKILL_ID);
-    // 노멀 vs 불 적: 상성 없음. 보통 기본 블록은 혼합 분류, 물공 블록은 물리 분류 — 능력치가 모두 같아 비는 1
-    expect(blockDamage(phys, b)).toBeCloseTo(blockDamage(plain, b) * PB.power.normal! * phys.params.stabMultiplier);
+    expect(blockDamage(phys, b)).toBeCloseTo(blockDamage(plain, b));
   });
-  it('화면 이름: 물공 몸의 기본 공격 블록은 표 이름(종족별), 막기·회복은 그대로', () => {
+  it('화면 이름: 고유 블록(그 계열 기본 공격 블록) 하나만 표 이름, 다른 계열·막기는 그대로', () => {
     const hollow = getFaction('hollow');
-    const s = mk({ playerElements: ['earth'], physBlock: physOf('t4:earth:physical')! });
-    expect(blockName(blk(BASIC_SKILL_ID), battleLabels(hollow), 'hollow', s.params)).toBe('바위 자세');
-    expect(blockName(blk(BASIC_SKILL_ID), battleLabels(getFaction('shinigami')), 'shinigami', s.params)).toBe('암반 베기');
+    const s = mk({ playerElements: ['normal'], physBlock: physOf('t4:normal:physical')!, formBlock: { element: null, family: 'family-a', name: '기합' } });
+    expect(blockName(blk(BASIC_SKILL_ID, 'family-a'), battleLabels(hollow), 'hollow', s.params)).toBe('기합');
+    expect(blockName(blk(BASIC_SKILL_ID, 'family-b'), battleLabels(hollow), 'hollow', s.params)).toBe('교');
     expect(blockName(blk(BASIC_GUARD_ID, null), battleLabels(hollow), 'hollow', s.params)).toBe('막기');
     const plain = mk({ playerElements: ['earth'] });
     expect(blockName(blk(BASIC_SKILL_ID), battleLabels(hollow), 'hollow', plain.params)).toBe('조');

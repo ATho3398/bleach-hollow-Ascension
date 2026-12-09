@@ -573,7 +573,7 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
       const [slotsPanel, ownedPanel] = traitsTab(blockFaction, save.build, chestUi.traits, () => {
         persist();
         fill();
-      }, save.evolution.tierIndex, combatEvolutionOf(save.evolution).formId); // 지금 몸의 오리지널 블록 이름 (C.532)
+      }, save.evolution.tierIndex, kitActive(save.evolution) ? null : combatEvolutionOf(save.evolution).formId); // 지금 몸의 진화체 고유 블록 이름 (C.532 → C.757) — 초월자 kit 몸은 바뀜 없음(엔진과 같게)
       // 초월 특성 칸 (GDD 12-4 v6.039, C.436): 빌드 탭에도 — 기반과 상관없이 늘 붙는다
       const tt = transcendentTraitBlock(save.evolution);
       if (tt) slotsPanel!.append(tt);

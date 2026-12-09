@@ -1,0 +1,72 @@
+{
+  "shots": [
+    "01-fire-physical-slots.png",
+    "02-fire-physical-detail.png",
+    "03-after-rebirth-slots.png",
+    "04-absorb-owned-candidate.png"
+  ],
+  "errors": [],
+  "checks": {
+    "form": {
+      "note": null,
+      "formId": "t4:fire:physical",
+      "build": {
+        "owned": [
+          "t-fire-a",
+          "t-water-b",
+          "t-fire-c"
+        ],
+        "slots": [
+          "t-fire-a",
+          "t-water-b",
+          null,
+          null
+        ],
+        "equipOrder": [
+          "t-fire-a",
+          "t-water-b"
+        ],
+        "enhance": {
+          "fire": 7,
+          "water": 2
+        }
+      }
+    },
+    "formCells": [
+      "잔불 할퀴기",
+      "물 교",
+      "비어 있음",
+      "비어 있음"
+    ],
+    "formDetail": "불\n본체 슬롯 1번 칸\n잔불 할퀴기\n\n조(爪) · 불 속성\n진화체 고유 블록 · 원래 불 조\n불 공격 블록. 바에 쌓아 둘수록 일반 공격이 세진다.\n위력: 일반 공격 4.2회분\n체인: 같은 속성·같은 계열 블록이 붙으면 함께 발동\n속성 강화: 7/100 · 공격 블록 +35%\n\n닫기\n다른 칸으로\n빼기",
+    "rebirth": {
+      "note": "rebirth ok",
+      "formId": null,
+      "build": {
+        "owned": [
+          "t-fire-a"
+        ],
+        "slots": [
+          "t-fire-a",
+          null,
+          null
+        ],
+        "equipOrder": [
+          "t-fire-a"
+        ],
+        "enhance": {
+          "fire": 7
+        }
+      }
+    },
+    "rebirthCells": [
+      "불 조",
+      "비어 있음",
+      "비어 있음"
+    ],
+    "cands": [
+      "불잔불 할퀴기가진 블록기술강화 7/100✓ 고르기",
+      "불불 탄가진 블록기술강화 7/100✓ 고르기"
+    ]
+  }
+}
