@@ -292,3 +292,11 @@
 .bha-lginfo__grades { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--bha-sp-1) var(--bha-sp-5); padding: var(--bha-sp-2) var(--bha-sp-4); background: var(--bha-bg-1); }
 .bha-lginfo__grades[hidden] { display: none; }
 .bha-lginfo__grade { display: flex; justify-content: space-between; gap: var(--bha-sp-3); font-size: var(--bha-fs-xs); }
+/* C.772 (GDD 9-3): 누른 칸 = 선택 표시 · 칸 고르기 상태(장신구 [착용]) — 화면을 덮개로 어둡게, 고를 칸만 덮개 위에서 반짝 */
+.bha-eqslot.is-on { box-shadow: inset 0 0 0 2px var(--bha-focus), inset 0 1px 0 var(--bha-hi); }
+.bha-slotpick { position: absolute; inset: 0; z-index: var(--bha-z-float); background: var(--bha-scrim); backdrop-filter: grayscale(1) brightness(.6); display: flex; align-items: flex-start; justify-content: center; padding-top: var(--bha-sp-2); }
+.bha-slotpick__hint { padding: var(--bha-sp-1) var(--bha-sp-3); border-radius: var(--bha-r-sm); background: var(--bha-bg-2); color: var(--bha-text-1); font-size: var(--bha-fs-sm); box-shadow: inset 0 0 0 1px var(--bha-line-2); }
+.is-slotpick .bha-eqdoll, .is-slotpick .bha-eqcol, .is-slotpick .bha-eqleft { z-index: auto; }
+.is-slotpick .bha-eqslot.is-pickable { position: relative; z-index: calc(var(--bha-z-float) + 1); animation: bha-slotpick var(--bha-dur-5) var(--bha-ease-linear) infinite; box-shadow: inset 0 0 0 2px var(--bha-focus), inset 0 1px 0 var(--bha-hi); }
+@keyframes bha-slotpick { 0%, 100% { filter: none; } 50% { filter: brightness(1.6); } }
+@media (prefers-reduced-motion: reduce) { .is-slotpick .bha-eqslot.is-pickable { animation: none; filter: brightness(1.3); } }

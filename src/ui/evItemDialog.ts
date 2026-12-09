@@ -57,7 +57,7 @@ export function evItemDialog(faction: FactionConfig, save: SaveData, id: string,
   preview.dataset.evPreview = '';
   const useBtn = button({ label: '사용', variant: 'primary', onClick: () => use() });
   useBtn.dataset.act = 'ev-use';
-  const closeBtn = button({ label: '닫기', variant: 'ghost', onClick: close });
+  const closeBtn = button({ label: '닫기', onClick: close });
 
   const paintPreview = () => {
     const p = evItemPreview(save, id, stat, count);
@@ -208,7 +208,7 @@ function resetTicketDialog(faction: FactionConfig, save: SaveData, id: string, k
   useBtn.dataset.act = 'ev-use';
   useBtn.disabled = !can;
   const actions = el('div', 'bha-modal__actions');
-  actions.append(button({ label: '닫기', variant: 'ghost', onClick: close }), useBtn);
+  actions.append(button({ label: '닫기', onClick: close }), useBtn);
   modal.append(el('h2', 'bha-modal__title', name), el('p', 'bha-modal__body bha-faint', evItemText(id, faction)), ...(pickRow.childNodes.length ? [pickRow] : []), preview, actions);
   layer.append(modal);
   getOverlayHost().append(layer);

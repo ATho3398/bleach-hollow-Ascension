@@ -28,7 +28,7 @@ describe('회복 물건 그림', () => {
     expect(src('rewardItems.ts')).toContain('consumableArt(s.id)');
     expect(src('shopView.ts').match(/consumableArt\(/g)?.length).toBe(2);
     expect(src('bha/dock.ts')).toContain('itemArtSrc(q.id)');
-    expect(src('equipView.ts')).toContain('consumableArt(id)');
+    expect(src('equipView.ts')).toContain('artIcon(itemArtKey(bid)'); // 소모품 칸 그림 (상세 창은 C.772 에서 삭제 — 고르기 창)
     for (const f of ['bha/itemArt.ts', 'bha/lootGrid.ts']) expect(src(f)).not.toMatch(/hollow|shinigami/);
   });
 });

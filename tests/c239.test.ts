@@ -109,7 +109,9 @@ describe('159장 3·28·31~35: 상점 · 전투 소모품 상세', () => {
   });
   it('전투 소모품 상세: 남은 개수 한 곳, 대괄호·괄호 설명 없음', () => {
     const e = read('src/ui/equipView.ts');
-    expect(e).toContain('`남은 개수 ${n}');
+    // C.772: 소모품 칸 상세 창(openBattleItem) 삭제 — 칸을 누르면 고르기 창(빼기 포함). 개수는 고르기 줄 '×n' 한 곳
+    expect(e).not.toContain('function openBattleItem');
+    expect(e).toContain('×${save.shared.items[id] ?? 0}');
     expect(e).not.toContain('have: `보관 ${n}개`');
     expect(e).not.toContain('(전투당 1회, 1개 소모)');
   });

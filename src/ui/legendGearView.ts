@@ -69,7 +69,7 @@ export function openLegendGear(faction: FactionConfig, save: SaveData, uid: stri
   right.append(h('b', 'bha-lgright__title', `공통 효과 ${sel + 1}`), h('b', `bha-lgright__val ${gradeCls(g)}`, `${GEAR_GRADE_NAMES[g]} ${valueText(legendOptLines(it.kind, it.star, o), faction.id)}`));
   const acts = h('div', 'bha-lgacts');
   for (const act of ['convert', 'refine', 'optUp'] as OptAction[]) {
-    const b = button({ label: ACT_NAMES[act], variant: act === 'optUp' ? 'primary' : 'ghost', onClick: () => {
+    const b = button({ label: ACT_NAMES[act], variant: act === 'optUp' ? 'primary' : undefined, onClick: () => {
       if (locked) return void showToast({ eyebrow: '전설 장비', title: locked }, 0, 2200);
       openConfirm(faction, save, uid, sel, act, () => reopen(sel));
     } });

@@ -103,7 +103,7 @@ export function healBag(o: HealBagSpec): () => void {
       ...(note ? [el('p', 'bha-modal__body', note)] : []),
       (() => {
         const a = el('div', 'bha-modal__actions');
-        a.append(button({ label: '닫기', variant: 'ghost', onClick: close }));
+        a.append(button({ label: '닫기', onClick: close }));
         return a;
       })(),
     );

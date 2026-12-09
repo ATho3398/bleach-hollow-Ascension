@@ -110,7 +110,7 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
     actions: [
       { key: 'upgrade', label: () => '강화하기', variant: 'primary', onClick: () => { close(); openPetUpgrade(faction, save, id, art, changed); } },
       {
-        key: on ? 'leave' : 'take', label: () => (on ? '두고 가기' : '데리고 가기'), variant: 'ghost', disabled: locked !== null,
+        key: on ? 'leave' : 'take', label: () => (on ? '두고 가기' : '데리고 가기'), variant: on ? 'ghost' : 'primary', disabled: locked !== null, // 데리고 가기 = 주 버튼 (C.772)
         onClick: () => { close(); if (slot === 2 ? choosePet2(save, null) : choosePet(save, on ? null : id)) changed(); },
       },
     ],

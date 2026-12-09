@@ -331,7 +331,8 @@ export function itemDialog(s: ItemDialogSpec): () => void {
   acts.append(closeBtn);
   s.actions.forEach((a) => {
     // 못 쓰는 행동 = 흐리게 자리 유지(is-disabled·aria-disabled — 기기 ▲▼ 로도 닿는다), 누르면 이유 한 줄 (PROMPT 5절 4)
-    const b = button({ label: a.label(1), variant: a.variant ?? 'primary', onClick: () => {
+    // 'ghost'(보조 행동 — 해제·빼기·두고 가기·뒤로)도 아래 줄에서는 [닫기]와 같은 블록 버튼 (C.772, 사용자 2026-12-09 "펫 데리고가기 버튼만 블록형태없어서 안보임") — 글자만 뜨는 버튼 없음
+    const b = button({ label: a.label(1), variant: a.variant === 'ghost' ? undefined : a.variant ?? 'primary', onClick: () => {
       if (!a.disabled) return a.onClick(qty);
       lockLine.textContent = a.note ?? s.lock ?? '지금은 할 수 없다';
       lockLine.hidden = false;

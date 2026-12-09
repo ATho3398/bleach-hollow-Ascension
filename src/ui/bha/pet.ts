@@ -1,5 +1,6 @@
 // 펫 표시 (GDD 90장, C.144 임시): 방·원정에서 캐릭터 옆에 작게. 그림 키(펫 데이터 art)에 파일이 있으면 그림, 없으면 효과 아이콘이 든 원.
 import { artUrls } from '../../data/art/manifest';
+import { findArtFile } from '../../data/art/files';
 import { getPet, petPlace, PET_ART_SCALE, type PetEffect } from '../../data/pets';
 import type { FactionConfig } from '../../engine/faction';
 
@@ -23,8 +24,18 @@ export function petArtSrc(petId: string, faction?: PetArtFaction): string | null
 /** 목록·칸·창의 펫 그림 (C.739, GDD 9-4): 그림이 있으면 칸에 맞춰 크기를 스스로 정하는 그림(fitArt — 여백 뺀 전신이 칸의 약 80%, 정수 배율),
  *  없으면 효과 아이콘. 가방 펫 탭·장착 칸·펫 창·펫 스킨·보상 칸이 같이 쓴다 (방·전투에서 따라다니는 펫은 petBuddy — 크기 규칙 따로) */
 export function petCardArt(petId: string, faction?: PetArtFaction): HTMLElement {
-  const src = petArtSrc(petId, faction);
+  const src = petCardSrc(petId, faction) ?? petArtSrc(petId, faction);
   return src ? fitArt(src) : iconArt(petIconId(petId));
+}
+
+/** 카드 칸 안 '제자리' 그림 꼬리 (C.772, GDD 9-4): 날아다니는 펫(지옥나비·까마귀 등)은 칸 안에서 자리를 옮기며 날지 않는다 —
+ *  `<그림 키>-card` 파일(scripts/pet-card-still.py — 프레임마다 위치 이동을 빼고 날갯짓만)이 있으면 카드·칸·창은 그것을 쓴다. 방·모험 따라다니는 펫(petArt)은 원본 그대로 */
+export const PET_CARD_SUFFIX = '-card';
+export function petCardSrc(petId: string, faction?: PetArtFaction): string | null {
+  const def = getPet(petId);
+  if (!def) return null;
+  const f = findArtFile(`${faction?.petArt?.[petId] ?? def.art}${PET_CARD_SUFFIX}`);
+  return f ? `${BASE.replace(/\/$/, '')}/${f}` : null;
 }
 
 /** 그림이 없을 때 쓰는 아이콘 id */

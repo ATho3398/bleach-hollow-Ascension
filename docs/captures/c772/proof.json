@@ -1,0 +1,120 @@
+{
+  "shots": [
+    "05-pet-cards.png",
+    "01-pet-detail-take.png",
+    "02-slot-tap-tab.png",
+    "03-slot-pick.png",
+    "04-slot-picked.png",
+    "06-battle-slot-pick.png"
+  ],
+  "errors": [],
+  "checks": {
+    "petCardImgs": [
+      "/art/pet-bone-crow-card.webp",
+      "/art/pet-hell-butterfly-card.webp"
+    ],
+    "petButtons": [
+      "닫기 | bha-btn bha-itemmodal__closebtn",
+      "강화하기 | bha-btn bha-btn--primary",
+      "데리고 가기 | bha-btn bha-btn--primary"
+    ],
+    "afterSlotTap": {
+      "dialog": false,
+      "pick": false,
+      "tab": "장신구4",
+      "on": [
+        "acc1"
+      ],
+      "slotpick": false,
+      "pickable": [],
+      "slots": [
+        "방어구: 대장 하오리",
+        "전투 소모품: 소형 회복약 3개",
+        "펫: 지옥나비",
+        "장신구 1: 영웅 올스탯 장신구",
+        "장신구 2: 슈퍼 부대장 완장",
+        "장신구 3: 비어 있음"
+      ]
+    },
+    "equipButtons": [
+      "닫기",
+      "착용"
+    ],
+    "pickState": {
+      "dialog": false,
+      "pick": false,
+      "tab": "장신구4",
+      "on": [
+        "acc1"
+      ],
+      "slotpick": true,
+      "pickable": [
+        "acc1",
+        "acc2",
+        "acc3"
+      ],
+      "slots": [
+        "방어구: 대장 하오리",
+        "전투 소모품: 소형 회복약 3개",
+        "펫: 지옥나비",
+        "장신구 1: 영웅 올스탯 장신구",
+        "장신구 2: 슈퍼 부대장 완장",
+        "장신구 3: 비어 있음"
+      ]
+    },
+    "afterCancel": {
+      "dialog": false,
+      "pick": false,
+      "tab": "장신구4",
+      "on": [
+        "acc1"
+      ],
+      "slotpick": false,
+      "pickable": [],
+      "slots": [
+        "방어구: 대장 하오리",
+        "전투 소모품: 소형 회복약 3개",
+        "펫: 지옥나비",
+        "장신구 1: 영웅 올스탯 장신구",
+        "장신구 2: 슈퍼 부대장 완장",
+        "장신구 3: 비어 있음"
+      ]
+    },
+    "afterPick": {
+      "dialog": false,
+      "pick": false,
+      "tab": "장신구4",
+      "on": [
+        "acc1"
+      ],
+      "slotpick": false,
+      "pickable": [],
+      "slots": [
+        "방어구: 대장 하오리",
+        "전투 소모품: 소형 회복약 3개",
+        "펫: 지옥나비",
+        "장신구 1: 영웅 올스탯 장신구",
+        "장신구 2: 혈 장신구",
+        "장신구 3: 비어 있음"
+      ]
+    },
+    "battleSlot": {
+      "dialog": false,
+      "pick": true,
+      "tab": "장신구4",
+      "on": [
+        "acc1"
+      ],
+      "slotpick": false,
+      "pickable": [],
+      "slots": [
+        "방어구: 대장 하오리",
+        "전투 소모품: 소형 회복약 3개",
+        "펫: 지옥나비",
+        "장신구 1: 영웅 올스탯 장신구",
+        "장신구 2: 혈 장신구",
+        "장신구 3: 비어 있음"
+      ]
+    }
+  }
+}

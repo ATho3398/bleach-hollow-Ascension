@@ -38,7 +38,7 @@ export function pickDialog(o: { title: string; body: string; options: readonly P
     b.dataset.pick = op.key;
     return b;
   });
-  list.append(...btns, button({ label: '닫기', variant: 'ghost', onClick: close }));
+  list.append(...btns, button({ label: '닫기', onClick: close }));
   modal.append(list);
   layer.append(modal);
   getOverlayHost().append(layer);

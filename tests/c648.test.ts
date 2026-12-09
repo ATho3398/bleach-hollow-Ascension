@@ -119,7 +119,7 @@ describe('다시 뽑기권 삭제 (GDD 5-3 v6.375)', () => {
 describe('가방 화면 (C.648)', () => {
   it('장비 칸을 누르면 끼고 있든 없든 그 분류 탭으로 (옵션 창 없음) · 펫 칸도', () => {
     const v = read('src/ui/equipView.ts');
-    expect(v).toContain("    b.onclick = () => {\n      ui.tab = GEAR_SLOT_KIND[s];\n      redraw(`slot:${s}`);\n    };");
+    expect(v).toContain("    b.onclick = () => {\n      ui.tab = GEAR_SLOT_KIND[s];\n      ui.slot = s;\n      redraw(`slot:${s}`);\n    };"); // C.772: 누른 칸 선택 표시
     expect(v).not.toMatch(/if \(it\) return openGear/);
     expect(v).not.toMatch(/if \(pid\) return openPet/);
     expect(v).not.toContain('장비가 없다. 모험 드롭');
