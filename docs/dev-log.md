@@ -771,3 +771,14 @@ BALANCE_VERSION 257 → 258. 세이브 형식 그대로(바뀐 모습은 지금 
 - **규칙 문서**(마스터 지시 — CLAUDE.md 1번·automation 4장·기획서 18절에 '이름·단순 수치는 기다리지 않고 임시값으로 먼저 구현' 추가): 이 세션에서 CLAUDE.md 수정이 권한 검사로 막혀 **넣지 않았다** — 사용자가 직접 확인·수정할 몫으로 남김.
 - **테스트**: `tests/formBlock.test.ts` 이름 표 검사(바뀌는 진화체 26종·양 종족 같음·이름 38개 서로 다름·대표 이름).
 - **캡처** `docs/captures/c758`(PC 844×390 1배, `FB_NAMES=… node scripts/formblock-proof.cjs`, 오류 0): 05 호로 브라사(불 혼합) 불 교 → '숯불 물기' · 06 사신 연우(물 특수) 물 귀 → '장마 일섬' · 07 호로 판타노(히든 융합 물+흙) 물 교 → '늪 되받기'.
+
+## C.759 — 무기 강화 팝업: 코등이 확대 칸에 기본 코등이 도트 그림 (GDD 9-1 ② v6.490, S-23)
+세이브 형식·BALANCE_VERSION 그대로. 코등이 세션(아트) 브랜치 `claude/great-archimedes-3g9woa` 의 C.739 판(ce668abb4)이 main 에 안 들어와 있던 것을 지금 main(C.748 100강 화면)에 옮겨 넣음 — 커밋 머지가 아니라 같은 기능을 다시 구현.
+- **지시**: 사용자 2026-12-08 "기본 코등이는 무기 코등이 상세칸에 넣어라" · 12-09 "새 금 음영만 적용해서 게임에 반영" · 12-09 "혹시 코등이 도트 넣는거 아직 배포 안된거?" → 마스터AW.
+- **그림** `public/art/weapon-guard.png`(그 브랜치 최신 = 코등이 번호 1 기준 그림, 정면도 64×64, v0.2 금 음영).
+- **화면** `src/ui/weaponView.ts`: `PART_ART_KEY`(`weapon.<부위>`) · 팝업 확대 칸 `partZoomArt` — `artSrc` 로 그림 파일이 있으면 `<img class="bha-wpzoom__img">`(픽셀 그대로, 칸(여백 `--bha-sp-6` 뺀)에 들어가는 가장 큰 **정수 배율** `pixelScale` — 지금 팝업에서 3배 = 192px), 없으면 칼 실루엣 확대 그대로. 다른 부위도 `public/art/weapon-<부위>.png` 만 넣으면 붙는다. 종족 분기 없음.
+- **메인 칼 그림**: 무기 탭 본 화면 칼은 옆모습 SVG(코등이 = 세로 타원 `bha-wpart--guard`)라 정면도 코등이를 넣으면 칼 모양·부위 누르기 칸·지시선 배치를 바꿔야 함 → 이번에는 팝업만(기획서 9-1 에 적음).
+- **CSS** `screens-lcd.css` `.bha-wpzoom__img`(가운데·pixelated, 새 색·간격 없음).
+- **아트 원본** 같이 가져옴(게임에 안 쓰임): `docs/design/tsuba/`(RULES·catalog·guide·preview) · `scripts/pixelfx/custom/custom/_tsuba*.js`·`tsuba*.js` · `scripts/pixelfx/tsuba-check.mjs`·`tsuba-render.mjs`·`tsuba-sheet.py`.
+- **테스트** `tests/c759.test.ts`(그림 키·파일 규칙 · 64×64 PNG · 정수 배율 · 그림 있으면 img / 없으면 실루엣).
+- **캡처** `docs/captures/c759/`(PC 844×390 1배, `scripts/c759-proof.cjs`, 오류 0): 01 사신 코등이 팝업 · 02 칼날 팝업(그림 없음 = 실루엣) · 03 호로 코등이 팝업.
