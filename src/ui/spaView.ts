@@ -2,6 +2,7 @@
 // 평소 온천은 가득 차도 머문다(GDD v6.005 — 가득 뒤엔 방과 같은 속도로 배가 꺼짐), 튜토리얼 온천만 가득 차면 저절로 나온다. 뒤로·[방으로 돌아가기] = 나오기.
 // C.201 (GDD 128장 6): 화면 전체가 온천 장면, 캐릭터가 걸어 들어와 탕에 앉는다, [방으로 돌아가기]·ⓘ(쉬는 중 설명) = 왼쪽 위 작게, 체력·배부름 = 방처럼 머리 위 상태 창.
 // 배경 그림 키 scene.spa·온천 모션은 사용자 그림 대기 — 없으면 임시 배경(탕 도형)과 CSS 임시 연출(몸 아래쪽을 물이 가림). 이름은 종족 설정 worldmap.spaName(월드맵 장소, GDD 153장 1).
+import { elementLocalRect } from './bha/viewport';
 import { elementLocalBox } from './bha/viewport';
 import { BALANCE } from '../config/balance';
 import { fixParticles } from '../engine/josa';
@@ -180,7 +181,14 @@ export function spaView(root: HTMLElement, faction: FactionConfig, save: SaveDat
     const dx = shift(half, half + statusInfoBtn.offsetWidth + 2);
     // 위 끝 하한 (방 C.281 과 같은 뜻): 박스+이름표가 장면 위로 나가면(상태이상 줄이 늘어 박스가 높을 때) 그만큼 아래로 — 머리와 겹쳐도 잘리지 않게
     const top = actor.offsetTop + chipRow.offsetTop - (nameTag ? nameTag.offsetHeight + 4 : 0);
-    const dy = Math.max(0, pad - top);
+    let dy = Math.max(0, pad - top);
+    // 오른쪽 위 재화 칸(.bha-corner)과 가로로 겹치면 그 아래까지 (C.770 UI 전수조사: 들어올 때 오른쪽 위에 선 캐릭터의 상태 박스 이름표가 재화 칩 밑에 깔렸다)
+    const corner = scene.closest('.bha-app')?.querySelector<HTMLElement>('.bha-corner');
+    if (corner && corner.offsetWidth) {
+      const sr = elementLocalRect(scene), kr = elementLocalRect(corner);
+      const bl = cx + dx - half, br = cx + dx + half + statusInfoBtn.offsetWidth + 2;
+      if (br > kr.left - sr.left - pad && bl < kr.left - sr.left + kr.width + pad) dy = Math.max(dy, kr.top - sr.top + kr.height + pad - top);
+    }
     chipRow.style.translate = dx || dy ? `${Math.round(dx)}px ${Math.round(dy)}px` : '';
     const hh = hpBox.offsetWidth / 2;
     const hx = shift(hh, hh);

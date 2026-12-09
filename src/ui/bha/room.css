@@ -110,6 +110,7 @@
 /* C.770: 이름 + ×개수가 칸보다 길면(에너지 드링크 ×999) 개수를 다음 줄로 — 옛 nowrap 은 칸 밖으로 넘쳤다 */
 .bha-homedock__foodname { max-width: 100%; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.2; }
 .bha-homedock__foodname .bha-num, .bha-homedock__foodlabel { white-space: nowrap; }
+.bha-homedock__foodname > .bha-num { display: block; } /* C.770: ×개수는 늘 둘째 줄 — 칸마다 한 줄/두 줄이 섞여 줄이 어긋났다 */
 /* 먹이 카드 효과 줄 (GDD 211장): 지금 먹이면 움직이는 효과 전부 = 아이콘(상태창 색) + 수치. 좁으면 다음 줄로 */
 .bha-homedock__foodfx { display: flex; flex-wrap: wrap; justify-content: center; column-gap: var(--bha-sp-2); row-gap: 0; }
 .bha-homedock__fx { --c: var(--bha-text-2); display: inline-flex; align-items: center; gap: 1px; }

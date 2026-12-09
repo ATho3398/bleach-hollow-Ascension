@@ -43,7 +43,7 @@ export function towerRewardText(faction: FactionConfig, r: TowerReward): string 
   if (r.food) parts.push(`${faction.foodNames[r.food]} 1`);
   if (r.jade > 0) parts.push(`영옥 ${r.jade}`);
   const t = r.titleId ? TITLES.find((x) => x.id === r.titleId) : undefined;
-  if (t) parts.push(`칭호 「${titleName(t, faction.id)}」`);
+  if (t) parts.push(`칭호 「${titleName(t, faction.id).replace(/ /g, '\u00a0')}」`); // 칭호 이름은 한 덩어리 (C.770)
   if (r.accessory) parts.push('영웅 장신구 1개'); // 10층마다 (GDD 6-16 v6.445, 코딩 F)
   return parts.join(' · ');
 }
@@ -154,7 +154,7 @@ export function towerResultView(root: HTMLElement, faction: FactionConfig, f: To
   ];
   // 받은 것(첫 클리어 골드·먹이·영옥 · 수련권) = 공용 획득 보상 바둑판 (GDD 6-12 v6.350 — 옛 '첫 클리어 보상'·'수련권' 글 줄 대체). 칭호는 물건이 아니라 한 줄
   const title = res.firstClear && f.reward.titleId ? TITLES.find((x) => x.id === f.reward.titleId) : undefined;
-  if (title) rows.push({ label: '칭호', icon: 'i-title', mod: 'good', value: `「${titleName(title, faction.id)}」` });
+  if (title) rows.push({ label: '칭호', icon: 'i-title', mod: 'good', value: `「${titleName(title, faction.id).replace(/ /g, '\u00a0')}」` });
   else if (won && !res.firstClear) rows.push({ label: '보상', icon: 'i-rare', value: '이미 받은 층' });
   rows.push({ label: '다음', icon: 'i-play', value: res.next === null ? '정상에 올랐다' : towerFloorText(faction, res.next) });
   // 이번에 오른 노력치 칩 (GDD 217장 3) — 오른 것 없으면 칩 없음

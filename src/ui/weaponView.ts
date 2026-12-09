@@ -283,7 +283,7 @@ function partInfo(faction: FactionConfig, save: SaveData, p: WeaponPart, enhance
   now.append(h('small', '', `지금 +${lv}`), h('b', '', weaponPartText(save, p, st(faction))));
   if (cost) {
     const next = h('div');
-    next.append(h('small', '', `다음 +${lv + 1}`), h('b', '', weaponPartText(save, p, st(faction), lv + 1)));
+    next.append(h('small', '', `다음 +${lv + 1}`), h('b', '', weaponPartText(save, p, st(faction), lv + 1).replace(/ · /g, '\u00a0· ')));
     stepBox.append(now, icon('i-chevron-right'), next);
   } else {
     const next = h('div');

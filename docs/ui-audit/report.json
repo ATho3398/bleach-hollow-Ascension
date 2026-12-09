@@ -1,296 +1,6 @@
 {
- "states": 975,
- "problems": [
-  {
-   "kind": "겹침",
-   "key": "button.bha-art.bha-prop|둥지 ↔ button.bha-art.bha-prop|시장",
-   "detail": "ctrl/ctrl 겹친 넓이 19%",
-   "rect": {
-    "l": 206,
-    "t": 464,
-    "w": 89,
-    "h": 29
-   },
-   "path": "bha-app > bha-room__body > bha-room__scene > bha-art @bha-app.bha-room.bha-worldmap.bha-v2 ↔ bha-app > bha-room__body > bha-room__scene > bha-art @bha-app.bha-room.bha-worldmap.bha-v2",
-   "where": [
-    {
-     "job": "late-hollow-port",
-     "state": "세로 방 › 월드맵",
-     "shot": "late-hollow-port-075-세로_방_월드맵.png"
-    }
-   ]
-  },
-  {
-   "kind": "겹침",
-   "key": "span.bha-prop__tag|대장장이 ↔ button.bha-art.bha-char|캐릭터",
-   "detail": "text/ctrl 겹친 넓이 100%",
-   "rect": {
-    "l": 212,
-    "t": 296,
-    "w": 9,
-    "h": 41
-   },
-   "path": "bha-room__body > bha-room__scene > bha-art > bha-prop__tag @bha-app.bha-room.bha-market.bha-v2 ↔ bha-app > bha-room__body > bha-room__scene > bha-art @bha-app.bha-room.bha-market.bha-v2",
-   "where": [
-    {
-     "job": "late-hollow-port",
-     "state": "세로 방 › 월드맵 › 시장",
-     "shot": "late-hollow-port-076-세로_방_월드맵_시장.png"
-    }
-   ]
-  },
-  {
-   "kind": "가려짐",
-   "key": "button.bha-art.bha-prop|붕옥",
-   "detail": "가운데를 b.bha-num|×999 가 덮음",
-   "rect": {
-    "l": 73,
-    "t": 519,
-    "w": 101,
-    "h": 87
-   },
-   "path": "bha-app > bha-room__body > bha-room__scene > bha-art @bha-app.bha-room.bha-room--home.bha-v2",
-   "where": [
-    {
-     "job": "late-hollow-port",
-     "state": "세로 방 › 캐릭터 › 식사 / 영력 보급",
-     "shot": "late-hollow-port-091-세로_방_캐릭터_식사_영력_보급.png"
-    },
-    {
-     "job": "late-shinigami-land",
-     "state": "방 › 캐릭터 › 식사 / 영력 보급",
-     "shot": "late-shinigami-land-200-방_캐릭터_식사_영력_보급.png"
-    },
-    {
-     "job": "late-shinigami-land",
-     "state": "방 › 캐릭터 › 식사 / 영력 보급 › 첫 끼니 999개, 배부름 +100 · 체력 +8% ·",
-     "shot": "late-shinigami-land-207-방_캐릭터_식사_영력_보급_첫_끼니_999개_배부름_100_체력_8_.png"
-    },
-    {
-     "job": "late-shinigami-land",
-     "state": "방 › 소모품 › 각성제 999개, 컨디션 +30 › 식사 / 영력 보급",
-     "shot": "late-shinigami-land-215-방_소모품_각성제_999개_컨디션_30_식사_영력_보급.png"
-    },
-    {
-     "job": "late-shinigami-land",
-     "state": "대본 방 빈사·사망/48시간 뒤/먹이 누르기",
-     "shot": "late-shinigami-land-262-대본_방_빈사_사망_48시간_뒤_먹이_누르기.png"
-    },
-    {
-     "job": "late-hollow-land",
-     "state": "방 › 캐릭터 › 식사 / 영력 보급",
-     "shot": "late-hollow-land-203-방_캐릭터_식사_영력_보급.png"
-    },
-    {
-     "job": "late-hollow-land",
-     "state": "방 › 캐릭터 › 식사 / 영력 보급 › 첫 끼니 999개, 배부름 +100 · 체력 +8% ·",
-     "shot": "late-hollow-land-211-방_캐릭터_식사_영력_보급_첫_끼니_999개_배부름_100_체력_8_.png"
-    },
-    {
-     "job": "late-hollow-land",
-     "state": "방 › 소모품 › 각성제 999개, 컨디션 +30 › 식사 / 영력 보급",
-     "shot": "late-hollow-land-218-방_소모품_각성제_999개_컨디션_30_식사_영력_보급.png"
-    },
-    {
-     "job": "late-hollow-land",
-     "state": "대본 방 빈사·사망/48시간 뒤/먹이 누르기",
-     "shot": "late-hollow-land-265-대본_방_빈사_사망_48시간_뒤_먹이_누르기.png"
-    },
-    {
-     "job": "late-shinigami-port",
-     "state": "세로 방 › 캐릭터 › 식사 / 영력 보급",
-     "shot": "late-shinigami-port-080-세로_방_캐릭터_식사_영력_보급.png"
-    }
-   ]
-  },
-  {
-   "kind": "글자 잘림",
-   "key": "p.bha-faint|고유 능력 바 맨 앞 2칸에 낙화 블록 고정",
-   "detail": "보이는 글자 83% (자른 상자 bha-itemmodal__desc.bha-itemmodal__rich)",
-   "rect": {
-    "l": 346,
-    "t": 380,
-    "w": 272,
-    "h": 205
-   },
-   "path": "bha-itemmodal__right > bha-itemmodal__descbox > bha-itemmodal__desc > bha-faint",
-   "where": [
-    {
-     "job": "late-shinigami-land",
-     "state": "방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 › 공화 히든",
-     "shot": "late-shinigami-land-023-방_책장_정렬_기준_기본_누르면_다음_기준_공화_히든.png"
-    }
-   ]
-  },
-  {
-   "kind": "겹침",
-   "key": "button.bha-hgorb__art|붕옥 개발 100% 요약 ↔ button.bha-hgmat.bha-hgmat--soul|세공(고순도 윤활제) 50 / 50강",
-   "detail": "ctrl/ctrl 겹친 넓이 15%",
-   "rect": {
-    "l": 163,
-    "t": 91,
-    "w": 11,
-    "h": 39
-   },
-   "path": "bha-lcdpage__col > bha-hgorb > bha-hgorb__field > bha-hgorb__art @bha-app.bha-lcdpage.bha-hogyoku-page.bha-hogyoku-main ↔ bha-lcdpage__col > bha-hgorb > bha-hgorb__field > bha-hgmat @bha-app.bha-lcdpage.bha-hogyoku-page.bha-hogyoku-main",
-   "where": [
-    {
-     "job": "late-shinigami-land",
-     "state": "방 › 붕옥 › 세공 강화하기 › 일괄 강화 › 일괄 강화",
-     "shot": "late-shinigami-land-185-방_붕옥_세공_강화하기_일괄_강화_일괄_강화.png"
-    },
-    {
-     "job": "late-hollow-land",
-     "state": "방 › 붕옥 › 세공 강화하기 › 일괄 강화 › 일괄 강화",
-     "shot": "late-hollow-land-188-방_붕옥_세공_강화하기_일괄_강화_일괄_강화.png"
-    }
-   ]
-  },
-  {
-   "kind": "겹침",
-   "key": "button.bha-hgorb__art|붕옥 개발 100% 요약 ↔ button.bha-hgmat.bha-hgmat--shard|정제(혼백 여과기) 50 / 50강",
-   "detail": "ctrl/ctrl 겹친 넓이 15%",
-   "rect": {
-    "l": 319,
-    "t": 91,
-    "w": 11,
-    "h": 39
-   },
-   "path": "bha-lcdpage__col > bha-hgorb > bha-hgorb__field > bha-hgorb__art @bha-app.bha-lcdpage.bha-hogyoku-page.bha-hogyoku-main ↔ bha-lcdpage__col > bha-hgorb > bha-hgorb__field > bha-hgmat @bha-app.bha-lcdpage.bha-hogyoku-page.bha-hogyoku-main",
-   "where": [
-    {
-     "job": "late-shinigami-land",
-     "state": "방 › 붕옥 › 세공 강화하기 › 일괄 강화 › 일괄 강화",
-     "shot": "late-shinigami-land-185-방_붕옥_세공_강화하기_일괄_강화_일괄_강화.png"
-    },
-    {
-     "job": "late-hollow-land",
-     "state": "방 › 붕옥 › 세공 강화하기 › 일괄 강화 › 일괄 강화",
-     "shot": "late-hollow-land-188-방_붕옥_세공_강화하기_일괄_강화_일괄_강화.png"
-    }
-   ]
-  },
-  {
-   "kind": "겹침",
-   "key": "button.bha-hgorb__art|붕옥 개발 100% 요약 ↔ button.bha-hgmat.bha-hgmat--essence|주입(영압 결정) 50 / 50강",
-   "detail": "ctrl/ctrl 겹친 넓이 15%",
-   "rect": {
-    "l": 319,
-    "t": 226,
-    "w": 11,
-    "h": 39
-   },
-   "path": "bha-lcdpage__col > bha-hgorb > bha-hgorb__field > bha-hgorb__art @bha-app.bha-lcdpage.bha-hogyoku-page.bha-hogyoku-main ↔ bha-lcdpage__col > bha-hgorb > bha-hgorb__field > bha-hgmat @bha-app.bha-lcdpage.bha-hogyoku-page.bha-hogyoku-main",
-   "where": [
-    {
-     "job": "late-shinigami-land",
-     "state": "방 › 붕옥 › 세공 강화하기 › 일괄 강화 › 일괄 강화",
-     "shot": "late-shinigami-land-185-방_붕옥_세공_강화하기_일괄_강화_일괄_강화.png"
-    },
-    {
-     "job": "late-hollow-land",
-     "state": "방 › 붕옥 › 세공 강화하기 › 일괄 강화 › 일괄 강화",
-     "shot": "late-hollow-land-188-방_붕옥_세공_강화하기_일괄_강화_일괄_강화.png"
-    }
-   ]
-  },
-  {
-   "kind": "터치 영역 작음",
-   "key": "button.bha-mark|찢김 1/5개 — 일반 공격 피해 +1%",
-   "detail": "24×24 (< 24px)",
-   "rect": {
-    "l": 246,
-    "t": 218,
-    "w": 23,
-    "h": 14
-   },
-   "path": "bha-unit > bha-unit__hp > bha-marks > bha-mark",
-   "where": [
-    {
-     "job": "late-hollow-land",
-     "state": "대본 전투/커서",
-     "shot": "late-hollow-land-270-대본_전투_커서.png"
-    },
-    {
-     "job": "late-hollow-land",
-     "state": "대본 전투 소모품·장비/소모품 쓰기",
-     "shot": "late-hollow-land-276-대본_전투_소모품_장비_소모품_쓰기.png"
-    }
-   ]
-  },
-  {
-   "kind": "터치 영역 작음",
-   "key": "button.bha-mark|찢김 2/5개 — 일반 공격 피해 +2%",
-   "detail": "24×24 (< 24px)",
-   "rect": {
-    "l": 246,
-    "t": 218,
-    "w": 23,
-    "h": 14
-   },
-   "path": "bha-unit > bha-unit__hp > bha-marks > bha-mark",
-   "where": [
-    {
-     "job": "late-hollow-land",
-     "state": "대본 전투/0초",
-     "shot": "late-hollow-land-271-대본_전투_0초.png"
-    },
-    {
-     "job": "late-hollow-land",
-     "state": "대본 전투 소모품·장비/0초",
-     "shot": "late-hollow-land-277-대본_전투_소모품_장비_0초.png"
-    }
-   ]
-  },
-  {
-   "kind": "터치 영역 작음",
-   "key": "button.bha-mark|찢김 5/5개 — 일반 공격 피해 +5%",
-   "detail": "24×24 (< 24px)",
-   "rect": {
-    "l": 246,
-    "t": 218,
-    "w": 23,
-    "h": 14
-   },
-   "path": "bha-unit > bha-unit__hp > bha-marks > bha-mark",
-   "where": [
-    {
-     "job": "late-hollow-land",
-     "state": "대본 전투/5초",
-     "shot": "late-hollow-land-273-대본_전투_5초.png"
-    },
-    {
-     "job": "late-hollow-land",
-     "state": "대본 전투/8초",
-     "shot": "late-hollow-land-274-대본_전투_8초.png"
-    },
-    {
-     "job": "late-hollow-land",
-     "state": "대본 전투 소모품·장비/5초",
-     "shot": "late-hollow-land-279-대본_전투_소모품_장비_5초.png"
-    }
-   ]
-  },
-  {
-   "kind": "터치 영역 작음",
-   "key": "button.bha-mark|찢김 4/5개 — 일반 공격 피해 +4%",
-   "detail": "24×24 (< 24px)",
-   "rect": {
-    "l": 246,
-    "t": 218,
-    "w": 23,
-    "h": 14
-   },
-   "path": "bha-unit > bha-unit__hp > bha-marks > bha-mark",
-   "where": [
-    {
-     "job": "late-hollow-land",
-     "state": "대본 전투 소모품·장비/3초",
-     "shot": "late-hollow-land-278-대본_전투_소모품_장비_3초.png"
-    }
-   ]
-  }
- ],
+ "states": 980,
+ "problems": [],
  "allowed": [
   {
    "kind": "겹침",
@@ -308,37 +18,43 @@
    "kind": "겹침",
    "key": "button.bha-art.bha-char|캐릭터 ↔ button.bha-art.bha-prop|둥지",
    "why": "월드맵 캐릭터는 지금 있는 장소(홈 — 호로 둥지·사신 대원실) 그림 위에 서는 게 규칙(GDD 6절 월드맵)",
-   "n": 4
+   "n": 3
   },
   {
    "kind": "가려짐",
    "key": "button.bha-art.bha-prop|가방",
    "why": "식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다)",
-   "n": 53
+   "n": 48
   },
   {
    "kind": "가려짐",
    "key": "button.bha-art.bha-prop|수련장",
    "why": "식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다)",
-   "n": 49
+   "n": 44
   },
   {
    "kind": "겹침",
    "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 호 ↔ button.bha-info.bha-room__statusinfo|상태 설명",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 24
+   "n": 23
   },
   {
    "kind": "겹침",
    "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 호 ↔ svg.bha-icon|",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 24
+   "n": 23
   },
   {
    "kind": "겹침",
    "key": "button.bha-art.bha-char|캐릭터 ↔ button.bha-art.bha-prop|대원실",
    "why": "월드맵 캐릭터는 지금 있는 장소(홈 — 호로 둥지·사신 대원실) 그림 위에 서는 게 규칙(GDD 6절 월드맵)",
-   "n": 4
+   "n": 3
+  },
+  {
+   "kind": "가려짐",
+   "key": "button.bha-art.bha-prop|붕옥",
+   "why": "식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다)",
+   "n": 40
   },
   {
    "kind": "가려짐",
@@ -354,15 +70,21 @@
   },
   {
    "kind": "가려짐",
-   "key": "button.bha-art.bha-prop|붕옥",
-   "why": "식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다)",
-   "n": 35
-  },
-  {
-   "kind": "가려짐",
    "key": "button.bha-art.bha-char|캐릭터",
    "why": "식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다)",
    "n": 14
+  },
+  {
+   "kind": "겹침",
+   "key": "button.bha-room__status|상태 보기: 배부름 100, 컨디션 80,  ↔ button.bha-info.bha-room__statusinfo|상태 설명",
+   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
+   "n": 8
+  },
+  {
+   "kind": "겹침",
+   "key": "button.bha-room__status|상태 보기: 배부름 100, 컨디션 80,  ↔ svg.bha-icon|",
+   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
+   "n": 8
   },
   {
    "kind": "겹침",
@@ -378,32 +100,38 @@
   },
   {
    "kind": "겹침",
-   "key": "button.bha-room__status|상태 보기: 배부름 84, 컨디션 80, 호 ↔ button.bha-info.bha-room__statusinfo|상태 설명",
-   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 1
-  },
-  {
-   "kind": "겹침",
-   "key": "button.bha-room__status|상태 보기: 배부름 84, 컨디션 80, 호 ↔ svg.bha-icon|",
-   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 1
-  },
-  {
-   "kind": "겹침",
-   "key": "button.bha-room__status|상태 보기: 배부름 100, 컨디션 80,  ↔ button.bha-info.bha-room__statusinfo|상태 설명",
-   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 10
-  },
-  {
-   "kind": "겹침",
-   "key": "button.bha-room__status|상태 보기: 배부름 100, 컨디션 80,  ↔ svg.bha-icon|",
-   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 10
-  },
-  {
-   "kind": "겹침",
    "key": "button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|지쳤다. 몸이 무겁다.",
    "why": "말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다)",
+   "n": 2
+  },
+  {
+   "kind": "겹침",
+   "key": "button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|오래도 비웠군. 배가 텅 비었다.",
+   "why": "말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "button.bha-room__status|상태 보기: 배부름 0, 컨디션 0, 광기  ↔ button.bha-info.bha-room__statusinfo|상태 설명",
+   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "button.bha-room__status|상태 보기: 배부름 0, 컨디션 0, 광기  ↔ svg.bha-icon|",
+   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "button.bha-room__status|상태 보기: 배부름 100, 컨디션 0, 호 ↔ button.bha-info.bha-room__statusinfo|상태 설명",
+   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "button.bha-room__status|상태 보기: 배부름 100, 컨디션 0, 호 ↔ svg.bha-icon|",
+   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
    "n": 1
   },
   {
@@ -422,60 +150,6 @@
    "kind": "겹침",
    "key": "button.bha-room__status|상태 보기: 배부름 0, 컨디션 0, 호로화 ↔ svg.bha-icon|",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 1
-  },
-  {
-   "kind": "겹침",
-   "key": "button.bha-room__status|상태 보기: 배부름 84, 컨디션 80, 광 ↔ button.bha-info.bha-room__statusinfo|상태 설명",
-   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 1
-  },
-  {
-   "kind": "겹침",
-   "key": "button.bha-room__status|상태 보기: 배부름 84, 컨디션 80, 광 ↔ svg.bha-icon|",
-   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 1
-  },
-  {
-   "kind": "겹침",
-   "key": "button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|…몸이 무겁군. 귀찮다.",
-   "why": "말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다)",
-   "n": 1
-  },
-  {
-   "kind": "겹침",
-   "key": "button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|날 굶기다니, 배짱 좋군.",
-   "why": "말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다)",
-   "n": 1
-  },
-  {
-   "kind": "겹침",
-   "key": "button.bha-room__status|상태 보기: 배부름 0, 컨디션 0, 광기  ↔ button.bha-info.bha-room__statusinfo|상태 설명",
-   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 1
-  },
-  {
-   "kind": "겹침",
-   "key": "button.bha-room__status|상태 보기: 배부름 0, 컨디션 0, 광기  ↔ svg.bha-icon|",
-   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 1
-  },
-  {
-   "kind": "겹침",
-   "key": "button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|수련하기 좋은 날이다. (교감 +1)",
-   "why": "말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다)",
-   "n": 1
-  },
-  {
-   "kind": "겹침",
-   "key": "button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|지금은 참백도를 맡길 때가 아니다.",
-   "why": "말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다)",
-   "n": 1
-  },
-  {
-   "kind": "겹침",
-   "key": "button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|좋아, 힘이 난다! (교감 +1)",
-   "why": "말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다)",
    "n": 1
   }
  ],

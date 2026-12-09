@@ -176,7 +176,7 @@ describe('36장 2·3번: 열림·화면 문구', () => {
       expect(L.finalBossName).toBe('코로나도');
       expect(L.locked).toContain('스토리 모험 1챕터'); // C.734
       expect(towerFloorText(f, 12)).toBe('12층');
-      expect(towerRewardText(f, towerReward(10))).toContain('칭호 「탑 10층 돌파」');
+      expect(towerRewardText(f, towerReward(10)).replace(/\u00a0/g, ' ')).toContain('칭호 「탑 10층 돌파」');
     }
   });
   it('탑은 월드맵 장소 (C.217, GDD 139장 1), 칭호 도감 [탑] 탭', () => {

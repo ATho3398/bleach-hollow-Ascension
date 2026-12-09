@@ -34,7 +34,7 @@ export function pickDialog(o: { title: string; body: string; options: readonly P
   };
   const list = el('div', 'bha-modal__actions bha-shoppick__list');
   const btns = o.options.map((op) => {
-    const b = button({ label: op.label, onClick: () => { close(); op.onPick(); } });
+    const b = button({ label: op.label.replace(/ · /g, '\u00a0· '), onClick: () => { close(); op.onPick(); } }); // 점은 앞 글에 붙여 둘째 줄이 '·'로 시작하지 않게 (C.770 UI 전수조사)
     b.dataset.pick = op.key;
     return b;
   });

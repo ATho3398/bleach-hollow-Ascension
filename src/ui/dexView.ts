@@ -50,7 +50,7 @@ function releaseLine(faction: FactionConfig, f: FormDef): string | null {
 export function pairsOf(line: string): (Node | string)[] {
   const parts = line.split(' · ');
   if (parts.length < 2) return [line];
-  return parts.flatMap((p, i) => [...(i > 0 ? [' · '] : []), h('span', 'bha-mddetail__pair', p)]);
+  return parts.flatMap((p, i) => [...(i > 0 ? ['\u00a0· '] : []), h('span', 'bha-mddetail__pair', p)]); // 점은 앞 덩어리에 붙인다 — 줄이 '· 공격속도'로 시작하지 않게 (C.770)
 }
 
 /** 도감 그림의 외형 id (GDD 8-5 v6.096, C.470): 그 진화체가 게임에서 실제로 입는 외형 — 진화체 표(formLooks, 깬 뒤 외형은 빼고) → 단계 표(tierLooks).
