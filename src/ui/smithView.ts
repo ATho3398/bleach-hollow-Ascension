@@ -42,7 +42,7 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
     const lines = [
       `전설 ${gearKindName(def.kind, faction)} · ★${star}(지금 단계 권장)`,
       '고유 효과: 준비 중',
-      '공통 효과 3줄: 만들 때 무작위 — 가방 상세 창에서 줄마다 변환·세공·강화 (GDD 9-1 v6.425)',
+      '공통 효과 3줄: 만들 때 무작위 — 가방 상세 창에서 줄마다 변환·세공·강화',
       `재료: ${haveText(save, c.mats)} · 설계도 ${save.shared.items[legendBlueprintId(def.id)] ?? 0}/1 · 골드 ${c.gold}`,
     ];
     let close: () => void = () => {};

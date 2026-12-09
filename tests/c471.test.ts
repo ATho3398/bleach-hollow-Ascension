@@ -128,7 +128,7 @@ describe('C.471 훈련 인형 = 전투 안 설정 창 (GDD 8-9)', () => {
     const practice = app.slice(app.indexOf('function practiceArena('), app.indexOf('// ── 등급전 (GDD 21장'));
     expect(practice).toContain('arenaBattle(faction, {');
     expect(practice).toContain('onRoundEnd: (sv) => recordEvolutionPractice(sv.evolution)');
-    expect(practice).toContain('practiceArenaSource(faction, s0.enemyDex, maxStar, devText())');
+    expect(practice).toContain('practiceArenaSource(faction, s0.enemyDex, maxStar, isTestMode())');
     expect(practice).toContain('const maxStar = s0.difficulty.unlocked;');
     const test = app.slice(app.indexOf('function testBattle('), app.indexOf('function arenaBattle('));
     expect(test).toContain('arenaBattle(faction, {');

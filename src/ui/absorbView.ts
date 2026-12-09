@@ -17,7 +17,7 @@ import { v2Icon } from './bha/iconMap';
 import { traitBlockTile } from './buildPanel';
 import { playCosmeticFx } from './bha/cosmeticFx';
 import { elementColor, elementDot, elementMark, paintElement } from './bha/element';
-import { devText, shownName } from './displayName';
+import { shownName } from './displayName';
 import { confirmDialog } from './confirmDialog';
 import { openAbsorbStatus } from './absorbStatus';
 import { traitDiffLine } from './traitDiff';

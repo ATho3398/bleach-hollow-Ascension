@@ -1,7 +1,7 @@
 // C.171 (GDD 100장, 사용자 "적 그림이랑 이미지는 빼고, 나머지 진행"): 안쪽 화면 UI/UX 점검 반영 — 이름 표시 함수 · 개발용 문구는 테스트 모드만 · 용어 통일 · 화면별 정리
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { devText, setDevText, shownName } from '../src/ui/displayName';
+import { plainText, shownName } from '../src/ui/displayName';
 import { getFaction } from '../src/data/factions';
 import { TUTORIAL_SCENES } from '../src/data/help';
 import { FLOAT_SPOTS, HURT_SPOTS } from '../src/ui/bha/battle';
@@ -15,19 +15,16 @@ const read = (p: string) => readFileSync(p, 'utf8');
 const H = getFaction('hollow');
 const S = getFaction('shinigami');
 
-afterEach(() => setDevText(false));
-
 describe('이름 표시 함수 하나 (#5·10·28·82)', () => {
   it('밑줄 → 공백, 데이터 이름은 그대로', () => {
     expect(shownName('아란칼_노멀_조')).toBe('아란칼 노멀 조');
     expect(shownName('수석 대원_노멀_참')).toBe('수석 대원 노멀 참');
     expect(shownName('길리안')).toBe('길리안');
   });
-  it("'(가칭)' 은 테스트 모드에서만", () => {
+  it("'(가칭)'·'[임시]' 는 늘 뗀다 (C.769 — 테스트 모드 포함, devText 스위치 삭제)", () => {
     expect(shownName('그랜드피셔(가칭)')).toBe('그랜드피셔');
-    setDevText(true);
-    expect(devText()).toBe(true);
-    expect(shownName('그랜드피셔(가칭)')).toBe('그랜드피셔(가칭)');
+    expect(plainText('[임시] 노멀 속성')).toBe('노멀 속성');
+    expect(read('src/ui/displayName.ts')).not.toMatch(/export (const|function) (devText|setDevText)/);
   });
   it('방 이름표·사진·도감·전투·탑·카드가 모두 같은 함수를 거친다', () => {
     for (const f of ['src/ui/bha/statusBox.ts', 'src/ui/photoView.ts', 'src/ui/dexView.ts', 'src/ui/battleView.ts', 'src/ui/towerView.ts', 'src/ui/bha/itemUi.ts', 'src/ui/rankView.ts', 'src/ui/practiceView.ts']) expect(read(f), f).toContain('shownName(');
@@ -35,10 +32,10 @@ describe('이름 표시 함수 하나 (#5·10·28·82)', () => {
 });
 
 describe('개발용 문구는 테스트 모드에서만 (시급 10)', () => {
-  it("'○ 임시' 칩·임시 태그는 없다 (C.765 — 테스트 모드 포함), 테스트 모드 시작 때 개발 문구 스위치를 켠다", () => {
+  it("'○ 임시' 칩·임시 태그는 없다 (C.765 — 테스트 모드 포함), 개발 문구 스위치(devText)도 없다 (C.769)", () => {
     expect(read('src/ui/bha/dom.ts')).not.toContain('provisionalTag');
     expect(read('src/ui/bha/v2/components.ts')).not.toContain('v2TempChip');
-    expect(read('src/ui/testMode.ts')).toContain('setDevText(active);');
+    expect(read('src/ui/testMode.ts')).not.toContain('setDevText');
     // 직접 만든 임시 태그 없이 공용 함수만
     expect(read('src/ui/bha/nest.ts')).not.toContain("'bha-tag bha-tag--provisional'");
     expect(read('src/ui/bha/dock.ts')).not.toContain("'bha-tag bha-tag--provisional'");
@@ -150,9 +147,9 @@ describe('훈련장·책장·상태 (#67~75·83·84)', () => {
     // C.561(GDD 8-9 v6.242): 종목 카드 대신 왼쪽 목록 + 오른쪽 보상·비용 줄 (증감은 한 줄 글)
     expect(read('src/ui/trainingView.ts')).toContain("reward.append(el('b', '', '승리 '), lines.reward);");
     expect(read('src/ui/bha/training.css')).not.toContain(':hover, .bha-train__card.bha-sel');
-    // C.471: 훈련 인형 적 목록 = 기본 훈련 인형 + 도감 본 적, 테스트 적은 테스트 모드(devText)만
+    // C.471: 훈련 인형 적 목록 = 기본 훈련 인형 + 도감 본 적, 테스트 적은 테스트 모드(isTestMode — C.769 devText 삭제)만
     expect(read('src/engine/practiceArena.ts')).toContain('e.testOnly ? includeTest');
-    expect(read('src/ui/app.ts')).toContain('practiceArenaSource(faction, s0.enemyDex, maxStar, devText())');
+    expect(read('src/ui/app.ts')).toContain('practiceArenaSource(faction, s0.enemyDex, maxStar, isTestMode())');
   });
   it('제목 토글 아래 설명줄 4px (#69·74), 진화체 도감은 한 목록 + 단계 머리줄 (#73)', () => {
     expect(read('src/ui/bha/screens-lcd.css')).toContain('.bha-lcdpage__title:has(.bha-viewtitle) + .bha-lcdpage__sub { margin-top: var(--bha-sp-2); }');

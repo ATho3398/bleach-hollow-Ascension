@@ -98,7 +98,7 @@ export function canWear(factionId: string, skinId: string | null | undefined): b
 }
 
 export function skinLabel(s: SkinDef): string {
-  return s.tentativeName ? `${s.name}(가칭)` : s.name;
+  return s.name; // '(가칭)' 꼬리표 없음 (C.769 — 게임 화면에 임시·가칭 표시 없음, 테스트 모드 포함)
 }
 
 /** 스킨의 그림 키 (files.ts 의 키 규칙: skin.<id> → skin-<id>) */

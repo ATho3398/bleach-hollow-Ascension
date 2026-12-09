@@ -113,10 +113,10 @@ describe('초월 특성 (GDD 12-4 v6.039)', () => {
   afterEach(() => { for (const [id, fx] of saved) byId(id).trait.effect = fx; saved.clear(); });
   const fill = (id: string, fx: TranscendentTraitEffect) => { if (!saved.has(id)) saved.set(id, byId(id).trait.effect); byId(id).trait.effect = fx; };
 
-  it('데이터: 6종 모두 자리만 — 이름 \'초월 특성 (미정)\'·설명 \'사용자가 정하는 중\'·효과 없음·provisional', () => {
+  it('데이터: 6종 모두 자리만 — 이름 \'초월 특성\'·설명 \'준비 중\'(C.769 — 화면에 미정 표시 없음)·효과 없음·provisional', () => {
     for (const t of TRANSCENDENTS) {
-      expect(t.trait.name).toBe('초월 특성 (미정)');
-      expect(t.trait.description).toBe('사용자가 정하는 중');
+      expect(t.trait.name).toBe('초월 특성');
+      expect(t.trait.description).toBe('준비 중');
       expect(t.trait.effect).toEqual({});
       expect(t.trait.provisional).toBe(true);
     }
@@ -133,7 +133,7 @@ describe('초월 특성 (GDD 12-4 v6.039)', () => {
     expect(s.evolution.transcendentTraits).toEqual([s.transcendentId]);
     const list = transcendentTraitsOf(s.evolution);
     expect(list).toHaveLength(1);
-    expect(list[0]).toMatchObject({ id: s.transcendentId, name: '초월 특성 (미정)', empty: true });
+    expect(list[0]).toMatchObject({ id: s.transcendentId, name: '초월 특성', empty: true });
     expect(characterTracks(s).every((t) => !t.evolution.transcendentTraits)).toBe(true);
   });
 

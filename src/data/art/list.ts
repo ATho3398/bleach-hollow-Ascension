@@ -53,6 +53,6 @@ export function animWishlist(factions: readonly FactionLike[], enemies: readonly
     add('캐릭터', charArtKeys(f.id, 0)[1]!, `${f.name} 공통`);
   }
   for (const e of enemies.filter((x) => !x.testOnly)) add('몬스터', enemyArtKey(e.id), e.name['*'] ?? e.id);
-  for (const s of skins) add('스킨', skinArtKey(s.id), `${s.name}${s.tentativeName ? '(가칭)' : ''} · ${s.factionId === 'all' ? '공용' : s.factionId}`, true);
+  for (const s of skins) add('스킨', skinArtKey(s.id), `${s.name} · ${s.factionId === 'all' ? '공용' : s.factionId}`, true);
   return rows;
 }

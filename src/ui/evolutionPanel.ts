@@ -17,7 +17,7 @@ import { button, h, icon, mountApp, notice, panel } from './bha/dom';
 import { elementDot, elementsMark } from './bha/element';
 import { toward } from './bha/nestLogic';
 import { playCosmeticFx } from './bha/cosmeticFx';
-import { devText, shownName } from './displayName';
+import { shownName } from './displayName';
 import { asBack } from './bha/screenBack';
 import { v2Icon } from './bha/iconMap';
 import { heroEl } from './bha/battle';

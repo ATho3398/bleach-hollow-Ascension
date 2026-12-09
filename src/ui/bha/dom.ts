@@ -16,7 +16,6 @@
 import { fixParticles } from '../../engine/josa';
 import { setSpriteHref } from './iconMap';
 import { el } from '../dom';
-import { devText } from '../displayName';
 import { endScreen } from './screenScope';
 import { cssRatio, sliderPct } from './util';
 

@@ -21,7 +21,6 @@ import { toward } from './bha/nestLogic';
 import { expeditionEndVitals } from '../engine/nest';
 import { difficultyGoldMultiplier } from '../engine/difficulty';
 import { asBack } from './bha/screenBack';
-import { devText } from './displayName';
 import { evChipRow, evGains } from './bha/evChips';
 import { wandererResultLine } from './bha/wandererChip';
 import { rewardGrid, type RewardItem } from './bha/rewardGrid';
@@ -177,8 +176,7 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
 
   const seed = el('p', 'bha-faint bha-center bha-num bha-seedline');
   // 플레이어에겐 '기록을 남겼다'만, 시드·런 로그는 테스트 모드에서만 (GDD 176장 20·21 개발자 말 정리). 줄은 늘 있어 [둥지로] 자리가 같다
-  if (devText()) seed.append(`시드 ${exp.seed} · `, icon('i-check', 'sm'), ' 기록이 런 로그에 저장됐다');
-  else seed.append(icon('i-check', 'sm'), ' 모험 기록을 남겼다');
+  seed.append(icon('i-check', 'sm'), ' 모험 기록을 남겼다');
 
   const dock = el('footer', 'bha-dock bha-result__dock');
   const homeBtn = asBack(button({ label: toward(faction.nestName), icon: 'i-nest', variant: 'primary', onClick: onHome }));

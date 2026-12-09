@@ -164,9 +164,9 @@ import { clampEndlessLevel, endlessRecommend, endlessUnlocked } from '../engine/
 import { chapterMapView, DIFF_NAMES, ENDLESS_NAME } from './chapterMapView';
 import { chapterOfStage } from '../data/adventure';
 import type { StageDiff } from '../engine/difficulty';
-import { initTestMode, keyringTestTap, testSpeed } from './testMode';
+import { initTestMode, isTestMode, keyringTestTap, testSpeed } from './testMode';
 import { testPanelView, type TestTab } from './testModePanel';
-import { devText, shownName } from './displayName';
+import { shownName } from './displayName';
 
 /** 칭호 id → 종족별 표기 이름 */
 function titleLabel(id: string, factionId: string): string {
@@ -2883,8 +2883,8 @@ export function startApp(host: HTMLElement): void {
     arenaBattle(faction, {
       navId: 'practice-battle',
       pick: lastPractice ? { ...lastPractice, star: Math.min(maxStar, lastPractice.star) } : { foeId: PRACTICE_DUMMY_ID, star: Math.min(maxStar, star), streak: 0, floor: null, hpAttacks: null, attackAttacks: null, attackSeconds: null, ...practiceFlagsOf(PRACTICE_DUMMY_ID) }, // 처음 = 기본 훈련 인형 · 공격 안 함 · 무적 (GDD 8-9 v6.316, C.605)
-      source: () => practiceArenaSource(faction, s0.enemyDex, maxStar, devText()),
-      enemyOf: (pick) => practiceArenaEnemy(practiceFoes(s0.enemyDex, devText()), pick, maxStar),
+      source: () => practiceArenaSource(faction, s0.enemyDex, maxStar, isTestMode()),
+      enemyOf: (pick) => practiceArenaEnemy(practiceFoes(s0.enemyDex, isTestMode()), pick, maxStar),
       onPicked: (pick) => { lastPractice = pick; },
       onRoundEnd: (sv) => recordEvolutionPractice(sv.evolution), // 각성형 조건 (GDD 126장 협의 답, C.220): 이번 생 훈련 인형 전투 수 = 한 판(적 하나와 싸움)마다 1
       tutorial: true,
