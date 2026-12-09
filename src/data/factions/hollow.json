@@ -277,6 +277,8 @@
   "weaponName": "몸의 무기",
   "refineStoneName": "제련석",
   "weaponParts": { "handle": "손잡이", "guard": "코등이", "blade": "칼날", "engrave": "각인" },
+  "weaponPartArt": { "blade": "weapon.blade.white" },
+  "weaponArt": "weapon.katana.white",
   "gearSlotNames": {
     "weapon": "무기",
     "armor": "방어구",
