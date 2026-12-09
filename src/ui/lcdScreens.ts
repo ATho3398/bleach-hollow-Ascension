@@ -248,14 +248,14 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
     return [head, ...rowsOf.map(([id, name, val]) => {
       const r = statRow(name, val);
       r.dataset.hit = `${key}:${id}`;
-      r.classList.add('bha-care__statcard', 'bha-care__statcard--one'); // C.780: 피해 묶음 칸도 같은 틀(이름 왼쪽 위 · 값 오른쪽 한 줄) — 속도 칸만 값이 아랫줄로 내려가 줄마다 이름 자리가 달랐다
+      r.classList.add('bha-care__statcard', id === 'speed' ? 'bha-care__statcard--speed' : 'bha-care__statcard--one'); // C.781: 속도 두 칸('0.79초에 1번')은 이름과 한 줄에 안 들어가 맞붙었다 — 값을 아랫줄 오른쪽으로(같은 행 두 칸 같은 높이) // C.780: 피해 묶음 칸도 같은 틀(이름 왼쪽 위 · 값 오른쪽 한 줄) — 속도 칸만 값이 아랫줄로 내려가 줄마다 이름 자리가 달랐다
       if (id === 'speed' && key === 'basic' && convTo) r.dataset.statConvert = 'aspd';
       cellTip(r, `${key === 'basic' ? '일반 공격' : '블록'} ${name}`, id === 'speed' ? () => statStepLines(save, key === 'basic' ? 'aspd' : 'bspd') : hitInfo);
       return r;
     })];
   };
   const basicCol = group('basic', '공격 속도', convTo ?? shown.aspd.text, cc.basic);
-  const blockCol = group('block', '블록 생성 속도', shown.bspd.text, cc.block);
+  const blockCol = group('block', '블록 속도', shown.bspd.text, cc.block); // C.781: '블록 생성 속도'는 한 줄 카드에서 값과 맞붙었다 — 능력치 이름(블록속도)과 같은 뜻의 짧은 이름
   // 두 열 = 줄마다 [일반 공격 칸 | 블록 칸] (2열 격자를 줄 순서로 채운다)
   const paired = basicCol.flatMap((b, i) => [b, blockCol[i]!]);
   // 치명·속성 피해 칸 (능력치 6칸 아래 노력치 줄 다음, GDD 189장)
@@ -271,7 +271,7 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   }
   // 노력치 합계 / 이 단계 상한 (GDD 182장 3): '노력치가 가득 찼다'가 왜인지 보이게
   const cap = evCapsOf(evo);
-  const evLineP = h('p', 'bha-faint');
+  const evLineP = h('p', 'bha-faint bha-care__evline');
   evLineP.dataset.evTotal = String(evTotal(evo.ev));
   // 튜토리얼 보상(상한 밖, GDD 217장 2)은 상한 숫자에 세지 않고 따로 적는다
   const counted = evTotal(evCounted(evo));

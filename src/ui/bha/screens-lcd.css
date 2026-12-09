@@ -1001,3 +1001,7 @@ button.bha-slot { cursor: pointer; }
 .bha-care-page .bha-care__statcard--one > .bha-care__val { min-width: 0; }
 .bha-care-page .bha-care__statcard--one .bha-statrow__value { font-size: var(--bha-fs-sm); } /* 피해 묶음 값은 한 단계 작게(같은 묶음 전부) — '블록 생성 속도 2.39초에 1개'가 한 줄에 들어가게 */
 .bha-help-page .bha-lcdpage__head .bha-btn--icon { width: var(--bha-btn-h-sm); height: var(--bha-btn-h-sm); min-height: var(--bha-btn-h-sm); } /* C.780: 머리 줄 버튼 높이 맞춤([다시 보기][목표] 36 · [닫기] 44 → 36) */
+/* C.781: 첫 화면은 능력치 7칸에서 끝난다 — 노력치 합계 줄이 '▼ 더 있음' 띠 밑으로 글자 위쪽 반만 삐져나왔다. 띠 높이만큼 아래에서 시작해 첫 화면에선 통째로 띠 아래(스크롤하면 보인다) */
+.bha-care-page .bha-care__evline { margin-top: calc(var(--bha-sp-9) + var(--bha-sp-4)); }
+.bha-care-page .bha-stats > .bha-statrow.bha-care__statcard--speed { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "val"; }
+.bha-care-page .bha-care__statcard--speed .bha-statrow__value { font-size: var(--bha-fs-sm); }
