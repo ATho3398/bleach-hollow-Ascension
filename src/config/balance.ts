@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 255; // C.746 (GDD 6-17·6-18 v6.476, 사용자 2026-12-09 "스토리모험은 맵 그냥 정해두랬지. 선택지가 왜나와 … 최소한 2칸 이상 지나야 선택지 나오게 해"): adventure.stageMap = 외길 맵 값(lapSteps·lapFights·aspect — 옛 minutes·stepsPerMinute·stepTolerance·gridPerStep·minHeight·forkMore·branchesPerLap 삭제) · maze.forkGap 2 신설. 전투 수치 그대로.
+export const BALANCE_VERSION = 256; // C.748 (GDD 9-1 v6.478 무기 100강, 사용자 2026-12-09 "무기 강화 한 100강으로 하자. 수치는 지금꺼 100에 맞춰서 쪼개"): provisional.weapon maxLevel 10 → 100 · 단계 효과 ÷10(speed 0.0006·blockShare 0.001·damage 0.001) · refLevel 30 · slotLevels [10,50,100] · goldPer·stonesPer → costTotal { gold 4400, stones 55 }(옛 0→10 총비용과 같음). 다른 수치 그대로.
+// 이전: BALANCE_VERSION = 255; // C.746 (GDD 6-17·6-18 v6.476, 사용자 2026-12-09 "스토리모험은 맵 그냥 정해두랬지. 선택지가 왜나와 … 최소한 2칸 이상 지나야 선택지 나오게 해"): adventure.stageMap = 외길 맵 값(lapSteps·lapFights·aspect — 옛 minutes·stepsPerMinute·stepTolerance·gridPerStep·minHeight·forkMore·branchesPerLap 삭제) · maze.forkGap 2 신설. 전투 수치 그대로.
 // 이전: BALANCE_VERSION = 254; // C.738 (GDD 6-18 무한 모험, 마스터AW 2026-12-09): provisional.endless 신설 — minRebirths 1(사용자 확정)·levels 20(사용자 확정)·chapterByLevel(마스터 결정)·top R 540·A 8(d20, 측정 맞춤)·lapGrowth 0.3(지시 0.08 → 측정 맞춤)·lapReward 0.1·mazeSize 9×6·clearLaps 3·jadePerLevel 1·maxJade 20 (임시값 provisional). 다른 수치 그대로.
 // 이전: BALANCE_VERSION = 253; // C.736 (GDD 6-17 v6.466 스토리 모험 바퀴 수·바퀴별 고정 맵, 마스터AW 2026-12-09 마스터안 A·B): provisional.adventure.stageLaps(임시 바퀴 공식) 삭제 — 바퀴 수 = chapters.json laps 확정값 · adventure.stageMap 신설(맵 만들기 도구 값: 챕터 목표 분·분당 걸음·갈림길 늘림·보스 앞 휴식 — 굳힌 맵은 maps/ch<N>.json). 전투 수치 그대로.
 // 이전: BALANCE_VERSION = 252; // C.735 (GDD 6-2 v6.465, 마스터AW 결정 2026-12-09): provisional.adventure.chapterBossJade { 1: 5, 2: 5, 3: 15 } 신설 — 옛 스토리 장 첫 완주 영옥을 스토리 모험 챕터 보스 첫 처치로. 전투 수치 그대로.
@@ -2213,19 +2214,23 @@ export const BALANCE = {
     //  statPerLevel = 칼날(옛 무기 능력치 줄 그대로) · critPerLevel = 손잡이 치명 확률(+6 = 1.5% = 옛 레어 장신구 치명 줄·옛 무기 +6 참고 줄과 같은 크기) ·
     //  guardPerLevel = 코등이 방어·정신력 각각(둘 합 +6 = 0.108 = 옛 무기 +6 줄과 같은 크기) · slotLevels = 각인 부위 단계.
     //  refLevel = 참고 줄 '그 단계 평균 장비'의 부위마다 단계(옛 무기 +6 = 재화 1+…+6 = 21 몫 → 네 부위 +3 = 6 × 4 = 24 몫, 옛 refLevel 6)
+    // C.748 (GDD 9-1 v6.478 — 사용자 2026-12-09 "무기 강화 한 100강으로 하자. 수치는 지금꺼 100에 맞춰서 쪼개"): maxLevel 10 → 100. 옛 +n 효과 = 새 +10n 효과
+    //  (단계마다 효과 ÷10: speedPerLevel 0.006 → 0.0006 · blockSharePerLevel 0.01 → 0.001 · damagePerLevel 0.01 → 0.001, 사이 단계는 선형 — 반올림은 같은 식) · 각인 칸 +1·+5·+10 → +10·+50·+100 ·
+    //  refLevel 3 → 30(같은 참고 줄) · 비용 = 0→100 총비용이 옛 0→10 총비용(골드 80 × 55 = 4400 · 제련석 1 × 55 = 55)과 같게, 곡선 모양(다음 단계에 비례) 유지 —
+    //  다음 단계 n 비용 = round(총비용 × n(n+1)/2 ÷ 5050) − round(총비용 × (n−1)n/2 ÷ 5050) (누적을 반올림해 차이를 쓰니 총합이 정확히 맞고, 앞 단계 제련석은 0 인 칸이 있다). 세이브 = 부위 단계 ×10(형식 127)
     weapon: {
-      maxLevel: 10,
+      maxLevel: 100,
       // C.649 (GDD 9-1 v6.376 부위 효과 교체, 사용자 2026-12-05 "무기 강화는 손잡이=공속, 블속, 코등이 물마크확, 칼날=물마뎀 강화로 ㄱㄱ" — provisional, 기준 +10 = 장비 한 칸 이하):
       //  speedPerLevel = 손잡이 공격속도·블록속도 각각 round(기준 능력치 97.5 × 0.006 × 단계) → +10 = 6·6(합 12 = 전설 신발 공격속도 줄 12 한 줄) — 노력치 밖 몫(0.3초·1초 끝, GDD 7절)
       //  blockSharePerLevel = 코등이 장착 블록 등장 확률(기본 공격 블록 몫 → 장착 블록 몫, %p — 사용자 2026-12-05 "장착한 블록 확률 증가 … 코등이도 효과 이거로") → +10 = 10%p
       //   (3칸 몸 기본 몫 15% → 5% = blockPool.basicShareFloor, 장착 블록 몫 85% → 95% ≈ 블록 수 +12% — 장신구 한 칸 수준) · damagePerLevel = 칼날 내 피해(물리·특수) → +10 = +10% = 출정품 '용기' 한 칸(power 0.1)
-      speedPerLevel: 0.006,
-      blockSharePerLevel: 0.01,
-      damagePerLevel: 0.01,
-      refLevel: 3,
-      goldPer: 80,
-      stonesPer: 1,
-      slotLevels: [1, 5, 10] as readonly number[],
+      speedPerLevel: 0.0006,
+      blockSharePerLevel: 0.001,
+      damagePerLevel: 0.001,
+      refLevel: 30,
+      /** 0 → maxLevel 총비용 (옛 0→10: 골드 goldPer 80 × 55 · 제련석 stonesPer 1 × 55) — 단계 비용은 engine/weapon.ts weaponEnhanceCost */
+      costTotal: { gold: 4400, stones: 55 },
+      slotLevels: [10, 50, 100] as readonly number[],
       /** 각인석 효과 6종 × 등급 [노말·레어·영웅·전설] (C.661, GDD 9-1 v6.388 사용자 2026-12-05 "무기 각인도 만들자. 일단 공속, 블속, 깡 힘, 깡 지능, 깡 속성, 내 블록 확률 증가 만들어." — provisional,
        *  옛 계열 블록 피해·강적·보스·치명 피해·시작 보호막 대체). 근거: 공속·블속 = 같은 등급 ★4 신발 공속 줄(5·7·9·12) · 힘·지능 = 같은 등급 ★4 장신구 힘 줄(4·5·7·9) ·
        *  속성 = 지금 진화체 속성의 속성 피해 %(옛 계열 블록 피해 각인 3·5·8·12% 그대로) · 블록 = 장착 블록 몫 %p(1·2·3·5, 코등이 +1~+5 몫 — 기본 몫 하한 5% = 3칸 15% 의 1/3) */

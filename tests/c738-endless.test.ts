@@ -196,13 +196,13 @@ describe('C.738 기록·영옥·열림', () => {
 
 describe('C.738 세이브 형식 126', () => {
   it('125 → 126: 트랙마다 새 무한 기록 (난이도 1 열림)', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(126);
+    expect(SAVE_FORMAT_VERSION).toBe(127); // C.748 형식 127 (옛 126)
     expect(TRACK_KEYS).toContain('endless');
     const old = JSON.parse(JSON.stringify(newSaveData('hollow', 0)));
     old.meta.format = 125;
     delete old.endless;
     const m = migrateSave(old)!;
-    expect(m.meta.format).toBe(126);
+    expect(m.meta.format).toBe(127); // C.748
     expect(m.endless).toEqual(newEndlessState());
   });
 });

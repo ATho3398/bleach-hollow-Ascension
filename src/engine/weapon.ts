@@ -63,13 +63,18 @@ export function engraveSlotsAt(level: number): number {
   return W.slotLevels.filter((l) => level >= l).length;
 }
 
-const clampLevel = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(W.maxLevel, Math.floor(v))) : 0);
+const clampLevel = (v: unknown, max: number = W.maxLevel): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0);
+/** 옛 10강 시절(형식 126 전) 단계 → 지금 단계 배율 (C.748, GDD 9-1 v6.478 100강) */
+export const WEAPON_LEVEL_SCALE_126 = 10;
+/** 옛 10강 시절의 최대·각인 칸 단계 (형식 104 옛 무기 변환은 이 값으로 옛 단계를 만들고, 형식 126 변환이 ×10 한다) */
+const OLD_MAX = 10;
+const OLD_SLOT_LEVELS: readonly number[] = [1, 5, 10];
 
 /** 저장된 무기 정리: 부위 단계 0~최대, 각인 칸 = 각인 부위 단계로 열린 칸 수(모르는 각인석은 빈 칸).
  *  옛 모양(형식 104 { level, engraves })이 오면 옛 무기 변환(legacyWeapon)으로 — 넘친 각인석은 버리지 않게 변환(SAVE_MIGRATIONS[104])이 먼저 가방으로 돌린다 */
 export function sanitizeWeapon(raw: unknown): WeaponState {
   const r = typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
-  if (!isRec(r.parts) && 'level' in r) return legacyWeapon(r).weapon;
+  if (!isRec(r.parts) && 'level' in r) return scaleWeaponLevels(legacyWeapon(r).weapon, WEAPON_LEVEL_SCALE_126); // 변환을 건너뛴 옛 모양 = 옛 단계 → 지금 단계
   const pr = isRec(r.parts) ? r.parts : {};
   const parts = Object.fromEntries(WEAPON_PARTS.map((p) => [p, clampLevel(pr[p])])) as Record<WeaponPart, number>;
   const src = Array.isArray(r.engraves) ? r.engraves : [];
@@ -82,22 +87,35 @@ const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 /** 옛 무기(형식 104 { level, engraves }) → 부위 4개 (GDD 9-1 v6.297 ④): 옛 강화 단계 → 칼날, 박혀 있던 각인석 → 각인 부위 칸(앞에서부터 채움),
  *  각인 부위 단계 = 박힌 수만큼 칸을 여는 최소 단계(slotLevels), 칸보다 많으면 남는 것은 overflow(가방으로). 손잡이·코등이 = 0 */
 export function legacyWeapon(raw: Record<string, unknown>): { weapon: WeaponState; overflow: string[] } {
-  const blade = clampLevel(raw.level);
+  // 옛 10강 단계로 만든다 (C.748: 형식 126 변환이 뒤에서 ×10)
+  const blade = clampLevel(raw.level, OLD_MAX);
   const stones = (Array.isArray(raw.engraves) ? raw.engraves : []).filter(isEngraveId) as string[];
-  const keep = stones.slice(0, W.slotLevels.length);
-  const engrave = keep.length > 0 ? W.slotLevels[keep.length - 1]! : 0;
+  const keep = stones.slice(0, OLD_SLOT_LEVELS.length);
+  const engrave = keep.length > 0 ? OLD_SLOT_LEVELS[keep.length - 1]! : 0;
   const weapon = newWeaponState();
   weapon.parts.blade = blade;
   weapon.parts.engrave = engrave;
-  weapon.engraves = Array.from({ length: engraveSlotsAt(engrave) }, (_, i) => keep[i] ?? null);
+  weapon.engraves = Array.from({ length: OLD_SLOT_LEVELS.filter((l) => engrave >= l).length }, (_, i) => keep[i] ?? null);
   return { weapon, overflow: stones.slice(keep.length) };
 }
 
-/** 부위 하나의 다음 강화 비용 (최대면 null): 골드 goldPer × 다음 단계 · 제련석 stonesPer × 다음 단계 (네 부위 같은 식 — 옛 무기 강화 비용식 그대로) */
+/** 부위 단계 × k (형식 126 → 127, C.748 100강: 옛 +n = 새 +10n — 효과·각인 칸이 같은 자리). 각인 칸 배열은 그대로(열린 칸 수가 같다) */
+export function scaleWeaponLevels(w: WeaponState, k: number): WeaponState {
+  return { parts: Object.fromEntries(WEAPON_PARTS.map((p) => [p, clampLevel(w.parts[p] * k)])) as Record<WeaponPart, number>, engraves: [...w.engraves] };
+}
+
+/** 0 → level 누적 비용 (C.748 100강 — 단계 비용이 다음 단계에 비례하는 곡선, 0→maxLevel 합 = costTotal): round(총비용 × n(n+1)/2 ÷ (max(max+1)/2)) */
+export function weaponCostTo(level: number): { gold: number; stones: number } {
+  const n = Math.max(0, Math.min(W.maxLevel, Math.floor(level)));
+  const f = (n * (n + 1)) / (W.maxLevel * (W.maxLevel + 1));
+  return { gold: Math.round(W.costTotal.gold * f), stones: Math.round(W.costTotal.stones * f) };
+}
+
+/** 부위 하나의 다음 강화 비용 (최대면 null): 누적 비용의 차이 (네 부위 같은 식 — 총합이 정확히 costTotal, 앞 단계 제련석 0 인 칸 있음) */
 export function weaponEnhanceCost(level: number): { gold: number; stones: number } | null {
   if (level >= W.maxLevel) return null;
-  const n = level + 1;
-  return { gold: W.goldPer * n, stones: W.stonesPer * n };
+  const a = weaponCostTo(level), b = weaponCostTo(level + 1);
+  return { gold: b.gold - a.gold, stones: b.stones - a.stones };
 }
 
 export type WeaponStatLine = Partial<Record<'aspd' | 'bspd' | 'blockShare' | 'damage', number>>;

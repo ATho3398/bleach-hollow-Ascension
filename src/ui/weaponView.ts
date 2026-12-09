@@ -167,24 +167,18 @@ const FIELD_H = 196;
 const LEAD_TOP = (66 / FIELD_H) * 100;
 const AXIS_Y = (128 / FIELD_H) * 100;
 
-/** 단계 칸 10개 (채움 = 지금까지, 다음 칸 = 옅은 강조) */
-function pips(lv: number): HTMLElement {
-  const box = h('div', 'bha-wppips');
-  box.setAttribute('aria-hidden', 'true');
-  for (let i = 1; i <= WEAPON_MAX_LEVEL; i++) box.append(h('i', i <= lv ? 'is-on' : i === lv + 1 ? 'is-next' : ''));
-  return box;
-}
-
-/** 비용 칩: 아이콘 · 필요 수 · '/ 가진 것' — 모자라면 경고 칩(bha-chip--warn) */
-function costChip(iconId: string, cls: string, need: string, have: number, short: boolean, label: string): HTMLElement {
+/** 비용 칩 — 모자라면 경고 칩(bha-chip--warn). 골드 = '필요 / 가진 것'(예 80 / 98630) · 재료(제련석 등) = '이름 가진 것 / 필요'(예 제련석 0 / 1)
+ *  (C.748 사용자 2026-12-09 "제련석 표기 장난치냐 0/1이 되야지 ㅅㅂ 골드는 잘써놓고") */
+function costChip(iconId: string, cls: string, need: number, have: number, short: boolean, label: string, material: boolean): HTMLElement {
   const c = h('span', `bha-chip ${cls}${short ? ' bha-chip--warn' : ''}`);
   c.dataset.short = String(short);
-  c.setAttribute('aria-label', `${label} ${need} / 가진 것 ${have}${short ? ' (모자람)' : ''}`);
-  c.append(icon(iconId), h('b', 'bha-num', need), h('small', '', `/ ${have}`));
+  c.setAttribute('aria-label', `${label} 필요 ${need} / 가진 것 ${have}${short ? ' (모자람)' : ''}`);
+  if (material) c.append(icon(iconId), h('b', 'bha-num', `${label} ${have}`), h('small', '', `/ ${need}`));
+  else c.append(icon(iconId), h('b', 'bha-num', String(need)), h('small', '', `/ ${have}`));
   return c;
 }
 
-/** 팝업 오른쪽 반쪽(L3 A안): 이름 · +n/10 · 단계 칸 10개 · 지금 → 다음 · (각인이면 각인 칸 3개) · 비용 칩 '/ 가진 것' · [강화 +n] */
+/** 팝업 오른쪽 반쪽(L3 A안): 이름 · '+n / 100'(단계 막대 없음 — C.748 사용자 2026-12-09 "강화수치를 왜 게이지로 보여주는거야") · 지금 → 다음 · (각인이면 각인 칸 3개) · 비용 칩 '/ 가진 것' · [강화 +n] */
 function partInfo(faction: FactionConfig, save: SaveData, p: WeaponPart, enhance: () => void, changed: () => void): HTMLElement {
   const w = save.weapon;
   const lv = w.parts[p];
@@ -195,7 +189,7 @@ function partInfo(faction: FactionConfig, save: SaveData, p: WeaponPart, enhance
   const lvTag = h('span', 'bha-wpinfo__lv', `+${lv}`);
   lvTag.append(h('small', '', ` / ${WEAPON_MAX_LEVEL}`));
   head.append(h('h2', 'bha-wpinfo__name', weaponPartName(faction, p)), lvTag);
-  box.append(head, pips(lv));
+  box.append(head);
   const cost = weaponEnhanceCost(lv);
   const stepBox = h('div', 'bha-wpstep');
   const now = h('div');
@@ -220,8 +214,8 @@ function partInfo(faction: FactionConfig, save: SaveData, p: WeaponPart, enhance
   if (cost) {
     const chips = h('div', 'bha-wpcost');
     chips.append(
-      costChip('v2-coin', 'bha-chip--gold', String(cost.gold), save.shared.tradeCoins, shortGold, '골드'),
-      costChip('v2-refine', '', `${faction.refineStoneName} ${cost.stones}`, save.shared.refineStones, shortStone, faction.refineStoneName),
+      costChip('v2-coin', 'bha-chip--gold', cost.gold, save.shared.tradeCoins, shortGold, '골드', false),
+      ...(cost.stones > 0 ? [costChip('v2-refine', '', cost.stones, save.shared.refineStones, shortStone, faction.refineStoneName, true)] : []),
     );
     box.append(chips);
   }
