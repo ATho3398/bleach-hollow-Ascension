@@ -95,17 +95,14 @@ describe('치명타 (GDD 28장 5번, provisional)', () => {
     expect(eCrits / eHits).toBeLessThan(0.045);
     expect(recCrits).toBe(crits);
   });
-  it('critChance 효과 키: 특성에 붙이면 장착 시 확률에 더한다 (provisional 1~2개), 잘못된 값은 거부', () => {
-    const withCrit = TRAITS.filter((t) => t.critChance);
-    expect(withCrit.length).toBeGreaterThanOrEqual(1);
-    expect(withCrit.length).toBeLessThanOrEqual(2);
-    expect(withCrit.every((t) => t.provisional)).toBe(true);
-    const b = newBuild();
-    b.slots[0] = withCrit[0]!.id;
-    expect(critChanceBonus(b)).toBeCloseTo(withCrit[0]!.critChance!);
-    expect(buildCombatParams(b).critChance).toBeCloseTo(CX.critChance + withCrit[0]!.critChance!);
+  // C.755 (GDD 8-3 v6.485): critChance 를 가졌던 유일한 특성 '뇌 파츠'(t-thunder-part)를 패시브·파츠와 함께 지웠다 — 칸에는 공격 블록만. 효과 키 구조(parseTrait 검사)는 남는다
+  it('critChance 효과 키: 지금 데이터에는 없다(C.755 뇌 파츠 삭제), 키 검사는 남아 잘못된 값은 거부', () => {
+    expect(TRAITS.filter((t) => t.critChance)).toEqual([]);
+    expect(critChanceBonus(newBuild())).toBe(0);
     expect(buildCombatParams(newBuild()).critChance).toBe(CX.critChance);
-    expect(() => parseTrait({ ...withCrit[0]!, critChance: 2 })).toThrow(/critChance/);
+    const base = TRAITS.find((t) => t.id === 't-fire-a')!;
+    expect(() => parseTrait({ ...base, critChance: 0.05 })).not.toThrow();
+    expect(() => parseTrait({ ...base, critChance: 2 })).toThrow(/critChance/);
   });
 });
 

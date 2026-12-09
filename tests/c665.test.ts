@@ -112,7 +112,7 @@ describe('③ 그림 없는 블록 = 글자', () => {
   it('전투 블록·장착 칸·후보 카드가 글자를 넘긴다 · 그림이 있으면 그림만 · 글자 꾸밈 = 토큰만', () => {
     expect(read('src/ui/battleView.ts')).toContain('const text = blockAbbr(b, labels, bf.id, s.params);');
     expect(read('src/ui/bha/v2/battle.ts')).toContain("blockTileEl(spec.kind, spec.art, 'md', spec.text)");
-    expect(read('src/ui/buildPanel.ts')).toContain('const text = fitAbbr(traitBlockName(faction, id));');
+    expect(read('src/ui/buildPanel.ts')).toContain('const text = fitAbbr(traitBlockShort(faction, id));'); // C.755: 칸·카드 이름은 속성 + 계열, 그림 글자는 짧은 이름
     const tile = read('src/ui/bha/blockTile.ts');
     expect(tile.indexOf('if (url) {')).toBeLessThan(tile.indexOf('} else {\n    const lines = blockTileLines(text);'));
     const css = read('src/ui/bha/block-tile.css');

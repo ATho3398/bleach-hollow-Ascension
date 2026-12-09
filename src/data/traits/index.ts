@@ -59,6 +59,19 @@ export function retiredRareElement(id: string): string | null {
   return m && isElement(m[1]) && !TRAITS.some((t) => t.id === id) ? m[1]! : null;
 }
 
+/** 지운 패시브·외형 파츠 특성 (C.755, GDD 8-3 v6.485 — 사용자 2026-12-09 "블록 시발뭔데 이게"): 옛 id 't-<속성>-passive'·'t-<속성>-part' → 그 속성 id, 아니면 null.
+ *  C.220 부터 흡수 후보에 안 나와 정상 경로로는 생기지 않았다(옛 세이브·테스트 패널만). 세이브는 하나당 그 속성 강화 +1(상한 100)로 바꾸고(SAVE_MIGRATIONS[126]),
+ *  런 로그 옛 기록은 이 id 를 그대로 남겨 traitName 이 '○ 강화(옛 기록)'으로 읽는다 */
+export function retiredKindElement(id: string): string | null {
+  const m = /^t-([a-z]+)-(?:passive|part)$/.exec(id);
+  return m && isElement(m[1]) && !TRAITS.some((t) => t.id === id) ? m[1]! : null;
+}
+
+/** 지운 특성(희귀 C.213 · 패시브·파츠 C.755)의 옛 id → 그 속성 id, 아니면 null */
+export function retiredTraitElement(id: string): string | null {
+  return retiredRareElement(id) ?? retiredKindElement(id);
+}
+
 /** 계열 없는 1종으로 합친 블록의 옛 id (GDD 8-2 v6.161, C.531 — 허무 조·탄·교 't-kyo-a·c·b' → 허무 블록 't-kyo' · C.533 — 혈·독도 't-blood'·'t-poison'): 옛 id → 지금 id, 아니면 null.
  *  세이브는 지금 id 로 바꾸고(SAVE_MIGRATIONS[95]·[97]), 런 로그 옛 기록은 옛 id 를 그대로 남겨 getTrait 이 지금 블록으로 읽는다. 속성 분기 없음 — 't-<속성>' 블록이 데이터에 있고 옛 id 가 없을 때만 */
 export function mergedTraitId(id: string): string | null {
@@ -90,7 +103,7 @@ function withoutElement(name: string, element: string, factionId: string): strin
 }
 
 export function traitName(id: string, factionId: string): string {
-  const retired = retiredRareElement(id);
+  const retired = retiredTraitElement(id);
   if (retired) return `${elementName(retired, factionId)} 강화(옛 기록)`;
   const t = getTrait(id);
   // 계열 없는 1종 블록(허무 블록, C.531)은 속성 이름이 곧 블록 이름이라 떼지 않는다 ('허무 블록' — '블록'만 남지 않게)
@@ -100,7 +113,7 @@ export function traitName(id: string, factionId: string): string {
 
 /** 속성 글자를 붙인 표시 이름 ('물 조', '노멀 탄') — 아이콘·색 없이 글자만 보이는 곳(결과 '얻은 특성' 등, GDD 176장 17). 옛 기록 이름은 그대로 */
 export function traitNameWithElement(id: string, factionId: string): string {
-  if (retiredRareElement(id)) return traitName(id, factionId);
+  if (retiredTraitElement(id)) return traitName(id, factionId);
   const t = getTrait(id);
   const name = traitName(id, factionId);
   const prefix = elementName(t.element, factionId); // 글자 줄은 속성 이름 (C.670: 허무 아이콘 글자는 '허'지만 이름은 '허무' — 다른 속성은 이름 = 글자)

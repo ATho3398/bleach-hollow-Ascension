@@ -2,7 +2,7 @@
 // 모두 임시 데이터(provisional)를 쓴다.
 
 import { BALANCE } from '../../config/balance';
-import { getTrait, isPlayerTrait, retiredRareElement, TRAITS } from '../../data/traits';
+import { getTrait, isPlayerTrait, mergedTraitId, retiredKindElement, retiredRareElement, TRAITS } from '../../data/traits';
 import { NORMAL_ELEMENT, elementName, isEnemyOnlyElement } from '../../data/elements';
 import type { AttackCategory, ChainBonus, PassiveStat } from '../../data/schema';
 import { getFaction } from '../../data/factions';
@@ -63,6 +63,36 @@ export function convertRetiredRareTraits(b: BuildState): number {
   b.slots = b.slots.map((id) => (id !== null && !keep(id) ? null : id));
   b.equipOrder = (b.equipOrder ?? []).filter(keep);
   return els.length;
+}
+
+/** 블록 칸·보유에 들어가는 특성인가 (C.755, GDD 8-3 v6.485): 데이터에 있는 공격 블록(skill)만 — 패시브·외형 파츠 같은 skill 아닌 특성은 칸·보유에 넣지 않는다 */
+export function isSlotBlockTrait(traitId: string): boolean {
+  if (!TRAITS.some((x) => x.id === traitId) && mergedTraitId(traitId) === null) return false; // 모르는 id (지운 패시브·파츠 포함)
+  return getTrait(traitId).kind === 'skill'; // 합친 블록의 옛 id(mergedTraitId)는 지금 블록으로 읽는다
+}
+
+/** 지운 패시브·외형 파츠(C.755)와 그 밖의 skill 아닌 특성을 칸·보유·장착 순서에서 빼고(슬롯 칸은 비운다), 하나당 그 속성 강화 +1 — 상한 100(이미 100 이상이면 그대로).
+ *  노멀은 노멀 강화로(속성 분기 없음 — id 의 속성 그대로). 뺀 수를 돌려준다 (세이브 마이그레이션 SAVE_MIGRATIONS[126]) */
+export function convertRetiredKindTraits(b: BuildState): number {
+  const elementOf = (id: unknown): string | null => {
+    if (typeof id !== 'string') return null;
+    const gone = retiredKindElement(id);
+    if (gone) return gone;
+    const t = TRAITS.find((x) => x.id === id);
+    return t && t.kind !== 'skill' ? t.element : null;
+  };
+  const ids = [...new Set([...b.owned, ...b.slots].filter((id): id is string => elementOf(id) !== null))];
+  const m = (b.enhance ??= {});
+  for (const id of ids) {
+    const el = elementOf(id)!;
+    const n = m[el] ?? 0;
+    if (n < EH.max) m[el] = Math.min(EH.max, n + 1);
+  }
+  const keep = (id: unknown): boolean => elementOf(id) === null;
+  b.owned = b.owned.filter(keep);
+  b.slots = b.slots.map((id) => (id !== null && !keep(id) ? null : id));
+  b.equipOrder = (b.equipOrder ?? []).filter(keep);
+  return ids.length;
 }
 
 /** 강화 단계 → 공격 블록 위력 가산 (C.147): 앞 earlyLevels 단계는 earlyPerLevel, 그 뒤는 attackPerLevel */
@@ -149,6 +179,8 @@ export function gainTrait(b: BuildState, traitId: string, replaceSlot?: GainPlac
   // 적 전용 속성 블록은 어떤 길로도 얻지 못한다 (C.516 장치 — 지금 적 전용 속성 없음, 허무 블록은 C.531 부터 흡수로 얻는다)
   const t = getTrait(traitId);
   if (!isPlayerTrait(t)) return { ok: false, reason: `${elementName(t.element, '*')} 블록은 얻을 수 없다` };
+  // 칸·보유에는 공격 블록만 (C.755, GDD 8-3 v6.485 — 패시브·외형 파츠는 어떤 길로도 넣지 않는다)
+  if (!isSlotBlockTrait(traitId)) return { ok: false, reason: '공격 블록만 칸에 넣는다' };
   if (ownsTraitBlock(b, traitId)) return { ok: false, reason: isBasicBlockTrait(traitId) ? '기본 블록이 그 역할이다' : '이미 가진 블록이다' };
   if (replaceSlot === 'owned') {
     b.owned.push(traitId);
@@ -177,6 +209,7 @@ export function setSlot(b: BuildState, slot: number, traitId: string | null): Bu
     return { ok: true };
   }
   if (!b.owned.includes(traitId)) return { ok: false, reason: '가지고 있지 않은 블록이다' };
+  if (!isSlotBlockTrait(traitId)) return { ok: false, reason: '공격 블록만 칸에 넣는다' };
   const at = b.slots.indexOf(traitId);
   if (at >= 0) b.slots[at] = null;
   b.slots[slot] = traitId;

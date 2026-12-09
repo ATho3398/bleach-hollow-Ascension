@@ -5,13 +5,12 @@
 import { FACTIONS } from '../data/factions';
 import { formName, FORM_TABLE, abilityName } from '../data/evolution';
 import { formCategoryOf } from '../data/schema';
-import { elementName } from '../data/elements';
+import { ELEMENT_IDS, elementName, isEnemyOnlyElement } from '../data/elements';
 import { ATTACK_CATEGORY_WORDS } from '../data/hogyoku';
 import { statName } from '../data/elements';
 import { STAT_IDS, type StatId } from '../data/schema';
 import { enemyDexName } from '../data/enemies';
-import { TRAITS, isPlayerTrait, traitName } from '../data/traits';
-import { isBasicBlockTrait } from '../engine/absorb';
+import { getTrait, traitName, traitNameWithElement } from '../data/traits';
 import { bossName } from '../data/bosses';
 import { BALANCE } from '../config/balance';
 import { baseStatsOf, capTierOf, currentStats, elementDamageOf, evCaps, evCapsOf } from '../engine/evolution';
@@ -27,7 +26,7 @@ import {
   createTestGearAll, getTestExpeditionForce, parseTestGearId, setTestExpeditionForce, testCallCare, testCallIdle, testCallWanderer, testClearChapters, testClearCare, testClearIdle,
   testEventTiles, testGearAllIds, testGearGrade, testMutations, testRerollWanderer, testSendWanderer, TEST_IDLE_HOURS, TEST_WANDERER_TIERS,
   TEST_CURRENCY_NAMES, TEST_ITEM_KINDS, TEST_ITEM_KIND_NAMES, TEST_ITEM_MAX, TEST_TIME_STEPS, type TestCurrency, type TestItemKind,
-  resetStats, setAbility, setCustomStats, setElementDamage, TEST_ELEMENT_DAMAGE_MAX, setExtraDamage, TEST_EXTRA_DAMAGE_MAX, setForm, setNestValues, setTraitSlots, testFoes, TEST_SPEEDS, TOWER_FLOORS, type TestBattleChoice,
+  resetStats, setAbility, setCustomStats, setElementDamage, TEST_ELEMENT_DAMAGE_MAX, setExtraDamage, TEST_EXTRA_DAMAGE_MAX, setForm, setNestValues, setTraitSlots, setTestEnhance, ownAllTestBlocks, clearTestSlots, testBlockIds, testFoes, TEST_SPEEDS, TOWER_FLOORS, type TestBattleChoice,
 } from '../engine/testMode';
 import { kitModeChoices, statBonusOf, switchKitMode, switchTrack, type SaveData } from '../game';
 import { kitModesOf } from '../engine/transcendKit';
@@ -336,7 +335,12 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
   }
 
   function traitsTab(): Node[] {
-    const opts = [{ value: '', label: '— 빈칸 —' }, ...TRAITS.filter((t) => !isBasicBlockTrait(t.id) && isPlayerTrait(t)).map((t) => ({ value: t.id, label: traitName(t.id, fid), group: t.boss ? '보스' : t.kind }))];
+    // C.755 (GDD 8-3 v6.485 — 사용자 2026-12-09 "블록 … 테스트기능도"): 얻을 수 있는 블록만(공격·보스, 패시브·파츠 없음), 묶음 = 속성 이름, 항목 = '속성 + 계열' 이름
+    const ids = testBlockIds();
+    const opts = [{ value: '', label: '— 빈칸 —' }, ...ids.map((id) => {
+      const t = getTrait(id);
+      return { value: id, label: t.boss ? traitName(id, fid) : traitNameWithElement(id, fid), group: t.boss ? '보스 블록' : `${elementName(t.element, fid)} 속성` };
+    })];
     const sels = save.build.slots.map((id, i) => select(opts, id ?? '', `블록 칸 ${i + 1}`));
     const abil = select([{ value: '', label: '없음' }, ...STAT_IDS.map((s) => ({ value: s, label: abilityName(s, fid) }))], save.evolution.ability ?? '', '고유 특성');
     const apply = button({ label: '적용', icon: 'i-check', variant: 'primary', onClick: () => {
@@ -345,9 +349,34 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       saved('블록을 넣었다');
       redraw();
     } });
-    return [panel({ title: '블록 고르기', aside: `${TRAITS.length}종` },
-      grid([...sels.map((s, i) => [`칸 ${i + 1}`, s.el] as [string, Node]), ['고유 특성', abil.el]]), row(apply),
-      note(`같은 블록은 한 칸에만 넣는다. 고유 특성 = 진화 순간 노력치 방향(능력치 ${STAT_IDS.length}종).`))];
+    const ownAll = button({ label: '모든 블록 보유에 넣기', icon: 'i-absorb', onClick: () => {
+      const n = ownAllTestBlocks(save);
+      saved(n > 0 ? `블록 ${n}개를 보유에 넣었다` : '이미 모든 블록을 가졌다');
+      redraw();
+    } });
+    const clear = button({ label: '칸 모두 비우기', icon: 'i-close', onClick: () => {
+      clearTestSlots(save);
+      saved('블록 칸을 모두 비웠다');
+      redraw();
+    } });
+    // 속성 강화 설정: 속성마다 0~100 + [적용]
+    const max = BALANCE.provisional.absorb.enhance.max;
+    const enh = el('div', 'bha-test__grid bha-test__grid--3');
+    for (const elId of ELEMENT_IDS.filter((e) => !isEnemyOnlyElement(e))) {
+      const input = numInput(Math.min(max, save.build.enhance?.[elId] ?? 0), 0, max, `${elementName(elId, fid)} 속성 강화`);
+      input.dataset.testEnhance = elId;
+      const go = button({ label: '적용', size: 'small', onClick: () => {
+        const v = setTestEnhance(save, elId, Number(input.value));
+        saved(`${elementName(elId, fid)} 속성 강화 ${v}/${max}`);
+        redraw();
+      } });
+      enh.append(el('span', 'bha-test__label', `${elementName(elId, fid)}`), input, go);
+    }
+    return [panel({ title: '블록 고르기', aside: `${ids.length}종` },
+      grid([...sels.map((s, i) => [`칸 ${i + 1}`, s.el] as [string, Node]), ['고유 특성', abil.el]]), row(apply), row(ownAll, clear),
+      note(`같은 블록은 한 칸에만 넣는다. 목록 = 실제로 얻을 수 있는 블록(공격·보스)만. 고유 특성 = 진화 순간 노력치 방향(능력치 ${STAT_IDS.length}종).`)),
+    panel({ title: '속성 강화', aside: `속성마다 0~${max}` }, enh,
+      note('속성마다 숫자를 넣고 [적용]. 노멀 = 일반 공격 블록, 그 밖 = 그 속성 공격 블록 위력.'))];
   }
 
   function battleTab(): Node[] {

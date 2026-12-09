@@ -40,7 +40,7 @@ import { lookCells, lookDexKey, recordLookDex } from './evolution/lookDex';
 import { clampDifficulty, clampExpeditionDifficulty, clampStreak, enemyAtDifficulty, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, streakEnemyFactor } from './difficulty';
 import { baseStatsOf, currentStats, elementDamageOf, extraDamageOf, STAT_MAX, zeroStats } from './evolution';
 import { ELEMENT_DAMAGE_IDS } from './combat/combat';
-import { dropBasicBlockTraits, isBasicBlockTrait } from './absorb/build';
+import { dropBasicBlockTraits, isBasicBlockTrait, isSlotBlockTrait } from './absorb/build';
 import { FOOD_IDS, type FoodId } from './faction';
 import { materialHave, spendMaterial } from './hogyokuMaterials';
 import { HOGYOKU_TRACK_IDS, type HogyokuTrackId } from './transcend';
@@ -445,10 +445,15 @@ export function resetStats(save: SaveData): Stats {
   return currentStats(save.evolution, save.factionId);
 }
 
+/** 테스트 블록 탭에 보이는 블록 (C.755, GDD 8-3 v6.485): 실제 게임에서 얻을 수 있는 것만 — 공격 블록(skill)·보스 블록, 노멀(기본 블록)·적 전용 속성은 뺀다 */
+export function testBlockIds(): string[] {
+  return TRAITS.filter((t) => isPlayerTrait(t) && isSlotBlockTrait(t.id) && !isBasicBlockTrait(t.id)).map((t) => t.id);
+}
+
 /** 흡수 특성 칸을 직접 채운다: 없는 특성·중복은 빈칸. 가진 목록·장착 순서도 맞춘다 */
 export function setTraitSlots(save: SaveData, ids: readonly (string | null)[]): (string | null)[] {
   const b = save.build;
-  const known = new Set(TRAITS.filter(isPlayerTrait).map((t) => t.id)); // 적 전용 속성 블록은 넣을 수 없다 (C.516 장치 — 지금 적 전용 속성 없음, 허무는 C.531 부터 흡수로 얻는 블록)
+  const known = new Set(testBlockIds()); // 얻을 수 있는 블록만 (C.755 — 패시브·파츠 없음, 적 전용 속성 없음 C.516)
   const used = new Set<string>();
   b.slots = b.slots.map((_, i) => {
     const id = ids[i] ?? null;
@@ -460,6 +465,26 @@ export function setTraitSlots(save: SaveData, ids: readonly (string | null)[]): 
   b.equipOrder = b.slots.filter((x): x is string => x !== null);
   dropBasicBlockTraits(b);
   return b.slots;
+}
+
+/** 테스트 속성 강화 설정 (C.755): 그 속성 강화 횟수를 0~100 으로 바로 정한다. 정한 값을 돌려준다 */
+export function setTestEnhance(save: SaveData, element: string, n: number): number {
+  const v = Math.max(0, Math.min(BALANCE.provisional.absorb.enhance.max, Math.floor(Number.isFinite(n) ? n : 0)));
+  (save.build.enhance ??= {})[element] = v;
+  return v;
+}
+
+/** 테스트 [모든 블록 보유에 넣기] (C.755): 얻을 수 있는 블록 전부를 보유에 더한다(중복 없음, 칸은 그대로). 새로 넣은 수 */
+export function ownAllTestBlocks(save: SaveData): number {
+  const b = save.build;
+  const add = testBlockIds().filter((id) => !b.owned.includes(id));
+  b.owned.push(...add);
+  return add.length;
+}
+
+/** 테스트 [칸 모두 비우기] (C.755): 블록 칸을 다 비운다(보유는 그대로) */
+export function clearTestSlots(save: SaveData): void {
+  save.build.slots = save.build.slots.map(() => null);
 }
 
 /** 고유 특성 방향 고르기 (null = 없음) */

@@ -63,11 +63,22 @@ export function traitIconId(faction: FactionConfig, id: string): string {
 
 /** 블록 이름 (84장 4번): 조·탄·교 / 막기·회복. 블록이 아닌 특성은 특성 이름.
  *  formId = 지금 몸(전투 기반)의 진화체 — 그 몸이 이 속성 블록을 오리지널 블록으로 바꿨으면 그 이름(GDD 8-8 v6.160 ③ 호로 허무형 '적막 블록'·사신 허무형 '낙화 블록', C.532) */
-export function traitBlockName(faction: FactionConfig, id: string, tierIndex = 0, formId: string | null = null): string {
+export function traitBlockShort(faction: FactionConfig, id: string, tierIndex = 0, formId: string | null = null): string {
   const t = getTrait(id);
   const original = t.kind === 'skill' ? originalBlockOf(formId, faction.id, t.element) : null;
   if (original) return original.name;
   return (t.kind === 'skill' ? skillBlockLabel(battleLabels(faction, tierIndex), t.family, t.role ?? null) : null) ?? traitName(id, faction.id);
+}
+
+/** 가방 블록 칸·카드·상세 창 이름 (C.755, GDD 8-3 v6.485 '1번 물 권' 표기): 속성 이름 + 계열 이름 — 같은 계열 다른 속성이 구별되게.
+ *  이름에 속성이 이미 들어 있으면(혈 블록·허무 블록) 그대로, 보스 블록·오리지널 블록은 자기 이름 */
+export function traitBlockName(faction: FactionConfig, id: string, tierIndex = 0, formId: string | null = null): string {
+  const t = getTrait(id);
+  const short = traitBlockShort(faction, id, tierIndex, formId);
+  if (t.boss) return traitName(id, faction.id); // 보스 블록 = 자기 이름 (계열 약어 '조'만 남지 않게)
+  if (t.kind === 'skill' && originalBlockOf(formId, faction.id, t.element)) return short;
+  const el = elementName(t.element, faction.id);
+  return short.startsWith(`${el} `) ? short : `${el} ${short}`;
 }
 
 /** 데이터 설명 앞의 "[임시]" 표시는 플레이어 화면에서는 뺀다 (94장 A-2, 테스트 모드에서만 보인다) */
@@ -92,7 +103,7 @@ export function traitBlockTile(faction: FactionConfig, id: string, size: 'sm' | 
   const t = getTrait(id);
   if (t.kind !== 'skill') return null;
   // 그림 없는 블록 = 글자 (GDD 7-6 v6.392, C.665): 블록 이름 약어(계열 약어·막기·회복·자기 이름)
-  const text = fitAbbr(traitBlockName(faction, id));
+  const text = fitAbbr(traitBlockShort(faction, id));
   if (t.role === 'guard' || t.role === 'heal') return blockTileEl(t.role, null, size, text);
   // 안 그림 = 계열 그림 하나 고정, 색만 속성 (GDD 7-6, 사용자 2026-12-08, C.700 — 옛 C.658 기본 블록만). 그림 없는 계열은 글자
   const art = t.family ? faction.families.find((f) => f.id === t.family)?.blockArt : undefined;
@@ -100,7 +111,7 @@ export function traitBlockTile(faction: FactionConfig, id: string, size: 'sm' | 
 }
 
 function traitArt(faction: FactionConfig, id: string): HTMLElement {
-  const tile = traitBlockTile(faction, id, 'md');
+  const tile = traitBlockTile(faction, id, 'sm'); // 카드 그림 자리(44px) 안에 — 흡수 후보 카드와 같은 크기 (C.755: md 62px 는 넘쳐 이름을 덮었다)
   const art = paintElement(tile ? h('span', 'bha-itemart bha-itemart--block') : iconArt(traitIconId(faction, id)), getTrait(id).element);
   if (tile) art.append(tile);
   art.classList.add('bha-sgart');
@@ -129,7 +140,6 @@ export function traitNumberLines(faction: FactionConfig, build: Pick<BuildState,
 function openTraitDetail(faction: FactionConfig, build: BuildState, state: TraitsTabState, tierIndex: number, id: string, from: SlotCell | null, onChange: () => void, formId: string | null = null): void {
   const t = getTrait(id);
   const name = traitBlockName(faction, id, tierIndex, formId);
-  const lv = enhanceLevel(build, t.element);
   const kind = t.role ? (t.role === 'attack' ? `${faction.families.find((f) => f.id === t.family)?.name ?? '공격'}` : t.role === 'guard' ? '막기' : '회복') : faction.traitKindNames[t.kind];
   const actions: Parameters<typeof itemDialog>[0]['actions'] = [];
   let close: () => void = () => {};
@@ -155,7 +165,7 @@ function openTraitDetail(faction: FactionConfig, build: BuildState, state: Trait
   close = itemDialog({
     heading: from ? `${faction.slotName} ${from.index + 1}번 칸` : '블록 상세',
     name, desc: [`${kind} · ${elementName(t.element, faction.id)} 속성`, text, ...traitNumberLines(faction, build, id)].filter(Boolean).join('\n'),
-    art: traitArt(faction, id), have: `속성 강화 ${lv}/${BALANCE.provisional.absorb.enhance.max}`, actions,
+    art: traitArt(faction, id), actions, // 속성 강화는 수치 줄 한 번만 (C.755 — 옛 아래 'have' 줄과 겹침)
   });
 }
 
@@ -183,7 +193,8 @@ function cellButton(faction: FactionConfig, build: BuildState, state: TraitsTabS
     b.classList.add('bha-sgcell--filled');
     b.dataset.drag = 'cell';
     b.setAttribute('aria-label', `${areaName} ${cell.index + 1}번 칸 ${traitBlockName(faction, id, tierIndex, formId)}`);
-    b.append(num, traitBlockTile(faction, id) ?? icon(traitIconId(faction, id)), h('span', 'bha-sgcell__name', traitBlockName(faction, id, tierIndex, formId)), h('small', 'bha-sgcell__enh', `${enhanceLevel(build, getTrait(id).element)}강`), elementDot(getTrait(id).element, faction.id));
+    // 칸 = 번호·속성 로고(위 양 끝) · 블록 그림(흡수 후보·전투와 같은 blockTileEl) · 이름 · 'n강' (각자 줄, 겹치지 않게 — C.755)
+    b.append(num, elementDot(getTrait(id).element, faction.id), traitBlockTile(faction, id) ?? icon(traitIconId(faction, id)), h('span', 'bha-sgcell__name', traitBlockName(faction, id, tierIndex, formId)), h('small', 'bha-sgcell__enh bha-num', `${enhanceLevel(build, getTrait(id).element)}강`));
   }
   b.onclick = () => {
     if (held) {
@@ -217,16 +228,17 @@ export function traitsTab(faction: FactionConfig, build: BuildState, state: Trai
 
   const heldId = state.held?.id ?? null;
   const spare = build.owned.filter((id) => !build.slots.includes(id));
-  // 머리 숫자 = 남는(장착 안 한) 특성 수 — 내용과 같은 기준 (GDD 100장 #55)
-  const right = panel({ title: '가진 블록', aside: `남는 ${spare.length}개` });
+  // 머리 숫자 = 안 낀(장착 안 한) 블록 수 — 내용과 같은 기준 (GDD 100장 #55, C.755 '남는' → '안 낀')
+  const right = panel({ title: '가진 블록', aside: `안 낀 블록 ${spare.length}개` });
   right.classList.add('bha-sgown');
   right.querySelector('.bha-panel__title')?.prepend(icon('i-absorb'));
   const grid = h('div', 'bha-itemgrid bha-sggrid');
-  const emptyLine = spare.length === 0 ? h('p', 'bha-faint', '남는 블록이 없다') : null; // 얻는 법·까닭 설명 삭제 (C.720 — 검수 1208 #10)
+  const emptyLine = spare.length === 0 ? h('p', 'bha-faint', '안 낀 블록이 없다') : null; // 얻는 법·까닭 설명 삭제 (C.720 — 검수 1208 #10)
   for (const id of spare) {
     const t = getTrait(id);
     const card = itemCard({
-      id, name: traitBlockName(faction, id, tierIndex, formId), detail: traitBrief(faction, id, formId), art: traitArt(faction, id),
+      // 카드 = 이름·속성 로고·강화만, 설명은 누르면 뜨는 상세 창에만 (C.755 — 흡수 후보 카드 규칙 8-3 v6.427 과 같다)
+      id, name: traitBlockName(faction, id, tierIndex, formId), art: traitArt(faction, id),
       foot: `${enhanceLevel(build, t.element)}강`, state: heldId === id ? 'worn' : undefined,
       onClick: () => openTraitDetail(faction, build, state, tierIndex, id, null, onChange, formId),
     });
