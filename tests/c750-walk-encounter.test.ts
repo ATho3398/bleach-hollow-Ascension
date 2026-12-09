@@ -34,6 +34,6 @@ describe('펫 피해 숫자 (C.750)', () => {
     const normal = pixNumReach({ ...base, size: 'normal' });
     const w = (r: typeof pet) => r.left + r.right;
     expect(w(pet)).toBeLessThan(w(normal));
-    expect(readFileSync('src/ui/bha/pixNum.ts', 'utf8')).toMatch(/pet: 1 \}/);
+    expect(readFileSync('src/ui/bha/pixNum.ts', 'utf8')).toMatch(/pet: 1\.1 \}/); // C.754: 1.1(≈15px, 보통의 69%)
   });
 });

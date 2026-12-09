@@ -10,7 +10,7 @@ export type PixNumLook = (typeof PIX_NUM_LOOKS)[number];
 export const isPixNumLook = (v: unknown): v is PixNumLook => typeof v === 'string' && (PIX_NUM_LOOKS as readonly string[]).includes(v);
 
 /** 크기 단계별 화면 배율(CSS px / 도트 1칸) */
-const ZOOM = { small: 1.3, normal: 1.6, big: 2.0, crit: 1.6, pet: 1 } as const; // pet = 펫 피해(C.750): 보통 1.6 × 0.6 ≈ 0.96 → 가장 가까운 정수 1 (도트 1칸 = 1px, 또렷)
+const ZOOM = { small: 1.3, normal: 1.6, big: 2.0, crit: 1.6, pet: 1.1 } as const; // pet = 펫 피해(C.750): 보통 1.6 × 0.6 ≈ 0.96 → 가장 가까운 정수 1 (도트 1칸 = 1px, 또렷)
 export type PixNumSize = keyof typeof ZOOM;
 
 // ── 글꼴: pixelfx 'big' 5×7 의 숫자·부호만

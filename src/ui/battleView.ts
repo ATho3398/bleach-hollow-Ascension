@@ -48,7 +48,7 @@ import { animOf, switchAnim } from './bha/animPlayer';
 import { onHold } from './bha/hold';
 import { onAppAway } from './bha/appAway';
 import {
-  blockEl, blockVisual, heroEl, heroAltEl, cutEl, floatPool, groupCuts, floatSpot, isFloatLabel, stackFloatGroup, floatNudgePx, afxNameBottomPct, foeArtOf, foeEl, heroArtOf, HURT_SPOTS, logLineEl, LOG_ICON, PATTERN_VIEW, pickAbbr, ABBR_LINE_CHARS,
+  blockEl, blockVisual, heroEl, heroAltEl, cutEl, floatPool, groupCuts, floatSpot, petFloatSpot, isFloatLabel, stackFloatGroup, floatNudgePx, afxNameBottomPct, foeArtOf, foeEl, heroArtOf, HURT_SPOTS, logLineEl, LOG_ICON, PATTERN_VIEW, pickAbbr, ABBR_LINE_CHARS,
   playOnce, replayOnce, runEl, runSpecs, secondsText, setHidden, setText, trayEl, gaugeFill, gaugeSlots, headGaugeEl, trackTotal, type HeadGauge,
   type BlockSpec, type BlockVisual, damageTier, BATTLE_LOG_MAX, hpNumbers, type FloatKind, type FloatOpts, type LogRole, type RunSpec,
 } from './bha/battle';
@@ -1211,6 +1211,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     if (!log.hidden) log.scrollTop = log.scrollHeight;
   };
   let floatCount = 0;
+  let petFloatCount = 0;
   let hurtCount = 0;
   let floatGroup: { tick: number; spot: { left: number; top: number }; below: boolean; number: HTMLElement | null; labels: HTMLElement[] } | null = null;
   const pool = floatPool(floats);
@@ -1223,6 +1224,14 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     if (!fx.damageNumbers && (kind === 'attack' || kind === 'hurt' || kind === 'void')) return;
     const onMe = kind === 'hurt' || kind === 'void' || kind === 'guard' || kind === 'heal'; // 맞은 쪽 머리 위 (GDD 100장 #38)
     if (onMe) return void pool.show(kind, text, HURT_SPOTS[hurtCount++ % HURT_SPOTS.length]!, opt);
+    // 펫 피해 숫자 (C.754): 내 숫자 묶음과 따로, 적 옆구리 자리 — 떠 있는 다른 글자와 겹치면 비킨다
+    if (opt.pet) {
+      const spot = petFloatSpot(petFloatCount++);
+      const node = pool.show(kind, text, spot, opt);
+      stackFloatGroup(node, [], false);
+      nudgeFloatGroup({ tick: s.tick, spot, below: false, number: node, labels: [] });
+      return;
+    }
     // 같은 틱의 피해 숫자 + 이름 글자(기술 이름·체인·상성)는 한 자리에 — 이름은 숫자 위로 쌓아 겹치지 않게 (C.474). 숫자가 둘이면 새 자리
     const label = isFloatLabel(kind);
     if (!floatGroup || floatGroup.tick !== s.tick || (!label && floatGroup.number)) {
