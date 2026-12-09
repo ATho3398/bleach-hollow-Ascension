@@ -60,7 +60,7 @@ describe('상자 조우 연출 (화면 코드)', () => {
     expect(v).toContain('const r = resolveEvent(exp, null);');
   });
   it('칸 그림 = 가방 카드와 같은 아이콘(같은 함수) · 골드 = 재화 칩 동전', () => {
-    expect(src('src/ui/lcdScreens.ts')).toContain('return iconArt(bagIconId(e.id, e.category));');
+    expect(src('src/ui/lcdScreens.ts')).toContain('return bagArt(e.id, e.category);'); // C.741: 먹이 = 그림(있으면) — 같은 공용 함수(lootGrid)
     expect(bagIconId('med-cure', 'consumable')).toBe('i-heal'); // 빈사 약 = 체력 아이콘 (상점과 같음)
     expect(bagIconId('sushi', 'food')).toBe('i-hunger');
     expect(src('src/ui/rewardItems.ts')).toContain("art: () => iconArt('v2-coin')");

@@ -1,0 +1,59 @@
+{
+  "shots": [
+    "01-reward-grid.png",
+    "02-bag-food.png",
+    "03-bag-instant-detail.png",
+    "04-shop-food.png"
+  ],
+  "errors": [],
+  "facts": {
+    "reward": [
+      "food-instant.png ok 34x32",
+      "food-sushi.png ok 34x32",
+      "food-feast.png ok 34x32",
+      "food-instant.png ok 34x32"
+    ],
+    "bag": [
+      "food-basic.png ok 34x32",
+      "food-sushi.png ok 34x32",
+      "food-roast.png ok 34x32",
+      "food-hearty.png ok 34x32",
+      "food-fizz.png ok 34x32",
+      "food-mushroom.png ok 34x32",
+      "food-feast.png ok 34x32",
+      "food-tonic.png ok 34x32",
+      "food-flesh.png ok 34x32",
+      "food-elixir.png ok 34x32",
+      "food-purify.png ok 34x32",
+      "food-relic.png ok 34x32",
+      "food-instant.png ok 34x32",
+      "food-tutorial.png ok 34x32"
+    ],
+    "bagDetail": [
+      "food-basic.png ok 34x32",
+      "food-sushi.png ok 34x32",
+      "food-roast.png ok 34x32",
+      "food-hearty.png ok 34x32",
+      "food-fizz.png ok 34x32",
+      "food-mushroom.png ok 34x32",
+      "food-feast.png ok 34x32",
+      "food-tonic.png ok 34x32",
+      "food-flesh.png ok 34x32",
+      "food-elixir.png ok 34x32",
+      "food-purify.png ok 34x32",
+      "food-relic.png ok 34x32",
+      "food-instant.png ok 34x32",
+      "food-tutorial.png ok 34x32",
+      "food-instant.png ok 34x32"
+    ],
+    "shopTabs": [
+      "음식",
+      "전투 소모품",
+      "타일",
+      "판매"
+    ],
+    "shop": [
+      "food-instant.png ok 34x32"
+    ]
+  }
+}

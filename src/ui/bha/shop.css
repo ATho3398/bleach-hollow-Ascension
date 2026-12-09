@@ -40,6 +40,8 @@
 /* 카드 그림: 아이콘 · 스킨 그림 · 색 견본 */
 .bha-itemart { display: grid; place-items: center; }
 .bha-itemart .bha-icon { width: 30px; height: 30px; }
+/* 먹이 도트 그림 (C.741, GDD 4-4): 원본 34×32 를 정수 배율로 — 칸 = 1배, 상세 창 큰 칸 = 2배 */
+.bha-itemart--food { width: 34px; height: 32px; max-width: none; max-height: none; object-fit: fill; image-rendering: pixelated; }
 .bha-itemart--img { max-width: 100%; max-height: 44px; width: auto; height: auto; image-rendering: pixelated; object-fit: contain; }
 .bha-itemart--swatch { width: 28px; height: 28px; border-radius: 50%; background: var(--sw); box-shadow: 0 0 0 2px var(--bha-line-2); }
 .bha-itemart--aura { opacity: .8; box-shadow: 0 0 0 3px var(--bha-bg-0), 0 0 0 5px var(--sw); }
@@ -87,6 +89,7 @@
 .bha-itemmodal__left { flex: none; width: 120px; display: flex; flex-direction: column; }
 .bha-itemmodal__art { position: relative; flex: 1 1 auto; display: grid; place-items: center; border-radius: var(--bha-r-sm); background: var(--bha-bg-0); box-shadow: inset 0 0 0 1px var(--bha-line-1); padding: var(--bha-sp-4); }
 .bha-itemmodal__art .bha-itemart--img { max-height: 120px; }
+.bha-itemmodal__art .bha-itemart--food { width: 68px; height: 64px; max-height: none; }
 .bha-itemmodal__tag { position: absolute; top: var(--bha-sp-2); left: var(--bha-sp-2); padding: 0 var(--bha-sp-3); border-radius: var(--bha-r-sm); background: var(--bha-bg-3); color: var(--bha-text-1); font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); line-height: 20px; }
 .bha-itemmodal__right { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--bha-sp-3); min-width: 0; min-height: 0; }
 .bha-itemmodal__descbox { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }

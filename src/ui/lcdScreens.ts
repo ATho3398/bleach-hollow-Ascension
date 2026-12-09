@@ -30,7 +30,7 @@ import { categoryName, cosmeticToken, getCosmetic, getGoldItem, BATTLE_ITEMS_NAM
 import { gateHint, gateOpen } from '../unlockGate';
 import { openSortie, sortieArt, sortieSlotsRow, SORTIE_NAME } from './sortieView';
 import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, pixelFit, swatchArt } from './bha/itemUi';
-import { bagIconId } from './bha/lootGrid';
+import { bagArt } from './bha/lootGrid';
 import { deviceCards, deviceEntries } from './bha/deviceCards';
 import { tileCss, tileIconId } from './bha/expedition';
 import { skinItemId } from '../data/shop';
@@ -718,7 +718,7 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
       if (c && c.category !== 'device') return swatchArt(c.category, c.category === 'keyring' ? `var(--bha-cos-keyring-${keyringShapeOf(c, faction)}-body)` : `var(${cosmeticToken(c, ({ bar: 'line', shell: 'body', cut: 'line', room: 'line' } as Record<string, string>)[c.category] ?? '')})`, c.category === 'tint' ? `var(${cosmeticToken(c)})` : undefined);
       return iconArt('i-rare');
     }
-    return iconArt(bagIconId(e.id, e.category)); // 먹이·소모품·약 아이콘 = 보물 상자 바둑판과 같은 함수 (lootGrid.ts, C.629)
+    return bagArt(e.id, e.category); // 먹이 = 그림(있으면, C.741)·소모품·약 아이콘 = 보물 상자 바둑판과 같은 함수 (lootGrid.ts, C.629)
   };
   const rows = mode === 'pet' ? all.filter((e) => e.category === 'pet')
     : mode === 'skin' ? all.filter((e) => e.category === 'skin' && listed(e) && skinSubOf(e.cosmeticCategory) === itemsUi.skinSub)

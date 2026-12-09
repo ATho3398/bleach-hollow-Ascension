@@ -16,7 +16,7 @@ import type { SaveData, SpecialOutcome, TowerOutcome } from '../game';
 import { consumableName, consumableText, evItemName, evItemText, gearKindName, inventoryOf, petEffectText, petName } from '../inventory';
 import { tileCss, tileIconId } from './bha/expedition';
 import { iconArt, imageArt } from './bha/itemUi';
-import { bagIconId } from './bha/lootGrid';
+import { bagIconId, foodArt } from './bha/lootGrid';
 import { petCardArt } from './bha/pet';
 import type { RewardGrade, RewardItem } from './bha/rewardGrid';
 import { gearArt } from './equipView';
@@ -82,7 +82,7 @@ export function rewardItemOf(faction: FactionConfig, save: SaveData | null, s: R
       return { key: 'ticket', name: '수련권', art: () => iconArt('i-practice'), count: s.n, kind: '재화', desc: TICKET_DESC, have: have(save?.training.tickets) };
     case 'food': {
       const e = save ? inventoryOf(save, faction).find((x) => x.id === `food-${s.id}`) : undefined;
-      return { key: `food:${s.id}`, name: faction.foodNames[s.id] ?? s.id, art: () => iconArt(bagIconId(s.id, 'food')), count: s.n, kind: faction.foodGroupName, effect: e ? cardDetailOf({ ...e, brief: undefined }) : foodEffectText(s.id, faction), have: have(save?.shared.food[s.id] ?? 0) };
+      return { key: `food:${s.id}`, name: faction.foodNames[s.id] ?? s.id, art: () => foodArt(s.id), count: s.n, kind: faction.foodGroupName, effect: e ? cardDetailOf({ ...e, brief: undefined }) : foodEffectText(s.id, faction), have: have(save?.shared.food[s.id] ?? 0) };
     }
     case 'item': {
       const mat = getMaterial(s.id);

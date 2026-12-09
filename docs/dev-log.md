@@ -537,3 +537,12 @@ BALANCE_VERSION 252 → 253(adventure.stageLaps 삭제 · adventure.stageMap 신
 - **쓰는 곳(grep 목록)**: ① 가방 장비 탭 펫 카드(`equipView.ts` — 그림 자리 = 이름 줄 위 남는 칸 전부 81×56) ② 장착 칸 펫·펫 2(`bha-eqslot--pet`, 칸 폭 × 남는 높이) ③ 펫 상세·강화 창(`petView.ts` petFrame 왼쪽 큰 칸 + 머리 줄 아이콘 36) ④ 가방 스킨 탭 '펫' 카드(`lcdScreens.ts` petSkinCards)·가방 펫 줄 artOf ⑤ 보상 바둑판·결과 칸·보상 풍선(`rewardItems.ts` → `bha-rewards__art`·`bha-lootcell`·`bha-rewardtip__art` 44×44). 도감에는 펫 항목이 없다(grep: 펫은 dex 미등록). 방·원정·전투 동행 펫(`petBuddy`)은 손대지 않음(방 규칙 크기).
 - **CSS**: `.bha-itemart--fit`(shop.css) · 장비 탭 카드 `:has(> .bha-itemart--fit)` 그림 자리 flex · 펫 칸 · 상세 창 · 펫 창(screens-lcd.css) · 보상(rewards.css·expedition.css). 새 색·간격 없음.
 - **캡처** `docs/captures/c740`(PC 844×390 1배, `scripts/c740-proof.cjs`, 오류 0): 01 가방 장비 탭 펫 9마리 + 장착 칸(지옥나비) · 02 장착 칸 확대 · 03 펫 창(쿠카푸로). 카드 그림 크기(proof.json): 까마귀 106×74·지옥나비 114×92(파일 전체, 보이는 부분은 칸 80%)… 챠피·콘·와카메 = 1배(여백 뺀 몸이 칸의 약 70%).
+## C.741 — 먹이 그림 = 먹이가 보이는 모든 화면 (GDD 4-4 → v6.471, S-23)
+
+- **지시**(마스터 2026-12-09, 사용자 원문 "간편식 이미지 왜 반영안했어"): 먹이 그림(`foodArtSrc`)이 방 식사 줄에만 나오고 보상·가방·상점은 그릇 아이콘이었다 → 먹이가 보이는 모든 곳에서 그림(있으면), 없으면 지금 아이콘.
+- **구현**: `src/ui/bha/lootGrid.ts` 에 공용 `foodArt(먹이 id)`(그림 = `img.bha-itemart--food`, 없으면 `iconArt(bagIconId)`)와 `bagArt(id, 분류)`(가방 항목 id `food-<id>` 앞머리 떼기). 쓰는 곳: 보상 바둑판·말풍선(`rewardItems` — 결과 창·흡수·바퀴 끝·우편 등 보상 칸 공용) · 가방 소모품 음식 카드와 상세 창(`lcdScreens` artOf) · 상점 음식 탭·상세(`shopView` 금화 물건 `food`) · 팔기 목록(`shopView` sellArt, 키 `food-<id>`).
+- **CSS**(`shop.css`): `.bha-itemart--food` = 34×32(원본 1배) pixelated · 상세 창 큰 칸(`bha-itemmodal__art`) = 68×64(2배). 새 색·간격 없음.
+- **그대로 둔 것**: 모험 떠돌이 상인 버튼의 작은 아이콘(글 버튼 아이콘이라 물건 그림 칸이 아님) · 떠돌이 상점 '식량 상자'(상자 물건) · 시험 모드 패널.
+- **그림 있는 먹이 14종**(basic·sushi·tutorial·hearty·fizz·mushroom·roast·instant·tonic·feast·flesh·elixir·purify·relic). 건빵(snack)·식은 죽(scrap)·말린 생선(driedfish)은 지금 아이콘.
+- **캡처**(`scripts/c741-proof.cjs`, 1배): `docs/captures/c741/` 01 보상 바둑판(간편식 말풍선 · 식은 죽 = 아이콘) · 02 가방 음식 · 03 가방 간편식 상세(2배) · 04 상점 음식 탭(간편식만 그림, 나머지 셋은 그림 없음).
+- **확인**: typecheck · test(`tests/c741.test.ts`, `tests/c629` 의 가방 그림 검사를 새 공용 함수 bagArt 로) · balance:check · build.
