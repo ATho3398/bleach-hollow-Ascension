@@ -157,7 +157,7 @@ describe('119장 5 대기 보상 장비', () => {
   it('1시간 직접 원정 장비 수 × 시간 × share — 정수 + 남은 확률', () => {
     const IX = BALANCE.provisional.idle;
     const y = idleYield(5);
-    const k = 5 * IX.share * IX.fullHour.gear;
+    const k = 5 * IX.rateMin * IX.fullHour.gear;
     expect(y.gear).toBe(Math.floor(k));
     expect(y.gearChance).toBeCloseTo(k - Math.floor(k), 6);
     // GDD 193장 17: 미리 보기는 확정 개수만 — 범위('0~1개')는 안 보인다

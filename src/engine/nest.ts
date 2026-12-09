@@ -392,9 +392,11 @@ export function bondStage(bond: number): 0 | 1 | 2 {
   return bond >= BX.stages[1] ? 2 : bond >= BX.stages[0] ? 1 : 0;
 }
 
-/** 대기 보상 교감 보너스 (GDD 102-6 ③): +교감 × idleBonusPerPoint, 최대 idleBonusMax */
-export function bondIdleBonus(bond: number): number {
-  return Math.min(BX.idleBonusMax, Math.max(0, bond) * BX.idleBonusPerPoint);
+/** 대기 보상 효율 (GDD 3-8 v6.505, C.777): 교감 0 = idle.rateMin → 교감 최대(bond.max) = idle.rateMax, 그 사이 직선 */
+export function bondIdleRate(bond: number): number {
+  const IX = BALANCE.provisional.idle;
+  const t = Math.min(1, Math.max(0, bond) / BX.max);
+  return IX.rateMin + (IX.rateMax - IX.rateMin) * t;
 }
 
 /** 기기 시계 날짜 키 (0시 기준) */

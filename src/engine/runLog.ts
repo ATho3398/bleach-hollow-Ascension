@@ -828,8 +828,10 @@ export interface IdleRecord {
   ev: number;
   tiles: string[];
   food: number;
-  /** 받은 장비 수 (C.193, GDD 119장 5 — 보관함이 차 바로 판 것 포함, 하나하나는 gear 기록 source 'idle') */
+  /** 받은 장비 수 (C.193, GDD 119장 5 — 하나하나는 gear 기록 source 'idle'. C.777 부터 가방이 차면 팔지 않고 남김) */
   gear: number;
+  /** 받은 뒤에도 가방이 차서 남긴 장비 수 (C.777, GDD 3-8 v6.505, 선택 — 없으면 0). share = 그때 효율(교감 0.6~1, 남긴 장비만 받은 기록은 0) */
+  gearHeld?: number;
 }
 
 /** 상점 구매 1건 (GDD 25-9·9장, 세이브 형식 24): 시각·트랙 종족·품목 id·화폐·가격. 꾸밈 착용 변화는 남기지 않는다 */

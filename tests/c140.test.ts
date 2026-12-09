@@ -140,10 +140,10 @@ describe('85장 6번 대기 모드', () => {
     // C.175 (GDD 102-1): 허기 0 에서 100 까지 100/7.5 시간이면 멈춘다 (옛 +60 상한 삭제)
     const act = 100 / BALANCE.provisional.nest.idleHungerPerHour;
     const y = idleYield(act);
-    expect(y.gold).toBe(Math.floor(IX.fullHour.gold * act * IX.share));
+    expect(y.gold).toBe(Math.floor(IX.fullHour.gold * act * IX.rateMin));
     expect(r.gold).toBe(y.gold);
     expect(s.shared.tradeCoins - gold0 - s.runLog.gear.filter((g) => g.source === 'idle' && g.kind === 'autoSell').reduce((a, g) => a + ((g as { gold?: number }).gold ?? 0), 0)).toBe(y.gold); // C.773: 가방이 차면 장비는 바로 판매(그 골드는 따로)
-    expect(r.laps).toBe(Math.floor(IX.fullHour.laps * act * IX.share));
+    expect(r.laps).toBe(Math.floor(IX.fullHour.laps * act * IX.rateMin));
     expect(s.runLog.idle).toHaveLength(1);
     expect(s.runLog.runs).toHaveLength(runs0); // 원정·전투 기록을 낱낱이 쌓지 않는다 (88장 7번)
     expect(s.lastSeenAt).toBe(1_000_000);
@@ -284,7 +284,7 @@ describe('86장 보관함', () => {
 
 describe('세이브 형식 41→42 (61장: 마이그레이션 없음)', () => {
   it('형식·문턱 44(C.150 장비로 올림), 프리셋·보관함 소모품·상인·런 로그 wanderer/idle 이 저장·불러오기로 남고 깨진 값은 정리', () => {
-    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([130, 87]); // C.767 형식 130 // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188 // C.184 // C.181: 먹이 한도로 49. C.167: 해방 칸 폐지로 45
+    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([131, 87]); // C.777 형식 131 // C.767 형식 130 // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188 // C.184 // C.181: 먹이 한도로 49. C.167: 해방 칸 폐지로 45
     const s = newSaveData('hollow', 1);
     s.tiles.collection = { 'rest-a': 1 };
     saveTilePreset(s, 'p', [null, 'rest-a', ...Array(10).fill(null)]);

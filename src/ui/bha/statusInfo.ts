@@ -6,7 +6,7 @@ import { BALANCE } from '../../config/balance';
 import { GOLD_ITEMS } from '../../data/shop';
 import { riskText, riskZones, zoneLines } from '../../data/help/riskText';
 import { MINUS, num, numLine, pct, pctDelta, range, SECTION, signed, zonesBy, type Zone } from '../../data/help/textFormat';
-import { bondIdleBonus, bondStage, CARE_STATUS_NAMES as CARE_NAMES, deathHoursOf, reviveEvLossOf } from '../../engine/nest';
+import { bondIdleRate, bondStage, CARE_STATUS_NAMES as CARE_NAMES, deathHoursOf, reviveEvLossOf } from '../../engine/nest';
 import { fixParticles } from '../../engine/josa';
 import { DEFAULT_WORLDMAP, type FactionConfig } from '../../engine/faction';
 import type { InfoBody, InfoDoc, InfoGroup } from './infoTip';
@@ -106,7 +106,7 @@ function statusDoc(kind: StatusInfoKind, f: Names, value?: number): InfoDoc {
             `${BOND_STAGE_NAMES[bondStage(from)]}`,
             `빈사 버티기 ${range(deathHoursOf(from), deathHoursOf(to))}시간`,
             `부활 노력치 손실 ${pct(reviveEvLossOf(from))}`,
-            `대기 보상 +${range(Math.round(bondIdleBonus(from) * 100), Math.round(bondIdleBonus(to) * 100))}%`,
+            `대기 보상 효율 ${range(Math.round(bondIdleRate(from) * 100), Math.round(bondIdleRate(to) * 100))}%`,
           ].join(' · '),
         };
       });

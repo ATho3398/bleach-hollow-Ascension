@@ -48,7 +48,7 @@ describe('241-A 처음 화면·새로 시작·설정', () => {
   it('7 한 바퀴도 못 돌면 받을 수 있다 아님, 빈 시간이 상한을 막지 않음', () => {
     const s = newSaveData('hollow', 1);
     const IX0 = BALANCE.provisional.idle;
-    const lapH = 1 / (IX0.fullHour.laps * IX0.share); // 1바퀴 시간 (C.773 share 1 = 1.5분)
+    const lapH = 1 / (IX0.fullHour.laps * IX0.rateMin); // 1바퀴 시간 (C.773 share 1 = 1.5분)
     s.idlePending = { from: 0, hours: 0.8 * lapH, activeHours: 0.8 * lapH }; // 0.8바퀴
     expect(idleClaimable(s)).toBe(false);
     s.idlePending = { from: 0, hours: 10 / 60, activeHours: 10 / 60 }; // 10분 = 여러 바퀴
@@ -56,7 +56,7 @@ describe('241-A 처음 화면·새로 시작·설정', () => {
     // 1분씩 더한 시간도 정확히 바퀴 수 (부동소수 오차) — 15분 = 15 × 40 × share / 60 바퀴
     let h = 0;
     for (let i = 0; i < 15; i++) h += 1 / 60;
-    expect(idleYield(h).laps).toBe(Math.round(15 / 60 * IX0.fullHour.laps * IX0.share));
+    expect(idleYield(h).laps).toBe(Math.round(15 / 60 * IX0.fullHour.laps * IX0.rateMin));
     // 빈사로 24시간 쌓인 빈 시간 → 다음엔 새 시간이 들어간다
     const IX = BALANCE.provisional.idle;
     const t = newSaveData('hollow', 1);

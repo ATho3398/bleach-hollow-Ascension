@@ -86,13 +86,12 @@ describe('상점 [판매] 탭 일괄 판매', () => {
 });
 
 describe('대기 보상 100% (GDD 3-8 v6.503)', () => {
-  it('share = 1: 1시간 = 기준량 그대로, 24시간 한도·쇠약 ×0.5 그대로', () => {
+  it('효율 최대 1 (C.777 부터 교감 0 = rateMin): 1시간 = 기준량 그대로, 24시간 한도·쇠약 ×0.5 그대로', () => {
     const IX = BALANCE.provisional.idle;
-    expect(IX.share).toBe(1);
+    expect(IX.rateMax).toBe(1);
     expect(IX.maxHours).toBe(24);
     expect(IX.weakenedRate).toBe(0.5);
-    expect(idleYield(1).gold).toBe(IX.fullHour.gold);
-    expect(idleYield(1).laps).toBe(IX.fullHour.laps);
-    expect(read('src/ui/idleView.ts')).toContain('Math.round(IX.share * 100)');
+    expect(idleYield(1, IX.rateMax).gold).toBe(IX.fullHour.gold);
+    expect(idleYield(1, IX.rateMax).laps).toBe(IX.fullHour.laps);
   });
 });

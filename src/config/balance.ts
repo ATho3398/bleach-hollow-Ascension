@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 261; // C.773 (GDD 3-8 v6.503, 사용자 2026-12-09 "잠수보상은 그냥 100%로 주자. 어차피 24시간 한도 있으니까"): provisional.idle.share 0.1 → 1 (24시간 최대 = 직접 모험 24시간분, 교감 배율·쇠약 ×0.5·24시간 한도 그대로). 그 밖 수치 그대로.
+export const BALANCE_VERSION = 262; // C.777 (GDD 3-8 v6.505, 사용자 2026-12-09 "교감 보너스 다채웠을 떄 100으로 맞추자. 0일 떈 60%정도. 넘치는 장비 가방 비워야 받을 수 있게"): provisional.idle.share 1 → rateMin 0.6·rateMax 1(교감 0 → 최대 직선), nest.bond.idleBonusPerPoint·idleBonusMax 삭제. 그 밖 수치 그대로.
+// 이전: BALANCE_VERSION = 261; // C.773 (GDD 3-8 v6.503, 사용자 2026-12-09 "잠수보상은 그냥 100%로 주자. 어차피 24시간 한도 있으니까"): provisional.idle.share 0.1 → 1 (24시간 최대 = 직접 모험 24시간분, 교감 배율·쇠약 ×0.5·24시간 한도 그대로). 그 밖 수치 그대로.
 // 이전: BALANCE_VERSION = 260; // C.767 (GDD 6-18·7-15 v6.498, 사용자 2026-12-09 "전투 한번에 2분 미만 … 넘어가면 그냥 모험 실패"): provisional.battleTimeFail 신설 — modes ['endless'] · seconds 120(사용자 확정) · warnSeconds 30(마스터AW 임시). 다른 수치 그대로.
 // 이전: BALANCE_VERSION = 259; // C.764 (GDD 8-1·6-8 v6.495 전투력, 사용자 2026-12-09 "모든게 종합된 전투력을 표기해줘"): provisional.combatPower 신설 — 표시·참고용(전투 수치 그대로)
 // 이전: BALANCE_VERSION = 258; // 진화체 고유 블록 (GDD 8-7 v6.487, C.757 — 마스터AW 결정 B, 물공 기술이 고유 블록 하나에만): physBlocks.damageByElement 혈 0.85 → 1.1 · knockback.bonus 1.5 → 1.95 (혈 가장 빠름, ±30% 안, provisional)
@@ -1711,15 +1712,13 @@ export const BALANCE = {
       },
       /** 교감 (GDD 102-6, C.175 마스터 추천안 provisional): 0~max, 새로 시작 0. 약으로는 안 오른다.
        *  gain: 먹이 / 재우기·쓰다듬기(돌봄 요청에 응답했을 때만), 하루(기기 0시 기준) 최대 dailyMax. 꺼 둔 동안 decayHours 마다 −1,
-       *  쓰러지면 −collapseLoss, 사망·부활이면 절반. 대기 보상 +교감 × idleBonusPerPoint (최대 idleBonusMax). 방 대사 단계 문턱 stages(친함·단짝) */
+       *  쓰러지면 −collapseLoss, 사망·부활이면 절반. 대기 보상 효율 = idle.rateMin~rateMax 를 교감/max 로 직선(C.777). 방 대사 단계 문턱 stages(친함·단짝) */
       bond: {
         max: 100,
         gain: { feed: 1, sleep: 1, pet: 2 },
         dailyMax: 6,
         decayHours: 12,
         collapseLoss: 5,
-        idleBonusPerPoint: 0.002,
-        idleBonusMax: 0.2,
         stages: [30, 70] as [number, number],
         /** 터치로 말 걸기 (GDD 241-C 7, C.406, provisional): 캐릭터를 누른 횟수 — likeCount 번째까지 교감 +gain, 그다음 dislikeCount 번은 싫어하는 티(변화 없음), 그 뒤로는 누를 때마다 교감 −loss.
          *  마지막 터치 뒤 resetHours 가 지나면 횟수를 처음부터. 하루 최대(dailyMax)와 따로 센다(자기 주기가 있다) */
@@ -2067,15 +2066,16 @@ export const BALANCE = {
     /** 대기 모드 = 방치 자동 모험 (GDD 85장 6번, C.140 provisional — 사용자 "24시간 내내 모험 돌릴 때 뜨는 템과 xp 스텟 등등의 n%만큼만", n·기준량은 코드 판단).
      *  접속하지 않은 실제 시간(저장된 마지막 접속 시각 기준, 최대 maxHours)을 '자동 모험'으로 셈. 지급 = fullHour(1시간 내내 직접 원정했을 때의 기준량) × 시간 × share.
      *  fullHour 근거: 바퀴 약 90초(걷기 15초 + 전투) → 40바퀴/시, 걸음 12/바퀴, 골드 ≈ 22/바퀴(4바퀴 원정 골드 133~166, C.120 측정),
-     *  노력치 ≈ 흡수 0.4회/바퀴 × 1, 타일 ≈ 0.04장/바퀴, 먹이 ≈ 0.05개/바퀴. share 1 → 24시간 = 직접 24시간분(C.773, 옛 0.1 = 2.4시간분).
+     *  노력치 ≈ 흡수 0.4회/바퀴 × 1, 타일 ≈ 0.04장/바퀴, 먹이 ≈ 0.05개/바퀴. 효율 rateMin~rateMax(C.777) → 24시간 = 직접 14.4~24시간분.
      *  82장: 꺼 둔 동안 허기가 오르는 그 시간에만 돈다(허기가 100 에 닿으면 멈춤), 쇠약이면 weakenedRate 배. minMinutes 보다 짧으면 셈하지 않는다 */
     idle: {
       maxHours: 24,
       minMinutes: 10,
       /** 보상 없이 '비운 동안 줄어든 것'만 있는 복귀 창의 문턱(분) (GDD 243장 8, C.411 마스터 provisional): 10분만 비워도 '배부름 −1' 창이 떠 매번 [확인]을 눌러야 했다 → 1시간 이상 비웠을 때만. 보상 창 안의 줄어든 것 줄은 minMinutes 그대로 */
       lossOnlyMinMinutes: 60,
-      /** share 1.0 (C.773, GDD 3-8 v6.503 — 사용자 2026-12-09 "잠수보상은 그냥 100%로 주자. 어차피 24시간 한도 있으니까"): 옛 0.1 */
-      share: 1,
+      /** 효율 = 교감에 따라 rateMin(교감 0) → rateMax(교감 최대 bond.max) 직선 (C.777, GDD 3-8 v6.505 — 사용자 2026-12-09 "교감 보너스 다채웠을 떄 100으로 맞추자. 0일 떈 60%정도. 넘치는 장비 가방 비워야 받을 수 있게"). 옛 share 1 × 교감 배율(최대 ×1.2) 대체. 쇠약 weakenedRate 는 따로 곱 */
+      rateMin: 0.6,
+      rateMax: 1,
       weakenedRate: 0.5,
       /** gear (C.193, GDD 119장 5): 1시간 직접 원정 장비 수 ≈ 40바퀴 × (일반 약 2.8판 × 3% + 강적 약 0.6판 × 25%) ≈ 9개. 대기 지급 = 정수 부분 + 남은 확률 굴림, 등급 = gear.dropGrades.normal, ★ = 지금 단계 권장 */
       fullHour: { laps: 40, steps: 480, gold: 880, ev: 16, tiles: 1.6, food: 2, gear: 9 },

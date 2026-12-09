@@ -202,7 +202,7 @@ describe('C.733 자동 진행 바퀴 끝 고르기 (C.732 autoNestChoice 재사�
 
 describe('C.733 세이브 형식 124', () => {
   it('123 → 124: 모험 사이 회차 adventure.runs 버림 · 진행 중 스테이지 원정 run → 1', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(130); // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) //
+    expect(SAVE_FORMAT_VERSION).toBe(131); // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) //
     const old = JSON.parse(JSON.stringify(newSaveData('hollow', 0)));
     old.meta.format = 123;
     old.adventure.runs = { 'normal:1-1': 4 };
@@ -211,7 +211,7 @@ describe('C.733 세이브 형식 124', () => {
     snap.exp.stage.run = 5;
     old.activeExpedition = snap;
     const m = migrateSave(old)!;
-    expect(m.meta.format).toBe(130); // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) //
+    expect(m.meta.format).toBe(131); // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) //
     expect('runs' in m.adventure).toBe(false);
     expect((m.activeExpedition as unknown as { exp: ExpeditionState }).exp.stage!.run).toBe(1);
   });

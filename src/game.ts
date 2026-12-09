@@ -64,7 +64,7 @@ import { bossKey, bossRushEntry, bossRushOpen, bossRushReward, bossRushDiffRA, r
 import { contentDiffOf, dailyLevelRA, type ContentDiff } from './engine/contentLevels';
 import { FREE_COSMETICS, getCosmetic, getGoldItem, getWandererItem, skinItemId, WEAR_CATEGORIES, type WearCategory } from './data/shop';
 import { firstVisitStock, newWandererState, rollWandererStock, rollWandererTier, sanitizeWanderer, wandererCellRng, wandererHereAt, wandererLeaveAt, type WandererState, type WandererVisit } from './engine/wanderer';
-import { idleActiveHours, idleBondMult, idleCounts, idleYield, offlineHours, type IdleYield } from './engine/idle';
+import { idleActiveHours, idleRateOf, idleCounts, idleYield, offlineHours, type IdleYield } from './engine/idle';
 import { createRng, nextFloat } from './engine/rng';
 import { gainHogyokuMaterial, materialHave, spendMaterial } from './engine/hogyokuMaterials';
 export { gainHogyokuMaterial, materialHave } from './engine/hogyokuMaterials';
@@ -72,7 +72,7 @@ import { newSortieSlots, sanitizeSortie, SORTIE_IDS } from './engine/sortie';
 import { defaultAutoAbsorbOptions, sanitizeAutoAbsorbOptions, type AutoAbsorbOptions } from './engine/absorb/auto';
 import { newWeaponState, sanitizeWeapon, isEngraveId, legacyWeapon, oldEngraveGrade, rollEngrave, WEAPON_LEVEL_SCALE_126, WEAPON_PARTS, type WeaponState } from './engine/weapon';
 import { gainEngrave, gainRefine } from './weapon';
-import { applyRoll, convertOldLegendary, grantGear, legendRoll, newGearState, rollGear, rollGrade, sanitizeGear, sellGold, type GearState } from './engine/gear';
+import { applyRoll, convertOldLegendary, gearFull, grantGear, legendRoll, newGearState, rollGear, rollGrade, sanitizeGear, sellGold, type GearState } from './engine/gear';
 import { GEAR_ITEM_KINDS, getGearLegend, isGearGrade, isGearItemKind, isGearKind, STARTER_GEAR, type GearKind, type GearGrade } from './data/gear';
 import { getStage } from './data/adventure';
 import { applyUnlocks, featureUnlocked, newUnlockState, sanitizeUnlocks, UNLOCK_GUIDES, type FeatureId, type UnlockProgress, type UnlockState } from './engine/unlocks';
@@ -86,7 +86,8 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 130; // C.767 (GDD 6-18·7-15 v6.498, 사용자 2026-12-09 "전투 한번에 2분 미만 … 넘어가면 그냥 모험 실패"): 런 로그 runs endReason 'time-over'(무한 모험 전투 시간 초과 = 모험 실패) 추가 — 129 → 130 변환 SAVE_MIGRATIONS[129](구조 보정 없음, 옛 기록 그대로)
+export const SAVE_FORMAT_VERSION = 131; // C.777 (GDD 3-8 v6.505, 사용자 2026-12-09 "넘치는 장비 가방 비워야 받을 수 있게"): 트랙 칸 idleGearHeld(대기 보상에서 가방이 차서 못 받고 남긴 장비 수 — 다음 [받기] 때 빈 칸만큼 받음) · 런 로그 idle.gearHeld(선택). 130 → 131 변환 SAVE_MIGRATIONS[130](idleGearHeld 0)
+// 이전: SAVE_FORMAT_VERSION = 130; // C.767 (GDD 6-18·7-15 v6.498, 사용자 2026-12-09 "전투 한번에 2분 미만 … 넘어가면 그냥 모험 실패"): 런 로그 runs endReason 'time-over'(무한 모험 전투 시간 초과 = 모험 실패) 추가 — 129 → 130 변환 SAVE_MIGRATIONS[129](구조 보정 없음, 옛 기록 그대로)
 // 이전: SAVE_FORMAT_VERSION = 129; // C.755 (GDD 8-3 v6.485 블록 칸·보유 = 공격 블록만, 마스터AW 2026-12-09): 패시브·외형 파츠 특성 삭제 — 빌드(트랙·전투 기반별·원정 중간 저장)의 패시브·파츠는 칸·보유에서 빼고 하나당 그 속성 강화 +1(상한 100). 128 → 129 변환 SAVE_MIGRATIONS[128](migrateRetiredKindBlocks)
 // 이전: SAVE_FORMAT_VERSION = 128; // C.751 (GDD 6-18 v6.481, 사용자 2026-12-09 "무한은 걍 난이도 맘대로 선택"): 트랙 칸 endless.open(열린 최고 난이도) 삭제 — 난이도 1~20 처음부터 전부. 127 → 128 변환 SAVE_MIGRATIONS[127](open 버림, 기록·영옥 그대로)
 // 이전: SAVE_FORMAT_VERSION = 127; // C.748 (GDD 9-1 v6.478 무기 100강, 사용자 2026-12-09): 트랙 weapon.parts 단계 눈금 0~10 → 0~100 · 런 로그 무기 강화 level 같은 눈금. 126 → 127 변환 SAVE_MIGRATIONS[126](부위 단계·강화 기록 level ×10)
@@ -209,6 +210,8 @@ export interface SaveData {
   lastSeenAt: number;
   /** 대기 모드 받을 보상 (GDD 92장 3번, C.147, 형식 43): 꺼 둔 시간을 쌓아 두었다가 [받기] 때 한 번에 지급. 받기 전에 또 꺼 두면 시간을 더하고 합계 최대 maxHours. null = 쌓인 것 없음 */
   idlePending: IdlePending | null;
+  /** 대기 보상 남긴 장비 수 (GDD 3-8 v6.505, C.777, 형식 131): [받기] 때 가방이 차서 못 받은 장비 — 자동 판매하지 않고 남겨 두었다가 다음 [받기] 때 가방 빈 칸만큼 받는다(등급·★ 은 받을 때 굴림). 24시간 한도·새로 쌓이는 보상과 상관없다 */
+  idleGearHeld: number;
   /** 해방 수련 (GDD 22-4·22-5, 형식 18): 수련치·수련권(이 트랙의 원정 귀환으로만)·종목별 승리 수·완료 여부. 완료는 등급 이력처럼 환생해도 유지할 자리 */
   training: TrainingState;
   /** 입고 있는 스킨 id (GDD 25-1·26-5, 형식 19). null = 진화체 그림 그대로. 이 종족이 입을 수 있는 스킨이 아니면 null 로 고친다 */
@@ -840,7 +843,7 @@ export function firstRunPending(save: Pick<SaveData, 'help' | 'runLog'>): boolea
 export function newSaveData(factionId: string, nowMs: number = Date.now()): SaveData {
   return {
     meta: newSaveMeta(), ...newTrack(factionId, nowMs), formDex: [], lookDex: [], tiles: newTileStock(), titles: [], help: { ...newHelpState(), guides: { 'first-run': 'pending', 'home-intro': 'pending' } }, shared: { ...newSharedState(), food: newFoodStock(), items: { ...BALANCE.provisional.startItems } }, // 시작 구급상자 (GDD 134장 1) · 시작 약 (241-C 5). 일반 먹이는 튜토리얼 첫 끼니 뒤 (245장 2)
-    lastSeenAt: nowMs, idlePending: null, bossDex: {}, enemyDex: {}, dexSort: newDexSortState(),
+    lastSeenAt: nowMs, idlePending: null, idleGearHeld: 0, bossDex: {}, enemyDex: {}, dexSort: newDexSortState(),
     otherTracks: [], trackNotice: null, hogyoku: newHogyokuState(), transcendentDex: [], slotLog: emptySlotLog(), machine: { createdAt: nowMs, playMs: 0 },
     settings: null, gender: DEFAULT_GENDER, name: null,
   };
@@ -1875,30 +1878,75 @@ export function tickIdle(save: SaveData, nowMs: number = Date.now()): boolean {
   return r !== null && r.added > 0;
 }
 
-/** 받을 수 있나 (95장 B1): 쌓인 합계가 minMinutes 이상 — 배지·[받기]·복귀 창의 기준 */
-export function idleClaimable(save: Pick<SaveData, 'idlePending'> & { nest?: Partial<Pick<NestState, 'bond'>> }): boolean {
+/** 대기 보상 시간 몫을 받을 수 있나 (95장 B1): 쌓인 합계가 minMinutes 이상이고 한 바퀴 이상 */
+function idleTimeClaimable(save: Pick<SaveData, 'idlePending'> & { nest?: Partial<Pick<NestState, 'bond'>> }): boolean {
   const p = save.idlePending;
   // GDD 241-A 7: 쌓인 시간만 차고 실제로 한 바퀴도 못 돌았으면(배고픔·쇠약·빈사로 덜 돎) '받을 수 있다'·배지·[받기]를 켜지 않는다
-  return p !== null && idleCounts(p.hours) && idleYield(p.activeHours, idleBondMult(save.nest ?? {})).laps >= 1;
+  return p != null && idleCounts(p.hours) && idleYield(p.activeHours, idleRateOf(save.nest ?? {})).laps >= 1;
+}
+
+/** 남긴 장비를 지금 받을 수 있나 (GDD 3-8 v6.505, C.777): 남긴 장비가 있고 가방에 빈 칸이 있다 */
+function idleHeldClaimable(save: { idleGearHeld?: number; shared?: Pick<SharedState, 'gear'> }): boolean {
+  return (save.idleGearHeld ?? 0) > 0 && save.shared !== undefined && !gearFull(save.shared.gear);
+}
+
+/** 받을 수 있나 (95장 B1 · GDD 3-8 v6.505): 시간 몫(합계 minMinutes 이상·한 바퀴 이상) 또는 남긴 장비(가방 빈 칸 있음) — 배지·[받기]·복귀 창의 기준 */
+export function idleClaimable(save: Pick<SaveData, 'idlePending'> & { nest?: Partial<Pick<NestState, 'bond'>>; idleGearHeld?: number; shared?: Pick<SharedState, 'gear'> }): boolean {
+  return idleTimeClaimable(save) || idleHeldClaimable(save);
 }
 
 /** 받을 보상 미리 보기 (아이콘 창·복귀 창): 지금 받으면 들어올 기준량 (타일은 장 수만 — 무엇이 나올지는 받을 때 뽑는다). 진화 걸음·노력치·먹이는 받을 때 상한에서 잘릴 수 있다 */
 export function idlePendingYield(save: Pick<SaveData, 'idlePending' | 'tiles' | 'nest'>): IdleYield | null {
   const p = save.idlePending;
   if (!p) return null;
-  const y = idleYield(p.activeHours, idleBondMult(save.nest));
+  const y = idleYield(p.activeHours, idleRateOf(save.nest));
   return save.tiles.unlocked ? y : { ...y, tiles: 0 };
 }
 
-/** [받기] (GDD 92장 3번): 쌓인 받을 보상을 한 번에 지급하고 비운다. 런 로그에는 요약 1건만 (88장 7번). 받을 것이 없거나 합계가 minMinutes 미만이면 null.
- *  지급: 골드 · 걸음(다음 진화에 필요한 만큼까지 — 진화는 다음 원정 귀환 때 평소처럼) · 노력치(지금 비율대로, 상한까지) · 타일(열렸을 때, 뽑기 표) · 먹이(보관 상한까지) · 데리고 다니는 펫 친밀도(90장 5번) */
+/** 대기 보상 장비 칸 미리 보기 (GDD 3-8 v6.505): 받을 장비(이번 확정 수 + 남긴 수) · 가방 빈 칸 · 가방이 차서 못 받을 수 */
+export function idleGearOutlook(save: Pick<SaveData, 'idlePending' | 'tiles' | 'nest' | 'idleGearHeld' | 'shared'>): { owed: number; space: number; blocked: number } {
+  const y = idleTimeClaimable(save) ? idlePendingYield(save) : null;
+  const owed = (y?.gear ?? 0) + (save.idleGearHeld ?? 0);
+  const space = Math.max(0, BALANCE.provisional.gear.cap - save.shared.gear.items.length);
+  return { owed, space, blocked: Math.max(0, owed - space) };
+}
+
+/** 장비 n개를 받는다(가방 빈 칸만큼, 등급 = 일반 전투 드롭표, ★ = 지금 단계 권장). 받은 수 */
+function grantIdleGear(save: SaveData, n: number, nowMs: number, rand: () => number): number {
+  const G = BALANCE.provisional.gear;
+  const star = recommendedDifficulty(save.evolution.tierIndex);
+  let got = 0;
+  for (let i = 0; i < n && !gearFull(save.shared.gear); i++) {
+    const roll = rollGear({ grade: rollGrade(G.dropGrades.normal!, rand), star }, rand);
+    const it = grantGear(save.shared.gear, roll, nowMs);
+    if (!it) break;
+    save.runLog.gear.push({ at: nowMs, factionId: save.factionId, gearKind: roll.kind, grade: roll.grade, star: roll.star, ...(roll.legend ? { legend: roll.legend } : {}), source: 'idle' as const, kind: 'get', uid: it.uid });
+    got++;
+  }
+  return got;
+}
+
+/** [받기] (GDD 92장 3번 · 3-8 v6.505): 쌓인 받을 보상을 한 번에 지급하고 비운다. 런 로그에는 요약 1건만 (88장 7번). 받을 것이 없으면 null.
+ *  지급: 골드 · 걸음(다음 진화에 필요한 만큼까지 — 진화는 다음 원정 귀환 때 평소처럼) · 노력치(지금 비율대로, 상한까지) · 타일(열렸을 때, 뽑기 표) · 먹이(보관 상한까지) · 데리고 다니는 펫 친밀도(90장 5번)
+ *  장비 = 가방 빈 칸만큼만, 넘치는 장비는 팔지 않고 idleGearHeld 로 남긴다(다음 [받기] 때 — 남긴 장비만 있어도 가방에 빈 칸이 있으면 받는다) */
 export function claimIdle(save: SaveData, nowMs: number = Date.now(), rand: () => number = Math.random): IdleRecord | null {
+  if (!idleClaimable(save)) return null;
   const p = save.idlePending;
-  if (!p || !idleClaimable(save)) return null;
-  const y = idleYield(p.activeHours, idleBondMult(save.nest));
+  const timed = idleTimeClaimable(save) && p !== null;
+  const r2 = (v: number) => Math.round(v * 100) / 100;
+  const IX = BALANCE.provisional.idle;
+  if (!timed) {
+    // 남긴 장비만 (GDD 3-8 v6.505): 가방 빈 칸만큼 받고 나머지는 계속 남긴다. 시간 몫(idlePending)은 그대로
+    const got = grantIdleGear(save, save.idleGearHeld, nowMs, rand);
+    save.idleGearHeld -= got;
+    const rec: IdleRecord = { at: nowMs, factionId: save.factionId, from: nowMs, hours: 0, activeHours: 0, share: 0, laps: 0, steps: 0, gold: 0, ev: 0, tiles: [], food: 0, gear: got, ...(save.idleGearHeld > 0 ? { gearHeld: save.idleGearHeld } : {}) };
+    save.runLog.idle.push(rec);
+    return rec;
+  }
+  const rate = idleRateOf(save.nest);
+  const y = idleYield(p.activeHours, rate);
   if (y.laps < 1) return null; // 한 바퀴도 못 돌았으면 받지 않고 쌓인 시간을 그대로 둔다 (GDD 222장 3)
   save.idlePending = null;
-  const IX = BALANCE.provisional.idle;
   save.shared.tradeCoins += y.gold;
   const need = stepsNeeded(save.evolution);
   const steps = need === null ? 0 : Math.max(0, Math.min(y.steps, need - save.evolution.steps));
@@ -1914,28 +1962,17 @@ export function claimIdle(save: SaveData, nowMs: number = Date.now(), rand: () =
     }
   }
   const food = addFood(save.shared.food, IX.foodId as FoodId, y.food);
-  // 장비 (GDD 119장 5): 정수 부분 + 남은 확률 굴림, 등급 = 일반 전투 드롭표, ★ = 지금 단계 권장. 보관함이 차면 원정 드롭처럼 바로 판다
-  const G = BALANCE.provisional.gear;
+  // 장비 (GDD 119장 5 · 3-8 v6.505): 남긴 장비 먼저 + 이번 정수 부분 + 남은 확률 굴림 — 가방 빈 칸만큼 받고 넘치면 남긴다(자동 판매 없음)
   const gearN = y.gear + (y.gearChance > 0 && rand() < y.gearChance ? 1 : 0);
-  const star = recommendedDifficulty(save.evolution.tierIndex);
-  for (let i = 0; i < gearN; i++) {
-    const roll = rollGear({ grade: rollGrade(G.dropGrades.normal!, rand), star }, rand);
-    const base = { at: nowMs, factionId: save.factionId, gearKind: roll.kind, grade: roll.grade, star: roll.star, ...(roll.legend ? { legend: roll.legend } : {}), source: 'idle' as const };
-    const it = grantGear(save.shared.gear, roll, nowMs);
-    if (it) save.runLog.gear.push({ ...base, kind: 'get', uid: it.uid });
-    else {
-      const gold = sellGold(roll);
-      save.shared.tradeCoins += gold;
-      save.runLog.gear.push({ ...base, kind: 'autoSell', gold });
-    }
-  }
-  const r2 = (v: number) => Math.round(v * 100) / 100;
-  // 대기 모드 바퀴도 데리고 다니는 펫의 친밀도에 센다 (GDD 90장 5번, 바퀴는 이미 × share) — 받을 때 반영
+  const owed = save.idleGearHeld + gearN;
+  const gotGear = grantIdleGear(save, owed, nowMs, rand);
+  save.idleGearHeld = owed - gotGear;
+  // 대기 모드 바퀴도 데리고 다니는 펫의 친밀도에 센다 (GDD 90장 5번, 바퀴는 이미 × 효율) — 받을 때 반영
   const pet = carriedPet(save.shared.pets);
   const pet2 = carriedPetsOf(save).pet2;
   if (pet) petLaps(save, pet.id, y.laps, nowMs);
   if (pet2) petLaps(save, pet2.id, y.laps, nowMs); // 2번째 칸 펫 (C.506)
-  const rec: IdleRecord = { at: nowMs, factionId: save.factionId, from: p.from, hours: r2(p.hours), activeHours: r2(p.activeHours), share: IX.share, laps: y.laps, steps, gold: y.gold, ev, tiles, food, gear: gearN };
+  const rec: IdleRecord = { at: nowMs, factionId: save.factionId, from: p.from, hours: r2(p.hours), activeHours: r2(p.activeHours), share: r2(rate), laps: y.laps, steps, gold: y.gold, ev, tiles, food, gear: gotGear, ...(save.idleGearHeld > 0 ? { gearHeld: save.idleGearHeld } : {}) };
   save.runLog.idle.push(rec);
   return rec;
 }
@@ -3160,6 +3197,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   128: (save) => migrateRetiredKindBlocks(save),
   // 129 → 130 (C.767, GDD 6-18): 런 로그 runs endReason 에 'time-over' 값이 더해졌을 뿐 — 옛 세이브는 그대로
   129: () => {},
+  // 130 → 131 (C.777, GDD 3-8 v6.505): 대기 보상 남긴 장비 칸 — 옛 세이브는 0 (옛 넘친 장비는 이미 자동 판매됨)
+  130: (save) => forEachTrack(save, (t) => { (t as unknown as Record<string, unknown>).idleGearHeld = 0; }),
 };
 
 /** 형식 128 → 129 (C.755, GDD 8-3 v6.485 — 사용자 2026-12-09 "블록 시발뭔데 이게"): 패시브·외형 파츠 특성(t-<속성>-passive·part)은 C.220 부터 흡수 후보에 안 나와 정상 경로가 없었고
@@ -4091,6 +4130,7 @@ export function migrateSave(raw: unknown, min: number = saveFormatGate.min): Sav
   save.dexSort = sanitizeDexSort(save.dexSort);
   if (typeof save.lastSeenAt !== 'number' || !Number.isFinite(save.lastSeenAt)) save.lastSeenAt = Date.now();
   save.idlePending = sanitizeIdlePending(save.idlePending);
+  save.idleGearHeld = typeof save.idleGearHeld === 'number' && Number.isFinite(save.idleGearHeld) && save.idleGearHeld > 0 ? Math.floor(save.idleGearHeld) : 0;
   save.formDex = (save.formDex ?? []).filter((id) => tryGetForm(id) !== undefined);
   save.help = sanitizeHelpState(save.help);
   // 해금 (GDD 241-0): 타일을 이미 받은 슬롯은 타일이 열린 것, 그리고 조건을 이미 채운 기능은 여기서 연다(안내 카드 대기)

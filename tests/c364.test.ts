@@ -12,7 +12,7 @@ import { trainingLockedText } from '../src/ui/trainingView';
 const read = (p: string) => readFileSync(p, 'utf8');
 
 /** 0.8바퀴가 되는 시간 (share·바퀴 기준량에서 — C.773 share 0.1 → 1) */
-const ZERO_LAP_HOURS = 0.8 / (BALANCE.provisional.idle.fullHour.laps * BALANCE.provisional.idle.share);
+const ZERO_LAP_HOURS = 0.8 / (BALANCE.provisional.idle.fullHour.laps * BALANCE.provisional.idle.rateMin);
 
 describe('222장 1 공용 창은 튜토리얼을 비켜 간다 + 대기 보상 창은 카드 뒤', () => {
   it('공용 창 부품(확인·고르기·클라우드·가방·타일 뽑기·원정 일시정지)이 열릴 때 coverTutorials, 닫을 때 푼다', () => {
