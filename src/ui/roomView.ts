@@ -10,7 +10,7 @@ import { consumableGroupOf } from '../shop';
 import { gateOpen } from '../unlockGate';
 import { BALANCE } from '../config/balance';
 import { roomOf, ROOM_PROPS, type FactionConfig, type RoomProp, type RoomTalk } from '../engine/faction';
-import { roomKeyOf, artSkinOf, careNest, touchCharacter, feedNest, foodReactionFor, tickCare, careClockOf, type SaveData, artTierIndexOf, wandererHere } from '../game';
+import { roomKeyOf, artSkinOf, careNest, touchCharacter, feedNest, foodReactionFor, tickCare, careClockOf, type SaveData, artTierIndexOf, wandererHere, trackIdOf } from '../game';
 import type { FoodReaction } from '../engine/foodPref';
 import { ownedTileList, placementLimitOf } from '../tilePresets';
 import { artUrls } from '../data/art/manifest';
@@ -20,7 +20,8 @@ import { keepToastsLow } from './bha/toastLow';
 import { applyBlink, blinkGauges, changedKeys, GAUGE_BLINK_AFTER, GAUGE_BLINK_PERIOD_MS } from './bha/gaugeBlink';
 import { ACTION_FILL_MS, tween } from './bha/actionFx';
 import { fullnessOf } from './bha/fullness';
-import { homeMaxHp } from '../home';
+import { combatPowerOfSave, homeMaxHp } from '../home';
+import { powerRow } from './bha/combatPower';
 import type { Device, SelectItem } from './bha/device';
 import { artTopRatio, changeChip, changeItems, changeNoteBox, drawnHeadY, horiz, loadArtTopRatio, noteLift, placeChangeNote, setChangeSay, showChangeNote, type ChangeItem } from './bha/changeNote';
 import { applyCarePose, bubbleClear, bubbleSpot, characterButton, charHeadOffset, charTopOffset, extraPropButtons, layoutOnFloor, lockProp, propButton, roomCharArt, sceneBox, type FloorEntry, type RectLike } from './bha/room';
@@ -327,6 +328,8 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
   };
   // 머리 위 상태 박스 (GDD 189장 4 · 190장 3 — C.281 모양 그대로): 어두운 박스 안 줄마다 아이콘·막대·숫자 + 박스 오른쪽 바깥 ⓘ 하나. 누르면 상태 화면. 돌보기를 하면 그 자리에서 다시 그린다
   const chipRow = el('div', 'bha-room__chips');
+  // 전투력 (GDD 8-1 v6.495, C.764): 상태 박스 맨 위 한 줄 — 한 번 만들어 다시 그릴 때마다 같은 요소를 붙인다(바뀐 몫 +/− 가 이어서 떠오름)
+  const powerLine = powerRow(combatPowerOfSave(save), trackIdOf(save), 'bha-room__power');
   const statusBtn = el('button', 'bha-room__status');
   statusBtn.type = 'button';
   statusBtn.dataset.sc = 'status';
@@ -346,7 +349,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
       if (re) requestAnimationFrame(re);
     }
     // 목록형 상태 게이지 (GDD 189장 4 · 190장 3, C.281 모양) — 공용 부품(statusBox, 온천도 같은 것). 자세한 뜻은 ⓘ · 누르면 상태 화면
-    paintStatusBox(statusBtn, chips, nameTag, '상태 보기: ');
+    paintStatusBox(statusBtn, chips, nameTag, '상태 보기: ', powerLine);
     applyBlink(scene); // 바뀌는 값 깜빡임은 다시 그려도 이어진다 (GDD 208장 3)
     if (!over) rememberShown(n, shownNow());
   };

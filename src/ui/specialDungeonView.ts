@@ -30,6 +30,8 @@ import { isCleared } from '../engine/adventure';
 import { contentDiffOf, stageEquivOf, type ContentDiff } from '../engine/contentLevels';
 import { HOGYOKU_TRACK_IDS, type HogyokuTrackId } from '../engine/transcend';
 import type { SaveData } from '../game';
+import { combatPowerOfSave } from '../home';
+import { recPowerLine } from './bha/combatPower';
 import { button, el, icon, seg } from './bha/dom';
 import { showToast } from './bha/nest';
 import { enableDragScrollY } from './bha/dragScroll';
@@ -171,6 +173,7 @@ export function ticketRefillText(kind: TicketKind, nowMs: number): string {
 export function specialDungeonView(root: HTMLElement, faction: FactionConfig, save: SaveData, tab: Exclude<SpecialTab, 'tower'>, h: SpecialDungeonHandlers, nowMs: number = Date.now()): void {
   const L = specialDungeonLabels(faction);
   const st = save.shared.special;
+  const myPower = combatPowerOfSave(save); // 전투력 (GDD 8-1 v6.495, C.764) — 화면 열 때 한 번
   const tk: TicketKind = ticketOf(tab);
   const tickets = ticketsLeft(save.tower.tickets, tk, nowMs);
   const cards: Card[] = tab === 'daily'
@@ -300,7 +303,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
     const power = el('p', 'bha-sdg__left bha-faint');
     power.dataset.power = tab;
     power.append(icon('i-attack'), `${specialLevelText(mode, star)} · ${powerText(c.rOf(star))}`);
-    info.append(power, reward, count, row); // 규칙 설명 줄 삭제 (C.716 — 설명 글 금지 상시 지시)
+    info.append(power, recPowerLine(myPower, c.rOf(star)), reward, count, row); // 권장 전투력 (GDD 6-16 v6.495, C.764) // 규칙 설명 줄 삭제 (C.716 — 설명 글 금지 상시 지시)
     stage.replaceChildren(art, info);
   }
   show(sel);

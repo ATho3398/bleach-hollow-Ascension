@@ -9,6 +9,8 @@ import { towerFloorText, towerLabels, type FactionConfig } from '../engine/facti
 import { powerText } from './specialDungeonView';
 import { nextTowerFloor, TOWER_FLOORS, towerFloor, towerOpen, type TowerFloor, type TowerReward } from '../engine/tower';
 import type { SaveData, TowerOutcome } from '../game';
+import { combatPowerOfSave } from '../home';
+import { recPowerLine } from './bha/combatPower';
 import { button, el, icon, panel, tag } from './bha/dom';
 import { infoTip } from './bha/infoTip';
 import { elementLocalRect } from './bha/viewport';
@@ -89,7 +91,7 @@ export function towerView(root: HTMLElement, faction: FactionConfig, save: SaveD
     reward.append(icon('i-rare'), `첫 클리어 · ${towerRewardText(faction, f.reward)}`);
     const go = button({ label: '도전', icon: 'i-play', variant: 'primary', size: 'lg', onClick: () => h.onChallenge(f) });
     go.dataset.go = 'tower';
-    card.append(title, meta, reward, go); // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
+    card.append(title, meta, recPowerLine(combatPowerOfSave(save), f.ra.R), reward, go); // 권장 전투력 (GDD 6-16 v6.495, C.764) // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
     left.push(card);
   }
 

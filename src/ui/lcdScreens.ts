@@ -10,8 +10,8 @@ import { marketOf, roomOf } from '../engine/faction';
 import { BALANCE } from '../config/balance';
 import { baseTilesFor, deckTilesFor, getTile, tileName } from '../data/tiles';
 import { kitLevelMultiplier, kitLevelOf, kitUpgradeCost, upgradableBlocks } from '../engine/transcendKit';
-import { basisChoices, combatFactionIdOf, upgradeTranscendentBlock, switchCombatBasis, kitModeChoices, switchKitMode, trackRulesOf, noEvolutionLabel, artSkinOf, canSynthesize, statBonusOf, hogyokuDamageOfSave, type SaveData, artTierIndexOf } from '../game';
-import { homeHp, homeMaxHp, shownAtStat, statConvertNote, statConvertTarget, statusStatDisplay, statusStatSteps, statusHitStats } from '../home';
+import { basisChoices, combatFactionIdOf, upgradeTranscendentBlock, switchCombatBasis, kitModeChoices, switchKitMode, trackRulesOf, noEvolutionLabel, artSkinOf, canSynthesize, statBonusOf, hogyokuDamageOfSave, type SaveData, artTierIndexOf, trackIdOf } from '../game';
+import { combatPowerOfSave, homeHp, homeMaxHp, shownAtStat, statConvertNote, statConvertTarget, statusStatDisplay, statusStatSteps, statusHitStats } from '../home';
 import { nestShown, riseFrom, statusFillFx, type GaugeShown } from './bha/statusBox';
 import { changeItems } from './bha/changeNote';
 import { changedKeys } from './bha/gaugeBlink';
@@ -46,6 +46,7 @@ import { charArt } from '../data/art/manifest';
 import { traitsTab, type TraitsTabState } from './buildPanel';
 import { abilityParagraph, evoUniqueParagraph, evolutionAbilityLines, evolutionColumns, transcendentTraitBlock, type EvoInvestNow } from './evolutionPanel';
 import { button, h, icon, notice, panel, provisionalTag, seg } from './bha/dom';
+import { powerRow } from './bha/combatPower';
 import { featureLockScreen } from './bha/lockScreen';
 import { FOOD_IDS, type FactionConfig } from '../engine/faction';
 import { lcdHead, lcdPage, selectLast } from './bha/lcdpage';
@@ -178,7 +179,8 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
     const id = STAT_IDS[i];
     if (id) cellTip(row as HTMLElement, statName(id, faction.id), () => statStepLines(save, id));
   });
-  stats.append(statBox);
+  // 전투력 (GDD 8-1 v6.495, C.764): 능력치 창 맨 위 한 줄 — 방 상태 박스와 같은 숫자·같은 떠오름 기억
+  stats.append(powerRow(combatPowerOfSave(save), trackIdOf(save), 'bha-care__power'), statBox);
   // 치명타 (C.63, GDD 28장 5번 · C.131 77장 ②③): 속도 밑에 다른 능력치처럼 한 줄에 하나. 확률 줄에 마우스를 올리면(폰은 터치) 최대치
   const gc = loadoutCarry(save);
   // 치명 두 값 (GDD 126-1 확정 ②, C.220): 일반 공격 / 블록. 설명은 능력치 ⓘ 창 (GDD 160장 7·165장 2 — 최대만, '기본 n%' 없음)

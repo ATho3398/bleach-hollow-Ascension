@@ -1,5 +1,7 @@
 // 카드 배치 단계 (GDD 17-1): 원정을 시작하기 직전, 덱의 지형 타일을 12칸 길에 놓는다. 길 순서가 보이는 두 곳 중 하나(다른 하나는 바퀴 끝 팝업).
 // 엔진 상태는 이 화면이 닫힐 때까지 저장하지 않는다 — 취소하면 이어하던 원정은 그대로 남는다.
+import { recPowerLine } from './bha/combatPower';
+import { endlessRA } from '../engine/endless';
 import { beginPlanning, chooseDifficulty, chooseGround, finishPlanning, pickBranchTiles, setBranchAuto, type ExpeditionState } from '../engine/expedition';
 import { foeFacesGrid } from './enemyFaces';
 import { difficultyLabels, difficultyText, groundBgId, groundName, type FactionConfig } from '../engine/faction';
@@ -36,7 +38,7 @@ export interface PlanViewHandlers {
   stageTitle?: string;
   /** 무한 모험 난이도 (GDD 6-18, C.738): 있으면 머리 제목 옆 [▼] 난이도 n [▲] — 1 ~ open, 고르면 onPick(새 난이도) */
   /** 무한 모험 (GDD 6-18): 지금 난이도 · 추천 난이도(같으면 '추천' 표시, C.751) · 고르기 */
-  endless?: { level: number; recommended: number; onPick: (level: number) => void };
+  endless?: { level: number; recommended: number; onPick: (level: number) => void; /** 내 전투력 (GDD 8-1 v6.495, C.764) — 있으면 칩 위에 '권장 전투력 n' */ myPower?: number };
   /** 화면 안 [돌아가기] (C.739): 머리 줄 왼쪽 — 없으면 버튼 없음(배치만 하는 창은 [닫기]) */
   onBack?: () => void;
   /** 스테이지 모험의 챕터 이름 (C.720): 사냥터 칸·그림 이름을 사냥터 대신 챕터 이름으로 */
@@ -266,7 +268,12 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
       lock.append(icon('i-lock')); // '…에 열린다' 글 없음, 자물쇠만 (C.674) — 마우스 툴팁·누름 안내는 그대로
       gArt.append(lock);
     }
-    if (levelPick) gArt.append(levelPick);
+    if (levelPick && endless?.myPower !== undefined) {
+      // 권장 전투력 (GDD 6-18 v6.495, C.764): 난이도 칩 바로 위 한 줄 — 둘을 한 덩어리(오른쪽 아래)로 쌓는다
+      const box = el('div', 'bha-plan__levelbox');
+      box.append(recPowerLine(endless.myPower, endlessRA(endless.level).R, 'bha-plan__levelpower'), levelPick);
+      gArt.append(box);
+    } else if (levelPick) gArt.append(levelPick);
     if (goBtn) goBtn.disabled = !open;
     // 설명 칸 = 자주 나오는 적 얼굴 바둑판 (C.692 — 사용자 2026-12-08 "자주나오는 적 미니 페이스 바둑판식으로 띄워서, 그거 누르면 적 정보 뜨게", 글 없음)
     gInfo.replaceChildren(foeFacesGrid(faction, h.foeElements ?? g.elements));

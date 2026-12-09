@@ -11,6 +11,8 @@ import type { FactionConfig } from '../engine/faction';
 import { powerText } from './specialDungeonView';
 import { holderAt, holderRA, PLAYER_ID, rankOf, type ChallengeResult } from '../engine/rank';
 import { rankChallenge, type SaveData } from '../game';
+import { combatPowerOfSave } from '../home';
+import { recPowerLine } from './bha/combatPower';
 import { fixParticles } from '../engine/josa';
 import { button, el, icon, notice, panel, provisionalTag, tag } from './bha/dom';
 import { elementDot, paintElement } from './bha/element';
@@ -93,7 +95,7 @@ export function rankView(root: HTMLElement, faction: FactionConfig, save: SaveDa
     mark.append(elementDot(holder.element, faction.id));
     const body = el('div');
     const nm = el('span', 'bha-foerow__name', `${rankLabel(faction, c.targetRank)} · ${shownName(pickFaction(holder.name, faction.id))}`);
-    body.append(nm, el('span', 'bha-foerow__meta', holderMeta(holder, faction)));
+    body.append(nm, el('span', 'bha-foerow__meta', holderMeta(holder, faction)), recPowerLine(combatPowerOfSave(save), holderRA(holder).R)); // 권장 전투력 (GDD 11-2 v6.495, C.764)
     card.append(mark, body);
     right.push(
       card,

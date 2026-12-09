@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 258; // 진화체 고유 블록 (GDD 8-7 v6.487, C.757 — 마스터AW 결정 B, 물공 기술이 고유 블록 하나에만): physBlocks.damageByElement 혈 0.85 → 1.1 · knockback.bonus 1.5 → 1.95 (혈 가장 빠름, ±30% 안, provisional)
+export const BALANCE_VERSION = 259; // C.764 (GDD 8-1·6-8 v6.495 전투력, 사용자 2026-12-09 "모든게 종합된 전투력을 표기해줘"): provisional.combatPower 신설 — 표시·참고용(전투 수치 그대로)
+// 이전: BALANCE_VERSION = 258; // 진화체 고유 블록 (GDD 8-7 v6.487, C.757 — 마스터AW 결정 B, 물공 기술이 고유 블록 하나에만): physBlocks.damageByElement 혈 0.85 → 1.1 · knockback.bonus 1.5 → 1.95 (혈 가장 빠름, ±30% 안, provisional)
 // 이전: BALANCE_VERSION = 257; // C.751 (GDD 6-18 v6.481, 사용자 2026-12-09 "내 현재스펙 계산해서 추천하는 난이도에 추천난이도 표기하고"): provisional.endless.recommend.anchors 신설(추천 난이도 기준점 [몸 점수, 난이도] 7개 — 1단계 → 1 · 해방 → 7 · 등급 상 → 12 · 환생 5회 → 19 · 풀강 초월체 → 20, scripts/endless-calibrate.ts 측정 맞춤). 다른 수치 그대로.
 // 이전: BALANCE_VERSION = 256; // C.748 (GDD 9-1 v6.478 무기 100강, 사용자 2026-12-09 "무기 강화 한 100강으로 하자. 수치는 지금꺼 100에 맞춰서 쪼개"): provisional.weapon maxLevel 10 → 100 · 단계 효과 ÷10(speed 0.0006·blockShare 0.001·damage 0.001) · refLevel 30 · slotLevels [10,50,100] · goldPer·stonesPer → costTotal { gold 4400, stones 55 }(옛 0→10 총비용과 같음). 다른 수치 그대로.
 // 이전: BALANCE_VERSION = 255; // C.746 (GDD 6-17·6-18 v6.476, 사용자 2026-12-09 "스토리모험은 맵 그냥 정해두랬지. 선택지가 왜나와 … 최소한 2칸 이상 지나야 선택지 나오게 해"): adventure.stageMap = 외길 맵 값(lapSteps·lapFights·aspect — 옛 minutes·stepsPerMinute·stepTolerance·gridPerStep·minHeight·forkMore·branchesPerLap 삭제) · maze.forkGap 2 신설. 전투 수치 그대로.
@@ -570,6 +571,22 @@ export const BALANCE = {
       evLastTierFill: { absorbs: 400, refEvPerAbsorb: 5.0 },
       /** 능력치 절대 상한 (GDD 22-1 v4.7): 종족값 + 노력치 + 환생 계승이 이 값에서 멈춘다 (6개 모두) */
       statMax: 999,
+    },
+    /** 전투력 (GDD 8-1·6-8 v6.495, C.764 — 사용자 2026-12-09 "체력이랑 공격쪽 옵션, 속도쪽 옵션 중요도 고려해서 그냥 한눈에 볼 수 있는 스텟", provisional):
+     *  최종 능력치·배율을 1단계 기준 몸(난이도 ★1 기준 능력치·기본 전투 수치) 대비 비율로 만든 뒤 가중 기하평균(아래 중요도 = 지수) × scale. 1단계 기준 몸 = scale(1000).
+     *  모든 비율이 k 배면 전투력도 k 배(고른 성장은 선형 가중합과 같다) · 한쪽만 몰빵하면 덜 오른다(선형 합은 공격 몰빵이 고른 몸의 1.7배라 바꿈).
+     *  공격 = 힘·지능 중 큰 쪽^hiWeight × 작은 쪽^(1 − hiWeight) × 치명 기대값 × 피해 증가 × 추가 데미지 × 속성 피해(가장 큰 칸 × elementWeight) · 붕옥 데미지
+     *  체력 = 최대 체력^hp × 방어(받는 피해 배율 반영)^def × 정신력^spr · 속도 = 공격 간격 비^aspd × 블록 간격 비^bspd. 모의 전투 없음 — 표시·참고용 */
+    combatPower: {
+      scale: 1000,
+      weights: { attack: 0.45, health: 0.35, speed: 0.2 },
+      attack: { hiWeight: 0.7, elementWeight: 0.5 },
+      health: { hp: 0.5, def: 0.25, spr: 0.25 },
+      speed: { aspd: 0.5, bspd: 0.5 },
+      /** 권장 전투력 비교 색 (GDD 14절): 내 전투력 ÷ 권장 ≥ 1 초록 · ≥ warnAt 노랑 · 그 아래 빨강 */
+      warnAt: 0.8,
+      /** 전투력이 바뀌면 +/− 숫자가 떠 있는 시간(ms) */
+      deltaMs: 1600,
     },
     /** 원정 난이도 ★ (GDD 32-1, C.75, provisional): 적 능력치 = ★n 의 기준 능력치(tierTotals[n-1] ÷ 6) × 성향.
      *  k = ★n 기준 능력치 ÷ 세계 기준(★1). 적 체력·공격의 "기본 공격 N회분"은 그 난이도의 권장 단계 플레이어 기준이므로 ★이 오르면 체력·공격도 k 배 가까이 오른다

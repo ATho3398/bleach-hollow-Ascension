@@ -1,0 +1,52 @@
+// 전투력 표시 부품 (GDD 8-1·6-8·14절 v6.495, C.764): 방 상태 박스 줄 · 능력치 창 맨 위 줄 · 고르는 화면 '권장 전투력 n' (비교 색) · 바뀌면 +/− 숫자가 잠깐 떠오름.
+// 종족 무관 — 숫자는 엔진 combatPower(능력치 창과 같은 출처). 모양은 room.css·screens-lcd.css 의 .bha-power* (기존 토큰만)
+import { BALANCE } from '../../config/balance';
+import { powerGrade, powerText, recommendedPower } from '../../engine/combatPower';
+import { el, icon } from './dom';
+
+/** 지난번에 보여 준 전투력 (캐릭터 키별 — 화면을 다시 그려도 바뀐 몫만 뜬다). 처음 보는 키는 떠오름 없음 */
+const lastShown = new Map<string, number>();
+
+/** 지난번 값과 비교해 바뀐 몫 (처음이면 0) — 보여 준 값으로 기억한다 */
+export function powerDelta(key: string, power: number): number {
+  const prev = lastShown.get(key);
+  lastShown.set(key, power);
+  return prev === undefined ? 0 : power - prev;
+}
+
+/** 시험용: 기억 지우기 */
+export function resetPowerMemory(): void {
+  lastShown.clear();
+}
+
+/** +/− 떠오름 숫자 (row 안 절대 위치, 잠깐 뒤 사라짐). delta 0 이면 아무것도 안 붙인다 */
+export function attachPowerDelta(row: HTMLElement, delta: number): void {
+  if (delta === 0) return;
+  const d = el('span', `bha-power__delta bha-num ${delta > 0 ? 'is-up' : 'is-down'}`, `${delta > 0 ? '+' : '−'}${powerText(Math.abs(delta))}`);
+  d.setAttribute('aria-hidden', 'true');
+  d.dataset.powerDelta = String(delta);
+  row.append(d);
+  window.setTimeout(() => d.remove(), BALANCE.provisional.combatPower.deltaMs);
+}
+
+/** 전투력 줄 '전투력 12,345' (방 상태 박스 맨 위 · 능력치 창 맨 위). key = 캐릭터 키(떠오름 비교), cls = 화면별 모양 */
+export function powerRow(power: number, key: string, cls: string): HTMLElement {
+  const row = el('span', `bha-power ${cls}`);
+  row.dataset.combatPower = String(power);
+  row.title = '전투력 — 능력치·노력치·강화·장비를 모두 모아 대강 센 정도(참고용)';
+  row.append(el('span', 'bha-power__label', '전투력'), el('b', 'bha-power__num bha-num', powerText(power)));
+  attachPowerDelta(row, powerDelta(key, power));
+  return row;
+}
+
+/** 권장 전투력 줄 '권장 전투력 1,813' — 내 전투력과 비교 색(이상 초록 · 80~100% 노랑 · 그 아래 빨강). R = 그 난이도 적 기준 능력치 */
+export function recPowerLine(mine: number, R: number, cls = ''): HTMLElement {
+  const rec = recommendedPower(R);
+  const grade = powerGrade(mine, rec);
+  const line = el('span', `bha-recpower is-${grade}${cls ? ` ${cls}` : ''}`);
+  line.dataset.recPower = String(rec);
+  line.dataset.powerGrade = grade;
+  line.title = `권장 전투력 ${powerText(rec)} · 내 전투력 ${powerText(mine)}`;
+  line.append(icon('i-attack'), el('span', 'bha-recpower__label', '권장 전투력'), el('b', 'bha-recpower__num bha-num', powerText(rec)));
+  return line;
+}

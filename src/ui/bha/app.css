@@ -30,3 +30,19 @@
 /* 큰 버튼 = 창 좌우 여백 안에서 꽉 (GDD 194장 5, C.314): 공용 창 자식 여백 + block 의 width 100% 가 겹쳐 창 오른쪽 밖으로 나가던 것 */
 .bha-update__card > .bha-btn--block { width: auto; align-self: stretch; }
 .bha-update__card > .bha-btn--small { align-self: center; }
+
+/* 전투력 (GDD 8-1·6-8·14절 v6.495, C.764): '전투력 12,345' 줄 · 바뀌면 +/− 숫자가 잠깐 떠오름 · 고르는 화면 '권장 전투력 n'(내 전투력과 비교 색 — 이상 초록 · 80~100% 노랑 · 그 아래 빨강) */
+.bha-power { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: var(--bha-sp-2); white-space: nowrap; }
+.bha-power__label { color: var(--bha-text-2); font-size: var(--bha-fs-xs); }
+.bha-power__num { color: var(--bha-text-1); font-weight: var(--bha-fw-bold); }
+.bha-power__delta { position: absolute; right: 0; bottom: 100%; pointer-events: none; font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); animation: bha-power-rise 1.6s ease-out forwards; }
+.bha-power__delta.is-up { color: var(--bha-good); }
+.bha-power__delta.is-down { color: var(--bha-danger); }
+@keyframes bha-power-rise { 0% { opacity: 0; transform: translateY(var(--bha-sp-2)); } 15% { opacity: 1; transform: translateY(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(calc(-1 * var(--bha-sp-5))); } }
+@media (prefers-reduced-motion: reduce) { .bha-power__delta { animation: none; } }
+.bha-recpower { display: inline-flex; align-items: center; gap: var(--bha-sp-2); white-space: nowrap; font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
+.bha-recpower .bha-icon { width: 14px; height: 14px; flex: none; }
+.bha-recpower__num { font-weight: var(--bha-fw-bold); }
+.bha-recpower.is-ok .bha-recpower__num, .bha-recpower.is-ok .bha-icon { color: var(--bha-good); }
+.bha-recpower.is-warn .bha-recpower__num, .bha-recpower.is-warn .bha-icon { color: var(--bha-warn); }
+.bha-recpower.is-low .bha-recpower__num, .bha-recpower.is-low .bha-icon { color: var(--bha-danger); }

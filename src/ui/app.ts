@@ -10,7 +10,7 @@ import { buildBattleRecord, createAutoPilot, createCombat, elapsedSeconds, liber
 import { tryGetForm } from '../data/evolution';
 import { formCategoryOf } from '../data/schema';
 import { buildCombatParams } from '../engine/absorb';
-import { homeHp, setHomeHpOf, SPA_BLOCK_TEXT, spaEnter, spaLeave, evolutionStatSnapshot } from '../home';
+import { combatPowerOfSave, homeHp, setHomeHpOf, SPA_BLOCK_TEXT, spaEnter, spaLeave, evolutionStatSnapshot } from '../home';
 import type { StatDisplay } from '../statDisplay';
 import type { StatId } from '../data/schema';
 import { GUIDES, guideVars, HOME_INTRO, RECOVER_SCENES, type SceneGuideId, type TutorialScene } from '../data/help';
@@ -1907,7 +1907,7 @@ export function startApp(host: HTMLElement): void {
           ...(chapterOfStage(stageSel.id)?.elements ? { foeElements: chapterOfStage(stageSel.id)!.elements } : {}),
           // 무한 모험 (GDD 6-18): 머리 '무한 모험' · 챕터 이름·자주 나오는 속성 = 난이도 챕터 · 난이도 ▲▼ 1 ~ 열린 최고(깬 최고 + 1) — 고르면 같은 준비 화면을 그 난이도로 다시 연다
           ...(endLevel !== null && chapterOfStage(exp.stage!.id) ? { stageChapterName: chapterOfStage(exp.stage!.id)!.name, foeElements: chapterOfStage(exp.stage!.id)!.elements ?? getGround(chapterOfStage(exp.stage!.id)!.groundId).elements } : {}),
-          ...(endLevel !== null ? { stageTitle: ENDLESS_NAME, endless: { level: endLevel, recommended: endRec, onPick: (d: number) => departScreen(faction, true, undefined, d) } } : {}),
+          ...(endLevel !== null ? { stageTitle: ENDLESS_NAME, endless: { level: endLevel, recommended: endRec, ...(save ? { myPower: combatPowerOfSave(save) } : {}), onPick: (d: number) => departScreen(faction, true, undefined, d) } } : {}),
           streak: save!.difficulty.streak,
           tilesLocked: !tilesUnlocked(save!),
           // 타일 안내가 뜰 차례면 [타일 배치] 탭으로 연다 (GDD 213장): 안내가 가리키는 가진 타일·길·프리셋 판이 그 탭에만 있다
