@@ -1837,7 +1837,7 @@ export function startApp(host: HTMLElement): void {
     });
   }
 
-  /** 모험 준비 (스테이지 모험 · endless = 무한 모험 난이도 1~20 — GDD 6-18, C.738: 같은 준비 틀 + 머리 난이도 ▲▼) */
+  /** 모험 준비 (스테이지 모험 · endless = 무한 모험 난이도 1~20 — GDD 6-18, C.738: 같은 준비 틀 · C.739 난이도 = 그림 칸 오른쪽 아래 ◀ n ▶) */
   function departScreen(faction: FactionConfig, replace = false, stagePick?: { id: string; diff: StageDiff }, endless?: number): void {
     if (!save || careBlocked(save)) return;
     const endLevel = endless !== undefined ? (isEndlessLevelOpen(save.endless, clampEndlessLevel(endless)) ? clampEndlessLevel(endless) : save.endless.open) : null;
@@ -1941,6 +1941,7 @@ export function startApp(host: HTMLElement): void {
             nav.replace({ id: 'expedition', locked: true, render: () => { armEnterFx(); showExpedition(faction, exp, '출발!'); root.scrollTop = 0; } });
           },
           onHelp: () => openHelp('expedition', false),
+          onBack: () => nav.back(), // 화면 안 [돌아가기] = 기기 ◀ 와 같은 동작 → 챕터 맵 (C.739)
           onAutoStart: (go) => { if (save && autoRunUnlocked(save.rebirth.count)) openAutoRunSettings(faction, save, persist, go); }, // [자동 진행] → 설정 창 [진행] = 갈림길·흡수 자동 출발 (GDD 6-17 자동, C.703)
           ...(save && !autoRunUnlocked(save.rebirth.count) ? { autoLocked: `환생 ${BALANCE.provisional.autoRun.minRebirths}회` } : {}), // 자동 진행 = 환생 1회부터 (C.732) — 잠긴 버튼, 눌러도 안 열림
         });
