@@ -813,6 +813,9 @@ button.bha-slot { cursor: pointer; }
 /* 칼 상자: 폭 93%, 비율 = viewBox 128:20, 축(가운데)이 필드 위 128px 에 오게 (cqw = 필드 폭) */
 .bha-wpsword { position: absolute; left: 2%; width: 93%; height: calc(0.93 * 100cqw * 20 / 128); top: calc(128px - 0.93 * 100cqw * 10 / 128); z-index: 2; }
 .bha-wpsword__art { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+/* C.761: 메인 칼 도트 그림(종족 weaponArt) — 상자 폭·왼쪽은 weaponView.ts KATANA_BOX(필드 %), 높이 = 그림 비율, 그림 가운데 줄(손잡이 축)이 칼 축(128px)에 */
+.bha-wpsword--art { height: auto; top: 128px; transform: translateY(-50%); }
+.bha-wpsword__img { display: block; width: 100%; height: auto; max-width: none; image-rendering: pixelated; pointer-events: none; }
 .bha-wpart__hit { fill: transparent; stroke: none; pointer-events: all; cursor: pointer; }
 .bha-wpcard { position: absolute; top: var(--bha-sp-1); z-index: 4; transform: translateX(-50%); width: 112px; min-height: 64px; display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-1);
   padding: var(--bha-sp-3) var(--bha-sp-2); border: 0; border-radius: var(--bha-r-sm); background: var(--bha-bg-2); box-shadow: inset 0 0 0 1px var(--bha-line-2); color: var(--bha-text-1); font: inherit; line-height: 1.1; text-align: center; cursor: pointer; }

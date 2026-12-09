@@ -790,7 +790,18 @@ BALANCE_VERSION 257 → 258. 세이브 형식 그대로(바뀐 모습은 지금 
 - **그림** `public/art/weapon-blade-dark.png`·`weapon-blade-white.png` = 나카고(녹슨 슴베·못 구멍 2개)까지 보이는 맨 칼을 45° 로 눕힌 판 156×156(pixelfx 커스텀 `katana-blade-diag` — 가로 판 `katana-blade` 의 칼 192×24 를 그대로 돌림. 가로 판은 정사각 칸에서 너무 작아서). **움직이는 PNG**(APNG 33장·2.4초 반복, 장당 약 63KB): 0.5~1.15초 빛줄기가 칼날 선을 따라 칼끝 쪽으로 점점 빨라지며 달리고(머리 번짐 + 꼬리) 1.1~1.6초 칼끝에서 별 반짝 — 칼 전체가 빛나지 않음(사용자 12-09 "칼날도 코등이처럼 반짝 연출 … 칼날따라서 빛 쭉 가다가 끝부분서 반짝! 칼 전체가 빛나는거 말고"). 첫 장 = 반짝 없음. 먹색 = 칼날 흰 선 + 흰 띠(하몬, 곧은 일자) + 먹색 면 두 단, 흰 = 흰 면 + 그늘 면(능선 아래·나뉘는 선 같은 색).
 - **종족 설정** `weaponPartArt`(새 선택 필드, 부위 → 그림 키): 사신 `{ blade: weapon.blade.dark }` · 호로 `{ blade: weapon.blade.white }` — 코드에 종족 분기 없음(`partArtKey`, 없으면 공용 키 `weapon.<부위>`). 검증 = 부위 키·비어 있지 않은 문자열(`parseFactionConfig`).
 - **화면** `src/ui/weaponView.ts` `partZoomArt(faction, p, pic)` — 그림 키를 종족 설정에서. 정수 배율(C.759) 그대로(칼날 156 → 1배).
-- **아트 원본**(게임에 안 쓰임): `scripts/pixelfx/custom/custom/katana-blade.js`(옵션 style dark/white · 바리에이션 hamon notare/gunome/midare · damascus · hi) · `katana-blade-diag.js` · `tsuka.js`(손잡이, 아직 안 붙임) · `katana.js`(카타나 한 자루 옆면, 아직 안 붙임) · `docs/design/katana/preview/`.
+- **아트 원본**(게임에 안 쓰임): `scripts/pixelfx/custom/custom/katana-blade.js`(옵션 style dark/white · 바리에이션 hamon notare/gunome/midare · damascus · hi) · `katana-blade-diag.js` · `tsuka.js`(손잡이) · `katana.js`(카타나 한 자루 옆면 — C.761 에서 무기 탭 메인 칼로 붙임) · `docs/design/katana/preview/`.
 - **테스트** `tests/c760.test.ts`(종족별 칼날 그림 키 · 156×156 움직이는 PNG 2장 · 검증), `tests/c759.test.ts` 화면 문자열 갱신.
 - **캡처** `docs/captures/c760/`(PC 844×390 1배, `scripts/c760-proof.cjs`, 오류 0): 01 사신 칼날 팝업(먹색) · 02 사신 코등이 팝업(그대로) · 03 호로 칼날 팝업(흰).
 - **확인**: typecheck · test(5669) · balance:check(회귀 가드 통과) · build.
+
+## C.761 — 무기 탭 메인 칼 = 카타나 도트 그림 (사신 먹색 · 호로 흰 칼날) (GDD 9-1 ② → v6.492, S-23)
+
+사용자 2026-12-09 "ㅇㅇ이거로 무기 넣어놔" (코등이 세션 — 손잡이 2/3 로 줄인 카타나 한 자루 그림, 원본 `docs/design/katana/`).
+
+- **아트 원본** `scripts/pixelfx/custom/custom/katana.js`(틀 212×32, 손잡이 2/3 — 사용자 12-09 "손잡이 1/3정도는 작아져야함") · `tsuka.js`(scale 옵션) · `docs/design/katana/preview/katana(-white).gif`.
+- **그림** `public/art/weapon-katana-dark.png`·`weapon-katana-white.png` = 카타나 옆모습 212×32(pixelfx 커스텀 `katana` — 손잡이(끈 6마디·상어가죽·은 장식, 길이 2/3) · 셋파 · 코등이 옆면(금 3줄) · 하바키(금) · 칼날(C.760 칼날 그대로, 나카고는 손잡이 속)). **움직이는 PNG**(APNG 33장·2.4초 반복, 장당 약 50KB): 칼날 선 따라 빛줄기 → 칼끝 반짝(C.760 과 같은 연출).
+- **종족 설정** `weaponArt`(새 선택 필드, 그림 키 하나): 사신 `weapon.katana.dark` · 호로 `weapon.katana.white` — 코드에 종족 분기 없음. 검증 = 비어 있지 않은 문자열. 없으면 옛 칼 실루엣.
+- **화면** `src/ui/weaponView.ts` `weaponMainArt` — 그림이 있으면 `.bha-wpsword--art` 상자에 도트 그림(정수 3배 = 636×96px, 필드 620px 가운데 — 양 끝 투명 여백만 넘침, `image-rendering: pixelated`) + 같은 자리 부위 누름 칸(SVG, 그림 px 좌표). 부위 점·지시선 x = 그림 자리(`KATANA_T`: 손잡이 31 · 코등이 59 · 칼날 118 · 각인 178, `katanaX`), 손잡이 축(그림 가운데 줄) = 칼 축 128px. 팝업(코등이·칼날 확대)은 그대로.
+- **테스트** `tests/c761.test.ts`(종족별 그림 키 · 212×32 움직이는 PNG 2장 · 3배 상자·부위 점 순서 · 검증), `tests/c730.test.ts` 화면 문자열 갱신.
+- **캡처** `docs/captures/c761/`(PC 844×390 1배, `scripts/c761-proof.cjs`, 오류 0): 01 사신 메인(먹색) · 02 사신 칼의 코등이 자리 눌러 팝업 · 03 호로 메인(흰). 측정: 그림 636×96 @ (104,154), 코등이 점 가운데 = 그림 x 59 자리.

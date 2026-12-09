@@ -27,22 +27,23 @@ export const meta = {
 
 const KA = 6, FU = 6; // 가시라·후치 길이
 
-/** 손잡이 길이 len(기본 92) → 왼쪽 끝(가시라) X0 · 오른쪽 끝(후치, 코등이 쪽) X1 · 끈 감긴 구간 W0~W1. 가운데 = 0 */
-const geom = (len) => { const X0 = -len / 2, X1 = len / 2; return { X0, X1, W0: X0 + KA, W1: X1 - FU }; };
+/** 손잡이 길이 len(기본 92)·굵기 배율 sc(기본 1) → 왼쪽 끝(가시라) X0 · 오른쪽 끝(후치, 코등이 쪽) X1 · 끈 감긴 구간 W0~W1. 가운데 = 0 */
+const geom = (len, sc = 1) => { const X0 = -len / 2, X1 = len / 2, ka = Math.round(KA * sc), fu = Math.round(FU * sc); return { X0, X1, W0: X0 + ka, W1: X1 - fu, sc, fu }; };
 
 /** 반 높이: 가운데가 아주 살짝 잘록하고 코등이 쪽이 조금 굵음, 가시라 끝은 둥글게 */
-function halfH(x, { X0, X1, W1 }) {
+function halfH(x, { X0, X1, W1, sc }) {
   const u = (x - X0) / (X1 - X0);
-  let h = 7.2 - 0.6 * Math.sin(Math.PI * u) + 0.4 * u;
+  let h = sc * (7.2 - 0.6 * Math.sin(Math.PI * u) + 0.4 * u);
   if (x > W1) h += 0.5; // 후치가 끈보다 살짝 두껍다
-  if (x < X0 + 2.5) { const r = (X0 + 2.5 - x) / 2.5; h -= 2.2 * (1 - Math.sqrt(Math.max(0, 1 - r * r))); } // 가시라 둥근 끝
+  const rr = 2.5 * sc;
+  if (x < X0 + rr) { const r = (X0 + rr - x) / rr; h -= 2.2 * sc * (1 - Math.sqrt(Math.max(0, 1 - r * r))); } // 가시라 둥근 끝
   if (x > X1 - 0.8) h -= 0.8; // 후치 끝 모서리
   return h;
 }
 
 /** 손잡이 한 자루 픽셀 함수(가운데 = 0, 코등이 쪽 = 오른쪽). 조립 카타나(katana)도 이것을 쓴다. o.len = 길이, o.glint = false 면 광택 없음 */
 export function tsukaFn(t, o) {
-  const g = geom(o.len ?? 92), { X0, X1, W0, W1 } = g;
+  const g = geom(o.len ?? 92, o.scale ?? 1), { X0, X1, W0, W1 } = g;
   const I = fit(o.ito, 6), S = fit(o.same, 5), A = fit(o.silver, 6), G = fit(o.gold, 7);
   const N = o.wraps, P = (W1 - W0) / N;
   const sweep = -1.4 + 2.8 * ease.inOutSine(seg(t % meta.duration, 0.3, 1.5));
@@ -61,7 +62,7 @@ export function tsukaFn(t, o) {
       let k = 2.6 + 2.4 * c;
       if (edgeTop) k = 5; if (edgeBot) k = 0.6;
       if (x < W1 + 1) k = 1; // 끈과 닿는 그늘 틈
-      if (Math.abs(x - (W1 + 3.5)) < 0.5 && !edgeTop) k -= 1.2; // 홈
+      if (Math.abs(x - (W1 + (g.fu * 3.5) / 6)) < 0.5 && !edgeTop) k -= 1.2; // 홈
       if (glint(x, y)) k += 1.6;
       return A[Math.max(0, Math.min(5, Math.round(k)))];
     }
