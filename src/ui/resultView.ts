@@ -6,7 +6,7 @@ import { tileName } from '../data/tiles';
 import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { traitNameWithElement } from '../data/traits';
 import type { ExpeditionState } from '../engine/expedition';
-import { summarize } from '../engine/expedition';
+import { isTimeOver, summarize } from '../engine/expedition';
 import { groundName, type FactionConfig, type FoodId } from '../engine/faction';
 import { GROUNDS } from '../data/grounds';
 import { countFoods } from '../engine/food';
@@ -26,6 +26,9 @@ import { evChipRow, evGains } from './bha/evChips';
 import { wandererResultLine } from './bha/wandererChip';
 import { rewardGrid, type RewardItem } from './bha/rewardGrid';
 import { ENDLESS_NAME } from './chapterMapView';
+
+/** 시간 초과 실패 결과 제목 (C.767, GDD 6-18 — 두 종족 같음) */
+export const TIME_OVER_TITLE = '시간 초과 — 모험 실패';
 
 /** 스토리 모험 결과 줄 (C.680·C.734): 스테이지 클리어·첫 클리어·새로 열린 스테이지. 스테이지가 아닌 옛 바퀴 원정이면 보스 줄 */
 export function storyResultLines(exp: ExpeditionState, faction: FactionConfig): string[] {
@@ -105,9 +108,12 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   mark.append(icon(win ? 'i-return' : 'i-broken'));
   // 끝난 이유(한두 줄)는 왼쪽 판 결과 표시 아래 — 머리는 제목 + 무대 이름 한 줄
   // 끝난 이유 글: 스테이지 모험은 없음 (C.702 — 사용자 2026-12-08 "얻은 것은 모두 지킨다. 이딴거 빼라고") — 제목(클리어·귀환·쓰러짐)과 바퀴로 충분
-  const reasonP = el('p', 'bha-result__reason', exp.stage ? '' : endReasonText(exp.endReason!, faction, growth?.died === true));
-  reasonP.hidden = !!exp.stage;
-  head.append(mark, el('h1', 'bha-result__title', exp.stage && exp.endReason === 'map-clear' ? '클리어' : win ? '귀환' : faction.defeatStateName), el('span', 'bha-label', stageTitle(exp, faction)));
+  // 시간 초과 실패 (C.767, GDD 6-18): 스테이지 모험이어도 이유 글을 보인다 — '시간 초과 — 모험 실패, 보상 없음'
+  const timeOver = isTimeOver(exp);
+  const showReason = !exp.stage || timeOver;
+  const reasonP = el('p', 'bha-result__reason', showReason ? endReasonText(exp.endReason!, faction, growth?.died === true) : '');
+  reasonP.hidden = !showReason;
+  head.append(mark, el('h1', 'bha-result__title', timeOver ? TIME_OVER_TITLE : exp.stage && exp.endReason === 'map-clear' ? '클리어' : win ? '귀환' : faction.defeatStateName), el('span', 'bha-label', stageTitle(exp, faction)));
 
   const home = expeditionEndVitals(exp);
   // 요약 두 칸 (GDD 222장 4): 오른쪽 '모험 요약' = 얻고 잃은 것(블록·골드·먹이·타일)이 위 — '▼ 더 있음' 아래로 숨지 않게.
@@ -162,7 +168,7 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   // 스테이지 모험 = 이번 모험에서 돈 바퀴(미로 한 판 = 1바퀴 — 끝방 보스 확률, v6.463). 옛 '0바퀴 (권장 2)' 삭제 (C.702)
   // 무한 모험 (C.738): '무한 d · n바퀴 · 보스 m · 전투 k회 (승 j)' + 최고 기록이면 '최고 기록'
   const runLine = el('span', 'bha-result__runline bha-num', exp.stage?.mode === 'endless'
-    ? `무한 ${exp.stage.level ?? 1} · ${exp.stage.run ?? 1}바퀴 · 보스 ${exp.stage.bossKills ?? 0} · 전투 ${exp.battles.length}회 (승 ${wins})${exp.endlessSettled?.best ? ' · 최고 기록' : ''}`
+    ? `무한 ${exp.stage.level ?? 1} · ${exp.stage.run ?? 1}바퀴 · 보스 ${exp.stage.bossKills ?? 0} · 전투 ${exp.battles.length}회 (승 ${wins})${timeOver ? ' · 기록 없음' : exp.endlessSettled?.best ? ' · 최고 기록' : ''}`
     : exp.stage
     ? `${exp.stage.id} · ${exp.stage.run ?? 1}바퀴 · 전투 ${exp.battles.length}회 (승 ${wins})`
     : `${s.laps}바퀴${exp.tutorial ? '' : ` (권장 ${BALANCE.expedition.defaultLaps})`} · 전투 ${exp.battles.length}회 (승 ${wins})`);
@@ -197,7 +203,7 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   const big = el('span', 'bha-result__big');
   big.append(icon(win ? 'i-return' : 'i-broken'));
   // 이번에 오른 노력치 칩 (GDD 217장 3): '힘 +3' · 상한에 막혔으면 '가득'
-  const evRow = evChipRow(faction.id, evGains(exp.evStart, exp.evolution.ev, exp.evBlocked));
+  const evRow = timeOver ? null : evChipRow(faction.id, evGains(exp.evStart, exp.evolution.ev, exp.evBlocked)); // 시간 초과 실패 = 노력치도 안 오름 (C.767)
   left.append(big, reasonP, ...(growthBox ? [growthBox] : []), ...(evRow ? [evRow] : []), ...(evolveNote ? [evolveNote] : []), side);
   const right = el('section', 'bha-result__right');
   // 우라하라 한 줄 (C.558): 얼굴 + '우라하라가 시장에 왔다' + 남은 시간 — 모험 요약 위

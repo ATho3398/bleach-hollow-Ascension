@@ -49,7 +49,7 @@ describe('② 옛 세이브 128 → 129: 패시브·파츠 → 그 속성 강화
     expect(b.enhance).toEqual({ blood: 4, poison: 1, normal: 1, fire: 100, water: 150 });
   });
   it('형식 129 · 단계 표 128 · 사용자 화면과 같은 세이브(2번 독 파츠·3번 혈 파츠·노멀 패시브)를 이어 쓴다', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(129);
+    expect(SAVE_FORMAT_VERSION).toBeGreaterThanOrEqual(129); // C.767 형식 130
     expect(typeof SAVE_MIGRATIONS[128]).toBe('function');
     const s = newSaveData('hollow', 0);
     s.build.owned = ['t-poison-part', 't-blood-part', 't-normal-passive'];

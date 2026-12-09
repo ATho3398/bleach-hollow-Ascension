@@ -22,7 +22,7 @@ import { applyEvolutionToParams, baseStatsOf, currentStats, formDisplayName, isF
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
 import { TITLES, titleName } from '../data/titles';
 import { EVOLVE_HINT, type GrowthInput } from './bha/growthLogic';
-import { abortExpedition, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, canAbortBattle, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
+import { abortExpedition, battleTimeFailOf, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, canAbortBattle, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
 import { towerResultView, towerView } from './towerView';
 import { bossRushName, dailyName, powerText, raidName, specialDungeonView, specialHead, specialResultView } from './specialDungeonView';
 import { bossRushDiffRA, bossRushEnemy, createSpecialCombat, dailyRA, raidDiffRA, dailyEnemies, dayStartOf, hpFractionAfter, type BossRushEntry, type DailyDungeonId, type RaidEntry, type SpecialMode, type SpecialTab } from '../engine/specialDungeon';
@@ -2360,7 +2360,9 @@ export function startApp(host: HTMLElement): void {
     const where = `${exp.branch ? `미로 ${exp.branch.visited.length - 1}걸음` : `${exp.lap}바퀴 · ${p.cell}번 칸`}${p.tileId ? ` · ${tileName(p.tileId, faction.id)}` : ''}${p.combo ? ' · 조합!' : ''}${p.synergy ? ` · ${synergyName(p.synergy, faction.id)}${p.second ? ' 2연전' : ''}` : ''}${p.trap ? ' · 함정' : ''}${exp.mutation ? ` · ${mutationName(exp.mutation, faction.id)}` : ''}`;
     // 보스전 (GDD 25-3): 음악 boss, 등장 이름 띠
     setBgm(p.boss ? 'boss' : p.enemy.class === 'elite' ? 'elite' : 'battle');
+    const timeFail = battleTimeFailOf(exp); // 전투 시간 초과 = 모험 실패 (C.767, GDD 6-18 — 무한 모험)
     battleView(root, faction, s, {
+      ...(timeFail ? { timeFail: { warnSeconds: timeFail.warnSeconds } } : {}),
       ...(save ? expBattleItemOpts(save, exp, s) : {}),
       tierIndex: save ? artTierIndexOf(save) : undefined,
       ...(save ? battleBasis(save) : {}),

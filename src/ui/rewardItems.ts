@@ -24,7 +24,7 @@ import { cardDetailOf } from './lcdScreens';
 import { sortieArt } from './sortieView';
 import { tileHint } from './labels';
 import { engraveGradeName, engraveName } from '../weapon';
-import { summarize, type ExpeditionState } from '../engine/expedition';
+import { isTimeOver, summarize, type ExpeditionState } from '../engine/expedition';
 import { gearLineText, gearName } from '../inventory';
 
 /** 얻은 것 하나 (결과 창이 만든다) */
@@ -125,6 +125,8 @@ export function rewardItemsOf(faction: FactionConfig, save: SaveData | null, spe
 export function expeditionRewardSpecs(exp: ExpeditionState, faction: Pick<FactionConfig, 'id' | 'families' | 'gearSlotNames'>): RewardSpec[] {
   const s = summarize(exp);
   const out: RewardSpec[] = [];
+  // 시간 초과 실패 (C.767, GDD 6-18): 이번 모험 보상 없음 — 막힘 방지 간식(가방 먹이가 0 이면 주는 것)만
+  if (isTimeOver(exp)) return (exp.foodSettled?.fallback ?? 0) > 0 ? [{ kind: 'food', id: 'snack', n: exp.foodSettled!.fallback }] : [];
   if (s.keptGold > 0) out.push({ kind: 'gold', n: s.keptGold });
   for (const f of exp.foodSettled?.gained ?? s.keptFood) out.push({ kind: 'food', id: f, n: 1 });
   if ((exp.foodSettled?.fallback ?? 0) > 0) out.push({ kind: 'food', id: 'snack', n: exp.foodSettled!.fallback });

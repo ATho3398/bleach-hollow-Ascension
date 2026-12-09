@@ -8,7 +8,7 @@ import { BALANCE_VERSION } from './config/balance';
 import { BALANCE } from './config/balance';
 import { convertRetiredKindTraits, convertRetiredRareTraits, dropBasicBlockTraits, dropEnemyOnlyTraits, gainTrait, newBuild, type BuildState } from './engine/absorb';
 import { applyAbsenceTime, applyExpeditionEnd, passNestFrozen, CARE_ACTIONS, collapseNest, cureStatus, departCare, dieNest, doNestAction, feedFood, touchNest, newNest, passNestTime, respondCare, reviveEvLossOf, tickCareRequest, tickNestOnline, homeHpOf, homeHpCap, leaveSpa, setHomeHp, type SpaEnd, type TouchOutcome, type AbsenceReport, type CareAction, type CareOutcome, type CareStatus, type NestState } from './engine/nest';
-import { abortExpedition, buildRunRecord, reseatStoryBranch, expeditionLeftAt, failExpedition, restoreExpedition, summarize, type AbandonReason, type ExpeditionSnapshot, type ExpeditionState, type RestoreResult } from './engine/expedition';
+import { abortExpedition, buildRunRecord, reseatStoryBranch, expeditionLeftAt, failExpedition, restoreExpedition, summarize, isTimeOver, type AbandonReason, type ExpeditionSnapshot, type ExpeditionState, type RestoreResult } from './engine/expedition';
 import { addEv, canEvolve, capTierOf, evCaps, cloneEvolution, currentStats, evTotal, evolve, newEvolution, nextStageSeed, playerElementsOf, addEvFree, recordEvolutionBondCare, recordEvolutionCancel, type EvolutionPending, recordEvolutionBreakthrough, recordEvolutionCollapsedReturn, recordEvolutionFaint, recordEvolutionHunterRun, recordEvolutionLongAbsence, stepsNeeded, zeroStats, cloneBasisBuild, TRANSCENDENT_BASIS, type CombatBasis, type CombatBasisBuild, type EvolutionState, type EvolveResult } from './engine/evolution';
 import { tryGetForm } from './data/evolution';
 import { evoExtraPetPower, evoExtraPetSlots, evoReleaseBlocked } from './data/evolution/uniques';
@@ -86,7 +86,8 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 129; // C.755 (GDD 8-3 v6.485 블록 칸·보유 = 공격 블록만, 마스터AW 2026-12-09): 패시브·외형 파츠 특성 삭제 — 빌드(트랙·전투 기반별·원정 중간 저장)의 패시브·파츠는 칸·보유에서 빼고 하나당 그 속성 강화 +1(상한 100). 128 → 129 변환 SAVE_MIGRATIONS[128](migrateRetiredKindBlocks)
+export const SAVE_FORMAT_VERSION = 130; // C.767 (GDD 6-18·7-15 v6.498, 사용자 2026-12-09 "전투 한번에 2분 미만 … 넘어가면 그냥 모험 실패"): 런 로그 runs endReason 'time-over'(무한 모험 전투 시간 초과 = 모험 실패) 추가 — 129 → 130 변환 SAVE_MIGRATIONS[129](구조 보정 없음, 옛 기록 그대로)
+// 이전: SAVE_FORMAT_VERSION = 129; // C.755 (GDD 8-3 v6.485 블록 칸·보유 = 공격 블록만, 마스터AW 2026-12-09): 패시브·외형 파츠 특성 삭제 — 빌드(트랙·전투 기반별·원정 중간 저장)의 패시브·파츠는 칸·보유에서 빼고 하나당 그 속성 강화 +1(상한 100). 128 → 129 변환 SAVE_MIGRATIONS[128](migrateRetiredKindBlocks)
 // 이전: SAVE_FORMAT_VERSION = 128; // C.751 (GDD 6-18 v6.481, 사용자 2026-12-09 "무한은 걍 난이도 맘대로 선택"): 트랙 칸 endless.open(열린 최고 난이도) 삭제 — 난이도 1~20 처음부터 전부. 127 → 128 변환 SAVE_MIGRATIONS[127](open 버림, 기록·영옥 그대로)
 // 이전: SAVE_FORMAT_VERSION = 127; // C.748 (GDD 9-1 v6.478 무기 100강, 사용자 2026-12-09): 트랙 weapon.parts 단계 눈금 0~10 → 0~100 · 런 로그 무기 강화 level 같은 눈금. 126 → 127 변환 SAVE_MIGRATIONS[126](부위 단계·강화 기록 level ×10)
 // 이전: SAVE_FORMAT_VERSION = 126; // C.738 (GDD 6-18 무한 모험, 마스터AW 2026-12-09): 트랙 칸 endless(열린 최고 난이도·난이도별 최고 바퀴·보스 처치) · 원정 중간 저장 stage.level(선택) · 런 로그 stageLevel(선택). 125 → 126 변환 SAVE_MIGRATIONS[125](트랙마다 새 endless)
@@ -1525,11 +1526,13 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
     if (exp.outcome === 'returned') log.risk.survivedBreakthroughs++;
   }
   // 속성 보너스 완성 기록(runLog.lineages)은 C.150 에 멈춤 — 같은 속성 3개 보너스 삭제 (GDD 94장 B 후속). 옛 기록 자리는 그대로 둔다
+  // 전투 시간 초과 = 모험 실패 (C.767, GDD 6-18): 이 모험에서 받을 것 전부 없음 — 전리품·드롭·흡수(빌드·노력치·걸음)·펫 친밀도·무한 기록·영옥. 기록(런 로그·도감 만남)과 둥지 상태(리스크·허기·체력)는 남긴다
+  const forfeit = isTimeOver(exp);
   // 붕옥 재료 사냥 드롭 (GDD 12-3 v6.015): 이 원정에서 이긴 전투마다 (+ 바퀴 변이 폭풍의 강적 추가분, GDD 25-5). 런 로그 slotLog.hogyokuMaterials 'hunt'
-  const drops = rollHogyokuDrops(exp.battles, exp.runId, exp.bonusSoul ?? 0);
-  for (const id of HOGYOKU_TRACK_IDS) gainHogyokuMaterial(save, id, drops[id], 'hunt', nowMs);
+  const drops = forfeit ? null : rollHogyokuDrops(exp.battles, exp.runId, exp.bonusSoul ?? 0);
+  if (drops) for (const id of HOGYOKU_TRACK_IDS) gainHogyokuMaterial(save, id, drops[id], 'hunt', nowMs);
   // 초월 조각 (GDD 12-4 v6.048, C.441): 초월자 트랙이 이긴 전투마다 일반 1·강적 3·보스 8 (승패 무관 — 이긴 전투만 셈). 런 로그 kitShards 'gain'
-  if (save.transcendentId && exp.evolution.kit) {
+  if (!forfeit && save.transcendentId && exp.evolution.kit) {
     const shards = transcendShardsOfBattles(exp.battles.map((b) => ({ won: b.won, enemyClass: b.enemyClass, boss: isBossId(b.enemyId) })));
     if (shards > 0) {
       save.shared.transcendShards += shards;
@@ -1542,23 +1545,28 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
   exp.foodSettled = settleFood(save.shared.food, sum.keptFood, sum.lostFood);
   // 골드 (C.57): 번 것 − 상인에게 쓴 것 (패배하면 마지막 바퀴에 번 것은 잃는다)
   save.shared.tradeCoins = Math.max(0, save.shared.tradeCoins + sum.keptGold);
-  save.build = cloneBuildOf(exp.build);
-  // 진화 상태: 원정 중 쌓인 걸음·흡수 속성·노력치·행동 기록을 합친다. 폭주(호로화)는 원정당 한 번 센다 (아란칼 행동 히든, GDD 20-5)
-  const prevAbilities = save.evolution.abilities;
-  save.evolution = cloneEvolution(exp.evolution);
-  // 특성 보유·장착 (C.220): 원정 사본에 없으면(옛 원정 저장) 세이브 것을 그대로
-  if (!save.evolution.abilities) save.evolution.abilities = prevAbilities ? cloneLoadout(prevAbilities) : { ...newAbilityLoadout(), slots: abilitySlotCount(save.rebirth.count, false) };
-  if (exp.breakthrough) recordEvolutionBreakthrough(save.evolution);
-  // 사냥꾼 조건 (GDD 126장 7, C.220): hunterLap 바퀴째 이상에서 강적을 hunterElites 마리 이상 쓰러뜨린 원정
-  const HD = BALANCE.provisional.evolution.hidden;
-  if (exp.battles.filter((b) => b.won && b.enemyClass === 'elite' && b.lap >= HD.hunterLap).length >= HD.hunterElites) recordEvolutionHunterRun(save.evolution);
+  // 시간 초과 실패 (C.767): 빌드·진화 사본을 합치지 않는다 — 떠날 때 그대로 (흡수한 블록·노력치·걸음 없음)
+  if (!forfeit) {
+    save.build = cloneBuildOf(exp.build);
+    // 진화 상태: 원정 중 쌓인 걸음·흡수 속성·노력치·행동 기록을 합친다. 폭주(호로화)는 원정당 한 번 센다 (아란칼 행동 히든, GDD 20-5)
+    const prevAbilities = save.evolution.abilities;
+    save.evolution = cloneEvolution(exp.evolution);
+    // 특성 보유·장착 (C.220): 원정 사본에 없으면(옛 원정 저장) 세이브 것을 그대로
+    if (!save.evolution.abilities) save.evolution.abilities = prevAbilities ? cloneLoadout(prevAbilities) : { ...newAbilityLoadout(), slots: abilitySlotCount(save.rebirth.count, false) };
+    if (exp.breakthrough) recordEvolutionBreakthrough(save.evolution);
+    // 사냥꾼 조건 (GDD 126장 7, C.220): hunterLap 바퀴째 이상에서 강적을 hunterElites 마리 이상 쓰러뜨린 원정
+    const HD = BALANCE.provisional.evolution.hidden;
+    if (exp.battles.filter((b) => b.won && b.enemyClass === 'elite' && b.lap >= HD.hunterLap).length >= HD.hunterElites) recordEvolutionHunterRun(save.evolution);
+  }
   for (const id of sum.kept) save.tiles.collection[id] = (save.tiles.collection[id] ?? 0) + 1;
   // 놓지 않고 남은 획득 타일은 이미 보유에 들어 있다 — 덱이 없어져(C.140) 따로 넣을 곳이 없다
-  settlePets(save, exp, nowMs);
-  settleGear(save, exp, nowMs);
-  settleEngraves(save, exp, nowMs);
-  settleSortieFinds(save, exp);
-  settleMatFinds(save, exp.matFinds ?? [], exp.runId, nowMs); // 장비 재료 (C.663)
+  if (!forfeit) { // 시간 초과 실패 (C.767): 펫·장비·각인석·출정품·재료 드롭 없음
+    settlePets(save, exp, nowMs);
+    settleGear(save, exp, nowMs);
+    settleEngraves(save, exp, nowMs);
+    settleSortieFinds(save, exp);
+    settleMatFinds(save, exp.matFinds ?? [], exp.runId, nowMs); // 장비 재료 (C.663)
+  }
   settleWanderer(save, nowMs);
   const end = applyExpeditionEnd(save.nest, exp, nowMs);
   // 돌봄 상태 (GDD 102장·9장): 패배 = 쓰러짐, 귀환으로 풀린 쇠약·피곤
@@ -1578,17 +1586,20 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
     queueGuide(save.help, 'recover');
   }
   // 수련권 (GDD 216장 1·3, C.354): 귀환 지급은 없다 — 이 원정에서 강적·보스를 잡아 나온 수련권(ticketFinds)을 승패 무관 더하고 런 로그에 남긴다. 개수 제한 없음
-  settleTrainingTickets(save, exp, nowMs);
+  if (!forfeit) settleTrainingTickets(save, exp, nowMs); // 시간 초과 실패 (C.767): 수련권도 없음
   save.activeExpedition = null;
   save.lastScreen = 'room';
   // 연속 클리어 (GDD 32-1 10번): 자유 원정 귀환 +1 / 패배 0 — 스테이지 모험은 연속 클리어 없음(C.678, GDD 6-9 v6.405)
   if (!exp.stage) settleStreak(save, exp);
   // 스테이지 클리어 (C.678, GDD 6-1 v6.405): 목적지 보스를 쓰러뜨리고 귀환(map-clear) = 클리어 — 기록·영옥(노멀·어려움 첫 클리어 각 1)·다음 스테이지 열림
   // 무한 모험 (C.738, GDD 6-18): 귀환·쓰러짐 모두 기록 — 난이도별 최고 바퀴·보스 · 첫 '깸' 영옥 (C.751 난이도 잠금 없음). 스테이지 클리어·마지막 스테이지는 안 건드린다
+  // 시간 초과 실패 (C.767): 최고 바퀴·보스 기록·첫 '깸' 영옥 갱신 없음
   if (exp.stage?.mode === 'endless') {
-    const r = settleEndless(save.endless, exp.stage.level ?? 1, exp.stage.run ?? 1, exp.stage.bossKills ?? 0);
-    save.shared.jade += r.jade;
-    exp.endlessSettled = r;
+    if (!forfeit) {
+      const r = settleEndless(save.endless, exp.stage.level ?? 1, exp.stage.run ?? 1, exp.stage.bossKills ?? 0);
+      save.shared.jade += r.jade;
+      exp.endlessSettled = r;
+    }
   } else if (exp.stage) {
     save.adventure.last = { stage: exp.stage.id, diff: exp.stage.diff };
     // 끝방 보스 확률 = 이번 모험 안의 바퀴 수 (v6.463) — 모험 사이에 남기는 회차는 없다
@@ -3147,6 +3158,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   127: (save) => forEachTrack(save, (t) => { const e = (t as unknown as Record<string, unknown>).endless; if (isRec(e)) delete e.open; }),
   // 128 → 129 (C.755, GDD 8-3 v6.485): 패시브·외형 파츠 삭제 — 칸·보유에서 빼고 하나당 그 속성 강화 +1(상한 100, 마스터 결정 = 16-3 '가장 가까운 새 것')
   128: (save) => migrateRetiredKindBlocks(save),
+  // 129 → 130 (C.767, GDD 6-18): 런 로그 runs endReason 에 'time-over' 값이 더해졌을 뿐 — 옛 세이브는 그대로
+  129: () => {},
 };
 
 /** 형식 128 → 129 (C.755, GDD 8-3 v6.485 — 사용자 2026-12-09 "블록 시발뭔데 이게"): 패시브·외형 파츠 특성(t-<속성>-passive·part)은 C.220 부터 흡수 후보에 안 나와 정상 경로가 없었고

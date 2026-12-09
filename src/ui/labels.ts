@@ -203,6 +203,8 @@ export function endReasonText(reason: EndReason, f: FactionConfig, died = false)
     'map-clear': `지도 끝의 보스를 쓰러뜨리고 ${f.nestName}에 귀환했다.`, // C.593 갈래 지도 (GDD 6-17)
     abort: `모험 도중 ${f.nestName}에 귀환했다. 이번 바퀴 완주 보상은 없다.`,
     // C.311 (GDD 192장 1): 나간 뒤 시한 초과·새 패치 — 패배와 같은 정산 (결과 화면 없이 방 안내 한 줄로 끝나지만 기록 표시용)
+    // C.767 (GDD 6-18): 무한 모험 전투 시간 초과 = 모험 실패 — 빈사 아님, 체력 그대로, 이번 모험 보상 전부 없음
+    'time-over': `전투 시간 제한(${BALANCE.provisional.battleTimeFail.seconds / 60}분)을 넘겨 모험에 실패했다. 체력은 그대로 ${f.nestName}에 돌아왔다 — 이번 모험의 보상은 하나도 받지 못한다.`,
     abandoned: `모험을 이어 가지 못해 실패로 끝났다. 빈사 상태로 ${f.nestName}에 돌아왔다. 마지막 바퀴에서 얻은 것을 잃었다.`,
   }[reason];
 }

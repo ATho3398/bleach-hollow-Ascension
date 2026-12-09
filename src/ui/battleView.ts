@@ -92,6 +92,8 @@ import { shownName } from './displayName';
 export const ITEM_URGE_HP = 0.3;
 
 export interface BattleViewOptions {
+  /** 전투 시간 초과 = 모험 실패 (GDD 6-18·7-15, C.767 — 무한 모험): 있으면 남은 시간 warnSeconds 이하에서 타이머 경고 색, 시간 초과 패배 창 = '모험 실패 · 보상 없음' 안내 */
+  timeFail?: { warnSeconds: number };
   /** 이기면 승리 창에 보일 얻은 것 (GDD 216장 1: 강적·보스 처치 수련권) = 공용 획득 보상 바둑판 칸 (GDD 6-12 v6.350, C.634 — 옛 '수련권 +1' 글 칩). 없으면 칸 없음 */
   winRewards?: RewardItem[];
   /** 조우 연출 윗줄: 원정이면 바퀴·칸·타일 정보. 없으면 "전투 연습" */
@@ -789,6 +791,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   const timeNum = el('b', '', String(Math.ceil(timeLeftSeconds(s))));
   const timeEl = el('span', 'bha-num bha-v2time');
   timeEl.append(v2Svg('i-timer'), timeNum, el('span', 'bha-sm bha-t2', ' 초'));
+  if (opts.timeFail) { timeEl.dataset.battle = 'time-fail'; timeEl.title = '이 시간을 넘기면 모험 실패 (보상 없음)'; } // 무한 모험 (C.767)
   // 위 오른쪽: 남은 시간 + 그만두기·로그·일시정지·도움말
   const bar = el('div', 'bha-v2bar');
   bar.append(timeEl);
@@ -1917,7 +1920,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     setHidden(minionChip, !mn);
     if (mn) setText(minionText, `졸개 ${hpNumbers(mn.hp, mn.maxHp).now}/${hpNumbers(mn.hp, mn.maxHp).max}`);
     setText(timeNum, String(Math.ceil(timeLeftSeconds(s))));
-    timeEl.classList.toggle('is-urgent', timeLeftSeconds(s) <= 10);
+    timeEl.classList.toggle('is-urgent', timeLeftSeconds(s) <= (opts.timeFail?.warnSeconds ?? 10)); // 무한 모험 = 마지막 30초 경고 (C.767)
 
     // 머리 위 게이지: 강공격 예고(시전 바)·방어 자세 (적), 봉인·막기 (나). 엔진 상태에서 읽기만 한다
     const cast = s.enemy.cast;
@@ -2304,10 +2307,11 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       const go = asBack(button({ label: '결과 보기', size: 'lg', onClick: finish })); // 뒤로 = 이 버튼 (C.666)
       go.append(icon('i-chevron-right'));
       actions.append(go);
-      const sub = el('p', 'bha-battle-ov__sub', timeout ? `남은 시간 안에 쓰러뜨리지 못했다. 적 체력 ${hpNumbers(s.enemy.hp, s.enemy.maxHp).now} / ${hpNumbers(s.enemy.hp, s.enemy.maxHp).max}` : s.lossReason === 'executed' ? '처형을 막지 못했다.' : '체력이 0이 되었다.'); // 처형 = 허무 적 (GDD 8-8 v6.160 ④, C.531)
+      const failRun = timeout && !!opts.timeFail; // 무한 모험 시간 초과 = 모험 실패 (C.767)
+      const sub = el('p', 'bha-battle-ov__sub', failRun ? '이번 모험 보상은 하나도 받지 못한다. 체력은 그대로 돌아간다.' : timeout ? `남은 시간 안에 쓰러뜨리지 못했다. 적 체력 ${hpNumbers(s.enemy.hp, s.enemy.maxHp).now} / ${hpNumbers(s.enemy.hp, s.enemy.maxHp).max}` : s.lossReason === 'executed' ? '처형을 막지 못했다.' : '체력이 0이 되었다.'); // 처형 = 허무 적 (GDD 8-8 v6.160 ④, C.531)
       inner.append(
         ovMark(timeout ? 'i-timer' : 'i-broken', timeout ? 'var(--bha-warn)' : 'var(--bha-danger)'),
-        el('span', 'bha-battle-ov__eyebrow', timeout ? '시간 초과 패배' : s.lossReason === 'executed' ? '처형 패배' : '패배'),
+        el('span', 'bha-battle-ov__eyebrow', failRun ? '시간 초과 — 모험 실패' : timeout ? '시간 초과 패배' : s.lossReason === 'executed' ? '처형 패배' : '패배'),
         el('h2', 'bha-battle-ov__title', timeout ? '시간이 다 됐다' : labels.defeatState),
         sub,
         actions,

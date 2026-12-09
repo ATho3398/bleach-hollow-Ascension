@@ -649,7 +649,7 @@ export function doNestAction(nest: NestState, action: NestAction, food: FoodId =
 
 /** 원정이 끝나 둥지로 돌아갈 때의 허기·컨디션 (결과 화면 표시와 둥지 갱신이 같은 값을 쓴다, C.68). 패배: 허기 가산 + 컨디션 급락. 폭주했으면 컨디션 추가 하락 */
 export function expeditionEndVitals(exp: ExpeditionState): { hunger: number; condition: number } {
-  const defeated = summarize(exp).outcome === 'defeated';
+  const defeated = summarize(exp).outcome === 'defeated' && exp.endReason !== 'time-over'; // 시간 초과 실패(C.767)는 쓰러짐이 아니라 패배 가산 없음
   const hunger = Math.min(100, exp.hunger + (defeated ? NX.defeatHunger : 0));
   let condition = defeated ? Math.min(exp.condition, NX.defeatCondition) : exp.condition;
   // 폭주(폭주(호로화))한 원정에서 돌아오면 컨디션 −30 (GDD 23-2). 패배로 돌아와도 같다.
@@ -664,7 +664,9 @@ export function applyExpeditionEnd(nest: NestState, exp: ExpeditionState, nowMs:
   const v = expeditionEndVitals(exp);
   nest.hunger = v.hunger;
   nest.condition = v.condition;
-  const defeated = summarize(exp).outcome === 'defeated';
+  // 시간 초과 실패 (C.767, GDD 6-18): 빈사 아님 — 체력 그대로, 쇠약·피곤은 귀환처럼 풀리지 않는다(실패라서)
+  const timeOver = exp.endReason === 'time-over';
+  const defeated = summarize(exp).outcome === 'defeated' && !timeOver;
   const recovered: ('weak' | 'tired')[] = [];
   let collapsed = false;
   let died = false;
@@ -673,7 +675,7 @@ export function applyExpeditionEnd(nest: NestState, exp: ExpeditionState, nowMs:
       dieNest(nest);
       died = true;
     } else collapsed = collapseNest(nest, nowMs);
-  } else {
+  } else if (!timeOver) {
     if (nest.cureOnReturn.weak && nest.weakened) { nest.weakened = false; recovered.push('weak'); }
     if (nest.cureOnReturn.tired && nest.tired) { nest.tired = false; recovered.push('tired'); }
   }

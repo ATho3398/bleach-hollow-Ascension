@@ -114,7 +114,7 @@ export interface RaidRun {
   ra?: { R: number; A: number };
 }
 
-export type EndReason = 'returned' | 'forced-max-laps' | 'battle-lost' | 'exhausted' | 'tutorial-clear' | 'abort' | 'abandoned' | 'raid-clear' | 'map-clear';
+export type EndReason = 'returned' | 'forced-max-laps' | 'battle-lost' | 'exhausted' | 'tutorial-clear' | 'abort' | 'abandoned' | 'raid-clear' | 'map-clear' | 'time-over';
 /** 이어 하지 못한 이유 (C.311): stale = 나간 뒤 시한 초과, version = 밸런스 버전 다름(새 패치), corrupt = 중간 저장 손상(상태 없이 기록만) */
 export type AbandonReason = 'stale' | 'version' | 'corrupt';
 
@@ -1577,7 +1577,24 @@ export function startBattle(exp: ExpeditionState): CombatState {
   // 이어 온 체력 (GDD 107장 1번): 함정의 시작 체력 감소는 이어 온 체력에 곱한다
   const params = { ...exp.pending.params, playerStartHpFraction: (exp.pending.params.playerStartHpFraction ?? 1) * hpFractionOf(exp) };
   // 첫 원정 튜토리얼의 전투 = 각본 전투 (GDD 123장 5, C.199)
-  return createCombat(exp.pending.seed, { enemy: exp.pending.enemy, params, ...(boss ? { boss: anyBossSetup(boss) } : {}), ...(exp.tutorial ? { script: newCombatScript(getFaction(exp.factionId).tutorial?.blockFamily) } : {}) }); // 각본 블록 계열 = 종족 설정 (GDD 13절 v6.243, C.562)
+  const c = createCombat(exp.pending.seed, { enemy: exp.pending.enemy, params, ...(boss ? { boss: anyBossSetup(boss) } : {}), ...(exp.tutorial ? { script: newCombatScript(getFaction(exp.factionId).tutorial?.blockFamily) } : {}) }); // 각본 블록 계열 = 종족 설정 (GDD 13절 v6.243, C.562)
+  // 전투 시간 초과 = 모험 실패 (GDD 6-18·7-15, C.767): 켜진 모험이면 이 전투(일반·강적·보스)의 시간 제한 = 그 초 (보스 시간 제한도 덮는다 — 더 짧은 쪽)
+  const tf = battleTimeFailOf(exp);
+  if (tf) c.params.timeLimitSeconds = Math.min(c.params.timeLimitSeconds, tf.seconds);
+  return c;
+}
+
+/** 전투 시간 초과 = 모험 실패 (GDD 6-18·7-15, C.767 — 사용자 2026-12-09 "전투 한번에 2분 미만. 일단 모험이라 무한모드만. 만약 넘어가면 그냥 모험 실패"):
+ *  이 모험에 켜져 있으면 { seconds 제한, warnSeconds 경고 }, 아니면 null. 범위 = balance battleTimeFail.modes(스테이지 모험 종류 — 지금 'endless' 만). 종족 무관 */
+export function battleTimeFailOf(exp: Pick<ExpeditionState, 'stage'>): { seconds: number; warnSeconds: number } | null {
+  const TF = BALANCE.provisional.battleTimeFail;
+  const mode = stageModeOf(exp);
+  return mode && TF.modes.includes(mode) ? { seconds: TF.seconds, warnSeconds: TF.warnSeconds } : null;
+}
+
+/** 시간 초과로 실패한 모험인가 (C.767): 이 모험에서 받을 것 전부 없음 · 빈사 아님 · 체력 그대로 */
+export function isTimeOver(exp: Pick<ExpeditionState, 'endReason'>): boolean {
+  return exp.endReason === 'time-over';
 }
 
 /** 지금 이어 온 체력 비율 (GDD 107장): 옛 중간 저장에 없으면 1 */
@@ -1631,6 +1648,12 @@ export function finishBattle(exp: ExpeditionState, battle: CombatState): BattleR
   // 진화체 고유 능력 원정 스택 (GDD 8-7 1차, C.499): 끝 값을 다음 전투로
   const carry = evoCarryOut(battle);
   if (carry) exp.evoCarry = carry;
+  if (battle.status === 'lost' && battle.lossReason === 'timeout' && battleTimeFailOf(exp)) {
+    // 시간 초과 = 모험 실패 (C.767): 빈사 아님 — 그 순간 남은 체력 그대로 방으로, 보상은 정산(recordExpedition)에서 전부 없음
+    exp.hpFraction = battle.player.maxHp > 0 ? Math.min(1, Math.max(0, battle.player.hp / battle.player.maxHp)) : hpFractionOf(exp);
+    endExpedition(exp, 'defeated', 'time-over');
+    return record;
+  }
   if (battle.status === 'lost') {
     exp.hpFraction = 0;
     endExpedition(exp, 'defeated', 'battle-lost');
@@ -2435,11 +2458,13 @@ export interface ExpeditionSummary {
 
 export function summarize(exp: ExpeditionState): ExpeditionSummary {
   if (exp.phase !== 'ended' || !exp.outcome) throw new Error('모험이 끝나지 않았다');
-  const lostEntries = exp.outcome === 'defeated' ? exp.acquired.filter((a) => a.lap === exp.lap) : [];
+  // 패배 = 마지막 바퀴 것만 잃는다 · 시간 초과 실패(C.767) = 이번 모험 것 전부 잃는다
+  const lostLap = (a: { lap: number }) => isTimeOver(exp) || a.lap === exp.lap;
+  const lostEntries = exp.outcome === 'defeated' ? exp.acquired.filter(lostLap) : [];
   const keptEntries = exp.acquired.filter((a) => !lostEntries.includes(a));
-  const lostTraitEntries = exp.outcome === 'defeated' ? exp.acquiredTraits.filter((a) => a.lap === exp.lap) : [];
+  const lostTraitEntries = exp.outcome === 'defeated' ? exp.acquiredTraits.filter(lostLap) : [];
   const loot = exp.foodLoot ?? [];
-  const lostFoodEntries = exp.outcome === 'defeated' ? loot.filter((a) => a.lap === exp.lap) : [];
+  const lostFoodEntries = exp.outcome === 'defeated' ? loot.filter(lostLap) : [];
   return {
     outcome: exp.outcome,
     kept: keptEntries.map((a) => a.tileId),
@@ -2456,7 +2481,7 @@ export function summarize(exp: ExpeditionState): ExpeditionSummary {
 
 function goldSplit(exp: ExpeditionState): { keptGold: number; lostGold: number } {
   const loot = exp.goldLoot ?? [];
-  const lost = exp.outcome === 'defeated' ? loot.filter((g) => g.lap === exp.lap && g.amount > 0) : [];
+  const lost = exp.outcome === 'defeated' ? loot.filter((g) => (isTimeOver(exp) || g.lap === exp.lap) && g.amount > 0) : []; // 시간 초과 실패(C.767) = 번 골드 전부 (쓴 골드는 그대로 빠진다)
   const lostGold = lost.reduce((a, g) => a + g.amount, 0);
   return { keptGold: loot.reduce((a, g) => a + g.amount, 0) - lostGold, lostGold };
 }

@@ -113,7 +113,7 @@ describe('옮긴 조건', () => {
 
 describe('세이브 형식 125', () => {
   it('124 → 125: 슬롯 story 칸 버림 · 진행 중 옛 스토리 화 원정은 버림(그 밖 원정은 그대로) · 칭호·영옥 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(129); // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) //
+    expect(SAVE_FORMAT_VERSION).toBe(130); // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) //
     expect(typeof SAVE_MIGRATIONS[124]).toBe('function');
     const s = newSaveData('hollow', 1);
     s.shared.jade = 77;
@@ -122,7 +122,7 @@ describe('세이브 형식 125', () => {
     raw.story = { hollow: { cleared: { 'ch1/ep1': { firstAt: 1, clears: 1 } }, chapters: ['ch1'] } };
     raw.activeExpedition = { version: 8, exp: { story: { chapterId: 'ch1', episodeId: 'ep2' } } } as never;
     const m = migrateSave(raw)!;
-    expect(m.meta.format).toBe(129); // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) //
+    expect(m.meta.format).toBe(130); // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) //
     expect('story' in m).toBe(false);
     expect(m.activeExpedition).toBeNull();
     expect(m.shared.jade).toBe(77);
