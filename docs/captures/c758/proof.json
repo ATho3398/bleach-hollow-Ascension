@@ -1,0 +1,30 @@
+{
+  "shots": [
+    "05-name-hollow-t4-fire-mixed.png",
+    "06-name-shinigami-t4-water-special.png",
+    "07-name-hollow-h4-fusion-water-earth.png"
+  ],
+  "errors": [],
+  "checks": {
+    "names": {
+      "hollow:t4:fire:mixed:t-fire-b": [
+        "숯불 물기",
+        "불 조",
+        "비어 있음",
+        "비어 있음"
+      ],
+      "shinigami:t4:water:special:t-water-c": [
+        "장마 일섬",
+        "불 참",
+        "비어 있음",
+        "비어 있음"
+      ],
+      "hollow:h4:fusion:water+earth:t-water-b": [
+        "늪 되받기",
+        "불 조",
+        "비어 있음",
+        "비어 있음"
+      ]
+    }
+  }
+}

@@ -33,6 +33,14 @@ async function seed(page, url, mode) {
     s.evolution.formId = 't4:fire:physical';
     s.evolution.formHistory = ['t1:base', 't2:base', 't3:fire', 't4:fire:physical'];
     s.build = { owned: ['t-fire-a', 't-water-b', 't-fire-c'], slots: ['t-fire-a', 't-water-b', null, null], equipOrder: ['t-fire-a', 't-water-b'], enhance: { fire: 7, water: 2 } };
+    // 이름 칸 캡처 (C.758): mode 'name:<factionId>:<formId>:<traitId>' = 그 진화체 몸에 그 블록을 낀 슬롯 탭
+    if (mode.startsWith('name:')) {
+      const [, fac, formId, traitId] = mode.split(':').length > 4 ? [null, mode.split(':')[1], mode.split(':').slice(2, -1).join(':'), mode.split(':').at(-1)] : mode.split(':');
+      const t = g.newSaveData(fac, now);
+      Object.assign(s, { ...t, name: '테스트', gender: 'male', help: s.help, nest: s.nest });
+      s.evolution.tierIndex = 3; s.evolution.formId = formId; s.evolution.formHistory = ['t2:base', formId];
+      s.build = { owned: [traitId, 't-fire-a'], slots: [traitId, 't-fire-a', null, null], equipOrder: [traitId, 't-fire-a'], enhance: { fire: 3, water: 4, earth: 2 } };
+    }
     s.nest.hunger = 80; s.nest.condition = 90;
     let note = null;
     if (mode === 'rebirth') {
@@ -97,6 +105,15 @@ const cellNames = (page) => page.evaluate(() => [...document.querySelectorAll('.
     await shot(page, '03-after-rebirth-slots.png');
     await page.close();
 
+    for (const [i, m] of (process.env.FB_NAMES ?? '').split(',').filter(Boolean).entries()) {
+      page = await browser.newPage(PC);
+      page.on('pageerror', (e) => proof.errors.push(e.message));
+      await seed(page, srv.url, `name:${m}`);
+      await openSlots(page);
+      (proof.checks.names ??= {})[m] = await cellNames(page);
+      await shot(page, `0${5 + i}-name-${m.split(':')[0]}-${m.split(':').slice(1, -1).join('-').replace(/\+/g, '-')}.png`);
+      await page.close();
+    }
     page = await browser.newPage(PC);
     page.on('pageerror', (e) => proof.errors.push(e.message));
     await seed(page, srv.url, 'absorb');

@@ -1,6 +1,85 @@
 {
   "provisional": true,
-  "_comment": "진화체 고유 블록 대응표 (GDD 8-7 v6.487, 사용자 2026-12-09 \"고유 블록이라는 거는 … 모든 진화체가 다 갖고 있는 거야\"). 진화체 → (속성, 계열) 은 진화체 라벨(forms.json 첫 속성·공격 분류 → 종족 설정 계열)에서 엔진이 계산하고, 바뀐 이름·기술은 이 표 → 물공 블록(physBlocks.json)·허무형 오리지널 블록(uniques.json originalBlock) 순서로 찾는다. 데이터가 없는 진화체는 바뀌지 않는다(원래 블록 그대로). none = 고유 블록 없는 진화체(아르코이리스 — 주속성 순환 장치가 따로 있음). names = 이름만 바꾸는 진화체(이름 [초안] — 사용자 결정 뒤 채움, 종족별 { hollow, shinigami } 또는 { \"*\" })",
-  "none": ["h4:complete"],
-  "names": {}
+  "_comment": "진화체 고유 블록 대응표 (GDD 8-7 v6.487, 사용자 2026-12-09 \"고유 블록이라는 거는 … 모든 진화체가 다 갖고 있는 거야\"). 진화체 → (속성, 계열) 은 진화체 라벨(forms.json 첫 속성·공격 분류 → 종족 설정 계열)에서 엔진이 계산하고, 바뀐 이름·기술은 이 표 → 물공 블록(physBlocks.json)·허무형 오리지널 블록(uniques.json originalBlock) 순서로 찾는다. 데이터가 없는 진화체는 바뀌지 않는다(원래 블록 그대로). none = 고유 블록 없는 진화체(아르코이리스 — 주속성 순환 장치가 따로 있음). names = 이름만 바꾸는 진화체(종족별 { hollow, shinigami }) — 이름은 마스터 임시(provisional, 사용자 2026-12-09 \"일단 임의로 정해\" — 진화체 고유 능력 proc·스택·진화체 이름 뜻에서), 효과는 그 진화체 고유 능력 그대로",
+  "none": [
+    "h4:complete"
+  ],
+  "names": {
+    "t4:normal:special": {
+      "hollow": "밤울음 탄",
+      "shinigami": "칠성 사현"
+    },
+    "t4:normal:mixed": {
+      "hollow": "계단 물기",
+      "shinigami": "천평 베기"
+    },
+    "t4:water:special": {
+      "hollow": "안개 잔상",
+      "shinigami": "장마 일섬"
+    },
+    "t4:water:mixed": {
+      "hollow": "창꼬치 이빨",
+      "shinigami": "백랑 가르기"
+    },
+    "t4:fire:special": {
+      "hollow": "꾀는 불빛",
+      "shinigami": "석양 불꽃"
+    },
+    "t4:fire:mixed": {
+      "hollow": "숯불 물기",
+      "shinigami": "불칼 베기"
+    },
+    "t4:earth:special": {
+      "hollow": "성벽 부수기",
+      "shinigami": "굳은 장벽"
+    },
+    "t4:earth:mixed": {
+      "hollow": "등껍질 반사",
+      "shinigami": "태산 내려베기"
+    },
+    "t4:thunder:special": {
+      "hollow": "폭풍 자기장",
+      "shinigami": "운뢰 일섬"
+    },
+    "t4:thunder:mixed": {
+      "hollow": "질주 송곳니",
+      "shinigami": "비전 섬광"
+    },
+    "t4:poison:special": {
+      "hollow": "맹독 송곳니",
+      "shinigami": "칠보 독침"
+    },
+    "h4:fusion:water+earth": {
+      "hollow": "늪 되받기",
+      "shinigami": "진흙 가르기"
+    },
+    "h4:fusion:fire+thunder": {
+      "hollow": "화명 송곳니",
+      "shinigami": "화륜 베기"
+    },
+    "h4:fail": {
+      "hollow": "지친 할퀴기",
+      "shinigami": "헛손질"
+    },
+    "h4:awakened": {
+      "hollow": "새벽 물기",
+      "shinigami": "환혼 베기"
+    },
+    "h4:frenzy": {
+      "hollow": "광란 할퀴기",
+      "shinigami": "아귀 주먹"
+    },
+    "h4:restraint": {
+      "hollow": "달빛 탄",
+      "shinigami": "한매 꽃잎"
+    },
+    "h4:stable": {
+      "hollow": "잔잔한 탄",
+      "shinigami": "명경 일섬"
+    },
+    "h4:hunter": {
+      "hollow": "사냥 할퀴기",
+      "shinigami": "표식 주먹"
+    }
+  }
 }

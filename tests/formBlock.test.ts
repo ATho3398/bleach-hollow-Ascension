@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FORM_TABLE } from '../src/data/evolution';
 import { buildCombatParams, gainTrait, newBuild, ownsTraitBlock } from '../src/engine/absorb';
-import { applyEvolutionToParams, formBlockOfTrait, formBlockTarget, isFormBlock, newEvolution } from '../src/engine/evolution';
+import { applyEvolutionToParams, formBlockOfTrait, formBlockTarget, formBlockText, isFormBlock, newEvolution } from '../src/engine/evolution';
 import { isFormBlockUse, physBodyOn, physSpawnSecondsOf, spawnTableOf, basicTimerPoolOf, blockPoolOf, createCombat, type CombatParams } from '../src/engine/combat';
 import { getEnemy } from '../src/data/enemies';
 
@@ -27,14 +27,20 @@ describe('대응표: 진화체 → (속성, 계열)', () => {
     expect(formBlockTarget('h4:void', 'hollow')).toMatchObject({ element: 'kyo', tech: 'original' });
     expect(formBlockTarget('h4:void', 'shinigami')).toMatchObject({ element: 'kyo', tech: 'original' });
   });
-  it('데이터 없는 진화체·아르코이리스·3단계 = 바뀜 없음 (이름 [초안] — 사용자 결정 뒤 formBlocks.json names 에)', () => {
-    for (const id of ['t4:fire:mixed', 't4:water:special', 'h4:complete', 't3:fire', 'h4:fusion:water+earth', 'h4:frenzy', 'h4:fail']) {
-      expect(formBlockTarget(id, 'hollow'), id).toBeNull();
-    }
-    // 바뀌는 진화체는 물공 6 + 허무형 1 뿐 (양 종족 같다)
-    const changed = FORM_TABLE.filter((f) => formBlockTarget(f.id, 'hollow')).map((f) => f.id).sort();
-    expect(changed).toEqual(['h4:void', 't4:blood:physical', 't4:earth:physical', 't4:fire:physical', 't4:normal:physical', 't4:thunder:physical', 't4:water:physical']);
-    expect(FORM_TABLE.filter((f) => formBlockTarget(f.id, 'shinigami')).map((f) => f.id).sort()).toEqual(changed);
+  // C.758 (사용자 2026-12-09 "일단 임의로 정해" — 마스터 임시 이름 38칸): t4 혼합·특수·독·히든 7종·실패형 4단계 = 이름만(names, 효과는 고유 능력 그대로)
+  it('이름 표(names): 바뀌는 진화체 = 물공 6 + 허무형 + 이름 19 — 아르코이리스·3단계·옛 허무 혼합(retired)은 없음', () => {
+    for (const id of ['h4:complete', 't3:fire', 'h3:fail', 'h3:passage']) expect(formBlockTarget(id, 'hollow'), id).toBeNull();
+    const changed = FORM_TABLE.filter((f) => formBlockTarget(f.id, 'hollow')).map((f) => f.id);
+    expect(changed).toHaveLength(26);
+    expect(FORM_TABLE.filter((f) => formBlockTarget(f.id, 'shinigami')).map((f) => f.id)).toEqual(changed);
+    expect(formBlockTarget('t4:fire:mixed', 'hollow')).toMatchObject({ element: 'fire', family: 'family-b', tech: 'name' });
+    expect(formBlockTarget('h4:fusion:water+earth', 'shinigami')).toMatchObject({ element: 'water', family: 'family-a', tech: 'name' }); // 주속성 = 먼저 적힌 속성
+    expect(formBlockTarget('h4:frenzy', 'hollow')).toMatchObject({ element: null, family: 'family-a', tech: 'name' }); // 속성 없음 = 기본 공격 블록
+    expect(formBlockOfTrait('t4:fire:special', 'hollow', 't-fire-c')?.name).toBe('꾀는 불빛');
+    expect(formBlockOfTrait('t4:water:mixed', 'shinigami', 't-water-a')?.name).toBe('백랑 가르기');
+    // 이름 38개는 서로 다르고 물공·특수 블록 이름과도 겹치지 않는다
+    const names = changed.flatMap((id) => ['hollow', 'shinigami'].map((f) => formBlockText(formBlockTarget(id, f), f)!.name));
+    expect(new Set(names).size).toBe(names.length);
   });
   it('isFormBlock: 같은 속성 + 같은 계열만, 계열 없는 블록은 속성만, 기본 블록은 대상 속성이 없을 때만', () => {
     const fire = { element: 'fire', family: 'family-a' };
