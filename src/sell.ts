@@ -1,8 +1,9 @@
 // 팔기 (GDD 236장, C.388): 어느 상점에서든 같은 [팔기] 목록 — 먹이·소모품(약·전투 소모품·기타)·장비·남는 탈착 특성. 받는 돈 = 골드.
-// 값: 상점에서 파는 물건 = 산 값 × sell.shopRate(내림, 최소 1), 그 밖 = balance.ts sell 표(먹이·떠돌이 등급), 장비 = gear.sellGold(가방 일괄 판매와 같은 함수).
+// 값: 상점에서 파는 물건 = 산 값 × sell.shopRate(내림, 최소 1), 그 밖 = balance.ts sell 표(먹이·떠돌이 등급), 장비 = gear.sellGold.
 // 팔 수 없는 것: 스킨·꾸밈·방 물건·기기(영구 해금), 펫, 수련권·타일(진행 열쇠), 장착 중 장비·끼운 특성(빼고 판다), 튜토리얼 회복 안내 중 구급상자.
 // 판 뒤 알림 없음(233장) — 골드·목록이 바로 바뀐다. 런 로그 sales 에 남긴다(9장).
 import { BALANCE } from './config/balance';
+import { GEAR_GRADES, type GearGrade } from './data/gear';
 import { getGoldItem, getWandererItem } from './data/shop';
 import { FOOD_IDS, type FactionConfig, type FoodId } from './engine/faction';
 import { foodTypeOf } from './engine/foodPref';
@@ -123,4 +124,49 @@ export function sellEntry(save: SaveData, faction: FactionConfig, key: string, c
   save.shared.tradeCoins += gold;
   save.runLog.sales.push({ at: nowMs, factionId: save.factionId, itemId: logId, count: n, gold, where });
   return { ok: true, gold, count: n };
+}
+
+// ── 일괄 판매 (GDD 5-7 상점 [판매] 탭, C.773 — 사용자 2026-12-09 "다른 게임 일괄판매 방식 따와"): 흔한 모바일 RPG 방식.
+// [일괄 판매] → 등급 체크칸(게임 등급 전부, 처음엔 아무것도 안 켬) → 켠 등급의 물건이 자동 선택, 카드를 눌러 하나씩 빼고 더한다.
+// 착용 중 장비·끼운 특성은 목록에 없다(sellRows). 판매 불가(lock) 줄은 선택 불가. 선택한 줄은 가진 개수 전부 판다.
+
+/** 일괄 판매 등급 체크칸 = 장비 등급 전부 (등급 없는 물건은 카드를 눌러 고른다) */
+export const BULK_SELL_GRADES: readonly GearGrade[] = GEAR_GRADES;
+/** 확인 창 경고 한 줄을 띄우는 등급 (영웅 이상) */
+const BULK_WARN_GRADES = new Set<string>(['epic', 'legendary']);
+
+/** 켠 등급의 물건 키 (판매 불가 줄 제외) */
+export function bulkGradeKeys(rows: readonly SellEntry[], grades: ReadonlySet<string>): string[] {
+  return rows.filter((e) => e.lock === null && e.grade !== undefined && grades.has(e.grade)).map((e) => e.key);
+}
+
+/** 이 줄을 일괄 판매로 고를 수 있나 */
+export const bulkPickable = (e: SellEntry): boolean => e.lock === null;
+
+/** 선택 합계: 줄 수 · 개수 · 골드 · 영웅 이상 포함 여부 (지금 목록에 없는 키는 무시) */
+export function bulkSellSummary(rows: readonly SellEntry[], keys: ReadonlySet<string>): { lines: number; count: number; gold: number; high: boolean } {
+  let lines = 0, count = 0, gold = 0, high = false;
+  for (const e of rows) {
+    if (!keys.has(e.key) || !bulkPickable(e)) continue;
+    lines++;
+    count += e.count;
+    gold += e.unit * e.count;
+    if (e.grade && BULK_WARN_GRADES.has(e.grade)) high = true;
+  }
+  return { lines, count, gold, high };
+}
+
+/** 일괄 판매: 고른 줄을 가진 개수 전부 판다. 판 줄 수·개수·골드 */
+export function sellBulk(save: SaveData, faction: FactionConfig, keys: Iterable<string>, where: string, nowMs: number = Date.now()): { lines: number; count: number; gold: number } {
+  let lines = 0, count = 0, gold = 0;
+  for (const key of [...new Set(keys)]) {
+    const e = sellRows(save, faction).find((r) => r.key === key);
+    if (!e || !bulkPickable(e)) continue;
+    const r = sellEntry(save, faction, key, e.count, where, nowMs);
+    if (!r.ok) continue;
+    lines++;
+    count += r.count;
+    gold += r.gold;
+  }
+  return { lines, count, gold };
 }

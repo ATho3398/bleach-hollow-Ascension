@@ -59,11 +59,11 @@ describe('C.291 못 쓰는 버튼 = 흐리게 자리 유지 + 누르면 이유 �
     expect(ui).toContain("if (!a.disabled) return a.onClick(qty);");
     expect(ui).toContain("lockLine.textContent = a.note ?? s.lock ?? '지금은 할 수 없다';");
   });
-  it('가방 장비: 강화 최대·골드 모자람 이유, 아래 줄 자동 착용·일괄 판매도 이유 한 줄', () => {
+  it('가방 장비: 강화 최대·골드 모자람 이유, 아래 줄 자동 착용 이유 한 줄 (일괄 판매 버튼은 C.773 삭제)', () => {
     const e = read('src/ui/equipView.ts');
     expect(e).toContain("const plusBlock = cost === null ? '더 강화할 수 없다' : costBlock(save, plusMats ?? {}, cost);"); // C.663 재료 + 골드
     expect(e).toContain('note: plusBlock ?? undefined,');
     expect(e).toContain('why(autoBtn, locked ? LOCKED : null);');
-    expect(e).toMatch(/why\(sellBtn, locked \? LOCKED : sellTargets\.length === 0/);
+    expect(e).not.toContain('sellBtn');
   });
 });

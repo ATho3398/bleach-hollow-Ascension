@@ -300,3 +300,19 @@
 .is-slotpick .bha-eqslot.is-pickable { position: relative; z-index: calc(var(--bha-z-float) + 1); animation: bha-slotpick var(--bha-dur-5) var(--bha-ease-linear) infinite; box-shadow: inset 0 0 0 2px var(--bha-focus), inset 0 1px 0 var(--bha-hi); }
 @keyframes bha-slotpick { 0%, 100% { filter: none; } 50% { filter: brightness(1.6); } }
 @media (prefers-reduced-motion: reduce) { .is-slotpick .bha-eqslot.is-pickable { animation: none; filter: brightness(1.3); } }
+
+/* ═════ [판매] 탭 일괄 판매 (GDD 5-7, C.773): 칩 줄 오른쪽 [일괄 판매] · 등급 체크칸 줄(오른쪽 = 선택 n개 · 골드 · [취소][판매]) · 고른 카드 표시 — 토큰만 ═════ */
+.bha-shop__sellhead { flex: none; align-items: center; gap: var(--bha-sp-3); min-width: 0; }
+.bha-shop__sellhead > .bha-itemtabs { min-width: 0; flex: 0 1 auto; }
+.bha-shop__sellhead .bha-btn { flex: none; white-space: nowrap; }
+.bha-shop__bulkgrades { flex: none; }
+.bha-shop__bulkgrades .bha-skinpick__chip { min-height: var(--bha-btn-h-sm); gap: var(--bha-sp-1); }
+.bha-shop__bulkgrades .bha-icon { width: 14px; height: 14px; }
+.bha-itemcard.is-picked { box-shadow: 0 0 0 2px var(--bha-accent), inset 0 1px 0 var(--bha-hi), inset 0 -2px 0 var(--bha-lo); background: var(--bha-bg-3); }
+.bha-itemcard__pick { position: absolute; top: 4px; left: 4px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: var(--bha-r-xs); background: var(--bha-accent); color: var(--bha-bg-0); }
+.bha-itemcard__pick .bha-icon { width: 14px; height: 14px; }
+.bha-shop__bulkgrades.bha-shop__bulkbar { flex-wrap: nowrap; align-items: center; }
+.bha-shop__bulkbar .bha-btn { flex: none; white-space: nowrap; }
+.bha-shop__bulkinfo { display: inline-flex; align-items: center; gap: var(--bha-sp-1); font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-bold); color: var(--bha-text-1); }
+.bha-shop__bulkinfo .bha-icon { width: 16px; height: 16px; color: var(--bha-sp); }
+.bha-shop__bulkwarn { margin: var(--bha-sp-2) 0 0; font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-bold); color: var(--bha-warn); }

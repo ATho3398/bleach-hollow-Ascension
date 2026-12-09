@@ -1,6 +1,6 @@
 // 가방 '장비' 탭 (GDD 108장 C.179 장비 화면 → 109장 4번 C.180 가방 첫 탭으로 옮김).
 // 왼쪽 = 캐릭터 외형 + 착용 칸 60×66 — 3 + 3 (GDD 9-1 v6.384, 사용자 2026-12-05 "소모품 위치 방어구 밑으로 옮겨서 장비칸에서 3 3으로"): 왼쪽 세로 방어구·소모품·펫(펫 2) / 오른쪽 세로 장신구 1·2·3 (무기는 가방 '무기' 탭, 신발 삭제) + 이름·단계 (리디자인 v2 S14 — 능력치 줄은 상세 창으로, 241-D 2·3 장신구 3·펫 칸),
-// 오른쪽 = 탭(전체·방어구·장신구·펫 — 좁히지 않고 가로 드래그) + 바둑판 4열, 아래 고정 줄(보관 개수·[정렬]·[자동 착용]·[일괄 판매]).
+// 오른쪽 = 탭(전체·방어구·장신구·펫 — 좁히지 않고 가로 드래그) + 바둑판 4열, 아래 고정 줄(보관 개수·[정렬]·[자동 착용] — 판매는 상점 [판매] 탭에만).
 // 조작: ▲▼ = 차례로 고르기, 좌우 키 = 왼쪽 칸 ↔ 오른쪽 바둑판(탭 위에서는 탭 바꾸기), ✓ = 상세 창(착용·해제·강화·판매), 뒤로 = 가방 닫기 → 방. 끌어다 칸에 놓기(C.149 슬롯 화면과 같은 enableDrag).
 // 종족 무관 — 칸·화면 이름은 종족 설정 gearSlotNames·gearScreen, 판정·기록은 inventory.ts·engine/gear.ts.
 import { BALANCE } from '../config/balance';
@@ -17,7 +17,7 @@ import { carryOfItems, enhanceCost, enhanceMaterials, equippedSlotOf, findGear, 
 import { artSkinOf, noEvolutionLabel, petSlotsOf, statBonusOf, type SaveData, artTierIndexOf } from '../game';
 import { evoExtraPetPower } from '../data/evolution/uniques';
 import {
-  autoEquipGear, bulkSellGear, bulkSellTargets, consumableName, enhanceGearItem, equipGearItem, gearGradeName, gearKindName, gearLineLabel, gearLinesText, gearName, gearSlotName, gearStatText,
+  autoEquipGear, consumableName, enhanceGearItem, equipGearItem, gearGradeName, gearKindName, gearLineLabel, gearLinesText, gearName, gearSlotName, gearStatText,
   choosePet, choosePet2, petSlotOf, inventoryOf, ownedBattleItems, petAffinityText, petEffectText, petName, sellGearEntry, setBattleItem, sortedGear, unequipGearItem,
 } from '../inventory';
 import { affinityOf } from '../engine/pet';
@@ -513,19 +513,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   } });
   autoBtn.dataset.act = 'auto';
   why(autoBtn, locked ? LOCKED : null);
-  const sellTargets = bulkSellTargets(save);
-  const sellBtn = button({ label: '일괄 판매', icon: 'i-rare', size: 'small', variant: 'danger', onClick: () => {
-    const gold = sellTargets.reduce((a, it) => a + sellGold(it), 0);
-    confirmDialog({
-      title: '일괄 판매', body: `${GEAR_GRADE_NAMES.normal} 등급 · 장착하지 않은 장비 ${sellTargets.length}개를 판다. 골드 +${gold}. 되돌릴 수 없다.`, yes: '판매', no: '아니요', danger: true,
-      onYes: () => {
-        const r = bulkSellGear(save); // 판매 알림은 뺐다 (GDD 233장 5) — 골드·목록이 바뀐다
-        if (r.count > 0) changedAt('act:bulk-sell')();
-      },
-    });
-  } });
-  sellBtn.dataset.act = 'bulk-sell';
-  why(sellBtn, locked ? LOCKED : sellTargets.length === 0 ? `판매할 ${GEAR_GRADE_NAMES.normal} 등급 장비가 없다` : null);
+  // [일괄 판매] 버튼 삭제 (C.773, 사용자 2026-12-09 "판매는 상점에서만") — 일괄 판매는 상점 [판매] 탭에만 (GDD 5-7 · sell.ts)
   // 아래 고정 줄 (v2 .bha-dock, PROMPT 6절 S14): 가방 화면 맨 아래 두 열에 걸쳐 놓는다 (chestView)
   const foot = h('div', 'bha-eqfoot');
   const count = h('span', 'bha-chip bha-eqfoot__count');
@@ -533,7 +521,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   countNum.append(h('span', 'bha-num bha-num--w2', String(g.items.length)), `/${GX.cap}`);
   count.append(countNum);
   count.setAttribute('aria-label', `장비 ${g.items.length}/${GX.cap}`);
-  foot.append(count, sortBtn, autoBtn, sellBtn);
+  foot.append(count, sortBtn, autoBtn);
 
   const right = h('div', 'bha-eqright');
   right.append(tabs, grid);

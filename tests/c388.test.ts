@@ -43,7 +43,7 @@ describe('236장 2: 값', () => {
     expect(Math.max(...others)).toBeLessThan(foodSellPrice('relic'));
     expect(itemSellPrice('w-calm-deep')).toBe(SL.wandererGrade.rare);
   });
-  it('장비 = 지금 장비 판매가(gear.sellGold, 가방 일괄 판매와 같은 함수) · 특성 = 산 값 절반', () => {
+  it('장비 = 지금 장비 판매가(gear.sellGold) · 특성 = 산 값 절반', () => {
     const s = fresh();
     const it = grantGear(s.shared.gear, rollGear({ grade: 'epic', star: 1 }, () => 0.3), T)!;
     const t = DETACH_TRAITS[0]!;

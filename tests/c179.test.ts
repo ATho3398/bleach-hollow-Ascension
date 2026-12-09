@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { getFaction } from '../src/data/factions';
 import { grantGear, gearScore, autoEquipPlan, rollGear, type GearRoll } from '../src/engine/gear';
 import { migrateSave, newSaveData, MIN_LOADABLE_SAVE_FORMAT, SAVE_FORMAT_VERSION, type SaveData } from '../src/game';
-import { autoEquipGear, BATTLE_ITEM_IDS, bulkSellGear, bulkSellTargets, equipGearItem, setBattleItem } from '../src/inventory';
+import { autoEquipGear, BATTLE_ITEM_IDS, equipGearItem, setBattleItem } from '../src/inventory';
 import { compareLines, equipStats, sortGear, targetSlotOf } from '../src/ui/equipView';
 import { useLegacyMigrations } from './helpers/legacyGate';
 
@@ -50,22 +50,7 @@ describe('자동 착용 (108장 4번): 빈 칸과 더 센 것만', () => {
   });
 });
 
-describe('일괄 판매 (108장 4번): 노말 · 안 낀 것', () => {
-  it('노말이고 안 낀 것만 팔고 골드를 더한다', () => {
-    const s = newSaveData('hollow', 0);
-    const n1 = give(s, { kind: 'weapon', grade: 'normal', stats: { atk: 1 } });
-    const n2 = give(s, { kind: 'armor', grade: 'normal', stats: { hp: 1 } });
-    give(s, { kind: 'accessory', grade: 'rare', stats: { spr: 1 } });
-    equipGearItem(s, n1.uid, 'weapon');
-    expect(bulkSellTargets(s).map((i) => i.uid)).toEqual([n2.uid]);
-    const gold0 = s.shared.tradeCoins;
-    const r = bulkSellGear(s);
-    expect(r.count).toBe(1);
-    expect(s.shared.tradeCoins - gold0).toBe(r.gold);
-    expect(s.shared.gear.items.map((i) => i.uid)).not.toContain(n2.uid);
-    expect(bulkSellTargets(s)).toEqual([]);
-  });
-});
+// 옛 가방 일괄 판매(노말·안 낀 것)는 삭제 (C.773) — 상점 [판매] 탭 일괄 판매 테스트는 c773
 
 describe('정렬·비교·미리 보기 (108장 2·4번)', () => {
   it('정렬 3가지, 낀 것은 늘 앞', () => {
@@ -143,11 +128,11 @@ describe('화면 연결 (108장 1·5·6번)', () => {
     expect(lcd).toMatch(/\{ id: 'gear', label: equipTitle\(faction\)/);
     expect(lcd).toMatch(/equipTab\(dev, faction, save/);
   });
-  it('조작: 좌우 키·끌어다 놓기·확인 창 기본값(자동 착용 = 예, 일괄 판매 = 아니오 = danger)', () => {
+  it('조작: 좌우 키·끌어다 놓기·확인 창 기본값(자동 착용 = 예)', () => {
     const v = read('src/ui/equipView.ts');
     expect(v).toMatch(/ArrowLeft/);
     expect(v).toMatch(/enableDrag/);
-    expect(v).toMatch(/title: '일괄 판매'[^\n]*danger: true/);
+    expect(v).not.toMatch(/일괄 판매'/); // C.773 가방 일괄 판매 버튼 삭제 — 상점 [판매] 탭에만
     expect(v).not.toMatch(/title: '자동 착용'[^\n]*danger/);
     expect(v).not.toMatch(/faction\.id === '|factionId === '/); // 종족 분기 금지
   });

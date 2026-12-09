@@ -131,7 +131,7 @@ describe('85장 6번 대기 모드', () => {
     expect(offlineHours(10 * HOUR, 5 * HOUR)).toBe(0);
     expect(offlineHours(Number.NaN, 5 * HOUR)).toBe(0);
   });
-  it('24시간 내내 = 기준량 × 24 × share(10%), 런 로그는 요약 1건, 접속 시각은 그대로(applyAbsence 몫)', () => {
+  it('24시간 내내 = 기준량 × 24 × share(C.773 100%), 런 로그는 요약 1건, 접속 시각은 그대로(applyAbsence 몫)', () => {
     const s = played();
     const gold0 = s.shared.tradeCoins;
     const runs0 = s.runLog.runs.length;
@@ -142,7 +142,7 @@ describe('85장 6번 대기 모드', () => {
     const y = idleYield(act);
     expect(y.gold).toBe(Math.floor(IX.fullHour.gold * act * IX.share));
     expect(r.gold).toBe(y.gold);
-    expect(s.shared.tradeCoins - gold0).toBe(y.gold);
+    expect(s.shared.tradeCoins - gold0 - s.runLog.gear.filter((g) => g.source === 'idle' && g.kind === 'autoSell').reduce((a, g) => a + ((g as { gold?: number }).gold ?? 0), 0)).toBe(y.gold); // C.773: 가방이 차면 장비는 바로 판매(그 골드는 따로)
     expect(r.laps).toBe(Math.floor(IX.fullHour.laps * act * IX.share));
     expect(s.runLog.idle).toHaveLength(1);
     expect(s.runLog.runs).toHaveLength(runs0); // 원정·전투 기록을 낱낱이 쌓지 않는다 (88장 7번)

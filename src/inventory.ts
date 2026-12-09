@@ -937,22 +937,4 @@ export function autoEquipGear(save: SaveData, nowMs: number = Date.now()): numbe
   return n;
 }
 
-/** 일괄 판매 대상 (GDD 108장 4번): 노말 등급 · 안 낀 것 */
-export function bulkSellTargets(save: Pick<SaveData, 'shared'>): GearItem[] {
-  const g = save.shared.gear;
-  return g.items.filter((i) => i.grade === 'normal' && !equippedSlotOf(g, i.uid));
-}
-
-/** 일괄 판매: 대상 전부 판다. { count, gold } */
-export function bulkSellGear(save: SaveData, nowMs: number = Date.now()): { count: number; gold: number } {
-  if (save.activeExpedition != null) return { count: 0, gold: 0 };
-  let count = 0;
-  let gold = 0;
-  for (const it of bulkSellTargets(save)) {
-    const g = sellGearEntry(save, it.uid, nowMs);
-    if (g === null) continue;
-    count++;
-    gold += g;
-  }
-  return { count, gold };
-}
+// 옛 가방 일괄 판매(노말·안 낀 것, GDD 108장 4번)는 삭제 (C.773) — 일괄 판매는 상점 [판매] 탭에만 (sell.ts sellBulk, GDD 5-7)

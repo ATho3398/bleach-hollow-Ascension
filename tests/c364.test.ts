@@ -3,12 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { firstGateNote, CLOUD_GATE_NOTE_KEY } from '../src/cloudSave';
 import { getFaction } from '../src/data/factions';
+import { BALANCE } from '../src/config/balance';
 import { idleYield } from '../src/engine/idle';
 import { claimIdle, idleClaimable, idlePendingYield, newSaveData } from '../src/game';
 import { idleShortfall } from '../src/ui/idleView';
 import { trainingLockedText } from '../src/ui/trainingView';
 
 const read = (p: string) => readFileSync(p, 'utf8');
+
+/** 0.8바퀴가 되는 시간 (share·바퀴 기준량에서 — C.773 share 0.1 → 1) */
+const ZERO_LAP_HOURS = 0.8 / (BALANCE.provisional.idle.fullHour.laps * BALANCE.provisional.idle.share);
 
 describe('222장 1 공용 창은 튜토리얼을 비켜 간다 + 대기 보상 창은 카드 뒤', () => {
   it('공용 창 부품(확인·고르기·클라우드·가방·타일 뽑기·원정 일시정지)이 열릴 때 coverTutorials, 닫을 때 푼다', () => {
@@ -52,7 +56,7 @@ describe('222장 2 처음 로그인 창', () => {
 
 describe('222장 3 대기 보상', () => {
   it('0바퀴면 골드·걸음 모두 0', () => {
-    const y = idleYield(0.2); // 0.2시간 × 10% × 40바퀴 = 0.8바퀴
+    const y = idleYield(ZERO_LAP_HOURS); // 0.8바퀴 (C.773 share 1 기준 시간)
     expect(y.laps).toBe(0);
     expect(y.gold + y.steps + y.ev + y.food + y.tiles + y.gear + y.gearChance).toBe(0);
     expect(idleYield(1).laps).toBeGreaterThan(0);
@@ -60,7 +64,7 @@ describe('222장 3 대기 보상', () => {
   });
   it('0바퀴면 [받기]가 받지 않고 쌓인 시간을 그대로 둔다', () => {
     const s = newSaveData('hollow', 1);
-    s.idlePending = { from: 0, hours: 0.2, activeHours: 0.2 };
+    s.idlePending = { from: 0, hours: ZERO_LAP_HOURS, activeHours: ZERO_LAP_HOURS };
     expect(idleClaimable(s)).toBe(false); // GDD 241-A 7: 0바퀴면 '받을 수 있다'도 아니다
     expect(idlePendingYield(s)!.laps).toBe(0);
     expect(claimIdle(s)).toBeNull();

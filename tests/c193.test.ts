@@ -176,7 +176,8 @@ describe('119장 5 대기 보상 장비', () => {
     const r = claimIdle(s, s.lastSeenAt + 5 * HOUR, () => 0)!;
     const want = y.gear + (y.gearChance > 0 ? 1 : 0); // rand 0 = 남은 확률 굴림 성공
     expect(r.gear).toBe(want);
-    expect(s.shared.gear.items.length - n0).toBe(want);
+    const sold = s.runLog.gear.filter((g) => g.source === 'idle' && g.kind === 'autoSell').length; // C.773: 가방이 차면 바로 판매
+    expect(s.shared.gear.items.length - n0 + sold).toBe(want);
     const logs = s.runLog.gear.filter((g) => g.source === 'idle');
     expect(logs).toHaveLength(want);
     expect(logs.every((g) => g.star === 1)).toBe(true);

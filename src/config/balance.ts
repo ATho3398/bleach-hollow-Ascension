@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 260; // C.767 (GDD 6-18·7-15 v6.498, 사용자 2026-12-09 "전투 한번에 2분 미만 … 넘어가면 그냥 모험 실패"): provisional.battleTimeFail 신설 — modes ['endless'] · seconds 120(사용자 확정) · warnSeconds 30(마스터AW 임시). 다른 수치 그대로.
+export const BALANCE_VERSION = 261; // C.773 (GDD 3-8 v6.503, 사용자 2026-12-09 "잠수보상은 그냥 100%로 주자. 어차피 24시간 한도 있으니까"): provisional.idle.share 0.1 → 1 (24시간 최대 = 직접 모험 24시간분, 교감 배율·쇠약 ×0.5·24시간 한도 그대로). 그 밖 수치 그대로.
+// 이전: BALANCE_VERSION = 260; // C.767 (GDD 6-18·7-15 v6.498, 사용자 2026-12-09 "전투 한번에 2분 미만 … 넘어가면 그냥 모험 실패"): provisional.battleTimeFail 신설 — modes ['endless'] · seconds 120(사용자 확정) · warnSeconds 30(마스터AW 임시). 다른 수치 그대로.
 // 이전: BALANCE_VERSION = 259; // C.764 (GDD 8-1·6-8 v6.495 전투력, 사용자 2026-12-09 "모든게 종합된 전투력을 표기해줘"): provisional.combatPower 신설 — 표시·참고용(전투 수치 그대로)
 // 이전: BALANCE_VERSION = 258; // 진화체 고유 블록 (GDD 8-7 v6.487, C.757 — 마스터AW 결정 B, 물공 기술이 고유 블록 하나에만): physBlocks.damageByElement 혈 0.85 → 1.1 · knockback.bonus 1.5 → 1.95 (혈 가장 빠름, ±30% 안, provisional)
 // 이전: BALANCE_VERSION = 257; // C.751 (GDD 6-18 v6.481, 사용자 2026-12-09 "내 현재스펙 계산해서 추천하는 난이도에 추천난이도 표기하고"): provisional.endless.recommend.anchors 신설(추천 난이도 기준점 [몸 점수, 난이도] 7개 — 1단계 → 1 · 해방 → 7 · 등급 상 → 12 · 환생 5회 → 19 · 풀강 초월체 → 20, scripts/endless-calibrate.ts 측정 맞춤). 다른 수치 그대로.
@@ -2066,14 +2067,15 @@ export const BALANCE = {
     /** 대기 모드 = 방치 자동 모험 (GDD 85장 6번, C.140 provisional — 사용자 "24시간 내내 모험 돌릴 때 뜨는 템과 xp 스텟 등등의 n%만큼만", n·기준량은 코드 판단).
      *  접속하지 않은 실제 시간(저장된 마지막 접속 시각 기준, 최대 maxHours)을 '자동 모험'으로 셈. 지급 = fullHour(1시간 내내 직접 원정했을 때의 기준량) × 시간 × share.
      *  fullHour 근거: 바퀴 약 90초(걷기 15초 + 전투) → 40바퀴/시, 걸음 12/바퀴, 골드 ≈ 22/바퀴(4바퀴 원정 골드 133~166, C.120 측정),
-     *  노력치 ≈ 흡수 0.4회/바퀴 × 1, 타일 ≈ 0.04장/바퀴, 먹이 ≈ 0.05개/바퀴. share 0.1 → 24시간 = 직접 2.4시간분.
+     *  노력치 ≈ 흡수 0.4회/바퀴 × 1, 타일 ≈ 0.04장/바퀴, 먹이 ≈ 0.05개/바퀴. share 1 → 24시간 = 직접 24시간분(C.773, 옛 0.1 = 2.4시간분).
      *  82장: 꺼 둔 동안 허기가 오르는 그 시간에만 돈다(허기가 100 에 닿으면 멈춤), 쇠약이면 weakenedRate 배. minMinutes 보다 짧으면 셈하지 않는다 */
     idle: {
       maxHours: 24,
       minMinutes: 10,
       /** 보상 없이 '비운 동안 줄어든 것'만 있는 복귀 창의 문턱(분) (GDD 243장 8, C.411 마스터 provisional): 10분만 비워도 '배부름 −1' 창이 떠 매번 [확인]을 눌러야 했다 → 1시간 이상 비웠을 때만. 보상 창 안의 줄어든 것 줄은 minMinutes 그대로 */
       lossOnlyMinMinutes: 60,
-      share: 0.1,
+      /** share 1.0 (C.773, GDD 3-8 v6.503 — 사용자 2026-12-09 "잠수보상은 그냥 100%로 주자. 어차피 24시간 한도 있으니까"): 옛 0.1 */
+      share: 1,
       weakenedRate: 0.5,
       /** gear (C.193, GDD 119장 5): 1시간 직접 원정 장비 수 ≈ 40바퀴 × (일반 약 2.8판 × 3% + 강적 약 0.6판 × 25%) ≈ 9개. 대기 지급 = 정수 부분 + 남은 확률 굴림, 등급 = gear.dropGrades.normal, ★ = 지금 단계 권장 */
       fullHour: { laps: 40, steps: 480, gold: 880, ev: 16, tiles: 1.6, food: 2, gear: 9 },
