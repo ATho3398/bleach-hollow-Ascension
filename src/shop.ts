@@ -297,7 +297,7 @@ export function goldGate(it: Pick<GoldItemDef, 'id' | 'kind' | 'gearKind'>): Gat
     case 'tileDraw':
     case 'rareTile':
     case 'deckSlot': return 'tiles';
-    case 'battle': return consumableGroupOf(it.id) === 'battle' ? 'battleItem' : null; // 회복 물건(반창고·구급약 등, 가방 '약' 칸)은 처음부터 — 전투 전용만 3단계
+    case 'battle': return consumableGroupOf(it.id) === 'battle' ? 'battleItem' : null; // 회복 물건(소형 회복약·구급약 등, 가방 '약' 칸)은 처음부터 — 전투 전용만 3단계
     default: return null;
   }
 }

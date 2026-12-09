@@ -2010,7 +2010,7 @@ export const BALANCE = {
         'w-soul-elixir': { price: 700, amount: 100 },
         'w-pet-egg': { price: 600, amount: 1 },
         // 장비 (GDD 91장 2번, C.150): 품목 등급 = 장비 등급, 안 가진 종류 우선 없이 종류 무작위 1개 → 보관함 장비 탭
-        // 체력 포션 (GDD 123장 4, C.198): 영웅 등급 = 드물게. 홈에서 먹으면 체력 가득 (전투 회복약과 별개)
+        // 체력 포션 (GDD 123장 4, C.198): 영웅 등급 = 드물게. 홈에서 먹으면 체력 가득 (전투 회복 물건과 별개)
         'w-hp-potion': { price: 320, amount: 1 },
         'w-gear-rare': { price: 300, amount: 1 },
         'w-gear-epic': { price: 700, amount: 1 },
@@ -2104,7 +2104,7 @@ export const BALANCE = {
       uniqueFirstSeconds: 3,
       /** 펫 공통 특성 (GDD 9-4 v6.377 탈착식, 사용자 2026-12-05 — 모든 펫이 공유하는 풀, provisional): 펫마다 slots 칸, 강화 0~maxPlus.
        *  수치 = base + step × 강화. elem = 그 속성 내 공격 피해 +% (속성마다 1종) · stat = 그 능력치 +% (체력·힘·지능·방어·정신력, 속도 2종 제외) ·
-       *  heal = 회복력 +%(전투 소모품·펫 회복·걷기 회복약) + healItemEvery 강화마다 회복 소모품 1개 더 쓸 수 있음(전투당·바퀴당·미로 횟수) ·
+       *  heal = 회복력 +%(전투 소모품·펫 회복·걷기 회복 물건) + healItemEvery 강화마다 회복 소모품 1개 더 쓸 수 있음(전투당·바퀴당·미로 횟수) ·
        *  taken = 받는 피해 −% · revive = 전투마다 1회 쓰러질 때 최대 체력 × % 로 일어남(한 펫에 1개만).
        *  얻기 = 펫 상세 [공통 특성 얻기] 골드 getGold(고른 종류) · 강화 비용 골드 enhanceBase + enhanceStep × 지금 강화. 공통 특성은 첫 번째 칸 펫 것만 듣는다 */
       common: {
@@ -2257,8 +2257,8 @@ export const BALANCE = {
     },
     /** 전투용 소모품 (GDD 105장 수정 3·108장 3번, C.177 provisional): 장비 화면 소모품 칸에 넣으면 전투 [소모품]이 전투당 1번 쓴다. 값 = 골드 */
     battleItems: {
-      // 체력 회복 물건 4종 (GDD 144장 1·145장 4, C.223 provisional): 원정 걷기·전투 중에만 쓴다(방은 온천·먹이). daily = 상점 하루 판매 수(기기 날짜)
-      // 반창고 10% · 붕대 25%(옛 회복약 id) · 회복약 50% · 치료제 100%(옛 우라하라 체력 포션 id — 상인도 그대로 판다)
+      // 체력 회복 물건 4종 (GDD 144장 1·145장 4, C.223 provisional): 모험 걷기·전투 중 + 방(마을)에서도 쓴다(GDD 5절 v6.491, C.760). daily = 상점 하루 판매 수(기기 날짜)
+      // 소형 회복약 10%(id heal-patch) · 중형 회복약 25%(id battle-potion) · 대형 회복약 50%(id heal-salve) · 치료제 100%(옛 우라하라 체력 포션 id — 상인도 그대로 판다)
       'heal-patch': { effect: 'heal', fraction: 0.1, price: 20, daily: 5 },
       'battle-potion': { effect: 'heal', fraction: 0.25, price: 50, daily: 3 },
       'heal-salve': { effect: 'heal', fraction: 0.5, price: 110, daily: 2 },

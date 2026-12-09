@@ -157,7 +157,7 @@ export function botInput(s: CombatState, opt: BotOptions = {}): CombatInput | nu
     const q = sequenceUse(s, seq);
     if (q) return q;
   }
-  // 3. 소모품 (GDD 105장 수정 3): 회복약은 체력이 40% 아래면, 각성은 바로. 장비 발동(4): 쿨다운이 끝나면 바로
+  // 3. 소모품 (GDD 105장 수정 3): 회복 물건은 체력이 40% 아래면, 각성은 바로. 장비 발동(4): 쿨다운이 끝나면 바로
   const item = p.battleItem;
   if (item && canUseItem(s) && (item.effect === 'haste' || s.player.hp < s.player.maxHp * 0.4)) return { type: 'item' };
   if (canUseGear(s)) return { type: 'gear' };

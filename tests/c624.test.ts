@@ -87,7 +87,7 @@ describe('튜토리얼 보상 = 노란 알림 때 지급 (C.624, GDD 13-5 v6.335
   });
 
   it('알림 문구: 빈사 치료 보상 = 실제 지급 목록(같은 갈래·같은 개수끼리 묶음) · 첫 식사 보상 = 종족 돌보기 이름', () => {
-    expect(cureRewardText()).toBe('구급상자·링거·에너지 드링크 +3 · 반창고 +3 · 붕대 +2 · 회복약 +1');
+    expect(cureRewardText()).toBe('구급상자·링거·에너지 드링크 +3 · 소형 회복약 +3 · 중형 회복약 +2 · 대형 회복약 +1');
     const app = readFileSync('src/ui/app.ts', 'utf8');
     expect(app).not.toContain('가방에 회복 물건이 들어왔다');
     expect(app).toContain("eyebrow: '빈사 치료 보상'");

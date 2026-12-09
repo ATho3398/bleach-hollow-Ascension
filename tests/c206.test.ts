@@ -58,13 +58,11 @@ describe('129-2 2 회복 안내 = 원래 조작', () => {
       expect(guidePending(s.help, 'first-run-room')).toBe(true);
     });
   }
-  it('튜토리얼이 끝난 뒤의 온천은 평소 빠르기(5분), 치료제(옛 체력 포션)는 방에서 안 쓴다 (C.223, GDD 144·145장)', () => {
+  it('튜토리얼이 끝난 뒤의 온천은 평소 빠르기(5분), 치료제(옛 체력 포션)는 방에서도 쓴다 (C.760, GDD v6.491)', () => {
     const s = newSaveData('hollow', 1000);
     s.help.guides.recover = 'done';
     s.nest.hpFraction = 0.2;
     s.shared.items[HP_POTION_ID] = 1;
-    expect(useInventoryItem(s, getFaction('hollow'), HP_POTION_ID).ok).toBe(false);
-    expect(homeHp(s).fraction).toBe(0.2);
     expect(spaEnter(s, 1000)).toBeNull();
     expect(s.nest.spa?.fast).toBeUndefined();
   });

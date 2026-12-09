@@ -57,7 +57,7 @@ export function grantCureReward(save: SaveData): boolean {
 }
 
 /** 빈사 치료 보상 알림 문구 (GDD 13-5 v6.335): 실제 지급 목록(cureReward)에서 — 치료제·회복 물건(전투 회복 HEAL_ITEM_IDS) 갈래와 개수가 같은 것끼리 이어 묶는다.
- *  예 '구급상자·링거·에너지 드링크 +3 · 반창고 +3 · 붕대 +2 · 회복약 +1' */
+ *  예 '구급상자·링거·에너지 드링크 +3 · 소형 회복약 +3 · 중형 회복약 +2 · 대형 회복약 +1' */
 export function cureRewardText(): string {
   const parts: { heal: boolean; n: number; names: string[] }[] = [];
   for (const [id, n] of Object.entries(TR.cureReward)) {
