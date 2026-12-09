@@ -1,0 +1,64 @@
+{
+  "errors": [],
+  "facts": {
+    "walk": {
+      "engine": {
+        "phase": "moving",
+        "choices": 0,
+        "auto": false
+      },
+      "pauseButtons": [
+        "계속",
+        "도움말",
+        "귀환하기"
+      ],
+      "confirm": "지금 귀환이번 바퀴 완주 보상은 없다계속 가기귀환하기",
+      "after": "수련장\n책장\n가방\n월드맵\n붕옥\n242 / 242\n시험\n추파카브라\n★\n80\n80\n0\n식사\n3/3\n재우기\n교감\n소모품\n100050\n100016\n귀환했다\n\n전투 0 · 포식 0\n\n확인\n테스트"
+    },
+    "junction": {
+      "engine": {
+        "phase": "moving",
+        "choices": 3,
+        "auto": false
+      },
+      "pauseVisible": true,
+      "pauseButtons": [
+        "계속",
+        "도움말",
+        "귀환하기"
+      ]
+    },
+    "auto": {
+      "engine": {
+        "phase": "moving",
+        "choices": 0,
+        "auto": true
+      },
+      "fade": true,
+      "pauseButtons": [
+        "계속",
+        "도움말",
+        "귀환하기"
+      ],
+      "fadeAfter": false
+    },
+    "endless": {
+      "engine": {
+        "phase": "moving",
+        "choices": 0,
+        "auto": false
+      },
+      "pauseButtons": [
+        "계속",
+        "도움말",
+        "귀환하기"
+      ],
+      "battle": true,
+      "battlePause": [
+        "계속",
+        "설정",
+        "귀환"
+      ]
+    }
+  }
+}

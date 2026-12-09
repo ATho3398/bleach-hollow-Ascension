@@ -116,7 +116,7 @@ describe('81장 원정 도중 [귀환하기]', () => {
     expect(src).toContain("label: '귀환하기'");
     expect(src).toContain("title: '지금 귀환'");
     expect(src).toContain("body: '이번 바퀴 완주 보상은 없다'");
-    expect(src).toContain('abortBtn.hidden = !canAbort(exp)');
+    expect(src).toContain('abortBtn.hidden = !pauseReturnOk()'); // C.744: canAbort + 바퀴 끝·휴식 귀환/계속 창
     expect(readFileSync('src/ui/app.ts', 'utf8')).toContain("exp.endReason === 'abort'");
   });
 });

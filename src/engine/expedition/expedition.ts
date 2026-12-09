@@ -1919,14 +1919,13 @@ export function chooseReturn(exp: ExpeditionState): void {
 
 /** 원정 도중 귀환할 수 있나 (GDD 81장): 걷기·휴식 중만(전투·이벤트·둥지 칸 선택 중은 아님), 첫 원정 튜토리얼은 숨김 */
 export function canAbort(exp: Pick<ExpeditionState, 'phase' | 'tutorial'> & { branch?: BranchRun | null }): boolean {
-  // 갈래 지도 (GDD 6-17 정해 둔 값): 귀환 = 휴식 칸에서만
-  if (exp.branch) return exp.phase === 'rest';
+  // 미로 모험(스토리·무한·고정 던전)도 걷기·휴식 중 귀환 (C.744 — 옛 C.593 '갈래 지도 귀환 = 휴식 칸에서만' 삭제, 사용자 2026-12-09 "왜 모험중에 일시정지 후 마을로 돌아가기 없냐")
   return !exp.tutorial && (exp.phase === 'moving' || exp.phase === 'rest');
 }
 
 /** 원정 전투 일시정지 [귀환] (GDD 100장 v5.220, C.172): 그 전투는 패배로 치지 않고 끝내고 걷기 중간 귀환과 같은 처리(abortExpedition). 첫 원정 튜토리얼은 안 됨 */
 export function canAbortBattle(exp: Pick<ExpeditionState, 'phase' | 'tutorial'> & { branch?: BranchRun | null }): boolean {
-  return !exp.tutorial && !exp.branch && exp.phase === 'battle';
+  return !exp.tutorial && exp.phase === 'battle'; // 미로 모험 전투도 (C.744)
 }
 
 /** 원정 도중 [귀환하기] (GDD 81장, C.132): 지금까지 모은 것은 바퀴 끝 귀환처럼 지킨다. 바퀴 완주 보상(둥지 칸 타일)은 둥지 칸에 닿지 않았으니 없다.

@@ -107,10 +107,9 @@ describe('걷기 = 칸 = 걸음 · 갈림길에서만 카드', () => {
 });
 
 describe('칸 내용', () => {
-  it('휴식 칸 = 회복(+restHeal) 뒤 귀환/계속 창 · 소모품 +1 충전(최대 3) · 귀환은 휴식 칸에서만', () => {
+  it('휴식 칸 = 회복(+restHeal) 뒤 귀환/계속 창 · 소모품 +1 충전(최대 3) · 걷기 중에도 귀환 (C.744)', () => {
     const e = mk();
-    expect(canAbort(e)).toBe(false);
-    expect(() => abortExpedition(e)).toThrow();
+    expect(canAbort(e)).toBe(true); // C.744: 옛 '귀환은 휴식 칸에서만'(C.593) 삭제
     e.branch!.itemCharges = 1;
     e.hpFraction = 0.2;
     e.phase = 'rest';
