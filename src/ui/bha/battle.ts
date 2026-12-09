@@ -517,6 +517,8 @@ export interface FloatOpts {
   critical?: boolean;
   /** 큰 피해에 칠할 속성 색 (속성 id, 없으면 체인 색) */
   element?: string | null;
+  /** 펫 피해 (C.750): 내 피해 숫자와 같은 도트 스킨, 크기만 작게(pixNum 'pet') */
+  pet?: boolean;
 }
 
 export type DamageTier = 'small' | 'normal' | 'big';
@@ -562,7 +564,7 @@ function fillFloat(f: HTMLElement, kind: FloatKind, text: string, spot: { left: 
     f.classList.add('is-pix');
     const crit = !!opts.critical;
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    PIX_STOP.set(f, playPixNum(f, { look, crit, text: crit ? `${pix}!` : pix, size: opts.size ?? 'normal', element: opts.size === 'big' && opts.element ? resolvedElementColor(opts.element) : null, weak: !!opts.weak, seed: (pixSeed = (pixSeed % 997) + 1) }, reduced));
+    PIX_STOP.set(f, playPixNum(f, { look, crit, text: crit ? `${pix}!` : pix, size: opts.pet ? 'pet' : opts.size ?? 'normal', element: opts.size === 'big' && opts.element ? resolvedElementColor(opts.element) : null, weak: !!opts.weak, seed: (pixSeed = (pixSeed % 997) + 1) }, reduced));
     return;
   }
   if (opts.critical) f.append(el('small', 'bha-float__crit', CRIT_LABEL));

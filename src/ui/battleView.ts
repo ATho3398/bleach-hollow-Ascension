@@ -1448,7 +1448,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     switch (e.kind) {
       case 'pet-attack':
         if (e.second ? pet2El : petEl) replayOnce((e.second ? pet2El : petEl)!, 'is-pounce', 420);
-        spawnFloat('attack', `${shownName(petName(e.petId, faction))} −${n0(e.damage)}`);
+        spawnFloat('attack', `−${n0(e.damage)}`, { pet: true }); // 내 피해 숫자와 같은 도트 스킨, 작게 (C.750 — 옛 '펫 이름 −n' 글자)
         break;
       // 펫 고유 특성 (C.650): 회복은 내 머리 위 숫자, 버프는 이름 글자 + 펫 빛남(켜진 동안)
       case 'pet-buff':
@@ -1473,7 +1473,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
           const left = Number(petEl.dataset.stacks ?? 0) - 1;
           if (left > 0) petEl.dataset.stacks = String(left); else delete petEl.dataset.stacks;
         }
-        spawnFloat('attack', `${shownName(petName(e.petId, faction))} 따라 쓰기 −${n0(e.damage)}`);
+        spawnFloat('attack', `−${n0(e.damage)}`, { pet: true }); // 따라 쓰기도 같은 작은 도트 숫자 (C.750)
         break;
       case 'extra-hit':
         // 추가 데미지 (C.672): 그 타 숫자와 따로 숫자 하나 더 (같은 틱 두 번째 숫자 = 새 자리)
@@ -2416,7 +2416,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
 
   drawHud();
   drawTray();
-  say({ role: 'cast', icon: 'i-cast', text: `${enemyName}과(와) 조우! 블록을 눌러 쓰고, 붙여 놓아 ${labels.chain}!` });
+  say({ role: 'cast', icon: 'i-cast', text: `${enemyName} — 블록을 눌러 쓰고, 붙여 놓아 ${labels.chain}!` }); // 로그 첫 줄('조우!' 삭제, C.750)
   requestAnimationFrame(frame);
 
   // 조우 연출 (전투 시간은 멈춰 있다): 눌러서 넘기거나 잠시 뒤 사라진 다음 튜토리얼이 있으면 시작한다
@@ -2433,7 +2433,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   encounter.append(
     el('span', 'bha-battle-ov__eyebrow', opts.boss ? `${opts.boss.eyebrow} · ${opts.banner ?? ''}` : opts.banner ?? '전투 연습'),
     el('span', 'bha-battle-ov__line'),
-    el('h2', 'bha-battle-ov__title', opts.boss ? enemyName : `${enemyName}과(와) 조우!`),
+    el('h2', 'bha-battle-ov__title', enemyName), // 옛 '이름 + 조우' 제목 삭제 (C.750, 사용자 2026-12-09) — 보스·일반 모두 이름만
     el('span', 'bha-battle-ov__line'),
     stats,
   );

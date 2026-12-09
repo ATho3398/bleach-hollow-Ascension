@@ -71,7 +71,6 @@
 
 /* 오른쪽 위(아이콘 밑): 손에 든 타일 수 */
 .bha-exp__corner { position: absolute; z-index: 3; top: 54px; right: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; pointer-events: none; }
-.bha-exp__hand-count { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: var(--bha-r-xs); background: var(--bha-plate-bg); box-shadow: 0 0 0 1px var(--bha-line-2); font-size: var(--bha-fs-xs); font-weight: 800; color: var(--bha-text-2); }
 /* C.218 (GDD 140장 2): 창이 떠 있으면 뒤 HUD(정보·버튼·발밑 체력)는 창 옆으로 비치지 않게 숨긴다 — 창이 결정만 받는다 (덮개는 그대로) */
 .bha-lcd .bha-exp.has-sheet .bha-exp__chips, .bha-lcd .bha-exp.has-sheet .bha-exp__corner, .bha-lcd .bha-exp.has-sheet .bha-exp__cornerrow, .bha-lcd .bha-exp.has-sheet .bha-exp__hp { visibility: hidden; }
 /* C.744: 자동 진행 덮개 위로 [일시정지] (누르면 자동 진행을 끄고 일시정지 창) */
