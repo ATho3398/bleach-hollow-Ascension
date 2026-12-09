@@ -5,7 +5,7 @@ import { GEAR_GRADE_NAMES, GEAR_SLOTS } from './data/gear';
 import type { FactionConfig } from './engine/faction';
 import { carryOfItems, findGear, type CarrySource, type GearCarry, type GearItem } from './engine/gear';
 import type { WeaponRecord } from './engine/runLog';
-import { engraveSlotsAt, engraveValue, parseEngraveId, weaponCarryItems, weaponEnhanceCost, weaponPartStats, WEAPON_PARTS, type WeaponPart, type WeaponStatLine } from './engine/weapon';
+import { engraveSlotsAt, engraveValue, parseEngraveId, weaponCarryItems, weaponCostBetween, weaponEnhanceCost, weaponPartStats, WEAPON_PARTS, type WeaponPart, type WeaponStatLine } from './engine/weapon';
 import type { SaveData } from './game';
 import { statName } from './data/elements';
 import { featureUnlocked } from './engine/unlocks';
@@ -45,6 +45,28 @@ export function enhanceWeapon(save: WeaponSave, part: WeaponPart, nowMs: number 
   while (save.weapon.engraves.length < engraveSlotsAt(save.weapon.parts.engrave)) save.weapon.engraves.push(null);
   log(save, { kind: 'enhance', part, level, gold: cost.gold, stones: cost.stones }, nowMs);
   return { ok: true, part, level, gold: cost.gold, stones: cost.stones };
+}
+
+export type WeaponEnhanceToResult = { ok: true; part: WeaponPart; from: number; level: number; gold: number; stones: number } | { ok: false; reason: 'max' | 'gold' | 'stones' | 'expedition' | 'target' };
+
+/** 일괄 강화 (GDD 9-1 v6.504, 사용자 2026-12-09 "무기 강화 각 부위별로에 일괄강화도 넣어. 내가 몇강할지 선택할 수 있고(내 재료랑 재화 한도까지만 올릴 수 있음)"):
+ *  target 까지 한 번에 — 실패 없는 강화라 +1 을 (target − 지금)번 한 것과 결과·비용·런 로그가 같다. 모자라면 아무것도 안 바뀐다(전부 아니면 없음) */
+export function enhanceWeaponTo(save: WeaponSave, part: WeaponPart, target: number, nowMs: number = Date.now()): WeaponEnhanceToResult {
+  if (save.activeExpedition != null) return { ok: false, reason: 'expedition' };
+  const from = save.weapon.parts[part];
+  if (from >= BALANCE.provisional.weapon.maxLevel) return { ok: false, reason: 'max' };
+  if (!Number.isInteger(target) || target <= from || target > BALANCE.provisional.weapon.maxLevel) return { ok: false, reason: 'target' };
+  const need = weaponCostBetween(from, target);
+  if (save.shared.tradeCoins < need.gold) return { ok: false, reason: 'gold' };
+  if (save.shared.refineStones < need.stones) return { ok: false, reason: 'stones' };
+  let gold = 0, stones = 0;
+  while (save.weapon.parts[part] < target) {
+    const r = enhanceWeapon(save, part, nowMs);
+    if (!r.ok) return { ok: false, reason: r.reason }; // 위에서 합계를 확인했으니 닿지 않는다
+    gold += r.gold;
+    stones += r.stones;
+  }
+  return { ok: true, part, from, level: save.weapon.parts[part], gold, stones };
 }
 
 /** 네 부위 강화 단계 합 (무기 '+n' 표시 대신 쓰는 요약) */

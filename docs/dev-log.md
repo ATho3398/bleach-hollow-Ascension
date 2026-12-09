@@ -975,3 +975,16 @@ BALANCE_VERSION 257 → 258. 세이브 형식 그대로(바뀐 모습은 지금 
 - **바뀐 것**: `scripts/pixelfx/pin.json` 커밋 a84159688af3 → 5294518ce7c7(0.3.1, 2026-11-12). 0.3.0 → 0.3.1 원문 차이는 문서 4개뿐(README·package.json 버전·plugin.json·skills/pixelfx/SKILL.md 의 '5. Publish it on Patch' 절) — **이펙트 코드(src/fx·core)는 같고 새 이펙트·새 스킬 없음**(이펙트 246개 그대로, skills 폴더도 pixelfx 하나). `npm run fx -- rebuild` 로 가져온 시트 전부 다시 렌더 → PNG 0개 바뀜(그림 완전히 같음), 시트 정보 JSON 143개의 버전 줄과 `public/fx/index.json`·`LICENSE-pixelfx.txt` 의 버전 줄만 0.3.1.
 - `THIRD_PARTY_NOTICES.md` 커밋 줄 · `.claude/skills/pixelfx/SKILL.md` 원문 새 절 붙임(이 프로젝트는 GitHub Pages 배포라 Patch 공개는 사용자가 말하기 전엔 권하지 않는다는 줄 함께).
 - 검증: typecheck · npm test 전체(5717) · build.
+
+## C.775 — 무기 부위 [일괄 강화]: 목표 수치 ◀ ▶(누르고 있으면 가속) · 골드·재료 합계 · 한 번에 강화 (GDD 9-1 v6.504, S-23)
+
+사용자 원문(2026-12-09): "무기 강화 각 부위별로에 일괄강화도 넣어. 내가 몇강할지 선택할 수 있고(내 재료랑 재화 한도까지만 올릴 수 있음) 강화하게. 뭐 일괄강화 누르면 별도 창 나오고, 좌우 화살표 형식으로 두고 그거 누르고있으면 주르르륵 강화수치 올라가게 두면 될듯. 재료도 보여주고."
+
+- **확인**: 무기 강화 = 확정 강화(실패 없음, `enhanceWeapon`) → 일괄 = +1 을 (목표 − 지금)번 한 것과 같음. 질문 없이 진행.
+- **엔진(종족 무관)** `src/engine/weapon.ts`: `weaponCostBetween(from, to)`(누적 비용 차 = +1 비용 한 번씩 합) · `weaponMaxReachable(level, {gold, stones})`(가진 것으로 갈 수 있는 최고, 최대 100). `src/weapon.ts` `enhanceWeaponTo(save, part, target)` = 합계 먼저 확인(모자라면·목표 틀리면·모험 중이면 아무것도 안 바뀜) → `enhanceWeapon` 반복(각인 칸·런 로그 weapon enhance 가 +1 과 똑같이 단계마다 남음).
+- **공용 창** `src/ui/bha/bulkEnhance.ts`: `bulkEnhanceDialog`(공용 상세 창 틀 itemDialog — 머리 '일괄 강화 · 이름', 가운데 큰 '+n' + ◀ ▶, 상한 이유 한 줄, 부르는 쪽이 그리는 줄, [취소][강화]) · `holdRepeat`(한 번 = ±1, 0.4초 뒤부터 반복 0.15초 × 0.85^n → 0.03초 하한, 손 떼면·끝이면 멈춤, 키보드·기기 ✓ 누름 = 한 번). itemDialog 에 `closeLabel`(아래 줄 [닫기] 글 바꾸기) 추가.
+- **무기 팝업** `src/ui/weaponView.ts`: [강화 +n] 옆 [일괄 강화](같은 이유로 흐림 — 최대·모험 중·한 단계도 못 감). 창 줄 = 골드 '합계 / 보유' · 재료 '이름 보유 / 합계' 칩(위 비용 칩과 같은 꼴, 늘 보임) · 효과 지금 → 목표(bha-wpstep) · 각인 부위면 '각인 칸 열림 — +50' 줄. [강화] → 창 닫고 팝업·카드 한 번 갱신 + 알림 '+a → +b · 골드 n · 제련석 n'. CSS = 토큰만(`.bha-wpacts`·`.bha-bulk*`).
+- **붕옥 [일괄 강화]**는 그대로 둠(화살표 안 넣음): 붕옥은 '세 트랙을 낮은 것부터 번갈아 갈 수 있는 데까지'라 목표 수치 하나로 고를 대상이 없음(트랙마다 반각성·공명 막힘도 따로). 이름·버튼 글 '일괄 강화'는 같음. 나중에 붕옥도 목표 고르기를 원하면 같은 `bulkEnhanceDialog` 를 쓰면 된다.
+- **테스트** `tests/c775.test.ts`(비용 합계 = 1회씩 합 · 최대 = 재화/재료 한도·100 · 일괄 결과 = +1 반복 결과(단계·재화·각인 칸·런 로그) · 실패 시 무변화 · 누르고 있기 간격 · 팝업 버튼·공용 창 · CSS 토큰).
+- **캡처** `docs/captures/c775/`(844×390 1배, `node scripts/c775-proof.cjs`, 오류 0): 01 칼날 팝업 [강화 +51][일괄 강화](사신) · 02 일괄 강화 창 ▶ 1.6초 누름 → +75(사신) · 03 강화 후 팝업 +75 · 알림 · 04 각인 일괄 강화 창(호로) · 05 ▶ 끝까지 → 제련석 부족 상한 +57 · '각인 칸 열림 — +50'.
+- 게임 규칙(비용·효과)·밸런스·세이브 형식 변화 없음.

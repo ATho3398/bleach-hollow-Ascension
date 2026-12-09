@@ -10,10 +10,10 @@ import { fixParticles } from '../engine/josa';
 import { statName } from '../data/elements';
 import type { FactionConfig } from '../engine/faction';
 import { combatEvolutionOf } from '../engine/evolution';
-import { engraveSlotsAt, weaponEnhanceCost, weaponPartStats, WEAPON_PARTS, type WeaponPart } from '../engine/weapon';
+import { engraveSlotsAt, weaponCostBetween, weaponEnhanceCost, weaponMaxReachable, weaponPartStats, WEAPON_PARTS, type WeaponPart } from '../engine/weapon';
 import { statConvertNote } from '../home';
 import type { SaveData } from '../game';
-import { enhanceWeapon, engraveGradeName, engraveName, setEngrave, weaponPartText, WEAPON_MAX_LEVEL } from '../weapon';
+import { enhanceWeapon, enhanceWeaponTo, engraveGradeName, engraveName, setEngrave, weaponPartText, WEAPON_MAX_LEVEL } from '../weapon';
 import { appendTextLines, evoUniqueLines } from './evolutionPanel';
 import { button, h, icon } from './bha/dom';
 import { registerLayer } from './bha/overlayHost';
@@ -21,6 +21,8 @@ import { showToast } from './bha/nest';
 import { pickDialog } from './pickDialog';
 import { elbowLine } from './bha/elbowLine';
 import { artSrc } from './bha/artIcon';
+import { bulkEnhanceDialog } from './bha/bulkEnhance';
+import { iconArt } from './bha/itemUi';
 
 const WX = BALANCE.provisional.weapon;
 
@@ -264,7 +266,7 @@ function costChip(iconId: string, cls: string, need: number, have: number, short
 }
 
 /** 팝업 오른쪽 반쪽(L3 A안): 이름 · '+n / 100'(단계 막대 없음 — C.748 사용자 2026-12-09 "강화수치를 왜 게이지로 보여주는거야") · 지금 → 다음 · (각인이면 각인 칸 3개) · 비용 칩 '/ 가진 것' · [강화 +n] */
-function partInfo(faction: FactionConfig, save: SaveData, p: WeaponPart, enhance: () => void, changed: () => void): HTMLElement {
+function partInfo(faction: FactionConfig, save: SaveData, p: WeaponPart, enhance: () => void, changed: () => void, bulk: () => void): HTMLElement {
   const w = save.weapon;
   const lv = w.parts[p];
   const box = h('div', 'bha-wpinfo');
@@ -310,9 +312,52 @@ function partInfo(faction: FactionConfig, save: SaveData, p: WeaponPart, enhance
   btn.classList.toggle('is-disabled', why !== null);
   btn.setAttribute('aria-disabled', String(why !== null));
   btn.title = why ?? '';
-  box.append(btn);
+  // [일괄 강화] (GDD 9-1 v6.504): [강화 +n] 옆 — 최대·모험 중·한 단계도 못 가면 흐림 + 이유
+  const bulkBtn = button({ label: '일괄 강화', block: true, onClick: () => { if (why === null) bulk(); else showToast({ eyebrow: weaponPartName(faction, p), title: '일괄 강화할 수 없다', meta: why }, 0, 2400); } });
+  bulkBtn.dataset.act = 'weapon-enhance-bulk';
+  bulkBtn.classList.toggle('is-disabled', why !== null);
+  bulkBtn.setAttribute('aria-disabled', String(why !== null));
+  bulkBtn.title = why ?? '';
+  const acts = h('div', 'bha-wpacts');
+  acts.append(btn, bulkBtn);
+  box.append(acts);
   if (locked) box.append(h('p', 'bha-eqnote', '모험 중에는 강화·각인을 바꿀 수 없다.'));
   return box;
+}
+
+/** 일괄 강화 창 (GDD 9-1 v6.504): 목표 ◀ +n ▶ (지금+1 ~ 가진 골드·재료로 갈 수 있는 최고, 최대 100) · 골드·재료 합계 / 보유 · 효과 지금 → 목표 · 각인 칸 열림 · [취소][강화] */
+function openBulkEnhance(faction: FactionConfig, save: SaveData, p: WeaponPart, done: (target: number) => void): void {
+  const from = save.weapon.parts[p];
+  const have = { gold: save.shared.tradeCoins, stones: save.shared.refineStones };
+  const reach = weaponMaxReachable(from, have);
+  if (reach <= from) return;
+  bulkEnhanceDialog({
+    id: `weapon-bulk-${p}`, name: weaponPartName(faction, p), art: iconArt('v2-refine'), from, reach, hardMax: WEAPON_MAX_LEVEL,
+    capNote: (r) => {
+      const next = weaponCostBetween(from, r + 1);
+      return fixParticles(`${next.gold > have.gold ? '골드' : faction.refineStoneName}이(가) 모자라 +${r}까지 올릴 수 있다`);
+    },
+    rows: (t) => {
+      const need = weaponCostBetween(from, t);
+      const chips = h('div', 'bha-wpcost');
+      chips.append(
+        costChip('v2-coin', 'bha-chip--gold', need.gold, have.gold, need.gold > have.gold, '골드', false),
+        costChip('v2-refine', '', need.stones, have.stones, need.stones > have.stones, faction.refineStoneName, true),
+      );
+      const stepBox = h('div', 'bha-wpstep');
+      const a = h('div'), b = h('div');
+      a.append(h('small', '', `지금 +${from}`), h('b', '', weaponPartText(save, p, st(faction))));
+      b.append(h('small', '', `목표 +${t}`), h('b', '', weaponPartText(save, p, st(faction), t)));
+      stepBox.append(a, icon('i-chevron-right'), b);
+      const out: Node[] = [chips, stepBox];
+      if (p === 'engrave') {
+        const opened = WX.slotLevels.filter((at) => at > from && at <= t);
+        if (opened.length > 0) out.push(h('p', 'bha-bulk__open', `각인 칸 열림 — ${opened.map((at) => `+${at}`).join(' · ')}`));
+      }
+      return out;
+    },
+    onConfirm: (t) => done(t),
+  });
 }
 
 /** 각인 칸 3개 (각인 부위 팝업에만): 열린 칸 = 각인석(누르면 박기·바꾸기·빼기) · 잠긴 칸 = 자물쇠 + '+n' */
@@ -385,11 +430,26 @@ export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabH
     }
     changed();
   };
+  /** [일괄 강화] → 창 → [강화] = 목표까지 한 번에 (재화·재료 차감, 팝업 갱신은 한 번) */
+  const bulk = () => {
+    const p = openPart;
+    if (!p) return;
+    openBulkEnhance(faction, save, p, (target) => {
+      const r = enhanceWeaponTo(save, p, target);
+      if (!r.ok) {
+        const why = r.reason === 'gold' ? '골드가 모자라다' : r.reason === 'stones' ? fixParticles(`${faction.refineStoneName}이(가) 모자라다`) : r.reason === 'max' ? '최대 강화' : r.reason === 'expedition' ? '모험 중에는 강화할 수 없다' : '목표가 맞지 않는다';
+        showToast({ eyebrow: weaponPartName(faction, p), title: '강화할 수 없다', meta: why }, 0, 2400);
+        return;
+      }
+      changed();
+      showToast({ eyebrow: `${weaponPartName(faction, p)} 일괄 강화`, title: `+${r.from} → +${r.level}`, meta: `골드 ${r.gold}${r.stones > 0 ? ` · ${faction.refineStoneName} ${r.stones}` : ''}` }, 0, 2400);
+    });
+  };
   /** 메인과 (열려 있으면) 팝업 오른쪽 반쪽을 지금 값으로 */
   function draw(): void {
     main.replaceChildren(...weaponMain(faction, save, openModal));
     if (modal && openPart) {
-      const next = partInfo(faction, save, openPart, enhance, changed);
+      const next = partInfo(faction, save, openPart, enhance, changed, bulk);
       modal.info.replaceWith(next);
       modal.info = next;
     }
@@ -405,7 +465,7 @@ export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabH
     win.setAttribute('aria-label', `${weaponPartName(faction, p)} 강화`);
     const pic = h('div', 'bha-wpzoom');
     pic.append(partZoomArt(faction, p, pic), h('span', 'bha-wpzoom__t', weaponPartName(faction, p)));
-    const info = partInfo(faction, save, p, enhance, changed);
+    const info = partInfo(faction, save, p, enhance, changed, bulk);
     const x = button({ label: '닫기', iconOnly: true, icon: 'i-close', variant: 'ghost', size: 'small', onClick: () => close() });
     x.classList.add('bha-wpwin__x');
     win.append(pic, info, x);

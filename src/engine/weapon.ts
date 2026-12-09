@@ -118,6 +118,24 @@ export function weaponEnhanceCost(level: number): { gold: number; stones: number
   return { gold: b.gold - a.gold, stones: b.stones - a.stones };
 }
 
+/** from → to 누적 비용 (일괄 강화, GDD 9-1 v6.504): weaponEnhanceCost 를 from..to-1 한 번씩 더한 것과 같다(누적 비용의 차이 — 망원 합). to ≤ from 이면 0 */
+export function weaponCostBetween(from: number, to: number): { gold: number; stones: number } {
+  if (to <= from) return { gold: 0, stones: 0 };
+  const a = weaponCostTo(from), b = weaponCostTo(to);
+  return { gold: b.gold - a.gold, stones: b.stones - a.stones };
+}
+
+/** 가진 골드·재료로 갈 수 있는 최고 단계 (일괄 강화 상한, 종족 무관): level 부터 +1 씩, 누적 비용이 가진 것 안인 데까지 · 최대 maxLevel. 한 단계도 못 가면 level 그대로 */
+export function weaponMaxReachable(level: number, have: { gold: number; stones: number }): number {
+  let t = Math.max(0, Math.floor(level));
+  while (t < W.maxLevel) {
+    const c = weaponCostBetween(level, t + 1);
+    if (c.gold > have.gold || c.stones > have.stones) break;
+    t++;
+  }
+  return t;
+}
+
 export type WeaponStatLine = Partial<Record<'aspd' | 'bspd' | 'blockShare' | 'damage', number>>;
 type EvoRef = { tierIndex: number; formId: string | null };
 

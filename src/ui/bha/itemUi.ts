@@ -236,6 +236,8 @@ export interface ItemDialogSpec {
   hero?: boolean;
   /** 창 모양 변형 클래스 (예 'bha-dexmodal') */
   cls?: string;
+  /** 아래 줄 [닫기] 글 (일괄 강화 = '취소') */
+  closeLabel?: string;
   /** 머리 줄 × 앞에 넣을 요소 (전설 장비 ⓘ 도움말 버튼 — C.697 GDD 9-1) */
   headExtra?: Node;
 }
@@ -325,7 +327,7 @@ export function itemDialog(s: ItemDialogSpec): () => void {
   body.append(main);
   // ── 아래 고정 줄: [닫기] + 행동 ──
   const acts = el('div', 'bha-win-foot bha-itemmodal__acts');
-  const closeBtn = button({ label: '닫기', onClick: close });
+  const closeBtn = button({ label: s.closeLabel ?? '닫기', onClick: close });
   closeBtn.classList.add('bha-itemmodal__closebtn');
   closeBtn.dataset.act = 'close';
   acts.append(closeBtn);
