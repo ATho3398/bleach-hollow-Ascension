@@ -6,6 +6,7 @@
 
 /* ── '▼ 더 있음' 띠: v2 .bha-more 모양. --sticky = 스크롤 칸 안 맨 아래에 붙음(끝까지 내리면 JS 가 hidden) ── */
 .bha-more[hidden] { display: none; }
+.bha-more:where(:not(.bha-root *)) { pointer-events: none; } /* C.770: 띠는 안내일 뿐 — 아래 깔린 목록 칸(도감·가방 카드)의 누름을 가로채지 않는다 */
 .bha-more--sticky:where(:not(.bha-root *)) { position: sticky; left: auto; right: auto; bottom: 0; flex: none; margin-top: auto; pointer-events: none; }
 
 /* ── 상태 칩 위험 (v2 .bha-chip--status): .is-danger = 아이콘·막대 색(--c)을 위험색, .bha-chip--alert = 빨간 테두리까지 (걷기 머리 줄 칩) ── */

@@ -4,6 +4,7 @@
 // 맨 아래 무기 능력 칸(늘 보임, C.648) / 카드·칼 부위를 누르면 가운데 팝업(왼쪽 = 그 부위 확대, 오른쪽 = 단계 칸·지금→다음·비용·[강화], 각인은 각인석 칸 3개).
 // 종족 무관 — 무기·부위·재화 이름은 종족 설정 weaponName·weaponParts·refineStoneName, 계산은 engine/weapon.ts, 기록은 src/weapon.ts.
 // 무기 그림 = 임시 실루엣(SVG, 토큰 색) — 정식 그림은 사용자·픽셀FX 대기.
+import { moreHint } from './bha/itemUi';
 import { BALANCE } from '../config/balance';
 import { fixParticles } from '../engine/josa';
 import { statName } from '../data/elements';
@@ -202,6 +203,8 @@ export function weaponAbilityBox(faction: FactionConfig, save: SaveData): HTMLEl
     body.append(p);
   }
   box.append(body);
+  // 넘치면 칸 바닥 '▼ 더 있음' (C.770 UI 전수조사: 사신 긴 능력 문구의 마지막 줄이 칸 끝에 반쯤 잘린 채 끝난 것처럼 보였다)
+  requestAnimationFrame(() => { if (body.isConnected) moreHint(body, box); });
   return box;
 }
 

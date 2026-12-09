@@ -787,4 +787,4 @@ async function passIdentity(page) {
   await page.getByRole('button', { name: '시작', exact: true }).click();
 }
 
-module.exports = { SCREENS, passIdentity };
+module.exports = { SCREENS, passIdentity, toBattle, toStagePrep, toAdventure, toMarket, toTower, runToResult, more, testBody, armItems, pickJunction };

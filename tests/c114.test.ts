@@ -18,7 +18,8 @@ describe('C.114 책장 머리 제목 토글 (GDD 58)', () => {
     // C.171(GDD 100장 #73): 진화체 도감은 단계 탭 대신 한 목록 + 단계 머리줄 — 머리 aside 없음
     // C.363(GDD 220장 2): 진화체 도감 머리 aside = 정렬 버튼 하나
     expect(read('src/ui/dexView.ts')).toContain('aside: [selectLast(sort)]');
-    expect(read('src/ui/titleDexView.ts')).toContain('aside: [selectLast(tabs)]');
+    // C.770 (UI 전수조사): 칭호 도감 종류 탭 = 목록 칸 맨 위(머리 줄은 제목 + 재화 칸으로 폭이 모자라 탭이 제목을 덮었다)
+    expect(read('src/ui/titleDexView.ts')).toContain('[selectLast(tabs), md.list]');
   });
   it('토글: 같은 도감을 누르면 닫기만, 바깥 누르면 닫힘, 화면이 사라지면 리스너를 푼다', () => {
     const t = read('src/ui/bha/viewtitle.ts');

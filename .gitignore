@@ -8,3 +8,6 @@ scripts/rig/tools/tmp.png
 scripts/rig/tools/tmp_m.json
 vendor/
 .fx-pages/
+docs/ui-audit/shots/
+docs/ui-audit/.last-results.json
+docs/ui-audit/.job-*.json

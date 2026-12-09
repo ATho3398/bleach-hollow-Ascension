@@ -19,6 +19,8 @@
     "gen:forms": "vite-node scripts/gen-forms.ts",
     "fx": "node scripts/pixelfx/fx.mjs",
     "fx:fetch": "node scripts/pixelfx/fetch.mjs",
+    "ui:audit": "node scripts/ui-audit.cjs",
+    "ui:audit:quick": "UI_AUDIT_QUICK=1 node scripts/ui-audit.cjs",
     "ui-audit": "node scripts/ui-audit/audit.cjs",
     "ui-audit:devices": "node scripts/ui-audit/devices.cjs",
     "ui-audit:corner": "node scripts/ui-audit/corner.cjs",

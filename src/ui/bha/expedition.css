@@ -252,7 +252,7 @@
 .bha-lcd .bha-plan > .bha-plan__go { z-index: var(--bha-z-raised); }
 .bha-plan__go .bha-btn { min-height: var(--bha-btn-h-lg); }
 /* 잠긴 [자동 진행] (GDD 6-17 자동, C.732): 자물쇠 + '환생 1회' 작은 글 · 흐림 */
-.bha-plan__go .bha-btn.is-locked { opacity: 0.45; cursor: not-allowed; white-space: nowrap; flex: 0 0 auto; }
+.bha-plan__go .bha-btn.is-locked { opacity: 0.45; cursor: not-allowed; white-space: nowrap; flex: 0 0 auto; min-width: max-content; } /* C.770: 이야기 모험 준비에선 flex 1 1 auto 규칙에 눌려 '환생 1회'가 버튼 밖으로 넘쳤다 */
 .bha-plan__autolock { font-size: var(--bha-fs-xs); color: var(--bha-text-2); white-space: nowrap; }
 /* [출발] 띠 왼쪽 출발 체력 (GDD 193장 2): 문턱 아래면 위험 색 */
 .bha-plan__hp { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 0 var(--bha-sp-2); font-size: var(--bha-fs-sm); color: var(--bha-text-2); white-space: nowrap; }
@@ -295,7 +295,7 @@
 /* C.601 (마스터AT: 양 끝 칩 글자 잘림): 줄은 정보 칸 폭 그대로(넘쳐서 왼쪽이 잘리지 않게) · 칩 단위로 멈추는 가로 넘김 · 넘친 쪽 끝 흐리게(edgeCue) */
 .bha-bmappick__box { width: 100%; min-width: 0; }
 .bha-bmappick { display: flex; flex-wrap: nowrap; gap: var(--bha-sp-1); width: 100%; min-width: 0; overflow-x: auto; padding: 2px; scroll-snap-type: x mandatory; scroll-padding-inline: 2px; scrollbar-width: none; }
-.bha-bmappick__chip { flex: none; min-height: 0; padding: var(--bha-sp-1) var(--bha-sp-2); font-size: var(--bha-fs-xs); border-radius: var(--bha-r-sm); gap: var(--bha-sp-1); scroll-snap-align: start; }
+.bha-bmappick__chip { flex: none; min-height: var(--bha-icon-md); /* C.770: 23px → 누르는 자리 24px 이상 */ padding: var(--bha-sp-1) var(--bha-sp-2); font-size: var(--bha-fs-xs); border-radius: var(--bha-r-sm); gap: var(--bha-sp-1); scroll-snap-align: start; }
 .bha-bmappick.is-more-right { -webkit-mask-image: linear-gradient(to right, black calc(100% - 32px), transparent); mask-image: linear-gradient(to right, black calc(100% - 32px), transparent); }
 .bha-bmappick.is-more-left { -webkit-mask-image: linear-gradient(to left, black calc(100% - 32px), transparent); mask-image: linear-gradient(to left, black calc(100% - 32px), transparent); }
 .bha-bmappick.is-more-left.is-more-right { -webkit-mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent); mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent); }

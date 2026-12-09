@@ -283,6 +283,7 @@
 .bha-marks { position: absolute; left: 0; right: 0; bottom: calc(100% - var(--bha-sp-2)); display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: var(--bha-sp-1) var(--bha-sp-2); pointer-events: none; z-index: 5; }
 .bha-marks:empty { display: none; }
 .bha-root button.bha-mark { pointer-events: auto; position: relative; display: inline-flex; align-items: center; gap: 1px; margin: 0; padding: 0; width: auto; height: 14px; border: 0; background: none; color: var(--bha-text-1); cursor: help; }
+.bha-root button.bha-mark::before { content: ""; position: absolute; inset: calc((14px - var(--bha-icon-md)) / 2) min(0px, calc((100% - var(--bha-icon-md)) / 2)); } /* C.770: 보이는 칸 14px 그대로, 누르는 자리만 24px */
 .bha-root .bha-mark > .bha-icon { box-sizing: border-box; width: 14px; height: 14px; padding: 1px; background: var(--bha-bg-0); border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-xs); }
 .bha-marks[data-side="foe"] .bha-mark > .bha-icon { border-color: var(--bha-danger); }
 .bha-mark__n { font-size: var(--bha-fs-xs); line-height: 1; color: var(--bha-text-1); text-shadow: 0 1px 0 var(--bha-bg-0), 0 0 3px var(--bha-bg-0); }

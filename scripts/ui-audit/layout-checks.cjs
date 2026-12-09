@@ -1,0 +1,464 @@
+// UI 전수조사 배치 검사 (C.770, 사용자 2026-12-09 "싹 전수조사해"). scripts/ui-audit.cjs 가 page.evaluate 로 부른다.
+// 순수 DOM 측정 — 종족·화면을 모른다. 결과 = [{ kind, key, detail, rect }].
+// 검사: ① 보이는 글자·아이콘·버튼끼리 겹침 ② 글자가 자기 상자(버튼·칩·카드) 밖으로 넘침·잘림(말줄임 아닌 것) ③ 화면(뷰포트) 밖
+//       ④ 버튼 가운데를 다른 요소가 덮음(눌리지 않음) ⑤ 터치 영역 작음 ⑥ 투명·빈 요소가 클릭 가로챔 ⑦ 짧은 글자가 두 줄로 꺾임
+// 세로 폰(기기 90° 회전)도 그대로 — 90° 회전은 사각형을 사각형으로 옮기므로 화면 좌표 그대로 잰다(크기 판정만 w·h 를 바꿔 본다).
+
+function layoutInPage(cfg) {
+  const MIN_TOUCH = cfg?.minTouch ?? 24;
+  const out = [];
+  const lcd = document.querySelector('.bha-lcd');
+  if (!lcd) return out;
+  const VW = innerWidth, VH = innerHeight;
+  const ROT = !!document.querySelector('.bha-dev.is-rotated');
+  const CTRL = 'button, a[href], input, select, textarea, summary, [role="tab"], [role="button"], [role="option"], [role="switch"], [data-dev-press]';
+  const SKIP = '.bha-dev__side, .bha-testband, [data-audit-skip], .bha-toast, .bha-toasts';
+  const csCache = new Map();
+  const cs = (e) => { let s = csCache.get(e); if (!s) { s = getComputedStyle(e); csCache.set(e, s); } return s; };
+  const bhaCls = (e) => [...(e.classList || [])].filter((c) => c.startsWith('bha-') && c !== 'bha-sel').slice(0, 2).join('.');
+  const label = (e) => (e.getAttribute?.('aria-label') || e.textContent || e.getAttribute?.('alt') || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+  const keyOf = (e) => `${e.tagName.toLowerCase()}.${bhaCls(e) || bhaCls(e.parentElement || e) || '?'}|${label(e)}`;
+  const R = (r) => ({ l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) });
+  const push = (kind, e, detail, rect) => out.push({ kind, key: e ? keyOf(e) : '', detail, rect: rect ? R(rect) : null, path: e ? pathOf(e) : '' });
+  const pathOf = (e) => {
+    const parts = [];
+    for (let p = e; p && p !== document.body && parts.length < 4; p = p.parentElement) { const c = bhaCls(p); if (c) parts.unshift(c.split('.')[0]); }
+    const app = e.closest('.bha-app');
+    return parts.join(' > ') + (app ? ` @${[...app.classList].filter((c) => c.startsWith('bha-')).join('.')}` : '');
+  };
+
+  /** 보이는가: hidden·display none·visibility hidden·조상 투명도 0 이면 아님 */
+  const shownMemo = new Map();
+  const shown = (e) => {
+    if (shownMemo.has(e)) return shownMemo.get(e);
+    let ok = true;
+    if (e.closest(SKIP) || e.closest('[hidden]')) ok = false;
+    else {
+      const s = cs(e);
+      if (s.visibility === 'hidden' || s.display === 'none' || e.getClientRects().length === 0) ok = false;
+      else for (let p = e; p && p !== document.documentElement; p = p.parentElement) {
+        const ps = cs(p);
+        if (Number(ps.opacity) < 0.05 || ps.display === 'none') { ok = false; break; }
+      }
+    }
+    shownMemo.set(e, ok);
+    return ok;
+  };
+
+  /** 조상 overflow 로 잘린 뒤 보이는 사각형. scrollable = 스크롤로 닿는 상자는 창 자리로 옮김(잘림 판정용) */
+  const clip = (e, r0, reachScroll) => {
+    let x1 = r0.left, y1 = r0.top, x2 = r0.right, y2 = r0.bottom;
+    let mode = cs(e).position;
+    let clippedBy = null;
+    let capW = r0.right - r0.left, capH = r0.bottom - r0.top; // 스크롤 창 크기로 줄인 '한 번에 볼 수 있는' 크기
+    for (let p = e.parentElement; p && p !== document.documentElement; p = p.parentElement) {
+      const s = cs(p);
+      if (s.display === 'contents') continue;
+      const positioned = s.position !== 'static' || s.transform !== 'none' || s.contain.includes('paint') || s.filter !== 'none';
+      if (mode === 'absolute' && !positioned) continue;
+      if (mode === 'fixed' && s.transform === 'none' && !s.contain.includes('paint') && s.filter === 'none') continue;
+      mode = s.position;
+      const ox = s.overflowX, oy = s.overflowY;
+      if (ox === 'visible' && oy === 'visible') continue;
+      const pr = p.getBoundingClientRect();
+      let sx = reachScroll && /auto|scroll/.test(ox) && p.scrollWidth > p.clientWidth + 1;
+      let sy = reachScroll && /auto|scroll/.test(oy) && p.scrollHeight > p.clientHeight + 1;
+      // 세로 폰(기기 90° 회전): 스크롤 축이 화면에선 옆으로 눕는다 — 스크롤되는 상자면 두 축 다 창 안으로 옮겨 본다
+      if (ROT && (sx || sy)) sx = sy = true;
+      const b = [x1, y1, x2, y2].join();
+      // 스크롤되는 상자 안의 것은 스크롤로 그 상자 창에 들어온다고 보고 창 자리로 옮긴다(창보다 크면 창 크기만큼만 보인다)
+      // 창 안쪽 여백 안으로(열의 음수 바깥 여백 + 안쪽 여백 틀에서 바깥 상자에 다시 잘리지 않게)
+      const ip = Math.max(parseFloat(s.paddingLeft) || 0, parseFloat(s.paddingTop) || 0, parseFloat(s.paddingRight) || 0, parseFloat(s.paddingBottom) || 0);
+      if (sx) { const w = Math.min(x2 - x1, pr.width - 2 * ip); x1 = pr.left + ip; x2 = x1 + w; capW = Math.min(capW, w); }
+      else if (ox !== 'visible') { x1 = Math.max(x1, pr.left); x2 = Math.min(x2, pr.right); }
+      if (sy) { const hh = Math.min(y2 - y1, pr.height - 2 * ip); y1 = pr.top + ip; y2 = y1 + hh; capH = Math.min(capH, hh); }
+      else if (oy !== 'visible') { y1 = Math.max(y1, pr.top); y2 = Math.min(y2, pr.bottom); }
+      if (b !== [x1, y1, x2, y2].join() && !clippedBy) clippedBy = p;
+    }
+    return { left: x1, top: y1, right: x2, bottom: y2, width: Math.max(0, x2 - x1), height: Math.max(0, y2 - y1), clippedBy, want: Math.max(0, capW) * Math.max(0, capH) };
+  };
+  const area = (r) => Math.max(0, r.width) * Math.max(0, r.height);
+  const inter = (a, b) => {
+    const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+    const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    return w > 0 && h > 0 ? { left: Math.max(a.left, b.left), top: Math.max(a.top, b.top), right: Math.min(a.right, b.right), bottom: Math.min(a.bottom, b.bottom), width: w, height: h } : null;
+  };
+
+  // 맨 위 층: 기기 레이어(창·ⓘ·확인 창)가 열려 있으면 그것, 아니면 LCD. 아래 층 것은 덮인 게 맞으니 겹침·가려짐은 맨 위 층만
+  const layers = [...lcd.querySelectorAll('[data-dev-layer], .bha-stage.bha-layer > *')].filter(shown);
+  const topLayer = layers[layers.length - 1] || null;
+  const inTop = (e) => (topLayer ? topLayer.contains(e) : !e.closest('[data-dev-layer], .bha-stage.bha-layer'));
+  const scope = topLayer || lcd;
+
+  // ── 원자 모으기: 글자(직접 글자를 가진 요소의 글자 상자) · 작은 그림(아이콘) · 조작 요소 ──
+  const atoms = [];
+  const all = [...scope.querySelectorAll('*')];
+  for (const e of all) {
+    if (!inTop(e) || !shown(e)) continue;
+    if (e.closest('svg') && e.tagName.toLowerCase() !== 'svg') continue;
+    const tag = e.tagName.toLowerCase();
+    const hasText = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (hasText) {
+      const range = document.createRange();
+      let rr = null;
+      for (const n of e.childNodes) {
+        if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+        range.selectNodeContents(n);
+        for (const q of range.getClientRects()) {
+          if (q.width < 1 || q.height < 1) continue;
+          rr = rr ? { left: Math.min(rr.left, q.left), top: Math.min(rr.top, q.top), right: Math.max(rr.right, q.right), bottom: Math.max(rr.bottom, q.bottom) } : { left: q.left, top: q.top, right: q.right, bottom: q.bottom };
+        }
+      }
+      const er = e.getBoundingClientRect();
+      if (rr && er.width > 1 && er.height > 1) {
+        rr.width = rr.right - rr.left; rr.height = rr.bottom - rr.top;
+        // 글자 상자는 글꼴 줄 높이라 위아래가 넉넉하다 — 겹침 판정은 위아래 20% 씩 줄인 실제 글자 몸통으로
+        // 세로 폰(90° 회전)이면 글자 줄 높이가 화면 가로축 — 줄이는 축도 바꾼다
+        const ROTt = !!document.querySelector('.bha-dev.is-rotated');
+        const pad = (ROTt ? rr.width : rr.height) * 0.18;
+        let body = ROTt ? { left: rr.left + pad, right: rr.right - pad, top: rr.top, bottom: rr.bottom, width: rr.width - 2 * pad, height: rr.height }
+          : { left: rr.left, right: rr.right, top: rr.top + pad, bottom: rr.bottom - pad, width: rr.width, height: rr.height - 2 * pad };
+        // 자기 상자가 넘침을 자르면(말줄임) 글자 상자도 자기 상자 안까지만
+        const es = getComputedStyle(e);
+        if (es.overflowX !== 'visible' || es.overflowY !== 'visible') {
+          const l = Math.max(body.left, er.left), t = Math.max(body.top, er.top), r2 = Math.min(body.right, er.right), b2 = Math.min(body.bottom, er.bottom);
+          body = { left: l, top: t, right: r2, bottom: b2, width: Math.max(0, r2 - l), height: Math.max(0, b2 - t) };
+        }
+        atoms.push({ e, type: 'text', r: rr, body });
+      }
+    }
+    const isIcon = tag === 'img' || tag === 'canvas' || (tag === 'svg' && !e.parentElement.closest('svg')) || e.classList.contains('bha-icon');
+    if (isIcon) {
+      const r = e.getBoundingClientRect();
+      if (r.width >= 4 && r.height >= 4 && r.width <= 56 && r.height <= 56) atoms.push({ e, type: 'icon', r, body: r });
+    }
+    if (e.matches(CTRL) && !e.closest('[inert]')) {
+      const r = e.getBoundingClientRect();
+      if (r.width >= 2 && r.height >= 2) atoms.push({ e, type: 'ctrl', r, body: r });
+    }
+  }
+  for (const a of atoms) a.v = clip(a.e, a.body, false);
+  // 투명 덮개 버튼(칸 전체를 누르게 하려고 inset:0 으로 깐 글자·그림 없는 버튼)은 겹침에서 뺀다 — 가려짐 검사는 따로 본다
+  const clear = (c) => !c || c === 'transparent' || /rgba\(.*,\s*0\)$/.test(c);
+  for (const a of atoms) {
+    if (a.type !== 'ctrl') continue;
+    const s = cs(a.e);
+    const ownText = (a.e.textContent || '').trim() && [...a.e.querySelectorAll('*')].some((c) => shown(c) && c.textContent.trim()) || [...a.e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    const ownArt = [...a.e.querySelectorAll('img, svg, canvas')].some((c) => shown(c));
+    a.ghost = clear(s.backgroundColor) && s.backgroundImage === 'none' && !(s.borderStyle !== 'none' && parseFloat(s.borderTopWidth) > 0) && !ownText && !ownArt;
+  }
+  // 그림 버튼: bha-art 이거나, 안의 img·canvas 가 버튼 넓이 절반 이상을 차지하는 것
+  // 그림 버튼: bha-art 이거나, 자기 글자 없이 img·canvas 를 품은 버튼(붕옥 그림 등) — 세로 폰(회전)은 픽셀 좌표를 돌려 재지 않으므로 가로 검사에 맡긴다
+  const isArt = (t) => t.type === 'ctrl' && (t.e.classList.contains('bha-art') || (!(t.e.textContent || '').trim() && !!t.e.querySelector('img, canvas')));
+  const pixCache = window.__auditPix || (window.__auditPix = new Map());
+  /** el 안 그림(img·canvas)의 픽셀 판정기: (x, y) 화면 점이 칠해졌는가. 읽을 수 없으면 null(= 칠했다고 본다) */
+  const alphaFn = (el) => {
+    const draws = [...el.querySelectorAll('img, canvas')].filter((d) => d.getClientRects().length);
+    if (!draws.length) return null;
+    const maps = [];
+    for (const d of draws) {
+      const r = d.getBoundingClientRect();
+      let data, W, H;
+      try {
+        if (d.tagName === 'CANVAS') {
+          const ctx = d.getContext('2d', { willReadFrequently: true });
+          if (!ctx) return null;
+          W = d.width; H = d.height; data = ctx.getImageData(0, 0, W, H).data;
+        } else {
+          if (!d.complete || !d.naturalWidth) return null;
+          W = d.naturalWidth; H = d.naturalHeight;
+          data = pixCache.get(d.currentSrc);
+          if (!data) { const c = document.createElement('canvas'); c.width = W; c.height = H; const x2 = c.getContext('2d'); x2.drawImage(d, 0, 0); data = x2.getImageData(0, 0, W, H).data; pixCache.set(d.currentSrc, data); }
+        }
+      } catch { return null; }
+      let sx = W / r.width, sy = H / r.height, ox = 0, oy = 0;
+      const fit = d.tagName === 'IMG' ? cs(d).objectFit : 'fill';
+      if (fit === 'contain' || fit === 'scale-down') { const k = Math.min(r.width / W, r.height / H); sx = sy = 1 / k; ox = (r.width - W * k) / 2; oy = (r.height - H * k) / 2; }
+      maps.push({ r, data, W, H, sx, sy, ox, oy });
+    }
+    return (x, y) => maps.some((m) => {
+      const px = Math.floor((x - m.r.left - m.ox) * m.sx), py = Math.floor((y - m.r.top - m.oy) * m.sy);
+      return px >= 0 && py >= 0 && px < m.W && py < m.H && m.data[(py * m.W + px) * 4 + 3] > 40;
+    });
+  };
+  /** 겹친 자리 ix 에서 두 원자가 실제로 같은 점을 칠하는가 — 그림 원자는 칠한 픽셀만, 나머지는 상자 전체 */
+  const paintsTogether = (a, b, ix) => {
+    const fa = isArt(a) ? alphaFn(a.e) : null, fb = isArt(b) ? alphaFn(b.e) : null;
+    if (!fa && !fb) return true;
+    for (let y = ix.top; y < ix.bottom; y += 2) for (let x = ix.left; x < ix.right; x += 2) if ((!fa || fa(x, y)) && (!fb || fb(x, y))) return true;
+    return false;
+  };
+  /** 두 원자가 겹친 점에서 아래쪽 것이 그 사이 불투명한 다른 요소(펼친 줄·창 바탕)에 덮였는가 — 덮였으면 눈에 보이는 겹침이 아니다 */
+  const occluded = (a, b, x) => {
+    const cx = (x.left + x.right) / 2, cy = (x.top + x.bottom) / 2;
+    const hits = document.elementsFromPoint(cx, cy);
+    const idx = (t) => hits.findIndex((h) => h === t.e || t.e.contains(h));
+    const ia = idx(a), ib = idx(b);
+    if (ia < 0 || ib < 0) return false;
+    const [up, lo, iu, il] = ia < ib ? [a, b, ia, ib] : [b, a, ib, ia];
+    for (let i = iu + 1; i < il; i++) {
+      const m = hits[i];
+      if (m.contains(lo.e) || m.contains(up.e) && m !== up.e && !m.contains(lo.e) && false) continue;
+      if (m.contains(lo.e)) continue;
+      const ms = cs(m);
+      const bg = ms.backgroundColor.match(/rgba?\(([^)]+)\)/);
+      const alpha = bg ? (bg[1].split(',')[3] === undefined ? 1 : Number(bg[1].split(',')[3])) : 0;
+      if (alpha >= 0.85 || ms.backgroundImage !== 'none' || m.tagName === 'IMG') return true;
+    }
+    return false;
+  };
+
+  // ① 겹침: 서로 조상·자손이 아닌 두 원자의 보이는 몸통이 겹침
+  // 의도된 겹침(배지·알림 점·그림 위 이름표 등)은 클래스 단위 화이트리스트로 뺀다(scripts/ui-audit/whitelist.cjs, 여기선 cfg.overlapOk 정규식)
+  const okRe = cfg?.overlapOk ? new RegExp(cfg.overlapOk) : null;
+  // 그리는 순서를 알려고 잠깐 모든 요소를 눌림 판정에 넣는다(pointer-events: none 인 글자·배지도 elementsFromPoint 에 나오게) — 겹침 검사 뒤 바로 뺀다
+  const peStyle = document.createElement('style');
+  peStyle.textContent = '*{pointer-events:auto !important}';
+  document.head.append(peStyle);
+  const vis = atoms.filter((a) => a.v.width >= 2 && a.v.height >= 2);
+  const seenPair = new Set();
+  for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) {
+    const a = vis[i], b = vis[j];
+    if (a.e === b.e || a.e.contains(b.e) || b.e.contains(a.e)) continue;
+    if (a.ghost || b.ghost) continue;
+    // 조작 요소 안의 것끼리(같은 버튼 안 글자·아이콘)는 원자끼리 본다 — 조작 요소 상자와 그 안 것은 위에서 뺐다
+    if (a.type === 'ctrl' && b.type === 'ctrl') {
+      // 버튼끼리는 실제 상자로(조금 닿는 건 테두리 공유 — 2px 넘게)
+    }
+    const x = inter(a.v, b.v);
+    if (!x || x.width <= 2 || x.height <= 2) continue;
+    const small = Math.min(area(a.v), area(b.v));
+    if (area(x) < small * 0.12) continue;
+    // 글자 vs 글자가 아니면서 한쪽이 조작 요소인 경우: 버튼이 글자를 감싸는 배치(라벨 위 투명 버튼)는 가려짐 검사가 맡는다 — 글자가 버튼 위로 그려지는지만
+    if (occluded(a, b, x)) continue;
+    // 장면 그림(소품·캐릭터 = img/canvas) 상자는 투명 여백을 품는다 — 겹친 자리의 그림 픽셀이 실제로 칠해져 있을 때만 겹침
+    if (ROT && (isArt(a) || isArt(b))) continue;
+    if (!paintsTogether(a, b, x)) continue;
+    const ka = keyOf(a.e), kb = keyOf(b.e);
+    const pa = pathOf(a.e), pb = pathOf(b.e);
+    if (okRe && (okRe.test(`${pa}|${ka}`) || okRe.test(`${pb}|${kb}`))) continue;
+    // 한쪽이 다른 쪽 그림 위에 쌓이도록 만든 묶음(같은 부모 안 절대 위치 배지)은 pointer-events none + 절대 위치면 배지로 본다
+    const badge = (e) => { const s = cs(e); return (s.position === 'absolute' || s.position === 'fixed') && e.closest('button, [role="button"], [role="tab"]') && s.pointerEvents === 'none'; };
+    // 배지가 그림(아이콘) 위에 얹힌 것만 의도된 겹침 — 배지끼리·배지와 글자가 맞붙는 건 문제다(스킨 카드 '착용 중' ↔ '기본 제공')
+    if ((badge(a.e) && b.type === 'icon') || (badge(b.e) && a.type === 'icon')) continue;
+    const pk = [ka, kb].sort().join('↔');
+    if (seenPair.has(pk)) continue;
+    seenPair.add(pk);
+    out.push({ kind: '겹침', key: `${ka} ↔ ${kb}`, detail: `${a.type}/${b.type} 겹친 넓이 ${Math.round((100 * area(x)) / small)}%`, rect: R(x), path: `${pa} ↔ ${pb}` });
+  }
+
+  peStyle.remove();
+
+  // ② 글자 넘침·잘림
+  for (const a of atoms) {
+    if (a.type !== 'text') continue;
+    const e = a.e;
+    if (e.closest('.bha-marquee, svg')) continue;
+    let ell = false;
+    for (let p = e; p && p !== document.body; p = p.parentElement) { const s = cs(p); if (s.textOverflow === 'ellipsis' || (s.webkitLineClamp && s.webkitLineClamp !== 'none')) { ell = true; break; } }
+    // (a) 조상 overflow 로 잘림 (스크롤로 닿는 건 뺀다)
+    const v = clip(e, a.r, true);
+    const vv = { left: Math.max(v.left, 0), top: Math.max(v.top, 0), right: Math.min(v.right, VW), bottom: Math.min(v.bottom, VH) };
+    const va = Math.max(0, vv.right - vv.left) * Math.max(0, vv.bottom - vv.top);
+    // 스크롤 창보다 긴 글은 창 하나만큼 보이면 된다(스크롤로 나머지를 본다)
+    const full = Math.min(area(a.r), v.want);
+    if (!ell && full > 4 && va < full * 0.92) {
+      const off = v.right > VW + 1 || v.bottom > VH + 1 || v.left < -1 || v.top < -1;
+      push(off ? '화면 밖' : '글자 잘림', e, `보이는 글자 ${Math.round((100 * va) / full)}%${v.clippedBy ? ` (자른 상자 ${bhaCls(v.clippedBy) || v.clippedBy.tagName.toLowerCase()})` : ''}`, a.r);
+      continue;
+    }
+    if (ell) continue;
+    // (b) 자기 상자 넘침 숨김 (scrollWidth > clientWidth, 말줄임 아님)
+    const s = cs(e);
+    if (/hidden|clip/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 1 && !/auto|scroll/.test(s.overflowX)) { push('글자 잘림', e, `넘침 숨김 ${e.scrollWidth - e.clientWidth}px (말줄임 없음)`, a.r); continue; }
+    // (c) 글자가 테두리·배경이 있는 상자(버튼·칩·카드)를 넘어 그려짐
+    let box = null;
+    for (let p = e; p && p !== scope.parentElement; p = p.parentElement) {
+      const ps = cs(p);
+      // 스크롤 칸을 지나면 그 밖 상자와는 견주지 않는다(스크롤로 밀려난 글자는 잘린 게 아니다 — 잘림은 (a)가 본다)
+      if (p !== e && (/auto|scroll/.test(ps.overflowY) || /auto|scroll/.test(ps.overflowX))) break;
+      const bg = ps.backgroundColor && !/rgba\(.*,\s*0\)$|transparent/.test(ps.backgroundColor);
+      const bd = ps.borderStyle !== 'none' && parseFloat(ps.borderTopWidth) > 0;
+      if ((bg || bd || ps.backgroundImage !== 'none') && p.getBoundingClientRect().width < VW * 0.9) { box = p; break; }
+      if (p.matches(CTRL)) { box = p; break; }
+    }
+    // 일부러 상자 밖에 둔 글자(position:absolute 이름표 — 챕터 맵 노드 아래 이름 등)는 넘침이 아니다
+    let placed = false;
+    for (let p = e; p && p !== box; p = p.parentElement) if (/absolute|fixed/.test(cs(p).position)) placed = true;
+    if (box && !placed) {
+      const br = box.getBoundingClientRect();
+      const over = Math.max(br.left - a.r.left, a.r.right - br.right, 0);
+      const overY = Math.max(br.top - (a.r.top + a.r.height * 0.2), (a.r.bottom - a.r.height * 0.2) - br.bottom, 0);
+      if (over > 2 || overY > 2) push('글자 상자 밖', e, `${bhaCls(box) || box.tagName.toLowerCase()} 밖으로 가로 ${Math.round(over)}px 세로 ${Math.round(overY)}px`, a.r);
+    }
+    // (d) 짧은 글자(버튼·탭·칩 이름)가 두 줄로 꺾임
+    const txt = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
+    if (txt.length >= 2 && txt.length <= 8 && !/\n/.test(txt) && s.whiteSpace !== 'pre-line' && s.whiteSpace !== 'pre-wrap') {
+      const range = document.createRange();
+      const tops = new Set();
+      for (const n of e.childNodes) { if (n.nodeType !== 3) continue; range.selectNodeContents(n); for (const q of range.getClientRects()) if (q.width > 1) tops.add(Math.round((ROT ? q.right : q.top) / 3)); }
+      const lh = parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.2;
+      if (tops.size > 1 && (ROT ? a.r.width : a.r.height) > lh * 1.5 && !(s.writingMode || '').startsWith('vertical')) push('짧은 글자 줄바꿈', e, `"${txt}" 이 ${tops.size}줄`, a.r);
+    }
+  }
+
+  // ③ 화면 밖: 아이콘·조작 요소가 뷰포트 밖으로 (조상에게 안 잘리고)
+  for (const a of atoms) {
+    if (a.type === 'text') continue;
+    const v = clip(a.e, a.r, true);
+    if (area(v) < 4) continue;
+    if (v.right > VW + 1 || v.bottom > VH + 1 || v.left < -1 || v.top < -1) push('화면 밖', a.e, `${a.type} 이 뷰포트(${VW}×${VH}) 밖 (${Math.round(v.left)},${Math.round(v.top)})~(${Math.round(v.right)},${Math.round(v.bottom)})`, a.r);
+    else if (a.type === 'ctrl') {
+      const v2 = clip(a.e, a.r, true);
+      if (area(v2) < area(a.r) * 0.9) push('버튼 잘림', a.e, `보이는 넓이 ${Math.round((100 * area(v2)) / area(a.r))}%${v2.clippedBy ? ` (자른 상자 ${bhaCls(v2.clippedBy)})` : ''}`, a.r);
+    }
+  }
+
+  // ④⑤⑥ 조작 요소: 가려짐·터치 영역·투명 가로챔
+  const rotated = !!document.querySelector('.bha-dev.is-rotated');
+  for (const a of atoms) {
+    if (a.type !== 'ctrl') continue;
+    const e = a.e;
+    if (e.disabled || e.getAttribute('aria-disabled') === 'true' || cs(e).pointerEvents === 'none') continue;
+    const v = clip(e, a.r, false);
+    if (v.width < 4 || v.height < 4) continue; // 스크롤 밖 — 지금 안 보이는 게 맞다
+    const pts = [[0.5, 0.5]];
+    let coveredBy = null;
+    for (const [fx, fy] of pts) {
+      const x = Math.min(Math.max(v.left + v.width * fx, 1), VW - 1), y = Math.min(Math.max(v.top + v.height * fy, 1), VH - 1);
+      const hit = document.elementFromPoint(x, y);
+      if (!hit || e.contains(hit) || hit.contains(e)) continue;
+      if (hit.closest('.bha-toast, .bha-toasts, .bha-dev__side')) continue;
+      let sticky = false;
+      for (let q = hit; q && q !== lcd; q = q.parentElement) if (cs(q).position === 'sticky') sticky = true;
+      if (sticky) continue;
+      // 버튼에 연결된 label(체크박스 등)은 같은 조작
+      if (hit.closest('label') && hit.closest('label').contains(e)) continue;
+      coveredBy = hit;
+    }
+    if (coveredBy) {
+      let op = 1;
+      for (let p = coveredBy; p && p !== document.documentElement; p = p.parentElement) op *= Number(cs(p).opacity);
+      const hs = cs(coveredBy);
+      const empty = !coveredBy.textContent.trim() && !coveredBy.querySelector('img,svg,canvas') && /rgba\(.*,\s*0\)$|transparent/.test(hs.backgroundColor) && hs.backgroundImage === 'none' && hs.borderStyle === 'none';
+      push(op < 0.05 || empty ? '투명 요소 가로챔' : '가려짐', e, `가운데를 ${keyOf(coveredBy)} (${pathOf(coveredBy)}) 가 덮음${op < 0.05 ? ' (투명)' : empty ? ' (빈 상자)' : ''}`, a.r);
+    }
+    // 누르는 자리 = 상자 + ::before/::after 로 넓힌 자리(button.bha-info::before 처럼 보이는 원보다 넓게 깐 것)
+    let tw = a.r.width, th = a.r.height;
+    for (const pe of ['::before', '::after']) {
+      const ps = getComputedStyle(e, pe);
+      if (ps.content === 'none' || ps.display === 'none' || ps.position !== 'absolute' || ps.pointerEvents === 'none') continue;
+      const L = parseFloat(ps.left), Rt = parseFloat(ps.right), T = parseFloat(ps.top), B = parseFloat(ps.bottom);
+      if ([L, Rt, T, B].some((v) => Number.isNaN(v))) continue;
+      tw = Math.max(tw, a.r.width - L - Rt); th = Math.max(th, a.r.height - T - B);
+    }
+    const w = rotated ? th : tw, hgt = rotated ? tw : th;
+    if (Math.min(tw, th) < MIN_TOUCH - 0.5 && !e.matches('input[type="range"]')) push('터치 영역 작음', e, `${Math.round(w)}×${Math.round(hgt)} (< ${MIN_TOUCH}px)`, a.r);
+  }
+
+  // 페이지 가로 스크롤
+  if (document.documentElement.scrollWidth > VW + 1) out.push({ kind: '화면 밖', key: 'document', detail: `문서 폭 ${document.documentElement.scrollWidth} > ${VW}`, rect: null, path: '' });
+  return out;
+}
+
+/** 화면 지문: 맨 위 층의 bha- 클래스 집합 + 고른 탭 + 제목 글자 → 같은 화면을 두 번 찍지 않게 */
+function fingerprintInPage() {
+  const lcd = document.querySelector('.bha-lcd');
+  if (!lcd) return 'none';
+  const vis = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[hidden], .bha-toast, .bha-toasts');
+  const layers = [...lcd.querySelectorAll('[data-dev-layer], .bha-stage.bha-layer > *')].filter(vis);
+  const top = layers[layers.length - 1] || lcd;
+  const cls = new Set();
+  for (const e of top.querySelectorAll('[class]')) {
+    if (!vis(e)) continue;
+    for (const c of e.classList) if (c.startsWith('bha-') && !/__(fx|anim|spark|glow)/.test(c) && c !== 'bha-sel') cls.add(c);
+  }
+  const sel = [...top.querySelectorAll('[aria-selected="true"], [aria-pressed="true"], .is-active[role="tab"]')].filter(vis).map((e) => (e.textContent || '').trim().slice(0, 12)).join(',');
+  const heads = [...top.querySelectorAll('h1, h2, h3, [class*="title"]:not(button)')].filter(vis).slice(0, 3).map((e) => (e.textContent || '').trim().slice(0, 16)).join(',');
+  return `${layers.length}|${[...cls].sort().join(' ')}|${sel}|${heads}`;
+}
+
+/** 지금 누를 수 있는 것(맨 위 층) 목록: { key, idx, label } — key = 태그.bha클래스|이름, idx = 같은 key 중 순서 */
+function clickablesInPage(deny) {
+  const lcd = document.querySelector('.bha-lcd');
+  if (!lcd) return [];
+  const re = deny ? new RegExp(deny) : null;
+  const CTRL = 'button, a[href], summary, [role="tab"], [role="button"], [role="option"], [role="switch"], input[type="checkbox"], input[type="radio"], [data-dev-press]';
+  const vis = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[hidden], [inert], .bha-dev__side, .bha-testband, .bha-toast, .bha-toasts') && !e.disabled && e.getAttribute('aria-disabled') !== 'true';
+  const layers = [...lcd.querySelectorAll('[data-dev-layer], .bha-stage.bha-layer > *')].filter(vis);
+  const top = layers[layers.length - 1] || lcd;
+  const inTop = (e) => (layers.length ? top.contains(e) : !e.closest('[data-dev-layer], .bha-stage.bha-layer'));
+  const seen = new Map();
+  const res = [];
+  for (const e of lcd.querySelectorAll(CTRL)) {
+    if (!vis(e) || !inTop(e)) continue;
+    const r = e.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) continue;
+    const lab = (e.getAttribute('aria-label') || e.textContent || e.getAttribute('title') || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+    const cls = [...e.classList].filter((c) => c.startsWith('bha-') && c !== 'bha-sel' && !c.startsWith('is-')).join('.');
+    const key = `${e.tagName.toLowerCase()}.${cls}|${lab}`;
+    const idx = seen.get(key) || 0;
+    seen.set(key, idx + 1);
+    if (e.matches('a[href]') && !/^#/.test(e.getAttribute('href') || '')) continue;
+    if (re && re.test(lab)) continue;
+    const isTab = e.getAttribute('role') === 'tab' || e.matches('.bha-seg__item, .bha-itemtab, .bha-tab');
+    const box = isTab ? (e.closest('[role="tablist"], .bha-seg, .bha-itemtabs, .bha-tabs') || e.parentElement) : null;
+    const grp = box ? `${[...box.classList].filter((c) => c.startsWith('bha-')).join('.')}|${box.getAttribute('aria-label') || ''}` : '';
+    res.push({ key, idx, label: lab, tab: isTab, grp });
+  }
+  return res;
+}
+
+/** key·idx 로 요소를 찾아 data-audit-go 표시 (Playwright 가 눌러 준다) */
+function markInPage({ key, idx }) {
+  const lcd = document.querySelector('.bha-lcd');
+  for (const e of document.querySelectorAll('[data-audit-go]')) e.removeAttribute('data-audit-go');
+  if (!lcd) return false;
+  const CTRL = 'button, a[href], summary, [role="tab"], [role="button"], [role="option"], [role="switch"], input[type="checkbox"], input[type="radio"], [data-dev-press]';
+  const vis = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[hidden], [inert], .bha-dev__side, .bha-testband, .bha-toast, .bha-toasts') && !e.disabled && e.getAttribute('aria-disabled') !== 'true';
+  const layers = [...lcd.querySelectorAll('[data-dev-layer], .bha-stage.bha-layer > *')].filter(vis);
+  const top = layers[layers.length - 1] || lcd;
+  const inTop = (e) => (layers.length ? top.contains(e) : !e.closest('[data-dev-layer], .bha-stage.bha-layer'));
+  let n = 0;
+  for (const e of lcd.querySelectorAll(CTRL)) {
+    if (!vis(e) || !inTop(e)) continue;
+    const r = e.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) continue;
+    const lab = (e.getAttribute('aria-label') || e.textContent || e.getAttribute('title') || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+    const cls = [...e.classList].filter((c) => c.startsWith('bha-') && c !== 'bha-sel' && !c.startsWith('is-')).join('.');
+    if (`${e.tagName.toLowerCase()}.${cls}|${lab}` !== key) continue;
+    if (n++ === idx) { e.setAttribute('data-audit-go', '1'); return true; }
+  }
+  return false;
+}
+
+
+/** 표시(data-audit-go)된 탭과 같은 탭 줄에서 지금 켜진 탭의 { key, idx } — 탭을 눌러 본 뒤 원래 탭으로 되돌릴 때 */
+function selectedTabInPage() {
+  const go = document.querySelector('[data-audit-go]');
+  if (!go) return null;
+  const box = go.closest('[role="tablist"], .bha-seg, .bha-itemtabs, .bha-tabs') || go.parentElement;
+  const on = [...box.querySelectorAll('[aria-selected="true"], .is-on, .is-active, [aria-pressed="true"]')].find((e) => e !== go && e.getClientRects().length);
+  if (!on) return null;
+  const lcd = document.querySelector('.bha-lcd');
+  const CTRL = 'button, a[href], summary, [role="tab"], [role="button"], [role="option"], [role="switch"], input[type="checkbox"], input[type="radio"], [data-dev-press]';
+  const vis = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[hidden], [inert], .bha-dev__side, .bha-testband, .bha-toast, .bha-toasts') && !e.disabled && e.getAttribute('aria-disabled') !== 'true';
+  const layers = [...lcd.querySelectorAll('[data-dev-layer], .bha-stage.bha-layer > *')].filter(vis);
+  const top = layers[layers.length - 1] || lcd;
+  const inTop = (e) => (layers.length ? top.contains(e) : !e.closest('[data-dev-layer], .bha-stage.bha-layer'));
+  const seen = new Map();
+  for (const e of lcd.querySelectorAll(CTRL)) {
+    if (!vis(e) || !inTop(e)) continue;
+    const r = e.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) continue;
+    const lab = (e.getAttribute('aria-label') || e.textContent || e.getAttribute('title') || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+    const cls = [...e.classList].filter((c) => c.startsWith('bha-') && c !== 'bha-sel' && !c.startsWith('is-')).join('.');
+    const key = `${e.tagName.toLowerCase()}.${cls}|${lab}`;
+    const idx = seen.get(key) || 0;
+    seen.set(key, idx + 1);
+    if (e === on) return { key, idx };
+  }
+  return null;
+}
+
+module.exports = { layoutInPage, fingerprintInPage, clickablesInPage, markInPage, selectedTabInPage };

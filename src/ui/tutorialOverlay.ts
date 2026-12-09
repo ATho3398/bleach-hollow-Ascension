@@ -467,7 +467,8 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
   const protectedRects = () =>
     // 각본 카드(첫 전투)는 해방을 쓰지 않는다 — 해방 대상(내 캐릭터 전체)을 피하느라 적 예고 게이지를 덮던 것 (C.235, GDD 157장 2)
     // 장면에 적힌 keepClear 도 (C.508): 그 장면이 설명하는 것을 덮지 않는다
-    ['battle.tray', ...(opts.script ? [] : ['battle.liberation']), ...OPEN_WINDOWS, ...(SCENES[state.index]?.keepClear ?? [])].map((id) => targetRect([id], host)).filter((r): r is Rect => r !== null);
+    // [튜토리얼 건너뛰기](왼쪽 위)도 (C.770 UI 전수조사: 카드 왼쪽 위 테두리가 그 버튼 밑에 깔렸다)
+    ['battle.tray', ...(opts.script ? [] : ['battle.liberation']), ...OPEN_WINDOWS, '@.bha-tutskip:not([hidden])', ...(SCENES[state.index]?.keepClear ?? [])].map((id) => targetRect([id], host)).filter((r): r is Rect => r !== null);
   /** 되도록 피하는 것 (GDD 169장 2): 캐릭터·단계에 적힌 것(상태 칩·체력 막대·말풍선 등). 단계에 적힌 것은 3배 무게 */
   const softRects = () => {
     const sc = SCENES[state.index]!;

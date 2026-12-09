@@ -217,7 +217,7 @@ export function createDock(o: DockOpts): Dock {
         const have = o.foodCount(id);
         b.disabled = have <= 0;
         const all = foodEffectText(id, faction); // 효과 전부 (GDD 211장) — aria·title
-        const name = el('span', 'bha-homedock__foodname', faction.foodNames[id]);
+        const name = el('span', 'bha-homedock__foodname'); name.append(el('span', 'bha-homedock__foodlabel', faction.foodNames[id])); // 이름은 한 덩어리 — 칸이 좁으면 ×개수만 다음 줄 (C.770)
         name.append(' ', el('b', 'bha-num', `×${have}`));
         b.setAttribute('aria-label', `${faction.foodNames[id]} ${have}개, ${all}`);
         b.title = all;
@@ -259,7 +259,7 @@ export function createDock(o: DockOpts): Dock {
         const b = el('button', 'bha-homedock__food bha-homedock__item');
         b.type = 'button';
         b.dataset.item = q.id;
-        const name = el('span', 'bha-homedock__foodname', q.name);
+        const name = el('span', 'bha-homedock__foodname'); name.append(el('span', 'bha-homedock__foodlabel', q.name));
         name.append(' ', el('b', 'bha-num', `×${q.count}`));
         const itemSrc = itemArtSrc(q.id); // 소모품 도트 (C.762, 먹이 칸과 같은 그림 자리) — 그림 없는 물건은 글만
         if (itemSrc) {
