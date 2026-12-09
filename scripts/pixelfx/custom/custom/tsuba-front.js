@@ -6,9 +6,9 @@
 // 사용자 2026-12-05 "코등이 정면에서 본 디자인이 필요하거든?? … 픽셀 fx써서" · "그냥 심플하고 간단하면 돼 … 금색으로" · "음양각 문양은 그려줘야지. 그 대칭되게"
 //   · "무슨 저런 무늬가 있어;;; 인터넷에서 일본도 디자인 참고해서 다시 그려라." · "지금 여기서 빈공간까지 채운 문양 추가로 그려서 맞춰. 너무 심심하다"
 //   → 빈 몸판 = 나나코(魚子, 물고기 알처럼 촘촘히 찍은 작은 점 바탕) · 대각 네 자리 = 당초(唐草) 덩굴 소용돌이 양각(잎 하나씩) — 역시 4분면 대칭
-// 점묘 = pixelfx weather/_lib.js bayer (MIT, THIRD_PARTY_NOTICES.md).
+// 금 음영 v0.2 (사용자 2026-12-09 "일단 새 금 음영만 적용해서 게임에 반영"): 모양 그대로, 색·음영만 코등이 v0.2 금(_tsuba.js drawShapeTsuba 와 같은 공식) —
+//   깊은 그늘 ~ 흰빛 7단 · 몸판 = 대각 반사 띠(왼쪽 위 밝음 · 가운데 어두운 수평선 띠 · 오른쪽 아래 반사광) · 테 = 빛 쪽 흰 하이라이트 / 반대 가장 어두운 단 · 디더 없이 딱 끊긴 단.
 import { fit, seg, ease } from "../../core/index.js";
-import { bayer } from "../weather/_lib.js";
 
 export const meta = {
   name: "코등이 정면",
@@ -21,7 +21,7 @@ export const meta = {
   fps: 30,
   bg: "dark",
   options: {
-    gold: ["#3a2408", "#6a4410", "#9a6a1c", "#c8912a", "#e8b844", "#ffd970", "#fff2b8"], // 금(그늘 → 빛)
+    gold: ["#1e0f04", "#4a2508", "#8a4e10", "#c98a1e", "#f0c03a", "#ffe88a", "#fffdf0"], // 금 v0.2(그늘 → 빛, _tsuba.js MATERIALS.gold) — 옛 v0.1: #3a2408 #6a4410 #9a6a1c #c8912a #e8b844 #ffd970 #fff2b8
   },
 };
 
@@ -99,6 +99,9 @@ const nanakoPit = (x, y) => {
   return gy % 3 === 0 && gx % 3 === 0;
 };
 
+/** 몸판 반사 띠(딱 끊긴 단) — 왼쪽 위 밝음 · 대각 어두운 수평선 띠 · 오른쪽 아래 반사광 */
+const env = (x, y) => { const s = (x + y) / 40; return s < -0.62 ? 5 : s < -0.12 ? 4 : s < 0.1 ? 2 : s < 0.7 ? 3 : 3.6; };
+
 export function draw(p, t, o) {
   const G = fit(o.gold, 7);
   const sweep = -1.4 + 2.8 * ease.inOutSine(seg(t % meta.duration, 0.3, 1.5)); // 광택 띠 위치
@@ -106,35 +109,34 @@ export function draw(p, t, o) {
   p.shade(-R - 1, -R - 1, R + 1, R + 1, (x, y) => {
     const d = Math.hypot(x, y), er = edgeR(Math.atan2(y, x));
     if (d > er || hole(x, y)) return 0;
-    // 구멍 둘레 1px = 금 두께(아래·왼쪽 벽은 빛, 위·오른쪽은 그늘)
+    // 구멍 둘레 1px = 금 두께(아래·왼쪽 벽은 흰빛, 위·오른쪽은 가장 어둡게)
     if (hole(x, y - 1.2) || hole(x + 1.2, y)) return G[5];
-    if (hole(x, y + 1.2) || hole(x - 1.2, y)) return G[1];
+    if (hole(x, y + 1.2) || hole(x - 1.2, y)) return G[0];
     const nx = x / (d || 1), ny = y / (d || 1), face = nx * LX + ny * LY;
+    const lit = (slope) => { const v = slope * face; return v > 0.62 ? 6 : 3.2 + 3.4 * v; }; // 경사: 빛 쪽 끝은 흰 반짝
     let k;
     if (d > er - RIM) {
-      // 테두리: 외형을 따라 둥글게 솟은 띠
+      // 둥근 테: 바깥 반 = 빛 쪽 경사, 안쪽 반 = 반대 경사
       const u = (d - (er - RIM)) / RIM;
-      k = 3.6 + 2 * face * (u < 0.5 ? -1 : 1) + (u > 0.85 ? -1 : 0);
+      k = lit(u >= 0.5 ? 1 : -0.9);
     } else {
-      k = 3; // 몸판 — 나나코 점 바탕, 입체는 테두리·문양의 빛/그늘로
-      if (d > 15.5 && nanakoPit(x, y)) k = 2.2; // 나나코 점은 국화 둘레(맑게 둠) 밖에만, 은은하게
-      if (d > er - RIM - 1 && face > -0.2) k = 2; // 테 바로 안쪽 그림자
-      // 당초 덩굴·잎(양각): 위왼쪽 모서리 빛, 아래오른쪽 그늘, 바깥에 그림자
+      k = env(x, y); // 몸판 — 반사 띠, 입체는 테두리·문양의 빛/그늘로
+      if (d > 15.5 && nanakoPit(x, y)) k = Math.max(1, k - 1.2); // 나나코 점(파인 자리) — 촘촘한 바탕이라 한 단만
+      if (d > er - RIM - 1.2) k = face > -0.3 ? 1.2 : Math.min(k, 2.4); // 테 안쪽 고랑 그늘
+      // 당초 덩굴·잎(양각): 위왼쪽 모서리 흰빛, 아래오른쪽 깊은 그늘, 바깥에 그림자
       const vn = (a, b) => vine(a, b) || vleaf(a, b);
-      if (vn(x, y)) k = !vn(x - 1, y - 1) ? 5.6 : !vn(x + 1, y + 1) ? 2.2 : 4.4;
-      else if (vn(x - 1, y - 1)) k = 1.6;
-      if (seppa(x, y)) k = !seppa(x - 1, y - 1) ? 5 : !seppa(x + 1, y + 1) ? 2 : 3.6; // 받침: 살짝 솟음
+      if (vn(x, y)) k = !vn(x - 1, y - 1) ? 5 : !vn(x + 1, y + 1) ? 1.6 : 4; // 잔 문양은 흰빛 대신 밝은 금(흰빛 = 바깥 테·받침만)
+      else if (vn(x - 1, y - 1)) k = 1.4;
+      if (seppa(x, y)) k = !seppa(x - 1, y - 1) ? 6 : !seppa(x + 1, y + 1) ? 0.8 : env(x, y) + 0.4; // 받침: 솟음
       const pt = petal(x, y);
       if (pt === 2) k = 1; // 꽃잎 사이 금(음각)
-      else if (pt === 1) k = petal(x - 1, y - 1) !== 1 ? 5.6 : petal(x + 1, y + 1) !== 1 ? 2.2 : 4.2; // 꽃잎(양각)
-      else if (petal(x - 1, y - 1) === 1 && !seppa(x, y)) k = 2; // 꽃잎이 드리운 그림자
+      else if (pt === 1) k = petal(x - 1, y - 1) !== 1 ? 5 : petal(x + 1, y + 1) !== 1 ? 2 : 4; // 꽃잎(양각)
+      else if (petal(x - 1, y - 1) === 1 && !seppa(x, y)) k = 1.4; // 꽃잎이 드리운 그림자
       if (inome(x, y)) k = !inome(x - 1, y - 1) ? 0.6 : !inome(x + 1, y + 1) ? 5 : 1.2; // 猪目(음각 홈)
     }
     // 광택: 대각 띠가 지나감
-    const band = (x - y) / (R * 2) - sweep * 0.5;
-    if (Math.abs(band) < 0.06) k += 1.4;
+    if (Math.abs((x - y) / (R * 2) - sweep * 0.5) < 0.05) k += 1.8;
     k = Math.max(0, Math.min(6, k));
-    const i = Math.floor(k);
-    return G[Math.min(6, i + (k - i > bayer(x, y) ? 1 : 0))];
+    return G[Math.round(k)]; // 금속은 번짐 없이 딱 끊긴 단
   });
 }
