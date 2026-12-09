@@ -208,6 +208,7 @@ describe('C7 진화체 스택 네모 설명 = 이름·단위·효과', () => {
 describe('C8 공화 공허 블록: 글자 = 데이터(공) · 꺼진 이유 안내', () => {
   it('블록 처형선 0 → line0, 안내 문구(데이터 offNote)가 상태 화면 특수 블록 줄에도', () => {
     const s = fight('h4:void');
+    s.tray.unshift({ uid: 99003, kind: 'skill', traitId: 'evo:nil', family: null, element: null, solo: true }); // C.756: 고정 칸 폐지 — 허무 블록 차례에 생기는 블록을 놓고 본다
     const b = s.tray.find((x) => x.traitId?.startsWith('evo:'));
     expect(b).toBeDefined();
     expect(evoSpecialOffReason(s, b)).toBe('line0');
@@ -218,10 +219,12 @@ describe('C8 공화 공허 블록: 글자 = 데이터(공) · 꺼진 이유 안�
   });
   it('허무 2개(블록 처형선 > 0) + 적 체력 선 위 → above, 강적 → elite', () => {
     const s = fight('h4:void');
+    s.tray.unshift({ uid: 99004, kind: 'skill', traitId: 'evo:nil', family: null, element: null, solo: true }); // C.756
     s.evo!.stacks.hollow = { n: 2 } as never;
     const b = s.tray.find((x) => x.traitId?.startsWith('evo:'));
     expect(evoSpecialOffReason(s, b)).toBe('above');
     const e = fight('h4:void', {}, 'test-elite');
+    e.tray.unshift({ uid: 99005, kind: 'skill', traitId: 'evo:nil', family: null, element: null, solo: true }); // C.756
     e.evo!.stacks.hollow = { n: 2 } as never;
     expect(evoSpecialOffReason(e, e.tray.find((x) => x.traitId?.startsWith('evo:')))).toBe('elite');
   });

@@ -24,7 +24,8 @@ const build6 = (): Partial<CombatParams> => {
   for (const id of ['t-fire-a', 't-water-a', 't-earth-a', 't-fire-b', 't-water-b', 't-fire-c']) gainTrait(b, id); // C.184: 노멀 skill 특성은 기본 블록(GDD 111장 1)
   return buildCombatParams(b, 'hollow');
 };
-const mk = (extra: Partial<CombatParams>, seed = 1, enemy = normal) => createCombat(seed, { enemy, params: { ...STILL, ...extra } });
+// C.756: 물공 기술은 진화체 고유 블록(formBlock) 하나에만 — 이 파일의 효과 검사는 기본 공격 블록(계열 무관)을 고유 블록으로 둔다
+const mk = (extra: Partial<CombatParams>, seed = 1, enemy = normal) => createCombat(seed, { enemy, params: { ...STILL, ...(extra.physBlock && extra.formBlock === undefined ? { formBlock: { element: null, family: null } } : {}), ...extra } });
 const run = (s: CombatState, seconds: number): CombatEvent[] => {
   const evs: CombatEvent[] = [];
   for (let i = 0; i < ticksOf(s.params, seconds) && s.status === 'playing'; i++) {
@@ -57,51 +58,23 @@ describe('C.105 물공 블록 생성원 타이머 (GDD 49-11)', () => {
   const earthBody = () => mk({ ...build6(), timeLimitSeconds: 1e9, physBlock: physOf('t4:earth:physical')! }, 3);
   const plainBody = () => mk({ ...build6(), timeLimitSeconds: 1e9 }, 3);
 
-  it('물공 몸은 출현표에 물공 몫이 하나 더 (C.136 타이머 하나 + 확률표), 몫 = 1 ÷ (physBlocks.spawnSeconds ÷ 블록 가속)', () => {
+  // C.756 (GDD 8-7 v6.486 진화체 고유 블록 — 사용자 2026-12-09, 마스터AW 결정): 물공 블록 자기 타이머·물공 몫 폐지 — 바뀐 블록은 원래 블록의 출현표 몫 그대로.
+  // 옛 검사(물공 몫 1개·기본 타이머 빈 풀·물공 개수 ≈ 시간 ÷ spawnSeconds)는 이 규칙으로 바꿨다
+  it('물공 몸도 출현표·기본 타이머는 보통 몸과 같다 (물공 몫·물공 타이머 없음)', () => {
     const a = earthBody();
     const b = plainBody();
-    expect(spawnTableOf(a.params).entries.filter((e) => e.phys)).toHaveLength(1);
-    expect(spawnTableOf(b.params).entries.filter((e) => e.phys)).toHaveLength(0);
-    expect(physSpawnSecondsOf(a.params)).toBe(PB.spawnSeconds);
-    expect(physSpawnSecondsOf(b.params)).toBeNull();
-    expect(physSpawnSecondsOf({ ...a.params, blockSpawnMultiplier: 2 })).toBeCloseTo(PB.spawnSeconds / 2);
-    // C.173 (101장): 블록 하나가 공허 확률로 공허가 되므로 실제 몫은 × (1 − 공허 확률)
-    // C.174 (GDD 105장): 막기·회복이 빠진 몫(freedRoleShare)을 공격 블록(물공 포함) 속도로 돌려준다
-    expect(spawnRatesOf({ ...a.params, voidChance: 0, voidChanceBonus: 0 }).phys).toBeCloseTo(1 / PB.spawnSeconds / (1 - BALANCE.provisional.blockPool.freedRoleShare));
-    expect(spawnRatesOf(b.params).phys).toBe(0);
+    expect(spawnTableOf(a.params).entries.filter((e) => e.phys)).toHaveLength(0);
+    expect(physSpawnSecondsOf(a.params)).toBeNull();
+    expect(spawnRatesOf(a.params).phys).toBe(0);
+    expect(basicTimerPoolOf(a.params)).toEqual(blockPoolOf(a.params));
+    expect(spawnTableOf(a.params).entries.map((e) => e.chance)).toEqual(spawnTableOf(b.params).entries.map((e) => e.chance));
   });
 
-  it('기본 타이머 풀: 물공 몸은 없음(C.174 GDD 105장: 막기·회복은 버튼), 보통 몸은 blockPoolOf 그대로 (충전용 전체 풀에는 공격이 남는다)', () => {
-    const a = earthBody();
-    expect(basicTimerPoolOf(a.params)).toEqual([]);
-    expect(blockPoolOf(a.params).filter((e) => e.source.id === BASIC_SKILL_ID)).toHaveLength(3);
-    const b = plainBody();
-    expect(basicTimerPoolOf(b.params)).toEqual(blockPoolOf(b.params));
-  });
-
-  it('물공 블록 개수 기대치 ≈ 시간 ÷ spawnSeconds (C.136: 출현표 확률이라 ±12%), 기본 몫에서는 공격이 안 나오고 막기·회복 블록은 없다(C.174)', () => {
-    const SEC = 600;
-    const a = earthBody();
-    const outA = spawnedIn(a, SEC);
-    const physA = outA.filter((x) => x.traitId === BASIC_SKILL_ID);
-    const expected = SEC / PB.spawnSeconds / (1 - BALANCE.provisional.blockPool.freedRoleShare);
-    expect(physA.length).toBeGreaterThanOrEqual(expected * 0.85);
-    expect(physA.length).toBeLessThanOrEqual(expected * 1.15);
-    expect(a.physSpawned).toBe(physA.length);
-    // 계열은 종족 계열 표 3종에서 고르게
-    expect(new Set(physA.map((x) => x.family))).toEqual(new Set(['family-a', 'family-b', 'family-c']));
-    // C.136 (GDD 84장 6번): 옛 "60초 창마다 거의 같은 개수(보장된 타이머)"는 확률표로 바뀌어 없앴다
-    const b = earthBody();
-    // 막기·회복은 버튼 (C.174, GDD 105장): 블록으로는 나오지 않는다
-    const LONG = 6000;
-    const outA2 = spawnedIn(earthBody(), LONG);
-    const outP = spawnedIn(plainBody(), LONG);
-    const rest = (out: typeof outA) => out.filter((x) => x.traitId === BASIC_GUARD_ID || x.traitId === BASIC_HEAL_ID).length;
-    for (const out of [outA2, outP]) expect(rest(out)).toBe(0);
-    expect(outA2.some((x) => x.traitId === BASIC_SKILL_ID)).toBe(true);
-    // 흡수 특성 블록 수는 두 몸 모두 흡수 몫 기대치 ±12% (물공 몫이 붙어도 흡수 몫은 그대로)
-    const absorbed = (out: typeof outA) => out.filter((x) => x.traitId && !x.traitId.startsWith('basic-')).length;
-    for (const out of [outA2, outP]) expect(Math.abs(absorbed(out) / (spawnRatesOf({ ...plainBody().params, voidChance: 0, voidChanceBonus: 0 }).absorbed * LONG) - 1)).toBeLessThanOrEqual(0.12);
+  it('막기·회복은 버튼(C.174) — 물공 몸도 블록으로는 안 나오고, 기본 공격 3계열·흡수 블록이 평소대로 나온다', () => {
+    const out = spawnedIn(earthBody(), 600);
+    expect(out.filter((x) => x.traitId === BASIC_GUARD_ID || x.traitId === BASIC_HEAL_ID)).toHaveLength(0);
+    expect(new Set(out.filter((x) => x.traitId === BASIC_SKILL_ID).map((x) => x.family))).toEqual(new Set(['family-a', 'family-b', 'family-c']));
+    expect(out.some((x) => x.traitId && !x.traitId.startsWith('basic-'))).toBe(true);
   });
 
   it('보통 몸은 옛 규칙 그대로: 기본 타이머에서 공격 3계열·막기·회복이 다 나온다', () => {

@@ -303,7 +303,7 @@ describe('⑤ 진화하면 허무 블록 = 진화체 오리지널 블록 (GDD 8-
     expect(nada.ability.specials!.silence!.name).toEqual({ '*': '적막 블록' });
     expect([nada.nums.silenceSeconds, nada.nums.silenceLine]).toEqual([8, 0.03]);
     const gonghwa = evoParamsOf(getForm('h4:void'), 'shinigami')!;
-    expect(gonghwa.ability.originalBlock).toEqual({ element: 'kyo', special: 'nil', mode: 'fixed' });
+    expect(gonghwa.ability.originalBlock).toEqual({ element: 'kyo', special: 'nil', mode: 'spawn' }); // C.756 (GDD 8-7 v6.486): 고정 칸 폐지 — 허무 블록이 생길 차례에 (옛 'fixed')
     expect(gonghwa.ability.specials!.nil!.name).toEqual({ '*': '낙화 블록' });
   });
   it('나다: 허무 블록이 생길 차례에 적막 블록이 생긴다 · 쓰면 8초 동안 평타 처형선 +3%p, 피해 없음', () => {
@@ -327,15 +327,19 @@ describe('⑤ 진화하면 허무 블록 = 진화체 오리지널 블록 (GDD 8-
     expect(scriptSpawnBlock(t, 't-fire-a', 'family-a')).toBe(true);
     expect(t.tray[0]!.traitId).toBe('t-fire-a');
   });
-  it('공화: 낙화 블록이 고정 칸으로 있고 허무 블록은 더 생기지 않는다 — 그 몫은 다른 블록으로', () => {
+  // C.756 (GDD 8-7 v6.486 진화체 고유 블록, 마스터AW 결정): 옛 '낙화 블록 = 바 맨 앞 고정 칸 2개 · 허무 몫은 다른 블록으로' 폐지 —
+  // 허무 블록이 생길 차례에 낙화 블록이 대신 생긴다(나다와 같은 spawn, 원래 블록의 출현표 몫 그대로), 써도 남는 블록이라 바에 최대 1개
+  it('공화: 고정 칸 없이 허무 블록이 생길 차례에 낙화 블록 — 바에 최대 1개, 허무 블록 자체는 안 생긴다', () => {
     const s = createCombat(5, { enemy: getEnemy('test-a'), params: { ...STILL, enemyPassive: true, enemyImmortal: true, ...skillsOf('t-kyo', 't-fire-a'), evo: evoParamsOf(getForm('h4:void'), 'shinigami')! } });
     s.player.attackTimer = 1e9;
-    expect(s.tray.filter((b) => b.fixed && evoSpecialOf(s.params, b.traitId)?.id === 'nil')).toHaveLength(2);
-    expect(scriptSpawnBlock(s, 't-kyo', null)).toBe(false);
+    expect(s.tray.filter((b) => b.fixed)).toHaveLength(0);
+    s.tray = [];
+    expect(scriptSpawnBlock(s, 't-kyo', null)).toBe(true);
+    expect(evoSpecialOf(s.params, s.tray[0]!.traitId)?.id).toBe('nil');
+    expect(scriptSpawnBlock(s, 't-kyo', null)).toBe(false); // 바에 최대 1개
     tick(s, 400);
     expect(s.tray.some((b) => b.traitId === 't-kyo')).toBe(false);
-    expect(s.tray.filter((b) => evoSpecialOf(s.params, b.traitId)?.id === 'nil')).toHaveLength(2);
-    expect(s.tray.length).toBe(s.params.trayCapacity); // 허무 몫이 비지 않고 다른 블록으로 바가 찬다
+    expect(s.tray.filter((b) => evoSpecialOf(s.params, b.traitId)?.id === 'nil')).toHaveLength(1);
     expect(s.tray.some((b) => b.traitId === 't-fire-a')).toBe(true);
   });
   it('진화 전(고유 능력 없음)·다른 진화체에서는 허무 블록 그대로', () => {
