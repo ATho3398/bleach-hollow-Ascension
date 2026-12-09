@@ -4,14 +4,14 @@
 //  · 칼몸: 위에서부터 칼날 1px(흰 반짝) → 하몬(刃文, 담금질 무늬: 흰 안개 띠, 곧은 일자 = 스구하 — 옵션 hamon 으로 물결·불규칙) → 지(地, 고른 짙은 강철) → 시노기지·칼등(조금 더 어두운 면) — 회색 줄 없음
 //  · 끝(깃사키, 切先): 칼날 쪽이 둥글게(후쿠라) 내려와 칼등 쪽 끝에서 만남 · 하몬도 끝을 따라 돎(보시)
 // 빛 = 위왼쪽, 딱 끊긴 단(디더 없음).
-import { fit, seg, ease, hash } from "../../core/index.js";
+import { fit, seg, ease, hash, hex, sparkle } from "../../core/index.js";
 
 export const meta = {
   name: "칼몸 + 나카고 옆면",
   desc: "Katana blade with its tang (nakago), side view (custom): edge up, gentle curve, straight misty hamon (suguha), shinogi ridge, rusted tang with file marks and two peg holes.",
   tags: ["custom", "item", "weapon", "katana", "blade", "nakago", "loop"],
-  size: [192, 24],
-  origin: [96, 12],
+  size: [200, 28], // 칼 192×24 + 칼끝 별 여백
+  origin: [100, 14],
   duration: 2.4,
   loop: true,
   fps: 30,
@@ -66,8 +66,7 @@ const damascusLine = (x, y, sd) => {
 /** 칼 한 자루 픽셀 함수 (칼 좌표 x = 나카고 → 칼끝, y = 칼날 위 / 칼등 아래). 대각선 판(katana-blade-diag)도 이것을 돌려 쓴다 */
 export function bladeFn(t, o) {
   const T = fit(o.steel, 8), R = fit(o.rust, 6), sori = o.sori, sd = o.seed | 0;
-  const sweep = -1.4 + 2.8 * ease.inOutSine(seg(t % meta.duration, 0.3, 1.5));
-  const glint = (x, y) => Math.abs((x * 0.18 - y) / 40 - sweep * 0.5) < 0.04;
+  const hx = glintHead(t); // 칼날 선을 달리는 빛의 머리(칼 x), 없으면 null
   // 하몬 이력: 사용자 2026-12-09 "칼날 좀만 더 깔끔히" → "무늬가 그냥 반듯하면 좋겠어. 일반적인 카타나마냥"(기본 = 곧은 스구하) → 바리에이션은 hamon 옵션
 
   return (x, y) => {
@@ -125,12 +124,38 @@ export function bladeFn(t, o) {
       else k = 2; // 지(地): 짙은 강철
       if (o.damascus && dRow >= HB && sRow > 0 && !hiOn && damascusLine(x, y, sd)) k += 1; // 물결 결 = 한 단 밝게
     }
-    if (glint(x, y)) k += 2;
+    // 칼날 빛줄기: 머리 4px = 칼날 선 + 흰 띠 두 줄까지 흰빛, 꼬리 18px = 칼날 선 바로 아래 줄까지만 (칼 전체가 아니라 칼날을 따라)
+    if (hx !== null && x > XM && x <= hx) { const L = hx - x; if ((L < 4 && dRow <= 2) || (L < 18 && dRow <= 1)) k = 7; }
     return T[Math.max(0, Math.min(7, Math.round(k)))];
   };
+}
+
+// ── 반짝 연출 (사용자 2026-12-09 "칼날도 코등이처럼 반짝 연출 … 칼날따라서 빛 쭉 가다가 끝부분서 반짝! 칼 전체가 빛나는거 말고"):
+//    0.5~1.15초 빛줄기가 마치(칼몸 시작)에서 칼끝 쪽으로 점점 빨라지며 칼날 선을 달림 → 1.1~1.6초 칼끝에서 별 반짝(커졌다 작아짐) → 나머지는 가만히(첫 프레임 = 반짝 없음)
+const RUN = [0.5, 1.15], SPARK = [1.1, 1.6];
+/** 빛줄기 머리 x(칼 좌표) — 달리는 동안만 */
+export function glintHead(t) {
+  const u = seg(t % meta.duration, RUN[0], RUN[1]);
+  return u > 0 && u < 1 ? XM + (XT - 3 - XM) * ease.inQuad(u) : null;
+}
+/** 빛 번짐·칼끝 별: 칼 좌표 → 화면 좌표 함수 toScreen 으로 찍음(별 팔은 화면 기준 + 모양) */
+export function drawGlint(p, t, o, toScreen) {
+  const hx = glintHead(t);
+  if (hx !== null) {
+    const ey = (x) => spineY(x, o.sori) - width(x) + 0.5;
+    const [ax, ay] = toScreen(Math.max(XM, hx - 16), ey(Math.max(XM, hx - 16))), [bx, by] = toScreen(hx, ey(hx));
+    p.glowLine(ax, ay, bx, by, 3.5, hex("#cfe6ff"), 0.55); // 꼬리 번짐
+    p.glow(bx, by, 5.5, hex("#ffffff"), 0.9); // 머리 번짐
+  }
+  const s = seg(t % meta.duration, SPARK[0], SPARK[1]);
+  if (s > 0 && s < 1) {
+    const a = Math.sin(Math.PI * s), [x, y] = toScreen(XT - 1.5, spineY(XT, o.sori) - 0.8);
+    sparkle(p, x, y, 1 + 5 * a, hex("#ffffff"), hex("#9fd2ff"), 0.6 * a);
+  }
 }
 
 export function draw(p, t, o) {
   const f = bladeFn(t, o);
   p.shade(XB - 1, -11, XT + 1, 11, f);
+  drawGlint(p, t, o, (x, y) => [x, y]);
 }
