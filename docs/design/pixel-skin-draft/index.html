@@ -126,7 +126,7 @@ td:first-child{white-space:nowrap}
     <div class="card bad"><h3>문제점</h3><ul>
       <li><b>작은 한글</b>: 갈무리는 12px(·24px)·10px에서만 또렷합니다. 지금 13·14·15·16·18px 글자는 전부 크기를 맞춰야 하고, 굵은 갈무리는 지금 글꼴보다 넓어(위 상태표 +10%) 이름 줄이기·말줄임·버튼 폭을 다시 검사해야 합니다.</li>
       <li><b>숫자</b>: 체력 숫자가 막대 눈금 위에 겹쳐 덜 읽힙니다(눈금 빼기 또는 숫자 뒤 판). Silkscreen 타이머는 굵은 갈무리 옆에서 가늘어 보여 숫자 글꼴을 하나로 정해야 합니다.</li>
-      <li><b>정수 아닌 배율</b>: 아래 확대 참고.</li>
+      <li><b>정수 아닌 배율</b>: 아래 확대 참고 → 배율 맞춤 + 여백 무늬로 해결.</li>
       <li><b>막대 끝</b>: 채움 폭이 %라 끝이 반 칸에 걸립니다 → JS에서 2px 단위로 내림 필요.</li>
       <li><b>바깥 그림자</b>: 계단 모서리(<code>clip-path</code>)가 칩·버튼 바깥 그림자를 잘라냅니다.</li>
       <li><b>9-slice 테두리 마스크</b>(<code>-webkit-mask-box-image</code>)는 크롬·사파리만 됩니다. 파이어폭스는 테두리 없는 네모 바탕으로 나옵니다(기능은 정상).</li>
@@ -146,7 +146,29 @@ td:first-child{white-space:nowrap}
     </div>
     <figure><img src="img/phone-portrait.webp" alt="세로로 든 폰에서 90도 돌린 픽셀 스킨 전투 화면" loading="lazy"><figcaption>세로 폰 390×844 (90° 회전) — 깨짐 없음</figcaption></figure>
   </div>
-  <p class="note" style="margin-top:12px">대책 후보: 배율을 '도트 1칸 = 정수 기기 px'가 되게 내림(여백이 조금 늘어남). <code>viewport.ts</code> 규칙(기획서 14-2)을 바꾸는 일이라 결정이 필요합니다.</p>
+  <p class="note" style="margin-top:12px">→ 아래 '배율 맞춤 + 여백 무늬'로 해결 (사용자 결정 2026-12-09: 여백이 늘어도 됨).</p>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>해결: 배율 맞춤 + 여백 무늬</h2>
+  <p>기기 배율을 '도트 1칸 = 기기 화소 정수 개'가 되게 살짝 내리고, 그만큼 남는 여백은 마름모 격자 도트 무늬로 덮었습니다(크루세이더 퀘스트처럼 좌우를 무늬로 덮는 방식). 무늬 그림에는 색이 없고 기기 몸체 색·선 색 토큰으로 칠해서, 테마와 기기 꾸밈 색이 그대로 따라옵니다. 무늬는 기기와 같은 배율 층에 깔려서 무늬 도트도 또렷합니다. 종족마다 무늬를 바꾸려면 테마 파일의 <code>--bha-px-backdrop</code> 하나만 바꾸면 됩니다.</p>
+  <table class="stack" style="margin:8px 0 18px">
+    <thead><tr><th>기기 (예)</th><th>도트 1칸 (전 → 후)</th><th>배율 (전 → 후)</th><th>줄어듦</th></tr></thead>
+    <tbody>
+      <tr><td>780×360 @3 (갤럭시 S23류)</td><td>5.54 → 5 화소</td><td>0.923 → 0.833</td><td>9.7%</td></tr>
+      <tr><td>915×412 @2.625 (픽셀 7류)</td><td>5.55 → 5 화소</td><td>1.056 → 0.952</td><td>9.8%</td></tr>
+      <tr><td>1000×520 @1.5 (태블릿·창)</td><td>3.55 → 3 화소</td><td>1.185 → 1.000</td><td>15.6%</td></tr>
+      <tr><td>360×780 @3 (세로로 든 폰)</td><td>5.54 → 5 화소</td><td>0.923 → 0.833</td><td>9.7%</td></tr>
+      <tr><td>844×390 @3 (아이폰 14류)</td><td>6 화소 (원래 정수)</td><td>1 (그대로)</td><td>0%</td></tr>
+    </tbody>
+  </table>
+  <div class="pair">
+    <figure><img src="img/snap-frac-s23-before.webp" alt="갤럭시 S23류 화면: 맞춤 전" loading="lazy"><figcaption>780×360 · 맞춤 전 (선 굵기 들쭉날쭉, 여백 없음)</figcaption></figure>
+    <figure><img src="img/snap-frac-s23-after.webp" alt="갤럭시 S23류 화면: 배율 맞춤과 여백 무늬" loading="lazy"><figcaption>780×360 · 배율 맞춤 + 여백 무늬</figcaption></figure>
+    <figure><img src="img/snap-frac-tab-before.webp" alt="밀도 1.5 태블릿 화면: 맞춤 전" loading="lazy"><figcaption>1000×520 @1.5 · 맞춤 전 (흐림이 가장 잘 보이는 기기)</figcaption></figure>
+    <figure><img src="img/snap-frac-tab-after.webp" alt="밀도 1.5 태블릿 화면: 배율 맞춤과 여백 무늬" loading="lazy"><figcaption>1000×520 @1.5 · 배율 맞춤 + 여백 무늬</figcaption></figure>
+  </div>
+  <p class="note" style="margin-top:12px">시안은 캡처 때만 기기 자리를 덮어썼습니다(<code>capture-snap.cjs</code>). 실제 패치는 <code>viewport.ts</code>의 배율 계산에 같은 식(내림 정수 칸 ÷ 기기 밀도)을 넣고, 몸체 층 크기를 새 배율로 다시 재면 됩니다.</p>
 </div></section>
 
 <section class="band alt"><div class="wrap">
@@ -189,7 +211,6 @@ td:first-child{white-space:nowrap}
     <ul>
       <li>방향: 이 느낌으로 진행할지.</li>
       <li>적용 방식: 기본 화면을 통째로 바꿀지, 설정·꾸밈에서 고르는 스킨(<code>data-bha-skin</code>)으로 둘지.</li>
-      <li>정수 배율: 도트를 또렷하게 하려고 기기 배율을 정수 칸에 맞춰 내릴지(여백 늘어남).</li>
     </ul>
   </div>
   <p class="note" style="margin-top:16px">시안 파일: <code>docs/design/pixel-skin-draft/</code> — <code>pixel-skin.css</code> · <code>make-assets.py</code> · <code>capture.cjs</code> · <code>fonts/</code>(갈무리, OFL) · <code>px/</code>(마스크). 게임 코드는 바꾸지 않았습니다.</p>

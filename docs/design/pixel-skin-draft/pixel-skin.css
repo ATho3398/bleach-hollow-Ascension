@@ -148,3 +148,18 @@ html[data-bha-skin="pixel"] .bha-root svg:has(> use:is([href="#i-cast"], [href="
 html[data-bha-skin="pixel"] .bha-root .bha-hgauge svg { -webkit-mask-size: 8px 8px !important; mask-size: 8px 8px !important; }
 /* 정보 버튼(ⓘ)·광기 칩 안의 동그라미 */
 html[data-bha-skin="pixel"] .bha-root .bha-info { border-radius: 0; }
+
+/* 8) 기기 밖 여백 무늬 (사용자 2026-12-09 "크퀘도 … 이미지로 떼워서 가리잖아"): 정수 배율로 줄여서 남는 좌우·위아래를
+      기기 몸체 층(.bha-tama__fill, 기기와 같은 배율 → 무늬 도트도 정수 기기 px)에 마름모 격자로 깐다.
+      바탕 = 몸체 색, 무늬 = 몸체 선 색(테마·기기 꾸밈 토큰 그대로). 종족마다 무늬를 바꾸려면 테마 파일에 --bha-px-backdrop 만 바꾼다 */
+html[data-bha-skin="pixel"] { --bha-px-backdrop: url("px/backdrop-tile.png"); }
+html[data-bha-skin="pixel"] .bha-tama__fill::before {
+  content: "";
+  position: absolute; inset: 0;
+  background: var(--bha-shell-line);
+  opacity: 0.55;
+  -webkit-mask: var(--bha-px-backdrop) 0 0 / 32px 32px repeat;
+  mask: var(--bha-px-backdrop) 0 0 / 32px 32px repeat;
+}
+/* 기본 기기(그림 기기 안 입음)는 몸체 판을 비워 무늬가 버튼 뒤까지 한 장으로 이어지게 — 그림 기기는 그림이 그대로 덮는다 */
+html[data-bha-skin="pixel"] .bha-dev:not(.is-tama):not(.has-tama-art) .bha-tama__body { background: transparent; border-color: transparent; box-shadow: none; }

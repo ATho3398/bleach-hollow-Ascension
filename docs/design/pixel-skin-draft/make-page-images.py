@@ -33,3 +33,14 @@ p = Image.open(S / "phone-portrait.png").convert("RGB")
 p.resize((p.width // 3, p.height // 3), Image.NEAREST).save(O / "phone-portrait.webp", lossless=True, method=6)
 for f in sorted(O.iterdir()):
     print(f.name, f.stat().st_size // 1024, "KB", Image.open(f).size)
+
+# 배율 맞춤 + 여백 무늬 (capture-snap.cjs): 전/후 — 기기 화소를 1/밀도로 줄여 화면 1배 크기로
+for c, dpr in (("frac-s23", 3), ("frac-tab", 1.5)):
+    for m in ("before", "after"):
+        f = S / f"snap-{c}-{m}.png"
+        if f.exists():
+            im = Image.open(f).convert("RGB")
+            if dpr == 3:
+                im = im.resize((im.width * 2 // 3, im.height * 2 // 3), Image.LANCZOS)  # 2배 밀도로 (페이지용)
+            im.save(O / f"snap-{c}-{m}.webp", quality=90, method=6)
+            print(f.name, "→", im.size)
