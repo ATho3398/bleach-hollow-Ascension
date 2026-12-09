@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { FORM_TABLE } from '../src/data/evolution';
 import { buildCombatParams, gainTrait, newBuild, ownsTraitBlock } from '../src/engine/absorb';
 import { applyEvolutionToParams, formBlockOfTrait, formBlockTarget, isFormBlock, newEvolution } from '../src/engine/evolution';
-import { isFormBlockUse, physSpawnSecondsOf, spawnTableOf, basicTimerPoolOf, blockPoolOf, createCombat, type CombatParams } from '../src/engine/combat';
+import { isFormBlockUse, physBodyOn, physSpawnSecondsOf, spawnTableOf, basicTimerPoolOf, blockPoolOf, createCombat, type CombatParams } from '../src/engine/combat';
 import { getEnemy } from '../src/data/enemies';
 
 const paramsOf = (formId: string, factionId: string, traits: string[] = []): CombatParams => {
@@ -88,7 +88,15 @@ describe('전투: 바뀐 블록은 원래 블록의 칸·출현표 몫 그대로
     expect(p.evo?.ability.specials?.nil?.fixed).toBeUndefined();
     expect(p.evo?.ability.specials?.nil?.maxOnBar).toBe(1);
   });
-  it('초월자 kit 몸 = formBlock 없음', () => {
+  it('평타형 대가는 대응 블록을 가졌을 때만 (마스터AW A ②): 불 물리 몸 + 불 조 = 켬, 불 블록 없음 = 보통 몸, 노멀 물리 = 늘 켬', () => {
+    expect(physBodyOn(paramsOf('t4:fire:physical', 'hollow', ['t-fire-a']))).toBe(true);
+    expect(physBodyOn(paramsOf('t4:fire:physical', 'hollow', ['t-fire-c', 't-water-a']))).toBe(false);
+    expect(physBodyOn(paramsOf('t4:fire:physical', 'shinigami', ['t-fire-b']))).toBe(true);
+    expect(physBodyOn(paramsOf('t4:blood:physical', 'hollow', ['t-blood']))).toBe(true);
+    expect(physBodyOn(paramsOf('t4:normal:physical', 'hollow'))).toBe(true);
+    expect(physBodyOn(paramsOf('t4:fire:special', 'hollow', ['t-fire-a']))).toBe(false);
+  });
+    it('초월자 kit 몸 = formBlock 없음', () => {
     const g = readFileSync('src/engine/evolution/evolution.ts', 'utf8');
     expect(g).toContain('params.formBlock = null; // 초월자 kit 몸');
   });

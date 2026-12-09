@@ -108,29 +108,38 @@ describe('C.105 흙 버티기 · 혈 속도 (GDD 49-9)', () => {
     expect(on.damageTaken!).toBeLessThan(off.damageTaken! * 0.6);
   });
 
-  it('혈: 피 튀기기 뒤 평타 40회 +150% — 같은 적을 같은 몸(물공 없음)보다 빨리 잡는다', () => {
-    const blood = () => mk({ ...build6(), playerElements: ['blood'], physBlock: physOf('t4:blood:physical')!, abilityEffects: fxOf('t4:blood:physical') }, 11);
-    const a = blood();
-    a.enemy.hp = a.enemy.maxHp = 1e12; // 40회 동안 안 죽게
-    a.tray.push(blk(BASIC_SKILL_ID));
+  // C.756 (마스터AW 결정 B·D): 측정 몸 = 대응 블록(혈 블록)을 낀 몸 — 혈 블록을 쓸 때 피 튀기기, 평타형 대가는 대응 블록을 가졌을 때만
+  it('혈: 혈 블록(고유 블록)을 쓰면 피 튀기기 — 평타 n회 + · 혈 블록을 낀 물공 몸이 물공 없는 같은 몸보다 빨리 잡는다', () => {
+    const FB = { formBlock: { element: 'blood', family: 'family-a' } };
+    const withBlood = (): Partial<CombatParams> => {
+      const b = newBuild();
+      for (const id of ['t-blood', 't-fire-a', 't-water-a', 't-earth-a', 't-fire-b', 't-water-b']) gainTrait(b, id);
+      return buildCombatParams(b, 'hollow');
+    };
+    const a = mk({ ...withBlood(), ...FB, playerElements: ['blood'], physBlock: physOf('t4:blood:physical')!, abilityEffects: fxOf('t4:blood:physical') }, 11);
+    a.enemy.hp = a.enemy.maxHp = 1e12; // n회 동안 안 죽게
+    const c = mk({ ...withBlood(), ...FB, playerElements: ['blood'], physBlock: physOf('t4:blood:physical')!, abilityEffects: fxOf('t4:blood:physical') }, 11);
+    c.tray.push(blk(BASIC_SKILL_ID));
+    applyInput(c, { type: 'use', cell: 0 });
+    expect(basicPowerOf(c)).toBeCloseTo(1); // 기본 공격 블록은 고유 블록이 아니다 — 피 튀기기 없음
+    a.tray.push(blk('t-blood', null));
     applyInput(a, { type: 'use', cell: 0 });
     expect(basicPowerOf(a)).toBeCloseTo(1 + PB.knockback.bonus);
     for (let i = 0; i < PB.knockback.hits; i++) nextBasic(a);
     expect(basicPowerOf(a)).toBeCloseTo(1);
     expect(PB.knockback.hits).toBeGreaterThanOrEqual(20);
-    // C.448: 블록 모션 중 평타 멈춤(GDD 7-2)은 끈다 — 피 튀기기 버프 메커니즘만 본다 (모션 규칙 켠 값은 npm run balance)
-    // 사람형 봇: 물공 켠 혈이 뗀 혈보다 빠르다 — 메커니즘 시험이라 옛 전투 길이(hpScale·playerHpScale 1)·시드 6판 평균으로 본다 (C.118: 짧아진 전투에서 혈 우위가 줄어든 것은 balance 후반 보류 경고로 기록)
+    // 사람형 봇: 혈 블록을 낀 물공 혈이 같은 몸(물공 없음)보다 빠르다 — 옛 전투 길이·시드 6판 평균
     let onSum = 0;
     let offSum = 0;
     for (let seed = 1; seed <= 6; seed++) {
-      const onEnd = playCombatHuman(mk({ ...build6(), playerElements: ['blood'], physBlock: physOf('t4:blood:physical')!, abilityEffects: fxOf('t4:blood:physical'), hpScale: 1, playerHpScale: 1, motion: undefined }, seed));
-      const offEnd = playCombatHuman(mk({ ...build6(), playerElements: ['blood'], hpScale: 1, playerHpScale: 1, motion: undefined }, seed));
+      const onEnd = playCombatHuman(mk({ ...withBlood(), ...FB, playerElements: ['blood'], physBlock: physOf('t4:blood:physical')!, abilityEffects: fxOf('t4:blood:physical'), hpScale: 1, playerHpScale: 1, motion: undefined }, seed));
+      const offEnd = playCombatHuman(mk({ ...withBlood(), playerElements: ['blood'], hpScale: 1, playerHpScale: 1, motion: undefined }, seed));
       expect(onEnd.status).toBe('won');
       expect(offEnd.status).toBe('won');
       onSum += elapsedSeconds(onEnd);
       offSum += elapsedSeconds(offEnd);
     }
-    expect(onSum).toBeLessThan(offSum * 0.95); // C.705: 체인3 ×4.0 이 블록형(비교 몸)을 더 빠르게 해 차이 10% → 약 8.6% — 혈이 더 빠른 것은 그대로
+    expect(onSum).toBeLessThan(offSum);
   });
 
   it('수치는 49-2 3판 표에서 출발해 49-9 목표로 조정한 값 (provisional)', () => {

@@ -1284,6 +1284,13 @@ export function isFormBlockUse(p: Pick<CombatParams, 'formBlock'>, id: string | 
   return !family || !t.family || family === t.family;
 }
 
+/** 물공 몸 보정이 켜졌나 (C.756, 마스터AW 결정 A ②): 물공 몸이고 진화체 고유 블록을 가졌을 때 — 노멀 물리(고유 블록 = 기본 공격 블록)는 늘, 그 밖은 같은 속성·계열 흡수 블록을 칸에 꼈을 때 */
+export function physBodyOn(p: Pick<CombatParams, 'physBlock' | 'formBlock' | 'skills'>): boolean {
+  if (!p.physBlock || !p.formBlock) return false;
+  if (p.formBlock.element === null) return true;
+  return p.skills.some((x) => x.role === 'attack' && isFormBlockUse(p, x.id, x.family, x.element));
+}
+
 /** 기본 블록 5종의 생성원 (GDD 44장): 공격(계열은 블록마다 풀이 정한다)·막기·회복. 막기·회복 세기 = 같은 역할 흡수 특성 기본값 × 비율 */
 export function basicSources(p: CombatParams): CombatSkill[] {
   const bp = p.blockPool;
@@ -2169,9 +2176,11 @@ function playerHit(s: CombatState, damage: number, block: boolean, elements: rea
   const p = s.params;
   const elem = elementDamageBonus(p.evo ? evoElementDamageParams(s) : p, elements);
   // 블록 플레이 보정은 블록형 몸만 (평타형 = 물공 몸은 블록이 평타를 돕는 몸이라 없음 — 84장 3번 "평타캐보다"), 물공 몸은 대신 평타형 대가(C.142)
-  const blockPlay = block && !p.physBlock;
+  // C.756 (마스터AW A ②): 평타형 대가·블록 플레이 보정 제외는 진화체 고유 블록을 가졌을 때만 — 얻는 것이 없으면 대가도 없다(대응 블록 없는 물리 몸 = 보통 몸)
+  const physOn = physBodyOn(p);
+  const blockPlay = block && !physOn;
   const blockMult = block ? (p.blockDamageMultiplier ?? 1) * (blockPlay ? (p.blockPlayDamage ?? 1) : 1) : 1;
-  const physMult = p.physBlock?.damage ?? 1;
+  const physMult = physOn ? (p.physBlock?.damage ?? 1) : 1;
   // 무월수련 동안 주는 피해 × (GDD 12-4 v6.074 — 수련 게이지 모드, 두 번째 해방 전)
   const masteryMult = p.kit?.mastery && kitMasteryOn(s) && !s.kit?.second ? p.kit.mastery.damageMult : 1;
   // 진화체 고유 능력 주는 피해 + (GDD 8-7 1차, C.499: 화상·호로화 게이지 비례 등)

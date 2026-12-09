@@ -93,6 +93,9 @@ export function evoBalParams(t: EvoBalTarget, on: boolean, ascended: boolean, st
 export function evoBodyParams(t: EvoBalTarget, on: boolean, ascended: boolean, star: number, invest: EvoBodyInvest): Partial<CombatParams> {
   const b = newBuild();
   for (const id of evoBalSkills(t).slice(0, invest.skills)) if (!gainTrait(b, id).ok && isBasicBlockTrait(id)) addEnhance(b, 'normal');
+  // C.756 (마스터AW 결정 B — 측정 몸 = 그 진화체 대응 블록을 낀 몸): 오리지널 블록이 있는 진화체(허무형)는 그 속성 블록(허무 블록)을 하나 더 낀다(블록 칸이 있을 때)
+  const obEl = evoFormEntry(t.formId, t.factionId)?.ability?.originalBlock?.element;
+  if (invest.skills > 0 && obEl && !b.slots.some((id) => id !== null && id.startsWith(`t-${obEl}`))) gainTrait(b, `t-${obEl}`);
   if (invest.skills > 0 && invest.enhance > 0) for (const el of new Set(t.element === 'normal' ? EVO_BAL_NEUTRAL_ELEMENTS : [t.element])) for (let i = 0; i < invest.enhance; i++) addEnhance(b, el);
   const params = buildCombatParams(b, t.factionId);
   const form = FORM_TABLE.find((f) => f.id === t.formId)!;

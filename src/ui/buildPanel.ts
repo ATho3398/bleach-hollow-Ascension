@@ -162,9 +162,12 @@ function openTraitDetail(faction: FactionConfig, build: BuildState, state: Trait
   }
   // 블록 상세 (GDD 158장 5): 설명 + 수치 줄(위력 기본 공격 n회분·체인·속성 강화). 데이터 설명의 위력 줄은 수치 줄과 겹쳐 뺀다
   const text = plainDesc(traitDescription(id, faction.id)).split('\n').filter((l) => !/회분/.test(l)).join('\n');
+  // 진화체 고유 블록 (GDD 8-7, C.756): 지금 진화체에서 바뀐 블록이면 '고유 블록 · 원래 ○ ○' + 바뀐 기술 설명 (강화는 원래 블록 속성 그대로)
+  const fb = formBlockOfTrait(formId, faction.id, id);
+  const fbLines = fb ? [`진화체 고유 블록 · 원래 ${traitBlockName(faction, id, tierIndex, null)}`, ...(fb.description ? [plainDesc(fb.description)] : [])] : [];
   close = itemDialog({
     heading: from ? `${faction.slotName} ${from.index + 1}번 칸` : '블록 상세',
-    name, desc: [`${kind} · ${elementName(t.element, faction.id)} 속성`, text, ...traitNumberLines(faction, build, id)].filter(Boolean).join('\n'),
+    name, desc: [`${kind} · ${elementName(t.element, faction.id)} 속성`, ...fbLines, fb ? '' : text, ...traitNumberLines(faction, build, id)].filter(Boolean).join('\n'),
     art: traitArt(faction, id), actions, // 속성 강화는 수치 줄 한 번만 (C.755 — 옛 아래 'have' 줄과 겹침)
   });
 }
