@@ -41,18 +41,23 @@ const ZOOM_TILT = -27;
  *  코등이 = 기본 코등이(코등이 번호 1, docs/design/tsuba — 사용자 2026-12-08 "기본 코등이는 무기 코등이 상세칸에 넣어라").
  *  메인 칼 그림은 옆모습(코등이 = 세로 타원)이라 정면도를 쓰지 않는다 */
 export const PART_ART_KEY: Record<WeaponPart, string> = { handle: 'weapon.handle', guard: 'weapon.guard', blade: 'weapon.blade', engrave: 'weapon.engrave' };
+/** 부위 그림 키 (C.760): 종족 설정 weaponPartArt 에 그 부위 키가 있으면 그것(칼날 = 사신 먹색 · 호로 흰 칼날, 45° 대각선 판), 없으면 공용 키 */
+export function partArtKey(faction: Pick<FactionConfig, 'weaponPartArt'>, p: WeaponPart): string {
+  return faction.weaponPartArt?.[p] ?? PART_ART_KEY[p];
+}
 /** 도트 그림 정수 배율: 칸(여백 뺀) 안에 들어가는 가장 큰 정수 배, 최소 1 */
 export function pixelScale(box: number, art: number): number {
   return art > 0 ? Math.max(1, Math.floor(box / art)) : 1;
 }
 /** 팝업 확대 칸 그림: 부위 그림 파일이 있으면 그 그림(픽셀 그대로·정수 배율), 없으면 칼 실루엣 확대 */
-function partZoomArt(p: WeaponPart, pic: HTMLElement): Element {
-  const src = artSrc(PART_ART_KEY[p]);
+function partZoomArt(faction: Pick<FactionConfig, 'weaponPartArt'>, p: WeaponPart, pic: HTMLElement): Element {
+  const key = partArtKey(faction, p);
+  const src = artSrc(key);
   if (!src) return weaponSilhouette({ zoom: p });
   const img = h('img', 'bha-wpzoom__img') as HTMLImageElement;
   img.alt = '';
   img.draggable = false;
-  img.dataset.art = PART_ART_KEY[p];
+  img.dataset.art = key;
   const fit = (): void => {
     const cs = getComputedStyle(pic);
     const pad = parseFloat(cs.getPropertyValue('--bha-sp-6')) || 0;
@@ -349,7 +354,7 @@ export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabH
     win.setAttribute('role', 'dialog');
     win.setAttribute('aria-label', `${weaponPartName(faction, p)} 강화`);
     const pic = h('div', 'bha-wpzoom');
-    pic.append(partZoomArt(p, pic), h('span', 'bha-wpzoom__t', weaponPartName(faction, p)));
+    pic.append(partZoomArt(faction, p, pic), h('span', 'bha-wpzoom__t', weaponPartName(faction, p)));
     const info = partInfo(faction, save, p, enhance, changed);
     const x = button({ label: '닫기', iconOnly: true, icon: 'i-close', variant: 'ghost', size: 'small', onClick: () => close() });
     x.classList.add('bha-wpwin__x');

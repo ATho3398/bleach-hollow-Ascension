@@ -26,7 +26,7 @@ describe('무기 부위 그림', () => {
   });
   it('팝업 확대 칸: 그림이 있으면 img(픽셀 그대로), 없으면 칼 실루엣 확대', () => {
     const view = read('src/ui/weaponView.ts');
-    expect(view).toContain('pic.append(partZoomArt(p, pic)');
+    expect(view).toContain('pic.append(partZoomArt(faction, p, pic)'); // C.760: 종족 설정 그림 키
     expect(view).toContain('if (!src) return weaponSilhouette({ zoom: p });');
     expect(read('src/ui/bha/screens-lcd.css')).toMatch(/\.bha-wpzoom__img \{[^}]*image-rendering: pixelated/);
   });
