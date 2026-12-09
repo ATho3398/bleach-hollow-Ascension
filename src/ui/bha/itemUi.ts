@@ -1,6 +1,7 @@
 // 상점·보관함 공용 카드 UI (GDD 86장, C.141 → 183장 리디자인 v2 C.288): 카테고리 탭(v2 .bha-tabs) · 카드 격자 4열(그림·이름·한 줄·가격) ·
 // 상세 창(v2 창 틀: 머리 48 = 그림·이름·× / 본문 고정 높이 스크롤 + '▼ 더 있음' / 아래 고정 [닫기][행동] — 173장 2 버튼 자리 고정).
 // 판정·구매·사용은 src/shop.ts·src/inventory.ts, 이 파일은 그리기만 한다. 종족 무관 — 이름·설명은 호출하는 화면이 데이터에서 넘긴다.
+import { elementLocalRect } from './viewport';
 import { button, el, emptyState, icon } from './dom';
 import { trapModalFocus } from './modalFocus';
 import { getOverlayHost, registerLayer } from './overlayHost';
@@ -205,10 +206,35 @@ export function moreHint(box: HTMLElement, host: HTMLElement = box.parentElement
   host.append(more);
   const sync = () => {
     more.hidden = axis === 'x' ? box.scrollWidth - box.clientWidth - box.scrollLeft <= 2 : box.scrollHeight - box.clientHeight - box.scrollTop <= 2;
+    if (axis === 'y') coverHalfLines(box, more);
   };
   box.addEventListener('scroll', sync, { passive: true });
   requestAnimationFrame(sync);
   return sync;
+}
+
+/** 띠 위 끝에 걸쳐 반쯤 보이는 글자 줄이 있으면 띠를 그 줄 위까지 키워 통째로 덮는다 (C.782, 마스터 지시 '스크롤 칸 첫 화면은 줄 경계에서 끝난다').
+ *  기기 안 좌표(offset)로 잰다 — 회전한 세로 폰에서도 같다. 띠 기본 높이의 3배까지만 */
+function coverHalfLines(box: HTMLElement, more: HTMLElement): void {
+  more.style.height = '';
+  if (more.hidden) return;
+  const base = more.offsetHeight;
+  if (!base) return;
+  const band = elementLocalRect(more);
+  const bandTop = band.top;
+  let top = bandTop;
+  for (const t of box.querySelectorAll<HTMLElement>('*')) {
+    if (![...t.childNodes].some((c) => c.nodeType === 3 && c.textContent?.trim())) continue;
+    const r = elementLocalRect(t);
+    if (r.height <= 0 || r.width <= 0 || r.top >= bandTop || r.top + r.height <= bandTop + 1) continue;
+    if (r.left >= band.left + band.width || r.left + r.width <= band.left) continue;
+    // 여러 줄 글이면 띠에 걸친 줄만: 줄 높이 단위로 내린 그 줄의 위 끝
+    const cst = getComputedStyle(t);
+    const lh = parseFloat(cst.lineHeight) || parseFloat(cst.fontSize) * 1.3 || r.height;
+    const lineTop = r.top + Math.floor((bandTop - r.top) / lh) * lh;
+    if (lineTop < top) top = lineTop;
+  }
+  if (top < bandTop && bandTop - top <= base * 2) more.style.height = `${Math.ceil(base + (bandTop - top))}px`;
 }
 
 export interface ItemDialogSpec {

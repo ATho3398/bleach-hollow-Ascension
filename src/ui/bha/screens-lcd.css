@@ -1005,3 +1005,4 @@ button.bha-slot { cursor: pointer; }
 .bha-care-page .bha-care__evline { margin-top: calc(var(--bha-sp-9) + var(--bha-sp-4)); }
 .bha-care-page .bha-stats > .bha-statrow.bha-care__statcard--speed { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "val"; }
 .bha-care-page .bha-care__statcard--speed .bha-statrow__value { font-size: var(--bha-fs-sm); }
+.bha-lcdpage__body:has(> .bha-mdlist__more) { position: relative; } /* C.782: 목록 칸 '더 있음' 띠 자리 */

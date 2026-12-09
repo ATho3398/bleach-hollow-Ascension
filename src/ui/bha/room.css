@@ -314,7 +314,7 @@
 }
 .bha-room__change[hidden] { display: none; }
 .bha-room__changerow { display: flex; flex-wrap: nowrap; gap: var(--bha-sp-1); }
-.bha-room__changerow > .bha-chip { gap: var(--bha-sp-1); padding: 0 var(--bha-sp-3) 0 var(--bha-sp-2); min-height: 0; line-height: 1.35; background: var(--bha-scene-box); }
+.bha-room__changerow > .bha-chip { gap: var(--bha-sp-2); /* C.782: 이름↔값 2px → 4px(글자 붙음) */ padding: 0 var(--bha-sp-3) 0 var(--bha-sp-2); min-height: 0; line-height: 1.35; background: var(--bha-scene-box); }
 /* 행동 글 (209장 4-1): 칩 왼쪽 같은 줄, 칩과 같은 높이·바탕, 짧게 말줄임 */
 .bha-room__changesay {
   max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 var(--bha-sp-3);

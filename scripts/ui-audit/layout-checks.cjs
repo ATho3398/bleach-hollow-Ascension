@@ -111,7 +111,9 @@ function layoutInPage(cfg) {
       let rr = null;
       for (const n of e.childNodes) {
         if (n.nodeType !== 3 || !n.textContent.trim()) continue;
-        range.selectNodeContents(n);
+        // 앞뒤 빈칸은 글자 상자에서 뺀다(' / 108' 의 앞 빈칸이 '108' 에 붙은 것처럼 재지 않게)
+        const tx = n.textContent, st = tx.search(/\S/), en = tx.length - (tx.match(/\s*$/)?.[0].length ?? 0);
+        range.setStart(n, st); range.setEnd(n, en);
         for (const q of range.getClientRects()) {
           if (q.width < 1 || q.height < 1) continue;
           rr = rr ? { left: Math.min(rr.left, q.left), top: Math.min(rr.top, q.top), right: Math.max(rr.right, q.right), bottom: Math.max(rr.bottom, q.bottom) } : { left: q.left, top: q.top, right: q.right, bottom: q.bottom };
@@ -376,7 +378,8 @@ function layoutInPage(cfg) {
     const groups = new Map();
     for (const c of par.children) {
       if (!shown(c) || !boxy(c)) continue;
-      const k = [...c.classList].filter((x) => x.startsWith('bha-') && !x.includes('--') && x !== 'bha-sel').sort().join('.');
+      // 변형 클래스(--)까지 같은 것만 형제 — 변형은 일부러 다른 모양(예: 속도 칸 두 줄)
+      const k = [...c.classList].filter((x) => x.startsWith('bha-') && x !== 'bha-sel').sort().join('.');
       if (!k) continue;
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k).push(c);
@@ -424,6 +427,57 @@ function layoutInPage(cfg) {
         if (spread <= 3 && lSpread > 3 && rSpread > 3 && cSpread > 4) push('형제 카드 안 가로 정렬 다름', xs[0].d, `${k} 안 ${dk}: 왼쪽 차 ${Math.round(lSpread)} · 오른쪽 차 ${Math.round(rSpread)}`, xs[0].d.getBoundingClientRect());
       }
     }
+  }
+
+  // ⑨ 반쯤 보이는 글자 줄 (C.782, 마스터 지시 — 스크롤 칸 첫 화면은 줄 경계에서 끝나야 한다): 스크롤 칸(맨 위에 있을 때)의 아래 끝이나
+  //    그 칸 바닥 '▼ 더 있음' 띠의 위 끝에 글자 몸통이 걸려 10~90%만 보이는 줄
+  const scOf = (e) => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const q = cs(p); if (/auto|scroll/.test(q.overflowY) && p.scrollHeight > p.clientHeight + 1) return p; } return null; };
+  const halfSeen = new Set();
+  for (const a of atoms) {
+    if (a.type !== 'text' || ROT) continue;
+    const sc = scOf(a.e);
+    if (!sc || sc.scrollTop > 2) continue;
+    const sr = sc.getBoundingClientRect();
+    let limit = sr.top + sc.clientTop + sc.clientHeight;
+    const band = [...(sc.parentElement?.querySelectorAll(':scope > .bha-more, :scope > * > .bha-more') ?? []), ...sc.querySelectorAll(':scope > .bha-more')].find((b) => shown(b) && !b.hidden);
+    if (band) { const br = band.getBoundingClientRect(); if (br.left < a.body.right && br.right > a.body.left && br.top < limit) limit = br.top; }
+    // 줄마다 본다(여러 줄 문단은 띠에 걸친 그 줄만): 글자 범위의 줄 상자, 위아래 18% 는 줄 간격이라 뺀다
+    const rg = document.createRange();
+    let frac = null;
+    for (const n of a.e.childNodes) {
+      if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+      rg.selectNodeContents(n);
+      for (const q of rg.getClientRects()) {
+        if (q.width < 1 || q.height < 4) continue;
+        const pad = q.height * 0.18, t0 = q.top + pad, b1 = q.bottom - pad;
+        if (t0 >= limit || b1 <= limit + 1) continue;
+        const f = (limit - t0) / (b1 - t0);
+        if (f >= 0.1 && f <= 0.9) frac = f;
+      }
+    }
+    if (frac === null) continue;
+    const hk = keyOf(a.e);
+    if (halfSeen.has(hk)) continue; halfSeen.add(hk);
+    push('반쯤 보이는 글자 줄', a.e, `스크롤 칸 첫 화면 ${band ? "'더 있음' 띠" : '아래 끝'}에 글자 ${Math.round(frac * 100)}%만 보임`, a.r);
+  }
+
+  // ⑩ 글자 붙음 (C.782): 같은 카드(테두리·바탕 있는 상자) 안, 다른 칸(블록)에 든 두 글자가 같은 줄에서 4px 보다 가깝다(이름↔값 맞붙음)
+  const blockOf = (e) => { for (let p = e; p; p = p.parentElement) if (!/^inline/.test(cs(p).display) || p.matches(CTRL)) return p; return e; };
+  const cardOf = (e) => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (boxy(p)) return p; return null; };
+  const texts = atoms.filter((a) => a.type === 'text' && a.v.width > 1 && a.v.height > 1);
+  const tightSeen = new Set();
+  for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
+    const A = texts[i], B = texts[j];
+    if (A.e.contains(B.e) || B.e.contains(A.e)) continue;
+    const ca = cardOf(A.e); if (!ca || ca !== cardOf(B.e)) continue;
+    if (blockOf(A.e) === blockOf(B.e)) continue;
+    const vo = Math.min(A.body.bottom, B.body.bottom) - Math.max(A.body.top, B.body.top);
+    if (vo < Math.min(A.body.height, B.body.height) * 0.5) continue;
+    const gap = Math.max(B.body.left - A.body.right, A.body.left - B.body.right);
+    if (gap >= 4 || gap < -2) continue; // 겹침(−2 아래)은 ① 이 본다
+    const tk = [keyOf(A.e), keyOf(B.e)].sort().join('↔');
+    if (tightSeen.has(tk)) continue; tightSeen.add(tk);
+    out.push({ kind: '글자 붙음', key: `${keyOf(A.e)} ↔ ${keyOf(B.e)}`, detail: `같은 칸 안 두 글자 사이 ${Math.round(gap)}px (< 4px)`, rect: R(A.r), path: pathOf(A.e) });
   }
 
   // 페이지 가로 스크롤

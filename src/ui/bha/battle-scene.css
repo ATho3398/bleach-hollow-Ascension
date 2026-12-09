@@ -310,3 +310,6 @@
 .bha-battle-autolock__label { color: var(--bha-text-1); font-size: var(--bha-fs-md); letter-spacing: 0.08em; }
 .bha-battle.is-autorun .bha-skillpanel,
 .bha-battle.is-autorun .bha-v2bar > button { opacity: 0.45; }
+/* C.782 (글자 붙음 검사): 체력 '108 / 108'·남은 시간 '3600 초' 숫자와 뒤 글자 사이 4px 이상 */
+.bha-root .bha-v2hp > .bha-num { column-gap: var(--bha-sp-1); }
+.bha-root span.bha-v2time { gap: var(--bha-sp-2); }
