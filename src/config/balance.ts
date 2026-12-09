@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 257; // C.751 (GDD 6-18 v6.481, 사용자 2026-12-09 "내 현재스펙 계산해서 추천하는 난이도에 추천난이도 표기하고"): provisional.endless.recommend.anchors 신설(추천 난이도 기준점 [몸 점수, 난이도] 7개 — 1단계 → 1 · 해방 → 7 · 등급 상 → 12 · 환생 5회 → 19 · 풀강 초월체 → 20, scripts/endless-calibrate.ts 측정 맞춤). 다른 수치 그대로.
+export const BALANCE_VERSION = 258; // 진화체 고유 블록 (GDD 8-7 v6.487, C.757 — 마스터AW 결정 B, 물공 기술이 고유 블록 하나에만): physBlocks.damageByElement 혈 0.85 → 1.1 · knockback.bonus 1.5 → 1.95 (혈 가장 빠름, ±30% 안, provisional)
+// 이전: BALANCE_VERSION = 257; // C.751 (GDD 6-18 v6.481, 사용자 2026-12-09 "내 현재스펙 계산해서 추천하는 난이도에 추천난이도 표기하고"): provisional.endless.recommend.anchors 신설(추천 난이도 기준점 [몸 점수, 난이도] 7개 — 1단계 → 1 · 해방 → 7 · 등급 상 → 12 · 환생 5회 → 19 · 풀강 초월체 → 20, scripts/endless-calibrate.ts 측정 맞춤). 다른 수치 그대로.
 // 이전: BALANCE_VERSION = 256; // C.748 (GDD 9-1 v6.478 무기 100강, 사용자 2026-12-09 "무기 강화 한 100강으로 하자. 수치는 지금꺼 100에 맞춰서 쪼개"): provisional.weapon maxLevel 10 → 100 · 단계 효과 ÷10(speed 0.0006·blockShare 0.001·damage 0.001) · refLevel 30 · slotLevels [10,50,100] · goldPer·stonesPer → costTotal { gold 4400, stones 55 }(옛 0→10 총비용과 같음). 다른 수치 그대로.
 // 이전: BALANCE_VERSION = 255; // C.746 (GDD 6-17·6-18 v6.476, 사용자 2026-12-09 "스토리모험은 맵 그냥 정해두랬지. 선택지가 왜나와 … 최소한 2칸 이상 지나야 선택지 나오게 해"): adventure.stageMap = 외길 맵 값(lapSteps·lapFights·aspect — 옛 minutes·stepsPerMinute·stepTolerance·gridPerStep·minHeight·forkMore·branchesPerLap 삭제) · maze.forkGap 2 신설. 전투 수치 그대로.
 // 이전: BALANCE_VERSION = 254; // C.738 (GDD 6-18 무한 모험, 마스터AW 2026-12-09): provisional.endless 신설 — minRebirths 1(사용자 확정)·levels 20(사용자 확정)·chapterByLevel(마스터 결정)·top R 540·A 8(d20, 측정 맞춤)·lapGrowth 0.3(지시 0.08 → 측정 맞춤)·lapReward 0.1·mazeSize 9×6·clearLaps 3·jadePerLevel 1·maxJade 20 (임시값 provisional). 다른 수치 그대로.
@@ -1009,13 +1010,13 @@ export const BALANCE = {
       /** 평타형 대가 (GDD 84장 3번, C.142 provisional — 사용자 "블록 캐는 평타캐보다(블록 다 쓴다고 할 시), 좀 더 쎄고 클률 살짝 더 높게"): 물공 몸이 주는 피해(평타·블록) 배율. 속성별 값이 없으면 damage.
        *  블록 보정(combat.blockPlayDamage·blockPlayCrit = 치명 +4%p)은 물공 몸에 안 붙는다(C.136). 물리 분류 몸 자체가 빨라(물공 블록을 떼도 블록형보다 빠름) 보정만으로는 못 맞춰 물공 몸 피해를 깎는다 */
       damage: 0.76, // C.147: 0.78 → 0.76 (94장 B 로 블록형이 속성 보너스를 잃어 84장 3번 가드 ×0.98 — 블록형이 조금 빠르게)
-      damageByElement: { fire: 0.65, earth: 0.85, blood: 0.85 } as Record<string, number>,
+      damageByElement: { fire: 0.65, earth: 0.85, blood: 1.1 } as Record<string, number>, // C.757 (마스터AW 결정 B — 고유 블록 하나만 바뀜): 혈 0.85 → 1.1 (+29%, 49-9 혈 가장 빠름). 불·흙·뇌 상향은 되돌림(측정 몸 고친 것만으로)
       /** 흙 블록 '바위 자세': 사용 후 seconds 동안 받는 피해 −takenReduction, 그동안 맞을 때마다 다음 평타 피해 +perHit(최대 +max, 평타 한 번에 다 씀) */
       stoneStance: { seconds: 12, takenReduction: 0.55, perHit: 0.1, max: 0.5 },
       /** 흙 특성 '굳은 주먹': 되갚기(39장)가 터지면 다음 평타 hits 회 피해 +bonus */
       hardFist: { hits: 3, bonus: 0.4 },
       /** 혈 블록 '피 튀기기': 사용 후 다음 평타 hits 회 피해 +bonus + 넉백(적이 seconds 동안 공격·행동 못 함) */
-      knockback: { hits: 40, bonus: 1.5, seconds: 0.5 },
+      knockback: { hits: 40, bonus: 1.95, seconds: 0.5 }, // C.757: bonus 1.5 → 1.95 (+30%, 혈 가장 빠름)
       /** 혈 특성 '피 냄새': 넉백 중인 적에게 평타 흡혈 ×drainMultiplier */
       bloodScent: { drainMultiplier: 2 },
       /** 불 특성 '불씨 모으기': 블록 바에 쌓인 불 공격 블록 1개당 평타 최종 피해 +per (최대 +max = 8개) */

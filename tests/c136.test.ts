@@ -134,7 +134,7 @@ describe('84장 3번 블록 플레이 보정', () => {
       return before - s.enemy.hp;
     };
     expect(dmg({ blockPlayCrit: 0 })).toBeCloseTo(dmg({ blockPlayDamage: 1, blockPlayCrit: 0 }) * CX.blockPlayDamage);
-    const phys = { physBlock: { element: 'normal', power: 1, effect: 'ember' as const }, blockPlayCrit: 0 };
+    const phys = { physBlock: { element: 'normal', power: 1, effect: 'ember' as const }, formBlock: { element: null, family: null }, blockPlayCrit: 0 }; // C.757: 물공 몸 보정은 고유 블록을 가졌을 때만(노멀 = 기본 공격 블록)
     expect(dmg(phys)).toBeCloseTo(dmg({ ...phys, blockPlayDamage: 1 }));
     // 치명: 확률 0 몸에서 블록 치명 가산만으로 블록 치명이 난다
     let crits = 0;

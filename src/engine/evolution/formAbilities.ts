@@ -393,7 +393,7 @@ export const ABILITY_SLOT_LABEL: Record<AbilityLine['slot'], string> = { 성향:
 
 /** 물공 블록 효과 한 줄 (화면용, 종족 무관) */
 export function physBlockSummary(pb: PhysBlock): string {
-  const head = `블록 피해 ×${pb.power}`;
+  const head = '고유 블록'; // C.757 (GDD 8-7 v6.487): 물공 기술은 진화체 고유 블록 하나에 — 블록 위력은 원래 블록 그대로(옛 '블록 피해 ×power' 폐지)
   switch (pb.effect) {
     case 'stoneStance': return `${head}, 쓴 뒤 ${pb.seconds}초 동안 받는 피해 −${pct(pb.takenReduction)} · 그동안 맞을 때마다 다음 일반 공격 +${pct(pb.perHit)}(최대 +${pct(pb.max)})`;
     case 'knockback': return `${head}, 쓴 뒤 다음 일반 공격 ${pb.hits}회 +${pct(pb.bonus)} · 적 ${pb.seconds}초 정지(넉백)`;
