@@ -8,7 +8,7 @@ const css = read('src/ui/bha/v2/bha.css');
 
 describe('C.160 위 한 줄은 적 이름·등급 칩·약점·시간·버튼만', () => {
   it('패턴·페이즈·졸개·임시 칩과 알림은 필드 가운데 칩 줄(fieldTags)로', () => {
-    for (const n of ['patternChipEl()', 'phaseChip', 'minionChip', 'v2TempChip()', "v2Notice('', opts.notice"]) {
+    for (const n of ['patternChipEl()', 'phaseChip', 'minionChip', "v2Notice('', opts.notice"]) {
       expect(battle).toContain(`fieldTags.append(${n}`);
       expect(battle).not.toContain(`foeHead.append(${n}`);
       expect(battle).not.toContain(`foeName.append(${n}`);

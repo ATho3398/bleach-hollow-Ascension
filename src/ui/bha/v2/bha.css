@@ -116,7 +116,6 @@
 /* ───────── 칩·배지 ───────── */
 .bha-root .bha-chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:var(--bha-r-pill);
   font-size:var(--bha-fs-xs);font-weight:600;color:var(--bha-text-2);background:var(--bha-bg-2);border:1px solid var(--bha-line-2);white-space:nowrap}
-.bha-root .bha-chip--temp{border-style:dashed;color:var(--bha-text-3);background:transparent;border-radius:var(--bha-r-sm)}
 .bha-root .bha-chip--attr{color:var(--bha-text-1);border-color:var(--bha-rare)}
 .bha-root .bha-chip--danger{color:var(--bha-danger);border-color:var(--bha-danger);border-radius:var(--bha-r-sm)}
 .bha-root .bha-chip--seal{color:var(--bha-seal);border-color:var(--bha-seal)}

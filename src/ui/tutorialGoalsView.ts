@@ -3,13 +3,13 @@
 import { rewardGrid } from './bha/rewardGrid';
 import { goalRewardSpecs, rewardItemsOf } from './rewardItems';
 import { BALANCE } from '../config/balance';
-import { TUTORIAL_GOALS, TUTORIAL_GOALS_PROVISIONAL, type TutorialGoalDef, type TutorialReward } from '../data/tutorials';
+import { TUTORIAL_GOALS, type TutorialGoalDef, type TutorialReward } from '../data/tutorials';
 import { helpVars, renderHelpText } from '../data/help';
 import { JADE_NAME } from '../data/economy';
 import { DEX_LABEL } from '../data/dexRewards';
 import type { FactionConfig, FoodId } from '../engine/faction';
 import type { DexGrant, SaveData, TutorialGrant } from '../game';
-import { button, h, icon, provisionalTag } from './bha/dom';
+import { button, h, icon } from './bha/dom';
 import { lcdHead, lcdPage, masterDetail, selectLast, type ListRow } from './bha/lcdpage';
 import { showToast } from './bha/nest';
 import { NOTIFY } from '../config/notify';
@@ -65,7 +65,6 @@ export function tutorialGoalsView(root: HTMLElement, faction: FactionConfig, sav
   const md = masterDetail(rows, 0, '첫 걸음 목표');
   const sub = h('span');
   sub.append(`${faction.name} 트랙 · 달성 `, h('b', '', String(TUTORIAL_GOALS.filter((d) => claims.has(d.id)).length)), ` / ${TUTORIAL_GOALS.length}`);
-  if (TUTORIAL_GOALS_PROVISIONAL) sub.append(' ', provisionalTag('임시 보상'));
   const replay = button({ label: '튜토리얼 다시 보기', icon: 'i-play', size: 'small', onClick: onReplay });
   lcdPage(root, { cls: 'bha-titles-page bha-tutorials-page', cols: 'minmax(0, 1fr) minmax(0, 1fr)' }, lcdHead({ title: '첫 걸음 목표', sub, aside: [selectLast(replay)] }), [md.list], [md.detail]);
 }

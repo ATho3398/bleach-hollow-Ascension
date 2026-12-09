@@ -13,7 +13,7 @@ import { FORM_DEX_SORTS, nextDexSort, sortDex, type DexSortFacts } from '../engi
 import { roomOf, type FactionConfig } from '../engine/faction';
 import { newDexSortState } from '../engine/dexSort';
 import { noEvolutionLabel, type SaveData } from '../game';
-import { h, icon, provisionalTag } from './bha/dom';
+import { h, icon } from './bha/dom';
 import { dexCaption, dexCard, dexGrid, dexSortButton } from './bha/dexGrid';
 import { lcdHead, lcdPage, selectLast } from './bha/lcdpage';
 import { elementDot, paintElement } from './bha/element';
@@ -82,7 +82,6 @@ function formDetail(faction: FactionConfig, f: FormDef, current: boolean): Node[
   const head = h('div', 'bha-mddetail__head bha-dexdetail__head');
   head.append(marksOf(f, faction.id));
   if (current) head.append(h('span', 'bha-chip bha-chip--good', '지금'));
-  if (f.provisional) head.append(provisionalTag());
   const lines = formEffectLines(faction, f);
   const body = h('p', 'bha-mddetail__body');
   body.append(formHint(f, faction.id));

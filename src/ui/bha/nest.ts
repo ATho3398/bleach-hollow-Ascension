@@ -7,7 +7,7 @@ import { STAT_IDS, type StatId, type Stats, type TerrainTileDef } from '../../da
 import { STAT_DISPLAY_NOTE } from '../../statDisplay';
 import { statName } from '../../data/elements';
 import { BALANCE } from '../../config/balance';
-import { button, el, icon, meter, provisionalTag } from './dom';
+import { button, el, icon, meter } from './dom';
 import { getOverlayHost } from './overlayHost';
 import { NEST_ACTIONS, type FactionConfig, type NestAction } from '../../engine/faction';
 
@@ -147,7 +147,6 @@ export function deckRow(o: DeckRowOpts): HTMLElement {
   const ic = el('span', 'bha-deckrow__icon');
   ic.append(icon(kind.icon));
   const name = el('span', 'bha-deckrow__name', o.name);
-  if (o.provisional) name.append(' ', provisionalTag());
   const desc = el('span', 'bha-deckrow__desc');
   desc.append(`${o.hint} · `, el('span', 'bha-deckrow__own', `보유 ${o.owned}`));
   const main = el('span', 'bha-deckrow__main');

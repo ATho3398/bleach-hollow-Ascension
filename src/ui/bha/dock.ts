@@ -5,7 +5,7 @@
 import { FOOD_IDS, NEST_ACTIONS, type FactionConfig, type FoodId, type NestAction } from '../../engine/faction';
 import { foodEffectList, type FoodFx } from '../../engine/nest';
 import { foodEffectText, foodFxAmount, foodFxText } from '../../foodText';
-import { button, el, icon, provisionalTag } from './dom';
+import { button, el, icon } from './dom';
 import { artIcon } from './artIcon';
 import { CLOSED, togglePanel, type DockPanel } from './dockLogic';
 import { registerCancelHook } from './shortcuts';
@@ -247,11 +247,7 @@ export function createDock(o: DockOpts): Dock {
         trayBtns.push(b);
         row.append(b);
       }
-      // 임시 배지 = 카드 아래 줄 (GDD 189장 17: 카드 위에 얹혀 ×n 과 겹치던 것)
-      const note = el('div', 'bha-homedock__traynote');
-      note.append(provisionalTag());
-      note.hidden = note.firstElementChild!.hasAttribute('hidden');
-      tray.append(note);
+      // 옛 '임시' 배지 줄 삭제 (C.765 — 사용자 2026-12-09 게임 화면에 '임시' 표시 없음)
     } else if (panel === 'items' && o.items) {
       const it = o.items;
       tray.setAttribute('aria-label', `${it.label} 고르기`);

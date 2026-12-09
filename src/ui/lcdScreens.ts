@@ -45,7 +45,7 @@ import { shownName } from './displayName';
 import { charArt } from '../data/art/manifest';
 import { traitsTab, type TraitsTabState } from './buildPanel';
 import { abilityParagraph, evoUniqueParagraph, evolutionAbilityLines, evolutionColumns, transcendentTraitBlock, type EvoInvestNow } from './evolutionPanel';
-import { button, h, icon, notice, panel, provisionalTag, seg } from './bha/dom';
+import { button, h, icon, notice, panel, seg } from './bha/dom';
 import { powerRow } from './bha/combatPower';
 import { featureLockScreen } from './bha/lockScreen';
 import { FOOD_IDS, type FactionConfig } from '../engine/faction';
@@ -332,7 +332,7 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
 function basisPanel(save: SaveData, rerender: () => void): HTMLElement | null {
   const choices = basisChoices(save);
   if (choices.length === 0) return null;
-  const p = panel({ title: '전투 기반', aside: provisionalTag('임시') });
+  const p = panel({ title: '전투 기반' });
   p.setAttribute('aria-label', '전투 기반');
   p.dataset.basis = choices.find((c) => c.current)?.key ?? '';
   const locked = save.activeExpedition != null;
@@ -360,7 +360,7 @@ function basisPanel(save: SaveData, rerender: () => void): HTMLElement | null {
 function kitModePanel(save: SaveData, rerender: () => void): HTMLElement | null {
   const choices = kitModeChoices(save);
   if (choices.length < 2) return null;
-  const p = panel({ title: '전투 모드', aside: provisionalTag('임시') });
+  const p = panel({ title: '전투 모드' });
   p.setAttribute('aria-label', '전투 모드');
   const cur = choices.find((c) => c.current)?.id ?? choices[0]!.id;
   p.dataset.kitMode = cur;
@@ -385,7 +385,7 @@ function kitPanel(save: SaveData, rerender: () => void): HTMLElement | null {
   const blocks = upgradableBlocks(save.transcendentId);
   if (blocks.length === 0) return null;
   const G = BALANCE.provisional.transcendentGrowth;
-  const p = panel({ title: '전용 블록 강화', aside: provisionalTag('임시') });
+  const p = panel({ title: '전용 블록 강화' });
   p.setAttribute('aria-label', '전용 블록 강화');
   p.dataset.kitPanel = '';
   const locked = save.activeExpedition != null;

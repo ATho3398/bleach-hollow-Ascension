@@ -83,8 +83,6 @@
   white-space: nowrap; vertical-align: middle;
 }
 /* 임시 데이터 표시: 어디에나 붙이는 공용 태그 */
-.bha-tag--provisional { border-style: dashed; border-color: var(--bha-text-3); color: var(--bha-text-3); background: transparent; letter-spacing: 0.02em; }
-.bha-tag--provisional::before { content: ""; width: 5px; height: 5px; border-radius: 50%; border: 1px solid currentColor; }
 .bha-tag--kind { background: var(--bha-bg-3); color: var(--bha-text-1); border-color: transparent; }
 .bha-tag--elite { color: var(--bha-danger); border-color: color-mix(in srgb, var(--bha-attack) 55%, transparent); }
 .bha-tag--normal { color: var(--bha-text-2); }

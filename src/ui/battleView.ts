@@ -42,7 +42,7 @@ import { frameTicks } from '../engine/tutorial';
 import { button, chip, el, icon, tag } from './bha/dom';
 import { mountV2Root } from './bha/v2/root';
 import { keepOldIcons } from './bha/iconMap';
-import { setV2Gauge, setV2GaugeCap, v2Button, v2Chip, v2Gauge, v2IconButton, v2Notice, v2Svg, v2TempChip } from './bha/v2/components';
+import { setV2Gauge, setV2GaugeCap, v2Button, v2Chip, v2Gauge, v2IconButton, v2Notice, v2Svg } from './bha/v2/components';
 import { setHpBar, setV2Locked, v2AttackKind, v2BlockEl, v2ChainEl, v2CutEl, v2StatusChip, v2TrayEl, type HpBar, type V2BlockKind } from './bha/v2/battle';
 import { animOf, switchAnim } from './bha/animPlayer';
 import { onHold } from './bha/hold';
@@ -432,7 +432,6 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   // 위 한 줄에 다 넣으면 적 이름이 말줄임으로 사라지고 칩끼리 겹쳤다 (GDD 98장 A5)
   const fieldTags = el('div', 'bha-v2fieldtags');
   if (opts.notice) fieldTags.append(v2Notice('', opts.notice, 'i-info'));
-  if (enemy.provisional) fieldTags.append(v2TempChip()); // 임시 데이터 표시도 여기 (위 한 줄에서는 원정 광기·폭주 칩과 함께면 반쯤 잘렸다)
 
   const patternView = PATTERN_VIEW[enemyPatternKind(enemy)];
   const patternChipEl = (): HTMLElement => v2Chip(patternView!.label, 'default', { icon: patternView!.icon });

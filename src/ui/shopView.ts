@@ -10,7 +10,7 @@ import { equipInventoryItem, evItemBrief, gearKindName, petNoticeOf, unequipInve
 import { engraveEffectText } from '../weapon';
 import { blueprintGearKind, parseBlueprint } from '../engine/blueprint';
 import { pickDialog } from './pickDialog';
-import { SHOP_KIND_TABS, type ShopKind, type ShopTabId, CATEGORIES, getCosmetic, getGoldItem, cosmeticToken, itemCategoryOf, ITEM_CATEGORY_NAMES, SKIN_SUBTABS, SHOP_DECO_SUBTABS, JADE_ITEM_PREFIX, SKIN_SUB_EMPTY, skinListed, skinSubOf, type SkinSubTab, keyringShapeOf, SHOP_PROVISIONAL, type CosmeticCategory, type ItemCategory, type MedicineCure } from '../data/shop';
+import { SHOP_KIND_TABS, type ShopKind, type ShopTabId, CATEGORIES, getCosmetic, getGoldItem, cosmeticToken, itemCategoryOf, ITEM_CATEGORY_NAMES, SKIN_SUBTABS, SHOP_DECO_SUBTABS, JADE_ITEM_PREFIX, SKIN_SUB_EMPTY, skinListed, skinSubOf, type SkinSubTab, keyringShapeOf, type CosmeticCategory, type ItemCategory, type MedicineCure } from '../data/shop';
 import { JADE_NAME, TRADE_CURRENCY_NAME } from '../data/economy';
 import { marketOf, type FactionConfig, type FoodId, type MarketSpot } from '../engine/faction';
 import type { SaveData } from '../game';
@@ -21,7 +21,7 @@ import { GACHA_KINDS, BATTLE_ITEMS_NAME, MEDICINE_NAME, foodBlurb, getWandererIt
 import { GEAR_KIND_ICONS } from '../data/gear';
 import { gearIconId } from './equipView';
 import blurbsJson from '../data/shop/blurbs.json';
-import { h, icon, provisionalTag } from './bha/dom';
+import { h, icon } from './bha/dom';
 import { charArt } from '../data/art/manifest';
 import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, moreHint, swatchArt } from './bha/itemUi';
 import { consumableArt, foodArt } from './bha/lootGrid';
@@ -361,16 +361,14 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       return c;
     }), '판매할 수 있는 물건이 없다.');
     const note = h('p', 'bha-shop__note'); // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
-    note.append(provisionalTag('임시 가격'));
     return [chips, note, grid];
   };
 
   function render(): void {
     const prev = root.querySelector<HTMLElement>('.bha-shop .bha-itemgrid');
     if (prev) lastScroll = prev.scrollTop;
-    // 머리 오른쪽 = '임시 가격' 표시만. 골드·영옥 칩은 화면 공용 오른쪽 위 재화 칩(bha/corner.ts, GDD 14-4 v6.242 C.561 — 옛 상점 전용 coinChip, PROMPT 6절 S04)
+    // 머리 오른쪽 = 빈 자리('임시 가격' 표시 삭제 C.765). 골드·영옥 칩은 화면 공용 오른쪽 위 재화 칩(bha/corner.ts, GDD 14-4 v6.242 C.561 — 옛 상점 전용 coinChip, PROMPT 6절 S04)
     const wallet = h('div', 'bha-shop__wallet');
-    if (SHOP_PROVISIONAL) wallet.append(provisionalTag('임시 가격'));
     const rows: (ShopRow & { grade?: string })[] = shopUi.tab === 'sell' ? [] : shopUi.tab === 'wanderer'
       ? wandererRows(save, faction)
       : [...goldRows(save, faction), ...jadeRows(save, faction), ...(kind === 'skin' ? jadeItemRows(save, faction) : [])].filter((r) => shopTabOf(r.id) === shopUi.tab);

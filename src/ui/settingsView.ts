@@ -544,7 +544,7 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
   // ── 기타 탭 ──
   // 버전 줄은 한 번만 (C.324): 이 글 줄 자체가 7번 누르면 테스트 모드 — 같은 글을 단추로 또 그리지 않는다
   const verLine = el('p', 'bha-faint', versionLabel());
-  const info = panel('정보', verLine, el('p', 'bha-faint', '임시 수치가 있다. 밸런스·이름은 바뀔 수 있다.'), el('p', 'bha-faint bha-settings__credit', BG_CREDIT), ...testInfoNodes(verLine));
+  const info = panel('정보', verLine, el('p', 'bha-faint bha-settings__credit', BG_CREDIT), ...testInfoNodes(verLine));
   info.classList.add('bha-setgroup--wide'); // 버전·출처 글이 길어 두 열을 다 쓴다
   // 앱 설치 (GDD 68장): 큰 안내창을 다시 연다. 이미 앱으로 열렸거나 설치했으면 알려 준다
   const installNodes: Node[] = [];

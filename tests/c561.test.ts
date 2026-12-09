@@ -136,7 +136,7 @@ describe('오른쪽 위 재화 칩 (GDD 14-4 v6.242)', () => {
     expect(read('src/ui/lcdScreens.ts')).not.toContain('export function bagWallet(');
     const shop = read('src/ui/shopView.ts');
     expect(shop).not.toContain('const coinChip = ');
-    expect(shop).toContain("if (SHOP_PROVISIONAL) wallet.append(provisionalTag('임시 가격'));");
+    expect(shop).not.toContain('provisionalTag'); // C.765: '임시 가격' 표시 삭제
     expect(corner).toContain("trade: ['bha-chip--gold', 'v2-coin', TRADE_CURRENCY_NAME], jade: ['bha-chip--jade', 'v2-gem', JADE_NAME]");
   });
 });

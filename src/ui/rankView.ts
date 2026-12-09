@@ -14,7 +14,7 @@ import { rankChallenge, type SaveData } from '../game';
 import { combatPowerOfSave } from '../home';
 import { recPowerLine } from './bha/combatPower';
 import { fixParticles } from '../engine/josa';
-import { button, el, icon, notice, panel, provisionalTag, tag } from './bha/dom';
+import { button, el, icon, notice, panel, tag } from './bha/dom';
 import { elementDot, paintElement } from './bha/element';
 import { iconInfo, type IconInfoRow } from './bha/expedition';
 import { toward } from './bha/nestLogic';
@@ -64,7 +64,7 @@ export function rankView(root: HTMLElement, faction: FactionConfig, save: SaveDa
   const r = save.rank;
   const me = rankOf(r);
   const sub = el('span');
-  sub.append('지금 ', el('b', '', rankLabel(faction, me)), ` · ${r.wins}승 ${r.losses}패 `, provisionalTag('상대 임시'));
+  sub.append('지금 ', el('b', '', rankLabel(faction, me)), ` · ${r.wins}승 ${r.losses}패 `);
 
   // ── 왼쪽: 사다리 ──
   const list = el('ol', 'bha-ranklist');

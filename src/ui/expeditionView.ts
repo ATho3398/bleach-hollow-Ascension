@@ -407,7 +407,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       case 'lap-complete':
         planner.reset();
         // 바퀴 끝 임시 타일 (GDD 210장 2, C.355): 고르기 창 없이 받은 1장을 한 줄로 (못 받으면 도착만)
-        msg = `${ev.rewardTile ? `임시 타일: ${tn(ev.rewardTile)} · ` : ''}${faction.nestName}에 도착했다`;
+        msg = `${ev.rewardTile ? `이번 모험 타일: ${tn(ev.rewardTile)} · ` : ''}${faction.nestName}에 도착했다`;
         // 펫 (GDD 90장): 바퀴 끝 보상 펫 · pet-seek 타일 +1장
         if (ev.petFound) msg = `펫 발견: ${petName(ev.petFound, faction)}! · ${msg}`;
         if (ev.petTile) msg = `${msg} · 펫이 타일을 물어 왔다: ${tn(ev.petTile)}`;
@@ -942,7 +942,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     // 바퀴 끝 임시 타일 한 줄 알림 (GDD 210장 2, C.355): 이번 바퀴 끝에 받은 임시 타일(고르기 없음) — 없으면 줄 없음
     const lapTemp = (exp.tempLog ?? []).find((t) => t.from === 'lap' && t.lap === exp.lap);
     if (lapTemp) {
-      const line = notice('info', `임시 타일: ${tn(lapTemp.tileId)} — 이번 모험 동안만 길에 놓을 수 있다`, { icon: 'i-timer' });
+      const line = notice('info', `받은 타일: ${tn(lapTemp.tileId)} — 이번 모험 동안만 길에 놓을 수 있다`, { icon: 'i-timer' });
       line.dataset.lapTemp = lapTemp.tileId;
       info.append(line);
     }

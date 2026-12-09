@@ -13,7 +13,7 @@ import { BALANCE } from '../config/balance';
 import { fixParticles } from '../engine/josa';
 import { getDetachTrait } from '../engine/traitShop';
 import { evoFormEntry, evoInvestOf, evoNumsOf, evoReleaseNums, evoText, fillEvoText } from '../data/evolution/uniques';
-import { button, h, icon, mountApp, notice, panel, provisionalTag } from './bha/dom';
+import { button, h, icon, mountApp, notice, panel } from './bha/dom';
 import { elementDot, elementsMark } from './bha/element';
 import { toward } from './bha/nestLogic';
 import { playCosmeticFx } from './bha/cosmeticFx';
@@ -148,7 +148,6 @@ export function transcendentTraitBlock(evo: Pick<EvolutionState, 'transcendentTr
     const p = h('p', 'bha-faint');
     p.dataset.transcendentTrait = t.id;
     p.append(h('b', '', t.name), ` — ${t.description}`, t.empty ? ' · 효과 없음' : '');
-    if (t.provisional) p.append(' ', provisionalTag());
     box.append(p);
   }
   return box;
@@ -177,7 +176,6 @@ export function evolutionColumns(faction: FactionConfig, evo: EvolutionState, ow
   const current = evo.formId ? tryGetForm(evo.formId) : undefined;
   const form = h('div', 'bha-evo__form');
   const formName_ = h('span', 'bha-evo__formname', shownName(formDisplayName(evo, faction.id)));
-  if (current?.provisional) formName_.append(' ', provisionalTag());
   const els = h('span', 'bha-dim');
   els.append(`${evo.tierIndex + 1}단계 · ${tierName} · 속성 `, elementsMark(playerElementsOf(evo), faction.id));
   form.append(formName_, els);
@@ -452,9 +450,8 @@ export function evolutionView(
   for (const e of extra?.elements ?? form.elements ?? []) created.append(elementDot(e, faction.id));
   created.append(` 새 진화체: ${shownName(failLine ? shownTo : lookUnitName(faction, form, extra?.look) ?? formName(form, faction.id, extra?.elements ?? []))}`);
   if (form.hidden) created.append(' ', h('span', 'bha-chip bha-chip--rare', '히든'));
-  if (form.provisional) created.append(' ', provisionalTag());
 
-  const effects = panel({ title: '달라진 점', aside: provisionalTag('임시 수치'), mod: undefined });
+  const effects = panel({ title: '달라진 점', mod: undefined });
   effects.classList.add('bha-evolve__effects');
   const dl = h('dl', 'bha-evolve__info'); // 옛 dl 목록 이름(.bha-info)은 v2 에서 ⓘ 버튼 — 이 화면은 제 이름으로
   for (const r of evolutionEffectRows(faction, form, slotsAfter, extra)) {

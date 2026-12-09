@@ -35,19 +35,20 @@ describe('이름 표시 함수 하나 (#5·10·28·82)', () => {
 });
 
 describe('개발용 문구는 테스트 모드에서만 (시급 10)', () => {
-  it("'○ 임시' 칩·임시 태그는 일반 화면에서 숨김, 테스트 모드 시작 때 스위치를 켠다", () => {
-    expect(read('src/ui/bha/dom.ts')).toContain('t.hidden = !devText();');
-    expect(read('src/ui/bha/v2/components.ts')).toContain('c.hidden = !devText();');
+  it("'○ 임시' 칩·임시 태그는 없다 (C.765 — 테스트 모드 포함), 테스트 모드 시작 때 개발 문구 스위치를 켠다", () => {
+    expect(read('src/ui/bha/dom.ts')).not.toContain('provisionalTag');
+    expect(read('src/ui/bha/v2/components.ts')).not.toContain('v2TempChip');
     expect(read('src/ui/testMode.ts')).toContain('setDevText(active);');
     // 직접 만든 임시 태그 없이 공용 함수만
     expect(read('src/ui/bha/nest.ts')).not.toContain("'bha-tag bha-tag--provisional'");
     expect(read('src/ui/bha/dock.ts')).not.toContain("'bha-tag bha-tag--provisional'");
   });
-  it("칭호 조건은 일반 화면에 '조건 공개 예정' 한 줄 (11-7 [미정] 그대로), 설정 > 정보에 '임시 수치 있음'", () => {
+  it("칭호 조건은 일반 화면에 '조건 공개 예정' 한 줄 (11-7 [미정] 그대로), 설정 > 정보에 '임시 수치 있음' 줄 없음(C.765)", () => {
     const t = read('src/ui/titleDexView.ts');
     expect(t).toContain("TITLE_CONDITION_SOON = '조건 공개 예정'");
     expect(t).not.toContain('TITLE_NOTE'); // C.247 (GDD 168장 4): 개발 메모 줄 삭제
-    expect(read('src/ui/settingsView.ts')).toContain("'임시 수치가 있다");
+    expect(read('src/ui/settingsView.ts')).not.toContain('임시 수치');
+    expect(t).not.toContain('조건은 임시다');
   });
   it("상인 품목 효과 글에 '(가칭)' 이 없다", () => {
     expect(read('src/shop.ts')).not.toMatch(/탭 \(가칭\)/);

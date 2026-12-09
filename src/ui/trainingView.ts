@@ -14,7 +14,7 @@ import type { SaveData } from '../game';
 import { STAT_IDS, type StatId } from '../data/schema';
 import { statName } from '../data/elements';
 import { artUrls } from '../data/art/manifest';
-import { button, el, icon, mountApp, panel, provisionalTag, tag } from './bha/dom';
+import { button, el, icon, mountApp, panel, tag } from './bha/dom';
 import { enableDragScrollY } from './bha/dragScroll';
 import type { Device } from './bha/device';
 import { lcdHead, lcdPage } from './bha/lcdpage';
@@ -188,7 +188,7 @@ export function trainingView(dev: Device, faction: FactionConfig, save: SaveData
   show(sel);
 
   const head = el('header', 'bha-exp__head bha-depart-head bha-sdg__head');
-  head.append(el('h2', 'bha-plan__title', faction.training.title), provisionalTag());
+  head.append(el('h2', 'bha-plan__title', faction.training.title));
   head.dataset.title = title;
   const { app } = lcdPage(dev.view, { cls: 'bha-tower bha-sdg bha-thall bha-train-list', cols: '1fr 2.2fr' }, head, [list], [stage]);
   app.dataset.screen = 'training-list';

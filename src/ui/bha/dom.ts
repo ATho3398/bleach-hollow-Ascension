@@ -6,7 +6,7 @@
 //   icon('i-attack', 'sm'|'md'|'lg'?)    → <svg class="bha-icon"><use href="#i-…"/></svg> (스프라이트는 앱 시작 때 mountSprite 가 꽂음)
 //   button({ label, variant?, size?, icon?, block?, on?, onClick? })  → button.bha-btn
 //   meter({ kind, label, value, max, … }) → role=meter 상태 바 (--fill, 선택: --ghost, 위험 구간 --zone)
-//   chip(text, mod?) / tag(text, mod?) / provisionalTag()
+//   chip(text, mod?) / tag(text, mod?)
 //   notice(kind, text, opts?)           → .bha-notice (아이콘 + 본문)
 //   panel({ title?, aside?, mod? }, ...nodes)
 //   info(rows)                          → dl.bha-infotable (행: label, value, mod?)
@@ -205,15 +205,8 @@ export function chip(text: string, mod?: 'weak' | 'rare' | 'danger' | 'seal' | '
   return el('span', mod ? `bha-chip bha-chip--${mod}` : 'bha-chip', text);
 }
 
-export function tag(text: string, mod?: 'provisional' | 'kind' | 'elite' | 'normal'): HTMLElement {
+export function tag(text: string, mod?: 'kind' | 'elite' | 'normal'): HTMLElement {
   return el('span', mod ? `bha-tag bha-tag--${mod}` : 'bha-tag', text);
-}
-
-/** 임시 데이터 표시 태그 (CLAUDE.md 규칙 1). GDD 100장(C.171): 테스트 모드에서만 보이고 일반 화면은 숨김 — 설정 > 정보에 '임시 수치 있음' 한 줄 */
-export function provisionalTag(text = '임시'): HTMLElement {
-  const t = tag(text, 'provisional');
-  t.hidden = !devText();
-  return t;
 }
 
 export type NoticeKind = 'info' | 'warn' | 'good' | 'rare' | 'danger' | 'risk';

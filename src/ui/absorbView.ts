@@ -309,7 +309,7 @@ export function absorbInfoLine(faction: FactionConfig, id: string): string | nul
 }
 
 export function absorbDesc(text: string): string {
-  return text.split('\n').filter((l) => !/^\s*(\[임시\]\s*)?효과\s*:/.test(l) && !/회분/.test(l)).join('\n');
+  return text.split('\n').filter((l) => !/^\s*효과\s*:/.test(l) && !/회분/.test(l)).join('\n');
 }
 
 /** 흡수 화면 바깥 연결 (다시 뽑기권은 C.648 에 삭제 — 사용자 2026-12-05 "다시뽑기권 아예 없애.") */
