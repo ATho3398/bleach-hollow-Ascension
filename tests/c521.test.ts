@@ -14,7 +14,7 @@ describe('C.521 추파카브라', () => {
   });
   it('설명 = 고정 블록은 더 생기지 않고, 혈 블록도 평소대로', () => {
     const d = evoText(a.description, 'hollow');
-    expect(d).toContain('고정 혈 블록은 더 생기지 않음'); // C.1 (옛 기대 '이 고정 블록은 더 생기지 않고' · '혈 블록도 평소대로')
+    expect(d).toContain('고정 혈 블록은 더 생기지 않음'); // C.753 (옛 기대 '이 고정 블록은 더 생기지 않고' · '혈 블록도 평소대로')
     expect(d).toContain('다른 혈 블록은 평소대로 생성');
     expect(d).not.toContain('다른 혈 블록은 저절로 생기지 않고');
   });

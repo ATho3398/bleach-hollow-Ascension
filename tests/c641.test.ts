@@ -73,7 +73,7 @@ describe('데이터 (종족 분기 없음)', () => {
       const t = evoUniqueLines(id, SH, '만해').map((l) => l.text).join(' / ');
       expect(t, id).not.toMatch(/\{|키울수록|다 키우면|지각 파열/);
     }
-    expect(evoText(evoFormEntry('h4:fusion:water+earth', SH)!.ability!.description, SH)).toContain('방어막이 깨지거나 시간이 다 돼 사라질 때'); // C.1 (옛 기대 '방어막이 깨지거나 사라지면') · 이소 = 흙 속성 — 자기 능력 설명 안의 한 줄
+    expect(evoText(evoFormEntry('h4:fusion:water+earth', SH)!.ability!.description, SH)).toContain('방어막이 깨지거나 시간이 다 돼 사라질 때'); // C.753 (옛 기대 '방어막이 깨지거나 사라지면') · 이소 = 흙 속성 — 자기 능력 설명 안의 한 줄
   });
 });
 

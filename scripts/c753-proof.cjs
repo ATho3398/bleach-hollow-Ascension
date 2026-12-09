@@ -1,11 +1,11 @@
-// C.1 proof (GDD 8-7 능력 설명 말투): PC 844×390 1배. 가방 무기 탭 무기 능력 상자 — 불(t4:fire:special 호로) · 독(t4:poison:special 사신) · 흙(t4:earth:physical 호로),
-// 각 상자를 펼친 보기(-full, 스크롤 없이 전체 글) · 상태 화면 특성 칸(4단계 특성 풀·탈착 특성 '블록 치명 확률'). 실행: node scripts/c1-proof.cjs [저장 폴더]
+// C.753 proof (GDD 8-7 능력 설명 말투): PC 844×390 1배. 가방 무기 탭 무기 능력 상자 — 불(t4:fire:special 호로) · 독(t4:poison:special 사신) · 흙(t4:earth:physical 호로),
+// 각 상자를 펼친 보기(-full, 스크롤 없이 전체 글) · 상태 화면 특성 칸(4단계 특성 풀·탈착 특성 '블록 치명 확률'). 실행: node scripts/c753-proof.cjs [저장 폴더]
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
 
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c1'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c753'));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function boot(page, url, faction, form) {
