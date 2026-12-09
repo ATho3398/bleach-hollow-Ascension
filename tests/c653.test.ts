@@ -37,7 +37,7 @@ describe('장착 블록 몫 보정', () => {
   it('코등이 = 장착 블록 등장 확률 단계마다 +1%p, 문구 한 줄', () => {
     expect(weaponPartStats('guard', 4, { tierIndex: 3, formId: null }, 'hollow')).toEqual({ blockShare: W.blockSharePerLevel * 4 });
     const s = newSaveData('hollow', 1);
-    s.weapon.parts.guard = 3;
+    s.weapon.parts.guard = 30; // C.748 100강: 옛 +3 = 새 +30
     expect(weaponPartText(s, 'guard', () => '')).toBe('장착 블록 등장 확률 +3%');
   });
 });

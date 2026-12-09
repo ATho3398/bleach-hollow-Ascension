@@ -8,7 +8,7 @@ import {
   type ExpeditionState,
 } from '../src/engine/expedition';
 import { restoreExpedition, serializeExpedition } from '../src/engine/expedition/snapshot';
-import { endlessChapterOf, endlessJadeOf, endlessRA, endlessStageId, endlessUnlocked, isEndlessClear, isEndlessLevelOpen, newEndlessState, sanitizeEndless, settleEndless } from '../src/engine/endless';
+import { endlessChapterOf, endlessJadeOf, endlessRA, endlessStageId, endlessUnlocked, isEndlessClear, newEndlessState, sanitizeEndless, settleEndless } from '../src/engine/endless';
 import { stageRA } from '../src/engine/difficulty';
 import { chapterOfStage, getStage } from '../src/data/adventure';
 import { migrateSave, newSaveData, recordExpedition, SAVE_FORMAT_VERSION, TRACK_KEYS } from '../src/game';
@@ -134,29 +134,23 @@ describe('C.738 무한 모험 원정', () => {
   });
 });
 
-describe('C.738 기록·영옥·열림', () => {
-  it("'깸' = 3바퀴 이상 또는 보스 1회 → 다음 난이도 열림 · 영옥 d × 1 한 번만 · 최고 기록", () => {
+describe('C.738 기록·영옥 (C.751 열림 삭제)', () => {
+  it("'깸' = 3바퀴 이상 또는 보스 1회 → 영옥 d × 1 한 번만 · 최고 기록", () => {
     const s = newEndlessState();
-    expect(isEndlessLevelOpen(s, 1)).toBe(true);
-    expect(isEndlessLevelOpen(s, 2)).toBe(false);
     const a = settleEndless(s, 1, 2, 0);
-    expect(a).toMatchObject({ best: true, firstClear: false, jade: 0, opened: null });
+    expect(a).toMatchObject({ best: true, firstClear: false, jade: 0 });
     const b = settleEndless(s, 1, 3, 0);
-    expect(b).toMatchObject({ best: true, firstClear: true, jade: endlessJadeOf(1), opened: 2 });
+    expect(b).toMatchObject({ best: true, firstClear: true, jade: endlessJadeOf(1) });
     expect(endlessJadeOf(7)).toBe(7);
     expect(endlessJadeOf(20)).toBe(20);
     const c = settleEndless(s, 1, 2, 0);
-    expect(c).toMatchObject({ best: false, firstClear: false, jade: 0, opened: null });
+    expect(c).toMatchObject({ best: false, firstClear: false, jade: 0 });
     expect(s.levels['1']).toEqual({ laps: 3, boss: 0 });
     const d = settleEndless(s, 2, 1, 1); // 보스 1회 = 깸
-    expect(d).toMatchObject({ firstClear: true, jade: 2, opened: 3 });
+    expect(d).toMatchObject({ firstClear: true, jade: 2 });
     expect(isEndlessClear(s.levels['2'])).toBe(true);
-    expect(s.open).toBe(3);
-    // 20 = 끝 (21 없음)
-    const t = newEndlessState();
-    t.open = 20;
-    expect(settleEndless(t, 20, 3, 0).opened).toBeNull();
-    expect(t.open).toBe(20);
+    expect(s).not.toHaveProperty('open');
+    expect(settleEndless(newEndlessState(), 20, 3, 0)).not.toHaveProperty('opened');
   });
   it('recordExpedition: 무한 기록·영옥 · 스테이지 클리어·마지막 스테이지는 그대로 · 런 로그 mode·난이도·바퀴·보스·선택', () => noGrowth(() => {
     const save = newSaveData('hollow', 0);
@@ -174,9 +168,8 @@ describe('C.738 기록·영옥·열림', () => {
     const jade = save.shared.jade;
     recordExpedition(save, exp, Date.now());
     expect(save.endless.levels['1']!.laps).toBe(3);
-    expect(save.endless.open).toBe(2);
     expect(save.shared.jade).toBe(jade + 1);
-    expect(exp.endlessSettled).toMatchObject({ level: 1, best: true, firstClear: true, jade: 1, opened: 2 });
+    expect(exp.endlessSettled).toMatchObject({ level: 1, best: true, firstClear: true, jade: 1 });
     expect(save.adventure.last).toEqual(last);
     expect(Object.keys(save.adventure.cleared)).toHaveLength(0);
     const r = save.runLog.runs[save.runLog.runs.length - 1]!;
@@ -185,24 +178,23 @@ describe('C.738 기록·영옥·열림', () => {
     expect(r.stageRun).toBe(3);
     expect(r.stageLapChoices).toEqual(['continue', 'continue', 'return']);
   }));
-  it('세이브 보정: 깨진 값 버림 · 깬 난이도 + 1 은 늘 열림', () => {
+  it('세이브 보정: 깨진 값 버림 · 옛 open 은 버림 (C.751)', () => {
     const s = sanitizeEndless({ open: 99, levels: { '3': { laps: 4, boss: 0 }, x: 1, '25': { laps: 3, boss: 0 }, '5': { laps: 0, boss: 2 } } });
-    expect(s.open).toBe(20);
+    expect(s).not.toHaveProperty('open');
     expect(Object.keys(s.levels)).toEqual(['3']);
-    expect(sanitizeEndless({ open: 1, levels: { '3': { laps: 3, boss: 0 } } }).open).toBe(4);
     expect(sanitizeEndless(null)).toEqual(newEndlessState());
   });
 });
 
 describe('C.738 세이브 형식 126', () => {
-  it('125 → 126: 트랙마다 새 무한 기록 (난이도 1 열림)', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(126);
+  it('125 → 126 (→ 127): 트랙마다 새 무한 기록', () => {
+    expect(SAVE_FORMAT_VERSION).toBeGreaterThanOrEqual(126);
     expect(TRACK_KEYS).toContain('endless');
     const old = JSON.parse(JSON.stringify(newSaveData('hollow', 0)));
     old.meta.format = 125;
     delete old.endless;
     const m = migrateSave(old)!;
-    expect(m.meta.format).toBe(126);
+    expect(m.meta.format).toBe(SAVE_FORMAT_VERSION);
     expect(m.endless).toEqual(newEndlessState());
   });
 });

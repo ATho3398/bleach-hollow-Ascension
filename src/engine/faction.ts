@@ -574,8 +574,6 @@ export interface FactionConfig {
   matchupText: { strong: string; weak: string };
   /** 진화 임박 알림 문구 (GDD 20-5 v4.1): 남은 걸음 20% / 10% 순간 한 번씩 */
   evolutionNearText: [string, string];
-  /** 진화 이유 문구 (GDD 134장 3, C.211): 칸 = 도착 단계(tierIndex, 0 은 빈 목록). 그 단계가 된 이유가 느껴지는 1~2줄 — 진화 연출 마지막 줄·결과 화면 */
-  evolutionReasons: string[][];
   /** 튜토리얼 원정 흡수 직후 치명상 카드 (GDD 134장 2, C.211): 1~2장 */
   tutorialWound: { title: string; body: string }[];
   /** 둥지 / 대원실 (GDD 7장) */
@@ -610,6 +608,8 @@ export interface FactionConfig {
   refineStoneName: string;
   /** 무기 부위 이름 (GDD 9-1 v6.297, C.595): 엔진 키 handle·guard·blade·engrave → 표시 이름. 두 종족 같은 이름 손잡이·코등이·칼날·각인 (v6.298 사용자 확정 — 호로도 4단계부터 칼) */
   weaponParts: Record<'handle' | 'guard' | 'blade' | 'engrave', string>;
+  /** 무기 부위 그림 키 바꿔치기 (GDD 9-1, C.760): 부위 → 그림 키. 없으면 공용 키 weapon.<부위>. 종족마다 다른 칼날 그림(사신 먹색 · 호로 흰 칼날)을 종족 설정에서 정한다 */
+  weaponPartArt?: Partial<Record<'handle' | 'guard' | 'blade' | 'engrave', string>>;
   /** 장비 화면 문구 (GDD 108장 6번): 화면·방 버튼 이름(title), 소모품 칸 이름(battleSlot). 없으면 '장비'·'소모품' */
   gearScreen?: { title?: string; battleSlot?: string };
   /** 해방 (GDD 22-5): 이름·컷인·풀릴 때 문구 */
@@ -696,6 +696,14 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
   for (const k of ['weaponName', 'refineStoneName']) if (!isString(r[k])) errors.push(`${k}: 비어 있지 않은 문자열이어야 한다`);
   const wp = (r.weaponParts ?? {}) as Record<string, unknown>;
   for (const k of ['handle', 'guard', 'blade', 'engrave']) if (!isString(wp[k])) errors.push(`weaponParts.${k}: 비어 있지 않은 문자열이어야 한다`);
+  if (r.weaponPartArt !== undefined) {
+    const wa = r.weaponPartArt as Record<string, unknown>;
+    if (typeof wa !== 'object' || wa === null || Array.isArray(wa)) errors.push('weaponPartArt: { handle?, guard?, blade?, engrave? } 그림 키');
+    else for (const [k, v] of Object.entries(wa)) {
+      if (!['handle', 'guard', 'blade', 'engrave'].includes(k)) errors.push(`weaponPartArt.${k}: 무기 부위가 아니다`);
+      else if (!isString(v)) errors.push(`weaponPartArt.${k}: 비어 있지 않은 그림 키여야 한다`);
+    }
+  }
   if (r.gearScreen !== undefined) {
     const gs = r.gearScreen as Record<string, unknown>;
     if (typeof gs !== 'object' || gs === null || Array.isArray(gs)) errors.push('gearScreen: { title?, battleSlot? }');
@@ -800,8 +808,6 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
   const mt = (r.matchupText ?? {}) as Record<string, unknown>;
   if (!isString(mt.strong) || !isString(mt.weak)) errors.push('matchupText: { strong, weak } 문자열');
   if (!isStringTuple(r.evolutionNearText, 2)) errors.push('evolutionNearText: 문자열 2개');
-  const er = r.evolutionReasons;
-  if (!Array.isArray(er) || er.length !== 4 || !er.every((x, i) => Array.isArray(x) && x.length <= 2 && (i === 0 || x.length >= 1) && x.every(isString))) errors.push('evolutionReasons: 단계 4칸, 1단계 빈 목록·나머지 문자열 1~2줄');
   const tw = r.tutorialWound;
   if (!Array.isArray(tw) || tw.length < 1 || tw.length > 2 || !tw.every((c) => isRec(c) && isString(c.title) && isString(c.body))) errors.push('tutorialWound: { title, body } 1~2장');
   if (r.maxChain !== undefined && !(Number.isInteger(r.maxChain) && (r.maxChain as number) >= 1)) errors.push('maxChain: 1 이상 정수');

@@ -24,7 +24,11 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 254; // C.738 (GDD 6-18 무한 모험, 마스터AW 2026-12-09): provisional.endless 신설 — minRebirths 1(사용자 확정)·levels 20(사용자 확정)·chapterByLevel(마스터 결정)·top R 540·A 8(d20, 측정 맞춤)·lapGrowth 0.3(지시 0.08 → 측정 맞춤)·lapReward 0.1·mazeSize 9×6·clearLaps 3·jadePerLevel 1·maxJade 20 (임시값 provisional). 다른 수치 그대로.
+export const BALANCE_VERSION = 258; // 진화체 고유 블록 (GDD 8-7 v6.487, C.757 — 마스터AW 결정 B, 물공 기술이 고유 블록 하나에만): physBlocks.damageByElement 혈 0.85 → 1.1 · knockback.bonus 1.5 → 1.95 (혈 가장 빠름, ±30% 안, provisional)
+// 이전: BALANCE_VERSION = 257; // C.751 (GDD 6-18 v6.481, 사용자 2026-12-09 "내 현재스펙 계산해서 추천하는 난이도에 추천난이도 표기하고"): provisional.endless.recommend.anchors 신설(추천 난이도 기준점 [몸 점수, 난이도] 7개 — 1단계 → 1 · 해방 → 7 · 등급 상 → 12 · 환생 5회 → 19 · 풀강 초월체 → 20, scripts/endless-calibrate.ts 측정 맞춤). 다른 수치 그대로.
+// 이전: BALANCE_VERSION = 256; // C.748 (GDD 9-1 v6.478 무기 100강, 사용자 2026-12-09 "무기 강화 한 100강으로 하자. 수치는 지금꺼 100에 맞춰서 쪼개"): provisional.weapon maxLevel 10 → 100 · 단계 효과 ÷10(speed 0.0006·blockShare 0.001·damage 0.001) · refLevel 30 · slotLevels [10,50,100] · goldPer·stonesPer → costTotal { gold 4400, stones 55 }(옛 0→10 총비용과 같음). 다른 수치 그대로.
+// 이전: BALANCE_VERSION = 255; // C.746 (GDD 6-17·6-18 v6.476, 사용자 2026-12-09 "스토리모험은 맵 그냥 정해두랬지. 선택지가 왜나와 … 최소한 2칸 이상 지나야 선택지 나오게 해"): adventure.stageMap = 외길 맵 값(lapSteps·lapFights·aspect — 옛 minutes·stepsPerMinute·stepTolerance·gridPerStep·minHeight·forkMore·branchesPerLap 삭제) · maze.forkGap 2 신설. 전투 수치 그대로.
+// 이전: BALANCE_VERSION = 254; // C.738 (GDD 6-18 무한 모험, 마스터AW 2026-12-09): provisional.endless 신설 — minRebirths 1(사용자 확정)·levels 20(사용자 확정)·chapterByLevel(마스터 결정)·top R 540·A 8(d20, 측정 맞춤)·lapGrowth 0.3(지시 0.08 → 측정 맞춤)·lapReward 0.1·mazeSize 9×6·clearLaps 3·jadePerLevel 1·maxJade 20 (임시값 provisional). 다른 수치 그대로.
 // 이전: BALANCE_VERSION = 253; // C.736 (GDD 6-17 v6.466 스토리 모험 바퀴 수·바퀴별 고정 맵, 마스터AW 2026-12-09 마스터안 A·B): provisional.adventure.stageLaps(임시 바퀴 공식) 삭제 — 바퀴 수 = chapters.json laps 확정값 · adventure.stageMap 신설(맵 만들기 도구 값: 챕터 목표 분·분당 걸음·갈림길 늘림·보스 앞 휴식 — 굳힌 맵은 maps/ch<N>.json). 전투 수치 그대로.
 // 이전: BALANCE_VERSION = 252; // C.735 (GDD 6-2 v6.465, 마스터AW 결정 2026-12-09): provisional.adventure.chapterBossJade { 1: 5, 2: 5, 3: 15 } 신설 — 옛 스토리 장 첫 완주 영옥을 스토리 모험 챕터 보스 첫 처치로. 전투 수치 그대로.
 // 이전: BALANCE_VERSION = 251; // C.734 (GDD 6-1 v6.464 옛 스토리 삭제 → 스토리 모험, 사용자 2026-12-09): provisional.story(화 골드·먹이·화 첫 클리어 영옥·장 영옥) 삭제 · adventure.unlockChapter { special 1, track 3 } 추가 · boss.reward.firstJade 를 스토리 모험 끝방 보스 첫 처치로 옮김. 전투 수치 그대로.
@@ -611,23 +615,35 @@ export const BALANCE = {
       /** 스토리 모험 챕터 보스 첫 처치로 여는 것 (C.734, GDD 6-1·6-16·12절 — 옛 스토리 조건을 옮김, 마스터 결정 2026-12-09): 일반 갈래 그 챕터 마지막 스테이지 클리어.
        *  special = 특수던전(탑·요일던전·보스전) · track = 붕옥 등장·두 번째 종족 트랙(그 종족) · 공명(모든 종족 트랙) */
       unlockChapter: { special: 1, track: 3 },
-      /** 스토리 모험 고정 맵 만들기 (GDD 6-17 v6.466, C.736 — 마스터AW 2026-12-09 마스터안 B, provisional): scripts/build-story-maps.ts 가 이 값으로 바퀴별 맵을 한 번 만들어 maps/ch<N>.json 에 굳힌다
-       *  (여기 값을 바꿔도 이미 굳힌 맵은 안 바뀐다 — 도구 --rebuild 때만).
-       *  minutes = 챕터별 스테이지 하나(보스까지 전체) 목표 분 [최소, 최대](갓 그 스테이지 권장 단계 봇·자동 진행) — 한 바퀴 걸음 목표 = 목표 가운데 × stepsPerMinute ÷ 바퀴 수
-       *  (길 길이 (최소+최대)/2 가 목표 ± stepTolerance 인 시드만 고른다 · 격자 칸 수 = 걸음 목표 × gridPerStep, aspect = 높이 ÷ 너비, minHeight 이상) ·
-       *  contentChance = 챕터별 내용 칸 비율(없으면 maze.contentChance) · forkMore = 뒤 바퀴 갈림길 수 = 앞 바퀴 + [최소, 최대] ·
-       *  bossRestAhead = 마지막 바퀴 보스방 몇 칸 앞(모든 길이 지나는 큰 길 칸)에 휴식 칸 [최소, 최대] · branchesPerLap = 곁길 시도 비율 × (1 + 이 값 × (바퀴 − 1)) — 뒤 바퀴 갈림길을 늘리려고 */
+      /** 스토리 모험 고정 맵 = 바퀴마다 갈림길 0개인 외길 (GDD 6-17 v6.476, C.746 — 사용자 2026-12-09 "스토리모험은 맵 그냥 정해두랬지. 선택지가 왜나와", 마스터AW 결정 · provisional 맵 값):
+       *  scripts/build-story-maps.ts 가 이 값으로 바퀴별 외길(격자 안 꺾인 뱀길)을 한 번 만들어 maps/ch<N>.json 에 굳힌다(여기 값을 바꿔도 굳힌 맵은 안 바뀐다 — 도구 --rebuild 때만).
+       *  lapSteps = 스테이지별 한 바퀴 걸음 수(출발 → 끝방) = C.736 갈림길 맵에서 자동 진행(갈림길 고르게 무작위)이 실제로 걷는 평균 걸음(바퀴 평균, scripts/c742-measure.ts) ·
+       *  lapFights = 한 바퀴 전투+강적 칸 목표 = 같은 측정의 평균(내용 칸은 contentChance 비율로 뽑고, 그중 전투 수가 이 값에 가장 가까운 시드를 고른다 — 한 바퀴 시간·보상 유지) ·
+       *  contentChance = 챕터별 내용 칸 비율 · aspect = 뱀길 격자 높이 ÷ 너비 어림 · bossRestAhead = 마지막 바퀴 보스방 몇 칸 앞 휴식 칸 [최소, 최대] */
       stageMap: {
-        minutes: [[2, 4], [5, 9], [8, 13], [10, 16], [10, 16], [14, 20], [14, 20], [14, 20]] as readonly (readonly [number, number])[],
-        stepsPerMinute: 11,
-        stepTolerance: 0.15,
-        gridPerStep: 2.2,
-        aspect: 0.6,
-        minHeight: 4,
         contentChance: [0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35, 0.35] as readonly number[],
-        forkMore: [1, 2] as readonly [number, number],
+        aspect: 0.6,
         bossRestAhead: [2, 3] as readonly [number, number],
-        branchesPerLap: 0.35,
+        lapSteps: {
+          '1-1': 29, '1-2': 27, '1-3': 14, '1-4': 14,
+          '2-1': 31, '2-2': 33, '2-3': 32, '2-4': 23, '2-5': 32, '2-6': 22, '2-7': 22,
+          '3-1': 50, '3-2': 32, '3-3': 32, '3-4': 33, '3-5': 34, '3-6': 34, '3-7': 26, '3-8': 31, '3-9': 24, '3-10': 26,
+          '4-1': 39, '4-2': 39, '4-3': 30, '4-4': 39, '4-5': 28, '4-6': 30, '4-7': 23,
+          '5-1': 43, '5-2': 29, '5-3': 29, '5-4': 31, '5-5': 30, '5-6': 24,
+          '6-1': 39, '6-2': 36, '6-3': 39, '6-4': 31, '6-5': 29,
+          '7-1': 37, '7-2': 40, '7-3': 31, '7-4': 30, '7-5': 31,
+          '8-1': 39, '8-2': 35, '8-3': 30, '8-4': 39, '8-5': 39, '8-6': 30, '8-7': 33, '8-8': 32, '8-9': 31, '8-10': 32, '8-11': 28, '8-12': 31,
+        } as Readonly<Record<string, number>>,
+        lapFights: {
+          '1-1': 13, '1-2': 14, '1-3': 5, '1-4': 3,
+          '2-1': 7, '2-2': 9, '2-3': 8, '2-4': 7, '2-5': 8, '2-6': 7, '2-7': 5,
+          '3-1': 14, '3-2': 10, '3-3': 12, '3-4': 9, '3-5': 11, '3-6': 11, '3-7': 6, '3-8': 7, '3-9': 7, '3-10': 10,
+          '4-1': 12, '4-2': 13, '4-3': 8, '4-4': 11, '4-5': 8, '4-6': 10, '4-7': 8,
+          '5-1': 14, '5-2': 9, '5-3': 10, '5-4': 10, '5-5': 8, '5-6': 7,
+          '6-1': 9, '6-2': 13, '6-3': 12, '6-4': 10, '6-5': 10,
+          '7-1': 11, '7-2': 11, '7-3': 9, '7-4': 9, '7-5': 10,
+          '8-1': 13, '8-2': 10, '8-3': 9, '8-4': 12, '8-5': 12, '8-6': 10, '8-7': 12, '8-8': 12, '8-9': 8, '8-10': 11, '8-11': 9, '8-12': 10,
+        } as Readonly<Record<string, number>>,
       },
       stages: [
         { id: '1-1', R: 42, A: 1, kind: 'normal' }, { id: '1-2', R: 46, A: 1, kind: 'normal' }, { id: '1-3', R: 50, A: 1, kind: 'normal' }, { id: '1-4', R: 55, A: 1, kind: 'boss' },
@@ -994,13 +1010,13 @@ export const BALANCE = {
       /** 평타형 대가 (GDD 84장 3번, C.142 provisional — 사용자 "블록 캐는 평타캐보다(블록 다 쓴다고 할 시), 좀 더 쎄고 클률 살짝 더 높게"): 물공 몸이 주는 피해(평타·블록) 배율. 속성별 값이 없으면 damage.
        *  블록 보정(combat.blockPlayDamage·blockPlayCrit = 치명 +4%p)은 물공 몸에 안 붙는다(C.136). 물리 분류 몸 자체가 빨라(물공 블록을 떼도 블록형보다 빠름) 보정만으로는 못 맞춰 물공 몸 피해를 깎는다 */
       damage: 0.76, // C.147: 0.78 → 0.76 (94장 B 로 블록형이 속성 보너스를 잃어 84장 3번 가드 ×0.98 — 블록형이 조금 빠르게)
-      damageByElement: { fire: 0.65, earth: 0.85, blood: 0.85 } as Record<string, number>,
+      damageByElement: { fire: 0.65, earth: 0.85, blood: 1.1 } as Record<string, number>, // C.757 (마스터AW 결정 B — 고유 블록 하나만 바뀜): 혈 0.85 → 1.1 (+29%, 49-9 혈 가장 빠름). 불·흙·뇌 상향은 되돌림(측정 몸 고친 것만으로)
       /** 흙 블록 '바위 자세': 사용 후 seconds 동안 받는 피해 −takenReduction, 그동안 맞을 때마다 다음 평타 피해 +perHit(최대 +max, 평타 한 번에 다 씀) */
       stoneStance: { seconds: 12, takenReduction: 0.55, perHit: 0.1, max: 0.5 },
       /** 흙 특성 '굳은 주먹': 되갚기(39장)가 터지면 다음 평타 hits 회 피해 +bonus */
       hardFist: { hits: 3, bonus: 0.4 },
       /** 혈 블록 '피 튀기기': 사용 후 다음 평타 hits 회 피해 +bonus + 넉백(적이 seconds 동안 공격·행동 못 함) */
-      knockback: { hits: 40, bonus: 1.5, seconds: 0.5 },
+      knockback: { hits: 40, bonus: 1.95, seconds: 0.5 }, // C.757: bonus 1.5 → 1.95 (+30%, 혈 가장 빠름)
       /** 혈 특성 '피 냄새': 넉백 중인 적에게 평타 흡혈 ×drainMultiplier */
       bloodScent: { drainMultiplier: 2 },
       /** 불 특성 '불씨 모으기': 블록 바에 쌓인 불 공격 블록 1개당 평타 최종 피해 +per (최대 +max = 8개) */
@@ -1418,6 +1434,10 @@ export const BALANCE = {
       clearLaps: 3,
       jadePerLevel: 1,
       maxJade: 20,
+      /** 추천 난이도 (C.751, provisional): 몸 점수 S(능력치 평균 × (1 + 붕옥 데미지)) → 기준점 [점수, 난이도] 사이 로그 보간 → 반올림.
+       *  기준점 = 사다리 대표 몸 × 자동 진행 봇 측정(scripts/endless-calibrate.ts, 12판씩) '약 3바퀴' 난이도: 1단계 S57 d1 2.6 · 3단계 S115 d4 2.5 · 해방 S212 d7 3.4 · 등급 상 S469 d12 3.1 ·
+       *  노력치 최대 S555 d14 2.6 · 환생 5회 S779 d19 3.4 · 풀강 초월체(붕옥 150강) d20 3.7 */
+      recommend: { anchors: [[57, 1], [115, 3], [212, 7], [469, 12], [555, 13], [779, 19], [1000, 20]] as readonly (readonly [number, number])[] },
     },
     /** 사각 미로 (GDD 6-17 v6.311·v6.312 갈래 지도 개편 — 옛 provisional.branchMap(C.592~C.597) 대체 — 마스터안 provisional, C.604): 기본 크기(너비·높이 — 사냥터·던전 데이터가 덮어씀, 크기 제한 없음) ·
      *  빈 길 칸이 내용 칸이 될 확률(3~4칸에 하나) · 내용 확률 · 강적·휴식은 출발에서 n걸음부터 · 곁길 시도(칸 수 × 비율)·곁길 최대 길이 · 큰 길 목적지 쏠림 ·
@@ -1429,6 +1449,9 @@ export const BALANCE = {
       eliteRestFrom: 4,
       /** 첫 갈림길 = 출발에서 이 걸음 수 이상인 칸부터 (GDD 6-17 v6.457 — 사용자 2026-12-08 확정 "최소한 2칸 넘어 갔을 때만 갈림길 나오게 해": 출발 0 → 1 → 2 칸은 외길, 3걸음째 칸부터 갈림길. provisional 아님 · 옛 v6.371 = 1) */
       forkFrom: 3,
+      /** 갈림길 사이 간격 (GDD 6-18 v6.476 — 사용자 2026-12-09 "선택지 나오는거, 2칸 연속 안나오게 해라. 최소한 2칸 이상 지나야 선택지 나오게 해", provisional 아님):
+       *  어떤 길로 가든 한 갈림길을 지나 다음 갈림길까지 일반 칸 ≥ 이 값 (길을 따라 두 갈림길 사이 거리 ≥ 3). 무한 모험·사냥터·던전 미로 모두 */
+      forkGap: 2,
       branchesPerCell: 0.12,
       branchMaxLen: 7,
       goalBias: 0.2,
@@ -2197,19 +2220,23 @@ export const BALANCE = {
     //  statPerLevel = 칼날(옛 무기 능력치 줄 그대로) · critPerLevel = 손잡이 치명 확률(+6 = 1.5% = 옛 레어 장신구 치명 줄·옛 무기 +6 참고 줄과 같은 크기) ·
     //  guardPerLevel = 코등이 방어·정신력 각각(둘 합 +6 = 0.108 = 옛 무기 +6 줄과 같은 크기) · slotLevels = 각인 부위 단계.
     //  refLevel = 참고 줄 '그 단계 평균 장비'의 부위마다 단계(옛 무기 +6 = 재화 1+…+6 = 21 몫 → 네 부위 +3 = 6 × 4 = 24 몫, 옛 refLevel 6)
+    // C.748 (GDD 9-1 v6.478 — 사용자 2026-12-09 "무기 강화 한 100강으로 하자. 수치는 지금꺼 100에 맞춰서 쪼개"): maxLevel 10 → 100. 옛 +n 효과 = 새 +10n 효과
+    //  (단계마다 효과 ÷10: speedPerLevel 0.006 → 0.0006 · blockSharePerLevel 0.01 → 0.001 · damagePerLevel 0.01 → 0.001, 사이 단계는 선형 — 반올림은 같은 식) · 각인 칸 +1·+5·+10 → +10·+50·+100 ·
+    //  refLevel 3 → 30(같은 참고 줄) · 비용 = 0→100 총비용이 옛 0→10 총비용(골드 80 × 55 = 4400 · 제련석 1 × 55 = 55)과 같게, 곡선 모양(다음 단계에 비례) 유지 —
+    //  다음 단계 n 비용 = round(총비용 × n(n+1)/2 ÷ 5050) − round(총비용 × (n−1)n/2 ÷ 5050) (누적을 반올림해 차이를 쓰니 총합이 정확히 맞고, 앞 단계 제련석은 0 인 칸이 있다). 세이브 = 부위 단계 ×10(형식 127)
     weapon: {
-      maxLevel: 10,
+      maxLevel: 100,
       // C.649 (GDD 9-1 v6.376 부위 효과 교체, 사용자 2026-12-05 "무기 강화는 손잡이=공속, 블속, 코등이 물마크확, 칼날=물마뎀 강화로 ㄱㄱ" — provisional, 기준 +10 = 장비 한 칸 이하):
       //  speedPerLevel = 손잡이 공격속도·블록속도 각각 round(기준 능력치 97.5 × 0.006 × 단계) → +10 = 6·6(합 12 = 전설 신발 공격속도 줄 12 한 줄) — 노력치 밖 몫(0.3초·1초 끝, GDD 7절)
       //  blockSharePerLevel = 코등이 장착 블록 등장 확률(기본 공격 블록 몫 → 장착 블록 몫, %p — 사용자 2026-12-05 "장착한 블록 확률 증가 … 코등이도 효과 이거로") → +10 = 10%p
       //   (3칸 몸 기본 몫 15% → 5% = blockPool.basicShareFloor, 장착 블록 몫 85% → 95% ≈ 블록 수 +12% — 장신구 한 칸 수준) · damagePerLevel = 칼날 내 피해(물리·특수) → +10 = +10% = 출정품 '용기' 한 칸(power 0.1)
-      speedPerLevel: 0.006,
-      blockSharePerLevel: 0.01,
-      damagePerLevel: 0.01,
-      refLevel: 3,
-      goldPer: 80,
-      stonesPer: 1,
-      slotLevels: [1, 5, 10] as readonly number[],
+      speedPerLevel: 0.0006,
+      blockSharePerLevel: 0.001,
+      damagePerLevel: 0.001,
+      refLevel: 30,
+      /** 0 → maxLevel 총비용 (옛 0→10: 골드 goldPer 80 × 55 · 제련석 stonesPer 1 × 55) — 단계 비용은 engine/weapon.ts weaponEnhanceCost */
+      costTotal: { gold: 4400, stones: 55 },
+      slotLevels: [10, 50, 100] as readonly number[],
       /** 각인석 효과 6종 × 등급 [노말·레어·영웅·전설] (C.661, GDD 9-1 v6.388 사용자 2026-12-05 "무기 각인도 만들자. 일단 공속, 블속, 깡 힘, 깡 지능, 깡 속성, 내 블록 확률 증가 만들어." — provisional,
        *  옛 계열 블록 피해·강적·보스·치명 피해·시작 보호막 대체). 근거: 공속·블속 = 같은 등급 ★4 신발 공속 줄(5·7·9·12) · 힘·지능 = 같은 등급 ★4 장신구 힘 줄(4·5·7·9) ·
        *  속성 = 지금 진화체 속성의 속성 피해 %(옛 계열 블록 피해 각인 3·5·8·12% 그대로) · 블록 = 장착 블록 몫 %p(1·2·3·5, 코등이 +1~+5 몫 — 기본 몫 하한 5% = 3칸 15% 의 1/3) */

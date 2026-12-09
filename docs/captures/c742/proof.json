@@ -1,0 +1,177 @@
+{
+  "shots": [
+    "01-gear-all.png",
+    "02-armor-tab.png",
+    "03-accessory-tab.png",
+    "04-gear-detail.png",
+    "05-pet-tab.png",
+    "06-reward-grid.png"
+  ],
+  "errors": [],
+  "checks": {
+    "slots": [
+      "방어구: 대장 하오리 | 대장 하오리",
+      "전투 소모품: 비어 있음 | 소모품",
+      "펫: 지옥나비 | 지옥나비",
+      "장신구 1: 영웅 올스탯 장신구 | 영웅 올스탯 장신구",
+      "장신구 2: 슈퍼 부대장 완장 | 슈퍼 부대장 완장",
+      "장신구 3: 비어 있음 | 장신구 3"
+    ],
+    "all": [
+      {
+        "name": "대장 하오리",
+        "badge": "착용",
+        "cls": "bha-card bha-itemcard is-worn is-grade-legendary",
+        "shadow": "rgb(212, 178, 94) 0px 0px 0px 2px, rgba(",
+        "art": [
+          64,
+          64
+        ]
+      },
+      {
+        "name": "슈퍼 부대장 완장",
+        "badge": "2번 착용",
+        "cls": "bha-card bha-itemcard is-worn is-grade-legendary",
+        "shadow": "rgb(212, 178, 94) 0px 0px 0px 2px, rgba(",
+        "art": [
+          64,
+          64
+        ]
+      },
+      {
+        "name": "영웅 올스탯 장신구",
+        "badge": "1번 착용",
+        "cls": "bha-card bha-itemcard is-worn is-grade-epic",
+        "shadow": "rgb(138, 116, 176) 0px 0px 0px 2px, rgba",
+        "art": [
+          64,
+          32
+        ]
+      },
+      {
+        "name": "영웅 마방 방어구",
+        "badge": null,
+        "cls": "bha-card bha-itemcard is-grade-epic",
+        "shadow": "rgb(138, 116, 176) 0px 0px 0px 1px, rgba",
+        "art": [
+          64,
+          64
+        ]
+      },
+      {
+        "name": "레어 마방 방어구",
+        "badge": null,
+        "cls": "bha-card bha-itemcard is-grade-rare",
+        "shadow": "rgb(95, 136, 176) 0px 0px 0px 1px, rgba(",
+        "art": [
+          64,
+          64
+        ]
+      },
+      {
+        "name": "노멀 체력 방어구",
+        "badge": null,
+        "cls": "bha-card bha-itemcard is-grade-normal",
+        "shadow": "rgb(47, 58, 72) 0px 0px 0px 1px, rgba(22",
+        "art": [
+          64,
+          64
+        ]
+      },
+      {
+        "name": "혈 장신구",
+        "badge": null,
+        "cls": "bha-card bha-itemcard is-grade-normal",
+        "shadow": "rgb(47, 58, 72) 0px 0px 0px 1px, rgba(22",
+        "art": [
+          64,
+          45
+        ]
+      },
+      {
+        "name": "체력 장신구",
+        "badge": null,
+        "cls": "bha-card bha-itemcard is-grade-normal",
+        "shadow": "rgb(47, 58, 72) 0px 0px 0px 1px, rgba(22",
+        "art": [
+          64,
+          45
+        ]
+      }
+    ],
+    "acc": [
+      {
+        "name": "슈퍼 부대장 완장",
+        "badge": "2번 착용",
+        "cls": "bha-card bha-itemcard is-worn is-grade-legendary",
+        "shadow": "rgb(212, 178, 94) 0px 0px 0px 2px, rgba(",
+        "art": [
+          64,
+          64
+        ]
+      },
+      {
+        "name": "영웅 올스탯 장신구",
+        "badge": "1번 착용",
+        "cls": "bha-card bha-itemcard is-worn is-grade-epic",
+        "shadow": "rgb(138, 116, 176) 0px 0px 0px 2px, rgba",
+        "art": [
+          64,
+          32
+        ]
+      },
+      {
+        "name": "혈 장신구",
+        "badge": null,
+        "cls": "bha-card bha-itemcard is-grade-normal",
+        "shadow": "rgb(47, 58, 72) 0px 0px 0px 1px, rgba(22",
+        "art": [
+          64,
+          45
+        ]
+      },
+      {
+        "name": "체력 장신구",
+        "badge": null,
+        "cls": "bha-card bha-itemcard is-grade-normal",
+        "shadow": "rgb(47, 58, 72) 0px 0px 0px 1px, rgba(22",
+        "art": [
+          64,
+          45
+        ]
+      }
+    ],
+    "grid": [
+      [
+        17,
+        11,
+        30,
+        30
+      ],
+      [
+        13,
+        7,
+        38,
+        38
+      ],
+      [
+        13,
+        7,
+        38,
+        38
+      ],
+      [
+        15,
+        10,
+        34,
+        32
+      ],
+      [
+        13,
+        7,
+        38,
+        38
+      ]
+    ]
+  }
+}

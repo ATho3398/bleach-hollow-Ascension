@@ -69,6 +69,15 @@ export function statusStatDisplay(save: SaveData): Record<StatId, StatDisplay> {
   return statDisplay(playerStatsOf(p), refStatOf(save.evolution.tierIndex), p);
 }
 
+/** 진화 결과 '달라진 점' 능력치 칩 값 (GDD 8-5 v6.477): 상태 화면 값과 같되, 방어·정신력은 받는 피해 배율(권장 단계 적 기준 — 진화하면 기준이 바뀌어
+ *  나빠진 것처럼 보임) 대신 능력치 숫자 그대로 */
+export function evolutionStatSnapshot(save: SaveData): Record<StatId, StatDisplay> {
+  const out = statusStatDisplay(save);
+  const stats = playerStatsOf(expeditionParamsOf(save));
+  for (const k of ['def', 'spr'] as const) out[k] = { text: String(Math.round(stats[k])), value: stats[k] };
+  return out;
+}
+
 /** 능력치 칸 상세 보기 (GDD v6.081 8절 '능력치 칸 = 숫자 + 실제 값 + 상세 보기', C.457): 능력치 하나에 노력치 delta 를 더하면 실제 값이 어떻게 되는가.
  *  전투 능력치(붕옥·초월자 배율 포함)에 그 배율 그대로 더한다 — 원정 전투와 같은 식. steps = 더할 노력치들(0 = 지금) */
 export function statusStatSteps(save: SaveData, k: StatId, steps: readonly number[]): { delta: number; stat: number; shown: StatDisplay }[] {

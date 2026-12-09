@@ -63,46 +63,6 @@
     "provisional": true
   },
   {
-    "id": "t-normal-passive",
-    "element": "normal",
-    "kind": "passive",
-    "name": {
-      "hollow": "노멀 패시브",
-      "shinigami": "노멀 패시브"
-    },
-    "abbr": {
-      "hollow": "노멀 패시브",
-      "shinigami": "노멀 패시브"
-    },
-    "description": {
-      "hollow": "[임시] 노멀 속성 본체 패시브다.\n효과: 일반 공격 위력 ×1.12",
-      "shinigami": "[임시] 노멀 속성 참백도 패시브다.\n효과: 일반 공격 위력 ×1.12"
-    },
-    "passive": {
-      "stat": "attackPower",
-      "multiplier": 1.12
-    },
-    "provisional": true
-  },
-  {
-    "id": "t-normal-part",
-    "element": "normal",
-    "kind": "part",
-    "name": {
-      "hollow": "노멀 파츠",
-      "shinigami": "노멀 파츠"
-    },
-    "abbr": {
-      "hollow": "노멀 파츠",
-      "shinigami": "노멀 파츠"
-    },
-    "description": {
-      "hollow": "[임시] 노멀 속성 본체 외형 파츠다. 표시만 바뀐다.",
-      "shinigami": "[임시] 노멀 속성 참백도 외형 파츠다. 표시만 바뀐다."
-    },
-    "provisional": true
-  },
-  {
     "id": "t-water-a",
     "element": "water",
     "kind": "skill",
@@ -163,46 +123,6 @@
     "role": "attack",
     "powerInAttacks": 4.2,
     "family": "family-b",
-    "provisional": true
-  },
-  {
-    "id": "t-water-passive",
-    "element": "water",
-    "kind": "passive",
-    "name": {
-      "hollow": "물 패시브",
-      "shinigami": "물 패시브"
-    },
-    "abbr": {
-      "hollow": "물 패시브",
-      "shinigami": "물 패시브"
-    },
-    "description": {
-      "hollow": "[임시] 물 속성 본체 패시브다.\n효과: 받는 피해 ×0.85",
-      "shinigami": "[임시] 물 속성 참백도 패시브다.\n효과: 받는 피해 ×0.85"
-    },
-    "passive": {
-      "stat": "damageTaken",
-      "multiplier": 0.85
-    },
-    "provisional": true
-  },
-  {
-    "id": "t-water-part",
-    "element": "water",
-    "kind": "part",
-    "name": {
-      "hollow": "물 파츠",
-      "shinigami": "물 파츠"
-    },
-    "abbr": {
-      "hollow": "물 파츠",
-      "shinigami": "물 파츠"
-    },
-    "description": {
-      "hollow": "[임시] 물 속성 본체 외형 파츠다. 표시만 바뀐다.",
-      "shinigami": "[임시] 물 속성 참백도 외형 파츠다. 표시만 바뀐다."
-    },
     "provisional": true
   },
   {
@@ -269,46 +189,6 @@
     "provisional": true
   },
   {
-    "id": "t-fire-passive",
-    "element": "fire",
-    "kind": "passive",
-    "name": {
-      "hollow": "불 패시브",
-      "shinigami": "불 패시브"
-    },
-    "abbr": {
-      "hollow": "불 패시브",
-      "shinigami": "불 패시브"
-    },
-    "description": {
-      "hollow": "[임시] 불 속성 본체 패시브다.\n효과: 일반 공격 위력 ×1.15",
-      "shinigami": "[임시] 불 속성 참백도 패시브다.\n효과: 일반 공격 위력 ×1.15"
-    },
-    "passive": {
-      "stat": "attackPower",
-      "multiplier": 1.15
-    },
-    "provisional": true
-  },
-  {
-    "id": "t-fire-part",
-    "element": "fire",
-    "kind": "part",
-    "name": {
-      "hollow": "불 파츠",
-      "shinigami": "불 파츠"
-    },
-    "abbr": {
-      "hollow": "불 파츠",
-      "shinigami": "불 파츠"
-    },
-    "description": {
-      "hollow": "[임시] 불 속성 본체 외형 파츠다. 표시만 바뀐다.",
-      "shinigami": "[임시] 불 속성 참백도 외형 파츠다. 표시만 바뀐다."
-    },
-    "provisional": true
-  },
-  {
     "id": "t-earth-a",
     "element": "earth",
     "kind": "skill",
@@ -369,46 +249,6 @@
     "role": "attack",
     "powerInAttacks": 4.2,
     "family": "family-b",
-    "provisional": true
-  },
-  {
-    "id": "t-earth-passive",
-    "element": "earth",
-    "kind": "passive",
-    "name": {
-      "hollow": "흙 패시브",
-      "shinigami": "흙 패시브"
-    },
-    "abbr": {
-      "hollow": "흙 패시브",
-      "shinigami": "흙 패시브"
-    },
-    "description": {
-      "hollow": "[임시] 흙 속성 본체 패시브다.\n효과: 받는 피해 ×0.85",
-      "shinigami": "[임시] 흙 속성 참백도 패시브다.\n효과: 받는 피해 ×0.85"
-    },
-    "passive": {
-      "stat": "damageTaken",
-      "multiplier": 0.85
-    },
-    "provisional": true
-  },
-  {
-    "id": "t-earth-part",
-    "element": "earth",
-    "kind": "part",
-    "name": {
-      "hollow": "흙 파츠",
-      "shinigami": "흙 파츠"
-    },
-    "abbr": {
-      "hollow": "흙 파츠",
-      "shinigami": "흙 파츠"
-    },
-    "description": {
-      "hollow": "[임시] 흙 속성 본체 외형 파츠다. 표시만 바뀐다.",
-      "shinigami": "[임시] 흙 속성 참백도 외형 파츠다. 표시만 바뀐다."
-    },
     "provisional": true
   },
   {
@@ -475,47 +315,6 @@
     "provisional": true
   },
   {
-    "id": "t-thunder-passive",
-    "element": "thunder",
-    "kind": "passive",
-    "name": {
-      "hollow": "뇌 패시브",
-      "shinigami": "뇌 패시브"
-    },
-    "abbr": {
-      "hollow": "뇌 패시브",
-      "shinigami": "뇌 패시브"
-    },
-    "description": {
-      "hollow": "[임시] 뇌 속성 본체 패시브다.\n효과: 일반 공격 속도 ×1.15",
-      "shinigami": "[임시] 뇌 속성 참백도 패시브다.\n효과: 일반 공격 속도 ×1.15"
-    },
-    "passive": {
-      "stat": "attackSpeed",
-      "secondsCut": 0.13
-    },
-    "provisional": true
-  },
-  {
-    "id": "t-thunder-part",
-    "element": "thunder",
-    "kind": "part",
-    "name": {
-      "hollow": "뇌 파츠",
-      "shinigami": "뇌 파츠"
-    },
-    "abbr": {
-      "hollow": "뇌 파츠",
-      "shinigami": "뇌 파츠"
-    },
-    "description": {
-      "hollow": "[임시] 뇌 속성 본체 외형 파츠다.\n효과: 치명타 확률 +5%",
-      "shinigami": "[임시] 뇌 속성 참백도 외형 파츠다.\n효과: 치명타 확률 +5%"
-    },
-    "provisional": true,
-    "critChance": 0.05
-  },
-  {
     "id": "t-blood",
     "element": "blood",
     "kind": "skill",
@@ -530,46 +329,6 @@
     },
     "role": "attack",
     "powerInAttacks": 4.2,
-    "provisional": true
-  },
-  {
-    "id": "t-blood-passive",
-    "element": "blood",
-    "kind": "passive",
-    "name": {
-      "hollow": "혈 패시브",
-      "shinigami": "혈 패시브"
-    },
-    "abbr": {
-      "hollow": "혈 패시브",
-      "shinigami": "혈 패시브"
-    },
-    "description": {
-      "hollow": "[임시] 혈 속성 본체 패시브다.\n효과: 일반 공격 속도 ×1.1",
-      "shinigami": "[임시] 혈 속성 참백도 패시브다.\n효과: 일반 공격 속도 ×1.1"
-    },
-    "passive": {
-      "stat": "attackSpeed",
-      "secondsCut": 0.09
-    },
-    "provisional": true
-  },
-  {
-    "id": "t-blood-part",
-    "element": "blood",
-    "kind": "part",
-    "name": {
-      "hollow": "혈 파츠",
-      "shinigami": "혈 파츠"
-    },
-    "abbr": {
-      "hollow": "혈 파츠",
-      "shinigami": "혈 파츠"
-    },
-    "description": {
-      "hollow": "[임시] 혈 속성 본체 외형 파츠다. 표시만 바뀐다.",
-      "shinigami": "[임시] 혈 속성 참백도 외형 파츠다. 표시만 바뀐다."
-    },
     "provisional": true
   },
   {
@@ -590,46 +349,6 @@
     "provisional": true
   },
   {
-    "id": "t-poison-passive",
-    "element": "poison",
-    "kind": "passive",
-    "name": {
-      "hollow": "독 패시브",
-      "shinigami": "독 패시브"
-    },
-    "abbr": {
-      "hollow": "독 패시브",
-      "shinigami": "독 패시브"
-    },
-    "description": {
-      "hollow": "[임시] 독 속성 본체 패시브다.\n효과: 블록 생성 속도 ×1.15",
-      "shinigami": "[임시] 독 속성 참백도 패시브다.\n효과: 블록 생성 속도 ×1.15"
-    },
-    "passive": {
-      "stat": "blockSpawn",
-      "secondsCut": 0.42
-    },
-    "provisional": true
-  },
-  {
-    "id": "t-poison-part",
-    "element": "poison",
-    "kind": "part",
-    "name": {
-      "hollow": "독 파츠",
-      "shinigami": "독 파츠"
-    },
-    "abbr": {
-      "hollow": "독 파츠",
-      "shinigami": "독 파츠"
-    },
-    "description": {
-      "hollow": "[임시] 독 속성 본체 외형 파츠다. 표시만 바뀐다.",
-      "shinigami": "[임시] 독 속성 참백도 외형 파츠다. 표시만 바뀐다."
-    },
-    "provisional": true
-  },
-  {
     "id": "t-kyo",
     "element": "kyo",
     "kind": "skill",
@@ -645,46 +364,6 @@
     "role": "attack",
     "powerInAttacks": 4.2,
     "foeHpBands": true,
-    "provisional": true
-  },
-  {
-    "id": "t-kyo-passive",
-    "element": "kyo",
-    "kind": "passive",
-    "name": {
-      "hollow": "허무 패시브",
-      "shinigami": "허무 패시브"
-    },
-    "abbr": {
-      "hollow": "허무 패시브",
-      "shinigami": "허무 패시브"
-    },
-    "description": {
-      "hollow": "[임시] 허무 속성 본체 패시브다.\n효과: 블록 생성 속도 ×1.12",
-      "shinigami": "[임시] 허무 속성 참백도 패시브다.\n효과: 블록 생성 속도 ×1.12"
-    },
-    "passive": {
-      "stat": "blockSpawn",
-      "secondsCut": 0.35
-    },
-    "provisional": true
-  },
-  {
-    "id": "t-kyo-part",
-    "element": "kyo",
-    "kind": "part",
-    "name": {
-      "hollow": "허무 파츠",
-      "shinigami": "허무 파츠"
-    },
-    "abbr": {
-      "hollow": "허무 파츠",
-      "shinigami": "허무 파츠"
-    },
-    "description": {
-      "hollow": "[임시] 허무 속성 본체 외형 파츠다. 표시만 바뀐다.",
-      "shinigami": "[임시] 허무 속성 참백도 외형 파츠다. 표시만 바뀐다."
-    },
     "provisional": true
   },
   {

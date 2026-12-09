@@ -221,8 +221,8 @@ describe('데이터·버전', () => {
     for (const [id, fac] of [['t4:thunder:special', 'hollow'], ['t4:normal:mixed', 'hollow'], ['t4:earth:physical', 'shinigami'], ['t4:fire:physical', 'shinigami'], ['t4:normal:physical', 'hollow']] as const) {
       expect(d(id, fac), `${id}/${fac}`).not.toMatch(/키울수록|다 키우면/);
     }
-    expect(d('t4:thunder:special', 'hollow')).toContain('초당 적 최대 체력 0.4% 피해');
-    expect(d('t4:blood:physical', 'hollow')).toContain('최대 체력 30% 이상');
+    expect(d('t4:thunder:special', 'hollow')).toContain('초당 적 최대 체력의 0.4% 피해'); // C.753 (옛 기대 '최대 체력 0.4%' · '최대 체력 30% 이상')
+    expect(d('t4:blood:physical', 'hollow')).toContain('최대 체력의 30% 이상');
   });
   it('목표 모양은 4단계 진화체만 (곡선·성향 표기는 개발용 — 설명 문구엔 곡선·성향 이름이 없다)', () => {
     for (const f of FORM_TABLE.filter((x) => x.tier !== 4)) for (const fac of ['hollow', 'shinigami']) expect(balanceProfileOf(f.id, fac)).toBeNull();

@@ -148,10 +148,11 @@ describe('C.527 설명 문구', () => {
     const rel = (id: string) => evoUniqueLines(id, 'hollow', '해방').find((l) => l.label === '해방')?.text ?? '';
     // C.535: '다 키우면' 괄호 폐기 — 기본값 하나, 다 키운 몸은 그 값 (옛 기대 '9초 · 간격 −40%(다 키우면 16초 · −60%)' · '반사 200%(다 키우면 880%)')
     const relFull = (id: string) => evoUniqueLines(id, 'hollow', '해방', { effort: 1, blockLv: 1 }).find((l) => l.label === '해방')?.text ?? '';
-    expect(rel('t4:thunder:mixed')).toBe('9초 · 간격 −40%');
-    expect(relFull('t4:thunder:mixed')).toBe('16초 · 간격 −60%');
-    expect(rel('t4:earth:mixed')).toBe('반사 300%'); // C.584 흙 강화 (옛 기대 200%·880%)
-    expect(relFull('t4:earth:mixed')).toBe('반사 990%'); // C.590 (옛 기대 C.584 1320%)
+    // C.753 (옛 기대 '9초 · 간격 −40%' · '16초 · 간격 −60%' · '반사 300%' · '반사 990%')
+    expect(rel('t4:thunder:mixed')).toBe('지속 9초 · 일반 공격 간격 −40%');
+    expect(relFull('t4:thunder:mixed')).toBe('지속 16초 · 일반 공격 간격 −60%');
+    expect(rel('t4:earth:mixed')).toBe('반사 = 방어막이 막은 피해의 300%'); // C.584 흙 강화 (옛 기대 200%·880%)
+    expect(relFull('t4:earth:mixed')).toBe('반사 = 방어막이 막은 피해의 990%'); // C.590 (옛 기대 C.584 1320%)
   });
   it('패치 C.527 · BALANCE 162', () => {
     expect(BALANCE_VERSION).toBeGreaterThanOrEqual(162); // C.528: 163 · C.529: 164 (정확한 값은 c529 가 지킨다)

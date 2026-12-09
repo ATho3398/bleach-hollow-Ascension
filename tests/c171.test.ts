@@ -132,7 +132,7 @@ describe('보관함·상점 (#54~65)', () => {
     const l = read('src/ui/lcdScreens.ts');
     expect(bagGroupOf({ id: 'tile-x', category: 'tile' })).toBeNull(); // C.239: 소모품 탭에 타일 없음
     expect(l).toContain('dataset.ownedTiles');
-    expect(read('src/ui/buildPanel.ts')).toContain('`남는 ${spare.length}개`');
+    expect(read('src/ui/buildPanel.ts')).toContain('`안 낀 블록 ${spare.length}개`'); // C.755 옛 '남는 n개'
   });
   it("상점: 가득이면 '가득' · 가진 꾸밈은 상점에서 바로 착용 · 탭 숫자 '판매 n'/'보유 n' (#63~65)", () => {
     const s = read('src/ui/shopView.ts');

@@ -39,10 +39,10 @@ describe('C.535 진화체 고유 능력 설명 — 괄호 없음·진화 정보 
   });
   it('숫자 하나 = 지금 값: 마르티요 찢김 1당 기본 +1% → 절반 +45% → 다 키움 +89%', () => {
     const t = (inv?: { effort: number; blockLv: number }) => evoUniqueLines('t4:normal:physical', 'hollow', '레스렉시온', inv)[0]!.text;
-    expect(t()).toContain('찢김 1당 그 적이 받는 일반 공격 피해 +1%. 블록을 쓰면'); // 도감처럼 내 몸이 아닌 곳 = 기본값
-    expect(t({ effort: 0.5, blockLv: 0 })).toContain('피해 +45%.');
-    expect(t({ effort: 1, blockLv: 0 })).toContain('피해 +89%.');
-    expect(t({ effort: 0, blockLv: 1 })).toContain('피해 +1%.'); // effort 기준 몸 — blockLv 는 안 센다
+    expect(t()).toContain('찢김 1스택당 일반 공격 피해 +1%\n블록 사용 시'); // C.753 (옛 기대 '찢김 1당 그 적이 받는 일반 공격 피해 +1%. 블록을 쓰면' · '피해 +45%.') // 도감처럼 내 몸이 아닌 곳 = 기본값
+    expect(t({ effort: 0.5, blockLv: 0 })).toContain('피해 +45%\n');
+    expect(t({ effort: 1, blockLv: 0 })).toContain('피해 +89%\n');
+    expect(t({ effort: 0, blockLv: 1 })).toContain('피해 +1%\n'); // effort 기준 몸 — blockLv 는 안 센다
   });
   it('기울기 출처: 데이터의 grow·secondsGrow per 그대로 (effort·blockLv, 둘 다면 곱)', () => {
     const a = (id: string, fac: string) => evoFormEntry(id, fac)!.ability;

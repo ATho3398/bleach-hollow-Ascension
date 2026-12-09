@@ -33,12 +33,9 @@ describe('치명 상한 (GDD 45장 1번)', () => {
     const water = formOf(3, ['water'])!;
     const build = { ...newBuild(), slots: [] as (string | null)[] };
     expect(critPercentText(build, evoOf(water.id, 2))).toBe(`${Math.round((CX.critChance + WATER) * 100)}%`);
-    // 특성 치명 확률이 넘치는 몸: 표시 상한 = 70% + 물 값
-    const many = { ...newBuild(), slots: Array(20).fill('t-thunder-part') as (string | null)[] };
-    const shown = Number(critPercentText(many, evoOf(water.id, 2)).replace('%', ''));
-    expect(shown).toBeLessThanOrEqual(80); // C.603 물·불·뇌 특성 +25%(물 치명 8→10%p · 불 작열 8→10% · 뇌 연타 12→15%) — 옛 기대 78
+    // 특성 치명 확률이 넘치는 몸(옛 뇌 파츠 20개)은 C.755 에 치명 특성(뇌 파츠)이 지워져 만들 수 없다 — 상한 계산은 critPercentText 그대로, 빈 몸은 상한 아래
     const fire = formOf(3, ['fire'])!;
-    expect(Number(critPercentText(many, evoOf(fire.id, 2)).replace('%', ''))).toBeLessThanOrEqual(70);
+    expect(Number(critPercentText(build, evoOf(fire.id, 2)).replace('%', ''))).toBeLessThanOrEqual(70);
   });
 });
 

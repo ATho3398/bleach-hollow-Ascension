@@ -8,7 +8,7 @@ import { BALANCE } from '../src/config/balance';
 import { advance, chooseAbsorb, createExpedition, finishBattle, startBattle, type ExpeditionState } from '../src/engine/expedition';
 import { dominantElement, evolutionCandidates, judgeElementCounts, tier3Element } from '../src/engine/evolution/judge';
 import { newEvolution } from '../src/engine/evolution';
-import { fillDefaultTraits, newTestSave, setTraitSlots } from '../src/engine/testMode';
+import { fillDefaultTraits, newTestSave, setTraitSlots, testBlockIds } from '../src/engine/testMode';
 import { MIN_LOADABLE_SAVE_FORMAT, SAVE_FORMAT_VERSION, migrateSave, newSaveData } from '../src/game';
 import { useLegacyMigrations } from './helpers/legacyGate';
 
@@ -80,8 +80,9 @@ describe('111장 1: 노멀 skill 특성 = 기본 블록', () => {
     expect(fillDefaultTraits(save)).toBe(0);
     expect(setTraitSlots(save, ['t-normal-a', 't-water-a', 't-normal-b'])).toEqual([null, 't-water-a', null]);
     expect(save.build.owned.some(isBasicBlockTrait)).toBe(false);
-    // GDD 8-2 v6.154 (사용자 2026-11-21): 허무(적 전용) 블록도 목록에서 뺀다 — 옛 기대 = 'TRAITS.filter((t) => !isBasicBlockTrait(t.id))'
-    expect(read('src/ui/testModePanel.ts')).toContain('TRAITS.filter((t) => !isBasicBlockTrait(t.id) && isPlayerTrait(t))');
+    // C.755 (GDD 8-3 v6.485): 목록 = 얻을 수 있는 블록만(testBlockIds — 노멀·적 전용·패시브·파츠 뺌). 옛 기대 = 'TRAITS.filter((t) => !isBasicBlockTrait(t.id) && isPlayerTrait(t))'
+    expect(read('src/ui/testModePanel.ts')).toContain('const ids = testBlockIds();');
+    expect(testBlockIds().some(isBasicBlockTrait)).toBe(false);
   });
 
   it('진화 판정: 노멀만 흡수해 슬롯이 비어도(노멀 강화 1↑) 실패형 강제가 아니다', () => {
@@ -137,16 +138,17 @@ describe('111장 후속 결정 ②: 바스트로데 속성 — 노멀 강화 1�
 
 describe('111장 2: 옛 노멀 특성 정리 (마이그레이션 없음)', () => {
   it('형식·문턱 51 같이 올림', () => {
-    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([126, 87]); // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188
+    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([129, 87]); // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188
   });
-  it('불러올 때 보유·슬롯·장착 순서의 노멀 skill 특성을 지운다(다른 특성·노멀 패시브·강화는 그대로)', () => {
+  // C.755: 노멀 패시브는 지워졌다(형식 127 이 노멀 강화 +1 로 바꾼다 — c755 테스트) → 다른 특성만 남는지 본다
+  it('불러올 때 보유·슬롯·장착 순서의 노멀 skill 특성을 지운다(다른 특성·강화는 그대로)', () => {
     const s = newSaveData('hollow');
-    s.build.owned = ['t-normal-a', 't-water-a', 't-normal-passive', 't-normal-b'];
+    s.build.owned = ['t-normal-a', 't-water-a', 't-normal-b'];
     s.build.slots = ['t-normal-a', 't-water-a', 't-normal-b'];
     s.build.equipOrder = ['t-normal-a', 't-water-a', 't-normal-b'];
     s.build.enhance = { normal: 4 };
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.build.owned).toEqual(['t-water-a', 't-normal-passive']);
+    expect(m.build.owned).toEqual(['t-water-a']);
     expect(m.build.slots).toEqual([null, 't-water-a', null]);
     expect(m.build.equipOrder).toEqual(['t-water-a']);
     expect(m.build.enhance).toEqual({ normal: 4 });

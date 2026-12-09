@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { getFaction } from '../src/data/factions';
 import { gainTrait, newBuild, type BuildState } from '../src/engine/absorb';
-import { canPlace, clearCell, placeTrait, traitBlockName, traitBrief, traitIconId } from '../src/ui/buildPanel';
+import { canPlace, clearCell, placeTrait, traitBlockName, traitBlockShort, traitBrief, traitIconId } from '../src/ui/buildPanel';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const hollow = getFaction('hollow');
@@ -39,9 +39,12 @@ describe('C.149 칸 배치', () => {
 });
 
 describe('C.149 블록 이름·아이콘·문구', () => {
-  it('블록 이름 = 조·탄·교 / 막기·회복 (속성 이름 없음), 계열·역할 아이콘', () => {
-    expect(traitBlockName(hollow, 't-water-a')).toBe(hollow.families.find((f) => f.id === 'family-a')!.abbr);
-    expect(traitBlockName(hollow, 't-fire-a')).not.toContain('불');
+  // C.755 (GDD 8-3 v6.485 '1번 물 권'): 가방 칸·카드 이름 = 속성 + 계열(같은 계열 다른 속성 구별) — 그림 안 글자는 짧은 이름 traitBlockShort(옛 traitBlockName 기대값)
+  it('블록 이름 = 속성 + 조·탄·교 (그림 글자는 계열만), 계열·역할 아이콘', () => {
+    expect(traitBlockShort(hollow, 't-water-a')).toBe(hollow.families.find((f) => f.id === 'family-a')!.abbr);
+    expect(traitBlockShort(hollow, 't-fire-a')).not.toContain('불');
+    expect(traitBlockName(hollow, 't-water-a')).toBe(`물 ${hollow.families.find((f) => f.id === 'family-a')!.abbr}`);
+    expect(traitBlockName(hollow, 't-blood')).toBe('혈 블록');
     expect(traitIconId(hollow, 't-fire-a')).toMatch(/^i-fx-/);
     expect(traitBrief(hollow, 't-fire-a')).toContain('위력');
     expect(traitBrief(hollow, 't-fire-a')).not.toContain('[임시]');
@@ -50,7 +53,7 @@ describe('C.149 블록 이름·아이콘·문구', () => {
     const src = read('src/ui/buildPanel.ts');
     expect(src).not.toContain('공격 분류');
     expect(src).not.toContain('bha-owned__row');
-    expect(src).toContain('남는 블록이 없다');
+    expect(src).toContain('안 낀 블록이 없다'); // C.755 '남는' → '안 낀'
     expect(src).not.toContain('PROVISIONAL_NOTE'); // C.247 (GDD 168장 4): 개발 메모 줄은 테스트 모드에서도 삭제
     expect(src).toMatch(/if \(devText\(\)\) left\.querySelector/);
   });

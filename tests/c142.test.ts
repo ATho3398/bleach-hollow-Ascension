@@ -36,13 +36,14 @@ const basicHit = (params: Partial<CombatParams>) => {
 };
 
 describe('84장 3번 블록형 > 평타형 (C.142)', () => {
-  it('평타형 대가: 수치는 1 미만, 속성별 값이 없으면 공통 값', () => {
+  // C.757 (GDD 8-7 진화체 고유 블록, 마스터AW 결정 B ±30%): 물공 기술이 고유 블록 하나에만 걸려 혈은 '가장 빠름'(49-9)을 몸 배율로 맞춘다 — 혈만 1.1(대가 없음)
+  it('평타형 대가: 수치는 1 미만(혈만 1.1 예외), 속성별 값이 없으면 공통 값', () => {
     expect(PB.damage).toBeGreaterThan(0.5);
     expect(PB.damage).toBeLessThan(1);
     for (const el of PHYS_ELEMENT_IDS) {
       const d = PB.damageByElement[el] ?? PB.damage;
       expect(d).toBeGreaterThan(0.5);
-      expect(d).toBeLessThan(1);
+      expect(d).toBeLessThan(el === 'blood' ? 1.11 : 1);
       expect(physBlockOf(formAbilitiesOf(getForm(`t4:${el}:physical`), zeroStats(), 'atk'))?.damage).toBe(d);
     }
     // 특수·혼합(블록형) 몸은 물공 칸이 없다
@@ -51,8 +52,9 @@ describe('84장 3번 블록형 > 평타형 (C.142)', () => {
 
   it('물공 몸은 평타·블록 피해가 × damage, 블록 보정은 없다', () => {
     const phys = { element: 'normal', power: 1, effect: 'shout' as const };
-    const withCost = { physBlock: { ...phys, damage: 0.8 } };
-    const noCost = { physBlock: phys };
+    const FB = { formBlock: { element: null, family: null } }; // C.757: 물공 몸 보정은 고유 블록을 가졌을 때만(노멀 = 기본 공격 블록이라 늘)
+    const withCost = { physBlock: { ...phys, damage: 0.8 }, ...FB };
+    const noCost = { physBlock: phys, ...FB };
     expect(basicHit(withCost)).toBeCloseTo(basicHit(noCost) * 0.8);
     expect(blockHit(withCost)).toBeCloseTo(blockHit(noCost) * 0.8);
     // 블록 보정은 물공 몸에 안 붙는다 (blockPlayDamage 를 바꿔도 같은 피해)

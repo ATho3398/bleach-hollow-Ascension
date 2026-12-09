@@ -32,9 +32,7 @@ export function storyResultLines(exp: ExpeditionState, faction: FactionConfig): 
   // 스테이지 클리어 (C.680): '3-5 클리어!' · 첫 클리어 · 새로 열린 스테이지 (영옥은 바둑판 칸)
   const ss = exp.stageSettled;
   const stageLines = ss ? [`${ss.stage} 클리어!${ss.firstClear ? ' 첫 클리어' : ''}`, ...(ss.opened ? [`${ss.opened} 열림`] : [])] : [];
-  // 무한 모험 (C.738): 새로 열린 난이도만 한 줄 (최고 기록은 바퀴 줄 끝 한 단어, 영옥은 바둑판 칸)
-  const es = exp.endlessSettled;
-  if (es?.opened) stageLines.push(`난이도 ${es.opened} 열림`);
+  // 무한 모험: 열림 줄 없음 (C.751 난이도 잠금 삭제 — 최고 기록은 바퀴 줄 끝 한 단어, 영옥은 바둑판 칸)
   return exp.stage ? stageLines : [...stageLines, ...storyResultLinesBase(exp, faction)]; // 스테이지 모험 = 설명 줄 없이 클리어·열림만 (C.702)
 }
 

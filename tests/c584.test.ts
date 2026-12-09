@@ -158,12 +158,12 @@ describe('능력 문구 (상세 창·도감)', () => {
     for (const id of EARTH) for (const fac of FACS) {
       const lines = evoUniqueLines(id, fac, '해방');
       const t = lines.find((l) => l.label === '고유 능력')!.text;
-      expect(t, `${id}/${fac}`).toContain('방어막이 깨지거나 사라지면');
+      expect(t, `${id}/${fac}`).toContain('방어막이 깨지거나 시간이 다 돼 사라질 때'); // C.753 (옛 기대 '방어막이 깨지거나 사라지면')
       expect(t, `${id}/${fac}`).not.toContain('지각 파열');
       expect(t, `${id}/${fac}`).not.toMatch(/\{quake/);
       expect(t).toContain(`×${evoNumsOf(id, fac).quakeMult}`);
     }
-    expect(evoUniqueLines('t4:water:mixed', 'hollow', '해방')[0]!.text).not.toContain('방어막이 깨지거나 사라지면');
+    expect(evoUniqueLines('t4:water:mixed', 'hollow', '해방')[0]!.text).not.toContain('방어막이 깨지거나 시간이 다 돼 사라질 때'); // C.753 (옛 기대 '방어막이 깨지거나 사라지면')
   });
   it('호로 흙·물리 레스렉시온 갑각 반격 배율 문구', () => {
     const rel = evoUniqueLines('t4:earth:physical', 'hollow', '레스렉시온').find((l) => l.label === '레스렉시온')!.text;

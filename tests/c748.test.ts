@@ -1,0 +1,49 @@
+// C.748 (GDD 9-1 v6.478, 사용자 2026-12-09 "무기 강화 한 100강으로 하자. 수치는 지금꺼 100에 맞춰서 쪼개" · "강화수치를 왜 게이지로 보여주는거야" ·
+// "제련석 표기 장난치냐 0/1이 되야지 ㅅㅂ 골드는 잘써놓고"): 무기 부위 100강 · 세이브 ×10 · 막대 삭제 · 재료 칩 '가진 것 / 필요'
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { BALANCE } from '../src/config/balance';
+import { engraveSlotsAt, weaponCostTo, weaponEnhanceCost, weaponPartStats } from '../src/engine/weapon';
+import { migrateSave, newSaveData, SAVE_FORMAT_VERSION } from '../src/game';
+import { weaponPartText } from '../src/weapon';
+
+const W = BALANCE.provisional.weapon;
+const EVO = { tierIndex: 3, formId: 't4:fire:physical' };
+
+describe('무기 100강', () => {
+  it('최대 100 · 옛 +n 효과 = 새 +10n 효과 · 사이 단계는 선형(+51 칼날 = +5.1%)', () => {
+    expect(W.maxLevel).toBe(100);
+    expect(weaponPartStats('blade', 50, EVO, 'hollow').damage).toBeCloseTo(0.05);
+    expect(weaponPartStats('blade', 100, EVO, 'hollow').damage).toBeCloseTo(0.1);
+    expect(weaponPartStats('guard', 100, EVO, 'hollow').blockShare).toBeCloseTo(0.1);
+    const s = newSaveData('hollow', 0);
+    s.weapon.parts.blade = 51;
+    expect(weaponPartText(s, 'blade', () => '')).toBe('피해 +5.1%');
+  });
+  it('각인 칸 +10·+50·+100', () => {
+    expect(W.slotLevels).toEqual([10, 50, 100]);
+    expect([9, 10, 49, 50, 99, 100].map(engraveSlotsAt)).toEqual([0, 1, 1, 2, 2, 3]);
+  });
+  it('0→100 총비용 = 옛 0→10 총비용(골드 80×55 · 제련석 55)', () => {
+    expect(weaponCostTo(100)).toEqual({ gold: 80 * 55, stones: 55 });
+    const sum = Array.from({ length: 100 }, (_, i) => weaponEnhanceCost(i)!).reduce((a, c) => ({ gold: a.gold + c.gold, stones: a.stones + c.stones }), { gold: 0, stones: 0 });
+    expect(sum).toEqual({ gold: 4400, stones: 55 });
+    expect(weaponEnhanceCost(100)).toBeNull();
+  });
+  it('형식 126 → 127: 부위 단계·강화 기록 level ×10, 각인 칸 그대로', () => {
+    expect(SAVE_FORMAT_VERSION).toBe(129); // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127)
+    const s = newSaveData('hollow', 0) as unknown as Record<string, any>;
+    s.meta.format = 126;
+    s.weapon = { parts: { handle: 4, guard: 2, blade: 10, engrave: 5 }, engraves: ['eg:atk:rare', null] };
+    s.runLog.weapon = [{ at: 1, factionId: 'hollow', kind: 'enhance', part: 'blade', level: 10, gold: 800, stones: 10 }];
+    const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
+    expect(m.weapon).toEqual({ parts: { handle: 40, guard: 20, blade: 100, engrave: 50 }, engraves: ['eg:atk:rare', null] });
+    expect(m.runLog.weapon[0]).toMatchObject({ level: 100, gold: 800, stones: 10 });
+  });
+  it('팝업: 단계 막대 없음 · 재료 칩 = 이름 가진 것 / 필요, 골드 칩 = 필요 / 가진 것', () => {
+    const v = readFileSync(new URL('../src/ui/weaponView.ts', import.meta.url), 'utf8');
+    expect(v).not.toContain('bha-wppips');
+    expect(v).toContain("if (material) c.append(icon(iconId), h('b', 'bha-num', `${label} ${have}`), h('small', '', `/ ${need}`));");
+    expect(v).toContain("else c.append(icon(iconId), h('b', 'bha-num', String(need)), h('small', '', `/ ${have}`));");
+  });
+});

@@ -128,6 +128,15 @@ export const FLOAT_SPOTS: readonly { left: number; top: number }[] = [
   { left: 24, top: 34 }, { left: 18, top: 28 }, { left: 29, top: 40 }, { left: 20, top: 38 }, { left: 14, top: 32 },
 ]; // C.216 (GDD 138장): 적 = 왼쪽
 
+/** 펫 피해 숫자 자리 (C.754 — 마스터AW "적 머리 그림과 겹치지 않게, 내 피해 숫자 자리에서 살짝 옆이나 아래로"): 적 몸 오른쪽 옆구리(펫이 들이받는 쪽)·머리 아래.
+ *  내 숫자 자리(FLOAT_SPOTS, top 28~40%)보다 아래·오른쪽 */
+export const PET_FLOAT_SPOTS: readonly { left: number; top: number }[] = [
+  { left: 40, top: 52 }, { left: 36, top: 58 }, { left: 43, top: 47 },
+];
+export function petFloatSpot(n: number): { left: number; top: number } {
+  return PET_FLOAT_SPOTS[((n % PET_FLOAT_SPOTS.length) + PET_FLOAT_SPOTS.length) % PET_FLOAT_SPOTS.length]!;
+}
+
 export function floatSpot(n: number): { left: number; top: number } {
   return FLOAT_SPOTS[((n % FLOAT_SPOTS.length) + FLOAT_SPOTS.length) % FLOAT_SPOTS.length]!;
 }
@@ -517,6 +526,8 @@ export interface FloatOpts {
   critical?: boolean;
   /** 큰 피해에 칠할 속성 색 (속성 id, 없으면 체인 색) */
   element?: string | null;
+  /** 펫 피해 (C.750): 내 피해 숫자와 같은 도트 스킨, 크기만 작게(pixNum 'pet') */
+  pet?: boolean;
 }
 
 export type DamageTier = 'small' | 'normal' | 'big';
@@ -552,6 +563,7 @@ function fillFloat(f: HTMLElement, kind: FloatKind, text: string, spot: { left: 
   delete f.dataset.reachDown;
   delete f.dataset.reachSide;
   delete f.dataset.pixDone;
+  if (opts.pet) f.dataset.pet = ''; else delete f.dataset.pet; // 펫 피해 숫자 표시 (C.754)
   f.style.width = '';
   f.style.height = '';
   f.replaceChildren();
@@ -562,7 +574,7 @@ function fillFloat(f: HTMLElement, kind: FloatKind, text: string, spot: { left: 
     f.classList.add('is-pix');
     const crit = !!opts.critical;
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    PIX_STOP.set(f, playPixNum(f, { look, crit, text: crit ? `${pix}!` : pix, size: opts.size ?? 'normal', element: opts.size === 'big' && opts.element ? resolvedElementColor(opts.element) : null, weak: !!opts.weak, seed: (pixSeed = (pixSeed % 997) + 1) }, reduced));
+    PIX_STOP.set(f, playPixNum(f, { look, crit, text: crit ? `${pix}!` : pix, size: opts.pet ? 'pet' : opts.size ?? 'normal', element: opts.size === 'big' && opts.element ? resolvedElementColor(opts.element) : null, weak: !!opts.weak, seed: (pixSeed = (pixSeed % 997) + 1) }, reduced));
     return;
   }
   if (opts.critical) f.append(el('small', 'bha-float__crit', CRIT_LABEL));

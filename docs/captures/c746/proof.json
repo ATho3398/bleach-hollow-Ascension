@@ -1,0 +1,85 @@
+{
+  "errors": [],
+  "facts": {
+    "01-1-1-walk.png": {
+      "engine": {
+        "choicesSeen": 0,
+        "movingSteps": 9,
+        "stage": "1-1",
+        "run": 1,
+        "phase": "moving",
+        "at": "0,0",
+        "kind": "elite",
+        "goal": "2,4",
+        "goalKind": "boss",
+        "size": "10x5"
+      },
+      "hud": "미로1/1바퀴 · 9걸음"
+    },
+    "02-1-1-map.png": {
+      "size": "10x5",
+      "cells": 30,
+      "goalKind": "boss",
+      "forks": 0,
+      "minForkGap": null
+    },
+    "03-3-4-lap1-walk.png": {
+      "engine": {
+        "choicesSeen": 0,
+        "movingSteps": 14,
+        "stage": "3-4",
+        "run": 1,
+        "phase": "moving",
+        "at": "2,2",
+        "kind": "path",
+        "goal": "1,4",
+        "goalKind": "exit",
+        "size": "11x5"
+      },
+      "hud": "미로1/3바퀴 · 14걸음"
+    },
+    "04-3-4-lap1-map.png": {
+      "size": "11x5",
+      "cells": 34,
+      "goalKind": "exit",
+      "forks": 0,
+      "minForkGap": null
+    },
+    "05-3-4-lap3-rest-before-boss.png": {
+      "engine": {
+        "choicesSeen": 0,
+        "movingSteps": 96,
+        "stage": "3-4",
+        "run": 3,
+        "phase": "moving",
+        "at": "4,4",
+        "kind": "rest",
+        "goal": "1,4",
+        "goalKind": "boss",
+        "size": "11x5"
+      },
+      "hud": "미로3/3바퀴 · 30걸음"
+    },
+    "06-3-4-lap3-map.png": {
+      "size": "11x5",
+      "cells": 34,
+      "goalKind": "boss",
+      "forks": 0,
+      "minForkGap": null
+    },
+    "07-endless-map.png": {
+      "size": "9x6",
+      "cells": 18,
+      "goalKind": "exit",
+      "forks": 1,
+      "minForkGap": null
+    },
+    "08-endless-map-2.png": {
+      "size": "9x6",
+      "cells": 19,
+      "goalKind": "exit",
+      "forks": 2,
+      "minForkGap": 10
+    }
+  }
+}

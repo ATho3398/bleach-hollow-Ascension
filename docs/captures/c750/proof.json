@@ -1,0 +1,32 @@
+{
+  "errors": [],
+  "facts": {
+    "engine": {
+      "hand": 1,
+      "pet": "pet-gold"
+    },
+    "walk": {
+      "onWalk": true,
+      "handText": false,
+      "hasHandEl": false,
+      "mapShown": true
+    },
+    "encounter": {
+      "mapShown": true,
+      "shout": false,
+      "bubble": "",
+      "found": true
+    },
+    "battleTitle": "호로",
+    "pet": {
+      "pounce": true,
+      "floats": [
+        {
+          "pix": true,
+          "text": "",
+          "w": 20
+        }
+      ]
+    }
+  }
+}

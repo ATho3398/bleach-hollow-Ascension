@@ -46,13 +46,9 @@ describe('193장 5: 블록마다 다른 점 한 줄 (traitDiffLine)', () => {
     expect(traitDiffLine(H, 'boss-sand-maw')).toBe(traitDiffLine(H, 't-earth-a')); // 보스 특성도 계열 줄 (같은 계열이면 같은 줄)
     expect(traitDiffLine(H, 't-earth-b', { short: true })).toBe('교(咬) 계열'); // 좁은 슬롯 줄용 (C.703: 3단계 효과 없음)
   });
-  it('패시브 = 오르는 능력치 종류(수치 없음), 외형 파츠 = 표시만, 치명타 특성은 한 토막 더', () => {
-    expect(traitDiffLine(H, 't-fire-passive')).toBe(`${PASSIVE_STAT_TEXT.attackPower}이 오른다`);
-    expect(traitDiffLine(S, 't-earth-passive')).toBe(`${PASSIVE_STAT_TEXT.damageTaken}가 준다`);
-    expect(traitDiffLine(H, 't-thunder-passive')).toBe(`${PASSIVE_STAT_TEXT.attackSpeed}가 오른다`);
-    expect(traitDiffLine(H, 't-poison-passive')).toBe(`${PASSIVE_STAT_TEXT.blockSpawn}가 오른다`);
-    expect(traitDiffLine(H, 't-fire-part')).toBe('외형만 바뀐다');
-    expect(traitDiffLine(H, 't-thunder-part')).toBe('외형만 바뀐다 · 치명타 확률이 오른다');
+  // C.755 (GDD 8-3 v6.485): 패시브·외형 파츠 특성 삭제 — 옛 '패시브 = 오르는 능력치 종류 · 파츠 = 외형만' 검사는 데이터가 없어 뺐다(문구 표 PASSIVE_STAT_TEXT 는 남음)
+  it('체인 추가 효과 문구 (옛 패시브·파츠 줄은 C.755 삭제)', () => {
+    expect(Object.keys(PASSIVE_STAT_TEXT).length).toBeGreaterThan(0);
     expect(chainBonusText({ kind: 'reflect', value: 1 })).toBe('피해 반사');
     expect(chainBonusText({ kind: 'cleanse', value: 20 })).toBe('봉인 해제');
     expect(chainBonusText(undefined)).toBeNull();

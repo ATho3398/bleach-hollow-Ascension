@@ -22,6 +22,7 @@
 .bha-rewards__cell.is-grade-legendary { border-color: var(--bha-rare); }
 .bha-rewards__art { display: grid; place-items: center; width: 100%; height: 100%; padding-bottom: 12px; }
 .bha-rewards__art .bha-itemart .bha-icon { width: 30px; height: 30px; }
+.bha-rewards__art > .bha-itemart--fit, .bha-rewardtip__art > .bha-itemart--fit, .bha-rewards__art > .bha-itemart--fiticon, .bha-rewardtip__art > .bha-itemart--fiticon { width: 38px; height: 38px; } /* C.740·C.741 칸 맞춤: 보이는 부분 80% ≈ 30 = 다른 칸 아이콘 크기, 같은 그림 자리 가운데 */
 .bha-rewards__art img, .bha-rewards__art .bha-itemart--img { max-width: 44px; max-height: 40px; object-fit: contain; image-rendering: pixelated; }
 .bha-rewards__n {
   position: absolute; left: 2px; right: 2px; bottom: 2px; text-align: center; font-size: var(--bha-fs-xs); line-height: 1.2;

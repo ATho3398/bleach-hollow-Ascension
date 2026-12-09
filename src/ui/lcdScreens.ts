@@ -23,14 +23,14 @@ import { loadoutCarry } from '../weapon';
 import { battleSlotButton, battleSlotName, equipTab, equipTitle, gearArt, openGear } from './equipView';
 import { weaponTab } from './weaponView';
 import { screenSignal } from './bha/screenScope';
-import { petArtSrc, petIconId } from './bha/pet';
+import { petCardArt } from './bha/pet';
 import { PET_IDS } from '../data/pets';
 import { fixParticles } from '../engine/josa';
 import { categoryName, cosmeticToken, getCosmetic, getGoldItem, BATTLE_ITEMS_NAME, ITEM_CATEGORY_NAMES, MEDICINE_NAME, keyringShapeOf, SKIN_SUBTABS, SKIN_SUB_EMPTY, skinListed, skinSubOf, type SkinSubTab, type CosmeticCategory } from '../data/shop';
 import { gateHint, gateOpen } from '../unlockGate';
 import { openSortie, sortieArt, sortieSlotsRow, SORTIE_NAME } from './sortieView';
 import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, pixelFit, swatchArt } from './bha/itemUi';
-import { bagIconId } from './bha/lootGrid';
+import { bagArt } from './bha/lootGrid';
 import { deviceCards, deviceEntries } from './bha/deviceCards';
 import { tileCss, tileIconId } from './bha/expedition';
 import { skinItemId } from '../data/shop';
@@ -573,7 +573,7 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
       const [slotsPanel, ownedPanel] = traitsTab(blockFaction, save.build, chestUi.traits, () => {
         persist();
         fill();
-      }, save.evolution.tierIndex, combatEvolutionOf(save.evolution).formId); // 지금 몸의 오리지널 블록 이름 (C.532)
+      }, save.evolution.tierIndex, kitActive(save.evolution) ? null : combatEvolutionOf(save.evolution).formId); // 지금 몸의 진화체 고유 블록 이름 (C.532 → C.757) — 초월자 kit 몸은 바뀜 없음(엔진과 같게)
       // 초월 특성 칸 (GDD 12-4 v6.039, C.436): 빌드 탭에도 — 기반과 상관없이 늘 붙는다
       const tt = transcendentTraitBlock(save.evolution);
       if (tt) slotsPanel!.append(tt);
@@ -707,8 +707,7 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
     if (e.sortie) return sortieArt(e.id);
     if (e.category === 'tile') return iconArt(tileIconId(tileCss(getTile(e.id).kind)));
     if (e.category === 'pet') {
-      const src = petArtSrc(e.id, faction);
-      return src ? imageArt(src) : iconArt(petIconId(e.id));
+      return petCardArt(e.id, faction); // C.739: 칸에 맞춰 크게
     }
     if (e.category === 'skin') {
       const c = getCosmetic(e.id);
@@ -719,7 +718,7 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
       if (c && c.category !== 'device') return swatchArt(c.category, c.category === 'keyring' ? `var(--bha-cos-keyring-${keyringShapeOf(c, faction)}-body)` : `var(${cosmeticToken(c, ({ bar: 'line', shell: 'body', cut: 'line', room: 'line' } as Record<string, string>)[c.category] ?? '')})`, c.category === 'tint' ? `var(${cosmeticToken(c)})` : undefined);
       return iconArt('i-rare');
     }
-    return iconArt(bagIconId(e.id, e.category)); // 먹이·소모품·약 아이콘 = 보물 상자 바둑판과 같은 함수 (lootGrid.ts, C.629)
+    return bagArt(e.id, e.category); // 먹이 = 그림(있으면, C.741)·소모품·약 아이콘 = 보물 상자 바둑판과 같은 함수 (lootGrid.ts, C.629)
   };
   const rows = mode === 'pet' ? all.filter((e) => e.category === 'pet')
     : mode === 'skin' ? all.filter((e) => e.category === 'skin' && listed(e) && skinSubOf(e.cosmeticCategory) === itemsUi.skinSub)
@@ -967,7 +966,7 @@ function petSkinCards(save: SaveData, faction: FactionConfig, ids: string[], cha
     if (lock) return showToast({ eyebrow: '펫 스킨', title: lock }, 0, 2400);
     if (choosePetSkin(save, id)) changed();
   };
-  const art = (id: string) => { const src = petArtSrc(id, faction); return src ? imageArt(src) : iconArt(petIconId(id)); };
+  const art = (id: string) => petCardArt(id, faction); // C.739
   const activeName = ps.active ? petName(ps.active, faction) : null;
   const base = itemCard({
     id: 'pet-skin-none', name: activeName ? `기본 · ${activeName}` : '기본', // C.677: 카드 = 그림 + 이름 한 줄 (설명 줄 없음)

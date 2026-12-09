@@ -40,6 +40,8 @@
 /* 카드 그림: 아이콘 · 스킨 그림 · 색 견본 */
 .bha-itemart { display: grid; place-items: center; }
 .bha-itemart .bha-icon { width: 30px; height: 30px; }
+/* 먹이 도트 그림 (C.741, GDD 4-4): 원본 34×32 를 정수 배율로 — 칸 = 1배, 상세 창 큰 칸 = 2배 */
+.bha-itemart--food { width: 34px; height: 32px; max-width: none; max-height: none; object-fit: fill; image-rendering: pixelated; }
 .bha-itemart--img { max-width: 100%; max-height: 44px; width: auto; height: auto; image-rendering: pixelated; object-fit: contain; }
 .bha-itemart--swatch { width: 28px; height: 28px; border-radius: 50%; background: var(--sw); box-shadow: 0 0 0 2px var(--bha-line-2); }
 .bha-itemart--aura { opacity: .8; box-shadow: 0 0 0 3px var(--bha-bg-0), 0 0 0 5px var(--sw); }
@@ -77,6 +79,7 @@
 .bha-itemmodal__icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--bha-r-sm); background: var(--bha-bg-0); box-shadow: inset 0 0 0 1px var(--bha-line-1); color: var(--bha-text-2); overflow: hidden; }
 .bha-itemmodal__icon .bha-icon { width: 24px; height: 24px; }
 .bha-itemmodal__icon .bha-itemart--img { max-height: 34px; }
+.bha-itemmodal__art > .bha-itemart--fit, .bha-itemmodal__art > .bha-itemart--fiticon { min-height: 96px; }
 .bha-itemmodal__icon .bha-itemart--swatch { width: 22px; height: 22px; }
 .bha-itemmodal__titles { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .bha-itemmodal__heading { font-size: var(--bha-fs-xs); color: var(--bha-text-3); line-height: 1.2; }
@@ -86,6 +89,7 @@
 .bha-itemmodal__left { flex: none; width: 120px; display: flex; flex-direction: column; }
 .bha-itemmodal__art { position: relative; flex: 1 1 auto; display: grid; place-items: center; border-radius: var(--bha-r-sm); background: var(--bha-bg-0); box-shadow: inset 0 0 0 1px var(--bha-line-1); padding: var(--bha-sp-4); }
 .bha-itemmodal__art .bha-itemart--img { max-height: 120px; }
+.bha-itemmodal__art .bha-itemart--food { width: 68px; height: 64px; max-height: none; }
 .bha-itemmodal__tag { position: absolute; top: var(--bha-sp-2); left: var(--bha-sp-2); padding: 0 var(--bha-sp-3); border-radius: var(--bha-r-sm); background: var(--bha-bg-3); color: var(--bha-text-1); font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); line-height: 20px; }
 .bha-itemmodal__right { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--bha-sp-3); min-width: 0; min-height: 0; }
 .bha-itemmodal__descbox { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
@@ -103,7 +107,11 @@
 .bha-itemcard.is-grade-rare { box-shadow: 0 0 0 1px var(--bha-heal), inset 0 1px 0 var(--bha-hi), inset 0 -2px 0 var(--bha-lo); }
 .bha-itemcard.is-grade-epic { box-shadow: 0 0 0 1px var(--bha-seal), inset 0 1px 0 var(--bha-hi), inset 0 -2px 0 var(--bha-lo); }
 .bha-itemcard.is-grade-legendary { box-shadow: 0 0 0 1px var(--bha-rare), inset 0 1px 0 var(--bha-hi), inset 0 -2px 0 var(--bha-lo); }
-.bha-itemcard.is-grade-rare.is-worn, .bha-itemcard.is-grade-epic.is-worn, .bha-itemcard.is-grade-legendary.is-worn { box-shadow: 0 0 0 2px var(--bha-rare), inset 0 1px 0 var(--bha-hi); }
+/* 낀 장비 카드 = 등급 색 테두리 유지(굵게만) — 낀 표시는 배지 글('착용'·'n번 착용') (C.741, 사용자 2026-12-09 "그 티어 색 유지를 해야지") */
+.bha-itemcard.is-grade-normal.is-worn { box-shadow: 0 0 0 2px var(--bha-line-2), inset 0 1px 0 var(--bha-hi); }
+.bha-itemcard.is-grade-rare.is-worn { box-shadow: 0 0 0 2px var(--bha-heal), inset 0 1px 0 var(--bha-hi); }
+.bha-itemcard.is-grade-epic.is-worn { box-shadow: 0 0 0 2px var(--bha-seal), inset 0 1px 0 var(--bha-hi); }
+.bha-itemcard.is-grade-legendary.is-worn { box-shadow: 0 0 0 2px var(--bha-rare), inset 0 1px 0 var(--bha-hi); }
 .is-grade-normal .bha-icon { color: var(--bha-text-2); }
 .is-grade-rare .bha-icon { color: var(--bha-heal); }
 .is-grade-epic .bha-icon { color: var(--bha-seal); }
@@ -128,7 +136,30 @@
 .bha-eqslot.is-dim { opacity: .5; }
 .bha-eqslot .bha-icon { width: 24px; height: 24px; flex: none; }
 /* 펫 칸 (241-D 3): 펫 그림은 아이콘 크기, 잠김은 흐리게 */
+/* C.739 칸 맞춤 그림 (itemUi.ts fitArt — 펫 목록·칸·창): 칸 크기 100%, 그림은 fitArt 가 정한 정수 배율로 가운데 (투명 여백은 칸 밖) */
+.bha-itemart--fit { position: relative; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden; }
+.bha-itemart--fit > .bha-itemart--img { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; image-rendering: pixelated; }
+.bha-itemart--fit > .bha-itemart--img.is-pixelfit { inset: auto; margin: 0; max-width: none; max-height: none; object-fit: fill; }
+.bha-itemart--fit > .bha-itemart--img.is-pixelfit.is-shrunk { image-rendering: auto; }
+.bha-itemcard__art:has(> .bha-itemart--fit) { overflow: hidden; }
+/* 그림 없는 장비 아이콘 (C.741): 칸 맞춤 그림과 같은 비율 — 칸의 80% 정사각 */
+.bha-itemart.bha-itemart--fiticon { position: relative; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden; }
+.bha-itemart.bha-itemart--fiticon > .bha-icon.bha-icon { position: absolute; inset: 0; margin: auto; width: 80%; height: 80%; }
+/* 카드 배지('착용'·'n번 착용'·'동행 중')는 큰 그림 위에 (C.742) — 배지가 있는 카드는 그림 자리를 배지 줄 아래부터 (C.743, 겹치지 않게) */
+.bha-itemcard__badge { z-index: 1; }
+.bha-itemcard:has(> .bha-itemcard__badge) > .bha-itemcard__art:has(> .bha-itemart--fit, > .bha-itemart--fiticon) { margin-top: var(--bha-sp-5); }
+/* 가방 장비 탭(전체·방어구·장신구·펫) 카드 배지 (C.753, 마스터AW): 카드 윗변 가운데에 걸친 작은 탭 — 위쪽은 줄 사이 틈(--bha-sp-3), 아래쪽은 카드 윗 여백.
+   이름 줄은 배지 없는 카드와 같다(2줄까지). 그림 자리는 칩이 카드 안으로 들어온 만큼(윗 여백 6 을 넘는 2)만 비운다. 칩 = .bha-chip 토큰, 글자 = 가장 작은 단계(--bha-fs-xs) */
+.bha-itemgrid--equip { padding-top: var(--bha-sp-3); }
+.bha-itemgrid--equip .bha-itemcard { overflow: visible; }
+.bha-itemgrid--equip .bha-itemcard > .bha-itemcard__badge.bha-itemcard__badge { position: absolute; top: calc(-1 * var(--bha-sp-3)); left: 50%; right: auto; transform: translateX(-50%); max-width: calc(100% - 2 * var(--bha-sp-2)); padding: 0 var(--bha-sp-2); border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-xs); background: var(--bha-bg-1); color: var(--bha-text-1); font-size: var(--bha-fs-xs); line-height: 1; }
+.bha-itemgrid--equip .bha-itemcard:has(> .bha-itemcard__badge) > .bha-itemcard__art { margin-top: var(--bha-sp-1); }
+/* 장비 탭 펫 카드: 그림 자리 = 이름 줄 위 남는 칸 전부 */
+.bha-itemgrid--equip .bha-itemcard:has(.bha-itemart--fit, .bha-itemart--fiticon) { justify-content: flex-start; }
+.bha-itemgrid--equip .bha-itemcard__art:has(> .bha-itemart--fit, > .bha-itemart--fiticon) { flex: 1 1 0; width: 100%; height: auto; min-height: 0; }
 .bha-eqslot--pet .bha-itemart--img { width: 28px; height: 28px; object-fit: contain; image-rendering: pixelated; }
+.bha-eqslot > .bha-itemart--fit, .bha-eqslot > .bha-itemart--fiticon { flex: 1 1 0; width: 100%; min-height: 28px; }
+.bha-eqslot--pet > .bha-itemart--fit > .bha-itemart--img { width: auto; height: auto; }
 .bha-eqslot--pet:not(.is-empty) { --g: var(--bha-accent); }
 .bha-eqslot.is-locked { opacity: .55; }
 .bha-eqslot__name { font-size: var(--bha-fs-xs); color: inherit; max-width: 100%; line-height: 1.15; text-align: center; word-break: keep-all; overflow-wrap: anywhere; } /* 2줄까지 ('칼자루 장식' 등 — GDD 189장 폰 점검). 아이콘 28→24 로 66 칸 안에 */
@@ -164,7 +195,7 @@
 .bha-equip-page .bha-eqcol { min-height: 0; }
 .bha-equip-page .bha-eqslot { flex: 1 1 0; width: 72px; height: auto; min-height: 52px; gap: var(--bha-sp-1); }
 .bha-equip-page .bha-eqslot .bha-icon { width: 28px; height: 28px; }
-.bha-equip-page .bha-eqslot--pet .bha-itemart--img { width: 32px; height: 32px; }
+.bha-equip-page .bha-eqslot--pet > .bha-itemart--img { width: 32px; height: 32px; }
 .bha-equip-page .bha-eqfigure { justify-content: center; }
 .bha-equip-page .bha-eqfigure__art { position: relative; flex: 1 1 0; width: 100%; min-height: 0; overflow: hidden; }
 .bha-equip-page .bha-eqfigure__img { max-height: none; }

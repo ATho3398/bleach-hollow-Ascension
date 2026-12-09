@@ -88,13 +88,13 @@ describe('C1 진화 연출 차례 표시 (GDD 8-5 — C.568 choice → pending)'
     expect(reload(t).evolution.pending).toBeUndefined();
   });
   it('93 → 94 변환이 남아 있다 · 끝까지 올리면 형식 101 · 문턱 87 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(126); // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(129); // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(typeof SAVE_MIGRATIONS[93]).toBe('function');
     expect(MIN_LOADABLE_SAVE_FORMAT).toBe(87);
     const s = grown();
     s.meta.format = 93;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.meta.format).toBe(126); // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(129); // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.evolution.pending).toBeUndefined();
     expect(m.evolution.tierIndex).toBe(2);
   });
@@ -208,6 +208,7 @@ describe('C7 진화체 스택 네모 설명 = 이름·단위·효과', () => {
 describe('C8 공화 공허 블록: 글자 = 데이터(공) · 꺼진 이유 안내', () => {
   it('블록 처형선 0 → line0, 안내 문구(데이터 offNote)가 상태 화면 특수 블록 줄에도', () => {
     const s = fight('h4:void');
+    s.tray.unshift({ uid: 99003, kind: 'skill', traitId: 'evo:nil', family: null, element: null, solo: true }); // C.757: 고정 칸 폐지 — 허무 블록 차례에 생기는 블록을 놓고 본다
     const b = s.tray.find((x) => x.traitId?.startsWith('evo:'));
     expect(b).toBeDefined();
     expect(evoSpecialOffReason(s, b)).toBe('line0');
@@ -218,10 +219,12 @@ describe('C8 공화 공허 블록: 글자 = 데이터(공) · 꺼진 이유 안�
   });
   it('허무 2개(블록 처형선 > 0) + 적 체력 선 위 → above, 강적 → elite', () => {
     const s = fight('h4:void');
+    s.tray.unshift({ uid: 99004, kind: 'skill', traitId: 'evo:nil', family: null, element: null, solo: true }); // C.757
     s.evo!.stacks.hollow = { n: 2 } as never;
     const b = s.tray.find((x) => x.traitId?.startsWith('evo:'));
     expect(evoSpecialOffReason(s, b)).toBe('above');
     const e = fight('h4:void', {}, 'test-elite');
+    e.tray.unshift({ uid: 99005, kind: 'skill', traitId: 'evo:nil', family: null, element: null, solo: true }); // C.757
     e.evo!.stacks.hollow = { n: 2 } as never;
     expect(evoSpecialOffReason(e, e.tray.find((x) => x.traitId?.startsWith('evo:')))).toBe('elite');
   });

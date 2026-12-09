@@ -408,7 +408,9 @@ describe('사신 공화 (h4:void, 히든 허무형)', () => {
   const EX = { abilityEffects: { execute: { line: 0.08, eliteMult: 1.5 } } };
   it('바 맨 앞 2칸 허무 블록 · 3체인 1초 안 2번 = 허무 +1(C.517 표시 이름 공허 → 허무) · 2개당 블록 처형선 +1%(최대 30%) · 선 아래면 켜지고 누르면 처형 · 강적은 꺼짐 · 원정 유지', () => {
     const s = mk({ ...EX, enemyImmortal: false, evo: evo('h4:void') });
-    expect(s.tray.filter((b) => b.fixed && b.traitId === 'evo:nil').length).toBe(n.fixed);
+    // C.757 (GDD 8-7 v6.487): 낙화 블록 고정 칸 폐지 — 허무 블록이 생길 차례에 생긴다(옛 '바 맨 앞 n.fixed 칸'). 여기선 맨 앞에 1개 놓고 본다
+    expect(s.tray.filter((b) => b.fixed && b.traitId === 'evo:nil').length).toBe(0);
+    s.tray.unshift({ uid: 99001, kind: 'skill', traitId: 'evo:nil', family: null, element: null, solo: true });
     for (let k = 0; k < 2; k++) {
       s.tray.push(blk(), blk(), blk());
       use(s, s.tray.length - 1);
@@ -425,8 +427,9 @@ describe('사신 공화 (h4:void, 히든 허무형)', () => {
     expect(evoSpecialUsable(s, s.tray[0])).toBe(true);
     use(s, 0);
     expect(s.status).toBe('won');
-    expect(s.tray.filter((b) => b.fixed).length).toBe(2);
+    expect(s.tray.filter((b) => b.traitId === 'evo:nil').length).toBe(1); // 써도 남는 블록(keep)
     const e = mk({ ...EX, evo: { ...evo('h4:void'), carry: { hollow: 40 } } }, elite);
+    e.tray.unshift({ uid: 99002, kind: 'skill', traitId: 'evo:nil', family: null, element: null, solo: true });
     e.enemy.hp = e.enemy.maxHp * 0.05;
     expect(evoSpecialUsable(e, e.tray[0])).toBe(false);
   });
@@ -442,7 +445,7 @@ describe('추성 2번째 펫 칸 — 세이브 형식 93', () => {
     return s;
   };
   it('형식 93 · 92 → 93 변환(빈 2번째 칸) · 문턱 87 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(126); // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(129); // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(MIN_LOADABLE_SAVE_FORMAT).toBe(87);
     expect(typeof SAVE_MIGRATIONS[92]).toBe('function');
     const s = newSaveData('shinigami', 1);
@@ -450,7 +453,7 @@ describe('추성 2번째 펫 칸 — 세이브 형식 93', () => {
     delete old.shared.pets.active2;
     old.meta.format = 92;
     const m = migrateSave(old)!;
-    expect(m.meta.format).toBe(126); // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(129); // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.shared.pets.active2).toBeNull();
   });
   it('펫 칸: 추성(사신) 2칸 · 다른 진화체 1칸 · 정리(안 가진 펫·1번째와 같은 펫은 버림)', () => {

@@ -16,8 +16,8 @@ import type { SaveData, SpecialOutcome, TowerOutcome } from '../game';
 import { consumableName, consumableText, evItemName, evItemText, gearKindName, inventoryOf, petEffectText, petName } from '../inventory';
 import { tileCss, tileIconId } from './bha/expedition';
 import { iconArt, imageArt } from './bha/itemUi';
-import { bagIconId } from './bha/lootGrid';
-import { petArtSrc, petIconId } from './bha/pet';
+import { bagIconId, foodArt } from './bha/lootGrid';
+import { petCardArt } from './bha/pet';
 import type { RewardGrade, RewardItem } from './bha/rewardGrid';
 import { gearArt } from './equipView';
 import { cardDetailOf } from './lcdScreens';
@@ -82,7 +82,7 @@ export function rewardItemOf(faction: FactionConfig, save: SaveData | null, s: R
       return { key: 'ticket', name: '수련권', art: () => iconArt('i-practice'), count: s.n, kind: '재화', desc: TICKET_DESC, have: have(save?.training.tickets) };
     case 'food': {
       const e = save ? inventoryOf(save, faction).find((x) => x.id === `food-${s.id}`) : undefined;
-      return { key: `food:${s.id}`, name: faction.foodNames[s.id] ?? s.id, art: () => iconArt(bagIconId(s.id, 'food')), count: s.n, kind: faction.foodGroupName, effect: e ? cardDetailOf({ ...e, brief: undefined }) : foodEffectText(s.id, faction), have: have(save?.shared.food[s.id] ?? 0) };
+      return { key: `food:${s.id}`, name: faction.foodNames[s.id] ?? s.id, art: () => foodArt(s.id), count: s.n, kind: faction.foodGroupName, effect: e ? cardDetailOf({ ...e, brief: undefined }) : foodEffectText(s.id, faction), have: have(save?.shared.food[s.id] ?? 0) };
     }
     case 'item': {
       const mat = getMaterial(s.id);
@@ -105,13 +105,12 @@ export function rewardItemOf(faction: FactionConfig, save: SaveData | null, s: R
       const grade = (['normal', 'rare', 'epic', 'legendary'].includes(s.grade) ? s.grade : 'normal') as RewardGrade;
       const name = s.name ?? (s.legend ? getGearLegend(s.legend)?.name : undefined) ?? `${GEAR_GRADE_NAMES[grade as GearGrade]} ${gearKindName(s.gearKind as GearKind, faction)}`;
       const effect = [s.line, s.sold ? `가방이 가득 — 골드 +${s.sold}(바로 판매)` : undefined].filter(Boolean).join(' · ') || undefined;
-      return { key: `gear:${s.gearKind}:${grade}`, name, art: () => gearArt(s.gearKind as GearKind, grade), count: null, grade, kind: `장비 · ${GEAR_GRADE_NAMES[grade as GearGrade]}`, effect };
+      return { key: `gear:${s.gearKind}:${grade}`, name, art: () => gearArt(s.gearKind as GearKind, grade, s.legend, s.name), count: null, grade, kind: `장비 · ${GEAR_GRADE_NAMES[grade as GearGrade]}`, effect };
     }
     case 'engrave':
       return { key: `engrave:${s.id}`, name: engraveName(s.id, faction), art: () => iconArt(bagIconId(s.id, 'etc')), count: s.n, kind: '각인석', desc: engraveDesc(faction.weaponName, engraveGradeName(s.id)), have: have(save?.shared.engraves[s.id] ?? 0) };
     case 'pet': {
-      const src = petArtSrc(s.id, faction);
-      return { key: `pet:${s.id}`, name: petName(s.id, faction), art: () => (src ? imageArt(src) : iconArt(petIconId(s.id))), count: null, kind: '펫', effect: petEffectText(s.id, 1, faction) };
+      return { key: `pet:${s.id}`, name: petName(s.id, faction), art: () => petCardArt(s.id, faction) /* C.739 칸 맞춤 */, count: null, kind: '펫', effect: petEffectText(s.id, 1, faction) };
     }
   }
 }

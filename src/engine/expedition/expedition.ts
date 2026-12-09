@@ -779,6 +779,24 @@ function startNextStageLap(exp: ExpeditionState): void {
 
 const branchCache = new Map<string, Maze>();
 
+/** 옛 스토리 맵 위 원정 옮겨 앉히기 (GDD 6-17 v6.476, C.746): 스토리 모험 스테이지 모드인데 미로 시드가 지금 굳힌 맵(외길)과 다르면(옛 C.736 갈림길 맵에서 이어 온 판)
+ *  이번 바퀴를 지금 외길 맵으로 바꾸고, 지금까지 걸은 걸음 수만큼 외길을 걸은 칸(끝방 바로 앞까지)에 세운다. 바뀌었으면 true. 걷기 중이 아니면(전투·휴식 창 등) 칸만 옮긴다 */
+export function reseatStoryBranch(exp: ExpeditionState): boolean {
+  const b = exp.branch;
+  if (!b || !exp.stage || b.dungeon || stageModeOf(exp) === 'endless') return false;
+  const fixed = stageLapMaze(exp.stage.id, exp.stage.run ?? 1);
+  if (!fixed || fixed.seed === b.seed >>> 0) return false;
+  const line: string[] = [fixed.start];
+  while (line[line.length - 1] !== fixed.goal) line.push(fixed.cells[line[line.length - 1]!]!.next[0]!);
+  // 끝방에 서 있던 판(바퀴 끝 창·끝방 보스 전투)은 새 맵 끝방으로 — 그 밖은 걸은 걸음만큼(끝방 바로 앞까지)
+  const atGoal = exp.phase === 'nest-choice' || !!exp.stage.boss || !!exp.freeBoss?.appear || !!exp.freeBoss?.result;
+  const k = atGoal ? line.length - 1 : Math.min(Math.max(0, b.visited.length - 1), line.length - 2);
+  b.seed = fixed.seed;
+  b.at = line[k]!;
+  b.visited = line.slice(0, k + 1);
+  return true;
+}
+
 /** 이 원정의 미로 (시드·모양으로 다시 만든다 — 같은 시드 = 같은 미로). 미로 모드가 아니면 null */
 export function branchMapOf(exp: Pick<ExpeditionState, 'branch' | 'groundId'> & Partial<Pick<ExpeditionState, 'stage'>>): Maze | null {
   const b = exp.branch;
@@ -873,9 +891,8 @@ function advanceBranch(exp: ExpeditionState, meet?: WandererMeetCtx): StepEvent 
   const ch = mazeChoices(m, b.at);
   if (ch.length === 1) return enterMazeCell(exp, ch[0]!, meet);
   if (ch.length === 0 || !b.auto) return null;
-  // 스토리 모험(맵 고정, v6.466)은 원정 시드를 섞어 판마다 다른 길 (C.737 — 마스터AW 2026-12-09: 맵 시드만이면 자동 진행 길이 늘 같았다). 다른 모험은 그대로
-  const runMix = exp.stage ? Math.imul(exp.seed >>> 0, 0x27d4eb2d) : 0;
-  const rng = createRng((b.seed ^ BRANCH_AUTO_SALT ^ runMix ^ Math.imul(b.visited.length + 1, 2654435761)) >>> 0);
+  // (C.737 의 '스토리 모험 자동 길 원정 시드 섞기'는 C.746 스토리 외길 맵(갈림길 없음)으로 쓸모가 없어 지웠다 — 무한 모험 미로는 시드가 원정 시드에서 나온다)
+  const rng = createRng((b.seed ^ BRANCH_AUTO_SALT ^ Math.imul(b.visited.length + 1, 2654435761)) >>> 0);
   b.autoPicks++;
   const to = ch[nextInt(rng, ch.length)]!;
   b.cards.push(dirOf(m.cells[b.at]!, m.cells[to]!));
@@ -1919,14 +1936,13 @@ export function chooseReturn(exp: ExpeditionState): void {
 
 /** 원정 도중 귀환할 수 있나 (GDD 81장): 걷기·휴식 중만(전투·이벤트·둥지 칸 선택 중은 아님), 첫 원정 튜토리얼은 숨김 */
 export function canAbort(exp: Pick<ExpeditionState, 'phase' | 'tutorial'> & { branch?: BranchRun | null }): boolean {
-  // 갈래 지도 (GDD 6-17 정해 둔 값): 귀환 = 휴식 칸에서만
-  if (exp.branch) return exp.phase === 'rest';
+  // 미로 모험(스토리·무한·고정 던전)도 걷기·휴식 중 귀환 (C.744 — 옛 C.593 '갈래 지도 귀환 = 휴식 칸에서만' 삭제, 사용자 2026-12-09 "왜 모험중에 일시정지 후 마을로 돌아가기 없냐")
   return !exp.tutorial && (exp.phase === 'moving' || exp.phase === 'rest');
 }
 
 /** 원정 전투 일시정지 [귀환] (GDD 100장 v5.220, C.172): 그 전투는 패배로 치지 않고 끝내고 걷기 중간 귀환과 같은 처리(abortExpedition). 첫 원정 튜토리얼은 안 됨 */
 export function canAbortBattle(exp: Pick<ExpeditionState, 'phase' | 'tutorial'> & { branch?: BranchRun | null }): boolean {
-  return !exp.tutorial && !exp.branch && exp.phase === 'battle';
+  return !exp.tutorial && exp.phase === 'battle'; // 미로 모험 전투도 (C.744)
 }
 
 /** 원정 도중 [귀환하기] (GDD 81장, C.132): 지금까지 모은 것은 바퀴 끝 귀환처럼 지킨다. 바퀴 완주 보상(둥지 칸 타일)은 둥지 칸에 닿지 않았으니 없다.

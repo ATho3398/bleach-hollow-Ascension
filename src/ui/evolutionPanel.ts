@@ -22,6 +22,7 @@ import { asBack } from './bha/screenBack';
 import { v2Icon } from './bha/iconMap';
 import { heroEl } from './bha/battle';
 import type { ArtUrls } from '../data/art/manifest';
+import type { StatDisplay } from '../statDisplay';
 import { loadPixelFx, playPixelFx, type PixelFxPlay } from './bha/pixelFx';
 import { animOf } from './bha/animPlayer';
 import { prefersReducedMotion } from './fxSettings';
@@ -96,9 +97,18 @@ export function evoUniqueLinesParagraph(lines: readonly { label: string; text: s
   p.dataset.evoUnique = String(lines.length);
   lines.forEach((l, i) => {
     if (i > 0) p.append(h('br'));
-    p.append(h('b', '', l.label), ` ${l.text}`);
+    p.append(h('b', '', l.label), ' ');
+    appendTextLines(p, l.text);
   });
   return p;
+}
+
+/** 능력 설명 글을 줄마다 넣기 (C.753, GDD 8-7 표기 규칙 '한 줄 한 효과'): 설명의 줄바꿈(\n)마다 <br>. '· ' 로 시작하는 줄 = 위 줄의 하위 줄 */
+export function appendTextLines(el: HTMLElement, text: string): void {
+  text.split('\n').forEach((line, i) => {
+    if (i > 0) el.append(h('br'));
+    el.append(line);
+  });
 }
 
 /** 도감용 특성 줄: 성향은 진화 순간 노력치로 정해지므로 규칙만, 속성·전용은 진화체 label 로 */
@@ -203,6 +213,9 @@ export interface EvolutionExtra {
   art?: ArtUrls;
   /** 진화 전 그림 — 도트 진화 연출(종족 evolveFx)은 이 모습으로 시작해 임팩트 순간 art 로 바뀐다. 없으면 옛 연출(빛 속에서 드러남) */
   fromArt?: ArtUrls;
+  /** 진화 전·후 실제 능력치 (evolutionStatSnapshot — 상태 화면 값, 방어·정신력은 능력치 숫자 · 사용자 2026-12-09): 둘 다 있으면 바뀐 것만 '힘 120 → 180' 한 줄 */
+  statsBefore?: Record<StatId, StatDisplay>;
+  statsAfter?: Record<StatId, StatDisplay>;
 }
 
 /** 진화 결과 화면에 넘길 특성 결과 (받은 뒤 세기는 보유 목록에서) */
@@ -214,7 +227,7 @@ export function gainExtra(evo: EvolutionState, gain: AbilityGain, slotsAdded = 0
   };
 }
 
-/** 진화 결과 특성 한 줄 (GDD 148·149장): 새로 받음 / 3단계 특성 → 4단계 특성(바뀜) / 이미 가짐 / 칸이 없어 못 받음. 특성을 주지 않는 진화면 null */
+/** 진화 결과 특성 한 줄 (GDD 148·149장 · 8-5 v6 사용자 2026-12-09 머리말 삭제): 새로 받음 = '이름 — 효과' / 바뀜 = '앞 → 새 — 효과' / '이미 가짐 · 이름' / '칸 없음 · 이름'. 특성을 주지 않는 진화면 null */
 export function abilityGainRow(gain: AbilityGain, scale: number, factionId: string): { icon: string; label: string; value: string; mod: 'good' | 'stack' } | null {
   if (gain.kind === 'none') return null;
   const line = abilityIdLine(gain.id, scale, factionId);
@@ -225,14 +238,25 @@ export function abilityGainRow(gain: AbilityGain, scale: number, factionId: stri
   const label = (gain.kind === 'new' || gain.kind === 'replaced') && gain.hidden ? '히든 특성!' : '특성';
   switch (gain.kind) {
     // 진화 특성 우선 (GDD 150장 3): 칸을 비우려고 뺀 탈착 특성은 안내 한 줄
-    case 'new': return { icon: 'i-rare', label, value: `새로 받음 · ${line.name} — ${line.description}${gain.bumped ? fixParticles(` · 칸이 모자라 ${getDetachTrait(gain.bumped)?.name ?? gain.bumped}은(는) 보유 목록으로 뺐다`) : ''}`, mod: 'good' };
-    case 'replaced': return { icon: 'i-rare', label, value: `${gone(gain.gone)}바뀜 · ${nameOf(gain.from)} → ${line.name} — ${line.description}`, mod: 'good' };
-    case 'owned': return { icon: 'i-rare', label: '특성', value: `${gone(gain.gone)}${line.name} — 이미 가진 특성이라 다시 받지 않았다`, mod: 'stack' };
-    case 'full': return { icon: 'i-rare', label: '특성', value: `특성 칸이 없어 받지 못했다 (${line.name})`, mod: 'stack' };
+    case 'new': return { icon: 'i-rare', label, value: `${line.name} — ${line.description}${gain.bumped ? fixParticles(` · 칸이 모자라 ${getDetachTrait(gain.bumped)?.name ?? gain.bumped}은(는) 보유 목록으로 뺐다`) : ''}`, mod: 'good' };
+    case 'replaced': return { icon: 'i-rare', label, value: `${gone(gain.gone)}${nameOf(gain.from)} → ${line.name} — ${line.description}`, mod: 'good' };
+    case 'owned': return { icon: 'i-rare', label: '특성', value: `${gone(gain.gone)}이미 가짐 · ${line.name}`, mod: 'stack' };
+    case 'full': return { icon: 'i-rare', label: '특성', value: `칸 없음 · ${line.name}`, mod: 'stack' };
   }
 }
 
-/** 진화 후 달라진 점 행들(임시 수치): 슬롯·체력·속성·특성·능력치 한 줄 (GDD 176장 20: 외형 줄·종족값 수치 뺌) */
+/** 진화 전 → 후 실제 능력치 중 바뀐 것만 (글자 기준 — 방어·정신력은 능력치 숫자, evolutionStatSnapshot). 좋아짐 = 속도 간격만 내림, 나머지는 오름 */
+export function statChanges(before: Record<StatId, StatDisplay>, after: Record<StatId, StatDisplay>): { id: StatId; from: string; to: string; up: boolean }[] {
+  const lowerIsBetter = (k: StatId) => k === 'aspd' || k === 'bspd';
+  // 속도 칸은 '0.80초에 1번' → '0.80초' (칩 한 칸에 들어가게 — 뜻은 상태 화면과 같다)
+  const short = (t: string) => t.replace(/초에 1[번개]$/, '초');
+  return STAT_IDS.filter((k) => before[k].text !== after[k].text).map((k) => ({
+    id: k, from: short(before[k].text), to: short(after[k].text),
+    up: lowerIsBetter(k) ? after[k].value < before[k].value : after[k].value > before[k].value,
+  }));
+}
+
+/** 진화 후 달라진 점 행들(임시 수치): 슬롯·속성·특성·능력치(바뀐 실제 값) (GDD 8-5 — 체력 회복 줄·'기본 능력치가 바뀌었다' 줄 삭제, 사용자 2026-12-09) */
 export function evolutionEffectRows(
   faction: FactionConfig, form: FormDef, _slotsAfter?: number, extra?: EvolutionExtra,
 ): { icon: string; label: string; value: string | Node; sub?: string; mod?: 'good' | 'stack' }[] {
@@ -242,7 +266,6 @@ export function evolutionEffectRows(
       icon: 'i-slot', label: faction.slotName, mod: 'good',
       value: `+${slots}칸`, // 몇 칸 → 몇 칸·종족값 수치는 상태 화면·도감 상세에서 (GDD 176장 20)
     },
-    { icon: 'i-heal', label: '체력', value: '가득 회복', mod: 'good' }, // 진화하면 체력 가득 (GDD 145장 2)
   ];
   if (extra) rows.push({ icon: 'i-weak', label: '속성', value: elementsMark(extra.elements, faction.id) });
   if (extra?.abilitySlotsAdded && extra.abilitySlots !== undefined) {
@@ -255,8 +278,17 @@ export function evolutionEffectRows(
     const lines = extra ? (extra.ev ? abilityLines(formAbilitiesOf(form, extra.ev, extra.ability), faction.id) : abilityLines(formAbilitiesOf(form, zeroStats(), extra.ability), faction.id)) : [];
     for (const l of lines) rows.push({ icon: 'i-rare', label: `${ABILITY_SLOT_LABEL[l.slot]} 특성`, value: `${l.name} — ${l.description}`, mod: 'stack' });
   }
-  // 종족값 수치·외형 줄(개발자 말)은 빼고 한 줄 (GDD 176장 20) — 수치는 상태 화면·진화체 도감 상세
-  rows.push({ icon: 'i-cond', label: '능력치', value: '진화체 기본 능력치가 바뀌었다', mod: 'stack' });
+  // 능력치 = 진화 전 → 후 실제 값(상태 화면 값) 중 바뀐 것만 칩으로 (사용자 2026-12-09 "진화체 기본능력치가 바뀌었다 … 문제") — 둘 다 없으면(도감 다시 보기) 줄 없음
+  const changes = extra?.statsBefore && extra.statsAfter ? statChanges(extra.statsBefore, extra.statsAfter) : [];
+  if (changes.length > 0) {
+    const box = h('span', 'bha-evolve__stats');
+    for (const c of changes) {
+      const chip = h('span', `bha-evolve__stat bha-evolve__stat--${c.up ? 'up' : 'down'}`, `${statName(c.id, faction.id)} ${c.from} → ${c.to}`);
+      chip.dataset.evolveStat = c.id;
+      box.append(chip);
+    }
+    rows.push({ icon: 'i-cond', label: '능력치', value: box });
+  }
   return rows;
 }
 
@@ -367,8 +399,6 @@ export function evolutionView(
     if (pxCfg || special) crack.classList.add('is-pixel');
     crack.append(cutFig);
   }
-  // 진화 이유 (GDD 134장 3, C.211): 그 단계가 된 이유 1~2줄(종족 설정) — 결과 화면에만(연출 중 글줄 없음, v6.254). 실패 진화는 없음
-  const reasons = extra?.failLine ? [] : (faction.evolutionReasons[to] ?? []);
   const resultSection = h('section', 'bha-evolve__result');
   const resultMain = h('div', 'bha-evolve__resmain');
   const resultSide = h('div', 'bha-evolve__resside');
@@ -418,8 +448,6 @@ export function evolutionView(
   const failLine = extra?.failLine === true;
   const shownTo = faction.tierNames[failLine ? 0 : to]!;
   path.append(`${from + 1}단계 `, h('b', '', faction.tierNames[failLine && form.label.kind !== 'fail' ? 0 : from]!), icon('i-chevron-right'), `${to + 1}단계 `, h('b', '', shownTo));
-  const reason = reasons.length > 0 ? h('p', 'bha-small bha-dim', reasons.join(' ')) : null;
-  if (reason) reason.dataset.evolveReason = '';
   const created = h('div', 'bha-evolve__new');
   for (const e of extra?.elements ?? form.elements ?? []) created.append(elementDot(e, faction.id));
   created.append(` 새 진화체: ${shownName(failLine ? shownTo : lookUnitName(faction, form, extra?.look) ?? formName(form, faction.id, extra?.elements ?? []))}`);
@@ -447,12 +475,12 @@ export function evolutionView(
   } }));
   home.classList.add('bha-evolve__go');
   const title = h('h1', 'bha-evolve__title', `${shownTo}!`);
-  // 결과 = 머리(진화 · 단계 이름!) / 왼쪽 판 = 단계 경로 · 이유 · 새 진화체 / 오른쪽 판 = 달라진 점 / 아래 줄 = [둥지로]
+  // 결과 = 머리(진화 · 단계 이름!) / 왼쪽 판 = 단계 경로 · 새 진화체 (이유 글 삭제 — 사용자 2026-12-09) / 오른쪽 판 = 달라진 점 / 아래 줄 = [둥지로]
   const resHead = h('header', 'bha-head bha-evolve__head');
   resHead.append(h('span', 'bha-badge bha-badge--brass bha-evolve__eyebrow', '진화'), title);
   resultMain.classList.add('bha-panel');
   const resFig = figOf('bha-evolve__fig--result');
-  resultMain.append(...(resFig ? [resFig] : []), path, ...(reason ? [reason] : []), created);
+  resultMain.append(...(resFig ? [resFig] : []), path, created);
   resultSide.append(effects); // 개발 메모 줄(진화 트리 임시·기획 20-5)은 GDD 168장 4 에서 삭제
   const resDock = h('footer', 'bha-dock bha-evolve__dock');
   resDock.append(home);

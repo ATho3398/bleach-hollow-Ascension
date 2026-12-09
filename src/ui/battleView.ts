@@ -7,12 +7,12 @@
 import { rewardGrid, type RewardItem } from './bha/rewardGrid';
 import { BALANCE } from '../config/balance';
 import { enemyPatternKind } from '../data/enemies';
-import { comboName, formRelease, formReleaseCutin, physBlockName, tryGetForm } from '../data/evolution';
+import { comboName, formRelease, formReleaseCutin, tryGetForm } from '../data/evolution';
 import { pickFaction } from '../data/schema';
 import { traitAbbr, traitName } from '../data/traits';
 import { absorbReasons } from '../engine/absorb';
 import {
-  BASIC_SKILL_ID, blockEffect, blockElementOf, isBasicBlockId, canLiberate, chainGroupsOf, comboOf, sourceOf, drainCombatEvents, elapsedSeconds, LIBERATION_GAUGE_MAX, liberationActive, maxChain, runsOf, step, timeLeftSeconds,
+  BASIC_SKILL_ID, blockEffect, blockElementOf, isBasicBlockId, isFormBlockUse, canLiberate, chainGroupsOf, comboOf, sourceOf, drainCombatEvents, elapsedSeconds, LIBERATION_GAUGE_MAX, liberationActive, maxChain, runsOf, step, timeLeftSeconds,
   type Block, type CombatEvent, type HitCategory, type ElemHit, type CombatInput, type CombatParams, type CombatState,
   canGuard, canUseGear, canUseItem, halted as combatHalted, spawnGaugeOf, voidChanceOf, kitBlockOf, kitCounterOpen, kitEvadeBuffSecondsLeft,
   scriptAck, scriptLand, scriptPrompt, scriptStep, scriptWaitOf, SCRIPT_STAGES,
@@ -48,7 +48,7 @@ import { animOf, switchAnim } from './bha/animPlayer';
 import { onHold } from './bha/hold';
 import { onAppAway } from './bha/appAway';
 import {
-  blockEl, blockVisual, heroEl, heroAltEl, cutEl, floatPool, groupCuts, floatSpot, isFloatLabel, stackFloatGroup, floatNudgePx, afxNameBottomPct, foeArtOf, foeEl, heroArtOf, HURT_SPOTS, logLineEl, LOG_ICON, PATTERN_VIEW, pickAbbr, ABBR_LINE_CHARS,
+  blockEl, blockVisual, heroEl, heroAltEl, cutEl, floatPool, groupCuts, floatSpot, petFloatSpot, isFloatLabel, stackFloatGroup, floatNudgePx, afxNameBottomPct, foeArtOf, foeEl, heroArtOf, HURT_SPOTS, logLineEl, LOG_ICON, PATTERN_VIEW, pickAbbr, ABBR_LINE_CHARS,
   playOnce, replayOnce, runEl, runSpecs, secondsText, setHidden, setText, trayEl, gaugeFill, gaugeSlots, headGaugeEl, trackTotal, type HeadGauge,
   type BlockSpec, type BlockVisual, damageTier, BATTLE_LOG_MAX, hpNumbers, type FloatKind, type FloatOpts, type LogRole, type RunSpec,
 } from './bha/battle';
@@ -174,7 +174,8 @@ export function blockName(b: Block, labels: BattleLabels, factionId: string, p: 
   if (es) return evoText(es.name, factionId);
   const src = sourceOf(p, b.traitId);
   // 물공 특수 블록 (GDD 49장): 기본 공격 블록이 물공 블록인 몸은 표의 이름(종족별 데이터)
-  if (p.physBlock && isBasicBlockId(src?.id) && src?.role === 'attack') return physBlockName(p.physBlock.element, factionId) ?? labels.skillBlock;
+  // 진화체 고유 블록 (GDD 8-7 v6.487, C.757): 그 속성·계열 블록 하나만 바뀐 이름(물공 블록·대응표 이름)
+  if (p.formBlock?.name && src?.role === 'attack' && isFormBlockUse(p, src.id, b.family ?? src.family, src.element)) return p.formBlock.name;
   const name = skillBlockLabel(labels, b.family ?? src?.family, src?.role ?? 'attack');
   return name ?? (b.traitId && !isBasicBlockId(b.traitId) ? traitName(b.traitId, factionId) : labels.skillBlock);
 }
@@ -187,7 +188,7 @@ export function blockAbbr(b: Block, labels: BattleLabels, factionId: string, p: 
 
 /** 사건의 스킬 블록 표시 이름 (계열 약어·막기·회복, 84장 4번) */
 function eventBlockLabel(e: Extract<CombatEvent, { kind: 'block' }>, s: CombatState, labels: BattleLabels, factionId: string): string {
-  if (s.params.physBlock && isBasicBlockId(e.traitId) && e.role === 'attack') return physBlockName(s.params.physBlock.element, factionId) ?? labels.skillBlock;
+  if (s.params.formBlock?.name && e.role === 'attack' && isFormBlockUse(s.params, e.traitId, e.family, e.element)) return s.params.formBlock.name; // C.757 진화체 고유 블록
   return skillBlockLabel(labels, e.family, e.role) ?? (e.traitId && !isBasicBlockId(e.traitId) ? traitName(e.traitId, factionId) : labels.skillBlock);
 }
 
@@ -1211,6 +1212,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     if (!log.hidden) log.scrollTop = log.scrollHeight;
   };
   let floatCount = 0;
+  let petFloatCount = 0;
   let hurtCount = 0;
   let floatGroup: { tick: number; spot: { left: number; top: number }; below: boolean; number: HTMLElement | null; labels: HTMLElement[] } | null = null;
   const pool = floatPool(floats);
@@ -1223,6 +1225,14 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     if (!fx.damageNumbers && (kind === 'attack' || kind === 'hurt' || kind === 'void')) return;
     const onMe = kind === 'hurt' || kind === 'void' || kind === 'guard' || kind === 'heal'; // 맞은 쪽 머리 위 (GDD 100장 #38)
     if (onMe) return void pool.show(kind, text, HURT_SPOTS[hurtCount++ % HURT_SPOTS.length]!, opt);
+    // 펫 피해 숫자 (C.754): 내 숫자 묶음과 따로, 적 옆구리 자리 — 떠 있는 다른 글자와 겹치면 비킨다
+    if (opt.pet) {
+      const spot = petFloatSpot(petFloatCount++);
+      const node = pool.show(kind, text, spot, opt);
+      stackFloatGroup(node, [], false);
+      nudgeFloatGroup({ tick: s.tick, spot, below: false, number: node, labels: [] });
+      return;
+    }
     // 같은 틱의 피해 숫자 + 이름 글자(기술 이름·체인·상성)는 한 자리에 — 이름은 숫자 위로 쌓아 겹치지 않게 (C.474). 숫자가 둘이면 새 자리
     const label = isFloatLabel(kind);
     if (!floatGroup || floatGroup.tick !== s.tick || (!label && floatGroup.number)) {
@@ -1448,7 +1458,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     switch (e.kind) {
       case 'pet-attack':
         if (e.second ? pet2El : petEl) replayOnce((e.second ? pet2El : petEl)!, 'is-pounce', 420);
-        spawnFloat('attack', `${shownName(petName(e.petId, faction))} −${n0(e.damage)}`);
+        spawnFloat('attack', `−${n0(e.damage)}`, { pet: true }); // 내 피해 숫자와 같은 도트 스킨, 작게 (C.750 — 옛 '펫 이름 −n' 글자)
         break;
       // 펫 고유 특성 (C.650): 회복은 내 머리 위 숫자, 버프는 이름 글자 + 펫 빛남(켜진 동안)
       case 'pet-buff':
@@ -1473,7 +1483,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
           const left = Number(petEl.dataset.stacks ?? 0) - 1;
           if (left > 0) petEl.dataset.stacks = String(left); else delete petEl.dataset.stacks;
         }
-        spawnFloat('attack', `${shownName(petName(e.petId, faction))} 따라 쓰기 −${n0(e.damage)}`);
+        spawnFloat('attack', `−${n0(e.damage)}`, { pet: true }); // 따라 쓰기도 같은 작은 도트 숫자 (C.750)
         break;
       case 'extra-hit':
         // 추가 데미지 (C.672): 그 타 숫자와 따로 숫자 하나 더 (같은 틱 두 번째 숫자 = 새 자리)
@@ -2416,7 +2426,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
 
   drawHud();
   drawTray();
-  say({ role: 'cast', icon: 'i-cast', text: `${enemyName}과(와) 조우! 블록을 눌러 쓰고, 붙여 놓아 ${labels.chain}!` });
+  say({ role: 'cast', icon: 'i-cast', text: `${enemyName} — 블록을 눌러 쓰고, 붙여 놓아 ${labels.chain}!` }); // 로그 첫 줄('조우!' 삭제, C.750)
   requestAnimationFrame(frame);
 
   // 조우 연출 (전투 시간은 멈춰 있다): 눌러서 넘기거나 잠시 뒤 사라진 다음 튜토리얼이 있으면 시작한다
@@ -2433,7 +2443,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   encounter.append(
     el('span', 'bha-battle-ov__eyebrow', opts.boss ? `${opts.boss.eyebrow} · ${opts.banner ?? ''}` : opts.banner ?? '전투 연습'),
     el('span', 'bha-battle-ov__line'),
-    el('h2', 'bha-battle-ov__title', opts.boss ? enemyName : `${enemyName}과(와) 조우!`),
+    el('h2', 'bha-battle-ov__title', enemyName), // 옛 '이름 + 조우' 제목 삭제 (C.750, 사용자 2026-12-09) — 보스·일반 모두 이름만
     el('span', 'bha-battle-ov__line'),
     stats,
   );

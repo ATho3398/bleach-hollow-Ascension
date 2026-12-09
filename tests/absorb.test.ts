@@ -76,12 +76,13 @@ describe('임시 데이터', () => {
     expect(ELEMENTS.map((e) => e.name['*'])).toEqual(['노멀', '물', '불', '흙', '뇌', '혈', '독', '허무']);
     for (const e of ELEMENTS) {
       const ts = TRAITS.filter((t) => t.element === e.id && !t.boss); // 보스 특성(C.58)은 따로
+      // C.755 (GDD 8-3 v6.485): 패시브·파츠 삭제 — 속성마다 공격 블록만(원소·노멀 3계열 3개, 특수 속성 1개).
       // C.531 (GDD 8-2 v6.161, 사용자 2026-11-23 "혈, 독, 허 기본 블록(이건 참권귀로 안나누고 블록 특성은 1개만)"): 허무 블록 = 계열 없는 1종 → 허무만 3개(블록 1·패시브·파츠).
       // 옛 기대값 '속성마다 5개·공격 3계열'은 특수 속성 밖(노멀·원소)에 그대로. C.533: 혈·독도 계열 없는 1종(같은 GDD 줄 — C.531 때 '다음 패치'로 미룬 것)
       const familyless = ts.some((t) => t.role === 'attack' && t.family === undefined);
       expect(familyless, e.id).toBe(e.kind === 'special');
-      expect(ts, e.id).toHaveLength(familyless ? 3 : 5); // C.213 (GDD 136장 1): 희귀 특성 삭제 6 → 5
-      expect(new Set(ts.map((t) => t.kind))).toEqual(new Set(['skill', 'passive', 'part']));
+      expect(ts, e.id).toHaveLength(familyless ? 1 : 3); // C.755: 패시브·파츠 삭제 (옛 3 · 5) // C.213 (GDD 136장 1): 희귀 특성 삭제 6 → 5
+      expect(new Set(ts.map((t) => t.kind))).toEqual(new Set(['skill'])); // C.755: 옛 skill·passive·part
       expect(new Set(ts.filter((t) => t.role === 'attack').map((t) => t.family))).toEqual(familyless ? new Set([undefined]) : new Set(['family-a', 'family-b', 'family-c']));
       expect(ts.some((t) => t.role === 'guard' || t.role === 'heal')).toBe(false);
     }
@@ -285,22 +286,15 @@ describe('속성 보너스와 특성 효과', () => {
     expect(equippedSkills(b).every((x) => x.category === 'mixed')).toBe(true);
   });
 
-  it('passive 는 기본 공격 위력·속도·받는 피해 자동 배율, part 는 전투에 영향이 없다', () => {
-    const passiveId = A.find((id) => getTrait(id).kind === 'passive')!;
-    const partId = A.find((id) => getTrait(id).kind === 'part')!;
-    const only = build([passiveId, partId]);
-    expect(getTrait(passiveId).passive!.stat).toBe('attackPower');
-    expect(passiveMultipliers(only).attackPower).toBeCloseTo(getTrait(passiveId).passive!.multiplier!);
-    expect(passiveMultipliers(build([partId]))).toEqual({ attackPower: 1, attackSpeed: 1, damageTaken: 1, blockSpawn: 1 });
-    // C.447: 속도 패시브 = 간격 −n초 (배율 아님)
-    expect(buildCombatParams(build(['t-poison-passive'])).blockSpawnMultiplier).toBe(1);
-    expect(buildCombatParams(build(['t-poison-passive'])).spawnSecondsCut).toBeCloseTo(0.42);
-    expect(buildCombatParams(build(['t-thunder-passive'])).attackSecondsCut).toBeCloseTo(0.13);
-    expect(equippedSkills(only)).toEqual([]);
+  // C.755 (GDD 8-3 v6.485 — 사용자 2026-12-09 "블록 시발뭔데 이게"): 패시브·외형 파츠 특성 삭제(C.220 부터 흡수 후보에 안 나와 정상 경로 없음). 칸에는 공격 블록만 —
+  // 옛 'passive 배율·part 영향 없음' 검사 대신: 공격 블록만 낀 몸의 패시브 배율은 모두 1, 간격 줄임 0
+  it('패시브·파츠 삭제 (C.755): 공격 블록만 낀 몸은 패시브 배율 1 · 간격 줄임 0', () => {
+    const only = build(['t-fire-a', 't-fire-c']);
+    expect(passiveMultipliers(only)).toEqual({ attackPower: 1, attackSpeed: 1, damageTaken: 1, blockSpawn: 1 });
     const p = buildCombatParams(only);
-    expect(p.attackPowerMultiplier).toBeGreaterThan(1);
-    expect(buildCombatParams(build(['t-earth-passive'])).damageTakenMultiplier).toBeLessThan(1);
-    expect(buildCombatParams(build(['t-thunder-passive'])).attackSpeedMultiplier).toBe(1); // C.447: 속도는 간격 −n초
+    expect([p.attackPowerMultiplier, p.attackSpeedMultiplier, p.damageTakenMultiplier, p.blockSpawnMultiplier]).toEqual([1, 1, 1, 1]);
+    expect([p.attackSecondsCut ?? 0, p.spawnSecondsCut ?? 0]).toEqual([0, 0]);
+    expect(TRAITS.some((t) => t.kind !== 'skill')).toBe(false);
   });
 });
 

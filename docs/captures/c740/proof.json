@@ -1,0 +1,120 @@
+{
+  "shots": [
+    "01-bag-pet-tab.png",
+    "02-pet-slot.png",
+    "03-pet-window.png"
+  ],
+  "errors": [],
+  "checks": {
+    "cards": [
+      {
+        "id": "pet-gold",
+        "art": [
+          81,
+          56
+        ],
+        "img": [
+          106,
+          74
+        ],
+        "fit": true
+      },
+      {
+        "id": "pet-butterfly",
+        "art": [
+          81,
+          56
+        ],
+        "img": [
+          114,
+          92
+        ],
+        "fit": true
+      },
+      {
+        "id": "pet-soul",
+        "art": [
+          81,
+          56
+        ],
+        "img": [
+          96,
+          96
+        ],
+        "fit": true
+      },
+      {
+        "id": "pet-solita",
+        "art": [
+          81,
+          56
+        ],
+        "img": [
+          96,
+          96
+        ],
+        "fit": true
+      },
+      {
+        "id": "pet-kukkapuro",
+        "art": [
+          81,
+          56
+        ],
+        "img": [
+          72,
+          72
+        ],
+        "fit": true
+      },
+      {
+        "id": "pet-yoruichi",
+        "art": [
+          81,
+          56
+        ],
+        "img": [
+          69,
+          69
+        ],
+        "fit": true
+      },
+      {
+        "id": "pet-chappy",
+        "art": [
+          81,
+          56
+        ],
+        "img": [
+          48,
+          48
+        ],
+        "fit": true
+      },
+      {
+        "id": "pet-kon",
+        "art": [
+          81,
+          56
+        ],
+        "img": [
+          48,
+          48
+        ],
+        "fit": true
+      },
+      {
+        "id": "pet-wakame",
+        "art": [
+          81,
+          56
+        ],
+        "img": [
+          48,
+          48
+        ],
+        "fit": true
+      }
+    ]
+  }
+}

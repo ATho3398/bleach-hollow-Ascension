@@ -125,9 +125,10 @@ describe('C.536 소로 여우불 → 화상 (1개당 · 5개 이상 + 화상 = �
   });
   it('설명: 문턱 없는 화상 · 센 화상 · 불 공통 화상 한 줄 · 투자 괄호 없음', () => {
     const t = evoUniqueLines('t4:fire:physical', 'hollow', '레스렉시온').map((l) => l.text).join(' / ');
-    expect(t).toContain('여우불이 있을 때 불 블록을 쓰면 적에게 화상');
-    expect(t).toContain(`여우불이 ${n.need}개 이상일 때 이미 화상인 적에게 불 블록을 쓰면 센 화상`);
-    expect(t).toContain('일반 공격·블록이 맞을 때마다 화상 1을 써서');
+    // C.753 (옛 기대 '여우불이 있을 때 불 블록을 쓰면 적에게 화상' · '여우불이 n개 이상일 때 이미 화상인 적에게 불 블록을 쓰면 센 화상' · '일반 공격·블록이 맞을 때마다 화상 1을 써서')
+    expect(t).toContain('여우불이 있을 때 불 블록 사용 시 적에게 화상');
+    expect(t).toContain(`여우불 ${n.need}스택 이상이고 적이 이미 화상이면 대신 화상`);
+    expect(t).toContain('일반 공격·블록 적중 시 화상 1스택 소모');
     expect(t).not.toMatch(/키울수록|다 키우면|\{/);
   });
   it('패치 C.536 · BALANCE 169', () => {

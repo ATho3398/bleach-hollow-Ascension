@@ -96,8 +96,8 @@ describe('재조정 수치 (C.590, 전부 provisional)', () => {
     expect(full('t4:earth:mixed', 'hollow', 'reflect', 'reflectGrow', true) / base).toBeCloseTo(2, 6);
   });
   it('문구 = 진화체마다 지각 파열 배율', () => {
-    expect(evoUniqueLines('t4:earth:mixed', 'shinigami', '만해')[0]!.text).toContain('그 방어막 ×1 흙 피해');
-    expect(evoUniqueLines('t4:earth:special', 'hollow', '레스렉시온')[0]!.text).toContain('그 방어막 ×2 흙 피해');
-    expect(evoUniqueLines('t4:earth:physical', 'shinigami', '만해')[0]!.text).toContain('그 방어막 ×0.1 흙 피해 + 적 경직 0.2초');
+    expect(evoUniqueLines('t4:earth:mixed', 'shinigami', '만해')[0]!.text).toContain('그 방어막 양 ×1 만큼 흙 피해'); // C.753 (옛 기대 '그 방어막 ×n 흙 피해 + 적 경직')
+    expect(evoUniqueLines('t4:earth:special', 'hollow', '레스렉시온')[0]!.text).toContain('그 방어막 양 ×2 만큼 흙 피해');
+    expect(evoUniqueLines('t4:earth:physical', 'shinigami', '만해')[0]!.text).toContain('그 방어막 양 ×0.1 만큼 흙 피해 · 적 경직 0.2초');
   });
 });

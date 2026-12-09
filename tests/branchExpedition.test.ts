@@ -29,7 +29,10 @@ function settle(exp: ExpeditionState): void {
     if (exp.phase === 'battle') winBattle(exp);
     else if (exp.phase === 'rest') finishRest(exp);
     else if (exp.phase === 'nest-choice') chooseContinue(exp);
-    else if (exp.phase === 'event') exp.phase = 'moving';
+    else if (exp.phase === 'event') {
+      exp.eventPending = null; // 이벤트를 넘긴다 (C.742: 미로 모양이 바뀌어 이벤트 칸 바로 뒤가 갈림길이 되는 시드 — 걸린 이벤트가 남으면 중간 저장 검사가 손상으로 봄)
+      exp.phase = 'moving';
+    }
   }
 }
 /** 다음 갈림길까지 걷는다 (자동 걸음 + 칸 처리). 갈림길이면 그 선택지, 끝나면 [] */
@@ -107,10 +110,9 @@ describe('걷기 = 칸 = 걸음 · 갈림길에서만 카드', () => {
 });
 
 describe('칸 내용', () => {
-  it('휴식 칸 = 회복(+restHeal) 뒤 귀환/계속 창 · 소모품 +1 충전(최대 3) · 귀환은 휴식 칸에서만', () => {
+  it('휴식 칸 = 회복(+restHeal) 뒤 귀환/계속 창 · 소모품 +1 충전(최대 3) · 걷기 중에도 귀환 (C.744)', () => {
     const e = mk();
-    expect(canAbort(e)).toBe(false);
-    expect(() => abortExpedition(e)).toThrow();
+    expect(canAbort(e)).toBe(true); // C.744: 옛 '귀환은 휴식 칸에서만'(C.593) 삭제
     e.branch!.itemCharges = 1;
     e.hpFraction = 0.2;
     e.phase = 'rest';
@@ -254,7 +256,7 @@ describe('중간 저장 · 세이브 형식 108', () => {
     expect(restoreExpedition(bad2)).toMatchObject({ ok: false, reason: 'corrupt' });
   });
   it('107 → 108: 트랙마다 mazeMemory {} · 진행 중 옛 갈래 지도 원정은 귀환으로 정산(런 로그 한 줄, 중간 저장 비움)', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(126); // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108)
+    expect(SAVE_FORMAT_VERSION).toBe(129); // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108)
     expect(SAVE_MIGRATIONS[107]).toBeTypeOf('function');
     const s = newSaveData('hollow', 1);
     const exp = createExpedition({ factionId: 'hollow', seed: 4, hunger: 10, condition: 100, deck: DECK, runId: 1 });
@@ -267,7 +269,7 @@ describe('중간 저장 · 세이브 형식 108', () => {
     old.activeExpedition = snap;
     const runs = old.runLog.runs.length;
     const m = migrateSave(old)!;
-    expect(m.meta.format).toBe(126); // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111)
+    expect(m.meta.format).toBe(129); // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111)
     expect(m.mazeMemory).toEqual({});
     expect(m.activeExpedition).toBeNull();
     expect(m.runLog.runs.length).toBe(runs + 1);

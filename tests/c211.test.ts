@@ -77,32 +77,15 @@ describe('134장 2: 튜토리얼 흡수 직후 치명상 카드 → 귀환 → �
   });
 });
 
-describe('134장 3: 진화 이유 문구 (종족 설정)', () => {
-  const sh = FACTIONS.find((f) => f.tierNames[1] === '영술원 학생')!;
-  it('사신: 혼백 → 영술원 학생 = 진앙영술원 합격, 학생 → 다음 = 경쟁을 뚫고 정식 사신', () => {
-    expect(sh.evolutionReasons[1]!.join(' ')).toMatch(/평범한 영혼.*뛰어난 능력.*진앙영술원에 합격/);
-    expect(sh.evolutionReasons[2]!.join(' ')).toMatch(/진앙영술원의 치열한 경쟁을 뚫.*평대원/); // C.220: 견습 대원 삭제 — 학생 → 평대원
-  });
-  it('모든 종족·모든 진화 단계에 1~2줄, 문장마다 마침표, 1단계는 비어 있음', () => {
-    for (const f of FACTIONS) {
-      expect(f.evolutionReasons).toHaveLength(4);
-      expect(f.evolutionReasons[0]).toEqual([]);
-      for (let i = 1; i < 4; i++) {
-        const r = f.evolutionReasons[i]!;
-        expect(r.length).toBeGreaterThanOrEqual(1);
-        expect(r.length).toBeLessThanOrEqual(2);
-        for (const l of r) expect(l).toMatch(/다\.$/);
-      }
-    }
-  });
-  it('진화 화면은 도착 단계 이유를 읽는다(코드에 종족 분기 없음)', () => {
+describe('134장 3: 진화 이유 문구 — 삭제 (사용자 2026-12-09: 한 일과 상관없는 고정 글)', () => {
+  it('종족 설정에 evolutionReasons 가 없고 진화 화면도 읽지 않는다', () => {
+    for (const f of FACTIONS) expect((f as unknown as Record<string, unknown>).evolutionReasons).toBeUndefined();
+    expect(hollowRaw).not.toHaveProperty('evolutionReasons');
     const src = readFileSync('src/ui/evolutionPanel.ts', 'utf8');
-    expect(src).toContain('faction.evolutionReasons[to]');
+    expect(src).not.toContain('evolutionReasons');
     expect(src).not.toMatch(/=== '(hollow|shinigami)'/);
   });
   it('잘못된 데이터는 거른다', () => {
-    const bad = { ...hollowRaw, evolutionReasons: [[], ['a'], [], ['b'], ['c']] };
-    expect(() => parseFactionConfig(bad)).toThrow(/evolutionReasons/);
     const bad2 = { ...hollowRaw, tutorialWound: [] };
     expect(() => parseFactionConfig(bad2)).toThrow(/tutorialWound/);
   });

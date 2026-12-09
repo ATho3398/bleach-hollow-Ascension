@@ -1,104 +1,107 @@
-// 스토리 모험 바퀴별 고정 맵 만들기 (GDD 6-17 v6.466, C.736 — 마스터AW 2026-12-09 마스터안 B): 스테이지·바퀴마다 미로를 한 번 만들어 src/data/adventure/maps/ch<N>.json 에 굳힌다.
-// 실행: npx vite-node scripts/build-story-maps.ts            — 굳힌 맵이 없는 스테이지·바퀴만 채운다(있는 맵은 그대로 — 생성기가 바뀌어도 맵 고정)
+// 스토리 모험 바퀴별 고정 맵 만들기 (GDD 6-17 v6.476, C.746 — 사용자 2026-12-09 "스토리모험은 맵 그냥 정해두랬지. 선택지가 왜나와"):
+// 스테이지·바퀴마다 갈림길 0개인 외길(격자 안에서 꺾인 뱀길)을 한 번 만들어 src/data/adventure/maps/ch<N>.json 에 굳힌다. 옛 C.736 갈림길 맵 대체.
+// 실행: npx vite-node scripts/build-story-maps.ts            — 굳힌 맵이 없는 스테이지·바퀴만 채운다(있는 맵은 그대로)
 //       npx vite-node scripts/build-story-maps.ts -- --rebuild [--only=1-1,1-2]  — 다시 만든다(맵이 바뀐다 — 마스터 지시 때만)
-// 규칙 (balance provisional.adventure.stageMap): 챕터별 격자 · 바퀴마다 다른 모양(같은 시드 금지) · 뒤 바퀴 갈림길 = 앞 바퀴 + 1~2 ·
-//   마지막 바퀴 끝방 = 보스방, 보스방 2~3칸 앞 모든 길이 지나는 큰 길 칸 = 휴식 칸 · 그 전 바퀴 끝방 = 출구(바퀴 끝 창) ·
-//   미로 규칙(갈래마다 강적·어느 길이든 강적/휴식·첫 갈림길 = 출발 뒤 2칸)은 생성기 그대로 + 검사(mazeErrors·mazeBranchEliteErrors) 통과.
+// 규칙 (balance provisional.adventure.stageMap): 한 바퀴 걸음 = lapSteps[스테이지] · 출발 = 오른쪽 위(짝수 바퀴는 오른쪽 아래 — 바퀴마다 모양이 뒤집힘)에서 왼쪽으로 · 줄 사이 한 칸 이음 ·
+//   내용 칸 = 챕터 contentChance 비율로 뽑고(강적·휴식은 eliteRestFrom 걸음부터, 바퀴마다 강적·휴식 ≥ 1) 전투+강적 수가 lapFights 에 가장 가까운 시드 ·
+//   마지막 바퀴 끝방 = 보스방, 보스방 bossRestAhead 칸 앞 = 휴식 칸 · 그 전 바퀴 끝방 = 출구(바퀴 끝 창).
 import { writeFileSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { BALANCE } from '../src/config/balance';
 import { CHAPTERS, stageMapSeed, type StageDef } from '../src/data/adventure';
 import { encodeStageMap, type EncodedStageMap, type StageMapFile } from '../src/data/adventure/maps';
-import {
-  generateMaze, mazeBranchEliteErrors, mazeLengthRange, mazeChokeCells, mazeErrors, mazeForkCount, mazeRules, mazeStepsToGoal, type Maze, type MazeRules, type MazeSpec,
-} from '../src/engine/expedition/maze';
+import { createRng, nextFloat, nextInt } from '../src/engine/rng';
+import { MAZE_CONTENT, mazeErrors, mazeForkCount, mazeId, mazeRules, type Maze, type MazeCell, type MazeContent } from '../src/engine/expedition/maze';
 
 const args = process.argv.slice(2).join(' ');
 const REBUILD = /--rebuild/.test(args);
 const ONLY = /--only=([\d,-]+)/.exec(args)?.[1]?.split(',') ?? null;
 const SM = BALANCE.provisional.adventure.stageMap;
+const MZ = BALANCE.provisional.maze;
 const DIR = resolve(process.cwd(), 'src/data/adventure/maps');
 
-/** 길 모양 서명 (종류 빼고 이음만) — 바퀴끼리 같은 모양 금지 */
-export function shapeKey(m: Maze): string {
-  return Object.values(m.cells).map((c) => `${c.id}>${c.next.join('|')}`).sort().join(';');
+/** 뱀길 칸 좌표 (출발 → 끝방, 칸 수 = 걸음 + 1): 줄 k 개, 줄 너비 w, 줄 사이 이음 한 칸. flip = 아래에서 위로 */
+export function snakeCells(steps: number, flip: boolean): { w: number; h: number; path: [number, number][] } {
+  const n = steps + 1;
+  // 칸 수 ≈ k × w, 높이 2k − 1 ≈ aspect × w → k ≈ √(n × aspect / 2)
+  const k = Math.max(1, Math.round(Math.sqrt((n * SM.aspect) / 2)));
+  const w = Math.max(2, Math.ceil((n - (k - 1)) / k));
+  const raw: [number, number][] = [];
+  for (let lane = 0; raw.length < n; lane++) {
+    const y = lane * 2;
+    const leftward = lane % 2 === 0;
+    for (let i = 0; i < w && raw.length < n; i++) raw.push([leftward ? w - 1 - i : i, y]);
+    if (raw.length < n) raw.push([leftward ? 0 : w - 1, y + 1]);
+  }
+  const h = Math.max(...raw.map(([, y]) => y)) + 1;
+  const path = raw.map(([x, y]) => [x, flip ? h - 1 - y : y] as [number, number]);
+  return { w, h, path };
 }
 
-function rulesFor(chapter: number, lap: number): MazeRules {
-  const base = mazeRules();
-  return mazeRules({
-    contentChance: SM.contentChance[chapter - 1] ?? base.contentChance,
-    branchesPerCell: base.branchesPerCell * (1 + SM.branchesPerLap * (lap - 1)),
+const fightsOf = (m: Maze) => Object.values(m.cells).filter((c) => c.kind === 'battle' || c.kind === 'elite').length;
+
+/** 외길 한 바퀴: 시드로 내용 칸을 뽑는다 (결정적) */
+export function lineLap(seed: number, steps: number, chapter: number, lap: number, last: boolean): Maze {
+  const { w, h, path } = snakeCells(steps, lap % 2 === 0);
+  const rng = createRng(seed);
+  const ids = path.map(([x, y]) => mazeId(x, y));
+  const cells: Record<string, MazeCell> = {};
+  ids.forEach((id, i) => {
+    const [x, y] = path[i]!;
+    cells[id] = { id, x, y, kind: i === 0 ? 'start' : i === ids.length - 1 ? (last ? 'boss' : 'exit') : 'path', next: i < ids.length - 1 ? [ids[i + 1]!] : [] };
   });
-}
-
-/** 마지막 바퀴: 보스방 [a, b]칸 앞 모든 길이 지나는 칸 하나를 휴식 칸으로 (없으면 null — 다음 시드) */
-function placeBossRest(m: Maze): string | null {
-  const [a, b] = SM.bossRestAhead;
-  const cands = mazeChokeCells(m)
-    .map((id) => ({ id, d: mazeStepsToGoal(m, id) }))
-    .filter(({ d }) => d.min >= a && d.max <= b)
-    .sort((p, q) => p.d.min - q.d.min || (p.id < q.id ? -1 : 1));
-  const pick = cands[0];
-  if (!pick) return null;
-  m.cells[pick.id]!.kind = 'rest';
-  return pick.id;
-}
-
-/** 한 바퀴 걸음 목표: 챕터 목표 분 가운데 × 분당 걸음 ÷ 바퀴 수 (바퀴가 적은 스테이지 = 한 바퀴가 길다) */
-export function stageLapSteps(st: Pick<StageDef, 'chapter' | 'laps'>): number {
-  const [lo, hi] = SM.minutes[Math.min(SM.minutes.length, st.chapter) - 1]!;
-  return (((lo + hi) / 2) * SM.stepsPerMinute) / st.laps;
-}
-
-/** 스테이지 격자: 걸음 목표 × gridPerStep 칸 */
-export function stageGrid(st: Pick<StageDef, 'chapter' | 'laps'>): [number, number] {
-  const area = stageLapSteps(st) * SM.gridPerStep;
-  const h = Math.max(SM.minHeight, Math.round(Math.sqrt(area * SM.aspect)));
-  return [Math.max(h + 1, Math.round(area / h)), h];
+  const chance = SM.contentChance[chapter - 1] ?? MZ.contentChance;
+  const W = MAZE_CONTENT.map((k) => [k, MZ.weights[k]] as [MazeContent, number]).filter(([, v]) => v > 0);
+  for (let i = 1; i < ids.length - 1; i++) {
+    if (nextFloat(rng) >= chance) continue;
+    const pool = W.filter(([k]) => i >= MZ.eliteRestFrom || (k !== 'elite' && k !== 'rest'));
+    let r = nextFloat(rng) * pool.reduce((a, [, v]) => a + v, 0);
+    for (const [k, v] of pool) {
+      r -= v;
+      if (r < 0) {
+        cells[ids[i]!]!.kind = k;
+        break;
+      }
+    }
+  }
+  // 마지막 바퀴: 보스방 n칸 앞 = 휴식 칸
+  if (last) {
+    const [a, b] = SM.bossRestAhead;
+    const d = a + nextInt(rng, b - a + 1);
+    cells[ids[ids.length - 1 - d]!]!.kind = 'rest';
+  }
+  // 바퀴마다 강적·휴식 ≥ minPerPath (빈 길 칸 하나를 그 종류로)
+  for (const [kind, need] of Object.entries(MZ.minPerPath) as [MazeContent, number][]) {
+    for (let have = ids.filter((id) => cells[id]!.kind === kind).length; have < need; have++) {
+      const spots = ids.filter((id, i) => i >= MZ.eliteRestFrom && i < ids.length - 1 && cells[id]!.kind === 'path');
+      if (!spots.length) break;
+      cells[spots[nextInt(rng, spots.length)]!]!.kind = kind;
+    }
+  }
+  return { seed, usedSeed: seed, width: w, height: h, start: ids[0]!, goal: ids[ids.length - 1]!, goalKind: last ? 'boss' : 'exit', cells };
 }
 
 function buildStage(st: StageDef): Maze[] {
-  const [w, h] = stageGrid(st);
+  const steps = SM.lapSteps[st.id];
+  const want = SM.lapFights[st.id];
+  if (!steps || want === undefined) throw new Error(`${st.id}: balance stageMap.lapSteps·lapFights 없음`);
   const out: Maze[] = [];
-  const shapes = new Set<string>();
-  let prevForks = -1;
   for (let lap = 1; lap <= st.laps; lap++) {
     const last = lap === st.laps;
-    const spec: MazeSpec = { width: w, height: h, goalKind: last ? 'boss' : 'exit' };
-    const rules = rulesFor(st.chapter, lap);
-    const base = stageMapSeed(st.id, lap, 'story');
-    const steps = stageLapSteps(st);
-    let got: Maze | null = null;
-    // 갈림길 목표: 1바퀴 = 1개 이상, 뒤 바퀴 = 앞 + forkMore (안 되면 범위를 넓혀 다시 — 큰 격자에도 끝나게)
-    for (let widen = 0; widen < 4 && !got; widen++) {
-      const lo = prevForks < 0 ? 1 : prevForks + Math.max(1, SM.forkMore[0] - widen);
-      const hi = prevForks < 0 ? 99 : prevForks + SM.forkMore[1] + widen;
-      for (let k = 0; k < 3000 && !got; k++) {
-        const seed = (base + Math.imul(k, 0x9e3779b1)) >>> 0;
-        let m: Maze;
-        try {
-          m = generateMaze(seed, spec, rules);
-        } catch {
-          continue;
-        }
-        m = { ...m, seed: m.usedSeed };
-        const len = mazeLengthRange(m);
-        const avgLen = (len.min + len.max) / 2;
-        const tol = SM.stepTolerance * (1 + widen);
-        if (Math.abs(avgLen - steps) > steps * tol) continue;
-        const f = mazeForkCount(m);
-        if (f < lo || f > hi) continue;
-        if (shapes.has(shapeKey(m))) continue;
-        if (last && !placeBossRest(m)) continue;
-        if (mazeErrors(m, rules).length || mazeBranchEliteErrors(m, rules).length) continue;
-        got = m;
+    const base = stageMapSeed(st.id, lap, 'line');
+    let best: Maze | null = null;
+    let bestD = Infinity;
+    for (let k = 0; k < 20000 && bestD > 0; k++) {
+      const m = lineLap((base + Math.imul(k, 0x9e3779b1)) >>> 0, steps, st.chapter, lap, last);
+      if (mazeErrors(m, mazeRules()).length) continue;
+      const d = Math.abs(fightsOf(m) - want);
+      if (d < bestD) {
+        best = m;
+        bestD = d;
       }
-      if (!got && widen === 3) throw new Error(`${st.id} ${lap}바퀴 맵을 못 만듦 (갈림길 ${lo}~${hi})`);
     }
-    shapes.add(shapeKey(got!));
-    prevForks = mazeForkCount(got!);
-    out.push(got!);
+    if (!best) throw new Error(`${st.id} ${lap}바퀴 맵을 못 만듦`);
+    out.push(best);
   }
   return out;
 }
@@ -122,10 +125,10 @@ for (const c of CHAPTERS) {
     if (!want && have.length > 0) throw new Error(`${st.id}: 굳힌 맵 ${have.length}장 ≠ 바퀴 ${st.laps} — --rebuild --only=${st.id} 로 다시 만든다`);
     const maps = buildStage(st);
     stages[st.id] = maps.map(encodeStageMap);
-    console.log(`${st.id} ${st.laps}바퀴 ${stageGrid(st).join('×')} · 갈림길 ${maps.map(mazeForkCount).join('→')} · 칸 ${maps.map((m) => Object.keys(m.cells).length).join('/')} · 걸음 ${maps.map((m) => { const r = mazeLengthRange(m); return `${r.min}~${r.max}`; }).join('/')} (목표 ${stageLapSteps(st).toFixed(0)})`);
+    console.log(`${st.id} ${st.laps}바퀴 ${maps[0]!.width}×${maps[0]!.height} · 걸음 ${SM.lapSteps[st.id]} · 갈림길 ${maps.map(mazeForkCount).join('/')} · 전투+강적 ${maps.map(fightsOf).join('/')} (목표 ${SM.lapFights[st.id]})`);
   }
   const outFile: StageMapFile = {
-    _note: `스토리 모험 ${c.no}챕터 바퀴별 고정 맵 (GDD 6-17 v6.466, C.736 — provisional 맵, scripts/build-story-maps.ts 로 만듦·손으로 고쳐도 됨). 칸 = [종류][이음 16진수: 위1 오른쪽2 아래4 왼쪽8], 종류 S 출발 . 빈 길 b 전투 E 강적 v 이벤트 r 휴식 t 보물 B 보스 X 출구, -- 빈 격자`,
+    _note: `스토리 모험 ${c.no}챕터 바퀴별 고정 맵 = 갈림길 없는 외길 (GDD 6-17 v6.476, C.746 — provisional 맵, scripts/build-story-maps.ts 로 만듦·손으로 고쳐도 됨). 칸 = [종류][이음 16진수: 위1 오른쪽2 아래4 왼쪽8], 종류 S 출발 . 빈 길 b 전투 E 강적 v 이벤트 r 휴식 t 보물 B 보스 X 출구, -- 빈 격자`,
     chapter: c.no,
     stages,
   };

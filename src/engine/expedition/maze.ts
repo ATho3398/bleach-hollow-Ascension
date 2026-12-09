@@ -52,6 +52,9 @@ export interface MazeRules {
   eliteRestFrom: number;
   /** 첫 갈림길 = 출발에서 이 걸음 수 이상인 칸부터 (GDD 6-17 v6.457, 사용자 2026-12-08 "최소한 2칸 넘어 갔을 때만 갈림길 나오게 해." — 3 = 출발 0·1·2번째 칸은 외길. 옛 v6.371 = 1) */
   forkFrom: number;
+  /** 갈림길 사이 간격 (GDD 6-18 v6.476, 사용자 2026-12-09 "선택지 나오는거, 2칸 연속 안나오게 해라. 최소한 2칸 이상 지나야 선택지 나오게 해"):
+   *  어떤 길로 가든 한 갈림길을 지나 다음 갈림길까지 이 칸 수 이상의 일반 칸(갈림길이 아닌 칸)을 지난다 — 길을 따라 두 갈림길 사이 거리 > 이 값. 0·없음 = 끔 */
+  forkGap?: number;
   /** 곁길 시도 수 = 칸 수 × 이 값 (반올림, 최소 0) */
   branchesPerCell: number;
   /** 곁길 하나의 최대 빈 칸 수 */
@@ -90,6 +93,7 @@ export function mazeRules(over: Partial<MazeRules> = {}): MazeRules {
     weights: M.weights,
     eliteRestFrom: M.eliteRestFrom,
     forkFrom: M.forkFrom,
+    forkGap: M.forkGap,
     branchesPerCell: M.branchesPerCell,
     branchMaxLen: M.branchMaxLen,
     goalBias: M.goalBias,
@@ -262,14 +266,24 @@ function tryGenerate(seed: number, spec: MazeSpec, rules: MazeRules): Omit<Maze,
     if (!joined || trail.length === 0) continue;
     const ob = ord.get(joined)!;
     let prev = aId;
+    const added: string[] = [];
     trail.forEach(([x, y], i) => {
       const id = mazeId(x, y);
       cells[id] = { id, x, y, kind: 'path', next: [] };
       ord.set(id, oa + ((ob - oa) * (i + 1)) / (trail.length + 1));
       cells[prev]!.next.push(id);
+      added.push(id);
       prev = id;
     });
     cells[prev]!.next.push(joined);
+    // 갈림길 사이 간격 (v6.476): 이 곁길로 갈림길이 가까이 붙으면 곁길을 되돌린다
+    if ((rules.forkGap ?? 0) > 0 && forkGapErrors(cells, rules.forkGap!).length > 0) {
+      for (const id of added) {
+        delete cells[id];
+        ord.delete(id);
+      }
+      a.next.pop();
+    }
   }
   cells[startId]!.kind = 'start';
   cells[goalId]!.kind = spec.goalKind ?? 'boss';
@@ -463,6 +477,8 @@ export function mazeErrors(m: Maze, rules: MazeRules = mazeRules()): string[] {
   for (const id of ids) if (!reach.has(id)) errs.push(`출발에서 못 닿는 칸 ${id}`);
   // 첫 갈림길 (GDD 6-17 v6.371·v6.457): 출발에서 forkFrom 걸음 안쪽 칸은 갈림길이 아니다
   for (const c of Object.values(m.cells)) if (c.next.length >= 2 && (reach.get(c.id) ?? 0) < rules.forkFrom) errs.push(`출발 ${reach.get(c.id)}걸음 칸이 갈림길 ${c.id}`);
+  // 갈림길 사이 간격 (GDD 6-18 v6.476): 어떤 길로 가든 두 갈림길 사이 일반 칸 ≥ forkGap
+  if ((rules.forkGap ?? 0) > 0) errs.push(...forkGapErrors(m.cells, rules.forkGap!));
   if (errs.length) return errs;
   for (const [kind, need] of Object.entries(rules.minPerPath) as [MazeContent, number][]) {
     if (mazeKindRange(m, kind).min < need) errs.push(`어느 길에 ${kind} < ${need}`);
@@ -482,6 +498,55 @@ export function mazeErrors(m: Maze, rules: MazeRules = mazeRules()): string[] {
     if (seen.has(m.goal)) errs.push(`체크포인트를 건너뛰는 길이 있음 ${c.id}`);
   }
   return errs;
+}
+
+/** 갈림길 사이 간격 검사 (GDD 6-18 v6.476): 갈림길(나가는 길 ≥ 2)에서 길을 따라 gap 걸음 안에 또 갈림길이 있으면 오류 — 사이 일반 칸 < gap. 빈 목록 = 통과 */
+export function forkGapErrors(cells: Readonly<Record<string, Pick<MazeCell, 'next'>>>, gap: number): string[] {
+  const errs: string[] = [];
+  if (gap <= 0) return errs;
+  for (const [id, c] of Object.entries(cells)) {
+    if (c.next.length < 2) continue;
+    let front = [...c.next];
+    const seen = new Set<string>(front);
+    for (let d = 1; d <= gap && front.length; d++) {
+      const hit = front.find((n) => (cells[n]?.next.length ?? 0) >= 2);
+      if (hit) {
+        errs.push(`갈림길 ${id} → ${hit} 사이 일반 칸 ${d - 1} < ${gap}`);
+        break;
+      }
+      const nx: string[] = [];
+      for (const n of front) for (const k of cells[n]?.next ?? []) if (!seen.has(k)) {
+        seen.add(k);
+        nx.push(k);
+      }
+      front = nx;
+    }
+  }
+  return errs;
+}
+
+/** 길을 따라 두 갈림길 사이 일반 칸 수의 최솟값 (갈림길이 2개 미만이면 Infinity) — 테스트·측정 */
+export function mazeMinForkGap(m: Pick<Maze, 'cells'>): number {
+  let best = Infinity;
+  for (const c of Object.values(m.cells)) {
+    if (c.next.length < 2) continue;
+    const dist = new Map<string, number>(c.next.map((n) => [n, 1]));
+    const q = [...c.next];
+    while (q.length) {
+      const at = q.shift()!;
+      const d = dist.get(at)!;
+      if (d - 1 >= best) continue;
+      if (m.cells[at]!.next.length >= 2) {
+        best = Math.min(best, d - 1);
+        continue;
+      }
+      for (const n of m.cells[at]!.next) if (!dist.has(n)) {
+        dist.set(n, d + 1);
+        q.push(n);
+      }
+    }
+  }
+  return best;
 }
 
 /** 지금 칸에서 갈 수 있는 칸 (갈래) */

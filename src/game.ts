@@ -6,9 +6,9 @@ import { migrateSaveTrait4 } from './saveTrait4';
 import { getDetachTrait } from './engine/traitShop';
 import { BALANCE_VERSION } from './config/balance';
 import { BALANCE } from './config/balance';
-import { convertRetiredRareTraits, dropBasicBlockTraits, dropEnemyOnlyTraits, gainTrait, newBuild, type BuildState } from './engine/absorb';
+import { convertRetiredKindTraits, convertRetiredRareTraits, dropBasicBlockTraits, dropEnemyOnlyTraits, gainTrait, newBuild, type BuildState } from './engine/absorb';
 import { applyAbsenceTime, applyExpeditionEnd, passNestFrozen, CARE_ACTIONS, collapseNest, cureStatus, departCare, dieNest, doNestAction, feedFood, touchNest, newNest, passNestTime, respondCare, reviveEvLossOf, tickCareRequest, tickNestOnline, homeHpOf, homeHpCap, leaveSpa, setHomeHp, type SpaEnd, type TouchOutcome, type AbsenceReport, type CareAction, type CareOutcome, type CareStatus, type NestState } from './engine/nest';
-import { abortExpedition, buildRunRecord, expeditionLeftAt, failExpedition, restoreExpedition, summarize, type AbandonReason, type ExpeditionSnapshot, type ExpeditionState, type RestoreResult } from './engine/expedition';
+import { abortExpedition, buildRunRecord, reseatStoryBranch, expeditionLeftAt, failExpedition, restoreExpedition, summarize, type AbandonReason, type ExpeditionSnapshot, type ExpeditionState, type RestoreResult } from './engine/expedition';
 import { addEv, canEvolve, capTierOf, evCaps, cloneEvolution, currentStats, evTotal, evolve, newEvolution, nextStageSeed, playerElementsOf, addEvFree, recordEvolutionBondCare, recordEvolutionCancel, type EvolutionPending, recordEvolutionBreakthrough, recordEvolutionCollapsedReturn, recordEvolutionFaint, recordEvolutionHunterRun, recordEvolutionLongAbsence, stepsNeeded, zeroStats, cloneBasisBuild, TRANSCENDENT_BASIS, type CombatBasis, type CombatBasisBuild, type EvolutionState, type EvolveResult } from './engine/evolution';
 import { tryGetForm } from './data/evolution';
 import { evoExtraPetPower, evoExtraPetSlots, evoReleaseBlocked } from './data/evolution/uniques';
@@ -37,7 +37,7 @@ import { TITLES, titleForFaction } from './data/titles';
 import { guidePending, markGuideDone, newHelpState, queueGuide, sanitizeHelpState, type GuideId, type HelpState } from './engine/tutorial';
 import { unlockTitles, type TitleTrigger, type UnlockedTitle } from './engine/titles';
 import { STAT_IDS, formCategoryOf, type StatId, type Stats, type TitleDef } from './data/schema';
-import { getTrait, isPlayerTrait, mergedTraitId, retiredRareElement, TRAITS } from './data/traits';
+import { getTrait, isPlayerTrait, mergedTraitId, retiredKindElement, retiredRareElement, TRAITS } from './data/traits';
 import { PATCH_LABEL } from './version';
 import { encodeSave, parseSaveText } from './saveCodec';
 import { addFood, newFoodStock, sanitizeFoodStock, settleFood, takeFood, type FoodSettlement, type FoodStock } from './engine/food';
@@ -70,7 +70,7 @@ import { gainHogyokuMaterial, materialHave, spendMaterial } from './engine/hogyo
 export { gainHogyokuMaterial, materialHave } from './engine/hogyokuMaterials';
 import { newSortieSlots, sanitizeSortie, SORTIE_IDS } from './engine/sortie';
 import { defaultAutoAbsorbOptions, sanitizeAutoAbsorbOptions, type AutoAbsorbOptions } from './engine/absorb/auto';
-import { newWeaponState, sanitizeWeapon, isEngraveId, legacyWeapon, oldEngraveGrade, rollEngrave, type WeaponState } from './engine/weapon';
+import { newWeaponState, sanitizeWeapon, isEngraveId, legacyWeapon, oldEngraveGrade, rollEngrave, WEAPON_LEVEL_SCALE_126, WEAPON_PARTS, type WeaponState } from './engine/weapon';
 import { gainEngrave, gainRefine } from './weapon';
 import { applyRoll, convertOldLegendary, grantGear, legendRoll, newGearState, rollGear, rollGrade, sanitizeGear, sellGold, type GearState } from './engine/gear';
 import { GEAR_ITEM_KINDS, getGearLegend, isGearGrade, isGearItemKind, isGearKind, STARTER_GEAR, type GearKind, type GearGrade } from './data/gear';
@@ -86,7 +86,10 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 126; // C.738 (GDD 6-18 무한 모험, 마스터AW 2026-12-09): 트랙 칸 endless(열린 최고 난이도·난이도별 최고 바퀴·보스 처치) · 원정 중간 저장 stage.level(선택) · 런 로그 stageLevel(선택). 125 → 126 변환 SAVE_MIGRATIONS[125](트랙마다 새 endless)
+export const SAVE_FORMAT_VERSION = 129; // C.755 (GDD 8-3 v6.485 블록 칸·보유 = 공격 블록만, 마스터AW 2026-12-09): 패시브·외형 파츠 특성 삭제 — 빌드(트랙·전투 기반별·원정 중간 저장)의 패시브·파츠는 칸·보유에서 빼고 하나당 그 속성 강화 +1(상한 100). 128 → 129 변환 SAVE_MIGRATIONS[128](migrateRetiredKindBlocks)
+// 이전: SAVE_FORMAT_VERSION = 128; // C.751 (GDD 6-18 v6.481, 사용자 2026-12-09 "무한은 걍 난이도 맘대로 선택"): 트랙 칸 endless.open(열린 최고 난이도) 삭제 — 난이도 1~20 처음부터 전부. 127 → 128 변환 SAVE_MIGRATIONS[127](open 버림, 기록·영옥 그대로)
+// 이전: SAVE_FORMAT_VERSION = 127; // C.748 (GDD 9-1 v6.478 무기 100강, 사용자 2026-12-09): 트랙 weapon.parts 단계 눈금 0~10 → 0~100 · 런 로그 무기 강화 level 같은 눈금. 126 → 127 변환 SAVE_MIGRATIONS[126](부위 단계·강화 기록 level ×10)
+// 이전: SAVE_FORMAT_VERSION = 126; // C.738 (GDD 6-18 무한 모험, 마스터AW 2026-12-09): 트랙 칸 endless(열린 최고 난이도·난이도별 최고 바퀴·보스 처치) · 원정 중간 저장 stage.level(선택) · 런 로그 stageLevel(선택). 125 → 126 변환 SAVE_MIGRATIONS[125](트랙마다 새 endless)
 // 이전: SAVE_FORMAT_VERSION = 125; // C.734 (GDD 6-1 v6.464 옛 스토리 삭제 → 스토리 모험, 사용자 2026-12-09): 슬롯 story(스토리 진행) 칸 삭제 · 원정 중간 저장 exp.story 삭제. 124 → 125 변환 SAVE_MIGRATIONS[124](story 버림, 옛 스토리 화 중간 저장 버림)
 // 이전: SAVE_FORMAT_VERSION = 124; // C.733 (GDD 6-17 v6.463 한 모험 = 여러 바퀴, 마스터AW 2026-12-08): 트랙 adventure.runs(모험 사이 회차) 삭제 · 원정 중간 저장 stage.run = 이번 모험 바퀴·stage.choices·branch.prevLaps(선택) · 런 로그 stageRun 뜻 = 이번 모험 바퀴 수·stageLapChoices·map.prevLaps(선택). 123 → 124 변환 SAVE_MIGRATIONS[123](runs 버림 · 진행 중 스테이지 원정 run → 1)
 // 이전: SAVE_FORMAT_VERSION = 123; // C.731 (GDD 6-17 자동 진행 ② 자동 블록, 사용자 2026-12-08 "자동 블록 사용 끄기, 켜기 만들고"): 트랙 칸 autoBlocks(자동 진행 전투 자동 블록 켜짐, 기본 true)·원정 중간 저장 branch.autoBlocks·런 로그 map.autoBlocks(선택). 122 → 123 변환 SAVE_MIGRATIONS[122](트랙마다 autoBlocks = true)
@@ -1581,7 +1584,7 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
   // 연속 클리어 (GDD 32-1 10번): 자유 원정 귀환 +1 / 패배 0 — 스테이지 모험은 연속 클리어 없음(C.678, GDD 6-9 v6.405)
   if (!exp.stage) settleStreak(save, exp);
   // 스테이지 클리어 (C.678, GDD 6-1 v6.405): 목적지 보스를 쓰러뜨리고 귀환(map-clear) = 클리어 — 기록·영옥(노멀·어려움 첫 클리어 각 1)·다음 스테이지 열림
-  // 무한 모험 (C.738, GDD 6-18): 귀환·쓰러짐 모두 기록 — 난이도별 최고 바퀴·보스 · 첫 '깸' 영옥 · 다음 난이도 열림. 스테이지 클리어·마지막 스테이지는 안 건드린다
+  // 무한 모험 (C.738, GDD 6-18): 귀환·쓰러짐 모두 기록 — 난이도별 최고 바퀴·보스 · 첫 '깸' 영옥 (C.751 난이도 잠금 없음). 스테이지 클리어·마지막 스테이지는 안 건드린다
   if (exp.stage?.mode === 'endless') {
     const r = settleEndless(save.endless, exp.stage.level ?? 1, exp.stage.run ?? 1, exp.stage.bossKills ?? 0);
     save.shared.jade += r.jade;
@@ -2073,6 +2076,8 @@ export function readActiveExpedition(save: SaveData, nowMs: number = Date.now())
     save.activeExpedition = null;
     return { ok: false, reason: 'corrupt', settled: logCorruptExpedition(save, raw), exp: null };
   }
+  // 옛 스토리 맵(C.736 갈림길 맵) 위 판 = 지금 외길 맵으로 옮겨 앉힌다 (C.746, GDD 6-17 v6.476) — 이어 하든 실패 정산하든 지도가 깨지지 않게
+  if (r.exp.phase !== 'ended') reseatStoryBranch(r.exp);
   const why: Exclude<AbandonReason, 'corrupt'> | null = r.balanceVersion !== BALANCE_VERSION ? 'version' : nowMs - expeditionLeftAt(r) > resumeWindowMs() ? 'stale' : null;
   if (why === null) return r; // 이어 하면 restartBattleOnResume 이 소모품을 되돌리고 기록한다 (222장 6)
   restoreBattleEntry(save, r.exp); // 222장 6: 전투 도중 저장을 실패 정산 — 소모품은 전투 직전 값
@@ -3130,7 +3135,42 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   },
   // 125 → 126 (C.738, GDD 6-18 무한 모험): 트랙마다 새 무한 모험 기록(난이도 1 열림). 원정 중간 저장 stage.level·런 로그 stageLevel 은 선택 필드
   125: (save) => forEachTrack(save, (t) => { (t as unknown as Record<string, unknown>).endless = newEndlessState(); }),
+  // 126 → 127 (C.748, GDD 9-1 v6.478 무기 100강 — 사용자 2026-12-09 "무기 강화 한 100강으로 하자. 수치는 지금꺼 100에 맞춰서 쪼개"): 부위 단계 ×10(옛 +n 효과 = 새 +10n 효과,
+  //  각인 칸 +1·+5·+10 → +10·+50·+100 이라 열린 칸·박힌 각인석 그대로). 런 로그 무기 강화 기록의 단계(level)도 ×10(같은 눈금 — 히든 조건이 나중에 붙어도 한 눈금). 쓴 재화는 그대로
+  126: (save) => forEachTrack(save, (t) => {
+    const w = (t as unknown as Record<string, unknown>).weapon;
+    if (isRec(w) && isRec(w.parts)) for (const p of WEAPON_PARTS) if (typeof w.parts[p] === 'number') w.parts[p] = (w.parts[p] as number) * WEAPON_LEVEL_SCALE_126;
+    const rl = (t as unknown as Record<string, unknown>).runLog;
+    if (isRec(rl) && Array.isArray(rl.weapon)) for (const r of rl.weapon) if (isRec(r) && r.kind === 'enhance' && typeof r.level === 'number') r.level *= WEAPON_LEVEL_SCALE_126;
+  }),
+  // 127 → 128 (C.751, GDD 6-18 v6.481): 무한 모험 난이도 잠금 삭제 — endless.open 버림(난이도별 최고 기록·첫 '깸' 영옥은 그대로)
+  127: (save) => forEachTrack(save, (t) => { const e = (t as unknown as Record<string, unknown>).endless; if (isRec(e)) delete e.open; }),
+  // 128 → 129 (C.755, GDD 8-3 v6.485): 패시브·외형 파츠 삭제 — 칸·보유에서 빼고 하나당 그 속성 강화 +1(상한 100, 마스터 결정 = 16-3 '가장 가까운 새 것')
+  128: (save) => migrateRetiredKindBlocks(save),
 };
+
+/** 형식 128 → 129 (C.755, GDD 8-3 v6.485 — 사용자 2026-12-09 "블록 시발뭔데 이게"): 패시브·외형 파츠 특성(t-<속성>-passive·part)은 C.220 부터 흡수 후보에 안 나와 정상 경로가 없었고
+ *  옛 세이브·테스트 패널에만 남았다. 트랙 빌드·전투 기반별 빌드·원정 중간 저장(빌드·한 바퀴 시작 칸·얻은 블록·흡수 후보·제단 강화)에서 뺀다. 빌드마다 하나당 그 속성 강화 +1(상한 100).
+ *  런 로그 옛 기록(absorbs.traitId 등)은 그대로 둔다(traitName 이 '○ 강화(옛 기록)'으로 읽는다). 종족·속성 분기 없음 */
+export function migrateRetiredKindBlocks(save: SaveData): void {
+  const gone = (id: unknown): boolean => typeof id === 'string' && retiredKindElement(id) !== null;
+  const fix = (b: unknown): void => {
+    if (isRec(b) && Array.isArray(b.owned) && Array.isArray(b.slots)) convertRetiredKindTraits(b as unknown as BuildState);
+  };
+  forEachTrack(save, (t) => {
+    fix(t.build);
+    const basis = isRec(t.evolution) ? (t.evolution as EvolutionState).basis : undefined;
+    if (isRec(basis) && isRec(basis.builds)) for (const v of Object.values(basis.builds)) if (isRec(v)) fix(v.build);
+    const exp = isRec(t.activeExpedition) && isRec(t.activeExpedition.exp) ? t.activeExpedition.exp as unknown as Record<string, unknown> : null;
+    if (!exp) return;
+    fix(exp.build);
+    if (Array.isArray(exp.lapStartSlots)) exp.lapStartSlots = exp.lapStartSlots.map((id: unknown) => (gone(id) ? null : id));
+    if (Array.isArray(exp.acquiredTraits)) exp.acquiredTraits = exp.acquiredTraits.filter((a: unknown) => !(isRec(a) && gone((a as { traitId?: unknown }).traitId)));
+    if (isRec(exp.traitBoosts)) for (const id of Object.keys(exp.traitBoosts)) if (gone(id)) delete (exp.traitBoosts as Record<string, unknown>)[id];
+    const o = exp.absorbOffer;
+    if (isRec(o) && Array.isArray(o.candidates)) o.candidates = o.candidates.filter((id: unknown) => !gone(id));
+  });
+}
 
 /** 형식 112 → 113 (C.657, GDD 9-1 v6.384 장비 개편 1차 — 기획 초안 gear-plan-1205 '옛 세이브' 추천안, 마스터AV 지시):
  *  보관함(shared.gear.items) — 신발(낡은 신발 포함) = 등급 판매가 + 쓴 강화 골드를 돌려주고 지움(옛 전설 신발 은밀기동 각반·향전의 발톱은 회피형 전설 방어구로 옮김 — 강화 유지,

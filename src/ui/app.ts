@@ -10,13 +10,15 @@ import { buildBattleRecord, createAutoPilot, createCombat, elapsedSeconds, liber
 import { tryGetForm } from '../data/evolution';
 import { formCategoryOf } from '../data/schema';
 import { buildCombatParams } from '../engine/absorb';
-import { homeHp, setHomeHpOf, SPA_BLOCK_TEXT, spaEnter, spaLeave } from '../home';
+import { homeHp, setHomeHpOf, SPA_BLOCK_TEXT, spaEnter, spaLeave, evolutionStatSnapshot } from '../home';
+import type { StatDisplay } from '../statDisplay';
+import type { StatId } from '../data/schema';
 import { GUIDES, guideVars, HOME_INTRO, RECOVER_SCENES, type SceneGuideId, type TutorialScene } from '../data/help';
 import { fixParticles } from '../engine/josa';
 import { cureRewardText, grantCureReward, grantFirstMealReward, grantRecoverFood, recoverFeedDone, recoverGrantBag, recoverStep } from '../recoverTutorial';
 import { dismissAllTutorials, tutorialOverlay, type TutorialAct } from './tutorialOverlay';
 import { spaExitFx, spaView } from './spaView';
-import { applyEvolutionToParams, baseStatsOf, formDisplayName, isFailLine, playerElementsOf, recordEvolutionPractice, type EvolveResult } from '../engine/evolution';
+import { applyEvolutionToParams, baseStatsOf, currentStats, formDisplayName, isFailLine, playerElementsOf, recordEvolutionPractice, type EvolveResult } from '../engine/evolution';
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
 import { TITLES, titleName } from '../data/titles';
 import { EVOLVE_HINT, type GrowthInput } from './bha/growthLogic';
@@ -158,7 +160,7 @@ import { applyTestArenaParams, applyTestExpeditionForce, clearTestSlot, newTestS
 import { arenaDialog, practiceArenaSource, testArenaSlot, testArenaSource, type ArenaSource } from './testModeArena';
 import { PRACTICE_DUMMY_ID, practiceArenaEnemy, practiceFlagsOf, practiceFoes } from '../engine/practiceArena';
 import { frontierStage, isDiffOpen, isStageOpen } from '../engine/adventure';
-import { clampEndlessLevel, endlessUnlocked, isEndlessLevelOpen } from '../engine/endless';
+import { clampEndlessLevel, endlessRecommend, endlessUnlocked } from '../engine/endless';
 import { chapterMapView, DIFF_NAMES, ENDLESS_NAME } from './chapterMapView';
 import { chapterOfStage } from '../data/adventure';
 import type { StageDiff } from '../engine/difficulty';
@@ -1829,7 +1831,7 @@ export function startApp(host: HTMLElement): void {
           onStart: (id, diff) => departScreen(faction, false, { id, diff }),
           onChange: () => persist(),
           // [무한 모험] (GDD 6-18, C.738): 환생 1회부터 — 잠기면 자물쇠 + '환생 1회', 눌러도 안 열림
-          onEndless: () => { if (save && endlessUnlocked(save.rebirth.count)) departScreen(faction, false, undefined, save.endless.open); },
+          onEndless: () => { if (save && endlessUnlocked(save.rebirth.count)) departScreen(faction, false, undefined, endlessRecOf(save)); }, // 처음 = 추천 난이도 (C.751)
           ...(!endlessUnlocked(save!.rebirth.count) ? { endlessLocked: `환생 ${BALANCE.provisional.endless.minRebirths}회` } : {}),
         });
         root.scrollTop = 0;
@@ -1837,10 +1839,16 @@ export function startApp(host: HTMLElement): void {
     });
   }
 
-  /** 모험 준비 (스테이지 모험 · endless = 무한 모험 난이도 1~20 — GDD 6-18, C.738: 같은 준비 틀 + 머리 난이도 ▲▼) */
+  /** 무한 모험 추천 난이도 (C.751, GDD 6-18): 지금 능력치(종족값·노력치·초월자 보너스) 평균 × (1 + 붕옥 데미지) → endlessRecommend */
+  function endlessRecOf(s: SaveData): number {
+    return endlessRecommend({ stats: currentStats(s.evolution, s.factionId, statBonusOf(s).total), hogyokuDamage: hogyokuDamageOfSave(s) });
+  }
+
+  /** 모험 준비 (스테이지 모험 · endless = 무한 모험 난이도 1~20 — GDD 6-18, C.738: 같은 준비 틀 · C.739 난이도 = 그림 칸 오른쪽 아래 ◀ n ▶) */
   function departScreen(faction: FactionConfig, replace = false, stagePick?: { id: string; diff: StageDiff }, endless?: number): void {
     if (!save || careBlocked(save)) return;
-    const endLevel = endless !== undefined ? (isEndlessLevelOpen(save.endless, clampEndlessLevel(endless)) ? clampEndlessLevel(endless) : save.endless.open) : null;
+    const endLevel = endless !== undefined ? clampEndlessLevel(endless) : null; // 난이도 1~20 전부 (C.751 잠금 삭제)
+    const endRec = endLevel !== null ? endlessRecOf(save) : 0; // 추천 난이도 — 화면 열 때 한 번
     const stage0 = stagePick ?? (isStageOpen(save.adventure, save.adventure.last.stage, save.adventure.last.diff) ? save.adventure.last : { stage: frontierStage(save.adventure).id, diff: 'normal' as const });
     const stageSel = 'id' in stage0 ? stage0 : { id: stage0.stage, diff: isDiffOpen(save.adventure, stage0.stage, stage0.diff) ? stage0.diff : 'normal' as const };
     const exp = createExpedition({
@@ -1899,7 +1907,7 @@ export function startApp(host: HTMLElement): void {
           ...(chapterOfStage(stageSel.id)?.elements ? { foeElements: chapterOfStage(stageSel.id)!.elements } : {}),
           // 무한 모험 (GDD 6-18): 머리 '무한 모험' · 챕터 이름·자주 나오는 속성 = 난이도 챕터 · 난이도 ▲▼ 1 ~ 열린 최고(깬 최고 + 1) — 고르면 같은 준비 화면을 그 난이도로 다시 연다
           ...(endLevel !== null && chapterOfStage(exp.stage!.id) ? { stageChapterName: chapterOfStage(exp.stage!.id)!.name, foeElements: chapterOfStage(exp.stage!.id)!.elements ?? getGround(chapterOfStage(exp.stage!.id)!.groundId).elements } : {}),
-          ...(endLevel !== null ? { stageTitle: ENDLESS_NAME, endless: { level: endLevel, open: save!.endless.open, onPick: (d: number) => departScreen(faction, true, undefined, d) } } : {}),
+          ...(endLevel !== null ? { stageTitle: ENDLESS_NAME, endless: { level: endLevel, recommended: endRec, onPick: (d: number) => departScreen(faction, true, undefined, d) } } : {}),
           streak: save!.difficulty.streak,
           tilesLocked: !tilesUnlocked(save!),
           // 타일 안내가 뜰 차례면 [타일 배치] 탭으로 연다 (GDD 213장): 안내가 가리키는 가진 타일·길·프리셋 판이 그 탭에만 있다
@@ -1941,6 +1949,7 @@ export function startApp(host: HTMLElement): void {
             nav.replace({ id: 'expedition', locked: true, render: () => { armEnterFx(); showExpedition(faction, exp, '출발!'); root.scrollTop = 0; } });
           },
           onHelp: () => openHelp('expedition', false),
+          onBack: () => nav.back(), // 화면 안 [돌아가기] = 기기 ◀ 와 같은 동작 → 챕터 맵 (C.739)
           onAutoStart: (go) => { if (save && autoRunUnlocked(save.rebirth.count)) openAutoRunSettings(faction, save, persist, go); }, // [자동 진행] → 설정 창 [진행] = 갈림길·흡수 자동 출발 (GDD 6-17 자동, C.703)
           ...(save && !autoRunUnlocked(save.rebirth.count) ? { autoLocked: `환생 ${BALANCE.provisional.autoRun.minRebirths}회` } : {}), // 자동 진행 = 환생 1회부터 (C.732) — 잠긴 버튼, 눌러도 안 열림
         });
@@ -2503,8 +2512,9 @@ export function startApp(host: HTMLElement): void {
 
   /** 진화 연출 (GDD 8-5): fromTier = 진화 전 단계. 연출이 끝나 방으로 돌아오면 onDone.
    *  hooks (C.568, GDD 8-5 v6.254): commit = 연출(애니)이 끝나 결과로 넘어가는 순간(진짜 진화) · cancel = 3번 터치 → [취소한다](없으면 터치 취소 없음) */
-  function playEvolveCut(faction: FactionConfig, s: SaveData, fromTier: number, r: Extract<EvolveResult, { ok: true }>, onDone: () => void, fromArt?: ArtUrls, hooks: EvolveCutHooks = {}): void {
-    const extra = { elements: playerElementsOf(s.evolution), ability: s.evolution.ability, ev: { ...s.evolution.ev }, failLine: isFailLine(s.evolution), look: s.evolution.look ?? null, stats: baseStatsOf(s.evolution, faction.id), ...gainExtra(s.evolution, r.abilityGain, r.abilitySlotsAdded), art: evolvedArtOf(roomOf(faction), s), fromArt }; // 새 진화체 그림 (GDD 241-B 7·246장 1: 바뀐 뒤 모습) · 진화 전 그림(도트 진화 연출이 이 모습으로 시작)
+  function playEvolveCut(faction: FactionConfig, s: SaveData, fromTier: number, r: Extract<EvolveResult, { ok: true }>, onDone: () => void, fromArt?: ArtUrls, hooks: EvolveCutHooks = {}, statsBefore?: Record<StatId, StatDisplay>): void {
+    // 진화 전 → 후 실제 능력치 (사용자 2026-12-09): 부른 쪽이 진화 직전 상태 화면 값을 넘기고, 후 = 진화한 세이브(s)의 같은 값
+    const extra = { ...(statsBefore ? { statsBefore, statsAfter: evolutionStatSnapshot(s) } : {}), elements: playerElementsOf(s.evolution), ability: s.evolution.ability, ev: { ...s.evolution.ev }, failLine: isFailLine(s.evolution), look: s.evolution.look ?? null, stats: baseStatsOf(s.evolution, faction.id), ...gainExtra(s.evolution, r.abilityGain, r.abilitySlotsAdded), art: evolvedArtOf(roomOf(faction), s), fromArt }; // 새 진화체 그림 (GDD 241-B 7·246장 1: 바뀐 뒤 모습) · 진화 전 그림(도트 진화 연출이 이 모습으로 시작)
     open('evolve-cutscene', () => evolutionView(root, faction, fromTier, s.evolution.tierIndex, r.form, () => {
       nav.pop(); // 연출이 끝나 방으로 돌아오면 첫 진화 타일 안내 (GDD 64장)
       onDone();
@@ -2527,6 +2537,7 @@ export function startApp(host: HTMLElement): void {
     if (!pending) return onDone();
     const fromTier = s.evolution.tierIndex;
     const fromArt = evolvedArtOf(roomOf(faction), s); // 바뀌기 전 모습 (도트 진화 연출)
+    const statsBefore = evolutionStatSnapshot(s); // 진화 직전 실제 능력치
     const preview = structuredClone(s);
     const pr = evolveAfterReturn(preview, pending);
     if (!pr.ok) return onDone();
@@ -2542,7 +2553,7 @@ export function startApp(host: HTMLElement): void {
       persist();
     } : undefined;
     // 연출 끝 = 방으로 돌아올 때 혹시 commit 이 안 됐으면(애니 단계 없이 끝남) 여기서
-    playEvolveCut(faction, preview, fromTier, pr, () => { commit(); onDone(); }, fromArt, { onCommit: commit, onCancel: cancel });
+    playEvolveCut(faction, preview, fromTier, pr, () => { commit(); onDone(); }, fromArt, { onCommit: commit, onCancel: cancel }, statsBefore);
   }
 
   /** 방에 들어올 때 연출 차례가 남아 있으면 진화 연출을 다시 튼다 (C.568 — 옛 C.508 묻다 만 창 자리): 결과 화면·연출 도중 껐다 켠 경우. 틀었으면 true(방 안내는 연출 뒤) */
@@ -2587,6 +2598,7 @@ export function startApp(host: HTMLElement): void {
       const had = new Set(save.titles.map((t) => t.titleId));
       const fromTier = save.evolution.tierIndex;
       const fromArt = evolvedArtOf(roomOf(faction), save); // 바뀌기 전 모습 (도트 진화 연출)
+      const statsBefore = evolutionStatSnapshot(save); // 진화 직전 실제 능력치 (결과 화면 '능력치' 줄)
       // 걸음 수가 진화 타이밍에 닿았으면 귀환한 그 순간 자동 진화 (GDD 20-5 v4.1). 결과 화면 다음에 진화 연출을 보여 준다
       const petLog0 = save.runLog.pets.length;
       const gearLog0 = save.runLog.gear.length;
@@ -2614,7 +2626,7 @@ export function startApp(host: HTMLElement): void {
         afterEvolve = null;
         later?.();
       };
-      if (evo?.ok) afterResult = () => playEvolveCut(faction, s, fromTier, evo, afterEvolveDone, fromArt);
+      if (evo?.ok) afterResult = () => playEvolveCut(faction, s, fromTier, evo, afterEvolveDone, fromArt, {}, statsBefore);
       else if (askEvolve) afterResult = () => playPendingEvolution(faction, s, afterEvolveDone);
     }
     const showResult = () => {
@@ -2711,6 +2723,7 @@ export function startApp(host: HTMLElement): void {
         if (!testPrepareEvolve(preview, formId)) return;
         const fromTier = preview.evolution.tierIndex;
         const fromArt = evolvedArtOf(roomOf(faction), preview); // 진화 전 모습 (두 단계 위면 바로 아래 단계로 바꾼 몸)
+        const statsBefore = evolutionStatSnapshot(preview);
         const pr = testEvolveTo(preview, formId);
         if (!pr.ok) return showToast({ eyebrow: '테스트', title: '진화 못 함', meta: pr.reason }, 0, 1600);
         let done = false;
@@ -2721,7 +2734,7 @@ export function startApp(host: HTMLElement): void {
           persist();
         };
         dress(s.wear);
-        playEvolveCut(faction, preview, fromTier, pr, commit, fromArt, { onCommit: commit, onCancel: () => { done = true; } });
+        playEvolveCut(faction, preview, fromTier, pr, commit, fromArt, { onCommit: commit, onCancel: () => { done = true; } }, statsBefore);
       },
     }, tab);
   }

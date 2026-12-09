@@ -211,7 +211,7 @@ describe('트리 판정 (GDD 126장, C.220)', () => {
     const e = atTier(2, 't3:thunder');
     expect(judgeEvolution(e, ctxOf(buildWith('t-fire-a', 't-water-a', 't-fire-c'))).form.id).toBe('t4:thunder:physical');
     expect(judgeEvolution(e, ctxOf(buildWith('t-fire-c'))).form.id).toBe('t4:thunder:special');
-    expect(judgeEvolution(e, ctxOf(buildWith('t-fire-passive'))).form.id).toBe('t4:thunder:mixed');
+    expect(judgeEvolution(e, ctxOf(buildWith('t-fire-b'))).form.id).toBe('t4:thunder:mixed'); // C.755: 옛 '패시브만 장착'(혼합) — 패시브 삭제, 혼합 계열(교) 블록
     expect(dominantCategory(buildWith('t-fire-b'), 'hollow')).toBe('mixed');
     // 혈·독을 가장 많이 장착해도 조건을 못 채우면 3단계 속성(뇌)을 잇는다
     expect(judgeEvolution(e, ctxOf(buildWith('t-blood-a', 't-blood-b', 't-fire-c'))).form.id).toBe('t4:thunder:special'); // 타입 동률 = 최근 장착(탄)

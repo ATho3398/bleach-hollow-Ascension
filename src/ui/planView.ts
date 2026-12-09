@@ -35,7 +35,10 @@ export interface PlanViewHandlers {
   /** 스테이지 모험 (C.692): 챕터 맵에서 고른 스테이지 '3-5 · 노멀' — 있으면 ★ 줄·다른 사냥터를 숨기고 이 제목을 보인다(스테이지·사냥터는 원정에 이미 정해짐) */
   stageTitle?: string;
   /** 무한 모험 난이도 (GDD 6-18, C.738): 있으면 머리 제목 옆 [▼] 난이도 n [▲] — 1 ~ open, 고르면 onPick(새 난이도) */
-  endless?: { level: number; open: number; onPick: (level: number) => void };
+  /** 무한 모험 (GDD 6-18): 지금 난이도 · 추천 난이도(같으면 '추천' 표시, C.751) · 고르기 */
+  endless?: { level: number; recommended: number; onPick: (level: number) => void };
+  /** 화면 안 [돌아가기] (C.739): 머리 줄 왼쪽 — 없으면 버튼 없음(배치만 하는 창은 [닫기]) */
+  onBack?: () => void;
   /** 스테이지 모험의 챕터 이름 (C.720): 사냥터 칸·그림 이름을 사냥터 대신 챕터 이름으로 */
   stageChapterName?: string;
   /** 자주 나오는 적 얼굴 바둑판의 속성 (스테이지 챕터 속성 치우침 — 없으면 사냥터 속성) */
@@ -206,6 +209,22 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   enableDragScrollY(grounds);
   const gArt = el('div', 'bha-sdg__art bha-plan__art');
   const gInfo = el('div', 'bha-plan__sub bha-plan__foes');
+  // 무한 모험 난이도 고르기 (GDD 6-18, C.739 — 사용자 2026-12-09 "사막숲 그림 오른쪽 아래에 … 좌버튼 현재난이도 우버튼"):
+  // 그림 칸 오른쪽 아래 작은 칩 [◀] 난이도 n [▶] — 설명 문장 없음, 끝(1 · 20)이면 그 쪽 버튼 흐림 (C.751 잠금 없음)
+  // 지금 n = 추천 난이도면 숫자 옆 작은 '추천' (C.751 — 사용자 "추천하는 난이도에 추천난이도 표기하고")
+  const endless = h.endless;
+  const levelPick = endless ? el('div', 'bha-stepper bha-plan__level') : null;
+  if (levelPick && endless) {
+    const down = button({ label: '난이도 내리기', icon: 'i-chevron-left', iconOnly: true, size: 'small', disabled: endless.level <= 1, onClick: () => endless.onPick(endless.level - 1) });
+    down.dataset.levelDown = '';
+    const up = button({ label: '난이도 올리기', icon: 'i-chevron-right', iconOnly: true, size: 'small', disabled: endless.level >= BALANCE.provisional.endless.levels, onClick: () => endless.onPick(endless.level + 1) });
+    up.dataset.levelUp = '';
+    const lv = el('b', 'bha-num bha-plan__levelnum', `난이도 ${endless.level}`);
+    levelPick.dataset.endlessLevel = String(endless.level);
+    const rec = endless.level === endless.recommended ? el('span', 'bha-badge bha-plan__levelrec', '추천') : null;
+    if (rec) levelPick.dataset.endlessRec = '';
+    levelPick.append(down, lv, ...(rec ? [rec] : []), up);
+  }
   let goBtn: HTMLButtonElement | null = null; // [출발] (아래에서 만든다)
   const gBtns = GROUNDS.map((g, i) => {
     const open = groundOpen(g);
@@ -247,6 +266,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
       lock.append(icon('i-lock')); // '…에 열린다' 글 없음, 자물쇠만 (C.674) — 마우스 툴팁·누름 안내는 그대로
       gArt.append(lock);
     }
+    if (levelPick) gArt.append(levelPick);
     if (goBtn) goBtn.disabled = !open;
     // 설명 칸 = 자주 나오는 적 얼굴 바둑판 (C.692 — 사용자 2026-12-08 "자주나오는 적 미니 페이스 바둑판식으로 띄워서, 그거 누르면 적 정보 뜨게", 글 없음)
     gInfo.replaceChildren(foeFacesGrid(faction, h.foeElements ?? g.elements));
@@ -314,21 +334,10 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   // 스토리 모험 (C.720 — 검수 1208 #4 → C.734 옛 [자유 모험|스토리] 탭 삭제): 머리 = '스토리 모험 · 1-1 · 챕터 이름'
   const stageHead = h.stageTitle ? el('h2', 'bha-plan__title', h.stageTitle) : null;
   if (stageHead) stageHead.dataset.stageHead = '';
-  // 무한 모험 난이도 고르기 (GDD 6-18): [▼] 난이도 n [▲] — 설명 문장 없음, 끝(1 · 열린 최고)이면 그 쪽 버튼 흐림
-  const endless = h.endless;
-  const levelPick = endless ? el('div', 'bha-stepper bha-plan__level') : null;
-  if (levelPick && endless) {
-    const down = button({ label: '▼', size: 'small', disabled: endless.level <= 1, onClick: () => endless.onPick(endless.level - 1) });
-    down.setAttribute('aria-label', '난이도 내리기');
-    down.dataset.levelDown = '';
-    const up = button({ label: '▲', size: 'small', disabled: endless.level >= endless.open, onClick: () => endless.onPick(endless.level + 1) });
-    up.setAttribute('aria-label', '난이도 올리기');
-    up.dataset.levelUp = '';
-    const lv = el('b', 'bha-num bha-plan__levelnum', `난이도 ${endless.level}`);
-    levelPick.dataset.endlessLevel = String(endless.level);
-    levelPick.append(down, lv, up);
-  }
-  head.append(stageHead ?? title, ...(levelPick ? [levelPick] : []), grow, help);
+  // 화면 안 [돌아가기] (C.739 — 사용자 2026-12-09 "무한모험에서 돌아가기 버튼 왜 없어"): 머리 줄 왼쪽, 챕터 맵 '월드맵으로'와 같은 작은 아이콘 + 글 버튼 → 챕터 맵
+  const back = h.onBack ? button({ label: '돌아가기', icon: 'i-chevron-left', size: 'small', onClick: h.onBack }) : null;
+  if (back) back.dataset.planBack = '';
+  head.append(...(back ? [back] : []), stageHead ?? title, grow, help);
 
   // 체력이 문턱 아래면 [출발] 전에 확인 창 (GDD 193장 2) — 기본 선택 = 그만
   // auto = [자동 진행]으로 출발 (C.703): 갈림길·흡수를 자동으로 — 수동 [출발]은 늘 끈 채

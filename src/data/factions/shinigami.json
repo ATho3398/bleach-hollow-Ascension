@@ -94,7 +94,6 @@
     "진화가 가까워졌다.",
     "곧 진화한다."
   ],
-  "evolutionReasons": [[], ["평범한 영혼 가운데 뛰어난 능력을 보였다.", "진앙영술원에 합격해 사신의 길에 들어섰다."], ["진앙영술원의 치열한 경쟁을 뚫었다.", "호정십삼대에 들어가 평대원이 되었다."], ["수많은 호로를 정화하며 소속 대에서 손꼽히는 실력자가 되었다.", "수석 대원 자리에 올랐다."]],
   "tutorialWound": [{"title": "겨우 쓰러뜨렸다", "body": "겨우 쓰러뜨렸지만 치명상을 입었다.\n이대로는 위험하다."}],
   "tutorial": { "blockFamily": "family-a" },
   "families": [
@@ -193,6 +192,7 @@
   "weaponName": "참백도",
   "refineStoneName": "제련석",
   "weaponParts": { "handle": "손잡이", "guard": "코등이", "blade": "칼날", "engrave": "각인" },
+  "weaponPartArt": { "blade": "weapon.blade.dark" },
   "gearSlotNames": {
     "weapon": "무기",
     "armor": "방어구",

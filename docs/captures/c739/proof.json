@@ -1,0 +1,87 @@
+{
+  "errors": [],
+  "facts": {
+    "map1": {
+      "engine": null,
+      "open5": {
+        "screen": "expedition-plan",
+        "head": [
+          "돌아가기",
+          "무한 모험",
+          "bha-grow",
+          "bha-btn bha-btn--ghost bha-btn--small bha-btn--icon"
+        ],
+        "level": "난이도 5",
+        "downDisabled": false,
+        "upDisabled": true,
+        "chipInArt": true,
+        "chip": {
+          "right": 5,
+          "bottom": 5,
+          "w": 143,
+          "h": 40,
+          "artW": 424,
+          "artH": 136
+        },
+        "back": true
+      },
+      "level1": {
+        "screen": "expedition-plan",
+        "head": [
+          "돌아가기",
+          "무한 모험",
+          "bha-grow",
+          "bha-btn bha-btn--ghost bha-btn--small bha-btn--icon"
+        ],
+        "level": "난이도 1",
+        "downDisabled": true,
+        "upDisabled": false,
+        "chipInArt": true,
+        "chip": {
+          "right": 5,
+          "bottom": 5,
+          "w": 143,
+          "h": 40,
+          "artW": 424,
+          "artH": 136
+        },
+        "back": true
+      },
+      "level2": {
+        "screen": "expedition-plan",
+        "head": [
+          "돌아가기",
+          "무한 모험",
+          "bha-grow",
+          "bha-btn bha-btn--ghost bha-btn--small bha-btn--icon"
+        ],
+        "level": "난이도 2",
+        "downDisabled": false,
+        "upDisabled": false,
+        "chipInArt": true,
+        "chip": {
+          "right": 5,
+          "bottom": 5,
+          "w": 143,
+          "h": 40,
+          "artW": 424,
+          "artH": 136
+        },
+        "back": true
+      },
+      "afterBack": "chapter-map"
+    },
+    "story": {
+      "screen": "expedition-plan",
+      "head": [
+        "돌아가기",
+        "스토리 모험 · 2-1 · 가시무덤",
+        "bha-grow",
+        "bha-btn bha-btn--ghost bha-btn--small bha-btn--icon"
+      ],
+      "chipInArt": false,
+      "chip": null,
+      "back": true
+    }
+  }
+}

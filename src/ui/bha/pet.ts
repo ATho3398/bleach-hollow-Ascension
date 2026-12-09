@@ -6,6 +6,7 @@ import type { FactionConfig } from '../../engine/faction';
 /** 종족 설정에서 펫 그림 키만 읽는다 (GDD 9-4, C.477) */
 export type PetArtFaction = Pick<FactionConfig, 'petArt'>;
 import { el, icon } from './dom';
+import { fitArt, iconArt } from './itemUi';
 import { currentFit } from './viewport';
 import { rigRestSnapshot } from './rigAnim';
 
@@ -17,6 +18,13 @@ const PET_ICON: Record<PetEffect, string> = { gold: 'i-rare', seek: 'i-target', 
 export function petArtSrc(petId: string, faction?: PetArtFaction): string | null {
   const def = getPet(petId);
   return def ? artUrls(faction?.petArt?.[petId] ?? def.art, BASE).src : null;
+}
+
+/** 목록·칸·창의 펫 그림 (C.739, GDD 9-4): 그림이 있으면 칸에 맞춰 크기를 스스로 정하는 그림(fitArt — 여백 뺀 전신이 칸의 약 80%, 정수 배율),
+ *  없으면 효과 아이콘. 가방 펫 탭·장착 칸·펫 창·펫 스킨·보상 칸이 같이 쓴다 (방·전투에서 따라다니는 펫은 petBuddy — 크기 규칙 따로) */
+export function petCardArt(petId: string, faction?: PetArtFaction): HTMLElement {
+  const src = petArtSrc(petId, faction);
+  return src ? fitArt(src) : iconArt(petIconId(petId));
 }
 
 /** 그림이 없을 때 쓰는 아이콘 id */

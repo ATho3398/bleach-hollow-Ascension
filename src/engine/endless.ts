@@ -1,11 +1,13 @@
 // 무한 모험 (GDD 6-18, C.738 — 사용자 2026-12-09 "환생하면 모험 무한모드 열리는거지 … 난이도는 1부터 20까지" · "보스 잡아도 계속 돌기 가능. 걍 캐릭만 안죽으면 자기 원할때까지"):
-//  - 진입 = 환생 minRebirths 회부터 · 난이도 1~20 (깬 최고 + 1 까지 열림 — '깸' = 그 난이도에서 clearLaps 바퀴 이상 또는 보스 1회 처치)
+//  - 진입 = 환생 minRebirths 회부터 · 난이도 1~20 처음부터 전부 고를 수 있다(C.751 — 사용자 2026-12-09 "클리어해야 난이도 선택되게 하지말고, 무한은 걍 난이도 맘대로 선택할 수 있게해", 옛 '깬 최고 + 1 열림' 폐기)
+//  - 추천 난이도 = endlessRecommend(내 몸 점수) — 자동 진행으로 약 3바퀴 도는 가장 높은 난이도 (C.751, 같은 사용자 원문 "내 현재스펙 계산해서 추천하는 난이도에 추천난이도 표기하고")
 //  - 적 세기 = 1-1 R·A → top(d = 20) 지수 보간, 바퀴마다 R × (1 + lapGrowth) 누적 · 적 풀·사냥터·보스 = chapterByLevel 챕터
-//  - 트랙 기록(세이브 endless): 난이도별 최고 바퀴·한 모험 최고 보스 처치 · 열린 최고 난이도. 영옥 = 난이도마다 첫 '깸' 1회(d × jadePerLevel, 최대 maxJade)
+//  - 트랙 기록(세이브 endless): 난이도별 최고 바퀴·한 모험 최고 보스 처치. 영옥 = 난이도마다 첫 '깸' 1회(d × jadePerLevel, 최대 maxJade)
 //  종족 무관 — 수치는 BALANCE.provisional.endless
 import { BALANCE } from '../config/balance';
 import { CHAPTERS } from '../data/adventure';
 import { stageRA } from './difficulty';
+import type { Stats } from '../data/schema';
 
 const EX = BALANCE.provisional.endless;
 
@@ -17,14 +19,12 @@ export interface EndlessLevelRecord {
 }
 
 export interface EndlessState {
-  /** 열린 최고 난이도 (1부터) */
-  open: number;
   /** 난이도('1'~'20') → 기록 */
   levels: Record<string, EndlessLevelRecord>;
 }
 
 export function newEndlessState(): EndlessState {
-  return { open: 1, levels: {} };
+  return { levels: {} };
 }
 
 /** 무한 모험이 열렸나 (환생 수 ≥ minRebirths) */
@@ -67,9 +67,30 @@ export function isEndlessClear(r: EndlessLevelRecord | undefined): boolean {
   return !!r && (r.laps >= EX.clearLaps || r.boss >= 1);
 }
 
-/** 고를 수 있는 난이도인가 (1 ~ 열린 최고) */
-export function isEndlessLevelOpen(s: Pick<EndlessState, 'open'>, d: number): boolean {
-  return Number.isInteger(d) && d >= 1 && d <= Math.min(EX.levels, s.open);
+/** 내 몸 점수 = 능력치 평균 × (1 + 붕옥 데미지) — 능력치는 종족값 + 노력치 + 초월자 보너스를 넣은 지금 능력치 */
+export function endlessBodyScore(body: { stats: Stats; hogyokuDamage?: number }): number {
+  const v = Object.values(body.stats).filter((x) => Number.isFinite(x));
+  const mean = v.length ? v.reduce((a, x) => a + x, 0) / v.length : 0;
+  return mean * (1 + Math.max(0, body.hogyokuDamage ?? 0));
+}
+
+/** 추천 난이도 (C.751): 몸 점수 S 를 측정 기준점(점수 → 자동 진행 약 3바퀴 도는 난이도) 사이에서 로그 보간 → 반올림, 1~20.
+ *  기준점 = scripts/endless-calibrate.ts 측정에 맞춘 provisional 값(balance endless.recommend.anchors) — 종족 무관 */
+export function endlessRecommend(body: { stats: Stats; hogyokuDamage?: number }): number {
+  const A = EX.recommend.anchors;
+  const S = endlessBodyScore(body);
+  if (!(S > 0) || A.length === 0) return 1;
+  let lv: number;
+  if (S <= A[0]![0]) lv = A[0]![1];
+  else if (S >= A[A.length - 1]![0]) lv = A[A.length - 1]![1];
+  else {
+    let i = 1;
+    while (A[i]![0] < S) i++;
+    const [s0, d0] = A[i - 1]!;
+    const [s1, d1] = A[i]!;
+    lv = d0 + (d1 - d0) * (Math.log(S / s0) / Math.log(s1 / s0));
+  }
+  return clampEndlessLevel(Math.round(lv));
 }
 
 /** 깬 난이도 첫 영옥 = d × jadePerLevel (최대 maxJade) */
@@ -86,11 +107,9 @@ export interface EndlessSettlement {
   /** 이번에 처음 '깸' */
   firstClear: boolean;
   jade: number;
-  /** 새로 열린 난이도 (없으면 null) */
-  opened: number | null;
 }
 
-/** 무한 모험 정산 (귀환·쓰러짐 둘 다): 난이도별 최고 바퀴·보스 · 첫 '깸' 영옥 · 다음 난이도 열림. 영옥은 돌려준 값을 부르는 쪽이 지갑에 더한다 */
+/** 무한 모험 정산 (귀환·쓰러짐 둘 다): 난이도별 최고 바퀴·보스 · 첫 '깸' 영옥. 영옥은 돌려준 값을 부르는 쪽이 지갑에 더한다 */
 export function settleEndless(s: EndlessState, level: number, laps: number, boss: number): EndlessSettlement {
   const d = clampEndlessLevel(level);
   const key = String(d);
@@ -100,9 +119,7 @@ export function settleEndless(s: EndlessState, level: number, laps: number, boss
   const next: EndlessLevelRecord = { laps: Math.max(prev?.laps ?? 0, Math.max(1, Math.floor(laps))), boss: Math.max(prev?.boss ?? 0, Math.max(0, Math.floor(boss))) };
   s.levels[key] = next;
   const firstClear = !wasClear && isEndlessClear(next);
-  const openBefore = s.open;
-  if (isEndlessClear(next)) s.open = Math.max(s.open, Math.min(EX.levels, d + 1));
-  return { level: d, laps, boss, best, firstClear, jade: firstClear ? endlessJadeOf(d) : 0, opened: s.open > openBefore ? s.open : null };
+  return { level: d, laps, boss, best, firstClear, jade: firstClear ? endlessJadeOf(d) : 0 };
 }
 
 /** 세이브 보정 (없거나 깨진 값 = 새 상태) */
@@ -119,10 +136,6 @@ export function sanitizeEndless(raw: unknown): EndlessState {
       if (laps > 0) out.levels[String(d)] = { laps, boss };
     }
   }
-  let open = typeof r.open === 'number' && Number.isInteger(r.open) ? Math.min(EX.levels, Math.max(1, r.open)) : 1;
-  // 깬 난이도 + 1 까지는 늘 열려 있다
-  for (const [k, v] of Object.entries(out.levels)) if (isEndlessClear(v)) open = Math.max(open, Math.min(EX.levels, Number(k) + 1));
-  out.open = open;
   return out;
 }
 
@@ -131,7 +144,6 @@ export function mergeEndless(list: readonly (EndlessState | undefined)[]): Endle
   const out = newEndlessState();
   for (const x of list) {
     if (!x) continue;
-    out.open = Math.max(out.open, x.open);
     for (const [k, v] of Object.entries(x.levels)) {
       const p = out.levels[k];
       out.levels[k] = { laps: Math.max(p?.laps ?? 0, v.laps), boss: Math.max(p?.boss ?? 0, v.boss) };

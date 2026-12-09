@@ -346,7 +346,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
         if (GREET_DUE.delete(exp)) passWanderer(walk.el, walk.walker, speed); // 우라하라가 배경 쪽에서 흘러와 인사 (C.558)
         break;
       case 'battle':
-        msg = `${tn_enemy(ev.battle)} 조우!`;
+        msg = ''; // '…조우!' 말풍선 삭제 (C.750, 사용자 2026-12-09 "내가 조우!안외쳐도 누가봐도 적 나오는데") — 적이 걸어와 서는 연출만
         battleRef = ev.battle;
         encounterWait = 0;
         // 조우 연출 (GDD 128장 2, C.202): 적이 걷는 앞쪽에 서 있고 캐릭터가 걸어가 마주친 뒤 전투가 열린다(강적·보스 같음, 그림 없으면 실루엣)
@@ -536,9 +536,25 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     render();
   };
   // 원정 도중 [귀환하기] (GDD 81장, C.132): 걷기·휴식 중만, 첫 원정 튜토리얼은 숨김. C.298 부터 일시정지 창 안. 확인 창이 열린 동안 시간은 멈춘다
+  /** 일시정지 창에 [귀환하기]를 둘 때: 걷기·갈림길·휴식(canAbort) + 바퀴 끝·휴식 칸 귀환/계속 창 (C.744). 튜토리얼은 없음 */
+  const pauseReturnOk = (): boolean => canAbort(exp) || (exp.phase === 'nest-choice' && !exp.tutorial);
   const abortBtn = button({ label: '귀환하기', icon: 'i-return', variant: 'ghost' });
   abortBtn.classList.add('bha-exp__abort');
   abortBtn.onclick = () => {
+    // 바퀴 끝·휴식 칸 귀환/계속 창이 뜬 동안 = 그 창의 [귀환]과 같은 보통 귀환(얻은 것 지킴) — 기기 뒤로와 같은 확인 창 (C.744)
+    if (exp.phase === 'nest-choice' && !exp.tutorial) {
+      confirmDialog({
+        title: '지금 귀환', body: '지금 돌아가면 얻은 것을 모두 지킨다', yes: '귀환', no: '계속 고르기', focusNo: true,
+        onYes: () => {
+          if (dead || exp.phase !== 'nest-choice') return;
+          closePause();
+          chooseReturn(exp);
+          dispose();
+          h.onEnded();
+        },
+      });
+      return;
+    }
     if (!canAbort(exp)) return;
     confirmDialog({
       title: '지금 귀환',
@@ -569,7 +585,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     goOn.dataset.devStart = '';
     const pauseHelp = button({ label: '도움말', icon: 'i-help', variant: 'ghost', onClick: () => helpBtn.click() });
     foot.append(goOn, pauseHelp);
-    if (canAbort(exp)) foot.append(abortBtn);
+    if (pauseReturnOk()) foot.append(abortBtn);
     win.append(head, body, foot);
     const ov = el('div', 'bha-overlay bha-overlay--in-app bha-exp__pauseov');
     ov.setAttribute('role', 'dialog');
@@ -587,7 +603,11 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
   };
   pauseBtn.onclick = () => {
     if (pauseOv) resumeFromPause();
-    else openPause();
+    else {
+      // 자동 진행 중 걷기 화면 [일시정지] = 자동 진행을 끄고 일시정지 창 (C.744, GDD 6-17 자동 — 입력 잠금은 전투 화면만)
+      if (exp.branch?.auto) stopAuto();
+      openPause();
+    }
   };
   // [가방] (GDD 144장 3): 걷기·휴식 중 회복 물건 — 일시정지하고 창, 닫으면 이어 간다. C.298: 아이콘 버튼
   const bagBtn = button({ label: '가방', icon: 'i-heal', iconOnly: true, variant: 'ghost', size: 'small' });
@@ -604,13 +624,11 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       render();
     });
   };
-  const handCount = el('span', 'bha-exp__hand-count');
   // 오른쪽 위: [가방][일시정지] 아이콘 2개 (+ 그 밑 손에 든 타일 수)
   const corner = el('div', 'bha-exp__corner');
   const cornerRow = el('div', 'bha-exp__cornerrow');
   if (h.openBag) cornerRow.append(bagBtn);
   cornerRow.append(pauseBtn);
-  corner.append(handCount);
 
   // 미로 걷기 지도 (GDD 6-17 v6.311~, C.609): 오른쪽 위 아이콘 밑 — 안개 지도(지금 칸 둘레 7×5) · 걸은 칸 (옛 [자동] 토글은 C.703 에 뺐다)
   const mazeHud = el('div', 'bha-mazehud');
@@ -622,13 +640,14 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
   const autoFade = el('div', 'bha-exp__autofade');
   autoFade.hidden = true;
   autoFade.dataset.autoRun = '';
-  const autoStop = button({ label: '중지', icon: 'i-pause', size: 'small', onClick: () => {
+  function stopAuto(): void {
     if (!exp.branch?.auto) return;
     setBranchAuto(exp, false);
     if (exp.phase === 'nest-choice' || exp.phase === 'event') clock.cancel(); // 걸어 둔 자동 고르기를 지운다 — 창이 떠서 사람이 고른다 (C.732)
     h.onSave();
     render();
-  } });
+  }
+  const autoStop = button({ label: '중지', icon: 'i-pause', size: 'small', onClick: stopAuto });
   autoStop.dataset.autoStop = '';
   autoFade.append(el('b', 'bha-exp__autofade-label', '자동 진행 중'), autoStop);
   sceneWrap.append(chips, cornerRow, corner, mazeHud, hpBox, banner, sheetBox, autoFade);
@@ -726,10 +745,9 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     pauseBtn.replaceChildren(icon(paused ? 'i-play' : 'i-pause'));
     pauseBtn.classList.toggle('is-on', paused);
     pauseBtn.setAttribute('aria-label', paused ? '재개' : '일시정지');
-    abortBtn.hidden = !canAbort(exp);
+    abortBtn.hidden = !pauseReturnOk();
     bagBtn.disabled = !(exp.phase === 'moving' || exp.phase === 'rest'); // 걷기·휴식 중만 (전투는 [소모품], 이벤트·바퀴 끝 창은 그 창부터)
-    handCount.textContent = exp.hand.length > 0 ? `손에 든 타일 ${exp.hand.length}장` : '';
-    handCount.hidden = exp.hand.length === 0;
+    // '손에 든 타일 n장' 표시 삭제 (C.750, 사용자 2026-12-09 "뭔 손에 든 타일 1장 이딴거뜨던데 없애라") — 손 타일 기능은 그대로
     main.classList.toggle('is-paused', paused);
 
     // 둥지 칸 도착: 귀환 / 한 바퀴 더. 이벤트 타일: 고르기 창. 미로 갈림길(수동): 카드 창 (GDD 6-17 ⑭)
@@ -740,8 +758,10 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     main.classList.toggle('has-sheet', !autoPick && (exp.phase === 'nest-choice' || (exp.phase === 'event' && (!chestEv || chest === 'result')) || junction));
     main.classList.toggle('has-map', junction);
     // 걷는 동안 미로 칸 지도(오른쪽 위, 안개) + [자동] — 갈림길 카드 창이 떠 있으면 창 안 지도를 본다
-    mazeHud.hidden = !(exp.branch && exp.phase === 'moving' && !junction);
+    // 조우 연출(전투 단계, 전투 화면 열리기 전)에도 지도를 그대로 둔다 (C.750, 사용자 "조우하면 맵 왜 없어지는데")
+    mazeHud.hidden = !(exp.branch && ((exp.phase === 'moving' && !junction) || exp.phase === 'battle'));
     autoFade.hidden = !(exp.branch?.auto && exp.phase !== 'ended');
+    main.classList.toggle('is-auto', !autoFade.hidden); // 자동 진행 덮개 위로 [일시정지]를 올린다 (C.744)
     if (!mazeHud.hidden) paintMazeHud();
     if (autoPick) sheetBox.replaceChildren();
     else if (exp.phase === 'nest-choice') sheetBox.replaceChildren(...nestSheet());
@@ -823,7 +843,11 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const winHead = el('div', 'bha-win-head bha-mazesheet__head');
     // 튜토리얼 미로 (GDD 13-2 v6.313 "튜토에선 힌트 알려주지 말고"): 기척·목적지 쪽 표시·[자동] 없음
     const tut = exp.tutorial === true;
+    // 갈림길 카드 창에도 [일시정지] (C.744 — 뒤 HUD 는 창이 덮어 숨으니 창 머리에): 누르면 일시정지 창 → [귀환하기]. 튜토리얼은 귀환이 없어 안 둔다
+    const sheetPause = button({ label: '일시정지', icon: 'i-pause', iconOnly: true, variant: 'ghost', size: 'small', onClick: () => pauseBtn.click() });
+    sheetPause.dataset.junctionPause = '';
     winHead.append(title, hpBar, helpBtn); // 지도 [자동] 토글은 뺐다 (C.703 — 자동은 모험 준비 [자동 진행])
+    if (!exp.tutorial) winHead.append(sheetPause);
     const gName = goalName();
     const cards = junctionCards(
       choices.map((to) => ({ to, dir: dirOf(m.cells[b.at]!, m.cells[to]!), hint: tut ? null : mazeHintText(mazeHint(m, b.at, to)), toward: !tut && m.goalKind !== 'exit' && towardGoal(m, b.at, to) })), // 출구(끝방) 쪽 표시 없음 — 지도에 출구가 안 보여 근거 없는 표시 (C.732, 사용자 2026-12-08 "출구가 어딨다고 출구쪽 ㅇㅈㄹ하냐")
