@@ -12,7 +12,7 @@ import { combatEvolutionOf } from '../engine/evolution';
 import { engraveSlotsAt, weaponEnhanceCost, weaponPartStats, WEAPON_PARTS, type WeaponPart } from '../engine/weapon';
 import { statConvertNote } from '../home';
 import type { SaveData } from '../game';
-import { enhanceWeapon, engraveGradeName, engraveName, setEngrave, weaponLevelSum, weaponPartText, WEAPON_MAX_LEVEL } from '../weapon';
+import { enhanceWeapon, engraveGradeName, engraveName, setEngrave, weaponPartText, WEAPON_MAX_LEVEL } from '../weapon';
 import { appendTextLines, evoUniqueLines } from './evolutionPanel';
 import { button, h, icon } from './bha/dom';
 import { registerLayer } from './bha/overlayHost';
@@ -205,7 +205,7 @@ export function weaponAbilityBox(faction: FactionConfig, save: SaveData): HTMLEl
 }
 
 /** 메인(L3 B안): 위 부위 카드 4장(이름 · +n/10 · 지금 효과 한 줄) + 카드에서 칼 부위로 내려오는 지시선 · 가로 칼(부위 영역도 누름) ·
- *  오른쪽 아래 무기 이름 / 부위 강화 합 · 각인 칸 · 맨 아래 무기 능력 칸 */
+ *  오른쪽 아래 무기 이름 · 맨 아래 무기 능력 칸 */
 function weaponMain(faction: FactionConfig, save: SaveData, open: (p: WeaponPart) => void): HTMLElement[] {
   const w = save.weapon;
   const field = h('div', 'bha-wpfield');
@@ -239,7 +239,7 @@ function weaponMain(faction: FactionConfig, save: SaveData, open: (p: WeaponPart
     field.append(c);
   }
   const who = h('div', 'bha-hgorb__who bha-wpfield__who');
-  who.append(h('b', '', faction.weaponName), h('small', '', `부위 강화 합 +${weaponLevelSum(w)} · 각인 칸 ${w.engraves.length}/${WX.slotLevels.length}`));
+  who.append(h('b', '', faction.weaponName)); // 무기 이름만 (C.763 — '부위 강화 합 · 각인 칸 n/3' 줄 삭제, 사용자 2026-12-09 "부위 강화 합은 왜 있는데; 그냥 눈으로 보이잖아")
   field.append(who);
   return [field, weaponAbilityBox(faction, save)];
 }
