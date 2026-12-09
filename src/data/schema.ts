@@ -219,7 +219,7 @@ export interface TerrainTileDef {
   provisional?: boolean;
 }
 
-/** story = 스토리 장 클리어·보스 첫 처치 칭호 (GDD 25-3·25-4, C.58) */
+/** story = 스토리 모험 챕터 보스·보스 첫 처치 칭호 (GDD 25-3, C.58 → C.734 옛 스토리 장 클리어를 스토리 모험 챕터 보스로) */
 export type TitleKind = 'rank' | 'hidden-rank' | 'tag' | 'story' | 'tower';
 
 /**
@@ -257,8 +257,8 @@ export type TitleCondition =
   | { type: 'rankReached'; rank: number }
   /** 이 보스를 처치한 적이 있다 (GDD 25-3, C.58) */
   | { type: 'bossDefeated'; bossId: string }
-  /** 스토리 이 장의 화를 모두 깬 적이 있다 (GDD 25-4, C.58) */
-  | { type: 'storyChapterCleared'; chapterId: string }
+  /** 스토리 모험 n챕터 마지막 스테이지 보스를 일반으로 처음 잡았다 (C.734 — 옛 storyChapterCleared '스토리 장 화 모두 깸'을 옮김) */
+  | { type: 'chapterBossCleared'; chapter: number }
   /** 도전의 탑 이 층(이상)을 깬 적이 있다 (GDD 36장, C.85) */
   | { type: 'towerFloorCleared'; floor: number }
   /** 초월자를 이만큼 모았다 (GDD 22-3, C.59 — 슬롯 단위 합체 기록) */

@@ -97,13 +97,13 @@ describe('C.555 모험 먹이 = 확률로 바퀴당 평균 약 0.5개 (GDD 4-5 v
     expect(special).toBeGreaterThan(0); // 강적·보물 특식 몫 그대로
   });
 
-  it('보스 확정 희귀 먹이·막힘 방지 간식은 배율 밖 (c58 옛 기대값 그대로)', () => {
+  it('보스 확정 희귀 먹이·막힘 방지 간식은 배율 밖 (c86 보스 기대값 그대로 — 옛 c58 스토리 보스 시험은 C.734 삭제)', () => {
     const src = readFileSync('src/engine/expedition/expedition.ts', 'utf8');
     expect(src).toMatch(/exp\.foodLoot\.push\(\{ food: BX\.reward\.food as FoodId, lap: exp\.lap \}\);/);
     expect(src).not.toMatch(/lapFood(Taken|Open|Roll)|foodPerLap/);
     expect(settleFood(emptyFoodStock(), []).fallback).toBe(F.fallbackSnack);
-    const c58 = readFileSync('tests/c58.test.ts', 'utf8');
-    expect(c58).toMatch(/expect\(e\.foodLoot\.at\(-1\)!\.food\)\.toBe\(BX\.reward\.food\);/);
+    const c86 = readFileSync('tests/c86.test.ts', 'utf8');
+    expect(c86).toContain('expect(e.foodLoot.at(-1)).toEqual({ food: BX.reward.food, lap: e.lap });');
   });
 
   it('엔진에 종족 분기 없음, 기획서 4-5 줄', () => {

@@ -13,7 +13,6 @@ import { isGroundId } from '../../data/grounds';
 import { isMutationId } from '../../data/tiles';
 import { TILE_EVENTS } from '../../data/schema';
 import { finishRest, type ExpeditionState } from './expedition';
-import { getEpisode } from '../../data/story';
 import { isBossId } from '../../data/bosses';
 import { MAX_EXPEDITION_DIFFICULTY } from '../difficulty';
 
@@ -116,22 +115,18 @@ function validVariants(e: Record<string, unknown>): boolean {
   return true;
 }
 
-/** 스토리 화 영역 (원정 형식 6): 자유 원정은 null, 스토리면 있는 장·화와 진행도. 보스전 대기면 있는 보스 */
+/** 보스전 대기면 있는 보스 · 옛 스토리 화(원정 형식 6 의 story 칸, C.734 삭제)는 이어하지 않는다 — 빈 칸(null·없음)만 통과 */
 function validStory(e: Record<string, unknown>): boolean {
   const p = e.pending;
   if (isObj(p) && p.boss != null && !isBossId(p.boss)) return false;
-  const st = e.story;
-  if (st === null) return true;
-  if (!isObj(st) || typeof st.chapterId !== 'string' || typeof st.episodeId !== 'string' || !knows(() => getEpisode(e.factionId as string, st.chapterId as string, st.episodeId as string), 'x')) return false;
-  if (!isInt(st.progress) || !isInt(st.kills) || typeof st.cleared !== 'boolean' || typeof st.midShown !== 'boolean' || (st.cue !== null && st.cue !== 'mid')) return false;
-  return st.bossResult === null || isObj(st.bossResult);
+  return e.story == null;
 }
 
-/** 자유 원정 보스 영역 (원정 형식 8): 스토리면 null, 자유 원정이면 이긴 보스 목록·등장·결과 */
+/** 모험 보스 영역 (원정 형식 8): 튜토리얼·토벌전이면 null, 그 밖이면 이긴 보스 목록·등장·결과 */
 function validFreeBoss(e: Record<string, unknown>): boolean {
   const fb = e.freeBoss;
   if (fb === null) return true;
-  if (!isObj(fb) || !isStrArr(fb.beaten) || e.story !== null) return false;
+  if (!isObj(fb) || !isStrArr(fb.beaten)) return false;
   const a = fb.appear;
   if (a !== null && !(isObj(a) && isBossId(a.bossId) && isInt(a.lap, 1) && isInt(a.cell, 1) && (a.cell as number) < BALANCE.expedition.loopTiles)) return false;
   return fb.result === null || isObj(fb.result);
@@ -148,6 +143,7 @@ function validShape(e: unknown): e is ExpeditionState {
   // 스테이지 모험 (C.678): 없으면 옛 ★ 원정
   if (e.stage !== undefined && !(isObj(e.stage) && isStageId(e.stage.id) && isStageDiff(e.stage.diff))) return false;
   if (isObj(e.stage) && e.stage.mode !== undefined && e.stage.mode !== 'stage' && e.stage.mode !== 'endless') return false; // 모험 규칙 (v6.462, 선택)
+  if (isObj(e.stage) && e.stage.level !== undefined && !(isInt(e.stage.level, 1) && (e.stage.level as number) <= BALANCE.provisional.endless.levels)) return false; // 무한 모험 난이도 (C.734, 선택)
   // 바퀴 끝 선택 기록 (C.733 v6.463, 선택)
   if (isObj(e.stage) && e.stage.choices !== undefined && !(isStrArr(e.stage.choices) && (e.stage.choices as string[]).every((c) => c === 'continue' || c === 'return'))) return false;
   if (!isInt(e.seed) || !isInt(e.runId) || !isInt(e.maxLaps, 1) || !isInt(e.lap, 1) || !isInt(e.pos) || (e.pos as number) >= L) return false;
@@ -216,7 +212,7 @@ function validBranch(e: Record<string, unknown>): boolean {
   if (b.autoBlocks !== undefined && typeof b.autoBlocks !== 'boolean') return false; // 자동 블록 (C.731, 선택)
   if (b.prevLaps !== undefined && !(Array.isArray(b.prevLaps) && b.prevLaps.every((l) => isObj(l) && isInt(l.seed) && isStrArr(l.visited) && isStrArr(l.cards)))) return false; // 지난 바퀴 미로 (C.733, 선택)
   if (!(b.cards as string[]).every((d) => d === 'up' || d === 'down' || d === 'left' || d === 'right')) return false;
-  return e.story === null && e.raid === undefined;
+  return e.raid === undefined;
 }
 
 /** 저장된 값을 원정 상태로 되살린다. 손상되거나 형식 버전이 달라 읽을 수 없으면 ok:false (앱이 죽지 않게 예외는 던지지 않는다).
@@ -230,6 +226,7 @@ export function restoreExpedition(raw: unknown): RestoreResult {
     if (raw.version === 7 && isObj(raw.exp) && raw.exp.freeBoss === undefined) raw.exp.freeBoss = null;
     if (!validShape(raw.exp)) return { ok: false, reason: 'corrupt' };
     const exp = JSON.parse(JSON.stringify(raw.exp)) as ExpeditionState;
+    delete (exp as unknown as Record<string, unknown>).story; // 옛 빈 스토리 칸(null) 정리 (C.734)
     // 휴식 중에는 저장하지 않지만, 혹시 그 상태가 들어오면 휴식을 마친 상태로 되살린다
     if (exp.phase === 'rest') finishRest(exp);
     const speed = raw.speed === 2 || raw.speed === 4 ? raw.speed : 1;

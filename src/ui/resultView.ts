@@ -15,10 +15,8 @@ import { playCosmeticFx } from './bha/cosmeticFx';
 import { endTone, iconInfo, val, type IconInfoRow } from './bha/expedition';
 import { endReasonText } from './labels';
 import { EVOLVE_HINT, growthLines, type GrowthInput } from './bha/growthLogic';
-import { chapterClearJade, chapterContent, getEpisode, STORY_CHAPTERS } from '../data/story';
 import { bossName } from '../data/bosses';
 import { BALANCE as B } from '../config/balance';
-import { chapterLabel } from './storyView';
 import { toward } from './bha/nestLogic';
 import { expeditionEndVitals } from '../engine/nest';
 import { difficultyGoldMultiplier } from '../engine/difficulty';
@@ -27,12 +25,16 @@ import { devText } from './displayName';
 import { evChipRow, evGains } from './bha/evChips';
 import { wandererResultLine } from './bha/wandererChip';
 import { rewardGrid, type RewardItem } from './bha/rewardGrid';
+import { ENDLESS_NAME } from './chapterMapView';
 
-/** 스토리 화 결과 줄 (GDD 25-4·25-7): 클리어/실패, 화 보상(골드·먹이), 첫 클리어·장 클리어·보스 첫 처치 영옥 */
+/** 스토리 모험 결과 줄 (C.680·C.734): 스테이지 클리어·첫 클리어·새로 열린 스테이지. 스테이지가 아닌 옛 바퀴 원정이면 보스 줄 */
 export function storyResultLines(exp: ExpeditionState, faction: FactionConfig): string[] {
   // 스테이지 클리어 (C.680): '3-5 클리어!' · 첫 클리어 · 새로 열린 스테이지 (영옥은 바둑판 칸)
   const ss = exp.stageSettled;
   const stageLines = ss ? [`${ss.stage} 클리어!${ss.firstClear ? ' 첫 클리어' : ''}`, ...(ss.opened ? [`${ss.opened} 열림`] : [])] : [];
+  // 무한 모험 (C.738): 새로 열린 난이도만 한 줄 (최고 기록은 바퀴 줄 끝 한 단어, 영옥은 바둑판 칸)
+  const es = exp.endlessSettled;
+  if (es?.opened) stageLines.push(`난이도 ${es.opened} 열림`);
   return exp.stage ? stageLines : [...stageLines, ...storyResultLinesBase(exp, faction)]; // 스테이지 모험 = 설명 줄 없이 클리어·열림만 (C.702)
 }
 
@@ -43,32 +45,18 @@ function storyResultLinesBase(exp: ExpeditionState, faction: FactionConfig): str
     const BR = B.provisional.boss.reward;
     const gold = Math.round(BR.gold * difficultyGoldMultiplier(exp.difficulty, exp.streak));
     return [fb.won
-      ? `자유 모험 보스 ${bossName(fb.bossId, faction.id)} 처치! 보스 도감 처치 +1` // 골드 +${gold}·먹이는 전리품이라 획득 보상 바둑판 칸 (C.633)
-      : `자유 모험 보스 ${bossName(fb.bossId, faction.id)}에게 졌다 (마지막 바퀴 전리품을 잃었다)`];
+      ? `모험 보스 ${bossName(fb.bossId, faction.id)} 처치! 보스 도감 처치 +1` // 골드 +${gold}·먹이는 전리품이라 획득 보상 바둑판 칸 (C.633)
+      : `모험 보스 ${bossName(fb.bossId, faction.id)}에게 졌다 (마지막 바퀴 전리품을 잃었다)`];
   }
-  const r = exp.storySettled;
-  if (!r) return [];
-  const ep = getEpisode(faction.id, r.chapterId, r.episodeId);
-  const out = [`${chapterLabel(faction.id, r.chapterId)} · ${ep.title} — ${r.cleared ? '클리어!' : '실패. 다시 도전할 수 있다'}`];
-  // 화 보상 골드·먹이·영옥은 획득 보상 바둑판 칸 (GDD 6-12 v6.350, C.633 — expeditionRewardSpecs). 글 줄 = 첫 클리어·첫 처치·장 완료·칭호만
-  if (r.cleared && r.firstClear) out.push('첫 클리어!');
-  if (r.bossFirstKill) out.push(`보스 ${bossName(r.bossFirstKill, faction.id)} 첫 처치! 칭호`);
-  if (r.chapterCleared) out.push(`${chapterLabel(faction.id, r.chapterId)} 완료! 칭호`);
-  return out;
+  return [];
 }
 
-/** 결과 화면 머리의 무대 이름 (GDD 43장 3번, C.96): 스토리 = "n장 m화 · 화 이름", 자유 원정 = 그 사냥터 이름. 이름은 종족 설정·데이터에서 읽는다 */
-export function stageTitle(exp: Pick<ExpeditionState, 'story' | 'factionId' | 'groundId'> & Partial<Pick<ExpeditionState, 'stage'>>, faction: Pick<FactionConfig, 'huntingGroundName' | 'huntingGrounds'>): string {
+/** 결과 화면 머리의 무대 이름 (GDD 43장 3번, C.96): 스토리 모험 = 챕터 이름, 그 밖 = 그 사냥터 이름. 이름은 종족 설정·데이터에서 읽는다 */
+export function stageTitle(exp: Pick<ExpeditionState, 'factionId' | 'groundId'> & Partial<Pick<ExpeditionState, 'stage'>>, faction: Pick<FactionConfig, 'huntingGroundName' | 'huntingGrounds'>): string {
   // 스테이지 모험 = 챕터 이름 (C.712 — 4~8챕터는 사냥터를 빌려 써서 사냥터 이름이 아니라 챕터 이름)
+  if (exp.stage?.mode === 'endless') return ENDLESS_NAME; // 무한 모험 (C.738)
   const chap = exp.stage ? chapterOfStage(exp.stage.id) : null;
-  if (chap) return `${exp.stage!.diff === 'hard' ? '어려움 · ' : ''}${chap.name}`;
-  const st = exp.story;
-  const ch = st ? STORY_CHAPTERS.find((c) => c.id === st.chapterId) : undefined;
-  if (st && ch) {
-    const eps = chapterContent(exp.factionId, st.chapterId)?.episodes ?? [];
-    const i = eps.findIndex((e) => e.id === st.episodeId);
-    if (i >= 0) return `${ch.number}장 ${i + 1}화 · ${eps[i]!.title}`;
-  }
+  if (chap) return `스토리 모험 · ${exp.stage!.diff === 'hard' ? '어려움 · ' : ''}${chap.name}`; // C.734 '스토리 모험'
   return groundName(faction, exp.groundId, Math.max(0, GROUNDS.findIndex((g) => g.id === exp.groundId)));
 }
 
@@ -174,7 +162,10 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   // 도달 바퀴·치른 전투는 칸 머리 한 줄 (222장 4 — 줄 하나를 얻고 잃은 것에)
   // 첫 모험(튜토리얼)은 1바퀴로 끝나는 각본이라 권장 바퀴를 적지 않는다 (C.511 점검C)
   // 스테이지 모험 = 이번 모험에서 돈 바퀴(미로 한 판 = 1바퀴 — 끝방 보스 확률, v6.463). 옛 '0바퀴 (권장 2)' 삭제 (C.702)
-  const runLine = el('span', 'bha-result__runline bha-num', exp.stage
+  // 무한 모험 (C.738): '무한 d · n바퀴 · 보스 m · 전투 k회 (승 j)' + 최고 기록이면 '최고 기록'
+  const runLine = el('span', 'bha-result__runline bha-num', exp.stage?.mode === 'endless'
+    ? `무한 ${exp.stage.level ?? 1} · ${exp.stage.run ?? 1}바퀴 · 보스 ${exp.stage.bossKills ?? 0} · 전투 ${exp.battles.length}회 (승 ${wins})${exp.endlessSettled?.best ? ' · 최고 기록' : ''}`
+    : exp.stage
     ? `${exp.stage.id} · ${exp.stage.run ?? 1}바퀴 · 전투 ${exp.battles.length}회 (승 ${wins})`
     : `${s.laps}바퀴${exp.tutorial ? '' : ` (권장 ${BALANCE.expedition.defaultLaps})`} · 전투 ${exp.battles.length}회 (승 ${wins})`);
   const sum = panel({ title: '모험 요약', aside: runLine }, scroller, more);
@@ -193,7 +184,7 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   const growthBox = growth ? el('div', 'bha-growth') : null;
   growthBox?.setAttribute('role', 'status');
   for (const line of growth ? growthLines(growth) : []) growthBox!.append(el('p', 'bha-growth__line', line));
-  // 스토리 화 결과 (GDD 25-7): 성장 요약 위에
+  // 스토리 모험 결과 (스테이지 클리어·열림): 성장 요약 위에
   const storyLines = storyResultLines(exp, faction);
   const storyBox = storyLines.length > 0 ? el('div', 'bha-growth bha-result__story') : null;
   storyBox?.setAttribute('role', 'status');
@@ -202,7 +193,7 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   const evolveNote = growth?.evolvedTo ? el('div', 'bha-growth bha-result__evolve') : null;
   evolveNote?.setAttribute('role', 'status');
   evolveNote?.append(el('p', 'bha-growth__line', EVOLVE_HINT));
-  // 왼쪽 판 = 결과 표시 · 성장 요약 · 진화 안내(배지) / 오른쪽 판 = 스토리 결과 + 모험 요약 / 아래 줄 = 기록 한 줄 · [둥지로] 오른쪽 고정 자리
+  // 왼쪽 판 = 결과 표시 · 성장 요약 · 진화 안내(배지) / 오른쪽 판 = 스토리 모험 결과 + 모험 요약 / 아래 줄 = 기록 한 줄 · [둥지로] 오른쪽 고정 자리
   const band = el('span', 'bha-result__band');
   const left = el('section', 'bha-panel bha-result__left');
   const big = el('span', 'bha-result__big');

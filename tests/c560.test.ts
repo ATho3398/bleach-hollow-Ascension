@@ -6,16 +6,13 @@ import { FACTIONS } from '../src/data/factions';
 import { BALANCE } from '../src/config/balance';
 import { TRANSCENDENTS } from '../src/data/transcendents';
 import { HOGYOKU_MATERIAL_SOURCE } from '../src/data/hogyoku';
-import { STORY_CHAPTERS, chapterContent, episodeKey } from '../src/data/story';
-import { checkTrackOpen, newSaveData, newStoryProgress, type SaveData } from '../src/game';
+import { clearStory } from './helpers/storyClear';
+import { checkTrackOpen, newSaveData, type SaveData } from '../src/game';
 import { developDialogInfo, fusionConds, fusionFinalText, HOGYOKU_MATERIALS, trackNowText, totalEffectText } from '../src/ui/hogyokuView';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const HX = BALANCE.provisional.hogyoku;
-const clear = (s: SaveData, fid: string) => {
-  const p = (s.story[fid] ??= newStoryProgress());
-  for (const c of STORY_CHAPTERS) { for (const e of chapterContent(fid, c.id)?.episodes ?? []) p.cleared[episodeKey(c.id, e.id)] = { firstAt: 1, clears: 1 }; if (!p.chapters.includes(c.id)) p.chapters.push(c.id); }
-};
+const clear = (s: SaveData, fid: string) => clearStory(s, fid); // 스토리 모험 3챕터 보스 첫 처치 (C.734 — 옛 스토리 전부 클리어)
 const opened = (resonance: boolean): SaveData => {
   const s = newSaveData(FACTIONS[0]!.id, 1);
   clear(s, FACTIONS[0]!.id);

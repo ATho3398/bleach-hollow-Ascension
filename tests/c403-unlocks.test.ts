@@ -109,12 +109,12 @@ describe('세이브 형식 75 (74 → 75 마이그레이션): 옛 세이브는 �
     return migrateSave(raw)!;
   };
   it('형식 74, 단계 표에 73 이 있다', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(124); // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습 // C.403 기능 해금
+    expect(SAVE_FORMAT_VERSION).toBe(126); // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습 // C.403 기능 해금
     expect(SAVE_MIGRATIONS[73]).toBeTypeOf('function');
   });
   it('1단계 옛 세이브: 쓰던 장비·전투 소모품 칸·장신구 칸은 열린 채(안내 없음), 타일·펫은 안 받았으면 표대로 잠김', () => {
     const m = old74(() => undefined);
-    expect(m.meta.format).toBe(124); // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(126); // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.shared.unlocks).toEqual({ gear: 0, battleItem: 0, accessory: 0 });
     for (const g of ['unlock-gear', 'unlock-battle-item', 'unlock-accessory'] as const) expect(guidePending(m.help, g)).toBe(false);
   });
@@ -201,8 +201,8 @@ describe('241-C 1 해금 안내 카드', () => {
   it('해금 전에는 펫 동행·펫 드롭·장비 드롭·전투 소모품 버튼이 없고, 시장 장비 상점은 잠김', () => {
     expect(read('src/ui/app.ts')).toContain('const it = battleItemUnlocked(sv) ? battleItemEffectOf(sv) : null;');
     const app = read('src/ui/app.ts');
-    expect(app.split('petDrops: petsUnlocked(save),').length - 1).toBe(2);
-    expect(app.split('gearDrops: gearUnlocked(save),').length - 1).toBe(2);
+    expect(app.split('petDrops: petsUnlocked(save),').length - 1).toBe(1); // C.734 옛 스토리 출발 삭제 — 모험 출발 한 곳
+    expect(app.split('gearDrops: gearUnlocked(save),').length - 1).toBe(1);
     expect(app).toContain("...(gearUnlocked(s) ? {} : { gearShop: unlockLockText(faction, 'gear') }),"); // C.675 잠김 한 줄 꼴 // C.663 대장장이 자물쇠와 같이
   });
 });

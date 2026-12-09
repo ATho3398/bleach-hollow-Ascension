@@ -50,7 +50,7 @@ export function towerRewardText(faction: FactionConfig, r: TowerReward): string 
 export function towerView(root: HTMLElement, faction: FactionConfig, save: SaveData, h: TowerViewHandlers, specialHead?: HTMLElement): void {
   const L = towerLabels(faction);
   const best = save.tower.best;
-  const open = towerOpen(save.runLog, faction.id, best);
+  const open = towerOpen(save.adventure, best);
   const next = nextTowerFloor(best);
 
   const help = button({ label: '도움말', icon: 'i-help', iconOnly: true, variant: 'ghost', size: 'small', onClick: h.onHelp });

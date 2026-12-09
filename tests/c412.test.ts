@@ -1,12 +1,11 @@
-// C.412 (GDD 243장 1·2·3): 붕옥 등장 = 스토리 전부 클리어(두 번째 트랙 같은 순간) · 상점 타일·전투 소모품 해금 판정 · 장비 해금 때 낡은 장비 3종
+// C.412 (GDD 243장 1·2·3): 붕옥 등장 = 스토리 전부 클리어(C.734 → 스토리 모험 3챕터 보스 첫 처치)(두 번째 트랙 같은 순간) · 상점 타일·전투 소모품 해금 판정 · 장비 해금 때 낡은 장비 3종
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { FACTIONS, getFaction } from '../src/data/factions';
 import { STARTER_GEAR } from '../src/data/gear';
 import { GUIDES } from '../src/data/help';
-import { STORY_CHAPTERS } from '../src/data/story';
 import { guidePending } from '../src/engine/tutorial';
-import { checkTrackOpen, checkUnlocks, migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, storyAllCleared, type SaveData } from '../src/game';
+import { checkTrackOpen, checkUnlocks, migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, chapterBossCleared, type SaveData } from '../src/game';
 import { gearName } from '../src/inventory';
 import { goldGate, goldRows } from '../src/shop';
 import { getGoldItem } from '../src/data/shop';
@@ -16,17 +15,17 @@ import { useLegacyMigrations } from './helpers/legacyGate';
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
 
-describe('243장 1 붕옥 등장 = 스토리 전부 클리어', () => {
-  it('장 하나라도 덜 깼으면 아니다 · 다 깨면 붕옥 탭·등장 컷·두 번째 트랙이 한 번에 (두 종족)', () => {
+describe('243장 1 붕옥 등장 = 스토리 모험 3챕터 보스 첫 처치 (C.734 — 옛 스토리 전부 클리어)', () => {
+  it('2챕터까지만 깼으면 아니다 · 3챕터 마지막 스테이지를 깨면 붕옥 탭·등장 컷·두 번째 트랙이 한 번에 (두 종족)', () => {
     for (const f of FACTIONS) {
       const s = newSaveData(f.id, 1);
       s.evolution.tierIndex = 3;
-      s.story[f.id] = { ...(s.story[f.id] ?? { cleared: {}, chapters: [] }), chapters: STORY_CHAPTERS.slice(0, -1).map((c) => c.id) } as never;
-      expect(storyAllCleared(s, f.id)).toBe(false);
+      clearStory(s, f.id, 2);
+      expect(chapterBossCleared(s, 3, f.id)).toBe(false);
       expect(checkTrackOpen(s, 5)).toBeNull();
       expect(s.hogyoku.tabOpen).toBe(false);
       clearStory(s);
-      expect(storyAllCleared(s, f.id)).toBe(true);
+      expect(chapterBossCleared(s, 3, f.id)).toBe(true);
       const opened = checkTrackOpen(s, 6);
       expect(opened).not.toBeNull();
       expect(opened).not.toBe(f.id);
@@ -51,7 +50,7 @@ describe('243장 1 붕옥 등장 = 스토리 전부 클리어', () => {
     const raw = JSON.parse(JSON.stringify(s)) as SaveData & { meta: { format: number } };
     raw.meta.format = 77;
     delete (raw.hogyoku as Partial<SaveData['hogyoku']>).appearedAt;
-    expect(SAVE_FORMAT_VERSION).toBe(124); // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(126); // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(typeof SAVE_MIGRATIONS[77]).toBe('function');
     const m = migrateSave(raw)!;
     expect(m.hogyoku.tabOpen).toBe(true);

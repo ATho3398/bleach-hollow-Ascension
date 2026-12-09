@@ -142,7 +142,7 @@ describe('119장 3 사신 지역 이름', () => {
     expect(bossName('forest-lord', 'shinigami')).toBe('썬더우드'); // GDD 198장: 보스 이름 두 종족 같음
   });
   it('데이터 어디에도 옛 이름이 남지 않는다', () => {
-    const files = ['src/data/factions/shinigami.json', 'src/data/story/shinigami/ch1.json', 'src/data/story/shinigami/ch3.json', 'src/data/bosses/bosses.json', 'src/data/traits/traits.json'];
+    const files = ['src/data/factions/shinigami.json', 'src/data/bosses/bosses.json', 'src/data/traits/traits.json'];
     for (const p of files) expect(readFileSync(p, 'utf8')).not.toMatch(/루콘가이|현세 순찰 구역|단가이/);
   });
 });

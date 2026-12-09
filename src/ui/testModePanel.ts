@@ -631,7 +631,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
     const mutSel = select([{ value: '', label: '— 없음 —' }, ...testMutations().map((id) => ({ value: id, label: mutationName(id, fid) }))], force.mutation ?? '', '바퀴 변이');
     const callE = button({ label: '다음 모험에 부르기', icon: 'i-check', variant: 'primary', onClick: () => {
       const f = setTestExpeditionForce({ eventTile: evSel.value || null, mutation: mutSel.value || null });
-      showToast({ eyebrow: '테스트', title: f.eventTile || f.mutation ? '다음 모험에 부른다' : '예약 없음', meta: '다음 자유 모험 배치 단계에서 이벤트 타일은 첫 빈 칸에, 변이는 1바퀴에 놓인다.' }, 0, 1800);
+      showToast({ eyebrow: '테스트', title: f.eventTile || f.mutation ? '다음 모험에 부른다' : '예약 없음', meta: '다음 스토리 모험 준비 단계에서 이벤트 타일은 첫 빈 칸에, 변이는 1바퀴에 놓인다.' }, 0, 1800);
       redraw();
     } });
     const clearE = button({ label: '예약 취소', icon: 'i-quit', disabled: !force.eventTile && !force.mutation, onClick: () => {
@@ -656,7 +656,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       panel({ title: '대기 보상', aside: save.idlePending ? `${Math.round(save.idlePending.hours * 10) / 10}시간 쌓임` : '없음' }, grid([['시간', idleSel.el]]), row(callI, clearI),
         note('그 시간만큼 자동 모험을 한 것으로 쌓는다. 시간까지 흐르게 하려면 [둥지·시간] 탭의 시간 앞당기기를 쓴다.')),
       panel({ title: '모험 이벤트', aside: forced || '예약 없음' }, grid([['이벤트 타일', evSel.el], ['바퀴 변이', mutSel.el]]), row(callE, clearE),
-        note('모험 안에서만 뜨는 것이라 다음 자유 모험 출발 때 놓는다(스토리·첫 진화 전 모험은 제외). 예약은 이 실행 동안만 남는다.')),
+        note('모험 안에서만 뜨는 것이라 다음 스토리 모험 출발 때 놓는다(첫 진화 전 모험은 제외). 예약은 이 실행 동안만 남는다.')),
     ];
   }
 }

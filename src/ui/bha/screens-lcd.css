@@ -814,7 +814,7 @@ button.bha-slot { cursor: pointer; }
 .bha-wpwin__x { position: absolute; right: var(--bha-sp-3); top: var(--bha-sp-3); z-index: 3; }
 .bha-wpzoom { position: relative; min-width: 0; overflow: hidden; background: var(--bha-bg-0); }
 .bha-wpzoom__art { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
-/* 부위 도트 그림(C.734, 코등이 정면도 64×64): 칸 가운데, 픽셀 그대로 */
+/* 부위 도트 그림(C.739, 코등이 정면도 64×64): 칸 가운데, 픽셀 그대로 */
 .bha-wpzoom__img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; padding: var(--bha-sp-6); object-fit: contain; image-rendering: pixelated; }
 .bha-wpzoom__t { position: absolute; left: var(--bha-sp-5); top: var(--bha-sp-4); z-index: 1; font: var(--bha-fw-heavy) var(--bha-fs-xl)/1 var(--bha-font-display); color: var(--bha-text-1); }
 .bha-wpzoom__art.is-zoomed .bha-wpart, .bha-wpzoom__art.is-zoomed .bha-wpart__wrap, .bha-wpzoom__art.is-zoomed .bha-wpart__edge, .bha-wpzoom__art.is-zoomed .bha-wpart__mark { opacity: 0.28; }

@@ -17,7 +17,7 @@ export const TITLE_TABS: { kind: TitleKind; label: string }[] = [
   { kind: 'rank', label: '일반' },
   { kind: 'tag', label: '에픽' },
   { kind: 'hidden-rank', label: '히든' },
-  { kind: 'story', label: '스토리' },
+  { kind: 'story', label: '스토리 모험' },
   { kind: 'tower', label: '탑' },
 ];
 

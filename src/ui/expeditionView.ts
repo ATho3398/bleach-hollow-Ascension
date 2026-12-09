@@ -23,7 +23,6 @@ import { consumableName } from '../inventory';
 const MAZE_HUD_CELL = 12;
 const MAZE_SHEET_CELL = 22;
 import { isTestMode } from './testMode';
-import { groundBossId } from '../data/story';
 import { passWanderer } from './bha/wandererPass';
 import { BLOCK_WORDS, eventHint, tileHint, variantModsText } from './labels';
 import { tileCss, tileIconId } from './bha/expedition';
@@ -45,8 +44,7 @@ import { playCosmeticFx, takeEnterFx } from './bha/cosmeticFx';
 import { isWalking, walkScene } from './bha/walk';
 import { groundSceneBg } from './bha/sceneBg';
 import { nextCellIsElite } from './warningLogic';
-import { storyGoalLine } from './storyView';
-import { bossName } from '../data/bosses';
+import { bossName, groundBossId } from '../data/bosses';
 import { statName } from '../data/elements';
 import { floatEl } from './bha/battle';
 import { ACTION_FILL_MS, tween } from './bha/actionFx';
@@ -476,10 +474,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
   const slotsLine = makeSlotsLine();
 
   const chips = el('section', 'bha-exp__chips');
-  // 스토리 화 목표 (GDD 25-7): 진행도와 함께 칩 묶음 맨 위 (C.281 그대로)
-  const goal = el('span', 'bha-exp__goal');
-  goal.setAttribute('role', 'status');
-  chips.append(goal, where, meters, makeSlotsLine());
+  chips.append(where, meters, makeSlotsLine());
   keepOldIcons(chips); // 판 안 아이콘 = C.281 그림 (전투 C.302 와 같은 방식, 이 판 안에서만)
 
   const walkArt = charArt(faction.id, h.tierIndex ?? 0, roomOf(faction).characterArt, WALK_ART_BASE, undefined, undefined, h.skinId);
@@ -699,9 +694,6 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     // 폭주·다음 칸 강적 칩 (C.281 그대로 — 배부름·컨디션·광기 위험은 판 막대 위험 색으로 보인다)
     frenzyChip.hidden = !inFrenzy(exp);
     aheadChip.hidden = !nextElite();
-    const goalText = storyGoalLine(exp);
-    goal.hidden = goalText === null;
-    if (goalText !== null) goal.replaceChildren(icon('i-flag-win'), goalText);
     // 보스 기척 (GDD 37장 2번): 자유 원정에 보스가 나온 바퀴, 보스 칸을 지나기 전까지. 걷기 화면에는 길이 안 보이므로 칸 번호·남은 칸으로 표시
     const omen = pendingFreeBoss(exp);
     banner.hidden = !exp.mutation && !omen;

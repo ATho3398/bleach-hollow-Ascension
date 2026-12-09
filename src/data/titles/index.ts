@@ -4,7 +4,7 @@ import { isElement } from '../elements';
 import { tryGetForm } from '../evolution';
 import raw from './titles.json';
 import { isBossId } from '../bosses';
-import { STORY_CHAPTERS } from '../story';
+import { CHAPTERS } from '../adventure';
 import { BALANCE } from '../../config/balance';
 
 const TOWER_FLOORS = BALANCE.provisional.tower.floors;
@@ -35,8 +35,8 @@ export function validateCondition(c: TitleCondition): string[] {
       if (!(Number.isInteger(c.totalOfTier) && c.totalOfTier >= 1 && c.totalOfTier <= tiers)) e.push(`lineageStatTotal: totalOfTier 는 1~${tiers}`);
       return e;
     }
-    case 'storyChapterCleared':
-      return STORY_CHAPTERS.some((x) => x.id === c.chapterId) ? [] : [`알 수 없는 장 ${c.chapterId}`];
+    case 'chapterBossCleared':
+      return CHAPTERS.some((x) => x.no === c.chapter) ? [] : [`알 수 없는 챕터 ${c.chapter}`];
     default:
       return 'min' in c && !(c.min > 0) ? [`${c.type}: min 은 1 이상`] : [];
   }

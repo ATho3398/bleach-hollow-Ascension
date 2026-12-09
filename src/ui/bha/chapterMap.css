@@ -8,6 +8,7 @@
 .bha-chmap__paths line.is-open { stroke: var(--bha-accent); }
 .bha-chmap__paths line.is-locked { stroke-dasharray: 4 4; }
 .bha-chmap__tl { position: absolute; left: var(--bha-sp-2); top: var(--bha-sp-2); display: flex; gap: var(--bha-sp-1); z-index: var(--bha-z-raised); }
+.bha-chmap__endlock { font-size: var(--bha-fs-xs); color: var(--bha-text-2); white-space: nowrap; }
 .bha-chmap__locknote { position: absolute; right: var(--bha-sp-3); bottom: var(--bha-sp-1); margin: 0; font-size: var(--bha-fs-xs); color: var(--bha-warn); }
 .bha-chmap__node { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; padding: 0; border-radius: var(--bha-r-pill); border: 2px solid var(--bha-line-2); background: var(--bha-bg-3); color: var(--bha-text-1); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .bha-chmap__node.is-boss { width: 42px; height: 42px; margin: -21px 0 0 -21px; color: var(--bha-rare); }

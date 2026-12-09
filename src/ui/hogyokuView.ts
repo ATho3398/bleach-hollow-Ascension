@@ -62,7 +62,7 @@ export function trackName(t: Pick<SaveData, 'factionId' | 'evolution'>): string 
 export function fusionBlockText(b: FusionBlock): string {
   switch (b) {
     case 'tab': return '붕옥이 아직 나타나지 않았다.';
-    case 'resonance': return '붕옥이 공명해야 한다 — 두 종족의 스토리를 모두 끝내면.';
+    case 'resonance': return '붕옥이 공명해야 한다 — 두 종족 모두 스토리 모험 3챕터 보스를 잡으면.';
     case 'tracks': return '두 캐릭터가 모두 있어야 한다.';
     case 'develop': return `붕옥 개발을 100%(세 강화 모두 ${HX.trackMax}강)까지 채워야 한다.`;
     case 'rank': return '두 캐릭터 모두 등급 1위여야 한다.';
@@ -77,7 +77,7 @@ export function developBlockText(b: DevelopBlock, track: HogyokuTrackId): string
   switch (b) {
     case 'tab': return '붕옥이 아직 나타나지 않았다.';
     case 'max': return `${m.track} ${HX.trackMax}강 — 더 올릴 강이 없다.`;
-    case 'resonance': return `공명 전 ${HX.trackHalf}강 한계 — 다른 종족의 스토리도 모두 끝내면 붕옥이 공명한다.`;
+    case 'resonance': return `공명 전 ${HX.trackHalf}강 한계 — 다른 종족도 스토리 모험 3챕터 보스를 잡으면 붕옥이 공명한다.`;
     case 'short': return `${m.name}${subjectParticle(m.name)} 모자라다 — ${m.from()}에서 얻는다.`;
   }
 }
@@ -616,11 +616,11 @@ export function fusionLists(): { gone: string[]; keeps: string[] } {
       `붕옥 강화 세 가지의 ${HX.afterFusionLevel + 1}~${HX.trackMax}강 진행 (다음 합체를 위해 다시 강화)`,
     ],
     keeps: [
-      '초월자 = 새 캐릭터 하나: 두 캐릭터의 능력치(높은 쪽)·블록·특성·속성 강화를 그대로 이어받는다. 진화·등급전·스토리·환생 없음, 시간이 지나도 수치가 안 닳는다',
+      '초월자 = 새 캐릭터 하나: 두 캐릭터의 능력치(높은 쪽)·블록·특성·속성 강화를 그대로 이어받는다. 진화·등급전·환생 없음, 시간이 지나도 수치가 안 닳는다',
       '도감·칭호 기록, 초월자 도감',
       `붕옥 강화 ${HX.afterFusionLevel}강까지·공명, 강화로 오른 능력치 (새 캐릭터에도)`,
       `음식·가진 타일·${TRADE_CURRENCY_NAME}·${JADE_NAME}·남은 붕옥 재료`,
-      '스토리 진행·보스 도감·입은 스킨',
+      '스토리 모험 진행·보스 도감·입은 스킨',
     ],
   };
 }
@@ -703,7 +703,7 @@ export function fusionView(root: HTMLElement, faction: FactionConfig, record: Fu
     return `${f.name} ${shownName(form ? formName(form, f.id, c.elements) : f.tierNames[c.tierIndex]!)}`;
   }).join(' + '));
   row('새로 시작', characterTracks(save).map((t) => `${getFaction(t.factionId).name} 1단계 ${getFaction(t.factionId).tierNames[0]}`).join(' · '));
-  row('초월자로 이어서', `${def.name} — 두 캐릭터가 키운 것을 그대로 (진화·${faction.rankBattleName}·스토리·${faction.rebirth.name} 없음)`);
+  row('초월자로 이어서', `${def.name} — 두 캐릭터가 키운 것을 그대로 (진화·${faction.rankBattleName}·${faction.rebirth.name} 없음)`);
   row('초월자 도감', `${save.transcendentDex.length} / ${TRANSCENDENTS.length}`);
   const bonus = bonusLine(save);
   if (bonus || !record.jade) row('보상', bonus || '없음');

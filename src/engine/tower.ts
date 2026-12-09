@@ -7,7 +7,7 @@
 import { BALANCE } from '../config/balance';
 import { ENEMIES, scaleEnemy } from '../data/enemies';
 import { getBoss, isBossId } from '../data/bosses';
-import { chapterContent, STORY_CHAPTERS } from '../data/story';
+import { chapterBossClearedIn, type AdventureState } from './adventure';
 import type { EnemyDef } from '../data/schema';
 import { createCombat, type CombatParams, type CombatState } from './combat';
 import { contentStar, raEnemyScale, towerFloorRA, type RA } from './contentLevels';
@@ -141,16 +141,9 @@ export function createTowerCombat(f: TowerFloor, params: Partial<CombatParams>, 
   return createCombat(seed, { enemy: f.enemy, params, ...(f.bossId ? { boss: bossSetupOf(f.bossId) } : {}) });
 }
 
-/** 탑을 여는 보스 = 스토리 첫 장의 보스 (종족별 스토리 데이터에서) */
-export function towerUnlockBossId(factionId: string): string | null {
-  const first = STORY_CHAPTERS[0];
-  if (!first) return null;
-  return chapterContent(factionId, first.id)?.episodes.find((e) => e.boss)?.boss?.id ?? null;
-}
-
-/** 탑이 열렸나 (GDD 36장 2번): 이 트랙이 스토리 첫 장 보스를 이긴 적이 있다. 이미 한 층이라도 깼으면 열린 것으로 */
-export function towerOpen(log: Pick<RunLog, 'bossBattles'>, factionId: string, best = 0): boolean {
+/** 탑(특수던전)이 열렸나 (GDD 6-16, C.734 — 옛 '스토리 1장 보스 첫 처치'): 이 트랙이 스토리 모험 1챕터(balance adventure.unlockChapter.special) 마지막 스테이지 보스를 일반으로 잡았다.
+ *  이미 한 층이라도 깼으면 열린 것으로. 종족 무관 */
+export function towerOpen(adventure: Pick<AdventureState, 'cleared'>, best = 0): boolean {
   if (best > 0) return true;
-  const boss = towerUnlockBossId(factionId);
-  return boss !== null && (log.bossBattles ?? []).some((b) => b.won && b.bossId === boss);
+  return chapterBossClearedIn(adventure, BALANCE.provisional.adventure.unlockChapter.special);
 }

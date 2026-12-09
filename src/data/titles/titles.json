@@ -270,8 +270,8 @@
       "shinigami": "진짜 사신"
     },
     "condition": {
-      "type": "storyChapterCleared",
-      "chapterId": "ch1"
+      "type": "chapterBossCleared",
+      "chapter": 1
     },
     "provisional": true
   },
@@ -298,8 +298,8 @@
       "shinigami": "현세 파견 완수"
     },
     "condition": {
-      "type": "storyChapterCleared",
-      "chapterId": "ch2"
+      "type": "chapterBossCleared",
+      "chapter": 2
     },
     "provisional": true
   },
@@ -312,8 +312,8 @@
       "shinigami": "석차에 도전하는 자"
     },
     "condition": {
-      "type": "storyChapterCleared",
-      "chapterId": "ch3"
+      "type": "chapterBossCleared",
+      "chapter": 3
     },
     "provisional": true
   },

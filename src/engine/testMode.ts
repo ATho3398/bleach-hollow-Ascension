@@ -1,7 +1,7 @@
 // 테스트 모드 (GDD 38장, C.88): 전체 해금된 따로 된 세이브 칸으로 무엇이든 바로 시험한다. 엔진 쪽 로직은 여기 한곳에 모은다(화면은 src/ui/testMode*.ts).
 // - 세이브 분리(38-2): 진짜 세이브 키(SAVE_KEY 로 시작하는 모든 키 — 슬롯·백업·압축 덩어리·슬롯 기록)를 테스트 칸 키(TEST_SAVE_KEY 로 시작)로 바꿔 끼운 저장소를 쓴다.
 //   그래서 슬롯·백업·덩어리 코드를 그대로 써도 진짜 세이브는 읽지도 쓰지도 않는다. SaveData 구조는 그대로(형식 번호 무변화).
-// - 목록(진화체·특성·적·보스·스토리·꾸밈)은 모두 데이터에서 읽는다. 종족 id 로 분기하지 않는다(38-6).
+// - 목록(진화체·특성·적·보스·꾸밈)은 모두 데이터에서 읽는다. 종족 id 로 분기하지 않는다(38-6).
 import { setHomeHp } from './nest';
 import { GUIDE_IDS } from './tutorial';
 import { FEATURE_IDS } from './unlocks';
@@ -11,9 +11,8 @@ import { ENEMIES, scaleEnemy } from '../data/enemies';
 import { FORM_TABLE, tryGetForm } from '../data/evolution';
 import { FACTIONS, getFaction } from '../data/factions';
 import { STAT_IDS, type EnemyDef, type FormDef, type Stats, type StatId } from '../data/schema';
-import { STORY_CHAPTERS, chapterContent, episodeKey } from '../data/story';
 import { TRAITS, isPlayerTrait } from '../data/traits';
-import { SAVE_KEY, syncPetSlots, allTracks, characterTracks, fastForward, inheritTranscendentTrack, newSaveData, newTrack, performEvolution, storyProgressOf, switchTrack, trackIdOf, type SaveData, type StorageLike } from '../game';
+import { SAVE_KEY, syncPetSlots, allTracks, characterTracks, fastForward, inheritTranscendentTrack, newSaveData, newTrack, performEvolution, switchTrack, trackIdOf, type SaveData, type StorageLike } from '../game';
 import { TRANSCENDENTS, tryGetTranscendent } from '../data/transcendents';
 import { COSMETIC_ITEMS, getCosmetic, WANDERER_ITEMS } from '../data/shop';
 import { canWear, validModelLook } from '../data/skins';
@@ -200,7 +199,7 @@ function unlockTrack(save: SaveData, nowMs: number): void {
   save.help.tutorialSeen = true;
 }
 
-/** 전체 해금 (38-3, 켤 때·[초기화] 때 한 번): 모든 진화체 도감·사냥터(최고 단계로 열림)·★1~★5·스토리 모든 장·화·수련·환생·등급전·꾸밈 전부·재화 넉넉히·먹이 상한·보스 도감.
+/** 전체 해금 (38-3, 켤 때·[초기화] 때 한 번): 모든 진화체 도감·사냥터(최고 단계로 열림)·★1~★5·수련·환생·등급전·꾸밈 전부·재화 넉넉히·먹이 상한·보스 도감.
  *  탑은 세이브에 `tower.best` 자리가 있으면 최고 층 바로 아래까지 연다(탑 데이터가 들어오면 그대로 따라온다) */
 export function fillAllUnlocked(save: SaveData, nowMs: number = Date.now()): SaveData {
   unlockTrack(save, nowMs);
@@ -214,16 +213,6 @@ export function fillAllUnlocked(save: SaveData, nowMs: number = Date.now()): Sav
   save.formDex = [...new Set([...save.formDex, ...FORM_TABLE.map((f) => f.id)])];
   // 모델 단위 진화체 도감 (GDD 8-5 v6.096, C.470): 종족 설정 tierLooks[단계].lookUnit 단계의 모든 모델 × 색
   save.lookDex = [...new Set([...(save.lookDex ?? []), ...FACTIONS.flatMap((f) => Object.keys(f.tierLooks ?? {}).flatMap((t) => lookCells(f, Number(t)).flatMap((c) => c.forms.map((x) => lookDexKey(c.model, x.id)))))])];
-  // 스토리: 모든 종족·장·화 클리어 + 장 보상 받음 (내용이 있는 장만)
-  for (const f of FACTIONS) {
-    const prog = storyProgressOf({ story: save.story, factionId: f.id });
-    for (const ch of STORY_CHAPTERS) {
-      const content = chapterContent(f.id, ch.id);
-      if (!content) continue;
-      for (const ep of content.episodes) prog.cleared[episodeKey(ch.id, ep.id)] ??= { firstAt: nowMs, clears: 1 };
-      if (!prog.chapters.includes(ch.id)) prog.chapters.push(ch.id);
-    }
-  }
   for (const b of BOSSES) save.bossDex[b.id] ??= { kills: 1, firstAt: nowMs };
   const sh = save.shared;
   sh.tradeCoins = TEST_WEALTH;
@@ -958,10 +947,10 @@ export function setTestExpeditionForce(f: Partial<TestExpeditionForce>): TestExp
 }
 
 /** 원정을 만든 직후(배치 단계 전) 예약을 입힌다: 이벤트 타일은 1번 칸부터 첫 빈 칸(야생 전투 칸이면 그 칸은 야생에서 뺀다), 변이는 1바퀴 변이로.
- *  스토리·튜토리얼·타일 잠금 원정은 건드리지 않는다. 입힌 뒤 예약은 비운다. 입힌 것 목록을 돌려준다 */
+ *  튜토리얼·타일 잠금 원정은 건드리지 않는다. 입힌 뒤 예약은 비운다. 입힌 것 목록을 돌려준다 */
 export function applyTestExpeditionForce(exp: ExpeditionState): { eventTile: string | null; mutation: string | null } {
   const out = { eventTile: null as string | null, mutation: null as string | null };
-  if (exp.story || exp.tutorial || exp.tilesLocked || !exp.tileVariants) return out;
+  if (exp.tutorial || exp.tilesLocked || !exp.tileVariants) return out;
   const f = expForce;
   if (f.eventTile) {
     const cell = exp.slots.findIndex((s, c) => c >= 1 && s === null);

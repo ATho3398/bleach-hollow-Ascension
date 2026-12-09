@@ -6,7 +6,6 @@
   "timeDecay": true,
   "careRequests": true,
   "rank": true,
-  "story": true,
   "rebirth": true,
   "fusion": true,
   "allDifficulties": false,

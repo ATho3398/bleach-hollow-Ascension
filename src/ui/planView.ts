@@ -14,7 +14,6 @@ import { groundSceneBg, sceneBgEl } from './bha/sceneBg';
 import { applyTilePreset, cellsOfPlan, type PresetResult, type TilePreset } from '../tilePresets';
 import { roadPlanner } from './bha/road';
 import { presetPanel } from './bha/tilePresets';
-import { departTabs, type DepartTab } from './storyView';
 import { infoTip, type InfoGroup } from './bha/infoTip';
 import { confirmDialog } from './confirmDialog';
 import { multPct, numLine } from '../data/help/textFormat';
@@ -29,14 +28,14 @@ export interface PlanViewHandlers {
   onAutoStart?: (go: () => void) => void;
   /** [자동 진행] 잠김 (GDD 6-17 자동, C.732 — 사용자 2026-12-08 "1회 환생해야 자동전투 가능하게 하라니까"): 있으면 버튼 = 자물쇠 + 짧은 표시(예 '환생 1회'), 눌러도 설정 창이 열리지 않는다 */
   autoLocked?: string;
-  /** [스토리] 탭 (GDD 25-7): 있으면 머리에 [자유 원정]/[스토리] 탭을 보인다. 탑은 월드맵 장소 (139장 1) */
-  onTab?: (id: Exclude<DepartTab, 'free'>) => void;
   /** 연 원정 난이도 ★ 최대 (GDD 32-1, 세이브 difficulty.unlocked). 없으면 1 */
   unlockedDifficulty?: number;
   /** 연속 클리어 (GDD 32-1 10번, 세이브 difficulty.streak): 그 ★를 고르면 "★3 · 연속 4" 와 적·보상 가산을 보인다 */
   streak?: { star: number; count: number };
   /** 스테이지 모험 (C.692): 챕터 맵에서 고른 스테이지 '3-5 · 노멀' — 있으면 ★ 줄·다른 사냥터를 숨기고 이 제목을 보인다(스테이지·사냥터는 원정에 이미 정해짐) */
   stageTitle?: string;
+  /** 무한 모험 난이도 (GDD 6-18, C.738): 있으면 머리 제목 옆 [▼] 난이도 n [▲] — 1 ~ open, 고르면 onPick(새 난이도) */
+  endless?: { level: number; open: number; onPick: (level: number) => void };
   /** 스테이지 모험의 챕터 이름 (C.720): 사냥터 칸·그림 이름을 사냥터 대신 챕터 이름으로 */
   stageChapterName?: string;
   /** 자주 나오는 적 얼굴 바둑판의 속성 (스테이지 챕터 속성 치우침 — 없으면 사냥터 속성) */
@@ -192,7 +191,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   const title = el('h2', 'bha-plan__title');
   title.append(icon('i-deck'), branchMode ? '이번 모험 타일 고르기' : '길에 타일 놓기');
 
-  // 리디자인 v2 (GDD 183장, S06·S07): 머리 44 = [자유 모험|스토리] · 빈 칸 · [준비|타일 배치] · 도움말 / 왼쪽 = 사냥터 줄 · 난이도 줄 · 설명(고정 높이, 안에서 스크롤 + '▼ 더 있음') · 길 미리보기 /
+  // 리디자인 v2 (GDD 183장, S06·S07): 머리 44 = 제목('스토리 모험 · 스테이지', C.734 옛 [자유 모험|스토리] 탭 삭제) · 빈 칸 · [준비|타일 배치] · 도움말 / 왼쪽 = 사냥터 줄 · 난이도 줄 · 설명(고정 높이, 안에서 스크롤 + '▼ 더 있음') · 길 미리보기 /
   // 오른쪽 = 배치 프리셋 판 / 아래 = [출발] 띠(.bha-dock). 타일 배치 탭 = 길(전체 폭 한 줄) + 가진 타일(4열, [출발] 위만 스크롤 + 더 있음)
   // 모험 준비 [준비] 탭 = 특수던전식 목록 (GDD 6-2 v6.216, C.547 — 사용자 2026-11-27 "모험도 그 특수던전처럼 ui바꿔야된다니까"):
   // 틀·CSS 는 주간던전·보스전·수련장 화면(bha-sdg)을 그대로 쓴다. 왼쪽 = 사냥터 3곳 목록(이름 + 작은 글자 자주 나오는 속성, 잠긴 곳 자물쇠·흐림),
@@ -310,14 +309,26 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   void descInfo;
 
   const help = button({ label: '도움말', icon: 'i-help', iconOnly: true, variant: 'ghost', size: 'small', onClick: h.onHelp });
-  const head = el('header', `bha-head bha-exp__head${h.onTab ? ' bha-depart-head' : ''}`);
-  // [자유 원정]/[스토리] 탭이 있으면 제목 자리를 대신한다 (머리 한 줄 높이를 지킨다)
-  const onTab = h.onTab;
+  const head = el('header', `bha-head bha-exp__head${h.stageTitle ? ' bha-depart-head' : ''}`);
   const grow = el('span', 'bha-grow');
-  // 스테이지 모험 (C.720 — 검수 1208 #4): 머리 = '1-1 · 챕터 이름'(자유 모험/스토리 고르기 없음)
+  // 스토리 모험 (C.720 — 검수 1208 #4 → C.734 옛 [자유 모험|스토리] 탭 삭제): 머리 = '스토리 모험 · 1-1 · 챕터 이름'
   const stageHead = h.stageTitle ? el('h2', 'bha-plan__title', h.stageTitle) : null;
   if (stageHead) stageHead.dataset.stageHead = '';
-  head.append(stageHead ?? (onTab && !h.placeOnly ? departTabs('free', (id) => { if (id !== 'free') onTab(id); }) : title), grow, help);
+  // 무한 모험 난이도 고르기 (GDD 6-18): [▼] 난이도 n [▲] — 설명 문장 없음, 끝(1 · 열린 최고)이면 그 쪽 버튼 흐림
+  const endless = h.endless;
+  const levelPick = endless ? el('div', 'bha-stepper bha-plan__level') : null;
+  if (levelPick && endless) {
+    const down = button({ label: '▼', size: 'small', disabled: endless.level <= 1, onClick: () => endless.onPick(endless.level - 1) });
+    down.setAttribute('aria-label', '난이도 내리기');
+    down.dataset.levelDown = '';
+    const up = button({ label: '▲', size: 'small', disabled: endless.level >= endless.open, onClick: () => endless.onPick(endless.level + 1) });
+    up.setAttribute('aria-label', '난이도 올리기');
+    up.dataset.levelUp = '';
+    const lv = el('b', 'bha-num bha-plan__levelnum', `난이도 ${endless.level}`);
+    levelPick.dataset.endlessLevel = String(endless.level);
+    levelPick.append(down, lv, up);
+  }
+  head.append(stageHead ?? title, ...(levelPick ? [levelPick] : []), grow, help);
 
   // 체력이 문턱 아래면 [출발] 전에 확인 창 (GDD 193장 2) — 기본 선택 = 그만
   // auto = [자동 진행]으로 출발 (C.703): 갈림길·흡수를 자동으로 — 수동 [출발]은 늘 끈 채

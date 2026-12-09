@@ -42,19 +42,23 @@
       "stages": [
         {
           "id": "1-1",
-          "rec": "t1"
+          "rec": "t1",
+          "laps": 1
         },
         {
           "id": "1-2",
-          "rec": "t1"
+          "rec": "t1",
+          "laps": 1
         },
         {
           "id": "1-3",
-          "rec": "t1"
+          "rec": "t1",
+          "laps": 2
         },
         {
           "id": "1-4",
-          "rec": "t1"
+          "rec": "t1",
+          "laps": 2
         }
       ]
     },
@@ -67,31 +71,38 @@
       "stages": [
         {
           "id": "2-1",
-          "rec": "t2"
+          "rec": "t2",
+          "laps": 2
         },
         {
           "id": "2-2",
-          "rec": "t2"
+          "rec": "t2",
+          "laps": 2
         },
         {
           "id": "2-3",
-          "rec": "t2"
+          "rec": "t2",
+          "laps": 2
         },
         {
           "id": "2-4",
-          "rec": "t2"
+          "rec": "t2",
+          "laps": 3
         },
         {
           "id": "2-5",
-          "rec": "t2"
+          "rec": "t2",
+          "laps": 2
         },
         {
           "id": "2-6",
-          "rec": "t2"
+          "rec": "t2",
+          "laps": 3
         },
         {
           "id": "2-7",
-          "rec": "t2"
+          "rec": "t2",
+          "laps": 3
         }
       ]
     },
@@ -104,43 +115,53 @@
       "stages": [
         {
           "id": "3-1",
-          "rec": "t3"
+          "rec": "t3",
+          "laps": 2
         },
         {
           "id": "3-2",
-          "rec": "t3"
+          "rec": "t3",
+          "laps": 3
         },
         {
           "id": "3-3",
-          "rec": "t3"
+          "rec": "t3",
+          "laps": 3
         },
         {
           "id": "3-4",
-          "rec": "t3"
+          "rec": "t3",
+          "laps": 3
         },
         {
           "id": "3-5",
-          "rec": "t3"
+          "rec": "t3",
+          "laps": 3
         },
         {
           "id": "3-6",
-          "rec": "t3"
+          "rec": "t3",
+          "laps": 3
         },
         {
           "id": "3-7",
-          "rec": "t3"
+          "rec": "t3",
+          "laps": 4
         },
         {
           "id": "3-8",
-          "rec": "t4"
+          "rec": "t4",
+          "laps": 3
         },
         {
           "id": "3-9",
-          "rec": "t4"
+          "rec": "t4",
+          "laps": 4
         },
         {
           "id": "3-10",
-          "rec": "t4"
+          "rec": "t4",
+          "laps": 4
         }
       ]
     },
@@ -158,31 +179,38 @@
       "stages": [
         {
           "id": "4-1",
-          "rec": "t4"
+          "rec": "t4",
+          "laps": 3
         },
         {
           "id": "4-2",
-          "rec": "t4"
+          "rec": "t4",
+          "laps": 3
         },
         {
           "id": "4-3",
-          "rec": "t4"
+          "rec": "t4",
+          "laps": 4
         },
         {
           "id": "4-4",
-          "rec": "ascended"
+          "rec": "ascended",
+          "laps": 3
         },
         {
           "id": "4-5",
-          "rec": "ascended"
+          "rec": "ascended",
+          "laps": 4
         },
         {
           "id": "4-6",
-          "rec": "ascended"
+          "rec": "ascended",
+          "laps": 4
         },
         {
           "id": "4-7",
-          "rec": "ascended"
+          "rec": "ascended",
+          "laps": 5
         }
       ]
     },
@@ -200,27 +228,33 @@
       "stages": [
         {
           "id": "5-1",
-          "rec": "rankLow"
+          "rec": "rankLow",
+          "laps": 3
         },
         {
           "id": "5-2",
-          "rec": "rankLow"
+          "rec": "rankLow",
+          "laps": 4
         },
         {
           "id": "5-3",
-          "rec": "rankLow"
+          "rec": "rankLow",
+          "laps": 4
         },
         {
           "id": "5-4",
-          "rec": "rankLow"
+          "rec": "rankLow",
+          "laps": 4
         },
         {
           "id": "5-5",
-          "rec": "rankLow"
+          "rec": "rankLow",
+          "laps": 4
         },
         {
           "id": "5-6",
-          "rec": "rankLow"
+          "rec": "rankLow",
+          "laps": 5
         }
       ]
     },
@@ -238,23 +272,28 @@
       "stages": [
         {
           "id": "6-1",
-          "rec": "rankMid"
+          "rec": "rankMid",
+          "laps": 4
         },
         {
           "id": "6-2",
-          "rec": "rankMid"
+          "rec": "rankMid",
+          "laps": 4
         },
         {
           "id": "6-3",
-          "rec": "rankMid"
+          "rec": "rankMid",
+          "laps": 4
         },
         {
           "id": "6-4",
-          "rec": "rankMid"
+          "rec": "rankMid",
+          "laps": 5
         },
         {
           "id": "6-5",
-          "rec": "rankMid"
+          "rec": "rankMid",
+          "laps": 5
         }
       ]
     },
@@ -272,23 +311,28 @@
       "stages": [
         {
           "id": "7-1",
-          "rec": "rankHigh"
+          "rec": "rankHigh",
+          "laps": 4
         },
         {
           "id": "7-2",
-          "rec": "rankHigh"
+          "rec": "rankHigh",
+          "laps": 4
         },
         {
           "id": "7-3",
-          "rec": "rankHigh"
+          "rec": "rankHigh",
+          "laps": 5
         },
         {
           "id": "7-4",
-          "rec": "rankHigh"
+          "rec": "rankHigh",
+          "laps": 5
         },
         {
           "id": "7-5",
-          "rec": "rankHigh"
+          "rec": "rankHigh",
+          "laps": 5
         }
       ]
     },
@@ -306,51 +350,63 @@
       "stages": [
         {
           "id": "8-1",
-          "rec": "evMax"
+          "rec": "evMax",
+          "laps": 4
         },
         {
           "id": "8-2",
-          "rec": "evMax"
+          "rec": "evMax",
+          "laps": 4
         },
         {
           "id": "8-3",
-          "rec": "evMax"
+          "rec": "evMax",
+          "laps": 5
         },
         {
           "id": "8-4",
-          "rec": "hogyoku"
+          "rec": "hogyoku",
+          "laps": 4
         },
         {
           "id": "8-5",
-          "rec": "hogyoku"
+          "rec": "hogyoku",
+          "laps": 4
         },
         {
           "id": "8-6",
-          "rec": "hogyoku"
+          "rec": "hogyoku",
+          "laps": 5
         },
         {
           "id": "8-7",
-          "rec": "hogyoku"
+          "rec": "hogyoku",
+          "laps": 5
         },
         {
           "id": "8-8",
-          "rec": "hogyoku"
+          "rec": "hogyoku",
+          "laps": 5
         },
         {
           "id": "8-9",
-          "rec": "hogyoku"
+          "rec": "hogyoku",
+          "laps": 5
         },
         {
           "id": "8-10",
-          "rec": "transcend"
+          "rec": "transcend",
+          "laps": 5
         },
         {
           "id": "8-11",
-          "rec": "transcend"
+          "rec": "transcend",
+          "laps": 5
         },
         {
           "id": "8-12",
-          "rec": "transcend"
+          "rec": "transcend",
+          "laps": 5
         }
       ]
     }

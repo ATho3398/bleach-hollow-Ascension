@@ -160,7 +160,7 @@ describe('67장: 첫 원정 튜토리얼', () => {
   it('고정 길: 1바퀴·★1·기본 사냥터·타일 변수 끔·보스 없음, 정해진 칸에서 약한 적 1마리', () => {
     const s = newSaveData('hollow', 6);
     const e = tutorialExp(s);
-    expect([e.tutorial, e.maxLaps, e.difficulty, e.tileVariants, e.freeBoss, e.story, e.tilesLocked]).toEqual([true, 1, 1, false, null, null, true]);
+    expect([e.tutorial, e.maxLaps, e.difficulty, e.tileVariants, e.freeBoss, e.tilesLocked]).toEqual([true, 1, 1, false, null, true]);
     expect(e.wildCells).toEqual([TUT.cell]);
     const moves = walkToBattle(e);
     expect(moves).toBe(TUT.cell);

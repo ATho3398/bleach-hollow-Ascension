@@ -13,8 +13,9 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'u
 /** 두 캐릭터 4단계(분류 forms) · 공명 · 개발 full 이면 세 트랙 50강 · top 이면 둘 다 등급 1위 */
 function ready(forms: [string, string], o: { full?: boolean; top?: boolean } = {}): SaveData {
   const s = newSaveData(FACTIONS[0]!.id, 1);
+  clearStory(s); checkTrackOpen(s, 10); // 첫 종족 3챕터 보스 → 두 번째 트랙 (C.734)
   for (const f of FACTIONS) clearStory(s, f.id);
-  checkTrackOpen(s, 10); checkTrackOpen(s, 11);
+  checkTrackOpen(s, 11);
   characterTracks(s).forEach((t, i) => {
     t.evolution.tierIndex = 3; t.evolution.formId = forms[i]!; t.evolution.formHistory = ['t2:base', 't3:fire', forms[i]!];
     if (o.top !== false) { t.rank.ladder = ['player', ...t.rank.ladder.filter((x) => x !== 'player')]; t.rank.history.everRanked = true; }

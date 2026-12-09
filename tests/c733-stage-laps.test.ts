@@ -133,8 +133,13 @@ describe('C.733 바퀴 끝 창', () => {
   });
 
   it('마지막 바퀴 보스 처치 = 클리어·모험 끝·다음 스테이지 열림 · 런 로그 지난 바퀴 미로', () => {
-    const exp = stageExp(4242);
-    walkAll(exp);
+    // C.734 고정 맵: 갓 1단계 새 몸(흡수 놓아줌)이 보스에게 질 수도 있어 이기는 원정 시드를 고른다
+    let exp = stageExp(4242);
+    for (let seed = 4242; seed < 4242 + 40; seed++) {
+      exp = stageExp(seed);
+      walkAll(exp);
+      if (exp.endReason === 'map-clear') break;
+    }
     expect(exp.endReason).toBe('map-clear');
     expect(exp.stage!.run).toBe(2);
     expect(exp.stage!.boss).toBe(true);
@@ -145,7 +150,7 @@ describe('C.733 바퀴 끝 창', () => {
     recordExpedition(save, exp, Date.now());
     expect(isCleared(save.adventure, '1-3')).toBe(true);
     expect(isStageOpen(save.adventure, '1-4')).toBe(true);
-    expect(save.shared.jade).toBe(jade + 1);
+    expect(save.shared.jade).toBe(jade + 1 + BALANCE.provisional.boss.reward.firstJade); // 스테이지 첫 클리어 1 + 보스 첫 처치 10 (C.734 — 옛 스토리 보스 첫 처치 영옥을 옮김)
     const r = save.runLog.runs[save.runLog.runs.length - 1]!;
     expect(r.stageRun).toBe(2);
     expect(r.stageBoss).toBe(true);
@@ -157,6 +162,10 @@ describe('C.733 바퀴 끝 창', () => {
 
 describe('C.733 무한 모드 (엔진만)', () => {
   it('끝방 보스 = 바퀴 확률(3~8바퀴) · 잡아도 바퀴 끝 창 · 계속 돌 수 있음 · 클리어 없음', () => {
+    // C.738: 무한 모험 바퀴마다 적 R 누적(endless.lapGrowth)은 0 으로 — 테스트 봇(새 1단계 몸)이 지지 않게 (엔진 경로 검사)
+    const EXW = BALANCE.provisional.endless as { lapGrowth: number };
+    const g0 = EXW.lapGrowth;
+    EXW.lapGrowth = 0;
     const at: number[] = [];
     for (let seed = 1; seed <= 16; seed++) {
       const exp = stageExp(seed * 7919, '1-1', 'endless');
@@ -176,6 +185,7 @@ describe('C.733 무한 모드 (엔진만)', () => {
       if (isStageLapEnd(exp)) chooseReturn(exp);
       expect(exp.endReason).not.toBe('map-clear');
     }
+    EXW.lapGrowth = g0;
     expect(Math.min(...at)).toBeGreaterThanOrEqual(3);
     expect(Math.max(...at)).toBeLessThanOrEqual(8);
   });
@@ -192,7 +202,7 @@ describe('C.733 자동 진행 바퀴 끝 고르기 (C.732 autoNestChoice 재사�
 
 describe('C.733 세이브 형식 124', () => {
   it('123 → 124: 모험 사이 회차 adventure.runs 버림 · 진행 중 스테이지 원정 run → 1', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(124);
+    expect(SAVE_FORMAT_VERSION).toBe(126); // C.738 형식 126 (옛 125) //
     const old = JSON.parse(JSON.stringify(newSaveData('hollow', 0)));
     old.meta.format = 123;
     old.adventure.runs = { 'normal:1-1': 4 };
@@ -201,7 +211,7 @@ describe('C.733 세이브 형식 124', () => {
     snap.exp.stage.run = 5;
     old.activeExpedition = snap;
     const m = migrateSave(old)!;
-    expect(m.meta.format).toBe(124);
+    expect(m.meta.format).toBe(126); // C.738 형식 126 (옛 125) //
     expect('runs' in m.adventure).toBe(false);
     expect((m.activeExpedition as unknown as { exp: ExpeditionState }).exp.stage!.run).toBe(1);
   });

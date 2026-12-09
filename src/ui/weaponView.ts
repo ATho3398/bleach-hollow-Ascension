@@ -38,7 +38,7 @@ const SWORD_BOX = { left: 2, width: 93 };
 const ZOOM: Record<WeaponPart, { t: number; span: number }> = { handle: { t: 18, span: 58 }, guard: { t: 36, span: 42 }, blade: { t: 80, span: 91 }, engrave: { t: 96, span: 42 } };
 const ZOOM_TILT = -27;
 /** 부위 → 그 부위를 이루는 그림 조각 (팝업에서 강조) */
-/** 부위 그림 키 (C.734): `public/art/weapon-<부위>.png` 가 있으면 팝업 확대 칸에 칼 실루엣 대신 그 도트 그림(정면도)을 띄운다.
+/** 부위 그림 키 (C.739): `public/art/weapon-<부위>.png` 가 있으면 팝업 확대 칸에 칼 실루엣 대신 그 도트 그림(정면도)을 띄운다.
  *  코등이 = 기본 코등이(코등이 번호 1, docs/design/tsuba — 사용자 2026-12-08 "기본 코등이는 무기 코등이 상세칸에 넣어라") */
 export const PART_ART_KEY: Record<WeaponPart, string> = { handle: 'weapon.handle', guard: 'weapon.guard', blade: 'weapon.blade', engrave: 'weapon.engrave' };
 /** 팝업 확대 칸 그림: 부위 그림 파일이 있으면 그 그림, 없으면 칼 실루엣 확대 */

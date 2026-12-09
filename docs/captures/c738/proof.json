@@ -1,0 +1,72 @@
+{
+  "errors": [],
+  "facts": {
+    "map0": {
+      "engine": null,
+      "button": {
+        "text": "무한 모험환생 1회",
+        "locked": "locked"
+      },
+      "stillMap": true
+    },
+    "map1": {
+      "engine": null,
+      "button": {
+        "text": "무한 모험",
+        "locked": ""
+      },
+      "prep": {
+        "head": "무한 모험",
+        "level": "▼난이도 4▲",
+        "autoStart": true,
+        "rects": [
+          [
+            "[data-level-down]",
+            188,
+            40,
+            "relative",
+            "0px",
+            "36px"
+          ],
+          [
+            ".bha-plan__levelnum",
+            232,
+            70,
+            "static",
+            "0px",
+            "70px"
+          ],
+          [
+            "[data-level-up]",
+            306,
+            40,
+            "relative",
+            "0px",
+            "36px"
+          ]
+        ]
+      }
+    },
+    "lap2": {
+      "engine": {
+        "phase": "moving",
+        "run": 2,
+        "level": 3,
+        "bossKills": 0,
+        "lapEnd": false
+      },
+      "meter": "미로2바퀴 · 0걸음"
+    },
+    "boss": {
+      "engine": {
+        "phase": "nest-choice",
+        "run": 3,
+        "level": 3,
+        "bossKills": 1,
+        "lapEnd": true
+      },
+      "title": "3바퀴 끝",
+      "result": "무한 3 · 3바퀴 · 보스 1 · 전투 25회 (승 25) · 최고 기록"
+    }
+  }
+}

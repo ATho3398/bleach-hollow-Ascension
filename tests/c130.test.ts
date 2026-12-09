@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SPECIAL_ELEMENT_IDS } from '../src/data/elements';
 import { tilesFor } from '../src/data/tiles';
-import { STORY_CONTENT } from '../src/data/story';
 import { advance, chooseContinue, chooseRelease, chooseReturn, createExpedition, finishBattle, finishRest, startBattle, type ExpeditionState } from '../src/engine/expedition';
 import { botDraft, botEvent } from '../src/engine/expedition/bot';
 import { createRng, nextFloat } from '../src/engine/rng';
@@ -56,13 +55,8 @@ describe('C.130 엔진 전수: ★1~2 일반 칸의 혈·독·허무 = 드물게
         const exp = createExpedition({ factionId: f, seed: s * 31 + d, hunger: 0, condition: 100, deck: tiles.slice(0, 6), difficulty: d, groundId, tileVariants: true, tilesLocked, maxLaps: 6 });
         leaks.push(...leaksOf(exp, 5, tiles, s, count));
       }
-      for (const ch of STORY_CONTENT.filter((c) => c.factionId === f)) for (const ep of ch.episodes) for (let s = 1; s <= 3; s++) {
-        const exp = createExpedition({ factionId: f, seed: s, hunger: 0, condition: 100, deck: tiles.slice(0, 6), tileVariants: true, story: { chapterId: ch.chapterId, episodeId: ep.id } });
-        leaks.push(...leaksOf(exp, 9, null, s, count));
-        stories++;
-      }
     }
-    expect(stories).toBeGreaterThan(10);
+    void stories; // 옛 스토리 화 원정 (C.734 삭제)
     expect(tutorialLeaks).toEqual([]);
     expect(leaks.length).toBeGreaterThan(0);
     expect(leaks.length / count.battles).toBeLessThan(0.15);

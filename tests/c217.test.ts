@@ -25,10 +25,8 @@ describe('139장 1 탑 → 월드맵', () => {
     for (const f of FACTIONS) expect(m).toContain(`'place.tower.${f.id}': {}`);
     expect(read('src/ui/worldMapView.ts')).toContain(': `place.${p}.${faction.id}`;'); // C.238: 비면 PLACE_ART_FALLBACK (수련장 = 짚인형)
   });
-  it('모험 시작 화면 머리 탭 = 자유 원정·스토리 (탑 없음), 탑 화면은 탭 대신 제목', () => {
-    const sv = read('src/ui/storyView.ts');
-    expect(sv).toContain("export type DepartTab = 'free' | 'story';");
-    expect(sv).not.toContain("label: '탑'");
+  it('모험 시작 화면 머리 = 제목 (C.734 옛 [자유 원정|스토리] 탭 삭제), 탑 화면도 탭 대신 제목', () => {
+    expect(read('src/ui/planView.ts')).not.toContain('departTabs');
     expect(read('src/ui/towerView.ts')).not.toContain('departTabs');
   });
   it('탑 화면은 월드맵 위에 쌓인다 (뒤로 = 월드맵), 사망이면 막힘', () => {
@@ -40,7 +38,7 @@ describe('139장 1 탑 → 월드맵', () => {
   it('첫 모험 강제 중 탑 잠김, 해금 전이면 이유 한 줄과 함께 잠김', () => {
     const app = read('src/ui/app.ts');
     expect(app).toContain("locked: forceAdventure ? ['home', 'market', 'rank', 'tower', 'spa'] : undefined,");
-    expect(app).toContain('...(towerOpen(s.runLog, faction.id, s.tower.best) ? {} : { tower: towerLabels(faction).locked }),'); // C.394: 번호 쟁탈전 잠김과 같이 묶음
+    expect(app).toContain('...(towerOpen(s.adventure, s.tower.best) ? {} : { tower: towerLabels(faction).locked }),'); // C.734 스토리 모험 1챕터 보스 // C.394: 번호 쟁탈전 잠김과 같이 묶음
     expect(read('src/ui/worldMapView.ts')).toContain("b.setAttribute('aria-description', reason);");
   });
   it('홈 안내 [밖으로] 카드에 탑도 (이름은 종족 설정에서)', () => {

@@ -57,7 +57,7 @@ function oldFormat22(): Record<string, unknown> {
   s.tiles.collection['prey-nest-a'] = 7;
   s.tiles.unlocked = true; // C.394 (GDD 241-0): 타일을 이미 쓰던 슬롯 — 불러올 때 시작 타일을 다시 주지 않는다
   s.shared.pets.gifted = true; // 옛 첫 진화 선물을 이미 받은 슬롯 — 펫 해금 선물을 다시 주지 않는다
-  s.story = { hollow: { cleared: { 'ch1/ep1': { firstAt: 10, clears: 2 } }, chapters: [] } };
+  (s as unknown as Record<string, unknown>).story = { hollow: { cleared: { 'ch1/ep1': { firstAt: 10, clears: 2 } }, chapters: [] } }; // 옛 스토리 진행 칸 (형식 22 세이브, C.734 형식 124 변환이 지운다)
   delete (s as unknown as Record<string, unknown>).difficulty; // 형식 29(C.75) 필드 — 형식 22 세이브에는 없다
   s.bossDex = { 'sand-maw': { kills: 1, firstAt: 20 } };
   s.runLog.runs.push({ runId: 1 } as never);
@@ -89,11 +89,11 @@ function developAll(s: SaveData): void {
 function fusionReady(forms: [string, string] = ['t4:fire:physical', 't4:water:special']): SaveData {
   const s = newSaveData('hollow', 1000);
   toTier5(s, forms[0]);
-  clearStory(s); // 스토리 전부 클리어 → 붕옥 등장 + 두 번째 트랙 (GDD 243장 1)
+  clearStory(s); // 스토리 모험 3챕터 보스 → 붕옥 등장 + 두 번째 트랙 (GDD 243장 1)
   checkTrackOpen(s, 2000);
   toTier5(s.otherTracks[0]!, forms[1]);
   for (const t of allTracks(s)) makeTop(t);
-  clearStory(s, other('hollow')); // 다른 종족 스토리도 전부 → 공명 (GDD 244장 2)
+  clearStory(s, other('hollow')); // 다른 종족도 3챕터 보스 → 공명 (GDD 244장 2)
   checkTrackOpen(s, 3000);
   developAll(s);
   return s;
@@ -109,7 +109,8 @@ describe('세이브 형식 23 마이그레이션 (트랙 1개짜리, 데이터 �
     // 옛 값은 하나도 빠지지 않는다 (C.60 형식 24 가 shared·runLog 에 새 키를 붙이는 것만 허용)
     for (const [k, v] of Object.entries(before)) {
       if (k === 'meta') continue;
-      if (['evolution', 'formDex', 'runLog'].includes(k)) continue; // C.220 형식 57: 5단계 → 4단계 진화 상태·진화체 id 를 옮긴다 (saveTier4.test.ts)
+      if (['evolution', 'formDex', 'runLog'].includes(k)) continue;
+      if (k === 'story') { expect((m as unknown as Record<string, unknown>).story, k).toBeUndefined(); continue; } // C.734 형식 124: 옛 스토리 진행 칸은 버린다 // C.220 형식 57: 5단계 → 4단계 진화 상태·진화체 id 를 옮긴다 (saveTier4.test.ts)
       const got = (m as unknown as Record<string, unknown>)[k];
       if (k === 'nest') delete (v as Record<string, unknown>).lastMealAt; // C.406: 쇠약 시계는 옮길 때 '지금'으로 다시 센다 (형식 76)
       if (typeof v === 'object' && v !== null && !Array.isArray(v)) expect(got, k).toMatchObject(v);

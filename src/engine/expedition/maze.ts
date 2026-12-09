@@ -540,3 +540,49 @@ export function towardGoal(m: Pick<Maze, 'cells' | 'goal'>, from: string, to: st
   const b = m.cells[to]!;
   return Math.abs(b.x - g.x) + Math.abs(b.y - g.y) < Math.abs(a.x - g.x) + Math.abs(a.y - g.y);
 }
+
+// ── 스토리 모험 고정 맵 검사 도구 (GDD 6-17 v6.466, C.736 — scripts/build-story-maps.ts·테스트) ──
+
+/** 갈림길 수 (나가는 길 ≥ 2 인 칸) */
+export function mazeForkCount(m: Pick<Maze, 'cells'>): number {
+  return Object.values(m.cells).filter((c) => c.next.length >= 2).length;
+}
+
+/** 모든 길이 지나는 칸 (출발·목적지 말고): 그 칸을 빼면 목적지에 못 닿는다 */
+export function mazeChokeCells(m: Pick<Maze, 'cells' | 'start' | 'goal'>): string[] {
+  const out: string[] = [];
+  for (const id of Object.keys(m.cells)) {
+    if (id === m.start || id === m.goal) continue;
+    const seen = new Set<string>([m.start]);
+    const q = [m.start];
+    while (q.length) {
+      const at = q.shift()!;
+      for (const n of m.cells[at]!.next) if (n !== id && !seen.has(n)) {
+        seen.add(n);
+        q.push(n);
+      }
+    }
+    if (!seen.has(m.goal)) out.push(id);
+  }
+  return out;
+}
+
+/** 그 칸에서 목적지까지 걸음 수 최소·최대 */
+export function mazeStepsToGoal(m: Pick<Maze, 'cells' | 'start' | 'goal'>, from: string): { min: number; max: number } {
+  return mazeLengthRange({ cells: m.cells, start: from, goal: m.goal });
+}
+
+/** 갈래마다 강적 (v6.430) 검사: 갈래 구간이 eliteBranchMinLen 칸 이상인데 강적이 없으면 오류. 빈 목록 = 통과 */
+export function mazeBranchEliteErrors(m: Pick<Maze, 'cells' | 'goal'>, rules: MazeRules = mazeRules()): string[] {
+  const minLen = rules.eliteBranchMinLen ?? 0;
+  const errs: string[] = [];
+  if (minLen <= 0) return errs;
+  for (const c of Object.values(m.cells)) {
+    if (c.next.length < 2) continue;
+    for (const n of c.next) {
+      const seg = mazeSegment(m, n).filter((id) => id !== m.goal);
+      if (seg.length >= minLen && !seg.some((id) => m.cells[id]!.kind === 'elite')) errs.push(`강적 없는 갈래 ${c.id}→${n}`);
+    }
+  }
+  return errs;
+}

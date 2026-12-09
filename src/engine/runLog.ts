@@ -350,6 +350,8 @@ export interface RunRecord {
   /** C.733 (v6.463): 무한 모드 모험이면 'endless' · 잡은 보스 수 (스테이지 모드는 없음) */
   stageMode?: 'endless';
   stageBossKills?: number;
+  /** C.738 (형식 126, GDD 6-18 무한 모험): 난이도 1~20 (무한 모험만) */
+  stageLevel?: number;
   laps: number;
   outcome: 'returned' | 'defeated';
   /** 획득한 것 / 잃은 것 (마지막 바퀴 손실 등) id 목록 */

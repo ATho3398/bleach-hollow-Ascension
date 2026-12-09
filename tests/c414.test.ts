@@ -5,11 +5,10 @@ import { BALANCE } from '../src/config/balance';
 import { FACTIONS } from '../src/data/factions';
 import { GUIDES } from '../src/data/help';
 import { HOGYOKU_STEP_NAMES, transcendentComboText } from '../src/data/hogyoku';
-import { chapterContent, STORY_CHAPTERS } from '../src/data/story';
 import { TRANSCENDENTS } from '../src/data/transcendents';
 import { HOGYOKU_TRACK_IDS, trackCostSum, trackStepCost } from '../src/engine/transcend';
 import { guidePending } from '../src/engine/tutorial';
-import { checkTrackOpen, developGate, developHogyoku, hogyokuPercent, migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, settleStory, hogyokuDamageOfSave, type SaveData } from '../src/game';
+import { checkTrackOpen, developGate, developHogyoku, hogyokuPercent, migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, hogyokuDamageOfSave, type SaveData } from '../src/game';
 import { clearStory } from './helpers/storyClear';
 import { useLegacyMigrations } from './helpers/legacyGate';
 
@@ -35,7 +34,7 @@ describe('12-3 강화 트랙 표 (balance 한 곳)', () => {
 });
 
 describe('244장 2 반각성 → 공명', () => {
-  it('첫 종족 스토리만 = 반각성: 트랙마다 25강까지만, 26강은 공명 필요', () => {
+  it('첫 종족 스토리 모험 3챕터 보스만 = 반각성: 트랙마다 25강까지만, 26강은 공명 필요', () => {
     const s = newSaveData('hollow', 1);
     clearStory(s);
     checkTrackOpen(s, 10);
@@ -49,7 +48,7 @@ describe('244장 2 반각성 → 공명', () => {
     expect(hogyokuDamageOfSave(s)).toBeGreaterThan(0); // C.679: 강마다 붕옥 데미지 +1% (전 능력치 % 삭제)
   });
 
-  it('다른 종족 스토리도 전부 = 공명: 처음 한 번, 정수 +30, 컷, 26~50강 열림', () => {
+  it('다른 종족도 스토리 모험 3챕터 보스 = 공명: 처음 한 번, 정수 +30, 컷, 26~50강 열림', () => {
     const s = newSaveData('hollow', 1);
     clearStory(s);
     checkTrackOpen(s, 10);
@@ -95,16 +94,6 @@ describe('244장 2 반각성 → 공명', () => {
 
 // C.425 (GDD v6.015): 재료 얻는 곳 = 사냥 드롭 + 우라하라뿐 — 옛 스토리·탑·진화·승급·공명 지급이 없어졌는지 (지키던 결정: 등장 전에도 쌓이고 기록은 slotLog.hogyokuMaterials)
 describe('12-3 재료 얻는 곳 (v6.015: 사냥 + 우라하라)', () => {
-  it('스토리 화 첫 클리어·장 보스로는 재료를 주지 않는다', () => {
-    const s = newSaveData('hollow', 1);
-    s.evolution.tierIndex = 3;
-    const ch = STORY_CHAPTERS[0]!;
-    const eps = chapterContent('hollow', ch.id)!.episodes;
-    for (const [i, e] of eps.entries()) settleStory(s, { story: { chapterId: ch.id, episodeId: e.id, cleared: true, bossResult: null }, runId: `r${i}`, evolution: s.evolution, difficulty: 1 } as never, 100 + i);
-    expect([s.shared.soulCrystals, s.shared.hogyokuShards, s.shared.resonanceEssence]).toEqual([0, 0, 0]);
-    expect(s.slotLog.hogyokuMaterials).toEqual([]);
-  });
-
   it('진화·승급·탑·공명·등급전·환생 지급 코드가 없다', () => {
     const g = read('src/game.ts');
     for (const gone of ["'essence', BALANCE", "'shard', HS.", "'resonance', nowMs)", 'perRankWin', 'perRebirth', 'hogyokuShards.perEpisodeFirst']) expect(g).not.toContain(gone);

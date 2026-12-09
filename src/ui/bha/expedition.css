@@ -175,6 +175,9 @@
 .bha-lcd .bha-plan > .bha-head { background: var(--bha-bg-1); box-shadow: inset 0 -1px 0 var(--bha-line-1); }
 .bha-plan__title { display: flex; align-items: center; gap: var(--bha-sp-3); margin: 0; font-family: var(--bha-font-display); font-weight: 800; font-size: var(--bha-fs-xl); }
 .bha-lcd .bha-plan > .bha-head .bha-plan__title { font-size: var(--bha-fs-lg); white-space: nowrap; }
+.bha-plan__level { flex: none; display: flex; align-items: center; gap: var(--bha-sp-2); margin-left: var(--bha-sp-3); }
+.bha-plan__level > * { flex: none; }
+.bha-plan__levelnum { min-width: 5em; text-align: center; white-space: nowrap; }
 .bha-lcd .bha-plan .bha-tab .bha-icon { width: 16px; height: 16px; }
 .bha-plan__sub { margin: 0; color: var(--bha-text-2); font-size: var(--bha-fs-sm); }
 .bha-plan__label { flex: none; width: 44px; color: var(--bha-text-2); font-size: var(--bha-fs-xs); font-weight: 700; }

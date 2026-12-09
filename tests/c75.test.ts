@@ -8,7 +8,6 @@ import { ENEMIES, getEnemy } from '../src/data/enemies';
 import { GROUNDS } from '../src/data/grounds';
 import { RANK_HOLDERS } from '../src/data/ranks';
 import { STAT_IDS } from '../src/data/schema';
-import { chapterContent, STORY_CHAPTERS } from '../src/data/story';
 import { buildCombatParams, newBuild } from '../src/engine/absorb';
 import { createCombat, enemyStatsOf, playerAttackSecondsOf, step, type CombatParams, type CombatState } from '../src/engine/combat';
 import {
@@ -171,8 +170,6 @@ describe('32-1 2번: 적의 세기 = 원정 난이도 ★', () => {
     chooseDifficulty(exp, MAX_DIFFICULTY);
     toBattle(exp);
     expect(() => chooseDifficulty(exp, 1)).toThrow();
-    const st = mk({ story: { chapterId: 'ch1', episodeId: 'ep1' } });
-    expect(() => chooseDifficulty(st, 2)).toThrow();
   });
 });
 
@@ -180,20 +177,7 @@ describe('32-1 6·7번: 사냥터 강도 일원화, 스토리 화·보스·등�
   it('사냥터 강도는 모두 ×1 (무대·속성·먹이만 담당)', () => {
     for (const g of GROUNDS) expect(g.strength, g.id).toEqual({ hp: 1, attack: 1 });
   });
-  it('스토리 화마다 ★ 가 있고(1장 = ★1~★2), 원정은 화의 ★ 를 쓰며 보스 화의 ★ = 보스 데이터의 ★ (아레나 보라스 ★2)', () => {
-    for (const ch of STORY_CHAPTERS) {
-      for (const fid of ['hollow', 'shinigami']) {
-        const c = chapterContent(fid, ch.id);
-        if (!c) continue;
-        for (const ep of c.episodes) {
-          expect(ep.difficulty, `${fid} ${ch.id}/${ep.id}`).toBeGreaterThanOrEqual(1);
-          if (ch.id === 'ch1') expect(ep.difficulty).toBeLessThanOrEqual(2);
-          if (ep.boss) expect(BOSSES.find((b) => b.id === ep.boss!.id)!.difficulty).toBe(ep.difficulty);
-          const exp = mk({ story: { chapterId: ch.id, episodeId: ep.id }, evolution: atTier(4), difficulty: 5 });
-          expect(exp.difficulty).toBe(ep.difficulty);
-        }
-      }
-    }
+  it('보스 데이터의 ★ (아레나 보라스 ★2 — 옛 스토리 화 ★ 시험은 C.734 삭제)', () => {
     expect(BOSSES.find((b) => b.id === 'sand-maw')!.difficulty).toBe(2);
   });
   it('등급전 보유자 (코딩 F, GDD 11-2 v6.445): ★ 대신 번호 R·A — No.10 R200 → No.1 R575 · A 2.0, 위 번호일수록 높다', () => {
@@ -341,7 +325,6 @@ describe('32-1 10번: 연속 클리어 (같은 ★ 클리어마다 다음 원정
     expect(k.attack).toBeCloseTo(difficultyEnemyScale(2).attack * 1.2);
     expect(mk({ difficulty: 2, streak: 4 }).streak).toBe(4);
     expect(mk({ streak: 99 }).streak).toBe(10);
-    expect(mk({ story: { chapterId: 'ch1', episodeId: 'ep1' }, streak: 5 }).streak).toBe(0);
     const exp = mk({ difficulty: 2, streak: 4 });
     toBattle(exp);
     const base = ENEMIES.find((e) => e.id === exp.pending!.enemy.id)!;
@@ -351,9 +334,9 @@ describe('32-1 10번: 연속 클리어 (같은 ★ 클리어마다 다음 원정
     exp.endReason = 'returned';
     expect(buildRunRecord(exp).streak).toBe(4);
   });
-  it('세이브: 귀환 +1(같은 ★만), 패배 0, 다른 ★로 떠나면 그 ★부터, 상한 10, 스토리 화는 건드리지 않는다', () => {
+  it('세이브: 귀환 +1(같은 ★만), 패배 0, 다른 ★로 떠나면 그 ★부터, 상한 10', () => {
     const s = newSaveData('hollow', 9);
-    const done = (star: number, outcome: 'returned' | 'defeated', story = false) => ({ difficulty: star, outcome, story: story ? ({} as never) : null });
+    const done = (star: number, outcome: 'returned' | 'defeated') => ({ difficulty: star, outcome });
     settleStreak(s, done(1, 'returned'));
     expect(s.difficulty.streak).toEqual({ star: 1, count: 1 });
     settleStreak(s, done(1, 'returned'));
@@ -365,8 +348,6 @@ describe('32-1 10번: 연속 클리어 (같은 ★ 클리어마다 다음 원정
     expect(s.difficulty.streak).toEqual({ star: 2, count: 0 });
     for (let i = 0; i < 15; i++) settleStreak(s, done(2, 'returned'));
     expect(s.difficulty.streak.count).toBe(10);
-    settleStreak(s, done(1, 'returned', true));
-    expect(s.difficulty.streak).toEqual({ star: 2, count: 10 });
     // recordExpedition 이 실제로 부른다
     const t = newSaveData('hollow', 10);
     const exp = mk({ difficulty: 1, deck: [] });

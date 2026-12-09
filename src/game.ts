@@ -8,8 +8,7 @@ import { BALANCE_VERSION } from './config/balance';
 import { BALANCE } from './config/balance';
 import { convertRetiredRareTraits, dropBasicBlockTraits, dropEnemyOnlyTraits, gainTrait, newBuild, type BuildState } from './engine/absorb';
 import { applyAbsenceTime, applyExpeditionEnd, passNestFrozen, CARE_ACTIONS, collapseNest, cureStatus, departCare, dieNest, doNestAction, feedFood, touchNest, newNest, passNestTime, respondCare, reviveEvLossOf, tickCareRequest, tickNestOnline, homeHpOf, homeHpCap, leaveSpa, setHomeHp, type SpaEnd, type TouchOutcome, type AbsenceReport, type CareAction, type CareOutcome, type CareStatus, type NestState } from './engine/nest';
-import { abortExpedition, buildRunRecord, expeditionLeftAt, failExpedition, restoreExpedition, summarize, type AbandonReason, type ExpeditionSnapshot, type ExpeditionState, type RestoreResult, type StorySettlement } from './engine/expedition';
-export type { StorySettlement } from './engine/expedition';
+import { abortExpedition, buildRunRecord, expeditionLeftAt, failExpedition, restoreExpedition, summarize, type AbandonReason, type ExpeditionSnapshot, type ExpeditionState, type RestoreResult } from './engine/expedition';
 import { addEv, canEvolve, capTierOf, evCaps, cloneEvolution, currentStats, evTotal, evolve, newEvolution, nextStageSeed, playerElementsOf, addEvFree, recordEvolutionBondCare, recordEvolutionCancel, type EvolutionPending, recordEvolutionBreakthrough, recordEvolutionCollapsedReturn, recordEvolutionFaint, recordEvolutionHunterRun, recordEvolutionLongAbsence, stepsNeeded, zeroStats, cloneBasisBuild, TRANSCENDENT_BASIS, type CombatBasis, type CombatBasisBuild, type EvolutionState, type EvolveResult } from './engine/evolution';
 import { tryGetForm } from './data/evolution';
 import { evoExtraPetPower, evoExtraPetSlots, evoReleaseBlocked } from './data/evolution/uniques';
@@ -50,7 +49,8 @@ import { DEX_MILESTONES, newlyReachedMilestones, type DexMilestoneDef } from './
 import { DEFAULT_GROUND_ID } from './data/grounds';
 import { DEFAULT_GENDER, parseGender, type Gender } from './engine/gender';
 import { checkName, parseName } from './engine/playerName';
-import { mergeAdventure, migrateStarsToAdventure, nearestOpenStage, newAdventureState, sanitizeAdventure, settleStageClear, type AdventureState, type StageSettlement } from './engine/adventure';
+import { mergeEndless, newEndlessState, sanitizeEndless, settleEndless, type EndlessState } from './engine/endless';
+import { chapterBossClearedIn, mergeAdventure, migrateStarsToAdventure, nearestOpenStage, newAdventureState, sanitizeAdventure, settleStageClear, type AdventureState, type StageSettlement } from './engine/adventure';
 import { difficultyRefStat } from './engine/difficulty';
 import { clampExpeditionDifficulty, clampStreak, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, recommendedDifficulty, unlockedByTier } from './engine/difficulty';
 import { canWear, getSkin, transcendentOfAnyLook, validModelLook, validTierLook } from './data/skins';
@@ -58,7 +58,6 @@ import { canRebirth, inheritableTraits, newRebirthState, nextCarry, sanitizeRebi
 import { addTrainingTicket, rollTrainingTicket, applyTraining, newTrainingState, sanitizeTraining, type TrainingGameId, type TrainingOutcome, type TrainingState } from './engine/training';
 import { newDexSortState, sanitizeDexSort, type DexSortState } from './engine/dexSort';
 import { enemyDexFromLogs, noteEnemyAbsorb, noteEnemyBattle, sanitizeEnemyDex, WHERE_TOWER, whereGround, type EnemyDex } from './engine/enemyDex';
-import { chapterClearJade, chapterContent, episodeKey, STORY_CHAPTERS } from './data/story';
 import { isBossId } from './data/bosses';
 import { nextTowerFloor, TOWER_FLOORS, type TowerFloor } from './engine/tower';
 import { bossKey, bossRushEntry, bossRushOpen, bossRushReward, bossRushDiffRA, raidDiffRA, dailyRewardGearStar, migrateSpecialBest, raidEntry, raidKey, raidOpen, raidReward, dailyFeature, dailyKey, dailyOpenToday, dailyReward, isDailyDungeon, newSpecialState, newTickets, refillTickets, sanitizeSpecial, sanitizeTickets, spendTicket, ticketOf, type DailyDungeonId, type SpecialDungeonState, type SpecialMode, type SpecialTickets } from './engine/specialDungeon';
@@ -87,7 +86,9 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 124; // C.733 (GDD 6-17 v6.463 한 모험 = 여러 바퀴, 마스터AW 2026-12-08): 트랙 adventure.runs(모험 사이 회차) 삭제 · 원정 중간 저장 stage.run = 이번 모험 바퀴·stage.choices·branch.prevLaps(선택) · 런 로그 stageRun 뜻 = 이번 모험 바퀴 수·stageLapChoices·map.prevLaps(선택). 123 → 124 변환 SAVE_MIGRATIONS[123](runs 버림 · 진행 중 스테이지 원정 run → 1)
+export const SAVE_FORMAT_VERSION = 126; // C.738 (GDD 6-18 무한 모험, 마스터AW 2026-12-09): 트랙 칸 endless(열린 최고 난이도·난이도별 최고 바퀴·보스 처치) · 원정 중간 저장 stage.level(선택) · 런 로그 stageLevel(선택). 125 → 126 변환 SAVE_MIGRATIONS[125](트랙마다 새 endless)
+// 이전: SAVE_FORMAT_VERSION = 125; // C.734 (GDD 6-1 v6.464 옛 스토리 삭제 → 스토리 모험, 사용자 2026-12-09): 슬롯 story(스토리 진행) 칸 삭제 · 원정 중간 저장 exp.story 삭제. 124 → 125 변환 SAVE_MIGRATIONS[124](story 버림, 옛 스토리 화 중간 저장 버림)
+// 이전: SAVE_FORMAT_VERSION = 124; // C.733 (GDD 6-17 v6.463 한 모험 = 여러 바퀴, 마스터AW 2026-12-08): 트랙 adventure.runs(모험 사이 회차) 삭제 · 원정 중간 저장 stage.run = 이번 모험 바퀴·stage.choices·branch.prevLaps(선택) · 런 로그 stageRun 뜻 = 이번 모험 바퀴 수·stageLapChoices·map.prevLaps(선택). 123 → 124 변환 SAVE_MIGRATIONS[123](runs 버림 · 진행 중 스테이지 원정 run → 1)
 // 이전: SAVE_FORMAT_VERSION = 123; // C.731 (GDD 6-17 자동 진행 ② 자동 블록, 사용자 2026-12-08 "자동 블록 사용 끄기, 켜기 만들고"): 트랙 칸 autoBlocks(자동 진행 전투 자동 블록 켜짐, 기본 true)·원정 중간 저장 branch.autoBlocks·런 로그 map.autoBlocks(선택). 122 → 123 변환 SAVE_MIGRATIONS[122](트랙마다 autoBlocks = true)
 // 이전: SAVE_FORMAT_VERSION = 122; // 코딩 F (GDD 6-16·11-2 v6.445 레벨 디자인 v3 — 탑·요일던전 8단계·보스전/토벌전 쉬움·노멀·어려움·번호 쟁탈전 R·A): 슬롯 공유 shared.special.best 값 뜻 = 요일던전 단계(1~8)·보스전/토벌전 난이도(1 쉬움·2 노멀·3 어려움) · 런 로그 specialRuns R·A·diff, towerBattles R·A, rankBattles R·A, 장비 기록 source 'tower'(모두 선택 필드). 121 → 122 변환 SAVE_MIGRATIONS[121](옛 최고 ★ → 단계·난이도 — migrateSpecialBest)
 // 이전: SAVE_FORMAT_VERSION = 121; // C.702 (GDD 6-17 v6.430 모험 끝방 보스 = 회차 확률, 사용자 2026-12-08): 트랙 adventure.runs(갈래:스테이지 → 마지막 보스 처치 뒤 회차, 선택)·원정 stage.run·boss·런 로그 stageRun·stageBoss(선택). 120 → 121 변환 SAVE_MIGRATIONS[120](구조 보정 없음)
@@ -216,6 +217,8 @@ export interface SaveData {
   difficulty: DifficultyState;
   /** 일반 모험 진행 (GDD 6-1·6-9 v6.405, C.678 — 형식 118): 스테이지마다 깬 난이도·영옥 받은 난이도·마지막 고른 스테이지·챕터 맵에서 본 챕터. 트랙마다, 환생해도 유지 */
   adventure: AdventureState;
+  /** 무한 모험 기록 (C.738, 형식 126 — GDD 6-18): 열린 최고 난이도 · 난이도별 최고 바퀴·보스 처치 */
+  endless: EndlessState;
   /** 도전의 탑 (GDD 36장 9번, 형식 30): 깬 최고 층. 트랙마다, 환생해도 유지(기록) */
   tower: TowerState;
   /** 고유 무기 (GDD 9-1 v6.269, C.583 — 형식 104): 그 트랙 캐릭터의 무기 강화 단계·각인 칸. 진화·환생에도 남는다(트랙마다, 임시) */
@@ -226,8 +229,6 @@ export interface SaveData {
   autoBlocks: boolean;
   /** 고정 던전 기억 (GDD 6-17 ⑪·⑫, C.609 — 형식 108): 던전 id → 이미 간 칸('x,y', 지도에 보임)·체크포인트에서 귀환했으면 그 칸(다음에 거기서 이어 감). 무작위 던전은 안 남김 */
   mazeMemory: Record<string, MazeMemory>;
-  /** 스토리 진행 (GDD 25-4, 형식 22): 트랙(종족 id)마다 깬 화와 보상을 받은 장. 환생해도 남는다 */
-  story: Record<string, StoryProgress>;
   /** 보스 도감 (GDD 25-3, 형식 22): 보스 id → 처치 수·첫 처치 시각. 세이브 하나에 하나(도감처럼 트랙 구분 없음) */
   bossDex: Record<string, BossDexEntry>;
   /** 적 도감 (GDD 200장, C.330, 형식 64): 적 id → 만난 수·잡은 수·처음 만난 곳. 슬롯 하나에 하나(두 트랙 공용), 환생해도 그대로. 구조 = engine/enemyDex.ts */
@@ -283,7 +284,7 @@ export interface MachineRecord {
 export type WearState = Partial<Record<WearCategory, string>>;
 
 /** 캐릭터 트랙 하나가 가진 것 (GDD 22-3): 키우기(진화·특성·등급·환생·원정·수련)는 각자. 나머지 SaveData 필드는 슬롯 공유 */
-export const TRACK_KEYS = ['factionId', 'transcendentId', 'nest', 'build', 'evolution', 'runLog', 'activeExpedition', 'lastScreen', 'rank', 'training', 'skin', 'rebirth', 'wear', 'difficulty', 'adventure', 'tower', 'weapon', 'autoAbsorb', 'autoBlocks', 'mazeMemory'] as const;
+export const TRACK_KEYS = ['factionId', 'transcendentId', 'nest', 'build', 'evolution', 'runLog', 'activeExpedition', 'lastScreen', 'rank', 'training', 'skin', 'rebirth', 'wear', 'difficulty', 'adventure', 'endless', 'tower', 'weapon', 'autoAbsorb', 'autoBlocks', 'mazeMemory'] as const;
 
 /** 고정 던전 하나의 기억 (GDD 6-17 ⑫·⑪) */
 export interface MazeMemory {
@@ -316,7 +317,7 @@ export type TrackData = Pick<SaveData, TrackKey> & {
 };
 
 export interface HogyokuState {
-  /** 붕옥이 등장했나 = 붕옥 탭·방 붕옥 아이콘이 열렸나 (GDD 243장 1: 어느 종족이든 스토리를 전부 깨면, 영구) */
+  /** 붕옥이 등장했나 = 붕옥 탭·방 붕옥 아이콘이 열렸나 (GDD 243장 1: 어느 종족이든 스토리 모험 3챕터 보스를 처음 잡으면(C.734), 영구) */
   tabOpen: boolean;
   /** 등장했다는 알림을 아직 안 보였나 (등장 컷은 안내 카드 hogyoku-appear) */
   tabNotice: boolean;
@@ -327,7 +328,7 @@ export interface HogyokuState {
   tracks: HogyokuCost;
   /** 지금까지 올린 강 수 합 (영구 능력치 +0.1%씩 — 합체로 트랙이 내려가도 줄지 않는다). 형식 80 변환 = 옛 단계 1개 = 10강 몫(1%)으로 보존 */
   developed: number;
-  /** 공명 (GDD 244장 2): 두 종족 스토리를 전부 깼다 — 6~10단계·합체가 열린다. 처음 한 번, 영구 */
+  /** 공명 (GDD 244장 2): 두 종족 모두 스토리 모험 3챕터 보스를 잡았다(C.734) — 6~10단계·합체가 열린다. 처음 한 번, 영구 */
   resonance: boolean;
   /** 공명한 시각. 옛 세이브에서 이미 공명한 것으로 친 경우 0, 아직이면 null */
   resonatedAt: number | null;
@@ -354,38 +355,9 @@ export function newHogyokuState(): HogyokuState {
   return { tabOpen: false, tabNotice: false, appearedAt: null, tracks: emptyHogyokuTracks(), developed: 0, resonance: false, resonatedAt: null };
 }
 
-/** 한 트랙의 스토리 진행: 깬 화(키 "ch1/ep2" → 첫 클리어 시각·클리어 횟수), 장 클리어 보상을 받은 장 id */
-export interface StoryProgress {
-  cleared: Record<string, { firstAt: number; clears: number }>;
-  chapters: string[];
-}
-
 export interface BossDexEntry {
   kills: number;
   firstAt: number;
-}
-
-export function newStoryProgress(): StoryProgress {
-  return { cleared: {}, chapters: [] };
-}
-
-/** 저장된 스토리 진행 정리 (깨진 값 보정) */
-export function sanitizeStory(raw: unknown): Record<string, StoryProgress> {
-  const out: Record<string, StoryProgress> = {};
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return out;
-  for (const [fid, v] of Object.entries(raw as Record<string, unknown>)) {
-    const r = (typeof v === 'object' && v !== null ? v : {}) as Partial<Record<keyof StoryProgress, unknown>>;
-    const cleared: StoryProgress['cleared'] = {};
-    if (typeof r.cleared === 'object' && r.cleared !== null && !Array.isArray(r.cleared)) {
-      for (const [k, c] of Object.entries(r.cleared as Record<string, unknown>)) {
-        const e = (c ?? {}) as { firstAt?: unknown; clears?: unknown };
-        if (typeof k === 'string' && k.includes('/')) cleared[k] = { firstAt: nonNegInt(e.firstAt), clears: Math.max(1, nonNegInt(e.clears)) };
-      }
-    }
-    const chapters = Array.isArray(r.chapters) ? [...new Set(r.chapters.filter((x): x is string => typeof x === 'string'))] : [];
-    out[fid] = { cleared, chapters };
-  }
-  return out;
 }
 
 export function sanitizeBossDex(raw: unknown): Record<string, BossDexEntry> {
@@ -397,28 +369,6 @@ export function sanitizeBossDex(raw: unknown): Record<string, BossDexEntry> {
   }
   return out;
 }
-
-/** 지금 트랙의 스토리 진행 (없으면 만든다) */
-export function storyProgressOf(save: Pick<SaveData, 'story' | 'factionId'>): StoryProgress {
-  return (save.story[save.factionId] ??= newStoryProgress());
-}
-
-/** 장이 열렸나 (GDD 25-4): 진화 단계 + 내용이 있는 장 */
-export function chapterOpen(save: Pick<SaveData, 'evolution' | 'factionId'>, chapterId: string): boolean {
-  const c = STORY_CHAPTERS.find((x) => x.id === chapterId);
-  return !!c && save.evolution.tierIndex >= c.unlockTierIndex && chapterContent(save.factionId, chapterId) !== null;
-}
-
-/** 화가 열렸나 (GDD 25-7): 장이 열려 있고, 첫 화이거나 바로 앞 화를 깼다 (순서대로 열림) */
-export function episodeOpen(save: Pick<SaveData, 'evolution' | 'factionId' | 'story'>, chapterId: string, episodeId: string): boolean {
-  if (!chapterOpen(save, chapterId)) return false;
-  const eps = chapterContent(save.factionId, chapterId)!.episodes;
-  const i = eps.findIndex((e) => e.id === episodeId);
-  if (i < 0) return false;
-  return i === 0 || storyProgressOf(save as SaveData).cleared[episodeKey(chapterId, eps[i - 1]!.id)] !== undefined;
-}
-
-
 
 /** 튜토리얼 보상 수령 1건 (GDD 23-3) */
 export interface TutorialClaim {
@@ -886,7 +836,7 @@ export function firstRunPending(save: Pick<SaveData, 'help' | 'runLog'>): boolea
 export function newSaveData(factionId: string, nowMs: number = Date.now()): SaveData {
   return {
     meta: newSaveMeta(), ...newTrack(factionId, nowMs), formDex: [], lookDex: [], tiles: newTileStock(), titles: [], help: { ...newHelpState(), guides: { 'first-run': 'pending', 'home-intro': 'pending' } }, shared: { ...newSharedState(), food: newFoodStock(), items: { ...BALANCE.provisional.startItems } }, // 시작 구급상자 (GDD 134장 1) · 시작 약 (241-C 5). 일반 먹이는 튜토리얼 첫 끼니 뒤 (245장 2)
-    lastSeenAt: nowMs, idlePending: null, story: {}, bossDex: {}, enemyDex: {}, dexSort: newDexSortState(),
+    lastSeenAt: nowMs, idlePending: null, bossDex: {}, enemyDex: {}, dexSort: newDexSortState(),
     otherTracks: [], trackNotice: null, hogyoku: newHogyokuState(), transcendentDex: [], slotLog: emptySlotLog(), machine: { createdAt: nowMs, playMs: 0 },
     settings: null, gender: DEFAULT_GENDER, name: null,
   };
@@ -1013,7 +963,7 @@ export const battleItemUnlocked = (save: Pick<SaveData, 'shared'>): boolean => f
 export function newTrack(factionId: string, nowMs: number = Date.now(), seedSalt = 0): Omit<TrackData, 'parkedAt'> {
   return {
     factionId, transcendentId: null, nest: newNest(nowMs), build: newBuild(), evolution: { ...newEvolution(nextStageSeed((Math.floor(nowMs) + seedSalt) >>> 0, 0)), abilities: newAbilityLoadout() }, runLog: emptyRunLog(), activeExpedition: null,
-    lastScreen: 'room', rank: newRankState(), training: newTrainingState(), skin: null, rebirth: newRebirthState(), wear: defaultWear(), difficulty: { unlocked: 1, last: 1, streak: { star: 1, count: 0 } }, adventure: newAdventureState(), tower: { best: 0, tickets: newTickets() }, weapon: newWeaponState(), autoAbsorb: defaultAutoAbsorbOptions(), autoBlocks: true, mazeMemory: {},
+    lastScreen: 'room', rank: newRankState(), training: newTrainingState(), skin: null, rebirth: newRebirthState(), wear: defaultWear(), difficulty: { unlocked: 1, last: 1, streak: { star: 1, count: 0 } }, adventure: newAdventureState(), endless: newEndlessState(), tower: { best: 0, tickets: newTickets() }, weapon: newWeaponState(), autoAbsorb: defaultAutoAbsorbOptions(), autoBlocks: true, mazeMemory: {},
   };
 }
 
@@ -1043,9 +993,8 @@ export function streakFor(save: Pick<SaveData, 'difficulty'>, star: number): num
   return s.star === star ? s.count : 0;
 }
 
-/** 자유 원정이 끝났을 때 연속 클리어 갱신: 귀환이면 같은 ★ +1(상한), 패배·도중 귀환(abort, GDD 81장)이면 0, 다른 ★였으면 그 ★부터 다시. 스토리 화는 건드리지 않는다 */
-export function settleStreak(save: Pick<SaveData, 'difficulty'>, exp: Pick<ExpeditionState, 'difficulty' | 'outcome' | 'story'> & Partial<Pick<ExpeditionState, 'endReason'>>): void {
-  if (exp.story) return;
+/** 자유 원정이 끝났을 때 연속 클리어 갱신: 귀환이면 같은 ★ +1(상한), 패배·도중 귀환(abort, GDD 81장)이면 0, 다른 ★였으면 그 ★부터 다시 */
+export function settleStreak(save: Pick<SaveData, 'difficulty'>, exp: Pick<ExpeditionState, 'difficulty' | 'outcome'> & Partial<Pick<ExpeditionState, 'endReason'>>): void {
   const s = save.difficulty.streak;
   const same = s.star === exp.difficulty;
   save.difficulty.streak = exp.outcome === 'returned' && exp.endReason !== 'abort' ? { star: exp.difficulty, count: clampStreak((same ? s.count : 0) + 1) } : { star: exp.difficulty, count: 0 };
@@ -1119,18 +1068,21 @@ export function noEvolutionLabel(t: Pick<SaveData, 'factionId'> & Partial<Pick<S
   return { name: trackNameOf(t), kind: rules.label };
 }
 
-/** 이 종족의 스토리를 전부 깼나 (GDD 243장 1): 장 목록(STORY_CHAPTERS)의 모든 장에 그 종족 내용이 있고, 모두 장 완주 기록(story[종족].chapters)에 있다.
- *  내용이 아직 없는 장(준비 중)이 하나라도 있으면 아직 아니다. 종족 id 분기 없음 — 스토리 데이터만 본다 */
-export function storyAllCleared(save: Pick<SaveData, 'story'>, factionId: string): boolean {
-  const done = save.story[factionId]?.chapters ?? [];
-  return STORY_CHAPTERS.length > 0 && STORY_CHAPTERS.every((c) => chapterContent(factionId, c.id) !== null && done.includes(c.id));
+/** 스토리 모험 n챕터 보스 첫 처치 (C.734, GDD 6-1 — 옛 스토리 장·전부 클리어 조건을 옮김, 마스터 결정 2026-12-09): 그 종족의 캐릭터 트랙(지금·쉬는 트랙)이
+ *  일반 갈래 n챕터 마지막 스테이지를 깼나. factionId 를 안 주면 지금 트랙. 특수던전 열림·붕옥 등장·두 번째 트랙·공명이 이것 하나만 본다 — 종족 id 분기 없음 */
+export function chapterBossCleared(save: Pick<SaveData, 'factionId' | 'adventure' | 'otherTracks'> & Partial<Pick<SaveData, 'transcendentId'>>, chapter: number, factionId: string = save.factionId): boolean {
+  const tracks = [save, ...save.otherTracks].filter((t) => !t.transcendentId && t.factionId === factionId);
+  return tracks.some((t) => !!t.adventure && chapterBossClearedIn(t.adventure, chapter));
 }
 
-/** 붕옥 등장 (GDD 243장 1 · 242장 1): 어느 종족이든 스토리를 전부 깨면 같은 순간 한 번 — 붕옥 탭·방 붕옥 아이콘(hogyoku.tabOpen) + 등장 컷(안내 카드 hogyoku-appear)
+/** 붕옥·두 번째 트랙을 여는 챕터 (balance adventure.unlockChapter.track) */
+const trackOpenChapter = (): number => BALANCE.provisional.adventure.unlockChapter.track;
+
+/** 붕옥 등장 (GDD 243장 1 · 242장 1 → C.734): 어느 종족이든 스토리 모험 3챕터(라스노체스) 보스를 처음 잡으면 같은 순간 한 번 — 붕옥 탭·방 붕옥 아이콘(hogyoku.tabOpen) + 등장 컷(안내 카드 hogyoku-appear)
  *  + 두 번째 트랙(종족 데이터 순서에서 아직 없는 첫 종족, 트랙 칸이 남았으면). 옛 '5단계에 닿으면 트랙'(twoTrack.openTierIndex)은 폐기 — 옛 세이브에서 이미 열린 트랙·탭은 닫지 않는다.
  *  새로 연 트랙의 종족 id 를 돌려준다 (없으면 null) */
 export function checkTrackOpen(save: SaveData, nowMs: number = Date.now(), factions: readonly { id: string }[] = FACTIONS): string | null {
-  const by = factions.find((f) => storyAllCleared(save, f.id));
+  const by = factions.find((f) => chapterBossCleared(save, trackOpenChapter(), f.id));
   if (!by) return null;
   if (!save.hogyoku.tabOpen) {
     save.hogyoku.tabOpen = true;
@@ -1149,7 +1101,7 @@ export function checkTrackOpen(save: SaveData, nowMs: number = Date.now(), facti
   return next.id;
 }
 
-/** 다른 종족으로 갈 수 있나 (C.63, GDD 22-3·28장 7번 → 243장 1): 다른 트랙이 열렸을 때만 — 트랙은 스토리를 전부 깨 붕옥이 등장해야 checkTrackOpen 이 연다.
+/** 다른 종족으로 갈 수 있나 (C.63, GDD 22-3·28장 7번 → 243장 1): 다른 트랙이 열렸을 때만 — 트랙은 스토리 모험 3챕터 보스를 잡아 붕옥이 등장해야 checkTrackOpen 이 연다.
  *  그 전에는 어떤 길로도 종족을 바꿀 수 없다(종족 id 분기 없음, 열린 트랙 수만 본다) */
 export function canSwitchFaction(save: Pick<SaveData, 'otherTracks'>): boolean {
   return save.otherTracks.length > 0;
@@ -1176,12 +1128,12 @@ export function switchTrack(save: SaveData, trackId: string, nowMs: number = Dat
   return true;
 }
 
-/** 공명 (GDD 244장 2): 스토리를 전부 깬 종족 수가 트랙 수(twoTrack.maxTracks)에 닿으면 처음 한 번 — 6~10단계 개발·합체가 열리고 공명의 정수 +30, 짧은 컷(안내 카드 hogyoku-resonance).
- *  종족 id 분기 없음 — 종족 데이터와 스토리 기록만 본다. 이번에 공명했으면 true */
+/** 공명 (GDD 244장 2 → C.734): 스토리 모험 3챕터 보스를 잡은 종족 수가 트랙 수(twoTrack.maxTracks)에 닿으면 처음 한 번 — 6~10단계 개발·합체가 열리고 공명의 정수 +30, 짧은 컷(안내 카드 hogyoku-resonance).
+ *  종족 id 분기 없음 — 종족 데이터와 트랙의 모험 기록만 본다. 이번에 공명했으면 true */
 export function checkResonance(save: SaveData, nowMs: number = Date.now(), factions: readonly { id: string }[] = FACTIONS): boolean {
   const h = save.hogyoku;
   if (!h.tabOpen || h.resonance) return false;
-  const cleared = factions.filter((f) => storyAllCleared(save, f.id)).length;
+  const cleared = factions.filter((f) => chapterBossCleared(save, trackOpenChapter(), f.id)).length;
   if (cleared < Math.min(factions.length, BALANCE.provisional.twoTrack.maxTracks)) return false;
   h.resonance = true;
   h.resonatedAt = nowMs;
@@ -1437,6 +1389,7 @@ export function inheritTranscendentTrack(chars: readonly Pick<SaveData, TrackKey
     factionId: base.factionId, transcendentId: def.id, nest, build, evolution, runLog, activeExpedition: null, lastScreen: 'room',
     rank: newRankState(), training: jsonClone(base.training), skin, rebirth, wear: { ...base.wear },
     difficulty: { unlocked, last: Math.min(unlocked, tierStar), streak: { star: Math.min(unlocked, tierStar), count: 0 } },
+    endless: mergeEndless(chars.map((t) => t.endless)), // 무한 모험 기록 (C.738): 높은 쪽
     adventure: mergeAdventure(chars.map((t) => t.adventure)), // 일반 모험 진행 (C.678): 탑처럼 높은 쪽 — 키웠던 캐릭터들의 클리어·영옥 기록 합침(영옥 다시 안 줌)
     tower: { best: Math.max(...chars.map((t) => t.tower.best)), tickets: newTickets() },
     autoAbsorb: sanitizeAutoAbsorbOptions(base.autoAbsorb), // 자동 흡수 옵션 (C.600): 키웠던 캐릭터 것을 그대로
@@ -1628,7 +1581,12 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
   // 연속 클리어 (GDD 32-1 10번): 자유 원정 귀환 +1 / 패배 0 — 스테이지 모험은 연속 클리어 없음(C.678, GDD 6-9 v6.405)
   if (!exp.stage) settleStreak(save, exp);
   // 스테이지 클리어 (C.678, GDD 6-1 v6.405): 목적지 보스를 쓰러뜨리고 귀환(map-clear) = 클리어 — 기록·영옥(노멀·어려움 첫 클리어 각 1)·다음 스테이지 열림
-  if (exp.stage) {
+  // 무한 모험 (C.738, GDD 6-18): 귀환·쓰러짐 모두 기록 — 난이도별 최고 바퀴·보스 · 첫 '깸' 영옥 · 다음 난이도 열림. 스테이지 클리어·마지막 스테이지는 안 건드린다
+  if (exp.stage?.mode === 'endless') {
+    const r = settleEndless(save.endless, exp.stage.level ?? 1, exp.stage.run ?? 1, exp.stage.bossKills ?? 0);
+    save.shared.jade += r.jade;
+    exp.endlessSettled = r;
+  } else if (exp.stage) {
     save.adventure.last = { stage: exp.stage.id, diff: exp.stage.diff };
     // 끝방 보스 확률 = 이번 모험 안의 바퀴 수 (v6.463) — 모험 사이에 남기는 회차는 없다
     if (exp.endReason === 'map-clear') {
@@ -1641,13 +1599,11 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
         const run = log.runs[log.runs.length - 1];
         if (run && run.runId === exp.runId) run.stageClear = { first: r.firstClear, jade: r.jade, ...(r.opened ? { opened: r.opened } : {}) };
       }
+      // 스토리 모험 3챕터 보스 첫 처치면 붕옥 등장 + 두 번째 트랙 (C.734 — 옛 '스토리 전부 클리어')
+      checkTrackOpen(save, nowMs);
     }
   }
-  // 스토리 화·보스 (GDD 25-3·25-4): 기록·보상. 칭호(보스 첫 처치·장 클리어)는 바로 아래 칭호 평가가 런 로그를 읽어 준다
-  if (exp.story) exp.storySettled = settleStory(save, exp, nowMs);
-  // 스토리를 전부 깼으면 붕옥 등장 + 두 번째 트랙 (GDD 243장 1)
-  if (exp.story) checkTrackOpen(save, nowMs);
-  // 자유 원정 보스 (GDD 37장): 도감 처치 수·런 로그 (골드·잔치는 원정 전리품으로 이미 들어왔다, 첫 처치 영옥·칭호 없음)
+  // 모험 보스 (GDD 37장 → C.734 스토리 모험 끝방 보스): 도감 처치 수·런 로그·첫 처치 영옥 (골드·잔치는 원정 전리품으로 이미 들어왔다)
   settleFreeBoss(save, exp, nowMs);
   checkTitles(save, 'expedition', nowMs);
   if (!canEvolve(save.evolution)) return null;
@@ -1975,61 +1931,20 @@ export function settleIdle(save: SaveData, nowMs: number = Date.now(), rand: () 
   return accrueIdle(save, nowMs) && idleClaimable(save) ? claimIdle(save, nowMs, rand) : null;
 }
 
-/** 스토리 화가 끝났을 때 (GDD 25-4·25-7): 런 로그(보스전·화), 보스 도감, 보상 — 화 클리어 골드·먹이(매번), 첫 클리어 영옥, 장 첫 완주 영옥, 보스 첫 처치 영옥.
- *  보스 처치 골드·희귀 먹이는 원정 전리품으로 이미 들어왔다 (패배로 잃지 않게 보스는 화의 마지막). 칭호는 부르는 쪽의 checkTitles 가 런 로그로 준다 */
-export function settleStory(save: SaveData, exp: ExpeditionState, nowMs: number = Date.now()): StorySettlement {
-  const st = exp.story!;
-  const SX = BALANCE.provisional.story;
-  const BX = BALANCE.provisional.boss;
-  const prog = storyProgressOf(save);
-  const key = episodeKey(st.chapterId, st.episodeId);
-  const out: StorySettlement = { chapterId: st.chapterId, episodeId: st.episodeId, cleared: st.cleared, firstClear: false, gold: 0, food: [SX.episodeFood as FoodId, 0], jade: 0, chapterCleared: false, bossFirstKill: null };
-  const br = st.bossResult;
-  if (br) {
-    const dex = save.bossDex[br.bossId];
-    const firstKill = br.won && !dex;
-    if (br.won) save.bossDex[br.bossId] = { kills: (dex?.kills ?? 0) + 1, firstAt: dex?.firstAt ?? nowMs };
-    if (firstKill) {
-      out.bossFirstKill = br.bossId;
-      out.jade += BX.reward.firstJade;
-    }
-    save.runLog.bossBattles.push({ at: nowMs, runId: exp.runId, factionId: save.factionId, bossId: br.bossId, won: br.won, firstKill, durationSeconds: br.durationSeconds, phase: br.phase, seals: br.seals, lossReason: br.lossReason, tierIndex: exp.evolution.tierIndex, episode: key, source: 'story', difficulty: exp.difficulty });
-  }
-  if (st.cleared) {
-    const had = prog.cleared[key];
-    out.firstClear = !had;
-    prog.cleared[key] = { firstAt: had?.firstAt ?? nowMs, clears: (had?.clears ?? 0) + 1 };
-    out.gold = SX.episodeGold;
-    out.food = [SX.episodeFood as FoodId, addFood(save.shared.food, SX.episodeFood as FoodId, 1)];
-    save.shared.tradeCoins += out.gold;
-    // 붕옥 재료는 스토리에서 주지 않는다 (GDD 12-3 v6.015 — 사냥 드롭·우라하라뿐, 옛 화 첫 클리어·장 보스 파편 삭제)
-    if (out.firstClear) out.jade += SX.firstClearJade;
-    const eps = chapterContent(save.factionId, st.chapterId)?.episodes ?? [];
-    if (!prog.chapters.includes(st.chapterId) && eps.length > 0 && eps.every((e) => prog.cleared[episodeKey(st.chapterId, e.id)])) {
-      prog.chapters.push(st.chapterId);
-      out.chapterCleared = true;
-      out.jade += chapterClearJade(st.chapterId);
-    }
-  }
-  save.shared.jade += out.jade;
-  save.runLog.storyRuns.push({ at: nowMs, runId: exp.runId, factionId: save.factionId, chapterId: st.chapterId, episodeId: st.episodeId, cleared: st.cleared, firstClear: out.firstClear, chapterCleared: out.chapterCleared, tierIndex: exp.evolution.tierIndex });
-  return out;
-}
-
-/** 스토리에서 한 번 이긴 보스 id (GDD 37장 1번): 보스 도감에 처치가 있는 보스. 자유 원정 출발 때 createExpedition 의 bossesBeaten 으로 넘긴다 */
-export function bossesBeaten(save: Pick<SaveData, 'bossDex'>): string[] {
-  // 스토리 보스 테이블에 있는 것만 (C.565: 보스전 보스 br-… 도 보스 도감에 처치가 남지만 자유 원정 보스 후보가 아니다)
-  return Object.entries(save.bossDex ?? {}).filter(([id, d]) => (d?.kills ?? 0) > 0 && isBossId(id)).map(([id]) => id);
-}
-
-/** 자유 원정 보스전 정산 (GDD 37장 4·6번): 이기면 보스 도감 처치 수 +1, 런 로그 bossBattles 에 source "free"·원정 ★. 첫 처치 영옥·칭호는 스토리에서 이미 받았으므로 없다 */
+/** 모험 보스전 정산 (GDD 37장 4·6번 → C.734 스토리 모험 끝방 보스): 이기면 보스 도감 처치 수 +1, 런 로그 bossBattles 에 source "free"·원정 ★.
+ *  보스 첫 처치(도감 처치 0 → 1)면 영옥 boss.reward.firstJade (옛 스토리 보스 첫 처치 영옥을 옮김). 칭호(보스 처치)는 칭호 평가가 런 로그로 준다 */
 export function settleFreeBoss(save: SaveData, exp: ExpeditionState, nowMs: number = Date.now()): void {
   const br = exp.freeBoss?.result;
   if (!br) return;
   const dex = save.bossDex[br.bossId];
+  const firstKill = br.won && !dex;
   if (br.won) save.bossDex[br.bossId] = { kills: (dex?.kills ?? 0) + 1, firstAt: dex?.firstAt ?? nowMs };
+  if (firstKill) {
+    save.shared.jade += BALANCE.provisional.boss.reward.firstJade;
+    exp.bossFirstJade = BALANCE.provisional.boss.reward.firstJade;
+  }
   save.runLog.bossBattles.push({
-    at: nowMs, runId: exp.runId, factionId: save.factionId, bossId: br.bossId, won: br.won, firstKill: false, durationSeconds: br.durationSeconds, phase: br.phase, seals: br.seals,
+    at: nowMs, runId: exp.runId, factionId: save.factionId, bossId: br.bossId, won: br.won, firstKill, durationSeconds: br.durationSeconds, phase: br.phase, seals: br.seals,
     lossReason: br.lossReason, tierIndex: exp.evolution.tierIndex, episode: null, source: 'free', difficulty: exp.difficulty,
   });
 }
@@ -3204,6 +3119,17 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
       if (ex && isRec(ex.stage)) ex.stage.run = 1;
     });
   },
+  // 124 → 125 (C.734, GDD 6-1 v6.464 옛 스토리 삭제 → 스토리 모험): 슬롯 story(스토리 진행) 칸 버림 · 진행 중이던 옛 스토리 화 원정 중간 저장은 버림(정산 없이 — 화 보상 자체가 없어졌다).
+  //  런 로그 storyRuns·bossBattles.episode 는 읽기만 남긴다(옛 기록). 이미 받은 칭호·영옥·열린 붕옥·트랙은 그대로
+  124: (save) => {
+    delete (save as unknown as Record<string, unknown>).story;
+    forEachTrack(save, (t) => {
+      const snap = t.activeExpedition as unknown;
+      if (isRec(snap) && isRec(snap.exp) && snap.exp.story != null) t.activeExpedition = null;
+    });
+  },
+  // 125 → 126 (C.738, GDD 6-18 무한 모험): 트랙마다 새 무한 모험 기록(난이도 1 열림). 원정 중간 저장 stage.level·런 로그 stageLevel 은 선택 필드
+  125: (save) => forEachTrack(save, (t) => { (t as unknown as Record<string, unknown>).endless = newEndlessState(); }),
 };
 
 /** 형식 112 → 113 (C.657, GDD 9-1 v6.384 장비 개편 1차 — 기획 초안 gear-plan-1205 '옛 세이브' 추천안, 마스터AV 지시):
@@ -3956,8 +3882,7 @@ export function migrateSave(raw: unknown, min: number = saveFormatGate.min): Sav
     save.meta.format = 21;
   }
   if (save.meta.format < 22) {
-    // 형식 21 → 22 (C.58, GDD 25-3·25-4): 스토리 진행(빈 진행)·보스 도감(빈 도감)·보스전·스토리 화 기록(빈 목록). 원정 중간 저장은 형식 6 이 아니면 이어하지 않는다
-    save.story = {};
+    // 형식 21 → 22 (C.58, GDD 25-3·25-4): 보스 도감(빈 도감)·보스전·스토리 화 기록(빈 목록). 원정 중간 저장은 형식 6 이 아니면 이어하지 않는다 (옛 스토리 진행 칸은 C.734 에 삭제)
     save.bossDex = {};
     save.runLog.bossBattles = [];
     save.runLog.storyRuns = [];
@@ -4107,7 +4032,7 @@ export function migrateSave(raw: unknown, min: number = saveFormatGate.min): Sav
     ab.detached = ab.detached.filter((id) => save.shared.traits.includes(id));
     if (ab.detached.length === 0) delete ab.detached;
   });
-  save.story = sanitizeStory(save.story);
+  delete (save as unknown as Record<string, unknown>).story; // 옛 스토리 진행 (C.734 삭제 — 형식 125 변환이 지운다, 혹시 남았으면)
   save.bossDex = sanitizeBossDex(save.bossDex);
   save.enemyDex = sanitizeEnemyDex(save.enemyDex);
   save.dexSort = sanitizeDexSort(save.dexSort);
@@ -4259,6 +4184,7 @@ function sanitizeTrackFields(t: Pick<SaveData, TrackKey>, owned: readonly string
   t.runLog.tutorialRewards = Array.isArray(t.runLog.tutorialRewards) ? t.runLog.tutorialRewards : [];
   t.difficulty = sanitizeDifficulty(t);
   t.adventure = sanitizeAdventure(t.adventure); // 일반 모험 진행 (C.678, 형식 118)
+  t.endless = sanitizeEndless(t.endless); // 무한 모험 기록 (C.738, 형식 126)
   t.tower = sanitizeTower(t.tower);
   t.weapon = sanitizeWeapon(t.weapon); // 고유 무기 (C.583, 형식 104)
   t.autoAbsorb = sanitizeAutoAbsorbOptions(t.autoAbsorb); // 자동 흡수 옵션 (C.600, 형식 107)
@@ -4597,7 +4523,7 @@ export function loadSave(storage: StorageLike, key: string = SAVE_KEY): SaveData
     }
     if (save) {
       checkTitles(save, 'load');
-      checkTrackOpen(save); // 이미 스토리를 전부 깬 옛 세이브는 여기서 붕옥이 등장하고 두 번째 트랙이 열린다 (GDD 243장 1)
+      checkTrackOpen(save); // 이미 스토리 모험 3챕터 보스를 잡은 세이브는 여기서 붕옥이 등장하고 두 번째 트랙이 열린다 (C.734)
       syncPetSlots(save);
     }
     return save;

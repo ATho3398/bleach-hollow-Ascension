@@ -7,17 +7,16 @@ import { advance, chooseAbsorb, conditionFloor, createExpedition, finishBattle, 
 import { newFoodStock, settleFood } from '../src/engine/food';
 import { expeditionEndVitals } from '../src/engine/nest';
 import { fillDefaultTraits, newTestSave } from '../src/engine/testMode';
-import { newSaveData, sanitizeDeck, settleStory } from '../src/game';
+import { newSaveData, sanitizeDeck } from '../src/game';
 import { getFaction } from '../src/data/factions';
 
 const PX = BALANCE.provisional.expedition;
 const SKILL = { id: 't-fire-a', element: 'fire', category: 'physical', role: 'attack', powerInAttacks: 1, chainBonus: null, powerMultiplier: 1 } as const;
 
-function mk(fid: string, story: { chapterId: string; episodeId: string } | null, over: { condition?: number } = {}): ExpeditionState {
+function mk(fid: string, _story: null, over: { condition?: number } = {}): ExpeditionState {
   const save = newSaveData(fid, 1);
   return createExpedition({
     factionId: fid, seed: 7, hunger: 20, condition: over.condition ?? 80, deck: sanitizeDeck(save.tiles, fid), build: save.build, evolution: save.evolution,
-    ...(story ? { story } : {}),
   });
 }
 
@@ -36,29 +35,11 @@ function winPlain(exp: ExpeditionState, cls: 'normal' | 'elite'): void {
   finishBattle(exp, b);
 }
 
-describe('C.95 ① 스토리 흡수 목표 화 (GDD 42장 1번)', () => {
-  for (const fid of ['hollow', 'shinigami']) {
-    it(`${fid}: 1장 3화(강적 흡수)에서 강적을 이기면 조건 없이 흡수 화면 → 흡수하면 목표 +1`, () => {
-      const exp = mk(fid, { chapterId: 'ch1', episodeId: 'ep3' });
-      winPlain(exp, 'elite');
-      expect(exp.phase).toBe('absorb');
-      expect(exp.absorbOffer!.reasons).toEqual(['victory']); // C.125 (71장): 흡수 조건 삭제 — 스토리 목표 화도 그냥 승리
-      chooseAbsorb(exp, exp.absorbOffer!.candidates[0] ?? null, 0);
-      expect(exp.story!.progress).toBe(1);
-    });
-  }
-  it('2장 3화(강적 2마리 흡수)도 같다', () => {
-    const exp = mk('hollow', { chapterId: 'ch2', episodeId: 'ep3' });
-    winPlain(exp, 'elite');
-    expect(exp.phase).toBe('absorb');
-  });
-  it('C.125 (71장): 그 화의 일반 적·다른 목표 화·자유 원정도 이기면 언제나 흡수 화면', () => {
-    const a = mk('hollow', { chapterId: 'ch1', episodeId: 'ep3' });
+describe('C.95 ① 이기면 언제나 흡수 화면 (C.125 71장 — 옛 스토리 흡수 목표 화는 C.734 삭제)', () => {
+  it('일반·강적 모두 흡수 화면', () => {
+    const a = mk('hollow', null);
     winPlain(a, 'normal');
     expect(a.phase).toBe('absorb');
-    const b = mk('hollow', { chapterId: 'ch1', episodeId: 'ep1' });
-    winPlain(b, 'elite');
-    expect(b.phase).toBe('absorb');
     const c = mk('hollow', null);
     winPlain(c, 'elite');
     expect(c.phase).toBe('absorb');
@@ -121,16 +102,5 @@ describe('C.95 ④ 넘친 먹이 → 골드 — GDD v6.005 에서 삭제(먹이 
     expect(r.overflowGold).toBeUndefined();
     expect(s.snack).toBe(11);
   });
-  it('화 보상 먹이: 많이 가져도 받는다 · 골드는 화 보상 골드만', () => {
-    const save = newSaveData('hollow', 1);
-    const SX = BALANCE.provisional.story;
-    save.shared.food[SX.episodeFood as 'basic'] = 9;
-    const exp = mk('hollow', { chapterId: 'ch1', episodeId: 'ep1' });
-    exp.story!.cleared = true;
-    const before = save.shared.tradeCoins;
-    const r = settleStory(save, exp, 1);
-    expect(r.food[1]).toBe(1);
-    expect(r.overflowGold).toBeUndefined();
-    expect(save.shared.tradeCoins - before).toBe(SX.episodeGold);
-  });
+
 });

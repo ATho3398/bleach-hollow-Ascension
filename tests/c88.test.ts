@@ -8,7 +8,6 @@ import { FACTIONS } from '../src/data/factions';
 import { GROUNDS, openGrounds } from '../src/data/grounds';
 import { STAT_IDS } from '../src/data/schema';
 import { COSMETIC_ITEMS } from '../src/data/shop';
-import { STORY_CHAPTERS, chapterContent, episodeKey } from '../src/data/story';
 import { TRAITS } from '../src/data/traits';
 import { buildCombatParams } from '../src/engine/absorb';
 import { buildBattleRecord, createCombat } from '../src/engine/combat';
@@ -101,14 +100,6 @@ describe('전체 해금 (38-3)', () => {
       expect(s.formDex.sort()).toEqual(FORM_TABLE.map((x) => x.id).sort());
       expect(s.difficulty.unlocked).toBe(MAX_EXPEDITION_DIFFICULTY); // C.640: ★ 전부 = '다 키운 몸' ★ 까지
       expect(openGrounds(s.evolution.tierIndex).length).toBe(GROUNDS.length);
-      for (const g of FACTIONS) {
-        for (const ch of STORY_CHAPTERS) {
-          const c = chapterContent(g.id, ch.id);
-          if (!c) continue;
-          for (const ep of c.episodes) expect(s.story[g.id]!.cleared[episodeKey(ch.id, ep.id)]).toBeDefined();
-          expect(s.story[g.id]!.chapters).toContain(ch.id);
-        }
-      }
       expect(s.training.completed).toBe(true);
       expect(trainingGate(s.training, s.evolution.tierIndex, 100).ok).toBe(true);
       expect(canRebirth(s.evolution)).toBe(true);

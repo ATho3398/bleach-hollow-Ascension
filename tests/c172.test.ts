@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { abortExpedition, advance, canAbort, canAbortBattle, createExpedition, summarize, type ExpeditionState } from '../src/engine/expedition';
 import { newSaveData, recordExpedition } from '../src/game';
 import { getFaction } from '../src/data/factions';
-import { objectiveText } from '../src/ui/storyView';
 import { FLOAT_SPOTS, HURT_SPOTS } from '../src/ui/bha/battle';
 
 const read = (p: string) => readFileSync(p, 'utf8');
@@ -62,11 +61,7 @@ describe('원정 전투 일시정지 [귀환] (화면)', () => {
 });
 
 describe('남은 점검 항목', () => {
-  it("탑 카드·스토리 목표의 '흡수' → 종족 설정 행동 이름", () => {
-    const H = getFaction('hollow');
-    const S = getFaction('shinigami');
-    expect(objectiveText({ type: 'absorb', enemyClass: 'elite', count: 1 }, H)).toBe(`강적 1마리 ${H.absorbActionName}`);
-    expect(objectiveText({ type: 'absorb', enemyClass: 'normal', count: 2 }, S)).toBe(`일반 적 2마리 ${S.absorbActionName}`);
+  it("탑 카드의 '흡수' → 종족 설정 행동 이름 (옛 스토리 목표 문구는 C.734 삭제)", () => {
     expect(read('src/ui/towerView.ts')).not.toContain('잃는 것이 없다'); // C.671: 탑 카드 규칙 줄 삭제(사용자 "지워; 저게 왜필요해")
     expect(read('src/ui/towerView.ts')).not.toContain('흡수 없음');
   });

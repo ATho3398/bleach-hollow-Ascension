@@ -3,6 +3,7 @@
 import type { TitleCondition, TitleDef } from '../../data/schema';
 import type { RunLog } from '../runLog';
 import { BALANCE } from '../../config/balance';
+import { CHAPTERS } from '../../data/adventure';
 
 /** 지금 상태 (런 로그에 없는 값, lineageStatTotal 조건이 읽는다 — GDD 49-8). 부르는 쪽(game.ts)이 채운다 */
 export interface TitleLive {
@@ -86,8 +87,12 @@ export function checkCondition(c: TitleCondition, log: RunLog, live?: TitleLive)
       return (log.trainings ?? []).some((t) => t.completedNow);
     case 'bossDefeated':
       return (log.bossBattles ?? []).some((b) => b.won && b.bossId === c.bossId);
-    case 'storyChapterCleared':
-      return (log.storyRuns ?? []).some((r) => r.chapterCleared && r.chapterId === c.chapterId);
+    case 'chapterBossCleared': {
+      // 스토리 모험 n챕터 마지막 스테이지를 일반으로 깬 원정 기록 (C.734)
+      const ch = CHAPTERS.find((x) => x.no === c.chapter);
+      const last = ch?.stages[ch.stages.length - 1]?.id;
+      return !!last && log.runs.some((r) => !!r.stageClear && r.stage === last && (r.stageDiff ?? 'normal') === 'normal');
+    }
     case 'towerFloorCleared':
       return (log.towerBattles ?? []).some((b) => b.won && b.floor >= c.floor);
     case 'transcendentsCollected':

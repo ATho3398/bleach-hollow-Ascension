@@ -254,7 +254,7 @@ describe('중간 저장 · 세이브 형식 108', () => {
     expect(restoreExpedition(bad2)).toMatchObject({ ok: false, reason: 'corrupt' });
   });
   it('107 → 108: 트랙마다 mazeMemory {} · 진행 중 옛 갈래 지도 원정은 귀환으로 정산(런 로그 한 줄, 중간 저장 비움)', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(124); // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108)
+    expect(SAVE_FORMAT_VERSION).toBe(126); // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108)
     expect(SAVE_MIGRATIONS[107]).toBeTypeOf('function');
     const s = newSaveData('hollow', 1);
     const exp = createExpedition({ factionId: 'hollow', seed: 4, hunger: 10, condition: 100, deck: DECK, runId: 1 });
@@ -267,7 +267,7 @@ describe('중간 저장 · 세이브 형식 108', () => {
     old.activeExpedition = snap;
     const runs = old.runLog.runs.length;
     const m = migrateSave(old)!;
-    expect(m.meta.format).toBe(124); // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111)
+    expect(m.meta.format).toBe(126); // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111)
     expect(m.mazeMemory).toEqual({});
     expect(m.activeExpedition).toBeNull();
     expect(m.runLog.runs.length).toBe(runs + 1);

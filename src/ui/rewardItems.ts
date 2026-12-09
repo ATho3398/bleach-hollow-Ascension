@@ -136,15 +136,12 @@ export function expeditionRewardSpecs(exp: ExpeditionState, faction: Pick<Factio
   if ((exp.ticketFinds?.length ?? 0) > 0) out.push({ kind: 'ticket', n: exp.ticketFinds!.length });
   for (const f of exp.sortieFinds ?? []) out.push({ kind: 'item', id: f.id, n: 1 });
   for (const f of exp.engraveFinds ?? []) out.push({ kind: 'engrave', id: f.stone, n: 1 });
-  // 스토리 화 보상 (따로 정산 — storySettled): 골드·먹이·영옥(첫 클리어 + 장 클리어 + 보스 첫 처치)
-  const st = exp.storySettled;
-  if (st?.cleared) {
-    if (st.gold > 0) out.push({ kind: 'gold', n: st.gold });
-    if (st.food[1] > 0) out.push({ kind: 'food', id: st.food[0], n: st.food[1] });
-  }
-  if ((st?.jade ?? 0) > 0) out.push({ kind: 'jade', n: st!.jade });
+  // 보스 첫 처치 영옥 (C.734 — 옛 스토리 보스 첫 처치 영옥을 옮김, game.ts settleFreeBoss 가 이미 지갑에)
+  if (exp.freeBoss?.result?.won && exp.bossFirstJade) out.push({ kind: 'jade', n: exp.bossFirstJade });
   // 스테이지 첫 클리어 영옥 (C.680 — 노멀·어려움 첫 클리어 각 1)
   if ((exp.stageSettled?.jade ?? 0) > 0) out.push({ kind: 'jade', n: exp.stageSettled!.jade });
+  // 무한 모험 난이도 첫 '깸' 영옥 (C.738)
+  if ((exp.endlessSettled?.jade ?? 0) > 0) out.push({ kind: 'jade', n: exp.endlessSettled!.jade });
   // 챕터 보스 어려움 첫 클리어 장신구 (C.712) — 가득이면 판 골드는 상세 한 줄
   const sg = exp.stageSettled?.gear;
   if (sg) out.push({ kind: 'gear', gearKind: sg.kind, grade: sg.grade, ...(sg.sold > 0 ? { sold: sg.sold } : {}) });

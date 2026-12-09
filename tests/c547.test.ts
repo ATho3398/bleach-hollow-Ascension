@@ -109,17 +109,13 @@ describe('기기 조작 = 수련장과 같은 규칙', () => {
 });
 
 describe('그대로 둔 것', () => {
-  it('머리 제목 토글(자유 모험/스토리) · [준비]/[타일 배치] 탭 · 타일 안내 대상', () => {
-    expect(pv).toContain("departTabs('free'");
+  it('머리 = 제목(C.734 옛 [자유 모험|스토리] 토글 삭제) · [준비]/[타일 배치] 탭 · 타일 안내 대상', () => {
+    expect(pv).not.toContain('departTabs');
     expect(pv).toContain("k === 'prep' ? '준비' : '타일 배치'");
     expect(pv).toContain("setMode?.(h.placeOnly ? 'place' : h.startMode ?? 'prep');");
     const guides = read('src/data/help/guides.json');
     expect(guides).toContain('@.bha-plan__modetabs');
     expect(guides).toContain('@.bha-plan__side');
-  });
-  it('스토리 쪽은 이미 같은 틀(왼쪽 장 목록 · 오른쪽 화 목록) — 바꾸지 않음', () => {
-    const sv = read('src/ui/storyView.ts');
-    expect(sv).toContain("const { app } = lcdPage(root, { cls: 'bha-story', cols: '2fr 3fr' }, head, [md.list], [md.detail]);");
   });
   it('첫 모험(튜토리얼)은 준비 화면 없이 강제 흐름 그대로', () => {
     expect(read('src/ui/app.ts')).toContain('askDying(s, () => (firstRunPending(s) ? startTutorialRun(faction) : chapterMapScreen(faction)));'); // C.692 일반 모험 = 챕터 맵
