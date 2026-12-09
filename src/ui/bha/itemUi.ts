@@ -143,28 +143,40 @@ export const FIT_ART_MIN = 0.6;
  */
 export function fitArt(src: string, fill = FIT_ART_FILL): HTMLElement {
   const box = el('span', 'bha-itemart bha-itemart--fit');
+  box.dataset.fill = String(fill);
   const img = el('img', 'bha-itemart--img') as HTMLImageElement;
   img.src = src;
   img.alt = '';
   img.draggable = false;
   box.append(img);
-  const fit = () => {
-    const bw = box.clientWidth, bh = box.clientHeight;
-    if (!img.naturalWidth || !img.naturalHeight || !(bw > 0) || !(bh > 0)) return;
-    const o = opaqueBox(img) ?? { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
-    const k = Math.min(bw / o.w, bh / o.h); // 칸에 꽉 차는 배율
-    const n = Math.max(1, Math.min(Math.floor(k), Math.round(k * fill))); // 정수 배율
-    const z = k >= 1 && n / k >= FIT_ART_MIN ? n : k * fill; // 정수로는 칸의 60%도 못 채우면(1.5배 자리에 1배) 비율 그대로 80%
-    img.classList.add('is-pixelfit');
-    img.style.width = `${Math.round(img.naturalWidth * z)}px`;
-    img.style.height = `${Math.round(img.naturalHeight * z)}px`;
-    img.style.left = `${Math.round((bw - o.w * z) / 2 - o.x * z)}px`;
-    img.style.top = `${Math.round((bh - o.h * z) / 2 - o.y * z)}px`;
-  };
-  img.addEventListener('load', fit);
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(box);
-  else if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(fit);
+  bindFitArt(box);
   return box;
+}
+
+/** fitArt 칸에 맞춤을 건다 — cloneNode 로 복사한 칸(상세 창 머리 아이콘)은 리스너가 안 따라오니 root 안 칸마다 다시 건다 */
+export function bindFitArt(root: HTMLElement): void {
+  const boxes = root.classList.contains('bha-itemart--fit') ? [root] : [...root.querySelectorAll<HTMLElement>('.bha-itemart--fit')];
+  for (const box of boxes) {
+    const img = box.querySelector<HTMLImageElement>('img');
+    if (!img) continue;
+    const fill = Number(box.dataset.fill) || FIT_ART_FILL;
+    const fit = () => {
+      const bw = box.clientWidth, bh = box.clientHeight;
+      if (!img.naturalWidth || !img.naturalHeight || !(bw > 0) || !(bh > 0)) return;
+      const o = opaqueBox(img) ?? { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
+      const k = Math.min(bw / o.w, bh / o.h); // 칸에 꽉 차는 배율
+      const n = Math.max(1, Math.min(Math.floor(k), Math.round(k * fill))); // 정수 배율
+      const z = k >= 1 && n / k >= FIT_ART_MIN ? n : k * fill; // 정수로는 칸의 60%도 못 채우면(1.5배 자리에 1배) 비율 그대로 80%
+      img.classList.add('is-pixelfit');
+      img.style.width = `${Math.round(img.naturalWidth * z)}px`;
+      img.style.height = `${Math.round(img.naturalHeight * z)}px`;
+      img.style.left = `${Math.round((bw - o.w * z) / 2 - o.x * z)}px`;
+      img.style.top = `${Math.round((bh - o.h * z) / 2 - o.y * z)}px`;
+    };
+    img.addEventListener('load', fit);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(box);
+    else if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(fit);
+  }
 }
 
 /** 카드 격자: 4열, 세로로 스크롤 (2줄이 한 번에 보이는 높이) + 넘치면 바닥 '▼ 더 있음' (PROMPT 5절 2) */
@@ -254,7 +266,9 @@ export function itemDialog(s: ItemDialogSpec): () => void {
   if (big) {
     if (s.tag) big.append(el('span', 'bha-itemmodal__tag', s.tag));
     big.append(s.art);
-    headArt.append(s.art.cloneNode(true));
+    const copy = s.art.cloneNode(true) as HTMLElement;
+    headArt.append(copy);
+    if (copy instanceof HTMLElement) bindFitArt(copy); // 칸 맞춤 그림은 복사본에도 맞춤을 다시 건다 (C.741)
   } else headArt.append(s.art);
   const titles = el('div', 'bha-itemmodal__titles');
   titles.append(el('small', 'bha-itemmodal__heading', s.heading), el('h3', 'bha-itemmodal__name', s.name));

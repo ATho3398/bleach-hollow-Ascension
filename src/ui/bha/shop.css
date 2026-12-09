@@ -79,7 +79,7 @@
 .bha-itemmodal__icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--bha-r-sm); background: var(--bha-bg-0); box-shadow: inset 0 0 0 1px var(--bha-line-1); color: var(--bha-text-2); overflow: hidden; }
 .bha-itemmodal__icon .bha-icon { width: 24px; height: 24px; }
 .bha-itemmodal__icon .bha-itemart--img { max-height: 34px; }
-.bha-itemmodal__art > .bha-itemart--fit { min-height: 96px; }
+.bha-itemmodal__art > .bha-itemart--fit, .bha-itemmodal__art > .bha-itemart--fiticon { min-height: 96px; }
 .bha-itemmodal__icon .bha-itemart--swatch { width: 22px; height: 22px; }
 .bha-itemmodal__titles { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .bha-itemmodal__heading { font-size: var(--bha-fs-xs); color: var(--bha-text-3); line-height: 1.2; }
@@ -107,7 +107,11 @@
 .bha-itemcard.is-grade-rare { box-shadow: 0 0 0 1px var(--bha-heal), inset 0 1px 0 var(--bha-hi), inset 0 -2px 0 var(--bha-lo); }
 .bha-itemcard.is-grade-epic { box-shadow: 0 0 0 1px var(--bha-seal), inset 0 1px 0 var(--bha-hi), inset 0 -2px 0 var(--bha-lo); }
 .bha-itemcard.is-grade-legendary { box-shadow: 0 0 0 1px var(--bha-rare), inset 0 1px 0 var(--bha-hi), inset 0 -2px 0 var(--bha-lo); }
-.bha-itemcard.is-grade-rare.is-worn, .bha-itemcard.is-grade-epic.is-worn, .bha-itemcard.is-grade-legendary.is-worn { box-shadow: 0 0 0 2px var(--bha-rare), inset 0 1px 0 var(--bha-hi); }
+/* 낀 장비 카드 = 등급 색 테두리 유지(굵게만) — 낀 표시는 배지 글('착용'·'n번 착용') (C.741, 사용자 2026-12-09 "그 티어 색 유지를 해야지") */
+.bha-itemcard.is-grade-normal.is-worn { box-shadow: 0 0 0 2px var(--bha-line-2), inset 0 1px 0 var(--bha-hi); }
+.bha-itemcard.is-grade-rare.is-worn { box-shadow: 0 0 0 2px var(--bha-heal), inset 0 1px 0 var(--bha-hi); }
+.bha-itemcard.is-grade-epic.is-worn { box-shadow: 0 0 0 2px var(--bha-seal), inset 0 1px 0 var(--bha-hi); }
+.bha-itemcard.is-grade-legendary.is-worn { box-shadow: 0 0 0 2px var(--bha-rare), inset 0 1px 0 var(--bha-hi); }
 .is-grade-normal .bha-icon { color: var(--bha-text-2); }
 .is-grade-rare .bha-icon { color: var(--bha-heal); }
 .is-grade-epic .bha-icon { color: var(--bha-seal); }
@@ -137,11 +141,16 @@
 .bha-itemart--fit > .bha-itemart--img { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; image-rendering: pixelated; }
 .bha-itemart--fit > .bha-itemart--img.is-pixelfit { inset: auto; margin: 0; max-width: none; max-height: none; object-fit: fill; }
 .bha-itemcard__art:has(> .bha-itemart--fit) { overflow: hidden; }
+/* 그림 없는 장비 아이콘 (C.741): 칸 맞춤 그림과 같은 비율 — 칸의 80% 정사각 */
+.bha-itemart.bha-itemart--fiticon { position: relative; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden; }
+.bha-itemart.bha-itemart--fiticon > .bha-icon.bha-icon { position: absolute; inset: 0; margin: auto; width: 80%; height: 80%; }
+/* 카드 배지('착용'·'n번 착용'·'동행 중')는 큰 그림 위에 (C.741) */
+.bha-itemcard__badge { z-index: 1; }
 /* 장비 탭 펫 카드: 그림 자리 = 이름 줄 위 남는 칸 전부 */
-.bha-itemgrid--equip .bha-itemcard:has(.bha-itemart--fit) { justify-content: flex-start; }
-.bha-itemgrid--equip .bha-itemcard__art:has(> .bha-itemart--fit) { flex: 1 1 0; width: 100%; height: auto; min-height: 0; }
+.bha-itemgrid--equip .bha-itemcard:has(.bha-itemart--fit, .bha-itemart--fiticon) { justify-content: flex-start; }
+.bha-itemgrid--equip .bha-itemcard__art:has(> .bha-itemart--fit, > .bha-itemart--fiticon) { flex: 1 1 0; width: 100%; height: auto; min-height: 0; }
 .bha-eqslot--pet .bha-itemart--img { width: 28px; height: 28px; object-fit: contain; image-rendering: pixelated; }
-.bha-eqslot--pet > .bha-itemart--fit { flex: 1 1 0; width: 100%; min-height: 28px; }
+.bha-eqslot > .bha-itemart--fit, .bha-eqslot > .bha-itemart--fiticon { flex: 1 1 0; width: 100%; min-height: 28px; }
 .bha-eqslot--pet > .bha-itemart--fit > .bha-itemart--img { width: auto; height: auto; }
 .bha-eqslot--pet:not(.is-empty) { --g: var(--bha-accent); }
 .bha-eqslot.is-locked { opacity: .55; }

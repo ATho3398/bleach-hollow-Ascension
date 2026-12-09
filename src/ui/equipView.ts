@@ -31,7 +31,7 @@ import { pickDialog } from './pickDialog';
 import { shownName } from './displayName';
 import { confirmDialog } from './confirmDialog';
 import { button, h, icon, iconImage } from './bha/dom';
-import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, pixelFit } from './bha/itemUi';
+import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, fitArt, pixelFit } from './bha/itemUi';
 import { showToast } from './bha/nest';
 import { roomCharArt } from './bha/room';
 import { enableDrag } from './bha/dragdrop';
@@ -59,9 +59,14 @@ export function gearIconId(kind: GearKind, grade: string, legend?: string, name?
   const byKind = `gear-${kind}`;
   return grade !== 'legendary' && iconImage(byKind)?.src ? byKind : GEAR_KIND_ICONS[kind];
 }
+/** 장비 그림 (C.741, GDD 9-1 v6.471 — 사용자 2026-12-09 "장비도 좆만해서 하나도 안보이고"): 그림 파일이 있으면 칸 맞춤 그림(fitArt — 여백 뺀 그림이 칸의 약 80%, 정수 배율),
+ *  그림 없는 기본 아이콘(방패·토끼 등)은 같은 칸 비율로 키운 아이콘(bha-itemart--fiticon). 칸 = 부모 그림 자리 */
 export function gearArt(kind: GearKind, grade: string, legend?: string, name?: string): HTMLElement {
-  const a = iconArt(gearIconId(kind, grade, legend, name));
-  a.classList.add(`is-grade-${grade}`);
+  const id = gearIconId(kind, grade, legend, name);
+  const src = iconImage(id)?.src;
+  const a = src ? fitArt(src) : iconArt(id);
+  if (!src) a.classList.add('bha-itemart--fiticon');
+  a.classList.add('bha-itemart--gear', `is-grade-${grade}`);
   return a;
 }
 
@@ -323,7 +328,8 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     b.type = 'button';
     b.dataset.slot = s;
     b.dataset.drag = 'slot';
-    b.append(icon(GEAR_KIND_ICONS[GEAR_SLOT_KIND[s]]), h('span', 'bha-eqslot__name', gearSlotName(s, faction)));
+    // 낀 장비 = 그 장비 그림 + 이름 (C.741, 사용자 2026-12-09 "착용해도 왼쪽 착용장비창 안바뀜"), 빈 칸 = 종류 아이콘 + 칸 이름
+    b.append(it ? gearArt(it.kind, it.grade, it.legend, it.name) : icon(GEAR_KIND_ICONS[GEAR_SLOT_KIND[s]]), h('span', 'bha-eqslot__name', it ? shownName(gearName(it, faction)) : gearSlotName(s, faction)));
     if (it?.plus) b.append(h('b', 'bha-eqslot__plus', `+${it.plus}`));
     b.setAttribute('aria-label', `${gearSlotName(s, faction)}: ${it ? gearName(it, faction) : '비어 있음'}`);
     b.title = it ? gearName(it, faction) : '비어 있음 — 오른쪽에서 골라 착용';
@@ -419,7 +425,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     const worn = equippedSlotOf(g, it.uid);
     const card = itemCard({
       id: it.uid, name: gearName(it, faction), art: gearArt(it.kind, it.grade, it.legend, it.name), grade: it.grade,
-      badge: worn ? (slotsForKind(it.kind).length > 1 ? `착용 · ${gearSlotName(worn, faction)}` : '착용') : undefined,
+      badge: worn ? (slotsForKind(it.kind).length > 1 ? `${slotsForKind(it.kind).indexOf(worn) + 1}번 착용` : '착용') : undefined, // C.741: 장신구 = 'n번 착용'
       state: worn ? 'worn' : undefined,
       onClick: () => openGear(faction, save, it.uid, changedAt(`item:${it.uid}`)),
     });
