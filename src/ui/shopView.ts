@@ -24,7 +24,8 @@ import blurbsJson from '../data/shop/blurbs.json';
 import { h, icon, provisionalTag } from './bha/dom';
 import { charArt } from '../data/art/manifest';
 import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, moreHint, swatchArt } from './bha/itemUi';
-import { foodArt } from './bha/lootGrid';
+import { consumableArt, foodArt } from './bha/lootGrid';
+import { itemArtSrc } from './bha/itemArt';
 import { deviceCards, deviceEntries } from './bha/deviceCards';
 import type { Device } from './bha/device';
 import { lcdHead, lcdPage } from './bha/lcdpage';
@@ -219,6 +220,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     if (wi?.item && getGoldItem(wi.item)) return artOf({ ...row, id: wi.item }, big); // 옛 상점 물건(약·초기화권) = 그 물건 그림 (C.664)
     if (wi?.kind === 'evBook') return iconArt('i-dex'); // 노력치 책 (C.582)
     if (gold?.kind === 'food' && gold.food) return foodArt(gold.food); // 먹이 그림 (C.741)
+    if (gold && itemArtSrc(row.id)) return consumableArt(row.id); // 소모품 그림 (C.762 — 회복 물건 등, public/art/item-<id>.png)
     const ic = !gold ? 'i-rare' : gold.kind === 'food' ? 'i-hunger' : gold.kind === 'calm' ? 'i-risk' : gold.kind === 'wake' ? 'i-cond' : gold.kind === 'medicine' ? MEDICINE_ICONS[gold.cures!] : healDaily(gold.id) !== null ? 'i-heal' : gold.kind === 'tileDraw' || gold.kind === 'rareTile' ? 'i-tile-combo' : gold.kind === 'deckSlot' ? 'i-deck' : gold.kind === 'specialTicket' ? 'i-title' : gold.id === 'trait-reset' ? 'i-slot' : gold.kind === 'evReset' ? 'i-return' : 'i-practice';
     void big;
     return iconArt(ic);
@@ -314,6 +316,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       return gradeArt(iconArt(it ? gearIconId(it.kind, it.grade, it.legend, it.name) : 'i-unknown'), e.grade ?? 'normal');
     }
     if (e.group === 'food') return foodArt(e.key.slice('food-'.length) as FoodId); // 먹이 그림 (C.741) — 팔기 키 = food-<id>
+    if (itemArtSrc(e.key)) return consumableArt(e.key); // 소모품 그림 (C.762) — 팔기 키 = 소모품 id
     return iconArt(e.group === 'trait' ? 'i-slot' : e.group === 'medicine' ? 'i-heal' : e.group === 'battle' ? 'i-practice' : 'i-rare');
   };
   const doSell = (e: SellEntry, q: number) => {

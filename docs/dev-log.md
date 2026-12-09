@@ -817,3 +817,13 @@ BALANCE_VERSION 257 → 258. 세이브 형식 그대로(바뀐 모습은 지금 
 - **캡처** `docs/captures/c761/`(PC 844×390 1배, `scripts/c761-proof.cjs`, 오류 0): 01 사신 메인(먹색) · 02 사신 칼의 코등이 자리 눌러 팝업 · 03 호로 메인(흰). 측정: 그림 636×96 @ (104,154), 코등이 점 가운데 = 그림 x 59 자리.
 
 - **확인**: typecheck · test(5679) · balance:check(회귀 가드 통과) · build.
+
+## C.762 — 회복 물건 4종 도트 그림 (소형·중형·대형 회복약·치료제) (GDD 5절 v6.493, S-23)
+세이브 형식·BALANCE_VERSION 그대로(그림·화면만 — 옛 세이브 그대로).
+- **지시**: 사용자 2026-12-09 "소모품 회복약도 음식처럼 이미지 같이 띄워" → 마스터AW. (같은 지시의 "무기탭 이미지 넣음?" = 그림 세션 칼날·카타나 이식은 다른 세션이 main C.761(458083f)로 먼저 올림 — 이 세션의 같은 이식은 버림.)
+- **그림**(provisional) `public/art/item-heal-patch.png`·`item-battle-potion.png`·`item-heal-salve.png`·`item-w-hp-potion.png` = 먹이 그림과 같은 34×32·검은 1px 테두리·왼쪽 빛/오른쪽 그늘. 소형 = 가는 병 · 중형 = 둥근 병 · 대형 = 큰 둥근 병(같은 붉은 물약) · 치료제 = 흰 약단지 + 초록 십자. 원본 `scripts/art/heal-items.py`(다시 그리기 = `python3 scripts/art/heal-items.py`).
+- **규칙** `src/ui/bha/itemArt.ts`: 그림 키 `item.<품목 id>` → 파일 `item-<id>.png`(파일만 넣으면 인식, 먹이 `food.<id>` 와 같은 방식). 다른 소모품도 파일만 넣으면 그림이 붙는다.
+- **화면**: `lootGrid.ts consumableArt`(그림 있으면 `<img class="bha-itemart bha-itemart--item">`, 없으면 옛 아이콘) — 가방 카드·상세 창(`bagArt`) · 보상 바둑판(`rewardItems.ts`) · 상점 목록(우라하라 옛 상점 물건은 `artOf` 재귀로 같은 그림)·팔기(`shopView.ts`) · 방 [소모품] 빠른 사용 줄(`dock.ts`, 먹이 줄과 같은 `bha-homedock__foodart` 자리) · 장비 탭 소모품 칸·상세 창(`equipView.ts`). CSS `shop.css` 먹이 그림 규칙에 `bha-itemart--item` 만 더함(새 색·간격 없음). 종족 분기 없음.
+- **테스트** `tests/c762.test.ts`(그림 키·파일 규칙 · 4장 34×32 · 화면 연결 · 종족 문자열 없음).
+- **캡처** `docs/captures/c762/`(PC 844×390 1배, `node scripts/c762-proof.cjs`, 오류 0): h-/s-room-quick-items(방 빠른 사용) · h-/s-bag-heal(가방 약 탭) · h-/s-detail-medium(상세 창) · h-/s-equip-slot(장비 탭 소모품 칸) · 07-shop(상점 판매 탭).
+- **확인**: typecheck · test(5682) · balance:check(회귀 가드 통과, 옛 경고 그대로) · build.

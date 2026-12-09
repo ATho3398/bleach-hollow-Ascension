@@ -32,6 +32,9 @@ import { shownName } from './displayName';
 import { confirmDialog } from './confirmDialog';
 import { button, h, icon, iconImage } from './bha/dom';
 import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, fitArt, pixelFit } from './bha/itemUi';
+import { consumableArt } from './bha/lootGrid';
+import { itemArtKey, itemArtSrc } from './bha/itemArt';
+import { artIcon } from './bha/artIcon';
 import { showToast } from './bha/nest';
 import { roomCharArt } from './bha/room';
 import { enableDrag } from './bha/dragdrop';
@@ -209,7 +212,7 @@ function openBattleItem(faction: FactionConfig, save: SaveData, id: string, chan
     heading: slotName, name: consumableName(id),
     // 남은 개수는 본문 한 곳만 (GDD 159장 28: '보관' → '남은 개수', 아이콘 밑 줄 삭제, 버튼 이름 대괄호·괄호 부가 설명 정리)
     desc: [`남은 개수 ${n}${inSlot ? ` · ${slotName} 칸에 넣음` : ''}`].join('\n'), // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
-    art: iconArt('i-heal'), lock: locked,
+    art: itemArtSrc(id) ? consumableArt(id) : iconArt('i-heal'), lock: locked, // 회복 물건 그림 (C.762)
     actions: [
       ...(inSlot && ownedBattleItems(save).some((o) => o !== id)
         ? [{ key: 'swap', label: () => '바꾸기', variant: 'primary' as const, disabled: locked !== null, onClick: () => { close(); pickBattleItem(faction, save, changed); } }]
@@ -260,7 +263,7 @@ export function battleSlotButton(faction: FactionConfig, save: SaveData, changed
   battleBtn.dataset.slot = 'battle';
   battleBtn.dataset.drag = 'slot';
   // 칸 글자는 짧게 '소모품'(GDD 189장 엑셀 15 — 60 폭 칸에서 '전투 소…' 말줄임). 창 머리·aria·안내는 종족 설정 이름 그대로
-  battleBtn.append(icon('i-heal'), h('span', 'bha-eqslot__name', bid ? shownName(consumableName(bid)) : '소모품'));
+  battleBtn.append(bid ? artIcon(itemArtKey(bid), 'i-heal') : icon('i-heal'), h('span', 'bha-eqslot__name', bid ? shownName(consumableName(bid)) : '소모품'));
   if (bid) battleBtn.append(h('b', 'bha-eqslot__plus', `×${bn}`));
   battleBtn.setAttribute('aria-label', `${slotName}: ${bid ? `${consumableName(bid)} ${bn}개` : '비어 있음'}`);
   // 빈 칸을 누르면 고르기 창 (GDD 193장 6). 전투 소모품 카드는 가방 '소모품' 탭 한 곳에만 있다 (193장 9 — 이 탭의 '전투 소모품' 분류는 뺐다)

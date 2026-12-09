@@ -4,6 +4,7 @@ import type { FoodId } from '../../engine/faction';
 import { el } from './dom';
 import { foodArtSrc } from './foodRows';
 import { iconArt } from './itemUi';
+import { itemArtSrc } from './itemArt';
 
 /** 가방 카드 아이콘 (순수, 가방 보관함 artOf 의 먹이·소모품 몫 그대로): 약 = 고치는 상태 아이콘, 먹이 = 배고픔, 소모품 = 리스크·바꾸기·컨디션 */
 export function bagIconId(id: string, category: string): string {
@@ -24,7 +25,19 @@ export function foodArt(food: FoodId): HTMLElement {
   return img;
 }
 
-/** 가방 카드 그림: 먹이 = 그림(있으면 — 가방 항목 id 는 'food-<먹이 id>'), 나머지 = bagIconId 아이콘 */
+/** 소모품 그림 칸 (GDD 5절, C.762 — 먹이 그림과 같은 방식): public/art/item-<id>.png 가 있으면 도트 그림(bha-itemart--item), 없으면 지금 아이콘(bagIconId) 그대로.
+ *  소모품이 보이는 칸(가방·보상 바둑판·상점·상세 창)이 이걸 쓴다 */
+export function consumableArt(id: string, category = 'consumable'): HTMLElement {
+  const src = itemArtSrc(id);
+  if (!src) return iconArt(bagIconId(id, category));
+  const img = el('img', 'bha-itemart bha-itemart--img bha-itemart--item');
+  img.src = src;
+  img.alt = '';
+  img.draggable = false;
+  return img;
+}
+
+/** 가방 카드 그림: 먹이 = 그림(있으면 — 가방 항목 id 는 'food-<먹이 id>'), 소모품 = 그림(있으면), 나머지 = bagIconId 아이콘 */
 export function bagArt(id: string, category: string): HTMLElement {
-  return category === 'food' ? foodArt(id.replace(/^food-/, '') as FoodId) : iconArt(bagIconId(id, category));
+  return category === 'food' ? foodArt(id.replace(/^food-/, '') as FoodId) : consumableArt(id, category);
 }

@@ -12,6 +12,7 @@ import { registerCancelHook } from './shortcuts';
 import { fixParticles } from '../../engine/josa';
 import { BALANCE } from '../../config/balance';
 import { enableDragScrollX, revealInRow } from './dragScroll';
+import { itemArtSrc } from './itemArt';
 import { foodArtSrc, foodKindOf, foodKindOfFood, loadFoodKind, nextFoodKind, saveFoodKind } from './foodRows';
 
 export interface DockMenuItem {
@@ -264,6 +265,14 @@ export function createDock(o: DockOpts): Dock {
         b.dataset.item = q.id;
         const name = el('span', 'bha-homedock__foodname', q.name);
         name.append(' ', el('b', 'bha-num', `×${q.count}`));
+        const itemSrc = itemArtSrc(q.id); // 소모품 도트 (C.762, 먹이 칸과 같은 그림 자리) — 그림 없는 물건은 글만
+        if (itemSrc) {
+          const art = el('img', 'bha-homedock__foodart');
+          art.src = itemSrc;
+          art.alt = '';
+          art.draggable = false;
+          b.append(art);
+        }
         b.append(name, el('small', '', q.brief)); // 아래 글 = 짧은 효과·쓰는 곳만, 못 쓰면 흐림으로만 (C.698 — 사유 글 없음)
         b.setAttribute('aria-label', `${q.name} ${q.count}개, ${q.brief}${q.lock ? ' (지금은 못 씀)' : ''}`);
         b.disabled = q.lock !== null;
