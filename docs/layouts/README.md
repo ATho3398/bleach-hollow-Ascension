@@ -9,7 +9,7 @@ UI 레이아웃을 바꿀 때는 시안 3개를 먼저 보여 주고, 사용자�
 | L1 | 모험 챕터 맵(일반 모험 진입 화면) | `pending/map-A.png` · `map-B.png` · `map-C.png` | C | **B** (12-08 사용자 "모험은 b안으로") + 나오는 적 = 미니 얼굴 바둑판(누르면 적 정보) |
 | L2 | 전설 장비 상세 창(공통 효과 3줄 · 변환·세공·강화) | `pending/legend-1.png` · `legend-2.png` · `legend-3.png` + `legend-info.png`([효과 상세정보] 창, 세 안 공통) | ③ | **③ + 수정** (12-08): 판매 버튼 삭제 · 오른쪽 = '공통 효과 n' / '등급 수치' · 그래프·세공 값 줄 삭제 · [변환][세공][강화] 가로 버튼(누르면 재료) · 제목 ⓘ 도움말 · 세공 확인 칸 ⓘ → 상세정보(★n 기본 수치 범위 한 줄, 범례 삭제, 효과 누르면 등급별 구간) |
 | L3 | 무기 강화 화면 · 부위 상세 강화 창 | `pending/weapon-A-main.png` · `weapon-A-detail.png` · `weapon-B-main.png` · `weapon-B-detail.png` · `weapon-C-main.png` · `weapon-C-detail.png` + `weapon-hollow.png`(호로 · C안 배치) |  | **채택: B 메인 + A 상세 팝업** (12-08): 메인 = 가로 칼 + 위 부위 카드 4장(이름 · +n/10 · 지금 효과)·지시선 · 오른쪽 아래 이름/부위 합·각인 칸 · 맨 아래 무기 능력 / 카드·칼 부위를 누르면 가운데 팝업(왼쪽 = 그 부위 확대, 오른쪽 = 상세 · X) — 각인 팝업에만 각인 칸 3개(B 상세 모양). 구현 C.730 (캡처 `docs/captures/c730/`) |
-| L4 | 가방 '무기' 탭(도트 3조각 칼날·코등이·손잡이 + 각인 · 무기 능력) — 와이어프레임 | `pending/weapon4-1-main.png` · `weapon4-1-detail.png` · `weapon4-2-main.png` · `weapon4-2-detail.png` · `weapon4-3-main.png` · `weapon4-3-detail.png` |  |  |
+| L4 | 가방 '무기' 탭(도트 3조각 칼날·코등이·손잡이 + 각인 · 무기 능력) — 와이어프레임 | `pending/weapon4-1-main.png` · `weapon4-1-detail.png` · `weapon4-2-main.png` · `weapon4-2-detail.png` · `weapon4-3-main.png` · `weapon4-3-detail.png` |  | **기존 유지** (12-09 사용자 "걍 기존대로 가라.") — ①②③ 모두 채택 안 함, 지금 무기 탭(L3 결정: B 메인 + A 팝업) 그대로 |
 
 ## L1 모험 챕터 맵
 
