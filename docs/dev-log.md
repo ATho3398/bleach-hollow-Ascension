@@ -968,3 +968,10 @@ BALANCE_VERSION 257 → 258. 세이브 형식 그대로(바뀐 모습은 지금 
 - **기획서** v6.503: 5-7 일괄 판매 규칙 새로 · 9-3 아래 줄 판매 버튼 없음 · 3-8 100% · 20절 한 줄(30줄 유지, v6.473 → GDD-history).
 - **테스트** `tests/c773.test.ts`(가방 버튼 없음 · 등급 전부·처음 빈칸 · 켠 등급만 자동 선택·착용 제외·소모품 안 골라짐 · 잠긴 줄 제외 · 합계·경고 · 판매 결과 · share 1) · c140·c147·c154·c193·c364·c399(대기 보상 100% 기준: 10분이면 받음, 가방 찬 뒤 자동 판매 골드 따로) · c179·c288·c388(가방 일괄 판매 삭제).
 - **캡처** `docs/captures/c773/`(1배 844×390, `node scripts/c773-proof.cjs`, 오류 0): 01 가방 장비 탭(아래 줄 [일괄 판매] 없음) · 02 판매 탭 [일괄 판매] · 03 일괄 판매 모드(노멀·영웅 체크 + 구급상자 손으로 — 선택 8개 · 골드 +590) · 04 확인 창(기본 아니요 · 영웅 경고) · 05 대기 보상 창(6시간 = 골드 5,280 · 240바퀴).
+
+## C.774 — pixelfx 고정 버전 0.3.0 → 0.3.1 (그림 그대로) (S-23, 픽셀FX 담당 Opus)
+기획서·세이브 형식·BALANCE·게임 코드 그대로.
+- **사용자 원문**(2026-12-09): "ㅇㅇ 0.31로 ㄱㄱ 이번에 뭐 새로운 스킬도 40개인가 업뎃됏대"
+- **바뀐 것**: `scripts/pixelfx/pin.json` 커밋 a84159688af3 → 5294518ce7c7(0.3.1, 2026-11-12). 0.3.0 → 0.3.1 원문 차이는 문서 4개뿐(README·package.json 버전·plugin.json·skills/pixelfx/SKILL.md 의 '5. Publish it on Patch' 절) — **이펙트 코드(src/fx·core)는 같고 새 이펙트·새 스킬 없음**(이펙트 246개 그대로, skills 폴더도 pixelfx 하나). `npm run fx -- rebuild` 로 가져온 시트 전부 다시 렌더 → PNG 0개 바뀜(그림 완전히 같음), 시트 정보 JSON 143개의 버전 줄과 `public/fx/index.json`·`LICENSE-pixelfx.txt` 의 버전 줄만 0.3.1.
+- `THIRD_PARTY_NOTICES.md` 커밋 줄 · `.claude/skills/pixelfx/SKILL.md` 원문 새 절 붙임(이 프로젝트는 GitHub Pages 배포라 Patch 공개는 사용자가 말하기 전엔 권하지 않는다는 줄 함께).
+- 검증: typecheck · npm test 전체(5717) · build.

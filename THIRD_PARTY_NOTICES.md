@@ -4,7 +4,7 @@
 
 ## pixelfx
 
-- 출처: https://github.com/patch-gg/pixelfx — 버전 0.3.0, 커밋 a84159688af3ca37a4be05a0d422b94451b2e24e (`scripts/pixelfx/pin.json`)
+- 출처: https://github.com/patch-gg/pixelfx — 버전 0.3.1, 커밋 5294518ce7c72e48b6100a744596e0acf57f2826 (`scripts/pixelfx/pin.json`)
 - 쓰는 곳: `public/fx/` 의 픽셀 이펙트 스프라이트 시트(pixelfx 로 렌더), `.claude/skills/pixelfx/` (개발용 Claude Code 스킬). 게임 코드에는 `src/ui/bha/pixNum.ts`(도트 피해 숫자, C.638)만 pixelfx 의 5×7 숫자 글꼴 자료(core/font.js)와 글씨 마감 방식(ui/_lib.js drawWord)을 옮겨 쓴다 — 아래 MIT 고지가 그 부분에도 적용된다.
 - 배포본에는 `public/fx/LICENSE-pixelfx.txt` 로 같은 고지가 함께 나간다.
 - **Patch Pixel 글꼴**(pixelfx `gallery/fonts`)은 MIT 가 아니라 쓰지 않는다.
