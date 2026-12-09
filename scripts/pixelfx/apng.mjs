@@ -75,6 +75,14 @@ function diffBox(a, b) {
   return x1 < 0 ? [0, 0, 1, 1] : [x0, y0, x1 - x0 + 1, y1 - y0 + 1];
 }
 
+// 한 장뿐이면(정지 그림) 보통 PNG
+if (shots.length === 1) {
+  const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 6;
+  const one = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ih), chunk('IDAT', zdata(shots[0].px, 0, 0, w, h)), chunk('IEND', Buffer.alloc(0))]);
+  writeFileSync(resolve(outFile), one);
+  console.log(`${id} → ${outFile}  ${w}×${h}  정지 그림 1장  ${(one.length / 1024).toFixed(1)}KB`);
+  process.exit(0);
+}
 const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 6;
 const parts = [Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('acTL', u32(shots.length, 0))];
 let seq = 0;

@@ -20,8 +20,8 @@ describe('손잡이 팝업 = 쓰카 도트 그림', () => {
     for (const id of ['shinigami', 'hollow']) expect(partArtKey(getFaction(id), 'handle')).toBe('weapon.tsuka');
     expect(findArtFile('weapon.tsuka', ['weapon-tsuka.png'])).toBe('art/weapon-tsuka.png');
   });
-  it('대각선 판 249×251 움직이는 PNG(빛 띠 → 후치 별 한 번)', () => {
-    expect(art('weapon-tsuka.png')).toEqual({ size: [249, 251], apng: true });
+  it('대각선 판 229×229 정지 그림(C.771 연출 삭제)', () => {
+    expect(art('weapon-tsuka.png')).toEqual({ size: [229, 229], apng: false });
   });
 });
 
@@ -30,7 +30,7 @@ describe('확대 칸 크기 규칙', () => {
     expect(ZOOM_FILL).toBe(0.9);
     expect(pixelScale(BOX, 64)).toBe(3);
     expect(pixelScale(BOX, 270)).toBe(1);
-    expect(pixelScale(BOX, 251)).toBe(1);
+    expect(pixelScale(BOX, 229)).toBe(1);
   });
   it('칼날 판 = 269×270 (칼 228×224 ≈ 칸 262 의 85~90%)', () => {
     for (const n of ['weapon-blade-dark.png', 'weapon-blade-white.png']) expect(art(n)).toEqual({ size: [269, 270], apng: true });
