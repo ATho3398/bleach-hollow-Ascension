@@ -3,12 +3,14 @@ import { FACTIONS } from '../src/data/factions';
 import { CUTSCENE, CUTSCENE_LINE_COUNT, cutsceneLines, parseCutscene } from '../src/data/evolution/cutscene';
 import { FORM_TABLE, formsOfTier } from '../src/data/evolution';
 import { ELEMENTS, getElement } from '../src/data/elements';
+import { STAT_IDS, type StatId } from '../src/data/schema';
 import { TERRAIN_TILES } from '../src/data/tiles';
 import { TITLES } from '../src/data/titles';
 import { BALANCE } from '../src/config/balance';
 import { tileKindOf } from '../src/ui/bha/nest';
 import { countText, formCardModel, sortFormsForDex, titleRowKind, toward, unequippedOwned } from '../src/ui/bha/nestLogic';
-import { evolutionEffectRows, statsLine } from '../src/ui/evolutionPanel';
+import { evolutionEffectRows, statChanges, statsLine } from '../src/ui/evolutionPanel';
+import type { StatDisplay } from '../src/statDisplay';
 
 describe('보유 목록', () => {
   it('슬롯에 장착되지 않은 보유 특성만 센다', () => {
@@ -129,13 +131,22 @@ describe('진화 연출 문구 데이터', () => {
 describe('진화 후 달라진 점 행', () => {
   const faction = FACTIONS[0]!;
   const form = FORM_TABLE.find((f) => f.tier === 2 && !f.hidden)!;
-  it('슬롯은 +N칸, 체력 가득, 능력치 한 줄 — 외형 줄·종족값 수치·칸 수 전후 없음 (GDD 176장 20)', () => {
+  it('슬롯 +N칸만 — 체력 회복 줄·능력치 고정 문구 없음 (사용자 2026-12-09)', () => {
     const rows = evolutionEffectRows(faction, form, 4);
     const per = BALANCE.provisional.evolution.slotsPerEvolution;
     expect(rows[0]!.value).toBe(`+${per}칸`);
-    expect(rows.map((r) => r.label)).toEqual([faction.slotName, '체력', '능력치']); // 체력 가득 회복 (C.223, GDD 145장 2)
-    expect(rows[1]!.value).toBe('가득 회복');
-    expect(String(rows[2]!.value)).not.toMatch(/\d/);
+    expect(rows.map((r) => r.label)).toEqual([faction.slotName]);
+  });
+  it('능력치 줄 = 진화 전 → 후 실제 값 중 바뀐 것만, 오름/내림 색', () => {
+    const mk = (o: Partial<Record<StatId, [string, number]>>) => Object.fromEntries(STAT_IDS.map((k) => [k, { text: (o[k] ?? ['1', 1])[0], value: (o[k] ?? ['1', 1])[1] }])) as Record<StatId, StatDisplay>;
+    const before = mk({ atk: ['120', 120], aspd: ['1.00초에 1번', 1], def: ['×0.80', 0.8] });
+    const after = mk({ atk: ['180', 180], aspd: ['0.90초에 1번', 0.9], def: ['×0.90', 0.9] });
+    expect(statChanges(before, after)).toEqual([
+      { id: 'atk', from: '120', to: '180', up: true },
+      { id: 'def', from: '×0.80', to: '×0.90', up: false },
+      { id: 'aspd', from: '1.00초', to: '0.90초', up: true },
+    ].sort((a, b) => STAT_IDS.indexOf(a.id as StatId) - STAT_IDS.indexOf(b.id as StatId)));
+    expect(statChanges(before, before)).toEqual([]); // 안 바뀌면 능력치 줄 없음
   });
   it('종족값 한 줄은 능력치 7개를 이름과 함께 적는다', () => {
     const line = statsLine(faction.id, form.stats);

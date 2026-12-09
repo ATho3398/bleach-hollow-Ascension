@@ -59,7 +59,7 @@ describe('같은 루트 판정 (GDD 148장 2 — C.226 부터 특성 규칙에�
     expect(gainEvolutionAbility(l, f('t4:blood:physical'), f('t3:fire'))).toEqual({ kind: 'full', id: 'el4:blood' });
     expect(Object.keys(l.owned)).toEqual(['el:fire']);
     const row = abilityGainRow({ kind: 'full', id: 'el4:blood' }, 1.5, 'hollow')!;
-    expect(row.value).toContain('특성 칸이 없어 받지 못했다');
+    expect(row.value).toContain('칸 없음 · ');
   });
 });
 
@@ -77,7 +77,7 @@ describe('같은 특성 두 번 없음 · 환생해도 유지 · 받으면 영�
     expect(gainEvolutionAbility(l2, f('t3:water'), f('t2:base'))).toEqual({ kind: 'owned', id: 'el4:water' });
     expect(gainEvolutionAbility(l2, f('t4:water:mixed'), f('t3:water'))).toEqual({ kind: 'owned', id: 'el4:water' });
     expect(l2.owned).toEqual({ 'el4:water': 1.5 });
-    expect(abilityGainRow({ kind: 'owned', id: 'el4:water' }, 1.5, 'hollow')!.value).toContain('이미 가진 특성');
+    expect(abilityGainRow({ kind: 'owned', id: 'el4:water' }, 1.5, 'hollow')!.value).toContain('이미 가짐 · ');
     // 다른 루트면 빈 칸에 새 특성
     expect(gainEvolutionAbility(l2, f('t3:fire'), f('t2:base'))).toEqual({ kind: 'new', id: 'el:fire' });
     expect(l2.equipped).toEqual(['el4:water', 'el:fire']);

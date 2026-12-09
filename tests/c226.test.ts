@@ -98,7 +98,7 @@ describe('히든 통로·망한 진화체 특성 (GDD 149장 2·3 → 151장, pr
     const g = gainEvolutionAbility(l2, f('h4:awakened'));
     expect(g).toEqual({ kind: 'replaced', id: 'uniq:awakened', from: 'uniq:fail', gone: ['el:water'] });
     expect(Object.keys(l2.owned)).toEqual(['uniq:awakened', 'el4:fire']);
-    expect(abilityGainRow(g, 1, 'hollow')!.value).toContain('사라짐 · 바뀜 · 허우적 → ');
+    expect(abilityGainRow(g, 1, 'hollow')!.value).toContain('사라짐 · 허우적 → ');
   });
   it('특성 칸 +1 = 4단계 진화 때 처음 한 번 (151장 2) · 진화 결과 행', () => {
     const l = loadout(1);
