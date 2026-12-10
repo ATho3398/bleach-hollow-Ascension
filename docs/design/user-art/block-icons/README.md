@@ -33,6 +33,8 @@
 
 `candidates/fire/fire-1-tornado` ~ `fire-5-spirit` — 불꽃 그림 후보 5종(사용자 2026-12-11 "불꽃 이펙트 관련해서 그냥 느낌 있게 아이콘에 들어갈 그림으로 5개 짜봐. 각각 다르게"): ① 불 회오리 `fire/fire-tornado` · ② 불기둥 `fire/flame-pillar` · ③ 화염 숨결 `fire/fire-breath` · ④ 불의 고리 `fire/fire-ring` · ⑤ 혼불 `fire/spirit-flame`(주황 팔레트). 각 `custom/icon-fire-<이름>.js` 가 원본을 48칸 크기로 줄여 놓는다. 이름·쓰임은 아직 없음.
 
+`candidates/fire/foxfire` · `foxfire-b` · `firewheel` · `embers` — 사용자 2026-12-11 "5번 이미지를 여우불처럼 … 4번 이미지는 땅에서 저렇게 말고 화륜을 … 잉걸불같은 이미지도 하나": 여우불 = `custom/icon-foxfire`(`fire/spirit-flame` 의 속 빈 불꽃을 띄우고 끝이 꼬리처럼 말리게, b 는 작은 여우불 둘 곁들임, 프레임 10) · 화륜 = `custom/icon-firewheel`(세워서 본 불 바퀴: 달아오른 고리 + `flameBlade` 불꽃 혀, 프레임 1) · 잉걸불 = `custom/icon-embers`(달아오른 숯덩이 더미 + 잔불 + 불티, 프레임 4).
+
 `candidates/elements/*.png` — 속성 색별 블록 사각형 `frame-<속성>.png`(62×62)과 체인 판 `chain2-`·`chain3-<속성>.png`(사용자 "속성에 맞는 색깔별 블록도 만들어봐"). 색 = 지금 게임의 속성 색(`--bha-attr-*`), 허는 임시 보라. 그리는 코드 `scripts/block-icons/frames.py`.
 
 ## 사용자가 정한 방향 (2026-11-19, 아직 게임·기획서에 반영 안 함)
