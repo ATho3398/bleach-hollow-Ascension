@@ -1,5 +1,5 @@
 {
-  "note": "그림 펫 자리 (C.485): 그림 키 → 기본 자리에서 옮긴 칸(CSS px, dx 오른쪽 +, dy 아래 +)과 표시 배율 scale(없으면 1.7) · 좌우 반전 flip. 방·모험·전투에 같은 값. 이펙트 배치 도구 '펫' 탭에서 맞추고 확정 값을 여기에 넣는다(scripts/pixelfx/tool/README.md). 없는 그림 키는 0,0.",
+  "note": "그림 펫 자리 (C.485): 그림 키 → 기본 자리에서 옮긴 칸(CSS px, dx 오른쪽 +, dy 아래 +)과 표시 배율 scale(없으면 1.7) · 좌우 반전 flip. 방·모험·전투에 같은 값. 이펙트 배치 도구 '펫' 탭에서 맞추고 확정 값을 여기에 넣는다(scripts/pixelfx/tool/README.md). 없는 그림 키는 0,0. · facing = 그림 원본이 보는 쪽(left | right, C.802 — 있으면 모험 걷기 화면에서 캐릭터 쪽(charFacing)을 보게 반전, 방·전투는 flip 그대로)",
   "places": {
     "pet.hell-butterfly": {
       "dx": -22,
@@ -32,12 +32,14 @@
       "dx": -8,
       "dy": 18,
       "scale": 1.4,
-      "flip": true
+      "flip": true,
+      "facing": "right"
     },
     "pet.yoruichi-cat": {
       "dx": -2,
       "dy": 17,
-      "scale": 1.4
+      "scale": 1.4,
+      "facing": "right"
     },
     "pet.chappy": {
       "dx": -1,
@@ -54,5 +56,7 @@
       "dy": -36,
       "scale": 1.1
     }
-  }
+  },
+  "charFacing": "left",
+  "charFacingNote": "C.802: 캐릭터 그림이 보는 쪽(GDD 17-6 그림 규칙 \"왼쪽을 보는 그림\" — 종이인형 뼈대 note \"앞 = 왼쪽\"). 모험 걷기 화면에서 facing 이 있는 펫은 이 쪽을 보게 반전한다"
 }

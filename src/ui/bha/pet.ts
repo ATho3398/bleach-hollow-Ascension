@@ -2,7 +2,7 @@
 import { artUrls } from '../../data/art/manifest';
 import { findArtFile } from '../../data/art/files';
 import CARD_FIT from '../../data/pets/cardFit.json';
-import { getPet, petPlace, PET_ART_SCALE, type PetEffect } from '../../data/pets';
+import { getPet, petPlace, petWalkFlip, PET_ART_SCALE, type PetEffect } from '../../data/pets';
 import type { FactionConfig } from '../../engine/faction';
 
 /** 종족 설정에서 펫 그림 키만 읽는다 (GDD 9-4, C.477) */
@@ -80,6 +80,18 @@ export function setPetWalking(box: HTMLElement, walking: boolean): void {
   pre.src = walk;
 }
 
+/** 모험 걷기 화면 펫 방향 (C.802 GDD 9-4 — 마스터 "걷는 동안 펫은 항상 캐릭터가 걷는(바라보는) 방향을 보게"): 그림 원본 방향(place.json facing)이 있으면
+ *  캐릭터 그림 방향(charFacing — 그림 규칙 '왼쪽을 보는 그림')을 보게 반전. 걷기·멈춤 모두. 방·전투는 flip 그대로(이 함수를 안 부름). 한 번만 */
+export function faceWalkDirection(box: HTMLElement): void {
+  const key = box.dataset.artKey;
+  const img = box.querySelector<HTMLImageElement>('img.bha-pet__img');
+  if (!key || !img || box.dataset.walkFaced !== undefined) return;
+  box.dataset.walkFaced = '';
+  const flip = petWalkFlip(key);
+  img.style.transform = flip ? 'scaleX(-1)' : '';
+  if (flip) box.dataset.flip = ''; else delete box.dataset.flip;
+}
+
 /** 그림이 없을 때 쓰는 아이콘 id */
 export function petIconId(petId: string): string {
   const def = getPet(petId);
@@ -102,6 +114,7 @@ export function petArt(petId: string, cls = 'bha-pet', faction?: PetArtFaction, 
     const key = faction?.petArt?.[petId] ?? getPet(petId)?.art ?? '';
     const scale = petPlace(key).scale ?? PET_ART_SCALE;
     if (petPlace(key).flip) img.style.transform = 'scaleX(-1)'; // 좌우 반전 (C.486)
+    box.dataset.artKey = key;
     // 상자 크기는 기본(정지) 그림 기준 — 걷기 그림으로 바꿔도 상자·자리는 그대로 (C.800)
     const size = () => { if (img.naturalWidth > 0 && !box.classList.contains('is-walk-art')) { box.style.width = `${img.naturalWidth * scale}px`; box.style.height = `${img.naturalHeight * scale}px`; } };
     img.addEventListener('load', size);
