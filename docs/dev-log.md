@@ -1277,3 +1277,14 @@ BALANCE_VERSION 257 → 258. 세이브 형식 그대로(바뀐 모습은 지금 
 - 사용자가 쓴 '견성검'은 데이터의 `lg-kenseikan` '견성겸'으로 보고 넣었다(이름은 그대로 둠).
 - **테스트** `tests/c729.test.ts` 4종 그림 id·파일.
 - 게임 규칙·밸런스·세이브 변화 없음.
+## C.805 — 적 패턴 이름 데이터화(방어형 등) · 특수던전 첫 화면 = 종류 카드 격자 (GDD 6절·7절 v6.528, S-23)
+
+사용자 2026-12-10(마스터 전달): A) "막 단단형 이름 이지랄난건 또 뭐냐. 방어형 이런식으로 가야지" · B) "특수던전도 수련장처럼 종류들 블록형태로 띄워."
+
+- **A 패턴 이름 = 데이터 한 곳** `src/data/enemies/patternNames.json`(provisional): basic 기본형 · swift 속공형 · sturdy **방어형**(옛 단단형) · heavy-seal **강공형**(옛 강공격·봉인) · heavy-chain **연타형**(옛 연속 강공격) · stance **반격형**(옛 방어 자세·반격). `enemies/index.ts ENEMY_PATTERN_NAMES`·`enemyPatternName()` — 6종 다 있어야 로드(없으면 오류). 화면 하드코딩 제거: 전투 패턴 칩(`bha/battle.ts PATTERN_VIEW` = 이름은 데이터, 아이콘만 화면) · 수련장 결과·적 얼굴 정보·순위(`practiceView PATTERN_LABEL` = 데이터 그대로 → `enemyFaces`·`rankView`).
+- **B 특수던전 첫 화면** `specialDungeonView.ts specialHubView`·`specialHubCards`: 월드맵에서 들어오면 탑·요일던전·보스전·토벌전 카드 4장(수련장 카드 `bha-thall` 모양 재사용 — 새 색·간격 없음). 카드 = 그 종류 첫 장소 장면(종족 설정 그림 키) + 아이콘 + 이름(종족 설정 탭 이름) + 작은 상태(탑 = 최고 층 · 나머지 = 입장권 n/채움). 카드를 누르면 옛 탭 화면 그대로(위 탭 오감 · 입장 흐름·입장권·권장 전투력·연습 그대로), 뒤로 = 카드 화면 → 월드맵. `app.ts towerScreen` = renderHub/renderTab(nav id 'tower' 그대로 — 재화 칩·결과 뒤 돌아오기 같음).
+- **기획서** v6.528: 6절 적 테이블 줄·특수던전 줄 · 7절 일반 적/강적 줄 · 20절 한 줄(v6.498 줄은 GDD-history 로).
+- **CSS** `story.css` `.bha-sdg-hub .bha-thall__icon` = 장면 위 아이콘 색 text-1(토큰만).
+- **테스트** `tests/c805.test.ts` · c217·c427 단언을 새 흐름으로(처음 = 종류 카드).
+- **캡처** `docs/captures/c805/`(1배, 테스트 모드, `node scripts/c805-proof.cjs`, 오류 0): 호로·사신 × 01 카드 화면(가로 844×390 · 세로 390×844 — 90° 돌림) · 02 요일던전 카드 → 옛 탭 화면(권장 전투력·입장권·입장 그대로) · 03 적 정보 창 '공격 방어형'. proof.json: 카드 4장 잘림 0 · 뒤로 = 카드 화면.
+- 게임 규칙·밸런스·세이브 변화 없음.

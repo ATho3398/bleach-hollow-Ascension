@@ -188,7 +188,7 @@ describe('C.427 이름·탭·세이브', () => {
       for (const e of bossRushEntries()) expect(L.bossArt[e.id]).toBeTruthy();
     }
     const app = read('src/ui/app.ts');
-    expect(app).toMatch(/specialTab = 'tower'; \/\/ 월드맵에서 들어오면 처음 = 탑/);
+    expect(app).toContain("// C.805 (사용자 2026-12-10 \"특수던전도 수련장처럼 종류들 블록형태로 띄워.\"): 월드맵에서 들어오면 처음 = 종류 카드 4장(specialHubView)."); // 옛 '처음 = 탑' → C.805 카드 화면
   });
 
   it('세이브 형식 80 → 81: shared.special 새로·런 로그 specialRuns', () => {

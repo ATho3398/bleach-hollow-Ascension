@@ -11,7 +11,7 @@ import { sceneBg } from '../data/art/backgrounds';
 import { bossRushDisplayName } from '../data/bossRush';
 import { foeEl } from './bha/battle';
 import { HOGYOKU_MATERIAL_NAMES, HOGYOKU_TRACK_NAMES } from '../data/hogyoku';
-import { difficultyLabels, difficultyText, specialDungeonLabels, towerLabels, type FactionConfig } from '../engine/faction';
+import { difficultyLabels, difficultyText, specialDungeonLabels, towerFloorText, towerLabels, type FactionConfig } from '../engine/faction';
 import {
   bossKey, bossRushDiffRA, bossRushEntries, bossRushOpen, bossRushReward, contentDiffs, raidDiffRA, raidEntries, raidKey, raidOpen, raidReward, DAILY_DUNGEONS, dailyFeature, dailyKey, dailyLevels, dailyOpenText, dailyOpenToday, dailyRA, dailyReward, dailyRewardGearStar, isDailyTicket, isHogyokuDungeon,
   nextDayAt, nextResetAt, ticketOf, ticketsLeft,
@@ -32,7 +32,7 @@ import { HOGYOKU_TRACK_IDS, type HogyokuTrackId } from '../engine/transcend';
 import type { SaveData } from '../game';
 import { combatPowerOfSave } from '../home';
 import { recPowerLine } from './bha/combatPower';
-import { button, el, icon, seg } from './bha/dom';
+import { button, el, icon, mountApp, seg } from './bha/dom';
 import { showToast } from './bha/nest';
 import { enableDragScrollY } from './bha/dragScroll';
 import { lcdPage, selectLast } from './bha/lcdpage';
@@ -316,6 +316,61 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
     const b = items[sel];
     if (b && list.scrollHeight > list.clientHeight) list.scrollTop = Math.max(0, b.offsetTop - list.clientHeight / 2);
   });
+}
+
+/** 특수던전 첫 화면 카드 (C.805, 사용자 2026-12-10 "특수던전도 수련장처럼 종류들 블록형태로 띄워."): 탑·요일던전·보스전·토벌전 = 수련장 카드 모양(bha-thall).
+ *  카드 = 그 종류 첫 장소 장면(종족 설정 그림 키) + 아이콘 + 이름 + 작은 상태 한 줄(탑 = 최고 층 · 나머지 = 입장권 n/채움). 누르면 그 종류의 기존 목록 화면(입장 흐름·입장권·권장 전투력 그대로) */
+export interface SpecialHubCard { tab: SpecialTab; name: string; sub: string; icon: string; art: string | undefined }
+const HUB_ICONS: Record<SpecialTab, string> = { tower: 'i-flag-win', daily: 'i-timer', boss: 'i-attack', raid: 'i-target' };
+export function specialHubCards(faction: FactionConfig, save: SaveData, nowMs: number = Date.now()): SpecialHubCard[] {
+  const L = specialDungeonLabels(faction);
+  const firstBoss = bossRushEntries()[0];
+  const firstRaid = raidEntries()[0];
+  const art: Record<SpecialTab, string | undefined> = {
+    tower: faction.arenaBg,
+    daily: L.daily[DAILY_DUNGEONS[0]!]?.art ?? faction.arenaBg,
+    boss: (firstBoss ? L.bossArt[firstBoss.id] : undefined) ?? faction.arenaBg,
+    raid: (firstRaid ? L.raids[firstRaid.id]?.art : undefined) ?? faction.arenaBg,
+  };
+  return (['tower', 'daily', 'boss', 'raid'] as const).map((tab) => {
+    let sub: string;
+    if (tab === 'tower') sub = save.tower.best > 0 ? `최고 ${towerFloorText(faction, save.tower.best)}` : '—';
+    else {
+      const tk = ticketOf(tab);
+      sub = `입장권 ${ticketsLeft(save.tower.tickets, tk, nowMs)}/${BALANCE.provisional.specialDungeon.tickets[tk].refill}`;
+    }
+    return { tab, name: L.tabs[tab], sub, icon: HUB_ICONS[tab], art: art[tab] };
+  });
+}
+
+export function specialHubView(root: HTMLElement, faction: FactionConfig, save: SaveData, h: { onPick: (tab: SpecialTab) => void; onHelp: () => void }, nowMs: number = Date.now()): void {
+  const L = specialDungeonLabels(faction);
+  const row = el('div', 'bha-thall__cards');
+  row.setAttribute('role', 'list');
+  row.setAttribute('aria-label', L.name);
+  row.dataset.sdgHub = '';
+  for (const c of specialHubCards(faction, save, nowMs)) {
+    const b = el('button', 'bha-thall__card');
+    b.type = 'button';
+    b.setAttribute('role', 'listitem');
+    b.dataset.hub = c.tab;
+    const art = el('span', 'bha-thall__art');
+    art.dataset.art = c.art ?? '';
+    const bg = sceneBg(c.art, ART_BASE);
+    if (bg) art.append(sceneBgEl(bg, false));
+    const mark = icon(c.icon);
+    mark.classList.add('bha-thall__icon');
+    art.append(mark);
+    b.append(art, el('b', 'bha-thall__name', c.name), el('small', 'bha-thall__sub bha-faint', c.sub));
+    b.setAttribute('aria-label', `${c.name}. ${c.sub}`);
+    b.onclick = () => h.onPick(c.tab);
+    row.append(b);
+  }
+  const head = el('header', 'bha-exp__head bha-depart-head bha-sdg__head');
+  const help = button({ label: '도움말', icon: 'i-help', iconOnly: true, variant: 'ghost', size: 'small', onClick: h.onHelp });
+  head.append(el('h2', 'bha-plan__title', L.name), selectLast(help));
+  const app = mountApp(root, { cls: 'bha-lcdpage bha-tower bha-thall bha-sdg-hub' }, head, row);
+  app.dataset.screen = 'special-hub';
 }
 
 /** 테스트·캡처용: 화면 선택 초기화 */

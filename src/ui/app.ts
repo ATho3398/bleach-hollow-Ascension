@@ -24,7 +24,7 @@ import { TITLES, titleName } from '../data/titles';
 import { EVOLVE_HINT, type GrowthInput } from './bha/growthLogic';
 import { abortExpedition, pickBranchTiles, battleTimeFailOf, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, canAbortBattle, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
 import { towerResultView, towerView } from './towerView';
-import { bossRushName, dailyName, powerText, raidName, specialDungeonView, specialHead, specialResultView } from './specialDungeonView';
+import { bossRushName, dailyName, powerText, raidName, specialDungeonView, specialHead, specialHubView, specialResultView } from './specialDungeonView';
 import { bossRushDiffRA, bossRushEnemy, createSpecialCombat, dailyRA, raidDiffRA, dailyEnemies, dayStartOf, hpFractionAfter, type BossRushEntry, type DailyDungeonId, type RaidEntry, type SpecialMode, type SpecialTab } from '../engine/specialDungeon';
 import { contentStar, rankHolderRA } from '../engine/contentLevels';
 import type { HogyokuTrackId } from '../engine/transcend';
@@ -1954,12 +1954,14 @@ export function startApp(host: HTMLElement): void {
   // ── 특수던전 (GDD 6-16 v6.017 → v6.246, C.427·C.564 — 옛 도전의 탑 36장 → 139장 1): 월드맵 장소. 위 탭 [탑][요일던전][보스전], 처음 = 탑. 뒤로 = 월드맵.
   //    탑 = 한 층 = 전투 한 판(체력 가득, 흡수 없음, 리스크·허기·컨디션 그대로). 요일던전·보스전도 같은 전투 엔진·같은 규칙(리스크·배부름 변화 없음) ──
   let specialTab: SpecialTab = 'tower';
+  // C.805 (사용자 2026-12-10 "특수던전도 수련장처럼 종류들 블록형태로 띄워."): 월드맵에서 들어오면 처음 = 종류 카드 4장(specialHubView).
+  //   카드를 누르면 그 종류 화면(옛 탭 화면 그대로 — 위 탭으로 서로 오감), 뒤로 = 카드 화면 → 월드맵
   function towerScreen(faction: FactionConfig): void {
     if (!save) return;
-    specialTab = 'tower'; // 월드맵에서 들어오면 처음 = 탑
-    const render = (): void => {
+    const onHelp = (): void => openHelp('expedition', false);
+    const renderTab = (): void => {
       setBgm('expedition');
-      const hd = { onTab: (t: SpecialTab) => { specialTab = t; render(); }, onHelp: () => openHelp('expedition', false) };
+      const hd = { onTab: (t: SpecialTab) => { specialTab = t; renderTab(); }, onHelp };
       if (specialTab === 'tower') {
         towerView(root, faction, save!, { onChallenge: (f) => towerBattle(faction, f), onHelp: hd.onHelp }, specialHead(faction, 'tower', hd));
       } else {
@@ -1974,7 +1976,14 @@ export function startApp(host: HTMLElement): void {
       }
       root.scrollTop = 0;
     };
-    nav.push({ id: 'tower', locked: false, render });
+    const renderHub = (): void => {
+      setBgm('expedition');
+      specialState(save!);
+      if (testOn) testRefillSpecial(save!);
+      specialHubView(root, faction, save!, { onPick: (t) => { specialTab = t; nav.push({ id: 'tower', locked: false, render: renderTab }); }, onHelp });
+      root.scrollTop = 0;
+    };
+    nav.push({ id: 'tower', locked: false, render: renderHub });
   }
 
   // ── 토벌전 (C.566, GDD 6-16 v6.246 '보스전의 모험판'): 모험 엔진 고정 길 1바퀴(expedition raid 옵션) — 걷기·전투 화면은 모험 그대로, 정산은 특수던전 ──

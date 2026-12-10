@@ -88,3 +88,4 @@
 .bha-thall__card.is-locked .bha-thall__name { color: var(--bha-text-3); }
 .bha-thall__line { font-size: var(--bha-fs-xs); line-height: var(--bha-lh-tight); color: var(--bha-text-2); }
 .bha-thall__sub { font-size: var(--bha-fs-xs); }
+.bha-sdg-hub .bha-thall__icon { color: var(--bha-text-1); } /* C.805 특수던전 종류 카드: 장면 위 아이콘이 보이게 (토큰만) */

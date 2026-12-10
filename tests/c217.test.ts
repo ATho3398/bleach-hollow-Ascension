@@ -31,7 +31,7 @@ describe('139장 1 탑 → 월드맵', () => {
   });
   it('탑 화면은 월드맵 위에 쌓인다 (뒤로 = 월드맵), 사망이면 막힘', () => {
     const app = read('src/ui/app.ts');
-    expect(app).toMatch(/function towerScreen[\s\S]{0,1600}nav\.push\(\{ id: 'tower', locked: false, render \}\)/); // C.427: 특수던전 탭 화면
+    expect(app).toMatch(/function towerScreen[\s\S]{0,2600}nav\.push\(\{ id: 'tower', locked: false, render: renderHub \}\)/); // C.427: 특수던전 탭 화면 → C.805: 첫 화면 = 종류 카드
     expect(app).toContain("onTower: () => { if (careBlocked(s)) return; worldAt = 'tower'; towerScreen(faction); },");
     expect(read('src/ui/worldMapView.ts')).toContain("if ((p === 'adventure' || p === 'tower' || p === 'rank') && save.nest.dead)");
   });

@@ -1,0 +1,95 @@
+{
+ "shots": [
+  "h-land-01-hub.png",
+  "h-land-02-daily.png",
+  "h-land-03-foe-pattern.png",
+  "h-port-01-hub.png",
+  "s-land-01-hub.png",
+  "s-land-02-daily.png",
+  "s-land-03-foe-pattern.png",
+  "s-port-01-hub.png"
+ ],
+ "errors": [],
+ "checks": {
+  "h-land-hub": {
+   "screen": "special-hub",
+   "cards": [
+    "tower:탑|최고 49층",
+    "daily:요일던전|입장권 2/2",
+    "boss:보스전|입장권 3/3",
+    "raid:토벌전|입장권 2/2"
+   ],
+   "clipped": 0
+  },
+  "h-land-daily": {
+   "screen": "special-daily",
+   "go": true,
+   "rec": "1단계 · 세기 ≈ 1-3권장 전투력1,000승리 보상 · 고순도 윤활제 3 · 골드 30요일던전 입장권 2/21연습입장"
+  },
+  "h-land-back": "special-hub",
+  "h-adv": {
+   "screen": "chapter-map",
+   "faces": [
+    "normal-basic",
+    "normal-swift",
+    "normal-sturdy",
+    "water-basic",
+    "water-swift",
+    "water-sturdy",
+    "earth-basic",
+    "earth-swift"
+   ]
+  },
+  "h-foe": "속성노노멀 / 공격방어형",
+  "h-port-hub": {
+   "screen": "special-hub",
+   "cards": [
+    "tower:탑|최고 49층",
+    "daily:요일던전|입장권 2/2",
+    "boss:보스전|입장권 3/3",
+    "raid:토벌전|입장권 2/2"
+   ],
+   "clipped": 0
+  },
+  "s-land-hub": {
+   "screen": "special-hub",
+   "cards": [
+    "tower:탑|최고 49층",
+    "daily:요일던전|입장권 2/2",
+    "boss:보스전|입장권 3/3",
+    "raid:토벌전|입장권 2/2"
+   ],
+   "clipped": 0
+  },
+  "s-land-daily": {
+   "screen": "special-daily",
+   "go": true,
+   "rec": "1단계 · 세기 ≈ 1-3권장 전투력1,000승리 보상 · 고순도 윤활제 3 · 골드 30요일던전 입장권 2/21연습입장"
+  },
+  "s-land-back": "special-hub",
+  "s-adv": {
+   "screen": "chapter-map",
+   "faces": [
+    "normal-basic",
+    "normal-swift",
+    "normal-sturdy",
+    "water-basic",
+    "water-swift",
+    "water-sturdy",
+    "earth-basic",
+    "earth-swift"
+   ]
+  },
+  "s-foe": "속성노노멀 / 공격방어형",
+  "s-port-hub": {
+   "screen": "special-hub",
+   "cards": [
+    "tower:탑|최고 49층",
+    "daily:요일던전|입장권 2/2",
+    "boss:보스전|입장권 3/3",
+    "raid:토벌전|입장권 2/2"
+   ],
+   "clipped": 0
+  }
+ }
+}
