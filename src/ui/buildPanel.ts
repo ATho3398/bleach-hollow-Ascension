@@ -4,7 +4,7 @@ import { BALANCE } from '../config/balance';
 import { elementName } from '../data/elements';
 import { formBlockOfTrait } from '../engine/evolution/formBlock';
 import { getTrait, traitDescription, traitName } from '../data/traits';
-import { basicAttackMultiplier, emptySlot, enhanceAttackBonus, enhanceLevel, isBasicBlockTrait, setSlot, type BuildResult, type BuildState } from '../engine/absorb';
+import { basicAttackMultiplier, emptySlot, enhanceAttackBonus, enhanceLevel, isBasicBlockTrait, isMainSlot, setSlot, type BuildResult, type BuildState } from '../engine/absorb';
 import { NORMAL_ELEMENT } from '../data/elements';
 import { numLine } from '../data/help/textFormat';
 import type { FactionConfig } from '../engine/faction';
@@ -48,7 +48,7 @@ export function clearCell(b: BuildState, c: SlotCell): BuildResult {
 
 /** 이 칸에 놓을 수 있나 */
 export function canPlace(b: BuildState, to: SlotCell): boolean {
-  return to.index >= 0 && to.index < b.slots.length;
+  return to.index >= 0 && to.index < b.slots.length && !isMainSlot(b, to.index); // 1번 칸 메인 블록 잠금 (C.798)
 }
 
 /** 계열 아이콘 id (84장 5번): 공격 = 계열의 연출 종류, 막기·회복 = 방패·잎, 그 밖의 특성(외형·패시브) = 특성 아이콘 */
@@ -144,7 +144,9 @@ function openTraitDetail(faction: FactionConfig, build: BuildState, state: Trait
   const actions: Parameters<typeof itemDialog>[0]['actions'] = [];
   let close: () => void = () => {};
   const pick = () => { close(); state.held = { id, from }; onChange(); };
-  if (from) {
+  if (from && isMainSlot(build, from.index)) {
+    // 진화체 메인 블록 (C.798, GDD 8-7): 1번 칸 잠금 — 옮기기·빼기 없음
+  } else if (from) {
     actions.push({ key: 'move', label: () => '다른 칸으로', variant: 'primary', onClick: pick });
     actions.push({ key: 'remove', label: () => '빼기', variant: 'ghost', onClick: () => { close(); clearCell(build, from); onChange(); } });
   } else {

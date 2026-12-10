@@ -2425,7 +2425,7 @@ function endExpedition(exp: ExpeditionState, outcome: 'returned' | 'defeated', r
     // 마지막 바퀴에서 얻은 특성·계통 진행도를 잃는다: 보유에서 빼고 슬롯은 바퀴 시작 때로 되돌린다
     const lostIds = new Set(exp.acquiredTraits.filter((a) => a.lap === exp.lap).map((a) => a.traitId));
     exp.build.owned = exp.build.owned.filter((id) => !lostIds.has(id));
-    exp.build.slots = exp.lapStartSlots.map((id) => (id !== null && exp.build.owned.includes(id) ? id : null));
+    exp.build.slots = exp.lapStartSlots.map((id) => (id !== null && (exp.build.owned.includes(id) || id === exp.build.main) ? id : null)); // 노멀 메인 블록(1번 칸, C.798)은 보유 목록에 없다
   }
   exp.outcome = outcome;
   exp.endReason = reason;

@@ -83,7 +83,7 @@ export function absorbStatusContent(faction: FactionConfig, exp: ExpeditionState
   const right = el('div', 'bha-absorbstat__col');
   right.append(sec(`이번 모험 ${faction.absorbActionName} ${got.length}번`, got.length ? gotList : el('p', 'bha-faint', '아직 없다')));
 
-  // 진화 쏠림: 장착 속성 개수 기준(진화 판정과 같은 셈)의 막대·순위만
+  // 진화 쏠림: 가진 블록 속성 개수 기준(진화 판정과 같은 셈 — C.798 가진 블록 전부)의 막대·순위만
   const rows = leanRows(judgeElementCounts(b), dominantElement(b));
   const lean = el('ul', 'bha-absorbstat__lean');
   for (const r of rows.slice(0, 4)) {
@@ -96,7 +96,7 @@ export function absorbStatusContent(faction: FactionConfig, exp: ExpeditionState
     li.append(el('span', 'bha-absorbstat__rank', `${r.rank}위`), elementDot(r.element, faction.id), el('span', '', elementName(r.element, faction.id)), bar);
     lean.append(li);
   }
-  right.append(sec('진화 쏠림', rows.length ? lean : el('p', 'bha-faint', `아직 쏠린 속성이 없다 — ${elementName(NORMAL_ELEMENT, faction.id)} 쪽`), el('p', 'bha-faint', '장착한 블록 속성이 많은 쪽으로 진화한다')));
+  right.append(sec('진화 쏠림', rows.length ? lean : el('p', 'bha-faint', `아직 쏠린 속성이 없다 — ${elementName(NORMAL_ELEMENT, faction.id)} 쪽`), el('p', 'bha-faint', '가진 블록(칸 + 가방) 속성이 많은 쪽으로 진화한다')));
 
   box.append(left, right);
   return box;

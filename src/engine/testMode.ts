@@ -12,7 +12,7 @@ import { FORM_TABLE, tryGetForm } from '../data/evolution';
 import { FACTIONS, getFaction } from '../data/factions';
 import { STAT_IDS, type EnemyDef, type FormDef, type Stats, type StatId } from '../data/schema';
 import { TRAITS, isPlayerTrait } from '../data/traits';
-import { SAVE_KEY, syncPetSlots, allTracks, characterTracks, fastForward, inheritTranscendentTrack, newSaveData, newTrack, performEvolution, switchTrack, trackIdOf, type SaveData, type StorageLike } from '../game';
+import { SAVE_KEY, syncPetSlots, syncTrackFormMain, allTracks, characterTracks, fastForward, inheritTranscendentTrack, newSaveData, newTrack, performEvolution, switchTrack, trackIdOf, type SaveData, type StorageLike } from '../game';
 import { TRANSCENDENTS, tryGetTranscendent } from '../data/transcendents';
 import { COSMETIC_ITEMS, getCosmetic, WANDERER_ITEMS } from '../data/shop';
 import { canWear, validModelLook } from '../data/skins';
@@ -240,7 +240,7 @@ export function fillAllPets(save: SaveData, nowMs: number = Date.now()): number 
  *  이미 하나라도 장착했으면 그대로 둔다. 채운 칸 수를 돌려준다 */
 export function fillDefaultTraits(save: SaveData): number {
   const b = save.build;
-  if (b.slots.some((id) => id !== null)) return 0;
+  if (b.slots.some((id, i) => id !== null && !(i === 0 && id === b.main))) return 0; // 1번 칸 메인 블록(C.798)만 있으면 빈 것으로 본다
   const TM = BALANCE.provisional.testMode;
   const form = save.evolution.formId ? tryGetForm(save.evolution.formId) : null;
   const element = form?.elements?.[0] ?? TM.fallbackElement;
@@ -370,6 +370,7 @@ export function setForm(save: SaveData, formId: string | null, nowMs: number = D
     refreshLook(save);
   }
   syncEvoTrait(save, form ?? null);
+  syncTrackFormMain(save); // 1번 칸 = 진화체 메인 블록 (C.798)
   syncPetSlots(save, nowMs);
   return true;
 }
@@ -463,7 +464,9 @@ export function setTraitSlots(save: SaveData, ids: readonly (string | null)[]): 
   });
   b.owned = [...new Set([...b.owned, ...used])];
   b.equipOrder = b.slots.filter((x): x is string => x !== null);
+  delete b.main;
   dropBasicBlockTraits(b);
+  syncTrackFormMain(save); // 1번 칸 = 진화체 메인 블록 (C.798): 고른 칸 위에 다시 잠근다
   return b.slots;
 }
 
@@ -484,7 +487,7 @@ export function ownAllTestBlocks(save: SaveData): number {
 
 /** 테스트 [칸 모두 비우기] (C.755): 블록 칸을 다 비운다(보유는 그대로) */
 export function clearTestSlots(save: SaveData): void {
-  save.build.slots = save.build.slots.map(() => null);
+  save.build.slots = save.build.slots.map((id, i) => (i === 0 && id === save.build.main ? id : null)); // 메인 블록(1번 칸 잠금, C.798)은 남긴다
 }
 
 /** 고유 특성 방향 고르기 (null = 없음) */

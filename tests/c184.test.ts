@@ -76,9 +76,11 @@ describe('111장 1: 노멀 skill 특성 = 기본 블록', () => {
 
   it('테스트 모드: 노멀 몸 기본 특성 채우기는 비워 두고, 특성 고르기에서 노멀 skill 특성은 빈칸', () => {
     const save = newTestSave('hollow', 1);
-    expect(save.build.slots.every((x) => x === null)).toBe(true);
+    // C.798 (GDD 8-7): 노멀+물리 몸 = 1번 칸에 그 계열 노멀 블록(메인 블록 잠금, 보유 목록엔 없음) — 나머지 칸은 비어 있다
+    expect(save.build.slots).toEqual(['t-normal-a', null, null]);
+    expect(save.build.main).toBe('t-normal-a');
     expect(fillDefaultTraits(save)).toBe(0);
-    expect(setTraitSlots(save, ['t-normal-a', 't-water-a', 't-normal-b'])).toEqual([null, 't-water-a', null]);
+    expect(setTraitSlots(save, ['t-normal-a', 't-water-a', 't-normal-b'])).toEqual(['t-normal-a', 't-water-a', null]);
     expect(save.build.owned.some(isBasicBlockTrait)).toBe(false);
     // C.755 (GDD 8-3 v6.485): 목록 = 얻을 수 있는 블록만(testBlockIds — 노멀·적 전용·패시브·파츠 뺌). 옛 기대 = 'TRAITS.filter((t) => !isBasicBlockTrait(t.id) && isPlayerTrait(t))'
     expect(read('src/ui/testModePanel.ts')).toContain('const ids = testBlockIds();');
@@ -138,7 +140,7 @@ describe('111장 후속 결정 ②: 바스트로데 속성 — 노멀 강화 1�
 
 describe('111장 2: 옛 노멀 특성 정리 (마이그레이션 없음)', () => {
   it('형식·문턱 51 같이 올림', () => {
-    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([133, 87]); // C.777 형식 131 // C.767 형식 130 // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188
+    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([134, 87]); // C.777 형식 131 // C.767 형식 130 // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188
   });
   // C.755: 노멀 패시브는 지워졌다(형식 127 이 노멀 강화 +1 로 바꾼다 — c755 테스트) → 다른 특성만 남는지 본다
   it('불러올 때 보유·슬롯·장착 순서의 노멀 skill 특성을 지운다(다른 특성·강화는 그대로)', () => {

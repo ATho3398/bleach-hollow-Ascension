@@ -15,7 +15,7 @@ import { evoExtraPetPower, evoExtraPetSlots, evoReleaseBlocked } from './data/ev
 import { kitModeDefOf, kitModesOf, kitRiskFloorOf, transcendShardsOfBattles, upgradableBlocks, upgradeKitBlock, type KitUpgradeResult } from './engine/transcendKit';
 import { fitSkinToLock, skinAllowedNow, skinLockOf, type SkinLockSave } from './engine/skinLock';
 import { SPECIAL_ELEMENT_IDS, isElement, isEnemyOnlyElement } from './data/elements';
-import { abilitySlotCount, cloneLoadout, newAbilityLoadout, setAbilitySlots, type AbilityLoadout } from './engine/evolution';
+import { abilitySlotCount, cloneLoadout, combatEvolutionOf, currentBasisOf, kitActive, newAbilityLoadout, setAbilitySlots, syncFormMain, type AbilityLoadout, type FormMainSync } from './engine/evolution';
 import { migrateAbilities148, migrateAbilities149, migrateEvolutionTo4, remapOldFormId } from './saveTier4';
 import { pickLook } from './engine/evolution/tierLook';
 import { pickFormLook, pickTierLook } from './engine/evolution/tierLook';
@@ -86,7 +86,8 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 133; // C.796 (GDD 9-1, 사용자 2026-12-10 "각인 슬롯 자체는 강화 없애. 아예 시스템상 없애."): 트랙 weapon.parts 에서 각인 부위(engrave) 삭제 — 부위 3개 · weapon.engraves = 늘 3칸 · 각인석 id 에 강화 꼬리('eg:<효과>:<등급>:<1~3>', 강화 0 은 옛 id 그대로) · 런 로그 weapon kind 'plus'(각인석 강화)·'fuse'(합성, success·mats). 132 → 133 변환 SAVE_MIGRATIONS[132](각인 부위에 쓴 골드·제련석 환급 · 칸 3칸).
+export const SAVE_FORMAT_VERSION = 134; // C.798 (GDD 8-7 v6.522, 사용자 2026-12-10 "그 진화체 메인블록은 못빼게 하자"): 빌드 칸 main(1번 칸 잠금 = 진화체 메인 블록, 선택) · 런 로그 진화 기록 formMain(선택). 133 → 134 변환 SAVE_MIGRATIONS[133](트랙마다 syncTrackFormMain — 메인 블록을 1번 칸으로 옮겨 잠금, 1번 칸에 있던 블록은 빈 칸·가방으로, 없으면 1개 지급)
+// 이전: SAVE_FORMAT_VERSION = 133; // C.798 (GDD 9-1, 사용자 2026-12-10 "각인 슬롯 자체는 강화 없애. 아예 시스템상 없애."): 트랙 weapon.parts 에서 각인 부위(engrave) 삭제 — 부위 3개 · weapon.engraves = 늘 3칸 · 각인석 id 에 강화 꼬리('eg:<효과>:<등급>:<1~3>', 강화 0 은 옛 id 그대로) · 런 로그 weapon kind 'plus'(각인석 강화)·'fuse'(합성, success·mats). 132 → 133 변환 SAVE_MIGRATIONS[132](각인 부위에 쓴 골드·제련석 환급 · 칸 3칸).
 // 이전: SAVE_FORMAT_VERSION = 132; // C.792 (GDD 6-2 v6.516, 사용자 2026-12-10 "마지막에 무한모드 돌았으면, 모험 다시 켰을 때 무한모험으로 켜지게"): 트랙 adventure.memory(마지막 출발 모드·무한 난이도·가져간 타일). 131 → 132 변환 SAVE_MIGRATIONS[131](스토리·난이도 없음·타일 없음 = 지금 기본 동작)
 // 이전: SAVE_FORMAT_VERSION = 131; // C.777 (GDD 3-8 v6.505, 사용자 2026-12-09 "넘치는 장비 가방 비워야 받을 수 있게"): 트랙 칸 idleGearHeld(대기 보상에서 가방이 차서 못 받고 남긴 장비 수 — 다음 [받기] 때 빈 칸만큼 받음) · 런 로그 idle.gearHeld(선택). 130 → 131 변환 SAVE_MIGRATIONS[130](idleGearHeld 0)
 // 이전: SAVE_FORMAT_VERSION = 130; // C.767 (GDD 6-18·7-15 v6.498, 사용자 2026-12-09 "전투 한번에 2분 미만 … 넘어가면 그냥 모험 실패"): 런 로그 runs endReason 'time-over'(무한 모험 전투 시간 초과 = 모험 실패) 추가 — 129 → 130 변환 SAVE_MIGRATIONS[129](구조 보정 없음, 옛 기록 그대로)
@@ -777,6 +778,7 @@ export function performRevive(save: SaveData, nowMs: number = Date.now()): Reviv
   if (prev.carry) evolution.carry = { ...prev.carry };
   if (prev.abilities) evolution.abilities = cloneLoadout(prev.abilities); // 보유 특성은 부활해도 남는다 (GDD 126-1 수정 1)
   save.evolution = evolution;
+  syncTrackFormMain(save); // 퇴화하면 1번 칸 잠금이 풀린다 (C.798)
   const fresh = newNest(nowMs);
   save.nest = { ...fresh, bond: save.nest.bond, bondDay: save.nest.bondDay, bondToday: save.nest.bondToday, careRequest: null };
   save.skin = save.skin && ((canWear(save.factionId, save.skin) && !getSkin(save.skin)?.tierLook) || validModelLook(save.factionId, save.skin)) ? save.skin : null;
@@ -1457,6 +1459,7 @@ export function switchCombatBasis(save: SaveData, key: string, nowMs: number = D
   save.evolution.abilities = cloneLoadout(next.abilities);
   (save.runLog.basisChanges ??= []).push({ at: nowMs, from: b.current, to: key });
   b.current = key;
+  syncTrackFormMain(save); // 기반이 바뀌면 메인 블록도 그 기반 진화체 것으로 (C.798)
   fitSkinToLock(save); // 초월자 기반으로 오면 묶음 밖 스킨 → 그 묶음 첫 모델 (GDD 12-4 v6.093, C.465)
   return { ok: true, changed: true };
 }
@@ -2162,7 +2165,14 @@ export function resumeTarget(save: Pick<SaveData, 'lastScreen' | 'activeExpediti
 }
 
 function cloneBuildOf(b: BuildState): BuildState {
-  return { owned: [...b.owned], slots: [...b.slots], equipOrder: [...(b.equipOrder ?? [])], enhance: { ...(b.enhance ?? {}) } };
+  return { owned: [...b.owned], slots: [...b.slots], equipOrder: [...(b.equipOrder ?? [])], enhance: { ...(b.enhance ?? {}) }, ...(b.main ? { main: b.main } : {}) };
+}
+
+/** 이 트랙의 1번 칸 = 진화체 메인 블록으로 맞춘다 (C.798, GDD 8-7): 전투에서 쓰는 몸(전투 기반 포함)의 진화체 기준, 초월자 kit 몸이면 메인 블록 없음(1번 칸 자유) */
+export function syncTrackFormMain(t: Pick<SaveData, 'build' | 'evolution' | 'factionId'>): FormMainSync {
+  const e = t.evolution;
+  const ce = kitActive(e) ? null : combatEvolutionOf(e);
+  return syncFormMain(t.build, ce?.formId ?? null, currentBasisOf(e)?.factionId ?? t.factionId);
 }
 
 /** 숨은 모습 (GDD 241-C 4, C.406): 종족 설정 specialLooks 중 이번 진화 단계·교감 수 조건을 채운 것이 있으면 단계 외형 대신 그 외형으로.
@@ -3205,6 +3215,7 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   // 132 → 133 (C.796, GDD 9-1 — 사용자 2026-12-10 "각인 슬롯 자체는 강화 없애. 아예 시스템상 없애."): 트랙마다 각인 부위 강화 단계(weapon.parts.engrave) 삭제 —
   //  그 단계까지 쓴 골드·제련석(weaponCostTo)을 슬롯 공유 재화로 돌려준다(provisional) · 각인 칸 = 늘 3칸(박혀 있던 각인석은 같은 칸 그대로, 나머지 빈 칸). 런 로그 옛 강화 기록(part 'engrave')은 그대로 둔다
   132: (save) => migrateEngraveTrack(save),
+  133: (save) => forEachTrack(save, (t) => { if (isRec(t.build) && Array.isArray(t.build.slots) && Array.isArray(t.build.owned) && isRec(t.evolution)) syncTrackFormMain(t); }), // C.798 메인 블록 1번 칸
 };
 
 /** 형식 132 → 133 (C.796): 각인 부위 강화 삭제 — 쓴 재화 환급 + 각인 칸 3칸 고정 */
@@ -4118,6 +4129,7 @@ export function migrateSave(raw: unknown, min: number = saveFormatGate.min): Sav
     migrateRejectDetail = `값 검사 실패: ${trackShapeProblem(save) ?? '트랙 구조'}`;
     return null;
   }
+  syncTrackFormMain(save); // 1번 칸 메인 블록 (C.798) — 깨진 값·테스트 편집도 여기서 맞춘다
   // 트랙 = 캐릭터 최대 twoTrack.maxTracks + 초월자 최대 초월자 종 수 (GDD 12-4 v6.028). 모르는 초월자 id 는 캐릭터 트랙으로 읽힌다(겹치면 버림)
   save.transcendentId = sanitizeTranscendentId(save.transcendentId);
   const activeId = trackIdOf(save);
@@ -4225,6 +4237,7 @@ function repairCore(save: SaveData): boolean {
   if (!isRec(b) || !Array.isArray(b.owned) || !Array.isArray(b.slots)) save.build = newBuild();
   else {
     if (!Array.isArray(b.equipOrder)) b.equipOrder = [];
+    if (typeof b.main !== 'string' || b.slots[0] !== b.main) delete b.main; // 1번 칸 메인 블록 (C.798) — 아래 syncTrackFormMain 이 다시 맞춘다
     // 속성 강화 횟수 (C.136, GDD 84장 8번): 0 이상 정수만 남긴다
     const en = isRec(b.enhance) ? b.enhance as Record<string, unknown> : {};
     b.enhance = Object.fromEntries(Object.entries(en).filter(([, v]) => typeof v === 'number' && Number.isFinite(v) && v >= 0).map(([k, v]) => [k, Math.floor(v as number)]));
@@ -4511,7 +4524,8 @@ function coreValuesProblem(factionId: string, evo: Record<string, unknown>, b: R
   const slots = b.slots as unknown[];
   // 슬롯은 최소 slotCount 칸(옛 형식의 남는 칸은 허용 — 옛 세이브 마이그레이션 테스트가 4칸)
   if (slots.length < BALANCE.absorb.slotCount) return `블록 슬롯 칸 수가 모자란다(${slots.length}/${BALANCE.absorb.slotCount})`;
-  const badSlot = slots.find((id) => !(id === null || (typeof id === 'string' && owned.includes(id))));
+  const main = typeof b.main === 'string' && slots[0] === b.main && TRAITS.some((x) => x.id === b.main) ? b.main : null; // 노멀 메인 블록(1번 칸 잠금, C.798)은 보유 목록에 없다
+  const badSlot = slots.find((id, i) => !(id === null || (typeof id === 'string' && (owned.includes(id) || (i === 0 && id === main)))));
   if (badSlot !== undefined) return `슬롯에 보유하지 않은(모르는) 블록 id(${String(badSlot)})`;
   return null;
 }

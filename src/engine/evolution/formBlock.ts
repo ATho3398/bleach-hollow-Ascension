@@ -11,6 +11,7 @@ import { pickFaction, type AttackCategory, type FormDef, type PerFaction } from 
 import { getTrait, TRAITS } from '../../data/traits';
 import { kindSlot } from '../../data/evolution';
 import raw from '../../data/evolution/formBlocks.json';
+import { isBasicBlockTrait, type BuildState } from '../absorb/build';
 
 interface FormBlocksFile {
   provisional: boolean;
@@ -62,8 +63,10 @@ export function formBlockTarget(formId: string | null | undefined, factionId: st
 /** 이 블록이 진화체 고유 블록으로 바뀌는가: 기본 공격 블록(basic) = 대상이 노멀·속성 없음이고 같은 계열, 흡수 블록 = 같은 속성 + 같은 계열(계열 없는 블록은 속성만) */
 export function isFormBlock(t: Pick<FormBlockTarget, 'element' | 'family'> | null | undefined, b: { basic: boolean; element: string | null | undefined; family: string | null | undefined }): boolean {
   if (!t) return false;
-  if (t.element === null) return b.basic && (t.family === null || b.family === t.family);
-  if (b.basic || b.element !== t.element) return false;
+  // 노멀 흡수 블록(t-normal-x)은 기본 블록과 같은 것 (C.798: 노멀 진화체 메인 칸에 그 계열 노멀 블록이 들어간다)
+  const basic = b.basic || b.element === NORMAL_ELEMENT;
+  if (t.element === null) return basic && (t.family === null || b.family === t.family);
+  if (basic || b.element !== t.element) return false;
   return !b.family || !t.family || b.family === t.family;
 }
 
@@ -93,4 +96,57 @@ export function formBlockText(target: FormBlockTarget | null, factionId: string)
 /** 흡수 블록이 지금 진화체에서 바뀐 이름·설명 (가방·후보) — 안 바뀌면 null. formId = 지금 몸(초월자 kit 몸이면 null 로 넘긴다 — 바뀜 없음) */
 export function formBlockOfTrait(formId: string | null | undefined, factionId: string, traitId: string): { name: string; description: string } | null {
   return traitIsFormBlock(formId, factionId, traitId) ? formBlockText(formBlockTarget(formId, factionId), factionId) : null;
+}
+
+/**
+ * 진화체 메인 블록 = 1번 칸 잠금 블록의 블록 id (C.798, GDD 8-7 — 사용자 2026-12-10 "그 진화체 메인블록은 못빼게 하자" · "노멀진화체도 … 고유블록으로 진화됨").
+ * 고유 블록 대상(속성·계열)의 흡수 블록 id. 노멀·속성 없는 진화체 = 그 계열 노멀 블록(t-normal-x — 기본 블록과 같은 것, 칸에서 출현표 몫을 받는다). 대상이 없으면 null
+ */
+export function formMainTraitId(formId: string | null | undefined, factionId: string): string | null {
+  const t = formBlockTarget(formId, factionId);
+  if (!t) return null;
+  const el = t.element ?? NORMAL_ELEMENT;
+  const hit = TRAITS.filter((x) => x.kind === 'skill' && x.role === 'attack' && !x.boss && x.element === el && (!t.family || !x.family || x.family === t.family));
+  return hit.sort((a, b) => a.id.localeCompare(b.id))[0]?.id ?? null;
+}
+
+export interface FormMainSync {
+  /** 1번 칸 잠금 블록 (없으면 null — 1번 칸 자유) */
+  main: string | null;
+  /** 가지지 않아 1개 지급했나 (C.798 마스터AW 결정 — "모든 진화체가 고유블록이 있다") */
+  granted: boolean;
+  /** 1번 칸에 있던 다른 블록을 옮긴 칸 (없으면 null = 가방에만 남음 / 옮길 것 없음 = undefined) */
+  movedTo?: number | null;
+}
+
+/**
+ * 1번 칸 = 진화체 메인 블록으로 맞춘다 (C.798). 진화·환생·불러오기·테스트 진화체 바꾸기 뒤에 부른다 — 여러 번 불러도 같다.
+ * - 메인 블록이 있으면: 가졌으면(칸·가방 어디든) 1번 칸으로 옮겨 잠금, 없으면 1개 지급해 잠금. 1번 칸에 있던 다른 블록은 빈 칸(2번~)으로, 빈 칸이 없으면 가방에.
+ * - 없으면(2·3단계·고유 블록 없는 진화체): 잠금만 푼다. 옛 노멀 메인 블록(기본 블록이라 가방에 못 둠)은 1번 칸에서 뺀다.
+ */
+export function syncFormMain(b: BuildState, formId: string | null | undefined, factionId: string): FormMainSync {
+  const id = b.slots.length > 0 ? formMainTraitId(formId, factionId) : null;
+  const old = b.main;
+  if (!id) {
+    if (old && isBasicBlockTrait(old)) b.slots = b.slots.map((x) => (x === old ? null : x));
+    delete b.main;
+    return { main: null, granted: false };
+  }
+  let granted = false;
+  if (!isBasicBlockTrait(id) && !b.owned.includes(id)) {
+    b.owned.push(id);
+    granted = true;
+  }
+  if (old && old !== id && isBasicBlockTrait(old)) b.slots = b.slots.map((x) => (x === old ? null : x));
+  b.slots = b.slots.map((x, i) => (i > 0 && x === id ? null : x));
+  const prev = b.slots[0];
+  let movedTo: number | null | undefined;
+  if (prev && prev !== id) {
+    const free = b.slots.findIndex((x, i) => i > 0 && x === null);
+    movedTo = free > 0 ? free : null;
+    if (free > 0) b.slots[free] = prev;
+  }
+  b.slots[0] = id;
+  b.main = id;
+  return { main: id, granted, ...(movedTo !== undefined ? { movedTo } : {}) };
 }

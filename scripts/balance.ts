@@ -751,6 +751,11 @@ if (needCampaign) {
     else if (m < STAGE_TARGET[i]! * 0.6 || m > STAGE_TARGET[i]! * 1.8) failures.push(`진화: ${stageNames[i]}단계 평균 ${m.toFixed(1)}원정 (실패형 줄기 제외, 목표 ${STAGE_TARGET[i]}의 0.6~1.8배 밖)`);
   });
   console.log(`  ${TIER_COUNT}단계 도달 ${st.finalRuns.length}/${CAMPAIGNS} · 평균 ${avg(st.finalRuns).toFixed(1)}번째 원정 · 히든 ${st.hidden}/${st.evolutions}회`);
+  { // C.798 (GDD 8-7): 진화체 메인 블록 = 1번 칸 잠금 — 진화 판정이 가진 블록 전부라도 그 고유 블록을 안 가진 채 진화하면 1개 지급(참고 지표, 가드 없음)
+    const recs = st.saves.flatMap((sv) => sv.runLog.tiers.evolutions).filter((r) => r.formMain);
+    const granted = recs.filter((r) => r.formMain!.granted).length;
+    console.log(`  메인 블록 잠금 ${recs.length}회 중 지급 ${granted}회(${recs.length ? Math.round((granted / recs.length) * 100) : 0}%) — 나머지는 가진 블록을 1번 칸으로`);
+  }
   console.log(`  진화체 분포 (총 진화 ${st.evolutions}회)`);
   for (const tier of [2, 3, 4]) {
     const counts = st.formCounts[tier]!;

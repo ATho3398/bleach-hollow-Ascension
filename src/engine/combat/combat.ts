@@ -1278,7 +1278,7 @@ export function chainCapOf(s: Pick<CombatState, 'params' | 'liberation'>): numbe
 export function isFormBlockUse(p: Pick<CombatParams, 'formBlock'>, id: string | null, family: string | null | undefined, element: string | null | undefined): boolean {
   const t = p.formBlock;
   if (!t) return false;
-  const basic = isBasicBlockId(id);
+  const basic = isBasicBlockId(id) || element === NORMAL_ELEMENT; // 노멀 흡수 블록 = 기본 블록과 같은 것 (C.798 노멀 진화체 메인 칸 — formBlock.ts isFormBlock 과 같은 규칙)
   if (t.element === null) return basic && (t.family === null || family === t.family);
   if (basic || element !== t.element) return false;
   return !family || !t.family || family === t.family;

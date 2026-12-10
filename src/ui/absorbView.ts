@@ -9,7 +9,7 @@ import { NORMAL_ELEMENT, elementName, statName, weaknessesOf } from '../data/ele
 import { MINUS, signed } from '../data/help/textFormat';
 import { STAT_IDS, pickFaction, type EnemyDef, type StatId } from '../data/schema';
 import { getTrait, traitName } from '../data/traits';
-import { absorbModeRule, blocklessReason, enhanceLevel, isFull, ownsElement, ownsTraitBlock, type AbsorbMode, type AbsorbOffer } from '../engine/absorb';
+import { absorbModeRule, blocklessReason, enhanceLevel, isFull, isMainSlot, ownsElement, ownsTraitBlock, type AbsorbMode, type AbsorbOffer } from '../engine/absorb';
 import { chooseAbsorb, chooseRelease, previewAbsorb, type ExpeditionState } from '../engine/expedition';
 import type { FactionConfig } from '../engine/faction';
 import { button, chip, el, icon, meter, mountApp, notice, tag } from './bha/dom';
@@ -560,6 +560,7 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
       row.append(...btns);
       // 넣을 곳: 칸마다 지금 블록 + 그 블록의 차이 한 줄(193장 5 — 바꾸는 쪽도 비교) → [이것과 바꾸기]
       exp.build.slots.forEach((id, i) => {
+        if (isMainSlot(exp.build, i)) return; // 진화체 메인 블록(1번 칸 잠금, C.798)은 바꿀 수 없다
         const t = getTrait(id!);
         const b = paintElement(el('button', 'bha-slot bha-slot--filled'), t.element);
         b.type = 'button';

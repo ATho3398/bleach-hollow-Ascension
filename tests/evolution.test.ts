@@ -407,7 +407,9 @@ describe('세이브 마이그레이션 (형식 13 → 14)', () => {
     expect(SAVE_FORMAT_VERSION).toBeGreaterThanOrEqual(14);
     // C.136 (GDD 84장 7번): 막기·회복 속성 특성(옛 trait-b1 → t-earth-guard)은 삭제되어 버린다
     expect(m.build.owned).toEqual(['t-fire-a', 't-thunder-c']);
-    expect(m.build.slots).toEqual(['t-fire-a', 't-thunder-c', null, null]);
+    // C.798 (GDD 8-7): 1번 칸 = 진화체 메인 블록 잠금 — 이 세이브의 진화체 고유 블록(뇌·혼합 = t-thunder-c)이 1번 칸으로, 있던 블록은 빈 칸으로
+    expect(m.build.slots).toEqual(['t-thunder-c', 't-fire-a', null, null]);
+    expect(m.build.main).toBe('t-thunder-c');
     expect(m.build.equipOrder).toEqual(['t-fire-a', 't-thunder-c']);
     for (const id of Object.values(LEGACY_TRAIT_MAP)) expect([id, null]).toContain(migrateTraitId(id));
     expect(migrateTraitId('t-earth-guard')).toBeNull();

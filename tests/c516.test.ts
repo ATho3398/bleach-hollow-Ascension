@@ -90,8 +90,9 @@ describe('② 허무 블록 — C.531 번복: 다시 얻을 수 있다 (옛 "플
   });
   it('테스트 지급: 칸 직접 채우기·기본 특성 채우기에 허무 블록을 넣을 수 있다 (옛 기대값: 허무를 넣지 않는다) · 옛 id 는 모르는 특성 = 빈칸', () => {
     const save = newTestSave('shinigami', 1);
-    expect(setTraitSlots(save, ['t-kyo', 't-water-a', null])).toEqual(['t-kyo', 't-water-a', null]);
-    expect(setTraitSlots(newTestSave('shinigami', 3), ['t-kyo-a', 't-water-a', null])).toEqual([null, 't-water-a', null]);
+    // C.798 (GDD 8-7): 1번 칸 = 노멀 메인 블록 잠금 — 1번 칸에 고른 블록은 빈 칸으로 옮긴다
+    expect(setTraitSlots(save, ['t-kyo', 't-water-a', null])).toEqual(['t-normal-b', 't-water-a', 't-kyo']);
+    expect(setTraitSlots(newTestSave('shinigami', 3), ['t-kyo-a', 't-water-a', null])).toEqual(['t-normal-b', 't-water-a', null]);
     const v = newTestSave('shinigami', 2);
     setForm(v, 'h4:void');
     fillDefaultTraits(v); // 허무형 몸: 허무 블록(전투에서는 그 진화체 오리지널 블록으로 바뀐다)
@@ -187,7 +188,7 @@ describe('④ 진화: 4단계 일반 17종 (허 삭제), 혈·독 우선, 3단�
 
 describe('⑤ 세이브 — C.531 번복: 94 → 95 는 허무를 지우지 않고, 95 → 96 이 옛 허무 조·탄·교를 허무 블록 하나로 합친다 (옛 "허무 블록 지우고 칸 비움, 허무 강화 → 노멀")', () => {
   it('형식 96 · 94·95 변환 있음 · 문턱 87 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(133); // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(134); // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(typeof SAVE_MIGRATIONS[94]).toBe('function');
     expect(typeof SAVE_MIGRATIONS[95]).toBe('function');
     expect(MIN_LOADABLE_SAVE_FORMAT).toBe(87);
@@ -223,7 +224,7 @@ describe('⑤ 세이브 — C.531 번복: 94 → 95 는 허무를 지우지 않�
     s.meta.format = 94;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
     expect(m).not.toBeNull();
-    expect(m.meta.format).toBe(133); // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(134); // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     // 옛 기대값(C.516): 칸 [null, 't-water-a', null] · 보유 ['t-water-a'] · 강화 { normal: 3, water: 1 }
     expect(m.build.slots).toEqual(['t-kyo', 't-water-a', null]);
     expect(m.build.owned).toEqual(['t-kyo', 't-water-a']);

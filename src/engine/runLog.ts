@@ -241,6 +241,8 @@ export interface EvolutionRecord {
   abilityGain?: { kind: 'new' | 'replaced' | 'enhanced' | 'owned' | 'full'; id: string; from?: string; /** C.227 (GDD 150장 3): 진화 특성 칸을 비우려고 보유 목록으로 뺀 탈착 특성 */ bumped?: string };
   /** 코딩381 (GDD 8-6 4단계 특성 풀, 형식 +1): 4단계 진화 때 풀에서 뜬 특성 id(t4:<id>)·히든 여부 — 칸이 꽉 차 못 받아도 뜬 것은 남긴다. 풀이 없거나(실패형) 다 가졌으면 없음 */
   poolTrait?: { id: string; hidden: boolean };
+  /** C.798 (GDD 8-7): 1번 칸에 잠근 진화체 메인 블록 · 가지지 않아 지급했나 (없으면 메인 블록 없는 진화체 — 옛 기록에도 없음) */
+  formMain?: { id: string; granted: boolean };
   /** C.406 (GDD 241-C 4): 숨은 모습으로 진화했으면 그 id(종족 설정 specialLooks) · 그 단계 동안 교감한 수 · 보너스를 이번에 받았나(세이브에서 처음 1번만) */
   specialLook?: { id: string; bondCare: number; bonus: boolean };
   /** C.497 (옛 GDD 8-5 진화 미루기, 형식 92 — C.568 에 폐지): 이 진화 전에 그 단계에서 미룬 횟수. 옛 기록에만 있다(= 0) */

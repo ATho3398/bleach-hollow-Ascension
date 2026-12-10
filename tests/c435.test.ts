@@ -128,7 +128,9 @@ describe('전투 기반 3택 (GDD 12-4 v6.037)', () => {
     const skin0 = artSkinOf(s), form0 = s.evolution.formId;
     const sh = other('hollow');
     expect(switchCombatBasis(s, sh, 9100)).toEqual({ ok: true, changed: true });
-    expect(s.build.slots).toEqual(['t-water-a', 't-water-b', null]);
+    // C.798 (GDD 8-7): 1번 칸 = 그 기반 진화체(물+특수 — 이 종족 특수 계열 c)의 메인 블록 — 없어서 1개 지급, 1번 칸에 있던 블록은 빈 칸으로
+    expect(s.build.slots).toEqual(['t-water-c', 't-water-b', 't-water-a']);
+    expect(s.build.main).toBe('t-water-c');
     expect(s.build.enhance).toEqual({ water: 50 });
     expect(s.evolution.abilities!.owned).toEqual({ 'el:water': 2 });
     expect(tryGetForm(combatEvolutionOf(s.evolution).formId!)!.label.category).toBe('special');
@@ -148,7 +150,7 @@ describe('전투 기반 3택 (GDD 12-4 v6.037)', () => {
     switchCombatBasis(s, TRANSCENDENT_BASIS, 9300);
     expect(s.build.slots.filter(Boolean).length).toBeGreaterThan(0);
     switchCombatBasis(s, 'hollow', 9400);
-    expect(s.build.slots).toEqual([null, null, null]);
+    expect(s.build.slots).toEqual(['t-fire-a', null, null]); // C.798: 돌아오면 1번 칸 = 그 기반 진화체(불+물리) 메인 블록 잠금
     expect(s.runLog.basisChanges!.map((r) => r.to)).toEqual([sh, 'hollow', TRANSCENDENT_BASIS, 'hollow']);
     // 같은 기반·모르는 기반·모험 중
     expect(switchCombatBasis(s, 'hollow')).toEqual({ ok: true, changed: false });
@@ -163,7 +165,7 @@ describe('전투 기반 3택 (GDD 12-4 v6.037)', () => {
     switchCombatBasis(s, other('hollow'), 9100);
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
     expect(m.evolution.basis!.current).toBe(other('hollow'));
-    expect(m.build.slots).toEqual(['t-water-a', 't-water-b', null]);
+    expect(m.build.slots).toEqual(['t-water-c', 't-water-b', 't-water-a']); // C.798 메인 블록 1번 칸
     expect(Object.keys(m.evolution.basis!.builds).sort()).toEqual([TRANSCENDENT_BASIS, ...FACTIONS.map((f) => f.id)].sort());
   });
 
@@ -176,7 +178,7 @@ describe('전투 기반 3택 (GDD 12-4 v6.037)', () => {
 
 describe('세이브 형식 83 (82 → 83)', () => {
   it('이미 있는 초월자 트랙: 지금 합친 빌드 = 초월자 기반, 키웠던 캐릭터 = 합친 빌드 복사 + 합체 기록의 진화체 · id 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(133); // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(134); // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     const s = ready();
     performFusion(s, 9000);
     const raw = JSON.parse(JSON.stringify(s)) as SaveData;
@@ -185,7 +187,7 @@ describe('세이브 형식 83 (82 → 83)', () => {
     raw.transcendentId = 'aizen'; // 조합과 안 맞는 옛 id 도 그대로
     raw.slotLog.fusions[0]!.transcendentId = 'aizen';
     const m = migrateSave(raw)!;
-    expect(m.meta.format).toBe(133); // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(134); // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.transcendentId).toBe('aizen');
     const b = m.evolution.basis!;
     expect(b.current).toBe(TRANSCENDENT_BASIS);

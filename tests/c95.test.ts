@@ -51,7 +51,8 @@ describe('C.95 ② 테스트 모드 기본 특성 (GDD 42장 2번)', () => {
     it(`${fid}: 전체 해금 새 세이브는 칸을 공격 특성으로 채운다 (C.136: 막기·회복 속성 특성 삭제 — GDD 84장 7번)`, () => {
       const save = newTestSave(fid, 1);
       // C.184 (GDD 111장 1): 노멀 몸이면 기본 블록이 그 역할이라 비워 둔다 — 불 몸으로 채운다
-      expect(save.build.slots.every((x) => x === null)).toBe(true);
+      expect(save.build.slots.slice(1).every((x) => x === null)).toBe(true); // C.798: 1번 칸 = 노멀 메인 블록 잠금
+      expect(save.build.slots[0]).toBe(save.build.main);
       const fire = FORM_TABLE.find((f) => f.elements?.[0] === 'fire')!;
       save.evolution.formId = fire.id;
       fillDefaultTraits(save);

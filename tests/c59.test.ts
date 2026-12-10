@@ -109,13 +109,18 @@ describe('세이브 형식 23 마이그레이션 (트랙 1개짜리, 데이터 �
     // 옛 값은 하나도 빠지지 않는다 (C.60 형식 24 가 shared·runLog 에 새 키를 붙이는 것만 허용)
     for (const [k, v] of Object.entries(before)) {
       if (k === 'meta') continue;
-      if (['evolution', 'formDex', 'runLog'].includes(k)) continue;
+      if (['evolution', 'formDex', 'runLog', 'build'].includes(k)) continue; // build: C.798 형식 133 — 4단계 몸이면 메인 블록 지급·1번 칸 잠금 (아래 따로 본다)
       if (k === 'story') { expect((m as unknown as Record<string, unknown>).story, k).toBeUndefined(); continue; } // C.734 형식 124: 옛 스토리 진행 칸은 버린다 // C.220 형식 57: 5단계 → 4단계 진화 상태·진화체 id 를 옮긴다 (saveTier4.test.ts)
       const got = (m as unknown as Record<string, unknown>)[k];
       if (k === 'nest') delete (v as Record<string, unknown>).lastMealAt; // C.406: 쇠약 시계는 옮길 때 '지금'으로 다시 센다 (형식 76)
       if (typeof v === 'object' && v !== null && !Array.isArray(v)) expect(got, k).toMatchObject(v);
       else expect(got, k).toEqual(v);
     }
+    // C.798: 옛 빌드 값은 그대로 + 진화체 메인 블록만 더해진다
+    const ob = before.build as { owned: string[]; slots: (string | null)[] };
+    for (const id of ob.owned) expect(m.build.owned).toContain(id);
+    for (const id of ob.slots) if (id) expect(m.build.slots).toContain(id);
+    if (m.build.main) expect(m.build.slots[0]).toBe(m.build.main);
     expect(m.meta.startPatch).toBe((before.meta as { startPatch: string }).startPatch);
     expect(m.otherTracks).toEqual([]);
     expect(m.hogyoku).toEqual({ tabOpen: false, tabNotice: false, appearedAt: null, tracks: { soul: 0, shard: 0, essence: 0 }, developed: 0, resonance: false, resonatedAt: null });

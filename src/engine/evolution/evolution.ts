@@ -19,7 +19,7 @@ import { tryGetTranscendent } from '../../data/transcendents';
 import type { EvolutionRecord } from '../runLog';
 import { createRng, nextFloat } from '../rng';
 import { T4_PREFIX, trait4ParamsOf, traitGrowthOf, traitPoolDef } from './traitPool';
-import { formBlockTarget, formBlockText } from './formBlock';
+import { formBlockTarget, formBlockText, syncFormMain, type FormMainSync } from './formBlock';
 import { abilityEffectsOf, equippedAbilitiesOf, type FormAbilities, evGainMultOf, formAbilitiesOf, gainEvolutionAbility, newAbilityLoadout, physBlockOf, physSpawnSecondsFor, type AbilityGain, type AbilityLoadout } from './formAbilities';
 import { abilityFor, judgeCandidates, judgeEvolution, type JudgeContext } from './judge';
 import { pickLook } from './tierLook';
@@ -583,7 +583,7 @@ export function stabOf(e: EvolutionState): number {
 }
 
 export type EvolveResult =
-  | { ok: true; form: FormDef; record: EvolutionRecord; slotsAdded: number; abilityGain: AbilityGain; abilitySlotsAdded: number }
+  | { ok: true; form: FormDef; record: EvolutionRecord; slotsAdded: number; formMain: FormMainSync; abilityGain: AbilityGain; abilitySlotsAdded: number }
   | { ok: false; reason: string };
 
 /** 단계 시드 다음 값 (결정적): 진화할 때마다 새 단계 시드를 만든다 */
@@ -635,6 +635,8 @@ export function evolve(e: EvolutionState, build: BuildState, ctx: Omit<JudgeCont
   delete e.pending; // 진화했으니 연출 차례 아님
   e.stageSeed = nextStageSeed(e.stageSeed, e.tierIndex);
   for (let i = 0; i < EV.slotsPerEvolution; i++) build.slots.push(null);
+  // 1번 칸 = 진화체 메인 블록 잠금 (C.798, GDD 8-7): 가졌으면 옮기고 없으면 1개 지급
+  const formMain = syncFormMain(build, form.id, ctx.factionId);
   // 특성은 3·4단계 진화 때만 1개 (GDD 148·149·151장): 4단계에서는 특성 칸 +1(처음) · 3단계 특성 → 4단계 특성, 가진 것은 다시 안 받음, 칸이 꽉 차면 못 받음
   const loadout = (e.abilities ??= newAbilityLoadout());
   const abilitySlotsBefore = loadout.slots;
@@ -643,8 +645,9 @@ export function evolve(e: EvolutionState, build: BuildState, ctx: Omit<JudgeCont
   return {
     ok: true,
     form,
-    record: { fromTier, toTier: fromTier + 1, fromFormId, toFormId: form.id, formId: form.id, snapshot, at: nowMs, cancels, ...(abilityGain.kind !== 'none' ? { abilityGain } : {}), ...(poolTrait ? { poolTrait } : {}) },
+    record: { fromTier, toTier: fromTier + 1, fromFormId, toFormId: form.id, formId: form.id, snapshot, at: nowMs, cancels, ...(abilityGain.kind !== 'none' ? { abilityGain } : {}), ...(poolTrait ? { poolTrait } : {}), ...(formMain.main ? { formMain: { id: formMain.main, granted: formMain.granted } } : {}) },
     slotsAdded: EV.slotsPerEvolution,
+    formMain,
     abilityGain,
     abilitySlotsAdded: loadout.slots - abilitySlotsBefore,
   };
