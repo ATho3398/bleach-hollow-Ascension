@@ -22,6 +22,24 @@ import { shownName } from './displayName';
 /** 종류 이름 (적 테이블의 등급 — 종족 무관 용어) */
 export const ENEMY_KIND_LABEL: Record<EnemyCardKind, string> = { normal: '일반', elite: '강적', boss: '보스' };
 
+/** 카드 테두리 모양 (GDD 14 도감 v6.513, C.789 — 사용자 2026-12-10 "도감은, 그 배치를 바꾸진 말고, 테두리 디자인만 새로하란 얘긴데;; 1안으로 하자.").
+ *  티어 → 모양 표는 여기 한 곳: thin = 얇은 1줄 · double = 겹줄 + 귀퉁이 + 점 무늬 · heavy = 굵은 겹줄 + 큰 귀퉁이 + 빗금 무늬 (색·무늬는 CSS .bha-dexframe--<모양>, 기존 토큰만).
+ *  배치·카드 크기·글자·그림 자리는 그대로, 잡기 전(실루엣)도 같은 테두리. 티어가 늘면 이 표에 한 줄 + CSS 모양 하나 */
+export const ENEMY_KIND_FRAME: Record<EnemyCardKind, 'thin' | 'double' | 'heavy'> = { normal: 'thin', elite: 'double', boss: 'heavy' };
+
+/** 카드에 티어 테두리(모양 클래스 + 귀퉁이 4개)를 입힌다 — 귀퉁이는 CSS 가 thin 에선 숨긴다 */
+export function frameEnemyCard<T extends HTMLElement>(card: T, kind: EnemyCardKind): T {
+  const frame = ENEMY_KIND_FRAME[kind];
+  card.classList.add('bha-dexframe', `bha-dexframe--${frame}`);
+  card.dataset.frame = frame;
+  for (const at of ['tl', 'tr', 'bl', 'br'] as const) {
+    const c = h('i', `bha-dexframe__c bha-dexframe__c--${at}`);
+    c.setAttribute('aria-hidden', 'true');
+    card.append(c);
+  }
+  return card;
+}
+
 /** 잡은 수 글자 */
 export const killsText = (kills: number): string => `${kills}마리`;
 
@@ -99,15 +117,15 @@ function cardOf(faction: FactionConfig, card: EnemyCard, dex: EnemyDex, persist:
   const entry = dex[card.id];
   const kindName = ENEMY_KIND_LABEL[card.kind];
   if (!entry || !enemyKnown(dex, card.id)) {
-    return dexCard({
-      name: '???', unknown: true, art: enemyArtBox(card.id, false, 'bha-edex__art--card'), marks: null,
+    return frameEnemyCard(dexCard({
+      name: '???', unknown: true, art: enemyArtBox(card.id, false, 'bha-edex__art--card'), marks: null, cls: `bha-edex__row--${card.kind}`,
       onOpen: () => itemDialog({ heading: kindName, name: '미발견', desc: '만난 적만 보인다.', art: enemyArtBox(card.id, false, 'bha-edex__art--hero'), hero: true, cls: 'bha-dexmodal', actions: [] }),
-    });
+    }), card.kind);
   }
   const name = shownName(enemyDexName(card.def, faction.id));
   const newDot = entry.fresh ? h('i', 'bha-edex__new bha-dexcard__new') : null;
   if (newDot) newDot.setAttribute('aria-label', '새');
-  return dexCard({
+  return frameEnemyCard(dexCard({
     name, unknown: false, art: enemyArtBox(card.id, true, 'bha-edex__art--card'), marks: elementMark(card.def.element, faction.id),
     dot: newDot, cls: `bha-edex__row--${card.kind}`,
     paint: (node) => paintElement(node, card.def.element),
@@ -119,7 +137,7 @@ function cardOf(faction: FactionConfig, card: EnemyCard, dex: EnemyDex, persist:
       }
       itemDialog({ heading: kindName, name, desc: '', content: cardDetail(faction, card, entry), art: enemyArtBox(card.id, true, 'bha-edex__art--hero'), hero: true, cls: 'bha-dexmodal bha-edex', actions: [] });
     },
-  });
+  }), card.kind);
 }
 
 /** 적 도감 (220장 1·2): 바둑판 + 정렬 버튼. 기본 정렬은 일반 → 강적 → 보스 + 종류 머리줄(발견 n/전체) */
