@@ -20,12 +20,12 @@ describe('C.793 가방 탭', () => {
     expect(l).toContain("['etc', '기타'], ['ticket', '입장권']");
     expect(l).toContain('TICKET_KINDS.map((k) => ({ k, n: ticketsLeft(save.tower.tickets, k, now) }))');
   });
-  it('펫 탭 = 이름만 큰 그림 카드, 누르면 펫 창 · 장비 탭 펫 칸 → 펫 탭', () => {
+  it('펫 탭 = 이름만 큰 그림 카드, 누르면 펫 창 · 장비 탭 펫 칸은 장비 탭 안 펫 분류 그대로(C.799 복원)', () => {
     expect(l).toContain("if (e.category === 'pet') return openPet(faction, save, e.id, changed);");
     expect(l).toContain("detail: e.category === 'pet' ? undefined : cardDetailOf(e)");
     const eq = read('src/ui/equipView.ts');
-    expect(eq).toContain('hd.openPets?.();');
-    expect(eq).not.toMatch(/ui\.tab = 'pet'/);
+    expect(eq).not.toContain('hd.openPets');
+    expect(eq).toMatch(/ui\.tab = 'pet'/);
   });
 });
 

@@ -24,7 +24,7 @@ describe('C.795 발 중심', () => {
   });
   it('장비 탭 그림만 발 중심 맞춤, 칼은 넘쳐 양옆 칸 아래로 (토큰·종족 분기 없음)', () => {
     const u = readFileSync('src/ui/bha/itemUi.ts', 'utf8');
-    expect(u).toContain("img.classList.contains('bha-eqfigure__img') ? footCenterX(img) : null");
+    expect(u).toContain("img.classList.contains('bha-eqfigure__img') || img.closest('.bha-skinpick') ? footCenterX(img) : null"); // C.799 스킨 카드도
     expect(u).not.toMatch(/hollow|shinigami/);
     const css = readFileSync('src/ui/bha/shop.css', 'utf8');
     expect(css).toContain('.bha-equip-page .bha-eqfigure__art { position: relative; flex: 1 1 0; width: 100%; min-height: 0; overflow: visible; }');

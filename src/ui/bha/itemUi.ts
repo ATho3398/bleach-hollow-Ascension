@@ -154,7 +154,8 @@ export function pixelFit(root: HTMLElement): void {
     img.style.width = `${Math.round(img.naturalWidth * z)}px`;
     img.style.height = `${Math.round(img.naturalHeight * z)}px`;
     // 장비 탭 가운데 캐릭터 = 발 중심이 칸 가운데 (C.795 — 칼·이펙트가 뻗은 쪽은 넘치는 대로, 양옆 칸 아래로 깔림). 그 밖 = 보이는 상자 가운데
-    const fx = img.classList.contains('bha-eqfigure__img') ? footCenterX(img) : null;
+    // 가방 스킨 탭 캐릭터 카드도 같은 발 중심 (C.799, 마스터 — 칼 긴 외형이 카드에서 치우치지 않게; 칼 끝은 카드 칸에서 잘릴 수 있음)
+    const fx = img.classList.contains('bha-eqfigure__img') || img.closest('.bha-skinpick') ? footCenterX(img) : null;
     img.style.left = `${Math.round(fx !== null ? bw / 2 - fx * z : (bw - o.w * z) / 2 - o.x * z)}px`;
     img.style.top = `${Math.round(bh - o.h * z - o.y * z)}px`;
   };

@@ -604,7 +604,7 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
     }
     if (chestUi.tab === 'gear') {
       // 장비 탭 (GDD 109장 4번): C.179 장비 화면 → 리디자인 v2 S14 (아래 고정 줄은 화면 맨 아래 두 열에 걸쳐)
-      const t = equipTab(dev, faction, save, { persist, rerender: fill, scope: () => page.app, signal: tabCtl.signal, openPets: () => { chestUi.tab = 'pet'; fill(); } });
+      const t = equipTab(dev, faction, save, { persist, rerender: fill, scope: () => page.app, signal: tabCtl.signal });
       page.left.replaceChildren(t.left);
       page.right.replaceChildren(t.right);
       page.app.append(t.foot);

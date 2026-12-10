@@ -1,0 +1,31 @@
+{
+  "shots": [
+    "hollow-01-equip-pet-slot.png",
+    "hollow-02-equip-pet-card-window.png",
+    "hollow-03-skin-character-cards.png",
+    "shinigami-01-equip-pet-slot.png",
+    "shinigami-02-equip-pet-card-window.png",
+    "shinigami-03-skin-character-cards.png"
+  ],
+  "errors": [],
+  "checks": {
+    "hollow": {
+      "topTab": "gear",
+      "subTab": "펫9",
+      "petCards": 9,
+      "slotOn": [
+        "pet"
+      ],
+      "window": true
+    },
+    "shinigami": {
+      "topTab": "gear",
+      "subTab": "펫9",
+      "petCards": 9,
+      "slotOn": [
+        "pet"
+      ],
+      "window": true
+    }
+  }
+}
