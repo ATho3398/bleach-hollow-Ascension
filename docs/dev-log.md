@@ -1268,3 +1268,12 @@ BALANCE_VERSION 257 → 258. 세이브 형식 그대로(바뀐 모습은 지금 
 - **CSS** `screens-lcd.css` `.bha-sgring`·`.bha-sgcell--main`·`__band`·`__lock` — bha- 토큰만.
 - **테스트** `tests/c803-blockslot-b1.test.ts`.
 - **캡처** `docs/captures/c803/`(1배, 테스트 모드, `node scripts/c803-proof.cjs`, 오류 0): 호로·사신 × 가로(844×390)·세로(390×844 — 90° 돌림) × 빈 둘레·찬 둘레 7장 — 메인 칸 겹테두리·띠·자물쇠, 6칸 찬 상태 잘림 없음.
+## C.804 — 전설 장신구 4종 제 그림: 견성겸·사신대행증·은백풍화사·의혼환 (GDD 14-4, S-23)
+
+사용자 2026-12-10 "각각 견성검 사신대행증 은백풍화사 이미지로 넣고 토끼 통은 의혼환으로 넣어".
+
+- **그림**(사용자 그림을 도트화, 64×64·검은 외곽선 1칸): `public/art/gear-lg-kenseikan.png`(흰 통 두 개) · `gear-lg-substitute-badge.png`(해골 오각 패) · `gear-lg-ginpaku.png`(흰 목도리) · `gear-lg-gikongan.png`(토끼 머리 통).
+- **연결** `src/data/art/iconImages.json` 4줄(파일이 없으면 장신구 아이콘 `i-title`). 코드 변화 없음 — `gearIconId` 가 전설 id 로 그림을 찾는다.
+- 사용자가 쓴 '견성검'은 데이터의 `lg-kenseikan` '견성겸'으로 보고 넣었다(이름은 그대로 둠).
+- **테스트** `tests/c729.test.ts` 4종 그림 id·파일.
+- 게임 규칙·밸런스·세이브 변화 없음.

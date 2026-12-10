@@ -33,6 +33,11 @@ describe('C.729 슈퍼 부대장 완장', () => {
     for (const g of ['normal', 'rare', 'epic']) expect(gearIconId('armor', g)).toBe('gear-armor');
     expect(gearIconId('armor', 'legendary', 'lg-ouken')).toBe(GEAR_KIND_ICONS.armor);
     expect(gearIconId('armor', 'legendary', 'lg-odd-dogi')).toBe('gear-lg-odd-dogi'); // C.784 어딘가 이상한 도복
+    // C.804: 견성겸·사신대행증·은백풍화사·의혼환 제 그림
+    for (const id of ['lg-kenseikan', 'lg-substitute-badge', 'lg-ginpaku', 'lg-gikongan']) {
+      expect(gearIconId('accessory', 'legendary', id)).toBe(`gear-${id}`);
+      expect(iconImage(`gear-${id}`, readdirSync('public/art'))?.src).toMatch(new RegExp(`art/gear-${id}\\.png$`));
+    }
     expect(getGearLegend('lg-odd-dogi')).toMatchObject({ name: '어딘가 이상한 도복', kind: 'armor' });
     expect(gearIconId('accessory', 'epic')).toBe(GEAR_KIND_ICONS.accessory);
     // C.788 (GDD 9-1 v6.512): 체력 방어구 노말~영웅 = 흰 옷 그림, 다른 방어구 옵션은 기본 사신복

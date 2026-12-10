@@ -45,6 +45,26 @@
       "art": "gear.armor-hp",
       "size": 64,
       "fallback": "i-guard"
+    },
+    "gear-lg-kenseikan": {
+      "art": "gear.lg-kenseikan",
+      "size": 64,
+      "fallback": "i-title"
+    },
+    "gear-lg-substitute-badge": {
+      "art": "gear.lg-substitute-badge",
+      "size": 64,
+      "fallback": "i-title"
+    },
+    "gear-lg-ginpaku": {
+      "art": "gear.lg-ginpaku",
+      "size": 64,
+      "fallback": "i-title"
+    },
+    "gear-lg-gikongan": {
+      "art": "gear.lg-gikongan",
+      "size": 64,
+      "fallback": "i-title"
     }
   }
 }
