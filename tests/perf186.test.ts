@@ -49,16 +49,16 @@ describe('GDD 186장 1 렉', () => {
     let fetched: string[] = [];
     const sw = runSw(media, c.api, fetched);
     await sw.install();
-    expect(fetched).toEqual(['https://x/app/art/a.webp']);
+    expect(fetched).toEqual(['https://x/app/art/a.webp?bha-h=h1']); // C.786: 해시 주소 + no-store
     await sw.warm();
-    expect(fetched).toEqual(['https://x/app/art/a.webp', 'https://x/app/fx/b.png']);
+    expect(fetched).toEqual(['https://x/app/art/a.webp?bha-h=h1', 'https://x/app/fx/b.png?bha-h=h2']);
     // 다음 배포: 같은 해시 = 아무것도 안 받음, 바뀐 파일만
     fetched = [];
     const sw2 = runSw({ 'art/a.webp': ['h1', 0], 'fx/b.png': ['h3', 1] }, c.api, fetched);
     await sw2.install();
     expect(fetched).toEqual([]);
     await sw2.warm();
-    expect(fetched).toEqual(['https://x/app/fx/b.png']);
+    expect(fetched).toEqual(['https://x/app/fx/b.png?bha-h=h3']);
   });
 
   it('서비스 워커: 옛 버전 캐시를 지울 때 그림 캐시는 남긴다 · 빌드가 그림 목록을 채운다', () => {

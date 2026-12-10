@@ -48,6 +48,10 @@ export const PART_ART_KEY: Record<WeaponPart, string> = { handle: 'weapon.handle
 export function partArtKey(faction: Pick<FactionConfig, 'weaponPartArt'>, p: WeaponPart): string {
   return faction.weaponPartArt?.[p] ?? PART_ART_KEY[p];
 }
+/** 부위 그림 반짝 연출 있음/없음 (C.786 — 한 곳에서 정함, 사용자 2026-12-10 "손잡이 아직도 반짝거리잖아" · "여기 코등이 반짝 어디감??"):
+ *  true = 그 부위 그림 파일이 움직이는 PNG(반짝), false = 정지 그림. 화면은 그림 파일을 그대로 띄우고(위에 얹는 광택 CSS·캔버스 없음),
+ *  tests/c786.test.ts 가 public/art 의 그림 파일이 이 값과 맞는지 확인한다(손잡이 = 정지 · 코등이·칼날 = 반짝) */
+export const PART_GLINT: Record<WeaponPart, boolean> = { handle: false, guard: true, blade: true, engrave: false };
 /** 확대 칸 크기 규칙 (C.767, 사용자 2026-12-09 "칼날 너무 작고"): 그림은 칸 짧은 변의 이 비율 안에서 가장 큰 정수 배율.
  *  칼날·손잡이 대각선 판은 이 크기(칸의 85~90%)로 뽑은 큰 원본이라 1배, 코등이 정면도(64)는 3배(4배는 칸을 넘음) */
 export const ZOOM_FILL = 0.9;
@@ -64,6 +68,7 @@ function partZoomArt(faction: Pick<FactionConfig, 'weaponPartArt'>, p: WeaponPar
   img.alt = '';
   img.draggable = false;
   img.dataset.art = key;
+  img.dataset.glint = PART_GLINT[p] ? '1' : '0';
   const fit = (): void => {
     const box = Math.floor(Math.min(pic.clientWidth, pic.clientHeight) * ZOOM_FILL);
     const k = pixelScale(box, Math.max(img.naturalWidth, img.naturalHeight));

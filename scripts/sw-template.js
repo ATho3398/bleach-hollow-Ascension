@@ -9,12 +9,53 @@ const PRECACHE = __PRECACHE__;
 // 파일 내용 해시와 함께 두고, 해시가 바뀐 파일만 다시 받는다. 예전엔 배포마다 약 19MB 를 통째로 다시 받아 새 캐시에 써서 켤 때 폰이 버벅였다.
 // 값 = [내용 해시, 나중 여부]. 나중(1) = 이펙트 시트(fx, 약 11MB): 설치 때 받지 않고 게임이 켜져 한가할 때(화면이 'bha-warm' 을 보냄) 몇 개씩 천천히
 const MEDIA = /*__MEDIA__*/ {};
-const MEDIA_CACHE = 'bha-media';
+// C.786: 'bha-media' → 'bha-media-2' — 옛 받기(HTTP 캐시 거침)로 옛 그림이 새 해시 이름표로 잘못 저장된 폰을 고친다. activate 가 옛 'bha-media' 를
+// 지우고(이름이 'bha-' 로 시작하고 지금 캐시가 아님) 그림을 한 번 전부 다시 받는다(이펙트 fx 는 지금처럼 나중에 천천히). 세이브(localStorage·IndexedDB)는 손대지 않는다
+const MEDIA_CACHE = 'bha-media-2';
 const HASH_HEADER = 'x-bha-hash';
 /** 한 번에 받는 그림 수 (한꺼번에 수백 개를 받아 폰 네트워크·저장을 막지 않게) */
 const MEDIA_PARALLEL = 3;
 
 const abs = (p) => new URL(p, self.registration.scope).href;
+
+/** 내용 SHA-1(16진) — vite.config.ts 의 그림 해시와 같은 방식. 이 환경에 crypto.subtle 이 없으면 null(확인 생략) */
+function sha1Hex(buf) {
+  const sub = self.crypto && self.crypto.subtle;
+  if (!sub) return Promise.resolve(null);
+  return sub.digest('SHA-1', buf).then((d) => Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join(''), () => null);
+}
+
+/** 그림 한 장 받아 그림 캐시에 넣기 (C.786, 사용자 2026-12-10 "손잡이 아직도 반짝거리잖아" — C.768 반짝 손잡이·C.759 정지 코등이가 폰에 남은 원인):
+ *  브라우저·CDN HTTP 캐시(GitHub Pages max-age 600)를 거치지 않게 해시를 붙인 주소 + no-store 로 받고, 받은 내용의 SHA-1 이 해시와 같을 때만
+ *  해시 이름표를 붙여 저장한다. 예전엔 fetch(url) 로 받아 배포 직후 옛 그림을 새 해시 이름표로 저장하면 그 파일 내용이 다시 바뀔 때까지 옛 그림이 남았다.
+ *  다르면 저장하지 않는다(다음 확인 때 다시) — 돌려주는 값 = 저장한 응답(복제) */
+function fetchMedia(cache, p, url, hash) {
+  return fetch(url + '?bha-h=' + hash, { cache: 'no-store' }).then((res) => {
+    if (!res.ok) throw new Error('media ' + res.status + ' ' + p);
+    return res.arrayBuffer().then((body) =>
+      sha1Hex(body).then((got) => {
+        if (got !== null && got.slice(0, hash.length) !== hash) throw new Error('media hash ' + p);
+        const headers = new Headers(res.headers);
+        headers.set(HASH_HEADER, hash);
+        const out = new Response(body, { status: 200, headers });
+        return cache.put(url, out.clone()).then(() => out);
+      }),
+    );
+  });
+}
+
+/** 주소 → 그림 목록 경로(MEDIA 키, 예 art/weapon-tsuka.png). 그림이 아니면 null */
+function mediaPath(url) {
+  const base = new URL(self.registration.scope).pathname;
+  if (!url.pathname.startsWith(base)) return null;
+  let p = url.pathname.slice(base.length);
+  try {
+    p = decodeURIComponent(p);
+  } catch (e) {
+    /* 그대로 */
+  }
+  return Object.prototype.hasOwnProperty.call(MEDIA, p) ? p : null;
+}
 
 /** 그림 캐시 채우기: 해시가 같은 파일은 건너뛰고, 없거나 바뀐 파일만 MEDIA_PARALLEL 개씩 받는다. strict = 하나라도 실패하면 실패(설치용) */
 function ensureMedia(later, strict) {
@@ -30,14 +71,7 @@ function ensureMedia(later, strict) {
         .match(url)
         .then((hit) => {
           if (hit && hit.headers.get(HASH_HEADER) === hash) return;
-          return fetch(url).then((res) => {
-            if (!res.ok) throw new Error('media ' + res.status + ' ' + p);
-            return res.blob().then((body) => {
-              const headers = new Headers(res.headers);
-              headers.set(HASH_HEADER, hash);
-              return cache.put(url, new Response(body, { status: 200, headers }));
-            });
-          });
+          return fetchMedia(cache, p, url, hash);
         })
         .catch((e) => {
           if (strict) throw e;
@@ -165,6 +199,21 @@ self.addEventListener('fetch', (event) => {
     const waitMs = url.searchParams.has(RESTART_PARAM) ? RESTART_NAV_TIMEOUT_MS : NAV_TIMEOUT_MS;
     const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('nav timeout')), waitMs));
     event.respondWith(Promise.race([network, timeout]).catch(cached));
+    return;
+  }
+  // C.786: 그림·이펙트(MEDIA)는 그림 캐시에서 '지금 해시 이름표'가 맞을 때만 주고, 없거나 옛 이름표면 해시 주소로 새로 받아(확인 후) 넣는다 —
+  // 버전 캐시·HTTP 캐시의 옛 그림이 새 화면에 나오지 않게. 망이 없으면 있는 것(옛 그림이라도)을 준다
+  const mp = mediaPath(url);
+  if (mp) {
+    const hash = MEDIA[mp][0], key = abs(mp);
+    event.respondWith(
+      caches.open(MEDIA_CACHE).then((cache) =>
+        cache.match(key, LOOKUP).then((hit) => {
+          if (hit && hit.headers.get(HASH_HEADER) === hash) return hit;
+          return fetchMedia(cache, mp, key, hash).catch(() => hit || caches.match(req, LOOKUP).then((any) => any || fetch(req)));
+        }),
+      ),
+    );
     return;
   }
   event.respondWith(

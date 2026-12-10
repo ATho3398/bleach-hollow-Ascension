@@ -1,0 +1,23 @@
+{
+ "shinigami-handle": {
+  "art": "weapon.tsuka",
+  "glint": "0",
+  "framesChanged": 0
+ },
+ "shinigami-guard": {
+  "art": "weapon.guard",
+  "glint": "1",
+  "framesChanged": 4
+ },
+ "hollow-handle": {
+  "art": "weapon.tsuka",
+  "glint": "0",
+  "framesChanged": 0
+ },
+ "hollow-guard": {
+  "art": "weapon.guard",
+  "glint": "1",
+  "framesChanged": 4
+ },
+ "errors": []
+}
