@@ -97,7 +97,10 @@ self.addEventListener('install', (event) => {
     caches
       .open(CACHE)
       .then((cache) => cache.addAll(PRECACHE.map(abs)))
-      .then(() => ensureMedia(false, true))
+      // C.797: 옛 이름의 그림 캐시(bha-media, C.786 이전)는 설치 때 바로 지운다 — 새 워커가 켜지기 전까지 옛 워커가 거기서 옛 그림을 내주지 않게(없으면 망에서 받음)
+      .then(() => caches.delete('bha-media'))
+      // C.797: 그림은 설치를 막지 않는다(strict 아님) — 한 장이라도 못 받으면 설치가 실패해 옛 워커(옛 그림)에 계속 머물렀다. 못 받은 그림은 화면이 부를 때 받는다
+      .then(() => ensureMedia(false, false))
       .then(() => self.skipWaiting()),
   );
 });
@@ -210,7 +213,14 @@ self.addEventListener('fetch', (event) => {
       caches.open(MEDIA_CACHE).then((cache) =>
         cache.match(key, LOOKUP).then((hit) => {
           if (hit && hit.headers.get(HASH_HEADER) === hash) return hit;
-          return fetchMedia(cache, mp, key, hash).catch(() => hit || caches.match(req, LOOKUP).then((any) => any || fetch(req)));
+          // C.797: 해시 주소로 못 받으면(느린 망·해시 다름 등) 매번 다른 주소(CDN·HTTP 캐시 모두 건너뜀)로 한 번 더 — 망이 있는 한 옛 이름표 그림은 주지 않는다.
+          // 망 자체가 없을 때만(fetch 가 던짐) 갖고 있는 그림(옛 이름표라도)을 준다
+          return fetchMedia(cache, mp, key, hash).catch(() =>
+            fetch(key + '?bha-n=' + Date.now(), { cache: 'no-store' }).then(
+              (res) => (res.ok ? res : hit || res),
+              () => hit || caches.open(MEDIA_CACHE).then((c) => c.match(key, LOOKUP)).then((any) => any || Response.error()),
+            ),
+          );
         }),
       ),
     );
