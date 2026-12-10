@@ -6,7 +6,6 @@ import { BALANCE } from '../src/config/balance';
 import { weaponCostBetween, weaponEnhanceCost, weaponMaxReachable, WEAPON_PARTS } from '../src/engine/weapon';
 import { newSaveData } from '../src/game';
 import { enhanceWeapon, enhanceWeaponTo } from '../src/weapon';
-import { HOLD_REPEAT, holdRepeatGap } from '../src/ui/bha/bulkEnhance';
 
 const W = BALANCE.provisional.weapon;
 const NOW = 1_800_000_000_000;
@@ -66,13 +65,6 @@ describe('일괄 강화 계산 (엔진, 종족 무관)', () => {
 });
 
 describe('일괄 강화 창 (공용 bha/bulkEnhance.ts)', () => {
-  it('누르고 있기: 0.4초 뒤 시작, 점점 빨라짐, 하한 있음', () => {
-    expect(holdRepeatGap(0)).toBe(400);
-    const gaps = Array.from({ length: 30 }, (_, i) => holdRepeatGap(i + 1));
-    for (let i = 1; i < gaps.length; i++) expect(gaps[i]!).toBeLessThanOrEqual(gaps[i - 1]!);
-    expect(gaps[0]).toBe(HOLD_REPEAT.start);
-    expect(gaps.at(-1)).toBe(HOLD_REPEAT.min);
-  });
   it('무기 팝업: [강화 +n] 옆 [일괄 강화] · 창 = 공용 컴포넌트 · [취소] · 엔진 함수로 상한·비용', () => {
     const v = readFileSync('src/ui/weaponView.ts', 'utf8');
     expect(v).toContain("bulkBtn.dataset.act = 'weapon-enhance-bulk'");

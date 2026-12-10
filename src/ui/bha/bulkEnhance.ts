@@ -1,41 +1,25 @@
 // 일괄 강화 창 (공용, GDD 9-1 v6.504 — 사용자 2026-12-09 "일괄강화 누르면 별도 창 나오고, 좌우 화살표 형식으로 두고 그거 누르고있으면 주르르륵 강화수치 올라가게 두면 될듯. 재료도 보여주고."):
-// 공용 상세 창 틀(itemDialog) — 가운데 큰 목표 수치 + 양옆 ◀ ▶(한 번 = ±1, 누르고 있으면 계속, 오래 누를수록 빨라짐) · 아래 = 부르는 쪽이 그리는 줄(비용·효과) · [취소][강화].
+// 공용 상세 창 틀(itemDialog) — 가운데 큰 목표 수치 + 양옆 버튼 [<<][<10][<] · [>][10>][>>] (v6.509 — 옛 ◀ ▶ 누르고 있기 가속 대체) · 아래 = 부르는 쪽이 그리는 줄(비용·효과) · [취소][강화].
 // 종족·물건 무관 — 수치 범위와 줄 내용은 부르는 쪽이 준다(무기 부위 = weaponView).
 import { button, el } from './dom';
 import { itemDialog } from './itemUi';
 
-/** 누르고 있기 반복 규칙: 첫 누름 = 1번 · delay 뒤부터 반복 · 간격은 start 에서 매번 × accel, min 까지 */
-export const HOLD_REPEAT = { delay: 400, start: 150, accel: 0.85, min: 30 } as const;
+/** 목표 버튼 6개 (GDD 9-1 v6.509, 사용자 2026-12-10 ">버튼이랑 10>, >>버튼 만들어서, 10> 누르면 한번에 10씩, >>누르면 한도 하에 최대치로" — 내리는 쪽 대칭 = 마스터 결정).
+ *  줄 순서 = [<<][<10][<] 목표 [>][10>][>>]. 길게 누르기 가속 없음 */
+export const BULK_STEPS = [
+  { key: 'min', label: '<<', aria: '목표 가장 낮게', side: -1 },
+  { key: 'dec10', label: '<10', aria: '목표 10 낮추기', side: -1 },
+  { key: 'dec', label: '<', aria: '목표 1 낮추기', side: -1 },
+  { key: 'inc', label: '>', aria: '목표 1 높이기', side: 1 },
+  { key: 'inc10', label: '10>', aria: '목표 10 높이기', side: 1 },
+  { key: 'max', label: '>>', aria: '목표 한도까지', side: 1 },
+] as const;
+export type BulkStep = (typeof BULK_STEPS)[number]['key'];
 
-/** n 번째 반복(0부터) 전 기다리는 시간 (ms) — 0번째 = delay, 그 뒤 = start × accel^(n−1) (min 아래로 안 내려감) */
-export function holdRepeatGap(n: number): number {
-  if (n <= 0) return HOLD_REPEAT.delay;
-  return Math.max(HOLD_REPEAT.min, Math.round(HOLD_REPEAT.start * HOLD_REPEAT.accel ** (n - 1)));
-}
-
-/** 버튼을 누르고 있으면 step 을 반복 (step 이 false 를 돌려주면 멈춤). 손 뗌·벗어남·취소 = 멈춤. 키보드(Enter·Space) = 한 번 */
-export function holdRepeat(btn: HTMLButtonElement, step: () => boolean): void {
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  let n = 0;
-  const stop = () => {
-    if (timer !== null) clearTimeout(timer);
-    timer = null;
-  };
-  const tick = () => {
-    if (!btn.isConnected || !step()) return stop();
-    timer = setTimeout(tick, holdRepeatGap(++n));
-  };
-  btn.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    stop();
-    n = 0;
-    if (!step()) return;
-    timer = setTimeout(tick, holdRepeatGap(0));
-  });
-  for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur'] as const) btn.addEventListener(ev, stop);
-  btn.addEventListener('click', (e) => { if (e.detail === 0) step(); }); // 키보드·기기 버튼 누름 (포인터 클릭은 pointerdown 이 이미 함)
-  btn.addEventListener('contextmenu', (e) => e.preventDefault()); // 길게 누를 때 폰 메뉴 안 뜨게
+/** 버튼 하나 누른 뒤 목표 — 범위 [min, max] 밖으로 안 나감(10> 가 한도를 넘으면 한도까지) */
+export function bulkStepTarget(target: number, min: number, max: number, step: BulkStep): number {
+  const t = step === 'min' ? min : step === 'max' ? max : target + ({ dec10: -10, dec: -1, inc: 1, inc10: 10 } as const)[step];
+  return Math.max(min, Math.min(max, t));
 }
 
 export interface BulkEnhanceSpec {
@@ -64,30 +48,28 @@ export function bulkEnhanceDialog(s: BulkEnhanceSpec): () => void {
   let target = min;
   const num = el('b', 'bha-bulk__num bha-num');
   const rows = el('div', 'bha-bulk__rows');
-  const dec = button({ label: '목표 낮추기', iconOnly: true, icon: 'i-chevron-left', variant: 'ghost' });
-  const inc = button({ label: '목표 높이기', iconOnly: true, icon: 'i-chevron-right', variant: 'ghost' });
-  dec.dataset.bulkDec = '';
-  inc.dataset.bulkInc = '';
+  const btns = BULK_STEPS.map((d) => {
+    const b = button({ label: d.label, size: 'small', onClick: () => {
+      const t = bulkStepTarget(target, min, max, d.key);
+      if (t === target) return;
+      target = t;
+      draw();
+    } });
+    b.classList.add('bha-bulk__step');
+    b.setAttribute('aria-label', d.aria);
+    b.dataset.bulkStep = d.key;
+    return { b, side: d.side };
+  });
   const draw = () => {
     num.replaceChildren(`+${target}`);
     num.dataset.target = String(target);
-    dec.disabled = target <= min;
-    inc.disabled = target >= max;
+    for (const { b, side } of btns) b.disabled = side < 0 ? target <= min : target >= max; // 한도에 닿은 쪽 = 흐림
     rows.replaceChildren(...s.rows(target));
   };
-  const step = (d: number) => () => {
-    const t = Math.max(min, Math.min(max, target + d));
-    if (t === target) return false;
-    target = t;
-    draw();
-    return t > min && t < max;
-  };
-  holdRepeat(dec, step(-1));
-  holdRepeat(inc, step(+1));
   const pick = el('div', 'bha-bulk__pick');
   const mid = el('div', 'bha-bulk__mid');
   mid.append(el('small', 'bha-bulk__label', `목표 (지금 +${s.from})`), num);
-  pick.append(dec, mid, inc);
+  pick.append(...btns.slice(0, 3).map((x) => x.b), mid, ...btns.slice(3).map((x) => x.b));
   const content: Node[] = [pick];
   if (max < s.hardMax && s.capNote) content.push(el('p', 'bha-bulk__cap', s.capNote(max)));
   content.push(rows);

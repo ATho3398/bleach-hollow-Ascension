@@ -858,10 +858,11 @@ button.bha-slot { cursor: pointer; }
 .bha-wpinfo > .bha-btn { margin-top: auto; flex: none; }
 /* [강화 +n] · [일괄 강화] 한 줄 (C.775 GDD 9-1 v6.504) */
 .bha-wpacts { margin-top: auto; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--bha-sp-3); }
-/* 일괄 강화 창 (공용 bha/bulkEnhance.ts): 가운데 큰 목표 수치 + 양옆 ◀ ▶ · 상한 이유 · 비용·효과 줄 */
+/* 일괄 강화 창 (공용 bha/bulkEnhance.ts): 가운데 큰 목표 수치 + 양옆 버튼 3개씩 · 상한 이유 · 비용·효과 줄 */
 .bha-itemmodal.bha-bulkmodal { height: min(340px, 100%); }
-.bha-bulk__pick { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--bha-sp-4); padding: var(--bha-sp-2) var(--bha-sp-3); }
-.bha-bulk__pick > .bha-btn { width: 48px; height: 48px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.bha-bulk__pick { display: grid; grid-template-columns: repeat(3, auto) minmax(0, 1fr) repeat(3, auto); align-items: center; gap: var(--bha-sp-2); padding: var(--bha-sp-2) var(--bha-sp-3); }
+/* [<<][<10][<] · [>][10>][>>] 같은 크기 (C.785 GDD 9-1 v6.509) */
+.bha-bulk__pick > .bha-bulk__step { width: 44px; min-width: 44px; height: 40px; padding: 0; justify-content: center; font: var(--bha-fw-heavy) var(--bha-fs-sm)/1 var(--bha-font-num); }
 .bha-bulk__mid { display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-1); }
 .bha-bulk__label { font-size: var(--bha-fs-xs); color: var(--bha-text-3); }
 .bha-bulk__num { font: var(--bha-fw-heavy) var(--bha-fs-3xl)/1 var(--bha-font-num); color: var(--bha-accent); }
