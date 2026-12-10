@@ -27,7 +27,7 @@ import { artTopRatio, changeChip, changeItems, changeNoteBox, drawnHeadY, horiz,
 import { applyCarePose, bubbleClear, bubbleSpot, characterButton, charHeadOffset, charTopOffset, extraPropButtons, layoutOnFloor, lockProp, propButton, roomCharArt, sceneBox, type FloorEntry, type RectLike } from './bha/room';
 import { uiBox } from './bha/select';
 import { careTalkKey, idleTalkKey, moodOf, pickLine, statusChips, type Mood } from './bha/roomLogic';
-import { chipsAt, homeHpMeter, lerpShown, nestShown, paintStatusBox, rememberShown, riseFrom, shownBefore, statusInfoButton, statusNameTag, type GaugeShown } from './bha/statusBox';
+import { chipsAt, fitFootName, homeHpMeter, lerpShown, nestShown, paintStatusBox, rememberShown, riseFrom, shownBefore, statusInfoButton, statusNameTag, type GaugeShown } from './bha/statusBox';
 import { feedsLeft, foodEffectsNow, previewHomeHp, reviveEvLossOf } from '../engine/nest';
 import { confirmDialog } from './confirmDialog';
 import { createDock } from './bha/dock';
@@ -450,6 +450,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
   // C.281 모양 그대로 (GDD 192장 2): 기존 체력 막대(meter player) 하나, 숫자 '현재 / 최대' 는 막대 안 가운데, 30% 아래 위험 구간·위험 색
   /** 장면 끝에서 잘리지 않게 묶는 반폭 (이름 길이만큼 넓어진 발밑 줄, GDD 14-3 v6.511) — 붙기 전(폭 0)엔 CSS 기본값 */
   const setHpHalf = () => {
+    fitFootName(nameTag); // 긴 이름 = 글자 작게 → 말줄임 (C.791)
     if (hpBox.offsetWidth > 0) hpBox.style.setProperty('--hp-half', `${Math.ceil(hpBox.offsetWidth / 2) + 4}px`);
   };
   const paintHp = (fraction?: number) => {

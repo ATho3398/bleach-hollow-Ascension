@@ -15,7 +15,7 @@ import { beginAction, beginSceneMove } from './bha/actionFx';
 import { el, mountApp } from './bha/dom';
 import { infoTip } from './bha/infoTip';
 import { applyBlink, blinkGauges } from './bha/gaugeBlink';
-import { homeHpMeter, liveStatusChips, paintStatusBox, rememberShown, statusInfoButton, statusNameTag } from './bha/statusBox';
+import { fitFootName, homeHpMeter, liveStatusChips, paintStatusBox, rememberShown, statusInfoButton, statusNameTag } from './bha/statusBox';
 import { keepToastsLow } from './bha/toastLow';
 import { applyCarePose, characterButton, charHeadOffset, charTopOffset, roomCharArt, spaceBackButton } from './bha/room';
 import { changeItems, changeNoteBox, drawnHeadY, horiz, placeChangeNote, showChangeNote } from './bha/changeNote';
@@ -134,6 +134,7 @@ export function spaView(root: HTMLElement, faction: FactionConfig, save: SaveDat
   requestAnimationFrame(() => {
     const dy = Math.max(0, charTopOffset(art) + char.offsetHeight / 2);
     if (char.offsetHeight) actor.style.setProperty('--bha-spa-head', `${Math.round(dy)}px`);
+    fitFootName(nameTag); // 긴 이름 = 글자 작게 → 말줄임 (C.791)
     clampStatus();
   });
   // 체력 막대는 장면 바로 아래(앞 물보다 위)에 두고 캐릭터 자리를 따라 옮긴다 — 액터 안에 두면 앞 물(z 2)에 가린다

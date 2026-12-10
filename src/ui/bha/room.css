@@ -409,7 +409,9 @@
    이름은 말줄임 없이 다 보인다(이름 규칙 최대 한글 7자·영문 12자) — 덩어리 전체가 발밑 가운데, 장면 끝 묶음은 반폭 --hp-half(roomView 가 잰다) */
 .bha-room__hp > .bha-meter { flex: 0 0 140px; min-width: 0; }
 .bha-room__hp > .bha-room__footname ~ .bha-meter { flex-basis: 96px; }
-.bha-room__footname { flex: none; white-space: nowrap; color: var(--bha-text-1); font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-bold); line-height: 1.2; }
+.bha-room__footname { flex: 0 0 80px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--bha-text-1); font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-bold); line-height: 1.2; }
+/* 긴 이름 (GDD 3절 v6.515, C.791 — 마스터AW): 칸 폭 80 고정(줄 전체 폭 일정 → 방 소품에 안 걸림). 넘치면 글자 한 단계 작게(fitFootName), 그래도 넘치면 끝 말줄임 — 전체 이름은 상태 창·title */
+.bha-room__footname.is-small { font-size: var(--bha-fs-xs); }
 .bha-room__hp .bha-meter__head, .bha-exp__hp .bha-meter__head { display: none; }
 /* 먹는 모션 (GDD 132장 3, C.208): 먹기 애니가 없으면 막대가 차는 동안(ACTION_FILL_MS) 우물우물 — 짧게 눌렸다 펴지기를 되풀이 */
 .bha-char.is-eating .bha-char__body { animation: bha-char-chew 0.25s ease-in-out 4; }

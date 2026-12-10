@@ -78,6 +78,14 @@ export function statusNameTag(save: Pick<SaveData, 'factionId'> & { name?: strin
   return tag;
 }
 
+/** 발밑 이름 맞추기 (GDD 3절 v6.515, C.791): 80px 칸을 넘치면 글자 한 단계 작게(is-small), 그래도 넘치면 CSS 끝 말줄임(is-cut 표시). 붙기 전(폭 0)엔 아무것도 안 한다 */
+export function fitFootName(tag: HTMLElement | null): void {
+  if (!tag || tag.clientWidth === 0) return;
+  tag.classList.remove('is-small');
+  if (tag.scrollWidth > tag.clientWidth) tag.classList.add('is-small');
+  tag.classList.toggle('is-cut', tag.scrollWidth > tag.clientWidth);
+}
+
 /** 지금 보이는 배부름·컨디션으로 칩을 다시 만든다 (온천처럼 값이 시간마다 바뀌는 화면 — 위험 표시도 그 값으로) */
 export function liveStatusChips(n: NestState, faction: FactionConfig, live?: { fullness?: number; condition?: number }): StatusChip[] {
   const s = { ...n, ...(live?.fullness !== undefined ? { hunger: 100 - live.fullness } : {}), ...(live?.condition !== undefined ? { condition: live.condition } : {}) };

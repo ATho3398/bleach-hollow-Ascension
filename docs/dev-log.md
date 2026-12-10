@@ -1119,3 +1119,8 @@ BALANCE_VERSION 257 → 258. 세이브 형식 그대로(바뀐 모습은 지금 
 - **테스트** `tests/c790-tile-pick.test.ts` · 옛 `tests/tile-plan-guide.test.ts` 삭제(기능 삭제) · c120·c126·c266·c400·c547·c720·branchMapView 옛 단언 고침.
 - **캡처** `docs/captures/c790/`(1배, `node scripts/c790-proof.cjs`, 오류 0): 01 호로 준비 · 02 사신 준비 · 03 고르기 창(2종 3장) · 04 [확인] 뒤 '3/5' · 05 세로 360×780 준비(화면 90° 회전) · 06 세로 고르기 창 · 07 가방 [타일] 탭(배치 버튼 없음·합성 그대로).
 - 게임 규칙·밸런스·세이브 형식 변화 없음.
+## C.791 — 방 발밑 이름 칸 80px 고정 · 넘치면 글자 작게 → 말줄임 (GDD 3절 v6.515, S-23)
+세이브 형식·BALANCE_VERSION 그대로(화면만).
+- **지시**: 마스터AW 결정 (C.787 보고 '영문 W×12 이면 막대 끝이 붕옥 소품에 걸림'): 발밑 이름 칸 최대 폭 고정, 넘치면 글자를 줄이고 그래도 넘치면 끝 말줄임, 줄 전체 폭 일정.
+- **화면** `room.css .bha-room__footname` = 폭 80px 고정·오른쪽 맞춤(막대 쪽)·`text-overflow: ellipsis`, `.is-small` = `--bha-fs-xs`. `statusBox.ts fitFootName(tag)` = 넘치면 is-small, 그래도 넘치면 is-cut 표시(방 `setHpHalf`·온천 첫 rAF). 글자 토큰이 sm(13) 아래 xs(12) 하나뿐이라 줄이기는 한 단계만(마스터 '최대 2단계' 중 1단계 — 새 토큰 추가 안 함). 전체 이름은 상태 창·title.
+- **확인** (`node scripts/c791-proof.cjs`, 1배, 오류 0): 줄 폭 늘 190px · 좌우 여백 같음 — 01 'dsq' · 02 한글 7자(줄임 없이 다 들어감) · 03 W×12 → 작은 글자 + 'WWWWW…' · 04 초월자 · 05 세로 폰 W×12 · 06 온천 W×12 · 07 'Abcdefghijkl'(줄임 없음). 캡처 `docs/captures/c791/`.
