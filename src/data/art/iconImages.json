@@ -35,6 +35,11 @@
       "art": "gear.ep-vice-armband",
       "size": 64,
       "fallback": "i-title"
+    },
+    "gear-lg-odd-dogi": {
+      "art": "gear.lg-odd-dogi",
+      "size": 64,
+      "fallback": "i-guard"
     }
   }
 }

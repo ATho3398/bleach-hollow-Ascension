@@ -40,6 +40,7 @@
     { "id": "lg-vandenreich-cloak", "name": "반덴라이히 망토", "kind": "armor", "base": "armor", "materials": ["mat-cloth-scrap", "mat-silver-shard", "mat-dye"], "factions": [] },
     { "id": "lg-onmitsu-gaiters", "name": "은밀기동 각반", "kind": "armor", "base": "armorDodge", "materials": ["mat-leather-light", "mat-leather-supple", "mat-leather-tough", "mat-thread-tough"], "factions": [] },
     { "id": "lg-sonido-claws", "name": "향전의 발톱", "kind": "armor", "base": "armorDodge", "materials": ["mat-hollow-fang", "mat-mask-shard", "mat-metal-supple"], "factions": [] },
+    { "id": "lg-odd-dogi", "name": "어딘가 이상한 도복", "kind": "armor", "base": "armor", "materials": ["mat-cloth-scrap", "mat-thread-tough", "mat-dye"], "factions": [] },
     { "id": "lg-kenseikan", "name": "견성겸", "kind": "accessory", "base": "spr", "materials": ["mat-silver-shard", "mat-gem-shiny", "mat-abrasive"], "factions": [] },
     { "id": "lg-ginpaku", "name": "은백풍화사", "kind": "accessory", "base": "hp", "materials": ["mat-thread-tough", "mat-silver-shard", "mat-cloth-scrap"], "factions": [] },
     { "id": "lg-gikongan", "name": "의혼환", "kind": "accessory", "base": "hp", "materials": ["mat-amber", "mat-glue"], "factions": [] },

@@ -20,11 +20,11 @@ const seq = (vals: number[]) => {
 
 describe('전설 = 이름 있는 장비만 (GDD 9-1 v6.268 → v6.384 전설 15개)', () => {
   it('목록 = 방어구 7(옛 전설 신발 둘 → 회피형) · 장신구 8, 비염각의 장화 삭제, 무기 없음, 두 종족 공용', () => {
-    expect(legendsOfKind('armor').map((l) => l.name)).toEqual(['왕건', '대장 하오리', '영압차단 외투', '에스파다 백의', '반덴라이히 망토', '은밀기동 각반', '향전의 발톱']);
+    expect(legendsOfKind('armor').map((l) => l.name)).toEqual(['왕건', '대장 하오리', '영압차단 외투', '에스파다 백의', '반덴라이히 망토', '은밀기동 각반', '향전의 발톱', '어딘가 이상한 도복']);
     expect(legendsOfKind('accessory').map((l) => l.name)).toEqual(['견성겸', '은백풍화사', '의혼환', '메달리온', '사신대행증', '머리 방울', '영왕의 신체', '침영약', '슈퍼 부대장 완장']);
     expect(legendsOfKind('weapon')).toEqual([]);
     expect([...GEAR_LEGEND_KINDS]).toEqual(['armor', 'accessory']);
-    expect(GEAR_LEGENDS.length).toBe(16);
+    expect(GEAR_LEGENDS.length).toBe(17);
     expect(getGearLegend('lg-hirenkyaku-boots')).toBeUndefined();
     for (const l of GEAR_LEGENDS) expect(l.factions).toEqual([]);
   });

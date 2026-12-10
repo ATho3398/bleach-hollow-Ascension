@@ -1056,3 +1056,10 @@ BALANCE_VERSION 257 → 258. 세이브 형식 그대로(바뀐 모습은 지금 
 - **테스트** `tests/c783.test.ts`(정수 칸 배율 6기기·옛 계산 유지·PC·device.ts 인자 · 스킨 CSS 날 색 0·모든 규칙이 스킨 아래·전투 부품은 전투 루트 안만·그림/글꼴 파일 있음·main.ts 마지막 CSS·applySkin · --pct), `tests/c554.test.ts` computeFit 인자 갱신. 전체 5750개 통과.
 - **캡처** `docs/captures/c783/`(1배, `node scripts/c783-proof.cjs`, 오류 0, 모두 도트 1칸 = 정수 화소): 01 호로 전투 · 02 사신 전투(테마 토큰 그대로) · 03 1000×520@1.5(배율 1.185 → 1, 여백 무늬) · 04 세로 폰 360×780@3(회전, 0.923 → 0.833) · 05 방 780×360@3(여백 무늬, 방 UI 는 옛 모양).
 - **다음**: 같은 방식으로 공용 부품(btn·chip·panel·gauge·tag·tab) → 방 → 원정·지도 → 상점·가방·도감 카드 → 창·튜토리얼 → 기기 틀 순서. 화면마다 ui:audit 다시(갈무리 굵은 글자가 지금 글꼴보다 약 10% 넓다).
+
+## C.784 — 전설 방어구 '어딘가 이상한 도복' (GDD 9-1 → v6.508, S-23)
+
+- **지시**(사용자 2026-12-10): 개켜 둔 사신복을 흰색으로 바꾼 그림(흰 옷 + 검은 띠)을 보고 "저거도 좋다. 저거 전설 장비로 추가해라. 어딘가 이상한 도복으로."
+- **데이터**: `gear.json` legends `lg-odd-dogi`(방어구, 기본 옵션 armor·재료 3종 = 임시) · 떠돌이 설계도 `w-bp-lg-odd-dogi`(전설 설계도 묶음 16 → 17종, 묶음 확률 그대로) · BALANCE_VERSION 263 · 그림 아이콘 `gear-lg-odd-dogi`(`public/art/gear-lg-odd-dogi.png`). 고유 효과 미정.
+- **그림 보관**: 에스파다 흰 옷(허리띠 없이 전부 흰색) `docs/design/user-art/gear-1208/espada_folded_64.png` — 게임 미반영.
+- **확인**: typecheck · test · balance:check · build.

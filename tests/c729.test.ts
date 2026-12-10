@@ -31,6 +31,8 @@ describe('C.729 슈퍼 부대장 완장', () => {
     expect(gearIconId('accessory', 'legendary', 'lg-super-armband')).toBe('gear-lg-super-armband');
     for (const g of ['normal', 'rare', 'epic']) expect(gearIconId('armor', g)).toBe('gear-armor');
     expect(gearIconId('armor', 'legendary', 'lg-ouken')).toBe(GEAR_KIND_ICONS.armor);
+    expect(gearIconId('armor', 'legendary', 'lg-odd-dogi')).toBe('gear-lg-odd-dogi'); // C.784 어딘가 이상한 도복
+    expect(getGearLegend('lg-odd-dogi')).toMatchObject({ name: '어딘가 이상한 도복', kind: 'armor' });
     expect(gearIconId('accessory', 'epic')).toBe(GEAR_KIND_ICONS.accessory);
   });
   it('부대장 완장 = 이름 있는 영웅 장신구: 이름·그림·테스트 모드 생성', () => {
