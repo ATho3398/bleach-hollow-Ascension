@@ -127,7 +127,7 @@ export function spaView(root: HTMLElement, faction: FactionConfig, save: SaveDat
   const statusInfoBtn = statusInfoButton(() => liveStatusChips(n, faction, shown), faction, n);
   const note = changeNoteBox(); // 바뀐 값 알림 (GDD 209장): 상태창 아래 ~ 머리 위, 오르는 동안 + 깜빡임 끝까지
   chipRow.append(status, statusInfoBtn, note);
-  const nameTag = statusNameTag(save, faction);
+  const nameTag = statusNameTag(save); // 발밑 체력 막대 왼쪽 이름 (GDD 14-3 v6.511, C.787)
   const actor = el('div', 'bha-spa__actor is-entering');
   actor.append(chipRow, char);
   // 박스 아래 끝 = 그림 윗변 위 8px (방 room.css .bha-room__chips 와 같은 간격): 캐릭터 상자 윗변에서 그림 윗변까지(charTopOffset 은 상자 중심 기준)만큼 내린다
@@ -180,7 +180,7 @@ export function spaView(root: HTMLElement, faction: FactionConfig, save: SaveDat
     const half = status.offsetWidth / 2;
     const dx = shift(half, half + statusInfoBtn.offsetWidth + 2);
     // 위 끝 하한 (방 C.281 과 같은 뜻): 박스+이름표가 장면 위로 나가면(상태이상 줄이 늘어 박스가 높을 때) 그만큼 아래로 — 머리와 겹쳐도 잘리지 않게
-    const top = actor.offsetTop + chipRow.offsetTop - (nameTag ? nameTag.offsetHeight + 4 : 0);
+    const top = actor.offsetTop + chipRow.offsetTop;
     let dy = Math.max(0, pad - top);
     // 오른쪽 위 재화 칸(.bha-corner)과 가로로 겹치면 그 아래까지 (C.770 UI 전수조사: 들어올 때 오른쪽 위에 선 캐릭터의 상태 박스 이름표가 재화 칩 밑에 깔렸다)
     const corner = scene.closest('.bha-app')?.querySelector<HTMLElement>('.bha-corner');
@@ -197,7 +197,7 @@ export function spaView(root: HTMLElement, faction: FactionConfig, save: SaveDat
   /** 알림 자리 (209장 1, 방과 같은 함수): 그린 머리 윗변 = 캐릭터 상자 중심 + charHeadOffset */
   const placeNote = () => {
     const cr = elementLocalBox(char); // 기기 안 좌표 (C.598)
-    placeChangeNote(note, { scene, head: { ...horiz(cr), y: drawnHeadY(char) ?? cr.top + cr.height / 2 + charHeadOffset(art) }, blockers: [status, statusInfoBtn, ...(nameTag ? [nameTag] : []), ...scene.querySelectorAll<HTMLElement>('button:not(.bha-char)')] }); // 상태창·이름표·장면 버튼(돌아가기·ⓘ)
+    placeChangeNote(note, { scene, head: { ...horiz(cr), y: drawnHeadY(char) ?? cr.top + cr.height / 2 + charHeadOffset(art) }, blockers: [status, statusInfoBtn, ...scene.querySelectorAll<HTMLElement>('button:not(.bha-char)')] }); // 상태창·이름표·장면 버튼(돌아가기·ⓘ)
   };
   const put = (left: number, bottom: number, wl: number | null) => {
     actor.style.left = `${left}%`;
@@ -270,8 +270,8 @@ export function spaView(root: HTMLElement, faction: FactionConfig, save: SaveDat
   let noteFrom: { from: { hunger: number; cond: number; hp: number }; keys: Set<'hunger' | 'cond' | 'hp'> } | null = null;
   const paint = (fraction: number, fullness: number, condition: number) => {
     shown = { fullness, condition };
-    paintStatusBox(status, liveStatusChips(n, faction, shown), nameTag);
-    hpBox.replaceChildren(homeHpMeter(fraction, maxHp));
+    paintStatusBox(status, liveStatusChips(n, faction, shown), null);
+    hpBox.replaceChildren(...(nameTag ? [nameTag] : []), homeHpMeter(fraction, maxHp));
     // 바뀌는 값 깜빡임 (GDD 208장 3·4): 0.1초마다 오르는 동안 그 막대·아이콘만, 멈춘 뒤 0.25초 × 3 더
     const now = { hunger: fullness, cond: condition, hp: fraction };
     const prev = painted;
@@ -326,7 +326,7 @@ export function spaView(root: HTMLElement, faction: FactionConfig, save: SaveDat
   keepToastsLow(app, {
     floor: () => elementLocalBox(scene).bottom, // 기기 안 좌표 (C.598)
     ceil: () => elementLocalBox(scene).top,
-    blockers: () => [status, ...(nameTag ? [nameTag] : []), ...scene.querySelectorAll<HTMLElement>('button:not(.bha-char)')],
+    blockers: () => [status, ...scene.querySelectorAll<HTMLElement>('button:not(.bha-char)')],
   });
   app.setAttribute('aria-label', name);
   backBtn.focus({ preventScroll: true });

@@ -104,8 +104,8 @@ describe('체력 막대 = 길고 두껍게, 숫자는 막대 안 (GDD 127장 1, 
     expect(read('src/ui/roomView.ts')).toContain('homeHpMeter(');
     expect(read('src/ui/expeditionView.ts')).toMatch(/meter\(\{ kind: 'player'[^)]*inside: true/);
     expect(read('src/ui/bha/walk-scene.css')).toMatch(/\.bha-lcd \.bha-exp__hp \{[^}]*width: 140px;/);
-    expect(read('src/ui/spaView.ts')).toContain('hpBox.replaceChildren(homeHpMeter(fraction, maxHp));');
-    expect(read('src/ui/bha/room.css')).toMatch(/\.bha-room__hp \{[^}]*width: 140px;/);
+    expect(read('src/ui/spaView.ts')).toContain('hpBox.replaceChildren(...(nameTag ? [nameTag] : []), homeHpMeter(fraction, maxHp));'); // C.787
+    expect(read('src/ui/bha/room.css')).toContain('.bha-room__hp > .bha-meter { flex: 0 0 140px;'); // C.787: 이름 없으면 140, 있으면 96
   });
   it('전투 체력 막대도 숫자를 막대 안에', () => {
     const css = read('src/ui/bha/v2/bha.css');

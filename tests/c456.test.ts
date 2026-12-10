@@ -21,7 +21,7 @@ describe('초월자 = 진화 단계·진화체 없이 초월자 이름 · 초월
     for (const d of TRANSCENDENTS) expect(noEvolutionLabel({ factionId: 'hollow', transcendentId: d.id })).toEqual({ name: d.name, kind: '초월자' });
   });
   it('화면들이 진화체 대신 그 이름을 쓴다 (방 이름표·상태·장비·사진·도감·슬롯)', () => {
-    expect(read('src/ui/bha/statusBox.ts')).toContain('const kind = trackRulesOf(save).label;');
+    expect(read('src/ui/bha/statusBox.ts')).toContain('tag.dataset.transcendent = save.transcendentId;'); // C.787: 방 발밑 이름 = 초월자 이름만
     expect(read('src/ui/lcdScreens.ts')).toContain('evolutionColumns(faction, evo, own)');
     for (const f of ['src/ui/equipView.ts', 'src/ui/photoView.ts', 'src/ui/dexView.ts', 'src/saveSlots.ts']) expect(read(f)).toContain('noEvolutionLabel(save)');
     expect(slotTitle({ slot: 0, state: 'ok', factionId: 'hollow', tierIndex: 3, expeditions: 0, playedAt: null, inExpedition: false, ownTitle: '초월자 이치고' }, undefined)).toBe('초월자 이치고');

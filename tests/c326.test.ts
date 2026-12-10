@@ -139,9 +139,10 @@ describe('화면 (199장 6·7, 173장 2)', () => {
 });
 
 describe('이름표 (199장 7)', () => {
-  it('이름이 있으면 늘 이름 + 작게 진화체 이름, 없으면 예전 규칙', () => {
+  it('C.787 (GDD 14-3 v6.511): 이름표 = 발밑 체력 막대 왼쪽 이름만 (진화체·단계 없음)', () => {
     const sb = read('src/ui/bha/statusBox.ts');
-    expect(sb).toContain("tag.append(el('b', 'bha-room__nameown', save.name), el('span', 'bha-room__nameform', form));");
-    expect(read('src/ui/bha/room.css')).toContain('.bha-room__nameform { max-width: 112px;');
+    expect(sb).toContain("const tag = el('b', 'bha-room__footname', save.name);");
+    expect(sb).not.toContain('bha-room__nameform');
+    expect(read('src/ui/bha/room.css')).toContain('.bha-room__hp > .bha-room__footname ~ .bha-meter { flex-basis: 96px; }');
   });
 });

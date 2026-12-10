@@ -7,12 +7,9 @@ import { hpNumbers } from './battle';
 import { infoTip, type InfoBody } from './infoTip';
 import { roomStatusInfo } from './statusInfo';
 import { CARE_STATUS_HINTS, dyingClock, statusChips, type StatusChip } from './roomLogic';
-import { trackNameOf, trackRulesOf, type SaveData } from '../../game';
+import { trackNameOf, type SaveData } from '../../game';
 import { tryGetTranscendent } from '../../data/transcendents';
 import { transcendentNameNode } from './glitchName';
-import { formDisplayName } from '../../engine/evolution';
-import { rebirthMark } from '../rebirthView';
-import { shownName } from '../displayName';
 import { ACTION_FILL_MS, beginAction, tween } from './actionFx';
 import { getOverlayHost } from './overlayHost';
 import { fullnessOf } from './fullness';
@@ -62,36 +59,22 @@ export function statusInfoButton(chipsNow: () => StatusChip[], faction: FactionC
 }
 
 /**
- * 박스 위 이름표 (GDD 100장 #8 · 25-9 · 22-7 · 199장 7): 캐릭터 이름이 있으면 늘 '이름(굵게) + 작게 진화체 이름'(C.326).
- * 이름이 없으면(옛 세이브 — 이어할 때 정함) 예전처럼 이름표 테 꾸밈을 입었거나 환생(★)·투트랙일 때만 진화체 이름, 아니면 null(이름표 없음).
- * tracks = 트랙 전환을 쓸 수 있는 화면인지 (방 = 전환 손잡이가 있을 때만)
+ * 발밑 이름 (GDD 14-3 v6.511, C.787 — 사용자 2026-12-10 "이름 그냥 체력창 좀 짧게해서 오른쪽으로 밀고, 체력창 왼쪽에 놓자. 지금 진화체나 단계는 표시하지 말고"):
+ * 발밑 체력 막대 왼쪽 한 덩어리 — 캐릭터 이름만(초월자 트랙 = 초월자 이름, 글리치 그대로). 진화체 이름·단계(환생 ★)는 방에 안 보인다(상태 화면에서 본다).
+ * 이름이 없으면(옛 세이브 — 이어할 때 정함) null. 옛 머리 위 이름표(이름 + 진화체 + ★, C.326)는 삭제
  */
-export function statusNameTag(save: Pick<SaveData, 'rebirth' | 'otherTracks' | 'wear' | 'evolution'> & { name?: string | null; transcendentId?: string | null }, faction: FactionConfig, tracks = true): HTMLElement | null {
-  const stars = rebirthMark(save.rebirth.count);
-  const form = shownName(formDisplayName(save.evolution, faction.id));
-  // 초월자 (GDD 12-4 v6.028): 이름 = 초월자 이름, 작게 '초월자'(종류 이름 = 트랙 종류 설정 label). 진화체 이름은 안 보인다(사용자 2026-11-15 "그냥 초월자만 써 놔")
+export function statusNameTag(save: Pick<SaveData, 'factionId'> & { name?: string | null; transcendentId?: string | null }): HTMLElement | null {
   if (save.transcendentId) {
-    const tag = el('span', 'bha-small bha-room__name bha-room__name--own');
-    const kind = trackRulesOf(save).label;
-    const own = el('b', 'bha-room__nameown');
+    const tag = el('b', 'bha-room__footname');
     const def = tryGetTranscendent(save.transcendentId);
-    own.append(def ? transcendentNameNode(def) : trackNameOf({ factionId: faction.id, transcendentId: save.transcendentId })); // 이름 글리치 (C.430)
-    tag.append(own, el('span', 'bha-room__nameform', kind));
-    if (stars) tag.append(stars);
-    tag.title = `${trackNameOf({ factionId: faction.id, transcendentId: save.transcendentId })} · ${kind}`;
+    tag.append(def ? transcendentNameNode(def) : trackNameOf({ factionId: save.factionId, transcendentId: save.transcendentId })); // 이름 글리치 (C.430)
+    tag.title = trackNameOf({ factionId: save.factionId, transcendentId: save.transcendentId });
     tag.dataset.transcendent = save.transcendentId;
     return tag;
   }
-  if (save.name) {
-    const tag = el('span', 'bha-small bha-room__name bha-room__name--own');
-    tag.append(el('b', 'bha-room__nameown', save.name), el('span', 'bha-room__nameform', form));
-    if (stars) tag.append(stars);
-    tag.title = `${save.name} · ${form}`;
-    return tag;
-  }
-  if (!stars && !(tracks && save.otherTracks.length > 0) && !save.wear.plate) return null;
-  const tag = el('span', 'bha-small bha-room__name', form);
-  if (stars) tag.append(' ', stars);
+  if (!save.name) return null;
+  const tag = el('b', 'bha-room__footname', save.name);
+  tag.title = save.name;
   return tag;
 }
 

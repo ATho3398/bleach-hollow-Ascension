@@ -108,7 +108,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
   // 환생 표시 (GDD 22-7): 환생했으면 이름(진화체 또는 단계 이름) 옆에 ★.
   // C.170 (GDD 100장 #8): 방 위 이름+[트랙 전환] 줄은 없앴다 — 이름은 상태 칩 위 작은 이름표, 트랙 전환은 ··· 더보기의 [캐릭터 변경] 한 칸 → 카드 창 (C.498, GDD 12-1)
   // 이름표 테 꾸밈(GDD 25-9)을 입었거나 환생·투트랙이면 이름표를 보인다 (공용 statusBox — 온천도 같은 것)
-  const nameTag = statusNameTag(save, faction, !!hd.onSwitchTrack);
+  const nameTag = statusNameTag(save); // 발밑 체력 막대 왼쪽 이름 (GDD 14-3 v6.511, C.787) — 머리 위 상자엔 이름 줄 없음
   // 빈사·사망 (GDD 177장 — 102-3·102-7 의 방 위 큰 안내 띠는 삭제): 상태는 머리 위 칩으로만, 남은 시간·푸는 법은 칩 ⓘ. 방 장면은 늘 같은 크기.
   // 사망이면 할 수 있는 일([부활], 확인 창 기본 = 아니요)이 장면 왼쪽 위에 따로 — 아무 안내 없이 막히지 않게 (177장 3)
   let reviveBtn: HTMLButtonElement | null = null;
@@ -207,7 +207,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
     const spots: ('above' | 'left' | 'right')[] = [...(first === 'above' ? ['above' as const] : []), sideFirst, sideFirst === 'left' ? 'right' : 'left'];
     const sceneBox = elementLocalBox(scene); // 기기 안 좌표 (C.598): --bubble-shift 를 CSS px 로 넣으므로 화면 px 로 재면 기기 배율마다 달랐다
     // 피할 것: 상태창 박스·ⓘ·이름표(박스 위로 삐져나옴)·방 물건 버튼·떠 있는 알림 띠
-    const blockers = [statusBtn, statusInfoBtn, ...(nameTag ? [nameTag] : []), ...(note.hidden ? [] : [note]), ...props.values(), ...extras, ...document.querySelectorAll<HTMLElement>('.bha-toast')]
+    const blockers = [statusBtn, statusInfoBtn, ...(note.hidden ? [] : [note]), ...props.values(), ...extras, ...document.querySelectorAll<HTMLElement>('.bha-toast')]
       .filter((b) => b.isConnected && b.offsetWidth > 0).map((b) => elementLocalBox(b));
     const gap = parseFloat(getComputedStyle(scene).getPropertyValue('--bha-sp-2')) || 4;
     for (const spot of spots) {
@@ -349,7 +349,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
       if (re) requestAnimationFrame(re);
     }
     // 목록형 상태 게이지 (GDD 189장 4 · 190장 3, C.281 모양) — 공용 부품(statusBox, 온천도 같은 것). 자세한 뜻은 ⓘ · 누르면 상태 화면
-    paintStatusBox(statusBtn, chips, nameTag, '상태 보기: ', powerLine);
+    paintStatusBox(statusBtn, chips, null, '상태 보기: ', powerLine);
     applyBlink(scene); // 바뀌는 값 깜빡임은 다시 그려도 이어진다 (GDD 208장 3)
     if (!over) rememberShown(n, shownNow());
   };
@@ -368,7 +368,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
   const measureChips = () => {
     const stateH = stateRowsH();
     scene.style.setProperty('--state-h', `${stateH}px`);
-    scene.style.setProperty('--chip-h', `${chipRow.offsetHeight - stateH + (nameTag?.offsetHeight ?? 0)}px`);
+    scene.style.setProperty('--chip-h', `${chipRow.offsetHeight - stateH}px`);
     scene.style.setProperty('--chips-half', `${Math.ceil(chipRow.offsetWidth / 2) + 6}px`); // 박스 반폭 (ⓘ 는 박스 안, GDD 238장)
   };
   requestAnimationFrame(measureChips);
@@ -383,7 +383,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
   /** 알림 자리 (209장 1 · 마스터 결정): 늘 상태창 아래 ~ 머리 위 한 곳. 상태창·ⓘ·이름표·물건 버튼·그린 머리와 겹치면 가로로만 밀고, 그래도 안 되면 숨기고 false */
   const placeNote = (): boolean => placeChangeNote(note, {
     scene, head: { ...horiz(elementLocalBox(char)), y: drawnHeadY(char) ?? elementLocalBox(scene).top + char.offsetTop + charHeadOffset(charArtUrls) }, // 기기 안 좌표 (C.598) // 그린 머리 윗변 (실제 픽셀 → 못 읽으면 계산식) · 캐릭터 상자 좌우
-    blockers: [statusBtn, statusInfoBtn, ...(nameTag ? [nameTag] : []), ...props.values(), ...extras],
+    blockers: [statusBtn, statusInfoBtn, ...props.values(), ...extras],
   });
   /**
    * 상태창 묶음 자리 (C.350 마스터 결정 — C.347 의 '늘 위로 올리기' 대신): 박스 아래 끝 = 그린 머리 윗변 − (알림 한 줄 + 위아래 여백). 그 이상 올리지 않는다.
@@ -448,9 +448,14 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
   /** 행동 연출 중이면 1분 시계가 막대를 덮어 그리지 않는다 */
   let fxOn = false;
   // C.281 모양 그대로 (GDD 192장 2): 기존 체력 막대(meter player) 하나, 숫자 '현재 / 최대' 는 막대 안 가운데, 30% 아래 위험 구간·위험 색
+  /** 장면 끝에서 잘리지 않게 묶는 반폭 (이름 길이만큼 넓어진 발밑 줄, GDD 14-3 v6.511) — 붙기 전(폭 0)엔 CSS 기본값 */
+  const setHpHalf = () => {
+    if (hpBox.offsetWidth > 0) hpBox.style.setProperty('--hp-half', `${Math.ceil(hpBox.offsetWidth / 2) + 4}px`);
+  };
   const paintHp = (fraction?: number) => {
     const f = fraction ?? previewHomeHp(n, Date.now(), careClockOf(save).idleHeal).fraction;
-    hpBox.replaceChildren(homeHpMeter(f, maxHp));
+    hpBox.replaceChildren(...(nameTag ? [nameTag] : []), homeHpMeter(f, maxHp));
+    setHpHalf();
     applyBlink(scene);
   };
   paintHp(enterFrom?.hp);
@@ -474,6 +479,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
     }, false);
   }
   scene.append(char, hpBox, chipRow, bubble);
+  requestAnimationFrame(setHpHalf);
   // 이름표는 칩 위에 얹힌다: 칩이 방 위 끝에 붙지 않게 잴 때 이름표 높이도 넣는다
   floorEntries.push({ el: char, foot: room.characterFoot, kind: 'char' });
   // 옛 빈사·쓰러짐 옆자리(.is-side, 보관본 176장)는 v6.004 3-2 에서 삭제 — 상태이상이 생겨도 박스는 이름표 아래 같은 자리(상태이상 줄은 아래로 붙는다)
