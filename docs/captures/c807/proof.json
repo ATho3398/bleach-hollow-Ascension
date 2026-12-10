@@ -1,0 +1,311 @@
+{
+  "shots": [
+    "01-hollow-3-landscape.png",
+    "02-shinigami-2-landscape.png",
+    "03-shinigami-3-landscape.png",
+    "04-hollow-2-portrait.png",
+    "05-shinigami-3-portrait.png",
+    "06-hollow-3-portrait.png",
+    "07-shinigami-2-portrait.png",
+    "08-hollow-2-landscape.png"
+  ],
+  "errors": [],
+  "checks": {
+    "01-hollow-3-landscape": {
+      "count": 3,
+      "sameRow": true,
+      "listScroll": false,
+      "cardClipped": [
+        false,
+        false,
+        false
+      ],
+      "overlap": false,
+      "text": [
+        "불불 조새 블록기술강화 0/100불 속성 본체 기술이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기",
+        "불불 교새 블록기술강화 0/100불 속성 본체 기술이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기",
+        "불불 탄새 블록기술강화 0/100불 속성 본체 기술이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기"
+      ],
+      "dense": [
+        true,
+        true,
+        true
+      ],
+      "pickAtBottom": [
+        5,
+        5,
+        5
+      ],
+      "foe": "호로일반불불",
+      "size": [
+        [
+          137,
+          248
+        ],
+        [
+          137,
+          248
+        ],
+        [
+          137,
+          248
+        ]
+      ]
+    },
+    "02-shinigami-2-landscape": {
+      "count": 2,
+      "sameRow": true,
+      "listScroll": false,
+      "cardClipped": [
+        false,
+        false
+      ],
+      "overlap": false,
+      "text": [
+        "불불 참새 블록시해 능력강화 0/100불 속성 시해 능력이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기",
+        "권불불 권새 블록시해 능력강화 0/100불 속성 시해 능력이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기"
+      ],
+      "dense": [
+        false,
+        false
+      ],
+      "pickAtBottom": [
+        5,
+        5
+      ],
+      "foe": "호로일반불불",
+      "size": [
+        [
+          208,
+          248
+        ],
+        [
+          208,
+          248
+        ]
+      ]
+    },
+    "03-shinigami-3-landscape": {
+      "count": 3,
+      "sameRow": true,
+      "listScroll": false,
+      "cardClipped": [
+        false,
+        false,
+        false
+      ],
+      "overlap": false,
+      "text": [
+        "불불 참새 블록시해 능력강화 0/100불 속성 시해 능력이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기",
+        "권불불 권새 블록시해 능력강화 0/100불 속성 시해 능력이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기",
+        "불불 귀새 블록시해 능력강화 0/100불 속성 시해 능력이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기"
+      ],
+      "dense": [
+        true,
+        true,
+        true
+      ],
+      "pickAtBottom": [
+        5,
+        5,
+        5
+      ],
+      "foe": "호로일반불불",
+      "size": [
+        [
+          137,
+          248
+        ],
+        [
+          137,
+          248
+        ],
+        [
+          137,
+          248
+        ]
+      ]
+    },
+    "04-hollow-2-portrait": {
+      "count": 2,
+      "sameRow": false,
+      "listScroll": false,
+      "cardClipped": [
+        false,
+        false
+      ],
+      "overlap": false,
+      "text": [
+        "불불 조새 블록기술강화 0/100불 속성 본체 기술이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기",
+        "불불 교새 블록기술강화 0/100불 속성 본체 기술이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기"
+      ],
+      "dense": [
+        false,
+        false
+      ],
+      "pickAtBottom": [
+        41,
+        41
+      ],
+      "foe": "호로일반불불",
+      "size": [
+        [
+          124,
+          104
+        ],
+        [
+          124,
+          104
+        ]
+      ]
+    },
+    "05-shinigami-3-portrait": {
+      "count": 3,
+      "sameRow": false,
+      "listScroll": false,
+      "cardClipped": [
+        false,
+        false,
+        false
+      ],
+      "overlap": false,
+      "text": [
+        "불불 참새 블록시해 능력강화 0/100불 속성 시해 능력이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기",
+        "권불불 권새 블록시해 능력강화 0/100불 속성 시해 능력이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기",
+        "불불 귀새 블록시해 능력강화 0/100불 속성 시해 능력이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기"
+      ],
+      "dense": [
+        true,
+        true,
+        true
+      ],
+      "pickAtBottom": [
+        23,
+        23,
+        23
+      ],
+      "foe": "호로일반불불",
+      "size": [
+        [
+          124,
+          68
+        ],
+        [
+          124,
+          68
+        ],
+        [
+          124,
+          68
+        ]
+      ]
+    },
+    "06-hollow-3-portrait": {
+      "count": 3,
+      "sameRow": false,
+      "listScroll": false,
+      "cardClipped": [
+        false,
+        false,
+        false
+      ],
+      "overlap": false,
+      "text": [
+        "불불 조새 블록기술강화 0/100불 속성 본체 기술이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기",
+        "불불 교새 블록기술강화 0/100불 속성 본체 기술이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기",
+        "불불 탄새 블록기술강화 0/100불 속성 본체 기술이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기"
+      ],
+      "dense": [
+        true,
+        true,
+        true
+      ],
+      "pickAtBottom": [
+        23,
+        23,
+        23
+      ],
+      "foe": "호로일반불불",
+      "size": [
+        [
+          124,
+          68
+        ],
+        [
+          124,
+          68
+        ],
+        [
+          124,
+          68
+        ]
+      ]
+    },
+    "07-shinigami-2-portrait": {
+      "count": 2,
+      "sameRow": false,
+      "listScroll": false,
+      "cardClipped": [
+        false,
+        false
+      ],
+      "overlap": false,
+      "text": [
+        "불불 참새 블록시해 능력강화 0/100불 속성 시해 능력이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기",
+        "권불불 권새 블록시해 능력강화 0/100불 속성 시해 능력이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기"
+      ],
+      "dense": [
+        false,
+        false
+      ],
+      "pickAtBottom": [
+        41,
+        41
+      ],
+      "foe": "호로일반불불",
+      "size": [
+        [
+          124,
+          104
+        ],
+        [
+          124,
+          104
+        ]
+      ]
+    },
+    "08-hollow-2-landscape": {
+      "count": 2,
+      "sameRow": true,
+      "listScroll": false,
+      "cardClipped": [
+        false,
+        false
+      ],
+      "overlap": false,
+      "text": [
+        "불불 조새 블록기술강화 0/100불 속성 본체 기술이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기",
+        "불불 교새 블록기술강화 0/100불 속성 본체 기술이다. 같은 계열 블록이 붙으면 단계 기술이 강해진다.위력 4.2회분강화 효과 +0% → +5%✓ 고르기"
+      ],
+      "dense": [
+        false,
+        false
+      ],
+      "pickAtBottom": [
+        5,
+        5
+      ],
+      "foe": "호로일반불불",
+      "size": [
+        [
+          208,
+          248
+        ],
+        [
+          208,
+          248
+        ]
+      ]
+    }
+  }
+}

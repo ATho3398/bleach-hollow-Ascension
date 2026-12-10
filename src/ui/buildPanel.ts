@@ -136,6 +136,26 @@ export function traitNumberLines(faction: FactionConfig, build: Pick<BuildState,
   return lines;
 }
 
+/** 흡수 후보 카드 설명 (GDD 8-3 v6.530, C.807 — 마스터 지시 2026-12-10 '카드 아래 = 블록 설명 + 위력 n회분 · 강화면 지금 → 다음'):
+ *  desc = 가방 블록 상세와 같은 설명(진화체 고유 블록이면 그 기술 설명, 데이터 위력 줄은 수치 줄과 겹쳐 뺌) · lines = 위력(공격 블록) · 속성 강화 지금 → 고른 뒤 */
+export function absorbCardDetail(faction: FactionConfig, build: Pick<BuildState, 'enhance' | 'slots'>, id: string, formId: string | null = null): { desc: string; lines: string[] } {
+  const t = getTrait(id);
+  const fb = formBlockOfTrait(formId, faction.id, id);
+  const desc = fb?.description ? plainDesc(fb.description) : plainDesc(traitDescription(id, faction.id)).split('\n').filter((l) => !/회분/.test(l)).join('\n');
+  const lines: string[] = [];
+  if (t.kind === 'skill' && t.role === 'attack' && t.powerInAttacks !== undefined && !isBasicBlockTrait(id)) lines.push(`위력 ${t.powerInAttacks}회분`);
+  const max = BALANCE.provisional.absorb.enhance.max;
+  const lv = enhanceLevel(build, t.element);
+  const pct = (x: number) => `+${(x * 100).toFixed(1).replace(/\.0$/, '')}%`;
+  const bonusAt = (n: number): number => {
+    const b = { ...build, enhance: { ...build.enhance, [t.element]: n } };
+    return t.element === NORMAL_ELEMENT ? basicAttackMultiplier(b) - 1 : enhanceAttackBonus(n);
+  };
+  // 짧게 (카드 3장 폭 — 강화 n/100 은 카드 위 줄에 있다): '강화 효과 +0% → +5%' · 최대면 '강화 효과 +500% 최대'
+  lines.push(lv >= max ? `강화 효과 ${pct(bonusAt(max))} 최대` : `강화 효과 ${pct(bonusAt(lv))} → ${pct(bonusAt(lv + 1))}`);
+  return { desc, lines };
+}
+
 /** 상세 창 (아이템 탭 상세 창과 같은 컴포넌트): 이름 · 계열 · 속성 · 효과 · 속성 강화 n강(/100 작게, C.176 GDD 106장 1) · [장착]/[칸 고르기]/[빼기] */
 function openTraitDetail(faction: FactionConfig, build: BuildState, state: TraitsTabState, tierIndex: number, id: string, from: SlotCell | null, onChange: () => void, formId: string | null = null): void {
   const t = getTrait(id);

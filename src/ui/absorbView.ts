@@ -14,7 +14,7 @@ import { chooseAbsorb, chooseRelease, previewAbsorb, type ExpeditionState } from
 import type { FactionConfig } from '../engine/faction';
 import { button, chip, el, icon, meter, mountApp, notice, tag } from './bha/dom';
 import { v2Icon } from './bha/iconMap';
-import { traitBlockTile } from './buildPanel';
+import { absorbCardDetail, traitBlockTile } from './buildPanel';
 import { playCosmeticFx } from './bha/cosmeticFx';
 import { elementColor, elementDot, elementMark, paintElement } from './bha/element';
 import { shownName } from './displayName';
@@ -483,15 +483,18 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     const tags = el('span', 'bha-cand__tags');
     tags.append(badge, ...traitTags(id));
     top.append(el('span', 'bha-cand__name', absorbBlockName(faction, id, formNow)), tags);
+    // 위 = 이름·칩·강화 n/100 · 가운데 = 블록 설명 + 위력·속성 강화 지금 → 고른 뒤 (C.807 — 마스터 지시: 카드 아래 '설명') · 맨 아래 = ✓ 고르기 고정
+    top.append(el('span', 'bha-num bha-cand__enh', `강화 ${enhanceFraction(exp.build, t.element)}`));
+    const det = absorbCardDetail(faction, exp.build, id, formNow);
+    const desc = el('span', 'bha-cand__desc');
+    if (det.desc) desc.append(el('span', 'bha-cand__descline', det.desc));
+    for (const l of det.lines) desc.append(el('span', 'bha-cand__numline bha-num', l));
     const foot = el('span', 'bha-cand__foot');
-    foot.append(el('span', 'bha-num', `강화 ${enhanceFraction(exp.build, t.element)}`));
     // 카드 자체가 고르기 버튼이라는 표시 (GDD 100장 #50)
     foot.append(el('b', 'bha-cand__pick', '✓ 고르기'));
     const body = el('span', 'bha-cand__body');
-    // 설명 줄 삭제 (C.699, GDD 6-12 v6.427 — 사용자 2026-12-08 "체인별로 무슨 스킬 쓰는지 왜알려주는데. 저거 다 지우고 … 불속성 본체기술이다 이런거 다뺴"):
-    //  카드 = 이름·칩·강화·[고르기]만. 효과 수치가 있는 패시브만 효과 한 줄
     const info = absorbInfoLine(faction, id);
-    body.append(top, ...(info ? [el('span', 'bha-cand__diff', info)] : []), foot);
+    body.append(top, desc, ...(info ? [el('span', 'bha-cand__diff', info)] : []), foot);
     c.append(mark, body);
     return c;
   }
@@ -632,6 +635,8 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     dock.append(...parts.dock);
     const app = mountApp(root, { cls: `bha-v2 bha-absorbv2 bha-absorbv2--${step}` }, head, left, right, dock);
     app.dataset.owner = owner;
+    // 후보 카드 설명이 넘치면 카드 안 스크롤 대신 글자 한 단계 작게 (C.807 — fs-sm → fs-xs)
+    requestAnimationFrame(() => app.querySelectorAll<HTMLElement>('.bha-cand--card').forEach((c) => { if (c.scrollHeight > c.clientHeight + 1) c.classList.add('is-dense'); }));
     (first as HTMLElement | null)?.focus({ preventScroll: true }); // 기본 선택 = 첫 갈래(163장 1)·첫 후보·첫 슬롯 ([돌아가기] 가 아니라, GDD 100장 #50)
   }
   // 뒤로 (GDD 128장 4, C.202): 열린 창은 기기가 먼저 닫는다 → 2단계는 1단계로 → 첫 단계는 '흡수 안 하고 넘어가기' 확인(기본 아니요)
