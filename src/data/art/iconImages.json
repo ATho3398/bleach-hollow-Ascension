@@ -46,6 +46,11 @@
       "size": 64,
       "fallback": "i-guard"
     },
+    "gear-armor-spr": {
+      "art": "gear.armor-spr",
+      "size": 64,
+      "fallback": "i-guard"
+    },
     "gear-lg-kenseikan": {
       "art": "gear.lg-kenseikan",
       "size": 64,

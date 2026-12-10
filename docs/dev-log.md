@@ -1514,3 +1514,12 @@ BALANCE_VERSION 257 → 258. 세이브 형식 그대로(바뀐 모습은 지금 
 - **기획서** v6.538: 9-4 펫 강화 줄·펫 창 줄 제자리 · 20절 한 줄.
 - **테스트** `tests/c820.test.ts`(축·이름 · 한 축 끝 효과 · 축 수 비용 · 일괄 강화(모자람/성공/런 로그) · 134 → 135 마이그레이션(펫·원정 중간 저장) · 화면) · 갱신 c650·c659(새 축) · c677·c793(펫 창) · 옛 형식 고정 검사 134 → 135(여러 파일).
 - **캡처** `docs/captures/c820/`(1배, `node scripts/c820-proof.cjs`, 오류 0, 일괄 창 글자 잘림 0): 호로(h)·사신(s) × 가로(land)·세로(port) × 1 펫 창 · 2 펫 강화 일괄 창(펫 공격력 +6 → +16 · 고유 특성 +2 → +3, 골드 7980) — 강화 뒤 펫 창 값이 바뀜(proof.json after).
+
+## C.821 — 퀸시 제복 그림 = 사용자 그림 그대로 (GDD 9-1 → v6.539, S-23)
+
+사용자 2026-12-10 "퀸시제복 도트 왜 안바꿈? 내가 새로 줬잖아" → "이게 퀸시 제복"(브랜치 `claude/stoic-albattani-3bwjjw` 371d2dbf `docs/design/user-art/gear-1210/quincy-uniform-user-2026-12-10.png`, 64×64 흰·파랑 접힌 제복).
+
+- **그림** `public/art/gear-armor-spr.png` = 사용자 파일 그대로(다시 도트화 안 함, 바이트 같음). 원본은 main `docs/design/user-art/gear-1210/` 에도 보관, README 한 줄.
+- **연결** `src/data/art/iconImages.json` `gear-armor-spr`(art `gear.armor-spr`, size 64, fallback i-guard) — `gear-armor-hp`(아란칼 의복)와 같은 길. `equipView.gearIconId` 가 `gear-armor-spr` 를 찾아 마방 방어구(퀸시 제복) 노말~영웅에 씀. 전설·다른 옵션은 그대로(사신 도복 = 양방 = 기본 사신복 `gear-armor`).
+- **테스트** `tests/c821.test.ts`(마방 노말~영웅 = gear-armor-spr · 파일 · 아란칼 의복·사신 도복 그대로 · 전설은 종류 아이콘 · 게임 파일 = 사용자 원본 바이트·64×64).
+- **캡처** `docs/captures/c821/`(1배, `node scripts/c821-proof.cjs`, 오류 0): 01 가방 장비 목록(퀸시 제복(영웅·레어·노말)·아란칼 의복·사신 도복 각자 그림) · 02 퀸시 제복 상세 창.
