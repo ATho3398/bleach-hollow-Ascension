@@ -10,6 +10,7 @@
 // 의도된 겹침·예외는 scripts/ui-audit/whitelist.cjs 에 이유와 함께 적는다. 화이트리스트 밖 문제가 하나라도 있으면 종료 코드 1.
 // 옵션(환경 변수): UI_AUDIT_URL=<떠 있는 주소> · UI_AUDIT_JOBS=late-hollow-land,... (일부만) · UI_AUDIT_DEPTH=3 · UI_AUDIT_BUDGET=150(뿌리마다 화면 수)
 //   UI_AUDIT_PAR=3(동시 작업 수) · UI_AUDIT_NOSHOTS=1 · UI_AUDIT_SCRIPTS=0(대본 끔) · UI_AUDIT_QUICK=1(CI 용 짧은 판: late 가로 깊이 2)
+//   UI_AUDIT_REPORT_ONLY=1(지난 결과에 지금 화이트리스트를 대어 보고서만 다시)
 const { spawn, fork } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -39,7 +40,7 @@ const JOBS = [
 // ───────────────────────── 작업자 (한 작업 = 세이브 한 벌 × 종족 × 방향) ─────────────────────────
 async function worker(job, url) {
   const { chromium } = require('playwright');
-  const { layoutInPage, fingerprintInPage, clickablesInPage, markInPage, selectedTabInPage } = require('./ui-audit/layout-checks.cjs');
+  const { scrollSpillInPage, layoutInPage, fingerprintInPage, clickablesInPage, markInPage, selectedTabInPage } = require('./ui-audit/layout-checks.cjs');
   const { SCREENS } = require('./ui-audit/screens.cjs');
   const states = []; // { name, fp, shot, issues }
   const errors = [];
@@ -127,6 +128,9 @@ async function worker(job, url) {
       const keep = new Set(b.map((i) => `${i.kind}|${i.key}`));
       issues = a.filter((i) => keep.has(`${i.kind}|${i.key}`) || i.kind === '검사 실패');
     }
+    // ⑫⑬ 스크롤 칸 (C.809): 안쪽을 여러 자리로 옮겨 보고 되돌림 — 바깥 칸 넘침·막대 자리
+    const sp = await page.evaluate(scrollSpillInPage).catch((e) => [{ kind: '검사 실패', key: 'scroll', detail: String(e.message).slice(0, 120) }]);
+    issues = issues.concat(sp);
     let shot = null;
     if (!noShots) {
       shot = `${job.id}-${String(++shotN).padStart(3, '0')}-${name.replace(/[^\w가-힣-]+/g, '_').slice(0, 60)}.png`;
@@ -374,6 +378,12 @@ if (process.env.UI_AUDIT_WORKER) {
     fs.writeFileSync(path.join(OUTDIR, `.job-${job.id}.json`), JSON.stringify(res));
     process.exit(0);
   }).catch((e) => { console.error(e); process.exit(2); });
+} else if (process.env.UI_AUDIT_REPORT_ONLY) {
+  // 보고서만 다시 (C.809): 지난 결과(.last-results.json)에 지금 화이트리스트를 대어 report.md/json 을 새로 쓴다 — 화면은 다시 안 돈다
+  const all = JSON.parse(fs.readFileSync(path.join(OUTDIR, '.last-results.json'), 'utf8'));
+  const sum = writeReport(all);
+  console.log(`UI 전수조사(보고서만): 화면 ${sum.nStates} · 남은 문제 ${sum.problems} (${Object.entries(sum.byKind).map(([k, n]) => `${k} ${n}`).join(', ')}) · 화이트리스트 ${sum.allowed} · 스크립트 오류 ${sum.errs}`);
+  process.exitCode = sum.problems > 0 ? 1 : 0;
 } else {
   (async () => {
     const server = await startServer();

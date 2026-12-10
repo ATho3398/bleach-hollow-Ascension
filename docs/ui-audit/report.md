@@ -1,1052 +1,762 @@
 # UI 전수조사 보고서
 
-만든 때: 2026-12-09T15:46:13.368Z · 도구: `npm run ui:audit` (scripts/ui-audit.cjs) · 화이트리스트: scripts/ui-audit/whitelist.cjs
+만든 때: 2026-12-10T16:17:15.328Z · 도구: `npm run ui:audit` (scripts/ui-audit.cjs) · 화이트리스트: scripts/ui-audit/whitelist.cjs
 
-- 검사한 화면·상태: **980** (작업 6개: early-hollow-land 118 · early-shinigami-land 115 · late-hollow-land 281 · late-hollow-port 97 · late-shinigami-land 276 · late-shinigami-port 93)
-- 남은 문제(화이트리스트 밖): **0** 
-- 화이트리스트로 뺀 것: 25
+- 검사한 화면·상태: **626** (작업 6개: early-hollow-land 56 · early-shinigami-land 52 · late-shinigami-land 151 · late-hollow-land 166 · late-hollow-port 106 · late-shinigami-port 95)
+- 남은 문제(화이트리스트 밖): **46** 카드 그림 작음 44 · 반쯤 보이는 글자 줄 2
+- 화이트리스트로 뺀 것: 56
 - 스크립트 오류·멈춤: 0
 
-## 다시 검사 (다른 세션 C.773 판매 탭 일괄 판매·C.775 무기 부위 일괄 강화가 들어온 뒤, 후반 세이브 호로·사신)
+## 남은 문제
 
-- 가방에서 시작(깊이 4): 화면 617 · 남은 문제 0 · 화이트리스트 14
-- 월드맵 › 시장에서 시작(깊이 3, 상점 판매 탭 포함): 화면 692 · 남은 문제 0 · 화이트리스트 15
-
-## 형제 카드 검사 추가 뒤 (C.780 — 같은 부모·같은 클래스 카드의 행 경계·높이·이름/값/보조 줄 자리·가로 정렬)
-
-- 후반 호로·사신 + 초반 호로, 깊이 3: 1차 화면 680 · 형제 카드 문제 12건(먹이 줄 그림 없는 칸 · 보스전 목록 잠긴 칸 이름 · 챕터 고르기 줄 · 번호 쟁탈전 세기 열 · 도움말 머리 버튼 높이 · 상태 창 피해 묶음 속도 칸)
-- 고친 뒤 2차 화면 685 · 남은 1건(챕터 고르기 지역 이름 오른쪽 끝) → 개수 칸 폭 고정으로 고침(8줄 모두 오른쪽 끝 549px 확인) · **남은 문제 0**
-
-## 반쯤 보이는 글자 줄 · 글자 붙음 검사 추가 뒤 (C.782)
-
-- 새 검사: ⑨ 스크롤 칸 첫 화면 아래 끝·'▼ 더 있음' 띠 위 끝에 걸려 10~90%만 보이는 글자 줄(줄마다) · ⑩ 같은 칸 안 다른 블록 두 글자 사이 4px 미만(앞뒤 빈칸 제외)
-- 후반 호로·사신 + 초반 호로(깊이 3): 1차 683화면 15건(반쯤 보이는 줄 8 · 글자 붙음 7) → 681화면 4건 → 683화면 1건(전투 남은 시간 '3600 초' 3px) → 고침(간격 4px 확인) → 목록-상세 화면 '더 있음' 띠를 칸 아래 끝에 맞춘 뒤 다시 683화면 · **남은 문제 0**
-- 고친 것: '▼ 더 있음' 띠가 그 위 끝에 걸친 글자 줄까지 덮도록 자동으로 키움(공용 moreHint — 가방·상점·도감 카드·도감 상세·무기 능력·상태 창) · 목록-상세 화면 목록 칸에 '더 있음' 붙박이 띠(칭호 도감 등) · 방 변화 칩 이름↔값 4px · 전투 체력 '108 / 108'·남은 시간 '3600 초' 간격 4px
+- **반쯤 보이는 글자 줄** `button.bha-btn.bha-btn--small|나선 재생` — 스크롤 칸 첫 화면 '더 있음' 띠에 글자 90%만 보임 · bha-setrow > bha-bgmlist > bha-bgmlist__row > bha-btn @bha-app.bha-lcdpage.bha-settings-page · 4곳: late-shinigami-land '대본 시작/설정/탭2' / late-shinigami-land '대본 설정(방)/탭2' / late-hollow-land '대본 시작/설정/탭2'
+- **반쯤 보이는 글자 줄** `button.bha-btn.bha-btn--ghost|나선 목록에 포함` — 스크롤 칸 첫 화면 '더 있음' 띠에 글자 90%만 보임 · bha-setrow > bha-bgmlist > bha-bgmlist__row > bha-btn @bha-app.bha-lcdpage.bha-settings-page · 4곳: late-shinigami-land '대본 시작/설정/탭2' / late-shinigami-land '대본 설정(방)/탭2' / late-hollow-land '대본 시작/설정/탭2'
+- **카드 그림 작음** `button.bha-thall__card|본능 수련. 바스트로데가 되면 본능 수련이 ` — 그림 135×135 · 카드 205×296 (넓이 32% · 높이 46%) · bha-stage > bha-app > bha-thall__cards > bha-thall__card @bha-app.bha-lcdpage.bha-tower.bha-thall · 1곳: early-hollow-land '방 › 수련장'
+- **카드 그림 작음** `button.bha-thall__card|훈련 인형. 훈련 인형이나 도감에서 만난 적` — 그림 135×135 · 카드 205×296 (넓이 32% · 높이 46%) · bha-stage > bha-app > bha-thall__cards > bha-thall__card @bha-app.bha-lcdpage.bha-tower.bha-thall · 2곳: early-hollow-land '방 › 수련장' / early-shinigami-land '방 › 수련장'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|???` — 그림 53×53 · 카드 95×108 (넓이 39% · 높이 49%) · bha-lcdpage__body > bha-lcdpage__col > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-dex-page.bha-dexgrid-page · 6곳: early-hollow-land '방 › 책장' / early-hollow-land '방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준' / late-shinigami-land '방 › 붕옥 › 초월자 도감 0/6'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|기본 ✓ 착용 중` — 그림 30×30 · 카드 115×158 (넓이 6% · 높이 19%) · bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page · 6곳: early-hollow-land '방 › 가방 › 스킨 › 기기3' / early-shinigami-land '방 › 가방 › 스킨 › 기기3' / late-shinigami-land '방 › 가방 › 스킨 › 기기3'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|요일던전 입장권 ×2` — 그림 30×30 · 카드 145×118 (넓이 7% · 높이 25%) · bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page · 2곳: early-hollow-land '방 › 가방 › 입장권3' / early-shinigami-land '방 › 가방 › 입장권3'
+- **카드 그림 작음** `button.bha-thall__card|참백도 수련. 수석 대원이 되면 참백도 수련` — 그림 135×135 · 카드 205×296 (넓이 32% · 높이 46%) · bha-stage > bha-app > bha-thall__cards > bha-thall__card @bha-app.bha-lcdpage.bha-tower.bha-thall · 1곳: early-shinigami-land '방 › 수련장'
+- **카드 그림 작음** `button.bha-thall__card|참백도 수련. 이기면 만해가 강해진다.. 수` — 그림 135×135 · 카드 205×296 (넓이 32% · 높이 46%) · bha-stage > bha-app > bha-thall__cards > bha-thall__card @bha-app.bha-lcdpage.bha-tower.bha-thall · 2곳: late-shinigami-land '방 › 수련장' / late-shinigami-port '세로 방 › 수련장'
+- **카드 그림 작음** `button.bha-thall__card|만해 구상화. 클리어 후 만해를 쓸 수 있다` — 그림 135×135 · 카드 205×296 (넓이 32% · 높이 46%) · bha-stage > bha-app > bha-thall__cards > bha-thall__card @bha-app.bha-lcdpage.bha-tower.bha-thall · 2곳: late-shinigami-land '방 › 수련장' / late-shinigami-port '세로 방 › 수련장'
+- **카드 그림 작음** `button.bha-eqslot|방어구: 비어 있음` — 그림 28×28 · 카드 72×72 (넓이 17% · 높이 39%) · bha-eqleft > bha-eqdoll > bha-eqcol > bha-eqslot @bha-app.bha-lcdpage.bha-chest-page.bha-equip-page · 16곳: late-shinigami-land '방 › 가방' / late-shinigami-land '방 › 가방 › 방어구: 비어 있음' / late-shinigami-land '방 › 가방 › 펫: 비어 있음'
+- **카드 그림 작음** `button.bha-eqslot.bha-eqslot--battle|전투 소모품: 비어 있음` — 그림 28×28 · 카드 72×72 (넓이 17% · 높이 39%) · bha-eqleft > bha-eqdoll > bha-eqcol > bha-eqslot @bha-app.bha-lcdpage.bha-chest-page.bha-equip-page · 16곳: late-shinigami-land '방 › 가방' / late-shinigami-land '방 › 가방 › 방어구: 비어 있음' / late-shinigami-land '방 › 가방 › 펫: 비어 있음'
+- **카드 그림 작음** `button.bha-eqslot.bha-eqslot--pet|펫: 비어 있음` — 그림 28×28 · 카드 72×72 (넓이 17% · 높이 39%) · bha-eqleft > bha-eqdoll > bha-eqcol > bha-eqslot @bha-app.bha-lcdpage.bha-chest-page.bha-equip-page · 16곳: late-shinigami-land '방 › 가방' / late-shinigami-land '방 › 가방 › 방어구: 비어 있음' / late-shinigami-land '방 › 가방 › 펫: 비어 있음'
+- **카드 그림 작음** `button.bha-eqslot|장신구 1: 비어 있음` — 그림 28×28 · 카드 72×72 (넓이 17% · 높이 39%) · bha-eqleft > bha-eqdoll > bha-eqcol > bha-eqslot @bha-app.bha-lcdpage.bha-chest-page.bha-equip-page · 12곳: late-shinigami-land '방 › 가방' / late-shinigami-land '방 › 가방 › 방어구: 비어 있음' / late-shinigami-land '방 › 가방 › 장신구 1: 비어 있음'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|지옥나비` — 그림 42×52 · 카드 146×84 (넓이 21% · 높이 62%) · bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page · 2곳: late-shinigami-land '방 › 가방 › 펫9' / late-hollow-land '방 › 가방 › 펫9'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|주먹밥 ×999` — 그림 34×32 · 카드 144×118 (넓이 9% · 높이 27%) · bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page · 4곳: late-shinigami-land '방 › 가방 › 소모품' / late-hollow-land '방 › 가방 › 소모품' / late-hollow-port '세로 방 › 가방 › 소모품'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|소형 회복약 보유 999 못 씀` — 그림 34×32 · 카드 144×118 (넓이 9% · 높이 27%) · bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page · 4곳: late-shinigami-land '방 › 가방 › 소모품 › 약9' / late-hollow-land '방 › 가방 › 소모품 › 약9' / late-hollow-port '세로 방 › 가방 › 소모품 › 약9'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|전투 각성제 보유 999 칸에 넣기` — 그림 30×30 · 카드 144×123 (넓이 7% · 높이 24%) · bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page · 4곳: late-shinigami-land '방 › 가방 › 소모품 › 전투 소모품1' / late-hollow-land '방 › 가방 › 소모품 › 전투 소모품1' / late-hollow-port '세로 방 › 가방 › 소모품 › 전투 소모품1'
+- **카드 그림 작음** `button.bha-eqslot.bha-eqslot--sortie|출정품 칸 1: 비어 있음` — 그림 24×24 · 카드 60×66 (넓이 18% · 높이 36%) · bha-lcdpage__col > bha-stack > bha-sortie > bha-eqslot @bha-app.bha-lcdpage.bha-chest-page · 4곳: late-shinigami-land '방 › 가방 › 소모품 › 출정품3' / late-hollow-land '방 › 가방 › 소모품 › 출정품3' / late-hollow-port '세로 방 › 가방 › 소모품 › 출정품3'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|용기의 물약 보유 999 칸에 넣기` — 그림 30×30 · 카드 144×123 (넓이 7% · 높이 24%) · bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page · 4곳: late-shinigami-land '방 › 가방 › 소모품 › 출정품3' / late-hollow-land '방 › 가방 › 소모품 › 출정품3' / late-hollow-port '세로 방 › 가방 › 소모품 › 출정품3'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|노력치 초기화권 (−1) ×999` — 그림 30×30 · 카드 144×118 (넓이 7% · 높이 25%) · bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page · 4곳: late-shinigami-land '방 › 가방 › 소모품 › 기타4' / late-hollow-land '방 › 가방 › 소모품 › 기타4' / late-hollow-port '세로 방 › 가방 › 소모품 › 기타4'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|수련권 ×3` — 그림 30×30 · 카드 144×118 (넓이 7% · 높이 25%) · bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page · 4곳: late-shinigami-land '방 › 가방 › 소모품 › 입장권4' / late-hollow-land '방 › 가방 › 소모품 › 입장권4' / late-hollow-port '세로 방 › 가방 › 소모품 › 입장권4'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|기본 착용 중` — 그림 30×30 · 카드 115×158 (넓이 6% · 높이 19%) · bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page · 4곳: late-shinigami-land '방 › 가방 › 스킨 › 펫9' / late-hollow-land '방 › 가방 › 스킨 › 펫9' / late-hollow-port '세로 방 › 가방 › 스킨 › 펫9'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|까마귀` — 그림 62×41 · 카드 81×84 (넓이 45% · 높이 49%) · bha-lcdpage__col > bha-eqright > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page.bha-equip-page · 4곳: late-shinigami-land '방 › 가방 › 펫: 비어 있음' / late-hollow-land '방 › 가방 › 펫: 비어 있음' / late-hollow-port '세로 방 › 가방 › 펫: 비어 있음'
+- **카드 그림 작음** `button.bha-thall__card|탑. 최고 49층` — 그림 48×48 · 카드 153×296 (넓이 6% · 높이 16%) · bha-stage > bha-app > bha-thall__cards > bha-thall__card @bha-app.bha-lcdpage.bha-tower.bha-thall.bha-sdg-hub · 4곳: late-shinigami-land '방 › 월드맵 › 특수던전' / late-hollow-land '방 › 월드맵 › 특수던전' / late-hollow-port '세로 방 › 월드맵 › 특수던전'
+- **카드 그림 작음** `button.bha-thall__card|요일던전. 입장권 2/2` — 그림 48×48 · 카드 153×296 (넓이 6% · 높이 16%) · bha-stage > bha-app > bha-thall__cards > bha-thall__card @bha-app.bha-lcdpage.bha-tower.bha-thall.bha-sdg-hub · 4곳: late-shinigami-land '방 › 월드맵 › 특수던전' / late-hollow-land '방 › 월드맵 › 특수던전' / late-hollow-port '세로 방 › 월드맵 › 특수던전'
+- **카드 그림 작음** `button.bha-homedock__food|첫 끼니 999개, 배부름 +100 · 체력` — 그림 34×32 · 카드 96×88 (넓이 15% · 높이 37%) · bha-homedock > bha-homedock__tray > bha-homedock__foodrow > bha-homedock__food @bha-app.bha-room.bha-room--home.bha-v2 · 7곳: late-shinigami-land '방 › 캐릭터 › 식사 / 영력 보급' / late-shinigami-land '방 › 식사 / 영력 보급' / late-shinigami-land '대본 방 빈사·사망/48시간 뒤/먹이 누르기'
+- **카드 그림 작음** `button.bha-homedock__food.bha-homedock__item|소형 회복약 999개, 체력 10% 회복 (` — 그림 34×32 · 카드 99×88 (넓이 14% · 높이 37%) · bha-app > bha-homedock > bha-homedock__tray > bha-homedock__food @bha-app.bha-room.bha-room--home.bha-v2 · 11곳: late-shinigami-land '방 › 캐릭터 › 소모품' / late-shinigami-land '방 › 식사 / 영력 보급 › 소모품' / late-hollow-land '방 › 캐릭터 › 소모품'
+- **카드 그림 작음** `button.bha-homedock__food|간편식 999개, 배부름 +4 · 체력 +1` — 그림 34×32 · 카드 96×88 (넓이 15% · 높이 37%) · bha-homedock > bha-homedock__tray > bha-homedock__foodrow > bha-homedock__food @bha-app.bha-room.bha-room--home.bha-v2 · 1곳: late-shinigami-land '방 › 식사 / 영력 보급 › 식량 종류 일반 — 누르면 보급'
+- **카드 그림 작음** `button.bha-homedock__food|첫 끼니 998개, 배부름 +100 · 체력` — 그림 34×32 · 카드 96×88 (넓이 15% · 높이 37%) · bha-homedock > bha-homedock__tray > bha-homedock__foodrow > bha-homedock__food @bha-app.bha-room.bha-room--home.bha-v2 · 1곳: late-shinigami-land '방 › 식사 / 영력 보급 › 첫 끼니 999개, 배부름 +100 · 체력 +8% ·'
+- **카드 그림 작음** `button.bha-homedock__food|주먹밥 999개, 배부름 +8 · 체력 +3` — 그림 34×32 · 카드 96×88 (넓이 15% · 높이 37%) · bha-homedock > bha-homedock__tray > bha-homedock__foodrow > bha-homedock__food @bha-app.bha-room.bha-room--home.bha-v2 · 1곳: late-shinigami-land '방 › 식사 / 영력 보급 › 첫 끼니 999개, 배부름 +100 · 체력 +8% ·'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|눅눅한 건빵 보유 999 골드 20` — 그림 30×30 · 카드 144×139 (넓이 6% · 높이 22%) · bha-lcdpage__body > bha-lcdpage__col > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-shop.bha-shop--cards · 2곳: late-shinigami-land '대본 상점' / late-hollow-land '대본 상점'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|용기의 물약 보유 999 골드 90` — 그림 30×30 · 카드 144×123 (넓이 7% · 높이 24%) · bha-lcdpage__body > bha-lcdpage__col > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-shop.bha-shop--cards · 2곳: late-shinigami-land '대본 상점/탭2' / late-hollow-land '대본 상점/탭2'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|희귀 타일 꾸러미 골드 60` — 그림 30×30 · 카드 144×139 (넓이 6% · 높이 22%) · bha-lcdpage__body > bha-lcdpage__col > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-shop.bha-shop--cards · 2곳: late-shinigami-land '대본 상점/탭3' / late-hollow-land '대본 상점/탭3'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|주먹밥 골드 +17` — 그림 34×32 · 카드 144×122 (넓이 8% · 높이 26%) · bha-lcdpage__body > bha-lcdpage__col > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-shop.bha-shop--cards · 4곳: late-shinigami-land '대본 상점/탭4' / late-shinigami-land '대본 장터/우라하라/탭2' / late-hollow-land '대본 상점/탭4'
+- **카드 그림 작음** `button.bha-rewards__cell|영옥 1` — 그림 30×30 · 카드 64×64 (넓이 22% · 높이 47%) · bha-chmap__reward > bha-rewards > bha-rewards__grid > bha-rewards__cell · 2곳: late-shinigami-land '대본 원정 출발/스테이지 창' / late-hollow-land '대본 원정 출발/스테이지 창'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|정화제 보통 골드 80` — 그림 36×36 · 카드 144×186 (넓이 6% · 높이 19%) · bha-lcdpage__body > bha-lcdpage__col > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-shop.bha-shop--cards · 1곳: late-shinigami-land '대본 장터/우라하라'
+- **카드 그림 작음** `button.bha-rewards__cell|골드 24` — 그림 30×30 · 카드 56×56 (넓이 29% · 높이 54%) · bha-result__rewards > bha-rewards > bha-rewards__grid > bha-rewards__cell @bha-app.bha-v2.bha-resultv2.bha-resultv2--win · 2곳: late-shinigami-land '대본 원정 결과 완주' / late-hollow-land '대본 원정 결과 완주'
+- **카드 그림 작음** `button.bha-rewards__cell|초밥 1` — 그림 34×32 · 카드 56×56 (넓이 35% · 높이 57%) · bha-result__rewards > bha-rewards > bha-rewards__grid > bha-rewards__cell @bha-app.bha-v2.bha-resultv2.bha-resultv2--win · 1곳: late-shinigami-land '대본 원정 결과 완주'
+- **카드 그림 작음** `button.bha-thall__card|본능 수련. 이기면 레스렉시온이 강해진다..` — 그림 135×135 · 카드 205×296 (넓이 32% · 높이 46%) · bha-stage > bha-app > bha-thall__cards > bha-thall__card @bha-app.bha-lcdpage.bha-tower.bha-thall · 2곳: late-hollow-land '방 › 수련장' / late-hollow-port '세로 방 › 수련장'
+- **카드 그림 작음** `button.bha-thall__card|아란칼화. 클리어 후 레스렉시온을 쓸 수 있` — 그림 135×135 · 카드 205×296 (넓이 32% · 높이 46%) · bha-stage > bha-app > bha-thall__cards > bha-thall__card @bha-app.bha-lcdpage.bha-tower.bha-thall · 2곳: late-hollow-land '방 › 수련장' / late-hollow-port '세로 방 › 수련장'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|거미형 아쥬커스` — 그림 53×53 · 카드 95×108 (넓이 39% · 높이 49%) · bha-lcdpage__body > bha-lcdpage__col > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-dex-page.bha-dexgrid-page · 4곳: late-hollow-land '방 › 책장' / late-hollow-land '방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준' / late-hollow-port '세로 방 › 책장'
+- **카드 그림 작음** `button.bha-sgcell.bha-sgcell--filled|본체 슬롯 1번 칸 기합 · 진화체 메인 블` — 그림 31×31 · 카드 111×91 (넓이 12% · 높이 34%) · bha-lcdpage__col > bha-panel > bha-sgrow > bha-sgcell @bha-app.bha-lcdpage.bha-chest-page · 2곳: late-hollow-land '방 › 가방 › 슬롯' / late-hollow-port '세로 방 › 가방 › 슬롯'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|각성제 보통 골드 60` — 그림 36×36 · 카드 144×186 (넓이 6% · 높이 19%) · bha-lcdpage__body > bha-lcdpage__col > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-shop.bha-shop--cards · 1곳: late-hollow-land '대본 장터/우라하라'
+- **카드 그림 작음** `button.bha-rewards__cell|눅눅한 건빵 1` — 그림 30×30 · 카드 56×56 (넓이 29% · 높이 54%) · bha-result__rewards > bha-rewards > bha-rewards__grid > bha-rewards__cell @bha-app.bha-v2.bha-resultv2.bha-resultv2--win · 1곳: late-hollow-land '대본 원정 결과 완주'
+- **카드 그림 작음** `button.bha-card.bha-itemcard|영혼 펫` — 그림 48×48 · 카드 84×150 (넓이 21% · 높이 57%) · bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page · 2곳: late-hollow-port '세로 방 › 가방 › 펫9' / late-shinigami-port '세로 방 › 가방 › 펫9'
 
 ## 화이트리스트로 뺀 것 (의도된 배치)
 
-- 겹침 `button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 광 ↔ button.bha-info.bha-room__statusinfo|상태 설명` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (23곳)
-- 겹침 `button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 광 ↔ svg.bha-icon|` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (23곳)
+- 겹침 `button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 광 ↔ button.bha-info.bha-room__statusinfo|상태 설명` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (22곳)
+- 겹침 `button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 광 ↔ svg.bha-icon|` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (22곳)
 - 겹침 `button.bha-art.bha-char|캐릭터 ↔ button.bha-art.bha-prop|둥지` — 월드맵 캐릭터는 지금 있는 장소(홈 — 호로 둥지·사신 대원실) 그림 위에 서는 게 규칙(GDD 6절 월드맵) (3곳)
-- 가려짐 `button.bha-art.bha-prop|가방` — 식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다) (48곳)
-- 가려짐 `button.bha-art.bha-prop|수련장` — 식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다) (44곳)
-- 겹침 `button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 호 ↔ button.bha-info.bha-room__statusinfo|상태 설명` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (23곳)
-- 겹침 `button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 호 ↔ svg.bha-icon|` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (23곳)
+- 가려짐 `button.bha-art.bha-prop|가방` — 식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다) (36곳)
+- 가려짐 `button.bha-art.bha-prop|수련장` — 식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다) (32곳)
+- 겹침 `button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 호 ↔ button.bha-info.bha-room__statusinfo|상태 설명` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (24곳)
+- 겹침 `button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 호 ↔ svg.bha-icon|` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (24곳)
 - 겹침 `button.bha-art.bha-char|캐릭터 ↔ button.bha-art.bha-prop|대원실` — 월드맵 캐릭터는 지금 있는 장소(홈 — 호로 둥지·사신 대원실) 그림 위에 서는 게 규칙(GDD 6절 월드맵) (3곳)
-- 가려짐 `button.bha-art.bha-prop|붕옥` — 식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다) (40곳)
-- 가려짐 `button.bha-art.bha-prop|책장` — 식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다) (14곳)
-- 가려짐 `button.bha-art.bha-prop|월드맵` — 식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다) (14곳)
-- 가려짐 `button.bha-art.bha-char|캐릭터` — 식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다) (14곳)
-- 겹침 `button.bha-room__status|상태 보기: 배부름 100, 컨디션 80,  ↔ button.bha-info.bha-room__statusinfo|상태 설명` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (8곳)
-- 겹침 `button.bha-room__status|상태 보기: 배부름 100, 컨디션 80,  ↔ svg.bha-icon|` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (8곳)
-- 겹침 `button.bha-room__status|상태 보기: 배부름 80, 컨디션 100,  ↔ button.bha-info.bha-room__statusinfo|상태 설명` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (12곳)
-- 겹침 `button.bha-room__status|상태 보기: 배부름 80, 컨디션 100,  ↔ svg.bha-icon|` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (12곳)
-- 겹침 `button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|지쳤다. 몸이 무겁다.` — 말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다) (2곳)
-- 겹침 `button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|오래도 비웠군. 배가 텅 비었다.` — 말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다) (1곳)
-- 겹침 `button.bha-room__status|상태 보기: 배부름 0, 컨디션 0, 광기  ↔ button.bha-info.bha-room__statusinfo|상태 설명` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (1곳)
-- 겹침 `button.bha-room__status|상태 보기: 배부름 0, 컨디션 0, 광기  ↔ svg.bha-icon|` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (1곳)
-- 겹침 `button.bha-room__status|상태 보기: 배부름 100, 컨디션 0, 호 ↔ button.bha-info.bha-room__statusinfo|상태 설명` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (1곳)
-- 겹침 `button.bha-room__status|상태 보기: 배부름 100, 컨디션 0, 호 ↔ svg.bha-icon|` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (1곳)
+- 가려짐 `button.bha-art.bha-prop|붕옥` — 식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다) (28곳)
+- 가려짐 `button.bha-art.bha-prop|책장` — 식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다) (11곳)
+- 가려짐 `button.bha-art.bha-prop|월드맵` — 식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다) (11곳)
+- 가려짐 `button.bha-art.bha-char|캐릭터` — 식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다) (11곳)
+- 겹침 `button.bha-room__status|상태 보기: 배부름 100, 컨디션 80,  ↔ button.bha-info.bha-room__statusinfo|상태 설명` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (1곳)
+- 겹침 `button.bha-room__status|상태 보기: 배부름 100, 컨디션 80,  ↔ svg.bha-icon|` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (1곳)
+- 반쯤 보이는 글자 줄 `button.bha-viewtitle__item|둥지·시간` — 테스트 모드 전용 패널(개발용, 일반 플레이어 화면 아님) (2곳)
+- 형제 카드 안 가로 정렬 다름 `span.bha-pick__name|모두 잠금` — 테스트 모드 전용 패널(개발용, 일반 플레이어 화면 아님) (2곳)
+- 형제 카드 안 세로 자리 다름 `div.bha-test__row|클리어 처리` — 테스트 모드 전용 패널(개발용, 일반 플레이어 화면 아님) (2곳)
+- 형제 카드 안 세로 자리 다름 `button.bha-btn.bha-btn--primary|클리어 처리` — 테스트 모드 전용 패널(개발용, 일반 플레이어 화면 아님) (2곳)
+- 형제 카드 안 세로 자리 다름 `p.bha-test__note|단계가 높을수록 영웅·전설 물건이 잘 나온다` — 테스트 모드 전용 패널(개발용, 일반 플레이어 화면 아님) (2곳)
+- 겹침 `button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|몸이 무겁다… 영력이 돌지 않는다.` — 말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다) (1곳)
 - 겹침 `button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|오래 자리를 비우셨네요… 배가 고픕니다.` — 말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다) (1곳)
 - 겹침 `button.bha-room__status|상태 보기: 배부름 0, 컨디션 0, 호로화 ↔ button.bha-info.bha-room__statusinfo|상태 설명` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (1곳)
 - 겹침 `button.bha-room__status|상태 보기: 배부름 0, 컨디션 0, 호로화 ↔ svg.bha-icon|` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (1곳)
+- 겹침 `button.bha-room__status|상태 보기: 배부름 80, 컨디션 100,  ↔ button.bha-info.bha-room__statusinfo|상태 설명` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (3곳)
+- 겹침 `button.bha-room__status|상태 보기: 배부름 80, 컨디션 100,  ↔ svg.bha-icon|` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (3곳)
+- 겹침 `button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|…몸이 무겁군. 귀찮다.` — 말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다) (1곳)
+- 겹침 `button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|오래도 비웠군. 배가 텅 비었다.` — 말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다) (1곳)
+- 겹침 `button.bha-room__status|상태 보기: 배부름 0, 컨디션 0, 광기  ↔ button.bha-info.bha-room__statusinfo|상태 설명` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (1곳)
+- 겹침 `button.bha-room__status|상태 보기: 배부름 0, 컨디션 0, 광기  ↔ svg.bha-icon|` — 상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다 (1곳)
+- 겹침 `span.bha-num.bha-sm|199 ↔ button.bha-btn.bha-btn--primary|포식하러 가기` — 전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우) (1곳)
+- 겹침 `span.bha-t2|/ 212 ↔ button.bha-btn.bha-btn--primary|포식하러 가기` — 전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우) (1곳)
+- 겹침 `span.bha-t2|/ 431 ↔ button.bha-btn.bha-btn--primary|포식하러 가기` — 전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우) (1곳)
+- 겹침 `svg.bha-icon| ↔ svg.bha-icon|` — 전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우) (1곳)
+- 겹침 `span.bha-log__line.bha-log__line--chain|찢김! ↔ svg.bha-icon|` — 전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우) (1곳)
+- 겹침 `svg.bha-icon| ↔ span.bha-battle-ov__eyebrow|18초` — 전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우) (1곳)
+- 겹침 `span.bha-log__line.bha-log__line--chain|찢김! ↔ span.bha-battle-ov__eyebrow|18초` — 전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우) (1곳)
+- 겹침 `svg.bha-icon| ↔ h2.bha-battle-ov__title|승리` — 전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우) (1곳)
+- 겹침 `span.bha-log__line.bha-log__line--chain|찢김! ↔ h2.bha-battle-ov__title|승리` — 전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우) (1곳)
+- 겹침 `span.bha-log__line.bha-log__line--chain|호로를 쓰러뜨렸다! ↔ h2.bha-battle-ov__title|승리` — 전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우) (1곳)
+- 겹침 `span.bha-legend|콤보 블록 ↔ button.bha-btn.bha-btn--primary|포식하러 가기` — 전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우) (1곳)
+- 겹침 `svg.bha-icon| ↔ button.bha-btn.bha-btn--primary|포식하러 가기` — 전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우) (1곳)
+- 겹침 `span.bha-v2role__name.bha-v2role__name--block|블록 ↔ button.bha-btn.bha-btn--primary|포식하러 가기` — 전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우) (1곳)
+- 겹침 `button.bha-panel.bha-v2role|막기 준비됨 — 눌러 0.5초 강공격 막기 ↔ button.bha-btn.bha-btn--primary|포식하러 가기` — 전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우) (1곳)
+- 겹침 `span.bha-v2role__name|막기 ↔ button.bha-btn.bha-btn--primary|포식하러 가기` — 전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우) (1곳)
+- 가려짐 `button.bha-mark|진화체 고유 능력으로 지금 붙은 효과: 일반` — 전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상 (1곳)
+- 가려짐 `button.bha-mark|찢김 5/5개 — 일반 공격 피해 +5%` — 전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상 (1곳)
+- 가려짐 `button.bha-info|광기 설명` — 전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상 (1곳)
+- 가려짐 `button.bha-btn.bha-btn--sm|로그` — 전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상 (1곳)
+- 가려짐 `button.bha-btn.bha-btn--sm|일시정지` — 전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상 (1곳)
+- 가려짐 `button.bha-btn.bha-btn--sm|도움말` — 전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상 (1곳)
+- 가려짐 `div.bha-v2cell.bha-block--empty|기합` — 전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상 (5곳)
+- 가려짐 `div.bha-block.bha-block--normal|기합` — 전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상 (5곳)
+- 가려짐 `div.bha-v2cell.bha-block--empty|교` — 전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상 (1곳)
+- 가려짐 `div.bha-block.bha-block--normal|교` — 전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상 (1곳)
+- 가려짐 `div.bha-v2cell.bha-block--empty|탄` — 전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상 (2곳)
+- 가려짐 `div.bha-block.bha-block--normal|탄` — 전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상 (2곳)
 
 ## 검사한 화면
 
-### early-hollow-land (118)
+### early-hollow-land (56)
 
-- 방 — shots/early-hollow-land-001-방.png · 문제 2
-- 방 › 수련장 — shots/early-hollow-land-002-방_수련장.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 — shots/early-hollow-land-003-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 › 적 종류 — shots/early-hollow-land-004-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마_적_종류.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 › 적 종류 › 훈련 인형 — shots/early-hollow-land-005-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마_적_종류_훈련_인형.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 › 난이도 — shots/early-hollow-land-006-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마_난이도.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 › 공격함 — shots/early-hollow-land-007-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마_공격함.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 › 공격함 › 창 닫기 — shots/early-hollow-land-008-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마_공격함_창_닫기.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 › 공격함 › 창 닫기 › 로그 — shots/early-hollow-land-009-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마_공격함_창_닫기_로그.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 › 공격함 › 창 닫기 › 일시정지 — shots/early-hollow-land-010-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마_공격함_창_닫기_일시정지.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 › 공격함 › 확인 — shots/early-hollow-land-011-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마_공격함_확인.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 › 죽음 — shots/early-hollow-land-012-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마_죽음.png
-- 방 › 책장 — shots/early-hollow-land-013-방_책장.png
-- 방 › 책장 › 진화체 도감 — shots/early-hollow-land-014-방_책장_진화체_도감.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 — shots/early-hollow-land-015-방_책장_진화체_도감_칭호_도감.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 칭호 도감 — shots/early-hollow-land-016-방_책장_진화체_도감_칭호_도감_칭호_도감.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 에픽 0/5 — shots/early-hollow-land-017-방_책장_진화체_도감_칭호_도감_에픽_0_5.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 에픽 0/5 › 본능 지배 — shots/early-hollow-land-018-방_책장_진화체_도감_칭호_도감_에픽_0_5_본능_지배.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 에픽 0/5 › 붕옥 완성 — shots/early-hollow-land-019-방_책장_진화체_도감_칭호_도감_에픽_0_5_붕옥_완성.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 히든 0/3 — shots/early-hollow-land-020-방_책장_진화체_도감_칭호_도감_히든_0_3.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 스토리 모험 0/6 — shots/early-hollow-land-021-방_책장_진화체_도감_칭호_도감_스토리_모험_0_6.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 스토리 모험 0/6 › 아레나 보라스 사냥꾼 — shots/early-hollow-land-022-방_책장_진화체_도감_칭호_도감_스토리_모험_0_6_아레나_보라스_사냥꾼.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 탑 0/5 — shots/early-hollow-land-023-방_책장_진화체_도감_칭호_도감_탑_0_5.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 탑 0/5 › 탑 20층 돌파 — shots/early-hollow-land-024-방_책장_진화체_도감_칭호_도감_탑_0_5_탑_20층_돌파.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 에스파다 No.9 — shots/early-hollow-land-025-방_책장_진화체_도감_칭호_도감_에스파다_No_9.png
-- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 — shots/early-hollow-land-026-방_책장_정렬_기준_기본_누르면_다음_기준.png
-- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 › ??? — shots/early-hollow-land-027-방_책장_정렬_기준_기본_누르면_다음_기준_.png
-- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 › ??? — shots/early-hollow-land-028-방_책장_정렬_기준_기본_누르면_다음_기준_.png
-- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 › ??? — shots/early-hollow-land-029-방_책장_정렬_기준_기본_누르면_다음_기준_.png
-- 방 › 가방 — shots/early-hollow-land-030-방_가방.png
-- 방 › 가방 › 무기 — shots/early-hollow-land-031-방_가방_무기.png
-- 방 › 가방 › 장비0 — shots/early-hollow-land-032-방_가방_장비0.png
-- 방 › 가방 › 슬롯 — shots/early-hollow-land-033-방_가방_슬롯.png
-- 방 › 가방 › 타일0 — shots/early-hollow-land-034-방_가방_타일0.png
-- 방 › 가방 › 스킨 — shots/early-hollow-land-035-방_가방_스킨.png
-- 방 › 가방 › 스킨 › 펫0 — shots/early-hollow-land-036-방_가방_스킨_펫0.png
-- 방 › 가방 › 스킨 › 공격 이펙트0 — shots/early-hollow-land-037-방_가방_스킨_공격_이펙트0.png
-- 방 › 가방 › 스킨 › 이동 이펙트0 — shots/early-hollow-land-038-방_가방_스킨_이동_이펙트0.png
-- 방 › 가방 › 스킨 › 키링1 — shots/early-hollow-land-039-방_가방_스킨_키링1.png
-- 방 › 가방 › 스킨 › 키링1 › 영옥 구슬 착용 중 해제 — shots/early-hollow-land-040-방_가방_스킨_키링1_영옥_구슬_착용_중_해제.png
-- 방 › 가방 › 스킨 › 키링1 › 영옥 구슬 착용 중 해제 › 해제 — shots/early-hollow-land-041-방_가방_스킨_키링1_영옥_구슬_착용_중_해제_해제.png
-- 방 › 가방 › 스킨 › 키링1 › 영옥 구슬 착용 중 해제 › 해제 › 기타0 — shots/early-hollow-land-042-방_가방_스킨_키링1_영옥_구슬_착용_중_해제_해제_기타0.png
-- 방 › 가방 › 스킨 › 키링1 › 영옥 구슬 착용 중 해제 › 해제 › 기기3 — shots/early-hollow-land-043-방_가방_스킨_키링1_영옥_구슬_착용_중_해제_해제_기기3.png
-- 방 › 가방 › 스킨 › 키링1 › 영옥 구슬 착용 중 해제 › 해제 › 연출·꾸밈0 — shots/early-hollow-land-044-방_가방_스킨_키링1_영옥_구슬_착용_중_해제_해제_연출_꾸밈0.png
-- 방 › 가방 › 스킨 › 키링1 › 영옥 구슬 착용 중 해제 › 해제 › 영옥 구슬 착용 — shots/early-hollow-land-045-방_가방_스킨_키링1_영옥_구슬_착용_중_해제_해제_영옥_구슬_착용.png
-- 방 › 가방 › 스킨 › 특수0 — shots/early-hollow-land-046-방_가방_스킨_특수0.png
-- 방 › 가방 › 스킨 › 한정0 — shots/early-hollow-land-047-방_가방_스킨_한정0.png
-- 방 › 가방 › 스킨 › 한정0 › 헤어0 — shots/early-hollow-land-048-방_가방_스킨_한정0_헤어0.png
-- 방 › 가방 › 스킨 › 한정0 › 복장0 — shots/early-hollow-land-049-방_가방_스킨_한정0_복장0.png
-- 방 › 가방 › 스킨 › 길리안0 — shots/early-hollow-land-050-방_가방_스킨_길리안0.png
-- 방 › 가방 › 스킨 › 아쥬커스0 — shots/early-hollow-land-051-방_가방_스킨_아쥬커스0.png
-- 방 › 가방 › 스킨 › 바스트로데0 — shots/early-hollow-land-052-방_가방_스킨_바스트로데0.png
-- 방 › 가방 › 스킨 › 아란칼0 — shots/early-hollow-land-053-방_가방_스킨_아란칼0.png
-- 방 › 가방 › 스킨 › 초월자0 — shots/early-hollow-land-054-방_가방_스킨_초월자0.png
-- 방 › 가방 › 약0 — shots/early-hollow-land-055-방_가방_약0.png
-- 방 › 가방 › 전투 소모품0 — shots/early-hollow-land-056-방_가방_전투_소모품0.png
-- 방 › 가방 › 출정품0 — shots/early-hollow-land-057-방_가방_출정품0.png
-- 방 › 월드맵 — shots/early-hollow-land-058-방_월드맵.png · 문제 1
-- 방 › 월드맵 › 시장 — shots/early-hollow-land-059-방_월드맵_시장.png
-- 방 › 월드맵 › 시장 › 소모품 상점 — shots/early-hollow-land-060-방_월드맵_시장_소모품_상점.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 전투 소모품 — shots/early-hollow-land-061-방_월드맵_시장_소모품_상점_전투_소모품.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 전투 소모품 › 용기의 물약 잠김 골드 90 — shots/early-hollow-land-062-방_월드맵_시장_소모품_상점_전투_소모품_용기의_물약_잠김_골드_90.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 전투 소모품 › 철피 물약 잠김 골드 90 — shots/early-hollow-land-063-방_월드맵_시장_소모품_상점_전투_소모품_철피_물약_잠김_골드_90.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 타일 — shots/early-hollow-land-064-방_월드맵_시장_소모품_상점_타일.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 — shots/early-hollow-land-065-방_월드맵_시장_소모품_상점_판매.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 눅눅한 건빵 보유 0 골드 20 — shots/early-hollow-land-066-방_월드맵_시장_소모품_상점_눅눅한_건빵_보유_0_골드_20.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 식은 죽 보유 0 골드 12 — shots/early-hollow-land-067-방_월드맵_시장_소모품_상점_식은_죽_보유_0_골드_12.png
-- 방 › 월드맵 › 시장 › 영옥 상점 — shots/early-hollow-land-068-방_월드맵_시장_영옥_상점.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 — shots/early-hollow-land-069-방_월드맵_시장_영옥_상점_꾸밈.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 이동 이펙트판매 3 — shots/early-hollow-land-070-방_월드맵_시장_영옥_상점_꾸밈_이동_이펙트판매_3.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 이동 이펙트판매 3 › 모래 영옥 5 — shots/early-hollow-land-071-방_월드맵_시장_영옥_상점_꾸밈_이동_이펙트판매_3_모래_영옥_5.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 이동 이펙트판매 3 › 핏자국 영옥 5 — shots/early-hollow-land-072-방_월드맵_시장_영옥_상점_꾸밈_이동_이펙트판매_3_핏자국_영옥_5.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 키링판매 2 — shots/early-hollow-land-073-방_월드맵_시장_영옥_상점_꾸밈_키링판매_2.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 키링판매 2 › 가면 조각 영옥 5 — shots/early-hollow-land-074-방_월드맵_시장_영옥_상점_꾸밈_키링판매_2_가면_조각_영옥_5.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 키링판매 2 › 뼈 방울 영옥 5 — shots/early-hollow-land-075-방_월드맵_시장_영옥_상점_꾸밈_키링판매_2_뼈_방울_영옥_5.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 기기보유 3 — shots/early-hollow-land-076-방_월드맵_시장_영옥_상점_꾸밈_기기보유_3.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 연출·꾸밈판매 31 — shots/early-hollow-land-077-방_월드맵_시장_영옥_상점_꾸밈_연출_꾸밈판매_31.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 연출·꾸밈판매 31 › 영압 연기 영옥 8 — shots/early-hollow-land-078-방_월드맵_시장_영옥_상점_꾸밈_연출_꾸밈판매_31_영압_연기_영옥_8.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 연출·꾸밈판매 31 › 푸른 불꽃 영옥 8 — shots/early-hollow-land-079-방_월드맵_시장_영옥_상점_꾸밈_연출_꾸밈판매_31_푸른_불꽃_영옥_8.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 검은 영압 영옥 6 — shots/early-hollow-land-080-방_월드맵_시장_영옥_상점_꾸밈_검은_영압_영옥_6.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 푸른 영압 영옥 6 — shots/early-hollow-land-081-방_월드맵_시장_영옥_상점_꾸밈_푸른_영압_영옥_6.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 소모품 — shots/early-hollow-land-082-방_월드맵_시장_영옥_상점_소모품.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 소모품 › 노력치 초기화권 (−10) 보유 0 영옥 3 — shots/early-hollow-land-083-방_월드맵_시장_영옥_상점_소모품_노력치_초기화권_10_보유_0_영옥_3.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 소모품 › 노력치 전체 초기화권 보유 0 영옥 15 — shots/early-hollow-land-084-방_월드맵_시장_영옥_상점_소모품_노력치_전체_초기화권_보유_0_영옥_15.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 판매 — shots/early-hollow-land-085-방_월드맵_시장_영옥_상점_판매.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 그랜드피셔 영옥 30 — shots/early-hollow-land-086-방_월드맵_시장_영옥_상점_그랜드피셔_영옥_30.png
-- 방 › 월드맵 › 시장 › 가챠 상점 — shots/early-hollow-land-087-방_월드맵_시장_가챠_상점.png
-- 방 › 월드맵 › 시장 › 가챠 상점 › 판매 — shots/early-hollow-land-088-방_월드맵_시장_가챠_상점_판매.png
-- 방 › 월드맵 › 시장 › 가챠 상점 › 특성 뽑기 보유 0/4 골드 850 — shots/early-hollow-land-089-방_월드맵_시장_가챠_상점_특성_뽑기_보유_0_4_골드_850.png
-- 방 › 월드맵 › 시장 › 가챠 상점 › 타일 뽑기 잠김 골드 300 — shots/early-hollow-land-090-방_월드맵_시장_가챠_상점_타일_뽑기_잠김_골드_300.png
-- 방 › 월드맵 › 모험 — shots/early-hollow-land-091-방_월드맵_모험.png
-- 방 › 월드맵 › 모험 › 1-1 — shots/early-hollow-land-092-방_월드맵_모험_1-1.png
-- 방 › 월드맵 › 모험 › 1-1 › 영옥 1 — shots/early-hollow-land-093-방_월드맵_모험_1-1_영옥_1.png
-- 방 › 월드맵 › 모험 › 1-1 › 호로(노멀 속성) — shots/early-hollow-land-094-방_월드맵_모험_1-1_호로_노멀_속성_.png
-- 방 › 월드맵 › 모험 › 1-1 › 출발 준비 — shots/early-hollow-land-095-방_월드맵_모험_1-1_출발_준비.png
-- 방 › 월드맵 › 모험 › 챕터 선택 — shots/early-hollow-land-096-방_월드맵_모험_챕터_선택.png
-- 방 › 월드맵 › 모험 › 다음 챕터 — shots/early-hollow-land-097-방_월드맵_모험_다음_챕터.png
-- 방 › 월드맵 › 온천 — shots/early-hollow-land-098-방_월드맵_온천.png
-- 방 › 월드맵 › 온천 › 상태 설명 — shots/early-hollow-land-099-방_월드맵_온천_상태_설명.png
-- 방 › 캐릭터 — shots/early-hollow-land-100-방_캐릭터.png · 문제 2
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 — shots/early-hollow-land-101-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 배부름 설명 — shots/early-hollow-land-102-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_배부름_설명.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 컨디션 설명 — shots/early-hollow-land-103-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_컨디션_설명.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 체력50· 최대 체력 108 — 설명 — shots/early-hollow-land-104-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_체력50_최대_체력_108_설명.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 힘50 — 설명 — shots/early-hollow-land-105-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_힘50_설명.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 도움말 — shots/early-hollow-land-106-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_도움말.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 도움말 › 다시 보기 — shots/early-hollow-land-107-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_도움말_다시_보기.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 도움말 › 목표 — shots/early-hollow-land-108-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_도움말_목표.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 도움말 › 둥지 — shots/early-hollow-land-109-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_도움말_둥지.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 도움말 › 모험 — shots/early-hollow-land-110-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_도움말_모험.png
-- 방 › 캐릭터 › 식사 / 영력 보급 — shots/early-hollow-land-111-방_캐릭터_식사_영력_보급.png · 문제 3
-- 방 › 캐릭터 › 식사 / 영력 보급 › 소모품 — shots/early-hollow-land-112-방_캐릭터_식사_영력_보급_소모품.png · 문제 2
-- 방 › 캐릭터 › 식사 / 영력 보급 › 소모품 › 대기 보상 — shots/early-hollow-land-113-방_캐릭터_식사_영력_보급_소모품_대기_보상.png
-- 방 › 캐릭터 › 식사 / 영력 보급 › 소모품 › 더보기 — shots/early-hollow-land-114-방_캐릭터_식사_영력_보급_소모품_더보기.png · 문제 4
-- 방 › 식사 / 영력 보급 — shots/early-hollow-land-115-방_식사_영력_보급.png · 문제 3
-- 방 › 식사 / 영력 보급 › 소모품 — shots/early-hollow-land-116-방_식사_영력_보급_소모품.png · 문제 2
-- 방 › 식사 / 영력 보급 › 소모품 › 더보기 — shots/early-hollow-land-117-방_식사_영력_보급_소모품_더보기.png · 문제 4
-- 방 › 식사 / 영력 보급 › 소모품 › 더보기 › 설정 — shots/early-hollow-land-118-방_식사_영력_보급_소모품_더보기_설정.png
+- 방 · 문제 2
+- 방 › 수련장 · 문제 2
+- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마
+- 방 › 책장 · 문제 1
+- 방 › 책장 › 진화체 도감
+- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 · 문제 1
+- 방 › 책장 › ???
+- 방 › 책장 › ???
+- 방 › 책장 › ???
+- 방 › 가방
+- 방 › 가방 › 무기
+- 방 › 가방 › 장비0
+- 방 › 가방 › 펫0
+- 방 › 가방 › 슬롯
+- 방 › 가방 › 타일0
+- 방 › 가방 › 스킨
+- 방 › 가방 › 스킨 › 펫0
+- 방 › 가방 › 스킨 › 공격 이펙트0
+- 방 › 가방 › 스킨 › 이동 이펙트0
+- 방 › 가방 › 스킨 › 키링1
+- 방 › 가방 › 스킨 › 키링1 › 영옥 구슬 착용 중 해제
+- 방 › 가방 › 스킨 › 기기3 · 문제 1
+- 방 › 가방 › 스킨 › 연출·꾸밈0
+- 방 › 가방 › 스킨 › 특수0
+- 방 › 가방 › 스킨 › 한정0
+- 방 › 가방 › 스킨 › 한정0 › 헤어0
+- 방 › 가방 › 스킨 › 한정0 › 복장0
+- 방 › 가방 › 스킨 › 길리안0
+- 방 › 가방 › 스킨 › 아쥬커스0
+- 방 › 가방 › 스킨 › 바스트로데0
+- 방 › 가방 › 스킨 › 아란칼0
+- 방 › 가방 › 스킨 › 초월자0
+- 방 › 가방 › 약0
+- 방 › 가방 › 전투 소모품0
+- 방 › 가방 › 출정품0
+- 방 › 가방 › 각인0
+- 방 › 가방 › 각인0 › 각인 강화
+- 방 › 가방 › 각인0 › 각인 합성
+- 방 › 가방 › 기타0
+- 방 › 가방 › 입장권3 · 문제 1
+- 방 › 가방 › 입장권3 › 요일던전 입장권 ×2
+- 방 › 가방 › 입장권3 › 보스전 입장권 ×3
+- 방 › 월드맵 · 문제 1
+- 방 › 월드맵 › 시장
+- 방 › 월드맵 › 모험
+- 방 › 월드맵 › 온천
+- 방 › 캐릭터 · 문제 2
+- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0
+- 방 › 캐릭터 › 상태 설명
+- 방 › 캐릭터 › 식사 / 영력 보급 · 문제 3
+- 방 › 캐릭터 › 소모품 · 문제 2
+- 방 › 캐릭터 › 대기 보상
+- 방 › 캐릭터 › 더보기 · 문제 4
+- 방 › 식사 / 영력 보급 · 문제 3
+- 방 › 식사 / 영력 보급 › 소모품 · 문제 2
+- 방 › 식사 / 영력 보급 › 더보기 · 문제 4
 
-### early-shinigami-land (115)
+### early-shinigami-land (52)
 
-- 방 — shots/early-shinigami-land-001-방.png · 문제 2
-- 방 › 수련장 — shots/early-shinigami-land-002-방_수련장.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 — shots/early-shinigami-land-003-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 › 적 종류 — shots/early-shinigami-land-004-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마_적_종류.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 › 적 종류 › 훈련 인형 — shots/early-shinigami-land-005-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마_적_종류_훈련_인형.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 › 난이도 — shots/early-shinigami-land-006-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마_난이도.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 › 공격함 — shots/early-shinigami-land-007-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마_공격함.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 › 공격함 › 창 닫기 — shots/early-shinigami-land-008-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마_공격함_창_닫기.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 › 공격함 › 창 닫기 › 로그 — shots/early-shinigami-land-009-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마_공격함_창_닫기_로그.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 › 공격함 › 창 닫기 › 일시정지 — shots/early-shinigami-land-010-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마_공격함_창_닫기_일시정지.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 › 공격함 › 확인 — shots/early-shinigami-land-011-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마_공격함_확인.png
-- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마 › 죽음 — shots/early-shinigami-land-012-방_수련장_훈련_인형_훈련_인형이나_도감에서_만난_적을_불러_마_죽음.png
-- 방 › 책장 — shots/early-shinigami-land-013-방_책장.png
-- 방 › 책장 › 진화체 도감 — shots/early-shinigami-land-014-방_책장_진화체_도감.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 — shots/early-shinigami-land-015-방_책장_진화체_도감_칭호_도감.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 칭호 도감 — shots/early-shinigami-land-016-방_책장_진화체_도감_칭호_도감_칭호_도감.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 에픽 0/5 — shots/early-shinigami-land-017-방_책장_진화체_도감_칭호_도감_에픽_0_5.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 에픽 0/5 › 굴복 — shots/early-shinigami-land-018-방_책장_진화체_도감_칭호_도감_에픽_0_5_굴복.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 에픽 0/5 › 붕옥 완성 — shots/early-shinigami-land-019-방_책장_진화체_도감_칭호_도감_에픽_0_5_붕옥_완성.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 히든 0/3 — shots/early-shinigami-land-020-방_책장_진화체_도감_칭호_도감_히든_0_3.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 스토리 모험 0/6 — shots/early-shinigami-land-021-방_책장_진화체_도감_칭호_도감_스토리_모험_0_6.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 스토리 모험 0/6 › 아레나 보라스 퇴치 — shots/early-shinigami-land-022-방_책장_진화체_도감_칭호_도감_스토리_모험_0_6_아레나_보라스_퇴치.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 탑 0/5 — shots/early-shinigami-land-023-방_책장_진화체_도감_칭호_도감_탑_0_5.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 탑 0/5 › 탑 20층 돌파 — shots/early-shinigami-land-024-방_책장_진화체_도감_칭호_도감_탑_0_5_탑_20층_돌파.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 9석 — shots/early-shinigami-land-025-방_책장_진화체_도감_칭호_도감_9석.png
-- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 — shots/early-shinigami-land-026-방_책장_정렬_기준_기본_누르면_다음_기준.png
-- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 › ??? — shots/early-shinigami-land-027-방_책장_정렬_기준_기본_누르면_다음_기준_.png
-- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 › ??? — shots/early-shinigami-land-028-방_책장_정렬_기준_기본_누르면_다음_기준_.png
-- 방 › 가방 — shots/early-shinigami-land-029-방_가방.png
-- 방 › 가방 › 무기 — shots/early-shinigami-land-030-방_가방_무기.png
-- 방 › 가방 › 장비0 — shots/early-shinigami-land-031-방_가방_장비0.png
-- 방 › 가방 › 슬롯 — shots/early-shinigami-land-032-방_가방_슬롯.png
-- 방 › 가방 › 타일0 — shots/early-shinigami-land-033-방_가방_타일0.png
-- 방 › 가방 › 스킨 — shots/early-shinigami-land-034-방_가방_스킨.png
-- 방 › 가방 › 스킨 › 펫0 — shots/early-shinigami-land-035-방_가방_스킨_펫0.png
-- 방 › 가방 › 스킨 › 공격 이펙트0 — shots/early-shinigami-land-036-방_가방_스킨_공격_이펙트0.png
-- 방 › 가방 › 스킨 › 이동 이펙트0 — shots/early-shinigami-land-037-방_가방_스킨_이동_이펙트0.png
-- 방 › 가방 › 스킨 › 키링1 — shots/early-shinigami-land-038-방_가방_스킨_키링1.png
-- 방 › 가방 › 스킨 › 키링1 › 영옥 구슬 착용 중 해제 — shots/early-shinigami-land-039-방_가방_스킨_키링1_영옥_구슬_착용_중_해제.png
-- 방 › 가방 › 스킨 › 키링1 › 영옥 구슬 착용 중 해제 › 해제 — shots/early-shinigami-land-040-방_가방_스킨_키링1_영옥_구슬_착용_중_해제_해제.png
-- 방 › 가방 › 스킨 › 키링1 › 영옥 구슬 착용 중 해제 › 해제 › 기타0 — shots/early-shinigami-land-041-방_가방_스킨_키링1_영옥_구슬_착용_중_해제_해제_기타0.png
-- 방 › 가방 › 스킨 › 키링1 › 영옥 구슬 착용 중 해제 › 해제 › 기기3 — shots/early-shinigami-land-042-방_가방_스킨_키링1_영옥_구슬_착용_중_해제_해제_기기3.png
-- 방 › 가방 › 스킨 › 키링1 › 영옥 구슬 착용 중 해제 › 해제 › 연출·꾸밈0 — shots/early-shinigami-land-043-방_가방_스킨_키링1_영옥_구슬_착용_중_해제_해제_연출_꾸밈0.png
-- 방 › 가방 › 스킨 › 키링1 › 영옥 구슬 착용 중 해제 › 해제 › 영옥 구슬 착용 — shots/early-shinigami-land-044-방_가방_스킨_키링1_영옥_구슬_착용_중_해제_해제_영옥_구슬_착용.png
-- 방 › 가방 › 스킨 › 특수0 — shots/early-shinigami-land-045-방_가방_스킨_특수0.png
-- 방 › 가방 › 스킨 › 한정0 — shots/early-shinigami-land-046-방_가방_스킨_한정0.png
-- 방 › 가방 › 스킨 › 한정0 › 헤어0 — shots/early-shinigami-land-047-방_가방_스킨_한정0_헤어0.png
-- 방 › 가방 › 스킨 › 한정0 › 복장0 — shots/early-shinigami-land-048-방_가방_스킨_한정0_복장0.png
-- 방 › 가방 › 스킨 › 참백도0 — shots/early-shinigami-land-049-방_가방_스킨_참백도0.png
-- 방 › 가방 › 스킨 › 초월자0 — shots/early-shinigami-land-050-방_가방_스킨_초월자0.png
-- 방 › 가방 › 약0 — shots/early-shinigami-land-051-방_가방_약0.png
-- 방 › 가방 › 전투 소모품0 — shots/early-shinigami-land-052-방_가방_전투_소모품0.png
-- 방 › 가방 › 출정품0 — shots/early-shinigami-land-053-방_가방_출정품0.png
-- 방 › 월드맵 — shots/early-shinigami-land-054-방_월드맵.png · 문제 1
-- 방 › 월드맵 › 시장 — shots/early-shinigami-land-055-방_월드맵_시장.png
-- 방 › 월드맵 › 시장 › 소모품 상점 — shots/early-shinigami-land-056-방_월드맵_시장_소모품_상점.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 전투 소모품 — shots/early-shinigami-land-057-방_월드맵_시장_소모품_상점_전투_소모품.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 전투 소모품 › 용기의 물약 잠김 골드 90 — shots/early-shinigami-land-058-방_월드맵_시장_소모품_상점_전투_소모품_용기의_물약_잠김_골드_90.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 전투 소모품 › 철피 물약 잠김 골드 90 — shots/early-shinigami-land-059-방_월드맵_시장_소모품_상점_전투_소모품_철피_물약_잠김_골드_90.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 타일 — shots/early-shinigami-land-060-방_월드맵_시장_소모품_상점_타일.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 — shots/early-shinigami-land-061-방_월드맵_시장_소모품_상점_판매.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 눅눅한 건빵 보유 0 골드 20 — shots/early-shinigami-land-062-방_월드맵_시장_소모품_상점_눅눅한_건빵_보유_0_골드_20.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 식은 죽 보유 0 골드 12 — shots/early-shinigami-land-063-방_월드맵_시장_소모품_상점_식은_죽_보유_0_골드_12.png
-- 방 › 월드맵 › 시장 › 영옥 상점 — shots/early-shinigami-land-064-방_월드맵_시장_영옥_상점.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 — shots/early-shinigami-land-065-방_월드맵_시장_영옥_상점_꾸밈.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 이동 이펙트판매 3 — shots/early-shinigami-land-066-방_월드맵_시장_영옥_상점_꾸밈_이동_이펙트판매_3.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 이동 이펙트판매 3 › 모래 영옥 5 — shots/early-shinigami-land-067-방_월드맵_시장_영옥_상점_꾸밈_이동_이펙트판매_3_모래_영옥_5.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 이동 이펙트판매 3 › 핏자국 영옥 5 — shots/early-shinigami-land-068-방_월드맵_시장_영옥_상점_꾸밈_이동_이펙트판매_3_핏자국_영옥_5.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 키링판매 2 — shots/early-shinigami-land-069-방_월드맵_시장_영옥_상점_꾸밈_키링판매_2.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 키링판매 2 › 지옥나비 영옥 5 — shots/early-shinigami-land-070-방_월드맵_시장_영옥_상점_꾸밈_키링판매_2_지옥나비_영옥_5.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 키링판매 2 › 방울 영옥 5 — shots/early-shinigami-land-071-방_월드맵_시장_영옥_상점_꾸밈_키링판매_2_방울_영옥_5.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 기기보유 3 — shots/early-shinigami-land-072-방_월드맵_시장_영옥_상점_꾸밈_기기보유_3.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 연출·꾸밈판매 31 — shots/early-shinigami-land-073-방_월드맵_시장_영옥_상점_꾸밈_연출_꾸밈판매_31.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 연출·꾸밈판매 31 › 영압 연기 영옥 8 — shots/early-shinigami-land-074-방_월드맵_시장_영옥_상점_꾸밈_연출_꾸밈판매_31_영압_연기_영옥_8.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 연출·꾸밈판매 31 › 푸른 불꽃 영옥 8 — shots/early-shinigami-land-075-방_월드맵_시장_영옥_상점_꾸밈_연출_꾸밈판매_31_푸른_불꽃_영옥_8.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 검은 영압 영옥 6 — shots/early-shinigami-land-076-방_월드맵_시장_영옥_상점_꾸밈_검은_영압_영옥_6.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 푸른 영압 영옥 6 — shots/early-shinigami-land-077-방_월드맵_시장_영옥_상점_꾸밈_푸른_영압_영옥_6.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 소모품 — shots/early-shinigami-land-078-방_월드맵_시장_영옥_상점_소모품.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 소모품 › 노력치 초기화권 (−10) 보유 0 영옥 3 — shots/early-shinigami-land-079-방_월드맵_시장_영옥_상점_소모품_노력치_초기화권_10_보유_0_영옥_3.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 소모품 › 노력치 전체 초기화권 보유 0 영옥 15 — shots/early-shinigami-land-080-방_월드맵_시장_영옥_상점_소모품_노력치_전체_초기화권_보유_0_영옥_15.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 판매 — shots/early-shinigami-land-081-방_월드맵_시장_영옥_상점_판매.png
-- 방 › 월드맵 › 시장 › 가챠 상점 — shots/early-shinigami-land-082-방_월드맵_시장_가챠_상점.png
-- 방 › 월드맵 › 시장 › 가챠 상점 › 판매 — shots/early-shinigami-land-083-방_월드맵_시장_가챠_상점_판매.png
-- 방 › 월드맵 › 시장 › 가챠 상점 › 특성 뽑기 보유 0/4 골드 850 — shots/early-shinigami-land-084-방_월드맵_시장_가챠_상점_특성_뽑기_보유_0_4_골드_850.png
-- 방 › 월드맵 › 시장 › 가챠 상점 › 타일 뽑기 잠김 골드 300 — shots/early-shinigami-land-085-방_월드맵_시장_가챠_상점_타일_뽑기_잠김_골드_300.png
-- 방 › 월드맵 › 모험 — shots/early-shinigami-land-086-방_월드맵_모험.png
-- 방 › 월드맵 › 모험 › 1-1 — shots/early-shinigami-land-087-방_월드맵_모험_1-1.png
-- 방 › 월드맵 › 모험 › 1-1 › 영옥 1 — shots/early-shinigami-land-088-방_월드맵_모험_1-1_영옥_1.png
-- 방 › 월드맵 › 모험 › 1-1 › 호로(노멀 속성) — shots/early-shinigami-land-089-방_월드맵_모험_1-1_호로_노멀_속성_.png
-- 방 › 월드맵 › 모험 › 1-1 › 출발 준비 — shots/early-shinigami-land-090-방_월드맵_모험_1-1_출발_준비.png
-- 방 › 월드맵 › 모험 › 챕터 선택 — shots/early-shinigami-land-091-방_월드맵_모험_챕터_선택.png
-- 방 › 월드맵 › 모험 › 다음 챕터 — shots/early-shinigami-land-092-방_월드맵_모험_다음_챕터.png
-- 방 › 월드맵 › 온천 — shots/early-shinigami-land-093-방_월드맵_온천.png
-- 방 › 월드맵 › 온천 › 상태 설명 — shots/early-shinigami-land-094-방_월드맵_온천_상태_설명.png
-- 방 › 월드맵 › 온천 › 상태 설명 › 상태 설명 — shots/early-shinigami-land-095-방_월드맵_온천_상태_설명_상태_설명.png
-- 방 › 월드맵 › 온천 › 상태 설명 › 월드맵으로 돌아가기 — shots/early-shinigami-land-096-방_월드맵_온천_상태_설명_월드맵으로_돌아가기.png
-- 방 › 캐릭터 — shots/early-shinigami-land-097-방_캐릭터.png · 문제 2
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 — shots/early-shinigami-land-098-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 배부름 설명 — shots/early-shinigami-land-099-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_배부름_설명.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 컨디션 설명 — shots/early-shinigami-land-100-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_컨디션_설명.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 체력50· 최대 체력 108 — 설명 — shots/early-shinigami-land-101-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_체력50_최대_체력_108_설명.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 힘50 — 설명 — shots/early-shinigami-land-102-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_힘50_설명.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 도움말 — shots/early-shinigami-land-103-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_도움말.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 도움말 › 다시 보기 — shots/early-shinigami-land-104-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_도움말_다시_보기.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 도움말 › 목표 — shots/early-shinigami-land-105-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_도움말_목표.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 도움말 › 대원실 — shots/early-shinigami-land-106-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_도움말_대원실.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 도움말 › 모험 — shots/early-shinigami-land-107-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_도움말_모험.png
-- 방 › 캐릭터 › 식사 / 영력 보급 — shots/early-shinigami-land-108-방_캐릭터_식사_영력_보급.png · 문제 3
-- 방 › 캐릭터 › 식사 / 영력 보급 › 소모품 — shots/early-shinigami-land-109-방_캐릭터_식사_영력_보급_소모품.png · 문제 2
-- 방 › 캐릭터 › 식사 / 영력 보급 › 소모품 › 대기 보상 — shots/early-shinigami-land-110-방_캐릭터_식사_영력_보급_소모품_대기_보상.png
-- 방 › 캐릭터 › 식사 / 영력 보급 › 소모품 › 더보기 — shots/early-shinigami-land-111-방_캐릭터_식사_영력_보급_소모품_더보기.png · 문제 4
-- 방 › 식사 / 영력 보급 — shots/early-shinigami-land-112-방_식사_영력_보급.png · 문제 3
-- 방 › 식사 / 영력 보급 › 소모품 — shots/early-shinigami-land-113-방_식사_영력_보급_소모품.png · 문제 2
-- 방 › 식사 / 영력 보급 › 소모품 › 더보기 — shots/early-shinigami-land-114-방_식사_영력_보급_소모품_더보기.png · 문제 4
-- 방 › 식사 / 영력 보급 › 소모품 › 더보기 › 설정 — shots/early-shinigami-land-115-방_식사_영력_보급_소모품_더보기_설정.png
+- 방 · 문제 2
+- 방 › 수련장 · 문제 2
+- 방 › 수련장 › 훈련 인형. 훈련 인형이나 도감에서 만난 적을 불러 마
+- 방 › 책장
+- 방 › 책장 › 진화체 도감
+- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준
+- 방 › 책장 › ???
+- 방 › 책장 › ???
+- 방 › 가방
+- 방 › 가방 › 무기
+- 방 › 가방 › 장비0
+- 방 › 가방 › 펫0
+- 방 › 가방 › 슬롯
+- 방 › 가방 › 타일0
+- 방 › 가방 › 스킨
+- 방 › 가방 › 스킨 › 펫0
+- 방 › 가방 › 스킨 › 공격 이펙트0
+- 방 › 가방 › 스킨 › 이동 이펙트0
+- 방 › 가방 › 스킨 › 키링1
+- 방 › 가방 › 스킨 › 키링1 › 영옥 구슬 착용 중 해제
+- 방 › 가방 › 스킨 › 기기3 · 문제 1
+- 방 › 가방 › 스킨 › 연출·꾸밈0
+- 방 › 가방 › 스킨 › 특수0
+- 방 › 가방 › 스킨 › 한정0
+- 방 › 가방 › 스킨 › 한정0 › 헤어0
+- 방 › 가방 › 스킨 › 한정0 › 복장0
+- 방 › 가방 › 스킨 › 참백도0
+- 방 › 가방 › 스킨 › 초월자0
+- 방 › 가방 › 약0
+- 방 › 가방 › 전투 소모품0
+- 방 › 가방 › 출정품0
+- 방 › 가방 › 각인0
+- 방 › 가방 › 각인0 › 각인 강화
+- 방 › 가방 › 각인0 › 각인 합성
+- 방 › 가방 › 기타0
+- 방 › 가방 › 입장권3 · 문제 1
+- 방 › 가방 › 입장권3 › 요일던전 입장권 ×2
+- 방 › 가방 › 입장권3 › 보스전 입장권 ×3
+- 방 › 월드맵 · 문제 1
+- 방 › 월드맵 › 시장
+- 방 › 월드맵 › 모험
+- 방 › 월드맵 › 온천
+- 방 › 캐릭터 · 문제 2
+- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0
+- 방 › 캐릭터 › 상태 설명
+- 방 › 캐릭터 › 식사 / 영력 보급 · 문제 3
+- 방 › 캐릭터 › 소모품 · 문제 2
+- 방 › 캐릭터 › 대기 보상
+- 방 › 캐릭터 › 더보기 · 문제 4
+- 방 › 식사 / 영력 보급 · 문제 3
+- 방 › 식사 / 영력 보급 › 소모품 · 문제 2
+- 방 › 식사 / 영력 보급 › 더보기 · 문제 4
 
-### late-hollow-land (281)
+### late-shinigami-land (151)
 
-- 방 — shots/late-hollow-land-001-방.png · 문제 2
-- 방 › 수련장 — shots/late-hollow-land-002-방_수련장.png
-- 방 › 수련장 › 본능 수련. 이기면 레스렉시온이 강해진다.. 수련치 6 — shots/late-hollow-land-003-방_수련장_본능_수련_이기면_레스렉시온이_강해진다_수련치_6.png
-- 방 › 수련장 › 본능 수련. 이기면 레스렉시온이 강해진다.. 수련치 6 › 탄막 피하기수련치 60/60 — shots/late-hollow-land-004-방_수련장_본능_수련_이기면_레스렉시온이_강해진다_수련치_6_탄막_피하기수련치_60_60.png
-- 방 › 수련장 › 본능 수련. 이기면 레스렉시온이 강해진다.. 수련치 6 › 탄막 피하기수련치 60/60 › 시작 — shots/late-hollow-land-005-방_수련장_본능_수련_이기면_레스렉시온이_강해진다_수련치_6_탄막_피하기수련치_60_60_시작.png
-- 방 › 수련장 › 본능 수련. 이기면 레스렉시온이 강해진다.. 수련치 6 › 시작 — shots/late-hollow-land-006-방_수련장_본능_수련_이기면_레스렉시온이_강해진다_수련치_6_시작.png
-- 방 › 수련장 › 본능 수련. 이기면 레스렉시온이 강해진다.. 수련치 6 › 시작 › 위 — shots/late-hollow-land-007-방_수련장_본능_수련_이기면_레스렉시온이_강해진다_수련치_6_시작_위.png
-- 방 › 수련장 › 아란칼화. 클리어 후 레스렉시온을 쓸 수 있다.. 상대 — shots/late-hollow-land-008-방_수련장_아란칼화_클리어_후_레스렉시온을_쓸_수_있다_상대.png
-- 방 › 책장 — shots/late-hollow-land-009-방_책장.png
-- 방 › 책장 › 진화체 도감 — shots/late-hollow-land-010-방_책장_진화체_도감.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 — shots/late-hollow-land-011-방_책장_진화체_도감_칭호_도감.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 칭호 도감 — shots/late-hollow-land-012-방_책장_진화체_도감_칭호_도감_칭호_도감.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 에픽 0/5 — shots/late-hollow-land-013-방_책장_진화체_도감_칭호_도감_에픽_0_5.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 에픽 0/5 › 본능 지배 — shots/late-hollow-land-014-방_책장_진화체_도감_칭호_도감_에픽_0_5_본능_지배.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 에픽 0/5 › 붕옥 완성 — shots/late-hollow-land-015-방_책장_진화체_도감_칭호_도감_에픽_0_5_붕옥_완성.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 히든 0/3 — shots/late-hollow-land-016-방_책장_진화체_도감_칭호_도감_히든_0_3.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 스토리 모험 0/6 — shots/late-hollow-land-017-방_책장_진화체_도감_칭호_도감_스토리_모험_0_6.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 스토리 모험 0/6 › 아레나 보라스 사냥꾼 — shots/late-hollow-land-018-방_책장_진화체_도감_칭호_도감_스토리_모험_0_6_아레나_보라스_사냥꾼.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 탑 0/5 — shots/late-hollow-land-019-방_책장_진화체_도감_칭호_도감_탑_0_5.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 탑 0/5 › 탑 20층 돌파 — shots/late-hollow-land-020-방_책장_진화체_도감_칭호_도감_탑_0_5_탑_20층_돌파.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 에스파다 No.9 — shots/late-hollow-land-021-방_책장_진화체_도감_칭호_도감_에스파다_No_9.png
-- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 — shots/late-hollow-land-022-방_책장_정렬_기준_기본_누르면_다음_기준.png
-- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 › 가시형 아쥬커스 — shots/late-hollow-land-023-방_책장_정렬_기준_기본_누르면_다음_기준_가시형_아쥬커스.png
-- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 › 거미형 아쥬커스 — shots/late-hollow-land-024-방_책장_정렬_기준_기본_누르면_다음_기준_거미형_아쥬커스.png
-- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 › 게파르도 — shots/late-hollow-land-025-방_책장_정렬_기준_기본_누르면_다음_기준_게파르도.png
-- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 › 길리안 — shots/late-hollow-land-026-방_책장_정렬_기준_기본_누르면_다음_기준_길리안.png
-- 방 › 책장 › 뱀형 아쥬커스 — shots/late-hollow-land-027-방_책장_뱀형_아쥬커스.png
-- 방 › 책장 › 마르티요 지금 — shots/late-hollow-land-028-방_책장_마르티요_지금.png
-- 방 › 가방 — shots/late-hollow-land-029-방_가방.png
-- 방 › 가방 › 무기 — shots/late-hollow-land-030-방_가방_무기.png
-- 방 › 가방 › 무기 › 손잡이 +0 / 100 — shots/late-hollow-land-031-방_가방_무기_손잡이_0_100.png
-- 방 › 가방 › 무기 › 코등이 +0 / 100 — shots/late-hollow-land-032-방_가방_무기_코등이_0_100.png
-- 방 › 가방 › 슬롯 — shots/late-hollow-land-033-방_가방_슬롯.png
-- 방 › 가방 › 타일17 — shots/late-hollow-land-034-방_가방_타일17.png
-- 방 › 가방 › 타일17 › 합성 — shots/late-hollow-land-035-방_가방_타일17_합성.png
-- 방 › 가방 › 타일17 › 타일 배치하러 가기 — shots/late-hollow-land-036-방_가방_타일17_타일_배치하러_가기.png
-- 방 › 가방 › 타일17 › 타일 배치하러 가기 › 도움말 — shots/late-hollow-land-037-방_가방_타일17_타일_배치하러_가기_도움말.png
-- 방 › 가방 › 타일17 › 타일 배치하러 가기 › 도움말 › 둥지 — shots/late-hollow-land-038-방_가방_타일17_타일_배치하러_가기_도움말_둥지.png
-- 방 › 가방 › 타일17 › 타일 배치하러 가기 › 떠도는 영혼약한 적 출현×4 — shots/late-hollow-land-039-방_가방_타일17_타일_배치하러_가기_떠도는_영혼약한_적_출현_4.png
-- 방 › 가방 › 타일17 › 타일 배치하러 가기 › 떠도는 영혼약한 적 출현×4 › 1번 칸 (놓을 수 있음) — shots/late-hollow-land-040-방_가방_타일17_타일_배치하러_가기_떠도는_영혼약한_적_출현_4_1번_칸_놓을_수_있음_.png
-- 방 › 가방 › 타일17 › 타일 배치하러 가기 › 떠도는 영혼약한 적 출현×4 › 하급 호로약한 적 출현×3 — shots/late-hollow-land-041-방_가방_타일17_타일_배치하러_가기_떠도는_영혼약한_적_출현_4_하급_호로약한_적_출현_3.png
-- 방 › 가방 › 타일17 › 타일 배치하러 가기 › 떠도는 영혼약한 적 출현×4 › 상급 호로강적 출현 + 좋은 보상×2 — shots/late-hollow-land-042-방_가방_타일17_타일_배치하러_가기_떠도는_영혼약한_적_출현_4_상급_호로강적_출현_좋은_보상_2.png
-- 방 › 가방 › 타일17 › 타일 배치하러 가기 › 떠도는 영혼약한 적 출현×4 › 다른 메노스강적 출현 + 좋은 보상×2 — shots/late-hollow-land-043-방_가방_타일17_타일_배치하러_가기_떠도는_영혼약한_적_출현_4_다른_메노스강적_출현_좋은_보상_2.png
-- 방 › 가방 › 타일17 › 타일 배치하러 가기 › 떠도는 영혼약한 적 출현×4 › 안개전투 중 블록 바 순서가 주기적으로 섞임×2 — shots/late-hollow-land-044-방_가방_타일17_타일_배치하러_가기_떠도는_영혼약한_적_출현_4_안개전투_중_블록_바_순서가_주기적으로_섞.png
-- 방 › 가방 › 타일17 › 타일 배치하러 가기 › 떠도는 영혼약한 적 출현×4 › 황무지전투 공격 위력 ×1.3×2 — shots/late-hollow-land-045-방_가방_타일17_타일_배치하러_가기_떠도는_영혼약한_적_출현_4_황무지전투_공격_위력_1_3_2.png
-- 방 › 가방 › 타일17 › 타일 배치하러 가기 › 떠도는 영혼약한 적 출현×4 › 영혼 웅덩이배부름·컨디션·체력 15% 회복(바퀴마다 줄 — shots/late-hollow-land-046-방_가방_타일17_타일_배치하러_가기_떠도는_영혼약한_적_출현_4_영혼_웅덩이배부름_컨디션_체력_15_회복_.png
-- 방 › 가방 › 소모품 — shots/late-hollow-land-047-방_가방_소모품.png
-- 방 › 가방 › 소모품 › 약9 — shots/late-hollow-land-048-방_가방_소모품_약9.png
-- 방 › 가방 › 소모품 › 약9 › 소형 회복약 보유 999 못 씀 — shots/late-hollow-land-049-방_가방_소모품_약9_소형_회복약_보유_999_못_씀.png
-- 방 › 가방 › 소모품 › 약9 › 중형 회복약 보유 999 못 씀 — shots/late-hollow-land-050-방_가방_소모품_약9_중형_회복약_보유_999_못_씀.png
-- 방 › 가방 › 소모품 › 전투 소모품1 — shots/late-hollow-land-051-방_가방_소모품_전투_소모품1.png
-- 방 › 가방 › 소모품 › 전투 소모품1 › 전투 각성제 보유 999 칸에 넣기 — shots/late-hollow-land-052-방_가방_소모품_전투_소모품1_전투_각성제_보유_999_칸에_넣기.png
-- 방 › 가방 › 소모품 › 출정품3 — shots/late-hollow-land-053-방_가방_소모품_출정품3.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 — shots/late-hollow-land-054-방_가방_소모품_출정품3_출정품_칸_1_비어_있음.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% — shots/late-hollow-land-055-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 — shots/late-hollow-land-056-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 펫9 — shots/late-hollow-land-057-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_펫9.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 공격 이펙트11 — shots/late-hollow-land-058-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_공격_이펙트11.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 공격 이펙트11 › 검은 영압 착용 — shots/late-hollow-land-059-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_공격_이펙트11_검은_.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 공격 이펙트11 › 푸른 영압 착용 — shots/late-hollow-land-060-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_공격_이펙트11_푸른_.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 이동 이펙트3 — shots/late-hollow-land-061-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_이동_이펙트3.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 이동 이펙트3 › 모래 착용 — shots/late-hollow-land-062-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_이동_이펙트3_모래_착.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 이동 이펙트3 › 핏자국 착용 — shots/late-hollow-land-063-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_이동_이펙트3_핏자국_.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 키링3 — shots/late-hollow-land-064-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_키링3.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 키링3 › 가면 조각 착용 — shots/late-hollow-land-065-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_키링3_가면_조각_착용.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 키링3 › 뼈 방울 착용 — shots/late-hollow-land-066-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_키링3_뼈_방울_착용.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 기기3 — shots/late-hollow-land-067-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_기기3.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 연출·꾸밈31 — shots/late-hollow-land-068-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_연출_꾸밈31.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 연출·꾸밈31 › 영압 연기 착용 — shots/late-hollow-land-069-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_연출_꾸밈31_영압_연.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 연출·꾸밈31 › 푸른 불꽃 착용 — shots/late-hollow-land-070-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_연출_꾸밈31_푸른_불.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 특수0 — shots/late-hollow-land-071-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_특수0.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 한정0 — shots/late-hollow-land-072-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_한정0.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 한정0 › 헤어0 — shots/late-hollow-land-073-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_한정0_헤어0.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 한정0 › 복장0 — shots/late-hollow-land-074-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_한정0_복장0.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 길리안2 — shots/late-hollow-land-075-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_길리안2.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 길리안2 › 길리안 장착 — shots/late-hollow-land-076-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_길리안2_길리안_장착.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 길리안2 › 길리안 외눈형 장착 — shots/late-hollow-land-077-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_길리안2_길리안_외눈형.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 아쥬커스7 — shots/late-hollow-land-078-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_아쥬커스7.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 아쥬커스7 › 가시형 장착 — shots/late-hollow-land-079-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_아쥬커스7_가시형_장착.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 아쥬커스7 › 뱀형 장착 — shots/late-hollow-land-080-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_아쥬커스7_뱀형_장착.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 바스트로데1 — shots/late-hollow-land-081-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_바스트로데1.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 바스트로데1 › 4단계 바스트로데 장착 — shots/late-hollow-land-082-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_바스트로데1_4단계_바.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 아란칼1 — shots/late-hollow-land-083-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_아란칼1.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 아란칼1 › 5단계 아란칼 장착 — shots/late-hollow-land-084-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_아란칼1_5단계_아란칼.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 초월자6 — shots/late-hollow-land-085-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_초월자6.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 초월자6 › 아이젠 장착 — shots/late-hollow-land-086-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_초월자6_아이젠_장착.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 초월자6 › 혈쇄 장착 — shots/late-hollow-land-087-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_초월자6_혈쇄_장착.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 1단계 호로 장착 — shots/late-hollow-land-088-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_1단계_호로_장착.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 거구 장착 — shots/late-hollow-land-089-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_거구_장착.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 기타5 — shots/late-hollow-land-090-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_기타5.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 기타5 › 노력치 초기화권 (−1) ×999 — shots/late-hollow-land-091-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_기타5_노력치_초기화권_1_.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 기타5 › 노력치 초기화권 (−10) ×999 — shots/late-hollow-land-092-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_기타5_노력치_초기화권_10.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 출정품 칸 2: 비어 있음 — shots/late-hollow-land-093-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_출정품_칸_2_비어_있음.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 용기의 물약 넣음 ×999 칸에 넣음 — shots/late-hollow-land-094-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_용기의_물약_넣음_999_칸.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 철피 물약 보유 999 칸에 넣기 — shots/late-hollow-land-095-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_철피_물약_보유_999_칸에.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 — shots/late-hollow-land-096-방_가방_소모품_주먹밥_999.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 — shots/late-hollow-land-097-방_가방_소모품_주먹밥_999_사용.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 무기 — shots/late-hollow-land-098-방_가방_소모품_주먹밥_999_사용_무기.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 장비0 — shots/late-hollow-land-099-방_가방_소모품_주먹밥_999_사용_장비0.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 장비0 › 방어구: 비어 있음 — shots/late-hollow-land-100-방_가방_소모품_주먹밥_999_사용_장비0_방어구_비어_있음.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 장비0 › 전투 소모품: 비어 있음 — shots/late-hollow-land-101-방_가방_소모품_주먹밥_999_사용_장비0_전투_소모품_비어_있음.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 장비0 › 펫: 비어 있음 — shots/late-hollow-land-102-방_가방_소모품_주먹밥_999_사용_장비0_펫_비어_있음.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 장비0 › 장신구 1: 비어 있음 — shots/late-hollow-land-103-방_가방_소모품_주먹밥_999_사용_장비0_장신구_1_비어_있음.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 장비0 › 장신구0 — shots/late-hollow-land-104-방_가방_소모품_주먹밥_999_사용_장비0_장신구0.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 장비0 › 장신구0 › 방어구: 비어 있음 — shots/late-hollow-land-105-방_가방_소모품_주먹밥_999_사용_장비0_장신구0_방어구_비어_있음.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 장비0 › 장신구0 › 펫: 비어 있음 — shots/late-hollow-land-106-방_가방_소모품_주먹밥_999_사용_장비0_장신구0_펫_비어_있음.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 장비0 › 장신구0 › 자동 착용 — shots/late-hollow-land-107-방_가방_소모품_주먹밥_999_사용_장비0_장신구0_자동_착용.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 슬롯 — shots/late-hollow-land-108-방_가방_소모품_주먹밥_999_사용_슬롯.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 타일17 — shots/late-hollow-land-109-방_가방_소모품_주먹밥_999_사용_타일17.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 스킨 — shots/late-hollow-land-110-방_가방_소모품_주먹밥_999_사용_스킨.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 스킨 › 공격 이펙트11 — shots/late-hollow-land-111-방_가방_소모품_주먹밥_999_사용_스킨_공격_이펙트11.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 스킨 › 이동 이펙트3 — shots/late-hollow-land-112-방_가방_소모품_주먹밥_999_사용_스킨_이동_이펙트3.png
-- 방 › 월드맵 — shots/late-hollow-land-113-방_월드맵.png · 문제 1
-- 방 › 월드맵 › 시장 — shots/late-hollow-land-114-방_월드맵_시장.png
-- 방 › 월드맵 › 시장 › 소모품 상점 — shots/late-hollow-land-115-방_월드맵_시장_소모품_상점.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 전투 소모품 — shots/late-hollow-land-116-방_월드맵_시장_소모품_상점_전투_소모품.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 전투 소모품 › 용기의 물약 보유 999 골드 90 — shots/late-hollow-land-117-방_월드맵_시장_소모품_상점_전투_소모품_용기의_물약_보유_999_골드_90.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 전투 소모품 › 철피 물약 보유 999 골드 90 — shots/late-hollow-land-118-방_월드맵_시장_소모품_상점_전투_소모품_철피_물약_보유_999_골드_90.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 타일 — shots/late-hollow-land-119-방_월드맵_시장_소모품_상점_타일.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 타일 › 희귀 타일 꾸러미 골드 60 — shots/late-hollow-land-120-방_월드맵_시장_소모품_상점_타일_희귀_타일_꾸러미_골드_60.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 — shots/late-hollow-land-121-방_월드맵_시장_소모품_상점_판매.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 › 음식18 — shots/late-hollow-land-122-방_월드맵_시장_소모품_상점_판매_음식18.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 › 음식18 › 주먹밥 골드 +17 — shots/late-hollow-land-123-방_월드맵_시장_소모품_상점_판매_음식18_주먹밥_골드_17.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 › 음식18 › 초밥 골드 +15 — shots/late-hollow-land-124-방_월드맵_시장_소모품_상점_판매_음식18_초밥_골드_15.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 › 약9 — shots/late-hollow-land-125-방_월드맵_시장_소모품_상점_판매_약9.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 › 약9 › 소형 회복약 골드 +10 — shots/late-hollow-land-126-방_월드맵_시장_소모품_상점_판매_약9_소형_회복약_골드_10.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 › 약9 › 중형 회복약 골드 +25 — shots/late-hollow-land-127-방_월드맵_시장_소모품_상점_판매_약9_중형_회복약_골드_25.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 › 전투 소모품4 — shots/late-hollow-land-128-방_월드맵_시장_소모품_상점_판매_전투_소모품4.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 › 전투 소모품4 › 전투 각성제 골드 +35 — shots/late-hollow-land-129-방_월드맵_시장_소모품_상점_판매_전투_소모품4_전투_각성제_골드_35.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 › 전투 소모품4 › 용기의 물약 골드 +45 — shots/late-hollow-land-130-방_월드맵_시장_소모품_상점_판매_전투_소모품4_용기의_물약_골드_45.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 눅눅한 건빵 보유 999 골드 20 — shots/late-hollow-land-131-방_월드맵_시장_소모품_상점_눅눅한_건빵_보유_999_골드_20.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 식은 죽 보유 999 골드 12 — shots/late-hollow-land-132-방_월드맵_시장_소모품_상점_식은_죽_보유_999_골드_12.png
-- 방 › 월드맵 › 시장 › 장비 상점 — shots/late-hollow-land-133-방_월드맵_시장_장비_상점.png
-- 방 › 월드맵 › 시장 › 장비 상점 › 장신구 — shots/late-hollow-land-134-방_월드맵_시장_장비_상점_장신구.png
-- 방 › 월드맵 › 시장 › 장비 상점 › 장신구 › 일반 장신구 보유 0/40 골드 120 — shots/late-hollow-land-135-방_월드맵_시장_장비_상점_장신구_일반_장신구_보유_0_40_골드_120.png
-- 방 › 월드맵 › 시장 › 장비 상점 › 판매 — shots/late-hollow-land-136-방_월드맵_시장_장비_상점_판매.png
-- 방 › 월드맵 › 시장 › 장비 상점 › 판매 › 음식18 — shots/late-hollow-land-137-방_월드맵_시장_장비_상점_판매_음식18.png
-- 방 › 월드맵 › 시장 › 장비 상점 › 판매 › 약9 — shots/late-hollow-land-138-방_월드맵_시장_장비_상점_판매_약9.png
-- 방 › 월드맵 › 시장 › 장비 상점 › 판매 › 전투 소모품4 — shots/late-hollow-land-139-방_월드맵_시장_장비_상점_판매_전투_소모품4.png
-- 방 › 월드맵 › 시장 › 장비 상점 › 노멀 방어구 보유 0/40 골드 120 — shots/late-hollow-land-140-방_월드맵_시장_장비_상점_노멀_방어구_보유_0_40_골드_120.png
-- 방 › 월드맵 › 시장 › 영옥 상점 — shots/late-hollow-land-141-방_월드맵_시장_영옥_상점.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 — shots/late-hollow-land-142-방_월드맵_시장_영옥_상점_꾸밈.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 이동 이펙트판매 0 — shots/late-hollow-land-143-방_월드맵_시장_영옥_상점_꾸밈_이동_이펙트판매_0.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 키링판매 0 — shots/late-hollow-land-144-방_월드맵_시장_영옥_상점_꾸밈_키링판매_0.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 기기보유 3 — shots/late-hollow-land-145-방_월드맵_시장_영옥_상점_꾸밈_기기보유_3.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 연출·꾸밈판매 0 — shots/late-hollow-land-146-방_월드맵_시장_영옥_상점_꾸밈_연출_꾸밈판매_0.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 소모품 — shots/late-hollow-land-147-방_월드맵_시장_영옥_상점_소모품.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 소모품 › 노력치 초기화권 (−10) 보유 999 영옥 3 — shots/late-hollow-land-148-방_월드맵_시장_영옥_상점_소모품_노력치_초기화권_10_보유_999_영옥_3.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 소모품 › 노력치 전체 초기화권 보유 999 영옥 15 — shots/late-hollow-land-149-방_월드맵_시장_영옥_상점_소모품_노력치_전체_초기화권_보유_999_영옥_15.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 판매 — shots/late-hollow-land-150-방_월드맵_시장_영옥_상점_판매.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 판매 › 음식18 — shots/late-hollow-land-151-방_월드맵_시장_영옥_상점_판매_음식18.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 판매 › 약9 — shots/late-hollow-land-152-방_월드맵_시장_영옥_상점_판매_약9.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 판매 › 전투 소모품4 — shots/late-hollow-land-153-방_월드맵_시장_영옥_상점_판매_전투_소모품4.png
-- 방 › 월드맵 › 시장 › 가챠 상점 — shots/late-hollow-land-154-방_월드맵_시장_가챠_상점.png
-- 방 › 월드맵 › 시장 › 가챠 상점 › 판매 — shots/late-hollow-land-155-방_월드맵_시장_가챠_상점_판매.png
-- 방 › 월드맵 › 시장 › 가챠 상점 › 판매 › 음식18 — shots/late-hollow-land-156-방_월드맵_시장_가챠_상점_판매_음식18.png
-- 방 › 월드맵 › 시장 › 가챠 상점 › 판매 › 약9 — shots/late-hollow-land-157-방_월드맵_시장_가챠_상점_판매_약9.png
-- 방 › 월드맵 › 시장 › 가챠 상점 › 판매 › 전투 소모품4 — shots/late-hollow-land-158-방_월드맵_시장_가챠_상점_판매_전투_소모품4.png
-- 방 › 월드맵 › 시장 › 가챠 상점 › 특성 뽑기 보유 0/4 골드 850 — shots/late-hollow-land-159-방_월드맵_시장_가챠_상점_특성_뽑기_보유_0_4_골드_850.png
-- 방 › 월드맵 › 시장 › 가챠 상점 › 타일 뽑기 골드 300 — shots/late-hollow-land-160-방_월드맵_시장_가챠_상점_타일_뽑기_골드_300.png
-- 방 › 월드맵 › 시장 › 대장장이 — shots/late-hollow-land-161-방_월드맵_시장_대장장이.png
-- 방 › 월드맵 › 시장 › 대장장이 › 소모품 제작 — shots/late-hollow-land-162-방_월드맵_시장_대장장이_소모품_제작.png
-- 방 › 월드맵 › 시장 › 대장장이 › 소모품 제작 › 노력치 초기화권 (−1) 보유 999 — shots/late-hollow-land-163-방_월드맵_시장_대장장이_소모품_제작_노력치_초기화권_1_보유_999.png
-- 방 › 월드맵 › 시장 › 대장장이 › 소모품 제작 › 노력치 초기화권 (−10) 보유 999 — shots/late-hollow-land-164-방_월드맵_시장_대장장이_소모품_제작_노력치_초기화권_10_보유_999.png
-- 방 › 월드맵 › 시장 › 대장장이 › 왕건 설계도 없음 — shots/late-hollow-land-165-방_월드맵_시장_대장장이_왕건_설계도_없음.png
-- 방 › 월드맵 › 시장 › 대장장이 › 대장 하오리 설계도 없음 — shots/late-hollow-land-166-방_월드맵_시장_대장장이_대장_하오리_설계도_없음.png
-- 방 › 월드맵 › 번호 쟁탈전 — shots/late-hollow-land-167-방_월드맵_번호_쟁탈전.png
-- 방 › 월드맵 › 모험 — shots/late-hollow-land-168-방_월드맵_모험.png
-- 방 › 월드맵 › 모험 › 1-1 — shots/late-hollow-land-169-방_월드맵_모험_1-1.png
-- 방 › 월드맵 › 모험 › 1-1 › 영옥 1 — shots/late-hollow-land-170-방_월드맵_모험_1-1_영옥_1.png
-- 방 › 월드맵 › 모험 › 1-1 › 호로(노멀 속성) — shots/late-hollow-land-171-방_월드맵_모험_1-1_호로_노멀_속성_.png
-- 방 › 월드맵 › 모험 › 1-1 › 출발 준비 — shots/late-hollow-land-172-방_월드맵_모험_1-1_출발_준비.png
-- 방 › 붕옥 — shots/late-hollow-land-173-방_붕옥.png
-- 방 › 붕옥 › 합체 — shots/late-hollow-land-174-방_붕옥_합체.png
-- 방 › 붕옥 › 합체 › 상세 보기 — shots/late-hollow-land-175-방_붕옥_합체_상세_보기.png
-- 방 › 붕옥 › 합체 › 상세 보기 — shots/late-hollow-land-176-방_붕옥_합체_상세_보기.png
-- 방 › 붕옥 › 합체 › ✗ 붕옥 100% — shots/late-hollow-land-177-방_붕옥_합체_붕옥_100_.png
-- 방 › 붕옥 › 합체 › ✗ 붕옥 100% › ✓ 공명 — shots/late-hollow-land-178-방_붕옥_합체_붕옥_100_공명.png
-- 방 › 붕옥 › 초월자 도감 0/6 — shots/late-hollow-land-179-방_붕옥_초월자_도감_0_6.png
-- 방 › 붕옥 › 초월자 도감 0/6 › ??? — shots/late-hollow-land-180-방_붕옥_초월자_도감_0_6_.png
-- 방 › 붕옥 › 초월자 도감 0/6 › ??? — shots/late-hollow-land-181-방_붕옥_초월자_도감_0_6_.png
-- 방 › 붕옥 › 붕옥 개발 0% 요약 — shots/late-hollow-land-182-방_붕옥_붕옥_개발_0_요약.png
-- 방 › 붕옥 › 붕옥 개발 0% 요약 › 정제(혼백 여과기) 0 / 50강 — shots/late-hollow-land-183-방_붕옥_붕옥_개발_0_요약_정제_혼백_여과기_0_50강.png
-- 방 › 붕옥 › 붕옥 개발 0% 요약 › 정제(혼백 여과기) 0 / 50강 › 주입(영압 결정) 0 / 50강 — shots/late-hollow-land-184-방_붕옥_붕옥_개발_0_요약_정제_혼백_여과기_0_50강_주입_영압_결정_0_50강.png
-- 방 › 붕옥 › 붕옥 개발 0% 요약 › 정제(혼백 여과기) 0 / 50강 › 정제 강화하기 — shots/late-hollow-land-185-방_붕옥_붕옥_개발_0_요약_정제_혼백_여과기_0_50강_정제_강화하기.png
-- 방 › 붕옥 › 세공 강화하기 — shots/late-hollow-land-186-방_붕옥_세공_강화하기.png
-- 방 › 붕옥 › 세공 강화하기 › 일괄 강화 — shots/late-hollow-land-187-방_붕옥_세공_강화하기_일괄_강화.png
-- 방 › 붕옥 › 세공 강화하기 › 일괄 강화 › 일괄 강화 — shots/late-hollow-land-188-방_붕옥_세공_강화하기_일괄_강화_일괄_강화.png
-- 방 › 캐릭터 — shots/late-hollow-land-189-방_캐릭터.png · 문제 2
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 — shots/late-hollow-land-190-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 배부름 설명 — shots/late-hollow-land-191-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_배부름_설명.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 컨디션 설명 — shots/late-hollow-land-192-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_컨디션_설명.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 체력98· 최대 체력 212 — 설명 — shots/late-hollow-land-193-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_체력98_최대_체력_212_설명.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 힘117 — 설명 — shots/late-hollow-land-194-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_힘117_설명.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 도움말 — shots/late-hollow-land-195-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_도움말.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 도움말 › 다시 보기 — shots/late-hollow-land-196-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_도움말_다시_보기.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 도움말 › 목표 — shots/late-hollow-land-197-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_도움말_목표.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 도움말 › 둥지 — shots/late-hollow-land-198-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_도움말_둥지.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 도움말 › 모험 — shots/late-hollow-land-199-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_도움말_모험.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 환생 — shots/late-hollow-land-200-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_환생.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 › 환생 › 다음 — 최종 확인 — shots/late-hollow-land-201-방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0_환생_다음_최종_확인.png
-- 방 › 캐릭터 › 상태 설명 — shots/late-hollow-land-202-방_캐릭터_상태_설명.png
-- 방 › 캐릭터 › 식사 / 영력 보급 — shots/late-hollow-land-203-방_캐릭터_식사_영력_보급.png · 문제 5
-- 방 › 캐릭터 › 식사 / 영력 보급 › 식량 종류 일반 — 누르면 보급 — shots/late-hollow-land-204-방_캐릭터_식사_영력_보급_식량_종류_일반_누르면_보급.png · 문제 5
-- 방 › 캐릭터 › 식사 / 영력 보급 › 식량 종류 일반 — 누르면 보급 › 소모품 — shots/late-hollow-land-205-방_캐릭터_식사_영력_보급_식량_종류_일반_누르면_보급_소모품.png · 문제 8
-- 방 › 캐릭터 › 식사 / 영력 보급 › 식량 종류 일반 — 누르면 보급 › 대기 보상 — shots/late-hollow-land-206-방_캐릭터_식사_영력_보급_식량_종류_일반_누르면_보급_대기_보상.png
-- 방 › 캐릭터 › 식사 / 영력 보급 › 식량 종류 일반 — 누르면 보급 › 더보기 — shots/late-hollow-land-207-방_캐릭터_식사_영력_보급_식량_종류_일반_누르면_보급_더보기.png · 문제 5
-- 방 › 캐릭터 › 식사 / 영력 보급 › 첫 끼니 999개, 배부름 +100 · 체력 +8% · — shots/late-hollow-land-208-방_캐릭터_식사_영력_보급_첫_끼니_999개_배부름_100_체력_8_.png · 문제 5
-- 방 › 캐릭터 › 식사 / 영력 보급 › 첫 끼니 999개, 배부름 +100 · 체력 +8% · › 캐릭터 — shots/late-hollow-land-209-방_캐릭터_식사_영력_보급_첫_끼니_999개_배부름_100_체력_8_캐릭터.png · 문제 2
-- 방 › 캐릭터 › 식사 / 영력 보급 › 첫 끼니 999개, 배부름 +100 · 체력 +8% · › 소모품 — shots/late-hollow-land-210-방_캐릭터_식사_영력_보급_첫_끼니_999개_배부름_100_체력_8_소모품.png · 문제 8
-- 방 › 캐릭터 › 식사 / 영력 보급 › 첫 끼니 999개, 배부름 +100 · 체력 +8% · › 더보기 — shots/late-hollow-land-211-방_캐릭터_식사_영력_보급_첫_끼니_999개_배부름_100_체력_8_더보기.png · 문제 5
-- 방 › 소모품 — shots/late-hollow-land-212-방_소모품.png · 문제 8
-- 방 › 소모품 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 — shots/late-hollow-land-213-방_소모품_상태_보기_배부름_80_컨디션_80_광기_0.png
-- 방 › 소모품 › 각성제 999개, 컨디션 +30 — shots/late-hollow-land-214-방_소모품_각성제_999개_컨디션_30.png · 문제 8
-- 방 › 소모품 › 각성제 999개, 컨디션 +30 › 식사 / 영력 보급 — shots/late-hollow-land-215-방_소모품_각성제_999개_컨디션_30_식사_영력_보급.png · 문제 5
-- 방 › 소모품 › 각성제 999개, 컨디션 +30 › 식사 / 영력 보급 › 식량 종류 일반 — 누르면 보급 — shots/late-hollow-land-216-방_소모품_각성제_999개_컨디션_30_식사_영력_보급_식량_종류_일반_누르면_보급.png · 문제 5
-- 방 › 소모품 › 각성제 999개, 컨디션 +30 › 식사 / 영력 보급 › 식사 / 영력 보급 — shots/late-hollow-land-217-방_소모품_각성제_999개_컨디션_30_식사_영력_보급_식사_영력_보급.png · 문제 2
-- 방 › 소모품 › 각성제 999개, 컨디션 +30 › 식사 / 영력 보급 › 더보기 — shots/late-hollow-land-218-방_소모품_각성제_999개_컨디션_30_식사_영력_보급_더보기.png · 문제 5
-- 방 › 소모품 › 더보기 — shots/late-hollow-land-219-방_소모품_더보기.png · 문제 5
-- 방 › 소모품 › 더보기 › 설정 — shots/late-hollow-land-220-방_소모품_더보기_설정.png
-- 방 › 소모품 › 더보기 › 설정 › 소리 — shots/late-hollow-land-221-방_소모품_더보기_설정_소리.png
-- 방 › 소모품 › 더보기 › 설정 › 소리 › 현재 곡만 반복 — shots/late-hollow-land-222-방_소모품_더보기_설정_소리_현재_곡만_반복.png
-- 방 › 소모품 › 더보기 › 설정 › 소리 › 다음 곡 — shots/late-hollow-land-223-방_소모품_더보기_설정_소리_다음_곡.png
-- 방 › 소모품 › 더보기 › 설정 › 소리 › 난무의 멜로디 목록에 포함 — shots/late-hollow-land-224-방_소모품_더보기_설정_소리_난무의_멜로디_목록에_포함.png
-- 방 › 소모품 › 더보기 › 설정 › 전투 — shots/late-hollow-land-225-방_소모품_더보기_설정_전투.png
-- 방 › 소모품 › 더보기 › 설정 › 전투 › 피해 숫자 — shots/late-hollow-land-226-방_소모품_더보기_설정_전투_피해_숫자.png
-- 방 › 소모품 › 더보기 › 설정 › 기타 — shots/late-hollow-land-227-방_소모품_더보기_설정_기타.png
-- 방 › 소모품 › 더보기 › 설정 › 다마고치 모드 — shots/late-hollow-land-228-방_소모품_더보기_설정_다마고치_모드.png
-- 방 › 소모품 › 더보기 › 설정 › 2배 — shots/late-hollow-land-229-방_소모품_더보기_설정_2배.png
-- 대본 시작 — shots/late-hollow-land-230-대본_시작.png
-- 대본 시작/설정 — shots/late-hollow-land-231-대본_시작_설정.png
-- 대본 시작/설정/탭2 — shots/late-hollow-land-232-대본_시작_설정_탭2.png
-- 대본 시작/설정/탭3 — shots/late-hollow-land-233-대본_시작_설정_탭3.png
-- 대본 시작/설정/탭4 — shots/late-hollow-land-234-대본_시작_설정_탭4.png
-- 대본 시작/슬롯 — shots/late-hollow-land-235-대본_시작_슬롯.png
-- 대본 시작/종족 — shots/late-hollow-land-236-대본_시작_종족.png
-- 대본 시작/종족/종족 카드 고르기 — shots/late-hollow-land-237-대본_시작_종족_종족_카드_고르기.png
-- 대본 탑 — shots/late-hollow-land-238-대본_탑.png
-- 대본 탑/탭2 — shots/late-hollow-land-239-대본_탑_탭2.png
-- 대본 탑/탭3 — shots/late-hollow-land-240-대본_탑_탭3.png
-- 대본 탑/탭4 — shots/late-hollow-land-241-대본_탑_탭4.png
-- 대본 원정 출발/가져갈 타일 고르기 — shots/late-hollow-land-242-대본_원정_출발_가져갈_타일_고르기.png
-- 대본 원정 출발/가져갈 타일 빼기 — shots/late-hollow-land-243-대본_원정_출발_가져갈_타일_빼기.png
-- 대본 원정 걷기 — shots/late-hollow-land-244-대본_원정_걷기.png
-- 대본 테스트 패널 — shots/late-hollow-land-245-대본_테스트_패널.png
-- 대본 테스트 패널/탭1 — shots/late-hollow-land-246-대본_테스트_패널_탭1.png
-- 대본 테스트 고르기 목록/진화체 목록 열기 — shots/late-hollow-land-247-대본_테스트_고르기_목록_진화체_목록_열기.png
-- 대본 테스트 불러오기 — shots/late-hollow-land-248-대본_테스트_불러오기.png
-- 대본 테스트 불러오기/끄기 확인 창 — shots/late-hollow-land-249-대본_테스트_불러오기_끄기_확인_창.png
-- 대본 사진 — shots/late-hollow-land-250-대본_사진.png
-- 대본 사진/탭2 — shots/late-hollow-land-251-대본_사진_탭2.png
-- 대본 사진/탭3 — shots/late-hollow-land-252-대본_사진_탭3.png
-- 대본 사진/탭4 — shots/late-hollow-land-253-대본_사진_탭4.png
-- 대본 온천 — shots/late-hollow-land-254-대본_온천.png
-- 대본 장터/월드맵 상인 배지 — shots/late-hollow-land-255-대본_장터_월드맵_상인_배지.png · 문제 1
-- 대본 장터/상인 있음 — shots/late-hollow-land-256-대본_장터_상인_있음.png
-- 대본 장터/우라하라 — shots/late-hollow-land-257-대본_장터_우라하라.png
-- 대본 장터/우라하라/탭2 — shots/late-hollow-land-258-대본_장터_우라하라_탭2.png
-- 대본 튜토리얼 안내 — shots/late-hollow-land-259-대본_튜토리얼_안내.png
-- 대본 방 빈사·사망/낮은 값 — shots/late-hollow-land-260-대본_방_빈사_사망_낮은_값.png · 문제 1
-- 대본 방 빈사·사망/48시간 뒤 — shots/late-hollow-land-261-대본_방_빈사_사망_48시간_뒤.png
-- 대본 방 빈사·사망/48시간 뒤/먹이 누르기 — shots/late-hollow-land-262-대본_방_빈사_사망_48시간_뒤_먹이_누르기.png · 문제 6
-- 대본 흡수·결과/포식 — shots/late-hollow-land-263-대본_흡수_결과_포식.png
-- 대본 흡수·결과/포식 뒤로 확인 — shots/late-hollow-land-264-대본_흡수_결과_포식_뒤로_확인.png
-- 대본 흡수·결과/내 상태 — shots/late-hollow-land-265-대본_흡수_결과_내_상태.png
-- 대본 전투 — shots/late-hollow-land-266-대본_전투.png
-- 대본 전투/커서 — shots/late-hollow-land-267-대본_전투_커서.png
-- 대본 전투/0초 — shots/late-hollow-land-268-대본_전투_0초.png
-- 대본 전투/3초 — shots/late-hollow-land-269-대본_전투_3초.png
-- 대본 전투/5초 — shots/late-hollow-land-270-대본_전투_5초.png
-- 대본 전투/8초 — shots/late-hollow-land-271-대본_전투_8초.png
-- 대본 전투 소모품·장비/소모품 쓰기 — shots/late-hollow-land-272-대본_전투_소모품_장비_소모품_쓰기.png
-- 대본 전투 소모품·장비/0초 — shots/late-hollow-land-273-대본_전투_소모품_장비_0초.png
-- 대본 전투 소모품·장비/3초 — shots/late-hollow-land-274-대본_전투_소모품_장비_3초.png
-- 대본 전투 소모품·장비/5초 — shots/late-hollow-land-275-대본_전투_소모품_장비_5초.png
-- 대본 전투 소모품·장비/8초 — shots/late-hollow-land-276-대본_전투_소모품_장비_8초.png
-- 대본 원정 결과 완주 — shots/late-hollow-land-277-대본_원정_결과_완주.png
-- 대본 원정 결과 패배 — shots/late-hollow-land-278-대본_원정_결과_패배.png
-- 대본 슬롯 지우기/불러오기 — shots/late-hollow-land-279-대본_슬롯_지우기_불러오기.png
-- 대본 슬롯 지우기/지우기 확인 창 — shots/late-hollow-land-280-대본_슬롯_지우기_지우기_확인_창.png
-- 대본 슬롯 지우기/슬롯 지우기 — shots/late-hollow-land-281-대본_슬롯_지우기_슬롯_지우기.png
+- 방 · 문제 2
+- 방 › 수련장 · 문제 2
+- 방 › 수련장 › 참백도 수련. 이기면 만해가 강해진다.. 수련치 60/
+- 방 › 수련장 › 만해 구상화. 클리어 후 만해를 쓸 수 있다.. 상대:
+- 방 › 책장
+- 방 › 책장 › 진화체 도감
+- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준
+- 방 › 책장 › 영술원 학생
+- 방 › 책장 › 평대원 노멀
+- 방 › 가방 · 문제 4
+- 방 › 가방 › 무기
+- 방 › 가방 › 무기 › 손잡이 +0 / 100
+- 방 › 가방 › 무기 › 코등이 +0 / 100
+- 방 › 가방 › 펫9 · 문제 1
+- 방 › 가방 › 펫9 › 까마귀
+- 방 › 가방 › 펫9 › 지옥나비
+- 방 › 가방 › 슬롯
+- 방 › 가방 › 슬롯 › 참백도 슬롯 1번 칸 기합 일격 · 진화체 메인 블록(
+- 방 › 가방 › 타일12
+- 방 › 가방 › 타일12 › 합성
+- 방 › 가방 › 소모품 · 문제 1
+- 방 › 가방 › 소모품 › 약9 · 문제 1
+- 방 › 가방 › 소모품 › 약9 › 소형 회복약 보유 999 못 씀
+- 방 › 가방 › 소모품 › 약9 › 중형 회복약 보유 999 못 씀
+- 방 › 가방 › 소모품 › 전투 소모품1 · 문제 1
+- 방 › 가방 › 소모품 › 전투 소모품1 › 전투 각성제 보유 999 칸에 넣기
+- 방 › 가방 › 소모품 › 출정품3 · 문제 2
+- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음
+- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 2: 비어 있음
+- 방 › 가방 › 소모품 › 출정품3 › 용기의 물약 보유 999 칸에 넣기
+- 방 › 가방 › 소모품 › 출정품3 › 철피 물약 보유 999 칸에 넣기
+- 방 › 가방 › 소모품 › 각인0
+- 방 › 가방 › 소모품 › 각인0 › 각인 강화
+- 방 › 가방 › 소모품 › 각인0 › 각인 합성
+- 방 › 가방 › 소모품 › 기타4 · 문제 1
+- 방 › 가방 › 소모품 › 기타4 › 노력치 초기화권 (−1) ×999
+- 방 › 가방 › 소모품 › 기타4 › 노력치 초기화권 (−10) ×999
+- 방 › 가방 › 소모품 › 입장권4 · 문제 1
+- 방 › 가방 › 소모품 › 입장권4 › 수련권 ×3
+- 방 › 가방 › 소모품 › 입장권4 › 요일던전 입장권 ×2
+- 방 › 가방 › 소모품 › 주먹밥 ×999
+- 방 › 가방 › 소모품 › 초밥 ×999
+- 방 › 가방 › 스킨
+- 방 › 가방 › 스킨 › 펫9 · 문제 1
+- 방 › 가방 › 스킨 › 공격 이펙트11
+- 방 › 가방 › 스킨 › 공격 이펙트11 › 검은 영압 착용
+- 방 › 가방 › 스킨 › 공격 이펙트11 › 푸른 영압 착용
+- 방 › 가방 › 스킨 › 이동 이펙트3
+- 방 › 가방 › 스킨 › 이동 이펙트3 › 모래 착용
+- 방 › 가방 › 스킨 › 이동 이펙트3 › 핏자국 착용
+- 방 › 가방 › 스킨 › 키링3
+- 방 › 가방 › 스킨 › 키링3 › 지옥나비 착용
+- 방 › 가방 › 스킨 › 키링3 › 방울 착용
+- 방 › 가방 › 스킨 › 기기3 · 문제 1
+- 방 › 가방 › 스킨 › 연출·꾸밈31
+- 방 › 가방 › 스킨 › 연출·꾸밈31 › 영압 연기 착용
+- 방 › 가방 › 스킨 › 연출·꾸밈31 › 푸른 불꽃 착용
+- 방 › 가방 › 스킨 › 특수0
+- 방 › 가방 › 스킨 › 한정0
+- 방 › 가방 › 스킨 › 한정0 › 헤어0
+- 방 › 가방 › 스킨 › 한정0 › 복장0
+- 방 › 가방 › 스킨 › 참백도0
+- 방 › 가방 › 스킨 › 초월자6
+- 방 › 가방 › 스킨 › 초월자6 › 아이젠 장착
+- 방 › 가방 › 스킨 › 초월자6 › 혈쇄 장착
+- 방 › 가방 › 스킨 › 1단계 혼백 장착
+- 방 › 가방 › 스킨 › 2단계 영술원 학생 장착
+- 방 › 가방 › 방어구: 비어 있음 · 문제 4
+- 방 › 가방 › 전투 소모품: 비어 있음
+- 방 › 가방 › 펫: 비어 있음 · 문제 4
+- 방 › 가방 › 장신구 1: 비어 있음 · 문제 4
+- 방 › 가방 › 자동 착용
+- 방 › 월드맵 · 문제 1
+- 방 › 월드맵 › 시장
+- 방 › 월드맵 › 진급 시험
+- 방 › 월드맵 › 모험
+- 방 › 월드맵 › 특수던전 · 문제 2
+- 방 › 월드맵 › 온천
+- 방 › 붕옥
+- 방 › 붕옥 › 합체
+- 방 › 붕옥 › 초월자 도감 0/6 · 문제 1
+- 방 › 붕옥 › 붕옥 개발 0% 요약
+- 방 › 붕옥 › 정제(혼백 여과기) 0 / 50강
+- 방 › 붕옥 › 주입(영압 결정) 0 / 50강
+- 방 › 붕옥 › 세공 강화하기
+- 방 › 캐릭터 · 문제 2
+- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0
+- 방 › 캐릭터 › 상태 설명
+- 방 › 캐릭터 › 식사 / 영력 보급 · 문제 6
+- 방 › 캐릭터 › 소모품 · 문제 9
+- 방 › 캐릭터 › 대기 보상
+- 방 › 캐릭터 › 더보기 · 문제 5
+- 방 › 식사 / 영력 보급 · 문제 6
+- 방 › 식사 / 영력 보급 › 식량 종류 일반 — 누르면 보급 · 문제 6
+- 방 › 식사 / 영력 보급 › 첫 끼니 999개, 배부름 +100 · 체력 +8% · · 문제 7
+- 방 › 식사 / 영력 보급 › 소모품 · 문제 9
+- 방 › 식사 / 영력 보급 › 더보기 · 문제 5
+- 대본 시작
+- 대본 시작/설정
+- 대본 시작/설정/탭2 · 문제 2
+- 대본 시작/설정/탭3
+- 대본 시작/설정/탭4
+- 대본 시작/슬롯
+- 대본 시작/종족
+- 대본 시작/종족/종족 카드 고르기
+- 대본 설정(방)
+- 대본 설정(방)/탭2 · 문제 2
+- 대본 설정(방)/탭3
+- 대본 설정(방)/탭4
+- 대본 상점 · 문제 1
+- 대본 상점/탭2 · 문제 1
+- 대본 상점/탭3 · 문제 1
+- 대본 상점/탭4 · 문제 1
+- 대본 원정 출발/스테이지 창 · 문제 1
+- 대본 원정 출발
+- 대본 원정 걷기
+- 대본 테스트 패널
+- 대본 테스트 패널/탭1 · 문제 1
+- 대본 테스트 고르기 목록/진화체 목록 열기
+- 대본 테스트 불러오기 · 문제 4
+- 대본 테스트 불러오기/끄기 확인 창
+- 대본 도움말
+- 대본 사진
+- 대본 사진/탭2
+- 대본 사진/탭3
+- 대본 사진/탭4
+- 대본 온천
+- 대본 장터/월드맵 상인 배지 · 문제 1
+- 대본 장터/상인 있음
+- 대본 장터/우라하라 · 문제 1
+- 대본 장터/우라하라/탭2 · 문제 1
+- 대본 튜토리얼 안내
+- 대본 방 빈사·사망/낮은 값 · 문제 1
+- 대본 방 빈사·사망/48시간 뒤
+- 대본 방 빈사·사망/48시간 뒤/먹이 누르기 · 문제 7
+- 대본 흡수·결과/포식
+- 대본 흡수·결과/포식 뒤로 확인
+- 대본 흡수·결과/내 상태
+- 대본 전투
+- 대본 전투/0초
+- 대본 전투/3초
+- 대본 전투 소모품·장비
+- 대본 전투 소모품·장비/소모품 쓰기
+- 대본 전투 소모품·장비/0초
+- 대본 전투 소모품·장비/3초
+- 대본 전투 소모품·장비/5초
+- 대본 원정 결과 완주 · 문제 2
+- 대본 원정 결과 패배
+- 대본 슬롯 지우기/불러오기
+- 대본 슬롯 지우기/지우기 확인 창
+- 대본 슬롯 지우기/슬롯 지우기
 
-### late-hollow-port (97)
+### late-hollow-land (166)
 
-- 세로 방 — shots/late-hollow-port-001-세로_방.png · 문제 2
-- 세로 방 › 수련장 — shots/late-hollow-port-002-세로_방_수련장.png
-- 세로 방 › 수련장 › 본능 수련. 이기면 레스렉시온이 강해진다.. 수련치 6 — shots/late-hollow-port-003-세로_방_수련장_본능_수련_이기면_레스렉시온이_강해진다_수련치_6.png
-- 세로 방 › 수련장 › 아란칼화. 클리어 후 레스렉시온을 쓸 수 있다.. 상대 — shots/late-hollow-port-004-세로_방_수련장_아란칼화_클리어_후_레스렉시온을_쓸_수_있다_상대.png
-- 세로 방 › 책장 — shots/late-hollow-port-005-세로_방_책장.png
-- 세로 방 › 책장 › 진화체 도감 — shots/late-hollow-port-006-세로_방_책장_진화체_도감.png
-- 세로 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 — shots/late-hollow-port-007-세로_방_책장_정렬_기준_기본_누르면_다음_기준.png
-- 세로 방 › 책장 › 길리안 — shots/late-hollow-port-008-세로_방_책장_길리안.png
-- 세로 방 › 책장 › 가시형 아쥬커스 — shots/late-hollow-port-009-세로_방_책장_가시형_아쥬커스.png
-- 세로 방 › 책장 › 뱀형 아쥬커스 — shots/late-hollow-port-010-세로_방_책장_뱀형_아쥬커스.png
-- 세로 방 › 책장 › 마르티요 지금 — shots/late-hollow-port-011-세로_방_책장_마르티요_지금.png
-- 세로 방 › 가방 — shots/late-hollow-port-012-세로_방_가방.png
-- 세로 방 › 가방 › 무기 — shots/late-hollow-port-013-세로_방_가방_무기.png
-- 세로 방 › 가방 › 무기 › 손잡이 +0 / 100 — shots/late-hollow-port-014-세로_방_가방_무기_손잡이_0_100.png
-- 세로 방 › 가방 › 무기 › 코등이 +0 / 100 — shots/late-hollow-port-015-세로_방_가방_무기_코등이_0_100.png
-- 세로 방 › 가방 › 슬롯 — shots/late-hollow-port-016-세로_방_가방_슬롯.png
-- 세로 방 › 가방 › 타일17 — shots/late-hollow-port-017-세로_방_가방_타일17.png
-- 세로 방 › 가방 › 타일17 › 합성 — shots/late-hollow-port-018-세로_방_가방_타일17_합성.png
-- 세로 방 › 가방 › 타일17 › 타일 배치하러 가기 — shots/late-hollow-port-019-세로_방_가방_타일17_타일_배치하러_가기.png
-- 세로 방 › 가방 › 소모품 — shots/late-hollow-port-020-세로_방_가방_소모품.png
-- 세로 방 › 가방 › 소모품 › 약9 — shots/late-hollow-port-021-세로_방_가방_소모품_약9.png
-- 세로 방 › 가방 › 소모품 › 약9 › 소형 회복약 보유 999 못 씀 — shots/late-hollow-port-022-세로_방_가방_소모품_약9_소형_회복약_보유_999_못_씀.png
-- 세로 방 › 가방 › 소모품 › 약9 › 중형 회복약 보유 999 못 씀 — shots/late-hollow-port-023-세로_방_가방_소모품_약9_중형_회복약_보유_999_못_씀.png
-- 세로 방 › 가방 › 소모품 › 전투 소모품1 — shots/late-hollow-port-024-세로_방_가방_소모품_전투_소모품1.png
-- 세로 방 › 가방 › 소모품 › 전투 소모품1 › 전투 각성제 보유 999 칸에 넣기 — shots/late-hollow-port-025-세로_방_가방_소모품_전투_소모품1_전투_각성제_보유_999_칸에_넣기.png
-- 세로 방 › 가방 › 소모품 › 출정품3 — shots/late-hollow-port-026-세로_방_가방_소모품_출정품3.png
-- 세로 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 — shots/late-hollow-port-027-세로_방_가방_소모품_출정품3_출정품_칸_1_비어_있음.png
-- 세로 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 2: 비어 있음 — shots/late-hollow-port-028-세로_방_가방_소모품_출정품3_출정품_칸_2_비어_있음.png
-- 세로 방 › 가방 › 소모품 › 출정품3 › 용기의 물약 보유 999 칸에 넣기 — shots/late-hollow-port-029-세로_방_가방_소모품_출정품3_용기의_물약_보유_999_칸에_넣기.png
-- 세로 방 › 가방 › 소모품 › 출정품3 › 철피 물약 보유 999 칸에 넣기 — shots/late-hollow-port-030-세로_방_가방_소모품_출정품3_철피_물약_보유_999_칸에_넣기.png
-- 세로 방 › 가방 › 소모품 › 주먹밥 ×999 — shots/late-hollow-port-031-세로_방_가방_소모품_주먹밥_999.png
-- 세로 방 › 가방 › 소모품 › 초밥 ×999 — shots/late-hollow-port-032-세로_방_가방_소모품_초밥_999.png
-- 세로 방 › 가방 › 스킨 — shots/late-hollow-port-033-세로_방_가방_스킨.png
-- 세로 방 › 가방 › 스킨 › 펫9 — shots/late-hollow-port-034-세로_방_가방_스킨_펫9.png
-- 세로 방 › 가방 › 스킨 › 공격 이펙트11 — shots/late-hollow-port-035-세로_방_가방_스킨_공격_이펙트11.png
-- 세로 방 › 가방 › 스킨 › 공격 이펙트11 › 검은 영압 착용 — shots/late-hollow-port-036-세로_방_가방_스킨_공격_이펙트11_검은_영압_착용.png
-- 세로 방 › 가방 › 스킨 › 공격 이펙트11 › 푸른 영압 착용 — shots/late-hollow-port-037-세로_방_가방_스킨_공격_이펙트11_푸른_영압_착용.png
-- 세로 방 › 가방 › 스킨 › 이동 이펙트3 — shots/late-hollow-port-038-세로_방_가방_스킨_이동_이펙트3.png
-- 세로 방 › 가방 › 스킨 › 이동 이펙트3 › 모래 착용 — shots/late-hollow-port-039-세로_방_가방_스킨_이동_이펙트3_모래_착용.png
-- 세로 방 › 가방 › 스킨 › 이동 이펙트3 › 핏자국 착용 — shots/late-hollow-port-040-세로_방_가방_스킨_이동_이펙트3_핏자국_착용.png
-- 세로 방 › 가방 › 스킨 › 키링3 — shots/late-hollow-port-041-세로_방_가방_스킨_키링3.png
-- 세로 방 › 가방 › 스킨 › 키링3 › 가면 조각 착용 — shots/late-hollow-port-042-세로_방_가방_스킨_키링3_가면_조각_착용.png
-- 세로 방 › 가방 › 스킨 › 키링3 › 뼈 방울 착용 — shots/late-hollow-port-043-세로_방_가방_스킨_키링3_뼈_방울_착용.png
-- 세로 방 › 가방 › 스킨 › 기기3 — shots/late-hollow-port-044-세로_방_가방_스킨_기기3.png
-- 세로 방 › 가방 › 스킨 › 연출·꾸밈31 — shots/late-hollow-port-045-세로_방_가방_스킨_연출_꾸밈31.png
-- 세로 방 › 가방 › 스킨 › 연출·꾸밈31 › 영압 연기 착용 — shots/late-hollow-port-046-세로_방_가방_스킨_연출_꾸밈31_영압_연기_착용.png
-- 세로 방 › 가방 › 스킨 › 연출·꾸밈31 › 푸른 불꽃 착용 — shots/late-hollow-port-047-세로_방_가방_스킨_연출_꾸밈31_푸른_불꽃_착용.png
-- 세로 방 › 가방 › 스킨 › 특수0 — shots/late-hollow-port-048-세로_방_가방_스킨_특수0.png
-- 세로 방 › 가방 › 스킨 › 한정0 — shots/late-hollow-port-049-세로_방_가방_스킨_한정0.png
-- 세로 방 › 가방 › 스킨 › 한정0 › 헤어0 — shots/late-hollow-port-050-세로_방_가방_스킨_한정0_헤어0.png
-- 세로 방 › 가방 › 스킨 › 한정0 › 복장0 — shots/late-hollow-port-051-세로_방_가방_스킨_한정0_복장0.png
-- 세로 방 › 가방 › 스킨 › 길리안2 — shots/late-hollow-port-052-세로_방_가방_스킨_길리안2.png
-- 세로 방 › 가방 › 스킨 › 길리안2 › 길리안 장착 — shots/late-hollow-port-053-세로_방_가방_스킨_길리안2_길리안_장착.png
-- 세로 방 › 가방 › 스킨 › 길리안2 › 길리안 외눈형 장착 — shots/late-hollow-port-054-세로_방_가방_스킨_길리안2_길리안_외눈형_장착.png
-- 세로 방 › 가방 › 스킨 › 아쥬커스7 — shots/late-hollow-port-055-세로_방_가방_스킨_아쥬커스7.png
-- 세로 방 › 가방 › 스킨 › 아쥬커스7 › 가시형 장착 — shots/late-hollow-port-056-세로_방_가방_스킨_아쥬커스7_가시형_장착.png
-- 세로 방 › 가방 › 스킨 › 아쥬커스7 › 뱀형 장착 — shots/late-hollow-port-057-세로_방_가방_스킨_아쥬커스7_뱀형_장착.png
-- 세로 방 › 가방 › 스킨 › 바스트로데1 — shots/late-hollow-port-058-세로_방_가방_스킨_바스트로데1.png
-- 세로 방 › 가방 › 스킨 › 바스트로데1 › 4단계 바스트로데 장착 — shots/late-hollow-port-059-세로_방_가방_스킨_바스트로데1_4단계_바스트로데_장착.png
-- 세로 방 › 가방 › 스킨 › 아란칼1 — shots/late-hollow-port-060-세로_방_가방_스킨_아란칼1.png
-- 세로 방 › 가방 › 스킨 › 아란칼1 › 5단계 아란칼 장착 — shots/late-hollow-port-061-세로_방_가방_스킨_아란칼1_5단계_아란칼_장착.png
-- 세로 방 › 가방 › 스킨 › 초월자6 — shots/late-hollow-port-062-세로_방_가방_스킨_초월자6.png
-- 세로 방 › 가방 › 스킨 › 초월자6 › 아이젠 장착 — shots/late-hollow-port-063-세로_방_가방_스킨_초월자6_아이젠_장착.png
-- 세로 방 › 가방 › 스킨 › 초월자6 › 혈쇄 장착 — shots/late-hollow-port-064-세로_방_가방_스킨_초월자6_혈쇄_장착.png
-- 세로 방 › 가방 › 스킨 › 1단계 호로 장착 — shots/late-hollow-port-065-세로_방_가방_스킨_1단계_호로_장착.png
-- 세로 방 › 가방 › 스킨 › 거구 장착 — shots/late-hollow-port-066-세로_방_가방_스킨_거구_장착.png
-- 세로 방 › 가방 › 기타5 — shots/late-hollow-port-067-세로_방_가방_기타5.png
-- 세로 방 › 가방 › 기타5 › 노력치 초기화권 (−1) ×999 — shots/late-hollow-port-068-세로_방_가방_기타5_노력치_초기화권_1_999.png
-- 세로 방 › 가방 › 기타5 › 노력치 초기화권 (−10) ×999 — shots/late-hollow-port-069-세로_방_가방_기타5_노력치_초기화권_10_999.png
-- 세로 방 › 가방 › 방어구: 비어 있음 — shots/late-hollow-port-070-세로_방_가방_방어구_비어_있음.png
-- 세로 방 › 가방 › 전투 소모품: 비어 있음 — shots/late-hollow-port-071-세로_방_가방_전투_소모품_비어_있음.png
-- 세로 방 › 가방 › 펫: 비어 있음 — shots/late-hollow-port-072-세로_방_가방_펫_비어_있음.png
-- 세로 방 › 가방 › 장신구 1: 비어 있음 — shots/late-hollow-port-073-세로_방_가방_장신구_1_비어_있음.png
-- 세로 방 › 가방 › 자동 착용 — shots/late-hollow-port-074-세로_방_가방_자동_착용.png
-- 세로 방 › 월드맵 — shots/late-hollow-port-075-세로_방_월드맵.png
-- 세로 방 › 월드맵 › 시장 — shots/late-hollow-port-076-세로_방_월드맵_시장.png
-- 세로 방 › 월드맵 › 번호 쟁탈전 — shots/late-hollow-port-077-세로_방_월드맵_번호_쟁탈전.png
-- 세로 방 › 월드맵 › 모험 — shots/late-hollow-port-078-세로_방_월드맵_모험.png
-- 세로 방 › 월드맵 › 특수던전 — shots/late-hollow-port-079-세로_방_월드맵_특수던전.png
-- 세로 방 › 월드맵 › 온천 — shots/late-hollow-port-080-세로_방_월드맵_온천.png
-- 세로 방 › 붕옥 — shots/late-hollow-port-081-세로_방_붕옥.png
-- 세로 방 › 붕옥 › 합체 — shots/late-hollow-port-082-세로_방_붕옥_합체.png
-- 세로 방 › 붕옥 › 초월자 도감 0/6 — shots/late-hollow-port-083-세로_방_붕옥_초월자_도감_0_6.png
-- 세로 방 › 붕옥 › 붕옥 개발 0% 요약 — shots/late-hollow-port-084-세로_방_붕옥_붕옥_개발_0_요약.png
-- 세로 방 › 붕옥 › 정제(혼백 여과기) 0 / 50강 — shots/late-hollow-port-085-세로_방_붕옥_정제_혼백_여과기_0_50강.png
-- 세로 방 › 붕옥 › 주입(영압 결정) 0 / 50강 — shots/late-hollow-port-086-세로_방_붕옥_주입_영압_결정_0_50강.png
-- 세로 방 › 붕옥 › 세공 강화하기 — shots/late-hollow-port-087-세로_방_붕옥_세공_강화하기.png
-- 세로 방 › 캐릭터 — shots/late-hollow-port-088-세로_방_캐릭터.png · 문제 2
-- 세로 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0 — shots/late-hollow-port-089-세로_방_캐릭터_상태_보기_배부름_80_컨디션_80_광기_0.png
-- 세로 방 › 캐릭터 › 상태 설명 — shots/late-hollow-port-090-세로_방_캐릭터_상태_설명.png
-- 세로 방 › 캐릭터 › 식사 / 영력 보급 — shots/late-hollow-port-091-세로_방_캐릭터_식사_영력_보급.png · 문제 5
-- 세로 방 › 캐릭터 › 소모품 — shots/late-hollow-port-092-세로_방_캐릭터_소모품.png · 문제 8
-- 세로 방 › 캐릭터 › 대기 보상 — shots/late-hollow-port-093-세로_방_캐릭터_대기_보상.png
-- 세로 방 › 캐릭터 › 더보기 — shots/late-hollow-port-094-세로_방_캐릭터_더보기.png · 문제 5
-- 세로 방 › 소모품 — shots/late-hollow-port-095-세로_방_소모품.png · 문제 8
-- 세로 방 › 소모품 › 각성제 999개, 컨디션 +30 — shots/late-hollow-port-096-세로_방_소모품_각성제_999개_컨디션_30.png · 문제 8
-- 세로 방 › 소모품 › 더보기 — shots/late-hollow-port-097-세로_방_소모품_더보기.png · 문제 5
+- 방 · 문제 2
+- 방 › 수련장 · 문제 2
+- 방 › 수련장 › 본능 수련. 이기면 레스렉시온이 강해진다.. 수련치 6
+- 방 › 수련장 › 아란칼화. 클리어 후 레스렉시온을 쓸 수 있다.. 상대
+- 방 › 책장 · 문제 1
+- 방 › 책장 › 진화체 도감
+- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 · 문제 1
+- 방 › 책장 › 길리안
+- 방 › 책장 › 가시형 아쥬커스
+- 방 › 책장 › 뱀형 아쥬커스
+- 방 › 책장 › 마르티요 지금
+- 방 › 가방 · 문제 4
+- 방 › 가방 › 무기
+- 방 › 가방 › 무기 › 손잡이 +0 / 100
+- 방 › 가방 › 무기 › 코등이 +0 / 100
+- 방 › 가방 › 펫9 · 문제 1
+- 방 › 가방 › 펫9 › 까마귀
+- 방 › 가방 › 펫9 › 지옥나비
+- 방 › 가방 › 슬롯 · 문제 1
+- 방 › 가방 › 슬롯 › 본체 슬롯 1번 칸 기합 · 진화체 메인 블록(뺄 수 
+- 방 › 가방 › 타일17
+- 방 › 가방 › 타일17 › 합성
+- 방 › 가방 › 소모품 · 문제 1
+- 방 › 가방 › 소모품 › 약9 · 문제 1
+- 방 › 가방 › 소모품 › 약9 › 소형 회복약 보유 999 못 씀
+- 방 › 가방 › 소모품 › 약9 › 중형 회복약 보유 999 못 씀
+- 방 › 가방 › 소모품 › 전투 소모품1 · 문제 1
+- 방 › 가방 › 소모품 › 전투 소모품1 › 전투 각성제 보유 999 칸에 넣기
+- 방 › 가방 › 소모품 › 출정품3 · 문제 2
+- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음
+- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 2: 비어 있음
+- 방 › 가방 › 소모품 › 출정품3 › 용기의 물약 보유 999 칸에 넣기
+- 방 › 가방 › 소모품 › 출정품3 › 철피 물약 보유 999 칸에 넣기
+- 방 › 가방 › 소모품 › 각인0
+- 방 › 가방 › 소모품 › 각인0 › 각인 강화
+- 방 › 가방 › 소모품 › 각인0 › 각인 합성
+- 방 › 가방 › 소모품 › 기타4 · 문제 1
+- 방 › 가방 › 소모품 › 기타4 › 노력치 초기화권 (−1) ×999
+- 방 › 가방 › 소모품 › 기타4 › 노력치 초기화권 (−10) ×999
+- 방 › 가방 › 소모품 › 입장권4 · 문제 1
+- 방 › 가방 › 소모품 › 입장권4 › 수련권 ×3
+- 방 › 가방 › 소모품 › 입장권4 › 요일던전 입장권 ×2
+- 방 › 가방 › 소모품 › 주먹밥 ×999
+- 방 › 가방 › 소모품 › 초밥 ×999
+- 방 › 가방 › 스킨
+- 방 › 가방 › 스킨 › 펫9 · 문제 1
+- 방 › 가방 › 스킨 › 공격 이펙트11
+- 방 › 가방 › 스킨 › 공격 이펙트11 › 검은 영압 착용
+- 방 › 가방 › 스킨 › 공격 이펙트11 › 푸른 영압 착용
+- 방 › 가방 › 스킨 › 이동 이펙트3
+- 방 › 가방 › 스킨 › 이동 이펙트3 › 모래 착용
+- 방 › 가방 › 스킨 › 이동 이펙트3 › 핏자국 착용
+- 방 › 가방 › 스킨 › 키링3
+- 방 › 가방 › 스킨 › 키링3 › 가면 조각 착용
+- 방 › 가방 › 스킨 › 키링3 › 뼈 방울 착용
+- 방 › 가방 › 스킨 › 기기3 · 문제 1
+- 방 › 가방 › 스킨 › 연출·꾸밈31
+- 방 › 가방 › 스킨 › 연출·꾸밈31 › 영압 연기 착용
+- 방 › 가방 › 스킨 › 연출·꾸밈31 › 푸른 불꽃 착용
+- 방 › 가방 › 스킨 › 특수0
+- 방 › 가방 › 스킨 › 한정0
+- 방 › 가방 › 스킨 › 한정0 › 헤어0
+- 방 › 가방 › 스킨 › 한정0 › 복장0
+- 방 › 가방 › 스킨 › 길리안2
+- 방 › 가방 › 스킨 › 길리안2 › 길리안 장착
+- 방 › 가방 › 스킨 › 길리안2 › 길리안 외눈형 장착
+- 방 › 가방 › 스킨 › 아쥬커스7
+- 방 › 가방 › 스킨 › 아쥬커스7 › 가시형 장착
+- 방 › 가방 › 스킨 › 아쥬커스7 › 뱀형 장착
+- 방 › 가방 › 스킨 › 바스트로데1
+- 방 › 가방 › 스킨 › 바스트로데1 › 4단계 바스트로데 장착
+- 방 › 가방 › 스킨 › 아란칼1
+- 방 › 가방 › 스킨 › 아란칼1 › 5단계 아란칼 장착
+- 방 › 가방 › 스킨 › 초월자6
+- 방 › 가방 › 스킨 › 초월자6 › 아이젠 장착
+- 방 › 가방 › 스킨 › 초월자6 › 혈쇄 장착
+- 방 › 가방 › 스킨 › 1단계 호로 장착
+- 방 › 가방 › 스킨 › 거구 장착
+- 방 › 가방 › 방어구: 비어 있음 · 문제 4
+- 방 › 가방 › 전투 소모품: 비어 있음
+- 방 › 가방 › 펫: 비어 있음 · 문제 4
+- 방 › 가방 › 장신구 1: 비어 있음 · 문제 4
+- 방 › 가방 › 자동 착용
+- 방 › 월드맵 · 문제 1
+- 방 › 월드맵 › 시장
+- 방 › 월드맵 › 번호 쟁탈전
+- 방 › 월드맵 › 모험
+- 방 › 월드맵 › 특수던전 · 문제 2
+- 방 › 월드맵 › 온천
+- 방 › 붕옥
+- 방 › 붕옥 › 합체
+- 방 › 붕옥 › 초월자 도감 0/6 · 문제 1
+- 방 › 붕옥 › 붕옥 개발 0% 요약
+- 방 › 붕옥 › 정제(혼백 여과기) 0 / 50강
+- 방 › 붕옥 › 주입(영압 결정) 0 / 50강
+- 방 › 붕옥 › 세공 강화하기
+- 방 › 캐릭터 · 문제 2
+- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0
+- 방 › 캐릭터 › 상태 설명
+- 방 › 캐릭터 › 식사 / 영력 보급 · 문제 6
+- 방 › 캐릭터 › 소모품 · 문제 9
+- 방 › 캐릭터 › 대기 보상
+- 방 › 캐릭터 › 더보기 · 문제 5
+- 방 › 소모품 · 문제 9
+- 방 › 소모품 › 상태 보기: 배부름 80, 컨디션 80, 광기 0
+- 방 › 소모품 › 각성제 999개, 컨디션 +30 · 문제 9
+- 방 › 소모품 › 더보기 · 문제 5
+- 대본 시작
+- 대본 시작/설정
+- 대본 시작/설정/탭2 · 문제 2
+- 대본 시작/설정/탭3
+- 대본 시작/설정/탭4
+- 대본 시작/슬롯
+- 대본 시작/종족
+- 대본 시작/종족/종족 카드 고르기
+- 대본 설정(방)
+- 대본 설정(방)/탭2 · 문제 2
+- 대본 설정(방)/탭3
+- 대본 설정(방)/탭4
+- 대본 상점 · 문제 1
+- 대본 상점/탭2 · 문제 1
+- 대본 상점/탭3 · 문제 1
+- 대본 상점/탭4 · 문제 1
+- 대본 원정 출발/스테이지 창 · 문제 1
+- 대본 원정 출발
+- 대본 원정 걷기
+- 대본 테스트 패널
+- 대본 테스트 패널/탭1 · 문제 1
+- 대본 테스트 고르기 목록/진화체 목록 열기
+- 대본 테스트 불러오기 · 문제 4
+- 대본 테스트 불러오기/끄기 확인 창
+- 대본 도움말
+- 대본 사진
+- 대본 사진/탭2
+- 대본 사진/탭3
+- 대본 사진/탭4
+- 대본 온천
+- 대본 장터/월드맵 상인 배지 · 문제 1
+- 대본 장터/상인 있음
+- 대본 장터/우라하라 · 문제 1
+- 대본 장터/우라하라/탭2 · 문제 1
+- 대본 튜토리얼 안내
+- 대본 방 빈사·사망/낮은 값 · 문제 1
+- 대본 방 빈사·사망/48시간 뒤
+- 대본 방 빈사·사망/48시간 뒤/먹이 누르기 · 문제 7
+- 대본 흡수·결과/포식
+- 대본 흡수·결과/포식 뒤로 확인
+- 대본 흡수·결과/내 상태
+- 대본 전투
+- 대본 전투/커서
+- 대본 전투/0초
+- 대본 전투/3초
+- 대본 전투/5초
+- 대본 전투/8초
+- 대본 전투/10초
+- 대본 전투/13초
+- 대본 전투/로그 열기 · 문제 37
+- 대본 전투 소모품·장비/0초
+- 대본 전투 소모품·장비/3초
+- 대본 전투 소모품·장비/5초
+- 대본 전투 소모품·장비/8초
+- 대본 원정 결과 완주 · 문제 2
+- 대본 원정 결과 패배
+- 대본 슬롯 지우기/불러오기
+- 대본 슬롯 지우기/지우기 확인 창
+- 대본 슬롯 지우기/슬롯 지우기
 
-### late-shinigami-land (276)
+### late-hollow-port (106)
 
-- 방 — shots/late-shinigami-land-001-방.png · 문제 2
-- 방 › 수련장 — shots/late-shinigami-land-002-방_수련장.png
-- 방 › 수련장 › 참백도 수련. 이기면 만해가 강해진다.. 수련치 60/ — shots/late-shinigami-land-003-방_수련장_참백도_수련_이기면_만해가_강해진다_수련치_60_.png
-- 방 › 수련장 › 참백도 수련. 이기면 만해가 강해진다.. 수련치 60/ › 탄막 피하기수련치 60/60 — shots/late-shinigami-land-004-방_수련장_참백도_수련_이기면_만해가_강해진다_수련치_60_탄막_피하기수련치_60_60.png
-- 방 › 수련장 › 참백도 수련. 이기면 만해가 강해진다.. 수련치 60/ › 탄막 피하기수련치 60/60 › 시작 — shots/late-shinigami-land-005-방_수련장_참백도_수련_이기면_만해가_강해진다_수련치_60_탄막_피하기수련치_60_60_시작.png
-- 방 › 수련장 › 참백도 수련. 이기면 만해가 강해진다.. 수련치 60/ › 시작 — shots/late-shinigami-land-006-방_수련장_참백도_수련_이기면_만해가_강해진다_수련치_60_시작.png
-- 방 › 수련장 › 참백도 수련. 이기면 만해가 강해진다.. 수련치 60/ › 시작 › 위 — shots/late-shinigami-land-007-방_수련장_참백도_수련_이기면_만해가_강해진다_수련치_60_시작_위.png
-- 방 › 수련장 › 만해 구상화. 클리어 후 만해를 쓸 수 있다.. 상대: — shots/late-shinigami-land-008-방_수련장_만해_구상화_클리어_후_만해를_쓸_수_있다_상대_.png
-- 방 › 책장 — shots/late-shinigami-land-009-방_책장.png
-- 방 › 책장 › 진화체 도감 — shots/late-shinigami-land-010-방_책장_진화체_도감.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 — shots/late-shinigami-land-011-방_책장_진화체_도감_칭호_도감.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 칭호 도감 — shots/late-shinigami-land-012-방_책장_진화체_도감_칭호_도감_칭호_도감.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 에픽 0/5 — shots/late-shinigami-land-013-방_책장_진화체_도감_칭호_도감_에픽_0_5.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 에픽 0/5 › 굴복 — shots/late-shinigami-land-014-방_책장_진화체_도감_칭호_도감_에픽_0_5_굴복.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 에픽 0/5 › 붕옥 완성 — shots/late-shinigami-land-015-방_책장_진화체_도감_칭호_도감_에픽_0_5_붕옥_완성.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 히든 0/3 — shots/late-shinigami-land-016-방_책장_진화체_도감_칭호_도감_히든_0_3.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 스토리 모험 0/6 — shots/late-shinigami-land-017-방_책장_진화체_도감_칭호_도감_스토리_모험_0_6.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 스토리 모험 0/6 › 아레나 보라스 퇴치 — shots/late-shinigami-land-018-방_책장_진화체_도감_칭호_도감_스토리_모험_0_6_아레나_보라스_퇴치.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 탑 0/5 — shots/late-shinigami-land-019-방_책장_진화체_도감_칭호_도감_탑_0_5.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 탑 0/5 › 탑 20층 돌파 — shots/late-shinigami-land-020-방_책장_진화체_도감_칭호_도감_탑_0_5_탑_20층_돌파.png
-- 방 › 책장 › 진화체 도감 › 칭호 도감 › 9석 — shots/late-shinigami-land-021-방_책장_진화체_도감_칭호_도감_9석.png
-- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 — shots/late-shinigami-land-022-방_책장_정렬_기준_기본_누르면_다음_기준.png
-- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 › 공화 히든 — shots/late-shinigami-land-023-방_책장_정렬_기준_기본_누르면_다음_기준_공화_히든.png
-- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 › 공화 히든 › 닫기 — shots/late-shinigami-land-024-방_책장_정렬_기준_기본_누르면_다음_기준_공화_히든_닫기.png
-- 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 › 노도 — shots/late-shinigami-land-025-방_책장_정렬_기준_기본_누르면_다음_기준_노도.png
-- 방 › 책장 › 영술원 학생 — shots/late-shinigami-land-026-방_책장_영술원_학생.png
-- 방 › 책장 › 평대원 노멀 — shots/late-shinigami-land-027-방_책장_평대원_노멀.png
-- 방 › 가방 — shots/late-shinigami-land-028-방_가방.png
-- 방 › 가방 › 무기 — shots/late-shinigami-land-029-방_가방_무기.png
-- 방 › 가방 › 무기 › 손잡이 +0 / 100 — shots/late-shinigami-land-030-방_가방_무기_손잡이_0_100.png
-- 방 › 가방 › 무기 › 코등이 +0 / 100 — shots/late-shinigami-land-031-방_가방_무기_코등이_0_100.png
-- 방 › 가방 › 슬롯 — shots/late-shinigami-land-032-방_가방_슬롯.png
-- 방 › 가방 › 타일12 — shots/late-shinigami-land-033-방_가방_타일12.png
-- 방 › 가방 › 타일12 › 합성 — shots/late-shinigami-land-034-방_가방_타일12_합성.png
-- 방 › 가방 › 타일12 › 타일 배치하러 가기 — shots/late-shinigami-land-035-방_가방_타일12_타일_배치하러_가기.png
-- 방 › 가방 › 타일12 › 타일 배치하러 가기 › 도움말 — shots/late-shinigami-land-036-방_가방_타일12_타일_배치하러_가기_도움말.png
-- 방 › 가방 › 타일12 › 타일 배치하러 가기 › 도움말 › 대원실 — shots/late-shinigami-land-037-방_가방_타일12_타일_배치하러_가기_도움말_대원실.png
-- 방 › 가방 › 타일12 › 타일 배치하러 가기 › 하급 호로 출몰지약한 적 출현×4 — shots/late-shinigami-land-038-방_가방_타일12_타일_배치하러_가기_하급_호로_출몰지약한_적_출현_4.png
-- 방 › 가방 › 타일12 › 타일 배치하러 가기 › 하급 호로 출몰지약한 적 출현×4 › 1번 칸 (놓을 수 있음) — shots/late-shinigami-land-039-방_가방_타일12_타일_배치하러_가기_하급_호로_출몰지약한_적_출현_4_1번_칸_놓을_수_있음_.png
-- 방 › 가방 › 타일12 › 타일 배치하러 가기 › 하급 호로 출몰지약한 적 출현×4 › 메노스 출현 지점강적 출현 + 좋은 보상×2 — shots/late-shinigami-land-040-방_가방_타일12_타일_배치하러_가기_하급_호로_출몰지약한_적_출현_4_메노스_출현_지점강적_출현_좋은_보상.png
-- 방 › 가방 › 타일12 › 타일 배치하러 가기 › 하급 호로 출몰지약한 적 출현×4 › 결계전투에서 받는 피해 ↓×2 — shots/late-shinigami-land-041-방_가방_타일12_타일_배치하러_가기_하급_호로_출몰지약한_적_출현_4_결계전투에서_받는_피해_2.png
-- 방 › 가방 › 타일12 › 타일 배치하러 가기 › 하급 호로 출몰지약한 적 출현×4 › 폐가전투 폭주 블록 ↑×2 — shots/late-shinigami-land-042-방_가방_타일12_타일_배치하러_가기_하급_호로_출몰지약한_적_출현_4_폐가전투_폭주_블록_2.png
-- 방 › 가방 › 타일12 › 타일 배치하러 가기 › 하급 호로 출몰지약한 적 출현×4 › 전령신기 보급소배부름·컨디션·체력 15% 회복(바퀴마다 — shots/late-shinigami-land-043-방_가방_타일12_타일_배치하러_가기_하급_호로_출몰지약한_적_출현_4_전령신기_보급소배부름_컨디션_체력_1.png
-- 방 › 가방 › 소모품 — shots/late-shinigami-land-044-방_가방_소모품.png
-- 방 › 가방 › 소모품 › 약9 — shots/late-shinigami-land-045-방_가방_소모품_약9.png
-- 방 › 가방 › 소모품 › 약9 › 소형 회복약 보유 999 못 씀 — shots/late-shinigami-land-046-방_가방_소모품_약9_소형_회복약_보유_999_못_씀.png
-- 방 › 가방 › 소모품 › 약9 › 중형 회복약 보유 999 못 씀 — shots/late-shinigami-land-047-방_가방_소모품_약9_중형_회복약_보유_999_못_씀.png
-- 방 › 가방 › 소모품 › 전투 소모품1 — shots/late-shinigami-land-048-방_가방_소모품_전투_소모품1.png
-- 방 › 가방 › 소모품 › 전투 소모품1 › 전투 각성제 보유 999 칸에 넣기 — shots/late-shinigami-land-049-방_가방_소모품_전투_소모품1_전투_각성제_보유_999_칸에_넣기.png
-- 방 › 가방 › 소모품 › 출정품3 — shots/late-shinigami-land-050-방_가방_소모품_출정품3.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 — shots/late-shinigami-land-051-방_가방_소모품_출정품3_출정품_칸_1_비어_있음.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% — shots/late-shinigami-land-052-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 — shots/late-shinigami-land-053-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 펫9 — shots/late-shinigami-land-054-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_펫9.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 공격 이펙트11 — shots/late-shinigami-land-055-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_공격_이펙트11.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 공격 이펙트11 › 검은 영압 착용 — shots/late-shinigami-land-056-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_공격_이펙트11_검은_.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 공격 이펙트11 › 푸른 영압 착용 — shots/late-shinigami-land-057-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_공격_이펙트11_푸른_.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 이동 이펙트3 — shots/late-shinigami-land-058-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_이동_이펙트3.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 이동 이펙트3 › 모래 착용 — shots/late-shinigami-land-059-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_이동_이펙트3_모래_착.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 이동 이펙트3 › 핏자국 착용 — shots/late-shinigami-land-060-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_이동_이펙트3_핏자국_.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 키링3 — shots/late-shinigami-land-061-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_키링3.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 키링3 › 지옥나비 착용 — shots/late-shinigami-land-062-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_키링3_지옥나비_착용.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 키링3 › 방울 착용 — shots/late-shinigami-land-063-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_키링3_방울_착용.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 기기3 — shots/late-shinigami-land-064-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_기기3.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 연출·꾸밈31 — shots/late-shinigami-land-065-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_연출_꾸밈31.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 연출·꾸밈31 › 영압 연기 착용 — shots/late-shinigami-land-066-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_연출_꾸밈31_영압_연.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 연출·꾸밈31 › 푸른 불꽃 착용 — shots/late-shinigami-land-067-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_연출_꾸밈31_푸른_불.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 특수0 — shots/late-shinigami-land-068-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_특수0.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 한정0 — shots/late-shinigami-land-069-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_한정0.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 한정0 › 헤어0 — shots/late-shinigami-land-070-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_한정0_헤어0.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 한정0 › 복장0 — shots/late-shinigami-land-071-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_한정0_복장0.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 참백도0 — shots/late-shinigami-land-072-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_참백도0.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 초월자6 — shots/late-shinigami-land-073-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_초월자6.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 초월자6 › 아이젠 장착 — shots/late-shinigami-land-074-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_초월자6_아이젠_장착.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 초월자6 › 혈쇄 장착 — shots/late-shinigami-land-075-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_초월자6_혈쇄_장착.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 1단계 혼백 장착 — shots/late-shinigami-land-076-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_1단계_혼백_장착.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 스킨 › 2단계 영술원 학생 장착 — shots/late-shinigami-land-077-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_스킨_2단계_영술원_학생_장.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 기타5 — shots/late-shinigami-land-078-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_기타5.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 기타5 › 노력치 초기화권 (−1) ×999 — shots/late-shinigami-land-079-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_기타5_노력치_초기화권_1_.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 기타5 › 노력치 초기화권 (−10) ×999 — shots/late-shinigami-land-080-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_기타5_노력치_초기화권_10.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 출정품 칸 2: 비어 있음 — shots/late-shinigami-land-081-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_출정품_칸_2_비어_있음.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 용기의 물약 넣음 ×999 칸에 넣음 — shots/late-shinigami-land-082-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_용기의_물약_넣음_999_칸.png
-- 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 › 용기의 물약 ×999 · 공격 +10% › 철피 물약 보유 999 칸에 넣기 — shots/late-shinigami-land-083-방_가방_소모품_출정품3_출정품_칸_1_비어_있음_용기의_물약_999_공격_10_철피_물약_보유_999_칸에.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 — shots/late-shinigami-land-084-방_가방_소모품_주먹밥_999.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 — shots/late-shinigami-land-085-방_가방_소모품_주먹밥_999_사용.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 무기 — shots/late-shinigami-land-086-방_가방_소모품_주먹밥_999_사용_무기.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 슬롯 — shots/late-shinigami-land-087-방_가방_소모품_주먹밥_999_사용_슬롯.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 타일12 — shots/late-shinigami-land-088-방_가방_소모품_주먹밥_999_사용_타일12.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 스킨 — shots/late-shinigami-land-089-방_가방_소모품_주먹밥_999_사용_스킨.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 스킨 › 공격 이펙트11 — shots/late-shinigami-land-090-방_가방_소모품_주먹밥_999_사용_스킨_공격_이펙트11.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 스킨 › 이동 이펙트3 — shots/late-shinigami-land-091-방_가방_소모품_주먹밥_999_사용_스킨_이동_이펙트3.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 스킨 › 키링3 — shots/late-shinigami-land-092-방_가방_소모품_주먹밥_999_사용_스킨_키링3.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 스킨 › 기기3 — shots/late-shinigami-land-093-방_가방_소모품_주먹밥_999_사용_스킨_기기3.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 스킨 › 연출·꾸밈31 — shots/late-shinigami-land-094-방_가방_소모품_주먹밥_999_사용_스킨_연출_꾸밈31.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 스킨 › 특수0 — shots/late-shinigami-land-095-방_가방_소모품_주먹밥_999_사용_스킨_특수0.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 스킨 › 특수0 › 펫9 — shots/late-shinigami-land-096-방_가방_소모품_주먹밥_999_사용_스킨_특수0_펫9.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 스킨 › 한정0 — shots/late-shinigami-land-097-방_가방_소모품_주먹밥_999_사용_스킨_한정0.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 스킨 › 한정0 › 헤어0 — shots/late-shinigami-land-098-방_가방_소모품_주먹밥_999_사용_스킨_한정0_헤어0.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 스킨 › 한정0 › 복장0 — shots/late-shinigami-land-099-방_가방_소모품_주먹밥_999_사용_스킨_한정0_복장0.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 스킨 › 참백도0 — shots/late-shinigami-land-100-방_가방_소모품_주먹밥_999_사용_스킨_참백도0.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 스킨 › 초월자6 — shots/late-shinigami-land-101-방_가방_소모품_주먹밥_999_사용_스킨_초월자6.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 기타5 — shots/late-shinigami-land-102-방_가방_소모품_주먹밥_999_사용_기타5.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 약9 — shots/late-shinigami-land-103-방_가방_소모품_주먹밥_999_사용_약9.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 약9 › 장비0 — shots/late-shinigami-land-104-방_가방_소모품_주먹밥_999_사용_약9_장비0.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 약9 › 장비0 › 방어구: 비어 있음 — shots/late-shinigami-land-105-방_가방_소모품_주먹밥_999_사용_약9_장비0_방어구_비어_있음.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 약9 › 장비0 › 전투 소모품: 비어 있음 — shots/late-shinigami-land-106-방_가방_소모품_주먹밥_999_사용_약9_장비0_전투_소모품_비어_있음.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 약9 › 장비0 › 펫: 비어 있음 — shots/late-shinigami-land-107-방_가방_소모품_주먹밥_999_사용_약9_장비0_펫_비어_있음.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 약9 › 장비0 › 장신구 1: 비어 있음 — shots/late-shinigami-land-108-방_가방_소모품_주먹밥_999_사용_약9_장비0_장신구_1_비어_있음.png
-- 방 › 가방 › 소모품 › 주먹밥 ×999 › 사용 › 약9 › 장비0 › 펫9 — shots/late-shinigami-land-109-방_가방_소모품_주먹밥_999_사용_약9_장비0_펫9.png
-- 방 › 월드맵 — shots/late-shinigami-land-110-방_월드맵.png · 문제 1
-- 방 › 월드맵 › 시장 — shots/late-shinigami-land-111-방_월드맵_시장.png
-- 방 › 월드맵 › 시장 › 소모품 상점 — shots/late-shinigami-land-112-방_월드맵_시장_소모품_상점.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 전투 소모품 — shots/late-shinigami-land-113-방_월드맵_시장_소모품_상점_전투_소모품.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 전투 소모품 › 용기의 물약 보유 999 골드 90 — shots/late-shinigami-land-114-방_월드맵_시장_소모품_상점_전투_소모품_용기의_물약_보유_999_골드_90.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 전투 소모품 › 철피 물약 보유 999 골드 90 — shots/late-shinigami-land-115-방_월드맵_시장_소모품_상점_전투_소모품_철피_물약_보유_999_골드_90.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 타일 — shots/late-shinigami-land-116-방_월드맵_시장_소모품_상점_타일.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 타일 › 희귀 타일 꾸러미 골드 60 — shots/late-shinigami-land-117-방_월드맵_시장_소모품_상점_타일_희귀_타일_꾸러미_골드_60.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 — shots/late-shinigami-land-118-방_월드맵_시장_소모품_상점_판매.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 › 음식18 — shots/late-shinigami-land-119-방_월드맵_시장_소모품_상점_판매_음식18.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 › 음식18 › 주먹밥 골드 +17 — shots/late-shinigami-land-120-방_월드맵_시장_소모품_상점_판매_음식18_주먹밥_골드_17.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 › 음식18 › 초밥 골드 +15 — shots/late-shinigami-land-121-방_월드맵_시장_소모품_상점_판매_음식18_초밥_골드_15.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 › 약9 — shots/late-shinigami-land-122-방_월드맵_시장_소모품_상점_판매_약9.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 › 약9 › 소형 회복약 골드 +10 — shots/late-shinigami-land-123-방_월드맵_시장_소모품_상점_판매_약9_소형_회복약_골드_10.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 › 약9 › 중형 회복약 골드 +25 — shots/late-shinigami-land-124-방_월드맵_시장_소모품_상점_판매_약9_중형_회복약_골드_25.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 › 전투 소모품4 — shots/late-shinigami-land-125-방_월드맵_시장_소모품_상점_판매_전투_소모품4.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 › 전투 소모품4 › 전투 각성제 골드 +35 — shots/late-shinigami-land-126-방_월드맵_시장_소모품_상점_판매_전투_소모품4_전투_각성제_골드_35.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 판매 › 전투 소모품4 › 용기의 물약 골드 +45 — shots/late-shinigami-land-127-방_월드맵_시장_소모품_상점_판매_전투_소모품4_용기의_물약_골드_45.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 눅눅한 건빵 보유 999 골드 20 — shots/late-shinigami-land-128-방_월드맵_시장_소모품_상점_눅눅한_건빵_보유_999_골드_20.png
-- 방 › 월드맵 › 시장 › 소모품 상점 › 식은 죽 보유 999 골드 12 — shots/late-shinigami-land-129-방_월드맵_시장_소모품_상점_식은_죽_보유_999_골드_12.png
-- 방 › 월드맵 › 시장 › 장비 상점 — shots/late-shinigami-land-130-방_월드맵_시장_장비_상점.png
-- 방 › 월드맵 › 시장 › 장비 상점 › 장신구 — shots/late-shinigami-land-131-방_월드맵_시장_장비_상점_장신구.png
-- 방 › 월드맵 › 시장 › 장비 상점 › 장신구 › 일반 장신구 보유 0/40 골드 120 — shots/late-shinigami-land-132-방_월드맵_시장_장비_상점_장신구_일반_장신구_보유_0_40_골드_120.png
-- 방 › 월드맵 › 시장 › 장비 상점 › 판매 — shots/late-shinigami-land-133-방_월드맵_시장_장비_상점_판매.png
-- 방 › 월드맵 › 시장 › 장비 상점 › 판매 › 음식18 — shots/late-shinigami-land-134-방_월드맵_시장_장비_상점_판매_음식18.png
-- 방 › 월드맵 › 시장 › 장비 상점 › 판매 › 약9 — shots/late-shinigami-land-135-방_월드맵_시장_장비_상점_판매_약9.png
-- 방 › 월드맵 › 시장 › 장비 상점 › 판매 › 전투 소모품4 — shots/late-shinigami-land-136-방_월드맵_시장_장비_상점_판매_전투_소모품4.png
-- 방 › 월드맵 › 시장 › 장비 상점 › 노멀 방어구 보유 0/40 골드 120 — shots/late-shinigami-land-137-방_월드맵_시장_장비_상점_노멀_방어구_보유_0_40_골드_120.png
-- 방 › 월드맵 › 시장 › 영옥 상점 — shots/late-shinigami-land-138-방_월드맵_시장_영옥_상점.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 — shots/late-shinigami-land-139-방_월드맵_시장_영옥_상점_꾸밈.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 이동 이펙트판매 0 — shots/late-shinigami-land-140-방_월드맵_시장_영옥_상점_꾸밈_이동_이펙트판매_0.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 키링판매 0 — shots/late-shinigami-land-141-방_월드맵_시장_영옥_상점_꾸밈_키링판매_0.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 기기보유 3 — shots/late-shinigami-land-142-방_월드맵_시장_영옥_상점_꾸밈_기기보유_3.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 꾸밈 › 연출·꾸밈판매 0 — shots/late-shinigami-land-143-방_월드맵_시장_영옥_상점_꾸밈_연출_꾸밈판매_0.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 소모품 — shots/late-shinigami-land-144-방_월드맵_시장_영옥_상점_소모품.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 소모품 › 노력치 초기화권 (−10) 보유 999 영옥 3 — shots/late-shinigami-land-145-방_월드맵_시장_영옥_상점_소모품_노력치_초기화권_10_보유_999_영옥_3.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 소모품 › 노력치 전체 초기화권 보유 999 영옥 15 — shots/late-shinigami-land-146-방_월드맵_시장_영옥_상점_소모품_노력치_전체_초기화권_보유_999_영옥_15.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 판매 — shots/late-shinigami-land-147-방_월드맵_시장_영옥_상점_판매.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 판매 › 음식18 — shots/late-shinigami-land-148-방_월드맵_시장_영옥_상점_판매_음식18.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 판매 › 약9 — shots/late-shinigami-land-149-방_월드맵_시장_영옥_상점_판매_약9.png
-- 방 › 월드맵 › 시장 › 영옥 상점 › 판매 › 전투 소모품4 — shots/late-shinigami-land-150-방_월드맵_시장_영옥_상점_판매_전투_소모품4.png
-- 방 › 월드맵 › 시장 › 가챠 상점 — shots/late-shinigami-land-151-방_월드맵_시장_가챠_상점.png
-- 방 › 월드맵 › 시장 › 가챠 상점 › 판매 — shots/late-shinigami-land-152-방_월드맵_시장_가챠_상점_판매.png
-- 방 › 월드맵 › 시장 › 가챠 상점 › 판매 › 음식18 — shots/late-shinigami-land-153-방_월드맵_시장_가챠_상점_판매_음식18.png
-- 방 › 월드맵 › 시장 › 가챠 상점 › 판매 › 약9 — shots/late-shinigami-land-154-방_월드맵_시장_가챠_상점_판매_약9.png
-- 방 › 월드맵 › 시장 › 가챠 상점 › 판매 › 전투 소모품4 — shots/late-shinigami-land-155-방_월드맵_시장_가챠_상점_판매_전투_소모품4.png
-- 방 › 월드맵 › 시장 › 가챠 상점 › 특성 뽑기 보유 0/4 골드 850 — shots/late-shinigami-land-156-방_월드맵_시장_가챠_상점_특성_뽑기_보유_0_4_골드_850.png
-- 방 › 월드맵 › 시장 › 가챠 상점 › 타일 뽑기 골드 300 — shots/late-shinigami-land-157-방_월드맵_시장_가챠_상점_타일_뽑기_골드_300.png
-- 방 › 월드맵 › 시장 › 대장장이 — shots/late-shinigami-land-158-방_월드맵_시장_대장장이.png
-- 방 › 월드맵 › 시장 › 대장장이 › 소모품 제작 — shots/late-shinigami-land-159-방_월드맵_시장_대장장이_소모품_제작.png
-- 방 › 월드맵 › 시장 › 대장장이 › 소모품 제작 › 노력치 초기화권 (−1) 보유 999 — shots/late-shinigami-land-160-방_월드맵_시장_대장장이_소모품_제작_노력치_초기화권_1_보유_999.png
-- 방 › 월드맵 › 시장 › 대장장이 › 소모품 제작 › 노력치 초기화권 (−10) 보유 999 — shots/late-shinigami-land-161-방_월드맵_시장_대장장이_소모품_제작_노력치_초기화권_10_보유_999.png
-- 방 › 월드맵 › 시장 › 대장장이 › 왕건 설계도 없음 — shots/late-shinigami-land-162-방_월드맵_시장_대장장이_왕건_설계도_없음.png
-- 방 › 월드맵 › 시장 › 대장장이 › 대장 하오리 설계도 없음 — shots/late-shinigami-land-163-방_월드맵_시장_대장장이_대장_하오리_설계도_없음.png
-- 방 › 월드맵 › 진급 시험 — shots/late-shinigami-land-164-방_월드맵_진급_시험.png
-- 방 › 월드맵 › 모험 — shots/late-shinigami-land-165-방_월드맵_모험.png
-- 방 › 월드맵 › 모험 › 1-1 — shots/late-shinigami-land-166-방_월드맵_모험_1-1.png
-- 방 › 월드맵 › 모험 › 1-1 › 영옥 1 — shots/late-shinigami-land-167-방_월드맵_모험_1-1_영옥_1.png
-- 방 › 월드맵 › 모험 › 1-1 › 호로(노멀 속성) — shots/late-shinigami-land-168-방_월드맵_모험_1-1_호로_노멀_속성_.png
-- 방 › 월드맵 › 모험 › 1-1 › 출발 준비 — shots/late-shinigami-land-169-방_월드맵_모험_1-1_출발_준비.png
-- 방 › 붕옥 — shots/late-shinigami-land-170-방_붕옥.png
-- 방 › 붕옥 › 합체 — shots/late-shinigami-land-171-방_붕옥_합체.png
-- 방 › 붕옥 › 합체 › 상세 보기 — shots/late-shinigami-land-172-방_붕옥_합체_상세_보기.png
-- 방 › 붕옥 › 합체 › 상세 보기 — shots/late-shinigami-land-173-방_붕옥_합체_상세_보기.png
-- 방 › 붕옥 › 합체 › ✗ 붕옥 100% — shots/late-shinigami-land-174-방_붕옥_합체_붕옥_100_.png
-- 방 › 붕옥 › 합체 › ✗ 붕옥 100% › ✓ 공명 — shots/late-shinigami-land-175-방_붕옥_합체_붕옥_100_공명.png
-- 방 › 붕옥 › 초월자 도감 0/6 — shots/late-shinigami-land-176-방_붕옥_초월자_도감_0_6.png
-- 방 › 붕옥 › 초월자 도감 0/6 › ??? — shots/late-shinigami-land-177-방_붕옥_초월자_도감_0_6_.png
-- 방 › 붕옥 › 초월자 도감 0/6 › ??? — shots/late-shinigami-land-178-방_붕옥_초월자_도감_0_6_.png
-- 방 › 붕옥 › 붕옥 개발 0% 요약 — shots/late-shinigami-land-179-방_붕옥_붕옥_개발_0_요약.png
-- 방 › 붕옥 › 붕옥 개발 0% 요약 › 정제(혼백 여과기) 0 / 50강 — shots/late-shinigami-land-180-방_붕옥_붕옥_개발_0_요약_정제_혼백_여과기_0_50강.png
-- 방 › 붕옥 › 붕옥 개발 0% 요약 › 정제(혼백 여과기) 0 / 50강 › 주입(영압 결정) 0 / 50강 — shots/late-shinigami-land-181-방_붕옥_붕옥_개발_0_요약_정제_혼백_여과기_0_50강_주입_영압_결정_0_50강.png
-- 방 › 붕옥 › 붕옥 개발 0% 요약 › 정제(혼백 여과기) 0 / 50강 › 정제 강화하기 — shots/late-shinigami-land-182-방_붕옥_붕옥_개발_0_요약_정제_혼백_여과기_0_50강_정제_강화하기.png
-- 방 › 붕옥 › 세공 강화하기 — shots/late-shinigami-land-183-방_붕옥_세공_강화하기.png
-- 방 › 붕옥 › 세공 강화하기 › 일괄 강화 — shots/late-shinigami-land-184-방_붕옥_세공_강화하기_일괄_강화.png
-- 방 › 붕옥 › 세공 강화하기 › 일괄 강화 › 일괄 강화 — shots/late-shinigami-land-185-방_붕옥_세공_강화하기_일괄_강화_일괄_강화.png
-- 방 › 캐릭터 — shots/late-shinigami-land-186-방_캐릭터.png · 문제 2
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 — shots/late-shinigami-land-187-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 배부름 설명 — shots/late-shinigami-land-188-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_배부름_설명.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 컨디션 설명 — shots/late-shinigami-land-189-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_컨디션_설명.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 체력98· 최대 체력 212 — 설명 — shots/late-shinigami-land-190-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_체력98_최대_체력_212_설명.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 힘117 — 설명 — shots/late-shinigami-land-191-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_힘117_설명.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 도움말 — shots/late-shinigami-land-192-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_도움말.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 도움말 › 다시 보기 — shots/late-shinigami-land-193-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_도움말_다시_보기.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 도움말 › 목표 — shots/late-shinigami-land-194-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_도움말_목표.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 도움말 › 닫기 — shots/late-shinigami-land-195-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_도움말_닫기.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 도움말 › 대원실 — shots/late-shinigami-land-196-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_도움말_대원실.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 도움말 › 모험 — shots/late-shinigami-land-197-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_도움말_모험.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 환생 — shots/late-shinigami-land-198-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_환생.png
-- 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 환생 › 다음 — 최종 확인 — shots/late-shinigami-land-199-방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0_환생_다음_최종_확인.png
-- 방 › 캐릭터 › 상태 설명 — shots/late-shinigami-land-200-방_캐릭터_상태_설명.png
-- 방 › 캐릭터 › 식사 / 영력 보급 — shots/late-shinigami-land-201-방_캐릭터_식사_영력_보급.png · 문제 5
-- 방 › 캐릭터 › 식사 / 영력 보급 › 식량 종류 일반 — 누르면 보급 — shots/late-shinigami-land-202-방_캐릭터_식사_영력_보급_식량_종류_일반_누르면_보급.png · 문제 5
-- 방 › 캐릭터 › 식사 / 영력 보급 › 식량 종류 일반 — 누르면 보급 › 소모품 — shots/late-shinigami-land-203-방_캐릭터_식사_영력_보급_식량_종류_일반_누르면_보급_소모품.png · 문제 8
-- 방 › 캐릭터 › 식사 / 영력 보급 › 식량 종류 일반 — 누르면 보급 › 대기 보상 — shots/late-shinigami-land-204-방_캐릭터_식사_영력_보급_식량_종류_일반_누르면_보급_대기_보상.png
-- 방 › 캐릭터 › 식사 / 영력 보급 › 식량 종류 일반 — 누르면 보급 › 더보기 — shots/late-shinigami-land-205-방_캐릭터_식사_영력_보급_식량_종류_일반_누르면_보급_더보기.png · 문제 5
-- 방 › 캐릭터 › 식사 / 영력 보급 › 첫 끼니 999개, 배부름 +100 · 체력 +8% · — shots/late-shinigami-land-206-방_캐릭터_식사_영력_보급_첫_끼니_999개_배부름_100_체력_8_.png · 문제 5
-- 방 › 캐릭터 › 식사 / 영력 보급 › 첫 끼니 999개, 배부름 +100 · 체력 +8% · › 캐릭터 — shots/late-shinigami-land-207-방_캐릭터_식사_영력_보급_첫_끼니_999개_배부름_100_체력_8_캐릭터.png · 문제 2
-- 방 › 캐릭터 › 식사 / 영력 보급 › 첫 끼니 999개, 배부름 +100 · 체력 +8% · › 소모품 — shots/late-shinigami-land-208-방_캐릭터_식사_영력_보급_첫_끼니_999개_배부름_100_체력_8_소모품.png · 문제 8
-- 방 › 캐릭터 › 식사 / 영력 보급 › 첫 끼니 999개, 배부름 +100 · 체력 +8% · › 더보기 — shots/late-shinigami-land-209-방_캐릭터_식사_영력_보급_첫_끼니_999개_배부름_100_체력_8_더보기.png · 문제 5
-- 방 › 소모품 — shots/late-shinigami-land-210-방_소모품.png · 문제 8
-- 방 › 소모품 › 각성제 999개, 컨디션 +30 — shots/late-shinigami-land-211-방_소모품_각성제_999개_컨디션_30.png · 문제 8
-- 방 › 소모품 › 각성제 999개, 컨디션 +30 › 식사 / 영력 보급 — shots/late-shinigami-land-212-방_소모품_각성제_999개_컨디션_30_식사_영력_보급.png · 문제 5
-- 방 › 소모품 › 각성제 999개, 컨디션 +30 › 식사 / 영력 보급 › 식량 종류 일반 — 누르면 보급 — shots/late-shinigami-land-213-방_소모품_각성제_999개_컨디션_30_식사_영력_보급_식량_종류_일반_누르면_보급.png · 문제 5
-- 방 › 소모품 › 각성제 999개, 컨디션 +30 › 식사 / 영력 보급 › 식사 / 영력 보급 — shots/late-shinigami-land-214-방_소모품_각성제_999개_컨디션_30_식사_영력_보급_식사_영력_보급.png · 문제 2
-- 방 › 소모품 › 각성제 999개, 컨디션 +30 › 식사 / 영력 보급 › 더보기 — shots/late-shinigami-land-215-방_소모품_각성제_999개_컨디션_30_식사_영력_보급_더보기.png · 문제 5
-- 방 › 소모품 › 더보기 — shots/late-shinigami-land-216-방_소모품_더보기.png · 문제 5
-- 방 › 소모품 › 더보기 › 설정 — shots/late-shinigami-land-217-방_소모품_더보기_설정.png
-- 방 › 소모품 › 더보기 › 설정 › 소리 — shots/late-shinigami-land-218-방_소모품_더보기_설정_소리.png
-- 방 › 소모품 › 더보기 › 설정 › 소리 › 현재 곡만 반복 — shots/late-shinigami-land-219-방_소모품_더보기_설정_소리_현재_곡만_반복.png
-- 방 › 소모품 › 더보기 › 설정 › 소리 › 다음 곡 — shots/late-shinigami-land-220-방_소모품_더보기_설정_소리_다음_곡.png
-- 방 › 소모품 › 더보기 › 설정 › 소리 › 난무의 멜로디 목록에 포함 — shots/late-shinigami-land-221-방_소모품_더보기_설정_소리_난무의_멜로디_목록에_포함.png
-- 방 › 소모품 › 더보기 › 설정 › 전투 — shots/late-shinigami-land-222-방_소모품_더보기_설정_전투.png
-- 방 › 소모품 › 더보기 › 설정 › 전투 › 피해 숫자 — shots/late-shinigami-land-223-방_소모품_더보기_설정_전투_피해_숫자.png
-- 방 › 소모품 › 더보기 › 설정 › 기타 — shots/late-shinigami-land-224-방_소모품_더보기_설정_기타.png
-- 방 › 소모품 › 더보기 › 설정 › 다마고치 모드 — shots/late-shinigami-land-225-방_소모품_더보기_설정_다마고치_모드.png
-- 방 › 소모품 › 더보기 › 설정 › 2배 — shots/late-shinigami-land-226-방_소모품_더보기_설정_2배.png
-- 대본 시작 — shots/late-shinigami-land-227-대본_시작.png
-- 대본 시작/설정 — shots/late-shinigami-land-228-대본_시작_설정.png
-- 대본 시작/설정/탭2 — shots/late-shinigami-land-229-대본_시작_설정_탭2.png
-- 대본 시작/설정/탭3 — shots/late-shinigami-land-230-대본_시작_설정_탭3.png
-- 대본 시작/설정/탭4 — shots/late-shinigami-land-231-대본_시작_설정_탭4.png
-- 대본 시작/슬롯 — shots/late-shinigami-land-232-대본_시작_슬롯.png
-- 대본 시작/종족 — shots/late-shinigami-land-233-대본_시작_종족.png
-- 대본 시작/종족/종족 카드 고르기 — shots/late-shinigami-land-234-대본_시작_종족_종족_카드_고르기.png
-- 대본 탑 — shots/late-shinigami-land-235-대본_탑.png
-- 대본 탑/탭2 — shots/late-shinigami-land-236-대본_탑_탭2.png
-- 대본 탑/탭3 — shots/late-shinigami-land-237-대본_탑_탭3.png
-- 대본 탑/탭4 — shots/late-shinigami-land-238-대본_탑_탭4.png
-- 대본 원정 출발/가져갈 타일 고르기 — shots/late-shinigami-land-239-대본_원정_출발_가져갈_타일_고르기.png
-- 대본 원정 출발/가져갈 타일 빼기 — shots/late-shinigami-land-240-대본_원정_출발_가져갈_타일_빼기.png
-- 대본 원정 걷기 — shots/late-shinigami-land-241-대본_원정_걷기.png
-- 대본 테스트 패널 — shots/late-shinigami-land-242-대본_테스트_패널.png
-- 대본 테스트 패널/탭1 — shots/late-shinigami-land-243-대본_테스트_패널_탭1.png
-- 대본 테스트 고르기 목록/진화체 목록 열기 — shots/late-shinigami-land-244-대본_테스트_고르기_목록_진화체_목록_열기.png
-- 대본 테스트 불러오기 — shots/late-shinigami-land-245-대본_테스트_불러오기.png
-- 대본 테스트 불러오기/끄기 확인 창 — shots/late-shinigami-land-246-대본_테스트_불러오기_끄기_확인_창.png
-- 대본 사진 — shots/late-shinigami-land-247-대본_사진.png
-- 대본 사진/탭2 — shots/late-shinigami-land-248-대본_사진_탭2.png
-- 대본 사진/탭3 — shots/late-shinigami-land-249-대본_사진_탭3.png
-- 대본 사진/탭4 — shots/late-shinigami-land-250-대본_사진_탭4.png
-- 대본 온천 — shots/late-shinigami-land-251-대본_온천.png
-- 대본 장터/월드맵 상인 배지 — shots/late-shinigami-land-252-대본_장터_월드맵_상인_배지.png · 문제 1
-- 대본 장터/상인 있음 — shots/late-shinigami-land-253-대본_장터_상인_있음.png
-- 대본 장터/우라하라 — shots/late-shinigami-land-254-대본_장터_우라하라.png
-- 대본 장터/우라하라/탭2 — shots/late-shinigami-land-255-대본_장터_우라하라_탭2.png
-- 대본 튜토리얼 안내 — shots/late-shinigami-land-256-대본_튜토리얼_안내.png
-- 대본 방 빈사·사망/낮은 값 — shots/late-shinigami-land-257-대본_방_빈사_사망_낮은_값.png · 문제 3
-- 대본 방 빈사·사망/48시간 뒤 — shots/late-shinigami-land-258-대본_방_빈사_사망_48시간_뒤.png
-- 대본 방 빈사·사망/48시간 뒤/먹이 누르기 — shots/late-shinigami-land-259-대본_방_빈사_사망_48시간_뒤_먹이_누르기.png · 문제 6
-- 대본 흡수·결과/포식 — shots/late-shinigami-land-260-대본_흡수_결과_포식.png
-- 대본 흡수·결과/포식 뒤로 확인 — shots/late-shinigami-land-261-대본_흡수_결과_포식_뒤로_확인.png
-- 대본 흡수·결과/내 상태 — shots/late-shinigami-land-262-대본_흡수_결과_내_상태.png
-- 대본 전투 — shots/late-shinigami-land-263-대본_전투.png
-- 대본 전투/0초 — shots/late-shinigami-land-264-대본_전투_0초.png
-- 대본 전투/3초 — shots/late-shinigami-land-265-대본_전투_3초.png
-- 대본 전투/5초 — shots/late-shinigami-land-266-대본_전투_5초.png
-- 대본 전투/8초 — shots/late-shinigami-land-267-대본_전투_8초.png
-- 대본 전투 소모품·장비 — shots/late-shinigami-land-268-대본_전투_소모품_장비.png
-- 대본 전투 소모품·장비/0초 — shots/late-shinigami-land-269-대본_전투_소모품_장비_0초.png
-- 대본 전투 소모품·장비/3초 — shots/late-shinigami-land-270-대본_전투_소모품_장비_3초.png
-- 대본 전투 소모품·장비/5초 — shots/late-shinigami-land-271-대본_전투_소모품_장비_5초.png
-- 대본 원정 결과 완주 — shots/late-shinigami-land-272-대본_원정_결과_완주.png
-- 대본 원정 결과 패배 — shots/late-shinigami-land-273-대본_원정_결과_패배.png
-- 대본 슬롯 지우기/불러오기 — shots/late-shinigami-land-274-대본_슬롯_지우기_불러오기.png
-- 대본 슬롯 지우기/지우기 확인 창 — shots/late-shinigami-land-275-대본_슬롯_지우기_지우기_확인_창.png
-- 대본 슬롯 지우기/슬롯 지우기 — shots/late-shinigami-land-276-대본_슬롯_지우기_슬롯_지우기.png
+- 세로 방 · 문제 2
+- 세로 방 › 수련장 · 문제 2
+- 세로 방 › 수련장 › 본능 수련. 이기면 레스렉시온이 강해진다.. 수련치 6
+- 세로 방 › 수련장 › 아란칼화. 클리어 후 레스렉시온을 쓸 수 있다.. 상대
+- 세로 방 › 책장 · 문제 1
+- 세로 방 › 책장 › 진화체 도감
+- 세로 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 · 문제 1
+- 세로 방 › 책장 › 길리안
+- 세로 방 › 책장 › 가시형 아쥬커스
+- 세로 방 › 책장 › 뱀형 아쥬커스
+- 세로 방 › 책장 › 마르티요 지금
+- 세로 방 › 가방 · 문제 4
+- 세로 방 › 가방 › 무기
+- 세로 방 › 가방 › 무기 › 손잡이 +0 / 100
+- 세로 방 › 가방 › 무기 › 코등이 +0 / 100
+- 세로 방 › 가방 › 펫9 · 문제 1
+- 세로 방 › 가방 › 펫9 › 까마귀
+- 세로 방 › 가방 › 펫9 › 지옥나비
+- 세로 방 › 가방 › 슬롯 · 문제 1
+- 세로 방 › 가방 › 슬롯 › 본체 슬롯 1번 칸 기합 · 진화체 메인 블록(뺄 수 
+- 세로 방 › 가방 › 타일17
+- 세로 방 › 가방 › 타일17 › 합성
+- 세로 방 › 가방 › 소모품 · 문제 1
+- 세로 방 › 가방 › 소모품 › 약9 · 문제 1
+- 세로 방 › 가방 › 소모품 › 약9 › 소형 회복약 보유 999 못 씀
+- 세로 방 › 가방 › 소모품 › 약9 › 중형 회복약 보유 999 못 씀
+- 세로 방 › 가방 › 소모품 › 전투 소모품1 · 문제 1
+- 세로 방 › 가방 › 소모품 › 전투 소모품1 › 전투 각성제 보유 999 칸에 넣기
+- 세로 방 › 가방 › 소모품 › 출정품3 · 문제 2
+- 세로 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음
+- 세로 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 2: 비어 있음
+- 세로 방 › 가방 › 소모품 › 출정품3 › 용기의 물약 보유 999 칸에 넣기
+- 세로 방 › 가방 › 소모품 › 출정품3 › 철피 물약 보유 999 칸에 넣기
+- 세로 방 › 가방 › 소모품 › 각인0
+- 세로 방 › 가방 › 소모품 › 각인0 › 각인 강화
+- 세로 방 › 가방 › 소모품 › 각인0 › 각인 합성
+- 세로 방 › 가방 › 소모품 › 기타4 · 문제 1
+- 세로 방 › 가방 › 소모품 › 기타4 › 노력치 초기화권 (−1) ×999
+- 세로 방 › 가방 › 소모품 › 기타4 › 노력치 초기화권 (−10) ×999
+- 세로 방 › 가방 › 소모품 › 입장권4 · 문제 1
+- 세로 방 › 가방 › 소모품 › 입장권4 › 수련권 ×3
+- 세로 방 › 가방 › 소모품 › 입장권4 › 요일던전 입장권 ×2
+- 세로 방 › 가방 › 소모품 › 주먹밥 ×999
+- 세로 방 › 가방 › 소모품 › 초밥 ×999
+- 세로 방 › 가방 › 스킨
+- 세로 방 › 가방 › 스킨 › 펫9 · 문제 1
+- 세로 방 › 가방 › 스킨 › 공격 이펙트11
+- 세로 방 › 가방 › 스킨 › 공격 이펙트11 › 검은 영압 착용
+- 세로 방 › 가방 › 스킨 › 공격 이펙트11 › 푸른 영압 착용
+- 세로 방 › 가방 › 스킨 › 이동 이펙트3
+- 세로 방 › 가방 › 스킨 › 이동 이펙트3 › 모래 착용
+- 세로 방 › 가방 › 스킨 › 이동 이펙트3 › 핏자국 착용
+- 세로 방 › 가방 › 스킨 › 키링3
+- 세로 방 › 가방 › 스킨 › 키링3 › 가면 조각 착용
+- 세로 방 › 가방 › 스킨 › 키링3 › 뼈 방울 착용
+- 세로 방 › 가방 › 스킨 › 기기3 · 문제 1
+- 세로 방 › 가방 › 스킨 › 연출·꾸밈31
+- 세로 방 › 가방 › 스킨 › 연출·꾸밈31 › 영압 연기 착용
+- 세로 방 › 가방 › 스킨 › 연출·꾸밈31 › 푸른 불꽃 착용
+- 세로 방 › 가방 › 스킨 › 특수0
+- 세로 방 › 가방 › 스킨 › 한정0
+- 세로 방 › 가방 › 스킨 › 한정0 › 헤어0
+- 세로 방 › 가방 › 스킨 › 한정0 › 복장0
+- 세로 방 › 가방 › 스킨 › 길리안2
+- 세로 방 › 가방 › 스킨 › 길리안2 › 길리안 장착
+- 세로 방 › 가방 › 스킨 › 길리안2 › 길리안 외눈형 장착
+- 세로 방 › 가방 › 스킨 › 아쥬커스7
+- 세로 방 › 가방 › 스킨 › 아쥬커스7 › 가시형 장착
+- 세로 방 › 가방 › 스킨 › 아쥬커스7 › 뱀형 장착
+- 세로 방 › 가방 › 스킨 › 바스트로데1
+- 세로 방 › 가방 › 스킨 › 바스트로데1 › 4단계 바스트로데 장착
+- 세로 방 › 가방 › 스킨 › 아란칼1
+- 세로 방 › 가방 › 스킨 › 아란칼1 › 5단계 아란칼 장착
+- 세로 방 › 가방 › 스킨 › 초월자6
+- 세로 방 › 가방 › 스킨 › 초월자6 › 아이젠 장착
+- 세로 방 › 가방 › 스킨 › 초월자6 › 혈쇄 장착
+- 세로 방 › 가방 › 스킨 › 1단계 호로 장착
+- 세로 방 › 가방 › 스킨 › 거구 장착
+- 세로 방 › 가방 › 방어구: 비어 있음 · 문제 4
+- 세로 방 › 가방 › 전투 소모품: 비어 있음
+- 세로 방 › 가방 › 펫: 비어 있음 · 문제 4
+- 세로 방 › 가방 › 장신구 1: 비어 있음 · 문제 4
+- 세로 방 › 가방 › 자동 착용
+- 세로 방 › 월드맵
+- 세로 방 › 월드맵 › 시장
+- 세로 방 › 월드맵 › 번호 쟁탈전
+- 세로 방 › 월드맵 › 모험
+- 세로 방 › 월드맵 › 특수던전 · 문제 2
+- 세로 방 › 월드맵 › 온천
+- 세로 방 › 붕옥
+- 세로 방 › 붕옥 › 합체
+- 세로 방 › 붕옥 › 초월자 도감 0/6 · 문제 1
+- 세로 방 › 붕옥 › 붕옥 개발 0% 요약
+- 세로 방 › 붕옥 › 정제(혼백 여과기) 0 / 50강
+- 세로 방 › 붕옥 › 주입(영압 결정) 0 / 50강
+- 세로 방 › 붕옥 › 세공 강화하기
+- 세로 방 › 캐릭터 · 문제 2
+- 세로 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 광기 0
+- 세로 방 › 캐릭터 › 상태 설명
+- 세로 방 › 캐릭터 › 식사 / 영력 보급 · 문제 6
+- 세로 방 › 캐릭터 › 소모품 · 문제 9
+- 세로 방 › 캐릭터 › 대기 보상
+- 세로 방 › 캐릭터 › 더보기 · 문제 5
+- 세로 방 › 소모품 · 문제 9
+- 세로 방 › 소모품 › 각성제 999개, 컨디션 +30 · 문제 9
+- 세로 방 › 소모품 › 더보기 · 문제 5
 
-### late-shinigami-port (93)
+### late-shinigami-port (95)
 
-- 세로 방 — shots/late-shinigami-port-001-세로_방.png · 문제 2
-- 세로 방 › 수련장 — shots/late-shinigami-port-002-세로_방_수련장.png
-- 세로 방 › 수련장 › 참백도 수련. 이기면 만해가 강해진다.. 수련치 60/ — shots/late-shinigami-port-003-세로_방_수련장_참백도_수련_이기면_만해가_강해진다_수련치_60_.png
-- 세로 방 › 수련장 › 만해 구상화. 클리어 후 만해를 쓸 수 있다.. 상대: — shots/late-shinigami-port-004-세로_방_수련장_만해_구상화_클리어_후_만해를_쓸_수_있다_상대_.png
-- 세로 방 › 책장 — shots/late-shinigami-port-005-세로_방_책장.png
-- 세로 방 › 책장 › 진화체 도감 — shots/late-shinigami-port-006-세로_방_책장_진화체_도감.png
-- 세로 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준 — shots/late-shinigami-port-007-세로_방_책장_정렬_기준_기본_누르면_다음_기준.png
-- 세로 방 › 책장 › 영술원 학생 — shots/late-shinigami-port-008-세로_방_책장_영술원_학생.png
-- 세로 방 › 책장 › 평대원 노멀 — shots/late-shinigami-port-009-세로_방_책장_평대원_노멀.png
-- 세로 방 › 가방 — shots/late-shinigami-port-010-세로_방_가방.png
-- 세로 방 › 가방 › 무기 — shots/late-shinigami-port-011-세로_방_가방_무기.png
-- 세로 방 › 가방 › 무기 › 손잡이 +0 / 100 — shots/late-shinigami-port-012-세로_방_가방_무기_손잡이_0_100.png
-- 세로 방 › 가방 › 무기 › 코등이 +0 / 100 — shots/late-shinigami-port-013-세로_방_가방_무기_코등이_0_100.png
-- 세로 방 › 가방 › 슬롯 — shots/late-shinigami-port-014-세로_방_가방_슬롯.png
-- 세로 방 › 가방 › 타일12 — shots/late-shinigami-port-015-세로_방_가방_타일12.png
-- 세로 방 › 가방 › 타일12 › 합성 — shots/late-shinigami-port-016-세로_방_가방_타일12_합성.png
-- 세로 방 › 가방 › 타일12 › 타일 배치하러 가기 — shots/late-shinigami-port-017-세로_방_가방_타일12_타일_배치하러_가기.png
-- 세로 방 › 가방 › 소모품 — shots/late-shinigami-port-018-세로_방_가방_소모품.png
-- 세로 방 › 가방 › 소모품 › 약9 — shots/late-shinigami-port-019-세로_방_가방_소모품_약9.png
-- 세로 방 › 가방 › 소모품 › 약9 › 소형 회복약 보유 999 못 씀 — shots/late-shinigami-port-020-세로_방_가방_소모품_약9_소형_회복약_보유_999_못_씀.png
-- 세로 방 › 가방 › 소모품 › 약9 › 중형 회복약 보유 999 못 씀 — shots/late-shinigami-port-021-세로_방_가방_소모품_약9_중형_회복약_보유_999_못_씀.png
-- 세로 방 › 가방 › 소모품 › 전투 소모품1 — shots/late-shinigami-port-022-세로_방_가방_소모품_전투_소모품1.png
-- 세로 방 › 가방 › 소모품 › 전투 소모품1 › 전투 각성제 보유 999 칸에 넣기 — shots/late-shinigami-port-023-세로_방_가방_소모품_전투_소모품1_전투_각성제_보유_999_칸에_넣기.png
-- 세로 방 › 가방 › 소모품 › 출정품3 — shots/late-shinigami-port-024-세로_방_가방_소모품_출정품3.png
-- 세로 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음 — shots/late-shinigami-port-025-세로_방_가방_소모품_출정품3_출정품_칸_1_비어_있음.png
-- 세로 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 2: 비어 있음 — shots/late-shinigami-port-026-세로_방_가방_소모품_출정품3_출정품_칸_2_비어_있음.png
-- 세로 방 › 가방 › 소모품 › 출정품3 › 용기의 물약 보유 999 칸에 넣기 — shots/late-shinigami-port-027-세로_방_가방_소모품_출정품3_용기의_물약_보유_999_칸에_넣기.png
-- 세로 방 › 가방 › 소모품 › 출정품3 › 철피 물약 보유 999 칸에 넣기 — shots/late-shinigami-port-028-세로_방_가방_소모품_출정품3_철피_물약_보유_999_칸에_넣기.png
-- 세로 방 › 가방 › 소모품 › 주먹밥 ×999 — shots/late-shinigami-port-029-세로_방_가방_소모품_주먹밥_999.png
-- 세로 방 › 가방 › 소모품 › 초밥 ×999 — shots/late-shinigami-port-030-세로_방_가방_소모품_초밥_999.png
-- 세로 방 › 가방 › 스킨 — shots/late-shinigami-port-031-세로_방_가방_스킨.png
-- 세로 방 › 가방 › 스킨 › 펫9 — shots/late-shinigami-port-032-세로_방_가방_스킨_펫9.png
-- 세로 방 › 가방 › 스킨 › 공격 이펙트11 — shots/late-shinigami-port-033-세로_방_가방_스킨_공격_이펙트11.png
-- 세로 방 › 가방 › 스킨 › 공격 이펙트11 › 검은 영압 착용 — shots/late-shinigami-port-034-세로_방_가방_스킨_공격_이펙트11_검은_영압_착용.png
-- 세로 방 › 가방 › 스킨 › 공격 이펙트11 › 푸른 영압 착용 — shots/late-shinigami-port-035-세로_방_가방_스킨_공격_이펙트11_푸른_영압_착용.png
-- 세로 방 › 가방 › 스킨 › 이동 이펙트3 — shots/late-shinigami-port-036-세로_방_가방_스킨_이동_이펙트3.png
-- 세로 방 › 가방 › 스킨 › 이동 이펙트3 › 모래 착용 — shots/late-shinigami-port-037-세로_방_가방_스킨_이동_이펙트3_모래_착용.png
-- 세로 방 › 가방 › 스킨 › 이동 이펙트3 › 핏자국 착용 — shots/late-shinigami-port-038-세로_방_가방_스킨_이동_이펙트3_핏자국_착용.png
-- 세로 방 › 가방 › 스킨 › 키링3 — shots/late-shinigami-port-039-세로_방_가방_스킨_키링3.png
-- 세로 방 › 가방 › 스킨 › 키링3 › 지옥나비 착용 — shots/late-shinigami-port-040-세로_방_가방_스킨_키링3_지옥나비_착용.png
-- 세로 방 › 가방 › 스킨 › 키링3 › 방울 착용 — shots/late-shinigami-port-041-세로_방_가방_스킨_키링3_방울_착용.png
-- 세로 방 › 가방 › 스킨 › 기기3 — shots/late-shinigami-port-042-세로_방_가방_스킨_기기3.png
-- 세로 방 › 가방 › 스킨 › 연출·꾸밈31 — shots/late-shinigami-port-043-세로_방_가방_스킨_연출_꾸밈31.png
-- 세로 방 › 가방 › 스킨 › 연출·꾸밈31 › 영압 연기 착용 — shots/late-shinigami-port-044-세로_방_가방_스킨_연출_꾸밈31_영압_연기_착용.png
-- 세로 방 › 가방 › 스킨 › 연출·꾸밈31 › 푸른 불꽃 착용 — shots/late-shinigami-port-045-세로_방_가방_스킨_연출_꾸밈31_푸른_불꽃_착용.png
-- 세로 방 › 가방 › 스킨 › 특수0 — shots/late-shinigami-port-046-세로_방_가방_스킨_특수0.png
-- 세로 방 › 가방 › 스킨 › 한정0 — shots/late-shinigami-port-047-세로_방_가방_스킨_한정0.png
-- 세로 방 › 가방 › 스킨 › 한정0 › 헤어0 — shots/late-shinigami-port-048-세로_방_가방_스킨_한정0_헤어0.png
-- 세로 방 › 가방 › 스킨 › 한정0 › 복장0 — shots/late-shinigami-port-049-세로_방_가방_스킨_한정0_복장0.png
-- 세로 방 › 가방 › 스킨 › 참백도0 — shots/late-shinigami-port-050-세로_방_가방_스킨_참백도0.png
-- 세로 방 › 가방 › 스킨 › 초월자6 — shots/late-shinigami-port-051-세로_방_가방_스킨_초월자6.png
-- 세로 방 › 가방 › 스킨 › 초월자6 › 아이젠 장착 — shots/late-shinigami-port-052-세로_방_가방_스킨_초월자6_아이젠_장착.png
-- 세로 방 › 가방 › 스킨 › 초월자6 › 혈쇄 장착 — shots/late-shinigami-port-053-세로_방_가방_스킨_초월자6_혈쇄_장착.png
-- 세로 방 › 가방 › 스킨 › 1단계 혼백 장착 — shots/late-shinigami-port-054-세로_방_가방_스킨_1단계_혼백_장착.png
-- 세로 방 › 가방 › 스킨 › 2단계 영술원 학생 장착 — shots/late-shinigami-port-055-세로_방_가방_스킨_2단계_영술원_학생_장착.png
-- 세로 방 › 가방 › 기타5 — shots/late-shinigami-port-056-세로_방_가방_기타5.png
-- 세로 방 › 가방 › 기타5 › 노력치 초기화권 (−1) ×999 — shots/late-shinigami-port-057-세로_방_가방_기타5_노력치_초기화권_1_999.png
-- 세로 방 › 가방 › 기타5 › 노력치 초기화권 (−10) ×999 — shots/late-shinigami-port-058-세로_방_가방_기타5_노력치_초기화권_10_999.png
-- 세로 방 › 가방 › 방어구: 비어 있음 — shots/late-shinigami-port-059-세로_방_가방_방어구_비어_있음.png
-- 세로 방 › 가방 › 전투 소모품: 비어 있음 — shots/late-shinigami-port-060-세로_방_가방_전투_소모품_비어_있음.png
-- 세로 방 › 가방 › 펫: 비어 있음 — shots/late-shinigami-port-061-세로_방_가방_펫_비어_있음.png
-- 세로 방 › 가방 › 장신구 1: 비어 있음 — shots/late-shinigami-port-062-세로_방_가방_장신구_1_비어_있음.png
-- 세로 방 › 가방 › 자동 착용 — shots/late-shinigami-port-063-세로_방_가방_자동_착용.png
-- 세로 방 › 월드맵 — shots/late-shinigami-port-064-세로_방_월드맵.png
-- 세로 방 › 월드맵 › 시장 — shots/late-shinigami-port-065-세로_방_월드맵_시장.png
-- 세로 방 › 월드맵 › 진급 시험 — shots/late-shinigami-port-066-세로_방_월드맵_진급_시험.png
-- 세로 방 › 월드맵 › 모험 — shots/late-shinigami-port-067-세로_방_월드맵_모험.png
-- 세로 방 › 월드맵 › 특수던전 — shots/late-shinigami-port-068-세로_방_월드맵_특수던전.png
-- 세로 방 › 월드맵 › 온천 — shots/late-shinigami-port-069-세로_방_월드맵_온천.png
-- 세로 방 › 붕옥 — shots/late-shinigami-port-070-세로_방_붕옥.png
-- 세로 방 › 붕옥 › 합체 — shots/late-shinigami-port-071-세로_방_붕옥_합체.png
-- 세로 방 › 붕옥 › 초월자 도감 0/6 — shots/late-shinigami-port-072-세로_방_붕옥_초월자_도감_0_6.png
-- 세로 방 › 붕옥 › 붕옥 개발 0% 요약 — shots/late-shinigami-port-073-세로_방_붕옥_붕옥_개발_0_요약.png
-- 세로 방 › 붕옥 › 정제(혼백 여과기) 0 / 50강 — shots/late-shinigami-port-074-세로_방_붕옥_정제_혼백_여과기_0_50강.png
-- 세로 방 › 붕옥 › 주입(영압 결정) 0 / 50강 — shots/late-shinigami-port-075-세로_방_붕옥_주입_영압_결정_0_50강.png
-- 세로 방 › 붕옥 › 세공 강화하기 — shots/late-shinigami-port-076-세로_방_붕옥_세공_강화하기.png
-- 세로 방 › 캐릭터 — shots/late-shinigami-port-077-세로_방_캐릭터.png · 문제 2
-- 세로 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 — shots/late-shinigami-port-078-세로_방_캐릭터_상태_보기_배부름_80_컨디션_80_호로화_0.png
-- 세로 방 › 캐릭터 › 상태 설명 — shots/late-shinigami-port-079-세로_방_캐릭터_상태_설명.png
-- 세로 방 › 캐릭터 › 식사 / 영력 보급 — shots/late-shinigami-port-080-세로_방_캐릭터_식사_영력_보급.png · 문제 5
-- 세로 방 › 캐릭터 › 소모품 — shots/late-shinigami-port-081-세로_방_캐릭터_소모품.png · 문제 8
-- 세로 방 › 캐릭터 › 대기 보상 — shots/late-shinigami-port-082-세로_방_캐릭터_대기_보상.png
-- 세로 방 › 캐릭터 › 더보기 — shots/late-shinigami-port-083-세로_방_캐릭터_더보기.png · 문제 5
-- 세로 방 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 — shots/late-shinigami-port-084-세로_방_상태_보기_배부름_80_컨디션_80_호로화_0.png
-- 세로 방 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 배부름 설명 — shots/late-shinigami-port-085-세로_방_상태_보기_배부름_80_컨디션_80_호로화_0_배부름_설명.png
-- 세로 방 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 컨디션 설명 — shots/late-shinigami-port-086-세로_방_상태_보기_배부름_80_컨디션_80_호로화_0_컨디션_설명.png
-- 세로 방 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 체력98· 최대 체력 212 — 설명 — shots/late-shinigami-port-087-세로_방_상태_보기_배부름_80_컨디션_80_호로화_0_체력98_최대_체력_212_설명.png
-- 세로 방 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 힘117 — 설명 — shots/late-shinigami-port-088-세로_방_상태_보기_배부름_80_컨디션_80_호로화_0_힘117_설명.png
-- 세로 방 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 도움말 — shots/late-shinigami-port-089-세로_방_상태_보기_배부름_80_컨디션_80_호로화_0_도움말.png
-- 세로 방 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0 › 환생 — shots/late-shinigami-port-090-세로_방_상태_보기_배부름_80_컨디션_80_호로화_0_환생.png
-- 세로 방 › 소모품 — shots/late-shinigami-port-091-세로_방_소모품.png · 문제 8
-- 세로 방 › 소모품 › 각성제 999개, 컨디션 +30 — shots/late-shinigami-port-092-세로_방_소모품_각성제_999개_컨디션_30.png · 문제 8
-- 세로 방 › 소모품 › 더보기 — shots/late-shinigami-port-093-세로_방_소모품_더보기.png · 문제 5
+- 세로 방 · 문제 2
+- 세로 방 › 수련장 · 문제 2
+- 세로 방 › 수련장 › 참백도 수련. 이기면 만해가 강해진다.. 수련치 60/
+- 세로 방 › 수련장 › 만해 구상화. 클리어 후 만해를 쓸 수 있다.. 상대:
+- 세로 방 › 책장
+- 세로 방 › 책장 › 진화체 도감
+- 세로 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준
+- 세로 방 › 책장 › 영술원 학생
+- 세로 방 › 책장 › 평대원 노멀
+- 세로 방 › 가방 · 문제 4
+- 세로 방 › 가방 › 무기
+- 세로 방 › 가방 › 무기 › 손잡이 +0 / 100
+- 세로 방 › 가방 › 무기 › 코등이 +0 / 100
+- 세로 방 › 가방 › 펫9 · 문제 1
+- 세로 방 › 가방 › 펫9 › 까마귀
+- 세로 방 › 가방 › 펫9 › 지옥나비
+- 세로 방 › 가방 › 슬롯
+- 세로 방 › 가방 › 슬롯 › 참백도 슬롯 1번 칸 기합 일격 · 진화체 메인 블록(
+- 세로 방 › 가방 › 타일12
+- 세로 방 › 가방 › 타일12 › 합성
+- 세로 방 › 가방 › 소모품 · 문제 1
+- 세로 방 › 가방 › 소모품 › 약9 · 문제 1
+- 세로 방 › 가방 › 소모품 › 약9 › 소형 회복약 보유 999 못 씀
+- 세로 방 › 가방 › 소모품 › 약9 › 중형 회복약 보유 999 못 씀
+- 세로 방 › 가방 › 소모품 › 전투 소모품1 · 문제 1
+- 세로 방 › 가방 › 소모품 › 전투 소모품1 › 전투 각성제 보유 999 칸에 넣기
+- 세로 방 › 가방 › 소모품 › 출정품3 · 문제 2
+- 세로 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 1: 비어 있음
+- 세로 방 › 가방 › 소모품 › 출정품3 › 출정품 칸 2: 비어 있음
+- 세로 방 › 가방 › 소모품 › 출정품3 › 용기의 물약 보유 999 칸에 넣기
+- 세로 방 › 가방 › 소모품 › 출정품3 › 철피 물약 보유 999 칸에 넣기
+- 세로 방 › 가방 › 소모품 › 각인0
+- 세로 방 › 가방 › 소모품 › 각인0 › 각인 강화
+- 세로 방 › 가방 › 소모품 › 각인0 › 각인 합성
+- 세로 방 › 가방 › 소모품 › 기타4 · 문제 1
+- 세로 방 › 가방 › 소모품 › 기타4 › 노력치 초기화권 (−1) ×999
+- 세로 방 › 가방 › 소모품 › 기타4 › 노력치 초기화권 (−10) ×999
+- 세로 방 › 가방 › 소모품 › 입장권4 · 문제 1
+- 세로 방 › 가방 › 소모품 › 입장권4 › 수련권 ×3
+- 세로 방 › 가방 › 소모품 › 입장권4 › 요일던전 입장권 ×2
+- 세로 방 › 가방 › 소모품 › 주먹밥 ×999
+- 세로 방 › 가방 › 소모품 › 초밥 ×999
+- 세로 방 › 가방 › 스킨
+- 세로 방 › 가방 › 스킨 › 펫9 · 문제 1
+- 세로 방 › 가방 › 스킨 › 공격 이펙트11
+- 세로 방 › 가방 › 스킨 › 공격 이펙트11 › 검은 영압 착용
+- 세로 방 › 가방 › 스킨 › 공격 이펙트11 › 푸른 영압 착용
+- 세로 방 › 가방 › 스킨 › 이동 이펙트3
+- 세로 방 › 가방 › 스킨 › 이동 이펙트3 › 모래 착용
+- 세로 방 › 가방 › 스킨 › 이동 이펙트3 › 핏자국 착용
+- 세로 방 › 가방 › 스킨 › 키링3
+- 세로 방 › 가방 › 스킨 › 키링3 › 지옥나비 착용
+- 세로 방 › 가방 › 스킨 › 키링3 › 방울 착용
+- 세로 방 › 가방 › 스킨 › 기기3 · 문제 1
+- 세로 방 › 가방 › 스킨 › 연출·꾸밈31
+- 세로 방 › 가방 › 스킨 › 연출·꾸밈31 › 영압 연기 착용
+- 세로 방 › 가방 › 스킨 › 연출·꾸밈31 › 푸른 불꽃 착용
+- 세로 방 › 가방 › 스킨 › 특수0
+- 세로 방 › 가방 › 스킨 › 한정0
+- 세로 방 › 가방 › 스킨 › 한정0 › 헤어0
+- 세로 방 › 가방 › 스킨 › 한정0 › 복장0
+- 세로 방 › 가방 › 스킨 › 참백도0
+- 세로 방 › 가방 › 스킨 › 초월자6
+- 세로 방 › 가방 › 스킨 › 초월자6 › 아이젠 장착
+- 세로 방 › 가방 › 스킨 › 초월자6 › 혈쇄 장착
+- 세로 방 › 가방 › 스킨 › 1단계 혼백 장착
+- 세로 방 › 가방 › 스킨 › 2단계 영술원 학생 장착
+- 세로 방 › 가방 › 방어구: 비어 있음 · 문제 4
+- 세로 방 › 가방 › 전투 소모품: 비어 있음
+- 세로 방 › 가방 › 펫: 비어 있음 · 문제 4
+- 세로 방 › 가방 › 장신구 1: 비어 있음 · 문제 4
+- 세로 방 › 가방 › 자동 착용
+- 세로 방 › 월드맵
+- 세로 방 › 월드맵 › 시장
+- 세로 방 › 월드맵 › 진급 시험
+- 세로 방 › 월드맵 › 모험
+- 세로 방 › 월드맵 › 특수던전 · 문제 2
+- 세로 방 › 월드맵 › 온천
+- 세로 방 › 붕옥
+- 세로 방 › 붕옥 › 합체
+- 세로 방 › 붕옥 › 초월자 도감 0/6 · 문제 1
+- 세로 방 › 붕옥 › 붕옥 개발 0% 요약
+- 세로 방 › 붕옥 › 정제(혼백 여과기) 0 / 50강
+- 세로 방 › 붕옥 › 주입(영압 결정) 0 / 50강
+- 세로 방 › 붕옥 › 세공 강화하기
+- 세로 방 › 캐릭터 · 문제 2
+- 세로 방 › 캐릭터 › 상태 보기: 배부름 80, 컨디션 80, 호로화 0
+- 세로 방 › 캐릭터 › 상태 설명
+- 세로 방 › 캐릭터 › 식사 / 영력 보급 · 문제 6
+- 세로 방 › 캐릭터 › 소모품 · 문제 9
+- 세로 방 › 캐릭터 › 대기 보상
+- 세로 방 › 캐릭터 › 더보기 · 문제 5
+- 세로 방 › 소모품 · 문제 9
+- 세로 방 › 소모품 › 각성제 999개, 컨디션 +30 · 문제 9
+- 세로 방 › 소모품 › 더보기 · 문제 5

@@ -373,7 +373,7 @@ function layoutInPage(cfg) {
   const parents = new Set();
   for (const a of atoms) { const c = a.e.closest('[class*="bha-"]'); if (c?.parentElement) parents.add(c.parentElement); }
   for (const e of scope.querySelectorAll('*')) if (e.children.length >= 3) parents.add(e);
-  for (const par of parents) {
+  for (const par of (ROT ? [] : parents)) { // 세로 폰은 같은 배치를 돌린 것 — 가로에서 본다
     if (!inTop(par) || !shown(par)) continue;
     const groups = new Map();
     for (const c of par.children) {
@@ -471,6 +471,7 @@ function layoutInPage(cfg) {
     if (A.e.contains(B.e) || B.e.contains(A.e)) continue;
     const ca = cardOf(A.e); if (!ca || ca !== cardOf(B.e)) continue;
     if (blockOf(A.e) === blockOf(B.e)) continue;
+    if (A.e.closest('.bha-more') || B.e.closest('.bha-more')) continue; // '더 있음' 띠는 내용 위에 얹는 안내
     const vo = Math.min(A.body.bottom, B.body.bottom) - Math.max(A.body.top, B.body.top);
     if (vo < Math.min(A.body.height, B.body.height) * 0.5) continue;
     const gap = Math.max(B.body.left - A.body.right, A.body.left - B.body.right);
@@ -478,6 +479,38 @@ function layoutInPage(cfg) {
     const tk = [keyOf(A.e), keyOf(B.e)].sort().join('↔');
     if (tightSeen.has(tk)) continue; tightSeen.add(tk);
     out.push({ kind: '글자 붙음', key: `${keyOf(A.e)} ↔ ${keyOf(B.e)}`, detail: `같은 칸 안 두 글자 사이 ${Math.round(gap)}px (< 4px)`, rect: R(A.r), path: pathOf(A.e) });
+  }
+
+  // ⑪ 카드 안 그림이 작음 (C.809, 사용자 2026-12-10 "그림 들어가고 블록형태인건 사진 다 크게 보이게 해"): 테두리·바탕 있는 카드(가로세로 비 0.5~2, 48px 이상)에
+  //    그림(img·canvas·svg)과 글자가 함께 있는데 가장 큰 그림이 카드 안쪽 넓이의 35% 미만이거나 높이가 카드 높이의 55% 미만
+  const cardSeen = new Set();
+  for (const c of scope.querySelectorAll('button, [role="button"], div, li, section')) {
+    if (!inTop(c) || !shown(c) || !boxy(c)) continue;
+    if (c.matches('.bha-btn, .bha-chip, .bha-tag, .bha-info, .bha-panel, .bha-actfx, .bha-actfx *, [data-audit-skip]') || c.closest('.bha-dev__side')) continue;
+    const r = c.getBoundingClientRect();
+    const w = ROT ? r.height : r.width, h = ROT ? r.width : r.height;
+    if (w < 48 || h < 48 || w / h > 2 || h / w > 2) continue;
+    if (!(c.textContent || '').trim()) continue;
+    const arts = [...c.querySelectorAll('img, canvas, svg')].filter((d) => !d.parentElement.closest('svg') && shown(d));
+    if (!arts.length) continue;
+    // 카드 안에 다른 카드가 있으면(묶음 판) 카드가 아니다
+    if ([...c.querySelectorAll('button, [role="button"]')].some((x) => x !== c && boxy(x) && x.getBoundingClientRect().width > 40)) continue;
+    const cs2 = cs(c);
+    const iw = r.width - parseFloat(cs2.paddingLeft) - parseFloat(cs2.paddingRight), ih = r.height - parseFloat(cs2.paddingTop) - parseFloat(cs2.paddingBottom);
+    let best = null;
+    for (const d of arts) { const q = d.getBoundingClientRect(); if (!best || q.width * q.height > best.width * best.height) best = q; }
+    // 그림이 주인공인 카드만: 가장 큰 그림이 24px 이상(작은 아이콘 + 글 카드 — 타일 카드·상태 박스 등은 대상 아님)
+    if (Math.min(best.width, best.height) < 24) continue;
+    const ah = ROT ? best.width : best.height;
+    const fa = (best.width * best.height) / Math.max(1, iw * ih), fh = ah / h;
+    const aw = ROT ? best.height : best.width, cw = ROT ? ih : iw;
+    // 높이 기준은 높이에 막힌 그림만 — 가로로 긴 그림(까마귀 등)이 카드 안쪽 폭을 90% 넘게 쓰면 더 키울 수 없다.
+    // 넓이 기준도 같은 식 — 세로로 긴 그림(지옥나비 등)이 카드 높이의 60% 넘게 쓰면 더 키울 수 없다
+    const wideMax = aw >= cw * 0.9;
+    if ((fh >= 0.55 || wideMax) && (fa >= 0.35 || fh >= 0.6 || wideMax)) continue;
+    const ck = [...c.classList].filter((x) => x.startsWith('bha-') && !x.startsWith('is-')).slice(0, 3).join('.');
+    if (cardSeen.has(ck)) continue; cardSeen.add(ck);
+    push('카드 그림 작음', c, `그림 ${Math.round(best.width)}×${Math.round(best.height)} · 카드 ${Math.round(r.width)}×${Math.round(r.height)} (넓이 ${Math.round(fa * 100)}% · 높이 ${Math.round(fh * 100)}%)`, r);
   }
 
   // 페이지 가로 스크롤
@@ -585,4 +618,64 @@ function selectedTabInPage() {
   return null;
 }
 
-module.exports = { layoutInPage, fingerprintInPage, clickablesInPage, markInPage, selectedTabInPage };
+/** ⑫ 스크롤 뒤 바깥 칸 넘침 · ⑬ 막대 자리 안 비움 (C.809 — 사용자 2026-12-10 "옆에 바 누르고 드래그하니까 갑자기 오른쪽 긴 바 하나 더 생겼거든??",
+ *  "에픽은 … 바 떠서 왼쪽으로 밀리고, 히든은 … 길게 나오잖아"). 비동기 — 스크롤 칸을 여러 자리로 옮겨 보고 원래 자리로 되돌린다.
+ *  ⑫ = 안쪽 칸을 스크롤했을 때 바깥 스크롤 칸(조상)이 새로 넘치거나(막대가 생김) 같이 스크롤됨.
+ *  ⑬ = 세로 스크롤 칸이 막대가 있든 없든 내용 폭이 같도록 막대 자리를 늘 비워 두지 않음(scrollbar-gutter: stable 아님 · 막대 숨김도 아님) */
+async function scrollSpillInPage() {
+  const out = [];
+  const lcd = document.querySelector('.bha-lcd');
+  if (!lcd) return out;
+  const SKIP = '.bha-dev__side, .bha-testband, [data-audit-skip], .bha-toast, .bha-toasts, .bha-test';
+  const bhaCls = (e) => [...(e.classList || [])].filter((c) => c.startsWith('bha-') && c !== 'bha-sel').slice(0, 2).join('.');
+  const keyOf = (e) => `${e.tagName.toLowerCase()}.${bhaCls(e) || bhaCls(e.parentElement || e) || '?'}`;
+  const pathOf = (e) => { const parts = []; for (let p = e; p && p !== document.body && parts.length < 4; p = p.parentElement) { const c = bhaCls(p); if (c) parts.unshift(c.split('.')[0]); } return parts.join(' > '); };
+  const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const scrollY = (e) => { const s = getComputedStyle(e); return /auto|scroll/.test(s.overflowY); };
+  const scrollAny = (e) => { const s = getComputedStyle(e); return /auto|scroll/.test(s.overflowY) || /auto|scroll/.test(s.overflowX); };
+  const visible = (e) => { if (e.closest(SKIP) || e.closest('[hidden]')) return false; const r = e.getBoundingClientRect(); if (r.width < 40 || r.height < 40) return false; for (let p = e; p; p = p.parentElement) { const s = getComputedStyle(p); if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) < 0.05) return false; } return true; };
+  const boxes = [...lcd.querySelectorAll('*')].filter((e) => scrollAny(e) && visible(e));
+  // ⑬ 막대 자리
+  for (const e of boxes) {
+    if (!scrollY(e)) continue;
+    const s = getComputedStyle(e);
+    if (s.scrollbarWidth === 'none' || /stable/.test(s.scrollbarGutter)) continue;
+    if (e.scrollHeight <= e.clientHeight + 1) continue; // 지금 넘치는(막대가 생기는) 칸만 — 같은 칸이 탭·내용에 따라 넘치면 그 상태에서 잡힌다
+    out.push({ kind: '막대 자리 안 비움', key: keyOf(e), detail: `overflow-y ${s.overflowY} · scrollbar-gutter ${s.scrollbarGutter} — 막대가 생기면 내용 폭이 줄어든다`, rect: null, path: pathOf(e) });
+  }
+  // ⑫ 스크롤 뒤 바깥 칸
+  const inner = boxes.filter((e) => e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 2);
+  const seen = new Set();
+  for (const e of inner) {
+    const anc = [];
+    for (let p = e.parentElement; p && p !== document.documentElement; p = p.parentElement) if (p === document.body || scrollAny(p)) anc.push(p);
+    if (!anc.length) continue;
+    const before = anc.map((a) => ({ a, oy: a.scrollHeight > a.clientHeight, ox: a.scrollWidth > a.clientWidth, st: a.scrollTop, sl: a.scrollLeft }));
+    const st0 = e.scrollTop, sl0 = e.scrollLeft;
+    const maxY = e.scrollHeight - e.clientHeight, maxX = e.scrollWidth - e.clientWidth;
+    let bad = null;
+    for (const f of [0.13, 0.37, 0.5, 0.71, 1]) {
+      if (maxY > 2) e.scrollTop = Math.round(maxY * f);
+      if (maxX > 2) e.scrollLeft = Math.round(maxX * f);
+      e.dispatchEvent(new Event('scroll'));
+      await frame();
+      for (const b of before) {
+        const oy = b.a.scrollHeight > b.a.clientHeight, ox = b.a.scrollWidth > b.a.clientWidth;
+        if ((oy && !b.oy) || (ox && !b.ox) || b.a.scrollTop !== b.st || b.a.scrollLeft !== b.sl) { bad = { a: b.a, f, h: `${b.a.scrollHeight}/${b.a.clientHeight}`, w: `${b.a.scrollWidth}/${b.a.clientWidth}`, st: b.a.scrollTop }; break; }
+      }
+      if (bad) break;
+    }
+    e.scrollTop = st0; e.scrollLeft = sl0; e.dispatchEvent(new Event('scroll'));
+    for (const b of before) { b.a.scrollTop = b.st; b.a.scrollLeft = b.sl; }
+    if (bad) {
+      const k = `${keyOf(e)}→${keyOf(bad.a)}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push({ kind: '스크롤 뒤 바깥 칸 넘침', key: k, detail: `안쪽을 ${Math.round(bad.f * 100)}% 내리자 바깥 칸 높이 ${bad.h} · 폭 ${bad.w} · scrollTop ${bad.st} (막대가 생김)`, rect: null, path: pathOf(e) });
+    }
+  }
+  await frame();
+  return out;
+}
+
+module.exports = { scrollSpillInPage, layoutInPage, fingerprintInPage, clickablesInPage, markInPage, selectedTabInPage };

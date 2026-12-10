@@ -155,7 +155,7 @@
 .bha-nest__stateleft { font-size: var(--bha-fs-xs); white-space: nowrap; }
 /* 상태 막대 5: 한 줄 = 아이콘·이름·ⓘ | 막대 | 값 */
 .bha-care-page .bha-nest__status { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
-.bha-care-page .bha-nest__status .bha-meter { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; column-gap: var(--bha-sp-2); row-gap: 0; min-height: 36px; }
+.bha-care-page .bha-nest__status .bha-meter { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; column-gap: var(--bha-sp-2); row-gap: 0; min-height: calc(var(--bha-sp-9) + var(--bha-sp-1)); } /* C.809: 36 → 34 — 정수 배율(C.783) 뒤 왼쪽 칸이 6px 넘쳐 [가방·장비] 버튼이 잘리고 칸에 막대가 생겼다 */
 .bha-care-page .bha-nest__status .bha-meter__head { display: contents; }
 .bha-care-page .bha-nest__status .bha-meter__label { grid-column: 1; grid-row: 1; min-width: 0; font-size: var(--bha-fs-sm); white-space: nowrap; }
 .bha-care-page .bha-nest__status .bha-meter__track { grid-column: 2; grid-row: 1; }
@@ -980,7 +980,7 @@ button.bha-slot { cursor: pointer; }
 .bha-petmodal .bha-petups { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
 .bha-petup { display: grid; grid-template-columns: minmax(0, 7.5em) 4em minmax(0, 1fr) 84px; align-items: center; gap: var(--bha-sp-2); min-height: 30px; padding: 1px var(--bha-sp-1) 1px var(--bha-sp-3); border-radius: var(--bha-r-sm); background: var(--bha-bg-1); box-shadow: 0 0 0 1px var(--bha-line-1), inset 0 1px 0 var(--bha-hi); font-size: var(--bha-fs-xs); line-height: 1.25; }
 .bha-petup.is-none { opacity: .6; }
-.bha-petup__name { color: var(--bha-text-1); word-break: keep-all; overflow-wrap: anywhere; }
+.bha-petup__name { color: var(--bha-text-1); word-break: keep-all; overflow-wrap: anywhere; } 
 .bha-petup__lv { font-family: var(--bha-font-num); color: var(--bha-text-2); text-align: right; }
 .bha-petup__lv.is-up { color: var(--bha-good); }
 .bha-petup__eff { color: var(--bha-text-2); word-break: keep-all; overflow-wrap: anywhere; }
@@ -1093,3 +1093,9 @@ button.bha-slot { cursor: pointer; }
 .bha-dexframe--double .bha-dexcard__art, .bha-dexframe--heavy .bha-dexcard__art { background-color: var(--bha-bg-0); }
 .bha-dexframe--double .bha-dexcard__name, .bha-dexframe--heavy .bha-dexcard__name { background-color: var(--bha-bg-1); padding: 0 var(--bha-sp-1); }
 .bha-dexframe .bha-dexcard__new { z-index: 1; top: var(--bha-sp-3); left: var(--bha-sp-3); }
+/* C.809 펫 강화 줄: 칸마다 위 끝을 같게(위 맞춤) — 두 줄 이름(고유 특성 속도(주기↓))이 있는 줄만 가운데 맞춤으로 이름·값·버튼 자리가 어긋났다 */
+.bha-petup { align-items: start; }
+.bha-petup > :not(.bha-petup__btn) { padding-top: var(--bha-sp-3); }
+/* C.809 펫 창 오른쪽 칸 '▼ 더 있음' 띠 자리: 오른쪽 열(30% + 간격 뒤) 바닥 */
+.bha-petframe { position: relative; }
+.bha-petframe > .bha-more { left: calc(30% + var(--bha-sp-5)); right: 0; bottom: 0; }

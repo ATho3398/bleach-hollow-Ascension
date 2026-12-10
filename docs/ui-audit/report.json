@@ -1,18 +1,1598 @@
 {
- "states": 980,
- "problems": [],
+ "states": 626,
+ "problems": [
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-thall__card|본능 수련. 바스트로데가 되면 본능 수련이 ",
+   "detail": "그림 135×135 · 카드 205×296 (넓이 32% · 높이 46%)",
+   "rect": {
+    "l": 108,
+    "t": 72,
+    "w": 205,
+    "h": 296
+   },
+   "path": "bha-stage > bha-app > bha-thall__cards > bha-thall__card @bha-app.bha-lcdpage.bha-tower.bha-thall",
+   "where": [
+    {
+     "job": "early-hollow-land",
+     "state": "방 › 수련장",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-thall__card|훈련 인형. 훈련 인형이나 도감에서 만난 적",
+   "detail": "그림 135×135 · 카드 205×296 (넓이 32% · 높이 46%)",
+   "rect": {
+    "l": 531,
+    "t": 72,
+    "w": 205,
+    "h": 296
+   },
+   "path": "bha-stage > bha-app > bha-thall__cards > bha-thall__card @bha-app.bha-lcdpage.bha-tower.bha-thall",
+   "where": [
+    {
+     "job": "early-hollow-land",
+     "state": "방 › 수련장",
+     "shot": null
+    },
+    {
+     "job": "early-shinigami-land",
+     "state": "방 › 수련장",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|???",
+   "detail": "그림 53×53 · 카드 95×108 (넓이 39% · 높이 49%)",
+   "rect": {
+    "l": 417,
+    "t": 260,
+    "w": 95,
+    "h": 108
+   },
+   "path": "bha-lcdpage__body > bha-lcdpage__col > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-dex-page.bha-dexgrid-page",
+   "where": [
+    {
+     "job": "early-hollow-land",
+     "state": "방 › 책장",
+     "shot": null
+    },
+    {
+     "job": "early-hollow-land",
+     "state": "방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 붕옥 › 초월자 도감 0/6",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 붕옥 › 초월자 도감 0/6",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 붕옥 › 초월자 도감 0/6",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 붕옥 › 초월자 도감 0/6",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|기본 ✓ 착용 중",
+   "detail": "그림 30×30 · 카드 115×158 (넓이 6% · 높이 19%)",
+   "rect": {
+    "l": 114,
+    "t": 118,
+    "w": 115,
+    "h": 158
+   },
+   "path": "bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page",
+   "where": [
+    {
+     "job": "early-hollow-land",
+     "state": "방 › 가방 › 스킨 › 기기3",
+     "shot": null
+    },
+    {
+     "job": "early-shinigami-land",
+     "state": "방 › 가방 › 스킨 › 기기3",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 스킨 › 기기3",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 스킨 › 기기3",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 스킨 › 기기3",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 스킨 › 기기3",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|요일던전 입장권 ×2",
+   "detail": "그림 30×30 · 카드 145×118 (넓이 7% · 높이 25%)",
+   "rect": {
+    "l": 113,
+    "t": 123,
+    "w": 145,
+    "h": 118
+   },
+   "path": "bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page",
+   "where": [
+    {
+     "job": "early-hollow-land",
+     "state": "방 › 가방 › 입장권3",
+     "shot": null
+    },
+    {
+     "job": "early-shinigami-land",
+     "state": "방 › 가방 › 입장권3",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-thall__card|참백도 수련. 수석 대원이 되면 참백도 수련",
+   "detail": "그림 135×135 · 카드 205×296 (넓이 32% · 높이 46%)",
+   "rect": {
+    "l": 108,
+    "t": 72,
+    "w": 205,
+    "h": 296
+   },
+   "path": "bha-stage > bha-app > bha-thall__cards > bha-thall__card @bha-app.bha-lcdpage.bha-tower.bha-thall",
+   "where": [
+    {
+     "job": "early-shinigami-land",
+     "state": "방 › 수련장",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-thall__card|참백도 수련. 이기면 만해가 강해진다.. 수",
+   "detail": "그림 135×135 · 카드 205×296 (넓이 32% · 높이 46%)",
+   "rect": {
+    "l": 108,
+    "t": 72,
+    "w": 205,
+    "h": 296
+   },
+   "path": "bha-stage > bha-app > bha-thall__cards > bha-thall__card @bha-app.bha-lcdpage.bha-tower.bha-thall",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 수련장",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 수련장",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-thall__card|만해 구상화. 클리어 후 만해를 쓸 수 있다",
+   "detail": "그림 135×135 · 카드 205×296 (넓이 32% · 높이 46%)",
+   "rect": {
+    "l": 319,
+    "t": 72,
+    "w": 205,
+    "h": 296
+   },
+   "path": "bha-stage > bha-app > bha-thall__cards > bha-thall__card @bha-app.bha-lcdpage.bha-tower.bha-thall",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 수련장",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 수련장",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-eqslot|방어구: 비어 있음",
+   "detail": "그림 28×28 · 카드 72×72 (넓이 17% · 높이 39%)",
+   "rect": {
+    "l": 118,
+    "t": 80,
+    "w": 72,
+    "h": 72
+   },
+   "path": "bha-eqleft > bha-eqdoll > bha-eqcol > bha-eqslot @bha-app.bha-lcdpage.bha-chest-page.bha-equip-page",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 방어구: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 펫: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 장신구 1: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 방어구: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 펫: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 장신구 1: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 방어구: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 펫: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 장신구 1: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 방어구: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 펫: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 장신구 1: 비어 있음",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-eqslot.bha-eqslot--battle|전투 소모품: 비어 있음",
+   "detail": "그림 28×28 · 카드 72×72 (넓이 17% · 높이 39%)",
+   "rect": {
+    "l": 118,
+    "t": 156,
+    "w": 72,
+    "h": 72
+   },
+   "path": "bha-eqleft > bha-eqdoll > bha-eqcol > bha-eqslot @bha-app.bha-lcdpage.bha-chest-page.bha-equip-page",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 방어구: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 펫: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 장신구 1: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 방어구: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 펫: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 장신구 1: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 방어구: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 펫: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 장신구 1: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 방어구: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 펫: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 장신구 1: 비어 있음",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-eqslot.bha-eqslot--pet|펫: 비어 있음",
+   "detail": "그림 28×28 · 카드 72×72 (넓이 17% · 높이 39%)",
+   "rect": {
+    "l": 118,
+    "t": 232,
+    "w": 72,
+    "h": 72
+   },
+   "path": "bha-eqleft > bha-eqdoll > bha-eqcol > bha-eqslot @bha-app.bha-lcdpage.bha-chest-page.bha-equip-page",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 방어구: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 펫: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 장신구 1: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 방어구: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 펫: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 장신구 1: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 방어구: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 펫: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 장신구 1: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 방어구: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 펫: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 장신구 1: 비어 있음",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-eqslot|장신구 1: 비어 있음",
+   "detail": "그림 28×28 · 카드 72×72 (넓이 17% · 높이 39%)",
+   "rect": {
+    "l": 286,
+    "t": 80,
+    "w": 72,
+    "h": 72
+   },
+   "path": "bha-eqleft > bha-eqdoll > bha-eqcol > bha-eqslot @bha-app.bha-lcdpage.bha-chest-page.bha-equip-page",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 방어구: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 장신구 1: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 방어구: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 장신구 1: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 방어구: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 장신구 1: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 방어구: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 장신구 1: 비어 있음",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|지옥나비",
+   "detail": "그림 42×52 · 카드 146×84 (넓이 21% · 높이 62%)",
+   "rect": {
+    "l": 266,
+    "t": 80,
+    "w": 146,
+    "h": 84
+   },
+   "path": "bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 펫9",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 펫9",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|주먹밥 ×999",
+   "detail": "그림 34×32 · 카드 144×118 (넓이 9% · 높이 27%)",
+   "rect": {
+    "l": 114,
+    "t": 124,
+    "w": 144,
+    "h": 118
+   },
+   "path": "bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 소모품",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 소모품",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 소모품",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 소모품",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|소형 회복약 보유 999 못 씀",
+   "detail": "그림 34×32 · 카드 144×118 (넓이 9% · 높이 27%)",
+   "rect": {
+    "l": 114,
+    "t": 124,
+    "w": 144,
+    "h": 118
+   },
+   "path": "bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 소모품 › 약9",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 소모품 › 약9",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 소모품 › 약9",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 소모품 › 약9",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|전투 각성제 보유 999 칸에 넣기",
+   "detail": "그림 30×30 · 카드 144×123 (넓이 7% · 높이 24%)",
+   "rect": {
+    "l": 114,
+    "t": 124,
+    "w": 144,
+    "h": 123
+   },
+   "path": "bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 소모품 › 전투 소모품1",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 소모품 › 전투 소모품1",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 소모품 › 전투 소모품1",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 소모품 › 전투 소모품1",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-eqslot.bha-eqslot--sortie|출정품 칸 1: 비어 있음",
+   "detail": "그림 24×24 · 카드 60×66 (넓이 18% · 높이 36%)",
+   "rect": {
+    "l": 112,
+    "t": 122,
+    "w": 60,
+    "h": 66
+   },
+   "path": "bha-lcdpage__col > bha-stack > bha-sortie > bha-eqslot @bha-app.bha-lcdpage.bha-chest-page",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 소모품 › 출정품3",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 소모품 › 출정품3",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 소모품 › 출정품3",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 소모품 › 출정품3",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|용기의 물약 보유 999 칸에 넣기",
+   "detail": "그림 30×30 · 카드 144×123 (넓이 7% · 높이 24%)",
+   "rect": {
+    "l": 114,
+    "t": 196,
+    "w": 144,
+    "h": 123
+   },
+   "path": "bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 소모품 › 출정품3",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 소모품 › 출정품3",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 소모품 › 출정품3",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 소모품 › 출정품3",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|노력치 초기화권 (−1) ×999",
+   "detail": "그림 30×30 · 카드 144×118 (넓이 7% · 높이 25%)",
+   "rect": {
+    "l": 114,
+    "t": 124,
+    "w": 144,
+    "h": 118
+   },
+   "path": "bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 소모품 › 기타4",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 소모품 › 기타4",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 소모품 › 기타4",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 소모품 › 기타4",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|수련권 ×3",
+   "detail": "그림 30×30 · 카드 144×118 (넓이 7% · 높이 25%)",
+   "rect": {
+    "l": 114,
+    "t": 124,
+    "w": 144,
+    "h": 118
+   },
+   "path": "bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 소모품 › 입장권4",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 소모품 › 입장권4",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 소모품 › 입장권4",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 소모품 › 입장권4",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|기본 착용 중",
+   "detail": "그림 30×30 · 카드 115×158 (넓이 6% · 높이 19%)",
+   "rect": {
+    "l": 114,
+    "t": 118,
+    "w": 115,
+    "h": 158
+   },
+   "path": "bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 스킨 › 펫9",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 스킨 › 펫9",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 스킨 › 펫9",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 스킨 › 펫9",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|까마귀",
+   "detail": "그림 62×41 · 카드 81×84 (넓이 45% · 높이 49%)",
+   "rect": {
+    "l": 374,
+    "t": 130,
+    "w": 81,
+    "h": 84
+   },
+   "path": "bha-lcdpage__col > bha-eqright > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page.bha-equip-page",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 가방 › 펫: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 펫: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 펫: 비어 있음",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 펫: 비어 있음",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-thall__card|탑. 최고 49층",
+   "detail": "그림 48×48 · 카드 153×296 (넓이 6% · 높이 16%)",
+   "rect": {
+    "l": 108,
+    "t": 72,
+    "w": 153,
+    "h": 296
+   },
+   "path": "bha-stage > bha-app > bha-thall__cards > bha-thall__card @bha-app.bha-lcdpage.bha-tower.bha-thall.bha-sdg-hub",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 월드맵 › 특수던전",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 월드맵 › 특수던전",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 월드맵 › 특수던전",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 월드맵 › 특수던전",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-thall__card|요일던전. 입장권 2/2",
+   "detail": "그림 48×48 · 카드 153×296 (넓이 6% · 높이 16%)",
+   "rect": {
+    "l": 267,
+    "t": 72,
+    "w": 153,
+    "h": 296
+   },
+   "path": "bha-stage > bha-app > bha-thall__cards > bha-thall__card @bha-app.bha-lcdpage.bha-tower.bha-thall.bha-sdg-hub",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 월드맵 › 특수던전",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 월드맵 › 특수던전",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 월드맵 › 특수던전",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 월드맵 › 특수던전",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-homedock__food|첫 끼니 999개, 배부름 +100 · 체력",
+   "detail": "그림 34×32 · 카드 96×88 (넓이 15% · 높이 37%)",
+   "rect": {
+    "l": 182,
+    "t": 222,
+    "w": 96,
+    "h": 88
+   },
+   "path": "bha-homedock > bha-homedock__tray > bha-homedock__foodrow > bha-homedock__food @bha-app.bha-room.bha-room--home.bha-v2",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 캐릭터 › 식사 / 영력 보급",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 식사 / 영력 보급",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-land",
+     "state": "대본 방 빈사·사망/48시간 뒤/먹이 누르기",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 캐릭터 › 식사 / 영력 보급",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "대본 방 빈사·사망/48시간 뒤/먹이 누르기",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 캐릭터 › 식사 / 영력 보급",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 캐릭터 › 식사 / 영력 보급",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-homedock__food.bha-homedock__item|소형 회복약 999개, 체력 10% 회복 (",
+   "detail": "그림 34×32 · 카드 99×88 (넓이 14% · 높이 37%)",
+   "rect": {
+    "l": 217,
+    "t": 131,
+    "w": 99,
+    "h": 88
+   },
+   "path": "bha-app > bha-homedock > bha-homedock__tray > bha-homedock__food @bha-app.bha-room.bha-room--home.bha-v2",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 캐릭터 › 소모품",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 식사 / 영력 보급 › 소모품",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 캐릭터 › 소모품",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 소모품",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 소모품 › 각성제 999개, 컨디션 +30",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 캐릭터 › 소모품",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 소모품",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 소모품 › 각성제 999개, 컨디션 +30",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 캐릭터 › 소모품",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 소모품",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 소모품 › 각성제 999개, 컨디션 +30",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-homedock__food|간편식 999개, 배부름 +4 · 체력 +1",
+   "detail": "그림 34×32 · 카드 96×88 (넓이 15% · 높이 37%)",
+   "rect": {
+    "l": 382,
+    "t": 222,
+    "w": 96,
+    "h": 88
+   },
+   "path": "bha-homedock > bha-homedock__tray > bha-homedock__foodrow > bha-homedock__food @bha-app.bha-room.bha-room--home.bha-v2",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 식사 / 영력 보급 › 식량 종류 일반 — 누르면 보급",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-homedock__food|첫 끼니 998개, 배부름 +100 · 체력",
+   "detail": "그림 34×32 · 카드 96×88 (넓이 15% · 높이 37%)",
+   "rect": {
+    "l": 182,
+    "t": 222,
+    "w": 96,
+    "h": 88
+   },
+   "path": "bha-homedock > bha-homedock__tray > bha-homedock__foodrow > bha-homedock__food @bha-app.bha-room.bha-room--home.bha-v2",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 식사 / 영력 보급 › 첫 끼니 999개, 배부름 +100 · 체력 +8% ·",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-homedock__food|주먹밥 999개, 배부름 +8 · 체력 +3",
+   "detail": "그림 34×32 · 카드 96×88 (넓이 15% · 높이 37%)",
+   "rect": {
+    "l": 282,
+    "t": 222,
+    "w": 96,
+    "h": 88
+   },
+   "path": "bha-homedock > bha-homedock__tray > bha-homedock__foodrow > bha-homedock__food @bha-app.bha-room.bha-room--home.bha-v2",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "방 › 식사 / 영력 보급 › 첫 끼니 999개, 배부름 +100 · 체력 +8% ·",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "반쯤 보이는 글자 줄",
+   "key": "button.bha-btn.bha-btn--small|나선 재생",
+   "detail": "스크롤 칸 첫 화면 '더 있음' 띠에 글자 90%만 보임",
+   "rect": {
+    "l": 602,
+    "t": 332,
+    "w": 13,
+    "h": 16
+   },
+   "path": "bha-setrow > bha-bgmlist > bha-bgmlist__row > bha-btn @bha-app.bha-lcdpage.bha-settings-page",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "대본 시작/설정/탭2",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-land",
+     "state": "대본 설정(방)/탭2",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "대본 시작/설정/탭2",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "대본 설정(방)/탭2",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "반쯤 보이는 글자 줄",
+   "key": "button.bha-btn.bha-btn--ghost|나선 목록에 포함",
+   "detail": "스크롤 칸 첫 화면 '더 있음' 띠에 글자 90%만 보임",
+   "rect": {
+    "l": 673,
+    "t": 332,
+    "w": 24,
+    "h": 16
+   },
+   "path": "bha-setrow > bha-bgmlist > bha-bgmlist__row > bha-btn @bha-app.bha-lcdpage.bha-settings-page",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "대본 시작/설정/탭2",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-land",
+     "state": "대본 설정(방)/탭2",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "대본 시작/설정/탭2",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "대본 설정(방)/탭2",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|눅눅한 건빵 보유 999 골드 20",
+   "detail": "그림 30×30 · 카드 144×139 (넓이 6% · 높이 22%)",
+   "rect": {
+    "l": 114,
+    "t": 126,
+    "w": 144,
+    "h": 139
+   },
+   "path": "bha-lcdpage__body > bha-lcdpage__col > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-shop.bha-shop--cards",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "대본 상점",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "대본 상점",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|용기의 물약 보유 999 골드 90",
+   "detail": "그림 30×30 · 카드 144×123 (넓이 7% · 높이 24%)",
+   "rect": {
+    "l": 114,
+    "t": 126,
+    "w": 144,
+    "h": 123
+   },
+   "path": "bha-lcdpage__body > bha-lcdpage__col > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-shop.bha-shop--cards",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "대본 상점/탭2",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "대본 상점/탭2",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|희귀 타일 꾸러미 골드 60",
+   "detail": "그림 30×30 · 카드 144×139 (넓이 6% · 높이 22%)",
+   "rect": {
+    "l": 114,
+    "t": 126,
+    "w": 144,
+    "h": 139
+   },
+   "path": "bha-lcdpage__body > bha-lcdpage__col > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-shop.bha-shop--cards",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "대본 상점/탭3",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "대본 상점/탭3",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|주먹밥 골드 +17",
+   "detail": "그림 34×32 · 카드 144×122 (넓이 8% · 높이 26%)",
+   "rect": {
+    "l": 114,
+    "t": 178,
+    "w": 144,
+    "h": 122
+   },
+   "path": "bha-lcdpage__body > bha-lcdpage__col > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-shop.bha-shop--cards",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "대본 상점/탭4",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-land",
+     "state": "대본 장터/우라하라/탭2",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "대본 상점/탭4",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "대본 장터/우라하라/탭2",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-rewards__cell|영옥 1",
+   "detail": "그림 30×30 · 카드 64×64 (넓이 22% · 높이 47%)",
+   "rect": {
+    "l": 237,
+    "t": 175,
+    "w": 64,
+    "h": 64
+   },
+   "path": "bha-chmap__reward > bha-rewards > bha-rewards__grid > bha-rewards__cell",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "대본 원정 출발/스테이지 창",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "대본 원정 출발/스테이지 창",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|정화제 보통 골드 80",
+   "detail": "그림 36×36 · 카드 144×186 (넓이 6% · 높이 19%)",
+   "rect": {
+    "l": 112,
+    "t": 126,
+    "w": 144,
+    "h": 186
+   },
+   "path": "bha-lcdpage__body > bha-lcdpage__col > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-shop.bha-shop--cards",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "대본 장터/우라하라",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-rewards__cell|골드 24",
+   "detail": "그림 30×30 · 카드 56×56 (넓이 29% · 높이 54%)",
+   "rect": {
+    "l": 305,
+    "t": 134,
+    "w": 56,
+    "h": 56
+   },
+   "path": "bha-result__rewards > bha-rewards > bha-rewards__grid > bha-rewards__cell @bha-app.bha-v2.bha-resultv2.bha-resultv2--win",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "대본 원정 결과 완주",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "대본 원정 결과 완주",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-rewards__cell|초밥 1",
+   "detail": "그림 34×32 · 카드 56×56 (넓이 35% · 높이 57%)",
+   "rect": {
+    "l": 365,
+    "t": 134,
+    "w": 56,
+    "h": 56
+   },
+   "path": "bha-result__rewards > bha-rewards > bha-rewards__grid > bha-rewards__cell @bha-app.bha-v2.bha-resultv2.bha-resultv2--win",
+   "where": [
+    {
+     "job": "late-shinigami-land",
+     "state": "대본 원정 결과 완주",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-thall__card|본능 수련. 이기면 레스렉시온이 강해진다..",
+   "detail": "그림 135×135 · 카드 205×296 (넓이 32% · 높이 46%)",
+   "rect": {
+    "l": 108,
+    "t": 72,
+    "w": 205,
+    "h": 296
+   },
+   "path": "bha-stage > bha-app > bha-thall__cards > bha-thall__card @bha-app.bha-lcdpage.bha-tower.bha-thall",
+   "where": [
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 수련장",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 수련장",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-thall__card|아란칼화. 클리어 후 레스렉시온을 쓸 수 있",
+   "detail": "그림 135×135 · 카드 205×296 (넓이 32% · 높이 46%)",
+   "rect": {
+    "l": 319,
+    "t": 72,
+    "w": 205,
+    "h": 296
+   },
+   "path": "bha-stage > bha-app > bha-thall__cards > bha-thall__card @bha-app.bha-lcdpage.bha-tower.bha-thall",
+   "where": [
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 수련장",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 수련장",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|거미형 아쥬커스",
+   "detail": "그림 53×53 · 카드 95×108 (넓이 39% · 높이 49%)",
+   "rect": {
+    "l": 417,
+    "t": 260,
+    "w": 95,
+    "h": 108
+   },
+   "path": "bha-lcdpage__body > bha-lcdpage__col > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-dex-page.bha-dexgrid-page",
+   "where": [
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 책장",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 책장",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 책장 › 정렬 기준 기본 — 누르면 다음 기준",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-sgcell.bha-sgcell--filled|본체 슬롯 1번 칸 기합 · 진화체 메인 블",
+   "detail": "그림 31×31 · 카드 111×91 (넓이 12% · 높이 34%)",
+   "rect": {
+    "l": 209,
+    "t": 142,
+    "w": 111,
+    "h": 91
+   },
+   "path": "bha-lcdpage__col > bha-panel > bha-sgrow > bha-sgcell @bha-app.bha-lcdpage.bha-chest-page",
+   "where": [
+    {
+     "job": "late-hollow-land",
+     "state": "방 › 가방 › 슬롯",
+     "shot": null
+    },
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 슬롯",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|각성제 보통 골드 60",
+   "detail": "그림 36×36 · 카드 144×186 (넓이 6% · 높이 19%)",
+   "rect": {
+    "l": 112,
+    "t": 126,
+    "w": 144,
+    "h": 186
+   },
+   "path": "bha-lcdpage__body > bha-lcdpage__col > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-shop.bha-shop--cards",
+   "where": [
+    {
+     "job": "late-hollow-land",
+     "state": "대본 장터/우라하라",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-rewards__cell|눅눅한 건빵 1",
+   "detail": "그림 30×30 · 카드 56×56 (넓이 29% · 높이 54%)",
+   "rect": {
+    "l": 365,
+    "t": 134,
+    "w": 56,
+    "h": 56
+   },
+   "path": "bha-result__rewards > bha-rewards > bha-rewards__grid > bha-rewards__cell @bha-app.bha-v2.bha-resultv2.bha-resultv2--win",
+   "where": [
+    {
+     "job": "late-hollow-land",
+     "state": "대본 원정 결과 완주",
+     "shot": null
+    }
+   ]
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-card.bha-itemcard|영혼 펫",
+   "detail": "그림 48×48 · 카드 84×150 (넓이 21% · 높이 57%)",
+   "rect": {
+    "l": 226,
+    "t": 425,
+    "w": 84,
+    "h": 150
+   },
+   "path": "bha-lcdpage__col > bha-stack > bha-itemgrid > bha-card @bha-app.bha-lcdpage.bha-chest-page",
+   "where": [
+    {
+     "job": "late-hollow-port",
+     "state": "세로 방 › 가방 › 펫9",
+     "shot": null
+    },
+    {
+     "job": "late-shinigami-port",
+     "state": "세로 방 › 가방 › 펫9",
+     "shot": null
+    }
+   ]
+  }
+ ],
  "allowed": [
   {
    "kind": "겹침",
    "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 광 ↔ button.bha-info.bha-room__statusinfo|상태 설명",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 23
+   "n": 22
   },
   {
    "kind": "겹침",
    "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 광 ↔ svg.bha-icon|",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 23
+   "n": 22
   },
   {
    "kind": "겹침",
@@ -24,25 +1604,25 @@
    "kind": "가려짐",
    "key": "button.bha-art.bha-prop|가방",
    "why": "식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다)",
-   "n": 48
+   "n": 36
   },
   {
    "kind": "가려짐",
    "key": "button.bha-art.bha-prop|수련장",
    "why": "식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다)",
-   "n": 44
+   "n": 32
   },
   {
    "kind": "겹침",
    "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 호 ↔ button.bha-info.bha-room__statusinfo|상태 설명",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 23
+   "n": 24
   },
   {
    "kind": "겹침",
    "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 호 ↔ svg.bha-icon|",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 23
+   "n": 24
   },
   {
    "kind": "겹침",
@@ -54,55 +1634,109 @@
    "kind": "가려짐",
    "key": "button.bha-art.bha-prop|붕옥",
    "why": "식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다)",
-   "n": 40
+   "n": 28
   },
   {
    "kind": "가려짐",
    "key": "button.bha-art.bha-prop|책장",
    "why": "식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다)",
-   "n": 14
+   "n": 11
   },
   {
    "kind": "가려짐",
    "key": "button.bha-art.bha-prop|월드맵",
    "why": "식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다)",
-   "n": 14
+   "n": 11
   },
   {
    "kind": "가려짐",
    "key": "button.bha-art.bha-char|캐릭터",
    "why": "식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다)",
-   "n": 14
+   "n": 11
   },
   {
    "kind": "겹침",
    "key": "button.bha-room__status|상태 보기: 배부름 100, 컨디션 80,  ↔ button.bha-info.bha-room__statusinfo|상태 설명",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 8
+   "n": 1
   },
   {
    "kind": "겹침",
    "key": "button.bha-room__status|상태 보기: 배부름 100, 컨디션 80,  ↔ svg.bha-icon|",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 8
+   "n": 1
+  },
+  {
+   "kind": "반쯤 보이는 글자 줄",
+   "key": "button.bha-viewtitle__item|둥지·시간",
+   "why": "테스트 모드 전용 패널(개발용, 일반 플레이어 화면 아님)",
+   "n": 2
+  },
+  {
+   "kind": "형제 카드 안 가로 정렬 다름",
+   "key": "span.bha-pick__name|모두 잠금",
+   "why": "테스트 모드 전용 패널(개발용, 일반 플레이어 화면 아님)",
+   "n": 2
+  },
+  {
+   "kind": "형제 카드 안 세로 자리 다름",
+   "key": "div.bha-test__row|클리어 처리",
+   "why": "테스트 모드 전용 패널(개발용, 일반 플레이어 화면 아님)",
+   "n": 2
+  },
+  {
+   "kind": "형제 카드 안 세로 자리 다름",
+   "key": "button.bha-btn.bha-btn--primary|클리어 처리",
+   "why": "테스트 모드 전용 패널(개발용, 일반 플레이어 화면 아님)",
+   "n": 2
+  },
+  {
+   "kind": "형제 카드 안 세로 자리 다름",
+   "key": "p.bha-test__note|단계가 높을수록 영웅·전설 물건이 잘 나온다",
+   "why": "테스트 모드 전용 패널(개발용, 일반 플레이어 화면 아님)",
+   "n": 2
+  },
+  {
+   "kind": "겹침",
+   "key": "button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|몸이 무겁다… 영력이 돌지 않는다.",
+   "why": "말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|오래 자리를 비우셨네요… 배가 고픕니다.",
+   "why": "말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "button.bha-room__status|상태 보기: 배부름 0, 컨디션 0, 호로화 ↔ button.bha-info.bha-room__statusinfo|상태 설명",
+   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "button.bha-room__status|상태 보기: 배부름 0, 컨디션 0, 호로화 ↔ svg.bha-icon|",
+   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
+   "n": 1
   },
   {
    "kind": "겹침",
    "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 100,  ↔ button.bha-info.bha-room__statusinfo|상태 설명",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 12
+   "n": 3
   },
   {
    "kind": "겹침",
    "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 100,  ↔ svg.bha-icon|",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 12
+   "n": 3
   },
   {
    "kind": "겹침",
-   "key": "button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|지쳤다. 몸이 무겁다.",
+   "key": "button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|…몸이 무겁군. 귀찮다.",
    "why": "말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다)",
-   "n": 2
+   "n": 1
   },
   {
    "kind": "겹침",
@@ -124,33 +1758,165 @@
   },
   {
    "kind": "겹침",
-   "key": "button.bha-room__status|상태 보기: 배부름 100, 컨디션 0, 호 ↔ button.bha-info.bha-room__statusinfo|상태 설명",
-   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
+   "key": "span.bha-num.bha-sm|199 ↔ button.bha-btn.bha-btn--primary|포식하러 가기",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
    "n": 1
   },
   {
    "kind": "겹침",
-   "key": "button.bha-room__status|상태 보기: 배부름 100, 컨디션 0, 호 ↔ svg.bha-icon|",
-   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
+   "key": "span.bha-t2|/ 212 ↔ button.bha-btn.bha-btn--primary|포식하러 가기",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
    "n": 1
   },
   {
    "kind": "겹침",
-   "key": "button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|오래 자리를 비우셨네요… 배가 고픕니다.",
-   "why": "말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다)",
+   "key": "span.bha-t2|/ 431 ↔ button.bha-btn.bha-btn--primary|포식하러 가기",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
    "n": 1
   },
   {
    "kind": "겹침",
-   "key": "button.bha-room__status|상태 보기: 배부름 0, 컨디션 0, 호로화 ↔ button.bha-info.bha-room__statusinfo|상태 설명",
-   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
+   "key": "svg.bha-icon| ↔ svg.bha-icon|",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
    "n": 1
   },
   {
    "kind": "겹침",
-   "key": "button.bha-room__status|상태 보기: 배부름 0, 컨디션 0, 호로화 ↔ svg.bha-icon|",
-   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
+   "key": "span.bha-log__line.bha-log__line--chain|찢김! ↔ svg.bha-icon|",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
    "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "svg.bha-icon| ↔ span.bha-battle-ov__eyebrow|18초",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "span.bha-log__line.bha-log__line--chain|찢김! ↔ span.bha-battle-ov__eyebrow|18초",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "svg.bha-icon| ↔ h2.bha-battle-ov__title|승리",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "span.bha-log__line.bha-log__line--chain|찢김! ↔ h2.bha-battle-ov__title|승리",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "span.bha-log__line.bha-log__line--chain|호로를 쓰러뜨렸다! ↔ h2.bha-battle-ov__title|승리",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "span.bha-legend|콤보 블록 ↔ button.bha-btn.bha-btn--primary|포식하러 가기",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "svg.bha-icon| ↔ button.bha-btn.bha-btn--primary|포식하러 가기",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "span.bha-v2role__name.bha-v2role__name--block|블록 ↔ button.bha-btn.bha-btn--primary|포식하러 가기",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "button.bha-panel.bha-v2role|막기 준비됨 — 눌러 0.5초 강공격 막기 ↔ button.bha-btn.bha-btn--primary|포식하러 가기",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "span.bha-v2role__name|막기 ↔ button.bha-btn.bha-btn--primary|포식하러 가기",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "가려짐",
+   "key": "button.bha-mark|진화체 고유 능력으로 지금 붙은 효과: 일반",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 1
+  },
+  {
+   "kind": "가려짐",
+   "key": "button.bha-mark|찢김 5/5개 — 일반 공격 피해 +5%",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 1
+  },
+  {
+   "kind": "가려짐",
+   "key": "button.bha-info|광기 설명",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 1
+  },
+  {
+   "kind": "가려짐",
+   "key": "button.bha-btn.bha-btn--sm|로그",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 1
+  },
+  {
+   "kind": "가려짐",
+   "key": "button.bha-btn.bha-btn--sm|일시정지",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 1
+  },
+  {
+   "kind": "가려짐",
+   "key": "button.bha-btn.bha-btn--sm|도움말",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 1
+  },
+  {
+   "kind": "가려짐",
+   "key": "div.bha-v2cell.bha-block--empty|기합",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 5
+  },
+  {
+   "kind": "가려짐",
+   "key": "div.bha-block.bha-block--normal|기합",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 5
+  },
+  {
+   "kind": "가려짐",
+   "key": "div.bha-v2cell.bha-block--empty|교",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 1
+  },
+  {
+   "kind": "가려짐",
+   "key": "div.bha-block.bha-block--normal|교",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 1
+  },
+  {
+   "kind": "가려짐",
+   "key": "div.bha-v2cell.bha-block--empty|탄",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 2
+  },
+  {
+   "kind": "가려짐",
+   "key": "div.bha-block.bha-block--normal|탄",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 2
   }
  ],
  "errors": []

@@ -7,6 +7,15 @@
 /* ── '▼ 더 있음' 띠: v2 .bha-more 모양. --sticky = 스크롤 칸 안 맨 아래에 붙음(끝까지 내리면 JS 가 hidden) ── */
 .bha-more[hidden] { display: none; }
 .bha-more:where(:not(.bha-root *)) { pointer-events: none; } /* C.770: 띠는 안내일 뿐 — 아래 깔린 목록 칸(도감·가방 카드)의 누름을 가로채지 않는다 */
+/* C.809: 띠 안 아이콘(.bha-icon 기본 24px)이 띠(22px)보다 커서 1px 삐져나와 바깥 스크롤 칸(가방 오른쪽 칸)에 긴 막대가 생기던 것 (사용자 2026-12-10 "옆에 바 누르고 드래그하니까 갑자기 오른쪽 긴 바 하나 더생겼거든??") — 아이콘은 작은 크기, 띠 밖으로는 아무것도 안 나감 */
+.bha-more:where(:not(.bha-root *)) { overflow: hidden; }
+.bha-more > .bha-icon:where(:not(.bha-root *)) { flex: none; width: var(--bha-icon-sm); height: var(--bha-icon-sm); }
+
+/* ── 세로 스크롤 칸 막대 자리 (C.809 — 사용자 2026-12-10 "같은 위치인데, 에픽은 … 바 떠서 왼쪽으로 밀리고, 히든은 … 길게 나오잖아"): 막대가 있든 없든 내용 폭이 같게 막대 자리를 늘 비워 둔다.
+   넘쳐서 막대가 생기는 세로 목록·칸 전부(ui:audit ⑬ '막대 자리 안 비움' = 0). 화면 큰 칸(.bha-lcdpage__col)은 열 자체가 스크롤하는 화면만(아래 줄). 폰(겹쳐 그리는 막대)에서는 자리가 0 이라 바뀌는 것 없음 ── */
+:is(.bha-itemgrid, .bha-sdg__list, .bha-viewtitle__list, .bha-itemmodal__desc, .bha-wpinfo, .bha-wpability__body, .bha-tsynth__list, .bha-tower__list, .bha-care__scroll, .bha-pop, .bha-battle__logpanel, .bha-petframe__right) { scrollbar-gutter: stable; }
+/* 열 자체가 스크롤하는 화면 (목록-상세 열 · 상태이상이 붙으면 넘치는 상태 창 왼쪽 · 가방 타일 탭 · 특수던전 · 설정 · 테스트 패널 · 환생) — 안쪽 목록이 따로 스크롤하는 열은 자리 안 비움(PC 에서 폭 이중으로 줄지 않게) */
+:is(.bha-lcdpage__col--list, .bha-care-page .bha-lcdpage__col--left, .bha-chest-page .bha-lcdpage__col--right:not(:has(.bha-itemgrid)), .bha-tower .bha-lcdpage__col--right, .bha-settings-page .bha-lcdpage__col--left, .bha-test-page .bha-lcdpage__col, .bha-rebirth-page .bha-lcdpage__col) { scrollbar-gutter: stable; }
 .bha-more--sticky:where(:not(.bha-root *)) { position: sticky; left: auto; right: auto; bottom: 0; flex: none; margin-top: auto; pointer-events: none; }
 
 /* ── 상태 칩 위험 (v2 .bha-chip--status): .is-danger = 아이콘·막대 색(--c)을 위험색, .bha-chip--alert = 빨간 테두리까지 (걷기 머리 줄 칩) ── */

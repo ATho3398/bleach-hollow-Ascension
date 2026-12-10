@@ -301,7 +301,9 @@ const SCREENS = [
       const tabs = h.page.locator('.bha-lcd .bha-itemtab').filter({ hasText: /^(장비|슬롯|타일|물건|펫)/ });
       const cnt = await tabs.count();
       for (let i = 0; i < cnt; i++) {
-        const lab = ((await tabs.nth(i).textContent()) || '').trim();
+        if (i >= (await tabs.count())) break; // 탭을 누르면 탭 줄이 다시 그려져 개수가 바뀔 수 있다 (C.809)
+        const lab = ((await tabs.nth(i).textContent({ timeout: 3000 }).catch(() => '')) || '').trim();
+        if (!lab) continue;
         await h.closeLayers();
         await tabs.nth(i).click({ timeout: 4000 });
         await h.wait();
