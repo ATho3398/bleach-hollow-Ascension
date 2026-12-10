@@ -67,7 +67,7 @@ export function petPoolOf(factionPets: readonly string[]): string[] {
 /** 그림 펫 자리 (C.485): 그림 키 → 기본 자리에서 옮긴 칸(CSS px, dx 오른쪽 +, dy 아래 +). 없으면 0,0 */
 /** 그림 펫 기본 표시 배율 (GDD 9-4 v6.114): 그림 1칸 = 화면 1.7px */
 export const PET_ART_SCALE = 1.7;
-export interface PetPlace { dx: number; dy: number; /** 표시 배율 (없으면 PET_ART_SCALE) */ scale?: number; /** 좌우 반전 */ flip?: boolean; /** 그림 원본이 보는 쪽 (C.802 — 모험 걷기 화면에서 캐릭터 쪽을 보게) */ facing?: Facing }
+export interface PetPlace { dx: number; dy: number; /** 표시 배율 (없으면 PET_ART_SCALE) */ scale?: number; /** 좌우 반전 */ flip?: boolean; /** 그림 원본이 보는 쪽 (C.802 — 모험 걷기 화면에서 캐릭터 쪽을 보게) */ facing?: Facing; /** 공중에 뜨는 펫 (C.806 — 걷기 화면 높이 = dy, 아니면 발바닥 = 캐릭터 발바닥 줄) */ air?: boolean }
 export type Facing = 'left' | 'right';
 function parsePlaces(raw: unknown): Record<string, PetPlace> {
   const out: Record<string, PetPlace> = {};
@@ -77,7 +77,8 @@ function parsePlaces(raw: unknown): Record<string, PetPlace> {
     if (p.scale !== undefined && (typeof p.scale !== 'number' || !(p.scale >= 0.3 && p.scale <= 5))) throw new Error(`펫 자리 오류 (${k}): scale 0.3~5`);
     if (p.flip !== undefined && typeof p.flip !== 'boolean') throw new Error(`펫 자리 오류 (${k}): flip true | false`);
     if (p.facing !== undefined && p.facing !== 'left' && p.facing !== 'right') throw new Error(`펫 자리 오류 (${k}): facing left | right`);
-    out[k] = { dx: p.dx, dy: p.dy, ...(p.scale !== undefined ? { scale: p.scale as number } : {}), ...(p.flip ? { flip: true } : {}), ...(p.facing ? { facing: p.facing as Facing } : {}) };
+    if (p.air !== undefined && typeof p.air !== 'boolean') throw new Error(`펫 자리 오류 (${k}): air true | false`);
+    out[k] = { dx: p.dx, dy: p.dy, ...(p.scale !== undefined ? { scale: p.scale as number } : {}), ...(p.flip ? { flip: true } : {}), ...(p.facing ? { facing: p.facing as Facing } : {}), ...(p.air ? { air: true } : {}) };
   }
   return out;
 }

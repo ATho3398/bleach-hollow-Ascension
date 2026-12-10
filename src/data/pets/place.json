@@ -1,32 +1,37 @@
 {
-  "note": "그림 펫 자리 (C.485): 그림 키 → 기본 자리에서 옮긴 칸(CSS px, dx 오른쪽 +, dy 아래 +)과 표시 배율 scale(없으면 1.7) · 좌우 반전 flip. 방·모험·전투에 같은 값. 이펙트 배치 도구 '펫' 탭에서 맞추고 확정 값을 여기에 넣는다(scripts/pixelfx/tool/README.md). 없는 그림 키는 0,0. · facing = 그림 원본이 보는 쪽(left | right, C.802 — 있으면 모험 걷기 화면에서 캐릭터 쪽(charFacing)을 보게 반전, 방·전투는 flip 그대로)",
+  "note": "그림 펫 자리 (C.485): 그림 키 → 기본 자리에서 옮긴 칸(CSS px, dx 오른쪽 +, dy 아래 +)과 표시 배율 scale(없으면 1.7) · 좌우 반전 flip. 방·모험·전투에 같은 값. 이펙트 배치 도구 '펫' 탭에서 맞추고 확정 값을 여기에 넣는다(scripts/pixelfx/tool/README.md). 없는 그림 키는 0,0. · facing = 그림 원본이 보는 쪽(left | right, C.802 — 있으면 모험 걷기 화면에서 캐릭터 쪽(charFacing)을 보게 반전, 방·전투는 flip 그대로) · air = 공중에 뜨는 펫(C.806 — 모험 걷기 화면에서 높이는 dy 그대로, 없으면 땅에 서는 펫 = 발바닥을 캐릭터 발바닥 줄에)",
   "places": {
     "pet.hell-butterfly": {
       "dx": -22,
       "dy": -50,
-      "scale": 0.6
+      "scale": 0.6,
+      "air": true
     },
     "pet.bone-crow": {
       "dx": 6,
       "dy": -42,
       "scale": 1.2,
-      "flip": true
+      "flip": true,
+      "air": true
     },
     "pet.shadow-bat": {
       "dx": -10,
       "dy": -41,
-      "scale": 1.1
+      "scale": 1.1,
+      "air": true
     },
     "pet.lost-soul": {
       "dx": -5,
       "dy": -42,
       "scale": 1.2,
-      "flip": true
+      "flip": true,
+      "air": true
     },
     "pet.solita-vista": {
       "dx": -20,
       "dy": -42,
-      "scale": 0.9
+      "scale": 0.9,
+      "air": true
     },
     "pet.kukkapuro": {
       "dx": -8,

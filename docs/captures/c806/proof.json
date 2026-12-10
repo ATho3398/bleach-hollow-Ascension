@@ -1,0 +1,172 @@
+{
+  "shots": [
+    "hollow-brute-yoruichi.png",
+    "hollow-brute-kukkapuro.png",
+    "hollow-brute-butterfly.png",
+    "hollow-gillian-yoruichi.png",
+    "hollow-gillian-kukkapuro.png",
+    "hollow-gillian-butterfly.png",
+    "hollow-arrancar-yoruichi.png",
+    "hollow-arrancar-kukkapuro.png",
+    "hollow-arrancar-butterfly.png",
+    "shinigami-base-yoruichi.png",
+    "shinigami-base-kukkapuro.png",
+    "shinigami-base-butterfly.png",
+    "shinigami-bloodchain-yoruichi.png",
+    "shinigami-bloodchain-kukkapuro.png",
+    "shinigami-bloodchain-butterfly.png"
+  ],
+  "errors": [],
+  "checks": [
+    {
+      "tag": "hollow-brute-yoruichi",
+      "overlap": 0,
+      "petFeetY": 322,
+      "bodyFeetY": 322,
+      "feetDiff": [
+        -6,
+        0
+      ],
+      "air": false
+    },
+    {
+      "tag": "hollow-brute-kukkapuro",
+      "overlap": 0,
+      "petFeetY": 323,
+      "bodyFeetY": 323,
+      "feetDiff": [
+        -5,
+        1
+      ],
+      "air": false
+    },
+    {
+      "tag": "hollow-brute-butterfly",
+      "overlap": 0,
+      "petFeetY": 269,
+      "bodyFeetY": 322,
+      "feetDiff": null,
+      "air": true
+    },
+    {
+      "tag": "hollow-gillian-yoruichi",
+      "overlap": 0,
+      "petFeetY": 318,
+      "bodyFeetY": 314,
+      "feetDiff": [
+        1,
+        4
+      ],
+      "air": false
+    },
+    {
+      "tag": "hollow-gillian-kukkapuro",
+      "overlap": 0,
+      "petFeetY": 318,
+      "bodyFeetY": 314,
+      "feetDiff": [
+        2,
+        4
+      ],
+      "air": false
+    },
+    {
+      "tag": "hollow-gillian-butterfly",
+      "overlap": 0,
+      "petFeetY": 269,
+      "bodyFeetY": 314,
+      "feetDiff": null,
+      "air": true
+    },
+    {
+      "tag": "hollow-arrancar-yoruichi",
+      "overlap": 0,
+      "petFeetY": 324,
+      "bodyFeetY": 323,
+      "feetDiff": [
+        -1,
+        1
+      ],
+      "air": false
+    },
+    {
+      "tag": "hollow-arrancar-kukkapuro",
+      "overlap": 0,
+      "petFeetY": 324,
+      "bodyFeetY": 323,
+      "feetDiff": [
+        -1,
+        1
+      ],
+      "air": false
+    },
+    {
+      "tag": "hollow-arrancar-butterfly",
+      "overlap": 0,
+      "petFeetY": 269,
+      "bodyFeetY": 323,
+      "feetDiff": null,
+      "air": true
+    },
+    {
+      "tag": "shinigami-base-yoruichi",
+      "overlap": 0,
+      "petFeetY": 324,
+      "bodyFeetY": 323,
+      "feetDiff": [
+        -1,
+        1
+      ],
+      "air": false
+    },
+    {
+      "tag": "shinigami-base-kukkapuro",
+      "overlap": 0,
+      "petFeetY": 324,
+      "bodyFeetY": 323,
+      "feetDiff": [
+        0,
+        1
+      ],
+      "air": false
+    },
+    {
+      "tag": "shinigami-base-butterfly",
+      "overlap": 0,
+      "petFeetY": 269,
+      "bodyFeetY": 323,
+      "feetDiff": null,
+      "air": true
+    },
+    {
+      "tag": "shinigami-bloodchain-yoruichi",
+      "overlap": 0,
+      "petFeetY": 321,
+      "bodyFeetY": 321,
+      "feetDiff": [
+        0,
+        0
+      ],
+      "air": false
+    },
+    {
+      "tag": "shinigami-bloodchain-kukkapuro",
+      "overlap": 0,
+      "petFeetY": 321,
+      "bodyFeetY": 321,
+      "feetDiff": [
+        0,
+        0
+      ],
+      "air": false
+    },
+    {
+      "tag": "shinigami-bloodchain-butterfly",
+      "overlap": 0,
+      "petFeetY": 269,
+      "bodyFeetY": 321,
+      "feetDiff": null,
+      "air": true
+    }
+  ]
+}

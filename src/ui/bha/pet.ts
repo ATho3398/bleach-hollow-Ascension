@@ -90,6 +90,7 @@ export function faceWalkDirection(box: HTMLElement): void {
   const flip = petWalkFlip(key);
   img.style.transform = flip ? 'scaleX(-1)' : '';
   if (flip) box.dataset.flip = ''; else delete box.dataset.flip;
+  fitPetToBody(box); // 반전이 바뀌면 보이는 왼쪽 끝도 바뀐다 (C.806)
 }
 
 /** 그림이 없을 때 쓰는 아이콘 id */
@@ -157,6 +158,98 @@ export function petBuddy(petId: string | null, label: string, faction?: PetArtFa
 }
 
 
+/** 몸 그림 픽셀 요약 (C.806): 줄마다 보이는 점의 오른쪽 끝(없으면 -1) · 발바닥 줄(몸 기둥 열의 맨 아래) — 그림 원래 칸 단위. 그림·크기별 캐시 */
+interface BodyPixels { w: number; h: number; rowRight: Int16Array; feet: number; /** 몸 기둥 열 폭(칸) */ bodyW: number }
+const bodyPixCache = new WeakMap<object, BodyPixels | null>();
+function bodyPixels(src: HTMLCanvasElement | HTMLImageElement, cacheKey: object): BodyPixels | null {
+  if (bodyPixCache.has(cacheKey)) return bodyPixCache.get(cacheKey)!;
+  let out: BodyPixels | null = null;
+  try {
+    const w = src instanceof HTMLCanvasElement ? src.width : src.naturalWidth;
+    const h = src instanceof HTMLCanvasElement ? src.height : src.naturalHeight;
+    if (w && h) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      if (ctx) {
+        ctx.drawImage(src, 0, 0);
+        const d = ctx.getImageData(0, 0, w, h).data;
+        const rowRight = new Int16Array(h).fill(-1);
+        const col = new Array<number>(w).fill(0);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]! > 60) { rowRight[y] = x; col[x]!++; }
+        const tall = Math.max(...col) * 0.3;
+        let feet = -1;
+        for (let y = h - 1; y >= 0 && feet < 0; y--) for (let x = 0; x < w; x++) if (col[x]! >= tall && d[(y * w + x) * 4 + 3]! > 60) { feet = y + 1; break; }
+        let c0 = -1, c1 = -1;
+        for (let x = 0; x < w; x++) if (col[x]! >= tall) { if (c0 < 0) c0 = x; c1 = x; }
+        if (feet > 0) out = { w, h, rowRight, feet, bodyW: c1 - c0 + 1 };
+      }
+    }
+  } catch { out = null; }
+  bodyPixCache.set(cacheKey, out);
+  return out;
+}
+
+/** 걷기 화면 몸 그림의 그림 칸 → 걷는 캐릭터 상자(.bha-walker) 안 CSS px (C.806): object-fit contain·아래 가운데 + translateY(--art-dy %)·scale(--art-scale, 기준점 50% 92%).
+ *  화면 사각형(getBoundingClientRect)을 안 써서 세로 폰 90° 회전·기기 배율과 상관없다 */
+function walkArtMap(art: HTMLElement, sw: number, sh: number): { x: (px: number) => number; y: (py: number) => number; inv: (ly: number) => number } {
+  const W = art.offsetWidth, H = art.offsetHeight;
+  const s = parseFloat(art.style.getPropertyValue('--art-scale')) || 1;
+  const dyp = parseFloat(art.style.getPropertyValue('--art-dy')) || 0;
+  const k = Math.min(W / sw, H / sh);
+  const l0 = (W - sw * k) / 2, t0 = H - sh * k;
+  const ox = W * 0.5, oy = H * 0.92, ty = (dyp / 100) * H;
+  const bx = art.offsetLeft, by = art.offsetTop;
+  return {
+    x: (px) => bx + ox + s * (l0 + px * k - ox),
+    y: (py) => by + oy + s * (t0 + py * k - oy) + ty,
+    inv: (ly) => ((ly - by - ty - oy) / s + oy - t0) / k,
+  };
+}
+
+/** 모험 걷기 화면 펫 자리 (C.806 GDD 9-4 — 사용자 2026-12-10 "지금 펫 걸어가는 위치가 이상하단 생각은 안드니?"): 펫이 캐릭터 뒤쪽(보는 반대쪽 = 오른쪽)에
+ *  ① 땅에 서는 펫 = 보이는 발바닥이 캐릭터 발바닥 줄(몸 기둥 열 맨 아래)과 같은 높이, 공중 펫(place.json air) = 높이 dy 그대로
+ *  ② 가로 = 펫이 차지하는 높이 띠 안에서 캐릭터 보이는 점의 가장 오른쪽 + PET_BODY_GAP 에서 펫의 보이는 왼쪽 끝이 시작(겹침 0). 진화체·외형마다 그림에서 자동, 고정 px 없음.
+ *  펫 보이는 상자 = 정지 그림 합집합 상자(cardFit.json)·반전 반영. 계산은 걷는 캐릭터 상자 안 CSS px */
+function fitWalkPet(buddy: HTMLElement, walker: HTMLElement): boolean {
+  const art = walker.querySelector<HTMLCanvasElement | HTMLImageElement>(':scope > .bha-walker__body > canvas.bha-rigcanvas, :scope > .bha-walker__body > img.bha-walker__img');
+  const img = buddy.querySelector<HTMLImageElement>('img.bha-pet__img');
+  const key = buddy.dataset.artKey;
+  if (!art || !img || !key) return false;
+  const restFn = rigRestSnapshot(art);
+  if (restFn && art.tagName === 'IMG') return false; // 곧 캔버스로 바뀐다
+  const still = restFn ? restFn() : art;
+  if (!still || (still instanceof HTMLImageElement && !still.naturalWidth)) return false;
+  const body = bodyPixels(still, restFn ?? still);
+  if (!body || !art.offsetWidth) return false;
+  const idleSrc = buddy.dataset.idle ?? img.getAttribute('src') ?? '';
+  const pl = petPlace(key);
+  const ps = pl.scale ?? PET_ART_SCALE;
+  const nw = buddy.offsetWidth / ps, nh = buddy.offsetHeight / ps;
+  if (!(nw > 0 && nh > 0)) return false;
+  const b = petCardBox(idleSrc) ?? { x: 0, y: 0, w: nw, h: nh };
+  const flip = buddy.dataset.flip !== undefined;
+  const map = walkArtMap(art, body.w, body.h);
+  // 펫 보이는 상자 (걷는 캐릭터 상자 안, 이동 전)
+  const pLeft = buddy.offsetLeft + (flip ? nw - (b.x + b.w) : b.x) * ps;
+  const pTop = buddy.offsetTop + b.y * ps, pBottom = buddy.offsetTop + (b.y + b.h) * ps;
+  const ty = pl.air ? pl.dy : map.y(body.feet) - pBottom;
+  // 펫 높이 띠 안 캐릭터 가장 오른쪽 점
+  const y0 = Math.max(0, Math.floor(map.inv(pTop + ty))), y1 = Math.min(body.h - 1, Math.ceil(map.inv(pBottom + ty)));
+  let right = -1;
+  for (let y = y0; y <= y1; y++) right = Math.max(right, body.rowRight[y]!);
+  if (right < 0) for (let y = 0; y < body.h; y++) right = Math.max(right, body.rowRight[y]!); // 띠에 몸이 없으면(높이 뜬 펫) 몸 전체 오른쪽 끝
+  // 틈 = 기본 틈 + 몸 기둥 폭의 WALK_PET_GAP_FRAC (걷는 동안 팔·다리·사슬이 정지 모습보다 뒤로 흔들려도 안 겹치게 — 몸이 클수록 넓게, 고정 px 아님)
+  const gap = PET_BODY_GAP + (map.x(body.bodyW) - map.x(0)) * WALK_PET_GAP_FRAC;
+  const tx = map.x(right + 1) + gap - pLeft;
+  buddy.style.translate = `${Math.round(tx)}px ${Math.round(ty)}px`;
+  buddy.dataset.walkFit = `${Math.round(map.y(body.feet))}`;
+  return true;
+}
+
+/** 모험 걷기 화면 펫 틈 = 몸 기둥 폭의 이 몫 (C.806 — 걷는 몸동작이 정지 모습보다 뒤로 흔들리는 만큼) */
+export const WALK_PET_GAP_FRAC = 0.25;
+
 /** 그림 펫과 몸 사이 틈 (CSS px): 펫 상자의 왼쪽 끝 = 몸 그림의 오른쪽 끝 + 이 값 */
 export const PET_BODY_GAP = 4;
 
@@ -204,6 +297,7 @@ const fittedTo = new WeakMap<HTMLElement, { key: object; w: number }>();
 export function fitPetToBody(buddy: HTMLElement): boolean {
   const host = buddy.parentElement;
   if (!host || !buddy.isConnected) return false;
+  if (host.classList?.contains('bha-walker') && !buddy.classList.contains('bha-pet--second')) return fitWalkPet(buddy, host); // 모험 걷기 화면 = 그림 픽셀 기준 (C.806)
   const dx = Number(buddy.dataset.dx ?? 0), dy = Number(buddy.dataset.dy ?? 0);
   const ax = hostAxisX(host, host.getBoundingClientRect(), currentFit().rotated);
   // 2번째 칸 펫 (C.506 추성): 1번째 펫 바로 오른쪽
