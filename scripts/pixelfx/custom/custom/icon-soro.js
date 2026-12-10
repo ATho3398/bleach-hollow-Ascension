@@ -14,5 +14,5 @@ export const meta = { name: "Icon: Soro", desc: "Three will-o'-the-wisps as smal
 const ARC = [[-18, -10], [17, 6]];
 export const create = (o) => chain([
   ...ARC.map(([x, y]) => ({ fx: fireball, x, y, angle: o.tilt, radius: o.small, speed: o.speed * 0.7, palette: DIM })),
-  { fx: fireball, x: 4, y: -7, angle: o.tilt, radius: o.big, speed: o.speed, palette: BIG },
+  { fx: fireball, x: 7, y: -13, angle: o.tilt, radius: o.big, speed: o.speed, palette: BIG },
 ])(o);
