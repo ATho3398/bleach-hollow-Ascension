@@ -1,6 +1,7 @@
 // 보관함 (GDD 86장 4·5번, C.140): 산 것·얻은 것을 카테고리(음식·소모품·장비·스킨·타일·기타)별로 보여 주고, 보관함에서 쓰고(먹이·소모품) 끼운다(스킨·꾸밈).
 // 장비·스킨은 사면 바로 끼지 않는다 — 여기서 equip. 종족 무관: 이름은 종족 설정(먹이·리스크 게이지)·데이터, 수치는 balance.ts.
 // 화면(C.141 카드형 UI)은 inventoryOf 가 돌려준 목록만 그린다. 상점 품목·가격은 그대로(src/shop.ts).
+import { itemFlavor } from './itemDescs';
 import { BLUEPRINT_DESC, engraveDesc, refineDesc, TICKET_DESC } from './data/economy';
 import { BLUEPRINT_IDS, blueprintCost, blueprintName } from './engine/blueprint';
 import { matsText } from './smith';
@@ -110,6 +111,8 @@ export interface InventoryEntry {
   detail: string;
   /** 목록 칸의 짧은 효과 한 줄 (GDD 159장 25 — 음식·소모품). 없으면 detail */
   brief?: string;
+  /** 설명 문구 (그림 있는 상세 창 이름 아래 흐린 줄 — src/data/items/descs.json, C.815). 없으면 안 그림 */
+  flavor?: string;
   /** 누르면 할 수 있는 일: use = 쓰기(먹이·소모품), equip/unequip = 끼기·빼기(스킨·꾸밈), take/leave = 펫 데리고 가기·두고 가기, null = 보기만 */
   action: 'use' | 'equip' | 'unequip' | 'take' | 'leave' | null;
   /** 지금 못 쓰는 이유 (쓸 수 있으면 null) */
@@ -211,6 +214,7 @@ export function inventoryOf(save: SaveData, faction: FactionConfig, files?: read
   }
   // 기타: 수련권
   if (save.training.tickets > 0) out.push({ id: 'training-ticket', category: 'etc', name: getGoldItem('training-ticket')?.name ?? '수련권', count: save.training.tickets, detail: TICKET_DESC, action: null, lock: null });
+  for (const e of out) { const f = itemFlavor(e.id); if (f) e.flavor = f; } // 설명 문구 (C.815)
   return out.sort((a, b) => ITEM_CATEGORIES.indexOf(a.category) - ITEM_CATEGORIES.indexOf(b.category));
 }
 

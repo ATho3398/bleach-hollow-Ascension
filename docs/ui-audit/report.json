@@ -1,18 +1,18 @@
 {
- "states": 621,
+ "states": 630,
  "problems": [],
  "allowed": [
   {
    "kind": "겹침",
    "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 광 ↔ button.bha-info.bha-room__statusinfo|상태 설명",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 22
+   "n": 25
   },
   {
    "kind": "겹침",
    "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 광 ↔ svg.bha-icon|",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 22
+   "n": 25
   },
   {
    "kind": "겹침",
@@ -24,25 +24,25 @@
    "kind": "가려짐",
    "key": "button.bha-art.bha-prop|가방",
    "why": "식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다)",
-   "n": 33
+   "n": 37
   },
   {
    "kind": "가려짐",
    "key": "button.bha-art.bha-prop|수련장",
    "why": "식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다)",
-   "n": 30
+   "n": 33
   },
   {
    "kind": "겹침",
    "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 호 ↔ button.bha-info.bha-room__statusinfo|상태 설명",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 21
+   "n": 22
   },
   {
    "kind": "겹침",
    "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 호 ↔ svg.bha-icon|",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 21
+   "n": 22
   },
   {
    "kind": "겹침",
@@ -54,19 +54,19 @@
    "kind": "가려짐",
    "key": "button.bha-art.bha-prop|붕옥",
    "why": "식사·소모품·더보기 줄을 펴면 장면 위로 펼쳐진다 — 그동안 아래 소품은 덮이는 게 맞다(줄을 닫으면 다시 눌린다)",
-   "n": 26
+   "n": 29
   },
   {
    "kind": "겹침",
-   "key": "button.bha-room__status|상태 보기: 배부름 100, 컨디션 80,  ↔ button.bha-info.bha-room__statusinfo|상태 설명",
+   "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 100,  ↔ button.bha-info.bha-room__statusinfo|상태 설명",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 1
+   "n": 2
   },
   {
    "kind": "겹침",
-   "key": "button.bha-room__status|상태 보기: 배부름 100, 컨디션 80,  ↔ svg.bha-icon|",
+   "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 100,  ↔ svg.bha-icon|",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 1
+   "n": 2
   },
   {
    "kind": "반쯤 보이는 글자 줄",
@@ -106,7 +106,7 @@
   },
   {
    "kind": "겹침",
-   "key": "button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|오래 자리를 비우셨네요… 배가 고픕니다.",
+   "key": "button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|배고파하고 있었다. 밥은 아직인가요?",
    "why": "말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다)",
    "n": 1
   },
@@ -130,15 +130,15 @@
   },
   {
    "kind": "겹침",
-   "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 100,  ↔ button.bha-info.bha-room__statusinfo|상태 설명",
+   "key": "button.bha-room__status|상태 보기: 배부름 100, 컨디션 80,  ↔ button.bha-info.bha-room__statusinfo|상태 설명",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 3
+   "n": 2
   },
   {
    "kind": "겹침",
-   "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 100,  ↔ svg.bha-icon|",
+   "key": "button.bha-room__status|상태 보기: 배부름 100, 컨디션 80,  ↔ svg.bha-icon|",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
-   "n": 3
+   "n": 2
   },
   {
    "kind": "겹침",
@@ -148,7 +148,7 @@
   },
   {
    "kind": "겹침",
-   "key": "button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|오래도 비웠군. 배가 텅 비었다.",
+   "key": "button.bha-art.bha-char|캐릭터 ↔ div.bha-room__bubble|날 굶기다니, 배짱 좋군.",
    "why": "말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다)",
    "n": 1
   },
@@ -163,6 +163,156 @@
    "key": "button.bha-room__status|상태 보기: 배부름 0, 컨디션 0, 광기  ↔ svg.bha-icon|",
    "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
    "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "span.bha-num.bha-sm|202 ↔ button.bha-btn.bha-btn--primary|포식하러 가기",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "span.bha-t2|/ 212 ↔ button.bha-btn.bha-btn--primary|포식하러 가기",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "span.bha-t2|/ 431 ↔ button.bha-btn.bha-btn--primary|포식하러 가기",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "svg.bha-icon| ↔ svg.bha-icon|",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "span.bha-log__line.bha-log__line--chain|찢김! ↔ svg.bha-icon|",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "svg.bha-icon| ↔ span.bha-battle-ov__eyebrow|18초",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "span.bha-log__line.bha-log__line--chain|찢김! ↔ span.bha-battle-ov__eyebrow|18초",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "svg.bha-icon| ↔ h2.bha-battle-ov__title|승리",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "span.bha-log__line.bha-log__line--chain|찢김! ↔ h2.bha-battle-ov__title|승리",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "span.bha-log__line.bha-log__line--chain|호로를 쓰러뜨렸다! ↔ h2.bha-battle-ov__title|승리",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "span.bha-legend|콤보 블록 ↔ button.bha-btn.bha-btn--primary|포식하러 가기",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "svg.bha-icon| ↔ button.bha-btn.bha-btn--primary|포식하러 가기",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "span.bha-v2role__name.bha-v2role__name--block|블록 ↔ button.bha-btn.bha-btn--primary|포식하러 가기",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "button.bha-panel.bha-v2role|막기 준비됨 — 눌러 0.5초 강공격 막기 ↔ button.bha-btn.bha-btn--primary|포식하러 가기",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "span.bha-v2role__name|막기 ↔ button.bha-btn.bha-btn--primary|포식하러 가기",
+   "why": "전투가 끝나면 결과 판(승리·패배)이 전투 화면 위에 덮인다 — 아래 전투 화면 글자·버튼과 겹치는 게 정상(대본이 로그를 열 때 이미 끝난 경우)",
+   "n": 1
+  },
+  {
+   "kind": "가려짐",
+   "key": "button.bha-mark|진화체 고유 능력으로 지금 붙은 효과: 일반",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 1
+  },
+  {
+   "kind": "가려짐",
+   "key": "button.bha-mark|찢김 5/5개 — 일반 공격 피해 +5%",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 1
+  },
+  {
+   "kind": "가려짐",
+   "key": "button.bha-info|광기 설명",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 1
+  },
+  {
+   "kind": "가려짐",
+   "key": "button.bha-btn.bha-btn--sm|로그",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 1
+  },
+  {
+   "kind": "가려짐",
+   "key": "button.bha-btn.bha-btn--sm|일시정지",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 1
+  },
+  {
+   "kind": "가려짐",
+   "key": "button.bha-btn.bha-btn--sm|도움말",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 1
+  },
+  {
+   "kind": "가려짐",
+   "key": "div.bha-v2cell.bha-block--empty|교",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 3
+  },
+  {
+   "kind": "가려짐",
+   "key": "div.bha-block.bha-block--normal|교",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 3
+  },
+  {
+   "kind": "가려짐",
+   "key": "div.bha-v2cell.bha-block--empty|기합",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 5
+  },
+  {
+   "kind": "가려짐",
+   "key": "div.bha-block.bha-block--normal|기합",
+   "why": "전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상",
+   "n": 5
   }
  ],
  "errors": []

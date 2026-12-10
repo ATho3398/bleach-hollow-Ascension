@@ -952,9 +952,15 @@ function openItem(faction: FactionConfig, save: SaveData, e: InventoryEntry, art
   }
   close = itemDialog({
     // 상세 창은 자세한 수치(detail), 목록 칸만 짧은 한 줄(brief) — GDD 159장 25. 머리 = 소모품 칸 이름(음식·약·전투 소모품)
-    id: e.id, heading: BAG_GROUPS.find(([g]) => g === bagGroupOf(e))?.[1] ?? ITEM_CATEGORY_NAMES[e.category], name: e.name, desc: cardDetailOf({ ...e, brief: undefined }), art, have: `보유 ${e.count}`,
+    id: e.id, heading: BAG_GROUPS.find(([g]) => g === bagGroupOf(e))?.[1] ?? ITEM_CATEGORY_NAMES[e.category], name: e.name, desc: '', flavor: e.flavor, effects: detailLines(e), art, have: `보유 ${e.count}`,
     tag: getCosmetic(e.id)?.category === 'skin' ? '미리보기' : undefined, lock: e.lock, actions,
   });
+}
+
+/** 상세 창 효과 목록 (C.815 — 줄마다 하나, '·' 로 잇지 않음): 먹이 = 효과마다 한 줄, 그 밖 = 상세 글의 줄 그대로 */
+function detailLines(e: InventoryEntry): string[] {
+  const text = cardDetailOf({ ...e, brief: undefined });
+  return (e.category === 'food' ? text.split(' · ') : text.split('\n')).map((t) => t.trim()).filter(Boolean);
 }
 
 /** 4단계 특성 조건 한 줄 (GDD 8-6): 둥지 값으로 지금 켜짐/꺼짐, 전투 안에서만 정해지는 조건(체력·해방 중)은 '전투 중' */

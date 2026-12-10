@@ -299,8 +299,12 @@ export interface ItemDialogSpec {
   lock?: string | null;
   /** 설명 글 대신 본문에 넣을 요소들 (도감 상세, GDD 220장 1) — 같은 고정 높이 스크롤 칸 + '▼ 더 있음' */
   content?: Node[];
-  /** 꼬리표 없이도 본문 왼쪽에 큰 그림 (도감 상세) */
+  /** 꼬리표 없이도 본문 왼쪽에 큰 그림 (도감 상세). 안 주면 그림이 이미지(도트 그림·맞춤 그림)이고 모양 변형(cls)이 없을 때 켜진다 (C.815) */
   hero?: boolean;
+  /** 설명 문구 한두 줄 (흐린 글 — src/data/items/descs.json, C.815) */
+  flavor?: string;
+  /** 효과 목록 — 줄마다 하나 ('·' 로 잇지 않는다, C.815) */
+  effects?: readonly string[];
   /** 창 모양 변형 클래스 (예 'bha-dexmodal') */
   cls?: string;
   /** 아래 줄 [닫기] 글 (일괄 강화 = '취소') */
@@ -332,7 +336,11 @@ export function itemDialog(s: ItemDialogSpec): () => void {
   // ── 머리: 그림 · 분류/이름 · × ──
   const head = el('div', 'bha-win-head bha-itemmodal__headrow');
   const headArt = el('span', 'bha-itemmodal__icon');
-  const big = s.tag || s.hero ? el('div', 'bha-itemmodal__art') : null;
+  // 그림이 이미지면 코등이 창처럼 '왼쪽 큰 그림 / 오른쪽 설명' (C.815 — 사용자 2026-12-10 "아이템 같은거 설명도, 이미지 있는 얘뜰은 싹다 코등이처럼 왼쪽에 이미지, 오른쪽 설명 일케 해라")
+  const imageArt = s.art instanceof Element && (s.art.matches('img, .bha-itemart--fit, .bha-itemart--fiticon') || !!s.art.querySelector('img, canvas'));
+  const hero = Boolean(s.tag) || (s.hero ?? (imageArt && !s.cls)); // 모양 변형(cls) 창은 제 배치를 쓴다(펫·전설 장비·일괄 강화·도감 등 — hero 를 직접 정함)
+  const big = hero ? el('div', 'bha-itemmodal__art') : null;
+  if (hero) modal.classList.add('bha-itemmodal--hero');
   if (big) {
     if (s.tag) big.append(el('span', 'bha-itemmodal__tag', s.tag));
     big.append(s.art);
@@ -344,13 +352,21 @@ export function itemDialog(s: ItemDialogSpec): () => void {
   titles.append(el('small', 'bha-itemmodal__heading', s.heading), el('h3', 'bha-itemmodal__name', s.name));
   const x = button({ label: '닫기', iconOnly: true, icon: 'i-close', variant: 'ghost', onClick: close });
   x.classList.add('bha-itemmodal__close');
-  head.append(headArt, titles, ...(s.headExtra ? [s.headExtra] : []), x);
+  // 큰 그림 창: 머리 줄엔 ✕(와 덧붙임)만 — 분류·이름은 오른쪽 칸 맨 위 (그림 겹쳐 보이지 않게 머리 작은 그림 없음)
+  if (hero) head.append(...(s.headExtra ? [s.headExtra] : []), x);
+  else head.append(headArt, titles, ...(s.headExtra ? [s.headExtra] : []), x);
   // ── 본문 ──
   const body = el('div', 'bha-win-body bha-itemmodal__body');
   const main = el('div', 'bha-itemmodal__right');
+  if (hero) main.append(titles);
   const descBox = el('div', 'bha-itemmodal__descbox');
-  const desc = s.content ? el('div', 'bha-itemmodal__desc bha-itemmodal__rich') : el('p', 'bha-itemmodal__desc', s.desc);
-  if (s.content) desc.append(...s.content);
+  const rich = s.content ?? (s.flavor || s.effects?.length ? [
+    ...(s.flavor ? [el('p', 'bha-itemmodal__flavor', s.flavor)] : []),
+    ...(s.desc ? [el('p', 'bha-itemmodal__text', s.desc)] : []),
+    ...(s.effects?.length ? [(() => { const ul = el('ul', 'bha-itemmodal__fx'); ul.append(...s.effects!.map((t) => el('li', '', t))); return ul; })()] : []),
+  ] : null);
+  const desc = rich ? el('div', 'bha-itemmodal__desc bha-itemmodal__rich') : el('p', 'bha-itemmodal__desc', s.desc);
+  if (rich) desc.append(...rich);
   desc.tabIndex = -1;
   descBox.append(desc);
   main.append(descBox);
@@ -390,6 +406,8 @@ export function itemDialog(s: ItemDialogSpec): () => void {
     const left = el('div', 'bha-itemmodal__left');
     left.append(big);
     body.append(left);
+    pixelFit(big); // 도트 그림 = 칸에 들어가는 가장 큰 정수 배율 (C.815)
+    for (const t of big.querySelectorAll('.bha-btile--sm, .bha-btile--md')) { t.classList.remove('bha-btile--sm', 'bha-btile--md'); t.classList.add('bha-btile--lg'); } // 블록 그림 = 큰 타일(124)
   }
   body.append(main);
   // ── 아래 고정 줄: [닫기] + 행동 ──

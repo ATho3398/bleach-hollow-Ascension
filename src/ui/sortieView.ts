@@ -1,5 +1,6 @@
 // 가방 소모품 탭 '출정품' 칸 (GDD 241-D 5, C.400): 위 = 출정품 칸 2개(누르면 고르기·빼기), 아래 = 가진 출정품 카드(누르면 상세 창 [칸에 넣기]).
 // 칸에 끼운 것은 모험 출발 때 칸마다 1개씩 쓰고 그 원정 동안 효과. 3단계 전에는 잠김 (241-0). 종족 무관 — 이름은 상점 데이터, 수치는 balance.ts.
+import { itemFlavor } from '../itemDescs';
 import { SORTIE_IDS, sortieBrief, sortieEffectText } from '../engine/sortie';
 import type { FactionConfig } from '../engine/faction';
 import type { SaveData } from '../game';
@@ -83,7 +84,9 @@ export function openSortie(save: SaveData, id: string, changed: () => void): voi
   }
   close = itemDialog({
     heading: SORTIE_NAME, name: consumableName(id), art: sortieArt(id), lock: locked,
-    desc: [`남은 개수 ${n}${slots.length ? ` · 칸 ${slots.map((i) => i + 1).join('·')}에 넣음` : ''}`, sortieEffectText(id)].join('\n'),
+    // 설명 문구 + 효과 한 줄 + 남은 개수 (C.815 — 그림 있는 상세 창과 같은 순서)
+    desc: '', flavor: itemFlavor(id), effects: [sortieEffectText(id)],
+    have: `남은 개수 ${n}${slots.length ? ` · 칸 ${slots.map((i) => i + 1).join('·')}에 넣음` : ''}`,
     actions,
   });
 }

@@ -2,6 +2,7 @@
 // (모자라면 잠김 + "골드 n 부족"). 영옥 품목과 배치 칸만 확인 창 1번, 나머지는 바로 산다. C.140 (GDD 86장 4번): 산 꾸밈·스킨은 보관함에서 착용(여기선 "보유").
 // 우라하라(GDD 85장 5번)은 장터의 따로 된 창(mode 'wanderer', C.201 GDD 127장 2) — 같은 카드 모양, 티어는 숨김(품목 등급만).
 // 판정·구매·착용은 src/shop.ts, 화면은 그 결과만 그린다 (종족 분기 없음 — 이름은 종족 설정·데이터).
+import { itemFlavor } from '../itemDescs';
 import { featureLockScreen } from './bha/lockScreen';
 import { fixParticles } from '../engine/josa';
 import { withBaseItemNames } from '../data/factions';
@@ -240,6 +241,8 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       // 상세 = 한 줄 설명 + 수치(효과·능력치) (GDD 158장 8)
       // 효과 줄이 있으면 그 줄 하나만 — 한 줄 설명과 같은 말 두 번 없음 (C.651 소모품 → C.676 모든 품목, 사용자 2026-12-07 "상세 창에 같은 말 두 번" 금지)
       desc: shopUi.tab === 'wanderer' ? row.effect : [...new Set([row.effect && !cos ? '' : shopBlurb(row, faction), [row.effect, cos && cos.category !== 'skin' ? `${CATEGORIES.find((c) => c.id === cos.category)?.where ?? ''}`.trim() : ''].filter(Boolean).join(' · ') || (cos?.category === 'skin' ? '입히면 모습이 바뀐다. 사면 카드를 눌러 바로 착용한다.' : '')])].filter(Boolean).join('\n'), // 한 줄 설명 = 효과 줄이면 한 번만 (약)
+      // 그림 있는 상세 창 = 설명 문구 + 효과 줄마다 하나 (C.815 — '·' 로 잇지 않음). 꾸밈·스킨은 옛 글 그대로
+      ...(!cos && row.effect ? { desc: '', flavor: itemFlavor(row.id), effects: row.effect.split(' · ').map((t) => t.trim()).filter(Boolean) } : {}),
       art: artOf(row, true),
       tag: cos?.category === 'skin' ? '미리보기' : undefined,
       have: shopUi.tab === 'wanderer' ? undefined : row.have ?? (row.owned ? '보유' : undefined), // 우라하라 상세 아래 등급 한 줄 뺌 (C.687 — 등급은 카드 색·배지)
@@ -335,7 +338,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
   };
   const openSell = (e: SellEntry) => {
     const close = itemDialog({
-      heading: '판매', name: e.name,
+      heading: '판매', name: e.name, flavor: itemFlavor(e.key), // 설명 문구 (C.815)
       desc: `한 개 ${TRADE_CURRENCY_NAME} ${e.unit}. 판 물건은 되돌릴 수 없다.`,
       art: sellArt(e), have: `보유 ${e.count}`,
       qty: { max: e.count, ten: true, maxLabel: '전부' },

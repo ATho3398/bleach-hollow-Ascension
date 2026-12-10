@@ -352,3 +352,18 @@
 /* C.814 우라하라 큰 카드(남은 수 · 등급 · 값 줄이 더 있다): 그림 칸 112 — 그림이 카드 높이의 55% 넘게 */
 .bha-shop[data-tab="wanderer"] .bha-itemgrid > .bha-itemcard:not(.bha-skinbox .bha-itemcard):not(.bha-itemgrid--equip .bha-itemcard) > .bha-itemcard__art { min-height: calc(var(--bha-sp-10) * 2 + var(--bha-sp-6)); }
 .bha-shop[data-tab="wanderer"] .bha-itemgrid > .bha-itemcard:not(.bha-skinbox .bha-itemcard):not(.bha-itemgrid--equip .bha-itemcard) > .bha-itemcard__art .bha-icon { width: min(100%, calc(var(--bha-sp-10) * 2 + var(--bha-sp-6))); }
+
+/* ═════ C.815 그림 있는 상세 창 = 코등이 창처럼 '왼쪽 큰 그림 / 오른쪽 설명' (사용자 2026-12-10 "아이템 같은거 설명도, 이미지 있는 얘뜰은 싹다 코등이처럼 왼쪽에 이미지, 오른쪽 설명 일케 해라") ═════
+   머리 줄 = ✕ 만(오른쪽 위), 본문 왼쪽 = 큰 그림 칸(정수 배율), 오른쪽 = 분류(작게)·이름 → 설명 문구(흐림) → 효과 목록(줄마다 하나) → 보유 n, 아래 고정 줄 [닫기][행동] */
+.bha-itemmodal--hero { width: min(calc(var(--bha-sp-10) * 11), 96%); }
+.bha-itemmodal--hero > .bha-itemmodal__headrow { position: absolute; top: 0; right: 0; z-index: 1; height: auto; min-height: 0; padding: var(--bha-sp-2); border: 0; background: none; box-shadow: none; }
+.bha-itemmodal--hero > .bha-itemmodal__body { flex: 1 1 auto; min-height: 0; padding-top: var(--bha-sp-5); }
+.bha-itemmodal--hero .bha-itemmodal__left { width: calc(var(--bha-sp-10) * 4 + var(--bha-sp-6)); }
+.bha-itemmodal--hero .bha-itemmodal__art { overflow: hidden; }
+.bha-itemmodal--hero .bha-itemmodal__art > img.is-pixelfit { position: absolute; max-width: none; max-height: none; image-rendering: pixelated; }
+.bha-itemmodal--hero .bha-itemmodal__right > .bha-itemmodal__titles { flex: none; padding-right: calc(var(--bha-sp-9) + var(--bha-sp-2)); } /* ✕ 자리 비움 */
+.bha-itemmodal--hero .bha-itemmodal__name { white-space: normal; word-break: keep-all; }
+.bha-itemmodal__flavor { margin: 0 0 var(--bha-sp-3); font-size: var(--bha-fs-sm); color: var(--bha-text-2); line-height: 1.45; word-break: keep-all; }
+.bha-itemmodal__text { margin: 0 0 var(--bha-sp-3); white-space: pre-line; word-break: keep-all; }
+.bha-itemmodal__fx { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--bha-sp-1); font-size: var(--bha-fs-md); color: var(--bha-text-1); }
+.bha-itemmodal__fx > li { word-break: keep-all; }
