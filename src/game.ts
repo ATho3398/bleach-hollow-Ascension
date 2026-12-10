@@ -50,7 +50,7 @@ import { DEFAULT_GROUND_ID } from './data/grounds';
 import { DEFAULT_GENDER, parseGender, type Gender } from './engine/gender';
 import { checkName, parseName } from './engine/playerName';
 import { mergeEndless, newEndlessState, sanitizeEndless, settleEndless, type EndlessState } from './engine/endless';
-import { chapterBossClearedIn, mergeAdventure, migrateStarsToAdventure, nearestOpenStage, newAdventureState, sanitizeAdventure, settleStageClear, type AdventureState, type StageSettlement } from './engine/adventure';
+import { chapterBossClearedIn, mergeAdventure, migrateStarsToAdventure, nearestOpenStage, newAdventureMemory, newAdventureState, sanitizeAdventure, settleStageClear, type AdventureState, type StageSettlement } from './engine/adventure';
 import { difficultyRefStat } from './engine/difficulty';
 import { clampExpeditionDifficulty, clampStreak, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, recommendedDifficulty, unlockedByTier } from './engine/difficulty';
 import { canWear, getSkin, transcendentOfAnyLook, validModelLook, validTierLook } from './data/skins';
@@ -86,7 +86,8 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 131; // C.777 (GDD 3-8 v6.505, 사용자 2026-12-09 "넘치는 장비 가방 비워야 받을 수 있게"): 트랙 칸 idleGearHeld(대기 보상에서 가방이 차서 못 받고 남긴 장비 수 — 다음 [받기] 때 빈 칸만큼 받음) · 런 로그 idle.gearHeld(선택). 130 → 131 변환 SAVE_MIGRATIONS[130](idleGearHeld 0)
+export const SAVE_FORMAT_VERSION = 132; // C.792 (GDD 6-2 v6.516, 사용자 2026-12-10 "마지막에 무한모드 돌았으면, 모험 다시 켰을 때 무한모험으로 켜지게"): 트랙 adventure.memory(마지막 출발 모드·무한 난이도·가져간 타일). 131 → 132 변환 SAVE_MIGRATIONS[131](스토리·난이도 없음·타일 없음 = 지금 기본 동작)
+// 이전: SAVE_FORMAT_VERSION = 131; // C.777 (GDD 3-8 v6.505, 사용자 2026-12-09 "넘치는 장비 가방 비워야 받을 수 있게"): 트랙 칸 idleGearHeld(대기 보상에서 가방이 차서 못 받고 남긴 장비 수 — 다음 [받기] 때 빈 칸만큼 받음) · 런 로그 idle.gearHeld(선택). 130 → 131 변환 SAVE_MIGRATIONS[130](idleGearHeld 0)
 // 이전: SAVE_FORMAT_VERSION = 130; // C.767 (GDD 6-18·7-15 v6.498, 사용자 2026-12-09 "전투 한번에 2분 미만 … 넘어가면 그냥 모험 실패"): 런 로그 runs endReason 'time-over'(무한 모험 전투 시간 초과 = 모험 실패) 추가 — 129 → 130 변환 SAVE_MIGRATIONS[129](구조 보정 없음, 옛 기록 그대로)
 // 이전: SAVE_FORMAT_VERSION = 129; // C.755 (GDD 8-3 v6.485 블록 칸·보유 = 공격 블록만, 마스터AW 2026-12-09): 패시브·외형 파츠 특성 삭제 — 빌드(트랙·전투 기반별·원정 중간 저장)의 패시브·파츠는 칸·보유에서 빼고 하나당 그 속성 강화 +1(상한 100). 128 → 129 변환 SAVE_MIGRATIONS[128](migrateRetiredKindBlocks)
 // 이전: SAVE_FORMAT_VERSION = 128; // C.751 (GDD 6-18 v6.481, 사용자 2026-12-09 "무한은 걍 난이도 맘대로 선택"): 트랙 칸 endless.open(열린 최고 난이도) 삭제 — 난이도 1~20 처음부터 전부. 127 → 128 변환 SAVE_MIGRATIONS[127](open 버림, 기록·영옥 그대로)
@@ -3198,6 +3199,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   129: () => {},
   // 130 → 131 (C.777, GDD 3-8 v6.505): 대기 보상 남긴 장비 칸 — 옛 세이브는 0 (옛 넘친 장비는 이미 자동 판매됨)
   130: (save) => forEachTrack(save, (t) => { (t as unknown as Record<string, unknown>).idleGearHeld = 0; }),
+  // 131 → 132 (C.792, GDD 6-2 v6.516): 모험 기억 — 옛 세이브 = 스토리 · 무한 난이도 없음(추천) · 타일 없음 (지금 기본 동작)
+  131: (save) => forEachTrack(save, (t) => { const a = (t as unknown as Record<string, unknown>).adventure; if (isRec(a)) a.memory = newAdventureMemory(); }),
 };
 
 /** 형식 128 → 129 (C.755, GDD 8-3 v6.485 — 사용자 2026-12-09 "블록 시발뭔데 이게"): 패시브·외형 파츠 특성(t-<속성>-passive·part)은 C.220 부터 흡수 후보에 안 나와 정상 경로가 없었고

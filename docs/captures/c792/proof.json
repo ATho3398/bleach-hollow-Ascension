@@ -1,0 +1,29 @@
+{
+  "errors": [],
+  "facts": {
+    "01-open-endless-hollow": {
+      "screen": "expedition-plan",
+      "head": "무한 모험",
+      "level": "4",
+      "tilePicked": "3"
+    },
+    "02-back-chapter-map-hollow": {
+      "screen": "chapter-map"
+    },
+    "03-open-endless-shinigami": {
+      "screen": "expedition-plan",
+      "head": "무한 모험",
+      "level": "4",
+      "tilePicked": "3"
+    },
+    "04-open-story-chapter-map": {
+      "screen": "chapter-map"
+    },
+    "05-open-endless-portrait": {
+      "screen": "expedition-plan",
+      "head": "무한 모험",
+      "level": "4",
+      "tilePicked": "3"
+    }
+  }
+}

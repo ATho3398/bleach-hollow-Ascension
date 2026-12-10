@@ -20,10 +20,50 @@ export interface AdventureState {
   last: { stage: string; diff: StageDiff };
   /** 챕터 맵에서 마지막으로 본 챕터 (1부터) */
   chapterView: number;
+  /** 모험 기억 (GDD 6-2 v6.516, C.792 — 사용자 2026-12-10 "마지막으로 한 모험이나 챕터 기억해서 다음에 킬 떄도 그거로 켜지게 해. 마지막에 무한모드 돌았으면, 모험 다시 켰을 때 무한모험으로 켜지게."):
+   *  마지막으로 출발한 모드 · 무한 모험 난이도(없으면 null = 추천) · 가져간 타일 구성. 스테이지·갈래·챕터는 last·chapterView 가 맡는다 */
+  memory: AdventureMemory;
+}
+
+export type AdventureMode = 'story' | 'endless';
+export interface AdventureMemory {
+  mode: AdventureMode;
+  level: number | null;
+  tiles: string[];
+}
+
+export function newAdventureMemory(): AdventureMemory {
+  return { mode: 'story', level: null, tiles: [] };
+}
+
+/** 모험 기억 보정 (없거나 깨진 값 = 지금 기본 동작: 스토리 · 추천 난이도 · 타일 없음) */
+export function sanitizeAdventureMemory(raw: unknown): AdventureMemory {
+  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<AdventureMemory>;
+  const lv = typeof r.level === 'number' && Number.isInteger(r.level) && r.level >= 1 && r.level <= BALANCE.provisional.endless.levels ? r.level : null;
+  const tiles = Array.isArray(r.tiles) ? r.tiles.filter((x): x is string => typeof x === 'string').slice(0, BALANCE.provisional.maze.picksMax) : [];
+  return { mode: r.mode === 'endless' ? 'endless' : 'story', level: lv, tiles };
+}
+
+/** 출발 때 기억 (순수): 모드 · 무한 난이도(스토리 출발이면 이전 값 그대로) · 가져간 타일 */
+export function rememberDepart(a: Pick<AdventureState, 'memory'>, o: { mode: AdventureMode; level?: number | null; tiles: readonly string[] }): void {
+  a.memory = { mode: o.mode, level: o.mode === 'endless' && o.level != null ? o.level : a.memory.level, tiles: [...o.tiles].slice(0, BALANCE.provisional.maze.picksMax) };
+}
+
+/** 기억한 타일 중 지금 가진 것만 (순수): 종류마다 가진 장수까지 */
+export function rememberedTiles(tiles: readonly string[], deck: readonly string[]): string[] {
+  const left = [...deck];
+  const out: string[] = [];
+  for (const id of tiles) {
+    const i = left.indexOf(id);
+    if (i < 0) continue;
+    left.splice(i, 1);
+    out.push(id);
+  }
+  return out;
 }
 
 export function newAdventureState(): AdventureState {
-  return { cleared: {}, jadeTaken: {}, last: { stage: FIRST_STAGE_ID, diff: 'normal' }, chapterView: 1 };
+  return { cleared: {}, jadeTaken: {}, last: { stage: FIRST_STAGE_ID, diff: 'normal' }, chapterView: 1, memory: newAdventureMemory() };
 }
 
 export function isStageDiff(v: unknown): v is StageDiff {
@@ -51,6 +91,7 @@ export function sanitizeAdventure(raw: unknown): AdventureState {
     jadeTaken: bitsOf(r.jadeTaken),
     last: { stage: isStageId(last.stage) ? last.stage : FIRST_STAGE_ID, diff: isStageDiff(last.diff) ? last.diff : 'normal' },
     chapterView: ch,
+    memory: sanitizeAdventureMemory(r.memory),
   };
   for (const k of Object.keys(a.jadeTaken)) a.jadeTaken[k]! &= 6;
   // 옛 모험 사이 회차 칸 runs (형식 121~123) 는 v6.463 에 폐지 — 읽지 않고 버린다
