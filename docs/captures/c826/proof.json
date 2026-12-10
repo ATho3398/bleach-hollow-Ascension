@@ -1,0 +1,93 @@
+{
+ "shots": [
+  "03-tutorial-run.png",
+  "03b-tutorial-return.png",
+  "01-rank.png",
+  "01b-rank-quit-result.png",
+  "02-ascension.png",
+  "04-tower.png",
+  "05-daily.png",
+  "06-boss.png",
+  "07-practice.png",
+  "08-story.png"
+ ],
+ "errors": [],
+ "modes": {
+  "03-tutorial-run": {
+   "name": "첫 모험 튜토리얼 전투",
+   "actions": [
+    "계속",
+    "설정",
+    "귀환"
+   ],
+   "exit": true,
+   "afterReturn": {
+    "text": "수련장책장가방월드맵붕옥시험체력11 / 10811/108전투력1,000빈사76800…몸이… 안 움직인다.배부름−4체력−90%+20식사3/3재우기교감소모품511"
+   }
+  },
+  "01-rank": {
+   "name": "번호 쟁탈전",
+   "actions": [
+    "계속",
+    "설정",
+    "그만두기"
+   ],
+   "exit": true,
+   "afterQuit": "쓰러짐 · 패배. 무번호 그대로다."
+  },
+  "02-ascension": {
+   "name": "아란칼화·만해 구상화",
+   "actions": [
+    "계속",
+    "설정",
+    "그만두기"
+   ],
+   "exit": true
+  },
+  "04-tower": {
+   "name": "탑",
+   "actions": [
+    "계속",
+    "설정",
+    "그만두기"
+   ],
+   "exit": true
+  },
+  "05-daily": {
+   "name": "요일던전",
+   "actions": [
+    "계속",
+    "설정",
+    "그만두기"
+   ],
+   "exit": true
+  },
+  "06-boss": {
+   "name": "보스전",
+   "actions": [
+    "계속",
+    "설정",
+    "그만두기"
+   ],
+   "exit": true
+  },
+  "07-practice": {
+   "name": "수련장 훈련 인형",
+   "actions": [
+    "계속",
+    "설정",
+    "그만두기"
+   ],
+   "exit": true
+  },
+  "08-story": {
+   "name": "스토리 모험",
+   "actions": [
+    "계속",
+    "설정",
+    "귀환"
+   ],
+   "exit": true
+  }
+ }
+}

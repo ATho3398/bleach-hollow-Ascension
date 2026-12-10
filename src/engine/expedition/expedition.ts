@@ -1965,7 +1965,7 @@ export function canAbort(exp: Pick<ExpeditionState, 'phase' | 'tutorial'> & { br
 
 /** 원정 전투 일시정지 [귀환] (GDD 100장 v5.220, C.172): 그 전투는 패배로 치지 않고 끝내고 걷기 중간 귀환과 같은 처리(abortExpedition). 첫 원정 튜토리얼은 안 됨 */
 export function canAbortBattle(exp: Pick<ExpeditionState, 'phase' | 'tutorial'> & { branch?: BranchRun | null }): boolean {
-  return !exp.tutorial && exp.phase === 'battle'; // 미로 모험 전투도 (C.744)
+  return exp.phase === 'battle'; // 미로 모험 전투도 (C.744) · 첫 모험 튜토리얼 전투도 (GDD 7절 v6.544 '모든 전투에 복귀' — 옛 '튜토리얼은 귀환 없음' 삭제)
 }
 
 /** 원정 도중 [귀환하기] (GDD 81장, C.132): 지금까지 모은 것은 바퀴 끝 귀환처럼 지킨다. 바퀴 완주 보상(둥지 칸 타일)은 둥지 칸에 닿지 않았으니 없다.

@@ -18,14 +18,14 @@ const toBattle = (e: ExpeditionState): ExpeditionState => {
 };
 
 describe('원정 전투 일시정지 [귀환] (엔진)', () => {
-  it('전투 중에만 canAbortBattle, 튜토리얼 원정은 안 됨', () => {
+  it('전투 중에만 canAbortBattle, 튜토리얼 원정도 됨 (C.826 모든 전투에 복귀)', () => {
     const e = mk();
     expect(canAbortBattle(e)).toBe(false);
     toBattle(e);
     expect(e.phase).toBe('battle');
     expect(canAbortBattle(e)).toBe(true);
     expect(canAbort(e)).toBe(false); // 걷기 [귀환하기] 버튼은 그대로 전투 중 숨김
-    expect(canAbortBattle({ phase: 'battle', tutorial: mk(true).tutorial })).toBe(false);
+    expect(canAbortBattle({ phase: 'battle', tutorial: mk(true).tutorial })).toBe(true);
   });
   it('걷기 중간 귀환과 같은 처리: 패배 아님 · 얻은 것 유지 · 런 로그 종료 사유 abort', () => {
     const e = toBattle(mk());
@@ -54,7 +54,7 @@ describe('원정 전투 일시정지 [귀환] (화면)', () => {
     expect(b).toContain("yes: '귀환하기'");
     expect(b).not.toContain('danger: true'); // 기본 선택 = 주 버튼(귀환하기)
     const a = read('src/ui/app.ts');
-    expect(a).toContain('...(canAbortBattle(exp) ? { onReturn: () => {');
+    expect(a).toContain('      onReturn: () => {\n        abortExpedition(exp);'); // C.826: 조건 없이 늘
     expect(a).toContain("exp.endReason === 'abort'");
     expect(a.match(/onReturn/g)).toHaveLength(1); // 탑·훈련 인형·쟁탈전은 그대로
   });

@@ -4236,6 +4236,15 @@ function foeExecuteTick(s: CombatState): boolean {
   return true;
 }
 
+/** 일시정지 [그만두기]로 나감 = 패배와 같게 (GDD 7절 v6.544 '모든 전투에 복귀', provisional): 따로 정한 복귀 규칙이 없는 전투(번호 쟁탈전·아란칼화)용.
+ *  체력은 그대로, 패배 사유 없음(lossReason null = 스스로 나감). 이미 끝난 전투는 그대로 둔다 */
+export function forfeitCombat(s: CombatState): void {
+  if (s.status !== 'playing') return;
+  s.status = 'lost';
+  s.lossReason = null;
+  emit(s, { kind: 'end', status: 'lost' });
+}
+
 /** 처형당했다 (못 맞춤·안 누름): 패배 — 사망 없음 원칙대로 패배 귀환 (되살아남·체력 하한도 처형은 못 막는다) */
 function failExecution(s: CombatState): void {
   if (s.execution) s.execution.ring = null;

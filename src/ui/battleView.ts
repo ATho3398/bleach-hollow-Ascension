@@ -91,7 +91,7 @@ import { shownName } from './displayName';
 /** 소모품 칸 깜빡임 체력 비율 (GDD 222장 8, 화면 연출값 — 체력 막대 is-danger 와 같은 30%) */
 export const ITEM_URGE_HP = 0.3;
 
-export interface BattleViewOptions {
+export interface BattleViewBaseOptions {
   /** 전투 시간 초과 = 모험 실패 (GDD 6-18·7-15, C.767 — 무한 모험): 있으면 남은 시간 warnSeconds 이하에서 타이머 경고 색, 시간 초과 패배 창 = '모험 실패 · 보상 없음' 안내 */
   timeFail?: { warnSeconds: number };
   /** 이기면 승리 창에 보일 얻은 것 (GDD 216장 1: 강적·보스 처치 수련권) = 공용 획득 보상 바둑판 칸 (GDD 6-12 v6.350, C.634 — 옛 '수련권 +1' 글 칩). 없으면 칸 없음 */
@@ -104,7 +104,7 @@ export interface BattleViewOptions {
   frenzy?: string;
   /** 이 원정의 현재 공허(리스크 게이지) 수치 (C.131, GDD 77장 ⑥). 있으면 위 막대에 `이름 값` 칩: 원정 수치 + 이번 전투에서 오른 만큼 (실시간). 원정 밖 전투는 없음 */
   risk?: number;
-  /** 있으면 '그만두기' 버튼을 보인다 (원정 중에는 없다) */
+  /** 있으면 '그만두기' 버튼을 보인다 (원정 중에는 없다). 모든 전투는 onQuit·onReturn 중 하나가 꼭 있다 (BattleExit) */
   onQuit?: () => void;
   /** 있으면 일시정지 창에 [귀환] (원정 전투, GDD 100장 v5.220): 확인 창(기본 = 귀환하기) 뒤 전투를 패배 없이 끝내고 한 번 불린다 */
   onReturn?: () => void;
@@ -385,6 +385,11 @@ function setMeterValue(root: HTMLElement, value: number, max?: number): void {
     root.setAttribute('aria-valuemax', String(max));
   }
 }
+
+/** 모든 전투에 복귀 (GDD 7절 v6.544, C.826 — 사용자 2026-12-10 "모든 전투에 복귀 다넣어"): 일시정지 창에 [그만두기](onQuit) 또는 [귀환](onReturn)이 꼭 있다.
+ *  타입으로 강제 — 새 전투 종류가 둘 다 빼먹으면 타입체크에서 걸린다 (목록·점검 = src/ui/battleModes.ts · tests/c826) */
+export type BattleExit = { onQuit: () => void } | { onReturn: () => void };
+export type BattleViewOptions = BattleViewBaseOptions & BattleExit;
 
 export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatState, opts: BattleViewOptions): void {
   // 전투 기반 (C.436): 블록·계열·콤보·해방 이름은 기반 종족(bf), 리스크·패배 상태·사냥터 같은 트랙 몫은 트랙 종족(faction)

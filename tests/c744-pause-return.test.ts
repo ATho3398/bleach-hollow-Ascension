@@ -56,11 +56,11 @@ describe('미로 모험 중간 귀환 (C.744)', () => {
     const e = stageExp({ id: '1-1', diff: 'normal' }, 7, { auto: true });
     expect(canAbort(e)).toBe(true);
   });
-  it('튜토리얼은 귀환 없음', () => {
+  it('튜토리얼은 걷기 귀환 없음, 전투 [귀환]은 있음 (C.826 모든 전투에 복귀)', () => {
     const e = stageExp(undefined, 7, { tutorial: true });
     expect(canAbort(e)).toBe(false);
     e.phase = 'battle';
-    expect(canAbortBattle(e)).toBe(false);
+    expect(canAbortBattle(e)).toBe(true);
   });
   it('스토리: 보스 전 걷기 귀환 = abort, 다음 스테이지 안 열림', () => {
     const save = newSaveData('hollow', 0);

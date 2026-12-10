@@ -6,7 +6,7 @@ import { FACTIONS, getFaction } from '../data/factions';
 import { DEFAULT_GENDER, setActiveGender, type Gender } from '../engine/gender';
 import type { EnemyDef } from '../data/schema';
 import { mutationName, synergyName, tileName } from '../data/tiles';
-import { buildBattleRecord, createAutoPilot, createCombat, elapsedSeconds, liberationStartGaugeOf, myBlockRuleOf, newCombatScript, type CombatParams, type CombatState } from '../engine/combat';
+import { buildBattleRecord, createAutoPilot, createCombat, elapsedSeconds, forfeitCombat, liberationStartGaugeOf, myBlockRuleOf, newCombatScript, type CombatParams, type CombatState } from '../engine/combat';
 import { tryGetForm } from '../data/evolution';
 import { formCategoryOf } from '../data/schema';
 import { buildCombatParams } from '../engine/absorb';
@@ -22,7 +22,7 @@ import { applyEvolutionToParams, baseStatsOf, currentStats, formDisplayName, isF
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
 import { TITLES, titleName } from '../data/titles';
 import { EVOLVE_HINT, type GrowthInput } from './bha/growthLogic';
-import { abortExpedition, pickBranchTiles, battleTimeFailOf, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, canAbortBattle, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
+import { abortExpedition, pickBranchTiles, battleTimeFailOf, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
 import { towerResultView, towerView } from './towerView';
 import { bossRushName, dailyName, powerText, raidName, specialDungeonView, specialHead, specialHubView, specialResultView } from './specialDungeonView';
 import { bossRushDiffRA, bossRushEnemy, createSpecialCombat, dailyRA, raidDiffRA, dailyEnemies, dayStartOf, hpFractionAfter, type BossRushEntry, type DailyDungeonId, type RaidEntry, type SpecialMode, type SpecialTab } from '../engine/specialDungeon';
@@ -1686,13 +1686,13 @@ export function startApp(host: HTMLElement): void {
   function renderHogyoku(s: SaveData): void {
     hogyokuView(dev, s, {
       onDevelop: (track) => {
-        // 붕옥 강화 1강 (GDD 12-3): 고른 트랙 재료만 바치고 그 트랙 +1강 — 붕옥 창이 제자리에서 다시 그린다(팝업 열린 채, C.824)
+        // 붕옥 강화 1강 (GDD 12-3): 고른 트랙 재료만 바치고 그 트랙 +1강 — 붕옥 창이 제자리에서 다시 그린다(팝업 열린 채, C.826)
         const ok = developHogyoku(s, track) !== null;
         if (ok) persist();
         return ok;
       },
       onDevelopTo: (track, target) => {
-        // 일괄 강화 (GDD 12-3 v6.542, C.824): 일괄 강화 창에서 고른 목표 강까지 그 트랙만 한 번에
+        // 일괄 강화 (GDD 12-3 v6.544, C.826): 일괄 강화 창에서 고른 목표 강까지 그 트랙만 한 번에
         const r = developHogyokuTo(s, track, target);
         if (r.ok) persist();
         return r;
@@ -2348,10 +2348,11 @@ export function startApp(host: HTMLElement): void {
       // 수련권 드롭 (GDD 216장 1): 이 전투를 이기면 나올지 시드로 미리 안다 → 승리 창 보상 칸
       ...(ticketDropOf(exp) ? { winRewards: rewardItemsOf(faction, save, [{ kind: 'ticket', n: 1 }]) } : {}),
       // 원정 전투 일시정지 [귀환] (GDD 100장 v5.220, C.172): 패배로 치지 않고 걷기 중간 귀환과 같은 처리(짧은 결과 카드 · 방)
-      ...(canAbortBattle(exp) ? { onReturn: () => {
+      // C.826 (GDD 7절 v6.544 '모든 전투에 복귀'): 첫 모험 튜토리얼 전투도 [귀환] — 늘 넣는다(전투 중 = canAbortBattle)
+      onReturn: () => {
         abortExpedition(exp);
         endExpedition(faction, exp);
-      } } : {}),
+      },
       // 전투가 끝나는 순간 결과 저장 (GDD 6-11 v6.147, C.510 — 점검C 2번): 승리·패배 판정 때 바로 finishBattle + 저장. [결과 보기]를 누르기 전에 다시 켜도
       // 그 결과로 이어진다 — 승리 = 흡수 화면(같은 후보·보상, 다시 굴리기 없음), 패배 = 원정 정산(빈사·빈사 중 패배면 사망). 전투를 처음부터 다시 하지 않는다
       onDecided: (done) => settle(done),
@@ -2903,15 +2904,20 @@ export function startApp(host: HTMLElement): void {
       banner: `${faction.rankBattleName} · ${rankLabel(faction, c.targetRank)}`,
       enter: true,
       bg: arenaSceneBg(faction),
-      onEnd: (done) => {
+      // C.826 (GDD 7절 v6.544 '모든 전투에 복귀', provisional): 번호 쟁탈전 [그만두기] = 패배와 같게(도전 소모 유지 — 재도전은 모험 한 번 뒤) → 같은 결과 화면
+      onQuit: () => { forfeitCombat(s); onRankEnd(s); },
+      onEnd: (done) => onRankEnd(done),
+    });
+    function onRankEnd(done: CombatState): void {
+      {
         const res = recordRankBattle(s0, done);
         settleLiberationRisk(s0, done);
         persist();
         // 결과 화면은 전투 자리를 바꿔 끼운다: 돌아가면 등급표(다시 그려 새 번호를 보인다)
         nav.replace({ id: 'rank-result', locked: true, render: () => { rankResultView(root, faction, holder, done, res, { onBack: () => nav.pop() }); root.scrollTop = 0; } });
         showTitleToasts(s0, faction, persist);
-      },
-    });
+      }
+    }
   }
 
   // ── 아란칼화 / 만해 구상화 (GDD 126장 3, C.220): 지금은 보스전 임시 — 둥지 빌드 그대로, 이기면 레스렉시온/만해 해금 ──
@@ -2941,15 +2947,20 @@ export function startApp(host: HTMLElement): void {
       banner: `${faction.ascension.name} · ${faction.ascension.foe}`,
       enter: true,
       bg: arenaSceneBg(faction),
-      onEnd: (done) => {
+      // C.826 (GDD 7절 v6.544 '모든 전투에 복귀', provisional): 아란칼화·구상화 [그만두기] = 패배와 같게(잃는 것 없음 · 다시 도전 가능) → 같은 결과 화면
+      onQuit: () => { forfeitCombat(s); onAscensionEnd(s); },
+      onEnd: (done) => onAscensionEnd(done),
+    });
+    function onAscensionEnd(done: CombatState): void {
+      {
         const res = recordAscension(s0, done);
         settleLiberationRisk(s0, done);
         persist();
         const lines = res.won ? [...faction.ascension.completeText] : [`${faction.ascension.foe}에게 졌다. 잃은 것은 없다 — 다시 도전할 수 있다.`];
         nav.replace({ id: 'ascension-result', locked: true, render: () => { ascensionResultView(root, faction, res.won, lines, { onBack: () => nav.pop() }, s0.evolution.formId, res.won ? evolvedArtOf(roomOf(faction), s0) : undefined /* 깬 뒤 모습 — 아란칼화 = 아란칼 모델 (GDD 246장 1) */); root.scrollTop = 0; } });
         showTitleToasts(s0, faction, persist);
-      },
-    });
+      }
+    }
   }
 
   titleScreen();
