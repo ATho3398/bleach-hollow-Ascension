@@ -1354,3 +1354,13 @@ BALANCE_VERSION 257 → 258. 세이브 형식 그대로(바뀐 모습은 지금 
 - **화면**: 해방 블록 그림을 쓰는 곳은 전투 블록 바뿐(`battleView.ts` releaseArt — 니에블라와 같음). 가방 슬롯·상세에는 해방 블록 칸이 없어 바뀌는 곳 없음.
 - **테스트** `tests/c658.test.ts` 확정 그림 목록 8장 · 해방 블록 그림 3개(니에블라·사신 불+물리·사신 불+특수)로 갱신.
 - **캡처** `docs/captures/c812/`(1배, `node scripts/c812-proof.cjs`, 오류 0): 01 사신 불+물리 전투 블록 바(해방 블록 2칸) · 03 사신 불+특수 · 02·04 해방 블록 칸 한 장 · 05 두 칸 4배 확대(그림이 테두리 뒤, 둥근 칸 밖 잘림 정상).
+
+## C.813 — 불 해방 블록 그림 3장 더: 호로 불+물리 = 여우불 · 사신 불+혼합 = 불 고리 · 호로 불+혼합 = 잉걸불 더미 (GDD 7-6 → v6.533, S-23)
+
+사용자 2026-12-10 (새 후보 — 브랜치 `claude/block-icons` 4802feab `candidates/fire/` foxfire · foxfire-b · firewheel · embers = 1~4번) "2,3,4번 이미지 각각 호로 불+물리, 사신 불+혼합, 호로 불+혼합으로 넣어". C.812(사신 불+물리·불+특수)와 합쳐 불 해방 블록 그림 5개.
+
+- **그림** `docs/design/user-art/block-icons/hollow-fire-physical-release.png`(= foxfire-b, 큰 불꽃 1 + 작은 2) · `shinigami-fire-mixed-release.png`(= firewheel, 불 고리) · `hollow-fire-mixed-release.png`(= embers, 잉걸불 더미), 48×48. README 확정 표에 세 줄 + 소로 줄에 '2026-12-10 foxfire-b 로 바뀜'(main 에서는 soro 가 후보 칸에만 있어 후보 설명에 표시). 만든 법 `scripts/pixelfx/custom/custom/icon-foxfire.js`·`icon-firewheel.js`·`icon-embers.js` 를 main 으로. 후보 1번(foxfire)은 안 넣음.
+- **배치** `src/data/blockArt.json`(provisional, 칠해진 부분이 가운데·칸 안쪽 약 50px 채움): 호로 불+물리 58px x−1 y+2 · 사신 불+혼합 54px x0 y−2 · 호로 불+혼합 52px x−1 y+1. `node scripts/block-icons/bake.cjs` 로 `public/art/block/` 세 장(기존 8장·마스크 CSS 변화 없음).
+- **연결** `releases.json`: t4:fire:physical hollow · t4:fire:mixed hollow · t4:fire:mixed shinigami 에 `blockArt`.
+- **테스트** `tests/c658.test.ts` 확정 그림 11장 · 해방 블록 그림 6개(니에블라 + 불 5).
+- **캡처** `docs/captures/c813/`(1배, `node scripts/c813-proof.cjs`, 오류 0): 01·03·05 사신 불+물리·불+특수·불+혼합, 07·09 호로 불+물리·불+혼합 전투 블록 바(해방 블록 2칸씩) · 짝수 번호 = 해방 블록 칸 한 장 · 11 다섯 칸 4배 확대(테두리 뒤·둥근 칸 밖 잘림 정상). 해방 블록 그림은 전투 블록 바에만 나온다(가방 슬롯·상세엔 해방 블록 칸 없음).

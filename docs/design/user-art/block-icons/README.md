@@ -17,6 +17,9 @@
 | `niebla.png` | 48×48 | **니에블라** 아이콘 — 안개 낀 밤 연못(칸을 꽉 채운 풍경 그림). 게임 데이터에는 `src/data/evolution/releases.json` 에 '니에블라'가 있다 | 2026-11-19 05:2x "얘 니에블라 아이콘임" | pixelfx `custom/icon-pond` 프레임 21 |
 | `shinigami-fire-physical-release.png` | 48×48 | **사신 불+물리** 해방 블록 — 불기둥(언령 '흔적을 남겨라', 봉화 기술). 게임 키 = `releases.json` t4:fire:physical shinigami `blockArt` | 2026-12-10 "사신 불+물리, 사신 불+특수만 적용해" (불꽃 후보 5종 중 2번 불기둥) | pixelfx `custom/icon-fire-pillar`(= `fire/flame-pillar` 을 48칸에, `scripts/pixelfx/custom/custom/icon-fire-pillar.js`) |
 | `shinigami-fire-special-release.png` | 48×48 | **사신 불+특수** 해방 블록 — 날아가는 불덩이(언령 '해를 떨어뜨려라', 일반 공격 한 방). 게임 키 = `releases.json` t4:fire:special shinigami `blockArt` | 2026-12-10 같은 말 (후보 3번 불덩이) | pixelfx `custom/icon-fire-breath`(= `fire/fire-breath` 를 48칸에) |
+| `hollow-fire-physical-release.png` | 48×48 | **호로 불+물리** 해방 블록 — 여우불(큰 불꽃 1 + 작은 2). 게임 키 = `releases.json` t4:fire:physical hollow `blockArt`. 그림 브랜치에서 이 진화체용 '확정'이던 `soro.png` 는 **2026-12-10 foxfire-b 로 바뀜** | 2026-12-10 "2,3,4번 이미지 각각 호로 불+물리, 사신 불+혼합, 호로 불+혼합으로 넣어" (후보 foxfire-b) | pixelfx `custom/icon-foxfire`(`scripts/pixelfx/custom/custom/icon-foxfire.js`) |
+| `shinigami-fire-mixed-release.png` | 48×48 | **사신 불+혼합** 해방 블록 — 불 고리(화륜). 게임 키 = t4:fire:mixed shinigami `blockArt` | 2026-12-10 같은 말 (후보 firewheel) | pixelfx `custom/icon-firewheel` |
+| `hollow-fire-mixed-release.png` | 48×48 | **호로 불+혼합** 해방 블록 — 잉걸불 더미. 게임 키 = t4:fire:mixed hollow `blockArt` | 2026-12-10 같은 말 (후보 embers) | pixelfx `custom/icon-embers` |
 
 **이름으로 기억한다 (사용자 2026-11-19 "이런식으로 이름으로 기억해놨다가 게임에 넣어")**: 사용자가 그림에 게임 이름(니에블라 등)을 붙여 주면 파일 이름·이 표에 그 이름을 적어 두고, 게임에 넣으라고 할 때 그 이름의 기술·블록에 연결한다. 자세한 그림을 주문받을 때 필요한 정보는 `REQUEST-GUIDE.md`.
 
@@ -32,7 +35,7 @@
 
 `candidates/chain2-plate.png`(134×68, 금색) · `chain3-plate.png`(200×68, 주황) — 체인으로 이어진 블록 2·3개 뒤에 까는 한 덩어리 판(사용자 2026-11-19 "블록끼리 연결되는 식으로"). 블록 간격 4px·판이 블록보다 3px 넓다는 가정으로 그림(간격은 미정). `chain-row-1x.png` = 1개·체인2·체인3 을 나란히 놓은 모습.
 
-`candidates/basic/*.png` — 아직 확정 아닌 아이콘 후보 48×48: fist = `fire/fireball` 불덩이 머리에 쥔 주먹 스프라이트(`custom/icon-fist`, 프레임 10 — 사용자 참고 그림: 불꽃 꼬리를 끄는 주먹). · mist-a / mist-b / mist-c = 물안개(`custom/icon-mist` = `weather/fog` 의 안개 둑·안개 줄을 48칸으로, 프레임 8 / 15 / 2 — 사용자 "가운데에 옅은 물안개 덩어리가 낮게 깔려 있고, 안개 띠 두세 줄이 가로로 겹쳐 흘러갑니다. 안개 속에 작은 물방울 몇 개"). · soro = **소로**(사용자 주문서: 도깨비불 다섯 개가 아래가 트인 반원, 가운데 하나가 가장 큼, 꼬리는 왼쪽 아래 — `custom/icon-soro` = `fire/_lib flameBlade` + `fire/candle` 의 잔잔한 불꽃 겹, 프레임 4). 일본도 후보는 뺐다(사용자 "일본도 말고 날에 베인 자국"). **확정 안 된 그림은 배치 도구에 넣지 않는다**(사용자 "확정 안난거 니맘대로 툴에 넣지마").
+`candidates/basic/*.png` — 아직 확정 아닌 아이콘 후보 48×48: fist = `fire/fireball` 불덩이 머리에 쥔 주먹 스프라이트(`custom/icon-fist`, 프레임 10 — 사용자 참고 그림: 불꽃 꼬리를 끄는 주먹). · mist-a / mist-b / mist-c = 물안개(`custom/icon-mist` = `weather/fog` 의 안개 둑·안개 줄을 48칸으로, 프레임 8 / 15 / 2 — 사용자 "가운데에 옅은 물안개 덩어리가 낮게 깔려 있고, 안개 띠 두세 줄이 가로로 겹쳐 흘러갑니다. 안개 속에 작은 물방울 몇 개"). · soro = **소로**(2026-12-10 호로 불+물리 해방 블록은 foxfire-b 로 바뀜 — 확정 표 `hollow-fire-physical-release.png` · 사용자 주문서: 도깨비불 다섯 개가 아래가 트인 반원, 가운데 하나가 가장 큼, 꼬리는 왼쪽 아래 — `custom/icon-soro` = `fire/_lib flameBlade` + `fire/candle` 의 잔잔한 불꽃 겹, 프레임 4). 일본도 후보는 뺐다(사용자 "일본도 말고 날에 베인 자국"). **확정 안 된 그림은 배치 도구에 넣지 않는다**(사용자 "확정 안난거 니맘대로 툴에 넣지마").
 
 `candidates/elements/*.png` — 속성 색별 블록 사각형 `frame-<속성>.png`(62×62)과 체인 판 `chain2-`·`chain3-<속성>.png`(사용자 "속성에 맞는 색깔별 블록도 만들어봐"). 색 = 지금 게임의 속성 색(`--bha-attr-*`), 허는 임시 보라. 그리는 코드 `scripts/block-icons/frames.py`.
 
@@ -43,4 +46,4 @@
 
 ## 확정 배치 값
 
-`placements.json` — 배치 도구 [저장] 값(db `placements/current`)을 옮겨 적은 것. **2026-11-19 05:33 KST 저장분(db 최신, C.658 에서 다시 읽음)**: 호로 조 48px x+3 y+2 · 호로 교 48px x0 y+1 · 호로 탄 62px x+14 y−4 회전 20° · 사신 참 49px x0 y+2 · 사신 귀 62px x−5 y+5 · 니에블라 62px x−1 y+3. 사신 불+물리 62px x0 y0 · 사신 불+특수 58px x0 y+4 = C.812 처음 값(칠해진 부분이 가운데, provisional — 배치 도구로 맞추면 바꿈). (05:11 저장분 = 조·교·귀 48px 만 있던 옛 값.) 게임 쪽 기준은 `src/data/blockArt.json`.
+`placements.json` — 배치 도구 [저장] 값(db `placements/current`)을 옮겨 적은 것. **2026-11-19 05:33 KST 저장분(db 최신, C.658 에서 다시 읽음)**: 호로 조 48px x+3 y+2 · 호로 교 48px x0 y+1 · 호로 탄 62px x+14 y−4 회전 20° · 사신 참 49px x0 y+2 · 사신 귀 62px x−5 y+5 · 니에블라 62px x−1 y+3. 사신 불+물리 62px x0 y0 · 사신 불+특수 58px x0 y+4 = C.812 처음 값 · 호로 불+물리 58px x−1 y+2 · 사신 불+혼합 54px x0 y−2 · 호로 불+혼합 52px x−1 y+1 = C.813 처음 값(칠해진 부분이 가운데, provisional — 배치 도구로 맞추면 바꿈). (05:11 저장분 = 조·교·귀 48px 만 있던 옛 값.) 게임 쪽 기준은 `src/data/blockArt.json`.

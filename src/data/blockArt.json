@@ -9,6 +9,9 @@
     "shinigami-gwi-basic": { "size": 62, "rot": 0, "x": -5, "y": 5 },
     "niebla": { "size": 62, "rot": 0, "x": -1, "y": 3 },
     "shinigami-fire-physical-release": { "size": 62, "rot": 0, "x": 0, "y": 0, "provisional": true },
-    "shinigami-fire-special-release": { "size": 58, "rot": 0, "x": 0, "y": 4, "provisional": true }
+    "shinigami-fire-special-release": { "size": 58, "rot": 0, "x": 0, "y": 4, "provisional": true },
+    "hollow-fire-physical-release": { "size": 58, "rot": 0, "x": -1, "y": 2, "provisional": true },
+    "shinigami-fire-mixed-release": { "size": 54, "rot": 0, "x": 0, "y": -2, "provisional": true },
+    "hollow-fire-mixed-release": { "size": 52, "rot": 0, "x": -1, "y": 1, "provisional": true }
   }
 }

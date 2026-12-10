@@ -1,0 +1,322 @@
+{
+  "shots": [
+    "01-battle-s-physical.png",
+    "03-battle-s-special.png",
+    "05-battle-s-mixed.png",
+    "07-battle-h-physical.png",
+    "09-battle-h-mixed.png"
+  ],
+  "errors": [],
+  "checks": {
+    "s-physical": {
+      "blocks": [
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "release",
+          "art": "shinigami-fire-physical-release",
+          "glyph": null,
+          "label": "불_해방"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-gwi-basic",
+          "glyph": null,
+          "label": "귀"
+        },
+        {
+          "kind": "normal",
+          "art": null,
+          "glyph": null,
+          "label": "권"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "release",
+          "art": "shinigami-fire-physical-release",
+          "glyph": null,
+          "label": "불_해방"
+        }
+      ],
+      "chains": [
+        {
+          "tab": "체인3",
+          "plate": "rgb(179, 167, 147)"
+        }
+      ],
+      "tileSize": [
+        62,
+        62
+      ]
+    },
+    "s-special": {
+      "blocks": [
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "release",
+          "art": "shinigami-fire-special-release",
+          "glyph": null,
+          "label": "불_해방"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-gwi-basic",
+          "glyph": null,
+          "label": "귀"
+        },
+        {
+          "kind": "normal",
+          "art": null,
+          "glyph": null,
+          "label": "권"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "release",
+          "art": "shinigami-fire-special-release",
+          "glyph": null,
+          "label": "불_해방"
+        }
+      ],
+      "chains": [
+        {
+          "tab": "체인3",
+          "plate": "rgb(179, 167, 147)"
+        }
+      ],
+      "tileSize": [
+        62,
+        62
+      ]
+    },
+    "s-mixed": {
+      "blocks": [
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "release",
+          "art": "shinigami-fire-mixed-release",
+          "glyph": null,
+          "label": "불_해방"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-gwi-basic",
+          "glyph": null,
+          "label": "귀"
+        },
+        {
+          "kind": "normal",
+          "art": null,
+          "glyph": null,
+          "label": "권"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "release",
+          "art": "shinigami-fire-mixed-release",
+          "glyph": null,
+          "label": "불_해방"
+        }
+      ],
+      "chains": [
+        {
+          "tab": "체인3",
+          "plate": "rgb(179, 167, 147)"
+        }
+      ],
+      "tileSize": [
+        62,
+        62
+      ]
+    },
+    "h-physical": {
+      "blocks": [
+        {
+          "kind": "normal",
+          "art": "hollow-jo-basic",
+          "glyph": null,
+          "label": "조"
+        },
+        {
+          "kind": "normal",
+          "art": "hollow-jo-basic",
+          "glyph": null,
+          "label": "조"
+        },
+        {
+          "kind": "normal",
+          "art": "hollow-jo-basic",
+          "glyph": null,
+          "label": "조"
+        },
+        {
+          "kind": "release",
+          "art": "hollow-fire-physical-release",
+          "glyph": null,
+          "label": "불_해방"
+        },
+        {
+          "kind": "normal",
+          "art": "hollow-tan-basic",
+          "glyph": null,
+          "label": "탄"
+        },
+        {
+          "kind": "normal",
+          "art": "hollow-gyo-basic",
+          "glyph": null,
+          "label": "교"
+        },
+        {
+          "kind": "normal",
+          "art": "hollow-jo-basic",
+          "glyph": null,
+          "label": "조"
+        },
+        {
+          "kind": "release",
+          "art": "hollow-fire-physical-release",
+          "glyph": null,
+          "label": "불_해방"
+        }
+      ],
+      "chains": [
+        {
+          "tab": "체인3",
+          "plate": "rgb(179, 167, 147)"
+        }
+      ],
+      "tileSize": [
+        62,
+        62
+      ]
+    },
+    "h-mixed": {
+      "blocks": [
+        {
+          "kind": "normal",
+          "art": "hollow-jo-basic",
+          "glyph": null,
+          "label": "조"
+        },
+        {
+          "kind": "normal",
+          "art": "hollow-jo-basic",
+          "glyph": null,
+          "label": "조"
+        },
+        {
+          "kind": "normal",
+          "art": "hollow-jo-basic",
+          "glyph": null,
+          "label": "조"
+        },
+        {
+          "kind": "release",
+          "art": "hollow-fire-mixed-release",
+          "glyph": null,
+          "label": "불_해방"
+        },
+        {
+          "kind": "normal",
+          "art": "hollow-tan-basic",
+          "glyph": null,
+          "label": "탄"
+        },
+        {
+          "kind": "normal",
+          "art": "hollow-gyo-basic",
+          "glyph": null,
+          "label": "교"
+        },
+        {
+          "kind": "normal",
+          "art": "hollow-jo-basic",
+          "glyph": null,
+          "label": "조"
+        },
+        {
+          "kind": "release",
+          "art": "hollow-fire-mixed-release",
+          "glyph": null,
+          "label": "불_해방"
+        }
+      ],
+      "chains": [
+        {
+          "tab": "체인3",
+          "plate": "rgb(179, 167, 147)"
+        }
+      ],
+      "tileSize": [
+        62,
+        62
+      ]
+    }
+  }
+}

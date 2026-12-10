@@ -71,7 +71,8 @@
     "t4:fire:physical": {
       "hollow": {
         "name": "소로",
-        "command": "발자국마다 연기를 남겨라"
+        "command": "발자국마다 연기를 남겨라",
+        "blockArt": "hollow-fire-physical-release"
       },
       "shinigami": {
         "name": "봉수대",
@@ -95,12 +96,14 @@
     "t4:fire:mixed": {
       "hollow": {
         "name": "브라사",
-        "command": "식어빠져라"
+        "command": "식어빠져라",
+        "blockArt": "hollow-fire-mixed-release"
       },
       "shinigami": {
         "name": "천일야장도",
         "command": "자, 식기 전에 받아라",
-        "final": "대야로"
+        "final": "대야로",
+        "blockArt": "shinigami-fire-mixed-release"
       }
     },
     "t4:earth:physical": {
