@@ -137,7 +137,7 @@ import { toward } from './bha/nestLogic';
 import { shopPicker, shopView } from './shopView';
 import { characterPickerDialog } from './characterPicker';
 import { idleBadge, refreshIdleBadge, showAbsenceReturn, showIdlePanel, showIdleReturn } from './idleView';
-import { deleteTilePreset, ownedTileList, placementLimitOf, renameTilePreset, saveTilePreset, tilePresetsFor } from '../tilePresets';
+import { ownedTileList } from '../tilePresets';
 import { applyCosmetics } from './bha/cosmetics';
 import { initTamago } from './bha/tamago';
 import { accruePlay } from './bha/tamagoLogic';
@@ -1921,29 +1921,9 @@ export function startApp(host: HTMLElement): void {
           ...(endLevel !== null ? { stageTitle: ENDLESS_NAME, endless: { level: endLevel, recommended: endRec, ...(save ? { myPower: combatPowerOfSave(save) } : {}), onPick: (d: number) => departScreen(faction, true, undefined, d) } } : {}),
           streak: save!.difficulty.streak,
           tilesLocked: !tilesUnlocked(save!),
-          // 덱 없음 (GDD 85장 11번): 가진 타일 전부에서 최대 n칸 + 배치 프리셋
-          placeLimit: placementLimitOf(save!),
           // 출발 체력 (GDD 193장 2): [출발] 띠 '체력 n%', 문턱 아래면 확인 창
           hpFraction: departHpOf(save!),
           hpNoWarn: save!.nest.collapsed, // 빈사는 askDying 이 이미 물었다
-          presets: {
-            list: () => tilePresetsFor(save!.tiles, faction.id),
-            save: (cells, name, index) => {
-              const r = saveTilePreset(save!, name, cells, index);
-              if (r.ok) persist();
-              return r;
-            },
-            rename: (index, name) => {
-              const ok = renameTilePreset(save!, index, name);
-              if (ok) persist();
-              return ok;
-            },
-            remove: (index) => {
-              const ok = deleteTilePreset(save!, index);
-              if (ok) persist();
-              return ok;
-            },
-          },
           onStart: () => {
             save!.difficulty.last = exp.difficulty;
             if (exp.stage && exp.stage.mode !== 'endless') save!.adventure.last = { stage: exp.stage.id, diff: exp.stage.diff };

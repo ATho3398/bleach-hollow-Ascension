@@ -644,6 +644,10 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
     synthBtn.dataset.sc = 'synth';
     info.append(synthBtn);
     // 옛 [타일 배치하러 가기](길 배치판, GDD 241-D 7) 삭제 (C.790 — 미로 모험 = 모험 준비 [타일 배치]에서 가져갈 타일만 고른다, GDD 6-17)
+    // 그 자리 = 안내 한 줄 (C.794 — 마스터 2026-12-10 "그 자리는 '모험 준비 화면 [타일 배치]에서 고른다' 안내 한 줄 정도로")
+    const pickHint = h('p', 'bha-faint bha-tilepickhint', '가져갈 타일은 모험 준비 화면 [타일 배치]에서 고른다.');
+    pickHint.dataset.tilePickHint = '';
+    info.append(pickHint);
     // 가진 타일 목록 (GDD 100장 #57): 가져갈 타일 고르기는 모험 준비 [타일 배치]에서만 — 보관함은 보기·합성만
     const owned = deckTilesFor(faction.id).filter((t) => (save.tiles.collection[t.id] ?? 0) > 0);
     const list = h('div', 'bha-stack');

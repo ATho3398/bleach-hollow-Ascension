@@ -72,8 +72,8 @@ describe('C.170 원정 출발·걷기·일시정지·설정', () => {
     expect(css).toMatch(/\.bha-lcd \.bha-app\.bha-plan \{[^}]*overflow: hidden;/);
     expect(read('src/ui/planView.ts')).toContain("const go = el('div', 'bha-dock bha-plan__go');");
     const pv = read('src/ui/planView.ts');
-    expect(pv).toContain('const planner = h.tilesLocked || branchMode ? null : roadPlanner('); // C.597 갈래 지도는 배치판 대신 타일 고르기 줄 (옛 기대 'h.tilesLocked ? null')
-    expect(pv).toContain("'타일 고르기 → 빈 칸 누르기 · 놓은 타일 '"); // GDD 193장 19 (C.307): 두 탭 같은 말
+    expect(pv).not.toContain('roadPlanner('); // C.794: 옛 루프 길 배치판 삭제 — 미로 모험 = [타일 배치] 버튼 (잠김이면 버튼 없음)
+    expect(pv).toContain('go.append(...(branchMode && !h.tilesLocked ? [tileBtn()] : []), ...(autoStart ? [autoStart] : []), start);');
   });
   it('걷기 화면 위 가운데 길 칸 줄은 C.176 에 삭제 (GDD 104장 3)', () => {
     expect(read('src/ui/expeditionView.ts')).not.toContain('bha-exp__strip');

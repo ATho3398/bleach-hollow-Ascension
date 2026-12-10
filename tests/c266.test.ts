@@ -7,23 +7,10 @@ const pv = read('src/ui/planView.ts');
 const css = read('src/ui/bha/expedition.css');
 
 describe('C.266 모험 준비 화면 탭 [준비] / [타일 배치]', () => {
-  it('옛 손패/프리셋 토글 대신 [준비]/[타일 배치] 탭, 처음은 준비', () => {
-    expect(pv).toContain("k === 'prep' ? '준비' : '타일 배치'");
-    expect(pv).not.toContain("label: k === 'hand' ? '손패' : '프리셋'");
-    expect(pv).toContain("setMode?.('prep');"); // C.790: 배치만 하는 창·타일 안내 [타일 배치] 탭 열기 삭제 // 241-D 7 배치만 하는 창은 늘 [타일 배치] // C.352 (GDD 213장): 타일 안내 차례면 [타일 배치]로 연다
-  });
-  // GDD 193장 12 (C.307): 프리셋 판은 [타일 배치] 탭으로 옮김 — 준비 탭은 프리셋·가진 타일 모두 숨김
-  it('준비 = 프리셋·가진 타일 숨김, 타일 배치 = 가진 타일 + 프리셋 판 + 화면 클래스 is-place', () => {
-    expect(pv).toContain("hand.hidden = k !== 'place';");
-    expect(pv).toContain("presetEl.hidden = k !== 'place';");
-    expect(pv).toContain("classList.toggle('is-place', k === 'place')");
-  });
-  it('준비 탭 길 = 작은 네모 12개(6개씩 2줄, 타일 색만·누를 수 없음) + 놓은 타일 n/최대 — C.298 (GDD 189장)', () => {
-    expect(pv).toContain("const mini = el('div', 'bha-plan__mini');");
-    expect(pv).toContain("miniText.append('놓은 타일 ', miniCount);");
-    const css = read('src/ui/bha/expedition.css');
-    expect(css).toMatch(/\.bha-plan__mini \{[^}]*grid-template-columns: repeat\(6, 10px\);[^}]*pointer-events: none;/);
-    expect(css).toContain('.bha-lcd .bha-app.bha-plan:not(.is-place) .bha-road { display: none; }');
+  it('C.794: [준비]/[타일 배치] 탭·프리셋 판·길 미리보기 삭제 (미로 모험 = [타일 배치] 버튼, GDD 6-2·6-5 v6.518)', () => {
+    expect(pv).not.toContain("k === 'prep' ? '준비' : '타일 배치'");
+    expect(pv).not.toContain('presetEl');
+    expect(pv).not.toContain("el('div', 'bha-plan__mini')");
   });
   it('타일 배치 탭: 사냥터·난이도·설명 숨김, 길과 가진 타일은 두 열 전체 폭, [출발]은 그대로', () => {
     // 리디자인 v2 (GDD 183장 S07): 사냥터·난이도 줄·설명 숨김, 길 = 전체 폭 한 줄, 가진 타일 = [출발] 띠 위 남은 높이(4열)

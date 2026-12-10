@@ -65,7 +65,7 @@ describe('C.141', () => {
     expect(pv.map((c) => c.css)).toEqual(['prey', null, 'rest', null]);
     const src = read('src/ui/bha/tilePresets.ts');
     for (const k of ['presetSave', 'presetLoad', 'presetOverwrite', 'presetRename', 'presetDelete']) expect(src).toContain(k);
-    expect(read('src/ui/planView.ts')).toContain('presetPanel(');
+    expect(read('src/ui/planView.ts')).not.toContain('presetPanel('); // C.794: 모험 준비의 옛 길 배치판·프리셋 판 삭제 (미로 모험, GDD 6-5 v6.518) — 패널 부품만 남음
     // C.171(GDD 100장 #57): 배치·프리셋은 원정 출발 화면에서만, 보관함 타일 탭은 가진 타일 목록·합성만
     expect(read('src/ui/lcdScreens.ts')).not.toContain('presetPanel(');
     expect(read('src/ui/lcdScreens.ts')).not.toContain('roadPlanner(');
