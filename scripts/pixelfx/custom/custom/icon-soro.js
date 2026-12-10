@@ -10,8 +10,9 @@ const DIM = ["#3a120e", "#6e1812", "#a32019", "#c94418", "#e06f22", "#f09a30", "
 export const meta = { name: "Icon: Soro", desc: "Three will-o'-the-wisps as small fireballs heading up-right, the middle one biggest, tails streaming down-left.", tags: ["icon", "fire", "wisp"], ...ICON, duration: 1.2, loop: true,
   options: { big: 4.6, small: 2.7, speed: 55, tilt: -0.9, seed: 5 } };
 // 2026-12-11 "오른쪽 작은 불이 큰 불과 붙어 두 줄기처럼 보임 → 반영해서 다시": 작은 불 둘을 진행 방향의 수직으로 큰 불 양옆에 벌려 세 줄기가 나란히 갈라지게
-const ARC = [[-11, -9], [17, 11]];
+// 00:4x "일렬로 돼있잖아. 높낮이는 랜덤이어야지" → 머리 자리를 진행 방향으로 서로 어긋나게(왼쪽 불은 뒤로, 오른쪽 불은 앞으로)
+const ARC = [[-18, -10], [17, 6]];
 export const create = (o) => chain([
   ...ARC.map(([x, y]) => ({ fx: fireball, x, y, angle: o.tilt, radius: o.small, speed: o.speed * 0.7, palette: DIM })),
-  { fx: fireball, x: 4, y: 0, angle: o.tilt, radius: o.big, speed: o.speed, palette: BIG },
+  { fx: fireball, x: 4, y: -7, angle: o.tilt, radius: o.big, speed: o.speed, palette: BIG },
 ])(o);
