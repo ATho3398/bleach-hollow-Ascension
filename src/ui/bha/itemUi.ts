@@ -142,9 +142,11 @@ export const FIT_ART_MIN = 0.6; // C.750: C.749 의 0.75 → 0.6 으로 되돌�
  * 정수 배율(1·2·3…, 칸에 다 들어가는 안에서 fill 에 가장 가까운 것)로 — 정수로는 60% 미만이거나 칸보다 크면 비율 그대로 fill 만큼. 전신이 다 보이고(안 잘림) 칸 가운데.
  * 칸 크기가 바뀌면(화면 회전·창 열림) 다시 맞춘다
  */
-export function fitArt(src: string, fill = FIT_ART_FILL): HTMLElement {
+export function fitArt(src: string, fill = FIT_ART_FILL, opaque?: { x: number; y: number; w: number; h: number }): HTMLElement {
   const box = el('span', 'bha-itemart bha-itemart--fit');
   box.dataset.fill = String(fill);
+  // 보이는 부분 상자를 미리 알면(움직이는 펫 그림 — 모든 장 합집합, C.793) 그것으로 가운데 맞춤. 없으면 지금 장을 읽어 잰다
+  if (opaque) box.dataset.box = `${opaque.x},${opaque.y},${opaque.w},${opaque.h}`;
   const img = el('img', 'bha-itemart--img') as HTMLImageElement;
   img.src = src;
   img.alt = '';
@@ -164,7 +166,8 @@ export function bindFitArt(root: HTMLElement): void {
     const fit = () => {
       const bw = box.clientWidth, bh = box.clientHeight;
       if (!img.naturalWidth || !img.naturalHeight || !(bw > 0) || !(bh > 0)) return;
-      const o = opaqueBox(img) ?? { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
+      const given = box.dataset.box?.split(',').map(Number);
+      const o = given?.length === 4 ? { x: given[0]!, y: given[1]!, w: given[2]!, h: given[3]! } : opaqueBox(img) ?? { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
       const k = Math.min(bw / o.w, bh / o.h); // 칸에 꽉 차는 배율
       const n = Math.max(1, Math.min(Math.floor(k), Math.round(k * fill))); // 정수 배율
       const z = k >= 1 && n / k >= FIT_ART_MIN ? n : k * fill; // 정수로는 칸의 60%도 못 채우면 비율 그대로 80%

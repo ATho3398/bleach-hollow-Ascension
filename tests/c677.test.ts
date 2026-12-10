@@ -7,11 +7,11 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'u
 
 describe('펫 상세 창 / 펫 강화 창', () => {
   const src = read('src/ui/petView.ts');
-  it('상세 창 = [강화하기] → openPetUpgrade, 강화 창 = [뒤로] → openPetDetail', () => {
-    expect(src).toContain("label: () => '강화하기'");
-    expect(src).toMatch(/export function openPetUpgrade\(/);
-    expect(src).toContain("heading: '펫 강화'");
-    expect(src).toContain("label: () => '뒤로'");
+  it('C.793: 상세 + 강화 한 창 — [강화하기]·강화 창·[뒤로] 없음', () => {
+    expect(src).not.toContain("label: () => '강화하기'");
+    expect(src).not.toMatch(/export function openPetUpgrade\(/);
+    expect(src).not.toContain("heading: '펫 강화'");
+    expect(src).not.toContain("label: () => '뒤로'");
   });
   it('빈 공통 특성 칸 설명 글 없음', () => {
     expect(src).not.toContain('비어 있음 — 눌러서');

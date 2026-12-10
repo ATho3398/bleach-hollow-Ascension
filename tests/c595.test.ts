@@ -30,7 +30,7 @@ describe('가방 탭 · 장비 카드 (GDD 9-1 ①·9-3 v6.297)', () => {
   });
   it('장비·펫 카드에는 이름만 (itemCard 에 detail 없음 — 효과는 상세 창)', () => {
     const cards = [...equip.matchAll(/itemCard\(\{[\s\S]*?\}\)/g)].map((m) => m[0]);
-    expect(cards.length).toBeGreaterThanOrEqual(2);
+    expect(cards.length).toBeGreaterThanOrEqual(1); // C.793: 펫 카드는 가방 [펫] 탭(lcdScreens itemsTab)
     for (const c of cards) expect(c).not.toMatch(/detail:/);
   });
   it('종족 분기 없음 (무기 탭·무기 계산)', () => {

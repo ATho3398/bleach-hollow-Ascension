@@ -21,9 +21,9 @@ describe('친밀도 = n/5 + 막대 (바퀴 수 글 없음)', () => {
     expect(petAffinityText(s, 'pet-kukkapuro')).toBe('친밀도 5/5');
     expect(petAffinityProgress(s, 'pet-kukkapuro')).toBe(1);
   });
-  it('펫 창 두 개가 같은 틀(petFrame — 그림 pixelFit + 친밀도 막대)을 쓴다', () => {
+  it('펫 창(상세+강화 한 창, C.793)이 틀(petFrame — 그림 pixelFit + 친밀도 막대)을 쓴다', () => {
     const src = read('src/ui/petView.ts');
-    expect(src.match(/content: \[petFrame\(/g)).toHaveLength(2);
+    expect(src.match(/content: \[petFrame\(/g)).toHaveLength(1);
     expect(src).toContain('pixelFit(pic)');
     expect(read('src/inventory.ts')).not.toContain('다음까지 ${');
   });

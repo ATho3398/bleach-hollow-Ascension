@@ -1,0 +1,95 @@
+{
+ "note": "펫 그림 카드 맞춤 상자 (C.793): 모든 장 보이는 부분 합집합 px — scripts/pet-card-still.py 가 만든다",
+ "boxes": {
+  "pet-bone-crow-card.webp": {
+   "x": 0,
+   "y": 0,
+   "w": 41,
+   "h": 27
+  },
+  "pet-bone-crow.webp": {
+   "x": 1,
+   "y": 2,
+   "w": 51,
+   "h": 27
+  },
+  "pet-chappy.webp": {
+   "x": 13,
+   "y": 2,
+   "w": 22,
+   "h": 44
+  },
+  "pet-hell-butterfly-card.webp": {
+   "x": 0,
+   "y": 0,
+   "w": 42,
+   "h": 52
+  },
+  "pet-hell-butterfly.webp": {
+   "x": 9,
+   "y": 2,
+   "w": 93,
+   "h": 66
+  },
+  "pet-kon.webp": {
+   "x": 10,
+   "y": 4,
+   "w": 28,
+   "h": 40
+  },
+  "pet-kukkapuro-walk.webp": {
+   "x": 8,
+   "y": 8,
+   "w": 38,
+   "h": 31
+  },
+  "pet-kukkapuro.webp": {
+   "x": 9,
+   "y": 9,
+   "w": 31,
+   "h": 30
+  },
+  "pet-lost-soul.webp": {
+   "x": 16,
+   "y": 6,
+   "w": 16,
+   "h": 35
+  },
+  "pet-shadow-bat-card.webp": {
+   "x": 0,
+   "y": 0,
+   "w": 46,
+   "h": 32
+  },
+  "pet-shadow-bat.webp": {
+   "x": 1,
+   "y": 6,
+   "w": 46,
+   "h": 35
+  },
+  "pet-solita-vista.webp": {
+   "x": 9,
+   "y": 7,
+   "w": 31,
+   "h": 34
+  },
+  "pet-wakame.webp": {
+   "x": 9,
+   "y": 2,
+   "w": 30,
+   "h": 44
+  },
+  "pet-yoruichi-cat-walk.webp": {
+   "x": 14,
+   "y": 10,
+   "w": 28,
+   "h": 27
+  },
+  "pet-yoruichi-cat.webp": {
+   "x": 12,
+   "y": 9,
+   "w": 25,
+   "h": 31
+  }
+ }
+}

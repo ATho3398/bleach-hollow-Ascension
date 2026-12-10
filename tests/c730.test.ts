@@ -39,6 +39,6 @@ describe('무기 탭 L3 배치', () => {
     expect(css).toMatch(/\.bha-wpsword__art \{[^}]*max-width: none/);
   });
   it('가방 무기 탭 = 한 열', () => {
-    expect(read('src/ui/lcdScreens.ts')).toContain("chestUi.tab === 'material' || chestUi.tab === 'weapon'");
+    expect(read('src/ui/lcdScreens.ts')).toContain("chestUi.tab === 'pet' || chestUi.tab === 'weapon'");
   });
 });

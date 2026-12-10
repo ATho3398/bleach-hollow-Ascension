@@ -20,7 +20,9 @@ import { ownedTileList } from '../tilePresets';
 import { choosePet, choosePet2, choosePetSkin, petName, HEAL_ROOM_LOCK, equipInventoryItem, setBattleItem, gearSlotName, inventoryOf, petAffinityText, unequipInventoryItem, useInventoryItem, type InventoryEntry } from '../inventory';
 import { slotsForKind } from '../data/gear';
 import { loadoutCarry } from '../weapon';
-import { battleSlotButton, battleSlotName, equipTab, equipTitle, gearArt, openGear } from './equipView';
+import { battleSlotButton, battleSlotName, equipTab, equipTitle, gearArt, openGear, openPet } from './equipView';
+import { specialDungeonLabels } from '../engine/faction';
+import { TICKET_KINDS, ticketsLeft } from '../engine/specialDungeon';
 import { weaponTab } from './weaponView';
 import { screenSignal } from './bha/screenScope';
 import { petCardArt } from './bha/pet';
@@ -492,7 +494,8 @@ function cellTip(row: HTMLElement, label: string, body: () => InfoBody): void {
 
 // 상태 화면의 '가진 것' 칸(먹이·영혼 결정·골드·영옥)은 뺐다 (GDD 241-C 9, C.406) — 재화는 가방·상점 머리에서 본다
 
-type ChestTab = 'weapon' | 'gear' | 'slots' | 'tiles' | 'items' | 'skin' | 'material';
+// 위 탭 (C.793 GDD 5-2 v6.517): 무기·장비·펫·슬롯·타일·소모품·스킨 — 옛 '기타' 탭은 소모품 안 하위 탭 '기타'·'입장권'으로, 펫은 장비 탭 하위 탭에서 위 탭으로
+type ChestTab = 'weapon' | 'gear' | 'pet' | 'slots' | 'tiles' | 'items' | 'skin';
 const chestUi: { tab: ChestTab; traits: TraitsTabState } = { tab: 'gear', traits: {} };
 
 /** 가방을 장비 탭으로 연다 (상태 화면 장비 바로가기, GDD 109장 4번) */
@@ -506,10 +509,16 @@ export function openChestAtGear(): void {
   chestUi.tab = 'gear';
 }
 
+/** 가방을 펫 탭으로 연다 (장비 탭 펫 칸 — C.793) */
+export function openChestAtPets(): void {
+  chestUi.tab = 'pet';
+}
+
 /** 상자(보관함): 슬롯(왼쪽 슬롯 칸 / 오른쪽 보유 특성) · 타일(왼쪽 설명·배치 프리셋 / 오른쪽 가진 타일 — 덱 없음, GDD 85장 11번) · 물건(카테고리별 보관품, 쓰기·끼기 — GDD 86장 4·5번).
  *  C.140 최소 화면 — 카드형 UI 는 C.141 */
 export function chestView(dev: Device, faction: FactionConfig, save: SaveData, title: string, persist: () => void, onWear?: () => void): void {
   const tileCount = () => ownedTileList(save.tiles, faction.id).length;
+  const petCount = () => Object.keys(save.shared.pets.owned).filter((id) => faction.pets.includes(id)).length; // 이 종족 펫 목록 안에서만 (C.569)
   // 장비가 잠긴 동안(3단계 전, GDD 10-2)은 잠김 안내만 있는 장비 탭 대신 소모품 탭으로 연다 (C.511, GDD 5-2 v6.149). 2단계부터는 그 탭에 전투 소모품 칸이 있지만(C.518) 여는 탭은 그대로
   if ((chestUi.tab === 'gear' || chestUi.tab === 'weapon') && !gateOpen(save, 'gear')) chestUi.tab = 'items';
 
@@ -519,7 +528,7 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
   const headTabs = (): HTMLElement => selectLast(categoryTabs([
     // 장비 탭 숫자 = 장비 수 (GDD 159장 27 → 193장 9: 전투 소모품은 소모품 탭 한 곳)
     // 무기 탭 = 장비 앞 (GDD 9-1 v6.297, C.595 — 사용자 2026-12-01 "장비 앞에 무기 탭 따로 만들어")
-    { id: 'weapon', label: '무기' }, { id: 'gear', label: equipTitle(faction), count: save.shared.gear.items.length }, { id: 'slots', label: '슬롯' }, { id: 'tiles', label: '타일', count: tileCount() }, { id: 'items', label: ITEM_CATEGORY_NAMES.consumable }, { id: 'skin', label: ITEM_CATEGORY_NAMES.skin }, { id: 'material', label: '기타', count: ownedMaterials(save.shared.items).length + etcEntries(save, faction).length },
+    { id: 'weapon', label: '무기' }, { id: 'gear', label: equipTitle(faction), count: save.shared.gear.items.length }, { id: 'pet', label: '펫', count: petCount() }, { id: 'slots', label: '슬롯' }, { id: 'tiles', label: '타일', count: tileCount() }, { id: 'items', label: ITEM_CATEGORY_NAMES.consumable }, { id: 'skin', label: ITEM_CATEGORY_NAMES.skin },
   ], chestUi.tab, (id) => {
     chestUi.tab = id as ChestTab;
     fill();
@@ -550,8 +559,8 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
     dev.view.querySelector('.bha-chest-page .bha-lcdpage__aside')?.replaceChildren(...head());
     // 두 열/한 열 전환은 탭마다 먼저 맞춘다 (C.159 A2: 물건·펫 탭에서 숨긴 오른쪽 열이 슬롯 탭으로 돌아와도 숨은 채여서 장착 칸만 보였다)
     const body = page.left.parentElement!;
-    if (!(['weapon', 'gear', 'slots', 'tiles', 'items', 'skin', 'material'] as ChestTab[]).includes(chestUi.tab)) chestUi.tab = 'gear';
-    const oneCol = chestUi.tab === 'items' || chestUi.tab === 'skin' || chestUi.tab === 'material' || chestUi.tab === 'weapon';
+    if (!(['weapon', 'gear', 'pet', 'slots', 'tiles', 'items', 'skin'] as ChestTab[]).includes(chestUi.tab)) chestUi.tab = 'gear';
+    const oneCol = chestUi.tab === 'items' || chestUi.tab === 'skin' || chestUi.tab === 'pet' || chestUi.tab === 'weapon';
     body.style.gridTemplateColumns = oneCol ? 'minmax(0, 1fr)' : chestUi.tab === 'gear' ? '252px minmax(0, 1fr)' : '1fr 1fr';
     page.right.hidden = oneCol;
     page.app.classList.toggle('bha-equip-page', chestUi.tab === 'gear');
@@ -559,7 +568,7 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
     page.app.querySelector(':scope > .bha-eqfoot')?.remove();
     // 잠긴 탭 = 내용 영역 전체 잠김 화면 하나 (C.675, GDD 14 v6.402 — 사용자 "화면 전체를 잠금표시 해놓고, 아쥬커스 진화 후 해방 일케 해야지").
     //  탭마다 자기 해금 id (옛 버그: 무기 탭이 장비가 잠긴 동안 장비 카드·'…가 되면 장비가 열린다'를 띄웠다 — 무기는 4단계, 장비는 3단계)
-    const lockId = chestUi.tab === 'weapon' && !gateOpen(save, 'weapon') ? 'weapon' as const : chestUi.tab === 'gear' && !gateOpen(save, 'gear') ? 'gear' as const : null;
+    const lockId = chestUi.tab === 'weapon' && !gateOpen(save, 'weapon') ? 'weapon' as const : chestUi.tab === 'gear' && !gateOpen(save, 'gear') ? 'gear' as const : chestUi.tab === 'pet' && !gateOpen(save, 'pet') ? 'pet' as const : null;
     if (lockId) {
       body.style.gridTemplateColumns = 'minmax(0, 1fr)';
       page.right.hidden = true;
@@ -584,7 +593,7 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
     }
     if (chestUi.tab === 'gear') {
       // 장비 탭 (GDD 109장 4번): C.179 장비 화면 → 리디자인 v2 S14 (아래 고정 줄은 화면 맨 아래 두 열에 걸쳐)
-      const t = equipTab(dev, faction, save, { persist, rerender: fill, scope: () => page.app, signal: tabCtl.signal });
+      const t = equipTab(dev, faction, save, { persist, rerender: fill, scope: () => page.app, signal: tabCtl.signal, openPets: () => { chestUi.tab = 'pet'; fill(); } });
       page.left.replaceChildren(t.left);
       page.right.replaceChildren(t.right);
       page.app.append(t.foot);
@@ -605,22 +614,13 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
       page.right.replaceChildren(ownedPanel!);
       return;
     }
-    // 기타 탭 (GDD 154장, C.229): 재료 22종만. 쓰임·얻는 곳은 아직 없다 — 보기만
-    if (chestUi.tab === 'material') {
-      page.left.replaceChildren(materialsTab(faction, save, () => {
-        persist();
-        fill();
-      }));
-      page.right.replaceChildren(h('div'));
-      return;
-    }
     // 물건 탭은 한 열 (카드 격자가 폭을 다 쓴다), 나머지는 두 열
     if (oneCol) {
       const [l, r] = itemsTab(faction, save, () => {
         persist();
         onWear?.();
         fill();
-      }, chestUi.tab === 'skin' ? 'skin' : 'items');
+      }, chestUi.tab === 'skin' ? 'skin' : chestUi.tab === 'pet' ? 'pet' : 'items');
       page.left.replaceChildren(l);
       page.right.replaceChildren(r);
       return;
@@ -668,18 +668,24 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
 
 /** 가방 소모품 탭 (GDD 86장 4·5번 · 159장 24): 칸 탭(음식 · 약 · 전투 소모품) + 카드 격자. 카드를 누르면 상세 창([사용]).
  *  스킨·펫은 위쪽 탭이 따로, 수련권 등은 위쪽 '기타' 탭 */
-type BagGroup = 'food' | 'medicine' | 'battle' | 'sortie';
-const BAG_GROUPS: readonly [BagGroup, string][] = [['food', ITEM_CATEGORY_NAMES.food], ['medicine', MEDICINE_NAME], ['battle', BATTLE_ITEMS_NAME], ['sortie', SORTIE_NAME]]; // 출정품 칸 (GDD 241-D 5)
+type BagGroup = 'food' | 'medicine' | 'battle' | 'sortie' | 'etc' | 'ticket';
+// 기타·입장권 (C.793 GDD 5-2 v6.517 — 사용자 2026-12-10 "기타를 그냥 소모품에 기타창 만들어서 거따 넣고, 소모품에 입장권 탭 만들어서 입장권 거따 몰아넣고"): 옛 위 '기타' 탭
+const BAG_GROUPS: readonly [BagGroup, string][] = [['food', ITEM_CATEGORY_NAMES.food], ['medicine', MEDICINE_NAME], ['battle', BATTLE_ITEMS_NAME], ['sortie', SORTIE_NAME], ['etc', '기타'], ['ticket', '입장권']]; // 출정품 칸 (GDD 241-D 5)
 const itemsUi: { group: BagGroup; skinSub: SkinSubTab } = { group: 'food', skinSub: 'character' };
-/** 가방 칸 하나가 드는 소모품 칸 (음식·소모품만, 나머지 null). 수련권 등 = 'etc' (위쪽 '기타' 탭) */
-export function bagGroupOf(e: Pick<InventoryEntry, 'id' | 'category'>): BagGroup | 'etc' | null {
+/** 가방 칸 하나가 드는 소모품 하위 탭 (나머지 null). 노력치 물건·설계도·제련석·각인석 = 'etc', 수련권 = 'ticket' (C.793) */
+export function bagGroupOf(e: Pick<InventoryEntry, 'id' | 'category'>): BagGroup | null {
   if (e.category === 'food') return 'food';
   if (e.category === 'consumable') return consumableGroupOf(e.id);
-  return e.category === 'etc' ? 'etc' : null;
+  if (e.category === 'etc') return e.id === 'training-ticket' ? 'ticket' : 'etc';
+  return null;
 }
-/** 위쪽 '기타' 탭에 재료와 같이 보이는 권(수련권·노력치 물건) */
-function etcEntries(save: SaveData, faction: FactionConfig): InventoryEntry[] {
-  return inventoryOf(save, faction).filter((e) => bagGroupOf(e) === 'etc');
+/** 소모품 '입장권' 하위 탭 카드 (C.793): 수련권 + 특수던전 입장권 3종(지금 트랙 장수 — 보기만, 쓰는 곳은 수련·특수던전) */
+function ticketEntries(save: SaveData, faction: FactionConfig): InventoryEntry[] {
+  const L = specialDungeonLabels(faction);
+  const now = Date.now();
+  const special = TICKET_KINDS.map((k) => ({ k, n: ticketsLeft(save.tower.tickets, k, now) })).filter((x) => x.n > 0)
+    .map(({ k, n }): InventoryEntry => ({ id: `ticket-${k}`, category: 'etc', name: L.tickets[k], count: n, detail: `${L.name} ${L.tabs[k]} 입장 1번에 1장`, action: null, lock: null }));
+  return [...inventoryOf(save, faction).filter((e) => bagGroupOf(e) === 'ticket'), ...special];
 }
 
 /** 카드 설명 한 줄 (C.146, 사용자 "i6"): 배지가 이미 말하는 "착용 중"·"보유"·"데리고 다니는 중"은 빼고, 스킨 카드는 꾸밈 분류 이름을 보인다 */
@@ -715,7 +721,7 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
   const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
   // 탭 숫자 = 그 탭의 카드(종류) 수 (C.146, 사용자 "i5": 이전에는 음식은 개수 합·스킨은 종류 수라 기준이 달랐다). 개수는 카드의 ×n
   const tabs = categoryTabs(BAG_GROUPS.map(([g, label]) => ({
-    id: g, label, count: all.filter((e) => bagGroupOf(e) === g).length,
+    id: g, label, count: g === 'etc' ? ownedMaterials(save.shared.items).length + all.filter((e) => bagGroupOf(e) === 'etc').length : g === 'ticket' ? ticketEntries(save, faction).length : all.filter((e) => bagGroupOf(e) === g).length,
   })), itemsUi.group, (id) => {
     itemsUi.group = id as BagGroup;
     changed();
@@ -744,12 +750,13 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
     : all.filter((e) => bagGroupOf(e) === itemsUi.group);
   const devices = mode === 'skin' && itemsUi.skinSub === 'device' ? deviceCards(save, faction, changed) : null;
   const cards = devices ?? rows.map((e) => itemCard({
-    id: e.id, name: e.name, detail: cardDetailOf(e), art: artOf(e),
+    // 펫 카드 = 이름만, 그림 크게 (GDD 9-3 v6.297 · C.793 펫 탭 — 효과·강화는 눌러서 여는 펫 창)
+    id: e.id, name: e.name, detail: e.category === 'pet' ? undefined : cardDetailOf(e), art: artOf(e),
     grade: e.gear?.grade,
     badge: e.sortie?.slots.length ? `넣음 ×${e.count}` : e.gear ? (e.gear.slot ? (slotsForKind(e.gear.kind).length > 1 ? `장착 · ${gearSlotName(e.gear.slot, faction)}` : '장착') : undefined) : e.action === 'unequip' ? '착용 중' : e.action === 'leave' ? '동행 중' : e.category === 'pet' ? undefined : e.battleSlot?.inSlot ? `넣음 ×${e.count}` : e.category === 'consumable' ? `보유 ${e.count}` /* C.651: 소모품 = '보유 n' (상한 없음) */ : e.count > 1 || e.category !== 'skin' ? `×${e.count}` : undefined,
     // 전투 소모품 칸에 든 것 = 장비 칸에 낀 것과 같은 표시 (GDD 193장 9 — 장비 탭에 있던 '넣음' 카드가 이리로)
     state: e.action === 'unequip' || e.action === 'leave' || e.battleSlot?.inSlot || e.sortie?.slots.length ? 'worn' : e.lock ? 'locked' : undefined,
-    foot: actionChipOf(e), // 누르면 무엇을 하는지 (GDD 100장 #59)
+    foot: e.category === 'pet' ? undefined : actionChipOf(e), // 누르면 무엇을 하는지 (GDD 100장 #59)
     onClick: () => (e.sortie ? openSortie(save, e.id, changed) : openItem(faction, save, e, artOf(e), changed)),
   }));
   // 잠긴 칸 (GDD 243장 2): 전투 소모품 = 2단계(C.518) · 출정품 = 첫 환생 — 빈 칸이면 '상점에서 사면…' 대신 잠김 한 줄(자물쇠)만
@@ -780,20 +787,30 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
       return [box, h('div')];
     }
   }
+  if (mode === 'items' && itemsUi.group === 'etc') { box.append(materialsGrid(faction, save, changed)); return [box, h('div')]; }
+  if (mode === 'items' && itemsUi.group === 'ticket') { box.append(ticketsGrid(faction, save, changed)); return [box, h('div')]; }
+  if (mode === 'pet') {
+    const grid = itemGrid(cards, empty);
+    grid.classList.add('bha-itemgrid--equip'); // 장비 탭 카드와 같은 큰 그림 칸 (C.793)
+    grid.dataset.petTab = '';
+    box.append(grid);
+    return [box, h('div')];
+  }
   // 잠긴 분류(전투 소모품·출정품)는 카드 격자 자리 전체를 잠김 화면 공용으로 (C.675)
   box.append(lockedEmpty ? featureLockScreen(faction, gate!) : itemGrid(cards, empty));
   return [box, h('div')];
 }
 
-/** 가방 '기타' 창 (GDD 154장 1~4, C.229): 가진 재료 카드 격자. 누르면 상세 창(설명·보유 수, 행동 버튼 없음). 0개면 한 줄 */
-function materialsTab(faction: FactionConfig, save: SaveData, changed: () => void): HTMLElement {
-  const box = h('div', 'bha-stack bha-itembox');
-  box.dataset.materials = '';
-  // 수련권·노력치 물건 (GDD 159장 24: 소모품 탭에서 '기타' 칸을 없애며 이리로)
-  const tickets = etcEntries(save, faction).map((e) => {
-    const art = () => iconArt(evItemOf(e.id)?.kind === 'traitReset' ? 'i-slot' : evItemOf(e.id)?.kind === 'reset' || evItemOf(e.id)?.kind === 'resetAll' ? 'i-return' : evItemOf(e.id)?.kind === 'book' ? 'i-dex' : 'i-practice');
-    return itemCard({ id: e.id, name: e.name, detail: e.brief ?? e.detail, art: art(), badge: `×${e.count}`, state: e.lock ? 'locked' : undefined, onClick: () => openItem(faction, save, e, art(), changed) });
-  });
+/** 노력치 물건·권 카드 그림 */
+function etcArt(id: string): HTMLElement {
+  const k = evItemOf(id)?.kind;
+  return iconArt(k === 'traitReset' ? 'i-slot' : k === 'reset' || k === 'resetAll' ? 'i-return' : k === 'book' ? 'i-dex' : id.startsWith('ticket-') ? 'i-timer' : 'i-practice');
+}
+
+/** 소모품 '기타' 하위 탭 (C.793 — 옛 위 '기타' 탭, GDD 154장 1~4 · C.229): 노력치 물건·설계도·제련석·각인석 + 가진 재료 카드 격자. 누르면 상세 창 */
+function materialsGrid(faction: FactionConfig, save: SaveData, changed: () => void): HTMLElement {
+  const etc = inventoryOf(save, faction).filter((e) => bagGroupOf(e) === 'etc').map((e) =>
+    itemCard({ id: e.id, name: e.name, detail: e.brief ?? e.detail, art: etcArt(e.id), badge: `×${e.count}`, state: e.lock ? 'locked' : undefined, onClick: () => openItem(faction, save, e, etcArt(e.id), changed) }));
   const cards = ownedMaterials(save.shared.items).map(({ def, count }) => {
     const art = () => iconArt(def.icon);
     return itemCard({
@@ -801,8 +818,17 @@ function materialsTab(faction: FactionConfig, save: SaveData, changed: () => voi
       onClick: () => itemDialog({ id: def.id, heading: '재료', name: def.name, desc: materialDesc(def), art: art(), have: `보유 ${count}`, actions: [] }),
     });
   });
-  box.append(itemGrid([...tickets, ...cards], MATERIALS_EMPTY));
-  return box;
+  const grid = itemGrid([...etc, ...cards], MATERIALS_EMPTY);
+  grid.dataset.materials = '';
+  return grid;
+}
+
+/** 소모품 '입장권' 하위 탭 (C.793): 수련권 + 특수던전 입장권 — 보기만(상세 창 행동 없음) */
+function ticketsGrid(faction: FactionConfig, save: SaveData, changed: () => void): HTMLElement {
+  const grid = itemGrid(ticketEntries(save, faction).map((e) =>
+    itemCard({ id: e.id, name: e.name, detail: e.brief ?? '', art: etcArt(e.id), badge: `×${e.count}`, onClick: () => openItem(faction, save, e, etcArt(e.id), changed) })), '가진 입장권이 없다.');
+  grid.dataset.tickets = '';
+  return grid;
 }
 
 /** 상태 화면의 장비 바로가기 한 줄 (GDD 108장 1번 · 109장 4번): [가방 · 장비] 버튼(가방 장비 탭) + 장비 합산 능력치 숫자 */
@@ -841,6 +867,7 @@ function useFx(faction: FactionConfig, save: SaveData, e: InventoryEntry, itemAr
 /** 보관함 카드 상세 창: 쓰기·장착·해제 (GDD 86장 5번) */
 function openItem(faction: FactionConfig, save: SaveData, e: InventoryEntry, art: HTMLElement, changed: () => void): void {
   if (e.gear) return openGear(faction, save, e.id, changed);
+  if (e.category === 'pet') return openPet(faction, save, e.id, changed); // 펫 = 상세 + 강화 한 창 (C.793)
   const actions: Parameters<typeof itemDialog>[0]['actions'] = [];
   let close: () => void = () => {};
   if (e.action === 'use') {
@@ -894,7 +921,7 @@ function openItem(faction: FactionConfig, save: SaveData, e: InventoryEntry, art
   }
   close = itemDialog({
     // 상세 창은 자세한 수치(detail), 목록 칸만 짧은 한 줄(brief) — GDD 159장 25. 머리 = 소모품 칸 이름(음식·약·전투 소모품)
-    id: e.id, heading: BAG_GROUPS.find(([g]) => g === bagGroupOf(e))?.[1] ?? ITEM_CATEGORY_NAMES[e.category], name: e.name, desc: cardDetailOf({ ...e, brief: undefined }), art, have: e.category === 'pet' ? petAffinityText(save, e.id) : `보유 ${e.count}`,
+    id: e.id, heading: BAG_GROUPS.find(([g]) => g === bagGroupOf(e))?.[1] ?? ITEM_CATEGORY_NAMES[e.category], name: e.name, desc: cardDetailOf({ ...e, brief: undefined }), art, have: `보유 ${e.count}`,
     tag: getCosmetic(e.id)?.category === 'skin' ? '미리보기' : undefined, lock: e.lock, actions,
   });
 }

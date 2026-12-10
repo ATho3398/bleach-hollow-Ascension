@@ -1,6 +1,7 @@
 // 펫 표시 (GDD 90장, C.144 임시): 방·원정에서 캐릭터 옆에 작게. 그림 키(펫 데이터 art)에 파일이 있으면 그림, 없으면 효과 아이콘이 든 원.
 import { artUrls } from '../../data/art/manifest';
 import { findArtFile } from '../../data/art/files';
+import CARD_FIT from '../../data/pets/cardFit.json';
 import { getPet, petPlace, PET_ART_SCALE, type PetEffect } from '../../data/pets';
 import type { FactionConfig } from '../../engine/faction';
 
@@ -25,7 +26,13 @@ export function petArtSrc(petId: string, faction?: PetArtFaction): string | null
  *  없으면 효과 아이콘. 가방 펫 탭·장착 칸·펫 창·펫 스킨·보상 칸이 같이 쓴다 (방·전투에서 따라다니는 펫은 petBuddy — 크기 규칙 따로) */
 export function petCardArt(petId: string, faction?: PetArtFaction): HTMLElement {
   const src = petCardSrc(petId, faction) ?? petArtSrc(petId, faction);
-  return src ? fitArt(src) : iconArt(petIconId(petId));
+  return src ? fitArt(src, undefined, petCardBox(src)) : iconArt(petIconId(petId));
+}
+
+/** 카드 맞춤 상자 (C.793, GDD 9-4 — 사용자 2026-12-10 "펫창에서 지옥나비 위치 가운데 아님"): 모든 장 보이는 부분 합집합(제자리 그림은 판 전체 = 몸 가운데).
+ *  scripts/pet-card-still.py 가 src/data/pets/cardFit.json 에 쓴다 */
+export function petCardBox(src: string): { x: number; y: number; w: number; h: number } | undefined {
+  return (CARD_FIT.boxes as Record<string, { x: number; y: number; w: number; h: number }>)[src.slice(src.lastIndexOf('/') + 1)];
 }
 
 /** 카드 칸 안 '제자리' 그림 꼬리 (C.772, GDD 9-4): 날아다니는 펫(지옥나비·까마귀 등)은 칸 안에서 자리를 옮기며 날지 않는다 —

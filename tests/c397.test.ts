@@ -81,13 +81,13 @@ describe('241-D 1·2 장비 통일 · 장신구 3칸', () => {
 });
 
 describe('241-D 3·6·8 화면', () => {
-  it('펫 = 장비 탭 안 분류·칸 (가방 위 펫 탭 없음), 탭은 좁히지 않고 가로 드래그', () => {
+  it('펫 = 가방 위 [펫] 탭 (C.793 — 장비 탭 안 펫 분류 삭제, 펫 칸은 그대로), 탭은 좁히지 않고 가로 드래그', () => {
     const eq = read('src/ui/equipView.ts');
-    expect(eq).toContain("const kindTabs: EquipTab[] = ['all', ...GEAR_ITEM_KINDS, 'pet'];");
+    expect(eq).toContain("const kindTabs: EquipTab[] = ['all', ...GEAR_ITEM_KINDS];");
     expect(eq).toContain("colL.append(...(['armor'] as GearSlot[]).map(slotBtn), battleBtn, petBtn, ...(pet2Btn ? [pet2Btn] : []));"); // C.657 3+3: 방어구·소모품·펫 · C.506 2번째 펫 칸(추성) · C.595 무기 칸 없음(가방 무기 탭)
     expect(eq).toContain("colR.append(...(['acc1', 'acc2', 'acc3'] as GearSlot[]).map(slotBtn));");
     expect(eq).toContain('enableDragScroll(tabs, hd.signal);');
-    expect(read('src/ui/lcdScreens.ts')).not.toContain("{ id: 'pet', label: '펫'");
+    expect(read('src/ui/lcdScreens.ts')).toContain("{ id: 'pet', label: '펫'");
   });
   it('241-0 수정 표: 장비 = 3단계 · 장신구 = 해방 클리어 · 펫·출정품 = 첫 환생 (이미 가진 것은 열림) — 종족 이름으로 안내', () => {
     const s = newSaveData('hollow', 0);

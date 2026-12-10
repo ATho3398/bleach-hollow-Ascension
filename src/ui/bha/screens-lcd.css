@@ -951,16 +951,27 @@ button.bha-slot { cursor: pointer; }
 .bha-petmodal .bha-itemmodal__rich > b { margin-top: var(--bha-sp-1); color: var(--bha-text-2); font-size: var(--bha-fs-xs); }
 .bha-petmodal .bha-hgrow { padding: 0; gap: 0 var(--bha-sp-2); line-height: 1.35; }
 .bha-petmodal .bha-hgrow__label { color: var(--bha-text-2); }
-.bha-petmodal .bha-petups { display: grid; grid-template-columns: 1fr 1fr; gap: var(--bha-sp-1) var(--bha-sp-5); }
-.bha-petmodal .bha-petups .bha-hgrow { flex-wrap: nowrap; align-items: center; border-bottom: 0; }
-.bha-petmodal .bha-petups .bha-hgrow__label { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bha-petmodal .bha-petups .bha-hgrow__value { flex: none; font-size: var(--bha-fs-xs); }
-.bha-petmodal .bha-petups .bha-btn { flex: none; margin-left: var(--bha-sp-2); min-height: 0; height: 28px; padding: 0 var(--bha-sp-4); font-size: var(--bha-fs-xs); }
-.bha-petmodal .bha-pettraits { justify-content: flex-start; margin-top: 0; }
-.bha-petmodal .bha-pettraits .bha-wpengraves__cell { flex: 1 1 0; min-width: 0; flex-direction: row; align-items: center; gap: var(--bha-sp-2); }
-.bha-petmodal .bha-pettraits .bha-wpengraves__text { text-align: left; font-size: var(--bha-fs-xs); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.bha-petmodal .bha-pettraits .bha-wpengraves__text b { color: var(--bha-text-1); }
-.bha-petmodal .bha-pettraits .bha-wpengrave { flex: none; width: 44px; height: 40px; }
+/* C.793 (GDD 9-4 v6.517): 펫 창 = 상세 + 강화 한 창 — 오른쪽 = 고유 특성 한 줄 · 강화 4줄(같은 틀 카드: 이름 | +n/최대 | 효과 지금 → 다음 | 같은 폭 버튼) · 공통 특성 3칸. 글자 잘림 없음(줄바꿈) */
+.bha-petpane { display: flex; flex-direction: column; gap: var(--bha-sp-1); min-width: 0; }
+.bha-petpane__unique { display: flex; flex-direction: column; gap: 0; padding: var(--bha-sp-1) var(--bha-sp-3); border-radius: var(--bha-r-sm); background: var(--bha-bg-1); box-shadow: 0 0 0 1px var(--bha-line-1); font-size: var(--bha-fs-xs); line-height: 1.35; color: var(--bha-good); word-break: keep-all; overflow-wrap: anywhere; }
+.bha-petpane__unique > b { color: var(--bha-text-2); }
+.bha-petpane__unique > small { color: var(--bha-text-2); }
+.bha-petmodal .bha-petups { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
+.bha-petup { display: grid; grid-template-columns: minmax(0, 7.5em) 4em minmax(0, 1fr) 84px; align-items: center; gap: var(--bha-sp-2); min-height: 30px; padding: 1px var(--bha-sp-1) 1px var(--bha-sp-3); border-radius: var(--bha-r-sm); background: var(--bha-bg-1); box-shadow: 0 0 0 1px var(--bha-line-1), inset 0 1px 0 var(--bha-hi); font-size: var(--bha-fs-xs); line-height: 1.25; }
+.bha-petup.is-none { opacity: .6; }
+.bha-petup__name { color: var(--bha-text-1); word-break: keep-all; overflow-wrap: anywhere; }
+.bha-petup__lv { font-family: var(--bha-font-num); color: var(--bha-text-2); text-align: right; }
+.bha-petup__lv.is-up { color: var(--bha-good); }
+.bha-petup__eff { color: var(--bha-text-2); word-break: keep-all; overflow-wrap: anywhere; }
+.bha-petmodal .bha-petup__btn { width: 100%; min-height: 0; height: 26px; padding: 0 var(--bha-sp-2); font-size: var(--bha-fs-xs); }
+.bha-pettraits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--bha-sp-2); }
+.bha-pettrait { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--bha-sp-1); min-width: 0; min-height: 40px; padding: var(--bha-sp-1) var(--bha-sp-2); border: 0; border-radius: var(--bha-r-sm); background: var(--bha-bg-2); box-shadow: inset 0 0 0 1px var(--bha-line-2), inset 0 1px 0 var(--bha-hi); color: var(--bha-text-1); text-align: left; font: inherit; font-size: var(--bha-fs-xs); line-height: 1.25; cursor: pointer; }
+.bha-pettrait.is-empty { flex-direction: row; align-items: center; background: var(--bha-bg-0); color: var(--bha-text-3); box-shadow: inset 0 0 0 1px var(--bha-line-2), inset 0 2px 0 var(--bha-lo); }
+.bha-pettrait .bha-icon { width: 18px; height: 18px; flex: none; }
+.bha-pettrait__name { color: var(--bha-good); word-break: keep-all; overflow-wrap: anywhere; }
+.bha-pettrait__text { color: var(--bha-text-2); word-break: keep-all; overflow-wrap: anywhere; }
+.bha-petframe__foot { font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
+.bha-petframe__name { font-size: var(--bha-fs-sm); color: var(--bha-text-1); word-break: keep-all; overflow-wrap: anywhere; }
 /* 잠김 화면 공용 (GDD 14 v6.402, C.675): 내용 영역 전체 — 가운데 큰 자물쇠 + 한 줄. 모든 잠긴 탭·화면이 같은 크기·모양 */
 .bha-lockscreen { grid-column: 1 / -1; flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--bha-sp-5); width: 100%; height: 100%; min-height: 160px; box-sizing: border-box; padding: var(--bha-sp-6); border-radius: var(--bha-r-sm); background: var(--bha-bg-1); box-shadow: 0 0 0 1px var(--bha-line-1); color: var(--bha-text-2); text-align: center; }
 .bha-lockscreen__icon.bha-icon { width: 48px; height: 48px; color: var(--bha-text-3); }

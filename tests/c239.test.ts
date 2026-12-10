@@ -57,11 +57,12 @@ describe('159장 24·25·36·37: 소모품 갈래 · 한 줄 효과', () => {
     for (const id of ['med-cure', 'med-iv', 'med-energy', 'heal-patch', 'battle-potion', 'heal-salve', 'w-hp-potion', 'calm', 'wake', 'w-calm-deep', 'w-soul-elixir']) expect(consumableGroupOf(id)).toBe('medicine');
     expect(consumableGroupOf('battle-haste')).toBe('battle');
   });
-  it('가방 칸: 음식·약·전투 소모품, 수련권은 기타(위쪽 탭), 스킨·타일·장비·펫은 소모품 탭 밖', () => {
+  it('가방 칸: 음식·약·전투 소모품, 수련권 = 입장권 하위 탭(C.793), 스킨·타일·장비·펫은 소모품 탭 밖', () => {
     expect(bagGroupOf({ id: 'food-snack', category: 'food' })).toBe('food');
     expect(bagGroupOf({ id: 'heal-patch', category: 'consumable' })).toBe('medicine');
     expect(bagGroupOf({ id: 'battle-haste', category: 'consumable' })).toBe('battle');
-    expect(bagGroupOf({ id: 'training-ticket', category: 'etc' })).toBe('etc');
+    expect(bagGroupOf({ id: 'training-ticket', category: 'etc' })).toBe('ticket');
+    expect(bagGroupOf({ id: 'refine-stone', category: 'etc' })).toBe('etc');
     for (const c of ['skin', 'tile', 'equipment', 'pet'] as const) expect(bagGroupOf({ id: 'x', category: c })).toBeNull();
   });
   it('목록 칸 한 줄 = 짧은 효과 (반창고 체력 10% 회복 · 구급상자 빈사 치료), 상세 창은 자세한 수치 그대로', () => {
@@ -84,7 +85,7 @@ describe('159장 24·25·36·37: 소모품 갈래 · 한 줄 효과', () => {
   it('가방 위쪽 탭 = 장비 · 슬롯 · 타일 · 소모품 · 스킨 · 펫 · 기타, 장비 탭 숫자 = 장비 + 전투용 소모품', () => {
     const l = read('src/ui/lcdScreens.ts');
     expect(l).not.toContain("label: '물건'");
-    expect(l).toContain("BAG_GROUPS: readonly [BagGroup, string][] = [['food', ITEM_CATEGORY_NAMES.food], ['medicine', MEDICINE_NAME], ['battle', BATTLE_ITEMS_NAME], ['sortie', SORTIE_NAME]]"); // 241-D 5 출정품 칸
+    expect(l).toContain("BAG_GROUPS: readonly [BagGroup, string][] = [['food', ITEM_CATEGORY_NAMES.food], ['medicine', MEDICINE_NAME], ['battle', BATTLE_ITEMS_NAME], ['sortie', SORTIE_NAME], ['etc', '기타'], ['ticket', '입장권']]"); // 241-D 5 출정품 칸 · C.793 기타·입장권
     expect(l).toContain("count: save.shared.gear.items.length }"); // 193장 9: 전투 소모품은 소모품 탭 한 곳 — 장비 탭 숫자 = 장비만
   });
 });

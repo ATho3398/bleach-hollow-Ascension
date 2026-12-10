@@ -40,7 +40,7 @@ import { roomCharArt } from './bha/room';
 import { enableDrag } from './bha/dragdrop';
 import type { Device } from './bha/device';
 
-type EquipTab = 'all' | GearKind | 'pet';
+type EquipTab = 'all' | GearKind;
 type SortMode = 'grade' | 'kind' | 'plus';
 const SORT_NAMES: Record<SortMode, string> = { grade: '등급순', kind: '종류순', plus: '강화순' };
 /** 화면 사이에 남는 UI 상태 (탭·정렬). focus = 다시 그린 뒤 하이라이트를 돌려줄 칸·카드 (GDD 109장 1번: 안 그러면 첫 칸 무기로 돌아갔다) */
@@ -332,6 +332,8 @@ export interface EquipTabHost {
   scope: () => HTMLElement;
   /** 이 그림이 바뀌거나 화면이 끝나면 끊기는 신호 (좌우 키 리스너) */
   signal: AbortSignal;
+  /** 펫 칸을 누르면 가방 위 [펫] 탭으로 (C.793 — 장비 탭 안 펫 하위 탭 삭제) */
+  openPets?: () => void;
 }
 
 /** 가방 장비 탭 (GDD 109장 4번 → 183장 v2): 왼쪽(착용 칸 6개·외형·이름·단계) · 오른쪽(탭·바둑판) · 아래 고정 줄(foot — 화면이 맨 아래에 붙인다). restore = 붙인 뒤 부르면 하이라이트를 방금 누른 칸·카드로 돌려준다 */
@@ -396,12 +398,10 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   petBtn.dataset.drag = 'slot';
   petBtn.append(petOpen ? (pid ? petCardArt(pid, faction) : icon('i-care-pet')) : icon('i-lock'), h('span', 'bha-eqslot__name', pid ? shownName(petName(pid, faction)) : '펫'));
   petBtn.setAttribute('aria-label', `펫: ${!petOpen ? '잠김' : pid ? petName(pid, faction) : '비어 있음'}`);
-  if (ui.slot === 'pet' && ui.tab === 'pet') petBtn.classList.add('is-on');
   petBtn.onclick = () => {
     if (!petOpen) return showToast({ eyebrow: '펫', title: '잠겨 있다', meta: gateHint(faction, 'pet') }, 0, 2400);
-    ui.tab = 'pet'; // 장비 칸과 같이 늘 펫 탭으로 (C.648)
-    ui.slot = 'pet';
-    redraw('slot:pet');
+    ui.slot = 'pet'; // 펫 칸 = 가방 위 [펫] 탭으로 (C.793 — 옛 장비 탭 안 펫 하위 탭)
+    hd.openPets?.();
   };
   // 2번째 펫 칸 (GDD 8-7 1차 추성 펫 칸 +1, C.506): 진화체에 칸이 있을 때만 보인다
   const pet2Btn = petOpen && petSlotsOf(save) >= 2 ? (() => {
@@ -412,11 +412,9 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     b.dataset.drag = 'slot';
     b.append(pid2 ? petCardArt(pid2, faction) : icon('i-care-pet'), h('span', 'bha-eqslot__name', pid2 ? shownName(petName(pid2, faction)) : '펫 2'));
     b.setAttribute('aria-label', `펫 2: ${pid2 ? petName(pid2, faction) : '비어 있음'}`);
-    if (ui.slot === 'pet2' && ui.tab === 'pet') b.classList.add('is-on');
     b.onclick = () => {
-      ui.tab = 'pet';
       ui.slot = 'pet2';
-      redraw('slot:pet2');
+      hd.openPets?.();
     };
     return b;
   })() : null;
@@ -448,11 +446,10 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   // 능력치 줄은 리디자인 v2(PROMPT 6절 S14)에서 뺐다 — 캐릭터 아래는 이름·단계만, 수치·비교 ▲▼ 는 칸·카드를 누른 상세 창(openGear 비교 줄)에서 본다
 
   // ── 오른쪽: 탭 · 바둑판 · 아래 줄 ──
-  const kindTabs: EquipTab[] = ['all', ...GEAR_ITEM_KINDS, 'pet']; // 무기 탭 없음 — 무기는 아이템이 아님 (C.583)
+  const kindTabs: EquipTab[] = ['all', ...GEAR_ITEM_KINDS]; // 무기 탭 없음 — 무기는 아이템이 아님 (C.583) · 펫 = 가방 위 [펫] 탭 (C.793)
   if (!kindTabs.includes(ui.tab)) ui.tab = 'all';
-  const tabName = (t: EquipTab) => (t === 'all' ? '전체' : t === 'pet' ? '펫' : gearKindName(t, faction));
-  const petIds = Object.keys(save.shared.pets.owned).filter((id) => faction.pets.includes(id)); // 이 종족 펫 목록 안에서만 (C.569)
-  const countOf = (t: EquipTab) => (t === 'all' ? g.items.length : t === 'pet' ? petIds.length : g.items.filter((i) => i.kind === t).length);
+  const tabName = (t: EquipTab) => (t === 'all' ? '전체' : gearKindName(t, faction));
+  const countOf = (t: EquipTab) => (t === 'all' ? g.items.length : g.items.filter((i) => i.kind === t).length);
   const tabs = categoryTabs(kindTabs.map((t) => ({ id: t, label: tabName(t), count: countOf(t) })), ui.tab, (id) => {
     ui.tab = id as EquipTab;
     ui.slot = null;
@@ -460,19 +457,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   }, '장비 분류');
   enableDragScroll(tabs, hd.signal); // 탭은 좁히지 않고 가로로 끌어 본다 (GDD 241-D 3)
   edgeCue(tabs, tabs.querySelector<HTMLElement>('.is-on'), hd.signal); // 넘친 쪽 끝 흐림 + 고른 탭이 보이게 (GDD 243장 4)
-  // 펫 탭 (GDD 241-D 3 — 가방 위 '펫' 탭을 이리로): 가진 펫 카드, 누르면 데리고 가기/두고 가기. 첫 환생 전에는 잠김 한 줄
-  const petCards = ui.tab !== 'pet' || !petOpen ? [] : inventoryOf(save, faction).filter((e) => e.category === 'pet').map((e) => {
-    const on = petSlotOf(save, e.id) !== 0;
-    const card = itemCard({
-      // 카드에는 이름만 — 효과·친밀도는 눌러서 여는 상세 창에서 (GDD 9-3 v6.297, 사용자 2026-12-01 "이름 밑에 효과 띄우지 말고, 눌러야 세부 스텟 나오게")
-      id: e.id, name: e.name, art: petCardArt(e.id, faction),
-      badge: on ? '동행 중' : undefined, state: on ? 'worn' : undefined,
-      onClick: () => openPet(faction, save, e.id, changedAt(`item:${e.id}`)),
-    });
-    card.dataset.drag = 'pet';
-    return card;
-  });
-  const gearCards = ui.tab === 'pet' ? petCards : sortGear(ui.tab === 'all' ? g.items : g.items.filter((i) => i.kind === ui.tab), ui.sort, isWorn).map((it) => {
+  const gearCards = sortGear(ui.tab === 'all' ? g.items : g.items.filter((i) => i.kind === ui.tab), ui.sort, isWorn).map((it) => {
     const worn = equippedSlotOf(g, it.uid);
     const card = itemCard({
       id: it.uid, name: gearName(it, faction), art: gearArt(it.kind, it.grade, it.legend, it.name, it.opt), grade: it.grade,
@@ -483,9 +468,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     card.dataset.drag = 'gear';
     return card;
   });
-  const empty = ui.tab === 'pet'
-    ? (petOpen ? '아직 펫이 없다. 모험 바퀴 끝 보상·우라하라에게서 얻는다.' : gateHint(faction, 'pet'))
-    : '비어 있음'; // 얻는 곳 안내 문구는 뺐다 (C.648, 사용자 2026-12-05 "이런 설명 없애")
+  const empty = '비어 있음'; // 얻는 곳 안내 문구는 뺐다 (C.648, 사용자 2026-12-05 "이런 설명 없애")
   const grid = itemGrid(gearCards, empty);
   grid.classList.add('bha-itemgrid--equip');
 
