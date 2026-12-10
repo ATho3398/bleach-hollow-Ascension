@@ -8,13 +8,16 @@ import { FACTIONS, getFaction } from '../data/factions';
 import { formName, tryGetForm } from '../data/evolution';
 import { JADE_NAME, TRADE_CURRENCY_NAME } from '../data/economy';
 import { HOGYOKU_MATERIAL_NAMES, HOGYOKU_MATERIAL_ONLY_AT, HOGYOKU_MATERIAL_SOURCE, HOGYOKU_STAGE_NAMES, HOGYOKU_STEP_NAMES, HOGYOKU_TRACK_NAMES, ATTACK_CATEGORY_WORDS, transcendentComboText } from '../data/hogyoku';
-import { HOGYOKU_TRACK_IDS, type HogyokuCost, type HogyokuTrackId } from '../engine/transcend';
+import { HOGYOKU_TRACK_IDS, trackCostSum, type HogyokuCost, type HogyokuTrackId } from '../engine/transcend';
+import { materialHave } from '../engine/hogyokuMaterials';
+import { bulkEnhanceDialog } from './bha/bulkEnhance';
+import { costChip, enhanceInfoBox, openEnhancePopup, stepBox, type EnhancePopup } from './bha/enhancePopup';
 import { TRANSCENDENTS, tryGetTranscendent, type TranscendentDef } from '../data/transcendents';
 import { roomOf, type FactionConfig } from '../engine/faction';
 import { currentStats, effectiveCarry, formDisplayName, refStatOf } from '../engine/evolution';
 import type { FusionRecord } from '../engine/runLog';
 import type { AttackCategory } from '../data/schema';
-import { characterTracks, artSkinOf, artTierIndexOf, developAll, developGate, hogyokuPercent, fusionGate, fusionInputOf, fusionPreview, statBonusOf, hogyokuDamageOfSave, trackIsTopRank, type DevelopBlock, type FusionBlock, type SaveData, type TrackKey } from '../game';
+import { characterTracks, artSkinOf, artTierIndexOf, developAll, developGate, developReach, type DevelopToResult, hogyokuPercent, fusionGate, fusionInputOf, fusionPreview, statBonusOf, hogyokuDamageOfSave, trackIsTopRank, type DevelopBlock, type FusionBlock, type SaveData, type TrackKey } from '../game';
 import { rankOf } from '../engine/rank';
 import { button, chip, h, icon, mountApp, notice, panel } from './bha/dom';
 import { dexCard, dexGrid } from './bha/dexGrid';
@@ -30,7 +33,7 @@ const hx = (tag: string, cls: string, ...parts: (Node | string)[]): HTMLElement 
   e.append(...parts);
   return e;
 };
-import { statsBlock } from './bha/nest';
+import { showToast, statsBlock } from './bha/nest';
 import { artIcon, artSrc } from './bha/artIcon';
 import { elementsMark } from './bha/element';
 import type { Device } from './bha/device';
@@ -236,22 +239,6 @@ export function trackNowText(lv: number): string {
   return `${lv}강 · 붕옥 데미지 +${pct(lv * HX.damagePerStep)}`;
 }
 
-/** 상세: 트랙 하나 (GDD 12-2 v6.242 붕옥 창 간소화 — 사용자 "현재 강화수치랑 효과만"): 지금 강(n/50)·효과 한 줄 + 얻는 곳 한 줄.
- *  다음 강·필요 재료·강당 재료·막힌 이유는 [강화하기] 별도 창(developDialog)에서만 */
-function trackDetail(save: SaveData, m: Material): HTMLElement {
-  const lv = save.hogyoku.tracks[m.id] ?? 0;
-  const p = panel({ title: `${m.track} — ${m.name}`, aside: `${lv} / ${HX.trackMax}강` });
-  p.setAttribute('aria-label', `${m.track} 상세`);
-  p.dataset.material = m.id;
-  p.dataset.level = String(lv);
-  const top = h('div', 'bha-hgitem');
-  top.append(icon(m.icon, 'lg'), h('b', 'bha-hgitem__now', trackNowText(lv)));
-  const rows = h('div', 'bha-hgrows');
-  rows.append(hgRow('얻는 곳', m.from()));
-  p.append(top, rows);
-  return p;
-}
-
 /** 강화 창 내용 (GDD 12-2 v6.242): 'n강 → n+1강' · 재료(보유/필요) · 오르는 효과 + 막힌 이유 한 줄(없으면 null). 50강이면 완료 한 줄 */
 export function developDialogInfo(save: SaveData, track: HogyokuTrackId): { step: string; cost: string | null; costOk: boolean; gain: string | null; lock: string | null; ok: boolean } {
   const m = HOGYOKU_MATERIALS.find((x) => x.id === track)!;
@@ -269,26 +256,50 @@ export function developDialogInfo(save: SaveData, track: HogyokuTrackId): { step
   };
 }
 
-/** [강화하기] 별도 창 (GDD 12-2 v6.242): 공용 상세 창 틀 — 위 내용 + 아래 [강화](모자람·막힘이면 흐림 + 이유 한 줄) · [일괄 강화].
- *  [강화]를 누르면 1강 올리고 같은 창을 새 강으로 다시 연다. 기기 ✓ 시작 자리 = [강화] */
-export function developDialog(save: SaveData, m: Material, hd: Pick<HogyokuHandlers, 'onDevelop' | 'onDevelopAll'>): () => void {
+/** 붕옥 트랙 강화 팝업 오른쪽 (C.824 GDD 12-3 v6.542 — 무기 부위 팝업과 같은 공용 부품, 사용자 2026-12-10 "붕옥 강화도 장비 강화처럼 수정 ㄱㄱ"):
+ *  '세공 — 고순도 윤활제' · 'n강 / 50강' · 지금 → 다음(붕옥 데미지) · 얻는 곳 한 줄 · 재료 칩(가진 것 / 필요) · [강화 n+1강][일괄 강화] · 막힌 이유 한 줄 */
+export function trackEnhanceInfo(save: SaveData, m: Material, onEnhance: () => void, onBulk: () => void): HTMLElement {
+  const lv = save.hogyoku.tracks[m.id] ?? 0;
+  const g = developGate(save, m.id);
   const info = developDialogInfo(save, m.id);
-  const rows = h('div', 'bha-hgrows');
-  rows.dataset.material = m.id;
-  rows.append(hgRow('강화', info.step, 'em'));
-  if (info.cost) rows.append(hgRow('재료 (보유 / 필요)', info.cost, info.costOk ? 'good' : 'bad'));
-  if (info.gain) rows.append(hgRow('오르는 효과', info.gain, 'good'));
-  const anyOk = HOGYOKU_TRACK_IDS.some((id) => developGate(save, id).ok);
-  let close: () => void = () => {};
-  close = itemDialog({
-    heading: '붕옥 강화', id: `hogyoku-${m.id}`, name: `${m.track} — ${m.name}`, desc: '', art: iconArt(m.icon), content: [rows], lock: info.lock, cls: 'bha-hgdevmodal',
-    actions: [
-      { label: () => '일괄 강화', variant: 'ghost', key: 'develop-all', disabled: !anyOk, note: '가진 재료로 올릴 수 있는 강화가 없다', onClick: () => { close(); hd.onDevelopAll(); } },
-      { label: () => '강화', variant: 'primary', key: 'develop', disabled: !info.ok, note: info.lock ?? undefined, onClick: () => { close(); hd.onDevelop(m.id); developDialog(save, m, hd); } },
-    ],
+  const short = g.cost !== null && g.have < g.cost;
+  const block = g.missing[0] ?? null;
+  const why = g.ok ? null : block === 'short' ? `${m.name} 모자람` : block === 'max' ? '최대 강화' : block === 'resonance' ? `${HOGYOKU_STAGE_NAMES.resonance} 필요` : '붕옥 없음';
+  return enhanceInfoBox({
+    data: { material: m.id, level: String(lv) },
+    name: m.track, // 무기 부위 이름처럼 짧게 — 재료 이름은 칩에
+    level: String(lv), levelMax: ` / ${HX.trackMax}강`,
+    now: { label: `지금 ${lv}강`, text: `붕옥 데미지 +${pct(lv * HX.damagePerStep)}` },
+    next: g.cost !== null ? { label: `다음 ${g.next}강`, text: `붕옥 데미지 +${pct(g.next * HX.damagePerStep)}` } : null,
+    extra: [h('p', 'bha-hgcap', `얻는 곳 · ${m.from()}`)],
+    chips: g.cost !== null ? [costChip(m.icon, '', g.cost, g.have, short, m.name, true)] : null,
+    enhanceLabel: g.cost !== null ? `강화 ${g.next}강` : '최대 강화',
+    why, act: 'hogyoku-enhance', eyebrow: `${m.track} 강화`,
+    onEnhance, onBulk,
+    note: block && block !== 'short' && block !== 'max' ? info.lock : null,
   });
-  document.querySelector<HTMLElement>(`[data-item-dialog="hogyoku-${m.id}"] [data-act="develop"]`)?.setAttribute('data-dev-start', '');
-  return close;
+}
+
+/** 붕옥 트랙 일괄 강화 창 (C.824 GDD 12-3 v6.542): 공용 일괄 강화 창 — 목표 'n강' [<<][<10][<] · [>][10>][>>] (지금+1 ~ 가진 재료·공명으로 갈 수 있는 최고, 최대 50강) ·
+ *  재료 합계 칩 · 붕옥 데미지 지금 → 목표 · [취소][강화] */
+export function openTrackBulk(save: SaveData, m: Material, done: (target: number) => void): void {
+  const from = save.hogyoku.tracks[m.id] ?? 0;
+  const reach = developReach(save, m.id);
+  if (reach <= from) return;
+  const have = materialHave(save, m.id);
+  bulkEnhanceDialog({
+    id: `hogyoku-bulk-${m.id}`, name: `${m.track} — ${m.name}`, art: iconArt(m.icon), from, reach, hardMax: HX.trackMax, fmt: (n) => `${n}강`,
+    capNote: (r) => (r === HX.trackHalf && !save.hogyoku.resonance && trackCostSum(m.id, from, r + 1) <= have
+      ? `${HOGYOKU_STAGE_NAMES.resonance} 전에는 ${HX.trackHalf}강까지 올릴 수 있다`
+      : `${m.name}${subjectParticle(m.name)} 모자라 ${r}강까지 올릴 수 있다`),
+    rows: (t) => {
+      const need = trackCostSum(m.id, from, t);
+      const chips = h('div', 'bha-wpcost');
+      chips.append(costChip(m.icon, '', need, have, need > have, m.name, true));
+      return [chips, stepBox(`지금 ${from}강`, `붕옥 데미지 +${pct(from * HX.damagePerStep)}`, `목표 ${t}강`, `붕옥 데미지 +${pct(t * HX.damagePerStep)}`)];
+    },
+    onConfirm: done,
+  });
 }
 
 /** 상세: 붕옥 그림 = 개발 % 요약 — 세 트랙 강 수 · 평균 · 단계 이름 · 반각성/공명 안내 */
@@ -310,10 +321,10 @@ function orbDetail(save: SaveData): HTMLElement {
 }
 
 export interface HogyokuHandlers {
-  /** 강화 창 [강화] = 그 트랙 1강 */
-  onDevelop: (track: HogyokuTrackId) => void;
-  /** 강화 창 [일괄 강화] = 가진 재료로 세 트랙 모두 갈 수 있는 데까지 (확인 1번) */
-  onDevelopAll: () => void;
+  /** 강화 팝업 [강화 n강] = 그 트랙 1강 (저장까지 — 화면은 붕옥 창이 제자리에서 다시 그림). 올랐으면 true */
+  onDevelop: (track: HogyokuTrackId) => boolean;
+  /** 일괄 강화 창 [강화] = 그 트랙 목표 강까지 한 번에 (저장까지) */
+  onDevelopTo: (track: HogyokuTrackId, target: number) => DevelopToResult;
   /** 오른쪽 위 탭 [합체] — 붕옥이 안 보이는 별도 창 */
   onFusion: () => void;
   /** 오른쪽 위 탭 [초월자 도감] — 별도 창 */
@@ -331,37 +342,71 @@ export function hogyokuView(dev: Device, save: SaveData, hd: HogyokuHandlers): v
   dexTab.dataset.sc = 'hogyoku-dex';
   const head = lcdHead({ title: '붕옥', sub, aside: [fusionTab, dexTab] });
 
+  // 오른쪽 판 = 붕옥 개발 요약 하나 (C.824): 재료 칸을 누르면 무기 부위처럼 가운데 강화 팝업 — 옛 '고른 트랙 상세 + [강화하기] → 별도 창' 대체
   const detail = h('div', 'bha-hgdetail');
   detail.setAttribute('aria-live', 'polite');
-  // 오른쪽 아래 = [강화하기] 하나 (GDD 12-2 v6.242): 누르면 별도 강화 창. [일괄 강화]는 그 창 안으로
-  const one = button({ label: '강화하기', icon: 'i-plus', variant: 'primary', block: true, onClick: () => {
-    const m = HOGYOKU_MATERIALS.find((x) => x.id === hogyokuSel);
-    if (m) developDialog(save, m, hd);
-  } });
-  one.dataset.sc = 'hogyoku-develop';
-  const foot = h('div', 'bha-hgfoot');
-  foot.append(one);
   let board: HTMLElement;
+  let pop: EnhancePopup | null = null;
+  let popTrack: HogyokuTrackId | null = null;
+  /** 값이 바뀌면 제자리에서: 왼쪽 판 · 오른쪽 요약 · 합체 탭 표시 · (열려 있으면) 팝업 오른쪽 */
+  const redraw = () => {
+    const next = orbBoard(save, pick);
+    board.replaceWith(next);
+    board = next;
+    markSel();
+    detail.replaceChildren(orbDetail(save));
+    fusionTab.classList.toggle('is-on', fusionGate(save).ok);
+    pop?.refresh();
+  };
+  const markSel = () => board.querySelectorAll<HTMLElement>('[data-sel]').forEach((b) => {
+    b.classList.toggle('is-on', b.dataset.sel === popTrack); // 팝업이 열린 칸만 (무기 부위 카드처럼 — 처음엔 고른 칸 없음)
+    b.setAttribute('aria-pressed', String(b.dataset.sel === popTrack));
+  });
+  const enhance = () => {
+    if (popTrack && hd.onDevelop(popTrack)) redraw();
+  };
+  const bulk = () => {
+    const m = HOGYOKU_MATERIALS.find((x) => x.id === popTrack);
+    if (!m) return;
+    openTrackBulk(save, m, (target) => {
+      const r = hd.onDevelopTo(m.id, target);
+      if (!r.ok) return void showToast({ eyebrow: `${m.track} 강화`, title: '강화할 수 없다', meta: r.reason === 'target' ? '목표가 맞지 않는다' : developBlockText(r.reason, m.id) }, 0, 2400);
+      redraw();
+      showToast({ eyebrow: `${m.track} 일괄 강화`, title: `${r.from}강 → ${r.level}강`, meta: `${m.name} ${r.spent} · 붕옥 개발 ${hogyokuPercent(save.hogyoku)}%` }, 0, 2400);
+    });
+  };
+  const openTrack = (m: Material) => {
+    pop?.close();
+    popTrack = m.id;
+    const p = openEnhancePopup(page, {
+      data: { material: m.id },
+      label: `${m.track} 강화`,
+      pic: (pic) => {
+        const art = h('span', 'bha-wpzoom__icon');
+        art.append(icon(m.icon));
+        pic.append(art, h('span', 'bha-wpzoom__t', m.track));
+      },
+      info: () => trackEnhanceInfo(save, m, enhance, bulk),
+      onClose: () => {
+        if (pop === p) { pop = null; popTrack = null; markSel(); }
+      },
+    });
+    pop = p;
+    markSel();
+  };
   const pick = (sel: HogyokuSel) => {
     hogyokuSel = sel;
-    board.querySelectorAll<HTMLElement>('[data-sel]').forEach((b) => {
-      b.classList.toggle('is-on', b.dataset.sel === sel);
-      b.setAttribute('aria-pressed', String(b.dataset.sel === sel));
-    });
+    markSel();
     const m = HOGYOKU_MATERIALS.find((x) => x.id === sel);
-    detail.replaceChildren(m ? trackDetail(save, m) : orbDetail(save));
-    detail.dataset.sel = sel;
-    detail.scrollTop = 0;
-    // 붕옥 요약을 보는 중이면 흐림 (재료 칸을 골라야 강화)
-    one.disabled = !m;
-    one.setAttribute('aria-label', m ? `${m.track} 강화하기` : '강화하기');
-    one.replaceChildren(icon('i-plus'), m ? '강화하기' : '재료 칸을 골라 강화');
+    if (m) openTrack(m);
   };
   board = orbBoard(save, pick);
-  pick(hogyokuSel);
+  markSel();
+  detail.replaceChildren(orbDetail(save));
   const right = h('div', 'bha-hgright');
-  right.append(detail, foot);
-  lcdPage(dev.view, { cls: 'bha-hogyoku-page bha-hogyoku-main' }, head, [board], [right]);
+  right.append(detail);
+  const { left } = lcdPage(dev.view, { cls: 'bha-hogyoku-page bha-hogyoku-main' }, head, [board], [right]);
+  const page = left.parentElement as HTMLElement; // 팝업 자리 = 본문(머리 아래 두 열) — CSS .bha-hogyoku-main .bha-lcdpage__body { position: relative }
 }
 
 /** 일괄 강화 미리 계산 (확인 창 문구): 세이브를 건드리지 않고 복사본으로 developAll */

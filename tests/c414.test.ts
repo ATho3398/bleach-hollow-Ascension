@@ -131,7 +131,7 @@ describe('244장 5 합체 뒤 · 6 옛 세이브', () => {
 
   it('붕옥 화면: 강화 버튼·강화 상세 (단계 띠·지금 두 캐릭터라면은 C.560 사용자 지시로 삭제)', () => {
     const v = read('src/ui/hogyokuView.ts');
-    for (const k of ["dataset.sc = 'hogyoku-develop'", "'붕옥 개발'", '`${m.track} — ${m.name}`', 'transcendentComboText(d.combo)']) expect(v).toContain(k);
+    for (const k of ["act: 'hogyoku-enhance'", "'붕옥 개발'", '`${m.track} — ${m.name}`', 'transcendentComboText(d.combo)']) expect(v).toContain(k);
     for (const gone of ["'bha-hogyoku__stages'", "'지금 두 캐릭터라면 → '"]) expect(v).not.toContain(gone);
     for (const d of TRANSCENDENTS) expect(transcendentComboText(d.combo)).toMatch(/\S/);
   });

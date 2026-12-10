@@ -1220,6 +1220,36 @@ export function developHogyoku(save: SaveData, track: HogyokuTrackId, nowMs: num
   return rec;
 }
 
+/** 이 트랙이 지금 가진 재료·공명으로 갈 수 있는 최고 강 (일괄 강화 상한): +1 씩, 누적 재료가 가진 것 안이고 막힘(붕옥 미등장·공명 전 26강)이 없는 데까지, 최대 trackMax. 한 강도 못 가면 지금 강 */
+export function developReach(save: SaveData, track: HogyokuTrackId): number {
+  const HX = BALANCE.provisional.hogyoku;
+  const h = save.hogyoku;
+  const cur = h.tracks[track] ?? 0;
+  if (!h.tabOpen) return cur;
+  const have = materialHave(save, track);
+  let t = cur;
+  while (t < HX.trackMax && (t + 1 <= HX.trackHalf || h.resonance) && trackCostSum(track, cur, t + 1) <= have) t++;
+  return t;
+}
+
+export type DevelopToResult = { ok: true; track: HogyokuTrackId; from: number; level: number; spent: number } | { ok: false; reason: DevelopBlock | 'target' };
+
+/** 붕옥 일괄 강화 = 트랙 하나 목표 강까지 한 번에 (GDD 12-3 v6.542 — 무기 부위 일괄 강화와 같은 흐름, 사용자 2026-12-10 "붕옥 강화도 장비 강화처럼 수정 ㄱㄱ"):
+ *  실패 없는 강화라 1강을 (목표 − 지금)번 한 것과 결과·재료·런 로그가 같다. 목표가 갈 수 있는 최고(developReach)보다 높거나 틀리면 아무것도 안 바뀐다 */
+export function developHogyokuTo(save: SaveData, track: HogyokuTrackId, target: number, nowMs: number = Date.now()): DevelopToResult {
+  const from = save.hogyoku.tracks[track] ?? 0;
+  const g = developGate(save, track);
+  if (!g.ok) return { ok: false, reason: g.missing[0] ?? 'max' };
+  if (!Number.isInteger(target) || target <= from || target > developReach(save, track)) return { ok: false, reason: 'target' };
+  let spent = 0;
+  while ((save.hogyoku.tracks[track] ?? 0) < target) {
+    const rec = developHogyoku(save, track, nowMs);
+    if (!rec) break; // developReach 로 확인했으니 닿지 않는다
+    spent += rec[track];
+  }
+  return { ok: true, track, from, level: save.hogyoku.tracks[track] ?? 0, spent };
+}
+
 /** 일괄 강화 (GDD 12-3 v6.014 [일괄 강화]): 가진 재료로 세 트랙 모두 갈 수 있는 데까지. 순서 = 지금 강이 가장 낮은 트랙부터 1강씩 번갈아
  *  (같으면 트랙 목록 순서) — 한 트랙만 먼저 치솟지 않게. 오른 강 수를 트랙별로 돌려준다 */
 export function developAll(save: SaveData, nowMs: number = Date.now()): { gained: HogyokuCost; records: HogyokuDevRecord[] } {

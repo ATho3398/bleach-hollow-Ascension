@@ -22,6 +22,7 @@ import { pickDialog } from './pickDialog';
 import { elbowLine } from './bha/elbowLine';
 import { artSrc } from './bha/artIcon';
 import { bulkEnhanceDialog } from './bha/bulkEnhance';
+import { costChip, enhanceInfoBox, openEnhancePopup, stepBox, type EnhancePopup } from './bha/enhancePopup';
 import { iconArt } from './bha/itemUi';
 
 const WX = BALANCE.provisional.weapon;
@@ -268,74 +269,35 @@ const FIELD_H = 196;
 const LEAD_TOP = (66 / FIELD_H) * 100;
 const AXIS_Y = (128 / FIELD_H) * 100;
 
-/** 비용 칩 — 모자라면 경고 칩(bha-chip--warn). 골드 = '필요 / 가진 것'(예 80 / 98630) · 재료(제련석 등) = '이름 가진 것 / 필요'(예 제련석 0 / 1)
- *  (C.748 사용자 2026-12-09 "제련석 표기 장난치냐 0/1이 되야지 ㅅㅂ 골드는 잘써놓고") */
-export function costChip(iconId: string, cls: string, need: number, have: number, short: boolean, label: string, material: boolean): HTMLElement {
-  const c = h('span', `bha-chip ${cls}${short ? ' bha-chip--warn' : ''}`);
-  c.dataset.short = String(short);
-  c.setAttribute('aria-label', `${label} 필요 ${need} / 가진 것 ${have}${short ? ' (모자람)' : ''}`);
-  if (material) c.append(icon(iconId), h('b', 'bha-num', `${label} ${have}`), h('small', '', `/ ${need}`));
-  else c.append(icon(iconId), h('b', 'bha-num', String(need)), h('small', '', `/ ${have}`));
-  return c;
-}
+export { costChip } from './bha/enhancePopup'; // 옛 자리 (engraveView 등) — 공용 강화 팝업으로 옮김 (C.824)
 
 /** 팝업 오른쪽 반쪽(L3 A안): 이름 · '+n / 100'(단계 막대 없음 — C.748 사용자 2026-12-09 "강화수치를 왜 게이지로 보여주는거야") · 지금 → 다음 · (각인이면 각인 칸 3개) · 비용 칩 '/ 가진 것' · [강화 +n] */
 function partInfo(faction: FactionConfig, save: SaveData, p: WeaponPart, enhance: () => void, bulk: () => void): HTMLElement {
-  const w = save.weapon;
-  const lv = w.parts[p];
-  const box = h('div', 'bha-wpinfo');
-  box.dataset.part = p;
-  box.dataset.level = String(lv);
-  const head = h('div', 'bha-wpinfo__head');
-  const lvTag = h('span', 'bha-wpinfo__lv', `+${lv}`);
-  lvTag.append(h('small', '', ` / ${WEAPON_MAX_LEVEL}`));
-  head.append(h('h2', 'bha-wpinfo__name', weaponPartName(faction, p)), lvTag);
-  box.append(head);
+  const lv = save.weapon.parts[p];
   const cost = weaponEnhanceCost(lv);
-  const stepBox = h('div', 'bha-wpstep');
-  const now = h('div');
-  now.append(h('small', '', `지금 +${lv}`), h('b', '', weaponPartText(save, p, st(faction))));
-  if (cost) {
-    const next = h('div');
-    next.append(h('small', '', `다음 +${lv + 1}`), h('b', '', weaponPartText(save, p, st(faction), lv + 1).replace(/ · /g, '\u00a0· ')));
-    stepBox.append(now, icon('i-chevron-right'), next);
-  } else {
-    const next = h('div');
-    next.append(h('small', '', '다음'), h('b', '', '최대 강화'));
-    stepBox.append(now, icon('i-chevron-right'), next);
-  }
-  box.append(stepBox);
   // 능력치 환산 (C.655, GDD 7-2): 이 부위가 공격속도를 주고 이 몸이 일반 공격 없는 몸이면 한 줄
   const conv = (weaponPartStats(p, Math.max(1, lv), save.evolution, save.factionId) as { aspd?: number }).aspd ? statConvertNote(save) : null;
-  if (conv) box.append(h('p', 'bha-hgcap', conv));
   const locked = save.activeExpedition != null;
   const shortGold = !!cost && save.shared.tradeCoins < cost.gold;
   const shortStone = !!cost && save.shared.refineStones < cost.stones;
-  if (cost) {
-    const chips = h('div', 'bha-wpcost');
-    chips.append(
+  const why = locked ? '모험 중' : !cost ? '최대 강화' : shortGold ? '골드 모자람' : shortStone ? `${faction.refineStoneName} 모자람` : null;
+  // 공용 강화 팝업 오른쪽 (C.824 — 붕옥 트랙과 같은 부품): [강화 +n] 옆 [일괄 강화](GDD 9-1 v6.504) — 최대·모험 중·한 단계도 못 가면 흐림 + 이유
+  return enhanceInfoBox({
+    data: { part: p, level: String(lv) },
+    name: weaponPartName(faction, p),
+    level: `+${lv}`, levelMax: ` / ${WEAPON_MAX_LEVEL}`,
+    now: { label: `지금 +${lv}`, text: weaponPartText(save, p, st(faction)) },
+    next: cost ? { label: `다음 +${lv + 1}`, text: weaponPartText(save, p, st(faction), lv + 1).replace(/ · /g, '\u00a0· ') } : null,
+    extra: conv ? [h('p', 'bha-hgcap', conv)] : undefined,
+    chips: cost ? [
       costChip('v2-coin', 'bha-chip--gold', cost.gold, save.shared.tradeCoins, shortGold, '골드', false),
       ...(cost.stones > 0 ? [costChip('v2-refine', '', cost.stones, save.shared.refineStones, shortStone, faction.refineStoneName, true)] : []),
-    );
-    box.append(chips);
-  }
-  const why = locked ? '모험 중' : !cost ? '최대 강화' : shortGold ? '골드 모자람' : shortStone ? `${faction.refineStoneName} 모자람` : null;
-  const btn = button({ label: cost ? `강화 +${lv + 1}` : '최대 강화', icon: 'i-plus', variant: 'primary', block: true, onClick: enhance });
-  btn.dataset.act = 'weapon-enhance';
-  btn.classList.toggle('is-disabled', why !== null);
-  btn.setAttribute('aria-disabled', String(why !== null));
-  btn.title = why ?? '';
-  // [일괄 강화] (GDD 9-1 v6.504): [강화 +n] 옆 — 최대·모험 중·한 단계도 못 가면 흐림 + 이유
-  const bulkBtn = button({ label: '일괄 강화', block: true, onClick: () => { if (why === null) bulk(); else showToast({ eyebrow: weaponPartName(faction, p), title: '일괄 강화할 수 없다', meta: why }, 0, 2400); } });
-  bulkBtn.dataset.act = 'weapon-enhance-bulk';
-  bulkBtn.classList.toggle('is-disabled', why !== null);
-  bulkBtn.setAttribute('aria-disabled', String(why !== null));
-  bulkBtn.title = why ?? '';
-  const acts = h('div', 'bha-wpacts');
-  acts.append(btn, bulkBtn);
-  box.append(acts);
-  if (locked) box.append(h('p', 'bha-eqnote', '모험 중에는 강화·각인을 바꿀 수 없다.'));
-  return box;
+    ] : null,
+    enhanceLabel: cost ? `강화 +${lv + 1}` : '최대 강화',
+    why, act: 'weapon-enhance', eyebrow: weaponPartName(faction, p),
+    onEnhance: enhance, onBulk: bulk,
+    note: locked ? '모험 중에는 강화·각인을 바꿀 수 없다.' : null,
+  });
 }
 
 /** 일괄 강화 창 (GDD 9-1 v6.504): 목표 ◀ +n ▶ (지금+1 ~ 가진 골드·재료로 갈 수 있는 최고, 최대 100) · 골드·재료 합계 / 보유 · 효과 지금 → 목표 · 각인 칸 열림 · [취소][강화] */
@@ -357,12 +319,7 @@ function openBulkEnhance(faction: FactionConfig, save: SaveData, p: WeaponPart, 
         costChip('v2-coin', 'bha-chip--gold', need.gold, have.gold, need.gold > have.gold, '골드', false),
         costChip('v2-refine', '', need.stones, have.stones, need.stones > have.stones, faction.refineStoneName, true),
       );
-      const stepBox = h('div', 'bha-wpstep');
-      const a = h('div'), b = h('div');
-      a.append(h('small', '', `지금 +${from}`), h('b', '', weaponPartText(save, p, st(faction))));
-      b.append(h('small', '', `목표 +${t}`), h('b', '', weaponPartText(save, p, st(faction), t)));
-      stepBox.append(a, icon('i-chevron-right'), b);
-      return [chips, stepBox];
+      return [chips, stepBox(`지금 +${from}`, weaponPartText(save, p, st(faction)), `목표 +${t}`, weaponPartText(save, p, st(faction), t))];
     },
     onConfirm: (t) => done(t),
   });
@@ -436,7 +393,7 @@ export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabH
   const main = h('div', 'bha-wpmain');
   root.append(main);
   let openPart: WeaponSpot | null = null;
-  let modal: { el: HTMLElement; info: HTMLElement; close: () => void } | null = null;
+  let modal: EnhancePopup | null = null;
 
   const changed = () => {
     hd.persist();
@@ -470,47 +427,24 @@ export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabH
   /** 메인과 (열려 있으면) 팝업 오른쪽 반쪽을 지금 값으로 */
   function draw(): void {
     main.replaceChildren(...weaponMain(faction, save, openModal));
-    if (modal && openPart) {
-      const next = infoOf(openPart);
-      modal.info.replaceWith(next);
-      modal.info = next;
-    }
+    modal?.refresh();
   }
   const infoOf = (p: WeaponSpot): HTMLElement => (p === 'engrave' ? engraveInfo(faction, save, changed, hd.onEngraveEnhance) : partInfo(faction, save, p, enhance, bulk));
   function openModal(p: WeaponSpot): void {
     modal?.close();
     openPart = p;
-    const wrap = h('div', 'bha-wpmodal');
-    wrap.dataset.part = p;
-    const scrim = h('div', 'bha-wpmodal__scrim');
-    const win = h('section', 'bha-panel bha-panel--raised bha-wpwin');
-    win.setAttribute('role', 'dialog');
-    win.setAttribute('aria-label', p === 'engrave' ? weaponPartName(faction, p) : `${weaponPartName(faction, p)} 강화`);
-    const info = infoOf(p);
-    const x = button({ label: '닫기', iconOnly: true, icon: 'i-close', variant: 'ghost', size: 'small', onClick: () => close() });
-    x.classList.add('bha-wpwin__x');
-    if (p === 'engrave') {
-      win.classList.add('bha-wpwin--plain'); // 각인 = 그림 칸 없이 한 열 (C.796)
-      win.append(info, x);
-    } else {
-      const pic = h('div', 'bha-wpzoom');
-      pic.append(partZoomArt(faction, p, pic), h('span', 'bha-wpzoom__t', weaponPartName(faction, p)));
-      win.append(pic, info, x);
-    }
-    wrap.append(scrim, win);
-    root.append(wrap);
-    let done = false;
-    const unregister = registerLayer(wrap, () => close());
-    const close = (): void => {
-      if (done) return;
-      done = true;
-      unregister();
-      wrap.remove();
-      if (modal?.el === wrap) modal = null;
-      if (openPart === p) openPart = null;
-    };
-    scrim.onclick = close;
-    modal = { el: wrap, info, close };
+    // 공용 강화 팝업 (C.824): 왼쪽 = 부위 확대 그림(각인 = 그림 칸 없이 한 열, C.796) · 오른쪽 = 상세 + [강화 +n][일괄 강화]
+    const pop = openEnhancePopup(root, {
+      data: { part: p },
+      label: p === 'engrave' ? weaponPartName(faction, p) : `${weaponPartName(faction, p)} 강화`,
+      pic: p === 'engrave' ? undefined : (pic) => pic.append(partZoomArt(faction, p, pic), h('span', 'bha-wpzoom__t', weaponPartName(faction, p))),
+      info: () => infoOf(p),
+      onClose: () => {
+        if (modal === pop) modal = null;
+        if (openPart === p) openPart = null;
+      },
+    });
+    modal = pop;
   }
   draw();
   return root;

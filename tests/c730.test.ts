@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
-const view = read('src/ui/weaponView.ts');
+const view = read('src/ui/weaponView.ts') + read('src/ui/bha/enhancePopup.ts'); // C.824: 팝업 틀·비용 칩 = 공용 강화 팝업으로 옮김
 const css = read('src/ui/bha/screens-lcd.css');
 
 describe('무기 탭 L3 배치', () => {
@@ -22,7 +22,7 @@ describe('무기 탭 L3 배치', () => {
   });
   it('강화해도 팝업은 열린 채 숫자만 다시 그린다 (탭 전체 다시 그리기 없음)', () => {
     expect(view).not.toContain('rerender');
-    expect(view).toMatch(/modal\.info\.replaceWith\(next\)/);
+    expect(view).toMatch(/info\.replaceWith\(next\)/);
   });
   it('각인 칸 3개는 각인 창(그림 없는 한 열, C.796)에만, 부족 칩은 기존 경고 칩', () => {
     expect(view).toContain('box.append(head, engraveSlots(faction, save, changed));');

@@ -67,7 +67,8 @@ describe('일괄 강화 계산 (엔진, 종족 무관)', () => {
 describe('일괄 강화 창 (공용 bha/bulkEnhance.ts)', () => {
   it('무기 팝업: [강화 +n] 옆 [일괄 강화] · 창 = 공용 컴포넌트 · [취소] · 엔진 함수로 상한·비용', () => {
     const v = readFileSync('src/ui/weaponView.ts', 'utf8');
-    expect(v).toContain("bulkBtn.dataset.act = 'weapon-enhance-bulk'");
+    expect(v).toContain("act: 'weapon-enhance'"); // C.824: 버튼 = 공용 강화 팝업, [일괄 강화] = `${act}-bulk`
+    expect(readFileSync('src/ui/bha/enhancePopup.ts', 'utf8')).toContain('bulkBtn.dataset.act = `${s.act}-bulk`');
     expect(v).toContain('bulkEnhanceDialog(');
     expect(v).toContain('weaponMaxReachable(');
     expect(v).toContain('enhanceWeaponTo(');

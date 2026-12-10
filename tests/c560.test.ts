@@ -36,7 +36,7 @@ describe('C.560 붕옥 창 오른쪽 = 지금 강·효과 + [강화하기] + 얻
 
   it('상태 칩·다음 강·필요 재료·다음 1강·강화 뒤 전체·강당 재료 줄 삭제, [강화하기] 하나', () => {
     for (const gone of ['stageChips', "'bha-hogyoku__stages'", "'다음 강'", "'다음 1강으로 얻는 것'", "'강화 뒤 전체'", "'강당 재료'", "'필요 재료 (보유 / 필요)'"]) expect(view).not.toContain(gone);
-    expect(view).toContain("label: '강화하기'");
+    expect(view).toContain("act: 'hogyoku-enhance'"); // C.824: [강화하기] 별도 창 → 재료 칸 누름 = 공용 강화 팝업 (무기 부위와 같은 흐름)
     expect(read('src/ui/bha/screens-lcd.css')).not.toContain('.bha-hogyoku__stages');
   });
 
@@ -91,9 +91,9 @@ describe('C.560 [강화하기] 별도 창', () => {
     expect(i.ok).toBe(false);
   });
 
-  it('[일괄 강화]는 창 안 · 기기 ✓ 시작 자리 = [강화] · [강화] 뒤 같은 창을 새 강으로 다시 연다', () => {
-    const dlg = view.slice(view.indexOf('export function developDialog('), view.indexOf('/** 상세: 붕옥 그림'));
-    for (const k of ["key: 'develop-all'", "key: 'develop'", 'data-dev-start', 'hd.onDevelop(m.id); developDialog(save, m, hd);']) expect(dlg).toContain(k);
+  it('C.824: [강화하기] 별도 창 삭제 → 재료 칸 = 공용 강화 팝업([강화 n강][일괄 강화]), [강화] 뒤 팝업 열린 채 제자리 다시 그림', () => {
+    expect(view).not.toContain('export function developDialog(');
+    for (const k of ['openEnhancePopup(page,', 'trackEnhanceInfo(save, m, enhance, bulk)', 'if (popTrack && hd.onDevelop(popTrack)) redraw();', 'pop?.refresh();']) expect(view).toContain(k);
     expect(view).not.toContain("dataset.sc = 'hogyoku-develop-all'");
   });
 });

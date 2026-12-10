@@ -105,7 +105,7 @@ describe('C.425 붕옥 창 재배치', () => {
   it('화면: 세로 목록·개발 단계 삭제, 탭 2개 = 별도 창, [강화]는 오른쪽 아래 고정', () => {
     const v = read('src/ui/hogyokuView.ts');
     for (const gone of ["'bha-hglist'", 'HOGYOKU_LIST', 'stepList', "'개발 단계'"]) expect(v).not.toContain(gone);
-    for (const k of ["dataset.sc = 'hogyoku-fusion'", "dataset.sc = 'hogyoku-dex'", "'bha-hgfoot'", "art.onclick = () => pick('orb')", "key: 'develop-all'", "'상세 보기'", 'dexGrid(', 'dexCard(']) expect(v).toContain(k);
+    for (const k of ["dataset.sc = 'hogyoku-fusion'", "dataset.sc = 'hogyoku-dex'", "art.onclick = () => pick('orb')", "act: 'hogyoku-enhance'", "'상세 보기'", 'dexGrid(', 'dexCard(']) expect(v).toContain(k);
     expect(v).not.toMatch(/faction(Id)? === '(hollow|shinigami)'/);
     const app = read('src/ui/app.ts');
     for (const k of ["open('hogyoku-fusion'", "open('hogyoku-dex'", "open('fusion-confirm'", "stashSlot(store, slot, 'fusion')"]) expect(app).toContain(k);

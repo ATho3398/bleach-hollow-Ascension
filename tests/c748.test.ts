@@ -43,7 +43,7 @@ describe('무기 100강', () => {
     expect(m.runLog.weapon[0]).toMatchObject({ level: 100, gold: 800, stones: 10 });
   });
   it('팝업: 단계 막대 없음 · 재료 칩 = 이름 가진 것 / 필요, 골드 칩 = 필요 / 가진 것', () => {
-    const v = readFileSync(new URL('../src/ui/weaponView.ts', import.meta.url), 'utf8');
+    const v = readFileSync(new URL('../src/ui/weaponView.ts', import.meta.url), 'utf8') + readFileSync(new URL('../src/ui/bha/enhancePopup.ts', import.meta.url), 'utf8'); // C.824 공용 강화 팝업
     expect(v).not.toContain('bha-wppips');
     expect(v).toContain("if (material) c.append(icon(iconId), h('b', 'bha-num', `${label} ${have}`), h('small', '', `/ ${need}`));");
     expect(v).toContain("else c.append(icon(iconId), h('b', 'bha-num', String(need)), h('small', '', `/ ${have}`));");

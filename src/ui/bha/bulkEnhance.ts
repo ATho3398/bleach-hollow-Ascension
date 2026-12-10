@@ -39,6 +39,8 @@ export interface BulkEnhanceSpec {
   /** reach < hardMax 일 때 상한 이유 한 줄 ("골드가 모자라 +37까지") */
   capNote?: (reach: number) => string;
   onConfirm: (target: number) => void;
+  /** 수치 글 (기본 '+n' — 붕옥 트랙 = 'n강', C.824) */
+  fmt?: (n: number) => string;
 }
 
 /** 일괄 강화 창을 연다. 처음 목표 = 지금 + 1. 돌려주는 함수는 창을 닫는다 */
@@ -46,6 +48,7 @@ export function bulkEnhanceDialog(s: BulkEnhanceSpec): () => void {
   const min = s.from + 1;
   const max = Math.min(s.hardMax, s.reach);
   let target = min;
+  const fmt = s.fmt ?? ((n: number) => `+${n}`);
   const num = el('b', 'bha-bulk__num bha-num');
   const rows = el('div', 'bha-bulk__rows');
   const btns = BULK_STEPS.map((d) => {
@@ -61,14 +64,14 @@ export function bulkEnhanceDialog(s: BulkEnhanceSpec): () => void {
     return { b, side: d.side };
   });
   const draw = () => {
-    num.replaceChildren(`+${target}`);
+    num.replaceChildren(fmt(target));
     num.dataset.target = String(target);
     for (const { b, side } of btns) b.disabled = side < 0 ? target <= min : target >= max; // 한도에 닿은 쪽 = 흐림
     rows.replaceChildren(...s.rows(target));
   };
   const pick = el('div', 'bha-bulk__pick');
   const mid = el('div', 'bha-bulk__mid');
-  mid.append(el('small', 'bha-bulk__label', `목표 (지금 +${s.from})`), num);
+  mid.append(el('small', 'bha-bulk__label', `목표 (지금 ${fmt(s.from)})`), num);
   pick.append(...btns.slice(0, 3).map((x) => x.b), mid, ...btns.slice(3).map((x) => x.b));
   const content: Node[] = [pick];
   if (max < s.hardMax && s.capNote) content.push(el('p', 'bha-bulk__cap', s.capNote(max)));
