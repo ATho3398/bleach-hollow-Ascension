@@ -38,7 +38,7 @@ describe('73장 안내 문구 줄바꿈', () => {
   it('타일 안내(64장)·전투 튜토리얼 블록 바 역할도 항목마다 한 줄', () => {
     const g = JSON.parse(read('src/data/help/guides.json')).guides;
     // C.235 (GDD 157장 5): 타일 안내는 카드당 2줄 — 굵은 이름 목록 줄 삭제
-    for (const c of [...g['tile-plan'], ...g['tile-draw']]) expect(parseLines(c.body).length).toBeLessThanOrEqual(2);
+    for (const c of [...g['tile-intro'], ...g['tile-draw']]) expect(parseLines(c.body).length).toBeLessThanOrEqual(2);
     // C.171(GDD 100장 #40): 블록 바 역할은 본문 줄 대신 카드 안 샘플 블록으로 (C.174 GDD 105장: 막기·회복은 버튼이라 공격 하나)
     const tray = (JSON.parse(read('src/data/help/tutorial.json')).scenes as { id: string; body: string; sample?: string[] }[]).find((s) => s.id === 'tray')!;
     expect(tray.sample).toEqual(['attack']);

@@ -1606,7 +1606,7 @@ export function startApp(host: HTMLElement): void {
     const idle = idleReport;
     idleReport = null;
     // 가방 (GDD 109장 4번): 장비는 가방 첫 탭. 상태 화면 장비 바로가기는 가방 장비 탭으로 연다
-    const openChest = () => open('chest', () => chestView(dev, faction, s, props.chest, persist, () => dress(s.wear), () => tilePlaceScreen(faction)));
+    const openChest = () => open('chest', () => chestView(dev, faction, s, props.chest, persist, () => dress(s.wear)));
     const openEquip = () => {
       openChestAtGear();
       openChest();
@@ -1910,8 +1910,6 @@ export function startApp(host: HTMLElement): void {
           ...(endLevel !== null ? { stageTitle: ENDLESS_NAME, endless: { level: endLevel, recommended: endRec, ...(save ? { myPower: combatPowerOfSave(save) } : {}), onPick: (d: number) => departScreen(faction, true, undefined, d) } } : {}),
           streak: save!.difficulty.streak,
           tilesLocked: !tilesUnlocked(save!),
-          // 타일 안내가 뜰 차례면 [타일 배치] 탭으로 연다 (GDD 213장): 안내가 가리키는 가진 타일·길·프리셋 판이 그 탭에만 있다
-          startMode: !exp.branch && tilesUnlocked(save!) && guidePending(save!.help, 'tile-plan') ? 'place' : 'prep',
           // 덱 없음 (GDD 85장 11번): 가진 타일 전부에서 최대 n칸 + 배치 프리셋
           placeLimit: placementLimitOf(save!),
           // 출발 체력 (GDD 193장 2): [출발] 띠 '체력 n%', 문턱 아래면 확인 창
@@ -1955,36 +1953,10 @@ export function startApp(host: HTMLElement): void {
         });
         root.scrollTop = 0;
         // 진화 후 첫 출발: 덱 고르기 → 첫 배치 → 조합 안내 (GDD 64장 3번 ①~③)
-        if (tilesUnlocked(save!) && !exp.branch) runGuide('tile-plan', faction, { finishLabel: '배치하기' }); // 갈래 지도는 길 배치판이 없다 (C.597)
       },
     };
     if (replace) nav.replace(entry);
     else nav.push(entry);
-  }
-
-  /** 가방 타일 [타일 배치하러 가기] (GDD 241-D 7): 모험 출발 때와 같은 배치판·프리셋 저장 — 출발 없이 [닫기]. 이 창의 원정 상태는 저장하지 않는다 */
-  function tilePlaceScreen(faction: FactionConfig): void {
-    if (!save) return;
-    const s = save;
-    const exp = createExpedition({ factionId: faction.id, seed: 1, hunger: s.nest.hunger, condition: s.nest.condition, bond: s.nest.bond, rebirths: s.rebirth.count, deck: ownedTileList(s.tiles, faction.id), risk: s.nest.risk, build: s.build, evolution: s.evolution, groundId: lastGround(s) });
-    nav.push({
-      id: 'tile-place', locked: false,
-      render: () => {
-        planView(root, faction, exp, s.evolution.tierIndex, {
-          placeOnly: { onClose: () => nav.pop() },
-          onStart: () => nav.pop(),
-          onHelp: () => openHelp('expedition', false),
-          placeLimit: placementLimitOf(s),
-          presets: {
-            list: () => tilePresetsFor(s.tiles, faction.id),
-            save: (cells, name, index) => { const r = saveTilePreset(s, name, cells, index); if (r.ok) persist(); return r; },
-            rename: (index, name) => { const ok = renameTilePreset(s, index, name); if (ok) persist(); return ok; },
-            remove: (index) => { const ok = deleteTilePreset(s, index); if (ok) persist(); return ok; },
-          },
-        });
-        root.scrollTop = 0;
-      },
-    });
   }
 
   // ── 특수던전 (GDD 6-16 v6.017 → v6.246, C.427·C.564 — 옛 도전의 탑 36장 → 139장 1): 월드맵 장소. 위 탭 [탑][요일던전][보스전], 처음 = 탑. 뒤로 = 월드맵.

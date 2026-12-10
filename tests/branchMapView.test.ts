@@ -54,10 +54,9 @@ describe('원정 화면 연결', () => {
   });
   it('모험 준비: 지도 모드면 이번 모험 타일 고르기(최대 picksMax) → 출발 때 pickBranchTiles · 끝 흐리게(C.601)', () => {
     const p = src('src/ui/planView.ts');
-    expect(p).toContain('branchPickRow()');
+    expect(p).toContain('tileBtn()'); // C.790: 칩 줄 → [타일 배치] 버튼 + 고르기 창(tilePickView)
     expect(p).toContain('BALANCE.provisional.maze.picksMax');
     expect(p).toContain('pickBranchTiles(exp, branchPicked)');
-    expect(p).toContain('edgeCue(row)');
   });
   it('일반 모험 출발 = 미로 (branch: true) · 자동 모드 = 자동 흡수 (C.601)', () => {
     const a = src('src/ui/app.ts');

@@ -21,7 +21,7 @@ describe('[준비] 탭 = 특수던전식 틀 (bha-sdg 재사용)', () => {
     }
     // 오른쪽 = 그림 · (설명 · ★ · 길 미리보기 · [출발])
     expect(pv).toContain('stage.append(gArt, info);');
-    expect(pv).toContain('info.append(desc, diff, planner ? miniRow : branchMode && !h.tilesLocked ? branchPickRow() : sub);'); // C.597 갈래 지도 타일 고르기 줄 (옛 기대 'planner ? miniRow : sub')
+    expect(pv).toContain('info.append(desc, diff, ...(planner ? [miniRow] : branchMode ? [] : [sub]));'); // C.597 갈래 지도 타일 고르기 줄 (옛 기대 'planner ? miniRow : sub')
     expect(pv).toContain('prep.append(grounds, stage);');
   });
   it('그림 = 그 사냥터 무대 배경(걷기·전투와 같은 그림, 종족 설정 huntingGrounds.bg)', () => {
@@ -112,10 +112,10 @@ describe('그대로 둔 것', () => {
   it('머리 = 제목(C.734 옛 [자유 모험|스토리] 토글 삭제) · [준비]/[타일 배치] 탭 · 타일 안내 대상', () => {
     expect(pv).not.toContain('departTabs');
     expect(pv).toContain("k === 'prep' ? '준비' : '타일 배치'");
-    expect(pv).toContain("setMode?.(h.placeOnly ? 'place' : h.startMode ?? 'prep');");
+    expect(pv).toContain("setMode?.('prep');");
     const guides = read('src/data/help/guides.json');
-    expect(guides).toContain('@.bha-plan__modetabs');
-    expect(guides).toContain('@.bha-plan__side');
+    expect(guides).not.toContain('@.bha-plan__modetabs'); // C.790 옛 길 배치판 안내(tile-plan) 삭제
+    expect(guides).not.toContain('@.bha-plan__side');
   });
   it('첫 모험(튜토리얼)은 준비 화면 없이 강제 흐름 그대로', () => {
     expect(read('src/ui/app.ts')).toContain('askDying(s, () => (firstRunPending(s) ? startTutorialRun(faction) : chapterMapScreen(faction)));'); // C.692 일반 모험 = 챕터 맵

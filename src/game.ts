@@ -830,8 +830,7 @@ export function grantStarterTiles(save: Pick<SaveData, 'tiles' | 'help' | 'facti
   for (const id of ids) {
     save.tiles.collection[id] = (save.tiles.collection[id] ?? 0) + 1;
   }
-  queueGuide(save.help, 'tile-intro');
-  queueGuide(save.help, 'tile-plan');
+  queueGuide(save.help, 'tile-intro'); // 옛 'tile-plan'(길 배치판 안내) 삭제 (C.790 — 미로 모험엔 길 배치판이 없다, GDD 6-17)
   return ids;
 }
 

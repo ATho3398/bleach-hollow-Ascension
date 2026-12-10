@@ -508,7 +508,7 @@ export function openChestAtGear(): void {
 
 /** 상자(보관함): 슬롯(왼쪽 슬롯 칸 / 오른쪽 보유 특성) · 타일(왼쪽 설명·배치 프리셋 / 오른쪽 가진 타일 — 덱 없음, GDD 85장 11번) · 물건(카테고리별 보관품, 쓰기·끼기 — GDD 86장 4·5번).
  *  C.140 최소 화면 — 카드형 UI 는 C.141 */
-export function chestView(dev: Device, faction: FactionConfig, save: SaveData, title: string, persist: () => void, onWear?: () => void, onTilePlace?: () => void): void {
+export function chestView(dev: Device, faction: FactionConfig, save: SaveData, title: string, persist: () => void, onWear?: () => void): void {
   const tileCount = () => ownedTileList(save.tiles, faction.id).length;
   // 장비가 잠긴 동안(3단계 전, GDD 10-2)은 잠김 안내만 있는 장비 탭 대신 소모품 탭으로 연다 (C.511, GDD 5-2 v6.149). 2단계부터는 그 탭에 전투 소모품 칸이 있지만(C.518) 여는 탭은 그대로
   if ((chestUi.tab === 'gear' || chestUi.tab === 'weapon') && !gateOpen(save, 'gear')) chestUi.tab = 'items';
@@ -643,13 +643,8 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
     });
     synthBtn.dataset.sc = 'synth';
     info.append(synthBtn);
-    // 타일 배치하러 가기 (GDD 241-D 7): 모험 출발 때와 같은 배치판 — 놓아 보고 프리셋으로 저장
-    if (onTilePlace) {
-      const placeBtn = button({ label: '타일 배치하러 가기', icon: 'i-deck', block: true, variant: 'primary', onClick: onTilePlace });
-      placeBtn.dataset.sc = 'tile-place';
-      info.append(placeBtn);
-    }
-    // 가진 타일 목록 (GDD 100장 #57): 배치(길에 놓기·프리셋)는 원정 출발 화면에서만 — 보관함은 보기·합성만
+    // 옛 [타일 배치하러 가기](길 배치판, GDD 241-D 7) 삭제 (C.790 — 미로 모험 = 모험 준비 [타일 배치]에서 가져갈 타일만 고른다, GDD 6-17)
+    // 가진 타일 목록 (GDD 100장 #57): 가져갈 타일 고르기는 모험 준비 [타일 배치]에서만 — 보관함은 보기·합성만
     const owned = deckTilesFor(faction.id).filter((t) => (save.tiles.collection[t.id] ?? 0) > 0);
     const list = h('div', 'bha-stack');
     list.dataset.ownedTiles = '';

@@ -11,10 +11,11 @@ import { elementName } from '../data/elements';
 import { getTile, synergyName, tileName } from '../data/tiles';
 import { tileCss, tileIconId } from './bha/expedition';
 import { button, el, icon, mountApp } from './bha/dom';
-import { edgeCue, enableDragScrollY } from './bha/dragScroll';
+import { enableDragScrollY } from './bha/dragScroll';
 import { groundSceneBg, sceneBgEl } from './bha/sceneBg';
 import { applyTilePreset, cellsOfPlan, type PresetResult, type TilePreset } from '../tilePresets';
 import { roadPlanner } from './bha/road';
+import { openTilePick } from './tilePickView';
 import { presetPanel } from './bha/tilePresets';
 import { infoTip, type InfoGroup } from './bha/infoTip';
 import { confirmDialog } from './confirmDialog';
@@ -51,12 +52,8 @@ export interface PlanViewHandlers {
   placeLimit?: number;
   /** 출발 체력 (GDD 193장 2, 0~1 — departHpOf): [출발] 띠 왼쪽 '체력 n%', 문턱 아래면 [출발] 때 확인 창. 없으면 숨김 */
   hpFraction?: number;
-  /** 처음 열 탭 (없으면 [준비]). 타일 안내(tile-plan, GDD 213장)가 뜰 때는 [타일 배치] — 안내가 가리키는 가진 타일·길·프리셋 판이 그 탭에만 보인다 */
-  startMode?: 'prep' | 'place';
   /** true 면 체력 확인 창을 띄우지 않는다 (빈사 — 홈에서 빈사 확인 창을 이미 거쳤다) */
   hpNoWarn?: boolean;
-  /** 배치만 하는 창 (GDD 241-D 7 가방 [타일 배치하러 가기]): [타일 배치] 탭 고정, [준비] 탭·[출발] 없음 — 아래 띠 = [닫기]. 프리셋 저장·불러오기는 그대로 */
-  placeOnly?: { onClose: () => void };
   /** 배치 프리셋 (GDD 85장 11번): 이 종족 프리셋 목록·저장. 없으면 프리셋 줄을 숨긴다 */
   presets?: {
     list: () => { index: number; preset: TilePreset }[];
@@ -141,51 +138,17 @@ export function lowDepartHp(hpFraction: number | undefined): boolean {
 export function planView(root: HTMLElement, faction: FactionConfig, exp: ExpeditionState, tierIndex: number, h: PlanViewHandlers): void {
   /** 갈래 지도 출발 전 고른 타일 (GDD 6-17 '최대 5개') */
   const branchPicked: string[] = [...(exp.branch?.picked ?? [])];
-  /** 갈래 지도: 가진 타일 칩(종류별 ×n) — 누를 때마다 하나 더 고르기, 다 고른 종류를 다시 누르면 그 종류 빼기. 최대 picksMax */
-  const branchPickRow = (): HTMLElement => {
+  /** [타일 배치] 버튼 (GDD 6-17 ① v6.514, C.790 — 사용자 2026-12-10 "모험 출발or자동 모험 누르면 타일 배치 버튼 따로 만들어서 눌러서 할 수 있게해"):
+   *  옛 '가져갈 타일 n/5' 칩 줄 대신 [출발]·[자동 진행] 줄의 같은 버튼 틀 + 작은 'n/5' — 누르면 가져갈 타일 고르기 창 */
+  const tileBtn = (): HTMLButtonElement => {
     const max = BALANCE.provisional.maze.picksMax;
-    const box = el('div', 'bha-bmappick__box');
-    const head = el('p', 'bha-plan__sub bha-plan__line');
-    const count = el('b', 'bha-num');
-    // 미로 타일 = 소모품 (GDD 6-17 v6.314, C.611): 가져간 타일은 출발할 때 사라지고, 그 종류 특수 방이 더 잘(또는 상위 방으로) 나온다
-    head.append('가져갈 타일 ', count); // 설명 줄 삭제 (C.724 — 마스터AW 12-08 '가져갈 타일 0/5' 만)
-    const row = el('div', 'bha-bmappick');
-    const owned = new Map<string, number>();
-    for (const id of exp.deck) owned.set(id, (owned.get(id) ?? 0) + 1);
-    const chips: HTMLButtonElement[] = [];
-    const paint = () => {
-      count.textContent = `${branchPicked.length}/${max}`;
-      for (const c of chips) {
-        const id = c.dataset.tile!;
-        const n = branchPicked.filter((x) => x === id).length;
-        c.classList.toggle('is-on', n > 0);
-        c.setAttribute('aria-pressed', String(n > 0));
-        c.querySelector('.bha-bmappick__n')!.textContent = n > 0 ? `${n}/${owned.get(id)}` : `×${owned.get(id)}`;
-      }
-    };
-    for (const [id, have] of owned) {
-      const t = getTile(id);
-      if (!BALANCE.provisional.maze.rooms.boostByKind[t.kind]) continue; // 미로에 방이 없는 타일(메아리 등)은 못 가져감
-      const c = el('button', `bha-tilechip bha-tilechip--${tileCss(t.kind)} bha-bmappick__chip`);
-      c.type = 'button';
-      c.dataset.tile = id;
-      c.append(icon(tileIconId(tileCss(t.kind)), 'sm'), el('span', '', tileName(id, faction.id)), el('span', 'bha-bmappick__n bha-num', `×${have}`));
-      c.onclick = () => {
-        const n = branchPicked.filter((x) => x === id).length;
-        if (n >= have || branchPicked.length >= max) {
-          for (let i = branchPicked.length - 1; i >= 0; i--) if (branchPicked[i] === id) branchPicked.splice(i, 1);
-        } else branchPicked.push(id);
-        paint();
-      };
-      chips.push(c);
-      row.append(c);
-    }
-    if (owned.size === 0) row.append(el('span', 'bha-faint', '가진 타일이 없다 — 이벤트 칸은 떠돌이 적'));
-    box.dataset.branchPick = '';
-    box.append(head, row);
-    edgeCue(row); // 넘친 쪽 끝 흐리게 — 잘린 칩 글자가 보이지 않게 (C.601)
+    const b = button({ label: '타일 배치', icon: 'i-deck', size: 'lg', onClick: () => openTilePick({ factionId: faction.id, deck: exp.deck, picked: branchPicked, max, onConfirm: (ids) => { branchPicked.splice(0, branchPicked.length, ...ids); paint(); } }) });
+    const sub = el('span', 'bha-btn__sub bha-num bha-plan__tilecount');
+    const paint = () => { sub.textContent = `${branchPicked.length}/${max}`; b.dataset.tilePicked = String(branchPicked.length); };
+    b.dataset.tileBtn = '';
+    b.append(sub);
     paint();
-    return box;
+    return b;
   };
   beginPlanning(exp, h.placeLimit);
   // 첫 진화 전 타일 잠김(GDD 64장 1번)이면 바둑판을 아예 만들지 않는다 (C.170, GDD 100장 #23: 한 줄 안내 + 바로 [출발])
@@ -364,7 +327,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   const start = button({ label: '출발', icon: 'i-play', variant: 'primary', size: 'lg', block: true, onClick: () => tryDepart(false) });
   const onAutoStart = h.onAutoStart;
   const autoLock = h.autoLocked;
-  const autoStart = onAutoStart && branchMode && !h.placeOnly ? button({ label: '자동 진행', icon: autoLock ? 'i-lock' : 'i-loop', size: 'lg', onClick: () => { if (!autoLock) onAutoStart(() => tryDepart(true)); } }) : null;
+  const autoStart = onAutoStart && branchMode ? button({ label: '자동 진행', icon: autoLock ? 'i-lock' : 'i-loop', size: 'lg', onClick: () => { if (!autoLock) onAutoStart(() => tryDepart(true)); } }) : null;
   if (autoStart) autoStart.dataset.autoStart = autoLock ? 'locked' : '';
   if (autoStart && autoLock) {
     // 잠김 (C.732): 자물쇠 + '환생 1회' 짧은 표시만(설명 문장 없음) — 흐림·aria-disabled, 눌러도 아무 창도 안 열린다
@@ -383,12 +346,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     hpEl.dataset.departHp = String(hpPct);
     go.append(hpEl);
   }
-  if (h.placeOnly) {
-    // 배치만 하는 창 (241-D 7): 출발 대신 닫기 — 놓은 길은 프리셋으로 저장해 모험 때 불러온다
-    const close = button({ label: '닫기', icon: 'i-return', variant: 'primary', size: 'lg', block: true, onClick: h.placeOnly.onClose });
-    close.dataset.sc = 'go';
-    go.replaceChildren(close); // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
-  } else go.append(...(autoStart ? [autoStart] : []), start);
+  go.append(...(branchMode && !h.tilesLocked ? [tileBtn()] : []), ...(autoStart ? [autoStart] : []), start);
   // 처음 고른 곳 = 마지막에 간 사냥터(열린 곳만, GDD 6-2) · 내 단계 ★
   pick(GROUNDS.find((g) => g.id === exp.groundId && groundOpen(g)) ?? GROUNDS.find(groundOpen) ?? GROUNDS[0]!);
   if (h.stageTitle) {
@@ -478,14 +436,14 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
       });
     };
     toggle.append(...tabs);
-    if (!h.placeOnly) head.insertBefore(toggle, help); // 배치만 하는 창은 탭 없음 (241-D 7)
+    head.insertBefore(toggle, help);
     // 프리셋 칸은 배치판(planner.el) 안에 둔다: 끌어 놓기·선택 풀기가 배치판 범위를 본다
     planner.el.append(presetEl);
   }
   // [준비] 탭 = 왼쪽 사냥터 목록 · 오른쪽 그림 칸(bha-sdg__stage: 그림 · 설명 · ★ · 길 미리보기 · [출발] 줄) (GDD 6-2 v6.216).
   // 첫 진화 전(타일 잠김)은 길 미리보기 자리에 잠김 안내 한 줄 (GDD 6-2 · 64장 1번)
   const info = el('div', 'bha-sdg__info bha-plan__info');
-  info.append(desc, diff, planner ? miniRow : branchMode && !h.tilesLocked ? branchPickRow() : sub);
+  info.append(desc, diff, ...(planner ? [miniRow] : branchMode ? [] : [sub])); // 미로 모험 = 칩 줄 없음 — [타일 배치] 버튼 (C.790)
   const stage = el('div', 'bha-sdg__stage bha-plan__stage');
   stage.append(gArt, info);
   const prep = el('div', 'bha-plan__prep');
@@ -498,13 +456,8 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     else main.append(go);
   };
   const main = mountApp(root, { fixed: true, cls: `bha-plan bha-v2${h.tilesLocked ? ' is-locked' : ''}` }, head, prep, ...(planner ? [sub, planner.el] : []), ...(presetEl && !planner ? [presetEl] : []));
-  if (!setMode) placeGo(h.placeOnly ? 'place' : 'prep');
+  if (!setMode) placeGo('prep');
   main.dataset.screen = 'expedition-plan';
-  setMode?.(h.placeOnly ? 'place' : h.startMode ?? 'prep');
-  if (h.placeOnly) {
-    main.dataset.screen = 'tile-place';
-    (main.closest('.bha-app') ?? main).classList.add('is-place'); // 탭 줄을 안 붙여 setMode 가 못 찾는다 — 배치 화면 배치(길·가진 타일·프리셋)로
-    title.replaceChildren(icon('i-deck'), '타일 배치');
-  }
+  setMode?.('prep');
   requestAnimationFrame(syncDescMore);
 }

@@ -921,6 +921,30 @@ button.bha-slot { cursor: pointer; }
 .bha-tsynth__item.is-off { opacity: .5; cursor: default; }
 .bha-tsynth__slot .bha-deckrow__icon { width: 30px; height: 30px; }
 
+/* ═════ 가져갈 타일 고르기 창 (.bha-tpick, GDD 6-17 ① v6.514, C.790): 모험 준비 [타일 배치] → 카드 격자(그림 크게 · 이름 · 고른 수) · [비우기][확인]. 새 색·간격 토큰 없음 ═════ */
+.bha-tpick__win { position: relative; width: min(640px, 96%); height: min(340px, 96%); }
+.bha-tpick__x { margin-left: auto; }
+.bha-tpick__count { margin-left: var(--bha-sp-2); font-size: var(--bha-fs-sm); color: var(--bha-text-2); }
+.bha-tpick__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: min-content; gap: var(--bha-sp-2); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.bha-tpick__card {
+  --tile: var(--bha-line-2);
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: var(--bha-sp-2) var(--bha-sp-1) var(--bha-sp-1);
+  border: 0; border-radius: var(--bha-r-sm); background: var(--bha-bg-2); box-shadow: inset 0 0 0 1px var(--bha-line-2);
+  color: var(--bha-text-1); font: inherit; line-height: 1.15; text-align: center; cursor: pointer; touch-action: manipulation;
+}
+.bha-tpick__card--prey { --tile: var(--bha-tile-prey); }
+.bha-tpick__card--elite { --tile: var(--bha-tile-elite); }
+.bha-tpick__card--env { --tile: var(--bha-tile-env); }
+.bha-tpick__card--rest { --tile: var(--bha-tile-rest); }
+.bha-tpick__card.is-on { box-shadow: inset 0 0 0 2px var(--bha-accent-hi); background: var(--bha-bg-3); }
+.bha-tpick__art { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: var(--bha-r-sm); background: var(--bha-bg-0); box-shadow: inset 0 0 0 2px var(--tile); color: var(--tile); overflow: hidden; }
+.bha-tpick__art .bha-icon { width: 36px; height: 36px; }
+.bha-tpick__img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.bha-tpick__name { max-width: 100%; font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); word-break: keep-all; overflow-wrap: anywhere; }
+.bha-tpick__n { font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
+.bha-tpick__card.is-on .bha-tpick__n { color: var(--bha-accent-hi); }
+.bha-tpick__mark { position: absolute; top: var(--bha-sp-1); right: var(--bha-sp-1); }
+
 /* ═════ 펫 상세 창 (.bha-petmodal, GDD 9-4 v6.377, C.650): 공용 상세 창 틀을 넓게 — 왼쪽 그림 좁게, 오른쪽 = 지금 값 3줄 · 강화 2×2 · 공통 특성 3칸. 새 색·간격 토큰 없음 ═════ */
 .bha-itemmodal.bha-petmodal { width: min(800px, 98%); height: min(372px, 100%); }
 .bha-petmodal .bha-itemmodal__rich { display: flex; flex-direction: column; gap: var(--bha-sp-1); font-size: var(--bha-fs-sm); }

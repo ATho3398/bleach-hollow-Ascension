@@ -100,7 +100,7 @@ describe('C.720 #8·#9 설명 글 삭제', () => {
   it("도움말·타일 안내에 옛 '타일 배치'·'길에 놓' 설명이 없다", () => {
     const guides = (JSON.parse(read('src/data/help/guides.json')) as { guides: Record<string, { body: string }[]> }).guides;
     for (const id of ['tile-intro', 'tile-draw']) for (const c of guides[id]!) {
-      expect(c.body, id).not.toContain('[타일 배치]');
+      expect(c.body, id).not.toContain('[타일 배치] 탭'); // C.790: [타일 배치] = 모험 준비 버튼 이름(가져갈 타일 고르기)
       expect(c.body, id).not.toContain('길에 놓');
     }
     const screens = read('src/data/help/screens.json');

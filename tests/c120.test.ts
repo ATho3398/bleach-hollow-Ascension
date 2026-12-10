@@ -65,7 +65,7 @@ describe('64장 1번: 시작 타일 0장 · 첫 진화 3장', () => {
     expect(PX.starterTiles.every((id) => s.tiles.collection[id] === 1)).toBe(true); // C.140: 덱 없음 — 보관함에만
     expect(s.tiles.unlocked).toBe(true);
     expect(guidePending(s.help, 'tile-intro')).toBe(true);
-    expect(guidePending(s.help, 'tile-plan')).toBe(true);
+    expect(GUIDE_IDS as readonly string[]).not.toContain('tile-plan'); // C.790 옛 길 배치판 안내 삭제 (미로 모험)
     s.evolution.steps = 999;
     expect(performEvolution(s, 0).ok).toBe(true);
     expect(Object.values(s.tiles.collection).reduce((a, b) => a + b, 0)).toBe(3);
@@ -272,8 +272,6 @@ describe('안내 (GDD 64장 3번 · 67장 2·4번)', () => {
         }
       }
     }
-    expect(renderHelpText(GUIDES['tile-plan'][3]!.body, { ...helpVars(H), ...guideVars(H) })).toContain('오아시스');
-    expect(renderHelpText(GUIDES['tile-plan'][3]!.body, { ...helpVars(S), ...guideVars(S) })).toContain('샘터');
     // GDD 245장 5: 첫 장 → 갈래 버튼 4개 하나씩 강조 → 마지막 장이 [흡수] 버튼을 가리킨다
     expect(GUIDES['first-absorb'].map((x) => x.id)).toEqual(['absorb', 'mode-both', 'mode-trait', 'mode-stat', 'mode-none', 'practice']);
     expect(GUIDES['first-absorb'].at(-1)!.targets).toEqual(['@.bha-absorb__go']);
@@ -289,6 +287,6 @@ describe('안내 (GDD 64장 3번 · 67장 2·4번)', () => {
     markGuideDone(s.help, 'tile-intro');
     expect(guidePending(s.help, 'tile-intro')).toBe(false);
     expect(sanitizeHelpState(JSON.parse(JSON.stringify(s.help)))).toEqual(s.help);
-    expect([...GUIDE_IDS].sort()).toEqual(['birth', 'first-run', 'first-run-room', 'hogyoku-appear', 'hogyoku-resonance', 'home-intro', 'recover', 'recover-cure', 'recover-cure-reward', 'recover-feed-reward', 'tile-draw', 'tile-intro', 'tile-plan', 'unlock-accessory', 'unlock-battle-item', 'unlock-gear', 'unlock-instinct', 'unlock-pet', 'unlock-rank', 'unlock-smith', 'unlock-sortie', 'unlock-weapon', 'wanderer-intro']); // C.618 'wanderer-intro'(우라하라 첫 마주침 안내, GDD 5-5 v6.333) // C.595 'unlock-weapon'(무기 탭 해금, GDD 9-1 v6.298) // GDD 245장 9 'recover-cure-reward'(빈사 치료 뒤 치료제 보상) · C.414 'hogyoku-resonance'(공명 컷, GDD 244장 2) · C.399 해금 안내 7종 (GDD 241-0) // C.211 'recover-cure'(회복 안내 구급상자 지급 표시, GDD 134장 1) · C.207 'home-intro'(홈 안내, GDD 131장) · C.199 'recover'(회복 안내) · C.126: 'birth'(탄생 연출, GDD 74장) 추가 // C.624 'recover-feed-reward' (첫 식사 보상 노란 알림 차례)
+    expect([...GUIDE_IDS].sort()).toEqual(['birth', 'first-run', 'first-run-room', 'hogyoku-appear', 'hogyoku-resonance', 'home-intro', 'recover', 'recover-cure', 'recover-cure-reward', 'recover-feed-reward', 'tile-draw', 'tile-intro', 'unlock-accessory', 'unlock-battle-item', 'unlock-gear', 'unlock-instinct', 'unlock-pet', 'unlock-rank', 'unlock-smith', 'unlock-sortie', 'unlock-weapon', 'wanderer-intro']); // C.618 'wanderer-intro'(우라하라 첫 마주침 안내, GDD 5-5 v6.333) // C.595 'unlock-weapon'(무기 탭 해금, GDD 9-1 v6.298) // GDD 245장 9 'recover-cure-reward'(빈사 치료 뒤 치료제 보상) · C.414 'hogyoku-resonance'(공명 컷, GDD 244장 2) · C.399 해금 안내 7종 (GDD 241-0) // C.211 'recover-cure'(회복 안내 구급상자 지급 표시, GDD 134장 1) · C.207 'home-intro'(홈 안내, GDD 131장) · C.199 'recover'(회복 안내) · C.126: 'birth'(탄생 연출, GDD 74장) 추가 // C.624 'recover-feed-reward' (첫 식사 보상 노란 알림 차례)
   });
 });
