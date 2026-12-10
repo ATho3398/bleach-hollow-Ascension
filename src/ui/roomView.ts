@@ -27,7 +27,7 @@ import { artTopRatio, changeChip, changeItems, changeNoteBox, drawnHeadY, horiz,
 import { applyCarePose, bubbleClear, bubbleSpot, characterButton, charHeadOffset, charTopOffset, extraPropButtons, layoutOnFloor, lockProp, propButton, roomCharArt, sceneBox, type FloorEntry, type RectLike } from './bha/room';
 import { uiBox } from './bha/select';
 import { careTalkKey, idleTalkKey, moodOf, pickLine, statusChips, type Mood } from './bha/roomLogic';
-import { chipsAt, fitFootName, homeHpMeter, lerpShown, nestShown, paintStatusBox, rememberShown, riseFrom, shownBefore, statusInfoButton, statusNameTag, type GaugeShown } from './bha/statusBox';
+import { chipsAt, fitFootName, footOffsetPx, paintFootHp, lerpShown, nestShown, paintStatusBox, rememberShown, riseFrom, shownBefore, statusInfoButton, statusNameTag, type GaugeShown } from './bha/statusBox';
 import { feedsLeft, foodEffectsNow, previewHomeHp, reviveEvLossOf } from '../engine/nest';
 import { confirmDialog } from './confirmDialog';
 import { createDock } from './bha/dock';
@@ -451,11 +451,12 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
   /** 장면 끝에서 잘리지 않게 묶는 반폭 (이름 길이만큼 넓어진 발밑 줄, GDD 14-3 v6.511) — 붙기 전(폭 0)엔 CSS 기본값 */
   const setHpHalf = () => {
     fitFootName(nameTag); // 긴 이름 = 글자 작게 → 말줄임 (C.791)
+    hpBox.style.setProperty('--foot-dx', `${footOffsetPx(char)}px`); // 발 중심 (C.817)
     if (hpBox.offsetWidth > 0) hpBox.style.setProperty('--hp-half', `${Math.ceil(hpBox.offsetWidth / 2) + 4}px`);
   };
   const paintHp = (fraction?: number) => {
     const f = fraction ?? previewHomeHp(n, Date.now(), careClockOf(save).idleHeal).fraction;
-    hpBox.replaceChildren(...(nameTag ? [nameTag] : []), homeHpMeter(f, maxHp));
+    paintFootHp(hpBox, nameTag, f, maxHp); // [이름][얇은 막대][숫자] (C.817)
     setHpHalf();
     applyBlink(scene);
   };
@@ -491,7 +492,10 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
     layoutOnFloor(scene, room.floor, floorEntries);
     liftForNote();
     placeStatus();
+    setHpHalf(); // 발밑 한 줄 폭·발 중심 (C.817)
   };
+  const charImg = char.querySelector<HTMLImageElement>('.bha-char__body img');
+  charImg?.addEventListener('load', () => main.isConnected && setHpHalf(), { once: true });
   placeReady = () => main.isConnected && place();
   if (enterItems.length > 0) requestAnimationFrame(() => main.isConnected && noteChanges(enterItems, enterFrom ? ACTION_FILL_MS : 0));
   place(); // 붙기 전이라 크기를 못 재면 기준 크기로, 붙은 뒤 다시 잰 값으로 놓는다

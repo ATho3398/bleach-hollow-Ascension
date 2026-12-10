@@ -101,11 +101,11 @@ describe('체력 막대 = 길고 두껍게, 숫자는 막대 안 (GDD 127장 1, 
     // C.303 (GDD 192장 2): 방·걷기 발밑 = C.281 모양 그대로(meter player inside, 검정 판 140px). 걷기 자리는 189장(C.298) 발밑 그대로
     // C.318 (GDD 197장 4): 방·온천 발밑 막대 = 공용 statusBox.homeHpMeter
     expect(read('src/ui/bha/statusBox.ts')).toMatch(/meter\(\{ kind: 'player'[^)]*inside: true/);
-    expect(read('src/ui/roomView.ts')).toContain('homeHpMeter(');
+    expect(read('src/ui/roomView.ts')).toContain('paintFootHp('); // C.817: 방 발밑 = 얇은 막대(thin) + 옆 숫자, 막대 안 숫자(inside)는 가려진 화면 회복 창만
     expect(read('src/ui/expeditionView.ts')).toMatch(/meter\(\{ kind: 'player'[^)]*inside: true/);
     expect(read('src/ui/bha/walk-scene.css')).toMatch(/\.bha-lcd \.bha-exp__hp \{[^}]*width: 140px;/);
-    expect(read('src/ui/spaView.ts')).toContain('hpBox.replaceChildren(...(nameTag ? [nameTag] : []), homeHpMeter(fraction, maxHp));'); // C.787
-    expect(read('src/ui/bha/room.css')).toContain('.bha-room__hp > .bha-meter { flex: 0 0 140px;'); // C.787: 이름 없으면 140, 있으면 96
+    expect(read('src/ui/spaView.ts')).toContain('paintFootHp(hpBox, nameTag, fraction, maxHp);'); // C.817
+    expect(read('src/ui/bha/room.css')).toContain('.bha-room__hp.bha-actfx__hp > .bha-meter { flex: 0 0 140px; }'); // C.817: 회복 창 막대 140 그대로, 방 발밑은 40
   });
   it('전투 체력 막대도 숫자를 막대 안에', () => {
     const css = read('src/ui/bha/v2/bha.css');

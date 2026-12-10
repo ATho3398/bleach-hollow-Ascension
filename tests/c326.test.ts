@@ -143,9 +143,9 @@ describe('이름표 (199장 7)', () => {
     const sb = read('src/ui/bha/statusBox.ts');
     expect(sb).toContain("const tag = el('b', 'bha-room__footname', save.name);");
     expect(sb).not.toContain('bha-room__nameform');
-    expect(read('src/ui/bha/room.css')).toContain('.bha-room__hp > .bha-room__footname ~ .bha-meter { flex-basis: 96px; }');
+    expect(read('src/ui/bha/room.css')).toContain('.bha-room__hp > .bha-meter { flex: 0 0 40px; min-width: 0; }'); // C.817: 얇은 막대 40px
     // C.791 (GDD 3절 v6.515): 이름 칸 80px 고정 · 넘치면 글자 작게 → 끝 말줄임 (방·온천 모두 맞춤)
-    expect(read('src/ui/bha/room.css')).toContain('.bha-room__footname { flex: 0 0 80px; min-width: 0; overflow: hidden; text-overflow: ellipsis;');
+    expect(read('src/ui/bha/room.css')).toContain('.bha-room__footname { flex: none; max-width: 76px; overflow: hidden; text-overflow: ellipsis;'); // C.817: 이름 길이대로, 최대 76
     expect(read('src/ui/bha/room.css')).toContain('.bha-room__footname.is-small { font-size: var(--bha-fs-xs); }');
     for (const f of ['src/ui/roomView.ts', 'src/ui/spaView.ts']) expect(read(f), f).toContain('fitFootName(nameTag);');
   });

@@ -15,7 +15,7 @@ import { beginAction, beginSceneMove } from './bha/actionFx';
 import { el, mountApp } from './bha/dom';
 import { infoTip } from './bha/infoTip';
 import { applyBlink, blinkGauges } from './bha/gaugeBlink';
-import { fitFootName, homeHpMeter, liveStatusChips, paintStatusBox, rememberShown, statusInfoButton, statusNameTag } from './bha/statusBox';
+import { fitFootName, paintFootHp, liveStatusChips, paintStatusBox, rememberShown, statusInfoButton, statusNameTag } from './bha/statusBox';
 import { keepToastsLow } from './bha/toastLow';
 import { applyCarePose, characterButton, charHeadOffset, charTopOffset, roomCharArt, spaceBackButton } from './bha/room';
 import { changeItems, changeNoteBox, drawnHeadY, horiz, placeChangeNote, showChangeNote } from './bha/changeNote';
@@ -272,7 +272,7 @@ export function spaView(root: HTMLElement, faction: FactionConfig, save: SaveDat
   const paint = (fraction: number, fullness: number, condition: number) => {
     shown = { fullness, condition };
     paintStatusBox(status, liveStatusChips(n, faction, shown), null);
-    hpBox.replaceChildren(...(nameTag ? [nameTag] : []), homeHpMeter(fraction, maxHp));
+    paintFootHp(hpBox, nameTag, fraction, maxHp); // [이름][얇은 막대][숫자] (C.817)
     // 바뀌는 값 깜빡임 (GDD 208장 3·4): 0.1초마다 오르는 동안 그 막대·아이콘만, 멈춘 뒤 0.25초 × 3 더
     const now = { hunger: fullness, cond: condition, hp: fraction };
     const prev = painted;

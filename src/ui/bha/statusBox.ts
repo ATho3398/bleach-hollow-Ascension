@@ -9,6 +9,8 @@ import { roomStatusInfo } from './statusInfo';
 import { CARE_STATUS_HINTS, dyingClock, statusChips, type StatusChip } from './roomLogic';
 import { trackNameOf, type SaveData } from '../../game';
 import { tryGetTranscendent } from '../../data/transcendents';
+import { footCenterOf, footCenterX } from './itemUi';
+import { elementLocalBox } from './viewport';
 import { transcendentNameNode } from './glitchName';
 import { ACTION_FILL_MS, beginAction, tween } from './actionFx';
 import { getOverlayHost } from './overlayHost';
@@ -78,12 +80,50 @@ export function statusNameTag(save: Pick<SaveData, 'factionId'> & { name?: strin
   return tag;
 }
 
-/** 발밑 이름 맞추기 (GDD 3절 v6.515, C.791): 80px 칸을 넘치면 글자 한 단계 작게(is-small), 그래도 넘치면 CSS 끝 말줄임(is-cut 표시). 붙기 전(폭 0)엔 아무것도 안 한다 */
+/** 발밑 한 줄 다시 그리기 (GDD 3절 v6.536, C.817): [이름][얇은 체력 막대 6px][작은 숫자 '212/212'] — 검은 판 없음. 30% 아래면 위험 색 */
+export function paintFootHp(box: HTMLElement, nameTag: HTMLElement | null, fraction: number, maxHp: number): void {
+  const { now, max } = hpNumbers(fraction * maxHp, maxHp);
+  const danger = fraction < 0.3;
+  const bar = tagGauge(meter({ kind: 'player', label: '체력', icon: 'i-heal', value: now, max, thin: true, zoneLow: 0.3, danger }), 'hp');
+  box.classList.toggle('is-danger', danger);
+  box.replaceChildren(...(nameTag ? [nameTag] : []), bar, el('span', 'bha-room__hpnum bha-num', `${now}/${max}`));
+}
+
+/** 발 중심 x 가 캐릭터 상자 가운데에서 몇 px 떨어졌나 (C.795 footCenterOf 재사용 — 칼처럼 얇게 뻗은 부분 빼고 몸 기둥 발). 그림이 없거나 못 재면 0 */
+const canvasFoot = new WeakMap<HTMLCanvasElement, number | null>();
+export function footOffsetPx(char: HTMLElement): number {
+  const art = char.querySelector<HTMLCanvasElement | HTMLImageElement>('.bha-char__body canvas, .bha-char__body img');
+  if (!art || char.offsetWidth === 0) return 0;
+  let fx: number | null = null;
+  let nw = 0;
+  if (art instanceof HTMLImageElement) {
+    if (!art.complete || !art.naturalWidth) return 0;
+    fx = footCenterX(art);
+    nw = art.naturalWidth;
+  } else {
+    nw = art.width;
+    if (!canvasFoot.has(art)) {
+      try {
+        const cx = art.getContext('2d', { willReadFrequently: true });
+        canvasFoot.set(art, cx && art.width && art.height ? footCenterOf(cx.getImageData(0, 0, art.width, art.height).data, art.width, art.height) : null);
+      } catch { canvasFoot.set(art, null); }
+    }
+    fx = canvasFoot.get(art) ?? null;
+  }
+  if (fx === null || !nw) return 0;
+  const ar = elementLocalBox(art); // 기기 안 좌표 (C.598 — 세로 폰 회전·확대와 무관)
+  const cr = elementLocalBox(char);
+  if (!ar.width || !cr.width) return 0;
+  return Math.round(ar.left + (fx / nw) * ar.width - (cr.left + cr.width / 2));
+}
+
+/** 발밑 이름 맞추기 (GDD 3절 v6.515, C.791 → v6.536 C.817 최대 폭 칸): 칸을 넘치면 글자 한 단계 작게(is-small), 그래도 넘치면 CSS 끝 말줄임(is-cut 표시). 붙기 전(폭 0)엔 아무것도 안 한다 */
 export function fitFootName(tag: HTMLElement | null): void {
   if (!tag || tag.clientWidth === 0) return;
   tag.classList.remove('is-small');
-  if (tag.scrollWidth > tag.clientWidth) tag.classList.add('is-small');
-  tag.classList.toggle('is-cut', tag.scrollWidth > tag.clientWidth);
+  const over = () => tag.scrollWidth > tag.clientWidth + 1; // 1px 반올림 오차는 넘침 아님
+  if (over()) tag.classList.add('is-small');
+  tag.classList.toggle('is-cut', over());
 }
 
 /** 지금 보이는 배부름·컨디션으로 칩을 다시 만든다 (온천처럼 값이 시간마다 바뀌는 화면 — 위험 표시도 그 값으로) */

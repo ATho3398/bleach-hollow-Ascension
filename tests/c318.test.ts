@@ -16,7 +16,7 @@ describe('C.318 온천·방 상태창 한 부품', () => {
       expect(src).toContain('paintStatusBox(');
       expect(src).toContain('statusInfoButton(');
       expect(src).toContain('statusNameTag(save)'); // C.787: 발밑 이름
-      expect(src).toContain('homeHpMeter(');
+      expect(src).toContain('paintFootHp(hpBox, nameTag,'); // C.817
     }
     expect(spa).toContain("el('div', 'bha-room__chips bha-spa__chips')");
     expect(spa).toContain("el('div', 'bha-room__hp bha-spa__hp')");
