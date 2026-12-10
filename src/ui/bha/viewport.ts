@@ -51,29 +51,49 @@ function frameK(w: number, h: number, frame?: { w: number; h: number } | null): 
   return frame ? Math.min(w / frame.w, h / frame.h) : 1;
 }
 
+/** 도트 1칸 = 논리 2px (픽셀 스킨 --bha-px, GDD 14-2 v6.507) */
+export const PIXEL_UNIT = 2;
+
+/**
+ * 정수 칸 배율 (GDD 14-2 v6.507, 사용자 2026-12-09 "여백 좀 늘려도 돼 … 여백 남는 부분을 게임 배경 색이랑 같은 색으로"):
+ * 도트 1칸(논리 unit px)이 기기 화소 정수 개가 되게 배율을 내린다 — 칸 = ⌊unit × 배율 × 밀도⌋, 새 배율 = 칸 ÷ (unit × 밀도).
+ * 1칸이 1화소도 안 되면(아주 작은 창) 그대로 둔다. 밀도를 모르면(0·NaN) 그대로
+ */
+export function snapPixelScale(scale: number, dpr: number, unit = PIXEL_UNIT): number {
+  if (!(dpr > 0) || !(scale > 0)) return scale;
+  const n = Math.floor(unit * scale * dpr + 1e-6);
+  return n >= 1 ? n / (unit * dpr) : scale;
+}
+/** 화면 px → 기기 화소 경계로 반올림 (밀도를 모르면 그대로) */
+const toDevicePx = (v: number, dpr?: number): number => (dpr && dpr > 0 ? Math.round(v * dpr) / dpr : v);
+
 /**
  * 터치 폰·태블릿(과 기준 크기보다 작은 창) 맞춤: 기기 전체(기준 844×390)를 한 배율로 키우거나 줄여 안전 영역 안 가운데에 둔다.
  * frame = 그림 기기를 입었을 때 화면에 꼭 들어와야 하는 상자(논리 px, GDD 31장 4 — 화면 구멍 + 버튼 4개). 있으면 그 상자가 기준 크기 안에 들어가게
  * 논리 크기를 같은 비율로 늘리고 그만큼 배율을 줄인다(화면에 차지하는 크기·비율은 기본형과 같다).
- * safe = 화면 기준 안전 영역(px, 노치·홈 바)
+ * safe = 화면 기준 안전 영역(px, 노치·홈 바).
+ * dpr = 기기 화소 밀도. 주면 정수 칸 배율(snapPixelScale)로 내리고 자리도 기기 화소에 맞춘다 — 남는 여백은 기기 몸체 층이 채운다(device.css 여백 무늬)
  */
-export function computeFit(vw: number, vh: number, frame?: { w: number; h: number } | null, safe?: Insets | null): Fit {
+export function computeFit(vw: number, vh: number, frame?: { w: number; h: number } | null, safe?: Insets | null, dpr?: number): Fit {
   const rotated = vh > vw;
   const d = rotateInsets(rotated, safe ?? NO_INSETS);
   const long = rotated ? vh : vw;
   const short = rotated ? vw : vh;
   const aw = Math.max(1, long - d.left - d.right);
   const ah = Math.max(1, short - d.top - d.bottom);
-  const base = Math.min(aw / BASE_W, ah / BASE_H);
   const k = frameK(BASE_W, BASE_H, frame);
-  return { rotated, scale: base * k, w: BASE_W / k, h: BASE_H / k, vw, vh, ox: d.left + (aw - BASE_W * base) / 2, oy: d.top + (ah - BASE_H * base) / 2 };
+  const scale = dpr ? snapPixelScale(Math.min(aw / BASE_W, ah / BASE_H) * k, dpr) : Math.min(aw / BASE_W, ah / BASE_H) * k;
+  const base = scale / k;
+  return { rotated, scale, w: BASE_W / k, h: BASE_H / k, vw, vh, ox: toDevicePx(d.left + (aw - BASE_W * base) / 2, dpr), oy: toDevicePx(d.top + (ah - BASE_H * base) / 2, dpr) };
 }
 
-/** PC 고정 모드: 기준 크기 w×h 를 scale 배(설정 1배/2배, 창이 작으면 자동 축소)로 키워 뷰포트 가운데에 둔다 (회전 없음) */
-export function computePcFit(vw: number, vh: number, scale: number, w: number, h: number, frame?: { w: number; h: number } | null): Fit {
+/** PC 고정 모드: 기준 크기 w×h 를 scale 배(설정 1배/2배, 창이 작으면 자동 축소)로 키워 뷰포트 가운데에 둔다 (회전 없음). dpr 을 주면 정수 칸 배율 */
+export function computePcFit(vw: number, vh: number, scale: number, w: number, h: number, frame?: { w: number; h: number } | null, dpr?: number): Fit {
   // 그림 기기(GDD 31장 4): 기준 크기 안에 틀 상자가 들어가게 논리 크기를 늘리고 그만큼 배율을 줄인다 (화면에 차지하는 크기는 같다)
   const k = frameK(w, h, frame);
-  return { rotated: false, scale: scale * k, w: w / k, h: h / k, vw, vh, ox: (vw - w * scale) / 2, oy: (vh - h * scale) / 2 };
+  const s = dpr ? snapPixelScale(scale * k, dpr) : scale * k;
+  const shown = s / k;
+  return { rotated: false, scale: s, w: w / k, h: h / k, vw, vh, ox: toDevicePx((vw - w * shown) / 2, dpr), oy: toDevicePx((vh - h * shown) / 2, dpr) };
 }
 
 /** 기기에 줄 CSS transform (터치 맞춤). 기기 원점은 왼쪽 위 (transform-origin: 0 0) */

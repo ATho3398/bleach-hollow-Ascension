@@ -39,6 +39,7 @@ import './ui/bha/battle-c281.css'; // 전투 = C.281 모양: 옛 공용 토큰·
 import './ui/bha/v2/bha.css'; // LCD 인게임 UI v2 (C.151): .bha-root 안에서만 적용
 import './ui/bha/block-tile-masks.css'; // 블록 칸 모양 마스크 (C.658 — scripts/block-icons/bake.cjs)
 import './ui/bha/block-tile.css'; // 블록 칸 그림 = 바탕 → 안 그림 → 테두리 3줄 (GDD 7-6, C.658)
+import './ui/bha/pixel-skin.css'; // 픽셀 스킨 (GDD 14-1 v6.507, C.783): <html data-bha-skin="pixel"> 일 때만 — 맨 뒤에 둔다
 import { startApp } from './ui/app';
 import { acquirePlayLock } from './tabLock';
 import { tabBlockedView } from './ui/tabBlockedView';
@@ -55,7 +56,9 @@ import { FACTIONS } from './data/factions';
 import { installNameGlitch } from './ui/bha/glitchName';
 import { installMosaic } from './ui/bha/glitchMosaic';
 import { loadRigMotions } from './data/art/rig/pose';
+import { applySkin } from './ui/bha/theme';
 
+applySkin(); // 픽셀 스킨·여백 무늬 (C.783) — 첫 화면부터
 captureInstallPrompt(); // 브라우저의 작은 설치 띠를 막고 요청을 잡아 둔다 (GDD 68장) — 이벤트가 앱 시작보다 먼저 올 수 있어 맨 앞에서
 mountSprite();
 installLandscapeKeyboard(); // 글자 입력칸 = 가로 키보드 시도 (GDD 109장 8번)

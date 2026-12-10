@@ -2,6 +2,12 @@
 
 이 게임에 들어가는 외부 저작물과 라이선스. 새 외부 저작물을 넣으면 여기에 적는다.
 
+## 갈무리 (Galmuri) 글꼴
+
+- 출처: https://github.com/quiple/galmuri — npm `galmuri` 2.40.3, 저작자 Minseo Lee (quiple)
+- 라이선스: SIL Open Font License 1.1 (전문 `src/ui/bha/fonts/Galmuri-OFL.md`)
+- 쓰는 곳: 픽셀 스킨(`src/ui/bha/pixel-skin.css`, C.783). 갈무리11·갈무리11 Bold·갈무리9 를 게임 글자 범위(`src/ui/bha/fonts/PretendardSubset.chars.txt` + 기본 라틴·기호)로 줄인 woff2(`galmuri*-subset.woff2`) — `pyftsubset <글꼴>.ttf --text-file=src/ui/bha/fonts/PretendardSubset.chars.txt --unicodes=U+0020-007E,U+00B7,U+2026,U+25B2-25BC,U+00D7 --flavor=woff2`. 글꼴 이름은 바꾸지 않았다(OFL 예약 이름 없음).
+
 ## pixelfx
 
 - 출처: https://github.com/patch-gg/pixelfx — 버전 0.3.1, 커밋 5294518ce7c72e48b6100a744596e0acf57f2826 (`scripts/pixelfx/pin.json`)

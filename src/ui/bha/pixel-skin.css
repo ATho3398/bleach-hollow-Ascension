@@ -1,0 +1,157 @@
+/* ==========================================================================
+   픽셀 스킨 (GDD 14-1·14-2 v6.507, C.783 — 시안 docs/design/pixel-skin-draft, 사용자 2026-12-10 "패치 해볼래")
+   --------------------------------------------------------------------------
+   - 켜는 곳: <html data-bha-skin="pixel"> (theme.ts applySkin). DOM·클래스·자리는 그대로, 모양만 도트.
+   - 색: 전부 기존 토큰(--bha-*, 꾸밈 --cos-*) — 새 색 없음(날 색 값은 tests/c783·c509 가 막는다). 종족 차이는 테마 토큰으로만.
+   - 모양: clip-path 계단 모서리 · 테두리/그림자 = 도트 칸(--bha-px) 배수 · 아이콘 = 색 없는 8×8 도트 마스크(px/icon-*.png, currentColor).
+   - 범위(이번 패치): 전투 위 줄·필드 칩·머리 위 예고·체력 막대·아래 블록 판 + 기기 밖 여백 무늬(모든 화면). 다른 화면은 다음 패치.
+   - 글꼴: 갈무리(SIL OFL, fonts/Galmuri-OFL.md) — 게임 글자 범위로 줄인 파일. 11 = 12px·24px, 9 = 10px 에서만 또렷해서 그 크기만 쓴다.
+   ========================================================================== */
+
+@font-face { font-family: "Galmuri11"; src: url("./fonts/galmuri11-subset.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Galmuri11"; src: url("./fonts/galmuri11-bold-subset.woff2") format("woff2"); font-weight: 700; font-display: block; }
+@font-face { font-family: "Galmuri9"; src: url("./fonts/galmuri9-subset.woff2") format("woff2"); font-weight: 400; font-display: block; }
+
+html[data-bha-skin="pixel"] {
+  /* 픽셀 스킨 토큰 (색 아님) */
+  --bha-px: 2px;                                     /* 도트 1칸 = 논리 2px — viewport.ts PIXEL_UNIT 과 같은 값 */
+  --bha-px-font: "Galmuri11", var(--bha-font-body);  /* 라벨·버튼·칩·숫자 */
+  --bha-px-font-sm: "Galmuri9", var(--bha-font-body);
+  --bha-px-fs: 12px;
+  --bha-px-fs-sm: 10px;
+  --bha-px-fs-lg: 24px;
+  --bha-px-notch: polygon(
+    0 var(--bha-px), var(--bha-px) var(--bha-px), var(--bha-px) 0,
+    calc(100% - var(--bha-px)) 0, calc(100% - var(--bha-px)) var(--bha-px), 100% var(--bha-px),
+    100% calc(100% - var(--bha-px)), calc(100% - var(--bha-px)) calc(100% - var(--bha-px)), calc(100% - var(--bha-px)) 100%,
+    var(--bha-px) 100%, var(--bha-px) calc(100% - var(--bha-px)), 0 calc(100% - var(--bha-px)));
+  --bha-px-bevel: inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-lo);
+  --bha-px-sunk: inset 0 calc(var(--bha-px) * 2) 0 var(--bha-lo);
+  /* 글자 도트 테두리 (4방향 1칸, 흐림 없음) */
+  --bha-px-outline: var(--bha-px) 0 0 var(--bha-bg-0), calc(var(--bha-px) * -1) 0 0 var(--bha-bg-0), 0 var(--bha-px) 0 var(--bha-bg-0), 0 calc(var(--bha-px) * -1) 0 var(--bha-bg-0);
+  /* 기기 밖 여백 무늬 (종족마다 바꾸려면 테마 파일에서 이 값만) */
+  --bha-px-backdrop: url("./px/backdrop-tile.png");
+}
+
+/* ---------- 1) 기기 밖 여백 무늬 (모든 화면, 기본 기기만) ----------
+   정수 칸 배율(viewport.ts snapPixelScale)로 남는 여백 = 기기 몸체 층(.bha-tama__fill, 기기와 같은 배율)에 마름모 격자.
+   바탕 = 몸체 색, 무늬 = 몸체 선 색(기기 꾸밈 --cos-shell-* 우선). 몸체 판은 비워 무늬가 버튼 뒤까지 한 장으로 이어진다. 그림 기기는 그림 그대로 */
+html[data-bha-skin="pixel"] .bha-dev:not(.is-skin):not(.is-tama):not(.has-tama-art) .bha-tama__fill { background: var(--cos-shell-body, var(--bha-shell-body)); }
+html[data-bha-skin="pixel"] .bha-dev:not(.is-skin):not(.is-tama):not(.has-tama-art) .bha-tama__fill::before {
+  content: "";
+  position: absolute; inset: 0;
+  background: var(--cos-shell-line, var(--bha-shell-line));
+  opacity: 0.55;
+  -webkit-mask: var(--bha-px-backdrop) 0 0 / 32px 32px repeat;
+  mask: var(--bha-px-backdrop) 0 0 / 32px 32px repeat;
+  pointer-events: none;
+}
+html[data-bha-skin="pixel"] .bha-dev:not(.is-skin):not(.is-tama):not(.has-tama-art) .bha-tama__body { background: transparent; border-color: transparent; box-shadow: none; }
+
+/* ---------- 2) 전투: 버튼·칩·역할 알약·머리 위 예고 ---------- */
+html[data-bha-skin="pixel"] .bha-root.bha-battle :is(.bha-v2toprow, .bha-v2fieldtags, .bha-unit__heads, .bha-skillpanel) :is(.bha-btn, .bha-chip, .bha-v2role, .bha-hgauge),
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-unit__heads > .bha-hgauge {
+  border-width: var(--bha-px);
+  border-radius: 0;
+  clip-path: var(--bha-px-notch);
+  box-shadow: var(--bha-px-bevel);
+  font-family: var(--bha-px-font);
+  font-size: var(--bha-px-fs);
+  font-weight: 700;
+  letter-spacing: 0;
+  -webkit-font-smoothing: none;
+  transition: none; /* 도트는 한 칸씩: 눌림은 즉시 */
+}
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-v2toprow .bha-btn { background: var(--bha-bg-2); }
+html[data-bha-skin="pixel"] .bha-root.bha-battle :is(.bha-v2toprow, .bha-skillpanel) .bha-btn:active,
+html[data-bha-skin="pixel"] .bha-root.bha-battle :is(.bha-v2toprow, .bha-skillpanel) .bha-btn.is-pressed { transform: translateY(var(--bha-px)); box-shadow: var(--bha-px-sunk); background: var(--bha-bg-3); }
+html[data-bha-skin="pixel"] .bha-root.bha-battle :is(.bha-v2toprow, .bha-skillpanel) .bha-btn:disabled { box-shadow: none; }
+html[data-bha-skin="pixel"] .bha-root.bha-battle :is(.bha-v2toprow, .bha-skillpanel) .bha-btn.is-on { box-shadow: inset 0 calc(var(--bha-px) * -2) 0 var(--bha-accent); }
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-v2role { padding: 0 8px 0 6px; }
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-v2role__bar { border-radius: 0; }
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-v2role__name { font-family: var(--bha-px-font); font-size: var(--bha-px-fs); }
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-unit__heads .bha-hgauge,
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-hgauge__label { font-family: var(--bha-px-font-sm); font-size: var(--bha-px-fs-sm); font-weight: 400; }
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-legend { font-family: var(--bha-px-font); font-size: var(--bha-px-fs); font-weight: 700; }
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-legend i { border-radius: 0; }
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-info { border-radius: 0; }
+
+/* ---------- 3) 전투: 적 이름 · 숫자 (숫자도 갈무리 하나로 — 도트 테두리로 그림 위에서 읽히게) ---------- */
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-v2foename__text { font-family: var(--bha-px-font); font-weight: 700; font-size: var(--bha-px-fs); -webkit-font-smoothing: none; text-shadow: var(--bha-px-outline); }
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-v2time { font-family: var(--bha-px-font); font-weight: 700; -webkit-font-smoothing: none; }
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-v2time b { font-family: var(--bha-px-font); font-size: var(--bha-px-fs-lg); font-weight: 700; line-height: 1; text-shadow: var(--bha-px-outline); }
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-v2time > .bha-sm { font-family: var(--bha-px-font); font-size: var(--bha-px-fs); text-shadow: var(--bha-px-outline); }
+html[data-bha-skin="pixel"] .bha-root.bha-battle :is(.bha-v2hp > .bha-num, .bha-riskchip .bha-num) { font-family: var(--bha-px-font); font-size: var(--bha-px-fs); font-weight: 700; -webkit-font-smoothing: none; }
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-v2hp > .bha-num { text-shadow: var(--bha-px-outline); }
+
+/* ---------- 4) 전투: 체력 막대 — 네모 + 도트 테두리 + 5칸마다 눈금, 채움 끝은 도트 칸에 맞춤 ---------- */
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-unit .bha-gauge { border-radius: 0; border-width: var(--bha-px); clip-path: var(--bha-px-notch); height: 18px; }
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-unit :is(.bha-gauge__fill, .bha-gauge__ghost) { border-radius: 0; transition: none; }
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-unit .bha-gauge__fill {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(var(--bha-px) * 5), var(--bha-lo) calc(var(--bha-px) * 5) calc(var(--bha-px) * 6)),
+    var(--g, var(--bha-text-2));
+  box-shadow: inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-lo);
+}
+/* 채움 폭(인라인 %) → 도트 칸 배수로 내림. --pct = setV2Gauge 가 같이 넣는 값. round() 못 쓰는 브라우저는 옛 % 그대로 */
+@supports (width: round(down, 10%, 2px)) {
+  html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-unit .bha-gauge__fill { width: round(down, calc(var(--pct, 0) * 1%), var(--bha-px)) !important; }
+}
+
+/* ---------- 5) 전투: 아래 판 · 블록 바 ---------- */
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-skillpanel {
+  background:
+    linear-gradient(var(--bha-line-1), var(--bha-line-1)) top / 100% var(--bha-px) no-repeat,
+    linear-gradient(var(--bha-bg-2), var(--bha-bg-2)) top var(--bha-px) left 0 / 100% 40px no-repeat,
+    var(--bha-bg-1);
+}
+/* 블록 바 틀: 바탕(꾸밈 --cos-bar-bg 포함)은 기존 규칙 그대로, 테두리 = 도트 칸 두께 + 계단 모서리, 네 모서리 안쪽 눈금 한 점(마스크 없이 — 모든 브라우저) */
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-blockbar.bha-v2tray::before {
+  border-width: var(--bha-px);
+  border-radius: 0;
+  clip-path: var(--bha-px-notch);
+  box-shadow: var(--bha-px-sunk);
+}
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-blockbar.bha-v2tray::after {
+  --tick: var(--cos-bar-line, var(--bha-line-2));
+  content: "";
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    linear-gradient(var(--tick), var(--tick)) left calc(var(--bha-px) * 2) top calc(var(--bha-px) * 2) / var(--bha-px) var(--bha-px) no-repeat,
+    linear-gradient(var(--tick), var(--tick)) right calc(var(--bha-px) * 2) top calc(var(--bha-px) * 2) / var(--bha-px) var(--bha-px) no-repeat,
+    linear-gradient(var(--tick), var(--tick)) left calc(var(--bha-px) * 2) bottom calc(var(--bha-px) * 2) / var(--bha-px) var(--bha-px) no-repeat,
+    linear-gradient(var(--tick), var(--tick)) right calc(var(--bha-px) * 2) bottom calc(var(--bha-px) * 2) / var(--bha-px) var(--bha-px) no-repeat;
+}
+/* 빈 칸 점선 → 도트 점선(1칸 점 · 1칸 틈, 왼쪽 위에서 시작) */
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-v2cell:empty {
+  --dot: var(--bha-line-2);
+  border: 0;
+  border-radius: 0;
+  background:
+    repeating-linear-gradient(90deg, var(--dot) 0 var(--bha-px), transparent var(--bha-px) calc(var(--bha-px) * 2)) top / 100% var(--bha-px) no-repeat,
+    repeating-linear-gradient(90deg, var(--dot) 0 var(--bha-px), transparent var(--bha-px) calc(var(--bha-px) * 2)) bottom / 100% var(--bha-px) no-repeat,
+    repeating-linear-gradient(180deg, var(--dot) 0 var(--bha-px), transparent var(--bha-px) calc(var(--bha-px) * 2)) left / var(--bha-px) 100% no-repeat,
+    repeating-linear-gradient(180deg, var(--dot) 0 var(--bha-px), transparent var(--bha-px) calc(var(--bha-px) * 2)) right / var(--bha-px) 100% no-repeat;
+}
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-v2cell.bha-sel,
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-v2cell.bha-sel::before,
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-v2cell.bha-sel::after { border-radius: 0; }
+
+/* ---------- 6) 전투 아이콘 — SVG 선 그림 대신 8×8 도트 마스크(색 = currentColor). 바깥 <svg> 에 마스크, 안의 <use> 는 숨김 ---------- */
+html[data-bha-skin="pixel"] .bha-root.bha-battle svg:is(.bha-svg, .bha-icon):has(> use:is([href="#i-pause"], [href="#i-help"], [href="#i-timer"], [href="#i-risk"], [href="#i-info"], [href="#i-guard"], [href="#i-deck"], [href="#i-heal"], [href="#i-cast"], [href="#i-pattern-heavy"])) {
+  background: currentColor;
+  -webkit-mask: var(--px-ico) center / 16px 16px no-repeat;
+  mask: var(--px-ico) center / 16px 16px no-repeat;
+}
+html[data-bha-skin="pixel"] .bha-root.bha-battle svg:has(> use:is([href="#i-pause"], [href="#i-help"], [href="#i-timer"], [href="#i-risk"], [href="#i-info"], [href="#i-guard"], [href="#i-deck"], [href="#i-heal"], [href="#i-cast"], [href="#i-pattern-heavy"])) > use { display: none; }
+html[data-bha-skin="pixel"] .bha-root.bha-battle svg:has(> use[href="#i-pause"]) { --px-ico: url("./px/icon-pause.png"); }
+html[data-bha-skin="pixel"] .bha-root.bha-battle svg:has(> use[href="#i-help"]) { --px-ico: url("./px/icon-help.png"); }
+html[data-bha-skin="pixel"] .bha-root.bha-battle svg:has(> use[href="#i-timer"]) { --px-ico: url("./px/icon-timer.png"); }
+html[data-bha-skin="pixel"] .bha-root.bha-battle svg:has(> use[href="#i-risk"]) { --px-ico: url("./px/icon-risk.png"); }
+html[data-bha-skin="pixel"] .bha-root.bha-battle svg:has(> use[href="#i-info"]) { --px-ico: url("./px/icon-info.png"); }
+html[data-bha-skin="pixel"] .bha-root.bha-battle svg:has(> use[href="#i-guard"]) { --px-ico: url("./px/icon-guard.png"); }
+html[data-bha-skin="pixel"] .bha-root.bha-battle svg:has(> use[href="#i-deck"]) { --px-ico: url("./px/icon-deck.png"); }
+html[data-bha-skin="pixel"] .bha-root.bha-battle svg:has(> use[href="#i-heal"]) { --px-ico: url("./px/icon-heal.png"); }
+html[data-bha-skin="pixel"] .bha-root.bha-battle svg:has(> use:is([href="#i-cast"], [href="#i-pattern-heavy"])) { --px-ico: url("./px/icon-heavy.png"); }
+/* 12px 자리(머리 위 예고)는 도트 1칸 = 1px 로 8px 아이콘 */
+html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-hgauge svg { -webkit-mask-size: 8px 8px; mask-size: 8px 8px; }
