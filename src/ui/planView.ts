@@ -170,9 +170,13 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     up.dataset.levelUp = '';
     const lv = el('b', 'bha-num bha-plan__levelnum', `난이도 ${endless.level}`);
     levelPick.dataset.endlessLevel = String(endless.level);
-    const rec = endless.level === endless.recommended ? el('span', 'bha-badge bha-plan__levelrec', '추천') : null;
-    if (rec) levelPick.dataset.endlessRec = '';
-    levelPick.append(down, lv, ...(rec ? [rec] : []), up);
+    // '추천' 자리는 늘 둔다 — 추천이 아니면 안 보이게만(visibility) 해 칩 폭·◀ ▶ 위치가 난이도·추천 여부와 상관없이 같다
+    // (C.816 — 사용자 2026-12-10 "버튼 위치가 바뀌는건 uiux적으로 최악")
+    const isRec = endless.level === endless.recommended;
+    const rec = el('span', `bha-badge bha-plan__levelrec${isRec ? '' : ' is-off'}`, '추천');
+    if (!isRec) rec.setAttribute('aria-hidden', 'true');
+    if (isRec) levelPick.dataset.endlessRec = '';
+    levelPick.append(down, lv, rec, up);
   }
   let goBtn: HTMLButtonElement | null = null; // [출발] (아래에서 만든다)
   const gBtns = GROUNDS.map((g, i) => {

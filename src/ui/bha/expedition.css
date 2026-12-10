@@ -178,7 +178,8 @@
 .bha-plan__level { position: absolute; right: var(--bha-sp-2); bottom: var(--bha-sp-2); z-index: var(--bha-z-raised); display: flex; align-items: center; gap: var(--bha-sp-1); padding: 2px; border-radius: var(--bha-r-md); background: var(--bha-plate-bg-soft); } /* 무한 모험 난이도 칩 = 그림 칸 오른쪽 아래 (C.739) */
 .bha-plan__level > * { flex: none; }
 .bha-plan__levelrec { flex: none; } /* 추천 난이도 표시 (C.751) — 기존 배지 강조 */
-.bha-plan__levelnum { min-width: 4.5em; text-align: center; white-space: nowrap; }
+.bha-plan__levelnum { width: 4.6em; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; } /* 고정 폭 — '난이도 1'~'난이도 20' 어느 것이든 같은 칸 (C.816) */
+.bha-plan__levelrec.is-off { visibility: hidden; } /* 추천 아님 = 자리만 (C.816) */
 .bha-lcd .bha-plan .bha-tab .bha-icon { width: 16px; height: 16px; }
 .bha-plan__sub { margin: 0; color: var(--bha-text-2); font-size: var(--bha-fs-sm); }
 .bha-plan__label { flex: none; width: 44px; color: var(--bha-text-2); font-size: var(--bha-fs-xs); font-weight: 700; }
