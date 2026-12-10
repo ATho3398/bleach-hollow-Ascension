@@ -184,6 +184,7 @@ export function gainTrait(b: BuildState, traitId: string, replaceSlot?: GainPlac
   if (!isPlayerTrait(t)) return { ok: false, reason: `${elementName(t.element, '*')} 블록은 얻을 수 없다` };
   // 칸·보유에는 공격 블록만 (C.755, GDD 8-3 v6.485 — 패시브·외형 파츠는 어떤 길로도 넣지 않는다)
   if (!isSlotBlockTrait(traitId)) return { ok: false, reason: '공격 블록만 칸에 넣는다' };
+  if (t.formOnly) return { ok: false, reason: '진화체 전용 블록이다' }; // C.808: 1번 칸 지급(syncFormMain)으로만
   if (ownsTraitBlock(b, traitId)) return { ok: false, reason: isBasicBlockTrait(traitId) ? '기본 블록이 그 역할이다' : '이미 가진 블록이다' };
   if (b.main && replaceSlot === 0) return { ok: false, reason: MAIN_LOCKED };
   if (replaceSlot === 'owned') {
@@ -308,7 +309,9 @@ function skillsOf(b: BuildState, ids: readonly (string | null)[], factionId?: st
       powerInAttacks: t.powerInAttacks,
       chainBonus: chainBonus ? { ...chainBonus } as ChainBonus : null,
       // 속성 강화 (GDD 84장 8번 — 공격 특성만, 막기·회복 특성은 C.136 에 삭제). 같은 속성 3개 보너스는 C.150 에 삭제 (GDD 94장 B 후속)
-      powerMultiplier: t.role === 'attack' ? enhanceAttackMultiplier(b, t.element) : 1,
+      // 속성이 바뀌는 진화체 전용 블록(C.808): 강화 = enhanceFrom 속성 강화 단계의 평균
+      powerMultiplier: t.prism ? 1 + enhanceAttackBonus(t.prism.enhanceFrom.reduce((a, el) => a + enhanceLevel(b, el), 0) / t.prism.enhanceFrom.length) : t.role === 'attack' ? enhanceAttackMultiplier(b, t.element) : 1,
+      ...(t.prism ? { prism: true as const } : {}),
       // 적 체력 구간 강화 (GDD 8-8 v6.162 진화 전 허무 블록, C.531 — 특성 데이터 foeHpBands)
       ...(t.foeHpBands ? { foeHpBands: BALANCE.provisional.combat.foeHpBands } : {}),
     });

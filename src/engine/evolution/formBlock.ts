@@ -8,7 +8,7 @@ import { evoFormEntry, originalBlockOf } from '../../data/evolution/uniques';
 import { getFaction } from '../../data/factions';
 import { NORMAL_ELEMENT } from '../../data/elements';
 import { pickFaction, type AttackCategory, type FormDef, type PerFaction } from '../../data/schema';
-import { getTrait, TRAITS } from '../../data/traits';
+import { getTrait, isFormOnlyTrait, TRAITS } from '../../data/traits';
 import { kindSlot } from '../../data/evolution';
 import raw from '../../data/evolution/formBlocks.json';
 import { isBasicBlockTrait, type BuildState } from '../absorb/build';
@@ -16,6 +16,8 @@ import { isBasicBlockTrait, type BuildState } from '../absorb/build';
 interface FormBlocksFile {
   provisional: boolean;
   none: string[];
+  /** 진화체 → 전용 고유 블록 id (C.808) */
+  blocks?: Record<string, string>;
   names: Record<string, PerFaction<string>>;
 }
 const DATA = raw as unknown as FormBlocksFile;
@@ -103,10 +105,12 @@ export function formBlockOfTrait(formId: string | null | undefined, factionId: s
  * 고유 블록 대상(속성·계열)의 흡수 블록 id. 노멀·속성 없는 진화체 = 그 계열 노멀 블록(t-normal-x — 기본 블록과 같은 것, 칸에서 출현표 몫을 받는다). 대상이 없으면 null
  */
 export function formMainTraitId(formId: string | null | undefined, factionId: string): string | null {
+  const own = formId ? DATA.blocks?.[formId] : undefined; // 전용 고유 블록 (C.808 히든 완성형)
+  if (own && TRAITS.some((x) => x.id === own)) return own;
   const t = formBlockTarget(formId, factionId);
   if (!t) return null;
   const el = t.element ?? NORMAL_ELEMENT;
-  const hit = TRAITS.filter((x) => x.kind === 'skill' && x.role === 'attack' && !x.boss && x.element === el && (!t.family || !x.family || x.family === t.family));
+  const hit = TRAITS.filter((x) => x.kind === 'skill' && x.role === 'attack' && !x.boss && !x.formOnly && x.element === el && (!t.family || !x.family || x.family === t.family));
   return hit.sort((a, b) => a.id.localeCompare(b.id))[0]?.id ?? null;
 }
 
@@ -127,6 +131,8 @@ export interface FormMainSync {
 export function syncFormMain(b: BuildState, formId: string | null | undefined, factionId: string): FormMainSync {
   const id = b.slots.length > 0 ? formMainTraitId(formId, factionId) : null;
   const old = b.main;
+  // 진화체 전용 블록(C.808)은 그 진화체가 아니면 사라진다 — 칸·가방에서 뺀다
+  for (const x of [...b.owned, ...b.slots]) if (x && x !== id && isFormOnlyTrait(x)) { b.owned = b.owned.filter((y) => y !== x); b.slots = b.slots.map((y) => (y === x ? null : y)); }
   if (!id) {
     if (old && isBasicBlockTrait(old)) b.slots = b.slots.map((x) => (x === old ? null : x));
     delete b.main;

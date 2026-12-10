@@ -3645,7 +3645,7 @@ export function migrateMergedBlocks(save: SaveData): void {
     offer.candidates = uniq((offer.candidates as unknown[]).map(now)) as typeof offer.candidates;
     if (offer.blockless === true && typeof offer.element === 'string' && !isEnemyOnlyElement(offer.element)) {
       delete offer.blockless;
-      offer.candidates = TRAITS.filter((x) => !x.boss && x.kind === 'skill' && x.element === offer.element).map((x) => x.id);
+      offer.candidates = TRAITS.filter((x) => !x.boss && !x.formOnly && x.kind === 'skill' && x.element === offer.element).map((x) => x.id);
     }
   });
 }

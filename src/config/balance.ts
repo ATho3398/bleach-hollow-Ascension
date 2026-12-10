@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 265; // C.798 (GDD 8-3·8-5·8-7 v6.522): 진화 판정 = 가진 블록 전부 · 노멀 진화체 1번 칸 노멀 블록 출현표 몫 (수치는 그대로, 판정·출현 규칙 변경)
+export const BALANCE_VERSION = 266; // C.808 (GDD 8-7 v6.531): 히든 완성형(속성 없음+혼합) 전용 고유 블록 t-prism(위력 4.2회분·강화 = 물·불·흙·뇌 평균, provisional)
+// 이전: BALANCE_VERSION = 265; // C.798 (GDD 8-3·8-5·8-7 v6.522): 진화 판정 = 가진 블록 전부 · 노멀 진화체 1번 칸 노멀 블록 출현표 몫 (수치는 그대로, 판정·출현 규칙 변경)
 // 이전: BALANCE_VERSION = 264; // C.796 (GDD 9-1 v6.520 각인 개편, 사용자 2026-12-10): provisional.weapon slotLevels 삭제 → engraveSlots 3(각인 부위 강화 삭제) · engravePlus(각인석 강화 +3 — 효과 +15%/강, 비용 골드 3000·8000·20000·제련석 20·50·120 × 등급 배율 1·1.5·2·3) · engraveFuse(합성 3개 → 60·40·20%, 골드 200·450·900) 신설 — 전부 provisional, 전투 수치 그대로
 // 이전: BALANCE_VERSION = 263; // C.784 (GDD 9-1 v6.508): 전설 방어구 '어딘가 이상한 도복'(lg-odd-dogi) 추가 — 기본 옵션·재료 3종·설계도(떠돌이 전설 설계도 묶음 16 → 17종, 묶음 확률 그대로) 임시(provisional), 고유 효과 [미정]. 다른 수치 그대로.
 // 이전: BALANCE_VERSION = 262; // C.777 (GDD 3-8 v6.505, 사용자 2026-12-09 "교감 보너스 다채웠을 떄 100으로 맞추자. 0일 떈 60%정도. 넘치는 장비 가방 비워야 받을 수 있게"): provisional.idle.share 1 → rateMin 0.6·rateMax 1(교감 0 → 최대 직선), nest.bond.idleBonusPerPoint·idleBonusMax 삭제. 그 밖 수치 그대로.

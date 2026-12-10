@@ -19,6 +19,7 @@ import {
   evoSpecialOf, evoStart, evoStat, evoTick, evoVoidOnly, newEvoState, registerEvoApi, useEvoSpecial, type EvoParams, type EvoState,
   evoBasicCritNow, evoCritBreakOn, evoFoeSlowSkip, evoForcedUsed, evoOnHurt, evoSpawnRulesOf, evoOriginalFor, evoSpawnOriginal, evoChainLinkOf, evoNoBasic, evoStatConvert,
   evoNoSpawn, evoResting, evoMaxHpMultOf, evoStatByElement,
+  evoPrismElement, evoPrismNote,
 } from './evoUnique';
 
 const CX = BALANCE.provisional.combat;
@@ -82,6 +83,8 @@ export interface CombatSkill {
   powerMultiplier: number;
   /** 적 체력 구간 강화 (GDD 8-8 v6.162 진화 전 허무 블록, C.531): 적 체력 비율이 above 초과인 첫 구간의 mult 를 위력에 곱한다(위에서부터). 없으면 배율 없음 */
   foeHpBands?: readonly { above: number; mult: number }[];
+  /** 쓰는 순간 속성이 바뀌는 블록 (C.808 히든 완성형 고유 블록): 속성 = 진화체 고유 능력 ability.prism (evoPrismElement) */
+  prism?: true;
 }
 
 /** 적 체력 구간 배율 (GDD 8-8 v6.162): 비율(0~1)이 above 초과인 첫 구간. 구간이 없거나 못 찾으면 마지막 구간(없으면 1) */
@@ -1908,7 +1911,7 @@ export function createCombat(seed: number, setup: CombatSetup): CombatState {
     ...(t4 ? { t4 } : {}),
   };
   // 진화체 고유 능력 (GDD 8-7 1차, C.499): 고정 특수 블록(바 맨 앞)·전투 시작 규칙
-  if (evo) evoStart(state);
+  if (evo) { evoStart(state); syncPrismBlocks(state); }
   grantStartBlocks(state); // 전투 시작 블록 3개 (GDD 7절 v6.295, C.603)
   if (t4) t4Start(state, (n) => grantExtraBlocks(state, n), playerAttackSecondsOf(params));
   return state;
@@ -2000,7 +2003,9 @@ export function blockEffect(s: CombatState, b: Block, chain = 1): { skill: Comba
   const src = sourceOf(s.params, b.traitId);
   if (!src) return null;
   // 기본 블록은 블록마다 계열을 가진다 (GDD 20장 v5.4): 그 계열 단계 기술(특공)·체인 기록·콤보가 그 계열로 나간다. 위력(powerInAttacks)·분류·속성은 기본 블록 값
-  const skill = src.id === BASIC_SKILL_ID && b.family && !src.family ? { ...src, family: b.family } : src;
+  const skill0 = src.id === BASIC_SKILL_ID && b.family && !src.family ? { ...src, family: b.family } : src;
+  // 속성이 바뀌는 전용 블록 (C.808 히든 완성형): 쓰는 순간의 속성으로 상성·자기 속성 보정
+  const skill = skill0.prism ? { ...skill0, element: evoPrismElement(s) ?? b.element ?? skill0.element } : skill0;
   const hit = playerHitMultiplier(s, skill.element ? [skill.element] : [], PLAYER_BLOCK_CATEGORY);
   const stab = skill.element !== null && s.params.playerElements.includes(skill.element);
   // 진화체 체인 배율 덮어쓰기 (GDD 8-7 1차 니에블라, C.499): 공격 블록만
@@ -2917,6 +2922,7 @@ function takeDamage(s: CombatState, amount: number, heavy = false): void {
 export function blockElementOf(p: CombatParams, b: Block): string | null {
   if (b.kind !== 'skill') return null;
   const src = sourceOf(p, b.traitId);
+  if (src?.prism && b.element) return b.element; // 속성이 바뀌는 전용 블록 (C.808): 바에서 맞춘 지금 속성
   if (src?.element) return src.element;
   return isBasicBlockId(src?.id) ? p.playerElements[0] ?? NORMAL_ELEMENT : null;
 }
@@ -2939,7 +2945,8 @@ function spawn(s: CombatState, kind: Block['kind'], traitId: string | null, fami
     return true;
   }
   // 블록의 속성 (C.118, GDD 66장): 체인은 같은 계열 + 같은 속성끼리만. skill 블록은 그 특성(기본 블록은 물공 속성)의 속성, 나머지는 없음
-  const element = kind === 'skill' ? (sourceOf(s.params, traitId)?.element ?? null) : null;
+  const src0 = kind === 'skill' ? sourceOf(s.params, traitId) : undefined;
+  const element = kind === 'skill' ? ((src0?.prism ? evoPrismElement(s) : null) ?? src0?.element ?? null) : null; // 속성이 바뀌는 전용 블록(C.808) = 지금 속성
   // 오리지널 블록 (GDD 8-8 v6.160 ③, C.531): 이 진화체에서 그 속성 흡수 블록(허무 블록)은 진화체 특수 블록으로 바뀐다 — spawn = 대신 그 특수 블록, fixed = 고정 칸으로 이미 있어 안 생김
   const ob = kind === 'skill' && s.evo && !isBasicBlockId(traitId) ? evoOriginalFor(s.params, element) : null;
   if (ob) return ob.mode === 'spawn' ? evoSpawnOriginal(s, ob.special) : false;
@@ -3206,6 +3213,7 @@ function useBlock(s: CombatState, index: number): boolean {
   if (p.physBlock && skill.role === 'attack' && isFormBlockUse(p, id, b.family ?? skill.family, skill.element)) applyPhysBlock(s);
   // 진화체 고유 능력 블록 뒤 (치명·피해가 정해진 뒤 — 스택·버프·잔상 등)
   evoBlockPost(s, evo, crit, damage);
+  if (s.evo) { evoPrismNote(s, blockElementOf(p, b)); syncPrismBlocks(s); } // 속성이 바뀌는 전용 블록(C.808): 바에 있는 것도 지금 속성으로
   if (s.status !== 'playing') return true;
   if (s.t4) {
     const ex = t4BlockPost(s, chain, damage, crit) + (t4nb ? t4BasicPost(s, damage, crit, () => undefined, true) : 0);
@@ -4536,3 +4544,10 @@ registerEvoApi({
     return sec > 0 ? ticksOf(s.params, sec) : 0;
   },
 });
+
+/** 바에 있는 속성이 바뀌는 전용 블록(C.808 t-prism)을 지금 속성으로 맞춘다 — 같은 속성끼리라 서로 체인이 그대로 묶인다 */
+function syncPrismBlocks(s: CombatState): void {
+  const el = evoPrismElement(s);
+  if (!el) return;
+  for (const b of s.tray) if (b.kind === 'skill' && sourceOf(s.params, b.traitId)?.prism) b.element = el;
+}

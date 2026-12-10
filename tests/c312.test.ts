@@ -30,7 +30,7 @@ describe('193장 5: 블록마다 다른 점 한 줄 (traitDiffLine)', () => {
   it('같은 속성 공격 블록 조·교·탄(참·권·귀)은 서로 다른 줄 — 계열 이름 · 1→2→3단계 기술 (두 종족, C.703 3단계 추가 효과 삭제)', () => {
     for (const f of [H, S]) {
       for (const el of ['earth', 'fire', 'water']) {
-        const atk = TRAITS.filter((t) => t.element === el && t.kind === 'skill' && t.role === 'attack' && !t.boss).map((t) => traitDiffLine(f, t.id));
+        const atk = TRAITS.filter((t) => t.element === el && t.kind === 'skill' && t.role === 'attack' && !t.boss && !t.formOnly).map((t) => traitDiffLine(f, t.id)); // 진화체 전용 블록(C.808) 빼고
         expect(atk.length).toBe(3);
         expect(new Set(atk).size).toBe(3);
         for (const line of atk) {

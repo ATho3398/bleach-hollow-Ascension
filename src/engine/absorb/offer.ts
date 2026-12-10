@@ -83,7 +83,7 @@ export function ownsElement(build: Pick<BuildState, 'owned'>, element: string): 
 function offerPool(elements: readonly string[]): TraitDef[] {
   // C.220 (GDD 126-1 수정 1 "특성은 블록으로 먹는거 아냐"): 흡수는 블록(skill)과 그 강화만 — 패시브·파츠는 후보에서 뺀다(이미 가진 것은 그대로)
   // 적 전용 속성 특성은 후보에 넣지 않는다 (C.516 장치 — 지금 적 전용 속성 없음, 허무·혈·독은 흡수해야만 나오는 블록 GDD 8-2 v6.168)
-  return TRAITS.filter((t) => !t.boss && t.kind === 'skill' && elements.includes(t.element) && isPlayerTrait(t));
+  return TRAITS.filter((t) => !t.boss && !t.formOnly && t.kind === 'skill' && elements.includes(t.element) && isPlayerTrait(t)); // 진화체 전용 블록(C.808)은 후보에 없다
 }
 
 function pick<T>(rng: Rng, list: T[]): T {

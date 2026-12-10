@@ -7,6 +7,8 @@
 import { BALANCE } from '../../src/config/balance';
 import { evoExtraPetPower, evoExtraPetSlots, evoFormEntry, evoFormIds, type EvoAbilityDef } from '../../src/data/evolution/uniques';
 import { FORM_TABLE } from '../../src/data/evolution';
+import { isFormOnlyTrait } from '../../src/data/traits';
+import { formMainTraitId, syncFormMain } from '../../src/engine/evolution';
 import { balanceProfileOf } from '../../src/data/evolution/balanceProfiles';
 import { formCategoryOf, type FormDef } from '../../src/data/schema';
 import { NORMAL_FORM_ELEMENT_IDS } from '../../src/data/elements';
@@ -96,6 +98,13 @@ export function evoBodyParams(t: EvoBalTarget, on: boolean, ascended: boolean, s
   // C.757 (마스터AW 결정 B — 측정 몸 = 그 진화체 대응 블록을 낀 몸): 오리지널 블록이 있는 진화체(허무형)는 그 속성 블록(허무 블록)을 하나 더 낀다(블록 칸이 있을 때)
   const obEl = evoFormEntry(t.formId, t.factionId)?.ability?.originalBlock?.element;
   if (invest.skills > 0 && obEl && !b.slots.some((id) => id !== null && id.startsWith(`t-${obEl}`))) gainTrait(b, `t-${obEl}`);
+  // C.808 (GDD 8-7 v6.531): 전용 고유 블록이 있는 진화체(히든 완성형(속성 없음+혼합) t-prism)는 그 블록을 1번 칸에 낀 몸 — C.757 '대응 블록을 낀 몸'과 같은 기준
+  const own = formMainTraitId(t.formId, t.factionId);
+  if (invest.skills > 0 && own && isFormOnlyTrait(own)) {
+    syncFormMain(b, t.formId, t.factionId);
+    // 블록 수는 다른 몸과 같게(표준 빌드 칸 수) — 넘치면 뒤 칸부터 뺀다
+    for (let i = b.slots.length - 1; i > 0 && b.slots.filter(Boolean).length > invest.skills; i--) b.slots[i] = null;
+  }
   if (invest.skills > 0 && invest.enhance > 0) for (const el of new Set(t.element === 'normal' ? EVO_BAL_NEUTRAL_ELEMENTS : [t.element])) for (let i = 0; i < invest.enhance; i++) addEnhance(b, el);
   const params = buildCombatParams(b, t.factionId);
   const form = FORM_TABLE.find((f) => f.id === t.formId)!;

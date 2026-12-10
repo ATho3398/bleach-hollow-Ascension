@@ -28,7 +28,7 @@ describe('메인 블록 = 진화체 고유 블록 (formMainTraitId)', () => {
     expect(formMainTraitId('t4:normal:physical', 'hollow')).toBe('t-normal-a');
     expect(formMainTraitId('t3:fire', 'hollow')).toBeNull();
     expect(formMainTraitId('t2:base', 'hollow')).toBeNull();
-    expect(formMainTraitId('h4:complete', 'hollow')).toBeNull(); // 히든 완성형(속성 없음+혼합) — 전용 고유 블록은 다음 패치
+    expect(formMainTraitId('h4:complete', 'hollow')).toBe('t-prism'); // 히든 완성형(속성 없음+혼합) = 전용 고유 블록 (C.808)
     expect(formMainTraitId(null, 'hollow')).toBeNull();
   });
 });

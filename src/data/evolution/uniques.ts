@@ -372,6 +372,9 @@ export interface EvoAbilityDef {
   chainMix?: string[][];
   /** 봇 힌트 (측정·점검용 사람형 봇 — 게임 규칙 아님, C.638): 이 체인 수 차례로 쓰기를 노린다(운중뢰 [1,2,3] · 정심 [3,3]) */
   botSequence?: number[];
+  /** 속성이 바뀌는 진화체 전용 고유 블록의 속성 (C.808 히든 완성형(속성 없음+혼합), provisional): order = 속성 순서.
+   *  stack 이 있으면 그 스택 값 n → order[min(n, 끝)] (호로 주속성 순환) · lights 가 있으면(속성 → 스택) 아직 안 켜진(0) 첫 속성, 다 켜졌으면 마지막에 켠 속성 (사신 빛깔) */
+  prism?: { order: string[]; stack?: string; lights?: Record<string, string> };
 }
 
 /** 4단계 한 줄 특성 효과 종류 (특성 칸 — 받으면 영구, 해방해도 그대로 GDD 8-6) */

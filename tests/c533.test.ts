@@ -58,7 +58,7 @@ describe('① 데이터: 혈 블록·독 블록 = 계열 없는 1종', () => {
   });
   it('특수 속성 3종(혈·독·허무)만 계열 없는 1종 — 노멀·원소는 세 계열 그대로', () => {
     for (const e of ELEMENTS) {
-      const attacks = TRAITS.filter((t) => t.element === e.id && t.kind === 'skill' && t.role === 'attack' && !t.boss);
+      const attacks = TRAITS.filter((t) => t.element === e.id && t.kind === 'skill' && t.role === 'attack' && !t.boss && !t.formOnly); // 진화체 전용 블록(C.808) 빼고
       if (e.kind === 'special') expect(attacks.map((t) => t.family), e.id).toEqual([undefined]);
       else expect(new Set(attacks.map((t) => t.family)), e.id).toEqual(new Set(['family-a', 'family-b', 'family-c']));
     }

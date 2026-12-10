@@ -2,7 +2,8 @@
 // 세이브 전체를 바꾸는 일(초기화·남김·보상·런 로그)은 game.ts performRebirth 가 이 모듈을 써서 한다. 문구는 종족 설정 rebirth.
 import { BALANCE } from '../config/balance';
 import { STAT_IDS, type Stats } from '../data/schema';
-import type { BuildState } from './absorb/build';
+import { isBasicBlockTrait, type BuildState } from './absorb/build';
+import { isFormOnlyTrait } from '../data/traits';
 import { zeroStats, type EvolutionState } from './evolution';
 
 const RB = BALANCE.provisional.rebirth;
@@ -57,5 +58,5 @@ export function rebirthStars(count: number): string {
 
 /** 계승할 수 있는 특성 = 지금 장착한 특성 (슬롯 순서, 중복 없음) */
 export function inheritableTraits(build: Pick<BuildState, 'slots'>): string[] {
-  return [...new Set(build.slots.filter((id): id is string => id !== null))];
+  return [...new Set(build.slots.filter((id): id is string => id !== null && !isFormOnlyTrait(id) && !isBasicBlockTrait(id)))]; // 진화체 전용·노멀 메인 블록(C.798·C.808)은 이어받지 않는다
 }
