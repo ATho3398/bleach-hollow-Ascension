@@ -491,7 +491,7 @@ function layoutInPage(cfg) {
     const w = ROT ? r.height : r.width, h = ROT ? r.width : r.height;
     if (w < 48 || h < 48 || w / h > 2 || h / w > 2) continue;
     if (!(c.textContent || '').trim()) continue;
-    const arts = [...c.querySelectorAll('img, canvas, svg')].filter((d) => !d.parentElement.closest('svg') && shown(d));
+    const arts = [...c.querySelectorAll('img, canvas, svg, .bha-scenebg')].filter((d) => !d.parentElement.closest('svg') && shown(d)); // .bha-scenebg = 배경 그림 층으로 그린 장면(특수던전 종류 카드)
     if (!arts.length) continue;
     // 카드 안에 다른 카드가 있으면(묶음 판) 카드가 아니다
     if ([...c.querySelectorAll('button, [role="button"]')].some((x) => x !== c && boxy(x) && x.getBoundingClientRect().width > 40)) continue;
@@ -506,7 +506,11 @@ function layoutInPage(cfg) {
     const aw = ROT ? best.height : best.width, cw = ROT ? ih : iw;
     // 높이 기준은 높이에 막힌 그림만 — 가로로 긴 그림(까마귀 등)이 카드 안쪽 폭을 90% 넘게 쓰면 더 키울 수 없다.
     // 넓이 기준도 같은 식 — 세로로 긴 그림(지옥나비 등)이 카드 높이의 60% 넘게 쓰면 더 키울 수 없다
-    const wideMax = aw >= cw * 0.9;
+    // 도트 그림이 이미 칸에 들어가는 가장 큰 정수 배율이면(한 배 더 키우면 안쪽을 넘침) 더 키울 수 없다
+    const bestEl = arts.find((d) => { const q = d.getBoundingClientRect(); return q.width === best.width && q.height === best.height; });
+    const nat = bestEl && bestEl.tagName === 'IMG' && bestEl.naturalWidth ? (ROT ? { w: bestEl.naturalHeight, h: bestEl.naturalWidth } : { w: bestEl.naturalWidth, h: bestEl.naturalHeight }) : null; // 화면 좌표(회전한 세로 폰은 가로·세로가 바뀜)
+    const intMax = !!nat && best.width >= nat.w && (best.width + nat.w > iw + 1 || best.height + nat.h > ih + 1);
+    const wideMax = aw >= cw * 0.9 || intMax;
     if ((fh >= 0.55 || wideMax) && (fa >= 0.35 || fh >= 0.6 || wideMax)) continue;
     const ck = [...c.classList].filter((x) => x.startsWith('bha-') && !x.startsWith('is-')).slice(0, 3).join('.');
     if (cardSeen.has(ck)) continue; cardSeen.add(ck);
