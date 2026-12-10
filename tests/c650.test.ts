@@ -51,7 +51,7 @@ describe('펫 공격 (몸통박치기, GDD 9-4 v6.377)', () => {
   it('전투 화면: 제자리 몸통박치기(위로 뜨지 않고 sp-5 만큼만) · 버프 빛남', () => {
     const css = read('src/ui/bha/battle-scene.css');
     expect(css).toContain('@keyframes bha-pet-pounce');
-    expect(css).toContain('translateX(calc(-1 * var(--bha-sp-5))) scale(1.08, 0.92)'); // 적 = 왼쪽
+    expect(css).toContain('50% { transform: translateX(calc(-1 * var(--bha-sp-8))); }'); // 적 = 왼쪽, 땅과 평행하게 x 로만 (C.819)
     expect(css).not.toContain('translateX(var(--bha-sp-6)) translateY');
     expect(css).toContain('.bha-pet--battle.is-buff');
   });

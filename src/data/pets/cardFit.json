@@ -90,6 +90,18 @@
    "y": 9,
    "w": 25,
    "h": 31
+  },
+  "pet-yoruichi-cat-stand.webp": {
+   "x": 15,
+   "y": 11,
+   "w": 27,
+   "h": 26
+  },
+  "pet-kukkapuro-stand.webp": {
+   "x": 9,
+   "y": 9,
+   "w": 37,
+   "h": 30
   }
  }
 }

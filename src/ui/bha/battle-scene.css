@@ -228,15 +228,16 @@
 }
 @keyframes bha-libready-still { 0% { opacity: 1; } 100% { opacity: 0; } }
 /* 펫 (GDD 241-D 4, C.397 → 9-4 v6.377 몸통박치기, C.650): 내 옆 아래에 작게. 공격 = 제자리에서 몸을 살짝 젖혔다가 적 쪽(전투 화면 왼쪽 = −X, v2 배치는 적 왼쪽·나 오른쪽)으로 퍽 들이받고 돌아온다
-   (적까지 날아가지 않음 — 사용자 2026-12-05 "자기 위치에서 그냥 몸통박치기 하는게 보일정도의 움직임만"). 위로 뜨지 않고 부딪히는 순간 납작해진다 */
+   (적까지 날아가지 않음 — 사용자 2026-12-05 "자기 위치에서 그냥 몸통박치기 하는게 보일정도의 움직임만"). 땅과 평행하게 x 로만 (C.819) */
 .bha-unit__fig { position: relative; }
 .bha-unit__fig > .bha-pet--battle { position: absolute; right: 0; bottom: 0; transform-origin: 50% 100%; }
+.bha-unit__fig > .bha-hero { z-index: 1; } /* 펫은 캐릭터 뒤 (C.819 — 겹쳐도 캐릭터가 앞) */
 .bha-pet--battle.is-pounce { animation: bha-pet-pounce var(--bha-dur-4) var(--bha-ease-out) 1; }
-@keyframes bha-pet-pounce {
-  0%, 100% { transform: translateX(0) scale(1, 1); }
-  30% { transform: translateX(var(--bha-sp-2)) scale(0.96, 1.04); }
-  55% { transform: translateX(calc(-1 * var(--bha-sp-5))) scale(1.08, 0.92); }
-  75% { transform: translateX(calc(-1 * var(--bha-sp-3))) scale(1, 1); }
+@keyframes bha-pet-pounce { /* C.819 (사용자 2026-12-10 "땅이랑 평행하게 때리게"): 발바닥 줄 그대로 x 로만 — 살짝 뒤로 디뎠다가 적 쪽으로 달려가 치고 돌아온다. 납작해지는 배율·높이 변화 없음 */
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(var(--bha-sp-2)); }
+  50% { transform: translateX(calc(-1 * var(--bha-sp-8))); }
+  65% { transform: translateX(calc(-1 * var(--bha-sp-7))); }
 }
 /* 미역대사 따라 쓰기 (C.659): 블록 연출 대신 별도 이펙트 하나 — 펫이 적 쪽으로 뛰어올라 한 바퀴 돈다 */
 .bha-pet--battle.is-echo { animation: bha-pet-echo 520ms var(--bha-ease-out) 1; }

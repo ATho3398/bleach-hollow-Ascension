@@ -35,7 +35,7 @@ import { numLine, SECTION } from '../data/help/textFormat';
 import { infoTip } from './bha/infoTip';
 import { statusInfo } from './bha/statusInfo';
 import { consumableName, petName, petUniqueName } from '../inventory';
-import { petBuddy } from './bha/pet';
+import { petBuddy, setPetStanding } from './bha/pet';
 import { battleItemText } from '../shop';
 import { FAMILY_TIERS, familyOf, roomOf, type FactionConfig, type FamilyConfig } from '../engine/faction';
 import { frameTicks } from '../engine/tutorial';
@@ -584,6 +584,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   const petEl = petBuddy(petId, petName(petId ?? '', faction), faction, s.params.petAttack?.skin); // 펫 스킨 (C.650)
   if (petEl) {
     petEl.classList.add('bha-pet--battle');
+    setPetStanding(petEl); // 전투 중 = 걷기 한 장을 멈춘 서 있는 자세 (C.819)
     units.querySelector('.bha-unit--me .bha-unit__fig')?.append(petEl);
   }
   // 2번째 칸 펫 (GDD 8-7 1차 추성 펫 칸 +1, C.506): 1번째 펫 오른쪽
@@ -591,6 +592,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   const pet2El = petBuddy(pet2Id, petName(pet2Id ?? '', faction), faction);
   if (pet2El) {
     pet2El.classList.add('bha-pet--battle', 'bha-pet--second');
+    setPetStanding(pet2El);
     units.querySelector('.bha-unit--me .bha-unit__fig')?.append(pet2El);
   }
 

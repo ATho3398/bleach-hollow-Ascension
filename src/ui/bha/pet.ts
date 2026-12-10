@@ -2,13 +2,13 @@
 import { artUrls } from '../../data/art/manifest';
 import { findArtFile } from '../../data/art/files';
 import CARD_FIT from '../../data/pets/cardFit.json';
-import { getPet, petPlace, petWalkFlip, PET_ART_SCALE, type PetEffect } from '../../data/pets';
+import { getPet, petPlace, petWalkFlip, PET_ART_SCALE, ROOM_PET_REACH, type PetEffect } from '../../data/pets';
 import type { FactionConfig } from '../../engine/faction';
 
 /** 종족 설정에서 펫 그림 키만 읽는다 (GDD 9-4, C.477) */
 export type PetArtFaction = Pick<FactionConfig, 'petArt'>;
 import { el, icon } from './dom';
-import { fitArt, iconArt } from './itemUi';
+import { fitArt, footCenterOf, iconArt } from './itemUi';
 import { currentFit } from './viewport';
 import { rigRestSnapshot } from './rigAnim';
 
@@ -48,25 +48,30 @@ export function petCardSrc(petId: string, faction?: PetArtFaction): string | nul
 /** 걷기 그림 꼬리 (C.800): `<그림 키>-walk` 파일이 있으면 모험 걷는 동안 그 그림 */
 export const PET_WALK_SUFFIX = '-walk';
 
-/** 펫 걷기/정지 그림 바꾸기 (C.800, GDD 9-4): 걷기 그림이 있는 펫(petArt 가 data-walk 를 단 것)만. 상자·자리는 정지 그림 그대로 두고,
- *  걷기 그림은 보이는 몸의 가로 가운데·발바닥(모든 장 합집합 상자 cardFit.json)이 정지 그림과 같은 곳에 오게 겹쳐 놓는다 — 바꿀 때 튀지 않게. 좌우 반전(flip)도 같이 */
-export function setPetWalking(box: HTMLElement, walking: boolean): void {
+/** 서 있는 정지 그림 꼬리 (C.819 GDD 9-4 — 사용자 2026-12-10 "전투중에는 대기자세 말고 걷는 자세 중 한 프레임 써서 세워둬"):
+ *  `<그림 키>-stand` 파일(scripts/pet-stand-still.py — 걷기 그림에서 네 다리가 땅에 붙은 한 장)이 있으면 전투 중 그 그림으로 선다. 없는 펫은 기본 그림 그대로 */
+export const PET_STAND_SUFFIX = '-stand';
+
+/** 정지(기본) 그림 자리에 다른 그림(걷기·서 있기)을 겹쳐 놓는다 (C.800 → C.819 공용): 상자·자리(place.json dx·dy·배율·flip)는 기본 그림 그대로 두고,
+ *  바꿀 그림은 보이는 몸의 가로 가운데·발바닥(합집합 상자 cardFit.json, 반전이면 거울 좌표)이 기본 그림과 같은 곳에 오게 — 바꿀 때 튀지 않게. alt = null 이면 기본 그림으로 */
+function swapPetArt(box: HTMLElement, alt: string | null): void {
   const img = box.querySelector<HTMLImageElement>('img.bha-pet__img');
-  const walk = box.dataset.walk, idle = box.dataset.idle;
-  if (!img || !walk || !idle || box.classList.contains('is-walk-art') === walking) return;
-  if (!walking) {
-    box.dataset.walkWanted = '0';
+  const idle = box.dataset.idle;
+  if (!img || !idle) return;
+  box.dataset.altWanted = alt ?? '';
+  if (!alt) {
     box.classList.remove('is-walk-art');
     img.src = idle;
     for (const k of ['position', 'left', 'top', 'width', 'height', 'maxWidth', 'maxHeight'] as const) img.style[k] = '';
     return;
   }
+  if (!img.naturalWidth) { img.addEventListener('load', () => { if (box.dataset.altWanted === alt) swapPetArt(box, alt); }, { once: true }); return; } // 기본 그림 크기를 알아야 맞춘다
   const scale = Number(box.dataset.scale) || PET_ART_SCALE;
-  const flip = box.dataset.flip !== undefined;
   const pre = new Image();
   pre.onload = () => {
-    if (box.dataset.walkWanted !== '1') return;
-    const ib = petCardBox(idle), wb = petCardBox(walk);
+    if (box.dataset.altWanted !== alt) return;
+    const flip = box.dataset.flip !== undefined;
+    const ib = petCardBox(idle), wb = petCardBox(alt);
     const iw = img.naturalWidth || pre.naturalWidth, ww = pre.naturalWidth, wh = pre.naturalHeight;
     // 보이는 몸 가로 가운데(반전이면 거울 좌표)·발바닥 줄을 맞춘다 (상자를 모르면 그림 아래·가운데 맞춤)
     const icx = ib ? ib.x + ib.w / 2 : iw / 2, wcx = wb ? wb.x + wb.w / 2 : ww / 2;
@@ -74,10 +79,23 @@ export function setPetWalking(box: HTMLElement, walking: boolean): void {
     const dx = flip ? (iw - icx) - (ww - wcx) : icx - wcx;
     box.classList.add('is-walk-art');
     Object.assign(img.style, { position: 'absolute', left: `${Math.round(dx * scale)}px`, top: `${Math.round((ibot - wbot) * scale)}px`, width: `${ww * scale}px`, height: `${wh * scale}px`, maxWidth: 'none', maxHeight: 'none' });
-    img.src = walk;
+    img.src = alt;
+    revealPet(box);
   };
-  box.dataset.walkWanted = walking ? '1' : '0';
-  pre.src = walk;
+  pre.src = alt;
+}
+
+/** 펫 걷기/정지 그림 바꾸기 (C.800, GDD 9-4): 걷기 그림이 있는 펫(petArt 가 data-walk 를 단 것)만. 걷는 동안 걷기 그림, 멈추면 기본 그림 */
+export function setPetWalking(box: HTMLElement, walking: boolean): void {
+  const walk = box.dataset.walk;
+  if (!walk || box.dataset.idle === undefined || (box.dataset.altWanted === walk) === walking) return;
+  swapPetArt(box, walking ? walk : null);
+}
+
+/** 전투 중 서 있는 자세 (C.819, GDD 9-4): 서 있기 그림(data-stand)이 있는 펫만 — 대기 그림 대신 걷기 한 장을 멈춘 그림. 방향·자리·발바닥 줄은 기본 그림 그대로 */
+export function setPetStanding(box: HTMLElement): void {
+  const stand = box.dataset.stand;
+  if (stand) swapPetArt(box, stand);
 }
 
 /** 모험 걷기 화면 펫 방향 (C.802 GDD 9-4 — 마스터 "걷는 동안 펫은 항상 캐릭터가 걷는(바라보는) 방향을 보게"): 그림 원본 방향(place.json facing)이 있으면
@@ -124,8 +142,10 @@ export function petArt(petId: string, cls = 'bha-pet', faction?: PetArtFaction, 
     box.classList.add('has-art');
     // 걷기 그림 (C.800 GDD 9-4 — 사용자 2026-12-10 "요루이치랑 강아지는 걷는 모션 만들어줬잖아. 그거로 움직여야지 모험할 땐"): `<그림 키>-walk` 파일이 있는 펫이면 자동
     const walk = findArtFile(`${key}${PET_WALK_SUFFIX}`);
-    if (walk) {
-      box.dataset.walk = `${BASE.replace(/\/$/, '')}/${walk}`;
+    const stand = findArtFile(`${key}${PET_STAND_SUFFIX}`); // 서 있기 그림 (C.819): 전투 중
+    if (walk) box.dataset.walk = `${BASE.replace(/\/$/, '')}/${walk}`;
+    if (stand) box.dataset.stand = `${BASE.replace(/\/$/, '')}/${stand}`;
+    if (walk || stand) {
       box.dataset.idle = src;
       box.dataset.scale = String(scale);
       if (petPlace(key).flip) box.dataset.flip = '';
@@ -146,7 +166,10 @@ export function petBuddy(petId: string | null, label: string, faction?: PetArtFa
     b.dataset.dx = String(pl.dx);
     b.dataset.dy = String(pl.dy);
     if (pl.dx || pl.dy) b.style.translate = `${pl.dx}px ${pl.dy}px`;
-    // 몸 너비에 맞춰 옆으로 (C.487): 붙인 뒤 그림이 뜨는 대로 몇 번 맞춘다
+    // 몸 너비에 맞춰 옆으로 (C.487): 붙인 뒤 그림이 뜨는 대로 몇 번 맞춘다.
+    // 자리를 다 잡기 전에는 숨겨 둔다 (C.819 — 사용자 2026-12-10 "홈 올 떄 마다 펫 위치잡느라 순간이동하는데 그거 고치고"): 첫 자리 맞춤(·서 있기 그림)이 끝나면 보인다
+    b.classList.add('is-placing');
+    if (typeof window !== 'undefined') window.setTimeout(() => b.classList.remove('is-placing'), PET_PLACE_TIMEOUT_MS); // 끝내 못 맞추면(몸 그림을 못 읽음) 기본 자리로라도 보인다
     const img = b.querySelector('img');
     const again = () => fitPetToBody(b);
     img?.addEventListener('load', again);
@@ -158,8 +181,23 @@ export function petBuddy(petId: string | null, label: string, faction?: PetArtFa
 }
 
 
+/** 펫 자리를 못 잡아도 이 시간 뒤에는 보인다 (C.819) */
+export const PET_PLACE_TIMEOUT_MS = 2500;
+
+/** 숨겨 둔 펫(is-placing)을 보인다 (C.819): 자리를 잡았고(data-placed) 바꿔 달 그림(서 있기)이 있으면 그것도 붙은 뒤 */
+function revealPet(box: HTMLElement): void {
+  if (!box.classList.contains('is-placing') || box.dataset.placed === undefined) return;
+  if (box.dataset.altWanted && !box.classList.contains('is-walk-art')) return;
+  box.classList.remove('is-placing');
+}
+function placed(box: HTMLElement): true {
+  box.dataset.placed = '';
+  revealPet(box);
+  return true;
+}
+
 /** 몸 그림 픽셀 요약 (C.806): 줄마다 보이는 점의 오른쪽 끝(없으면 -1) · 발바닥 줄(몸 기둥 열의 맨 아래) — 그림 원래 칸 단위. 그림·크기별 캐시 */
-interface BodyPixels { w: number; h: number; rowRight: Int16Array; feet: number; /** 몸 기둥 열 폭(칸) */ bodyW: number }
+interface BodyPixels { w: number; h: number; rowRight: Int16Array; feet: number; /** 몸 기둥 열 폭(칸) */ bodyW: number; /** 발 가운데 x (C.795 footCenterOf — C.819 방 펫 기준) */ footX: number | null }
 const bodyPixCache = new WeakMap<object, BodyPixels | null>();
 function bodyPixels(src: HTMLCanvasElement | HTMLImageElement, cacheKey: object): BodyPixels | null {
   if (bodyPixCache.has(cacheKey)) return bodyPixCache.get(cacheKey)!;
@@ -182,7 +220,7 @@ function bodyPixels(src: HTMLCanvasElement | HTMLImageElement, cacheKey: object)
         for (let y = h - 1; y >= 0 && feet < 0; y--) for (let x = 0; x < w; x++) if (col[x]! >= tall && d[(y * w + x) * 4 + 3]! > 60) { feet = y + 1; break; }
         let c0 = -1, c1 = -1;
         for (let x = 0; x < w; x++) if (col[x]! >= tall) { if (c0 < 0) c0 = x; c1 = x; }
-        if (feet > 0) out = { w, h, rowRight, feet, bodyW: c1 - c0 + 1 };
+        if (feet > 0) out = { w, h, rowRight, feet, bodyW: c1 - c0 + 1, footX: footCenterOf(d, w, h) };
       }
     }
   } catch { out = null; }
@@ -297,7 +335,9 @@ const fittedTo = new WeakMap<HTMLElement, { key: object; w: number }>();
 export function fitPetToBody(buddy: HTMLElement): boolean {
   const host = buddy.parentElement;
   if (!host || !buddy.isConnected) return false;
-  if (host.classList?.contains('bha-walker') && !buddy.classList.contains('bha-pet--second')) return fitWalkPet(buddy, host); // 모험 걷기 화면 = 그림 픽셀 기준 (C.806)
+  const pimg = buddy.querySelector?.<HTMLImageElement>('img.bha-pet__img') ?? null;
+  if (pimg && !pimg.naturalWidth) return false; // 펫 그림이 떠서 상자 크기가 정해진 뒤에 (C.819 — 먼저 맞추면 크기가 바뀌며 한 번 튐)
+  if (host.classList?.contains('bha-walker') && !buddy.classList.contains('bha-pet--second')) return fitWalkPet(buddy, host) && placed(buddy); // 모험 걷기 화면 = 그림 픽셀 기준 (C.806)
   const dx = Number(buddy.dataset.dx ?? 0), dy = Number(buddy.dataset.dy ?? 0);
   const ax = hostAxisX(host, host.getBoundingClientRect(), currentFit().rotated);
   // 2번째 칸 펫 (C.506 추성): 1번째 펫 바로 오른쪽
@@ -312,7 +352,7 @@ export function fitPetToBody(buddy: HTMLElement): boolean {
     const shift = (ax.lo(lr) + ax.len(lr) - ax.lo(buddy.getBoundingClientRect())) * ax.k + PET_BODY_GAP;
     buddy.style.translate = `${Math.round(shift)}px ${dy}px`;
     fittedTo.set(buddy, lf);
-    return true;
+    return placed(buddy);
   }
   const art = [...host.querySelectorAll<HTMLCanvasElement | HTMLImageElement>('canvas.bha-rigcanvas, img')].find((e) => !e.closest('.bha-pet'));
   if (!art) return false;
@@ -321,8 +361,13 @@ export function fitPetToBody(buddy: HTMLElement): boolean {
   if (restFn && art.tagName === 'IMG') return false; // 종이인형 정지 그림 img 는 곧 캔버스로 바뀐다 — 상자 크기가 달라 캔버스가 붙은 뒤에 잰다
   const key: object = restFn ?? art;
   const done = fittedTo.get(buddy);
-  if (done && done.key === key && done.w === art.offsetWidth) return true;
+  if (done && done.key === key && done.w === art.offsetWidth) return placed(buddy);
   const still = restFn ? restFn() : art;
+  if (host.classList?.contains('bha-char') && pimg && still) { // 방 = 발 가운데 기준 (C.819)
+    if (!fitRoomPet(buddy, art, still, key, pimg, ax, dx, dy)) return false;
+    fittedTo.set(buddy, { key, w: art.offsetWidth });
+    return placed(buddy);
+  }
   const span = still ? opaqueSpanX(still) : null;
   if (!span) return false;
   const ar = art.getBoundingClientRect();
@@ -333,5 +378,29 @@ export function fitPetToBody(buddy: HTMLElement): boolean {
   const shift = (bodyRight - ax.lo(buddy.getBoundingClientRect())) * ax.k + PET_BODY_GAP;
   buddy.style.translate = `${Math.round(shift + dx)}px ${dy}px`;
   fittedTo.set(buddy, { key, w: art.offsetWidth });
+  return placed(buddy);
+}
+
+/** 방 펫 자리 (C.819 GDD 9-4 — 사용자 2026-12-10 "호로일 때 너무 멀리있어 펫이. 붕옥을 가리잖아. 이거 호로일 때 펫 위치 좀 땡기고"):
+ *  옛 기준(몸 아래 60% 의 오른쪽 끝 — 덩치 호로는 팔·발톱이 넓어 멀리 나감) 대신 캐릭터 발 가운데(C.795 몸 기둥 판정)에서 몸 기둥 반폭 × ROOM_PET_REACH(place.json roomReach) + 틈.
+ *  펫 보이는 왼쪽 끝(합집합 상자 cardFit.json·반전 반영)이 그 자리에서 시작. 몸 폭은 그림에서 자동(종족 분기 없음). 펫은 캐릭터 뒤 레이어라 살짝 겹쳐도 캐릭터가 앞 */
+function fitRoomPet(buddy: HTMLElement, art: HTMLElement, still: HTMLCanvasElement | HTMLImageElement, key: object, pimg: HTMLImageElement, ax: ReturnType<typeof hostAxisX>, dx: number, dy: number): boolean {
+  const body = bodyPixels(still, key);
+  if (!body || body.footX === null) return false;
+  const ar = art.getBoundingClientRect();
+  const alen = ax.len(ar);
+  if (!alen) return false;
+  const mirrored = new DOMMatrixReadOnly(getComputedStyle(art).transform).a < 0;
+  const foot = ax.lo(ar) + (mirrored ? 1 - body.footX / body.w : body.footX / body.w) * alen;
+  const half = (body.bodyW / 2 / body.w) * alen;
+  const nw = pimg.naturalWidth;
+  const b = petCardBox(buddy.dataset.idle ?? pimg.getAttribute('src') ?? '') ?? { x: 0, y: 0, w: nw, h: pimg.naturalHeight };
+  const flip = petPlace(buddy.dataset.artKey ?? '').flip === true;
+  buddy.style.translate = 'none';
+  const br = buddy.getBoundingClientRect();
+  const visLeft = ax.lo(br) + ((flip ? nw - (b.x + b.w) : b.x) / nw) * ax.len(br);
+  const shift = (foot + half * ROOM_PET_REACH - visLeft) * ax.k + PET_BODY_GAP;
+  buddy.dataset.roomFit = `${Math.round(foot)},${Math.round(half)}`; // 발 가운데·몸 기둥 반폭 (화면 px, 확인용)
+  buddy.style.translate = `${Math.round(shift + dx)}px ${dy}px`;
   return true;
 }

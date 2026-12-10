@@ -11,7 +11,7 @@ describe('C.806 걷기 화면 펫 자리', () => {
   });
   it('걷기 화면만 그림 픽셀 기준(fitWalkPet) — 화면 사각형 대신 걷는 캐릭터 상자 안 px, 틈 = 몸 폭 비율, 종족·이름 분기 없음', () => {
     const p = readFileSync('src/ui/bha/pet.ts', 'utf8');
-    expect(p).toContain("if (host.classList?.contains('bha-walker') && !buddy.classList.contains('bha-pet--second')) return fitWalkPet(buddy, host);");
+    expect(p).toContain("if (host.classList?.contains('bha-walker') && !buddy.classList.contains('bha-pet--second')) return fitWalkPet(buddy, host) && placed(buddy);");
     expect(p).toContain('const ty = pl.air ? pl.dy : map.y(body.feet) - pBottom;');
     expect(WALK_PET_GAP_FRAC).toBeGreaterThan(0);
     expect(p).not.toMatch(/hollow|shinigami|yoruichi|kukkapuro/);

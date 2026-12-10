@@ -62,6 +62,6 @@ describe('C.556 펫 옆 이동 = host 안 px (화면 배율·회전과 무관)',
     expect(src).toContain('hostAxisX(host, host.getBoundingClientRect(), currentFit().rotated)');
     expect(src).not.toContain('bodyRight + PET_BODY_GAP - buddy.getBoundingClientRect().left');
     expect(src).not.toContain('lead.getBoundingClientRect().right + PET_BODY_GAP');
-    expect(src.match(/\* ax\.k \+ PET_BODY_GAP/g)?.length).toBe(2);
+    expect(src.match(/\* ax\.k \+ PET_BODY_GAP/g)?.length).toBe(3); // C.819 방 펫(fitRoomPet)도 같은 host 안 px
   });
 });

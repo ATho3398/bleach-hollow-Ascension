@@ -380,8 +380,9 @@
 .bha-pet.has-art { width: calc(var(--bha-sp-10) * 1.7); height: calc(var(--bha-sp-10) * 1.7); border-radius: 0; background: none; border: 0; box-shadow: none; } /* 그림 펫 = 48칸 그림을 1.7배로 (C.484, 사용자 "1.7배로 해봐" — 캐릭터 도트 굵기 1.78 과 비슷) */
 .bha-pet__img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 .bha-pet--buddy { position: absolute; right: calc(-1 * var(--bha-sp-6)); bottom: var(--bha-sp-5); }
-.bha-pet--buddy.has-art { right: calc(-1 * var(--bha-sp-9)); z-index: 1; } /* 그림 펫은 몸 밖으로 더 빼고 몸 앞에 (C.478 — 덩치 팔에 가려짐) */
+.bha-pet--buddy.has-art { right: calc(-1 * var(--bha-sp-9)); z-index: 0; } /* 그림 펫은 몸 밖으로 더 빼고, 캐릭터 뒤에 (C.819 사용자 "펫은 레이어가 캐릭터 뒤로" — 옛 C.478 몸 앞). 방 몸 상자 .bha-char__lift = z 1 */
 .bha-walker > .bha-pet--buddy { right: calc(-1 * var(--bha-sp-9)); bottom: 0; }
+.bha-walker > .bha-walker__body { z-index: 1; } /* 모험 걷기도 펫은 캐릭터 뒤 (C.819) */
 /* 대기 보상 (GDD 92장, C.147): 방 위 줄 아이콘의 쌓인 시간 배지 · 창의 보상 목록 */
 .bha-room__idlebadge { margin-left: var(--bha-sp-2); padding: 0 var(--bha-sp-2); border-radius: var(--bha-r-pill); background: var(--bha-accent); color: var(--bha-bg-0); font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); }
 .bha-modal__list { margin: var(--bha-sp-3) 0 0; padding: 0; list-style: none; display: grid; gap: var(--bha-sp-1); font-size: var(--bha-fs-sm); color: var(--bha-text-1); text-align: center; }
@@ -467,3 +468,4 @@
 .bha-homedock__food { position: relative; }
 .bha-homedock__foodname > .bha-num { position: absolute; top: var(--bha-sp-1); right: var(--bha-sp-2); display: block; font-family: var(--bha-font-num); font-size: var(--bha-fs-xs); line-height: 1; }
 .bha-homedock__foodicon > svg { width: calc(var(--bha-sp-10) + var(--bha-sp-6)); height: calc(var(--bha-sp-10) + var(--bha-sp-6)); } /* 그림 없는 칸 아이콘 = 그림 상자 높이(64)를 채움 */
+.bha-pet.is-placing { visibility: hidden; } /* 자리 잡기 전에는 숨김 (C.819 — 방에 올 때 순간이동하던 것) */
