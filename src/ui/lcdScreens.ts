@@ -727,7 +727,7 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
   }, '소모품 칸');
   const artOf = (e: InventoryEntry): HTMLElement => {
     // 장비 (GDD 91장 8번): 그림이 없으니 종류 아이콘 + 등급 색
-    if (e.gear) return gearArt(e.gear.kind, e.gear.grade, e.gear.legend, e.gear.name);
+    if (e.gear) return gearArt(e.gear.kind, e.gear.grade, e.gear.legend, e.gear.name, e.gear.opt);
     if (e.sortie) return sortieArt(e.id);
     if (e.category === 'tile') return iconArt(tileIconId(tileCss(getTile(e.id).kind)));
     if (e.category === 'pet') {

@@ -11,7 +11,7 @@ import { legendBaseLines, type GearItem } from '../engine/gear';
 import type { SaveData } from '../game';
 import { gearKindName, gearLinesText, gearName } from '../inventory';
 import { exchangeLegendBlueprints, ownedLegendBlueprints, costBlock, craftBlueprint, craftCost, craftItem, craftLegend, craftStar, itemRecipe, matsText, ownedBlueprints, SMITH_ITEM_IDS, SMITH_LEGENDS } from '../smith';
-import { blueprintCost, blueprintGearKind, blueprintName, legendBlueprintId } from '../engine/blueprint';
+import { blueprintCost, blueprintGearKind, blueprintName, legendBlueprintId, parseBlueprint } from '../engine/blueprint';
 import { gearArt } from './equipView';
 import type { Device } from './bha/device';
 import { h } from './bha/dom';
@@ -67,7 +67,7 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
     let close: () => void = () => {};
     const block = locked() ?? costBlock(save, { ...c.mats, [id]: 1 }, c.gold);
     close = itemDialog({
-      heading: TAB_NAMES.gear, name: blueprintName(id, faction), art: gearArt(blueprintGearKind(id), 'epic'),
+      heading: TAB_NAMES.gear, name: blueprintName(id, faction), art: gearArt(blueprintGearKind(id), 'epic', undefined, undefined, parseBlueprint(id)?.opt),
       desc: [`영웅 ${gearKindName(blueprintGearKind(id), faction)} · ★${craftStar(save)}(지금 단계 권장)`, `재료: ${haveText(save, c.mats)} · 골드 ${c.gold}`].join('\n'),
       have: `설계도 ${save.shared.items[id] ?? 0} · 골드 ${save.shared.tradeCoins}`, lock: locked(),
       actions: [{
@@ -157,7 +157,7 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
         // 가진 설계도만 칸이 열린다 (C.681, 마스터 추천안)
         const c = blueprintCost(id)!;
         const ok = costBlock(save, { ...c.mats, [id]: 1 }, c.gold) === null;
-        return itemCard({ id, name: blueprintName(id, faction), art: gearArt(blueprintGearKind(id), 'epic'), grade: 'epic', badge: `보유 ${save.shared.items[id] ?? 0}`, foot: ok ? '제작 가능' : '재료 모자람', onClick: () => openBlueprint(id) });
+        return itemCard({ id, name: blueprintName(id, faction), art: gearArt(blueprintGearKind(id), 'epic', undefined, undefined, parseBlueprint(id)?.opt), grade: 'epic', badge: `보유 ${save.shared.items[id] ?? 0}`, foot: ok ? '제작 가능' : '재료 모자람', onClick: () => openBlueprint(id) });
       }))
       : SMITH_ITEM_IDS.map((id) => {
         const r = itemRecipe(id)!;

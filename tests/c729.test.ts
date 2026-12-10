@@ -34,6 +34,10 @@ describe('C.729 슈퍼 부대장 완장', () => {
     expect(gearIconId('armor', 'legendary', 'lg-odd-dogi')).toBe('gear-lg-odd-dogi'); // C.784 어딘가 이상한 도복
     expect(getGearLegend('lg-odd-dogi')).toMatchObject({ name: '어딘가 이상한 도복', kind: 'armor' });
     expect(gearIconId('accessory', 'epic')).toBe(GEAR_KIND_ICONS.accessory);
+    // C.788 (GDD 9-1 v6.512): 체력 방어구 노말~영웅 = 흰 옷 그림, 다른 방어구 옵션은 기본 사신복
+    for (const g of ['normal', 'rare', 'epic']) expect(gearIconId('armor', g, undefined, undefined, 'hp')).toBe('gear-armor-hp');
+    expect(gearIconId('armor', 'rare', undefined, undefined, 'def')).toBe('gear-armor');
+    expect(gearIconId('armor', 'legendary', 'lg-ouken', undefined, 'hp')).toBe(GEAR_KIND_ICONS.armor);
   });
   it('부대장 완장 = 이름 있는 영웅 장신구: 이름·그림·테스트 모드 생성', () => {
     expect(GEAR_NAMED).toEqual([{ id: 'ep-vice-armband', name: '부대장 완장', kind: 'accessory', grade: 'epic' }]);

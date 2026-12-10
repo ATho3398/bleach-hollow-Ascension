@@ -40,6 +40,11 @@
       "art": "gear.lg-odd-dogi",
       "size": 64,
       "fallback": "i-guard"
+    },
+    "gear-armor-hp": {
+      "art": "gear.armor-hp",
+      "size": 64,
+      "fallback": "i-guard"
     }
   }
 }

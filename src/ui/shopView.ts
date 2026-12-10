@@ -218,7 +218,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     // 장비 (GDD 91장): 기본 상점 = 그 종류 아이콘(노말), 우라하라 = 종류 무작위라 물음표 + 등급 색
     if (gold?.kind === 'gear') return gradeArt(iconArt(gearIconId(gold.gearKind!, 'normal')), 'normal');
     const wi = getWandererItem(row.id);
-    if (wi?.kind === 'gear') { const fg = wandererFixedGear(wi); return gradeArt(iconArt(fg ? gearIconId(fg.kind, wi.grade) : 'i-unknown'), wi.grade); } // 정해진 장비 = 그 종류 아이콘 (C.687)
+    if (wi?.kind === 'gear') { const fg = wandererFixedGear(wi); return gradeArt(iconArt(fg ? gearIconId(fg.kind, wi.grade, undefined, undefined, fg.opt) : 'i-unknown'), wi.grade); } // 정해진 장비 = 그 종류 아이콘 (C.687)
     if (wi?.kind === 'blueprint' && wi.item && parseBlueprint(wi.item)) return gradeArt(iconArt(GEAR_KIND_ICONS[blueprintGearKind(wi.item)]), wi.grade); // 설계도 = 그 장비 종류 아이콘 (C.681)
     if (wi?.kind === 'refine') return iconArt('v2-refine'); // 제련석 (C.681) — 그림 아이콘 (C.723)
     if (wi?.item && getGoldItem(wi.item)) return artOf({ ...row, id: wi.item }, big); // 옛 상점 물건(약·초기화권) = 그 물건 그림 (C.664)
@@ -317,7 +317,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
   const sellArt = (e: SellEntry): HTMLElement => {
     if (e.group === 'equipment') {
       const it = save.shared.gear.items.find((g) => `gear:${g.uid}` === e.key);
-      return gradeArt(iconArt(it ? gearIconId(it.kind, it.grade, it.legend, it.name) : 'i-unknown'), e.grade ?? 'normal');
+      return gradeArt(iconArt(it ? gearIconId(it.kind, it.grade, it.legend, it.name, it.opt) : 'i-unknown'), e.grade ?? 'normal');
     }
     if (e.group === 'food') return foodArt(e.key.slice('food-'.length) as FoodId); // 먹이 그림 (C.741) — 팔기 키 = food-<id>
     if (itemArtSrc(e.key)) return consumableArt(e.key); // 소모품 그림 (C.762) — 팔기 키 = 소모품 id

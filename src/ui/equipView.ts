@@ -55,17 +55,21 @@ export function battleSlotName(faction: Pick<FactionConfig, 'gearScreen'>): stri
 
 /** 장비 그림: 종류 아이콘 + 등급 색 (그림 파일은 나중 — GDD 91장 8번) */
 /** 장비 아이콘 id (GDD 14-4 v6.459, C.729): 전설(이름 장비) 제 그림 `gear-<전설 id>` → 노말~영웅 종류 그림 `gear-<종류>` → 종류 아이콘. 그림 파일이 없으면 다음 것 */
-export function gearIconId(kind: GearKind, grade: string, legend?: string, name?: string): string {
+/** opt = 옵션 종류(방어구 5종·장신구 옵션): 노말~영웅에 옵션별 그림 `gear-<종류>-<옵션>` 이 있으면 종류 그림보다 먼저 (GDD 9-1 v6.512, C.788 — 체력 방어구 = 흰 옷) */
+export function gearIconId(kind: GearKind, grade: string, legend?: string, name?: string, opt?: string): string {
   const named = legend ? undefined : gearNamedByName(name, kind); // 이름 있는 영웅 장비(부대장 완장)도 제 그림
   const own = legend ? `gear-${legend}` : named ? `gear-${named.id}` : '';
   if (own && iconImage(own)?.src) return own;
+  if (grade === 'legendary') return GEAR_KIND_ICONS[kind];
+  const byOpt = opt ? `gear-${kind}-${opt}` : '';
+  if (byOpt && iconImage(byOpt)?.src) return byOpt;
   const byKind = `gear-${kind}`;
-  return grade !== 'legendary' && iconImage(byKind)?.src ? byKind : GEAR_KIND_ICONS[kind];
+  return iconImage(byKind)?.src ? byKind : GEAR_KIND_ICONS[kind];
 }
 /** 장비 그림 (C.741, GDD 9-1 v6.471 — 사용자 2026-12-09 "장비도 좆만해서 하나도 안보이고"): 그림 파일이 있으면 칸 맞춤 그림(fitArt — 여백 뺀 그림이 칸의 약 80%, 정수 배율),
  *  그림 없는 기본 아이콘(방패·토끼 등)은 같은 칸 비율로 키운 아이콘(bha-itemart--fiticon). 칸 = 부모 그림 자리 */
-export function gearArt(kind: GearKind, grade: string, legend?: string, name?: string): HTMLElement {
-  const id = gearIconId(kind, grade, legend, name);
+export function gearArt(kind: GearKind, grade: string, legend?: string, name?: string, opt?: string): HTMLElement {
+  const id = gearIconId(kind, grade, legend, name, opt);
   const src = iconImage(id)?.src;
   const a = src ? fitArt(src) : iconArt(id);
   if (!src) a.classList.add('bha-itemart--fiticon');
@@ -247,7 +251,7 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
   });
   // [판매] 없음 — 판매는 상점 [판매] 탭에서만 (C.697 GDD 9-3, 사용자 2026-12-08 "판매창 왜넣어놓지? 상점에 판매창이 버젓이 있는데")
   close = itemDialog({
-    heading: equipTitle(faction), name: gearName(it, faction), desc: lines.join('\n'), art: gearArt(it.kind, it.grade, it.legend, it.name),
+    heading: equipTitle(faction), name: gearName(it, faction), desc: lines.join('\n'), art: gearArt(it.kind, it.grade, it.legend, it.name, it.opt),
     have: `골드 ${save.shared.tradeCoins} · 장비 ${g.items.length}/${GX.cap}`, lock: locked, actions,
   });
 }
@@ -369,7 +373,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     b.dataset.slot = s;
     b.dataset.drag = 'slot';
     // 낀 장비 = 그 장비 그림 + 이름 (C.741, 사용자 2026-12-09 "착용해도 왼쪽 착용장비창 안바뀜"), 빈 칸 = 종류 아이콘 + 칸 이름
-    b.append(it ? gearArt(it.kind, it.grade, it.legend, it.name) : icon(GEAR_KIND_ICONS[GEAR_SLOT_KIND[s]]), h('span', 'bha-eqslot__name', it ? shownName(gearName(it, faction)) : gearSlotName(s, faction)));
+    b.append(it ? gearArt(it.kind, it.grade, it.legend, it.name, it.opt) : icon(GEAR_KIND_ICONS[GEAR_SLOT_KIND[s]]), h('span', 'bha-eqslot__name', it ? shownName(gearName(it, faction)) : gearSlotName(s, faction)));
     if (it?.plus) b.append(h('b', 'bha-eqslot__plus', `+${it.plus}`));
     b.setAttribute('aria-label', `${gearSlotName(s, faction)}: ${it ? gearName(it, faction) : '비어 있음'}`);
     b.title = it ? gearName(it, faction) : '비어 있음 — 오른쪽에서 골라 착용';
@@ -471,7 +475,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   const gearCards = ui.tab === 'pet' ? petCards : sortGear(ui.tab === 'all' ? g.items : g.items.filter((i) => i.kind === ui.tab), ui.sort, isWorn).map((it) => {
     const worn = equippedSlotOf(g, it.uid);
     const card = itemCard({
-      id: it.uid, name: gearName(it, faction), art: gearArt(it.kind, it.grade, it.legend, it.name), grade: it.grade,
+      id: it.uid, name: gearName(it, faction), art: gearArt(it.kind, it.grade, it.legend, it.name, it.opt), grade: it.grade,
       badge: worn ? (slotsForKind(it.kind).length > 1 ? `${slotsForKind(it.kind).indexOf(worn) + 1}번 착용` : '착용') : undefined, // C.741: 장신구 = 'n번 착용'
       state: worn ? 'worn' : undefined,
       onClick: () => openGear(faction, save, it.uid, changedAt(`item:${it.uid}`)),
