@@ -1,6 +1,7 @@
 // UI 전수조사 화이트리스트 (C.770): 의도된 겹침·예외. 하나하나 이유를 적는다 — 이유 없는 항목은 넣지 않는다.
 // kind = 문제 종류(정규식), key = 요소 열쇠 '태그.bha클래스|이름'(겹침은 'A ↔ B'), path = 조상 bha 클래스 길, detail = 설명 글(모두 정규식, 선택)
 const LIST = [
+  { kind: '.', path: 'bha-test', why: '테스트 모드 전용 패널(개발용, 일반 플레이어 화면 아님)' },
   { kind: '^겹침$', key: 'bha-art\\.bha-char\\|[^↔]*↔ button\\.bha-art\\.bha-prop\\||bha-art\\.bha-prop\\|[^↔]*↔ button\\.bha-art\\.bha-char\\|', path: 'bha-worldmap', why: '월드맵 캐릭터는 지금 있는 장소(홈 — 호로 둥지·사신 대원실) 그림 위에 서는 게 규칙(GDD 6절 월드맵)' },
   { kind: '^겹침$', key: '^button\\.bha-room__status\\|.*↔ (button\\.bha-info\\.bha-room__statusinfo|svg\\.bha-icon)\\|', why: '상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다' },
   { kind: '^겹침$', key: 'bha-room__bubble', why: '말풍선 꼬리가 캐릭터 머리 위에 몇 px 걸치는 배치(말풍선은 캐릭터 머리에 붙는다)' },

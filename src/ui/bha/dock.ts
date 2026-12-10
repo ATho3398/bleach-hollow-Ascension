@@ -13,6 +13,7 @@ import { fixParticles } from '../../engine/josa';
 import { BALANCE } from '../../config/balance';
 import { enableDragScrollX, revealInRow } from './dragScroll';
 import { itemArtSrc } from './itemArt';
+import { bagIconId } from './lootGrid';
 import { foodArtSrc, foodKindOf, foodKindOfFood, loadFoodKind, nextFoodKind, saveFoodKind } from './foodRows';
 
 export interface DockMenuItem {
@@ -228,7 +229,7 @@ export function createDock(o: DockOpts): Dock {
           art.alt = '';
           art.draggable = false;
           b.append(art);
-        }
+        } else b.append(iconBox(bagIconId(id, 'food'))); // 그림 없는 먹이도 같은 크기 그림 자리에 아이콘 (C.783)
         b.append(name, foodCardFx(o.foodEffectsNow?.(id) ?? foodEffectList(id), faction));
         b.onclick = () => {
           if (o.foodCount(id) <= 0) return;
@@ -268,7 +269,7 @@ export function createDock(o: DockOpts): Dock {
           art.alt = '';
           art.draggable = false;
           b.append(art);
-        }
+        } else b.append(iconBox(bagIconId(q.id, 'consumable'))); // 그림 없는 물건도 같은 크기 그림 자리에 아이콘 (C.783 — 가방 칸과 같은 아이콘)
         b.append(name, el('small', '', q.brief)); // 아래 글 = 짧은 효과·쓰는 곳만, 못 쓰면 흐림으로만 (C.698 — 사유 글 없음)
         b.setAttribute('aria-label', `${q.name} ${q.count}개, ${q.brief}${q.lock ? ' (지금은 못 씀)' : ''}`);
         b.disabled = q.lock !== null;
@@ -371,4 +372,11 @@ export function createDock(o: DockOpts): Dock {
       }
     },
   };
+}
+
+/** 그림 파일이 없는 먹이·소모품 칸의 그림 자리 (C.783): 도트 그림과 같은 상자에 가방 칸과 같은 아이콘 */
+function iconBox(id: string): HTMLElement {
+  const box = el('span', 'bha-homedock__foodart bha-homedock__foodicon');
+  box.append(icon(id));
+  return box;
 }

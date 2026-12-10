@@ -373,7 +373,7 @@ function layoutInPage(cfg) {
   const parents = new Set();
   for (const a of atoms) { const c = a.e.closest('[class*="bha-"]'); if (c?.parentElement) parents.add(c.parentElement); }
   for (const e of scope.querySelectorAll('*')) if (e.children.length >= 3) parents.add(e);
-  for (const par of parents) {
+  for (const par of (ROT ? [] : parents)) { // 세로 폰은 같은 배치를 돌린 것 — 가로에서 본다
     if (!inTop(par) || !shown(par)) continue;
     const groups = new Map();
     for (const c of par.children) {
@@ -471,6 +471,7 @@ function layoutInPage(cfg) {
     if (A.e.contains(B.e) || B.e.contains(A.e)) continue;
     const ca = cardOf(A.e); if (!ca || ca !== cardOf(B.e)) continue;
     if (blockOf(A.e) === blockOf(B.e)) continue;
+    if (A.e.closest('.bha-more') || B.e.closest('.bha-more')) continue; // '더 있음' 띠는 내용 위에 얹는 안내
     const vo = Math.min(A.body.bottom, B.body.bottom) - Math.max(A.body.top, B.body.top);
     if (vo < Math.min(A.body.height, B.body.height) * 0.5) continue;
     const gap = Math.max(B.body.left - A.body.right, A.body.left - B.body.right);
@@ -478,6 +479,34 @@ function layoutInPage(cfg) {
     const tk = [keyOf(A.e), keyOf(B.e)].sort().join('↔');
     if (tightSeen.has(tk)) continue; tightSeen.add(tk);
     out.push({ kind: '글자 붙음', key: `${keyOf(A.e)} ↔ ${keyOf(B.e)}`, detail: `같은 칸 안 두 글자 사이 ${Math.round(gap)}px (< 4px)`, rect: R(A.r), path: pathOf(A.e) });
+  }
+
+  // ⑪ 카드 안 그림이 작음 (C.783, 사용자 2026-12-10 "그림 들어가고 블록형태인건 사진 다 크게 보이게 해"): 테두리·바탕 있는 카드(가로세로 비 0.5~2, 48px 이상)에
+  //    그림(img·canvas·svg)과 글자가 함께 있는데 가장 큰 그림이 카드 안쪽 넓이의 35% 미만이거나 높이가 카드 높이의 55% 미만
+  const cardSeen = new Set();
+  for (const c of scope.querySelectorAll('button, [role="button"], div, li, section')) {
+    if (!inTop(c) || !shown(c) || !boxy(c)) continue;
+    if (c.matches('.bha-btn, .bha-chip, .bha-tag, .bha-info, .bha-panel, .bha-actfx, .bha-actfx *, [data-audit-skip]') || c.closest('.bha-dev__side')) continue;
+    const r = c.getBoundingClientRect();
+    const w = ROT ? r.height : r.width, h = ROT ? r.width : r.height;
+    if (w < 48 || h < 48 || w / h > 2 || h / w > 2) continue;
+    if (!(c.textContent || '').trim()) continue;
+    const arts = [...c.querySelectorAll('img, canvas, svg')].filter((d) => !d.parentElement.closest('svg') && shown(d));
+    if (!arts.length) continue;
+    // 카드 안에 다른 카드가 있으면(묶음 판) 카드가 아니다
+    if ([...c.querySelectorAll('button, [role="button"]')].some((x) => x !== c && boxy(x) && x.getBoundingClientRect().width > 40)) continue;
+    const cs2 = cs(c);
+    const iw = r.width - parseFloat(cs2.paddingLeft) - parseFloat(cs2.paddingRight), ih = r.height - parseFloat(cs2.paddingTop) - parseFloat(cs2.paddingBottom);
+    let best = null;
+    for (const d of arts) { const q = d.getBoundingClientRect(); if (!best || q.width * q.height > best.width * best.height) best = q; }
+    // 그림이 주인공인 카드만: 가장 큰 그림이 24px 이상(작은 아이콘 + 글 카드 — 타일 카드·상태 박스 등은 대상 아님)
+    if (Math.min(best.width, best.height) < 24) continue;
+    const ah = ROT ? best.width : best.height;
+    const fa = (best.width * best.height) / Math.max(1, iw * ih), fh = ah / h;
+    if (fa >= 0.35 && fh >= 0.55) continue;
+    const ck = [...c.classList].filter((x) => x.startsWith('bha-') && !x.startsWith('is-')).slice(0, 3).join('.');
+    if (cardSeen.has(ck)) continue; cardSeen.add(ck);
+    push('카드 그림 작음', c, `그림 ${Math.round(best.width)}×${Math.round(best.height)} · 카드 ${Math.round(r.width)}×${Math.round(r.height)} (넓이 ${Math.round(fa * 100)}% · 높이 ${Math.round(fh * 100)}%)`, r);
   }
 
   // 페이지 가로 스크롤

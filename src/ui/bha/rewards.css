@@ -57,3 +57,8 @@
 .bha-result__rewardsHead { margin: 0; font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); color: var(--bha-text-3); }
 .bha-result__rewards .bha-rewards__grid { max-height: none; overflow: visible; justify-content: start; grid-template-columns: repeat(auto-fill, 56px); }
 .bha-result__rewards .bha-rewards__cell { width: 56px; height: 56px; }
+/* C.783 보상 칸: 그림이 칸의 주인공(64 칸에 아이콘 40 · 맞춤 그림 48 · 그림 52×48) */
+.bha-rewards__art .bha-itemart .bha-icon { width: calc(var(--bha-sp-9) + var(--bha-sp-2)); height: calc(var(--bha-sp-9) + var(--bha-sp-2)); }
+.bha-rewards__art > .bha-itemart--fit, .bha-rewards__art > .bha-itemart--fiticon { width: var(--bha-sp-10); height: var(--bha-sp-10); }
+.bha-rewards__art img, .bha-rewards__art .bha-itemart--img { max-width: 52px; max-height: var(--bha-sp-10); }
+.bha-rewards__art { padding-bottom: var(--bha-sp-6); } /* 개수 글자 자리 */

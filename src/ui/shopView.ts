@@ -397,7 +397,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     const grid = itemGrid(shown.map((e) => {
       const picked = bulk?.picked.has(e.key) ?? false;
       const c = itemCard({
-        id: e.key, name: e.name, detail: `보유 ${e.count}`, art: sellArt(e), // 값은 아래 가격 칸(한 개) — 상세 창에서 개수 고르면 '골드 +n'
+        id: e.key, name: e.name, badge: `보유 ${e.count}`, art: sellArt(e), // C.783: '보유 n' = 오른쪽 위 배지(격자 카드엔 설명 줄 없음) // 값은 아래 가격 칸(한 개) — 상세 창에서 개수 고르면 '골드 +n'
         foot: e.lock ?? `${TRADE_CURRENCY_NAME} +${e.unit}`, price: e.lock ? undefined : { icon: CUR_ICON.gold, value: e.unit },
         state: e.lock ? 'locked' : undefined,
         onClick: () => {

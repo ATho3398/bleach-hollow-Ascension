@@ -317,3 +317,32 @@
 .bha-shop__bulkinfo { display: inline-flex; align-items: center; gap: var(--bha-sp-1); font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-bold); color: var(--bha-text-1); }
 .bha-shop__bulkinfo .bha-icon { width: 16px; height: 16px; color: var(--bha-sp); }
 .bha-shop__bulkwarn { margin: var(--bha-sp-2) 0 0; font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-bold); color: var(--bha-warn); }
+
+/* ═════ C.783 그림 카드 = 그림이 주인공 (사용자 2026-12-10 "음식 더 크게 보이게 하라니까;; 그림 들어가고 블록형태인건 사진 다 크게 보이게 해") ═════
+   격자 카드: 그림 칸 = 카드 안쪽 폭 전체 × 높이 96(sp-10 × 2), 어두운 작은 네모 바탕 없음, 그림은 칸에 들어가는 가장 큰 정수 배율(pixelFit — 흐림 없이),
+   아이콘(그림 없는 물건)도 같은 칸 크기. 설명 줄은 상세 창에만(이름 · 배지 · 값만). 스킨 상자·장비 격자는 아래 따로 */
+.bha-itemgrid > .bha-itemcard:not(.bha-skinbox .bha-itemcard):not(.bha-itemgrid--equip .bha-itemcard) > .bha-itemcard__art { position: relative; width: 100%; height: calc(var(--bha-sp-10) * 2); flex: none; background: none; box-shadow: none; }
+.bha-itemgrid > .bha-itemcard:not(.bha-skinbox .bha-itemcard) > .bha-itemcard__detail { display: none; }
+.bha-itemcard__art > img.is-pixelfit { position: absolute; max-width: none; max-height: none; object-fit: fill; image-rendering: pixelated; }
+.bha-itemgrid > .bha-itemcard:not(.bha-skinbox .bha-itemcard) > .bha-itemcard__art .bha-icon { width: calc(var(--bha-sp-10) + var(--bha-sp-6)); height: calc(var(--bha-sp-10) + var(--bha-sp-6)); }
+.bha-itemgrid > .bha-itemcard:not(.bha-skinbox .bha-itemcard) > .bha-itemcard__art > .bha-itemart:not(img) { width: 100%; height: 100%; display: grid; place-items: center; background: none; box-shadow: none; }
+.bha-itemgrid > .bha-itemcard:not(.bha-skinbox .bha-itemcard) > .bha-itemcard__art > .bha-itemart--swatch { width: calc(var(--bha-sp-10) + var(--bha-sp-6)); height: calc(var(--bha-sp-10) + var(--bha-sp-6)); }
+.bha-itemgrid > .bha-itemcard:not(.bha-skinbox .bha-itemcard) > .bha-itemcard__art > img:not(.is-pixelfit) { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.bha-itemgrid:has(> .bha-itemcard):not(.bha-itemgrid--equip):not(.bha-skinbox .bha-itemgrid) { grid-auto-rows: minmax(min-content, auto); } /* 줄 높이 = 카드 내용(overflow:hidden 카드의 auto 줄은 min-height 에 멈춘다) */
+/* C.783 장비 격자(84px 줄): 그림 칸이 이름 위 남는 높이를 다 쓴다 */
+.bha-itemgrid--equip .bha-itemcard { justify-content: flex-start; }
+.bha-itemgrid--equip .bha-itemcard__art { position: relative; flex: 1 1 0; width: 100%; height: auto; min-height: 0; }
+.bha-itemgrid--equip .bha-itemcard__art > .bha-itemart:not(img):not(.bha-itemart--fit):not(.bha-itemart--fiticon) { width: 100%; height: 100%; display: grid; place-items: center; background: none; box-shadow: none; }
+.bha-itemgrid--equip .bha-itemcard__art .bha-icon { width: var(--bha-sp-9); height: var(--bha-sp-9); }
+/* C.783 장비 칸·출정품 칸·전투 소모품 칸: 아이콘 크게(칸 높이의 절반 넘게) */
+.bha-eqslot .bha-icon { width: calc(var(--bha-sp-9) + var(--bha-sp-2)); height: calc(var(--bha-sp-9) + var(--bha-sp-2)); }
+.bha-equip-page .bha-eqslot .bha-icon { width: calc(var(--bha-sp-9) + var(--bha-sp-4)); height: calc(var(--bha-sp-9) + var(--bha-sp-4)); }
+.bha-eqslot { padding-top: var(--bha-sp-1); padding-bottom: var(--bha-sp-1); gap: 0; }
+
+/* C.783 보강: 그림 없는 물건(아이콘)도 그림 칸을 다 쓴다(96, 칸이 좁으면 칸 폭) · 스킨 상자 '기본' 아이콘 · 우라하라 큰 카드는 그림 칸이 남는 높이를 쓴다 */
+.bha-itemgrid > .bha-itemcard:not(.bha-skinbox .bha-itemcard):not(.bha-itemgrid--equip .bha-itemcard) > .bha-itemcard__art .bha-icon { width: min(100%, calc(var(--bha-sp-10) * 2)); height: auto; max-height: 100%; aspect-ratio: 1; }
+.bha-skinbox .bha-itemcard__art > .bha-icon, .bha-skinbox .bha-itemcard__art .bha-itemart > .bha-icon { width: 75%; height: auto; aspect-ratio: 1; }
+.bha-shop[data-shop="wanderer"][data-tab="wanderer"] .bha-itemcard > .bha-itemcard__art { flex: 1 1 auto; height: auto; min-height: calc(var(--bha-sp-10) * 2); }
+.bha-eqslot--sortie .bha-icon, .bha-eqslot--battle .bha-icon { width: calc(var(--bha-sp-9) + var(--bha-sp-3)); height: calc(var(--bha-sp-9) + var(--bha-sp-3)); }
+.bha-equip-page .bha-eqslot .bha-icon { width: calc(var(--bha-sp-9) + var(--bha-sp-5)); height: calc(var(--bha-sp-9) + var(--bha-sp-5)); }
+.bha-bmappick__chip { gap: var(--bha-sp-2); } /* 글자 붙음: 이름 ↔ ×개수 4px */

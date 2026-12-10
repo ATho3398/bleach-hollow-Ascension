@@ -105,7 +105,7 @@
 .bha-homedock__traynote { flex: 1 0 100%; display: flex; justify-content: flex-end; line-height: 1; }
 .bha-homedock__traynote[hidden] { display: none; }
 /* 먹이 도트 (GDD 4-4 v6.440, C.710): 34×32 그림 1배 그대로(도트가 뭉개지지 않게) */
-.bha-homedock__foodart { flex: none; width: 34px; height: 32px; image-rendering: pixelated; pointer-events: none; }
+.bha-homedock__foodart { flex: none; width: 68px; height: 64px; image-rendering: pixelated; pointer-events: none; } /* C.783: 34×32 도트 2배(정수) — 사용자 "음식 더 크게 보이게" */
 .bha-homedock__food small { white-space: nowrap; }
 /* C.770: 이름 + ×개수가 칸보다 길면(에너지 드링크 ×999) 개수를 다음 줄로 — 옛 nowrap 은 칸 밖으로 넘쳤다 */
 .bha-homedock__foodname { max-width: 100%; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.2; }
@@ -451,4 +451,13 @@
 /* 떠오름 숫자 = 박스 오른쪽 바깥(이름표·ⓘ 와 겹치지 않게) */
 .bha-room__power > .bha-power__delta { right: auto; bottom: auto; left: calc(100% + var(--bha-sp-4)); top: 0; text-shadow: 0 1px 0 var(--bha-scene-box); }
 /* C.780 (형제 카드 검사): 그림 없는 먹이·물건 칸도 그림 자리(34×32)를 비워 두어 이름·개수·효과 줄 높이를 맞춘다 */
-.bha-homedock__food:not(:has(> .bha-homedock__foodart))::before { content: ""; flex: none; width: 34px; height: 32px; }
+.bha-homedock__food:not(:has(> .bha-homedock__foodart))::before { content: ""; flex: none; width: 68px; height: 64px; }
+/* C.783: 먹이·소모품 칸 = 그림 2배 — 칸 위아래 여백을 줄여 그림이 칸 높이의 절반 넘게 · 소모품 줄도 먹이 줄처럼 한 줄 옆으로 넘김(두 줄이면 장면 위 상태창까지 덮었다) */
+.bha-homedock__food { padding-top: var(--bha-sp-1); padding-bottom: var(--bha-sp-2); gap: 0; }
+.bha-homedock__tray--items { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; scrollbar-width: none; }
+.bha-homedock__tray--items::-webkit-scrollbar { display: none; }
+.bha-homedock__tray--items .bha-homedock__item { flex: 0 0 calc((100% - 5 * var(--bha-sp-2)) / 5.5); }
+.bha-homedock__tray--items > .bha-homedock__traynote { flex: 0 0 auto; }
+/* C.783: 그림 파일 없는 칸 — 도트 그림과 같은 68×64 상자 가운데 아이콘 */
+.bha-homedock__foodicon { display: grid; place-items: center; color: var(--bha-text-2); }
+.bha-homedock__foodicon > svg { width: calc(var(--bha-sp-9) + var(--bha-sp-2)); height: calc(var(--bha-sp-9) + var(--bha-sp-2)); }

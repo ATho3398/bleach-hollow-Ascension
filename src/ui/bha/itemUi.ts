@@ -193,6 +193,7 @@ export function itemGrid(cards: HTMLElement[], empty: string, emptyIcon = 'i-she
   else grid.append(...cards);
   // 넘치면 바닥 '▼ 더 있음' — 화면에 붙은 뒤 부모 칸 아래에 띠를 단다
   requestAnimationFrame(() => { if (grid.isConnected && grid.parentElement) moreHint(grid, grid.parentElement); });
+  pixelFit(grid); // C.783: 카드 그림 = 칸에 들어가는 가장 큰 정수 배율 (사용자 "그림 들어가고 블록형태인건 사진 다 크게 보이게 해")
   return grid;
 }
 
@@ -215,7 +216,7 @@ export function moreHint(box: HTMLElement, host: HTMLElement = box.parentElement
 
 /** 띠 위 끝에 걸쳐 반쯤 보이는 글자 줄이 있으면 띠를 그 줄 위까지 키워 통째로 덮는다 (C.782, 마스터 지시 '스크롤 칸 첫 화면은 줄 경계에서 끝난다').
  *  기기 안 좌표(offset)로 잰다 — 회전한 세로 폰에서도 같다. 띠 기본 높이의 3배까지만 */
-function coverHalfLines(box: HTMLElement, more: HTMLElement): void {
+export function coverHalfLines(box: HTMLElement, more: HTMLElement): void {
   more.style.height = '';
   if (more.hidden) return;
   const base = more.offsetHeight;
