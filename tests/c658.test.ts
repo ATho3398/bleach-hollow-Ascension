@@ -37,7 +37,7 @@ describe('C.658 블록 칸 그림', () => {
   it('블록 안 계열 글자 없음 · 전투·장착 칸·흡수 후보가 같은 함수', () => {
     expect(read('src/ui/bha/v2/battle.ts')).not.toContain('bha-block__glyph');
     expect(read('src/ui/buildPanel.ts')).toContain('blockTileEl(');
-    expect(read('src/ui/absorbView.ts')).toContain('traitBlockTile(faction, id)');
+    expect(read('src/ui/absorbView.ts')).toContain("traitBlockTile(faction, id, 'md')"); // C.801 카드형 = md(62) 그림
     expect(read('src/ui/bha/v2/battle.ts')).toContain("blockTileColor(spec.kind ?? 'normal')"); // 체인 판 = 그 블록 속성 색
   });
 });

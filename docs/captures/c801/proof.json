@@ -1,0 +1,150 @@
+{
+  "shots": [
+    "01-hollow-3-landscape.png",
+    "02-shinigami-2-landscape.png",
+    "03-shinigami-3-landscape.png",
+    "04-hollow-2-portrait.png",
+    "05-shinigami-3-portrait.png"
+  ],
+  "errors": [],
+  "checks": {
+    "01-hollow-3-landscape": {
+      "count": 3,
+      "sameRow": true,
+      "listScroll": false,
+      "cardClipped": [
+        false,
+        false,
+        false
+      ],
+      "overlap": false,
+      "text": [
+        "불불 조새 블록기술강화 0/100✓ 고르기",
+        "불불 교새 블록기술강화 0/100✓ 고르기",
+        "불불 탄새 블록기술강화 0/100✓ 고르기"
+      ],
+      "size": [
+        [
+          137,
+          248
+        ],
+        [
+          137,
+          248
+        ],
+        [
+          137,
+          248
+        ]
+      ]
+    },
+    "02-shinigami-2-landscape": {
+      "count": 2,
+      "sameRow": true,
+      "listScroll": false,
+      "cardClipped": [
+        false,
+        false
+      ],
+      "overlap": false,
+      "text": [
+        "불불 참새 블록시해 능력강화 0/100✓ 고르기",
+        "권불불 권새 블록시해 능력강화 0/100✓ 고르기"
+      ],
+      "size": [
+        [
+          208,
+          248
+        ],
+        [
+          208,
+          248
+        ]
+      ]
+    },
+    "03-shinigami-3-landscape": {
+      "count": 3,
+      "sameRow": true,
+      "listScroll": false,
+      "cardClipped": [
+        false,
+        false,
+        false
+      ],
+      "overlap": false,
+      "text": [
+        "불불 참새 블록시해 능력강화 0/100✓ 고르기",
+        "권불불 권새 블록시해 능력강화 0/100✓ 고르기",
+        "불불 귀새 블록시해 능력강화 0/100✓ 고르기"
+      ],
+      "size": [
+        [
+          137,
+          248
+        ],
+        [
+          137,
+          248
+        ],
+        [
+          137,
+          248
+        ]
+      ]
+    },
+    "04-hollow-2-portrait": {
+      "count": 2,
+      "sameRow": false,
+      "listScroll": false,
+      "cardClipped": [
+        false,
+        false
+      ],
+      "overlap": false,
+      "text": [
+        "불불 조새 블록기술강화 0/100✓ 고르기",
+        "불불 교새 블록기술강화 0/100✓ 고르기"
+      ],
+      "size": [
+        [
+          124,
+          104
+        ],
+        [
+          124,
+          104
+        ]
+      ]
+    },
+    "05-shinigami-3-portrait": {
+      "count": 3,
+      "sameRow": false,
+      "listScroll": false,
+      "cardClipped": [
+        false,
+        false,
+        false
+      ],
+      "overlap": false,
+      "text": [
+        "불불 참새 블록시해 능력강화 0/100✓ 고르기",
+        "권불불 권새 블록시해 능력강화 0/100✓ 고르기",
+        "불불 귀새 블록시해 능력강화 0/100✓ 고르기"
+      ],
+      "size": [
+        [
+          124,
+          68
+        ],
+        [
+          124,
+          68
+        ],
+        [
+          124,
+          68
+        ]
+      ]
+    }
+  }
+}

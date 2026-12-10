@@ -464,11 +464,14 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
   /** 특성 후보 카드 (2단계 고르기 = 버튼. 옛 3단계 교체의 article 은 C.312 에 삭제) */
   function candCard(id: string): HTMLButtonElement {
     const t = getTrait(id);
-    const c = paintElement(el('button', 'bha-cand'), t.element);
+    // 카드형 (GDD 8-3 v6.525, C.801 — 사용자 2026-12-10 "이거도, 이제 흡수할 때, 카드형식으로 보여주자. 아이콘 보여주고 밑에 설명 쓰는 식으로"):
+    //  위 = 블록 그림 크게(+ 속성 글자 배지) · 아래 = 이름 · 새 블록/가진 블록 · 종류 · (패시브 효과 한 줄) · 강화 n/100 · ✓ 고르기. 후보 2~3장 한 줄에 나란히
+    const c = paintElement(el('button', 'bha-cand bha-cand--card'), t.element);
     c.type = 'button';
+    c.dataset.cand = id;
     const mark = el('span', 'bha-cand__mark');
     // 블록 칸 그림 (GDD 7-6 v6.385, C.658 — 전투 블록 바와 같은 함수) + 속성 글자 동그라미(색에만 기대지 않게)
-    const tile = traitBlockTile(faction, id);
+    const tile = traitBlockTile(faction, id, 'md');
     if (tile) mark.classList.add('has-tile');
     mark.append(...(tile ? [tile] : []), elementDot(t.element, faction.id));
     const top = el('span', 'bha-cand__top');
@@ -477,7 +480,9 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     const have = ownsTraitBlock(exp.build, id);
     const badge = chip(have ? '가진 블록' : '새 블록');
     badge.dataset.candStep = have ? 'owned' : 'new';
-    top.append(el('span', 'bha-cand__name', absorbBlockName(faction, id, formNow)), badge, ...traitTags(id));
+    const tags = el('span', 'bha-cand__tags');
+    tags.append(badge, ...traitTags(id));
+    top.append(el('span', 'bha-cand__name', absorbBlockName(faction, id, formNow)), tags);
     const foot = el('span', 'bha-cand__foot');
     foot.append(el('span', 'bha-num', `강화 ${enhanceFraction(exp.build, t.element)}`));
     // 카드 자체가 고르기 버튼이라는 표시 (GDD 100장 #50)
@@ -587,7 +592,8 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
       dockGo.push(giveUp);
     } else {
       // 후보 목록 = 남은 높이 고정(넘치면 그 안 스크롤) (GDD 173장 2)
-      const list = el('div', 'bha-stack bha-absorb__cands');
+      const list = el('div', 'bha-absorb__cands bha-absorb__cands--cards'); // 카드 한 줄 (C.801)
+      list.dataset.candCount = String(cands.length);
       for (const id of cands) {
         const c = candCard(id);
         first ??= c;
