@@ -1,0 +1,133 @@
+{
+  "shots": [
+    "01-battle-physical.png",
+    "03-battle-special.png"
+  ],
+  "errors": [],
+  "checks": {
+    "physical": {
+      "blocks": [
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "release",
+          "art": "shinigami-fire-physical-release",
+          "glyph": null,
+          "label": "불_해방"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-gwi-basic",
+          "glyph": null,
+          "label": "귀"
+        },
+        {
+          "kind": "normal",
+          "art": null,
+          "glyph": null,
+          "label": "권"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "release",
+          "art": "shinigami-fire-physical-release",
+          "glyph": null,
+          "label": "불_해방"
+        }
+      ],
+      "chains": [
+        {
+          "tab": "체인3",
+          "plate": "rgb(179, 167, 147)"
+        }
+      ],
+      "tileSize": [
+        62,
+        62
+      ]
+    },
+    "special": {
+      "blocks": [
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "release",
+          "art": "shinigami-fire-special-release",
+          "glyph": null,
+          "label": "불_해방"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-gwi-basic",
+          "glyph": null,
+          "label": "귀"
+        },
+        {
+          "kind": "normal",
+          "art": null,
+          "glyph": null,
+          "label": "권"
+        },
+        {
+          "kind": "normal",
+          "art": "shinigami-cham-basic",
+          "glyph": null,
+          "label": "참"
+        },
+        {
+          "kind": "release",
+          "art": "shinigami-fire-special-release",
+          "glyph": null,
+          "label": "불_해방"
+        }
+      ],
+      "chains": [
+        {
+          "tab": "체인3",
+          "plate": "rgb(179, 167, 147)"
+        }
+      ],
+      "tileSize": [
+        62,
+        62
+      ]
+    }
+  }
+}

@@ -7,6 +7,8 @@
     "hollow-tan-basic": { "size": 62, "rot": 20, "x": 14, "y": -4 },
     "shinigami-cham-basic": { "size": 49, "rot": 0, "x": 0, "y": 2 },
     "shinigami-gwi-basic": { "size": 62, "rot": 0, "x": -5, "y": 5 },
-    "niebla": { "size": 62, "rot": 0, "x": -1, "y": 3 }
+    "niebla": { "size": 62, "rot": 0, "x": -1, "y": 3 },
+    "shinigami-fire-physical-release": { "size": 62, "rot": 0, "x": 0, "y": 0, "provisional": true },
+    "shinigami-fire-special-release": { "size": 58, "rot": 0, "x": 0, "y": 4, "provisional": true }
   }
 }

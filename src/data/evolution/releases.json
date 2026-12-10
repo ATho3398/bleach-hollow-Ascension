@@ -76,7 +76,8 @@
       "shinigami": {
         "name": "봉수대",
         "command": "흔적을 남겨라",
-        "final": "천리봉수대연"
+        "final": "천리봉수대연",
+        "blockArt": "shinigami-fire-physical-release"
       }
     },
     "t4:fire:special": {
@@ -87,7 +88,8 @@
       "shinigami": {
         "name": "석양홍",
         "command": "해를 떨어뜨려라",
-        "final": "석양홍운"
+        "final": "석양홍운",
+        "blockArt": "shinigami-fire-special-release"
       }
     },
     "t4:fire:mixed": {

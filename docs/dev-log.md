@@ -1342,3 +1342,15 @@ BALANCE_VERSION 257 → 258. 세이브 형식 그대로(바뀐 모습은 지금 
 - **결과**(정수 배율 main 위, 가로·세로 × 호로·사신 × early/late, 깊이 2): 화면 626 · ⑫ 0 · ⑬ 0 · 남은 46 = 카드 그림 작음 44 · 설정 띠 줄 2 — 둘 다 그림 크게 패치(C.810)에서 고침.
 - **캡처** `docs/captures/c809/`(막대 보이게 띄운 1배): 01·02 가방 장비 격자 30% 내림 전/후(전 = 오른쪽 끝 긴 막대) · 03·04 칭호 도감 일반/히든 전(줄 폭 다름) · 05·06 후(같음, 히든 '더 있음' 없음) · 07 사신 세로 칭호 에픽 · 08 사신 세로 가방 장비.
 - 게임 규칙·밸런스·세이브 변화 없음(표시만).
+
+## C.812 — 사신 불 해방 블록 그림 2장: 사신 불+물리 = 불기둥 · 사신 불+특수 = 날아가는 불덩이 (GDD 7-6 → v6.532, S-23)
+
+사용자 2026-12-10 (불꽃 후보 5종 — 브랜치 `claude/block-icons` 5e8c3bd3 `candidates/fire/fire-1~5`) "사신 불+물리, 사신 불+특수만 적용해". 니에블라와 같은 길(C.658).
+
+- **그림** `docs/design/user-art/block-icons/shinigami-fire-physical-release.png`(= 후보 2 불기둥) · `shinigami-fire-special-release.png`(= 후보 3 날아가는 불덩이), 48×48. README 확정 표에 두 줄. 만든 법 `scripts/pixelfx/custom/custom/icon-fire-pillar.js`·`icon-fire-breath.js`(+ 공용 `_icon.js`)를 main 으로. 다른 후보(1·4·5)·호로 쪽·소로는 안 넣음, block-icons 브랜치는 안 건드림.
+- **배치** `src/data/blockArt.json` place: 불+물리 62px x0 y0(그림이 48칸을 꽉 채움 → 칸 전체) · 불+특수 58px x0 y+4(칠한 부분이 위로 3.5px 치우쳐 아래로 내림) — 둘 다 `provisional`(배치 도구로 맞추면 바꿈).
+- **굽기** `node scripts/block-icons/bake.cjs` → `public/art/block/<키>.png`(62×62, 둥근 사각형 밖 잘라 냄). 기존 6장·마스크 CSS 는 바뀐 것 없음.
+- **연결** `src/data/evolution/releases.json`: t4:fire:physical · t4:fire:special 의 shinigami 에 `"blockArt"`. 종족 분기 없음(데이터).
+- **화면**: 해방 블록 그림을 쓰는 곳은 전투 블록 바뿐(`battleView.ts` releaseArt — 니에블라와 같음). 가방 슬롯·상세에는 해방 블록 칸이 없어 바뀌는 곳 없음.
+- **테스트** `tests/c658.test.ts` 확정 그림 목록 8장 · 해방 블록 그림 3개(니에블라·사신 불+물리·사신 불+특수)로 갱신.
+- **캡처** `docs/captures/c812/`(1배, `node scripts/c812-proof.cjs`, 오류 0): 01 사신 불+물리 전투 블록 바(해방 블록 2칸) · 03 사신 불+특수 · 02·04 해방 블록 칸 한 장 · 05 두 칸 4배 확대(그림이 테두리 뒤, 둥근 칸 밖 잘림 정상).

@@ -15,6 +15,8 @@
 | `shinigami-gwi-basic.png` | 48×48 | 사신 '귀' 기본 블록 — 하늘색 에너지볼(번개무늬 없음, 사선) | 2026-11-19 04:4x "번개무늬 지우고 하늘색 디자인을, 사신 귀로 넣어" | pixelfx `custom/icon-orb`(= `projectiles/plasma-shot` 에서 번개무늬를 뺀 `custom/_plasma-plain`, 45°) 프레임 2 |
 | `shinigami-cham-basic.png` | 48×48 | 사신 '참' 기본 블록 — 날에 베인 자국 한 줄(얇게) | 2026-11-19 05:1x "날에 베인 자국 … 그걸 사신 참으로 넣어" | pixelfx `custom/icon-cut`(= `melee/claw-swipe` 의 상처 한 줄, 두께 5.5) 프레임 5 |
 | `niebla.png` | 48×48 | **니에블라** 아이콘 — 안개 낀 밤 연못(칸을 꽉 채운 풍경 그림). 게임 데이터에는 `src/data/evolution/releases.json` 에 '니에블라'가 있다 | 2026-11-19 05:2x "얘 니에블라 아이콘임" | pixelfx `custom/icon-pond` 프레임 21 |
+| `shinigami-fire-physical-release.png` | 48×48 | **사신 불+물리** 해방 블록 — 불기둥(언령 '흔적을 남겨라', 봉화 기술). 게임 키 = `releases.json` t4:fire:physical shinigami `blockArt` | 2026-12-10 "사신 불+물리, 사신 불+특수만 적용해" (불꽃 후보 5종 중 2번 불기둥) | pixelfx `custom/icon-fire-pillar`(= `fire/flame-pillar` 을 48칸에, `scripts/pixelfx/custom/custom/icon-fire-pillar.js`) |
+| `shinigami-fire-special-release.png` | 48×48 | **사신 불+특수** 해방 블록 — 날아가는 불덩이(언령 '해를 떨어뜨려라', 일반 공격 한 방). 게임 키 = `releases.json` t4:fire:special shinigami `blockArt` | 2026-12-10 같은 말 (후보 3번 불덩이) | pixelfx `custom/icon-fire-breath`(= `fire/fire-breath` 를 48칸에) |
 
 **이름으로 기억한다 (사용자 2026-11-19 "이런식으로 이름으로 기억해놨다가 게임에 넣어")**: 사용자가 그림에 게임 이름(니에블라 등)을 붙여 주면 파일 이름·이 표에 그 이름을 적어 두고, 게임에 넣으라고 할 때 그 이름의 기술·블록에 연결한다. 자세한 그림을 주문받을 때 필요한 정보는 `REQUEST-GUIDE.md`.
 
@@ -41,4 +43,4 @@
 
 ## 확정 배치 값
 
-`placements.json` — 배치 도구 [저장] 값(db `placements/current`)을 옮겨 적은 것. **2026-11-19 05:33 KST 저장분(db 최신, C.658 에서 다시 읽음)**: 호로 조 48px x+3 y+2 · 호로 교 48px x0 y+1 · 호로 탄 62px x+14 y−4 회전 20° · 사신 참 49px x0 y+2 · 사신 귀 62px x−5 y+5 · 니에블라 62px x−1 y+3. (05:11 저장분 = 조·교·귀 48px 만 있던 옛 값.) 게임 쪽 기준은 `src/data/blockArt.json`.
+`placements.json` — 배치 도구 [저장] 값(db `placements/current`)을 옮겨 적은 것. **2026-11-19 05:33 KST 저장분(db 최신, C.658 에서 다시 읽음)**: 호로 조 48px x+3 y+2 · 호로 교 48px x0 y+1 · 호로 탄 62px x+14 y−4 회전 20° · 사신 참 49px x0 y+2 · 사신 귀 62px x−5 y+5 · 니에블라 62px x−1 y+3. 사신 불+물리 62px x0 y0 · 사신 불+특수 58px x0 y+4 = C.812 처음 값(칠해진 부분이 가운데, provisional — 배치 도구로 맞추면 바꿈). (05:11 저장분 = 조·교·귀 48px 만 있던 옛 값.) 게임 쪽 기준은 `src/data/blockArt.json`.
