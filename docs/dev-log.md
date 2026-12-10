@@ -1473,3 +1473,14 @@ BALANCE_VERSION 257 → 258. 세이브 형식 그대로(바뀐 모습은 지금 
 - **화면** `statusBox.ts paintFootHp(box, nameTag, fraction, maxHp)` = [이름][meter thin(6px)][`.bha-room__hpnum` 'n/n'] · `footOffsetPx(char)` = 그림(img·canvas)에서 `footCenterOf`(C.795) 로 발 중심 → 기기 안 좌표(세로 폰 회전 무관)로 상자 가운데와의 차이 px. `room.css .bha-room__hp` = 바탕·여백 없음, `--foot-ink`(바탕 색 `--bha-bg-0` 1px 테두리) 글자, 막대 40px, 이름 최대 76px(넘치면 fitFootName: fs-sm → fs-xs → 말줄임 — 1px 반올림 오차는 넘침 아님), left = 장면 끝 묶음 + `--foot-dx`, top = min(발 + sp-2, 아래 끝 − sp-6), 30% 아래 숫자 위험 색. 방(`roomView` — 그림 load·자리 잡기 때 다시 잼)·온천(`spaView`) 같은 함수. 가려진 화면 회복 창(actFx)은 옛 140 막대 그대로. 새 색·간격 없음, 종족 분기 없음.
 - **테스트** `tests/c817.test.ts`(판 없음·테두리 토큰 · thin 막대 + 밖 숫자 · 발 중심·아래 끝) · 옛 문자열 검사 고침 c170·c198·c318·c326·locomotion.
 - **캡처** `docs/captures/c817/`(1배, `node scripts/c817-proof.cjs`, 오류 0): 00 전/후(왼쪽 C.791 · 오른쪽 이번) · 01 사신 'dsq'(줄 126px) · 02 호로 한글 7자(작은 글자로 다 들어감, 180) · 03 W×12(작은 글자 + 말줄임, 180) · 04 호로 거구(작은 몸) · 05 길리안(큰 몸, 발 중심 −6px) · 06 사신 1단계 · 07 세로 폰 · 08 체력 20%(위험 색) · 09 온천.
+
+## C.818 — 견성겸·사신대행증·은백풍화사 = 사용자가 준 새 그림 그대로 (C.804 바로잡음, GDD 14-4, S-23)
+
+사용자 2026-12-10 "사신 대행증, 은백풍화사랑 견성겸 내가 새로 준 이미지로 넣어야지 왜 원래 이미지로 넣음?"(마스터 전달) — C.804 는 사용자가 같은 말에 붙여 준 새 그림 3장을 쓰지 않고, 그 전에 이 세션이 도트화한 옛 그림을 넣었다(이 세션 실수).
+
+- **그림 교체**(다시 도트화하지 않고 사용자 파일 그대로): `public/art/gear-lg-kenseikan.png`(64×64) · `gear-lg-ginpaku.png`(64×64) · `gear-lg-substitute-badge.png`(원본 66×64 → 위아래 투명 1칸씩 덧대 66×66, 픽셀 그대로 · `iconImages.json` size 66).
+- **원본 보관** `docs/design/user-art/gear-1210/`(README 포함).
+- 의혼환(토끼 통)은 사용자가 새 그림을 주지 않아 C.804 그림 그대로.
+- **퀸시 제복**(마력 방어구) 새 그림은 이 세션 디스크에 파일이 없어 넣지 못했다 — 다시 받아야 한다.
+- **캡처** `docs/captures/c818/01-before-top_after-bottom_x4.png`(그림 파일 4배 — 위 = C.804, 아래 = 지금).
+- 게임 규칙·밸런스·세이브 변화 없음.
