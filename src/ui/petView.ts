@@ -3,12 +3,13 @@
 // 바꾸면 같은 창을 새 값으로 다시 연다(붕옥 강화 창과 같은 방식). 종족 무관 — 이름은 종족 설정 petNames·statName, 수치는 engine/pet.ts.
 import { BALANCE } from '../config/balance';
 import type { FactionConfig } from '../engine/faction';
-import { affinityOf, petAttackOf, petTraitEnhanceCost, petUniqueNumbers, petUpgradeCost, petWearingTrait, PET_TRAIT_KINDS, PET_UP_KEYS, type PetUpKey } from '../engine/pet';
+import { affinityOf, petAttackOf, petTraitEnhanceCost, petUniqTracks, petUpgradeCostTo, petUpMax, petWearingTrait, PET_TRAIT_KINDS, PET_UP_KEYS, type PetUpKey } from '../engine/pet';
+import { BULK_STEPS, bulkStepTarget } from './bha/bulkEnhance';
 import { evoExtraPetPower } from '../data/evolution/uniques';
 import type { SaveData } from '../game';
 import {
   buyPetTrait, choosePet, choosePet2, enhancePetTraitWithGold, equipPetTrait, petAffinityProgress, petAffinityText, petName, petSlotOf, petTraitName, petTraitText, petUniqueName,
-  petUniqueHasValue, petUniqueSpeedName, petUniqueText, upgradePetWithGold,
+  petUniqueText, upgradePetBulk,
 } from '../inventory';
 import { button, h, icon } from './bha/dom';
 import { itemDialog, moreHint, pixelFit } from './bha/itemUi';
@@ -19,13 +20,9 @@ import type { PetArtFaction } from './bha/pet';
 const PX = BALANCE.provisional.pets;
 const pct = (v: number): string => `${Math.round(v * 1000) / 10}%`;
 
-/** 강화 축 이름 (④는 펫마다 유지 시간·주기·타일 확률) */
-export function petUpName(id: string, key: PetUpKey): string {
-  if (key === 'atk') return '공격력';
-  if (key === 'spd') return '공격 속도';
-  if (key === 'uval') return '고유 특성 수치';
-  const sp = petUniqueSpeedName(id);
-  return sp ? `고유 특성 속도(${sp})` : '고유 특성 속도';
+/** 강화 축 이름 (C.820 GDD 9-4 v6.538 — 사용자 2026-12-10 "펫 공격력, 펫 공격속도로 이름 바꾸고"): 고유 특성 = 수치·속도 한 축 */
+export function petUpName(_id: string, key: PetUpKey): string {
+  return key === 'atk' ? '펫 공격력' : key === 'spd' ? '펫 공격 속도' : '고유 특성';
 }
 
 type Faction = FactionConfig & PetArtFaction;
@@ -52,24 +49,16 @@ function petFrame(save: SaveData, id: string, art: () => HTMLElement, right: HTM
   return box;
 }
 
-/** 강화 한 줄의 효과 값 (같은 엔진 값 — petAttackOf·petUniqueNumbers). next = 한 단계 올린 값 */
-function upValue(carry: { id: string; level: number; up: Record<PetUpKey, number> }, key: PetUpKey, next: boolean): string {
-  const c = next ? { ...carry, up: { ...carry.up, [key]: carry.up[key] + 1 } } : carry;
-  const sec = (v: number) => `${Math.round(v * 100) / 100}초`;
-  if (key === 'atk') return pct(petAttackOf(c)?.fraction ?? 0);
-  if (key === 'spd') return sec(petAttackOf(c)?.seconds ?? 0);
-  const n = petUniqueNumbers(c);
-  if (!n) return '';
-  if (key === 'uval') return pct(n.value);
-  const sp = BALANCE.provisional.pets.unique[carry.id]?.speed;
-  return sp === 'value2' ? pct(n.value2) : sp === 'both' ? `${sec(n.every)}·${sec(n.duration)}` : sec(n.every);
+type PetCarryUp = { id: string; level: number; up: Record<PetUpKey, number> };
+/** 축 하나의 효과 글 (같은 엔진 값 — petAttackOf·petUniqueText). 펫 공격력 = '피해 56%', 펫 공격 속도 = '2초마다', 고유 특성 = 설명 그대로 */
+export function petUpValue(carry: PetCarryUp, key: PetUpKey, faction: { id: string }): string {
+  if (key === 'atk') return `피해 ${pct(petAttackOf(carry)?.fraction ?? 0)}`;
+  if (key === 'spd') return `${Math.round((petAttackOf(carry)?.seconds ?? 0) * 100) / 100}초마다`;
+  return petUniqueText(carry, faction);
 }
-/** 효과 '지금 → 다음' 한 줄 (최대면 지금만): 공격력 = '피해 56% → 57%', 공격 속도 = '2초 → 1.96초마다' */
-function upEffect(carry: { id: string; level: number; up: Record<PetUpKey, number> }, key: PetUpKey, max: boolean): string {
-  const now = upValue(carry, key, false);
-  const txt = max ? now : `${now} → ${upValue(carry, key, true)}`;
-  return key === 'atk' ? `피해 ${txt}` : key === 'spd' ? `${txt}마다` : txt;
-}
+const withUp = (carry: PetCarryUp, key: PetUpKey, lv: number): PetCarryUp => ({ ...carry, up: { ...carry.up, [key]: lv } });
+/** 이 펫에서 이 축을 강화할 수 있나 (고유 특성 = 옛 수치·속도 축이 하나라도 있을 때 — 요루이치·까마귀 = 속도만, 콘 = 수치만) */
+const canUp = (id: string, key: PetUpKey): boolean => key !== 'uniq' || petUniqTracks(id) > 0;
 
 /** 펫 창 = 상세 + 강화 한 창 (C.793 GDD 9-4 v6.517 — 사용자 2026-12-10 "펫 강화창 이게 최선임? 그리고 펫 강화 한번 하려면, 가방-장비-팻-펫 클릭-강화하기 클릭이잖아. 존나 길어"):
  *  왼쪽 = 큰 그림 · 이름 · 친밀도 / 오른쪽 = 고유 특성 한 줄 · 강화 4줄(같은 틀 카드: 이름 · +n/최대 · 효과 지금 → 다음 · 같은 폭 [골드 n]/'최대') · 공통 특성 3칸 /
@@ -88,37 +77,25 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
 
   const right = h('div', 'bha-petpane');
   right.dataset.petInfo = '';
-  // 고유 특성 한 줄 (2번째 칸이면 피해 배율 한 줄 덧붙임)
+  // 고유 특성 칸 = 단계 + 지금 효과 → 다음 효과 (C.820 — 사용자 2026-12-10 "고유특성 설명칸에다가 강화도 달아놓으면")
+  const uMax = petUpMax('uniq');
   const uniq = h('div', 'bha-petpane__unique');
-  uniq.append(h('b', '', `고유 특성 · ${petUniqueName(id, faction.id)}`), h('span', '', petUniqueText(carry, faction)));
+  uniq.dataset.petUpRow = 'uniq';
+  const uHead = h('div', 'bha-petpane__uhead');
+  uHead.append(h('b', '', `고유 특성 · ${petUniqueName(id, faction.id)}`), h('b', `bha-petup__lv${o.up.uniq > 0 ? ' is-up' : ''}`, canUp(id, 'uniq') ? `+${o.up.uniq}/${uMax}` : '강화 없음'));
+  uniq.append(uHead, h('span', '', petUniqueText(carry, faction)));
+  if (canUp(id, 'uniq') && o.up.uniq < uMax) uniq.append(h('small', 'bha-petpane__next', `→ +${o.up.uniq + 1}: ${petUniqueText(withUp(carry, 'uniq', o.up.uniq + 1), faction)}`));
   if (slot === 2) uniq.append(h('small', '', `2번째 칸 — 피해 ${Math.round(evoExtraPetPower(save.evolution.formId, save.factionId ?? '') * 100)}%, 특성은 1번째 칸만`));
   right.append(uniq);
 
-  // 강화 4줄 — 같은 틀 카드 (이름 · +n/최대 · 효과 지금 → 다음 · 같은 폭 버튼)
+  // 펫 공격력 · 펫 공격 속도 = 단계·지금 값만 (강화는 아래 [펫 강화] 일괄 창 — C.820)
   const ups = h('div', 'bha-petups');
   ups.dataset.petUps = '';
-  for (const key of PET_UP_KEYS) {
+  for (const key of ['atk', 'spd'] as const) {
     const lv = o.up[key];
-    const max = PX.upgrade[key].max;
-    const none = (key === 'uspd' && petUniqueSpeedName(id) === null) || (key === 'uval' && !petUniqueHasValue(id)); // 콘 ④·요루이치·까마귀 ③ 없음 (C.659)
-    const cost = none ? null : petUpgradeCost(key, lv);
-    const short = cost !== null && save.shared.tradeCoins < cost;
-    const card = h('div', `bha-petup${none ? ' is-none' : ''}`);
+    const card = h('div', 'bha-petup');
     card.dataset.petUpRow = key;
-    const name = h('span', 'bha-petup__name', petUpName(id, key));
-    const lvl = h('b', `bha-petup__lv${lv > 0 ? ' is-up' : ''}`, `+${lv}/${max}`);
-    const eff = h('span', 'bha-petup__eff', none ? '이 펫은 없음' : upEffect(carry, key, cost === null));
-    const b = button({ label: none ? '없음' : cost === null ? '최대' : `골드 ${cost}`, size: 'small', variant: none || cost === null ? undefined : 'primary', onClick: () => {
-      if (locked) return fail(locked);
-      const r = upgradePetWithGold(save, id, key);
-      if (!r.ok) return fail(r.reason);
-      again();
-    } });
-    b.classList.add('bha-petup__btn');
-    b.dataset.petUp = key;
-    if (locked || none || cost === null || short) { b.classList.add('is-disabled'); b.setAttribute('aria-disabled', 'true'); }
-    if (short && !locked) b.onclick = () => fail(`골드가 모자라다 (${save.shared.tradeCoins}/${cost})`);
-    card.append(name, lvl, eff, b);
+    card.append(h('span', 'bha-petup__name', petUpName(id, key)), h('b', `bha-petup__lv${lv > 0 ? ' is-up' : ''}`, `+${lv}/${petUpMax(key)}`), h('span', 'bha-petup__eff', petUpValue(carry, key, faction)));
     ups.append(card);
   }
   right.append(ups);
@@ -149,12 +126,83 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
     desc: '',
     content: [petFrame(save, id, art, right, petName(id, faction), `가진 골드 ${save.shared.tradeCoins}`)],
     actions: [
+      // [펫 강화] = 일괄 강화 창 (C.820 — 사용자 2026-12-10 "펫 강화 버튼 만들어서, 누르면 그냥 일괄로 강화되게 해라")
+      { key: 'pet-enhance', label: () => '펫 강화', variant: 'primary', disabled: locked !== null, note: locked ?? undefined, onClick: () => { close(); openPetBulk(faction, save, id, art, changed); } },
       {
         key: on ? 'leave' : 'take', label: () => (on ? '두고 가기' : '데리고 가기'), variant: on ? 'ghost' : 'primary', disabled: locked !== null, // 데리고 가기 = 주 버튼 (C.772)
         onClick: () => { close(); if (slot === 2 ? choosePet2(save, null) : choosePet(save, on ? null : id)) changed(); },
       },
     ],
   });
+}
+
+/** 펫 일괄 강화 창 (C.820 GDD 9-4 v6.538): 공용 일괄 강화 창과 같은 목표 버튼 [<<][<10][<] +n [>][10>][>>] 을 축마다 한 줄 —
+ *  펫 공격력 · 펫 공격 속도 · 고유 특성(수치·속도 같이) 각각 목표 단계 · 효과 지금 → 목표 · 합계 골드 / 가진 골드 · [강화] 한 번에(upgradePetBulk). [취소] = 펫 창으로 */
+export function openPetBulk(faction: Faction, save: SaveData, id: string, art: () => HTMLElement, changed: () => void): void {
+  const o = save.shared.pets.owned[id];
+  if (!o) return;
+  const carry: PetCarryUp = { id, level: affinityOf(o.laps), up: o.up };
+  const keys = PET_UP_KEYS.filter((k) => canUp(id, k));
+  const target: Record<PetUpKey, number> = { ...o.up };
+  const total = () => keys.reduce((a, k) => a + (petUpgradeCostTo(k, o.up[k], target[k], id) ?? 0), 0);
+  const rows = h('div', 'bha-petbulk');
+  const sum = h('p', 'bha-petbulk__sum');
+  let confirmBtn: HTMLButtonElement | null = null;
+  const draw = () => {
+    rows.replaceChildren(...keys.map((k) => {
+      const max = petUpMax(k);
+      const row = h('div', 'bha-petbulk__row');
+      row.dataset.petBulk = k;
+      const pick = h('div', 'bha-bulk__pick');
+      const mid = h('div', 'bha-bulk__mid');
+      const num = h('b', 'bha-bulk__num bha-num', `+${target[k]}`);
+      num.dataset.target = String(target[k]);
+      mid.append(num);
+      const btn = (d: (typeof BULK_STEPS)[number]) => {
+        const b = button({ label: d.label, size: 'small', onClick: () => { target[k] = bulkStepTarget(target[k], o.up[k], max, d.key); draw(); } });
+        b.classList.add('bha-bulk__step');
+        b.setAttribute('aria-label', `${petUpName(id, k)} ${d.aria}`);
+        b.dataset.bulkStep = d.key;
+        b.disabled = d.side < 0 ? target[k] <= o.up[k] : target[k] >= max;
+        return b;
+      };
+      pick.append(...BULK_STEPS.slice(0, 3).map(btn), mid, ...BULK_STEPS.slice(3).map(btn));
+      const now = petUpValue(carry, k, faction);
+      const next = petUpValue(withUp(carry, k, target[k]), k, faction);
+      // 같은 머리·꼬리는 한 번만: '피해 56% → 66%' · '2초 → 1.8초마다'
+      const eff = target[k] <= o.up[k] ? now : k === 'atk' ? `${now} → ${next.replace(/^피해 /, '')}` : k === 'spd' ? `${now.replace(/마다$/, '')} → ${next}` : `${now} → ${next}`;
+      const name = h('div', 'bha-petbulk__name');
+      name.append(h('b', '', petUpName(id, k)), h('small', '', `지금 +${o.up[k]}/${max}`));
+      row.append(name, pick, h('span', 'bha-petbulk__eff', eff));
+      return row;
+    }));
+    const t = total();
+    sum.replaceChildren(`골드 ${t} / 가진 골드 ${save.shared.tradeCoins}`);
+    sum.classList.toggle('is-short', t > save.shared.tradeCoins);
+    if (confirmBtn) {
+      const off = t === 0 || t > save.shared.tradeCoins;
+      confirmBtn.classList.toggle('is-disabled', off);
+      confirmBtn.setAttribute('aria-disabled', String(off));
+    }
+  };
+  draw();
+  let close: () => void = () => {};
+  let done = false;
+  close = itemDialog({
+    heading: '펫 강화', id: `pet-bulk-${id}`, name: petName(id, faction), desc: '', art: art(), cls: 'bha-bulkmodal bha-petbulkmodal', closeLabel: '취소',
+    content: [rows, sum],
+    actions: [{ key: 'bulk-enhance', label: () => '강화', variant: 'primary', onClick: () => {
+      const t = total();
+      if (t === 0) return showToast({ eyebrow: '펫', title: '올릴 단계를 고른다' }, 0, 2000);
+      const r = upgradePetBulk(save, id, target);
+      if (!r.ok) return showToast({ eyebrow: '펫', title: '강화할 수 없다', meta: r.reason }, 0, 2400);
+      done = true;
+      close(); changed(); openPetDetail(faction, save, id, art, changed);
+    } }],
+    onClose: () => { if (!done) openPetDetail(faction, save, id, art, changed); }, // [취소]·× = 펫 창으로
+  });
+  confirmBtn = document.querySelector<HTMLButtonElement>(`[data-item-dialog="pet-bulk-${id}"] [data-act="bulk-enhance"]`);
+  draw();
 }
 
 /** 공통 특성 칸 하나: 낀 것 강화·빼기 + 가진 다른 특성 끼기(다른 펫 것이면 옮겨 옴) + [새로 얻기] */

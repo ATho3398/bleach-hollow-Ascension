@@ -87,13 +87,13 @@ describe('90장 펫 데이터 (가칭)', () => {
     grantPet(st, 'pet-butterfly', 7);
     expect(setActivePet(st, 'pet-soul')).toBe(false); // 안 가진 펫
     expect(setActivePet(st, 'pet-gold')).toBe(true);
-    expect(carriedPet(st)).toEqual({ id: 'pet-gold', level: 1, up: { atk: 0, spd: 0, uval: 0, uspd: 0 } }); // C.650 강화 단계도 싣는다
+    expect(carriedPet(st)).toEqual({ id: 'pet-gold', level: 1, up: { atk: 0, spd: 0, uniq: 0 } }); // C.650 강화 단계도 싣는다
     expect(addPetLaps(st, 'pet-gold', 9)).toBeNull();
     expect(addPetLaps(st, 'pet-gold', 25)).toEqual({ from: 1, to: 3 });
-    expect(carriedPet(st)).toEqual({ id: 'pet-gold', level: 3, up: { atk: 0, spd: 0, uval: 0, uspd: 0 } });
+    expect(carriedPet(st)).toEqual({ id: 'pet-gold', level: 3, up: { atk: 0, spd: 0, uniq: 0 } });
     expect(pickNewPet(st, () => 0, H.pets)).toBeNull(); // 얻는 길 = 까마귀·지옥나비 — 둘 다 가졌다 (C.659)
     expect(pickNewPet(newPetState(), () => 0.99, S.pets)).toBe('pet-butterfly'); // 두 종족 같은 목록 (C.659)
-    expect(sanitizePets({ owned: { 'pet-gold': { laps: -3, gotAt: 'x' }, bad: { laps: 1 } }, active: 'pet-seek', gifted: 1 })).toEqual({ owned: { 'pet-gold': { laps: 0, gotAt: 0, up: { atk: 0, spd: 0, uval: 0, uspd: 0 }, slots: [null, null, null] } }, active: null, active2: null, gifted: false, traits: [], traitSeq: 0, skin: null }); // C.650 강화·칸·특성·스킨
+    expect(sanitizePets({ owned: { 'pet-gold': { laps: -3, gotAt: 'x' }, bad: { laps: 1 } }, active: 'pet-seek', gifted: 1 })).toEqual({ owned: { 'pet-gold': { laps: 0, gotAt: 0, up: { atk: 0, spd: 0, uniq: 0 }, slots: [null, null, null] } }, active: null, active2: null, gifted: false, traits: [], traitSeq: 0, skin: null }); // C.650 강화·칸·특성·스킨
   });
 });
 
@@ -237,14 +237,14 @@ describe('90장 얻는 법 · 정산 · 런 로그', () => {
   });
 
   it('세이브 형식 42(C.147 에 43, C.150 에 44): 펫이 저장·불러오기로 남고(공용), 깨진 값은 정리', () => {
-    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([134, 87]); // C.777 형식 131 // C.767 형식 130 // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188 // C.184 // C.181 // C.175: 돌봄 패널티로 46
+    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([135, 87]); // C.777 형식 131 // C.767 형식 130 // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188 // C.184 // C.181 // C.175: 돌봄 패널티로 46
     const s = newSaveData('hollow', 1);
     grantPet(s.shared.pets, 'pet-butterfly', 1);
     choosePet(s, 'pet-butterfly', 1);
     addPetLaps(s.shared.pets, 'pet-butterfly', 31);
     const raw = JSON.parse(JSON.stringify(s));
     const m = migrateSave(raw)!;
-    expect(m.shared.pets).toEqual({ owned: { 'pet-butterfly': { laps: 31, gotAt: 1, up: { atk: 0, spd: 0, uval: 0, uspd: 0 }, slots: [null, null, null] } }, active: 'pet-butterfly', active2: null, gifted: false, traits: [], traitSeq: 0, skin: null }); // C.650
+    expect(m.shared.pets).toEqual({ owned: { 'pet-butterfly': { laps: 31, gotAt: 1, up: { atk: 0, spd: 0, uniq: 0 }, slots: [null, null, null] } }, active: 'pet-butterfly', active2: null, gifted: false, traits: [], traitSeq: 0, skin: null }); // C.650
     expect(m.runLog.pets).toHaveLength(1);
     raw.shared.pets = { owned: { 'pet-x': {} }, active: 'pet-x' };
     expect(migrateSave(JSON.parse(JSON.stringify(raw)))!.shared.pets).toEqual(newPetState());

@@ -102,7 +102,7 @@ describe('진화·세이브', () => {
     expect(s.build.slots[0]).toBe('t-fire-c');
   });
   it('형식 134: 133 → 134 = 1번 칸에 메인 블록, 있던 블록은 빈 칸으로 (옛 블록 그대로 남음)', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(134);
+    expect(SAVE_FORMAT_VERSION).toBe(135);
     const s = newSaveData('hollow', 0);
     s.evolution.tierIndex = 3;
     s.evolution.formId = 't4:water:mixed';

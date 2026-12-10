@@ -10,7 +10,7 @@ describe('펫 상세 창 / 펫 강화 창', () => {
   it('C.793: 상세 + 강화 한 창 — [강화하기]·강화 창·[뒤로] 없음', () => {
     expect(src).not.toContain("label: () => '강화하기'");
     expect(src).not.toMatch(/export function openPetUpgrade\(/);
-    expect(src).not.toContain("heading: '펫 강화'");
+    expect(src).toContain("heading: '펫 강화'"); // C.820: [펫 강화] = 일괄 강화 창 (옛 단계별 강화 창과 다름 — [취소] 는 펫 창으로)
     expect(src).not.toContain("label: () => '뒤로'");
   });
   it('빈 공통 특성 칸 설명 글 없음', () => {

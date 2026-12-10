@@ -29,12 +29,12 @@ describe('C.792 모험 기억', () => {
     expect(sanitizeAdventure({ memory: { mode: 'endless', level: 5, tiles: [] } }).memory.mode).toBe('endless');
   });
   it('131 → 132: 옛 세이브 = 지금 기본 동작', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(134); // C.798 형식 134 (옛 133)
+    expect(SAVE_FORMAT_VERSION).toBe(135); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133)
     const old = JSON.parse(JSON.stringify(newSaveData('hollow', 0)));
     old.meta.format = 131;
     delete old.adventure.memory;
     const m = migrateSave(old)!;
-    expect(m.meta.format).toBe(134);
+    expect(m.meta.format).toBe(135);
     expect(m.adventure.memory).toEqual(newAdventureMemory());
   });
   it('앱 연결: 출발 때 기억 · 준비 화면에 지난 타일 미리 고름 · 모험 열기 = 무한이면 무한 모험 준비 · [무한 모험] = 기억한 난이도(없으면 추천)', () => {

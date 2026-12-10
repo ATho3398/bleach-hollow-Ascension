@@ -57,14 +57,14 @@ describe('사용자 표기 9종 · 까마귀/지옥나비 · 그림자 박쥐 �
 
 describe('강화: ④ n 짧게·m 길게 / ③ 수치', () => {
   it('버프 펫 ④ = n ÷ · m × · 한 번 펫 ④ = n ÷ · 콘 ④ 없음 · 요루이치·까마귀 ③ 없음', () => {
-    const st = PX.upgrade.uspd.step * 10;
+    const st = PX.upgrade.uniq.speedStep * 10;
     for (const id of ['pet-soul', 'pet-solita', 'pet-chappy', 'pet-kukkapuro']) {
-      const a = petUniqueNumbers({ id, level: 1 })!, b = petUniqueNumbers({ id, level: 1, up: { uspd: 10 } })!;
+      const a = petUniqueNumbers({ id, level: 1 })!, b = petUniqueNumbers({ id, level: 1, up: { uniq: 10 } })!;
       expect(b.every).toBeCloseTo(a.every / (1 + st));
       expect(b.duration).toBeCloseTo(a.duration * (1 + st));
     }
     for (const id of ['pet-yoruichi', 'pet-gold', 'pet-wakame', 'pet-butterfly']) {
-      const a = petUniqueNumbers({ id, level: 1 })!, b = petUniqueNumbers({ id, level: 1, up: { uspd: 10 } })!;
+      const a = petUniqueNumbers({ id, level: 1 })!, b = petUniqueNumbers({ id, level: 1, up: { uniq: 10 } })!;
       expect(b.every).toBeCloseTo(a.every / (1 + st));
       expect(b.duration).toBe(0);
     }
@@ -72,7 +72,7 @@ describe('강화: ④ n 짧게·m 길게 / ③ 수치', () => {
     expect(petUniqueHasValue('pet-yoruichi')).toBe(false);
     expect(petUniqueHasValue('pet-gold')).toBe(false);
     expect(petUniqueHasValue('pet-wakame')).toBe(true);
-    expect(petUniqueNumbers({ id: 'pet-wakame', level: 1, up: { uval: 10 } })!.value).toBeCloseTo(PX.unique['pet-wakame']!.value * (1 + 10 * PX.upgrade.uval.step));
+    expect(petUniqueNumbers({ id: 'pet-wakame', level: 1, up: { uniq: 10 } })!.value).toBeCloseTo(PX.unique['pet-wakame']!.value * (1 + 10 * PX.upgrade.uniq.step));
   });
 });
 
@@ -147,7 +147,7 @@ describe('전투 고유 특성', () => {
   });
   it('콘: 원정 상시 모험 보상 + (전투 버프 없음), 강화 = % 만', () => {
     expect(petBuffOf({ id: 'pet-kon', level: 1 })).toBeNull();
-    expect(petBonus({ id: 'pet-kon', level: 1, up: { uval: 10 } }, 'reward')).toBeCloseTo(PX.unique['pet-kon']!.value * (1 + 10 * PX.upgrade.uval.step));
+    expect(petBonus({ id: 'pet-kon', level: 1, up: { uniq: 10 } }, 'reward')).toBeCloseTo(PX.unique['pet-kon']!.value * (1 + 10 * PX.upgrade.uniq.step));
   });
 });
 
@@ -159,9 +159,9 @@ describe('세이브 형식 114 (까마귀·지옥나비 나누기)', () => {
     return migrateSave(raw)!;
   };
   const pets = (owned: Record<string, unknown>, active: string | null) => ({ owned, active, active2: null, gifted: true, traits: [], traitSeq: 0, skin: null });
-  const rec = (laps: number) => ({ laps, gotAt: 1, up: { atk: 3, spd: 0, uval: 0, uspd: 0 }, slots: [null, null, null] });
+  const rec = (laps: number) => ({ laps, gotAt: 1, up: { atk: 3, spd: 0, uniq: 0 }, slots: [null, null, null] });
   it('형식 114 · 변환 113', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(134); // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114)
+    expect(SAVE_FORMAT_VERSION).toBe(135); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114)
     expect(typeof SAVE_MIGRATIONS[113]).toBe('function');
   });
   it('사신만 = 옛 pet-gold(지옥나비 그림) → 지옥나비, 강화·데리고 감 그대로', () => {

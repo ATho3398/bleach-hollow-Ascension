@@ -31,7 +31,7 @@ describe('무기 100강', () => {
     expect(weaponEnhanceCost(100)).toBeNull();
   });
   it('형식 126 → 127: 부위 단계·강화 기록 level ×10 (→ 132: 각인 부위 삭제·환급·3칸)', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(134); // C.798 형식 134 (옛 133) // C.792 형식 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127)
+    expect(SAVE_FORMAT_VERSION).toBe(135); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형식 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127)
     const s = newSaveData('hollow', 0) as unknown as Record<string, any>;
     s.meta.format = 126;
     s.weapon = { parts: { handle: 4, guard: 2, blade: 10, engrave: 5 }, engraves: ['eg:atk:rare', null] };

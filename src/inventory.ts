@@ -26,7 +26,7 @@ import { battleItemBrief, battleItemText, evItemEffectText, conditionUpText, cur
 import { withBaseItemNames } from './data/factions';
 import type { SaveData } from './game';
 import { getPet, PET_IDS } from './data/pets';
-import { addPetTrait, affinityOf, enhancePetTrait, nextAffinityLaps, petBonus, petTraitEnhanceCost, petTraitGroup, petTraitSum, petTraitValue, petUniqueNumbers, petUpgradeCost, PET_MAX_LEVEL, PET_TRAIT_KINDS, petHealItemsOf, setActivePet, setActivePet2, setPetSkin, setPetTrait, upgradePet, type PetCarry, type PetUpKey } from './engine/pet';
+import { addPetTrait, affinityOf, enhancePetTrait, nextAffinityLaps, petBonus, petTraitEnhanceCost, petTraitGroup, petTraitSum, petTraitValue, petUniqueNumbers, petUniqTracks, petUpgradeCost, petUpgradeCostTo, PET_MAX_LEVEL, PET_TRAIT_KINDS, petHealItemsOf, setActivePet, setActivePet2, setPetSkin, setPetTrait, upgradePet, type PetCarry, type PetUpKey } from './engine/pet';
 import type { GearRecord, PetRecord } from './engine/runLog';
 import { ARMOR_TYPE_NAMES, ARMOR_TYPES, armorItemLabel, GEAR_GRADE_NAMES, GEAR_SLOTS, getGearLegend, getGearSpecial, slotsForKind, type ArmorType, type GearGrade, type GearKind, type GearSlot } from './data/gear';
 import { costBlock, spendCost } from './smith';
@@ -592,15 +592,41 @@ export function upgradePetWithGold(save: SaveData, id: string, key: PetUpKey, no
   const o = save.shared.pets.owned[id];
   if (!o) return { ok: false, reason: '없는 펫이다' };
   if (save.activeExpedition != null) return { ok: false, reason: '모험 중에는 강화할 수 없다' };
-  const cost = petUpgradeCost(key, o.up[key]);
+  if (key === 'uniq' && petUniqTracks(id) === 0) return { ok: false, reason: '이 펫의 고유 특성은 강화가 없다' };
+  const cost = petUpgradeCost(key, o.up[key], id);
   if (cost === null) return { ok: false, reason: '최대 강화' };
-  if (key === 'uspd' && petUniqueSpeedName(id) === null) return { ok: false, reason: '이 펫은 상시 효과라 속도 강화가 없다' };
-  if (key === 'uval' && !petUniqueHasValue(id)) return { ok: false, reason: '이 펫의 고유 특성은 수치가 없어 수치 강화가 없다' };
   if (save.shared.tradeCoins < cost) return { ok: false, reason: `골드가 ${cost - save.shared.tradeCoins} 모자라다` };
   if (!upgradePet(save.shared.pets, id, key)) return { ok: false, reason: '최대 강화' };
   save.shared.tradeCoins -= cost;
   save.runLog.pets.push({ at: nowMs, factionId: save.factionId, kind: 'upgrade', petId: id, up: key, level: o.up[key], gold: cost });
   return { ok: true, level: o.up[key] };
+}
+
+/** 펫 일괄 강화 (C.820 GDD 9-4 v6.538 — 사용자 2026-12-10 "펫 강화 버튼 만들어서, 누르면 그냥 일괄로 강화되게 해라"): 축마다 목표 단계까지 한 번에.
+ *  합계 골드가 모자라면 아무것도 안 함. 런 로그 = 단계마다 upgrade 한 줄(옛 기록과 같은 꼴) */
+export function upgradePetBulk(save: SaveData, id: string, targets: Partial<Record<PetUpKey, number>>, nowMs: number = Date.now()): { ok: true; gold: number } | { ok: false; reason: string } {
+  const o = save.shared.pets.owned[id];
+  if (!o) return { ok: false, reason: '없는 펫이다' };
+  if (save.activeExpedition != null) return { ok: false, reason: '모험 중에는 강화할 수 없다' };
+  let total = 0;
+  const steps: [PetUpKey, number][] = [];
+  for (const [k, to] of Object.entries(targets) as [PetUpKey, number][]) {
+    if (!(to > o.up[k])) continue;
+    if (k === 'uniq' && petUniqTracks(id) === 0) return { ok: false, reason: '이 펫의 고유 특성은 강화가 없다' };
+    const c = petUpgradeCostTo(k, o.up[k], to, id);
+    if (c === null) return { ok: false, reason: '최대 강화를 넘는다' };
+    total += c;
+    steps.push([k, to]);
+  }
+  if (steps.length === 0) return { ok: false, reason: '올릴 것이 없다' };
+  if (save.shared.tradeCoins < total) return { ok: false, reason: `골드가 ${total - save.shared.tradeCoins} 모자라다` };
+  for (const [k, to] of steps) while (o.up[k] < to) {
+    const cost = petUpgradeCost(k, o.up[k], id)!;
+    upgradePet(save.shared.pets, id, k);
+    save.shared.tradeCoins -= cost;
+    save.runLog.pets.push({ at: nowMs, factionId: save.factionId, kind: 'upgrade', petId: id, up: k, level: o.up[k], gold: cost });
+  }
+  return { ok: true, gold: total };
 }
 
 /** 공통 특성 얻기 (골드 common.getGold, 고른 종류). 런 로그 traitGet */

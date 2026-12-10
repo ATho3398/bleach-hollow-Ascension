@@ -64,8 +64,8 @@ describe('펫 강화 (펫마다 4축, 골드)', () => {
     expect(petUpgradeCost('spd', PX.upgrade.spd.max)).toBeNull();
     const ps = newPetState();
     grantPet(ps, 'pet-kon', 1);
-    for (let i = 0; i < 50; i++) upgradePet(ps, 'pet-kon', 'uval');
-    expect(ps.owned['pet-kon']!.up.uval).toBe(PX.upgrade.uval.max);
+    for (let i = 0; i < 50; i++) upgradePet(ps, 'pet-kon', 'uniq'); // C.820 고유 특성 한 축
+    expect(ps.owned['pet-kon']!.up.uniq).toBe(PX.upgrade.uniq.max);
   });
   it('골드로 강화 · 모자라면 이유 · 상시 효과 펫은 ④ 없음', () => {
     const s = newSaveData('hollow', 0);
@@ -76,21 +76,24 @@ describe('펫 강화 (펫마다 4축, 골드)', () => {
     expect(s.shared.tradeCoins).toBe(0);
     expect(upgradePetWithGold(s, 'pet-kon', 'atk').ok).toBe(false);
     s.shared.tradeCoins = 10000;
-    expect(upgradePetWithGold(s, 'pet-kon', 'uspd').ok).toBe(false); // C.659 콘 = 상시, ④ 없음
-    expect(upgradePetWithGold(s, 'pet-gold', 'uval').ok).toBe(false); // C.659 까마귀 = 수치 없음, ③ 없음
+    // C.820: 고유 특성 한 축 — 콘(수치만)·까마귀(속도만) 모두 강화 있음, 비용 = 있는 옛 축 수만큼
+    expect(upgradePetWithGold(s, 'pet-kon', 'uniq')).toEqual({ ok: true, level: 1 });
+    expect(s.shared.tradeCoins).toBe(10000 - PX.upgrade.costBase);
+    expect(upgradePetWithGold(s, 'pet-gold', 'uniq')).toEqual({ ok: true, level: 1 });
+    s.runLog.pets.push({ at: 0, factionId: 'hollow', kind: 'upgrade', petId: 'pet-kon', up: 'atk', level: 1, gold: 0 });
     expect(s.runLog.pets.at(-1)).toMatchObject({ kind: 'upgrade', petId: 'pet-kon', up: 'atk', level: 1 });
   });
   it('③ 고유 수치 × (1 + step × 단계) · ④ 펫마다 유지 시간 / 주기 / 둘째 수치', () => {
     const k0 = petUniqueNumbers({ id: 'pet-kukkapuro', level: 1 })!;
-    const k1 = petUniqueNumbers({ id: 'pet-kukkapuro', level: 1, up: { uval: 5, uspd: 5 } })!;
-    expect(k1.value).toBeCloseTo(k0.value * (1 + 5 * PX.upgrade.uval.step));
-    expect(k1.duration).toBeCloseTo(k0.duration * (1 + 5 * PX.upgrade.uspd.step));
-    expect(k1.every).toBeCloseTo(k0.every / (1 + 5 * PX.upgrade.uspd.step)); // C.659 ④ = n 짧게·m 길게
+    const k1 = petUniqueNumbers({ id: 'pet-kukkapuro', level: 1, up: { uniq: 5 } })!; // C.820 한 축 = 수치·속도 같이
+    expect(k1.value).toBeCloseTo(k0.value * (1 + 5 * PX.upgrade.uniq.step));
+    expect(k1.duration).toBeCloseTo(k0.duration * (1 + 5 * PX.upgrade.uniq.speedStep));
+    expect(k1.every).toBeCloseTo(k0.every / (1 + 5 * PX.upgrade.uniq.speedStep)); // C.659 ④ = n 짧게·m 길게
     const c0 = petUniqueNumbers({ id: 'pet-butterfly', level: 1 })!;
-    const c1 = petUniqueNumbers({ id: 'pet-butterfly', level: 1, up: { uspd: 10 } })!;
-    expect(c1.every).toBeCloseTo(c0.every / (1 + 10 * PX.upgrade.uspd.step));
-    const s1 = petUniqueNumbers({ id: 'pet-seek', level: 1, up: { uspd: 10 } })!;
-    expect(s1.value2).toBeCloseTo(PX.unique['pet-seek']!.value2! * (1 + 10 * PX.upgrade.uspd.step));
+    const c1 = petUniqueNumbers({ id: 'pet-butterfly', level: 1, up: { uniq: 10 } })!;
+    expect(c1.every).toBeCloseTo(c0.every / (1 + 10 * PX.upgrade.uniq.speedStep));
+    const s1 = petUniqueNumbers({ id: 'pet-seek', level: 1, up: { uniq: 10 } })!;
+    expect(s1.value2).toBeCloseTo(PX.unique['pet-seek']!.value2! * (1 + 10 * PX.upgrade.uniq.speedStep));
   });
 });
 
@@ -202,15 +205,15 @@ describe('펫 스킨 (GDD 5절 v6.377)', () => {
 
 describe('세이브 형식 112', () => {
   it('111 → 112: 친밀도·데리고 감 그대로 + 강화 0·빈 칸·특성 없음·스킨 없음', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(134); // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112)
+    expect(SAVE_FORMAT_VERSION).toBe(135); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112)
     const s = newSaveData('hollow', 0);
     const raw = JSON.parse(JSON.stringify(s));
     raw.meta.format = 111;
     raw.shared.pets = { owned: { 'pet-gold': { laps: 40, gotAt: 3 } }, active: 'pet-gold', active2: null, gifted: true };
     SAVE_MIGRATIONS[111]!(raw);
     const m = migrateSave(raw)!;
-    expect(m.meta.format).toBe(134); // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113)
-    expect(m.shared.pets).toEqual({ owned: { 'pet-gold': { laps: 40, gotAt: 3, up: { atk: 0, spd: 0, uval: 0, uspd: 0 }, slots: [null, null, null] } }, active: 'pet-gold', active2: null, gifted: true, traits: [], traitSeq: 0, skin: null });
+    expect(m.meta.format).toBe(135); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113)
+    expect(m.shared.pets).toEqual({ owned: { 'pet-gold': { laps: 40, gotAt: 3, up: { atk: 0, spd: 0, uniq: 0 }, slots: [null, null, null] } }, active: 'pet-gold', active2: null, gifted: true, traits: [], traitSeq: 0, skin: null });
   });
   it('정리: 모르는 특성·겹친 칸·없는 스킨은 버린다', () => {
     const ps = newPetState();

@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 266; // C.808 (GDD 8-7 v6.531): 히든 완성형(속성 없음+혼합) 전용 고유 블록 t-prism(위력 4.2회분·강화 = 물·불·흙·뇌 평균, provisional)
+export const BALANCE_VERSION = 267; // C.820 (GDD 9-4 v6.538): 펫 고유 특성 강화 = 한 축 uniq(수치·속도 같이, 최대 효과 = 옛 두 축 끝, 한 단계 비용 = 있는 옛 축 수 × 옛 비용) — provisional
+// 이전: BALANCE_VERSION = 266; // C.808 (GDD 8-7 v6.531): 히든 완성형(속성 없음+혼합) 전용 고유 블록 t-prism(위력 4.2회분·강화 = 물·불·흙·뇌 평균, provisional)
 // 이전: BALANCE_VERSION = 265; // C.798 (GDD 8-3·8-5·8-7 v6.522): 진화 판정 = 가진 블록 전부 · 노멀 진화체 1번 칸 노멀 블록 출현표 몫 (수치는 그대로, 판정·출현 규칙 변경)
 // 이전: BALANCE_VERSION = 264; // C.796 (GDD 9-1 v6.520 각인 개편, 사용자 2026-12-10): provisional.weapon slotLevels 삭제 → engraveSlots 3(각인 부위 강화 삭제) · engravePlus(각인석 강화 +3 — 효과 +15%/강, 비용 골드 3000·8000·20000·제련석 20·50·120 × 등급 배율 1·1.5·2·3) · engraveFuse(합성 3개 → 60·40·20%, 골드 200·450·900) 신설 — 전부 provisional, 전투 수치 그대로
 // 이전: BALANCE_VERSION = 263; // C.784 (GDD 9-1 v6.508): 전설 방어구 '어딘가 이상한 도복'(lg-odd-dogi) 추가 — 기본 옵션·재료 3종·설계도(떠돌이 전설 설계도 묶음 16 → 17종, 묶음 확률 그대로) 임시(provisional), 고유 효과 [미정]. 다른 수치 그대로.
@@ -2104,14 +2105,15 @@ export const BALANCE = {
       /** 펫 강화 (GDD 9-4 v6.377, 사용자 2026-12-05 — 펫마다, provisional): 축마다 0~max 단계, 비용 = 골드 costBase + costStep × 지금 단계 (실패 없음).
        *  atk = 펫 공격 피해 × (1 + step × 단계) · spd = 펫 공격 간격 ÷ (1 + step × 단계) · uval = 고유 특성 수치 × (1 + step × 단계) ·
        *  uspd = 고유 특성 속도(펫마다 speed: duration = 유지 시간 × (1 + step × 단계) / period = 주기 ÷ (1 + step × 단계) / value2 = 둘째 수치 × (1 + step × 단계)) */
+      // C.820 (GDD 9-4 v6.538, 사용자 2026-12-10 "강화하면 두 수치가 같이 조정돼야지 저걸 따로 하면 어떡하냐"): 옛 uval·uspd 두 축 → 고유 특성 한 축 uniq —
+      //  한 단계 = 수치 × (1 + step) · 속도 × (1 + speedStep) 같이, 최대 = 옛 두 축을 끝까지 올린 효과, 한 단계 비용 = 그 펫에 있는 옛 축 수만큼 (costBase + costStep × 단계) (provisional)
       upgrade: {
         atk: { max: 20, step: 0.02 },
         spd: { max: 10, step: 0.02 },
-        uval: { max: 10, step: 0.08 },
-        uspd: { max: 10, step: 0.06 },
+        uniq: { max: 10, step: 0.08, speedStep: 0.06 },
         costBase: 120,
         costStep: 60,
-      } as Record<'atk' | 'spd' | 'uval' | 'uspd', { max: number; step: number }> & { costBase: number; costStep: number },
+      } as Record<'atk' | 'spd', { max: number; step: number }> & { uniq: { max: number; step: number; speedStep: number }; costBase: number; costStep: number },
       /** 펫 고유 특성 (GDD 9-4 v6.386, C.659 — 사용자 2026-12-05 최종 지시, 수치 provisional). 펫 id → 수치. 수치 × 친밀도 배율.
        *  버프(aspd·atk·int·allelem) = firstSeconds 뒤 처음, every(n)초마다 duration(m)초 동안 value. 한 번(spawn·shield·echo·heal) = every 초마다 —
        *  spawn 블록 1개 · shield 공격 무시 방어막(적 일반 공격 1번 무효, 강공격 못 막음, 1개까지) · echo 따라 쓰기 횟수 +1(cap 까지 쌓임, 내 블록 피해 × value 추가) · heal 최대 체력 × value.

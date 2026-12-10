@@ -311,6 +311,8 @@ export interface ItemDialogSpec {
   closeLabel?: string;
   /** 머리 줄 × 앞에 넣을 요소 (전설 장비 ⓘ 도움말 버튼 — C.697 GDD 9-1) */
   headExtra?: Node;
+  /** 창이 닫힐 때(닫기·×·Esc·바깥·행동 버튼 모두) 한 번 (C.820 — 펫 강화 창 [취소] → 펫 창) */
+  onClose?: () => void;
 }
 
 /** 상세 창을 연다 (리디자인 v2 창 틀, PROMPT 6절 S04): 머리 48 = 그림·제목(작은 분류 + 이름)·× / 본문 = 설명(고정 높이 안 스크롤 + '▼ 더 있음')·가진 수·수량·막힌 이유 /
@@ -332,6 +334,7 @@ export function itemDialog(s: ItemDialogSpec): () => void {
     unregister();
     layer.remove();
     untrap();
+    s.onClose?.();
   };
   // ── 머리: 그림 · 분류/이름 · × ──
   const head = el('div', 'bha-win-head bha-itemmodal__headrow');

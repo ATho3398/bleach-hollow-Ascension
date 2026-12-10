@@ -31,9 +31,9 @@ describe('C.793 가방 탭', () => {
 
 describe('C.793 펫 창 = 상세 + 강화', () => {
   const v = read('src/ui/petView.ts');
-  it('강화 4줄 같은 틀 카드 + 공통 특성 3칸 + 아래 [닫기]·[데리고 가기/두고 가기] 하나씩', () => {
-    expect(v).toContain("const card = h('div', `bha-petup${none ? ' is-none' : ''}`);");
-    expect(v).toContain('card.append(name, lvl, eff, b);');
+  it('값 줄 같은 틀 카드(C.820: 펫 공격력·펫 공격 속도 — 단계·값만, 강화 = [펫 강화]) + 공통 특성 3칸 + [데리고 가기/두고 가기] 하나', () => {
+    expect(v).toContain("const card = h('div', 'bha-petup');");
+    expect(v).toContain("key: 'pet-enhance', label: () => '펫 강화'");
     expect(v).toContain("const slots = h('div', 'bha-pettraits');");
     expect(v.match(/key: on \? 'leave' : 'take'/g)).toHaveLength(1);
     expect(v).not.toContain("'강화하기'");
