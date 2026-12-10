@@ -125,14 +125,14 @@ describe('탑 영웅 장신구 · 런 로그', () => {
 
 describe('세이브 형식 122 (121 → 122)', () => {
   it('옛 최고 ★ → 요일던전 단계(그 ★ R 이하 가장 높은 단계) · 보스전/토벌전 = 권장 ★ 이상이면 노멀, 아니면 쉬움', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(132); // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122)
+    expect(SAVE_FORMAT_VERSION).toBe(133); // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122)
     const m = migrateSpecialBest({ 'daily:soul': 4, 'daily:gold': 1, 'boss:br-byakuya': 2, 'boss:br-aizen': 3, 'raid:raid-seireitei': 2, 'raid:raid-oken': 1, 'boss:sand-maw': 2 }, difficultyRefStat);
     expect(m).toEqual({ 'daily:soul': 2, 'daily:gold': 1, 'boss:br-byakuya': 2, 'boss:br-aizen': 1, 'raid:raid-seireitei': 2, 'raid:raid-oken': 1, 'boss:sand-maw': 2 });
     const raw = JSON.parse(JSON.stringify(newSaveData('hollow', 1))) as Record<string, unknown> & { meta: { format: number }; shared: { special: { best: Record<string, number>; clears: Record<string, number> } } };
     raw.meta.format = 121;
     raw.shared.special = { best: { 'daily:soul': 4, 'boss:br-grand-fisher': 1 }, clears: { 'daily:soul': 3 } };
     const out = migrateSave(raw)!;
-    expect(out.meta.format).toBe(132); // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122)
+    expect(out.meta.format).toBe(133); // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122)
     expect(out.shared.special).toEqual({ best: { 'daily:soul': 2, 'boss:br-grand-fisher': 2 }, clears: { 'daily:soul': 3 } });
   });
 });

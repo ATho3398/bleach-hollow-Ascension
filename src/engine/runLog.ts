@@ -797,7 +797,8 @@ export interface GearRecord {
 export interface WeaponRecord {
   at: number;
   factionId: string;
-  kind: 'enhance' | 'engrave' | 'unengrave' | 'stone' | 'refine';
+  /** plus = 각인석 강화(stone = 강화된 각인석 id · level = 강화 수치) · fuse = 각인석 합성(stone = 나온 것 · success · mats = 재료 3개) — C.796 형식 132 */
+  kind: 'enhance' | 'engrave' | 'unengrave' | 'stone' | 'refine' | 'plus' | 'fuse';
   /** 강화한 부위 (GDD 9-1 v6.297, C.595 형식 105 — 손잡이·코등이·칼날·각인). 옛 기록(형식 104 무기 강화)에는 없음 = 칼날 */
   part?: 'handle' | 'guard' | 'blade' | 'engrave';
   level?: number;
@@ -805,6 +806,8 @@ export interface WeaponRecord {
   stones?: number;
   slot?: number;
   stone?: string;
+  success?: boolean;
+  mats?: string[];
   amount?: number;
   source?: 'drop' | 'wanderer' | 'daily' | 'boss' | 'raid' | 'test';
   from?: 'normal' | 'elite' | 'boss';

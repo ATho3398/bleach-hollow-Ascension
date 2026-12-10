@@ -70,7 +70,7 @@ import { gainHogyokuMaterial, materialHave, spendMaterial } from './engine/hogyo
 export { gainHogyokuMaterial, materialHave } from './engine/hogyokuMaterials';
 import { newSortieSlots, sanitizeSortie, SORTIE_IDS } from './engine/sortie';
 import { defaultAutoAbsorbOptions, sanitizeAutoAbsorbOptions, type AutoAbsorbOptions } from './engine/absorb/auto';
-import { newWeaponState, sanitizeWeapon, isEngraveId, legacyWeapon, oldEngraveGrade, rollEngrave, WEAPON_LEVEL_SCALE_126, WEAPON_PARTS, type WeaponState } from './engine/weapon';
+import { newWeaponState, sanitizeWeapon, isEngraveId, legacyWeapon, oldEngraveGrade, rollEngrave, weaponCostTo, ENGRAVE_SLOTS, WEAPON_LEVEL_SCALE_126, WEAPON_SPOTS, type WeaponState } from './engine/weapon';
 import { gainEngrave, gainRefine } from './weapon';
 import { applyRoll, convertOldLegendary, gearFull, grantGear, legendRoll, newGearState, rollGear, rollGrade, sanitizeGear, sellGold, type GearState } from './engine/gear';
 import { GEAR_ITEM_KINDS, getGearLegend, isGearGrade, isGearItemKind, isGearKind, STARTER_GEAR, type GearKind, type GearGrade } from './data/gear';
@@ -86,7 +86,8 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 132; // C.792 (GDD 6-2 v6.516, 사용자 2026-12-10 "마지막에 무한모드 돌았으면, 모험 다시 켰을 때 무한모험으로 켜지게"): 트랙 adventure.memory(마지막 출발 모드·무한 난이도·가져간 타일). 131 → 132 변환 SAVE_MIGRATIONS[131](스토리·난이도 없음·타일 없음 = 지금 기본 동작)
+export const SAVE_FORMAT_VERSION = 133; // C.796 (GDD 9-1, 사용자 2026-12-10 "각인 슬롯 자체는 강화 없애. 아예 시스템상 없애."): 트랙 weapon.parts 에서 각인 부위(engrave) 삭제 — 부위 3개 · weapon.engraves = 늘 3칸 · 각인석 id 에 강화 꼬리('eg:<효과>:<등급>:<1~3>', 강화 0 은 옛 id 그대로) · 런 로그 weapon kind 'plus'(각인석 강화)·'fuse'(합성, success·mats). 132 → 133 변환 SAVE_MIGRATIONS[132](각인 부위에 쓴 골드·제련석 환급 · 칸 3칸).
+// 이전: SAVE_FORMAT_VERSION = 132; // C.792 (GDD 6-2 v6.516, 사용자 2026-12-10 "마지막에 무한모드 돌았으면, 모험 다시 켰을 때 무한모험으로 켜지게"): 트랙 adventure.memory(마지막 출발 모드·무한 난이도·가져간 타일). 131 → 132 변환 SAVE_MIGRATIONS[131](스토리·난이도 없음·타일 없음 = 지금 기본 동작)
 // 이전: SAVE_FORMAT_VERSION = 131; // C.777 (GDD 3-8 v6.505, 사용자 2026-12-09 "넘치는 장비 가방 비워야 받을 수 있게"): 트랙 칸 idleGearHeld(대기 보상에서 가방이 차서 못 받고 남긴 장비 수 — 다음 [받기] 때 빈 칸만큼 받음) · 런 로그 idle.gearHeld(선택). 130 → 131 변환 SAVE_MIGRATIONS[130](idleGearHeld 0)
 // 이전: SAVE_FORMAT_VERSION = 130; // C.767 (GDD 6-18·7-15 v6.498, 사용자 2026-12-09 "전투 한번에 2분 미만 … 넘어가면 그냥 모험 실패"): 런 로그 runs endReason 'time-over'(무한 모험 전투 시간 초과 = 모험 실패) 추가 — 129 → 130 변환 SAVE_MIGRATIONS[129](구조 보정 없음, 옛 기록 그대로)
 // 이전: SAVE_FORMAT_VERSION = 129; // C.755 (GDD 8-3 v6.485 블록 칸·보유 = 공격 블록만, 마스터AW 2026-12-09): 패시브·외형 파츠 특성 삭제 — 빌드(트랙·전투 기반별·원정 중간 저장)의 패시브·파츠는 칸·보유에서 빼고 하나당 그 속성 강화 +1(상한 100). 128 → 129 변환 SAVE_MIGRATIONS[128](migrateRetiredKindBlocks)
@@ -3187,7 +3188,7 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   //  각인 칸 +1·+5·+10 → +10·+50·+100 이라 열린 칸·박힌 각인석 그대로). 런 로그 무기 강화 기록의 단계(level)도 ×10(같은 눈금 — 히든 조건이 나중에 붙어도 한 눈금). 쓴 재화는 그대로
   126: (save) => forEachTrack(save, (t) => {
     const w = (t as unknown as Record<string, unknown>).weapon;
-    if (isRec(w) && isRec(w.parts)) for (const p of WEAPON_PARTS) if (typeof w.parts[p] === 'number') w.parts[p] = (w.parts[p] as number) * WEAPON_LEVEL_SCALE_126;
+    if (isRec(w) && isRec(w.parts)) for (const p of WEAPON_SPOTS) if (typeof w.parts[p] === 'number') w.parts[p] = (w.parts[p] as number) * WEAPON_LEVEL_SCALE_126;
     const rl = (t as unknown as Record<string, unknown>).runLog;
     if (isRec(rl) && Array.isArray(rl.weapon)) for (const r of rl.weapon) if (isRec(r) && r.kind === 'enhance' && typeof r.level === 'number') r.level *= WEAPON_LEVEL_SCALE_126;
   }),
@@ -3201,7 +3202,29 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   130: (save) => forEachTrack(save, (t) => { (t as unknown as Record<string, unknown>).idleGearHeld = 0; }),
   // 131 → 132 (C.792, GDD 6-2 v6.516): 모험 기억 — 옛 세이브 = 스토리 · 무한 난이도 없음(추천) · 타일 없음 (지금 기본 동작)
   131: (save) => forEachTrack(save, (t) => { const a = (t as unknown as Record<string, unknown>).adventure; if (isRec(a)) a.memory = newAdventureMemory(); }),
+  // 132 → 133 (C.796, GDD 9-1 — 사용자 2026-12-10 "각인 슬롯 자체는 강화 없애. 아예 시스템상 없애."): 트랙마다 각인 부위 강화 단계(weapon.parts.engrave) 삭제 —
+  //  그 단계까지 쓴 골드·제련석(weaponCostTo)을 슬롯 공유 재화로 돌려준다(provisional) · 각인 칸 = 늘 3칸(박혀 있던 각인석은 같은 칸 그대로, 나머지 빈 칸). 런 로그 옛 강화 기록(part 'engrave')은 그대로 둔다
+  132: (save) => migrateEngraveTrack(save),
 };
+
+/** 형식 132 → 133 (C.796): 각인 부위 강화 삭제 — 쓴 재화 환급 + 각인 칸 3칸 고정 */
+export function migrateEngraveTrack(save: SaveData): void {
+  const sh = save.shared as unknown as Record<string, unknown>;
+  forEachTrack(save, (t) => {
+    const w = (t as unknown as Record<string, unknown>).weapon;
+    if (!isRec(w)) return;
+    if (isRec(w.parts) && typeof w.parts.engrave === 'number' && Number.isFinite(w.parts.engrave)) {
+      const back = weaponCostTo(w.parts.engrave);
+      if (isRec(sh)) {
+        sh.tradeCoins = (typeof sh.tradeCoins === 'number' ? sh.tradeCoins : 0) + back.gold;
+        sh.refineStones = (typeof sh.refineStones === 'number' ? sh.refineStones : 0) + back.stones;
+      }
+    }
+    if (isRec(w.parts)) delete w.parts.engrave;
+    const src = Array.isArray(w.engraves) ? w.engraves : [];
+    w.engraves = Array.from({ length: ENGRAVE_SLOTS }, (_, i) => src[i] ?? null);
+  });
+}
 
 /** 형식 128 → 129 (C.755, GDD 8-3 v6.485 — 사용자 2026-12-09 "블록 시발뭔데 이게"): 패시브·외형 파츠 특성(t-<속성>-passive·part)은 C.220 부터 흡수 후보에 안 나와 정상 경로가 없었고
  *  옛 세이브·테스트 패널에만 남았다. 트랙 빌드·전투 기반별 빌드·원정 중간 저장(빌드·한 바퀴 시작 칸·얻은 블록·흡수 후보·제단 강화)에서 뺀다. 빌드마다 하나당 그 속성 강화 +1(상한 100).

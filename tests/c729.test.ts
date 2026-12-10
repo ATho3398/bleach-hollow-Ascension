@@ -7,6 +7,7 @@ import { GEAR_NAMED } from '../src/data/gear';
 import { createTestItem, parseTestGearId, testGearIds } from '../src/engine/testMode';
 import { newSaveData } from '../src/game';
 import { gearName } from '../src/inventory';
+import { blueprintName } from '../src/engine/blueprint';
 import { getFaction } from '../src/data/factions';
 import { iconImage } from '../src/ui/bha/dom';
 import wanderer from '../src/data/shop/wanderer.json';
@@ -50,5 +51,15 @@ describe('C.729 슈퍼 부대장 완장', () => {
     expect(gearName(it, getFaction('shinigami'))).toBe('부대장 완장');
     expect(gearIconId(it.kind, it.grade, it.legend, it.name)).toBe('gear-ep-vice-armband');
     expect(gearIconId('accessory', 'epic', undefined, '없는 이름')).toBe(GEAR_KIND_ICONS.accessory);
+  });
+  it('C.790 (GDD 9-1 v6.514): 마방 = 퀸시 제복(등급) · 체력 = 아란칼 의복(등급) · 양방 = 사신 도복(등급), 나머지는 옛 이름', () => {
+    const F = getFaction('shinigami');
+    expect(gearName({ kind: 'armor', grade: 'rare', opt: 'spr' }, F)).toBe('퀸시 제복(레어)');
+    expect(gearName({ kind: 'armor', grade: 'normal', opt: 'spr' }, F)).toBe('퀸시 제복(노멀)');
+    expect(gearName({ kind: 'armor', grade: 'epic', opt: 'hp' }, F)).toBe('아란칼 의복(영웅)');
+    expect(gearName({ kind: 'armor', grade: 'rare', opt: 'both' }, F)).toBe('사신 도복(레어)');
+    expect(gearName({ kind: 'armor', grade: 'rare', opt: 'def' }, F)).toMatch(/^레어 물방 /);
+    expect(gearName({ kind: 'armor', grade: 'legendary', legend: 'lg-ouken' }, F)).toBe('왕건');
+    expect(blueprintName('bp:armor:spr', F)).toBe('퀸시 제복(영웅) 설계도');
   });
 });

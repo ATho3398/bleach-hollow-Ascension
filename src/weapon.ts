@@ -5,7 +5,7 @@ import { GEAR_GRADE_NAMES, GEAR_SLOTS } from './data/gear';
 import type { FactionConfig } from './engine/faction';
 import { carryOfItems, findGear, type CarrySource, type GearCarry, type GearItem } from './engine/gear';
 import type { WeaponRecord } from './engine/runLog';
-import { engraveSlotsAt, engraveValue, parseEngraveId, weaponCarryItems, weaponCostBetween, weaponEnhanceCost, weaponPartStats, WEAPON_PARTS, type WeaponPart, type WeaponStatLine } from './engine/weapon';
+import { ENGRAVE_SLOTS, engraveFuseGrade, engraveFuseInfo, engravePlusCost, engravePlusNext, engraveValue, parseEngraveId, rollEngraveFuse, weaponCarryItems, weaponCostBetween, weaponEnhanceCost, weaponPartStats, WEAPON_PARTS, type WeaponPart, type WeaponStatLine } from './engine/weapon';
 import type { SaveData } from './game';
 import { statName } from './data/elements';
 import { featureUnlocked } from './engine/unlocks';
@@ -32,7 +32,7 @@ export function loadoutCarry(save: Pick<SaveData, 'shared' | 'weapon' | 'evoluti
 
 export type WeaponEnhanceResult = { ok: true; part: WeaponPart; level: number; gold: number; stones: number } | { ok: false; reason: 'max' | 'gold' | 'stones' | 'expedition' };
 
-/** 무기 부위 하나 강화 +1 (실패 없음, GDD 9-1 v6.297 ③): 골드·제련석을 쓰고 그 부위 단계 +1, 각인 부위면 새로 열린 각인 칸은 빈 칸. 원정 중에는 못 한다. 런 로그 weapon enhance(part) */
+/** 무기 부위 하나 강화 +1 (실패 없음, GDD 9-1 v6.297 ③): 골드·제련석을 쓰고 그 부위 단계 +1. 원정 중에는 못 한다. 런 로그 weapon enhance(part) */
 export function enhanceWeapon(save: WeaponSave, part: WeaponPart, nowMs: number = Date.now()): WeaponEnhanceResult {
   if (save.activeExpedition != null) return { ok: false, reason: 'expedition' };
   const cost = weaponEnhanceCost(save.weapon.parts[part]);
@@ -42,7 +42,6 @@ export function enhanceWeapon(save: WeaponSave, part: WeaponPart, nowMs: number 
   save.shared.tradeCoins -= cost.gold;
   save.shared.refineStones -= cost.stones;
   const level = ++save.weapon.parts[part];
-  while (save.weapon.engraves.length < engraveSlotsAt(save.weapon.parts.engrave)) save.weapon.engraves.push(null);
   log(save, { kind: 'enhance', part, level, gold: cost.gold, stones: cost.stones }, nowMs);
   return { ok: true, part, level, gold: cost.gold, stones: cost.stones };
 }
@@ -94,6 +93,62 @@ export function setEngrave(save: WeaponSave, slot: number, stone: string | null,
   return true;
 }
 
+export type EngraveTarget = { from: 'bag'; id: string } | { from: 'slot'; slot: number };
+export type EngravePlusResult = { ok: true; stone: string; plus: number; gold: number; stones: number } | { ok: false; reason: 'none' | 'max' | 'gold' | 'stones' | 'expedition' };
+
+/** 강화할 각인석 id (가방 = 그 id 를 1개 이상 가짐 · 칸 = 박혀 있는 것). 없으면 null */
+export function engraveTargetId(save: Pick<SaveData, 'shared' | 'weapon'>, t: EngraveTarget): string | null {
+  if (t.from === 'bag') return parseEngraveId(t.id) && (save.shared.engraves[t.id] ?? 0) > 0 ? t.id : null;
+  return save.weapon.engraves[t.slot] ?? null;
+}
+
+/** 각인석 강화 +1 (C.796, GDD 9-1 — 사용자 2026-12-10 "각인석 강화는 단순히 수치 증가고 +3강까지 가능"): 실패 없음, 골드·제련석을 쓰고 그 각인석 하나가 +1 된 것으로 바뀐다.
+ *  가방의 것(1개만 바뀜) · 무기에 박힌 것(칸 그대로) 둘 다 된다 — 박힌 것은 원정 중 못 한다(전투 능력치가 바뀌므로). 런 로그 weapon plus */
+export function enhanceEngrave(save: WeaponSave, t: EngraveTarget, nowMs: number = Date.now()): EngravePlusResult {
+  const id = engraveTargetId(save, t);
+  if (!id) return { ok: false, reason: 'none' };
+  if (t.from === 'slot' && save.activeExpedition != null) return { ok: false, reason: 'expedition' };
+  const cost = engravePlusCost(id);
+  const next = engravePlusNext(id);
+  if (!cost || !next) return { ok: false, reason: 'max' };
+  if (save.shared.tradeCoins < cost.gold) return { ok: false, reason: 'gold' };
+  if (save.shared.refineStones < cost.stones) return { ok: false, reason: 'stones' };
+  save.shared.tradeCoins -= cost.gold;
+  save.shared.refineStones -= cost.stones;
+  if (t.from === 'bag') {
+    save.shared.engraves[id]! -= 1;
+    if (save.shared.engraves[id] === 0) delete save.shared.engraves[id];
+    save.shared.engraves[next] = (save.shared.engraves[next] ?? 0) + 1;
+  } else save.weapon.engraves[t.slot] = next;
+  const plus = parseEngraveId(next)!.plus;
+  log(save, { kind: 'plus', stone: next, level: plus, gold: cost.gold, stones: cost.stones, ...(t.from === 'slot' ? { slot: t.slot } : {}) }, nowMs);
+  return { ok: true, stone: next, plus, gold: cost.gold, stones: cost.stones };
+}
+
+export type EngraveFuseResult = { ok: true; success: boolean; stone: string; gold: number } | { ok: false; reason: 'mats' | 'gold' };
+
+/** 각인석 합성 (C.796, GDD 9-1 — 사용자 2026-12-10 "아래등급 각인석 3개 합성하면 확률로 윗등급 각인석 뜸"): 가방의 같은 등급 각인석 3개(강화 0, 효과 달라도 됨) + 골드 →
+ *  확률로 윗등급 1개(효과 = 재료 중 하나), 실패 = 재료 중 1개만 돌아옴. 재료·골드가 안 맞으면 아무것도 안 바뀐다. 런 로그 weapon fuse */
+export function fuseEngraves(save: Pick<SaveData, 'shared' | 'runLog' | 'factionId'>, mats: readonly string[], rand: () => number = Math.random, nowMs: number = Date.now()): EngraveFuseResult {
+  const grade = engraveFuseGrade(mats);
+  const info = grade ? engraveFuseInfo(grade) : null;
+  if (!grade || !info) return { ok: false, reason: 'mats' };
+  const need: Record<string, number> = {};
+  for (const m of mats) need[m] = (need[m] ?? 0) + 1;
+  if (Object.entries(need).some(([id, n]) => (save.shared.engraves[id] ?? 0) < n)) return { ok: false, reason: 'mats' };
+  if (save.shared.tradeCoins < info.gold) return { ok: false, reason: 'gold' };
+  const r = rollEngraveFuse(mats, rand);
+  if (!r) return { ok: false, reason: 'mats' };
+  save.shared.tradeCoins -= info.gold;
+  for (const [id, n] of Object.entries(need)) {
+    save.shared.engraves[id]! -= n;
+    if (save.shared.engraves[id] === 0) delete save.shared.engraves[id];
+  }
+  save.shared.engraves[r.out] = (save.shared.engraves[r.out] ?? 0) + 1;
+  log(save, { kind: 'fuse', stone: r.out, success: r.success, mats: [...mats], gold: info.gold }, nowMs);
+  return { ok: true, success: r.success, stone: r.out, gold: info.gold };
+}
+
 /** 각인석 얻기 (런 로그 weapon stone) */
 export function gainEngrave(save: Pick<SaveData, 'shared' | 'runLog' | 'factionId'>, stone: string, source: NonNullable<WeaponRecord['source']>, nowMs: number, extra: Pick<WeaponRecord, 'from' | 'runId'> = {}): void {
   if (!parseEngraveId(stone)) return;
@@ -122,9 +177,10 @@ export function engraveEffectText(stone: string, factionId: string): string {
   return `${statName(p.effect, factionId)} +${v}`;
 }
 
-/** 각인석 이름: "각인석 · 공격속도 +7" (등급은 색·테두리로, 상세에는 등급 글자) */
+/** 각인석 이름: "각인석 · 공격속도 +7" · 강화한 것 "각인석 +2 · 공격속도 +9" (등급은 색·테두리로, 상세에는 등급 글자) */
 export function engraveName(stone: string, faction: Pick<FactionConfig, 'id'>): string {
-  return parseEngraveId(stone) ? `각인석 · ${engraveEffectText(stone, faction.id)}` : stone;
+  const p = parseEngraveId(stone);
+  return p ? `각인석${p.plus > 0 ? ` +${p.plus}` : ''} · ${engraveEffectText(stone, faction.id)}` : stone;
 }
 
 /** 각인석 등급 이름 (장비 등급 이름과 같다) */
@@ -133,9 +189,13 @@ export function engraveGradeName(stone: string): string {
   return p ? GEAR_GRADE_NAMES[p.grade] : '';
 }
 
-/** 부위 효과 줄 문구 (GDD 9-1 v6.376): 손잡이 "공격속도 +3 · 블록속도 +3" · 코등이 "장착 블록 등장 확률 +3%" · 칼날 "피해 +3%" · 각인 "각인 칸 1/3" (level = 미리보기 단계). 0 단계 = '없음' */
+/** 박은 각인석 수 / 각인 칸 수 ("2/3") */
+export function engraveFillText(w: Pick<SaveData['weapon'], 'engraves'>): string {
+  return `${w.engraves.filter((s) => s !== null).length}/${ENGRAVE_SLOTS}`;
+}
+
+/** 부위 효과 줄 문구 (GDD 9-1 v6.376): 손잡이 "공격속도 +3 · 블록속도 +3" · 코등이 "장착 블록 등장 확률 +3%" · 칼날 "피해 +3%" (level = 미리보기 단계). 0 단계 = '없음' */
 export function weaponPartText(save: Pick<SaveData, 'weapon' | 'evolution' | 'factionId'>, part: WeaponPart, statName: (k: 'aspd' | 'bspd') => string, level: number = save.weapon.parts[part]): string {
-  if (part === 'engrave') return `각인 칸 ${engraveSlotsAt(level)}/${BALANCE.provisional.weapon.slotLevels.length}`;
   return weaponStatLineText(weaponPartStats(part, level, save.evolution, save.factionId), statName);
 }
 

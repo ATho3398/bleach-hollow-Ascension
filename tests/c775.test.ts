@@ -39,12 +39,12 @@ describe('일괄 강화 계산 (엔진, 종족 무관)', () => {
   });
   it('일괄 결과 = +1 반복 결과와 같다 (단계·재화·재료·각인 칸·런 로그)', () => {
     const a = rich(5000, 60), b = rich(5000, 60);
-    a.weapon.parts.engrave = b.weapon.parts.engrave = 7;
-    const r = enhanceWeaponTo(a, 'engrave', 55, NOW);
-    for (let i = 7; i < 55; i++) expect(enhanceWeapon(b, 'engrave', NOW).ok).toBe(true);
+    a.weapon.parts.guard = b.weapon.parts.guard = 7;
+    const r = enhanceWeaponTo(a, 'guard', 55, NOW);
+    for (let i = 7; i < 55; i++) expect(enhanceWeapon(b, 'guard', NOW).ok).toBe(true);
     expect(r).toMatchObject({ ok: true, from: 7, level: 55 });
     expect(a.weapon).toEqual(b.weapon);
-    expect(a.weapon.engraves).toEqual([null, null]);
+    expect(a.weapon.engraves).toEqual([null, null, null]);
     expect([a.shared.tradeCoins, a.shared.refineStones]).toEqual([b.shared.tradeCoins, b.shared.refineStones]);
     expect(a.runLog.weapon).toEqual(b.runLog.weapon);
   });

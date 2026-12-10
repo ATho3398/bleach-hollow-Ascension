@@ -27,7 +27,7 @@ import type { SaveData } from './game';
 import { getPet, PET_IDS } from './data/pets';
 import { addPetTrait, affinityOf, enhancePetTrait, nextAffinityLaps, petBonus, petTraitEnhanceCost, petTraitGroup, petTraitSum, petTraitValue, petUniqueNumbers, petUpgradeCost, PET_MAX_LEVEL, PET_TRAIT_KINDS, petHealItemsOf, setActivePet, setActivePet2, setPetSkin, setPetTrait, upgradePet, type PetCarry, type PetUpKey } from './engine/pet';
 import type { GearRecord, PetRecord } from './engine/runLog';
-import { ARMOR_TYPE_NAMES, ARMOR_TYPES, GEAR_GRADE_NAMES, GEAR_SLOTS, getGearLegend, getGearSpecial, slotsForKind, type ArmorType, type GearGrade, type GearKind, type GearSlot } from './data/gear';
+import { ARMOR_TYPE_NAMES, ARMOR_TYPES, armorItemLabel, GEAR_GRADE_NAMES, GEAR_SLOTS, getGearLegend, getGearSpecial, slotsForKind, type ArmorType, type GearGrade, type GearKind, type GearSlot } from './data/gear';
 import { costBlock, spendCost } from './smith';
 import { autoEquipPlan, enhanceCost, enhanceGear, enhanceMaterials, equipGear, equippedSlotOf, findGear, GEAR_OPTION_STATS, gearStatsOf, isIntStat, maxPlusOf, sellGearItem, unequipGear, type GearItem, type GearRoll, type GearStat } from './engine/gear';
 import { elementName, statName } from './data/elements';
@@ -748,7 +748,8 @@ export function gearName(it: Pick<GearItem, 'grade' | 'kind'> & { plus?: number;
   const opt = it.opt ? `${gearOptName(it.opt, faction)} ` : '';
   // 일반 장신구는 등급 글자 없이 옵션만('힘 장신구', 가칭) — 장신구는 일반·영웅·전설 (사용자 2026-12-05)
   const grade = it.kind === 'accessory' && it.grade === 'normal' ? '' : `${GEAR_GRADE_NAMES[it.grade]} `;
-  return `${lg?.name ?? it.name ?? `${grade}${opt}${gearKindName(it.kind, faction)}`}${it.plus ? ` +${it.plus}` : ''}`; // 고정 이름(낡은 장비, GDD 243장 3)이 있으면 그것
+  const own = it.kind === 'armor' && it.grade !== 'legendary' ? armorItemLabel(it.opt, it.grade) : null; // '퀸시 제복(레어)' (GDD 9-1 v6.514)
+  return `${lg?.name ?? it.name ?? own ?? `${grade}${opt}${gearKindName(it.kind, faction)}`}${it.plus ? ` +${it.plus}` : ''}`; // 고정 이름(낡은 장비, GDD 243장 3)이 있으면 그것
 }
 
 /** 줄 하나 문구: "힘 +5" · "치명 +1.5%" · "회피 +2%" · "장착 블록 등장 +3%p" · "받는 피해 −3%" · "불 피해 +7%" · "모든 속성 피해 +3%" */

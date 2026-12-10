@@ -90,6 +90,19 @@ export const ARMOR_TYPE_NAMES: Readonly<Record<ArmorType, string>> = (() => {
   for (const t of ARMOR_TYPES) if (!out[t]) throw new Error(`장비 데이터 오류: armorTypes 에 ${t} 없음`);
   return out;
 })();
+/** 방어구 종류의 고유 이름 (GDD 9-1 v6.514, 사용자 2026-12-10 — gear.json armorTypes item): 있으면 장비 이름 = '퀸시 제복(레어)' 꼴, 없는 종류는 옛 '레어 물방 방어구' 그대로 */
+export const ARMOR_ITEM_NAMES: Readonly<Partial<Record<ArmorType, string>>> = (() => {
+  const out: Partial<Record<ArmorType, string>> = {};
+  for (const r of ((raw as { armorTypes?: unknown }).armorTypes ?? []) as { id?: unknown; item?: unknown }[]) {
+    if (isIn(ARMOR_TYPES, r.id) && typeof r.item === 'string' && r.item) out[r.id] = r.item;
+  }
+  return out;
+})();
+/** 고유 이름이 있는 방어구의 이름: '퀸시 제복(레어)' — 없으면 null */
+export function armorItemLabel(opt: string | undefined, grade: GearGrade): string | null {
+  const n = opt ? ARMOR_ITEM_NAMES[opt as ArmorType] : undefined;
+  return n ? `${n}(${GEAR_GRADE_NAMES[grade]})` : null;
+}
 
 /** 장비 해금 때 주는 낡은 장비 (GDD 243장 3 → 9-1 v6.384 신발 삭제, provisional): 낡은 방어구 노멀 1개 · 종족 공통 이름 */
 export const STARTER_GEAR: readonly { kind: GearKind; name: string }[] = ((raw as { starter?: unknown }).starter as { kind?: unknown; name?: unknown }[] | undefined ?? []).map((r) => {

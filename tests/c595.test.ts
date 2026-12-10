@@ -5,7 +5,7 @@ import { BALANCE } from '../src/config/balance';
 import { getFaction } from '../src/data/factions';
 import { refStatOf } from '../src/engine/evolution/evolution';
 import { referenceLoadout } from '../src/engine/gear';
-import { engraveId, legacyWeapon, newWeaponState, sanitizeWeapon, weaponCostTo, weaponPartStats, weaponStats, WEAPON_PARTS } from '../src/engine/weapon';
+import { engraveId, legacyWeapon, newWeaponState, sanitizeWeapon, weaponCostTo, weaponPartStats, weaponStats, WEAPON_PARTS, WEAPON_SPOTS } from '../src/engine/weapon';
 import { migrateSave, migrateWeaponParts, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, type SaveData } from '../src/game';
 import { enhanceWeapon, gainRefine, loadoutCarry, weaponLevelSum } from '../src/weapon';
 import { checkUnlocks } from '../src/game';
@@ -39,7 +39,8 @@ describe('가방 탭 · 장비 카드 (GDD 9-1 ①·9-3 v6.297)', () => {
   it('부위 이름 = 종족 설정 weaponParts (두 종족 같은 이름 — v6.298 확정)', () => {
     for (const id of ['hollow', 'shinigami']) {
       const f = getFaction(id);
-      expect(WEAPON_PARTS.map((p) => f.weaponParts[p])).toEqual(['손잡이', '코등이', '칼날', '각인']);
+      expect(WEAPON_SPOTS.map((p) => f.weaponParts[p])).toEqual(['손잡이', '코등이', '칼날', '각인']);
+      expect([...WEAPON_PARTS]).toEqual(['handle', 'guard', 'blade']); // C.796: 강화 부위 3개 (각인 = 강화 없는 칸)
     }
   });
 });
@@ -50,7 +51,6 @@ describe('부위 4개 강화 (GDD 9-1 ③)', () => {
     expect(weaponPartStats('handle', 60, PHYS, 'hollow')).toEqual({ aspd: sp, bspd: sp });
     expect(weaponPartStats('guard', 60, PHYS, 'hollow').blockShare).toBeCloseTo(W.blockSharePerLevel * 60); // C.653: 코등이 = 장착 블록 등장 확률
     expect(weaponPartStats('blade', 60, PHYS, 'hollow').damage).toBeCloseTo(W.damagePerLevel * 60);
-    expect(weaponPartStats('engrave', 60, PHYS, 'hollow')).toEqual({});
     // +10 = 장비 한 칸 이하: 코등이 치명 = 전설 장신구 치명 줄 · 손잡이 속도 합 ≤ 전설 신발 공속 줄 · 칼날 = 출정품 '용기' 한 칸
     expect(BALANCE.provisional.blockPool.basicShareBySlots[3]! - W.blockSharePerLevel * W.maxLevel).toBeCloseTo(BALANCE.provisional.blockPool.basicShareFloor); // 코등이 최대(+100, 옛 +10) = 3칸 기본 몫 15% → 하한 5%
     expect(Math.round(refStatOf(3) * W.speedPerLevel * W.maxLevel) * 2).toBeLessThanOrEqual(12);
@@ -67,8 +67,8 @@ describe('부위 4개 강화 (GDD 9-1 ③)', () => {
     expect(loadoutCarry(s)).toBeNull(); // 무기가 열리기 전(4단계 전, GDD 9-1 v6.298)에는 무기 효과 없음
     expect(checkUnlocks(s, NOW)).toContain('weapon'); // tierIndex 3 = 4단계에 닿음 → 열림 + 안내 카드
     expect(guidePending(s.help, 'unlock-weapon')).toBe(true);
-    expect(s.weapon.parts).toEqual({ handle: 2, guard: 1, blade: 1, engrave: 0 });
-    expect(s.weapon.engraves).toEqual([]);
+    expect(s.weapon.parts).toEqual({ handle: 2, guard: 1, blade: 1 });
+    expect(s.weapon.engraves).toEqual([null, null, null]); // C.796: 각인 칸은 처음부터 3칸
     expect(weaponLevelSum(s.weapon)).toBe(4);
     expect(s.shared.tradeCoins).toBe(100000 - weaponCostTo(2).gold - 2 * weaponCostTo(1).gold); // C.748 누적 비용식
     expect(s.runLog.weapon.filter((r) => r.kind === 'enhance').map((r) => r.part)).toEqual(['handle', 'handle', 'guard', 'blade']);
@@ -113,7 +113,7 @@ describe('형식 105 변환 (GDD 9-1 ④)', () => {
   });
 
   it('104 → 105: 트랙 무기 변환 · 넘친 각인석은 가방 · 이미 새 모양이면 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(132); // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(133); // C.792 형식 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(typeof SAVE_MIGRATIONS[104]).toBe('function');
     const a = engraveId('atk', 'rare');
     const b = engraveId('blockShare', 'epic');
@@ -121,9 +121,11 @@ describe('형식 105 변환 (GDD 9-1 ④)', () => {
     s.meta.format = 104;
     s.weapon = { level: 8, engraves: [a, b, a, b] };
     s.shared.engraves = { [a]: 1 };
+    const coins0 = s.shared.tradeCoins as number, stones0 = s.shared.refineStones as number;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.meta.format).toBe(132); // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
-    expect(m.weapon).toEqual({ parts: { handle: 0, guard: 0, blade: 80, engrave: W.slotLevels[2] }, engraves: [a, b, a] }); // 옛 +8 → 105 칼날 8 → 127 ×10 = 80, 각인 10 → 100
+    expect(m.meta.format).toBe(133); // C.792 형식 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.weapon).toEqual({ parts: { handle: 0, guard: 0, blade: 80 }, engraves: [a, b, a] }); // 옛 +8 → 105 칼날 8 → 127 ×10 = 80, 각인 10 → 100 → 132 각인 부위 삭제(C.796)
+    expect([m.shared.tradeCoins - coins0, m.shared.refineStones - stones0]).toEqual([weaponCostTo(100).gold, weaponCostTo(100).stones]); // 각인 부위 +100 까지 쓴 재화 환급
     expect(m.shared.engraves).toEqual({ [a]: 1, [b]: 1 });
     const again = m as unknown as SaveData;
     migrateWeaponParts(again);
@@ -133,6 +135,6 @@ describe('형식 105 변환 (GDD 9-1 ④)', () => {
 
   it('새 세이브 = 네 부위 0 · 깨진 값 정리', () => {
     expect(newSaveData('shinigami', 0).weapon).toEqual(newWeaponState());
-    expect(sanitizeWeapon({ parts: { handle: -3, guard: 'x', blade: 4.7 } })).toEqual({ parts: { handle: 0, guard: 0, blade: 4, engrave: 0 }, engraves: [] });
+    expect(sanitizeWeapon({ parts: { handle: -3, guard: 'x', blade: 4.7 } })).toEqual({ parts: { handle: 0, guard: 0, blade: 4 }, engraves: [null, null, null] });
   });
 });

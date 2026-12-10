@@ -24,6 +24,8 @@ import { battleSlotButton, battleSlotName, equipTab, equipTitle, gearArt, openGe
 import { specialDungeonLabels } from '../engine/faction';
 import { TICKET_KINDS, ticketsLeft } from '../engine/specialDungeon';
 import { weaponTab } from './weaponView';
+import { openEngraveEnhance, openEngraveFuse } from './engraveView';
+import { isEngraveId, parseEngraveId } from '../engine/weapon';
 import { screenSignal } from './bha/screenScope';
 import { petCardArt } from './bha/pet';
 import { PET_IDS } from '../data/pets';
@@ -587,7 +589,16 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
     }
     if (chestUi.tab === 'weapon') {
       // 무기 탭 (GDD 9-1, L3 C.730): 본문 한 열 전체 = 부위 카드 4장 · 가로 칼 · 무기 능력, 부위 상세는 가운데 팝업
-      page.left.replaceChildren(weaponTab(faction, save, { persist }));
+      page.left.replaceChildren(weaponTab(faction, save, {
+        persist,
+        // 각인 창 [각인 강화] → 소모품 '각인' 칸으로 넘어가 각인 강화 창 (C.796)
+        onEngraveEnhance: () => {
+          chestUi.tab = 'items';
+          itemsUi.group = 'engrave';
+          fill();
+          openEngraveEnhance(faction, save, () => { persist(); fill(); });
+        },
+      }));
       page.right.replaceChildren(h('div'));
       return;
     }
@@ -672,13 +683,16 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
 
 /** 가방 소모품 탭 (GDD 86장 4·5번 · 159장 24): 칸 탭(음식 · 약 · 전투 소모품) + 카드 격자. 카드를 누르면 상세 창([사용]).
  *  스킨·펫은 위쪽 탭이 따로, 수련권 등은 위쪽 '기타' 탭 */
-type BagGroup = 'food' | 'medicine' | 'battle' | 'sortie' | 'etc' | 'ticket';
+type BagGroup = 'food' | 'medicine' | 'battle' | 'sortie' | 'engrave' | 'etc' | 'ticket';
+/** 소모품 '각인' 칸 이름 (C.796, GDD 9-1 — 사용자 2026-12-10 "소모품에 각인탭 만들어놓고, 각인 강화는 거기서 하는거로") */
+const ENGRAVE_GROUP_NAME = '각인';
 // 기타·입장권 (C.793 GDD 5-2 v6.517 — 사용자 2026-12-10 "기타를 그냥 소모품에 기타창 만들어서 거따 넣고, 소모품에 입장권 탭 만들어서 입장권 거따 몰아넣고"): 옛 위 '기타' 탭
-const BAG_GROUPS: readonly [BagGroup, string][] = [['food', ITEM_CATEGORY_NAMES.food], ['medicine', MEDICINE_NAME], ['battle', BATTLE_ITEMS_NAME], ['sortie', SORTIE_NAME], ['etc', '기타'], ['ticket', '입장권']]; // 출정품 칸 (GDD 241-D 5)
+const BAG_GROUPS: readonly [BagGroup, string][] = [['food', ITEM_CATEGORY_NAMES.food], ['medicine', MEDICINE_NAME], ['battle', BATTLE_ITEMS_NAME], ['sortie', SORTIE_NAME], ['engrave', ENGRAVE_GROUP_NAME], ['etc', '기타'], ['ticket', '입장권']]; // 출정품 칸 (GDD 241-D 5)
 const itemsUi: { group: BagGroup; skinSub: SkinSubTab } = { group: 'food', skinSub: 'character' };
 /** 가방 칸 하나가 드는 소모품 하위 탭 (나머지 null). 노력치 물건·설계도·제련석·각인석 = 'etc', 수련권 = 'ticket' (C.793) */
 export function bagGroupOf(e: Pick<InventoryEntry, 'id' | 'category'>): BagGroup | null {
   if (e.category === 'food') return 'food';
+  if (isEngraveId(e.id)) return 'engrave'; // 각인석 = 소모품 '각인' 칸 (C.796 — 옛 '기타' 탭)
   if (e.category === 'consumable') return consumableGroupOf(e.id);
   if (e.category === 'etc') return e.id === 'training-ticket' ? 'ticket' : 'etc';
   return null;
@@ -756,7 +770,7 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
   const cards = devices ?? rows.map((e) => itemCard({
     // 펫 카드 = 이름만, 그림 크게 (GDD 9-3 v6.297 · C.793 펫 탭 — 효과·강화는 눌러서 여는 펫 창)
     id: e.id, name: e.name, detail: e.category === 'pet' ? undefined : cardDetailOf(e), art: artOf(e),
-    grade: e.gear?.grade,
+    grade: e.gear?.grade ?? parseEngraveId(e.id)?.grade,
     badge: e.sortie?.slots.length ? `넣음 ×${e.count}` : e.gear ? (e.gear.slot ? (slotsForKind(e.gear.kind).length > 1 ? `장착 · ${gearSlotName(e.gear.slot, faction)}` : '장착') : undefined) : e.action === 'unequip' ? '착용 중' : e.action === 'leave' ? '동행 중' : e.category === 'pet' ? undefined : e.battleSlot?.inSlot ? `넣음 ×${e.count}` : e.category === 'consumable' ? `보유 ${e.count}` /* C.651: 소모품 = '보유 n' (상한 없음) */ : e.count > 1 || e.category !== 'skin' ? `×${e.count}` : undefined,
     // 전투 소모품 칸에 든 것 = 장비 칸에 낀 것과 같은 표시 (GDD 193장 9 — 장비 탭에 있던 '넣음' 카드가 이리로)
     state: e.action === 'unequip' || e.action === 'leave' || e.battleSlot?.inSlot || e.sortie?.slots.length ? 'worn' : e.lock ? 'locked' : undefined,
@@ -766,10 +780,11 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
   // 잠긴 칸 (GDD 243장 2): 전투 소모품 = 2단계(C.518) · 출정품 = 첫 환생 — 빈 칸이면 '상점에서 사면…' 대신 잠김 한 줄(자물쇠)만
   const gate = mode !== 'items' ? null : itemsUi.group === 'battle' ? 'battleItem' as const : itemsUi.group === 'sortie' ? 'sortie' as const : null;
   const lockedEmpty = gate !== null && !gateOpen(save, gate) && cards.length === 0;
-  const empty = lockedEmpty ? '' : mode === 'skin' ? SKIN_SUB_EMPTY : mode === 'pet' ? '아직 펫이 없다. 첫 환생 선물·모험 바퀴 끝 보상·우라하라에게서 얻는다.' : '비어 있다. 상점에서 사면 여기에 들어온다.';
+  const empty = lockedEmpty ? '' : mode === 'skin' ? SKIN_SUB_EMPTY : mode === 'pet' ? '아직 펫이 없다. 첫 환생 선물·모험 바퀴 끝 보상·우라하라에게서 얻는다.' : itemsUi.group === 'engrave' && mode === 'items' ? '가진 각인석이 없다. 강적·보스 드롭·우라하라에게서 얻는다.' : '비어 있다. 상점에서 사면 여기에 들어온다.';
   const box = h('div', 'bha-stack bha-itembox');
   if (mode === 'items') box.append(tabs);
   if (mode === 'items' && itemsUi.group === 'sortie' && !lockedEmpty) box.append(sortieSlotsRow(faction, save, changed)); // 출정품 칸 2개 (GDD 241-D 5)
+  if (mode === 'items' && itemsUi.group === 'engrave') box.append(engraveToolsRow(faction, save, changed)); // [각인 강화] [각인 합성] (C.796)
   if (mode === 'skin') {
     box.classList.add('bha-skinbox'); // C.677: 스킨 카드 = 3:4 세로, 그림이 카드 폭만큼 (shop.css .bha-skinbox)
     pixelFit(box); // 그림 = 정수 배율, 안 잘림
@@ -803,6 +818,18 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
   // 잠긴 분류(전투 소모품·출정품)는 카드 격자 자리 전체를 잠김 화면 공용으로 (C.675)
   box.append(lockedEmpty ? featureLockScreen(faction, gate!) : itemGrid(cards, empty));
   return [box, h('div')];
+}
+
+/** 소모품 '각인' 칸 머리 줄 (C.796): [각인 강화] [각인 합성] — 각각 별도 창 */
+function engraveToolsRow(faction: FactionConfig, save: SaveData, changed: () => void): HTMLElement {
+  const row = h('div', 'bha-wpacts');
+  row.dataset.engraveTools = '';
+  const up = button({ label: '각인 강화', icon: 'i-plus', variant: 'primary', block: true, onClick: () => openEngraveEnhance(faction, save, changed) });
+  up.dataset.act = 'engrave-enhance';
+  const fuse = button({ label: '각인 합성', block: true, onClick: () => openEngraveFuse(faction, save, changed) });
+  fuse.dataset.act = 'engrave-fuse-open';
+  row.append(up, fuse);
+  return row;
 }
 
 /** 노력치 물건·권 카드 그림 */

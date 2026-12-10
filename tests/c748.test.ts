@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
-import { engraveSlotsAt, weaponCostTo, weaponEnhanceCost, weaponPartStats } from '../src/engine/weapon';
+import { ENGRAVE_SLOTS, weaponCostTo, weaponEnhanceCost, weaponPartStats } from '../src/engine/weapon';
 import { migrateSave, newSaveData, SAVE_FORMAT_VERSION } from '../src/game';
 import { weaponPartText } from '../src/weapon';
 
@@ -20,9 +20,9 @@ describe('무기 100강', () => {
     s.weapon.parts.blade = 51;
     expect(weaponPartText(s, 'blade', () => '')).toBe('피해 +5.1%');
   });
-  it('각인 칸 +10·+50·+100', () => {
-    expect(W.slotLevels).toEqual([10, 50, 100]);
-    expect([9, 10, 49, 50, 99, 100].map(engraveSlotsAt)).toEqual([0, 1, 1, 2, 2, 3]);
+  it('각인 칸 = 처음부터 3칸 (C.796 — 옛 +10·+50·+100 각인 부위 강화 삭제)', () => {
+    expect(W.engraveSlots).toBe(3);
+    expect(ENGRAVE_SLOTS).toBe(3);
   });
   it('0→100 총비용 = 옛 0→10 총비용(골드 80×55 · 제련석 55)', () => {
     expect(weaponCostTo(100)).toEqual({ gold: 80 * 55, stones: 55 });
@@ -30,14 +30,16 @@ describe('무기 100강', () => {
     expect(sum).toEqual({ gold: 4400, stones: 55 });
     expect(weaponEnhanceCost(100)).toBeNull();
   });
-  it('형식 126 → 127: 부위 단계·강화 기록 level ×10, 각인 칸 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(132); // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127)
+  it('형식 126 → 127: 부위 단계·강화 기록 level ×10 (→ 132: 각인 부위 삭제·환급·3칸)', () => {
+    expect(SAVE_FORMAT_VERSION).toBe(133); // C.792 형식 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127)
     const s = newSaveData('hollow', 0) as unknown as Record<string, any>;
     s.meta.format = 126;
     s.weapon = { parts: { handle: 4, guard: 2, blade: 10, engrave: 5 }, engraves: ['eg:atk:rare', null] };
     s.runLog.weapon = [{ at: 1, factionId: 'hollow', kind: 'enhance', part: 'blade', level: 10, gold: 800, stones: 10 }];
+    const coins0 = s.shared.tradeCoins as number, stones0 = s.shared.refineStones as number;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.weapon).toEqual({ parts: { handle: 40, guard: 20, blade: 100, engrave: 50 }, engraves: ['eg:atk:rare', null] });
+    expect(m.weapon).toEqual({ parts: { handle: 40, guard: 20, blade: 100 }, engraves: ['eg:atk:rare', null, null] });
+    expect([m.shared.tradeCoins - coins0, m.shared.refineStones - stones0]).toEqual([weaponCostTo(50).gold, weaponCostTo(50).stones]); // 옛 각인 +5 → +50 까지 쓴 재화 환급 (C.796)
     expect(m.runLog.weapon[0]).toMatchObject({ level: 100, gold: 800, stones: 10 });
   });
   it('팝업: 단계 막대 없음 · 재료 칩 = 이름 가진 것 / 필요, 골드 칩 = 필요 / 가진 것', () => {

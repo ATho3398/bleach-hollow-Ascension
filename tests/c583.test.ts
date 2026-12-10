@@ -10,7 +10,7 @@ import type { CombatState } from '../src/engine/combat';
 import { createExpedition } from '../src/engine/expedition';
 import { referenceLoadout, rollGear, sellGold } from '../src/engine/gear';
 import { refStatOf } from '../src/engine/evolution/evolution';
-import { ENGRAVE_IDS, engraveId, engraveSlotsAt, engraveValue, newWeaponState, parseEngraveId, sanitizeWeapon, weaponCostTo, weaponEnhanceCost, weaponStats } from '../src/engine/weapon';
+import { ENGRAVE_IDS, engraveId, ENGRAVE_SLOTS, engraveValue, newWeaponState, parseEngraveId, sanitizeWeapon, weaponCostTo, weaponEnhanceCost, weaponStats } from '../src/engine/weapon';
 import { migrateSave, migrateUniqueWeapon, newSaveData, recordExpedition, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, settleSpecialRun, TRACK_KEYS, type SaveData } from '../src/game';
 import { bossRushEntries, raidEntries, raidBattleCount } from '../src/engine/specialDungeon';
 import { buyWandererItem, goldRows } from '../src/shop';
@@ -60,7 +60,7 @@ describe('무기 = 아이템이 아님 (GDD 9-1 v6.269)', () => {
 });
 
 describe('무기 강화·능력치', () => {
-  it('비용 = 누적 비용(다음 단계에 비례하는 곡선)의 차이, 0→최대 합 = costTotal(C.748 100강), 최대면 null · 각인 칸은 slotLevels 에서 열림', () => {
+  it('비용 = 누적 비용(다음 단계에 비례하는 곡선)의 차이, 0→최대 합 = costTotal(C.748 100강), 최대면 null · 각인 칸은 처음부터 3칸(C.796)', () => {
     expect(weaponEnhanceCost(0)).toEqual(weaponCostTo(1));
     expect(weaponEnhanceCost(4)).toEqual({ gold: weaponCostTo(5).gold - weaponCostTo(4).gold, stones: weaponCostTo(5).stones - weaponCostTo(4).stones });
     const all = Array.from({ length: W.maxLevel }, (_, i) => weaponEnhanceCost(i)!);
@@ -68,37 +68,34 @@ describe('무기 강화·능력치', () => {
     expect(all.reduce((a, c) => a + c.stones, 0)).toBe(W.costTotal.stones);
     for (let i = 1; i < all.length; i++) expect(all[i]!.gold).toBeGreaterThanOrEqual(all[i - 1]!.gold - 1); // 곡선 = 오르막(반올림 차 1 이내)
     expect(weaponEnhanceCost(W.maxLevel)).toBeNull();
-    expect(engraveSlotsAt(0)).toBe(0);
-    expect(engraveSlotsAt(W.slotLevels[0]!)).toBe(1);
-    expect(engraveSlotsAt(W.maxLevel)).toBe(W.slotLevels.length);
+    expect(ENGRAVE_SLOTS).toBe(W.engraveSlots);
+    expect(newWeaponState().engraves).toEqual([null, null, null]);
   });
 
   it('칼날 = 내 피해 damagePerLevel × 단계 (C.657 GDD 9-1 v6.384 — 옛 힘/지능 줄 대체, 진화체 타입 무관)', () => {
-    const blade = (n: number) => ({ parts: { handle: 0, guard: 0, blade: n, engrave: 0 } });
+    const blade = (n: number) => ({ parts: { handle: 0, guard: 0, blade: n } });
     expect(weaponStats(blade(5), { tierIndex: 3, formId: 't4:fire:physical' }, 'hollow')).toEqual({ damage: Math.round(W.damagePerLevel * 5 * 10000) / 10000 });
     expect(weaponStats(blade(5), { tierIndex: 3, formId: 't4:fire:special' }, 'hollow')).toEqual({ damage: Math.round(W.damagePerLevel * 5 * 10000) / 10000 });
     expect(weaponStats(blade(0), { tierIndex: 3, formId: 't4:fire:physical' }, 'hollow')).toEqual({});
   });
 
-  it('enhanceWeapon(각인 부위): 골드·제련석을 쓰고 +1, 새 각인 칸은 빈 칸, 런 로그 · 모자라면·원정 중·최대면 안 됨 (C.595 부위 4개)', () => {
+  it('enhanceWeapon(코등이): 골드·제련석을 쓰고 +1, 각인 칸은 그대로 3칸(C.796 각인 부위 강화 삭제), 런 로그 · 모자라면·원정 중·최대면 안 됨 (C.595 부위 4개)', () => {
     const s = newSaveData('hollow', 0);
-    expect(enhanceWeapon(s, 'engrave', NOW)).toEqual({ ok: false, reason: 'gold' });
+    expect(enhanceWeapon(s, 'guard', NOW)).toEqual({ ok: false, reason: 'gold' });
     s.shared.tradeCoins = 100000;
     s.weapon.parts.handle = W.maxLevel - 1; // 제련석이 드는 단계에서 모자람 확인 (앞 단계는 제련석 0 인 칸이 있다)
     expect(enhanceWeapon(s, 'handle', NOW)).toEqual({ ok: false, reason: 'stones' });
     gainRefine(s, 1000, 'test', NOW);
     const c0 = weaponEnhanceCost(0)!;
-    expect(enhanceWeapon(s, 'engrave', NOW)).toMatchObject({ ok: true, part: 'engrave', level: 1, gold: c0.gold, stones: c0.stones });
-    expect(s.weapon.engraves).toEqual([]);
-    expect(s.runLog.weapon.at(-1)).toMatchObject({ kind: 'enhance', part: 'engrave', level: 1, gold: c0.gold, stones: c0.stones });
-    while (s.weapon.parts.engrave < W.slotLevels[0]!) expect(enhanceWeapon(s, 'engrave', NOW).ok).toBe(true);
-    expect(s.weapon.engraves).toEqual([null]);
+    expect(enhanceWeapon(s, 'guard', NOW)).toMatchObject({ ok: true, part: 'guard', level: 1, gold: c0.gold, stones: c0.stones });
+    expect(s.weapon.engraves).toEqual([null, null, null]);
+    expect(s.runLog.weapon.at(-1)).toMatchObject({ kind: 'enhance', part: 'guard', level: 1, gold: c0.gold, stones: c0.stones });
     s.activeExpedition = {} as SaveData['activeExpedition'];
-    expect(enhanceWeapon(s, 'engrave', NOW)).toEqual({ ok: false, reason: 'expedition' });
+    expect(enhanceWeapon(s, 'guard', NOW)).toEqual({ ok: false, reason: 'expedition' });
     s.activeExpedition = null;
-    while (s.weapon.parts.engrave < W.maxLevel) expect(enhanceWeapon(s, 'engrave', NOW).ok).toBe(true);
-    expect(s.weapon.engraves).toHaveLength(W.slotLevels.length);
-    expect(enhanceWeapon(s, 'engrave', NOW)).toEqual({ ok: false, reason: 'max' });
+    while (s.weapon.parts.guard < W.maxLevel) expect(enhanceWeapon(s, 'guard', NOW).ok).toBe(true);
+    expect(s.weapon.engraves).toEqual([null, null, null]);
+    expect(enhanceWeapon(s, 'guard', NOW)).toEqual({ ok: false, reason: 'max' });
     expect(s.shared.refineStones).toBe(1000 - W.costTotal.stones);
   });
 });
@@ -116,9 +113,9 @@ describe('각인석', () => {
     const s = newSaveData('hollow', 0);
     s.evolution.tierIndex = 3;
     s.evolution.formId = 't4:fire:physical';
-    s.weapon = sanitizeWeapon({ parts: { engrave: W.slotLevels[1] }, engraves: [] });
+    s.weapon = sanitizeWeapon({ parts: {}, engraves: [] });
     s.shared.unlocks = { ...s.shared.unlocks, weapon: NOW }; // C.595: 무기 효과는 무기가 열린 뒤 (GDD 9-1 v6.298 4단계)
-    expect(s.weapon.engraves).toEqual([null, null]);
+    expect(s.weapon.engraves).toEqual([null, null, null]); // C.795: 처음부터 3칸
     const elite = engraveId('atk', 'epic');
     const crit = engraveId('aspd', 'rare');
     expect(setEngrave(s, 0, elite, NOW)).toBe(false); // 없는 각인석
@@ -135,7 +132,7 @@ describe('각인석', () => {
     expect(loadoutCarry(s)!.stats.aspd).toBe(engraveValue(crit)); // C.661: 각인석 공격속도
     expect(setEngrave(s, 1, null, NOW)).toBe(true);
     expect(s.shared.engraves).toEqual({ [elite]: 1, [crit]: 1 });
-    expect(setEngrave(s, 5, elite, NOW)).toBe(false); // 열리지 않은 칸
+    expect(setEngrave(s, 5, elite, NOW)).toBe(false); // 없는 칸
     expect(s.runLog.weapon.map((r) => r.kind)).toEqual(['stone', 'stone', 'stone', 'engrave', 'engrave', 'unengrave', 'engrave', 'unengrave']);
   });
 
@@ -154,7 +151,7 @@ describe('각인석', () => {
     const r = buyWandererItem(save, H, 'w-engrave-int-legend', 10, () => 0.5);
     expect(r.ok).toBe(true);
     const got = Object.keys(save.shared.engraves).find((id) => id !== stone)!;
-    expect(parseEngraveId(got)).toEqual({ effect: 'int', grade: 'legendary' }); // C.676: 효과가 정해진 각인석
+    expect(parseEngraveId(got)).toEqual({ effect: 'int', grade: 'legendary', plus: 0 }); // C.676: 효과가 정해진 각인석
   });
 });
 
@@ -231,13 +228,13 @@ describe('밸런스 참고 줄 · 세이브', () => {
   it('무기 강화·각인은 저장·불러오기로 남는다 (깨진 각인석·넘친 칸은 정리)', () => {
     const s = newSaveData('hollow', 0);
     const elite = engraveId('atk', 'rare');
-    s.weapon = { parts: { handle: 0, guard: 0, blade: 3, engrave: W.slotLevels[0]! }, engraves: [elite] };
+    s.weapon = { parts: { handle: 0, guard: 0, blade: 3 }, engraves: [elite, null, null] };
     s.shared.refineStones = 7;
     s.shared.engraves = { [elite]: 2, 'eg:nope:rare': 3 };
     const back = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(back.weapon).toEqual({ parts: { handle: 0, guard: 0, blade: 3, engrave: W.slotLevels[0] }, engraves: [elite] });
+    expect(back.weapon).toEqual({ parts: { handle: 0, guard: 0, blade: 3 }, engraves: [elite, null, null] });
     expect(back.shared.refineStones).toBe(7);
     expect(back.shared.engraves).toEqual({ [elite]: 2 });
-    expect(sanitizeWeapon({ parts: { blade: 999, engrave: 999 }, engraves: ['x', elite, elite, elite, elite] })).toEqual({ parts: { handle: 0, guard: 0, blade: W.maxLevel, engrave: W.maxLevel }, engraves: [null, elite, elite] });
+    expect(sanitizeWeapon({ parts: { blade: 999, engrave: 999 }, engraves: ['x', elite, elite, elite, elite] })).toEqual({ parts: { handle: 0, guard: 0, blade: W.maxLevel }, engraves: [null, elite, elite] });
   });
 });

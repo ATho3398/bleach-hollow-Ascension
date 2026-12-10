@@ -2,7 +2,7 @@
 // 우라하라에서 산다 → 가방 기타(shared.items, id 'bp:<종류>:<옵션>') → 대장장이 [장비 제작]에서 설계도 1장 + 그 설계도 재료 종류마다 matEach 개 + 골드 → 그 영웅 장비 1개.
 // 옵션 종류는 설계도에 고정(방어구 5종 / 장신구 옵션 17종), 값만 굴린다(rollGear opt). 종족 무관 — 수치·재료는 balance provisional.blueprint.
 import { BALANCE } from '../config/balance';
-import { ARMOR_TYPE_NAMES, ARMOR_TYPES, GEAR_GRADE_NAMES, GEAR_LEGENDS, getGearLegend, type ArmorType } from '../data/gear';
+import { ARMOR_TYPE_NAMES, ARMOR_TYPES, armorItemLabel, GEAR_GRADE_NAMES, GEAR_LEGENDS, getGearLegend, type ArmorType } from '../data/gear';
 import { elementName, statName } from '../data/elements';
 import { STAT_IDS, type StatId } from '../data/schema';
 import { ACC_OPTIONS } from './gear';
@@ -49,6 +49,8 @@ export function blueprintName(id: string, faction: { id: string; gearSlotNames: 
 
 /** 종류·옵션이 정해진 장비 이름 '레어 물방 방어구' · '힘 장신구'(일반 장신구는 등급 글자 없음) · '영웅 물 장신구' — 장비 이름 규칙(inventory.gearName)과 같음 (C.684 우라하라 정해진 장비) */
 export function fixedGearLabel(grade: 'normal' | 'rare' | 'epic', kind: 'armor' | 'accessory', opt: string, faction: { id: string; gearSlotNames: Record<string, string> }): string {
+  const own = kind === 'armor' ? armorItemLabel(opt, grade) : null; // '퀸시 제복(레어)' (GDD 9-1 v6.514)
+  if (own) return own;
   const o = kind === 'armor' ? ARMOR_TYPE_NAMES[opt as ArmorType]
     : (STAT_IDS as readonly string[]).includes(opt) ? statName(opt as StatId, faction.id)
     : opt.startsWith('el:') ? elementName(opt.slice(3), faction.id)

@@ -833,6 +833,12 @@ button.bha-slot { cursor: pointer; }
 .bha-wpmodal { position: absolute; inset: 0; z-index: var(--bha-z-modal); }
 .bha-wpmodal__scrim { position: absolute; inset: 0; background: var(--bha-scrim); }
 .bha-wpwin { position: absolute; left: var(--bha-sp-7); right: var(--bha-sp-7); top: var(--bha-sp-3); bottom: var(--bha-sp-3); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); overflow: hidden; padding: 0; }
+/* 각인 강화·합성 창 (C.796): 두 열 — 왼쪽 고르기 줄(길면 본문 스크롤) · 오른쪽 효과·비용·버튼(스크롤해도 제자리) */
+.bha-itemmodal.bha-engravemodal { width: min(680px, 98%); height: min(360px, 100%); }
+.bha-engrave { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--bha-sp-4); align-items: start; }
+.bha-engrave__col { display: flex; flex-direction: column; gap: var(--bha-sp-3); min-width: 0; }
+.bha-engrave__col + .bha-engrave__col { position: sticky; top: 0; }
+.bha-wpwin--plain { grid-template-columns: minmax(0, 1fr); left: 22%; right: 22%; }
 .bha-wpwin__x { position: absolute; right: var(--bha-sp-3); top: var(--bha-sp-3); z-index: 3; }
 .bha-wpzoom { position: relative; min-width: 0; overflow: hidden; background: var(--bha-bg-0); }
 .bha-wpzoom__art { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }

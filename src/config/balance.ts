@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 263; // C.784 (GDD 9-1 v6.508): 전설 방어구 '어딘가 이상한 도복'(lg-odd-dogi) 추가 — 기본 옵션·재료 3종·설계도(떠돌이 전설 설계도 묶음 16 → 17종, 묶음 확률 그대로) 임시(provisional), 고유 효과 [미정]. 다른 수치 그대로.
+export const BALANCE_VERSION = 264; // C.796 (GDD 9-1 v6.520 각인 개편, 사용자 2026-12-10): provisional.weapon slotLevels 삭제 → engraveSlots 3(각인 부위 강화 삭제) · engravePlus(각인석 강화 +3 — 효과 +15%/강, 비용 골드 3000·8000·20000·제련석 20·50·120 × 등급 배율 1·1.5·2·3) · engraveFuse(합성 3개 → 60·40·20%, 골드 200·450·900) 신설 — 전부 provisional, 전투 수치 그대로
+// 이전: BALANCE_VERSION = 263; // C.784 (GDD 9-1 v6.508): 전설 방어구 '어딘가 이상한 도복'(lg-odd-dogi) 추가 — 기본 옵션·재료 3종·설계도(떠돌이 전설 설계도 묶음 16 → 17종, 묶음 확률 그대로) 임시(provisional), 고유 효과 [미정]. 다른 수치 그대로.
 // 이전: BALANCE_VERSION = 262; // C.777 (GDD 3-8 v6.505, 사용자 2026-12-09 "교감 보너스 다채웠을 떄 100으로 맞추자. 0일 떈 60%정도. 넘치는 장비 가방 비워야 받을 수 있게"): provisional.idle.share 1 → rateMin 0.6·rateMax 1(교감 0 → 최대 직선), nest.bond.idleBonusPerPoint·idleBonusMax 삭제. 그 밖 수치 그대로.
 // 이전: BALANCE_VERSION = 261; // C.773 (GDD 3-8 v6.503, 사용자 2026-12-09 "잠수보상은 그냥 100%로 주자. 어차피 24시간 한도 있으니까"): provisional.idle.share 0.1 → 1 (24시간 최대 = 직접 모험 24시간분, 교감 배율·쇠약 ×0.5·24시간 한도 그대로). 그 밖 수치 그대로.
 // 이전: BALANCE_VERSION = 260; // C.767 (GDD 6-18·7-15 v6.498, 사용자 2026-12-09 "전투 한번에 2분 미만 … 넘어가면 그냥 모험 실패"): provisional.battleTimeFail 신설 — modes ['endless'] · seconds 120(사용자 확정) · warnSeconds 30(마스터AW 임시). 다른 수치 그대로.
@@ -2261,7 +2262,15 @@ export const BALANCE = {
       refLevel: 30,
       /** 0 → maxLevel 총비용 (옛 0→10: 골드 goldPer 80 × 55 · 제련석 stonesPer 1 × 55) — 단계 비용은 engine/weapon.ts weaponEnhanceCost */
       costTotal: { gold: 4400, stones: 55 },
-      slotLevels: [10, 50, 100] as readonly number[],
+      /** 각인 칸 수 (C.796, GDD 9-1 — 사용자 2026-12-10 "각인칸 3개 띄우는거로 가자 … 각인 슬롯 자체는 강화 없애. 아예 시스템상 없애."): 각인 부위 강화(옛 slotLevels +10·+50·+100) 삭제 — 처음부터 3칸 */
+      engraveSlots: 3,
+      /** 각인석 강화 (C.796 — 사용자 2026-12-10 "각인석 강화는 단순히 수치 증가고 +3강까지 가능(대신 각인은 좀 후반 콘텐츠로 할거라 강화에 재화 존나많이 들게)", 수치 provisional):
+       *  +n 마다 효과 = 기본 값 × (1 + rate × n)(정수 효과는 반올림·강화마다 적어도 +1) · 실패 없음 · 비용 = cost[다음 단계 −1] × gradeMult[등급 노말·레어·영웅·전설].
+       *  근거: 무기 부위 0→100 총비용(골드 4400 · 제련석 55)이 한 단위 — 노말 +1 한 번이 부위 하나 다 올리는 값쯤, 전설 0→+3 = 골드 93,000 · 제련석 570(부위 21개·10개 몫) */
+      engravePlus: { max: 3, rate: 0.15, cost: { gold: [3000, 8000, 20000] as readonly number[], stones: [20, 50, 120] as readonly number[] }, gradeMult: [1, 1.5, 2, 3] as readonly number[] },
+      /** 각인석 합성 (C.796 — 사용자 2026-12-10 "아래등급 각인석 3개 합성하면 확률로 윗등급 각인석 뜸", 수치 provisional): 같은 등급 count 개(강화 0) + 골드 → chance[재료 등급 노말·레어·영웅] 로 윗등급 1개,
+       *  실패 = 재료 중 1개만 돌아옴. 근거: 우라하라 각인석 값(레어 400 · 영웅 900 · 전설 1800)의 절반쯤을 골드로, 확률은 윗등급일수록 낮게 */
+      engraveFuse: { count: 3, chance: [0.6, 0.4, 0.2] as readonly number[], gold: [200, 450, 900] as readonly number[] },
       /** 각인석 효과 6종 × 등급 [노말·레어·영웅·전설] (C.661, GDD 9-1 v6.388 사용자 2026-12-05 "무기 각인도 만들자. 일단 공속, 블속, 깡 힘, 깡 지능, 깡 속성, 내 블록 확률 증가 만들어." — provisional,
        *  옛 계열 블록 피해·강적·보스·치명 피해·시작 보호막 대체). 근거: 공속·블속 = 같은 등급 ★4 신발 공속 줄(5·7·9·12) · 힘·지능 = 같은 등급 ★4 장신구 힘 줄(4·5·7·9) ·
        *  속성 = 지금 진화체 속성의 속성 피해 %(옛 계열 블록 피해 각인 3·5·8·12% 그대로) · 블록 = 장착 블록 몫 %p(1·2·3·5, 코등이 +1~+5 몫 — 기본 몫 하한 5% = 3칸 15% 의 1/3) */
