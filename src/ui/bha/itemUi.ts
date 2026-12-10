@@ -105,6 +105,40 @@ function opaqueBox(img: HTMLImageElement): { x: number; y: number; w: number; h:
   return box;
 }
 
+/** 발 중심 x (C.795 GDD 9-3 — 사용자 2026-12-10 "이거 칼 포함된 전체 말고 캐릭터 발 사이를 중앙으로 해서 다시 배치해"): 그림에서 구한다(외형마다 다름, 종족 분기 없음).
+ *  몸 기둥 = 세로로 보이는 칸이 가장 긴 기둥의 30% 이상인 열(대각선 칼·이펙트처럼 얇게 뻗은 부분은 빠짐) · 그 열들 중 보이는 부분 맨 아래 12% 줄의 점 평균 x.
+ *  몸 기둥을 못 찾으면 null(→ 보이는 상자 가운데). 그림 원래 칸 단위, 주소별 캐시 */
+const footCache = new Map<string, number | null>();
+export function footCenterX(img: HTMLImageElement): number | null {
+  const key = img.currentSrc || img.src;
+  if (footCache.has(key)) return footCache.get(key)!;
+  let fx: number | null = null;
+  try {
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    const cv = document.createElement('canvas');
+    cv.width = nw; cv.height = nh;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    if (cx) {
+      cx.drawImage(img, 0, 0);
+      fx = footCenterOf(cx.getImageData(0, 0, nw, nh).data, nw, nh);
+    }
+  } catch { fx = null; }
+  footCache.set(key, fx);
+  return fx;
+}
+/** footCenterX 의 셈 (순수 — 테스트용): rgba 배열 · 폭 · 높이 */
+export function footCenterOf(d: ArrayLike<number>, nw: number, nh: number): number | null {
+  const col = new Array<number>(nw).fill(0);
+  let y0 = nh, y1 = -1;
+  for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) if (d[(y * nw + x) * 4 + 3]! > 8) { col[x]!++; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (y1 < 0) return null;
+  const tall = Math.max(...col) * 0.3;
+  const from = y1 - Math.max(1, Math.round((y1 - y0 + 1) * 0.12)) + 1;
+  let sx = 0, n = 0;
+  for (let y = from; y <= y1; y++) for (let x = 0; x < nw; x++) if (col[x]! >= tall && d[(y * nw + x) * 4 + 3]! > 8) { sx += x; n++; }
+  return n > 0 ? sx / n + 0.5 : null;
+}
+
 /** 픽셀 그림을 칸 안에 크게 (C.677 스킨 카드·장비 탭 캐릭터): 투명 여백을 빼고 보이는 부분이 칸을 채우게 — 칸보다 작으면 1·2·3…배 중 들어가는 가장 큰 정수 배율,
  *  더 작게 줄여야 하면 비율 그대로. 보이는 부분은 안 잘리고 칸 가운데(아래 맞춤). 칸 = 그림의 부모(position relative · overflow hidden) */
 export function pixelFit(root: HTMLElement): void {
@@ -119,7 +153,9 @@ export function pixelFit(root: HTMLElement): void {
     img.classList.add('is-pixelfit');
     img.style.width = `${Math.round(img.naturalWidth * z)}px`;
     img.style.height = `${Math.round(img.naturalHeight * z)}px`;
-    img.style.left = `${Math.round((bw - o.w * z) / 2 - o.x * z)}px`;
+    // 장비 탭 가운데 캐릭터 = 발 중심이 칸 가운데 (C.795 — 칼·이펙트가 뻗은 쪽은 넘치는 대로, 양옆 칸 아래로 깔림). 그 밖 = 보이는 상자 가운데
+    const fx = img.classList.contains('bha-eqfigure__img') ? footCenterX(img) : null;
+    img.style.left = `${Math.round(fx !== null ? bw / 2 - fx * z : (bw - o.w * z) / 2 - o.x * z)}px`;
     img.style.top = `${Math.round(bh - o.h * z - o.y * z)}px`;
   };
   requestAnimationFrame(() => {

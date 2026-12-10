@@ -200,7 +200,9 @@
 .bha-equip-page .bha-eqslot .bha-icon { width: 28px; height: 28px; }
 .bha-equip-page .bha-eqslot--pet > .bha-itemart--img { width: 32px; height: 32px; }
 .bha-equip-page .bha-eqfigure { justify-content: center; }
-.bha-equip-page .bha-eqfigure__art { position: relative; flex: 1 1 0; width: 100%; min-height: 0; overflow: hidden; }
+.bha-equip-page .bha-eqfigure__art { position: relative; flex: 1 1 0; width: 100%; min-height: 0; overflow: visible; } /* C.795: 발 중심 맞춤 — 칼이 뻗은 쪽은 넘쳐서 양옆 칸 아래로 깔림 */
+.bha-equip-page .bha-eqfigure { z-index: 0; }
+.bha-equip-page .bha-eqcol { position: relative; z-index: 1; }
 .bha-equip-page .bha-eqfigure__img { max-height: none; }
 /* pixelFit (itemUi.ts) 이 크기·자리를 정한 그림: 칸 안 절대 위치 (투명 여백은 칸 밖으로) */
 .bha-eqfigure__art > img.is-pixelfit, .bha-skinbox .bha-itemcard__art > img.is-pixelfit { position: absolute; flex: none; max-width: none; max-height: none; object-fit: fill; }

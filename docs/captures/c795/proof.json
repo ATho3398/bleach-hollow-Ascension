@@ -1,0 +1,71 @@
+{
+  "shots": [
+    "shinigami-shinigami-base.png",
+    "shinigami-ichigo-mugetsu.png",
+    "shinigami-ichigo-bloody.png",
+    "shinigami-shinigami-student-f.png",
+    "hollow-arrancar-base.png",
+    "hollow-brute-base.png",
+    "hollow-beast-base.png",
+    "hollow-gillian-base.png"
+  ],
+  "errors": [],
+  "checks": [
+    {
+      "faction": "shinigami",
+      "look": "humanoid/still/shinigami-base",
+      "foot": 237,
+      "name": 238,
+      "gap": 238
+    },
+    {
+      "faction": "shinigami",
+      "look": "mugetsu/still/ichigo-mugetsu",
+      "foot": 238,
+      "name": 238,
+      "gap": 238
+    },
+    {
+      "faction": "shinigami",
+      "look": "ichigo/still/ichigo-bloody",
+      "foot": 238,
+      "name": 238,
+      "gap": 238
+    },
+    {
+      "faction": "shinigami",
+      "look": "humanoid/still/shinigami-student-f",
+      "foot": 238,
+      "name": 238,
+      "gap": 238
+    },
+    {
+      "faction": "hollow",
+      "look": "humanoid/still/arrancar-base",
+      "foot": 238,
+      "name": 238,
+      "gap": 238
+    },
+    {
+      "faction": "hollow",
+      "look": "humanoid/still/brute-base",
+      "foot": 238,
+      "name": 238,
+      "gap": 238
+    },
+    {
+      "faction": "hollow",
+      "look": "beast/still/beast-base",
+      "foot": 238,
+      "name": 238,
+      "gap": 238
+    },
+    {
+      "faction": "hollow",
+      "look": "humanoid/still/gillian-base",
+      "foot": 238,
+      "name": 238,
+      "gap": 238
+    }
+  ]
+}
