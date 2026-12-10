@@ -5,3 +5,4 @@
 - `shihakusho_64.png` — 기본 사신복(방어구 노말~영웅, 게임 `public/art/gear-armor.png` — 나중에 오라만 덧입힐 예정)
 - `armband_64.png` — 부대장 완장(이름 있는 영웅 장신구, 게임 `public/art/gear-ep-vice-armband.png`)
 - `katana_64.png` · `katana_ink_64.png` — 카타나 45도 기본 / 먹색 칼날(게임 미반영)
+- `arrancar_folded_64.png` — 개켜 둔 흰 옷(아란칼 옷, 사신복 색만 바꿈 — 게임 미반영)
