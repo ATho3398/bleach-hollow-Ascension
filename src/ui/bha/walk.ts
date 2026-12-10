@@ -5,6 +5,7 @@ import type { ArtUrls } from '../../data/art/manifest';
 import { bindAnim, type AnimPlayer } from './animPlayer';
 import { el, emptyArtMark, icon } from './dom';
 import { sceneBgEl } from './sceneBg';
+import { setPetWalking } from './pet';
 import type { SceneBg } from '../../data/art/backgrounds';
 
 export const DEFAULT_WALK_ANIM = 'plain';
@@ -69,6 +70,8 @@ export function walkScene(walkAnim: string | undefined, label: string, art: ArtU
     walker,
     update: ({ walking, speed }) => {
       scene.classList.toggle('is-walking', walking);
+      // 걷기 그림이 있는 펫은 걷는 동안 그 그림, 멈추면 기본 그림 (C.800)
+      for (const p of walker.querySelectorAll<HTMLElement>('.bha-pet[data-walk]')) setPetWalking(p, walking);
       // 이동 애니가 있으면 걷는 동안 move, 아니면 idle(없으면 정지 그림 + 기존 걷기 연출). 배속만큼 빨리 돈다
       if (anim) {
         anim.setLoop(walking && anim.has('move') ? 'move' : 'idle');

@@ -1,0 +1,83 @@
+{
+  "shots": [
+    "hollow-yoruichi-1-walk.png",
+    "hollow-yoruichi-2-stop.png",
+    "hollow-kukkapuro-1-walk.png",
+    "hollow-kukkapuro-2-stop.png",
+    "shinigami-yoruichi-1-walk.png",
+    "shinigami-yoruichi-2-stop.png",
+    "shinigami-kukkapuro-1-walk.png",
+    "shinigami-kukkapuro-2-stop.png"
+  ],
+  "errors": [],
+  "checks": [
+    {
+      "tag": "hollow-yoruichi",
+      "walk": {
+        "src": "pet-yoruichi-cat-walk.webp",
+        "walking": true,
+        "cx": 670,
+        "bottom": 344
+      },
+      "idle": {
+        "src": "pet-yoruichi-cat.webp",
+        "walking": false,
+        "cx": 670,
+        "bottom": 344
+      },
+      "dx": 0,
+      "dy": 0
+    },
+    {
+      "tag": "hollow-kukkapuro",
+      "walk": {
+        "src": "pet-kukkapuro-walk.webp",
+        "walking": true,
+        "cx": 662,
+        "bottom": 344
+      },
+      "idle": {
+        "src": "pet-kukkapuro.webp",
+        "walking": false,
+        "cx": 662,
+        "bottom": 344
+      },
+      "dx": 0,
+      "dy": 0
+    },
+    {
+      "tag": "shinigami-yoruichi",
+      "walk": {
+        "src": "pet-yoruichi-cat-walk.webp",
+        "walking": true,
+        "cx": 601,
+        "bottom": 344
+      },
+      "idle": {
+        "src": "pet-yoruichi-cat.webp",
+        "walking": false,
+        "cx": 601,
+        "bottom": 344
+      },
+      "dx": 0,
+      "dy": 0
+    },
+    {
+      "tag": "shinigami-kukkapuro",
+      "walk": {
+        "src": "pet-kukkapuro-walk.webp",
+        "walking": true,
+        "cx": 593,
+        "bottom": 344
+      },
+      "idle": {
+        "src": "pet-kukkapuro.webp",
+        "walking": false,
+        "cx": 593,
+        "bottom": 344
+      },
+      "dx": 0,
+      "dy": 0
+    }
+  ]
+}

@@ -45,6 +45,41 @@ export function petCardSrc(petId: string, faction?: PetArtFaction): string | nul
   return f ? `${BASE.replace(/\/$/, '')}/${f}` : null;
 }
 
+/** 걷기 그림 꼬리 (C.800): `<그림 키>-walk` 파일이 있으면 모험 걷는 동안 그 그림 */
+export const PET_WALK_SUFFIX = '-walk';
+
+/** 펫 걷기/정지 그림 바꾸기 (C.800, GDD 9-4): 걷기 그림이 있는 펫(petArt 가 data-walk 를 단 것)만. 상자·자리는 정지 그림 그대로 두고,
+ *  걷기 그림은 보이는 몸의 가로 가운데·발바닥(모든 장 합집합 상자 cardFit.json)이 정지 그림과 같은 곳에 오게 겹쳐 놓는다 — 바꿀 때 튀지 않게. 좌우 반전(flip)도 같이 */
+export function setPetWalking(box: HTMLElement, walking: boolean): void {
+  const img = box.querySelector<HTMLImageElement>('img.bha-pet__img');
+  const walk = box.dataset.walk, idle = box.dataset.idle;
+  if (!img || !walk || !idle || box.classList.contains('is-walk-art') === walking) return;
+  if (!walking) {
+    box.dataset.walkWanted = '0';
+    box.classList.remove('is-walk-art');
+    img.src = idle;
+    for (const k of ['position', 'left', 'top', 'width', 'height', 'maxWidth', 'maxHeight'] as const) img.style[k] = '';
+    return;
+  }
+  const scale = Number(box.dataset.scale) || PET_ART_SCALE;
+  const flip = box.dataset.flip !== undefined;
+  const pre = new Image();
+  pre.onload = () => {
+    if (box.dataset.walkWanted !== '1') return;
+    const ib = petCardBox(idle), wb = petCardBox(walk);
+    const iw = img.naturalWidth || pre.naturalWidth, ww = pre.naturalWidth, wh = pre.naturalHeight;
+    // 보이는 몸 가로 가운데(반전이면 거울 좌표)·발바닥 줄을 맞춘다 (상자를 모르면 그림 아래·가운데 맞춤)
+    const icx = ib ? ib.x + ib.w / 2 : iw / 2, wcx = wb ? wb.x + wb.w / 2 : ww / 2;
+    const ibot = ib ? ib.y + ib.h : img.naturalHeight, wbot = wb ? wb.y + wb.h : wh;
+    const dx = flip ? (iw - icx) - (ww - wcx) : icx - wcx;
+    box.classList.add('is-walk-art');
+    Object.assign(img.style, { position: 'absolute', left: `${Math.round(dx * scale)}px`, top: `${Math.round((ibot - wbot) * scale)}px`, width: `${ww * scale}px`, height: `${wh * scale}px`, maxWidth: 'none', maxHeight: 'none' });
+    img.src = walk;
+  };
+  box.dataset.walkWanted = walking ? '1' : '0';
+  pre.src = walk;
+}
+
 /** 그림이 없을 때 쓰는 아이콘 id */
 export function petIconId(petId: string): string {
   const def = getPet(petId);
@@ -67,11 +102,20 @@ export function petArt(petId: string, cls = 'bha-pet', faction?: PetArtFaction, 
     const key = faction?.petArt?.[petId] ?? getPet(petId)?.art ?? '';
     const scale = petPlace(key).scale ?? PET_ART_SCALE;
     if (petPlace(key).flip) img.style.transform = 'scaleX(-1)'; // 좌우 반전 (C.486)
-    const size = () => { if (img.naturalWidth > 0) { box.style.width = `${img.naturalWidth * scale}px`; box.style.height = `${img.naturalHeight * scale}px`; } };
+    // 상자 크기는 기본(정지) 그림 기준 — 걷기 그림으로 바꿔도 상자·자리는 그대로 (C.800)
+    const size = () => { if (img.naturalWidth > 0 && !box.classList.contains('is-walk-art')) { box.style.width = `${img.naturalWidth * scale}px`; box.style.height = `${img.naturalHeight * scale}px`; } };
     img.addEventListener('load', size);
     size();
     box.append(img);
     box.classList.add('has-art');
+    // 걷기 그림 (C.800 GDD 9-4 — 사용자 2026-12-10 "요루이치랑 강아지는 걷는 모션 만들어줬잖아. 그거로 움직여야지 모험할 땐"): `<그림 키>-walk` 파일이 있는 펫이면 자동
+    const walk = findArtFile(`${key}${PET_WALK_SUFFIX}`);
+    if (walk) {
+      box.dataset.walk = `${BASE.replace(/\/$/, '')}/${walk}`;
+      box.dataset.idle = src;
+      box.dataset.scale = String(scale);
+      if (petPlace(key).flip) box.dataset.flip = '';
+    }
   } else box.append(icon(petIconId(petId)));
   return box;
 }
