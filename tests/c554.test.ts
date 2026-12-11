@@ -168,6 +168,6 @@ describe('C.554 기기 코드·CSS', () => {
     expect(css).not.toContain('html.bha-pc, html.bha-pc body');
   });
   it('기획서 14-2 줄', () => {
-    expect(src('docs/GDD.md')).toContain('모든 기기 같은 화면비·같은 버튼 자리');
+    expect(src('docs/gdd/14-ui-text-rules.md')).toContain('모든 기기 같은 화면비·같은 버튼 자리');
   });
 });

@@ -103,6 +103,6 @@ describe('C.565 화면·데이터', () => {
 
   it('밸런스·기획서', () => {
     expect('ownerBoss' in SX.boss).toBe(false);
-    expect(read('docs/GDD.md')).toMatch(/보스전\*\* = 블리치 캐릭터 6명[^\n]*구현 C\.565/);
+    expect(read('docs/gdd/06-adventure-tiles-tower.md')).toMatch(/보스전\*\* = 블리치 캐릭터 6명[^\n]*구현 C\.565/);
   });
 });

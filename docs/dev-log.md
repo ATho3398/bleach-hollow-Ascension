@@ -38,3 +38,14 @@
 - **pages.yml 안 고침**(원래 있던 workflow_dispatch 사용, push 트리거 그대로). 게임 코드 변경 없음.
 - **검증**: YAML 파싱·run 블록 `bash -n` 통과, 규칙 구역 금지 문자(따옴표·달러·백틱·역슬래시) 0. actionlint 는 이 환경에서 실행 불가(내려받은 바이너리 실행 차단)라 못 돌림. 실제 실행은 안 함(키 없음).
 - **문서**: `docs/automation-api.md` 새로(전환 5단계·쓰는 법·되돌리기·비용·규칙), `docs/automation.md` 1장 한 줄, 기획서 v6.547 17-5 한 줄 + 20절.
+
+## C.830 — 문서 구조: 기획서 주제별 분할 · 보관본 격리 (토큰 절약, GDD v6.548, S-23)
+
+마스터AW 지시(사용자 지시): "큰 파일을 통째로 읽는 데 토큰이 가장 많이 들고 있어." — 문서만 바꾸는 패치(게임 코드 변경 없음).
+
+- **보관본 격리** `git mv` → `docs/archive/`: `dev-log-archive.md`(2.5MB)·`GDD-archive-v5.md`(1.9MB)·`GDD-history.md`(289KB). 경로 글자 고침: CLAUDE.md·`docs/automation-history.md`·기획서 본문·`scripts/gdd-v6-check.py`(경로 문자열만). `.claude/settings.json` 에 `permissions.deny = Read(./docs/archive/**)`(model 그대로).
+- **기획서 분할** `docs/gdd/` 21개 = 1~20절 + 부록 A(`##` 제목 단위, 글자 그대로). `docs/GDD.md`(772KB → 4KB) = 목차: 첫 줄 버전 · 파일·절·한 줄 설명 표 · 버전 올리는 법(버전 = GDD.md 첫 줄, 규칙 = 주제 파일 그 자리, 이력 = `docs/gdd/20-changelog.md`).
+- **글자 수 확인**: 원본 390,724자 − 머리(차례 등) 932자 = 389,792자 = 주제 파일 21개 합 389,792자 — 이어 붙인 결과가 원본 본문과 바이트까지 같음(파이썬 비교).
+- **CLAUDE.md** 맨 위 '파일 읽기 규칙' 절(archive 안 읽기·목차 → 주제 파일·큰 .ts 는 grep + 부분 읽기·dev-log 최근만·보고 짧게). 기존 규칙은 경로만 고침. `docs/automation.md` 5장 경로 + 1장 알림 한 줄(옛 GDD.md 를 고친 채 멈춘 세션은 리베이스 때 주제 파일에 다시 적용).
+- **테스트 경로**: 기획서 문구를 읽는 테스트 14개(c543·c547·c551·c552·c554·c555·c557·c559·c561·c562·c563·c564·c565·c566)를 해당 주제 파일로(c561 은 8·14절 두 파일). 14개 127건 통과, typecheck·build 통과.
+- 남김: `scripts/gdd-v6-check.py`(CI 밖 옛 v6 압축 검증)는 여전히 `docs/GDD.md` 를 본문으로 읽는다 — 다시 쓸 일이 생기면 `docs/gdd/*.md` 합본으로 고칠 것.

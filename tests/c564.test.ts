@@ -256,7 +256,7 @@ describe('C.564 이름·화면·세이브', () => {
   it('밸런스·기획서', () => {
     expect(SX.tickets).toEqual({ daily: { refill: 2, price: 100 }, boss: { refill: 3, price: 300 }, raid: { refill: 2, price: 500 } });
     expect(SX.daily.days[0]).toHaveLength(7);
-    const gdd = read('docs/GDD.md');
+    const gdd = read('docs/gdd/06-adventure-tiles-tower.md');
     expect(gdd).toMatch(/요일던전[^\n]*구현 C\.564/);
   });
 });

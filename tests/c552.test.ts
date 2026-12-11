@@ -92,7 +92,7 @@ describe('C.552 블록 모션 기준 길이 = 진화 단계별 (GDD 7절 v6.226)
     expect(view).toMatch(/cue\.side === 'player' && cue\.chain !== undefined && opts\.blockLength/);
     const src = readFileSync('src/engine/combat/combat.ts', 'utf8') + readFileSync('src/engine/evolution/evolution.ts', 'utf8');
     expect(src).not.toMatch(/faction(Id)? === '(hollow|shinigami)'/);
-    const gdd = readFileSync('docs/GDD.md', 'utf8');
+    const gdd = readFileSync('docs/gdd/07-combat.md', 'utf8');
     expect(gdd).toMatch(/1·2단계\(호로·길리안 \/ 혼백·영술원 학생\) \*\*1\.2초\*\* · 3단계\(아쥬커스 \/ 평대원\) \*\*1\.0초\*\* · 4단계\(바스트로데 \/ 수석 대원\) \*\*0\.9초\*\* · 아란칼화 성공 뒤/);
   });
 });

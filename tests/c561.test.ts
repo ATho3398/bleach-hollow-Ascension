@@ -143,7 +143,7 @@ describe('오른쪽 위 재화 칩 (GDD 14-4 v6.242)', () => {
 
 describe('기획서', () => {
   it('8-9 · 14-4 구현 표시', () => {
-    const g = read('docs/GDD.md');
+    const g = read('docs/gdd/08-growth-evolution.md') + read('docs/gdd/14-ui-text-rules.md');
     expect(g).toMatch(/수련장 = 카드 3장 → 고르면 목록 화면[^\n]*C\.561/);
     expect(g).toMatch(/오른쪽 위 재화 칩[^\n]*C\.561/);
   });

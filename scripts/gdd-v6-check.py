@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""기획서 v6 압축 검증 (docs/GDD.md ↔ docs/GDD-archive-v5.md).
+"""기획서 v6 압축 검증 (docs/GDD.md ↔ docs/archive/GDD-archive-v5.md).
 
 확인하는 것
  1. 보관본의 `[미정]` 줄을 하나도 빠짐없이 분류했는가(아래 OLD 표) — 보관본에 표에 없는 `[미정]` 줄이 있거나 표의 줄이 사라지면 실패.
@@ -12,7 +12,7 @@
 import re, sys, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 new = (ROOT / 'docs/GDD.md').read_text(encoding='utf-8')
-arc = (ROOT / 'docs/GDD-archive-v5.md').read_text(encoding='utf-8').split('\n')
+arc = (ROOT / 'docs/archive/GDD-archive-v5.md').read_text(encoding='utf-8').split('\n')
 fails = []
 
 # 보관본의 [미정] 줄: (줄에 들어 있는 고유 조각, 분류). 분류 = 'U-nn'(18절에 열려 있음) / '해소' / '언급'(다른 미정을 가리키기만 함)

@@ -118,7 +118,7 @@ describe('그대로 둔 것', () => {
     expect(read('src/ui/app.ts')).toContain('if (firstRunPending(s)) return startTutorialRun(faction);\n      chapterMapScreen(faction);'); // C.692 일반 모험 = 챕터 맵 · C.792 그 위 모험 기억(무한)
   });
   it('GDD 6-2 줄 + 구현 표시', () => {
-    const gdd = read('docs/GDD.md');
+    const gdd = read('docs/gdd/06-adventure-tiles-tower.md');
     const s62 = gdd.slice(gdd.indexOf('### 6-2 모험 준비 화면'), gdd.indexOf('### 6-3'));
     expect(s62).toContain('모험 준비 = 특수던전식 목록 화면');
     expect(s62).toContain('C.547');

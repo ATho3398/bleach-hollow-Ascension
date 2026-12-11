@@ -156,6 +156,6 @@ describe('C.566 화면 연결', () => {
     expect(SX.tickets.raid.price).toBe(500);
     const v = read('src/ui/specialDungeonView.ts');
     expect(v).toMatch(/보스전에서 \$\{bossRushName\(faction, e\.boss\)\}을\(를\) 이기면 열린다/);
-    expect(read('docs/GDD.md')).toMatch(/토벌전\*\*[^\n]*구현 C\.566/);
+    expect(read('docs/gdd/06-adventure-tiles-tower.md')).toMatch(/토벌전\*\*[^\n]*구현 C\.566/);
   });
 });

@@ -10,6 +10,8 @@
 
 - **구독 사용량이 다 차면** API 키 과금 자동화(GitHub Actions 마스터·작업 워크플로)로 넘어간다 — 전환·쓰는 법·되돌리기·비용은 `docs/automation-api.md`. [12-11]
 
+- **GDD 는 이제 `docs/gdd/` 주제 파일에서 고친다**(`docs/GDD.md` = 목차·첫 줄 버전, 보관본은 `docs/archive/`). 옛 `docs/GDD.md` 를 고친 상태로 멈춘 세션은 리베이스할 때 그 변경을 해당 주제 파일에 다시 적용한다. [12-11 C.830]
+
 ## 2. 모델·병렬·교체
 - 코딩 기본 Opus(`claude-opus-5-5`, 노력 높음·고속). 어렵거나 원인 모를 일·엔진·세이브는 마스터 판단으로 Fable(`claude-fable-5-2`). Sonnet 은 아주 단순한 일만. [10-27, 11-06] `.claude/settings.json` 기본 모델 = `claude-opus-5-5`. [12-08]
 - 병렬 제한 없음 — 파일이 안 겹칠 때만. 푸시 전 `git pull --rebase`, PATCH_LABEL = main 값과 자기 번호 중 큰 것, GDD 버전 = pull 뒤 최신+1. [11-06]
@@ -39,7 +41,7 @@
 - Bash 한 호출 = 짧은 한 명령(커밋 메시지는 `-F` 파일). [11-08]
 
 ## 5. 사용량 절약 [10-20]
-- GDD 는 지시된 절만 `grep -n` 으로 찾아 읽는다(한 줄이 수천 자라 한 번에 60줄 이하). dev-log 는 끝에서 1~2소절. 보관본(*-archive·*-history)은 꼭 필요할 때만 grep.
+- GDD 는 `docs/GDD.md` 목차에서 주제 파일(`docs/gdd/`)을 골라 지시된 절만 `grep -n` 으로 찾아 읽는다(한 줄이 수천 자라 한 번에 60줄 이하). dev-log 는 끝에서 1~2소절. 보관본(*-archive·*-history)은 꼭 필요할 때만 grep.
 - 코드도 필요한 곳만. 테스트는 작업 중 관련 파일만, 전체는 푸시 전 1회. 캡처 1배·10장 이내(직접 보는 건 3~4장). dev-log 소절 30줄 안팎. `docs/captures` 는 git 에 두되 트리엔 최근 10패치만(옛 폴더는 정리 때 삭제, 이력에 남음). [11-20]
 - 마스터: 지시에 읽을 절·파일·캡처 장면을 적는다. 세션 확인은 `get_session` 요약, `list_events` 는 kinds·작은 limit.
 

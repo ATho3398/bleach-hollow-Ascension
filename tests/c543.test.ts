@@ -20,7 +20,7 @@ describe('C.543 콤보 블록 도움말 문구', () => {
       const text = readFileSync(`src/data/help/${file}`, 'utf8');
       expect(text, file).not.toMatch(/블록 바 맨 (왼|오른)쪽/);
     }
-    const comboLine = readFileSync('docs/GDD.md', 'utf8').split('\n').find((l) => l.startsWith('- 콤보 블록(임시·provisional)'));
+    const comboLine = readFileSync('docs/gdd/07-combat.md', 'utf8').split('\n').find((l) => l.startsWith('- 콤보 블록(임시·provisional)'));
     expect(comboLine).toContain('바 끝(새 블록이 들어오는 쪽 끝)에 콤보 블록이 생긴다');
     expect(comboLine).not.toContain('화면 맨 왼쪽');
     expect(Number(PATCH_LABEL.slice(2))).toBeGreaterThanOrEqual(543);

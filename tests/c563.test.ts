@@ -138,6 +138,6 @@ describe('C.563 코드', () => {
     expect(r).toContain('setRigRestSnapshot(canvas, restSnap);');
   });
   it('기획서 9-4 줄', () => {
-    expect(readFileSync('docs/GDD.md', 'utf8')).toContain('펫 자리 = 기본 정지 모습 기준 고정');
+    expect(readFileSync('docs/gdd/09-gear-pets.md', 'utf8')).toContain('펫 자리 = 기본 정지 모습 기준 고정');
   });
 });

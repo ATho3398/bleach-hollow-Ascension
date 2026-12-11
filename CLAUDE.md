@@ -1,10 +1,18 @@
+# 파일 읽기 규칙 (토큰 절약, 2026-12-11)
+
+- `docs/archive/` 는 읽지 않는다. 옛 결정을 찾아야 할 때만 Bash `grep -n` 으로 해당 줄 주변만 본다(Read 도구는 `.claude/settings.json` deny 로 막혀 있다).
+- 기획은 `docs/GDD.md` 목차를 먼저 보고 필요한 `docs/gdd/` 주제 파일만 읽는다. 기획을 고칠 때는 해당 주제 파일을 고친다(버전은 `docs/GDD.md` 첫 줄, 이력은 `docs/gdd/20-changelog.md`).
+- 큰 .ts 파일(`src/config/balance.ts`·`src/game.ts`·`src/engine/combat/combat.ts`·`scripts/balance.ts`·`src/ui/app.ts`·`src/ui/battleView.ts` 등)은 통째로 읽지 않는다. grep 으로 함수·키를 찾고 그 주변만 offset/limit 으로 읽는다.
+- `docs/dev-log.md` 는 최근 항목만 읽는다.
+- 작업 보고는 짧게 쓰고, 이미 아는 내용은 반복하지 않는다.
+
 # 프로젝트
 
 블리치 할로우 어센션 (Bleach Hollow Ascension) — 블리치 세계관의 **호로** 또는 **사신**을 키우는 다마고치형 로그라이크 육성 게임. 둥지 → 루프 원정(지형 타일 배치) → 실시간 자동 전투 + 스킬 블록 체인(기획서 7절) → 흡수(빌드) → 진화·승급. 호로판과 사신판은 엔진이 같고 종족 설정 파일(faction config)로만 달라진다.
 
-- **기획서: `docs/GDD.md` (현재 버전은 첫 줄).** 이 문서가 기준이다. 지금 게임의 최종 규칙만 담는다(v6, 주제별 20절). 20절에 변경 이력이 있다.
+- **기획서: `docs/GDD.md` 목차 + `docs/gdd/` 주제 파일 (현재 버전은 `docs/GDD.md` 첫 줄).** 이 문서가 기준이다. 지금 게임의 최종 규칙만 담는다(v6, 주제별 20절). 20절에 변경 이력이 있다.
 - **기획이 바뀌면 코드만 고치지 말고 기획서도 같이 수정하고 버전을 올린다**(v6.000 → v6.001, 20절에 한 줄). 장을 뒤에 덧붙이지 않고 **해당 절의 규칙을 그 자리에서 고친다**.
-- 개발 순서(로드맵)는 기획서 19절, 패치 기록은 `docs/dev-log.md`(최신 = 파일 끝, C.0~C.699는 `docs/dev-log-archive.md`). 기획 문서는 `docs/GDD.md` 하나뿐이다(옛 기획서 v5 전문 246장은 `docs/GDD-archive-v5.md`, 옛 변경 이력(20절 최근 30줄 앞)·인수인계 줄은 `docs/GDD-history.md` — 읽지 않아도 됨). 코드 주석·dev-log 의 옛 번호 "GDD n장"은 보관본 장 번호다(새 절은 기획서 부록 A 대응표로 찾는다).
+- 개발 순서(로드맵)는 기획서 19절, 패치 기록은 `docs/dev-log.md`(최신 = 파일 끝, C.0~C.699는 `docs/archive/dev-log-archive.md`). 기획 문서는 `docs/GDD.md`(목차)·`docs/gdd/` 하나뿐이다(옛 기획서 v5 전문 246장은 `docs/archive/GDD-archive-v5.md`, 옛 변경 이력(20절 최근 30줄 앞)·인수인계 줄은 `docs/archive/GDD-history.md` — 읽지 않아도 됨). 코드 주석·dev-log 의 옛 번호 "GDD n장"은 보관본 장 번호다(새 절은 기획서 부록 A 대응표로 찾는다).
 
 ## 반드시 지킬 것
 
@@ -25,7 +33,7 @@
 ## 폴더 구조 (기획서 2-3 기준)
 
 ```
-docs/GDD.md          기획서 (유일한 기획 문서, 로드맵 포함)
+docs/GDD.md          기획서 목차 (첫 줄 = 버전, 본문은 docs/gdd/ 주제 파일, 로드맵 포함)
 docs/dev-log.md      패치 기록
 docs/automation.md   운영 규칙(현재 규칙만, 날짜별 원문은 automation-history.md)
 src/engine/          루프, 전투(combat/, 고정 틱), 흡수, 리스크, 진화 판정, 런 로그 — 종족 무관 공통 로직
@@ -45,7 +53,7 @@ src/version.ts       PATCH_LABEL / STAGE_LABEL
 
 # 작업 규칙
 
-- **사용량 절약(2026-10-20)**: `docs/GDD.md`·`docs/dev-log.md` 전체를 읽지 않는다 — 지시된 절만 grep으로 찾아 부분 읽기(`docs/GDD-archive-v5.md` 는 옛 장을 꼭 확인해야 할 때만). 옛 패치 기록은 `docs/dev-log-archive.md`, dev-log 는 끝(최신)에서 1~2소절만. 캡처는 1배·10장 이내, 테스트는 작업 중 관련 파일만. 자세한 규칙은 `docs/automation.md` 5장.
+- **사용량 절약(2026-10-20)**: `docs/gdd/` 주제 파일·`docs/dev-log.md` 전체를 읽지 않는다 — 지시된 절만 grep으로 찾아 부분 읽기(`docs/archive/GDD-archive-v5.md` 는 옛 장을 꼭 확인해야 할 때만). 옛 패치 기록은 `docs/archive/dev-log-archive.md`, dev-log 는 끝(최신)에서 1~2소절만. 캡처는 1배·10장 이내, 테스트는 작업 중 관련 파일만. 자세한 규칙은 `docs/automation.md` 5장.
 - 세션 운영·모델 선택(코딩 세션 기본 Opus)·막혔을 때 규칙은 `docs/automation.md`를 따른다.
 - **기획서 19절 로드맵에서 사용자가 시작하라고 하지 않은 새 시스템은 구현하지 않는다.**
 - 패치할 때마다 배포까지 한다: 커밋·푸시 후 main 에 푸시하면 GitHub Actions(`.github/workflows/pages.yml`)가 타입체크·테스트·밸런스 점검·빌드 후 배포한다.

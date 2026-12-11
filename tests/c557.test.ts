@@ -56,6 +56,6 @@ describe('C.557 기기 디자인(frame-v2): 앞면 그림이 틀 밖 여백까�
 
 describe('C.557 기획서', () => {
   it('14-2 줄', () => {
-    expect(src('docs/GDD.md')).toContain('검은 띠 대신 착용한 기기 디자인(몸체)이 이어져 보이게');
+    expect(src('docs/gdd/14-ui-text-rules.md')).toContain('검은 띠 대신 착용한 기기 디자인(몸체)이 이어져 보이게');
   });
 });

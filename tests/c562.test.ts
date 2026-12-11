@@ -96,6 +96,6 @@ describe('C.562 튜토리얼 각본 블록 = 호로 탄 / 사신 참 (종족 설
     expect(exp).toMatch(/newCombatScript\(getFaction\(exp\.factionId\)\.tutorial\?\.blockFamily\)/);
     const src = readFileSync('src/engine/combat/script.ts', 'utf8') + exp;
     expect(src).not.toMatch(/faction(Id)? === '(hollow|shinigami)'/);
-    expect(readFileSync('docs/GDD.md', 'utf8')).toMatch(/튜토리얼 각본 전투의 블록 = 호로 탄 \/ 사신 참/);
+    expect(readFileSync('docs/gdd/13-tutorial.md', 'utf8')).toMatch(/튜토리얼 각본 전투의 블록 = 호로 탄 \/ 사신 참/);
   });
 });

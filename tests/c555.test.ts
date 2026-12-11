@@ -109,7 +109,7 @@ describe('C.555 모험 먹이 = 확률로 바퀴당 평균 약 0.5개 (GDD 4-5 v
   it('엔진에 종족 분기 없음, 기획서 4-5 줄', () => {
     const src = readFileSync('src/engine/expedition/expedition.ts', 'utf8') + readFileSync('src/engine/food.ts', 'utf8') + readFileSync('src/engine/expedition/variants.ts', 'utf8');
     expect(src).not.toMatch(/faction(Id)? === '(hollow|shinigami)'/);
-    const gdd = readFileSync('docs/GDD.md', 'utf8');
+    const gdd = readFileSync('docs/gdd/04-food.md', 'utf8');
     expect(gdd).toMatch(/바퀴당 평균 약 0\.5개/);
     expect(gdd).toMatch(/expedition\.foodRate/);
   });
