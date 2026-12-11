@@ -1,0 +1,159 @@
+# API 키 자동화 — 작업(코딩 세션) (docs/automation-api.md)
+# 휴면: 시크릿 ANTHROPIC_API_KEY 가 없으면 gate 만 몇 초 돌고 task 는 '건너뜀'.
+# 시작 경로 3가지:
+#   ① workflow_dispatch — 마스터가 작업 이슈를 만든 뒤 부른다(쓰기 권한자·이 저장소 토큰만 가능, 봇이 만든 이슈도 이 길로 안전하게)
+#   ② 저장소 주인이 이슈에 라벨 task 를 붙임
+#   ③ 저장소 주인이 task 이슈에 댓글(후속 지시)
+# 봇이 붙인 라벨·봇 댓글(작업 보고 포함)에는 반응하지 않는다 → 중복 실행·무한 반복 없음.
+name: Claude 작업 (API)
+
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: 작업 이슈 번호 (라벨 task)
+        required: true
+
+permissions: {}
+
+jobs:
+  gate:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issues' &&
+       github.event.label.name == 'task' &&
+       github.event.sender.login == github.repository_owner) ||
+      (github.event_name == 'issue_comment' &&
+       github.event.issue.pull_request == null &&
+       contains(github.event.issue.labels.*.name, 'task') &&
+       github.event.comment.user.login == github.repository_owner &&
+       github.actor == github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    permissions:
+      actions: read   # 앞선 작업 실행 수 세기
+    outputs:
+      has_key: ${{ steps.key.outputs.has_key }}
+    steps:
+      - id: key
+        name: 키 있는지 (없으면 휴면)
+        env:
+          HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+        run: echo "has_key=$HAS_KEY" >> "$GITHUB_OUTPUT"
+
+      # 작업은 저장소 전체에서 동시에 2개까지. GitHub concurrency 는 개수 제한이 없어서
+      # 나보다 먼저 만들어진 실행 중·대기 중 작업 실행이 2개 이상이면 빌 때까지 기다린다(먼저 온 순서).
+      - name: 동시 작업 2개 제한 (빈자리 기다리기)
+        if: steps.key.outputs.has_key == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          mine=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .created_at)
+          for i in $(seq 1 120); do
+            ahead=0
+            for st in in_progress queued; do
+              n=$(gh api "repos/$REPO/actions/workflows/claude-task.yml/runs?status=$st&per_page=100" \
+                --jq "[.workflow_runs[] | select(.id != $RUN_ID and .created_at < \"$mine\")] | length")
+              ahead=$((ahead + n))
+            done
+            if [ "$ahead" -lt 2 ]; then echo "앞선 작업 $ahead 개 — 시작"; exit 0; fi
+            echo "앞선 작업 $ahead 개 — 30초 뒤 다시 확인 ($i/120)"
+            sleep 30
+          done
+          echo "::error::60분 기다려도 빈자리가 안 났음"; exit 1
+
+  task:
+    needs: gate
+    if: needs.gate.outputs.has_key == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # 같은 이슈는 하나씩 — 나중 것은 대기하고 앞 것을 취소하지 않는다
+    concurrency:
+      group: claude-task-${{ github.event.issue.number || inputs.issue_number }}
+      cancel-in-progress: false
+    permissions:
+      contents: write  # main 푸시
+      issues: write    # 보고 댓글
+      actions: write   # gh workflow run pages.yml / claude-master.yml
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TASK_ISSUE: ${{ github.event.issue.number || inputs.issue_number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 50   # rebase 할 수 있을 만큼
+
+      - id: start
+        name: 입력 확인 · 시작 커밋 기록
+        run: |
+          [[ "$TASK_ISSUE" =~ ^[0-9]+$ ]] || { echo "::error::작업 이슈 번호가 숫자가 아님"; exit 1; }
+          labels=$(gh issue view "$TASK_ISSUE" --json labels --jq '.labels[].name')
+          grep -qx task <<<"$labels" || { echo "::error::#$TASK_ISSUE 에 task 라벨이 없음"; exit 1; }
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Playwright 크로미움 (캡처 스크립트용, package.json 은 안 바꿈)
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - id: rules
+        name: 작업 규칙 읽기 (docs/automation-api.md)
+        run: |
+          text=$(sed -n '/<!-- task-rules:start -->/,/<!-- task-rules:end -->/p' docs/automation-api.md | sed '1d;$d')
+          [[ -n "$text" ]] || { echo "::error::작업 규칙 구역이 비었음"; exit 1; }
+          if grep -q '["`$\\]' <<<"$text"; then echo "::error::규칙에 금지 문자(\" \$ \` \\)"; exit 1; fi
+          { echo 'text<<RULES_EOF_7f3a'; printf '%s\n' "$text"; echo 'RULES_EOF_7f3a'; } >> "$GITHUB_OUTPUT"
+
+      - id: claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ github.token }}
+          prompt: |
+            작업 이슈: #${{ env.TASK_ISSUE }} (저장소 ${{ github.repository }}, main 체크아웃됨, npm ci·Playwright 크로미움 설치됨)
+            gh issue view ${{ env.TASK_ISSUE }} --comments 로 지시를 읽고, 시스템 프롬프트의 API 작업 규칙대로 수정 → 검사 → main 푸시 → 이 이슈에 보고 댓글까지 끝내.
+          claude_args: |
+            --model claude-opus-5-5
+            --max-turns 120
+            --allowedTools Bash,Read,Write,Edit,MultiEdit,Glob,Grep,TodoWrite
+            --append-system-prompt "${{ steps.rules.outputs.text }}"
+
+      # 기본 토큰으로 한 푸시는 pages.yml 을 깨우지 않는다(GitHub 규칙) → 직접 부른다.
+      # docs/ 만 바뀌었으면 부르지 않는다(pages.yml 의 paths-ignore 와 같은 뜻).
+      - name: 배포 부르기 (main 이 바뀌었으면)
+        if: always() && steps.start.outcome == 'success'
+        env:
+          START_SHA: ${{ steps.start.outputs.sha }}
+        run: |
+          git fetch -q origin main
+          new=$(git rev-parse origin/main)
+          if [ "$new" = "$START_SHA" ]; then echo "main 그대로 — 배포 안 함"; exit 0; fi
+          git diff --name-only "$START_SHA" "$new" > "$RUNNER_TEMP/changed.txt"   # 파이프+grep -q 의 SIGPIPE 회피
+          if grep -qv '^docs/' "$RUNNER_TEMP/changed.txt"; then
+            gh workflow run pages.yml --ref main && echo "pages.yml 실행 요청 ($new)"
+          else
+            echo "docs/ 만 바뀜 — 배포 안 함"
+          fi
+
+      # 작업 이슈 본문 첫 줄 '마스터 이슈: #번호' 가 있으면 그 마스터를 깨워 보고를 확인시킨다(실패·시간 초과여도).
+      - name: 마스터 깨우기
+        if: always() && steps.start.outcome == 'success'
+        run: |
+          m=$(gh issue view "$TASK_ISSUE" --json body --jq .body | grep -oP '마스터 이슈:\s*#\K[0-9]+' | head -1 || true)
+          if [ -z "$m" ]; then echo "마스터 이슈 표시 없음 — 건너뜀"; exit 0; fi
+          gh workflow run claude-master.yml --ref main -f issue_number="$m" -f task_issue="$TASK_ISSUE"
+          echo "마스터 #$m 깨움"

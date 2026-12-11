@@ -8,6 +8,8 @@
 - 사용자 직통 상시: UI 배치 session_01YVaigGR7HvgTSRhU9Hv12h · 도트 session_01KpWyHvBBn8A5gZku3YJCXb(main 직접 푸시) · 종이인형 session_01YVaigGhDfgc2J3AHK6JUSq(main 푸시 금지, 코딩 세션이 합침) · 픽셀FX session_01YVaigFiaja9wMnt7JPXHNy. 코드(src·json·그림 키) 일은 이들에게 안 보내고 코딩 세션에. [11-18, 10-26]
 - 끝난 세션 = 제목 앞 `DONE_`(정리), 30만 미만으로 쉬면 끝에 `_대기`. [10-29, 12-08]
 
+- **구독 사용량이 다 차면** API 키 과금 자동화(GitHub Actions 마스터·작업 워크플로)로 넘어간다 — 전환·쓰는 법·되돌리기·비용은 `docs/automation-api.md`. [12-11]
+
 ## 2. 모델·병렬·교체
 - 코딩 기본 Opus(`claude-opus-5-5`, 노력 높음·고속). 어렵거나 원인 모를 일·엔진·세이브는 마스터 판단으로 Fable(`claude-fable-5-2`). Sonnet 은 아주 단순한 일만. [10-27, 11-06] `.claude/settings.json` 기본 모델 = `claude-opus-5-5`. [12-08]
 - 병렬 제한 없음 — 파일이 안 겹칠 때만. 푸시 전 `git pull --rebase`, PATCH_LABEL = main 값과 자기 번호 중 큰 것, GDD 버전 = pull 뒤 최신+1. [11-06]

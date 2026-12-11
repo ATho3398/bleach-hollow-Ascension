@@ -25,3 +25,16 @@
 - **테스트 데이터 기반으로**: c710(먹이 그림 수 고정 삭제)·c729(그림 없는 전설·옵션 = 그림 있으면 제 그림)·c741·c762(크기 34×32 고정 → 16~256) — 도구로 그림이 생겨도 CI 가 안 깨진다. 새 `tests/c828-studio.test.ts`(목록·PNG 검사·커밋 계획·배치 셈·가짜 GitHub 끝까지 흐름 — 실제 커밋 없음).
 - **캡처** `docs/captures/c828/`(1배, `node scripts/c828-studio-proof.cjs`, GitHub 는 page.route 가짜, 오류 0): 01 목록 · 02 미리보기 · 03 반영 상태 · 04 되돌리기 · 05 토큰 안내 · 06 폰 세로 · 07 배치 조절(슬라이더·끌기·여러 칸) · 08 배치만 반영.
 - 보류: 해방 블록 그림(blockArt.json place + bake) 배치 = 다음 패치. 게임 규칙·밸런스·세이브 변화 없음.
+
+## C.829 — API 키 대비 자동화 워크플로 (휴면) (GDD 17-5 v6.547, S-23)
+
+사용자 지시(마스터AW 경유): "구독 사용량이 다 차면, 지금 개발 방식(마스터 세션 + 코딩 세션)을 API 키 과금으로 똑같이 이어 가려고 해. 지금 미리 깔아 두되, 키가 없으면 아무것도 돌지 않아야 해."
+
+- **`.github/workflows/claude-master.yml`** — 라벨 `master` 이슈에 저장소 주인이 댓글 → `anthropics/claude-code-action@v1`(`claude-opus-5-5`, `--max-turns 40`, 20분). 규칙 = `docs/automation-api.md` '마스터 규칙' 구역을 `--append-system-prompt` 로. 코드 안 고침(contents: read), 작업 이슈(`task`) 만들고 `gh workflow run claude-task.yml` 로 시작.
+- **`.github/workflows/claude-task.yml`** — 시작 = workflow_dispatch(마스터) · 주인이 `task` 라벨 · 주인이 task 이슈 댓글. 수정 → typecheck → test → balance:check → build → main 푸시(fetch → rebase → 재시도 3회, 번호는 푸시 직전 dev-log 끝 +1) → 같은 이슈에 보고. `--max-turns 120`, 60분, Playwright 크로미움 설치. 끝에서 ① main 이 `docs/` 밖으로 바뀌었으면 `gh workflow run pages.yml`(기본 토큰 푸시는 pages.yml 을 안 깨움) ② 본문 '마스터 이슈: #n' 의 마스터를 dispatch 로 깨움.
+- **휴면**: gate 작업이 `secrets.ANTHROPIC_API_KEY != ''` 만 보고 끝 → 본 작업 '건너뜀'(실패 표시 없음, API 비용 0).
+- **작성자 제한**: 댓글·라벨 이벤트는 `comment.user.login`/`sender.login` == `github.repository_owner` 일 때만(남의 댓글은 러너도 안 켜짐). 봇이 만든 작업은 이슈 이벤트가 아니라 workflow_dispatch(쓰기 권한 필요)로 시작 → 봇 라벨·봇 댓글엔 반응 안 함(중복·무한 반복 없음).
+- **동시 실행**: 작업 = 같은 이슈는 job concurrency(`cancel-in-progress: false`), 저장소 전체 2개는 gate 가 앞선 실행 수를 세며 대기(먼저 온 순서, 60분 상한). concurrency 를 job 에 둬서 걸러진 남의 이벤트가 대기 중 실행을 밀어내지 못한다.
+- **pages.yml 안 고침**(원래 있던 workflow_dispatch 사용, push 트리거 그대로). 게임 코드 변경 없음.
+- **검증**: YAML 파싱·run 블록 `bash -n` 통과, 규칙 구역 금지 문자(따옴표·달러·백틱·역슬래시) 0. actionlint 는 이 환경에서 실행 불가(내려받은 바이너리 실행 차단)라 못 돌림. 실제 실행은 안 함(키 없음).
+- **문서**: `docs/automation-api.md` 새로(전환 5단계·쓰는 법·되돌리기·비용·규칙), `docs/automation.md` 1장 한 줄, 기획서 v6.547 17-5 한 줄 + 20절.

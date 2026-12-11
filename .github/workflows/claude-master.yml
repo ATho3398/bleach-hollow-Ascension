@@ -1,0 +1,96 @@
+# API 키 자동화 — 마스터 (docs/automation-api.md)
+# 휴면: 시크릿 ANTHROPIC_API_KEY 가 없으면 gate 만 몇 초 돌고 master 는 '건너뜀'.
+# 작성자 제한: 이슈 댓글은 저장소 주인이 단 것만. workflow_dispatch(작업 → 마스터 깨우기)는 쓰기 권한자·이 저장소 토큰만 부를 수 있다.
+name: Claude 마스터 (API)
+
+on:
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: 마스터 이슈 번호 (라벨 master)
+        required: true
+      task_issue:
+        description: 끝난 작업 이슈 번호 (작업 보고 확인용, 없으면 비움)
+        required: false
+        default: ''
+
+permissions: {}
+
+jobs:
+  gate:
+    # 남의 댓글·PR 댓글·master 라벨 없는 이슈는 여기서 걸러져 러너도 안 켜진다
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issue_comment' &&
+       github.event.issue.pull_request == null &&
+       contains(github.event.issue.labels.*.name, 'master') &&
+       github.event.comment.user.login == github.repository_owner &&
+       github.actor == github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    outputs:
+      has_key: ${{ steps.key.outputs.has_key }}
+    steps:
+      - id: key
+        name: 키 있는지 (없으면 휴면)
+        env:
+          HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+        run: echo "has_key=$HAS_KEY" >> "$GITHUB_OUTPUT"
+
+  master:
+    needs: gate
+    if: needs.gate.outputs.has_key == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # 같은 마스터 이슈는 하나씩, 나중 것이 앞 것을 취소하지 않는다
+    concurrency:
+      group: claude-master-${{ github.event.issue.number || inputs.issue_number }}
+      cancel-in-progress: false
+    permissions:
+      contents: read   # 코드는 읽기만 (마스터는 커밋하지 않는다)
+      issues: write    # 작업 이슈 만들기·보고 댓글·라벨
+      actions: write   # gh workflow run claude-task.yml
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MASTER_ISSUE: ${{ github.event.issue.number || inputs.issue_number }}
+      TASK_ISSUE: ${{ inputs.task_issue }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 20
+
+      - name: 입력 확인 · 라벨 준비
+        run: |
+          [[ "$MASTER_ISSUE" =~ ^[0-9]+$ ]] || { echo "::error::마스터 이슈 번호가 숫자가 아님"; exit 1; }
+          [[ -z "$TASK_ISSUE" || "$TASK_ISSUE" =~ ^[0-9]+$ ]] || { echo "::error::작업 이슈 번호가 숫자가 아님"; exit 1; }
+          gh label create master --color 5319e7 --description "API 마스터 대화 이슈" 2>/dev/null || true
+          gh label create task --color 0e8a16 --description "API 코딩 작업 이슈" 2>/dev/null || true
+          labels=$(gh issue view "$MASTER_ISSUE" --json labels --jq '.labels[].name')
+          grep -qx master <<<"$labels" || { echo "::error::#$MASTER_ISSUE 에 master 라벨이 없음"; exit 1; }
+
+      - id: rules
+        name: 마스터 규칙 읽기 (docs/automation-api.md)
+        run: |
+          text=$(sed -n '/<!-- master-rules:start -->/,/<!-- master-rules:end -->/p' docs/automation-api.md | sed '1d;$d')
+          [[ -n "$text" ]] || { echo "::error::마스터 규칙 구역이 비었음"; exit 1; }
+          # claude_args 의 큰따옴표 안에 들어가므로 따옴표·달러·백틱·역슬래시는 금지
+          if grep -q '["`$\\]' <<<"$text"; then echo "::error::규칙에 금지 문자(\" \$ \` \\)"; exit 1; fi
+          { echo 'text<<RULES_EOF_7f3a'; printf '%s\n' "$text"; echo 'RULES_EOF_7f3a'; } >> "$GITHUB_OUTPUT"
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ github.token }}
+          prompt: |
+            마스터 이슈: #${{ env.MASTER_ISSUE }} (저장소 ${{ github.repository }})
+            작업 이슈 보고 확인: ${{ env.TASK_ISSUE && format('#{0} 작업이 끝나서 불렸다. 그 이슈의 마지막 보고 댓글과 캡처를 확인하고 판단해.', env.TASK_ISSUE) || '없음 (사용자 댓글로 불렸다)' }}
+            gh issue view ${{ env.MASTER_ISSUE }} --comments 로 대화를 읽고, 시스템 프롬프트의 API 마스터 규칙대로 처리해.
+          claude_args: |
+            --model claude-opus-5-5
+            --max-turns 40
+            --allowedTools Bash,Read,Glob,Grep,Write,TodoWrite
+            --append-system-prompt "${{ steps.rules.outputs.text }}"
