@@ -53,11 +53,12 @@ describe('③ 같은 창 다시 열기 = 애니메이션 없음', () => {
 describe('④ 재료 = 블록 카드', () => {
   it('카드마다 그림·이름·가진/필요, 모자라면 is-short (위험 색)', () => {
     const c = read('src/ui/bha/costCards.ts');
-    expect(c).toContain("const short = c.have < c.need;");
-    expect(c).toContain("card.append(art, el('span', 'bha-costcard__name', c.name), el('b', 'bha-num bha-costcard__num', `${c.have}/${c.need}`));");
+    expect(c).toContain("const lack = c.have < c.need;");
+    expect(c).toContain("num.append(`${short(c.have)}/`, el('wbr'), short(c.need));");
     const css = read('src/ui/bha/shop.css');
     expect(css).toContain('.bha-costcard.is-short .bha-costcard__num { color: var(--bha-danger); }');
-    expect(css).toMatch(/\.bha-costcards \{[^}]*overflow-x: auto/);
+    expect(css).toContain('.bha-costcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));'); // C.827: 스크롤 없이 전부(3칸 같은 폭)
+    expect(css).not.toMatch(/\.bha-costcards \{[^}]*overflow-x/);
   });
   it('재료를 쓰는 창 = 같은 부품, 옛 한 줄 글 없음', () => {
     const s = read('src/ui/smithView.ts');
