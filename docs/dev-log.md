@@ -55,3 +55,14 @@
 마스터AW 실제 실행 확인: `gh workflow run` 으로 부른 실행은 actor = `github-actions[bot]` → claude-code-action 이 "Workflow initiated by non-human actor: github-actions (type: Bot). Add bot to allowed_bots list" 로 실패(run 48703470575·48703619730).
 
 - `claude-master.yml`·`claude-task.yml` 의 claude-code-action 에 `allowed_bots: 'github-actions'` — 액션(`src/github/validation/actor.ts`)이 양쪽에서 `[bot]` 꼬리를 떼고 소문자로 비교하므로 이 값이 `github-actions[bot]` 와 맞는다. `'*'` 안 씀. 안전성은 그대로(gate 가 workflow_dispatch·저장소 주인 이벤트만 통과). YAML 파싱 확인, 게임 코드 변경 없음.
+
+## C.832 — 펫 위치 재조정: 방·전투 발 높이 · 요루이치 방향 · 방 겹침 한도 · 공중 펫 높이 (GDD 9-4 v6.549, S-23)
+
+사용자 "발 높이가 캐릭터랑 맞아야지 하. 그리고 요루이치는 걷는 방향이 왜 반대냐 아 진짜" · "나비 위치 이상함. 펫 위치 조정 다시" (작업 이슈 #3).
+
+- **원인**: 방·전투 펫 높이 = 펫별 고정 dy(place.json) — 전투 칸은 방과 바닥 자리가 달라 땅 펫 발이 캐릭터보다 15~18px 아래, 챠피·미역대사는 25~46px 떠 있고 공중 펫 높이는 제각각. 요루이치는 facing(right)·flip 없음 → 방·전투에서 오른쪽을 보는데 전투 몸통박치기는 왼쪽(적 쪽)으로 튐.
+- **높이** (`src/ui/bha/pet.ts` petLiftY): 몸 그림 픽셀(정지 모습)에서 자동 — 땅 펫 = 보이는 발바닥이 캐릭터 발바닥 줄(몸 기둥 열 맨 아래, 모험 걷기 C.806 과 같은 규칙), 공중 펫(air) = 몸 가운데가 머리(몸 기둥 맨 위) + 키 × airHeight(0.2, provisional) = 어깨~머리. 기본 그림 그대로인 펫은 첫 장의 실제 맨 아래 줄로(합집합 상자보다 1~2px 정확). 세로 축 hostAxisY(세로 폰 90° 회전 대응). 방·전투의 dy 는 이제 안 씀(모험 걷기 공중 펫만 dy).
+- **방향**: facing 이 있는 펫은 방·전투에서도 캐릭터가 보는 쪽(charFacing) — petArt 가 처음부터 petWalkFlip 으로 반전(쿠카푸로는 원래 같은 결과, 요루이치만 바뀜). 방 펫 자리 셈도 실제 반전(data-flip)으로.
+- **방 겹침 한도** (roomMaxOverlap 0.15, provisional): 펫 보이는 점 중 캐릭터 보이는 점과 겹친 몫이 넘으면 1px씩 오른쪽으로, 오른쪽 방 물건(붕옥 등, 펫 높이 띠에 걸친 것)을 가리기 직전에서 멈춤 — 종족 분기 없음. 방 물건 자리가 아직 안 잡혔으면 다음 맞춤에.
+- 테스트 c832(데이터 provisional·방향·세로 축·분기 없음), c556·c819 문구 검사를 새 셈에 맞춤. 증명 `scripts/c832-proof.cjs` → `docs/captures/c832/` (펫 9종 × 전투·방 × 호로 0단계·사신 3단계 표 proof.json).
+- 남김: 호로 방 쿠카푸로 겹침 25% — 붕옥 앞에서 멈춘 값(C.819 붕옥 안 가림 우선). 펫은 캐릭터 뒤 레이어라 몸에 가려지는 몫.

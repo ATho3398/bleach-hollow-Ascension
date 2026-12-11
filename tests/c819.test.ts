@@ -39,7 +39,7 @@ describe('C.819 펫 전투 자세·공격·방 자리·레이어', () => {
     expect(ROOM_PET_REACH).toBeGreaterThan(0);
     expect(ROOM_PET_REACH).toBeLessThanOrEqual(1);
     const p = read('src/ui/bha/pet.ts');
-    expect(p).toContain('foot + half * ROOM_PET_REACH - visLeft');
+    expect(p).toContain('foot + half * ROOM_PET_REACH - geo.visLeft'); // C.832 화면 단위 셈
     expect(p).toContain('footCenterOf(d, w, h)');
   });
   it('펫 = 캐릭터 뒤 레이어 (방·전투·모험 걷기)', () => {

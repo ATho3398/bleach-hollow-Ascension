@@ -2,7 +2,7 @@
 import { artUrls } from '../../data/art/manifest';
 import { findArtFile } from '../../data/art/files';
 import CARD_FIT from '../../data/pets/cardFit.json';
-import { getPet, petPlace, petWalkFlip, PET_ART_SCALE, ROOM_PET_REACH, type PetEffect } from '../../data/pets';
+import { getPet, petPlace, petWalkFlip, PET_AIR_HEIGHT, PET_ART_SCALE, ROOM_PET_MAX_OVERLAP, ROOM_PET_REACH, type PetEffect } from '../../data/pets';
 import type { FactionConfig } from '../../engine/faction';
 
 /** 종족 설정에서 펫 그림 키만 읽는다 (GDD 9-4, C.477) */
@@ -132,7 +132,10 @@ export function petArt(petId: string, cls = 'bha-pet', faction?: PetArtFaction, 
     // 상자 = 그림 크기 × 배율 (C.486): 그림마다 칸 수가 달라도(돌아다니는 나비 128×88) 1칸 = 같은 굵기. 그림이 뜨기 전에는 CSS 기본(48칸 × 1.7)
     const key = faction?.petArt?.[petId] ?? getPet(petId)?.art ?? '';
     const scale = petPlace(key).scale ?? PET_ART_SCALE;
-    if (petPlace(key).flip) img.style.transform = 'scaleX(-1)'; // 좌우 반전 (C.486)
+    // 좌우 반전 (C.486 → C.832): 그림 원본 방향(place.json facing)이 있으면 어느 화면이든 캐릭터 그림이 보는 쪽(charFacing)을 본다 —
+    // 전투 몸통박치기·모험 걷기가 그쪽으로 움직인다(사용자 2026-12-11 "요루이치는 걷는 방향이 왜 반대냐"). facing 이 없으면 flip 그대로
+    const flipped = petWalkFlip(key);
+    if (flipped) { img.style.transform = 'scaleX(-1)'; box.dataset.flip = ''; }
     box.dataset.artKey = key;
     // 상자 크기는 기본(정지) 그림 기준 — 걷기 그림으로 바꿔도 상자·자리는 그대로 (C.800)
     const size = () => { if (img.naturalWidth > 0 && !box.classList.contains('is-walk-art')) { box.style.width = `${img.naturalWidth * scale}px`; box.style.height = `${img.naturalHeight * scale}px`; } };
@@ -148,7 +151,6 @@ export function petArt(petId: string, cls = 'bha-pet', faction?: PetArtFaction, 
     if (walk || stand) {
       box.dataset.idle = src;
       box.dataset.scale = String(scale);
-      if (petPlace(key).flip) box.dataset.flip = '';
     }
   } else box.append(icon(petIconId(petId)));
   return box;
@@ -197,7 +199,7 @@ function placed(box: HTMLElement): true {
 }
 
 /** 몸 그림 픽셀 요약 (C.806): 줄마다 보이는 점의 오른쪽 끝(없으면 -1) · 발바닥 줄(몸 기둥 열의 맨 아래) — 그림 원래 칸 단위. 그림·크기별 캐시 */
-interface BodyPixels { w: number; h: number; rowRight: Int16Array; feet: number; /** 몸 기둥 열 폭(칸) */ bodyW: number; /** 발 가운데 x (C.795 footCenterOf — C.819 방 펫 기준) */ footX: number | null }
+interface BodyPixels { w: number; h: number; rowRight: Int16Array; feet: number; /** 머리 줄 = 몸 기둥 열의 맨 위 (C.832 — 치켜든 칼·뿔 끝 제외) */ head: number; /** 보이는 점(1) 지도 w×h (C.832 방 펫 겹침) */ mask: Uint8Array; /** 몸 기둥 열 폭(칸) */ bodyW: number; /** 발 가운데 x (C.795 footCenterOf — C.819 방 펫 기준) */ footX: number | null }
 const bodyPixCache = new WeakMap<object, BodyPixels | null>();
 function bodyPixels(src: HTMLCanvasElement | HTMLImageElement, cacheKey: object): BodyPixels | null {
   if (bodyPixCache.has(cacheKey)) return bodyPixCache.get(cacheKey)!;
@@ -214,13 +216,16 @@ function bodyPixels(src: HTMLCanvasElement | HTMLImageElement, cacheKey: object)
         const d = ctx.getImageData(0, 0, w, h).data;
         const rowRight = new Int16Array(h).fill(-1);
         const col = new Array<number>(w).fill(0);
-        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]! > 60) { rowRight[y] = x; col[x]!++; }
+        const mask = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]! > 60) { rowRight[y] = x; col[x]!++; mask[y * w + x] = 1; }
         const tall = Math.max(...col) * 0.3;
         let feet = -1;
         for (let y = h - 1; y >= 0 && feet < 0; y--) for (let x = 0; x < w; x++) if (col[x]! >= tall && d[(y * w + x) * 4 + 3]! > 60) { feet = y + 1; break; }
         let c0 = -1, c1 = -1;
         for (let x = 0; x < w; x++) if (col[x]! >= tall) { if (c0 < 0) c0 = x; c1 = x; }
-        if (feet > 0) out = { w, h, rowRight, feet, bodyW: c1 - c0 + 1, footX: footCenterOf(d, w, h) };
+        let head = -1;
+        for (let y = 0; y < h && head < 0; y++) for (let x = c0; x <= c1; x++) if (col[x]! >= tall && mask[y * w + x]) { head = y; break; }
+        if (feet > 0) out = { w, h, rowRight, feet, head: Math.max(0, head), mask, bodyW: c1 - c0 + 1, footX: footCenterOf(d, w, h) };
       }
     }
   } catch { out = null; }
@@ -364,27 +369,35 @@ export function fitPetToBody(buddy: HTMLElement): boolean {
   if (done && done.key === key && done.w === art.offsetWidth) return placed(buddy);
   const still = restFn ? restFn() : art;
   if (host.classList?.contains('bha-char') && pimg && still) { // 방 = 발 가운데 기준 (C.819)
-    if (!fitRoomPet(buddy, art, still, key, pimg, ax, dx, dy)) return false;
+    if (!fitRoomPet(buddy, art, still, key, pimg, ax, dx)) return false;
     fittedTo.set(buddy, { key, w: art.offsetWidth });
     return placed(buddy);
   }
   const span = still ? opaqueSpanX(still) : null;
-  if (!span) return false;
+  if (!span || !still) return false;
   const ar = art.getBoundingClientRect();
   if (!ax.len(ar)) return false;
   const mirrored = new DOMMatrixReadOnly(getComputedStyle(art).transform).a < 0;
   const bodyRight = mirrored ? ax.lo(ar) + ax.len(ar) - span.left * ax.len(ar) : ax.lo(ar) + span.right * ax.len(ar);
   buddy.style.translate = 'none';
   const shift = (bodyRight - ax.lo(buddy.getBoundingClientRect())) * ax.k + PET_BODY_GAP;
-  buddy.style.translate = `${Math.round(shift + dx)}px ${dy}px`;
+  // 높이 (C.832): 땅 펫 발바닥 = 캐릭터 발바닥 줄, 공중 펫 = 어깨~머리 높이 — 몸 그림을 못 읽으면 옛 dy
+  const body = pimg ? bodyPixels(still, key) : null;
+  const ay = hostAxisY(host, host.getBoundingClientRect(), currentFit().rotated);
+  const frame = body ? artFrame(art, body, ax, ay) : null;
+  const geo = frame ? petGeom(buddy, ax, ay) : null;
+  if (geo && pimg && !buddy.dataset.stand) footFromMask(geo, petMask(pimg));
+  const ty = body && frame && geo ? Math.round(petLiftY(geo, frame, body, petPlace(buddy.dataset.artKey ?? '').air === true) * ay.k) : dy;
+  buddy.style.translate = `${Math.round(shift + dx)}px ${ty}px`;
   fittedTo.set(buddy, { key, w: art.offsetWidth });
   return placed(buddy);
 }
 
 /** 방 펫 자리 (C.819 GDD 9-4 — 사용자 2026-12-10 "호로일 때 너무 멀리있어 펫이. 붕옥을 가리잖아. 이거 호로일 때 펫 위치 좀 땡기고"):
  *  옛 기준(몸 아래 60% 의 오른쪽 끝 — 덩치 호로는 팔·발톱이 넓어 멀리 나감) 대신 캐릭터 발 가운데(C.795 몸 기둥 판정)에서 몸 기둥 반폭 × ROOM_PET_REACH(place.json roomReach) + 틈.
- *  펫 보이는 왼쪽 끝(합집합 상자 cardFit.json·반전 반영)이 그 자리에서 시작. 몸 폭은 그림에서 자동(종족 분기 없음). 펫은 캐릭터 뒤 레이어라 살짝 겹쳐도 캐릭터가 앞 */
-function fitRoomPet(buddy: HTMLElement, art: HTMLElement, still: HTMLCanvasElement | HTMLImageElement, key: object, pimg: HTMLImageElement, ax: ReturnType<typeof hostAxisX>, dx: number, dy: number): boolean {
+ *  펫 보이는 왼쪽 끝(합집합 상자 cardFit.json·반전 반영)이 그 자리에서 시작. 몸 폭은 그림에서 자동(종족 분기 없음). 펫은 캐릭터 뒤 레이어라 살짝 겹쳐도 캐릭터가 앞.
+ *  C.832: 높이 = petLiftY(땅 펫 발바닥 = 캐릭터 발바닥 줄, 공중 펫 = 어깨~머리) · 겹침 > roomMaxOverlap 이면 오른쪽 방 물건을 가리기 직전까지 비킨다 */
+function fitRoomPet(buddy: HTMLElement, art: HTMLElement, still: HTMLCanvasElement | HTMLImageElement, key: object, pimg: HTMLImageElement, ax: ReturnType<typeof hostAxisX>, dx: number): boolean {
   const body = bodyPixels(still, key);
   if (!body || body.footX === null) return false;
   const ar = art.getBoundingClientRect();
@@ -393,14 +406,135 @@ function fitRoomPet(buddy: HTMLElement, art: HTMLElement, still: HTMLCanvasEleme
   const mirrored = new DOMMatrixReadOnly(getComputedStyle(art).transform).a < 0;
   const foot = ax.lo(ar) + (mirrored ? 1 - body.footX / body.w : body.footX / body.w) * alen;
   const half = (body.bodyW / 2 / body.w) * alen;
-  const nw = pimg.naturalWidth;
-  const b = petCardBox(buddy.dataset.idle ?? pimg.getAttribute('src') ?? '') ?? { x: 0, y: 0, w: nw, h: pimg.naturalHeight };
-  const flip = petPlace(buddy.dataset.artKey ?? '').flip === true;
   buddy.style.translate = 'none';
-  const br = buddy.getBoundingClientRect();
-  const visLeft = ax.lo(br) + ((flip ? nw - (b.x + b.w) : b.x) / nw) * ax.len(br);
-  const shift = (foot + half * ROOM_PET_REACH - visLeft) * ax.k + PET_BODY_GAP;
+  const host = buddy.parentElement!;
+  const ay = hostAxisY(host, host.getBoundingClientRect(), currentFit().rotated);
+  const geo = petGeom(buddy, ax, ay);
+  const frame = artFrame(art, body, ax, ay);
+  if (!geo || !frame) return false;
+  // 가로 (C.819): 펫 보이는 왼쪽 끝 = 발 가운데 + 몸 기둥 반폭 × roomReach + 틈 + 펫별 dx (화면 단위)
+  let sx = foot + half * ROOM_PET_REACH - geo.visLeft + (PET_BODY_GAP + dx) / ax.k;
+  // 세로 (C.832): 땅 펫 발바닥 = 캐릭터 발바닥 줄 · 공중 펫 = 어깨~머리 높이 (옛 dy 대신). 방은 기본 그림 그대로라 첫 장의 실제 발바닥 줄로 (합집합 상자보다 1~2px 정확)
+  const pm = petMask(pimg);
+  footFromMask(geo, pm);
+  const sy = petLiftY(geo, frame, body, petPlace(buddy.dataset.artKey ?? '').air === true);
+  // 겹침 (C.832 — 사용자 2026-12-11 "펫 위치 조정 다시", 사신 방 펫이 다리·칼을 가림): 캐릭터와 겹친 몫이 roomMaxOverlap 보다 크면 1px씩 오른쪽으로 —
+  // 오른쪽 방 물건(붕옥 등, 펫 높이 띠에 걸친 것)을 가리기 직전까지만 (C.819 붕옥 안 가림 유지). 종족 분기 없음, 그림에서 자동
+  if (pm) {
+    const gap = PET_BODY_GAP / ax.k;
+    let cap = Infinity;
+    for (const p of host.parentElement?.querySelectorAll<HTMLElement>('.bha-prop') ?? []) {
+      const r = p.getBoundingClientRect();
+      if (!ax.len(r) && !p.hidden && p.isConnected && getComputedStyle(p).display !== 'none') return false; // 방 물건 자리가 아직 안 잡힘 — 다음 맞춤에 (넘어서 붕옥을 가리지 않게)
+      const pLo = ay.lo(r), pHi = pLo + ay.len(r);
+      if (!ax.len(r) || ax.lo(r) <= foot || pHi < geo.top + sy || pLo > geo.bot + sy) continue;
+      cap = Math.min(cap, ax.lo(r) - gap - geo.visRight);
+    }
+    cap = Math.max(cap, sx);
+    for (let i = 0; i < 400 && sx + 1 <= cap && petOverlap(pm, geo, frame, body, sx, sy) > ROOM_PET_MAX_OVERLAP; i++) sx += 1;
+    buddy.dataset.roomOverlap = String(Math.round(petOverlap(pm, geo, frame, body, sx, sy) * 1000) / 10); // 확인용 %
+  }
   buddy.dataset.roomFit = `${Math.round(foot)},${Math.round(half)}`; // 발 가운데·몸 기둥 반폭 (화면 px, 확인용)
-  buddy.style.translate = `${Math.round(shift + dx)}px ${dy}px`;
+  buddy.style.translate = `${Math.round(sx * ax.k)}px ${Math.round(sy * ay.k)}px`;
   return true;
+}
+
+/** hostAxisX 의 세로판 (C.832): host 안 세로 좌표. 세로 폰 90° 회전(viewport.ts rotate(90deg)) = host 아래쪽 → 화면 왼쪽 */
+export function hostAxisY(host: { offsetHeight: number }, hostRect: { width: number; height: number }, rotated: boolean): { k: number; lo: (r: { left: number; top: number; width: number }) => number; len: (r: { width: number; height: number }) => number } {
+  const screenLen = rotated ? hostRect.width : hostRect.height;
+  const k = host.offsetHeight > 0 && screenLen > 0 ? host.offsetHeight / screenLen : 1;
+  return { k, lo: (r) => (rotated ? -(r.left + r.width) : r.top), len: (r) => (rotated ? r.width : r.height) };
+}
+type AxisX = ReturnType<typeof hostAxisX>;
+type AxisY = ReturnType<typeof hostAxisY>;
+
+/** 몸 그림이 실제로 그려진 칸 (C.832, 화면 단위 host 축): object-fit contain 이면 그림 비율·object-position 대로, 아니면 상자 전체. mirrored = 좌우 반전 */
+interface ArtFrame { left: number; top: number; w: number; h: number; mirrored: boolean }
+function artFrame(art: HTMLElement, body: BodyPixels, ax: AxisX, ay: AxisY): ArtFrame | null {
+  const ar = art.getBoundingClientRect();
+  const aw = ax.len(ar), ah = ay.len(ar);
+  if (!aw || !ah) return null;
+  const cs = getComputedStyle(art);
+  let left = ax.lo(ar), top = ay.lo(ar), w = aw, h = ah;
+  if (cs.objectFit === 'contain') {
+    const k = Math.min(aw / body.w, ah / body.h);
+    w = body.w * k; h = body.h * k;
+    const [px = '50%', py = '50%'] = (cs.objectPosition || '50% 50%').split(' ');
+    const frac = (v: string): number => (v.endsWith('%') ? parseFloat(v) / 100 : 0.5);
+    left += (aw - w) * frac(px);
+    top += (ah - h) * frac(py);
+  }
+  return { left, top, w, h, mirrored: cs.transform !== 'none' && new DOMMatrixReadOnly(cs.transform).a < 0 };
+}
+
+/** 펫 상자 (C.832, translate 없는 자리, 화면 단위 host 축): 기본(정지) 그림 칸 수 nw×nh · 보이는 몸(합집합 상자 cardFit.json, 반전 반영)의 위·아래·왼쪽·오른쪽 */
+interface PetGeom { nw: number; nh: number; flip: boolean; bx: number; by: number; bw: number; bh: number; top: number; bot: number; visLeft: number; visRight: number }
+function petGeom(buddy: HTMLElement, ax: AxisX, ay: AxisY): PetGeom | null {
+  const ps = petPlace(buddy.dataset.artKey ?? '').scale ?? PET_ART_SCALE;
+  const nw = buddy.offsetWidth / ps, nh = buddy.offsetHeight / ps;
+  if (!(nw > 0 && nh > 0)) return null;
+  const pimg = buddy.querySelector<HTMLImageElement>('img.bha-pet__img');
+  const b = petCardBox(buddy.dataset.idle ?? pimg?.getAttribute('src') ?? '') ?? { x: 0, y: 0, w: nw, h: nh };
+  const flip = buddy.dataset.flip !== undefined;
+  const br = buddy.getBoundingClientRect();
+  const bx = ax.lo(br), by = ay.lo(br), bw = ax.len(br), bh = ay.len(br);
+  const l = flip ? nw - (b.x + b.w) : b.x;
+  return { nw, nh, flip, bx, by, bw, bh, top: by + (b.y / nh) * bh, bot: by + ((b.y + b.h) / nh) * bh, visLeft: bx + (l / nw) * bw, visRight: bx + ((l + b.w) / nw) * bw };
+}
+
+/** 펫 세로 이동 (C.832 GDD 9-4 — 사용자 2026-12-11 "발 높이가 캐릭터랑 맞아야지" · "나비 위치 이상함", 화면 단위): 몸 그림 픽셀에서 자동, 고정 px·종족 분기 없음.
+ *  땅 펫 = 보이는 발바닥이 캐릭터 발바닥 줄(몸 기둥 열 맨 아래 — 모험 걷기 C.806 과 같은 규칙) · 공중 펫(air) = 보이는 몸 가운데가 머리 + 키 × airHeight(어깨~머리) */
+function petLiftY(g: PetGeom, f: ArtFrame, body: BodyPixels, air: boolean): number {
+  const feetY = f.top + (body.feet / body.h) * f.h, headY = f.top + (body.head / body.h) * f.h;
+  const tall = g.bot - g.top;
+  const top = air ? headY + (feetY - headY) * PET_AIR_HEIGHT - tall / 2 : feetY - tall;
+  return top - g.top;
+}
+
+/** 땅 펫 발바닥 줄을 합집합 상자 대신 기본 그림의 실제 맨 아래 보이는 줄로 (C.832 — 1~2px 정확). 다른 그림(서 있기)으로 바꾼 펫은 그대로 */
+function footFromMask(geo: PetGeom, pm: { h: number; pts: Int16Array } | null): void {
+  if (!pm || !pm.pts.length) return;
+  let low = 0;
+  for (let i = 1; i < pm.pts.length; i += 2) low = Math.max(low, pm.pts[i]! + 1);
+  geo.bot = geo.by + (low / pm.h) * geo.bh;
+}
+
+/** 펫 기본 그림 보이는 점 지도 (C.832, 그림 칸 단위 — 겹침 셈). 그림별 캐시 */
+const petMaskCache = new Map<string, { w: number; h: number; pts: Int16Array } | null>();
+function petMask(img: HTMLImageElement): { w: number; h: number; pts: Int16Array } | null {
+  const src = img.getAttribute('src') ?? '';
+  if (petMaskCache.has(src)) return petMaskCache.get(src)!;
+  let out: { w: number; h: number; pts: Int16Array } | null = null;
+  try {
+    const w = img.naturalWidth, h = img.naturalHeight;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    if (ctx && w && h) {
+      ctx.drawImage(img, 0, 0);
+      const d = ctx.getImageData(0, 0, w, h).data;
+      const pts: number[] = [];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]! > 60) pts.push(x, y);
+      out = { w, h, pts: Int16Array.from(pts) };
+    }
+  } catch { out = null; }
+  petMaskCache.set(src, out);
+  return out;
+}
+
+/** 펫 보이는 점 중 캐릭터 보이는 점과 같은 곳에 놓인 몫 (C.832, 0~1): 펫을 (sx, sy) 만큼 옮겼을 때 */
+function petOverlap(pm: { w: number; h: number; pts: Int16Array }, g: PetGeom, f: ArtFrame, body: BodyPixels, sx: number, sy: number): number {
+  const n = pm.pts.length / 2;
+  if (!n) return 0;
+  let hit = 0;
+  for (let i = 0; i < pm.pts.length; i += 2) {
+    const px = pm.pts[i]!, py = pm.pts[i + 1]!;
+    const x = g.bx + (((g.flip ? pm.w - 1 - px : px) + 0.5) / pm.w) * g.bw + sx;
+    const y = g.by + ((py + 0.5) / pm.h) * g.bh + sy;
+    let u = Math.floor(((x - f.left) / f.w) * body.w);
+    const v = Math.floor(((y - f.top) / f.h) * body.h);
+    if (f.mirrored) u = body.w - 1 - u;
+    if (u >= 0 && v >= 0 && u < body.w && v < body.h && body.mask[v * body.w + u]) hit++;
+  }
+  return hit / n;
 }

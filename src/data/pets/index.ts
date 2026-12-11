@@ -87,7 +87,11 @@ export const PET_PLACES: Readonly<Record<string, PetPlace>> = parsePlaces(placeR
 export const CHAR_FACING: Facing = (placeRaw as { charFacing?: Facing }).charFacing === 'right' ? 'right' : 'left';
 /** 방 펫 거리 (C.819, place.json roomReach — 임시값 provisional): 펫 보이는 왼쪽 끝 = 캐릭터 발 가운데 + 몸 기둥 반폭 × 이 값. 종족 분기 없이 그림 폭에서 */
 export const ROOM_PET_REACH: number = typeof (placeRaw as { roomReach?: number }).roomReach === 'number' ? (placeRaw as { roomReach: number }).roomReach : 1;
-/** 모험 걷기 화면 펫 반전 (C.802): facing 이 있으면 캐릭터 쪽을 보게, 없으면 flip 그대로 */
+/** 공중 펫 높이 (C.832, place.json airHeight — 임시값 provisional): 방·전투 공중 펫(air) 보이는 몸 가운데 = 캐릭터 머리 + 키(머리~발바닥) × 이 값 = 어깨~머리 높이 */
+export const PET_AIR_HEIGHT: number = typeof (placeRaw as { airHeight?: number }).airHeight === 'number' ? (placeRaw as { airHeight: number }).airHeight : 0.2;
+/** 방 펫 겹침 한도 (C.832, place.json roomMaxOverlap — 임시값 provisional): 펫 보이는 점 중 캐릭터 보이는 점과 겹친 몫이 이보다 크면 오른쪽으로 비킨다(방 물건을 가리지 않는 데까지) */
+export const ROOM_PET_MAX_OVERLAP: number = typeof (placeRaw as { roomMaxOverlap?: number }).roomMaxOverlap === 'number' ? (placeRaw as { roomMaxOverlap: number }).roomMaxOverlap : 0.15;
+/** 펫 반전 (C.802 모험 걷기 → C.832 방·전투도): facing 이 있으면 캐릭터 쪽을 보게, 없으면 flip 그대로 */
 export function petWalkFlip(artKey: string): boolean {
   const p = petPlace(artKey);
   return p.facing ? p.facing !== CHAR_FACING : !!p.flip;
