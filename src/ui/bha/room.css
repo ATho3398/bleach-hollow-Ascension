@@ -398,23 +398,29 @@
 .bha-doll { position: relative; flex: none; }
 .bha-doll__part { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; image-rendering: pixelated; pointer-events: none; }
 
-/* ── 발밑 한 줄 [이름][얇은 체력 막대][212/212] (GDD 3절 v6.536, C.817 — 사용자 "최선이야?? 왜 이렇게 했어?" → 마스터AW 기준: 가볍게):
-   검은 판·이름 띠 없음 — 글자만(바탕 어두운 색 테두리 글자로 배경 위에서 읽힘) + 6px 막대(meter thin) + 오른쪽 작은 숫자.
-   묶음 최대 폭 ≈ 170 = 이름 최대 76 + 막대 40 + 숫자 — 캐릭터 그림 칸(130~138) +25% 안. 이름이 길면 글자 한 단계 작게 → 말줄임(fitFootName). 자리 = 그림자 바로 아래,
-   가로 = 발 중심(--foot-dx, C.795 footCenterOf — 칼처럼 뻗은 부분 빼고 몸 기둥 발), 장면 끝 묶음 반폭 --hp-half · 아래 끝에서 잘리지 않게 min() ── */
+/* ── 발밑 [이름] + 길고 두꺼운 체력 막대(숫자 막대 안) (GDD 3절 v6.543, C.825 — 사용자 "홈에서 현재체력/전체체력 이건 무조건 체력바 안에 넣어;;; 왜 자꾸 니맘대로 빼냐.
+   길고 두껍게 만들면 되잖아 체력바를;;;"): 검은 판·이름 띠 없음 — 막대 자체 도트 테두리(픽셀 스킨: 2px 테두리 · 1칸 계단 모서리)만.
+   막대 폭 128 고정(캐릭터 그림 칸 130~138 과 같은 폭 · 숫자 자릿수가 바뀌어도 폭·자리 그대로) · 높이 16(도트 칸 8배) · 숫자 = 가운데 도트 글꼴(갈무리) + 도트 외곽선.
+   이름 = 막대 바로 위 가운데 외곽선 글자(왼쪽 안과 비교 캡처 c825/02b 로 고름 — 왼쪽이면 줄이 넓어져 붕옥에 겹친다), 최대 = 막대 폭(넘치면 글자 작게 → 말줄임).
+   자리 = 그림자 바로 아래 · 발 중심(--foot-dx, C.795) · 장면 끝 반폭 --hp-half · 아래 끝 안 잘림 ── */
 .bha-room__hp {
-  position: absolute; left: calc(clamp(var(--hp-half, 66px), var(--char-x, 50%), calc(100% - var(--hp-half, 66px))) + var(--foot-dx, 0px));
-  top: min(calc(var(--foot-y, 80%) + var(--bha-sp-2)), calc(100% - var(--bha-sp-6))); transform: translateX(-50%);
-  display: flex; align-items: center; gap: var(--bha-sp-2); z-index: 1; pointer-events: none;
-  --foot-ink: 1px 0 0 var(--bha-bg-0), -1px 0 0 var(--bha-bg-0), 0 1px 0 var(--bha-bg-0), 0 -1px 0 var(--bha-bg-0);
+  position: absolute; left: calc(clamp(var(--hp-half, 68px), var(--char-x, 50%), calc(100% - var(--hp-half, 68px))) + var(--foot-dx, 0px));
+  top: min(calc(var(--foot-y, 80%) + var(--bha-sp-2)), calc(100% - var(--bha-sp-9) - var(--bha-sp-2))); transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-1); width: 128px; z-index: 1; pointer-events: none;
+  --foot-ink: var(--bha-px-outline, 1px 0 0 var(--bha-bg-0), -1px 0 0 var(--bha-bg-0), 0 1px 0 var(--bha-bg-0), 0 -1px 0 var(--bha-bg-0));
 }
 .bha-room__hp .bha-meter, .bha-exp__hp .bha-meter { gap: 0; }
-.bha-room__hp > .bha-meter { flex: 0 0 40px; min-width: 0; }
-.bha-room__hp > .bha-meter .bha-meter__track { box-shadow: 0 0 0 1px var(--bha-bg-0); }
-.bha-room__footname { flex: none; max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bha-text-1); font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-bold); line-height: 1.2; text-shadow: var(--foot-ink); }
+.bha-room__hp > .bha-meter { align-self: stretch; }
+.bha-room__hp:not(.bha-actfx__hp) .bha-meter__track {
+  height: 16px; border-radius: 0; border: var(--bha-px, 2px) solid var(--bha-bg-0); box-sizing: border-box; clip-path: var(--bha-px-notch, none);
+}
+.bha-room__hp:not(.bha-actfx__hp) .bha-meter__track > :is(.bha-meter__fill, .bha-meter__ghost) { border-radius: 0; }
+.bha-room__hp:not(.bha-actfx__hp) .bha-meter__track > .bha-meter__value {
+  font-family: var(--bha-px-font, var(--bha-font-num)); font-size: var(--bha-px-fs, var(--bha-fs-xs)); font-weight: 700; -webkit-font-smoothing: none; text-shadow: var(--foot-ink);
+}
+.bha-room__footname { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bha-text-1); font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-bold); line-height: 1.2; text-shadow: var(--foot-ink); }
 .bha-room__footname.is-small { font-size: var(--bha-fs-xs); }
-.bha-room__hpnum { flex: none; color: var(--bha-text-1); font-size: var(--bha-fs-xs); line-height: 1; text-shadow: var(--foot-ink); }
-.bha-room__hp.is-danger .bha-room__hpnum { color: var(--bha-danger); }
+.bha-room__hp.is-danger > .bha-meter { --c: var(--bha-danger); } /* 30% 아래 = 막대 채움 위험 색 (숫자는 외곽선 흰 글자 그대로 — 빨간 채움 위에서도 읽힘) */
 .bha-room__hp .bha-meter__head, .bha-exp__hp .bha-meter__head { display: none; }
 /* 먹는 모션 (GDD 132장 3, C.208): 먹기 애니가 없으면 막대가 차는 동안(ACTION_FILL_MS) 우물우물 — 짧게 눌렸다 펴지기를 되풀이 */
 .bha-char.is-eating .bha-char__body { animation: bha-char-chew 0.25s ease-in-out 4; }
@@ -433,7 +439,7 @@
 .bha-actfx__title { font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-bold); }
 /* 가려진 화면에서 회복 (GDD 201장 4): 머리 위 상태창과 같은 박스(위 .bha-actfx__status) + 발밑 체력 막대(.bha-room__hp)를 창 안 가운데에 그대로 */
 .bha-actfx__status { align-self: center; }
-.bha-room__hp.bha-actfx__hp { position: static; transform: none; align-self: center; max-width: none; }
+.bha-room__hp.bha-actfx__hp { position: static; transform: none; align-self: center; width: auto; flex-direction: row; }
 .bha-room__hp.bha-actfx__hp > .bha-meter { flex: 0 0 140px; }
 /* 방 가방 상태창 창의 바뀐 값 알림 (GDD 209장 3): 상태창 박스 바로 아래 가운데, 창 안 흐름대로 */
 .bha-actfx > .bha-room__change { position: static; transform: none; align-self: center; }
