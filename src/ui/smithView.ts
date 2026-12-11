@@ -16,6 +16,7 @@ import { gearArt } from './equipView';
 import type { Device } from './bha/device';
 import { h } from './bha/dom';
 import { categoryTabs, iconArt, itemCard, itemDialog, itemGrid } from './bha/itemUi';
+import { costBody, goldCard, materialCards, type CostCard } from './bha/costCards';
 import { lcdHead, lcdPage } from './bha/lcdpage';
 import { showToast } from './bha/nest';
 import { pickDialog } from './pickDialog';
@@ -25,9 +26,9 @@ type SmithTab = 'gear' | 'item';
 const ui: { tab: SmithTab } = { tab: 'gear' };
 const TAB_NAMES: Record<SmithTab, string> = { gear: '장비 제작', item: '소모품 제작' };
 
-/** 재료 줄: "천 조각 3/5 · 질긴 실 5/5" (가진 수 / 드는 수) */
-function haveText(save: Pick<SaveData, 'shared'>, mats: Readonly<Record<string, number>>): string {
-  return Object.entries(mats).map(([id, n]) => `${getMaterial(id)?.name ?? id} ${save.shared.items[id] ?? 0}/${n}`).join(' · ');
+/** 재료 카드 줄 (C.823 — 옛 한 줄 글 '재료: 천 조각 3/5 · …' 대체): 재료 + (설계도) + 골드 */
+function smithCards(save: Pick<SaveData, 'shared'>, mats: Readonly<Record<string, number>>, gold: number, extra: CostCard[] = []): CostCard[] {
+  return [...materialCards(save.shared.items, mats), ...extra, goldCard(save.shared.tradeCoins, gold)];
 }
 
 export function smithView(dev: Device, faction: FactionConfig, save: SaveData, hd: { persist: () => void }): void {
@@ -39,12 +40,14 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
     const def = SMITH_LEGENDS.find((l) => l.id === id)!;
     const star = craftStar(save);
     const c = craftCost(def);
+    // 설명은 짧은 줄로, 재료는 블록 카드로 (C.823 — 사용자 2026-12-10 "블록 형식으로 쭉 리스트로 보여줘야 보이지")
     const lines = [
-      `전설 ${gearKindName(def.kind, faction)} · ★${star}(지금 단계 권장)`,
-      '고유 효과: 준비 중',
-      '공통 효과 3줄: 만들 때 무작위 — 가방 상세 창에서 줄마다 변환·세공·강화',
-      `재료: ${haveText(save, c.mats)} · 설계도 ${save.shared.items[legendBlueprintId(def.id)] ?? 0}/1 · 골드 ${c.gold}`,
+      `전설 ${gearKindName(def.kind, faction)} · ★${star}`,
+      '고유 효과 · 준비 중',
+      '공통 효과 3줄 · 만들 때 무작위',
     ];
+    const bpId = legendBlueprintId(def.id);
+    const cards = smithCards(save, c.mats, c.gold, [{ key: bpId, name: '설계도', art: gearArt(def.kind, 'legendary', def.id), have: save.shared.items[bpId] ?? 0, need: 1 }]);
     let close: () => void = () => {};
     const block = locked() ?? ((save.shared.items[legendBlueprintId(def.id)] ?? 0) <= 0 ? '전설 설계도가 없다' : costBlock(save, c.mats, c.gold)); // 전설 제작 = 설계도 1장 필요 (C.681)
     const actions: Parameters<typeof itemDialog>[0]['actions'] = [{
@@ -58,7 +61,7 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
         render();
       },
     }];
-    close = itemDialog({ heading: TAB_NAMES.gear, name: def.name, desc: lines.join('\n'), art: gearArt(def.kind, 'legendary', def.id), have: `골드 ${save.shared.tradeCoins}`, lock: locked(), actions });
+    close = itemDialog({ heading: TAB_NAMES.gear, name: def.name, desc: '', content: costBody(lines, cards), art: gearArt(def.kind, 'legendary', def.id), lock: locked(), actions });
   };
 
   /** 설계도 제작 상세 (C.681): 영웅 장비 1개 — 옵션 종류 = 설계도, 값만 굴림 */
@@ -68,8 +71,8 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
     const block = locked() ?? costBlock(save, { ...c.mats, [id]: 1 }, c.gold);
     close = itemDialog({
       heading: TAB_NAMES.gear, name: blueprintName(id, faction), art: gearArt(blueprintGearKind(id), 'epic', undefined, undefined, parseBlueprint(id)?.opt),
-      desc: [`영웅 ${gearKindName(blueprintGearKind(id), faction)} · ★${craftStar(save)}(지금 단계 권장)`, `재료: ${haveText(save, c.mats)} · 골드 ${c.gold}`].join('\n'),
-      have: `설계도 ${save.shared.items[id] ?? 0} · 골드 ${save.shared.tradeCoins}`, lock: locked(),
+      desc: '', content: costBody([`영웅 ${gearKindName(blueprintGearKind(id), faction)} · ★${craftStar(save)}`], smithCards(save, c.mats, c.gold, [{ key: id, name: '설계도', art: gearArt(blueprintGearKind(id), 'epic', undefined, undefined, parseBlueprint(id)?.opt), have: save.shared.items[id] ?? 0, need: 1 }])),
+      lock: locked(),
       actions: [{
         key: 'craft', label: () => `제작 · 골드 ${c.gold}`, variant: 'primary', disabled: block !== null, note: block ?? undefined,
         onClick: () => {
@@ -121,8 +124,8 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
     const block = locked() ?? costBlock(save, r.mats, r.gold);
     close = itemDialog({
       heading: TAB_NAMES.item, name, art: iconArt('i-loop'),
-      desc: [evItemEffectText(id, faction.id), `재료: ${haveText(save, r.mats)} · 골드 ${r.gold}`, `가진 수 ${save.shared.items[id] ?? 0}`].filter(Boolean).join('\n'), // 효과 한 줄 먼저 (코딩393)
-      have: `골드 ${save.shared.tradeCoins}`, lock: locked(),
+      desc: '', content: costBody([evItemEffectText(id, faction.id), `가진 수 ${save.shared.items[id] ?? 0}`].filter(Boolean), smithCards(save, r.mats, r.gold)), // 효과 한 줄 먼저 (코딩393) · 재료 = 블록 카드 (C.823)
+      lock: locked(),
       actions: [{
         key: 'craft', label: () => `제작 · 골드 ${r.gold}`, variant: 'primary', disabled: block !== null, note: block ?? undefined,
         onClick: () => {

@@ -350,8 +350,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
    *  일괄 판매 모드 (GDD 5-7, C.773 — 사용자 2026-12-09 "다른 게임 일괄판매 방식 따와"): 등급 체크칸 줄(오른쪽 '선택 n개 · 골드 +n · [취소][판매]') + 카드 눌러 고르기 */
   const sellBody = (): { top: HTMLElement[]; grid: HTMLElement; foot: HTMLElement | null } => {
     const all = sellRows(save, faction);
-    const groups = SELL_GROUPS.filter((g) => g === 'all' || all.some((e) => e.group === g));
-    if (!groups.includes(shopUi.sellGroup)) shopUi.sellGroup = 'all';
+    const groups = SELL_GROUPS; // 가진 것이 없어도 분류 칩은 늘 보인다(0) — 안은 '판매할 수 있는 물건이 없다' (C.823, 사용자 2026-12-10 "소모품 없다고 … 탭 없애지마")
     const bulk = shopUi.bulk;
     const chips = categoryTabs(groups.map((g) => ({ id: g, label: SELL_GROUP_NAMES[g], count: String(g === 'all' ? all.length : all.filter((e) => e.group === g).length) })), shopUi.sellGroup, (id) => {
       shopUi.sellGroup = id as SellGroup;

@@ -2419,14 +2419,14 @@ export function startApp(host: HTMLElement): void {
         line: () => (save ? lapItemLine(save, { lap: exp.lap + 1, lapItems: exp.lapItems }, '다음 바퀴') : ''), // 바퀴 끝 창 = 다음 바퀴 기준
         short: () => { const id = save?.shared.battleItem; return id ? `${consumableName(id)} ×${save?.shared.items[id] ?? 0}` : '소모품 비었음'; },
         filled: () => !!save?.shared.battleItem,
-        canChange: () => !!save && (!!save.shared.battleItem || ownedBattleItems(save).length > 0),
+        canChange: () => !!save, // 0개여도 누르면 고르기 창(안에 '없음') — C.823 '소모품 없다고 … 없애지마'
         change: (after: () => void) => {
           const sv = save;
           if (!sv) return;
           const cur = sv.shared.battleItem;
           const opts = ownedBattleItems(sv).filter((id) => id !== cur).map((id) => ({ key: id, label: `${consumableName(id)} ×${sv.shared.items[id] ?? 0} · ${battleItemBrief(id)}`, onPick: () => { if (setLapItem(sv, exp, id)) { saveProgress(exp); after(); } } }));
           if (cur) opts.push({ key: 'none', label: `빼기 (${consumableName(cur)})`, onPick: () => { if (setLapItem(sv, exp, null)) { saveProgress(exp); after(); } } });
-          pickDialog({ title: '다음 바퀴 소모품', body: '소모품 칸에 끼운 1개만 모험 중에 쓴다(걷기·전투 어디서든 바퀴당 1번).', options: opts, cls: opts.length > 3 ? 'bha-shoppick--two' : undefined });
+          pickDialog({ title: '다음 바퀴 소모품', body: opts.length === 0 ? '넣을 전투 소모품이 없다.' : '소모품 칸에 끼운 1개만 모험 중에 쓴다(걷기·전투 어디서든 바퀴당 1번).', options: opts, cls: opts.length > 3 ? 'bha-shoppick--two' : undefined });
         },
       } } : {}),
       onEnded: () => endExpedition(faction, exp),

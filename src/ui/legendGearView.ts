@@ -13,6 +13,7 @@ import {
 import type { SaveData } from '../game';
 import { gearLineLabel, gearName } from '../inventory';
 import { costBlock, legendOptAction, optActionCost, type OptAction } from '../smith';
+import { costCards, goldCard, materialCards } from './bha/costCards';
 import { button, h } from './bha/dom';
 import { iconArt, itemDialog } from './bha/itemUi';
 import { showToast } from './bha/nest';
@@ -36,14 +37,14 @@ function valueText(lines: Lines, factionId: string): string {
 const gradeCls = (g: string): string => `bha-lgv bha-lgv--${g}`;
 
 /** 전설 장비 상세 창. line = 고른 공통 효과 줄(0~2) */
-export function openLegendGear(faction: FactionConfig, save: SaveData, uid: string, changed: () => void, line: number): void {
+export function openLegendGear(faction: FactionConfig, save: SaveData, uid: string, changed: () => void, line: number, instant = false): void {
   const it = findGear(save.shared.gear, uid);
   if (!it?.opts || !it.legend) return;
   const opts = it.opts;
   const sel = Math.max(0, Math.min(opts.length - 1, line));
   const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null;
   let close: () => void = () => {};
-  const reopen = (i: number) => { close(); changed(); openLegendGear(faction, save, uid, changed, i); };
+  const reopen = (i: number) => { close(); changed(); openLegendGear(faction, save, uid, changed, i, true); }; // 같은 창 새 값 — 애니메이션 없이 (C.823 깜빡임 0)
 
   // ── 왼쪽: 고유 효과 칸 + 공통 효과 3줄 ──
   const left = h('div', 'bha-lgleft');
@@ -84,7 +85,7 @@ export function openLegendGear(faction: FactionConfig, save: SaveData, uid: stri
   help.dataset.legendHelp = '';
   close = itemDialog({
     heading: equipTitle(faction), id: `legend-${uid}`, name: gearName(it, faction), art: gearArt(it.kind, it.grade, it.legend), lock: locked, cls: 'bha-petmodal bha-legendmodal',
-    desc: '', content: [box], headExtra: help,
+    desc: '', content: [box], headExtra: help, instant,
     actions: wearActions(faction, save, uid, () => close(), changed),
   });
 }
@@ -108,17 +109,7 @@ function openConfirm(faction: FactionConfig, save: SaveData, uid: string, line: 
     const max = legendOptMaxUp();
     rows.append(h('span', '', o.up >= max ? `강화 +${o.up} (최대)` : `강화 +${o.up} → +${o.up + 1} · ${valueText(legendOptLines(it.kind, it.star, o, o.up + 1), faction.id)}`));
   }
-  if (c) {
-    for (const [m, n] of Object.entries(c.mats).filter(([, n]) => n > 0)) {
-      const have = save.shared.items[m] ?? 0;
-      const r = h('div', `bha-lgconfirm__mat${have < n ? ' is-short' : ''}`);
-      r.append(h('span', '', getMaterial(m)?.name ?? m), h('b', 'bha-num', `${have}/${n}`));
-      rows.append(r);
-    }
-    const r = h('div', `bha-lgconfirm__mat${save.shared.tradeCoins < c.gold ? ' is-short' : ''}`);
-    r.append(h('span', '', '골드'), h('b', 'bha-num', `${save.shared.tradeCoins}/${c.gold}`));
-    rows.append(r);
-  }
+  if (c) rows.append(costCards([...materialCards(save.shared.items, c.mats), goldCard(save.shared.tradeCoins, c.gold)])); // 재료 = 블록 카드 (C.823)
   const block = !c ? `최대 강화 (+${legendOptMaxUp()})` : costBlock(save, c.mats, c.gold);
   let close: () => void = () => {};
   close = itemDialog({

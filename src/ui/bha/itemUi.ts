@@ -313,6 +313,9 @@ export interface ItemDialogSpec {
   headExtra?: Node;
   /** 창이 닫힐 때(닫기·×·Esc·바깥·행동 버튼 모두) 한 번 (C.820 — 펫 강화 창 [취소] → 펫 창) */
   onClose?: () => void;
+  /** 같은 창을 새 값으로 다시 열 때 (C.823 — 사용자 2026-12-10 "공통효과 누르면 창 잠깐 꺼졌다가 다시켜지거든? … 거슬려"): 들어오는 애니메이션(바탕 흐려짐·창 떠오름) 없이 그 자리에 바로.
+   *  닫기와 열기가 같은 한 번의 실행 안이라 그 사이 화면이 그려지지 않는다 — 애니메이션만 없애면 깜빡임 0 */
+  instant?: boolean;
 }
 
 /** 상세 창을 연다 (리디자인 v2 창 틀, PROMPT 6절 S04): 머리 48 = 그림·제목(작은 분류 + 이름)·× / 본문 = 설명(고정 높이 안 스크롤 + '▼ 더 있음')·가진 수·수량·막힌 이유 /
@@ -320,6 +323,7 @@ export interface ItemDialogSpec {
 export function itemDialog(s: ItemDialogSpec): () => void {
   s = { ...s, name: shownName(s.name) };
   const layer = el('div', 'bha-overlay bha-overlay--in-app bha-itemdialog');
+  if (s.instant) layer.classList.add('is-instant');
   if (s.id) layer.dataset.itemDialog = s.id;
   layer.setAttribute('role', 'dialog');
   layer.setAttribute('aria-modal', 'true');

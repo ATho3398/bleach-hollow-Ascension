@@ -1,0 +1,69 @@
+// C.823 (GDD 4-4·5-7·9-2·9-3 v6.541): 0개여도 탭·칸 그대로 · 특식 줄 그림 1.5배(줄 높이 같음) · 같은 창 다시 열기 = 애니메이션 없음 · 재료 = 블록 카드
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+
+describe('① 0개여도 탭·칸 그대로', () => {
+  it('판매 분류 칩 = 전부 (가진 것 있는 칩만 거르지 않음)', () => {
+    const v = read('src/ui/shopView.ts');
+    expect(v).toContain('const groups = SELL_GROUPS;');
+    expect(v).not.toContain('all.some((e) => e.group === g)');
+  });
+  it('장비 탭 소모품 칸: 0개여도 고르기 창 (알림으로 끝내지 않음)', () => {
+    const e = read('src/ui/equipView.ts');
+    expect(e).not.toContain("title: '넣을 전투 소모품이 없다'");
+    expect(e).toContain("body: owned.length === 0 && !cur ? '넣을 전투 소모품이 없다.' : '',");
+  });
+});
+
+describe('① 전투·바퀴 끝 소모품 고르기도 0개면 창 안 \'없음\'', () => {
+  it('전투 [소모품] 빈 칸 고르기 · 바퀴 끝 소모품 칸 버튼', () => {
+    const b = read('src/ui/battleView.ts');
+    expect(b).toContain("body: options.length === 0 ? '넣을 전투 소모품이 없다.'");
+    expect(b).not.toContain("title: '넣을 전투 소모품이 없다'");
+    const a = read('src/ui/app.ts');
+    expect(a).toContain('canChange: () => !!save,');
+    expect(a).toContain("body: opts.length === 0 ? '넣을 전투 소모품이 없다.'");
+  });
+});
+
+describe('② 특식 줄 높이 = 일반 줄', () => {
+  it('특식 줄 그림 51×48(34×32 의 1.5배) · 효과 자리 2줄 · 효과 칸 줄당 16px', () => {
+    const css = read('src/ui/bha/room.css');
+    expect(css).toContain('.bha-homedock__foodfx { min-height: var(--bha-sp-6); }');
+    expect(css).toContain('.bha-homedock__foodrow[data-food-kind="special"] .bha-homedock__foodart { width: 51px; height: 48px; }');
+    expect(css).toContain('.bha-homedock__foodrow[data-food-kind="special"] .bha-homedock__foodfx { min-height: calc(var(--bha-sp-6) * 2); }');
+    expect(read('src/ui/bha/dock.ts')).toContain('row.dataset.foodKind = kind.id;');
+  });
+});
+
+describe('③ 같은 창 다시 열기 = 애니메이션 없음', () => {
+  it('itemDialog instant → is-instant · CSS 애니메이션 없음', () => {
+    expect(read('src/ui/bha/itemUi.ts')).toContain("if (s.instant) layer.classList.add('is-instant');");
+    expect(read('src/ui/bha/components/components.css')).toContain('.bha-itemdialog.is-instant, .bha-itemdialog.is-instant .bha-modal { animation: none; }');
+  });
+  it('전설 장비·장비 강화·펫 창의 다시 열기는 instant', () => {
+    expect(read('src/ui/legendGearView.ts')).toContain('openLegendGear(faction, save, uid, changed, i, true)');
+    expect(read('src/ui/equipView.ts')).toContain('openGear(faction, save, uid, changed, true)');
+    expect(read('src/ui/petView.ts')).toContain('openPetDetail(faction, save, id, art, changed, true)');
+  });
+});
+
+describe('④ 재료 = 블록 카드', () => {
+  it('카드마다 그림·이름·가진/필요, 모자라면 is-short (위험 색)', () => {
+    const c = read('src/ui/bha/costCards.ts');
+    expect(c).toContain("const short = c.have < c.need;");
+    expect(c).toContain("card.append(art, el('span', 'bha-costcard__name', c.name), el('b', 'bha-num bha-costcard__num', `${c.have}/${c.need}`));");
+    const css = read('src/ui/bha/shop.css');
+    expect(css).toContain('.bha-costcard.is-short .bha-costcard__num { color: var(--bha-danger); }');
+    expect(css).toMatch(/\.bha-costcards \{[^}]*overflow-x: auto/);
+  });
+  it('재료를 쓰는 창 = 같은 부품, 옛 한 줄 글 없음', () => {
+    const s = read('src/ui/smithView.ts');
+    expect(s).not.toMatch(/`재료: \$\{/);
+    expect(s.match(/costBody\(/g)?.length).toBe(3);
+    expect(read('src/ui/legendGearView.ts')).toContain('costCards([...materialCards(save.shared.items, c.mats), goldCard(save.shared.tradeCoins, c.gold)])');
+    expect(read('src/ui/equipView.ts')).not.toContain('`강화 재료: ');
+  });
+});

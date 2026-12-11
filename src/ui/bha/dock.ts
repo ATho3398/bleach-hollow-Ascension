@@ -207,6 +207,7 @@ export function createDock(o: DockOpts): Dock {
       const row = el('div', 'bha-homedock__foodrow');
       row.setAttribute('role', 'group');
       row.setAttribute('aria-label', kind.name);
+      row.dataset.foodKind = kind.id; // 특식 줄 = 그림 1.5배·효과 2줄 자리 (C.823 — 일반 줄과 같은 높이)
       enableDragScrollX(row);
       tray.append(kindBtn, row);
       const owned = kind.foods.filter((id) => o.foodCount(id) > 0);

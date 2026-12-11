@@ -13,6 +13,7 @@ import { weaponCarryOf } from '../weapon';
 import { statConvertNote } from '../home';
 import { getMaterial } from '../data/materials';
 import { costBlock } from '../smith';
+import { costBody, goldCard, materialCards } from './bha/costCards';
 import { carryOfItems, enhanceCost, enhanceMaterials, equippedSlotOf, findGear, gearLinesOf, gearScore, gearStatsOf, isIntStat, maxPlusOf, sellGold, type GearItem, type GearStat } from '../engine/gear';
 import { artSkinOf, noEvolutionLabel, petSlotsOf, statBonusOf, type SaveData, artTierIndexOf } from '../game';
 import { evoExtraPetPower } from '../data/evolution/uniques';
@@ -209,11 +210,11 @@ export function pickGearSlot(faction: FactionConfig, save: SaveData, slots: read
 }
 
 /** 장비 상세 창 (기존 보관함·상태 화면 상세 창을 옮겨 옴, GDD 91장 5·6번 + 108장 4번 비교 ▲▼): [착용](장신구는 칸 둘)/[해제] · [강화 골드 n] · [판매] */
-export function openGear(faction: FactionConfig, save: SaveData, uid: string, changed: () => void): void {
+export function openGear(faction: FactionConfig, save: SaveData, uid: string, changed: () => void, instant = false): void {
   const g = save.shared.gear;
   const it = findGear(g, uid);
   if (!it) return;
-  if (it.legend && it.opts) return openLegendGear(faction, save, uid, changed, 0); // 전설 = 고유 효과 + 공통 효과 3줄 창 (GDD 9-1 v6.425 ③안)
+  if (it.legend && it.opts) return openLegendGear(faction, save, uid, changed, 0, instant); // 전설 = 고유 효과 + 공통 효과 3줄 창 (GDD 9-1 v6.425 ③안)
   const slot = equippedSlotOf(g, uid);
   const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null;
   const cost = enhanceCost(it);
@@ -225,7 +226,7 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
     `${gearGradeName(it)} · ★${it.star}${canPlus ? ` · 강화 +${it.plus}/${GX.maxPlus}` : ''}${slot ? ` · ${gearSlotName(slot, faction)}에 착용 중` : ''}`,
     ...((gearStatsOf(it).aspd ?? 0) > 0 && statConvertNote(save) ? [statConvertNote(save)!] : []), // 능력치 환산 (C.655)
     `능력치: ${gearStatText(it, faction)}`,
-    ...(!canPlus ? [] : cost === null ? ['최대 강화'] : [`강화 +${it.plus + 1}: ${gearStatText(it, faction, it.plus + 1)} (실패 없음, 모든 옵션 +${Math.round(GX.plusStep * 100)}%p)`, ...(plusMats ? [`강화 재료: ${Object.entries(plusMats).map(([m, n]) => `${getMaterial(m)?.name ?? m} ${save.shared.items[m] ?? 0}/${n}`).join(' · ')} · 골드 ${cost}`] : [])]),
+    ...(!canPlus ? [] : cost === null ? ['최대 강화'] : [`강화 +${it.plus + 1}: ${gearStatText(it, faction, it.plus + 1)} (실패 없음, 모든 옵션 +${Math.round(GX.plusStep * 100)}%p)`]),
   ];
   if (!slot) {
     for (const s of slotsForKind(it.kind)) {
@@ -245,14 +246,14 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
       if (!r.ok) showToast({ eyebrow: '장비 강화', title: '강화할 수 없다', meta: r.reason }, 0, 2400); // 강화 성공 알림은 뺐다 (GDD 233장 5·6) — 실패 이유만
       if (r.ok) {
         changed();
-        openGear(faction, save, uid, changed);
+        openGear(faction, save, uid, changed, true); // 같은 창 새 값 — 애니메이션 없이 (C.823)
       }
     },
   });
   // [판매] 없음 — 판매는 상점 [판매] 탭에서만 (C.697 GDD 9-3, 사용자 2026-12-08 "판매창 왜넣어놓지? 상점에 판매창이 버젓이 있는데")
   close = itemDialog({
-    heading: equipTitle(faction), name: gearName(it, faction), desc: lines.join('\n'), art: gearArt(it.kind, it.grade, it.legend, it.name, it.opt),
-    have: `골드 ${save.shared.tradeCoins} · 장비 ${g.items.length}/${GX.cap}`, lock: locked, actions,
+    heading: equipTitle(faction), name: gearName(it, faction), desc: lines.join('\n'), ...(canPlus && cost !== null && plusMats ? { content: costBody(lines, [...materialCards(save.shared.items, plusMats), goldCard(save.shared.tradeCoins, cost)]) } : {}), art: gearArt(it.kind, it.grade, it.legend, it.name, it.opt),
+    have: `골드 ${save.shared.tradeCoins} · 장비 ${g.items.length}/${GX.cap}`, lock: locked, actions, instant,
   });
 }
 
@@ -269,13 +270,10 @@ export function pickBattleItem(faction: Pick<FactionConfig, 'gearScreen'>, save:
   }
   const cur = save.shared.battleItem;
   const owned = ownedBattleItems(save).filter((id) => id !== cur);
-  if (owned.length === 0 && !cur) {
-    showToast({ eyebrow: slotName, title: '넣을 전투 소모품이 없다', meta: '상점 약·전투 소모품 탭에서 산다' }, 0, 2400);
-    return;
-  }
+  // 소모품이 0개여도 고르기 창은 연다 — 안에서 '없음' (C.823, 사용자 2026-12-10 "소모품 없다고 장비에 소모품 탭 없애지마")
   pickDialog({
     title: `${slotName} 고르기`,
-    body: '',
+    body: owned.length === 0 && !cur ? '넣을 전투 소모품이 없다.' : '',
     options: [
       ...owned.map((id) => ({ key: id, label: `${consumableName(id)} ×${save.shared.items[id] ?? 0} · ${battleItemBrief(id)}`, onPick: () => { if (setBattleItem(save, id)) changed(); } })),
       // 넣은 것이 있으면 맨 끝에 '빼기' (C.772 — 칸을 누르면 상세 창 대신 고르기 흐름)

@@ -809,3 +809,5 @@ button.bha-info:hover, button.bha-info.is-open, button.bha-info:focus-visible { 
   z-index: calc(var(--bha-z-tutorial) + 1);
 }
 .bha-tutskip[hidden] { display: none; }
+/* 같은 창을 새 값으로 다시 열 때 (itemDialog instant, C.823): 바탕 흐려짐·창 떠오름 없이 그 자리 — 깜빡임 0 */
+.bha-itemdialog.is-instant, .bha-itemdialog.is-instant .bha-modal { animation: none; }

@@ -63,7 +63,7 @@ const canUp = (id: string, key: PetUpKey): boolean => key !== 'uniq' || petUniqT
 /** 펫 창 = 상세 + 강화 한 창 (C.793 GDD 9-4 v6.517 — 사용자 2026-12-10 "펫 강화창 이게 최선임? 그리고 펫 강화 한번 하려면, 가방-장비-팻-펫 클릭-강화하기 클릭이잖아. 존나 길어"):
  *  왼쪽 = 큰 그림 · 이름 · 친밀도 / 오른쪽 = 고유 특성 한 줄 · 강화 4줄(같은 틀 카드: 이름 · +n/최대 · 효과 지금 → 다음 · 같은 폭 [골드 n]/'최대') · 공통 특성 3칸 /
  *  아래 = [닫기] + [데리고 가기/두고 가기]. 바꾸면 같은 창을 새 값으로 다시 연다 */
-export function openPetDetail(faction: Faction, save: SaveData, id: string, art: () => HTMLElement, changed: () => void): void {
+export function openPetDetail(faction: Faction, save: SaveData, id: string, art: () => HTMLElement, changed: () => void, instant = false): void {
   const o = save.shared.pets.owned[id];
   if (!o) return;
   const slot = petSlotOf(save, id);
@@ -72,7 +72,7 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
   const level = affinityOf(o.laps);
   const carry = { id, level, up: o.up };
   let close: () => void = () => {};
-  const again = () => { close(); changed(); openPetDetail(faction, save, id, art, changed); };
+  const again = () => { close(); changed(); openPetDetail(faction, save, id, art, changed, true); }; // 같은 창 새 값 — 애니메이션 없이 (C.823 깜빡임 0)
   const fail = (why: string) => showToast({ eyebrow: '펫', title: '할 수 없다', meta: why }, 0, 2400);
 
   const right = h('div', 'bha-petpane');
@@ -122,7 +122,7 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
   right.append(slots);
 
   close = itemDialog({
-    heading: '펫', id: `pet-${id}`, name: petName(id, faction), art: art(), lock: locked, cls: 'bha-petmodal',
+    heading: '펫', id: `pet-${id}`, name: petName(id, faction), art: art(), lock: locked, cls: 'bha-petmodal', instant,
     desc: '',
     content: [petFrame(save, id, art, right, petName(id, faction), `가진 골드 ${save.shared.tradeCoins}`)],
     actions: [
