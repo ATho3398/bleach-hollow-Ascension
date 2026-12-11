@@ -155,3 +155,21 @@ html[data-bha-skin="pixel"] .bha-root.bha-battle svg:has(> use[href="#i-heal"]) 
 html[data-bha-skin="pixel"] .bha-root.bha-battle svg:has(> use:is([href="#i-cast"], [href="#i-pattern-heavy"])) { --px-ico: url("./px/icon-heavy.png"); }
 /* 12px 자리(머리 위 예고)는 도트 1칸 = 1px 로 8px 아이콘 */
 html[data-bha-skin="pixel"] .bha-root.bha-battle .bha-hgauge svg { -webkit-mask-size: 8px 8px; mask-size: 8px 8px; }
+
+/* ---------- 7) 모험 준비 아래 줄 [타일 배치]·[자동 진행]·[출발] (C.822 — 마스터AW 지시, 이 줄만): 전투 버튼과 같은 도트 모양 ----------
+   1칸 계단 모서리 · 2px(1칸) 테두리 · 윗빛·아랫그늘 · 눌림 1칸 내려앉음. 색은 버튼 변형(주 버튼 = [출발]) 그대로 — 새 색 없음. 아이콘은 셋 다 SVG 그대로(도트 마스크가 i-deck 하나뿐이라 섞지 않음) */
+html[data-bha-skin="pixel"] .bha-plan__go.bha-sdg__go > .bha-btn {
+  border-width: var(--bha-px);
+  border-radius: 0;
+  clip-path: var(--bha-px-notch);
+  box-shadow: var(--bha-px-bevel);
+  font-family: var(--bha-px-font);
+  font-size: var(--bha-px-fs);
+  font-weight: 700;
+  letter-spacing: 0;
+  -webkit-font-smoothing: none;
+  transition: none;
+}
+html[data-bha-skin="pixel"] .bha-plan__go.bha-sdg__go > .bha-btn:not(.is-locked):active { transform: translateY(var(--bha-px)); box-shadow: var(--bha-px-sunk); }
+html[data-bha-skin="pixel"] .bha-plan__go.bha-sdg__go > .bha-btn.is-locked { box-shadow: none; }
+html[data-bha-skin="pixel"] .bha-plan__go.bha-sdg__go > .bha-btn > .bha-badge { border-radius: 0; clip-path: var(--bha-px-notch); font-family: var(--bha-px-font-sm); font-size: var(--bha-px-fs-sm); font-weight: 400; -webkit-font-smoothing: none; }

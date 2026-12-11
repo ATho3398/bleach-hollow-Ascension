@@ -80,7 +80,8 @@ describe('픽셀 스킨 CSS (GDD 14-1 v6.507)', () => {
   it('전투 부품은 전투 루트 안에서만 (다른 화면 글자 폭은 그대로)', () => {
     const rules = body.match(/[^{}]+\{/g) ?? [];
     for (const r of rules) {
-      if (/\.bha-(btn|chip|v2role|hgauge|gauge|legend|v2cell|blockbar|skillpanel)\b/.test(r) && !/@font-face/.test(r)) expect(r, r).toContain('.bha-battle');
+      // C.822: 모험 준비 아래 줄(.bha-plan__go)만 마스터 지시로 범위에 더함 — 그 밖 화면은 여전히 전투 루트 안에서만
+      if (/\.bha-(btn|chip|v2role|hgauge|gauge|legend|v2cell|blockbar|skillpanel)\b/.test(r) && !/@font-face/.test(r) && !r.includes('.bha-plan__go')) expect(r, r).toContain('.bha-battle');
     }
   });
   it('쓰는 그림·글꼴 파일이 있다', () => {

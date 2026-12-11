@@ -19,9 +19,9 @@ describe('193장 2 출발 체력', () => {
     expect(lowDepartHp(k)).toBe(false);
     expect(lowDepartHp(undefined)).toBe(false);
   });
-  it('[출발] 띠에 체력 n% + 확인 창 [출발][그만] (옛 스토리 출발은 C.734 삭제)', () => {
+  it('[출발] 띠 체력 n% 표기는 C.822 삭제 · 확인 창 [출발][그만] 그대로 (옛 스토리 출발은 C.734 삭제)', () => {
     const pv = src('src/ui/planView.ts');
-    expect(pv).toContain('bha-plan__hp');
+    expect(pv).not.toContain("'bha-plan__hp");
     expect(pv).toMatch(/yes: '출발', no: '그만'/);
     expect(src('src/ui/app.ts')).not.toContain('startStory');
   });

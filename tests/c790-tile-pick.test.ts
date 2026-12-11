@@ -27,7 +27,7 @@ describe('C.790 가져갈 타일 고르기', () => {
     const pv = read('src/ui/planView.ts');
     expect(pv).not.toContain('branchPickRow()');
     expect(pv).toContain("label: '타일 배치', icon: 'i-deck', size: 'lg'");
-    expect(pv).toContain('go.append(...(branchMode && !h.tilesLocked ? [tileBtn()] : []), ...(autoStart ? [autoStart] : []), start);');
+    expect(pv).toContain('const goBtns = [...(branchMode && !h.tilesLocked ? [tileBtn()] : []), ...(autoStart ? [autoStart] : []), start];'); // C.822 같은 폭 3칸
     expect(pv).toContain('openTilePick(');
     expect(pv).toContain('pickBranchTiles(exp, branchPicked)');
     const v = read('src/ui/tilePickView.ts');

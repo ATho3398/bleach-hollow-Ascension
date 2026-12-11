@@ -73,7 +73,7 @@ describe('C.170 원정 출발·걷기·일시정지·설정', () => {
     expect(read('src/ui/planView.ts')).toContain("const go = el('div', 'bha-dock bha-plan__go');");
     const pv = read('src/ui/planView.ts');
     expect(pv).not.toContain('roadPlanner('); // C.794: 옛 루프 길 배치판 삭제 — 미로 모험 = [타일 배치] 버튼 (잠김이면 버튼 없음)
-    expect(pv).toContain('go.append(...(branchMode && !h.tilesLocked ? [tileBtn()] : []), ...(autoStart ? [autoStart] : []), start);');
+    expect(pv).toContain('const goBtns = [...(branchMode && !h.tilesLocked ? [tileBtn()] : []), ...(autoStart ? [autoStart] : []), start];'); // C.822 같은 폭 3칸
   });
   it('걷기 화면 위 가운데 길 칸 줄은 C.176 에 삭제 (GDD 104장 3)', () => {
     expect(read('src/ui/expeditionView.ts')).not.toContain('bha-exp__strip');

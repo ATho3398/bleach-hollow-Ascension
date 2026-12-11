@@ -128,7 +128,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   const tileBtn = (): HTMLButtonElement => {
     const max = BALANCE.provisional.maze.picksMax;
     const b = button({ label: '타일 배치', icon: 'i-deck', size: 'lg', onClick: () => openTilePick({ factionId: faction.id, deck: exp.deck, picked: branchPicked, max, onConfirm: (ids) => { branchPicked.splice(0, branchPicked.length, ...ids); paint(); } }) });
-    const sub = el('span', 'bha-btn__sub bha-num bha-plan__tilecount');
+    const sub = el('span', 'bha-badge bha-num bha-plan__tilecount'); // 버튼 안 오른쪽 작은 숫자 배지 (고정 폭)
     const paint = () => { sub.textContent = `${branchPicked.length}/${max}`; b.dataset.tilePicked = String(branchPicked.length); };
     b.dataset.tileBtn = '';
     b.append(sub);
@@ -321,20 +321,17 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     // 잠김 (C.732): 자물쇠 + '환생 1회' 짧은 표시만(설명 문장 없음) — 흐림·aria-disabled, 눌러도 아무 창도 안 열린다
     autoStart.classList.add('is-locked', 'is-disabled');
     autoStart.setAttribute('aria-disabled', 'true');
-    autoStart.append(el('span', 'bha-btn__sub bha-plan__autolock', autoLock));
+    autoStart.append(el('span', 'bha-badge bha-plan__autolock', autoLock)); // 버튼 안 오른쪽 작은 배지 — 한 줄 (C.822)
   }
   start.dataset.sc = 'go';
   goBtn = start;
   // [출발] = 화면 아래 고정 띠 (GDD 100장 #3·#22, v2 .bha-dock 56): 스크롤하지 않아도 늘 보인다. 왼쪽 = 출발 체력 n% (GDD 193장 2)
   const go = el('div', 'bha-dock bha-plan__go');
-  if (h.hpFraction !== undefined) {
-    const hpPct = Math.round(h.hpFraction * 100);
-    const hpEl = el('span', `bha-plan__hp${h.hpNoWarn || lowDepartHp(h.hpFraction) ? ' is-low' : ''}`);
-    hpEl.append(icon('i-heal'), '체력 ', el('b', 'bha-num', `${hpPct}%`));
-    hpEl.dataset.departHp = String(hpPct);
-    go.append(hpEl);
-  }
-  go.append(...(branchMode && !h.tilesLocked ? [tileBtn()] : []), ...(autoStart ? [autoStart] : []), start);
+  // '체력 n%' 표기 삭제 (C.822 — 사용자 2026-12-10 "체력 표기 필요 없잖아 그냥 체력 빼고 타일배치버튼 이쁘게 다시 만들어"). 낮은 체력 확인 창(hpFraction)은 그대로
+  // 아래 줄 = 같은 폭 칸 3개(타일 배치 · 자동 진행 · 출발) — 칸이 버튼 자리·폭을 정해 글자·'n/5'·잠김 표시가 바뀌어도 1px 도 안 움직인다
+  const goBtns = [...(branchMode && !h.tilesLocked ? [tileBtn()] : []), ...(autoStart ? [autoStart] : []), start];
+  go.style.setProperty('--go-n', String(goBtns.length));
+  go.append(...goBtns);
   // 처음 고른 곳 = 마지막에 간 사냥터(열린 곳만, GDD 6-2) · 내 단계 ★
   pick(GROUNDS.find((g) => g.id === exp.groundId && groundOpen(g)) ?? GROUNDS.find(groundOpen) ?? GROUNDS[0]!);
   if (h.stageTitle) {
