@@ -11,7 +11,7 @@ import { HOGYOKU_MATERIAL_NAMES, HOGYOKU_MATERIAL_ONLY_AT, HOGYOKU_MATERIAL_SOUR
 import { HOGYOKU_TRACK_IDS, trackCostSum, type HogyokuCost, type HogyokuTrackId } from '../engine/transcend';
 import { materialHave } from '../engine/hogyokuMaterials';
 import { bulkEnhanceDialog } from './bha/bulkEnhance';
-import { costChip, enhanceInfoBox, openEnhancePopup, stepBox, type EnhancePopup } from './bha/enhancePopup';
+import { costChip, enhanceInfoBox, openEnhancePopup, stepBox, zoomIcon, type EnhancePopup } from './bha/enhancePopup';
 import { TRANSCENDENTS, tryGetTranscendent, type TranscendentDef } from '../data/transcendents';
 import { roomOf, type FactionConfig } from '../engine/faction';
 import { currentStats, effectiveCarry, formDisplayName, refStatOf } from '../engine/evolution';
@@ -381,11 +381,8 @@ export function hogyokuView(dev: Device, save: SaveData, hd: HogyokuHandlers): v
     const p = openEnhancePopup(page, {
       data: { material: m.id },
       label: `${m.track} 강화`,
-      pic: (pic) => {
-        const art = h('span', 'bha-wpzoom__icon');
-        art.append(icon(m.icon));
-        pic.append(art, h('span', 'bha-wpzoom__t', m.track));
-      },
+      // 그림 칸 = 큰 재료 아이콘만 (C.833: 트랙 이름은 오른쪽 제목 하나 — 그림 칸 라벨 '세공' 중복 제거)
+      pic: (pic) => pic.append(zoomIcon(pic, m.icon)),
       info: () => trackEnhanceInfo(save, m, enhance, bulk),
       onClose: () => {
         if (pop === p) { pop = null; popTrack = null; markSel(); }

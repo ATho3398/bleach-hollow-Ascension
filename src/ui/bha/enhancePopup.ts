@@ -88,6 +88,27 @@ export function enhanceInfoBox(s: EnhanceInfoSpec): HTMLElement {
   return box;
 }
 
+/** 그림 칸 도트 아이콘이 칸 짧은 변에서 차지하는 몫 (C.833 마스터 검수 "붕옥 그림 칸의 60~70%") */
+export const ZOOM_ICON_FILL = 0.68;
+/** 도트 아이콘 한 변 px (v2 스프라이트 viewBox 16) — 이 정수배로만 키운다 */
+const ZOOM_ICON_GRID = 16;
+
+/** 그림 칸 가운데 큰 도트 아이콘 (붕옥 재료 등 그림 파일 없는 물건): 칸이 붙은 뒤 짧은 변 × ZOOM_ICON_FILL 을 넘지 않는 16의 정수배로 — 흐려지지 않게 */
+export function zoomIcon(pic: HTMLElement, iconId: string): HTMLElement {
+  const art = h('span', 'bha-wpzoom__icon');
+  const svg = icon(iconId);
+  art.append(svg);
+  const fit = (): void => {
+    const box = Math.min(pic.clientWidth, pic.clientHeight);
+    if (box <= 0) return;
+    const px = Math.max(1, Math.floor((box * ZOOM_ICON_FILL) / ZOOM_ICON_GRID)) * ZOOM_ICON_GRID;
+    svg.style.width = `${px}px`;
+    svg.style.height = `${px}px`;
+  };
+  requestAnimationFrame(fit);
+  return art;
+}
+
 export interface EnhancePopupOpts {
   /** data-* 표시 (예 { part: 'blade' } · { material: 'soul' }) */
   data: Record<string, string>;
