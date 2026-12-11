@@ -179,6 +179,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // C.828: 그림 바꾸기 도구 페이지(art-studio/)는 워커가 손대지 않는다 — 게임 셸로 승격되거나 캐시된 게임 화면이 대신 뜨지 않게
+  if (url.pathname.includes('/art-studio/')) return;
   // C.196: 음악(긴 mp3)은 브라우저가 조각(Range)으로 나눠 받는다. 캐시의 통째 응답(200)을 중간 조각 요청에 돌려주면
   // 재생기가 오류로 멈춰 곡 중간에 끊겼다 — 조각 요청·플레이리스트 파일은 워커가 손대지 않고 브라우저가 직접 받는다
   if ((req.headers && req.headers.has('range')) || url.pathname.includes('/audio/playlist/')) return;

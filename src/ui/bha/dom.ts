@@ -23,6 +23,7 @@ export { el };
 
 import iconImagesRaw from '../../data/art/iconImages.json';
 import { artUrls } from '../../data/art/manifest';
+import { artStemOfSrc, placeOf, svgPlaceTransform } from './artPlace';
 
 const ICON_BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 const ICON_IMAGES = (iconImagesRaw as { icons: Record<string, { art: string; size: number; fallback: string }> }).icons;
@@ -62,6 +63,8 @@ export function icon(id: string, size?: IconSize, extraCls = ''): SVGSVGElement 
     img.setAttribute('href', pic.src);
     img.setAttribute('width', String(pic.size));
     img.setAttribute('height', String(pic.size));
+    const pl = placeOf(artStemOfSrc(pic.src)); // 그림 배치값 (C.828)
+    if (pl) img.setAttribute('transform', svgPlaceTransform(pic.size, pl));
     svg.append(img);
     return svg;
   }

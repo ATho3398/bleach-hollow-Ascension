@@ -13,6 +13,7 @@ import { fixParticles } from '../../engine/josa';
 import { BALANCE } from '../../config/balance';
 import { enableDragScrollX, revealInRow } from './dragScroll';
 import { itemArtSrc } from './itemArt';
+import { tagPlace } from './artPlace';
 import { bagIconId } from './lootGrid';
 import { foodArtSrc, foodKindOf, foodKindOfFood, loadFoodKind, nextFoodKind, saveFoodKind } from './foodRows';
 
@@ -229,7 +230,7 @@ export function createDock(o: DockOpts): Dock {
           art.src = artSrc;
           art.alt = '';
           art.draggable = false;
-          b.append(art);
+          b.append(tagPlace(art)); // 그림 배치값 (C.828)
         } else b.append(iconBox(bagIconId(id, 'food'))); // 그림 없는 먹이도 같은 크기 그림 자리에 아이콘 (C.814)
         b.append(name, foodCardFx(o.foodEffectsNow?.(id) ?? foodEffectList(id), faction));
         b.onclick = () => {
@@ -269,7 +270,7 @@ export function createDock(o: DockOpts): Dock {
           art.src = itemSrc;
           art.alt = '';
           art.draggable = false;
-          b.append(art);
+          b.append(tagPlace(art)); // 그림 배치값 (C.828)
         } else b.append(iconBox(bagIconId(q.id, 'consumable'))); // 그림 없는 물건도 같은 크기 그림 자리에 아이콘 (C.814 — 가방 칸과 같은 아이콘)
         b.append(name, el('small', '', q.brief)); // 아래 글 = 짧은 효과·쓰는 곳만, 못 쓰면 흐림으로만 (C.698 — 사유 글 없음)
         b.setAttribute('aria-label', `${q.name} ${q.count}개, ${q.brief}${q.lock ? ' (지금은 못 씀)' : ''}`);

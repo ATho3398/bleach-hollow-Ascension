@@ -34,7 +34,7 @@ import { categoryName, cosmeticToken, getCosmetic, getGoldItem, BATTLE_ITEMS_NAM
 import { gateHint, gateOpen } from '../unlockGate';
 import { openSortie, sortieArt, sortieSlotsRow, SORTIE_NAME } from './sortieView';
 import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, moreHint, pixelFit, swatchArt } from './bha/itemUi';
-import { bagArt } from './bha/lootGrid';
+import { bagArt, itemArtOr } from './bha/lootGrid';
 import { deviceCards, deviceEntries } from './bha/deviceCards';
 import { tileCss, tileIconId } from './bha/expedition';
 import { skinItemId } from '../data/shop';
@@ -835,7 +835,7 @@ function engraveToolsRow(faction: FactionConfig, save: SaveData, changed: () => 
 /** 노력치 물건·권 카드 그림 */
 function etcArt(id: string): HTMLElement {
   const k = evItemOf(id)?.kind;
-  return iconArt(k === 'traitReset' ? 'i-slot' : k === 'reset' || k === 'resetAll' ? 'i-return' : k === 'book' ? 'i-dex' : id.startsWith('ticket-') ? 'i-timer' : 'i-practice');
+  return itemArtOr(id, k === 'traitReset' ? 'i-slot' : k === 'reset' || k === 'resetAll' ? 'i-return' : k === 'book' ? 'i-dex' : id.startsWith('ticket-') ? 'i-timer' : 'i-practice');
 }
 
 /** 소모품 '기타' 하위 탭 (C.793 — 옛 위 '기타' 탭, GDD 154장 1~4 · C.229): 노력치 물건·설계도·제련석·각인석 + 가진 재료 카드 격자. 누르면 상세 창 */
@@ -843,7 +843,7 @@ function materialsGrid(faction: FactionConfig, save: SaveData, changed: () => vo
   const etc = inventoryOf(save, faction).filter((e) => bagGroupOf(e) === 'etc').map((e) =>
     itemCard({ id: e.id, name: e.name, detail: e.brief ?? e.detail, art: etcArt(e.id), badge: `×${e.count}`, state: e.lock ? 'locked' : undefined, onClick: () => openItem(faction, save, e, etcArt(e.id), changed) }));
   const cards = ownedMaterials(save.shared.items).map(({ def, count }) => {
-    const art = () => iconArt(def.icon);
+    const art = () => itemArtOr(def.id, def.icon); // 재료 그림 파일이 있으면 그림 (C.828)
     return itemCard({
       id: def.id, name: def.name, detail: MATERIAL_DESC, art: art(), badge: `×${count}`,
       onClick: () => itemDialog({ id: def.id, heading: '재료', name: def.name, desc: materialDesc(def), art: art(), have: `보유 ${count}`, actions: [] }),

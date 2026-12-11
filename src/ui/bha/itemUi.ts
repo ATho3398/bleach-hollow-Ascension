@@ -2,6 +2,7 @@
 // 상세 창(v2 창 틀: 머리 48 = 그림·이름·× / 본문 고정 높이 스크롤 + '▼ 더 있음' / 아래 고정 [닫기][행동] — 173장 2 버튼 자리 고정).
 // 판정·구매·사용은 src/shop.ts·src/inventory.ts, 이 파일은 그리기만 한다. 종족 무관 — 이름·설명은 호출하는 화면이 데이터에서 넘긴다.
 import { elementLocalRect } from './viewport';
+import { applyPlaced, placedBox, readPlace, tagPlace } from './artPlace';
 import { button, el, emptyState, icon } from './dom';
 import { trapModalFocus } from './modalFocus';
 import { getOverlayHost, registerLayer } from './overlayHost';
@@ -151,6 +152,9 @@ export function pixelFit(root: HTMLElement): void {
     if (!(k > 0)) return;
     const z = k >= 1 ? Math.floor(k) : k;
     img.classList.add('is-pixelfit');
+    // 그림 배치값(artPlace.json — 배율·각도·위치, C.828)이 있으면 그대로: 자동 배율 × 배율, 칸 가운데 + 칸 비율 위치
+    const pl = readPlace(img);
+    if (pl) { applyPlaced(img, placedBox(bw, bh, o, img.naturalWidth, img.naturalHeight, z, pl, 'bottom')); return; }
     img.style.width = `${Math.round(img.naturalWidth * z)}px`;
     img.style.height = `${Math.round(img.naturalHeight * z)}px`;
     // 장비 탭 가운데 캐릭터 = 발 중심이 칸 가운데 (C.795 — 칼·이펙트가 뻗은 쪽은 넘치는 대로, 양옆 칸 아래로 깔림). 그 밖 = 보이는 상자 가운데
@@ -188,6 +192,7 @@ export function fitArt(src: string, fill = FIT_ART_FILL, opaque?: { x: number; y
   img.src = src;
   img.alt = '';
   img.draggable = false;
+  tagPlace(img); // 그림 배치값 (C.828)
   box.append(img);
   bindFitArt(box);
   return box;
@@ -209,6 +214,8 @@ export function bindFitArt(root: HTMLElement): void {
       const n = Math.max(1, Math.min(Math.floor(k), Math.round(k * fill))); // 정수 배율
       const z = k >= 1 && n / k >= FIT_ART_MIN ? n : k * fill; // 정수로는 칸의 60%도 못 채우면 비율 그대로 80%
       img.classList.add('is-pixelfit');
+      const pl = readPlace(img); // 그림 배치값 (C.828)
+      if (pl) { const b = placedBox(bw, bh, o, img.naturalWidth, img.naturalHeight, z, pl); img.classList.toggle('is-shrunk', b.z < 1); applyPlaced(img, b); return; }
       img.classList.toggle('is-shrunk', z < 1); // 1배보다 줄일 때는 부드럽게 (픽셀 그대로면 점이 빠져 깨져 보임 — C.746 지옥나비)
       img.style.width = `${Math.round(img.naturalWidth * z)}px`;
       img.style.height = `${Math.round(img.naturalHeight * z)}px`;
@@ -216,6 +223,7 @@ export function bindFitArt(root: HTMLElement): void {
       img.style.top = `${Math.round((bh - o.h * z) / 2 - o.y * z)}px`;
     };
     img.addEventListener('load', fit);
+    (box as HTMLElement & { bhaRefit?: () => void }).bhaRefit = fit; // 배치값을 바꾼 뒤 다시 맞춤 (그림 바꾸기 도구 미리보기, C.828)
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(box);
     else if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(fit);
   }

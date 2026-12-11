@@ -5,6 +5,7 @@ import { el } from './dom';
 import { foodArtSrc } from './foodRows';
 import { iconArt } from './itemUi';
 import { itemArtSrc } from './itemArt';
+import { tagPlace } from './artPlace';
 
 /** 가방 카드 아이콘 (순수, 가방 보관함 artOf 의 먹이·소모품 몫 그대로): 약 = 고치는 상태 아이콘, 먹이 = 배고픔, 소모품 = 리스크·바꾸기·컨디션 */
 export function bagIconId(id: string, category: string): string {
@@ -22,7 +23,7 @@ export function foodArt(food: FoodId): HTMLElement {
   img.src = src;
   img.alt = '';
   img.draggable = false;
-  return img;
+  return tagPlace(img); // 그림 배치값 (C.828)
 }
 
 /** 소모품 그림 칸 (GDD 5절, C.762 — 먹이 그림과 같은 방식): public/art/item-<id>.png 가 있으면 도트 그림(bha-itemart--item), 없으면 지금 아이콘(bagIconId) 그대로.
@@ -34,7 +35,18 @@ export function consumableArt(id: string, category = 'consumable'): HTMLElement 
   img.src = src;
   img.alt = '';
   img.draggable = false;
-  return img;
+  return tagPlace(img); // 그림 배치값 (C.828)
+}
+
+/** 가방 물건 그림 (C.828, GDD 17절 그림 바꾸기 도구): public/art/item-<id>.png 가 있으면 도트 그림, 없으면 주어진 아이콘 — 출정품·기타·재료 카드 */
+export function itemArtOr(id: string, fallbackIcon: string): HTMLElement {
+  const src = itemArtSrc(id);
+  if (!src) return iconArt(fallbackIcon);
+  const img = el('img', 'bha-itemart bha-itemart--img bha-itemart--item');
+  img.src = src;
+  img.alt = '';
+  img.draggable = false;
+  return tagPlace(img); // 그림 배치값 (C.828)
 }
 
 /** 가방 카드 그림: 먹이 = 그림(있으면 — 가방 항목 id 는 'food-<먹이 id>'), 소모품 = 그림(있으면), 나머지 = bagIconId 아이콘 */

@@ -8,7 +8,7 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'u
 describe('먹이 그림 모든 화면', () => {
   it('그림 있는 먹이(간편식 등)는 주소, 없는 먹이(식은 죽)는 null', () => {
     expect(foodArtSrc('instant')).toMatch(/food-instant\.png$/);
-    expect(foodArtSrc('scrap')).toBeNull();
+    expect(foodArtSrc('scrap', ['food-instant.png'])).toBeNull(); // C.828: 파일 목록으로 (그림 바꾸기 도구로 그림이 생겨도 안 깨진다)
   });
   it('보상 바둑판·가방·상점·팔기가 공용 foodArt/bagArt 를 쓴다', () => {
     expect(read('src/ui/rewardItems.ts')).toContain('art: () => foodArt(s.id)');

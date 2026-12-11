@@ -8,6 +8,7 @@ import { consumableName } from '../inventory';
 import { setSortieSlot, sortieSlotsOf, sortieTargetSlot } from '../sortie';
 import { h, icon } from './bha/dom';
 import { iconArt, itemDialog } from './bha/itemUi';
+import { itemArtOr } from './bha/lootGrid';
 import { showToast } from './bha/nest';
 import { pickDialog } from './pickDialog';
 import { shownName } from './displayName';
@@ -20,7 +21,7 @@ export function sortieIcon(id: string): string {
   const b = sortieBrief(id);
   return b.startsWith('공격') ? 'i-attack' : b.startsWith('받는') ? 'i-guard' : 'i-rare';
 }
-export const sortieArt = (id: string): HTMLElement => iconArt(sortieIcon(id));
+export const sortieArt = (id: string): HTMLElement => itemArtOr(id, sortieIcon(id)); // 그림 파일이 있으면 그림 (C.828)
 
 /** 칸 2개 줄. 잠겼으면 잠김 안내 한 줄 */
 export function sortieSlotsRow(faction: Pick<FactionConfig, 'tierNames' | 'ascension'>, save: SaveData, changed: () => void): HTMLElement {
