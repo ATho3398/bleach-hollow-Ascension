@@ -49,3 +49,9 @@
 - **CLAUDE.md** 맨 위 '파일 읽기 규칙' 절(archive 안 읽기·목차 → 주제 파일·큰 .ts 는 grep + 부분 읽기·dev-log 최근만·보고 짧게). 기존 규칙은 경로만 고침. `docs/automation.md` 5장 경로 + 1장 알림 한 줄(옛 GDD.md 를 고친 채 멈춘 세션은 리베이스 때 주제 파일에 다시 적용).
 - **테스트 경로**: 기획서 문구를 읽는 테스트 14개(c543·c547·c551·c552·c554·c555·c557·c559·c561·c562·c563·c564·c565·c566)를 해당 주제 파일로(c561 은 8·14절 두 파일). 14개 127건 통과, typecheck·build 통과.
 - 남김: `scripts/gdd-v6-check.py`(CI 밖 옛 v6 압축 검증)는 여전히 `docs/GDD.md` 를 본문으로 읽는다 — 다시 쓸 일이 생기면 `docs/gdd/*.md` 합본으로 고칠 것.
+
+## C.831 — API 워크플로: dispatch 실행 주체 허용 (allowed_bots) (S-23)
+
+마스터AW 실제 실행 확인: `gh workflow run` 으로 부른 실행은 actor = `github-actions[bot]` → claude-code-action 이 "Workflow initiated by non-human actor: github-actions (type: Bot). Add bot to allowed_bots list" 로 실패(run 48703470575·48703619730).
+
+- `claude-master.yml`·`claude-task.yml` 의 claude-code-action 에 `allowed_bots: 'github-actions'` — 액션(`src/github/validation/actor.ts`)이 양쪽에서 `[bot]` 꼬리를 떼고 소문자로 비교하므로 이 값이 `github-actions[bot]` 와 맞는다. `'*'` 안 씀. 안전성은 그대로(gate 가 workflow_dispatch·저장소 주인 이벤트만 통과). YAML 파싱 확인, 게임 코드 변경 없음.

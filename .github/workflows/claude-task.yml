@@ -123,6 +123,8 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ github.token }}
+          # dispatch 로 부르면 actor = github-actions[bot] → 허용(액션이 '[bot]' 꼬리를 떼고 비교). '*' 금지 — gate 가 dispatch·주인 댓글만 통과시킨다
+          allowed_bots: 'github-actions'
           prompt: |
             작업 이슈: #${{ env.TASK_ISSUE }} (저장소 ${{ github.repository }}, main 체크아웃됨, npm ci·Playwright 크로미움 설치됨)
             gh issue view ${{ env.TASK_ISSUE }} --comments 로 지시를 읽고, 시스템 프롬프트의 API 작업 규칙대로 수정 → 검사 → main 푸시 → 이 이슈에 보고 댓글까지 끝내.

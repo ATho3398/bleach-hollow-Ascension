@@ -85,6 +85,8 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ github.token }}
+          # dispatch 로 부르면 actor = github-actions[bot] → 허용(액션이 '[bot]' 꼬리를 떼고 비교). '*' 금지 — gate 가 dispatch·주인 댓글만 통과시킨다
+          allowed_bots: 'github-actions'
           prompt: |
             마스터 이슈: #${{ env.MASTER_ISSUE }} (저장소 ${{ github.repository }})
             작업 이슈 보고 확인: ${{ env.TASK_ISSUE && format('#{0} 작업이 끝나서 불렸다. 그 이슈의 마지막 보고 댓글과 캡처를 확인하고 판단해.', env.TASK_ISSUE) || '없음 (사용자 댓글로 불렸다)' }}
