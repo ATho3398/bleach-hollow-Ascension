@@ -1,0 +1,68 @@
+{
+  "hollow-t1-short": {
+    "name": "가",
+    "nameW": 12,
+    "gapNameBar": 4,
+    "barW": 88,
+    "groupCenter": 421,
+    "charCenter": 422,
+    "footDx": -1,
+    "footX": 421,
+    "off": 0
+  },
+  "hollow-t3-long": {
+    "name": "가나다라마바사",
+    "nameW": 84,
+    "gapNameBar": 4,
+    "barW": 88,
+    "groupCenter": 435,
+    "charCenter": 422,
+    "footDx": 13,
+    "footX": 435,
+    "off": 0
+  },
+  "hollow-t3-mid": {
+    "name": "백련",
+    "nameW": 24,
+    "gapNameBar": 4,
+    "barW": 88,
+    "groupCenter": 435,
+    "charCenter": 422,
+    "footDx": 13,
+    "footX": 435,
+    "off": 0
+  },
+  "shinigami-t1-mid": {
+    "name": "이치",
+    "nameW": 24,
+    "gapNameBar": 4,
+    "barW": 88,
+    "groupCenter": 421,
+    "charCenter": 422,
+    "footDx": -1,
+    "footX": 421,
+    "off": 0
+  },
+  "shinigami-t3-latin": {
+    "name": "ABCDEFGH",
+    "nameW": 63,
+    "gapNameBar": 4,
+    "barW": 88,
+    "groupCenter": 421,
+    "charCenter": 422,
+    "footDx": -1,
+    "footX": 421,
+    "off": 0
+  },
+  "shinigami-noname": {
+    "name": "코하쿠",
+    "nameW": 36,
+    "gapNameBar": 4,
+    "barW": 88,
+    "groupCenter": 421,
+    "charCenter": 422,
+    "footDx": -1,
+    "footX": 421,
+    "off": 0
+  }
+}

@@ -401,6 +401,8 @@
 /* ── 발밑 한 줄 [이름][짧은 체력 막대] (GDD 3-1 v6.556, C.841 — 사용자 "홈에서 이름 옆에 짧은 체력바 두라니까 왜 맘대로 이름 밑으로 체력바 내리냐."
    + C.825 "현재체력/전체체력 이건 무조건 체력바 안에 넣어"): 이름 칸 84 고정(글자 오른쪽 붙임 — 1자든 7자든 막대 자리 그대로) + 막대 88 고정(9999/9999 가 들어가는 폭 —
    자릿수가 바뀌어도 폭·자리 그대로) · 높이 16 · 숫자 막대 안 가운데(도트 글꼴·외곽선). 검은 판 없음 — 막대 도트 테두리만. 줄 폭 = 84 + 4 + 88 = 176 고정.
+   C.872 (사용자 "이름이랑 체력바 합친걸 하나로 보고 그걸 캐릭 중앙이랑 맞춰야지;; 이름은 우측정렬해서 체력바로 시작하면 되잖아"): 이름 칸은 글자 폭만큼(최대 84 — 넘으면 작게 → 말줄임),
+   막대는 이름 끝 + 4 에서 시작 · 폭 88 그대로. 줄 폭 = 이름 폭 + 4 + 88 → 줄 전체 가운데(translateX -50%) = 캐릭터 발 중심. 이름 길이가 바뀌면 줄 폭이 바뀌어 다시 가운데.
    자리 = 그림자 바로 아래 · 발 중심(--foot-dx, C.795) · 장면 끝 반폭 --hp-half · 아래 끝 안 잘림 ── */
 .bha-room__hp {
   position: absolute; left: calc(clamp(var(--hp-half, 92px), var(--char-x, 50%), calc(100% - var(--hp-half, 92px))) + var(--foot-dx, 0px));
@@ -417,8 +419,9 @@
 .bha-room__hp:not(.bha-actfx__hp) .bha-meter__track > .bha-meter__value {
   font-family: var(--bha-px-font, var(--bha-font-num)); font-size: var(--bha-px-fs, var(--bha-fs-xs)); font-weight: 700; -webkit-font-smoothing: none; text-shadow: var(--foot-ink);
 }
-.bha-room__footname { flex: 0 0 84px; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bha-text-1); font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-bold); line-height: 1.2; text-shadow: var(--foot-ink); }
+.bha-room__footname { flex: 0 1 auto; min-width: 0; max-width: 84px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--bha-text-1); font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-bold); line-height: 1.2; text-shadow: var(--foot-ink); }
 .bha-room__footname.is-small { font-size: var(--bha-fs-xs); }
+.bha-room__footname:empty { display: none; } /* 이름 없는 옛 세이브 = 막대만 (빈 칸·틈이 가운데를 밀지 않게) */
 .bha-room__hp.is-danger > .bha-meter { --c: var(--bha-danger); } /* 30% 아래 = 막대 채움 위험 색 (숫자는 외곽선 흰 글자 그대로 — 빨간 채움 위에서도 읽힘) */
 .bha-room__hp .bha-meter__head, .bha-exp__hp .bha-meter__head { display: none; }
 /* 먹는 모션 (GDD 132장 3, C.208): 먹기 애니가 없으면 막대가 차는 동안(ACTION_FILL_MS) 우물우물 — 짧게 눌렸다 펴지기를 되풀이 */
