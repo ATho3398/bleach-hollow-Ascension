@@ -383,3 +383,11 @@
 - 세이브 형식·밸런스 버전 그대로.
 - 테스트: 새 c862-give-up(종류 데이터 · 스토리 걷기/전투 포기 → 빈사여도 사망 없음·stageClear 없음·abort · 튜토리얼 포기 → firstRunPending 그대로 · 화면 문자열) · c744·c172·c132·c733·c826·c835 새 규칙으로.
 - 캡처 `docs/captures/c862/`(`node scripts/c862-proof.cjs`, 1배): 01 스토리 걷기 일시정지 · 02 스토리 전투 일시정지 + proof.json.
+
+## C.863 — 패배 빈사에 피곤 자동 동반 없앰 (GDD 3-5 v6.576, S-23)
+
+사용자 2026-12-14 "그리고 죽으면 빈사에 그 피곤도 무조건 같이 걸리는데 이거 수정좀".
+
+- 원인: 패배 귀환 때 컨디션이 `defeatCondition`(15)로 급락한 뒤 `refreshCareStatus` 가 돌아온 수치로 피곤(문턱 30)을 다시 봐서 항상 같이 걸렸다.
+- `applyExpeditionEnd`(`src/engine/nest.ts`): 패배면 급락만으로는 피곤을 걸지 않는다 — 모험 중 컨디션(`exp.condition`)이 이미 문턱 이하였을 때만 건다. 이미 걸려 있던 피곤(옛 세이브 포함)은 그대로.
+- 테스트 `tests/c863.test.ts`. 밸런스·세이브 형식 변화 없음.

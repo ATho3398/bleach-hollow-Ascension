@@ -689,7 +689,11 @@ export function applyExpeditionEnd(nest: NestState, exp: ExpeditionState, nowMs:
   // 홈 체력 (GDD 123장 2): 남은 원정 체력을 그대로 가져온다(빈사 원정은 최대 체력이 상한만큼이라 그 비율로). 지면 빈사 상한(10%)
   nest.spa = null;
   nest.hpFraction = defeated ? homeHpCap(nest) : homeHpOf({ collapsed: nest.collapsed, hpFraction: Math.min(1, Math.max(0, exp.hpFraction ?? 1)) * (exp.care?.dying ? CP.dying.hpFraction : 1) });
+  // 패배 급락(defeatCondition)만으로는 피곤을 걸지 않는다 — 빈사만 (C.863, 사용자 "죽으면 빈사에 그 피곤도 무조건 같이 걸리는데 이거 수정좀").
+  // 피곤은 모험 중 컨디션(활동)이 문턱 이하였을 때만 이 귀환에서 걸린다. 이미 걸려 있던 피곤(옛 세이브 포함)은 건드리지 않는다
+  const tiredBefore = nest.tired;
   refreshCareStatus(nest, nowMs);
+  if (defeated && !tiredBefore && exp.condition > CP.tiredCondition) nest.tired = false;
   settleRiskToNest(nest, exp);
   nest.lastTickMs = nowMs;
   if (!died) died = checkDying(nest, nowMs);
