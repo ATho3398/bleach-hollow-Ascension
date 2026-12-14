@@ -105,7 +105,7 @@
 .bha-homedock__traynote { flex: 1 0 100%; display: flex; justify-content: flex-end; line-height: 1; }
 .bha-homedock__traynote[hidden] { display: none; }
 /* 먹이 도트 (GDD 4-4 v6.440, C.710): 34×32 그림 1배 그대로(도트가 뭉개지지 않게) */
-.bha-homedock__foodart { flex: none; width: 68px; height: 64px; image-rendering: pixelated; pointer-events: none; } /* C.814: 34×32 도트 2배(정수) — 사용자 "음식 더 크게 보이게" */
+.bha-homedock__foodart { flex: none; width: 68px; height: 64px; object-fit: contain; image-rendering: pixelated; pointer-events: none; } /* C.814: 34×32 도트 2배(정수) — 사용자 "음식 더 크게 보이게" */
 .bha-homedock__food small { white-space: nowrap; }
 /* C.770: 이름 + ×개수가 칸보다 길면(에너지 드링크 ×999) 개수를 다음 줄로 — 옛 nowrap 은 칸 밖으로 넘쳤다 */
 .bha-homedock__foodname { max-width: 100%; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.2; }
