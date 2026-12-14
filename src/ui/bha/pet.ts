@@ -2,7 +2,7 @@
 import { artUrls } from '../../data/art/manifest';
 import { findArtFile } from '../../data/art/files';
 import CARD_FIT from '../../data/pets/cardFit.json';
-import { getPet, petPlace, petWalkFlip, PET_AIR_HEIGHT, PET_ART_SCALE, ROOM_PET_MAX_OVERLAP, ROOM_PET_REACH, type PetEffect } from '../../data/pets';
+import { getPet, petPlace, petWalkFlip, PET_AIR_HEIGHT, PET_ART_SCALE, ROOM_PET_MAX_OVERLAP, ROOM_PET_OVERLAP_MARGIN, ROOM_PET_REACH, type PetEffect } from '../../data/pets';
 import type { FactionConfig } from '../../engine/faction';
 
 /** 종족 설정에서 펫 그림 키만 읽는다 (GDD 9-4, C.477) */
@@ -276,7 +276,8 @@ function fitWalkPet(buddy: HTMLElement, walker: HTMLElement): boolean {
   // 펫 보이는 상자 (걷는 캐릭터 상자 안, 이동 전)
   const pLeft = buddy.offsetLeft + (flip ? nw - (b.x + b.w) : b.x) * ps;
   const pTop = buddy.offsetTop + b.y * ps, pBottom = buddy.offsetTop + (b.y + b.h) * ps;
-  const ty = pl.air ? pl.dy : map.y(body.feet) - pBottom;
+  // 공중 펫 = 방·전투와 같은 어깨~머리 (C.838 — 보이는 몸 가운데 = 머리 + 키 × airHeight, 옛 C.806 dy 그대로) · 땅 펫 = 발바닥 줄
+  const ty = pl.air ? map.y(body.head) + (map.y(body.feet) - map.y(body.head)) * PET_AIR_HEIGHT - (pTop + pBottom) / 2 : map.y(body.feet) - pBottom;
   // 펫 높이 띠 안 캐릭터 가장 오른쪽 점
   const y0 = Math.max(0, Math.floor(map.inv(pTop + ty))), y1 = Math.min(body.h - 1, Math.ceil(map.inv(pBottom + ty)));
   let right = -1;
@@ -426,12 +427,17 @@ function fitRoomPet(buddy: HTMLElement, art: HTMLElement, still: HTMLCanvasEleme
     for (const p of host.parentElement?.querySelectorAll<HTMLElement>('.bha-prop') ?? []) {
       const r = p.getBoundingClientRect();
       if (!ax.len(r) && !p.hidden && p.isConnected && getComputedStyle(p).display !== 'none') return false; // 방 물건 자리가 아직 안 잡힘 — 다음 맞춤에 (넘어서 붕옥을 가리지 않게)
-      const pLo = ay.lo(r), pHi = pLo + ay.len(r);
-      if (!ax.len(r) || ax.lo(r) <= foot || pHi < geo.top + sy || pLo > geo.bot + sy) continue;
-      cap = Math.min(cap, ax.lo(r) - gap - geo.visRight);
+      if (!ax.len(r) || ax.lo(r) <= foot) continue;
+      // 물건 단추 상자가 아니라 안에 보이는 그림·이름표 하나하나 (C.838 — 단추 안쪽 빈 여백 11px 때문에 펫이 겹침 한도까지 못 비키던 것)
+      const parts = [...p.querySelectorAll<HTMLElement>('img, canvas, svg, span, b, small')].filter((e) => !e.querySelector('img, canvas, svg')).map((e) => e.getBoundingClientRect()).filter((q) => ax.len(q) > 0 && ay.len(q) > 0);
+      for (const q of parts.length ? parts : [r]) {
+        const qLo = ay.lo(q), qHi = qLo + ay.len(q);
+        if (qHi < geo.top + sy || qLo > geo.bot + sy) continue;
+        cap = Math.min(cap, ax.lo(q) - gap - geo.visRight);
+      }
     }
     cap = Math.max(cap, sx);
-    for (let i = 0; i < 400 && sx + 1 <= cap && petOverlap(pm, geo, frame, body, sx, sy) > ROOM_PET_MAX_OVERLAP; i++) sx += 1;
+    for (let i = 0; i < 400 && sx + 1 <= cap && petOverlap(pm, geo, frame, body, sx, sy) > ROOM_PET_MAX_OVERLAP - ROOM_PET_OVERLAP_MARGIN; i++) sx += 1; // 정지 모습 기준 + 대기 동작 흔들림 여유 (C.838)
     buddy.dataset.roomOverlap = String(Math.round(petOverlap(pm, geo, frame, body, sx, sy) * 1000) / 10); // 확인용 %
   }
   buddy.dataset.roomFit = `${Math.round(foot)},${Math.round(half)}`; // 발 가운데·몸 기둥 반폭 (화면 px, 확인용)
