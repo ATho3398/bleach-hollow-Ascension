@@ -607,6 +607,11 @@ export function claimDexRewards(save: SaveData, nowMs: number = Date.now(), defs
   });
 }
 
+/** 첫 모험 튜토리얼을 도중 [귀환]으로 나온 원정 기록 — 튜토리얼 완료로 치지 않는다 (런 로그는 그대로 남김) */
+export function isTutorialAbort(r: { tutorial?: boolean; endReason?: string }): boolean {
+  return r.tutorial === true && r.endReason === 'abort';
+}
+
 /** 튜토리얼 안내가 아직 남았다 (GDD 245장 8): 홈 안내·첫 모험·회복 안내·'다음 할 일' 중 하나라도 띄울 차례 */
 export function tutorialInProgress(save: Pick<SaveData, 'help'>): boolean {
   return TUTORIAL_FLOW_GUIDES.some((id) => guidePending(save.help, id));
@@ -841,7 +846,8 @@ export function grantStarterTiles(save: Pick<SaveData, 'tiles' | 'help' | 'facti
 
 /** 첫 원정 튜토리얼을 할 차례인가 (GDD 67장 1·4번): 새 세이브에서 첫 원정을 아직 안 떠났다. 첫 원정이 지난 세이브에는 안 뜬다 */
 export function firstRunPending(save: Pick<SaveData, 'help' | 'runLog'>): boolean {
-  return guidePending(save.help, 'first-run') && save.runLog.runs.length === 0;
+  // 첫 모험 튜토리얼 전투에서 [귀환]한 원정(tutorial · abort)은 세지 않는다 — 다음 모험에서 튜토리얼이 다시 나온다 (GDD 6절 중간 귀환, provisional)
+  return guidePending(save.help, 'first-run') && save.runLog.runs.every((r) => isTutorialAbort(r));
 }
 
 export function newSaveData(factionId: string, nowMs: number = Date.now()): SaveData {
@@ -1552,7 +1558,9 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
   for (const a of exp.absorbRecords) noteEnemyAbsorb(save.enemyDex, a.enemyId, absorbModeOf(a), nowMs); // 흡수 종류별 횟수 (200장 9)
   log.absorbs.push(...exp.absorbRecords);
   // 첫 원정 튜토리얼 (GDD 67장 3·4번): 흡수 기록 대신 '튜토리얼 보상'으로 따로, 방에서 다음 할 일 안내를 띄울 차례로
-  if (exp.tutorial) {
+  // 튜토리얼 전투 [귀환](endReason abort): 튜토리얼 완료로 치지 않는다 — 'first-run' 그대로, 보상·회복 안내 없음 → 다음 모험에서 다시 (provisional)
+  const tutorialAbort = !!exp.tutorial && exp.endReason === 'abort';
+  if (exp.tutorial && !tutorialAbort) {
     const r = exp.tutorialReward;
     if (r) (log.tutorialRewards ??= []).push({ at: nowMs, runId: exp.runId, factionId: exp.factionId, kind: 'first-absorb', enemyId: r.enemyId, element: r.element, ev: { ...r.ev }, tierIndex: exp.evolution.tierIndex });
     markGuideDone(save.help, 'first-run');
@@ -1619,7 +1627,7 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
     if (run && run.runId === exp.runId) run.collapsedReturn = true;
   }
   // 튜토리얼 회복 안내 (GDD 123장 5 수정 v5.280, C.199): 첫 원정을 마치면 빈사로 복귀 → 방에서 회복 안내(recover). '다음 할 일'은 그 안내를 마친 뒤 (recoverTutorial.recoverFeed)
-  if (exp.tutorial && !save.nest.dead) {
+  if (exp.tutorial && !tutorialAbort && !save.nest.dead) {
     if (collapseNest(save.nest, nowMs)) logVital(save, { at: nowMs, kind: 'collapse', cause: 'tutorial', runId: exp.runId });
     queueGuide(save.help, 'recover');
   }
@@ -2359,7 +2367,8 @@ export function rankChallenge(save: SaveData): ReturnType<typeof canChallenge> {
 
 /** 등급전 결과를 세이브에 반영한다: 사다리(번호 뺏기/한 칸 하락)·등급 이력, 전투 기록(enemyClass 'rank')과 등급전 기록을 런 로그에,
  *  이기면 영혼 결정 +3. 도전 가능 여부는 부르는 쪽이 rankChallenge 로 먼저 본다 */
-export function recordRankBattle(save: SaveData, s: CombatState, nowMs: number = Date.now()): ChallengeResult {
+/** quit = 일시정지 [그만두기]로 나옴 (GDD 7절 '모든 전투에 복귀', provisional): 패배로 치되 사망 판정 없음 — 빈사여도 죽지 않는다 */
+export function recordRankBattle(save: SaveData, s: CombatState, nowMs: number = Date.now(), quit = false): ChallengeResult {
   const won = s.status === 'won';
   const runs = runsCompleted(save);
   const r = applyChallenge(save.rank, won, runs, nowMs);
@@ -2372,7 +2381,7 @@ export function recordRankBattle(save: SaveData, s: CombatState, nowMs: number =
     ...rankRecordRA(r.opponentId),
   };
   save.runLog.rankBattles.push(rec);
-  dieIfDyingLost(save, won, nowMs, 'rank');
+  if (!quit) dieIfDyingLost(save, won, nowMs, 'rank'); // 그만두기 = 사망 판정 없음
   checkTitles(save, 'rank', nowMs);
   return r;
 }
@@ -2395,7 +2404,8 @@ export function ascensionAccess(save: Pick<SaveData, 'evolution' | 'nest'> & Par
 
 /** 아란칼화 / 만해 구상화 도전 결과 (GDD 126장 3): 이기면 이번 생 레스렉시온/만해 해금(특성 칸은 151장부터 4단계 진화 때), 호로는 외형이 아란칼로(종족 설정 ascension.lookChange).
  *  전투 기록(enemyClass 'ascension')·도전 기록을 런 로그에. 지면 잃는 것 없음(빈사로 지면 사망 규칙은 그대로) */
-export function recordAscension(save: SaveData, s: CombatState, nowMs: number = Date.now()): { won: boolean } {
+/** quit = [그만두기]로 나옴: 패배로 치되 사망 판정 없음 (GDD 7절 '모든 전투에 복귀') */
+export function recordAscension(save: SaveData, s: CombatState, nowMs: number = Date.now(), quit = false): { won: boolean } {
   const won = s.status === 'won';
   const AX = BALANCE.provisional.ascension;
   const battle = buildBattleRecord(s, { factionId: save.factionId, tierIndex: save.evolution.tierIndex });
@@ -2413,7 +2423,7 @@ export function recordAscension(save: SaveData, s: CombatState, nowMs: number = 
       if (e.look && getSkin(save.skin)?.startOnly) save.skin = null; // 진화 때처럼 시작 전용 스킨은 벗겨진다 (C.110)
     }
   }
-  dieIfDyingLost(save, won, nowMs, 'ascension');
+  if (!quit) dieIfDyingLost(save, won, nowMs, 'ascension'); // 그만두기 = 사망 판정 없음
   checkTitles(save, 'rank', nowMs);
   return { won };
 }

@@ -2905,12 +2905,12 @@ export function startApp(host: HTMLElement): void {
       enter: true,
       bg: arenaSceneBg(faction),
       // C.826 (GDD 7절 v6.544 '모든 전투에 복귀', provisional): 번호 쟁탈전 [그만두기] = 패배와 같게(도전 소모 유지 — 재도전은 모험 한 번 뒤) → 같은 결과 화면
-      onQuit: () => { forfeitCombat(s); onRankEnd(s); },
-      onEnd: (done) => onRankEnd(done),
+      onQuit: () => { forfeitCombat(s); onRankEnd(s, true); },
+      onEnd: (done) => onRankEnd(done, false),
     });
-    function onRankEnd(done: CombatState): void {
+    function onRankEnd(done: CombatState, quit: boolean): void {
       {
-        const res = recordRankBattle(s0, done);
+        const res = recordRankBattle(s0, done, Date.now(), quit); // 그만두기 = 사망 판정 없음
         settleLiberationRisk(s0, done);
         persist();
         // 결과 화면은 전투 자리를 바꿔 끼운다: 돌아가면 등급표(다시 그려 새 번호를 보인다)
@@ -2948,12 +2948,12 @@ export function startApp(host: HTMLElement): void {
       enter: true,
       bg: arenaSceneBg(faction),
       // C.826 (GDD 7절 v6.544 '모든 전투에 복귀', provisional): 아란칼화·구상화 [그만두기] = 패배와 같게(잃는 것 없음 · 다시 도전 가능) → 같은 결과 화면
-      onQuit: () => { forfeitCombat(s); onAscensionEnd(s); },
-      onEnd: (done) => onAscensionEnd(done),
+      onQuit: () => { forfeitCombat(s); onAscensionEnd(s, true); },
+      onEnd: (done) => onAscensionEnd(done, false),
     });
-    function onAscensionEnd(done: CombatState): void {
+    function onAscensionEnd(done: CombatState, quit: boolean): void {
       {
-        const res = recordAscension(s0, done);
+        const res = recordAscension(s0, done, Date.now(), quit); // 그만두기 = 사망 판정 없음
         settleLiberationRisk(s0, done);
         persist();
         const lines = res.won ? [...faction.ascension.completeText] : [`${faction.ascension.foe}에게 졌다. 잃은 것은 없다 — 다시 도전할 수 있다.`];

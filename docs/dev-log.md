@@ -82,3 +82,13 @@
 
 - `claude-master.yml`(액션에 `id: claude` 붙임)·`claude-task.yml` 에 `if: failure()` 단계 'API 오류 문구 알리기': 실행 기록(`steps.claude.outputs.execution_file`, 비었으면 기본 `$RUNNER_TEMP/claude-execution-output.json`)에서 마지막 result·마지막 assistant 텍스트만 각 앞 500자 → `::error::`, 그 이슈(마스터 = 마스터 이슈, 작업 = 작업 이슈)에 "API 오류: <앞 300자>" 댓글(`--body-file`). 대화 전체·파일 내용은 안 찍음(공개 로그), `show_full_output` 안 씀.
 - 확인: YAML 파싱 + run 블록 `bash -n`. 게임 코드 변경 없음.
+## C.835 — 복귀 보정: 그만두기로 사망 없음 · 튜토리얼 전투 귀환 = 튜토리얼 완료 아님 (GDD 7절·6절 v6.551, S-23)
+
+마스터AW(C.826 캡처·표 통과 뒤, 사용자 규칙 '게임에 지장 생기면 안 돼'): "그만두기로 사망 금지" · "튜토리얼 귀환이 튜토리얼을 날리면 안 돼" · 버튼 이름은 그대로([귀환]/[그만두기]).
+
+- **① 사망 없음**: `recordRankBattle`·`recordAscension` 에 `quit` 인자 — [그만두기] 길(`onRankEnd(s, true)`·`onAscensionEnd(s, true)`)은 `dieIfDyingLost` 를 하지 않는다 → 빈사여도 죽지 않고 홈 체력 그대로(이 둘은 원래 체력을 건드리지 않음). 패배 기록·도전 소모는 그대로. 진짜 패배는 지금 규칙 그대로(빈사 패배 = 사망). 모험 [귀환]은 결과가 '귀환'(패배 아님)이라 `applyExpeditionEnd` 사망 길을 타지 않음 — 테스트로 확인.
+- **② 튜토리얼 귀환**: `recordExpedition` — 튜토리얼 원정 + endReason 'abort' 면 'first-run' 완료·튜토리얼 보상 기록·튜토리얼 빈사 복귀/회복 안내를 하지 않는다. `firstRunPending` = 'first-run' 대기 && 런 기록이 모두 '튜토리얼 도중 귀환'(`isTutorialAbort`)뿐 → 다음 [모험]이 다시 첫 모험 튜토리얼(첫 흡수 보상 포함). 런 로그(원정 기록)는 그대로 남김 (provisional).
+- **목록** `battleModes.ts` 규칙 글 3줄 갱신. 버튼 이름 그대로.
+- **기획서** v6.551: 7절 일시정지 줄('복귀로는 절대 죽지 않는다') · 6절 중간 귀환 줄(튜토리얼 귀환 = 완료 아님) · 20절 한 줄.
+- **테스트** `tests/c835.test.ts`(빈사 + 그만두기 → 생존·체력 그대로 / 빈사 + 진짜 패배 → 사망 · 아란칼화 · 모험 귀환 사망 없음 · 튜토리얼 귀환 뒤 firstRunPending 그대로·보상 없음·회복 안내 없음 · 끝까지 하면 완료) · c826 단언 갱신.
+- 화면 모양 변화 없음(캡처 없음 — C.826 캡처 그대로). 밸런스·세이브 형식 변화 없음.
