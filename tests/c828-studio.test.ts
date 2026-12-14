@@ -15,6 +15,8 @@ import { engraveId } from '../src/engine/weapon';
 
 const png = (name: string) => new Uint8Array(readFileSync(`public/art/${name}`));
 const ICONS = readFileSync('src/data/art/iconImages.json', 'utf8');
+/** 기본 사신복 그림의 지금 칸 수 (C.851: 64 → 48 — 숫자를 박지 않고 설정에서 읽는다) */
+const ARMOR_SIZE = (JSON.parse(ICONS) as { icons: Record<string, { size: number }> }).icons['gear-armor']!.size;
 const PLACES = readFileSync('src/data/art/artPlace.json', 'utf8');
 
 describe('목록 = 게임 데이터에서 자동', () => {
@@ -103,7 +105,7 @@ describe('커밋 계획 (한 커밋 = 그림 + 아이콘 항목 + 원본 보관)
     expect(h.map((e) => e.sha)).toEqual(['s2', 's1', 's0']); // 최신 먼저, orig 끝, 다른 그림(gear-armor-hp) 안 섞임
     expect(h[0]!.label).toBe('2026-12-11 09:00:00');
     const st: RepoState = { art: { 'gear-armor.png': 's2' }, archive, iconImages: ICONS };
-    const r = planRevert(up('gear-armor', 'gear-armor', 'gear-armor').item, h[2]!, st, 64);
+    const r = planRevert(up('gear-armor', 'gear-armor', 'gear-armor').item, h[2]!, st, ARMOR_SIZE);
     expect(r.message).toBe('art(studio): gear-armor 그림 되돌리기');
     expect(r.changes).toEqual([{ path: 'public/art/gear-armor.png', sha: 's0' }]); // 크기 같으면 아이콘 항목 안 바뀜
     expect(() => planRemove(up('gear-armor', 'gear-armor').item, st)).toThrow(/원래 그림/);
@@ -192,7 +194,7 @@ describe('GitHub 흐름 (가짜 fetch — 실제 커밋 없음)', () => {
     const h = historyOf('gear-armor', st.archive);
     expect(h.map((e) => e.stamp)).toEqual(['20261210-120000', 'orig']);
     const before = fake.calls.filter((x) => x === 'POST /git/blobs').length;
-    const c = await g.commit((s) => planRevert(up('gear-armor', 'gear-armor', 'gear-armor').item, h[1]!, s, 64), true);
+    const c = await g.commit((s) => planRevert(up('gear-armor', 'gear-armor', 'gear-armor').item, h[1]!, s, ARMOR_SIZE), true);
     const tree = fake.trees[fake.commits[c.sha]!.tree]!;
     expect(tree[0]).toEqual({ path: 'public/art/gear-armor.png', mode: '100644', type: 'blob', sha: 'g0' });
     expect(fake.calls.filter((x) => x === 'POST /git/blobs').length - before).toBe(0); // 새 blob 없음 (아이콘 크기도 같음)
