@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 268; // C.837 (GDD 6-17 v6.552): 스토리 모험 한 바퀴 걸음 = 1챕터 7·8·10·12 · 2-1 15 → 8-12 20(옛 평균 31.4) · 1-1·1-2 2바퀴 · 전투 수 = 걸음당 밀도 유지 · 보스방 앞 휴식 고정 삭제 · 휴식 칸 가중치 restWeight 10·바퀴마다 휴식 ≥ 1 삭제(걸음당 휴식 5.4 → 2.9%) — provisional 맵 값, 전투 수치 그대로
+export const BALANCE_VERSION = 269; // C.840 (GDD 3-8·6-1·5-1·10-2 v6.555, 사용자 2026-12-14 "영옥은 모험으로 안나오고, 그냥 스테이지 클리어할 때만 무조건 1개" · "대기보상 너무 많이 주는데" — provisional): adventure.jade { normalFirst 1·hardFirst 1 } → { perClear 1 }(클리어마다) · chapterBossJade 5·5·15 → {} · boss.reward.firstJade 10 → 0 · idle.fullHour { laps 40·steps 480·gold 880·tiles 1.6·gear 9 } → { 10·110·435·0.3·3.6 }(직접 1시간 측정의 25% = 교감 최대, scripts/c840-idle-ratio.ts — ev 16·food 2 는 이미 25% 아래라 그대로)
+// 이전: BALANCE_VERSION = 268; // C.837 (GDD 6-17 v6.552): 스토리 모험 한 바퀴 걸음 = 1챕터 7·8·10·12 · 2-1 15 → 8-12 20(옛 평균 31.4) · 1-1·1-2 2바퀴 · 전투 수 = 걸음당 밀도 유지 · 보스방 앞 휴식 고정 삭제 · 휴식 칸 가중치 restWeight 10·바퀴마다 휴식 ≥ 1 삭제(걸음당 휴식 5.4 → 2.9%) — provisional 맵 값, 전투 수치 그대로
 // 이전: BALANCE_VERSION = 267; // C.820 (GDD 9-4 v6.538): 펫 고유 특성 강화 = 한 축 uniq(수치·속도 같이, 최대 효과 = 옛 두 축 끝, 한 단계 비용 = 있는 옛 축 수 × 옛 비용) — provisional
 // 이전: BALANCE_VERSION = 266; // C.808 (GDD 8-7 v6.531): 히든 완성형(속성 없음+혼합) 전용 고유 블록 t-prism(위력 4.2회분·강화 = 물·불·흙·뇌 평균, provisional)
 // 이전: BALANCE_VERSION = 265; // C.798 (GDD 8-3·8-5·8-7 v6.522): 진화 판정 = 가진 블록 전부 · 노멀 진화체 1번 칸 노멀 블록 출현표 몫 (수치는 그대로, 판정·출현 규칙 변경)
@@ -750,10 +751,11 @@ export const BALANCE = {
       } as Record<number, { patterns: Record<string, number>; bodies: Record<string, number>; special?: number; food: number }>,
       /** 챕터 보스 스테이지(★) 어려움 첫 클리어 추가 보상 (v6.442, C.712 — 레퍼런스: 로스트아크 첫 클리어 보상): 장신구 등급·옵션 줄 수 */
       hardBossFirstGear: { kind: 'accessory', grade: 'epic', lines: 1 },
-      /** 스테이지 영옥 (⑥장 — 사용자 2026-12-07 "스테이지 클리어하면 1영옥씩 주고", 어려움 첫 클리어 +1 = 추천안): 노멀 첫 클리어 · 어려움 첫 클리어, 한 번만 */
-      jade: { normalFirst: 1, hardFirst: 1 },
+      /** 스테이지 영옥 (C.840, GDD 6-1 v6.555 — 사용자 2026-12-14 "영옥은 모험으로 안나오고, 그냥 스테이지 클리어할 때만 무조건 1개임. 보스까지 잡을 떄."):
+       *  스테이지 클리어(목적지 보스 처치 후 귀환) 때마다 perClear 개 — 노멀·어려움 같고, 이미 깬 스테이지를 다시 깨도 준다(반복 지급 = provisional). 옛 '노멀·어려움 첫 클리어 각 1 한 번만' 대체 */
+      jade: { perClear: 1 },
       /** 챕터 보스 첫 처치 영옥 (C.735, GDD 6-2 v6.465 — 마스터AW 결정 2026-12-09, 옛 스토리 장 첫 완주 영옥 5·5·(5+10) 을 옮김, provisional): 일반 갈래 그 챕터 마지막 스테이지 첫 클리어, 트랙마다 한 번. 4~8챕터 없음 */
-      chapterBossJade: { 1: 5, 2: 5, 3: 15 } as Record<number, number>,
+      chapterBossJade: {} as Record<number, number>, // C.840: 비움 — 영옥은 스테이지 클리어 1개뿐 (옛 1·2·3챕터 5·5·15)
     },
     /** 도전의 탑 (GDD 36장 → 6-16 v6.445, C.85 · 레벨 디자인 v3 코딩 F): 한 층 = 전투 한 판. 층 세기 = 스테이지와 같은 축 R·A(adventure.content.tower — 층 R 45 × 13.3^((층−1)/49), 50층 A 3.0).
      *  보통 층 = 일반 적, eliteEvery 배수 = 강적(× eliteScale), bossEvery 배수 = 보스(bossFloors, 없는 보스 id 는 fallbackBoss, × bossScale).
@@ -1632,7 +1634,7 @@ export const BALANCE = {
       /** 기믹 summon (GDD 35장, C.84): everySeconds 마다 졸개 1마리(한 번에 1마리). 졸개 체력 = 기본 공격 hpInAttacks 회분(내 피해를 먼저 받는 방패), attackSeconds 마다 기본 공격 attackInAttacks 회분 */
       summon: { everySeconds: 20, hpInAttacks: 6, attackSeconds: 3, attackInAttacks: 0.1 },
       /** firstJade = 보스 첫 처치 영옥 (C.734: 옛 스토리 보스 첫 처치 → 스토리 모험 끝방 보스 첫 처치 — 보스 도감 처치 0 → 1) */
-      reward: { gold: 100, food: 'feast', firstJade: 10 },
+      reward: { gold: 100, food: 'feast', firstJade: 0 }, // C.840: firstJade 10 → 0 (모험에서 영옥 없음 — 스테이지 클리어 1개만)
       /** 옛 자유 원정 등장 (GDD 37장, C.86 — 자유 모험이 없어져 쓰지 않음, 옛 바퀴 원정 코드만): freeFromLap 바퀴째부터 바퀴 시작마다 freeChance (원정당 최대 1번).
        *  보상 골드 = reward.gold × 원정 골드 배율(★·연속), 먹이 = reward.food. 첫 처치 영옥·칭호 없음 */
       freeChance: 0.1,
@@ -2089,7 +2091,11 @@ export const BALANCE = {
       rateMax: 1,
       weakenedRate: 0.5,
       /** gear (C.193, GDD 119장 5): 1시간 직접 원정 장비 수 ≈ 40바퀴 × (일반 약 2.8판 × 3% + 강적 약 0.6판 × 25%) ≈ 9개. 대기 지급 = 정수 부분 + 남은 확률 굴림, 등급 = gear.dropGrades.normal, ★ = 지금 단계 권장 */
-      fullHour: { laps: 40, steps: 480, gold: 880, ev: 16, tiles: 1.6, food: 2, gear: 9 },
+      // C.840 (GDD 3-8 v6.555, 사용자 2026-12-14 "대기보상 너무 많이 주는데??? 비율 조정 잘 해봐바." — provisional): 직접 모험 1시간 측정(scripts/c840-idle-ratio.ts, 새 세이브 봇 1-1·1-3·1-5·2-1 노멀,
+      //   C.837 걸음 단축 뒤 — 바퀴 29.6 · 걸음 441 · 골드 1747 · 노력치 416 · 먹이 21 · 장비 14.7 /시간)의 25% = 교감 최대(rateMax). 교감 0(rateMin 0.6) = 15%, 교감 절반 = 20%.
+      //   노력치·먹이는 이미 25% 아래라 그대로(올리지 않는다). 타일 = 바퀴당 0.04장 × 29.6바퀴 × 25%. 바퀴 = 재화가 아니라 '받을 수 있나(1바퀴 이상)'·펫 친밀도 단위 —
+//   교감 0 에서도 minMinutes 10분이면 1바퀴가 되도록 10(직접의 20~34%, 펫 친밀도만 영향). 옛 값 { laps 40·steps 480·gold 880·ev 16·tiles 1.6·food 2·gear 9 }
+      fullHour: { laps: 10, steps: 110, gold: 435, ev: 16, tiles: 0.3, food: 2, gear: 3.6 },
       /** 먹이 지급 종류 (보관 상한까지) */
       foodId: 'basic',
     },

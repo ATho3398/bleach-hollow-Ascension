@@ -19,6 +19,7 @@ import { BALANCE } from '../config/balance';
 import type { StageDiff } from '../engine/difficulty';
 import type { FactionConfig } from '../engine/faction';
 import type { SaveData } from '../game';
+import { featureUnlocked } from '../engine/unlocks';
 import { combatPowerOfSave } from '../home';
 import { recPowerLine } from './bha/combatPower';
 import { stageRA } from '../engine/difficulty';
@@ -280,17 +281,14 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     // 권장 칸: 일반 = 데이터 칸 · 어려움 = R 이 높아 칸 이름 대신 '어려움' 표지만 (권장 줄 없음)
     if (mode === 'normal') rec.append('권장: ', el('b', rungReached(save, sel.rec) ? '' : 'bha-chmap__warn', rungName(faction, sel.rec)), ' ');
     rec.append(recPowerLine(combatPowerOfSave(save), stageRA(sel.id, mode).R)); // 권장 전투력 (GDD 6-8 v6.495, C.764) — 일반·어려움 모두
-    // 첫 클리어 보상: 영옥 (일반 · 어려움 첫 클리어 각 1) — 받았으면 칸마다 어두운 덮개 + '수령' (C.722, 옛 칸 밖 '받음' 배지 삭제)
-    const J = BALANCE.provisional.adventure.jade;
-    const n = mode === 'hard' ? J.hardFirst : J.normalFirst;
-    const taken = ((adv.jadeTaken[sel.id] ?? 0) & DIFF_BIT[mode]) !== 0;
+    // 클리어 보상 (C.840, GDD 6-1 v6.555): 영옥 = 클리어마다 perClear 개(다시 깨도 — 수령 덮개 없음) · 챕터 보스 어려움 첫 클리어 = 영웅 장신구 1개 더(C.712, 장비 해금 뒤·아직 안 깼을 때만)
+    const n = BALANCE.provisional.adventure.jade.perClear;
     const rew = el('div', 'bha-chmap__reward');
-    rew.append(el('span', 'bha-label', '첫 클리어 보상'));
-    // 챕터 보스 스테이지 어려움 = 영웅 장신구 1개 더 (C.712)
+    rew.append(el('span', 'bha-label', '클리어 보상'));
     const HG = BALANCE.provisional.adventure.hardBossFirstGear;
-    const gearSpec = mode === 'hard' && sel.kind === 'boss' ? [{ kind: 'gear' as const, gearKind: HG.kind, grade: HG.grade }] : [];
-    const grid = rewardGrid(rewardItemsOf(faction, save, [...(n > 0 ? [{ kind: 'jade' as const, n }] : []), ...gearSpec]), { label: '첫 클리어 보상', empty: '없음', ...(taken ? { taken: '수령' } : {}) });
-    if (taken) grid.classList.add('is-taken');
+    const hardFirst = ((adv.cleared[sel.id] ?? 0) & DIFF_BIT.hard) === 0;
+    const gearSpec = mode === 'hard' && sel.kind === 'boss' && hardFirst && featureUnlocked(save, 'gear') ? [{ kind: 'gear' as const, gearKind: HG.kind, grade: HG.grade }] : [];
+    const grid = rewardGrid(rewardItemsOf(faction, save, [...(n > 0 ? [{ kind: 'jade' as const, n }] : []), ...gearSpec]), { label: '클리어 보상', empty: '없음' });
     rew.append(grid);
     const foes = el('div', 'bha-chmap__foes');
     foes.append(el('span', 'bha-label', '나오는 적'), foeFacesGrid(faction, c.elements ?? getGround(c.groundId).elements));

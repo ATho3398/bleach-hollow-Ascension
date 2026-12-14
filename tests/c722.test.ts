@@ -34,7 +34,7 @@ describe('받은 보상 칸 = 덮개 + 수령 (C.722)', () => {
   });
   it('스테이지 창: 받았으면 taken: 수령 · 칸 밖 받음 배지 없음', () => {
     const v = src('src/ui/chapterMapView.ts');
-    expect(v).toContain("taken: '수령'");
+    expect(v).not.toContain("taken: '수령'"); // C.840: 영옥 = 클리어마다 1개(다시 깨도) — 스테이지 창 수령 덮개 없음 (공용 taken 덮개는 다른 창이 쓴다)
     expect(v).not.toContain('bha-chmap__taken');
     expect(src('src/ui/bha/chapterMap.css')).not.toContain('bha-chmap__taken');
   });

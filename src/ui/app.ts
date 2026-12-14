@@ -35,7 +35,7 @@ import { fullnessOfNest, previewHomeHp, type AbsenceReport } from '../engine/nes
 import { NORMAL_FOODS } from '../engine/foodPref';
 import type { FactionConfig, WorldPlace } from '../engine/faction';
 import {
-  absenceOf, battleCareOf, markBattleEntry, restartBattleOnResume, careBlock, departCareOf, departHpOf, performRevive, applyStartLook, artSkinOf, firstRunPending, tilesUnlocked, petsUnlocked, carriedPetsOf, gearUnlocked, battleItemUnlocked, claimDexRewards, claimTutorialGoals, liberationAccess, loadSave, lastLoadSaveError, newSaveData, nextRunId, rankChallenge, readActiveExpedition, recordBattle, recordExpedition, recordRankBattle, spendBranchTiles, resumeTarget, resumeWindowMs, accrueIdle, claimIdle, idleClaimable, idlePendingYield, tickIdle, type IdleAccrual,
+  absenceOf, battleCareOf, markBattleEntry, restartBattleOnResume, careBlock, departCareOf, departHpOf, performRevive, applyStartLook, artSkinOf, firstRunPending, tilesUnlocked, petsUnlocked, carriedPetsOf, gearUnlocked, weaponUnlocked, battleItemUnlocked, claimDexRewards, claimTutorialGoals, liberationAccess, loadSave, lastLoadSaveError, newSaveData, nextRunId, rankChallenge, readActiveExpedition, recordBattle, recordExpedition, recordRankBattle, spendBranchTiles, resumeTarget, resumeWindowMs, accrueIdle, claimIdle, idleClaimable, idlePendingYield, tickIdle, type IdleAccrual,
   performRebirth, recordTraining, recordTowerBattle, enterSpecial, recordSpecialBattle, settleSpecialRun, specialState, towerTicketDrop, settleLiberationRisk, ascensionAccess, recordAscension, artTierIndexOf, type SaveData,
   canSwitchFaction, allTracks, trackIdOf, trackNameOf, trackRulesOf, developHogyoku, developHogyokuTo, hogyokuPercent, performFusion, statBonusOf, hogyokuDamageOfSave, switchTrack, defaultDifficulty, streakFor, setIdentity, needsIdentity,
   combatFactionIdOf, finishGuide,
@@ -1886,6 +1886,7 @@ export function startApp(host: HTMLElement): void {
       petDrops: petsUnlocked(s),
       gear: loadoutCarry(s),
       gearDrops: gearUnlocked(s), // 장비 = 2단계부터 (GDD 241-0)
+      weaponDrops: weaponUnlocked(s), // 무기 아이템(각인석) = 무기 해금 뒤에만 (C.840, GDD 10-2)
       // 미로 (GDD 6-17 — C.597 갈래 지도 → C.609 사각 미로): 일반 모험 = 바퀴 대신 사각 미로 한 판. 자동 모드는 갈림길 카드 창·걷기 지도의 [자동]
       branch: true,
     });

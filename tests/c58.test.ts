@@ -63,7 +63,7 @@ describe('보스 데이터 (GDD 25-3·25-7)', () => {
     expect(BX.timeLimitSeconds).toBe(180);
     expect(BX.seal).toEqual({ everySeconds: 10, seconds: 4, cells: 1 });
     expect(BX.reward.gold).toBe(100);
-    expect(BX.reward.firstJade).toBe(10);
+    expect(BX.reward.firstJade).toBe(0); // C.840: 모험(보스 첫 처치)에서 영옥 없음 — 옛 10
     // 보스는 원정 출현 풀(적 테이블)에 없다 — 자유 원정 등장은 [미정]
     expect(ENEMIES.some((e) => e.id === 'sand-maw')).toBe(false);
   });

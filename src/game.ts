@@ -86,7 +86,8 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 135; // C.820 (GDD 9-4 v6.538, 사용자 2026-12-10 "강화하면 두 수치가 같이 조정돼야지"): 펫 강화 owned.up · 원정 펫 칸 up = { atk, spd, uniq } (옛 uval·uspd 두 축 → uniq 한 축 = 둘 중 큰 단계). 134 → 135 변환 SAVE_MIGRATIONS[134]
+export const SAVE_FORMAT_VERSION = 136; // C.840 (GDD 10-2 v6.555): 원정 중간 저장 activeExpedition.exp.weaponDrops(무기 아이템 드롭 — 무기 해금 뒤에만, 장비와 따로). 135 → 136 변환 SAVE_MIGRATIONS[135](장비 드롭이 켜진 진행 중 원정 + 무기 열린 슬롯 = true)
+// 이전: SAVE_FORMAT_VERSION = 135; // C.820 (GDD 9-4 v6.538, 사용자 2026-12-10 "강화하면 두 수치가 같이 조정돼야지"): 펫 강화 owned.up · 원정 펫 칸 up = { atk, spd, uniq } (옛 uval·uspd 두 축 → uniq 한 축 = 둘 중 큰 단계). 134 → 135 변환 SAVE_MIGRATIONS[134]
 // 이전: SAVE_FORMAT_VERSION = 134; // C.798 (GDD 8-7 v6.522, 사용자 2026-12-10 "그 진화체 메인블록은 못빼게 하자"): 빌드 칸 main(1번 칸 잠금 = 진화체 메인 블록, 선택) · 런 로그 진화 기록 formMain(선택). 133 → 134 변환 SAVE_MIGRATIONS[133](트랙마다 syncTrackFormMain — 메인 블록을 1번 칸으로 옮겨 잠금, 1번 칸에 있던 블록은 빈 칸·가방으로, 없으면 1개 지급)
 // 이전: SAVE_FORMAT_VERSION = 133; // C.798 (GDD 9-1, 사용자 2026-12-10 "각인 슬롯 자체는 강화 없애. 아예 시스템상 없애."): 트랙 weapon.parts 에서 각인 부위(engrave) 삭제 — 부위 3개 · weapon.engraves = 늘 3칸 · 각인석 id 에 강화 꼬리('eg:<효과>:<등급>:<1~3>', 강화 0 은 옛 id 그대로) · 런 로그 weapon kind 'plus'(각인석 강화)·'fuse'(합성, success·mats). 132 → 133 변환 SAVE_MIGRATIONS[132](각인 부위에 쓴 골드·제련석 환급 · 칸 3칸).
 // 이전: SAVE_FORMAT_VERSION = 132; // C.792 (GDD 6-2 v6.516, 사용자 2026-12-10 "마지막에 무한모드 돌았으면, 모험 다시 켰을 때 무한모험으로 켜지게"): 트랙 adventure.memory(마지막 출발 모드·무한 난이도·가져간 타일). 131 → 132 변환 SAVE_MIGRATIONS[131](스토리·난이도 없음·타일 없음 = 지금 기본 동작)
@@ -975,6 +976,8 @@ export function syncPetSlots(save: SaveData, nowMs: number = Date.now()): boolea
   return true;
 }
 export const gearUnlocked = (save: Pick<SaveData, 'shared'>): boolean => featureUnlocked(save, 'gear');
+/** 무기 열렸나 (GDD 10-2·9-1 — 4단계): 무기 아이템(각인석·제련석)은 이게 열린 뒤에만 나온다 (C.840, 장비와 따로 판정) */
+export const weaponUnlocked = (save: Pick<SaveData, 'shared'>): boolean => featureUnlocked(save, 'weapon');
 export const battleItemUnlocked = (save: Pick<SaveData, 'shared'>): boolean => featureUnlocked(save, 'battleItem');
 
 export function newTrack(factionId: string, nowMs: number = Date.now(), seedSalt = 0): Omit<TrackData, 'parkedAt'> {
@@ -1654,7 +1657,7 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
       if (r) {
         save.shared.jade += r.jade;
         // 챕터 보스 스테이지 어려움 첫 클리어 = 영웅 장신구 1개 (C.712, balance adventure.hardBossFirstGear — 가득이면 판 골드)
-        if (r.firstClear && exp.stage.diff === 'hard' && getStage(exp.stage.id)?.kind === 'boss') r.gear = grantStageGear(save, exp.seed, nowMs);
+        if (r.firstClear && exp.stage.diff === 'hard' && getStage(exp.stage.id)?.kind === 'boss' && gearUnlocked(save)) r.gear = grantStageGear(save, exp.seed, nowMs);
         exp.stageSettled = r;
         const run = log.runs[log.runs.length - 1];
         if (run && run.runId === exp.runId) run.stageClear = { first: r.firstClear, jade: r.jade, ...(r.opened ? { opened: r.opened } : {}) };
@@ -1776,11 +1779,16 @@ export function meetWanderer(save: SaveData, exp: Pick<ExpeditionState, 'seed' |
   // 펫이 열리기 전(첫 환생 전)에는 펫 품목이 목록에 안 나온다 (GDD 241-0, C.408)
   // 정해진 펫·타일 품목(C.684): 이미 가진 펫·이 종족이 못 쓰는 타일은 그 칸에 안 뜬다
   const petsOpen = petsUnlocked(save);
+  const gearOpen = gearUnlocked(save);
+  const weaponOpen = weaponUnlocked(save);
   const rarePool = tileDrawGroup('rare', save.factionId);
   const skip = (id: string): boolean => {
     const w = getWandererItem(id);
     if (w?.kind === 'pet') return !petsOpen || (w.item !== undefined && (save.shared.pets.owned[w.item] !== undefined || !getFaction(save.factionId).pets.includes(w.item)));
     if (w?.kind === 'rareTile' && w.item) return !rarePool.includes(w.item);
+    // 장비·무기 해금 전에는 그 품목이 목록에 안 나온다 (C.840, GDD 10-2 — 장비 = 장비 품목 · 무기 = 각인석·제련석, 따로 판정)
+    if (w?.kind === 'gear') return !gearOpen;
+    if (w?.kind === 'engrave' || w?.kind === 'refine') return !weaponOpen;
     return false;
   };
   // 처음 마주친 방문 (GDD 5-5 v6.333, C.618): 품목 고정(provisional)·모두 반값 + 방(홈)에 돌아오면 우라하라 안내. 한 번만(shared.wanderer.met)
@@ -1817,11 +1825,13 @@ function settleSortieFinds(save: SaveData, exp: ExpeditionState): void {
 
 /** 각인석 정산 (GDD 9-1 v6.269, C.583): 원정에서 나온 각인석을 가방에(상한 없음, 지고 와도 받음). 런 로그 weapon stone */
 function settleEngraves(save: SaveData, exp: ExpeditionState, nowMs: number): void {
+  if (!weaponUnlocked(save)) return; // 무기 해금 전 = 각인석 없음 (C.840 — 원정 드롭 자체가 꺼져 있지만 옛 중간 저장까지 막는다)
   for (const f of exp.engraveFinds ?? []) gainEngrave(save, f.stone, 'drop', nowMs, { from: f.from, runId: exp.runId });
 }
 
 /** 장비 정산 (GDD 91장 2번): 원정에서 나온 장비를 보관함에(지고 와도 받음 — 펫과 같이). 가득이면 바로 판 골드. 런 로그 gear */
 function settleGear(save: SaveData, exp: ExpeditionState, nowMs: number): void {
+  if (!gearUnlocked(save)) return; // 장비 해금 전 = 장비 없음 (C.840)
   for (const f of exp.gearFinds ?? []) {
     const base = { at: nowMs, factionId: save.factionId, gearKind: f.roll.kind, grade: f.roll.grade, star: f.roll.star, ...(f.roll.legend ? { legend: f.roll.legend } : {}), source: 'drop' as const, from: f.from, runId: exp.runId, lap: f.lap };
     // 아이템이 아닌 종류(무기 — 형식 103 이전 원정 중간 저장에 남은 드롭, GDD 9-1 v6.269)는 판매가 골드로
@@ -1929,8 +1939,8 @@ function idleTimeClaimable(save: Pick<SaveData, 'idlePending'> & { nest?: Partia
 }
 
 /** 남긴 장비를 지금 받을 수 있나 (GDD 3-8 v6.505, C.777): 남긴 장비가 있고 가방에 빈 칸이 있다 */
-function idleHeldClaimable(save: { idleGearHeld?: number; shared?: Pick<SharedState, 'gear'> }): boolean {
-  return (save.idleGearHeld ?? 0) > 0 && save.shared !== undefined && !gearFull(save.shared.gear);
+function idleHeldClaimable(save: { idleGearHeld?: number; shared?: Pick<SharedState, 'gear'> & Partial<Pick<SharedState, 'unlocks'>> }): boolean {
+  return (save.idleGearHeld ?? 0) > 0 && save.shared !== undefined && featureUnlocked({ shared: save.shared }, 'gear') && !gearFull(save.shared.gear);
 }
 
 /** 받을 수 있나 (95장 B1 · GDD 3-8 v6.505): 시간 몫(합계 minMinutes 이상·한 바퀴 이상) 또는 남긴 장비(가방 빈 칸 있음) — 배지·[받기]·복귀 창의 기준 */
@@ -1939,17 +1949,19 @@ export function idleClaimable(save: Pick<SaveData, 'idlePending'> & { nest?: Par
 }
 
 /** 받을 보상 미리 보기 (아이콘 창·복귀 창): 지금 받으면 들어올 기준량 (타일은 장 수만 — 무엇이 나올지는 받을 때 뽑는다). 진화 걸음·노력치·먹이는 받을 때 상한에서 잘릴 수 있다 */
-export function idlePendingYield(save: Pick<SaveData, 'idlePending' | 'tiles' | 'nest'>): IdleYield | null {
+export function idlePendingYield(save: Pick<SaveData, 'idlePending' | 'tiles' | 'nest' | 'shared'>): IdleYield | null {
   const p = save.idlePending;
   if (!p) return null;
   const y = idleYield(p.activeHours, idleRateOf(save.nest));
-  return save.tiles.unlocked ? y : { ...y, tiles: 0 };
+  // 장비 해금 전 = 장비 몫 0 (C.840, GDD 3-8 — 다른 보상으로 바꾸지 않고 뺀다)
+  const g = gearUnlocked(save) ? y : { ...y, gear: 0, gearChance: 0 };
+  return save.tiles.unlocked ? g : { ...g, tiles: 0 };
 }
 
 /** 대기 보상 장비 칸 미리 보기 (GDD 3-8 v6.505): 받을 장비(이번 확정 수 + 남긴 수) · 가방 빈 칸 · 가방이 차서 못 받을 수 */
 export function idleGearOutlook(save: Pick<SaveData, 'idlePending' | 'tiles' | 'nest' | 'idleGearHeld' | 'shared'>): { owed: number; space: number; blocked: number } {
   const y = idleTimeClaimable(save) ? idlePendingYield(save) : null;
-  const owed = (y?.gear ?? 0) + (save.idleGearHeld ?? 0);
+  const owed = gearUnlocked(save) ? (y?.gear ?? 0) + (save.idleGearHeld ?? 0) : 0;
   const space = Math.max(0, BALANCE.provisional.gear.cap - save.shared.gear.items.length);
   return { owed, space, blocked: Math.max(0, owed - space) };
 }
@@ -2006,8 +2018,10 @@ export function claimIdle(save: SaveData, nowMs: number = Date.now(), rand: () =
   }
   const food = addFood(save.shared.food, IX.foodId as FoodId, y.food);
   // 장비 (GDD 119장 5 · 3-8 v6.505): 남긴 장비 먼저 + 이번 정수 부분 + 남은 확률 굴림 — 가방 빈 칸만큼 받고 넘치면 남긴다(자동 판매 없음)
-  const gearN = y.gear + (y.gearChance > 0 && rand() < y.gearChance ? 1 : 0);
-  const owed = save.idleGearHeld + gearN;
+  // 장비 해금 전(C.840)에는 장비 몫 없음 — 굴리지도 않는다
+  const gearOpen = gearUnlocked(save);
+  const gearN = !gearOpen ? 0 : y.gear + (y.gearChance > 0 && rand() < y.gearChance ? 1 : 0);
+  const owed = gearOpen ? save.idleGearHeld + gearN : 0;
   const gotGear = grantIdleGear(save, owed, nowMs, rand);
   save.idleGearHeld = owed - gotGear;
   // 대기 모드 바퀴도 데리고 다니는 펫의 친밀도에 센다 (GDD 90장 5번, 바퀴는 이미 × 효율) — 받을 때 반영
@@ -2033,7 +2047,7 @@ export function settleFreeBoss(save: SaveData, exp: ExpeditionState, nowMs: numb
   const dex = save.bossDex[br.bossId];
   const firstKill = br.won && !dex;
   if (br.won) save.bossDex[br.bossId] = { kills: (dex?.kills ?? 0) + 1, firstAt: dex?.firstAt ?? nowMs };
-  if (firstKill) {
+  if (firstKill && BALANCE.provisional.boss.reward.firstJade > 0) { // C.840: firstJade 0 — 모험에서 영옥 없음
     save.shared.jade += BALANCE.provisional.boss.reward.firstJade;
     exp.bossFirstJade = BALANCE.provisional.boss.reward.firstJade;
   }
@@ -2491,7 +2505,7 @@ export function recordTowerBattle(save: SaveData, f: TowerFloor, s: CombatState,
     if (f.reward.food) out.food = [f.reward.food, addFood(save.shared.food, f.reward.food, 1)];
     out.jade = f.reward.jade;
     save.shared.jade += out.jade;
-    if (f.reward.accessory) out.gear = grantTowerAccessory(save, f, s.seed, nowMs);
+    if (f.reward.accessory && gearUnlocked(save)) out.gear = grantTowerAccessory(save, f, s.seed, nowMs);
     out.next = nextTowerFloor(save.tower.best);
   }
   // 보스 층은 보스 도감에도 처치 수를 센다 (첫 처치 영옥·보스 특성은 스토리에서만)
@@ -2655,9 +2669,9 @@ export function settleSpecialRun(
       const rand = () => nextFloat(rng);
       out.gold = Math.floor(r.gold * half);
       if (r.hogyoku) out.materials[r.hogyoku.track] = gainHogyokuMaterial(save, r.hogyoku.track, r.hogyoku.amount, 'daily', nowMs);
-      if (r.gear) out.gear.push(grantSpecialGear(save, r.gear.kinds, r.gear.grades, dailyRewardGearStar(run.star), rand, nowMs)); // 장비 ★ = 단계 → 1~4 (코딩 F)
+      if (r.gear && gearUnlocked(save)) out.gear.push(grantSpecialGear(save, r.gear.kinds, r.gear.grades, dailyRewardGearStar(run.star), rand, nowMs)); // 장비 ★ = 단계 → 1~4 (코딩 F)
       // 장비 재료 던전 = 제련석 n개 (GDD 9-1 v6.269, C.583) + 재료 22종 중 무작위 n개 (GDD 6-16 v6.289, C.589 — 쓰임은 U-21 [미정] 그대로, 가방 기타). 런 로그 = specialRuns items·weapon refine
-      if (r.gearMats > 0) out.refine = gainRefine(save, r.gearMats, 'daily', nowMs);
+      if (r.gearMats > 0 && weaponUnlocked(save)) out.refine = gainRefine(save, r.gearMats, 'daily', nowMs);
       for (let i = 0; i < r.materials && MATERIAL_IDS.length > 0; i++) {
         const id = MATERIAL_IDS[Math.min(MATERIAL_IDS.length - 1, Math.floor(rand() * MATERIAL_IDS.length))]!;
         out.items[id] = (out.items[id] ?? 0) + 1;
@@ -2670,9 +2684,9 @@ export function settleSpecialRun(
       out.gold = Math.floor(r.gold * half);
       for (const t of HOGYOKU_TRACK_IDS) out.materials[t] = gainHogyokuMaterial(save, t, r.each, 'raid', nowMs);
       const rng = createRng(((nowMs >>> 0) ^ 0x6c8e9cf5) >>> 0);
-      out.gear.push(grantSpecialGear(save, GEAR_ITEM_KINDS, r.gear.grades, r.gear.star, () => nextFloat(rng), nowMs)); // 무기는 아이템이 아님 (C.583)
+      if (gearUnlocked(save)) out.gear.push(grantSpecialGear(save, GEAR_ITEM_KINDS, r.gear.grades, r.gear.star, () => nextFloat(rng), nowMs)); // 무기는 아이템이 아님 (C.583)
       grantSpecialEvBook(save, out, 'raid', () => nextFloat(rng), nowMs); // 노력치 책 가끔 (GDD 8-1 v6.266, C.582)
-      out.refine = gainRefine(save, r.refine, 'raid', nowMs);
+      if (weaponUnlocked(save)) out.refine = gainRefine(save, r.refine, 'raid', nowMs); // 무기 해금 전 = 제련석 없음 (C.840)
       if (run.bossId) {
         const dex = save.bossDex[run.bossId];
         save.bossDex[run.bossId] = { kills: (dex?.kills ?? 0) + 1, firstAt: dex?.firstAt ?? nowMs };
@@ -2682,7 +2696,7 @@ export function settleSpecialRun(
       const r = be ? bossRushReward(be, run.star) : { each: 0, gold: 0, refine: 0 };
       out.gold = Math.floor(r.gold * half);
       for (const t of HOGYOKU_TRACK_IDS) out.materials[t] = gainHogyokuMaterial(save, t, r.each, 'bossRush', nowMs);
-      out.refine = gainRefine(save, r.refine, 'boss', nowMs); // 제련석 (C.583)
+      if (weaponUnlocked(save)) out.refine = gainRefine(save, r.refine, 'boss', nowMs); // 제련석 (C.583) — 무기 해금 전 없음 (C.840)
       const rng = createRng(((nowMs >>> 0) ^ 0x3b1f5e27) >>> 0);
       grantSpecialEvBook(save, out, 'bossRush', () => nextFloat(rng), nowMs); // 노력치 책 가끔 (GDD 8-1 v6.266, C.582)
       if (run.bossId) {
@@ -3257,8 +3271,23 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   //  그 단계까지 쓴 골드·제련석(weaponCostTo)을 슬롯 공유 재화로 돌려준다(provisional) · 각인 칸 = 늘 3칸(박혀 있던 각인석은 같은 칸 그대로, 나머지 빈 칸). 런 로그 옛 강화 기록(part 'engrave')은 그대로 둔다
   132: (save) => migrateEngraveTrack(save),
   134: (save) => migratePetUps(save), // C.820 펫 고유 특성 강화 한 축
+  // 135 → 136 (C.840, GDD 10-2 v6.555): 각인석 드롭이 gearDrops → weaponDrops(무기 해금 뒤에만). 진행 중 원정 = 옛 gearDrops 이고 무기가 열린 슬롯이면 true, 아니면 없음
+  135: (save) => migrateWeaponDrops(save),
   133: (save) => forEachTrack(save, (t) => { if (isRec(t.build) && Array.isArray(t.build.slots) && Array.isArray(t.build.owned) && isRec(t.evolution)) syncTrackFormMain(t); }), // C.798 메인 블록 1번 칸
 };
+
+/** 형식 135 → 136 (C.840, GDD 10-2 v6.555): 트랙마다 원정 중간 저장(activeExpedition.exp)에 weaponDrops — 옛 gearDrops 가 켜졌고 슬롯 공유 해금에 무기가 있으면 true */
+export function migrateWeaponDrops(save: SaveData): void {
+  const unlocks = (save.shared as unknown as Record<string, unknown> | undefined)?.unlocks;
+  const open = isRec(unlocks) && unlocks.weapon !== undefined;
+  forEachTrack(save, (t) => {
+    const a = (t as unknown as Record<string, unknown>).activeExpedition;
+    const e = isRec(a) ? a.exp : null;
+    if (!isRec(e)) return;
+    if (open && e.gearDrops === true) e.weaponDrops = true;
+    else delete e.weaponDrops;
+  });
+}
 
 /** 형식 134 → 135 (C.820, GDD 9-4 v6.538): 펫 강화 옛 두 축(uval 고유 특성 수치·uspd 고유 특성 속도) → 한 축 uniq = 둘 중 큰 단계.
  *  슬롯 공유 펫 owned.up · 트랙마다 원정 중간 저장(activeExpedition.exp.pet·pet2).up */

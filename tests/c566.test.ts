@@ -120,6 +120,7 @@ describe('C.566 열림·입장·보상', () => {
 
   it('보상 = 보스전 × 1.5(재료 각·골드) + 장비 1개, 끝 보스 도감 +1 — 하나라도 지면 없음', () => {
     const s = newSaveData('hollow', 1);
+    { s.shared.unlocks.gear = 0; s.shared.unlocks.weapon = 0; } // C.840: 장비·무기 해금 뒤 (해금 전엔 드롭 없음)
     s.shared.soulCrystals = 0; s.shared.tradeCoins = 0;
     const e = raidEntries()[0]!;
     const total = raidBattleCount(e);

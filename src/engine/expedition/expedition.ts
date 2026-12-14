@@ -367,6 +367,8 @@ export interface ExpeditionState extends RiskState {
   gearDrops?: boolean;
   /** 이 원정에서 나온 장비 (귀환 때 game.ts 가 보관함에 — 가득이면 골드로) */
   gearFinds?: { roll: GearRoll; lap: number; from: 'normal' | 'elite' | 'boss' }[];
+  /** 이긴 전투에서 무기 아이템(각인석)이 나올 수 있나 (C.840, GDD 10-2 — 무기 해금 전엔 없음, 장비와 따로 판정). 게임만 켬 */
+  weaponDrops?: boolean;
   /** 이 원정에서 나온 각인석 (GDD 9-1 v6.269, C.583): 귀환 때 game.ts 가 가방(shared.engraves)에 — 지고 와도 받는다. 옛 원정 저장엔 없음 */
   engraveFinds?: { stone: string; lap: number; from: 'normal' | 'elite' | 'boss' }[];
   /** 이 원정에서 나온 수련권 (GDD 216장 1, C.354): 강적·보스를 이긴 전투마다 굴림. 귀환 때 game.ts 가 수련권에 더하고 런 로그 trainingTickets 에 남긴다. 옛 원정 저장엔 없음 */
@@ -591,6 +593,8 @@ export interface ExpeditionSetup {
   gear?: GearCarry | null;
   /** 이긴 전투에서 장비가 나올 수 있나 (게임만 true) */
   gearDrops?: boolean;
+  /** 이긴 전투에서 무기 아이템(각인석)이 나올 수 있나 (C.840 — 무기 해금 뒤에만 true, 장비와 따로) */
+  weaponDrops?: boolean;
   /** 출발 때 쇠약·피곤 (GDD 102-2): 없으면 효과 없음 (balance:check 기준 봇은 없음) */
   care?: CareCarry | null;
   /** 출발 체력 (GDD 123장 2, C.198): 홈 체력(최대 체력 대비, 빈사면 빈사 최대 체력 대비). 없으면 가득 (balance:check 봇) */
@@ -602,7 +606,7 @@ export interface ExpeditionSetup {
 export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
   if (setup.tutorial) setup = { ...setup, groundId: DEFAULT_GROUND_ID, difficulty: 1, streak: 0, maxLaps: 1, tileVariants: false, bossesBeaten: [], tilesLocked: true };
   // 토벌전 (C.566): 1바퀴·연속 클리어 없음·타일 변수 없음·타일 잠금·자유 원정 보스 없음·드롭 없음
-  if (setup.raid) setup = { ...setup, tutorial: false, streak: 0, maxLaps: 1, tileVariants: false, bossesBeaten: [], tilesLocked: true, deck: [], petDrops: false, gearDrops: false };
+  if (setup.raid) setup = { ...setup, tutorial: false, streak: 0, maxLaps: 1, tileVariants: false, bossesBeaten: [], tilesLocked: true, deck: [], petDrops: false, gearDrops: false, weaponDrops: false };
   const rng = createRng(setup.seed);
   // 스테이지 모험 (C.678): 사냥터 = 챕터 사냥터 · ★ = R 별칭 · 연속 0
   // 무한 모험 (C.738): 난이도 → 바탕 스테이지(그 챕터 보스 스테이지)·일반 갈래, ★ 별칭 = 난이도 1바퀴 R
@@ -688,6 +692,7 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
     ...(setup.petDrops && !setup.tutorial ? { petDrops: true, petFinds: [] } : {}),
     ...(setup.gear ? { gear: structuredClone(setup.gear) } : {}),
     ...(setup.gearDrops && !setup.tutorial ? { gearDrops: true, gearFinds: [] } : {}),
+    ...(setup.weaponDrops && !setup.tutorial ? { weaponDrops: true } : {}),
     ...(setup.care && (setup.care.weak || setup.care.tired || setup.care.dying) ? { care: { weak: setup.care.weak, tired: setup.care.tired, ...(setup.care.dying ? { dying: true } : {}) } } : {}),
   };
   planLap(exp);
@@ -2125,10 +2130,10 @@ function rollGearDrop(exp: ExpeditionState, from: 'normal' | 'elite' | 'boss'): 
   (exp.gearFinds ??= []).push({ roll, lap: exp.lap, from });
 }
 
-/** 각인석 드롭 굴림 (GDD 9-1 v6.269, C.583 — provisional): gearDrops 일 때만, 이긴 강적·보스 전투마다 weapon.engraveDrop[상대] 확률(출정품 드롭 배율 포함),
+/** 각인석 드롭 굴림 (GDD 9-1 v6.269, C.583 — provisional): weaponDrops 일 때만(C.840 — 무기 해금 뒤, 옛 gearDrops), 이긴 강적·보스 전투마다 weapon.engraveDrop[상대] 확률(출정품 드롭 배율 포함),
  *  등급 = gear.dropGrades[상대], 효과 고르게. 장비 드롭과 다른 난수(시드 ^ ENGRAVE_SEED_SALT ^ 전투 번호) */
 function rollEngraveDrop(exp: ExpeditionState, from: 'normal' | 'elite' | 'boss'): void {
-  if (!exp.gearDrops || exp.tutorial) return;
+  if (!exp.weaponDrops || exp.tutorial) return;
   const chance = BALANCE.provisional.weapon.engraveDrop[from] ?? 0;
   if (chance <= 0) return;
   const rng = createRng((exp.seed ^ ENGRAVE_SEED_SALT ^ Math.imul(exp.battles.length, 2246822519)) >>> 0);

@@ -149,6 +149,7 @@ describe('C.564 보상 (다 이겼을 때만)', () => {
 
   it('붕옥 재료 던전 = 그 재료 3·5·8·12 + 골드 30 × ★ (옛 주간던전 표 그대로), 기록 출처 daily', () => {
     const s = newSaveData('hollow', 1);
+    { s.shared.unlocks.gear = 0; s.shared.unlocks.weapon = 0; } // C.840: 장비·무기 해금 뒤 (해금 전엔 드롭 없음)
     s.shared.resonanceEssence = 0;
     settleSpecialRun(s, { mode: 'daily', target: 'essence', star: 4, battles: win3(), total: 3, quit: false }, MON);
     expect(s.shared.resonanceEssence).toBe(12);
@@ -157,6 +158,7 @@ describe('C.564 보상 (다 이겼을 때만)', () => {
 
   it('장비 던전 = 무기·방어구·신발 1개(★ = 고른 ★), 장신구 던전 = 장신구 1개, 가방 가득이면 판 골드, 런 로그 source special', () => {
     const s = newSaveData('hollow', 1);
+    { s.shared.unlocks.gear = 0; s.shared.unlocks.weapon = 0; } // C.840: 장비·무기 해금 뒤 (해금 전엔 드롭 없음)
     const n0 = s.shared.gear.items.length;
     const r = settleSpecialRun(s, { mode: 'daily', target: 'gear', star: 2, battles: win3(), total: 3, quit: false }, MON);
     expect(r.gear).toHaveLength(1);
@@ -177,6 +179,7 @@ describe('C.564 보상 (다 이겼을 때만)', () => {
 
   it('장비 재료 던전 = 제련석 2·3·5·7개 (C.583) + 재료 22종 중 무작위 2·3·5·7개 (C.589, GDD 6-16 v6.289)', () => {
     const s = newSaveData('hollow', 1);
+    { s.shared.unlocks.gear = 0; s.shared.unlocks.weapon = 0; } // C.840: 장비·무기 해금 뒤 (해금 전엔 드롭 없음)
     const r = settleSpecialRun(s, { mode: 'daily', target: 'gearMat', star: 3, battles: win3(), total: 3, quit: false }, MON);
     expect(r.refine).toBe(SX.daily.gearMat.count[2]);
     expect(s.shared.refineStones).toBe(SX.daily.gearMat.count[2]);
@@ -237,13 +240,13 @@ describe('C.564 이름·화면·세이브', () => {
   });
 
   it('세이브 형식 99 → 100: 주 횟수 칸 삭제 → 트랙마다 입장권 칸, 옛 주간던전 키 → 요일던전 키', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(135); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(136); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     const raw = JSON.parse(JSON.stringify(newSaveData('hollow', 1))) as Record<string, unknown> & { meta: { format: number }; shared: { special: Record<string, unknown> }; tower: Record<string, unknown> };
     raw.meta.format = 99;
     raw.shared.special = { weekStart: 5, used: { 'weekly:soul': 2, 'boss:sand-maw': 1 }, best: { 'weekly:soul': 3, 'boss:sand-maw': 2 }, clears: { 'weekly:shard': 4 } };
     raw.tower = { best: 12 };
     const m = migrateSave(raw)!;
-    expect(m.meta.format).toBe(135); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(136); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.shared.special).toEqual({ best: { 'daily:soul': 1, 'boss:sand-maw': 2 }, clears: { 'daily:shard': 4 } }); // 코딩 F 형식 122: 옛 ★3 → 요일던전 1단계(R 78.3 < 2단계 R90), 모르는 보스 칸은 그대로
     expect(m.tower.best).toBe(12);
     expect(m.tower.tickets).toEqual({ daily: 0, boss: 0, raid: 0, dayStart: 0, weekStart: 0 });

@@ -53,10 +53,10 @@ describe('241-A 처음 화면·새로 시작·설정', () => {
     expect(idleClaimable(s)).toBe(false);
     s.idlePending = { from: 0, hours: 10 / 60, activeHours: 10 / 60 }; // 10분 = 여러 바퀴
     expect(idleClaimable(s)).toBe(true);
-    // 1분씩 더한 시간도 정확히 바퀴 수 (부동소수 오차) — 15분 = 15 × 40 × share / 60 바퀴
+    // 1분씩 더한 시간도 정확히 바퀴 수 (부동소수 오차) — 20분 = 20 × 10 × 0.6 / 60 = 2바퀴 (C.840 fullHour.laps 10)
     let h = 0;
-    for (let i = 0; i < 15; i++) h += 1 / 60;
-    expect(idleYield(h).laps).toBe(Math.round(15 / 60 * IX0.fullHour.laps * IX0.rateMin));
+    for (let i = 0; i < 20; i++) h += 1 / 60;
+    expect(idleYield(h).laps).toBe(Math.round(20 / 60 * IX0.fullHour.laps * IX0.rateMin));
     // 빈사로 24시간 쌓인 빈 시간 → 다음엔 새 시간이 들어간다
     const IX = BALANCE.provisional.idle;
     const t = newSaveData('hollow', 1);

@@ -139,7 +139,7 @@ export function expeditionRewardSpecs(exp: ExpeditionState, faction: Pick<Factio
   for (const f of exp.engraveFinds ?? []) out.push({ kind: 'engrave', id: f.stone, n: 1 });
   // 보스 첫 처치 영옥 (C.734 — 옛 스토리 보스 첫 처치 영옥을 옮김, game.ts settleFreeBoss 가 이미 지갑에)
   if (exp.freeBoss?.result?.won && exp.bossFirstJade) out.push({ kind: 'jade', n: exp.bossFirstJade });
-  // 스테이지 첫 클리어 영옥 (C.680 — 노멀·어려움 첫 클리어 각 1)
+  // 스테이지 클리어 영옥 (C.840 — 클리어마다 1, 옛 C.680 첫 클리어만)
   if ((exp.stageSettled?.jade ?? 0) > 0) out.push({ kind: 'jade', n: exp.stageSettled!.jade });
   // 무한 모험 난이도 첫 '깸' 영옥 (C.738)
   if ((exp.endlessSettled?.jade ?? 0) > 0) out.push({ kind: 'jade', n: exp.endlessSettled!.jade });

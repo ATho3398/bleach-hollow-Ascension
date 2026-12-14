@@ -218,6 +218,7 @@ describe('91장 얻는 법 (원정 드롭·기본 상점·우라하라)', () => 
 
   it('귀환 정산: 드롭 장비 → 보관함(런 로그 get, 지고 와도) · 가득이면 바로 판 골드(autoSell)', () => {
     const save = newSaveData('hollow', 0);
+    { save.shared.unlocks.gear = 0; save.shared.unlocks.weapon = 0; } // C.840: 장비·무기 해금 뒤 (해금 전엔 드롭 없음)
     const exp = createExpedition({ factionId: 'hollow', seed: 3, hunger: 20, condition: 80, deck: [], build: save.build, evolution: save.evolution });
     Object.assign(exp, { phase: 'ended', outcome: 'defeated', endReason: 'battle-lost', lapsCompleted: 1, gearFinds: [{ roll: shoes(), lap: 1, from: 'elite' }] });
     recordExpedition(save, exp, 50);

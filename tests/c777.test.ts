@@ -19,6 +19,7 @@ function played(bond = 0): SaveData {
   s.nest.hunger = 0;
   s.nest.weakened = false;
   s.nest.bond = bond;
+  s.shared.unlocks.gear = 0; // C.837: 장비 해금 뒤 (해금 전 대기 보상 장비 0)
   return s;
 }
 function fillBag(s: SaveData, leave: number): void {

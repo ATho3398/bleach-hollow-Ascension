@@ -138,6 +138,7 @@ describe('각인석', () => {
 
   it('원정 강적·보스 드롭 → 귀환 정산으로 가방 (지고 와도) · 우라하라 각인석 = 품목 등급', () => {
     const save = newSaveData('hollow', 0);
+    { save.shared.unlocks.gear = 0; save.shared.unlocks.weapon = 0; } // C.840: 장비·무기 해금 뒤 (해금 전엔 드롭 없음)
     const exp = createExpedition({ factionId: 'hollow', seed: 3, hunger: 20, condition: 80, deck: [], build: save.build, evolution: save.evolution });
     const stone = engraveId('blockShare', 'rare');
     Object.assign(exp, { phase: 'ended', outcome: 'defeated', endReason: 'battle-lost', lapsCompleted: 1, engraveFinds: [{ stone, lap: 1, from: 'boss' }] });
@@ -159,6 +160,7 @@ describe('제련석 얻는 곳 · 특수던전', () => {
   it('보스전·토벌전 = 제련석 (토벌전 × rewardMult) · 토벌전 장비는 무기가 아님', () => {
     const SX = BALANCE.provisional.specialDungeon;
     const s = newSaveData('hollow', 0);
+    { s.shared.unlocks.gear = 0; s.shared.unlocks.weapon = 0; } // C.840: 장비·무기 해금 뒤 (해금 전엔 드롭 없음)
     const b = bossRushEntries()[0]!;
     const r = settleSpecialRun(s, { mode: 'boss', target: b.id, bossId: b.bossId, star: 2, battles: [fake(true)], total: 1, quit: false }, NOW); // 코딩 F: star = 난이도(2 노멀) — 보상 = 보스 권장 ★ 표 × 1
     expect(r.refine).toBe(SX.boss.refineEach[b.def.star - 1]);

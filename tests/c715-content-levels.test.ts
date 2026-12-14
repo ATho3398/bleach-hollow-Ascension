@@ -108,6 +108,7 @@ describe('번호 쟁탈전 R·A', () => {
 describe('탑 영웅 장신구 · 런 로그', () => {
   it('10층 첫 클리어 = 영웅 장신구 1개(장비 기록 source tower) · 탑 기록에 R·A', () => {
     const s = newSaveData('hollow', 1);
+    { s.shared.unlocks.gear = 0; s.shared.unlocks.weapon = 0; } // C.840: 장비·무기 해금 뒤 (해금 전엔 드롭 없음)
     s.tower.best = 9;
     const n0 = s.shared.gear.items.length;
     const won = (): CombatState => { const c = createTowerCombat(towerFloor(10), {}, 3); c.status = 'won'; return c; };
@@ -125,14 +126,14 @@ describe('탑 영웅 장신구 · 런 로그', () => {
 
 describe('세이브 형식 122 (121 → 122)', () => {
   it('옛 최고 ★ → 요일던전 단계(그 ★ R 이하 가장 높은 단계) · 보스전/토벌전 = 권장 ★ 이상이면 노멀, 아니면 쉬움', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(135); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122)
+    expect(SAVE_FORMAT_VERSION).toBe(136); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122)
     const m = migrateSpecialBest({ 'daily:soul': 4, 'daily:gold': 1, 'boss:br-byakuya': 2, 'boss:br-aizen': 3, 'raid:raid-seireitei': 2, 'raid:raid-oken': 1, 'boss:sand-maw': 2 }, difficultyRefStat);
     expect(m).toEqual({ 'daily:soul': 2, 'daily:gold': 1, 'boss:br-byakuya': 2, 'boss:br-aizen': 1, 'raid:raid-seireitei': 2, 'raid:raid-oken': 1, 'boss:sand-maw': 2 });
     const raw = JSON.parse(JSON.stringify(newSaveData('hollow', 1))) as Record<string, unknown> & { meta: { format: number }; shared: { special: { best: Record<string, number>; clears: Record<string, number> } } };
     raw.meta.format = 121;
     raw.shared.special = { best: { 'daily:soul': 4, 'boss:br-grand-fisher': 1 }, clears: { 'daily:soul': 3 } };
     const out = migrateSave(raw)!;
-    expect(out.meta.format).toBe(135); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122)
+    expect(out.meta.format).toBe(136); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122)
     expect(out.shared.special).toEqual({ best: { 'daily:soul': 2, 'boss:br-grand-fisher': 2 }, clears: { 'daily:soul': 3 } });
   });
 });

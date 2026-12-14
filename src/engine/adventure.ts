@@ -153,7 +153,7 @@ export interface StageSettlement {
   diff: StageDiff;
   /** 이 난이도 첫 클리어 */
   firstClear: boolean;
-  /** 받은 영옥 (노멀·어려움 첫 클리어 각 1 + 챕터 보스 영옥 chapterJade 포함) */
+  /** 받은 영옥 (C.840: 클리어마다 perClear — 챕터 보스 영옥 chapterJade 는 표가 비어 0) */
   jade: number;
   /** 그중 챕터 보스 첫 처치 영옥 (C.735 — 옛 스토리 장 첫 완주 영옥을 옮김, 일반 갈래 1·2·3챕터 마지막 스테이지 5·5·15, 트랙마다 한 번). 없으면 생략 */
   chapterJade?: number;
@@ -173,17 +173,14 @@ export function settleStageClear(a: AdventureState, id: string, diff: StageDiff)
   const nextBefore = STAGES[stageOrder(id) + 1];
   const wasOpen = nextBefore ? isStageOpen(a, nextBefore.id, diff) : true;
   a.cleared[id] = before | bit;
-  let jade = 0;
-  const JX = BALANCE.provisional.adventure.jade;
-  const jadeFor = diff === 'normal' ? JX.normalFirst : JX.hardFirst;
-  if (jadeFor > 0 && ((a.jadeTaken[id] ?? 0) & bit) === 0) {
-    a.jadeTaken[id] = (a.jadeTaken[id] ?? 0) | bit;
-    jade = jadeFor;
-  }
+  // 영옥 (C.840, GDD 6-1 v6.555): 클리어마다 perClear 개 — 노멀·어려움 같고 다시 깨도 준다(provisional). jadeTaken = 한 번이라도 받았나(기록·화면용)
+  const firstJade = ((a.jadeTaken[id] ?? 0) & bit) === 0;
+  const jade = Math.max(0, BALANCE.provisional.adventure.jade.perClear);
+  if (jade > 0) a.jadeTaken[id] = (a.jadeTaken[id] ?? 0) | bit;
   // 챕터 보스 첫 처치 영옥 (C.735, GDD 6-2 v6.465): 일반 갈래 · 챕터 마지막 스테이지 · 이 스테이지 일반 첫 클리어(영옥 받은 비트가 이번에 새로 켜진 때 = 트랙마다 한 번)
   const chapter = CHAPTERS[st.chapter - 1];
   const isLast = chapter?.stages[chapter.stages.length - 1]?.id === id;
-  const chapterJade = diff === 'normal' && isLast && jade > 0 ? BALANCE.provisional.adventure.chapterBossJade[st.chapter] ?? 0 : 0;
+  const chapterJade = diff === 'normal' && isLast && firstJade && jade > 0 ? BALANCE.provisional.adventure.chapterBossJade[st.chapter] ?? 0 : 0;
   const opened = nextBefore && !wasOpen && isStageOpen(a, nextBefore.id, diff) ? nextBefore.id : null;
   return { stage: id, diff, firstClear, jade: jade + chapterJade, opened, ...(chapterJade > 0 ? { chapterJade } : {}) };
 }
@@ -201,7 +198,7 @@ export function migrateStarsToAdventure(a: AdventureState, unlockedStar: number)
     a.cleared[id] = (a.cleared[id] ?? 0) | DIFF_BIT.normal;
     if (((a.jadeTaken[id] ?? 0) & DIFF_BIT.normal) === 0) {
       a.jadeTaken[id] = (a.jadeTaken[id] ?? 0) | DIFF_BIT.normal;
-      jade += BALANCE.provisional.adventure.jade.normalFirst;
+      jade += BALANCE.provisional.adventure.jade.perClear;
     }
   }
   const f = frontierStage(a);

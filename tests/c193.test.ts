@@ -168,6 +168,7 @@ describe('119장 5 대기 보상 장비', () => {
 
   it('받으면 장비가 보관함에 들어오고(일반 전투 드롭표·지금 단계 권장 ★) 런 로그에 남는다', () => {
     const s = newSaveData('hollow', 1);
+    { s.shared.unlocks.gear = 0; s.shared.unlocks.weapon = 0; } // C.840: 장비·무기 해금 뒤 (해금 전엔 드롭 없음)
     s.nest.hunger = 0;
     s.nest.weakened = false;
     s.idlePending = { from: s.lastSeenAt, hours: 5, activeHours: 5 };
