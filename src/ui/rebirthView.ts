@@ -14,7 +14,7 @@ import type { SaveData } from '../game';
 import type { RebirthRecord } from '../engine/runLog';
 import { button, h, icon, mountApp, notice, panel } from './bha/dom';
 import type { Device } from './bha/device';
-import { lcdHead, lcdPage } from './bha/lcdpage';
+import { lcdHead, colMoreHint, lcdPage } from './bha/lcdpage';
 import { toward } from './bha/nestLogic';
 import { shownName } from './displayName';
 import { asBack } from './bha/screenBack';
@@ -127,7 +127,8 @@ export function rebirthConfirmView(dev: Device, faction: FactionConfig, save: Sa
   const right: HTMLElement[] = [info];
   if (blocked) right.push(notice('danger', '진행 중인 모험이 있다. 모험을 끝내고 돌아와야 환생할 수 있다.', { icon: 'i-broken' }));
   right.push(next);
-  lcdPage(dev.view, { cls: 'bha-rebirth-page' }, head, [listPanel('초기화된다', lists.resets, '초기화되는 것'), listPanel('남는다', lists.keeps, '남는 것')], right);
+  const page = lcdPage(dev.view, { cls: 'bha-rebirth-page' }, head, [listPanel('초기화된다', lists.resets, '초기화되는 것'), listPanel('남는다', lists.keeps, '남는 것')], right);
+  requestAnimationFrame(() => { if (page.left.isConnected) colMoreHint(page.left); }); // C.873 ui:audit: 왼쪽 열이 넘치면 바닥 '▼ 더 있음' — '남는다' 마지막 줄이 반쯤 잘린 채 끝나 보였다
 }
 
 /** 능력치별 '체력 상한 +n' (7칸, 두 줄로 감김) */

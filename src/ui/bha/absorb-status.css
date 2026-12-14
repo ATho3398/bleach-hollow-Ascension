@@ -169,14 +169,14 @@
 .bha-resultv2 .bha-result__story .bha-growth__line { text-align: left; font-size: var(--bha-fs-xs); }
 .bha-resultv2 .bha-result__sum { flex: 1 1 0; min-height: 0; padding: var(--bha-sp-2) var(--bha-sp-5) 0; gap: var(--bha-sp-1); }
 .bha-resultv2 .bha-result__sum .bha-panel__head, .bha-resultv2 .bha-result__sum > header { margin: 0; }
-.bha-result__scroll { position: relative; flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
+.bha-result__scroll { position: relative; flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; /* C.873: 막대가 생겨도 폭 그대로 */ display: flex; flex-direction: column; }
 .bha-result__info { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--bha-sp-6); grid-auto-flow: row dense; }
 .bha-result__info .bha-info__row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: var(--bha-sp-4); min-width: 0; min-height: 28px; padding: var(--bha-sp-2) 0; border-bottom: 1px solid var(--bha-line-1); }
 .bha-result__info .bha-info__row:has(small) { grid-column: 1 / -1; }
 .bha-result__info dt { display: flex; align-items: center; gap: var(--bha-sp-2); font-size: var(--bha-fs-xs); font-weight: 700; color: var(--bha-text-3); white-space: nowrap; }
 .bha-result__info dt .bha-icon { width: 16px; height: 16px; }
 .bha-result__info dd { margin: 0; min-width: 0; overflow-wrap: anywhere; text-align: right; font-size: var(--bha-fs-sm); font-weight: 800; color: var(--bha-text-1); }
-.bha-result__info dd small { font-size: var(--bha-fs-xs); font-weight: 400; color: var(--bha-text-2); }
+.bha-result__info dd small { font-size: var(--bha-fs-xs); font-weight: 400; color: var(--bha-text-2); white-space: nowrap; } /* C.873: 막대 자리만큼 칸이 좁아져 '이번 모험만' 같은 짧은 꼬리가 두 줄로 쪼개지던 것 */
 .bha-result__info .bha-info__row--good dd { color: var(--bha-good); }
 .bha-result__info .bha-info__row--bad dd { color: var(--bha-danger); }
 .bha-result__info .bha-info__row--em dd { color: var(--bha-warn); }

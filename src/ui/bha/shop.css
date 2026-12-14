@@ -80,6 +80,7 @@
 .bha-itemmodal__icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--bha-r-sm); background: var(--bha-bg-0); box-shadow: inset 0 0 0 1px var(--bha-line-1); color: var(--bha-text-2); overflow: hidden; }
 .bha-itemmodal__icon .bha-icon { width: 24px; height: 24px; }
 .bha-itemmodal__icon .bha-itemart--img { max-height: 34px; }
+.bha-itemmodal__icon .bha-sgart .bha-eldot { right: calc(-1 * var(--bha-sp-1)); } /* C.873: 블록 속성 로고가 36px 칸(overflow hidden) 오른쪽 밖으로 6px 나가 글자가 잘렸다 — 칸 안 오른쪽 아래 모서리에 */
 .bha-itemmodal__art > .bha-itemart--fit, .bha-itemmodal__art > .bha-itemart--fiticon { min-height: 96px; }
 .bha-itemmodal__icon .bha-itemart--swatch { width: 22px; height: 22px; }
 .bha-itemmodal__titles { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }

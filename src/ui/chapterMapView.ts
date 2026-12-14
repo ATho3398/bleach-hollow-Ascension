@@ -13,6 +13,7 @@ import { confirmDialog } from './confirmDialog';
 import { departRow } from './bha/departRow';
 import { tileSlots } from './bha/tileSlots';
 import { showToast } from './bha/nest';
+import { moreHint } from './bha/itemUi';
 import { CHAPTERS, getChapter, getStage, regionOf, RUNG_NAMES, type StageDef, type StageRung } from '../data/adventure';
 import { getGround } from '../data/grounds';
 import { chapterClearCount, DIFF_BIT, frontierStage, hardModeOpen, isChapterOpen, isCleared, isStageDiff, isStageOpen, STAGE_DIFFS, type AdventureState } from '../engine/adventure';
@@ -207,6 +208,9 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     box.append(tabs, list);
     paintList();
     const close = confirmDialog({ title: '챕터 선택', content: box, yes: '닫기', single: true, onYes: () => {} });
+    // C.873 ui:audit: 챕터가 창 높이보다 많으면 칸 바닥 '▼ 더 있음'(공용 띠, 칸 안 맨 아래 붙음) — 마지막 줄이 반쯤 잘린 채 끝나 보이지 않게
+    moreHint(box, box);
+    box.lastElementChild?.classList.add('bha-more--sticky');
   }
 
   const lockNote = el('p', 'bha-chmap__locknote');

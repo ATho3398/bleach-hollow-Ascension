@@ -1,4 +1,5 @@
 // 원정 결과 (U-4, 기획서 2-1·9장): 종료 이유 4가지 → 귀환 계열 = 승리 톤, 패배 계열 = 패배 톤. 요약·시드·기록 저장 줄, [둥지로].
+import { elementLocalRect } from './bha/viewport';
 import { chapterOfStage } from '../data/adventure';
 import { fullnessOf } from './bha/fullness';
 import { BALANCE } from '../config/balance';
@@ -171,7 +172,26 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
     scroller.append(got);
   }
   scroller.append(info);
-  const syncMore = (): void => { more.hidden = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2; };
+  // C.873 ui:audit: 띠(22px)를 띄운 탓에만 넘치는 경우(띠 없으면 다 들어감)는 띠를 안 띄운다 — 띠를 띄우면 마지막 줄이 칸 끝에 반쯤 잘린 채 남았다
+  const syncMore = (): void => {
+    more.hidden = true;
+    if (scroller.scrollHeight <= scroller.clientHeight + 2) return;
+    more.hidden = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+  };
+  // 첫 화면(띠가 뜬 채)의 아래 끝이 줄 가운데에 걸리면 칸을 그 줄 위 끝까지 줄인다 — 띠는 줄을 덮지 않는 제 자리(222장 4)라 걸친 줄이 반쯤 잘려 보였다 (C.873 ui:audit, 기기 안 좌표 = 세로 폰도 같다)
+  const fitFirst = (): void => {
+    scroller.style.maxHeight = '';
+    syncMore();
+    if (more.hidden || scroller.scrollTop > 2) return;
+    const sr = elementLocalRect(scroller);
+    const bottom = sr.top + scroller.clientHeight;
+    let cut = bottom;
+    for (const r of scroller.querySelectorAll('.bha-result__rewardsHead, .bha-rewards__grid > *, .bha-result__info > *')) {
+      const q = elementLocalRect(r);
+      if (q.top > sr.top && q.top < bottom - 1 && q.top + q.height > bottom + 1) cut = Math.min(cut, q.top);
+    }
+    if (cut < bottom) scroller.style.maxHeight = `${Math.floor(cut - sr.top)}px`;
+  };
   scroller.addEventListener('scroll', syncMore, { passive: true });
   // 도달 바퀴·치른 전투는 칸 머리 한 줄 (222장 4 — 줄 하나를 얻고 잃은 것에)
   // 첫 모험(튜토리얼)은 1바퀴로 끝나는 각본이라 권장 바퀴를 적지 않는다 (C.511 점검C)
@@ -222,7 +242,7 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   const wline = wanderer ? wandererResultLine(wanderer.name, wanderer.remainingMs) : null;
   right.append(...(storyBox ? [storyBox] : []), ...(wline ? [wline] : []), sum);
   const app = mountApp(root, { cls: `bha-v2 bha-resultv2 bha-resultv2--${win ? 'win' : 'lose'}` }, band, head, left, right, dock);
-  requestAnimationFrame(syncMore);
+  requestAnimationFrame(fitFirst);
   if (win) playCosmeticFx('win', app); // 승리 연출 꾸밈 (GDD 25-11)
 }
 

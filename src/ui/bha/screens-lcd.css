@@ -291,6 +291,7 @@
 /* ═════ 도움말: 왼쪽 항목 목록 / 오른쪽 설명 ═════ */
 .bha-lcd .bha-layer .bha-app.bha-help-page { position: absolute; inset: 0; width: auto; height: auto; min-height: 0; max-width: none; }
 .bha-help-page .bha-lcdpage__aside .bha-btn { flex: none; white-space: nowrap; } /* 머리 버튼 글자가 세로로 쪼개지지 않게 (GDD 100장 #79) */
+.bha-help-page .bha-lcdpage__col--right { scrollbar-gutter: stable; } /* C.873: 상세 칸이 넘치는 항목(안내 다시 보기)만 막대가 생겨 폭이 줄던 것 — 막대 자리를 늘 비움 */
 
 /* ═════ 시작 / 종족 바꾸기: 왼쪽 제목·소개·설정/도움말 / 오른쪽 종족 카드 ═════ */
 .bha-lcd .bha-app.bha-start {
@@ -454,6 +455,7 @@ button.bha-slot { cursor: pointer; }
 /* 확인·고르기·대기 보상·타일 뽑기 창 = 공용 .bha-modal(v2 창, components.css — C.296 에 화면 G 덮어쓰기를 공용으로). 여기는 창 종류별 차이만 */
 .bha-lcd .bha-confirm:not(.bha-healbag) .bha-modal { max-height: calc(100% - 16px); } /* LCD 안 창 높이 상한 = 위아래 8px 여백 (device.css 100% 보다 우선, 화면 G 값) */
 .bha-lcd .bha-confirm.bha-shoppick .bha-shoppick__list { flex-direction: column; } /* 고르기 창: 고를 것 한 줄에 하나 (위 → 아래) + 맨 아래 [닫기] */
+.bha-lcd .bha-confirm.bha-shoppick .bha-shoppick__list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable; } /* C.873: 고를 것이 창 높이보다 많으면(펫 공통 특성 얻기 16종) 목록만 스크롤 — 창이 잘라 아래 버튼·[닫기]가 안 보였다 */
 .bha-lcd .bha-confirm.bha-shoppick .bha-shoppick__list > .bha-btn { flex: none; }
 /* 고를 것이 넷 이상이면 두 칸씩 (GDD 193장 6 소모품 고르기 — 폰 높이에서 [닫기]가 창 밖으로 나갔다). [닫기]는 두 칸 다 */
 .bha-confirm.bha-shoppick--two .bha-shoppick__list, .bha-lcd .bha-confirm.bha-shoppick.bha-shoppick--two .bha-shoppick__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1037,7 +1039,8 @@ button.bha-slot { cursor: pointer; }
 .bha-care__power .bha-power__delta { position: static; order: 2; font-size: var(--bha-fs-sm); }
 
 /* C.770 (UI 전수조사): 칭호 도감 종류 탭 = 목록 칸 맨 위 붙박이(두 열 1:1 — 탭 5칸이 기본 여백 그대로 들어가는 폭) */
-.bha-titles-page .bha-titles__tabs { position: sticky; top: calc(-1 * var(--bha-sp-4)); z-index: 1; } /* 머리 제목 목록(z-sticky)보다 아래 */
+.bha-titles-page .bha-titles__tabs { position: sticky; top: 0; z-index: 1; } /* 머리 제목 목록(z-sticky)보다 아래. C.873: top 0 — 옛 −8 은 아래 칭호를 고르면(열이 스크롤) 탭 줄이 8px 올라갔다 */
+.bha-titles-page .bha-titles__tabs::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--bha-sp-4); background: var(--bha-bg-0); pointer-events: none; } /* 탭 위 열 여백(8px)을 가려 스크롤한 목록이 그 틈에 비치지 않게 */
 .bha-care-page .bha-lcdpage__col--right { position: relative; } /* C.770: '▼ 더 있음' 띠 자리 */
 /* C.770 (UI 전수조사): 여러 줄 설명의 마지막 줄에 낱말 하나('진화'·'있다.')만 떨어지지 않게 · 고르기 창 버튼 두 줄은 줄 길이를 고르게 */
 .bha-lcd :is(p, li, .bha-mddetail__body, .bha-modal__body) { text-wrap: pretty; }
@@ -1109,12 +1112,12 @@ button.bha-slot { cursor: pointer; }
 .bha-petpane__next { color: var(--bha-text-2); }
 .bha-itemmodal.bha-petbulkmodal { width: min(800px, 98%); height: min(372px, 100%); }
 .bha-petbulk { display: flex; flex-direction: column; gap: var(--bha-sp-2); }
-.bha-petbulk__row { display: grid; grid-template-columns: 6.5em auto minmax(0, 1fr); align-items: center; gap: var(--bha-sp-3); padding: var(--bha-sp-1) var(--bha-sp-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-1); box-shadow: 0 0 0 1px var(--bha-line-1); }
+.bha-petbulk__row { display: grid; grid-template-columns: 6.5em auto minmax(0, 1fr); align-items: start; /* C.873: 위 맞춤 — 효과 글이 3줄인 줄만 이름·버튼이 아래로 내려가 줄마다 자리가 달랐다 */ gap: var(--bha-sp-3); padding: var(--bha-sp-1) var(--bha-sp-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-1); box-shadow: 0 0 0 1px var(--bha-line-1); }
 .bha-petbulk__name { display: flex; flex-direction: column; gap: 0; font-size: var(--bha-fs-sm); line-height: 1.25; word-break: keep-all; }
 .bha-petbulk__name > small { font-size: var(--bha-fs-xs); color: var(--bha-text-3); }
 .bha-petbulk .bha-bulk__pick { grid-template-columns: repeat(3, auto) 3.2em repeat(3, auto); gap: var(--bha-sp-1); padding: 0; background: none; box-shadow: none; }
 .bha-petbulk .bha-bulk__pick > .bha-bulk__step { width: 34px; min-width: 34px; height: 28px; font-size: var(--bha-fs-xs); }
 .bha-petbulk .bha-bulk__num { font-size: var(--bha-fs-lg); }
-.bha-petbulk__eff { font-size: var(--bha-fs-xs); line-height: 1.3; color: var(--bha-text-2); word-break: keep-all; overflow-wrap: anywhere; }
+.bha-petbulk__eff { padding-top: var(--bha-sp-3); /* 첫 줄 = 버튼 가운데 높이 */ font-size: var(--bha-fs-xs); line-height: 1.3; color: var(--bha-text-2); word-break: keep-all; overflow-wrap: anywhere; }
 .bha-petbulk__sum { margin: var(--bha-sp-2) 0 0; text-align: center; font: var(--bha-fw-bold) var(--bha-fs-sm)/1.2 var(--bha-font-body); color: var(--bha-text-1); }
 .bha-petbulk__sum.is-short { color: var(--bha-warn); }

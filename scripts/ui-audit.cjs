@@ -11,6 +11,7 @@
 // 옵션(환경 변수): UI_AUDIT_URL=<떠 있는 주소> · UI_AUDIT_JOBS=late-hollow-land,... (일부만) · UI_AUDIT_DEPTH=3 · UI_AUDIT_BUDGET=150(뿌리마다 화면 수)
 //   UI_AUDIT_PAR=3(동시 작업 수) · UI_AUDIT_NOSHOTS=1 · UI_AUDIT_SCRIPTS=0(대본 끔) · UI_AUDIT_QUICK=1(CI 용 짧은 판: late 가로 깊이 2)
 //   UI_AUDIT_REPORT_ONLY=1(지난 결과에 지금 화이트리스트를 대어 보고서만 다시)
+//   UI_AUDIT_ONLY_SCRIPTS=<정규식>(탐색 없이 이름이 맞는 대본만 — 예 '원정 결과 완주')
 const { spawn, fork } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -271,9 +272,10 @@ async function worker(job, url) {
       await page.evaluate(markInPage, c); await press(); await settle();
       start.push(c);
     }
-    await crawl(start, `${job.portrait ? '세로 ' : ''}방${start.map((c) => ` › ${c.label}`).join('')}`, 0);
+    const onlySc = process.env.UI_AUDIT_ONLY_SCRIPTS ? new RegExp(process.env.UI_AUDIT_ONLY_SCRIPTS) : null; // C.873: 대본 몇 개만(탐색 없이) — 고친 대본 화면만 다시 볼 때
+    if (!onlySc) await crawl(start, `${job.portrait ? '세로 ' : ''}방${start.map((c) => ` › ${c.label}`).join('')}`, 0);
     if (job.scripts && process.env.UI_AUDIT_SCRIPTS !== '0') {
-      for (const sc of SCREENS) {
+      for (const sc of SCREENS.filter((x) => !onlySc || onlySc.test(x.name))) {
         if (sc.fresh) {
           await newPage();
           await page.goto(base);
@@ -321,7 +323,7 @@ function writeReport(results) {
   for (const r of results) for (const s of r.states) {
     nStates++;
     for (const i of s.issues) {
-      const w = WL.match(i);
+      const w = WL.match({ ...i, state: s.name }); // state = 화면 이름 (화이트리스트 state 정규식, C.873)
       const k = `${i.kind}|${i.key}`;
       const m = w ? allowed : rows;
       if (!m.has(k)) m.set(k, { ...i, why: w?.why, where: [] });
