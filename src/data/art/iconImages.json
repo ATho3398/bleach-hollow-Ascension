@@ -28,12 +28,12 @@
     },
     "gear-armor": {
       "art": "gear.armor",
-      "size": 48,
+      "size": 64,
       "fallback": "i-guard"
     },
     "gear-ep-vice-armband": {
       "art": "gear.ep-vice-armband",
-      "size": 48,
+      "size": 64,
       "fallback": "i-title"
     },
     "gear-lg-odd-dogi": {
