@@ -17,7 +17,7 @@ describe('C.710 먹이 도트', () => {
     expect(foodArtSrc('basic', files)).toMatch(/art\/food-basic\.png$/);
     expect(foodArtSrc('tutorial', files)).toMatch(/art\/food-tutorial\.png$/);
     expect(foodArtSrc('scrap', ['food-basic.png'])).toBeNull(); // 그림 없는 먹이 = null (C.828: 실제 파일 유무가 아니라 목록으로 — 도구로 그림이 생겨도 안 깨진다)
-    expect(foodArtSrc('snack', files)).toBe(files.includes('food-snack.png') ? expect.stringMatching(/food-snack\.png$/) : null);
+    expect(foodArtSrc('snack', files)).toEqual(files.includes('food-snack.png') ? expect.stringMatching(/food-snack\.png$/) : null);
     expect(foodArtSrc('instant', files)).toMatch(/food-instant\.png$/);
   });
 });
