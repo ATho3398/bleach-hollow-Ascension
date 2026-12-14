@@ -22,7 +22,7 @@ describe('C.839 스테이지 창 출발 줄', () => {
   });
   it('창 크기 고정 · 내용 칸만 스크롤 · 스크롤바 자리 고정 (토큰·기존 값만)', () => {
     const css = read('src/ui/bha/chapterMap.css');
-    expect(css).toContain('.bha-lcd .bha-confirm.bha-chmap__dialog .bha-modal { width: min(660px, 100%); height: calc(100% - 16px); }');
+    expect(css).toContain('.bha-lcd .bha-confirm.bha-chmap__dialog .bha-modal { width: 100%; height: calc(100% - 16px); }'); // C.844 가로 = LCD 안 전부
     expect(css).toContain('.bha-chmap__dialog .bha-modal > .bha-modal__content { flex: 1 1 auto; scrollbar-gutter: stable; }');
   });
   it('확인 창 actions 옵션: 버튼 줄 통째로 · [data-focus] 처음 초점', () => {

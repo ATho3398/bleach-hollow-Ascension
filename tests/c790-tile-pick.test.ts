@@ -39,6 +39,6 @@ describe('C.790 가져갈 타일 고르기', () => {
     expect(read('src/ui/app.ts')).not.toContain('function tilePlaceScreen');
     expect(GUIDE_IDS as readonly string[]).not.toContain('tile-plan');
     expect(Object.keys(GUIDES)).not.toContain('tile-plan');
-    expect(GUIDES['tile-intro'].at(-1)!.body).toContain('[타일 배치]');
+    expect(GUIDES['tile-intro'].at(-1)!.body).toContain('타일 칸'); // C.844 [타일 배치] 버튼 → 스테이지 창 타일 칸
   });
 });

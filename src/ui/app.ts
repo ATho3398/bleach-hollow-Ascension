@@ -128,7 +128,7 @@ import { applyGearToParams } from '../engine/gear';
 import { smithView } from './smithView';
 import { smithOpen } from '../smith';
 import { loadoutCarry } from '../weapon';
-import { openAutoRunSettings } from './autoAbsorbView';
+import { autoRunPanel, openAutoRunSettings } from './autoAbsorbView';
 import { applyPetsToParams, carriedPet } from '../engine/pet';
 import { departSortie } from '../sortie';
 import { battleItemEffectOf, consumableName, departFillBattleSlot, fillBattleSlot, lapItemLine, gearDropText, gearNoticeOf, HEAL_ITEM_IDS, lapItemLock, LAP_ITEM_USED, ownedBattleItems, petNoticeOf, setLapItem, spendBattleItem, spendLapItem, useSlotItemOnWalk } from '../inventory';
@@ -1927,12 +1927,13 @@ export function startApp(host: HTMLElement): void {
   function storyDepartOpts(faction: FactionConfig, s: SaveData): StageDepartOpts {
     const deck = ownedTileList(s.tiles, faction.id);
     const tiles = tilesUnlocked(s);
+    const autoLocked = !autoRunUnlocked(s.rebirth.count);
     return {
       deck,
       picked: tiles ? rememberedTiles(s.adventure.memory.tiles, deck).filter(pickableTile) : [],
-      tiles,
-      onAutoStart: (go) => { if (save && autoRunUnlocked(save.rebirth.count)) openAutoRunSettings(faction, save, persist, go); },
-      ...(!autoRunUnlocked(s.rebirth.count) ? { autoLocked: `환생 ${BALANCE.provisional.autoRun.minRebirths}회` } : {}),
+      tilesLocked: !tiles,
+      autoPanel: () => autoRunPanel(faction, s, persist, autoLocked), // 자동 진행 설정 칸 (C.844): 바꾸는 즉시 저장 — [자동 진행] = 바로 출발
+      ...(autoLocked ? { autoLocked: `환생 ${BALANCE.provisional.autoRun.minRebirths}회` } : {}),
       hpFraction: departHpOf(s),
       ...(s.nest.collapsed ? { hpNoWarn: true } : {}),
       onGo: (id, diff, picked, auto) => {

@@ -164,3 +164,33 @@ export function openAutoRunSettings(faction: FactionConfig, save: Pick<SaveData,
   });
   return close;
 }
+
+/**
+ * 자동 진행 설정 칸 (GDD 6-2 v6.559, C.844 — 마스터AW 지시 '자동 진행 설정 항목을 스테이지 창 안에 바로'): 설정 창(openAutoRunSettings)과 같은 항목 —
+ * '자동 블록' 켬/끔 · 흡수할 속성 · 흡수할 능력치(모두 선택·모두 해제). 바꾸는 즉시 트랙 칸(autoBlocks·autoAbsorb)에 저장하고 onSaved. 창 [자동 진행] = 바로 출발.
+ * locked = 자동 진행 잠김(환생 전) — 칸은 같은 자리에 두고 흐림 + 누름 막기(자리·폭 불변)
+ */
+export function autoRunPanel(faction: FactionConfig, save: Pick<SaveData, 'autoAbsorb' | 'autoBlocks'>, onSaved: () => void, locked = false): HTMLElement {
+  const cur = sanitizeAutoAbsorbOptions(save.autoAbsorb);
+  const els = new Set<string>(cur.elements);
+  const sts = new Set<string>(cur.stats);
+  const store = (): void => {
+    if (locked) return;
+    save.autoAbsorb = sanitizeAutoAbsorbOptions({ elements: [...els], stats: [...sts] });
+    onSaved();
+  };
+  const blockLine = switchLine('자동 블록', save.autoBlocks !== false, (on) => { if (locked) return; save.autoBlocks = on; onSaved(); });
+  blockLine.dataset.autoBlocks = '';
+  const elGroup = chipGroup('흡수할 속성', AUTO_ABSORB_ELEMENTS, els, (id) => [elementDot(id, faction.id), elementName(id, faction.id)], store, true);
+  const stGroup = chipGroup('흡수할 능력치', AUTO_ABSORB_STATS, sts, (id) => [statName(id as StatId, faction.id)], store, true);
+  const box = el('div', `bha-autorun${locked ? ' is-locked' : ''}`);
+  box.dataset.autoRunPanel = locked ? 'locked' : '';
+  const head = el('div', 'bha-autorun__head');
+  head.append(el('span', 'bha-label', '자동 진행 설정'), el('span', 'bha-grow'), blockLine); // 자동 블록 켬/끔 = 머리 줄 오른쪽 (칸 높이 아끼기)
+  box.append(head, elGroup, stGroup);
+  if (locked) {
+    box.setAttribute('aria-disabled', 'true');
+    box.inert = true;
+  }
+  return box;
+}

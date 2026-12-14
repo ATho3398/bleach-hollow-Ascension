@@ -11,6 +11,7 @@ import { rewardGrid } from './bha/rewardGrid';
 import { rewardItemsOf } from './rewardItems';
 import { confirmDialog } from './confirmDialog';
 import { departRow } from './bha/departRow';
+import { tileSlots } from './bha/tileSlots';
 import { showToast } from './bha/nest';
 import { CHAPTERS, getChapter, getStage, regionOf, RUNG_NAMES, type StageDef, type StageRung } from '../data/adventure';
 import { getGround } from '../data/grounds';
@@ -39,9 +40,10 @@ export interface StageDepartOpts {
   deck: readonly string[];
   /** 가져갈 타일 — 창을 닫았다 열어도(스테이지를 바꿔도) 같은 배열을 쓴다 */
   picked: string[];
-  /** [타일 배치] 버튼을 둔다 (첫 진화 뒤) */
-  tiles: boolean;
-  onAutoStart?: (go: () => void) => void;
+  /** 타일 잠김 (첫 진화 전) — 칸 5개는 그 자리에 흐림 + 자물쇠 */
+  tilesLocked: boolean;
+  /** 자동 진행 설정 칸 (C.844 — 창 오른쪽, 바꾸는 즉시 저장) */
+  autoPanel: () => HTMLElement;
   autoLocked?: string;
   hpFraction?: number;
   hpNoWarn?: boolean;
@@ -249,18 +251,23 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
   }
 
   /** 스테이지 창 (B안: 화면 가운데, 뒤 어둡게 — 공용 확인 창 틀, ◀·Esc = 닫기).
-   *  C.839: 아래 줄 = 같은 폭 4칸 [닫기][타일 배치 n/5][자동 진행][출발] — 창 크기 고정(chapterMap.css)이라 스테이지를 바꿔 열어도 버튼 자리·폭이 같다 */
+   *  C.837: 아래 줄 = 같은 폭 칸 출발 줄 — 창 크기 고정(chapterMap.css)이라 스테이지를 바꿔 열어도 버튼 자리·폭이 같다.
+   *  C.844 (마스터AW): 가운데 = 왼쪽 정보 + 가져갈 타일 칸 5개(누르면 고르기 창) · 오른쪽 자동 진행 설정 칸. 아래 줄 = [닫기][자동 진행][출발] — [자동 진행] = 바로 출발 */
   function openStage(): void {
     paintPanel();
     const d = h.depart;
+    const body = el('div', 'bha-chmap__pbody');
+    const left = el('div', 'bha-chmap__pleft');
+    left.append(panel, tileSlots({ factionId: faction.id, deck: d.deck, picked: d.picked, locked: d.tilesLocked }));
+    body.append(left, d.autoPanel());
     confirmDialog({
-      title: `${mode === 'hard' ? `${DIFF_NAMES.hard} · ` : ''}${sel.id} · ${getChapter(sel.chapter)!.name}`, content: panel, cls: `bha-chmap__dialog${mode === 'hard' ? ' is-hard' : ''}`, onYes: () => {},
+      title: `${mode === 'hard' ? `${DIFF_NAMES.hard} · ` : ''}${sel.id} · ${getChapter(sel.chapter)!.name}`, content: body, cls: `bha-chmap__dialog${mode === 'hard' ? ' is-hard' : ''}`, onYes: () => {},
       actions: (close) => {
-        const shut = button({ label: '닫기', variant: 'ghost', size: 'lg', onClick: close });
+        const shut = button({ label: '닫기', icon: 'i-close', size: 'lg', onClick: close }); // 다른 칸과 같은 버튼 틀(픽셀 스킨 도트 모양) — C.844
         shut.dataset.stageClose = '';
         const { row, start } = departRow({
-          factionId: faction.id, deck: d.deck, picked: d.picked, tiles: d.tiles,
-          ...(d.onAutoStart ? { onAutoStart: d.onAutoStart } : {}),
+          factionId: faction.id, deck: d.deck, picked: d.picked, tiles: false,
+          onAutoStart: (go) => go(),
           ...(d.autoLocked ? { autoLocked: d.autoLocked } : {}),
           ...(d.hpFraction !== undefined ? { hpFraction: d.hpFraction } : {}),
           ...(d.hpNoWarn ? { hpNoWarn: true } : {}),
