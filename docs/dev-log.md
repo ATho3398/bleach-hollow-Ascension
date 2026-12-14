@@ -75,3 +75,10 @@
 - **라벨** 붕옥 팝업 그림 칸의 트랙 이름(`bha-wpzoom__t`) 삭제 — 트랙 이름은 오른쪽 제목(`bha-wpinfo__name`) 하나. 무기 팝업은 그대로(지시 범위 밖).
 - **버튼 자리** [강화][일괄 강화] 전후·강화 뒤 모두 x 437/558 · y 299 · 폭 115 · 높이 44 (호로·사신, 무기 팝업과도 같음).
 - **캡처** `docs/captures/c833/`(1배, `node scripts/c833-proof.cjs after`): hogyoku-hollow · hogyoku-shinigami · weapon-hollow-blade(비교) + before.json/after.json 수치. 게임 규칙·밸런스·세이브 변화 없음.
+
+## C.834 — API 워크플로: 실패 때 오류 문구 알리기 (S-23)
+
+마스터AW: API 마스터 run 48722486496·48723200524 가 1턴·$0·`is_error:true` 로 끝났는데 로그에 오류 문구가 없어 원인(크레딧·401 등)을 못 가림.
+
+- `claude-master.yml`(액션에 `id: claude` 붙임)·`claude-task.yml` 에 `if: failure()` 단계 'API 오류 문구 알리기': 실행 기록(`steps.claude.outputs.execution_file`, 비었으면 기본 `$RUNNER_TEMP/claude-execution-output.json`)에서 마지막 result·마지막 assistant 텍스트만 각 앞 500자 → `::error::`, 그 이슈(마스터 = 마스터 이슈, 작업 = 작업 이슈)에 "API 오류: <앞 300자>" 댓글(`--body-file`). 대화 전체·파일 내용은 안 찍음(공개 로그), `show_full_output` 안 씀.
+- 확인: YAML 파싱 + run 블록 `bash -n`. 게임 코드 변경 없음.

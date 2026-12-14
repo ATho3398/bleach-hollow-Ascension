@@ -81,7 +81,8 @@ jobs:
           if grep -q '["`$\\]' <<<"$text"; then echo "::error::규칙에 금지 문자(\" \$ \` \\)"; exit 1; fi
           { echo 'text<<RULES_EOF_7f3a'; printf '%s\n' "$text"; echo 'RULES_EOF_7f3a'; } >> "$GITHUB_OUTPUT"
 
-      - uses: anthropics/claude-code-action@v1
+      - id: claude
+        uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ github.token }}
@@ -96,3 +97,24 @@ jobs:
             --max-turns 40
             --allowedTools Bash,Read,Glob,Grep,Write,TodoWrite
             --append-system-prompt "${{ steps.rules.outputs.text }}"
+
+      # 실패하면 오류 문구만(마지막 result·assistant 텍스트, 각 앞 500자) 로그에 찍고 이슈에 한 줄 남긴다.
+      # 공개 저장소 — 대화 전체·파일 내용은 찍지 않는다. show_full_output 은 쓰지 않는다.
+      - name: API 오류 문구 알리기
+        if: failure()
+        env:
+          EXEC_FILE: ${{ steps.claude.outputs.execution_file }}
+          ISSUE: ${{ env.MASTER_ISSUE }}
+        run: |
+          # 액션이 실패하면 output 이 비어 있을 수 있다 → 기본 경로도 본다
+          [ -f "$EXEC_FILE" ] || EXEC_FILE="$RUNNER_TEMP/claude-execution-output.json"
+          [ -f "$EXEC_FILE" ] || { echo "실행 기록 파일 없음"; exit 0; }
+          res=$(jq -r '[.[] | select(.type == "result")] | last | (.result // .subtype // "") | tostring' "$EXEC_FILE" 2>/dev/null | head -c 500 || true)
+          asst=$(jq -r '[.[] | select(.type == "assistant")] | last | [(.message.content // [])[] | select(.type == "text") | .text] | join(" ")' "$EXEC_FILE" 2>/dev/null | head -c 500 || true)
+          res=$(printf '%s' "$res" | tr '\n' ' '); asst=$(printf '%s' "$asst" | tr '\n' ' ')
+          [ -n "$res" ] && echo "::error::API 결과: $res"
+          [ -n "$asst" ] && echo "::error::API 마지막 메시지: $asst"
+          msg="${res:-$asst}"
+          [ -n "$msg" ] || msg="오류 문구 없음 (Actions 로그 확인)"
+          printf 'API 오류: %s\n' "${msg:0:300}" > "$RUNNER_TEMP/api-error.md"
+          [[ "$ISSUE" =~ ^[0-9]+$ ]] && gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/api-error.md" || true
