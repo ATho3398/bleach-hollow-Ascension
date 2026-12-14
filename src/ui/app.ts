@@ -35,7 +35,7 @@ import { fullnessOfNest, previewHomeHp, type AbsenceReport } from '../engine/nes
 import { NORMAL_FOODS } from '../engine/foodPref';
 import type { FactionConfig, WorldPlace } from '../engine/faction';
 import {
-  absenceOf, battleCareOf, markBattleEntry, restartBattleOnResume, careBlock, departCareOf, departHpOf, performRevive, applyStartLook, artSkinOf, firstRunPending, tilesUnlocked, petsUnlocked, carriedPetsOf, gearUnlocked, weaponUnlocked, battleItemUnlocked, claimDexRewards, claimTutorialGoals, liberationAccess, loadSave, lastLoadSaveError, newSaveData, nextRunId, rankChallenge, readActiveExpedition, recordBattle, recordExpedition, recordRankBattle, spendBranchTiles, resumeTarget, resumeWindowMs, accrueIdle, claimIdle, idleClaimable, idlePendingYield, tickIdle, type IdleAccrual,
+  absenceOf, battleCareOf, markBattleEntry, restartBattleOnResume, careBlock, departCareOf, departHpOf, performRevive, applyStartLook, artSkinOf, firstRunPending, tilesUnlocked, petsUnlocked, carriedPetsOf, gearUnlocked, weaponUnlocked, battleItemUnlocked, claimDexRewards, claimTutorialGoals, liberationAccess, loadSave, lastLoadSaveError, newSaveData, nextRunId, rankChallenge, readActiveExpedition, recordBattle, recordExpedition, recordRankBattle, spendBranchTiles, resumeTarget, resumeWindowMs, accrueIdle, claimIdle, claimSkinUnlocks, idleClaimable, idlePendingYield, tickIdle, type IdleAccrual,
   performRebirth, recordTraining, recordTowerBattle, enterSpecial, recordSpecialBattle, settleSpecialRun, specialState, towerTicketDrop, settleLiberationRisk, ascensionAccess, recordAscension, artTierIndexOf, type SaveData,
   canSwitchFaction, allTracks, trackIdOf, trackNameOf, trackRulesOf, developHogyoku, developHogyokuTo, hogyokuPercent, performFusion, statBonusOf, hogyokuDamageOfSave, switchTrack, defaultDifficulty, streakFor, setIdentity, needsIdentity,
   combatFactionIdOf, finishGuide,
@@ -142,6 +142,7 @@ import { applyCosmetics } from './bha/cosmetics';
 import { initTamago } from './bha/tamago';
 import { accruePlay } from './bha/tamagoLogic';
 import type { WearState } from '../game';
+import { openSkinUnlocks } from './bha/skinPick';
 import { combatEvolutionOf } from '../engine/evolution';
 
 /** 트랙의 종족 설정 (GDD 12-4 v6.050): 초월자 데이터가 리스크 게이지 이름을 덮으면(아이젠 '붕옥 감응도' v6.052) 그 이름으로 — 기반·종족과 상관없음 */
@@ -549,6 +550,9 @@ export function startApp(host: HTMLElement): void {
   let idleReport: IdleAccrual | null = null;
   /** 방 안내(GDD 64·67장)를 잠시 미룬다: 귀환 결과 다음에 진화 연출이 뜰 차례면 연출이 끝나고 방으로 돌아올 때 띄운다 */
   let holdRoomGuides = false;
+  /** 속성 스킨 획득 창 차례 (GDD 15절 '속성 스킨', C.850): 홈에 와서 받은 스킨 id — 방 안내 순서에서 하나씩 띄운다 */
+  let skinUnlockQueue: string[] = [];
+  let skinUnlockOpen = false;
   /** 안내 오버레이가 떠 있다 (방을 다시 그려도 겹쳐 띄우지 않는다) */
   let guideOpen = false;
 
@@ -1552,6 +1556,12 @@ export function startApp(host: HTMLElement): void {
       persist(); // 정산·비운 것을 저장 (GDD 192장 1, C.311)
       showAbandonCard(active, faction); // C.709: 토스트 2.5초만 (방 한 줄 없음)
     }
+    // 속성 스킨 (GDD 15절 '속성 스킨', C.850): 숨은 조건을 채운 스킨은 홈에 올 때 받는다(보유·런 로그) — 창은 방 안내 차례에서 한 번
+    const unlocked = claimSkinUnlocks(s, Date.now());
+    if (unlocked.length > 0) {
+      skinUnlockQueue.push(...unlocked);
+      persist();
+    }
     const props = roomOf(faction).props;
     setBgm('nest');
     // 새 세이브의 첫 방: 탄생 연출 (GDD 74장). 방이 그려진 직후에 덮는다
@@ -1564,6 +1574,14 @@ export function startApp(host: HTMLElement): void {
       if (firstMealToast(s, faction)) return void window.setTimeout(() => { if (nav.top?.id === 'room') nav.top.render(); }, TUTORIAL_REWARD_TOAST_MS);
       if (runHomeIntro(faction)) return; // 처음 켰을 때 홈 안내 → 첫 모험 강제 (GDD 131장). 탄생 연출 중이면 연출이 끝난 뒤
       if (homeIntroOpen) return;
+      if (skinUnlockOpen) return;
+      if (skinUnlockQueue.length > 0) {
+        const ids = skinUnlockQueue;
+        skinUnlockQueue = [];
+        skinUnlockOpen = true;
+        openSkinUnlocks(faction, s, ids, () => { persist(); if (nav.top?.id === 'room') nav.top.render(); }, () => { skinUnlockOpen = false; });
+        return;
+      }
       if (!runGuide('first-run-room', faction) && !runWandererGuide(faction)) runUnlockGuides(faction); // 우라하라 첫 안내가 먼저 — 15분 뒤 떠나므로 (GDD 5-5 v6.333)
     }, 400);
     const greet = hungryGreet;

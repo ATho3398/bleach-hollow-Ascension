@@ -58,6 +58,8 @@ export interface EvolutionState {
   absorbs: number;
   releases: number;
   elementAbsorbs: Record<string, number>;
+  /** 이 몸이 흡수한 속성별 누적 수 (GDD 15절 '속성 스킨', C.850, 형식 137): elementAbsorbs 와 같이 오르고 진화해도 0 이 되지 않는다(새 몸 = 환생은 처음부터). 옛 세이브는 마이그레이션이 런 로그에서 채운다 */
+  lifeElementAbsorbs?: Record<string, number>;
   breakthroughs: number;
   elitesDefeated: number;
   /** 노력치 (GDD 20-4): 흡수로 오르고 진화해도 유지된다. 단계별 상한 */
@@ -226,7 +228,7 @@ export function newEvolution(stageSeed = 0): EvolutionState {
 }
 
 export function cloneEvolution(e: EvolutionState): EvolutionState {
-  return { ...e, formHistory: [...e.formHistory], elementAbsorbs: { ...e.elementAbsorbs }, ev: { ...e.ev }, ...(e.dotKills ? { dotKills: { ...e.dotKills } } : {}), ...(e.evFree ? { evFree: { ...e.evFree } } : {}), ...(e.abilities ? { abilities: cloneLoadout(e.abilities) } : {}), ...(e.carry ? { carry: { ...e.carry } } : {}), ...(e.testElementDamage ? { testElementDamage: { ...e.testElementDamage } } : {}), ...(e.testExtraDamage ? { testExtraDamage: { ...e.testExtraDamage } } : {}), ...(e.basis ? { basis: cloneBasis(e.basis) } : {}), ...(e.transcendentTraits ? { transcendentTraits: [...e.transcendentTraits] } : {}), ...(e.kit ? { kit: { id: e.kit.id, levels: { ...e.kit.levels } } } : {}), ...(e.pending ? { pending: { ...e.pending } } : {}), ...(e.excluded ? { excluded: [...e.excluded] } : {}) };
+  return { ...e, formHistory: [...e.formHistory], elementAbsorbs: { ...e.elementAbsorbs }, ...(e.lifeElementAbsorbs ? { lifeElementAbsorbs: { ...e.lifeElementAbsorbs } } : {}), ev: { ...e.ev }, ...(e.dotKills ? { dotKills: { ...e.dotKills } } : {}), ...(e.evFree ? { evFree: { ...e.evFree } } : {}), ...(e.abilities ? { abilities: cloneLoadout(e.abilities) } : {}), ...(e.carry ? { carry: { ...e.carry } } : {}), ...(e.testElementDamage ? { testElementDamage: { ...e.testElementDamage } } : {}), ...(e.testExtraDamage ? { testExtraDamage: { ...e.testExtraDamage } } : {}), ...(e.basis ? { basis: cloneBasis(e.basis) } : {}), ...(e.transcendentTraits ? { transcendentTraits: [...e.transcendentTraits] } : {}), ...(e.kit ? { kit: { id: e.kit.id, levels: { ...e.kit.levels } } } : {}), ...(e.pending ? { pending: { ...e.pending } } : {}), ...(e.excluded ? { excluded: [...e.excluded] } : {}) };
 }
 
 export function cloneLoadout(l: AbilityLoadout): AbilityLoadout {
@@ -382,7 +384,10 @@ export function addEv(e: EvolutionState, gain: Partial<Record<StatId, number>>, 
 /** 흡수가 확정될 때: 단계 기록(흡수 수·속성별 흡수) + 노력치. countElement false(스탯만 흡수, GDD 52)면 속성 카운트는 안 올린다(흡수 수는 올린다) */
 export function recordEvolutionAbsorb(e: EvolutionState, element: string, ev: Partial<Record<StatId, number>> = {}, countElement = true, blocked?: Partial<Record<StatId, number>>): Partial<Record<StatId, number>> {
   e.absorbs++;
-  if (countElement) e.elementAbsorbs[element] = (e.elementAbsorbs[element] ?? 0) + 1;
+  if (countElement) {
+    e.elementAbsorbs[element] = (e.elementAbsorbs[element] ?? 0) + 1;
+    (e.lifeElementAbsorbs ??= {})[element] = (e.lifeElementAbsorbs[element] ?? 0) + 1;
+  }
   return addEv(e, ev, blocked, true);
 }
 

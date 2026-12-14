@@ -492,6 +492,8 @@ export interface FactionConfig {
   evolveFx?: EvolvePixelFx;
   /** 새 세이브 시작 외형 후보 (GDD 51): 스킨 id 목록. 기본 외형과 함께 균등 추첨한다. 없거나 비면 기본 외형만 */
   startLooks?: string[];
+  /** 시작 스킨 (GDD 15절 '시작 모습', C.850): null·없음 = 없음. 있으면 새 세이브는 추첨(startLooks) 없이 이 스킨을 보유·장착하고 시작한다. 없으면 startLooks 추첨(없으면 기본 외형) */
+  startSkin?: string | null;
   /** 단계 외형 표 (GDD 53): 단계 번호(문자열) → 진화 순간 노력치 순위로 고르는 스킨 id. stat = 1위 능력치별, pairs = 1·2위 쌍(순서 무관, 먼저 판정). 없으면 기존 단계 그림 */
   /** 진화체 외형 표 (GDD 54): 진화체 id → 스킨 id 목록(둘 이상이면 진화 때 하나를 뽑아 look 에 고정). tierLooks 보다 먼저 본다. 없으면 tierLooks → 기존 단계 그림 */
   formLooks?: Record<string, string[]>;
@@ -844,6 +846,7 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
   }
   if (r.genderLookFromTier !== undefined && !(typeof r.genderLookFromTier === 'number' && Number.isInteger(r.genderLookFromTier) && r.genderLookFromTier >= 1)) errors.push('genderLookFromTier: 1 이상 정수(단계 번호)');
   if (r.startLooks !== undefined && !(Array.isArray(r.startLooks) && r.startLooks.every((x) => isString(x)))) errors.push('startLooks: 스킨 id 문자열 목록');
+  if (r.startSkin !== undefined && r.startSkin !== null && !isString(r.startSkin)) errors.push('startSkin: 스킨 id 문자열 또는 null(없음)');
   if (r.formLooks !== undefined && !(isRec(r.formLooks) && Object.values(r.formLooks).every((v) => Array.isArray(v) && v.length > 0 && v.every((x) => isString(x))))) errors.push('formLooks: { 진화체 id: [스킨 id, …](비어 있지 않게) }');
   if (r.specialLooks !== undefined) {
     const ok = (v: unknown) => isRec(v) && isString(v.id) && isString(v.name) && isString(v.look) && [v.toTierIndex, v.minBondCare, v.bonusEv].every((n) => typeof n === 'number' && Number.isInteger(n) && n >= 0);

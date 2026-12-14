@@ -8,6 +8,7 @@
   "logo": "logo-hollow",
   "genderLookFromTier": 4,
   "startLooks": ["mantis", "brute", "ghoul", "shackled"],
+  "startSkin": "hollowstart",
   "formLooks": {
     "t4:normal:physical": [
       "arrnormala",

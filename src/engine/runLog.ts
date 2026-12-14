@@ -598,7 +598,18 @@ export type EvItemRecord =
 /** 특성 초기화권 사용 기록 (코딩393, GDD 8-6 — 형식 120): 비운 특성 id (히든 조건용) */
 export interface TraitResetRecord { at: number; factionId: string; id: string }
 
+/** 속성 스킨 얻음 기록 (GDD 15절 '속성 스킨', C.850, 형식 137): 숨은 조건을 채운 뒤 홈에 와서 받은 순간 — 스킨 id·속성·그때 누적 흡수 수·단계 */
+export interface SkinUnlockRecord {
+  at: number;
+  skinId: string;
+  element: string;
+  absorbs: number;
+  tierIndex: number;
+}
+
 export interface RunLog {
+  /** 속성 스킨 얻음 기록 (C.850, 형식 137). 선택 필드 — 없으면 없음(옛 세이브 그대로) */
+  skinUnlocks?: SkinUnlockRecord[];
   /** 튜토리얼 건너뛰기 (GDD 13-1 v6.334, C.623): 건너뛴 시각 · 건너뛴 자리(home 홈 안내 · expedition 첫 모험 · recover 회복 안내 · room '다음 할 일'). 끝까지 한 튜토리얼은 없음.
    *  건너뛰어도 튜토리얼에서 생기는 기록(첫 모험 원정·전투·흡수 연습 등)은 그대로 남는다 — 이 칸만 다르다. 선택 필드(옛 세이브 그대로) */
   tutorialSkipped?: { at: number; from: 'home' | 'expedition' | 'recover' | 'room' };

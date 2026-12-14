@@ -105,7 +105,7 @@ describe('세이브 형식 26 마이그레이션 (키링 없던 세이브)', () 
     raw.shared.jade = 7;
     const m = migrateSave(raw)!;
     expect(m.meta.format).toBeGreaterThanOrEqual(26);
-    expect(m.shared.cosmetics).toEqual(['keyring-orb', 'device-badge', 'device-zaraki', 'bar-ink']);
+    expect(m.shared.cosmetics).toEqual(['keyring-orb', 'device-badge', 'device-zaraki', 'bar-ink', 'skin-hollowstart']); // C.850 형식 137: 호로 트랙 시작 스킨 보유
     expect(m.wear).toEqual({ bar: 'bar-ink', keyring: 'keyring-orb' });
     expect(m.shared.jade).toBe(7);
   });
@@ -115,7 +115,7 @@ describe('세이브 형식 26 마이그레이션 (키링 없던 세이브)', () 
     raw.wear = { keyring: 'keyring-bell' };
     const m = migrateSave(raw)!;
     expect(m.wear.keyring).toBe('keyring-bell');
-    expect(m.shared.cosmetics).toEqual(['keyring-orb', 'device-badge', 'device-zaraki', 'keyring-bell']);
+    expect(m.shared.cosmetics).toEqual(['keyring-orb', 'device-badge', 'device-zaraki', 'keyring-bell', 'skin-hollowstart']); // C.850 형식 137: 호로 트랙 시작 스킨 보유
   });
   it('쉬는 트랙도 입힌다 / 한 번뿐: 해제 뒤 저장→열기는 그대로 해제', () => {
     const s = newSaveData('hollow', 1000);

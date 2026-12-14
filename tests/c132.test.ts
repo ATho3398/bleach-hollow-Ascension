@@ -11,7 +11,8 @@ import { abortExpedition, advance, canAbort, createExpedition, summarize, type E
 import { applyStartLook, migrateSave, newSaveData, recordExpedition } from '../src/game';
 import { snapshotOf } from '../src/engine/titles/evaluate';
 
-const hollow = FACTIONS.find((f) => f.id === 'hollow')!;
+// C.850: 호로는 종족 설정 startSkin(보라 호로)으로 시작 — 옛 추첨(startLooks)은 startSkin 없는 종족 규칙으로 계속 검사
+const hollow = { ...FACTIONS.find((f) => f.id === 'hollow')!, startSkin: null };
 
 describe('78장 시작 외형 = 그림만, 능력치 편향 없음', () => {
   it('호로 시작 외형 5종 모두 능력치가 같다 (기본 외형·편향 없는 새 세이브와 같음)', () => {

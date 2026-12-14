@@ -121,7 +121,7 @@ describe('① 해금 전 장비·무기 드롭 0 — 모든 경로, 따로 판�
     expect([off.gearDrops, off.weaponDrops]).toEqual([undefined, undefined]);
   });
   it('세이브 형식 136: 진행 중 원정 weaponDrops = 옛 gearDrops && 무기 열림', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(136);
+    expect(SAVE_FORMAT_VERSION).toBeGreaterThanOrEqual(136);
     for (const [open, gearDrops, want] of [[true, true, true], [false, true, undefined], [true, false, undefined]] as const) {
       const s = fresh(open ? { gear: true, weapon: true } : { gear: true });
       const raw = JSON.parse(JSON.stringify(s));

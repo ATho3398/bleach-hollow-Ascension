@@ -5,7 +5,8 @@ import { COSMETIC_ITEMS, shopVisible } from '../src/data/shop';
 import { applyStartLook, newSaveData, migrateSave, pickStartLook } from '../src/game';
 import { existsSync } from 'node:fs';
 
-const hollow = FACTIONS.find((f) => f.id === 'hollow')!;
+// C.850: 호로는 종족 설정 startSkin(보라 호로)으로 시작 — 옛 추첨(startLooks)은 startSkin 없는 종족 규칙으로 계속 검사
+const hollow = { ...FACTIONS.find((f) => f.id === 'hollow')!, startSkin: null };
 const shin = FACTIONS.find((f) => f.id !== 'hollow')!;
 
 describe('C.107 호로 시작 외형 5종 랜덤 (GDD 51)', () => {

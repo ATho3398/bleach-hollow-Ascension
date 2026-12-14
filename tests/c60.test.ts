@@ -236,7 +236,7 @@ describe('튜토리얼 영옥 +1 · 세이브 형식 24', () => {
     const m = migrateSave(old)!;
     expect(m.meta.format).toBe(SAVE_FORMAT_VERSION);
     expect(m.skin).toBe('grandfisher');
-    expect(m.shared.cosmetics).toEqual(['keyring-orb', 'device-badge', 'device-zaraki', 'skin-grandfisher']); // 기본 키링 (C.64)·기본 기기 (C.65)
+    expect(m.shared.cosmetics).toEqual(['keyring-orb', 'device-badge', 'device-zaraki', 'skin-grandfisher', 'skin-hollowstart']); // 기본 키링 (C.64)·기본 기기 (C.65)
     expect(m.shared.deckSlots).toBe(0);
     expect('rerollTickets' in m.shared).toBe(false); // C.648 삭제
     expect(m.shared.jade).toBe(7 + 2 * SX.tutorialJade);
@@ -246,7 +246,7 @@ describe('튜토리얼 영옥 +1 · 세이브 형식 24', () => {
     const plain = JSON.parse(JSON.stringify(s)) as Record<string, any>;
     plain.meta.format = 23;
     delete plain.shared.cosmetics;
-    expect(migrateSave(plain)!.shared.cosmetics).toEqual(['keyring-orb', 'device-badge', 'device-zaraki']);
+    expect(migrateSave(plain)!.shared.cosmetics).toEqual(['keyring-orb', 'device-badge', 'device-zaraki', 'skin-hollowstart']); // C.850 형식 137: 호로 트랙 시작 스킨 보유
   });
   it('저장 왕복: 깨진 착용·안 산 착용·상한 넘는 값은 보정', () => {
     const s = rich();

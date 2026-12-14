@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 271; // C.848 (GDD 6-17·8-1 v6.563): 1챕터 강적 1-1·1-2 0 · 1-3·1-4 1(바퀴마다 강적 끔) · 첫 진화 = 1챕터 보스 클리어 뒤(evolution.firstGateChapter) — provisional
+export const BALANCE_VERSION = 272; // C.850 (GDD 15절 '속성 스킨' v6.565): provisional.skinUnlock.elementAbsorbs 15(속성 스킨 숨은 조건 — 그 속성 누적 흡수 수, 1~2챕터 첫 클리어 ≈ 81전투 · 사냥터 속성 하나 ≈ 10~13 흡수 → 주력 1개) — provisional
+// 이전: BALANCE_VERSION = 271; // C.848 (GDD 6-17·8-1 v6.563): 1챕터 강적 1-1·1-2 0 · 1-3·1-4 1(바퀴마다 강적 끔) · 첫 진화 = 1챕터 보스 클리어 뒤(evolution.firstGateChapter) — provisional
 // 이전: BALANCE_VERSION = 270; // C.843 (GDD 6-17 v6.558): 걸음 = 모험 전체(마스터AW 해석) — 1-1 2×4 = 8 · 1챕터 8~12 · 2-1 16 → 8-12 20 · 바퀴 절반 전투 · 외길 강적·휴식 2걸음부터 · 성장 보정 evoStepScale·fightRewardScale(스테이지 한 판 성장 ≈ 옛) — provisional
 // 이전: BALANCE_VERSION = 269; // C.840 (GDD 3-8·6-1·5-1·10-2 v6.555, 사용자 2026-12-14 "영옥은 모험으로 안나오고, 그냥 스테이지 클리어할 때만 무조건 1개" · "대기보상 너무 많이 주는데" — provisional): adventure.jade { normalFirst 1·hardFirst 1 } → { perClear 1 }(클리어마다) · chapterBossJade 5·5·15 → {} · boss.reward.firstJade 10 → 0 · idle.fullHour { laps 40·steps 480·gold 880·tiles 1.6·gear 9 } → { 10·110·435·0.3·3.6 }(직접 1시간 측정의 25% = 교감 최대, scripts/c840-idle-ratio.ts — ev 16·food 2 는 이미 25% 아래라 그대로)
 // 이전: BALANCE_VERSION = 268; // C.837 (GDD 6-17 v6.552): 스토리 모험 한 바퀴 걸음 = 1챕터 7·8·10·12 · 2-1 15 → 8-12 20(옛 평균 31.4) · 1-1·1-2 2바퀴 · 전투 수 = 걸음당 밀도 유지 · 보스방 앞 휴식 고정 삭제 · 휴식 칸 가중치 restWeight 10·바퀴마다 휴식 ≥ 1 삭제(걸음당 휴식 5.4 → 2.9%) — provisional 맵 값, 전투 수치 그대로
@@ -228,6 +229,9 @@ export const BALANCE = {
   // ── 임시값(provisional): 기획서 미정 항목을 프로토타입용으로 채우는 구역 (GDD 12장) ──
   // 여기 값은 확정이 아니다. 확정되면 기획서에 반영하고 이 구역에서 옮긴다.
   provisional: {
+    /** 속성 스킨 숨은 조건 (GDD 15절 '속성 스킨', C.848 provisional): 그 속성 블록을 이 수만큼 흡수하면(누적 — 진화해도 이어짐, 환생하면 새 몸부터) 다음에 홈에 왔을 때 그 속성 스킨을 얻는다.
+     *  기준 = 1~2챕터 첫 클리어(약 81전투, 사냥터 속성 하나 ≈ 10~13 흡수 + 다시 하기)에서 주력 속성 1개. 조건은 화면에 안 보인다 */
+    skinUnlock: { elementAbsorbs: 15 },
     // ── 흡수·리스크(P3) 임시값. 기획서 4-1: 11-3(계통·특성 풀), 11-4(리스크 수치)가 미정 ──
     absorb: {
       /* 흡수 가능 조건(weakChain3ForAbsorb 우위 체인3 횟수·우위 마무리·첫 흡수 보장)은 C.125 에 삭제 (GDD 71장: 이기면 언제나 흡수) */

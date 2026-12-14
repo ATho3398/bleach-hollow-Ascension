@@ -21,6 +21,7 @@ import { pickLook } from './engine/evolution/tierLook';
 import { pickFormLook, pickTierLook } from './engine/evolution/tierLook';
 import { lookCellOfSkin, lookCells, lookDexKey, lookSkinOf, lookUnitTable, recordLookDex } from './engine/evolution/lookDex';
 import { migrateBuild, migrateEvolution } from './saveLegacy';
+import { skinUnlocksDue } from './engine/skinUnlock';
 import { absorbModeOf, emptyLegacyMatches, emptyRunLog, emptySlotLog, type BattleRecord, type EvolutionCancelRecord, type EvolutionRecord, type FusionCharacterSummary, type FusionRecord, type HogyokuDevRecord, type HogyokuMaterialRecord, type RankBattleRecord, type IdleRecord, type RebirthRecord, type RunLog, type SlotLog, type VitalRecord, type HomeHealRecord, type IdentityRecord } from './engine/runLog';
 import { judgeCandidates, type JudgeContext } from './engine/evolution/judge';
 import { LEGACY_PET_SPLIT, REMOVED_PET_IDS } from './data/pets';
@@ -86,7 +87,8 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 136; // C.840 (GDD 10-2 v6.555): 원정 중간 저장 activeExpedition.exp.weaponDrops(무기 아이템 드롭 — 무기 해금 뒤에만, 장비와 따로). 135 → 136 변환 SAVE_MIGRATIONS[135](장비 드롭이 켜진 진행 중 원정 + 무기 열린 슬롯 = true)
+export const SAVE_FORMAT_VERSION = 137; // C.850 (GDD 15절 '시작 모습·속성 스킨' v6.565): 진화 상태 lifeElementAbsorbs(속성별 누적 흡수 — 진화해도 이어짐) · 런 로그 skinUnlocks(속성 스킨 얻음, 선택). 136 → 137 변환 SAVE_MIGRATIONS[136](누적 흡수 = 런 로그 흡수 기록에서 · 종족 설정 startSkin 보유만 추가, 지금 입은 모습 그대로)
+// 이전: SAVE_FORMAT_VERSION = 136; // C.840 (GDD 10-2 v6.555): 원정 중간 저장 activeExpedition.exp.weaponDrops(무기 아이템 드롭 — 무기 해금 뒤에만, 장비와 따로). 135 → 136 변환 SAVE_MIGRATIONS[135](장비 드롭이 켜진 진행 중 원정 + 무기 열린 슬롯 = true)
 // 이전: SAVE_FORMAT_VERSION = 135; // C.820 (GDD 9-4 v6.538, 사용자 2026-12-10 "강화하면 두 수치가 같이 조정돼야지"): 펫 강화 owned.up · 원정 펫 칸 up = { atk, spd, uniq } (옛 uval·uspd 두 축 → uniq 한 축 = 둘 중 큰 단계). 134 → 135 변환 SAVE_MIGRATIONS[134]
 // 이전: SAVE_FORMAT_VERSION = 134; // C.798 (GDD 8-7 v6.522, 사용자 2026-12-10 "그 진화체 메인블록은 못빼게 하자"): 빌드 칸 main(1번 칸 잠금 = 진화체 메인 블록, 선택) · 런 로그 진화 기록 formMain(선택). 133 → 134 변환 SAVE_MIGRATIONS[133](트랙마다 syncTrackFormMain — 메인 블록을 1번 칸으로 옮겨 잠금, 1번 칸에 있던 블록은 빈 칸·가방으로, 없으면 1개 지급)
 // 이전: SAVE_FORMAT_VERSION = 133; // C.798 (GDD 9-1, 사용자 2026-12-10 "각인 슬롯 자체는 강화 없애. 아예 시스템상 없애."): 트랙 weapon.parts 에서 각인 부위(engrave) 삭제 — 부위 3개 · weapon.engraves = 늘 3칸 · 각인석 id 에 강화 꼬리('eg:<효과>:<등급>:<1~3>', 강화 0 은 옛 id 그대로) · 런 로그 weapon kind 'plus'(각인석 강화)·'fuse'(합성, success·mats). 132 → 133 변환 SAVE_MIGRATIONS[132](각인 부위에 쓴 골드·제련석 환급 · 칸 3칸).
@@ -3285,8 +3287,44 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   134: (save) => migratePetUps(save), // C.820 펫 고유 특성 강화 한 축
   // 135 → 136 (C.840, GDD 10-2 v6.555): 각인석 드롭이 gearDrops → weaponDrops(무기 해금 뒤에만). 진행 중 원정 = 옛 gearDrops 이고 무기가 열린 슬롯이면 true, 아니면 없음
   135: (save) => migrateWeaponDrops(save),
+  // 136 → 137 (C.850, GDD 15절 '시작 모습·속성 스킨'): 누적 속성 흡수 채우기 + 시작 스킨 보유(입지는 않는다 — 지금 모습 유지)
+  136: (save) => migrateSkinUnlocks(save),
   133: (save) => forEachTrack(save, (t) => { if (isRec(t.build) && Array.isArray(t.build.slots) && Array.isArray(t.build.owned) && isRec(t.evolution)) syncTrackFormMain(t); }), // C.798 메인 블록 1번 칸
 };
+
+/** 형식 136 → 137 (C.850, GDD 15절 '시작 모습·속성 스킨'): 캐릭터 트랙마다 진화 상태 lifeElementAbsorbs = 런 로그 흡수 기록(흡수함·속성 있음·능력치만 아님)의 속성별 수와
+ *  지금 단계 elementAbsorbs 중 큰 값. 종족 설정 startSkin 이 있는 트랙이면 그 스킨을 슬롯 공유 보유 목록에 넣는다(장착은 안 한다 — 지금 모습 그대로) */
+export function migrateSkinUnlocks(save: SaveData): void {
+  const owned = (save.shared as unknown as Record<string, unknown> | undefined)?.cosmetics;
+  forEachTrack(save, (t) => {
+    const evo = (t as unknown as Record<string, unknown>).evolution;
+    if (!isRec(evo)) return;
+    const life: Record<string, number> = {};
+    const log = (t as unknown as Record<string, unknown>).runLog;
+    const absorbs = isRec(log) && Array.isArray(log.absorbs) ? log.absorbs : [];
+    for (const a of absorbs) {
+      if (!isRec(a) || a.absorbed !== true || typeof a.element !== 'string' || a.mode === 'stat') continue;
+      life[a.element] = (life[a.element] ?? 0) + 1;
+    }
+    if (isRec(evo.elementAbsorbs)) for (const [k, v] of Object.entries(evo.elementAbsorbs)) if (typeof v === 'number' && v > (life[k] ?? 0)) life[k] = v;
+    evo.lifeElementAbsorbs = life;
+    const start = FACTIONS.find((f) => f.id === t.factionId)?.startSkin;
+    if (start && !t.transcendentId && Array.isArray(owned) && !owned.includes(skinItemId(start))) owned.push(skinItemId(start));
+  });
+}
+
+/** 속성 스킨 받기 (GDD 15절 '속성 스킨', C.850): 지금 캐릭터 트랙이 숨은 조건(속성 누적 흡수)을 채운 스킨을 보유 목록에 넣고 런 로그에 남긴다.
+ *  홈(방)에 올 때 부른다. 돌려주는 값 = 이번에 새로 얻은 스킨 id(없으면 빈 목록) — 한 번 얻으면 다시 안 나온다(창은 한 번만) */
+export function claimSkinUnlocks(save: SaveData, nowMs: number): string[] {
+  if (save.transcendentId) return [];
+  const life = save.evolution.lifeElementAbsorbs;
+  const due = skinUnlocksDue(save.factionId, life, save.shared.cosmetics);
+  for (const s of due) {
+    save.shared.cosmetics.push(skinItemId(s.id));
+    (save.runLog.skinUnlocks ??= []).push({ at: nowMs, skinId: s.id, element: s.unlockElement!, absorbs: life?.[s.unlockElement!] ?? 0, tierIndex: save.evolution.tierIndex });
+  }
+  return due.map((s) => s.id);
+}
 
 /** 형식 135 → 136 (C.840, GDD 10-2 v6.555): 트랙마다 원정 중간 저장(activeExpedition.exp)에 weaponDrops — 옛 gearDrops 가 켜졌고 슬롯 공유 해금에 무기가 있으면 true */
 export function migrateWeaponDrops(save: SaveData): void {
@@ -4710,8 +4748,9 @@ export function pickStartLook(faction: Pick<FactionConfig, 'id' | 'startLooks'>,
 
 /** 뽑은 외형을 새 세이브에 입힌다: 스킨을 보유 목록에 넣고 장착(기본 외형 null 이면 스킨은 그대로). 외형은 그림만 — 능력치 편향 없음 (GDD 78, C.132).
  *  환생·트랙 만들기는 부르지 않는다(외형 유지). 돌려주는 값 = 뽑힌 스킨 id(기본이면 null) */
-export function applyStartLook(save: SaveData, faction: Pick<FactionConfig, 'id' | 'startLooks'>, rnd: number): string | null {
-  const look = pickStartLook(faction, rnd);
+export function applyStartLook(save: SaveData, faction: Pick<FactionConfig, 'id' | 'startLooks' | 'startSkin'>, rnd: number): string | null {
+  // 시작 스킨 (GDD 15절 '시작 모습', C.850): 종족 설정 startSkin 이 있으면 추첨 없이 그 스킨
+  const look = faction.startSkin && canWear(faction.id, faction.startSkin) ? faction.startSkin : pickStartLook(faction, rnd);
   if (look === null) return null;
   if (!save.shared.cosmetics.includes(skinItemId(look))) save.shared.cosmetics.push(skinItemId(look));
   return equipSkin(save, look) ? look : null;

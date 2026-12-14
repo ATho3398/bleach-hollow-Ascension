@@ -8,6 +8,7 @@
   "logo": "logo-shinigami",
   "genderLookFromTier": 1,
   "startLooks": [],
+  "startSkin": null,
   "specialLooks": [],
   "skinGroups": [
     { "id": "shinigami", "name": "사신", "tiers": [1, 2, 3, 4] },

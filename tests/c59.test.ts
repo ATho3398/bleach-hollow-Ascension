@@ -112,6 +112,7 @@ describe('세이브 형식 23 마이그레이션 (트랙 1개짜리, 데이터 �
       if (['evolution', 'formDex', 'runLog', 'build'].includes(k)) continue; // build: C.798 형식 133 — 4단계 몸이면 메인 블록 지급·1번 칸 잠금 (아래 따로 본다)
       if (k === 'story') { expect((m as unknown as Record<string, unknown>).story, k).toBeUndefined(); continue; } // C.734 형식 124: 옛 스토리 진행 칸은 버린다 // C.220 형식 57: 5단계 → 4단계 진화 상태·진화체 id 를 옮긴다 (saveTier4.test.ts)
       const got = (m as unknown as Record<string, unknown>)[k];
+      if (k === 'shared') ((v as Record<string, unknown>).cosmetics as string[]).push('skin-hollowstart'); // C.850 형식 137: 호로 트랙 = 시작 스킨 보유만 추가(입지 않음)
       if (k === 'nest') delete (v as Record<string, unknown>).lastMealAt; // C.406: 쇠약 시계는 옮길 때 '지금'으로 다시 센다 (형식 76)
       if (typeof v === 'object' && v !== null && !Array.isArray(v)) expect(got, k).toMatchObject(v);
       else expect(got, k).toEqual(v);

@@ -30,7 +30,7 @@ describe('205장: 적 덩치 종이인형 (사용자 2026-11-09 "적으로 나�
   });
   it('덩치 색 외형은 모두 같은 몸·같은 동작(모션 통일), 그림만 색 폴더', () => {
     const brutes = Object.entries(HUMANOID.looks).filter(([, l]) => l.body === 'hb');
-    expect(brutes.length).toBe(10);
+    expect(brutes.length).toBe(19); // C.850: + 시작 스킨 brute-start · 속성 스킨 brute-el-<속성> 8
     const base = resolveMotions(HUMANOID, MOTIONS, MOTION_SETS, 'hb');
     for (const [id, l] of brutes) {
       expect(typeof l.color, id).toBe('string');

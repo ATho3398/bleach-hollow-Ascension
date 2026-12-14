@@ -103,6 +103,8 @@ export interface SkinEntry {
   variants: SkinVariant[];
   /** 그림 대기 (자리 표시 그림) */
   waiting?: boolean;
+  /** 숨은 조건 스킨인데 아직 못 얻음 (GDD 15절 '속성 스킨', C.850): 이름 '???'·실루엣·누를 수 없음 — 조건은 어디에도 안 보인다 */
+  secret?: boolean;
 }
 
 /** 캐릭터 스킨 목록 (분류 붙임). 옵션은 modelLookOptions 와 같다 */
@@ -135,6 +137,11 @@ export function characterSkinEntries(factionId: string, o: { test: boolean; owne
       const sub = d.cls === 'form' ? groupOfTier(d.tier) : d.cls === 'limited' ? (d.limited ?? LIMITED_SUBS[0]) : '';
       push(key, () => ({ key, name: d.look ? d.look.groupName : opt.label, cls: d.cls, sub, group: opt.group, variants: [] }), { id: d.id, ...(d.look ? { element: d.look.variant } : {}) });
     }
+  }
+  // 숨은 조건 스킨 (C.850): 못 얻은 것은 '???' 잠긴 칸 (테스트 모드는 위에서 이미 전부 보인다)
+  if (!o.test) for (const d of skinsFor(factionId)) {
+    if (d.unlockElement === undefined || o.owned.includes(skinItemId(d.id))) continue;
+    out.push({ key: `secret:${d.id}`, name: '???', cls: d.cls, sub: d.cls === 'form' ? groupOfTier(d.tier) : '', group: 'skin', variants: [{ id: d.id }], secret: true });
   }
   return out;
 }

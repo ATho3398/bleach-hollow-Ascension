@@ -3,7 +3,7 @@
 // 분류·중분류 이름은 데이터(스킨 cls·종족 설정 skinGroups/단계 이름)에서 — 종족 분기 없음.
 import { charArt } from '../../data/art/manifest';
 import { characterSkinEntries, LIMITED_SUB_NAMES, SKIN_CLASS_NAMES, skinSubGroups, type SkinEntry, type SkinVariant } from '../../data/skins/lookOptions';
-import { SKIN_CLASSES, type SkinClass } from '../../data/skins';
+import { getSkin, SKIN_CLASSES, type SkinClass } from '../../data/skins';
 import { elementName } from '../../data/elements';
 import { SKIN_SUB_EMPTY } from '../../data/shop';
 import { artTierIndexOf, equipSkin, type SaveData } from '../../game';
@@ -117,6 +117,13 @@ export function characterSkinTab(faction: FactionConfig, save: SaveData, test: b
     out.push(n);
   }
   const cards = rows.map((e) => {
+    // 숨은 조건 스킨 (C.850): 못 얻은 칸 = '???' + 검은 실루엣, 눌러도 조건은 안 알려 준다
+    if (e.secret) {
+      const src = previewSrc(faction, save, e.variants[0]!.id);
+      const art = src ? imageArt(src) : iconArt('i-lock');
+      art.classList.add('bha-skinpick__secret');
+      return itemCard({ id: e.key, name: e.name, art, detail: '', badge: '잠김', state: 'locked', foot: '???', onClick: () => { showToast({ eyebrow: '스킨', title: '아직 얻지 못한 스킨' }, 0, 2000); } });
+    }
     const w = wornIndex(e, save);
     const v = e.variants[Math.max(0, w)]!;
     const src = previewSrc(faction, save, v.id);
@@ -131,4 +138,28 @@ export function characterSkinTab(faction: FactionConfig, save: SaveData, test: b
   });
   out.push(itemGrid(cards, SKIN_SUB_EMPTY));
   return out;
+}
+
+/** 스킨 획득 창 (GDD 15절 '속성 스킨', C.850): '스킨 획득!' + 스킨 그림 + [닫기][장착]. 여러 개면 닫을 때마다 다음 것을 차례로. 조건 글은 없다.
+ *  changed = 장착해서 다시 그려야 할 때, done = 마지막 창까지 닫힌 뒤 */
+export function openSkinUnlocks(faction: FactionConfig, save: SaveData, ids: readonly string[], changed: () => void, done?: () => void): void {
+  const [id, ...rest] = ids;
+  const d = id ? getSkin(id) : undefined;
+  if (!id || !d) { done?.(); return; }
+  const src = previewSrc(faction, save, id);
+  const art = src ? imageArt(src) : iconArt('i-rare');
+  let equipped = false;
+  let close: () => void = () => {};
+  close = itemDialog({
+    id: `skin-unlock:${id}`, heading: '스킨 획득!', name: d.name, desc: '', art, hero: true, cls: 'bha-skinunlock',
+    content: [el('p', 'bha-faint', '가방 > 스킨에서 언제든 바꿀 수 있다.')],
+    actions: [{
+      key: 'skin-unlock-equip', variant: 'primary', label: () => '장착',
+      onClick: () => { if (equipSkin(save, id)) equipped = true; close(); },
+    }],
+    onClose: () => {
+      if (equipped) changed();
+      window.setTimeout(() => openSkinUnlocks(faction, save, rest, changed, done), 0);
+    },
+  });
 }
