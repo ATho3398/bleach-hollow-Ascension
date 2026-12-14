@@ -21,9 +21,9 @@ describe('C.732 ④ 자동 진행 = 환생 1회부터', () => {
     expect(autoRunUnlocked(3)).toBe(true);
   });
   it('모험 준비: 잠기면 자물쇠 + 짧은 표시, 눌러도 설정 창이 안 열린다 (app 도 같은 조건)', () => {
-    const plan = src('ui/planView.ts');
-    expect(plan).toContain("icon: autoLock ? 'i-lock' : 'i-loop'");
-    expect(plan).toContain('if (!autoLock) onAutoStart(');
+    const plan = src('ui/planView.ts') + src('ui/bha/departRow.ts'); // C.839
+    expect(plan).toContain("icon: lock ? 'i-lock' : 'i-loop'");
+    expect(plan).toContain('if (!lock) onAuto(');
     const app = src('ui/app.ts');
     expect(app).toContain('if (save && autoRunUnlocked(save.rebirth.count)) openAutoRunSettings(');
     expect(app).toContain("autoLocked: `환생 ${BALANCE.provisional.autoRun.minRebirths}회`");

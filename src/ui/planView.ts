@@ -11,9 +11,8 @@ import { elementName } from '../data/elements';
 import { button, el, icon, mountApp } from './bha/dom';
 import { enableDragScrollY } from './bha/dragScroll';
 import { groundSceneBg, sceneBgEl } from './bha/sceneBg';
-import { openTilePick } from './tilePickView';
+import { departRow } from './bha/departRow';
 import { infoTip, type InfoGroup } from './bha/infoTip';
-import { confirmDialog } from './confirmDialog';
 import { multPct, numLine } from '../data/help/textFormat';
 import { BALANCE } from '../config/balance';
 
@@ -115,26 +114,11 @@ export function groundDetail(faction: FactionConfig, g: GroundDef): InfoGroup {
   return { title: groundName(faction, g.id, GROUNDS.indexOf(g)), lines: [numLine('적', `체력 ${hp}%`, `공격 ${atk}%`)] };
 }
 
-/** 출발 체력 경고 문턱 (GDD 193장 2): 이 비율 아래로 [출발]을 누르면 확인 창 */
-export function lowDepartHp(hpFraction: number | undefined): boolean {
-  return hpFraction !== undefined && hpFraction < BALANCE.provisional.nest.care.departWarnHp;
-}
+export { lowDepartHp } from './bha/departRow';
 
 export function planView(root: HTMLElement, faction: FactionConfig, exp: ExpeditionState, tierIndex: number, h: PlanViewHandlers): void {
   /** 갈래 지도 출발 전 고른 타일 (GDD 6-17 '최대 5개') */
   const branchPicked: string[] = [...(exp.branch?.picked ?? [])];
-  /** [타일 배치] 버튼 (GDD 6-17 ① v6.514, C.790 — 사용자 2026-12-10 "모험 출발or자동 모험 누르면 타일 배치 버튼 따로 만들어서 눌러서 할 수 있게해"):
-   *  옛 '가져갈 타일 n/5' 칩 줄 대신 [출발]·[자동 진행] 줄의 같은 버튼 틀 + 작은 'n/5' — 누르면 가져갈 타일 고르기 창 */
-  const tileBtn = (): HTMLButtonElement => {
-    const max = BALANCE.provisional.maze.picksMax;
-    const b = button({ label: '타일 배치', icon: 'i-deck', size: 'lg', onClick: () => openTilePick({ factionId: faction.id, deck: exp.deck, picked: branchPicked, max, onConfirm: (ids) => { branchPicked.splice(0, branchPicked.length, ...ids); paint(); } }) });
-    const sub = el('span', 'bha-badge bha-num bha-plan__tilecount'); // 버튼 안 오른쪽 작은 숫자 배지 (고정 폭)
-    const paint = () => { sub.textContent = `${branchPicked.length}/${max}`; b.dataset.tilePicked = String(branchPicked.length); };
-    b.dataset.tileBtn = '';
-    b.append(sub);
-    paint();
-    return b;
-  };
   beginPlanning(exp);
   // 첫 진화 전 타일 잠김(GDD 64장 1번)이면 바둑판을 아예 만들지 않는다 (C.170, GDD 100장 #23: 한 줄 안내 + 바로 [출발])
   // 갈래 지도 (GDD 6-17, C.597): 길 배치판·프리셋 대신 '이번 모험 타일 최대 5개' 고르기 줄 — 이벤트 칸을 밟으면 고른 타일 중 하나
@@ -297,41 +281,23 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   if (back) back.dataset.planBack = '';
   head.append(...(back ? [back] : []), stageHead ?? title, grow, help);
 
-  // 체력이 문턱 아래면 [출발] 전에 확인 창 (GDD 193장 2) — 기본 선택 = 그만
-  // auto = [자동 진행]으로 출발 (C.703): 갈림길·흡수를 자동으로 — 수동 [출발]은 늘 끈 채
+  // 아래 [출발] 줄 = 공용 출발 줄 (C.839 — 스토리 모험 스테이지 창과 같은 부품): 같은 폭 칸 [타일 배치 n/5] · [자동 진행] · [출발] (C.822)
+  // auto = [자동 진행]으로 출발 (C.703): 갈림길·흡수를 자동으로 — 수동 [출발]은 늘 끈 채. 낮은 체력 확인 창은 부품 안 (GDD 193장 2)
   const depart = (auto: boolean) => {
     if (branchMode) pickBranchTiles(exp, branchPicked);
     setBranchAuto(exp, auto);
     h.onStart(finishPlanning(exp));
   };
-  const tryDepart = (auto: boolean) => {
-    if (h.hpNoWarn || !lowDepartHp(h.hpFraction)) return depart(auto);
-    confirmDialog({
-      title: '체력이 낮다',
-      body: `체력이 ${Math.round((h.hpFraction ?? 1) * 100)}%다. 지면 이번에 얻은 것을 잃는다. 그래도 나간다.`,
-      yes: '출발', no: '그만', danger: true, onYes: () => depart(auto),
-    });
-  };
-  const start = button({ label: '출발', icon: 'i-play', variant: 'primary', size: 'lg', block: true, onClick: () => tryDepart(false) });
-  const onAutoStart = h.onAutoStart;
-  const autoLock = h.autoLocked;
-  const autoStart = onAutoStart && branchMode ? button({ label: '자동 진행', icon: autoLock ? 'i-lock' : 'i-loop', size: 'lg', onClick: () => { if (!autoLock) onAutoStart(() => tryDepart(true)); } }) : null;
-  if (autoStart) autoStart.dataset.autoStart = autoLock ? 'locked' : '';
-  if (autoStart && autoLock) {
-    // 잠김 (C.732): 자물쇠 + '환생 1회' 짧은 표시만(설명 문장 없음) — 흐림·aria-disabled, 눌러도 아무 창도 안 열린다
-    autoStart.classList.add('is-locked', 'is-disabled');
-    autoStart.setAttribute('aria-disabled', 'true');
-    autoStart.append(el('span', 'bha-badge bha-plan__autolock', autoLock)); // 버튼 안 오른쪽 작은 배지 — 한 줄 (C.822)
-  }
-  start.dataset.sc = 'go';
+  const { row: go, start } = departRow({
+    factionId: faction.id, deck: exp.deck, picked: branchPicked, tiles: branchMode && !h.tilesLocked,
+    ...(h.onAutoStart && branchMode ? { onAutoStart: h.onAutoStart } : {}),
+    ...(h.autoLocked ? { autoLocked: h.autoLocked } : {}),
+    ...(h.hpFraction !== undefined ? { hpFraction: h.hpFraction } : {}),
+    ...(h.hpNoWarn ? { hpNoWarn: true } : {}),
+    onGo: depart,
+  });
+  go.classList.add('bha-dock');
   goBtn = start;
-  // [출발] = 화면 아래 고정 띠 (GDD 100장 #3·#22, v2 .bha-dock 56): 스크롤하지 않아도 늘 보인다. 왼쪽 = 출발 체력 n% (GDD 193장 2)
-  const go = el('div', 'bha-dock bha-plan__go');
-  // '체력 n%' 표기 삭제 (C.822 — 사용자 2026-12-10 "체력 표기 필요 없잖아 그냥 체력 빼고 타일배치버튼 이쁘게 다시 만들어"). 낮은 체력 확인 창(hpFraction)은 그대로
-  // 아래 줄 = 같은 폭 칸 3개(타일 배치 · 자동 진행 · 출발) — 칸이 버튼 자리·폭을 정해 글자·'n/5'·잠김 표시가 바뀌어도 1px 도 안 움직인다
-  const goBtns = [...(branchMode && !h.tilesLocked ? [tileBtn()] : []), ...(autoStart ? [autoStart] : []), start];
-  go.style.setProperty('--go-n', String(goBtns.length));
-  go.append(...goBtns);
   // 처음 고른 곳 = 마지막에 간 사냥터(열린 곳만, GDD 6-2) · 내 단계 ★
   pick(GROUNDS.find((g) => g.id === exp.groundId && groundOpen(g)) ?? GROUNDS.find(groundOpen) ?? GROUNDS[0]!);
   if (h.stageTitle) {

@@ -70,10 +70,10 @@ describe('C.170 원정 출발·걷기·일시정지·설정', () => {
     const css = read('src/ui/bha/expedition.css');
     // 리디자인 v2 (GDD 183장 S06): 화면 스크롤 없음 — 고정 자리 + 넘치는 칸(설명·가진 타일)만 안에서 스크롤, [출발] = 아래 고정 띠(.bha-dock 56)
     expect(css).toMatch(/\.bha-lcd \.bha-app\.bha-plan \{[^}]*overflow: hidden;/);
-    expect(read('src/ui/planView.ts')).toContain("const go = el('div', 'bha-dock bha-plan__go');");
+    expect(read('src/ui/planView.ts')).toContain("go.classList.add('bha-dock');"); // C.839 출발 줄 = departRow
     const pv = read('src/ui/planView.ts');
     expect(pv).not.toContain('roadPlanner('); // C.794: 옛 루프 길 배치판 삭제 — 미로 모험 = [타일 배치] 버튼 (잠김이면 버튼 없음)
-    expect(pv).toContain('const goBtns = [...(branchMode && !h.tilesLocked ? [tileBtn()] : []), ...(autoStart ? [autoStart] : []), start];'); // C.822 같은 폭 3칸
+    expect(pv).toContain('tiles: branchMode && !h.tilesLocked,'); // C.822 같은 폭 3칸 → C.839 공용 출발 줄(departRow)
   });
   it('걷기 화면 위 가운데 길 칸 줄은 C.176 에 삭제 (GDD 104장 3)', () => {
     expect(read('src/ui/expeditionView.ts')).not.toContain('bha-exp__strip');

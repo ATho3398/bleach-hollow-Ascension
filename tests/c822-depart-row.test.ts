@@ -8,11 +8,11 @@ const read = (p: string) => readFileSync(p, 'utf8');
 
 describe('C.822 모험 준비 아래 줄', () => {
   it("체력 표기 없음 · 같은 폭 칸 그리드(--go-n) · 'n/5'·'환생 1회' = 버튼 안 배지", () => {
-    const pv = read('src/ui/planView.ts');
+    const pv = read('src/ui/planView.ts') + read('src/ui/bha/departRow.ts'); // C.839
     expect(pv).not.toContain("'bha-plan__hp");
-    expect(pv).toContain("go.style.setProperty('--go-n', String(goBtns.length));");
+    expect(pv).toContain("row.style.setProperty('--go-n', String(btns.length));");
     expect(pv).toContain("el('span', 'bha-badge bha-num bha-plan__tilecount')");
-    expect(pv).toContain("el('span', 'bha-badge bha-plan__autolock', autoLock)");
+    expect(pv).toContain("el('span', 'bha-badge bha-plan__autolock', lock)");
     const css = read('src/ui/bha/expedition.css');
     expect(css).toContain('.bha-plan__go.bha-sdg__go { display: grid; grid-template-columns: repeat(var(--go-n, 3), minmax(0, 1fr));');
     expect(css).toMatch(/\.bha-plan__tilecount \{ width: 3\.4em;/);

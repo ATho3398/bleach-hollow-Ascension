@@ -22,7 +22,7 @@ import { applyEvolutionToParams, baseStatsOf, currentStats, formDisplayName, isF
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
 import { TITLES, titleName } from '../data/titles';
 import { EVOLVE_HINT, type GrowthInput } from './bha/growthLogic';
-import { abortExpedition, pickBranchTiles, battleTimeFailOf, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
+import { abortExpedition, beginPlanning, finishPlanning, pickBranchTiles, battleTimeFailOf, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
 import { towerResultView, towerView } from './towerView';
 import { bossRushName, dailyName, powerText, raidName, specialDungeonView, specialHead, specialHubView, specialResultView } from './specialDungeonView';
 import { bossRushDiffRA, bossRushEnemy, createSpecialCombat, dailyRA, raidDiffRA, dailyEnemies, dayStartOf, hpFractionAfter, type BossRushEntry, type DailyDungeonId, type RaidEntry, type SpecialMode, type SpecialTab } from '../engine/specialDungeon';
@@ -162,7 +162,7 @@ import { PRACTICE_DUMMY_ID, practiceArenaEnemy, practiceFlagsOf, practiceFoes } 
 import { frontierStage, isDiffOpen, isStageOpen, rememberDepart, rememberedTiles } from '../engine/adventure';
 import { pickableTile } from './tilePickView';
 import { clampEndlessLevel, endlessRecommend, endlessUnlocked } from '../engine/endless';
-import { chapterMapView, DIFF_NAMES, ENDLESS_NAME } from './chapterMapView';
+import { chapterMapView, DIFF_NAMES, ENDLESS_NAME, type StageDepartOpts } from './chapterMapView';
 import { chapterOfStage } from '../data/adventure';
 import type { StageDiff } from '../engine/difficulty';
 import { initTestMode, isTestMode, keyringTestTap, testSpeed } from './testMode';
@@ -1822,7 +1822,7 @@ export function startApp(host: HTMLElement): void {
   }
 
   // ── 원정 ──
-  /** 일반 모험 챕터 맵 (GDD 6-2, C.692 — C안): 월드맵 '모험' → 챕터 맵 → 노드 → 오른쪽 판 [출발 준비] → 모험 준비. 뒤로 = 월드맵 */
+  /** 일반 모험 챕터 맵 (GDD 6-2, C.692 — C안): 월드맵 '모험' → 챕터 맵 → 노드 → 스테이지 창 [타일 배치][자동 진행][출발] → 원정 (C.839 — 옛 모험 준비 화면 단계 없음). 뒤로 = 월드맵 */
   function chapterMapScreen(faction: FactionConfig): void {
     if (!save) return;
     nav.push({
@@ -1831,7 +1831,9 @@ export function startApp(host: HTMLElement): void {
         setBgm('expedition');
         chapterMapView(root, faction, save!, {
           onWorld: () => nav.back(),
-          onStart: (id, diff) => departScreen(faction, false, { id, diff }),
+          // 스테이지 창 아래 출발 줄 (GDD 6-2 v6.554, C.839 — 사용자 "출발준비 누르면 아예 새 창으로 넘기지 말고, 그 출발준비 누르는 창에다가 정보랑 설정할 수 있는 것들을 띄워"):
+          // [닫기][타일 배치 n/5][자동 진행][출발] — 옛 [출발 준비] → 모험 준비 화면 단계 없음. 가져갈 타일 = 모험 기억(C.792)으로 미리 골라 둔 것, 창을 닫았다 열어도 유지
+          depart: storyDepartOpts(faction, save!),
           onChange: () => persist(),
           // [무한 모험] (GDD 6-18, C.738): 환생 1회부터 — 잠기면 자물쇠 + '환생 1회', 눌러도 안 열림
           onEndless: () => { if (save && endlessUnlocked(save.rebirth.count)) departScreen(faction, false, undefined, save.adventure.memory.level ?? endlessRecOf(save)); }, // 처음 = 마지막에 출발한 난이도, 없으면 추천 (C.751 → C.792 모험 기억)
@@ -1847,53 +1849,49 @@ export function startApp(host: HTMLElement): void {
     return endlessRecommend({ stats: currentStats(s.evolution, s.factionId, statBonusOf(s).total), hogyokuDamage: hogyokuDamageOfSave(s) });
   }
 
-  /** 모험 준비 (스테이지 모험 · endless = 무한 모험 난이도 1~20 — GDD 6-18, C.738: 같은 준비 틀 · C.739 난이도 = 그림 칸 오른쪽 아래 ◀ n ▶) */
-  function departScreen(faction: FactionConfig, replace = false, stagePick?: { id: string; diff: StageDiff }, endless?: number): void {
-    if (!save || careBlocked(save)) return;
-    const endLevel = endless !== undefined ? clampEndlessLevel(endless) : null; // 난이도 1~20 전부 (C.751 잠금 삭제)
-    const endRec = endLevel !== null ? endlessRecOf(save) : 0; // 추천 난이도 — 화면 열 때 한 번
-    const stage0 = stagePick ?? (isStageOpen(save.adventure, save.adventure.last.stage, save.adventure.last.diff) ? save.adventure.last : { stage: frontierStage(save.adventure).id, diff: 'normal' as const });
-    const stageSel = 'id' in stage0 ? stage0 : { id: stage0.stage, diff: isDiffOpen(save.adventure, stage0.stage, stage0.diff) ? stage0.diff : 'normal' as const };
+  /** 원정 한 판 만들기 (스토리 스테이지 · endLevel = 무한 모험 난이도) — 출발 전 상태(저장 안 함) */
+  function buildAdventure(faction: FactionConfig, stageSel: { id: string; diff: StageDiff }, endLevel: number | null): ExpeditionState {
+    const s = save!;
     const exp = createExpedition({
       factionId: faction.id,
       seed: Math.floor(Math.random() * 2 ** 32),
-      runId: nextRunId(save),
-      hunger: save.nest.hunger,
-      condition: save.nest.condition,
-      bond: save.nest.bond,
-      rebirths: save.rebirth.count,
-      care: departCareOf(save), // 쇠약·피곤 (GDD 102-2)
-      hpFraction: departHpOf(save), // 홈 체력 그대로 출발 (GDD 123장 2)
-      deck: ownedTileList(save.tiles, faction.id),
-      risk: save.nest.risk,
-      build: save.build,
-      evolution: save.evolution,
-      groundId: lastGround(save),
+      runId: nextRunId(s),
+      hunger: s.nest.hunger,
+      condition: s.nest.condition,
+      bond: s.nest.bond,
+      rebirths: s.rebirth.count,
+      care: departCareOf(s), // 쇠약·피곤 (GDD 102-2)
+      hpFraction: departHpOf(s), // 홈 체력 그대로 출발 (GDD 123장 2)
+      deck: ownedTileList(s.tiles, faction.id),
+      risk: s.nest.risk,
+      build: s.build,
+      evolution: s.evolution,
+      groundId: lastGround(s),
       // 원정 난이도 ★ (GDD 32-1): 기본 = 내 단계(권장), 배치 단계에서 연 ★ 안에서 바꾼다
-      difficulty: defaultDifficulty(save),
-      streak: streakFor(save, defaultDifficulty(save)),
+      difficulty: defaultDifficulty(s),
+      streak: streakFor(s, defaultDifficulty(s)),
       // 일반 모험 스테이지 (C.680, GDD 6-1 v6.407): 챕터 맵 화면 전 임시 = 지금 도전할 스테이지(열린 것 중 가장 높은 곳)·노멀
       stage: endLevel !== null ? { ...stageSel, mode: 'endless', level: endLevel } : stageSel, // 끝방 보스 확률 = 이번 모험의 바퀴 (v6.463) · 무한 모험 = 난이도 (엔진이 챕터 스테이지로 바꾼다)
-      liberationTrained: liberationAccess(save).trained,
+      liberationTrained: liberationAccess(s).trained,
       // 타일 변수 5종 (GDD 25-5): 드래프트·인접 시너지·이벤트 타일·바퀴 변이. 상인은 가진 골드로 산다
       tileVariants: true,
-      gold: save.shared.tradeCoins,
-      statBonus: statBonusOf(save).total,
-      hogyokuDamage: hogyokuDamageOfSave(save),
+      gold: s.shared.tradeCoins,
+      statBonus: statBonusOf(s).total,
+      hogyokuDamage: hogyokuDamageOfSave(s),
       // 첫 진화 전에는 타일 잠김 (GDD 64장): 드래프트·이벤트 타일 없음
-      tilesLocked: !tilesUnlocked(save),
+      tilesLocked: !tilesUnlocked(s),
       // 펫 (GDD 90장): 데리고 다니는 펫(친밀도까지) · 바퀴 끝 보상 펫
-      pet: petsUnlocked(save) ? carriedPet(save.shared.pets) : null, // 펫 = 첫 환생 뒤 (GDD 241-0)
-      pet2: carriedPetsOf(save).pet2, // 2번째 칸 펫 (GDD 8-7 1차 추성, C.506)
-      petDrops: petsUnlocked(save),
-      gear: loadoutCarry(save),
-      gearDrops: gearUnlocked(save), // 장비 = 2단계부터 (GDD 241-0)
+      pet: petsUnlocked(s) ? carriedPet(s.shared.pets) : null, // 펫 = 첫 환생 뒤 (GDD 241-0)
+      pet2: carriedPetsOf(s).pet2, // 2번째 칸 펫 (GDD 8-7 1차 추성, C.506)
+      petDrops: petsUnlocked(s),
+      gear: loadoutCarry(s),
+      gearDrops: gearUnlocked(s), // 장비 = 2단계부터 (GDD 241-0)
       // 미로 (GDD 6-17 — C.597 갈래 지도 → C.609 사각 미로): 일반 모험 = 바퀴 대신 사각 미로 한 판. 자동 모드는 갈림길 카드 창·걷기 지도의 [자동]
       branch: true,
     });
     // 모험 기억 (GDD 6-2 v6.516, C.792): 지난번 가져간 타일 구성을 미리 골라 둔다 — 지금 가진 것만(종류마다 가진 장수까지), 미로에 못 가져가는 타일은 뺀다
-    if (tilesUnlocked(save)) {
-      const mem = rememberedTiles(save.adventure.memory.tiles, exp.deck).filter(pickableTile);
+    if (tilesUnlocked(s)) {
+      const mem = rememberedTiles(s.adventure.memory.tiles, exp.deck).filter(pickableTile);
       if (mem.length) pickBranchTiles(exp, mem);
     }
     // 테스트 패널 [불러오기] 원정 예약 (GDD 112장 2): 이벤트 타일은 첫 빈 칸, 변이는 1바퀴에
@@ -1902,6 +1900,62 @@ export function startApp(host: HTMLElement): void {
       const what = [f.eventTile ? tileName(f.eventTile, faction.id) : null, f.mutation ? mutationName(f.mutation, faction.id) : null].filter(Boolean).join(' · ');
       if (what) showToast({ eyebrow: '테스트', title: '불러온 것을 놓았다', meta: what }, 0, 2400);
     }
+    return exp;
+  }
+
+  /** 원정 출발 (옛 모험 준비 [출발] 몸통 — 스토리 스테이지 창 출발 줄·무한 모험 준비 화면이 같이 쓴다). replace = 준비 화면을 원정으로 바꾼다 */
+  function launchAdventure(faction: FactionConfig, exp: ExpeditionState, replace: boolean): void {
+    const s = save!;
+    s.difficulty.last = exp.difficulty;
+    if (exp.stage && exp.stage.mode !== 'endless') s.adventure.last = { stage: exp.stage.id, diff: exp.stage.diff };
+    if (battleItemUnlocked(s)) departFillBattleSlot(s); // 출발 때 빈 소모품 칸이면 자동으로 (GDD 212장 4) — 칸이 열린 뒤에만 (241-0)
+    const sortieUsed = departSortie(s, exp); // 출정품: 칸마다 1개 소모 → 이 원정 효과 (GDD 241-D 5)
+    rememberDepart(s.adventure, { mode: exp.stage?.mode === 'endless' ? 'endless' : 'story', level: exp.stage?.level ?? null, tiles: exp.branch?.picked ?? [] }); // 모험 기억 (C.792): 다음에 모험을 열면 이 모드·난이도·타일로
+    setBranchAutoBlocks(exp, s.autoBlocks); // 자동 블록 켜기/끄기 (GDD 6-17 자동 ②, C.731): 자동 진행 설정 창의 트랙 설정을 이 원정에
+    spendBranchTiles(s, exp); // 미로 타일 = 소모품 (GDD 6-17 v6.314, C.611): 골라 가져간 타일은 출발하는 순간 가방에서 사라진다(이벤트 칸을 밟았는지·자동 모드와 무관)
+    if (sortieUsed.length) showToast({ eyebrow: '출정품', title: sortieUsed.map((id) => consumableName(id)).join(' · '), meta: '이번 모험 동안 효과' }, 0, 2400);
+    activeExp = exp;
+    saveProgress(exp); // 이어하던 원정이 있었다면 여기서 덮어쓴다 = 패배 처리 없이 버려진다
+    // 원정 흐름(지도·전투·흡수·결과)은 한 덩어리라 취소로 빠져나가지 않는다(locked). 끝나면 홈으로
+    const entry = { id: 'expedition', locked: true, render: () => { armEnterFx(); showExpedition(faction, exp, '출발!'); root.scrollTop = 0; } };
+    if (replace) nav.replace(entry);
+    else nav.push(entry);
+  }
+
+  /** 스토리 모험 스테이지 창 출발 줄 설정 (GDD 6-2 v6.554, C.839): 가진 타일·모험 기억 타일·자동 진행 잠김·출발 체력 */
+  function storyDepartOpts(faction: FactionConfig, s: SaveData): StageDepartOpts {
+    const deck = ownedTileList(s.tiles, faction.id);
+    const tiles = tilesUnlocked(s);
+    return {
+      deck,
+      picked: tiles ? rememberedTiles(s.adventure.memory.tiles, deck).filter(pickableTile) : [],
+      tiles,
+      onAutoStart: (go) => { if (save && autoRunUnlocked(save.rebirth.count)) openAutoRunSettings(faction, save, persist, go); },
+      ...(!autoRunUnlocked(s.rebirth.count) ? { autoLocked: `환생 ${BALANCE.provisional.autoRun.minRebirths}회` } : {}),
+      hpFraction: departHpOf(s),
+      ...(s.nest.collapsed ? { hpNoWarn: true } : {}),
+      onGo: (id, diff, picked, auto) => {
+        if (!save || careBlocked(save)) return;
+        const exp = buildAdventure(faction, { id, diff }, null);
+        resumeNote = '';
+        // 모험 준비 화면 [출발] 과 같은 순서: 배치 단계 열기 → 가져갈 타일 → 자동 여부 → 배치 끝
+        beginPlanning(exp);
+        if (exp.branch) pickBranchTiles(exp, picked);
+        setBranchAuto(exp, auto);
+        finishPlanning(exp);
+        launchAdventure(faction, exp, false);
+      },
+    };
+  }
+
+  /** 모험 준비 (스테이지 모험 · endless = 무한 모험 난이도 1~20 — GDD 6-18, C.738: 같은 준비 틀 · C.739 난이도 = 그림 칸 오른쪽 아래 ◀ n ▶) */
+  function departScreen(faction: FactionConfig, replace = false, stagePick?: { id: string; diff: StageDiff }, endless?: number): void {
+    if (!save || careBlocked(save)) return;
+    const endLevel = endless !== undefined ? clampEndlessLevel(endless) : null; // 난이도 1~20 전부 (C.751 잠금 삭제)
+    const endRec = endLevel !== null ? endlessRecOf(save) : 0; // 추천 난이도 — 화면 열 때 한 번
+    const stage0 = stagePick ?? (isStageOpen(save.adventure, save.adventure.last.stage, save.adventure.last.diff) ? save.adventure.last : { stage: frontierStage(save.adventure).id, diff: 'normal' as const });
+    const stageSel = 'id' in stage0 ? stage0 : { id: stage0.stage, diff: isDiffOpen(save.adventure, stage0.stage, stage0.diff) ? stage0.diff : 'normal' as const };
+    const exp = buildAdventure(faction, stageSel, endLevel);
     resumeNote = '';
     // 카드 배치 단계(GDD 17-1): 타일을 길에 놓고 [출발]을 누르면 원정이 시작된다. 그 전에는 저장하지 않으므로 취소하면 이어하던 원정이 그대로 남는다
     const entry = {
@@ -1921,20 +1975,7 @@ export function startApp(host: HTMLElement): void {
           // 출발 체력 (GDD 193장 2): [출발] 띠 '체력 n%', 문턱 아래면 확인 창
           hpFraction: departHpOf(save!),
           hpNoWarn: save!.nest.collapsed, // 빈사는 askDying 이 이미 물었다
-          onStart: () => {
-            save!.difficulty.last = exp.difficulty;
-            if (exp.stage && exp.stage.mode !== 'endless') save!.adventure.last = { stage: exp.stage.id, diff: exp.stage.diff };
-            if (battleItemUnlocked(save!)) departFillBattleSlot(save!); // 출발 때 빈 소모품 칸이면 자동으로 (GDD 212장 4) — 칸이 열린 뒤에만 (241-0)
-            const sortieUsed = departSortie(save!, exp); // 출정품: 칸마다 1개 소모 → 이 원정 효과 (GDD 241-D 5)
-            rememberDepart(save!.adventure, { mode: exp.stage?.mode === 'endless' ? 'endless' : 'story', level: exp.stage?.level ?? null, tiles: exp.branch?.picked ?? [] }); // 모험 기억 (C.792): 다음에 모험을 열면 이 모드·난이도·타일로
-            setBranchAutoBlocks(exp, save!.autoBlocks); // 자동 블록 켜기/끄기 (GDD 6-17 자동 ②, C.731): 자동 진행 설정 창의 트랙 설정을 이 원정에
-            spendBranchTiles(save!, exp); // 미로 타일 = 소모품 (GDD 6-17 v6.314, C.611): 골라 가져간 타일은 출발하는 순간 가방에서 사라진다(이벤트 칸을 밟았는지·자동 모드와 무관)
-            if (sortieUsed.length) showToast({ eyebrow: '출정품', title: sortieUsed.map((id) => consumableName(id)).join(' · '), meta: '이번 모험 동안 효과' }, 0, 2400);
-            activeExp = exp;
-            saveProgress(exp); // 이어하던 원정이 있었다면 여기서 덮어쓴다 = 패배 처리 없이 버려진다
-            // 원정 흐름(지도·전투·흡수·결과)은 한 덩어리라 취소로 빠져나가지 않는다(locked). 끝나면 홈으로
-            nav.replace({ id: 'expedition', locked: true, render: () => { armEnterFx(); showExpedition(faction, exp, '출발!'); root.scrollTop = 0; } });
-          },
+          onStart: () => launchAdventure(faction, exp, true),
           onHelp: () => openHelp('expedition', false),
           onBack: () => nav.back(), // 화면 안 [돌아가기] = 기기 ◀ 와 같은 동작 → 챕터 맵 (C.739)
           onAutoStart: (go) => { if (save && autoRunUnlocked(save.rebirth.count)) openAutoRunSettings(faction, save, persist, go); }, // [자동 진행] → 설정 창 [진행] = 갈림길·흡수 자동 출발 (GDD 6-17 자동, C.703)

@@ -39,8 +39,8 @@ describe('C.792 모험 기억', () => {
   });
   it('앱 연결: 출발 때 기억 · 준비 화면에 지난 타일 미리 고름 · 모험 열기 = 무한이면 무한 모험 준비 · [무한 모험] = 기억한 난이도(없으면 추천)', () => {
     const app = read('src/ui/app.ts');
-    expect(app).toContain("rememberDepart(save!.adventure, { mode: exp.stage?.mode === 'endless' ? 'endless' : 'story'");
-    expect(app).toContain('rememberedTiles(save.adventure.memory.tiles, exp.deck).filter(pickableTile)');
+    expect(app).toContain("rememberDepart(s.adventure, { mode: exp.stage?.mode === 'endless' ? 'endless' : 'story'");
+    expect(app).toContain('rememberedTiles(s.adventure.memory.tiles, exp.deck).filter(pickableTile)');
     expect(app).toContain("if (s.adventure.memory.mode === 'endless' && endlessUnlocked(s.rebirth.count)) departScreen(faction, false, undefined, s.adventure.memory.level ?? endlessRecOf(s));");
     expect(app).toContain('save.adventure.memory.level ?? endlessRecOf(save)');
   });

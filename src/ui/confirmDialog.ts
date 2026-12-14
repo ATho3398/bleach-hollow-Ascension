@@ -28,6 +28,8 @@ export interface ConfirmOptions {
   noCancel?: boolean;
   /** 기기 취소·Esc(뒤로)가 '아니요' 대신 할 일 — 창은 닫고 이것만 부른다 ([아니요] 버튼은 그대로 onNo). 수련장 훈련 설정 창 뒤로 = 방 (C.534) */
   onCancel?: () => void;
+  /** 버튼 줄을 통째로 바꾼다 (C.839 스테이지 창 출발 줄): 받은 close 로 닫는다. 줄 안 [data-focus] 버튼이 처음 초점. yes·no·alt 는 안 쓴다 */
+  actions?: (close: () => void) => HTMLElement;
   onYes: () => void;
   onNo?: () => void;
 }
@@ -80,6 +82,18 @@ export function confirmDialog(o: ConfirmOptions): () => void {
     close();
     o.onYes();
   };
+  if (o.actions) {
+    const row = o.actions(close);
+    row.classList.add('bha-modal__actions');
+    modal.append(row);
+    layer.append(modal);
+    getOverlayHost().append(layer);
+    uncover = coverTutorials(layer);
+    untrap = trapModalFocus(layer);
+    row.querySelector<HTMLElement>('[data-focus]')?.focus({ preventScroll: true });
+    unregister = registerLayer(layer, o.noCancel ? () => {} : o.onCancel ? () => { close(); o.onCancel?.(); } : no);
+    return close;
+  }
   const actions = el('div', o.alt ? 'bha-modal__actions bha-modal__actions--three' : 'bha-modal__actions');
   const noBtn = o.single ? null : button({ label: o.no ?? '아니요', variant: 'ghost', onClick: no });
   if (noBtn) actions.append(noBtn);

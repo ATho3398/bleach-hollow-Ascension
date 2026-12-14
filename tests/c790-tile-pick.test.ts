@@ -24,10 +24,10 @@ describe('C.790 가져갈 타일 고르기', () => {
     expect(pickableTile('rest-a')).toBe(true);
   });
   it('모험 준비: 칩 줄 없음 · [타일 배치] 버튼이 [자동 진행]·[출발] 앞(같은 줄) · 고르기 창 · 출발 때 pickBranchTiles', () => {
-    const pv = read('src/ui/planView.ts');
+    const pv = read('src/ui/planView.ts') + read('src/ui/bha/departRow.ts'); // C.839
     expect(pv).not.toContain('branchPickRow()');
     expect(pv).toContain("label: '타일 배치', icon: 'i-deck', size: 'lg'");
-    expect(pv).toContain('const goBtns = [...(branchMode && !h.tilesLocked ? [tileBtn()] : []), ...(autoStart ? [autoStart] : []), start];'); // C.822 같은 폭 3칸
+    expect(pv).toContain('const btns: HTMLButtonElement[] = o.lead ? [o.lead] : [];'); // C.839 앞 칸(스테이지 창 [닫기]) → 타일 배치 → 자동 진행 → 출발 // C.822 같은 폭 3칸
     expect(pv).toContain('openTilePick(');
     expect(pv).toContain('pickBranchTiles(exp, branchPicked)');
     const v = read('src/ui/tilePickView.ts');

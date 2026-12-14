@@ -201,8 +201,8 @@ describe('241-C 1 해금 안내 카드', () => {
   it('해금 전에는 펫 동행·펫 드롭·장비 드롭·전투 소모품 버튼이 없고, 시장 장비 상점은 잠김', () => {
     expect(read('src/ui/app.ts')).toContain('const it = battleItemUnlocked(sv) ? battleItemEffectOf(sv) : null;');
     const app = read('src/ui/app.ts');
-    expect(app.split('petDrops: petsUnlocked(save),').length - 1).toBe(1); // C.734 옛 스토리 출발 삭제 — 모험 출발 한 곳
-    expect(app.split('gearDrops: gearUnlocked(save),').length - 1).toBe(1);
+    expect(app.split('petDrops: petsUnlocked(s),').length - 1).toBe(1); // C.734 옛 스토리 출발 삭제 — 모험 출발 한 곳
+    expect(app.split('gearDrops: gearUnlocked(s),').length - 1).toBe(1);
     expect(app).toContain("...(gearUnlocked(s) ? {} : { gearShop: unlockLockText(faction, 'gear') }),"); // C.675 잠김 한 줄 꼴 // C.663 대장장이 자물쇠와 같이
   });
 });

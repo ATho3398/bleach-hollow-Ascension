@@ -1,7 +1,8 @@
 // 일반 모험 챕터 맵 (GDD 6-2 v6.4xx, C.692 — 레벨 디자인 v3 ⑤장 · 사용자 고른 B안 '지도 + 아래 띠 + 노드 누르면 가운데 창'):
 //  - 위 = 챕터 지도(배경 그림 키 scene.chapter.<n> — 그림 대기, 지금은 토큰 단색 + 흐린 챕터 이름) · 노드(1-1…) · 길 선(열린 구간 실선, 잠긴 구간 점선)
 //  - 왼쪽 위 [월드맵으로][챕터 선택] · 아래 띠 = 지역 · 챕터 이름 · 클리어 n/전체, 띠 양끝 작은 ◀ ▶(이전/다음 챕터, 잠긴 다음 챕터 = 흐림 + 한 줄)
-//  - 노드 누름 = 가운데 창(뒤 어둡게): 제목 · 권장 · 첫 클리어 보상 · 나오는 적 얼굴 바둑판(누르면 적 정보) · [닫기][출발 준비]
+//  - 노드 누름 = 가운데 창(뒤 어둡게, 크기 고정): 제목 · 권장 · 첫 클리어 보상 · 나오는 적 얼굴 바둑판(누르면 적 정보) ·
+//    아래 출발 줄 [닫기][타일 배치 n/5][자동 진행][출발] (C.839 — 옛 [출발 준비] → 모험 준비 화면 단계 삭제, 공용 departRow)
 //  - 갈래 = 일반 모험 · 어려움 모험(v6.423): [챕터 선택] 창 위 [일반][어려움] 전환(잠기면 흐림 + 자물쇠), 어려움이면 지도·띠에 어려움 표지(is-hard)
 //  - 재화 칩 없음. 문구·이름은 데이터(챕터·지역)·종족 설정(단계 이름·해방 이름) — 종족 id 분기 없음
 import { button, el, icon, mountApp } from './bha/dom';
@@ -9,6 +10,7 @@ import { foeFacesGrid } from './enemyFaces';
 import { rewardGrid } from './bha/rewardGrid';
 import { rewardItemsOf } from './rewardItems';
 import { confirmDialog } from './confirmDialog';
+import { departRow } from './bha/departRow';
 import { showToast } from './bha/nest';
 import { CHAPTERS, getChapter, getStage, regionOf, RUNG_NAMES, type StageDef, type StageRung } from '../data/adventure';
 import { getGround } from '../data/grounds';
@@ -30,9 +32,25 @@ export const DIFF_NAMES: Readonly<Record<StageDiff, string>> = { normal: '일반
 /** 무한 모험 이름 (GDD 6-18 — 두 종족 같음) */
 export const ENDLESS_NAME = '무한 모험';
 
+/** 스테이지 창 아래 출발 줄 (GDD 6-2 v6.554, C.839) */
+export interface StageDepartOpts {
+  /** 가진 타일 (장수만큼 반복된 id) */
+  deck: readonly string[];
+  /** 가져갈 타일 — 창을 닫았다 열어도(스테이지를 바꿔도) 같은 배열을 쓴다 */
+  picked: string[];
+  /** [타일 배치] 버튼을 둔다 (첫 진화 뒤) */
+  tiles: boolean;
+  onAutoStart?: (go: () => void) => void;
+  autoLocked?: string;
+  hpFraction?: number;
+  hpNoWarn?: boolean;
+  /** [출발]·[자동 진행] 출발 (auto = 자동 진행) */
+  onGo: (stageId: string, diff: StageDiff, picked: readonly string[], auto: boolean) => void;
+}
+
 export interface ChapterMapHandlers {
   onWorld: () => void;
-  onStart: (stageId: string, diff: StageDiff) => void;
+  depart: StageDepartOpts;
   /** 챕터·고른 스테이지가 바뀌면 (세이브 chapterView·last 저장) */
   onChange?: () => void;
   /** [무한 모험] (GDD 6-18, C.738): 있으면 왼쪽 위 버튼 — 누르면 무한 모험 준비 */
@@ -229,10 +247,29 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     }
   }
 
-  /** 스테이지 창 (B안: 화면 가운데, 뒤 어둡게 — 공용 확인 창 틀, ◀·Esc = 닫기) */
+  /** 스테이지 창 (B안: 화면 가운데, 뒤 어둡게 — 공용 확인 창 틀, ◀·Esc = 닫기).
+   *  C.839: 아래 줄 = 같은 폭 4칸 [닫기][타일 배치 n/5][자동 진행][출발] — 창 크기 고정(chapterMap.css)이라 스테이지를 바꿔 열어도 버튼 자리·폭이 같다 */
   function openStage(): void {
     paintPanel();
-    confirmDialog({ title: `${mode === 'hard' ? `${DIFF_NAMES.hard} · ` : ''}${sel.id} · ${getChapter(sel.chapter)!.name}`, content: panel, yes: '출발 준비', no: '닫기', cls: `bha-chmap__dialog${mode === 'hard' ? ' is-hard' : ''}`, onYes: () => { save_(); h.onStart(sel.id, mode); } });
+    const d = h.depart;
+    confirmDialog({
+      title: `${mode === 'hard' ? `${DIFF_NAMES.hard} · ` : ''}${sel.id} · ${getChapter(sel.chapter)!.name}`, content: panel, cls: `bha-chmap__dialog${mode === 'hard' ? ' is-hard' : ''}`, onYes: () => {},
+      actions: (close) => {
+        const shut = button({ label: '닫기', variant: 'ghost', size: 'lg', onClick: close });
+        shut.dataset.stageClose = '';
+        const { row, start } = departRow({
+          factionId: faction.id, deck: d.deck, picked: d.picked, tiles: d.tiles,
+          ...(d.onAutoStart ? { onAutoStart: d.onAutoStart } : {}),
+          ...(d.autoLocked ? { autoLocked: d.autoLocked } : {}),
+          ...(d.hpFraction !== undefined ? { hpFraction: d.hpFraction } : {}),
+          ...(d.hpNoWarn ? { hpNoWarn: true } : {}),
+          lead: shut,
+          onGo: (auto) => { close(); save_(); d.onGo(sel.id, mode, d.picked, auto); },
+        });
+        start.dataset.focus = '';
+        return row;
+      },
+    });
   }
 
   function paintPanel(): void {

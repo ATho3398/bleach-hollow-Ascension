@@ -10,7 +10,7 @@ import { groundBgId, groundName } from '../src/engine/faction';
 import { groundElementsText, groundInfo, lowDepartHp } from '../src/ui/planView';
 
 const read = (p: string) => readFileSync(p, 'utf8');
-const pv = read('src/ui/planView.ts');
+const pv = read('src/ui/planView.ts') + read('src/ui/bha/departRow.ts'); // C.839 출발 줄 = 공용 부품
 const css = read('src/ui/bha/expedition.css');
 const FACTIONS = ['hollow', 'shinigami'];
 
@@ -83,7 +83,7 @@ describe('오른쪽 = 설명 · 난이도 ★ · 길 미리보기 · [출발]', 
   it('[출발] 규칙 그대로: 체력 n% · 낮은 체력 확인 창(그만/출발) · 빈사면 창 없음', () => {
     expect(pv).toMatch(/yes: '출발', no: '그만'/);
     expect(pv).toContain("title: '체력이 낮다'");
-    expect(pv).toContain('if (h.hpNoWarn || !lowDepartHp(h.hpFraction)) return depart(auto);');
+    expect(pv).toContain('if (o.hpNoWarn || !lowDepartHp(o.hpFraction)) return o.onGo(auto);');
     expect(pv).not.toContain("hpEl.append(icon('i-heal'), '체력 '"); // C.822 체력 표기 삭제 (확인 창은 그대로)
     expect(lowDepartHp(0.3)).toBe(true);
     expect(lowDepartHp(0.9)).toBe(false);

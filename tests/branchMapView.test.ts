@@ -53,8 +53,8 @@ describe('원정 화면 연결', () => {
     expect(css).toMatch(/\.bha-exp\.has-map \.bha-exp__msg \{ visibility: hidden; \}/);
   });
   it('모험 준비: 지도 모드면 이번 모험 타일 고르기(최대 picksMax) → 출발 때 pickBranchTiles · 끝 흐리게(C.601)', () => {
-    const p = src('src/ui/planView.ts');
-    expect(p).toContain('tileBtn()'); // C.790: 칩 줄 → [타일 배치] 버튼 + 고르기 창(tilePickView)
+    const p = src('src/ui/planView.ts') + src('src/ui/bha/departRow.ts'); // C.839 출발 줄 = 공용 부품
+    expect(p).toContain('tiles: branchMode && !h.tilesLocked'); // C.790: 칩 줄 → [타일 배치] 버튼 + 고르기 창(tilePickView)
     expect(p).toContain('BALANCE.provisional.maze.picksMax');
     expect(p).toContain('pickBranchTiles(exp, branchPicked)');
   });

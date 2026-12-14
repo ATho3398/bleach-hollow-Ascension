@@ -92,7 +92,7 @@ describe('241-D 5 상점·가방·팔기·세이브', () => {
     expect(raw.shared.sortie).toEqual([null, null]);
   });
   it('출발 때 소모(app onStart) · 드롭 굴림 · 귀환 정산 연결', () => {
-    expect(read('src/ui/app.ts')).toContain('const sortieUsed = departSortie(save!, exp);');
+    expect(read('src/ui/app.ts')).toContain('const sortieUsed = departSortie(s, exp);');
     const ex = read('src/engine/expedition/expedition.ts');
     expect(ex).toContain("rollSortieDrop(exp, pending.boss ? 'boss'");
     expect(read('src/game.ts')).toContain('settleSortieFinds(save, exp);');
