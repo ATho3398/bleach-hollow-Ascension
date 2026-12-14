@@ -162,6 +162,10 @@ export const CLOUD_OWNER_KEY = 'bha-cloud-owner';
 export const CLOUD_DEBOUNCE_MS = 3000;
 export const CLOUD_MAX_WAIT_MS = 15000;
 export const CLOUD_RETRY_MS: readonly number[] = [5000, 15000, 30000, 60000, 120000];
+/** 켤 때 로딩 화면에서 로그인·계정 판 확인을 기다리는 최대 시간 (GDD 16-4 v6.579, C.865 — provisional 5초). 넘으면 로컬 세이브로 처음 화면 */
+export const CLOUD_BOOT_WAIT_MS = 5000;
+/** 켤 때 기다린 결과: none = 로그인 기억 없음(SDK 안 받음) · ready = 확인 끝 · timeout = 시간 초과 · offline = 연결 없음/불러오기 실패 */
+export type CloudBootResult = 'none' | 'ready' | 'timeout' | 'offline';
 /** 슬롯 원문 최대 바이트 — Firestore 문서 1MiB 한도 아래 (firestore.rules 의 text.size() 한도와 같은 뜻) */
 export const CLOUD_TEXT_MAX_BYTES = 900_000;
 /** 계정 공용 키 최대 바이트 (목록 문서 안) */
@@ -753,6 +757,14 @@ export class CloudSync {
   private lastClaimAt = 0;
   private lastError: CloudError | null = null;
   private retrying = false;
+  /** 켤 때 기다림 (ready): 첫 확인이 끝나면 부른다 */
+  private bootWaiters: (() => void)[] = [];
+  /** 켤 때 시작한 첫 맞추기를 아직 끝내지 않았다 */
+  private bootSyncPending = false;
+  /** 켤 때 로그인 기억(또는 리다이렉트 결과)이 있어 확인을 시작했다 */
+  private bootStarted = false;
+  /** 로딩 화면 기다림이 시간 초과로 끝났다 — 그 뒤 도착한 첫 맞추기는 플레이 중 슬롯을 덮지 않는다 (C.865) */
+  private bootLate = false;
 
   constructor(private readonly host: CloudHost) {
     this.device = deviceIdOf(host.storage);
@@ -779,7 +791,68 @@ export class CloudSync {
       this.user = pref;
       if (!readOwner(this.host.storage)) writeOwner(this.host.storage, { uid: pref.uid, anonymous: pref.anonymous });
     }
-    if (pref || redirect) void this.loadOrRetry();
+    if (pref || redirect) {
+      this.bootStarted = true;
+      this.bootSyncPending = true;
+      void this.loadOrRetry();
+    }
+  }
+
+  /**
+   * 켤 때 로딩 화면 (GDD 16-4 v6.579, C.865): start() 뒤 로그인 확인·계정 판 맞추기가 끝날 때까지(최대 timeoutMs) 기다린다.
+   * 로그인 기억이 없으면 바로 'none'(SDK 를 받지 않는다). 시간 초과면 그 뒤 늦게 끝난 첫 맞추기가 열어 둔 슬롯을 덮지 않는다
+   */
+  ready(timeoutMs: number = CLOUD_BOOT_WAIT_MS): Promise<CloudBootResult> {
+    if (!this.bootStarted) return Promise.resolve('none');
+    if (this.bootSettled()) return Promise.resolve(this.bootResult());
+    return new Promise((resolve) => {
+      let done = false;
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        this.bootLate = true;
+        resolve('timeout');
+      }, timeoutMs);
+      this.bootWaiters.push(() => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve(this.bootResult());
+      });
+    });
+  }
+
+  /** 켤 때 로딩 화면을 띄울 일이 있나 — 로그인 기억이 있고 확인이 아직 안 끝났다 */
+  booting(): boolean {
+    return this.bootStarted && !this.bootSettled();
+  }
+
+  /** 켤 때 확인이 끝났나: 로그인이 풀렸다·막혔다·서버 판을 맞췄다·불러오기/읽기 실패 */
+  private bootSettled(): boolean {
+    if (this.deciding) return false;
+    return !this.user || this.blockedBy !== null || this.blocked || this.serverKnown || this.failed !== null;
+  }
+
+  private bootResult(): CloudBootResult {
+    return this.failed ? 'offline' : 'ready';
+  }
+
+  private checkBoot(): void {
+    if (!this.bootWaiters.length || !this.bootSettled()) return;
+    const ws = this.bootWaiters;
+    this.bootWaiters = [];
+    for (const w of ws) w();
+  }
+
+  /** 첫 맞추기를 마쳤다(받기·올리기·그대로 어느 쪽이든) — 늦은 도착 보호를 끈다 */
+  private endBootSync(): void {
+    this.bootSyncPending = false;
+    this.bootLate = false;
+  }
+
+  /** 시간 초과 뒤 늦게 끝난 첫 맞추기인데 슬롯을 열어 플레이 중이다 = 덮으면 안 된다 */
+  private lateWhilePlaying(): boolean {
+    return this.bootLate && this.bootSyncPending && this.host.current().slot !== 0;
   }
 
   warm(): void {
@@ -873,6 +946,7 @@ export class CloudSync {
   }
 
   private emit(): void {
+    this.checkBoot();
     for (const cb of [...this.listeners]) cb();
   }
 
@@ -1072,6 +1146,7 @@ export class CloudSync {
       this.clearTimers();
     }
     if (!u) {
+      this.endBootSync();
       this.dirty = false;
       this.blockedBy = null;
       this.deciding = false;
@@ -1286,6 +1361,7 @@ export class CloudSync {
   private takeAccount(u: CloudUser, server: CloudAccount | null, toast: string | null, legacy = false): void {
     const st = this.host.storage;
     const empty: CloudAccount = { meta: { v: CLOUD_ACCOUNT_VERSION, format: SAVE_FORMAT_VERSION, savedAt: 0, device: '', build: '', base: null, slots: [], common: {} }, slots: [] };
+    this.endBootSync();
     const res = applyAccountToDevice(st, server ?? empty, { nowMs: this.now(), keepTutorial: keepTutorialFor(st, u) });
     if (res !== 'ok') return this.applyFailed(res);
     this.cache.clear();
@@ -1318,6 +1394,17 @@ export class CloudSync {
     const synced = this.readSynced();
     const plan = decideSameAccount(server, { hashes: hashesOfLocal(local.slots), latestAt: Math.max(0, ...local.slots.map((s) => s.savedAt)) }, synced && synced.uid === u.uid ? synced : null, this.device);
     this.serverKnown = true;
+    const late = this.lateWhilePlaying();
+    this.endBootSync();
+    if (late && (plan === 'download' || plan === 'download-keep-device') && server) {
+      // 로딩 화면 시간 초과 뒤 늦게 도착한 계정 판(C.865): 이어하기로 이미 플레이 중 — 덮지 않는다. 서버 판은 슬롯 백업(cloud)에 한 벌 남기고 이 기기 진행을 올린다
+      stashAccountCopy(st, server, this.now());
+      this.writeSynced({ uid: u.uid, savedAt: server.meta.savedAt, hashes: hashesOf(server), legacyLocalAt: null }); // 서버 판 기준으로 다른 슬롯만 올린다
+      this.notify('이 기기의 진행으로 이어 한다', '늦게 받은 클라우드 판은 슬롯 백업에 남았다.');
+      this.dirty = true;
+      void this.flush();
+      return;
+    }
     if (plan === 'download' || plan === 'download-keep-device') {
       const res = applyAccountToDevice(st, server!, { keepBackups: true, nowMs: this.now() });
       if (res !== 'ok') return this.applyFailed(res);

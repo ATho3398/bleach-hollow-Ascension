@@ -224,6 +224,7 @@ export function v2Modal(host: HTMLElement, o: V2ModalOpts): () => void {
   if (o.closable) {
     const x = v2IconButton({ label: '닫기', icon: 'i-close', onClick: close });
     x.classList.add('bha-modal__close');
+    modal.classList.add('has-close'); // 첫 줄 오른쪽 여백 (C.865 — 옛 CSS :has 대신)
     modal.append(x);
   }
   if (o.body !== undefined) {

@@ -70,9 +70,9 @@ import { confirmDialog } from './confirmDialog';
 import { signalHold } from './bha/hold';
 import { IDLE, rotateStep, type RotateEvent, type RotateState } from './bha/rotateResume';
 import { afterTutorials, blockInput, coverTutorials, getOverlayHost, registerLayer } from './bha/overlayHost';
-import { button, el, mountApp } from './bha/dom';
+import { button, el, mountApp, notice, panel } from './bha/dom';
 import { BUILD_ID, setUpdateHost } from '../pwa';
-import { CloudSync, deviceLabel, firstGateNote, markLoginGateDone, needsLoginGate, type ActiveDevice } from '../cloudSave';
+import { CLOUD_BOOT_WAIT_MS, CloudSync, deviceLabel, firstGateNote, markLoginGateDone, needsLoginGate, type ActiveDevice } from '../cloudSave';
 import { discardConfirmDialog, GATE_TEXT, loginGateDialog, otherDeviceDialog, type CloudUi } from './cloudView';
 import { isStandalone } from '../pwaInstall';
 import { allSlotSummaries, archiveOldSaves, SAVE_RESET_TEXT, saveResetNoticeActive, collectSlotChunks, deleteSlot, lastPlayedSlot, markTutorialDoneHere, slotKey, stashSlot, touchSlot, tutorialDoneHere, writeSlotSave } from '../saveSlots';
@@ -3098,11 +3098,26 @@ export function startApp(host: HTMLElement): void {
     }
   }
 
-  titleScreen();
-  // 켠 직후 (GDD 199장 2·4, C.325): 막힌 채 다시 켰으면 막기 창, 로그인 안 된 채(한 번도 고르지 않음·온라인)면 처음 로그인 창
-  if (cloudUi) {
+  // 켤 때 로딩 (GDD 16-4 v6.579, C.865): 로그인 기억이 있으면 로그인 확인·계정 판 맞추기까지 로딩 화면에서 기다린 뒤 처음 화면 — [이어하기] 뒤에 계정 판이 늦게 덮는 일을 막는다.
+  // 기억이 없으면 바로(SDK 안 받음). 오프라인·시간 초과(provisional 5초)면 로컬 세이브로 처음 화면 + 작은 안내
+  const bootTitle = (): void => {
+    titleScreen();
+    afterBoot();
+  };
+  if (cloud?.booting()) {
+    mountApp(root, { cls: 'bha-boot' }, panel({ title: '불러오는 중' }, notice('info', '로그인 정보를 확인하는 중이다.')));
+    void cloud.ready(CLOUD_BOOT_WAIT_MS).then((r) => {
+      bootTitle();
+      if (r === 'timeout' || r === 'offline') showToast({ eyebrow: '클라우드', title: r === 'offline' ? '연결이 없어 이 기기 세이브로 시작한다' : '로그인 확인이 늦어 이 기기 세이브로 시작한다', meta: '연결되면 이어서 맞춘다.' }, 0, 3600);
+    });
+  } else bootTitle();
+  /** 처음 화면을 그린 직후 한 번 — 켠 직후 (GDD 199장 2·4, C.325): 막힌 채 다시 켰으면 막기 창, 로그인 안 된 채(한 번도 고르지 않음·온라인)면 처음 로그인 창 */
+  function afterBoot(): void {
+    if (!cloudUi) return;
     const blocked = readBlockedFlag();
-    if (blocked) closeBlocked = otherDeviceDialog(cloudUi, blocked);
+    if (blocked) {
+      if (!closeBlocked) closeBlocked = otherDeviceDialog(cloudUi, blocked); // 로딩 중 이미 막혀 떴으면 그대로
+    }
     // dev 서버(점검 스크립트 84개가 저장소를 비우고 처음 화면 버튼을 누른다)에서는 가짜 클라우드(`?cloudfake`)일 때만 — 배포 빌드에서는 늘
     else if (needsLoginGate(store, navigator.onLine !== false) && (!import.meta.env.DEV || cloudFake)) showLoginGate();
   }
