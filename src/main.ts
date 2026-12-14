@@ -39,6 +39,7 @@ import './ui/bha/battle-c281.css'; // 전투 = C.281 모양: 옛 공용 토큰·
 import './ui/bha/v2/bha.css'; // LCD 인게임 UI v2 (C.151): .bha-root 안에서만 적용
 import './ui/bha/block-tile-masks.css'; // 블록 칸 모양 마스크 (C.658 — scripts/block-icons/bake.cjs)
 import './ui/bha/block-tile.css'; // 블록 칸 그림 = 바탕 → 안 그림 → 테두리 3줄 (GDD 7-6, C.658)
+import './ui/bha/pixel-skin-keep.css'; // 픽셀 스킨 옛 글꼴 유지 목록 (C.842, scripts/pixel-skin/gen-keepfont.cjs 생성)
 import './ui/bha/pixel-skin.css'; // 픽셀 스킨 (GDD 14-1 v6.507, C.783): <html data-bha-skin="pixel"> 일 때만 — 맨 뒤에 둔다
 import { startApp } from './ui/app';
 import { acquirePlayLock } from './tabLock';

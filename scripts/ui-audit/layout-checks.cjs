@@ -60,6 +60,13 @@ function layoutInPage(cfg) {
     for (let p = e.parentElement; p && p !== document.documentElement; p = p.parentElement) {
       const s = cs(p);
       if (s.display === 'contents') continue;
+      // 픽셀 스킨 계단 모서리(C.842): clip-path 는 위치 방식과 상관없이 자손 전부를 자기 상자로 자른다(삐져나온 배지·커서가 잘림)
+      if (s.clipPath && s.clipPath !== 'none') {
+        const pr = p.getBoundingClientRect();
+        const b = [x1, y1, x2, y2].join();
+        x1 = Math.max(x1, pr.left); x2 = Math.min(x2, pr.right); y1 = Math.max(y1, pr.top); y2 = Math.min(y2, pr.bottom);
+        if (b !== [x1, y1, x2, y2].join() && !clippedBy) clippedBy = p;
+      }
       const positioned = s.position !== 'static' || s.transform !== 'none' || s.contain.includes('paint') || s.filter !== 'none';
       if (mode === 'absolute' && !positioned) continue;
       if (mode === 'fixed' && s.transform === 'none' && !s.contain.includes('paint') && s.filter === 'none') continue;

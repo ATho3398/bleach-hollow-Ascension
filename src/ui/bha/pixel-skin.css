@@ -173,3 +173,144 @@ html[data-bha-skin="pixel"] .bha-plan__go.bha-sdg__go > .bha-btn {
 html[data-bha-skin="pixel"] .bha-plan__go.bha-sdg__go > .bha-btn:not(.is-locked):active { transform: translateY(var(--bha-px)); box-shadow: var(--bha-px-sunk); }
 html[data-bha-skin="pixel"] .bha-plan__go.bha-sdg__go > .bha-btn.is-locked { box-shadow: none; }
 html[data-bha-skin="pixel"] .bha-plan__go.bha-sdg__go > .bha-btn > .bha-badge { border-radius: 0; clip-path: var(--bha-px-notch); font-family: var(--bha-px-font-sm); font-size: var(--bha-px-fs-sm); font-weight: 400; -webkit-font-smoothing: none; }
+
+/* ==========================================================================
+   8) 공용 부품 — 모든 화면 (C.842, 사용자 2026-12-10 "도트 다 만들었다고 한거 아님? … 전투쪽만 반영된거?")
+   버튼(주·보조·작은)·탭·세그·칩·배지·창(모달·v2 창·설명 창·시트)·카드·판·목록 칸·토글·입력칸·스크롤 막대.
+   규칙: 자리·폭은 그대로 — 모서리 반경 0, 테두리 1px → 도트 1칸(2px, box-sizing border-box 라 고정 크기 상자는 그대로),
+         바깥 고리 그림자(0 0 0 1px)는 안쪽 2px 고리로(바깥으로 안 나감), 계단 모서리(clip-path)는 바깥으로 삐져나오는 것이 없는 부품만.
+   계단 모서리를 안 거는 것: 작은 버튼·작은 세그(::after 로 누르는 자리를 바깥까지 넓힘 — clip-path 는 누르는 자리도 자른다),
+         초점 커서(.is-focus ::after 가 바깥), PC 단축키 배지(.bha-keycap 이 바깥) — 이들은 네모 모서리.
+   글꼴: 버튼·탭·세그·칩·배지 = 갈무리11 12px(원래 12~16px → 가장 가까운 12) · 제목(16px 이상 display)·본문·카드 설명 = 옛 글꼴 그대로.
+         도트 숫자(Silkscreen, .bha-num 등)는 원래 도트 글꼴이라 그대로.
+   ========================================================================== */
+html[data-bha-skin="pixel"] {
+  --bha-px-ring: inset 0 0 0 var(--bha-px) var(--bha-line-2);
+  --bha-px-ring-1: inset 0 0 0 var(--bha-px) var(--bha-line-1);
+  /* 고리 + 윗 밝은 줄 1칸 + 아랫 어두운 줄 1칸 (안쪽만) */
+  --bha-px-ringbevel: var(--bha-px-ring), inset 0 calc(var(--bha-px) * 2) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-lo);
+}
+
+/* 8-0) 글꼴 토큰 — 본문 = 갈무리11, 작은 글자 크기 토큰(13·14px) → 12px (갈무리가 또렷한 크기). 12·24·10px 밖 크기를 쓰는 상자는
+   pixel-skin-keep.css(자동 생성)가 옛 글꼴로 되돌린다. 제목(display)·도트 숫자(Silkscreen) 토큰은 그대로. 전투 루트는 1차 규칙 그대로 */
+html[data-bha-skin="pixel"],
+html[data-bha-skin="pixel"] .bha-root:not(.bha-battle) {
+  --bha-font-body: "Galmuri11", "Pretendard Variable", sans-serif;
+  --bha-fs-sm: 12px;
+  --bha-fs-md: 12px;
+}
+html[data-bha-skin="pixel"] .bha-dev { -webkit-font-smoothing: none; }
+
+/* 8-0b) 화면 안 모든 상자 모서리 반경 0 (그림·자리 그대로) — 동그라미가 뜻인 것(속성 점·지도 칸·ⓘ·자물쇠·점 줄)과 블록 칸(모양 마스크)·전투는 뺀다 */
+html[data-bha-skin="pixel"] .bha-lcd :where(*):not(.bha-battle, .bha-battle *, .bha-eldot, .bha-dot, .bha-chmap__node, .bha-info, .bha-sgcell__lock, .bha-dots__dot, .bha-pips > *, [class*="orb"], [class*="btile"], [class*="v2chain"], [class*="v2cell"], .bha-blk, .bha-blk *, svg, svg *, img, canvas) {
+  border-radius: 0 !important;
+}
+
+/* 8-1) 모서리 반경 0 — 그림만 바뀌고 자리는 그대로라 !important (화면 CSS 가 덮던 반경까지) */
+html[data-bha-skin="pixel"] :is(.bha-btn, .bha-iconbtn, .bha-tab, .bha-tabs, .bha-seg, .bha-seg__item, .bha-chip, .bha-badge, .bha-card, .bha-panel, .bha-modal, .bha-win, .bha-pop, .bha-v2 .bha-pop, .bha-toast, .bha-notice, .bha-sheet, .bha-slot, .bha-toggle, .bha-keycap, .bha-tilechip, .bha-well, .bha-modal__input, .bha-steps b, .bha-more, input:not([type="range"], [type="checkbox"], [type="radio"]), select, textarea) {
+  border-radius: 0 !important;
+}
+html[data-bha-skin="pixel"] .bha-sheet::before { border-radius: 0; height: var(--bha-px); }
+
+/* 8-2) 테두리 = 도트 1칸. border-style 이 없는 부품(border: 0)은 그대로 0 */
+html[data-bha-skin="pixel"] :is(.bha-btn, .bha-iconbtn, .bha-tab, .bha-chip, .bha-panel, .bha-pop, .bha-toast, .bha-notice, .bha-slot, .bha-keycap, .bha-tilechip, input:not([type="range"], [type="checkbox"], [type="radio"]), select, textarea) {
+  border-width: var(--bha-px);
+}
+html[data-bha-skin="pixel"] .bha-sheet { border-top-width: var(--bha-px); }
+
+/* 8-3) 계단 모서리 — 바깥으로 삐져나오는 것이 없는 부품만 */
+html[data-bha-skin="pixel"] :is(.bha-btn, .bha-iconbtn, .bha-tab, .bha-seg__item, .bha-chip, .bha-badge, .bha-card, .bha-panel, .bha-modal, .bha-win, .bha-toast, .bha-tilechip):not(.bha-btn--small, .bha-btn--sm, .bha-seg--sm .bha-seg__item, .is-focus, :has(> .bha-keycap)) {
+  clip-path: var(--bha-px-notch);
+}
+
+/* 8-4) 버튼 — 윗 밝은 줄 1칸 · 아랫 어두운 줄 2칸(도트 입체), 눌림은 즉시 한 칸 */
+html[data-bha-skin="pixel"] .bha-btn { box-shadow: var(--bha-px-bevel); transition: none; }
+html[data-bha-skin="pixel"] .bha-btn:is(:active, .is-pressed, .is-press):not(:disabled, .is-disabled) { transform: translateY(var(--bha-px)); box-shadow: var(--bha-px-sunk); }
+html[data-bha-skin="pixel"] .bha-btn:is(:disabled, .is-disabled) { box-shadow: none; transform: none; }
+html[data-bha-skin="pixel"] .bha-btn.is-on { box-shadow: inset 0 calc(var(--bha-px) * -2) 0 var(--bha-accent); }
+html[data-bha-skin="pixel"] .bha-btn--ghost:not(.is-on) { box-shadow: none; }
+html[data-bha-skin="pixel"] .bha-btn--tint { box-shadow: var(--bha-px-ring), inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -3) 0 var(--c, var(--bha-line-2)); }
+html[data-bha-skin="pixel"] .bha-btn--ask { box-shadow: inset 0 0 0 var(--bha-px) var(--c, var(--bha-accent)), inset 0 calc(var(--bha-px) * -3) 0 var(--c, var(--bha-accent)); }
+
+/* 8-5) 탭·세그 — 고른 칸 = 아랫줄 강조색 1칸, 그림자 없음 */
+html[data-bha-skin="pixel"] :is(.bha-tab, .bha-seg__item) { transition: none; }
+html[data-bha-skin="pixel"] :is(.bha-tab.is-on, .bha-tab.is-active, .bha-seg__item[aria-selected="true"], .bha-seg__item.is-active) { box-shadow: inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-accent); }
+html[data-bha-skin="pixel"] :is(.bha-tabs, .bha-seg) { box-shadow: var(--bha-px-ring-1); }
+
+/* 8-6) 칩·배지 */
+html[data-bha-skin="pixel"] .bha-chip--warn { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-warn); }
+html[data-bha-skin="pixel"] .bha-chip--status { box-shadow: var(--bha-px-ring); }
+html[data-bha-skin="pixel"] .bha-chip--status.bha-chip--alert { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-danger); }
+html[data-bha-skin="pixel"] .bha-badge--brass { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-toast-line); }
+
+/* 8-7) 창 — 바깥 고리 → 안쪽 2px 고리(+ 윗 밝은 줄), 머리 아랫줄 1칸 */
+html[data-bha-skin="pixel"] :is(.bha-modal, .bha-win) { box-shadow: var(--bha-px-ring), inset 0 calc(var(--bha-px) * 2) 0 var(--bha-hi); }
+html[data-bha-skin="pixel"] .bha-chmap__dialog.is-hard .bha-modal { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-danger); }
+html[data-bha-skin="pixel"] :is(.bha-modal__title, .bha-win-head) { box-shadow: inset 0 calc(var(--bha-px) * -1) 0 var(--bha-line-1); }
+html[data-bha-skin="pixel"] :is(.bha-modal, .bha-win) { animation-timing-function: steps(4, end); }
+html[data-bha-skin="pixel"] .bha-pop { box-shadow: none; }
+html[data-bha-skin="pixel"] .bha-tabblocked > .bha-panel { box-shadow: var(--bha-px-ring), inset 0 calc(var(--bha-px) * 2) 0 var(--bha-hi); }
+
+/* 8-8) 카드·판·칸 */
+html[data-bha-skin="pixel"] .bha-card { box-shadow: var(--bha-px-ring-1), inset 0 calc(var(--bha-px) * 2) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-lo); }
+html[data-bha-skin="pixel"] .bha-card.is-sel { box-shadow: var(--bha-px-ring), inset 0 calc(var(--bha-px) * 2) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -3) 0 var(--bha-accent); }
+html[data-bha-skin="pixel"] .bha-card--tile { box-shadow: var(--bha-px-ring-1), inset 0 calc(var(--bha-px) * 2) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -3) 0 var(--c); }
+html[data-bha-skin="pixel"] .bha-panel { box-shadow: inset 0 var(--bha-px) 0 var(--bha-hi); }
+html[data-bha-skin="pixel"] .bha-panel--raised { box-shadow: inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-lo); }
+html[data-bha-skin="pixel"] .bha-panel--accent { box-shadow: inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -3) 0 var(--bha-accent); }
+html[data-bha-skin="pixel"] .bha-well { box-shadow: var(--bha-px-ring-1), var(--bha-px-sunk); }
+html[data-bha-skin="pixel"] .bha-toast { box-shadow: none; }
+
+/* 8-9) 토글·[−][+]·입력칸 */
+html[data-bha-skin="pixel"] .bha-toggle-sep { width: var(--bha-px); }
+html[data-bha-skin="pixel"] .bha-modal__input { box-shadow: var(--bha-px-ring), var(--bha-px-sunk); }
+html[data-bha-skin="pixel"] .bha-modal__input:focus { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-accent), var(--bha-px-sunk); }
+
+/* 8-10) 스크롤 막대 — 막대 폭(자리)은 그대로 두고 색만 토큰(납작한 네모 막대). thin·none 을 쓰는 칸은 그 값 그대로 */
+html[data-bha-skin="pixel"] .bha-dev :where(*) { scrollbar-color: var(--bha-line-2) var(--bha-bg-0); }
+
+/* 8-11) 글꼴 — 버튼·탭·세그·칩·배지 = 갈무리11 12px 굵게 (안쪽 글자도 12px, 도트 숫자·아이콘은 그대로) */
+html[data-bha-skin="pixel"] :is(.bha-btn, .bha-tab, .bha-seg__item, .bha-chip, .bha-badge, .bha-tilechip, .bha-keycap) {
+  font-family: var(--bha-px-font);
+  font-size: var(--bha-px-fs);
+  font-weight: 700;
+  letter-spacing: 0;
+  -webkit-font-smoothing: none;
+}
+html[data-bha-skin="pixel"] :is(.bha-btn, .bha-tab, .bha-seg__item, .bha-chip, .bha-badge, .bha-tilechip) :where(span, b, strong, em, small, label):not(.bha-num, [class*="bha-num"]) {
+  font-family: inherit;
+  font-size: var(--bha-px-fs);
+  letter-spacing: 0;
+}
+
+/* 8-12) 여러 화면이 같이 쓰는 칸 — 1px 고리 → 도트 1칸(2px). 계단 모서리(clip-path)가 걸리는 상자는 안쪽 고리, 아니면 바깥 고리 2px(자리 그대로) */
+html[data-bha-skin="pixel"] .bha-itemcard.is-grade-rare { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-heal), inset 0 calc(var(--bha-px) * 2) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-lo); }
+html[data-bha-skin="pixel"] .bha-itemcard.is-grade-epic { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-seal), inset 0 calc(var(--bha-px) * 2) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-lo); }
+html[data-bha-skin="pixel"] :is(.bha-itemcard.is-grade-legendary, .bha-itemcard.is-worn, .bha-itemcard.is-owned) { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-rare), inset 0 calc(var(--bha-px) * 2) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-lo); }
+html[data-bha-skin="pixel"] .bha-itemcard__art { box-shadow: var(--bha-px-ring-1); }
+html[data-bha-skin="pixel"] .bha-itemgrid--equip .bha-itemcard > .bha-itemcard__badge.bha-itemcard__badge { border-width: var(--bha-px); }
+/* 장비 칸: 위로 삐져나온 배지가 있는 카드는 계단 모서리 없이(배지가 잘리지 않게) */
+html[data-bha-skin="pixel"] .bha-card:has(> .bha-itemcard__badge, > .bha-homedock__askbadge) { clip-path: none; }
+html[data-bha-skin="pixel"] .bha-eqslot { box-shadow: inset 0 0 0 var(--bha-px) var(--g), inset 0 calc(var(--bha-px) * 2) 0 var(--bha-hi); clip-path: var(--bha-px-notch); }
+html[data-bha-skin="pixel"] .bha-eqslot.is-empty { box-shadow: var(--bha-px-ring), var(--bha-px-sunk); }
+html[data-bha-skin="pixel"] .bha-eqdoll { box-shadow: var(--bha-px-ring-1), inset 0 calc(var(--bha-px) * 2) 0 var(--bha-hi); }
+html[data-bha-skin="pixel"] .bha-itemtabs--sub .bha-itemtab { box-shadow: var(--bha-px-ring-1); }
+html[data-bha-skin="pixel"] .bha-itemtabs--sub .bha-itemtab.is-on { box-shadow: var(--bha-px-ring), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-accent); }
+html[data-bha-skin="pixel"] .bha-wpability { box-shadow: var(--bha-px-ring); }
+html[data-bha-skin="pixel"] :is(.bha-chmap__left, .bha-chmap__strip) { box-shadow: var(--bha-px-ring), inset 0 calc(var(--bha-px) * 2) 0 var(--bha-hi); }
+html[data-bha-skin="pixel"] .bha-thall__card { border-width: var(--bha-px); }
+html[data-bha-skin="pixel"] :is(.bha-plate, .bha-prop__tag) { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi); }
+html[data-bha-skin="pixel"] .bha-art.bha-sel .bha-prop__tag { box-shadow: 0 0 0 var(--bha-px) var(--bha-focus); }
+html[data-bha-skin="pixel"] .bha-skinbox :is(.bha-itemcard__detail, .bha-itemcard__foot) { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1); }
+
+/* 8-13) 방 아래 버튼 줄 — 바깥 고리 2px · 아랫줄 색 3칸 → 도트(2px 배수), 눌림 즉시 */
+html[data-bha-skin="pixel"] .bha-homedock__carebtn { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--c); transition: none; font-family: var(--bha-px-font); font-size: var(--bha-px-fs); -webkit-font-smoothing: none; }
+html[data-bha-skin="pixel"] .bha-homedock__carebtn:is(:active, .is-active) { transform: translateY(var(--bha-px)); }
+
+/* 8-15) 좁은 칸 글자 = 갈무리9 10px (갈무리11 12px 는 한글 한 자 12px 라 옛 글꼴보다 넓어 줄이 바뀐다 — ui:audit '짧은 글자 줄바꿈'·'형제 카드 세로 자리')
+   도감 카드 이름('가시형 아쥬커스')·타일 합성 이름('전령신기 보급소')·방 소모품 줄 효과 줄('모험에서 사용 가능') */
+html[data-bha-skin="pixel"] :is(.bha-dexgrid-page .bha-itemcard__name, .bha-tsynth__name, .bha-homedock__food small) {
+  font-family: var(--bha-px-font-sm);
+  font-size: var(--bha-px-fs-sm);
+  -webkit-font-smoothing: none;
+}

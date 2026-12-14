@@ -74,14 +74,23 @@ describe('픽셀 스킨 CSS (GDD 14-1 v6.507)', () => {
     for (const s of selectors) {
       const sel = s.replace(/^\}?\s*/, '').replace(/\{$/, '').trim();
       if (!sel) continue;
-      for (const part of sel.split(/,(?![^(]*\))/)) expect(part.trim(), part).toMatch(/^html\[data-bha-skin="pixel"\]/);
+      // 괄호 깊이를 보며 쉼표로 나눈다 (:is(… :not(…, …)) 안 쉼표는 나누지 않음)
+      const parts: string[] = [];
+      let depth = 0, cur = '';
+      for (const ch of sel) {
+        if (ch === '(') depth++;
+        else if (ch === ')') depth--;
+        if (ch === ',' && depth === 0) { parts.push(cur); cur = ''; } else cur += ch;
+      }
+      parts.push(cur);
+      for (const part of parts) expect(part.trim(), part).toMatch(/^(html\[data-bha-skin="pixel"\]|:where\(html\[data-bha-skin="pixel"\])/);
     }
   });
-  it('전투 부품은 전투 루트 안에서만 (다른 화면 글자 폭은 그대로)', () => {
+  it('전투 전용 부품은 전투 루트 안에서만 (다른 화면 글자 폭은 그대로)', () => {
     const rules = body.match(/[^{}]+\{/g) ?? [];
     for (const r of rules) {
-      // C.822: 모험 준비 아래 줄(.bha-plan__go)만 마스터 지시로 범위에 더함 — 그 밖 화면은 여전히 전투 루트 안에서만
-      if (/\.bha-(btn|chip|v2role|hgauge|gauge|legend|v2cell|blockbar|skillpanel)\b/.test(r) && !/@font-face/.test(r) && !r.includes('.bha-plan__go')) expect(r, r).toContain('.bha-battle');
+      // C.842: 버튼·칩 같은 공용 부품은 모든 화면 — 전투 전용 부품만 전투 루트 안에서
+      if (/\.bha-(v2role|hgauge|gauge|legend|v2cell|blockbar|skillpanel)\b/.test(r) && !/@font-face/.test(r) && !/:not\(/.test(r)) expect(r, r).toContain('.bha-battle');
     }
   });
   it('쓰는 그림·글꼴 파일이 있다', () => {
@@ -95,6 +104,7 @@ describe('픽셀 스킨 CSS (GDD 14-1 v6.507)', () => {
     expect(main).toContain("import './ui/bha/pixel-skin.css'");
     const cssImports = [...main.matchAll(/^import '([^']+\.css)'/gm)].map((m) => m[1]);
     expect(cssImports.at(-1)).toBe('./ui/bha/pixel-skin.css');
+    expect(cssImports.at(-2)).toBe('./ui/bha/pixel-skin-keep.css'); // C.842 옛 글꼴 유지 목록은 바로 앞
     expect(main).toMatch(/^applySkin\(\);/m);
   });
   it('applySkin = 루트 data-bha-skin="pixel" (종족 무관)', () => {

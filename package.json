@@ -25,7 +25,8 @@
     "ui-audit:devices": "node scripts/ui-audit/devices.cjs",
     "ui-audit:corner": "node scripts/ui-audit/corner.cjs",
     "ai-playtest": "vite-node scripts/ai-tools/playtest.ts --",
-    "ai-review": "vite-node scripts/ai-tools/review.ts --"
+    "ai-review": "vite-node scripts/ai-tools/review.ts --",
+    "pixel:keepfont": "node scripts/pixel-skin/gen-keepfont.cjs"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.3.0",
