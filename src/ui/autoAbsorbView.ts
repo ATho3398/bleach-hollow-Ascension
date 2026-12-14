@@ -6,7 +6,7 @@ import type { StatId } from '../data/schema';
 import { AUTO_ABSORB_ELEMENTS, AUTO_ABSORB_STATS, sanitizeAutoAbsorbOptions, type AutoAbsorbOptions } from '../engine/absorb/auto';
 import type { FactionConfig } from '../engine/faction';
 import type { SaveData } from '../game';
-import { button, el } from './bha/dom';
+import { button, el, icon } from './bha/dom';
 import { elementDot } from './bha/element';
 import { iconArt, itemDialog } from './bha/itemUi';
 
@@ -168,9 +168,10 @@ export function openAutoRunSettings(faction: FactionConfig, save: Pick<SaveData,
 /**
  * 자동 진행 설정 칸 (GDD 6-2 v6.559, C.844 — 마스터AW 지시 '자동 진행 설정 항목을 스테이지 창 안에 바로'): 설정 창(openAutoRunSettings)과 같은 항목 —
  * '자동 블록' 켬/끔 · 흡수할 속성 · 흡수할 능력치(모두 선택·모두 해제). 바꾸는 즉시 트랙 칸(autoBlocks·autoAbsorb)에 저장하고 onSaved. 창 [자동 진행] = 바로 출발.
- * locked = 자동 진행 잠김(환생 전) — 칸은 같은 자리에 두고 흐림 + 누름 막기(자리·폭 불변)
+ * lockText = 자동 진행 잠김(환생 전) 문구 — 있으면 칸 전체를 같은 자리·크기의 네모 판으로 가리고 가운데 자물쇠 + 문구(C.847, 자리·폭 불변)
  */
-export function autoRunPanel(faction: FactionConfig, save: Pick<SaveData, 'autoAbsorb' | 'autoBlocks'>, onSaved: () => void, locked = false): HTMLElement {
+export function autoRunPanel(faction: FactionConfig, save: Pick<SaveData, 'autoAbsorb' | 'autoBlocks'>, onSaved: () => void, lockText?: string): HTMLElement {
+  const locked = lockText !== undefined;
   const cur = sanitizeAutoAbsorbOptions(save.autoAbsorb);
   const els = new Set<string>(cur.elements);
   const sts = new Set<string>(cur.stats);
@@ -189,8 +190,14 @@ export function autoRunPanel(faction: FactionConfig, save: Pick<SaveData, 'autoA
   head.append(el('span', 'bha-label', '자동 진행 설정'), el('span', 'bha-grow'), blockLine); // 자동 블록 켬/끔 = 머리 줄 오른쪽 (칸 높이 아끼기)
   box.append(head, elGroup, stGroup);
   if (locked) {
+    // 잠김 (C.847 — 사용자 "네모 박스로 가리고 가운데에 자물쇠와 '환생 1회 후 해금'"): 칸 전체를 같은 자리·크기의 네모 판으로 덮고 가운데 자물쇠 + 문구.
+    // 아래 항목은 자리만 잡고(크기 그대로) 누를 수 없다
     box.setAttribute('aria-disabled', 'true');
-    box.inert = true;
+    for (const c of [head, elGroup, stGroup]) c.inert = true;
+    const cover = el('div', 'bha-autorun__lock');
+    cover.dataset.autoRunLock = '';
+    cover.append(icon('i-lock'), el('span', 'bha-autorun__locktext', lockText));
+    box.append(cover);
   }
   return box;
 }

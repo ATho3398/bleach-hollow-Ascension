@@ -524,6 +524,34 @@ function layoutInPage(cfg) {
     push('카드 그림 작음', c, `그림 ${Math.round(best.width)}×${Math.round(best.height)} · 카드 ${Math.round(r.width)}×${Math.round(r.height)} (넓이 ${Math.round(fa * 100)}% · 높이 ${Math.round(fh * 100)}%)`, r);
   }
 
+  // ⑮ 그림 사라짐 (C.847, 사용자 신고 '월드맵 장소 그림이 전부 사라짐 — 이름표·자물쇠만'): 그림 칸(bha-art-img·has-art)의 그림이 안 보인다 —
+  //    원본 img 가 못 받았거나(naturalWidth 0) 숨었는데(is-baked) 대신 얹을 구운 캔버스가 없거나 크기 0 · 투명뿐(32×32 로 줄여 알파 0)
+  for (const shape of scope.querySelectorAll('.has-art')) {
+    const img = shape.querySelector(':scope > img');
+    if (!img) continue;
+    const box = shape.getBoundingClientRect();
+    if (!box.width || !box.height) continue; // 숨긴 칸
+    const cv = img.classList.contains('is-baked') ? shape.querySelector(':scope > canvas.bha-art-baked') : null;
+    const shown = cv ?? img;
+    const r = shown.getBoundingClientRect();
+    let why = '';
+    if (!img.complete) continue; // 아직 받는 중
+    if (!img.naturalWidth) why = '원본 그림을 못 받음';
+    else if (img.classList.contains('is-baked') && !cv) why = '원본 숨김 · 구운 캔버스 없음';
+    else if (!r.width || !r.height || getComputedStyle(shown).visibility === 'hidden') why = '보이는 크기 0 · 숨김';
+    else {
+      try {
+        const c = document.createElement('canvas'); c.width = 32; c.height = 32;
+        const g = c.getContext('2d'); g.drawImage(shown, 0, 0, 32, 32);
+        const d = g.getImageData(0, 0, 32, 32).data;
+        let any = false;
+        for (let i = 3; i < d.length; i += 4) if (d[i] > 0) { any = true; break; }
+        if (!any) why = '투명 그림뿐';
+      } catch { /* 못 읽음 = 판정 안 함 */ }
+    }
+    if (why) push('그림 사라짐', shape.closest('button') ?? shape, why, box);
+  }
+
   // 페이지 가로 스크롤
   if (document.documentElement.scrollWidth > VW + 1) out.push({ kind: '화면 밖', key: 'document', detail: `문서 폭 ${document.documentElement.scrollWidth} > ${VW}`, rect: null, path: '' });
   return out;

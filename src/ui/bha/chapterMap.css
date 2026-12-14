@@ -80,7 +80,9 @@
 .bha-tslots__plus { font-size: var(--bha-fs-lg); font-weight: var(--bha-fw-bold); line-height: 1; }
 /* 자동 진행 설정 칸 (공용 autoRunPanel): 잠김 = 같은 자리 흐림 */
 .bha-autorun { display: flex; flex-direction: column; gap: var(--bha-sp-2); min-width: 0; }
-.bha-autorun.is-locked { opacity: 0.45; }
+.bha-autorun.is-locked { position: relative; overflow: hidden; } /* 잠김 (C.847): 흐림 대신 네모 판으로 가림 — 칸 자리·크기 그대로 */
+.bha-autorun__lock { position: absolute; inset: 0; z-index: var(--bha-z-raised); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--bha-sp-2); background: var(--bha-bg-2); box-shadow: inset 0 0 0 1px var(--bha-line-2); color: var(--bha-text-2); font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-bold); }
+.bha-autorun__lock > .bha-icon { width: var(--bha-sp-9); height: var(--bha-sp-9); }
 .bha-autorun .bha-autoabs__group { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
 /* 창 안 칸이라 촘촘하게 (설정 창과 같은 부품·같은 색 — 크기만): 머리 줄 높이 = 스위치 24 · 칩·모두 선택 버튼 24 */
 .bha-autorun__head { display: flex; align-items: center; gap: var(--bha-sp-2); min-height: var(--bha-sp-8); }

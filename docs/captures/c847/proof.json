@@ -1,0 +1,508 @@
+{
+  "errors": [],
+  "worldmap": {
+    "hollow-early": {
+      "first": [
+        {
+          "place": "home",
+          "ok": true,
+          "via": "canvas",
+          "w": 189,
+          "h": 169,
+          "opaque": 326,
+          "locked": false
+        },
+        {
+          "place": "market",
+          "ok": true,
+          "via": "canvas",
+          "w": 121,
+          "h": 109,
+          "opaque": 566,
+          "locked": false
+        },
+        {
+          "place": "rank",
+          "ok": true,
+          "via": "canvas",
+          "w": 108,
+          "h": 98,
+          "opaque": 419,
+          "locked": true
+        },
+        {
+          "place": "adventure",
+          "ok": true,
+          "via": "canvas",
+          "w": 113,
+          "h": 102,
+          "opaque": 665,
+          "locked": false
+        },
+        {
+          "place": "tower",
+          "ok": true,
+          "via": "canvas",
+          "w": 154,
+          "h": 138,
+          "opaque": 334,
+          "locked": true
+        },
+        {
+          "place": "spa",
+          "ok": true,
+          "via": "canvas",
+          "w": 168,
+          "h": 150,
+          "opaque": 404,
+          "locked": false
+        }
+      ],
+      "screen": "chapter-map",
+      "back": [
+        {
+          "place": "home",
+          "ok": true,
+          "via": "canvas",
+          "w": 189,
+          "h": 169,
+          "opaque": 326,
+          "locked": false
+        },
+        {
+          "place": "market",
+          "ok": true,
+          "via": "canvas",
+          "w": 121,
+          "h": 109,
+          "opaque": 566,
+          "locked": false
+        },
+        {
+          "place": "rank",
+          "ok": true,
+          "via": "canvas",
+          "w": 108,
+          "h": 98,
+          "opaque": 419,
+          "locked": true
+        },
+        {
+          "place": "adventure",
+          "ok": true,
+          "via": "canvas",
+          "w": 113,
+          "h": 102,
+          "opaque": 665,
+          "locked": false
+        },
+        {
+          "place": "tower",
+          "ok": true,
+          "via": "canvas",
+          "w": 154,
+          "h": 138,
+          "opaque": 334,
+          "locked": true
+        },
+        {
+          "place": "spa",
+          "ok": true,
+          "via": "canvas",
+          "w": 168,
+          "h": 150,
+          "opaque": 404,
+          "locked": false
+        }
+      ],
+      "allOk": true
+    },
+    "shinigami-early": {
+      "first": [
+        {
+          "place": "home",
+          "ok": true,
+          "via": "canvas",
+          "w": 154,
+          "h": 138,
+          "opaque": 565,
+          "locked": false
+        },
+        {
+          "place": "market",
+          "ok": true,
+          "via": "canvas",
+          "w": 121,
+          "h": 109,
+          "opaque": 566,
+          "locked": false
+        },
+        {
+          "place": "rank",
+          "ok": true,
+          "via": "canvas",
+          "w": 107,
+          "h": 97,
+          "opaque": 422,
+          "locked": true
+        },
+        {
+          "place": "adventure",
+          "ok": true,
+          "via": "canvas",
+          "w": 119,
+          "h": 107,
+          "opaque": 677,
+          "locked": false
+        },
+        {
+          "place": "tower",
+          "ok": true,
+          "via": "canvas",
+          "w": 140,
+          "h": 125,
+          "opaque": 336,
+          "locked": true
+        },
+        {
+          "place": "spa",
+          "ok": true,
+          "via": "canvas",
+          "w": 159,
+          "h": 142,
+          "opaque": 404,
+          "locked": false
+        }
+      ],
+      "screen": "chapter-map",
+      "back": [
+        {
+          "place": "home",
+          "ok": true,
+          "via": "canvas",
+          "w": 154,
+          "h": 138,
+          "opaque": 565,
+          "locked": false
+        },
+        {
+          "place": "market",
+          "ok": true,
+          "via": "canvas",
+          "w": 121,
+          "h": 109,
+          "opaque": 566,
+          "locked": false
+        },
+        {
+          "place": "rank",
+          "ok": true,
+          "via": "canvas",
+          "w": 107,
+          "h": 97,
+          "opaque": 422,
+          "locked": true
+        },
+        {
+          "place": "adventure",
+          "ok": true,
+          "via": "canvas",
+          "w": 119,
+          "h": 107,
+          "opaque": 677,
+          "locked": false
+        },
+        {
+          "place": "tower",
+          "ok": true,
+          "via": "canvas",
+          "w": 140,
+          "h": 125,
+          "opaque": 336,
+          "locked": true
+        },
+        {
+          "place": "spa",
+          "ok": true,
+          "via": "canvas",
+          "w": 159,
+          "h": 142,
+          "opaque": 404,
+          "locked": false
+        }
+      ],
+      "allOk": true
+    },
+    "hollow-late": {
+      "first": [
+        {
+          "place": "home",
+          "ok": true,
+          "via": "canvas",
+          "w": 189,
+          "h": 169,
+          "opaque": 326,
+          "locked": false
+        },
+        {
+          "place": "market",
+          "ok": true,
+          "via": "canvas",
+          "w": 121,
+          "h": 109,
+          "opaque": 566,
+          "locked": false
+        },
+        {
+          "place": "rank",
+          "ok": true,
+          "via": "canvas",
+          "w": 108,
+          "h": 98,
+          "opaque": 419,
+          "locked": false
+        },
+        {
+          "place": "adventure",
+          "ok": true,
+          "via": "canvas",
+          "w": 113,
+          "h": 102,
+          "opaque": 665,
+          "locked": false
+        },
+        {
+          "place": "tower",
+          "ok": true,
+          "via": "canvas",
+          "w": 154,
+          "h": 138,
+          "opaque": 334,
+          "locked": false
+        },
+        {
+          "place": "spa",
+          "ok": true,
+          "via": "canvas",
+          "w": 168,
+          "h": 150,
+          "opaque": 404,
+          "locked": false
+        }
+      ],
+      "screen": "chapter-map",
+      "back": [
+        {
+          "place": "home",
+          "ok": true,
+          "via": "canvas",
+          "w": 189,
+          "h": 169,
+          "opaque": 326,
+          "locked": false
+        },
+        {
+          "place": "market",
+          "ok": true,
+          "via": "canvas",
+          "w": 121,
+          "h": 109,
+          "opaque": 566,
+          "locked": false
+        },
+        {
+          "place": "rank",
+          "ok": true,
+          "via": "canvas",
+          "w": 108,
+          "h": 98,
+          "opaque": 419,
+          "locked": false
+        },
+        {
+          "place": "adventure",
+          "ok": true,
+          "via": "canvas",
+          "w": 113,
+          "h": 102,
+          "opaque": 665,
+          "locked": false
+        },
+        {
+          "place": "tower",
+          "ok": true,
+          "via": "canvas",
+          "w": 154,
+          "h": 138,
+          "opaque": 334,
+          "locked": false
+        },
+        {
+          "place": "spa",
+          "ok": true,
+          "via": "canvas",
+          "w": 168,
+          "h": 150,
+          "opaque": 404,
+          "locked": false
+        }
+      ],
+      "allOk": true
+    },
+    "shinigami-late": {
+      "first": [
+        {
+          "place": "home",
+          "ok": true,
+          "via": "canvas",
+          "w": 154,
+          "h": 138,
+          "opaque": 565,
+          "locked": false
+        },
+        {
+          "place": "market",
+          "ok": true,
+          "via": "canvas",
+          "w": 121,
+          "h": 109,
+          "opaque": 566,
+          "locked": false
+        },
+        {
+          "place": "rank",
+          "ok": true,
+          "via": "canvas",
+          "w": 107,
+          "h": 97,
+          "opaque": 422,
+          "locked": false
+        },
+        {
+          "place": "adventure",
+          "ok": true,
+          "via": "canvas",
+          "w": 119,
+          "h": 107,
+          "opaque": 677,
+          "locked": false
+        },
+        {
+          "place": "tower",
+          "ok": true,
+          "via": "canvas",
+          "w": 140,
+          "h": 125,
+          "opaque": 336,
+          "locked": false
+        },
+        {
+          "place": "spa",
+          "ok": true,
+          "via": "canvas",
+          "w": 159,
+          "h": 142,
+          "opaque": 404,
+          "locked": false
+        }
+      ],
+      "screen": "chapter-map",
+      "back": [
+        {
+          "place": "home",
+          "ok": true,
+          "via": "canvas",
+          "w": 154,
+          "h": 138,
+          "opaque": 565,
+          "locked": false
+        },
+        {
+          "place": "market",
+          "ok": true,
+          "via": "canvas",
+          "w": 121,
+          "h": 109,
+          "opaque": 566,
+          "locked": false
+        },
+        {
+          "place": "rank",
+          "ok": true,
+          "via": "canvas",
+          "w": 107,
+          "h": 97,
+          "opaque": 422,
+          "locked": false
+        },
+        {
+          "place": "adventure",
+          "ok": true,
+          "via": "canvas",
+          "w": 119,
+          "h": 107,
+          "opaque": 677,
+          "locked": false
+        },
+        {
+          "place": "tower",
+          "ok": true,
+          "via": "canvas",
+          "w": 140,
+          "h": 125,
+          "opaque": 336,
+          "locked": false
+        },
+        {
+          "place": "spa",
+          "ok": true,
+          "via": "canvas",
+          "w": 159,
+          "h": 142,
+          "opaque": 404,
+          "locked": false
+        }
+      ],
+      "allOk": true
+    }
+  },
+  "lock": {
+    "panel": [
+      419,
+      88,
+      283,
+      188
+    ],
+    "cover": [
+      419,
+      88,
+      283,
+      188
+    ],
+    "text": "환생 1회 후 해금",
+    "lockIcon": true,
+    "opacity": "1",
+    "autoBtn": "locked",
+    "autoBtnText": "자동 진행환생 1회",
+    "buttons": [
+      [
+        124,
+        302,
+        196,
+        48
+      ],
+      [
+        324,
+        302,
+        196,
+        48
+      ],
+      [
+        524,
+        302,
+        196,
+        48
+      ]
+    ]
+  }
+}

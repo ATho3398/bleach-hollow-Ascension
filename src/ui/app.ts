@@ -1960,7 +1960,7 @@ export function startApp(host: HTMLElement): void {
       deck,
       picked: tiles ? rememberedTiles(s.adventure.memory.tiles, deck).filter(pickableTile) : [],
       tilesLocked: !tiles,
-      autoPanel: () => autoRunPanel(faction, s, persist, autoLocked), // 자동 진행 설정 칸 (C.844): 바꾸는 즉시 저장 — [자동 진행] = 바로 출발
+      autoPanel: () => autoRunPanel(faction, s, persist, autoLocked ? `환생 ${BALANCE.provisional.autoRun.minRebirths}회 후 해금` : undefined), // 자동 진행 설정 칸 (C.844): 바꾸는 즉시 저장 — [자동 진행] = 바로 출발 · 잠김 = 네모 판 + 자물쇠 + '환생 1회 후 해금'(C.847)
       ...(autoLocked ? { autoLocked: `환생 ${BALANCE.provisional.autoRun.minRebirths}회` } : {}),
       hpFraction: departHpOf(s),
       ...(s.nest.collapsed ? { hpNoWarn: true } : {}),
