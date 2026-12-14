@@ -10,7 +10,7 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '../..');
 const SRC = path.join(ROOT, 'src/ui/bha');
 const OUT = path.join(SRC, 'pixel-skin-keep.css');
-const SKIP = new Set(['pixel-skin.css', 'pixel-skin-keep.css', 'battle-c281.css', 'layout-tool.css']);
+const SKIP = new Set(['pixel-skin.css', 'pixel-skin-keep.css', 'pixel-skin-rings.css', 'battle-c281.css', 'layout-tool.css']);
 const PSEUDO = /::?(before|after|placeholder|marker|first-line|first-letter)/;
 
 /** 또렷한 크기(갈무리로 바꿔도 되는 크기) */

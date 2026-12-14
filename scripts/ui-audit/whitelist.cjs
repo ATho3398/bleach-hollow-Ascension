@@ -10,6 +10,9 @@ const LIST = [
   { kind: '^가려짐$', detail: '를 div\\.bha-battle-ov|를 div\\.bha-overlay\\.bha-overlay--in-app\\|[^(]*(승리|패배)', why: '전투 결과 판이 전투 화면 위에 덮여 아래 버튼·칸이 가려지는 게 정상' },
   { kind: '^형제 카드 안 가로 정렬 다름$', key: '^span\\.bha-homedock__fx', why: '식사 칸 효과 칩 줄은 칸 가운데 맞춤 — 효과 수(1~3개)가 칸마다 달라 첫 칩 자리가 다른 게 정상' },
   { kind: '^카드 그림 작음$', key: '^button\\.bha-sgcell', why: '가방 [슬롯] 탭 블록 장착 칸 = C.803 사용자 확정 시안(B1·메인 칸 강조)의 칸·블록 크기 그대로 — 블록 그림을 키우면 시안 배치가 바뀐다(시안 세션 판단, 마스터에 보고)' },
+  { kind: '^겹침$', path: 'bha-autorun__lock', why: '스테이지 창 자동 진행 잠김(C.847 사용자 설계) = 설정 칸을 같은 자리·크기 네모 판이 덮고 가운데 자물쇠 — 덮인 칩은 inert(눌리지 않음), 덮는 게 정상' },
+  { kind: '^겹침$', key: '↔ svg\\.bha-icon\\|', path: 'bha-autorun > bha-autoabs__group', why: '같은 잠김 판(C.847): 판 위 자물쇠 아이콘 아래 inert 칩 — 덮는 게 정상' },
+  { kind: '^카드 그림 작음$', key: '^div\\.bha-autorun__lock\\|', why: '자동 진행 잠김 판(C.847)은 카드가 아니라 설정 칸 덮개 — 자물쇠 + \'환생 1회 후 해금\' 글자 안내' },
 ];
 
 /** 겹침 검사 안에서 바로 빼는 것(path|key 에 대고 보는 정규식): '▼ 더 있음' 띠는 스크롤 칸 바닥에 일부러 겹쳐 그리는 안내 띠(공용 .bha-more) */

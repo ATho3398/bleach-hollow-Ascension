@@ -104,7 +104,8 @@ describe('픽셀 스킨 CSS (GDD 14-1 v6.507)', () => {
     expect(main).toContain("import './ui/bha/pixel-skin.css'");
     const cssImports = [...main.matchAll(/^import '([^']+\.css)'/gm)].map((m) => m[1]);
     expect(cssImports.at(-1)).toBe('./ui/bha/pixel-skin.css');
-    expect(cssImports.at(-2)).toBe('./ui/bha/pixel-skin-keep.css'); // C.842 옛 글꼴 유지 목록은 바로 앞
+    expect(cssImports.at(-2)).toBe('./ui/bha/pixel-skin-rings.css'); // C.857 화면 전용 고리는 바로 앞
+    expect(cssImports.at(-3)).toBe('./ui/bha/pixel-skin-keep.css'); // C.842 옛 글꼴 유지 목록은 그 앞
     expect(main).toMatch(/^applySkin\(\);/m);
   });
   it('applySkin = 루트 data-bha-skin="pixel" (종족 무관)', () => {
