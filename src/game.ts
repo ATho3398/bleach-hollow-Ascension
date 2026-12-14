@@ -55,7 +55,7 @@ import { chapterBossClearedIn, mergeAdventure, migrateStarsToAdventure, nearestO
 import { difficultyRefStat } from './engine/difficulty';
 import { clampExpeditionDifficulty, clampStreak, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, recommendedDifficulty, unlockedByTier } from './engine/difficulty';
 import { canWear, getSkin, transcendentOfAnyLook, validModelLook, validTierLook } from './data/skins';
-import { canRebirth, inheritableTraits, newRebirthState, nextCarry, sanitizeRebirth, startingCarry, type RebirthState } from './engine/rebirth';
+import { canRebirth, inheritableTraits, newRebirthState, rebirthBuild, nextCarry, sanitizeRebirth, startingCarry, type RebirthState } from './engine/rebirth';
 import { addTrainingTicket, rollTrainingTicket, applyTraining, newTrainingState, sanitizeTraining, type TrainingGameId, type TrainingOutcome, type TrainingState } from './engine/training';
 import { newDexSortState, sanitizeDexSort, type DexSortState } from './engine/dexSort';
 import { enemyDexFromLogs, noteEnemyAbsorb, noteEnemyBattle, sanitizeEnemyDex, WHERE_TOWER, whereGround, type EnemyDex } from './engine/enemyDex';
@@ -2777,16 +2777,16 @@ export function recordTraining(save: SaveData, game: TrainingGameId, won: boolea
 /** 환생 결과 (화면이 연출·안내에 쓴다) */
 export type RebirthResult =
   | { ok: true; record: RebirthRecord; jade: number }
-  | { ok: false; reason: 'tier' | 'expedition' | 'trait' };
+  | { ok: false; reason: 'tier' | 'expedition' };
 
 /** 환생 (GDD 22-1·22-7): 5단계 이상에서 둥지로부터. 되돌릴 수 없다 — 자동 백업(24-5 stashSlot 'rebirth')은 부르는 쪽(화면)이 먼저 한다.
- *  초기화: 단계·진화체·경로·장착 특성(계승 1개 제외)·걸음·등급 사다리(번호·전적)·노력치(10% 누적 계승)·리스크 0·허기·컨디션 기본값·원정 중간 저장.
- *  남김: 도감·칭호, 등급 이력, 수련(완료·수련치·수련권), 공유 자원(먹이·골드·영옥·영혼 결정), 타일, 스킨, 런 로그.
+ *  초기화: 단계·진화체·경로·걸음·등급 사다리(번호·전적)·노력치(10% 누적 계승)·리스크 0·허기·컨디션 기본값·원정 중간 저장.
+ *  남김: 흡수한 블록·속성 강화 전부(C.866), 도감·칭호, 등급 이력, 수련(완료·수련치·수련권), 공유 자원(먹이·골드·영옥·영혼 결정), 타일, 스킨, 런 로그.
  *  보상: 첫 환생만 영옥 10 (튜토리얼 first-rebirth 는 다음 저장 때 claimTutorialGoals 가 준다) */
-export function performRebirth(save: SaveData, keepTraitId: string | null, nowMs: number = Date.now()): RebirthResult {
+export function performRebirth(save: SaveData, nowMs: number = Date.now()): RebirthResult {
   if (!canRebirth(save.evolution)) return { ok: false, reason: 'tier' };
   if (save.activeExpedition != null) return { ok: false, reason: 'expedition' };
-  if (keepTraitId !== null && !inheritableTraits(save.build).includes(keepTraitId)) return { ok: false, reason: 'trait' };
+  const kept = inheritableTraits(save.build);
   const prev = save.evolution;
   const carry = nextCarry(save.rebirth, prev);
   const count = save.rebirth.count + 1;
@@ -2802,9 +2802,7 @@ export function performRebirth(save: SaveData, keepTraitId: string | null, nowMs
     setAbilitySlots(evolution.abilities, abilitySlotCount(count, evolution.abilities.tier4Ever));
   }
   save.evolution = evolution;
-  const build = newBuild();
-  if (keepTraitId !== null) gainTrait(build, keepTraitId);
-  save.build = build;
+  save.build = rebirthBuild(save.build); // 흡수한 블록·속성 강화 전부 이어진다 (GDD 11-4 v6.580, C.866 — 옛 '가지고 갈 블록 1개' 폐기)
   save.rank = resetRankKeepHistory(save.rank);
   const fresh = newNest(nowMs);
   save.nest = { ...save.nest, hunger: fresh.hunger, condition: fresh.condition, risk: 0, weakened: false, lastMealAt: nowMs }; // 쇠약 시계도 새로 (GDD 241-C 6)
@@ -2815,7 +2813,7 @@ export function performRebirth(save: SaveData, keepTraitId: string | null, nowMs
   save.shared.jade += jade;
   const record: RebirthRecord = {
     at: nowMs, count, factionId: save.factionId, prevFormId: prev.formId, prevTierIndex: prev.tierIndex, prevElements: playerElementsOf(prev),
-    keptTraitId: keepTraitId, carry: { ...evolution.carry }, runsCompleted: runsCompleted(save),
+    keptTraitId: null, keptTraitIds: kept, carry: { ...evolution.carry }, runsCompleted: runsCompleted(save),
   };
   save.runLog.rebirths.push(record);
   syncPetSlots(save, nowMs); // 펫 칸이 줄면 2번째 펫은 보유 목록으로 (C.506)

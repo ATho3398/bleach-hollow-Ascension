@@ -46,7 +46,6 @@ describe('감성 문구 금지 (GDD 14-6)', () => {
     for (const f of FACTIONS) {
       const lines = [
         f.defeatStateName, f.breakthroughText, f.rankLoseText,
-        f.rebirth.cutin, f.rebirth.rebornText,
         f.ascension.desc, f.ascension.cutin, ...f.ascension.completeText,
         f.liberation.baseEndText, f.liberation.endText,
         f.training.completeText,

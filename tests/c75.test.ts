@@ -239,7 +239,7 @@ describe('32-1 4·8번: ★ 열림(세이브)·마이그레이션·런 로그', 
     expect(s.evolution.tierIndex).toBe(3);
     expect(defaultDifficulty(s)).toBe(4);
     s.difficulty.last = 3;
-    const r = performRebirth(s, null, 5);
+    const r = performRebirth(s, 5);
     expect(r.ok).toBe(true);
     expect(s.evolution.tierIndex).toBe(0);
     expect(s.difficulty.unlocked).toBe(5); // C.640: 환생해도 ★5 '다 키운 몸' 까지 유지

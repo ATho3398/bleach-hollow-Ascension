@@ -213,8 +213,10 @@ export interface RebirthRecord {
   prevFormId: string | null;
   prevTierIndex: number;
   prevElements: string[];
-  /** 계승한 특성 (없으면 null) */
+  /** 옛 '가지고 갈 블록 1개' (C.866 이전 기록만, 새 기록은 null) */
   keptTraitId: string | null;
+  /** 이어진 흡수 블록 전부 (C.866 — 고르기 없이 전부 이어진다). 옛 기록엔 없다 */
+  keptTraitIds?: string[];
   /** 새 생이 받은 계승 노력치 (정수) */
   carry: Record<string, number>;
   /** 환생까지 마친 원정 수 */

@@ -486,9 +486,7 @@
     "formNameKey": "name"
   },
   "rebirth": {
-    "name": "환생",
-    "cutin": "환생한다.",
-    "rebornText": "1단계 호로부터 다시 시작"
+    "name": "환생"
   },
   "training": {
     "hall": {

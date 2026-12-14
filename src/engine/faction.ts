@@ -212,12 +212,8 @@ export interface AscensionConfig {
 
 /** 환생 (GDD 22-1·22-7): 버튼·확인·연출 문구 */
 export interface RebirthConfig {
-  /** 버튼·화면 이름 */
+  /** 버튼·화면 이름. 연출·확인·결과 문구는 종족 무관 src/data/rebirthCopy.json (C.866 — 옛 cutin·rebornText '1단계 호로부터 다시 시작' 폐기) */
   name: string;
-  /** 연출 첫 줄 (몸이 풀려 처음으로 돌아간다) */
-  cutin: string;
-  /** 연출 끝 줄 (호로 "1단계 호로부터 다시 시작", 사신 "1단계 혼백부터 다시 시작" — GDD 14-6 감성 문구 금지) */
-  rebornText: string;
 }
 
 /** 해방 수련 (GDD 22-4·22-5): 화면 제목·상대 이름·완료 문구·종목별 이름과 설명 (사신판 먹이사슬 = 영자 모으기·대허 피하기) */
@@ -937,7 +933,7 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
   if (lb.formNameKey !== undefined && !RELEASE_KEYS.includes(lb.formNameKey as string)) errors.push('liberation.formNameKey: name | final');
   if (asc.formNameKey !== undefined && !RELEASE_KEYS.includes(asc.formNameKey as string)) errors.push('ascension.formNameKey: name | final');
   const rb = (r.rebirth ?? {}) as Record<string, unknown>;
-  for (const k of ['name', 'cutin', 'rebornText']) if (!isString(rb[k])) errors.push(`rebirth.${k}: 비어 있지 않은 문자열이어야 한다`);
+  for (const k of ['name']) if (!isString(rb[k])) errors.push(`rebirth.${k}: 비어 있지 않은 문자열이어야 한다`);
   const tr = (r.training ?? {}) as Record<string, unknown>;
   for (const k of ['title', 'foe', 'completeText']) if (!isString(tr[k])) errors.push(`training.${k}: 비어 있지 않은 문자열이어야 한다`);
   const tg = (tr.games ?? {}) as Record<string, unknown>;

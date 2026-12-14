@@ -1833,21 +1833,21 @@ export function startApp(host: HTMLElement): void {
     else nav.push(e);
   }
 
-  // ── 환생 (GDD 22-1·22-7, C.56): 확인 1(목록·계승 특성) → 확인 2(최종) → 자동 백업 → 환생 → 연출 → 1단계 방 ──
+  // ── 환생 (GDD 22-1·22-7, C.56): 확인 1(목록·다음 생) → 확인 2(최종) → 자동 백업 → 환생 → 연출 → 1단계 방 ──
   function renderRebirth(faction: FactionConfig, s: SaveData): void {
     rebirthConfirmView(dev, faction, s, {
-      onNext: (keep) => {
-        const t = rebirthFinalText(faction, keep);
-        confirmDialog({ title: t.title, body: t.body, yes: faction.rebirth.name, no: '그만둔다', danger: true, onYes: () => doRebirth(faction, s, keep) });
+      onNext: () => {
+        const t = rebirthFinalText(faction);
+        confirmDialog({ title: t.title, body: t.body, yes: faction.rebirth.name, no: '그만둔다', danger: true, onYes: () => doRebirth(faction, s) });
       },
     });
   }
 
-  function doRebirth(faction: FactionConfig, s: SaveData, keep: string | null): void {
+  function doRebirth(faction: FactionConfig, s: SaveData): void {
     // 되돌릴 수 없는 일 직전 자동 백업 (GDD 24-5): 지금 상태를 저장하고 슬롯 백업에 보관한 뒤 환생한다
     persist();
     stashSlot(store, slot, 'rebirth');
-    const r = performRebirth(s, keep);
+    const r = performRebirth(s);
     if (!r.ok) return void nav.pop();
     persist();
     nav.reset({ id: 'rebirth-scene', locked: true, render: () => { setBgm('nest'); rebirthView(root, faction, r.record, r, nestScreen); root.scrollTop = 0; } });

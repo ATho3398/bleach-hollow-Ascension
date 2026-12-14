@@ -20,7 +20,6 @@ import { buyShopItem } from '../src/shop';
 import { getFaction } from '../src/data/factions';
 import { TRAITS } from '../src/data/traits';
 import { createRng, nextFloat } from '../src/engine/rng';
-import { inheritableTraits } from '../src/engine/rebirth';
 import { RANK_HOLDERS } from '../src/data/ranks';
 import { GROUNDS } from '../src/data/grounds';
 import { BOSSES, getBoss, groundBossId } from '../src/data/bosses';
@@ -823,8 +822,7 @@ if (want('rebirth')) {
   ready.forEach((save, i) => {
     for (let life = 1; life <= 3; life++) {
       const st = (lives[life] ??= { runs: [], defeats: [], carry: [], reborn: 0 });
-      const keep = inheritableTraits(save.build)[0] ?? null;
-      if (!performRebirth(save, keep, 0).ok) break;
+      if (!performRebirth(save, 0).ok) break;
       st.carry.push(Object.values(save.evolution.carry ?? {}).reduce((a, b) => a + b, 0));
       let defeats = 0;
       for (let run = 1; run <= MAX_RUNS; run++) {

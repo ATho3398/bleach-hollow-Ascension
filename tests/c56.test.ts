@@ -49,36 +49,39 @@ function tier5Save(factionId = 'hollow'): SaveData {
 }
 
 describe('환생 진입 (22-7)', () => {
-  it('마지막 단계(4단계)만, 원정 중이면 못 한다, 장착하지 않은 특성은 고를 수 없다', () => {
+  it('마지막 단계(4단계)만, 원정 중이면 못 한다', () => {
     const low = newSaveData('hollow', 1);
     low.evolution.tierIndex = 2;
     expect(canRebirth(low.evolution)).toBe(false);
-    expect(performRebirth(low, null)).toEqual({ ok: false, reason: 'tier' });
+    expect(performRebirth(low)).toEqual({ ok: false, reason: 'tier' });
     const s = tier5Save();
     expect(canRebirth(s.evolution)).toBe(true);
-    expect(performRebirth(s, 'no-such-trait')).toEqual({ ok: false, reason: 'trait' });
     s.activeExpedition = {} as never;
-    expect(performRebirth(s, null)).toEqual({ ok: false, reason: 'expedition' });
+    expect(performRebirth(s)).toEqual({ ok: false, reason: 'expedition' });
     expect(s.rebirth.count).toBe(0);
   });
-  it('계승 후보 = 지금 장착한 특성', () => {
+  it('이어지는 블록 = 장착 + 보유 흡수 블록 전부 (C.866)', () => {
     expect(inheritableTraits(tier5Save().build)).toEqual(traitIds);
   });
 });
 
 describe('환생 결과: 초기화와 남김 (22-7)', () => {
-  it('단계·진화체·경로·걸음·장착(계승 1개 제외)·번호·리스크·허기·컨디션은 처음으로, 도감·칭호·등급 이력·수련·자원·스킨은 남는다', () => {
+  it('단계·진화체·경로·걸음·번호·리스크·허기·컨디션은 처음으로, 흡수한 블록·속성 강화·도감·칭호·등급 이력·수련·자원·스킨은 남는다', () => {
     const s = tier5Save();
     s.skin = 'grandfisher';
     s.titles = [{ id: 'x' } as never];
-    const r = performRebirth(s, traitIds[1]!, 5000);
+    s.build.enhance = { fire: 12 };
+    const before = s.build.slots.filter(Boolean).slice(0, BALANCE.absorb.slotCount); // 1단계 칸 수만큼 장착, 나머지는 보유
+    const r = performRebirth(s, 5000);
     expect(r.ok).toBe(true);
     const e = s.evolution;
     expect([e.tierIndex, e.formId, e.formHistory, e.steps, e.ability]).toEqual([0, null, [], 0, null]);
     expect(e.ev).toEqual(zeroStats());
     expect(s.build.slots).toHaveLength(BALANCE.absorb.slotCount);
-    expect(s.build.slots.filter(Boolean)).toEqual([traitIds[1]]);
-    expect(s.build.owned).toEqual([traitIds[1]]);
+    expect(s.build.slots.filter(Boolean)).toEqual(before); // 고르기 없이 전부 이어진다 (C.866)
+    expect(new Set(s.build.owned)).toEqual(new Set(traitIds));
+    expect(s.build.enhance).toEqual({ fire: 12 });
+    expect(s.build.main).toBeUndefined();
     expect(s.rank.ladder[s.rank.ladder.length - 1]).toBe('player');
     expect([s.rank.wins, s.rank.history.everRanked]).toEqual([0, true]);
     expect([s.nest.risk, s.nest.weakened]).toEqual([0, false]);
@@ -91,29 +94,30 @@ describe('환생 결과: 초기화와 남김 (22-7)', () => {
     expect(s.skin).toBe('grandfisher');
     expect(s.lastScreen).toBe('room');
   });
-  it('특성 없이도 환생할 수 있다', () => {
+  it('블록 없이도 환생할 수 있다', () => {
     const s = tier5Save();
-    expect(performRebirth(s, null).ok).toBe(true);
+    s.build = newBuild();
+    expect(performRebirth(s).ok).toBe(true);
     expect(s.build.slots.every((x) => x === null)).toBe(true);
   });
   it('보상: 영옥 10 은 첫 환생만(붕옥 재료 없음 — C.425 v6.015), 튜토리얼 first-rebirth 를 켠다', () => {
     const s = tier5Save();
-    const r1 = performRebirth(s, null);
+    const r1 = performRebirth(s);
     expect(r1.ok && r1.jade).toBe(RB.firstJade);
     expect([s.shared.soulCrystals, s.shared.jade]).toEqual([7, 3 + RB.firstJade]);
     expect(claimTutorialGoals(s, 6000).map((g) => g.goal.id)).toContain('first-rebirth');
     const jadeAfterClaims = s.shared.jade; // C.60: 튜토리얼 목표마다 영옥 +1
     s.evolution.tierIndex = 4;
-    const r2 = performRebirth(s, null);
+    const r2 = performRebirth(s);
     expect(r2.ok && r2.jade).toBe(0);
     expect(s.shared.jade).toBe(jadeAfterClaims);
     expect(claimTutorialGoals(s, 7000).map((g) => g.goal.id)).not.toContain('first-rebirth');
   });
   it('런 로그: 횟수·시각·이전 생 최종 진화체·단계·속성·계승 특성·계승 노력치', () => {
     const s = tier5Save();
-    performRebirth(s, traitIds[0]!, 4242);
+    performRebirth(s, 4242);
     expect(s.runLog.rebirths).toEqual([{
-      at: 4242, count: 1, factionId: 'hollow', prevFormId: 't4:fire:physical', prevTierIndex: 3, prevElements: ['fire'], keptTraitId: traitIds[0], carry: { hp: 2, atk: 2, int: 0, def: 0, spr: 0, aspd: 0, bspd: 0 }, runsCompleted: 0,
+      at: 4242, count: 1, factionId: 'hollow', prevFormId: 't4:fire:physical', prevTierIndex: 3, prevElements: ['fire'], keptTraitId: null, keptTraitIds: inheritableTraits(tier5Save().build), carry: { hp: 2, atk: 2, int: 0, def: 0, spr: 0, aspd: 0, bspd: 0 }, runsCompleted: 0,
     }]);
   });
 });
@@ -121,13 +125,13 @@ describe('환생 결과: 초기화와 남김 (22-7)', () => {
 describe('노력치 계승 (22-7): 10% 누적, 상한 없음', () => {
   it('환생할 때마다 (이번 생 노력치 + 계승분) × 10% 를 누적에 더하고 새 생은 정수 부분을 받는다', () => {
     const s = tier5Save();
-    performRebirth(s, null);
+    performRebirth(s);
     expect(s.rebirth.carry.hp).toBeCloseTo(2);
     expect(s.evolution.carry).toEqual({ hp: 2, atk: 2, int: 0, def: 0, spr: 0, aspd: 0, bspd: 0 });
     // 두 번째 생: 노력치 다시 20 → 누적 2 + (20 + 2) × 0.1 = 4.2
     s.evolution.tierIndex = 4;
     s.evolution.ev = { hp: 20, atk: 0, int: 0, def: 0, spr: 0, aspd: 5, bspd: 0 };
-    performRebirth(s, null);
+    performRebirth(s);
     expect(s.rebirth.carry.hp).toBeCloseTo(4.2);
     expect(s.rebirth.carry.aspd).toBeCloseTo(0.5);
     expect(s.evolution.carry!.hp).toBe(4);
@@ -241,7 +245,7 @@ describe('세이브 형식 20', () => {
   });
   it('환생한 세이브를 저장했다 다시 열어도 그대로', () => {
     const s = tier5Save();
-    performRebirth(s, traitIds[2]!);
+    performRebirth(s);
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
     expect(m.rebirth).toEqual(s.rebirth);
     expect(m.evolution.carry).toEqual(s.evolution.carry);
@@ -251,14 +255,14 @@ describe('세이브 형식 20', () => {
 
 describe('종족 설정 (분기 없음)', () => {
   it('두 종족 모두 환생 문구가 있고, 없으면 설정 오류', () => {
-    expect(getFaction('hollow').rebirth.rebornText).toBe('1단계 호로부터 다시 시작');
-    expect(getFaction('shinigami').rebirth.rebornText).toBe('1단계 혼백부터 다시 시작');
+    expect(getFaction('hollow').rebirth.name).toBe('환생');
+    expect(getFaction('shinigami').rebirth.name).toBe('환생');
     for (const f of FACTIONS) {
       expect(() => parseFactionConfig({ ...f, rebirth: undefined })).toThrow(/rebirth/);
       const lists = rebirthLists(f);
       expect(lists.resets.join()).toContain(f.tierNames[0]);
       expect(lists.keeps.join()).toContain('등급 이력'); // 해방 자격은 C.134 에 폐기 (GDD 83장)
-      expect(rebirthFinalText(f, null).body).toContain('되돌릴 수 없다');
+      expect(rebirthFinalText(f).body).toContain('되돌릴 수 없다');
     }
   });
 });

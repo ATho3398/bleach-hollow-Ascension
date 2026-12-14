@@ -84,7 +84,7 @@ describe('217장 2: 튜토리얼 노력치는 상한 밖', () => {
     r.evolution.ev = all(10) as SaveData['evolution']['ev'];
     r.evolution.evFree = all(3) as SaveData['evolution']['ev'];
     const before = r.rebirth.carry.hp;
-    expect(performRebirth(r, null, 7).ok).toBe(true);
+    expect(performRebirth(r, 7).ok).toBe(true);
     expect(r.evolution.evFree).toBeUndefined();
     expect(r.rebirth.carry.hp).toBeCloseTo(before + 10 * BALANCE.provisional.rebirth.evCarryRate);
   });

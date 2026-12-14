@@ -93,7 +93,7 @@ describe('특성 칸 (GDD 126-1 수정, 142장 6)', () => {
     const s = newSaveData('hollow', 1);
     Object.assign(s.evolution, { tierIndex: 3, formId: 't4:fire:physical', formHistory: ['t2:base', 't3:fire', 't4:fire:physical'], ability: 'atk' });
     Object.assign(s.evolution.abilities!, { owned: { 'el4:fire': 1.5 }, equipped: ['el4:fire'] });
-    expect(performRebirth(s, null, 5).ok).toBe(true);
+    expect(performRebirth(s, 5).ok).toBe(true);
     expect(s.evolution.tierIndex).toBe(0);
     expect(s.evolution.abilities!.slots).toBe(2);
     expect(Object.keys(s.evolution.abilities!.owned)).toEqual(['el4:fire']);
@@ -146,7 +146,7 @@ describe('아란칼화 / 참백도 구상화 (GDD 126장 3, 142장 3 — 지금�
     Object.assign(s.evolution.abilities!, { tier4Ever: true, slots: 2 });
     recordAscension(s, wonBattle(), 1);
     expect(s.evolution.abilities!.slots).toBe(2);
-    performRebirth(s, null, 3);
+    performRebirth(s, 3);
     expect(s.evolution.ascended).toBeUndefined();
     expect(s.evolution.abilities!.slots).toBe(3); // 1 + 4단계 진화 1 + 환생 1 (C.226 151장 2)
   });

@@ -70,7 +70,7 @@ describe('같은 특성 두 번 없음 · 환생해도 유지 · 받으면 영�
     gainEvolutionAbility(l, f('t3:water'), f('t2:base'));
     gainEvolutionAbility(l, f('t4:water:physical'), f('t3:water'));
     Object.assign(s.evolution, { tierIndex: 3, formId: 't4:water:physical', formHistory: ['t2:base', 't3:water', 't4:water:physical'], ability: 'atk' });
-    expect(performRebirth(s, null, 5).ok).toBe(true);
+    expect(performRebirth(s, 5).ok).toBe(true);
     const l2 = s.evolution.abilities!;
     expect(l2.slots).toBe(3); // 1 + 4단계 진화 1 + 환생 1 (C.226 151장 2)
     expect(l2.owned).toEqual({ 'el4:water': 1.5 });
@@ -95,9 +95,10 @@ describe("환생 화면 '가지고 갈 블록 1개' (GDD 148장 6)", () => {
   it('남는 것에 받은 특성 · 초기화 줄·최종 확인은 블록', () => {
     for (const fac of FACTIONS) {
       const { resets, keeps } = rebirthLists(fac);
-      expect(resets.some((t) => t.includes('블록 (고른 1개는 가지고 간다)'))).toBe(true);
+      expect(resets.join(' ')).not.toContain('고른 1개'); // C.866: 고르기 없음
+      expect(keeps.some((t) => t.includes('블록·속성 강화 전부'))).toBe(true);
       expect(keeps.some((t) => t.includes('진화 때 받은 특성'))).toBe(true);
-      expect(rebirthFinalText(fac, null).body).toContain('블록 없이');
+      expect(rebirthFinalText(fac).body).toContain('흡수한 블록은 전부 이어진다');
       expect([...resets, ...keeps].join(' ')).not.toContain('특성 (고른');
     }
   });

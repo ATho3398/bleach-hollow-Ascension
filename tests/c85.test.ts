@@ -230,7 +230,7 @@ describe('36장 9번: 세이브 (형식 30)', () => {
     const save: SaveData = newSaveData('hollow', 1);
     save.evolution.tierIndex = 4;
     save.tower.best = 23;
-    const r = performRebirth(save, null, 5);
+    const r = performRebirth(save, 5);
     expect(r.ok).toBe(true);
     expect(save.tower.best).toBe(23);
   });
