@@ -103,7 +103,8 @@ describe('원정 스테이지', () => {
   it('C.702 → C.733 모든 스테이지: 어느 길이든 강적 ≥ 1 · 목적지 = 마지막 바퀴만 보스방, 그 전 바퀴 = 끝방 (v6.463 보스 위치 고정)', () => {
     for (const id of ['1-1', '2-3', '8-12']) {
       const m = branchMapOf(mk(id))!;
-      expect(mazeKindRange(m, 'elite').min).toBeGreaterThanOrEqual(1);
+      // C.848: 1챕터는 스테이지 전체 강적 수 고정(1-1 = 0) — 그 밖은 바퀴마다 ≥ 1
+      expect(mazeKindRange(m, 'elite').min).toBeGreaterThanOrEqual(id === '1-1' ? 0 : 1);
       const last = getStage(id)!.laps === 1;
       expect(m.goalKind).toBe(last ? 'boss' : 'exit');
       expect(Object.values(m.cells).some((c) => c.kind === 'boss')).toBe(last);

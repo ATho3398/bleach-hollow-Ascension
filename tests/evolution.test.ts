@@ -11,6 +11,7 @@ import {
   hiddenWeight, judgeEvolution, newEvolution, playerElementsOf, recordEvolutionAbsorb, recordEvolutionStep, refStatOf, stabOf, stepsNeeded, type EvolutionState,
 } from '../src/engine/evolution';
 import { advance, chooseAbsorb, chooseRelease, createExpedition, finishBattle, startBattle } from '../src/engine/expedition';
+import { DIFF_BIT } from '../src/engine/adventure';
 import type { CombatParams } from '../src/engine/combat';
 import { emptyRunLog } from '../src/engine/runLog';
 import { loadSave, migrateSave, newSaveData, performEvolution, recordExpedition, SAVE_FORMAT_VERSION } from '../src/game';
@@ -86,6 +87,7 @@ describe('진화 타이밍 = 걸음 수 (v4.1)', () => {
   it('귀환하면(패배여도) 걸음이 찼을 때 자동 진화, 안 찼으면 진화하지 않는다', () => {
     for (const outcome of ['returned', 'defeated'] as const) {
       const save = newSaveData('hollow', 0);
+      save.adventure.cleared['1-4'] = DIFF_BIT.normal; // C.848 첫 진화 관문 = 1챕터 보스 클리어
       gainTrait(save.build, 't-fire-a');
       const exp = createExpedition({ factionId: 'hollow', seed: 1, runId: 1, hunger: 0, condition: 100, deck: [], evolution: save.evolution, build: save.build });
       exp.evolution.steps = EV.stepsNeeded[0]!;

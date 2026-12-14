@@ -44,6 +44,8 @@ import { spawn } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { writeFileSync } from 'node:fs';
+import { CHAPTERS } from '../src/data/adventure';
+import { DIFF_BIT } from '../src/engine/adventure';
 import { classifyAll, evoProfileTargets, judgeProfileGoal, measureEvoProfile, profileDistribution, profileGoalHeld, profileLine, profileMarkdown, shapeGroupOf, typeGap } from './lib/evoProfile';
 
 /** 봇의 보상 타일 목록 (C.140: 게임은 덱이 없어졌다 — GDD 85장 11번. 점검 기준을 바꾸지 않으려고 봇만 옛 '덱' 규칙(8장, 뽑은 타일 추가)을 들고 다닌다) */
@@ -633,6 +635,10 @@ function botAscend(save: SaveData): void {
 function botTutorialRun(save: SaveData, seed: number): void {
   const e = playExpedition(createExpedition({ factionId: save.factionId, seed, runId: nextRunId(save), hunger: save.nest.hunger, condition: save.nest.condition, deck: [], risk: save.nest.risk, build: save.build, evolution: save.evolution, tutorial: true }), { returnAfterLap: 1, absorb: 'absorb' });
   recordExpedition(save, e, 0);
+  // C.848 첫 진화 관문(1챕터 보스 클리어): 이 측정들은 자유 원정 진화 곡선이라 1챕터를 깬 몸으로 시작한다 — 관문·1챕터 클리어율은 scripts/c736-story-chain.ts 가 잰다
+  const gate = CHAPTERS[BALANCE.provisional.evolution.firstGateChapter - 1];
+  const boss = gate?.stages[gate.stages.length - 1];
+  if (boss) save.adventure.cleared[boss.id] = (save.adventure.cleared[boss.id] ?? 0) | DIFF_BIT.normal;
 }
 /** 타일 뽑기 봇 (C.120, GDD 64장 2번): 타일이 열렸으면 골드가 되는 만큼 상점 [타일 뽑기]를 하고, 덱에 빈 칸이 있으면 넣는다. 뽑은 수를 돌려준다 */
 const botDraws = { count: 0, goldByTier: [[], [], [], []] as number[][], battleGoldByTier: [[], [], [], []] as number[][] };

@@ -21,7 +21,7 @@ import { spaExitFx, spaView } from './spaView';
 import { applyEvolutionToParams, baseStatsOf, currentStats, formDisplayName, isFailLine, playerElementsOf, recordEvolutionPractice, type EvolveResult } from '../engine/evolution';
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
 import { TITLES, titleName } from '../data/titles';
-import { EVOLVE_HINT, type GrowthInput } from './bha/growthLogic';
+import { EVOLVE_HINT, evolveGateHint, type GrowthInput } from './bha/growthLogic';
 import { abortExpedition, beginPlanning, finishPlanning, pickBranchTiles, battleTimeFailOf, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
 import { towerResultView, towerView } from './towerView';
 import { bossRushName, dailyName, powerText, raidName, specialDungeonView, specialHead, specialHubView, specialResultView } from './specialDungeonView';
@@ -40,7 +40,7 @@ import {
   canSwitchFaction, allTracks, trackIdOf, trackNameOf, trackRulesOf, developHogyoku, developHogyokuTo, hogyokuPercent, performFusion, statBonusOf, hogyokuDamageOfSave, switchTrack, defaultDifficulty, streakFor, setIdentity, needsIdentity,
   combatFactionIdOf, finishGuide,
   applyTrackRiskFloor,
-  evolveAfterReturn, cancelEvolution, pendingEvolution, evolutionCancelAllowed,
+  evolveAfterReturn, cancelEvolution, pendingEvolution, evolutionCancelAllowed, firstEvolutionGated, evolutionWaitsForChapter,
   expireWanderer, meetWanderer, wandererHere,
   tutorialFinished, tutorialInProgress as tutorialRunning,
 } from '../game';
@@ -2438,6 +2438,8 @@ export function startApp(host: HTMLElement): void {
     setBgm('expedition');
     expeditionView(root, faction, exp, {
       tierIndex: save ? artTierIndexOf(save) : undefined,
+      // 첫 진화 관문 (C.848): 관문에 걸린 몸이면 진화 임박 말풍선 대신 이 안내
+      evolveGate: save && firstEvolutionGated(save) ? evolveGateHint(BALANCE.provisional.evolution.firstGateChapter) : undefined,
       skinId: save ? artSkinOf(save) : undefined,
       onBattle: () => runBattle(faction, exp),
       onSave: () => saveProgress(exp),
@@ -2618,6 +2620,7 @@ export function startApp(host: HTMLElement): void {
       growth = {
         newTraits: summarize(exp).keptTraits.length,
         evolvedTo: evo?.ok ? shownName(formDisplayName(save.evolution, faction.id)) : askEvolve ? EVOLVE_HINT : null,
+        evolveGate: evolutionWaitsForChapter(save) ? evolveGateHint(BALANCE.provisional.evolution.firstGateChapter) : null,
         newTitles: save.titles.filter((t) => !had.has(t.titleId)).map((t) => titleLabel(t.titleId, faction.id)),
         died: save.nest.dead === true, // 빈사 중 패배·탈진 사망 → 결과 문구 (C.511, GDD 3-6)
       };

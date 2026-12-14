@@ -5,7 +5,8 @@
 // 규칙 (balance provisional.adventure.stageMap): 한 바퀴 걸음 = lapSteps[스테이지] · 출발 = 오른쪽 위(짝수 바퀴는 오른쪽 아래 — 바퀴마다 모양이 뒤집힘)에서 왼쪽으로 · 줄 사이 한 칸 이음 ·
 //   내용 칸 = 챕터 contentChance 비율로 뽑고(휴식 가중치 = restWeight, 강적·휴식은 stageMap.eliteRestFrom 걸음부터, 바퀴마다 minPerLap — 강적 ≥ 1) 전투+강적 수가 lapFights 에 가장 가까운 시드 ·
 //   마지막 바퀴 끝방 = 보스방(앞 칸 휴식 고정 없음 — C.837 v6.552) · 그 전 바퀴 끝방 = 출구(바퀴 끝 창).
-//   C.837: 시드 소금 'line' → 'line2' · C.843: → 'line3'(맵이 바뀌어 옛 맵 위 진행 중 판은 시드가 달라 reseatStoryBranch 가 새 맵으로 옮겨 앉힘)
+//   C.837: 시드 소금 'line' → 'line2' · C.843: → 'line3'(맵이 바뀌어 옛 맵 위 진행 중 판은 시드가 달라 reseatStoryBranch 가 새 맵으로 옮겨 앉힘) ·
+//   C.848: elitePerStage 스테이지(1챕터) = 강적 수 고정(첫 바퀴), 바퀴마다 강적 끔, 소금 'line4'
 import { writeFileSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { BALANCE } from '../src/config/balance';
@@ -39,13 +40,17 @@ export function snakeCells(steps: number, flip: boolean): { w: number; h: number
   return { w, h, path };
 }
 
-/** 굳힌 외길 맵 검사 규칙 = 미로 규칙 + 바퀴마다 최소 칸 = stageMap.minPerLap (C.837) */
-export const storyMapRules = () => mazeRules({ minPerPath: SM.minPerLap });
+/** 굳힌 외길 맵 검사 규칙 = 미로 규칙 + 바퀴마다 최소 칸 = stageMap.minPerLap (C.837) — elitePerStage 스테이지는 강적 최소 없음 (C.848) */
+export const storyMapRules = (stageId?: string) => {
+  const fixed = stageId !== undefined && SM.elitePerStage[stageId] !== undefined;
+  const { elite: _e, ...rest } = SM.minPerLap;
+  return mazeRules({ minPerPath: fixed ? rest : SM.minPerLap });
+};
 
 const fightsOf = (m: Maze) => Object.values(m.cells).filter((c) => c.kind === 'battle' || c.kind === 'elite').length;
 
 /** 외길 한 바퀴: 시드로 내용 칸을 뽑는다 (결정적) */
-export function lineLap(seed: number, steps: number, chapter: number, lap: number, last: boolean): Maze {
+export function lineLap(seed: number, steps: number, chapter: number, lap: number, last: boolean, elites: number | null = null): Maze {
   const { w, h, path } = snakeCells(steps, lap % 2 === 0);
   const rng = createRng(seed);
   const ids = path.map(([x, y]) => mazeId(x, y));
@@ -55,7 +60,8 @@ export function lineLap(seed: number, steps: number, chapter: number, lap: numbe
     cells[id] = { id, x, y, kind: i === 0 ? 'start' : i === ids.length - 1 ? (last ? 'boss' : 'exit') : 'path', next: i < ids.length - 1 ? [ids[i + 1]!] : [] };
   });
   const chance = SM.contentChance[chapter - 1] ?? MZ.contentChance;
-  const W = MAZE_CONTENT.map((k) => [k, k === 'rest' ? SM.restWeight : MZ.weights[k]] as [MazeContent, number]).filter(([, v]) => v > 0);
+  // elites = 이 바퀴 강적 수 고정 (C.848 elitePerStage): 무작위 강적 칸 없음 → 뽑은 뒤 eliteRestFrom 걸음부터의 전투 칸(없으면 빈 길)을 강적으로
+  const W = MAZE_CONTENT.map((k) => [k, k === 'rest' ? SM.restWeight : MZ.weights[k]] as [MazeContent, number]).filter(([k, v]) => v > 0 && !(elites !== null && k === 'elite'));
   for (let i = 1; i < ids.length - 1; i++) {
     if (nextFloat(rng) >= chance) continue;
     const pool = W.filter(([k]) => i >= SM.eliteRestFrom || (k !== 'elite' && k !== 'rest'));
@@ -68,8 +74,15 @@ export function lineLap(seed: number, steps: number, chapter: number, lap: numbe
       }
     }
   }
-  // 바퀴마다 minPerLap (빈 길 칸 하나를 그 종류로 — C.837: 강적만, 휴식 ≥ 1 없음)
+  for (let n = 0; elites !== null && n < elites; n++) {
+    const late = (k: string) => ids.filter((id, i) => i >= SM.eliteRestFrom && i < ids.length - 1 && cells[id]!.kind === k);
+    const spots = late('battle').length ? late('battle') : late('path');
+    if (!spots.length) break;
+    cells[spots[nextInt(rng, spots.length)]!]!.kind = 'elite';
+  }
+  // 바퀴마다 minPerLap (빈 길 칸 하나를 그 종류로 — C.837: 강적만, 휴식 ≥ 1 없음 · C.848: elitePerStage 스테이지는 강적 빼고)
   for (const [kind, need] of Object.entries(SM.minPerLap) as [MazeContent, number][]) {
+    if (elites !== null && kind === 'elite') continue;
     for (let have = ids.filter((id) => cells[id]!.kind === kind).length; have < need; have++) {
       const spots = ids.filter((id, i) => i >= SM.eliteRestFrom && i < ids.length - 1 && cells[id]!.kind === 'path');
       if (!spots.length) break;
@@ -86,12 +99,15 @@ function buildStage(st: StageDef): Maze[] {
   const out: Maze[] = [];
   for (let lap = 1; lap <= st.laps; lap++) {
     const last = lap === st.laps;
-    const base = stageMapSeed(st.id, lap, 'line3');
+    const fixed = SM.elitePerStage[st.id];
+    const elites = fixed === undefined ? null : lap === 1 ? fixed : 0; // 고정 강적은 첫 바퀴에 (보스 바퀴와 떨어지게)
+    const base = stageMapSeed(st.id, lap, fixed === undefined ? 'line3' : 'line4');
     let best: Maze | null = null;
     let bestD = Infinity;
     for (let k = 0; k < 20000 && bestD > 0; k++) {
-      const m = lineLap((base + Math.imul(k, 0x9e3779b1)) >>> 0, steps, st.chapter, lap, last);
-      if (mazeErrors(m, storyMapRules()).length) continue;
+      const m = lineLap((base + Math.imul(k, 0x9e3779b1)) >>> 0, steps, st.chapter, lap, last, elites);
+      if (mazeErrors(m, storyMapRules(st.id)).length) continue;
+      if (elites !== null && Object.values(m.cells).filter((c) => c.kind === 'elite').length !== elites) continue;
       const d = Math.abs(fightsOf(m) - want);
       if (d < bestD) {
         best = m;

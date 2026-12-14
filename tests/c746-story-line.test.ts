@@ -47,8 +47,10 @@ function walkAll(exp: ExpeditionState): { choices: number; stuck: number; laps: 
 
 describe('C.746 스토리 모험 = 외길 고정 맵', () => {
   it('모든 스테이지·바퀴: 갈림길 0 · 미로 검사 0 · 걸음 = lapSteps · 강적 ≥ 1 · 마지막 바퀴만 보스방 (C.837: 휴식 ≥ 1·보스방 앞 휴식 고정 없음)', () => {
-    const rules = mazeRules({ minPerPath: SM.minPerLap });
+    const { elite: _e, ...noElite } = SM.minPerLap;
     for (const st of STAGES) {
+      const fixed = SM.elitePerStage[st.id];
+      const rules = mazeRules({ minPerPath: fixed === undefined ? SM.minPerLap : noElite });
       for (let lap = 1; lap <= st.laps; lap++) {
         const m = stageLapMaze(st.id, lap)!;
         const tag = `${st.id} ${lap}바퀴`;
@@ -56,7 +58,7 @@ describe('C.746 스토리 모험 = 외길 고정 맵', () => {
         expect(mazeErrors(m, rules), tag).toEqual([]);
         expect(mazeLengthRange(m), tag).toEqual({ min: SM.lapSteps[st.id], max: SM.lapSteps[st.id] });
         const kinds = Object.values(m.cells).map((c) => c.kind);
-        expect(kinds.includes('elite'), tag).toBe(true);
+        if (fixed === undefined) expect(kinds.includes('elite'), tag).toBe(true); // C.848: elitePerStage 스테이지는 c847 테스트가 센다
         const last = lap === st.laps;
         expect(m.cells[m.goal]!.kind, tag).toBe(last ? 'boss' : 'exit');
         expect(kinds.filter((k) => k === 'boss').length, tag).toBe(last ? 1 : 0);

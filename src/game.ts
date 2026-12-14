@@ -1669,7 +1669,7 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
   // 모험 보스 (GDD 37장 → C.734 스토리 모험 끝방 보스): 도감 처치 수·런 로그·첫 처치 영옥 (골드·잔치는 원정 전리품으로 이미 들어왔다)
   settleFreeBoss(save, exp, nowMs);
   checkTitles(save, 'expedition', nowMs);
-  if (!canEvolve(save.evolution)) return null;
+  if (!canEvolve(save.evolution) || firstEvolutionGated(save)) return null;
   // 진화 연출 취소·배제 (GDD 8-5 v6.254, C.568): 마지막 취소 뒤 둥지로 돌아온 원정 수(패배 포함, 튜토리얼 제외 — 특수던전은 이 정산을 거치지 않는다).
   // 배제를 뺀 후보가 없는데 forceAfterRuns 번째 귀환이면 배제를 풀고 그 순간 판정으로 강제 진화(터치 취소 없음)
   const ev = save.evolution;
@@ -1700,9 +1700,21 @@ function judgeContextOf(save: SaveData, care: { hunger: number; condition: numbe
   };
 }
 
+/** 첫 진화 관문 (GDD 8-1 v6.563, C.848 — 사용자 2026-12-14 "적어도 1챕은 다 밀어야 진화하게 하자"): 1단계 몸이고 그 종족 트랙이 스토리 모험
+ *  balance evolution.firstGateChapter 챕터 보스 스테이지를 아직 못 깼으면 true — 걸음을 채워도 진화하지 않는다. 이미 진화한 몸·초월자 트랙은 관문 없음 */
+export function firstEvolutionGated(save: SaveData): boolean {
+  const n = BALANCE.provisional.evolution.firstGateChapter;
+  return n > 0 && save.evolution.tierIndex === 0 && !save.transcendentId && !chapterBossCleared(save, n);
+}
+
+/** 관문에 걸려 기다리는 중인가 (걸음은 채웠는데 챕터를 못 깸) — 결과·원정 화면 안내 */
+export function evolutionWaitsForChapter(save: SaveData): boolean {
+  return canEvolve(save.evolution) && firstEvolutionGated(save);
+}
+
 /** 지금 진화할 수 있나 (GDD 8-5 v6.254, C.568): 진화 기준(걸음 수)에 닿았고, 배제 목록을 뺀 판정 후보가 하나라도 있다 */
 export function evolutionReady(save: SaveData, care: { hunger: number; condition: number } = save.nest): boolean {
-  return canEvolve(save.evolution) && judgeCandidates(save.evolution, judgeContextOf(save, care)).length > 0;
+  return canEvolve(save.evolution) && !firstEvolutionGated(save) && judgeCandidates(save.evolution, judgeContextOf(save, care)).length > 0;
 }
 
 /** 진화 연출을 3번 터치로 취소할 수 있나 (GDD 8-5 v6.254, C.568): 강제 진화(취소 뒤 원정 7번)·튜토리얼 원정·튜토리얼 안내 중이면 못 한다 */
@@ -1732,7 +1744,7 @@ export function evolveAfterReturn(save: SaveData, exp: Pick<ExpeditionState, 'hu
 export function cancelEvolution(save: SaveData, nowMs: number = Date.now()): EvolutionCancelRecord | null {
   const p = save.evolution.pending;
   const care = p ?? save.nest;
-  if (p?.forced || !canEvolve(save.evolution)) return null;
+  if (p?.forced || !canEvolve(save.evolution) || firstEvolutionGated(save)) return null;
   const candidates = judgeCandidates(save.evolution, judgeContextOf(save, care)).map((c) => c.formId);
   if (candidates.length === 0) return null;
   const count = recordEvolutionCancel(save.evolution, candidates);

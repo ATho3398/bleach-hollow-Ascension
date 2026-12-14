@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 270; // C.843 (GDD 6-17 v6.558): 걸음 = 모험 전체(마스터AW 해석) — 1-1 2×4 = 8 · 1챕터 8~12 · 2-1 16 → 8-12 20 · 바퀴 절반 전투 · 외길 강적·휴식 2걸음부터 · 성장 보정 evoStepScale·fightRewardScale(스테이지 한 판 성장 ≈ 옛) — provisional
+export const BALANCE_VERSION = 271; // C.848 (GDD 6-17·8-1 v6.563): 1챕터 강적 1-1·1-2 0 · 1-3·1-4 1(바퀴마다 강적 끔) · 첫 진화 = 1챕터 보스 클리어 뒤(evolution.firstGateChapter) — provisional
+// 이전: BALANCE_VERSION = 270; // C.843 (GDD 6-17 v6.558): 걸음 = 모험 전체(마스터AW 해석) — 1-1 2×4 = 8 · 1챕터 8~12 · 2-1 16 → 8-12 20 · 바퀴 절반 전투 · 외길 강적·휴식 2걸음부터 · 성장 보정 evoStepScale·fightRewardScale(스테이지 한 판 성장 ≈ 옛) — provisional
 // 이전: BALANCE_VERSION = 269; // C.840 (GDD 3-8·6-1·5-1·10-2 v6.555, 사용자 2026-12-14 "영옥은 모험으로 안나오고, 그냥 스테이지 클리어할 때만 무조건 1개" · "대기보상 너무 많이 주는데" — provisional): adventure.jade { normalFirst 1·hardFirst 1 } → { perClear 1 }(클리어마다) · chapterBossJade 5·5·15 → {} · boss.reward.firstJade 10 → 0 · idle.fullHour { laps 40·steps 480·gold 880·tiles 1.6·gear 9 } → { 10·110·435·0.3·3.6 }(직접 1시간 측정의 25% = 교감 최대, scripts/c840-idle-ratio.ts — ev 16·food 2 는 이미 25% 아래라 그대로)
 // 이전: BALANCE_VERSION = 268; // C.837 (GDD 6-17 v6.552): 스토리 모험 한 바퀴 걸음 = 1챕터 7·8·10·12 · 2-1 15 → 8-12 20(옛 평균 31.4) · 1-1·1-2 2바퀴 · 전투 수 = 걸음당 밀도 유지 · 보스방 앞 휴식 고정 삭제 · 휴식 칸 가중치 restWeight 10·바퀴마다 휴식 ≥ 1 삭제(걸음당 휴식 5.4 → 2.9%) — provisional 맵 값, 전투 수치 그대로
 // 이전: BALANCE_VERSION = 267; // C.820 (GDD 9-4 v6.538): 펫 고유 특성 강화 = 한 축 uniq(수치·속도 같이, 최대 효과 = 옛 두 축 끝, 한 단계 비용 = 있는 옛 축 수 × 옛 비용) — provisional
@@ -661,6 +662,9 @@ export const BALANCE = {
         eliteRestFrom: 2,
         evScaleShare: [1, 0.9, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4] as readonly number[],
         restWeight: 35,
+        /** 챕터 강적 규칙 (GDD 6-17 v6.563, C.848 — 사용자 2026-12-14 "1-1에 강적2마리 보스 1마리 너무 빡셈. 강적 없애고, 1-3에 강적 처음 나오게.. 1챕터엔 한 스테이지에 강적 2마리 이상 나오게 하지마", provisional):
+         *  여기 적힌 스테이지는 '바퀴마다 강적 ≥ 1'(minPerLap.elite) 대신 스테이지 전체 강적 수를 이 값으로 고정(무작위 강적 칸 없음, 첫 바퀴 전투 칸 하나를 강적으로). 1-1·1-2 = 0 · 1-3·1-4 = 1 */
+        elitePerStage: { '1-1': 0, '1-2': 0, '1-3': 1, '1-4': 1 } as Readonly<Record<string, number>>,
         minPerLap: { elite: 1 } as Readonly<Partial<Record<'battle' | 'elite' | 'event' | 'rest' | 'treasure', number>>>,
         lapSteps: {
           '1-1': 4, '1-2': 5, '1-3': 5, '1-4': 6,
@@ -1378,6 +1382,9 @@ export const BALANCE = {
     // ── 진화 (GDD 20-5 v3.7~v4.2): 트리·타이밍·히든. 수치 provisional ──
     evolution: {
       /** 진화 타이밍 = 그 단계에서 원정으로 이동한 칸 수 (숨김, v4.1): index 0 = 1→2 … index 3 = 4→5 */
+      /** 첫 진화 관문 (GDD 8-1 v6.563, C.848 — 사용자 2026-12-14 "적어도 1챕은 다 밀어야 진화하게 하자. 지금 너무빨리 진화함", provisional):
+       *  1단계(tierIndex 0) 몸은 스토리 모험 이 챕터 보스 스테이지를 (그 종족 트랙이) 깨기 전에는 걸음을 채워도 진화하지 않는다. 이미 진화한 몸·환생 뒤 몸(챕터 이미 깸)은 그대로 */
+      firstGateChapter: 1,
       stepsNeeded: [40, 65, 85], // C.220 (GDD 126장 11 '진화 걸음 50·80·110' = 옛 4칸에서 마지막 삭제 — C.212 의 0.8배 값 그대로 40·65·85). 이전: // C.212 (GDD 134장 5): 50/80/110/150 → 약 0.8배 — 바퀴 곡선이 가팔라져 원정 1회 걸음이 41 → 약 22칸으로 줄어, 단계별 원정 수(1.5/2.5/3/4.5 목표)를 지킨다
       /** 임박 알림: 남은 걸음이 기준의 이 비율 이하가 되는 순간 한 번씩 */
       alertsAt: [0.2, 0.1],

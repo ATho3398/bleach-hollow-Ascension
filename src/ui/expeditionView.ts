@@ -90,6 +90,8 @@ export interface ExpeditionViewHandlers {
   /** 우라하라 마주침 (GDD 5-5, C.549): name = 종족 설정 이름, ctx = 칸마다 굴리기 전에 묻는 재료(실제 시각·이미 와 있나 — 시각은 부른 쪽이 잰다, 이 화면 시계는 단조 시계),
    *  onMeet = 마주쳤다(방문 세우기·저장). 없으면 굴리지 않는다 */
   wanderer?: { name: string; ctx: () => WandererMeetCtx; onMeet: (m: WandererMeet) => void };
+  /** 첫 진화 관문 안내 (C.848, GDD 8-1 v6.563): 있으면 진화 임박 말풍선 대신 이 문구 */
+  evolveGate?: string;
   /** 얻은 것 → 공용 획득 보상 칸 (GDD 6-12 v6.350): save 로 보유 수까지. 없으면 보유 수 줄 없이 같은 칸 */
   rewardItems?: (specs: RewardSpec[]) => RewardItem[];
 }
@@ -308,7 +310,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     let met: WandererMeet | null = null;
     for (const e of events) {
       if (e.kind === 'wanderer-meet') met = { lap: e.lap, cell: e.cell, at: e.at };
-      if (e.kind === 'evolution-near') nearMsg = faction.evolutionNearText[e.level - 1] ?? faction.evolutionNearText[0];
+      if (e.kind === 'evolution-near') nearMsg = h.evolveGate ?? faction.evolutionNearText[e.level - 1] ?? faction.evolutionNearText[0];
       // 뼈 표식/수련 말뚝 승리 노력치 (C.124): 다음 걷는 칸 말풍선
       else if (e.kind === 'tile-ev') nearMsg = e.amount > 0 ? `${statName(e.stat, faction.id)} 노력치 +${e.amount}` : `${statName(e.stat, faction.id)} 노력치가 상한이다`;
     }
