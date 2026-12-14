@@ -13,7 +13,7 @@ import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { getTrait, traitName } from '../data/traits';
 import {
   abortExpedition, advance, autoNestChoice, botEventChoice, isStageLapEnd, stageLapsOf, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, hpShownOf, inFrenzy,
-  dirOf, mazeHint, mutationMods, pendingFreeBoss, resolveEvent, treasureLootOf, riskBonus, setBranchAuto, towardGoal, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
+  dirOf, mazeHint, mutationMods, pendingFreeBoss, resolveEvent, treasureLootOf, setBranchAuto, towardGoal, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
 } from '../engine/expedition';
 import { junctionCards, mazeView } from './bha/mazeView';
 import { getMazeDungeon, mazeHintText } from '../data/maze';
@@ -24,7 +24,7 @@ const MAZE_HUD_CELL = 12;
 const MAZE_SHEET_CELL = 22;
 import { isTestMode } from './testMode';
 import { passWanderer } from './bha/wandererPass';
-import { BLOCK_WORDS, eventHint, tileHint, variantModsText } from './labels';
+import { eventHint, tileHint, variantModsText } from './labels';
 import { tileCss, tileIconId } from './bha/expedition';
 import { groundName, roomOf, type FactionConfig } from '../engine/faction';
 import { GROUNDS } from '../data/grounds';
@@ -474,9 +474,31 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     return line;
   };
   const slotsLine = makeSlotsLine();
+  // 왼쪽 위 판 슬롯 칸 (C.853 사용자 2026-12-14 "왼쪽 위 텍스트 튀어나옴"): 판 폭 고정 — 이름 줄 대신 '본체 슬롯 · 빈칸 n' 한 줄 + 칸마다 속성 표시 한 줄(빈 칸 = 빈 동그라미).
+  // 슬롯 수·이름 길이와 상관없이 두 줄 그대로. 이름은 낭독·마우스 글(aria-label·title), 일시정지 창은 이름 줄 그대로
+  const makeSlotsPane = (): HTMLElement => {
+    const box = el('div', 'bha-exp__slots bha-exp__slots--pane');
+    const used = exp.build.slots.filter((id): id is string => Boolean(id));
+    const empty = exp.build.slots.length - used.length;
+    const head = el('div', 'bha-exp__slotshead');
+    head.append(icon('i-slot', 'sm'), el('span', '', faction.slotName));
+    if (empty > 0) head.append(el('span', 'bha-faint', `빈칸 ${empty}`));
+    const dots = el('div', 'bha-exp__slotdots');
+    for (const id of exp.build.slots) {
+      if (!id) { dots.append(el('i', 'bha-eldot bha-exp__slotdot--empty')); continue; }
+      const d = elementDot(getTrait(id).element, faction.id);
+      d.title = traitName(id, faction.id);
+      dots.append(d);
+    }
+    box.append(head, dots);
+    const say = [...used.map((id) => traitName(id, faction.id)), ...(empty > 0 ? [`빈칸 ${empty}`] : [])].join(', ');
+    box.setAttribute('aria-label', `${faction.slotName}: ${say}`);
+    box.title = say;
+    return box;
+  };
 
   const chips = el('section', 'bha-exp__chips');
-  chips.append(where, meters, makeSlotsLine());
+  chips.append(where, meters, makeSlotsPane());
   keepOldIcons(chips); // 판 안 아이콘 = C.281 그림 (전투 C.302 와 같은 방식, 이 판 안에서만)
 
   const walkArt = charArt(faction.id, h.tierIndex ?? 0, roomOf(faction).characterArt, WALK_ART_BASE, undefined, undefined, h.skinId);
@@ -672,7 +694,6 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
   function paintMeters(): void {
     const spike = exp.lap >= PX.hungerSpikeLap;
     const hungerDanger = spike || exp.hunger >= PX.hungerMax * 0.8;
-    const bonus = riskBonus(exp);
     const fullNow = Math.round(fillOver?.full ?? fullnessOf(exp.hunger, PX.hungerMax));
     const condNow = Math.round(fillOver?.cond ?? exp.condition);
     const hpShown = hpShownOf(exp); // 빈사 = 지금 / 원래 최대 (GDD 3절 v6.320, C.610)
@@ -683,11 +704,11 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       // 미로 (C.609): 바퀴 대신 걸음 수 — 막대 = 목적지까지 가까워진 정도(출발 → 목적지 거리 비율)
       exp.branch ? mazeProgressMeter() : meter({ kind: 'sp', label: '바퀴', icon: 'i-loop', value: exp.pos, max: EX.loopTiles, compact: true, valueText: `${exp.lap}바퀴` }),
       tagGauge(meter({ kind: 'hunger', label: faction.fullnessName, icon: 'i-hunger', value: fullNow, max: PX.hungerMax, compact: true, zoneLow: 0.2, danger: hungerDanger }), 'hunger'),
-      // 폭주 블록 +n% 는 리스크 게이지 막대에 (C.513 사용자 2026-11-20 "컨디션은 왜 폭주 달아놨냐" — 폭주 블록 몫은 게이지에서 온다, 컨디션과 상관없음)
       tagGauge(meter({ kind: 'cond', label: '컨디션', icon: 'i-cond', value: condNow, max: PX.conditionMax, compact: true, valueText: `${condNow}` }), 'cond'),
       tagGauge(meter({
         kind: 'risk', label: faction.riskGaugeName, icon: 'i-risk', value: Math.round(exp.risk), max: RX.limit, compact: true, zone: 0.6, danger: Boolean(exp.breakthrough) || exp.risk >= 60,
-        valueText: `${exp.breakthrough ? `${faction.frenzyName}! (${Math.round(exp.risk)})` : `${Math.round(exp.risk)} / ${RX.limit}`}${bonus > 0 ? ` · ${BLOCK_WORDS.void} 블록 +${Math.round(bonus * 100)}%` : ''}`,
+        // 광기 수치만 (C.853 사용자 2026-12-14 "폭주블록 확률 알려줄 필요 없잖아. 걍 지워" — 옛 C.513 '· 폭주 블록 +n%' 꼬리 삭제, 엔진 riskBonus 계산은 그대로)
+        valueText: exp.breakthrough ? `${faction.frenzyName}! (${Math.round(exp.risk)})` : `${Math.round(exp.risk)} / ${RX.limit}`,
       }), 'risk'),
     );
     const hpPct = Math.round(hpFrac * 100);
@@ -703,15 +724,14 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     healFx.hidden = exp.phase !== 'rest' || !restArrived;
     const spike = exp.lap >= PX.hungerSpikeLap;
     const hungerDanger = spike || exp.hunger >= PX.hungerMax * 0.8;
-    const bonus = riskBonus(exp);
 
     paintMeters();
     const full = Math.round(fullnessOf(exp.hunger, PX.hungerMax));
     fullChip.set(full / PX.hungerMax, String(full), hungerDanger);
     condChip.set(exp.condition / PX.conditionMax, String(Math.round(exp.condition)), false);
     riskChip.set(exp.risk / RX.limit, exp.breakthrough ? `${Math.round(exp.risk)}` : String(Math.round(exp.risk)), Boolean(exp.breakthrough) || exp.risk >= 60,
-      exp.breakthrough ? `${faction.frenzyName}!` : bonus > 0 ? `${BLOCK_WORDS.void} 블록 +${Math.round(bonus * 100)}%` : '',
-      exp.breakthrough ? `${faction.frenzyName}! (${Math.round(exp.risk)})` : `${Math.round(exp.risk)} / ${RX.limit}${bonus > 0 ? ` · ${BLOCK_WORDS.void} 블록 +${Math.round(bonus * 100)}%` : ''}`);
+      exp.breakthrough ? `${faction.frenzyName}!` : '',
+      exp.breakthrough ? `${faction.frenzyName}! (${Math.round(exp.risk)})` : `${Math.round(exp.risk)} / ${RX.limit}`); // 폭주 블록 확률 문구 없음 (C.853)
     // 폭주·다음 칸 강적 칩 (C.281 그대로 — 배부름·컨디션·광기 위험은 판 막대 위험 색으로 보인다)
     frenzyChip.hidden = !inFrenzy(exp);
     aheadChip.hidden = !nextElite();

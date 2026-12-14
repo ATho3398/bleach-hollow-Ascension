@@ -284,6 +284,18 @@
 .bha-lgright__title { font-size: var(--bha-fs-sm); color: var(--bha-text-2); }
 .bha-lgright__val { font-size: var(--bha-fs-lg); font-family: var(--bha-font-num); }
 .bha-lgacts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--bha-sp-3); margin-top: auto; }
+/* C.853 (사용자 2026-12-14 "전설장비도 일반 장비처럼 왼쪽에 이미지 띄우삼. 나머지 옵션들 오른쪽에 알아서 잘 배치하고"): 큰 그림 창(--hero) 틀.
+   왼쪽 = 장비 그림(전설 테두리 --bha-rare) / 오른쪽 = 분류·이름 → 고유 효과(전체 폭) → [공통 효과 3줄 | 고른 줄 · 변환·세공·강화]. ⓘ·✕ 두 버튼 자리만큼 이름 오른쪽을 비운다 */
+.bha-legendmodal.bha-itemmodal--hero .bha-itemmodal__left { width: calc(var(--bha-sp-10) * 3 + var(--bha-sp-6)); }
+.bha-legendmodal .bha-itemmodal__art { box-shadow: 0 0 0 1px var(--bha-rare); }
+.bha-legendmodal.bha-itemmodal--hero .bha-itemmodal__right > .bha-itemmodal__titles { padding-right: calc((var(--bha-sp-9) + var(--bha-sp-2)) * 2); }
+.bha-legendmodal .bha-lgframe { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: var(--bha-sp-3) var(--bha-sp-4); }
+.bha-legendmodal .bha-lguniq { grid-column: 1 / -1; flex: none; min-height: 44px; }
+.bha-legendmodal .bha-lgleft { gap: var(--bha-sp-1); }
+.bha-legendmodal .bha-lgline { min-height: 30px; }
+.bha-legendmodal .bha-lgright { padding: var(--bha-sp-3); }
+.bha-legendmodal .bha-lgacts { gap: var(--bha-sp-2); }
+.bha-legendmodal .bha-lgacts > .bha-btn { min-width: 0; padding-inline: var(--bha-sp-1); white-space: nowrap; }
 .bha-lgconfirm { display: flex; flex-direction: column; gap: var(--bha-sp-2); font-size: var(--bha-fs-sm); }
 .bha-lgconfirm__head { display: flex; align-items: center; gap: var(--bha-sp-2); flex-wrap: wrap; }
 .bha-lgconfirm__head > .bha-btn { margin-left: auto; }

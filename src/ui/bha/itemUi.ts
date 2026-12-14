@@ -286,6 +286,44 @@ export function coverHalfLines(box: HTMLElement, more: HTMLElement): void {
   if (top < bandTop && bandTop - top <= base * 2) more.style.height = `${Math.ceil(base + (bandTop - top))}px`;
 }
 
+/** 위쪽 '더 있음' 띠 (C.853 — 상태 창 능력치 표를 내리면 맨 윗줄이 칸 위 끝에 반쯤 잘려 보였다): 스크롤을 내리면 칸 위 끝에 붙어
+ *  걸친 줄을 통째로 덮는다(coverHalfLines 의 위쪽판). 맨 위면 숨김. 아래 띠(moreHint)와 같은 모양, 화살표만 위로 */
+export function moreHintTop(box: HTMLElement, host: HTMLElement = box.parentElement ?? box): () => void {
+  const more = el('span', 'bha-more bha-itemmore bha-more--top');
+  more.setAttribute('aria-hidden', 'true');
+  more.append(icon('i-down'), '더 있음');
+  host.append(more);
+  const sync = () => {
+    more.hidden = box.scrollTop <= 2;
+    coverHalfLinesTop(box, more);
+  };
+  box.addEventListener('scroll', sync, { passive: true });
+  requestAnimationFrame(sync);
+  return sync;
+}
+
+/** 띠 아래 끝에 걸친 글자 줄이 있으면 띠를 그 줄 아래 끝까지 키운다 (coverHalfLines 의 위쪽판, 띠 기본 높이의 3배까지) */
+function coverHalfLinesTop(box: HTMLElement, more: HTMLElement): void {
+  more.style.height = '';
+  if (more.hidden) return;
+  const base = more.offsetHeight;
+  if (!base) return;
+  const band = elementLocalRect(more);
+  const edge = band.top + band.height;
+  let bottom = edge;
+  for (const t of box.querySelectorAll<HTMLElement>('*')) {
+    if (![...t.childNodes].some((c) => c.nodeType === 3 && c.textContent?.trim())) continue;
+    const r = elementLocalRect(t);
+    if (r.height <= 0 || r.width <= 0 || r.top >= edge - 1 || r.top + r.height <= edge) continue;
+    if (r.left >= band.left + band.width || r.left + r.width <= band.left) continue;
+    const cst = getComputedStyle(t);
+    const lh = parseFloat(cst.lineHeight) || parseFloat(cst.fontSize) * 1.3 || r.height;
+    const lineBottom = Math.min(r.top + r.height, r.top + Math.ceil((edge - r.top) / lh) * lh);
+    if (lineBottom > bottom) bottom = lineBottom;
+  }
+  if (bottom > edge && bottom - edge <= base * 2) more.style.height = `${Math.ceil(base + (bottom - edge))}px`;
+}
+
 export interface ItemDialogSpec {
   /** 창 제목 ("상품 구매" · "물건") */
   heading: string;

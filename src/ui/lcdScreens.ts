@@ -33,7 +33,7 @@ import { fixParticles } from '../engine/josa';
 import { categoryName, cosmeticToken, getCosmetic, getGoldItem, BATTLE_ITEMS_NAME, ITEM_CATEGORY_NAMES, MEDICINE_NAME, keyringShapeOf, SKIN_SUBTABS, SKIN_SUB_EMPTY, skinListed, skinSubOf, type SkinSubTab, type CosmeticCategory } from '../data/shop';
 import { gateHint, gateOpen } from '../unlockGate';
 import { openSortie, sortieArt, sortieSlotsRow, SORTIE_NAME } from './sortieView';
-import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, moreHint, pixelFit, swatchArt } from './bha/itemUi';
+import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, moreHint, moreHintTop, pixelFit, swatchArt } from './bha/itemUi';
 import { bagArt, itemArtOr } from './bha/lootGrid';
 import { deviceCards, deviceEntries } from './bha/deviceCards';
 import { tileCss, tileIconId } from './bha/expedition';
@@ -350,7 +350,11 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   // [진화체 도감][도움말][환생] = 두 열 아래 전체 폭 띠 (GDD 189장 7: 오른쪽 열 아래에 붙어 표를 덮고 판 밖으로 튀어나오던 것). 두 열은 그 위에서 각자 스크롤
   lcdPage(dev.view, { cls: 'bha-care-page', foot: [evoBtns] }, lcdHead({ title, sub, logo: logoMark(faction, 'bha-logo--md') ?? undefined }), [weakSlot, status, gear], [rightScroll]);
   // 오른쪽 스크롤 칸이 넘치면 바닥 '▼ 더 있음' (C.770 UI 전수조사: 맨 아래 노력치 줄이 반쯤 잘린 채 끝난 것처럼 보였다 — 폰은 스크롤 막대가 없다)
-  requestAnimationFrame(() => { if (rightScroll.isConnected && rightScroll.parentElement) moreHint(rightScroll, rightScroll.parentElement); });
+  requestAnimationFrame(() => {
+    if (!rightScroll.isConnected || !rightScroll.parentElement) return;
+    moreHint(rightScroll, rightScroll.parentElement);
+    moreHintTop(rightScroll, rightScroll.parentElement); // C.853: 내리면 위 끝에 반쯤 잘린 줄(능력치 표 '증가 데미지')을 띠로 덮는다
+  });
 }
 
 /** 전투 기반 고르기 (GDD 12-4 v6.037 — 초월자 트랙만): [초월자][키웠던 호로][키웠던 사신] 세그먼트 + 지금 기반의 공격 분류·블록·특성 수.

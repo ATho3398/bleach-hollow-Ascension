@@ -10,6 +10,9 @@
 /* C.809: 띠 안 아이콘(.bha-icon 기본 24px)이 띠(22px)보다 커서 1px 삐져나와 바깥 스크롤 칸(가방 오른쪽 칸)에 긴 막대가 생기던 것 (사용자 2026-12-10 "옆에 바 누르고 드래그하니까 갑자기 오른쪽 긴 바 하나 더생겼거든??") — 아이콘은 작은 크기, 띠 밖으로는 아무것도 안 나감 */
 .bha-more:where(:not(.bha-root *)) { overflow: hidden; }
 .bha-more > .bha-icon:where(:not(.bha-root *)) { flex: none; width: var(--bha-icon-sm); height: var(--bha-icon-sm); }
+/* C.853 위쪽 띠 (moreHintTop): 칸 위 끝에 붙음 · 화살표 위로 */
+.bha-more.bha-more--top { top: 0; bottom: auto; box-shadow: 0 1px 0 var(--bha-line-1); }
+.bha-more--top > .bha-icon { transform: rotate(180deg); }
 
 /* ── 세로 스크롤 칸 막대 자리 (C.809 — 사용자 2026-12-10 "같은 위치인데, 에픽은 … 바 떠서 왼쪽으로 밀리고, 히든은 … 길게 나오잖아"): 막대가 있든 없든 내용 폭이 같게 막대 자리를 늘 비워 둔다.
    넘쳐서 막대가 생기는 세로 목록·칸 전부(ui:audit ⑬ '막대 자리 안 비움' = 0). 화면 큰 칸(.bha-lcdpage__col)은 열 자체가 스크롤하는 화면만(아래 줄). 폰(겹쳐 그리는 막대)에서는 자리가 0 이라 바뀌는 것 없음 ── */

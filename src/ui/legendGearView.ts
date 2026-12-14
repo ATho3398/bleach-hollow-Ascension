@@ -46,12 +46,12 @@ export function openLegendGear(faction: FactionConfig, save: SaveData, uid: stri
   let close: () => void = () => {};
   const reopen = (i: number) => { close(); changed(); openLegendGear(faction, save, uid, changed, i, true); }; // 같은 창 새 값 — 애니메이션 없이 (C.823 깜빡임 0)
 
-  // ── 왼쪽: 고유 효과 칸 + 공통 효과 3줄 ──
-  const left = h('div', 'bha-lgleft');
+  // ── 위: 고유 효과 칸(전체 폭) / 아래 왼쪽: 공통 효과 3줄 (C.853 — 창 왼쪽은 큰 그림, 이 틀은 오른쪽 칸 안) ──
   const uniq = h('div', 'bha-lguniq');
   uniq.dataset.legendUnique = '';
   uniq.append(h('b', 'bha-lguniq__label', '고유 효과'));
-  left.append(uniq, h('b', 'bha-lghead', '공통 효과'));
+  const left = h('div', 'bha-lgleft');
+  left.append(h('b', 'bha-lghead', '공통 효과'));
   opts.forEach((o, i) => {
     const g = legendOptGrade(o.q);
     const b = h('button', `bha-lgline${i === sel ? ' is-on' : ''}`) as HTMLButtonElement;
@@ -80,11 +80,11 @@ export function openLegendGear(faction: FactionConfig, save: SaveData, uid: stri
   right.append(acts);
 
   const box = h('div', 'bha-lgframe');
-  box.append(left, right);
+  box.append(uniq, left, right);
   const help = button({ label: '도움말', icon: 'i-info', iconOnly: true, variant: 'ghost', size: 'small', onClick: () => openLegendHelp() });
   help.dataset.legendHelp = '';
   close = itemDialog({
-    heading: equipTitle(faction), id: `legend-${uid}`, name: gearName(it, faction), art: gearArt(it.kind, it.grade, it.legend), lock: locked, cls: 'bha-petmodal bha-legendmodal',
+    heading: equipTitle(faction), id: `legend-${uid}`, name: gearName(it, faction), art: gearArt(it.kind, it.grade, it.legend), lock: locked, cls: 'bha-petmodal bha-legendmodal', hero: true, // 일반 장비처럼 왼쪽 큰 그림 · 오른쪽 이름·효과 (C.853)
     desc: '', content: [box], headExtra: help, instant,
     actions: wearActions(faction, save, uid, () => close(), changed),
   });

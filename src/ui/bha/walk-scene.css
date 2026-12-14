@@ -20,7 +20,7 @@
 /* GDD 197장 3 (C.319): 왼쪽 위 = C.281(68acec7) 능력치 상태창 값 그대로 — 사냥터 이름 · 폭주/강적 칩 · 바퀴·배부름·컨디션·광기 막대 · 슬롯 줄.
    판 배경은 C.281 rgb(0 0 0 / 0.45) 대신 가장 가까운 토큰 --bha-scene-box(0.55, C.281 방 상자 값)를 쓴다. 체력은 발밑 막대(189장 ②) */
 .bha-exp__chips {
-  position: absolute; z-index: 3; top: var(--bha-sp-3); left: var(--bha-sp-3); width: min(180px, 34%);
+  position: absolute; z-index: 3; top: var(--bha-sp-3); left: var(--bha-sp-3); width: 180px; overflow: hidden; /* C.853: 폭 고정 — 글자·슬롯 수가 바뀌어도 판은 그대로 (GDD 14-4) */
   display: flex; flex-direction: column; gap: var(--bha-sp-2); padding: var(--bha-sp-3) var(--bha-sp-4);
   border-radius: var(--bha-r-md); background: var(--bha-scene-box); pointer-events: none;
 }
@@ -45,6 +45,14 @@
 .bha-exp__chips .bha-meter__value small { display: none; }
 .bha-exp__chips .bha-exp__slots { flex-wrap: wrap; gap: var(--bha-sp-1) var(--bha-sp-3); font-size: var(--bha-fs-xs); }
 .bha-exp__chips .bha-exp__slots > * { flex: none; }
+/* C.853: 막대 줄 = [아이콘 | 막대(최소 40px) | 값(넘치면 … )] — 값 글자가 길어도 판 밖으로 안 나간다. 슬롯 칸 = 머리 한 줄 + 속성 표시 한 줄(넘치면 자름) */
+.bha-exp__chips .bha-meter--compact { grid-template-columns: auto minmax(40px, 1fr) minmax(0, auto); }
+.bha-exp__chips .bha-meter--compact .bha-meter__value { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bha-exp__chips .bha-exp__slots--pane { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: var(--bha-sp-1); padding: 0; }
+.bha-exp__slotshead { display: flex; align-items: center; gap: var(--bha-sp-2); min-width: 0; white-space: nowrap; }
+.bha-exp__slotshead > .bha-faint { margin-left: auto; }
+.bha-exp__slotdots { display: flex; flex-wrap: nowrap; gap: var(--bha-sp-1); min-width: 0; min-height: 16px; overflow: hidden; }
+.bha-exp__slotdot--empty { background: transparent; box-shadow: inset 0 0 0 1px var(--bha-line-2); }
 /* 오른쪽 위 아이콘 버튼 2개 */
 .bha-lcd .bha-exp__cornerrow { position: absolute; z-index: 3; top: 10px; right: 10px; display: flex; align-items: center; gap: 6px; }
 .bha-exp__cornerrow .bha-btn { width: var(--bha-btn-h-sm); min-height: var(--bha-btn-h-sm); padding: 0; }
