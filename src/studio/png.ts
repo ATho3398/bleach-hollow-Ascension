@@ -52,6 +52,23 @@ export function hasTransparency(rgba: ArrayLike<number>): boolean {
   return false;
 }
 
+/** 그림 규격 (GDD 9-1 v6.574 — 사용자 2026-12-14 "ㄴㄴ 아이템은 이제 64픽셀로 뽑을거임" · "그 가로든 세로든, 긴 쪽이 64칸을 꽉채워서 쓰도록"):
+ *  모든 그림 = 64×64 투명 캔버스(장비 v6.572 와 같음). 장비 외 아이템은 그림(보이는 부분)의 긴 쪽이 64칸을 꽉 채운다 */
+export const ART_CANVAS = 64;
+
+/** 규격 경고 (순수 — 올릴 수는 있다): 캔버스 64×64 아님 · (장비 외) 보이는 부분 긴 쪽이 64칸이 아님. rgba 가 없으면 캔버스만 본다 */
+export function artSpecWarnings(width: number, height: number, rgba: ArrayLike<number> | null, gear: boolean): string[] {
+  const out: string[] = [];
+  if (width !== ART_CANVAS || height !== ART_CANVAS) out.push(`규격 ${ART_CANVAS}×${ART_CANVAS} 아님 (${width}×${height}) — 올릴 수는 있지만 새 그림은 ${ART_CANVAS}×${ART_CANVAS} 캔버스로`);
+  else if (!gear && rgba) {
+    let x0 = width, y0 = height, x1 = -1, y1 = -1;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (rgba[(y * width + x) * 4 + 3]! > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const long = x1 < 0 ? 0 : Math.max(x1 - x0 + 1, y1 - y0 + 1);
+    if (long > 0 && long < ART_CANVAS) out.push(`그림 긴 쪽 ${long}칸 — 아이템은 가로든 세로든 긴 쪽이 ${ART_CANVAS}칸을 꽉 채워야 한다`);
+  }
+  return out;
+}
+
 /** 바이트 → base64 (GitHub blob 업로드) */
 export function toBase64(bytes: Uint8Array): string {
   let s = '';

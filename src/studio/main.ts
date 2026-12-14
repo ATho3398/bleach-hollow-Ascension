@@ -16,7 +16,7 @@ import { button, el, icon } from '../ui/bha/dom';
 import { iconArt, itemCard, pixelFit } from '../ui/bha/itemUi';
 import { ART_FILES } from '../data/art/files';
 import { currentFile, matchItem, STUDIO_GROUPS, studioCatalog, type StudioGroup, type StudioItem } from './catalog';
-import { checkPng, hasTransparency } from './png';
+import { artSpecWarnings, checkPng, hasTransparency, ART_CANVAS } from './png';
 import { historyOf, planRemove, planRevert, planUpload, stampOf, type HistoryEntry, type Upload } from './plan';
 import { placeEditor } from './placeEditor';
 import { isDefaultPlace, placeOf, tagPlace, type ArtPlace } from '../ui/bha/artPlace';
@@ -172,6 +172,7 @@ async function readUpload(it: StudioItem, file: File): Promise<Pending | string>
   if (!c.ok) return c.errors.join(' · ');
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "image/png" }));
   const warnings = [...c.warnings];
+  let specDone = false;
   try {
     const img = new Image();
     img.src = url;
@@ -182,9 +183,13 @@ async function readUpload(it: StudioItem, file: File): Promise<Pending | string>
     const cx = cv.getContext('2d');
     if (cx) {
       cx.drawImage(img, 0, 0);
-      if (!hasTransparency(cx.getImageData(0, 0, c.width, c.height).data) && !warnings.some((w) => w.startsWith('투명'))) warnings.push('투명한 칸이 하나도 없다 — 배경까지 그려진 그림이면 카드에서 네모로 보인다');
+      const rgba = cx.getImageData(0, 0, c.width, c.height).data;
+      if (!hasTransparency(rgba) && !warnings.some((w) => w.startsWith('투명'))) warnings.push('투명한 칸이 하나도 없다 — 배경까지 그려진 그림이면 카드에서 네모로 보인다');
+      specDone = true;
+      warnings.push(...artSpecWarnings(c.width, c.height, rgba, it.group === 'gear')); // 그림 규격 64×64 (GDD 9-1 v6.574)
     }
   } catch { /* 미리보기만 못 함 */ }
+  if (!specDone) warnings.push(...artSpecWarnings(c.width, c.height, null, it.group === 'gear'));
   return { item: it, bytes, width: c.width, height: c.height, url, warnings };
 }
 
@@ -235,7 +240,7 @@ function openItem(it: StudioItem): void {
   win.dataset.itemWin = it.id;
   const head = h('header', 'bha-studio-win__head');
   head.append(h('h2', 'bha-studio-h2', it.name), h('code', 'bha-studio-id', it.id), button({ label: '닫기', size: 'small', onClick: closeItem }));
-  const info = h('p', 'bha-faint', `그림 파일: public/art/${it.stem}.png${it.iconId ? ` · 아이콘 항목 ${it.iconId}` : ''}${it.note ? ` · ${it.note}` : ''}`);
+  const info = h('p', 'bha-faint', `그림 파일: public/art/${it.stem}.png${it.iconId ? ` · 아이콘 항목 ${it.iconId}` : ''}${it.note ? ` · ${it.note}` : ''} · 규격 ${ART_CANVAS}×${ART_CANVAS} 투명 캔버스${it.group === 'gear' ? '' : `, 그림 긴 쪽이 ${ART_CANVAS}칸 꽉 채움`}`);
   const body = h('div', 'bha-studio-win__body');
   const msg = h('p', 'bha-studio-msg');
   const gamePlace = placeOf(it.stem); // 지금 게임 배치값 (이 배포본 기준)

@@ -140,6 +140,9 @@ export function footCenterOf(d: ArrayLike<number>, nw: number, nh: number): numb
   return n > 0 ? sx / n + 0.5 : null;
 }
 
+/** 64칸 아이템 그림으로 보는 한 변 (GDD 9-1 v6.574) — 이보다 작은 그림(옛 34×32)은 정수 배율 그대로 */
+export const ITEM_ART_HI = 64;
+
 /** 픽셀 그림을 칸 안에 크게 (C.677 스킨 카드·장비 탭 캐릭터): 투명 여백을 빼고 보이는 부분이 칸을 채우게 — 칸보다 작으면 1·2·3…배 중 들어가는 가장 큰 정수 배율,
  *  더 작게 줄여야 하면 비율 그대로. 보이는 부분은 안 잘리고 칸 가운데(아래 맞춤). 칸 = 그림의 부모(position relative · overflow hidden) */
 export function pixelFit(root: HTMLElement): void {
@@ -150,7 +153,10 @@ export function pixelFit(root: HTMLElement): void {
     const o = opaqueBox(img) ?? { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
     const k = Math.min(bw / o.w, bh / o.h);
     if (!(k > 0)) return;
-    const z = k >= 1 ? Math.floor(k) : k;
+    // 64칸 아이템 그림 (GDD 9-1 v6.574 — 장비 외 아이템 = 64×64, 긴 쪽 64칸): 옛 34×32 의 두 배 해상도라 정수 배율이면 옛 그림의 반 크기로 작아진다 →
+    // 0.5 단위 배율(2배 화면에서 기기 픽셀 정수)로 옛 그림과 비슷한 크기. 옛 34×32 그림·그 밖 그림은 지금처럼 정수 배율
+    const hi = img.matches('.bha-itemart--food, .bha-itemart--item') && Math.max(img.naturalWidth, img.naturalHeight) >= ITEM_ART_HI;
+    const z = k >= 1 ? (hi ? Math.max(1, Math.floor(k * 2) / 2) : Math.floor(k)) : k;
     img.classList.add('is-pixelfit');
     // 그림 배치값(artPlace.json — 배율·각도·위치, C.828)이 있으면 그대로: 자동 배율 × 배율, 칸 가운데 + 칸 비율 위치
     const pl = readPlace(img);
