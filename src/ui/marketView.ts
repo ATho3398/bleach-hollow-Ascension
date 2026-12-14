@@ -40,7 +40,7 @@ export function marketView(dev: Device, faction: FactionConfig, save: SaveData, 
   const room = roomOf(faction);
   const here = wandererHere(save);
 
-  // ── 위: 왼쪽 위 작은 이름 판만 (v2 S03 — 제목·설명 문단 띠 없음, 장면이 화면 전체). 우라하라 소식은 와 있으면 그 이름표 안 '왔다' 배지, 문장은 판 툴팁
+  // ── 위: 왼쪽 위 작은 이름 판만 (v2 S03 — 제목·설명 문단 띠 없음, 장면이 화면 전체). 우라하라 소식은 서 있는 것 자체(배지 없음, C.868), 문장은 판 툴팁
   //    (나가기는 장면 안 월드맵 물건 — GDD 158장 3) ──
   const hud = el('header', 'bha-room__hud bha-market__hud');
   const title = el('h1', 'bha-plate bha-market__title', mk.name);
@@ -69,7 +69,7 @@ export function marketView(dev: Device, faction: FactionConfig, save: SaveData, 
     if (mk.layout[p].hidden) continue; // UI 배치 도구로 숨긴 자리 (GDD 175장)
     const b = propButton({ prop: p, name: mk.props[p], ...mk.layout[p], art: !!artUrls(`prop.${p}`).src });
     b.dataset.spot = p;
-    if (p === 'wanderer') b.querySelector('.bha-prop__tag')?.append(el('span', 'bha-badge bha-badge--brass', '왔다')); // 와 있을 때만 서 있다 (v2 S03)
+    // 우라하라는 와 있을 때만 서 있다 — 왔다 배지는 뺐다 (C.868, 사용자 2026-12-14 "우라하라 왔으면 당연히 알지")
     const reason = hd.lockReasons?.[p];
     if (reason !== undefined) {
       b.classList.add('is-locked');

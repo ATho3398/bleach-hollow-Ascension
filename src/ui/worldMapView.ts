@@ -6,7 +6,7 @@
 // 옛 방 모험 문·장터 물건 경로와 기능 스위치는 폐기했다 (GDD 137장 3, C.215).
 import { artUrls } from '../data/art/manifest';
 import { bakeArtOutline } from './bha/artOutline';
-import { roomOf, worldMapOf, WORLD_PLACES, type FactionConfig, type WorldPlace } from '../engine/faction';
+import { marketOf, roomOf, worldMapOf, WORLD_PLACES, type FactionConfig, type WorldPlace } from '../engine/faction';
 import { artSkinOf, type SaveData, artTierIndexOf, wandererHere } from '../game';
 import { beginSceneMove } from './bha/actionFx';
 import { el, icon, mountApp } from './bha/dom';
@@ -122,10 +122,18 @@ export function worldMapView(dev: Device, faction: FactionConfig, save: SaveData
       b.title = reason;
       b.setAttribute('aria-description', reason);
     }
-    // 우라하라가 와 있으면 시장에 배지 (GDD 130장 2 — 옛 방 장터 물건 배지 자리를 옮김)
+    // 우라하라가 와 있으면 시장 아이콘 왼쪽 위에 우라하라 얼굴 (GDD 5-5·130장 2, 사용자 2026-12-14 — 옛 상인 글 배지 대신, C.868)
     if (p === 'market' && here) {
       b.classList.add('has-visitor');
-      b.querySelector('.bha-prop__tag')?.append(el('span', 'bha-badge bha-badge--brass bha-prop__badge', '상인')); // v2 S02: 이름표 안 황동 배지
+      const face = artUrls('icon.wanderer.face', (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/').src;
+      if (face) {
+        const img = el('img', 'bha-prop__visitor') as HTMLImageElement;
+        img.src = face;
+        img.alt = '';
+        img.setAttribute('aria-hidden', 'true');
+        b.querySelector('.bha-prop__shape')?.append(img);
+      }
+      b.setAttribute('aria-label', `${b.getAttribute('aria-label') ?? ''} · ${marketOf(faction).props.wanderer}`);
     }
     // 사망이면 모험·탑·번호 쟁탈전 잠김 표시 (GDD 102-7·139장 1·158장 1). 눌러도 막힘 안내는 onAdventure·onTower·onTraining 쪽
     if ((p === 'adventure' || p === 'tower' || p === 'rank') && save.nest.dead) {
