@@ -40,6 +40,7 @@ import { battleItemText } from '../shop';
 import { FAMILY_TIERS, familyOf, roomOf, type FactionConfig, type FamilyConfig } from '../engine/faction';
 import { frameTicks } from '../engine/tutorial';
 import { button, chip, el, icon, tag } from './bha/dom';
+import { autoRunVeil } from './autoAbsorbView';
 import { mountV2Root } from './bha/v2/root';
 import { keepOldIcons } from './bha/iconMap';
 import { setV2Gauge, setV2GaugeCap, v2Button, v2Chip, v2Gauge, v2IconButton, v2Notice, v2Svg } from './bha/v2/components';
@@ -151,7 +152,7 @@ export interface BattleViewBaseOptions {
   /** 자동 진행 중 전투 (GDD 6-17 자동, C.732 — 사용자 2026-12-08 "자동모험할 때, 전투씬도 내가 못건드리게 해. 아예 해제하는거 아니면"):
    *  블록·막기·소모품·장비·해방·일시정지·기기 버튼 입력을 모두 막고(흐림), '자동 진행 중' + [중지]만 받는다. 결과 창은 잠깐 뒤 저절로 넘어간다.
    *  [중지] = onStop(자동 진행 끄기) 뒤 그 자리부터 손으로 */
-  autoRun?: { onStop: () => void };
+  autoRun?: { onStop: () => void; /** 자동 블록 켬/끔 (C.864 — 걷기와 같은 창 안 스위치, 바로 반영) */ blocks?: () => boolean; onBlocks?: (on: boolean) => void };
 }
 
 /** 자동 진행 중 결과 창이 저절로 넘어가기까지 (C.732) */
@@ -2525,18 +2526,22 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     const onStop = opts.autoRun.onStop;
     const lock = el('div', 'bha-battle-autolock');
     lock.dataset.autoRun = 'battle';
-    const badge = el('div', 'bha-battle-autolock__badge');
-    const stopBtn = button({ label: '중지', icon: 'i-pause', size: 'small', onClick: () => {
-      if (!autoOn) return;
-      releaseAutoLock();
-      window.clearTimeout(autoResultTimer);
-      onStop();
-      overlayEl?.querySelector<HTMLElement>('.bha-battle-ov__actions button')?.focus(); // 결과 창이 떠 있으면 사람이 누른다
-    } });
-    stopBtn.dataset.autoStop = '';
+    // C.864 (사용자 2026-12-14 "걸을때랑 전투때 자동 진행중 창을 바꾸지 말고, 그냥 걸을 때 보여주는 자동 진행중 그거 그대로"): 걷기와 같은 창(autoRunVeil) — 어두운 막 + 가운데 창
+    const blocksOf = opts.autoRun.blocks ?? (() => true);
+    const veil = autoRunVeil({
+      blocks: blocksOf,
+      onBlocks: (on) => opts.autoRun?.onBlocks?.(on),
+      onStop: () => {
+        if (!autoOn) return;
+        releaseAutoLock();
+        window.clearTimeout(autoResultTimer);
+        onStop();
+        overlayEl?.querySelector<HTMLElement>('.bha-battle-ov__actions button')?.focus(); // 결과 창이 떠 있으면 사람이 누른다
+      },
+    });
+    const stopBtn = veil.stopBtn;
     stopBtn.dataset.devStart = 'auto-run';
-    badge.append(el('b', 'bha-battle-autolock__label', '자동 진행 중'), stopBtn);
-    lock.append(badge);
+    lock.append(veil.root);
     const locked: HTMLElement[] = [controls, bar, units];
     for (const n of locked) n.inert = true;
     app.classList.add('is-autorun');

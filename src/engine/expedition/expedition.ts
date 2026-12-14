@@ -909,6 +909,16 @@ export function branchAutoBlocksOn(exp: Pick<ExpeditionState, 'branch'>): boolea
   return !!exp.branch?.auto && exp.branch.autoBlocks !== false;
 }
 
+/** 스토리 모험 보스 처치 = 바로 클리어 (GDD 6-17 v6.577, C.864 — 사용자 2026-12-14 "보스 잡으면 걸음 화면으로 넘어가지 말고 모험 1-1 클리어 이런식으로 띄우삼"):
+ *  스토리(스테이지 모드) 끝방 보스를 이기고 흡수까지 끝나 걷기로 돌아오는 순간, 한 걸음 더 걷지 않고 그 자리에서 클리어 귀환(advanceBranch 의 끝방 규칙과 같은 끝).
+ *  무한 모험·고정 던전은 그대로(끝방 바퀴 끝 창). 끝냈으면 끝 이벤트, 아니면 null */
+export function settleStageClear(exp: ExpeditionState): StepEvent | null {
+  if (exp.phase !== 'moving' || !exp.branch || !exp.stage || exp.branch.dungeon) return null;
+  if (stageModeOf(exp) !== 'stage' || !exp.freeBoss?.result?.won) return null;
+  if (exp.branch.at !== branchMapOf(exp)?.goal) return null;
+  return endExpedition(exp, 'returned', 'map-clear');
+}
+
 /** 미로에서 한 걸음 (advance 가 부른다): 목적지(보스)를 이겼으면 클리어 귀환 · 갈림길이 아니면 그 길로 · 갈림길이면 자동은 무작위 카드, 수동은 카드를 기다린다(null) */
 function advanceBranch(exp: ExpeditionState, meet?: WandererMeetCtx): StepEvent | null {
   const m = branchMapOf(exp)!;

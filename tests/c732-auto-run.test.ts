@@ -133,7 +133,7 @@ describe('C.732 ③ 자동 진행 중 전투 입력 잠금', () => {
     expect(b).toContain('const offLock = registerLayer(lock, () => {});');
     expect(b).toContain('if (autoOn) autoResultTimer = window.setTimeout(() => { if (autoOn) finish(); }, AUTO_RESULT_MS);');
     const app = src('ui/app.ts');
-    expect(app).toContain('...(exp.branch?.auto ? { autoRun: { onStop: () => { setBranchAuto(exp, false); saveProgress(exp); } } } : {}),');
+    expect(app).toContain('...(exp.branch?.auto ? { autoRun: { onStop: () => { setBranchAuto(exp, false); saveProgress(exp); }, blocks: () => branchAutoBlocksOn(exp), onBlocks: (on: boolean) => setAutoBlocksLive(exp, on) } } : {}),'); // C.864 자동 블록 스위치
     // 폭주 연출도 자동 진행이면 저절로 [계속]
     expect(app).toContain('breakthroughView(root, faction, exp.risk, resume, exp.branch?.auto ? 2000 : undefined);');
     expect(src('ui/breakthroughView.ts')).toContain('if (autoMs !== undefined) window.setTimeout(() => { if (go.isConnected) go1(); }, autoMs);');

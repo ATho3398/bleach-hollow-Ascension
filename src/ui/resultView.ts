@@ -60,6 +60,17 @@ export function stageTitle(exp: Pick<ExpeditionState, 'factionId' | 'groundId'> 
   return groundName(faction, exp.groundId, Math.max(0, GROUNDS.findIndex((g) => g.id === exp.groundId)));
 }
 
+/** 클리어 제목 (C.864 — 사용자 2026-12-14 "모험 1-1 클리어 이런식으로 띄우삼"): 스토리 모험 = '모험 1-1 클리어'(스테이지 번호 실제 값), 무한 모험 = '클리어' */
+export function clearTitleOf(exp: Partial<Pick<ExpeditionState, 'stage'>>): string {
+  return exp.stage && exp.stage.mode !== 'endless' ? `모험 ${exp.stage.id} 클리어` : '클리어';
+}
+
+/** 자동 진행 결과 줄 (GDD 6-17 자동 ④, C.864): stop = 자동 진행 종료 사유 한 줄 · next = 잠깐 뒤 같은 모험으로 다시 자동 출발([중지]로 멈춤) */
+export interface ResultAuto {
+  stop?: string;
+  next?: { ms: number; go: () => void };
+}
+
 /** 모험 결산의 우라하라 한 줄 (GDD 5-5 v6.239, C.558): 이번 모험에서 마주쳤거나 지금 와 있으면 부른 쪽이 넘긴다 (줄 = wandererResultLine) */
 export interface ResultWanderer {
   name: string;
@@ -67,7 +78,7 @@ export interface ResultWanderer {
   remainingMs: () => number;
 }
 
-export function resultView(root: HTMLElement, faction: FactionConfig, exp: ExpeditionState, onHome: () => void, growth?: GrowthInput, wanderer?: ResultWanderer, rewards?: RewardItem[]): void {
+export function resultView(root: HTMLElement, faction: FactionConfig, exp: ExpeditionState, onHome: () => void, growth?: GrowthInput, wanderer?: ResultWanderer, rewards?: RewardItem[], auto?: ResultAuto): void {
   const s = summarize(exp);
   const win = endTone(exp.endReason!) === 'win';
   const wins = exp.battles.filter((b) => b.won).length;
@@ -112,7 +123,7 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   const showReason = !exp.stage || timeOver;
   const reasonP = el('p', 'bha-result__reason', showReason ? endReasonText(exp.endReason!, faction, growth?.died === true) : '');
   reasonP.hidden = !showReason;
-  head.append(mark, el('h1', 'bha-result__title', timeOver ? TIME_OVER_TITLE : exp.stage && exp.endReason === 'map-clear' ? '클리어' : win ? '귀환' : faction.defeatStateName), el('span', 'bha-label', stageTitle(exp, faction)));
+  head.append(mark, el('h1', 'bha-result__title', timeOver ? TIME_OVER_TITLE : exp.stage && exp.endReason === 'map-clear' ? clearTitleOf(exp) : win ? '귀환' : faction.defeatStateName), el('span', 'bha-label', stageTitle(exp, faction)));
 
   const home = expeditionEndVitals(exp);
   // 요약 두 칸 (GDD 222장 4): 오른쪽 '모험 요약' = 얻고 잃은 것(블록·골드·먹이·타일)이 위 — '▼ 더 있음' 아래로 숨지 않게.
@@ -181,7 +192,9 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   const dock = el('footer', 'bha-dock bha-result__dock');
   const homeBtn = asBack(button({ label: toward(faction.nestName), icon: 'i-nest', variant: 'primary', onClick: onHome }));
   homeBtn.classList.add('bha-result__home');
-  dock.append(seed, homeBtn);
+  // 자동 진행 줄 (C.864): 기록 한 줄 자리 — 종료 사유 한 줄, 또는 'n초 뒤 다시 출발' + [중지](누르면 멈춤, 자리 그대로). [둥지로] 자리는 그대로
+  const autoLine = auto?.stop || auto?.next ? autoResultLine(auto) : null;
+  dock.append(autoLine ?? seed, homeBtn);
   // 가로 LCD: 왼쪽 = 결과 제목·시드·[둥지로], 오른쪽 = 성장 요약 한두 줄 + 원정 요약 표 (왼쪽 열이 길어지면 스크롤이 생겨 오른쪽 맨 위에 둔다)
   const growthBox = growth ? el('div', 'bha-growth') : null;
   growthBox?.setAttribute('role', 'status');
@@ -220,4 +233,28 @@ export function abortSummaryLine(exp: ExpeditionState, faction: Pick<FactionConf
     `전투 ${exp.battles.length}`,
     `${faction.absorbActionName} ${exp.absorbRecords.filter((a) => a.absorbed).length}`,
   ].join(' · ');
+}
+
+/** 자동 진행 결과 줄 (C.864, 문구 provisional) */
+function autoResultLine(auto: ResultAuto): HTMLElement {
+  const line = el('p', 'bha-faint bha-center bha-seedline bha-result__auto');
+  line.dataset.autoResult = auto.next ? 'next' : 'stop';
+  if (!auto.next) {
+    line.append(icon('i-pause', 'sm'), ` 자동 진행 종료 — ${auto.stop ?? ''}`);
+    return line;
+  }
+  const next = auto.next;
+  const text = el('span', '', ' 자동 진행 — 곧 다시 출발');
+  let on = true;
+  const stopBtn = button({ label: '중지', icon: 'i-pause', size: 'small', onClick: () => {
+    if (!on) return;
+    on = false;
+    window.clearTimeout(timer);
+    text.textContent = ' 자동 진행 종료 — 직접 멈춤';
+    stopBtn.disabled = true;
+  } });
+  stopBtn.dataset.autoStop = 'result';
+  line.append(icon('i-loop', 'sm'), text, stopBtn);
+  const timer = window.setTimeout(() => { if (on && line.isConnected) next.go(); }, next.ms);
+  return line;
 }

@@ -23,7 +23,7 @@ import { applyEvolutionToParams, baseStatsOf, currentStats, formDisplayName, isF
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
 import { TITLES, titleName } from '../data/titles';
 import { EVOLVE_HINT, evolveGateHint, type GrowthInput } from './bha/growthLogic';
-import { abortExpedition, canReturnMidway, beginPlanning, finishPlanning, pickBranchTiles, battleTimeFailOf, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
+import { abortExpedition, canReturnMidway, beginPlanning, finishPlanning, pickBranchTiles, battleTimeFailOf, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, settleStageClear, autoRunStopReason, sanitizeAutoRunStopOptions, type AutoRunStop, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
 import { towerResultView, towerView } from './towerView';
 import { bossRushName, dailyName, powerText, raidName, specialDungeonView, specialHead, specialHubView, specialResultView } from './specialDungeonView';
 import { bossRushDiffRA, bossRushEnemy, createSpecialCombat, dailyRA, raidDiffRA, dailyEnemies, dayStartOf, hpFractionAfter, type BossRushEntry, type DailyDungeonId, type RaidEntry, type SpecialMode, type SpecialTab } from '../engine/specialDungeon';
@@ -86,7 +86,7 @@ import type { BgmTrack } from '../data/audio/bgm';
 import { BALANCE } from '../config/balance';
 import { idleCounts } from '../engine/idle';
 import { breakthroughView } from './breakthroughView';
-import { abortSummaryLine, resultView, type ResultWanderer } from './resultView';
+import { abortSummaryLine, resultView, type ResultAuto, type ResultWanderer } from './resultView';
 import { evChipRow, evGains } from './bha/evChips';
 import { expeditionView, setSpeed } from './expeditionView';
 import { lowDepartHp } from './planView';
@@ -125,7 +125,7 @@ import { wandererRemainingMs } from '../engine/wanderer';
 import { gearToastWanted } from '../config/notify';
 import { isGearGrade } from '../data/gear';
 import { FEATURE_IDS, featureName, featureUnlocked, UNLOCK_GUIDES, unlockLockText } from '../engine/unlocks';
-import { applyGearToParams } from '../engine/gear';
+import { applyGearToParams, gearFull } from '../engine/gear';
 import { smithView } from './smithView';
 import { smithOpen } from '../smith';
 import { loadoutCarry } from '../weapon';
@@ -176,6 +176,17 @@ function titleLabel(id: string, factionId: string): string {
   const t = TITLES.find((x) => x.id === id);
   return t ? titleName(t, factionId) : id;
 }
+
+/** 자동 진행 종료 사유 한 줄 (GDD 6-17 자동 ④, C.864 — 문구 provisional) */
+const AUTO_STOP_TEXT: Record<AutoRunStop, string> = {
+  defeated: '쓰러짐',
+  'bag-full': '가방이 가득 참',
+  evolve: '진화 조건 충족',
+  urahara: '우라하라 상점 조우',
+};
+const AUTO_STOP_CARE = '둥지 돌봄 필요';
+/** 자동 진행: 결과 화면을 보인 뒤 다시 출발하기까지 (C.864, UI 시간) */
+const AUTO_NEXT_MS = 2500;
 
 export function startApp(host: HTMLElement): void {
   // 테스트 모드 (GDD 38장): 켜져 있으면 세이브 키를 모두 테스트 칸(bha-save-test…)으로 바꿔 끼운 저장소를 쓴다 — 진짜 세이브는 읽지도 쓰지도 않는다
@@ -2446,7 +2457,8 @@ export function startApp(host: HTMLElement): void {
       // 자동 진행 전투 (GDD 6-17 자동 ②, C.731): 막기·소모품·장비·해방 = 밸런스 봇 규칙, 자동 블록 켜짐이면 블록도(내 블록 = 3체인만, 나머지 = 바로). [중지]로 자동이 꺼지면 그 틱부터 사람 손
       ...(exp.branch?.auto ? { autoPilot: autoPilotOf(exp, s) } : {}),
       // 자동 진행 중 전투 (GDD 6-17 자동, C.732): 입력 잠금 + [중지] — 누르면 자동 진행을 끄고 이 전투부터 손으로
-      ...(exp.branch?.auto ? { autoRun: { onStop: () => { setBranchAuto(exp, false); saveProgress(exp); } } } : {}),
+      // C.864: 창 안 '자동 블록' 켬/끔 = 원정 칸 + 트랙 설정, 다음 틱부터 (autoPilotOf 가 매 틱 읽는다)
+      ...(exp.branch?.auto ? { autoRun: { onStop: () => { setBranchAuto(exp, false); saveProgress(exp); }, blocks: () => branchAutoBlocksOn(exp), onBlocks: (on: boolean) => setAutoBlocksLive(exp, on) } } : {}),
       onEnd: (done) => {
         settle(done);
         // 장비 드롭 알림 (GDD 91장 2번): 이 전투에서 나온 장비 — 보관함에는 귀환 때 들어간다. 161장: 알림 최소 등급(NOTIFY) 이상만
@@ -2460,8 +2472,15 @@ export function startApp(host: HTMLElement): void {
   function autoPilotOf(exp: ExpeditionState, s: CombatState): (s: CombatState) => ReturnType<ReturnType<typeof createAutoPilot>> {
     const form = save?.evolution.formId ? tryGetForm(save.evolution.formId) : undefined;
     const rule = myBlockRuleOf(s.params, { enhance: exp.build.enhance, formCategory: form && save ? formCategoryOf(form, save.factionId) ?? null : null });
-    const pilot = createAutoPilot({ blocks: branchAutoBlocksOn(exp), rule });
+    const pilot = createAutoPilot({ get blocks() { return branchAutoBlocksOn(exp); }, rule }); // 자동 블록 켬/끔을 틱마다 읽는다 (C.864 — 자동 진행 중 바꾸면 바로)
     return (cs) => (exp.branch?.auto ? pilot(cs) : null);
+  }
+
+  /** 자동 진행 중 '자동 블록' 켬/끔 (GDD 6-17 자동, C.864): 이 원정 + 트랙 설정(다음 출발도 같게) — 바로 저장 */
+  function setAutoBlocksLive(exp: ExpeditionState, on: boolean): void {
+    setBranchAutoBlocks(exp, on);
+    if (save) save.autoBlocks = on;
+    saveProgress(exp);
   }
 
   /** 승리 후 흡수 가능하면 흡수 화면 → 폭주(호로화) 연출 → 원정으로 돌아간다 */
@@ -2475,6 +2494,8 @@ export function startApp(host: HTMLElement): void {
           const art = heroArtOf(roomOf(faction), faction.id, save ? artTierIndexOf(save) : 0, save ? artSkinOf(save) : undefined);
           return tutorialWoundView(root, faction, art, hpFractionOf(exp), BALANCE.provisional.nest.care.dying.hpFraction, () => endExpedition(faction, exp));
         }
+        // 스토리 모험 보스 처치 = 걷기로 돌아가지 않고 바로 클리어 결과 (C.864 — 사용자 "보스 잡으면 걸음 화면으로 넘어가지 말고 모험 1-1 클리어")
+        settleStageClear(exp);
         if (exp.phase === 'ended') return endExpedition(faction, exp);
         showExpedition(faction, exp, '전투 승리!');
       };
@@ -2500,6 +2521,7 @@ export function startApp(host: HTMLElement): void {
       skinId: save ? artSkinOf(save) : undefined,
       onBattle: () => runBattle(faction, exp),
       onSave: () => saveProgress(exp),
+      onAutoBlocks: (on) => { if (save) save.autoBlocks = on; }, // 자동 진행 중 창 스위치 (C.864): 트랙 설정도 같이 — 저장은 onSave
       rewardItems: (specs: RewardSpec[]) => rewardItemsOf(faction, save, specs), // 보물 상자 결과 칸 = 공용 획득 보상 바둑판 (GDD 6-12 v6.350 · 6-17 v6.347)
       // 바퀴 끝 창 소모품 칸 (GDD 212장 3): 가진 전투 소모품으로 바꿔 끼우기 · 빼기 — 바꾸면 바로 저장
       ...(save && battleItemUnlocked(save) ? { lapItem: { // 전투 소모품 칸이 열린 뒤에만 (GDD 241-0)
@@ -2644,6 +2666,28 @@ export function startApp(host: HTMLElement): void {
     show();
   }
 
+  /** 자동 진행 모험이 끝난 뒤 (GDD 6-17 자동 ④, C.864 — 사용자 2026-12-14 "자동전투 종료 조건에 우라하라 상점 조우 시 … 강제 종료 조건은 사망, 템창 하나라도 꽉찼을 떄, 진화조건 충족했을 떄"):
+   *  종료 사유가 있으면 결과 화면에 한 줄(자동 진행 끝), 없으면 잠깐 뒤 같은 모험(스토리 = 같은 스테이지·난이도, 무한 = 같은 난이도)·모험 기억 타일로 다시 자동 출발.
+   *  도중 귀환·튜토리얼·토벌전·[중지]로 끈 모험은 해당 없음. 출발이 막히면(둥지 돌봄) 그것도 종료 사유 */
+  function autoRunAfter(faction: FactionConfig, exp: ExpeditionState, evolve: boolean): ResultAuto | undefined {
+    const st = exp.stage;
+    if (!save || !exp.branch?.auto || !st || exp.tutorial || exp.raid || exp.endReason === 'abort') return undefined;
+    const s = save;
+    const why = autoRunStopReason({
+      defeated: exp.outcome === 'defeated' || s.nest.dead === true,
+      bagFull: gearFull(s.shared.gear), // 가방(장비 보관함) 가득 — 칸 상한이 있는 가방
+      evolve,
+      uraharaMet: (exp.wandererMeets?.length ?? 0) > 0,
+    }, sanitizeAutoRunStopOptions(s.autoRunStop));
+    if (why) return { stop: AUTO_STOP_TEXT[why] };
+    if (careBlock(s)) return { stop: AUTO_STOP_CARE };
+    const picked = (): string[] => (tilesUnlocked(s) ? rememberedTiles(s.adventure.memory.tiles, ownedTileList(s.tiles, faction.id)).filter(pickableTile) : []);
+    const again = st.mode === 'endless'
+      ? () => endlessDepartOpts(faction, s).onGo(st.level ?? 1, picked(), true)
+      : () => storyDepartOpts(faction, s).onGo(st.id, st.diff, picked(), true);
+    return { next: { ms: AUTO_NEXT_MS, go: () => { nestScreen(); again(); } } };
+  }
+
   /** 원정 끝 정산(recordExpedition·저장·알림 준비)을 하고, 결과 화면을 띄우는 함수를 돌려준다 */
   function prepareExpeditionEnd(faction: FactionConfig, exp: ExpeditionState): () => void {
     activeExp = null;
@@ -2692,6 +2736,7 @@ export function startApp(host: HTMLElement): void {
       if (evo?.ok) afterResult = () => playEvolveCut(faction, s, fromTier, evo, afterEvolveDone, fromArt, {}, statsBefore);
       else if (askEvolve) afterResult = () => playPendingEvolution(faction, s, afterEvolveDone);
     }
+    const autoResult = autoRunAfter(faction, exp, afterResult !== null);
     const showResult = () => {
       setBgm('expedition'); // 결과 화면은 원정 음악
       resultView(root, faction, exp, () => {
@@ -2701,7 +2746,7 @@ export function startApp(host: HTMLElement): void {
         afterResult = null;
         // [둥지로] = 둥지 (C.720 — 옛 C.692 스테이지 귀환 → 챕터 맵은 글자와 가는 곳이 달라 뺌, GDD 6-2 ⑤)
         next?.();
-      }, growth, resultWanderer, rewardItemsOf(faction, save, expeditionRewardSpecs(exp, faction))); // 획득 보상 바둑판 (GDD 6-12 v6.350)
+      }, growth, resultWanderer, rewardItemsOf(faction, save, expeditionRewardSpecs(exp, faction)), autoResult); // 획득 보상 바둑판 (GDD 6-12 v6.350) · 자동 진행 줄 (C.864)
       notices();
     };
     /** 칭호·펫·장비 알림: 진화가 걸렸으면 연출이 끝난 뒤 (GDD 193장 18), 아니면 바로 */

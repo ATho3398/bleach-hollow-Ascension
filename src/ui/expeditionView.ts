@@ -13,7 +13,7 @@ import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { getTrait, traitName } from '../data/traits';
 import {
   abortExpedition, advance, autoNestChoice, canReturnMidway, canGiveUpMidway, botEventChoice, isStageLapEnd, stageLapsOf, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, hpShownOf, inFrenzy,
-  dirOf, mazeHint, mutationMods, pendingFreeBoss, resolveEvent, treasureLootOf, setBranchAuto, towardGoal, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
+  dirOf, mazeHint, mutationMods, pendingFreeBoss, resolveEvent, treasureLootOf, setBranchAuto, setBranchAutoBlocks, branchAutoBlocksOn, towardGoal, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
 } from '../engine/expedition';
 import { junctionCards, mazeView } from './bha/mazeView';
 import { getMazeDungeon, mazeHintText } from '../data/maze';
@@ -29,6 +29,7 @@ import { tileCss, tileIconId } from './bha/expedition';
 import { groundName, roomOf, type FactionConfig } from '../engine/faction';
 import { GROUNDS } from '../data/grounds';
 import { button, chip, el, fitOneLine, icon, meter, mountApp, notice } from './bha/dom';
+import { autoRunVeil } from './autoAbsorbView';
 import { fixParticles } from '../engine/josa';
 import { confirmDialog } from './confirmDialog';
 import { onHold } from './bha/hold';
@@ -79,6 +80,8 @@ export interface ExpeditionViewHandlers {
   onEnded: () => void;
   /** 폭주(호로화)가 일어났을 때: 연출 화면을 보여주고 끝나면 resume 을 부른다 */
   onBreakthrough: (resume: () => void) => void;
+  /** 자동 진행 중 창 '자동 블록' 켬/끔 (C.864): 트랙 설정(autoBlocks)도 같이 바꾼다 */
+  onAutoBlocks?: (on: boolean) => void;
   /** 자동 저장 시점(GDD 14-1): 전투 시작 직전, 둥지 칸 도착, 타일 배치, 휴식 후, 한 바퀴 더 */
   onSave: () => void;
   /** [?] 도움말 (C.19): 열려 있는 동안 원정 시간은 멈추고, 닫으면 onClose 로 이어간다 */
@@ -679,9 +682,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
   const sheetBox = el('div', 'bha-exp__sheetbox');
   // 자동 진행 중 (GDD 6-17 자동, C.703 — 사용자 2026-12-08 "자동 진행 눌러놓은 상태에선 화면 페이드? 걸고 자동 진행 중 보여주고"):
   // 걷는 화면 위 반투명 덮개 + 가운데 '자동 진행 중' + 작은 [중지](수동으로 돌아감 — 남은 갈림길·흡수를 사람이 고른다)
-  const autoFade = el('div', 'bha-exp__autofade');
-  autoFade.hidden = true;
-  autoFade.dataset.autoRun = '';
+  // C.864 (사용자 2026-12-14): 걷기·전투 같은 창(autoRunVeil) — 더 어두운 막 + '자동 블록' 켬/끔(바로 반영) + [중지]
   function stopAuto(): void {
     if (!exp.branch?.auto) return;
     setBranchAuto(exp, false);
@@ -689,9 +690,14 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     h.onSave();
     render();
   }
-  const autoStop = button({ label: '중지', icon: 'i-pause', size: 'small', onClick: stopAuto });
-  autoStop.dataset.autoStop = '';
-  autoFade.append(el('b', 'bha-exp__autofade-label', '자동 진행 중'), autoStop);
+  const veil = autoRunVeil({
+    blocks: () => branchAutoBlocksOn(exp),
+    onBlocks: (on) => { setBranchAutoBlocks(exp, on); h.onAutoBlocks?.(on); h.onSave(); },
+    onStop: stopAuto,
+  });
+  const autoFade = veil.root;
+  autoFade.hidden = true;
+  autoFade.dataset.autoRun = '';
   sceneWrap.append(chips, cornerRow, corner, mazeHud, hpBox, banner, sheetBox, autoFade);
   const main = mountApp(root, { fixed: true, cls: 'bha-exp bha-v2' }, sceneWrap);
 
@@ -801,6 +807,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     // 조우 연출(전투 단계, 전투 화면 열리기 전)에도 지도를 그대로 둔다 (C.750, 사용자 "조우하면 맵 왜 없어지는데")
     mazeHud.hidden = !(exp.branch && ((exp.phase === 'moving' && !junction) || exp.phase === 'battle'));
     autoFade.hidden = !(exp.branch?.auto && exp.phase !== 'ended');
+    if (!autoFade.hidden) veil.sync();
     main.classList.toggle('is-auto', !autoFade.hidden); // 자동 진행 덮개 위로 [일시정지]를 올린다 (C.744)
     if (!mazeHud.hidden) paintMazeHud();
     if (autoPick) sheetBox.replaceChildren();

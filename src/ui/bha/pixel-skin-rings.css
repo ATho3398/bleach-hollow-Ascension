@@ -27,6 +27,7 @@
 :where(html[data-bha-skin="pixel"]) .bha-plan__minicell { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
 :where(html[data-bha-skin="pixel"]) .bha-maze { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
 :where(html[data-bha-skin="pixel"]) .bha-mazehud { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-autoveil__panel { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2), var(--bha-shadow-2); }
 
 /* story.css */
 :where(html[data-bha-skin="pixel"]) .bha-tower__card { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
