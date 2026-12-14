@@ -11,8 +11,9 @@ describe('C.838 펫 자리', () => {
   });
   it('겹침 = 한도 − 여유 (provisional 데이터)', () => {
     expect(p).toContain('> ROOM_PET_MAX_OVERLAP - ROOM_PET_OVERLAP_MARGIN;');
-    expect(ROOM_PET_OVERLAP_MARGIN).toBeGreaterThan(0);
-    expect(ROOM_PET_MAX_OVERLAP - ROOM_PET_OVERLAP_MARGIN).toBeGreaterThan(0.1);
+    // C.869: 한도 0(몸에 안 겹침, 사용자 2026-12-14) — 여유도 0
+    expect(ROOM_PET_OVERLAP_MARGIN).toBe(0);
+    expect(ROOM_PET_MAX_OVERLAP).toBe(0);
   });
   it('모험 걷기 공중 펫 = 방·전투와 같은 airHeight', () => {
     expect(p).toContain('map.y(body.head) + (map.y(body.feet) - map.y(body.head)) * PET_AIR_HEIGHT');

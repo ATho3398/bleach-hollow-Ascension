@@ -1,0 +1,355 @@
+{
+ "무기": [],
+ "장비": [],
+ "펫": [
+  {
+   "src": "pet-bone-crow-card.webp",
+   "cls": "bha-itemart--img is-pixelfit",
+   "box": "bha-itemart bha-itemart--fit",
+   "boxOverflow": "hidden",
+   "below": -17.8,
+   "above": -10,
+   "belowCard": -40
+  },
+  {
+   "src": "pet-hell-butterfly-card.webp",
+   "cls": "bha-itemart--img is-pixelfit",
+   "box": "bha-itemart bha-itemart--fit",
+   "boxOverflow": "hidden",
+   "below": -9.8,
+   "above": -25.4,
+   "belowCard": -32
+  },
+  {
+   "src": "pet-lost-soul.webp",
+   "cls": "bha-itemart--img is-pixelfit",
+   "box": "bha-itemart bha-itemart--fit",
+   "boxOverflow": "hidden",
+   "below": -18.8,
+   "above": -31,
+   "belowCard": -41
+  },
+  {
+   "src": "pet-solita-vista.webp",
+   "cls": "bha-itemart--img is-pixelfit",
+   "box": "bha-itemart bha-itemart--fit",
+   "boxOverflow": "hidden",
+   "below": -23.8,
+   "above": -20,
+   "belowCard": -46
+  },
+  {
+   "src": "pet-kukkapuro.webp",
+   "cls": "bha-itemart--img is-pixelfit",
+   "box": "bha-itemart bha-itemart--fit",
+   "boxOverflow": "hidden",
+   "below": -4.8,
+   "above": -5,
+   "belowCard": -27
+  },
+  {
+   "src": "pet-yoruichi-cat.webp",
+   "cls": "bha-itemart--img is-pixelfit",
+   "box": "bha-itemart bha-itemart--fit",
+   "boxOverflow": "hidden",
+   "below": -2.8,
+   "above": -4,
+   "belowCard": -25
+  },
+  {
+   "src": "pet-chappy.webp",
+   "cls": "bha-itemart--img is-pixelfit",
+   "box": "bha-itemart bha-itemart--fit",
+   "boxOverflow": "hidden",
+   "below": -9.8,
+   "above": -10,
+   "belowCard": -32
+  },
+  {
+   "src": "pet-kon.webp",
+   "cls": "bha-itemart--img is-pixelfit",
+   "box": "bha-itemart bha-itemart--fit",
+   "boxOverflow": "hidden",
+   "below": -9.8,
+   "above": -10,
+   "belowCard": -32
+  },
+  {
+   "src": "pet-wakame.webp",
+   "cls": "bha-itemart--img is-pixelfit",
+   "box": "bha-itemart bha-itemart--fit",
+   "boxOverflow": "hidden",
+   "below": -9.8,
+   "above": -10,
+   "belowCard": -32
+  }
+ ],
+ "슬롯": [],
+ "타일": [],
+ "소모품": [
+  {
+   "src": "food-basic.png",
+   "cls": "bha-itemart bha-itemart--img bha-itemart--food is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "visible",
+   "below": -2,
+   "above": -2,
+   "belowCard": -26.2
+  },
+  {
+   "src": "food-sushi.png",
+   "cls": "bha-itemart bha-itemart--img bha-itemart--food is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "visible",
+   "below": -2,
+   "above": -18,
+   "belowCard": -26.2
+  },
+  {
+   "src": "food-roast.png",
+   "cls": "bha-itemart bha-itemart--img bha-itemart--food is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "visible",
+   "below": -2,
+   "above": -19,
+   "belowCard": -26.2
+  },
+  {
+   "src": "food-hearty.png",
+   "cls": "bha-itemart bha-itemart--img bha-itemart--food is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "visible",
+   "below": -2,
+   "above": -10,
+   "belowCard": -26.2
+  },
+  {
+   "src": "food-fizz.png",
+   "cls": "bha-itemart bha-itemart--img bha-itemart--food is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "visible",
+   "below": -2,
+   "above": -16,
+   "belowCard": -26.2
+  },
+  {
+   "src": "food-mushroom.png",
+   "cls": "bha-itemart bha-itemart--img bha-itemart--food is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "visible",
+   "below": -2,
+   "above": -10,
+   "belowCard": -26.2
+  },
+  {
+   "src": "food-feast.png",
+   "cls": "bha-itemart bha-itemart--img bha-itemart--food is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "visible",
+   "below": -2,
+   "above": -13,
+   "belowCard": -26.2
+  },
+  {
+   "src": "food-tonic.png",
+   "cls": "bha-itemart bha-itemart--img bha-itemart--food is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "visible",
+   "below": 0,
+   "above": 0,
+   "belowCard": -24.2
+  },
+  {
+   "src": "food-flesh.png",
+   "cls": "bha-itemart bha-itemart--img bha-itemart--food is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "visible",
+   "below": -2,
+   "above": -38,
+   "belowCard": -26.2
+  },
+  {
+   "src": "food-elixir.png",
+   "cls": "bha-itemart bha-itemart--img bha-itemart--food is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "visible",
+   "below": 0,
+   "above": 0,
+   "belowCard": -24.2
+  },
+  {
+   "src": "food-purify.png",
+   "cls": "bha-itemart bha-itemart--img bha-itemart--food is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "visible",
+   "below": -2,
+   "above": -10,
+   "belowCard": -26.2
+  },
+  {
+   "src": "food-relic.png",
+   "cls": "bha-itemart bha-itemart--img bha-itemart--food is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "visible",
+   "below": -2,
+   "above": -4,
+   "belowCard": -26.2
+  },
+  {
+   "src": "food-snack.png",
+   "cls": "bha-itemart bha-itemart--img bha-itemart--food is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "visible",
+   "below": -2,
+   "above": -33,
+   "belowCard": -26.2
+  },
+  {
+   "src": "food-scrap.png",
+   "cls": "bha-itemart bha-itemart--img bha-itemart--food is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "visible",
+   "below": -2,
+   "above": -39,
+   "belowCard": -26.2
+  },
+  {
+   "src": "food-instant.png",
+   "cls": "bha-itemart bha-itemart--img bha-itemart--food is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "visible",
+   "below": 0,
+   "above": 0,
+   "belowCard": -24.2
+  },
+  {
+   "src": "food-tutorial.png",
+   "cls": "bha-itemart bha-itemart--img bha-itemart--food is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "visible",
+   "below": -2,
+   "above": -19,
+   "belowCard": -26.2
+  }
+ ],
+ "스킨": [
+  {
+   "src": "brute-base.png",
+   "cls": "bha-itemart bha-itemart--img is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "hidden",
+   "below": -1.8,
+   "above": -42.5,
+   "belowCard": -23.9
+  },
+  {
+   "src": "brute-brown.png",
+   "cls": "bha-itemart bha-itemart--img is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "hidden",
+   "below": -1.8,
+   "above": -42.5,
+   "belowCard": -23.9
+  },
+  {
+   "src": "brute-gray.png",
+   "cls": "bha-itemart bha-itemart--img is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "hidden",
+   "below": -1.8,
+   "above": -42.5,
+   "belowCard": -23.9
+  },
+  {
+   "src": "brute-red.png",
+   "cls": "bha-itemart bha-itemart--img is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "hidden",
+   "below": -1.8,
+   "above": -42.5,
+   "belowCard": -23.9
+  },
+  {
+   "src": "brute-start.png",
+   "cls": "bha-itemart bha-itemart--img is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "hidden",
+   "below": -1.8,
+   "above": -42.5,
+   "belowCard": -23.9
+  },
+  {
+   "src": "brute-el-normal.png",
+   "cls": "bha-itemart bha-itemart--img is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "hidden",
+   "below": -1.8,
+   "above": -42.5,
+   "belowCard": -23.9
+  },
+  {
+   "src": "brute-el-water.png",
+   "cls": "bha-itemart bha-itemart--img is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "hidden",
+   "below": -1.8,
+   "above": -42.5,
+   "belowCard": -23.9
+  },
+  {
+   "src": "brute-el-fire.png",
+   "cls": "bha-itemart bha-itemart--img is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "hidden",
+   "below": -1.8,
+   "above": -42.5,
+   "belowCard": -23.9
+  },
+  {
+   "src": "brute-el-earth.png",
+   "cls": "bha-itemart bha-itemart--img is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "hidden",
+   "below": -1.8,
+   "above": -42.5,
+   "belowCard": -23.9
+  },
+  {
+   "src": "brute-el-thunder.png",
+   "cls": "bha-itemart bha-itemart--img is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "hidden",
+   "below": -1.8,
+   "above": -42.5,
+   "belowCard": -23.9
+  },
+  {
+   "src": "brute-el-blood.png",
+   "cls": "bha-itemart bha-itemart--img is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "hidden",
+   "below": -1.8,
+   "above": -42.5,
+   "belowCard": -23.9
+  },
+  {
+   "src": "brute-el-poison.png",
+   "cls": "bha-itemart bha-itemart--img is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "hidden",
+   "below": -1.8,
+   "above": -42.5,
+   "belowCard": -23.9
+  },
+  {
+   "src": "brute-el-kyo.png",
+   "cls": "bha-itemart bha-itemart--img is-pixelfit",
+   "box": "bha-itemcard__art",
+   "boxOverflow": "hidden",
+   "below": -1.8,
+   "above": -42.5,
+   "belowCard": -23.9
+  }
+ ],
+ "errors": []
+}

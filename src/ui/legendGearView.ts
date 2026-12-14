@@ -1,7 +1,7 @@
 // 전설 장비 상세 창 (GDD 9-1 v6.425 ③안 — 사용자 2026-12-08 "전설은 c안으로 가되 … 그냥 공통효과1 - 수치 이걸, 공통효과는 맨위에 하고 줄바꿈해서 등급 - 수치 일케 쓰고 ㅈ같은 그래프 없애.
 // 그리고 변환 세공 진화는 버튼형태로 3개 가로로 나열하고, 누르면 재료 뜨게. 버튼엔 변환 세공 진화 말고 다른 거 쓰지마. 그리고 이것들의 정보를 담은 i 버튼 만들어서, 누르면 도움말 창 뜨고 …
 // 세공 버튼 누르면 세공 재료 뜨는데에다가도 i하나 넣어놓고, 그거 누르면 … 공통 효과 상세정보 띄워주고 … 그 상세정보창에서 스텟 별로 눌르면 그제서야, 몇부터 몇이 노멀인지, 레어인지 영웅인지 보여주라고"):
-// 왼쪽 = 고유 효과 칸 + 공통 효과 3줄(이름·수치·+n, 수치 색 = 노멀~전설 — 누르면 고름) / 오른쪽 = '공통 효과 N' · '<등급> <수치>' · [변환][세공][강화].
+// 왼쪽 = 고유 효과 칸 + 공통 효과 3줄(이름·수치·+n, 수치 색 = 노멀~전설 — 누르면 고름) / 오른쪽 = '공통 효과 N' · '<효과 이름> <수치>'(등급은 색만) · [변환][세공][강화].
 // 버튼 → 재료·골드 확인 칸 → [확인]. 머리 ⓘ = 도움말, 세공 확인 칸 ⓘ = 공통 효과 상세정보(효과마다 최소~최대, 누르면 등급별 구간). 아래 = [닫기][착용/해제]만(판매는 상점).
 // 수치는 전부 엔진(legendOptLines·legendOptRange·legendOptGradeRanges) 그대로. 종족 무관 — 이름은 종족 설정 statName·elementName.
 import { GEAR_GRADE_NAMES } from '../data/gear';
@@ -67,7 +67,7 @@ export function openLegendGear(faction: FactionConfig, save: SaveData, uid: stri
   const o = opts[sel]!;
   const g = legendOptGrade(o.q);
   const right = h('div', 'bha-lgright');
-  right.append(h('b', 'bha-lgright__title', `공통 효과 ${sel + 1}`), h('b', `bha-lgright__val ${gradeCls(g)}`, `${GEAR_GRADE_NAMES[g]} ${valueText(legendOptLines(it.kind, it.star, o), faction.id)}`));
+  right.append(h('b', 'bha-lgright__title', `공통 효과 ${sel + 1}`), h('b', `bha-lgright__val ${gradeCls(g)}`, `${optLabel(it.kind, o.key, faction.id)} ${valueText(legendOptLines(it.kind, it.star, o), faction.id)}`)); // 등급명 없이 효과 이름 + 수치 — 등급은 색으로만 (사용자 2026-12-14 "영웅+17 이딴식 … 그냥 효과만 쓰면 되잖아")
   const acts = h('div', 'bha-lgacts');
   for (const act of ['convert', 'refine', 'optUp'] as OptAction[]) {
     const b = button({ label: ACT_NAMES[act], variant: act === 'optUp' ? 'primary' : undefined, onClick: () => {
@@ -98,7 +98,7 @@ function openConfirm(faction: FactionConfig, save: SaveData, uid: string, line: 
   const g = legendOptGrade(o.q);
   const rows = h('div', 'bha-lgconfirm');
   const head = h('div', 'bha-lgconfirm__head');
-  head.append(h('b', '', `공통 효과 ${line + 1} · ${optLabel(it.kind, o.key, faction.id)} `), h('b', gradeCls(g), `${GEAR_GRADE_NAMES[g]} ${valueText(legendOptLines(it.kind, it.star, o), faction.id)}`));
+  head.append(h('b', '', `공통 효과 ${line + 1} · ${optLabel(it.kind, o.key, faction.id)} `), h('b', gradeCls(g), `${valueText(legendOptLines(it.kind, it.star, o), faction.id)}`));
   if (act === 'refine') {
     const info = button({ label: '공통 효과 상세정보', icon: 'i-info', iconOnly: true, variant: 'ghost', size: 'small', onClick: () => openOptInfo(faction, it) });
     info.dataset.optInfo = '';

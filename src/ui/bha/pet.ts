@@ -388,8 +388,18 @@ export function fitPetToBody(buddy: HTMLElement): boolean {
   const frame = body ? artFrame(art, body, ax, ay) : null;
   const geo = frame ? petGeom(buddy, ax, ay) : null;
   if (geo && pimg && !buddy.dataset.stand) footFromMask(geo, petMask(pimg));
-  const ty = body && frame && geo ? Math.round(petLiftY(geo, frame, body, petPlace(buddy.dataset.artKey ?? '').air === true) * ay.k) : dy;
-  buddy.style.translate = `${Math.round(shift + dx)}px ${ty}px`;
+  const lift = body && frame && geo ? petLiftY(geo, frame, body, petPlace(buddy.dataset.artKey ?? '').air === true) : null;
+  const ty = lift !== null ? Math.round(lift * ay.k) : dy;
+  let tx = shift + dx;
+  // 몸에 안 겹치게 (C.869 — 사용자 2026-12-14 "펫 … 다 몸에 겹치잖아"): 가로 기준은 몸 아래 60% 폭이라 어깨~머리 높이 공중 펫이 머리·어깨에 걸릴 수 있다 → 겹치면 1px씩 오른쪽, 비켰으면 틈만큼 더
+  const pm = pimg && lift !== null && body && frame && geo ? petMask(pimg) : null;
+  if (pm && body && frame && geo && lift !== null) {
+    let sx = tx / ax.k;
+    const sx0 = sx;
+    for (let i = 0; i < 200 && petOverlap(pm, geo, frame, body, sx, lift) > 0; i++) sx += 1;
+    if (sx > sx0) tx = (sx + PET_BODY_GAP / ax.k) * ax.k;
+  }
+  buddy.style.translate = `${Math.round(tx)}px ${ty}px`;
   fittedTo.set(buddy, { key, w: art.offsetWidth });
   return placed(buddy);
 }
@@ -437,7 +447,9 @@ function fitRoomPet(buddy: HTMLElement, art: HTMLElement, still: HTMLCanvasEleme
       }
     }
     cap = Math.max(cap, sx);
+    const sx0 = sx;
     for (let i = 0; i < 400 && sx + 1 <= cap && petOverlap(pm, geo, frame, body, sx, sy) > ROOM_PET_MAX_OVERLAP - ROOM_PET_OVERLAP_MARGIN; i++) sx += 1; // 정지 모습 기준 + 대기 동작 흔들림 여유 (C.838)
+    if (sx > sx0) sx = Math.min(cap, sx + gap); // 비켰으면 몸에서 틈만큼 더 (C.869 — 대기 동작 흔들림에도 몸에 안 닿게)
     buddy.dataset.roomOverlap = String(Math.round(petOverlap(pm, geo, frame, body, sx, sy) * 1000) / 10); // 확인용 %
   }
   buddy.dataset.roomFit = `${Math.round(foot)},${Math.round(half)}`; // 발 가운데·몸 기둥 반폭 (화면 px, 확인용)
