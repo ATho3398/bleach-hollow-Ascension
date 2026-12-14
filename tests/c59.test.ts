@@ -49,7 +49,7 @@ function oldFormat22(): Record<string, unknown> {
   s.shared.jade = 9;
   s.shared.tradeCoins = 130;
   s.shared.food.snack = 4;
-  s.rebirth = { count: 1, carry: { hp: 2, atk: 2, int: 0, def: 0, spr: 0, aspd: 0, bspd: 0 } };
+  s.rebirth = { count: 1, carry: { hp: 2, atk: 2, int: 0, def: 0, spr: 0, aspd: 0, bspd: 0 }, evCapBonus: { hp: 0, atk: 0, int: 0, def: 0, spr: 0, aspd: 0, bspd: 0 } };
   s.training.completed = true;
   s.training.tickets = 2;
   s.nest.hunger = 33;
@@ -306,7 +306,7 @@ describe('합체 (GDD 22-3)', () => {
       expect(t.build.owned).toEqual([]);
       expect(t.rank.history.everRanked).toBe(false);
       expect(t.training.completed).toBe(false);
-      expect(t.rebirth).toEqual({ count: 0, carry: { hp: 0, atk: 0, int: 0, def: 0, spr: 0, aspd: 0, bspd: 0 } });
+      expect(t.rebirth).toEqual({ count: 0, carry: { hp: 0, atk: 0, int: 0, def: 0, spr: 0, aspd: 0, bspd: 0 }, evCapBonus: { hp: 0, atk: 0, int: 0, def: 0, spr: 0, aspd: 0, bspd: 0 } });
       expect(t.runLog.runs).toEqual([]);
     }
     expect(characterTracks(s)[0]!.evolution.stageSeed).not.toBe(characterTracks(s)[1]!.evolution.stageSeed);

@@ -119,9 +119,9 @@ export interface EvolutionState {
   testElementDamage?: Record<string, number>;
   /** 테스트 모드 추가 데미지 입력 % (GDD 7-3 v6.399, C.672): 일반 공격·블록. 진짜 게임에는 없다(원천이 생기면 extraDamageOf 에 더한다) */
   testExtraDamage?: { basic?: number; block?: number };
-  /** 환생 횟수 거울 (GDD 8-1·11-4 v6.406, C.679): 트랙 rebirth.count 를 불러올 때·환생할 때 그대로 옮겨 둔 값 — 4단계 노력치 총 상한(evCaps)에 쓴다.
-   *  진짜 값은 rebirth.count 하나(불러올 때 다시 맞춘다, 형식 변화 없음). 없으면 0 */
-  rebirths?: number;
+  /** 환생으로 오른 4단계 노력치 총 상한 몫 거울 (GDD 8-1·11-4 v6.584, C.870): 트랙 rebirth.evCapBonus(능력치별) 합 — 4단계 총 상한(evCaps)에 쓴다.
+   *  진짜 값은 rebirth.evCapBonus(불러올 때·환생할 때 다시 맞춘다). 없으면 0. 옛 거울 rebirths(횟수, C.679)는 불러올 때 지운다 */
+  evCapBonus?: number;
 }
 
 /** 전투 기반 키: 'transcendent'(초월자 — 합친 빌드) 또는 키웠던 캐릭터의 종족 id (GDD 12-4 v6.037) */
@@ -253,8 +253,8 @@ export interface EvCaps {
   perStatOf: Record<StatId, number>;
   withCarry: boolean;
 }
-export function evCaps(tierIndex: number, base?: Partial<Stats>, rebirths = 0): EvCaps {
-  const total = (SX.evCapTotal[Math.min(tierIndex, SX.evCapTotal.length - 1)] ?? 0) + (tierIndex >= SX.evCapTotal.length - 1 ? rebirthEvCapBonus(rebirths) : 0);
+export function evCaps(tierIndex: number, base?: Partial<Stats>, capBonus = 0): EvCaps {
+  const total = (SX.evCapTotal[Math.min(tierIndex, SX.evCapTotal.length - 1)] ?? 0) + (tierIndex >= SX.evCapTotal.length - 1 ? Math.max(0, Math.floor(Number.isFinite(capBonus) ? capBonus : 0)) : 0);
   if (tierIndex >= SX.evCapPerStatFullFromTier) {
     const perStatOf = Object.fromEntries(STAT_IDS.map((s) => [s, Math.max(0, STAT_MAX - Math.floor(base?.[s] ?? 0))])) as Record<StatId, number>;
     return { total, perStat: Math.max(...STAT_IDS.map((s) => perStatOf[s])), perStatOf, withCarry: true };
@@ -263,16 +263,9 @@ export function evCaps(tierIndex: number, base?: Partial<Stats>, rebirths = 0): 
   return { total, perStat, perStatOf: Object.fromEntries(STAT_IDS.map((s) => [s, perStat])) as Record<StatId, number>, withCarry: false };
 }
 
-/** 환생으로 오른 4단계 노력치 총 상한 몫 (GDD 8-1·11-4 v6.406, C.679 provisional): 340 × min(환생 횟수, 5) — 6회부터 더 안 오른다 */
-export function rebirthEvCapBonus(rebirths: number): number {
-  const RB = BALANCE.provisional.rebirth;
-  const n = Math.min(RB.evCapRebirthMax, Math.max(0, Math.floor(Number.isFinite(rebirths) ? rebirths : 0)));
-  return n * RB.evCapPerRebirth;
-}
-
-/** 4단계 노력치 총 상한 (환생 횟수 n): 3200 + 340 × min(n, 5) — 상태 화면·환생 확인 창 미리보기 */
-export function lastTierEvCapTotal(rebirths: number): number {
-  return (SX.evCapTotal[SX.evCapTotal.length - 1] ?? 0) + rebirthEvCapBonus(rebirths);
+/** 4단계 노력치 총 상한 (환생으로 오른 몫 capBonus 합): 3200 + capBonus — 상태 화면·환생 확인 창 미리보기 (GDD 8-1·11-4 v6.584, C.870) */
+export function lastTierEvCapTotal(capBonus: number): number {
+  return evCaps(SX.evCapTotal.length - 1, undefined, capBonus).total;
 }
 
 /** 진화체 능력 effort·측정 몸의 노력치 기준 (C.575): 총 상한은 balance evoInvest.effortCapTotal(옛 4단계 472) 까지, 능력치 하나 = 그 × 옛 비율 —
@@ -284,7 +277,7 @@ export function evCapsForEffort(tierIndex: number): { total: number; perStat: nu
 
 /** 그 몸의 노력치 상한 (진화체 종족값으로 4단계 능력치 하나 상한을 정한다) */
 export function evCapsOf(e: EvolutionState): EvCaps {
-  return evCaps(capTierOf(e), evCapBaseOf(e), e.rebirths ?? 0);
+  return evCaps(capTierOf(e), evCapBaseOf(e), e.evCapBonus ?? 0);
 }
 
 /** 노력치 상한을 재는 종족값: 진화체 종족값(실패형 줄기 보정 포함). 진화체가 없으면(1단계) 0 — 1단계는 비율 상한이라 쓰지 않는다 */

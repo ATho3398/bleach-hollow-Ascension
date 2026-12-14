@@ -55,7 +55,7 @@ import { chapterBossClearedIn, mergeAdventure, migrateStarsToAdventure, nearestO
 import { difficultyRefStat } from './engine/difficulty';
 import { clampExpeditionDifficulty, clampStreak, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, recommendedDifficulty, unlockedByTier } from './engine/difficulty';
 import { canWear, getSkin, transcendentOfAnyLook, validModelLook, validTierLook } from './data/skins';
-import { canRebirth, inheritableTraits, newRebirthState, rebirthBuild, nextCarry, sanitizeRebirth, startingCarry, type RebirthState } from './engine/rebirth';
+import { canRebirth, inheritableTraits, legacyEvCapBonus, newRebirthState, rebirthBuild, rebirthEvCapGain, statSum, nextCarry, sanitizeRebirth, startingCarry, type RebirthState } from './engine/rebirth';
 import { addTrainingTicket, rollTrainingTicket, applyTraining, newTrainingState, sanitizeTraining, type TrainingGameId, type TrainingOutcome, type TrainingState } from './engine/training';
 import { newDexSortState, sanitizeDexSort, type DexSortState } from './engine/dexSort';
 import { enemyDexFromLogs, noteEnemyAbsorb, noteEnemyBattle, sanitizeEnemyDex, WHERE_TOWER, whereGround, type EnemyDex } from './engine/enemyDex';
@@ -88,7 +88,8 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 138; // C.864 (GDD 6-17 자동 ④ v6.577): 트랙 칸 autoRunStop(자동 진행 종료 조건 — 우라하라 상점 조우 시, 기본 끔). 137 → 138 변환 SAVE_MIGRATIONS[137](트랙마다 기본값)
+export const SAVE_FORMAT_VERSION = 139; // C.870 (GDD 8-1·11-4 v6.584): 트랙 rebirth.evCapBonus(환생으로 오른 노력치 상한 몫, 능력치별 누적). 138 → 139 변환 SAVE_MIGRATIONS[138](옛 '환생마다 +340' × min(횟수, 5) 를 똑같이 나눠 이어 쓰기)
+// 이전: SAVE_FORMAT_VERSION = 138; // C.864 (GDD 6-17 자동 ④ v6.577): 트랙 칸 autoRunStop(자동 진행 종료 조건 — 우라하라 상점 조우 시, 기본 끔). 137 → 138 변환 SAVE_MIGRATIONS[137](트랙마다 기본값)
 // 이전: SAVE_FORMAT_VERSION = 137; // C.850 (GDD 15절 '시작 모습·속성 스킨' v6.565): 진화 상태 lifeElementAbsorbs(속성별 누적 흡수 — 진화해도 이어짐) · 런 로그 skinUnlocks(속성 스킨 얻음, 선택). 136 → 137 변환 SAVE_MIGRATIONS[136](누적 흡수 = 런 로그 흡수 기록에서 · 종족 설정 startSkin 보유만 추가, 지금 입은 모습 그대로)
 // 이전: SAVE_FORMAT_VERSION = 136; // C.840 (GDD 10-2 v6.555): 원정 중간 저장 activeExpedition.exp.weaponDrops(무기 아이템 드롭 — 무기 해금 뒤에만, 장비와 따로). 135 → 136 변환 SAVE_MIGRATIONS[135](장비 드롭이 켜진 진행 중 원정 + 무기 열린 슬롯 = true)
 // 이전: SAVE_FORMAT_VERSION = 135; // C.820 (GDD 9-4 v6.538, 사용자 2026-12-10 "강화하면 두 수치가 같이 조정돼야지"): 펫 강화 owned.up · 원정 펫 칸 up = { atk, spd, uniq } (옛 uval·uspd 두 축 → uniq 한 축 = 둘 중 큰 단계). 134 → 135 변환 SAVE_MIGRATIONS[134]
@@ -1430,7 +1431,7 @@ export function inheritTranscendentTrack(chars: readonly Pick<SaveData, TrackKey
   evolution.kit = { id: def.id, levels: {}, ...(firstMode ? { mode: firstMode.id } : {}) };
   evolution.basis = combatBasisFor(chars, { factionId: base.factionId, formId: evolution.formId, formHistory: evolution.formHistory, ascended: evolution.ascended, build, abilities: loadout });
   const rebirth = { ...jsonClone(base.rebirth), count: Math.max(...chars.map((t) => t.rebirth.count)) };
-  evolution.rebirths = rebirth.count; // 환생 노력치 상한 거울 (C.679)
+  evolution.evCapBonus = statSum(rebirth.evCapBonus); // 환생 노력치 상한 몫 거울 (C.870)
   const nest = { ...newNest(nowMs), bond: Math.max(...chars.map((t) => t.nest.bond)) };
   const runLog = emptyRunLog();
   runLog.transcendence = {
@@ -2790,12 +2791,16 @@ export function performRebirth(save: SaveData, nowMs: number = Date.now()): Rebi
   const prev = save.evolution;
   const carry = nextCarry(save.rebirth, prev);
   const count = save.rebirth.count + 1;
-  save.rebirth = { count, carry };
+  // 노력치 상한 몫 (GDD 8-1·11-4 v6.584, C.870): 이번 생 능력치별 노력치 비례, 5회까지
+  const capGain = rebirthEvCapGain(save.rebirth, prev);
+  const evCapBonus = { ...save.rebirth.evCapBonus };
+  for (const k of STAT_IDS) evCapBonus[k] += capGain[k];
+  save.rebirth = { count, carry, evCapBonus };
   // 첫 환생에 펫·출정품이 열린다 (GDD 241-0): 안 가진 펫 1마리 선물 + 안내
   checkUnlocks(save, nowMs);
   const evolution = newEvolution(nextStageSeed(prev.stageSeed, 100 + count));
   evolution.carry = startingCarry(carry);
-  evolution.rebirths = count; // 환생 노력치 상한 (GDD 8-1·11-4 v6.406, C.679): 4단계 총 상한 3200 + 340 × min(환생, 5)
+  evolution.evCapBonus = statSum(evCapBonus); // 4단계 총 상한 = 3200 + 능력치별 몫 합 (GDD 8-1·11-4 v6.584, C.870)
   // 특성 (GDD 126-1 수정 1·2): 보유·장착은 환생해도 남고, 칸은 환생 1회당 +1 (최대 4)
   if (prev.abilities) {
     evolution.abilities = cloneLoadout(prev.abilities);
@@ -2813,7 +2818,7 @@ export function performRebirth(save: SaveData, nowMs: number = Date.now()): Rebi
   save.shared.jade += jade;
   const record: RebirthRecord = {
     at: nowMs, count, factionId: save.factionId, prevFormId: prev.formId, prevTierIndex: prev.tierIndex, prevElements: playerElementsOf(prev),
-    keptTraitId: null, keptTraitIds: kept, carry: { ...evolution.carry }, runsCompleted: runsCompleted(save),
+    keptTraitId: null, keptTraitIds: kept, evCapGain: { ...capGain }, carry: { ...evolution.carry }, runsCompleted: runsCompleted(save),
   };
   save.runLog.rebirths.push(record);
   syncPetSlots(save, nowMs); // 펫 칸이 줄면 2번째 펫은 보유 목록으로 (C.506)
@@ -3312,6 +3317,11 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   136: (save) => migrateSkinUnlocks(save),
   // 137 → 138 (C.864, GDD 6-17 자동 ④): 트랙마다 자동 진행 종료 조건 기본값(우라하라 조우 시 끔)
   137: (save) => forEachTrack(save, (t) => { (t as unknown as Record<string, unknown>).autoRunStop = defaultAutoRunStopOptions(); }),
+  // 138 → 139 (C.870, GDD 8-1·11-4 v6.584): 환생 노력치 상한 몫 능력치별 — 옛 횟수 × 340(5회까지)을 똑같이 나눠 이어 쓴다
+  138: (save) => forEachTrack(save, (t) => {
+    const rb = (t as unknown as Record<string, unknown>).rebirth;
+    if (isRec(rb) && !isRec(rb.evCapBonus)) rb.evCapBonus = legacyEvCapBonus(typeof rb.count === 'number' ? rb.count : 0);
+  }),
   133: (save) => forEachTrack(save, (t) => { if (isRec(t.build) && Array.isArray(t.build.slots) && Array.isArray(t.build.owned) && isRec(t.evolution)) syncTrackFormMain(t); }), // C.798 메인 블록 1번 칸
 };
 
@@ -3940,7 +3950,8 @@ function raiseFromFusionRecord(track: Omit<TrackData, 'parkedAt'>, rec: FusionRe
   const even = Math.floor(Math.min(cap.total, Math.max(0, ...chars.map((c) => c.evTotal ?? 0))) / STAT_IDS.length);
   for (const k of STAT_IDS) e.ev[k] = Math.max(e.ev[k], Math.min(cap.perStat, even));
   track.rebirth.count = Math.max(track.rebirth.count, ...chars.map((c) => c.rebirths ?? 0));
-  e.rebirths = track.rebirth.count;
+  if (isRec(track.rebirth) && !isRec((track.rebirth as unknown as Record<string, unknown>).evCapBonus)) track.rebirth.evCapBonus = legacyEvCapBonus(track.rebirth.count);
+  e.evCapBonus = statSum(track.rebirth.evCapBonus);
   if (track.runLog.transcendence) Object.assign(track.runLog.transcendence, { baseFactionId: track.factionId, tierIndex: e.tierIndex, formId: e.formId, evTotal: evTotal(e.ev) });
 }
 
@@ -4464,7 +4475,7 @@ export function applyTrackRiskFloor(t: Pick<SaveData, 'nest' | 'transcendentId'>
 function sanitizeTrackFields(t: Pick<SaveData, TrackKey>, owned: readonly string[]): void {
   sanitizeCare(t);
   t.transcendentId = sanitizeTranscendentId(t.transcendentId);
-  sanitizeEvolutionExtras(t.evolution, t.rebirth?.count);
+  sanitizeEvolutionExtras(t.evolution, t.rebirth?.count, statSum(sanitizeRebirth(t.rebirth).evCapBonus));
   sanitizeCombatBasis(t);
   sanitizeTranscendentTraits(t);
   sanitizeKitState(t);
@@ -4505,11 +4516,11 @@ function sanitizeTrackFields(t: Pick<SaveData, TrackKey>, owned: readonly string
 }
 
 /** 진화 상태의 C.220 칸 보정 (GDD 126장): 단계 기록 횟수 0 이상 정수, 아란칼화 여부, 특성 보유·장착(모르는 특성 id·넘친 칸 정리) */
-function sanitizeEvolutionExtras(e: EvolutionState, rebirths: unknown): void {
-  // 환생 횟수 거울 (GDD 8-1·11-4 v6.406, C.679): 진짜 값은 rebirth.count — 불러올 때마다 그대로 맞춘다(형식 변화 없음)
-  const rb = typeof rebirths === 'number' && Number.isFinite(rebirths) ? Math.max(0, Math.floor(rebirths)) : 0;
-  if (rb > 0) e.rebirths = rb;
-  else delete e.rebirths;
+function sanitizeEvolutionExtras(e: EvolutionState, rebirths: unknown, capBonus: number): void {
+  // 환생 노력치 상한 몫 거울 (GDD 8-1·11-4 v6.584, C.870): 진짜 값은 rebirth.evCapBonus — 불러올 때마다 그 합으로 맞춘다. 옛 거울 rebirths(횟수)는 지운다
+  delete (e as EvolutionState & { rebirths?: unknown }).rebirths;
+  if (capBonus > 0) e.evCapBonus = capBonus;
+  else delete e.evCapBonus;
   for (const k of ['faints', 'longAbsences', 'hunterRuns', 'practices', 'collapsedReturns'] as const) { // collapsedReturns = C.532 (형식 97)
     if (e[k] === undefined) continue;
     const v = nonNegInt(e[k]);

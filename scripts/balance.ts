@@ -816,14 +816,15 @@ if (want('boss23')) {
 // 계승 효과 = 노력치 10% 누적 + 특성 1개. 진화 타이밍은 걸음 수라 원정 수는 패배(걸음이 덜 쌓임)로만 달라진다 — 그 차이와 패배 수를 본다. 가드는 없음(보고용)
 if (want('rebirth')) {
   const ready = campaignSaves.filter((s) => s.evolution.tierIndex >= MAX_TIER_INDEX).map((s) => structuredClone(s));
-  type LifeStat = { runs: number[]; defeats: number[]; carry: number[]; reborn: number };
+  type LifeStat = { runs: number[]; defeats: number[]; carry: number[]; cap: number[]; reborn: number };
   const lives: LifeStat[] = [];
   // 첫 생: 위 캠페인의 5단계 도달 원정 수·패배 수 (같은 봇·같은 정책)
   ready.forEach((save, i) => {
     for (let life = 1; life <= 3; life++) {
-      const st = (lives[life] ??= { runs: [], defeats: [], carry: [], reborn: 0 });
+      const st = (lives[life] ??= { runs: [], defeats: [], carry: [], cap: [], reborn: 0 });
       if (!performRebirth(save, 0).ok) break;
       st.carry.push(Object.values(save.evolution.carry ?? {}).reduce((a, b) => a + b, 0));
+      st.cap.push(save.evolution.evCapBonus ?? 0);
       let defeats = 0;
       for (let run = 1; run <= MAX_RUNS; run++) {
         save.nest.hunger = 20;
@@ -862,12 +863,12 @@ if (want('rebirth')) {
   });
   const first = campaignFinalRuns;
   const firstDefeats = campaignFinalDefeats;
-  console.log(`\n환생 (5단계 세이브 ${ready.length}개가 환생 → 다시 5단계까지, 같은 흡수 봇·4바퀴) — 계승: 노력치 ${BALANCE.provisional.rebirth.evCarryRate * 100}% 누적 + 장착 첫 특성`);
+  console.log(`\n환생 (5단계 세이브 ${ready.length}개가 환생 → 다시 5단계까지, 같은 흡수 봇·4바퀴) — 계승: 노력치 ${BALANCE.provisional.rebirth.evCarryRate * 100}% 누적 + 흡수 블록·속성 강화 전부 · 노력치 상한 = 이번 생 노력치 비례(1회 최대 +${BALANCE.provisional.rebirth.evCapPerRebirth})`);
   console.log(`  첫 생      5단계 평균 ${avg(first).toFixed(2)}번째 원정 · 그때까지 패배 평균 ${avg(firstDefeats).toFixed(2)}회`);
   for (const life of [1, 2, 3]) {
     const st = lives[life];
     if (!st) continue;
-    console.log(`  환생 ${life}회 후 5단계 ${st.runs.length}/${ready.length} · 평균 ${avg(st.runs).toFixed(2)}번째 원정 (첫 생 대비 ${(avg(st.runs) - avg(first)).toFixed(2)}) · 패배 평균 ${avg(st.defeats).toFixed(2)}회 · 계승 노력치 합 평균 ${avg(st.carry).toFixed(1)} · 환생 히든 ${st.reborn}`);
+    console.log(`  환생 ${life}회 후 5단계 ${st.runs.length}/${ready.length} · 평균 ${avg(st.runs).toFixed(2)}번째 원정 (첫 생 대비 ${(avg(st.runs) - avg(first)).toFixed(2)}) · 패배 평균 ${avg(st.defeats).toFixed(2)}회 · 계승 노력치 합 평균 ${avg(st.carry).toFixed(1)} · 오른 노력치 상한 누적 평균 +${avg(st.cap).toFixed(0)} · 환생 히든 ${st.reborn}`);
   }
 }
 

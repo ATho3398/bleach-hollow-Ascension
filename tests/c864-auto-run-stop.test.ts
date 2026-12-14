@@ -77,7 +77,7 @@ describe('C.864 자동 진행 종료 조건', () => {
   it('설정 정리 · 세이브 형식 138 (137 → 138 트랙마다 기본 끔)', () => {
     expect(sanitizeAutoRunStopOptions(undefined)).toEqual({ urahara: false });
     expect(sanitizeAutoRunStopOptions({ urahara: true })).toEqual({ urahara: true });
-    expect(SAVE_FORMAT_VERSION).toBe(138);
+    expect(SAVE_FORMAT_VERSION).toBeGreaterThanOrEqual(138);
     const s = newSaveData('hollow', 0);
     expect(s.autoRunStop).toEqual({ urahara: false });
     const old = JSON.parse(JSON.stringify(s));
@@ -85,7 +85,7 @@ describe('C.864 자동 진행 종료 조건', () => {
     delete old.autoRunStop;
     for (const t of Object.values(old.tracks ?? {}) as Record<string, unknown>[]) delete t.autoRunStop;
     const m = migrateSave(old)!;
-    expect(m.meta.format).toBe(138);
+    expect(m.meta.format).toBe(SAVE_FORMAT_VERSION);
     expect(m.autoRunStop).toEqual({ urahara: false });
   });
   it('설정 칸·설정 창에 체크 칩 · 결과 화면 자동 줄', () => {

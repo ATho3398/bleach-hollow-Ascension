@@ -8,7 +8,7 @@ import { STAT_IDS } from '../src/data/schema';
 import { gainTrait, newBuild } from '../src/engine/absorb';
 import { addEv, currentStats, evCaps, evolutionCandidates, evolve, judgeEvolution, newEvolution, STAT_MAX, zeroStats, type EvolutionState } from '../src/engine/evolution';
 import { parseFactionConfig } from '../src/engine/faction';
-import { canRebirth, inheritableTraits, nextCarry, rebirthStars, sanitizeRebirth, startingCarry } from '../src/engine/rebirth';
+import { canRebirth, inheritableTraits, nextCarry, rebirthEvCapGain, rebirthStars, sanitizeRebirth, startingCarry } from '../src/engine/rebirth';
 import { claimTutorialGoals, migrateSave, newSaveData, performRebirth, SAVE_FORMAT_VERSION, type SaveData } from '../src/game';
 import { rebirthFinalText, rebirthLists } from '../src/ui/rebirthView';
 import { useLegacyMigrations } from './helpers/legacyGate';
@@ -117,7 +117,7 @@ describe('환생 결과: 초기화와 남김 (22-7)', () => {
     const s = tier5Save();
     performRebirth(s, 4242);
     expect(s.runLog.rebirths).toEqual([{
-      at: 4242, count: 1, factionId: 'hollow', prevFormId: 't4:fire:physical', prevTierIndex: 3, prevElements: ['fire'], keptTraitId: null, keptTraitIds: inheritableTraits(tier5Save().build), carry: { hp: 2, atk: 2, int: 0, def: 0, spr: 0, aspd: 0, bspd: 0 }, runsCompleted: 0,
+      at: 4242, count: 1, factionId: 'hollow', prevFormId: 't4:fire:physical', prevTierIndex: 3, prevElements: ['fire'], keptTraitId: null, keptTraitIds: inheritableTraits(tier5Save().build), evCapGain: rebirthEvCapGain({ count: 0 }, tier5Save().evolution), carry: { hp: 2, atk: 2, int: 0, def: 0, spr: 0, aspd: 0, bspd: 0 }, runsCompleted: 0,
     }]);
   });
 });
@@ -139,7 +139,7 @@ describe('노력치 계승 (22-7): 10% 누적, 상한 없음', () => {
     expect(s.rebirth.count).toBe(2);
   });
   it('누적 상한이 없다 (큰 값도 그대로 쌓인다)', () => {
-    const big = nextCarry({ count: 50, carry: { ...zeroStats(), hp: 500 } }, { ev: { ...zeroStats(), hp: 40 }, carry: { ...zeroStats(), hp: 500 } });
+    const big = nextCarry({ carry: { ...zeroStats(), hp: 500 } }, { ev: { ...zeroStats(), hp: 40 }, carry: { ...zeroStats(), hp: 500 } });
     expect(big.hp).toBeCloseTo(554);
     expect(startingCarry(big).hp).toBe(554);
   });
@@ -235,13 +235,13 @@ describe('세이브 형식 20', () => {
     const m = migrateSave(s)!;
     expect(SAVE_FORMAT_VERSION).toBeGreaterThanOrEqual(20);
     expect(m.meta.format).toBe(SAVE_FORMAT_VERSION);
-    expect(m.rebirth).toEqual({ count: 0, carry: zeroStats() });
+    expect(m.rebirth).toEqual({ count: 0, carry: zeroStats(), evCapBonus: zeroStats() });
     expect(m.runLog.rebirths).toEqual([]);
     expect(m.evolution.carry).toBeUndefined();
     expect(currentStats(m.evolution, 'hollow')).toEqual(getFaction('hollow').baseStats);
   });
   it('깨진 환생 값은 고친다', () => {
-    expect(sanitizeRebirth({ count: -3, carry: { hp: 'x', atk: 2.5 } })).toEqual({ count: 0, carry: { ...zeroStats(), atk: 2.5 } });
+    expect(sanitizeRebirth({ count: -3, carry: { hp: 'x', atk: 2.5 } })).toEqual({ count: 0, carry: { ...zeroStats(), atk: 2.5 }, evCapBonus: zeroStats() });
   });
   it('환생한 세이브를 저장했다 다시 열어도 그대로', () => {
     const s = tier5Save();

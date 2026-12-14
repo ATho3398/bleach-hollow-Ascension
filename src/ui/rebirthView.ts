@@ -1,18 +1,15 @@
-// 환생 화면 (GDD 11-4): 확인 1(초기화·남김 목록 + 다음 생 미리보기) → 확인 2(최종, app 의 confirmDialog) → 연출(짧은 페이드 + 문구) → 결과 '환생 완료'.
-// 흡수한 블록은 고르기 없이 전부 이어진다 (v6.580, C.866). 문구는 src/data/rebirthCopy.json(종족 무관, provisional) + 종족 설정(rebirth.name·tierNames·slotName…). 수치는 BALANCE.provisional.rebirth.
+// 환생 화면 (GDD 11-4): 확인 1(초기화·남김 목록 + 다음 생 미리보기) → 확인 2(최종, app 의 confirmDialog) → 연출(페이드만, 글자 없음) → 결과([둥지로], 첫 환생만 영옥 지급 창).
+// 흡수한 블록은 고르기 없이 전부 이어진다 (v6.580, C.866). 연출·결과에 글자 없음 (v6.584, C.870 — 사용자 2026-12-14 "그 애니에 텍스트 자체를 띄우지마").
+// 문구는 종족 설정(rebirth.name·tierNames·rankBattleName·riskGaugeName…)에서 읽는다 (종족 분기 없음). 수치는 BALANCE.provisional.rebirth.
 import { rewardGrid } from './bha/rewardGrid';
 import { rewardItemsOf } from './rewardItems';
 import { BALANCE } from '../config/balance';
-import { fixParticles } from '../engine/josa';
-import { traitName } from '../data/traits';
-import REBIRTH_COPY from '../data/rebirthCopy.json';
-import { formName, tryGetForm } from '../data/evolution';
 import { JADE_NAME, TRADE_CURRENCY_NAME } from '../data/economy';
 import { statName } from '../data/elements';
 import { STAT_IDS, type Stats } from '../data/schema';
 import type { FactionConfig } from '../engine/faction';
-import { formDisplayName, lastTierEvCapTotal, playerElementsOf } from '../engine/evolution';
-import { nextCarry, rebirthStars, startingCarry } from '../engine/rebirth';
+import { formDisplayName, lastTierEvCapTotal } from '../engine/evolution';
+import { nextCarry, rebirthEvCapGain, rebirthStars, startingCarry, statSum } from '../engine/rebirth';
 import type { SaveData } from '../game';
 import type { RebirthRecord } from '../engine/runLog';
 import { button, h, icon, mountApp, notice, panel } from './bha/dom';
@@ -23,17 +20,12 @@ import { shownName } from './displayName';
 import { asBack } from './bha/screenBack';
 import { evText } from './bha/nest';
 
-/** 환생 문구 (rebirthCopy.json, provisional): n번째 환생 줄 */
-export function rebirthCountLine(n: number): string {
-  return REBIRTH_COPY.countLine.replace('{n}', String(n));
-}
-
-/** 첫 환생 기념 영옥 줄 */
+/** 첫 환생 기념 영옥 줄 (C.866 사용자 2026-12-14 "첫 환생 기념 영옥 지급(최대 1회) 이렇게 적어서 보여주삼") */
 export function firstJadeLine(): string {
-  return REBIRTH_COPY.firstJadeLine.replace('{jade}', JADE_NAME);
+  return `첫 환생 기념 ${JADE_NAME} 지급 (최대 1회)`;
 }
 
-/** '첫 환생 기념 영옥 지급 (최대 1회)' + 영옥 아이콘 ×수량. 첫 환생이 아니면 같은 크기 빈 자리(버튼 자리 고정) */
+/** 확인 창 '첫 환생 기념 영옥 지급 (최대 1회)' + 영옥 아이콘 ×수량. 첫 환생이 아니면 같은 크기 빈 자리(버튼 자리 고정) */
 function firstJadeRow(n: number, show: boolean): HTMLElement {
   const p = h('p', 'bha-small bha-row bha-row--start');
   const amt = h('span', 'bha-row bha-row--start');
@@ -98,31 +90,33 @@ function listPanel(title: string, items: string[], aria: string): HTMLElement {
 }
 
 /**
- * 확인 1: 왼쪽 = 초기화 / 남는 것, 오른쪽 = 문구(n회째 환생 · 한 줄) + 다음 생 미리보기 + [다음 — 최종 확인].
+ * 확인 1: 왼쪽 = 초기화 / 남는 것, 오른쪽 = 다음 생 미리보기(계승 노력치 · 노력치 상한 → · 능력치별 상한 +n · 첫 환생 영옥) + [다음 — 최종 확인].
  * 블록 고르기 없음 — 흡수한 블록은 전부 이어진다 (GDD 11-4 v6.580, C.866).
  */
 export function rebirthConfirmView(dev: Device, faction: FactionConfig, save: SaveData, hd: { onNext: () => void }): void {
   const evo = save.evolution;
-  const n = save.rebirth.count + 1;
   const sub = h('span');
   sub.append(`지금 ${shownName(formDisplayName(evo, faction.id))} `);
   const mark = rebirthMark(save.rebirth.count);
-  if (mark) sub.append(mark);
-  const head = lcdHead({ title: REBIRTH_COPY.title, sub });
+  if (mark) sub.append(mark, ' ');
+  sub.append(`· 환생 ${save.rebirth.count}회 → ${save.rebirth.count + 1}회`);
+  const head = lcdHead({ title: `${faction.rebirth.name} — 확인 1/2`, sub });
   const lists = rebirthLists(faction);
 
-  const stars = h('p', 'bha-small');
-  stars.append(REBIRTH_COPY.tagline, ' ', rebirthMark(n)!);
-
   const carry = startingCarry(nextCarry(save.rebirth, evo));
-  const info = panel({ title: rebirthCountLine(n) });
+  const info = panel({ title: '다음 생' });
   info.setAttribute('aria-label', '다음 생');
   const RB = BALANCE.provisional.rebirth;
-  // 환생 노력치 상한 (GDD 8-1·11-4 v6.406, C.679): '노력치 상한 3880 → 4220' · 더 안 오르면 '노력치 상한 최대'
-  const capLine = h('p', 'bha-small', rebirthCapText(save.rebirth.count));
-  capLine.dataset.evCapNext = String(lastTierEvCapTotal(n));
-  info.append(stars, (() => { const p = h('p', 'bha-small'); p.append('시작 노력치(계승): ', evText(carryLine(faction.id, carry))); return p; })(), capLine);
-  info.append(firstJadeRow(RB.firstJade, save.rebirth.count === 0)); // 첫 환생만 보임 (두 번째부터 같은 크기 빈 자리)
+  const stars = h('p', 'bha-small');
+  stars.append('이름 옆 표시 ', rebirthMark(save.rebirth.count + 1)!);
+  // 환생 노력치 상한 (GDD 8-1·11-4 v6.584, C.870): 이번 생 노력치 비례 — 총 상한 한 줄 + 능력치별 '상한 +n'
+  const gain = rebirthEvCapGain(save.rebirth, evo);
+  const before = statSum(save.rebirth.evCapBonus);
+  const capLine = h('p', 'bha-small', rebirthCapText(save.rebirth.count, before, statSum(gain)));
+  capLine.dataset.evCapNext = String(lastTierEvCapTotal(before + statSum(gain)));
+  info.append((() => { const p = h('p', 'bha-small'); p.append('시작 노력치(계승): ', evText(carryLine(faction.id, carry))); return p; })(), capLine);
+  if (save.rebirth.count < RB.evCapRebirthMax) info.append(capGainGrid(faction.id, gain));
+  info.append(stars, firstJadeRow(RB.firstJade, save.rebirth.count === 0)); // 첫 환생만 보임 (두 번째부터 같은 크기 빈 자리)
 
   const blocked = save.activeExpedition != null;
   const next = button({ label: '다음 — 최종 확인', icon: 'i-chevron-right', variant: 'danger', block: true, disabled: blocked, onClick: () => hd.onNext() });
@@ -133,11 +127,23 @@ export function rebirthConfirmView(dev: Device, faction: FactionConfig, save: Sa
   lcdPage(dev.view, { cls: 'bha-rebirth-page' }, head, [listPanel('초기화된다', lists.resets, '초기화되는 것'), listPanel('남는다', lists.keeps, '남는 것')], right);
 }
 
-/** 환생 확인 창 노력치 상한 한 줄 (C.679): 지금 환생 횟수 n → n+1 의 4단계 노력치 총 상한. 더 안 오르면 '노력치 상한 최대' */
-export function rebirthCapText(count: number): string {
-  const now = lastTierEvCapTotal(count);
-  const next = lastTierEvCapTotal(count + 1);
-  return next > now ? `노력치 상한 ${now} → ${next}` : `노력치 상한 최대 (${now})`;
+/** 능력치별 '체력 상한 +n' (7칸, 두 줄로 감김) */
+function capGainGrid(factionId: string, gain: Stats): HTMLElement {
+  const row = h('p', 'bha-small bha-row bha-row--start bha-row--wrap');
+  row.setAttribute('aria-label', '능력치별 상한');
+  for (const k of STAT_IDS) {
+    const c = h('span', '', `${statName(k, factionId)} 상한 +${gain[k]}`);
+    c.dataset.capGain = k;
+    row.append(c);
+  }
+  return row;
+}
+
+/** 환생 확인 창 노력치 상한 한 줄 (C.870): 지금 4단계 총 상한 → 이번 환생 뒤. 5회 뒤(더 안 오름)면 '노력치 상한 최대' */
+export function rebirthCapText(count: number, bonusNow: number, gain: number): string {
+  const now = lastTierEvCapTotal(bonusNow);
+  if (count >= BALANCE.provisional.rebirth.evCapRebirthMax) return `노력치 상한 최대 (${now})`;
+  return `노력치 상한 ${now} → ${lastTierEvCapTotal(bonusNow + gain)}`;
 }
 
 /** 최종 확인(확인 2) 문구 */
@@ -145,59 +151,42 @@ export function rebirthFinalText(faction: FactionConfig): { title: string; body:
   return { title: `${faction.rebirth.name} 최종 확인`, body: '되돌릴 수 없다. 흡수한 블록은 전부 이어진다. (직전 상태는 자동 백업된다)' };
 }
 
+/** 연출 길이(ms): 페이드가 끝나면 결과 */
+export const REBIRTH_SCENE_MS = 1600;
+
 /**
- * 환생 연출: 화면이 하얗게 바랬다가 돌아오며(페이드) 문구 3줄(환생 · n회째 환생 · 한 줄) → 결과('환생 완료' + ★, 계승 노력치·블록·보상) + [둥지로].
- * 3.4초 뒤 결과, [건너뛰기]로 바로.
+ * 환생 연출 (GDD 11-4 v6.584, C.870 — 사용자 2026-12-14 "그 애니에 텍스트 자체를 띄우지마. 좆구리니까."): 화면이 하얗게 바랬다가 돌아오는 페이드만, 글자 없음.
+ * 결과 = [둥지로] 하나 + 첫 환생이면 '첫 환생 기념 영옥 지급 (최대 1회)' 지급 창(영옥 아이콘·수량). 건너뛰기 = 아이콘 버튼.
  */
 export function rebirthView(root: HTMLElement, faction: FactionConfig, record: RebirthRecord, reward: { jade: number }, onDone: () => void): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const linesSection = h('section');
-  const lines = h('div', 'bha-evolve__lines');
-  lines.setAttribute('aria-live', 'polite');
-  [REBIRTH_COPY.title, rebirthCountLine(record.count), REBIRTH_COPY.tagline].forEach((t, i) => {
-    const line = h('p', 'bha-evolve__line', t);
-    line.style.setProperty('--k', String(i));
-    lines.append(line);
-  });
+  const scene = h('section');
   const result = h('section', 'bha-evolve__result');
   result.hidden = true;
+  result.dataset.rebirthCount = String(record.count);
   const show = () => {
     if (timer !== undefined) clearTimeout(timer);
-    linesSection.hidden = true;
+    scene.hidden = true;
     result.hidden = false;
   };
-  linesSection.append(h('span'), lines, asBack(button({ label: '건너뛰기', variant: 'ghost', onClick: show })));
+  scene.append(h('span'), h('div', 'bha-evolve__lines'), asBack(button({ label: '건너뛰기', icon: 'i-chevron-right', iconOnly: true, variant: 'ghost', onClick: show })));
 
   const main = h('div', 'bha-evolve__resmain');
-  const title = h('h1', 'bha-evolve__title', REBIRTH_COPY.doneTitle);
-  title.append(' ', rebirthMark(record.count)!);
   const home = asBack(button({ label: toward(faction.nestName), icon: 'i-nest', variant: 'primary', size: 'lg', block: true, onClick: () => {
     if (timer !== undefined) clearTimeout(timer);
     onDone();
   } }));
-  main.append(h('span', 'bha-evolve__eyebrow', rebirthCountLine(record.count)), title, home);
-  const side = h('div', 'bha-evolve__resside');
-  const got = panel({ title: '가지고 온 것' });
-  const dl = h('dl', 'bha-infotable');
-  const row = (label: string, value: string | HTMLElement) => {
-    const r = h('div', 'bha-info__row bha-info__row--stack');
-    const dd = h('dd');
-    dd.append(value);
-    r.append(h('dt', '', label), dd);
-    dl.append(r);
-  };
-  const prev = record.prevFormId ? tryGetForm(record.prevFormId) : undefined;
-  row('이전 생', shownName(prev ? formName(prev, faction.id, record.prevElements) : faction.tierNames[record.prevTierIndex]!));
-  const kept = record.keptTraitIds ?? (record.keptTraitId ? [record.keptTraitId] : []); // 옛 기록 = 고른 1개
-  row('블록', kept.length ? (record.keptTraitIds ? `흡수한 블록 ${kept.length}개 전부` : traitName(kept[0]!, faction.id)) : '없음');
-  row('계승 노력치', evText(carryLine(faction.id, record.carry as Stats))); // 노력치 글자 (GDD 160장 6)
-  if (!reward.jade) row('보상', '없음');
-  got.append(dl);
-  if (reward.jade) got.append(h('p', 'bha-small', firstJadeLine()));
-  if (reward.jade) got.append(rewardGrid(rewardItemsOf(faction, null, [{ kind: 'jade', n: reward.jade }]))); // 받은 것 = 획득 보상 바둑판 (GDD 6-12 v6.350, C.633)
-  side.append(got);
-  result.append(main, side);
+  main.append(home);
+  result.append(main);
+  if (reward.jade) {
+    const side = h('div', 'bha-evolve__resside');
+    const got = panel({ title: firstJadeLine() });
+    got.dataset.firstJade = String(reward.jade);
+    got.append(rewardGrid(rewardItemsOf(faction, null, [{ kind: 'jade', n: reward.jade }]))); // 받은 것 = 획득 보상 바둑판 (GDD 6-12 v6.350, C.633)
+    side.append(got);
+    result.append(side);
+  }
 
-  mountApp(root, { cls: 'bha-evolve bha-rebirth' }, h('span', 'bha-evolve__burst'), linesSection, result);
-  timer = setTimeout(show, 3400);
+  mountApp(root, { cls: 'bha-evolve bha-rebirth' }, h('span', 'bha-evolve__burst'), scene, result);
+  timer = setTimeout(show, REBIRTH_SCENE_MS);
 }

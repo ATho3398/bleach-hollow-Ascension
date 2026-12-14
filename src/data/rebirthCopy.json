@@ -1,9 +1,0 @@
-{
-  "_note": "환생 문구 (GDD 11-4, C.866 — provisional, 마스터 추천안 A). 사용자가 다른 안을 고르면 이 파일 값만 바꾼다. 후보 B: 다시 태어난다 / 환생 ×{n} / 흡수한 힘은 이어진다 · 후보 C: 윤회 / 제 {n} 생 / 다시, 바닥부터. {n} = 이번 환생 횟수, {jade} = 영옥 이름",
-  "provisional": true,
-  "title": "환생",
-  "countLine": "{n}회째 환생",
-  "tagline": "처음부터, 더 강하게",
-  "doneTitle": "환생 완료",
-  "firstJadeLine": "첫 환생 기념 {jade} 지급 (최대 1회)"
-}

@@ -217,6 +217,8 @@ export interface RebirthRecord {
   keptTraitId: string | null;
   /** 이어진 흡수 블록 전부 (C.866 — 고르기 없이 전부 이어진다). 옛 기록엔 없다 */
   keptTraitIds?: string[];
+  /** 이 환생으로 오른 노력치 상한 몫, 능력치별 (C.870 — 이번 생 노력치 비례). 옛 기록엔 없다 */
+  evCapGain?: Record<string, number>;
   /** 새 생이 받은 계승 노력치 (정수) */
   carry: Record<string, number>;
   /** 환생까지 마친 원정 수 */

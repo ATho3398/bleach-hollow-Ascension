@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 273; // C.854 (GDD 13-6 v6.568): 타일 안내 합성 따라 하기용 같은 타일 지급 tileVariants.guideSynthGrant = 3 (같은 바탕 타일 3장이 없을 때만 1번) — provisional
+export const BALANCE_VERSION = 274; // C.870 (GDD 8-1·11-4 v6.584): 환생 노력치 상한 = 능력치별·이번 생 노력치 비례(1회 최대 합 rebirth.evCapPerRebirth 340, 5회까지) — 옛 '환생마다 무조건 +340' 폐기, provisional
+// 이전: BALANCE_VERSION = 273; // C.854 (GDD 13-6 v6.568): 타일 안내 합성 따라 하기용 같은 타일 지급 tileVariants.guideSynthGrant = 3 (같은 바탕 타일 3장이 없을 때만 1번) — provisional
 // 이전: BALANCE_VERSION = 272; // C.850 (GDD 15절 '속성 스킨' v6.565): provisional.skinUnlock.elementAbsorbs 15(속성 스킨 숨은 조건 — 그 속성 누적 흡수 수, 1~2챕터 첫 클리어 ≈ 81전투 · 사냥터 속성 하나 ≈ 10~13 흡수 → 주력 1개) — provisional
 // 이전: BALANCE_VERSION = 271; // C.848 (GDD 6-17·8-1 v6.563): 1챕터 강적 1-1·1-2 0 · 1-3·1-4 1(바퀴마다 강적 끔) · 첫 진화 = 1챕터 보스 클리어 뒤(evolution.firstGateChapter) — provisional
 // 이전: BALANCE_VERSION = 270; // C.843 (GDD 6-17 v6.558): 걸음 = 모험 전체(마스터AW 해석) — 1-1 2×4 = 8 · 1챕터 8~12 · 2-1 16 → 8-12 20 · 바퀴 절반 전투 · 외길 강적·휴식 2걸음부터 · 성장 보정 evoStepScale·fightRewardScale(스테이지 한 판 성장 ≈ 옛) — provisional
@@ -454,8 +455,9 @@ export const BALANCE = {
       firstJade: 10,
       /** 이름 옆 ★ 표시: 이 횟수 미만은 ★ 를 횟수만큼, 이상이면 ★ + 숫자 */
       starsUpTo: 5,
-      /** 환생 노력치 상한 (GDD 8-1·11-4 v6.406, C.679 provisional — 사용자 2026-12-07 "환생 한5~6회까진 노력치 상한 올리고, 그 이후로는 … 상한 이상으로 안오름"):
-       *  4단계(마지막 단계) 노력치 총 상한 = stats.evCapTotal 마지막 + evCapPerRebirth × min(환생 횟수, evCapRebirthMax). 3200 → 3540 → … → 4900(5회), 6회부터 그대로 */
+      /** 환생 노력치 상한 (GDD 8-1·11-4 v6.584, C.870 provisional — 사용자 2026-12-14 "내가 쌓은 노력치 비례해서 상한도 늘어나는 시스템임"):
+       *  환생 1번에 4단계 노력치 총 상한이 최대 evCapPerRebirth 오른다 — 능력치마다 최대 몫(evCapPerRebirth 를 4단계 능력치 하나 상한(999 − 종족값) 비율로 나눈 정수) ×
+       *  (이번 생 그 능력치 노력치(계승분 포함) ÷ 그 능력치 몫 상한(총 상한 × 같은 비율)), 내림. 다 찍으면 +340, 덜 찍으면 덜 오름. 환생 evCapRebirthMax 회까지(6회째부터 안 오름) */
       evCapPerRebirth: 340,
       evCapRebirthMax: 5,
     },
