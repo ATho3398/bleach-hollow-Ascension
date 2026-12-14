@@ -22,6 +22,52 @@ export function bulkStepTarget(target: number, min: number, max: number, step: B
   return Math.max(min, Math.min(max, t));
 }
 
+export interface BulkPickOpts {
+  value: number;
+  min: number;
+  max: number;
+  /** 수치 글 (기본 '+n') */
+  fmt?: (n: number) => string;
+  /** 큰 수치 위 작은 글 ('목표 (지금 +50)') — 없으면 없음 */
+  label?: string;
+  /** 버튼 aria 앞말 (펫 축 이름 등) */
+  aria?: string;
+  onChange: (target: number) => void;
+}
+
+/** 목표 버튼 줄 하나 [<<][<10][<] +n [>][10>][>>] (공용 — 무기 부위·붕옥 트랙 일괄 강화 창, 펫 강화 창 축마다, C.836):
+ *  한도에 닿은 쪽 3개 = 흐림. 돌려주는 el 을 넣고, 수치는 줄 안에서 바뀐다(onChange 로 알림) */
+export function bulkPick(o: BulkPickOpts): { el: HTMLElement; value: () => number } {
+  let target = Math.max(o.min, Math.min(o.max, o.value));
+  const fmt = o.fmt ?? ((n: number) => `+${n}`);
+  const num = el('b', 'bha-bulk__num bha-num');
+  const btns = BULK_STEPS.map((d) => {
+    const b = button({ label: d.label, size: 'small', onClick: () => {
+      const t = bulkStepTarget(target, o.min, o.max, d.key);
+      if (t === target) return;
+      target = t;
+      draw();
+      o.onChange(t);
+    } });
+    b.classList.add('bha-bulk__step');
+    b.setAttribute('aria-label', o.aria ? `${o.aria} ${d.aria}` : d.aria);
+    b.dataset.bulkStep = d.key;
+    return { b, side: d.side };
+  });
+  const draw = () => {
+    num.replaceChildren(fmt(target));
+    num.dataset.target = String(target);
+    for (const { b, side } of btns) b.disabled = side < 0 ? target <= o.min : target >= o.max; // 한도에 닿은 쪽 = 흐림
+  };
+  const pick = el('div', 'bha-bulk__pick');
+  const mid = el('div', 'bha-bulk__mid');
+  if (o.label) mid.append(el('small', 'bha-bulk__label', o.label));
+  mid.append(num);
+  pick.append(...btns.slice(0, 3).map((x) => x.b), mid, ...btns.slice(3).map((x) => x.b));
+  draw();
+  return { el: pick, value: () => target };
+}
+
 export interface BulkEnhanceSpec {
   /** 창 id (data-item-dialog) */
   id: string;
@@ -49,30 +95,9 @@ export function bulkEnhanceDialog(s: BulkEnhanceSpec): () => void {
   const max = Math.min(s.hardMax, s.reach);
   let target = min;
   const fmt = s.fmt ?? ((n: number) => `+${n}`);
-  const num = el('b', 'bha-bulk__num bha-num');
   const rows = el('div', 'bha-bulk__rows');
-  const btns = BULK_STEPS.map((d) => {
-    const b = button({ label: d.label, size: 'small', onClick: () => {
-      const t = bulkStepTarget(target, min, max, d.key);
-      if (t === target) return;
-      target = t;
-      draw();
-    } });
-    b.classList.add('bha-bulk__step');
-    b.setAttribute('aria-label', d.aria);
-    b.dataset.bulkStep = d.key;
-    return { b, side: d.side };
-  });
-  const draw = () => {
-    num.replaceChildren(fmt(target));
-    num.dataset.target = String(target);
-    for (const { b, side } of btns) b.disabled = side < 0 ? target <= min : target >= max; // 한도에 닿은 쪽 = 흐림
-    rows.replaceChildren(...s.rows(target));
-  };
-  const pick = el('div', 'bha-bulk__pick');
-  const mid = el('div', 'bha-bulk__mid');
-  mid.append(el('small', 'bha-bulk__label', `목표 (지금 ${fmt(s.from)})`), num);
-  pick.append(...btns.slice(0, 3).map((x) => x.b), mid, ...btns.slice(3).map((x) => x.b));
+  const draw = () => rows.replaceChildren(...s.rows(target));
+  const pick = bulkPick({ value: min, min, max, fmt, label: `목표 (지금 ${fmt(s.from)})`, onChange: (t) => { target = t; draw(); } }).el;
   const content: Node[] = [pick];
   if (max < s.hardMax && s.capNote) content.push(el('p', 'bha-bulk__cap', s.capNote(max)));
   content.push(rows);

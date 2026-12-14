@@ -88,3 +88,14 @@ describe('같은 흐름·같은 부품 (화면)', () => {
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
   });
 });
+
+describe('C.836 목표 버튼 줄 공용 (무기·붕옥·펫)', () => {
+  it('bulkPick 하나 — 일괄 강화 창과 펫 강화 창 모두 같은 함수', () => {
+    const b = readFileSync('src/ui/bha/bulkEnhance.ts', 'utf8');
+    const pv = readFileSync('src/ui/petView.ts', 'utf8');
+    expect(b).toContain('export function bulkPick(');
+    expect(b).toContain('const pick = bulkPick({ value: min, min, max, fmt,');
+    expect(pv).toContain('bulkPick({');
+    expect(pv).not.toContain('BULK_STEPS');
+  });
+});

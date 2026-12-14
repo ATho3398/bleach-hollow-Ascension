@@ -70,7 +70,7 @@ describe('C.820 화면', () => {
     const v = readFileSync('src/ui/petView.ts', 'utf8');
     expect(v).toContain("key: 'pet-enhance', label: () => '펫 강화'");
     expect(v).toContain('export function openPetBulk(');
-    expect(v).toContain('BULK_STEPS.slice(0, 3).map(btn), mid, ...BULK_STEPS.slice(3).map(btn)');
+    expect(v).toContain('bulkPick({ value: target[k], min: o.up[k], max'); // C.836: 목표 버튼 줄 = 공용 bulkPick (무기·붕옥과 같은 부품)
     expect(v).not.toContain('upgradePetWithGold');
     const css = readFileSync('src/ui/bha/screens-lcd.css', 'utf8');
     const blk = css.slice(css.indexOf('/* C.820 (GDD 9-4 v6.538)'));

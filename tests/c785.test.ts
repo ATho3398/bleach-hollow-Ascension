@@ -19,7 +19,7 @@ describe('일괄 강화 목표 버튼', () => {
   it('누르고 있기 가속 삭제 · 한도 쪽 흐림 · CSS 토큰만', () => {
     const c = readFileSync('src/ui/bha/bulkEnhance.ts', 'utf8');
     expect(c).not.toMatch(/holdRepeat|setTimeout|pointerdown/);
-    expect(c).toContain('b.disabled = side < 0 ? target <= min : target >= max');
+    expect(c).toContain('b.disabled = side < 0 ? target <= o.min : target >= o.max'); // C.836 공용 bulkPick
     const css = readFileSync('src/ui/bha/screens-lcd.css', 'utf8').split('\n').filter((l) => l.includes('.bha-bulk')).join('\n');
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
   });

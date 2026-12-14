@@ -4,7 +4,7 @@
 import { BALANCE } from '../config/balance';
 import type { FactionConfig } from '../engine/faction';
 import { affinityOf, petAttackOf, petTraitEnhanceCost, petUniqTracks, petUpgradeCostTo, petUpMax, petWearingTrait, PET_TRAIT_KINDS, PET_UP_KEYS, type PetUpKey } from '../engine/pet';
-import { BULK_STEPS, bulkStepTarget } from './bha/bulkEnhance';
+import { bulkPick } from './bha/bulkEnhance';
 import { evoExtraPetPower } from '../data/evolution/uniques';
 import type { SaveData } from '../game';
 import {
@@ -153,20 +153,8 @@ export function openPetBulk(faction: Faction, save: SaveData, id: string, art: (
       const max = petUpMax(k);
       const row = h('div', 'bha-petbulk__row');
       row.dataset.petBulk = k;
-      const pick = h('div', 'bha-bulk__pick');
-      const mid = h('div', 'bha-bulk__mid');
-      const num = h('b', 'bha-bulk__num bha-num', `+${target[k]}`);
-      num.dataset.target = String(target[k]);
-      mid.append(num);
-      const btn = (d: (typeof BULK_STEPS)[number]) => {
-        const b = button({ label: d.label, size: 'small', onClick: () => { target[k] = bulkStepTarget(target[k], o.up[k], max, d.key); draw(); } });
-        b.classList.add('bha-bulk__step');
-        b.setAttribute('aria-label', `${petUpName(id, k)} ${d.aria}`);
-        b.dataset.bulkStep = d.key;
-        b.disabled = d.side < 0 ? target[k] <= o.up[k] : target[k] >= max;
-        return b;
-      };
-      pick.append(...BULK_STEPS.slice(0, 3).map(btn), mid, ...BULK_STEPS.slice(3).map(btn));
+      // 목표 버튼 줄 = 무기·붕옥 일괄 강화 창과 같은 공용 부품 (C.836)
+      const pick = bulkPick({ value: target[k], min: o.up[k], max, aria: petUpName(id, k), onChange: (t) => { target[k] = t; draw(); } }).el;
       const now = petUpValue(carry, k, faction);
       const next = petUpValue(withUp(carry, k, target[k]), k, faction);
       // 같은 머리·꼬리는 한 번만: '피해 56% → 66%' · '2초 → 1.8초마다'
