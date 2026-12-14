@@ -49,7 +49,7 @@ describe('C.733 스테이지 바퀴 수·맵 고정', () => {
       expect(st.maps).toHaveLength(st.laps);
       if (st.chapter === 1) expect(st.laps).toBeLessThanOrEqual(2);
     }
-    expect(getStage('1-1')!.laps).toBe(1);
+    expect(getStage('1-1')!.laps).toBe(2); // C.837 v6.552 사용자 "1-1은 바퀴도 2바퀴로"
     expect(getStage('1-3')!.laps).toBe(2);
     expect(Math.max(...STAGES.map((s) => s.laps))).toBe(5);
   });
@@ -66,7 +66,7 @@ describe('C.733 스테이지 바퀴 수·맵 고정', () => {
     walk(exp);
     chooseContinue(exp);
     expect(branchMapOf(exp)!.goalKind).toBe('boss');
-    expect(branchMapOf(stageExp(5, '1-1'))!.goalKind).toBe('boss'); // 1바퀴 스테이지
+    expect(branchMapOf(stageExp(5, '1-1'))!.goalKind).toBe('exit'); // C.837: 1-1 = 2바퀴 → 1바퀴 끝방 = 출구
   });
 });
 

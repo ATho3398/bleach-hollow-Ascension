@@ -46,28 +46,39 @@ function walkAll(exp: ExpeditionState): { choices: number; stuck: number; laps: 
 }
 
 describe('C.746 스토리 모험 = 외길 고정 맵', () => {
-  it('모든 스테이지·바퀴: 갈림길 0 · 미로 검사 0 · 걸음 = lapSteps · 강적·휴식 ≥ 1 · 마지막 바퀴만 보스방 · 보스방 2~3칸 앞 휴식', () => {
-    const [ra, rb] = SM.bossRestAhead;
+  it('모든 스테이지·바퀴: 갈림길 0 · 미로 검사 0 · 걸음 = lapSteps · 강적 ≥ 1 · 마지막 바퀴만 보스방 (C.837: 휴식 ≥ 1·보스방 앞 휴식 고정 없음)', () => {
+    const rules = mazeRules({ minPerPath: SM.minPerLap });
     for (const st of STAGES) {
       for (let lap = 1; lap <= st.laps; lap++) {
         const m = stageLapMaze(st.id, lap)!;
         const tag = `${st.id} ${lap}바퀴`;
         expect(mazeForkCount(m), tag).toBe(0);
-        expect(mazeErrors(m), tag).toEqual([]);
+        expect(mazeErrors(m, rules), tag).toEqual([]);
         expect(mazeLengthRange(m), tag).toEqual({ min: SM.lapSteps[st.id], max: SM.lapSteps[st.id] });
         const kinds = Object.values(m.cells).map((c) => c.kind);
-        expect(kinds.includes('elite') && kinds.includes('rest'), tag).toBe(true);
+        expect(kinds.includes('elite'), tag).toBe(true);
         const last = lap === st.laps;
         expect(m.cells[m.goal]!.kind, tag).toBe(last ? 'boss' : 'exit');
         expect(kinds.filter((k) => k === 'boss').length, tag).toBe(last ? 1 : 0);
-        if (last) {
-          const line = [m.start];
-          while (line[line.length - 1] !== m.goal) line.push(m.cells[line[line.length - 1]!]!.next[0]!);
-          const ahead = line.slice(-1 - rb, -ra).map((id) => m.cells[id]!.kind);
-          expect(ahead, tag).toContain('rest');
-        }
       }
     }
+  });
+  it('C.837 걸음 수: 1-1 = 2바퀴 × 7걸음 · 1챕터 바퀴 ≤ 12 · 2챕터부터 15~20 · 휴식 칸 걸음당 ≤ 3.5%', () => {
+    const one = STAGES.find((s) => s.id === '1-1')!;
+    expect(one.laps).toBe(2);
+    expect(SM.lapSteps['1-1']).toBeLessThanOrEqual(8);
+    let steps = 0, rest = 0;
+    for (const st of STAGES) {
+      const n = SM.lapSteps[st.id]!;
+      if (st.chapter === 1) expect(n, st.id).toBeLessThanOrEqual(12);
+      else expect(n >= 15 && n <= 20, st.id).toBe(true);
+      for (let lap = 1; lap <= st.laps; lap++) {
+        steps += n;
+        rest += Object.values(stageLapMaze(st.id, lap)!.cells).filter((c) => c.kind === 'rest').length;
+      }
+    }
+    expect(rest / steps).toBeLessThan(0.035);
+    expect('bossRestAhead' in SM).toBe(false);
   });
   it('외길 전투 수 = 옛 갈림길 맵 자동 진행 평균(lapFights)', () => {
     for (const st of STAGES) for (let lap = 1; lap <= st.laps; lap++) {
