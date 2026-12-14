@@ -192,7 +192,7 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   storyBox?.setAttribute('role', 'status');
   for (const line of storyLines) storyBox!.append(el('p', 'bha-growth__line', line));
   // 진화했으면 [둥지로] 아래 한 줄 (GDD 176장 6): 이름 없이, 오른쪽 맨 위(알림 띠 자리)와 안 겹치게. 버튼 위가 아니라 아래라 버튼 자리는 그대로
-  // 첫 진화 관문 (C.848): 걸음은 채웠는데 챕터를 못 깼으면 같은 자리에 'n챕터를 모두 클리어하면 진화할 수 있다'
+  // 첫 진화 관문 (C.848): 걸음은 채웠는데 챕터를 못 깼으면 같은 자리에 'n챕터 클리어 후 진화'
   const evolveNote = growth?.evolvedTo || growth?.evolveGate ? el('div', 'bha-growth bha-result__evolve') : null;
   evolveNote?.setAttribute('role', 'status');
   evolveNote?.append(el('p', 'bha-growth__line', growth?.evolvedTo ? EVOLVE_HINT : growth?.evolveGate ?? ''));

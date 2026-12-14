@@ -1,0 +1,35 @@
+{
+  "errors": [],
+  "facts": {
+    "01-ch1-gate.png": {
+      "log": [
+        {
+          "id": "1-1",
+          "end": "map-clear",
+          "steps": 32,
+          "tier": 0,
+          "gated": true,
+          "waits": false,
+          "pending": false
+        },
+        {
+          "id": "1-2",
+          "end": "map-clear",
+          "steps": 62,
+          "tier": 0,
+          "gated": true,
+          "waits": true,
+          "pending": false
+        }
+      ],
+      "growth": {
+        "newTraits": 0,
+        "evolvedTo": null,
+        "evolveGate": "1챕터 클리어 후 진화",
+        "newTitles": []
+      },
+      "root": "bha-lcd__view",
+      "note": "1챕터 클리어 후 진화"
+    }
+  }
+}

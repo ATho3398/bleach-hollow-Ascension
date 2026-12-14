@@ -17,7 +17,7 @@ export interface GrowthInput {
 export const EVOLVE_HINT = '곧 진화한다';
 
 /** 첫 진화 관문 안내 (C.848, GDD 8-1 v6.563): 걸음을 채웠는데 그 챕터를 아직 못 깼을 때 — 결과 화면·원정 진화 임박 말풍선 */
-export const evolveGateHint = (chapter: number): string => `${chapter}챕터를 모두 클리어하면 진화할 수 있다`;
+export const evolveGateHint = (chapter: number): string => `${chapter}챕터 클리어 후 진화`;
 
 /** 원정 결과 맨 위 성장 요약: 사실만 짧게. 귀환·패배 구분 없이 같은 항목.
  *  진화는 여기 넣지 않는다 (GDD 176장 6: 맨 위 줄은 노란 알림 띠에 가려지고 이름이 연출 전에 먼저 보였다) — 결과 왼쪽 열 EVOLVE_HINT */
