@@ -80,14 +80,14 @@ export function statusNameTag(save: Pick<SaveData, 'factionId'> & { name?: strin
   return tag;
 }
 
-/** 발밑 다시 그리기 (GDD 3절 v6.543, C.825 — 사용자 2026-12-10 "홈에서 현재체력/전체체력 이건 무조건 체력바 안에 넣어;;; … 길고 두껍게 만들면 되잖아 체력바를;;;"):
- *  [이름 글자(외곽선)] 위 + 길고 두꺼운 체력 막대(숫자 'n/n' 막대 안 가운데, 도트 글꼴·외곽선) — 검은 판 없음, 막대 자체 도트 테두리만. 30% 아래면 위험 색 */
+/** 발밑 다시 그리기 (GDD 3-1 v6.556, C.841 — 사용자 "홈에서 이름 옆에 짧은 체력바 두라니까 왜 맘대로 이름 밑으로 체력바 내리냐." + C.825 "현재체력/전체체력 이건 무조건 체력바 안에 넣어"):
+ *  한 줄 [이름 칸 84 고정(외곽선 글자, 오른쪽 붙임)][짧은 체력 막대 88 고정(숫자 'n/n' 막대 안 가운데, 도트 글꼴·외곽선)] — 검은 판 없음, 막대 자체 도트 테두리만. 30% 아래면 위험 색 */
 export function paintFootHp(box: HTMLElement, nameTag: HTMLElement | null, fraction: number, maxHp: number): void {
   const { now, max } = hpNumbers(fraction * maxHp, maxHp);
   const danger = fraction < 0.3;
   const bar = tagGauge(meter({ kind: 'player', label: '체력', icon: 'i-heal', value: now, max, compact: true, inside: true, zoneLow: 0.3, danger, valueText: `${now}/${max}` }), 'hp');
   box.classList.toggle('is-danger', danger);
-  box.replaceChildren(...(nameTag ? [nameTag] : []), bar);
+  box.replaceChildren(nameTag ?? el('b', 'bha-room__footname'), bar); // 이름 없는 옛 세이브도 빈 이름 칸 — 막대 자리 그대로
 }
 
 /** 발 중심 x 가 캐릭터 상자 가운데에서 몇 px 떨어졌나 (C.795 footCenterOf 재사용 — 칼처럼 얇게 뻗은 부분 빼고 몸 기둥 발). 그림이 없거나 못 재면 0 */

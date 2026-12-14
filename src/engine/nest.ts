@@ -169,10 +169,12 @@ export function hoursToWeak(nest: Pick<NestState, 'lastMealAt'>, nowMs: number):
   return at > 0 ? Math.max(0, CP.weakAfterHours - (nowMs - at) / 3_600_000) : null;
 }
 
-/** 쇠약·피곤이 걸리는 순간 (GDD 102-2 → 241-C 6): 쇠약 = 마지막으로 먹인 뒤 24시간, 피곤 = 컨디션 문턱 이하. 끄는 것은 원정 귀환(applyExpeditionEnd)·약(cureStatus)뿐 */
-export function refreshCareStatus(nest: NestState, nowMs: number): void {
-  if (mealOverdue(nest, nowMs)) nest.weakened = true;
-  if (nest.condition <= CP.tiredCondition) nest.tired = true;
+/** 쇠약·피곤이 걸리는 순간 (GDD 3-5): 쇠약 = 마지막으로 먹인 뒤 24시간, 피곤 = 컨디션 문턱 이하. 끄는 것은 원정 귀환(applyExpeditionEnd)·약(cureStatus)뿐.
+ *  since(시간 흐름·돌보기) = 그 시각·컨디션에서 지금으로 넘어오며 문턱을 '넘는 순간'만 건다(경계) — 약으로 푼 뒤 수치가 그대로여도 다음 틱에 다시 걸리지 않는다
+ *  (C.841, 사용자 "홈에서 소모품(상태이상 해제) 사용해도 상태이상 안풀림"). since 없음(원정 귀환) = 돌아온 수치로 다시 본다(레벨) */
+export function refreshCareStatus(nest: NestState, nowMs: number, since?: { atMs: number; condition: number }): void {
+  if (mealOverdue(nest, nowMs) && (!since || !mealOverdue(nest, since.atMs))) nest.weakened = true;
+  if (nest.condition <= CP.tiredCondition && (!since || since.condition > CP.tiredCondition)) nest.tired = true;
 }
 
 /** 시간 흐름 변화량 */
@@ -318,11 +320,12 @@ export function passNestTime(nest: NestState, hours: number, offline: boolean, e
   while (left > 1e-9) {
     const dt = Math.min(0.1, left);
     left -= dt;
+    const stepFrom = { atMs: endMs - (left + dt) * 3_600_000, condition: nest.condition };
     const full = fullnessOfNest(nest);
     const lowFull = full <= CP.conditionBelowFullness;
     if (lowFull) nest.condition = clamp(nest.condition - CP.conditionPerHour * dt * (full <= 0 ? 2 : 1), 0, MAX);
     nest.hunger = clamp(nest.hunger + NX.idleHungerPerHour * dt, 0, 100);
-    refreshCareStatus(nest, endMs - left * 3_600_000);
+    refreshCareStatus(nest, endMs - left * 3_600_000, stepFrom);
   }
   return { hunger: nest.hunger - before.hunger, condition: nest.condition - before.condition, hp: home.hp, spaEnded: home.spaEnded };
 }
@@ -639,10 +642,11 @@ export function doNestAction(nest: NestState, action: NestAction, food: FoodId =
     if (f.risk) nest.risk = clamp(nest.risk + f.risk, 0, RISK_LIMIT); // 특식 리스크 (GDD 235장 1)
     healHomeHp(nest, foodHpHeal(food)); // 먹이 체력 회복 (GDD 123장 4 · 235장 5)
   } else {
+    const from = { atMs: Math.min(nowMs, nest.lastTickMs || nowMs), condition: nest.condition }; // 마지막 정산 시각부터 (그 사이 24시간을 넘었으면 쇠약)
     nest.condition = clamp(nest.condition + (action === 'sleep' ? NX.sleepCondition : NX.petCondition), 0, MAX);
     // 돌보기도 배가 꺼진다 (GDD 170장 1): 배부름 −careFullnessCost(0 아래 없음), 쇠약 문턱 아래로 내려가면 지금 규칙 그대로 쇠약
     nest.hunger = clamp(nest.hunger + NX.careFullnessCost, 0, 100);
-    refreshCareStatus(nest, nowMs);
+    refreshCareStatus(nest, nowMs, from);
   }
   nestRiskAction(nest, action);
   if (bond > 0) gainBond(nest, bond, nowMs);

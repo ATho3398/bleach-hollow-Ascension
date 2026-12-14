@@ -13,19 +13,19 @@ describe('C.825 방 발밑 체력 막대', () => {
     expect(sb).not.toContain('bha-room__hpnum');
     expect(css).toContain('font-family: var(--bha-px-font, var(--bha-font-num));');
   });
-  it('길고 두껍게: 폭 128 고정(자릿수와 무관) · 높이 16 · 도트 테두리·계단 모서리만, 검은 판 없음', () => {
-    expect(box).toContain('width: 128px;');
+  it('두껍게(C.841 부터 짧게 — 폭 88 고정): 높이 16 · 도트 테두리·계단 모서리만, 검은 판 없음', () => {
+    expect(css).toContain('.bha-room__hp:not(.bha-actfx__hp) > .bha-meter { flex: 0 0 88px; min-width: 0; }');
     expect(box).not.toContain('background');
     expect(css).toContain('height: 16px; border-radius: 0; border: var(--bha-px, 2px) solid var(--bha-bg-0);');
     expect(css).toContain('clip-path: var(--bha-px-notch, none);');
   });
-  it('이름 = 막대 위 외곽선 글자 · 30% 아래 위험 색', () => {
-    expect(box).toContain('flex-direction: column;');
+  it('이름 = 막대 왼쪽 외곽선 글자(C.841 한 줄) · 30% 아래 위험 색', () => {
+    expect(box).toContain('flex-direction: row;');
     expect(css).toContain('.bha-room__hp.is-danger > .bha-meter { --c: var(--bha-danger); }');
   });
   it('발 중심 · 아래 끝 안 잘림 (방)', () => {
     expect(read('src/ui/roomView.ts')).toContain("hpBox.style.setProperty('--foot-dx', `${footOffsetPx(char)}px`);");
     expect(box).toContain('+ var(--foot-dx, 0px))');
-    expect(box).toContain('calc(100% - var(--bha-sp-9) - var(--bha-sp-2))');
+    expect(box).toContain('calc(100% - var(--bha-sp-6) - var(--bha-sp-2))');
   });
 });
