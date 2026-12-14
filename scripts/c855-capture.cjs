@@ -1,10 +1,10 @@
-// C.853 확인 캡처: 전설 장비 창(방어구·장신구) · 상태 창(호로·사신) · 원정 걷기/전투 왼쪽 위 판 (844×390 1배)
-// 실행: node scripts/c853-capture.cjs [출력 폴더]
+// C.855 확인 캡처: 전설 장비 창(방어구·장신구) · 상태 창(호로·사신) · 원정 걷기/전투 왼쪽 위 판 (844×390 1배)
+// 실행: node scripts/c855-capture.cjs [출력 폴더]
 const path = require('node:path');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
-const OUT = path.resolve(process.argv[2] || 'docs/captures/c853');
+const OUT = path.resolve(process.argv[2] || 'docs/captures/c855');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function seed(page, url, faction, tier, extra) {
@@ -51,7 +51,7 @@ async function seed(page, url, faction, tier, extra) {
           const tm = await import('/src/engine/testMode.ts');
           const s = g.newSaveData('hollow', Date.now()); s.evolution.tierIndex = 3; s.shared.unlocks.gear = Date.now();
           tm.createTestGearAll(s, { grade: 'legendary', plus: 0 }, Date.now());
-          const it = s.shared.gear.items.find((x) => x.legend === lg);
+          const it = lg === 'normal' ? s.shared.gear.items.find((x) => !x.legend && x.kind === 'armor') : s.shared.gear.items.find((x) => x.legend === lg);
           document.querySelectorAll('.bha-itemdialog').forEach((d) => d.remove());
           eq.openGear(f.getFaction('hollow'), s, it.uid, () => {}, true);
         }, lg).catch((e) => console.log('open fail', e.message));
@@ -61,7 +61,15 @@ async function seed(page, url, faction, tier, extra) {
           const out = []; const right = document.querySelector('.bha-legendmodal .bha-itemmodal__right'); if (!right) return ['창 없음'];
           const R = right.getBoundingClientRect();
           for (const e of right.querySelectorAll('*')) { const r = e.getBoundingClientRect(); if (r.width && (r.right > R.right + 1 || r.bottom > R.bottom + 1 || r.left < R.left - 1)) out.push(e.className); }
-          for (const e of document.querySelectorAll('.bha-legendmodal .bha-btn')) if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) out.push('btn ' + e.textContent);
+          // 고유 효과 칸 글자 (C.855 마스터: 빈 칸이 통과하면 안 된다)
+          const u = document.querySelector('.bha-legendmodal [data-legend-unique]');
+          if (!u) out.push('고유 효과 칸 없음');
+          if (u && u.scrollHeight > u.clientHeight + 1 && getComputedStyle(u).overflowY !== 'auto') out.push('고유 효과 넘침');
+          // 고유 효과 칸이 ⓘ·✕ 버튼 자리와 겹치지 않는다
+          const ur = u?.getBoundingClientRect();
+          for (const b of document.querySelectorAll('.bha-legendmodal .bha-itemmodal__headrow .bha-btn')) { const r = b.getBoundingClientRect(); if (ur && r.bottom + 8 > ur.top && r.left < ur.right && r.right > ur.left) out.push(`버튼 겹침 ${Math.round(r.bottom)}>${Math.round(ur.top)}`); }
+          const art = document.querySelector('.bha-legendmodal .bha-itemmodal__art'); const ic = art?.querySelector('.bha-icon, img');
+          if (art && ic) out.push(`그림 ${Math.round(ic.getBoundingClientRect().width)}×${Math.round(ic.getBoundingClientRect().height)} / 칸 ${Math.round(art.getBoundingClientRect().width)}×${Math.round(art.getBoundingClientRect().height)}`);
           return out;
         });
         console.log(lg, bad.length ? bad.slice(0, 5) : 'ok');
