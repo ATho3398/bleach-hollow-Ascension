@@ -610,9 +610,8 @@ export function claimDexRewards(save: SaveData, nowMs: number = Date.now(), defs
   });
 }
 
-/** 첫 모험 튜토리얼을 도중 [귀환]으로 나온 원정 기록 — 튜토리얼 완료로 치지 않는다 (런 로그는 그대로 남김).
- *  C.856 부터 튜토리얼 도중 귀환이 없어 새로 생기지 않는다 — C.835~C.855 옛 세이브 기록만 (그 세이브는 다음 모험이 튜토리얼 그대로) */
-export function isTutorialAbort(r: { tutorial?: boolean; endReason?: string }): boolean {
+/** 첫 모험 튜토리얼을 도중 [포기](C.862 — C.835~C.855 는 [귀환])로 나온 원정 기록 — 튜토리얼 완료로 치지 않는다 (런 로그는 그대로 남김) */
+export function isTutorialAbort(r: { tutorial?: boolean; endReason?: string | null }): boolean {
   return r.tutorial === true && r.endReason === 'abort';
 }
 
@@ -850,7 +849,7 @@ export function grantStarterTiles(save: Pick<SaveData, 'tiles' | 'help' | 'facti
 
 /** 첫 원정 튜토리얼을 할 차례인가 (GDD 67장 1·4번): 새 세이브에서 첫 원정을 아직 안 떠났다. 첫 원정이 지난 세이브에는 안 뜬다 */
 export function firstRunPending(save: Pick<SaveData, 'help' | 'runLog'>): boolean {
-  // 옛 세이브(C.835~C.855)의 '튜토리얼 전투 [귀환]' 기록(tutorial · abort)은 세지 않는다 — 다음 모험이 튜토리얼 그대로. C.856 부터 튜토리얼 도중 귀환은 없다
+  // 첫 모험 튜토리얼을 [포기](C.862 — C.835~C.855 는 [귀환])로 나온 원정(tutorial · abort)은 세지 않는다 — 다음 모험이 튜토리얼 그대로
   return guidePending(save.help, 'first-run') && save.runLog.runs.every((r) => isTutorialAbort(r));
 }
 
@@ -1564,9 +1563,9 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
   for (const a of exp.absorbRecords) noteEnemyAbsorb(save.enemyDex, a.enemyId, absorbModeOf(a), nowMs); // 흡수 종류별 횟수 (200장 9)
   log.absorbs.push(...exp.absorbRecords);
   // 첫 원정 튜토리얼 (GDD 67장 3·4번): 흡수 기록 대신 '튜토리얼 보상'으로 따로, 방에서 다음 할 일 안내를 띄울 차례로
-  // 튜토리얼 전투 [귀환](endReason abort): 튜토리얼 완료로 치지 않는다 — 'first-run' 그대로, 보상·회복 안내 없음 → 다음 모험에서 다시 (provisional)
-  // (C.835 '튜토리얼 도중 귀환 = 완료 아님'은 C.856 — 스토리·튜토리얼 모험 도중 귀환 삭제 — 로 쓸 일이 없어 지웠다. 옛 기록은 firstRunPending 이 그대로 센다)
-  if (exp.tutorial) {
+  // 튜토리얼 [포기](endReason abort — C.862, 옛 C.835 [귀환]): 튜토리얼 완료로 치지 않는다 — 'first-run' 그대로, 보상·회복 안내 없음 → 다음 모험에서 다시 (provisional)
+  const tutorialAbort = isTutorialAbort(exp);
+  if (exp.tutorial && !tutorialAbort) {
     const r = exp.tutorialReward;
     if (r) (log.tutorialRewards ??= []).push({ at: nowMs, runId: exp.runId, factionId: exp.factionId, kind: 'first-absorb', enemyId: r.enemyId, element: r.element, ev: { ...r.ev }, tierIndex: exp.evolution.tierIndex });
     markGuideDone(save.help, 'first-run');
@@ -1633,7 +1632,7 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
     if (run && run.runId === exp.runId) run.collapsedReturn = true;
   }
   // 튜토리얼 회복 안내 (GDD 123장 5 수정 v5.280, C.199): 첫 원정을 마치면 빈사로 복귀 → 방에서 회복 안내(recover). '다음 할 일'은 그 안내를 마친 뒤 (recoverTutorial.recoverFeed)
-  if (exp.tutorial && !save.nest.dead) {
+  if (exp.tutorial && !tutorialAbort && !save.nest.dead) {
     if (collapseNest(save.nest, nowMs)) logVital(save, { at: nowMs, kind: 'collapse', cause: 'tutorial', runId: exp.runId });
     queueGuide(save.help, 'recover');
   }

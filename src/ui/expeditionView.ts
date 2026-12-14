@@ -12,7 +12,7 @@ import { getTile, mutationName, synergyName, tileName } from '../data/tiles';
 import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { getTrait, traitName } from '../data/traits';
 import {
-  abortExpedition, advance, autoNestChoice, canReturnMidway, botEventChoice, isStageLapEnd, stageLapsOf, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, hpShownOf, inFrenzy,
+  abortExpedition, advance, autoNestChoice, canReturnMidway, canGiveUpMidway, botEventChoice, isStageLapEnd, stageLapsOf, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, hpShownOf, inFrenzy,
   dirOf, mazeHint, mutationMods, pendingFreeBoss, resolveEvent, treasureLootOf, setBranchAuto, towardGoal, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
 } from '../engine/expedition';
 import { junctionCards, mazeView } from './bha/mazeView';
@@ -565,13 +565,14 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     resumeClock();
     render();
   };
-  // 원정 도중 [귀환하기] (GDD 81장, C.132): 걷기·휴식 중만, 첫 원정 튜토리얼은 숨김. C.298 부터 일시정지 창 안. 확인 창이 열린 동안 시간은 멈춘다
-  /** 일시정지 창에 [귀환하기]를 둘 때: 걷기·갈림길·휴식(canAbort) + 바퀴 끝·휴식 칸 귀환/계속 창 (C.744). 튜토리얼은 없음 */
-  // 도중 귀환이 없는 모험(스토리·튜토리얼 — C.856, 모험 종류 데이터 canReturnMidway)은 늘 아니오 → 자리만 남은 빈 칸
+  // 원정 도중 [귀환하기] (GDD 81장, C.132): 걷기·휴식 중만. C.298 부터 일시정지 창 안. 확인 창이 열린 동안 시간은 멈춘다
+  /** 일시정지 창 세 번째 칸: 걷기·갈림길·휴식(canAbort) + 바퀴 끝·휴식 칸 귀환/계속 창 (C.744).
+   *  도중 귀환이 없는 모험(스토리·튜토리얼 — C.856)은 같은 자리에 [포기] (C.862, 모험 종류 데이터 canGiveUp) — 정산은 귀환과 같은 abortExpedition */
+  const giveUpMode = canGiveUpMidway(exp);
   const pauseReturnOk = (): boolean => canAbort(exp) || (exp.phase === 'nest-choice' && canReturnMidway(exp));
-  const abortBtn = button({ label: '귀환하기', icon: 'i-return', variant: 'ghost' });
+  const abortBtn = button(giveUpMode ? { label: '포기', icon: 'i-quit', variant: 'ghost' } : { label: '귀환하기', icon: 'i-return', variant: 'ghost' });
   abortBtn.classList.add('bha-exp__abort');
-  /** [귀환하기] 자리 고정 (C.856): 귀환할 수 없을 때(스토리·튜토리얼은 늘)도 버튼을 빼지 않고 같은 크기 빈 칸(is-vacant — 안 보이고 못 누름)으로 — [계속][도움말] 폭·위치 그대로 */
+  /** 세 번째 칸 자리 고정 (C.856): 누를 수 없을 때도 버튼을 빼지 않고 같은 크기 빈 칸(is-vacant — 안 보이고 못 누름)으로 — [계속][도움말] 폭·위치 그대로 */
   const syncAbortBtn = (): void => {
     const ok = pauseReturnOk();
     abortBtn.classList.toggle('is-vacant', !ok);
@@ -596,10 +597,10 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     }
     if (!canAbort(exp)) return;
     confirmDialog({
-      title: '지금 귀환',
-      body: '이번 바퀴 완주 보상은 없다',
-      yes: '귀환하기',
-      no: '계속 가기',
+      // [포기] 문구 = provisional (C.862)
+      ...(giveUpMode
+        ? { title: '모험 포기', body: '여기서 모험을 끝낸다. 클리어로 치지 않는다', yes: '포기', no: '계속 가기', focusNo: true }
+        : { title: '지금 귀환', body: '이번 바퀴 완주 보상은 없다', yes: '귀환하기', no: '계속 가기' }),
       onYes: () => {
         if (dead || !canAbort(exp)) return;
         closePause();
@@ -624,7 +625,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     goOn.dataset.devStart = '';
     const pauseHelp = button({ label: '도움말', icon: 'i-help', variant: 'ghost', onClick: () => helpBtn.click() });
     foot.append(goOn, pauseHelp);
-    // [귀환하기] 자리 고정 (C.856): 귀환이 없는 모험·때에도 같은 크기 빈 칸(is-vacant — 안 보이고 못 누름)으로 남겨 [계속][도움말] 폭·위치가 그대로
+    // 세 번째 칸 = [귀환하기] 또는 [포기](스토리·튜토리얼, C.862) — 누를 수 없는 때는 같은 크기 빈 칸(is-vacant)으로 남겨 [계속][도움말] 폭·위치가 그대로 (C.856)
     syncAbortBtn();
     foot.append(abortBtn);
     win.append(head, body, foot);

@@ -89,11 +89,11 @@ describe('C.733 → C.856 스토리 바퀴 끝 = 창 없이 다음 바퀴', () =
     expect(exp.stage!.choices).toEqual(['continue']);
   });
 
-  it('스토리는 귀환 길이 없다: 걷기·바퀴 사이 canAbort 아니오 · chooseReturn 막힘', () => {
+  it('스토리는 바퀴 끝 귀환 길이 없다: chooseReturn 막힘 · 걷기 일시정지는 [포기](canAbort, C.862)', () => {
     const exp = stageExp(4242);
-    expect(canAbort(exp)).toBe(false);
+    expect(canAbort(exp)).toBe(true); // [포기] (C.862)
     walk(exp);
-    expect(canAbort(exp)).toBe(false);
+    expect(exp.phase).toBe('moving'); // 바퀴 끝 창 없음 (C.856)
     expect(() => chooseReturn(exp)).toThrow();
   });
 

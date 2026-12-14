@@ -371,3 +371,15 @@
 - 확인: 시험 64×64 주먹밥(food-basic 최근접 확대, 커밋 안 함) — `docs/captures/c861/` home-food(68×64 칸에 64×64) · bag-food(카드 96×96, 옛 그림 102×96 과 비슷) · bag-food-detail. 테스트 `tests/c861-item-art64.test.ts`.
 - ui:audit(QUICK): 화면 120 · 남은 문제 1 = 슬롯 창 속성 점(bha-eldot) 글자 잘림 — 변경 전 코드에서도 같은 1건(이번 패치와 무관).
 - 게임 규칙·밸런스·세이브 변화 없음.
+
+## C.862 — 스토리·튜토리얼 모험 걷기·전투 일시정지 [포기] 되살림 (GDD 6-11 v6.575, S-23)
+
+사용자 원문(마스터AX 전달): "아니 시발 자꾸 모험에 모험 포기 사라지냐 왜. 이거 왜사라지는데 대체."
+
+- **C.856 에서 포기까지 지운 것은 지시 오독**: 원문 "그냥 귀환말고 끝까지 밀게" 가 뺀 것은 바퀴 끝·휴식 칸 [계속/귀환] 창이었는데, 걷기 일시정지 [귀환하기]·전투 일시정지 [귀환]까지 지워 스토리·튜토리얼에서 도중에 끝낼 길이 없어졌다.
+- **모험 종류 데이터** `src/data/adventure/modes.json` 에 `canGiveUp`(스토리·튜토리얼 true, 무한·토벌전·고정 던전 false — 그쪽은 [귀환]이 그 자리). 엔진 `canGiveUpMidway`(expedition.ts)가 읽고 canAbort·canAbortBattle 이 따른다(종족 분기 없음). 바퀴 끝 창·휴식 칸 창은 C.856 그대로 없음(끝까지 밀기).
+- **화면**: 걷기 일시정지 [계속][도움말][**포기**] · 전투 일시정지 [계속][설정][**포기**] — 빈 칸이던 자리 그대로(x·폭 = 무한 [귀환하기]/[귀환]과 같음, proof.json samePauseSlots·sameBattlePauseSlots true). 확인 창 '모험 포기' / '여기서 모험을 끝낸다. 클리어로 치지 않는다' (provisional, 제목 = 명사 C.185 규칙). 전투는 battleView `BattleExit` `{ onGiveUp }`(옛 `noExit` 삭제), 목록 battleModes 스토리·튜토리얼 exit 'giveUp'.
+- **정산** = 옛 중간 귀환(abortExpedition, endReason abort): 사망 없음(C.835) · 스테이지 클리어 아님 · 얻은 것 처리 같음. **튜토리얼 [포기] = 완료 아님**(C.835 recordExpedition tutorialAbort 되살림 — 'first-run' 그대로, 보상·회복 안내 없음).
+- 세이브 형식·밸런스 버전 그대로.
+- 테스트: 새 c862-give-up(종류 데이터 · 스토리 걷기/전투 포기 → 빈사여도 사망 없음·stageClear 없음·abort · 튜토리얼 포기 → firstRunPending 그대로 · 화면 문자열) · c744·c172·c132·c733·c826·c835 새 규칙으로.
+- 캡처 `docs/captures/c862/`(`node scripts/c862-proof.cjs`, 1배): 01 스토리 걷기 일시정지 · 02 스토리 전투 일시정지 + proof.json.

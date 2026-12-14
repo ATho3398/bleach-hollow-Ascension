@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 // C.856 (GDD 6-17 v6.569, 사용자 2026-12-14 "일반모험은 중간에 그만둘 필요가 없잖아? … 무한모드만 계속하기 있고. 일반엔 없애자"): 스토리·튜토리얼 = 도중 귀환 없음, 무한 = 그대로
-import { abortExpedition, advance, botEvent, branchChoices, chooseContinue, finishRest, canAbort, canAbortBattle, createExpedition, startBattle, type ExpeditionState } from '../src/engine/expedition';
+// C.862 (사용자 2026-12-14 "아니 시발 자꾸 모험에 모험 포기 사라지냐 왜"): 스토리·튜토리얼은 귀환 대신 [포기] — 엔진은 같은 canAbort·canAbortBattle·abortExpedition(종류 데이터 canGiveUp)
+import { abortExpedition, advance, botEvent, branchChoices, chooseContinue, finishRest, canAbort, canAbortBattle, canGiveUpMidway, canReturnMidway, createExpedition, startBattle, type ExpeditionState } from '../src/engine/expedition';
 import { newSaveData, recordExpedition } from '../src/game';
 
 function stageExp(stage: ExpeditionState['stage'], seed = 7, extra: { tutorial?: boolean; auto?: boolean } = {}): ExpeditionState {
@@ -12,8 +13,8 @@ function stageExp(stage: ExpeditionState['stage'], seed = 7, extra: { tutorial?:
 }
 
 const MODES: [string, ExpeditionState['stage'], boolean][] = [
-  ['스토리 일반', { id: '1-1', diff: 'normal' }, false],
-  ['스토리 어려움', { id: '1-1', diff: 'hard' }, false],
+  ['스토리 일반', { id: '1-1', diff: 'normal' }, true], // [포기] (C.862)
+  ['스토리 어려움', { id: '1-1', diff: 'hard' }, true],
   ['무한 모험', { id: '1-1', diff: 'normal', mode: 'endless', level: 1 }, true],
 ];
 
@@ -33,7 +34,7 @@ function toBattle(e: ExpeditionState): void {
 
 describe('미로 모험 중간 귀환 (C.744)', () => {
   for (const [name, stage, can] of MODES) {
-    it(`${name}: 걷기 중 canAbort · 전투 중 canAbortBattle = ${can ? '예' : '아니오(C.856)'}`, () => {
+    it(`${name}: 걷기 중 canAbort · 전투 중 canAbortBattle = ${can ? '예' : '아니오'} (스토리 = [포기] C.862)`, () => {
       const e = stageExp(stage);
       expect(e.branch).toBeTruthy();
       expect(e.phase).toBe('moving');
@@ -53,22 +54,28 @@ describe('미로 모험 중간 귀환 (C.744)', () => {
     expect(branchChoices(e).length).toBeGreaterThanOrEqual(2);
     expect(canAbort(e)).toBe(true);
   });
-  it('자동 진행 중에도 엔진은 귀환 허용 — 무한 모험 (스토리는 C.856 부터 귀환 없음)', () => {
+  it('자동 진행 중에도 엔진은 귀환·포기 허용 — 무한 [귀환] · 스토리 [포기] (C.862)', () => {
     expect(canAbort(stageExp({ id: '1-1', diff: 'normal', mode: 'endless', level: 1 }, 7, { auto: true }))).toBe(true);
-    expect(canAbort(stageExp({ id: '1-1', diff: 'normal' }, 7, { auto: true }))).toBe(false);
+    expect(canAbort(stageExp({ id: '1-1', diff: 'normal' }, 7, { auto: true }))).toBe(true);
   });
-  it('튜토리얼은 걷기·전투 귀환 모두 없음 (C.856)', () => {
+  it('튜토리얼: 걷기·전투 [포기] 가능 (C.862) — 귀환은 없음', () => {
     const e = stageExp(undefined, 7, { tutorial: true });
-    expect(canAbort(e)).toBe(false);
+    expect(canReturnMidway(e)).toBe(false);
+    expect(canGiveUpMidway(e)).toBe(true);
+    expect(canAbort(e)).toBe(true);
     e.phase = 'battle';
-    expect(canAbortBattle(e)).toBe(false);
+    expect(canAbortBattle(e)).toBe(true);
   });
-  it('스토리: 걷기·전투 중 abortExpedition 은 막힌다 (끝 = 클리어 또는 패배)', () => {
-    const e = stageExp({ id: '1-1', diff: 'normal' });
-    expect(() => abortExpedition(e)).toThrow();
-    toBattle(e);
-    startBattle(e);
-    expect(() => abortExpedition(e)).toThrow();
+  it('스토리: 귀환 없음 · [포기] 있음 / 무한: 귀환 있음 · [포기] 없음 (modes.json)', () => {
+    const st = stageExp({ id: '1-1', diff: 'normal' });
+    expect([canReturnMidway(st), canGiveUpMidway(st)]).toEqual([false, true]);
+    const en = stageExp({ id: '1-1', diff: 'normal', mode: 'endless', level: 1 });
+    expect([canReturnMidway(en), canGiveUpMidway(en)]).toEqual([true, false]);
+    toBattle(st);
+    startBattle(st);
+    abortExpedition(st); // 전투 중 [포기]
+    expect(st.phase).toBe('ended');
+    expect(st.endReason).toBe('abort');
   });
   it('무한 모험: 중간 귀환도 기록 정산(C.738 규칙)', () => {
     const save = newSaveData('hollow', 0);
@@ -81,7 +88,7 @@ describe('미로 모험 중간 귀환 (C.744)', () => {
   it('화면: 일시정지 창 귀환 = pauseReturnOk(바퀴 끝 창 포함) · 자동 진행 중 [일시정지] = 자동 끄고 창 · 갈림길 창에서도 [일시정지] 보임', () => {
     const src = readFileSync('src/ui/expeditionView.ts', 'utf8');
     expect(src).toContain("canAbort(exp) || (exp.phase === 'nest-choice' && canReturnMidway(exp))");
-    expect(src).toContain('    syncAbortBtn();\n    foot.append(abortBtn);'); // 늘 붙이고 귀환 못 하면 같은 크기 빈 칸 (C.856)
+    expect(src).toContain('    syncAbortBtn();\n    foot.append(abortBtn);'); // 늘 붙이고 누를 수 없는 때는 같은 크기 빈 칸 (C.856) · 스토리·튜토리얼은 [포기] (C.862)
     expect(src).toMatch(/if \(exp\.branch\?\.auto\) stopAuto\(\);\s*openPause\(\);/);
     const css = readFileSync('src/ui/bha/walk-scene.css', 'utf8');
     expect(src).toContain("sheetPause.dataset.junctionPause = ''");

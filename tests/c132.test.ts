@@ -72,7 +72,7 @@ describe('80장 기본 블록 몫 — 옛 몫 × 0.75^칸 (v5.166)', () => {
 describe('81장 원정 도중 [귀환하기]', () => {
   const mk = (opt: { tutorial?: boolean; difficulty?: number } = {}): ExpeditionState =>
     createExpedition({ factionId: 'hollow', seed: 7, hunger: 10, condition: 100, deck: [], difficulty: opt.difficulty ?? 1, groundId: 'forest', tutorial: opt.tutorial });
-  it('걷기·휴식 중만 가능, 전투·둥지 칸·튜토리얼은 안 됨', () => {
+  it('걷기·휴식 중만 가능, 전투·둥지 칸은 안 됨 · 튜토리얼은 [포기]로 가능(C.862)', () => {
     const e = mk();
     expect(e.phase).toBe('moving');
     expect(canAbort(e)).toBe(true);
@@ -84,7 +84,7 @@ describe('81장 원정 도중 [귀환하기]', () => {
       // C.172: 전투 중 귀환은 전투 일시정지 [귀환] 쪽(canAbortBattle)에서만 된다
       if (ph !== 'battle') expect(() => abortExpedition(e)).toThrow();
     }
-    expect(canAbort(mk({ tutorial: true }))).toBe(false);
+    expect(canAbort(mk({ tutorial: true }))).toBe(true); // [포기] (C.862)
   });
   it('모은 것은 지키고 이번 바퀴 완주 보상은 없다, 런 로그 종료 사유 abort', () => {
     const e = mk();

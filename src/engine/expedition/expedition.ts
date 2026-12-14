@@ -748,6 +748,11 @@ export function canReturnMidway(exp: Pick<ExpeditionState, 'stage' | 'tutorial' 
   return ADVENTURE_MODES[adventureKindOf(exp)].midReturn;
 }
 
+/** 도중 귀환이 없는 모험의 [포기] (모험 종류 데이터 modes.json canGiveUp — 스토리·튜토리얼, C.862): 걷기·전투 일시정지에서 끝낸다. 정산 = 옛 중간 귀환(abortExpedition)과 같음 */
+export function canGiveUpMidway(exp: Pick<ExpeditionState, 'stage' | 'tutorial' | 'raid'>): boolean {
+  return !canReturnMidway(exp) && ADVENTURE_MODES[adventureKindOf(exp)].canGiveUp;
+}
+
 /** 이 스테이지 모험의 바퀴 수 (스테이지 = 데이터 laps, 무한 = 없음 null) */
 export function stageLapsOf(exp: Pick<ExpeditionState, 'stage'>): number | null {
   if (!exp.stage || stageModeOf(exp) === 'endless') return null;
@@ -2014,15 +2019,15 @@ export function chooseReturn(exp: ExpeditionState): void {
 
 /** 원정 도중 귀환할 수 있나 (GDD 81장): 걷기·휴식 중만(전투·이벤트·둥지 칸 선택 중은 아님), 첫 원정 튜토리얼은 숨김 */
 export function canAbort(exp: Pick<ExpeditionState, 'phase' | 'tutorial' | 'stage' | 'raid'> & { branch?: BranchRun | null }): boolean {
-  // 스토리·튜토리얼(모험 종류 데이터 midReturn 아님)은 도중 귀환 없음 — 끝까지 (C.856)
-  if (!canReturnMidway(exp)) return false;
+  // 스토리·튜토리얼(모험 종류 데이터 midReturn 아님)은 귀환 대신 [포기] — 걷기·휴식 중 (C.862, canGiveUp). 정산은 귀환과 같은 abortExpedition
+  if (!canReturnMidway(exp)) return canGiveUpMidway(exp) && (exp.phase === 'moving' || exp.phase === 'rest');
   // 미로 모험(스토리·무한·고정 던전)도 걷기·휴식 중 귀환 (C.744 — 옛 C.593 '갈래 지도 귀환 = 휴식 칸에서만' 삭제, 사용자 2026-12-09 "왜 모험중에 일시정지 후 마을로 돌아가기 없냐")
   return !exp.tutorial && (exp.phase === 'moving' || exp.phase === 'rest');
 }
 
 /** 원정 전투 일시정지 [귀환] (GDD 100장 v5.220, C.172): 그 전투는 패배로 치지 않고 끝내고 걷기 중간 귀환과 같은 처리(abortExpedition). 첫 원정 튜토리얼은 안 됨 */
 export function canAbortBattle(exp: Pick<ExpeditionState, 'phase' | 'tutorial' | 'stage' | 'raid'> & { branch?: BranchRun | null }): boolean {
-  if (!canReturnMidway(exp)) return false; // 스토리·튜토리얼 전투 = 귀환 없음 (C.856)
+  if (!canReturnMidway(exp) && !canGiveUpMidway(exp)) return false; // 스토리·튜토리얼 전투 = [귀환] 대신 [포기] (C.862, canGiveUp)
   return exp.phase === 'battle'; // 미로 모험 전투도 (C.744) · 첫 모험 튜토리얼 전투도 (GDD 7절 v6.544 '모든 전투에 복귀' — 옛 '튜토리얼은 귀환 없음' 삭제)
 }
 
