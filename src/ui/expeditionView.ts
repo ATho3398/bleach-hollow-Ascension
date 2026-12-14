@@ -12,7 +12,7 @@ import { getTile, mutationName, synergyName, tileName } from '../data/tiles';
 import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { getTrait, traitName } from '../data/traits';
 import {
-  abortExpedition, advance, autoNestChoice, botEventChoice, isStageLapEnd, stageLapsOf, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, hpShownOf, inFrenzy,
+  abortExpedition, advance, autoNestChoice, canReturnMidway, botEventChoice, isStageLapEnd, stageLapsOf, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, hpShownOf, inFrenzy,
   dirOf, mazeHint, mutationMods, pendingFreeBoss, resolveEvent, treasureLootOf, setBranchAuto, towardGoal, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
 } from '../engine/expedition';
 import { junctionCards, mazeView } from './bha/mazeView';
@@ -393,7 +393,13 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
         break;
       }
       case 'stage-lap-end':
-        // 스테이지 모험 바퀴 끝 (GDD 6-17 v6.463): 끝방에서 보스가 안 나옴 → 'n바퀴 끝' 창([계속] 다음 바퀴 / [귀환])
+        // 도중 귀환이 없는 모험(스토리 — C.856, 모험 종류 데이터): 창 없이 다음 바퀴로 이어 갔다 → 'n/N바퀴 출발!' 말풍선만
+        if (ev.auto) {
+          msg = `${lapText(exp.stage?.run ?? ev.run + 1)} 출발!`;
+          h.onSave();
+          break;
+        }
+        // 스테이지 모험 바퀴 끝 (GDD 6-17 v6.463): 끝방에서 보스가 안 나옴 → 'n바퀴 끝' 창([계속] 다음 바퀴 / [귀환]) — 무한 모험
         msg = `${ev.run}바퀴 끝`;
         h.onSave();
         render();
@@ -561,12 +567,21 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
   };
   // 원정 도중 [귀환하기] (GDD 81장, C.132): 걷기·휴식 중만, 첫 원정 튜토리얼은 숨김. C.298 부터 일시정지 창 안. 확인 창이 열린 동안 시간은 멈춘다
   /** 일시정지 창에 [귀환하기]를 둘 때: 걷기·갈림길·휴식(canAbort) + 바퀴 끝·휴식 칸 귀환/계속 창 (C.744). 튜토리얼은 없음 */
-  const pauseReturnOk = (): boolean => canAbort(exp) || (exp.phase === 'nest-choice' && !exp.tutorial);
+  // 도중 귀환이 없는 모험(스토리·튜토리얼 — C.856, 모험 종류 데이터 canReturnMidway)은 늘 아니오 → 자리만 남은 빈 칸
+  const pauseReturnOk = (): boolean => canAbort(exp) || (exp.phase === 'nest-choice' && canReturnMidway(exp));
   const abortBtn = button({ label: '귀환하기', icon: 'i-return', variant: 'ghost' });
   abortBtn.classList.add('bha-exp__abort');
+  /** [귀환하기] 자리 고정 (C.856): 귀환할 수 없을 때(스토리·튜토리얼은 늘)도 버튼을 빼지 않고 같은 크기 빈 칸(is-vacant — 안 보이고 못 누름)으로 — [계속][도움말] 폭·위치 그대로 */
+  const syncAbortBtn = (): void => {
+    const ok = pauseReturnOk();
+    abortBtn.classList.toggle('is-vacant', !ok);
+    abortBtn.disabled = !ok;
+    if (ok) abortBtn.removeAttribute('aria-hidden');
+    else abortBtn.setAttribute('aria-hidden', 'true');
+  };
   abortBtn.onclick = () => {
     // 바퀴 끝·휴식 칸 귀환/계속 창이 뜬 동안 = 그 창의 [귀환]과 같은 보통 귀환(얻은 것 지킴) — 기기 뒤로와 같은 확인 창 (C.744)
-    if (exp.phase === 'nest-choice' && !exp.tutorial) {
+    if (exp.phase === 'nest-choice' && canReturnMidway(exp)) {
       confirmDialog({
         title: '지금 귀환', body: '지금 돌아가면 얻은 것을 모두 지킨다', yes: '귀환', no: '계속 고르기', focusNo: true,
         onYes: () => {
@@ -609,7 +624,9 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     goOn.dataset.devStart = '';
     const pauseHelp = button({ label: '도움말', icon: 'i-help', variant: 'ghost', onClick: () => helpBtn.click() });
     foot.append(goOn, pauseHelp);
-    if (pauseReturnOk()) foot.append(abortBtn);
+    // [귀환하기] 자리 고정 (C.856): 귀환이 없는 모험·때에도 같은 크기 빈 칸(is-vacant — 안 보이고 못 누름)으로 남겨 [계속][도움말] 폭·위치가 그대로
+    syncAbortBtn();
+    foot.append(abortBtn);
     win.append(head, body, foot);
     const ov = el('div', 'bha-overlay bha-overlay--in-app bha-exp__pauseov');
     ov.setAttribute('role', 'dialog');
@@ -767,7 +784,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     pauseBtn.replaceChildren(icon(paused ? 'i-play' : 'i-pause'));
     pauseBtn.classList.toggle('is-on', paused);
     pauseBtn.setAttribute('aria-label', paused ? '재개' : '일시정지');
-    abortBtn.hidden = !pauseReturnOk();
+    syncAbortBtn();
     bagBtn.disabled = !(exp.phase === 'moving' || exp.phase === 'rest'); // 걷기·휴식 중만 (전투는 [소모품], 이벤트·바퀴 끝 창은 그 창부터)
     // '손에 든 타일 n장' 표시 삭제 (C.750, 사용자 2026-12-09 "뭔 손에 든 타일 1장 이딴거뜨던데 없애라") — 손 타일 기능은 그대로
     main.classList.toggle('is-paused', paused);
@@ -1194,7 +1211,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     alive: () => !dead,
     mine: () => main.isConnected && !away,
     run: () => {
-      if (exp.phase === 'nest-choice') {
+      if (exp.phase === 'nest-choice' && canReturnMidway(exp)) {
         confirmDialog({
           title: '지금 귀환', body: '지금 돌아가면 얻은 것을 모두 지킨다', yes: '귀환', no: '계속 고르기', focusNo: true,
           onYes: () => {

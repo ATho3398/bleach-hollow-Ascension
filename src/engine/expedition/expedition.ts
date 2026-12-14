@@ -8,7 +8,7 @@ import { scaleEnemy } from '../../data/enemies';
 import { bossChanceOfRun } from '../adventure';
 import { clampEndlessLevel, endlessLapRewardMult, endlessRA, endlessStageId } from '../endless';
 import { stageEnemyScale, starForR, stageRA, type StageDiff } from '../difficulty';
-import { getStage, chapterOfStage } from '../../data/adventure';
+import { ADVENTURE_MODES, getStage, chapterOfStage, type AdventureKind } from '../../data/adventure';
 import { applyDifficultyToParams, clampExpeditionDifficulty, clampStreak, difficultyEnemyScale, difficultyGoldMultiplier, difficultyRewardMultiplier, recommendedDifficulty, scaleEv, streakEnemyFactor } from '../difficulty';
 import { DEFAULT_GROUND_ID, getGround, isGroundId } from '../../data/grounds';
 import { chapterEnemyPool, enemyPool, gateSpecialEnemies, pickFromPool, specialEnemyGate } from '../enemyPool';
@@ -735,6 +735,19 @@ export function stageModeOf(exp: Pick<ExpeditionState, 'stage'>): StageMode | nu
   return exp.stage ? exp.stage.mode ?? 'stage' : null;
 }
 
+/** 모험 종류 (GDD 6-17 v6.569, C.856): 튜토리얼 · 토벌전 · 스토리(스테이지 모드) · 무한 · 그 밖(고정 던전·옛 바퀴 모험) */
+export function adventureKindOf(exp: Pick<ExpeditionState, 'stage' | 'tutorial' | 'raid'>): AdventureKind {
+  if (exp.tutorial) return 'tutorial';
+  if (exp.raid) return 'raid';
+  const m = stageModeOf(exp);
+  return m === 'endless' ? 'endless' : m === 'stage' ? 'story' : 'free';
+}
+
+/** 도중에 스스로 끝낼 수 있는 모험인가 (모험 종류 데이터 modes.json midReturn — 스토리·튜토리얼 = 아니오: 끝 = 클리어 또는 패배뿐, 무한 = 예) */
+export function canReturnMidway(exp: Pick<ExpeditionState, 'stage' | 'tutorial' | 'raid'>): boolean {
+  return ADVENTURE_MODES[adventureKindOf(exp)].midReturn;
+}
+
 /** 이 스테이지 모험의 바퀴 수 (스테이지 = 데이터 laps, 무한 = 없음 null) */
 export function stageLapsOf(exp: Pick<ExpeditionState, 'stage'>): number | null {
   if (!exp.stage || stageModeOf(exp) === 'endless') return null;
@@ -780,6 +793,16 @@ function startNextStageLap(exp: ExpeditionState): void {
   b.rooms = [];
   exp.pos = 0;
   exp.phase = 'moving';
+}
+
+/** 도중 귀환이 없는 모험(스토리·튜토리얼 — C.856)이 귀환/계속 창(바퀴 끝·휴식 칸·체크포인트)에서 저장돼 있으면 이어 간다: 바퀴 끝 = 다음 바퀴, 휴식 칸·체크포인트 = 걷기.
+ *  옛 세이브(C.855 까지)를 불러올 때(readActiveExpedition) 부른다. 바뀌었으면 true */
+export function settleNoReturnChoice(exp: ExpeditionState): boolean {
+  if (exp.phase !== 'nest-choice' || canReturnMidway(exp)) return false;
+  discardDraft(exp);
+  if (isStageLapEnd(exp)) startNextStageLap(exp);
+  else exp.phase = 'moving';
+  return true;
 }
 
 const branchCache = new Map<string, Maze>();
@@ -889,8 +912,14 @@ function advanceBranch(exp: ExpeditionState, meet?: WandererMeetCtx): StepEvent 
   if (b.at === m.goal && exp.stage) {
     if (exp.freeBoss?.result?.won && stageModeOf(exp) === 'stage') return endExpedition(exp, 'returned', 'map-clear');
     if (exp.freeBoss?.result?.won) exp.stage.bossKills = (exp.stage.bossKills ?? 0) + 1;
+    const run = exp.stage.run ?? 1;
+    // 도중 귀환이 없는 모험(스토리 — C.856): 바퀴 끝 창 없이 다음 바퀴로 이어 간다(마지막 바퀴 = 보스방)
+    if (!canReturnMidway(exp)) {
+      startNextStageLap(exp);
+      return { kind: 'stage-lap-end', cell: exp.pos, run, auto: true };
+    }
     exp.phase = 'nest-choice';
-    return { kind: 'stage-lap-end', cell: exp.pos, run: exp.stage.run ?? 1 };
+    return { kind: 'stage-lap-end', cell: exp.pos, run };
   }
   if (b.at === m.goal) return exp.freeBoss?.result?.won || m.goalKind === 'exit' ? endExpedition(exp, 'returned', 'map-clear') : null;
   const ch = mazeChoices(m, b.at);
@@ -994,8 +1023,8 @@ function enterMazeCell(exp: ExpeditionState, id: string, meet?: WandererMeetCtx)
       b.supplies = (b.supplies ?? 0) + 1;
       return { kind: 'supply', cell };
     case 'checkpoint':
-      // 체크포인트 (GDD 6-17 ⑪): 귀환/계속 창 — 귀환하면 고정 던전은 다음에 여기서 이어 간다(세이브 mazeMemory)
-      exp.phase = 'nest-choice';
+      // 체크포인트 (GDD 6-17 ⑪): 귀환/계속 창 — 귀환하면 고정 던전은 다음에 여기서 이어 간다(세이브 mazeMemory). 도중 귀환이 없는 모험은 창 없이 지나간다 (C.856)
+      exp.phase = canReturnMidway(exp) ? 'nest-choice' : 'moving';
       return { kind: 'checkpoint', cell };
     case 'exit': {
       // 스테이지 모험 끝방 (v6.463): 스테이지 모드 = 마지막 바퀴 전 끝방(보스 없음 — 마지막 바퀴는 보스방 칸) · 무한 모드 = 이번 모험 바퀴 확률로 보스 —
@@ -1005,8 +1034,14 @@ function enterMazeCell(exp: ExpeditionState, id: string, meet?: WandererMeetCtx)
         exp.stage.boss = stageModeOf(exp) === 'endless' && roll < bossChanceOfRun(exp.stage.run ?? 1);
         const bossId = exp.stage.boss ? groundBossId(exp.factionId, exp.groundId) : null;
         if (!bossId) {
+          const run = exp.stage.run ?? 1;
+          // 도중 귀환이 없는 모험(스토리 — C.856): 바퀴 끝 창 없이 다음 바퀴로(마지막 바퀴 = 보스방)
+          if (!canReturnMidway(exp)) {
+            startNextStageLap(exp);
+            return { kind: 'stage-lap-end', cell, run, auto: true };
+          }
           exp.phase = 'nest-choice';
-          return { kind: 'stage-lap-end', cell, run: exp.stage.run ?? 1 };
+          return { kind: 'stage-lap-end', cell, run };
         }
         if (exp.freeBoss) exp.freeBoss.appear = { bossId, lap: exp.lap, cell };
         return startBattleAt(exp, cell, 'elite', false, null, null, false, bossId);
@@ -1313,7 +1348,7 @@ export type StepEvent =
   | { kind: 'rest'; cell: number }
   | { kind: 'checkpoint'; cell: number }
   /** 스테이지 모험 바퀴 끝 (v6.463): 끝방에서 보스가 안 나옴 → [계속](다음 바퀴)/[귀환] 창. run = 끝난 바퀴 */
-  | { kind: 'stage-lap-end'; cell: number; run: number }
+  | { kind: 'stage-lap-end'; cell: number; run: number; /** 창 없이 다음 바퀴로 이어 갔다 (도중 귀환 없는 모험, C.856) */ auto?: boolean }
   | { kind: 'supply'; cell: number }
   | { kind: 'event'; cell: number; event: string }
   | { kind: 'lap-complete'; lap: number; rewardTile: string | null; petTile?: string | null; petFound?: string | null }
@@ -1963,7 +1998,7 @@ export function finishRest(exp: ExpeditionState): void {
   // 갈래 지도 (GDD 6-17 정해 둔 값): 휴식 칸 = 소모품 1번 충전 + 귀환/계속 창(귀환은 휴식 칸에서만)
   if (exp.branch) {
     exp.branch.itemCharges = Math.min(BALANCE.provisional.maze.itemCharges + petTraitSum(exp.pet).healItems, exp.branch.itemCharges + 1);
-    exp.phase = 'nest-choice';
+    exp.phase = canReturnMidway(exp) ? 'nest-choice' : 'moving'; // 도중 귀환이 없는 모험(스토리·튜토리얼)은 창 없이 이어 간다 (C.856)
     return;
   }
   exp.phase = 'moving';
@@ -1971,27 +2006,31 @@ export function finishRest(exp: ExpeditionState): void {
 
 /** 둥지 칸에서: 귀환 */
 export function chooseReturn(exp: ExpeditionState): void {
-  if (exp.phase !== 'nest-choice') throw new Error('귀환을 고를 수 없는 때');
+  if (exp.phase !== 'nest-choice' || !canReturnMidway(exp)) throw new Error('귀환을 고를 수 없는 때');
   discardDraft(exp);
   if (isStageLapEnd(exp)) (exp.stage!.choices ??= []).push('return');
   endExpedition(exp, 'returned', 'returned');
 }
 
 /** 원정 도중 귀환할 수 있나 (GDD 81장): 걷기·휴식 중만(전투·이벤트·둥지 칸 선택 중은 아님), 첫 원정 튜토리얼은 숨김 */
-export function canAbort(exp: Pick<ExpeditionState, 'phase' | 'tutorial'> & { branch?: BranchRun | null }): boolean {
+export function canAbort(exp: Pick<ExpeditionState, 'phase' | 'tutorial' | 'stage' | 'raid'> & { branch?: BranchRun | null }): boolean {
+  // 스토리·튜토리얼(모험 종류 데이터 midReturn 아님)은 도중 귀환 없음 — 끝까지 (C.856)
+  if (!canReturnMidway(exp)) return false;
   // 미로 모험(스토리·무한·고정 던전)도 걷기·휴식 중 귀환 (C.744 — 옛 C.593 '갈래 지도 귀환 = 휴식 칸에서만' 삭제, 사용자 2026-12-09 "왜 모험중에 일시정지 후 마을로 돌아가기 없냐")
   return !exp.tutorial && (exp.phase === 'moving' || exp.phase === 'rest');
 }
 
 /** 원정 전투 일시정지 [귀환] (GDD 100장 v5.220, C.172): 그 전투는 패배로 치지 않고 끝내고 걷기 중간 귀환과 같은 처리(abortExpedition). 첫 원정 튜토리얼은 안 됨 */
-export function canAbortBattle(exp: Pick<ExpeditionState, 'phase' | 'tutorial'> & { branch?: BranchRun | null }): boolean {
+export function canAbortBattle(exp: Pick<ExpeditionState, 'phase' | 'tutorial' | 'stage' | 'raid'> & { branch?: BranchRun | null }): boolean {
+  if (!canReturnMidway(exp)) return false; // 스토리·튜토리얼 전투 = 귀환 없음 (C.856)
   return exp.phase === 'battle'; // 미로 모험 전투도 (C.744) · 첫 모험 튜토리얼 전투도 (GDD 7절 v6.544 '모든 전투에 복귀' — 옛 '튜토리얼은 귀환 없음' 삭제)
 }
 
 /** 원정 도중 [귀환하기] (GDD 81장, C.132): 지금까지 모은 것은 바퀴 끝 귀환처럼 지킨다. 바퀴 완주 보상(둥지 칸 타일)은 둥지 칸에 닿지 않았으니 없다.
  *  쉬던 중이면 휴식 효과도 없다. 연속 클리어는 settleStreak 가 끊는다 */
-export function abortExpedition(exp: ExpeditionState): void {
-  if (!canAbort(exp) && !canAbortBattle(exp)) throw new Error('지금은 귀환할 수 없다');
+export function abortExpedition(exp: ExpeditionState, opts?: { migration?: boolean }): void {
+  // migration = 옛 세이브 마이그레이션 정산(settleOldBranchExpedition)만 — 도중 귀환이 없는 모험도 걷기 중 귀환처럼 정산한다
+  if (!opts?.migration && !canAbort(exp) && !canAbortBattle(exp)) throw new Error('지금은 귀환할 수 없다');
   exp.restMult = 1;
   exp.restSpring = false;
   endExpedition(exp, 'returned', 'abort');

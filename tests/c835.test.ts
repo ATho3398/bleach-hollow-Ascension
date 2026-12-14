@@ -1,6 +1,6 @@
 // C.835 (GDD 7절·6절 v6.551, 마스터AW — 사용자 규칙 '게임에 지장 생기면 안 돼'): 복귀(C.826) 보정
 //  ① [그만두기](번호 쟁탈전·아란칼화)는 패배로 치되 사망 판정 없음 — 빈사여도 죽지 않고 체력 그대로. 모험 [귀환]도 같은 원칙(패배 아님 → 사망 없음)
-//  ② 첫 모험 튜토리얼 전투 [귀환] = 튜토리얼 완료로 치지 않음 — 'first-run' 그대로, 다음 모험에서 튜토리얼·첫 흡수 보상 다시 (런 로그는 남김, provisional)
+//  ② 첫 모험 튜토리얼 전투 [귀환] = 튜토리얼 완료로 치지 않음 — C.856 부터 튜토리얼 도중 귀환 자체가 없어 옛 기록 읽기만 남음
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { abortExpedition, advance, createExpedition, type ExpeditionState } from '../src/engine/expedition';
@@ -65,25 +65,16 @@ describe('① 그만두기 = 사망 판정 없음', () => {
   });
 });
 
-describe('② 첫 모험 튜토리얼 전투 [귀환] = 튜토리얼 완료 아님', () => {
-  it('first-run 그대로 · 다음 모험 = 튜토리얼 다시 · 런 로그는 남김 · 보상·회복 안내 없음', () => {
+describe('② (C.856 로 바뀜) 첫 모험 튜토리얼은 도중 귀환 없음 — 옛 \'튜토리얼 귀환 = 완료 아님\' 기록만 읽는다', () => {
+  it('튜토리얼 전투에서 귀환할 수 없다 (끝 = 클리어 또는 패배)', () => {
+    const e = toBattle(createExpedition({ factionId: 'hollow', seed: 7, hunger: 10, condition: 100, deck: [], difficulty: 1, groundId: 'forest', tutorial: true }));
+    expect(() => abortExpedition(e)).toThrow();
+  });
+  it('옛 세이브(C.835~C.855)의 튜토리얼 귀환 기록은 여전히 완료로 치지 않는다 · 끝까지 하면 그때 완료', () => {
     const save = newSaveData('hollow', 0);
     expect(firstRunPending(save)).toBe(true);
-    const e = toBattle(createExpedition({ factionId: 'hollow', seed: 7, hunger: 10, condition: 100, deck: [], difficulty: 1, groundId: 'forest', tutorial: true }));
-    abortExpedition(e);
-    recordExpedition(save, e, 1);
-    expect(save.runLog.runs).toHaveLength(1);
-    expect(save.runLog.runs[0]).toMatchObject({ tutorial: true, endReason: 'abort' });
-    expect(isTutorialAbort(save.runLog.runs[0]!)).toBe(true);
-    expect(guidePending(save.help, 'first-run')).toBe(true);
-    expect(firstRunPending(save)).toBe(true); // 다음 모험 = startTutorialRun
-    expect(save.runLog.tutorialRewards ?? []).toHaveLength(0); // 첫 흡수 보상은 다음 튜토리얼에서
-    expect(guidePending(save.help, 'recover')).toBe(false); // 튜토리얼 빈사 복귀·회복 안내 없음
-    expect(save.nest.dead).toBeFalsy();
-  });
-  it('튜토리얼을 끝까지 하면 그때 완료 (보통 원정 기록이 생기면 더는 튜토리얼 아님)', () => {
-    const save = newSaveData('hollow', 0);
     save.runLog.runs.push({ tutorial: true, endReason: 'abort' } as never);
+    expect(isTutorialAbort(save.runLog.runs[0]!)).toBe(true);
     expect(firstRunPending(save)).toBe(true);
     save.runLog.runs.push({ tutorial: true, endReason: 'tutorial-clear' } as never);
     expect(firstRunPending(save)).toBe(false);

@@ -108,6 +108,8 @@ export interface BattleViewBaseOptions {
   onQuit?: () => void;
   /** 있으면 일시정지 창에 [귀환] (원정 전투, GDD 100장 v5.220): 확인 창(기본 = 귀환하기) 뒤 전투를 패배 없이 끝내고 한 번 불린다 */
   onReturn?: () => void;
+  /** 도중 귀환이 없는 모험 전투 (C.856): 일시정지 창 [귀환] 자리 = 같은 크기 빈 칸 */
+  noExit?: true;
   /** 있으면 전투 시작 직전에 첫 플레이 튜토리얼을 보여 준다 (GDD 14-2). 끝나거나 건너뛰면 한 번 불린다. 튜토리얼 동안 전투 시간은 멈춘다 */
   tutorial?: { onDone: () => void };
   /** 육성 단계(0부터): 단계별 캐릭터 그림 파일(char-<종족>-<번호>)을 고른다. 없으면 1단계 취급 */
@@ -387,8 +389,9 @@ function setMeterValue(root: HTMLElement, value: number, max?: number): void {
 }
 
 /** 모든 전투에 복귀 (GDD 7절 v6.544, C.826 — 사용자 2026-12-10 "모든 전투에 복귀 다넣어"): 일시정지 창에 [그만두기](onQuit) 또는 [귀환](onReturn)이 꼭 있다.
+ *  예외 noExit = 도중 귀환이 없는 모험(스토리·튜토리얼 — C.856, 사용자 2026-12-14 "일반엔 없애자")의 전투: [귀환] 자리는 같은 크기 빈 칸(is-vacant)으로 남는다.
  *  타입으로 강제 — 새 전투 종류가 둘 다 빼먹으면 타입체크에서 걸린다 (목록·점검 = src/ui/battleModes.ts · tests/c826) */
-export type BattleExit = { onQuit: () => void } | { onReturn: () => void };
+export type BattleExit = { onQuit: () => void } | { onReturn: () => void } | { noExit: true };
 export type BattleViewOptions = BattleViewBaseOptions & BattleExit;
 
 export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatState, opts: BattleViewOptions): void {
@@ -1137,6 +1140,14 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     } }));
     if (opts.onQuit) actions.append(button({ label: '그만두기', variant: 'danger', icon: 'i-quit', onClick: () => { unregPause(); quit(); } }));
     // C.172 (GDD 100장 v5.220): 원정 전투는 [귀환] — 걷기 중간 귀환과 같은 확인 창(기본 선택 = 귀환하기), 아니요면 일시정지 그대로
+    // 도중 귀환이 없는 모험 전투 (C.856): [귀환] 자리를 같은 크기 빈 칸으로 — [계속][설정] 폭·위치 그대로
+    if (opts.noExit && !opts.onQuit && !opts.onReturn) {
+      const vacant = button({ label: '귀환', icon: 'i-return' });
+      vacant.classList.add('is-vacant');
+      vacant.disabled = true;
+      vacant.setAttribute('aria-hidden', 'true');
+      actions.append(vacant);
+    }
     if (opts.onReturn) actions.append(button({ label: '귀환', icon: 'i-return', onClick: () => {
       if (overlayOpen) return;
       overlayOpen = true;

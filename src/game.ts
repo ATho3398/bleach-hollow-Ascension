@@ -8,7 +8,7 @@ import { BALANCE_VERSION } from './config/balance';
 import { BALANCE } from './config/balance';
 import { convertRetiredKindTraits, convertRetiredRareTraits, dropBasicBlockTraits, dropEnemyOnlyTraits, gainTrait, newBuild, type BuildState } from './engine/absorb';
 import { applyAbsenceTime, applyExpeditionEnd, passNestFrozen, CARE_ACTIONS, collapseNest, cureStatus, departCare, dieNest, doNestAction, feedFood, touchNest, newNest, passNestTime, respondCare, reviveEvLossOf, tickCareRequest, tickNestOnline, homeHpOf, homeHpCap, leaveSpa, setHomeHp, type SpaEnd, type TouchOutcome, type AbsenceReport, type CareAction, type CareOutcome, type CareStatus, type NestState } from './engine/nest';
-import { abortExpedition, buildRunRecord, reseatStoryBranch, expeditionLeftAt, failExpedition, restoreExpedition, summarize, isTimeOver, type AbandonReason, type ExpeditionSnapshot, type ExpeditionState, type RestoreResult } from './engine/expedition';
+import { abortExpedition, buildRunRecord, reseatStoryBranch, settleNoReturnChoice, expeditionLeftAt, failExpedition, restoreExpedition, summarize, isTimeOver, type AbandonReason, type ExpeditionSnapshot, type ExpeditionState, type RestoreResult } from './engine/expedition';
 import { addEv, canEvolve, capTierOf, evCaps, cloneEvolution, currentStats, evTotal, evolve, newEvolution, nextStageSeed, playerElementsOf, addEvFree, recordEvolutionBondCare, recordEvolutionCancel, type EvolutionPending, recordEvolutionBreakthrough, recordEvolutionCollapsedReturn, recordEvolutionFaint, recordEvolutionHunterRun, recordEvolutionLongAbsence, stepsNeeded, zeroStats, cloneBasisBuild, TRANSCENDENT_BASIS, type CombatBasis, type CombatBasisBuild, type EvolutionState, type EvolveResult } from './engine/evolution';
 import { tryGetForm } from './data/evolution';
 import { evoExtraPetPower, evoExtraPetSlots, evoReleaseBlocked } from './data/evolution/uniques';
@@ -610,7 +610,8 @@ export function claimDexRewards(save: SaveData, nowMs: number = Date.now(), defs
   });
 }
 
-/** 첫 모험 튜토리얼을 도중 [귀환]으로 나온 원정 기록 — 튜토리얼 완료로 치지 않는다 (런 로그는 그대로 남김) */
+/** 첫 모험 튜토리얼을 도중 [귀환]으로 나온 원정 기록 — 튜토리얼 완료로 치지 않는다 (런 로그는 그대로 남김).
+ *  C.856 부터 튜토리얼 도중 귀환이 없어 새로 생기지 않는다 — C.835~C.855 옛 세이브 기록만 (그 세이브는 다음 모험이 튜토리얼 그대로) */
 export function isTutorialAbort(r: { tutorial?: boolean; endReason?: string }): boolean {
   return r.tutorial === true && r.endReason === 'abort';
 }
@@ -849,7 +850,7 @@ export function grantStarterTiles(save: Pick<SaveData, 'tiles' | 'help' | 'facti
 
 /** 첫 원정 튜토리얼을 할 차례인가 (GDD 67장 1·4번): 새 세이브에서 첫 원정을 아직 안 떠났다. 첫 원정이 지난 세이브에는 안 뜬다 */
 export function firstRunPending(save: Pick<SaveData, 'help' | 'runLog'>): boolean {
-  // 첫 모험 튜토리얼 전투에서 [귀환]한 원정(tutorial · abort)은 세지 않는다 — 다음 모험에서 튜토리얼이 다시 나온다 (GDD 6절 중간 귀환, provisional)
+  // 옛 세이브(C.835~C.855)의 '튜토리얼 전투 [귀환]' 기록(tutorial · abort)은 세지 않는다 — 다음 모험이 튜토리얼 그대로. C.856 부터 튜토리얼 도중 귀환은 없다
   return guidePending(save.help, 'first-run') && save.runLog.runs.every((r) => isTutorialAbort(r));
 }
 
@@ -1564,8 +1565,8 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
   log.absorbs.push(...exp.absorbRecords);
   // 첫 원정 튜토리얼 (GDD 67장 3·4번): 흡수 기록 대신 '튜토리얼 보상'으로 따로, 방에서 다음 할 일 안내를 띄울 차례로
   // 튜토리얼 전투 [귀환](endReason abort): 튜토리얼 완료로 치지 않는다 — 'first-run' 그대로, 보상·회복 안내 없음 → 다음 모험에서 다시 (provisional)
-  const tutorialAbort = !!exp.tutorial && exp.endReason === 'abort';
-  if (exp.tutorial && !tutorialAbort) {
+  // (C.835 '튜토리얼 도중 귀환 = 완료 아님'은 C.856 — 스토리·튜토리얼 모험 도중 귀환 삭제 — 로 쓸 일이 없어 지웠다. 옛 기록은 firstRunPending 이 그대로 센다)
+  if (exp.tutorial) {
     const r = exp.tutorialReward;
     if (r) (log.tutorialRewards ??= []).push({ at: nowMs, runId: exp.runId, factionId: exp.factionId, kind: 'first-absorb', enemyId: r.enemyId, element: r.element, ev: { ...r.ev }, tierIndex: exp.evolution.tierIndex });
     markGuideDone(save.help, 'first-run');
@@ -1632,7 +1633,7 @@ export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: nu
     if (run && run.runId === exp.runId) run.collapsedReturn = true;
   }
   // 튜토리얼 회복 안내 (GDD 123장 5 수정 v5.280, C.199): 첫 원정을 마치면 빈사로 복귀 → 방에서 회복 안내(recover). '다음 할 일'은 그 안내를 마친 뒤 (recoverTutorial.recoverFeed)
-  if (exp.tutorial && !tutorialAbort && !save.nest.dead) {
+  if (exp.tutorial && !save.nest.dead) {
     if (collapseNest(save.nest, nowMs)) logVital(save, { at: nowMs, kind: 'collapse', cause: 'tutorial', runId: exp.runId });
     queueGuide(save.help, 'recover');
   }
@@ -2213,6 +2214,8 @@ export function readActiveExpedition(save: SaveData, nowMs: number = Date.now())
   }
   // 옛 스토리 맵(C.736 갈림길 맵) 위 판 = 지금 외길 맵으로 옮겨 앉힌다 (C.746, GDD 6-17 v6.476) — 이어 하든 실패 정산하든 지도가 깨지지 않게
   if (r.exp.phase !== 'ended') reseatStoryBranch(r.exp);
+  // 도중 귀환이 없는 모험(스토리·튜토리얼, C.856)이 귀환/계속 창에서 저장돼 있었으면(C.855 까지) 이어 간다 — 바퀴 끝 = 다음 바퀴, 휴식 칸 = 걷기
+  if (r.exp.phase !== 'ended') settleNoReturnChoice(r.exp);
   const why: Exclude<AbandonReason, 'corrupt'> | null = r.balanceVersion !== BALANCE_VERSION ? 'version' : nowMs - expeditionLeftAt(r) > resumeWindowMs() ? 'stale' : null;
   if (why === null) return r; // 이어 하면 restartBattleOnResume 이 소모품을 되돌리고 기록한다 (222장 6)
   restoreBattleEntry(save, r.exp); // 222장 6: 전투 도중 저장을 실패 정산 — 소모품은 전투 직전 값
@@ -3564,7 +3567,7 @@ export function settleOldBranchExpedition(save: SaveData): void {
       save.activeExpedition = null;
       return;
     }
-    abortExpedition(exp);
+    abortExpedition(exp, { migration: true });
   }
   recordExpedition(save, exp, Date.now(), { holdEvolution: true });
 }

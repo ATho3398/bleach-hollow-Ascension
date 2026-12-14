@@ -19,7 +19,8 @@ function stageExp(id: string, diff: 'normal' | 'hard' = 'normal', seed = 77): Ex
   return createExpedition({ factionId: 'hollow', seed, hunger: 0, condition: 100, deck: [], build: s.build, evolution: s.evolution, stage: { id, diff }, branch: { auto: true } });
 }
 function walkLap(exp: ExpeditionState): void {
-  for (let g = 0; g < 5000 && exp.phase !== 'ended' && !isStageLapEnd(exp); g++) {
+  const run0 = exp.stage?.run ?? 1; // 스토리 바퀴 끝 = 창 없이 다음 바퀴 (C.856) — 바퀴가 바뀌면 멈춤
+  for (let g = 0; g < 5000 && exp.phase !== 'ended' && !isStageLapEnd(exp) && (exp.stage?.run ?? 1) === run0; g++) {
     if (exp.phase === 'moving') advance(exp);
     else if (exp.phase === 'battle') {
       exp.hpFraction = 1;
@@ -64,8 +65,7 @@ describe('C.736 원정 = 굳힌 맵', () => {
     expect(branchMapOf(a)).toBe(stageLapMaze('1-3', 1));
     expect(branchMapOf(b)).toBe(stageLapMaze('1-3', 1));
     walkLap(a);
-    expect(isStageLapEnd(a)).toBe(true);
-    chooseContinue(a);
+    expect(a.stage!.run).toBe(2); // 창 없이 다음 바퀴 (C.856)
     expect(branchMapOf(a)).toBe(stageLapMaze('1-3', 2));
     expect(a.branch!.at).toBe(stageLapMaze('1-3', 2)!.start);
   });

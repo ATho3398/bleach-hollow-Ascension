@@ -46,3 +46,6 @@
 .bha-recpower.is-ok .bha-recpower__num, .bha-recpower.is-ok .bha-icon { color: var(--bha-good); }
 .bha-recpower.is-warn .bha-recpower__num, .bha-recpower.is-warn .bha-icon { color: var(--bha-warn); }
 .bha-recpower.is-low .bha-recpower__num, .bha-recpower.is-low .bha-icon { color: var(--bha-danger); }
+
+/* 빈 버튼 자리 (C.856): 그 상황에 없는 버튼(스토리 모험의 [귀환] 등)을 빼지 않고 같은 크기 자리만 남긴다 — 나머지 버튼 폭·위치 고정 (C.816 규칙) */
+.bha-btn.is-vacant { visibility: hidden; pointer-events: none; }

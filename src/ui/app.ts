@@ -23,7 +23,7 @@ import { applyEvolutionToParams, baseStatsOf, currentStats, formDisplayName, isF
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
 import { TITLES, titleName } from '../data/titles';
 import { EVOLVE_HINT, evolveGateHint, type GrowthInput } from './bha/growthLogic';
-import { abortExpedition, beginPlanning, finishPlanning, pickBranchTiles, battleTimeFailOf, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
+import { abortExpedition, canReturnMidway, beginPlanning, finishPlanning, pickBranchTiles, battleTimeFailOf, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
 import { towerResultView, towerView } from './towerView';
 import { bossRushName, dailyName, powerText, raidName, specialDungeonView, specialHead, specialHubView, specialResultView } from './specialDungeonView';
 import { bossRushDiffRA, bossRushEnemy, createSpecialCombat, dailyRA, raidDiffRA, dailyEnemies, dayStartOf, hpFractionAfter, type BossRushEntry, type DailyDungeonId, type RaidEntry, type SpecialMode, type SpecialTab } from '../engine/specialDungeon';
@@ -2429,11 +2429,13 @@ export function startApp(host: HTMLElement): void {
       // 수련권 드롭 (GDD 216장 1): 이 전투를 이기면 나올지 시드로 미리 안다 → 승리 창 보상 칸
       ...(ticketDropOf(exp) ? { winRewards: rewardItemsOf(faction, save, [{ kind: 'ticket', n: 1 }]) } : {}),
       // 원정 전투 일시정지 [귀환] (GDD 100장 v5.220, C.172): 패배로 치지 않고 걷기 중간 귀환과 같은 처리(짧은 결과 카드 · 방)
-      // C.826 (GDD 7절 v6.544 '모든 전투에 복귀'): 첫 모험 튜토리얼 전투도 [귀환] — 늘 넣는다(전투 중 = canAbortBattle)
-      onReturn: () => {
-        abortExpedition(exp);
-        endExpedition(faction, exp);
-      },
+      // C.856 (GDD 6-17 v6.569, 사용자 2026-12-14 "일반엔 없애자"): 도중 귀환이 없는 모험(스토리·튜토리얼 — 모험 종류 데이터)은 [귀환] 없음(빈 칸), 무한·토벌전 등은 그대로
+      ...(canReturnMidway(exp)
+        ? { onReturn: () => {
+          abortExpedition(exp);
+          endExpedition(faction, exp);
+        } }
+        : { noExit: true as const }),
       // 전투가 끝나는 순간 결과 저장 (GDD 6-11 v6.147, C.510 — 점검C 2번): 승리·패배 판정 때 바로 finishBattle + 저장. [결과 보기]를 누르기 전에 다시 켜도
       // 그 결과로 이어진다 — 승리 = 흡수 화면(같은 후보·보상, 다시 굴리기 없음), 패배 = 원정 정산(빈사·빈사 중 패배면 사망). 전투를 처음부터 다시 하지 않는다
       onDecided: (done) => settle(done),

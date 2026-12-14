@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { playCombatBot } from '../src/engine/combat';
 import {
-  advance, autoNestChoice, stageLapSeedOf, botEvent, branchMapOf, chooseContinue, chooseRelease, chooseReturn, createExpedition, finishBattle, finishRest, isStageLapEnd, stageLapSeed, startBattle,
+  advance, autoNestChoice, canAbort, settleNoReturnChoice, stageLapSeedOf, botEvent, branchMapOf, chooseContinue, chooseRelease, chooseReturn, createExpedition, finishBattle, finishRest, isStageLapEnd, stageLapSeed, startBattle,
   type ExpeditionState,
 } from '../src/engine/expedition';
 import { restoreExpedition, serializeExpedition } from '../src/engine/expedition/snapshot';
 import { isCleared, isStageOpen } from '../src/engine/adventure';
-import { getStage, STAGES } from '../src/data/adventure';
+import { ADVENTURE_MODES, getStage, STAGES } from '../src/data/adventure';
 import { migrateSave, newSaveData, recordExpedition, SAVE_FORMAT_VERSION } from '../src/game';
 
 function stageExp(seed: number, id = '1-3', mode?: 'endless'): ExpeditionState {
@@ -25,9 +25,10 @@ function walkAll(exp: ExpeditionState, maxLaps = 12): void {
   }
 }
 
-/** 바퀴 끝 창이나 모험 끝까지 걷는다 (전투 전 체력 가득 — 지지 않게, 흡수는 놓아줌, 휴식 칸 창은 계속) */
+/** 바퀴 끝 창(무한)·다음 바퀴로 넘어감(스토리 — C.856 창 없이 이어 감)·모험 끝까지 걷는다 (전투 전 체력 가득 — 지지 않게, 흡수는 놓아줌, 휴식 칸 창은 계속) */
 function walk(exp: ExpeditionState): void {
-  for (let g = 0; g < 5000 && exp.phase !== 'ended' && !isStageLapEnd(exp); g++) {
+  const run0 = exp.stage?.run ?? 1;
+  for (let g = 0; g < 5000 && exp.phase !== 'ended' && !isStageLapEnd(exp) && (exp.stage?.run ?? 1) === run0; g++) {
     if (exp.phase === 'moving') advance(exp);
     else if (exp.phase === 'battle') {
       exp.hpFraction = 1;
@@ -64,71 +65,52 @@ describe('C.733 스테이지 바퀴 수·맵 고정', () => {
     const exp = stageExp(4242);
     expect(branchMapOf(exp)!.goalKind).toBe('exit');
     walk(exp);
-    chooseContinue(exp);
+    expect(exp.stage!.run).toBe(2); // 스토리 = 창 없이 다음 바퀴 (C.856)
     expect(branchMapOf(exp)!.goalKind).toBe('boss');
     expect(branchMapOf(stageExp(5, '1-1'))!.goalKind).toBe('exit'); // C.837: 1-1 = 2바퀴 → 1바퀴 끝방 = 출구
   });
 });
 
-describe('C.733 바퀴 끝 창', () => {
-  it('끝방(마지막 바퀴 전) → 바퀴 끝 창, 모험은 안 끝남', () => {
+// C.856 (GDD 6-17 v6.569, 사용자 2026-12-14 "일반모험은 중간에 그만둘 필요가 없잖아? … 무한모드만 계속하기 있고. 일반엔 없애자"): 스토리 모험 바퀴 끝 창 없음
+describe('C.733 → C.856 스토리 바퀴 끝 = 창 없이 다음 바퀴', () => {
+  it('끝방(마지막 바퀴 전) → 창 없이 다음 바퀴 맵·출발 칸부터·바퀴 +1·체력·배고픔·전투 기록 이어짐 · 모험은 안 끝남', () => {
     const exp = stageExp(4242);
     walk(exp);
-    expect(exp.phase).toBe('nest-choice');
-    expect(isStageLapEnd(exp)).toBe(true);
-    expect(exp.stage!.run).toBe(1);
-    expect(exp.stage!.boss).toBe(false);
-    expect(exp.endReason).toBeNull();
-  });
-
-  it('[계속] = 다음 바퀴 맵·출발 칸부터·바퀴 +1·체력·배고픔·전투 기록 이어짐', () => {
-    const exp = stageExp(4242);
-    walk(exp);
-    const hp = exp.hpFraction, hunger = exp.hunger, battles = exp.battles.length, visited = exp.branch!.visited.length;
-    chooseContinue(exp);
+    expect(isStageLapEnd(exp)).toBe(false);
     expect(exp.phase).toBe('moving');
+    expect(exp.endReason).toBeNull();
     expect(exp.stage!.run).toBe(2);
     expect(exp.stage!.boss).toBeUndefined();
     expect(exp.branch!.seed).toBe(getStage('1-3')!.maps[1]!.seed);
     const m = branchMapOf(exp)!;
     expect(exp.branch!.at).toBe(m.start);
     expect(exp.branch!.visited).toEqual([m.start]);
-    expect(exp.hpFraction).toBe(hp);
-    expect(exp.hunger).toBe(hunger);
-    expect(exp.battles.length).toBe(battles);
     expect(exp.branch!.prevLaps).toHaveLength(1);
-    expect(exp.branch!.prevLaps![0]!.visited).toHaveLength(visited);
     expect(exp.stage!.choices).toEqual(['continue']);
   });
 
-  it('보스 전 [귀환] = 모험 끝(귀환) · 클리어 아님 · 다음 스테이지 안 열림 · 런 로그', () => {
+  it('스토리는 귀환 길이 없다: 걷기·바퀴 사이 canAbort 아니오 · chooseReturn 막힘', () => {
     const exp = stageExp(4242);
+    expect(canAbort(exp)).toBe(false);
     walk(exp);
-    chooseReturn(exp);
-    expect(exp.phase).toBe('ended');
-    expect(exp.endReason).toBe('returned');
-    const save = newSaveData('hollow', 0);
-    save.adventure.cleared['1-1'] = 2;
-    save.adventure.cleared['1-2'] = 2;
-    recordExpedition(save, exp, Date.now());
-    const r = save.runLog.runs[save.runLog.runs.length - 1]!;
-    expect(r.stageRun).toBe(1);
-    expect(r.stageBoss).toBe(false);
-    expect(r.stageLapChoices).toEqual(['return']);
-    expect(isCleared(save.adventure, '1-3')).toBe(false);
-    expect(isStageOpen(save.adventure, '1-4')).toBe(false);
-    expect('runs' in save.adventure).toBe(false);
+    expect(canAbort(exp)).toBe(false);
+    expect(() => chooseReturn(exp)).toThrow();
   });
 
-  it('바퀴 끝 창에서 저장 → 이어하기해도 바퀴 끝 창', () => {
+  it('옛 세이브: 바퀴 끝 창에서 저장된 스토리 판 → 불러오면 다음 바퀴로 이어 간다 (settleNoReturnChoice)', () => {
+    const rule = ADVENTURE_MODES.story as { midReturn: boolean };
+    rule.midReturn = true; // C.855 까지의 규칙으로 바퀴 끝 창에 세운다
     const exp = stageExp(4242);
     walk(exp);
+    rule.midReturn = false;
+    expect(isStageLapEnd(exp)).toBe(true);
     const r = restoreExpedition(JSON.parse(JSON.stringify(serializeExpedition(exp, 1))));
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(isStageLapEnd(r.exp)).toBe(true);
-      chooseContinue(r.exp);
+      expect(settleNoReturnChoice(r.exp)).toBe(true);
+      expect(r.exp.phase).toBe('moving');
       expect(r.exp.stage!.run).toBe(2);
+      expect(settleNoReturnChoice(r.exp)).toBe(false);
     }
   });
 

@@ -1,9 +1,11 @@
 // 전투 종류 목록 = 모든 전투에 복귀 (GDD 7절 v6.544, C.826 — 사용자 2026-12-10 "번호쟁탈전도 복귀 없음. 모든 전투에 복귀 다넣어").
-// 게임 안의 모든 전투(battleView 를 여는 곳)를 한 줄씩 적는다. 일시정지 창 버튼: quit = [그만두기](onQuit) · return = [귀환](onReturn).
+// 게임 안의 모든 전투(battleView 를 여는 곳)를 한 줄씩 적는다. 일시정지 창 버튼: quit = [그만두기](onQuit) · return = [귀환](onReturn) · none = 없음(빈 칸, noExit).
+// 예외 (C.856, 사용자 2026-12-14 "일반모험은 중간에 그만둘 필요가 없잖아? … 일반엔 없애자"): 스토리·튜토리얼 모험 전투는 끝까지 — 클리어 또는 패배뿐.
 // 새 전투 종류를 만들면 여기에 한 줄 + app.ts 의 그 함수에서 onQuit/onReturn — 빠지면 타입(BattleExit)·tests/c826 이 막는다.
 // 종족 분기 없음 (전투 종류는 엔진·화면 공통).
 
-export type BattleExitKind = 'quit' | 'return';
+/** none = 도중 귀환이 없는 모험 전투(스토리·튜토리얼 — C.856, 모험 종류 데이터 modes.json): [귀환] 자리 = 같은 크기 빈 칸 */
+export type BattleExitKind = 'quit' | 'return' | 'none';
 
 export interface BattleMode {
   id: string;
@@ -19,11 +21,11 @@ export interface BattleMode {
 }
 
 export const BATTLE_MODES: readonly BattleMode[] = [
-  { id: 'story', name: '스토리 모험', fn: 'beginBattle', exit: 'return', rule: '걷기 중간 귀환과 같음 — 패배 아님 · 모은 것 유지 · 이번 바퀴 완주 보상 없음' },
-  { id: 'free', name: '자유 모험·미로 모험', fn: 'beginBattle', exit: 'return', rule: '걷기 중간 귀환과 같음' },
+  { id: 'story', name: '스토리 모험', fn: 'beginBattle', exit: 'none', rule: '도중 귀환 없음 — 끝 = 클리어(보스 처치) 또는 패배 (C.856)' },
+  { id: 'free', name: '고정 던전·옛 바퀴 모험', fn: 'beginBattle', exit: 'return', rule: '걷기 중간 귀환과 같음' },
   { id: 'endless', name: '무한 모험', fn: 'beginBattle', exit: 'return', rule: '걷기 중간 귀환과 같음' },
   { id: 'raid', name: '토벌전', fn: 'beginBattle', exit: 'return', rule: '모험 귀환과 같음 — 입장권 돌려받지 못함 · 정산은 특수던전' },
-  { id: 'tutorial-run', name: '첫 모험 튜토리얼 전투', fn: 'beginBattle', exit: 'return', rule: '걷기 중간 귀환과 같음 — 단 튜토리얼 완료로 치지 않음: 다음 모험에서 튜토리얼·첫 흡수 보상 다시 (C.835, provisional)' },
+  { id: 'tutorial-run', name: '첫 모험 튜토리얼 전투', fn: 'beginBattle', exit: 'none', rule: '도중 귀환 없음 — 끝까지 (C.856, 옛 C.835 \'튜토리얼 귀환 = 완료 아님\' 은 쓸 일이 없어 삭제)' },
   { id: 'tutorial-demo', name: '튜토리얼 체험 전투', fn: 'runTutorialDemo', exit: 'quit', rule: '나온 곳으로 — 기록 없음' },
   { id: 'tower', name: '탑', fn: 'runTower', exit: 'quit', rule: '나온 곳으로 — 기록·보상 없음 · 그 층 다시 도전' },
   { id: 'daily', name: '요일던전', fn: 'startSpecialRun', exit: 'quit', rule: '도중에 나옴 — 입장권 돌려받지 못함 · 보상 없음' },

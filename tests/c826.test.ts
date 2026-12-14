@@ -33,8 +33,14 @@ describe('전투 종류 목록 전체: 일시정지 창에 복귀', () => {
   it.each(BATTLE_MODES.map((m) => [m.name, m] as const))('%s', (_n, m) => {
     const calls = battleCalls(fnBody(m.fn));
     expect(calls.length).toBeGreaterThan(0);
-    const key = m.exit === 'quit' ? /\n\s+onQuit: / : /\n\s+onReturn: /;
     for (const c of calls) {
+      if (m.fn === 'beginBattle') {
+        // 모험 전투 (C.856): 모험 종류 데이터(canReturnMidway)로 [귀환] 또는 빈 칸(noExit) — 둘 중 하나는 늘 있다
+        expect(c).toMatch(/\.\.\.\(canReturnMidway\(exp\)\s*\?\s*\{ onReturn: /);
+        expect(c).toContain(': { noExit: true as const }');
+        continue;
+      }
+      const key = m.exit === 'quit' ? /\n\s+onQuit: / : /\n\s+onReturn: /;
       expect(c).toMatch(key); // 조건 없이 늘 (옛 '...(조건 ? { onReturn } : {})' 금지)
       expect(c).not.toMatch(/\.\.\.\([^\n]*\?\s*\{\s*on(Quit|Return)/);
     }
@@ -58,7 +64,8 @@ describe('전투 종류 목록 전체: 일시정지 창에 복귀', () => {
   });
   it('타입으로 강제: BattleViewOptions = 기본 옵션 & (onQuit | onReturn)', () => {
     const bv = read('src/ui/battleView.ts');
-    expect(bv).toContain('export type BattleExit = { onQuit: () => void } | { onReturn: () => void };');
+    expect(bv).toContain('export type BattleExit = { onQuit: () => void } | { onReturn: () => void } | { noExit: true };');
+    expect(bv).toContain("vacant.classList.add('is-vacant');"); // noExit = 같은 크기 빈 칸 (C.856)
     expect(bv).toContain('export type BattleViewOptions = BattleViewBaseOptions & BattleExit;');
     expect(bv).toContain("if (opts.onQuit) actions.append(button({ label: '그만두기'");
     expect(bv).toContain("if (opts.onReturn) actions.append(button({ label: '귀환'");
@@ -80,8 +87,11 @@ describe('새로 넣은 복귀', () => {
     forfeitCombat(s); // 끝난 전투는 그대로
     expect(s.status).toBe('lost');
   });
-  it('첫 모험 튜토리얼 전투도 [귀환]', () => {
-    expect(canAbortBattle({ phase: 'battle', tutorial: true })).toBe(true);
-    expect(canAbortBattle({ phase: 'walk' as never, tutorial: true })).toBe(false);
+  it('C.856: 첫 모험 튜토리얼·스토리 전투는 [귀환] 없음 · 무한·그 밖은 그대로', () => {
+    expect(canAbortBattle({ phase: 'battle', tutorial: true })).toBe(false);
+    expect(canAbortBattle({ phase: 'battle', stage: { id: '1-1', diff: 'normal', run: 1 } })).toBe(false);
+    expect(canAbortBattle({ phase: 'battle', stage: { id: '1-4', diff: 'normal', run: 1, mode: 'endless', level: 1 } })).toBe(true);
+    expect(canAbortBattle({ phase: 'battle' })).toBe(true);
+    expect(canAbortBattle({ phase: 'walk' as never })).toBe(false);
   });
 });

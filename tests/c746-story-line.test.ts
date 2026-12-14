@@ -3,7 +3,7 @@
 // ② 무한 모험·사냥터·던전 미로 = 갈림길 사이 일반 칸 ≥ forkGap(2)
 import { describe, expect, it } from 'vitest';
 import { BALANCE, BALANCE_VERSION } from '../src/config/balance';
-import { STAGES } from '../src/data/adventure';
+import { ADVENTURE_MODES, STAGES } from '../src/data/adventure';
 import { stageLapMaze } from '../src/data/adventure/maps';
 import { MAZE_DUNGEONS } from '../src/data/maze';
 import {
@@ -166,6 +166,8 @@ describe('C.746 옛 스토리 맵 위 진행 중 원정', () => {
     expect(e.endReason).toBe('map-clear');
   });
   it('바퀴 끝 창에서 저장된 옛 판 = 새 맵 끝방 → [계속] 다음 바퀴', () => {
+    const rule = ADVENTURE_MODES.story as { midReturn: boolean };
+    rule.midReturn = true; // C.855 까지의 규칙(바퀴 끝 창)으로 옛 판을 세운다 — 지금은 settleNoReturnChoice 가 불러올 때 이어 감
     const e = stageExp('1-3', 5);
     for (let g = 0; g < 2000 && !isStageLapEnd(e); g++) {
       if (e.phase === 'moving') advance(e);
@@ -178,6 +180,7 @@ describe('C.746 옛 스토리 맵 위 진행 중 원정', () => {
     expect(reseatStoryBranch(e)).toBe(true);
     expect(isStageLapEnd(e)).toBe(true);
     chooseContinue(e);
+    rule.midReturn = false;
     expect(e.stage!.run).toBe(2);
     expect(branchMapOf(e)).toBe(stageLapMaze('1-3', 2));
   });
