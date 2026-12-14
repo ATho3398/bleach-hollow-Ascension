@@ -25,7 +25,7 @@ describe('C.732 ④ 자동 진행 = 환생 1회부터', () => {
     expect(plan).toContain("icon: lock ? 'i-lock' : 'i-loop'");
     expect(plan).toContain('if (!lock) onAuto(');
     const app = src('ui/app.ts');
-    expect(app).toContain('if (save && autoRunUnlocked(save.rebirth.count)) openAutoRunSettings(');
+    expect(app).toContain('const autoLocked = !autoRunUnlocked(s.rebirth.count);'); // C.844·C.845: 설정 = 창 안 칸, [자동 진행] = 바로 출발
     expect(app).toContain("autoLocked: `환생 ${BALANCE.provisional.autoRun.minRebirths}회`");
   });
 });

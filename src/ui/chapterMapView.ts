@@ -24,6 +24,7 @@ import { featureUnlocked } from '../engine/unlocks';
 import { combatPowerOfSave } from '../home';
 import { recPowerLine } from './bha/combatPower';
 import { stageRA } from '../engine/difficulty';
+import { clampEndlessLevel, endlessChapterOf, endlessRA } from '../engine/endless';
 
 /** 잠긴 챕터 알림 한 줄 (C.720): 일반 = 앞 챕터 보스, 어려움 = 같은 번호 일반 챕터 */
 export function chapterLockText(no: number, mode: StageDiff): string {
@@ -51,13 +52,28 @@ export interface StageDepartOpts {
   onGo: (stageId: string, diff: StageDiff, picked: readonly string[], auto: boolean) => void;
 }
 
+/** 무한 모험 창 (GDD 6-18 v6.560, C.845 — 사용자 "무한모험도 맞춰"): 스테이지 창과 같은 틀 · 같은 타일 칸·자동 진행 설정(트랙 같은 저장값)·출발 줄 */
+export interface EndlessDepartOpts {
+  /** 처음 난이도 (모험 기억 · 없으면 추천) */
+  level: number;
+  /** 추천 난이도 (C.751) */
+  recommended: number;
+  /** 내 전투력 (권장 전투력 줄) */
+  myPower: number;
+  /** 그 난이도 첫 깸 영옥 · 이미 받았나 */
+  jade: (level: number) => { n: number; taken: boolean };
+  onGo: (level: number, picked: readonly string[], auto: boolean) => void;
+}
+
 export interface ChapterMapHandlers {
   onWorld: () => void;
   depart: StageDepartOpts;
   /** 챕터·고른 스테이지가 바뀌면 (세이브 chapterView·last 저장) */
   onChange?: () => void;
-  /** [무한 모험] (GDD 6-18, C.738): 있으면 왼쪽 위 버튼 — 누르면 무한 모험 준비 */
-  onEndless?: () => void;
+  /** [무한 모험] (GDD 6-18, C.738): 있으면 왼쪽 위 버튼 — 누르면 무한 모험 창 (C.845: 스테이지 창과 같은 틀) */
+  endless?: EndlessDepartOpts;
+  /** 챕터 맵을 열자마자 무한 모험 창 (모험 기억 — 마지막 출발이 무한 모험, C.792) */
+  endlessOpen?: boolean;
   /** 무한 모험 잠김: 있으면 자물쇠 + 짧은 표시(예 '환생 1회'), 눌러도 안 열림 */
   endlessLocked?: string;
 }
@@ -110,10 +126,9 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
   pickCh.dataset.chapterList = '';
   const tl = el('div', 'bha-chmap__tl');
   tl.append(toWorld, pickCh);
-  const onEndless = h.onEndless;
-  if (onEndless) {
+  if (h.endless) {
     const lockT = h.endlessLocked;
-    const endless = button({ label: ENDLESS_NAME, icon: lockT ? 'i-lock' : 'i-loop', size: 'small', onClick: () => { if (!lockT) onEndless(); } });
+    const endless = button({ label: ENDLESS_NAME, icon: lockT ? 'i-lock' : 'i-loop', size: 'small', onClick: () => { if (!lockT) openEndless(); } });
     endless.dataset.chapterEndless = lockT ? 'locked' : '';
     if (lockT) {
       // 잠김 (C.732 자동 진행 잠금과 같은 방식): 자물쇠 + '환생 1회' 짧은 표시만 — 흐림·aria-disabled
@@ -255,29 +270,91 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
    *  C.844 (마스터AW): 가운데 = 왼쪽 정보 + 가져갈 타일 칸 5개(누르면 고르기 창) · 오른쪽 자동 진행 설정 칸. 아래 줄 = [닫기][자동 진행][출발] — [자동 진행] = 바로 출발 */
   function openStage(): void {
     paintPanel();
+    openDepart(`${mode === 'hard' ? `${DIFF_NAMES.hard} · ` : ''}${sel.id} · ${getChapter(sel.chapter)!.name}`, panel, mode === 'hard', (auto) => { save_(); h.depart.onGo(sel.id, mode, h.depart.picked, auto); });
+  }
+
+  /** 출발 창 틀 (스토리 스테이지 창 · 무한 모험 창 공용 — C.845): 가운데 = 왼쪽 정보 + 타일 칸 5개 | 오른쪽 자동 진행 설정, 아래 = [닫기][자동 진행][출발].
+   *  창 크기 고정(chapterMap.css) — 무엇을 바꿔도 버튼·칸 자리·폭이 같다. 돌려주는 것 = 창 제목 칸(무한 모험 난이도를 바꾸면 글자만 바꾼다) */
+  function openDepart(titleText: string, info: HTMLElement, hard: boolean, go: (auto: boolean) => void): HTMLElement | null {
     const d = h.depart;
     const body = el('div', 'bha-chmap__pbody');
     const left = el('div', 'bha-chmap__pleft');
-    left.append(panel, tileSlots({ factionId: faction.id, deck: d.deck, picked: d.picked, locked: d.tilesLocked }));
+    left.append(info, tileSlots({ factionId: faction.id, deck: d.deck, picked: d.picked, locked: d.tilesLocked }));
     body.append(left, d.autoPanel());
     confirmDialog({
-      title: `${mode === 'hard' ? `${DIFF_NAMES.hard} · ` : ''}${sel.id} · ${getChapter(sel.chapter)!.name}`, content: body, cls: `bha-chmap__dialog${mode === 'hard' ? ' is-hard' : ''}`, onYes: () => {},
+      title: titleText, content: body, cls: `bha-chmap__dialog${hard ? ' is-hard' : ''}`, onYes: () => {},
       actions: (close) => {
         const shut = button({ label: '닫기', icon: 'i-close', size: 'lg', onClick: close }); // 다른 칸과 같은 버튼 틀(픽셀 스킨 도트 모양) — C.844
         shut.dataset.stageClose = '';
         const { row, start } = departRow({
           factionId: faction.id, deck: d.deck, picked: d.picked, tiles: false,
-          onAutoStart: (go) => go(),
+          onAutoStart: (goNow) => goNow(), // [자동 진행] = 바로 자동 출발 (설정은 창 안 칸, C.844)
           ...(d.autoLocked ? { autoLocked: d.autoLocked } : {}),
           ...(d.hpFraction !== undefined ? { hpFraction: d.hpFraction } : {}),
           ...(d.hpNoWarn ? { hpNoWarn: true } : {}),
           lead: shut,
-          onGo: (auto) => { close(); save_(); d.onGo(sel.id, mode, d.picked, auto); },
+          onGo: (auto) => { close(); go(auto); },
         });
         start.dataset.focus = '';
         return row;
       },
     });
+    return body.closest('.bha-modal')?.querySelector<HTMLElement>('.bha-modal__title') ?? null;
+  }
+
+  /** 무한 모험 창 (GDD 6-18 v6.560, C.845): 제목 줄 = '무한 모험 · 챕터 이름' + 오른쪽 [◀] 난이도 n (추천) [▶] / 왼쪽 = 권장 전투력 · 첫 깸 보상 · 나오는 적 · 타일 칸 / 오른쪽 = 자동 진행 설정.
+   *  난이도를 바꾸면 정보만 다시 그린다(창·버튼·칸 그대로, 단계 버튼 칸 폭 고정 — C.816). 제목 = '무한 모험 · 챕터 이름' */
+  function openEndless(): void {
+    const E = h.endless;
+    if (!E) return;
+    let level = clampEndlessLevel(E.level);
+    const info = el('div', 'bha-chmap__panel bha-chmap__einfo');
+    info.dataset.endlessPanel = '';
+    const power = el('span', 'bha-chmap__epower');
+    const down = button({ label: '난이도 내리기', icon: 'i-chevron-left', iconOnly: true, size: 'small', onClick: () => setLevel(level - 1) });
+    down.dataset.levelDown = '';
+    const up = button({ label: '난이도 올리기', icon: 'i-chevron-right', iconOnly: true, size: 'small', onClick: () => setLevel(level + 1) });
+    up.dataset.levelUp = '';
+    const lv = el('b', 'bha-num bha-plan__levelnum');
+    const recB = el('span', 'bha-badge bha-plan__levelrec', '추천');
+    const pick = el('div', 'bha-stepper bha-chmap__level');
+    pick.append(down, lv, recB, up);
+    const top = el('div', 'bha-chmap__etop');
+    top.append(power);
+    const titleText = el('span', 'bha-chmap__etitle');
+    const rew = el('div', 'bha-chmap__reward');
+    const foes = el('div', 'bha-chmap__foes');
+    const mid = el('div', 'bha-chmap__prow');
+    mid.append(rew, foes);
+    info.append(top, mid);
+    const titleOf = (): string => `${ENDLESS_NAME} · ${getChapter(endlessChapterOf(level))!.name}`;
+    function paintE(): void {
+      const ch = getChapter(endlessChapterOf(level))!;
+      power.replaceChildren(recPowerLine(E!.myPower, endlessRA(level).R));
+      lv.textContent = `난이도 ${level}`;
+      pick.dataset.endlessLevel = String(level);
+      const isRec = level === E!.recommended;
+      recB.classList.toggle('is-off', !isRec);
+      if (isRec) { recB.removeAttribute('aria-hidden'); pick.dataset.endlessRec = ''; } else { recB.setAttribute('aria-hidden', 'true'); delete pick.dataset.endlessRec; }
+      down.disabled = level <= 1;
+      up.disabled = level >= BALANCE.provisional.endless.levels;
+      const j = E!.jade(level);
+      const grid = rewardGrid(rewardItemsOf(faction, save, j.n > 0 ? [{ kind: 'jade' as const, n: j.n }] : []), { label: '첫 깸 보상', empty: '없음', ...(j.taken ? { taken: '수령' } : {}) });
+      if (j.taken) grid.classList.add('is-taken');
+      rew.replaceChildren(el('span', 'bha-label', '첫 깸 보상'), grid);
+      foes.replaceChildren(el('span', 'bha-label', '나오는 적'), foeFacesGrid(faction, ch.elements ?? getGround(ch.groundId).elements));
+      titleText.textContent = titleOf();
+    }
+    function setLevel(n: number): void {
+      const v = clampEndlessLevel(n);
+      if (v === level) return;
+      level = v;
+      paintE();
+    }
+    paintE();
+    const titleEl = openDepart(titleOf(), info, false, (auto) => E.onGo(level, h.depart.picked, auto));
+    // 난이도 단계 버튼 = 창 제목 줄 오른쪽 고정 자리 (제목 글자가 바뀌어도 단계 버튼 자리 그대로 — C.816)
+    titleEl?.replaceChildren(titleText, pick);
   }
 
   function paintPanel(): void {
@@ -317,4 +394,5 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
   const app = mountApp(root, { fixed: true, cls: 'bha-chmap bha-v2' }, left, strip);
   app.dataset.screen = 'chapter-map';
   paint();
+  if (h.endlessOpen && h.endless && !h.endlessLocked) openEndless(); // 모험 기억: 마지막 출발이 무한 모험이면 그 창을 바로 (C.792 → C.845)
 }

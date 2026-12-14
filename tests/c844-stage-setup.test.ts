@@ -10,7 +10,7 @@ describe('C.844 스테이지 창 설정 칸', () => {
     expect(cm).toContain('tileSlots({ factionId: faction.id, deck: d.deck, picked: d.picked, locked: d.tilesLocked })');
     expect(cm).toContain('body.append(left, d.autoPanel());');
     expect(cm).toContain('tiles: false,');
-    expect(cm).toContain('onAutoStart: (go) => go(),');
+    expect(cm).toContain('onAutoStart: (goNow) => goNow(),');
     expect(cm).toContain("const shut = button({ label: '닫기', icon: 'i-close', size: 'lg', onClick: close });");
     expect(cm).not.toContain("label: '닫기', variant: 'ghost', size: 'lg'");
   });

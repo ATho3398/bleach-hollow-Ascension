@@ -36,7 +36,7 @@ describe('C.720 #4 모험 준비 머리 = 스테이지 · 챕터 이름', () => 
     const v = read('src/ui/planView.ts');
     expect(v).toContain("const stageHead = h.stageTitle ? el('h2', 'bha-plan__title', h.stageTitle) : null;");
     expect(v).toContain('h.stageChapterName ?? groundName(');
-    expect(read('src/ui/app.ts')).toContain('stageChapterName: chapterOfStage(stageSel.id)!.name');
+    expect(read('src/ui/app.ts')).not.toContain("id: 'expedition-plan'"); // C.845: 모험 준비 화면 폐지(스토리·무한 모두 챕터 맵 창) — planView 는 남은 도우미
   });
 });
 

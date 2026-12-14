@@ -90,3 +90,8 @@
 .bha-autorun .bha-autoabs__head > .bha-btn { min-height: var(--bha-sp-8); height: var(--bha-sp-8); padding: 0 var(--bha-sp-3); font-size: var(--bha-fs-xs); }
 .bha-autorun .bha-row.bha-skinpick__chips { gap: var(--bha-sp-2); }
 .bha-autorun .bha-skinpick__chip { min-height: var(--bha-sp-8); height: var(--bha-sp-8); padding: 0 var(--bha-sp-3); gap: var(--bha-sp-2); font-size: var(--bha-fs-xs); }
+/* C.845 무한 모험 창 (스테이지 창과 같은 틀): 제목 줄 오른쪽 = [◀] 난이도 n (추천) [▶] — 단계 버튼 칸 폭 고정(난이도 숫자 칸 4.6em · '추천' 자리 늘 둠, C.816), 왼쪽 맨 위 = 권장 전투력 */
+.bha-chmap__etop { display: flex; align-items: center; gap: var(--bha-sp-2); }
+.bha-chmap__etitle { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bha-chmap__level { flex: none; margin-left: auto; display: flex; align-items: center; gap: var(--bha-sp-1); }
+.bha-chmap__level > * { flex: none; }

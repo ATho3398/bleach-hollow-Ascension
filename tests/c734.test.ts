@@ -27,7 +27,6 @@ describe('옛 스토리 삭제', () => {
     expect('story' in BALANCE.provisional).toBe(false);
   });
   it("이름 = '스토리 모험': 모험 준비 머리·챕터 맵 제목·결과 창", () => {
-    expect(read('src/ui/app.ts')).toContain("stageTitle: `스토리 모험 · ");
     expect(read('src/ui/chapterMapView.ts')).toContain("'스토리 모험'");
   });
 });

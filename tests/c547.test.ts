@@ -115,12 +115,11 @@ describe('그대로 둔 것', () => {
     expect(guides).not.toContain('@.bha-plan__side');
   });
   it('첫 모험(튜토리얼)은 준비 화면 없이 강제 흐름 그대로', () => {
-    expect(read('src/ui/app.ts')).toContain('if (firstRunPending(s)) return startTutorialRun(faction);\n      chapterMapScreen(faction);'); // C.692 일반 모험 = 챕터 맵 · C.792 그 위 모험 기억(무한)
+    expect(read('src/ui/app.ts')).toContain('if (firstRunPending(s)) return startTutorialRun(faction);'); // C.845: 다음 줄 = 챕터 맵(무한 기억이면 무한 모험 창) // C.692 일반 모험 = 챕터 맵 · C.792 그 위 모험 기억(무한)
   });
   it('GDD 6-2 줄 + 구현 표시', () => {
     const gdd = read('docs/gdd/06-adventure-tiles-tower.md');
-    const s62 = gdd.slice(gdd.indexOf('### 6-2 모험 준비 화면'), gdd.indexOf('### 6-3'));
-    expect(s62).toContain('모험 준비 = 특수던전식 목록 화면');
-    expect(s62).toContain('C.547');
+    const s62 = gdd.slice(gdd.indexOf('### 6-2 모험 고르기·출발'), gdd.indexOf('### 6-3'));
+    expect(s62).toContain('**모험 준비 화면은 없다**'); // C.839·C.845: 옛 특수던전식 준비 화면(C.547) 폐지 — 스테이지 창·무한 모험 창
   });
 });

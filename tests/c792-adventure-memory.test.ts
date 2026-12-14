@@ -41,7 +41,7 @@ describe('C.792 모험 기억', () => {
     const app = read('src/ui/app.ts');
     expect(app).toContain("rememberDepart(s.adventure, { mode: exp.stage?.mode === 'endless' ? 'endless' : 'story'");
     expect(app).toContain('rememberedTiles(s.adventure.memory.tiles, exp.deck).filter(pickableTile)');
-    expect(app).toContain("if (s.adventure.memory.mode === 'endless' && endlessUnlocked(s.rebirth.count)) departScreen(faction, false, undefined, s.adventure.memory.level ?? endlessRecOf(s));");
-    expect(app).toContain('save.adventure.memory.level ?? endlessRecOf(save)');
+    expect(app).toContain("chapterMapScreen(faction, s.adventure.memory.mode === 'endless' && endlessUnlocked(s.rebirth.count));"); // C.845 무한 모험 창을 바로
+    expect(app).toContain('level: s.adventure.memory.level ?? rec,');
   });
 });
