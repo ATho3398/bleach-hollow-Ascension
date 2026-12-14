@@ -64,6 +64,13 @@ describe('환생 연출·결과에 글자 없음 (C.870 — 사용자 "그 애�
     expect(view).toContain('firstJadeRow(RB.firstJade, save.rebirth.count === 0)');
     expect(view).toContain('if (reward.jade) {');
   });
+  it('연출 중엔 버튼이 없다 (선택 커서가 남지 않게, C.871) · 1단계 모습이 빛 속에서 드러난다', () => {
+    const view = src('src/ui/rebirthView.ts');
+    const scene = view.slice(view.indexOf('export function rebirthView'), view.indexOf("const result = h('section'", view.indexOf('export function rebirthView')));
+    expect(scene).not.toContain('button(');
+    expect(scene).toContain('bha-evolve__fig--reveal');
+    expect(src('src/ui/app.ts')).toContain('rebirthView(root, faction, r.record, r, nestScreen, evolvedArtOf(roomOf(faction), s))');
+  });
 });
 
 describe('환생 노력치 상한 = 능력치별·이번 생 노력치 비례 (C.870, GDD 8-1·11-4 v6.584)', () => {

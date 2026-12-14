@@ -19,6 +19,9 @@ import { toward } from './bha/nestLogic';
 import { shownName } from './displayName';
 import { asBack } from './bha/screenBack';
 import { evText } from './bha/nest';
+import { v2Icon } from './bha/iconMap';
+import { heroEl } from './bha/battle';
+import type { ArtUrls } from '../data/art/manifest';
 
 /** 첫 환생 기념 영옥 줄 (C.866 사용자 2026-12-14 "첫 환생 기념 영옥 지급(최대 1회) 이렇게 적어서 보여주삼") */
 export function firstJadeLine(): string {
@@ -151,16 +154,28 @@ export function rebirthFinalText(faction: FactionConfig): { title: string; body:
   return { title: `${faction.rebirth.name} 최종 확인`, body: '되돌릴 수 없다. 흡수한 블록은 전부 이어진다. (직전 상태는 자동 백업된다)' };
 }
 
-/** 연출 길이(ms): 페이드가 끝나면 결과 */
-export const REBIRTH_SCENE_MS = 1600;
+/** 연출 길이(ms): 빛 속에서 1단계 모습이 드러나는 애니(진화 연출과 같은 reveal)가 끝나면 결과 */
+export const REBIRTH_SCENE_MS = 3000;
 
 /**
- * 환생 연출 (GDD 11-4 v6.584, C.870 — 사용자 2026-12-14 "그 애니에 텍스트 자체를 띄우지마. 좆구리니까."): 화면이 하얗게 바랬다가 돌아오는 페이드만, 글자 없음.
- * 결과 = [둥지로] 하나 + 첫 환생이면 '첫 환생 기념 영옥 지급 (최대 1회)' 지급 창(영옥 아이콘·수량). 건너뛰기 = 아이콘 버튼.
+ * 환생 연출 (GDD 11-4 v6.585, C.871 — 사용자 2026-12-14 "그 애니에 텍스트 자체를 띄우지마. 좆구리니까."): 흰 페이드 + 진화 연출과 같은 '변화' 빛 아이콘 속에서
+ * 새 1단계 모습(art)이 드러난다 — 글자·버튼 없음(선택 커서가 남지 않게). 화면을 누르면 바로 결과. 그림이 없으면 빛 아이콘만.
+ * 결과 = [둥지로] 하나 + 첫 환생이면 '첫 환생 기념 영옥 지급 (최대 1회)' 지급 창(영옥 아이콘·수량).
  */
-export function rebirthView(root: HTMLElement, faction: FactionConfig, record: RebirthRecord, reward: { jade: number }, onDone: () => void): void {
+export function rebirthView(root: HTMLElement, faction: FactionConfig, record: RebirthRecord, reward: { jade: number }, onDone: () => void, art?: ArtUrls): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const scene = h('section');
+  scene.dataset.rebirthScene = '';
+  const crack = h('div', 'bha-evolve__crack');
+  crack.append(v2Icon('spark', 'xl'));
+  if (art && (art.src || art.frames?.length || art.rig)) {
+    crack.classList.add('has-fig');
+    const fig = h('div', 'bha-evolve__fig bha-evolve__fig--reveal');
+    fig.dataset.evolveFig = '';
+    fig.append(heroEl(art).root);
+    crack.append(fig);
+  }
+  scene.append(crack);
   const result = h('section', 'bha-evolve__result');
   result.hidden = true;
   result.dataset.rebirthCount = String(record.count);
@@ -169,7 +184,7 @@ export function rebirthView(root: HTMLElement, faction: FactionConfig, record: R
     scene.hidden = true;
     result.hidden = false;
   };
-  scene.append(h('span'), h('div', 'bha-evolve__lines'), asBack(button({ label: '건너뛰기', icon: 'i-chevron-right', iconOnly: true, variant: 'ghost', onClick: show })));
+  scene.addEventListener('click', show); // 건너뛰기 = 화면 누르기 (버튼·글자 없음)
 
   const main = h('div', 'bha-evolve__resmain');
   const home = asBack(button({ label: toward(faction.nestName), icon: 'i-nest', variant: 'primary', size: 'lg', block: true, onClick: () => {
@@ -187,6 +202,6 @@ export function rebirthView(root: HTMLElement, faction: FactionConfig, record: R
     result.append(side);
   }
 
-  mountApp(root, { cls: 'bha-evolve bha-rebirth' }, h('span', 'bha-evolve__burst'), scene, result);
+  mountApp(root, { cls: 'bha-evolve bha-v2 bha-evolvev2 bha-rebirth' }, scene, result);
   timer = setTimeout(show, REBIRTH_SCENE_MS);
 }

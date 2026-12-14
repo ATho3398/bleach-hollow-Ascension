@@ -1850,7 +1850,7 @@ export function startApp(host: HTMLElement): void {
     const r = performRebirth(s);
     if (!r.ok) return void nav.pop();
     persist();
-    nav.reset({ id: 'rebirth-scene', locked: true, render: () => { setBgm('nest'); rebirthView(root, faction, r.record, r, nestScreen); root.scrollTop = 0; } });
+    nav.reset({ id: 'rebirth-scene', locked: true, render: () => { setBgm('nest'); rebirthView(root, faction, r.record, r, nestScreen, evolvedArtOf(roomOf(faction), s)); root.scrollTop = 0; } });
   }
 
   /** 빈사로 모험 나가기 전 확인 창 (GDD 102장 수정 v5.228 5번): 기본 선택 = 아니요. 빈사가 아니면 바로 go */

@@ -1,0 +1,28 @@
+{
+  "first": {
+    "jade": true,
+    "pick": false,
+    "btn": [
+      426,
+      325.53125,
+      296,
+      44
+    ]
+  },
+  "second": {
+    "jade": false,
+    "pick": false,
+    "btn": [
+      426,
+      326.21875,
+      296,
+      44
+    ]
+  },
+  "sceneText": "100050 100015",
+  "sceneButtons": 0,
+  "sceneFig": true,
+  "resultFirstText": "둥지로 첫 환생 기념 영옥 지급 (최대 1회) 10 100050 100015",
+  "resultSecondText": "둥지로 100050 100015",
+  "errors": []
+}
