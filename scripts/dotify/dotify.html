@@ -52,7 +52,8 @@ details ol{padding-left:18px;margin:8px 0 0}
       <label class="dz-drop" id="drop"><b>그림 고르기</b>여기로 끌어다 놓거나 눌러서 선택<input type="file" id="file" accept="image/*"></label>
       <img class="dz-src" id="src" alt="넣은 원본 그림">
       <div class="dz-row"><label for="size">캔버스 크기<small>그림은 외곽선 포함 이 안에 맞춥니다</small></label>
-        <select id="size"><option>32</option><option>48</option><option>64</option><option>96</option></select></div>
+        <select id="size"><option>32</option><option>48</option><option>64</option><option>96</option><option value="0">원본 칸 수(줄이지 않음)</option></select></div>
+      <div class="dz-row"><label for="keep">원본 비율 유지<small>정사각형으로 여백을 채우지 않고 그림 비율대로 저장</small></label><input type="checkbox" id="keep"></div>
       <div class="dz-row"><label for="cell">한 칸 크기(px)<small>0 = 자동 찾기</small></label><input type="number" id="cell" min="0" max="80" step="0.1" value="0"></div>
       <div class="dz-row"><label for="angle">회전(도)<small>시계 반대 방향이 +</small></label><input type="number" id="angle" min="-180" max="180" step="1" value="0"></div>
       <div class="dz-row"><label for="colors">색 수<small>0 = 줄이지 않음</small></label><input type="number" id="colors" min="0" max="64" step="1" value="0"></div>
@@ -273,18 +274,18 @@ function dotify(d,w,h,opt){
     if(opt.strip)g=stripOutline(g);
     g=crop(g);var native=[g.w,g.h];
     g=quantize(g,opt.colors);
-    var mx=opt.size-(opt.line?2:0);
+    var mx=opt.size>0?opt.size-(opt.line?2:0):Infinity;
     g=opt.angle?fitRotate(g,opt.angle,mx):down(g,mx);
     var body=[g.w,g.h];
     if(opt.line)g=outline(g);
-    out.push({grid:center(g,opt.size),cell:cs.c,native:native,body:body,shrunk:Math.max(native[0],native[1])>mx});
+    out.push({grid:opt.keep?g:center(g,opt.size>0?opt.size:Math.max(g.w,g.h)),cell:cs.c,native:native,body:body,shrunk:Math.max(native[0],native[1])>mx});
   });
   return {items:out,alpha:f.alpha};
 }
 window.__dotify=dotify; // 점검용
 
 /* ---------- 화면 ---------- */
-function opts(){return {size:+$('size').value,cell:+$('cell').value||0,angle:+$('angle').value||0,colors:+$('colors').value||0,tol:+$('tol').value,dark:+$('dark').value,strip:$('strip').checked,line:$('line').checked,split:$('split').checked}}
+function opts(){return {size:+$('size').value,cell:+$('cell').value||0,angle:+$('angle').value||0,colors:+$('colors').value||0,tol:+$('tol').value,dark:+$('dark').value,strip:$('strip').checked,line:$('line').checked,keep:$('keep').checked,split:$('split').checked}}
 function toCanvas(g,scale){var c=document.createElement('canvas');c.width=g.w;c.height=g.h;c.getContext('2d').putImageData(new ImageData(g.d,g.w,g.h),0,0);
   if(!scale||scale===1)return c;var b=document.createElement('canvas');b.width=g.w*scale;b.height=g.h*scale;var x=b.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(c,0,0,b.width,b.height);return b}
 function status(t,warn){var s=$('status');s.textContent=t;s.classList.toggle('is-warn',!!warn)}
@@ -304,12 +305,12 @@ function run(){
   var base=srcName.replace(/\.[^.]+$/,'').replace(/[^\w가-힣-]+/g,'_').slice(0,40)||'dot',anyShrunk=false;
   results.forEach(function(r,i){
     var card=document.createElement('div');card.className='dz-card';
-    var big=toCanvas(r.grid,1);big.className='dz-big';big.setAttribute('role','img');big.setAttribute('aria-label',(i+1)+'번 결과 크게 보기');card.appendChild(big);
+    var big=toCanvas(r.grid,1);big.className='dz-big';big.style.aspectRatio=r.grid.w+'/'+r.grid.h;big.setAttribute('role','img');big.setAttribute('aria-label',(i+1)+'번 결과 크게 보기');card.appendChild(big);
     var meta=document.createElement('div');meta.className='dz-meta';
-    var one=new Image();one.src=toCanvas(r.grid,1).toDataURL('image/png');one.width=o.size;one.height=o.size;one.alt=(i+1)+'번 결과 1배';meta.appendChild(one);
+    var one=new Image();one.src=toCanvas(r.grid,1).toDataURL('image/png');one.width=r.grid.w;one.height=r.grid.h;one.alt=(i+1)+'번 결과 1배';meta.appendChild(one);
     var sp=document.createElement('span');sp.textContent='칸 '+r.cell.toFixed(1)+'px · 원본 '+r.native[0]+'×'+r.native[1]+'칸'+(r.shrunk?' → '+r.body[0]+'×'+r.body[1]+' (줄임)':'');meta.appendChild(sp);
     if(r.shrunk)anyShrunk=true;
-    var name=base+(results.length>1?'_'+(i+1):'')+'_'+o.size+'.png';
+    var name=base+(results.length>1?'_'+(i+1):'')+'_'+(r.grid.w===r.grid.h?r.grid.w:r.grid.w+'x'+r.grid.h)+'.png';
     var b=document.createElement('button');b.textContent='저장';b.hidden=!saver;b.className='dz-save';b.onclick=function(){save(toCanvas(r.grid,1),name,b)};meta.appendChild(b);
     card.appendChild(meta);out.appendChild(card);
   });
@@ -330,10 +331,10 @@ var drop=$('drop');
 ['dragleave','drop'].forEach(function(n){drop.addEventListener(n,function(e){e.preventDefault();drop.classList.remove('is-over')})});
 drop.addEventListener('drop',function(e){load(e.dataTransfer.files[0])});
 window.addEventListener('paste',function(e){var it=e.clipboardData&&e.clipboardData.files;if(it&&it[0])load(it[0])});
-['size','cell','angle','colors','tol','dark','strip','line','split'].forEach(function(id){$(id).addEventListener('input',function(){if(id==='tol')$('tolV').textContent=$('tol').value;if(id==='dark')$('darkV').textContent=$('dark').value;schedule()})});
+['size','cell','angle','colors','tol','dark','strip','line','keep','split'].forEach(function(id){$(id).addEventListener('input',function(){if(id==='tol')$('tolV').textContent=$('tol').value;if(id==='dark')$('darkV').textContent=$('dark').value;schedule()})});
 $('saveAll').addEventListener('click',function(){
-  if(!results.length)return;var T=results[0].grid.w,sh=document.createElement('canvas');sh.width=T*results.length;sh.height=T;var x=sh.getContext('2d');
-  results.forEach(function(r,i){x.drawImage(toCanvas(r.grid,1),i*T,0)});
+  if(!results.length)return;var T=results[0].grid.w,W=0,H=0,sh=document.createElement('canvas');results.forEach(function(r){W+=r.grid.w;H=Math.max(H,r.grid.h)});sh.width=W;sh.height=H;var x=sh.getContext('2d'),px=0;
+  results.forEach(function(r){x.drawImage(toCanvas(r.grid,1),px,H-r.grid.h);px+=r.grid.w});
   save(sh,(srcName.replace(/\.[^.]+$/,'').replace(/[^\w가-힣-]+/g,'_').slice(0,40)||'dot')+'_sheet_'+T+'.png',$('saveAll'));
 });
 if(window.claude&&window.claude.use)window.claude.use('downloads').then(function(d){if(!d)return;saver=d;$('hint').textContent='';$('saveAll').disabled=!results.length;
