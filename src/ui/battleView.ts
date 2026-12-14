@@ -428,6 +428,13 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     return c;
   };
   const elementChip = (): HTMLElement => fillElementChip(el('span', 'bha-chip bha-chip--attr'));
+  /** 적 속성 = 적 체력 바 앞(왼쪽) 동그란 속성 그림만 (GDD 7-4, 사용자 2026-12-14 "별도 카드로 적 속성 띄우지 말고, 그냥 체력바 앞에 속성 이미지 동그란거만"): 바 위치·폭은 그대로, 바 앞 여백에 */
+  const foeElDot = el('span', 'bha-v2hp__el');
+  const fillFoeElDot = (): void => {
+    foeElDot.replaceChildren(elementDot(s.enemy.def.element, faction.id));
+    foeElDot.title = elementName(s.enemy.def.element, faction.id);
+  };
+  fillFoeElDot();
 
   // ── 1. 적 이름·약점 (필드 위 한 줄 왼쪽, v2 칩) ──
   const foeName = el('div', 'bha-v2foename');
@@ -436,7 +443,6 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   foeName.append(foeTitle);
   if (opts.boss || s.boss) foeName.append(v2Chip('보스', 'danger')); // 보스 기믹이 있으면 보스 (테스트 바로 전투는 opts.boss 없이 들어온다, C.160)
   else if (enemy.class === 'elite') foeName.append(v2Chip('강적', 'danger'));
-  const weakChip = elementChip();
   const foeHead = el('header', 'bha-v2foehead');
   foeHead.append(foeName);
   // 필드 가운데 칩 줄 (C.160, 핸드오프 Battle.dc.html 의 '강공격·봉인' 칩 자리 left 290·top 45): 알림·임시·패턴·페이즈·졸개 칩을 나·적 그림 사이에 세로로 쌓는다.
@@ -537,6 +543,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     if (enemyHp.maxEl.textContent !== '') enemyHp.maxEl.textContent = '';
   };
   if (foeImmortal) enemyHp.root.dataset.immortal = '';
+  enemyHp.root.prepend(foeElDot);
   drawEnemyHp();
   setHpBar(playerHp, s.player.hp, shownMaxHp());
   // 처형선 (GDD 8-8, C.499 — 사용자 "블록용 처형 선은 다른 색으로"): 적 체력 막대 위 세로선 두 개 — 평타선(처형 특성)·블록선(처형 특수 블록)
@@ -624,7 +631,6 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   // ── 3. 내 상태 칩 (필드 아래 가운데, 나·적 체력 줄 사이 고정 자리 — C.183 UI 검수: 스킬창 범례 줄 오른쪽에 있을 때는 생기면 [막기]·[소모품] 버튼 위로 넘쳐 겹쳤다).
   //    영력(SP) 바·필살 블록은 C.118 에 삭제 (GDD 66장: 필살기는 저장형만) ──
   const voidChip = v2StatusChip('i-void', labels.voidBlock);
-  const chain3Chip = v2StatusChip('i-chain-3', `${labels.chain}${top}`);
   // 전투 상태 칩 ⓘ (GDD 104장 2 — C.176 이 미룬 전투 칩, 공용 infoTip): 폰 = 누르면, PC = 올리면 설명 창
   // C.185 (GDD 111장 4): 전투 칩 ⓘ 창 = 한 줄 요약 → 하는 일 (수치 줄)
   voidChip.root.append(infoTip(labels.voidBlock, () => ({
@@ -634,33 +640,16 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       numLine('사용', `${labels.riskGauge} +${p.riskPerVoidBlock}`, `${p.voidStunSeconds}초 경직(내 공격·블록 생성·블록 사용 멈춤, ${labels.role.guard}만 누를 수 있다)`),
     ] }],
   })));
-  chain3Chip.root.append(infoTip(`${labels.chain}${top}`, { lead: `같은 블록 ${top}개를 붙여 한 번에 쓴 횟수다`, groups: [{ title: SECTION.does, lines: [`${labels.chain}${top}은(는) 추가 효과가 붙는다`] }] }));
   const meStatus = el('div', 'bha-v2status');
-  meStatus.append(voidChip.root, chain3Chip.root);
+  meStatus.append(voidChip.root); // 체인3 사용 횟수 칩 삭제 (GDD 7-4, 사용자 2026-12-14 "전투화면에 3체인 몇번쓴지 왜보여주는거임? 없애") — 폭주 칩 자리는 그대로(맨 아래)
 
   // ── 4. 블록 바 (스킬창, 핸드오프 각인 컷) ──
   const tray = v2TrayEl(cap);
   tray.root.dataset.help = 'battle.tray';
   tray.grid.dataset.help = 'battle.runrow';
   const trayNote = el('p', 'bha-tray__note');
-  // 범례 (핸드오프 `.bha-legend`): 역할 = 색 점 + 글자
-  const legend = el('div', 'bha-legend');
-  legend.dataset.help = 'battle.legend';
-  legend.setAttribute('aria-label', '범례');
-  const legendItem = (color: string, text: string) => {
-    const it = el('span');
-    it.style.setProperty('--c', color);
-    it.style.color = color;
-    it.append(el('i'), text);
-    return it;
-  };
-  // 막기·회복은 블록이 아니라 버튼 (GDD 105장): 범례는 블록 바에 나오는 것만
-  legend.append(
-    legendItem('var(--bha-atk)', labels.role.attack),
-    // 붕옥 블록이 허 블록 자리를 받는 kit(GDD 12-4 v6.052)은 허 블록이 안 나온다
-    ...(p.kit?.blocks.some((b) => b.voidSlot?.riskGain) || p.kit?.riskDrain ? [] : [legendItem('var(--bha-void)', labels.voidBlock)]), // 게이지 소모형(v6.069)도 공허 블록 없음
-    ...(p.combos.length > 0 ? [legendItem('var(--bha-rare)', '콤보 블록')] : []),
-  );
+  // 블록 역할 범례(■공격 ■폭주 ■콤보 색 점)는 삭제 (GDD 7-4, 사용자 2026-12-14 "바랑 캐릭터 창 사이에 공격 폭주 있는거 머임? 필요해 이거?? 광기 수치 그냥 여기에 표시하면 될거같은데") — 그 자리 = 리스크 게이지 칩(아래)
+
 
   // 해방 카드 (GDD 83장, 핸드오프 영력 해방 카드: 스킬창 오른쪽 128px 세로): 블록과 같은 클릭 판정. 게이지가 차면 눌러 해방(한 전투 여러 번), 해방 중에는 남은 시간
   const libOn = p.liberationEnabled;
@@ -762,10 +751,10 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
 
   // 스킬창 (핸드오프 `.bha-skillpanel`, 아래 130px): 맨 윗줄 범례(+해방 중 표시) → 블록 바 8칸(왼쪽) → 해방 카드(오른쪽)
   const legendRow = el('div', 'bha-v2legendrow');
-  legendRow.append(libChip, legend);
+  legendRow.append(libChip);
   if (stanceBtn) libChip.before(stanceBtn);
   // 범례·칩은 줄어들지 않게
-  for (const n of [libChip, legend]) n.style.flexShrink = '0';
+  libChip.style.flexShrink = '0';
   const controls = el('section', 'bha-skillpanel');
   controls.setAttribute('aria-label', '스킬창');
   controls.append(legendRow, roles, tray.root);
@@ -844,7 +833,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     kitRelBtn.addEventListener('click', () => {
       if (app.isConnected && !stopped && canLiberate(s) && !halted()) queue.push({ type: 'liberate' });
     });
-    legend.before(kitRelBtn);
+    legendRow.append(kitRelBtn);
   }
   // 게이지 소모형 (GDD 12-4 v6.069 이치고): 호로화 칩 — 0 이 되면 같은 칩이 무월수련(이름·값)으로 바뀐다. 범례 줄
   const riskDrn = p.kit?.riskDrain ?? null;
@@ -855,11 +844,14 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     riskChipRoot = rc;
     rc.classList.add('bha-riskchip');
     riskChipValue = el('b', 'bha-num', String(Math.round(kitRiskOf(s) ?? opts.risk ?? 0)));
-    rc.append(riskChipName, ' ', riskChipValue, riskChipExtra, infoTip(labels.riskGauge, () => statusInfo('risk', faction, Number(riskChipValue?.textContent ?? 0))));
+    // 원정 리스크 게이지 = 지금/최대 (GDD 7-4, C.867: 옛 위 막대 칩 → 블록 바 위 범례 자리). 초월자 게이지 칩은 값만(옛 그대로)
+    const riskChipMax = riskRel || riskDrn ? '' : `/${BALANCE.provisional.risk.limit}`;
+    const riskNum = el('span', 'bha-num');
+    riskNum.append(riskChipValue, riskChipMax);
+    rc.append(riskChipName, ' ', riskNum, riskChipExtra, infoTip(labels.riskGauge, () => statusInfo('risk', faction, Number(riskChipValue?.textContent ?? 0))));
     rc.setAttribute('aria-label', labels.riskGauge);
     if (kitRelBtn) kitRelBtn.before(rc);
-    else if (riskDrn) legend.before(rc);
-    else bar.prepend(rc);
+    else legendRow.append(rc);
   }
 
   const flashVoid = el('div', 'bha-edgeflash bha-edgeflash--void');
@@ -867,7 +859,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
 
   // 필드 위 한 줄: 왼쪽 = 적 이름·칩, 가운데 = 약점 칩, 오른쪽 = 시간·버튼
   const topRow = el('div', 'bha-v2toprow');
-  topRow.append(foeHead, weakChip, bar);
+  topRow.append(foeHead, bar);
   if (opts.bg) {
     arena.classList.add('has-bg');
     arena.append(sceneBgEl(opts.bg, false));
@@ -1989,8 +1981,6 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     // 상태 칩
     setHidden(voidChip.root, s.voidUsed <= 0);
     if (s.voidUsed > 0) setText(voidChip.value, `${s.voidUsed}회`);
-    setHidden(chain3Chip.root, s.chain3Count <= 0);
-    if (s.chain3Count > 0) setText(chain3Chip.value, `${s.chain3Count}회`);
     // 블록 생성 게이지 (GDD 178장 1·2): 엔진 값을 읽기만 한다
     const sg = spawnGaugeOf(s);
     spawnFill.style.width = `${Math.round(sg.fill * 100)}%`;
@@ -2319,7 +2309,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       actions.append(go);
       inner.append(
         ovMark('i-flag-win'),
-        el('span', 'bha-battle-ov__eyebrow', `${Math.round(elapsedSeconds(s))}초${s.chain3Count > 0 ? ` · ${labels.chain}${top} ${s.chain3Count}` : ''}`),
+        el('span', 'bha-battle-ov__eyebrow', `${Math.round(elapsedSeconds(s))}초`),
         el('h2', 'bha-battle-ov__title', '승리'),
         el('p', 'bha-battle-ov__sub', `${enemyName}을(를) 쓰러뜨렸다.`),
         ...(opts.winRewards?.length ? [(() => {
@@ -2402,8 +2392,8 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
         playOnce(phaseChip, 'is-flash');
       }
       if (ev.kind === 'boss-element') {
-        fillElementChip(weakChip);
-        playOnce(weakChip, 'is-flash');
+        fillFoeElDot();
+        playOnce(foeElDot, 'is-flash');
         showElementBand();
       }
       if (ev.kind === 'boss-summon') playOnce(minionChip, 'is-flash');
