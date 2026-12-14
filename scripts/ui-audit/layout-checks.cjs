@@ -689,4 +689,83 @@ async function scrollSpillInPage() {
   return out;
 }
 
-module.exports = { scrollSpillInPage, layoutInPage, fingerprintInPage, clickablesInPage, markInPage, selectedTabInPage };
+/** ⑭ 상태가 바뀌어도 버튼 자리 고정 (C.816 — 사용자 2026-12-10 "버튼 위치가 바뀌는건 uiux적으로 최악 … 몇번을 강조하냐"). 비동기.
+ *  ◀ n ▶ · [−][+] 같은 스테퍼는 값을 끝까지 올렸다 끝까지 내려 보고(원래 값으로 되돌림), 탭 줄은 탭을 하나씩 눌러 보고(원래 탭으로 되돌림)
+ *  묶음 안 버튼들의 x·y·폭이 조금이라도(0.5px 넘게) 바뀌면 문제 */
+async function stableControlsInPage() {
+  const out = [];
+  const lcd = document.querySelector('.bha-lcd');
+  if (!lcd) return out;
+  const SKIP = '.bha-dev__side, .bha-testband, [data-audit-skip], .bha-toast, .bha-toasts, .bha-test, .bha-dev__nav';
+  const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 40))));
+  const bhaCls = (e) => [...(e.classList || [])].filter((c) => c.startsWith('bha-') && c !== 'bha-sel').slice(0, 2).join('.');
+  const keyOf = (e) => `${e.tagName.toLowerCase()}.${bhaCls(e) || bhaCls(e.parentElement || e) || '?'}`;
+  const pathOf = (e) => { const parts = []; for (let p = e; p && p !== document.body && parts.length < 4; p = p.parentElement) { const c = bhaCls(p); if (c) parts.unshift(c.split('.')[0]); } return parts.join(' > '); };
+  const vis = (e) => { if (!e || !e.isConnected || e.closest(SKIP) || e.closest('[hidden]')) return false; const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; for (let p = e; p; p = p.parentElement) { const st = getComputedStyle(p); if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) < 0.05) return false; } return true; };
+  const off = (b) => b.disabled || b.getAttribute('aria-disabled') === 'true' || b.classList.contains('is-disabled');
+  // 묶음을 다시 찾는 길(다시 그려져도): .bha-lcd 아래 자식 번호 사슬
+  const cssPath = (e) => { const seg = []; for (let p = e; p && p !== lcd; p = p.parentElement) { const i = [...p.parentElement.children].indexOf(p); seg.unshift(i); } return seg; };
+  const byPath = (seg) => { let p = lcd; for (const i of seg) { p = p && p.children[i]; } return p || null; };
+  const label = (b) => (b.getAttribute('aria-label') || b.textContent || '').replace(/\s+/g, ' ').trim();
+  const icon = (b) => [...b.querySelectorAll('use')].map((u) => `${u.getAttribute('href') || ''} ${u.dataset.i || ''}`).join(' ');
+  // 스테퍼 버튼 = 보이는 글이 화살표·± 기호뿐(또는 아이콘만)인 버튼. 뒤로·닫기·화면 이동 버튼('◀ 돌아가기' 등)은 아님 — 눌러 보면 화면을 떠난다
+  const stepGlyph = (b) => { const t = (b.textContent || '').replace(/\s+/g, ''); return t === '' || /^(◀|▶|<|>|‹|›|−|-|－|\+|＋)$/.test(t); };
+  const navAway = (b) => /뒤로|돌아가|닫기|월드맵|나가기|취소/.test(`${b.getAttribute('aria-label') || ''} ${b.textContent || ''}`);
+  const isPrev = (b) => stepGlyph(b) && !navAway(b) && (/^(◀|<|‹|−|-|－)$/.test(label(b)) || /이전|줄이기|내리기|낮추|왼쪽으로/.test(b.getAttribute('aria-label') || '') || /chevron-left|i-minus|i-left|arrow-left|v2-minus/.test(icon(b)));
+  const isNext = (b) => stepGlyph(b) && !navAway(b) && (/^(▶|>|›|\+|＋)$/.test(label(b)) || /다음|늘리기|올리기|높이|오른쪽으로/.test(b.getAttribute('aria-label') || '') || /chevron-right|i-plus|i-right|arrow-right|v2-plus/.test(icon(b)));
+  const measure = (g) => [...g.querySelectorAll('button, [role="tab"]')].filter(vis).map((b) => { const r = b.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, t: label(b).slice(0, 16) }; });
+  const compare = (g, snaps, why) => {
+    const n = snaps[0].length;
+    if (snaps.some((s) => s.length !== n)) { out.push({ kind: '버튼 자리 바뀜', key: keyOf(g), detail: `${why}: 버튼 수가 ${[...new Set(snaps.map((s) => s.length))].join('/')} 로 바뀜`, rect: null, path: pathOf(g) }); return; }
+    for (let k = 0; k < n; k++) {
+      const xs = snaps.map((s) => s[k].x), ys = snaps.map((s) => s[k].y), ws = snaps.map((s) => s[k].w);
+      const d = (a) => Math.max(...a) - Math.min(...a);
+      if (d(xs) > 0.5 || d(ys) > 0.5 || d(ws) > 0.5) { out.push({ kind: '버튼 자리 바뀜', key: `${keyOf(g)}|${snaps[0][k].t}`, detail: `${why}: '${snaps[0][k].t}' 버튼 x ${d(xs).toFixed(1)} · y ${d(ys).toFixed(1)} · 폭 ${d(ws).toFixed(1)}px 움직임`, rect: null, path: pathOf(g) }); return; }
+    }
+  };
+  const seen = new Set();
+  // ── 스테퍼 ──
+  const prevs = [...lcd.querySelectorAll('button')].filter((b) => vis(b) && isPrev(b));
+  for (const p0 of prevs) {
+    let g = null;
+    for (let a = p0.parentElement, d = 0; a && a !== lcd && d < 3 && !a.matches('.bha-app, .bha-lcdpage__body, .bha-lcdpage__col, .bha-stage'); a = a.parentElement, d++) {
+      const nx = [...a.querySelectorAll('button')].find((b) => b !== p0 && vis(b) && isNext(b));
+      if (nx) { g = a; break; }
+    }
+    if (!g || seen.has(g)) continue;
+    seen.add(g);
+    const seg = cssPath(g);
+    const orig = g.textContent;
+    const btn = (want) => { const gg = byPath(seg); if (!gg) return null; return [...gg.querySelectorAll('button')].find((b) => vis(b) && (want === 'next' ? isNext(b) : isPrev(b))) || null; };
+    const snaps = [measure(g)];
+    let ups = 0, lost = false;
+    for (let i = 0; i < 12; i++) { const b = btn('next'); if (!b || off(b)) break; b.click(); ups++; await frame(); const gg = byPath(seg); if (!gg) { lost = true; break; } snaps.push(measure(gg)); }
+    if (!lost) for (let i = 0; i < ups + 12; i++) { const b = btn('prev'); if (!b || off(b)) break; b.click(); await frame(); const gg = byPath(seg); if (!gg) { lost = true; break; } snaps.push(measure(gg)); }
+    // 되돌리기: 처음 글이 될 때까지 다음
+    for (let i = 0; i < 30 && !lost; i++) { const gg = byPath(seg); if (!gg || gg.textContent === orig) break; const b = btn('next'); if (!b || off(b)) break; b.click(); await frame(); }
+    if (snaps.length > 1) compare(byPath(seg) || g, snaps, '값을 바꿔 가며');
+  }
+  // ── 탭 줄 ──
+  for (const tl of [...lcd.querySelectorAll('[role="tablist"]')].filter(vis)) {
+    const tabs = [...tl.querySelectorAll('[role="tab"]')].filter(vis);
+    if (tabs.length < 2 || seen.has(tl)) continue;
+    seen.add(tl);
+    const seg = cssPath(tl);
+    const sel = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true' || t.classList.contains('is-active'));
+    const snaps = [measure(tl)];
+    for (let i = 0; i < tabs.length && i < 8; i++) {
+      if (i === sel) continue;
+      const cur = byPath(seg); const t = cur && [...cur.querySelectorAll('[role="tab"]')].filter(vis)[i];
+      if (!t || off(t)) continue;
+      t.click(); await frame();
+      const now = byPath(seg); if (!now) break;
+      snaps.push(measure(now));
+    }
+    const cur = byPath(seg); const back = cur && [...cur.querySelectorAll('[role="tab"]')].filter(vis)[Math.max(0, sel)];
+    if (back) { back.click(); await frame(); }
+    if (snaps.length > 1) compare(byPath(seg) || tl, snaps, '탭을 바꿔 가며');
+  }
+  return out;
+}
+
+module.exports = { stableControlsInPage, scrollSpillInPage, layoutInPage, fingerprintInPage, clickablesInPage, markInPage, selectedTabInPage };

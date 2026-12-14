@@ -27,6 +27,7 @@ export interface MarketHandlers {
 
 /** 캐릭터 발 자리: 월드맵 물건 오른쪽 옆 (방에서 막 들어온 모습) */
 export const MARKET_CHAR_DX = 17; // C.770: 13 이면 칼끝이 월드맵 이름표에 걸렸다(UI 전수조사)
+export const MARKET_CHAR_DY = 5; // C.846: 4 면 머리가 대장장이 이름표에 걸렸다(픽셀 스킨 2차 C.842 뒤 이름표가 커짐 — UI 전수조사)
 
 /** 지금 장터에 서 있는 자리: 우라하라는 와 있을 때만 (GDD 127장 2). 온천은 월드맵 장소로 옮겨 장터에 없다 (GDD 153장 1 — 이름 market.props.spa 만 남김) */
 export function marketSpots(save: Pick<SaveData, 'shared'>, nowMs: number = Date.now()): MarketSpot[] {
@@ -90,7 +91,7 @@ export function marketView(dev: Device, faction: FactionConfig, save: SaveData, 
   char.classList.add('bha-market__char');
   applyCarePose(char, save.nest); // 돌봄 상태 자세 (GDD 171장)
   scene.append(char);
-  floor.push({ el: char, foot: { x: Math.min(96, mk.exit.x + MARKET_CHAR_DX), y: mk.exit.y + 4 }, kind: 'char' });
+  floor.push({ el: char, foot: { x: Math.min(96, mk.exit.x + MARKET_CHAR_DX), y: mk.exit.y + MARKET_CHAR_DY }, kind: 'char' });
   if (here) scene.dataset.wanderer = '';
   const place = () => layoutOnFloor(scene, mk.floor, floor);
   place();

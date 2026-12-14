@@ -40,7 +40,7 @@ const JOBS = [
 // ───────────────────────── 작업자 (한 작업 = 세이브 한 벌 × 종족 × 방향) ─────────────────────────
 async function worker(job, url) {
   const { chromium } = require('playwright');
-  const { scrollSpillInPage, layoutInPage, fingerprintInPage, clickablesInPage, markInPage, selectedTabInPage } = require('./ui-audit/layout-checks.cjs');
+  const { stableControlsInPage, scrollSpillInPage, layoutInPage, fingerprintInPage, clickablesInPage, markInPage, selectedTabInPage } = require('./ui-audit/layout-checks.cjs');
   const { SCREENS } = require('./ui-audit/screens.cjs');
   const states = []; // { name, fp, shot, issues }
   const errors = [];
@@ -135,6 +135,11 @@ async function worker(job, url) {
     if (!noShots) {
       shot = `${job.id}-${String(++shotN).padStart(3, '0')}-${name.replace(/[^\w가-힣-]+/g, '_').slice(0, 60)}.png`;
       await page.screenshot({ path: path.join(SHOTS, shot) }).catch(() => { shot = null; });
+    }
+    // ⑭ 버튼 자리 고정 (C.816): 스테퍼 값·탭을 바꿔 가며 묶음 안 버튼 자리를 잰다(원래 상태로 되돌림) — 캡처 뒤에
+    if (!process.env.UI_AUDIT_NO_STABLE) {
+      const sc = await page.evaluate(stableControlsInPage).catch((e) => [{ kind: '검사 실패', key: 'stable', detail: String(e.message).slice(0, 120) }]);
+      issues = issues.concat(sc);
     }
     states.push({ name, shot, issues });
     return true;
