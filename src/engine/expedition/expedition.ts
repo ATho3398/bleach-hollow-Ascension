@@ -955,8 +955,11 @@ function enterMazeCell(exp: ExpeditionState, id: string, meet?: WandererMeetCtx)
   const b = exp.branch!;
   const node = m.cells[id]!;
   exp.elapsedSeconds += EX.secondsPerTile;
-  const near = recordEvolutionStep(exp.evolution);
-  if (near !== null) exp.events.push({ kind: 'evolution-near', level: near });
+  // 진화 걸음: 스토리 모험은 한 칸 = evoStepScale 걸음 (C.843 성장 보정 — 짧아진 모험이 옛 길이만큼 진화를 당김)
+  for (let i = storyGrowthScale(exp, 'steps'); i > 0; i--) {
+    const near = recordEvolutionStep(exp.evolution);
+    if (near !== null) exp.events.push({ kind: 'evolution-near', level: near });
+  }
   exp.hunger += PX.hungerPerTile * (mutationMods(exp.mutation).hungerMult ?? 1) * traitHungerMult(exp) * stageModeMult(exp, 'hunger');
   if (exp.hunger >= PX.hungerMax) {
     exp.hunger = PX.hungerMax;
@@ -1252,6 +1255,18 @@ function pickEnemy(exp: ExpeditionState, cls: 'normal' | 'elite', source: string
 }
 
 /** 모험 갈래 보상 배율 (일반 ×1 · 어려움 ×1.5 — v6.423 — 먹이·노력치·골드, C.678). 스테이지 모험이 아니면 1 */
+/** 스토리 모험 성장 보정 (GDD 6-17 v6.558, C.843 — 모험을 짧게 줄인 만큼 스테이지 한 판 성장량을 옛 길이와 비슷하게, provisional balance adventure.stageMap):
+ *  스토리 스테이지 모드(무한 모드·던전 아님)만 — 'steps' = 한 칸 걸을 때 진화 걸음 수(evoStepScale), 'fight' = 전투 먹이·골드 배율(fightRewardScale), 'ev' = 흡수 노력치 배율(fightRewardScale × evScaleShare[챕터], 최소 1). 그 밖 1 */
+export function storyGrowthScale(exp: Pick<ExpeditionState, 'stage'> & { branch?: { dungeon?: string | null } | null }, k: 'steps' | 'fight' | 'ev'): number {
+  const st = exp.stage;
+  if (!st || st.mode === 'endless' || exp.branch?.dungeon) return 1;
+  const SM = BALANCE.provisional.adventure.stageMap;
+  if (k === 'steps') return SM.evoStepScale[st.id] ?? 1;
+  const f = SM.fightRewardScale[st.id] ?? 1;
+  const ch = Number(st.id.split('-')[0]) || 1;
+  return k === 'fight' ? f : Math.max(1, f * (SM.evScaleShare[ch - 1] ?? 1));
+}
+
 export function stageRewardMult(exp: Pick<ExpeditionState, 'stage'>): number {
   if (!exp.stage) return 1;
   const k = BALANCE.provisional.adventure.modes[exp.stage.diff]?.reward ?? 1;
@@ -1451,8 +1466,8 @@ function startBattleAt(
   if (m.voidMult && m.voidMult !== 1) params.voidChanceBonus = (params.voidChanceBonus ?? 0) + BALANCE.provisional.combat.voidChance * (m.voidMult - 1);
   if (m.enemyFirstStrike) params.enemyFirstStrike = true;
   // 보상 = 난이도 ★·연속 클리어 배율 (GDD 32-1 5·11번, 재화마다 다름): rewardMult 는 먹이 굴림 배율, 골드는 goldMult 에 (골드 ÷ 먹이) 비를 곱해 따로 간다. 리스크는 그대로
-  const foodK = difficultyRewardMultiplier(exp.difficulty, exp.streak) * stageRewardMult(exp);
-  const goldK = difficultyGoldMultiplier(exp.difficulty, exp.streak) * stageRewardMult(exp);
+  const foodK = difficultyRewardMultiplier(exp.difficulty, exp.streak) * stageRewardMult(exp) * storyGrowthScale(exp, 'fight'); // 스토리 성장 보정 (C.843)
+  const goldK = difficultyGoldMultiplier(exp.difficulty, exp.streak) * stageRewardMult(exp) * storyGrowthScale(exp, 'fight');
   let rewardMult = (m.rewardMult ?? 1) * foodK * dyingReward(exp) * lapRewardMult(exp.lap) * petRewardMult(exp); // 콘 = 모험 보상 + (먹이·골드, C.659) // 빈사면 보상 절반 (GDD 102장 수정), 이어하기 배율 (121장 5)
   const goldMult = (m.goldMult ?? 1) * (goldK / foodK);
   let trap = false;
@@ -1855,7 +1870,7 @@ export function chooseAbsorb(exp: ExpeditionState, traitId: string | null, repla
   // 속성 강화 (GDD 84장 8번): 특성·속성 카운트가 있는 갈래면 그 적 속성 강화 +1 — 이미 가진 계열이어도, 100 뒤에도 센다(효과는 100 에서 멈춤)
   const enhance = mode !== 'stat' ? addEnhance(exp.build, offer.element) : undefined;
   logAbsorb(exp, offer, true, traitId, mode, enhance);
-  const ev = scaleEvBy(absorbEvOf(offer, mode, exp.difficulty, exp.streak), stageRewardMult(exp));
+  const ev = scaleEvBy(absorbEvOf(offer, mode, exp.difficulty, exp.streak), stageRewardMult(exp) * storyGrowthScale(exp, 'ev')); // 스토리 성장 보정 (C.843)
   const evK = dyingReward(exp) * lapRewardMult(exp.lap); // 빈사면 노력치 절반 (GDD 102장 수정), 이어하기 배율 (121장 5)
   recordEvolutionAbsorb(exp.evolution, offer.element, evK === 1 ? ev : Object.fromEntries(Object.entries(ev).map(([k, v]) => [k, (v ?? 0) * evK])), mode !== 'stat', (exp.evBlocked ??= {}));
   for (let i = 0; i < AX.bonusTiles; i++) drawTile(exp, 1, 'absorb');

@@ -3,9 +3,9 @@
 // 실행: npx vite-node scripts/build-story-maps.ts            — 굳힌 맵이 없는 스테이지·바퀴만 채운다(있는 맵은 그대로)
 //       npx vite-node scripts/build-story-maps.ts -- --rebuild [--only=1-1,1-2]  — 다시 만든다(맵이 바뀐다 — 마스터 지시 때만)
 // 규칙 (balance provisional.adventure.stageMap): 한 바퀴 걸음 = lapSteps[스테이지] · 출발 = 오른쪽 위(짝수 바퀴는 오른쪽 아래 — 바퀴마다 모양이 뒤집힘)에서 왼쪽으로 · 줄 사이 한 칸 이음 ·
-//   내용 칸 = 챕터 contentChance 비율로 뽑고(휴식 가중치 = restWeight, 강적·휴식은 eliteRestFrom 걸음부터, 바퀴마다 minPerLap — 강적 ≥ 1) 전투+강적 수가 lapFights 에 가장 가까운 시드 ·
+//   내용 칸 = 챕터 contentChance 비율로 뽑고(휴식 가중치 = restWeight, 강적·휴식은 stageMap.eliteRestFrom 걸음부터, 바퀴마다 minPerLap — 강적 ≥ 1) 전투+강적 수가 lapFights 에 가장 가까운 시드 ·
 //   마지막 바퀴 끝방 = 보스방(앞 칸 휴식 고정 없음 — C.837 v6.552) · 그 전 바퀴 끝방 = 출구(바퀴 끝 창).
-//   C.837: 시드 소금 'line' → 'line2'(맵이 바뀌어 옛 맵 위 진행 중 판은 시드가 달라 reseatStoryBranch 가 새 맵으로 옮겨 앉힘)
+//   C.837: 시드 소금 'line' → 'line2' · C.843: → 'line3'(맵이 바뀌어 옛 맵 위 진행 중 판은 시드가 달라 reseatStoryBranch 가 새 맵으로 옮겨 앉힘)
 import { writeFileSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { BALANCE } from '../src/config/balance';
@@ -58,7 +58,7 @@ export function lineLap(seed: number, steps: number, chapter: number, lap: numbe
   const W = MAZE_CONTENT.map((k) => [k, k === 'rest' ? SM.restWeight : MZ.weights[k]] as [MazeContent, number]).filter(([, v]) => v > 0);
   for (let i = 1; i < ids.length - 1; i++) {
     if (nextFloat(rng) >= chance) continue;
-    const pool = W.filter(([k]) => i >= MZ.eliteRestFrom || (k !== 'elite' && k !== 'rest'));
+    const pool = W.filter(([k]) => i >= SM.eliteRestFrom || (k !== 'elite' && k !== 'rest'));
     let r = nextFloat(rng) * pool.reduce((a, [, v]) => a + v, 0);
     for (const [k, v] of pool) {
       r -= v;
@@ -71,7 +71,7 @@ export function lineLap(seed: number, steps: number, chapter: number, lap: numbe
   // 바퀴마다 minPerLap (빈 길 칸 하나를 그 종류로 — C.837: 강적만, 휴식 ≥ 1 없음)
   for (const [kind, need] of Object.entries(SM.minPerLap) as [MazeContent, number][]) {
     for (let have = ids.filter((id) => cells[id]!.kind === kind).length; have < need; have++) {
-      const spots = ids.filter((id, i) => i >= MZ.eliteRestFrom && i < ids.length - 1 && cells[id]!.kind === 'path');
+      const spots = ids.filter((id, i) => i >= SM.eliteRestFrom && i < ids.length - 1 && cells[id]!.kind === 'path');
       if (!spots.length) break;
       cells[spots[nextInt(rng, spots.length)]!]!.kind = kind;
     }
@@ -86,7 +86,7 @@ function buildStage(st: StageDef): Maze[] {
   const out: Maze[] = [];
   for (let lap = 1; lap <= st.laps; lap++) {
     const last = lap === st.laps;
-    const base = stageMapSeed(st.id, lap, 'line2');
+    const base = stageMapSeed(st.id, lap, 'line3');
     let best: Maze | null = null;
     let bestD = Infinity;
     for (let k = 0; k < 20000 && bestD > 0; k++) {

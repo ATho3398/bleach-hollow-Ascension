@@ -1,4 +1,4 @@
-// C.837 proof: 스토리 모험 짧아진 외길 맵 (GDD 6-17 v6.552). PC 844×390 1배. (C.736 proof 바탕)
+// C.843 proof: 스토리 모험 = 모험 전체 8~20걸음 외길 맵 (GDD 6-17 v6.558) — 스테이지 모든 바퀴를 한 장에. PC 844×390 1배. (C.736 proof 바탕)
 // 걷기 장면 = 엔진으로 원정을 그 장면까지 걸어 원정 중간 저장(activeExpedition)에 넣고 이어하기로 연다(C.733 방식). 전체 지도 = 굳힌 맵을 mazeView 로 다 보이게 그린 것(확인용).
 // 실행: C745_DEV=http://localhost:5173/ node scripts/c736-proof.cjs [저장 폴더]
 const fs = require('node:fs');
@@ -6,7 +6,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const DEV = process.env.C745_DEV || 'http://localhost:5173/';
-const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c837'));
+const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'docs/captures/c843'));
 const PC = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -82,36 +82,34 @@ async function shot(browser, scene, file, proof) {
   await page.close();
 }
 
-/** 굳힌 맵 전체 (모든 칸 보임) */
-async function full(browser, id, lap, file, proof, endless) {
+/** 스테이지 모든 바퀴 굳힌 맵 (모든 칸 보임) */
+async function full(browser, id, _lap, file, proof) {
   const page = await browser.newPage(PC);
   page.on('pageerror', (e) => proof.errors.push(`${file}: ${e.message}`));
   await page.goto(`${DEV}?test=1`);
   await wait(1200);
-  proof.facts[file] = await page.evaluate(async ({ id, lap, endless }) => {
+  proof.facts[file] = await page.evaluate(async ({ id }) => {
     const MP = await import('/src/data/adventure/maps/index.ts');
     const MV = await import('/src/ui/bha/mazeView.ts');
-    const E = await import('/src/engine/expedition/index.ts');
-    const MZ = await import('/src/engine/expedition/maze.ts');
-    const G = await import('/src/game.ts');
-    let m = MP.stageLapMaze(id, lap);
-    if (endless) {
-      const s = G.newSaveData('hollow', 0);
-      const exp = E.createExpedition({ factionId: 'hollow', seed: endless, hunger: 0, condition: 100, deck: [], build: s.build, evolution: s.evolution, stage: { id: '1-1', diff: 'normal', mode: 'endless', level: 3 }, branch: { auto: false } });
-      m = E.branchMapOf(exp);
-    }
-    const cell = Math.floor(Math.min(780 / m.width, 330 / m.height));
+    const A = await import('/src/data/adventure/index.ts');
+    const st = A.getStage(id);
+    const maps = Array.from({ length: st.laps }, (_, i) => MP.stageLapMaze(id, i + 1));
+    const W = Math.max(...maps.map((m) => m.width)), H = Math.max(...maps.map((m) => m.height));
+    const cell = Math.floor(Math.min(800 / (W * maps.length + maps.length), 300 / H));
     document.body.innerHTML = '';
     const wrap = document.createElement('div');
-    wrap.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--bha-bg, #111);color:#ddd;font:14px sans-serif';
+    wrap.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--bha-bg, #111);color:#ddd;font:14px sans-serif';
     const cap = document.createElement('div');
-    const forks = MZ.mazeForkCount(m);
-    const gap = MZ.mazeMinForkGap(m);
-    cap.textContent = endless ? `무한 모험 미로 (${m.width}×${m.height}) · 갈림길 ${forks}개 · 갈림길 사이 최소 일반 칸 ${gap}` : `${id} · ${lap}바퀴 외길 고정 맵 (${m.width}×${m.height}, 목적지 ${m.goalKind === 'boss' ? '보스방' : '출구'}) · 갈림길 ${forks}개`;
-    wrap.append(cap, MV.mazeView({ maze: m, at: m.start, visited: [], known: Object.keys(m.cells), cell }));
+    const steps = maps.map((m) => Object.keys(m.cells).length - 1);
+    const kinds = maps.flatMap((m) => Object.values(m.cells).map((c) => c.kind));
+    cap.textContent = `${id} · ${st.laps}바퀴 × ${steps[0]}걸음 = 모험 전체 ${steps.reduce((a, b) => a + b, 0)}걸음 · 전투 ${kinds.filter((k) => k === 'battle' || k === 'elite').length} · 휴식 ${kinds.filter((k) => k === 'rest').length} (왼쪽부터 1바퀴)`;
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:12px;align-items:center';
+    for (const m of maps) row.append(MV.mazeView({ maze: m, at: m.start, visited: [], known: Object.keys(m.cells), cell }));
+    wrap.append(cap, row);
     document.body.append(wrap);
-    return { size: `${m.width}x${m.height}`, cells: Object.keys(m.cells).length, goalKind: m.goalKind, forks, minForkGap: gap };
-  }, { id, lap, endless });
+    return { laps: st.laps, steps, total: steps.reduce((a, b) => a + b, 0), goal: maps.map((m) => m.goalKind) };
+  }, { id });
   await wait(300);
   await page.screenshot({ path: path.join(OUT, file) });
   await page.close();
@@ -122,9 +120,9 @@ async function full(browser, id, lap, file, proof, endless) {
   const browser = await chromium.launch();
   const proof = { errors: [], facts: {} };
   const tries = [
-    () => full(browser, '1-1', 1, '01-1-1-lap1-map.png', proof),
-    () => full(browser, '1-4', 2, '02-1-4-lap2-map.png', proof),
-    () => full(browser, '2-1', 1, '03-2-1-lap1-map.png', proof),
+    () => full(browser, '1-1', 0, '01-1-1-all.png', proof),
+    () => full(browser, '1-4', 0, '02-1-4-all.png', proof),
+    () => full(browser, '2-1', 0, '03-2-1-all.png', proof),
   ];
   for (const f of tries) { try { await f(); } catch (e) { proof.errors.push(String(e).slice(0, 300)); } }
   fs.writeFileSync(path.join(OUT, 'proof.json'), JSON.stringify(proof, null, 2));

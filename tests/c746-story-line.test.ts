@@ -8,7 +8,7 @@ import { stageLapMaze } from '../src/data/adventure/maps';
 import { MAZE_DUNGEONS } from '../src/data/maze';
 import {
   advance, branchChoices, branchMapOf, chooseContinue, chooseRelease, createExpedition, finishBattle, finishRest, botEvent, isStageLapEnd, reseatStoryBranch,
-  serializeExpedition, startBattle, stageLapSeedOf, type ExpeditionState,
+  serializeExpedition, startBattle, stageLapSeedOf, storyGrowthScale, type ExpeditionState,
 } from '../src/engine/expedition';
 import { defaultMazeSpec, forkGapErrors, generateMaze, mazeErrors, mazeForkCount, mazeLengthRange, mazeMinForkGap, mazeRules } from '../src/engine/expedition/maze';
 import { newSaveData, readActiveExpedition } from '../src/game';
@@ -63,22 +63,45 @@ describe('C.746 스토리 모험 = 외길 고정 맵', () => {
       }
     }
   });
-  it('C.837 걸음 수: 1-1 = 2바퀴 × 7걸음 · 1챕터 바퀴 ≤ 12 · 2챕터부터 15~20 · 휴식 칸 걸음당 ≤ 3.5%', () => {
-    const one = STAGES.find((s) => s.id === '1-1')!;
-    expect(one.laps).toBe(2);
-    expect(SM.lapSteps['1-1']).toBeLessThanOrEqual(8);
-    let steps = 0, rest = 0;
+  it('C.843 걸음 수 = 모험 전체(바퀴 × 바퀴 걸음): 1-1 = 2바퀴 ≤ 8 · 1챕터 8~12 늘어남 · 2챕터부터 15~20 · 휴식 칸 걸음당 ≤ 3.5%', () => {
+    const total = (id: string) => STAGES.find((s) => s.id === id)!.laps * SM.lapSteps[id]!;
+    expect(STAGES.find((s) => s.id === '1-1')!.laps).toBe(2);
+    expect(total('1-1')).toBeLessThanOrEqual(8);
+    let prev = 0, steps = 0, rest = 0;
     for (const st of STAGES) {
-      const n = SM.lapSteps[st.id]!;
-      if (st.chapter === 1) expect(n, st.id).toBeLessThanOrEqual(12);
-      else expect(n >= 15 && n <= 20, st.id).toBe(true);
+      const t = total(st.id);
+      if (st.chapter === 1) {
+        expect(t >= 8 && t <= 12 && t >= prev, st.id).toBe(true);
+        prev = t;
+      } else expect(t >= 15 && t <= 20, st.id).toBe(true);
       for (let lap = 1; lap <= st.laps; lap++) {
-        steps += n;
+        steps += SM.lapSteps[st.id]!;
         rest += Object.values(stageLapMaze(st.id, lap)!.cells).filter((c) => c.kind === 'rest').length;
       }
     }
     expect(rest / steps).toBeLessThan(0.035);
     expect('bossRestAhead' in SM).toBe(false);
+  });
+  it('C.843 외길 강적·휴식 = 바퀴 출발에서 eliteRestFrom 걸음부터', () => {
+    for (const st of STAGES) for (let lap = 1; lap <= st.laps; lap++) {
+      const m = stageLapMaze(st.id, lap)!;
+      const line = [m.start];
+      while (line[line.length - 1] !== m.goal) line.push(m.cells[line[line.length - 1]!]!.next[0]!);
+      line.slice(0, SM.eliteRestFrom).forEach((id) => expect(['elite', 'rest'], `${st.id} ${lap} ${id}`).not.toContain(m.cells[id]!.kind));
+    }
+  });
+  it('C.843 성장 보정: 스토리 스테이지 = evoStepScale 진화 걸음 · fightRewardScale · 무한 모드 1', () => {
+    const e = stageExp('2-1');
+    const s0 = e.evolution.steps;
+    advance(e);
+    expect(e.evolution.steps - s0).toBe(SM.evoStepScale['2-1']);
+    expect(storyGrowthScale(e, 'fight')).toBe(SM.fightRewardScale['2-1']);
+    expect(storyGrowthScale(e, 'ev')).toBeCloseTo(Math.max(1, SM.fightRewardScale['2-1']! * SM.evScaleShare[1]!));
+    for (const st of STAGES) expect(SM.evoStepScale[st.id]! >= 1 && SM.fightRewardScale[st.id]! >= 1, st.id).toBe(true);
+    const en = stageExp('2-1');
+    en.stage!.mode = 'endless';
+    expect(storyGrowthScale(en, 'steps')).toBe(1);
+    expect(storyGrowthScale(en, 'fight')).toBe(1);
   });
   it('외길 전투 수 = 옛 갈림길 맵 자동 진행 평균(lapFights)', () => {
     for (const st of STAGES) for (let lap = 1; lap <= st.laps; lap++) {
