@@ -2131,6 +2131,22 @@ export function synthesizeTiles(save: SaveData, ids: readonly string[], rand: ()
   return { ok: true, upgradedId: up, ...(pv.kind === 'random' ? { random: true } : {}) };
 }
 
+/**
+ * 타일 안내 합성 따라 하기 재료 (GDD 13-6 v6.568, C.854): 이 종족의 합성 가능한 바탕 타일 중 synthCost 장 이상 가진 것이 있으면 그 타일(지급 없음),
+ * 없으면 시작 타일 중 첫 합성 가능 타일을 guideSynthGrant 장 1번만 준다(안내 상태 'tile-synth-grant' = done 으로 한 번). 돌려주는 값 = 재료로 쓸 타일 id (없으면 null)
+ */
+export function tileGuideSynthTile(save: Pick<SaveData, 'tiles' | 'help' | 'factionId'>): string | null {
+  const cost = BALANCE.provisional.tileVariants.synthCost;
+  const bases = baseTilesFor(save.factionId).filter((t) => synthMaterialOk(save.factionId, t.id)).map((t) => t.id);
+  const have = bases.find((id) => (save.tiles.collection[id] ?? 0) >= cost);
+  if (have) return have;
+  const pick = BALANCE.provisional.expedition.starterTiles.find((id) => bases.includes(id)) ?? bases[0] ?? null;
+  if (!pick || save.help.guides['tile-synth-grant'] === 'done') return pick;
+  save.help.guides['tile-synth-grant'] = 'done';
+  save.tiles.collection[pick] = (save.tiles.collection[pick] ?? 0) + BALANCE.provisional.tileVariants.guideSynthGrant;
+  return pick;
+}
+
 /** 합성할 수 있는 타일인가 (보유 수량 무관) */
 export function canSynthesize(tileId: string): boolean {
   const t = getTile(tileId);

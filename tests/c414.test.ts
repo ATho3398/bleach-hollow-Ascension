@@ -87,8 +87,8 @@ describe('244장 2 반각성 → 공명', () => {
 
   it('공명 컷 1장 · 붕옥 아이콘을 가리킨다', () => {
     const g = GUIDES['hogyoku-resonance'];
-    expect(g).toHaveLength(1);
-    expect(g[0]!.targets).toEqual(['@.bha-prop--hogyoku']);
+    expect(g).toHaveLength(2); // C.854: 붕옥을 직접 눌러 열기 → [합체] 버튼
+    expect(g[0]!.stages![0]!.targets).toEqual(['@.bha-prop--hogyoku']);
   });
 });
 

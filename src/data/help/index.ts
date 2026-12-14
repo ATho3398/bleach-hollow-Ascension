@@ -40,6 +40,8 @@ export interface TutorialScene {
   keepClear?: string[];
   /** 앞 카드와 같은 자리(가로 화면): 같은 줄 버튼을 하나씩 설명하는 카드들이 옆으로 밀리지 않게 — 꼬리만 대상을 가리킨다 (C.696, 사용자 2026-12-08 "4번째도 1~3번 설명하는 위치에 맞춰서 배치") */
   stickPrev?: boolean;
+  /** 따라 하기 장 (GDD 13-6 v6.568, C.854): done 선택자('@' + CSS)가 화면에 보이면 '했다' — [다음] 없이 다음 장으로. 길은 stages 가 가리킨다 (해금·타일 안내 = actGuide.ts) */
+  act?: { done: string };
 }
 
 export interface TutorialStage {

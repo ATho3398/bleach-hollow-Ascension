@@ -46,7 +46,7 @@ describe('194-1·2 튜토리얼 오버레이가 덮임을 따른다 (모든 튜�
   it('덮이면 레이어 전체 숨김 · 입력 막기 표시(data-tut-guard)·기기 등록 해제, 풀리면 다시 등록하고 같은 단계로 다시 그린다', () => {
     expect(src).toContain("layer.style.display = on ? 'none' : '';");
     expect(src).toContain('delete layer.dataset.tutGuard;');
-    expect(src).toMatch(/layer\.dataset\.tutGuard = '';\n\s+enroll\(\);\n\s+render\(\);/);
+    expect(src).toMatch(/layer\.dataset\.tutGuard = '';\n\s+if \(!backPass\) enroll\(\);\n\s+render\(\);/); // C.854: 따라 하기 길 중간에서는 뒤로가 원래 화면으로
     expect(src).toContain('const offCover = onTutorialCover(applyCover);');
   });
   it('덮인 동안 입력 막기는 쉬고(창 버튼이 눌림), 단계·완료 판정과 그리기도 멈춘다', () => {

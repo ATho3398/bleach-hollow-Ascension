@@ -66,6 +66,7 @@ export function openTileSynth(save: SaveData, bases: readonly string[], done: ()
     const r = synthesizeTiles(save, ids);
     if (!r.ok) return void showToast({ eyebrow: '타일 합성', title: '합성할 수 없다', meta: r.reason }, 0, 2400);
     showToast({ eyebrow: r.random ? '타일 합성 · 무작위' : '타일 합성', title: tileName(r.upgradedId, fid), meta: `${cost}장 → 1장` });
+    layer.dataset.synthed = r.upgradedId; // 마지막으로 만든 타일 (타일 안내 합성 따라 하기가 '했다'를 본다 — GDD 13-6 v6.568, C.854)
     // 같은 재료를 한 번 더 넣을 수 있으면 그대로 두고(연달아 합성), 모자라면 비운다
     const need = new Map<string, number>();
     for (const id of ids) need.set(id, (need.get(id) ?? 0) + 1);

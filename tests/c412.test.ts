@@ -59,10 +59,11 @@ describe('243장 1 붕옥 등장 = 스토리 모험 3챕터 보스 첫 처치 (C
     expect(fresh.hogyoku.appearedAt).toBeNull();
   });
 
-  it('등장 컷 문구 3장 · 붕옥 아이콘을 가리킨다', () => {
+  it('등장 컷 문구 · 붕옥 아이콘을 가리킨다 (C.854 따라 하기: 붕옥을 직접 눌러 화면 열기 → 개발 칸)', () => {
     const sc = GUIDES['hogyoku-appear'];
-    expect(sc.map((x) => x.id)).toEqual(['appear', 'track', 'tab']);
-    expect(sc[0]!.targets).toContain('@.bha-prop--hogyoku');
+    expect(sc.map((x) => x.id)).toEqual(['appear', 'track', 'tab', 'develop']);
+    expect(sc[0]!.stages![0]!.targets).toContain('@.bha-prop--hogyoku');
+    expect(sc[2]!.act!.done).toBe('@.bha-hogyoku-main');
   });
 });
 

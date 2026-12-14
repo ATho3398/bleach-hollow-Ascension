@@ -154,7 +154,7 @@ describe('241-C 1 해금 안내 카드', () => {
       expect((GUIDE_IDS as readonly string[]).includes(g), g).toBe(true);
       expect(GUIDES[g].length, g).toBeGreaterThanOrEqual(2);
     }
-    expect(GUIDES['tile-intro'].map((x) => x.id)).toEqual(['tiles', 'kinds', 'synth', 'place']);
+    expect(GUIDES['tile-intro'].map((x) => x.id)).toEqual(['tiles', 'kinds', 'synth', 'result', 'place']); // C.854 합성 따라 하기 뒤 결과
   });
   it('자리표시자가 두 종족 모두 다 채워진다 (종족 이름은 설정에서)', () => {
     for (const f of FACTIONS) {

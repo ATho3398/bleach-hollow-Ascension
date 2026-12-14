@@ -10,7 +10,14 @@
         "body": "모험을 떠나 길을 나아가다 보면 적을 마주친다.\n적과 마주치면 전투가 시작된다."
       }
     ],
-    "first-junction": [{ "id": "junction", "targets": [], "title": "갈림길", "body": "갈림길이 나올 때가 있다.\n어느 길로 가는지에 따라 나오는 타일이 달라진다.\n선택해 보자." }],
+    "first-junction": [
+      {
+        "id": "junction",
+        "targets": [],
+        "title": "갈림길",
+        "body": "갈림길이 나올 때가 있다.\n어느 길로 가는지에 따라 나오는 타일이 달라진다.\n선택해 보자."
+      }
+    ],
     "first-absorb": [
       {
         "id": "absorb",
@@ -80,29 +87,153 @@
         "id": "tiles",
         "targets": [],
         "title": "지형 타일이 열렸다",
-        "body": "{tier2}이(가) 되어 지형 타일 {starterCount}장을 받았다.\n모험에 가져가면 그 종류 특수 방이 더 잘 나온다."
+        "body": "{tier2}이(가) 되어 지형 타일 {starterCount}장을 받았다.\n모험에 가져가면 그 종류 특수 방이 더 잘 나온다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--chest"
+            ],
+            "body": "{tier2}이(가) 되어 지형 타일 {starterCount}장을 받았다.\n[{room.props.chest}]을(를) 열어 보자."
+          },
+          {
+            "targets": [
+              "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"tiles\"]"
+            ],
+            "body": "[타일] 탭을 눌러 보자."
+          }
+        ],
+        "act": {
+          "done": "@[data-owned-tiles]"
+        }
       },
       {
         "id": "kinds",
         "targets": [],
         "title": "타일 종류",
-        "body": "[{tile.prey}]은(는) 적 방, [{tile.elite}]은(는) 강적 방, [{tile.rest}]은(는) 휴식 방이 더 잘 나오게 한다.\n타일이 없어도 특수 방은 나온다."
+        "body": "[{tile.prey}]은(는) 적 방, [{tile.elite}]은(는) 강적 방, [{tile.rest}]은(는) 휴식 방이 더 잘 나오게 한다.\n타일이 없어도 특수 방은 나온다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--chest"
+            ],
+            "body": "[{room.props.chest}]을(를) 열어 보자."
+          },
+          {
+            "targets": [
+              "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"tiles\"]"
+            ],
+            "body": "[타일] 탭을 눌러 보자."
+          },
+          {
+            "targets": [
+              "@body:not(:has(.bha-tsynth)) [data-owned-tiles]"
+            ]
+          }
+        ]
       },
       {
         "id": "synth",
-        "targets": [
-          "@.bha-prop--chest"
-        ],
+        "targets": [],
         "title": "합성",
-        "body": "같은 타일 {synthCost}장을 모으면 더 좋은 타일 1장으로 합성한다.\n{room.props.chest}의 [타일] 탭에서 [합성]으로 한다."
+        "body": "같은 타일 {synthCost}장을 모으면 더 좋은 타일 1장으로 합성한다.\n{room.props.chest}의 [타일] 탭에서 [합성]으로 한다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--chest"
+            ],
+            "body": "같은 타일 {synthCost}장으로 더 좋은 타일을 만들어 보자.\n[{room.props.chest}]을(를) 열어 보자."
+          },
+          {
+            "targets": [
+              "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"tiles\"]"
+            ],
+            "body": "[타일] 탭을 눌러 보자."
+          },
+          {
+            "targets": [
+              "@[data-sc=\"synth\"]"
+            ],
+            "body": "같은 타일 {synthCost}장으로 더 좋은 타일을 만들어 보자.\n[합성]을 눌러 보자."
+          },
+          {
+            "targets": [
+              "@.bha-tsynth__item[data-add=\"{synthTile}\"]:not(.is-off)"
+            ],
+            "body": "같은 타일을 {synthCost}번 눌러 재료 칸을 채워 보자.",
+            "avoid": [
+              "@.bha-tsynth__board"
+            ]
+          },
+          {
+            "targets": [
+              "@[data-act=\"synth-go\"]:not(:disabled)"
+            ],
+            "body": "[합성]을 눌러 보자.",
+            "avoid": [
+              "@.bha-tsynth__board"
+            ]
+          }
+        ],
+        "act": {
+          "done": "@.bha-tsynth[data-synthed]"
+        }
+      },
+      {
+        "id": "result",
+        "targets": [],
+        "title": "합성 결과",
+        "body": "합성한 타일은 이름 뒤에 +가 붙고 효과가 더 세다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--chest"
+            ],
+            "body": "[{room.props.chest}]을(를) 열어 보자."
+          },
+          {
+            "targets": [
+              "@body:not(:has(.bha-tsynth)) .bha-lcdpage__aside .bha-itemtab[data-tab=\"tiles\"]"
+            ],
+            "body": "[타일] 탭을 눌러 보자."
+          },
+          {
+            "targets": [
+              "@.bha-tsynth__x"
+            ],
+            "body": "새 타일이 생겼다.\n창을 닫고 가진 타일에서 확인해 보자."
+          },
+          {
+            "targets": [
+              "@body:not(:has(.bha-tsynth)) [data-owned-tiles] .bha-deckrow[data-tile=\"{synthMade}\"]"
+            ],
+            "body": "합성한 타일은 이름 뒤에 +가 붙고 효과가 더 세다."
+          }
+        ]
       },
       {
         "id": "place",
-        "targets": [
-          "@.bha-prop--outside"
-        ],
+        "targets": [],
         "title": "가져가기",
-        "body": "모험 스테이지 창의 타일 칸에서 가져갈 타일을 고른다.\n가져간 타일은 출발할 때 사라진다."
+        "body": "모험 스테이지 창의 타일 칸에서 가져갈 타일을 고른다.\n가져간 타일은 출발할 때 사라진다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--chest"
+            ],
+            "body": "[{room.props.chest}]을(를) 열어 보자."
+          },
+          {
+            "targets": [
+              "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"tiles\"]"
+            ],
+            "body": "[타일] 탭을 눌러 보자."
+          },
+          {
+            "targets": [
+              "@body:not(:has(.bha-tsynth)) [data-tile-pick-hint]"
+            ]
+          }
+        ]
       }
     ],
     "tile-draw": [
@@ -147,65 +278,201 @@
     "unlock-battle-item": [
       {
         "id": "open",
-        "targets": [
-          "@.bha-prop--chest"
-        ],
+        "targets": [],
         "title": "{battleSlotName} 칸이 열렸다",
-        "body": "{battleItemTier}이(가) 되어 {battleSlotName} 칸이 열렸다.\n{room.props.chest}의 [{gearTitle}] 탭에서 회복 물건 같은 소모품을 넣어 둔다."
+        "body": "{battleItemTier}이(가) 되어 {battleSlotName} 칸이 열렸다.\n{room.props.chest}의 [{gearTitle}] 탭에서 회복 물건 같은 소모품을 넣어 둔다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--chest"
+            ],
+            "body": "{battleItemTier}이(가) 되어 {battleSlotName} 칸이 열렸다.\n[{room.props.chest}]을(를) 열어 보자."
+          },
+          {
+            "targets": [
+              "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"gear\"]"
+            ],
+            "body": "[{gearTitle}] 탭을 눌러 보자."
+          }
+        ],
+        "act": {
+          "done": "@.bha-eqslot[data-slot=\"battle\"]"
+        }
       },
       {
         "id": "use",
         "targets": [],
         "title": "쓰기",
-        "body": "넣어 둔 소모품은 전투와 모험 길에서 [소모품] 버튼으로 쓴다.\n칸이 비어 있으면 모험을 떠날 때 가진 것으로 저절로 채운다."
+        "body": "넣어 둔 소모품은 전투와 모험 길에서 [소모품] 버튼으로 쓴다.\n칸이 비어 있으면 모험을 떠날 때 가진 것으로 저절로 채운다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--chest"
+            ],
+            "body": "[{room.props.chest}]을(를) 열어 보자."
+          },
+          {
+            "targets": [
+              "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"gear\"]"
+            ],
+            "body": "[{gearTitle}] 탭을 눌러 보자."
+          },
+          {
+            "targets": [
+              "@.bha-eqslot[data-slot=\"battle\"]"
+            ]
+          }
+        ]
       }
     ],
     "unlock-instinct": [
       {
         "id": "open",
-        "targets": [
-          "@.bha-prop--altar"
-        ],
+        "targets": [],
         "title": "{training.title}이(가) 열렸다",
-        "body": "{tier4}이(가) 되어 {training.title}을(를) 할 수 있다.\n{room.props.altar}의 위쪽 제목 목록에서 [{training.title}]을(를) 고른다."
+        "body": "{tier4}이(가) 되어 {training.title}을(를) 할 수 있다.\n{room.props.altar}에서 [{training.title}]을(를) 고른다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--altar"
+            ],
+            "body": "{tier4}이(가) 되어 {training.title}을(를) 할 수 있다.\n[{room.props.altar}]을(를) 눌러 보자."
+          },
+          {
+            "targets": [
+              "@[data-hall=\"train\"]"
+            ],
+            "body": "[{training.title}]을(를) 골라 보자."
+          }
+        ],
+        "act": {
+          "done": "@.bha-train-list"
+        }
       },
       {
         "id": "play",
         "targets": [],
         "title": "수련",
-        "body": "수련권 1장으로 한 판을 하고, 이기면 수련치와 노력치가 오른다.\n수련을 마치면 전투의 {liberation.name}이(가) 더 강해진다."
+        "body": "수련권 1장으로 한 판을 하고, 이기면 수련치와 노력치가 오른다.\n수련을 마치면 전투의 {liberation.name}이(가) 더 강해진다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--altar"
+            ],
+            "body": "[{room.props.altar}]을(를) 눌러 보자."
+          },
+          {
+            "targets": [
+              "@[data-hall=\"train\"]"
+            ],
+            "body": "[{training.title}]을(를) 골라 보자."
+          },
+          {
+            "targets": [
+              "@.bha-train-list .bha-sdg__item"
+            ]
+          }
+        ]
       }
     ],
     "unlock-rank": [
       {
         "id": "open",
-        "targets": [
-          "@.bha-prop--outside"
-        ],
+        "targets": [],
         "title": "{rankBattleName}이(가) 열렸다",
-        "body": "{tier4}이(가) 되어 {rankBattleName}에 나갈 수 있다.\n{worldmap.name}의 {rankBattleName} 자리로 가 보자."
+        "body": "{tier4}이(가) 되어 {rankBattleName}에 나갈 수 있다.\n{worldmap.name}의 {rankBattleName} 자리로 가 보자.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--outside"
+            ],
+            "body": "{tier4}이(가) 되어 {rankBattleName}에 나갈 수 있다.\n[{room.props.outside}]을(를) 눌러 보자."
+          },
+          {
+            "targets": [
+              "@.bha-worldmap [data-place=\"rank\"]"
+            ],
+            "body": "[{rankBattleName}]으로 가 보자."
+          }
+        ],
+        "act": {
+          "done": "@.bha-rankpage"
+        }
       },
       {
         "id": "challenge",
         "targets": [],
         "title": "도전",
-        "body": "바로 위 순위의 상대에게 도전해, 이기면 그 자리를 차지한다.\n지면 모험을 한 번 다녀온 뒤 다시 도전할 수 있다."
+        "body": "바로 위 순위의 상대에게 도전해, 이기면 그 자리를 차지한다.\n지면 모험을 한 번 다녀온 뒤 다시 도전할 수 있다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--outside"
+            ],
+            "body": "[{room.props.outside}]을(를) 눌러 보자."
+          },
+          {
+            "targets": [
+              "@.bha-worldmap [data-place=\"rank\"]"
+            ],
+            "body": "[{rankBattleName}]으로 가 보자."
+          },
+          {
+            "targets": [
+              "@.bha-rankpage .bha-btn--primary"
+            ]
+          }
+        ]
       }
     ],
     "unlock-accessory": [
       {
         "id": "open",
-        "targets": [
-          "@.bha-prop--chest"
-        ],
+        "targets": [],
         "title": "장신구가 열렸다",
-        "body": "{ascension.name}을(를) 클리어해 장신구 칸 3개가 열렸다.\n{room.props.chest}의 [{gearTitle}] 탭에서 장신구를 착용한다."
+        "body": "{ascension.name}을(를) 클리어해 장신구 칸 3개가 열렸다.\n{room.props.chest}의 [{gearTitle}] 탭에서 장신구를 착용한다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--chest"
+            ],
+            "body": "{ascension.name}을(를) 클리어해 장신구 칸 3개가 열렸다.\n[{room.props.chest}]을(를) 열어 보자."
+          },
+          {
+            "targets": [
+              "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"gear\"]"
+            ],
+            "body": "[{gearTitle}] 탭을 눌러 보자."
+          }
+        ],
+        "act": {
+          "done": "@.bha-eqslot[data-slot=\"acc1\"]:not(.is-locked)"
+        }
       },
       {
         "id": "wear",
         "targets": [],
         "title": "착용",
-        "body": "장신구는 칸 3개에 하나씩 착용한다.\n방어구와 함께 능력치를 올려 준다."
+        "body": "장신구는 칸 3개에 하나씩 착용한다.\n방어구와 함께 능력치를 올려 준다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--chest"
+            ],
+            "body": "[{room.props.chest}]을(를) 열어 보자."
+          },
+          {
+            "targets": [
+              "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"gear\"]"
+            ],
+            "body": "[{gearTitle}] 탭을 눌러 보자."
+          },
+          {
+            "targets": [
+              "@.bha-eqslot[data-slot^=\"acc\"]"
+            ]
+          }
+        ]
       }
     ],
     "unlock-smith": [
@@ -213,71 +480,238 @@
         "id": "open",
         "targets": [],
         "title": "{smith}이(가) 열렸다",
-        "body": "{ascension.name}을(를) 클리어해 {marketName}의 {smith}이(가) 문을 열었다.\n장비 재료와 골드로 전설 장비를 만든다."
+        "body": "{ascension.name}을(를) 클리어해 {marketName}의 {smith}이(가) 문을 열었다.\n장비 재료와 골드로 전설 장비를 만든다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-room--home .bha-prop--outside"
+            ],
+            "body": "{ascension.name}을(를) 클리어해 {smith}이(가) 문을 열었다.\n[{room.props.outside}]을(를) 눌러 보자."
+          },
+          {
+            "targets": [
+              "@.bha-worldmap [data-place=\"market\"]"
+            ],
+            "body": "[{marketName}]으로 가 보자."
+          },
+          {
+            "targets": [
+              "@[data-spot=\"smith\"]"
+            ],
+            "body": "[{smith}]을(를) 눌러 보자."
+          }
+        ],
+        "act": {
+          "done": "@.bha-smith"
+        }
       },
       {
         "id": "craft",
         "targets": [],
         "title": "제작",
-        "body": "[장비 제작]에서 전설 장비를, [소모품 제작]에서 초기화권을 만든다.\n전설 강화는 {room.props.chest} 장비 상세 창에서 재료와 골드로 한다."
+        "body": "[장비 제작]에서 전설 장비를, [소모품 제작]에서 초기화권을 만든다.\n전설 강화는 {room.props.chest} 장비 상세 창에서 재료와 골드로 한다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-room--home .bha-prop--outside"
+            ],
+            "body": "[{room.props.outside}]을(를) 눌러 보자."
+          },
+          {
+            "targets": [
+              "@.bha-worldmap [data-place=\"market\"]"
+            ],
+            "body": "[{marketName}]으로 가 보자."
+          },
+          {
+            "targets": [
+              "@[data-spot=\"smith\"]"
+            ],
+            "body": "[{smith}]을(를) 눌러 보자."
+          },
+          {
+            "targets": [
+              "@.bha-smith .bha-itemtabs"
+            ]
+          }
+        ]
       }
     ],
     "unlock-pet": [
       {
         "id": "open",
-        "targets": [
-          "@.bha-prop--chest"
-        ],
+        "targets": [],
         "title": "펫이 열렸다",
-        "body": "처음 환생한 기념으로 펫 한 마리가 따라왔다.\n{room.props.chest}의 [{gearTitle}] 탭에서 데려갈 펫을 고른다."
+        "body": "처음 환생한 기념으로 펫 한 마리가 따라왔다.\n{room.props.chest}의 [펫] 탭에서 데려갈 펫을 고른다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--chest"
+            ],
+            "body": "처음 환생한 기념으로 펫 한 마리가 따라왔다.\n[{room.props.chest}]을(를) 열어 보자."
+          },
+          {
+            "targets": [
+              "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"pet\"]"
+            ],
+            "body": "[펫] 탭을 눌러 보자."
+          }
+        ],
+        "act": {
+          "done": "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"pet\"].is-on"
+        }
       },
       {
         "id": "fight",
         "targets": [],
         "title": "같이 싸운다",
-        "body": "데려간 펫은 전투에서 같이 공격한다.\n함께 돈 바퀴가 쌓이면 친밀도가 올라 효과가 커진다."
+        "body": "데려간 펫은 전투에서 같이 공격한다.\n함께 돈 바퀴가 쌓이면 친밀도가 올라 효과가 커진다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--chest"
+            ],
+            "body": "[{room.props.chest}]을(를) 열어 보자."
+          },
+          {
+            "targets": [
+              "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"pet\"]"
+            ],
+            "body": "[펫] 탭을 눌러 보자."
+          },
+          {
+            "targets": [
+              "@.bha-chest-page:has(.bha-lcdpage__aside [data-tab=\"pet\"].is-on) .bha-itemcard"
+            ]
+          }
+        ]
       }
     ],
     "unlock-sortie": [
       {
         "id": "open",
-        "targets": [
-          "@.bha-prop--chest"
-        ],
+        "targets": [],
         "title": "출정품이 열렸다",
-        "body": "처음 환생해 출정품 칸이 열렸다.\n출정품은 모험에 챙겨 가는 물건이다."
+        "body": "처음 환생해 출정품 칸이 열렸다.\n출정품은 모험에 챙겨 가는 물건이다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--chest"
+            ],
+            "body": "처음 환생해 출정품 칸이 열렸다.\n[{room.props.chest}]을(를) 열어 보자."
+          },
+          {
+            "targets": [
+              "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"items\"]"
+            ],
+            "body": "[소모품] 탭을 눌러 보자."
+          },
+          {
+            "targets": [
+              "@.bha-itemtab[data-tab=\"sortie\"]"
+            ],
+            "body": "[출정품]을 눌러 보자."
+          }
+        ],
+        "act": {
+          "done": "@.bha-eqslot--sortie"
+        }
       },
       {
         "id": "equip",
         "targets": [],
         "title": "끼우기",
-        "body": "{room.props.chest}에서 출정품 칸에 끼워 둔다.\n모험을 떠날 때 1개씩 저절로 쓰이고, 그 모험 동안 효과가 이어진다."
+        "body": "출정품 칸에 끼워 둔다.\n모험을 떠날 때 1개씩 저절로 쓰이고, 그 모험 동안 효과가 이어진다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--chest"
+            ],
+            "body": "[{room.props.chest}]을(를) 열어 보자."
+          },
+          {
+            "targets": [
+              "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"items\"]"
+            ],
+            "body": "[소모품] 탭을 눌러 보자."
+          },
+          {
+            "targets": [
+              "@.bha-itemtab[data-tab=\"sortie\"]"
+            ],
+            "body": "[출정품]을 눌러 보자."
+          },
+          {
+            "targets": [
+              "@.bha-eqslot--sortie"
+            ]
+          }
+        ]
       }
     ],
     "unlock-weapon": [
       {
         "id": "open",
-        "targets": [
-          "@.bha-prop--chest"
-        ],
+        "targets": [],
         "title": "무기가 열렸다",
-        "body": "{room.props.chest}에 [무기] 탭이 생겼다.\n손잡이·코등이·칼날 세 부위를 골드와 제련석으로 따로 강화한다."
+        "body": "{room.props.chest}에 [무기] 탭이 생겼다.\n손잡이·코등이·칼날 세 부위를 골드와 제련석으로 따로 강화한다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--chest"
+            ],
+            "body": "[{room.props.chest}]에 [무기] 탭이 생겼다.\n[{room.props.chest}]을(를) 열어 보자."
+          },
+          {
+            "targets": [
+              "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"weapon\"]"
+            ],
+            "body": "[무기] 탭을 눌러 보자."
+          }
+        ],
+        "act": {
+          "done": "@.bha-weapon-page .bha-wpcard"
+        }
       },
       {
         "id": "parts",
         "targets": [],
         "title": "부위마다 효과",
-        "body": "손잡이는 공격속도·블록속도, 코등이는 장착 블록 확률, 칼날은 피해를 올린다.\n각인 칸 3개에 각인석을 박고, 강화·합성은 가방 소모품의 각인 칸에서 한다."
+        "body": "손잡이는 공격속도·블록속도, 코등이는 장착 블록 확률, 칼날은 피해를 올린다.\n각인 칸 3개에 각인석을 박고, 강화·합성은 가방 소모품의 각인 칸에서 한다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--chest"
+            ],
+            "body": "[{room.props.chest}]을(를) 열어 보자."
+          },
+          {
+            "targets": [
+              "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"weapon\"]"
+            ],
+            "body": "[무기] 탭을 눌러 보자."
+          },
+          {
+            "targets": [
+              "@.bha-weapon-page .bha-wpcard"
+            ]
+          }
+        ]
       }
     ],
     "hogyoku-appear": [
       {
         "id": "appear",
-        "targets": [
-          "@.bha-prop--hogyoku"
-        ],
+        "targets": [],
         "title": "붕옥이 나타났다",
-        "body": "스토리 모험 3챕터 보스를 쓰러뜨려 붕옥을 얻었다."
+        "body": "스토리 모험 3챕터 보스를 쓰러뜨려 붕옥을 얻었다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--hogyoku"
+            ]
+          }
+        ]
       },
       {
         "id": "track",
@@ -287,34 +721,114 @@
       },
       {
         "id": "tab",
-        "targets": [
-          "@.bha-prop--hogyoku"
-        ],
+        "targets": [],
         "title": "붕옥",
-        "body": "방의 붕옥을 누르면 붕옥 화면이 열린다.\n지금은 개발 50%까지 — 사냥과 우라하라에게서 얻는 고순도 윤활제·혼백 여과기·영압 결정으로 세공·정제·주입을 25강씩(개발 50%)까지 강화할 수 있다."
+        "body": "방의 붕옥을 누르면 붕옥 화면이 열린다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--hogyoku"
+            ],
+            "body": "[붕옥]을 눌러 붕옥 화면을 열어 보자."
+          }
+        ],
+        "act": {
+          "done": "@.bha-hogyoku-main"
+        }
+      },
+      {
+        "id": "develop",
+        "targets": [],
+        "title": "붕옥 개발",
+        "body": "지금은 개발 50%까지 — 사냥과 우라하라에게서 얻는 고순도 윤활제·혼백 여과기·영압 결정으로 세공·정제·주입을 25강씩(개발 50%)까지 강화할 수 있다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--hogyoku"
+            ],
+            "body": "[붕옥]을 눌러 붕옥 화면을 열어 보자."
+          },
+          {
+            "targets": [
+              "@.bha-hogyoku-main .bha-hgmat"
+            ]
+          }
+        ]
       }
     ],
     "hogyoku-resonance": [
       {
         "id": "resonance",
-        "targets": [
-          "@.bha-prop--hogyoku"
-        ],
+        "targets": [],
         "title": "붕옥이 공명한다",
-        "body": "두 캐릭터 모두 스토리 모험 3챕터 보스를 쓰러뜨렸다.\n붕옥 개발 50~100%가 열렸다 — 100%에 두 캐릭터 모두 등급 1위면 합체할 수 있다."
+        "body": "두 캐릭터 모두 스토리 모험 3챕터 보스를 쓰러뜨렸다.\n붕옥 개발 50~100%가 열렸다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--hogyoku"
+            ],
+            "body": "두 캐릭터 모두 스토리 모험 3챕터 보스를 쓰러뜨렸다.\n[붕옥]을 눌러 보자."
+          }
+        ],
+        "act": {
+          "done": "@.bha-hogyoku-main"
+        }
+      },
+      {
+        "id": "fusion",
+        "targets": [],
+        "title": "합체",
+        "body": "붕옥 개발 50~100%가 열렸다.\n100%에 두 캐릭터 모두 등급 1위면 합체할 수 있다.",
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--hogyoku"
+            ],
+            "body": "[붕옥]을 눌러 보자."
+          },
+          {
+            "targets": [
+              "@.bha-hogyoku-main [data-sc=\"hogyoku-fusion\"]"
+            ]
+          }
+        ]
       }
     ],
     "wanderer-intro": [
       {
-        "id": "go", "targets": ["@.bha-prop--outside"], "title": "{wanderer}이(가) {marketName}에 왔다",
+        "id": "go",
+        "targets": [
+          "@.bha-prop--outside"
+        ],
+        "title": "{wanderer}이(가) {marketName}에 왔다",
         "body": "모험 중 {wanderer}과(와) 마주치면 그때부터 {wandererMinutes}분 동안 {marketName}에 와 있다.",
         "stages": [
-          { "targets": ["@.bha-prop--outside"], "body": "모험 중 {wanderer}과(와) 마주치면 그때부터 {wandererMinutes}분 동안 {marketName}에 와 있다.\n{worldmap.name}(으)로 나가 보자." },
-          { "targets": ["@.bha-worldmap [data-place=\"market\"]"], "body": "{marketName}(으)로 가자." },
-          { "targets": ["@[data-spot=\"wanderer\"]"], "body": "{wanderer}을(를) 누르면 품목 창이 열린다." }
+          {
+            "targets": [
+              "@.bha-prop--outside"
+            ],
+            "body": "모험 중 {wanderer}과(와) 마주치면 그때부터 {wandererMinutes}분 동안 {marketName}에 와 있다.\n{worldmap.name}(으)로 나가 보자."
+          },
+          {
+            "targets": [
+              "@.bha-worldmap [data-place=\"market\"]"
+            ],
+            "body": "{marketName}(으)로 가자."
+          },
+          {
+            "targets": [
+              "@[data-spot=\"wanderer\"]"
+            ],
+            "body": "{wanderer}을(를) 누르면 품목 창이 열린다."
+          }
         ]
       },
-      { "id": "shop", "targets": [], "title": "{wanderer}의 품목", "body": "기본 상점에 없는 물건을 판다 — 이번은 첫 방문이라 모든 품목이 반값이다.\n남은 시간이 끝나면 떠난다 — 남은 시간은 오른쪽 위 칩에 보인다." }
+      {
+        "id": "shop",
+        "targets": [],
+        "title": "{wanderer}의 품목",
+        "body": "기본 상점에 없는 물건을 판다 — 이번은 첫 방문이라 모든 품목이 반값이다.\n남은 시간이 끝나면 떠난다 — 남은 시간은 오른쪽 위 칩에 보인다."
+      }
     ]
   },
   "homeIntro": {

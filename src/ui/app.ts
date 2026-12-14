@@ -17,6 +17,7 @@ import { GUIDES, guideVars, HOME_INTRO, RECOVER_SCENES, type SceneGuideId, type 
 import { fixParticles } from '../engine/josa';
 import { cureRewardText, grantCureReward, grantFirstMealReward, grantRecoverFood, recoverFeedDone, recoverGrantBag, recoverStep } from '../recoverTutorial';
 import { dismissAllTutorials, tutorialOverlay, type TutorialAct } from './tutorialOverlay';
+import { runActGuide } from './actGuide';
 import { spaExitFx, spaView } from './spaView';
 import { applyEvolutionToParams, baseStatsOf, currentStats, formDisplayName, isFailLine, playerElementsOf, recordEvolutionPractice, type EvolveResult } from '../engine/evolution';
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
@@ -38,7 +39,7 @@ import {
   absenceOf, battleCareOf, markBattleEntry, restartBattleOnResume, careBlock, departCareOf, departHpOf, performRevive, applyStartLook, artSkinOf, firstRunPending, tilesUnlocked, petsUnlocked, carriedPetsOf, gearUnlocked, weaponUnlocked, battleItemUnlocked, claimDexRewards, claimTutorialGoals, liberationAccess, loadSave, lastLoadSaveError, newSaveData, nextRunId, rankChallenge, readActiveExpedition, recordBattle, recordExpedition, recordRankBattle, spendBranchTiles, resumeTarget, resumeWindowMs, accrueIdle, claimIdle, claimSkinUnlocks, idleClaimable, idlePendingYield, tickIdle, type IdleAccrual,
   performRebirth, recordTraining, recordTowerBattle, enterSpecial, recordSpecialBattle, settleSpecialRun, specialState, towerTicketDrop, settleLiberationRisk, ascensionAccess, recordAscension, artTierIndexOf, type SaveData,
   canSwitchFaction, allTracks, trackIdOf, trackNameOf, trackRulesOf, developHogyoku, developHogyokuTo, hogyokuPercent, performFusion, statBonusOf, hogyokuDamageOfSave, switchTrack, defaultDifficulty, streakFor, setIdentity, needsIdentity,
-  combatFactionIdOf, finishGuide,
+  combatFactionIdOf, finishGuide, tileGuideSynthTile,
   applyTrackRiskFloor,
   evolveAfterReturn, cancelEvolution, pendingEvolution, evolutionCancelAllowed, firstEvolutionGated, evolutionWaitsForChapter,
   expireWanderer, meetWanderer, wandererHere,
@@ -834,9 +835,41 @@ export function startApp(host: HTMLElement): void {
         if (runGearGuide(faction)) return true;
         continue;
       }
-      if (runGuide(id, faction, { finishLabel: '알겠어요', onDone: () => window.setTimeout(() => { if (nav.top?.id === 'room') runUnlockGuides(faction); }, 250) })) return true;
+      if (runActedGuide(id, faction)) return true;
     }
     return false;
+  }
+
+  /**
+   * 해금·타일 안내 = 따라 하기 (GDD 13-6 v6.568, C.854 — 사용자 2026-12-14 "합성이랑 이런거 초반 튜토처럼 직접 유도하고"):
+   * 실제 버튼(가방 → 탭 → 합성 …)을 강조하고 직접 눌러 넘어간다 (actGuide.ts, 길은 guides.json stages). 타일 합성 장이 뜰 때 같은 타일 3장이 없으면 1번만 준다(tileGuideSynthTile, provisional)
+   */
+  function runActedGuide(id: TextGuideId, faction: FactionConfig): boolean {
+    if (!save || guideOpen || !guidePending(save.help, id)) return false;
+    const s = save;
+    guideOpen = true;
+    const feature = FEATURE_IDS.find((f) => UNLOCK_GUIDES[f] === id);
+    runActGuide(faction, id, {
+      label: feature === 'tiles' ? '타일 안내' : feature ? `${featureName(faction, feature)} 안내` : id.startsWith('hogyoku') ? '붕옥 안내' : '안내',
+      onShow: (sceneId): Record<string, string> | void => {
+        if (id === 'tile-intro' && sceneId === 'synth') {
+          const t = tileGuideSynthTile(s);
+          persist();
+          return t ? { synthTile: t } : {};
+        }
+        if (id === 'tile-intro' && sceneId === 'result') {
+          const made = document.querySelector<HTMLElement>('.bha-tsynth[data-synthed]')?.dataset.synthed;
+          return made ? { synthMade: made } : {};
+        }
+      },
+      onDone: () => {
+        guideOpen = false;
+        finishGuide(s, id);
+        persist();
+        window.setTimeout(() => { if (nav.top?.id === 'room') runUnlockGuides(faction); }, 250);
+      },
+    });
+    return true;
   }
 
   /**
