@@ -14,7 +14,8 @@ import { roomOf, type FactionConfig } from '../engine/faction';
 import { newDexSortState } from '../engine/dexSort';
 import { noEvolutionLabel, type SaveData } from '../game';
 import { h, icon } from './bha/dom';
-import { dexCaption, dexCard, dexGrid, dexSortButton, fillChunked, type ChunkItem } from './bha/dexGrid';
+import { dexCaption, dexCard, dexGrid, dexGridHint, dexSortButton, fillChunked, memoChunkItems, type ChunkItem } from './bha/dexGrid';
+import { onScreenReattach } from './bha/screenKeep';
 import { lcdHead, lcdPage, selectLast } from './bha/lcdpage';
 import { elementDot, paintElement } from './bha/element';
 import { imageArt, itemDialog } from './bha/itemUi';
@@ -156,6 +157,13 @@ export function dexView(root: HTMLElement, faction: FactionConfig, save: SaveDat
     return { known: vs.length > 0, name: cellName(faction, e.cell), element: el ? ELEMENT_IDS.indexOf(el) : Infinity, found: at.length ? Math.min(...at) : Infinity, group: e.cell.tier };
   };
   const grid = dexGrid('진화체');
+  let shownItems: ChunkItem[] = [];
+  // 보관됐다가 다시 붙을 때 (C.885 screenKeep): 같은 카드 노드를 처음 열 때처럼 다시 나눠 붙인다(첫 프레임 = 첫 묶음만), 스크롤은 맨 위
+  onScreenReattach(() => {
+    void fillChunked(grid, shownItems);
+    grid.scrollTop = 0;
+    requestAnimationFrame(() => dexGridHint(grid));
+  });
   const fill = (): void => {
     const sorted = sortDex(entries, sortState.forms, facts);
     const nodes: ChunkItem[] = []; // 카드는 붙일 때 만든다 (C.883)
@@ -169,7 +177,8 @@ export function dexView(root: HTMLElement, faction: FactionConfig, save: SaveDat
       }
       nodes.push(() => (e.kind === 'form' ? formCardOf(faction, e.form, unlocked, currentForm?.id ?? null) : cellCardOf(faction, e.cell, lookDex, currentCell?.key === e.cell.key ? currentForm : null)));
     }
-    void fillChunked(grid, nodes); // 처음엔 보이는 칸만, 나머지는 다음 프레임부터 (C.881)
+    shownItems = memoChunkItems(nodes);
+    void fillChunked(grid, shownItems); // 처음엔 보이는 칸만, 나머지는 첫 화면 뒤부터 (C.881·C.885)
     grid.scrollTop = 0;
   };
   fill();

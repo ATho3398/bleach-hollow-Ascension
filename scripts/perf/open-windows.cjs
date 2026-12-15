@@ -6,6 +6,7 @@
 // 한 번 재는 값은 ±30ms 쯤 흔들린다(특히 처음 열기) — 전후 비교는 같은 기계에서 잇달아 재고, trace 의 스타일 재계산 횟수·긴 작업처럼 덜 흔들리는 값을 같이 본다.
 // 사용: npm run build && node scripts/perf/open-windows.cjs [결과.json]   (세이브는 dev 서버를 잠깐 띄워 테스트 모드 '전부 열림' 판으로 만든다)
 //   PERF_DIAG=1 (원인 찾기 trace) · PERF_ONLY=가방,책장 (이름에 그 글이 든 창만) · PERF_RATE=6 (CPU 배율) · PERF_FACTION=hollow|shinigami · PERF_DPR=3
+//   PERF_NOTRACE=1 (3번째 trace 열기 생략 — 처음·다시 시간만)
 //   PERF_TRACE_DIR=<폴더> (trace 원본 저장) · PERF_SHOTS=<폴더> (연 뒤 캡처) · PERF_URL=<주소> (이미 떠 있는 빌드본 — 옛 빌드와 비교할 때)
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
@@ -22,6 +23,37 @@ const TRACE_DIR = process.env.PERF_TRACE_DIR || null;
 const DIAG = process.env.PERF_DIAG ? ['disabled-by-default-devtools.timeline.stack', 'disabled-by-default-devtools.timeline.invalidationTracking', 'disabled-by-default-blink.debug'] : [];
 const SHOTS = process.env.PERF_SHOTS || null; // 연 뒤 화면 캡처 폴더(잘 열렸는지 눈으로 확인)
 const WATCH_MS = Number(process.env.PERF_WATCH || 2200); // 누른 뒤 지켜보는 시간
+// PERF_PROFILE=1 (C.885): 3번째 열기를 trace 대신 JS CPU 프로파일로 — '누름 → 화면 표시' 구간의 함수별 시간(포함·자체) 상위 표. 함수 이름을 보려면 줄이지 않은 빌드로:
+//   npx vite build --minify false --outDir <폴더> && npx vite preview --outDir <폴더> --port 5198 → PERF_URL=http://localhost:5198/bleach-hollow-Ascension/ PERF_PROFILE=1
+const PROFILE = !!process.env.PERF_PROFILE;
+// PERF_SETTLE=ms: 느림을 켜기 전에 더 기다림(기본 0). 방이 뜬 1.5초 뒤의 한가할 때 일(그림 미리 디코드·창 미리 만들기, C.883·884)과 누름이 겹치지 않게 재려면 2500
+// PERF_EXACT=1: PERF_ONLY 를 이름 전체 일치로 ('상태'가 '상태 설명'까지 고르지 않게)
+const SETTLE_MS = Number(process.env.PERF_SETTLE || 0);
+const PROFILE_TOP = Number(process.env.PERF_PROFILE_TOP || 28);
+
+/** CPU 프로파일에서 [fromUs, toUs] 구간 표본만 모아 함수별 포함·자체 시간(ms) 상위 줄 */
+function profileTop(profile, fromUs, toUs, top) {
+  const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+  const parent = new Map();
+  for (const n of profile.nodes) for (const c of n.children || []) parent.set(c, n.id);
+  const key = (n) => `${n.callFrame.functionName || '(익명)'} ${path.basename(n.callFrame.url || '')}:${n.callFrame.lineNumber + 1}`;
+  const incl = new Map(), self = new Map();
+  let t = profile.startTime, total = 0;
+  for (let i = 0; i < profile.samples.length; i++) {
+    t += profile.timeDeltas[i];
+    const dt = (profile.timeDeltas[i + 1] ?? 0) / 1000;
+    if (t < fromUs || t > toUs) continue;
+    let n = byId.get(profile.samples[i]);
+    const fn = n.callFrame.functionName;
+    if (fn === '(idle)' || fn === '(program)' || fn === '(root)') continue;
+    total += dt;
+    self.set(key(n), (self.get(key(n)) || 0) + dt);
+    const seen = new Set();
+    for (; n; n = byId.get(parent.get(n.id))) { const k = key(n); if (!seen.has(k) && n.callFrame.functionName !== '(root)') { seen.add(k); incl.set(k, (incl.get(k) || 0) + dt); } }
+  }
+  const rows = [...incl.entries()].sort((a, b) => b[1] - a[1]).slice(0, top).map(([k, v]) => ({ fn: k, incl: Math.round(v), self: Math.round(self.get(k) || 0) }));
+  return { total: Math.round(total), rows };
+}
 
 function startVite(args, port) {
   const p = spawn(path.join(ROOT, 'node_modules/.bin/vite'), [...args, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -81,6 +113,8 @@ function install() {
     P.armed = false;
     const r = (P.rec = { t0: e.timeStamp, first: null, firstMut: null, shown: null, lastChange: null, added: 0, removed: 0, imgLoads: 0, lastImg: null, long: [], frames: [] });
     performance.mark('bha-open-tap');
+    // 프로파일 모드: 누른 때를 CPU 프로파일 표본에서 찾게 이름 있는 함수로 1.5ms 돈다
+    if (P.profile) (function bhaTapMark() { const e = performance.now() + 1.5; while (performance.now() < e); })();
     const mo = new MutationObserver((list) => {
       let a = 0;
       for (const m of list) { for (const n of m.addedNodes) a += count(n); for (const n of m.removedNodes) r.removed += count(n); }
@@ -151,6 +185,7 @@ function traceSum(buf) {
 (async () => {
   const browser = await chromium.launch();
   const save = await makeSave(browser, FACTION);
+  if (process.env.PERF_SAVE_OUT) fs.writeFileSync(process.env.PERF_SAVE_OUT, JSON.stringify(save));
   const server = process.env.PERF_URL ? { url: process.env.PERF_URL, stop() {} } : await startVite(['preview'], 5197);
   const out = { when: new Date().toISOString(), cpuThrottle: RATE, viewport: '796x384 touch', faction: FACTION, rows: [] };
   try {
@@ -212,21 +247,40 @@ function traceSum(buf) {
       ['장터 상점', async () => { await page.locator('.bha-prop--outside').tap(); await wait(900); await page.locator('.bha-worldmap [data-place="market"]').tap(); await wait(3500); return page.locator('.bha-market [data-spot="shop"]').first(); }],
       ['가방 스킨 탭', async () => { await page.locator('.bha-prop--chest').tap(); await wait(900); return page.locator('.bha-lcd .bha-itemtab').filter({ hasText: /^스킨/ }).first(); }],
       ['가방 펫 탭', async () => { await page.locator('.bha-prop--chest').tap(); await wait(900); return page.locator('.bha-lcd .bha-itemtab').filter({ hasText: /^펫/ }).first(); }],
-    ].filter(([n]) => !ONLY || ONLY.some((q) => n.includes(q)));
+    ].filter(([n]) => !ONLY || ONLY.some((q) => (process.env.PERF_EXACT ? n === q : n.includes(q))));
 
     const openOnce = async (name, go, trace) => {
       await home();
       const target = await go();
       if (!(await target.count())) return null;
+      if (SETTLE_MS) await wait(SETTLE_MS); // 느림을 켜기 전에(실제 시간으로) 방이 한가해질 때까지
       await throttle(true);
       await wait(400);
-      if (trace) await browser.startTracing(page, { categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'blink.user_timing', ...DIAG] });
-      await page.evaluate(() => { window.__open.armed = true; });
+      if (trace && PROFILE) {
+        await cdp.send('Profiler.enable');
+        await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
+        await cdp.send('Profiler.start');
+      } else if (trace) await browser.startTracing(page, { categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'blink.user_timing', ...DIAG] });
+      await page.evaluate((prof) => { window.__open.armed = true; window.__open.profile = prof; }, !!(trace && PROFILE));
       await target.tap({ timeout: 8000, force: true });
       await wait(WATCH_MS);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name.replace(/\s+/g, '_')}.png`) });
       const r = await page.evaluate(() => { const r = window.__open.rec; if (!r) return null; r.stop(); delete r.stop; return r; });
-      const t = trace ? traceSum(await (async () => { const buf = await browser.stopTracing(); if (TRACE_DIR) fs.writeFileSync(path.join(TRACE_DIR, `${name.replace(/\s+/g, '_')}.json`), buf); return buf; })()) : {};
+      if (trace && PROFILE) {
+        const { profile } = await cdp.send('Profiler.stop');
+        await throttle(false);
+        // 누른 때 = bhaTapMark 가 찍힌 첫 표본
+        let from = null, tt = profile.startTime;
+        const markIds = new Set(profile.nodes.filter((n) => n.callFrame.functionName === 'bhaTapMark').map((n) => n.id));
+        for (let i = 0; i < profile.samples.length && from === null; i++) { tt += profile.timeDeltas[i]; if (markIds.has(profile.samples[i])) from = tt; }
+        if (from === null) from = profile.startTime;
+        const to = from + (r.shown ? r.shown.at : 400) * 1000;
+        const p = profileTop(profile, from, to, PROFILE_TOP);
+        console.log(`\n### ${name} — 누름 → 화면 표시 ${r.shown ? Math.round(r.shown.at) : '?'}ms 중 JS ${p.total}ms (처리 끝 ${r.shown ? Math.round(r.shown.procEnd) : '?'}ms)`);
+        console.log('| 함수 | 포함 ms | 자체 ms |\n|---|---|---|');
+        for (const x of p.rows) console.log(`| ${x.fn} | ${x.incl} | ${x.self} |`);
+      }
+      const t = trace && !PROFILE ? traceSum(await (async () => { const buf = await browser.stopTracing(); if (TRACE_DIR) fs.writeFileSync(path.join(TRACE_DIR, `${name.replace(/\s+/g, '_')}.json`), buf); return buf; })()) : {};
       await throttle(false);
       if (!r) return null;
       const settled = Math.max(r.shown ? r.shown.at : 0, r.lastChange || 0, r.lastImg || 0, ...r.long.map(([s, d]) => s + d));
@@ -241,7 +295,7 @@ function traceSum(buf) {
       const a = await openOnce(name, go, false).catch((e) => ({ err: String(e.message).split('\n')[0] }));
       if (!a || a.err) { console.log(`${name}: 건너뜀 ${a ? a.err : '(누를 것 없음)'}`); continue; }
       const b = await openOnce(name, go, false).catch(async (e) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `fail-${Date.now()}.png`) }); console.log(`${name} 2번째: ${String(e.message).split('\n')[0]}`); return null; });
-      const c = await openOnce(name, go, true).catch(() => null);
+      const c = process.env.PERF_NOTRACE ? null : await openOnce(name, go, true).catch(() => null); // PERF_NOTRACE=1: 시간만(옛/새 번갈아 여러 번 잴 때)
       const row = { name, first1: a.first, settled1: a.settled, long1: a.longN, longMax1: a.longMax, first2: b?.first ?? null, settled2: b?.settled ?? null, long2: b?.longN ?? null, longMax2: b?.longMax ?? null, added: a.added, imgLoads: a.imgLoads, trace: c };
       out.rows.push(row);
       console.log(JSON.stringify(row));

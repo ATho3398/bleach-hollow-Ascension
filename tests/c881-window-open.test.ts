@@ -114,12 +114,14 @@ describe('도감 목록 나눠 그리기 fillChunked', () => {
     return { run: () => { const fn = q.shift(); fn?.(); return !!fn; }, left: () => q.length };
   };
   const nodes = (n: number) => Array.from({ length: n }, (_, i) => ({ i })) as unknown as Node[];
+  /** 둘째 묶음을 기다리는 방식 (C.885 부터 기본 = 첫 화면을 그린 뒤 afterFirstPaint — 여기선 프레임 큐 하나로 센다) */
+  const nextFrame = (fn: () => void): void => void requestAnimationFrame(fn);
 
   it('처음엔 첫 화면 몫만, 프레임마다 조금씩 — 끝나면 순서·개수가 한꺼번에 붙인 것과 같다', async () => {
     const f = frames();
     const b = box();
     const all = nodes(DEX_FIRST_FILL + DEX_FILL_STEP * 2 + 3);
-    const done = fillChunked(b as unknown as HTMLElement, all);
+    const done = fillChunked(b as unknown as HTMLElement, all, DEX_FIRST_FILL, DEX_FILL_STEP, nextFrame);
     expect(b.kids.length).toBe(DEX_FIRST_FILL);
     f.run();
     expect(b.kids.length).toBe(DEX_FIRST_FILL + DEX_FILL_STEP);
@@ -142,13 +144,13 @@ describe('도감 목록 나눠 그리기 fillChunked', () => {
     const f = frames();
     const b = box();
     const first = nodes(60), second = nodes(40);
-    void fillChunked(b as unknown as HTMLElement, first);
-    const done = fillChunked(b as unknown as HTMLElement, second);
+    void fillChunked(b as unknown as HTMLElement, first, DEX_FIRST_FILL, DEX_FILL_STEP, nextFrame);
+    const done = fillChunked(b as unknown as HTMLElement, second, DEX_FIRST_FILL, DEX_FILL_STEP, nextFrame);
     while (f.run());
     await done;
     expect(b.kids).toEqual(second);
     const c = box();
-    const p = fillChunked(c as unknown as HTMLElement, nodes(80));
+    const p = fillChunked(c as unknown as HTMLElement, nodes(80), DEX_FIRST_FILL, DEX_FILL_STEP, nextFrame);
     f.run();
     c.isConnected = false;
     while (f.run());

@@ -36,6 +36,7 @@ import { openSortie, sortieArt, sortieSlotsRow, SORTIE_NAME } from './sortieView
 import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, moreHint, moreHintTop, pixelFit, swatchArt } from './bha/itemUi';
 import { bagArt, itemArtOr } from './bha/lootGrid';
 import { afterFirstPaint } from './bha/afterPaint';
+import { lateParts, onScreenReattach } from './bha/screenKeep';
 import { deviceCards, deviceEntries } from './bha/deviceCards';
 import { tileCss, tileIconId } from './bha/expedition';
 import { skinItemId } from '../data/shop';
@@ -351,21 +352,41 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   const kitP = kitPanel(save, () => { persist(); careView(dev, faction, save, title, persist, hd); });
   if (kitP) rightScroll.append(kitP);
   rightScroll.append(stats);
-  afterFirstPaint(() => {
-    if (!rightScroll.isConnected) return; // 그사이 화면을 떠났거나 다시 그렸다
-    const { extraBox, evoPanel } = lowerParts();
-    evLineP.after(extraBox);
-    rightScroll.append(evoPanel);
-    rightScroll.dispatchEvent(new Event('scroll')); // 바닥 '더 있음' 띠가 늘어난 길이에 맞게
+  // 아래쪽(늦게 붙는 조각): 처음엔 첫 화면을 그린 뒤 만들고, 보관됐다가 다시 붙을 때(C.885 screenKeep)도 잠깐 떼었다가 첫 화면 뒤에 제자리로 — 첫 프레임 요소 수가 같다
+  const late = lateParts<ChildNode>({
+    build: () => {
+      const before = new Set<Element>(stats.children);
+      const { extraBox, evoPanel } = lowerParts();
+      evLineP.after(extraBox);
+      rightScroll.append(evoPanel);
+      return [...[...stats.children].filter((c) => !before.has(c)), evoPanel]; // 문서 순서: 능력치 판 안(피해 묶음·환생·특성 줄) → 진화 정보 판
+    },
+    connected: () => rightScroll.isConnected, // 그사이 화면을 떠났거나 다시 그렸다
+    afterPaint: afterFirstPaint,
+    done: () => rightScroll.dispatchEvent(new Event('scroll')), // 바닥 '더 있음' 띠가 늘어난 길이에 맞게
+    detach: (n) => n.remove(),
+    insert: (n, parent, before) => (parent as Node).insertBefore(n, before as Node | null),
   });
   // 루트에 아직 bha-v2 를 달지 않는다. 옛 dl.bha-info 는 .bha-infotable 로 바뀌어(C.296) 이름 겹침은 없지만, v2 .bha-info(ⓘ 36 칸·여백 −8)가 능력치 줄 ⓘ 자리를 바꾸므로 달 때는 화면 쪽에서 ⓘ 자리를 같이 본다
   // [진화체 도감][도움말][환생] = 두 열 아래 전체 폭 띠 (GDD 189장 7: 오른쪽 열 아래에 붙어 표를 덮고 판 밖으로 튀어나오던 것). 두 열은 그 위에서 각자 스크롤
   lcdPage(dev.view, { cls: 'bha-care-page', foot: [evoBtns] }, lcdHead({ title, sub, logo: logoMark(faction, 'bha-logo--md') ?? undefined }), [weakSlot, status, gear], [rightScroll]);
   // 오른쪽 스크롤 칸이 넘치면 바닥 '▼ 더 있음' (C.770 UI 전수조사: 맨 아래 노력치 줄이 반쯤 잘린 채 끝난 것처럼 보였다 — 폰은 스크롤 막대가 없다)
-  requestAnimationFrame(() => {
-    if (!rightScroll.isConnected || !rightScroll.parentElement) return;
+  // 화면 밖에서 미리 만든 경우(C.885)는 화면에 붙을 때(onScreenReattach) 단다
+  let hinted = false;
+  const hint = (): void => {
+    if (hinted || !rightScroll.isConnected || !rightScroll.parentElement) return;
+    hinted = true;
     moreHint(rightScroll, rightScroll.parentElement);
     moreHintTop(rightScroll, rightScroll.parentElement); // C.853: 내리면 위 끝에 반쯤 잘린 줄(능력치 표 '증가 데미지')을 띠로 덮는다
+  };
+  requestAnimationFrame(hint);
+  onScreenReattach(() => {
+    late.reattach();
+    requestAnimationFrame(() => {
+      if (!rightScroll.isConnected) return;
+      if (hinted) rightScroll.dispatchEvent(new Event('scroll')); // 스크롤이 맨 위로 돌아왔다 — 띠 다시
+      else hint();
+    });
   });
 }
 
@@ -798,7 +819,8 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
     : mode === 'skin' ? all.filter((e) => e.category === 'skin' && listed(e) && skinSubOf(e.cosmeticCategory) === itemsUi.skinSub)
     : all.filter((e) => bagGroupOf(e) === itemsUi.group);
   const devices = mode === 'skin' && itemsUi.skinSub === 'device' ? deviceCards(save, faction, changed) : null;
-  const cards = devices ?? rows.map((e) => itemCard({
+  // 카드는 쓰는 갈래에서만 만든다 (C.885 — 스킨 '캐릭터'·'펫' 하위 탭, 소모품 '기타'·'입장권'은 제 카드를 따로 그려 여기 카드를 버렸다: 스킨 탭 누름 약 −22ms@6배)
+  const makeCards = (): HTMLElement[] => devices ?? rows.map((e) => itemCard({
     // 펫 카드 = 이름만, 그림 크게 (GDD 9-3 v6.297 · C.793 펫 탭 — 효과·강화는 눌러서 여는 펫 창)
     id: e.id, name: e.name, detail: e.category === 'pet' ? undefined : cardDetailOf(e), art: artOf(e),
     grade: e.gear?.grade ?? parseEngraveId(e.id)?.grade,
@@ -810,7 +832,7 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
   }));
   // 잠긴 칸 (GDD 243장 2): 전투 소모품 = 2단계(C.518) · 출정품 = 첫 환생 — 빈 칸이면 '상점에서 사면…' 대신 잠김 한 줄(자물쇠)만
   const gate = mode !== 'items' ? null : itemsUi.group === 'battle' ? 'battleItem' as const : itemsUi.group === 'sortie' ? 'sortie' as const : null;
-  const lockedEmpty = gate !== null && !gateOpen(save, gate) && cards.length === 0;
+  const lockedEmpty = gate !== null && !gateOpen(save, gate) && rows.length === 0; // 잠긴 분류는 소모품 탭뿐 — 카드 수 = 줄 수
   const empty = lockedEmpty ? '' : mode === 'skin' ? SKIN_SUB_EMPTY : mode === 'pet' ? '아직 펫이 없다. 첫 환생 선물·모험 바퀴 끝 보상·우라하라에게서 얻는다.' : itemsUi.group === 'engrave' && mode === 'items' ? '가진 각인석이 없다. 강적·보스 드롭·우라하라에게서 얻는다.' : '비어 있다. 상점에서 사면 여기에 들어온다.';
   const box = h('div', 'bha-stack bha-itembox');
   if (mode === 'items') box.append(tabs);
@@ -840,14 +862,14 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
   if (mode === 'items' && itemsUi.group === 'etc') { box.append(materialsGrid(faction, save, changed)); return [box, h('div')]; }
   if (mode === 'items' && itemsUi.group === 'ticket') { box.append(ticketsGrid(faction, save, changed)); return [box, h('div')]; }
   if (mode === 'pet') {
-    const grid = itemGrid(cards, empty);
+    const grid = itemGrid(makeCards(), empty);
     grid.classList.add('bha-itemgrid--equip'); // 장비 탭 카드와 같은 큰 그림 칸 (C.793)
     grid.dataset.petTab = '';
     box.append(grid);
     return [box, h('div')];
   }
   // 잠긴 분류(전투 소모품·출정품)는 카드 격자 자리 전체를 잠김 화면 공용으로 (C.675)
-  box.append(lockedEmpty ? featureLockScreen(faction, gate!) : itemGrid(cards, empty));
+  box.append(lockedEmpty ? featureLockScreen(faction, gate!) : itemGrid(makeCards(), empty));
   return [box, h('div')];
 }
 

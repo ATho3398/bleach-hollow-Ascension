@@ -70,7 +70,7 @@ import { confirmDialog } from './confirmDialog';
 import { signalHold } from './bha/hold';
 import { IDLE, rotateStep, type RotateEvent, type RotateState } from './bha/rotateResume';
 import { afterTutorials, blockInput, coverTutorials, getOverlayHost, registerLayer } from './bha/overlayHost';
-import { button, el, mountApp, notice, panel, setMountHook } from './bha/dom';
+import { button, el, mountApp, mountOffscreen, notice, panel, setMountHook } from './bha/dom';
 import { BUILD_ID, setUpdateHost } from '../pwa';
 import { CLOUD_BOOT_WAIT_MS, CloudSync, deviceLabel, firstGateNote, markLoginGateDone, needsLoginGate, type ActiveDevice } from '../cloudSave';
 import { discardConfirmDialog, GATE_TEXT, loginGateDialog, otherDeviceDialog, type CloudUi } from './cloudView';
@@ -92,7 +92,8 @@ import { expeditionView, setSpeed } from './expeditionView';
 import { lowDepartHp } from './planView';
 import { bookView } from './bookView';
 import { dexArtUrls } from './dexView';
-import { preDecodeIdle } from './bha/preDecode';
+import { preDecodeIdleLazy, whenIdle } from './bha/preDecode';
+import { anyWindowOpen } from './bha/windowState';
 import { showTitleToasts } from './titleDexView';
 import { formName } from '../data/evolution';
 import { evolutionView, gainExtra, type EvolveCutHooks } from './evolutionPanel';
@@ -102,6 +103,8 @@ import { rewardGrid } from './bha/rewardGrid';
 import { expeditionRewardSpecs, rewardItemsOf, towerRewardSpecs, type RewardSpec } from './rewardItems';
 import { createDevice } from './bha/device';
 import { ScreenStack } from './bha/select';
+import { ScreenKeep, screenSig } from './bha/screenKeep';
+import { endScreen } from './bha/screenScope';
 import { marketOf, roomOf, worldMapOf } from '../engine/faction';
 import { marketView } from './marketView';
 import { worldMapCancelWalk, worldMapView } from './worldMapView';
@@ -291,6 +294,23 @@ export function startApp(host: HTMLElement): void {
   /** 화면 하나를 스택에 쌓고 그린다 (그릴 때마다 창 스크롤을 맨 위로). 배경 음악(GDD 24-4): 둥지 메뉴 화면은 nest, 잠긴 흐름(전투·원정·연출)은 그 화면이 정한다(null) */
   const open = (id: string, render: () => void, locked = false, track: BgmTrack | null = locked ? null : 'nest') =>
     nav.push({ id, locked, render: () => { if (track) setBgm(track); render(); tickCorner(); root.scrollTop = 0; } }); // 재화 칩을 스타일 계산 전에 붙인다 — 아래 scrollTop 이 화면 전체 스타일·레이아웃을 한 번 계산하므로 그 뒤에 붙이면 두 번 계산 (C.881)
+
+  // ── 화면 보관 (C.885 — 창 열 때 끊김 4차, GDD 17절): 상태·책장은 한 번 만든 화면을 들고 있다가, 세이브 내용이 글자 하나까지 같을 때만 다시 붙인다(만들기 JS 생략).
+  //    서명 = 종족 + 세이브 전체 직렬화 — 무엇이든 바뀌면 새로 그린다(오래된 값 표시 없음). 세이브 객체가 바뀌면(슬롯 다시 읽기) 전부 버린다 ──
+  const kept = new ScreenKeep<Element>({ current: () => root.firstElementChild, attach: (n) => { endScreen(root); for (const e of n.querySelectorAll('.bha-sel')) e.classList.remove('bha-sel'); root.replaceChildren(n); } }); // 옛 기기 초점 표시는 지운다
+  (window as unknown as { __bhaKeep?: unknown }).__bhaKeep = kept.stats; // 점검용 (scripts/perf/open-windows.cjs 가 다시 붙임·새로 그림 횟수를 읽는다)
+  let keptFor: SaveData | null = null;
+  /** 미리 만들 때 쓰는 화면 밖 칸 */
+  const prebuildBox = document.createElement('div');
+  /** 보관 서명. live = 시간에 따라 바뀌는 글이 있는 상태(빈사 남은 시간)면 true → 보관하지 않는다. nest = 둥지 수치를 읽는 화면인가(책장은 읽지 않는다) */
+  const keepSig = (s: SaveData, faction: FactionConfig, live = false, nest = true): string | null => {
+    if (keptFor !== s) { kept.drop(); keptFor = s; }
+    if (live) return null;
+    return nest
+      ? screenSig(faction.id, s, [Math.round(fullnessOfNest(s.nest)), Math.round(s.nest.condition), Math.round(s.nest.risk), Math.round(s.nest.bond)])
+      : screenSig(faction.id, s, [], ['nest']);
+  };
+  const openKept = (id: string, sig: () => string | null, render: () => void): void => open(id, () => void kept.open(id, sig(), render));
 
   // ── 우라하라 남은 시간 칩 (GDD 5-5, C.549): 와 있는 동안 방·월드맵·시장·모험 준비 화면 머리 줄 오른쪽(누르면 시장 우라하라 창), 우라하라 창·모험 걷기·전투는 표시만.
   //    1초마다 남은 시간을 고치고, 15분이 지나면 떠나보낸다(런 로그 leave) — 앱을 껐다 켜도 실제 시각 기준. 화면이 바뀌면 바로 다시 붙인다 ──
@@ -1680,6 +1700,12 @@ export function startApp(host: HTMLElement): void {
     const idle = idleReport;
     idleReport = null;
     // 가방 (GDD 109장 4번): 장비는 가방 첫 탭. 상태 화면 장비 바로가기는 가방 장비 탭으로 연다
+    // 상태·책장 = 보관하는 화면 (C.885): 그리기·서명을 이름 붙여 두고, 방이 한가할 때 화면 밖에서 미리 만든다(아래 prebuildWindows)
+    const bookSig = (): string | null => keepSig(s, faction, false, false);
+    const drawBook = (): void => bookView(root, faction, s, 'dex', persist);
+    const openBook = (): void => openKept('dex', bookSig, drawBook);
+    const careSig = (): string | null => keepSig(s, faction, s.nest.collapsed && !s.nest.dead);
+    const drawCare = (): void => void careView(dev, faction, s, '상태', persist, { onDex: openBook, onHelp: () => openHelp('evolution', true), onRebirth: () => open('rebirth', () => renderRebirth(faction, s)), onGear: openEquip });
     const openChest = () => open('chest', () => chestView(dev, faction, s, props.chest, persist, () => dress(s.wear)));
     const openEquip = () => {
       openChestAtGear();
@@ -1719,13 +1745,13 @@ export function startApp(host: HTMLElement): void {
         nestScreen();
         showToast({ eyebrow: '부활', title: `${faction.tierNames[0]}(으)로 다시 시작한다`, meta: `노력치 −${Math.round(r.evLoss * 100)}% · 진화 초기화` }, 0, 4200);
       },
-      onBook: () => open('dex', () => bookView(root, faction, s, 'dex', persist)),
+      onBook: openBook,
       onChest: openChest,
       // 수련장 물건 (GDD 241-C 2·3, C.394): 책장 아래(옛 진급 시험 자리)
       // 수련장 화면 = 특수던전식 목록 (GDD 8-9 v6.205, C.542): 왼쪽 훈련 인형·수련, 오른쪽 그림·설명·[시작]. 처음 = 훈련 인형 골라짐
       // (옛 C.498 '누르면 바로 전투 + 설정 창'·머리 제목 토글을 대체 — 훈련 인형 [시작] 뒤 흐름은 그대로)
       onTraining: () => { if (careBlocked(s)) return; askDying(s, () => open('practice', () => practiceScreen(faction))); },
-      onStatus: () => open('care', () => careView(dev, faction, s, '상태', persist, { onDex: () => open('dex', () => bookView(root, faction, s, 'dex', persist)), onHelp: () => openHelp('evolution', true), onRebirth: () => open('rebirth', () => renderRebirth(faction, s)), onGear: openEquip })),
+      onStatus: () => openKept('care', careSig, drawCare),
       onSwitchTrack: canSwitchFaction(s) ? switchTo : null,
       // 더보기 [캐릭터 변경] → 캐릭터 카드 창 (GDD 12-1 v6.129, C.498): 카드를 누르면 아래 전환 흐름 그대로
       onCharacters: () => characterPickerDialog(s, switchTo),
@@ -1750,7 +1776,16 @@ export function startApp(host: HTMLElement): void {
     });
     // 책장 카드·가방 스킨 그림 미리 디코드 (C.883 — 창 열 때 끊김 4차): 방이 뜬 뒤 한가할 때 몇 장씩. 이미 푼 주소는 건너뛴다
     window.setTimeout(() => {
-      if (save === s && nav.top?.id === 'room') preDecodeIdle([...dexArtUrls(faction, s), ...skinArtUrls(faction, s)]);
+      // 주소 목록 만들기도 한가할 때로, 같은 열쇠는 한 번만 (C.885 — 방이 뜬 1.5초 뒤 누른 창 열기와 겹치던 10~22ms@6배)
+      const still = (): boolean => save === s && nav.top?.id === 'room';
+      if (still()) preDecodeIdleLazy(`${faction.id}|${s.evolution.formId ?? ''}|${s.formDex.length}|${s.lookDex?.length ?? 0}`, () => [...dexArtUrls(faction, s), ...skinArtUrls(faction, s)], still);
+      // 자주 여는 창 미리 만들기 (C.885): 한가할 때 한 번에 하나씩 화면 밖에서 만들어 보관 — 열 때 세이브가 그대로면 만들기 없이 붙인다(처음 열기도 다시 열기처럼)
+      const prebuildOne = (id: string, sig: () => string | null, draw: () => void, next?: () => void): void => whenIdle(() => {
+        if (!still() || anyWindowOpen()) return;
+        kept.prebuild(id, sig(), () => mountOffscreen(prebuildBox, draw));
+        next?.();
+      });
+      if (still()) prebuildOne('care', careSig, drawCare, () => prebuildOne('dex', bookSig, drawBook));
     }, ROOM_PREDECODE_DELAY_MS);
   }
 

@@ -78,8 +78,9 @@ describe('설정 화면 (103장 1·2·4)', () => {
   it('탭 4개 화면/소리/전투/기타, ◀▶ 로 오간다, 소리와 전투 효과 분리', () => {
     expect(s).toContain("{ id: 'screen', label: '화면' },\n  { id: 'sound', label: '소리' },\n  { id: 'battle', label: '전투' },\n  { id: 'etc', label: '기타' },");
     expect(s).toContain("if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;");
-    expect(s).toContain("sound: [soundPanel, ...musicNodes],");
-    expect(s).toContain("battle: [fxPanel, ctlPanel],");
+    // C.885: 탭 판은 그 탭을 처음 볼 때 만든다 (묶음은 그대로)
+    expect(s).toContain("return [soundPanel, ...musicNodes];");
+    expect(s).toContain("return [fxPanel, ctlPanel];");
     expect(s).not.toContain("{ key: 'sound', label: '효과음'");
   });
   it('저장해야 반영 · 저장 안 하고 뒤로면 [저장][저장 안 함][취소] (기본 = 저장)', () => {

@@ -95,7 +95,7 @@ describe('4차: 책장 카드는 붙일 때 만든다 · 그림 미리 디코드
     const box = { isConnected: true, replaceChildren: (...n: unknown[]) => kids.splice(0, kids.length, ...n), append: (...n: unknown[]) => kids.push(...n), dispatchEvent: () => true } as unknown as HTMLElement;
     const built: number[] = [];
     const items = Array.from({ length: 5 }, (_, i) => () => (built.push(i), i as unknown as Node));
-    const done = fillChunked(box, items, 2, 2);
+    const done = fillChunked(box, items, 2, 2, (fn) => void requestAnimationFrame(fn)); // 둘째 묶음 기다리기 = 프레임 큐로 (C.885 기본은 첫 화면 뒤)
     expect(built).toEqual([0, 1]);
     frames.shift()!();
     expect(built).toEqual([0, 1, 2, 3]);
@@ -106,6 +106,6 @@ describe('4차: 책장 카드는 붙일 때 만든다 · 그림 미리 디코드
   it('진화체·적 도감이 카드를 함수로 넘기고, 방에서 책장·스킨 그림을 미리 디코드', () => {
     expect(read('src/ui/dexView.ts')).toContain('nodes.push(() => (e.kind === \'form\'');
     expect(read('src/ui/enemyDexView.ts')).toContain('nodes.push(() => cardOf(faction, c, dex, persist));');
-    expect(read('src/ui/app.ts')).toContain('preDecodeIdle([...dexArtUrls(faction, s), ...skinArtUrls(faction, s)])');
+    expect(read('src/ui/app.ts')).toContain('() => [...dexArtUrls(faction, s), ...skinArtUrls(faction, s)]'); // C.885: 주소 목록 만들기도 한가할 때(preDecodeIdleLazy)
   });
 });

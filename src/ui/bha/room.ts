@@ -198,28 +198,53 @@ export function lieBox(box: OpaqueBox, natW: number, natH: number, art: Pick<Art
   return { dx: Math.round(-mid), up: Math.round(Math.max(0, below) + 2) }; // +2 = 발밑 그림자와 살짝 띄움
 }
 
+/** 그림 주소별 불투명 범위 (C.885 — 창 열 때 끊김 4차): 방·월드맵을 그릴 때마다 그림 전체 픽셀을 다시 훑던 것(6배 느림 약 80~96ms)을 한 번만. 못 읽으면 null */
+const opaqueBoxes = new Map<string, Promise<OpaqueBox | null>>();
+
+/** 픽셀 알파(>40)의 범위. 불투명 픽셀이 없으면 null (C.885 — 순수 계산, tests/c885) */
+export function opaqueBoxOf(d: ArrayLike<number>, w: number, h: number): OpaqueBox | null {
+  let left = w, top = h, right = 0, bottom = 0;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      if (d[(y * w + x) * 4 + 3]! > 40) {
+        if (x < left) left = x;
+        if (x + 1 > right) right = x + 1;
+        if (y < top) top = y;
+        if (y + 1 > bottom) bottom = y + 1;
+      }
+  return right <= left ? null : { left, top, right, bottom };
+}
+
+async function readOpaqueBox(src: string): Promise<(OpaqueBox & { w: number; h: number }) | null> {
+  const im = new Image();
+  im.src = src;
+  await im.decode();
+  const c = document.createElement('canvas');
+  c.width = im.naturalWidth;
+  c.height = im.naturalHeight;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  if (!g || !c.width || !c.height) return null;
+  g.drawImage(im, 0, 0);
+  const box = opaqueBoxOf(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+  return box ? { ...box, w: c.width, h: c.height } : null;
+}
+
+/** 주소별로 한 번만 재는 불투명 범위 — 읽기 실패는 기억하지 않는다(다음에 다시 시도) */
+export function opaqueBoxCached<T>(src: string, read: (src: string) => Promise<T | null>, cache: Map<string, Promise<T | null>>): Promise<T | null> {
+  let p = cache.get(src);
+  if (!p) {
+    p = read(src).catch(() => { cache.delete(src); return null; });
+    cache.set(src, p);
+  }
+  return p;
+}
+
 /** 그림을 읽어 불투명 범위를 재고 누운 모습 자리를 캐릭터 버튼에 붙인다 (못 읽으면 기존 회전 그대로) */
 async function fitLying(owner: HTMLElement, src: string, art: ArtUrls): Promise<void> {
   try {
-    const im = new Image();
-    im.src = src;
-    await im.decode();
-    const c = document.createElement('canvas');
-    c.width = im.naturalWidth;
-    c.height = im.naturalHeight;
-    const g = c.getContext('2d', { willReadFrequently: true });
-    if (!g || !c.width || !c.height) return;
-    g.drawImage(im, 0, 0);
-    const d = g.getImageData(0, 0, c.width, c.height).data;
-    const box: OpaqueBox = { left: c.width, top: c.height, right: 0, bottom: 0 };
-    for (let y = 0; y < c.height; y++)
-      for (let x = 0; x < c.width; x++)
-        if (d[(y * c.width + x) * 4 + 3]! > 40) {
-          box.left = Math.min(box.left, x); box.right = Math.max(box.right, x + 1);
-          box.top = Math.min(box.top, y); box.bottom = Math.max(box.bottom, y + 1);
-        }
-    if (box.right <= box.left) return;
-    const lie = lieBox(box, c.width, c.height, art);
+    const box = await opaqueBoxCached(src, readOpaqueBox, opaqueBoxes as Map<string, Promise<(OpaqueBox & { w: number; h: number }) | null>>);
+    if (!box) return;
+    const lie = lieBox(box, box.w, box.h, art);
     owner.style.setProperty('--lie-dx', `${lie.dx}px`);
     owner.style.setProperty('--lie-up', `${lie.up}px`);
   } catch {

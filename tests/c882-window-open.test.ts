@@ -41,10 +41,11 @@ describe('afterFirstPaint', () => {
     expect(body).toContain('const lowerParts = ()');
     expect(body).toContain('rightScroll.append(stats);');
     expect(body).not.toContain('rightScroll.append(stats, evoPanel);');
-    const later = body.slice(body.indexOf('afterFirstPaint(() => {'));
+    const later = body.slice(body.indexOf('const late = lateParts<ChildNode>({')); // C.885: 늦게 붙는 조각 묶음(보관했다 다시 붙일 때도 같은 순서)
     expect(later.indexOf('evLineP.after(extraBox)')).toBeGreaterThan(0);
     expect(later.indexOf('rightScroll.append(evoPanel)')).toBeGreaterThan(later.indexOf('evLineP.after(extraBox)'));
-    expect(later).toContain("if (!rightScroll.isConnected) return;");
+    expect(later).toContain('afterPaint: afterFirstPaint,');
+    expect(later).toContain('connected: () => rightScroll.isConnected,');
   });
 });
 

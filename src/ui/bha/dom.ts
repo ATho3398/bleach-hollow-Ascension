@@ -44,12 +44,32 @@ export const setMountHook = (fn: ((app: HTMLElement, root: HTMLElement) => void)
   mountHook = fn;
 };
 
+/** 미리 만들기 (C.885 screenKeep): 이 동안 mountApp 은 화면(root)이 아니라 여기에 붙인다 — 지금 화면·그 화면의 리스너는 건드리지 않는다 */
+let mountRedirect: HTMLElement | null = null;
+/** draw 가 그리는 화면을 화면 밖 칸(box)에 만들게 하고, 만들어진 덩어리(.bha-stage)를 떼어 돌려준다. 그리지 않았으면 null */
+export function mountOffscreen(box: HTMLElement, draw: () => void): Element | null {
+  const outer = mountRedirect;
+  mountRedirect = box;
+  try {
+    draw();
+  } finally {
+    mountRedirect = outer;
+  }
+  const made = box.firstElementChild;
+  made?.remove();
+  return made;
+}
+
 /** 앱 틀: root > .bha-stage > main.bha-app. fixed = 스크롤 없는 한 화면(전투·원정) */
 export function mountApp(root: HTMLElement, opts: { fixed?: boolean; cls?: string } = {}, ...nodes: (Node | string)[]): HTMLElement {
   const stage = el('div', 'bha-stage');
   const app = el('main', ['bha-app', opts.fixed ? 'bha-app--fixed' : '', opts.cls ?? ''].filter(Boolean).join(' '));
   app.append(...nodes);
   stage.append(app);
+  if (mountRedirect) {
+    mountRedirect.replaceChildren(stage);
+    return app;
+  }
   endScreen(root); // 앞 화면이 screenSignal 로 건 리스너를 푼다 (C.139)
   root.replaceChildren(stage);
   mountHook?.(app, root);

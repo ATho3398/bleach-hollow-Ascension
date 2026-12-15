@@ -13,6 +13,9 @@ let scheduled = false;
 
 type IdleWin = { requestIdleCallback?: (cb: (d: { timeRemaining(): number }) => void, o?: { timeout: number }) => number };
 
+/** 한가할 때 한 번 (requestIdleCallback, 없으면 0.2초 뒤) — 창 미리 만들기(C.885)도 쓴다 */
+export const whenIdle = (fn: () => void): void => later(fn);
+
 function later(fn: () => void): void {
   const idle = typeof window !== 'undefined' ? (window as unknown as IdleWin).requestIdleCallback : undefined;
   if (idle) idle(() => fn(), { timeout: 4000 });
@@ -45,6 +48,25 @@ export function preDecodeIdle(urls: readonly (string | null | undefined)[]): voi
   if (typeof Image === 'undefined' || typeof document === 'undefined') return;
   for (const u of urls) if (u && !kept.has(u) && !queue.includes(u)) queue.push(u);
   if (queue.length) schedule();
+}
+
+const lazyDone = new Map<string, number>();
+/** 같은 열쇠는 이 시간 안에 다시 주소를 만들지 않는다 */
+export const PRE_DECODE_LAZY_AGAIN_MS = 5 * 60_000;
+
+/**
+ * 주소 목록 만들기까지 한가할 때로 미룬다 (C.885 — 창 열 때 끊김 4차): 목록 만들기(인벤토리·도감 훑기, 6배 느림 10~22ms)가 방이 뜬 1.5초 뒤 타이머에서 바로 돌아
+ * 그때 누른 창 열기와 겹쳤다. 열쇠(종족·진화체·도감 수)가 같으면 PRE_DECODE_LAZY_AGAIN_MS 안에는 다시 만들지 않는다.
+ * stillWanted 가 false 면(방을 떠남) 만들지 않고 다음 기회로.
+ */
+export function preDecodeIdleLazy(key: string, urls: () => readonly (string | null | undefined)[], stillWanted: () => boolean = () => true, now: () => number = () => Date.now(), run: (fn: () => void) => void = later): void {
+  const at = lazyDone.get(key);
+  if (at !== undefined && now() - at < PRE_DECODE_LAZY_AGAIN_MS) return;
+  run(() => {
+    if (!stillWanted()) return;
+    lazyDone.set(key, now());
+    preDecodeIdle(urls());
+  });
 }
 
 /** 테스트용: 지금 들고 있는·기다리는 주소 */
