@@ -12,7 +12,8 @@ import { applyStartLook, migrateSave, newSaveData, recordExpedition } from '../s
 import { snapshotOf } from '../src/engine/titles/evaluate';
 
 // C.850: 호로는 종족 설정 startSkin(보라 호로)으로 시작 — 옛 추첨(startLooks)은 startSkin 없는 종족 규칙으로 계속 검사
-const hollow = { ...FACTIONS.find((f) => f.id === 'hollow')!, startSkin: null };
+// C.884: 옛 4종은 없앤 외형 — 추첨 규칙은 입을 수 있는 시작 전용 스킨 4개를 넣은 가상 설정으로
+const hollow = { ...FACTIONS.find((f) => f.id === 'hollow')!, startSkin: null, startLooks: ['hollownormal', 'hollowwater', 'hollowfire', 'hollowearth'] };
 
 describe('78장 시작 외형 = 그림만, 능력치 편향 없음', () => {
   it('호로 시작 외형 5종 모두 능력치가 같다 (기본 외형·편향 없는 새 세이브와 같음)', () => {

@@ -7,7 +7,7 @@
   "evolveFx": {"fx": "evolve-hollow", "swapMs": 2900, "byKind": {"void": {"fx": "evolve-void"}, "hunter": {"fx": "evolve-hunter"}, "restraint": {"fx": "evolve-restraint"}, "stable": {"fx": "evolve-stable"}, "awakened": {"fx": "evolve-awakened"}}, "byForm": {"t4:blood:physical": {"fx": "evolve-blood"}}},
   "logo": "logo-hollow",
   "genderLookFromTier": 4,
-  "startLooks": ["mantis", "brute", "ghoul", "shackled"],
+  "startLooks": [],
   "startSkin": "hollowstart",
   "formLooks": {
     "t4:normal:physical": [
@@ -98,7 +98,8 @@
       { "id": "blood", "skin": "hollowblood", "name": "혈흔", "element": "blood", "rig": "brute-el-blood" },
       { "id": "poison", "skin": "hollowpoison", "name": "독무", "element": "poison", "rig": "brute-el-poison" },
       { "id": "kyo", "skin": "hollowkyo", "name": "심연", "element": "kyo", "rig": "brute-el-kyo" }
-    ]
+    ],
+    "replaces": ["mantis", "brute", "ghoul", "shackled"]
   },
   "skinGroups": [
     { "id": "tier1", "name": "호로", "tiers": [1] },

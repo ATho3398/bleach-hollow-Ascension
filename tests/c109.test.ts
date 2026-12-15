@@ -86,11 +86,11 @@ describe('C.109 진화 때 고정 · 시작 외형 덮어쓰기 · 스킨 선택
     expect(artSkinOf(s)).toBe('wraith');
   });
   it('시작 외형 스킨은 덮어쓰이고(해제), 스킨 패널에서 다시 입으면 그 스킨이 이긴다. 기본(null)으로 돌리면 단계 외형', () => {
-    const s = evolveTo3({ atk: 6 }, 'mantis');
+    const s = evolveTo3({ atk: 6 }, 'hollowwater');
     expect(s.skin).toBeNull();
     expect(artSkinOf(s)).toBe('wraith'); // 히든 진화체 = 부유형(위와 같음)
-    expect(equipSkin(s, 'mantis')).toBe(true); // 보유 중이라 다시 고를 수 있다
-    expect(artSkinOf(s)).toBe('mantis');
+    expect(equipSkin(s, 'hollowwater')).toBe(true); // 보유 중이라 다시 고를 수 있다
+    expect(artSkinOf(s)).toBe('hollowwater');
     expect(equipSkin(s, null)).toBe(true);
     expect(artSkinOf(s)).toBe('wraith');
   });

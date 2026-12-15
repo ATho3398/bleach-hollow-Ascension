@@ -4323,6 +4323,13 @@ export function migrateSave(raw: unknown, min: number = saveFormatGate.min): Sav
   // 처음 시작한 날이 멀쩡하면 런 로그 전체를 훑는 earliestStamp 를 건너뛴다 (C.72: 1000판 세이브 로드가 CPU 4배 감속에서 수백 ms 걸렸다)
   const mc = (isRec(save.machine) ? save.machine.createdAt : undefined) as unknown;
   save.machine = sanitizeMachine(save.machine, typeof mc === 'number' && Number.isFinite(mc) && mc >= 0 ? mc : earliestStamp(save) ?? Date.now());
+  // 없앤 외형(종족 설정 skinColors.replaces, C.884)을 입고 있었으면 그 색 카드의 첫 색(보라)으로 — 환급 없음, 형식 변화 없음
+  forEachTrack(save, (t) => {
+    const to = typeof t.skin === 'string' ? getSkin(t.skin)?.replacedBy : undefined;
+    if (!to) return;
+    t.skin = to;
+    if (!save.shared.cosmetics.includes(skinItemId(to))) save.shared.cosmetics.push(skinItemId(to));
+  });
   forEachTrack(save, (t) => sanitizeTrackFields(t, save.shared.cosmetics));
   // 시작 외형 스탯 편향 삭제 (GDD 78, C.132): C.108~C.131 세이브의 진화 상태 bias 는 형식 그대로 두고 불러올 때 버린다
   forEachTrack(save, (t) => { delete (t.evolution as { bias?: unknown }).bias; });

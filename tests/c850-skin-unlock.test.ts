@@ -106,8 +106,8 @@ describe('③ 세이브 형식 137 마이그레이션', () => {
   it('진행 중 호로 세이브 = 지금 모습 그대로 + 시작 스킨 보유만 · 누적 흡수 = 런 로그에서', () => {
     expect(SAVE_FORMAT_VERSION).toBeGreaterThanOrEqual(137);
     const s = newSaveData('hollow', NOW);
-    s.skin = 'brute';
-    s.shared.cosmetics.push(skinItemId('brute'));
+    s.skin = 'grandfisher'; // C.884: 옛 거구는 없앤 외형(→ 보라) — 지금 모습 그대로 확인은 그랜드피셔로
+    s.shared.cosmetics.push(skinItemId('grandfisher'));
     const raw = JSON.parse(JSON.stringify(s)) as Record<string, unknown> & { meta?: Record<string, unknown>; evolution: Record<string, unknown>; runLog: { absorbs: unknown[] } };
     raw.meta = { ...(raw.meta ?? {}), format: 136 };
     delete raw.evolution.lifeElementAbsorbs;
@@ -115,7 +115,7 @@ describe('③ 세이브 형식 137 마이그레이션', () => {
     const ab = (element: string, absorbed = true, mode?: string) => ({ runId: 1, enemyId: 'x', element, rare: false, absorbed, traitId: null, lap: 1, ...(mode ? { mode } : {}) });
     raw.runLog.absorbs = [ab('water'), ab('water'), ab('water', false), ab('fire', true, 'stat'), ab('earth')];
     const m = migrateSave(raw) as SaveData;
-    expect(m.skin).toBe('brute');
+    expect(m.skin).toBe('grandfisher');
     expect(m.shared.cosmetics).toContain(skinItemId('hollowstart'));
     expect(m.evolution.lifeElementAbsorbs).toEqual({ water: 2, earth: 2 });
   });

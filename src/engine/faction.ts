@@ -37,6 +37,8 @@ export interface SkinColorsDef {
   /** 진화체 단계 (1부터 — 스킨 창 중분류) */
   tier: number;
   colors: { id: string; skin: string; name: string; element?: string; rig: string }[];
+  /** 이 카드가 대신하는 옛 외형 스킨 id (GDD 15절, C.884): 목록·추첨·상점에서 빠지고(retired) 옛 세이브에서 입고 있었으면 첫 색(colors[0].skin)으로 보인다. 그 단계의 단계 모델(테스트 모드 'n단계' 카드)도 이 카드가 대신한다 */
+  replaces?: string[];
 }
 
 export interface FamilySkillConfig {
@@ -866,7 +868,7 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
   if (r.skinColors !== undefined && r.skinColors !== null) {
     const c = r.skinColors as Record<string, unknown>;
     const okColor = (v: unknown) => isRec(v) && isString(v.id) && isString(v.skin) && isString(v.name) && isString(v.rig) && (v.element === undefined || isString(v.element));
-    if (!(isRec(c) && isString(c.group) && isString(c.name) && typeof c.tier === 'number' && Number.isInteger(c.tier) && c.tier >= 1 && Array.isArray(c.colors) && c.colors.length > 0 && c.colors.every(okColor))) errors.push('skinColors: { group, name, tier, colors: [{ id, skin, name, element?, rig }] }');
+    if (!(isRec(c) && isString(c.group) && isString(c.name) && typeof c.tier === 'number' && Number.isInteger(c.tier) && c.tier >= 1 && Array.isArray(c.colors) && c.colors.length > 0 && c.colors.every(okColor) && (c.replaces === undefined || (Array.isArray(c.replaces) && c.replaces.every((x) => isString(x)))))) errors.push('skinColors: { group, name, tier, colors: [{ id, skin, name, element?, rig }], replaces?: [스킨 id] }');
   }
   if (r.tierLooks !== undefined) {
     const tl = r.tierLooks;

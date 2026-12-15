@@ -19,10 +19,11 @@ describe('C.143', () => {
     // C.345 (GDD 206장 보충): 기본 그림 = 덩치 종이인형 — 종족 공통 종이인형이 종족 공통 그림 파일·걷기 프레임보다 먼저 (charArt 기존 순서)
     expect(charArt('hollow', 0, 'char.hollow', '/', undefined, files).rig?.look).toBe('brute-base');
   });
-  it('startLooks = 사마귀·거구·망령·속박자, stalker 스킨은 없다', () => {
+  it('startLooks = 빈 목록(C.884 — 사마귀·거구·망령·속박자는 없앤 외형 → 보라), stalker 스킨은 없다', () => {
     const h = FACTIONS.find((f) => f.id === 'hollow')!;
-    expect(h.startLooks).toEqual(['mantis', 'brute', 'ghoul', 'shackled']);
-    expect(getSkin('mantis')?.startOnly).toBe(true);
+    expect(h.startLooks).toEqual([]);
+    expect(getSkin('mantis')?.retired).toBe(true);
+    expect(getSkin('mantis')?.replacedBy).toBe('hollowstart');
     expect(getSkin('stalker')).toBeUndefined();
   });
   it('옛 stalker 스킨 장착·보유 세이브는 버려지지 않고 기본 그림으로 보인다', () => {

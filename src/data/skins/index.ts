@@ -33,6 +33,8 @@ export interface SkinDef {
   unlockElement?: string;
   /** 색 묶음 (v6.044 '색상은 상세 창에서'): 같은 group 의 스킨은 목록에 한 칸 + 상세 창 색 칩. variant = 색 id(속성 id — 견본 색은 속성 색 토큰, 종족 설정 skinColors 의 색 id) */
   look?: { group: string; groupName: string; variant: string };
+  /** 없앤 외형을 옛 세이브에서 입고 있었으면 대신 입히는 스킨 id (종족 설정 skinColors.replaces, C.884) — 불러올 때 바꾼다 */
+  replacedBy?: string;
   /** 색 고르는 기본 스킨의 색 이름 (종족 설정 skinColors, C.875): 있으면 스킨 창 카드 하나 + 색 칩(고르면 바로 입음, 못 연 색 = 자물쇠 칩) */
   colorName?: string;
 }
@@ -94,8 +96,17 @@ const AJUCHAS_ELEMENT_SKINS: readonly SkinDef[] = AJUCHAS_MODEL_SKINS.flatMap((i
   return AJUCHAS_ELEMENT_NAMES.map(([el, name]): SkinDef => ({ ...base, id: `${id}${el}`, name: `${base.name}(${name})`, look: { group: id, groupName: base.name, variant: el } }));
 });
 
+/** 색 카드가 대신하는 옛 외형 (GDD 15절, C.884 — 사용자 2026-12-15 "호로 다른 색 다 빼고, 보라랑 속성별 색만 놔둬"): 종족 설정 skinColors.replaces 의 스킨은
+ *  retired(목록·추첨·상점 밖, 옛 세이브 id 읽기만) + replacedBy = 그 카드의 첫 색. 종족 이름으로 나누지 않는다 */
+function retireReplaced(list: readonly SkinDef[]): SkinDef[] {
+  return list.map((d) => {
+    const f = FACTIONS.find((x) => x.id === d.factionId && x.skinColors?.replaces?.includes(d.id));
+    return f ? { ...d, retired: true as const, replacedBy: f.skinColors!.colors[0]!.skin } : d;
+  });
+}
+
 /** 스킨 표 전부 (옛 세이브 읽기용 retired 포함 — getSkin 이 쓴다) */
-const ALL_SKINS: readonly SkinDef[] = [...BASE_SKINS, ...START_SKINS, ...AJUCHAS_ELEMENT_SKINS, ...ARRANCAR_SKINS];
+const ALL_SKINS: readonly SkinDef[] = retireReplaced([...BASE_SKINS, ...START_SKINS, ...AJUCHAS_ELEMENT_SKINS, ...ARRANCAR_SKINS]);
 /** 목록에 나오는 스킨 (없앤 모델 retired 제외 — GDD 246장 2) */
 export const SKINS: readonly SkinDef[] = ALL_SKINS.filter((s) => !s.retired);
 
@@ -147,10 +158,11 @@ export function parseTierLookId(id: string | null | undefined): { tier: number; 
 }
 
 /** 이 종족의 단계 모델 칸 (1부터): 종족 단계 중 단계 외형 표(tierLooks)가 덮지 않는 단계 + 깬 뒤 그림 단계(ascension.lookChange·artTier).
- *  단계 외형 표가 있는 단계(호로 길리안·아쥬커스)는 그 외형들이 스킨 목록에 따로 있어 빼고, 이름은 종족 설정 단계 이름 */
+ *  단계 외형 표가 있는 단계(호로 길리안·아쥬커스)·색 카드 단계(skinColors.tier)는 그 외형들이 스킨 목록에 따로 있어 빼고, 이름은 종족 설정 단계 이름 */
 export function tierLookTiers(factionId: string): { tier: number; name: string }[] {
   const f = getFaction(factionId);
-  const out = f.tierNames.map((name, i) => ({ tier: i + 1, name })).filter((t) => !f.tierLooks?.[String(t.tier)]);
+  // 색 카드(종족 설정 skinColors, C.884)가 있는 단계도 뺀다 — 그 단계 기본 모습 = 색 카드 하나(옛 'n단계' 단계 모델 카드와 둘로 갈리던 것)
+  const out = f.tierNames.map((name, i) => ({ tier: i + 1, name })).filter((t) => !f.tierLooks?.[String(t.tier)] && f.skinColors?.tier !== t.tier);
   const A = f.ascension;
   if (A.lookChange && A.artTier !== undefined && A.artTier > f.tierNames.length) out.push({ tier: A.artTier, name: A.lookName ?? A.name });
   return out;

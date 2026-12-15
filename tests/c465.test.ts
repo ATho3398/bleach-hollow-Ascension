@@ -111,7 +111,7 @@ describe('C.465 초월자 전투 방식 = 스킨 잠금 (GDD 12-4 v6.093)', () =
     expect(m.skin).toBe(BLOOD);
     const r = riftSave();
     const raw2 = JSON.parse(JSON.stringify(r));
-    raw2.skin = 'tier:1';
+    raw2.skin = 'tier:4'; // C.884: 호로 1단계 단계 모델은 색 카드로 합쳐 4단계로
     raw2.meta.format = 89;
     expect(migrateSave(raw2)!.skin).toBeNull();
     const raw3 = JSON.parse(JSON.stringify(r));
@@ -121,9 +121,9 @@ describe('C.465 초월자 전투 방식 = 스킨 잠금 (GDD 12-4 v6.093)', () =
     const raised = Object.keys(r.evolution.basis!.builds).find((k) => k !== 'transcendent')!;
     switchCombatBasis(r, raised, 3000);
     const raw4 = JSON.parse(JSON.stringify(r));
-    raw4.skin = 'tier:1';
+    raw4.skin = 'tier:4';
     raw4.meta.format = 89;
-    expect(migrateSave(raw4)!.skin).toBe('tier:1');
+    expect(migrateSave(raw4)!.skin).toBe('tier:4');
   });
 
   it('가방 스킨 목록: 혈쇄 칸이 초월자 중분류에 나온다 (이치고를 얻었으면)', () => {
