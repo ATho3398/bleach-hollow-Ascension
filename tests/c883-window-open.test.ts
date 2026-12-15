@@ -106,6 +106,6 @@ describe('4차: 책장 카드는 붙일 때 만든다 · 그림 미리 디코드
   it('진화체·적 도감이 카드를 함수로 넘기고, 방에서 책장·스킨 그림을 미리 디코드', () => {
     expect(read('src/ui/dexView.ts')).toContain('nodes.push(() => (e.kind === \'form\'');
     expect(read('src/ui/enemyDexView.ts')).toContain('nodes.push(() => cardOf(faction, c, dex, persist));');
-    expect(read('src/ui/app.ts')).toContain('() => [...dexArtUrls(faction, s), ...skinArtUrls(faction, s)]'); // C.885: 주소 목록 만들기도 한가할 때(preDecodeIdleLazy)
+    expect(read('src/ui/app.ts')).toContain('const urls = [...dexArtUrls(faction, s), ...skinArtUrls(faction, s)];'); // C.885: 주소 목록 만들기도 한가할 때(preDecodeIdleLazy)
   });
 });

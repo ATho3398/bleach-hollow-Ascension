@@ -24,6 +24,18 @@ function previewSrc(faction: FactionConfig, save: SaveData, lookId: string): str
   return charArt(faction.id, artTierIndexOf(save), '', base(), undefined, undefined, lookId).src;
 }
 
+/** 가방 스킨 '캐릭터' 탭 카드 그림 주소 전부(모든 분류·색) — 방이 한가할 때 보이는 부분 상자를 미리 재 두려고 (C.886 artBox). 카드 그림과 같은 규칙 */
+export function skinPreviewUrls(faction: FactionConfig, save: SaveData, test: boolean): string[] {
+  const out = new Set<string>();
+  for (const e of characterSkinEntries(faction.id, { test, owned: save.shared.cosmetics, dex: save.transcendentDex.map((x) => x.id) })) {
+    for (const v of e.variants) {
+      const src = previewSrc(faction, save, v.id);
+      if (src) out.add(src);
+    }
+  }
+  return [...out];
+}
+
 /** 칩 글자: 속성 색이면 속성 이름, 성별이면 남/여, 하나뿐이면 '기본' */
 export function variantLabel(v: SkinVariant, factionId: string): string {
   if (v.label !== undefined) return v.label;

@@ -26,6 +26,11 @@ export function deviceEntries(save: Pick<SaveData, 'shared'>, faction: FactionCo
 }
 
 /** 기기 카드들: 지금 입은 기기는 ✓ 착용 중. 고르면 바로 입고 changed() (저장·화면 다시 그리기는 부르는 쪽) */
+/** 기기 스킨 카드 그림 주소 (C.886 — 큰 그림이라 보이는 부분 상자를 한가할 때 미리 잰다) */
+export function deviceCardUrls(save: Pick<SaveData, 'shared'>, faction: FactionConfig): string[] {
+  return deviceEntries(save, faction).flatMap((e) => (e.front ? [`${BASE}${e.front}`] : []));
+}
+
 export function deviceCards(save: SaveData, faction: FactionConfig, changed: () => void): HTMLElement[] {
   const cur = save.wear.device ?? null;
   return deviceEntries(save, faction).map((e) => {

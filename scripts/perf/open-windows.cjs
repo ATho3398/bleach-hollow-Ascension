@@ -30,6 +30,9 @@ const PROFILE = !!process.env.PERF_PROFILE;
 // PERF_EXACT=1: PERF_ONLY 를 이름 전체 일치로 ('상태'가 '상태 설명'까지 고르지 않게)
 const SETTLE_MS = Number(process.env.PERF_SETTLE || 0);
 const PROFILE_TOP = Number(process.env.PERF_PROFILE_TOP || 28);
+// PERF_PROFILE_SPAN=ms: 누른 뒤 이만큼을 본다(기본 = 화면 표시까지) — 그림이 온 뒤의 일(픽셀 훑기·맞춤)까지 볼 때. PERF_PROFILE_FIRST=1: 3번째가 아니라 처음 열기를 프로파일(캐시 없는 첫 열기)
+const PROFILE_SPAN = Number(process.env.PERF_PROFILE_SPAN || 0);
+const PROFILE_FIRST = !!process.env.PERF_PROFILE_FIRST;
 
 /** CPU 프로파일에서 [fromUs, toUs] 구간 표본만 모아 함수별 포함·자체 시간(ms) 상위 줄 */
 function profileTop(profile, fromUs, toUs, top) {
@@ -164,12 +167,13 @@ function traceSum(buf) {
   if (!mark) return {};
   const from = mark.ts, to = mark.ts + WATCH_MS * 1000;
   const ms = {}, n = {};
-  let decodeAll = 0, decodeN = 0, long = 0, longMax = 0;
+  let decodeAll = 0, decodeN = 0, long = 0, longMax = 0, rasterAll = 0;
   for (const e of ev) {
     if (e.ph !== 'X' || !e.dur || e.ts < from - 2000 || e.ts > to) continue;
     const tn = thread.get(`${e.pid}:${e.tid}`) || '';
     const k = PICK[e.name];
     if (k === 'decode') { decodeAll += e.dur / 1000; decodeN++; continue; }
+    if (k === 'raster') { rasterAll += e.dur / 1000; continue; } // 모든 스레드 (C.886 — 그림 쪽 비용 따로)
     if (tn !== 'CrRendererMain') continue;
     if (e.name === 'RunTask' && e.dur > 50000) { long++; longMax = Math.max(longMax, e.dur / 1000); }
     if (!k) continue;
@@ -179,7 +183,7 @@ function traceSum(buf) {
     n[k] = (n[k] || 0) + 1;
   }
   const r = (v) => Math.round(v || 0);
-  return { scriptMs: r(ms.script), styleMs: r(ms.style), styleN: n.style || 0, layoutMs: r(ms.layout), layoutN: n.layout || 0, paintMs: r(ms.paint), decodeMs: r(decodeAll), decodeN, longTasks: long, longMaxMs: r(longMax) };
+  return { scriptMs: r(ms.script), styleMs: r(ms.style), styleN: n.style || 0, layoutMs: r(ms.layout), layoutN: n.layout || 0, paintMs: r(ms.paint), decodeMs: r(decodeAll), decodeN, rasterMs: r(rasterAll), longTasks: long, longMaxMs: r(longMax) };
 }
 
 (async () => {
@@ -246,6 +250,7 @@ function traceSum(buf) {
       ['도움말', tray('도움말')],
       ['장터 상점', async () => { await page.locator('.bha-prop--outside').tap(); await wait(900); await page.locator('.bha-worldmap [data-place="market"]').tap(); await wait(3500); return page.locator('.bha-market [data-spot="shop"]').first(); }],
       ['가방 스킨 탭', async () => { await page.locator('.bha-prop--chest').tap(); await wait(900); return page.locator('.bha-lcd .bha-itemtab').filter({ hasText: /^스킨/ }).first(); }],
+      ...['진화체', '초월자', '기기', '꾸밈', '펫'].map((sub) => [`스킨 ${sub}`, async () => { await page.locator('.bha-prop--chest').tap(); await wait(900); await page.locator('.bha-lcd .bha-itemtab').filter({ hasText: /^스킨/ }).first().tap(); await wait(900); return page.locator('.bha-lcd .bha-skinbox .bha-itemtab, .bha-lcd .bha-skinbox button').filter({ hasText: sub }).first(); }]),
       ['가방 펫 탭', async () => { await page.locator('.bha-prop--chest').tap(); await wait(900); return page.locator('.bha-lcd .bha-itemtab').filter({ hasText: /^펫/ }).first(); }],
     ].filter(([n]) => !ONLY || ONLY.some((q) => (process.env.PERF_EXACT ? n === q : n.includes(q))));
 
@@ -266,6 +271,14 @@ function traceSum(buf) {
       await wait(WATCH_MS);
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name.replace(/\s+/g, '_')}.png`) });
       const r = await page.evaluate(() => { const r = window.__open.rec; if (!r) return null; r.stop(); delete r.stop; return r; });
+      // 그림 통계 (C.886): 화면의 <img>·캔버스 수, 원본 화소 합(디코드 메모리·시간 몫), 보이는 화소 합, 서로 다른 주소 수
+      const pics = await page.evaluate(() => {
+        const lcd = document.querySelector('.bha-lcd') || document.body;
+        const imgs = [...lcd.querySelectorAll('img')].filter((i) => i.getClientRects().length);
+        const cv = [...lcd.querySelectorAll('canvas')].filter((c) => c.getClientRects().length);
+        const mp = (n) => Math.round(n / 10000) / 100;
+        return { imgs: imgs.length, urls: new Set(imgs.map((i) => i.currentSrc)).size, natMP: mp(imgs.reduce((a, i) => a + i.naturalWidth * i.naturalHeight, 0)), shownMP: mp(imgs.reduce((a, i) => { const b = i.getBoundingClientRect(); return a + b.width * b.height; }, 0)), canvases: cv.length, canvasMP: mp(cv.reduce((a, c) => a + c.width * c.height, 0)) };
+      }).catch(() => null);
       if (trace && PROFILE) {
         const { profile } = await cdp.send('Profiler.stop');
         await throttle(false);
@@ -274,7 +287,7 @@ function traceSum(buf) {
         const markIds = new Set(profile.nodes.filter((n) => n.callFrame.functionName === 'bhaTapMark').map((n) => n.id));
         for (let i = 0; i < profile.samples.length && from === null; i++) { tt += profile.timeDeltas[i]; if (markIds.has(profile.samples[i])) from = tt; }
         if (from === null) from = profile.startTime;
-        const to = from + (r.shown ? r.shown.at : 400) * 1000;
+        const to = from + (PROFILE_SPAN || (r.shown ? r.shown.at : 400)) * 1000;
         const p = profileTop(profile, from, to, PROFILE_TOP);
         console.log(`\n### ${name} — 누름 → 화면 표시 ${r.shown ? Math.round(r.shown.at) : '?'}ms 중 JS ${p.total}ms (처리 끝 ${r.shown ? Math.round(r.shown.procEnd) : '?'}ms)`);
         console.log('| 함수 | 포함 ms | 자체 ms |\n|---|---|---|');
@@ -288,14 +301,14 @@ function traceSum(buf) {
       //   누름 뒤 0.5초 넘게 지나 생긴 변화는 이 누름과 상관없는 것(방 말풍선 등)으로 보고, 누름 뒤 화면 표시 시각을 쓴다 (캐릭터 누름 = DOM 변화 없이 동작만)
       const sync = r.shown && (r.firstMut === null || r.firstMut <= r.shown.procEnd + 1 || r.firstMut > r.shown.procEnd + 500);
       r.first = sync ? r.shown.at : r.first;
-      return { first: r.first === null ? null : Math.round(r.first), settled: Math.round(settled), added: r.added, imgLoads: r.imgLoads, longN: r.long.length, longMax: Math.max(0, ...r.long.map((x) => x[1])), maxFrame: Math.max(0, ...r.frames.slice(1)), ...t };
+      return { first: r.first === null ? null : Math.round(r.first), settled: Math.round(settled), added: r.added, imgLoads: r.imgLoads, longN: r.long.length, longMax: Math.max(0, ...r.long.map((x) => x[1])), maxFrame: Math.max(0, ...r.frames.slice(1)), pics, ...t };
     };
 
     for (const [name, go] of WINDOWS) {
-      const a = await openOnce(name, go, false).catch((e) => ({ err: String(e.message).split('\n')[0] }));
+      const a = await openOnce(name, go, PROFILE && PROFILE_FIRST).catch((e) => ({ err: String(e.message).split('\n')[0] }));
       if (!a || a.err) { console.log(`${name}: 건너뜀 ${a ? a.err : '(누를 것 없음)'}`); continue; }
       const b = await openOnce(name, go, false).catch(async (e) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `fail-${Date.now()}.png`) }); console.log(`${name} 2번째: ${String(e.message).split('\n')[0]}`); return null; });
-      const c = process.env.PERF_NOTRACE ? null : await openOnce(name, go, true).catch(() => null); // PERF_NOTRACE=1: 시간만(옛/새 번갈아 여러 번 잴 때)
+      const c = process.env.PERF_NOTRACE || PROFILE_FIRST ? null : await openOnce(name, go, true).catch(() => null); // PERF_NOTRACE=1: 시간만(옛/새 번갈아 여러 번 잴 때)
       const row = { name, first1: a.first, settled1: a.settled, long1: a.longN, longMax1: a.longMax, first2: b?.first ?? null, settled2: b?.settled ?? null, long2: b?.longN ?? null, longMax2: b?.longMax ?? null, added: a.added, imgLoads: a.imgLoads, trace: c };
       out.rows.push(row);
       console.log(JSON.stringify(row));

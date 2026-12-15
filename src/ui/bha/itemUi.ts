@@ -1,6 +1,8 @@
 // 상점·보관함 공용 카드 UI (GDD 86장, C.141 → 183장 리디자인 v2 C.288): 카테고리 탭(v2 .bha-tabs) · 카드 격자 4열(그림·이름·한 줄·가격) ·
 // 상세 창(v2 창 틀: 머리 48 = 그림·이름·× / 본문 고정 높이 스크롤 + '▼ 더 있음' / 아래 고정 [닫기][행동] — 173장 2 버튼 자리 고정).
 // 판정·구매·사용은 src/shop.ts·src/inventory.ts, 이 파일은 그리기만 한다. 종족 무관 — 이름·설명은 호출하는 화면이 데이터에서 넘긴다.
+import { knownArtBox, knownFoot, rememberArtBox, rememberFoot } from './artBox';
+import { footCenterOf, opaqueBoxOfPixels } from './artBoxCore';
 import { elementLocalRect } from './viewport';
 import { applyPlaced, placedBox, readPlace, tagPlace } from './artPlace';
 import { button, el, emptyState, icon } from './dom';
@@ -82,10 +84,10 @@ export function itemCard(s: ItemCardSpec): HTMLElement {
 }
 
 /** 그림의 보이는 부분(투명 아닌 픽셀) 테두리 — 그림 파일은 큰 투명 여백이 있어서(608×608 등) 그대로 맞추면 작게 보인다. 주소별로 한 번만 센다 */
-const opaqueCache = new Map<string, { x: number; y: number; w: number; h: number } | null>();
 function opaqueBox(img: HTMLImageElement): { x: number; y: number; w: number; h: number } | null {
   const key = img.currentSrc || img.src;
-  if (opaqueCache.has(key)) return opaqueCache.get(key)!;
+  const known = knownArtBox(key); // 저장해 둔 값·Worker 가 미리 잰 값 (C.886)
+  if (known !== undefined) return known;
   let box: { x: number; y: number; w: number; h: number } | null = null;
   try {
     const nw = img.naturalWidth, nh = img.naturalHeight;
@@ -95,24 +97,21 @@ function opaqueBox(img: HTMLImageElement): { x: number; y: number; w: number; h:
     if (cx) {
       cx.drawImage(img, 0, 0);
       const d = cx.getImageData(0, 0, nw, nh).data;
-      let x0 = nw, y0 = nh, x1 = -1, y1 = -1;
-      for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) {
-        if (d[(y * nw + x) * 4 + 3]! > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-      }
-      if (x1 >= x0) box = { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+      box = opaqueBoxOfPixels(d, nw, nh);
+      if (knownFoot(key) === undefined) rememberFoot(key, footCenterOf(d, nw, nh)); // 같은 픽셀로 발 중심도 (다시 풀지 않게)
     }
   } catch { box = null; }
-  opaqueCache.set(key, box);
+  rememberArtBox(key, box);
   return box;
 }
 
 /** 발 중심 x (C.795 GDD 9-3 — 사용자 2026-12-10 "이거 칼 포함된 전체 말고 캐릭터 발 사이를 중앙으로 해서 다시 배치해"): 그림에서 구한다(외형마다 다름, 종족 분기 없음).
- *  몸 기둥 = 세로로 보이는 칸이 가장 긴 기둥의 30% 이상인 열(대각선 칼·이펙트처럼 얇게 뻗은 부분은 빠짐) · 그 열들 중 보이는 부분 맨 아래 12% 줄의 점 평균 x.
- *  몸 기둥을 못 찾으면 null(→ 보이는 상자 가운데). 그림 원래 칸 단위, 주소별 캐시 */
-const footCache = new Map<string, number | null>();
+ *  몸 기둥 = 세로로 보이는 칸이 가장 긴 기둥의 30% 이상인 열(대각선 칼·이펙트처럼 얇게 뻗은 부분은 빠짐) · 그 열들 중 보이는 부분 맨 아래 12% 줄의 점 평균.
+ *  몸 기둥을 못 찾으면 null(→ 보이는 상자 가운데). 그림 원래 칸 단위, 주소별 캐시(artBox.ts — 기기에 저장) */
 export function footCenterX(img: HTMLImageElement): number | null {
   const key = img.currentSrc || img.src;
-  if (footCache.has(key)) return footCache.get(key)!;
+  const known = knownFoot(key);
+  if (known !== undefined) return known;
   let fx: number | null = null;
   try {
     const nw = img.naturalWidth, nh = img.naturalHeight;
@@ -124,21 +123,10 @@ export function footCenterX(img: HTMLImageElement): number | null {
       fx = footCenterOf(cx.getImageData(0, 0, nw, nh).data, nw, nh);
     }
   } catch { fx = null; }
-  footCache.set(key, fx);
+  rememberFoot(key, fx);
   return fx;
 }
-/** footCenterX 의 셈 (순수 — 테스트용): rgba 배열 · 폭 · 높이 */
-export function footCenterOf(d: ArrayLike<number>, nw: number, nh: number): number | null {
-  const col = new Array<number>(nw).fill(0);
-  let y0 = nh, y1 = -1;
-  for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) if (d[(y * nw + x) * 4 + 3]! > 8) { col[x]!++; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  if (y1 < 0) return null;
-  const tall = Math.max(...col) * 0.3;
-  const from = y1 - Math.max(1, Math.round((y1 - y0 + 1) * 0.12)) + 1;
-  let sx = 0, n = 0;
-  for (let y = from; y <= y1; y++) for (let x = 0; x < nw; x++) if (col[x]! >= tall && d[(y * nw + x) * 4 + 3]! > 8) { sx += x; n++; }
-  return n > 0 ? sx / n + 0.5 : null;
-}
+export { footCenterOf };
 
 /** 64칸 아이템 그림으로 보는 한 변 (GDD 9-1 v6.574) — 이보다 작은 그림(옛 34×32)은 정수 배율 그대로 */
 export const ITEM_ART_HI = 64;

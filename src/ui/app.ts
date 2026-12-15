@@ -94,6 +94,9 @@ import { bookView } from './bookView';
 import { dexArtUrls } from './dexView';
 import { preDecodeIdleLazy, whenIdle } from './bha/preDecode';
 import { anyWindowOpen } from './bha/windowState';
+import { precomputeArtBoxes } from './bha/artBox';
+import { skinPreviewUrls } from './bha/skinPick';
+import { deviceCardUrls } from './bha/deviceCards';
 import { showTitleToasts } from './titleDexView';
 import { formName } from '../data/evolution';
 import { evolutionView, gainExtra, type EvolveCutHooks } from './evolutionPanel';
@@ -1778,7 +1781,12 @@ export function startApp(host: HTMLElement): void {
     window.setTimeout(() => {
       // 주소 목록 만들기도 한가할 때로, 같은 열쇠는 한 번만 (C.885 — 방이 뜬 1.5초 뒤 누른 창 열기와 겹치던 10~22ms@6배)
       const still = (): boolean => save === s && nav.top?.id === 'room';
-      if (still()) preDecodeIdleLazy(`${faction.id}|${s.evolution.formId ?? ''}|${s.formDex.length}|${s.lookDex?.length ?? 0}`, () => [...dexArtUrls(faction, s), ...skinArtUrls(faction, s)], still);
+      if (still()) preDecodeIdleLazy(`${faction.id}|${s.evolution.formId ?? ''}|${s.formDex.length}|${s.lookDex?.length ?? 0}`, () => {
+        const urls = [...dexArtUrls(faction, s), ...skinArtUrls(faction, s)];
+        // 카드 그림의 보이는 부분 상자를 화면 스레드 밖(Worker)에서 미리 잰다 (C.886 — 옛 = 그림이 처음 보일 때 화면 스레드에서 전체 픽셀 훑기). 기기 그림은 커서 디코드해 들고 있지는 않는다
+        precomputeArtBoxes([...urls, ...skinPreviewUrls(faction, s, testOn), ...deviceCardUrls(s, faction)]);
+        return urls;
+      }, still);
       // 자주 여는 창 미리 만들기 (C.885): 한가할 때 한 번에 하나씩 화면 밖에서 만들어 보관 — 열 때 세이브가 그대로면 만들기 없이 붙인다(처음 열기도 다시 열기처럼)
       const prebuildOne = (id: string, sig: () => string | null, draw: () => void, next?: () => void): void => whenIdle(() => {
         if (!still() || anyWindowOpen()) return;
