@@ -71,7 +71,6 @@ import { gainHogyokuMaterial, materialHave, spendMaterial } from './engine/hogyo
 export { gainHogyokuMaterial, materialHave } from './engine/hogyokuMaterials';
 import { newSortieSlots, sanitizeSortie, SORTIE_IDS } from './engine/sortie';
 import { defaultAutoAbsorbOptions, sanitizeAutoAbsorbOptions, type AutoAbsorbOptions } from './engine/absorb/auto';
-import { defaultAutoRunStopOptions, sanitizeAutoRunStopOptions, type AutoRunStopOptions } from './engine/expedition/autoRun';
 import { newWeaponState, sanitizeWeapon, isEngraveId, legacyWeapon, oldEngraveGrade, rollEngrave, weaponCostTo, ENGRAVE_SLOTS, WEAPON_LEVEL_SCALE_126, WEAPON_SPOTS, type WeaponState } from './engine/weapon';
 import { gainEngrave, gainRefine } from './weapon';
 import { applyRoll, convertOldLegendary, gearFull, grantGear, legendRoll, newGearState, rollGear, rollGrade, sanitizeGear, sellGold, type GearState } from './engine/gear';
@@ -245,8 +244,6 @@ export interface SaveData {
   autoAbsorb: AutoAbsorbOptions;
   /** 자동 블록 (GDD 6-17 자동 진행 ②, C.731 — 형식 123): 자동 진행 전투에서 블록을 자동으로 쓰나. 트랙마다, 기본 켜기 */
   autoBlocks: boolean;
-  /** 자동 진행 종료 조건 (GDD 6-17 자동 ④, C.864 — 형식 138): 우라하라 상점을 만난 모험이 끝나면 자동 진행 종료. 트랙마다, 기본 끔 */
-  autoRunStop: AutoRunStopOptions;
   /** 고정 던전 기억 (GDD 6-17 ⑪·⑫, C.609 — 형식 108): 던전 id → 이미 간 칸('x,y', 지도에 보임)·체크포인트에서 귀환했으면 그 칸(다음에 거기서 이어 감). 무작위 던전은 안 남김 */
   mazeMemory: Record<string, MazeMemory>;
   /** 보스 도감 (GDD 25-3, 형식 22): 보스 id → 처치 수·첫 처치 시각. 세이브 하나에 하나(도감처럼 트랙 구분 없음) */
@@ -304,7 +301,7 @@ export interface MachineRecord {
 export type WearState = Partial<Record<WearCategory, string>>;
 
 /** 캐릭터 트랙 하나가 가진 것 (GDD 22-3): 키우기(진화·특성·등급·환생·원정·수련)는 각자. 나머지 SaveData 필드는 슬롯 공유 */
-export const TRACK_KEYS = ['factionId', 'transcendentId', 'nest', 'build', 'evolution', 'runLog', 'activeExpedition', 'lastScreen', 'rank', 'training', 'skin', 'rebirth', 'wear', 'difficulty', 'adventure', 'endless', 'tower', 'weapon', 'autoAbsorb', 'autoBlocks', 'autoRunStop', 'mazeMemory'] as const;
+export const TRACK_KEYS = ['factionId', 'transcendentId', 'nest', 'build', 'evolution', 'runLog', 'activeExpedition', 'lastScreen', 'rank', 'training', 'skin', 'rebirth', 'wear', 'difficulty', 'adventure', 'endless', 'tower', 'weapon', 'autoAbsorb', 'autoBlocks', 'mazeMemory'] as const;
 
 /** 고정 던전 하나의 기억 (GDD 6-17 ⑫·⑪) */
 export interface MazeMemory {
@@ -991,7 +988,7 @@ export const battleItemUnlocked = (save: Pick<SaveData, 'shared'>): boolean => f
 export function newTrack(factionId: string, nowMs: number = Date.now(), seedSalt = 0): Omit<TrackData, 'parkedAt'> {
   return {
     factionId, transcendentId: null, nest: newNest(nowMs), build: newBuild(), evolution: { ...newEvolution(nextStageSeed((Math.floor(nowMs) + seedSalt) >>> 0, 0)), abilities: newAbilityLoadout() }, runLog: emptyRunLog(), activeExpedition: null,
-    lastScreen: 'room', rank: newRankState(), training: newTrainingState(), skin: null, rebirth: newRebirthState(), wear: defaultWear(), difficulty: { unlocked: 1, last: 1, streak: { star: 1, count: 0 } }, adventure: newAdventureState(), endless: newEndlessState(), tower: { best: 0, tickets: newTickets() }, weapon: newWeaponState(), autoAbsorb: defaultAutoAbsorbOptions(), autoBlocks: true, autoRunStop: defaultAutoRunStopOptions(), mazeMemory: {},
+    lastScreen: 'room', rank: newRankState(), training: newTrainingState(), skin: null, rebirth: newRebirthState(), wear: defaultWear(), difficulty: { unlocked: 1, last: 1, streak: { star: 1, count: 0 } }, adventure: newAdventureState(), endless: newEndlessState(), tower: { best: 0, tickets: newTickets() }, weapon: newWeaponState(), autoAbsorb: defaultAutoAbsorbOptions(), autoBlocks: true, mazeMemory: {},
   };
 }
 
@@ -1452,7 +1449,6 @@ export function inheritTranscendentTrack(chars: readonly Pick<SaveData, TrackKey
     tower: { best: Math.max(...chars.map((t) => t.tower.best)), tickets: newTickets() },
     autoAbsorb: sanitizeAutoAbsorbOptions(base.autoAbsorb), // 자동 흡수 옵션 (C.600): 키웠던 캐릭터 것을 그대로
     autoBlocks: base.autoBlocks !== false, // 자동 블록 (C.731): 키웠던 캐릭터 것을 그대로
-    autoRunStop: sanitizeAutoRunStopOptions(base.autoRunStop), // 자동 진행 종료 조건 (C.864): 그대로
     mazeMemory: {}, // 고정 던전 기억 (C.609): 초월자 트랙은 새로
     weapon: newWeaponState(), // 고유 무기 (C.583, 임시): 초월자 트랙은 새 무기로 시작 — 키웠던 캐릭터 트랙의 무기는 그 트랙에 그대로
   };
@@ -3316,8 +3312,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   135: (save) => migrateWeaponDrops(save),
   // 136 → 137 (C.850, GDD 15절 '시작 모습·속성 스킨'): 누적 속성 흡수 채우기 + 시작 스킨 보유(입지는 않는다 — 지금 모습 유지)
   136: (save) => migrateSkinUnlocks(save),
-  // 137 → 138 (C.864, GDD 6-17 자동 ④): 트랙마다 자동 진행 종료 조건 기본값(우라하라 조우 시 끔)
-  137: (save) => forEachTrack(save, (t) => { (t as unknown as Record<string, unknown>).autoRunStop = defaultAutoRunStopOptions(); }),
+  // 137 → 138 (C.864, GDD 6-17 자동 ④): 옛 트랙 칸 autoRunStop(자동 진행 종료 조건) 추가 — C.880 칸 삭제로 할 일 없음(형식 번호만 이어 감)
+  137: () => {},
   // 138 → 139 (C.870, GDD 8-1·11-4 v6.584): 환생 노력치 상한 몫 능력치별 — 옛 횟수 × 340(5회까지)을 똑같이 나눠 이어 쓴다
   138: (save) => forEachTrack(save, (t) => {
     const rb = (t as unknown as Record<string, unknown>).rebirth;
@@ -4496,7 +4492,7 @@ function sanitizeTrackFields(t: Pick<SaveData, TrackKey>, owned: readonly string
   t.weapon = sanitizeWeapon(t.weapon); // 고유 무기 (C.583, 형식 104)
   t.autoAbsorb = sanitizeAutoAbsorbOptions(t.autoAbsorb); // 자동 흡수 옵션 (C.600, 형식 107)
   t.autoBlocks = t.autoBlocks !== false; // 자동 블록 (C.731, 형식 123): 없으면 켜기
-  t.autoRunStop = sanitizeAutoRunStopOptions(t.autoRunStop); // 자동 진행 종료 조건 (C.864, 형식 138)
+  delete (t as unknown as Record<string, unknown>).autoRunStop; // 옛 자동 진행 종료 조건 칸 (C.864 형식 138 → C.880 삭제): 남아 있으면 버린다
   t.mazeMemory = sanitizeMazeMemory(t.mazeMemory); // 고정 던전 기억 (C.609, 형식 108)
   t.runLog.weapon = Array.isArray(t.runLog.weapon) ? t.runLog.weapon : [];
   t.runLog.towerBattles = Array.isArray(t.runLog.towerBattles) ? t.runLog.towerBattles : [];

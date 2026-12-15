@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { playCombatBot } from '../src/engine/combat';
 import {
-  advance, autoRunStopReason, botEvent, branchMapOf, chooseContinue, chooseRelease, createExpedition, defaultAutoRunStopOptions, finishBattle, finishRest,
-  sanitizeAutoRunStopOptions, settleStageClear, startBattle, type ExpeditionState,
+  advance, autoRunStopReason, botEvent, branchMapOf, chooseContinue, chooseRelease, createExpedition, finishBattle, finishRest,
+  settleStageClear, startBattle, type ExpeditionState,
 } from '../src/engine/expedition';
 import { migrateSave, newSaveData, SAVE_FORMAT_VERSION } from '../src/game';
 import { clearTitleOf } from '../src/ui/resultView';
@@ -61,37 +61,30 @@ describe('C.864 스토리 보스 처치 = 바로 클리어', () => {
   });
 });
 
-describe('C.864 자동 진행 종료 조건', () => {
-  const base = { defeated: false, bagFull: false, evolve: false, uraharaMet: false };
-  it('강제 = 쓰러짐 · 가방 가득 · 진화 조건 (설정과 무관, 앞이 먼저)', () => {
-    const off = defaultAutoRunStopOptions();
-    expect(autoRunStopReason(base, off)).toBeNull();
-    expect(autoRunStopReason({ ...base, defeated: true, bagFull: true }, off)).toBe('defeated');
-    expect(autoRunStopReason({ ...base, bagFull: true, evolve: true }, off)).toBe('bag-full');
-    expect(autoRunStopReason({ ...base, evolve: true }, off)).toBe('evolve');
+describe('C.864 자동 진행 종료 조건 (C.880 — 우라하라 칩·세이브 칸 삭제)', () => {
+  const base = { defeated: false, bagFull: false, evolve: false };
+  it('강제 = 쓰러짐 · 가방 가득 · 진화 조건 (앞이 먼저)', () => {
+    expect(autoRunStopReason(base)).toBeNull();
+    expect(autoRunStopReason({ ...base, defeated: true, bagFull: true })).toBe('defeated');
+    expect(autoRunStopReason({ ...base, bagFull: true, evolve: true })).toBe('bag-full');
+    expect(autoRunStopReason({ ...base, evolve: true })).toBe('evolve');
   });
-  it('우라하라 조우 = 체크했을 때만', () => {
-    expect(autoRunStopReason({ ...base, uraharaMet: true }, { urahara: false })).toBeNull();
-    expect(autoRunStopReason({ ...base, uraharaMet: true }, { urahara: true })).toBe('urahara');
-  });
-  it('설정 정리 · 세이브 형식 138 (137 → 138 트랙마다 기본 끔)', () => {
-    expect(sanitizeAutoRunStopOptions(undefined)).toEqual({ urahara: false });
-    expect(sanitizeAutoRunStopOptions({ urahara: true })).toEqual({ urahara: true });
+  it('세이브: autoRunStop 칸 없음 · 옛 칸은 버린다', () => {
     expect(SAVE_FORMAT_VERSION).toBeGreaterThanOrEqual(138);
     const s = newSaveData('hollow', 0);
-    expect(s.autoRunStop).toEqual({ urahara: false });
+    expect('autoRunStop' in s).toBe(false);
     const old = JSON.parse(JSON.stringify(s));
     old.meta.format = 137;
-    delete old.autoRunStop;
-    for (const t of Object.values(old.tracks ?? {}) as Record<string, unknown>[]) delete t.autoRunStop;
+    old.autoRunStop = { urahara: true };
+    for (const t of Object.values(old.tracks ?? {}) as Record<string, unknown>[]) t.autoRunStop = { urahara: true };
     const m = migrateSave(old)!;
     expect(m.meta.format).toBe(SAVE_FORMAT_VERSION);
-    expect(m.autoRunStop).toEqual({ urahara: false });
+    expect('autoRunStop' in m).toBe(false);
   });
-  it('설정 칸·설정 창에 체크 칩 · 결과 화면 자동 줄', () => {
+  it('설정 칸·설정 창에 종료 조건 칩 없음 · 결과 화면 자동 줄', () => {
     const v = src('ui/autoAbsorbView.ts');
-    expect(v).toContain("chipGroup('종료 조건', ['urahara']");
-    expect(v).toContain('box.append(head, elGroup, stGroup, stop);');
+    expect(v).not.toContain("chipGroup('종료 조건'");
+    expect(v).toContain('box.append(head, elGroup, stGroup);');
     expect(src('ui/resultView.ts')).toContain("line.append(icon('i-pause', 'sm'), ` 자동 진행 종료 — ${stop}`);");
   });
 });

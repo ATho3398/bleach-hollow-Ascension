@@ -23,7 +23,7 @@ import { applyEvolutionToParams, baseStatsOf, currentStats, formDisplayName, isF
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
 import { TITLES, titleName } from '../data/titles';
 import { EVOLVE_HINT, evolveGateHint, type GrowthInput } from './bha/growthLogic';
-import { abortExpedition, canReturnMidway, giveUpConditionLoss, beginPlanning, finishPlanning, pickBranchTiles, battleTimeFailOf, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, settleStageClear, autoRunStopReason, sanitizeAutoRunStopOptions, type AutoRunStop, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
+import { abortExpedition, canReturnMidway, giveUpConditionLoss, beginPlanning, finishPlanning, pickBranchTiles, battleTimeFailOf, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, settleStageClear, autoRunStopReason, type AutoRunStop, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
 import { towerResultView, towerView } from './towerView';
 import { bossRushName, dailyName, powerText, raidName, specialDungeonView, specialHead, specialHubView, specialResultView } from './specialDungeonView';
 import { bossRushDiffRA, bossRushEnemy, createSpecialCombat, dailyRA, raidDiffRA, dailyEnemies, dayStartOf, hpFractionAfter, type BossRushEntry, type DailyDungeonId, type RaidEntry, type SpecialMode, type SpecialTab } from '../engine/specialDungeon';
@@ -183,7 +183,6 @@ const AUTO_STOP_TEXT: Record<AutoRunStop, string> = {
   defeated: '쓰러짐',
   'bag-full': '가방이 가득 참',
   evolve: '진화 조건 충족',
-  urahara: '우라하라 상점 조우',
 };
 const AUTO_STOP_CARE = '둥지 돌봄 필요';
 
@@ -2675,8 +2674,7 @@ export function startApp(host: HTMLElement): void {
       defeated: exp.outcome === 'defeated' || s.nest.dead === true,
       bagFull: gearFull(s.shared.gear), // 가방(장비 보관함) 가득 — 칸 상한이 있는 가방
       evolve,
-      uraharaMet: (exp.wandererMeets?.length ?? 0) > 0,
-    }, sanitizeAutoRunStopOptions(s.autoRunStop));
+    });
     if (why) return { stop: AUTO_STOP_TEXT[why] };
     if (careBlock(s)) return { stop: AUTO_STOP_CARE };
     return undefined;

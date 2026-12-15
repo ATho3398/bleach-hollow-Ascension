@@ -25,7 +25,7 @@ describe('C.844 스테이지 창 설정 칸', () => {
     const av = read('src/ui/autoAbsorbView.ts');
     expect(av).toContain('export function autoRunPanel(');
     expect(av).toContain("switchLine('자동 블록', save.autoBlocks !== false, (on) => { if (locked) return; save.autoBlocks = on; onSaved(); });");
-    expect(av).toContain('for (const c of [head, elGroup, stGroup, stop]) c.inert = true;'); // C.847 잠김 = 네모 판 + 자물쇠(흐림 아님)
+    expect(av).toContain('for (const c of [head, elGroup, stGroup]) c.inert = true;'); // C.847 잠김 = 네모 판 + 자물쇠(흐림 아님)
     expect(read('src/ui/app.ts')).toContain('autoPanel: () => autoRunPanel(faction, s, persist, autoLocked ?');
   });
   it('CSS: 토큰만 · 두 칸 같은 비율 · 타일 칸 40 고정', () => {
