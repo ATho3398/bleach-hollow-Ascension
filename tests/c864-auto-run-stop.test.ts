@@ -92,7 +92,7 @@ describe('C.864 자동 진행 종료 조건', () => {
     const v = src('ui/autoAbsorbView.ts');
     expect(v).toContain("chipGroup('종료 조건', ['urahara']");
     expect(v).toContain('box.append(head, elGroup, stGroup, stop);');
-    expect(src('ui/resultView.ts')).toContain("line.append(icon('i-pause', 'sm'), ` 자동 진행 종료 — ${auto.stop ?? ''}`);");
+    expect(src('ui/resultView.ts')).toContain("line.append(icon('i-pause', 'sm'), ` 자동 진행 종료 — ${stop}`);");
   });
 });
 

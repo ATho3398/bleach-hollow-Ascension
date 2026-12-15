@@ -186,8 +186,6 @@ const AUTO_STOP_TEXT: Record<AutoRunStop, string> = {
   urahara: '우라하라 상점 조우',
 };
 const AUTO_STOP_CARE = '둥지 돌봄 필요';
-/** 자동 진행: 결과 화면을 보인 뒤 다시 출발하기까지 (C.864, UI 시간) */
-const AUTO_NEXT_MS = 2500;
 
 export function startApp(host: HTMLElement): void {
   // 테스트 모드 (GDD 38장): 켜져 있으면 세이브 키를 모두 테스트 칸(bha-save-test…)으로 바꿔 끼운 저장소를 쓴다 — 진짜 세이브는 읽지도 쓰지도 않는다
@@ -2667,12 +2665,11 @@ export function startApp(host: HTMLElement): void {
     show();
   }
 
-  /** 자동 진행 모험이 끝난 뒤 (GDD 6-17 자동 ④, C.864 — 사용자 2026-12-14 "자동전투 종료 조건에 우라하라 상점 조우 시 … 강제 종료 조건은 사망, 템창 하나라도 꽉찼을 떄, 진화조건 충족했을 떄"):
-   *  종료 사유가 있으면 결과 화면에 한 줄(자동 진행 끝), 없으면 잠깐 뒤 같은 모험(스토리 = 같은 스테이지·난이도, 무한 = 같은 난이도)·모험 기억 타일로 다시 자동 출발.
-   *  도중 귀환·튜토리얼·토벌전·[중지]로 끈 모험은 해당 없음. 출발이 막히면(둥지 돌봄) 그것도 종료 사유 */
-  function autoRunAfter(faction: FactionConfig, exp: ExpeditionState, evolve: boolean): ResultAuto | undefined {
-    const st = exp.stage;
-    if (!save || !exp.branch?.auto || !st || exp.tutorial || exp.raid || exp.endReason === 'abort') return undefined;
+  /** 자동 진행 모험이 끝난 뒤 (GDD 6-17 자동 ④, C.864 → C.879): 종료 사유가 있으면 결과 화면에 한 줄(자동 진행 끝).
+   *  다시 자동 출발은 없다(C.879 사용자 2026-12-15 "자동진행 ㄴㄴ" — 옛 C.864 2.5초 뒤 같은 모험 재출발 삭제): 자동 진행 모험도 결과 화면에서 멈춘다.
+   *  도중 귀환·튜토리얼·토벌전·[중지]로 끈 모험은 해당 없음 */
+  function autoRunAfter(exp: ExpeditionState, evolve: boolean): ResultAuto | undefined {
+    if (!save || !exp.branch?.auto || !exp.stage || exp.tutorial || exp.raid || exp.endReason === 'abort') return undefined;
     const s = save;
     const why = autoRunStopReason({
       defeated: exp.outcome === 'defeated' || s.nest.dead === true,
@@ -2682,11 +2679,7 @@ export function startApp(host: HTMLElement): void {
     }, sanitizeAutoRunStopOptions(s.autoRunStop));
     if (why) return { stop: AUTO_STOP_TEXT[why] };
     if (careBlock(s)) return { stop: AUTO_STOP_CARE };
-    const picked = (): string[] => (tilesUnlocked(s) ? rememberedTiles(s.adventure.memory.tiles, ownedTileList(s.tiles, faction.id)).filter(pickableTile) : []);
-    const again = st.mode === 'endless'
-      ? () => endlessDepartOpts(faction, s).onGo(st.level ?? 1, picked(), true)
-      : () => storyDepartOpts(faction, s).onGo(st.id, st.diff, picked(), true);
-    return { next: { ms: AUTO_NEXT_MS, go: () => { nestScreen(); again(); } } };
+    return undefined;
   }
 
   /** 원정 끝 정산(recordExpedition·저장·알림 준비)을 하고, 결과 화면을 띄우는 함수를 돌려준다 */
@@ -2737,7 +2730,7 @@ export function startApp(host: HTMLElement): void {
       if (evo?.ok) afterResult = () => playEvolveCut(faction, s, fromTier, evo, afterEvolveDone, fromArt, {}, statsBefore);
       else if (askEvolve) afterResult = () => playPendingEvolution(faction, s, afterEvolveDone);
     }
-    const autoResult = autoRunAfter(faction, exp, afterResult !== null);
+    const autoResult = autoRunAfter(exp, afterResult !== null);
     const showResult = () => {
       setBgm('expedition'); // 결과 화면은 원정 음악
       resultView(root, faction, exp, () => {
