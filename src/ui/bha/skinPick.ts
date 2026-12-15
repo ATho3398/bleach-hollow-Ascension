@@ -13,7 +13,6 @@ import { skinAllowedNow, skinLockOf, skinLockReason } from '../../engine/skinLoc
 import { showToast } from './nest';
 import { elementDot } from './element';
 import { el, icon } from './dom';
-import { BALANCE } from '../../config/balance';
 
 /** 고른 대분류·중분류 (화면을 다시 그려도 유지) */
 export const skinPickUi: { cls: SkinClass; sub: Partial<Record<SkinClass, string>> } = { cls: 'form', sub: {} };
@@ -36,16 +35,12 @@ export function variantLabel(v: SkinVariant, factionId: string): string {
 /** 지금 입은 칸 (없으면 -1) */
 const wornIndex = (e: SkinEntry, save: SaveData): number => e.variants.findIndex((v) => v.id === save.skin);
 
-/** 못 연 색의 여는 조건 한 줄 (C.875): '<색>: <속성> 속성을 N번 흡수하면 열린다 (지금 n)' — 기준 = BALANCE.provisional.skinUnlock(provisional) */
-export function colorLockLine(v: SkinVariant, save: SaveData, factionId: string): string {
-  const need = BALANCE.provisional.skinUnlock.elementAbsorbs;
-  const el0 = v.element ?? getSkin(v.id)?.unlockElement;
-  if (!el0) return `${variantLabel(v, factionId)}: 아직 열리지 않은 색`;
-  const have = Math.min(need, save.evolution.lifeElementAbsorbs?.[el0] ?? 0);
-  return `${variantLabel(v, factionId)}: ${elementName(el0, factionId)} 속성을 ${need}번 흡수하면 열린다 (지금 ${have})`;
+/** 못 연 색을 눌렀을 때 한 줄 (C.876 — 사용자 C.850 "조건은 공개하지 말고" 우선): 조건·숫자·속성 흡수 언급 없이 '<색>: 아직 열리지 않은 색' */
+export function colorLockLine(v: SkinVariant, factionId: string): string {
+  return `${variantLabel(v, factionId)}: 아직 열리지 않은 색`;
 }
 
-/** 색 고르는 기본 스킨 창 (GDD 15절 '색 고르기', C.875): 큰 미리보기 + 색 칩 줄(3열 고정) — 연 색을 누르면 바로 입고 저장(changed), 못 연 색 = 자물쇠 칩·누르면 조건 한 줄.
+/** 색 고르는 기본 스킨 창 (GDD 15절 '색 고르기', C.875): 큰 미리보기 + 색 칩 줄(3열 고정) — 연 색을 누르면 바로 입고 저장(changed), 못 연 색 = 자물쇠 칩·누르면 '아직 열리지 않은 색'(조건 비공개, C.876).
  *  칩·버튼 자리는 무엇을 골라도 그대로(조건 줄은 늘 한 줄 자리) */
 function openColorPick(faction: FactionConfig, save: SaveData, e: SkinEntry, test: boolean, changed: () => void): void {
   const firstOpen = Math.max(0, e.variants.findIndex((v) => !v.locked));
@@ -78,7 +73,7 @@ function openColorPick(faction: FactionConfig, save: SaveData, e: SkinEntry, tes
       b.classList.add('is-locked');
       b.setAttribute('aria-label', `${variantLabel(v, faction.id)} 잠김`);
       b.append(icon('i-lock', 'sm'), variantLabel(v, faction.id));
-      b.onclick = () => { msg = colorLockLine(v, save, faction.id); sync(); };
+      b.onclick = () => { msg = colorLockLine(v, faction.id); sync(); };
     } else {
       if (v.element) b.append(elementDot(v.element, faction.id));
       b.append(variantLabel(v, faction.id));

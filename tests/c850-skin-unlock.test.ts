@@ -88,10 +88,10 @@ describe('② 속성 스킨 숨은 조건', () => {
     expect(card[0]!.variants.find((v) => v.id === 'hollowwater')!.locked).toBeUndefined();
     expect(characterSkinEntries('shinigami', { test: false, owned: [], dex: [] }).some((r) => r.secret || r.colorPick)).toBe(false);
   });
-  it('조건 문구: 도움말·튜토리얼에는 없음 · 스킨 창 잠긴 색 칩에만 (C.875 마스터 결정)', () => {
+  it('조건 문구가 화면 어디에도 없음 (UI 코드·도움말·튜토리얼 데이터 — C.876 비공개로 되돌림)', () => {
     const files: string[] = [];
     const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(ts|json)$/.test(f)) files.push(p); } };
-    ['src/data/help', 'src/data/tutorials'].forEach(walk);
+    ['src/ui', 'src/data/help', 'src/data/tutorials'].forEach(walk);
     for (const p of files) {
       const t = readFileSync(p, 'utf8');
       expect(t, p).not.toMatch(/skinUnlock\.elementAbsorbs|lifeElementAbsorbs|unlockElement/);
