@@ -250,7 +250,7 @@ function traceSum(buf) {
       ['도움말', tray('도움말')],
       ['장터 상점', async () => { await page.locator('.bha-prop--outside').tap(); await wait(900); await page.locator('.bha-worldmap [data-place="market"]').tap(); await wait(3500); return page.locator('.bha-market [data-spot="shop"]').first(); }],
       ['가방 스킨 탭', async () => { await page.locator('.bha-prop--chest').tap(); await wait(900); return page.locator('.bha-lcd .bha-itemtab').filter({ hasText: /^스킨/ }).first(); }],
-      ...['진화체', '초월자', '기기', '꾸밈', '펫'].map((sub) => [`스킨 ${sub}`, async () => { await page.locator('.bha-prop--chest').tap(); await wait(900); await page.locator('.bha-lcd .bha-itemtab').filter({ hasText: /^스킨/ }).first().tap(); await wait(900); return page.locator('.bha-lcd .bha-skinbox .bha-itemtab, .bha-lcd .bha-skinbox button').filter({ hasText: sub }).first(); }]),
+      ...['진화체', '길리안', '아쥬커스', '아란칼', '초월자', '공격 이펙트', '기기', '꾸밈', '펫'].map((sub) => [`스킨 ${sub}`, async () => { await page.locator('.bha-prop--chest').tap(); await wait(900); await page.locator('.bha-lcd .bha-itemtab').filter({ hasText: /^스킨/ }).first().tap(); await wait(900); return page.locator('.bha-lcd .bha-skinbox .bha-itemtab, .bha-lcd .bha-skinbox button').filter({ hasText: sub }).first(); }]),
       ['가방 펫 탭', async () => { await page.locator('.bha-prop--chest').tap(); await wait(900); return page.locator('.bha-lcd .bha-itemtab').filter({ hasText: /^펫/ }).first(); }],
     ].filter(([n]) => !ONLY || ONLY.some((q) => (process.env.PERF_EXACT ? n === q : n.includes(q))));
 
