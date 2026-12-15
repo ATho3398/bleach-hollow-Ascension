@@ -35,13 +35,18 @@ export function parseArtBoxStore(raw: string | null, build: string): ArtBoxStore
     const v = JSON.parse(raw) as Partial<ArtBoxStore>;
     if (v.build !== build || typeof v.o !== 'object' || v.o === null || typeof v.f !== 'object' || v.f === null) return empty;
     const o: ArtBoxStore['o'] = {};
-    for (const [k, b] of Object.entries(v.o)) if (Array.isArray(b) && b.length === 4 && b.every((n) => Number.isFinite(n)) && b[2] > 0 && b[3] > 0) o[k] = b as [number, number, number, number];
+    for (const [k, b] of Object.entries(v.o)) if (!volatileArtUrl(k) && Array.isArray(b) && b.length === 4 && b.every((n) => Number.isFinite(n)) && b[2] > 0 && b[3] > 0) o[k] = b as [number, number, number, number];
     const f: ArtBoxStore['f'] = {};
-    for (const [k, n] of Object.entries(v.f)) if (n === null || Number.isFinite(n)) f[k] = n;
+    for (const [k, n] of Object.entries(v.f)) if (!volatileArtUrl(k) && (n === null || Number.isFinite(n))) f[k] = n;
     return { build, o, f };
   } catch {
     return empty;
   }
+}
+
+/** 저장하지 않는 주소 (C.887): data:·blob: = 그때그때 만든 그림(조각 모델은 0.15~0.4초마다 새 주소, data: 는 한 개 10KB 넘음) — 저장소가 차서 다른 값까지 못 남기던 것 */
+export function volatileArtUrl(src: string): boolean {
+  return /^(data|blob):/i.test(src);
 }
 
 /** 캐시 열쇠: 주소에서 출처(origin)·쿼리를 뗀 경로 — 같은 그림이면 어디서 불러도 같다 */

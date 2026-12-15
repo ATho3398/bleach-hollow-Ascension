@@ -100,7 +100,7 @@ function pwaPlugin() {
       }
       // 플레이리스트 음원(GDD 97장)은 약 27MB 라 미리 받지 않는다 — 재생할 곡만 그때 불러온다
       // C.284 렉 (GDD 186장 1): 그림(art·icons)·이펙트(fx)는 버전과 상관없는 그림 캐시에 내용 해시로 — 바뀐 파일만 다시 받는다. fx 는 나중(1)에 천천히
-      const isMedia = (f: string) => /^(art|fx|icons)\//.test(f);
+      const isMedia = (f: string) => /^(art|art-thumb|fx|icons)\//.test(f); // art-thumb = 카드용 작은 그림 (C.887)
       const media: Record<string, [string, number]> = {};
       for (const f of files) if (isMedia(f)) media[f] = [createHash('sha1').update(readFileSync(`${dir}/${f}`)).digest('hex').slice(0, 12), f.startsWith('fx/') ? 1 : 0];
       // C.323 (GDD 196장): Firebase SDK 덩어리(assets/firebase-*.js)는 미리 받지 않는다 — 로그인 버튼을 누르거나 이미 로그인된 기기에서 동적 import 로 받고, 그 뒤엔 워커가 평소대로 캐시한다

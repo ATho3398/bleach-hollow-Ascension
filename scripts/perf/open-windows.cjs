@@ -7,7 +7,7 @@
 // 사용: npm run build && node scripts/perf/open-windows.cjs [결과.json]   (세이브는 dev 서버를 잠깐 띄워 테스트 모드 '전부 열림' 판으로 만든다)
 //   PERF_DIAG=1 (원인 찾기 trace) · PERF_ONLY=가방,책장 (이름에 그 글이 든 창만) · PERF_RATE=6 (CPU 배율) · PERF_FACTION=hollow|shinigami · PERF_DPR=3
 //   PERF_NOTRACE=1 (3번째 trace 열기 생략 — 처음·다시 시간만)
-//   PERF_TRACE_DIR=<폴더> (trace 원본 저장) · PERF_SHOTS=<폴더> (연 뒤 캡처) · PERF_URL=<주소> (이미 떠 있는 빌드본 — 옛 빌드와 비교할 때)
+//   PERF_URLS=1 (C.887: 창마다 보이는 그림 주소·원본 크기) · PERF_TRACE_DIR=<폴더> (trace 원본 저장) · PERF_SHOTS=<폴더> (연 뒤 캡처) · PERF_URL=<주소> (이미 떠 있는 빌드본 — 옛 빌드와 비교할 때)
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -277,8 +277,11 @@ function traceSum(buf) {
         const imgs = [...lcd.querySelectorAll('img')].filter((i) => i.getClientRects().length);
         const cv = [...lcd.querySelectorAll('canvas')].filter((c) => c.getClientRects().length);
         const mp = (n) => Math.round(n / 10000) / 100;
-        return { imgs: imgs.length, urls: new Set(imgs.map((i) => i.currentSrc)).size, natMP: mp(imgs.reduce((a, i) => a + i.naturalWidth * i.naturalHeight, 0)), shownMP: mp(imgs.reduce((a, i) => { const b = i.getBoundingClientRect(); return a + b.width * b.height; }, 0)), canvases: cv.length, canvasMP: mp(cv.reduce((a, c) => a + c.width * c.height, 0)) };
+        const list = [...new Map(imgs.map((i) => [i.currentSrc.replace(/^.*\/(art|art-thumb)\//, '$1/'), `${i.naturalWidth}x${i.naturalHeight}`])).entries()].map(([u, s]) => `${u} ${s}`);
+        return { list, imgs: imgs.length, urls: new Set(imgs.map((i) => i.currentSrc)).size, natMP: mp(imgs.reduce((a, i) => a + i.naturalWidth * i.naturalHeight, 0)), shownMP: mp(imgs.reduce((a, i) => { const b = i.getBoundingClientRect(); return a + b.width * b.height; }, 0)), canvases: cv.length, canvasMP: mp(cv.reduce((a, c) => a + c.width * c.height, 0)) };
       }).catch(() => null);
+      if (process.env.PERF_URLS && pics) console.log(`[${name}] 그림 주소:\n  ${pics.list.join('\n  ')}`); // PERF_URLS=1 (C.887): 보이는 그림 주소·원본 크기
+      if (pics) delete pics.list;
       if (trace && PROFILE) {
         const { profile } = await cdp.send('Profiler.stop');
         await throttle(false);

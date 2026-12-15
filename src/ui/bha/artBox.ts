@@ -3,7 +3,7 @@
 // ① 한 번 잰 값은 기기에 저장(localStorage, 빌드가 바뀌면 버림) — 다음부터는 0. ② 방이 한가할 때 Worker 가 미리 잰다(디코드·훑기 모두 화면 스레드 밖).
 // ③ 그래도 없으면 옛 방식 그대로 화면 스레드에서 잰다(값·겉모양 같음). Worker 가 빈 그림을 돌려주는 기기(C.847)에 대비해 '없음' 결과는 저장하지 않는다.
 import { BUILD_COMMIT } from '../../version';
-import { artBoxKey, parseArtBoxStore, type ArtBox, type ArtBoxStore } from './artBoxCore';
+import { artBoxKey, parseArtBoxStore, volatileArtUrl, type ArtBox, type ArtBoxStore } from './artBoxCore';
 import type { ArtBoxReply } from './artBox.worker';
 
 export const ART_BOX_STORAGE_KEY = 'bha-artbox-v1';
@@ -52,6 +52,7 @@ export function knownArtBox(src: string): ArtBox | null | undefined {
   return opaque.get(artBoxKey(src));
 }
 export function rememberArtBox(src: string, box: ArtBox | null): void {
+  if (volatileArtUrl(src)) return; // data:·blob: 은 기억·저장 안 함 (C.887)
   load();
   opaque.set(artBoxKey(src), box);
   if (box) saveSoon();
@@ -61,6 +62,7 @@ export function knownFoot(src: string): number | null | undefined {
   return foot.get(artBoxKey(src));
 }
 export function rememberFoot(src: string, fx: number | null): void {
+  if (volatileArtUrl(src)) return;
   load();
   foot.set(artBoxKey(src), fx);
   saveSoon();

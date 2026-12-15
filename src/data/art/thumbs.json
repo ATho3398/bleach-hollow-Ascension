@@ -1,0 +1,34 @@
+{
+  "device-badge-front.webp": {
+    "thumb": "art-thumb/device-badge-front.png",
+    "w": 384,
+    "h": 321,
+    "srcW": 3000,
+    "srcH": 2508,
+    "sha1": "b00e8b763bf52e769d47c32bc81cb4a941bf31cf"
+  },
+  "device-vround-front.png": {
+    "thumb": "art-thumb/device-vround-front.png",
+    "w": 384,
+    "h": 384,
+    "srcW": 3600,
+    "srcH": 3600,
+    "sha1": "29d2e66c349b8da314dccd1d2e76a89b328ac915"
+  },
+  "device-vtest-front.png": {
+    "thumb": "art-thumb/device-vtest-front.png",
+    "w": 384,
+    "h": 189,
+    "srcW": 2688,
+    "srcH": 1326,
+    "sha1": "c7099f3868640285c030b91da60f0c03df52b348"
+  },
+  "device-zaraki-front.webp": {
+    "thumb": "art-thumb/device-zaraki-front.png",
+    "w": 384,
+    "h": 300,
+    "srcW": 2753,
+    "srcH": 2149,
+    "sha1": "3b91016f62bb492b619d0872b9ca7f052d6df3ef"
+  }
+}

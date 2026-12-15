@@ -46,7 +46,7 @@ describe('C.163 3 기기 탭 = 실제 기기 디자인만', () => {
     for (const f of ['src/ui/shopView.ts', 'src/ui/lcdScreens.ts']) expect(read(f)).toContain('deviceCards(save, faction,');
     const dc = read('src/ui/bha/deviceCards.ts');
     expect(dc).toContain("{ id: null, name: '기본'");
-    expect(dc).toContain('imageArt(`${BASE}${e.front}`)');
+    expect(dc).toContain('imageArt(`${BASE}${thumbOf(e.front)}`)');
   });
 });
 

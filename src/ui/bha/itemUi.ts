@@ -86,6 +86,8 @@ export function itemCard(s: ItemCardSpec): HTMLElement {
 /** 그림의 보이는 부분(투명 아닌 픽셀) 테두리 — 그림 파일은 큰 투명 여백이 있어서(608×608 등) 그대로 맞추면 작게 보인다. 주소별로 한 번만 센다 */
 function opaqueBox(img: HTMLImageElement): { x: number; y: number; w: number; h: number } | null {
   const key = img.currentSrc || img.src;
+  // 조각 모델(C.431)은 칸마다 바탕까지 채운 꽉 찬 네모 — 훑지 않고 그림 전체 (C.887: 옛 = 새 주소마다 화면 스레드에서 훑고 10KB 넘는 data: 주소로 저장)
+  if (img.classList.contains('bha-mosaic')) return img.naturalWidth > 1 ? { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight } : null;
   const known = knownArtBox(key); // 저장해 둔 값·Worker 가 미리 잰 값 (C.886)
   if (known !== undefined) return known;
   let box: { x: number; y: number; w: number; h: number } | null = null;
