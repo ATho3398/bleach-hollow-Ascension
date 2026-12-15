@@ -35,6 +35,7 @@ import { gateHint, gateOpen } from '../unlockGate';
 import { openSortie, sortieArt, sortieSlotsRow, SORTIE_NAME } from './sortieView';
 import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, moreHint, moreHintTop, pixelFit, swatchArt } from './bha/itemUi';
 import { bagArt, itemArtOr } from './bha/lootGrid';
+import { afterFirstPaint } from './bha/afterPaint';
 import { deviceCards, deviceEntries } from './bha/deviceCards';
 import { tileCss, tileIconId } from './bha/expedition';
 import { skinItemId } from '../data/shop';
@@ -211,60 +212,98 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   // 능력치 설명은 전부 제목 옆 ⓘ 창 한 곳 (GDD 141장 2 · 160장 7 · 165장 2): 능력치마다 한 줄 '이름 = 하는 일'
   const infoLines = () => statInfoLines(faction, { basic: pctText(cc.basicMax), block: pctText(cc.blockMax) });
   stats.querySelector('.bha-panel__title')?.append(infoTip('능력치', infoLines));
-  // 피해 묶음 (GDD 7-3·14 v6.399, C.672 — 사용자 2026-12-07 던파식 '증가 데미지 / 추가 데미지'): 속성 피해 한 줄 → [일반 공격 | 블록] 두 열 5줄씩.
-  //  값 = 전투 밖 상시 값(장비·각인·무기·특성 상시분·노력치). 전투 중에만 켜지는 버프는 빼고 ⓘ 에 한 줄
-  const hs = statusHitStats(save);
-  const ownEls = playerElementsOf(evo);
-  const elemLine = h('div', 'bha-statrow bha-care__wide');
-  elemLine.dataset.elemLine = ownEls.map((id) => `${id}:${hs.elementDamage[id] ?? 0}`).join(',');
-  const elemVal = h('b', 'bha-statrow__value bha-num bha-care__elemval');
-  for (const id of ownEls) {
-    const one = h('span', 'bha-care__elemone');
-    one.append(elementDot(id, faction.id), ` ${elementDamagePct(hs.elementDamage[id] ?? 0)}`);
-    elemVal.append(one);
-  }
-  elemLine.append(h('span', 'bha-statrow__name', '속성 피해'), elemVal);
-  cellTip(elemLine, '속성 피해', () => [
-    '속성 피해 = 그 속성 공격 피해 +% (지금 내 속성 칸 값을 위에 보여 준다)',
-    ...ELEMENT_DAMAGE_IDS.map((id) => `${elementName(id, faction.id)} 피해 ${elementDamagePct(hs.elementDamage[id] ?? 0)}`),
-  ]);
-  const hitInfo = () => [
-    '증가 데미지 = 내가 때리는 1대의 피해가 커지는 몫',
-    '추가 데미지 = 1대 때릴 때마다 그 피해의 n% 만큼 피해가 하나 더 들어간다 (숫자가 따로 뜬다)',
-    '붕옥 데미지 = 기본 피해 기준 — 1대마다 상성·속성·치명·증가 데미지 전 피해의 n% 를 더한다',
-    `치명타 확률 = 치명타로 터질 확률 (일반 공격 최대 ${pctText(cc.basicMax)} · 블록 최대 ${pctText(cc.blockMax)})`,
-    '치명타 데미지 = 치명타가 터지면 들어가는 피해 배율',
-    '전투 중에만 켜지는 버프(해방·펫·출정품·진화체 능력 발동 등)는 빼고 보여 준다',
-  ];
-  const incText = (x: number) => `${x < 0 ? '−' : '+'}${Math.round(Math.abs(x) * 100)}%`;
-  const mulText = (x: number) => `×${Math.round(x * 100) / 100}`;
-  const group = (key: 'basic' | 'block', speedName: string, speed: string, crit: number): HTMLElement[] => {
-    const v = hs[key];
-    const head = h('p', 'bha-care__grouphead', key === 'basic' ? '일반 공격' : '블록');
-    const rowsOf: [string, string, string][] = [
-      ['speed', speedName, speed],
-      ['inc', '증가 데미지', incText(v.inc)],
-      ...(v.hogyoku > 0 ? [['hogyoku', '붕옥 데미지', incText(v.hogyoku)] as [string, string, string]] : []),
-      ['extra', '추가 데미지', incText(v.extra)],
-      ['crit', '치명타 확률', pctText(crit)],
-      ['critDmg', '치명타 데미지', mulText(v.critMul)],
+  // 첫 화면 아래(오른쪽 스크롤 칸 위 약 120px 밖) = 피해 묶음·환생 줄·특성 칸·진화 정보: 만들기·붙이기를 첫 화면을 그린 뒤로 미룬다 (C.882 — 창 열 때 끊김).
+  //  순서·모양은 한꺼번에 붙일 때와 같다. stats 에 붙이는 환생·특성 줄도 여기서
+  const lowerParts = (): { extraBox: HTMLElement; evoPanel: HTMLElement } => {
+    // 피해 묶음 (GDD 7-3·14 v6.399, C.672 — 사용자 2026-12-07 던파식 '증가 데미지 / 추가 데미지'): 속성 피해 한 줄 → [일반 공격 | 블록] 두 열 5줄씩.
+    //  값 = 전투 밖 상시 값(장비·각인·무기·특성 상시분·노력치). 전투 중에만 켜지는 버프는 빼고 ⓘ 에 한 줄
+    const hs = statusHitStats(save);
+    const ownEls = playerElementsOf(evo);
+    const elemLine = h('div', 'bha-statrow bha-care__wide');
+    elemLine.dataset.elemLine = ownEls.map((id) => `${id}:${hs.elementDamage[id] ?? 0}`).join(',');
+    const elemVal = h('b', 'bha-statrow__value bha-num bha-care__elemval');
+    for (const id of ownEls) {
+      const one = h('span', 'bha-care__elemone');
+      one.append(elementDot(id, faction.id), ` ${elementDamagePct(hs.elementDamage[id] ?? 0)}`);
+      elemVal.append(one);
+    }
+    elemLine.append(h('span', 'bha-statrow__name', '속성 피해'), elemVal);
+    cellTip(elemLine, '속성 피해', () => [
+      '속성 피해 = 그 속성 공격 피해 +% (지금 내 속성 칸 값을 위에 보여 준다)',
+      ...ELEMENT_DAMAGE_IDS.map((id) => `${elementName(id, faction.id)} 피해 ${elementDamagePct(hs.elementDamage[id] ?? 0)}`),
+    ]);
+    const hitInfo = () => [
+      '증가 데미지 = 내가 때리는 1대의 피해가 커지는 몫',
+      '추가 데미지 = 1대 때릴 때마다 그 피해의 n% 만큼 피해가 하나 더 들어간다 (숫자가 따로 뜬다)',
+      '붕옥 데미지 = 기본 피해 기준 — 1대마다 상성·속성·치명·증가 데미지 전 피해의 n% 를 더한다',
+      `치명타 확률 = 치명타로 터질 확률 (일반 공격 최대 ${pctText(cc.basicMax)} · 블록 최대 ${pctText(cc.blockMax)})`,
+      '치명타 데미지 = 치명타가 터지면 들어가는 피해 배율',
+      '전투 중에만 켜지는 버프(해방·펫·출정품·진화체 능력 발동 등)는 빼고 보여 준다',
     ];
-    return [head, ...rowsOf.map(([id, name, val]) => {
-      const r = statRow(name, val);
-      r.dataset.hit = `${key}:${id}`;
-      r.classList.add('bha-care__statcard', id === 'speed' ? 'bha-care__statcard--speed' : 'bha-care__statcard--one'); // C.781: 속도 두 칸('0.79초에 1번')은 이름과 한 줄에 안 들어가 맞붙었다 — 값을 아랫줄 오른쪽으로(같은 행 두 칸 같은 높이) // C.780: 피해 묶음 칸도 같은 틀(이름 왼쪽 위 · 값 오른쪽 한 줄) — 속도 칸만 값이 아랫줄로 내려가 줄마다 이름 자리가 달랐다
-      if (id === 'speed' && key === 'basic' && convTo) r.dataset.statConvert = 'aspd';
-      cellTip(r, `${key === 'basic' ? '일반 공격' : '블록'} ${name}`, id === 'speed' ? () => statStepLines(save, key === 'basic' ? 'aspd' : 'bspd') : hitInfo);
-      return r;
-    })];
+    const incText = (x: number) => `${x < 0 ? '−' : '+'}${Math.round(Math.abs(x) * 100)}%`;
+    const mulText = (x: number) => `×${Math.round(x * 100) / 100}`;
+    const group = (key: 'basic' | 'block', speedName: string, speed: string, crit: number): HTMLElement[] => {
+      const v = hs[key];
+      const head = h('p', 'bha-care__grouphead', key === 'basic' ? '일반 공격' : '블록');
+      const rowsOf: [string, string, string][] = [
+        ['speed', speedName, speed],
+        ['inc', '증가 데미지', incText(v.inc)],
+        ...(v.hogyoku > 0 ? [['hogyoku', '붕옥 데미지', incText(v.hogyoku)] as [string, string, string]] : []),
+        ['extra', '추가 데미지', incText(v.extra)],
+        ['crit', '치명타 확률', pctText(crit)],
+        ['critDmg', '치명타 데미지', mulText(v.critMul)],
+      ];
+      return [head, ...rowsOf.map(([id, name, val]) => {
+        const r = statRow(name, val);
+        r.dataset.hit = `${key}:${id}`;
+        r.classList.add('bha-care__statcard', id === 'speed' ? 'bha-care__statcard--speed' : 'bha-care__statcard--one'); // C.781: 속도 두 칸('0.79초에 1번')은 이름과 한 줄에 안 들어가 맞붙었다 — 값을 아랫줄 오른쪽으로(같은 행 두 칸 같은 높이) // C.780: 피해 묶음 칸도 같은 틀(이름 왼쪽 위 · 값 오른쪽 한 줄) — 속도 칸만 값이 아랫줄로 내려가 줄마다 이름 자리가 달랐다
+        if (id === 'speed' && key === 'basic' && convTo) r.dataset.statConvert = 'aspd';
+        cellTip(r, `${key === 'basic' ? '일반 공격' : '블록'} ${name}`, id === 'speed' ? () => statStepLines(save, key === 'basic' ? 'aspd' : 'bspd') : hitInfo);
+        return r;
+      })];
+    };
+    const basicCol = group('basic', '공격 속도', convTo ?? shown.aspd.text, cc.basic);
+    const blockCol = group('block', '블록 속도', shown.bspd.text, cc.block); // C.781: '블록 생성 속도'는 한 줄 카드에서 값과 맞붙었다 — 능력치 이름(블록속도)과 같은 뜻의 짧은 이름
+    // 두 열 = 줄마다 [일반 공격 칸 | 블록 칸] (2열 격자를 줄 순서로 채운다)
+    const paired = basicCol.flatMap((b, i) => [b, blockCol[i]!]);
+    // 치명·속성 피해 칸 (능력치 6칸 아래 노력치 줄 다음, GDD 189장)
+    const extraBox = h('div', 'bha-stack bha-stats bha-care__stats2');
+    extraBox.append(elemLine, ...paired);
+    const mark = rebirthMark(save.rebirth.count);
+    if (mark) {
+      const line = h('p', 'bha-faint');
+      line.append(mark, ` ${faction.rebirth.name} ${save.rebirth.count}회 · 계승 노력치 `, evText(carryLine(faction.id, evo.carry ?? zeroStats())));
+      stats.append(line);
+    }
+    // 특성 2줄 (GDD 39장): 성향 / 속성·전용. 성향이 비어 있어도(C.89 전 세이브·테스트 모드 몸) 속성·전용 특성은 전투에 실리므로 진화체면 보인다 (C.93)
+    // 특성 칸 (GDD 126-1 수정 → 147~151장, C.226): 3·4단계 진화 때 받은 특성(보기 전용). 칸 = 기본 1 + 4단계 진화 1 + 환생당 1 (최대 4). 칸이 없는 옛 모양(점검 도구)이면 진화체 특성 줄
+    const abil = evo.abilities ? null : statusAbilityLines(evo, faction.id);
+    if (abil) stats.append(abilityParagraph(abil, 'bha-faint'));
+    if (evo.abilities) stats.append(abilitySlotsBlock(faction, save, () => { persist(); careView(dev, faction, save, title, persist, hd); }));
+    // 초월 특성 칸 (GDD 12-4 v6.039, C.436): 기반 특성 칸 아래 따로 — 기반을 바꿔도 그대로
+    const tt = transcendentTraitBlock(evo);
+    if (tt) stats.append(tt);
+    // 진화 정보 (옛 제단 화면, C.137 85장 7): 능력치 아래로 내려 보인다
+    // 진화 없는 트랙(초월자)은 진화 단계·진화체 대신 초월자 이름·'초월자' (사용자 2026-11-15, GDD 12-4)
+    const own = noEvolutionLabel(save);
+    const evoTitle = own ? `${own.kind} 정보` : '진화 정보';
+    const evoPanel = panel({ title: evoTitle });
+    evoPanel.setAttribute('aria-label', evoTitle);
+    evoPanel.dataset.evolution = '';
+    const cols = evolutionColumns(faction, evo, own);
+    const evoMark = rebirthMark(save.rebirth.count);
+    if (evoMark) cols.left[0]?.querySelector('.bha-evo__formname')?.append(' ', evoMark);
+    // 이름 줄 전체 폭 (GDD 189장 16): 임시 칩은 이름 줄에서 빼 아래 '단계 · 속성' 줄 앞으로
+    const formEl = cols.left[0];
+    const formTag = formEl?.querySelector('.bha-evo__formname > .bha-tag');
+    if (formTag) formEl?.querySelector('.bha-evo__formname + .bha-dim')?.prepend(formTag, ' ');
+    evoPanel.append(...cols.left.slice(0, 1));
+    // 4단계 진화체 고유 능력·특수 블록·해방 변형 한 줄씩 (GDD 8-7 1차, C.499) — 진화 정보 칸의 진화체 이름·단계·속성 줄 아래, 숫자 = 지금 내 값 하나 (C.535, GDD 8-7 v6.195)
+    const uniq = evoUniqueParagraph(evo, faction, 'bha-faint', evoInvestNowOf(save, faction.id));
+    if (uniq) evoPanel.append(uniq);
+    evoPanel.append(...cols.right);
+    return { extraBox, evoPanel };
   };
-  const basicCol = group('basic', '공격 속도', convTo ?? shown.aspd.text, cc.basic);
-  const blockCol = group('block', '블록 속도', shown.bspd.text, cc.block); // C.781: '블록 생성 속도'는 한 줄 카드에서 값과 맞붙었다 — 능력치 이름(블록속도)과 같은 뜻의 짧은 이름
-  // 두 열 = 줄마다 [일반 공격 칸 | 블록 칸] (2열 격자를 줄 순서로 채운다)
-  const paired = basicCol.flatMap((b, i) => [b, blockCol[i]!]);
-  // 치명·속성 피해 칸 (능력치 6칸 아래 노력치 줄 다음, GDD 189장)
-  const extraBox = h('div', 'bha-stack bha-stats bha-care__stats2');
-  extraBox.append(elemLine, ...paired);
   // 초월자 보유 보너스 (GDD 12-4 v6.406, C.679): 능력치에 이미 곱해져 있다(999 위로도). 붕옥 강화 몫은 피해 묶음 '붕옥 데미지' 줄로
   const bonus = bonusLine(save);
   if (bonus) {
@@ -295,40 +334,6 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
     ...(free > 0 ? [`튜토리얼 보상 +${Math.round(free * 100) / 100} — 최대치에 세지 않는다`] : []),
   ]));
   statBox.after(evLineP);
-  evLineP.after(extraBox);
-  const mark = rebirthMark(save.rebirth.count);
-  if (mark) {
-    const line = h('p', 'bha-faint');
-    line.append(mark, ` ${faction.rebirth.name} ${save.rebirth.count}회 · 계승 노력치 `, evText(carryLine(faction.id, evo.carry ?? zeroStats())));
-    stats.append(line);
-  }
-  // 특성 2줄 (GDD 39장): 성향 / 속성·전용. 성향이 비어 있어도(C.89 전 세이브·테스트 모드 몸) 속성·전용 특성은 전투에 실리므로 진화체면 보인다 (C.93)
-  // 특성 칸 (GDD 126-1 수정 → 147~151장, C.226): 3·4단계 진화 때 받은 특성(보기 전용). 칸 = 기본 1 + 4단계 진화 1 + 환생당 1 (최대 4). 칸이 없는 옛 모양(점검 도구)이면 진화체 특성 줄
-  const abil = evo.abilities ? null : statusAbilityLines(evo, faction.id);
-  if (abil) stats.append(abilityParagraph(abil, 'bha-faint'));
-  if (evo.abilities) stats.append(abilitySlotsBlock(faction, save, () => { persist(); careView(dev, faction, save, title, persist, hd); }));
-  // 초월 특성 칸 (GDD 12-4 v6.039, C.436): 기반 특성 칸 아래 따로 — 기반을 바꿔도 그대로
-  const tt = transcendentTraitBlock(evo);
-  if (tt) stats.append(tt);
-  // 진화 정보 (옛 제단 화면, C.137 85장 7): 능력치 아래로 내려 보인다
-  // 진화 없는 트랙(초월자)은 진화 단계·진화체 대신 초월자 이름·'초월자' (사용자 2026-11-15, GDD 12-4)
-  const own = noEvolutionLabel(save);
-  const evoTitle = own ? `${own.kind} 정보` : '진화 정보';
-  const evoPanel = panel({ title: evoTitle });
-  evoPanel.setAttribute('aria-label', evoTitle);
-  evoPanel.dataset.evolution = '';
-  const cols = evolutionColumns(faction, evo, own);
-  const evoMark = rebirthMark(save.rebirth.count);
-  if (evoMark) cols.left[0]?.querySelector('.bha-evo__formname')?.append(' ', evoMark);
-  // 이름 줄 전체 폭 (GDD 189장 16): 임시 칩은 이름 줄에서 빼 아래 '단계 · 속성' 줄 앞으로
-  const formEl = cols.left[0];
-  const formTag = formEl?.querySelector('.bha-evo__formname > .bha-tag');
-  if (formTag) formEl?.querySelector('.bha-evo__formname + .bha-dim')?.prepend(formTag, ' ');
-  evoPanel.append(...cols.left.slice(0, 1));
-  // 4단계 진화체 고유 능력·특수 블록·해방 변형 한 줄씩 (GDD 8-7 1차, C.499) — 진화 정보 칸의 진화체 이름·단계·속성 줄 아래, 숫자 = 지금 내 값 하나 (C.535, GDD 8-7 v6.195)
-  const uniq = evoUniqueParagraph(evo, faction, 'bha-faint', evoInvestNowOf(save, faction.id));
-  if (uniq) evoPanel.append(uniq);
-  evoPanel.append(...cols.right);
   const rebirthOk = canRebirth(evo) && trackRulesOf(save).rebirth; // 환생 없는 트랙 (초월자, GDD 12-4 v6.028)
   // 아래 고정 버튼 줄 (183장 S15): [진화체 도감][도움말][환생] — 환생을 못 할 때도 흐리게 자리 유지 (PROMPT 5절 1)
   const rb = button({ label: faction.rebirth.name, icon: 'i-evolve', variant: 'danger', disabled: !rebirthOk, onClick: hd.onRebirth });
@@ -345,7 +350,14 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   if (modeP) rightScroll.append(modeP);
   const kitP = kitPanel(save, () => { persist(); careView(dev, faction, save, title, persist, hd); });
   if (kitP) rightScroll.append(kitP);
-  rightScroll.append(stats, evoPanel);
+  rightScroll.append(stats);
+  afterFirstPaint(() => {
+    if (!rightScroll.isConnected) return; // 그사이 화면을 떠났거나 다시 그렸다
+    const { extraBox, evoPanel } = lowerParts();
+    evLineP.after(extraBox);
+    rightScroll.append(evoPanel);
+    rightScroll.dispatchEvent(new Event('scroll')); // 바닥 '더 있음' 띠가 늘어난 길이에 맞게
+  });
   // 루트에 아직 bha-v2 를 달지 않는다. 옛 dl.bha-info 는 .bha-infotable 로 바뀌어(C.296) 이름 겹침은 없지만, v2 .bha-info(ⓘ 36 칸·여백 −8)가 능력치 줄 ⓘ 자리를 바꾸므로 달 때는 화면 쪽에서 ⓘ 자리를 같이 본다
   // [진화체 도감][도움말][환생] = 두 열 아래 전체 폭 띠 (GDD 189장 7: 오른쪽 열 아래에 붙어 표를 덮고 판 밖으로 튀어나오던 것). 두 열은 그 위에서 각자 스크롤
   lcdPage(dev.view, { cls: 'bha-care-page', foot: [evoBtns] }, lcdHead({ title, sub, logo: logoMark(faction, 'bha-logo--md') ?? undefined }), [weakSlot, status, gear], [rightScroll]);

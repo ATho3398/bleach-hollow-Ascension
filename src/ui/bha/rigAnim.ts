@@ -88,6 +88,8 @@ export function pickVariant(n: number, recent: readonly number[], rng: () => num
 export interface RigPlayer extends AnimPlayer {
   /** 지금 그릴 자세와 동작(뒤집기 슬롯용) */
   pose(): { pose: Pose; motion: Motion | undefined; t: number };
+  /** 반복 동작(대기 등)만 도는 중 — 한 번 동작(공격·맞음 등 타격 시각이 있는 것)이 없다 (C.882: 이때만 프레임을 건너뛴다) */
+  readonly looping: boolean;
 }
 
 export function createRigPlayer(rig: Rig, motions: Record<string, Motion>, wake: () => void = () => {}, rng: () => number = Math.random): RigPlayer {
@@ -248,6 +250,9 @@ export function createRigPlayer(rig: Rig, motions: Record<string, Motion>, wake:
     get active() {
       return !paused && (!!once || !!loopAction);
     },
+    get looping() {
+      return !paused && !once && !!loopAction;
+    },
   };
   return self;
 }
@@ -256,6 +261,82 @@ export function createRigPlayer(rig: Rig, motions: Record<string, Motion>, wake:
 const K = 4;
 /** 다시 그리는 최소 간격(ms) — 도트 게임은 30장/초면 충분하다 */
 const MIN_FRAME_MS = 33;
+/** 반복 동작만 돌 때 다음 그릴 프레임까지 타이머로 기다리는 여유(ms): 타이머는 '다음 그릴 때 − 이 값'에 깨운다 (C.882).
+ *  rAF 시각은 그 프레임이 시작한 때라 실제로 도는 때보다 몇 ms 앞선다 — 너무 크면(12) 한 프레임 먼저 깨어나 결국 매 프레임 돈다 */
+export const RIG_IDLE_WAIT_SLACK_MS = 8;
+/** 대기 중인 종이인형들이 같이 쓰는 타이머 하나 — 캐릭터·펫처럼 여럿이 엇갈려 깨우면 결국 매 프레임 깨어나므로, 같이 깨워 같은 프레임에 그린다 (C.882) */
+const idleWaiters = new Set<() => void>();
+let idleTimer: ReturnType<typeof setTimeout> | 0 = 0;
+/** 가림 판정을 다시 재는 간격(ms) */
+export const RIG_COVER_RECHECK_MS = 250;
+const coverOf = new WeakMap<Element, { at: number; covered: boolean; pending: boolean }>();
+/** 색이 완전히 불투명한가 ('rgb(…)' 또는 알파 1) */
+function opaqueColor(c: string): boolean {
+  const m = c.match(/^rgba?\(([^)]*)\)$/);
+  if (!m) return false;
+  const parts = m[1]!.split(/[\s,/]+/).filter(Boolean);
+  return parts.length === 3 || Number(parts[3]) >= 1;
+}
+/**
+ * el 이 기기 창 층([data-dev-layer] — 도움말 등)의 불투명한 판에 완전히 가려졌나 (C.882 — 창 열 때 끊김: 가려진 방 캐릭터를 매번 다시 그리지 않으려고).
+ * 그림 칸 안 3×3 점마다 맨 위 요소가 창 층 안이고, 그 요소부터 창 층까지 사이에 불투명한 배경색이 있고 반투명(opacity < 1)이 없어야 '가림'.
+ * 한 점이라도 보이거나 판정이 애매하면 가리지 않은 것으로 본다(그리기 그대로)
+ */
+export function coveredByLayer(el: Element, doc: Document = el.ownerDocument): boolean {
+  if (!doc.querySelector('[data-dev-layer]')) return false;
+  const r = el.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return false;
+  const view = doc.defaultView;
+  if (!view) return false;
+  for (const fx of [1 / 6, 1 / 2, 5 / 6]) {
+    for (const fy of [1 / 6, 1 / 2, 5 / 6]) {
+      const top = doc.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
+      if (!top || top === el || el.contains(top)) return false;
+      const layer = top.closest('[data-dev-layer]');
+      if (!layer) return false;
+      let opaque = false;
+      for (let n: Element | null = top; n; n = n === layer ? null : n.parentElement) {
+        const cs = view.getComputedStyle(n);
+        if (Number(cs.opacity) < 1) return false;
+        if (opaqueColor(cs.backgroundColor)) opaque = true;
+      }
+      if (!opaque) return false;
+    }
+  }
+  return true;
+}
+/** 지금 아는 가림 상태 — 창 층이 없으면 바로 '안 가림', 있으면 마지막으로 잰 값(재는 것은 다음 작업으로 미뤄 창 여는 프레임에 레이아웃을 끼워 넣지 않는다) */
+function coveredNow(el: Element, now: number): boolean {
+  if (typeof document === 'undefined' || !document.querySelector('[data-dev-layer]')) {
+    coverOf.delete(el);
+    return false;
+  }
+  let c = coverOf.get(el);
+  if (!c) coverOf.set(el, (c = { at: -Infinity, covered: false, pending: false }));
+  if (!c.pending && now - c.at >= RIG_COVER_RECHECK_MS) {
+    c.pending = true;
+    const cc = c;
+    setTimeout(() => {
+      cc.pending = false;
+      cc.at = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      cc.covered = el.isConnected && coveredByLayer(el);
+    }, 0);
+  }
+  return c.covered;
+}
+/** fire 를 wait ms 뒤(이미 도는 같이 쓰는 타이머가 있으면 그때) 부른다. 돌려주는 함수 = 취소 */
+function waitIdle(wait: number, fire: () => void): () => void {
+  idleWaiters.add(fire);
+  if (!idleTimer) {
+    idleTimer = setTimeout(() => {
+      idleTimer = 0;
+      const all = [...idleWaiters];
+      idleWaiters.clear();
+      for (const f of all) f();
+    }, wait);
+  }
+  return () => void idleWaiters.delete(fire);
+}
 
 /**
  * <img> 를 종이인형으로 움직인다. partBase = 부위 그림 폴더 주소(…/art/rig/<rig id>/). 등록(animOf·has-anim 클래스)은 bindAnim 이 한다.
@@ -372,16 +453,40 @@ export function bindRigAnim(img: HTMLImageElement, rig: Rig, baseMotions: Record
     img.replaceWith(canvas);
   };
   const live = () => img.isConnected || canvas.isConnected;
+  /** 반복 동작만 돌 때 그리지 않는 프레임을 건너뛰는 타이머 (C.882 — 창 열 때 끊김: 방 대기 중 캔버스가 매 프레임 메인 프레임·커밋을 일으켰다) */
+  let idleCancel: (() => void) | null = null;
+  const fireIdle = (): void => {
+    idleCancel = null;
+    if (!raf) raf = requestAnimationFrame(tick);
+  };
   const tick = (now: number) => {
     raf = 0;
     if (!live()) return; // 화면에서 빠졌으면 멈춘다
     const dt = last ? Math.min(100, Math.max(0, now - last)) : 0;
     last = now;
     player.advance(dt);
-    if (now - lastDraw >= MIN_FRAME_MS && draw()) lastDraw = now;
-    if (player.active || (fx && !fxStill)) raf = requestAnimationFrame(tick); // 이펙트 층은 가만히 있어도 탄다
+    if (now - lastDraw >= MIN_FRAME_MS) {
+      // 불투명한 창에 완전히 가려졌으면 그리지 않고 그린 셈 친다 — 시계·동작은 그대로 흐르고, 창이 닫히면 다음 장부터 지금 자세로 (C.882)
+      if (coveredNow(canvas.isConnected ? canvas : img, now)) lastDraw = now;
+      else if (draw()) lastDraw = now;
+    }
+    if (!(player.active || (fx && !fxStill))) return; // 이펙트 층은 가만히 있어도 탄다
+    // 반복 동작(대기)만 돌면 어차피 33ms 마다 한 장만 그린다 — 그 사이 프레임은 깨우지 않고 기다렸다 그릴 프레임에 rAF (모양·속도 같음, 메인 프레임 절반).
+    // 한 번 동작(공격·맞음 — 타격 시각)은 지금처럼 매 프레임
+    const wait = MIN_FRAME_MS - (now - lastDraw) - RIG_IDLE_WAIT_SLACK_MS;
+    if (player.looping && wait > 0 && typeof setTimeout !== 'undefined') {
+      idleCancel = waitIdle(wait, fireIdle);
+      return;
+    }
+    raf = requestAnimationFrame(tick);
   };
   const wake = () => {
+    if (idleCancel) {
+      // 대기 중 새 동작: 기다리지 않고 다음 프레임부터 (시계는 이어서 — 기다린 시간도 dt 로 들어간다)
+      idleCancel();
+      fireIdle();
+      return;
+    }
     if (raf || typeof requestAnimationFrame === 'undefined') return;
     last = 0;
     lastDraw = -Infinity;

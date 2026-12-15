@@ -68,7 +68,9 @@ describe('160장 5~7 상태 화면', () => {
   const lcd = read('src/ui/lcdScreens.ts');
   it('상태이상 칸이 능력치 칸 위, 없으면 숨김', () => {
     expect(lcd).toContain('[weakSlot, status, gear]'); // C.28x (183장 S15): 상태이상이 왼쪽 맨 위
-    expect(lcd).toContain('rightScroll.append(stats, evoPanel);');
+    // C.882: 능력치 다음 진화 정보 — 진화 정보는 첫 화면 뒤에 붙는다(afterFirstPaint), 순서는 같다
+    expect(lcd).toContain('rightScroll.append(stats);');
+    expect(lcd).toContain('rightScroll.append(evoPanel);');
     expect(lcd).toContain('weakSlot.hidden = states.length === 0;');
   });
   it('노력치 = .bha-ev (굵게·한 단계 크게, 기존 토큰만)', () => {
