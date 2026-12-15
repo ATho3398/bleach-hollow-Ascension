@@ -846,3 +846,8 @@
 - 시험: `tests/c854-act-guides.test.ts` (조작 마친 카드는 숨기지 않음). Playwright `scripts/c891-tutorial-pass.cjs` — 새 세이브로 호로·사신 × PC 844×390 클릭·폰 796×384 터치 4판 모두 튜토리얼을 끝까지 진행해 구급상자 결과 카드를 보고 방으로 돌아오는지.
 - 캡처 `docs/captures/c891/`(1배): 구급상자 결과 카드 `cure-pc.png`·`cure-phone.png`, 방 독 선택 `dock-idle-sel.png`(대기 보상)·`dock-more-sel.png`(더보기).
 - 밸런스·세이브 변화 없음.
+
+## C.892 — 호로 스토커 도트(5단계 정지 그림·걷기 6장) 삭제 (S-23)
+
+- 사용자 지시("저 멸치 새끼 드랍하라니까")로 `public/art/char-hollow-5.png`(5단계 진화체 한 장)·`public/art/char-hollow/`(걷기 move-1~6·anim.json)를 지움. 그 자리는 그림 없는 단계와 같은 기존 대체 순서(종이인형/자리 표시)로 보인다. 새 그림은 같은 이름 파일만 넣으면 코드 수정 없이 붙는다.
+- 테스트 c137·c143·c153·c341 을 "파일 없음"으로 바꿈, 조각표 다시 구움. 게임 규칙·밸런스·세이브 변화 없음.

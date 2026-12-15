@@ -11,9 +11,9 @@ const BRUTE_KINDS = ['sturdy', 'heavy-chain', 'heavy-seal', 'stance'];
 
 describe('206장 1: 가짜 도트 그림 삭제', () => {
   it('char-hollow·char-hollow-2·skin-* 그림이 없다(진짜 도트는 남김)', () => {
-    for (const f of ['char-hollow.png', 'char-hollow-2.png', 'char-hollow-2', 'skin-grandfisher']) expect(existsSync(`public/art/${f}`), f).toBe(false);
+    for (const f of ['char-hollow.png', 'char-hollow-2.png', 'char-hollow-2', 'skin-grandfisher', 'char-hollow-5.png', 'char-hollow']) expect(existsSync(`public/art/${f}`), f).toBe(false);
     expect(readdirSync('public/art').filter((f) => f.startsWith('skin-'))).toEqual([]);
-    for (const f of ['char-shinigami.png', 'char-hollow-5.png', 'char-hollow/move-1.png', 'logo-hollow.png']) expect(existsSync(`public/art/${f}`), f).toBe(true);
+    for (const f of ['char-shinigami.png', 'logo-hollow.png']) expect(existsSync(`public/art/${f}`), f).toBe(true);
     expect(readdirSync('public/art').filter((f) => f.startsWith('enemy-')).length).toBe(40); // C.548: 마른 몸 swift 8장 삭제
   });
   it('그림 없는 외형(사마귀)은 기본 덩치(C.345), 같은 이름 파일을 넣으면 코드 수정 없이 붙는다', () => {

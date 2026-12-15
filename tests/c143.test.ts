@@ -1,6 +1,6 @@
 // C.143 (GDD 89장): 호로 기본형 = 스토커, 사마귀형 = 시작 특수 외형
 import { describe, expect, it } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { charArt } from '../src/data/art/manifest';
 import { charArtKeys } from '../src/data/art/files';
 import { getSkin } from '../src/data/skins';
@@ -13,8 +13,7 @@ describe('C.143', () => {
     expect(existsSync('public/art/char-hollow.png')).toBe(false); // C.341: 가짜 도트 삭제 (GDD 206장 1), 걷기 6장은 진짜 도트라 남김
     expect(existsSync('public/art/skin-stalker.png')).toBe(false);
     expect(existsSync('public/art/skin-mantis.png')).toBe(false); // C.341: 가짜 도트 삭제
-    for (let i = 1; i <= 6; i++) expect(existsSync(`public/art/char-hollow/move-${i}.png`)).toBe(true);
-    expect(JSON.parse(readFileSync('public/art/char-hollow/anim.json', 'utf8')).move.ms).toBe(130);
+    expect(existsSync('public/art/char-hollow')).toBe(false); // C.892: 사용자 지시로 스토커 걷기 6장 삭제
     const files = [...Array.from({ length: 6 }, (_, i) => `char-hollow/move-${i + 1}.png`), 'char-hollow.png'];
     // C.345 (GDD 206장 보충): 기본 그림 = 덩치 종이인형 — 종족 공통 종이인형이 종족 공통 그림 파일·걷기 프레임보다 먼저 (charArt 기존 순서)
     expect(charArt('hollow', 0, 'char.hollow', '/', undefined, files).rig?.look).toBe('brute-base');
