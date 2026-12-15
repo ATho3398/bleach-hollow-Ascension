@@ -2,7 +2,7 @@
 // 종족 필드로 목록을 거르므로 코드에 종족 이름이 들어가지 않는다. 'all' = 모든 종족 공용.
 // 성별 (GDD 114장, C.188): 여성 그림은 같은 키 뒤에 `-f` — 스킨 `skin-<id>-f.png`(폴더면 `skin-<id>-f/`), 진화체 `char-<종족>-<단계>-f.png`. 남성 = 지금 이름 그대로.
 //   여성이고 종족 설정 genderLookFromTier 단계 이상일 때만 `-f` 를 먼저 찾고, 없으면 지금 그림(남성)으로 보인다. 그 전 단계는 남녀 같은 그림(`-f` 를 넣어도 안 쓴다).
-import { getFaction } from '../factions'; // 히든 '폭주' 외형 이름 = 종족 설정 frenzyName (C.213, GDD 136장 2 — 옛 이름 폐기)
+import { FACTIONS, getFaction } from '../factions'; // 히든 '폭주' 외형 이름 = 종족 설정 frenzyName (C.213, GDD 136장 2 — 옛 이름 폐기)
 import { TRANSCENDENTS, type TranscendentDef, type TranscendentHumanSkinDef } from '../transcendents';
 
 export interface SkinDef {
@@ -31,8 +31,10 @@ export interface SkinDef {
   /** 숨은 조건 스킨 (GDD 15절 '속성 스킨', C.850): 이 속성을 흡수한 누적 수(진화 상태 lifeElementAbsorbs)가 기준(BALANCE.provisional.skinUnlock.elementAbsorbs)에 닿으면 홈에서 얻는다.
    *  조건은 화면 어디에도 안 보인다 — 못 얻은 동안 스킨 탭에는 '???' 잠긴 칸만. 상점에서 팔지 않는다 */
   unlockElement?: string;
-  /** 색 묶음 (v6.044 '색상은 상세 창에서'): 같은 group 의 스킨은 목록에 한 칸 + 상세 창 색 칩. variant = 색 id(속성 id — 견본 색은 속성 색 토큰) */
+  /** 색 묶음 (v6.044 '색상은 상세 창에서'): 같은 group 의 스킨은 목록에 한 칸 + 상세 창 색 칩. variant = 색 id(속성 id — 견본 색은 속성 색 토큰, 종족 설정 skinColors 의 색 id) */
   look?: { group: string; groupName: string; variant: string };
+  /** 색 고르는 기본 스킨의 색 이름 (종족 설정 skinColors, C.875): 있으면 스킨 창 카드 하나 + 색 칩(고르면 바로 입음, 못 연 색 = 자물쇠 칩) */
+  colorName?: string;
 }
 
 export const SKIN_CLASSES = ['form', 'special', 'limited'] as const;
@@ -64,14 +66,17 @@ const BASE_SKINS: readonly SkinDef[] = [
   // 길리안 외눈형 (GDD 241-C 4, C.406): 숨은 모습 — 종족 설정 specialLooks 조건을 채우고 2단계로 진화하면 이 외형(종이인형 길리안 외눈 가면)
   { id: 'gilliancyclops', name: '길리안 외눈형', factionId: 'hollow', tentativeName: false, provisional: true, startOnly: true, tierLook: true, cls: 'form', tier: 2 },
 ];
-/** 시작 스킨·속성 스킨 (GDD 15절 '시작 모습·속성 스킨', C.850 — 이름·조건 수치 provisional): 0단계 덩치 색만 바꾼 그림(manifest skin.hollow*).
- *  hollowstart = 종족 설정 startSkin 이 새 세이브에 입히는 보라. hollow<속성> = 그 속성 누적 흡수로 얻는 숨은 스킨. 1단계 진화체 스킨이라 진화하면 단계 외형이 덮는다(시작 외형과 같은 규칙) */
-export const ELEMENT_SKIN_IDS = ['normal', 'water', 'fire', 'earth', 'thunder', 'blood', 'poison', 'kyo'] as const;
-const ELEMENT_SKIN_NAMES: Readonly<Record<(typeof ELEMENT_SKIN_IDS)[number], string>> = { normal: '잿빛', water: '청해', fire: '홍염', earth: '황토', thunder: '뇌명', blood: '혈흔', poison: '독무', kyo: '심연' };
-const START_SKINS: readonly SkinDef[] = [
-  { id: 'hollowstart', name: '보라 호로', factionId: 'hollow', tentativeName: false, provisional: true, startOnly: true, cls: 'form', tier: 1 },
-  ...ELEMENT_SKIN_IDS.map((el): SkinDef => ({ id: `hollow${el}`, name: `${ELEMENT_SKIN_NAMES[el]} 호로`, factionId: 'hollow', tentativeName: true, provisional: true, startOnly: true, cls: 'form', tier: 1, unlockElement: el })),
-];
+/** 시작 스킨·색 (GDD 15절 '시작 모습·색 고르기', C.850 → C.875 — 이름·조건 수치 provisional): 종족 설정 skinColors 의 색 하나 = 스킨 하나(0단계 덩치 색만 바꾼 그림, manifest skin.<id>).
+ *  같은 look.group 이라 스킨 창에는 카드 하나 + 색 칩 줄. element 가 있는 색 = 그 속성 누적 흡수로 열리는 색(unlockElement). 1단계 진화체 스킨이라 진화하면 단계 외형이 덮는다(시작 외형과 같은 규칙) */
+export function skinColorDefs(): SkinDef[] {
+  return FACTIONS.flatMap((f) => {
+    const sc = f.skinColors;
+    if (!sc) return [];
+    return sc.colors.map((c): SkinDef => ({ id: c.skin, name: `${c.name} ${sc.name}`, factionId: f.id, tentativeName: true, provisional: true, startOnly: true, cls: 'form', tier: sc.tier,
+      ...(c.element !== undefined ? { unlockElement: c.element } : {}), look: { group: sc.group, groupName: sc.name, variant: c.id }, colorName: c.name }));
+  });
+}
+const START_SKINS: readonly SkinDef[] = skinColorDefs();
 
 /** 아란칼(5단계) 외형 (GDD 54, C.110): 속성 8 × 칸 4 + 히든 4. 종족 설정 formLooks 가 진화체 id → 이 id 로 잇는다(그림 `skin-arr<속성><칸 a~d>.png`, 예 `skin-arrwaterb.png` = 물 2번 칸). 상점·스킨 패널·시작 추첨에는 안 나온다.
  *  그림은 C.187(GDD 113)에 전부 지웠다 — 지금은 5단계 진화체 그림(char-hollow-5)으로 보이고, 새 그림은 `public/art/` 에 같은 이름 파일만 넣으면 코드 수정 없이 붙는다 */

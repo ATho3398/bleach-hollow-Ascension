@@ -12,7 +12,8 @@ import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid } from 
 import { skinAllowedNow, skinLockOf, skinLockReason } from '../../engine/skinLock';
 import { showToast } from './nest';
 import { elementDot } from './element';
-import { el } from './dom';
+import { el, icon } from './dom';
+import { BALANCE } from '../../config/balance';
 
 /** 고른 대분류·중분류 (화면을 다시 그려도 유지) */
 export const skinPickUi: { cls: SkinClass; sub: Partial<Record<SkinClass, string>> } = { cls: 'form', sub: {} };
@@ -26,6 +27,7 @@ function previewSrc(faction: FactionConfig, save: SaveData, lookId: string): str
 
 /** 칩 글자: 속성 색이면 속성 이름, 성별이면 남/여, 하나뿐이면 '기본' */
 export function variantLabel(v: SkinVariant, factionId: string): string {
+  if (v.label !== undefined) return v.label;
   if (v.element) return elementName(v.element, factionId);
   if (v.gender) return v.gender === 'female' ? '여' : '남';
   return '기본';
@@ -34,8 +36,86 @@ export function variantLabel(v: SkinVariant, factionId: string): string {
 /** 지금 입은 칸 (없으면 -1) */
 const wornIndex = (e: SkinEntry, save: SaveData): number => e.variants.findIndex((v) => v.id === save.skin);
 
+/** 못 연 색의 여는 조건 한 줄 (C.875): '<색>: <속성> 속성을 N번 흡수하면 열린다 (지금 n)' — 기준 = BALANCE.provisional.skinUnlock(provisional) */
+export function colorLockLine(v: SkinVariant, save: SaveData, factionId: string): string {
+  const need = BALANCE.provisional.skinUnlock.elementAbsorbs;
+  const el0 = v.element ?? getSkin(v.id)?.unlockElement;
+  if (!el0) return `${variantLabel(v, factionId)}: 아직 열리지 않은 색`;
+  const have = Math.min(need, save.evolution.lifeElementAbsorbs?.[el0] ?? 0);
+  return `${variantLabel(v, factionId)}: ${elementName(el0, factionId)} 속성을 ${need}번 흡수하면 열린다 (지금 ${have})`;
+}
+
+/** 색 고르는 기본 스킨 창 (GDD 15절 '색 고르기', C.875): 큰 미리보기 + 색 칩 줄(3열 고정) — 연 색을 누르면 바로 입고 저장(changed), 못 연 색 = 자물쇠 칩·누르면 조건 한 줄.
+ *  칩·버튼 자리는 무엇을 골라도 그대로(조건 줄은 늘 한 줄 자리) */
+function openColorPick(faction: FactionConfig, save: SaveData, e: SkinEntry, test: boolean, changed: () => void): void {
+  const firstOpen = Math.max(0, e.variants.findIndex((v) => !v.locked));
+  let pick = wornIndex(e, save) >= 0 ? wornIndex(e, save) : firstOpen;
+  const art = imageArt(previewSrc(faction, save, e.variants[pick]!.id) ?? '');
+  const chips = el('div', 'bha-skinpick__chips bha-skinpick__chips--color');
+  chips.setAttribute('role', 'radiogroup');
+  chips.setAttribute('aria-label', '색');
+  const note = el('p', 'bha-faint bha-small bha-skinpick__note bha-skinpick__note--fixed');
+  let msg = '';
+  const sync = () => {
+    const v = e.variants[pick]!;
+    const src = previewSrc(faction, save, v.id);
+    const modal = art.closest('.bha-itemmodal');
+    if (src) { art.setAttribute('src', src); modal?.querySelector<HTMLImageElement>('.bha-itemmodal__icon img')?.setAttribute('src', src); }
+    chips.querySelectorAll<HTMLButtonElement>('.bha-skinpick__chip').forEach((b, i) => {
+      b.classList.toggle('is-on', i === pick);
+      b.setAttribute('aria-checked', String(i === pick));
+    });
+    const act = modal?.querySelector<HTMLButtonElement>('[data-act="skin-equip"]');
+    if (act) act.textContent = save.skin === v.id ? '해제' : '입기';
+    note.textContent = msg || (save.skin === v.id ? `${variantLabel(v, faction.id)} — 지금 입고 있다.` : '');
+  };
+  e.variants.forEach((v, i) => {
+    const b = el('button', 'bha-chip bha-skinpick__chip');
+    b.type = 'button';
+    b.setAttribute('role', 'radio');
+    b.dataset.look = v.id;
+    if (v.locked) {
+      b.classList.add('is-locked');
+      b.setAttribute('aria-label', `${variantLabel(v, faction.id)} 잠김`);
+      b.append(icon('i-lock', 'sm'), variantLabel(v, faction.id));
+      b.onclick = () => { msg = colorLockLine(v, save, faction.id); sync(); };
+    } else {
+      if (v.element) b.append(elementDot(v.element, faction.id));
+      b.append(variantLabel(v, faction.id));
+      b.onclick = () => {
+        msg = '';
+        pick = i;
+        // 고르면 바로 입고 저장 (스킨 잠금 중이면 안내만)
+        const lock = skinLockOf(save);
+        if (lock && !skinAllowedNow(save, v.id)) { msg = skinLockReason(lock); sync(); return; }
+        if (save.skin !== v.id && equipSkin(save, v.id, { test })) changed();
+        sync();
+      };
+    }
+    chips.append(b);
+  });
+  const close = itemDialog({
+    id: `skin:${e.key}`, heading: '캐릭터 스킨', name: e.name, desc: '', art, hero: true,
+    content: [el('b', 'bha-small', '색 고르기'), chips, note],
+    actions: [{
+      key: 'skin-equip', label: () => (save.skin === e.variants[pick]!.id ? '해제' : '입기'),
+      onClick: () => {
+        const id = e.variants[pick]!.id;
+        const next = save.skin === id ? null : id;
+        const lock = skinLockOf(save);
+        if (lock && !skinAllowedNow(save, next)) { showToast({ eyebrow: '스킨 잠김', title: next === null ? `${skinLockReason(lock)} — 벗을 수 없다` : skinLockReason(lock) }, 0, 2600); return; }
+        if (!equipSkin(save, next, { test })) return;
+        close();
+        changed();
+      },
+    }],
+  });
+  sync();
+}
+
 /** 상세 창: 큰 미리보기 + 색 칩 + [장착]/[해제] */
 export function openSkinDetail(faction: FactionConfig, save: SaveData, e: SkinEntry, test: boolean, changed: () => void): void {
+  if (e.colorPick) { openColorPick(faction, save, e, test, changed); return; }
   let pick = Math.max(0, wornIndex(e, save));
   const art = imageArt(previewSrc(faction, save, e.variants[pick]!.id) ?? '');
   const chips = el('div', 'bha-row bha-skinpick__chips');
@@ -125,7 +205,17 @@ export function characterSkinTab(faction: FactionConfig, save: SaveData, test: b
       return itemCard({ id: e.key, name: e.name, art, detail: '', badge: '잠김', state: 'locked', foot: '???', onClick: () => { showToast({ eyebrow: '스킨', title: '아직 얻지 못한 스킨' }, 0, 2000); } });
     }
     const w = wornIndex(e, save);
-    const v = e.variants[Math.max(0, w)]!;
+    const v = e.variants[w >= 0 ? w : Math.max(0, e.variants.findIndex((x) => !x.locked))]!;
+    if (e.colorPick) {
+      // 색 고르는 기본 스킨 (C.875): 카드 하나 — 지금 입은 색(아니면 첫 연 색) 그림, 윗줄 '색 연 수/전체', 버튼 줄 '색'
+      const open = e.variants.filter((x) => !x.locked).length;
+      const src = previewSrc(faction, save, v.id);
+      return itemCard({
+        id: e.key, name: e.name, art: src ? imageArt(src) : iconArt('i-rare'), detail: `색 ${open}/${e.variants.length}`,
+        badge: w >= 0 ? '착용 중' : undefined, state: w >= 0 ? 'worn' : undefined, foot: '색',
+        onClick: () => openSkinDetail(faction, save, e, test, changed),
+      });
+    }
     const src = previewSrc(faction, save, v.id);
     const locked = !!lock && w < 0 && !e.variants.some((x) => lock.looks.includes(x.id));
     return itemCard({
@@ -140,7 +230,7 @@ export function characterSkinTab(faction: FactionConfig, save: SaveData, test: b
   return out;
 }
 
-/** 스킨 획득 창 (GDD 15절 '속성 스킨', C.850): '스킨 획득!' + 스킨 그림 + [닫기][장착]. 여러 개면 닫을 때마다 다음 것을 차례로. 조건 글은 없다.
+/** 스킨 획득 창 (GDD 15절 '속성 스킨', C.850 · 색이면 '새 색!' C.875): '스킨 획득!' + 스킨 그림 + [닫기][장착]. 여러 개면 닫을 때마다 다음 것을 차례로. 조건 글은 없다.
  *  changed = 장착해서 다시 그려야 할 때, done = 마지막 창까지 닫힌 뒤 */
 export function openSkinUnlocks(faction: FactionConfig, save: SaveData, ids: readonly string[], changed: () => void, done?: () => void): void {
   const [id, ...rest] = ids;
@@ -150,11 +240,13 @@ export function openSkinUnlocks(faction: FactionConfig, save: SaveData, ids: rea
   const art = src ? imageArt(src) : iconArt('i-rare');
   let equipped = false;
   let close: () => void = () => {};
+  // 색 고르는 기본 스킨의 색이면 '새 색!' (C.875) — 그 밖 숨은 조건 스킨은 '스킨 획득!'
+  const color = d.colorName !== undefined && d.look;
   close = itemDialog({
-    id: `skin-unlock:${id}`, heading: '스킨 획득!', name: d.name, desc: '', art, hero: true, cls: 'bha-skinunlock',
-    content: [el('p', 'bha-faint', '가방 > 스킨에서 언제든 바꿀 수 있다.')],
+    id: `skin-unlock:${id}`, heading: color ? '새 색!' : '스킨 획득!', name: d.name, desc: '', art, hero: true, cls: 'bha-skinunlock',
+    content: [el('p', 'bha-faint', color ? `가방 > 스킨 > ${d.look!.groupName} 카드에서 언제든 색을 바꿀 수 있다.` : '가방 > 스킨에서 언제든 바꿀 수 있다.')],
     actions: [{
-      key: 'skin-unlock-equip', variant: 'primary', label: () => '장착',
+      key: 'skin-unlock-equip', variant: 'primary', label: () => (color ? '이 색 입기' : '장착'),
       onClick: () => { if (equipSkin(save, id)) equipped = true; close(); },
     }],
     onClose: () => {

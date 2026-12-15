@@ -86,6 +86,20 @@
   "specialLooks": [
     { "id": "cyclops", "name": "외눈형", "toTierIndex": 1, "minBondCare": 3, "look": "gilliancyclops", "bonusEv": 5 }
   ],
+  "skinColors": {
+    "group": "hollowbase", "name": "호로", "tier": 1,
+    "colors": [
+      { "id": "base", "skin": "hollowstart", "name": "보라", "rig": "brute-start" },
+      { "id": "normal", "skin": "hollownormal", "name": "잿빛", "element": "normal", "rig": "brute-el-normal" },
+      { "id": "water", "skin": "hollowwater", "name": "청해", "element": "water", "rig": "brute-el-water" },
+      { "id": "fire", "skin": "hollowfire", "name": "홍염", "element": "fire", "rig": "brute-el-fire" },
+      { "id": "earth", "skin": "hollowearth", "name": "황토", "element": "earth", "rig": "brute-el-earth" },
+      { "id": "thunder", "skin": "hollowthunder", "name": "뇌명", "element": "thunder", "rig": "brute-el-thunder" },
+      { "id": "blood", "skin": "hollowblood", "name": "혈흔", "element": "blood", "rig": "brute-el-blood" },
+      { "id": "poison", "skin": "hollowpoison", "name": "독무", "element": "poison", "rig": "brute-el-poison" },
+      { "id": "kyo", "skin": "hollowkyo", "name": "심연", "element": "kyo", "rig": "brute-el-kyo" }
+    ]
+  },
   "skinGroups": [
     { "id": "tier1", "name": "호로", "tiers": [1] },
     { "id": "tier2", "name": "길리안", "tiers": [2] },

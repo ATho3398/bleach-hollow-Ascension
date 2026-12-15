@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { applyStartLook, claimSkinUnlocks, migrateSave, newSaveData, SAVE_FORMAT_VERSION, type SaveData } from '../src/game';
 import { getFaction } from '../src/data/factions';
-import { ELEMENT_SKIN_IDS, getSkin } from '../src/data/skins';
+import { getSkin } from '../src/data/skins';
 import { characterSkinEntries } from '../src/data/skins/lookOptions';
 import { skinItemId } from '../src/data/shop';
 import { BALANCE } from '../src/config/balance';
@@ -14,6 +14,8 @@ import { charArt } from '../src/data/art/manifest';
 
 const NOW = 1_800_000_000_000;
 const NEED = BALANCE.provisional.skinUnlock.elementAbsorbs;
+/** 속성 색 = 종족 설정 skinColors 의 element (C.875 — 코드 상수에서 데이터로) */
+const ELEMENT_SKIN_IDS: string[] = (getFaction('hollow').skinColors?.colors ?? []).flatMap((c) => (c.element ? [c.element] : []));
 
 describe('① 시작 모습 = 보라 호로 (종족 설정 startSkin)', () => {
   it('호로 새 세이브 = 추첨 없이 hollowstart 보유·장착 (난수와 상관없이)', () => {
@@ -76,25 +78,27 @@ describe('② 속성 스킨 숨은 조건', () => {
     expect(s.shared.cosmetics).toEqual(before);
     expect(s.runLog.skinUnlocks).toBeUndefined();
   });
-  it('스킨 탭: 못 얻은 숨은 스킨 = 이름 ??? 잠긴 칸, 얻으면 진짜 이름', () => {
-    const rows = characterSkinEntries('hollow', { test: false, owned: [skinItemId('hollowwater')], dex: [] });
-    const secret = rows.filter((r) => r.secret);
-    expect(secret.length).toBe(ELEMENT_SKIN_IDS.length - 1);
-    expect(secret.every((r) => r.name === '???')).toBe(true);
-    expect(rows.find((r) => r.variants.some((v) => v.id === 'hollowwater'))!.name).toBe(getSkin('hollowwater')!.name);
-    expect(characterSkinEntries('shinigami', { test: false, owned: [], dex: [] }).some((r) => r.secret)).toBe(false);
+  it('스킨 탭 (C.875 색 고르기): 속성 스킨은 따로 칸이 아니라 기본 호로 카드 하나의 색 칩 — 못 연 색 = 자물쇠 칩', () => {
+    expect(ELEMENT_SKIN_IDS).toHaveLength(8);
+    const rows = characterSkinEntries('hollow', { test: false, owned: [skinItemId('hollowstart'), skinItemId('hollowwater')], dex: [] });
+    expect(rows.filter((r) => r.secret)).toEqual([]);
+    const card = rows.filter((r) => r.variants.some((v) => v.id.startsWith('hollow') && getSkin(v.id)?.colorName));
+    expect(card).toHaveLength(1);
+    expect(card[0]!.variants.filter((v) => v.locked)).toHaveLength(ELEMENT_SKIN_IDS.length - 1);
+    expect(card[0]!.variants.find((v) => v.id === 'hollowwater')!.locked).toBeUndefined();
+    expect(characterSkinEntries('shinigami', { test: false, owned: [], dex: [] }).some((r) => r.secret || r.colorPick)).toBe(false);
   });
-  it('조건 문구가 화면 어디에도 없음 (UI 코드·도움말·튜토리얼 데이터)', () => {
+  it('조건 문구: 도움말·튜토리얼에는 없음 · 스킨 창 잠긴 색 칩에만 (C.875 마스터 결정)', () => {
     const files: string[] = [];
     const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(ts|json)$/.test(f)) files.push(p); } };
-    ['src/ui', 'src/data/help', 'src/data/tutorials'].forEach(walk);
+    ['src/data/help', 'src/data/tutorials'].forEach(walk);
     for (const p of files) {
       const t = readFileSync(p, 'utf8');
       expect(t, p).not.toMatch(/skinUnlock\.elementAbsorbs|lifeElementAbsorbs|unlockElement/);
     }
     const ui = readFileSync('src/ui/bha/skinPick.ts', 'utf8');
     expect(ui).toContain("'스킨 획득!'");
-    expect(ui).toContain("'아직 얻지 못한 스킨'");
+    expect(ui).toContain("'새 색!'");
   });
 });
 

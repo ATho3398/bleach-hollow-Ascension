@@ -28,6 +28,17 @@ export type FamilyMotionKind = (typeof FAMILY_MOTION_KINDS)[number];
 export const DEFAULT_MAX_CHAIN = 3;
 
 /** 계열의 한 단계 기술 (GDD 17-3, 이름·수치 provisional). multiplier 는 위력 배율(기존 체인 ×1.0/×2.2/×3.6 을 이어받음), bonus 는 그 단계에 붙는 추가 효과 */
+/** 색 고르는 기본 스킨 (C.875) */
+export interface SkinColorsDef {
+  /** 묶음 id (스킨 look.group) */
+  group: string;
+  /** 카드 이름 */
+  name: string;
+  /** 진화체 단계 (1부터 — 스킨 창 중분류) */
+  tier: number;
+  colors: { id: string; skin: string; name: string; element?: string; rig: string }[];
+}
+
 export interface FamilySkillConfig {
   name: string;
   /** 이 단계만 다른 연출 종류 (C.63, GDD 28장 13번 — 예: 호로 탄 3단계 세로 오스큐라스 = 빔). 없으면 계열 fx */
@@ -501,6 +512,9 @@ export interface FactionConfig {
   /** 캐릭터 스킨 진화체 중분류 (GDD 5절 '캐릭터 스킨 분류' v6.044): 이름 + 묶는 단계(1부터). 없으면 단계 이름(tierNames + 깬 뒤 그림 단계 ascension.lookName)마다 한 칸.
    *  진화체별로 외형이 같은 종족(사신)은 여기에 적는다. 초월자 칸은 엔진이 끝에 붙인다 */
   skinGroups?: { id: string; name: string; tiers: number[] }[];
+  /** 색 고르는 기본 스킨 (GDD 15절 '시작 모습·색 고르기', C.875): 스킨 창에 카드 하나(name) — 누르면 색 칩 줄. colors 하나 = 스킨 하나(skin id, 그림 rig).
+   *  element 가 있는 색은 그 속성 누적 흡수(lifeElementAbsorbs)가 기준(BALANCE.provisional.skinUnlock)에 닿아야 열린다(잠긴 칩). 없으면 처음부터 열림(시작 스킨). null = 이 묶음 없음 */
+  skinColors?: SkinColorsDef | null;
   /** lookUnit (GDD 8-5 v6.096, C.470) = 이 단계 진화체의 정체성·도감 칸 = 외형 모델(속성은 그 모델의 색 변형). name = 이름 틀({model} 모델 이름 · {tier} 단계 이름).
    *  능력치 모델 칸(stat·pairs)에만 이름 틀을 쓰고, forms 로 정한 칸(히든)은 진화체 이름 그대로. 없으면 지금처럼 진화체 id 단위 */
   tierLooks?: Record<string, { stat: Partial<Record<StatId, string>>; pairs?: { stats: [StatId, StatId]; look: string }[]; forms?: Record<string, string>; elementSuffix?: string[]; lookUnit?: { name: string } }>;
@@ -849,6 +863,11 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
     if (!Array.isArray(r.specialLooks) || !r.specialLooks.every(ok)) errors.push('specialLooks: [{ id, name, toTierIndex, minBondCare, look, bonusEv }] (숫자는 0 이상 정수)');
   }
   if (r.skinGroups !== undefined && !(Array.isArray(r.skinGroups) && r.skinGroups.length > 0 && r.skinGroups.every((g) => isRec(g) && isString(g.id) && isString(g.name) && Array.isArray(g.tiers) && g.tiers.every((n) => typeof n === 'number' && Number.isInteger(n) && n >= 1)))) errors.push('skinGroups: [{ id, name, tiers: [단계 번호(1부터)] }] (비어 있지 않게)');
+  if (r.skinColors !== undefined && r.skinColors !== null) {
+    const c = r.skinColors as Record<string, unknown>;
+    const okColor = (v: unknown) => isRec(v) && isString(v.id) && isString(v.skin) && isString(v.name) && isString(v.rig) && (v.element === undefined || isString(v.element));
+    if (!(isRec(c) && isString(c.group) && isString(c.name) && typeof c.tier === 'number' && Number.isInteger(c.tier) && c.tier >= 1 && Array.isArray(c.colors) && c.colors.length > 0 && c.colors.every(okColor))) errors.push('skinColors: { group, name, tier, colors: [{ id, skin, name, element?, rig }] }');
+  }
   if (r.tierLooks !== undefined) {
     const tl = r.tierLooks;
     const okLook = (v: unknown) => isString(v);

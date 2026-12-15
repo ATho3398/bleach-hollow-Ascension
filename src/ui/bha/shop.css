@@ -235,6 +235,11 @@
 .bha-skinpick__chip { min-height: var(--bha-touch); cursor: pointer; font: inherit; font-size: var(--bha-fs-sm); }
 .bha-skinpick__chip.is-on { border-color: var(--bha-accent); background: var(--bha-bg-3); box-shadow: inset 0 -2px 0 var(--bha-accent); }
 .bha-skinpick__note:empty { display: none; }
+/* C.875 색 고르는 기본 스킨: 칩 3열 고정(9색 = 3줄) · 못 연 색 = 자물쇠 칩(흐린 글자) · 조건 줄은 비어도 한 줄 자리 — 무엇을 골라도 칩·버튼 자리 그대로 */
+.bha-skinpick__chips--color { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--bha-sp-2); }
+.bha-skinpick__chips--color .bha-skinpick__chip { min-width: 0; min-height: calc(var(--bha-sp-8) + var(--bha-sp-2)); height: calc(var(--bha-sp-8) + var(--bha-sp-2)); padding: 0 var(--bha-sp-2); justify-content: flex-start; gap: var(--bha-sp-1); white-space: nowrap; overflow: hidden; font-size: var(--bha-fs-xs); } /* 9칸 3줄이 창 설명 칸에 다 보이게 (28px) */
+.bha-skinpick__chip.is-locked { color: var(--bha-text-3); }
+.bha-skinpick__note--fixed, .bha-skinpick__note--fixed:empty { display: block; min-height: 1.5em; margin: 0; }
 /* 숨은 조건 스킨 못 얻은 칸 (C.850): 그림을 검은 실루엣으로 — 색이 안 보이게 */
 .bha-itemart.bha-skinpick__secret { filter: brightness(0); opacity: 0.55; }
 .bha-skinunlock .bha-itemart { image-rendering: pixelated; }

@@ -1,6 +1,6 @@
 # UI 전수조사 보고서
 
-만든 때: 2026-12-14T21:16:43.437Z · 도구: `npm run ui:audit` (scripts/ui-audit.cjs) · 화이트리스트: scripts/ui-audit/whitelist.cjs
+만든 때: 2026-12-15T01:35:00.115Z · 도구: `npm run ui:audit` (scripts/ui-audit.cjs) · 화이트리스트: scripts/ui-audit/whitelist.cjs
 
 - 검사한 화면·상태: **120** (작업 2개: late-hollow-land 60 · late-shinigami-land 60)
 - 남은 문제(화이트리스트 밖): **0** 
