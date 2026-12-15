@@ -71,5 +71,33 @@
   "airHeight": 0.2,
   "airHeightNote": "C.832 (provisional 임시값): 방·전투 공중 펫(air) 보이는 몸 가운데 = 캐릭터 머리(몸 기둥 맨 위) + 키(머리~발바닥) × 이 값 = 어깨~머리 높이. 사용자 2026-12-11 \"나비 위치 이상함\"",
   "charFacing": "left",
-  "charFacingNote": "C.802: 캐릭터 그림이 보는 쪽(GDD 17-6 그림 규칙 \"왼쪽을 보는 그림\" — 종이인형 뼈대 note \"앞 = 왼쪽\"). 모험 걷기 화면에서 facing 이 있는 펫은 이 쪽을 보게 반전한다"
+  "charFacingNote": "C.802: 캐릭터 그림이 보는 쪽(GDD 17-6 그림 규칙 \"왼쪽을 보는 그림\" — 종이인형 뼈대 note \"앞 = 왼쪽\"). 모험 걷기 화면에서 facing 이 있는 펫은 이 쪽을 보게 반전한다",
+  "bodyForms": {
+    "labels": {
+      "hollow": "호로형",
+      "humanoid": "인간형"
+    },
+    "byRig": {
+      "humanoid/hb": "hollow",
+      "humanoid/hd": "hollow",
+      "humanoid/hk": "hollow",
+      "humanoid/ho": "hollow",
+      "humanoid/hv": "hollow",
+      "serpent": "hollow",
+      "beast": "hollow",
+      "spider": "hollow",
+      "wraith": "hollow",
+      "humanoid": "humanoid",
+      "ichigo": "humanoid",
+      "mugetsu": "humanoid"
+    },
+    "byArt": {
+      "char-transcendent-aizen": "humanoid"
+    },
+    "refTall": {
+      "hollow": 104.4,
+      "humanoid": 123.6
+    }
+  },
+  "bodyFormsNote": "C.877 — 사용자 2026-12-15 \"펫 배치도구 ㅇㅇ\"(마스터 질문: 배치 도구에서 펫 위치를 호로 몸과 인간형 몸으로 따로 잡을까) · 12-14 \"내가 잡아놓은대로 하면 되는데\": 몸 형태 판정 = 캐릭터 그림의 '<뼈대 id>/<몸 id>'(byRig, 없으면 '<뼈대 id>') → 형태, 종이인형이 아닌 그림은 파일 이름(byArt). 모르면 형태 없음(자동 자리). places[그림 키].forms[형태] = { dx, dy }: 펫 보이는 몸 아래 가운데(발바닥 가운데) − 캐릭터 발 가운데(C.795 몸 기둥 판정)·발바닥 줄, CSS px. 배치 도구 무대 캐릭터 키(머리~발바닥) = refTall[형태] px 일 때 값 — 게임은 그 화면 캐릭터 키 ÷ refTall 배로 늘려 방·걷기·전투에 그대로 쓴다(자동 비키기 안 함). forms 가 없으면 옛 자동 자리(roomReach·겹침 비키기)."
 }

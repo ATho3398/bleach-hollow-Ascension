@@ -356,6 +356,8 @@ export function bindRigAnim(img: HTMLImageElement, rig: Rig, baseMotions: Record
   // 캔버스는 img 의 클래스·인라인 스타일(--art-scale 등)을 그대로 받아 좌우 반전·크기·윤곽 CSS 가 같게 걸린다(이후 바뀌어도 따라감)
   canvas.className = `${img.className} bha-rigcanvas`;
   canvas.setAttribute('aria-hidden', 'true');
+  // 몸 형태 판정용 '<뼈대 id>/<몸 id>' (C.877 — 펫 자리 형태별 값, place.json bodyForms)
+  canvas.dataset.rigBody = img.dataset.rigBody = `${rig.id}/${body ?? ''}`;
   const mirror = () => {
     const cls = `${img.className} bha-rigcanvas`;
     if (canvas.className !== cls) canvas.className = cls;

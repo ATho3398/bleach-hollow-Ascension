@@ -67,8 +67,39 @@ export function petPoolOf(factionPets: readonly string[]): string[] {
 /** 그림 펫 자리 (C.485): 그림 키 → 기본 자리에서 옮긴 칸(CSS px, dx 오른쪽 +, dy 아래 +). 없으면 0,0 */
 /** 그림 펫 기본 표시 배율 (GDD 9-4 v6.114): 그림 1칸 = 화면 1.7px */
 export const PET_ART_SCALE = 1.7;
-export interface PetPlace { dx: number; dy: number; /** 표시 배율 (없으면 PET_ART_SCALE) */ scale?: number; /** 좌우 반전 */ flip?: boolean; /** 그림 원본이 보는 쪽 (C.802 — 모험 걷기 화면에서 캐릭터 쪽을 보게) */ facing?: Facing; /** 공중에 뜨는 펫 (C.806 — 걷기 화면 높이 = dy, 아니면 발바닥 = 캐릭터 발바닥 줄) */ air?: boolean }
+/** 몸 형태별 펫 자리 (C.877): 펫 발바닥 가운데 − 캐릭터 발 가운데·발바닥 줄 (CSS px, 배치 도구 무대 캐릭터 키 refTall 기준) */
+export interface PetFormPlace { dx: number; dy: number }
+export interface PetPlace { dx: number; dy: number; /** 몸 형태 → 사용자가 배치 도구에서 잡은 자리 (C.877). 있으면 그대로 쓴다(자동 비키기 없음) */ forms?: Record<string, PetFormPlace>; /** 표시 배율 (없으면 PET_ART_SCALE) */ scale?: number; /** 좌우 반전 */ flip?: boolean; /** 그림 원본이 보는 쪽 (C.802 — 모험 걷기 화면에서 캐릭터 쪽을 보게) */ facing?: Facing; /** 공중에 뜨는 펫 (C.806 — 걷기 화면 높이 = dy, 아니면 발바닥 = 캐릭터 발바닥 줄) */ air?: boolean }
 export type Facing = 'left' | 'right';
+/** 몸 형태 (C.877, place.json bodyForms): 펫 자리를 형태별로 따로 잡는다. 형태 판정은 캐릭터 그림의 '<뼈대 id>/<몸 id>' → byRig, 종이인형이 아니면 그림 파일 이름 → byArt. 종족 분기 없음 */
+export interface PetBodyForms { labels: Record<string, string>; byRig: Record<string, string>; byArt: Record<string, string>; refTall: Record<string, number> }
+function parseBodyForms(raw: unknown): PetBodyForms {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const rec = (v: unknown): Record<string, string> => Object.fromEntries(Object.entries((v ?? {}) as Record<string, unknown>).filter(([, x]) => typeof x === 'string')) as Record<string, string>;
+  const labels = rec(r.labels);
+  const byRig = rec(r.byRig), byArt = rec(r.byArt);
+  for (const [k, f] of [...Object.entries(byRig), ...Object.entries(byArt)]) if (!(f in labels)) throw new Error(`펫 몸 형태 오류 (${k}): ${f} — labels 에 없음`);
+  const refTall: Record<string, number> = {};
+  for (const f of Object.keys(labels)) {
+    const v = ((r.refTall ?? {}) as Record<string, unknown>)[f];
+    if (typeof v !== 'number' || !(v > 0)) throw new Error(`펫 몸 형태 오류: refTall.${f} 양수`);
+    refTall[f] = v;
+  }
+  return { labels, byRig, byArt, refTall };
+}
+export const PET_BODY_FORMS: PetBodyForms = parseBodyForms((placeRaw as { bodyForms?: unknown }).bodyForms);
+/** 캐릭터 그림 → 몸 형태 (C.877). rigBody = '<뼈대 id>/<몸 id>'(종이인형), artFile = 그림 파일 이름(확장자 없이). 모르면 null(자동 자리) */
+export function petBodyFormOf(rigBody: string | null | undefined, artFile?: string | null): string | null {
+  if (rigBody) {
+    const rig = rigBody.split('/')[0]!;
+    return PET_BODY_FORMS.byRig[rigBody] ?? PET_BODY_FORMS.byRig[rig] ?? null;
+  }
+  return artFile ? PET_BODY_FORMS.byArt[artFile] ?? null : null;
+}
+/** 이 펫(그림 키)의 이 몸 형태 자리 (C.877). 없으면 null = 자동 자리 */
+export function petFormPlace(artKey: string, form: string | null): PetFormPlace | null {
+  return form ? petPlace(artKey).forms?.[form] ?? null : null;
+}
 function parsePlaces(raw: unknown): Record<string, PetPlace> {
   const out: Record<string, PetPlace> = {};
   for (const [k, v] of Object.entries((raw ?? {}) as Record<string, unknown>)) {
@@ -78,7 +109,17 @@ function parsePlaces(raw: unknown): Record<string, PetPlace> {
     if (p.flip !== undefined && typeof p.flip !== 'boolean') throw new Error(`펫 자리 오류 (${k}): flip true | false`);
     if (p.facing !== undefined && p.facing !== 'left' && p.facing !== 'right') throw new Error(`펫 자리 오류 (${k}): facing left | right`);
     if (p.air !== undefined && typeof p.air !== 'boolean') throw new Error(`펫 자리 오류 (${k}): air true | false`);
-    out[k] = { dx: p.dx, dy: p.dy, ...(p.scale !== undefined ? { scale: p.scale as number } : {}), ...(p.flip ? { flip: true } : {}), ...(p.facing ? { facing: p.facing as Facing } : {}), ...(p.air ? { air: true } : {}) };
+    let forms: Record<string, PetFormPlace> | undefined;
+    if (p.forms !== undefined) {
+      forms = {};
+      for (const [f, fv] of Object.entries((p.forms ?? {}) as Record<string, unknown>)) {
+        const q = (fv ?? {}) as Record<string, unknown>;
+        if (!(f in PET_BODY_FORMS.labels)) throw new Error(`펫 자리 오류 (${k}): forms.${f} — bodyForms.labels 에 없는 몸 형태`);
+        if (typeof q.dx !== 'number' || typeof q.dy !== 'number' || !Number.isFinite(q.dx) || !Number.isFinite(q.dy)) throw new Error(`펫 자리 오류 (${k}): forms.${f} { dx, dy } 숫자`);
+        forms[f] = { dx: q.dx, dy: q.dy };
+      }
+    }
+    out[k] = { dx: p.dx, dy: p.dy, ...(forms && Object.keys(forms).length ? { forms } : {}), ...(p.scale !== undefined ? { scale: p.scale as number } : {}), ...(p.flip ? { flip: true } : {}), ...(p.facing ? { facing: p.facing as Facing } : {}), ...(p.air ? { air: true } : {}) };
   }
   return out;
 }

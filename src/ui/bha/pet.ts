@@ -2,7 +2,7 @@
 import { artUrls } from '../../data/art/manifest';
 import { findArtFile } from '../../data/art/files';
 import CARD_FIT from '../../data/pets/cardFit.json';
-import { getPet, petPlace, petWalkFlip, PET_AIR_HEIGHT, PET_ART_SCALE, ROOM_PET_MAX_OVERLAP, ROOM_PET_OVERLAP_MARGIN, ROOM_PET_REACH, type PetEffect } from '../../data/pets';
+import { getPet, petBodyFormOf, petFormPlace, petPlace, petWalkFlip, PET_AIR_HEIGHT, PET_BODY_FORMS, PET_ART_SCALE, ROOM_PET_MAX_OVERLAP, ROOM_PET_OVERLAP_MARGIN, ROOM_PET_REACH, type PetEffect } from '../../data/pets';
 import type { FactionConfig } from '../../engine/faction';
 
 /** 종족 설정에서 펫 그림 키만 읽는다 (GDD 9-4, C.477) */
@@ -26,7 +26,13 @@ export function petArtSrc(petId: string, faction?: PetArtFaction): string | null
  *  없으면 효과 아이콘. 가방 펫 탭·장착 칸·펫 창·펫 스킨·보상 칸이 같이 쓴다 (방·전투에서 따라다니는 펫은 petBuddy — 크기 규칙 따로) */
 export function petCardArt(petId: string, faction?: PetArtFaction): HTMLElement {
   const src = petCardSrc(petId, faction) ?? petArtSrc(petId, faction);
-  return src ? fitArt(src, undefined, petCardBox(src)) : iconArt(petIconId(petId));
+  return src ? fitArt(src, undefined, petCenterBox(src) ?? petCardBox(src)) : iconArt(petIconId(petId));
+}
+
+/** 펫 창·목록 칸 가운데 상자 (C.877, GDD 9-4 — 사용자 2026-12-15 "펫 창에서 펫 위치 중간 안맞음"): 모든 장 실제 보이는 픽셀(알파 > 60) 합집합.
+ *  옛 boxes(알파 > 8)는 희미한 빛까지 잡아 지옥나비·까마귀 카드가 판 전체 = 몸이 치우쳤다. scripts/pet-card-center.py 가 cardFit.json centers 에 쓴다 */
+export function petCenterBox(src: string): { x: number; y: number; w: number; h: number } | undefined {
+  return ((CARD_FIT as { centers?: Record<string, { x: number; y: number; w: number; h: number }> }).centers ?? {})[src.slice(src.lastIndexOf('/') + 1)];
 }
 
 /** 카드 맞춤 상자 (C.793, GDD 9-4 — 사용자 2026-12-10 "펫창에서 지옥나비 위치 가운데 아님"): 모든 장 보이는 부분 합집합(제자리 그림은 판 전체 = 몸 가운데).
@@ -277,6 +283,21 @@ function fitWalkPet(buddy: HTMLElement, walker: HTMLElement): boolean {
   const pLeft = buddy.offsetLeft + (flip ? nw - (b.x + b.w) : b.x) * ps;
   const pTop = buddy.offsetTop + b.y * ps, pBottom = buddy.offsetTop + (b.y + b.h) * ps;
   // 공중 펫 = 방·전투와 같은 어깨~머리 (C.838 — 보이는 몸 가운데 = 머리 + 키 × airHeight, 옛 C.806 dy 그대로) · 땅 펫 = 발바닥 줄
+  // 몸 형태별 사용자 자리 (C.877): 캐릭터 발 가운데·발바닥 줄 + 값 × (키 ÷ refTall) 에 펫 발바닥 가운데
+  const form = charBodyForm(art);
+  const fp = petFormPlace(key, form);
+  const pCx = pLeft + (b.w * ps) / 2;
+  const footCss = map.x(body.footX ?? body.w / 2), feetCss = map.y(body.feet);
+  const kf = form ? (feetCss - map.y(body.head)) / (PET_BODY_FORMS.refTall[form] ?? 100) : 0;
+  if (form && fp) {
+    const fx = footCss + fp.dx * kf - pCx, fy = feetCss + fp.dy * kf - pBottom;
+    buddy.style.translate = `${Math.round(fx)}px ${Math.round(fy)}px`;
+    buddy.dataset.formPlace = form;
+    buddy.dataset.petAnchor = `${form},${fp.dx},${fp.dy}`;
+    buddy.dataset.walkFit = `${Math.round(feetCss)}`;
+    return true;
+  }
+  delete buddy.dataset.formPlace;
   const ty = pl.air ? map.y(body.head) + (map.y(body.feet) - map.y(body.head)) * PET_AIR_HEIGHT - (pTop + pBottom) / 2 : map.y(body.feet) - pBottom;
   // 펫 높이 띠 안 캐릭터 가장 오른쪽 점
   const y0 = Math.max(0, Math.floor(map.inv(pTop + ty))), y1 = Math.min(body.h - 1, Math.ceil(map.inv(pBottom + ty)));
@@ -286,6 +307,7 @@ function fitWalkPet(buddy: HTMLElement, walker: HTMLElement): boolean {
   // 틈 = 기본 틈 + 몸 기둥 폭의 WALK_PET_GAP_FRAC (걷는 동안 팔·다리·사슬이 정지 모습보다 뒤로 흔들려도 안 겹치게 — 몸이 클수록 넓게, 고정 px 아님)
   const gap = PET_BODY_GAP + (map.x(body.bodyW) - map.x(0)) * WALK_PET_GAP_FRAC;
   const tx = map.x(right + 1) + gap - pLeft;
+  if (form && kf > 0) buddy.dataset.petAnchor = `${form},${Math.round(((pCx + tx - footCss) / kf) * 10) / 10},${Math.round(((pBottom + ty - feetCss) / kf) * 10) / 10}`;
   buddy.style.translate = `${Math.round(tx)}px ${Math.round(ty)}px`;
   buddy.dataset.walkFit = `${Math.round(map.y(body.feet))}`;
   return true;
@@ -390,6 +412,19 @@ export function fitPetToBody(buddy: HTMLElement): boolean {
   if (geo && pimg && !buddy.dataset.stand) footFromMask(geo, petMask(pimg));
   const lift = body && frame && geo ? petLiftY(geo, frame, body, petPlace(buddy.dataset.artKey ?? '').air === true) : null;
   const ty = lift !== null ? Math.round(lift * ay.k) : dy;
+  // 몸 형태별 사용자 자리 (C.877): 있으면 그대로 (자동 비키기 없음)
+  const form = charBodyForm(art);
+  const fp = petFormPlace(buddy.dataset.artKey ?? '', form);
+  if (form && fp && body && frame && geo) {
+    buddy.style.translate = 'none';
+    const r = formShift(geo, frame, body, ax, ay, form, fp);
+    markAnchor(buddy, geo, form, r, r.sx, r.sy, ax, ay);
+    buddy.dataset.formPlace = form;
+    buddy.style.translate = `${Math.round(r.sx * ax.k)}px ${Math.round(r.sy * ay.k)}px`;
+    fittedTo.set(buddy, { key, w: art.offsetWidth });
+    return placed(buddy);
+  }
+  delete buddy.dataset.formPlace;
   let tx = shift + dx;
   // 몸에 안 겹치게 (C.869 — 사용자 2026-12-14 "펫 … 다 몸에 겹치잖아"): 가로 기준은 몸 아래 60% 폭이라 어깨~머리 높이 공중 펫이 머리·어깨에 걸릴 수 있다 → 겹치면 1px씩 오른쪽, 비켰으면 틈만큼 더
   const pm = pimg && lift !== null && body && frame && geo ? petMask(pimg) : null;
@@ -399,9 +434,37 @@ export function fitPetToBody(buddy: HTMLElement): boolean {
     for (let i = 0; i < 200 && petOverlap(pm, geo, frame, body, sx, lift) > 0; i++) sx += 1;
     if (sx > sx0) tx = (sx + PET_BODY_GAP / ax.k) * ax.k;
   }
+  if (form && body && frame && geo) markAnchor(buddy, geo, form, formShift(geo, frame, body, ax, ay, form, null), tx / ax.k, ty / ay.k, ax, ay);
   buddy.style.translate = `${Math.round(tx)}px ${ty}px`;
   fittedTo.set(buddy, { key, w: art.offsetWidth });
   return placed(buddy);
+}
+
+/** 캐릭터 그림의 몸 형태 (C.877, place.json bodyForms): 종이인형 = '<뼈대 id>/<몸 id>'(rigAnim 이 붙인 data-rig-body), 아니면 그림 파일 이름. 모르면 null */
+export function charBodyForm(art: HTMLElement): string | null {
+  const rb = art.dataset?.rigBody;
+  if (rb) return petBodyFormOf(rb);
+  const src = art.getAttribute?.('src') ?? '';
+  const file = src.slice(src.lastIndexOf('/') + 1).replace(/\.[a-z0-9]+(\?.*)?$/i, '');
+  return petBodyFormOf(null, file);
+}
+
+/** 형태별 자리 계산 (C.877, 화면 단위 host 축): 캐릭터 발 가운데·발바닥 줄 + 사용자 값 × (이 화면 캐릭터 키 ÷ refTall) 에 펫 보이는 몸 아래 가운데가 오게 옮길 칸.
+ *  anchor = 지금 자리의 (펫 발 가운데 − 캐릭터 발 가운데, 펫 발바닥 − 캐릭터 발바닥) ÷ 배율 = 형태 값과 같은 단위 (확인·배치 도구 처음 값용) */
+function formShift(g: PetGeom, f: ArtFrame, body: BodyPixels, ax: AxisX, ay: AxisY, form: string, fp: { dx: number; dy: number } | null): { sx: number; sy: number; k: number; foot: number; feet: number } {
+  const fx = body.footX ?? body.w / 2;
+  const foot = f.left + ((f.mirrored ? body.w - fx : fx) / body.w) * f.w;
+  const feet = f.top + (body.feet / body.h) * f.h, head = f.top + (body.head / body.h) * f.h;
+  const k = ((feet - head) * ay.k) / (PET_BODY_FORMS.refTall[form] ?? 100); // CSS px 값 → 이 화면 배율
+  const cx = (g.visLeft + g.visRight) / 2;
+  return fp ? { sx: foot + (fp.dx * k) / ax.k - cx, sy: feet + (fp.dy * k) / ay.k - g.bot, k, foot, feet } : { sx: 0, sy: 0, k, foot, feet };
+}
+/** 놓은 뒤 확인값 (C.877): data-pet-anchor = "형태,dx,dy" (형태 값 단위, 소수 1자리) — 측정·배치 도구 처음 값 */
+function markAnchor(buddy: HTMLElement, g: PetGeom, form: string | null, r: { k: number; foot: number; feet: number }, sx: number, sy: number, ax: AxisX, ay: AxisY): void {
+  if (!form || !(r.k > 0)) return;
+  const dx = (((g.visLeft + g.visRight) / 2 + sx - r.foot) * ax.k) / r.k, dy = ((g.bot + sy - r.feet) * ay.k) / r.k;
+  buddy.dataset.petAnchor = `${form},${Math.round(dx * 10) / 10},${Math.round(dy * 10) / 10}`;
+  buddy.dataset.charAnchor = `${Math.round(r.foot * 10) / 10},${Math.round(r.feet * 10) / 10},${Math.round(r.k * (PET_BODY_FORMS.refTall[form] ?? 100) * 10) / 10}`; // 캐릭터 발 가운데·발바닥 줄(화면 px)·키(CSS px)
 }
 
 /** 방 펫 자리 (C.819 GDD 9-4 — 사용자 2026-12-10 "호로일 때 너무 멀리있어 펫이. 붕옥을 가리잖아. 이거 호로일 때 펫 위치 좀 땡기고"):
@@ -429,6 +492,18 @@ function fitRoomPet(buddy: HTMLElement, art: HTMLElement, still: HTMLCanvasEleme
   const pm = petMask(pimg);
   footFromMask(geo, pm);
   const sy = petLiftY(geo, frame, body, petPlace(buddy.dataset.artKey ?? '').air === true);
+  // 몸 형태별 사용자 자리 (C.877 — 사용자 "내가 잡아놓은대로 하면 되는데"): 있으면 그대로, 자동 비키기 없음
+  const form = charBodyForm(art);
+  const fp = petFormPlace(buddy.dataset.artKey ?? '', form);
+  if (form && fp) {
+    const r = formShift(geo, frame, body, ax, ay, form, fp);
+    markAnchor(buddy, geo, form, r, r.sx, r.sy, ax, ay);
+    buddy.dataset.formPlace = form;
+    buddy.dataset.roomFit = `${Math.round(foot)},${Math.round(half)}`;
+    buddy.style.translate = `${Math.round(r.sx * ax.k)}px ${Math.round(r.sy * ay.k)}px`;
+    return true;
+  }
+  delete buddy.dataset.formPlace;
   // 겹침 (C.832 — 사용자 2026-12-11 "펫 위치 조정 다시", 사신 방 펫이 다리·칼을 가림): 캐릭터와 겹친 몫이 roomMaxOverlap 보다 크면 1px씩 오른쪽으로 —
   // 오른쪽 방 물건(붕옥 등, 펫 높이 띠에 걸친 것)을 가리기 직전까지만 (C.819 붕옥 안 가림 유지). 종족 분기 없음, 그림에서 자동
   if (pm) {
@@ -453,6 +528,7 @@ function fitRoomPet(buddy: HTMLElement, art: HTMLElement, still: HTMLCanvasEleme
     buddy.dataset.roomOverlap = String(Math.round(petOverlap(pm, geo, frame, body, sx, sy) * 1000) / 10); // 확인용 %
   }
   buddy.dataset.roomFit = `${Math.round(foot)},${Math.round(half)}`; // 발 가운데·몸 기둥 반폭 (화면 px, 확인용)
+  if (form) markAnchor(buddy, geo, form, formShift(geo, frame, body, ax, ay, form, null), sx, sy, ax, ay);
   buddy.style.translate = `${Math.round(sx * ax.k)}px ${Math.round(sy * ay.k)}px`;
   return true;
 }

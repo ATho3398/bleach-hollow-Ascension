@@ -68,3 +68,10 @@ v2 (사용자 2026-11-04 01:5x "연타 넣을거면 연타 타이밍 조정도 �
 - 값 = 그림 키 → `{ dx, dy, scale, flip }`(dx·dy = CSS px 오른쪽·아래 +, 기본 자리에서 옮긴 칸 · scale = 표시 배율, 기본 1.7 · flip = 좌우 반전 — C.486 사용자 "툴에서 펫 사이즈 조절할 수 있게" · "좌우반전도 만들고"). 게임 상자 = 그림 칸 수 × 배율, 기본 상자(48칸 × 1.7)의 오른쪽·아래 끝에 맞춘다(48칸보다 큰 그림 — 돌아다니는 나비 128×88 — 은 왼쪽·위로 커진다). **방·원정·전투에 같은 값**(게임 `petBuddy` 가 CSS `translate` 로 옮김). 저장 = db `fx/pets-editor`(편집 중)·`fx/pets-fixed`(확정), 문서 필드 `json` = `{ stamp: "p2", places, at }`(p1 = 크기·반전 칸 없던 옛 값도 읽음).
 - **확정 처리**(사용자 "ㅇㅋ"): ArtifactData get `fx/pets-fixed` → 파일로 저장 → `node scripts/pixelfx/tool/apply-pets.mjs <그 파일>` → `src/data/pets/place.json` → 테스트·캡처 → main. 도구를 다시 올리면 처음 값 = 게임 값.
 - 펫 표시 배율(1.7)·기본 자리(CSS)를 바꾸면 `pet-capture.cjs` 를 다시 돌리고 도구를 다시 만든다.
+
+## 몸 형태별 펫 자리 (C.877, 사용자 2026-12-15 "펫 배치도구 ㅇㅇ" · 12-14 "내가 잡아놓은대로 하면 되는데")
+
+- 펫 탭 맨 위 '몸 형태' 토글(호로형·인간형 = `place.json` bodyForms.labels). 무대 = 형태마다 방 1배 캡처(호로형 = 호로 1단계, 인간형 = 사신 4단계) — `node scripts/pixelfx/tool/pet-capture.cjs` → `pet-room-<형태>.png` · `pet-stage.json`(캐릭터 발 가운데·발바닥 줄·키, 펫마다 지금 게임 자동 자리 = 처음 값·파란 점선). 무대 캐릭터 키가 바뀌면 `--write-ref` 로 bodyForms.refTall 을 맞추고 한 번 더 돌린다.
+- 값 = 그림 키 → `{ scale, flip, forms: { "<형태>": { dx, dy } } }`(stamp p3). dx·dy = 펫 보이는 몸 아래 가운데 − 캐릭터 발 가운데·발바닥 줄(CSS px, 무대 키 기준). 형태 값을 안 잡은 펫은 자동 자리. [이 펫 이 형태 자동 자리로] = 그 형태 값 지움.
+- **확정**: `fx/pets-fixed` → `node scripts/pixelfx/tool/apply-pets.mjs <파일>` — 그 펫의 scale·flip·forms 만 바꾸고 air·facing·공통 dx·dy·다른 칸은 그대로(옛 판은 places 를 통째로 바꿔 air·facing·roomReach 를 지웠다).
+- 게임: 캐릭터 그림 '<뼈대>/<몸>'(rigAnim data-rig-body) 또는 그림 파일 이름 → 형태(`petBodyFormOf`), 형태 값이 있으면 `formShift`(src/ui/bha/pet.ts)로 그대로 — 그 화면 캐릭터 키 ÷ refTall 배. 확인값 data-pet-anchor.

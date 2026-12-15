@@ -127,7 +127,7 @@ const measure = (page, hostSel) => page.evaluate((hostSel) => {
   delete A.d; delete P.d;
   const hidden = getComputedStyle(pimg.closest('.bha-pet')).visibility === 'hidden';
   const z = getComputedStyle(pimg.closest('.bha-pet')).zIndex;
-  return { char: A, pet: P, charFeet: feet, feetDiff: P.y1 - feet, covered: pn ? +(cov / pn).toFixed(3) : null, hogyoku: hog, hpOverlap, foeOverlap, petFlip, src: pimg.getAttribute('src').split('/').pop(), hidden, z, key: pimg.closest('.bha-pet').dataset.artKey };
+  return { char: A, pet: P, charFeet: feet, feetDiff: P.y1 - feet, covered: pn ? +(cov / pn).toFixed(3) : null, hogyoku: hog, hpOverlap, foeOverlap, petFlip, src: pimg.getAttribute('src').split('/').pop(), hidden, z, key: pimg.closest('.bha-pet').dataset.artKey, anchor: pimg.closest('.bha-pet').dataset.petAnchor ?? null, formPlace: pimg.closest('.bha-pet').dataset.formPlace ?? null };
 }, hostSel);
 
 (async () => {

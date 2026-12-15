@@ -1,0 +1,1018 @@
+{
+ "errors": [],
+ "rows": [
+  {
+   "faction": "hollow",
+   "where": "list",
+   "id": null,
+   "src": "pet-bone-crow-card.webp",
+   "box": [
+    77,
+    56
+   ],
+   "dx": 0.5,
+   "dy": 0,
+   "vis": [
+    74,
+    48
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0
+  },
+  {
+   "faction": "hollow",
+   "where": "list",
+   "id": null,
+   "src": "pet-hell-butterfly-card.webp",
+   "box": [
+    77,
+    56
+   ],
+   "dx": 0.5,
+   "dy": 0.5,
+   "vis": [
+    42,
+    43
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0.5
+  },
+  {
+   "faction": "hollow",
+   "where": "list",
+   "id": null,
+   "src": "pet-lost-soul.webp",
+   "box": [
+    77,
+    56
+   ],
+   "dx": 0.5,
+   "dy": 0.5,
+   "vis": [
+    16,
+    35
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0.5
+  },
+  {
+   "faction": "hollow",
+   "where": "list",
+   "id": null,
+   "src": "pet-solita-vista.webp",
+   "box": [
+    77,
+    56
+   ],
+   "dx": 0,
+   "dy": 0,
+   "vis": [
+    31,
+    34
+   ],
+   "dxMax": 0,
+   "dyMax": 0
+  },
+  {
+   "faction": "hollow",
+   "where": "list",
+   "id": null,
+   "src": "pet-kukkapuro.webp",
+   "box": [
+    77,
+    56
+   ],
+   "dx": 0.25,
+   "dy": 0,
+   "vis": [
+    46.5,
+    45
+   ],
+   "dxMax": 0.25,
+   "dyMax": 0
+  },
+  {
+   "faction": "hollow",
+   "where": "list",
+   "id": null,
+   "src": "pet-yoruichi-cat.webp",
+   "box": [
+    77,
+    56
+   ],
+   "dx": -0.28,
+   "dy": 0.22,
+   "vis": [
+    35.9,
+    44.6
+   ],
+   "dxMax": 0.28,
+   "dyMax": 0.22
+  },
+  {
+   "faction": "hollow",
+   "where": "list",
+   "id": null,
+   "src": "pet-chappy.webp",
+   "box": [
+    77,
+    56
+   ],
+   "dx": 0.5,
+   "dy": 0,
+   "vis": [
+    22,
+    44
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0
+  },
+  {
+   "faction": "hollow",
+   "where": "list",
+   "id": null,
+   "src": "pet-kon.webp",
+   "box": [
+    77,
+    54
+   ],
+   "dx": 0.5,
+   "dy": 0,
+   "vis": [
+    28,
+    40
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0
+  },
+  {
+   "faction": "hollow",
+   "where": "list",
+   "id": null,
+   "src": "pet-wakame.webp",
+   "box": [
+    77,
+    56
+   ],
+   "dx": 0.5,
+   "dy": 0,
+   "vis": [
+    30,
+    44
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0
+  },
+  {
+   "faction": "hollow",
+   "pet": "",
+   "where": "window-head",
+   "id": null,
+   "src": "pet-bone-crow-card.webp",
+   "box": [
+    36,
+    36
+   ],
+   "dx": -0.44,
+   "dy": 0.33,
+   "vis": [
+    28.9,
+    18.7
+   ],
+   "dxMax": 0.44,
+   "dyMax": 0.33
+  },
+  {
+   "faction": "hollow",
+   "pet": "",
+   "where": "frame",
+   "id": null,
+   "src": "pet-bone-crow-card.webp",
+   "box": [
+    170,
+    136
+   ],
+   "dx": 0,
+   "dy": 0,
+   "vis": [
+    148,
+    96
+   ],
+   "dxMax": 0,
+   "dyMax": 0
+  },
+  {
+   "faction": "hollow",
+   "pet": "",
+   "where": "window-head",
+   "id": null,
+   "src": "pet-hell-butterfly-card.webp",
+   "box": [
+    36,
+    36
+   ],
+   "dx": 0,
+   "dy": 0.53,
+   "vis": [
+    28,
+    28.9
+   ],
+   "dxMax": 0,
+   "dyMax": 0.53
+  },
+  {
+   "faction": "hollow",
+   "pet": "",
+   "where": "frame",
+   "id": null,
+   "src": "pet-hell-butterfly-card.webp",
+   "box": [
+    170,
+    136
+   ],
+   "dx": 0,
+   "dy": 0.5,
+   "vis": [
+    126,
+    129
+   ],
+   "dxMax": 0,
+   "dyMax": 0.5
+  },
+  {
+   "faction": "hollow",
+   "pet": "",
+   "where": "window-head",
+   "id": null,
+   "src": "pet-lost-soul.webp",
+   "box": [
+    36,
+    36
+   ],
+   "dx": 0,
+   "dy": 0.5,
+   "vis": [
+    16,
+    35
+   ],
+   "dxMax": 0,
+   "dyMax": 0.5
+  },
+  {
+   "faction": "hollow",
+   "pet": "",
+   "where": "frame",
+   "id": null,
+   "src": "pet-lost-soul.webp",
+   "box": [
+    170,
+    136
+   ],
+   "dx": 0,
+   "dy": 0.5,
+   "vis": [
+    48,
+    105
+   ],
+   "dxMax": 0,
+   "dyMax": 0.5
+  },
+  {
+   "faction": "hollow",
+   "pet": "",
+   "where": "window-head",
+   "id": null,
+   "src": "pet-solita-vista.webp",
+   "box": [
+    36,
+    36
+   ],
+   "dx": 0.5,
+   "dy": 0,
+   "vis": [
+    31,
+    34
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0
+  },
+  {
+   "faction": "hollow",
+   "pet": "",
+   "where": "frame",
+   "id": null,
+   "src": "pet-solita-vista.webp",
+   "box": [
+    170,
+    136
+   ],
+   "dx": 0.5,
+   "dy": 0,
+   "vis": [
+    93,
+    102
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0
+  },
+  {
+   "faction": "hollow",
+   "pet": "",
+   "where": "window-head",
+   "id": null,
+   "src": "pet-kukkapuro.webp",
+   "box": [
+    36,
+    36
+   ],
+   "dx": 0.5,
+   "dy": 0,
+   "vis": [
+    31,
+    30
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0
+  },
+  {
+   "faction": "hollow",
+   "pet": "",
+   "where": "frame",
+   "id": null,
+   "src": "pet-kukkapuro.webp",
+   "box": [
+    170,
+    136
+   ],
+   "dx": 0,
+   "dy": 0,
+   "vis": [
+    124,
+    120
+   ],
+   "dxMax": 0,
+   "dyMax": 0
+  },
+  {
+   "faction": "hollow",
+   "pet": "",
+   "where": "window-head",
+   "id": null,
+   "src": "pet-yoruichi-cat.webp",
+   "box": [
+    36,
+    36
+   ],
+   "dx": 0.5,
+   "dy": 0.5,
+   "vis": [
+    25,
+    31
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0.5
+  },
+  {
+   "faction": "hollow",
+   "pet": "",
+   "where": "frame",
+   "id": null,
+   "src": "pet-yoruichi-cat.webp",
+   "box": [
+    170,
+    136
+   ],
+   "dx": 0,
+   "dy": 0,
+   "vis": [
+    100,
+    124
+   ],
+   "dxMax": 0,
+   "dyMax": 0
+  },
+  {
+   "faction": "hollow",
+   "pet": "",
+   "where": "window-head",
+   "id": null,
+   "src": "pet-chappy.webp",
+   "box": [
+    36,
+    36
+   ],
+   "dx": -0.5,
+   "dy": -0.5,
+   "vis": [
+    14.2,
+    28.4
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0.5
+  },
+  {
+   "faction": "hollow",
+   "pet": "",
+   "where": "frame",
+   "id": null,
+   "src": "pet-chappy.webp",
+   "box": [
+    170,
+    136
+   ],
+   "dx": 0,
+   "dy": 0,
+   "vis": [
+    44,
+    88
+   ],
+   "dxMax": 0,
+   "dyMax": 0
+  },
+  {
+   "faction": "hollow",
+   "pet": "",
+   "where": "window-head",
+   "id": null,
+   "src": "pet-kon.webp",
+   "box": [
+    36,
+    36
+   ],
+   "dx": 0.5,
+   "dy": 0.5,
+   "vis": [
+    20.4,
+    29.2
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0.5
+  },
+  {
+   "faction": "hollow",
+   "pet": "",
+   "where": "frame",
+   "id": null,
+   "src": "pet-kon.webp",
+   "box": [
+    170,
+    136
+   ],
+   "dx": 0,
+   "dy": 0,
+   "vis": [
+    84,
+    120
+   ],
+   "dxMax": 0,
+   "dyMax": 0
+  },
+  {
+   "faction": "hollow",
+   "pet": "",
+   "where": "window-head",
+   "id": null,
+   "src": "pet-wakame.webp",
+   "box": [
+    36,
+    36
+   ],
+   "dx": -0.5,
+   "dy": -0.5,
+   "vis": [
+    19.4,
+    28.4
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0.5
+  },
+  {
+   "faction": "hollow",
+   "pet": "",
+   "where": "frame",
+   "id": null,
+   "src": "pet-wakame.webp",
+   "box": [
+    170,
+    136
+   ],
+   "dx": 0,
+   "dy": 0,
+   "vis": [
+    60,
+    88
+   ],
+   "dxMax": 0,
+   "dyMax": 0
+  },
+  {
+   "faction": "shinigami",
+   "where": "list",
+   "id": null,
+   "src": "pet-bone-crow-card.webp",
+   "box": [
+    77,
+    56
+   ],
+   "dx": 0.5,
+   "dy": 0,
+   "vis": [
+    74,
+    48
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0
+  },
+  {
+   "faction": "shinigami",
+   "where": "list",
+   "id": null,
+   "src": "pet-hell-butterfly-card.webp",
+   "box": [
+    77,
+    56
+   ],
+   "dx": 0.5,
+   "dy": 0.5,
+   "vis": [
+    42,
+    43
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0.5
+  },
+  {
+   "faction": "shinigami",
+   "where": "list",
+   "id": null,
+   "src": "pet-lost-soul.webp",
+   "box": [
+    77,
+    56
+   ],
+   "dx": 0.5,
+   "dy": 0.5,
+   "vis": [
+    16,
+    35
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0.5
+  },
+  {
+   "faction": "shinigami",
+   "where": "list",
+   "id": null,
+   "src": "pet-solita-vista.webp",
+   "box": [
+    77,
+    56
+   ],
+   "dx": 0,
+   "dy": 0,
+   "vis": [
+    31,
+    34
+   ],
+   "dxMax": 0,
+   "dyMax": 0
+  },
+  {
+   "faction": "shinigami",
+   "where": "list",
+   "id": null,
+   "src": "pet-kukkapuro.webp",
+   "box": [
+    77,
+    56
+   ],
+   "dx": 0.25,
+   "dy": 0,
+   "vis": [
+    46.5,
+    45
+   ],
+   "dxMax": 0.25,
+   "dyMax": 0
+  },
+  {
+   "faction": "shinigami",
+   "where": "list",
+   "id": null,
+   "src": "pet-yoruichi-cat.webp",
+   "box": [
+    77,
+    56
+   ],
+   "dx": -0.28,
+   "dy": 0.22,
+   "vis": [
+    35.9,
+    44.6
+   ],
+   "dxMax": 0.28,
+   "dyMax": 0.22
+  },
+  {
+   "faction": "shinigami",
+   "where": "list",
+   "id": null,
+   "src": "pet-chappy.webp",
+   "box": [
+    77,
+    56
+   ],
+   "dx": 0.5,
+   "dy": 0,
+   "vis": [
+    22,
+    44
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0
+  },
+  {
+   "faction": "shinigami",
+   "where": "list",
+   "id": null,
+   "src": "pet-kon.webp",
+   "box": [
+    77,
+    54
+   ],
+   "dx": 0.5,
+   "dy": 0,
+   "vis": [
+    28,
+    40
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0
+  },
+  {
+   "faction": "shinigami",
+   "where": "list",
+   "id": null,
+   "src": "pet-wakame.webp",
+   "box": [
+    77,
+    56
+   ],
+   "dx": 0.5,
+   "dy": 0,
+   "vis": [
+    30,
+    44
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0
+  },
+  {
+   "faction": "shinigami",
+   "pet": "",
+   "where": "window-head",
+   "id": null,
+   "src": "pet-bone-crow-card.webp",
+   "box": [
+    36,
+    36
+   ],
+   "dx": -0.44,
+   "dy": 0.33,
+   "vis": [
+    28.9,
+    18.7
+   ],
+   "dxMax": 0.44,
+   "dyMax": 0.33
+  },
+  {
+   "faction": "shinigami",
+   "pet": "",
+   "where": "frame",
+   "id": null,
+   "src": "pet-bone-crow-card.webp",
+   "box": [
+    170,
+    136
+   ],
+   "dx": 0,
+   "dy": 0,
+   "vis": [
+    148,
+    96
+   ],
+   "dxMax": 0,
+   "dyMax": 0
+  },
+  {
+   "faction": "shinigami",
+   "pet": "",
+   "where": "window-head",
+   "id": null,
+   "src": "pet-hell-butterfly-card.webp",
+   "box": [
+    36,
+    36
+   ],
+   "dx": 0,
+   "dy": 0.53,
+   "vis": [
+    28,
+    28.9
+   ],
+   "dxMax": 0,
+   "dyMax": 0.53
+  },
+  {
+   "faction": "shinigami",
+   "pet": "",
+   "where": "frame",
+   "id": null,
+   "src": "pet-hell-butterfly-card.webp",
+   "box": [
+    170,
+    136
+   ],
+   "dx": 0,
+   "dy": 0.5,
+   "vis": [
+    126,
+    129
+   ],
+   "dxMax": 0,
+   "dyMax": 0.5
+  },
+  {
+   "faction": "shinigami",
+   "pet": "",
+   "where": "window-head",
+   "id": null,
+   "src": "pet-lost-soul.webp",
+   "box": [
+    36,
+    36
+   ],
+   "dx": 0,
+   "dy": 0.5,
+   "vis": [
+    16,
+    35
+   ],
+   "dxMax": 0,
+   "dyMax": 0.5
+  },
+  {
+   "faction": "shinigami",
+   "pet": "",
+   "where": "frame",
+   "id": null,
+   "src": "pet-lost-soul.webp",
+   "box": [
+    170,
+    136
+   ],
+   "dx": 0,
+   "dy": 0.5,
+   "vis": [
+    48,
+    105
+   ],
+   "dxMax": 0,
+   "dyMax": 0.5
+  },
+  {
+   "faction": "shinigami",
+   "pet": "",
+   "where": "window-head",
+   "id": null,
+   "src": "pet-solita-vista.webp",
+   "box": [
+    36,
+    36
+   ],
+   "dx": 0.5,
+   "dy": 0,
+   "vis": [
+    31,
+    34
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0
+  },
+  {
+   "faction": "shinigami",
+   "pet": "",
+   "where": "frame",
+   "id": null,
+   "src": "pet-solita-vista.webp",
+   "box": [
+    170,
+    136
+   ],
+   "dx": 0.5,
+   "dy": 0,
+   "vis": [
+    93,
+    102
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0
+  },
+  {
+   "faction": "shinigami",
+   "pet": "",
+   "where": "window-head",
+   "id": null,
+   "src": "pet-kukkapuro.webp",
+   "box": [
+    36,
+    36
+   ],
+   "dx": 0.5,
+   "dy": 0,
+   "vis": [
+    31,
+    30
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0
+  },
+  {
+   "faction": "shinigami",
+   "pet": "",
+   "where": "frame",
+   "id": null,
+   "src": "pet-kukkapuro.webp",
+   "box": [
+    170,
+    136
+   ],
+   "dx": 0,
+   "dy": 0,
+   "vis": [
+    124,
+    120
+   ],
+   "dxMax": 0,
+   "dyMax": 0
+  },
+  {
+   "faction": "shinigami",
+   "pet": "",
+   "where": "window-head",
+   "id": null,
+   "src": "pet-yoruichi-cat.webp",
+   "box": [
+    36,
+    36
+   ],
+   "dx": 0.5,
+   "dy": 0.5,
+   "vis": [
+    25,
+    31
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0.5
+  },
+  {
+   "faction": "shinigami",
+   "pet": "",
+   "where": "frame",
+   "id": null,
+   "src": "pet-yoruichi-cat.webp",
+   "box": [
+    170,
+    136
+   ],
+   "dx": 0,
+   "dy": 0,
+   "vis": [
+    100,
+    124
+   ],
+   "dxMax": 0,
+   "dyMax": 0
+  },
+  {
+   "faction": "shinigami",
+   "pet": "",
+   "where": "window-head",
+   "id": null,
+   "src": "pet-chappy.webp",
+   "box": [
+    36,
+    36
+   ],
+   "dx": -0.5,
+   "dy": -0.5,
+   "vis": [
+    14.2,
+    28.4
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0.5
+  },
+  {
+   "faction": "shinigami",
+   "pet": "",
+   "where": "frame",
+   "id": null,
+   "src": "pet-chappy.webp",
+   "box": [
+    170,
+    136
+   ],
+   "dx": 0,
+   "dy": 0,
+   "vis": [
+    44,
+    88
+   ],
+   "dxMax": 0,
+   "dyMax": 0
+  },
+  {
+   "faction": "shinigami",
+   "pet": "",
+   "where": "window-head",
+   "id": null,
+   "src": "pet-kon.webp",
+   "box": [
+    36,
+    36
+   ],
+   "dx": 0.5,
+   "dy": 0.5,
+   "vis": [
+    20.4,
+    29.2
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0.5
+  },
+  {
+   "faction": "shinigami",
+   "pet": "",
+   "where": "frame",
+   "id": null,
+   "src": "pet-kon.webp",
+   "box": [
+    170,
+    136
+   ],
+   "dx": 0,
+   "dy": 0,
+   "vis": [
+    84,
+    120
+   ],
+   "dxMax": 0,
+   "dyMax": 0
+  },
+  {
+   "faction": "shinigami",
+   "pet": "",
+   "where": "window-head",
+   "id": null,
+   "src": "pet-wakame.webp",
+   "box": [
+    36,
+    36
+   ],
+   "dx": -0.5,
+   "dy": -0.5,
+   "vis": [
+    19.4,
+    28.4
+   ],
+   "dxMax": 0.5,
+   "dyMax": 0.5
+  },
+  {
+   "faction": "shinigami",
+   "pet": "",
+   "where": "frame",
+   "id": null,
+   "src": "pet-wakame.webp",
+   "box": [
+    170,
+    136
+   ],
+   "dx": 0,
+   "dy": 0,
+   "vis": [
+    60,
+    88
+   ],
+   "dxMax": 0,
+   "dyMax": 0
+  }
+ ],
+ "summary": {
+  "n": 54,
+  "worst": 0.53,
+  "over1": 0
+ }
+}
