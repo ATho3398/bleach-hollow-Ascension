@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 275; // C.876 (GDD 15절 v6.589): provisional.skinUnlock.elementAbsorbs 15 → 5 (사용자 "속성 15번 흡수 너무 빡세 한 5번으로 ㄱㄱ") — provisional
+export const BALANCE_VERSION = 276; // C.878 (GDD 6-11 v6.591): 모험 [포기] 컨디션 패널티 provisional.expedition.giveUpCondition 15 (튜토리얼 제외), provisional
+// 이전: BALANCE_VERSION = 275; // C.876 (GDD 15절 v6.589): provisional.skinUnlock.elementAbsorbs 15 → 5 (사용자 "속성 15번 흡수 너무 빡세 한 5번으로 ㄱㄱ") — provisional
 // 이전: BALANCE_VERSION = 274; // C.870 (GDD 8-1·11-4 v6.584): 환생 노력치 상한 = 능력치별·이번 생 노력치 비례(1회 최대 합 rebirth.evCapPerRebirth 340, 5회까지) — 옛 '환생마다 무조건 +340' 폐기, provisional
 // 이전: BALANCE_VERSION = 273; // C.854 (GDD 13-6 v6.568): 타일 안내 합성 따라 하기용 같은 타일 지급 tileVariants.guideSynthGrant = 3 (같은 바탕 타일 3장이 없을 때만 1번) — provisional
 // 이전: BALANCE_VERSION = 272; // C.850 (GDD 15절 '속성 스킨' v6.565): provisional.skinUnlock.elementAbsorbs 15(속성 스킨 숨은 조건 — 그 속성 누적 흡수 수, 1~2챕터 첫 클리어 ≈ 81전투 · 사냥터 속성 하나 ≈ 10~13 흡수 → 주력 1개) — provisional
@@ -1581,6 +1582,9 @@ export const BALANCE = {
       conditionPerBattle: 2,
       /** 컨디션 감소 하한 (GDD 42장 3번, provisional): 원정 한 번에 출발 컨디션에서 바퀴당 최대 이만큼만 깎인다(전투·폭주 합). 패배 급락(nest.defeatCondition)은 따로 */
       conditionLossPerLapMax: 25,
+      /** 모험 [포기] 컨디션 패널티 (GDD 6-11 v6.591, C.878 provisional — 사용자 2026-12-15 "포기하면 컨디션 -n 패널티 ㄱㄱ"): 포기로 끝내면 돌아온 컨디션에서 이만큼 뺀다(0 아래 없음).
+       *  척도 0~100 의 15% — 패배(빈사 + 컨디션 nest.defeatCondition 15 까지 급락)보다 가볍고 그냥 귀환(패널티 없음)보다 무겁다. 걸리는 모험 종류 = modes.json giveUpPenalty(튜토리얼 없음) */
+      giveUpCondition: 15,
       /** 이어하기 배율 (GDD 121장 5, C.195 provisional): 바퀴 n 마다 보상(골드·노력치·먹이·장비 드롭률) × (1 + reward × (n − 1)), 적 체력·공격 × (1 + enemy × (n − 1)).
        *  옛 바퀴 강화(lapHpScale 0.12·lapAttackScale 0.08)를 이 식 하나로 합쳤다(이중 적용 없음) */
       continueScale: { reward: 0.25, enemy: 0.12, enemyAttack: 0.3 }, // C.212 (GDD 134장 5): enemyAttack = 적 공격만 바퀴당 +30%(옛 체력·공격 같이 0.12) — 처치 시간(62장)은 그대로, 뒤 바퀴 피해만 가파르게

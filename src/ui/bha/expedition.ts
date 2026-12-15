@@ -1,7 +1,8 @@
 // 원정 계열 화면(원정·폭주(호로화)·결과·흡수·전투 연습) 전용 헬퍼 (U-4). 순수 함수는 tests/bha-expedition.test.ts 에서 검사한다.
 import type { EnemyDef, TerrainTileDef } from '../../data/schema';
 import type { EndReason, ExpeditionPhase } from '../../engine/expedition';
-import { el, icon, type InfoRow } from './dom';
+import { giveUpPenaltyText } from '../../data/adventure';
+import { chip, el, icon, type InfoRow } from './dom';
 
 // ── 순수 함수 ──
 
@@ -118,4 +119,15 @@ export function iconInfo(rows: IconInfoRow[]): HTMLElement {
     dl.append(row);
   }
   return dl;
+}
+
+/** [포기] 확인 창의 '컨디션 −n' 한 줄 (C.878) — 패널티가 없으면(튜토리얼) 빈 객체 */
+export function giveUpPenaltyContent(n: number): { content?: HTMLElement } {
+  const t = giveUpPenaltyText(n);
+  if (!t) return {};
+  const c = chip(t, 'danger');
+  c.dataset.giveUpPenalty = String(n);
+  const wrap = el('div', 'bha-center');
+  wrap.append(c);
+  return { content: wrap };
 }

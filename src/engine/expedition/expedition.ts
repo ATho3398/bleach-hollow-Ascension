@@ -291,6 +291,8 @@ export interface ExpeditionState extends RiskState {
   endReason: EndReason | null;
   /** C.311 (GDD 192장 1): endReason 'abandoned' 일 때 그 이유. 끝난 원정에만 있다 */
   abandoned?: Exclude<AbandonReason, 'corrupt'>;
+  /** C.878 (GDD 6-11 v6.591): 도중 귀환이 없는 모험을 [포기]로 끝냈다(endReason 'abort'). 정산 때 컨디션 패널티(giveUpConditionLoss). 끝난 원정에만 있다 */
+  gaveUp?: true;
   /** 귀환 처리 때(game.ts recordExpedition) 먹이를 보유에 넣은 결과. 결과 화면 표시용, 원정 중에는 없다 */
   foodSettled?: FoodSettlement;
   /** 귀환 처리 때 보스 첫 처치 영옥 (C.734 game.ts settleFreeBoss — 옛 스토리 보스 첫 처치 영옥을 옮김). 결과 화면 표시용 */
@@ -751,6 +753,10 @@ export function canReturnMidway(exp: Pick<ExpeditionState, 'stage' | 'tutorial' 
 /** 도중 귀환이 없는 모험의 [포기] (모험 종류 데이터 modes.json canGiveUp — 스토리·튜토리얼, C.862): 걷기·전투 일시정지에서 끝낸다. 정산 = 옛 중간 귀환(abortExpedition)과 같음 */
 export function canGiveUpMidway(exp: Pick<ExpeditionState, 'stage' | 'tutorial' | 'raid'>): boolean {
   return !canReturnMidway(exp) && ADVENTURE_MODES[adventureKindOf(exp)].canGiveUp;
+}
+/** [포기] 컨디션 패널티 (GDD 6-11 v6.591, C.878 provisional): 모험 종류 데이터 giveUpPenalty 면 PX.giveUpCondition, 아니면(튜토리얼 등) 0. 확인 창 미리 보기·정산·런 로그가 같은 값을 쓴다 */
+export function giveUpConditionLoss(exp: Pick<ExpeditionState, 'stage' | 'tutorial' | 'raid'>): number {
+  return ADVENTURE_MODES[adventureKindOf(exp)].giveUpPenalty ? PX.giveUpCondition : 0;
 }
 
 /** 이 스테이지 모험의 바퀴 수 (스테이지 = 데이터 laps, 무한 = 없음 null) */
@@ -2046,6 +2052,7 @@ export function canAbortBattle(exp: Pick<ExpeditionState, 'phase' | 'tutorial' |
 export function abortExpedition(exp: ExpeditionState, opts?: { migration?: boolean }): void {
   // migration = 옛 세이브 마이그레이션 정산(settleOldBranchExpedition)만 — 도중 귀환이 없는 모험도 걷기 중 귀환처럼 정산한다
   if (!opts?.migration && !canAbort(exp) && !canAbortBattle(exp)) throw new Error('지금은 귀환할 수 없다');
+  if (!opts?.migration && canGiveUpMidway(exp)) exp.gaveUp = true; // [포기] (C.878): 정산 때 컨디션 패널티 · 런 로그 giveUp
   exp.restMult = 1;
   exp.restSpring = false;
   endExpedition(exp, 'returned', 'abort');
@@ -2602,6 +2609,7 @@ export function buildRunRecord(exp: ExpeditionState): RunRecord {
     ...(exp.tutorial ? { tutorial: true } : {}),
     continueRun: continueRunOf(exp),
     ...(exp.abandoned ? { abandoned: exp.abandoned } : {}),
+    ...(exp.gaveUp ? { giveUp: { condition: giveUpConditionLoss(exp) } } : {}), // [포기]로 끝냄 + 건 컨디션 패널티 (C.878, 형식 140)
     kills: killsByEnemy(exp.battles), // 잡은 적 id·수 (GDD 200장 6, C.330)
     ...(exp.lapItems?.length ? { lapItems: exp.lapItems.map((u) => ({ ...u })) } : {}), // 바퀴별 쓴 소모품 (GDD 212장 5)
     ...(exp.sortie?.length ? { sortie: [...exp.sortie] } : {}), // 출발 때 쓴 출정품 (GDD 241-D 5)

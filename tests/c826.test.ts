@@ -64,7 +64,7 @@ describe('전투 종류 목록 전체: 일시정지 창에 복귀', () => {
   });
   it('타입으로 강제: BattleViewOptions = 기본 옵션 & (onQuit | onReturn)', () => {
     const bv = read('src/ui/battleView.ts');
-    expect(bv).toContain('export type BattleExit = { onQuit: () => void } | { onReturn: () => void } | { onGiveUp: () => void };');
+    expect(bv).toContain('export type BattleExit = { onQuit: () => void } | { onReturn: () => void } | { onGiveUp: () => void; giveUpCondition?: number };');
     expect(bv).toContain("if (opts.onGiveUp) actions.append(button({ label: '포기'"); // [귀환] 자리 = [포기] (C.862)
     expect(bv).toContain('export type BattleViewOptions = BattleViewBaseOptions & BattleExit;');
     expect(bv).toContain("if (opts.onQuit) actions.append(button({ label: '그만두기'");

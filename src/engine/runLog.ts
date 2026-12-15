@@ -401,6 +401,8 @@ export interface RunRecord {
   /** C.311 (세이브 형식 62, GDD 192장 1·9장): endReason 'abandoned'(이어 하지 못해 실패로 정산)의 이유 — stale = 나간 뒤 시한 초과, version = 새 패치(밸런스 버전 다름), corrupt = 중간 저장 손상(상태 없이 기록만: laps·gained 비어 있음).
    *  형식 62 이전 기록에는 없다 */
   abandoned?: 'stale' | 'version' | 'corrupt';
+  /** C.878 (세이브 형식 140, GDD 6-11 v6.591): 도중 귀환이 없는 모험(스토리·튜토리얼)을 [포기]로 끝냈으면 있다 — condition = 건 컨디션 패널티(튜토리얼 0). endReason 은 'abort'. 형식 140 이전 기록에는 없다 */
+  giveUp?: { condition: number };
   /** C.330 (세이브 형식 64, GDD 200장 6·9장): 이 원정에서 잡은(이긴 전투) 적 id → 수. 형식 64 이전 기록에는 없다(전투 기록 battles 로 알 수 있다) */
   kills?: Record<string, number>;
   /** C.356 (세이브 형식 66, GDD 212장 5·9장): 바퀴별 쓴 모험 소모품(소모품 칸에 끼운 것, 바퀴당 1번) — 바퀴·품목·쓴 곳(걷기/전투). 안 썼으면 없다. 형식 66 이전 기록에는 없다 */

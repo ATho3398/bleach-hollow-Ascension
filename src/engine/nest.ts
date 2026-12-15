@@ -6,7 +6,7 @@ import { nestRiskAction, settleRiskToNest } from './absorb/risk';
 import type { FoodId, NestAction } from './faction';
 import { foodTypeOf, type FoodReaction } from './foodPref';
 import type { ExpeditionState } from './expedition';
-import { conditionFloor, summarize } from './expedition';
+import { conditionFloor, giveUpConditionLoss, summarize } from './expedition';
 
 const NX = BALANCE.provisional.nest;
 const MAX = BALANCE.provisional.expedition.conditionMax;
@@ -658,6 +658,8 @@ export function expeditionEndVitals(exp: ExpeditionState): { hunger: number; con
   const defeated = summarize(exp).outcome === 'defeated' && exp.endReason !== 'time-over'; // 시간 초과 실패(C.767)는 쓰러짐이 아니라 패배 가산 없음
   const hunger = Math.min(100, exp.hunger + (defeated ? NX.defeatHunger : 0));
   let condition = defeated ? Math.min(exp.condition, NX.defeatCondition) : exp.condition;
+  // [포기] 컨디션 패널티 (GDD 6-11 v6.591, C.878 provisional): 포기로 끝낸 모험(튜토리얼 제외 — 모험 종류 데이터)은 −giveUpCondition, 0 아래 없음
+  if (exp.gaveUp) condition = clamp(condition - giveUpConditionLoss(exp), 0, MAX);
   // 폭주(폭주(호로화))한 원정에서 돌아오면 컨디션 −30 (GDD 23-2). 패배로 돌아와도 같다.
   // 단 바퀴당 감소 하한(GDD 42장 3번) 아래로는 안 깎는다 — 패배 급락(defeatCondition)은 그대로 두고 폭주분만 막는다
   if (exp.breakthrough) condition = Math.max(clamp(condition - BALANCE.provisional.risk.frenzyConditionLoss, 0, MAX), conditionFloor({ ...exp, condition }));
@@ -693,7 +695,8 @@ export function applyExpeditionEnd(nest: NestState, exp: ExpeditionState, nowMs:
   // 피곤은 모험 중 컨디션(활동)이 문턱 이하였을 때만 이 귀환에서 걸린다. 이미 걸려 있던 피곤(옛 세이브 포함)은 건드리지 않는다
   const tiredBefore = nest.tired;
   refreshCareStatus(nest, nowMs);
-  if (defeated && !tiredBefore && exp.condition > CP.tiredCondition) nest.tired = false;
+  // [포기] 패널티도 같다 (C.878): 패배(빈사)보다 무거워지지 않게 패널티만으로는 피곤을 걸지 않는다
+  if ((defeated || exp.gaveUp) && !tiredBefore && exp.condition > CP.tiredCondition) nest.tired = false;
   settleRiskToNest(nest, exp);
   nest.lastTickMs = nowMs;
   if (!died) died = checkDying(nest, nowMs);

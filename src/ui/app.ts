@@ -23,7 +23,7 @@ import { applyEvolutionToParams, baseStatsOf, currentStats, formDisplayName, isF
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
 import { TITLES, titleName } from '../data/titles';
 import { EVOLVE_HINT, evolveGateHint, type GrowthInput } from './bha/growthLogic';
-import { abortExpedition, canReturnMidway, beginPlanning, finishPlanning, pickBranchTiles, battleTimeFailOf, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, settleStageClear, autoRunStopReason, sanitizeAutoRunStopOptions, type AutoRunStop, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
+import { abortExpedition, canReturnMidway, giveUpConditionLoss, beginPlanning, finishPlanning, pickBranchTiles, battleTimeFailOf, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, settleStageClear, autoRunStopReason, sanitizeAutoRunStopOptions, type AutoRunStop, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
 import { towerResultView, towerView } from './towerView';
 import { bossRushName, dailyName, powerText, raidName, specialDungeonView, specialHead, specialHubView, specialResultView } from './specialDungeonView';
 import { bossRushDiffRA, bossRushEnemy, createSpecialCombat, dailyRA, raidDiffRA, dailyEnemies, dayStartOf, hpFractionAfter, type BossRushEntry, type DailyDungeonId, type RaidEntry, type SpecialMode, type SpecialTab } from '../engine/specialDungeon';
@@ -165,7 +165,8 @@ import { frontierStage, isDiffOpen, isStageOpen, rememberDepart, rememberedTiles
 import { pickableTile } from './tilePickView';
 import { clampEndlessLevel, endlessJadeOf, endlessRecommend, endlessUnlocked, isEndlessClear } from '../engine/endless';
 import { chapterMapView, DIFF_NAMES, ENDLESS_NAME, type EndlessDepartOpts, type StageDepartOpts } from './chapterMapView';
-import { chapterOfStage } from '../data/adventure';
+import { chapterOfStage, GIVE_UP_TEXT } from '../data/adventure';
+import { giveUpPenaltyContent } from './bha/expedition';
 import type { StageDiff } from '../engine/difficulty';
 import { initTestMode, isTestMode, keyringTestTap, testSpeed } from './testMode';
 import { testPanelView, type TestTab } from './testModePanel';
@@ -2447,10 +2448,10 @@ export function startApp(host: HTMLElement): void {
           endExpedition(faction, exp);
         } }
         : { onGiveUp: () => {
-          // [포기] (C.862, 모험 종류 데이터 canGiveUp): 정산 = 옛 중간 귀환과 같음(사망 없음, 클리어 아님, 튜토리얼 완료 아님)
+          // [포기] (C.862, 모험 종류 데이터 canGiveUp): 정산 = 옛 중간 귀환과 같음(사망 없음, 클리어 아님, 튜토리얼 완료 아님) + 컨디션 패널티(C.878, 튜토리얼 없음)
           abortExpedition(exp);
           endExpedition(faction, exp);
-        } }),
+        }, giveUpCondition: giveUpConditionLoss(exp) }),
       // 전투가 끝나는 순간 결과 저장 (GDD 6-11 v6.147, C.510 — 점검C 2번): 승리·패배 판정 때 바로 finishBattle + 저장. [결과 보기]를 누르기 전에 다시 켜도
       // 그 결과로 이어진다 — 승리 = 흡수 화면(같은 후보·보상, 다시 굴리기 없음), 패배 = 원정 정산(빈사·빈사 중 패배면 사망). 전투를 처음부터 다시 하지 않는다
       onDecided: (done) => settle(done),
@@ -2775,7 +2776,14 @@ export function startApp(host: HTMLElement): void {
         content = el('div', 'bha-stack bha-stack--tight');
         content.append(...parts);
       }
-      if (!afterResult) confirmDialog({ title: '귀환했다', body: abortSummaryLine(exp, faction), ...(content ? { content } : {}), yes: '확인', single: true, onYes: () => {} });
+      // [포기]로 끝냈으면 (C.878) 제목 = 데이터 giveUp.json resultTitle + 받은 컨디션 패널티 칩(튜토리얼 없음)
+      const penalty = exp.gaveUp ? giveUpPenaltyContent(giveUpConditionLoss(exp)).content : undefined;
+      if (penalty) {
+        const box = el('div', 'bha-stack bha-stack--tight');
+        box.append(penalty, ...(content ? [content] : []));
+        content = box;
+      }
+      if (!afterResult) confirmDialog({ title: exp.gaveUp ? GIVE_UP_TEXT.resultTitle : '귀환했다', body: abortSummaryLine(exp, faction), ...(content ? { content } : {}), yes: '확인', single: true, onYes: () => {} });
       notices();
       afterResult?.();
       return;

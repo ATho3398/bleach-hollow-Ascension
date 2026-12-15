@@ -4,6 +4,8 @@
 // 텍스트는 FactionConfig·데이터에서 읽고 종족 id 로 분기하지 않는다.
 // 화면 모양(DOM·클래스)은 디자인 패키지 battle.html 을 따른다. 전투는 고정 틱으로 계속 갱신되므로 DOM 을 통째로 다시 만들지 않고
 // 바뀐 곳만 갱신한다(블록은 uid 로 같은 요소를 계속 쓰고, 묶음·삽입 막대는 달라졌을 때만 바꾼다).
+import { GIVE_UP_TEXT } from '../data/adventure';
+import { giveUpPenaltyContent } from './bha/expedition';
 import { rewardGrid, type RewardItem } from './bha/rewardGrid';
 import { BALANCE } from '../config/balance';
 import { enemyPatternKind } from '../data/enemies';
@@ -111,6 +113,8 @@ export interface BattleViewBaseOptions {
   onReturn?: () => void;
   /** 도중 귀환이 없는 모험 전투(스토리·튜토리얼): 일시정지 창 [귀환] 자리 = [포기] (C.862). 확인 창 뒤 전투를 패배 없이 끝내고 한 번 불린다 */
   onGiveUp?: () => void;
+  /** [포기] 확인 창에 미리 보여 줄 컨디션 패널티 (C.878, 0·없음 = 줄 없음 — 튜토리얼) */
+  giveUpCondition?: number;
   /** 있으면 전투 시작 직전에 첫 플레이 튜토리얼을 보여 준다 (GDD 14-2). 끝나거나 건너뛰면 한 번 불린다. 튜토리얼 동안 전투 시간은 멈춘다 */
   tutorial?: { onDone: () => void };
   /** 육성 단계(0부터): 단계별 캐릭터 그림 파일(char-<종족>-<번호>)을 고른다. 없으면 1단계 취급 */
@@ -392,7 +396,7 @@ function setMeterValue(root: HTMLElement, value: number, max?: number): void {
 /** 모든 전투에 복귀 (GDD 7절 v6.544, C.826 — 사용자 2026-12-10 "모든 전투에 복귀 다넣어"): 일시정지 창에 [그만두기](onQuit) 또는 [귀환](onReturn)이 꼭 있다.
  *  onGiveUp = 도중 귀환이 없는 모험(스토리·튜토리얼 — C.856)의 전투: [귀환] 자리에 [포기] (C.862, 사용자 2026-12-14 "아니 시발 자꾸 모험에 모험 포기 사라지냐 왜").
  *  타입으로 강제 — 새 전투 종류가 둘 다 빼먹으면 타입체크에서 걸린다 (목록·점검 = src/ui/battleModes.ts · tests/c826) */
-export type BattleExit = { onQuit: () => void } | { onReturn: () => void } | { onGiveUp: () => void };
+export type BattleExit = { onQuit: () => void } | { onReturn: () => void } | { onGiveUp: () => void; giveUpCondition?: number };
 export type BattleViewOptions = BattleViewBaseOptions & BattleExit;
 
 export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatState, opts: BattleViewOptions): void {
@@ -1137,11 +1141,13 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     if (opts.onGiveUp) actions.append(button({ label: '포기', icon: 'i-quit', onClick: () => {
       if (overlayOpen) return;
       overlayOpen = true;
+      // 문구 = 데이터 giveUp.json (C.878, provisional) + 컨디션 패널티 미리 보기
       confirmDialog({
-        title: '모험 포기',
-        body: '여기서 모험을 끝낸다. 클리어로 치지 않는다.',
-        yes: '포기',
-        no: '계속 싸우기',
+        title: GIVE_UP_TEXT.title,
+        body: GIVE_UP_TEXT.body,
+        ...giveUpPenaltyContent(opts.giveUpCondition ?? 0),
+        yes: GIVE_UP_TEXT.yes,
+        no: GIVE_UP_TEXT.noBattle,
         focusNo: true,
         onYes: () => {
           overlayOpen = false;

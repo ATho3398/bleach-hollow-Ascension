@@ -1,0 +1,25 @@
+{
+  "errors": [],
+  "facts": {
+    "story": {
+      "engine": {
+        "phase": "moving",
+        "run": 1,
+        "lapEnd": false
+      }
+    },
+    "dialog": {
+      "title": "모험 포기",
+      "body": "모험을 포기하고 돌아갈까?",
+      "penalty": "컨디션 −15",
+      "buttons": [
+        "계속 가기",
+        "포기"
+      ]
+    },
+    "result": {
+      "title": "모험을 포기했다",
+      "penalty": "컨디션 −15"
+    }
+  }
+}

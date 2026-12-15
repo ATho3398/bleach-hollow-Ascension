@@ -137,9 +137,22 @@ export function chapterBossStage(no: number): StageDef | null {
 // 모험 종류별 규칙 (GDD 6-17 v6.569, C.856): 도중에 스스로 끝내는 길(midReturn)이 있는가 — 스토리·튜토리얼 = 없음(끝까지), 무한 = 있음. 종족 무관 데이터
 import modesRaw from './modes.json';
 export type AdventureKind = 'story' | 'tutorial' | 'endless' | 'raid' | 'free';
-export interface AdventureModeRule { midReturn: boolean; /** 걷기·전투 일시정지 [포기] (C.862) — midReturn 없는 모험의 끝내는 길 */ canGiveUp: boolean }
+export interface AdventureModeRule { midReturn: boolean; /** 걷기·전투 일시정지 [포기] (C.862) — midReturn 없는 모험의 끝내는 길 */ canGiveUp: boolean; /** [포기] 컨디션 패널티를 거는가 (C.878 — 튜토리얼 없음) */ giveUpPenalty: boolean }
 export const ADVENTURE_MODES: Readonly<Record<AdventureKind, AdventureModeRule>> = modesRaw as unknown as Record<AdventureKind, AdventureModeRule>;
 for (const k of ['story', 'tutorial', 'endless', 'raid', 'free'] as const) {
   if (typeof ADVENTURE_MODES[k]?.midReturn !== 'boolean') throw new Error(`modes.json: ${k}.midReturn 이 없다`);
   if (typeof ADVENTURE_MODES[k]?.canGiveUp !== 'boolean') throw new Error(`modes.json: ${k}.canGiveUp 이 없다`);
+  if (typeof ADVENTURE_MODES[k]?.giveUpPenalty !== 'boolean') throw new Error(`modes.json: ${k}.giveUpPenalty 가 없다`);
+}
+
+// 모험 [포기] 문구 (GDD 6-11 v6.591, C.878): 확인 창·결과 카드 — 종족 무관 데이터, provisional
+import giveUpRaw from './giveUp.json';
+export interface GiveUpText { title: string; body: string; penalty: string; yes: string; noWalk: string; noBattle: string; resultTitle: string }
+export const GIVE_UP_TEXT: Readonly<GiveUpText> = giveUpRaw as GiveUpText;
+for (const k of ['title', 'body', 'penalty', 'yes', 'noWalk', 'noBattle', 'resultTitle'] as const) {
+  if (typeof GIVE_UP_TEXT[k] !== 'string' || !GIVE_UP_TEXT[k]) throw new Error(`giveUp.json: ${k} 가 없다`);
+}
+/** '컨디션 −n' 한 줄 — 패널티가 0 이면 null (튜토리얼) */
+export function giveUpPenaltyText(n: number): string | null {
+  return n > 0 ? GIVE_UP_TEXT.penalty.replace('{n}', String(n)) : null;
 }

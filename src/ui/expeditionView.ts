@@ -1,7 +1,7 @@
 // 원정 화면 (GDD 1장, 2-1, 6장, 17-1): 캐릭터가 왼쪽을 향해 걷는 화면 + 위에 얹는 상태 줄·조우 알림, 둥지 칸에서 귀환 선택·타일 배치 팝업. (U-4 → R-1)
 // 시간(칸당 5초, 1x/2x/4x)은 여기서 돌리고, 규칙은 engine/expedition 이 정한다. 12칸 길·칸 번호·바퀴는 엔진 안에만 있고 걷는 화면에는 보이지 않는다.
 // 화면 DOM 은 한 번 만들고 상태가 바뀔 때마다 제자리에서 고친다.
-import { chapterOfStage } from '../data/adventure';
+import { chapterOfStage, GIVE_UP_TEXT } from '../data/adventure';
 import { anyBossName } from '../data/bossRush';
 import { petBuddy } from './bha/pet';
 import { petName } from '../inventory';
@@ -12,7 +12,7 @@ import { getTile, mutationName, synergyName, tileName } from '../data/tiles';
 import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { getTrait, traitName } from '../data/traits';
 import {
-  abortExpedition, advance, autoNestChoice, canReturnMidway, canGiveUpMidway, botEventChoice, isStageLapEnd, stageLapsOf, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, hpShownOf, inFrenzy,
+  abortExpedition, advance, autoNestChoice, canReturnMidway, canGiveUpMidway, giveUpConditionLoss, botEventChoice, isStageLapEnd, stageLapsOf, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, hpShownOf, inFrenzy,
   dirOf, mazeHint, mutationMods, pendingFreeBoss, resolveEvent, treasureLootOf, setBranchAuto, setBranchAutoBlocks, branchAutoBlocksOn, towardGoal, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
 } from '../engine/expedition';
 import { junctionCards, mazeView } from './bha/mazeView';
@@ -34,7 +34,7 @@ import { fixParticles } from '../engine/josa';
 import { confirmDialog } from './confirmDialog';
 import { onHold } from './bha/hold';
 import { isAppAway, onAppAway } from './bha/appAway';
-import { bossOmenSub, bubbleText, ENCOUNTER_DELAY_MS, MSG_ICON, msgKind, WATCHDOG_POLL_MS, watchdogAction } from './bha/expedition';
+import { bossOmenSub, bubbleText, giveUpPenaltyContent, ENCOUNTER_DELAY_MS, MSG_ICON, msgKind, WATCHDOG_POLL_MS, watchdogAction } from './bha/expedition';
 import { createExpClock, monoNow } from './bha/expClock';
 import { elementDot, paintElement } from './bha/element';
 import { roadPlanner } from './bha/road';
@@ -600,9 +600,9 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     }
     if (!canAbort(exp)) return;
     confirmDialog({
-      // [포기] 문구 = provisional (C.862)
+      // [포기] 문구 = 데이터 giveUp.json (C.878, provisional) + 컨디션 패널티 미리 보기(튜토리얼은 없음)
       ...(giveUpMode
-        ? { title: '모험 포기', body: '여기서 모험을 끝낸다. 클리어로 치지 않는다', yes: '포기', no: '계속 가기', focusNo: true }
+        ? { title: GIVE_UP_TEXT.title, body: GIVE_UP_TEXT.body, ...giveUpPenaltyContent(giveUpConditionLoss(exp)), yes: GIVE_UP_TEXT.yes, no: GIVE_UP_TEXT.noWalk, focusNo: true }
         : { title: '지금 귀환', body: '이번 바퀴 완주 보상은 없다', yes: '귀환하기', no: '계속 가기' }),
       onYes: () => {
         if (dead || !canAbort(exp)) return;

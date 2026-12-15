@@ -27,9 +27,9 @@ const toBattle = (e: ExpeditionState): ExpeditionState => {
 
 describe('모험 종류 데이터 canGiveUp (modes.json)', () => {
   it('스토리·튜토리얼 = [포기] · 무한·토벌전·고정 던전 = [귀환]([포기] 없음)', () => {
-    expect(ADVENTURE_MODES.story).toEqual({ midReturn: false, canGiveUp: true });
-    expect(ADVENTURE_MODES.tutorial).toEqual({ midReturn: false, canGiveUp: true });
-    for (const k of ['endless', 'raid', 'free'] as const) expect(ADVENTURE_MODES[k]).toEqual({ midReturn: true, canGiveUp: false });
+    expect(ADVENTURE_MODES.story).toEqual({ midReturn: false, canGiveUp: true, giveUpPenalty: true });
+    expect(ADVENTURE_MODES.tutorial).toEqual({ midReturn: false, canGiveUp: true, giveUpPenalty: false });
+    for (const k of ['endless', 'raid', 'free'] as const) expect(ADVENTURE_MODES[k]).toEqual({ midReturn: true, canGiveUp: false, giveUpPenalty: false });
   });
 });
 
@@ -70,9 +70,9 @@ describe('화면: 일시정지 세 번째 칸 = [포기] (자리 고정)', () =>
   it('걷기 일시정지: 스토리·튜토리얼은 [포기] 라벨·확인 창 · 전투 일시정지: onGiveUp', () => {
     const ev = readFileSync('src/ui/expeditionView.ts', 'utf8');
     expect(ev).toContain("button(giveUpMode ? { label: '포기', icon: 'i-quit', variant: 'ghost' } : { label: '귀환하기', icon: 'i-return', variant: 'ghost' })");
-    expect(ev).toContain("title: '모험 포기'");
+    expect(ev).toContain('title: GIVE_UP_TEXT.title'); // C.874: 문구 = 데이터 giveUp.json
     const bv = readFileSync('src/ui/battleView.ts', 'utf8');
-    expect(bv).toContain("title: '모험 포기'");
+    expect(bv).toContain('title: GIVE_UP_TEXT.title');
     const app = readFileSync('src/ui/app.ts', 'utf8');
     expect(app).toContain(': { onGiveUp: () => {');
   });
