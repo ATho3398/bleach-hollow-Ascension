@@ -325,6 +325,11 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
   const RESTORE_MS = 800;
   /** 떠 있는 튜토리얼 안내 레이어 (data-tut-guard, GDD 180장 1) — 위에 다른 창이 있어도 찾는다. 숨겨진(display:none) 안내는 뒤로를 붙잡지 않는다 (C.682) */
   const tutLayer = () => [...layers].reverse().find((l) => l.el.isConnected && l.el.hasAttribute('data-tut-guard') && l.el.style.display !== 'none');
+  /** 기기 레이어에서 빠졌지만 입력 막기는 켜진 튜토리얼 안내 (C.891) — 초점 거르기에만 쓴다(뒤로는 원래 화면) */
+  const guardInDom = (): { el: HTMLElement } | undefined => {
+    const g = [...document.querySelectorAll<HTMLElement>('.bha-tut[data-tut-guard]')].reverse().find((e) => e.style.display !== 'none');
+    return g ? { el: g } : undefined;
+  };
   /**
    * 죽은 레이어 치우기 (C.682, 사용자 2026-12-07 "캐릭 첨만들고 튜토 이후에 뒤로가기키가 안먹네 … 함 껏다 켜야 먹어"):
    * 등록 해제 없이 문서에서 빠진 창·안내가 목록에 남으면 그 뒤 모든 뒤로(◀·Esc·Backspace·폰 뒤로)가 그 죽은 창의 닫기(빈 동작)로 가서
@@ -402,7 +407,9 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
     else next = scanItems(view, lcd);
     if (!layer && !ov && !battle && extra.length > 0) next = [...next, ...extra.filter(visible).map((e) => ({ el: e }))];
     // 튜토리얼 입력 막기 (GDD 180장 1): 안내가 떠 있으면 위에 다른 창(물건 상세 창 등)이 떠도 초점은 안내 창 버튼과 지금 누를 대상(data-dev-only)만
-    const tut = tutLayer();
+    // 길 안내 둘째 단계부터(C.854 backPass)는 ◀ 가 원래 화면으로 가도록 안내가 기기 레이어에서 빠지지만, 입력 막기(data-tut-guard)는 그대로다 —
+    // ▲▼✓ 초점은 계속 안내 대상만 (C.891: 온천에 걸어 들어오는 사이 ✓ 가 '월드맵으로 돌아가기'를 눌러 온천에서 나가 버렸다)
+    const tut = tutLayer() ?? guardInDom();
     if (tut) {
       const allow = tut.el.hasAttribute('data-dev-pass') ? tut.el.dataset.devOnly : undefined;
       next = next.filter((i) => tut.el.contains(i.el) || (!!allow && !!i.el.closest(allow)));

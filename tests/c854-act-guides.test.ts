@@ -82,3 +82,10 @@ describe('C.854 타일 합성 따라 하기 재료 지급 (provisional)', () => 
     expect(s.help.guides['tile-synth-grant']).toBeUndefined();
   });
 });
+
+describe('C.891 조작을 마친 카드는 대상이 사라져도 숨기지 않는다 (GDD 13-5 v6.603)', () => {
+  it('마지막 구급상자를 써 칸이 사라져도 결과 카드는 보인다', () => {
+    expect(targetLost(true, true, false, false, true)).toBe(false);
+    expect(targetLost(true, true, false, false, false)).toBe(true);
+  });
+});

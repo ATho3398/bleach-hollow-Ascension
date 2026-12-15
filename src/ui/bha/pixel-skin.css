@@ -231,6 +231,12 @@ html[data-bha-skin="pixel"] .bha-btn.is-on { box-shadow: inset 0 calc(var(--bha-
 html[data-bha-skin="pixel"] .bha-btn--ghost:not(.is-on) { box-shadow: none; }
 html[data-bha-skin="pixel"] .bha-btn--tint { box-shadow: var(--bha-px-ring), inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -3) 0 var(--c, var(--bha-line-2)); }
 html[data-bha-skin="pixel"] .bha-btn--ask { box-shadow: inset 0 0 0 var(--bha-px) var(--c, var(--bha-accent)), inset 0 calc(var(--bha-px) * -3) 0 var(--c, var(--bha-accent)); }
+/* 8-4b) 기기 ▲▼ 선택(.bha-sel) — 계단 모서리(clip-path)가 바깥 하이라이트(outline·바깥 그림자)를 잘라 방 독 [대기 보상]·[더보기] 등 버튼에서 선택이 안 보였다
+   (C.891, 사용자 2026-12-15 "좌측 버튼으로 조작할 때 … 대기보상이랑 설정칸엔 미리보기가 안뜸"). 잘리는 부품은 안쪽 도트 1칸 고리 + 테두리 색 = 초점 색 */
+html[data-bha-skin="pixel"] :is(.bha-btn, .bha-iconbtn, .bha-tab, .bha-seg__item, .bha-chip, .bha-card, .bha-panel, .bha-tilechip).bha-sel:not(.bha-btn--small, .bha-btn--sm, .bha-seg--sm .bha-seg__item, .is-focus, :has(> .bha-keycap)) {
+  border-color: var(--bha-focus);
+  box-shadow: inset 0 0 0 var(--bha-px) var(--bha-focus);
+}
 
 /* 8-5) 탭·세그 — 고른 칸 = 아랫줄 강조색 1칸, 그림자 없음 */
 html[data-bha-skin="pixel"] :is(.bha-tab, .bha-seg__item) { transition: none; }

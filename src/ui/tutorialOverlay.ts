@@ -312,8 +312,9 @@ export function memoFits(m: PlacedMemo | undefined, screen: string, vw: number, 
  * 대상을 잃었나 (순수, GDD 13-7 v6.568): 대상이 있는 카드가 이 장에서 대상을 한 번 이상 봤는데 지금 화면에 없다 → 카드·강조를 숨긴다(입력 막기도 쉰다).
  * 처음부터 대상이 없던 카드(다시 보기 등)는 옛 그대로 가운데. 다시 보기(replay)는 숨기지 않는다
  */
-export function targetLost(wanted: boolean, seen: boolean, present: boolean, replay: boolean): boolean {
-  return wanted && seen && !present && !replay;
+/** done = 이 카드의 실제 조작을 이미 마쳤다(결과 카드) — 조작으로 대상이 사라져도(마지막 구급상자를 씀) 숨기지 않는다 (GDD 13-5 v6.603, C.891) */
+export function targetLost(wanted: boolean, seen: boolean, present: boolean, replay: boolean, done = false): boolean {
+  return wanted && seen && !present && !replay && !done;
 }
 
 export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOptions): TutorialHandle {
@@ -666,7 +667,7 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
     const ids = targetsOf(scene);
     const present = ids.length > 0 && targetRect(ids, host) !== null;
     if (present) seenTarget = true;
-    setLost(targetLost(ids.length > 0, seenTarget, present, !!opts.replay));
+    setLost(targetLost(ids.length > 0, seenTarget, present, !!opts.replay, actDone));
     return lost;
   }
   let backPass = false;
@@ -812,7 +813,7 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
     }
     if (card.style.visibility === 'hidden' && !cardless) return; // 창 없는 단계는 테두리가 대상을 계속 따라간다
     const sc = SCENES[state.index]!;
-    if (targetsOf(sc).length > 0 && targetRect(targetsOf(sc), host) === null && seenTarget && !opts.replay) return render(); // 대상이 사라졌다 → 숨김 (render 가 checkLost)
+    if (targetsOf(sc).length > 0 && targetRect(targetsOf(sc), host) === null && seenTarget && !opts.replay && !actDone) return render(); // 대상이 사라졌다 → 숨김 (render 가 checkLost)
     const r = targetRect(stageOf(sc)?.targets ?? sc.targets, host);
     if (movedFar(r, placedFor, 24)) return layout();
     if (r && movedFar(r, placedFor, 2) && rectsOverlap(hostRect(card), padRect(r, TUTORIAL_HOLE_PAD))) layout();
