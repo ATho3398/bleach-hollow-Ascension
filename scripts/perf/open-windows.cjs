@@ -6,6 +6,7 @@
 // 한 번 재는 값은 ±30ms 쯤 흔들린다(특히 처음 열기) — 전후 비교는 같은 기계에서 잇달아 재고, trace 의 스타일 재계산 횟수·긴 작업처럼 덜 흔들리는 값을 같이 본다.
 // 사용: npm run build && node scripts/perf/open-windows.cjs [결과.json]   (세이브는 dev 서버를 잠깐 띄워 테스트 모드 '전부 열림' 판으로 만든다)
 //   PERF_DIAG=1 (원인 찾기 trace) · PERF_ONLY=가방,책장 (이름에 그 글이 든 창만) · PERF_RATE=6 (CPU 배율) · PERF_FACTION=hollow|shinigami · PERF_DPR=3
+//   PERF_HOLD=1 (C.888: 3번째 열기 = 다 뜬 뒤 열어 둔 2초의 화면 스레드 일·디코드·래스터)
 //   PERF_NOTRACE=1 (3번째 trace 열기 생략 — 처음·다시 시간만)
 //   PERF_URLS=1 (C.887: 창마다 보이는 그림 주소·원본 크기) · PERF_TRACE_DIR=<폴더> (trace 원본 저장) · PERF_SHOTS=<폴더> (연 뒤 캡처) · PERF_URL=<주소> (이미 떠 있는 빌드본 — 옛 빌드와 비교할 때)
 const { spawn } = require('node:child_process');
@@ -33,6 +34,27 @@ const PROFILE_TOP = Number(process.env.PERF_PROFILE_TOP || 28);
 // PERF_PROFILE_SPAN=ms: 누른 뒤 이만큼을 본다(기본 = 화면 표시까지) — 그림이 온 뒤의 일(픽셀 훑기·맞춤)까지 볼 때. PERF_PROFILE_FIRST=1: 3번째가 아니라 처음 열기를 프로파일(캐시 없는 첫 열기)
 const PROFILE_SPAN = Number(process.env.PERF_PROFILE_SPAN || 0);
 const PROFILE_FIRST = !!process.env.PERF_PROFILE_FIRST;
+// PERF_HOLD=1 (C.888): 3번째 열기의 trace 를 '다 뜬 뒤(WATCH_MS) 열어 둔 2초'로 — 화면 스레드 일(RunTask 합)·그림 디코드·래스터. 움직이는 그림(펫 webp)이 계속 드는 비용
+const HOLD = !!process.env.PERF_HOLD;
+const HOLD_MS = 2000;
+
+/** 열어 둔 2초 trace 합 (C.888): 화면 스레드 작업 합·디코드(모든 스레드)·래스터(모든 스레드) */
+function holdSum(buf) {
+  const ev = JSON.parse(buf.toString()).traceEvents || [];
+  const thread = new Map();
+  for (const e of ev) if (e.ph === 'M' && e.name === 'thread_name') thread.set(`${e.pid}:${e.tid}`, e.args.name);
+  let main = 0, decode = 0, decodeN = 0, raster = 0;
+  for (const e of ev) {
+    if (e.ph !== 'X' || !e.dur) continue;
+    const tn = thread.get(`${e.pid}:${e.tid}`) || '';
+    const k = PICK[e.name];
+    if (k === 'decode') { decode += e.dur / 1000; decodeN++; }
+    else if (k === 'raster') raster += e.dur / 1000;
+    else if (tn === 'CrRendererMain' && e.name === 'RunTask') main += e.dur / 1000;
+  }
+  const r = (v) => Math.round(v);
+  return { holdMainMs: r(main), holdDecodeMs: r(decode), holdDecodeN: decodeN, holdRasterMs: r(raster) };
+}
 
 /** CPU 프로파일에서 [fromUs, toUs] 구간 표본만 모아 함수별 포함·자체 시간(ms) 상위 줄 */
 function profileTop(profile, fromUs, toUs, top) {
@@ -251,6 +273,7 @@ function traceSum(buf) {
       ['장터 상점', async () => { await page.locator('.bha-prop--outside').tap(); await wait(900); await page.locator('.bha-worldmap [data-place="market"]').tap(); await wait(3500); return page.locator('.bha-market [data-spot="shop"]').first(); }],
       ['가방 스킨 탭', async () => { await page.locator('.bha-prop--chest').tap(); await wait(900); return page.locator('.bha-lcd .bha-itemtab').filter({ hasText: /^스킨/ }).first(); }],
       ...['진화체', '길리안', '아쥬커스', '아란칼', '초월자', '공격 이펙트', '기기', '꾸밈', '펫'].map((sub) => [`스킨 ${sub}`, async () => { await page.locator('.bha-prop--chest').tap(); await wait(900); await page.locator('.bha-lcd .bha-itemtab').filter({ hasText: /^스킨/ }).first().tap(); await wait(900); return page.locator('.bha-lcd .bha-skinbox .bha-itemtab, .bha-lcd .bha-skinbox button').filter({ hasText: sub }).first(); }]),
+      ['펫 창', async () => { await page.locator('.bha-prop--chest').tap(); await wait(900); await page.locator('.bha-lcd .bha-itemtab').filter({ hasText: /^펫/ }).first().tap(); await wait(900); return page.locator('.bha-lcd .bha-itemgrid > *').first(); }], // C.888: 펫 상세 창
       ['가방 펫 탭', async () => { await page.locator('.bha-prop--chest').tap(); await wait(900); return page.locator('.bha-lcd .bha-itemtab').filter({ hasText: /^펫/ }).first(); }],
     ].filter(([n]) => !ONLY || ONLY.some((q) => (process.env.PERF_EXACT ? n === q : n.includes(q))));
 
@@ -265,10 +288,12 @@ function traceSum(buf) {
         await cdp.send('Profiler.enable');
         await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
         await cdp.send('Profiler.start');
-      } else if (trace) await browser.startTracing(page, { categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'blink.user_timing', ...DIAG] });
+      } else if (trace && !HOLD) await browser.startTracing(page, { categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'blink.user_timing', ...DIAG] });
       await page.evaluate((prof) => { window.__open.armed = true; window.__open.profile = prof; }, !!(trace && PROFILE));
       await target.tap({ timeout: 8000, force: true });
       await wait(WATCH_MS);
+      let held = null;
+      if (trace && HOLD) { await browser.startTracing(page, { categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline'] }); await wait(HOLD_MS); held = holdSum(await browser.stopTracing()); }
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name.replace(/\s+/g, '_')}.png`) });
       const r = await page.evaluate(() => { const r = window.__open.rec; if (!r) return null; r.stop(); delete r.stop; return r; });
       // 그림 통계 (C.886): 화면의 <img>·캔버스 수, 원본 화소 합(디코드 메모리·시간 몫), 보이는 화소 합, 서로 다른 주소 수
@@ -296,7 +321,7 @@ function traceSum(buf) {
         console.log('| 함수 | 포함 ms | 자체 ms |\n|---|---|---|');
         for (const x of p.rows) console.log(`| ${x.fn} | ${x.incl} | ${x.self} |`);
       }
-      const t = trace && !PROFILE ? traceSum(await (async () => { const buf = await browser.stopTracing(); if (TRACE_DIR) fs.writeFileSync(path.join(TRACE_DIR, `${name.replace(/\s+/g, '_')}.json`), buf); return buf; })()) : {};
+      const t = held ? held : trace && !PROFILE ? traceSum(await (async () => { const buf = await browser.stopTracing(); if (TRACE_DIR) fs.writeFileSync(path.join(TRACE_DIR, `${name.replace(/\s+/g, '_')}.json`), buf); return buf; })()) : {};
       await throttle(false);
       if (!r) return null;
       const settled = Math.max(r.shown ? r.shown.at : 0, r.lastChange || 0, r.lastImg || 0, ...r.long.map(([s, d]) => s + d));

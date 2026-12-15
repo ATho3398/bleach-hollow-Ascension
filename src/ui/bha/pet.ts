@@ -11,6 +11,7 @@ import { el, icon } from './dom';
 import { fitArt, footCenterOf, iconArt } from './itemUi';
 import { currentFit } from './viewport';
 import { rigRestSnapshot } from './rigAnim';
+import { artStemOfSrc, placeOf, tagPlace } from './artPlace';
 
 const BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 /** 그림이 없을 때 원 안 아이콘 (효과 종류별) */
@@ -26,7 +27,22 @@ export function petArtSrc(petId: string, faction?: PetArtFaction): string | null
  *  없으면 효과 아이콘. 가방 펫 탭·장착 칸·펫 창·펫 스킨·보상 칸이 같이 쓴다 (방·전투에서 따라다니는 펫은 petBuddy — 크기 규칙 따로) */
 export function petCardArt(petId: string, faction?: PetArtFaction): HTMLElement {
   const src = petCardSrc(petId, faction) ?? petArtSrc(petId, faction);
-  return src ? fitArt(src, undefined, petCenterBox(src) ?? petCardBox(src)) : iconArt(petIconId(petId));
+  if (!src) return iconArt(petIconId(petId));
+  // 창 안은 정지 그림 (C.888): 움직이는 그림 대신 첫 장 한 장. 판 크기가 같아 상자·배치값은 원본 파일 기준 그대로 = 같은 자리·크기
+  const still = petStillOf(src);
+  const box = fitArt(still, undefined, petCenterBox(src) ?? petCardBox(src));
+  if (still !== src) { const img = box.querySelector('img'); if (img) tagPlace(img, placeOf(artStemOfSrc(src))); }
+  box.classList.add('is-still');
+  return box;
+}
+
+/** 펫 창·목록 칸 정지 그림 꼬리 (C.888, GDD 9-4 — 사용자 2026-12-15 "그 펫창, 선택에서도 움직일 필요는 없는데. 걍 정지이미지로 ㄱㄱ"):
+ *  카드 그림(움직이는 webp)의 첫 장(대기 동작 첫 장)을 같은 판 크기로 뗀 `<파일>-still` (scripts/pet-card-frame.py). 없으면 원본 그대로 */
+export const PET_STILL_SUFFIX = '-still';
+export function petStillOf(src: string, files?: readonly string[]): string {
+  const name = src.slice(src.lastIndexOf('/') + 1).replace(/\.(webp|png)$/, '');
+  const f = findArtFile(`${name}${PET_STILL_SUFFIX}`, files);
+  return f ? `${src.slice(0, src.lastIndexOf('/art/') + 1)}${f}` : src;
 }
 
 /** 펫 창·목록 칸 가운데 상자 (C.877, GDD 9-4 — 사용자 2026-12-15 "펫 창에서 펫 위치 중간 안맞음"): 모든 장 실제 보이는 픽셀(알파 > 60) 합집합.
