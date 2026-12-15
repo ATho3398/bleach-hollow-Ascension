@@ -13,6 +13,7 @@ import { rigFxOf, type FxLayer } from './rigEffects';
 import type { AnimPlayer, PlayOptions } from './animPlayer';
 import type { ArtTint } from '../../data/art/manifest';
 import { tintColor, tintedCanvas } from './artTint';
+import { anyWindowOpen, onceWindowChange } from './windowState';
 
 /** 게임 동작 → 종이인형 동작(여럿이면 무작위, pickVariant) */
 export const RIG_ACTIONS: Partial<Record<AnimAction, readonly string[]>> = {
@@ -324,6 +325,34 @@ function coveredNow(el: Element, now: number): boolean {
   }
   return c.covered;
 }
+/** 창이 열린 동안 대기 동작을 멈추는 화면 = 방(홈) — 전투·월드맵 등 다른 화면의 종이인형은 그대로 (C.883) */
+export const RIG_FREEZE_SCOPE = '.bha-room--home';
+/** 멈춰 있는 동안 창 열림을 다시 보는 간격(ms) — 닫기 알림(noteWindowChange)을 못 받았을 때(층을 등록 해제 없이 뗌 등)의 대비 */
+export const RIG_WINDOW_RECHECK_MS = 500;
+/**
+ * 창(모달·패널)이 열려 있어 이 종이인형의 대기 동작을 멈출까 (C.883 — 창 열 때 끊김 ④, 사용자 승인 '겉모양 조금 바뀜'):
+ * 방 안의 그림이고 창이 하나라도 열려 있으면(반투명 막·일부 가림·캐릭터가 보이는 창 포함) 멈춘다
+ */
+export function rigFrozenByWindow(el: Element): boolean {
+  return el.closest(RIG_FREEZE_SCOPE) !== null && anyWindowOpen(el.ownerDocument);
+}
+/** 창이 열고 닫힐 때(또는 RIG_WINDOW_RECHECK_MS 뒤) fire 를 한 번 부른다. 돌려주는 함수 = 취소 */
+function sleepWhileWindowOpen(fire: () => void): () => void {
+  let done = false;
+  const stop = (): void => {
+    done = true;
+    off();
+    clearTimeout(timer);
+  };
+  const go = (): void => {
+    if (done) return;
+    stop();
+    fire();
+  };
+  const off = onceWindowChange(go);
+  const timer = setTimeout(go, RIG_WINDOW_RECHECK_MS);
+  return stop;
+}
 /** fire 를 wait ms 뒤(이미 도는 같이 쓰는 타이머가 있으면 그때) 부른다. 돌려주는 함수 = 취소 */
 function waitIdle(wait: number, fire: () => void): () => void {
   idleWaiters.add(fire);
@@ -462,6 +491,13 @@ export function bindRigAnim(img: HTMLImageElement, rig: Rig, baseMotions: Record
   const tick = (now: number) => {
     raf = 0;
     if (!live()) return; // 화면에서 빠졌으면 멈춘다
+    // 창이 열려 있으면 대기 동작은 지금 장으로 멈춘다 — 시계도 세우고(닫으면 그 자세부터 이어서) 창이 닫히는 즉시 다시 깨어난다 (C.883).
+    // 한 번 동작(먹기·맞음 등)은 끝까지 그대로 돈다
+    if (player.looping && typeof setTimeout !== 'undefined' && rigFrozenByWindow(canvas.isConnected ? canvas : img)) {
+      last = 0;
+      idleCancel = sleepWhileWindowOpen(fireIdle);
+      return;
+    }
     const dt = last ? Math.min(100, Math.max(0, now - last)) : 0;
     last = now;
     player.advance(dt);

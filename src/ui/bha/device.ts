@@ -6,6 +6,7 @@
 import { el, icon } from './dom';
 import { keepSelection, nearestUsable, orderByRank, stepIndex, stepUsable, uiBox, visualOrder, type VisualBox } from './select';
 import { setOverlayHost } from './overlayHost';
+import { noteWindowChange } from './windowState';
 import { BASE_H, BASE_W, currentViewState, isPcMode, loadViewScale, resolveViewScale, saveViewScale, setViewState, shortcutScale, VIEW_SCALE_EVENT } from '../viewScale';
 import { actionFor, isNavAction } from '../shortcutMap';
 import { KEY_HINTS_EVENT, loadKeyHints } from '../keyHints';
@@ -674,11 +675,13 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
     const entry = { el: layerEl, onCancel, ret: markOf(items.map((i) => i.el), index) };
     layers.push(entry);
     layerEl.dataset.devLayer = ''; // 기기에 등록된 레이어 표시 (UI 검수 scripts/ui-audit 가 맨 위 층을 찾는다, C.182)
+    noteWindowChange(); // 방 캐릭터 대기 멈춤 (C.883)
     schedule();
     return () => {
       const i = layers.indexOf(entry);
       if (i >= 0) layers.splice(i, 1);
       delete layerEl.dataset.devLayer;
+      noteWindowChange(); // 창이 닫히면 방 캐릭터가 바로 다시 움직인다 (C.883)
       if (entry.ret && i === layers.length) pending = { mark: entry.ret, until: performance.now() + RESTORE_MS }; // 맨 위 창이 닫힐 때만
       schedule();
     };

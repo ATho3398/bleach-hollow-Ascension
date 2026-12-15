@@ -91,11 +91,13 @@ import { evChipRow, evGains } from './bha/evChips';
 import { expeditionView, setSpeed } from './expeditionView';
 import { lowDepartHp } from './planView';
 import { bookView } from './bookView';
+import { dexArtUrls } from './dexView';
+import { preDecodeIdle } from './bha/preDecode';
 import { showTitleToasts } from './titleDexView';
 import { formName } from '../data/evolution';
 import { evolutionView, gainExtra, type EvolveCutHooks } from './evolutionPanel';
 import { roomView } from './roomView';
-import { careView, chestView, openChestAtConsumables, openChestAtGear } from './lcdScreens';
+import { careView, chestView, openChestAtConsumables, openChestAtGear, skinArtUrls } from './lcdScreens';
 import { rewardGrid } from './bha/rewardGrid';
 import { expeditionRewardSpecs, rewardItemsOf, towerRewardSpecs, type RewardSpec } from './rewardItems';
 import { createDevice } from './bha/device';
@@ -171,6 +173,8 @@ import type { StageDiff } from '../engine/difficulty';
 import { initTestMode, isTestMode, keyringTestTap, testSpeed } from './testMode';
 import { testPanelView, type TestTab } from './testModePanel';
 import { shownName } from './displayName';
+/** 방이 뜬 뒤 그림 미리 디코드를 시작하기까지 (ms) — 방 그림·대기 보상 창을 먼저 (C.883) */
+const ROOM_PREDECODE_DELAY_MS = 1500;
 
 /** 칭호 id → 종족별 표기 이름 */
 function titleLabel(id: string, factionId: string): string {
@@ -1744,6 +1748,10 @@ export function startApp(host: HTMLElement): void {
       onTest: testOn ? () => open('test', () => renderTest(faction, s)) : null,
       onTitle: askReturnToTitle,
     });
+    // 책장 카드·가방 스킨 그림 미리 디코드 (C.883 — 창 열 때 끊김 4차): 방이 뜬 뒤 한가할 때 몇 장씩. 이미 푼 주소는 건너뛴다
+    window.setTimeout(() => {
+      if (save === s && nav.top?.id === 'room') preDecodeIdle([...dexArtUrls(faction, s), ...skinArtUrls(faction, s)]);
+    }, ROOM_PREDECODE_DELAY_MS);
   }
 
   // ── 붕옥 (GDD 22-3 → 244장, C.414): 붕옥 개발 → 합체 미리보기(확인 1) → 최종 확인(확인 2) → 자동 백업 'fusion' → 합체 → 연출 → 새 1단계 방 ──

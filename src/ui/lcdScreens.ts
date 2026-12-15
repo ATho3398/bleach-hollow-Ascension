@@ -748,6 +748,20 @@ export function actionChipOf(e: Pick<InventoryEntry, 'action' | 'gear'> & { lock
   }
 }
 
+/** 가방 스킨 탭 캐릭터 스킨 카드 그림 주소 (C.883 — 방에서 한가할 때 미리 디코드). 카드 그림과 같은 규칙 */
+export function skinArtUrls(faction: FactionConfig, save: SaveData): string[] {
+  const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+  const out: string[] = [];
+  for (const e of inventoryOf(save, faction)) {
+    if (e.category !== 'skin') continue;
+    const c = getCosmetic(e.id);
+    if (c?.category !== 'skin' || !skinListed(c)) continue;
+    const src = charArt(faction.id, artTierIndexOf(save), '', base, undefined, undefined, c.look).src;
+    if (src) out.push(src);
+  }
+  return out;
+}
+
 function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, mode: 'items' | 'skin' | 'pet'): [HTMLElement, HTMLElement] {
   // 펫·스킨은 위쪽 탭이 따로 (C.149 · GDD 159장 24). 타일·장비도 위쪽 탭 (GDD 100장 #56 · 109장 4번)
   const all = inventoryOf(save, faction);

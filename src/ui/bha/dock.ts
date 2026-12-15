@@ -15,6 +15,7 @@ import { enableDragScrollX, revealInRow } from './dragScroll';
 import { itemArtSrc } from './itemArt';
 import { tagPlace } from './artPlace';
 import { bagIconId } from './lootGrid';
+import { noteWindowChange } from './windowState';
 import { foodArtSrc, foodKindOf, foodKindOfFood, loadFoodKind, nextFoodKind, saveFoodKind } from './foodRows';
 
 export interface DockMenuItem {
@@ -334,6 +335,7 @@ export function createDock(o: DockOpts): Dock {
     if (next === 'food' && was !== 'food' && o.guideFoodActive?.() && o.foodCount(guideFood) > 0) foodKind = foodKindOfFood(guideFood)?.id ?? foodKind;
     panel = next;
     tray.hidden = panel === CLOSED;
+    if ((was === CLOSED) !== (panel === CLOSED)) noteWindowChange(); // 방 캐릭터 대기 멈춤·다시 움직임 (C.883)
     root.classList.toggle('is-open', panel !== CLOSED);
     careBtns.get('feed')!.classList.toggle('is-active', panel === 'food');
     careBtns.get('feed')!.setAttribute('aria-expanded', String(panel === 'food'));

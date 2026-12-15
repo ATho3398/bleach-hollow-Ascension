@@ -66,11 +66,15 @@ export const DEX_FILL_STEP = 16;
  * 칸 순서·모양·개수는 한꺼번에 붙일 때와 같다(다 붙는 데 몇 프레임). 그사이 다시 채우거나(정렬) 화면을 떠나면 남은 것은 버린다.
  * requestAnimationFrame 이 없으면(테스트) 한꺼번에. 돌려주는 값 = 다 붙었을 때 끝나는 약속
  */
-export function fillChunked(box: HTMLElement, nodes: readonly Node[], first = DEX_FIRST_FILL, step = DEX_FILL_STEP): Promise<void> {
+/** 칸 하나 = 만든 노드, 또는 붙일 때 만드는 함수 (C.883 — 뒤쪽 카드는 붙일 프레임에 만든다: 첫 화면 전에 만드는 일을 줄임) */
+export type ChunkItem = Node | (() => Node);
+const made = (x: ChunkItem): Node => (typeof x === 'function' ? x() : x);
+export function fillChunked(box: HTMLElement, items: readonly ChunkItem[], first = DEX_FIRST_FILL, step = DEX_FILL_STEP): Promise<void> {
   const token = {};
   filling.set(box, token);
+  const nodes = { slice: (a: number, b?: number): Node[] => items.slice(a, b).map(made), length: items.length };
   if (typeof requestAnimationFrame !== 'function' || nodes.length <= first) {
-    box.replaceChildren(...nodes);
+    box.replaceChildren(...nodes.slice(0));
     return Promise.resolve();
   }
   box.replaceChildren(...nodes.slice(0, first));

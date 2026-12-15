@@ -14,7 +14,7 @@ import { roomOf, type FactionConfig } from '../engine/faction';
 import { newDexSortState } from '../engine/dexSort';
 import { noEvolutionLabel, type SaveData } from '../game';
 import { h, icon } from './bha/dom';
-import { dexCaption, dexCard, dexGrid, dexSortButton, fillChunked } from './bha/dexGrid';
+import { dexCaption, dexCard, dexGrid, dexSortButton, fillChunked, type ChunkItem } from './bha/dexGrid';
 import { lcdHead, lcdPage, selectLast } from './bha/lcdpage';
 import { elementDot, paintElement } from './bha/element';
 import { imageArt, itemDialog } from './bha/itemUi';
@@ -110,6 +110,28 @@ function cellPick(cell: LookCell, found: readonly FormDef[], current: FormDef | 
   return found.find((f) => (f.elements?.[0] ?? 'normal') === 'normal') ?? found[0] ?? cell.forms.find((f) => (f.elements?.[0] ?? 'normal') === 'normal') ?? cell.forms[0]!;
 }
 
+/** 도감 카드 그림 주소 전부 (C.883 — 방에서 한가할 때 미리 디코드: 책장 첫 열기 그림 디코드). 카드가 쓰는 그림과 같은 규칙 */
+export function dexArtUrls(faction: FactionConfig, save: SaveData): string[] {
+  const unlocked = new Set(save.formDex);
+  const lookDex = save.lookDex ?? [];
+  const currentForm = noEvolutionLabel(save) || !save.evolution.formId ? null : tryGetForm(save.evolution.formId) ?? null;
+  const currentCell = currentForm ? lookCellOf(faction, currentForm, save.evolution.look) : null;
+  const urlOf = (f: FormDef, look: string | null): string | undefined => roomCharArt(roomOf(faction), faction.id, Math.max(0, f.tier - 1), look).src ?? undefined;
+  const out: string[] = [];
+  for (const t of [2, 3, 4, 5]) {
+    for (const e of dexEntriesOfTier(faction, t, unlocked)) {
+      let u: string | undefined;
+      if (e.kind === 'form') u = urlOf(e.form, dexLookOf(faction, e.form));
+      else {
+        const pick = cellPick(e.cell, foundVariants(e.cell, lookDex), currentCell?.key === e.cell.key ? currentForm : null);
+        u = urlOf(pick, lookSkinOf(lookUnitTable(faction, e.cell.tier)!, e.cell.model, pick));
+      }
+      if (u) out.push(u);
+    }
+  }
+  return out;
+}
+
 /** 한 목록(2단계 → 3단계 → …)을 정렬 기준대로 바둑판에. 기본 정렬은 단계 머리줄(caption: '바스트로데 3/28') */
 export function dexView(root: HTMLElement, faction: FactionConfig, save: SaveData, title: string | Node = '진화체 도감', persist?: () => void): void {
   const unlocked = new Set(save.formDex);
@@ -136,7 +158,7 @@ export function dexView(root: HTMLElement, faction: FactionConfig, save: SaveDat
   const grid = dexGrid('진화체');
   const fill = (): void => {
     const sorted = sortDex(entries, sortState.forms, facts);
-    const nodes: HTMLElement[] = [];
+    const nodes: ChunkItem[] = []; // 카드는 붙일 때 만든다 (C.883)
     let lastTier = -1;
     for (const e of sorted) {
       const t = tierOf(e);
@@ -145,7 +167,7 @@ export function dexView(root: HTMLElement, faction: FactionConfig, save: SaveDat
         const all = entries.filter((x) => tierOf(x) === t);
         nodes.push(dexCaption(`${faction.tierNames[t - 1]!} ${all.filter(known).length}/${all.length}`));
       }
-      nodes.push(e.kind === 'form' ? formCardOf(faction, e.form, unlocked, currentForm?.id ?? null) : cellCardOf(faction, e.cell, lookDex, currentCell?.key === e.cell.key ? currentForm : null));
+      nodes.push(() => (e.kind === 'form' ? formCardOf(faction, e.form, unlocked, currentForm?.id ?? null) : cellCardOf(faction, e.cell, lookDex, currentCell?.key === e.cell.key ? currentForm : null)));
     }
     void fillChunked(grid, nodes); // 처음엔 보이는 칸만, 나머지는 다음 프레임부터 (C.881)
     grid.scrollTop = 0;

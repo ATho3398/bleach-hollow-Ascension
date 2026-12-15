@@ -168,14 +168,13 @@ describe('측정 도구', () => {
 });
 
 describe('속성 로고 광택: 그림이 바뀌는 구간에서만 다시 그린다', () => {
-  it('키프레임 = 앞 22장만 한 장씩 넘기고 멈춘 그림에서 선다 (한 장 = 1/90, 16px) — 그림 만드는 스크립트의 빛줄기 장수(21) 안', () => {
+  it('빛줄기 = 앞 22장만 한 장씩 넘기고 멈춘 그림에서 선다 (한 장 = 1/90, 16px) — C.883 부터 전역 시계가 켠 동안만', () => {
     const css = read('src/ui/bha/components/components.css');
-    expect(css).toMatch(/\.bha-eldot--logo \{[^}]*animation: bha-eldot-shine 3s linear infinite;/);
+    expect(css).toMatch(/html\[data-bha-shine\] \.bha-eldot--logo \{ animation: bha-eldot-shine 733\.333ms steps\(22\) forwards; \}/);
     const kf = /@keyframes bha-eldot-shine \{([^]*?)\n\}/.exec(css)![1]!;
-    expect(kf).toMatch(/0% \{ background-position: 0 0; animation-timing-function: steps\(22\); \}/);
-    expect(kf).toMatch(/24\.444444% \{ background-position: -352px 0; animation-timing-function: step-end; \}/);
-    expect(kf).toMatch(/100% \{ background-position: -352px 0; \}/);
-    expect(22 / 90 * 100).toBeCloseTo(24.444444, 5);
+    expect(kf).toMatch(/from \{ background-position: 0 0; \}/);
+    expect(kf).toMatch(/to \{ background-position: -352px 0; \}/);
+    expect((22 / 90) * 3000).toBeCloseTo(733.333, 2);
     expect(22 * 16).toBe(352);
     const py = read('scripts/icons/element-logo.py');
     const m = /SWEEP_FRAMES, CYCLE = (\d+), (\d+)/.exec(py)!;

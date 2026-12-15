@@ -14,7 +14,7 @@ import { tintStillImg } from './bha/artTint';
 import { h, icon } from './bha/dom';
 import { elementMark, paintElement } from './bha/element';
 import { lcdHead, lcdPage, selectLast } from './bha/lcdpage';
-import { dexCaption, dexCard, dexGrid, dexSortButton, fillChunked } from './bha/dexGrid';
+import { dexCaption, dexCard, dexGrid, dexSortButton, fillChunked, type ChunkItem } from './bha/dexGrid';
 import { itemDialog } from './bha/itemUi';
 import { logoMark } from './bha/logo';
 import { shownName } from './displayName';
@@ -152,14 +152,14 @@ export function enemyDexView(root: HTMLElement, faction: FactionConfig, save: Sa
   });
   const grid = dexGrid('적');
   const fill = (): void => {
-    const nodes: HTMLElement[] = [];
+    const nodes: ChunkItem[] = []; // 카드는 붙일 때 만든다 (C.883)
     let lastKind: EnemyCardKind | null = null;
     for (const c of sortDex(cards, sortState.enemies, facts)) {
       if (sortState.enemies === 'default' && c.kind !== lastKind) {
         lastKind = c.kind;
         nodes.push(dexCaption(`${ENEMY_KIND_LABEL[c.kind]} ${counts.byKind[c.kind].found}/${counts.byKind[c.kind].total}`));
       }
-      nodes.push(cardOf(faction, c, dex, persist));
+      nodes.push(() => cardOf(faction, c, dex, persist));
     }
     void fillChunked(grid, nodes); // 처음엔 보이는 칸만, 나머지는 다음 프레임부터 (C.881)
     grid.scrollTop = 0;
