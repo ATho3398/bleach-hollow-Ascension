@@ -1373,6 +1373,12 @@ export function physSpawnSecondsOf(_p: CombatParams): number | null {
   return null; // C.757 (GDD 8-7 v6.487): 물공 블록 자기 타이머 폐지 — 바뀐 블록은 원래 블록의 출현표 몫 그대로
 }
 
+/** 칸에 낀 그 계열 노멀 블록 (C.874, GDD 8-7 v6.587 — 사용자 2026-12-15 "노멀 조 진화체로 진화하면 노멀 조 블록이 진화체블록이 되야하는데, 그냥 별개의 노멀 조 블록 2개가 됨"):
+ *  노멀 진화체의 1번 칸 메인 블록 = 그 계열 기본 공격 블록과 '같은 블록'. 있으면 기본 공격 블록의 그 계열 몫이 이 블록으로 나온다(따로 노는 기본 블록 없음 — 한 종류로 체인·위력·강화) */
+export function normalSlotSkillOf(p: Pick<CombatParams, 'skills'>, family: string | null): CombatSkill | undefined {
+  return family ? p.skills.find((x) => x.role === 'attack' && x.element === NORMAL_ELEMENT && x.family === family) : undefined;
+}
+
 /**
  * 기본 블록 풀 (GDD 44장 2·4번): 기본 타이머가 블록을 낼 때 이 확률로 하나를 뽑는다 (합 1). 가중 = 공격 계열마다·막기·회복 × 성향 보정.
  * 기본 공격은 종족 계열 표(params.families)의 계열마다 한 칸 — 계열 표가 없으면 계열 없는 한 칸(가중 = 공격 가중 × 3)
@@ -1385,7 +1391,7 @@ export function blockPoolOf(p: CombatParams): PoolEntry[] {
   const BASIC_FAMILY_COUNT = 3;
   // 막기·회복은 블록이 아니라 버튼 (GDD 105장): 기본 블록 풀은 공격 계열만
   const basic: { source: CombatSkill; family: string | null; w: number }[] = fams.length > 0
-    ? fams.map((f) => ({ source: atk!, family: f, w: bp.basicWeights.attack * mult.attack }))
+    ? fams.map((f) => ({ source: normalSlotSkillOf(p, f) ?? atk!, family: f, w: bp.basicWeights.attack * mult.attack }))
     : [{ source: atk!, family: null, w: bp.basicWeights.attack * BASIC_FAMILY_COUNT * mult.attack }];
   const total = basic.reduce((a, x) => a + x.w, 0);
   return basic.map((x) => ({ source: x.source, family: x.family, chance: total > 0 ? x.w / total : 0 }));
