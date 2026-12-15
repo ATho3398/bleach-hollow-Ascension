@@ -37,6 +37,13 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export const h = el;
 
+/** 화면을 붙인 바로 뒤에 부를 것 (C.881): 화면마다 덧붙이는 것(오른쪽 위 재화 칩)을 그 화면의 첫 스타일 계산 전에 넣는다 —
+ *  화면 코드가 그리는 도중 크기를 재면(강제 레이아웃) 그 뒤에 붙인 칩 때문에 화면 전체 스타일을 한 번 더 계산한다. app.ts 가 건다 */
+let mountHook: ((app: HTMLElement, root: HTMLElement) => void) | null = null;
+export const setMountHook = (fn: ((app: HTMLElement, root: HTMLElement) => void) | null): void => {
+  mountHook = fn;
+};
+
 /** 앱 틀: root > .bha-stage > main.bha-app. fixed = 스크롤 없는 한 화면(전투·원정) */
 export function mountApp(root: HTMLElement, opts: { fixed?: boolean; cls?: string } = {}, ...nodes: (Node | string)[]): HTMLElement {
   const stage = el('div', 'bha-stage');
@@ -45,6 +52,7 @@ export function mountApp(root: HTMLElement, opts: { fixed?: boolean; cls?: strin
   stage.append(app);
   endScreen(root); // 앞 화면이 screenSignal 로 건 리스너를 푼다 (C.139)
   root.replaceChildren(stage);
+  mountHook?.(app, root);
   return app;
 }
 

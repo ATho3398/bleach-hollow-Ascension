@@ -100,8 +100,14 @@
 /* 두 글자 약어(허무, GDD 8-2 v6.154): 동그라미 대신 같은 높이 알약 */
 .bha-eldot--wide { width: auto; min-width: 16px; padding-inline: var(--bha-sp-1); }
 /* 속성 로고 (GDD 20-2 v6.446): 32×32 그림 90장 가로 띠를 16px 로 — 3초에 한 바퀴(광택 빛줄기 0.7초 + 쉼). 글자는 숨기고 그림만 */
-.bha-eldot--logo { background: var(--bha-eldot-img) 0 0 / 1440px 16px no-repeat; color: transparent; text-shadow: none; image-rendering: pixelated; animation: bha-eldot-shine 3s steps(90) infinite; }
-@keyframes bha-eldot-shine { to { background-position: -1440px 0; } }
+.bha-eldot--logo { background: var(--bha-eldot-img) 0 0 / 1440px 16px no-repeat; color: transparent; text-shadow: none; image-rendering: pixelated; animation: bha-eldot-shine 3s linear infinite; }
+/* C.881 (창 열 때 끊김·화면 내내 다시 그리기): 90장 띠에서 빛줄기가 지나가는 것은 앞 21장(scripts/icons/element-logo.py SWEEP_FRAMES)뿐이고 뒤 69장은 같은 그림이다.
+   예전 steps(90) 은 같은 그림인 2.3초 동안에도 1초에 30번 자리를 바꿔 로고마다 다시 그렸다(책장 = 로고 63개). 보이는 것은 그대로 — 0~21번 장을 한 장씩(22칸, 1칸 = 1/90) 넘기고 22번 장(멈춘 그림)에서 끝까지 선다 */
+@keyframes bha-eldot-shine {
+  0% { background-position: 0 0; animation-timing-function: steps(22); }
+  24.444444% { background-position: -352px 0; animation-timing-function: step-end; }
+  100% { background-position: -352px 0; }
+}
 .bha-elmarks { display: inline-flex; gap: var(--bha-sp-2); }
 
 /* =========================================================

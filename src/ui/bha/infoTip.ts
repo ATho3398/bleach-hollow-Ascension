@@ -45,6 +45,9 @@ function bodyNodes(body: InfoBody): HTMLElement[] {
   });
 }
 
+/** 터치가 주 입력인가 (올려 두기가 없는 기기 — 폰·태블릿) */
+const touchFirst = (): boolean => typeof matchMedia === 'function' && matchMedia('(hover: none)').matches;
+
 /** ⓘ 버튼 하나. body 는 열 때마다 읽는다(함수면 지금 값으로) */
 export function infoTip(label: string, body: InfoBody | (() => InfoBody)): HTMLButtonElement {
   const b = el('button', 'bha-info');
@@ -179,7 +182,9 @@ export function infoTip(label: string, body: InfoBody | (() => InfoBody)): HTMLB
     else open(true);
   });
   b.addEventListener('pointerenter', (e) => {
-    if (e.pointerType === 'mouse') open(false);
+    // 터치가 주 입력인 기기(폰)에서는 올려서 열지 않는다 (C.881): 화면을 눌러 새 화면이 뜨면 브라우저가 누른 자리의 새 요소에 '마우스 올림'을 흉내 내 보내는데,
+    // 그 자리에 ⓘ 가 있으면 설명 창이 저절로 열리며 창 열기를 더 늦췄다(상태 화면 약 20ms, CPU 6배 느림). 폰은 눌러서 연다
+    if (e.pointerType === 'mouse' && !touchFirst()) open(false);
   });
   b.addEventListener('pointerenter', () => window.clearTimeout(leaveTimer));
   b.addEventListener('pointerleave', (e) => {

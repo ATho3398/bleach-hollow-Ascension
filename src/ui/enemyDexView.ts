@@ -14,7 +14,7 @@ import { tintStillImg } from './bha/artTint';
 import { h, icon } from './bha/dom';
 import { elementMark, paintElement } from './bha/element';
 import { lcdHead, lcdPage, selectLast } from './bha/lcdpage';
-import { dexCaption, dexCard, dexGrid, dexSortButton } from './bha/dexGrid';
+import { dexCaption, dexCard, dexGrid, dexSortButton, fillChunked } from './bha/dexGrid';
 import { itemDialog } from './bha/itemUi';
 import { logoMark } from './bha/logo';
 import { shownName } from './displayName';
@@ -161,7 +161,7 @@ export function enemyDexView(root: HTMLElement, faction: FactionConfig, save: Sa
       }
       nodes.push(cardOf(faction, c, dex, persist));
     }
-    grid.replaceChildren(...nodes);
+    void fillChunked(grid, nodes); // 처음엔 보이는 칸만, 나머지는 다음 프레임부터 (C.881)
     grid.scrollTop = 0;
   };
   fill();

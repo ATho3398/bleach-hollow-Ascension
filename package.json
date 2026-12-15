@@ -19,6 +19,7 @@
     "gen:forms": "vite-node scripts/gen-forms.ts",
     "fx": "node scripts/pixelfx/fx.mjs",
     "fx:fetch": "node scripts/pixelfx/fetch.mjs",
+    "perf:open": "node scripts/perf/open-windows.cjs",
     "ui:audit": "node scripts/ui-audit.cjs",
     "ui:audit:quick": "UI_AUDIT_QUICK=1 node scripts/ui-audit.cjs",
     "ui-audit": "node scripts/ui-audit/audit.cjs",

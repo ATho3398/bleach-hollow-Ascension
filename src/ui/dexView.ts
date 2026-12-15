@@ -14,7 +14,7 @@ import { roomOf, type FactionConfig } from '../engine/faction';
 import { newDexSortState } from '../engine/dexSort';
 import { noEvolutionLabel, type SaveData } from '../game';
 import { h, icon } from './bha/dom';
-import { dexCaption, dexCard, dexGrid, dexSortButton } from './bha/dexGrid';
+import { dexCaption, dexCard, dexGrid, dexSortButton, fillChunked } from './bha/dexGrid';
 import { lcdHead, lcdPage, selectLast } from './bha/lcdpage';
 import { elementDot, paintElement } from './bha/element';
 import { imageArt, itemDialog } from './bha/itemUi';
@@ -147,7 +147,7 @@ export function dexView(root: HTMLElement, faction: FactionConfig, save: SaveDat
       }
       nodes.push(e.kind === 'form' ? formCardOf(faction, e.form, unlocked, currentForm?.id ?? null) : cellCardOf(faction, e.cell, lookDex, currentCell?.key === e.cell.key ? currentForm : null));
     }
-    grid.replaceChildren(...nodes);
+    void fillChunked(grid, nodes); // 처음엔 보이는 칸만, 나머지는 다음 프레임부터 (C.881)
     grid.scrollTop = 0;
   };
   fill();

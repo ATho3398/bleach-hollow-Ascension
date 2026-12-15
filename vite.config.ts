@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { defineConfig, type UserConfig } from 'vite';
+import { splitIsListsPlugin } from './scripts/css/splitIsLists';
 
 // 버전 표시: 빌드 시점의 git 짧은 커밋 해시와 빌드 날짜(UTC). git 이 없으면 dev
 function gitCommit(): string {
@@ -144,6 +145,8 @@ const STUDIO_CONFIG = {
 export default defineConfig(({ mode }) => (mode === 'studio' ? STUDIO_CONFIG : ({
   base: './',
   plugins: [pwaPlugin()],
+  // 선택자 변환 (C.881, GDD 17절): 맨 끝이 여러 갈래 :is()/:where() 뿐인 규칙을 갈래마다 나눠 브라우저가 '모든 요소'에 대 보지 않게 — 뜻·우선순위 그대로 (scripts/css/splitIsLists.ts)
+  css: { postcss: { plugins: [splitIsListsPlugin()] } },
   build: {
     rollupOptions: {
       output: {

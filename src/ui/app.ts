@@ -70,7 +70,7 @@ import { confirmDialog } from './confirmDialog';
 import { signalHold } from './bha/hold';
 import { IDLE, rotateStep, type RotateEvent, type RotateState } from './bha/rotateResume';
 import { afterTutorials, blockInput, coverTutorials, getOverlayHost, registerLayer } from './bha/overlayHost';
-import { button, el, mountApp, notice, panel } from './bha/dom';
+import { button, el, mountApp, notice, panel, setMountHook } from './bha/dom';
 import { BUILD_ID, setUpdateHost } from '../pwa';
 import { CLOUD_BOOT_WAIT_MS, CloudSync, deviceLabel, firstGateNote, markLoginGateDone, needsLoginGate, type ActiveDevice } from '../cloudSave';
 import { discardConfirmDialog, GATE_TEXT, loginGateDialog, otherDeviceDialog, type CloudUi } from './cloudView';
@@ -286,7 +286,7 @@ export function startApp(host: HTMLElement): void {
   installAppAway();
   /** 화면 하나를 스택에 쌓고 그린다 (그릴 때마다 창 스크롤을 맨 위로). 배경 음악(GDD 24-4): 둥지 메뉴 화면은 nest, 잠긴 흐름(전투·원정·연출)은 그 화면이 정한다(null) */
   const open = (id: string, render: () => void, locked = false, track: BgmTrack | null = locked ? null : 'nest') =>
-    nav.push({ id, locked, render: () => { if (track) setBgm(track); render(); root.scrollTop = 0; } });
+    nav.push({ id, locked, render: () => { if (track) setBgm(track); render(); tickCorner(); root.scrollTop = 0; } }); // 재화 칩을 스타일 계산 전에 붙인다 — 아래 scrollTop 이 화면 전체 스타일·레이아웃을 한 번 계산하므로 그 뒤에 붙이면 두 번 계산 (C.881)
 
   // ── 우라하라 남은 시간 칩 (GDD 5-5, C.549): 와 있는 동안 방·월드맵·시장·모험 준비 화면 머리 줄 오른쪽(누르면 시장 우라하라 창), 우라하라 창·모험 걷기·전투는 표시만.
   //    1초마다 남은 시간을 고치고, 15분이 지나면 떠나보낸다(런 로그 leave) — 앱을 껐다 켜도 실제 시각 기준. 화면이 바뀌면 바로 다시 붙인다 ──
@@ -338,6 +338,10 @@ export function startApp(host: HTMLElement): void {
     if (!app || !kind) return void root.querySelector('.bha-corner')?.remove();
     placeCorner(app, kind, save!, sp ? specialDungeonLabels(getFaction(save!.factionId)).tickets[sp.slice('special-'.length) as 'daily' | 'boss' | 'raid'] : undefined);
   };
+  // 창 열 때 끊김 (C.881): 재화 칩을 그 화면의 첫 스타일 계산 전에 붙인다 — 나중에(변화 감시 뒤) 붙이면 화면 전체 스타일을 한 번 더 계산했다(상태 화면 약 +34ms, CPU 6배 느림).
+  // ① 화면을 붙이는 순간(mountApp — 화면 코드가 그리는 도중 크기를 재기 전) ② 화면을 다 그린 뒤(data-screen 으로 칩 종류가 갈리는 특수던전 탭)
+  setMountHook((_app, mounted) => { if (mounted === root) tickCorner(); });
+  nav.onRendered = () => tickCorner();
   /** 칩을 누름: 시장의 우라하라 창으로 (시장에 있으면 창만 연다) */
   const goWanderer = (faction: FactionConfig, s: SaveData): void => {
     if (!wandererHere(s)) return;

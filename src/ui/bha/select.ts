@@ -44,7 +44,14 @@ export class ScreenStack {
   private saved = new WeakMap<ScreenEntry, unknown>();
   /** 스택이 바뀐 뒤 부른다 — 아래 → 위 id, 잠긴 화면은 'id!' (뒤로 검수 scripts/back-audit.cjs 가 읽는 표지 data-bha-nav, C.666) */
   onChange: ((ids: string[]) => void) | null = null;
+  /** 화면을 그린 바로 뒤(같은 작업 안, 브라우저가 스타일을 계산하기 전)에 부른다 — 화면마다 덧붙이는 것(오른쪽 위 재화 칩)을 첫 스타일 계산에 함께 넣으려고 (C.881) */
+  onRendered: (() => void) | null = null;
   constructor(private readonly memory: FocusMemory | null = null) {}
+
+  private draw(e: ScreenEntry): void {
+    e.render();
+    this.onRendered?.();
+  }
 
   /** 아래 → 위 화면 id */
   get ids(): string[] {
@@ -61,7 +68,7 @@ export class ScreenStack {
     const t = this.top!;
     if (this.memory && this.saved.has(t)) this.memory.restore(this.saved.get(t));
     this.changed();
-    t.render();
+    this.draw(t);
   }
 
   get size(): number {
@@ -78,7 +85,7 @@ export class ScreenStack {
     if (below && this.memory) this.saved.set(below, this.memory.save());
     this.entries.push(e);
     this.changed();
-    e.render();
+    this.draw(e);
   }
 
   /** 맨 위 화면을 다른 화면으로 바꾼다 (같은 흐름 안의 이동: 원정 → 전투 → 결과). 비어 있으면 push */
@@ -87,7 +94,7 @@ export class ScreenStack {
     // 바꿔 넣을 때는 아래 화면의 기억을 그대로 둔다(아래 화면에서 나간 때의 칸)
     this.entries.push(e);
     this.changed();
-    e.render();
+    this.draw(e);
   }
 
   /** 스택을 비우고 홈 하나만 남긴다 */

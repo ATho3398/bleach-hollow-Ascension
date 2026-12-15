@@ -54,6 +54,47 @@ export function dexGrid(label: string): HTMLElement {
   return grid;
 }
 
+/** 지금 그 칸을 채우는 중인 작업 (새로 채우면 앞 작업은 그만둔다) */
+const filling = new WeakMap<HTMLElement, object>();
+/** 처음에 붙이는 칸 수: 첫 화면(한 줄 8칸 × 두 줄)과 그 아래 줄 일부 — 바닥 '더 있음' 띠가 처음부터 맞게 뜬다 */
+export const DEX_FIRST_FILL = 20;
+/** 그 뒤 프레임마다 붙이는 칸 수 */
+export const DEX_FILL_STEP = 16;
+
+/**
+ * 긴 목록 나눠 그리기 (C.881 — 창 열 때 끊김): 처음엔 보이는 만큼(first)만 붙이고 나머지는 다음 프레임부터 step 개씩 붙인다.
+ * 칸 순서·모양·개수는 한꺼번에 붙일 때와 같다(다 붙는 데 몇 프레임). 그사이 다시 채우거나(정렬) 화면을 떠나면 남은 것은 버린다.
+ * requestAnimationFrame 이 없으면(테스트) 한꺼번에. 돌려주는 값 = 다 붙었을 때 끝나는 약속
+ */
+export function fillChunked(box: HTMLElement, nodes: readonly Node[], first = DEX_FIRST_FILL, step = DEX_FILL_STEP): Promise<void> {
+  const token = {};
+  filling.set(box, token);
+  if (typeof requestAnimationFrame !== 'function' || nodes.length <= first) {
+    box.replaceChildren(...nodes);
+    return Promise.resolve();
+  }
+  box.replaceChildren(...nodes.slice(0, first));
+  let at = first;
+  let waited = false;
+  return new Promise((done) => {
+    const more = (): void => {
+      if (filling.get(box) !== token) return done(); // 다시 채웠다(정렬 바꿈)
+      if (!box.isConnected) {
+        // 화면에 붙기 전에 채우기 시작했으면 한 프레임 기다려 주고, 그래도 없으면 화면을 떠난 것
+        if (waited) return done();
+        waited = true;
+        return void requestAnimationFrame(more);
+      }
+      box.append(...nodes.slice(at, at + step));
+      at += step;
+      if (at < nodes.length) return void requestAnimationFrame(more);
+      box.dispatchEvent(new Event('scroll')); // 바닥 '더 있음' 띠가 늘어난 길이에 맞게
+      done();
+    };
+    requestAnimationFrame(more);
+  });
+}
+
 /** 정렬 버튼: '정렬 · 기본' — 누를 때마다 onNext 가 다음 기준을 돌려준다 */
 export function dexSortButton(cur: DexSortKey, onNext: () => DexSortKey): HTMLButtonElement {
   const b = button({ label: '', size: 'small', onClick: () => paint(onNext()) });
