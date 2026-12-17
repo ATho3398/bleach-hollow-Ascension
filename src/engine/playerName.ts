@@ -29,12 +29,12 @@ export function nameMax(s: string): number {
 }
 
 const MESSAGE: Record<Exclude<NameProblem, 'long'>, string> = {
-  empty: '이름이 비어 있다',
-  space: '띄어쓰기는 쓸 수 없다',
-  digit: '숫자는 쓸 수 없다',
-  jamo: '자음·모음만 따로 쓸 수 없다',
-  symbol: '기호는 쓸 수 없다',
-  other: '한글과 영어만 쓸 수 있다',
+  empty: '이름이 비어 있습니다',
+  space: '띄어쓰기는 쓸 수 없습니다',
+  digit: '숫자는 쓸 수 없습니다',
+  jamo: '자음·모음만 따로 쓸 수 없습니다',
+  symbol: '기호는 쓸 수 없습니다',
+  other: '한글과 영어만 쓸 수 있습니다',
 };
 
 /** 이름 검사. 통과하면 NFC 로 맞춘 이름을 돌려준다 (자르거나 공백을 지우지 않는다 — 고칠 곳을 안내한다) */
@@ -50,9 +50,9 @@ export function checkName(raw: string): NameCheck {
   if (chars.some(isJamo)) return fail('jamo', MESSAGE.jamo);
   if (chars.some((c) => !isHangul(c) && !isLatin(c))) return fail(chars.some(isSymbol) ? 'symbol' : 'other', chars.some(isSymbol) ? MESSAGE.symbol : MESSAGE.other);
   const hangul = chars.filter(isHangul).length;
-  if (hangul === 0 && chars.length > NAME_RULE.latinMax) return fail('long', `영어는 ${NAME_RULE.latinMax}자까지다`);
-  if (hangul === chars.length && hangul > NAME_RULE.hangulMax) return fail('long', `한글은 ${NAME_RULE.hangulMax}자까지다`);
-  if (width > NAME_RULE.widthMax) return fail('long', `섞어 쓰면 ${NAME_RULE.widthMax}칸까지다 (한글 1자 = 2칸)`);
+  if (hangul === 0 && chars.length > NAME_RULE.latinMax) return fail('long', `영어는 ${NAME_RULE.latinMax}자까지입니다`);
+  if (hangul === chars.length && hangul > NAME_RULE.hangulMax) return fail('long', `한글은 ${NAME_RULE.hangulMax}자까지입니다`);
+  if (width > NAME_RULE.widthMax) return fail('long', `섞어 쓰면 ${NAME_RULE.widthMax}칸까지입니다 (한글 1자 = 2칸)`);
   return { ok: true, name: s, width, max };
 }
 
@@ -66,7 +66,7 @@ export function parseName(raw: unknown): string | null {
 /** 규칙 안내 한 줄 (화면 공용) */
 export const NAME_RULE_LINE = `한글 ${NAME_RULE.hangulMax}자 · 영어 ${NAME_RULE.latinMax}자까지 · 섞으면 한글 1자 = 영어 2자`;
 /** 두 화면·설정 공용 한 줄 (GDD 199장 6) */
-export const IDENTITY_LATER_LINE = '이름과 성별은 나중에 설정에서 바꿀 수 있다.';
+export const IDENTITY_LATER_LINE = '이름과 성별은 나중에 설정에서 바꿀 수 있습니다.';
 
 /**
  * 무작위 이름 (GDD 13절 v6.414): 종족 설정 randomNames 중 이름 규칙에 맞는 것 하나. 목록이 비었거나 맞는 게 없으면 null.

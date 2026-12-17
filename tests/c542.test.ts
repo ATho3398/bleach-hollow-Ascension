@@ -72,8 +72,8 @@ describe('4단계 전 수련 잠김', () => {
     expect(ascend!.open).toBe(false);
     // 옛 값: train.sub '잠김' + 목록 행 자물쇠 — C.561: 카드 그림 위 자물쇠 + 조건 한 줄, 카드는 눌리지 않음
     expect(train!.lockText).toBe(trainingLockedText(f));
-    expect(train!.lockText).toBe('바스트로데가 되면 본능 수련이 열린다.');
-    expect(ascend!.lockText).toBe('바스트로데가 되면 아란칼화가 열린다.');
+    expect(train!.lockText).toBe('바스트로데가 되면 본능 수련이 열립니다.');
+    expect(ascend!.lockText).toBe('바스트로데가 되면 아란칼화가 열립니다.');
     expect(hall).toContain("`bha-thall__card${c.open ? '' : ' is-locked'}");
     expect(hall).toContain("b.disabled = !c.open;");
     expect(app).toContain('onTrain: () => { if (!trainLocked(s) && !careBlocked(s)) open(\'training\', () => renderTraining(faction, s)); },');

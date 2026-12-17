@@ -64,7 +64,7 @@ export function tutorialAbsorbView(root: HTMLElement, faction: FactionConfig, ex
   const pick = el('div', 'bha-stack bha-absorb__pick');
   pick.append(picker.actions, picker.desc, picker.go);
   lcdPage(root, { cls: 'bha-absorbpage bha-tutabsorb', cols: 'minmax(0, 1.1fr) minmax(0, 0.9fr)' }, head(`첫 ${act}`), [
-    el('p', 'bha-dim bha-absorb__lead', `${foe}을(를) 쓰러뜨렸다.`),
+    el('p', 'bha-dim bha-absorb__lead', `${foe}을(를) 쓰러뜨렸습니다.`),
     pick,
   ], [
     // GDD 243장 5: 갈래 설명과 어긋나던 '어느 갈래를 골라도 같다' 문구 삭제 — 빈 오른쪽엔 쓰러뜨린 적 카드. 갈래 설명은 안내 카드가 버튼 하나씩 (245장 5)
@@ -83,7 +83,7 @@ export function tutorialAbsorbView(root: HTMLElement, faction: FactionConfig, ex
       grid.append(c);
     }
     const next = button({ label: '계속', icon: 'i-chevron-right', variant: 'primary', block: true, onClick: onDone });
-    lcdPage(root, { cls: 'bha-absorbpage bha-tutabsorb', cols: 'minmax(0, 1fr) minmax(0, 1fr)' }, head('모든 능력치가 올랐다'), [
+    lcdPage(root, { cls: 'bha-absorbpage bha-tutabsorb', cols: 'minmax(0, 1fr) minmax(0, 1fr)' }, head('모든 능력치가 올랐습니다'), [
       el('p', 'bha-dim bha-absorb__lead', `첫 ${act} — 모든 능력치 노력치 +${BALANCE.provisional.tutorialRun.statEv}`),
       grid,
     ], [

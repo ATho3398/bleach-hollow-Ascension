@@ -67,7 +67,7 @@ export function rebirthLists(faction: FactionConfig): { resets: string[]; keeps:
       `단계·진화체 → 1단계 ${faction.tierNames[0]}`,
       '진화 걸음',
       `${faction.rankBattleName} 번호·전적`,
-      `노력치 (${rate}%는 다음 생에 쌓인다)`,
+      `노력치 (${rate}%는 다음 생에 쌓입니다)`,
       `${faction.riskGaugeName} 0 · 배부름·컨디션 처음 값`,
       '사냥터는 단계에 맞춰 다시 1곳부터',
     ],
@@ -125,9 +125,9 @@ export function rebirthConfirmView(dev: Device, faction: FactionConfig, save: Sa
   const next = button({ label: '다음 — 최종 확인', icon: 'i-chevron-right', variant: 'danger', block: true, disabled: blocked, onClick: () => hd.onNext() });
   next.dataset.sc = 'rebirth-next';
   const right: HTMLElement[] = [info];
-  if (blocked) right.push(notice('danger', '진행 중인 모험이 있다. 모험을 끝내고 돌아와야 환생할 수 있다.', { icon: 'i-broken' }));
+  if (blocked) right.push(notice('danger', '진행 중인 모험이 있습니다. 모험을 끝내고 돌아와야 환생할 수 있습니다.', { icon: 'i-broken' }));
   right.push(next);
-  const page = lcdPage(dev.view, { cls: 'bha-rebirth-page' }, head, [listPanel('초기화된다', lists.resets, '초기화되는 것'), listPanel('남는다', lists.keeps, '남는 것')], right);
+  const page = lcdPage(dev.view, { cls: 'bha-rebirth-page' }, head, [listPanel('초기화되는 것', lists.resets, '초기화되는 것'), listPanel('남는 것', lists.keeps, '남는 것')], right);
   requestAnimationFrame(() => { if (page.left.isConnected) colMoreHint(page.left); }); // C.873 ui:audit: 왼쪽 열이 넘치면 바닥 '▼ 더 있음' — '남는다' 마지막 줄이 반쯤 잘린 채 끝나 보였다
 }
 
@@ -152,7 +152,7 @@ export function rebirthCapText(count: number, bonusNow: number, gain: number): s
 
 /** 최종 확인(확인 2) 문구 */
 export function rebirthFinalText(faction: FactionConfig): { title: string; body: string } {
-  return { title: `${faction.rebirth.name} 최종 확인`, body: '되돌릴 수 없다. 흡수한 블록은 전부 이어진다. (직전 상태는 자동 백업된다)' };
+  return { title: `${faction.rebirth.name} 최종 확인`, body: '되돌릴 수 없습니다. 흡수한 블록은 전부 이어집니다. (직전 상태는 자동 백업됩니다)' };
 }
 
 /** 연출 길이(ms): 빛 속에서 1단계 모습이 드러나는 애니(진화 연출과 같은 reveal)가 끝나면 결과 */

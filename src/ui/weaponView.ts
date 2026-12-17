@@ -203,7 +203,7 @@ export function weaponAbilityBox(faction: FactionConfig, save: SaveData): HTMLEl
   box.setAttribute('aria-label', '무기 능력');
   box.append(h('b', 'bha-wpability__title', '무기 능력'));
   const body = h('div', 'bha-wpability__body');
-  if (ability.length === 0) body.append(h('p', 'bha-wpability__none', '고유 능력 없음 — 4단계 진화체부터 무기 능력이 붙는다'));
+  if (ability.length === 0) body.append(h('p', 'bha-wpability__none', '고유 능력 없음 — 4단계 진화체부터 무기 능력이 붙습니다'));
   for (const l of ability) {
     const p = h('p', 'bha-wpability__line');
     p.append(h('b', '', `${l.label} `));
@@ -296,7 +296,7 @@ function partInfo(faction: FactionConfig, save: SaveData, p: WeaponPart, enhance
     enhanceLabel: cost ? `강화 +${lv + 1}` : '최대 강화',
     why, act: 'weapon-enhance', eyebrow: weaponPartName(faction, p),
     onEnhance: enhance, onBulk: bulk,
-    note: locked ? '모험 중에는 강화·각인을 바꿀 수 없다.' : null,
+    note: locked ? '모험 중에는 강화·각인을 바꿀 수 없습니다.' : null,
   });
 }
 
@@ -310,7 +310,7 @@ function openBulkEnhance(faction: FactionConfig, save: SaveData, p: WeaponPart, 
     id: `weapon-bulk-${p}`, name: weaponPartName(faction, p), art: iconArt('v2-refine'), from, reach, hardMax: WEAPON_MAX_LEVEL,
     capNote: (r) => {
       const next = weaponCostBetween(from, r + 1);
-      return fixParticles(`${next.gold > have.gold ? '골드' : faction.refineStoneName}이(가) 모자라 +${r}까지 올릴 수 있다`);
+      return fixParticles(`${next.gold > have.gold ? '골드' : faction.refineStoneName}이(가) 모자라 +${r}까지 올릴 수 있습니다`);
     },
     rows: (t) => {
       const need = weaponCostBetween(from, t);
@@ -332,13 +332,13 @@ function engraveInfo(faction: FactionConfig, save: SaveData, changed: () => void
   const head = h('div', 'bha-wpinfo__head');
   head.append(h('h2', 'bha-wpinfo__name', weaponPartName(faction, 'engrave')), h('span', 'bha-wpinfo__lv', engraveFillText(save.weapon)));
   box.append(head, engraveSlots(faction, save, changed));
-  box.append(h('p', 'bha-hgcap', '칸을 눌러 각인석을 박거나 바꾼다. 뺀 각인석은 가방으로 돌아온다.'));
+  box.append(h('p', 'bha-hgcap', '칸을 눌러 각인석을 박거나 바꿉니다. 뺀 각인석은 가방으로 돌아옵니다.'));
   if (toEnhance) {
     const btn = button({ label: '각인 강화', icon: 'i-plus', variant: 'primary', block: true, onClick: toEnhance });
     btn.dataset.act = 'engrave-enhance';
     box.append(btn);
   }
-  if (save.activeExpedition != null) box.append(h('p', 'bha-eqnote', '모험 중에는 강화·각인을 바꿀 수 없다.'));
+  if (save.activeExpedition != null) box.append(h('p', 'bha-eqnote', '모험 중에는 강화·각인을 바꿀 수 없습니다.'));
   return box;
 }
 
@@ -365,7 +365,7 @@ function engraveSlots(faction: FactionConfig, save: SaveData, changed: () => voi
 
 /** 각인석 고르기 (C.583 그대로): 지금 든 것 빼기 + 가진 각인석 목록 */
 function pickEngraveStone(faction: FactionConfig, save: SaveData, slot: number, changed: () => void): void {
-  if (save.activeExpedition != null) return void showToast({ eyebrow: faction.weaponName, title: '모험 중에는 바꿀 수 없다', meta: '' }, 0, 2400);
+  if (save.activeExpedition != null) return void showToast({ eyebrow: faction.weaponName, title: '모험 중에는 바꿀 수 없습니다', meta: '' }, 0, 2400);
   const cur = save.weapon.engraves[slot] ?? null;
   const owned = Object.entries(save.shared.engraves).filter(([id, n]) => n > 0 && id !== cur).sort(([a], [b]) => a.localeCompare(b));
   const options = [
@@ -373,10 +373,10 @@ function pickEngraveStone(faction: FactionConfig, save: SaveData, slot: number, 
     ...owned.map(([id, n]) => ({ key: id, label: `${engraveName(id, faction)} (${engraveGradeName(id)}) ×${n}`, onPick: () => { if (setEngrave(save, slot, id)) changed(); } })),
   ];
   if (options.length === 0) {
-    showToast({ eyebrow: faction.weaponName, title: '박을 각인석이 없다', meta: '강적·보스 드롭·우라하라에게서 얻는다' }, 0, 2400);
+    showToast({ eyebrow: faction.weaponName, title: '박을 각인석이 없습니다', meta: '강적·보스 드롭·우라하라에게서 얻습니다' }, 0, 2400);
     return;
   }
-  pickDialog({ title: `각인 ${slot + 1}`, body: `${cur ? `지금: ${engraveName(cur, faction)}` : '빈 칸 — 박을 각인석을 고른다'} · 빼거나 바꾼 각인석은 가방으로 돌아온다.`, options, cls: options.length > 3 ? 'bha-shoppick--two' : undefined });
+  pickDialog({ title: `각인 ${slot + 1}`, body: `${cur ? `지금: ${engraveName(cur, faction)}` : '빈 칸 — 박을 각인석을 고르세요'} · 빼거나 바꾼 각인석은 가방으로 돌아옵니다.`, options, cls: options.length > 3 ? 'bha-shoppick--two' : undefined });
 }
 
 export interface WeaponTabHost {
@@ -403,8 +403,8 @@ export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabH
     if (!openPart || openPart === 'engrave') return;
     const r = enhanceWeapon(save, openPart);
     if (!r.ok) {
-      const why = r.reason === 'gold' ? '골드가 모자라다' : r.reason === 'stones' ? fixParticles(`${faction.refineStoneName}이(가) 모자라다`) : r.reason === 'max' ? '최대 강화' : '모험 중에는 강화할 수 없다';
-      showToast({ eyebrow: weaponPartName(faction, openPart), title: '강화할 수 없다', meta: why }, 0, 2400);
+      const why = r.reason === 'gold' ? '골드가 모자랍니다' : r.reason === 'stones' ? fixParticles(`${faction.refineStoneName}이(가) 모자랍니다`) : r.reason === 'max' ? '최대 강화' : '모험 중에는 강화할 수 없습니다';
+      showToast({ eyebrow: weaponPartName(faction, openPart), title: '강화할 수 없습니다', meta: why }, 0, 2400);
       return;
     }
     changed();
@@ -416,8 +416,8 @@ export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabH
     openBulkEnhance(faction, save, p, (target) => {
       const r = enhanceWeaponTo(save, p, target);
       if (!r.ok) {
-        const why = r.reason === 'gold' ? '골드가 모자라다' : r.reason === 'stones' ? fixParticles(`${faction.refineStoneName}이(가) 모자라다`) : r.reason === 'max' ? '최대 강화' : r.reason === 'expedition' ? '모험 중에는 강화할 수 없다' : '목표가 맞지 않는다';
-        showToast({ eyebrow: weaponPartName(faction, p), title: '강화할 수 없다', meta: why }, 0, 2400);
+        const why = r.reason === 'gold' ? '골드가 모자랍니다' : r.reason === 'stones' ? fixParticles(`${faction.refineStoneName}이(가) 모자랍니다`) : r.reason === 'max' ? '최대 강화' : r.reason === 'expedition' ? '모험 중에는 강화할 수 없습니다' : '목표가 맞지 않습니다';
+        showToast({ eyebrow: weaponPartName(faction, p), title: '강화할 수 없습니다', meta: why }, 0, 2400);
         return;
       }
       changed();

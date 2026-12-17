@@ -12,7 +12,7 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'u
 
 describe('180장 2 온천 가득 안내', () => {
   it('문구는 한 줄 토스트(마침표 없음)·2초', () => {
-    expect(SPA_FULL_TEXT).toBe('체력이 가득 찼다');
+    expect(SPA_FULL_TEXT).toBe('체력이 가득 찼습니다');
     expect(SPA_FULL_HOLD_MS).toBe(2000);
   });
   it('GDD v6.005: 가득 뒤 2초 머묾 알림 삭제 — 저절로 나올 때는 바로 방, 튜토리얼 회복 안내 중에는 카드 흐름이 정한다', () => {

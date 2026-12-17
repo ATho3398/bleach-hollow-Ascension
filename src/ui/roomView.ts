@@ -555,7 +555,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
     const r = useInventoryItem(save, faction, id);
     if (!r.ok) return say(r.reason);
     hd.persist();
-    const cured = r.cured?.length ? fixParticles(`${r.cured.join('·')}이(가) 풀렸다`) : undefined;
+    const cured = r.cured?.length ? fixParticles(`${r.cured.join('·')}이(가) 풀렸습니다`) : undefined;
     const to = shownNow();
     const changed = changedKeys(before, to);
     if (changed.length === 0) {
@@ -597,7 +597,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
       if (action === 'feed') {
         reaction = food ? foodReactionFor(save, food) : null; // 선호·비선호·싸구려 반응 (GDD 235장 2·3) — 먹기 전에 정한다
         const fed = food ? feedNest(save, food) : null;
-        if (!fed) return say(fixParticles(`먹을 것이 없다. 모험에서 적을 이기면 ${faction.foodGroupName}을(를) 얻는다.`));
+        if (!fed) return say(fixParticles(`먹을 것이 없습니다. 모험에서 적을 이기면 ${faction.foodGroupName}을(를) 얻습니다.`));
         if (fed === 'full') {
           // 배부름 가득 (GDD 243장 6): 먹이 그대로·효과·교감 없음 — 말풍선만
           hd.persist();

@@ -300,7 +300,7 @@ describe('32-1 9번: 종족 분기 없음·표시 문구는 종족 설정', () =
       expect(difficultyText(f, 3)).toBe('★3');
       expect(difficultyLabels(f).locked).toContain('{tier}');
     }
-    expect(difficultyLabels({ difficulty: undefined })).toEqual({ name: '난이도', star: '★', recommended: '권장', locked: '{tier}단계에 열린다', peak: '다 키운 몸', peakFoe: '노력치·블록을 다 키운 {tier}단계({name})' });
+    expect(difficultyLabels({ difficulty: undefined })).toEqual({ name: '난이도', star: '★', recommended: '권장', locked: '{tier}단계에 열립니다', peak: '다 키운 몸', peakFoe: '노력치·블록을 다 키운 {tier}단계({name})' });
   });
   it('출발 화면: ★ 버튼 5개(잠김 자물쇠·권장 태그), 상태 막대는 마지막 단계 기준으로 고정', () => {
     const pv = src('src/ui/planView.ts');
@@ -372,8 +372,8 @@ describe('32-1 10번: 연속 클리어 (같은 ★ 클리어마다 다음 원정
   // GDD 193장 11 (C.307): 한 줄은 말로, 가산 % 는 ⓘ(difficultyDetail)
   it('출발 화면 한 줄: "★3 · 연속 4번째 · 권장 — 적이 3단계(아쥬커스)보다 조금 세고 보상이 늘어난다" + ⓘ 수치', () => {
     const f = getFaction('hollow');
-    expect(difficultyInfo(f, 3, 2, 4)).toBe('★3 · 연속 4번째 · 권장 — 적이 3단계(아쥬커스)보다 조금 세고 보상이 늘어난다');
-    expect(difficultyInfo(f, 1, 0, 0)).toBe('★1 · 권장 — 적이 1단계(호로)만큼 세다');
+    expect(difficultyInfo(f, 3, 2, 4)).toBe('★3 · 연속 4번째 · 권장 — 적이 3단계(아쥬커스)보다 조금 세고 보상이 늘어납니다');
+    expect(difficultyInfo(f, 1, 0, 0)).toBe('★1 · 권장 — 적이 1단계(호로)만큼 셉니다');
     expect(difficultyDetail(f, 3, 4).lines.slice(0, 3)).toEqual(['적 기준: 3단계(아쥬커스) · +20%', '식량·노력치: +70%', '골드: +28%']);
     expect(src('src/ui/planView.ts')).toContain('h.streak');
   });

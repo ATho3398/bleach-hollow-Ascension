@@ -101,7 +101,7 @@ describe('초월자 = 분류 조합 (GDD 12-4 v6.037)', () => {
     expect(pv.owned).toBe(true);
     expect(fusionGate(s)).toEqual({ ok: false, missing: ['owned'] });
     expect(performFusion(s).ok).toBe(false);
-    expect(fusionBlockText('owned')).toBe('이 조합의 초월자는 이미 있다 — 다른 분류로 키워라.');
+    expect(fusionBlockText('owned')).toBe('이 조합의 초월자는 이미 있습니다 — 다른 분류로 키우세요.');
   });
 });
 

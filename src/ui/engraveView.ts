@@ -39,7 +39,7 @@ export function openEngraveEnhance(faction: FactionConfig, save: SaveData, chang
     let cur = targets.find((t) => keyOf(t) === sel) ?? targets.find((t) => engravePlusCost(engraveTargetId(save, t) ?? '')) ?? targets[0] ?? null;
     sel = cur ? keyOf(cur) : null;
     if (!cur) {
-      body.replaceChildren(h('p', 'bha-faint', '강화할 각인석이 없다. 강적·보스 드롭·우라하라에게서 얻는다.'));
+      body.replaceChildren(h('p', 'bha-faint', '강화할 각인석이 없습니다. 강적·보스 드롭·우라하라에게서 얻습니다.'));
       return;
     }
     const id = engraveTargetId(save, cur)!;
@@ -57,12 +57,12 @@ export function openEngraveEnhance(faction: FactionConfig, save: SaveData, chang
     const shortStone = !!cost && save.shared.refineStones < cost.stones;
     const chips = h('div', 'bha-wpcost');
     if (cost) chips.append(costChip('v2-coin', 'bha-chip--gold', cost.gold, save.shared.tradeCoins, shortGold, '골드', false), costChip('v2-refine', '', cost.stones, save.shared.refineStones, shortStone, faction.refineStoneName, true));
-    const why = !cost ? `최대 강화 (+${ENGRAVE_PLUS_MAX})` : locked ? '모험 중에는 박힌 각인석을 강화할 수 없다' : shortGold ? '골드 모자람' : shortStone ? fixParticles(`${faction.refineStoneName} 모자람`) : null;
+    const why = !cost ? `최대 강화 (+${ENGRAVE_PLUS_MAX})` : locked ? '모험 중에는 박힌 각인석을 강화할 수 없습니다' : shortGold ? '골드 모자람' : shortStone ? fixParticles(`${faction.refineStoneName} 모자람`) : null;
     const target = cur;
     const btn = button({ label: cost ? `강화 +${p.plus + 1}` : '최대 강화', icon: 'i-plus', variant: 'primary', block: true, onClick: () => {
-      if (why !== null) return void showToast({ eyebrow: '각인 강화', title: '강화할 수 없다', meta: why }, 0, 2400);
+      if (why !== null) return void showToast({ eyebrow: '각인 강화', title: '강화할 수 없습니다', meta: why }, 0, 2400);
       const r = enhanceEngrave(save, target);
-      if (!r.ok) return void showToast({ eyebrow: '각인 강화', title: '강화할 수 없다', meta: '' }, 0, 2400);
+      if (!r.ok) return void showToast({ eyebrow: '각인 강화', title: '강화할 수 없습니다', meta: '' }, 0, 2400);
       if (target.from === 'bag') sel = keyOf({ from: 'bag', id: r.stone }); // 강화된 그 각인석을 계속 고른 채
       changed();
       draw();
@@ -112,19 +112,19 @@ export function openEngraveFuse(faction: FactionConfig, save: SaveData, changed:
     const ready = engraveFuseGrade(mats) !== null;
     const shortGold = !!info && save.shared.tradeCoins < info.gold;
     const line = h('p', 'bha-hgcap', info
-      ? `${GEAR_GRADE_NAMES[grade!]} ${ENGRAVE_FUSE_COUNT}개 → ${Math.round(info.chance * 100)}% 확률로 ${GEAR_GRADE_NAMES[info.to]} 1개 · 실패하면 재료 1개만 돌아온다`
-      : `같은 등급 각인석 ${ENGRAVE_FUSE_COUNT}개를 넣는다 — 확률로 윗등급 1개`);
+      ? `${GEAR_GRADE_NAMES[grade!]} ${ENGRAVE_FUSE_COUNT}개 → ${Math.round(info.chance * 100)}% 확률로 ${GEAR_GRADE_NAMES[info.to]} 1개 · 실패하면 재료 1개만 돌아옵니다`
+      : `같은 등급 각인석 ${ENGRAVE_FUSE_COUNT}개를 넣습니다 — 확률로 윗등급 1개`);
     const chips = h('div', 'bha-wpcost');
     if (info) chips.append(costChip('v2-coin', 'bha-chip--gold', info.gold, save.shared.tradeCoins, shortGold, '골드', false));
-    const why = !ready ? `재료 ${ENGRAVE_FUSE_COUNT}개를 넣는다` : shortGold ? '골드 모자람' : null;
+    const why = !ready ? `재료 ${ENGRAVE_FUSE_COUNT}개를 넣습니다` : shortGold ? '골드 모자람' : null;
     const btn = button({ label: '합성', icon: 'i-plus', variant: 'primary', block: true, onClick: () => {
-      if (why !== null) return void showToast({ eyebrow: '각인 합성', title: '합성할 수 없다', meta: why }, 0, 2400);
+      if (why !== null) return void showToast({ eyebrow: '각인 합성', title: '합성할 수 없습니다', meta: why }, 0, 2400);
       const r = fuseEngraves(save, mats, rand);
-      if (!r.ok) return void showToast({ eyebrow: '각인 합성', title: '합성할 수 없다', meta: '' }, 0, 2400);
+      if (!r.ok) return void showToast({ eyebrow: '각인 합성', title: '합성할 수 없습니다', meta: '' }, 0, 2400);
       mats = [];
       changed();
       draw();
-      showToast({ eyebrow: r.success ? '각인 합성 성공' : '각인 합성 실패', title: `${engraveName(r.stone, faction)} (${engraveGradeName(r.stone)})`, meta: r.success ? '윗등급 각인석을 얻었다' : '재료 1개만 돌아왔다' }, 0, 3200);
+      showToast({ eyebrow: r.success ? '각인 합성 성공' : '각인 합성 실패', title: `${engraveName(r.stone, faction)} (${engraveGradeName(r.stone)})`, meta: r.success ? '윗등급 각인석을 얻었습니다' : '재료 1개만 돌아왔습니다' }, 0, 3200);
     } });
     btn.dataset.act = 'engrave-fuse';
     btn.classList.toggle('is-disabled', why !== null);
@@ -143,7 +143,7 @@ export function openEngraveFuse(faction: FactionConfig, save: SaveData, changed:
       row.dataset.fuseStone = id;
       list.append(row);
     }
-    if (stock.length === 0) list.append(h('p', 'bha-faint', grade ? '같은 등급 각인석이 더 없다.' : '합성할 각인석이 없다(강화하지 않은 노말~영웅 각인석).'));
+    if (stock.length === 0) list.append(h('p', 'bha-faint', grade ? '같은 등급 각인석이 더 없습니다.' : '합성할 각인석이 없습니다(강화하지 않은 노말~영웅 각인석).'));
     body.replaceChildren(col(h('small', 'bha-faint', '넣을 각인석 (누르면 넣기 · 재료 칸을 누르면 빼기)'), list), col(slots, line, chips, btn));
   };
   draw();

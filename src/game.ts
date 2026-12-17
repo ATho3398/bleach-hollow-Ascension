@@ -2126,24 +2126,24 @@ export function synthPreview(factionId: string, ids: readonly (string | null)[])
  *  재료는 장수만큼 가방에서 빠진다(같은 타일을 두 칸에 넣으면 2장) */
 export function synthesizeTiles(save: SaveData, ids: readonly string[], rand: () => number = Math.random): SynthResult {
   const cost = BALANCE.provisional.tileVariants.synthCost;
-  if (ids.length !== cost) return { ok: false, reason: `타일 ${cost}장이 필요하다` };
+  if (ids.length !== cost) return { ok: false, reason: `타일 ${cost}장이 필요합니다` };
   for (const id of ids) {
     try {
       getTile(id);
     } catch {
-      return { ok: false, reason: '모르는 타일이다' };
+      return { ok: false, reason: '모르는 타일입니다' };
     }
-    if (!synthMaterialOk(save.factionId, id)) return { ok: false, reason: '합성할 수 없는 타일이다' };
+    if (!synthMaterialOk(save.factionId, id)) return { ok: false, reason: '합성할 수 없는 타일입니다' };
   }
   const need = new Map<string, number>();
   for (const id of ids) need.set(id, (need.get(id) ?? 0) + 1);
-  for (const [id, n] of need) if ((save.tiles.collection[id] ?? 0) < n) return { ok: false, reason: ids.every((x) => x === ids[0]) ? `같은 타일 ${cost}장이 필요하다` : '가진 장수가 모자라다' };
+  for (const [id, n] of need) if ((save.tiles.collection[id] ?? 0) < n) return { ok: false, reason: ids.every((x) => x === ids[0]) ? `같은 타일 ${cost}장이 필요합니다` : '가진 장수가 모자랍니다' };
   const pv = synthPreview(save.factionId, ids);
   let up: string;
   if (pv.kind === 'same') up = pv.upgradedId;
   else {
     const pool = synthRandomPool(save.factionId);
-    if (pool.length === 0) return { ok: false, reason: '합성할 수 없는 타일이다' };
+    if (pool.length === 0) return { ok: false, reason: '합성할 수 없는 타일입니다' };
     up = pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))]!;
   }
   for (const [id, n] of need) save.tiles.collection[id] = (save.tiles.collection[id] ?? 0) - n;
@@ -2306,7 +2306,7 @@ export function performEvolution(save: SaveData, nowMs: number = Date.now(), car
   const { build: _build, ...ctx } = judgeContextOf(save, care);
   // opts.forceFormId = 테스트 모드 '진화'(GDD 17절 v6.313, C.607)만 넘긴다: 그 진화체로(조건 무시) · 런 로그 test 표시. 진짜 게임 진화(귀환·연출)는 넘기지 않는다
   const force = opts.forceFormId !== undefined ? tryGetForm(opts.forceFormId) : undefined;
-  if (opts.forceFormId !== undefined && !force) return { ok: false, reason: '없는 진화체다' };
+  if (opts.forceFormId !== undefined && !force) return { ok: false, reason: '없는 진화체입니다' };
   const r = evolve(save.evolution, save.build, ctx, nowMs, undefined, force);
   if (r.ok && force) r.record.test = true;
   if (r.ok) {
@@ -4311,7 +4311,7 @@ export function migrateSave(raw: unknown, min: number = saveFormatGate.min): Sav
   if (min < LEGACY_MIGRATION_FLOOR && save.meta.format < LEGACY_MIGRATION_FLOOR) save.meta.format = LEGACY_MIGRATION_FLOOR;
   // 형식 54 부터는 한 단계씩 (GDD 123장 6, C.198)
   if (!runSaveMigrations(save)) {
-    migrateRejectDetail = `형식 ${save.meta.format} → ${save.meta.format + 1} 변환 단계가 없다`;
+    migrateRejectDetail = `형식 ${save.meta.format} → ${save.meta.format + 1} 변환 단계가 없습니다`;
     return null;
   }
   if (!repairCore(save)) {
@@ -4651,8 +4651,8 @@ export function switchKitMode(save: SaveData, modeId: string, force = false): { 
 /** 초월자 전용 블록 1강 올리기 (GDD 12-4 v6.048, C.441): 지금 트랙이 초월자이고 그 초월자에 전용 블록이 있어야. 초월 조각(슬롯 공유)을 쓰고 런 로그 kitShards 'upgrade' */
 export function upgradeTranscendentBlock(save: SaveData, blockId: string, nowMs: number = Date.now()): KitUpgradeResult {
   const k = save.evolution.kit;
-  if (!save.transcendentId || !k) return { ok: false, reason: '초월자만 강화할 수 있다' };
-  if (save.activeExpedition) return { ok: false, reason: '모험 중에는 강화할 수 없다' };
+  if (!save.transcendentId || !k) return { ok: false, reason: '초월자만 강화할 수 있습니다' };
+  if (save.activeExpedition) return { ok: false, reason: '모험 중에는 강화할 수 없습니다' };
   const r = upgradeKitBlock(k, blockId, save.shared.transcendShards);
   if (!r.ok) return r;
   save.shared.transcendShards -= r.cost;
@@ -4696,13 +4696,13 @@ function isTrackShape(t: unknown): boolean {
 
 /** 트랙 뼈대·값 검사에서 처음 걸린 까닭 (한 줄, 문제없으면 null) — isTrackShape 와 같은 순서 (C.522 점검D TOP 7: 거절 이유를 구체적으로) */
 function trackShapeProblem(t: unknown): string | null {
-  if (!isRec(t)) return '트랙 내용이 객체가 아니다';
+  if (!isRec(t)) return '트랙 내용이 객체가 아닙니다';
   if (typeof t.factionId !== 'string' || !FACTIONS.some((f) => f.id === t.factionId)) return `모르는 종족 id(${String(t.factionId)})`;
   const evo = t.evolution, b = t.build, log = t.runLog;
-  if (!isRec(t.nest)) return '둥지(nest) 값이 없다';
-  if (!isRec(b) || !Array.isArray(b.owned) || !Array.isArray(b.slots)) return '블록 보유·슬롯 목록이 없다';
-  if (!isRec(evo) || typeof evo.tierIndex !== 'number' || !isRec(evo.ev) || !isRec(evo.elementAbsorbs) || !Array.isArray(evo.formHistory)) return '진화 상태(단계·능력치·속성 흡수·진화 기록)가 없다';
-  if (!isRec(log) || !Array.isArray(log.battles) || !Array.isArray(log.runs) || !Array.isArray(log.absorbs) || !isRec(log.tiers) || !Array.isArray((log.tiers as Record<string, unknown>).evolutions) || !isRec(log.risk)) return '런 로그 구조가 없다';
+  if (!isRec(t.nest)) return '둥지(nest) 값이 없습니다';
+  if (!isRec(b) || !Array.isArray(b.owned) || !Array.isArray(b.slots)) return '블록 보유·슬롯 목록이 없습니다';
+  if (!isRec(evo) || typeof evo.tierIndex !== 'number' || !isRec(evo.ev) || !isRec(evo.elementAbsorbs) || !Array.isArray(evo.formHistory)) return '진화 상태(단계·능력치·속성 흡수·진화 기록)가 없습니다';
+  if (!isRec(log) || !Array.isArray(log.battles) || !Array.isArray(log.runs) || !Array.isArray(log.absorbs) || !isRec(log.tiers) || !Array.isArray((log.tiers as Record<string, unknown>).evolutions) || !isRec(log.risk)) return '런 로그 구조가 없습니다';
   return coreValuesProblem(t.factionId, evo, b);
 }
 
@@ -4712,15 +4712,15 @@ function trackShapeProblem(t: unknown): string | null {
 function coreValuesProblem(factionId: string, evo: Record<string, unknown>, b: Record<string, unknown>): string | null {
   const ev = evo.ev as Record<string, unknown>;
   const badStat = STAT_IDS.find((k) => typeof ev[k] !== 'number' || !Number.isFinite(ev[k]));
-  if (badStat) return `능력치 ${badStat} 값이 숫자가 아니다(${String(ev[badStat])})`;
+  if (badStat) return `능력치 ${badStat} 값이 숫자가 아닙니다(${String(ev[badStat])})`;
   const tier = evo.tierIndex as number;
-  if (!Number.isInteger(tier) || tier < 0 || tier >= getFaction(factionId).tierNames.length) return `단계 번호가 범위 밖이다(${String(tier)})`;
+  if (!Number.isInteger(tier) || tier < 0 || tier >= getFaction(factionId).tierNames.length) return `단계 번호가 범위 밖입니다(${String(tier)})`;
   const owned = b.owned as unknown[];
   const badOwned = owned.find((id) => typeof id !== 'string' || !TRAITS.some((x) => x.id === id));
   if (badOwned !== undefined) return `보유 블록에 모르는 블록 id(${String(badOwned)})`;
   const slots = b.slots as unknown[];
   // 슬롯은 최소 slotCount 칸(옛 형식의 남는 칸은 허용 — 옛 세이브 마이그레이션 테스트가 4칸)
-  if (slots.length < BALANCE.absorb.slotCount) return `블록 슬롯 칸 수가 모자란다(${slots.length}/${BALANCE.absorb.slotCount})`;
+  if (slots.length < BALANCE.absorb.slotCount) return `블록 슬롯 칸 수가 모자랍니다(${slots.length}/${BALANCE.absorb.slotCount})`;
   const main = typeof b.main === 'string' && slots[0] === b.main && TRAITS.some((x) => x.id === b.main) ? b.main : null; // 노멀 메인 블록(1번 칸 잠금, C.798)은 보유 목록에 없다
   const badSlot = slots.find((id, i) => !(id === null || (typeof id === 'string' && (owned.includes(id) || (i === 0 && id === main)))));
   if (badSlot !== undefined) return `슬롯에 보유하지 않은(모르는) 블록 id(${String(badSlot)})`;
@@ -4822,13 +4822,13 @@ export function lastLoadSaveError(): string | null {
 
 /** migrateSave 가 null 을 돌려준 까닭 (같은 순서로 본다) */
 export function saveRejectReason(raw: unknown, min: number = saveFormatGate.min): string {
-  if (typeof raw !== 'object' || raw === null) return '세이브 내용이 객체가 아니다';
+  if (typeof raw !== 'object' || raw === null) return '세이브 내용이 객체가 아닙니다';
   const r = raw as { meta?: { format?: unknown }; factionId?: unknown; runLog?: unknown };
-  if (typeof r.factionId !== 'string' || !r.runLog || typeof r.meta?.format !== 'number') return '세이브에 종족·런 로그·형식 번호가 없다';
+  if (typeof r.factionId !== 'string' || !r.runLog || typeof r.meta?.format !== 'number') return '세이브에 종족·런 로그·형식 번호가 없습니다';
   const f = r.meta.format;
-  if (f > SAVE_FORMAT_VERSION) return `더 새 버전의 세이브(형식 ${f})다`;
-  if (!Number.isInteger(f) || f < 1) return `형식 번호가 이상하다(${String(f)})`;
-  if (f < min) return `옛 형식(${f})이라 이 버전에서 열지 않는다(형식 ${min}부터)`;
+  if (f > SAVE_FORMAT_VERSION) return `더 새 버전의 세이브(형식 ${f})입니다`;
+  if (!Number.isInteger(f) || f < 1) return `형식 번호가 이상합니다(${String(f)})`;
+  if (f < min) return `옛 형식(${f})이라 이 버전에서 열지 않습니다(형식 ${min}부터)`;
   // 형식 문턱은 지났다 → 변환 단계·값 검사(모르는 블록 id 등)에서 걸린 것. 사본으로 한 번 더 돌려 처음 걸린 까닭을 읽는다 (C.522 점검D TOP 7)
   let copy: unknown;
   try {

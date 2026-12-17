@@ -118,7 +118,7 @@ describe('켤 때 로그인 확인 기다림 (C.865)', () => {
     expect(d.replaced).toBe(0);
     expect(tierOf(s2, 1)).toBe(0);
     expect(readBackupMeta(s2, 1)?.reason).toBe('cloud');
-    expect(d.toasts).toContain('이 기기의 진행으로 이어 한다');
+    expect(d.toasts).toContain('이 기기의 진행으로 이어 합니다');
     expect(server.accounts.get('acct-a')!.meta.slots[0]!.summary.tierIndex).toBe(0);
   });
 

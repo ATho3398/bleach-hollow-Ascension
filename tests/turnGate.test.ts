@@ -58,7 +58,7 @@ describe('기기 연결·화면', () => {
   });
   it('안내 = 폰 그림 + 돌리는 표시 + 담백한 문구 2줄, 켜면 bha-turning + 자리 비움 turn', () => {
     const t = src('src/ui/bha/turnGate.ts');
-    expect(TURN_LINES).toEqual(['가로로 돌려서 한다', '세로 방향 고정이 켜져 있으면 제어 센터에서 끈다']);
+    expect(TURN_LINES).toEqual(['가로로 돌려서 하세요', '세로 방향 고정이 켜져 있으면 제어 센터에서 끄세요']);
     expect(t).toContain("classList.toggle('bha-turning', on)");
     expect(t).toContain("setAppAway(on, 'turn')");
     expect(t).not.toMatch(/faction|hollow|shinigami/);

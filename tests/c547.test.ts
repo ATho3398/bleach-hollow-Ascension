@@ -62,7 +62,7 @@ describe('왼쪽 = 사냥터 3곳 (이름 + 자주 나오는 속성, 잠긴 곳 
     expect(pv).toContain("icon(open ? 'i-loop' : 'i-lock')");
   });
   it("잠긴 곳을 고르면 그림 위 'n단계(이름)에 열린다' + [출발] 흐림, 원정 사냥터는 바뀌지 않는다", () => {
-    expect(pv).toContain('`${g.unlockTierIndex + 1}단계(${faction.tierNames[g.unlockTierIndex] ?? \'\'})에 열린다`');
+    expect(pv).toContain('`${g.unlockTierIndex + 1}단계(${faction.tierNames[g.unlockTierIndex] ?? \'\'})에 열립니다`');
     expect(pv).toContain('if (open) chooseGround(exp, g.id);');
     expect(pv).toContain('if (goBtn) goBtn.disabled = !open;');
     expect(pv).toContain('lock.dataset.groundLock');
@@ -82,7 +82,7 @@ describe('오른쪽 = 설명 · 난이도 ★ · 길 미리보기 · [출발]', 
   });
   it('[출발] 규칙 그대로: 체력 n% · 낮은 체력 확인 창(그만/출발) · 빈사면 창 없음', () => {
     expect(pv).toMatch(/yes: '출발', no: '그만'/);
-    expect(pv).toContain("title: '체력이 낮다'");
+    expect(pv).toContain("title: '체력이 낮습니다'");
     expect(pv).toContain('if (o.hpNoWarn || !lowDepartHp(o.hpFraction)) return o.onGo(auto);');
     expect(pv).not.toContain("hpEl.append(icon('i-heal'), '체력 '"); // C.822 체력 표기 삭제 (확인 창은 그대로)
     expect(lowDepartHp(0.3)).toBe(true);

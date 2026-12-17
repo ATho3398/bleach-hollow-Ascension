@@ -49,7 +49,7 @@ describe('C.439 합체 조건 칩 (GDD 12-2 v6.046)', () => {
     const owned = fusionConds(s).find((x) => x.key === 'owned')!;
     expect(owned.ok).toBe(false);
     expect(owned.detail).not.toContain(def.name); // C.560 (GDD 12-4 v6.242): 조합·이름 없이 막힘 이유 한 줄만
-    expect(owned.detail).toContain('이 조합의 초월자는 이미 있다 — 다른 분류로 키워라.');
+    expect(owned.detail).toContain('이 조합의 초월자는 이미 있습니다 — 다른 분류로 키우세요.');
   });
 });
 
@@ -61,7 +61,7 @@ describe('C.439 합체 창 화면 (코드 점검)', () => {
     expect(src).toMatch(/stage\.append\(parents\[0\][^;]*fusionLink\('left'\), result, fusionLink\('right'\), parents\[1\]/);
     expect(src).not.toMatch(/factionId === '(hollow|shinigami)'/);
     const pick = src.slice(src.indexOf('export function fusionPickView'), src.indexOf('/** 초월자 그림 칸'));
-    expect(pick).not.toContain('되돌릴 수 없다');
+    expect(pick).not.toContain('되돌릴 수 없습니다');
   });
   it('색은 토큰만(새 색 금지), 움직임 줄이기면 반짝임 정지, 글자 줄바꿈 대신 말줄임(세로 깨짐 방지)', () => {
     expect(block.length).toBeGreaterThan(500);

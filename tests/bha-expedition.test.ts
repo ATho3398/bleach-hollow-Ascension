@@ -26,7 +26,7 @@ describe('타일 놓기 규칙 (지금 .slot/.can/.has)', () => {
 describe('원정 상태 표시', () => {
   it('메시지 줄 종류: 전투 = fight, 휴식 = rest, 메시지 없이 허기 급상승 = warn', () => {
     expect(msgKind('battle', '조우!', false)).toBe('fight');
-    expect(msgKind('rest', '쉰다', false)).toBe('rest');
+    expect(msgKind('rest', '쉽니다', false)).toBe('rest');
     expect(msgKind('moving', '', true)).toBe('warn');
     expect(msgKind('moving', '출발!', true)).toBe('');
     expect(msgKind('moving', '', false)).toBe('');
@@ -93,8 +93,8 @@ describe('걷기 화면 머리 위 말풍선 (GDD 18-7)', () => {
     expect(bubbleText({ ...base, msg: '조우!', kind: 'fight' })).toBe('조우!');
   });
   it('배고픔 경고·일시정지·도착은 알림이 없을 때 뜬다', () => {
-    expect(bubbleText({ ...base, kind: 'warn' })).toContain('배가 빠르게 고파진다'); // C.63: 배부름 표시
+    expect(bubbleText({ ...base, kind: 'warn' })).toContain('배가 빠르게 고파집니다'); // C.63: 배부름 표시
     expect(bubbleText({ ...base, paused: true })).toBe('일시정지');
-    expect(bubbleText({ ...base, phase: 'nest-choice' })).toBe('둥지에 도착했다');
+    expect(bubbleText({ ...base, phase: 'nest-choice' })).toBe('둥지에 도착했습니다');
   });
 });

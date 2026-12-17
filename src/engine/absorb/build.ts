@@ -181,11 +181,11 @@ export type GainPlace = number | null | 'owned';
 export function gainTrait(b: BuildState, traitId: string, replaceSlot?: GainPlace): BuildResult {
   // 적 전용 속성 블록은 어떤 길로도 얻지 못한다 (C.516 장치 — 지금 적 전용 속성 없음, 허무 블록은 C.531 부터 흡수로 얻는다)
   const t = getTrait(traitId);
-  if (!isPlayerTrait(t)) return { ok: false, reason: `${elementName(t.element, '*')} 블록은 얻을 수 없다` };
+  if (!isPlayerTrait(t)) return { ok: false, reason: `${elementName(t.element, '*')} 블록은 얻을 수 없습니다` };
   // 칸·보유에는 공격 블록만 (C.755, GDD 8-3 v6.485 — 패시브·외형 파츠는 어떤 길로도 넣지 않는다)
-  if (!isSlotBlockTrait(traitId)) return { ok: false, reason: '공격 블록만 칸에 넣는다' };
-  if (t.formOnly) return { ok: false, reason: '진화체 전용 블록이다' }; // C.808: 1번 칸 지급(syncFormMain)으로만
-  if (ownsTraitBlock(b, traitId)) return { ok: false, reason: isBasicBlockTrait(traitId) ? '기본 블록이 그 역할이다' : '이미 가진 블록이다' };
+  if (!isSlotBlockTrait(traitId)) return { ok: false, reason: '공격 블록만 칸에 넣습니다' };
+  if (t.formOnly) return { ok: false, reason: '진화체 전용 블록입니다' }; // C.808: 1번 칸 지급(syncFormMain)으로만
+  if (ownsTraitBlock(b, traitId)) return { ok: false, reason: isBasicBlockTrait(traitId) ? '기본 블록이 그 역할입니다' : '이미 가진 블록입니다' };
   if (b.main && replaceSlot === 0) return { ok: false, reason: MAIN_LOCKED };
   if (replaceSlot === 'owned') {
     b.owned.push(traitId);
@@ -198,8 +198,8 @@ export function gainTrait(b: BuildState, traitId: string, replaceSlot?: GainPlac
     noteEquip(b, traitId);
     return { ok: true };
   }
-  if (replaceSlot === undefined || replaceSlot === null) return { ok: false, reason: '슬롯이 가득 찼다(교체할 슬롯을 고르거나 포기한다)' };
-  if (!Number.isInteger(replaceSlot) || replaceSlot < 0 || replaceSlot >= b.slots.length) return { ok: false, reason: '없는 슬롯이다' };
+  if (replaceSlot === undefined || replaceSlot === null) return { ok: false, reason: '슬롯이 가득 찼습니다(교체할 슬롯을 고르거나 포기합니다)' };
+  if (!Number.isInteger(replaceSlot) || replaceSlot < 0 || replaceSlot >= b.slots.length) return { ok: false, reason: '없는 슬롯입니다' };
   b.owned.push(traitId);
   b.slots[replaceSlot] = traitId;
   noteEquip(b, traitId);
@@ -207,7 +207,7 @@ export function gainTrait(b: BuildState, traitId: string, replaceSlot?: GainPlac
 }
 
 /** 1번 칸 잠금 블록을 빼거나 바꾸려 할 때 (C.798) */
-export const MAIN_LOCKED = '진화체 메인 블록은 뺄 수 없다';
+export const MAIN_LOCKED = '진화체 메인 블록은 뺄 수 없습니다';
 
 /** 이 칸이 잠긴 메인 칸인가 (C.798) */
 export function isMainSlot(b: Pick<BuildState, 'main' | 'slots'>, slot: number): boolean {
@@ -243,14 +243,14 @@ export function heldCategoryCounts(b: Pick<BuildState, 'owned' | 'slots'>, facti
 
 /** 둥지 슬롯 정리: 보유한 특성을 슬롯에 장착(이미 다른 슬롯에 있으면 그 칸은 비운다). traitId null 이면 비움 */
 export function setSlot(b: BuildState, slot: number, traitId: string | null): BuildResult {
-  if (!Number.isInteger(slot) || slot < 0 || slot >= b.slots.length) return { ok: false, reason: '없는 슬롯이다' };
+  if (!Number.isInteger(slot) || slot < 0 || slot >= b.slots.length) return { ok: false, reason: '없는 슬롯입니다' };
   if (b.main && (slot === 0 || traitId === b.main)) return { ok: false, reason: MAIN_LOCKED };
   if (traitId === null) {
     b.slots[slot] = null;
     return { ok: true };
   }
-  if (!b.owned.includes(traitId)) return { ok: false, reason: '가지고 있지 않은 블록이다' };
-  if (!isSlotBlockTrait(traitId)) return { ok: false, reason: '공격 블록만 칸에 넣는다' };
+  if (!b.owned.includes(traitId)) return { ok: false, reason: '가지고 있지 않은 블록입니다' };
+  if (!isSlotBlockTrait(traitId)) return { ok: false, reason: '공격 블록만 칸에 넣습니다' };
   const at = b.slots.indexOf(traitId);
   if (at >= 0) b.slots[at] = null;
   b.slots[slot] = traitId;

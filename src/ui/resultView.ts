@@ -47,7 +47,7 @@ function storyResultLinesBase(exp: ExpeditionState, faction: FactionConfig): str
     const gold = Math.round(BR.gold * difficultyGoldMultiplier(exp.difficulty, exp.streak));
     return [fb.won
       ? `모험 보스 ${bossName(fb.bossId, faction.id)} 처치! 보스 도감 처치 +1` // 골드 +${gold}·먹이는 전리품이라 획득 보상 바둑판 칸 (C.633)
-      : `모험 보스 ${bossName(fb.bossId, faction.id)}에게 졌다 (${hasLaps(exp) ? '마지막 바퀴' : '이번 모험'} 전리품을 잃었다)`];
+      : `모험 보스 ${bossName(fb.bossId, faction.id)}에게 졌습니다 (${hasLaps(exp) ? '마지막 바퀴' : '이번 모험'} 전리품을 잃었습니다)`];
   }
   return [];
 }
@@ -208,7 +208,7 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
 
   const seed = el('p', 'bha-faint bha-center bha-num bha-seedline');
   // 플레이어에겐 '기록을 남겼다'만, 시드·런 로그는 테스트 모드에서만 (GDD 176장 20·21 개발자 말 정리). 줄은 늘 있어 [둥지로] 자리가 같다
-  seed.append(icon('i-check', 'sm'), ' 모험 기록을 남겼다');
+  seed.append(icon('i-check', 'sm'), ' 모험 기록을 남겼습니다');
 
   const dock = el('footer', 'bha-dock bha-result__dock');
   const homeBtn = asBack(button({ label: toward(faction.nestName), icon: 'i-nest', variant: 'primary', onClick: onHome }));

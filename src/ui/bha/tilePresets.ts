@@ -117,7 +117,7 @@ export function presetPanel(h: PresetHandlers, tileName: (id: string) => string,
     } else {
       // GDD 189장 (C.298): 안내는 짧게 — 긴 설명은 title(마우스 올림)로
       const hint = el('small', 'bha-faint', list.length >= PX.max ? `최대 ${PX.max}개` : '빈 칸');
-      hint.title = list.length >= PX.max ? `프리셋은 ${PX.max}개까지` : `[저장]을 누르면 지금 배치(${limitText})를 새 프리셋으로 저장한다`;
+      hint.title = list.length >= PX.max ? `프리셋은 ${PX.max}개까지` : `[저장]을 누르면 지금 배치(${limitText})를 새 프리셋으로 저장합니다`;
       view.append(hint);
     }
 
@@ -128,7 +128,7 @@ export function presetPanel(h: PresetHandlers, tileName: (id: string) => string,
     } });
     load.dataset.presetLoad = String(sel);
     load.setAttribute('aria-label', '불러오기');
-    load.title = '불러오기: 이 프리셋대로 길에 놓는다';
+    load.title = '불러오기: 이 프리셋대로 길에 놓습니다';
     const save = button({ label: '저장', icon: 'i-plus', size: 'small', disabled: !cur && list.length >= PX.max, onClick: () => {
       const r = cur ? h.save(cur.preset.name, cur.index) : h.save('');
       note.textContent = r.ok ? (cur ? '덮어씀' : '저장함') : r.reason;
@@ -144,7 +144,7 @@ export function presetPanel(h: PresetHandlers, tileName: (id: string) => string,
     ren.dataset.presetRename = String(sel);
     const del = button({ label: '삭제', icon: 'i-close', size: 'small', variant: 'ghost', disabled: !cur, onClick: () => {
       if (!cur) return;
-      confirmDialog({ title: `${cur.preset.name} 삭제`, body: '이 프리셋을 지운다. 되돌릴 수 없다.', yes: '삭제', no: '아니요', danger: true, onYes: () => {
+      confirmDialog({ title: `${cur.preset.name} 삭제`, body: '이 프리셋을 지웁니다. 되돌릴 수 없습니다.', yes: '삭제', no: '아니요', danger: true, onYes: () => {
         if (h.remove(cur.index)) note.textContent = '지움';
         renaming = false;
         draw();

@@ -18,7 +18,7 @@ export function traitResetTargets(e: Pick<EvolutionState, 'abilities'>): string[
 
 /** 고른 특성을 지워 칸을 비운다 (품목·기록은 부르는 쪽) */
 export function applyTraitReset(e: EvolutionState, id: string): { ok: true } | { ok: false; reason: string } {
-  if (!e.abilities || !traitResetTargets(e).includes(id)) return { ok: false, reason: '비울 수 없는 특성이다' };
+  if (!e.abilities || !traitResetTargets(e).includes(id)) return { ok: false, reason: '비울 수 없는 특성입니다' };
   dropOwnedAbility(e.abilities, id);
   return { ok: true };
 }

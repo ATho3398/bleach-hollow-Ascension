@@ -108,7 +108,7 @@ describe('변환·세공·강화', () => {
     expect(legendOptAction(s, it.uid, 0, 'refine')).toMatchObject({ ok: false });
     s.shared.tradeCoins = 9999;
     s.activeExpedition = {} as SaveData['activeExpedition'];
-    expect(legendOptAction(s, it.uid, 0, 'refine')).toEqual({ ok: false, reason: '모험 중에는 할 수 없다' });
+    expect(legendOptAction(s, it.uid, 0, 'refine')).toEqual({ ok: false, reason: '모험 중에는 할 수 없습니다' });
   });
 });
 

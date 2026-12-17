@@ -228,8 +228,8 @@ describe('화면 (소스 확인)', () => {
   it('연출 중 글줄·[건너뛰기] 없음 — 애니만, 3번 터치 → "진화를 취소할까?" [취소한다] [계속]', () => {
     expect(panel).not.toContain("label: '건너뛰기'");
     expect(panel).not.toContain('cutsceneLines(');
-    expect(panel).toContain("export const EVOLVE_CANCEL_TITLE = '진화를 취소할까?';");
-    expect(panel).toMatch(/yes: '계속',\s*no: '취소한다',/);
+    expect(panel).toContain("export const EVOLVE_CANCEL_TITLE = '진화를 취소하시겠습니까?';");
+    expect(panel).toMatch(/yes: '계속',\s*no: '취소',/);
   });
   it('옛 [진화][미루기] 창 폐지 — 결과 화면 뒤 바로 연출, 방에 들어오면 남은 연출 차례를 튼다', () => {
     expect(app).not.toContain('evolveChoiceDialog');

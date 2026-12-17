@@ -119,7 +119,7 @@ function cardOf(faction: FactionConfig, card: EnemyCard, dex: EnemyDex, persist:
   if (!entry || !enemyKnown(dex, card.id)) {
     return frameEnemyCard(dexCard({
       name: '???', unknown: true, art: enemyArtBox(card.id, false, 'bha-edex__art--card'), marks: null, cls: `bha-edex__row--${card.kind}`,
-      onOpen: () => itemDialog({ heading: kindName, name: '미발견', desc: '만난 적만 보인다.', art: enemyArtBox(card.id, false, 'bha-edex__art--hero'), hero: true, cls: 'bha-dexmodal', actions: [] }),
+      onOpen: () => itemDialog({ heading: kindName, name: '미발견', desc: '만난 적만 보입니다.', art: enemyArtBox(card.id, false, 'bha-edex__art--hero'), hero: true, cls: 'bha-dexmodal', actions: [] }),
     }), card.kind);
   }
   const name = shownName(enemyDexName(card.def, faction.id));

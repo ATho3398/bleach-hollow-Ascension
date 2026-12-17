@@ -184,11 +184,11 @@ describe('241-C 7 눌러서 말 걸기', () => {
 describe('241-C 8·9·11 문구·화면 · 241-G 이름', () => {
   it("교감 설명에서 '약으로는 오르지 않는다' 삭제, 쇠약 설명 = 24시간", () => {
     const si = read('src/ui/bha/statusInfo.ts');
-    expect(si).not.toContain('약으로는 오르지 않는다');
+    expect(si).not.toContain('약으로는 오르지 않습니다');
     expect(si).toContain('안 준 지 ${CP.weakAfterHours}시간이 지나면 걸린다');
   });
   it("상태 화면: '진화할 때는 비밀이다' 글은 도움말로, '가진 것' 칸 삭제", () => {
-    expect(read('src/ui/evolutionPanel.ts')).not.toContain('진화할 때는 비밀이다');
+    expect(read('src/ui/evolutionPanel.ts')).not.toContain('진화할 때는 비밀입니다');
     expect(read('src/data/help/screens.json')).toContain('언제인지는 비밀이고');
     expect(read('src/ui/lcdScreens.ts')).not.toContain("title: '가진 것'");
   });
@@ -209,8 +209,8 @@ describe('C.407 241-C 10 문구 검수', () => {
   const read2 = (p: string) => readFileSync(p, 'utf8');
   it("대기 보상: '플레이와 관계없이' · '직접 모험했을 때'", () => {
     const iv = read2('src/ui/idleView.ts');
-    expect(iv).toContain('플레이와 관계없이 흐른 시간만큼 자동으로 모험한다. 보상은 직접 모험했을 때의 ');
-    expect(iv).not.toMatch(/켜 두든|직접 돌았을 때|덜 돌았다/);
+    expect(iv).toContain('플레이와 관계없이 흐른 시간만큼 자동으로 모험합니다. 보상은 직접 모험했을 때의 ');
+    expect(iv).not.toMatch(/켜 두든|직접 돌았을 때|덜 돌았습니다/);
   });
   it("'깬 뒤'·'깨면' → '클리어 후'·'클리어하면' (화면 문구 — 이야기 대사 '가면을 깨는 자' 같은 말은 그대로)", () => {
     for (const f of ['src/ui/planView.ts', 'src/data/help/glossary.json', 'src/data/help/tutorial.json', 'src/engine/gender.ts']) {
@@ -219,7 +219,7 @@ describe('C.407 241-C 10 문구 검수', () => {
     }
     for (const f of FACTIONS) {
       const raw = read2(`src/data/factions/${f.id}.json`);
-      expect(raw).toContain('"locked": "스토리 모험 1챕터 보스를 잡으면 열린다"'); // C.734
+      expect(raw).toContain('"locked": "스토리 모험 1챕터 보스를 잡으면 열립니다"'); // C.734
       expect(f.ascension.desc).toContain('클리어 후');
     }
   });

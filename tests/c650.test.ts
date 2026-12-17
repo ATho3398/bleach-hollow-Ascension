@@ -132,7 +132,7 @@ describe('펫 공통 특성 (탈착식 · 3칸 · +10)', () => {
     const r1 = buyPetTrait(s, 'revive'); const r2 = buyPetTrait(s, 'revive'); const r3 = buyPetTrait(s, 'heal');
     if (!r1.ok || !r2.ok || !r3.ok) throw new Error('buy');
     expect(equipPetTrait(s, 'pet-kon', 0, r1.uid).ok).toBe(true);
-    expect(equipPetTrait(s, 'pet-kon', 1, r2.uid)).toEqual({ ok: false, reason: '부활은 한 펫에 1개만 낄 수 있다' });
+    expect(equipPetTrait(s, 'pet-kon', 1, r2.uid)).toEqual({ ok: false, reason: '부활은 한 펫에 1개만 낄 수 있습니다' });
     expect(equipPetTrait(s, 'pet-kon', 1, r3.uid).ok).toBe(true);
     expect(equipPetTrait(s, 'pet-gold', 0, r3.uid).ok).toBe(true); // 옮김
     expect(s.shared.pets.owned['pet-kon']!.slots[1]).toBeNull();

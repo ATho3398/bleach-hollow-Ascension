@@ -25,7 +25,7 @@ function paintMsg(msg: HTMLElement, count: HTMLElement, c: NameCheck, composing:
   // 한글 조합 중(자음만 친 순간)에는 '자음·모음' 안내를 띄우지 않는다 — 다 치면 다시 본다
   const quiet = c.ok || (composing && c.problem === 'jamo') || (c.problem === 'empty');
   msg.classList.toggle('is-bad', !quiet);
-  msg.textContent = c.ok ? '쓸 수 있는 이름이다' : quiet ? (c.problem === 'empty' ? '이름을 정한다' : '') : c.message;
+  msg.textContent = c.ok ? '쓸 수 있는 이름입니다' : quiet ? (c.problem === 'empty' ? '이름을 정합니다' : '') : c.message;
 }
 
 export interface IdentityScreenOpts {
@@ -72,7 +72,7 @@ export function identityScreen(root: HTMLElement, f: FactionConfig, o: IdentityS
     const c = checkName(input.value);
     paintMsg(msg, count, c, composing);
     if (blank()) msg.textContent = ''; // 안내 글 없음 — 칸 안 '무작위'로 보인다 (C.691, 사용자 규칙 '설명·사용법 글 금지')
-    if ((c.ok || blank()) && picked === null) msg.textContent = '아래에서 성별을 고른다';
+    if ((c.ok || blank()) && picked === null) msg.textContent = '아래에서 성별을 고르세요';
     field.classList.toggle('is-bad', msg.classList.contains('is-bad')); // 오류면 바깥 박스 하나만 빨강 (C.327)
     done.disabled = !(c.ok || blank()) || picked === null;
     return c;

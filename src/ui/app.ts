@@ -244,7 +244,7 @@ export function startApp(host: HTMLElement): void {
   function lockedBack(): void {
     const b = [...root.querySelectorAll<HTMLElement>('[data-back]')].find((e) => e.getClientRects().length > 0 && !(e as HTMLButtonElement).disabled);
     if (b) return b.click();
-    showToast(nav.top?.id === 'title' ? { eyebrow: '뒤로', title: '처음 화면이다' } : { eyebrow: '뒤로', title: '지금은 ✓ 로 진행한다' });
+    showToast(nav.top?.id === 'title' ? { eyebrow: '뒤로', title: '처음 화면입니다' } : { eyebrow: '뒤로', title: '지금은 ✓ 로 진행합니다' });
   }
   // 다마고치 모드 (GDD 27장): 기기 둘레 몸체·키링·뒷면. 꾸밈을 걸 때마다 지금 캐릭터를 알려 준다
   const tama = initTamago(dev, { persist: () => persist(), onKeyringTap: () => keyringTestTap() });
@@ -388,7 +388,7 @@ export function startApp(host: HTMLElement): void {
   const canSkipTutorial = (): boolean => !!save && slot !== 0 && !activeExp && !save.activeExpedition && tutorialRunning(save) && !tutorialFinished(save) && tutorialDoneHere(store); // 마친 세이브에 남은 옛 안내 차례로는 안 뜬다 (C.631)
   const askSkipTutorial = (): void => void confirmDialog({
     title: '튜토리얼 건너뛰기',
-    body: '정말 건너뛰겠습니까? 튜토리얼에서 얻는 것(능력치 +3·구급상자·치료제·식량 등)은 그대로 받는다.',
+    body: '정말 건너뛰겠습니까? 튜토리얼에서 얻는 것(능력치 +3·구급상자·치료제·식량 등)은 그대로 받습니다.',
     yes: '건너뛰기', no: '취소',
     onNo: () => { if (tutSkipBtn) tutSkipBtn.hidden = false; },
     onYes: () => {
@@ -400,7 +400,7 @@ export function startApp(host: HTMLElement): void {
       for (const n of document.querySelectorAll('.bha-tut')) n.remove(); // 다른 길로 그린 안내 카드(남은 것)
       for (const n of document.querySelectorAll('.bha-tut-shape')) n.classList.remove('bha-tut-shape');
       enterSlot(slot);
-      showToast({ eyebrow: '튜토리얼', title: '튜토리얼을 건너뛰었다', meta: '튜토리얼에서 얻는 것은 모두 받았다.' }, 0, 3200);
+      showToast({ eyebrow: '튜토리얼', title: '튜토리얼을 건너뛰었습니다', meta: '튜토리얼에서 얻는 것은 모두 받았습니다.' }, 0, 3200);
     },
   });
   // 버튼은 튜토리얼 카드 레이어와 같은 곳(덮개 칸)에 그 위로 — 카드 레이어가 화면 전체를 덮어 방 안에 두면 눌리지 않는다. 확인 창이 떠 있는 동안은 숨긴다
@@ -513,7 +513,7 @@ export function startApp(host: HTMLElement): void {
     closeBlocked = null;
     was?.();
     if (!was || !cloud) return;
-    if (cloud.state().user) showToast({ eyebrow: '클라우드', title: '이 기기에서 이어 한다' }, 0, 3200);
+    if (cloud.state().user) showToast({ eyebrow: '클라우드', title: '이 기기에서 이어 합니다' }, 0, 3200);
     else showLoginGate(); // 막기 창에서 로그아웃했다 → 다시 고른다
   }
   /** 처음 로그인 창 (GDD 199장 2): 처음 화면 위에. 로그인하면 기억해 다음부터 안 띄운다. 뒤로(로그인 없이)는 기억하지 않는다 — 다음에 다시 묻는다 */
@@ -523,8 +523,8 @@ export function startApp(host: HTMLElement): void {
       closeGate = null;
       // GDD 222장 2: 로그인·[로그인 없이 하기]·게스트 실패는 기억해 다시 안 띄운다(뒤로만 다음에 다시 묻는다). 게스트 실패는 쉬운 말로 알리고 로그인 없이 계속
       if (how !== 'skipped') markLoginGateDone(store);
-      if (how === 'guest-failed') showToast({ eyebrow: '클라우드', title: `${(why ?? '게스트로 시작하지 못했다.').replace(/\.$/, '')} — 로그인 없이 하기로 계속한다`, meta: GATE_TEXT.guestFailed }, 0, 4600);
-      else if (how !== 'signed-in' && firstGateNote(store)) showToast({ eyebrow: '클라우드', title: '로그인 없이 시작한다', meta: GATE_TEXT.skipped }, 0, 3200); // 처음 한 번만
+      if (how === 'guest-failed') showToast({ eyebrow: '클라우드', title: `${(why ?? '게스트로 시작하지 못했습니다.').replace(/\.$/, '')} — 로그인 없이 하기로 계속합니다`, meta: GATE_TEXT.guestFailed }, 0, 4600);
+      else if (how !== 'signed-in' && firstGateNote(store)) showToast({ eyebrow: '클라우드', title: '로그인 없이 시작합니다', meta: GATE_TEXT.skipped }, 0, 3200); // 처음 한 번만
       });
   }
   if (cloud) {
@@ -552,8 +552,8 @@ export function startApp(host: HTMLElement): void {
     if (w !== 'ok' && !storageWarned.has(w)) {
       storageWarned.add(w);
       showToast(w === 'freed'
-        ? { eyebrow: '저장 공간', title: '공간이 부족해 백업을 지웠다', meta: '진행은 저장됐다. 설정 > 백업에서 내보내기를 해 두면 안전하다.' }
-        : { eyebrow: '저장 공간', title: '저장 공간이 가득 차 저장하지 못했다', meta: '설정 > 백업에서 내보내기를 하고 쓰지 않는 슬롯을 비우면 된다.' }, 0, 5200);
+        ? { eyebrow: '저장 공간', title: '공간이 부족해 백업을 지웠습니다', meta: '진행은 저장됐습니다. 설정 > 백업에서 내보내기를 해 두면 안전합니다.' }
+        : { eyebrow: '저장 공간', title: '저장 공간이 가득 차 저장하지 못했습니다', meta: '설정 > 백업에서 내보내기를 하고 쓰지 않는 슬롯을 비우면 됩니다.' }, 0, 5200);
     }
     touchSlot(store, slot);
     cloud?.schedule(); // 로그인 중이면 클라우드에도 (묶어서, GDD 196장 3)
@@ -568,9 +568,9 @@ export function startApp(host: HTMLElement): void {
   });
   /** 이어 하지 못한 모험 안내 한 줄 (GDD 192장 1, C.311 — text-style: 한 줄·'~다'): 시한 초과·새 버전이면 실패로 정산했다, 첫 모험 튜토리얼은 처음부터, 손상은 기록만 */
   const abandonNote = (r: { reason: AbandonReason; settled: boolean }): string => {
-    if (r.reason === 'corrupt') return r.settled ? '저장된 모험이 손상돼 실패로 끝났다.' : '저장된 모험이 손상돼 이어 가지 못했다.';
+    if (r.reason === 'corrupt') return r.settled ? '저장된 모험이 손상돼 실패로 끝났습니다.' : '저장된 모험이 손상돼 이어 가지 못했습니다.';
     const why = r.reason === 'stale' ? `${BALANCE.provisional.expedition.resumeWindowMinutes}분 넘게 비워` : '새 버전이 나와';
-    return r.settled ? `${why} 모험이 실패로 끝났다.` : `${why} 첫 모험을 처음부터 다시 한다.`;
+    return r.settled ? `${why} 모험이 실패로 끝났습니다.` : `${why} 첫 모험을 처음부터 다시 합니다.`;
   };
   /** 이어 하지 못한 모험 알림 (C.709, 마스터AW 2026-12-08 — 사용자 "여기다가 알람 띄우지마. 그리고 저거 한 2~3초만 보여주면 되지"): 다른 알림과 같은 자리 토스트 2.5초.
    *  옛 방 오른쪽 위 한 줄(resumeNote — 재화 칩과 겹치고 계속 남음)·[확인] 창은 없앴다 */
@@ -699,7 +699,7 @@ export function startApp(host: HTMLElement): void {
         } },
         // C.274 (GDD 180장 2 보충): 가득 차도 튜토리얼 온천은 저절로 나가지 않으므로, '온천' 카드 [다음] 에서 걸어 나가 방으로 (옛 '쉬기' 카드는 193장 8 에서 삭제)
         next: (go) => {
-          showToast({ eyebrow: wm.places.spa, title: '체력이 가득 찼다!', center: true }, 0, 2000);
+          showToast({ eyebrow: wm.places.spa, title: '체력이 가득 찼습니다!', center: true }, 0, 2000);
           const leave = () => { spaLeave(s); persist(); nestScreen(); go(); };
           if (!spaExitFx(leave)) leave();
         },
@@ -1198,7 +1198,7 @@ export function startApp(host: HTMLElement): void {
 
   function exportOldSlot(n: number): void {
     const r = exportRawSlot(store, n);
-    if (!r) return void showToast({ eyebrow: '내보내기', title: fixParticles(`슬롯 ${n}을(를) 내보낼 수 없다`), meta: '세이브가 비었거나 읽을 수 없다.' }, 0, 4200);
+    if (!r) return void showToast({ eyebrow: '내보내기', title: fixParticles(`슬롯 ${n}을(를) 내보낼 수 없습니다`), meta: '세이브가 비었거나 읽을 수 없습니다.' }, 0, 4200);
     const name = backupFileName({ meta: { format: r.format } as SaveData['meta'] });
     try {
       const url = URL.createObjectURL(new Blob([r.text], { type: 'application/json' }));
@@ -1209,9 +1209,9 @@ export function startApp(host: HTMLElement): void {
       a.click();
       a.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 4000);
-      showToast({ eyebrow: '내보내기', title: `슬롯 ${n} 옛 세이브를 저장했다`, meta: name }, 0, 4200);
+      showToast({ eyebrow: '내보내기', title: `슬롯 ${n} 옛 세이브를 저장했습니다`, meta: name }, 0, 4200);
     } catch {
-      showToast({ eyebrow: '내보내기', title: '파일 저장이 막혀 있다', meta: '브라우저 설정을 확인한다.' }, 0, 4200);
+      showToast({ eyebrow: '내보내기', title: '파일 저장이 막혀 있습니다', meta: '브라우저 설정을 확인하세요.' }, 0, 4200);
     }
   }
 
@@ -1225,7 +1225,7 @@ export function startApp(host: HTMLElement): void {
         if (sum.state === 'empty') begin();
         else confirmDialog({
           title: `슬롯 ${sum.slot} 덮어쓰기`,
-          body: '이 슬롯의 기록이 새 세이브로 바뀐다. 덮어쓰기 전의 세이브는 슬롯 백업에 한 번 보관된다.',
+          body: '이 슬롯의 기록이 새 세이브로 바뀝니다. 덮어쓰기 전의 세이브는 슬롯 백업에 한 번 보관됩니다.',
           yes: '덮어쓰기', no: '아니요', danger: true,
           onYes: begin,
         });
@@ -1238,11 +1238,11 @@ export function startApp(host: HTMLElement): void {
       onDelete: (sum) => confirmDialog({
         // GDD 241-A 4: '정말 삭제하시겠습니까?' + 입력칸 — '삭제' 를 쳐야 [확인]이 켜진다 (빨강 강조 없음, 시작 초점 = [취소] — 244장 1: 입력칸은 눌러야 자판)
         title: '정말 삭제하시겠습니까?',
-        body: fixParticles(`${sum.state === 'ok' ? `슬롯 ${sum.slot} ${slotLine(sum, FACTIONS).main}` : `슬롯 ${sum.slot}`}을(를) 지운다. 지우기 전 세이브 하나는 백업으로 남는다.`), // GDD 159장 15 · C.627: 지은 이름(없으면 단계 이름)
+        body: fixParticles(`${sum.state === 'ok' ? `슬롯 ${sum.slot} ${slotLine(sum, FACTIONS).main}` : `슬롯 ${sum.slot}`}을(를) 지웁니다. 지우기 전 세이브 하나는 백업으로 남습니다.`), // GDD 159장 15 · C.627: 지은 이름(없으면 단계 이름)
         typeToConfirm: { word: '삭제', hint: '삭제하려면 삭제 를 입력하세요' },
         yes: '확인', no: '취소',
         onYes: () => {
-          if (!deleteSlot(store, sum.slot)) showToast({ eyebrow: '슬롯', title: '지우지 못했다', meta: '저장소가 막혀 있다.' }, 0, 4200);
+          if (!deleteSlot(store, sum.slot)) showToast({ eyebrow: '슬롯', title: '지우지 못했습니다', meta: '저장소가 막혀 있습니다.' }, 0, 4200);
           else cloud?.schedule(); // 계정 세이브 = 슬롯 전부 (GDD 16-4 v6.336) — 지운 슬롯도 계정에서 지운다
           renderSlotPick(mode, sum.slot);
         },
@@ -1312,8 +1312,8 @@ export function startApp(host: HTMLElement): void {
     // 손상된 세이브 (C.70): 백업이 읽히면 맞바꿔 연다(손상본은 백업 자리에 남는다). 백업도 안 되면 시작 화면에 알린다
     const recovered = !loaded && recoverFromBackup(store, n);
     if (recovered) loaded = loadSave(store, slotKey(n));
-    if (!loaded) return titleScreen(`슬롯 ${n}의 세이브를 읽을 수 없다.${loadError ? ` (${loadError})` : ''}`);
-    if (recovered) window.setTimeout(() => showToast({ eyebrow: '세이브 복구', title: fixParticles(`슬롯 ${n}을(를) 백업에서 열었다`), meta: '세이브가 손상되어 마지막 백업으로 이어한다.' }, 0, 5200), 600);
+    if (!loaded) return titleScreen(`슬롯 ${n}의 세이브를 읽을 수 없습니다.${loadError ? ` (${loadError})` : ''}`);
+    if (recovered) window.setTimeout(() => showToast({ eyebrow: '세이브 복구', title: fixParticles(`슬롯 ${n}을(를) 백업에서 열었습니다`), meta: '세이브가 손상되어 마지막 백업으로 이어합니다.' }, 0, 5200), 600);
     else if (needsMigration(raw)) stashSlot(store, n, 'migration');
     save = loaded;
     if (testOn) openTestHogyoku(loaded); // 테스트 모드는 붕옥·두 번째 캐릭터를 켜 둔다 (C.434, GDD 17절 v6.036 — 테스트 칸에만)
@@ -1399,11 +1399,11 @@ export function startApp(host: HTMLElement): void {
     const c = rotateCard;
     const resume = button({ label: rotate.phase === 'counting' ? '지금 계속' : '계속', variant: 'primary', onClick: () => rotateEvent('resume') });
     if (rotate.phase === 'counting') {
-      c.text.textContent = `가로로 돌아왔다. ${rotate.left}초 뒤 이어서 한다.`;
+      c.text.textContent = `가로로 돌아왔습니다. ${rotate.left}초 뒤 이어서 합니다.`;
       c.actions.replaceChildren(button({ label: '취소', variant: 'ghost', onClick: () => rotateEvent('cancel') }), resume);
       rotateTimer = setInterval(() => rotateEvent('tick'), 1000);
     } else {
-      c.text.textContent = rotate.phase === 'portrait' ? '세로로 돌려서 멈췄다. 가로로 돌리면 3초 뒤 이어한다.' : '멈춰 있다. 준비되면 [계속]을 누른다.';
+      c.text.textContent = rotate.phase === 'portrait' ? '세로로 돌려서 멈췄습니다. 가로로 돌리면 3초 뒤 이어합니다.' : '멈춰 있습니다. 준비되면 [계속]을 누르세요.';
       c.actions.replaceChildren(resume);
     }
   }
@@ -1417,7 +1417,7 @@ export function startApp(host: HTMLElement): void {
     let uncover = (): void => undefined;
     confirmDialog({
       title: '처음 화면으로',
-      body: inExpedition ? '싸우던 전투는 처음부터 다시 시작한다.' : '', // 저장·이어하기 설명 삭제 (C.720 — 검수 1208 #9), 모험 중엔 잃는 것 한 줄만
+      body: inExpedition ? '싸우던 전투는 처음부터 다시 시작합니다.' : '', // 저장·이어하기 설명 삭제 (C.720 — 검수 1208 #9), 모험 중엔 잃는 것 한 줄만
       yes: '네', no: '아니요', focusNo: true, // 기본 선택 = 아니요 (GDD 124장 1)
       onYes: () => {
         confirmingTitle = false;
@@ -1676,15 +1676,15 @@ export function startApp(host: HTMLElement): void {
       if (t?.transcendentId) {
         // 합체 직후 초월자 방 (GDD 12-4 v6.028): 지금 트랙 = 새 초월자
         const kind = trackRulesOf(t).label;
-        notes.push({ eyebrow: `새 ${kind}`, title: `${trackNameOf(t)}의 방`, meta: `두 캐릭터가 키운 것을 그대로 이어받았다. 진화·${faction.rankBattleName}·${faction.rebirth.name} 없이 빌드를 깎는다. 시간이 지나도 수치가 닳지 않는다. 캐릭터는 ··· 더보기에서 바꾼다.` });
+        notes.push({ eyebrow: `새 ${kind}`, title: `${trackNameOf(t)}의 방`, meta: `두 캐릭터가 키운 것을 그대로 이어받았습니다. 진화·${faction.rankBattleName}·${faction.rebirth.name} 없이 빌드를 깎습니다. 시간이 지나도 수치가 닳지 않습니다. 캐릭터는 ··· 더보기에서 바꿉니다.` });
       } else if (t) {
         const opened = getFaction(t.factionId);
-        notes.push({ eyebrow: '새 트랙', title: `${opened.name} 트랙이 열렸다`, meta: `같은 슬롯에서 새 ${opened.name} 캐릭터를 1단계부터 키운다. 이름표 옆 [${toward(opened.name)}] 버튼으로 바꾼다.` });
+        notes.push({ eyebrow: '새 트랙', title: `${opened.name} 트랙이 열렸습니다`, meta: `같은 슬롯에서 새 ${opened.name} 캐릭터를 1단계부터 키웁니다. 이름표 옆 [${toward(opened.name)}] 버튼으로 바꿉니다.` });
       }
       s.trackNotice = null;
     }
     if (s.hogyoku.tabNotice) {
-      if (!appearCut) notes.push({ eyebrow: '붕옥', title: '붕옥이 나타났다', meta: '방의 붕옥을 누르면 붕옥 화면이 열린다.' });
+      if (!appearCut) notes.push({ eyebrow: '붕옥', title: '붕옥이 나타났습니다', meta: '방의 붕옥을 누르면 붕옥 화면이 열립니다.' });
       s.hogyoku.tabNotice = false;
     }
     // 우라하라 도착 노란 알림(옛 GDD 85장 5번·127장 3)은 C.549 에 없앴다 — 모험 중 마주침 확인 창 + 머리 줄 남은 시간 칩(GDD 5-5)이 대신한다
@@ -1748,7 +1748,7 @@ export function startApp(host: HTMLElement): void {
         if (!r.ok) return;
         persist();
         nestScreen();
-        showToast({ eyebrow: '부활', title: `${faction.tierNames[0]}(으)로 다시 시작한다`, meta: `노력치 −${Math.round(r.evLoss * 100)}% · 진화 초기화` }, 0, 4200);
+        showToast({ eyebrow: '부활', title: `${faction.tierNames[0]}(으)로 다시 시작합니다`, meta: `노력치 −${Math.round(r.evLoss * 100)}% · 진화 초기화` }, 0, 4200);
       },
       onBook: openBook,
       onChest: openChest,
@@ -1824,7 +1824,7 @@ export function startApp(host: HTMLElement): void {
     fusionConfirmView(dev, s, {
       onNext: (def) => {
         const t = fusionFinalText(def);
-        confirmDialog({ title: t.title, body: t.body, yes: '합체', no: '그만둔다', danger: true, onYes: () => doFusion(s) });
+        confirmDialog({ title: t.title, body: t.body, yes: '합체', no: '그만두기', danger: true, onYes: () => doFusion(s) });
       },
     });
   }
@@ -1893,7 +1893,7 @@ export function startApp(host: HTMLElement): void {
     rebirthConfirmView(dev, faction, s, {
       onNext: () => {
         const t = rebirthFinalText(faction);
-        confirmDialog({ title: t.title, body: t.body, yes: faction.rebirth.name, no: '그만둔다', danger: true, onYes: () => doRebirth(faction, s) });
+        confirmDialog({ title: t.title, body: t.body, yes: faction.rebirth.name, no: '그만두기', danger: true, onYes: () => doRebirth(faction, s) });
       },
     });
   }
@@ -1913,9 +1913,9 @@ export function startApp(host: HTMLElement): void {
     if (!s.nest.collapsed || s.nest.dead) return go();
     const k = BALANCE.provisional.nest.care.dying;
     confirmDialog({
-      title: '빈사 상태로 나간다',
-      body: `빈사 — 체력 ${Math.round(k.hpFraction * 100)}% · 공격·블록 속도와 보상 절반, 지면 사망한다.`,
-      yes: '나간다', no: '아니요', danger: true, onYes: go,
+      title: '빈사 상태로 나가기',
+      body: `빈사 — 체력 ${Math.round(k.hpFraction * 100)}% · 공격·블록 속도와 보상 절반, 지면 사망합니다.`,
+      yes: '나가기', no: '아니요', danger: true, onYes: go,
     });
   }
 
@@ -1924,8 +1924,8 @@ export function startApp(host: HTMLElement): void {
     const hp = departHpOf(s);
     if (s.nest.collapsed || !lowDepartHp(hp)) return go();
     confirmDialog({
-      title: '체력이 낮다',
-      body: `체력이 ${Math.round(hp * 100)}%다. 지면 이번에 얻은 것을 잃는다. 그래도 나간다.`,
+      title: '체력이 낮습니다',
+      body: `체력이 ${Math.round(hp * 100)}%입니다. 지면 이번에 얻은 것을 잃습니다. 그래도 나갑니다.`,
       yes: '출발', no: '그만', danger: true, onYes: go,
     });
   }
@@ -2021,7 +2021,7 @@ export function startApp(host: HTMLElement): void {
     if (testOn) {
       const f = applyTestExpeditionForce(exp);
       const what = [f.eventTile ? tileName(f.eventTile, faction.id) : null, f.mutation ? mutationName(f.mutation, faction.id) : null].filter(Boolean).join(' · ');
-      if (what) showToast({ eyebrow: '테스트', title: '불러온 것을 놓았다', meta: what }, 0, 2400);
+      if (what) showToast({ eyebrow: '테스트', title: '불러온 것을 놓았습니다', meta: what }, 0, 2400);
     }
     return exp;
   }
@@ -2151,7 +2151,7 @@ export function startApp(host: HTMLElement): void {
     const s0 = save;
     if (!practice && !enterSpecial(s0, 'raid', e.id)) {
       const L = specialDungeonLabels(faction);
-      showToast({ eyebrow: L.name, title: fixParticles(`${L.tickets.raid}이(가) 없다`), meta: '월요일 05:00 에 채움 · 상점 기타 탭' }, 0, 1800);
+      showToast({ eyebrow: L.name, title: fixParticles(`${L.tickets.raid}이(가) 없습니다`), meta: '월요일 05:00 에 채움 · 상점 기타 탭' }, 0, 1800);
       return;
     }
     if (testOn) testRefillSpecial(s0);
@@ -2218,7 +2218,7 @@ export function startApp(host: HTMLElement): void {
     const practice = !!run.practice;
     if (!practice && !enterSpecial(s0, run.mode, run.target)) {
       const L = specialDungeonLabels(faction);
-      showToast({ eyebrow: L.name, title: fixParticles(`${L.tickets[run.mode]}이(가) 없다`), meta: run.mode === 'daily' ? '매일 05:00 에 채움 · 상점 기타 탭' : '월요일 05:00 에 채움 · 상점 기타 탭' }, 0, 1800);
+      showToast({ eyebrow: L.name, title: fixParticles(`${L.tickets[run.mode]}이(가) 없습니다`), meta: run.mode === 'daily' ? '매일 05:00 에 채움 · 상점 기타 탭' : '월요일 05:00 에 채움 · 상점 기타 탭' }, 0, 1800);
       return;
     }
     if (testOn) testRefillSpecial(s0); // 테스트 칸은 입장권을 쓰지 않는다 (C.457: 깨고 나오면 [이번 주 끝]으로 잠겨 진행이 막혔다)
@@ -2439,12 +2439,12 @@ export function startApp(host: HTMLElement): void {
       // 전투 재시작 (GDD 222장 6): 전투 중간 상태는 저장하지 않는다 — 들어가기 직전 상태(체력·블록 바·소모품)로 그 전투를 처음부터. 런 로그 battleRestarts
       if (save && restartBattleOnResume(save, exp)) {
         persist();
-        showToast({ eyebrow: '전투 재시작', title: '싸우던 전투를 처음부터 다시 한다', meta: '들어가기 직전 상태(체력·소모품)로 되돌렸다' }, 0, 3200);
+        showToast({ eyebrow: '전투 재시작', title: '싸우던 전투를 처음부터 다시 합니다', meta: '들어가기 직전 상태(체력·소모품)로 되돌렸습니다' }, 0, 3200);
       }
       runBattle(faction, exp);
     } else if (exp.phase === 'absorb') afterBattle(faction, exp);
-    else if (drainEvents(exp).length > 0) breakthroughScreen(faction, exp, () => showExpedition(faction, exp, '모험을 이어간다'));
-    else showExpedition(faction, exp, '모험을 이어간다');
+    else if (drainEvents(exp).length > 0) breakthroughScreen(faction, exp, () => showExpedition(faction, exp, '모험을 이어갑니다'));
+    else showExpedition(faction, exp, '모험을 이어갑니다');
   }
 
   /** 전투 직전 강적·보스 WARNING 경고가 떠 있다 (GDD 76장, C.128) */
@@ -2598,7 +2598,7 @@ export function startApp(host: HTMLElement): void {
           const cur = sv.shared.battleItem;
           const opts = ownedBattleItems(sv).filter((id) => id !== cur).map((id) => ({ key: id, label: `${consumableName(id)} ×${sv.shared.items[id] ?? 0} · ${battleItemBrief(id)}`, onPick: () => { if (setLapItem(sv, exp, id)) { saveProgress(exp); after(); } } }));
           if (cur) opts.push({ key: 'none', label: `빼기 (${consumableName(cur)})`, onPick: () => { if (setLapItem(sv, exp, null)) { saveProgress(exp); after(); } } });
-          pickDialog({ title: '다음 바퀴 소모품', body: opts.length === 0 ? '넣을 전투 소모품이 없다.' : '소모품 칸에 끼운 1개만 모험 중에 쓴다(걷기·전투 어디서든 바퀴당 1번).', options: opts, cls: opts.length > 3 ? 'bha-shoppick--two' : undefined });
+          pickDialog({ title: '다음 바퀴 소모품', body: opts.length === 0 ? '넣을 전투 소모품이 없습니다.' : '소모품 칸에 끼운 1개만 모험 중에 씁니다(걷기·전투 어디서든 바퀴당 1번).', options: opts, cls: opts.length > 3 ? 'bha-shoppick--two' : undefined });
         },
       } } : {}),
       onEnded: () => endExpedition(faction, exp),
@@ -2627,7 +2627,7 @@ export function startApp(host: HTMLElement): void {
             return ids.map((id) => ({
               id, name: consumableName(id), count: sv.shared.items[id] ?? 0, detail: battleItemText(id),
               slotted: id === slotId,
-              lock: id !== slotId ? (hasLaps(exp) ? '소모품 칸에 끼운 것만 쓴다 — 바퀴 끝 창에서 바꾼다' : '소모품 칸에 끼운 것만 쓴다') : lock ?? (HEAL_ITEM_IDS.includes(id) ? null : '전투 중에만 쓴다'),
+              lock: id !== slotId ? (hasLaps(exp) ? '소모품 칸에 끼운 것만 씁니다 — 바퀴 끝 창에서 바꿉니다' : '소모품 칸에 끼운 것만 씁니다') : lock ?? (HEAL_ITEM_IDS.includes(id) ? null : '전투 중에만 씁니다'),
             }));
           },
           status: () => lapItemLine(sv, exp),
@@ -2774,7 +2774,7 @@ export function startApp(host: HTMLElement): void {
       // 장비 알림 (GDD 91장): 귀환 때 보관함에 들어간 드롭 장비(넷 넘으면 한 줄로)·가득 차서 판 장비
       // 161장: 새 장비는 알림 최소 등급(NOTIFY) 이상만, '가득 차서 판매'는 경고라 남긴다
       const gearNotes = save.runLog.gear.slice(gearLog0).filter((r) => r.kind !== 'get' || (isGearGrade(r.grade) && gearToastWanted(r.grade))).map((r) => gearNoticeOf(r, faction)).filter((n): n is NonNullable<typeof n> => n !== null);
-      petNotes.push(...(gearNotes.length > 4 ? [{ eyebrow: '장비', title: `장비 ${gearNotes.length}개를 가지고 돌아왔다`, meta: '가방 장비 탭에서 착용' }] : gearNotes));
+      petNotes.push(...(gearNotes.length > 4 ? [{ eyebrow: '장비', title: `장비 ${gearNotes.length}개를 가지고 돌아왔습니다`, meta: '가방 장비 탭에서 착용' }] : gearNotes));
       growth = {
         newTraits: summarize(exp).keptTraits.length,
         evolvedTo: evo?.ok ? shownName(formDisplayName(save.evolution, faction.id)) : askEvolve ? EVOLVE_HINT : null,
@@ -2839,7 +2839,7 @@ export function startApp(host: HTMLElement): void {
         box.append(penalty, ...(content ? [content] : []));
         content = box;
       }
-      if (!afterResult) confirmDialog({ title: exp.gaveUp ? GIVE_UP_TEXT.resultTitle : '귀환했다', body: abortSummaryLine(exp, faction), ...(content ? { content } : {}), yes: '확인', single: true, onYes: () => {} });
+      if (!afterResult) confirmDialog({ title: exp.gaveUp ? GIVE_UP_TEXT.resultTitle : '귀환했습니다', body: abortSummaryLine(exp, faction), ...(content ? { content } : {}), yes: '확인', single: true, onYes: () => {} });
       notices();
       afterResult?.();
       return;
@@ -2855,7 +2855,7 @@ export function startApp(host: HTMLElement): void {
       onBattle: (c) => testBattle(faction, c),
       onNewFaction: (fid) => confirmDialog({
         title: `새 테스트 칸 — ${getFaction(fid).name}`,
-        body: '지금 테스트 칸은 지워지고 전체 해금 상태로 새로 시작한다. 진짜 세이브는 그대로 남는다.',
+        body: '지금 테스트 칸은 지워지고 전체 해금 상태로 새로 시작합니다. 진짜 세이브는 그대로 남습니다.',
         yes: '새로 만들기', no: '아니요',
         onYes: () => {
           save = newTestSave(fid);
@@ -2865,11 +2865,11 @@ export function startApp(host: HTMLElement): void {
       }),
       onReset: () => confirmDialog({
         title: '테스트 칸 초기화',
-        body: '테스트 칸(슬롯·백업 포함)을 모두 지우고 처음 화면으로 간다. 진짜 세이브는 그대로 남는다.',
+        body: '테스트 칸(슬롯·백업 포함)을 모두 지우고 처음 화면으로 갑니다. 진짜 세이브는 그대로 남습니다.',
         yes: '초기화', no: '아니요', danger: true,
         onYes: () => {
           clearTestSlot(localStorage);
-          titleScreen('테스트 칸을 비웠다. [새로 시작]으로 전체 해금 테스트 칸을 만든다.');
+          titleScreen('테스트 칸을 비웠습니다. [새로 시작]으로 전체 해금 테스트 칸을 만듭니다.');
         },
       }),
       onBodyChanged: () => {
@@ -2945,7 +2945,7 @@ export function startApp(host: HTMLElement): void {
     let pick = run.pick;
     let hpFrac = 1;
     let kills = 0;
-    let note = '적을 정하고 [확인]을 누르면 나온다. 쓰러뜨리면 이 창이 다시 뜬다.';
+    let note = '적을 정하고 [확인]을 누르면 나옵니다. 쓰러뜨리면 이 창이 다시 뜹니다.';
     /** 수련장 뒤로 = 방 (C.534): 밑에 깐 수련장 화면을 그리지 않고 홈까지 뺀다 */
     const leaveHome = (): void => { if (!nav.popToHome()) nav.pop(); };
     /** 빈 적 자리(창) 또는 고른 적과의 전투 한 판을 그린다 */
@@ -3003,10 +3003,10 @@ export function startApp(host: HTMLElement): void {
           if (done.status === 'won') {
             kills++;
             hpFrac = Math.max(0.01, done.player.hp / done.player.maxHp);
-            note = `쓰러뜨렸다 (${Math.round(elapsedSeconds(done))}초). 내 체력 ${Math.round(hpFrac * 100)}% 그대로 이어진다.`;
+            note = `쓰러뜨렸습니다 (${Math.round(elapsedSeconds(done))}초). 내 체력 ${Math.round(hpFrac * 100)}% 그대로 이어집니다.`;
           } else {
             hpFrac = 1;
-            note = '졌다 — 내 체력을 채워 다시 시작한다.';
+            note = '졌습니다 — 내 체력을 채워 다시 시작합니다.';
           }
           round(null);
         },
@@ -3039,7 +3039,7 @@ export function startApp(host: HTMLElement): void {
     if (careBlocked(s) || !ascensionAccess(s).ok) return;
     const A = faction.ascension;
     confirmDialog({
-      title: `${A.name}에 도전`, body: `${A.desc} 상대: ${A.foe} · 져도 잃는 것이 없다.`, yes: '도전', no: '그만둔다',
+      title: `${A.name}에 도전`, body: `${A.desc} 상대: ${A.foe} · 져도 잃는 것이 없습니다.`, yes: '도전', no: '그만두기',
       onYes: () => { if (!careBlocked(s)) open('ascension-battle', () => runAscensionBattle(faction), true); },
     });
   }
@@ -3067,7 +3067,7 @@ export function startApp(host: HTMLElement): void {
   /** 이 트랙에서 막힌 메뉴의 이유 한 줄 (트랙 종류 설정 lockedReason — 초월자, GDD 12-4 v6.028) */
   function trackLockedText(s: SaveData): string {
     const r = trackRulesOf(s);
-    return r.lockedReason ?? `${r.label}은(는) 할 수 없다`;
+    return r.lockedReason ?? `${r.label}은(는) 할 수 없습니다`;
   }
 
   function rankScreen(faction: FactionConfig): void {
@@ -3155,7 +3155,7 @@ export function startApp(host: HTMLElement): void {
         const res = recordAscension(s0, done, Date.now(), quit); // 그만두기 = 사망 판정 없음
         settleLiberationRisk(s0, done);
         persist();
-        const lines = res.won ? [...faction.ascension.completeText] : [`${faction.ascension.foe}에게 졌다. 잃은 것은 없다 — 다시 도전할 수 있다.`];
+        const lines = res.won ? [...faction.ascension.completeText] : [`${faction.ascension.foe}에게 졌습니다. 잃은 것은 없습니다 — 다시 도전할 수 있습니다.`];
         nav.replace({ id: 'ascension-result', locked: true, render: () => { ascensionResultView(root, faction, res.won, lines, { onBack: () => nav.pop() }, s0.evolution.formId, res.won ? evolvedArtOf(roomOf(faction), s0) : undefined /* 깬 뒤 모습 — 아란칼화 = 아란칼 모델 (GDD 246장 1) */); root.scrollTop = 0; } });
         showTitleToasts(s0, faction, persist);
       }
@@ -3189,7 +3189,7 @@ export function startApp(host: HTMLElement): void {
     (window as unknown as { __bhaBoot?: unknown }).__bhaBoot = { ...res, mem: preDecodeMemory(), memCards: preDecodeMemory((u) => bootCards.has(u)) };
     bootTitle();
     const r = res.cloud;
-    if (r === 'timeout' || r === 'offline') showToast({ eyebrow: '클라우드', title: r === 'offline' ? '연결이 없어 이 기기 세이브로 시작한다' : '로그인 확인이 늦어 이 기기 세이브로 시작한다', meta: '연결되면 이어서 맞춘다.' }, 0, 3600);
+    if (r === 'timeout' || r === 'offline') showToast({ eyebrow: '클라우드', title: r === 'offline' ? '연결이 없어 이 기기 세이브로 시작합니다' : '로그인 확인이 늦어 이 기기 세이브로 시작합니다', meta: '연결되면 이어서 맞춥니다.' }, 0, 3600);
   });
   /** 처음 화면을 그린 직후 한 번 — 켠 직후 (GDD 199장 2·4, C.325): 막힌 채 다시 켰으면 막기 창, 로그인 안 된 채(한 번도 고르지 않음·온라인)면 처음 로그인 창 */
   function afterBoot(): void {

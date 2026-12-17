@@ -35,7 +35,7 @@ describe('데이터·지급', () => {
   });
   it('흡수 후보·테스트 지급·환생 이어받기·직접 얻기에 없다', () => {
     expect(testBlockIds()).not.toContain('t-prism');
-    expect(gainTrait(newBuild(), 't-prism')).toEqual({ ok: false, reason: '진화체 전용 블록이다' });
+    expect(gainTrait(newBuild(), 't-prism')).toEqual({ ok: false, reason: '진화체 전용 블록입니다' });
     expect(inheritableTraits({ slots: ['t-prism', 't-fire-a'] })).toEqual(['t-fire-a']);
     expect(readFileSync('src/engine/absorb/offer.ts', 'utf8')).toContain('!t.formOnly');
   });

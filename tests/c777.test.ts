@@ -66,7 +66,7 @@ describe('가방이 차면 장비는 남긴다 (자동 판매 없음)', () => {
     // 가방이 차 있으면 남긴 장비만으로는 못 받음 + 창 줄
     expect(idleClaimable(s)).toBe(false);
     expect(idleGearOutlook(s).blocked).toBe(owed - 2);
-    expect(idleGearBlockedLine(s)).toBe(`장비 ${owed - 2}개 — 가방이 차서 못 받음, 가방을 비우면 받을 수 있다`);
+    expect(idleGearBlockedLine(s)).toBe(`장비 ${owed - 2}개 — 가방이 차서 못 받음, 가방을 비우면 받을 수 있습니다`);
   });
   it('가방을 비우면 남긴 장비만 있어도 [받기] — 시간 몫이 쌓이는 것도 막지 않음', () => {
     const s = played(0);

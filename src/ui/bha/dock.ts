@@ -213,7 +213,7 @@ export function createDock(o: DockOpts): Dock {
       enableDragScrollX(row);
       tray.append(kindBtn, row);
       const owned = kind.foods.filter((id) => o.foodCount(id) > 0);
-      if (owned.length === 0) row.append(el('p', 'bha-homedock__traynote bha-faint', fixParticles(`${kind.name} ${faction.foodGroupName}이(가) 없다`)));
+      if (owned.length === 0) row.append(el('p', 'bha-homedock__traynote bha-faint', fixParticles(`${kind.name} ${faction.foodGroupName}이(가) 없습니다`)));
       for (const id of owned) {
         const b = el('button', 'bha-homedock__food');
         b.type = 'button';
@@ -257,7 +257,7 @@ export function createDock(o: DockOpts): Dock {
       tray.setAttribute('aria-label', `${it.label} 고르기`);
       tray.dataset.scList = '';
       const list = it.list();
-      if (list.length === 0) tray.append(el('p', 'bha-homedock__traynote bha-faint', fixParticles(`${it.label}이(가) 없다. 상점에서 사면 여기에 들어온다.`)));
+      if (list.length === 0) tray.append(el('p', 'bha-homedock__traynote bha-faint', fixParticles(`${it.label}이(가) 없습니다. 상점에서 사면 여기에 들어옵니다.`)));
       for (const q of list) {
         // 먹이 칸과 같은 모양: 이름 ×n + 아래 짧은 효과. 못 쓰면 흐리게만 (C.698 — 이유 글 없음)
         const b = el('button', 'bha-homedock__food bha-homedock__item');

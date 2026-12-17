@@ -163,7 +163,7 @@ describe('C.325 로그인 — 팝업만 · SDK 미리 받기 (GDD 199장 1)', ()
     expect(await h.sync.signIn({ quiet: true })).toBe(AUTH_ERROR_TEXT['auth/popup-blocked']);
     expect(h.toasts).toEqual([]);
     expect(await h.sync.signIn()).toBe(AUTH_ERROR_TEXT['auth/popup-blocked']);
-    expect(h.toasts).toEqual(['로그인하지 못했다']);
+    expect(h.toasts).toEqual(['로그인하지 못했습니다']);
     fb.state.popupBlocked = false;
     expect(await h.sync.signIn()).toBeNull();
     expect(h.sync.state().user?.uid).toBe('u1');
@@ -239,7 +239,7 @@ describe('C.325 게스트 · 계정 연동 (GDD 199장 3)', () => {
     expect(JSON.parse(store.getItem(CLOUD_PREF_KEY)!).anonymous).toBe(true);
     expect(fb.writes.length).toBe(1);
     expect(fb.activeWrites.length).toBe(1); // 차지도 한다 (199장 4 — 게스트도 같은 규칙)
-    expect(h.toasts).toContain('이 기기의 진행을 계정에 저장한다'); // C.616 ②: 게스트 진행이 그 게스트 계정에
+    expect(h.toasts).toContain('이 기기의 진행을 계정에 저장합니다'); // C.616 ②: 게스트 진행이 그 게스트 계정에
     expect(h.sync.state().status).toBe('synced');
   });
   it('연동 성공: 같은 uid 에 붙어 사용자만 바뀐다(세이브 그대로) · 게스트가 아니면 거절', async () => {
@@ -253,7 +253,7 @@ describe('C.325 게스트 · 계정 연동 (GDD 199장 3)', () => {
     expect(r).toEqual({ ok: true, moved: false });
     expect(h.sync.state().user).toEqual({ ...GOOGLE, uid: 'g1' });
     expect(JSON.parse(store.getItem(CLOUD_PREF_KEY)!)).toMatchObject({ uid: 'g1', anonymous: false });
-    expect(h.toasts).toContain('계정을 연동했다');
+    expect(h.toasts).toContain('계정을 연동했습니다');
     expect((await h.sync.linkAccount('google')).ok).toBe(false); // 이미 연동됨 = 게스트 아님
   });
   it('연동 대상 계정이 이미 있지만 세이브가 없으면 그 계정으로 바꿔 로그인하고, 기기 세이브(게스트 것)를 그 계정에 올린다', async () => {
@@ -273,7 +273,7 @@ describe('C.325 게스트 · 계정 연동 (GDD 199장 3)', () => {
     expect(h.sync.state().user?.uid).toBe('e-new@example.com');
     expect(fb.writes.length).toBe(2); // 바뀐 계정(문서 없음)에 기기 세이브를 올렸다
     expect(fb.writes[1]!.slots[0]!.summary.factionId).toBe('shinigami');
-    expect(h.toasts).toContain('그 계정으로 옮겼다');
+    expect(h.toasts).toContain('그 계정으로 옮겼습니다');
   });
   it('연동 대상 계정에 진행이 있고 기기에도 진행이 있으면 ③ — confirm 을 돌려주고(게스트 그대로), confirm 이면 그 계정으로 (C.616, GDD 16-4 v6.336)', async () => {
     const store = memStore();
@@ -454,11 +454,11 @@ describe('C.325 한 기기만 (GDD 199장 4)', () => {
 });
 
 describe('C.325 화면 문구·구조', () => {
-  it('처음 로그인 창·막기 창·연동 창 문구는 ~다 체, 버튼 이름은 기획서 그대로 · app.ts 는 처음 화면 뒤 창을 띄우고 막히면 저장 먼저', () => {
+  it('처음 로그인 창·막기 창·연동 창 문구는 합니다체(C.912), 버튼 이름은 기획서 그대로 · app.ts 는 처음 화면 뒤 창을 띄우고 막히면 저장 먼저', () => {
     const view = read('src/ui/cloudView.ts');
-    for (const t of ['Google 로그인', '이메일 로그인', '게스트로 시작', '계정 연동', '다시 이 기기에서 하기', '다른 기기에서 로그인했다', '이 계정에는 이미 저장된 진행이 있다']) expect(view).toContain(t);
+    for (const t of ['Google 로그인', '이메일 로그인', '게스트로 시작', '계정 연동', '다시 이 기기에서 하기', '다른 기기에서 로그인했습니다', '이 계정에는 이미 저장된 진행이 있습니다']) expect(view).toContain(t);
     const texts = [...view.matchAll(/'([^']*다\.)'/g)].map((m) => m[1]!);
-    for (const t of texts) expect(t).not.toMatch(/요\.|습니다|하세요/);
+    for (const t of texts) expect(t).toMatch(/(니다|세요)\.$/); // C.912: 상황 안내 = 합니다체
     const app = read('src/ui/app.ts');
     expect(app).toContain('needsLoginGate(store');
     expect(app).toContain('markLoginGateDone(store)');

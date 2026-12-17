@@ -132,7 +132,7 @@ describe('③ 허무 적 흡수 — C.531 번복: 다른 속성과 같다 (옛 "
     const exp = kyoAbsorb();
     exp.absorbOffer!.blockless = true;
     exp.absorbOffer!.candidates = [];
-    const reason = '허무는 블록으로 흡수할 수 없다';
+    const reason = '허무는 블록으로 흡수할 수 없습니다';
     expect(blocklessReason('kyo')).toBe(reason);
     expect(chooseAbsorb(exp, null, undefined, 'both')).toEqual({ ok: false, reason });
     expect(chooseAbsorb(exp, null, undefined, 'trait')).toEqual({ ok: false, reason });
@@ -143,10 +143,10 @@ describe('③ 허무 적 흡수 — C.531 번복: 다른 속성과 같다 (옛 "
   });
   it('화면 이유 한 줄 = 종족 설정의 행위 이름 (포식 / 정화 흡수) — blockless 화면에만 (허무 적 흡수 화면에는 없다, C.531)', () => {
     const exp = kyoAbsorb();
-    expect(blocklessLine(getFaction('hollow'), exp)).toBeNull(); // 옛 기대값: '허무는 블록으로 포식할 수 없다'
+    expect(blocklessLine(getFaction('hollow'), exp)).toBeNull(); // 옛 기대값: '허무는 블록으로 포식할 수 없습니다'
     exp.absorbOffer!.blockless = true;
-    expect(blocklessLine(getFaction('hollow'), exp)).toBe('허무는 블록으로 포식할 수 없다');
-    expect(blocklessLine(getFaction('shinigami'), exp)).toBe('허무는 블록으로 정화 흡수할 수 없다');
+    expect(blocklessLine(getFaction('hollow'), exp)).toBe('허무는 블록으로 포식할 수 없습니다');
+    expect(blocklessLine(getFaction('shinigami'), exp)).toBe('허무는 블록으로 정화 흡수할 수 없습니다');
     exp.absorbOffer!.blockless = undefined;
     expect(blocklessLine(getFaction('hollow'), exp)).toBeNull();
     const src = readFileSync('src/ui/absorbView.ts', 'utf8');

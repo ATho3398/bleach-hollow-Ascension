@@ -42,7 +42,7 @@ describe('원정 화면 연결', () => {
     const v = src('src/ui/expeditionView.ts');
     expect(v).toContain('if (exp.branch) return render();');
     expect(v).toContain("case 'checkpoint':");
-    expect(v).toContain("'체크포인트 — 귀환할까?'");
+    expect(v).toContain("'체크포인트 — 귀환하시겠습니까?'");
   });
   it('다시 그릴 때 카드 창은 튀어나오는 애니 없음(is-steady) · 카드 창이 뜨면 걷는 화면 말풍선 숨김(has-map)', () => {
     const v = src('src/ui/expeditionView.ts');

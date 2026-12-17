@@ -37,7 +37,7 @@ describe('234장 1: 가방 알림 = 상태이상이 풀렸을 때만', () => {
   });
   it('가방 화면: cured 가 있을 때만 "○○이(가) 풀렸다" 알림, 일반 사용은 상태창 연출만', () => {
     const l = read('src/ui/lcdScreens.ts');
-    expect(l).toContain("if (r.ok && r.cured?.length) showToast({ eyebrow: '가방', title: fixParticles(`${r.cured.join('·')}이(가) 풀렸다`) }, 0, 2400);");
+    expect(l).toContain("if (r.ok && r.cured?.length) showToast({ eyebrow: '가방', title: fixParticles(`${r.cured.join('·')}이(가) 풀렸습니다`) }, 0, 2400);");
     expect(l).toContain('else if (r.ok && !r.spat) useFx(faction, save, e, art, before);');
   });
 });

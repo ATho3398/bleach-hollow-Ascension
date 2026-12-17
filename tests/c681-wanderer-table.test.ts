@@ -103,7 +103,7 @@ describe('진행도 비례 티어 · 전설 설계도 · 설계도 교환 (사�
     }
     const noBp = newSaveData('hollow', 1);
     noBp.shared.unlocks.smith = 0;
-    expect(craftLegend(noBp, 'lg-ouken')).toEqual({ ok: false, reason: '전설 설계도가 없다' });
+    expect(craftLegend(noBp, 'lg-ouken')).toEqual({ ok: false, reason: '전설 설계도가 없습니다' });
     expect(blueprintName(legendBlueprintId('lg-ouken'), H)).toBe('전설 왕건 설계도');
   });
 });

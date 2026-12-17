@@ -66,8 +66,8 @@ describe('타일 합성 (GDD 6-6 v6.375)', () => {
   });
   it('2장 + 1장 섞어 넣기도 무작위, 장수가 모자라면 거절', () => {
     const s = withTiles({ [a!]: 1, [b!]: 1 });
-    expect(synthesizeTiles(s, [a!, a!, b!])).toEqual({ ok: false, reason: '가진 장수가 모자라다' });
-    expect(synthesizeTiles(s, [a!, b!])).toEqual({ ok: false, reason: '타일 3장이 필요하다' });
+    expect(synthesizeTiles(s, [a!, a!, b!])).toEqual({ ok: false, reason: '가진 장수가 모자랍니다' });
+    expect(synthesizeTiles(s, [a!, b!])).toEqual({ ok: false, reason: '타일 3장이 필요합니다' });
     expect(synthesizeTiles(withTiles({ 'event-merchant': 3 }), ['event-merchant', 'event-merchant', 'event-merchant']).ok).toBe(false);
   });
   it('화면: [합성] → 합성 창(위 결과 1칸·아래 재료 3칸, 다르면 ?) — 옛 합성 목록 없음', () => {
@@ -122,7 +122,7 @@ describe('가방 화면 (C.648)', () => {
     expect(v).toContain("    b.onclick = () => {\n      ui.tab = GEAR_SLOT_KIND[s];\n      ui.slot = s;\n      redraw(`slot:${s}`);\n    };"); // C.772: 누른 칸 선택 표시
     expect(v).not.toMatch(/if \(it\) return openGear/);
     expect(v).not.toMatch(/if \(pid\) return openPet/);
-    expect(v).not.toContain('장비가 없다. 모험 드롭');
+    expect(v).not.toContain('장비가 없습니다. 모험 드롭');
   });
   it('무기 탭: 무기 능력 칸 늘 보임(버튼 창 없음) — 칼·부위 칸 배치는 C.730 L3(가로 칼 + 위 카드 4장)으로 바뀜, tests/c730', () => {
     const v = read('src/ui/weaponView.ts');
@@ -131,7 +131,7 @@ describe('가방 화면 (C.648)', () => {
   });
   it("소모품 카드: 쓸 수 있으면 '사용' 칩 없음, 못 쓰면 이유", () => {
     expect(actionChipOf({ action: 'use' })).toBeUndefined();
-    expect(actionChipOf({ action: 'use', lock: '못 쓴다' })).toBe('못 씀');
+    expect(actionChipOf({ action: 'use', lock: '못 씁니다' })).toBe('못 씀');
   });
   it("블록 칸 제목 = '블록 장착' (특성 칸과 구분), 칸 수 = 3 + 진화마다 +1", () => {
     expect(read('src/ui/buildPanel.ts')).toContain("panel({ title: '블록 장착'");

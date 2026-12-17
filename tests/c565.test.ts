@@ -96,7 +96,7 @@ describe('C.565 화면·데이터', () => {
     for (const f of FACTIONS) for (const b of BOSS_RUSH) expect(specialDungeonLabels(f).bossArt[b.id]).toBeTruthy();
     const v = read('src/ui/specialDungeonView.ts');
     expect(v).toMatch(/foeEl\('foe-b', null\)/);
-    expect(v).toMatch(/을\(를\) 이기면 열린다/);
+    expect(v).toMatch(/을\(를\) 이기면 열립니다/);
     expect(v).not.toMatch(/towerLabels\(faction\)\.finalBossName/);
     expect(read('src/ui/app.ts')).not.toMatch(/run\.entry\?\.owner/);
   });

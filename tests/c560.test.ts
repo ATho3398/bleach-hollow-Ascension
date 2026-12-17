@@ -68,7 +68,7 @@ describe('C.560 [강화하기] 별도 창', () => {
     const i = developDialogInfo(s, tr.id);
     expect(i.ok).toBe(false);
     expect(i.costOk).toBe(false);
-    expect(i.lock).toContain('모자라다');
+    expect(i.lock).toContain('모자랍니다');
     expect(i.lock).toContain(HOGYOKU_MATERIAL_SOURCE);
   });
 

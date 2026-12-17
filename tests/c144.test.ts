@@ -217,7 +217,7 @@ describe('90장 얻는 법 · 정산 · 런 로그', () => {
     expect(s.runLog.pets.at(-1)).toMatchObject({ kind: 'get', source: 'wanderer', petId: 'pet-gold' });
     for (const id of PET_IDS) grantPet(s.shared.pets, id, 1);
     s.shared.wanderer.visit.stock[0]!.sold = false;
-    expect(wandererRows(s, S)[0]!.lock).toBe('이미 있다');
+    expect(wandererRows(s, S)[0]!.lock).toBe('이미 있습니다');
   });
 
   it('보관함 펫 탭: 데리고 가기/두고 가기, 원정 중에는 못 바꿈', () => {
@@ -233,7 +233,7 @@ describe('90장 얻는 법 · 정산 · 런 로그', () => {
     expect(s.runLog.pets.map((r) => r.kind)).toEqual(['take', 'leave', 'take']);
     s.activeExpedition = {} as never;
     expect(choosePet(s, null, 4)).toBe(false);
-    expect(inventoryOf(s, H).find((e) => e.id === 'pet-gold')!.lock).toBe('모험 중에는 바꿀 수 없다');
+    expect(inventoryOf(s, H).find((e) => e.id === 'pet-gold')!.lock).toBe('모험 중에는 바꿀 수 없습니다');
   });
 
   it('세이브 형식 42(C.147 에 43, C.150 에 44): 펫이 저장·불러오기로 남고(공용), 깨진 값은 정리', () => {

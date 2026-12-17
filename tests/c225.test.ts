@@ -98,7 +98,7 @@ describe("환생 화면 '가지고 갈 블록 1개' (GDD 148장 6)", () => {
       expect(resets.join(' ')).not.toContain('고른 1개'); // C.866: 고르기 없음
       expect(keeps.some((t) => t.includes('블록·속성 강화 전부'))).toBe(true);
       expect(keeps.some((t) => t.includes('진화 때 받은 특성'))).toBe(true);
-      expect(rebirthFinalText(fac).body).toContain('흡수한 블록은 전부 이어진다');
+      expect(rebirthFinalText(fac).body).toContain('흡수한 블록은 전부 이어집니다');
       expect([...resets, ...keeps].join(' ')).not.toContain('특성 (고른');
     }
   });

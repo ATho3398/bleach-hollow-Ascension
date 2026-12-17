@@ -61,10 +61,10 @@ export type KitUpgradeResult = { ok: true; level: number; cost: number } | { ok:
 
 /** 전용 블록 1강 올리기: 조각을 cost 만큼 쓴다 (shards = 슬롯 공유 보유 — 부르는 쪽이 빼고 기록한다) */
 export function upgradeKitBlock(k: KitState, blockId: string, shards: number): KitUpgradeResult {
-  if (!upgradableBlocks(k.id).some((b) => b.id === blockId)) return { ok: false, reason: '강화할 수 없는 블록이다' };
+  if (!upgradableBlocks(k.id).some((b) => b.id === blockId)) return { ok: false, reason: '강화할 수 없는 블록입니다' };
   const cost = kitUpgradeCost(k, blockId);
-  if (cost === null) return { ok: false, reason: '이미 최대 강화다' };
-  if (shards < cost) return { ok: false, reason: `초월 조각이 모자란다 (${cost}개 필요)` };
+  if (cost === null) return { ok: false, reason: '이미 최대 강화입니다' };
+  if (shards < cost) return { ok: false, reason: `초월 조각이 모자랍니다 (${cost}개 필요)` };
   const level = kitLevelOf(k, blockId) + 1;
   k.levels[blockId] = level;
   return { ok: true, level, cost };

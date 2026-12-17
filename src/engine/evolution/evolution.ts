@@ -594,11 +594,11 @@ export function nextStageSeed(seed: number, tierIndex: number): number {
 
 /** 진화 확정 (둥지 귀환 때 자동). 슬롯 +1, 단계 기록 리셋(노력치는 유지), 고유 특성 결정. 런 로그 기록은 호출한 쪽이 record 를 더한다 */
 export function evolve(e: EvolutionState, build: BuildState, ctx: Omit<JudgeContext, 'build'>, nowMs: number, table: readonly FormDef[] = FORM_TABLE, forceForm?: FormDef): EvolveResult {
-  if (isMaxTier(e)) return { ok: false, reason: '이미 마지막 단계다' };
-  if (!canEvolve(e)) return { ok: false, reason: '아직 진화할 때가 아니다' };
+  if (isMaxTier(e)) return { ok: false, reason: '이미 마지막 단계입니다' };
+  if (!canEvolve(e)) return { ok: false, reason: '아직 진화할 때가 아닙니다' };
   // forceForm = 테스트 모드 '진화'(GDD 17절 v6.313)만: 판정 조건(속성·노력치·배제)을 무시하고 그 진화체로 — 다음 단계 진화체여야 한다. 진짜 게임은 넘기지 않는다
-  if (forceForm && forceForm.tier !== e.tierIndex + 2) return { ok: false, reason: '다음 단계 진화체가 아니다' };
-  if (!forceForm && judgeCandidates(e, { ...ctx, build }, table).length === 0) return { ok: false, reason: '취소해 배제한 진화체뿐이다' }; // GDD 8-5 v6.254 (C.568)
+  if (forceForm && forceForm.tier !== e.tierIndex + 2) return { ok: false, reason: '다음 단계 진화체가 아닙니다' };
+  if (!forceForm && judgeCandidates(e, { ...ctx, build }, table).length === 0) return { ok: false, reason: '취소해 배제한 진화체뿐입니다' }; // GDD 8-5 v6.254 (C.568)
   const fromTier = e.tierIndex;
   const fromFormId = e.formId;
   const judgeSeed = e.stageSeed; // 진화 판정 시드 — 4단계 특성 풀 뽑기도 이것으로 (GDD 8-6, 결정적)

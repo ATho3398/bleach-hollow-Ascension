@@ -49,16 +49,16 @@ export function saveTilePreset(save: Pick<SaveData, 'tiles' | 'shared' | 'factio
   const fid = save.factionId;
   const norm = normCells(cells, fid);
   const ids = norm.filter((x): x is string => x !== null);
-  if (ids.length === 0) return { ok: false, reason: '놓은 타일이 없다' };
+  if (ids.length === 0) return { ok: false, reason: '놓은 타일이 없습니다' };
   const limit = placementLimitOf(save);
-  if (ids.length > limit) return { ok: false, reason: `배치는 최대 ${limit}칸이다` };
+  if (ids.length > limit) return { ok: false, reason: `배치는 최대 ${limit}칸입니다` };
   const need: Record<string, number> = {};
   for (const id of ids) need[id] = (need[id] ?? 0) + 1;
-  for (const [id, n] of Object.entries(need)) if ((save.tiles.collection[id] ?? 0) < n) return { ok: false, reason: '가진 장수보다 많다' };
+  for (const [id, n] of Object.entries(need)) if ((save.tiles.collection[id] ?? 0) < n) return { ok: false, reason: '가진 장수보다 많습니다' };
   const label = (name.trim() || `프리셋 ${tilePresetsFor(save.tiles, fid).length + 1}`).slice(0, PX.nameMax);
   const preset: TilePreset = { name: label, factionId: fid, cells: norm };
   if (index !== undefined) {
-    if (save.tiles.presets[index]?.factionId !== fid) return { ok: false, reason: '없는 프리셋이다' };
+    if (save.tiles.presets[index]?.factionId !== fid) return { ok: false, reason: '없는 프리셋입니다' };
     save.tiles.presets[index] = preset;
     return { ok: true, index };
   }

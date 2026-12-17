@@ -1007,7 +1007,7 @@ export function difficultyLabels(f: Pick<FactionConfig, 'difficulty'>): { name: 
   const d = f.difficulty ?? {};
   // peak·peakFoe = '다 키운 몸' ★ 이름·적 기준 문구({tier} = 마지막 단계 번호, {name} = 그 단계 이름) (GDD 6-8 v6.367, C.640)
   return {
-    name: d.name ?? '난이도', star: d.star ?? '★', recommended: d.recommended ?? '권장', locked: d.locked ?? '{tier}단계에 열린다',
+    name: d.name ?? '난이도', star: d.star ?? '★', recommended: d.recommended ?? '권장', locked: d.locked ?? '{tier}단계에 열립니다',
     peak: d.peak ?? '다 키운 몸', peakFoe: d.peakFoe ?? '노력치·블록을 다 키운 {tier}단계({name})',
   };
 }
@@ -1031,7 +1031,7 @@ export function towerLabels(f: Pick<FactionConfig, 'tower'>): TowerLabels {
   const t = f.tower ?? {};
   return {
     name: t.name ?? '도전의 탑', floor: t.floor ?? '{n}층', finalBossName: t.finalBossName ?? '탑의 주인',
-    locked: t.locked ?? '스토리 모험 1챕터 보스를 잡으면 열린다', desc: t.desc ?? '한 층이 한 판이다. 체력 가득으로 시작하고 져도 잃는 것이 없다.',
+    locked: t.locked ?? '스토리 모험 1챕터 보스를 잡으면 열립니다', desc: t.desc ?? '한 층이 한 판이다. 체력 가득으로 시작하고 져도 잃는 것이 없다.',
   };
 }
 

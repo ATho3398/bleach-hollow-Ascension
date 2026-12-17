@@ -47,11 +47,11 @@ export function breakthroughView(root: HTMLElement, faction: FactionConfig, risk
   const pct = (m: number) => Math.round((m - 1) * 100);
   for (const t of [
     `· 주는 피해 +${pct(RX.frenzyDamageDealt)}% · 받는 피해 +${pct(RX.frenzyDamageTaken)}%`,
-    `· 대신 적 공격의 ${Math.round(RX.frenzyEvadeChance * 100)}%를 통째로 회피한다`,
-    '· 전투에서 회복 물건을 쓸 수 없다',
-    '· 블록이 폭주 블록으로 바뀌는 일이 크게 늘어난다',
+    `· 대신 적 공격의 ${Math.round(RX.frenzyEvadeChance * 100)}%를 통째로 회피합니다`,
+    '· 전투에서 회복 물건을 쓸 수 없습니다',
+    '· 블록이 폭주 블록으로 바뀌는 일이 크게 늘어납니다',
     `· ${faction.nestName}에 돌아오면 컨디션 −${RX.frenzyConditionLoss}`,
-    `· ${faction.riskGaugeName}은(는) ${RX.riskAfterBreakthrough}에서 다시 시작한다`,
+    `· ${faction.riskGaugeName}은(는) ${RX.riskAfterBreakthrough}에서 다시 시작합니다`,
   ]) list.append(el('li', '', t));
   const penalty = panel({ title: `${faction.frenzyName} — 이번 모험 동안` }, list);
   penalty.classList.add('bha-break__penalty');

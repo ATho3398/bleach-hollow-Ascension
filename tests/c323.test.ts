@@ -117,25 +117,25 @@ describe('C.323 CloudSync (가짜 Firebase)', () => {
     expect(d.sync.state().status).toBe('synced');
   });
 
-  it('이메일 로그인·가입·비밀번호 잊음: 같은 동기화 흐름, 실패는 ~다 문구', async () => {
+  it('이메일 로그인·가입·비밀번호 잊음: 같은 동기화 흐름, 실패는 합니다체 문구(C.912)', async () => {
     const store = memStore();
     writeSlotSave(store, newSaveData('hollow', 1), 1);
     const server = new FakeServer();
     const fb = deviceBackend(server);
     const d = device(store, fb);
-    expect(await d.sync.emailAction('login', 'nope', 'secret1')).toBe('이메일 주소가 올바르지 않다.');
-    expect(await d.sync.emailAction('login', 'a@b.co', '123')).toBe('비밀번호는 6자 이상이어야 한다.');
-    expect(await d.sync.emailAction('login', 'a@b.co', 'wrongpw')).toBe('이메일이나 비밀번호가 맞지 않다.');
+    expect(await d.sync.emailAction('login', 'nope', 'secret1')).toBe('이메일 주소가 올바르지 않습니다.');
+    expect(await d.sync.emailAction('login', 'a@b.co', '123')).toBe('비밀번호는 6자 이상이어야 합니다.');
+    expect(await d.sync.emailAction('login', 'a@b.co', 'wrongpw')).toBe('이메일이나 비밀번호가 맞지 않습니다.');
     expect(d.sync.state().user).toBeNull();
-    expect(await d.sync.emailAction('signup', 'taken@b.co', 'secret1')).toBe('이미 가입된 이메일이다. [로그인]을 누른다.');
+    expect(await d.sync.emailAction('signup', 'taken@b.co', 'secret1')).toBe('이미 가입된 이메일입니다. [로그인]을 누르세요.');
     expect(await d.sync.emailAction('reset', 'a@b.co', '')).toBeNull();
     expect(await d.sync.emailAction('login', ' a@b.co ', 'secret1')).toBeNull();
     await flushAsync();
     expect(d.sync.state().user?.email).toBe('a@b.co');
     expect(server.slotsOf('e-a@b.co')).toEqual([1]); // 빈 계정 — 기기 세이브가 그 계정 것 (②)
-    expect(authErrorText({ code: 'auth/too-many-requests' })).toBe('시도가 너무 많다. 잠시 뒤 다시 한다.');
-    expect(authErrorText(new Error('?'))).toBe('로그인하지 못했다. 잠시 뒤 다시 한다.');
-    for (const t of Object.values(AUTH_ERROR_TEXT)) expect(t).toMatch(/다\.$/);
+    expect(authErrorText({ code: 'auth/too-many-requests' })).toBe('시도가 너무 많습니다. 잠시 뒤 다시 하세요.');
+    expect(authErrorText(new Error('?'))).toBe('로그인하지 못했습니다. 잠시 뒤 다시 하세요.');
+    for (const t of Object.values(AUTH_ERROR_TEXT)) expect(t).toMatch(/(니다|세요)\.$/);
   });
 
   it('너무 큰 세이브는 올리지 않고 알린다 · 기기에는 그대로', async () => {
@@ -186,12 +186,12 @@ describe('C.323 구조·문구·배포', () => {
     expect(rules).toContain('allow read, write: if false');
     expect(CLOUD_TEXT_MAX_BYTES).toBe(900_000);
   });
-  it('설정 기타 탭에 로그인 줄 하나 — 버튼 하나(로그인 전 Google 로그인 / 뒤 로그아웃) + 설명은 ~다 체', () => {
+  it('설정 기타 탭에 로그인 줄 하나 — 버튼 하나(로그인 전 Google 로그인 / 뒤 로그아웃) + 설명은 합니다체(C.912)', () => {
     const view = src('src/ui/cloudView.ts');
     expect(view).toContain("s.user.anonymous ? '계정 연동' : '로그아웃') : 'Google 로그인'"); // C.325: 게스트는 [계정 연동]
     const texts = [...view.matchAll(/'([^']*다\.)'/g)].map((m) => m[1]!);
     expect(texts.length).toBeGreaterThan(5);
-    for (const t of texts) expect(t).not.toMatch(/요\.|습니다|하세요/);
+    for (const t of texts) expect(t).toMatch(/(니다|세요)\.$/); // C.912: 상황 안내 = 합니다체
     const settings = src('src/ui/settingsView.ts');
     expect(settings).toContain("panel('로그인', cloudNodes.button, cloudNodes.emailButton, cloudNodes.retryButton, cloudNodes.hint)");
     expect(view).toContain("'이메일 로그인'"); // C.325: 둘째 버튼 이름은 cloudSecondLabel (게스트면 [로그아웃])

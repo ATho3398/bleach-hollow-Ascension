@@ -135,7 +135,7 @@ export function wearActions(faction: FactionConfig, save: SaveData, uid: string,
   const g = save.shared.gear;
   const it = findGear(g, uid)!;
   const slot = equippedSlotOf(g, uid);
-  const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null;
+  const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없습니다' : null;
   const actions: Parameters<typeof itemDialog>[0]['actions'] = [];
   if (slot) {
     actions.push({ key: 'unequip', label: () => '해제', variant: 'ghost', disabled: locked !== null, onClick: () => { close(); if (unequipGearItem(save, uid)) changed(); } });
@@ -175,7 +175,7 @@ export function pickGearSlot(faction: FactionConfig, save: SaveData, slots: read
   }
   const veil = h('div', 'bha-slotpick');
   veil.dataset.slotPick = '';
-  veil.append(h('b', 'bha-slotpick__hint', '착용할 칸을 고른다'));
+  veil.append(h('b', 'bha-slotpick__hint', '착용할 칸을 고르세요'));
   let done = false;
   const end = () => {
     if (done) return;
@@ -216,12 +216,12 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
   if (!it) return;
   if (it.legend && it.opts) return openLegendGear(faction, save, uid, changed, 0, instant); // 전설 = 고유 효과 + 공통 효과 3줄 창 (GDD 9-1 v6.425 ③안)
   const slot = equippedSlotOf(g, uid);
-  const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null;
+  const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없습니다' : null;
   const cost = enhanceCost(it);
   const GX = BALANCE.provisional.gear;
   const canPlus = maxPlusOf(it.grade) > 0; // 강화 = 전설만 (GDD 9-1 v6.384)
   const plusMats = enhanceMaterials(it); // 전설 강화 재료 (C.663 — 그 장비 재료 + 골드)
-  const plusBlock = cost === null ? '더 강화할 수 없다' : costBlock(save, plusMats ?? {}, cost);
+  const plusBlock = cost === null ? '더 강화할 수 없습니다' : costBlock(save, plusMats ?? {}, cost);
   const lines = [
     `${gearGradeName(it)} · ★${it.star}${canPlus ? ` · 강화 +${it.plus}/${GX.maxPlus}` : ''}${slot ? ` · ${gearSlotName(slot, faction)}에 착용 중` : ''}`,
     ...((gearStatsOf(it).aspd ?? 0) > 0 && statConvertNote(save) ? [statConvertNote(save)!] : []), // 능력치 환산 (C.655)
@@ -243,7 +243,7 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
     onClick: () => {
       const r = enhanceGearItem(save, uid);
       close();
-      if (!r.ok) showToast({ eyebrow: '장비 강화', title: '강화할 수 없다', meta: r.reason }, 0, 2400); // 강화 성공 알림은 뺐다 (GDD 233장 5·6) — 실패 이유만
+      if (!r.ok) showToast({ eyebrow: '장비 강화', title: '강화할 수 없습니다', meta: r.reason }, 0, 2400); // 강화 성공 알림은 뺐다 (GDD 233장 5·6) — 실패 이유만
       if (r.ok) {
         changed();
         openGear(faction, save, uid, changed, true); // 같은 창 새 값 — 애니메이션 없이 (C.823)
@@ -265,7 +265,7 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
 export function pickBattleItem(faction: Pick<FactionConfig, 'gearScreen'>, save: SaveData, changed: () => void): void {
   const slotName = battleSlotName(faction);
   if (save.activeExpedition != null) {
-    showToast({ eyebrow: slotName, title: '모험 중에는 바꿀 수 없다', meta: '빈 칸은 전투 화면 [소모품]을 눌러 고른다' }, 0, 2400);
+    showToast({ eyebrow: slotName, title: '모험 중에는 바꿀 수 없습니다', meta: '빈 칸은 전투 화면 [소모품]을 눌러 고릅니다' }, 0, 2400);
     return;
   }
   const cur = save.shared.battleItem;
@@ -273,7 +273,7 @@ export function pickBattleItem(faction: Pick<FactionConfig, 'gearScreen'>, save:
   // 소모품이 0개여도 고르기 창은 연다 — 안에서 '없음' (C.823, 사용자 2026-12-10 "소모품 없다고 장비에 소모품 탭 없애지마")
   pickDialog({
     title: `${slotName} 고르기`,
-    body: owned.length === 0 && !cur ? '넣을 전투 소모품이 없다.' : '',
+    body: owned.length === 0 && !cur ? '넣을 전투 소모품이 없습니다.' : '',
     options: [
       ...owned.map((id) => ({ key: id, label: `${consumableName(id)} ×${save.shared.items[id] ?? 0} · ${battleItemBrief(id)}`, onPick: () => { if (setBattleItem(save, id)) changed(); } })),
       // 넣은 것이 있으면 맨 끝에 '빼기' (C.772 — 칸을 누르면 상세 창 대신 고르기 흐름)
@@ -315,7 +315,7 @@ export function battleSlotButton(faction: FactionConfig, save: SaveData, changed
     battleBtn.dataset.drag = '';
   }
   battleBtn.onclick = () => {
-    if (!battleOpen) return showToast({ eyebrow: slotName, title: '잠겨 있다', meta: gateHint(faction, 'battleItem') }, 0, 2400);
+    if (!battleOpen) return showToast({ eyebrow: slotName, title: '잠겨 있습니다', meta: gateHint(faction, 'battleItem') }, 0, 2400);
     // 넣었든 비었든 고르기 창 (C.772, 사용자 2026-12-09 장비 칸 누르면 상세 창 대신 그 칸 고르기) — 상세는 가방 '소모품' 탭 카드에서
     pickBattleItem(faction, save, changedAt('slot:battle'));
   };
@@ -363,7 +363,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
       lb.dataset.slot = s;
       lb.append(icon('i-lock'), h('span', 'bha-eqslot__name', gearSlotName(s, faction)));
       lb.setAttribute('aria-label', `${gearSlotName(s, faction)}: 잠김`);
-      lb.onclick = () => showToast({ eyebrow: equipTitle(faction), title: '잠겨 있다', meta: gateHint(faction, 'accessory') }, 0, 2400);
+      lb.onclick = () => showToast({ eyebrow: equipTitle(faction), title: '잠겨 있습니다', meta: gateHint(faction, 'accessory') }, 0, 2400);
       return lb;
     }
     const b = h('button', `bha-eqslot${it ? ` is-grade-${it.grade}` : ' is-empty'}`);
@@ -396,7 +396,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   petBtn.setAttribute('aria-label', `펫: ${!petOpen ? '잠김' : pid ? petName(pid, faction) : '비어 있음'}`);
   if (ui.slot === 'pet' && ui.tab === 'pet') petBtn.classList.add('is-on');
   petBtn.onclick = () => {
-    if (!petOpen) return showToast({ eyebrow: '펫', title: '잠겨 있다', meta: gateHint(faction, 'pet') }, 0, 2400);
+    if (!petOpen) return showToast({ eyebrow: '펫', title: '잠겨 있습니다', meta: gateHint(faction, 'pet') }, 0, 2400);
     ui.tab = 'pet'; // 장비 칸과 같이 늘 장비 탭 안 펫 분류로 (C.648 · C.799 복원 — 사용자 2026-12-10 "장비창에서 펫을 누르면 펫탭으로 가면 안되지. 장비창에서 펫 자체는 기존으로 유지해야지.")
     ui.slot = 'pet';
     redraw('slot:pet');
@@ -482,7 +482,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     return card;
   });
   const empty = ui.tab === 'pet'
-    ? (petOpen ? '아직 펫이 없다. 모험 바퀴 끝 보상·우라하라에게서 얻는다.' : gateHint(faction, 'pet'))
+    ? (petOpen ? '아직 펫이 없습니다. 모험 바퀴 끝 보상·우라하라에게서 얻습니다.' : gateHint(faction, 'pet'))
     : '비어 있음'; // 얻는 곳 안내 문구는 뺐다 (C.648, 사용자 2026-12-05 "이런 설명 없애")
   const grid = itemGrid(gearCards, empty);
   grid.classList.add('bha-itemgrid--equip');
@@ -494,7 +494,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     redraw('act:sort');
   } });
   sortBtn.dataset.act = 'sort';
-  const LOCKED = '모험 중에는 장비를 바꿀 수 없다';
+  const LOCKED = '모험 중에는 장비를 바꿀 수 없습니다';
   /** 못 쓰는 아래 줄 버튼 = 흐리게 자리 유지, 누르면 이유 한 줄 (C.291, PROMPT 5절 4) */
   const why = (b: HTMLButtonElement, reason: string | null): void => {
     if (!reason) return;
@@ -504,12 +504,12 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   };
   const autoBtn = button({ label: '자동 착용', icon: 'i-check', size: 'small', variant: 'primary', onClick: () => {
     confirmDialog({
-      title: '자동 착용', body: `빈 칸에는 가장 센 장비를, 장착한 칸은 더 센 것이 있을 때만 바꾼다. ${slotName} 칸이 비었으면 가진 회복 물건을 넣는다.`, yes: '자동 착용', no: '아니요',
+      title: '자동 착용', body: `빈 칸에는 가장 센 장비를, 장착한 칸은 더 센 것이 있을 때만 바꿉니다. ${slotName} 칸이 비었으면 가진 회복 물건을 넣습니다.`, yes: '자동 착용', no: '아니요',
       onYes: () => {
         const n = autoEquipGear(save);
         // 바꾼 칸 알림은 뺐다 (GDD 233장 5) — 능력치 줄에 반영된다. 바꿀 게 없을 때 이유만 남긴다 (233장 6)
         if (n > 0) changedAt('act:auto')();
-        else showToast({ eyebrow: equipTitle(faction), title: '바꿀 것이 없다', meta: '빈 칸이 없고 더 센 장비도 없다' }, 0, 2400);
+        else showToast({ eyebrow: equipTitle(faction), title: '바꿀 것이 없습니다', meta: '빈 칸이 없고 더 센 장비도 없습니다' }, 0, 2400);
       },
     });
   } });
@@ -529,7 +529,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   right.append(tabs, grid);
   const left = h('div', 'bha-eqleft');
   left.append(doll);
-  if (locked) left.append(h('p', 'bha-eqnote', '모험 중에는 장비를 바꿀 수 없다.'));
+  if (locked) left.append(h('p', 'bha-eqnote', '모험 중에는 장비를 바꿀 수 없습니다.'));
 
 
   // 끌어다 놓기 (C.149 슬롯 화면과 같은 방식): 카드 → 같은 종류 칸(착용) · 소모품 카드 → 소모품 칸, 칸 → 오른쪽 바둑판(해제)

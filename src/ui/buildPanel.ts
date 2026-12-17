@@ -189,7 +189,7 @@ function openTraitDetail(faction: FactionConfig, build: BuildState, state: Trait
   const fbLines = fb ? [`진화체 고유 블록 · 원래 ${traitBlockName(faction, id, tierIndex, null)}`, ...(fb.description ? [plainDesc(fb.description)] : [])] : [];
   close = itemDialog({
     heading: from ? `${faction.slotName} ${from.index + 1}번 칸${isMainSlot(build, from.index) ? ' · 진화체 메인 블록' : ''}` : '블록 상세',
-    name, desc: [`${kind} · ${elementName(t.element, faction.id)} 속성`, from && isMainSlot(build, from.index) ? '진화체 메인 블록 — 진화체가 바뀔 때까지 뺄 수 없다' : '', ...fbLines, fb ? '' : text, ...traitNumberLines(faction, build, id)].filter(Boolean).join('\n'),
+    name, desc: [`${kind} · ${elementName(t.element, faction.id)} 속성`, from && isMainSlot(build, from.index) ? '진화체 메인 블록 — 진화체가 바뀔 때까지 뺄 수 없습니다' : '', ...fbLines, fb ? '' : text, ...traitNumberLines(faction, build, id)].filter(Boolean).join('\n'),
     art: traitArt(faction, id), actions, // 속성 강화는 수치 줄 한 번만 (C.755 — 옛 아래 'have' 줄과 겹침)
   });
 }
@@ -254,7 +254,7 @@ export function traitsTab(faction: FactionConfig, build: BuildState, state: Trai
   left.querySelector('.bha-panel__title')?.prepend(icon('i-slot'));
   if (state.held) {
     const bar = h('div', 'bha-sgbar');
-    bar.append(h('span', '', `‘${traitBlockName(faction, state.held.id, tierIndex, formId)}’을(를) 놓을 칸을 누른다`), button({ label: '취소', size: 'small', onClick: () => { state.held = null; onChange(); } }));
+    bar.append(h('span', '', `‘${traitBlockName(faction, state.held.id, tierIndex, formId)}’을(를) 놓을 칸을 누르세요`), button({ label: '취소', size: 'small', onClick: () => { state.held = null; onChange(); } }));
     left.append(bar);
   }
   // 칸 배치 = B1 (C.803, 레이아웃 L5 — 사용자 2026-12-10 "블록 b안으로 가는데, 그 진화체 메인블록은 못빼게 하자" → "1번으로 하고, 연결되는 저 선은 필요 없음"):
@@ -282,7 +282,7 @@ export function traitsTab(faction: FactionConfig, build: BuildState, state: Trai
   right.classList.add('bha-sgown');
   right.querySelector('.bha-panel__title')?.prepend(icon('i-absorb'));
   const grid = h('div', 'bha-itemgrid bha-sggrid');
-  const emptyLine = spare.length === 0 ? h('p', 'bha-faint', '안 낀 블록이 없다') : null; // 얻는 법·까닭 설명 삭제 (C.720 — 검수 1208 #10)
+  const emptyLine = spare.length === 0 ? h('p', 'bha-faint', '안 낀 블록이 없습니다') : null; // 얻는 법·까닭 설명 삭제 (C.720 — 검수 1208 #10)
   for (const id of spare) {
     const t = getTrait(id);
     const card = itemCard({

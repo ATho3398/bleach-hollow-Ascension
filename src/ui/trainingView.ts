@@ -36,7 +36,7 @@ const LB = BALANCE.provisional.liberation;
 const listLockText = (t: string): string => (/(열린다|열림)\.?$/.test(t) ? '' : t);
 export function trainingLockedText(f: Pick<FactionConfig, 'tierNames' | 'training'>, what: string = f.training.title): string {
   const t4 = f.tierNames[LB.minTierIndex] ?? `${LB.minTierIndex + 1}단계`;
-  return fixParticles(`${t4}${hasBatchim(t4) ? '이' : '가'} 되면 ${what}이(가) 열린다.`);
+  return fixParticles(`${t4}${hasBatchim(t4) ? '이' : '가'} 되면 ${what}이(가) 열립니다.`);
 }
 
 function hasBatchim(word: string): boolean {
@@ -87,8 +87,8 @@ const listPick: { game: TrainingGameId } = { game: TRAINING_GAMES[0]! };
 export function trainingGateText(faction: FactionConfig, gate: ReturnType<typeof trainingGate>): string | null {
   if (gate.ok) return null;
   if (gate.reason === 'tier') return trainingLockedText(faction);
-  if (gate.reason === 'tickets') return '수련권이 없다. 모험·탑에서 강적·보스를 쓰러뜨리면 가끔 얻는다.';
-  return `컨디션이 ${TX.minCondition} 미만이라 수련할 수 없다. ${faction.nestActions.sleep}(으)로 회복한다.`;
+  if (gate.reason === 'tickets') return '수련권이 없습니다. 모험·탑에서 강적·보스를 쓰러뜨리면 가끔 얻습니다.';
+  return `컨디션이 ${TX.minCondition} 미만이라 수련할 수 없습니다. ${faction.nestActions.sleep}(으)로 회복합니다.`;
 }
 
 /** 본능 수련 화면 (GDD 8-9 v6.242, C.561 — 사용자 "본능수련 누르면 그 때 좌측에 본능수련 리스트, 우측에 해당 수련 이미지랑 정보, 각 수련치 이런거 적으면 되잖니"):
@@ -177,7 +177,7 @@ export function trainingView(dev: Device, faction: FactionConfig, save: SaveData
     stat.append(el('span', 'bha-chip', `${level}단계`), ` ${ptsText}`);
     if (t.completed) stat.append(' ', tag('수련 완료', 'kind'));
     const extra: HTMLElement[] = [];
-    if (gate.ok && trainingRiskWarning(n.risk)) extra.push(el('p', 'bha-faint', `${faction.riskGaugeName}이(가) 한계 근처다 (${Math.round(n.risk)}). ${faction.riskGaugeName}이(가) 오르는 종목은 조심해야 한다.`));
+    if (gate.ok && trainingRiskWarning(n.risk)) extra.push(el('p', 'bha-faint', `${faction.riskGaugeName}이(가) 한계 근처입니다 (${Math.round(n.risk)}). ${faction.riskGaugeName}이(가) 오르는 종목은 조심해야 합니다.`));
     go = button({ label: '시작', icon: 'i-play', variant: 'primary', size: 'lg', disabled: !gate.ok, onClick: () => hd.onPlay(g) });
     go.dataset.go = g;
     const row = el('div', 'bha-sdg__go bha-thall__go');
@@ -404,7 +404,7 @@ export function trainingResultView(dev: Device, faction: FactionConfig, save: Sa
   rows.append(
     el('p', '', `수련치 +${out.points} (지금 ${Math.min(t.points, TX.pointsToComplete)} / ${TX.pointsToComplete})`),
     // 오른 노력치 = 모험 결산·탑과 같은 칩 묶음 (C.634 — 옛 '노력치 힘 +n · …' 글 줄). 노력치는 물건이 아니라 바둑판 칸이 아니라 칩
-    ...(evStr ? [evChipRow(faction.id, { gains: Object.entries(out.ev).filter(([, v]) => (v ?? 0) > 0).map(([k, v]) => ({ stat: k as StatId, amount: Math.round(v!), full: false })), fullOnly: [] })!] : out.won ? [el('p', 'bha-faint', '노력치는 이미 이 단계 상한이다')] : []),
+    ...(evStr ? [evChipRow(faction.id, { gains: Object.entries(out.ev).filter(([, v]) => (v ?? 0) > 0).map(([k, v]) => ({ stat: k as StatId, amount: Math.round(v!), full: false })), fullOnly: [] })!] : out.won ? [el('p', 'bha-faint', '노력치는 이미 이 단계 상한입니다')] : []),
     // 줄어든 수치·리스크 비용만 글로 (GDD 201장 2·5). 회복(먹이사슬 배부름 등)은 아래 상태창 차오름으로 보여 준다
     ...(() => {
       const down = [out.condition < 0 ? signedText('컨디션', out.condition) : '', out.hunger > 0 ? fullnessDeltaText(faction.fullnessName, out.hunger) : '', out.risk ? `${faction.riskGaugeName} +${Math.round(out.risk)}` : ''].filter(Boolean).join(' · ');

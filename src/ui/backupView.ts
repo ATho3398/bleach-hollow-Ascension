@@ -47,7 +47,7 @@ export function backupView(root: HTMLElement, current: SaveData | null, persist:
   };
 
   const download = () => {
-    if (!current) return say('warn', '내보낼 세이브가 없다. 먼저 종족을 고르고 시작해야 한다.');
+    if (!current) return say('warn', '내보낼 세이브가 없습니다. 먼저 종족을 고르고 시작해야 합니다.');
     persist();
     const name = backupFileName(current);
     try {
@@ -61,21 +61,21 @@ export function backupView(root: HTMLElement, current: SaveData | null, persist:
       setTimeout(() => URL.revokeObjectURL(url), 4000);
       say('good', `파일로 저장했다: ${name}`);
     } catch {
-      say('danger', '파일 저장이 막혀 있다. [복사]를 써 본다.');
+      say('danger', '파일 저장이 막혀 있습니다. [복사]를 써 보세요.');
     }
   };
 
   const copy = async () => {
-    if (!current) return say('warn', '내보낼 세이브가 없다. 먼저 종족을 고르고 시작해야 한다.');
+    if (!current) return say('warn', '내보낼 세이브가 없습니다. 먼저 종족을 고르고 시작해야 합니다.');
     persist();
     const text = serializeSave(current);
     try {
       await navigator.clipboard.writeText(text);
       manual = null;
-      say('good', '클립보드에 복사했다. 메모 등에 붙여넣어 보관한다.');
+      say('good', '클립보드에 복사했습니다. 메모 등에 붙여넣어 보관하세요.');
     } catch {
       manual = { mode: 'copy', text };
-      say('warn', '자동 복사가 막혀 있다. 아래 칸의 글을 직접 전체 선택해 복사한다.');
+      say('warn', '자동 복사가 막혀 있습니다. 아래 칸의 글을 직접 전체 선택해 복사하세요.');
     }
   };
 
@@ -101,7 +101,7 @@ export function backupView(root: HTMLElement, current: SaveData | null, persist:
       try {
         consider(await f.text());
       } catch {
-        say('danger', '파일을 읽지 못했다.');
+        say('danger', '파일을 읽지 못했습니다.');
       }
     };
     input.click();
@@ -112,7 +112,7 @@ export function backupView(root: HTMLElement, current: SaveData | null, persist:
       consider(await navigator.clipboard.readText());
     } catch {
       manual = { mode: 'paste', text: '' };
-      say('info', '자동 붙여넣기가 막혀 있다. 아래 칸에 직접 붙여넣고 [확인]을 누른다.');
+      say('info', '자동 붙여넣기가 막혀 있습니다. 아래 칸에 직접 붙여넣고 [확인]을 누르세요.');
     }
   };
 
@@ -120,16 +120,16 @@ export function backupView(root: HTMLElement, current: SaveData | null, persist:
     if (!pending) return;
     if (!storage || !applyImport(storage, pending.save, slot)) {
       pending = null;
-      return say('danger', '저장 공간이 막혀 있어 가져오지 못했다. 현재 세이브는 그대로다.');
+      return say('danger', '저장 공간이 막혀 있어 가져오지 못했습니다. 현재 세이브는 그대로입니다.');
     }
     pending = null;
-    say('good', '가져왔다. 화면을 새로 연다…');
+    say('good', '가져왔습니다. 화면을 새로 엽니다…');
     setTimeout(applied, 700);
   };
 
   const revert = () => {
-    if (!storage || !swapWithBackup(storage, slot)) return say('danger', '되돌릴 백업이 없다.');
-    say('good', '이전 세이브로 되돌렸다. 화면을 새로 연다…');
+    if (!storage || !swapWithBackup(storage, slot)) return say('danger', '되돌릴 백업이 없습니다.');
+    say('good', '이전 세이브로 되돌렸습니다. 화면을 새로 엽니다…');
     setTimeout(applied, 700);
   };
 
@@ -154,21 +154,21 @@ export function backupView(root: HTMLElement, current: SaveData | null, persist:
       { label: '종족', value: f.name },
       { label: '단계', value: `${p.save.evolution.tierIndex + 1}단계 ${f.tierNames[p.save.evolution.tierIndex] ?? ''}` },
       { label: '모험', value: `${p.save.runLog.runs.length}회` },
-      ...(p.migrated ? [{ label: '버전', value: '옛 버전 세이브 — 지금 버전에 맞춰 연다' }] : []),
+      ...(p.migrated ? [{ label: '버전', value: '옛 버전 세이브 — 지금 버전에 맞춰 엽니다' }] : []),
     ];
     const act = el('div', 'bha-backup__row');
     act.append(
       button({ label: '덮어쓰기', icon: 'i-check', variant: 'danger', onClick: apply }),
       button({ label: '취소', variant: 'ghost', onClick: () => { pending = null; render(); } }),
     );
-    return panel({ title: '세이브 불러오기' }, info(rows), notice('warn', '현재 세이브를 덮어쓴다. 덮어쓰기 전의 세이브는 한 번 보관되어 설정에서 되돌릴 수 있다.'), act);
+    return panel({ title: '세이브 불러오기' }, info(rows), notice('warn', '현재 세이브를 덮어씁니다. 덮어쓰기 전의 세이브는 한 번 보관되어 설정에서 되돌릴 수 있습니다.'), act);
   };
 
   const render = () => {
     const exportP = panel({ title: '내보내기' });
     const row = el('div', 'bha-backup__row');
     row.append(button({ label: '파일로 저장', icon: 'i-deck', onClick: download }), button({ label: '복사', icon: 'i-deck', onClick: () => void copy() }));
-    exportP.append(row, el('p', 'bha-faint', '세이브 전체를 파일이나 글로 보관한다. 이 기기의 조작 설정은 담지 않는다.'));
+    exportP.append(row, el('p', 'bha-faint', '세이브 전체를 파일이나 글로 보관합니다. 이 기기의 조작 설정은 담지 않습니다.'));
     if (manual?.mode === 'copy') exportP.append(textArea()!);
 
     let right: HTMLElement;
@@ -178,7 +178,7 @@ export function backupView(root: HTMLElement, current: SaveData | null, persist:
       right = panel({ title: '불러오기' });
       const r2 = el('div', 'bha-backup__row');
       r2.append(button({ label: '파일 선택', icon: 'i-deck', onClick: pickFile }), button({ label: '붙여넣기', icon: 'i-deck', onClick: () => void paste() }));
-      right.append(r2, el('p', 'bha-faint', '덮어쓰기 전에 한 번 묻는다. 더 새로운 버전이나 손상된 세이브는 열 수 없다.'));
+      right.append(r2, el('p', 'bha-faint', '덮어쓰기 전에 한 번 묻습니다. 더 새로운 버전이나 손상된 세이브는 열 수 없습니다.'));
       if (manual?.mode === 'paste') right.append(textArea()!);
     }
 
@@ -190,7 +190,7 @@ export function backupView(root: HTMLElement, current: SaveData | null, persist:
       if (meta) foot.push(el('p', 'bha-faint', `보관된 세이브: ${BACKUP_REASON_TEXT[meta.reason]} · ${formatPlayedAt(meta.at)}`));
     }
     if (status) foot.push(notice(status.kind, status.text));
-    const head = lcdHead({ title: opts.importOnly ? '불러오기' : '세이브 백업', sub: opts.importOnly ? `슬롯 ${slot}에 넣는다` : `슬롯 ${slot} · 내보내기 · 불러오기` });
+    const head = lcdHead({ title: opts.importOnly ? '불러오기' : '세이브 백업', sub: opts.importOnly ? `슬롯 ${slot}에 넣습니다` : `슬롯 ${slot} · 내보내기 · 불러오기` });
     const p = opts.importOnly
       ? lcdPageParts({ cls: 'bha-backup-page', foot }, head, [right], [])
       : lcdPageParts({ cls: 'bha-backup-page', foot }, head, [exportP], [right]);

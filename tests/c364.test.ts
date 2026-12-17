@@ -50,7 +50,7 @@ describe('222장 2 처음 로그인 창', () => {
     expect(firstGateNote(st)).toBe(false);
   });
   it('게스트 꺼짐 문구는 쉬운 말', () => {
-    expect(read('src/cloudSave.ts')).toContain("'auth/admin-restricted-operation': '게스트 로그인이 아직 꺼져 있다.'");
+    expect(read('src/cloudSave.ts')).toContain("'auth/admin-restricted-operation': '게스트 로그인이 아직 꺼져 있습니다.'");
   });
 });
 
@@ -65,7 +65,7 @@ describe('222장 3 대기 보상', () => {
   it('0바퀴면 [받기]가 받지 않고 쌓인 시간을 그대로 둔다', () => {
     const s = newSaveData('hollow', 1);
     s.idlePending = { from: 0, hours: ZERO_LAP_HOURS, activeHours: ZERO_LAP_HOURS };
-    expect(idleClaimable(s)).toBe(false); // GDD 241-A 7: 0바퀴면 '받을 수 있다'도 아니다
+    expect(idleClaimable(s)).toBe(false); // GDD 241-A 7: 0바퀴면 '받을 수 있습니다'도 아니다
     expect(idlePendingYield(s)!.laps).toBe(0);
     expect(claimIdle(s)).toBeNull();
     expect(s.idlePending).not.toBeNull();
@@ -74,9 +74,9 @@ describe('222장 3 대기 보상', () => {
     const full = { collapsed: false, dead: false, hunger: 0, weakened: false };
     expect(idleShortfall({ hours: 1, activeHours: 0.9 }, full)).toBeNull(); // 배부른데 '배고프거나' 라던 것
     expect(idleShortfall({ hours: 1, activeHours: 0.98 }, { ...full, hunger: 100 })).toBeNull(); // 5% 미만 차이
-    expect(idleShortfall({ hours: 1, activeHours: 0.5 }, { ...full, hunger: 100 })).toBe('덜 모험했다 — 배가 고파 멈췄다'); // C.407 문구 검수 (GDD 241-C 10)
-    expect(idleShortfall({ hours: 1, activeHours: 0.5 }, { ...full, weakened: true })).toBe('덜 모험했다 — 쇠약이라 절반만 모험했다');
-    expect(idleShortfall({ hours: 1, activeHours: 0 }, { ...full, collapsed: true })).toBe('빈사라 자동 모험을 하지 못했다');
+    expect(idleShortfall({ hours: 1, activeHours: 0.5 }, { ...full, hunger: 100 })).toBe('덜 모험했습니다 — 배가 고파 멈췄습니다'); // C.407 문구 검수 (GDD 241-C 10)
+    expect(idleShortfall({ hours: 1, activeHours: 0.5 }, { ...full, weakened: true })).toBe('덜 모험했습니다 — 쇠약이라 절반만 모험했습니다');
+    expect(idleShortfall({ hours: 1, activeHours: 0 }, { ...full, collapsed: true })).toBe('빈사라 자동 모험을 하지 못했습니다');
     expect(idleShortfall({ hours: 1, activeHours: 1 }, { ...full, hunger: 100 })).toBeNull();
   });
   it("[받기] 뒤 '받았다' 두 번째 창 없음 · 받은 것 알림도 없음 (GDD 233장 1)", () => {
@@ -93,7 +93,7 @@ describe('222장 5 수련장 잠김 안내', () => {
     expect(g).not.toContain('수련장에서 단련');
     expect(g).toContain('{room.props.altar}의 훈련 인형으로 몸도 좀 풀어유'); // C.897 네루 말투
     // C.538(GDD 13절 v6.202): 다음 할 일 카드에서 수련 해금 문장 삭제 — 옛 기대값 expect(g).toContain('{training.title}은(는) {tier4}이(가) 되면 열린다.');
-    expect(g).not.toContain('{training.title}은(는) {tier4}이(가) 되면 열린다.');
+    expect(g).not.toContain('{training.title}은(는) {tier4}이(가) 되면 열립니다.');
   });
   it('수련장 (C.394, GDD 241-C 2): 잠금 표시 없이 들어가고, 4단계 전이면 제목 목록의 본능 수련에 자물쇠 + 고르면 여는 조건 알림', () => {
     const app = read('src/ui/app.ts');
@@ -106,7 +106,7 @@ describe('222장 5 수련장 잠김 안내', () => {
     expect(app).toContain('trainLocked: trainLocked(s),');
     const wm = read('src/ui/worldMapView.ts');
     expect(wm).toContain('if (part !== undefined) hd.onPartLocked?.(p);');
-    expect(trainingLockedText(getFaction('hollow'))).toBe('바스트로데가 되면 본능 수련이 열린다.');
+    expect(trainingLockedText(getFaction('hollow'))).toBe('바스트로데가 되면 본능 수련이 열립니다.');
   });
 });
 
@@ -117,9 +117,9 @@ describe('241-A 7 대기 보상 — 받을 수 있을 때만 그 표시', () => 
     s.idlePending = { from: 0, hours: 3, activeHours: 0 };
     expect(idleClaimable(s)).toBe(false);
     expect(idleBadge(s)).toBeNull();
-    expect(idleProgress(s).text).toContain('아직 받을 보상이 없다');
+    expect(idleProgress(s).text).toContain('아직 받을 보상이 없습니다');
     s.idlePending = { from: 0, hours: 3, activeHours: 1 };
     expect(idleClaimable(s)).toBe(true);
-    expect(idleProgress(s).text).toContain('받을 수 있다');
+    expect(idleProgress(s).text).toContain('받을 수 있습니다');
   });
 });

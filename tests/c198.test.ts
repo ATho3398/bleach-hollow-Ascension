@@ -63,7 +63,7 @@ describe('123장 1 초반 긴장감: ★1 적 공격', () => {
     expect(BALANCE.expedition.defaultLaps).toBe(2);
     expect(readFileSync('src/ui/resultView.ts', 'utf8')).toContain('(권장 ${BALANCE.expedition.defaultLaps})');
     const ex = readFileSync('src/ui/expeditionView.ts', 'utf8');
-    expect(ex).toContain('권장 ${EX.defaultLaps}바퀴를 넘겼다');
+    expect(ex).toContain('권장 ${EX.defaultLaps}바퀴를 넘겼습니다');
     expect(ex).not.toContain('기본 ${EX.defaultLaps}바퀴');
   });
 });

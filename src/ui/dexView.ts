@@ -31,7 +31,7 @@ export function marksOf(f: FormDef, factionId: string): HTMLElement {
   const els = f.elements ?? f.label.elements;
   if (els.length === 0) {
     const sp = h('i', 'bha-eldot bha-eldot--special', '특');
-    sp.title = '히든 — 직전 진화체의 속성을 잇는다';
+    sp.title = '히든 — 직전 진화체의 속성을 잇습니다';
     marks.append(sp);
   }
   for (const e of els) marks.append(elementDot(e, factionId));
@@ -199,7 +199,7 @@ function formCardOf(faction: FactionConfig, f: FormDef, unlocked: ReadonlySet<st
   if (m.state === 'unknown') {
     return dexCard({
       name: '???', unknown: true, art: formArt(faction, f, false), marks: null, badge: m.hidden ? '히든' : undefined,
-      onOpen: () => itemDialog({ heading: tierName, name: '미발견', desc: '진화한 적 있는 진화체만 보인다.', art: formArt(faction, f, false), hero: true, cls: 'bha-dexmodal', actions: [] }),
+      onOpen: () => itemDialog({ heading: tierName, name: '미발견', desc: '진화한 적 있는 진화체만 보입니다.', art: formArt(faction, f, false), hero: true, cls: 'bha-dexmodal', actions: [] }),
     });
   }
   const name = shownName(formName(f, faction.id));
@@ -221,7 +221,7 @@ function cellCardOf(faction: FactionConfig, cell: LookCell, lookDex: readonly st
   if (found.length === 0) {
     return dexCard({
       name: '???', unknown: true, art: artOf(pick, false), marks: null, badge: cell.hidden ? '히든' : undefined, cls: 'bha-dexcard--model',
-      onOpen: () => itemDialog({ heading: tierName, name: '미발견', desc: '진화한 적 있는 진화체만 보인다.', art: artOf(pick, false), hero: true, cls: 'bha-dexmodal', actions: [] }),
+      onOpen: () => itemDialog({ heading: tierName, name: '미발견', desc: '진화한 적 있는 진화체만 보입니다.', art: artOf(pick, false), hero: true, cls: 'bha-dexmodal', actions: [] }),
     });
   }
   const name = shownName(cellName(faction, cell));

@@ -13,18 +13,18 @@ describe('① 0개여도 탭·칸 그대로', () => {
   it('장비 탭 소모품 칸: 0개여도 고르기 창 (알림으로 끝내지 않음)', () => {
     const e = read('src/ui/equipView.ts');
     expect(e).not.toContain("title: '넣을 전투 소모품이 없다'");
-    expect(e).toContain("body: owned.length === 0 && !cur ? '넣을 전투 소모품이 없다.' : '',");
+    expect(e).toContain("body: owned.length === 0 && !cur ? '넣을 전투 소모품이 없습니다.' : '',");
   });
 });
 
 describe('① 전투·바퀴 끝 소모품 고르기도 0개면 창 안 \'없음\'', () => {
   it('전투 [소모품] 빈 칸 고르기 · 바퀴 끝 소모품 칸 버튼', () => {
     const b = read('src/ui/battleView.ts');
-    expect(b).toContain("body: options.length === 0 ? '넣을 전투 소모품이 없다.'");
+    expect(b).toContain("body: options.length === 0 ? '넣을 전투 소모품이 없습니다.'");
     expect(b).not.toContain("title: '넣을 전투 소모품이 없다'");
     const a = read('src/ui/app.ts');
     expect(a).toContain('canChange: () => !!save,');
-    expect(a).toContain("body: opts.length === 0 ? '넣을 전투 소모품이 없다.'");
+    expect(a).toContain("body: opts.length === 0 ? '넣을 전투 소모품이 없습니다.'");
   });
 });
 

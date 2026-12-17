@@ -95,7 +95,7 @@ describe('150장 3 사기 · 끼우기 · 빼기', () => {
     expect(s.shared.tradeCoins).toBe(100);
     expect(s.shared.traits).toEqual(['tough']);
     expect(s.runLog.shopPurchases.at(-1)).toMatchObject({ itemId: 'trait-tough', currency: 'gold', price: 900 });
-    expect(buyTraitItem(s, traitItemId('tough'))).toEqual({ ok: false, reason: '이미 가지고 있다' });
+    expect(buyTraitItem(s, traitItemId('tough'))).toEqual({ ok: false, reason: '이미 가지고 있습니다' });
     const r = buyTraitItem(s, traitItemId('sharpen'));
     expect(r.ok).toBe(false);
     expect(s.shared.traits).toEqual(['tough']);
@@ -106,7 +106,7 @@ describe('150장 3 사기 · 끼우기 · 빼기', () => {
     s.shared.traits = ['sharpen', 'shell'];
     expect(equipTrait(s, 'sharpen')).toBe(true);
     expect(s.evolution.abilities!.detached).toEqual(['sharpen']);
-    expect(traitToggleLock(s, 'shell')).toBe('빈 특성 칸이 없다'); // 칸 1개
+    expect(traitToggleLock(s, 'shell')).toBe('빈 특성 칸이 없습니다'); // 칸 1개
     expect(equipTrait(s, 'shell')).toBe(false);
     expect(equipTrait(s, 'tough')).toBe(false); // 안 가진 것
     s.activeExpedition = {} as never;
@@ -134,7 +134,7 @@ describe('150장 3 진화 특성 우선', () => {
     expect(g).toEqual({ kind: 'new', id: 'el:water', bumped: 'focus' });
     expect(l.detached).toBeUndefined();
     expect(l.equipped).toEqual(['el:water']);
-    expect(abilityGainRow(g, 1, 'hollow')!.value).toContain('집중은 보유 목록으로 뺐다');
+    expect(abilityGainRow(g, 1, 'hollow')!.value).toContain('집중은 보유 목록으로 뺐습니다');
   });
   it('4단계 교체는 칸을 더 안 써서 탈착 특성이 그대로', () => {
     const l = lo(2);

@@ -80,7 +80,7 @@ describe('85장 5번 우라하라', () => {
     const r = buyWandererItem(s, H, first.id, 200, () => 0);
     expect(r.ok).toBe(true);
     expect(s.shared.tradeCoins).toBe(10_000 - first.price!);
-    expect(buyWandererItem(s, H, first.id, 201)).toEqual({ ok: false, reason: '이미 팔렸다' });
+    expect(buyWandererItem(s, H, first.id, 201)).toEqual({ ok: false, reason: '이미 팔렸습니다' });
     expect(s.runLog.wanderer.at(-1)).toEqual({ at: 200, factionId: 'hollow', kind: 'buy', tier: v.tier, itemId: first.id, price: first.price });
     recordExpedition(s, ended(s, 1), 300); // 15분 안 — 그대로
     expect(s.shared.wanderer.visit).not.toBeNull();
@@ -203,10 +203,10 @@ describe('85장 11번 배치 프리셋 (덱 삭제)', () => {
     const s = owned();
     const cells = [null, 'prey-nest-a', null, 'rest-a', 'prey-nest-a', null, null, null, null, null, null, null];
     expect(saveTilePreset(s, '사냥', cells)).toEqual({ ok: true, index: 0 });
-    expect(saveTilePreset(s, '', cells.map((c, i) => (i >= 1 && i <= 4 ? 'rest-a' : null)))).toEqual({ ok: false, reason: '가진 장수보다 많다' });
-    expect(saveTilePreset(s, 'x', Array(12).fill(null))).toEqual({ ok: false, reason: '놓은 타일이 없다' });
+    expect(saveTilePreset(s, '', cells.map((c, i) => (i >= 1 && i <= 4 ? 'rest-a' : null)))).toEqual({ ok: false, reason: '가진 장수보다 많습니다' });
+    expect(saveTilePreset(s, 'x', Array(12).fill(null))).toEqual({ ok: false, reason: '놓은 타일이 없습니다' });
     s.tiles.collection['prey-nest-a'] = 20;
-    expect(saveTilePreset(s, 'x', [null, ...Array(9).fill('prey-nest-a'), null, null])).toEqual({ ok: false, reason: '배치는 최대 8칸이다' });
+    expect(saveTilePreset(s, 'x', [null, ...Array(9).fill('prey-nest-a'), null, null])).toEqual({ ok: false, reason: '배치는 최대 8칸입니다' });
     for (let i = 0; i < 4; i++) expect(saveTilePreset(s, `p${i}`, cells).ok).toBe(true);
     expect(saveTilePreset(s, 'over', cells)).toEqual({ ok: false, reason: `프리셋은 ${BALANCE.provisional.tilePresets.max}개까지` });
     expect(tilePresetsFor(s.tiles, 'hollow').map((p) => p.preset.name)[0]).toBe('사냥');

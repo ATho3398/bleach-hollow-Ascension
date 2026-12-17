@@ -180,15 +180,15 @@ export function battleItemText(id: string): string {
 
 /** 약 효과 한 줄 (C.651 사용자 2026-12-05): "상태이상(빈사)를 해제한다" — 괄호 안 = 푸는 상태 이름. 쓰는 법·한계 말은 넣지 않는다 */
 export function cureStatusText(name: string): string {
-  return `상태이상(${name})${fixParticles(`${name}을(를)`).slice(name.length)} 해제한다`;
+  return `상태이상(${name})${fixParticles(`${name}을(를)`).slice(name.length)} 해제합니다`;
 }
 export function medicineText(cures: MedicineCure): string {
   return cureStatusText(cures === 'collapsed' ? CARE_STATUS_NAMES.collapsed : cures === 'weak' ? CARE_STATUS_NAMES.weak : CARE_STATUS_NAMES.tired);
 }
 /** 리스크 게이지 내림 한 줄 "광기 수치를 30 내린다" (C.651: 이름 = 종족 기본 riskGaugeName — 초월체 덮어쓴 이름 안 씀, withBaseItemNames) */
-export const riskDownText = (riskName: string, n: number): string => `${riskName} 수치를 ${n} 내린다`;
+export const riskDownText = (riskName: string, n: number): string => `${riskName} 수치를 ${n} 내립니다`;
 /** 컨디션 올림 한 줄 */
-export const conditionUpText = (n: number): string => `컨디션을 ${n} 올린다`;
+export const conditionUpText = (n: number): string => `컨디션을 ${n} 올립니다`;
 
 function goldName(item: GoldItemDef, faction: FactionConfig): string {
   if (item.kind === 'gear') return `${item.gearKind === 'accessory' ? '일반' : GEAR_GRADE_NAMES.normal} ${gearKindLabel(item, faction)}`; // 장신구 = 일반·영웅·전설 (C.657)
@@ -258,7 +258,7 @@ function goldBlock(save: SaveData, item: GoldItemDef, nowMs: number = Date.now()
     case 'sortie': return null; // 보유 상한 없음 (C.651)
     case 'specialTicket': return null; // 산 입장권은 상한 없음 (GDD 6-16 v6.248)
     case 'evReset': return null; // 노력치 초기화권 보관 상한 없음 (C.582)
-    case 'traitDraw': return traitDrawPool(save).length === 0 ? '특성을 다 가졌다' : null;
+    case 'traitDraw': return traitDrawPool(save).length === 0 ? '특성을 다 가졌습니다' : null;
   }
 }
 
@@ -377,8 +377,8 @@ export function jadeItemRows(save: SaveData, faction: FactionConfig): ShopRow[] 
 export function buyJadeItem(save: SaveData, faction: FactionConfig, rowId: string, nowMs: number = Date.now()): BuyResult {
   const j = jadeItemOf(rowId);
   const row = jadeItemRows(save, faction).find((r) => r.id === rowId);
-  if (!j || !row) return { ok: false, reason: '지금은 살 수 없는 품목이다' };
-  if (!row.canBuy) return { ok: false, reason: row.lock ?? '살 수 없다' };
+  if (!j || !row) return { ok: false, reason: '지금은 살 수 없는 품목입니다' };
+  if (!row.canBuy) return { ok: false, reason: row.lock ?? '살 수 없습니다' };
   const { item, price, amount } = j;
   let detail: string;
   if (item.kind === 'trainingTicket') {
@@ -407,8 +407,8 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
   const gold = getGoldItem(id);
   if (gold) {
     const row = goldRows(save, faction, nowMs).find((r) => r.id === id); // 하루 판매 수는 nowMs 기준 (C.241 — 날짜가 다르면 Date.now() 로 잘못 셌다)
-    if (!row) return { ok: false, reason: '지금은 살 수 없는 품목이다' };
-    if (!row.canBuy || row.price === null) return { ok: false, reason: row.lock ?? '살 수 없다' };
+    if (!row) return { ok: false, reason: '지금은 살 수 없는 품목입니다' };
+    if (!row.canBuy || row.price === null) return { ok: false, reason: row.lock ?? '살 수 없습니다' };
     const price = row.price;
     let detail = '';
     let tile: string | undefined;
@@ -483,8 +483,8 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
     return { ok: true, id, price, currency: 'gold', detail, ...(tile ? { tile } : {}), ...(firstDraw !== undefined ? { firstDraw } : {}) };
   }
   const c = getCosmetic(id);
-  if (!c || (c.category === 'skin' && !canWear(save.factionId, c.look)) || !shopVisible(c, save.shared.cosmetics, files)) return { ok: false, reason: '지금은 살 수 없는 품목이다' };
-  if (save.shared.cosmetics.includes(id)) return { ok: false, reason: '이미 가지고 있다' };
+  if (!c || (c.category === 'skin' && !canWear(save.factionId, c.look)) || !shopVisible(c, save.shared.cosmetics, files)) return { ok: false, reason: '지금은 살 수 없는 품목입니다' };
+  if (save.shared.cosmetics.includes(id)) return { ok: false, reason: '이미 가지고 있습니다' };
   const price = cosmeticPrice(c);
   if (save.shared.jade < price) return { ok: false, reason: shortText('jade', price - save.shared.jade) };
   save.shared.jade -= price;
@@ -598,12 +598,12 @@ export function wandererEffect(itemId: string, kitFaction: FactionConfig): strin
 /** 상인 품목을 효과 때문에 못 사는 이유 (돈과 별개) */
 function wandererBlock(save: SaveData, itemId: string): string | null {
   const w = getWandererItem(itemId);
-  if (!w) return '모르는 품목이다';
+  if (!w) return '모르는 품목입니다';
   switch (w.kind) {
     case 'food': return null; // 먹이 보관 상한 없음 (GDD v6.005)
     case 'trainingTicket': return null; // 수련권 개수 제한 없음 (GDD 216장 2)
     case 'rareTile': return !save.tiles.unlocked ? TILES_LOCKED_TEXT : w.item ? (tileDrawGroup('rare', save.factionId).includes(w.item) ? null : '쓸 수 없는 타일') : tileDrawGroup('rare', save.factionId).length > 0 ? null : TILES_LOCKED_TEXT;
-    case 'pet': return w.item ? (save.shared.pets.owned[w.item] ? '이미 있다' : null) : pickNewPet(save.shared.pets, () => 0, getFaction(save.factionId).pets) === null ? '펫을 다 가졌다' : null;
+    case 'pet': return w.item ? (save.shared.pets.owned[w.item] ? '이미 있습니다' : null) : pickNewPet(save.shared.pets, () => 0, getFaction(save.factionId).pets) === null ? '펫을 다 가졌습니다' : null;
     case 'gear': return gearFullText(save);
     case 'hogyokuMat': return null; // 붕옥 재료 상한 없음
     case 'evBook': return null; // 노력치 책 보관 상한 없음 (C.582)
@@ -636,11 +636,11 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
   const v = save.shared.wanderer.visit;
   const st = v?.stock.find((x) => x.itemId === itemId && !x.sold) ?? v?.stock.find((x) => x.itemId === itemId); // 같은 품목 두 칸 가능 (C.681) — 안 팔린 칸부터
   const w = getWandererItem(itemId);
-  if (!v || !st || !w) return { ok: false, reason: '우라하라가 팔지 않는 품목이다' };
-  if (st.sold) return { ok: false, reason: '이미 팔렸다' };
+  if (!v || !st || !w) return { ok: false, reason: '우라하라가 팔지 않는 품목입니다' };
+  if (st.sold) return { ok: false, reason: '이미 팔렸습니다' };
   const row = wandererRows(save, faction).find((r) => r.id === itemId && !r.sold);
-  if (!row) return { ok: false, reason: '우라하라가 팔지 않는 품목이다' }; // 아직 안 열린 품목(펫 해금 전 펫 알)
-  if (!row.canBuy) return { ok: false, reason: row.lock ?? '살 수 없다' };
+  if (!row) return { ok: false, reason: '우라하라가 팔지 않는 품목입니다' }; // 아직 안 열린 품목(펫 해금 전 펫 알)
+  if (!row.canBuy) return { ok: false, reason: row.lock ?? '살 수 없습니다' };
   const n = wandererAmount(itemId);
   let detail = '';
   let tile: string | undefined;
@@ -755,7 +755,7 @@ function giveGear(save: SaveData, faction: FactionConfig, roll: GearRoll, source
 export const traitItemId = (id: string): string => `trait-${id}`;
 const traitOfItem = (itemId: string): string | null => (itemId.startsWith('trait-') ? itemId.slice(6) : null);
 /** 원정 중 잠금 한 줄 */
-export const TRAIT_LOCKED_IN_RUN = '모험 중에는 바꿀 수 없다';
+export const TRAIT_LOCKED_IN_RUN = '모험 중에는 바꿀 수 없습니다';
 
 /** 특성 상점 줄: 보유하면 '보유'(지금 트랙 칸에 끼웠으면 worn) */
 export function traitRows(save: SaveData): ShopRow[] {
@@ -770,20 +770,20 @@ export function traitRows(save: SaveData): ShopRow[] {
 export function buyTraitItem(save: SaveData, itemId: string, nowMs: number = Date.now()): BuyResult {
   const id = traitOfItem(itemId);
   const t = id ? getDetachTrait(id) : undefined;
-  if (!t) return { ok: false, reason: '지금은 살 수 없는 품목이다' };
-  if (save.shared.traits.includes(t.id)) return { ok: false, reason: '이미 가지고 있다' };
+  if (!t) return { ok: false, reason: '지금은 살 수 없는 품목입니다' };
+  if (save.shared.traits.includes(t.id)) return { ok: false, reason: '이미 가지고 있습니다' };
   if (wallet(save, 'gold') < t.price) return { ok: false, reason: shortText('gold', t.price - wallet(save, 'gold')) };
   save.shared.tradeCoins -= t.price;
   save.shared.traits.push(t.id);
   record(save, itemId, 'gold', t.price, nowMs);
-  return { ok: true, id: itemId, price: t.price, currency: 'gold', detail: `${detachEffectText(t)} · 상태 화면 특성 칸에 끼운다` };
+  return { ok: true, id: itemId, price: t.price, currency: 'gold', detail: `${detachEffectText(t)} · 상태 화면 특성 칸에 끼웁니다` };
 }
 
 /** 끼우기·빼기를 못 하는 이유 (원정 중 · 칸 없음 …). 되면 null */
 export function traitToggleLock(save: SaveData, id: string): string | null {
   if (save.activeExpedition) return TRAIT_LOCKED_IN_RUN;
   const l = save.evolution.abilities;
-  if (!l) return '특성 칸이 없다';
+  if (!l) return '특성 칸이 없습니다';
   if (detachedOf(l).includes(id)) return null;
   return detachLock(l, save.shared.traits, id);
 }

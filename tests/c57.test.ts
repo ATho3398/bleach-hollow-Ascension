@@ -245,7 +245,7 @@ describe('③ 이벤트 타일', () => {
     expect(offers.length).toBe(TV.events.merchant.foodOffers + 1);
     const cheap = offers.findIndex((o) => o.price <= 20);
     const dear = offers.findIndex((o) => o.price > 20);
-    expect(resolveEvent(e, dear)).toEqual({ ok: false, reason: '골드가 모자란다' });
+    expect(resolveEvent(e, dear)).toEqual({ ok: false, reason: '골드가 모자랍니다' });
     if (cheap >= 0) {
       expect(resolveEvent(e, cheap).ok).toBe(true);
       expect(goldAvailable(e)).toBe(20 - offers[cheap]!.price);

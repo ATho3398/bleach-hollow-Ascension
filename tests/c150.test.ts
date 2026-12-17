@@ -99,10 +99,10 @@ describe('91장 강화·장착·판매 (보관함)', () => {
     const s = newSaveData('hollow', 0);
     const rare = grantGear(s.shared.gear, shoes(), 1)!;
     expect(enhanceCost(rare)).toBeNull();
-    expect(enhanceGearItem(s, rare.uid)).toEqual({ ok: false, reason: '강화는 전설 장비만 할 수 있다' });
+    expect(enhanceGearItem(s, rare.uid)).toEqual({ ok: false, reason: '강화는 전설 장비만 할 수 있습니다' });
     const it = grantGear(s.shared.gear, { kind: 'accessory', grade: 'legendary', star: 1, stats: { atk: 10 }, legend: 'lg-substitute-badge' }, 1)!;
     expect(enhanceCost(it)).toBeNull();
-    expect(enhanceGearItem(s, it.uid)).toEqual({ ok: false, reason: '전설은 공통 효과 줄마다 강화한다' });
+    expect(enhanceGearItem(s, it.uid)).toEqual({ ok: false, reason: '전설은 공통 효과 줄마다 강화합니다' });
     expect([0, 1, 3, 5].map((p) => gearStatsOf({ stats: { int: 3 }, plus: p }).int)).toEqual([3, 4, 6, 8]); // 옛 강화 배율 함수는 그대로 (작은 값은 단계마다 최소 +1)
   });
 
@@ -127,7 +127,7 @@ describe('91장 강화·장착·판매 (보관함)', () => {
     expect(s.shared.tradeCoins).toBe(GX.sellGold.normal);
     s.activeExpedition = {} as SaveData['activeExpedition'];
     expect(equipGearItem(s, b.uid, 'acc1')).toBeNull();
-    expect(inventoryOf(s, H).find((e) => e.id === c.uid)!.lock).toBe('모험 중에는 바꿀 수 없다');
+    expect(inventoryOf(s, H).find((e) => e.id === c.uid)!.lock).toBe('모험 중에는 바꿀 수 없습니다');
   });
 
   it('보관함 장비 탭: 낀 것 먼저 · 이름 "등급 옵션 칸이름" · 등급·낀 칸 정보 · 줄 문구', () => {

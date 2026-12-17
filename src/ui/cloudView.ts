@@ -43,8 +43,8 @@ export const EMAIL_DIALOG_TEXT = {
   email: '이메일',
   password: '비밀번호 (6자 이상)',
   switchTitle: '다른 계정으로 로그인',
-  sent: '비밀번호 재설정 메일을 보냈다. 메일함을 확인한다.',
-  signedUp: '가입했다. 로그인됐다.',
+  sent: '비밀번호 재설정 메일을 보냈습니다. 메일함을 확인하세요.',
+  signedUp: '가입했습니다. 로그인됐습니다.',
 } as const;
 
 /** 공용: 겹친 층 + 창 틀. close 는 한 번만 닫는다. onCancel = 뒤로·Esc(없으면 아무 일도 안 한다 — 막기 창) */
@@ -162,25 +162,25 @@ export function summaryLine(s: CloudSummary, factions: readonly { id: string; na
 }
 
 export const CLOUD_STATUS_TEXT: Record<CloudState['status'], string> = {
-  'signed-out': '로그인하면 이 기기의 세이브(슬롯 전부)가 계정에 저장된다. 다른 기기에서 같은 계정으로 로그인하면 이어 할 수 있다. 로그인하지 않아도 이 기기에는 그대로 저장된다.',
-  loading: '로그인을 확인하는 중이다.',
-  synced: '계정과 맞다.',
-  pending: '잠시 뒤 클라우드에 올린다.',
-  saving: '클라우드에 올리는 중이다.',
-  offline: '오프라인이라 연결되면 올린다.',
-  error: '클라우드 저장에 실패했다. 잠시 뒤 다시 올린다.',
-  blocked: '클라우드 세이브가 더 새 버전이라 올리지 않는다. 앱을 새 버전으로 올린 뒤 이어 한다.',
-  'too-big': '세이브가 너무 커 클라우드에 올리지 못했다. 이 기기에는 저장됐다.',
-  'other-device': '다른 기기에서 로그인해 이 기기는 막혔다. 클라우드에 올리지 않는다.',
+  'signed-out': '로그인하면 이 기기의 세이브(슬롯 전부)가 계정에 저장됩니다. 다른 기기에서 같은 계정으로 로그인하면 이어 할 수 있습니다. 로그인하지 않아도 이 기기에는 그대로 저장됩니다.',
+  loading: '로그인을 확인하는 중입니다.',
+  synced: '계정과 맞습니다.',
+  pending: '잠시 뒤 클라우드에 올립니다.',
+  saving: '클라우드에 올리는 중입니다.',
+  offline: '오프라인이라 연결되면 올립니다.',
+  error: '클라우드 저장에 실패했습니다. 잠시 뒤 다시 올립니다.',
+  blocked: '클라우드 세이브가 더 새 버전이라 올리지 않습니다. 앱을 새 버전으로 올린 뒤 이어 하세요.',
+  'too-big': '세이브가 너무 커 클라우드에 올리지 못했습니다. 이 기기에는 저장됐습니다.',
+  'other-device': '다른 기기에서 로그인해 이 기기는 막혔습니다. 클라우드에 올리지 않습니다.',
 };
 
 /** 게스트 상태 설명 (GDD 199장 3) */
-export const GUEST_HINT = '게스트로 로그인했다. 계정을 연동하면 다른 기기에서도 이어 할 수 있다. 로그아웃하면 게스트 계정과 이 기기의 진행은 사라진다.';
+export const GUEST_HINT = '게스트로 로그인했습니다. 계정을 연동하면 다른 기기에서도 이어 할 수 있습니다. 로그아웃하면 게스트 계정과 이 기기의 진행은 사라집니다.';
 
 /** 실패 줄 (GDD 232장 1): "클라우드 저장에 실패했다(올리기 단계): 권한 없음 — … 다시 게시해야 한다 · permission-denied. 잠시 뒤 다시 올린다." */
 export function cloudErrorLine(s: CloudState): string {
   // 단계(불러오기·로그인·읽기·올리기·기기 등록) + 쉬운 말 + 코드 — 캡처만 보고도 어디서 났는지 알게 (C.626)
-  return s.lastError ? `클라우드 저장에 실패했다(${CLOUD_ERROR_STAGE_LABEL[s.lastError.stage]} 단계): ${cloudErrorText(s.lastError)}. 잠시 뒤 다시 올린다.` : CLOUD_STATUS_TEXT.error;
+  return s.lastError ? `클라우드 저장에 실패했습니다(${CLOUD_ERROR_STAGE_LABEL[s.lastError.stage]} 단계): ${cloudErrorText(s.lastError)}. 잠시 뒤 다시 올립니다.` : CLOUD_STATUS_TEXT.error;
 }
 
 /** [다시 올리기] 버튼이 보이는가 (GDD 232장 2): 실패 상태이거나 다시 올리는 중 */
@@ -216,14 +216,14 @@ export const cloudSecondLabel = (s: CloudState): string => (s.user ? (s.user.ano
 
 export const LINK_DIALOG_TEXT = {
   title: '계정 연동',
-  body: '연동하면 이 기기의 진행을 그 계정으로 이어 간다. 그 계정에 이미 저장된 진행이 있으면 그 계정의 진행으로 바뀐다.',
+  body: '연동하면 이 기기의 진행을 그 계정으로 이어 갑니다. 그 계정에 이미 저장된 진행이 있으면 그 계정의 진행으로 바뀝니다.',
 } as const;
 
 /** ③ 확인 창 문구 (GDD 16-4 v6.336) */
 export const DISCARD_TEXT = {
-  title: '계정의 진행으로 바꾼다',
-  guest: '이 계정에는 이미 저장된 진행이 있다. 이 기기의 게스트 진행은 저장되지 않고 사라진다. 계속할까?',
-  local: '이 계정에는 이미 저장된 진행이 있다. 이 기기의 진행은 저장되지 않고 사라진다. 계속할까?',
+  title: '계정의 진행으로 바꿉니다',
+  guest: '이 계정에는 이미 저장된 진행이 있습니다. 이 기기의 게스트 진행은 저장되지 않고 사라집니다. 계속하시겠습니까?',
+  local: '이 계정에는 이미 저장된 진행이 있습니다. 이 기기의 진행은 저장되지 않고 사라집니다. 계속하시겠습니까?',
   yes: '계속',
   no: '취소',
 } as const;
@@ -266,12 +266,12 @@ export function handleLinkOutcome(r: LinkOutcome, notify: (title: string, meta?:
   if (r.ok) return;
   const confirm = r.confirm;
   if (confirm) void discardConfirmDialog({ guest: true }).then((yes) => { if (yes) void confirm(); });
-  else notify('연동하지 못했다', r.text);
+  else notify('연동하지 못했습니다', r.text);
 }
 
 export const SWITCH_TEXT = {
   title: '계정 바꾸기',
-  body: '지금 계정의 진행을 올린 뒤 다른 계정으로 로그인한다. 지금 계정의 진행은 그 계정에 그대로 남는다.',
+  body: '지금 계정의 진행을 올린 뒤 다른 계정으로 로그인합니다. 지금 계정의 진행은 그 계정에 그대로 남습니다.',
 } as const;
 
 /** 계정 바꾸기 고르기 (GDD 16-4 ④⑤): [취소][이메일][Google] */
@@ -282,14 +282,14 @@ export function switchPickerDialog(ui: CloudUi): () => void {
     no: '취소',
     alt: { label: '이메일', onClick: () => void emailLoginDialog(ui, 'switch') },
     yes: 'Google',
-    onYes: () => void ui.switchAccount('google').then((err) => { if (err) ui.notify('계정을 바꾸지 못했다', err); }),
+    onYes: () => void ui.switchAccount('google').then((err) => { if (err) ui.notify('계정을 바꾸지 못했습니다', err); }),
   });
 }
 
 export const SIGN_OUT_TEXT = {
   title: '로그아웃',
-  account: '로그아웃하면 진행을 계정에 올린 뒤 이 기기에서는 지운다. 같은 계정으로 다시 로그인하면 이어 한다.',
-  guest: '게스트 계정은 로그아웃하면 다시 들어올 수 없다. 이 기기의 진행도 지워져 사라진다.',
+  account: '로그아웃하면 진행을 계정에 올린 뒤 이 기기에서는 지웁니다. 같은 계정으로 다시 로그인하면 이어 합니다.',
+  guest: '게스트 계정은 로그아웃하면 다시 들어올 수 없습니다. 이 기기의 진행도 지워져 사라집니다.',
 } as const;
 
 /** 설정 '로그인' 줄의 버튼 둘(Google 로그인/계정 연동/로그아웃 · 이메일 로그인/로그아웃/계정 바꾸기)과 설명. paint 를 부르면 지금 상태로 글을 바꾼다 */
@@ -314,7 +314,7 @@ export function cloudPanelNodes(ui: CloudUi): { button: HTMLButtonElement; email
     yes: '로그아웃', no: '아니요',
     danger: !!s.user?.anonymous,
     focusNo: !!s.user?.anonymous,
-    onYes: () => void ui.signOut().then((err) => { if (err) ui.notify('로그아웃하지 못했다', err); }),
+    onYes: () => void ui.signOut().then((err) => { if (err) ui.notify('로그아웃하지 못했습니다', err); }),
   });
   b.onclick = () => {
     const s = ui.state();
@@ -351,7 +351,7 @@ export function cloudPanelNodes(ui: CloudUi): { button: HTMLButtonElement; email
 
 export const GATE_TEXT = {
   title: '로그인',
-  body: '로그인하면 세이브가 계정에 저장되고 다른 기기에서 이어 할 수 있다. 게스트도 나중에 설정에서 계정을 연동할 수 있다.',
+  body: '로그인하면 세이브가 계정에 저장되고 다른 기기에서 이어 할 수 있습니다. 게스트도 나중에 설정에서 계정을 연동할 수 있습니다.',
   /** 게스트 vs 로그인 없이 차이 한 줄 (C.522 점검D TOP 6, GDD 16-4: 게스트 = 익명 로그인·클라우드에도 저장 / 로그인 없이 = 기기에만) */
   choices: '게스트로 시작 = 계정 없이 클라우드에도 저장 · 로그인 없이 하기 = 이 기기에만 저장',
   google: 'Google 로그인',
@@ -362,9 +362,9 @@ export const GATE_TEXT = {
   /** 두 버튼 차이 한 줄씩 (검수490 7, GDD 16-4 — 상황 안내 = 합니다체, provisional 문구) */
   guestNote: '게스트로 시작: 계정 없이도 클라우드에 함께 저장합니다.',
   offlineNote: '로그인 없이 하기: 이 기기에만 저장합니다.',
-  skipped: '이 기기에만 저장한다. 설정 > 기타에서 언제든 로그인할 수 있다.',
+  skipped: '이 기기에만 저장합니다. 설정 > 기타에서 언제든 로그인할 수 있습니다.',
   /** 게스트 실패 (222장 2): 쉬운 말 + 로그인 없이 계속 */
-  guestFailed: '로그인 없이 하기로 계속한다. 설정 > 기타에서 언제든 로그인할 수 있다.',
+  guestFailed: '로그인 없이 하기로 계속합니다. 설정 > 기타에서 언제든 로그인할 수 있습니다.',
 } as const;
 
 /**
@@ -444,11 +444,11 @@ export function loginGateDialog(ui: CloudUi, onDone: (how: GateOutcome, why?: st
 }
 
 export const BLOCKED_TEXT = {
-  title: '다른 기기에서 로그인했다',
-  body: '이 계정을 다른 기기에서 켰다. 이 기기의 진행은 저장했다. 여기서 이어 하면 그 기기가 막힌다.',
+  title: '다른 기기에서 로그인했습니다',
+  body: '이 계정을 다른 기기에서 켰습니다. 이 기기의 진행은 저장했습니다. 여기서 이어 하면 그 기기가 막힙니다.',
   retake: '다시 이 기기에서 하기',
   signOut: '로그아웃',
-  signOutBody: '로그아웃하면 이 기기에서 이 계정의 진행을 지운다. 계정의 진행은 다른 기기에서 쓰는 판 그대로 남는다.',
+  signOutBody: '로그아웃하면 이 기기에서 이 계정의 진행을 지웁니다. 계정의 진행은 다른 기기에서 쓰는 판 그대로 남습니다.',
 } as const;
 
 /**

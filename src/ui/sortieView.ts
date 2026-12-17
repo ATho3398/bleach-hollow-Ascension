@@ -15,7 +15,7 @@ import { shownName } from './displayName';
 import { gateHint, gateOpen } from '../unlockGate';
 
 export const SORTIE_NAME = '출정품';
-const LOCKED = '모험 중에는 바꿀 수 없다';
+const LOCKED = '모험 중에는 바꿀 수 없습니다';
 /** 출정품 아이콘 (효과별) */
 export function sortieIcon(id: string): string {
   const b = sortieBrief(id);
@@ -55,12 +55,12 @@ function pickSortie(save: SaveData, index: number, changed: () => void): void {
   const owned = SORTIE_IDS.filter((id) => (save.shared.items[id] ?? 0) > 0);
   const cur = save.shared.sortie[index];
   if (owned.length === 0 && !cur) {
-    showToast({ eyebrow: SORTIE_NAME, title: '끼울 출정품이 없다', meta: '소모품 상점 전투 소모품 탭·모험 드롭에서 얻는다' }, 0, 2400);
+    showToast({ eyebrow: SORTIE_NAME, title: '끼울 출정품이 없습니다', meta: '소모품 상점 전투 소모품 탭·모험 드롭에서 얻습니다' }, 0, 2400);
     return;
   }
   pickDialog({
     title: `${SORTIE_NAME} 칸 ${index + 1}`,
-    body: '모험 출발 때 1개씩 쓴다.',
+    body: '모험 출발 때 1개씩 씁니다.',
     options: [
       ...owned.map((id) => ({ key: id, label: `${consumableName(id)} ×${save.shared.items[id] ?? 0} · ${sortieBrief(id)}`, onPick: () => { if (setSortieSlot(save, index, id)) changed(); } })),
       ...(cur ? [{ key: 'none', label: '빼기', onPick: () => { if (setSortieSlot(save, index, null)) changed(); } }] : []),

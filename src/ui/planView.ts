@@ -68,8 +68,8 @@ export function difficultyInfo(faction: FactionConfig, star: number, tierIndex: 
   const enemy = streakEnemyFactor(n);
   const rec = star === recommendedDifficulty(tierIndex) ? ` · ${L.recommended}` : '';
   const head = `${difficultyButtonText(faction, star)}${n > 0 ? ` · 연속 ${n}번째` : ''}${rec}`;
-  const foe = `적이 ${difficultyFoeText(faction, star)}${enemy > 1 ? '보다 조금 세' : '만큼 세'}`;
-  return `${head} — ${foe}${more ? '고 보상이 늘어난다' : '다'}`;
+  const foe = `적이 ${difficultyFoeText(faction, star)}${enemy > 1 ? '보다 조금 ' : '만큼 '}${more ? '세고 보상이 늘어납니다' : '셉니다'}`;
+  return `${head} — ${foe}`;
 }
 
 /** 난이도 ⓘ (GDD 193장 11): 한 줄 설명이 말로 줄인 가산 수치 (text-style 3절 수치 줄) */
@@ -82,16 +82,16 @@ export function difficultyDetail(faction: FactionConfig, star: number, streak = 
   lines.push(numLine(`${faction.foodGroupName}·노력치`, food > 1 ? multPct(food) : '그대로'));
   lines.push(numLine('골드', gold > 1 ? multPct(gold) : '그대로'));
   if (n > 0) lines.push(numLine('연속', `${n}번째`));
-  lines.push('같은 ★을 연속으로 클리어하면 적과 보상이 조금씩 는다');
+  lines.push('같은 ★을 연속으로 클리어하면 적과 보상이 조금씩 늡니다');
   return { title: difficultyButtonText(faction, star), lines };
 }
 
 /** 사냥터 적 강도를 말로 (GDD 193장 11): 체력·공격 배율 평균 */
 function groundStrengthWords(g: GroundDef): string {
   const avg = (g.strength.hp + g.strength.attack) / 2;
-  if (avg >= 1.2) return '적이 꽤 세다';
-  if (avg > 1.02) return '적이 조금 세다';
-  if (avg < 0.98) return '적이 조금 약하다';
+  if (avg >= 1.2) return '적이 꽤 셉니다';
+  if (avg > 1.02) return '적이 조금 셉니다';
+  if (avg < 0.98) return '적이 조금 약합니다';
   return '';
 }
 
@@ -135,7 +135,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   // 고른 행을 한 번 더 누르면(기기 ✓) 하이라이트가 [출발]로 — 수련장(trainingHallView)과 같은 규칙. 이름·설명은 종족 설정 huntingGrounds
   // 스테이지 모험 (C.692): 사냥터 = 챕터 사냥터 하나(단계 잠김 없음 — 챕터 해금이 대신)
   const groundOpen = (g: GroundDef): boolean => (h.stageTitle ? g.id === exp.groundId : tierIndex >= g.unlockTierIndex);
-  const groundLockText = (g: GroundDef): string => `${g.unlockTierIndex + 1}단계(${faction.tierNames[g.unlockTierIndex] ?? ''})에 열린다`;
+  const groundLockText = (g: GroundDef): string => `${g.unlockTierIndex + 1}단계(${faction.tierNames[g.unlockTierIndex] ?? ''})에 열립니다`;
   const grounds = el('div', 'bha-sdg__list bha-plan__grounds');
   grounds.setAttribute('role', 'listbox');
   grounds.setAttribute('aria-label', '사냥터');
@@ -263,7 +263,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   descScroll.append(gInfo, dInfo);
   // 숫자(적 체력·공격 %, 난이도 가산 %)는 설명 칸 오른쪽 위 ⓘ 하나로 (GDD 193장 11) — 고른 사냥터·★ 를 열 때마다 읽는다
   const descInfo = infoTip('사냥터·난이도', () => ({
-    lead: '고른 사냥터와 난이도의 수치다',
+    lead: '고른 사냥터와 난이도의 수치입니다',
     groups: [groundDetail(faction, curGround), difficultyDetail(faction, curStar, h.streak?.star === curStar ? h.streak.count : 0)],
   }));
   descInfo.classList.add('bha-plan__descinfo');

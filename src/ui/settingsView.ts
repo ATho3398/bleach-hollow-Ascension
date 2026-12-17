@@ -461,13 +461,13 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
   const paintSize = () => {
     const st = currentViewState();
     sizeNote.textContent = !st.pc
-      ? '컴퓨터에서만 바뀐다'
+      ? '컴퓨터에서만 바뀝니다'
       : shrunkNote({ ...st.view }, common.viewScale) ?? '';
     sizeNote.hidden = !sizeNote.textContent;
   };
   const sizePanel = panel('화면 크기', choiceRow('viewScale', VIEW_SCALES, (v) => `${v}배`), sizeNote);
   // 단축키 표시 (GDD 18-5): 버튼 구석의 키 글자 배지. 컴퓨터에서만 보인다
-  const keyPanel = panel('단축키', boolRow('keyHints', '단축키 표시'), ...(currentViewState().pc ? [] : [hintLine('컴퓨터에서만 보인다')]));
+  const keyPanel = panel('단축키', boolRow('keyHints', '단축키 표시'), ...(currentViewState().pc ? [] : [hintLine('컴퓨터에서만 보입니다')]));
 
   // ── 탭 판은 그 탭을 처음 볼 때 만든다 (C.885 — 창 열 때 끊김 4차): 옛 = 네 탭 판을 열 때 전부 만들었다(처음 열기의 코드 첫 실행·요소 만들기).
   //    판을 만들며 건 그리기 함수(paints)는 renderTab 이 만든 직후 한 번 돌린다. 값(common)은 판과 따로라 안 만든 탭의 값도 [저장]·[기본값 복원]에 그대로 실린다 ──
@@ -569,12 +569,12 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
     // 앱 설치 (GDD 68장): 큰 안내창을 다시 연다. 이미 앱으로 열렸거나 설치했으면 알려 준다
     const installNodes: Node[] = [];
     const standalone = isStandalone();
-    if (standalone || loadInstallPrefs(storage).installed) installNodes.push(el('p', 'bha-faint', standalone ? '지금 홈 화면 앱으로 실행 중이다. 인터넷 없이도 열린다.' : '이미 설치했다. 홈 화면의 아이콘으로 열면 인터넷 없이도 플레이할 수 있다.'));
+    if (standalone || loadInstallPrefs(storage).installed) installNodes.push(el('p', 'bha-faint', standalone ? '지금 홈 화면 앱으로 실행 중입니다. 인터넷 없이도 열립니다.' : '이미 설치했습니다. 홈 화면의 아이콘으로 열면 인터넷 없이도 플레이할 수 있습니다.'));
     if (!standalone) {
       const canInstall = installMode(detectPlatform(navigator.userAgent), installPrompt() !== null) !== 'none';
       const b = button({ label: '앱 설치', icon: 'i-play', size: 'small', onClick: () => openInstall({ auto: false }) });
       b.disabled = !canInstall;
-      installNodes.push(b, el('p', 'bha-faint', canInstall ? '홈 화면에 설치하면 인터넷 없이도 플레이할 수 있다.' : '이 브라우저에서는 설치 창을 열 수 없다. 주소창의 설치 아이콘이나 브라우저 메뉴를 확인한다.'));
+      installNodes.push(b, el('p', 'bha-faint', canInstall ? '홈 화면에 설치하면 인터넷 없이도 플레이할 수 있습니다.' : '이 브라우저에서는 설치 창을 열 수 없습니다. 주소창의 설치 아이콘이나 브라우저 메뉴를 확인합니다.'));
     }
     const installPanel = panel('앱 설치', ...installNodes);
     const reset = button({
@@ -587,7 +587,7 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
         }
         common = defaultsOf(common);
         previewBgm(common.bgmVolume);
-        note = '기본값으로 바꿨다';
+        note = '기본값으로 바꿨습니다';
         paintAll();
       },
     });
@@ -748,7 +748,7 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
         }
       });
     }
-    note = '저장했다';
+    note = '저장했습니다';
     paintAll();
   }
   function discard(): void {
@@ -764,7 +764,7 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
     asking = true;
     confirmDialog({
       title: '바꾼 설정 저장',
-      body: '저장하지 않으면 설정을 연 때 값으로 돌아간다.',
+      body: '저장하지 않으면 설정을 연 때 값으로 돌아갑니다.',
       yes: '저장', no: '취소',
       alt: { label: '저장 안 함', onClick: () => { asking = false; discard(); then(); } },
       onYes: () => { asking = false; doSave(); then(); },
@@ -775,7 +775,7 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
     if (!host) return;
     confirmDialog({
       title: `${host.label} 설정 지우기`,
-      body: '이 캐릭터만 쓰던 값을 지우고 다른 캐릭터와 같은 설정을 쓴다.',
+      body: '이 캐릭터만 쓰던 값을 지우고 다른 캐릭터와 같은 설정을 씁니다.',
       yes: '지우기', no: '아니요', danger: true,
       onYes: () => {
         host.write(null);
@@ -783,7 +783,7 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
         slot = {};
         slotSaved = {};
         applySettingsNow(storage);
-        note = '이 캐릭터 설정을 지웠다';
+        note = '이 캐릭터 설정을 지웠습니다';
         paintAll();
       },
     });

@@ -139,8 +139,8 @@
   "unrankedName": "무번호",
   "rankUnitName": "번호",
   "rankBattleName": "번호 쟁탈전",
-  "rankWinText": "{rank}의 번호를 빼앗았다!",
-  "rankLoseText": "패배. 번호가 한 칸 내려갔다.",
+  "rankWinText": "{rank}의 번호를 빼앗았습니다!",
+  "rankLoseText": "패배. 번호가 한 칸 내려갔습니다.",
   "skillBlockName": "기술 블록",
   "voidBlockName": "폭주 블록",
   "chainName": "체인",
@@ -157,9 +157,9 @@
   "appearanceChange": true,
   "defeatStateName": "쓰러짐",
   "basicSkillName": "본체 능력",
-  "tower": { "starGrounds": { "1": "outskirts", "2": "outskirts", "3": "canyon", "4": "forest" }, "name": "도전의 탑", "floor": "{n}층", "finalBossName": "코로나도", "locked": "스토리 모험 1챕터 보스를 잡으면 열린다", "desc": "한 층이 한 판이다. 체력 가득으로 시작하고 져도 잃는 것이 없다." },
+  "tower": { "starGrounds": { "1": "outskirts", "2": "outskirts", "3": "canyon", "4": "forest" }, "name": "도전의 탑", "floor": "{n}층", "finalBossName": "코로나도", "locked": "스토리 모험 1챕터 보스를 잡으면 열립니다", "desc": "한 층이 한 판이다. 체력 가득으로 시작하고 져도 잃는 것이 없다." },
   "specialDungeon": {"name": "특수던전", "desc": "탑을 오르고, 요일마다 열리는 던전과 보스·토벌 작전에 도전한다.", "tabs": {"tower": "탑", "daily": "요일던전", "boss": "보스전", "raid": "토벌전"}, "raids": {"raid-seireitei": {"name": "정령정 침입 작전", "art": "seireitei"}, "raid-hueco": {"name": "웨코문도 강습", "art": "desert"}, "raid-karakura": {"name": "카라쿠라 마을 수호", "art": "karakura-night"}, "raid-oken": {"name": "왕건 탈환 작전", "art": "karakura"}, "raid-tybw": {"name": "천년혈전", "art": "seireitei"}}, "tickets": {"daily": "요일던전 입장권", "boss": "보스전 입장권", "raid": "토벌전 입장권"}, "bossArt": {"br-grand-fisher": "karakura-night", "br-byakuya": "seireitei", "br-ulquiorra": "desert", "br-aizen": "karakura", "br-ginjo": "karakura", "br-yhwach": "seireitei"}, "daily": {"soul": {"name": "세공의 사구", "art": "desert"}, "shard": {"name": "정제의 숲", "art": "forest"}, "essence": {"name": "주입의 균열", "art": "dangai"}, "gold": {"name": "골드 던전", "art": "desert"}, "gear": {"name": "장비 던전", "art": "forest"}, "accessory": {"name": "장신구 던전", "art": "dangai"}, "gearMat": {"name": "장비 재료 던전", "art": "desert"}}},
-  "difficulty": { "name": "난이도", "star": "★", "recommended": "권장", "locked": "{tier}단계에 열린다", "peak": "다 키운 몸", "peakFoe": "노력치·블록을 다 키운 {tier}단계({name})" },
+  "difficulty": { "name": "난이도", "star": "★", "recommended": "권장", "locked": "{tier}단계에 열립니다", "peak": "다 키운 몸", "peakFoe": "노력치·블록을 다 키운 {tier}단계({name})" },
   "huntingGroundName": "웨코문도",
   "arenaBg": "seireitei",
   "huntingGrounds": {
@@ -194,8 +194,8 @@
     "weak": "효과가 별로인 듯하다…"
   },
   "evolutionNearText": [
-    "진화가 가까워졌다.",
-    "곧 진화한다."
+    "진화가 가까워졌습니다.",
+    "곧 진화합니다."
   ],
   "tutorialWound": [{"title": "겨우 이겼어유~~!", "body": "겨우 쓰러뜨렸는디유, 치명상을 입었어유!\n으아아~~! 이대로는 위험해유!"}],
   "tutorial": { "blockFamily": "family-c" },
@@ -316,7 +316,7 @@
     "passive": "패시브",
     "part": "외형 파츠"
   },
-  "breakthroughText": "광기가 한계를 넘었다.",
+  "breakthroughText": "광기가 한계를 넘었습니다.",
   "frenzyName": "폭주",
   "market": {
     "name": "시장", "sceneArt": "scene.market.hollow",
@@ -489,14 +489,14 @@
       "keyring-bell": "bonebell"
     }
   },
-  "ascension": { "name": "아란칼화", "desc": "클리어 후 레스렉시온을 쓸 수 있고 모습이 아란칼로 바뀐다.", "foe": "내 안의 본능", "cutin": "아란칼화!", "completeText": ["아란칼화를 마쳤다.", "레스렉시온을 쓸 수 있고 모습이 아란칼로 바뀌었다."], "lookChange": true, "artTier": 5, "lookName": "아란칼", "formNameKey": "name" },
+  "ascension": { "name": "아란칼화", "desc": "클리어 후 레스렉시온을 쓸 수 있고 모습이 아란칼로 바뀐다.", "foe": "내 안의 본능", "cutin": "아란칼화!", "completeText": ["아란칼화를 마쳤습니다.", "레스렉시온을 쓸 수 있고 모습이 아란칼로 바뀌었습니다."], "lookChange": true, "artTier": 5, "lookName": "아란칼", "formNameKey": "name" },
   "liberation": {
     "baseName": "영력 해방",
     "baseCutin": "영력 해방!",
-    "baseEndText": "해방이 풀렸다.",
+    "baseEndText": "해방이 풀렸습니다.",
     "name": "레스렉시온",
     "cutin": "레스렉시온!",
-    "endText": "해방이 풀렸다.",
+    "endText": "해방이 풀렸습니다.",
     "formKey": "name",
     "formCutin": "{command}, {name}!",
     "formNameKey": "name"
@@ -511,7 +511,7 @@
     },
     "title": "본능 수련",
     "foe": "내 안의 본능",
-    "completeText": "수련 완료. 레스렉시온이 강해진다.",
+    "completeText": "수련 완료. 레스렉시온이 강해집니다.",
     "games": {
       "duel": {
         "name": "본능 대결",

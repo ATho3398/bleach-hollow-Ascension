@@ -56,7 +56,7 @@ describe('C.760 방에서 회복 물건 쓰기', () => {
     expect(s.nest.collapsed).toBe(true); // 빈사는 구급상자로만 풀린다
     expect(s.shared.items['w-hp-potion']).toBe(1);
     expect(s.runLog.homeHeals.at(-1)).toMatchObject({ dying: true, hpTo: 0.1 });
-    expect(HEAL_DYING_CAP_LOCK).toBe('빈사 중에는 체력 10%까지만 찬다');
+    expect(HEAL_DYING_CAP_LOCK).toBe('빈사 중에는 체력 10%까지만 찹니다');
     expect(useInventoryItem(s, H, 'w-hp-potion')).toEqual({ ok: false, reason: HEAL_DYING_CAP_LOCK });
     expect(s.shared.items['w-hp-potion']).toBe(1);
   });
@@ -68,7 +68,7 @@ describe('C.760 방에서 회복 물건 쓰기', () => {
     expect(useInventoryItem(s, H, 'heal-patch').ok).toBe(false);
     s.nest.dead = false;
     s.activeExpedition = {} as never;
-    expect(useInventoryItem(s, H, 'heal-patch')).toEqual({ ok: false, reason: '모험 화면 [가방]에서 쓴다' });
+    expect(useInventoryItem(s, H, 'heal-patch')).toEqual({ ok: false, reason: '모험 화면 [가방]에서 씁니다' });
     expect(s.shared.items['heal-patch']).toBe(1);
   });
 });

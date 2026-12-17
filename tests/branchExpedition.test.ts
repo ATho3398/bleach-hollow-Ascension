@@ -356,7 +356,7 @@ describe('튜토리얼 미로 (GDD 13-2 v6.313 · 5-8 v6.317, C.611)', () => {
       expect(m.cells[e.branch!.at]!.kind).toBe('treasure');
       expect(e.eventPending?.treasure).toEqual({ supply: { items: { 'med-cure': 1 }, food: { tutorial: 1 } } });
       expect(e.branch!.supplies ?? 0).toBe(0); // 챙기기 전
-      expect(resolveEvent(e, null)).toMatchObject({ ok: true, text: '보물을 챙겼다' });
+      expect(resolveEvent(e, null)).toMatchObject({ ok: true, text: '보물을 챙겼습니다' });
       expect(e.branch!.supplies).toBe(1);
       for (let g = 0; g < 20 && e.phase === 'moving'; g++) advance(e);
       expect(e.phase).toBe('battle');

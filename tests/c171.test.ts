@@ -66,7 +66,7 @@ describe("용어 '포식'·'배부름' (#46·58·81)", () => {
     const m = absorbModeText(H);
     // C.236 (GDD 158장 6): 갈래 이름 = 종족 설정 absorbModeNames
     expect(m.both.label).toBe(H.absorbModeNames.both);
-    expect(m.trait.sub).toBe('속성 블록만 얻는다. 능력치는 오르지 않는다.'); // GDD 163장 2: 설명 칸 첫 줄
+    expect(m.trait.sub).toBe('속성 블록만 얻습니다. 능력치는 오르지 않습니다.'); // GDD 163장 2: 설명 칸 첫 줄
     expect(absorbModeText(S).none.label).toBe(S.absorbModeNames.none);
     expect(read('src/ui/absorbView.ts')).toContain('absorbModeText(faction)[m].sub'); // GDD 163장: 설명 칸 첫 줄도 같은 곳
     expect(read('src/ui/guideView.ts')).toContain('absorbModePicker(faction, exp'); // 첫 포식 연습 화면도 같은 갈래 버튼·설명 칸

@@ -123,7 +123,7 @@ describe('202장 3: 상한이 가득이어도 흡수는 막지 않는다', () =>
       const exp = toAbsorb(factionId, fullEvolution(), 21);
       const warnOf = (m: 'both' | 'trait' | 'stat') => absorbDescLines(faction, exp, m).filter((l) => l.kind === 'warn').map((l) => l.text);
       expect(warnOf('stat')).toContain(evFullText('stat'));
-      expect(evFullText('stat')).toContain('얻는 것이 없다');
+      expect(evFullText('stat')).toContain('얻는 것이 없습니다');
       expect(warnOf('both')).toContain(evFullText('both'));
       expect(evFullText('both')).toContain('블록과 속성 강화는 그대로');
       expect(warnOf('trait')).toEqual([]); // 속성만 = 원래 능력치 없음이라 가득 경고 없음

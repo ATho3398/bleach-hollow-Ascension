@@ -143,18 +143,18 @@ describe('111장 4: 설명 데이터 말투', () => {
     const ab = JSON.parse(read('src/data/evolution/abilities.json')) as Record<string, Record<string, { description: Record<string, string> }>>;
     for (const group of Object.values(ab)) for (const a of Object.values(group)) for (const d of Object.values(a.description ?? {})) expect(d, d).toMatch(/다\.$/);
   });
-  it('확인 창 제목은 물음이 아닌 명사, 본문은 \'~다\' (C.185)', () => {
+  it('확인 창 제목은 물음이 아닌 명사, 본문은 합니다체 (C.185 → C.912 상황 안내 = 합니다체)', () => {
     for (const p of ['src/ui/app.ts', 'src/ui/battleView.ts', 'src/ui/expeditionView.ts', 'src/ui/settingsView.ts', 'src/ui/hogyokuView.ts', 'src/ui/rebirthView.ts', 'src/ui/backupView.ts']) {
       const src = read(p);
       // GDD 241-A 2·4: 사용자가 정한 물음 제목 두 개('○○로 시작하시겠습니까?'·'정말 삭제하시겠습니까?')만 예외
       expect(src.replace(/title: fixParticles\(`\$\{f\.name\}\(으\)로 시작하시겠습니까\?`\)|title: '정말 삭제하시겠습니까\?'/g, ''), p).not.toMatch(/title: [`'][^`']*\?[`']/);
-      expect(src, p).not.toMatch(/body: [`'][^`']*(요|니다)\.?[`']/);
+      expect(src, p).not.toMatch(/body: [`'][^`']*([^니]다|요)\.?[`']/);
     }
   });
-  it('화면 안내 문구에 ~요체·~습니다체가 남지 않는다 (버튼 이름·대사 제외)', () => {
+  it('화면 안내 문구에 ~요체가 남지 않는다 (버튼 이름·대사 제외 · C.912: 상황 안내 = 합니다체, 요청 = ~하세요)', () => {
     for (const p of ['src/ui/installView.ts', 'src/ui/startView.ts', 'src/ui/updateBanner.ts', 'src/ui/battleView.ts', 'src/ui/buildPanel.ts']) {
       const strings = [...read(p).matchAll(/'([^'\n]*[가-힣][^'\n]*)'/g)].map((m) => m[1]!).filter((s) => !['알겠어요'].includes(s));
-      for (const s of strings) expect(s, `${p}: ${s}`).not.toMatch(/(어요|아요|에요|예요|해요|세요|니다)[.!]?$/);
+      for (const s of strings) expect(s, `${p}: ${s}`).not.toMatch(/(어요|아요|에요|예요|해요)[.!]?$/);
     }
   });
 });

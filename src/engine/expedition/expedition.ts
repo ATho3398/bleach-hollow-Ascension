@@ -883,8 +883,8 @@ export function branchChoices(exp: ExpeditionState): string[] {
 /** 출발 전 타일 고르기 (GDD 6-17 '출발 전 최대 5개'): 가진 타일(deck) 안에서, 첫 걸음 전까지만. 이벤트 칸 = 이 중 하나 */
 export function pickBranchTiles(exp: ExpeditionState, ids: readonly string[]): PlaceResult {
   const b = exp.branch;
-  if (!b) return { ok: false, reason: '미로 모험이 아니다' };
-  if (b.visited.length > 1) return { ok: false, reason: '이미 출발했다' };
+  if (!b) return { ok: false, reason: '미로 모험이 아닙니다' };
+  if (b.visited.length > 1) return { ok: false, reason: '이미 출발했습니다' };
   const max = BALANCE.provisional.maze.picksMax;
   if (ids.length > max) return { ok: false, reason: `타일은 최대 ${max}개` };
   // 이벤트 칸이 없는 미로(스토리 1챕터 고정 맵 등 — 데이터)에는 타일을 가져가지 않는다: 쓸 곳이 없는데 출발하면 사라지는 소모품이라서 (C.900)
@@ -1898,7 +1898,7 @@ export function autoAbsorbState(exp: ExpeditionState): AutoAbsorbState {
 export function autoAbsorb(exp: ExpeditionState, options: AutoAbsorbOptions): AbsorbResult & { choice?: AutoAbsorbChoice } {
   const offer = exp.absorbOffer;
   if (exp.phase !== 'absorb' || !offer) return { ok: false, reason: '흡수를 고를 수 없는 때' };
-  if (exp.tutorial) return { ok: false, reason: '튜토리얼 흡수는 자동으로 하지 않는다' };
+  if (exp.tutorial) return { ok: false, reason: '튜토리얼 흡수는 자동으로 하지 않습니다' };
   const choice = autoAbsorbChoice(offer, options, autoAbsorbState(exp));
   const before = exp.absorbRecords.length;
   const place: GainPlace | undefined = choice.blockId && !ownsTraitBlock(exp.build, choice.blockId) && isFull(exp.build) ? 'owned' : undefined;
@@ -1924,13 +1924,13 @@ export function absorbEvOf(offer: Pick<AbsorbOffer, 'ev'>, mode: AbsorbMode, dif
 export function chooseAbsorb(exp: ExpeditionState, traitId: string | null, replaceSlot?: GainPlace, mode: AbsorbMode = 'both'): AbsorbResult {
   const offer = exp.absorbOffer;
   if (exp.phase !== 'absorb' || !offer) return { ok: false, reason: '흡수를 고를 수 없는 때' };
-  if (mode === 'stat' && traitId !== null) return { ok: false, reason: '스탯만 흡수할 때는 블록을 고를 수 없다' };
-  if (offer.statOnly && mode !== 'stat') return { ok: false, reason: '초월자는 노력치 흡수·놓아주기만 할 수 있다' };
+  if (mode === 'stat' && traitId !== null) return { ok: false, reason: '스탯만 흡수할 때는 블록을 고를 수 없습니다' };
+  if (offer.statOnly && mode !== 'stat') return { ok: false, reason: '초월자는 노력치 흡수·놓아주기만 할 수 있습니다' };
   // 허무 적 (GDD 8-3 v6.154, 사용자 2026-11-21): 능력치만·놓아주기만 — 둘 다·속성만 갈래와 블록 지정은 거절 (봇·시뮬 포함)
   if (offer.blockless && (mode !== 'stat' || traitId !== null)) return { ok: false, reason: blocklessReason(offer.element) };
   if (exp.tutorial) return tutorialAbsorb(exp);
   if (traitId !== null) {
-    if (!offer.candidates.includes(traitId)) return { ok: false, reason: '후보에 없는 블록이다' };
+    if (!offer.candidates.includes(traitId)) return { ok: false, reason: '후보에 없는 블록입니다' };
     // 106장 1·111장 1: 이미 가진 특성(블록, 노멀 skill 특성 = 기본 블록)이면 중복 블록 없이 아래 속성 강화 +1 만
     if (!ownsTraitBlock(exp.build, traitId)) {
       const r = gainTrait(exp.build, traitId, replaceSlot);
@@ -2106,10 +2106,10 @@ export function chooseContinue(exp: ExpeditionState): void {
 /** 드래프트 고르기 (GDD 25-5 ①·121장 4 ②): 바퀴 끝 팝업에서 카드 한 장을 임시 타일로 손에 쥔다. 이번 원정 동안 길에 놓을 수 있고 덱·보유에는 들어가지 않는다 */
 export function chooseDraft(exp: ExpeditionState, index: number): PlaceResult {
   const d = exp.draft;
-  if (exp.phase !== 'nest-choice' || !d) return { ok: false, reason: '지금은 고를 수 없다' };
-  if (d.picked !== null) return { ok: false, reason: '이미 골랐다' };
+  if (exp.phase !== 'nest-choice' || !d) return { ok: false, reason: '지금은 고를 수 없습니다' };
+  if (d.picked !== null) return { ok: false, reason: '이미 골랐습니다' };
   const id = d.options[index];
-  if (id === undefined) return { ok: false, reason: '없는 카드다' };
+  if (id === undefined) return { ok: false, reason: '없는 카드입니다' };
   d.picked = index;
   exp.hand.push(id);
   addTemp(exp, id, 'draft');
@@ -2133,18 +2133,18 @@ export type EventResult = { ok: true; text: string } | { ok: false; reason: stri
  *  끝나면 그 타일은 길에서 사라지고 이동을 이어간다. 실패하면 아무것도 바뀌지 않는다 */
 export function resolveEvent(exp: ExpeditionState, choice: number | null): EventResult {
   const ev = exp.eventPending;
-  if (exp.phase !== 'event' || !ev) return { ok: false, reason: '이벤트가 없다' };
+  if (exp.phase !== 'event' || !ev) return { ok: false, reason: '이벤트가 없습니다' };
   const E = TV.events;
   let log: string;
   let text: string;
   if (ev.event === 'merchant') {
     if (choice === null) {
       log = 'leave';
-      text = '그냥 지나갔다';
+      text = '그냥 지나갔습니다';
     } else {
       const o = ev.offers?.[choice];
-      if (!o) return { ok: false, reason: '없는 물건이다' };
-      if (goldAvailable(exp) < o.price) return { ok: false, reason: '골드가 모자란다' };
+      if (!o) return { ok: false, reason: '없는 물건입니다' };
+      if (goldAvailable(exp) < o.price) return { ok: false, reason: '골드가 모자랍니다' };
       exp.goldLoot.push({ amount: -o.price, lap: exp.lap });
       if (o.kind === 'food') exp.foodLoot.push({ food: o.id as FoodId, lap: exp.lap });
       else {
@@ -2152,15 +2152,15 @@ export function resolveEvent(exp: ExpeditionState, choice: number | null): Event
         exp.hand.push(o.id);
       }
       log = `buy:${o.kind}:${o.id}`;
-      text = `${o.price} 골드에 샀다`;
+      text = `${o.price} 골드에 샀습니다`;
     }
   } else if (ev.event === 'altar') {
     if (choice === null) {
       log = 'decline';
-      text = '제단을 지나쳤다';
+      text = '제단을 지나쳤습니다';
     } else {
       const id = ev.traits?.[choice];
-      if (!id) return { ok: false, reason: '없는 블록이다' };
+      if (!id) return { ok: false, reason: '없는 블록입니다' };
       changeRisk(exp, E.altar.risk, 'altar');
       exp.traitBoosts[id] = (exp.traitBoosts[id] ?? 0) + E.altar.traitPower;
       log = `trait:${id}`;
@@ -2179,11 +2179,11 @@ export function resolveEvent(exp: ExpeditionState, choice: number | null): Event
       exp.goldLoot.push({ amount: t.gold ?? 0, lap: exp.lap });
       log = `gold:${t.gold ?? 0}`;
     }
-    text = '보물을 챙겼다';
+    text = '보물을 챙겼습니다';
   } else if (ev.event === 'trap') {
     exp.trapArmed = true;
     log = 'armed';
-    text = '다음 전투는 상처를 입은 채 시작한다. 이기면 보상이 크다.';
+    text = '다음 전투는 상처를 입은 채 시작합니다. 이기면 보상이 큽니다.';
   } else {
     if (choice === 0) {
       exp.nextShield = Math.max(exp.nextShield, E.crossroads.shield);
@@ -2193,7 +2193,7 @@ export function resolveEvent(exp: ExpeditionState, choice: number | null): Event
       exp.goldLoot.push({ amount: E.crossroads.gold, lap: exp.lap });
       log = 'gold';
       text = `골드 +${E.crossroads.gold}`;
-    } else return { ok: false, reason: '길을 골라야 한다' };
+    } else return { ok: false, reason: '길을 골라야 합니다' };
   }
   exp.variantLog.events.push({ event: ev.event, choice: log, lap: exp.lap });
   if (exp.slots[ev.cell] === ev.tileId) {
@@ -2333,13 +2333,13 @@ export type PlaceResult = { ok: true } | { ok: false; reason: string };
 
 /** 타일 배치 (임시 규칙): 전투/휴식 중이 아닐 때, 지금 위치보다 앞쪽 칸의 빈 슬롯에, 손에 든 타일만. 한 번 놓으면 원정 동안 유지 */
 export function placeTile(exp: ExpeditionState, tileId: string, cell: number): PlaceResult {
-  if (exp.phase !== 'moving' && exp.phase !== 'nest-choice') return { ok: false, reason: '지금은 배치할 수 없다' };
-  if (!Number.isInteger(cell) || cell < 1 || cell >= EX.loopTiles) return { ok: false, reason: '슬롯이 없는 칸이다' };
-  if (cell <= exp.pos) return { ok: false, reason: '지나간 칸에는 놓을 수 없다' };
-  if (exp.slots[cell] !== null) return { ok: false, reason: '이미 타일이 있다' };
+  if (exp.phase !== 'moving' && exp.phase !== 'nest-choice') return { ok: false, reason: '지금은 배치할 수 없습니다' };
+  if (!Number.isInteger(cell) || cell < 1 || cell >= EX.loopTiles) return { ok: false, reason: '슬롯이 없는 칸입니다' };
+  if (cell <= exp.pos) return { ok: false, reason: '지나간 칸에는 놓을 수 없습니다' };
+  if (exp.slots[cell] !== null) return { ok: false, reason: '이미 타일이 있습니다' };
   const i = exp.hand.indexOf(tileId);
-  if (i < 0) return { ok: false, reason: '손에 없는 타일이다' };
-  if (exp.planLimit !== undefined && placedCount(exp) >= exp.planLimit) return { ok: false, reason: `배치는 최대 ${exp.planLimit}칸이다` };
+  if (i < 0) return { ok: false, reason: '손에 없는 타일입니다' };
+  if (exp.planLimit !== undefined && placedCount(exp) >= exp.planLimit) return { ok: false, reason: `배치는 최대 ${exp.planLimit}칸입니다` };
   exp.hand.splice(i, 1);
   exp.slots[cell] = tileId;
   // 임시 타일 (GDD 121장 4 ②): 손에 같은 타일의 임시 몫이 있으면 그것부터 놓는다
@@ -2363,11 +2363,11 @@ export function placeTile(exp: ExpeditionState, tileId: string, cell: number): P
 
 /** 놓은 타일 되돌리기 (GDD 18-4): 확정(출발·계속) 전에 놓은 타일을 칸에서 빼 손으로 돌려보낸다. 전투 타일이 대신했던 야생 전투는 그 칸으로 돌아온다(길을 걷는 중일 때만 — 바퀴 끝 팝업에서는 다음 바퀴 계획이 새로 짜인다) */
 export function unplaceTile(exp: ExpeditionState, cell: number): PlaceResult {
-  if (exp.phase !== 'moving' && exp.phase !== 'nest-choice') return { ok: false, reason: '지금은 되돌릴 수 없다' };
-  if (!Number.isInteger(cell) || cell < 1 || cell >= EX.loopTiles) return { ok: false, reason: '슬롯이 없는 칸이다' };
-  if (cell <= exp.pos) return { ok: false, reason: '지나간 칸이다' };
+  if (exp.phase !== 'moving' && exp.phase !== 'nest-choice') return { ok: false, reason: '지금은 되돌릴 수 없습니다' };
+  if (!Number.isInteger(cell) || cell < 1 || cell >= EX.loopTiles) return { ok: false, reason: '슬롯이 없는 칸입니다' };
+  if (cell <= exp.pos) return { ok: false, reason: '지나간 칸입니다' };
   const id = exp.slots[cell];
-  if (id === null || id === undefined) return { ok: false, reason: '타일이 없는 칸이다' };
+  if (id === null || id === undefined) return { ok: false, reason: '타일이 없는 칸입니다' };
   exp.slots[cell] = null;
   exp.hand.push(id);
   if (dropTempCell(exp, cell)) (exp.tempHand ??= []).push(id);
@@ -2380,10 +2380,10 @@ export function unplaceTile(exp: ExpeditionState, cell: number): PlaceResult {
 
 /** 놓은 타일 옮기기 (GDD 18-4): from 칸의 타일을 to 칸(빈 칸)으로. 실패하면 아무것도 바꾸지 않는다 */
 export function moveTile(exp: ExpeditionState, from: number, to: number): PlaceResult {
-  if (from === to) return { ok: false, reason: '같은 칸이다' };
+  if (from === to) return { ok: false, reason: '같은 칸입니다' };
   const id = exp.slots[from];
-  if (id === null || id === undefined) return { ok: false, reason: '타일이 없는 칸이다' };
-  if (exp.slots[to] !== null && exp.slots[to] !== undefined) return { ok: false, reason: '이미 타일이 있다' };
+  if (id === null || id === undefined) return { ok: false, reason: '타일이 없는 칸입니다' };
+  if (exp.slots[to] !== null && exp.slots[to] !== undefined) return { ok: false, reason: '이미 타일이 있습니다' };
   const before = { slots: [...exp.slots], hand: [...exp.hand], wild: [...exp.wildCells], temp: tempSnap(exp) };
   const u = unplaceTile(exp, from);
   const p = u.ok ? placeTile(exp, id, to) : u;
@@ -2398,12 +2398,12 @@ export function moveTile(exp: ExpeditionState, from: number, to: number): PlaceR
 
 /** 놓은 타일 두 칸 맞바꾸기 (GDD 18-8): 둘 다 타일이 있는 칸이어야 한다. 야생 전투 칸 계산은 둘 다 이미 찬 칸이라 바뀌지 않는다 */
 export function swapTiles(exp: ExpeditionState, a: number, b: number): PlaceResult {
-  if (exp.phase !== 'moving' && exp.phase !== 'nest-choice') return { ok: false, reason: '지금은 바꿀 수 없다' };
-  if (a === b) return { ok: false, reason: '같은 칸이다' };
+  if (exp.phase !== 'moving' && exp.phase !== 'nest-choice') return { ok: false, reason: '지금은 바꿀 수 없습니다' };
+  if (a === b) return { ok: false, reason: '같은 칸입니다' };
   for (const c of [a, b]) {
-    if (!Number.isInteger(c) || c < 1 || c >= EX.loopTiles) return { ok: false, reason: '슬롯이 없는 칸이다' };
-    if (c <= exp.pos) return { ok: false, reason: '지나간 칸이다' };
-    if (exp.slots[c] === null || exp.slots[c] === undefined) return { ok: false, reason: '타일이 없는 칸이다' };
+    if (!Number.isInteger(c) || c < 1 || c >= EX.loopTiles) return { ok: false, reason: '슬롯이 없는 칸입니다' };
+    if (c <= exp.pos) return { ok: false, reason: '지나간 칸입니다' };
+    if (exp.slots[c] === null || exp.slots[c] === undefined) return { ok: false, reason: '타일이 없는 칸입니다' };
   }
   const t = exp.slots[a]!;
   exp.slots[a] = exp.slots[b]!;
@@ -2418,9 +2418,9 @@ export function swapTiles(exp: ExpeditionState, a: number, b: number): PlaceResu
 /** 손의 타일과 놓은 타일 교체 (GDD 18-8): cell 의 타일은 손으로, 손의 tileId 는 그 칸으로. 실패하면 아무것도 바꾸지 않는다 */
 export function swapWithHand(exp: ExpeditionState, tileId: string, cell: number): PlaceResult {
   const old = exp.slots[cell];
-  if (old === null || old === undefined) return { ok: false, reason: '타일이 없는 칸이다' };
-  if (old === tileId) return { ok: false, reason: '같은 타일이다' };
-  if (!exp.hand.includes(tileId)) return { ok: false, reason: '손에 없는 타일이다' };
+  if (old === null || old === undefined) return { ok: false, reason: '타일이 없는 칸입니다' };
+  if (old === tileId) return { ok: false, reason: '같은 타일입니다' };
+  if (!exp.hand.includes(tileId)) return { ok: false, reason: '손에 없는 타일입니다' };
   const before = { slots: [...exp.slots], hand: [...exp.hand], wild: [...exp.wildCells], rng: structuredClone(exp.rng), temp: tempSnap(exp) };
   const u = unplaceTile(exp, cell);
   const p = u.ok ? placeTile(exp, tileId, cell) : u;

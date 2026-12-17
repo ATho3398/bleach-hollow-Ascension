@@ -19,8 +19,8 @@ export interface StartHandlers {
 
 /** 열 수 없는 형식(이전·더 새로운 버전) 세이브 알림 문구 (GDD 61장) */
 export const INCOMPATIBLE_TEXT = {
-  old: '이전 버전 세이브라 이어서 할 수 없다. 새로 시작한다.',
-  newer: '더 새로운 버전 세이브라 이어서 할 수 없다. 새로 시작한다.',
+  old: '이전 버전 세이브라 이어서 할 수 없습니다. 새로 시작합니다.',
+  newer: '더 새로운 버전 세이브라 이어서 할 수 없습니다. 새로 시작합니다.',
 } as const;
 
 /** 슬롯 제목 (GDD 129장 1): 등급 이름만(단계 숫자·종족·원정 횟수 없음 — 종족은 왼쪽 로고). 번호 쟁탈전·진급 시험 칭호가 있으면 칭호, 환생했으면 옆에 '+환생 n회' */
@@ -35,8 +35,8 @@ export function slotTitle(sum: Extract<SlotSummary, { state: 'ok' }>, f: Faction
  *  제목 (GDD 16-1 v6.348, C.627): 지은 이름이 있으면 큰 글자 = 이름, form = 작게 '단계(칭호) 이름 · 종족'(방 이름표와 같은 꼴). 이름 없는 옛 세이브·초월자 = slotTitle 그대로 */
 export function slotLine(sum: SlotSummary, factions: readonly FactionConfig[]): { main: string; sub: string; form?: string } {
   if (sum.state === 'empty') return { main: '비어 있음', sub: '' };
-  if (sum.state === 'incompatible') return { main: sum.reason === 'old' ? '이전 버전 세이브' : '더 새로운 버전 세이브', sub: '이어서 할 수 없다 · 내보내거나 새로 시작' };
-  if (sum.state === 'broken') return sum.recoverable ? { main: '손상된 세이브', sub: '열면 슬롯 백업으로 복구한다' } : { main: '읽을 수 없는 세이브', sub: '손상되었거나 알 수 없는 형식' };
+  if (sum.state === 'incompatible') return { main: sum.reason === 'old' ? '이전 버전 세이브' : '더 새로운 버전 세이브', sub: '이어서 할 수 없습니다 · 내보내거나 새로 시작' };
+  if (sum.state === 'broken') return sum.recoverable ? { main: '손상된 세이브', sub: '열면 슬롯 백업으로 복구합니다' } : { main: '읽을 수 없는 세이브', sub: '손상되었거나 알 수 없는 형식' };
   const f = factions.find((x) => x.id === sum.factionId);
   const at = sum.playedAt !== null ? formatPlayedAt(sum.playedAt) : '시각 기록 없음';
   const sub = `마지막 플레이 ${at}${sum.inExpedition ? ' · 모험 중' : ''}`;
@@ -126,7 +126,7 @@ export function startView(root: HTMLElement, summaries: readonly SlotSummary[], 
   // 새 버전 (GDD 184장 3, C.283): 처음 화면이면 누르지 않아도 자동 다시 시작 — 직전에 한 줄 안내
   // C.316: 안내는 버전 줄 오른쪽에 같은 줄로 붙인다 — 아래 새 줄로 달면 폰(796 터치·글자 1.15)에서 판 아래 끝에 걸려 잘렸다. 줄 수가 그대로라 메뉴 자리도 안 움직인다
   onAutoRestart(() => {
-    if (ver.isConnected && !ver.querySelector('.bha-start__update')) ver.append(el('span', 'bha-start__update', '새 버전으로 다시 시작한다…'));
+    if (ver.isConnected && !ver.querySelector('.bha-start__update')) ver.append(el('span', 'bha-start__update', '새 버전으로 다시 시작합니다…'));
   });
   // 열 수 없는 세이브 알림이 있으면 낮은 화면(가로 390)에서도 버전 줄까지 들어가게 메뉴 3개를 한 줄로 (C.119)
   // C.316: 경고 줄(note)이 있을 때도 같은 한 줄 메뉴 — 세로 4개 + 경고 줄이면 폰에서 버전 줄까지 판 아래로 밀렸다

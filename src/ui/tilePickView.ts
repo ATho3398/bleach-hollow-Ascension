@@ -93,7 +93,7 @@ export function openTilePick(o: TilePickOpts): () => void {
   function draw(): void {
     count.textContent = `${picked.length}/${o.max}`;
     grid.replaceChildren(...[...owned].map(([id, have]) => card(id, have)));
-    if (owned.size === 0) grid.append(el('p', 'bha-faint', '가진 타일이 없다.'));
+    if (owned.size === 0) grid.append(el('p', 'bha-faint', '가진 타일이 없습니다.'));
     clear.disabled = picked.length === 0;
   }
   draw();

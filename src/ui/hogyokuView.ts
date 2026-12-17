@@ -64,13 +64,13 @@ export function trackName(t: Pick<SaveData, 'factionId' | 'evolution'>): string 
 /** 합체가 막힌 이유 한 줄 */
 export function fusionBlockText(b: FusionBlock): string {
   switch (b) {
-    case 'tab': return '붕옥이 아직 나타나지 않았다.';
-    case 'resonance': return '붕옥이 공명해야 한다 — 두 종족 모두 스토리 모험 3챕터 보스를 잡으면.';
-    case 'tracks': return '두 캐릭터가 모두 있어야 한다.';
-    case 'develop': return `붕옥 개발을 100%(세 강화 모두 ${HX.trackMax}강)까지 채워야 한다.`;
-    case 'rank': return '두 캐릭터 모두 등급 1위여야 한다.';
-    case 'expedition': return '진행 중인 모험이 있다. 모험을 끝내야 한다.';
-    case 'owned': return '이 조합의 초월자는 이미 있다 — 다른 분류로 키워라.';
+    case 'tab': return '붕옥이 아직 나타나지 않았습니다.';
+    case 'resonance': return '붕옥이 공명해야 합니다 — 두 종족 모두 스토리 모험 3챕터 보스를 잡으면.';
+    case 'tracks': return '두 캐릭터가 모두 있어야 합니다.';
+    case 'develop': return `붕옥 개발을 100%(세 강화 모두 ${HX.trackMax}강)까지 채워야 합니다.`;
+    case 'rank': return '두 캐릭터 모두 등급 1위여야 합니다.';
+    case 'expedition': return '진행 중인 모험이 있습니다. 모험을 끝내야 합니다.';
+    case 'owned': return '이 조합의 초월자는 이미 있습니다 — 다른 분류로 키우세요.';
   }
 }
 
@@ -78,10 +78,10 @@ export function fusionBlockText(b: FusionBlock): string {
 export function developBlockText(b: DevelopBlock, track: HogyokuTrackId): string {
   const m = HOGYOKU_MATERIALS.find((x) => x.id === track)!;
   switch (b) {
-    case 'tab': return '붕옥이 아직 나타나지 않았다.';
-    case 'max': return `${m.track} ${HX.trackMax}강 — 더 올릴 강이 없다.`;
-    case 'resonance': return `공명 전 ${HX.trackHalf}강 한계 — 다른 종족도 스토리 모험 3챕터 보스를 잡으면 붕옥이 공명한다.`;
-    case 'short': return `${m.name}${subjectParticle(m.name)} 모자라다 — ${m.from()}에서 얻는다.`;
+    case 'tab': return '붕옥이 아직 나타나지 않았습니다.';
+    case 'max': return `${m.track} ${HX.trackMax}강 — 더 올릴 강이 없습니다.`;
+    case 'resonance': return `공명 전 ${HX.trackHalf}강 한계 — 다른 종족도 스토리 모험 3챕터 보스를 잡으면 붕옥이 공명합니다.`;
+    case 'short': return `${m.name}${subjectParticle(m.name)} 모자랍니다 — ${m.from()}에서 얻습니다.`;
   }
 }
 
@@ -290,8 +290,8 @@ export function openTrackBulk(save: SaveData, m: Material, done: (target: number
   bulkEnhanceDialog({
     id: `hogyoku-bulk-${m.id}`, name: `${m.track} — ${m.name}`, art: iconArt(m.icon), from, reach, hardMax: HX.trackMax, fmt: (n) => `${n}강`,
     capNote: (r) => (r === HX.trackHalf && !save.hogyoku.resonance && trackCostSum(m.id, from, r + 1) <= have
-      ? `${HOGYOKU_STAGE_NAMES.resonance} 전에는 ${HX.trackHalf}강까지 올릴 수 있다`
-      : `${m.name}${subjectParticle(m.name)} 모자라 ${r}강까지 올릴 수 있다`),
+      ? `${HOGYOKU_STAGE_NAMES.resonance} 전에는 ${HX.trackHalf}강까지 올릴 수 있습니다`
+      : `${m.name}${subjectParticle(m.name)} 모자라 ${r}강까지 올릴 수 있습니다`),
     rows: (t) => {
       const need = trackCostSum(m.id, from, t);
       const chips = h('div', 'bha-wpcost');
@@ -316,7 +316,7 @@ function orbDetail(save: SaveData): HTMLElement {
   }
   const avg = HOGYOKU_MATERIALS.reduce((a, m) => a + (hg.tracks[m.id] ?? 0), 0) / HOGYOKU_MATERIALS.length;
   rows.append(hgRow('평균', `${Math.round(avg * 10) / 10}강 → 개발 ${per}% · ${stepNameOf(per)}`, 'em'));
-  p.append(rows, h('p', 'bha-faint', `개발 % = ${HOGYOKU_MATERIALS.map((x) => x.track).join('·')} 평균 ÷ ${HX.trackMax}. 강마다 붕옥 데미지 +${pct(HX.damagePerStep)}(기본 피해 기준). 1~${HX.trackHalf}강 = ${HOGYOKU_STAGE_NAMES.half}, ${HX.trackHalf + 1}강부터 = ${HOGYOKU_STAGE_NAMES.resonance} 필요. 100%(세 강화 모두 ${HX.trackMax}강)면 합체할 수 있다. 합체하면 세 강화가 ${HX.afterFusionLevel}강(개발 ${Math.round((HX.afterFusionLevel / HX.trackMax) * 100)}%)으로 돌아가고 붕옥 데미지도 그 강 몫으로 돌아간다.`));
+  p.append(rows, h('p', 'bha-faint', `개발 % = ${HOGYOKU_MATERIALS.map((x) => x.track).join('·')} 평균 ÷ ${HX.trackMax}. 강마다 붕옥 데미지 +${pct(HX.damagePerStep)}(기본 피해 기준). 1~${HX.trackHalf}강 = ${HOGYOKU_STAGE_NAMES.half}, ${HX.trackHalf + 1}강부터 = ${HOGYOKU_STAGE_NAMES.resonance} 필요. 100%(세 강화 모두 ${HX.trackMax}강)면 합체할 수 있습니다. 합체하면 세 강화가 ${HX.afterFusionLevel}강(개발 ${Math.round((HX.afterFusionLevel / HX.trackMax) * 100)}%)으로 돌아가고 붕옥 데미지도 그 강 몫으로 돌아갑니다.`));
   return p;
 }
 
@@ -370,7 +370,7 @@ export function hogyokuView(dev: Device, save: SaveData, hd: HogyokuHandlers): v
     if (!m) return;
     openTrackBulk(save, m, (target) => {
       const r = hd.onDevelopTo(m.id, target);
-      if (!r.ok) return void showToast({ eyebrow: `${m.track} 강화`, title: '강화할 수 없다', meta: r.reason === 'target' ? '목표가 맞지 않는다' : developBlockText(r.reason, m.id) }, 0, 2400);
+      if (!r.ok) return void showToast({ eyebrow: `${m.track} 강화`, title: '강화할 수 없습니다', meta: r.reason === 'target' ? '목표가 맞지 않습니다' : developBlockText(r.reason, m.id) }, 0, 2400);
       redraw();
       showToast({ eyebrow: `${m.track} 일괄 강화`, title: `${r.from}강 → ${r.level}강`, meta: `${m.name} ${r.spent} · 붕옥 개발 ${hogyokuPercent(save.hogyoku)}%` }, 0, 2400);
     });
@@ -472,7 +472,7 @@ export function fusionConds(save: SaveData): FusionCond[] {
     `붕옥 개발 100% 필요 — 지금 ${hogyokuPercent(save.hogyoku)}% (${HOGYOKU_MATERIALS.map((m) => `${m.track} ${save.hogyoku.tracks[m.id] ?? 0}`).join(' · ')}강 / 각 ${HX.trackMax}강).`);
   add('resonance', HOGYOKU_STAGE_NAMES.resonance, `${HOGYOKU_STAGE_NAMES.resonance} — 완료.`, fusionBlockText('resonance'));
   const notTop = tracksInFactionOrder(save).filter((t) => !trackIsTopRank(t)).map((t) => `${getFaction(t.factionId).name} ${rankLabel(getFaction(t.factionId), rankOf(t.rank))}`);
-  add('rank', '둘 다 1위', '두 캐릭터 모두 등급 1위 — 완료.', `두 캐릭터 모두 등급 1위여야 한다 — 지금 ${notTop.join(' · ')}.`);
+  add('rank', '둘 다 1위', '두 캐릭터 모두 등급 1위 — 완료.', `두 캐릭터 모두 등급 1위여야 합니다 — 지금 ${notTop.join(' · ')}.`);
   add('expedition', '모험 없음', '진행 중인 모험 없음 — 완료.', fusionBlockText('expedition'));
   // 결과 초월자는 숨긴다 (GDD 12-4 v6.242 "합체 결과는 숨긴다") — 조합·이름 없이 가졌는지만
   add('owned', '조합 미보유', '아직 없는 조합 — 완료.', fusionBlockText('owned'));
@@ -548,7 +548,7 @@ export function fusionPickView(dev: Device, save: SaveData, hd: { onPreview: () 
   // 아래 띠: 조건 칩 한 줄 + 이유 한 줄(기본 = 첫 번째 막힌 이유, 칩을 누르면 그 조건의 자세한 이유) + 오른쪽 [합체]
   const conds = fusionConds(save);
   const first = conds.find((c) => !c.ok);
-  const why = h('p', `bha-fusestrip__why${first ? ' is-bad' : ' is-ok'}`, first ? first.detail : '조건을 모두 채웠다 — 합체할 수 있다.');
+  const why = h('p', `bha-fusestrip__why${first ? ' is-bad' : ' is-ok'}`, first ? first.detail : '조건을 모두 채웠습니다 — 합체할 수 있습니다.');
   why.setAttribute('aria-live', 'polite');
   const chipRow = h('div', 'bha-fusestrip__conds');
   chipRow.setAttribute('aria-label', '합체 조건');
@@ -564,7 +564,7 @@ export function fusionPickView(dev: Device, save: SaveData, hd: { onPreview: () 
       for (const x of btns) x.setAttribute('aria-pressed', 'false');
       b.setAttribute('aria-pressed', String(on));
       const shown = on ? c : first;
-      why.textContent = shown ? shown.detail : '조건을 모두 채웠다 — 합체할 수 있다.';
+      why.textContent = shown ? shown.detail : '조건을 모두 채웠습니다 — 합체할 수 있습니다.';
       why.className = `bha-fusestrip__why${shown && !shown.ok ? ' is-bad' : ' is-ok'}`;
     });
     return b;
@@ -615,11 +615,11 @@ export function transcendentDexView(dev: Device, save: SaveData): void {
       ? dexCard({
         name: d.name, unknown: false, art: transcendentArt(true, d), marks: null, badge: `${got.fusionIndex}번째`,
         onOpen: () => itemDialog({ heading: `초월자 ${d.order}`, name: d.name, desc: '', art: transcendentArt(true, d), hero: true, cls: 'bha-dexmodal', actions: [],
-          content: [h('p', 'bha-mddetail__body', d.concept), h('p', 'bha-faint', `${got.fusionIndex}번째 합체로 얻었다. 조합: ${transcendentComboText(d.combo)}`)] }),
+          content: [h('p', 'bha-mddetail__body', d.concept), h('p', 'bha-faint', `${got.fusionIndex}번째 합체로 얻었습니다. 조합: ${transcendentComboText(d.combo)}`)] }),
       })
       : dexCard({
         name: '???', unknown: true, art: transcendentArt(false), marks: null,
-        onOpen: () => itemDialog({ heading: `초월자 ${d.order}`, name: '미발견', desc: '아직 만나지 못한 초월자. 합체해야 정체를 알 수 있다.', art: transcendentArt(false), hero: true, cls: 'bha-dexmodal', actions: [] }),
+        onOpen: () => itemDialog({ heading: `초월자 ${d.order}`, name: '미발견', desc: '아직 만나지 못한 초월자. 합체해야 정체를 알 수 있습니다.', art: transcendentArt(false), hero: true, cls: 'bha-dexmodal', actions: [] }),
       });
     card.dataset.transcendent = d.id;
     card.dataset.owned = String(!!got);
@@ -629,7 +629,7 @@ export function transcendentDexView(dev: Device, save: SaveData): void {
   const line = bonusLine(save);
   sub.append('모음 ', h('b', '', String(owned.size)), ` / ${TRANSCENDENTS.length} · ${line ? `보유 보너스 ${line}` : `1종마다 전 능력치 +${pct(HX.perTranscendentBonus)}`}`);
   const nodes: HTMLElement[] = [grid];
-  if (owned.size >= TRANSCENDENTS.length) nodes.unshift(notice('rare', '초월자 6종을 모두 모았다. 칭호 「붕옥 완성」. 이후 합체는 막히고 육성은 계속된다.', { title: '붕옥 완성' }));
+  if (owned.size >= TRANSCENDENTS.length) nodes.unshift(notice('rare', '초월자 6종을 모두 모았습니다. 칭호 「붕옥 완성」. 이후 합체는 막히고 육성은 계속됩니다.', { title: '붕옥 완성' }));
   lcdPage(dev.view, { cls: 'bha-dex-page bha-dexgrid-page bha-hgdex-page', cols: 'minmax(0, 1fr)' }, lcdHead({ title: '초월자 도감', sub }), nodes, []);
 }
 
@@ -651,12 +651,12 @@ function charCard(t: Pick<SaveData, TrackKey>): HTMLElement {
 export function fusionLists(): { gone: string[]; keeps: string[] } {
   return {
     gone: [
-      '지금 두 캐릭터 (초월자 도감에 전시되고, 초월자로 이어서 키운다)',
+      '지금 두 캐릭터 (초월자 도감에 전시되고, 초월자로 이어서 키웁니다)',
       '두 캐릭터 자리의 능력치·노력치·진화·특성·걸음·등급·등급 이력·수련·환생 횟수 — 새 두 캐릭터는 1단계 완전 초기 (환생 계승 없음)',
       `붕옥 강화 세 가지의 ${HX.afterFusionLevel + 1}~${HX.trackMax}강 진행 (다음 합체를 위해 다시 강화)`,
     ],
     keeps: [
-      '초월자 = 새 캐릭터 하나: 두 캐릭터의 능력치(높은 쪽)·블록·특성·속성 강화를 그대로 이어받는다. 진화·등급전·환생 없음, 시간이 지나도 수치가 안 닳는다',
+      '초월자 = 새 캐릭터 하나: 두 캐릭터의 능력치(높은 쪽)·블록·특성·속성 강화를 그대로 이어받습니다. 진화·등급전·환생 없음, 시간이 지나도 수치가 안 닳습니다',
       '도감·칭호 기록, 초월자 도감',
       `붕옥 강화 ${HX.afterFusionLevel}강까지·공명, 강화로 오른 능력치 (새 캐릭터에도)`,
       `음식·가진 타일·${TRADE_CURRENCY_NAME}·${JADE_NAME}·남은 붕옥 재료`,
@@ -685,7 +685,7 @@ export function fusionConfirmView(dev: Device, save: SaveData, hd: { onNext: (de
     for (const t of items) u.append(h('li', 'bha-small', t));
     return u;
   };
-  left.push(panel({ title: '사라진다' }, ul(lists.gone)), panel({ title: '남는다' }, ul(lists.keeps)));
+  left.push(panel({ title: '사라지는 것' }, ul(lists.gone)), panel({ title: '남는 것' }, ul(lists.keeps)));
   const next = button({ label: '다음 — 최종 확인', icon: 'i-chevron-right', variant: 'danger', block: true, disabled: !pv.def, onClick: () => pv.def && hd.onNext(pv.def) });
   next.dataset.sc = 'fusion-next';
   right.push(next);
@@ -695,7 +695,7 @@ export function fusionConfirmView(dev: Device, save: SaveData, hd: { onNext: (de
 /** 최종 확인(확인 2) 문구 */
 export function fusionFinalText(def: TranscendentDef): { title: string; body: string } {
   void def; // 이름은 연출에서 처음 드러난다 (GDD 12-4 v6.242)
-  return { title: '합체 최종 확인', body: '되돌릴 수 없다. 두 캐릭터는 초월자 하나가 되어 이어서 키우고, 새 두 캐릭터가 1단계부터 시작한다. (직전 상태는 자동 백업된다)' };
+  return { title: '합체 최종 확인', body: '되돌릴 수 없습니다. 두 캐릭터는 초월자 하나가 되어 이어서 키우고, 새 두 캐릭터가 1단계부터 시작합니다. (직전 상태는 자동 백업됩니다)' };
 }
 
 /**
@@ -708,7 +708,7 @@ export function fusionView(root: HTMLElement, faction: FactionConfig, record: Fu
   const linesSection = h('section');
   const lines = h('div', 'bha-evolve__lines');
   lines.setAttribute('aria-live', 'polite');
-  ['붕옥 합체.', '두 캐릭터가 합체했다.', null].forEach((t, i) => {
+  ['붕옥 합체.', '두 캐릭터가 합체했습니다.', null].forEach((t, i) => {
     const line = t === null ? hx('p', 'bha-evolve__line', '초월자 「', transcendentNameNode(def), '」.') : h('p', 'bha-evolve__line', t);
     line.style.setProperty('--k', String(i));
     lines.append(line);

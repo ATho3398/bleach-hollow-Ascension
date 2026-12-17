@@ -37,7 +37,7 @@ export function evChipRow(factionId: string, r: { gains: EvGain[]; fullOnly: Sta
     const chip = el('span', 'bha-chip bha-chip--guard bha-evchip');
     chip.dataset.stat = g.stat;
     chip.append(el('span', 'bha-evchip__name', name), el('b', 'bha-num', `+${g.amount}`));
-    chip.title = `${name} 노력치 +${g.amount}${g.full ? ' (상한에 막혀 덜 올랐다)' : ''}`;
+    chip.title = `${name} 노력치 +${g.amount}${g.full ? ' (상한에 막혀 덜 올랐습니다)' : ''}`;
     item.append(chip);
     if (g.full) item.append(el('small', 'bha-evchips__full', '가득'));
     row.append(item);
@@ -46,7 +46,7 @@ export function evChipRow(factionId: string, r: { gains: EvGain[]; fullOnly: Sta
   if (r.fullOnly.length > 0) {
     const names = r.fullOnly.map((s) => statName(s, factionId)).join('·');
     const full = el('small', 'bha-evchips__full', `${names} 가득`);
-    full.title = `${names} 노력치가 상한이라 오르지 않았다`;
+    full.title = `${names} 노력치가 상한이라 오르지 않았습니다`;
     row.append(full);
   }
   return row;

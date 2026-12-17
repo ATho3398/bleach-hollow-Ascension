@@ -76,8 +76,8 @@ export function findProblems(map: Record<ShortcutCtx, Record<string, ShortcutAct
   const out: string[] = [];
   for (const [ctx, m] of Object.entries(map)) {
     for (const code of Object.keys(m)) {
-      if (RESERVED_CODES.includes(code)) out.push(`${ctx}: 예약된 키 ${code} 를 배정했다`);
-      if (normalizeCode(code) !== code) out.push(`${ctx}: ${code} 는 윗줄 숫자로 정규화되므로 직접 배정하면 안 된다`);
+      if (RESERVED_CODES.includes(code)) out.push(`${ctx}: 예약된 키 ${code} 를 배정했습니다`);
+      if (normalizeCode(code) !== code) out.push(`${ctx}: ${code} 는 윗줄 숫자로 정규화되므로 직접 배정하면 안 됩니다`);
     }
   }
   return out;
@@ -92,19 +92,19 @@ export const SHORTCUT_HELP: { title: string; rows: ShortcutHelpRow[] }[] = [
   {
     title: '전투',
     rows: [
-      { keys: '1 ~ 8', does: '블록 1~8번 칸 사용 (그 칸을 누른 것과 같다)' },
+      { keys: '1 ~ 8', does: '블록 1~8번 칸 사용 (그 칸을 누른 것과 같습니다)' },
       { keys: 'R', does: '해방 (게이지가 찼을 때)' },
       { keys: 'Q', does: '막기 (게이지가 다 찼을 때, 0.5초 강공격 막기)' },
       { keys: 'W / E', does: '소모품 (모험은 바퀴당 1번) / 장비 발동 (쿨다운)' },
       { keys: 'Space', does: '일시정지 / 계속' },
-      { keys: '방향키 / F·Enter', does: '커서 이동(버튼 줄 → 블록 칸) / 커서 대상 누르기 (기기 ▲▼ / ✓ 와 같다)' },
+      { keys: '방향키 / F·Enter', does: '커서 이동(버튼 줄 → 블록 칸) / 커서 대상 누르기 (기기 ▲▼ / ✓ 와 같습니다)' },
       { keys: 'H', does: '도움말' },
     ],
   },
   {
     title: '홈',
     rows: [
-      { keys: 'Z / X / C', does: '아래 돌보기 버튼 왼쪽부터 1·2·3번 (첫 버튼은 펼친 줄에서 1~5로 고른다)' },
+      { keys: 'Z / X / C', does: '아래 돌보기 버튼 왼쪽부터 1·2·3번 (첫 버튼은 펼친 줄에서 1~5로 고릅니다)' },
       { keys: 'V', does: '더보기 열기/닫기 (설정·도움말·튜토리얼·사진·다마고치 모드·백업·처음 화면)' },
       { keys: 'G', does: '캐릭터 머리 위 상태 칩(상태 화면)' },
       { keys: '1 ~ 9', does: '펼친 돌보기 줄·더보기 격자의 N번째' },
@@ -114,7 +114,7 @@ export const SHORTCUT_HELP: { title: string; rows: ShortcutHelpRow[] }[] = [
     title: '모험 배치판',
     rows: [
       { keys: 'W A S D', does: '선택 이동' },
-      { keys: 'F', does: '그 칸 누르기 (놓기·선택·교체·이동, 놓은 타일을 선택한 채 같은 칸을 다시 누르면 손으로 돌아온다)' },
+      { keys: 'F', does: '그 칸 누르기 (놓기·선택·교체·이동, 놓은 타일을 선택한 채 같은 칸을 다시 누르면 손으로 돌아옵니다)' },
       { keys: 'Q, Esc', does: '선택 취소' },
       { keys: 'Space', does: '출발' },
       { keys: '1 ~ 9', does: '손에 든 타일 N번째' },
@@ -144,7 +144,7 @@ export const SHORTCUT_HELP: { title: string; rows: ShortcutHelpRow[] }[] = [
     rows: [
       { keys: '+ / −', does: '화면 1배 ↔ 2배' },
       { keys: 'B', does: '다마고치 모드 켬/끔 (멀리서 기기 전체 보기, 화면을 누르면 다시 확대)' },
-      { keys: '방향키, Enter, Esc', does: '이동 / 확정 / 취소 (예전과 같다)' },
+      { keys: '방향키, Enter, Esc', does: '이동 / 확정 / 취소 (예전과 같습니다)' },
     ],
   },
 ];

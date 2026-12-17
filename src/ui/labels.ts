@@ -56,9 +56,9 @@ export function liberationLabels(f: Pick<FactionConfig, 'liberation'>, unique: b
 export function ascensionUnlockText(f: FactionConfig, formId: string | null | undefined): string {
   const lb = f.liberation;
   const form = formId ? tryGetForm(formId) : undefined;
-  if (!formHasUniqueRelease(form, f.id)) return fixParticles(`${lb.name}은(는) 없다. 해방은 ${lb.baseName} 그대로다.`);
+  if (!formHasUniqueRelease(form, f.id)) return fixParticles(`${lb.name}은(는) 없습니다. 해방은 ${lb.baseName} 그대로입니다.`);
   const named = lb.formKey ? formRelease(form, f.id)?.[lb.formKey] : undefined;
-  return fixParticles(named ? `${lb.name} '${named}'을(를) 쓸 수 있다.` : `${lb.name}을(를) 쓸 수 있다.`);
+  return fixParticles(named ? `${lb.name} '${named}'을(를) 쓸 수 있습니다.` : `${lb.name}을(를) 쓸 수 있습니다.`);
 }
 
 export function battleLabels(f: FactionConfig, _tierIndex = 0, liberationUnique = false, formCutin: string | null = null): BattleLabels {
@@ -108,7 +108,7 @@ export function liberationBlockLabel(factionId: string, element: string | null |
 
 /** 해방 설명 한 줄 (GDD 95장 B2 ③·106장 4 확정): 게이지가 무엇으로 차는지 + 해방 중 블록이 빠르게 나옴(평소 출현표 그대로) */
 export function liberationHint(): string {
-  return '블록·주고받은 피해로 찬다 · 해방 중 블록이 빠르게 나온다';
+  return '블록·주고받은 피해로 찹니다 · 해방 중 블록이 빠르게 나옵니다';
 }
 
 /** 콤보 블록 표시 이름 (v5.4 `콤보_계열`). 계열을 모르면 `콤보` */
@@ -189,22 +189,22 @@ export function variantModsText(m: VariantMods, factionId = ''): string[] {
 export function endReasonText(reason: EndReason, f: FactionConfig, died = false): string {
   // 빈사 중에 지거나 쓰러져 사망했으면 (GDD 3-6 v6.149): '빈사로 돌아왔다' 대신 사망 안내 (C.511 점검C)
   if (died && (reason === 'battle-lost' || reason === 'exhausted')) {
-    const head = reason === 'battle-lost' ? `전투에서 졌다(${f.defeatStateName}).` : fixParticles(`${f.fullnessName}이(가) 바닥나 쓰러졌다.`);
-    return `${head} 빈사 중이라 버티지 못하고 숨이 끊어졌다 — ${f.nestName}에서 [부활]해야 다시 움직인다. 마지막 바퀴에서 얻은 것을 잃었다.`;
+    const head = reason === 'battle-lost' ? `전투에서 졌습니다(${f.defeatStateName}).` : fixParticles(`${f.fullnessName}이(가) 바닥나 쓰러졌습니다.`);
+    return `${head} 빈사 중이라 버티지 못하고 숨이 끊어졌습니다 — ${f.nestName}에서 [부활]해야 다시 움직입니다. 마지막 바퀴에서 얻은 것을 잃었습니다.`;
   }
   return {
-    returned: `출발 칸에서 ${f.nestName}에 귀환했다.`,
-    'forced-max-laps': '최대 바퀴를 채워 귀환했다.',
+    returned: `출발 칸에서 ${f.nestName}에 귀환했습니다.`,
+    'forced-max-laps': '최대 바퀴를 채워 귀환했습니다.',
     // C.175 (GDD 102-3·102장 수정): 원정 패배 = 빈사(이미 빈사였으면 사망) — 남은 시간 안에 구급상자
-    'battle-lost': `전투에서 졌다(${f.defeatStateName}). 빈사 상태로 ${f.nestName}에 돌아왔다 — 시간 안에 구급상자를 써야 산다. 마지막 바퀴에서 얻은 것을 잃었다.`,
-    exhausted: fixParticles(`${f.fullnessName}이(가) 바닥나 쓰러졌다. 빈사 상태로 ${f.nestName}에 돌아왔다 — 시간 안에 구급상자를 써야 산다. 마지막 바퀴에서 얻은 것을 잃었다.`),
-    'tutorial-clear': `첫 모험을 마치고 ${f.nestName}에 돌아왔다.`,
-    'raid-clear': '토벌 작전을 마쳤다.', // C.566 토벌전 (결과는 특수던전 결과 화면이 보여 준다)
-    'map-clear': `지도 끝의 보스를 쓰러뜨리고 ${f.nestName}에 귀환했다.`, // C.593 갈래 지도 (GDD 6-17)
-    abort: `모험 도중 ${f.nestName}에 귀환했다. 이번 바퀴 완주 보상은 없다.`,
+    'battle-lost': `전투에서 졌습니다(${f.defeatStateName}). 빈사 상태로 ${f.nestName}에 돌아왔습니다 — 시간 안에 구급상자를 써야 삽니다. 마지막 바퀴에서 얻은 것을 잃었습니다.`,
+    exhausted: fixParticles(`${f.fullnessName}이(가) 바닥나 쓰러졌습니다. 빈사 상태로 ${f.nestName}에 돌아왔습니다 — 시간 안에 구급상자를 써야 삽니다. 마지막 바퀴에서 얻은 것을 잃었습니다.`),
+    'tutorial-clear': `첫 모험을 마치고 ${f.nestName}에 돌아왔습니다.`,
+    'raid-clear': '토벌 작전을 마쳤습니다.', // C.566 토벌전 (결과는 특수던전 결과 화면이 보여 준다)
+    'map-clear': `지도 끝의 보스를 쓰러뜨리고 ${f.nestName}에 귀환했습니다.`, // C.593 갈래 지도 (GDD 6-17)
+    abort: `모험 도중 ${f.nestName}에 귀환했습니다. 이번 바퀴 완주 보상은 없습니다.`,
     // C.311 (GDD 192장 1): 나간 뒤 시한 초과·새 패치 — 패배와 같은 정산 (결과 화면 없이 방 안내 한 줄로 끝나지만 기록 표시용)
     // C.767 (GDD 6-18): 무한 모험 전투 시간 초과 = 모험 실패 — 빈사 아님, 체력 그대로, 이번 모험 보상 전부 없음
-    'time-over': `전투 시간 제한(${BALANCE.provisional.battleTimeFail.seconds / 60}분)을 넘겨 모험에 실패했다. 체력은 그대로 ${f.nestName}에 돌아왔다 — 이번 모험의 보상은 하나도 받지 못한다.`,
-    abandoned: `모험을 이어 가지 못해 실패로 끝났다. 빈사 상태로 ${f.nestName}에 돌아왔다. 마지막 바퀴에서 얻은 것을 잃었다.`,
+    'time-over': `전투 시간 제한(${BALANCE.provisional.battleTimeFail.seconds / 60}분)을 넘겨 모험에 실패했습니다. 체력은 그대로 ${f.nestName}에 돌아왔습니다 — 이번 모험의 보상은 하나도 받지 못합니다.`,
+    abandoned: `모험을 이어 가지 못해 실패로 끝났습니다. 빈사 상태로 ${f.nestName}에 돌아왔습니다. 마지막 바퀴에서 얻은 것을 잃었습니다.`,
   }[reason];
 }

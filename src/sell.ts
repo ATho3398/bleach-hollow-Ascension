@@ -76,7 +76,7 @@ export function sellRows(save: SaveData, faction: FactionConfig): SellEntry[] {
     const n = save.shared.items[id] ?? 0;
     if (n <= 0) continue;
     const g = consumableGroupOf(id);
-    out.push({ key: id, group: g === 'medicine' ? 'medicine' : g === 'battle' || g === 'sortie' ? 'battle' : 'etc', name: consumableName(id), count: n, unit: itemSellPrice(id), lock: recoverCure && id === 'med-cure' ? '튜토리얼에서 쓴다' : null });
+    out.push({ key: id, group: g === 'medicine' ? 'medicine' : g === 'battle' || g === 'sortie' ? 'battle' : 'etc', name: consumableName(id), count: n, unit: itemSellPrice(id), lock: recoverCure && id === 'med-cure' ? '튜토리얼에서 씁니다' : null });
   }
   for (const it of sortedGear(save)) {
     if (equippedSlotOf(save.shared.gear, it.uid)) continue; // 낀 장비는 빼고 판다
@@ -103,7 +103,7 @@ export type SellResult = { ok: true; gold: number; count: number } | { ok: false
 /** 판다: 개수만큼 빼고 골드를 더하고 런 로그에 남긴다. 실패하면 아무것도 안 바뀐다 */
 export function sellEntry(save: SaveData, faction: FactionConfig, key: string, count: number, where: string, nowMs: number = Date.now()): SellResult {
   const e = sellRows(save, faction).find((r) => r.key === key);
-  if (!e) return { ok: false, reason: '판매할 수 있는 물건이 아니다' };
+  if (!e) return { ok: false, reason: '판매할 수 있는 물건이 아닙니다' };
   if (e.lock) return { ok: false, reason: e.lock };
   const n = Math.max(1, Math.min(e.count, Math.floor(count)));
   let gold = e.unit * n;
@@ -113,7 +113,7 @@ export function sellEntry(save: SaveData, faction: FactionConfig, key: string, c
     const uid = key.slice(5);
     const it = save.shared.gear.items.find((g) => g.uid === uid);
     const got = sellGearItem(save.shared.gear, uid);
-    if (got === null || !it) return { ok: false, reason: '판매할 수 없는 장비다' };
+    if (got === null || !it) return { ok: false, reason: '판매할 수 없는 장비입니다' };
     gold = got;
     logId = `gear:${it.grade}:${it.kind}`;
   } else if (key.startsWith('trait-')) save.shared.traits = save.shared.traits.filter((id) => id !== key.slice(6));

@@ -49,7 +49,7 @@ describe('일러스트 데이터 (사용자가 그림을 주면 줄만 더한다
     expect(illustUnlocked(form, g(s))).toBe(true);
     expect(illustUnlocked(reb, g(s))).toBe(false);
     expect(illustsFor('hollow', [tier, form, reb]).map((d) => d.id)).toEqual(['illust-t', 'illust-f']);
-    expect(illustUnlockText(tier, ['혼백', '길리안', '아쥬커스', '바스토 로데'])).toBe('4단계 바스토 로데에 닿으면 열린다');
+    expect(illustUnlockText(tier, ['혼백', '길리안', '아쥬커스', '바스토 로데'])).toBe('4단계 바스토 로데에 닿으면 열립니다');
   });
 });
 
@@ -108,7 +108,7 @@ describe('화면 (소스 확인)', () => {
   it('테스트 모드면 두 탭 전부 열림 · 일러스트 빈 목록 안내 한 줄 · 못 연 칸 = ???', () => {
     expect(book).toContain("illustView(root, faction, save, title, isTestMode())");
     expect(book).toContain('animView(root, faction, save, title, isTestMode()');
-    expect(v).toContain("export const ILLUST_EMPTY_TEXT = '아직 일러스트가 없다 — 그림이 들어오면 여기에 모인다.';");
+    expect(v).toContain("export const ILLUST_EMPTY_TEXT = '아직 일러스트가 없습니다 — 그림이 들어오면 여기에 모입니다.';");
     expect(v).toContain("name: ok ? d.title : '???'");
   });
 });

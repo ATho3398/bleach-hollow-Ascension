@@ -102,7 +102,7 @@ describe('골드 탭: 산 즉시 쓰기·상한·잠김', () => {
     expect(useInventoryItem(s, H, 'calm')).toEqual({ ok: false, reason: `${H.riskGaugeName} 이미 0` });
     s.nest.risk = 50;
     s.activeExpedition = {} as SaveData['activeExpedition'];
-    expect(useInventoryItem(s, H, 'calm')).toEqual({ ok: false, reason: '모험 중인 캐릭터에는 못 쓴다' });
+    expect(useInventoryItem(s, H, 'calm')).toEqual({ ok: false, reason: '모험 중인 캐릭터에는 못 씁니다' });
     s.shared.items.calm = 30; // C.651: 소모품 보유 상한 없음 — 많이 가져도 막히지 않는다
     expect(buyFromWanderer(s, H, 'calm').ok).toBe(true); // C.664: 우라하라에서 사도 상한 없이 쌓인다
     expect(s.shared.items.calm).toBe(31);

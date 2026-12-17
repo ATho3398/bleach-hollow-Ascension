@@ -185,7 +185,7 @@ describe('102-3 빈사(옛 쓰러짐)·사망·부활 (102장 수정 v5.228)', (
     s.help.guides = {};
     const r = fastForward(s, 12, 100 * H);
     expect(r.hours).toBeCloseTo(12);
-    expect(absenceText(r, getFaction('hollow'))).toMatch(/^12시간 동안 비웠다 — 배부름 −\d+/);
+    expect(absenceText(r, getFaction('hollow'))).toMatch(/^12시간 동안 비웠습니다 — 배부름 −\d+/);
   });
 });
 

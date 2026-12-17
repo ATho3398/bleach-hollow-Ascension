@@ -75,7 +75,7 @@ export function towerView(root: HTMLElement, faction: FactionConfig, save: SaveD
   } else if (next === null) {
     const top = el('div', 'bha-tower__card is-cleared');
     top.dataset.tower = 'top';
-    top.append(icon('i-title'), el('b', '', `${L.name} 정상`), el('p', 'bha-faint', `${TOWER_FLOORS}층을 모두 올랐다.`));
+    top.append(icon('i-title'), el('b', '', `${L.name} 정상`), el('p', 'bha-faint', `${TOWER_FLOORS}층을 모두 올랐습니다.`));
     left.push(top);
   } else {
     const f = towerFloor(next);
@@ -86,7 +86,7 @@ export function towerView(root: HTMLElement, faction: FactionConfig, save: SaveD
     const meta = el('div', 'bha-row');
     meta.append(tag(TOWER_KIND_LABEL[f.kind], f.kind === 'normal' ? 'normal' : 'elite'), el('span', 'bha-num', powerText(f.ra.R)));
     // 강적·보스 층 배율은 ⓘ 를 눌러야 보인다 (GDD 159장 41) — 세기 자체는 층 R(스테이지와 같은 축, 코딩 F)
-    if (f.floorMult > 1) meta.append(infoTip('층 세기', { lead: '높은 층일수록 적이 세다', groups: [{ title: '이 층', lines: [`${TOWER_KIND_LABEL[f.kind]} 층 · 적 체력·공격 +${Math.round((f.floorMult - 1) * 100)}%`] }] }));
+    if (f.floorMult > 1) meta.append(infoTip('층 세기', { lead: '높은 층일수록 적이 셉니다', groups: [{ title: '이 층', lines: [`${TOWER_KIND_LABEL[f.kind]} 층 · 적 체력·공격 +${Math.round((f.floorMult - 1) * 100)}%`] }] }));
     const reward = el('p', 'bha-tower__reward');
     reward.append(icon('i-rare'), `첫 클리어 · ${towerRewardText(faction, f.reward)}`);
     const go = button({ label: '도전', icon: 'i-play', variant: 'primary', size: 'lg', onClick: () => h.onChallenge(f) });
@@ -146,7 +146,7 @@ export function towerResultView(root: HTMLElement, faction: FactionConfig, f: To
     mark,
     el('span', 'bha-label', `${L.name} · ${towerFloorText(faction, f.floor)} · ${name}`),
     el('h1', 'bha-result__title', won ? (f.final ? `${L.name} 정상` : '돌파') : labels.defeatState),
-    el('p', 'bha-result__reason', won ? `${name}을(를) 쓰러뜨렸다.` : s.lossReason === 'timeout' ? '시간 제한을 넘겼다. 그 층에서 다시 도전할 수 있다.' : s.lossReason === 'executed' ? '처형을 막지 못했다. 그 층에서 다시 도전할 수 있다.' : '체력이 다했다. 그 층에서 다시 도전할 수 있다.'),
+    el('p', 'bha-result__reason', won ? `${name}을(를) 쓰러뜨렸습니다.` : s.lossReason === 'timeout' ? '시간 제한을 넘겼습니다. 그 층에서 다시 도전할 수 있습니다.' : s.lossReason === 'executed' ? '처형을 막지 못했습니다. 그 층에서 다시 도전할 수 있습니다.' : '체력이 다했습니다. 그 층에서 다시 도전할 수 있습니다.'),
   );
   const rows: IconInfoRow[] = [
     { label: '층', icon: 'i-flag-win', value: `${towerFloorText(faction, f.floor)} · ${TOWER_KIND_LABEL[f.kind]} · ${powerText(f.ra.R)}` },
@@ -156,7 +156,7 @@ export function towerResultView(root: HTMLElement, faction: FactionConfig, f: To
   const title = res.firstClear && f.reward.titleId ? TITLES.find((x) => x.id === f.reward.titleId) : undefined;
   if (title) rows.push({ label: '칭호', icon: 'i-title', mod: 'good', value: `「${titleName(title, faction.id).replace(/ /g, '\u00a0')}」` });
   else if (won && !res.firstClear) rows.push({ label: '보상', icon: 'i-rare', value: '이미 받은 층' });
-  rows.push({ label: '다음', icon: 'i-play', value: res.next === null ? '정상에 올랐다' : towerFloorText(faction, res.next) });
+  rows.push({ label: '다음', icon: 'i-play', value: res.next === null ? '정상에 올랐습니다' : towerFloorText(faction, res.next) });
   // 이번에 오른 노력치 칩 (GDD 217장 3) — 오른 것 없으면 칩 없음
   const evRow = ev ? evChipRow(faction.id, evGains(ev.start, ev.end)) : null;
   if (evRow) head.append(evRow);

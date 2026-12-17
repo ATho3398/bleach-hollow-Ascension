@@ -56,7 +56,7 @@ export interface AbsorbOffer {
 
 /** 허무 적 흡수 화면의 이유 한 줄 (GDD 8-3 v6.154): '허무는 블록으로 흡수할 수 없다'. 속성 이름은 속성 데이터, 행위 이름(포식·정화 흡수)은 종족 설정 absorbActionName — 엔진 거절 문구는 '흡수' */
 export function blocklessReason(element: string, factionId = '*', actionName = '흡수'): string {
-  return fixParticles(`${elementName(element, factionId)}은(는) 블록으로 ${actionName}할 수 없다`);
+  return fixParticles(`${elementName(element, factionId)}은(는) 블록으로 ${actionName}할 수 없습니다`);
 }
 
 /** 이 흡수 화면에서 능력치만·놓아주기만 되는가 (초월자 전용 블록 몸 statOnly · 허무 적 blockless) */

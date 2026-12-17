@@ -18,9 +18,9 @@ describe('이름 규칙 (199장 6)', () => {
   it('한글만 7자, 영어만 12자, 섞으면 한글 2칸·영어 1칸으로 14칸', () => {
     expect(NAME_RULE).toEqual({ hangulMax: 7, latinMax: 12, widthMax: 14 });
     expect(checkName('가나다라마바사').ok).toBe(true);
-    expect(checkName('가나다라마바사아')).toMatchObject({ ok: false, problem: 'long', message: '한글은 7자까지다' });
+    expect(checkName('가나다라마바사아')).toMatchObject({ ok: false, problem: 'long', message: '한글은 7자까지입니다' });
     expect(checkName('Abcdefghijkl').ok).toBe(true);
-    expect(checkName('Abcdefghijklm')).toMatchObject({ ok: false, problem: 'long', message: '영어는 12자까지다' });
+    expect(checkName('Abcdefghijklm')).toMatchObject({ ok: false, problem: 'long', message: '영어는 12자까지입니다' });
     expect(checkName('가나다라마바Ab').ok).toBe(true); // 12 + 2 = 14칸
     expect(checkName('가나다라마바Abc')).toMatchObject({ ok: false, problem: 'long' }); // 15칸
     expect(checkName('권Kwon').ok).toBe(true);

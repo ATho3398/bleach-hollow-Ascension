@@ -72,8 +72,8 @@ export function enhanceInfoBox(s: EnhanceInfoSpec): HTMLElement {
     box.append(chips);
   }
   const blocked = (title: string) => () => showToast({ eyebrow: s.eyebrow, title, meta: s.why ?? '' }, 0, 2400);
-  const btn = button({ label: s.enhanceLabel, icon: 'i-plus', variant: 'primary', block: true, onClick: () => (s.why === null ? s.onEnhance() : blocked('강화할 수 없다')()) });
-  const bulkBtn = button({ label: '일괄 강화', block: true, onClick: () => (s.why === null ? s.onBulk() : blocked('일괄 강화할 수 없다')()) });
+  const btn = button({ label: s.enhanceLabel, icon: 'i-plus', variant: 'primary', block: true, onClick: () => (s.why === null ? s.onEnhance() : blocked('강화할 수 없습니다')()) });
+  const bulkBtn = button({ label: '일괄 강화', block: true, onClick: () => (s.why === null ? s.onBulk() : blocked('일괄 강화할 수 없습니다')()) });
   btn.dataset.act = s.act;
   bulkBtn.dataset.act = `${s.act}-bulk`;
   for (const b of [btn, bulkBtn]) {

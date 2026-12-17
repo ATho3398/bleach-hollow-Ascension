@@ -185,7 +185,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
       return {
         key: dailyKey(id), name: dailyName(faction, id), sub: dailySub(faction, id), icon: DAILY_ICONS[id], art: L.daily[id]?.art ?? faction.arenaBg,
         open: featOpen && today,
-        lockText: !featOpen && feat ? fixParticles(`${unlockWhenText(faction, feat)} 열린다`) : dailyOpenText(id),
+        lockText: !featOpen && feat ? fixParticles(`${unlockWhenText(faction, feat)} 열립니다`) : dailyOpenText(id),
         reward: '',
         enter: (star, practice) => h.onDaily(id, star, practice),
         stars: levels, defaultStar: levels.length,
@@ -195,7 +195,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
     : tab === 'raid' ? raidEntries().map((e) => ({
       key: raidKey(e.id), name: raidName(faction, e), sub: `끝 보스 ${bossRushName(faction, e.boss)}`, icon: 'i-flag-win', art: L.raids[e.id]?.art ?? faction.arenaBg,
       open: raidOpen(e, st.clears),
-      lockText: fixParticles(`보스전에서 ${bossRushName(faction, e.boss)}을(를) 이기면 열린다`),
+      lockText: fixParticles(`보스전에서 ${bossRushName(faction, e.boss)}을(를) 이기면 열립니다`),
       reward: '',
       enter: (star, practice) => h.onRaid(e, star, practice),
       stars: [1, 2, 3], locked: lockedDiffs(st.best[raidKey(e.id)] ?? 0), defaultStar: 2,
@@ -207,7 +207,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
       return {
         key: bossKey(e.id), name: bossRushName(faction, e), sub: `노멀 ${powerText(bossRushDiffRA(e, 2).R)}`, icon: 'i-attack', art: L.bossArt[e.id] ?? faction.arenaBg,
         open: bossRushOpen(e, st.clears),
-        lockText: prev ? fixParticles(`${bossRushName(faction, prev)}을(를) 이기면 열린다`) : '',
+        lockText: prev ? fixParticles(`${bossRushName(faction, prev)}을(를) 이기면 열립니다`) : '',
         reward: '',
         enter: (star, practice) => h.onBoss(e, star, practice),
         stars: [1, 2, 3], locked: lockedDiffs(st.best[bossKey(e.id)] ?? 0), defaultStar: 2,
@@ -281,7 +281,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
       if (!locked.includes(Number(b.dataset.id))) continue;
       b.classList.add('is-locked');
       b.setAttribute('aria-disabled', 'true');
-      b.onclick = () => showToast({ eyebrow: c.name, title: '노멀을 이기면 열린다' }, 0, 1800);
+      b.onclick = () => showToast({ eyebrow: c.name, title: '노멀을 이기면 열립니다' }, 0, 1800);
     }
     const be = tab === 'boss' ? bossRushEntries()[i] : undefined;
     const re = tab === 'raid' ? raidEntries()[i] : undefined;
@@ -297,7 +297,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
     // 연습 (C.564, GDD 6-16 v6.248): 입장권 없이 같은 적·같은 ★ — 보상·도감·열림 진행·기록 없음. 잠긴 던전은 연습도 잠김
     const practice = button({ label: '연습', icon: 'i-practice', variant: 'ghost', size: 'lg', disabled: !c.open, onClick: () => c.enter(star, true) });
     practice.dataset.practice = tab;
-    practice.title = '입장권을 쓰지 않는다 · 보상·기록 없음';
+    practice.title = '입장권을 쓰지 않습니다 · 보상·기록 없음';
     const row = el('div', 'bha-sdg__go');
     row.append(starSeg, practice, go);
     const power = el('p', 'bha-sdg__left bha-faint');
@@ -410,10 +410,10 @@ export function specialResultView(root: HTMLElement, faction: FactionConfig, sav
   const head = el('header', `bha-result bha-result--${won ? 'win' : 'lose'}`);
   const mark = el('span', 'bha-result__mark');
   mark.append(icon(won ? 'i-flag-win' : 'i-broken'));
-  const reason = run.practice ? `연습 — 보상 없음. ${won ? '다 이겼다' : '졌다'} · 잃은 것도 없다(입장권·체력·기록 그대로).` // C.567
-    : won ? (run.total > 1 ? `${run.total}판을 모두 이겼다.` : `${run.name}을(를) 쓰러뜨렸다.`)
-    : run.battles.length < run.total && last?.status === 'won' ? '도중에 나왔다. 입장권은 돌려받지 못한다.'
-    : last?.lossReason === 'timeout' ? '시간 제한을 넘겼다. 입장권은 돌려받지 못한다.' : last?.lossReason === 'executed' ? '처형을 막지 못했다. 입장권은 돌려받지 못한다.' : '체력이 다했다. 입장권은 돌려받지 못한다.';
+  const reason = run.practice ? `연습 — 보상 없음. ${won ? '다 이겼습니다' : '졌습니다'} · 잃은 것도 없습니다(입장권·체력·기록 그대로).` // C.567
+    : won ? (run.total > 1 ? `${run.total}판을 모두 이겼습니다.` : `${run.name}을(를) 쓰러뜨렸습니다.`)
+    : run.battles.length < run.total && last?.status === 'won' ? '도중에 나왔습니다. 입장권은 돌려받지 못합니다.'
+    : last?.lossReason === 'timeout' ? '시간 제한을 넘겼습니다. 입장권은 돌려받지 못합니다.' : last?.lossReason === 'executed' ? '처형을 막지 못했습니다. 입장권은 돌려받지 못합니다.' : '체력이 다했습니다. 입장권은 돌려받지 못합니다.';
   head.append(
     mark,
     el('span', 'bha-label', `${L.name} · ${L.tabs[run.mode]}${run.practice ? ' 연습' : ''} · ${run.name} · ${specialLevelText(run.mode, run.star)}`),
@@ -426,7 +426,7 @@ export function specialResultView(root: HTMLElement, faction: FactionConfig, sav
   }));
   // 받은 보상 = 공용 획득 보상 바둑판 (GDD 6-12 v6.350 — 옛 '보상' 글 한 줄 대체). 연습·패배는 한 줄 그대로
   const gotRewards = won && !run.practice;
-  if (!gotRewards) rows.push({ label: '보상', icon: 'i-rare', value: run.practice ? '연습 — 보상 없음' : '없음 (다 이겨야 받는다)' });
+  if (!gotRewards) rows.push({ label: '보상', icon: 'i-rare', value: run.practice ? '연습 — 보상 없음' : '없음 (다 이겨야 받습니다)' });
   const tk = ticketOf(run.mode);
   rows.push({ label: '입장권', icon: 'i-timer', value: `${L.tickets[tk]} ${ticketsLeft(save.tower.tickets, tk, nowMs)}장` });
   const dock = el('div', 'bha-dock');

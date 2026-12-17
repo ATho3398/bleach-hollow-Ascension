@@ -231,16 +231,16 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
     }
     elemLine.append(h('span', 'bha-statrow__name', '속성 피해'), elemVal);
     cellTip(elemLine, '속성 피해', () => [
-      '속성 피해 = 그 속성 공격 피해 +% (지금 내 속성 칸 값을 위에 보여 준다)',
+      '속성 피해 = 그 속성 공격 피해 +% (지금 내 속성 칸 값을 위에 보여 줍니다)',
       ...ELEMENT_DAMAGE_IDS.map((id) => `${elementName(id, faction.id)} 피해 ${elementDamagePct(hs.elementDamage[id] ?? 0)}`),
     ]);
     const hitInfo = () => [
       '증가 데미지 = 내가 때리는 1대의 피해가 커지는 몫',
-      '추가 데미지 = 1대 때릴 때마다 그 피해의 n% 만큼 피해가 하나 더 들어간다 (숫자가 따로 뜬다)',
-      '붕옥 데미지 = 기본 피해 기준 — 1대마다 상성·속성·치명·증가 데미지 전 피해의 n% 를 더한다',
+      '추가 데미지 = 1대 때릴 때마다 그 피해의 n% 만큼 피해가 하나 더 들어갑니다 (숫자가 따로 뜹니다)',
+      '붕옥 데미지 = 기본 피해 기준 — 1대마다 상성·속성·치명·증가 데미지 전 피해의 n% 를 더합니다',
       `치명타 확률 = 치명타로 터질 확률 (일반 공격 최대 ${pctText(cc.basicMax)} · 블록 최대 ${pctText(cc.blockMax)})`,
       '치명타 데미지 = 치명타가 터지면 들어가는 피해 배율',
-      '전투 중에만 켜지는 버프(해방·펫·출정품·진화체 능력 발동 등)는 빼고 보여 준다',
+      '전투 중에만 켜지는 버프(해방·펫·출정품·진화체 능력 발동 등)는 빼고 보여 줍니다',
     ];
     const incText = (x: number) => `${x < 0 ? '−' : '+'}${Math.round(Math.abs(x) * 100)}%`;
     const mulText = (x: number) => `×${Math.round(x * 100) / 100}`;
@@ -333,7 +333,7 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
       ? `노력치 총력(이 단계 최대, 계승 포함). 능력치 하나는 ${BALANCE.provisional.stats.statMax} − 종족값까지`
       : `이 단계에서 모을 수 있는 최대 (능력치 하나는 ${cap.perStat}까지)`,
     `능력치 옆 초록 +숫자 = 노력치로 오른 몫, 괄호 (+숫자) = ${faction.rebirth.name} 계승`,
-    ...(free > 0 ? [`튜토리얼 보상 +${Math.round(free * 100) / 100} — 최대치에 세지 않는다`] : []),
+    ...(free > 0 ? [`튜토리얼 보상 +${Math.round(free * 100) / 100} — 최대치에 세지 않습니다`] : []),
   ]));
   statBox.after(evLineP);
   const rebirthOk = canRebirth(evo) && trackRulesOf(save).rebirth; // 환생 없는 트랙 (초월자, GDD 12-4 v6.028)
@@ -416,7 +416,7 @@ function basisPanel(save: SaveData, rerender: () => void): HTMLElement | null {
   const abil = save.evolution.abilities ? Object.keys(save.evolution.abilities.owned).length : 0;
   const info = h('p', 'bha-small');
   info.append('공격 분류 ', h('b', '', ATTACK_CATEGORY_WORDS[cat]), ` · 장착 블록 ${traits} · 보유 블록 ${save.build.owned.length} · 특성 ${abil}`);
-  p.append(pick, info, h('p', 'bha-faint', locked ? '모험 중에는 바꿀 수 없다.' : '바꾸면 공격 분류·나오는 블록·특성·속성 블록이 그 기반으로 바뀐다. 능력치·외형은 그대로. 기반마다 빌드 편집은 따로 남는다.'));
+  p.append(pick, info, h('p', 'bha-faint', locked ? '모험 중에는 바꿀 수 없습니다.' : '바꾸면 공격 분류·나오는 블록·특성·속성 블록이 그 기반으로 바뀝니다. 능력치·외형은 그대로. 기반마다 빌드 편집은 따로 남습니다.'));
   return p;
 }
 
@@ -437,7 +437,7 @@ function kitModePanel(save: SaveData, rerender: () => void): HTMLElement | null 
     b.dataset.sc = `kit-mode-${b.dataset.id}`;
     b.disabled = locked && b.dataset.id !== cur;
   }
-  p.append(pick, h('p', 'bha-faint', locked ? '모험 중에는 바꿀 수 없다.' : '모험에 나가기 전에 고른다. 두 모드는 나오는 블록·해방이 다르다.'));
+  p.append(pick, h('p', 'bha-faint', locked ? '모험 중에는 바꿀 수 없습니다.' : '모험에 나가기 전에 고릅니다. 두 모드는 나오는 블록·해방이 다릅니다.'));
   return p;
 }
 
@@ -474,7 +474,7 @@ function kitPanel(save: SaveData, rerender: () => void): HTMLElement | null {
     row.append(name, btn);
     list.append(row);
   }
-  p.append(list, h('p', 'bha-faint', locked ? '모험 중에는 강화할 수 없다.' : kitActive(save.evolution) ? '초월 조각은 초월자로 이긴 전투마다 나온다 (일반 1 · 강적 3 · 보스 8).' : '전용 블록은 전투 기반이 초월자일 때만 나온다.'));
+  p.append(list, h('p', 'bha-faint', locked ? '모험 중에는 강화할 수 없습니다.' : kitActive(save.evolution) ? '초월 조각은 초월자로 이긴 전투마다 나옵니다 (일반 1 · 강적 3 · 보스 8).' : '전용 블록은 전투 기반이 초월자일 때만 나옵니다.'));
   return p;
 }
 
@@ -694,7 +694,7 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
     info.append(synthBtn);
     // 옛 [타일 배치하러 가기](길 배치판, GDD 241-D 7) 삭제 (C.790 — 미로 모험 = 모험 준비 [타일 배치]에서 가져갈 타일만 고른다, GDD 6-17)
     // 그 자리 = 안내 한 줄 (C.794 — 마스터 2026-12-10 "그 자리는 '모험 준비 화면 [타일 배치]에서 고른다' 안내 한 줄 정도로")
-    const pickHint = h('p', 'bha-faint bha-tilepickhint', '가져갈 타일은 모험 스테이지 창의 타일 칸에서 고른다.');
+    const pickHint = h('p', 'bha-faint bha-tilepickhint', '가져갈 타일은 모험 스테이지 창의 타일 칸에서 고릅니다.');
     pickHint.dataset.tilePickHint = '';
     info.append(pickHint);
     // 가진 타일 목록 (GDD 100장 #57): 가져갈 타일 고르기는 모험 준비 [타일 배치]에서만 — 보관함은 보기·합성만
@@ -713,7 +713,7 @@ export function chestView(dev: Device, faction: FactionConfig, save: SaveData, t
       row.append(ic, main);
       list.append(row);
     }
-    if (owned.length === 0) list.append(h('p', 'bha-faint', '가진 타일이 없다.'));
+    if (owned.length === 0) list.append(h('p', 'bha-faint', '가진 타일이 없습니다.'));
     page.left.replaceChildren(info);
     page.right.replaceChildren(list);
   }
@@ -834,7 +834,7 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
   // 잠긴 칸 (GDD 243장 2): 전투 소모품 = 2단계(C.518) · 출정품 = 첫 환생 — 빈 칸이면 '상점에서 사면…' 대신 잠김 한 줄(자물쇠)만
   const gate = mode !== 'items' ? null : itemsUi.group === 'battle' ? 'battleItem' as const : itemsUi.group === 'sortie' ? 'sortie' as const : null;
   const lockedEmpty = gate !== null && !gateOpen(save, gate) && rows.length === 0; // 잠긴 분류는 소모품 탭뿐 — 카드 수 = 줄 수
-  const empty = lockedEmpty ? '' : mode === 'skin' ? SKIN_SUB_EMPTY : mode === 'pet' ? '아직 펫이 없다. 첫 환생 선물·모험 바퀴 끝 보상·우라하라에게서 얻는다.' : itemsUi.group === 'engrave' && mode === 'items' ? '가진 각인석이 없다. 강적·보스 드롭·우라하라에게서 얻는다.' : '비어 있다. 상점에서 사면 여기에 들어온다.';
+  const empty = lockedEmpty ? '' : mode === 'skin' ? SKIN_SUB_EMPTY : mode === 'pet' ? '아직 펫이 없습니다. 첫 환생 선물·모험 바퀴 끝 보상·우라하라에게서 얻습니다.' : itemsUi.group === 'engrave' && mode === 'items' ? '가진 각인석이 없습니다. 강적·보스 드롭·우라하라에게서 얻습니다.' : '비어 있습니다. 상점에서 사면 여기에 들어옵니다.';
   const box = h('div', 'bha-stack bha-itembox');
   if (mode === 'items') box.append(tabs);
   if (mode === 'items' && itemsUi.group === 'sortie' && !lockedEmpty) box.append(sortieSlotsRow(faction, save, changed)); // 출정품 칸 2개 (GDD 241-D 5)
@@ -856,7 +856,7 @@ function itemsTab(faction: FactionConfig, save: SaveData, changed: () => void, m
     // 펫 스킨 (GDD 5절 v6.377, C.650 — 사용자 2026-12-05 "스킨에 펫도 만들어. 일단 내가 가진 펫들은 스킨으로 다 쓸 수 있게"): 기본 + 가진 펫 그림 카드, 누르면 데리고 가는 펫 겉모습
     if (itemsUi.skinSub === 'pet') {
       box.dataset.petSkins = '';
-      box.append(itemGrid(petSkinCards(save, faction, petSkins, changed), '아직 펫이 없다. 첫 환생 선물·모험 바퀴 끝 보상·우라하라에게서 얻는다.'));
+      box.append(itemGrid(petSkinCards(save, faction, petSkins, changed), '아직 펫이 없습니다. 첫 환생 선물·모험 바퀴 끝 보상·우라하라에게서 얻습니다.'));
       return [box, h('div')];
     }
   }
@@ -911,7 +911,7 @@ function materialsGrid(faction: FactionConfig, save: SaveData, changed: () => vo
 /** 소모품 '입장권' 하위 탭 (C.793): 수련권 + 특수던전 입장권 — 보기만(상세 창 행동 없음) */
 function ticketsGrid(faction: FactionConfig, save: SaveData, changed: () => void): HTMLElement {
   const grid = itemGrid(ticketEntries(save, faction).map((e) =>
-    itemCard({ id: e.id, name: e.name, detail: e.brief ?? '', art: etcArt(e.id), badge: `×${e.count}`, onClick: () => openItem(faction, save, e, etcArt(e.id), changed) })), '가진 입장권이 없다.');
+    itemCard({ id: e.id, name: e.name, detail: e.brief ?? '', art: etcArt(e.id), badge: `×${e.count}`, onClick: () => openItem(faction, save, e, etcArt(e.id), changed) })), '가진 입장권이 없습니다.');
   grid.dataset.tickets = '';
   return grid;
 }
@@ -945,7 +945,7 @@ function useFx(faction: FactionConfig, save: SaveData, e: InventoryEntry, itemAr
   const blink = changedKeys(before, to);
   if (!from && blink.length === 0) return false;
   const src = roomCharArt(roomOf(faction, save.wear.talk), faction.id, artTierIndexOf(save), artSkinOf(save)).src;
-  statusFillFx({ title: fixParticles(`${e.name}을(를) 썼다`), art: src ? imageArt(src) : (itemArt.cloneNode(true) as HTMLElement), chips: () => statusChips(save.nest, faction), from: from ?? to, to, maxHp: homeMaxHp(save), owner: save.nest, blink, note: changeItems(before, to, faction, blink) }); // 바뀐 값 칩 (GDD 209장)
+  statusFillFx({ title: fixParticles(`${e.name}을(를) 썼습니다`), art: src ? imageArt(src) : (itemArt.cloneNode(true) as HTMLElement), chips: () => statusChips(save.nest, faction), from: from ?? to, to, maxHp: homeMaxHp(save), owner: save.nest, blink, note: changeItems(before, to, faction, blink) }); // 바뀐 값 칩 (GDD 209장)
   return true;
 }
 
@@ -965,9 +965,9 @@ function openItem(faction: FactionConfig, save: SaveData, e: InventoryEntry, art
         const r = useInventoryItem(save, faction, e.id);
         // 오른 값이 있으면 상태창 차오름만 (GDD 201장 2: 회복 수치 알림 없음). '사용' 확인 알림은 뺐다 (GDD 233장 5) — 뱉음·못 씀만 알림 띠 (233장 6)
         // 상태이상을 풀었을 때만 알림 한 줄 '○○이(가) 풀렸다' (GDD 234장 1) — 상태창(차오름)이 같은 자리에 뜨면 겹치지 않게 띠만
-        if (r.ok && r.cured?.length) showToast({ eyebrow: '가방', title: fixParticles(`${r.cured.join('·')}이(가) 풀렸다`) }, 0, 2400);
+        if (r.ok && r.cured?.length) showToast({ eyebrow: '가방', title: fixParticles(`${r.cured.join('·')}이(가) 풀렸습니다`) }, 0, 2400);
         else if (r.ok && !r.spat) useFx(faction, save, e, art, before);
-        else showToast({ eyebrow: '가방', title: r.ok ? fixParticles(`${e.name}을(를) 뱉었다`) : '쓸 수 없다', meta: r.ok ? r.detail : r.reason }, 0, 2400); // 뱉음 = 10분에 3개 넘김 (GDD 109장 6)
+        else showToast({ eyebrow: '가방', title: r.ok ? fixParticles(`${e.name}을(를) 뱉었습니다`) : '쓸 수 없습니다', meta: r.ok ? r.detail : r.reason }, 0, 2400); // 뱉음 = 10분에 3개 넘김 (GDD 109장 6)
         if (r.ok) changed();
       },
     });
@@ -994,7 +994,7 @@ function openItem(faction: FactionConfig, save: SaveData, e: InventoryEntry, art
   if (e.battleSlot) {
     const slot = battleSlotName(faction);
     const inSlot = e.battleSlot.inSlot;
-    const lock = save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null;
+    const lock = save.activeExpedition != null ? '모험 중에는 바꿀 수 없습니다' : null;
     actions.push({
       key: inSlot ? 'battle-out' : 'battle-in', label: () => (inSlot ? `${slot} 칸에서 빼기` : `${slot} 칸에 넣기`), variant: inSlot ? 'ghost' : actions.length > 0 ? undefined : 'primary', disabled: lock !== null,
       note: lock ?? undefined,
@@ -1052,7 +1052,7 @@ function abilitySlotsBlock(faction: FactionConfig, save: SaveData, changed: () =
         p.append(h('b', '', `${i + 1}칸 · ${line.name}`));
         // 4단계 특성 풀 (GDD 8-6, 코딩381): 히든이면 작은 '히든' 표시 · 조건부면 지금 켜짐/꺼짐 한 줄
         if (line.hidden) { const tag = h('span', 'bha-chip bha-chip--rare', '히든'); tag.dataset.traitHidden = ''; p.append(' ', tag); }
-        p.append(` — ${line.description}`, id === l.pending ? ' · 4단계 진화 때 바뀐다' : '');
+        p.append(` — ${line.description}`, id === l.pending ? ' · 4단계 진화 때 바뀝니다' : '');
         if (line.cond) p.append(traitCondLine(line.cond, save));
       }
       else p.append(`${i + 1}칸 · 비어 있음`);
@@ -1069,7 +1069,7 @@ function abilitySlotsBlock(faction: FactionConfig, save: SaveData, changed: () =
         p.append(' ');
         const put = button({ label: '끼우기', size: 'small', disabled: locked !== null, onClick: () => pickDialog({
           title: '탈착 특성 끼우기',
-          body: `${i + 1}칸에 끼울 특성을 고른다.`,
+          body: `${i + 1}칸에 끼울 특성을 고르세요.`,
           options: spare.map((sid) => {
             const t = getDetachTrait(sid)!;
             return { key: sid, label: `${t.name} · ${detachEffectText(t)}`, onPick: () => { if (equipTrait(save, sid)) changed(); } };
@@ -1098,7 +1098,7 @@ function petSkinIds(save: SaveData, faction: FactionConfig): string[] {
 /** 펫 스킨 카드: '기본(그 펫 그대로)' + 가진 펫마다. 누르면 그 그림을 1번째 칸 펫 겉모습으로 (능력은 그대로) */
 function petSkinCards(save: SaveData, faction: FactionConfig, ids: string[], changed: () => void): HTMLElement[] {
   const ps = save.shared.pets;
-  const lock = save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null;
+  const lock = save.activeExpedition != null ? '모험 중에는 바꿀 수 없습니다' : null;
   const pick = (id: string | null) => {
     if (lock) return showToast({ eyebrow: '펫 스킨', title: lock }, 0, 2400);
     if (choosePetSkin(save, id)) changed();

@@ -28,7 +28,7 @@ export function rewardText(reward: TutorialReward | { food: [FoodId, number][]; 
   if ((reward.gold ?? 0) > 0) parts.push(`골드 ${p}${reward.gold}`); // C.611: 튜토리얼 중 채워지는 목표 = 골드
   const jade = 'jade' in reward ? reward.jade ?? 0 : 0;
   if (jade > 0) parts.push(`${JADE_NAME} ${p}${jade}`);
-  return parts.length > 0 ? parts.join(' · ') : '보관 한도가 차서 받지 못했다';
+  return parts.length > 0 ? parts.join(' · ') : '보관 한도가 차서 받지 못했습니다';
 }
 
 export type GoalRowState = 'done' | 'open' | 'locked';
@@ -53,7 +53,7 @@ function goalRow(def: TutorialGoalDef, faction: FactionConfig, claimedAt: number
       // 보상 = 공용 획득 보상 바둑판 칸 (GDD 6-12 v6.350, C.634 — 옛 '보상: 먹이 n · 골드 n · 영옥 n' 글). 받기 전이면 미리보기
       const reward = h('div', 'bha-mddetail__body bha-stack bha-stack--tight');
       reward.append(h('span', 'bha-faint', st === 'done' ? '받은 보상' : '보상'), rewardGrid(rewardItemsOf(faction, save, goalRewardSpecs(def.reward, BALANCE.shop.tutorialJade))));
-      const when = h('p', 'bha-faint', st === 'done' ? `받음 ${formatUnlockTime(claimedAt!)}` : st === 'locked' ? '이 기능이 아직 없다. 열리면 함께 켜진다.' : '이루면 바로 받는다.');
+      const when = h('p', 'bha-faint', st === 'done' ? `받음 ${formatUnlockTime(claimedAt!)}` : st === 'locked' ? '이 기능이 아직 없습니다. 열리면 함께 켜집니다.' : '이루면 바로 받습니다.');
       return [head, reward, when];
     },
   };

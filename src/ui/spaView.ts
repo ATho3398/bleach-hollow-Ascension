@@ -47,7 +47,7 @@ let live: { on: () => boolean; exit: (done: () => void) => boolean; holdFull: (e
 /** 가득 찬 뒤 온천 안에서 기다리는 시간 (GDD 180장 2, C.272): 노란 알림을 보여 주고 이만큼 뒤 방으로 — 화면 연출값이라 balance 밖 */
 export const SPA_FULL_HOLD_MS = 2000;
 /** 가득 찼을 때 온천 안 알림 문구 (GDD 180장 2, text-style 3: 한 줄 토스트 제목 — 마침표 없음) */
-export const SPA_FULL_TEXT = '체력이 가득 찼다';
+export const SPA_FULL_TEXT = '체력이 가득 찼습니다';
 let spaTimer = 0;
 
 export interface SpaHandlers {
@@ -61,9 +61,9 @@ export interface SpaHandlers {
 
 /** 온천에서 나온 까닭 한 줄 (알림 띠·튜토리얼이 같이 쓴다) */
 export function spaEndText(e: Pick<SpaEnd, 'reason' | 'hpTo'>, fullnessName: string): string {
-  if (e.reason === 'full') return '체력과 컨디션이 다 찼다. 방으로 돌아왔다.'; // 회복 수치는 쓰지 않는다 (GDD 201장 2)
-  if (e.reason === 'hungry') return fixParticles(`${fullnessName}이(가) 바닥나 방으로 돌아왔다.`);
-  return '방으로 돌아왔다.';
+  if (e.reason === 'full') return '체력과 컨디션이 다 찼습니다. 방으로 돌아왔습니다.'; // 회복 수치는 쓰지 않는다 (GDD 201장 2)
+  if (e.reason === 'hungry') return fixParticles(`${fullnessName}이(가) 바닥나 방으로 돌아왔습니다.`);
+  return '방으로 돌아왔습니다.';
 }
 
 /** 쉬는 동안 줄 (GDD 145장 1): 가득까지 1분 이상이면 1분 단위, 아니면 1초 단위 — 평소 온천 약 20초(GDD 164장 1)·튜토리얼 온천 10초 둘 다 지금은 1초 단위 */
@@ -75,7 +75,7 @@ export function spaRateLines(r: { hpPerSecond: number; conditionPerSecond: numbe
   return [
     `${perMin ? '1분' : '1초'}에 체력 +${fmt(r.hpPerSecond * k * 100)}% · 컨디션 +${fmt(r.conditionPerSecond * k)} · ${fullnessName} −${fmt(r.fullnessPerSecond * k)}`,
     `체력 1% → 가득 약 ${perMin ? `${Math.ceil(full / 60)}분` : `${Math.ceil(full)}초`}`,
-    '앱을 꺼도 계속 쉰다',
+    '앱을 꺼도 계속 쉽니다',
   ];
 }
 
@@ -309,13 +309,13 @@ export function spaView(root: HTMLElement, faction: FactionConfig, save: SaveDat
   }, hd.backLabel);
   const dyingPct = Math.round(BALANCE.provisional.nest.care.dying.hpFraction * 100);
   const infoBtn = infoTip('쉬는 중', () => ({
-    lead: `${name}에서 쉬는 중이다.`,
+    lead: `${name}에서 쉬는 중입니다.`,
     groups: [
       { title: '쉬는 동안', lines: spaRateLines(spaRateOf(n.spa), faction.fullnessName) },
       n.spa?.fast
-        ? { title: '저절로 나올 때', lines: ['체력과 컨디션이 둘 다 다 차면 바로 나간다'] }
-        : { title: '다 찬 뒤', lines: [fixParticles(`체력과 컨디션이 다 차도 그대로 쉴 수 있다 — 그 뒤엔 방에 있을 때처럼 ${faction.fullnessName}만 천천히 줄어든다`), fixParticles(`${faction.fullnessName}이(가) 0 이면 회복이 멈춘다`), '[돌아가기]로 나간다'] },
-      ...(n.collapsed ? [{ title: '빈사', lines: [`체력은 ${dyingPct}% 까지만 찬다`, '구급상자로 풀어야 더 찬다'] }] : []),
+        ? { title: '저절로 나올 때', lines: ['체력과 컨디션이 둘 다 다 차면 바로 나갑니다'] }
+        : { title: '다 찬 뒤', lines: [fixParticles(`체력과 컨디션이 다 차도 그대로 쉴 수 있습니다 — 그 뒤엔 방에 있을 때처럼 ${faction.fullnessName}만 천천히 줄어듭니다`), fixParticles(`${faction.fullnessName}이(가) 0 이면 회복이 멈춥니다`), '[돌아가기]로 나갑니다'] },
+      ...(n.collapsed ? [{ title: '빈사', lines: [`체력은 ${dyingPct}% 까지만 찹니다`, '구급상자로 풀어야 더 찹니다'] }] : []),
     ],
   }));
   const hud = el('div', 'bha-spa__hud');

@@ -45,7 +45,7 @@ export function practiceResultView(root: HTMLElement, faction: FactionConfig, en
     mark,
     el('span', 'bha-label', `연습 결과 · ${name}`),
     el('h1', 'bha-result__title', won ? '승리' : labels.defeatState),
-    el('p', 'bha-result__reason', won ? `${name}을(를) 쓰러뜨렸다.` : s.lossReason === 'timeout' ? '시간 제한을 넘겼다.' : s.lossReason === 'executed' ? '처형을 막지 못했다.' : '체력이 다했다.'),
+    el('p', 'bha-result__reason', won ? `${name}을(를) 쓰러뜨렸습니다.` : s.lossReason === 'timeout' ? '시간 제한을 넘겼습니다.' : s.lossReason === 'executed' ? '처형을 막지 못했습니다.' : '체력이 다했습니다.'),
   );
 
   const rows: IconInfoRow[] = [
@@ -63,7 +63,7 @@ export function practiceResultView(root: HTMLElement, faction: FactionConfig, en
   ];
 
   const seed = el('p', 'bha-faint bha-center bha-num bha-seedline');
-  seed.append(icon('i-check', 'sm'), ' 기록을 남겼다');
+  seed.append(icon('i-check', 'sm'), ' 기록을 남겼습니다');
   const dock = el('div', 'bha-dock');
   const two = el('div', 'bha-dock__row bha-dock__row--two');
   two.append(

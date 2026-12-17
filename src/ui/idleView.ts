@@ -75,14 +75,14 @@ export function idleShortfall(
   nest: { collapsed?: boolean; dead?: boolean; hunger?: number; weakened?: boolean },
 ): string | null {
   if (p.activeHours + 1e-6 >= p.hours) return null;
-  if ((nest.collapsed || nest.dead) && p.activeHours <= 1e-6) return `${nest.dead ? CARE_STATUS_NAMES.dead : CARE_STATUS_NAMES.collapsed}라 자동 모험을 하지 못했다`;
+  if ((nest.collapsed || nest.dead) && p.activeHours <= 1e-6) return `${nest.dead ? CARE_STATUS_NAMES.dead : CARE_STATUS_NAMES.collapsed}라 자동 모험을 하지 못했습니다`;
   if (p.hours - p.activeHours < p.hours * IDLE_SHORTFALL_MIN) return null;
   const why = [
-    nest.collapsed || nest.dead ? `${nest.dead ? CARE_STATUS_NAMES.dead : CARE_STATUS_NAMES.collapsed}라 쉬었다` : '',
-    (nest.hunger ?? 0) >= 100 ? '배가 고파 멈췄다' : '',
-    nest.weakened ? `${CARE_STATUS_NAMES.weak}이라 절반만 모험했다` : '', // '쇠약' 받침 — 이름이 종족 설정이 아니라 고정이라 조사도 고정
+    nest.collapsed || nest.dead ? `${nest.dead ? CARE_STATUS_NAMES.dead : CARE_STATUS_NAMES.collapsed}라 쉬었습니다` : '',
+    (nest.hunger ?? 0) >= 100 ? '배가 고파 멈췄습니다' : '',
+    nest.weakened ? `${CARE_STATUS_NAMES.weak}이라 절반만 모험했습니다` : '', // '쇠약' 받침 — 이름이 종족 설정이 아니라 고정이라 조사도 고정
   ].filter(Boolean);
-  return why.length > 0 ? `덜 모험했다 — ${why.join(' · ')}` : null;
+  return why.length > 0 ? `덜 모험했습니다 — ${why.join(' · ')}` : null;
 }
 
 /** 받은 뒤 요약 (런 로그 IdleRecord): 제목 + 본문 한 단락 */
@@ -96,9 +96,9 @@ export function idleSummaryText(r: IdleRecord, faction: Pick<FactionConfig, 'foo
     (r.gear ?? 0) > 0 ? `장비 ${r.gear}개` : '',
   ].filter(Boolean);
   // 시간은 적지 않는다 (GDD 193장 17: 비운 시간·쌓인 시간·돈 시간 셋이 섞였다) — 받은 것만
-  const stopped = r.activeHours <= 0 ? ' (모험하지 못했다)' : ''; // 까닭을 짐작해 적지 않는다 (GDD 222장 3)
+  const stopped = r.activeHours <= 0 ? ' (모험하지 못했습니다)' : ''; // 까닭을 짐작해 적지 않는다 (GDD 222장 3)
   return {
-    title: '대기 보상을 받았다',
+    title: '대기 보상을 받았습니다',
     body: `자동 모험 ${r.laps}바퀴${stopped}. 받은 것: ${got.join(' · ') || '없음'}.`,
     got: got.join(' · ') || '받은 것 없음',
   };
@@ -106,7 +106,7 @@ export function idleSummaryText(r: IdleRecord, faction: Pick<FactionConfig, 'foo
 
 /** 규칙 한 줄 (아이콘 창, C.170 GDD 100장 #16: 3줄 → 1줄. 받기 기준·최대 시간은 진행 막대가 보인다) */
 export function idleRuleText(): string {
-  return `플레이와 관계없이 흐른 시간만큼 자동으로 모험한다. 보상은 직접 모험했을 때의 ${Math.round(IX.rateMin * 100)}~${Math.round(IX.rateMax * 100)}%다(교감이 높을수록).`;
+  return `플레이와 관계없이 흐른 시간만큼 자동으로 모험합니다. 보상은 직접 모험했을 때의 ${Math.round(IX.rateMin * 100)}~${Math.round(IX.rateMax * 100)}%다(교감이 높을수록).`;
 }
 
 /** 효율 한 줄 (GDD 3-8 v6.505, C.777): '효율 72% · 교감을 올리면 최대 100%' — 최대면 뒤 말 없음 */
@@ -119,7 +119,7 @@ export function idleRateLine(nest: Parameters<typeof idleRateOf>[0]): string {
 /** 가방이 차서 못 받는 장비 줄 (GDD 3-8 v6.505): 없으면 null */
 export function idleGearBlockedLine(save: Parameters<typeof idleGearOutlook>[0]): string | null {
   const o = idleGearOutlook(save);
-  return o.blocked > 0 ? `장비 ${o.blocked}개 — 가방이 차서 못 받음, 가방을 비우면 받을 수 있다` : null;
+  return o.blocked > 0 ? `장비 ${o.blocked}개 — 가방이 차서 못 받음, 가방을 비우면 받을 수 있습니다` : null;
 }
 
 /** 진행 막대 한 줄 (#16): "쌓인 시간 3분 / 10분부터 받기 · 최대 24시간". 받을 수 있으면 최대 시간 기준 */
@@ -129,7 +129,7 @@ export function idleProgress(save: IdleSave): { minutes: number; max: number; te
   // GDD 241-A 7: 시간은 찼어도 한 바퀴도 못 돌았으면 '받을 수 있다'라고 하지 않는다
   const short = !ready && minutes >= IX.minMinutes;
   const max = ready || short ? IX.maxHours * 60 : IX.minMinutes;
-  const state = ready ? '받을 수 있다' : short ? '아직 받을 보상이 없다' : `${IX.minMinutes}분부터 받기`;
+  const state = ready ? '받을 수 있습니다' : short ? '아직 받을 보상이 없습니다' : `${IX.minMinutes}분부터 받기`;
   return { minutes, max, text: `${hm(minutes / 60)} / ${state} · 최대 ${IX.maxHours}시간` };
 }
 
@@ -159,7 +159,7 @@ function listOf(save: SaveData, faction: FactionConfig): HTMLElement {
   if (!p || !y) {
     // 남긴 장비만 있을 때 (GDD 3-8 v6.505): 몇 개 남았는지 + 가방이 차 있으면 그 줄
     if (save.idleGearHeld > 0) ul.append(el('li', '', blocked ?? `남겨 둔 장비 ${save.idleGearHeld}개`));
-    else ul.append(el('li', 'bha-small', '쌓인 보상이 없다.'));
+    else ul.append(el('li', 'bha-small', '쌓인 보상이 없습니다.'));
     return box;
   }
   ul.append(el('li', 'bha-small bha-idlerate', idleRateLine(save.nest))); // 효율 줄 (C.777)
@@ -197,8 +197,8 @@ export function showIdleReturn(acc: IdleAccrual, save: SaveData, faction: Factio
   content.append(listOf(save, faction));
   if (loss.length) content.append(absenceLossBlock(loss));
   confirmDialog({
-    title: `${hm(acc.awayHours)} 만에 돌아왔다`,
-    body: capped ? `대기 보상은 최대 ${IX.maxHours}시간까지만 쌓인다. 쌓인 보상:` : '자리를 비운 동안 자동 모험으로 쌓인 보상:',
+    title: `${hm(acc.awayHours)} 만에 돌아왔습니다`,
+    body: capped ? `대기 보상은 최대 ${IX.maxHours}시간까지만 쌓입니다. 쌓인 보상:` : '자리를 비운 동안 자동 모험으로 쌓인 보상:',
     content,
     yes: '받기',
     no: '나중에',
@@ -210,7 +210,7 @@ export function showIdleReturn(acc: IdleAccrual, save: SaveData, faction: Factio
 
 /** 대기 보상 창이 안 뜨는 복귀 (GDD 237장 3): 같은 창 모양으로 '○시간 ○분 만에 돌아왔다' + 줄어든 것만 + [확인]. 줄어든 것이 없으면 부르지 않는다 */
 export function showAbsenceReturn(awayHours: number, loss: readonly string[]): void {
-  confirmDialog({ title: `${hm(awayHours)} 만에 돌아왔다`, body: '', content: absenceLossBlock(loss), yes: '확인', single: true, onYes: () => {} });
+  confirmDialog({ title: `${hm(awayHours)} 만에 돌아왔습니다`, body: '', content: absenceLossBlock(loss), yes: '확인', single: true, onYes: () => {} });
 }
 
 /** 방 '대기 보상' 아이콘 창 (92장 1번): 규칙 한 줄 + 쌓인 시간 진행 막대 + 지금 쌓인 것 + [받기]. 받을 게 없으면 [받기]는 비활성으로 자리만 지킨다 (100장 #16) */

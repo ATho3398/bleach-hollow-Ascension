@@ -68,12 +68,12 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
   if (!o) return;
   const slot = petSlotOf(save, id);
   const on = slot !== 0;
-  const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null;
+  const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없습니다' : null;
   const level = affinityOf(o.laps);
   const carry = { id, level, up: o.up };
   let close: () => void = () => {};
   const again = () => { close(); changed(); openPetDetail(faction, save, id, art, changed, true); }; // 같은 창 새 값 — 애니메이션 없이 (C.823 깜빡임 0)
-  const fail = (why: string) => showToast({ eyebrow: '펫', title: '할 수 없다', meta: why }, 0, 2400);
+  const fail = (why: string) => showToast({ eyebrow: '펫', title: '할 수 없습니다', meta: why }, 0, 2400);
 
   const right = h('div', 'bha-petpane');
   right.dataset.petInfo = '';
@@ -181,9 +181,9 @@ export function openPetBulk(faction: Faction, save: SaveData, id: string, art: (
     content: [rows, sum],
     actions: [{ key: 'bulk-enhance', label: () => '강화', variant: 'primary', onClick: () => {
       const t = total();
-      if (t === 0) return showToast({ eyebrow: '펫', title: '올릴 단계를 고른다' }, 0, 2000);
+      if (t === 0) return showToast({ eyebrow: '펫', title: '올릴 단계를 고르세요' }, 0, 2000);
       const r = upgradePetBulk(save, id, target);
-      if (!r.ok) return showToast({ eyebrow: '펫', title: '강화할 수 없다', meta: r.reason }, 0, 2400);
+      if (!r.ok) return showToast({ eyebrow: '펫', title: '강화할 수 없습니다', meta: r.reason }, 0, 2400);
       done = true;
       close(); changed(); openPetDetail(faction, save, id, art, changed);
     } }],
@@ -212,17 +212,17 @@ function pickTraitSlot(faction: Faction, save: SaveData, petId: string, slot: nu
   const others = ps.traits.filter((t) => t.uid !== cur).sort((a, b) => b.plus - a.plus || a.kind.localeCompare(b.kind));
   for (const t of others) {
     const wearer = petWearingTrait(ps, t.uid);
-    const where = wearer === petId ? ' (이 펫 다른 칸 — 이 칸으로 옮긴다)' : wearer ? ` (지금 ${petName(wearer, faction)} 칸 — 옮겨 온다)` : '';
+    const where = wearer === petId ? ' (이 펫 다른 칸 — 이 칸으로 옮깁니다)' : wearer ? ` (지금 ${petName(wearer, faction)} 칸 — 옮겨 옵니다)` : '';
     options.push({ key: `t:${t.uid}`, label: `끼기 — ${name(t.kind, t.plus)} · ${petTraitText(t.kind, t.plus, faction.id)}${where}`, onPick: () => {
       const r = equipPetTrait(save, petId, slot, t.uid);
       if (!r.ok) return fail(r.reason);
       again();
     } });
   }
-  options.push({ key: 'buy', label: `새로 얻기 — 종류를 고른다 · 골드 ${PX.common.getGold}`, onPick: () => buyTrait(faction, save, petId, slot, again, fail) });
+  options.push({ key: 'buy', label: `새로 얻기 — 종류를 고릅니다 · 골드 ${PX.common.getGold}`, onPick: () => buyTrait(faction, save, petId, slot, again, fail) });
   pickDialog({
     title: `공통 특성 ${slot + 1}`,
-    body: `${curT ? `지금: ${name(curT.kind, curT.plus)}` : '빈 칸'} · 모든 펫이 같이 쓰는 특성 — 다른 펫에 낀 것을 고르면 옮겨 온다. 부활은 한 펫에 1개만.`,
+    body: `${curT ? `지금: ${name(curT.kind, curT.plus)}` : '빈 칸'} · 모든 펫이 같이 쓰는 특성 — 다른 펫에 낀 것을 고르면 옮겨 옵니다. 부활은 한 펫에 1개만.`,
     options,
     cls: options.length > 3 ? 'bha-shoppick--two' : undefined,
   });
@@ -232,12 +232,12 @@ function pickTraitSlot(faction: Faction, save: SaveData, petId: string, slot: nu
 function buyTrait(faction: Faction, save: SaveData, petId: string, slot: number, again: () => void, fail: (why: string) => void): void {
   pickDialog({
     title: '공통 특성 얻기',
-    body: `골드 ${PX.common.getGold} · 얻으면 이 칸에 바로 낀다 (가진 골드 ${save.shared.tradeCoins})`,
+    body: `골드 ${PX.common.getGold} · 얻으면 이 칸에 바로 낍니다 (가진 골드 ${save.shared.tradeCoins})`,
     options: PET_TRAIT_KINDS.map((kind) => ({ key: `k:${kind}`, label: `${petTraitName(kind, faction.id)} — ${petTraitText(kind, 0, faction.id)}`, onPick: () => {
       const r = buyPetTrait(save, kind, petId);
       if (!r.ok) return fail(r.reason);
       const e = equipPetTrait(save, petId, slot, r.uid);
-      if (!e.ok) showToast({ eyebrow: '펫', title: '얻었다 — 칸에는 못 낌', meta: e.reason }, 0, 2400);
+      if (!e.ok) showToast({ eyebrow: '펫', title: '얻었습니다 — 칸에는 못 낌', meta: e.reason }, 0, 2400);
       again();
     } })),
     cls: 'bha-shoppick--two',

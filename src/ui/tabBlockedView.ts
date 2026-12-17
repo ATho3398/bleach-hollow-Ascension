@@ -10,8 +10,8 @@ export function tabBlockedView(host: HTMLElement, retry: () => void): void {
     { cls: 'bha-tabblocked' },
     panel(
       { title: '다른 창에서 실행 중' },
-      notice('warn', '이 게임이 다른 창(탭)에서 이미 열려 있다. 세이브가 깨지지 않도록 한 번에 한 창에서만 플레이할 수 있다.'),
-      notice('info', '다른 창을 닫은 뒤 [다시 확인]을 누른다.'),
+      notice('warn', '이 게임이 다른 창(탭)에서 이미 열려 있습니다. 세이브가 깨지지 않도록 한 번에 한 창에서만 플레이할 수 있습니다.'),
+      notice('info', '다른 창을 닫은 뒤 [다시 확인]을 누르세요.'),
       button({ label: '다시 확인', variant: 'primary', block: true, onClick: retry }),
     ),
   );

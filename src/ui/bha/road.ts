@@ -77,7 +77,7 @@ export function handCounts(hand: readonly string[]): { id: string; count: number
 }
 
 /** 고정 칸(처음부터 놓였거나 앞 바퀴에서 확정된 칸)을 눌렀을 때 안내 (GDD 121장 1) */
-export const LOCKED_NOTE = '고정 칸 — 바꿀 수 없다';
+export const LOCKED_NOTE = '고정 칸 — 바꿀 수 없습니다';
 
 /** 고정 칸 구석의 작은 자물쇠 */
 function lockBadge(): HTMLElement {
@@ -155,10 +155,10 @@ export function roadPlanner(o: RoadPlannerOpts): RoadPlanner {
     else if (act === 'select-placed') {
       selectedCell = i;
       selected = null;
-      note = `${i}번 칸의 ${o.tileName(id!)} 선택: 빈 칸을 누르면 이동, 다른 놓은 타일을 누르면 교체, 같은 칸을 다시 누르면 손으로 돌아온다`;
+      note = `${i}번 칸의 ${o.tileName(id!)} 선택: 빈 칸을 누르면 이동, 다른 놓은 타일을 누르면 교체, 같은 칸을 다시 누르면 손으로 돌아옵니다`;
     } else if (act === 'return-hand') {
       const r = unplaceTile(exp, i);
-      note = r.ok ? `${o.tileName(id!)}을(를) ${i}번 칸에서 손으로 되돌렸다` : r.reason;
+      note = r.ok ? `${o.tileName(id!)}을(를) ${i}번 칸에서 손으로 되돌렸습니다` : r.reason;
       if (r.ok) {
         placedHere.delete(i);
         selectedCell = null;
@@ -167,14 +167,14 @@ export function roadPlanner(o: RoadPlannerOpts): RoadPlanner {
     } else if (act === 'swap-cells') {
       const from = selectedCell!;
       const r = swapTiles(exp, from, i);
-      note = r.ok ? `${from}번 칸과 ${i}번 칸의 타일을 서로 바꿨다` : r.reason;
+      note = r.ok ? `${from}번 칸과 ${i}번 칸의 타일을 서로 바꿨습니다` : r.reason;
       if (r.ok) {
         selectedCell = null;
         o.onPlaced?.();
       }
     } else if (act === 'swap-hand') {
       const r = swapWithHand(exp, selected!, i);
-      note = r.ok ? `${i}번 칸의 ${o.tileName(id!)}은(는) 손으로, ${o.tileName(selected!)}을(를) 그 칸에 놓았다` : r.reason;
+      note = r.ok ? `${i}번 칸의 ${o.tileName(id!)}은(는) 손으로, ${o.tileName(selected!)}을(를) 그 칸에 놓았습니다` : r.reason;
       if (r.ok) {
         o.onPlaced?.();
         if (!exp.hand.includes(selected!)) selected = null;
@@ -183,7 +183,7 @@ export function roadPlanner(o: RoadPlannerOpts): RoadPlanner {
       const from = selectedCell!;
       const tid = exp.slots[from]!;
       const r = moveTile(exp, from, i);
-      note = r.ok ? `${o.tileName(tid)}을(를) ${from}번 → ${i}번 칸으로 옮겼다` : r.reason;
+      note = r.ok ? `${o.tileName(tid)}을(를) ${from}번 → ${i}번 칸으로 옮겼습니다` : r.reason;
       if (r.ok) {
         placedHere.delete(from);
         placedHere.add(i);
@@ -193,7 +193,7 @@ export function roadPlanner(o: RoadPlannerOpts): RoadPlanner {
     } else if (act === 'place') {
       const placed = selected!;
       const r = placeTile(exp, placed, i);
-      note = r.ok ? `${o.tileName(placed)}을(를) ${i}번 칸에 놓았다 (눌러서 옮기거나 되돌릴 수 있다)` : r.reason;
+      note = r.ok ? `${o.tileName(placed)}을(를) ${i}번 칸에 놓았습니다 (눌러서 옮기거나 되돌릴 수 있습니다)` : r.reason;
       if (r.ok) {
         placedHere.add(i);
         o.onPlaced?.();
@@ -204,7 +204,7 @@ export function roadPlanner(o: RoadPlannerOpts): RoadPlanner {
         gotoEl(chips.find((c) => c.dataset.tile === placed) ?? chips[0] ?? null);
         return;
       }
-    } else note = '아래 타일을 먼저 고른다 (놓은 타일을 눌러도 된다)';
+    } else note = '아래 타일을 먼저 고르세요 (놓은 타일을 눌러도 됩니다)';
     refresh();
   }
 
@@ -264,7 +264,7 @@ export function roadPlanner(o: RoadPlannerOpts): RoadPlanner {
       if (id && isTempCell(exp, i)) b.append(tempMark());
       if (id && placedHere.has(i)) b.dataset.drag = 'cell';
       else delete b.dataset.drag;
-      b.title = id ? `${o.tileName(id)}${isTempCell(exp, i) ? ' (이번 모험만)' : ''} — ${tileHint(getTile(id), exp.factionId)}${locked ? ` (${LOCKED_NOTE})` : ''}` : dim ? `빈 칸 — 놓을 수 있는 ${exp.planLimit}칸을 다 놓았다` : '빈 칸';
+      b.title = id ? `${o.tileName(id)}${isTempCell(exp, i) ? ' (이번 모험만)' : ''} — ${tileHint(getTile(id), exp.factionId)}${locked ? ` (${LOCKED_NOTE})` : ''}` : dim ? `빈 칸 — 놓을 수 있는 ${exp.planLimit}칸을 다 놓았습니다` : '빈 칸';
       b.setAttribute('aria-label', `${i}번 칸${id ? ` (${o.tileName(id)}${placedHere.has(i) ? ', 눌러서 선택' : ', 고정 칸'})` : mode === 'can' || canMove ? ' (놓을 수 있음)' : dim ? ' (더 놓을 수 없음)' : ' (비어 있음)'}`);
     }
     // 인접 시너지 (GDD 25-5 ②): 붙은 두 칸을 테두리로 묶고 오른쪽 칸 왼쪽 위(두 칸 사이)에 이름표. 줄이 바뀌는 짝(6열 경계)은 오른쪽 칸 모서리에
@@ -300,7 +300,7 @@ export function roadPlanner(o: RoadPlannerOpts): RoadPlanner {
     }
     synLine.title = details.join('\n');
     // 조사는 타일 이름 받침에 맞게 ('영혼을(를)' → '영혼을', C.196)
-    noteEl.textContent = fixParticles(note || (full && exp.hand.length > 0 ? `놓을 수 있는 ${exp.planLimit}칸을 다 놓았다 · 놓은 타일은 옮기거나 바꿀 수 있다` : exp.hand.length > 0 ? '타일을 고른 뒤 빈 칸을 누르면 놓인다' : placedHere.size > 0 ? '놓은 타일을 눌러 옮기거나 교체하거나 손으로 되돌릴 수 있다' : '놓을 타일이 없다'));
+    noteEl.textContent = fixParticles(note || (full && exp.hand.length > 0 ? `놓을 수 있는 ${exp.planLimit}칸을 다 놓았습니다 · 놓은 타일은 옮기거나 바꿀 수 있습니다` : exp.hand.length > 0 ? '타일을 고른 뒤 빈 칸을 누르면 놓입니다' : placedHere.size > 0 ? '놓은 타일을 눌러 옮기거나 교체하거나 손으로 되돌릴 수 있습니다' : '놓을 타일이 없습니다'));
     noteEl.title = noteEl.textContent; // 한 줄로 잘려도 전체 안내는 올리면 보인다 (C.182)
     hand.replaceChildren();
     if (exp.hand.length === 0) hand.append(emptyState('손에 든 타일 없음', { icon: 'i-deck' })); // 빈 상태 (GDD 100장 #87)
@@ -320,14 +320,14 @@ export function roadPlanner(o: RoadPlannerOpts): RoadPlanner {
       chip.title = `${o.tileName(id)} — ${tileHint(getTile(id), exp.factionId)}`;
       if (temp > 0) {
         chip.append(tempMark());
-        chip.title = `${chip.title} · 이번 모험 타일 ${temp}장 — 이번 모험 동안만 놓을 수 있다`;
+        chip.title = `${chip.title} · 이번 모험 타일 ${temp}장 — 이번 모험 동안만 놓을 수 있습니다`;
       }
       chip.onclick = () => {
         selected = selected === id ? null : id;
         selectedCell = null;
         // 다 놓았으면(GDD 193장 19) 빈 칸 대신 놓은 타일과 바꾸는 법을 말한다
         const isFull = exp.planLimit !== undefined && placedCount(exp) >= exp.planLimit;
-        note = selected ? `${o.tileName(id)}: ${tileHint(getTile(id), exp.factionId)}. ${isFull ? `${exp.planLimit}칸을 다 놓았다 — 놓은 타일을 누르면 바꾼다` : '빈 칸(＋)을 누르거나 끌어서 놓는다'}` : '';
+        note = selected ? `${o.tileName(id)}: ${tileHint(getTile(id), exp.factionId)}. ${isFull ? `${exp.planLimit}칸을 다 놓았습니다 — 놓은 타일을 누르면 바꿉니다` : '빈 칸(＋)을 누르거나 끌어서 놓습니다'}` : '';
         refresh();
         // 카드를 고르면 기기 초점 = 놓을 수 있는 첫 빈 칸 (GDD 176장 14 — 기기 버튼 약 25번 → 몇 번)
         if (selected) gotoEl(cells.find((c) => c.classList.contains('is-can')) ?? null);

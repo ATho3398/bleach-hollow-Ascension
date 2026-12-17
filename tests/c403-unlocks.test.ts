@@ -171,18 +171,18 @@ describe('241-C 1 해금 안내 카드', () => {
   it('잠김 한 줄 = 종족 단계·해방 이름 (분기 없음)', () => {
     const H = getFaction('hollow');
     const S = getFaction('shinigami');
-    expect(unlockHintText(H, 'tiles')).toBe('길리안이 되면 지형 타일이 열린다');
-    expect(unlockHintText(H, 'gear')).toBe('아쥬커스가 되면 장비가 열린다');
-    expect(unlockHintText(H, 'battleItem')).toBe('길리안이 되면 전투 소모품이 열린다'); // C.518: 3단계 → 2단계
-    expect(unlockHintText(H, 'instinct')).toBe('바스트로데가 되면 본능 수련이 열린다');
-    expect(unlockHintText(H, 'rankBattle')).toBe('바스트로데가 되면 번호 쟁탈전이 열린다');
-    expect(unlockHintText(H, 'accessory')).toBe('아란칼화 클리어 후 장신구 칸이 열린다');
-    expect(unlockHintText(H, 'pet')).toBe('첫 환생 후 펫이 열린다');
-    expect(unlockHintText(H, 'sortie')).toBe('첫 환생 후 출정품이 열린다');
-    expect(unlockHintText(S, 'gear')).toBe('평대원이 되면 장비가 열린다');
-    expect(unlockHintText(S, 'instinct')).toBe('수석 대원이 되면 참백도 수련이 열린다');
-    expect(unlockHintText(S, 'rankBattle')).toBe('수석 대원이 되면 진급 시험이 열린다');
-    expect(unlockHintText(S, 'accessory')).toBe(`${S.ascension.name} 클리어 후 장신구 칸이 열린다`);
+    expect(unlockHintText(H, 'tiles')).toBe('길리안이 되면 지형 타일이 열립니다');
+    expect(unlockHintText(H, 'gear')).toBe('아쥬커스가 되면 장비가 열립니다');
+    expect(unlockHintText(H, 'battleItem')).toBe('길리안이 되면 전투 소모품이 열립니다'); // C.518: 3단계 → 2단계
+    expect(unlockHintText(H, 'instinct')).toBe('바스트로데가 되면 본능 수련이 열립니다');
+    expect(unlockHintText(H, 'rankBattle')).toBe('바스트로데가 되면 번호 쟁탈전이 열립니다');
+    expect(unlockHintText(H, 'accessory')).toBe('아란칼화 클리어 후 장신구 칸이 열립니다');
+    expect(unlockHintText(H, 'pet')).toBe('첫 환생 후 펫이 열립니다');
+    expect(unlockHintText(H, 'sortie')).toBe('첫 환생 후 출정품이 열립니다');
+    expect(unlockHintText(S, 'gear')).toBe('평대원이 되면 장비가 열립니다');
+    expect(unlockHintText(S, 'instinct')).toBe('수석 대원이 되면 참백도 수련이 열립니다');
+    expect(unlockHintText(S, 'rankBattle')).toBe('수석 대원이 되면 진급 시험이 열립니다');
+    expect(unlockHintText(S, 'accessory')).toBe(`${S.ascension.name} 클리어 후 장신구 칸이 열립니다`);
     for (const id of FEATURE_IDS as readonly FeatureId[]) expect(featureName(H, id)).toBeTruthy();
     expect(read('src/engine/unlocks.ts')).not.toMatch(/'hollow'|'shinigami'/);
     // 화면 게이트(세션 D 의 unlockGate)는 엔진에 맡긴다

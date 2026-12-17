@@ -39,7 +39,7 @@ export function weaknessText(enemy: Pick<EnemyDef, 'element'>, factionId: string
 /** 흡수 안내 (C.125, GDD 70·71장): 조건 없이 이기면 언제나, 특성 후보는 그 적의 속성 특성에서만 */
 export function absorbRuleText(faction: FactionConfig, enemy: Pick<EnemyDef, 'element'>): string {
   // C.176 (GDD 106장 1): 가진 속성이어도 그 속성 블록이 후보로 뜬다 — 가진 블록을 고르면 새 블록 없이 강화만
-  return fixParticles(`이기면 언제나 ${faction.absorbActionName}할 수 있다. 후보는 그 속성(${elementName(enemy.element, faction.id)}) 블록이다. 안 가진 블록은 새 블록 + 강화, 이미 가진 블록(${elementName(NORMAL_ELEMENT, faction.id)}은(는) 기본 블록)은 강화만 오른다.`);
+  return fixParticles(`이기면 언제나 ${faction.absorbActionName}할 수 있습니다. 후보는 그 속성(${elementName(enemy.element, faction.id)}) 블록입니다. 안 가진 블록은 새 블록 + 강화, 이미 가진 블록(${elementName(NORMAL_ELEMENT, faction.id)}은(는) 기본 블록)은 강화만 오릅니다.`);
 }
 
 /** 한 단계의 두 열 내용: 왼쪽(설명·선택 상대 정보) / 오른쪽(고를 것·조작) — 가로 LCD (T-2) */
@@ -58,10 +58,10 @@ const STEP_LABELS = ['갈래', '블록'] as const; // GDD 183장 S11: 1 갈래 �
 export function absorbModeText(faction: Pick<FactionConfig, 'absorbModeNames' | 'riskGaugeName'>): Record<AbsorbMode | 'none', { label: string; sub: string }> {
   const n = faction.absorbModeNames;
   return {
-    both: { label: n.both, sub: '블록과 능력치를 함께 얻는다.' },
-    trait: { label: n.trait, sub: '속성 블록만 얻는다. 능력치는 오르지 않는다.' },
-    stat: { label: n.stat, sub: `능력치만 ${absorbModeRule('stat').ev}배로 얻는다. 블록은 얻지 않는다.` },
-    none: { label: n.none, sub: '얻지 않고 놓아준다.' },
+    both: { label: n.both, sub: '블록과 능력치를 함께 얻습니다.' },
+    trait: { label: n.trait, sub: '속성 블록만 얻습니다. 능력치는 오르지 않습니다.' },
+    stat: { label: n.stat, sub: `능력치만 ${absorbModeRule('stat').ev}배로 얻습니다. 블록은 얻지 않습니다.` },
+    none: { label: n.none, sub: '얻지 않고 놓아줍니다.' },
   };
 }
 
@@ -105,7 +105,7 @@ export function absorbDescLines(faction: FactionConfig, exp: ExpeditionState, m:
   // 놓아주기 = 리스크 게이지 −releaseRelief (GDD 168장 2): 게이지가 0 이라 더 못 내려가도 설명은 같은 값 (확인 창·도움말과 같게)
   // 리스크 줄은 바뀔 때만 ('그대로' 줄 없음), 첫 흡수 연습에서는 전부 숨김 (GDD 197장 1·2)
   if (showRiskLine(exp, m)) out.push({ kind: 'risk', text: `${faction.riskGaugeName}: ${m === 'none' ? releaseDelta(p.riskFrom, p.riskTo) : gaugeDelta(p.riskFrom, p.riskTo)}` });
-  if (p.frenzy) out.push({ kind: 'warn', text: `한계(${RX.limit})에 닿아 ${faction.frenzyName} 상태가 된다.` });
+  if (p.frenzy) out.push({ kind: 'warn', text: `한계(${RX.limit})에 닿아 ${faction.frenzyName} 상태가 됩니다.` });
   const gain: string[] = [];
   if (p.tiles > 0) gain.push(`타일 +${p.tiles}`);
   if (gain.length) out.push({ kind: 'gain', text: `받는 것: ${gain.join(' · ')}` });
@@ -113,11 +113,11 @@ export function absorbDescLines(faction: FactionConfig, exp: ExpeditionState, m:
 }
 
 /** 노력치 상한 안내 (GDD 176장 11) */
-export const EV_FULL_TEXT = '노력치가 가득 찼다. 능력치는 오르지 않는다.';
+export const EV_FULL_TEXT = '노력치가 가득 찼습니다. 능력치는 오르지 않습니다.';
 /** 노력치 상한 안내 — 갈래마다 이유 한 줄 (GDD 202장 3): 상한이 가득이어도 흡수는 막지 않는다. '둘 다'는 블록·속성 강화 몫이 남아 그대로 할 수 있고, '스탯만'(흐림)은 지금 얻는 게 없다는 뜻 */
 export function evFullText(m: AbsorbChoice): string {
-  if (m === 'stat') return `${EV_FULL_TEXT} 지금 이 갈래로는 얻는 것이 없다.`;
-  if (m === 'both') return `${EV_FULL_TEXT} 블록과 속성 강화는 그대로 얻는다.`;
+  if (m === 'stat') return `${EV_FULL_TEXT} 지금 이 갈래로는 얻는 것이 없습니다.`;
+  if (m === 'both') return `${EV_FULL_TEXT} 블록과 속성 강화는 그대로 얻습니다.`;
   return EV_FULL_TEXT;
 }
 
@@ -136,7 +136,7 @@ export function evCapped(exp: ExpeditionState, m: AbsorbChoice): boolean {
 export function absorbResultLine(faction: FactionConfig, exp: ExpeditionState, m: AbsorbChoice): string {
   const p = previewAbsorb(exp, m);
   const ev = evLine(p.ev, faction.id);
-  const parts = [ev ? `능력치 ${ev}` : evCapped(exp, m) ? '노력치가 가득 찼다' : ''];
+  const parts = [ev ? `능력치 ${ev}` : evCapped(exp, m) ? '노력치가 가득 찼습니다' : ''];
   // 리스크가 안 바뀌면 리스크 부분은 뺀다 (GDD 197장, C.320)
   if (showRiskLine(exp, m)) parts.push(`${faction.riskGaugeName} ${m === 'none' ? releaseDelta(p.riskFrom, p.riskTo) : gaugeDelta(p.riskFrom, p.riskTo)}`);
   return parts.filter(Boolean).join(' · ');
@@ -165,7 +165,7 @@ export function absorbModePicker(faction: FactionConfig, exp: ExpeditionState, r
     b.dataset.mode = m;
     // 갈래 아래 작은 줄 = 이 갈래의 리스크 게이지 변화 (GDD 183장 S11 '위험 +n'). 값은 설명 칸과 같은 엔진 미리보기
     b.append(modeRiskLine(faction, exp, m));
-    if (frenzy) b.title = `${faction.frenzyName} 상태가 된다`;
+    if (frenzy) b.title = `${faction.frenzyName} 상태가 됩니다`;
     // 능력치만 얻는 갈래인데 노력치가 가득 = 흐리게 (GDD 176장 11 → 202장 3). 고를 수도 실행할 수도 있다(설명 칸에서 이유를 읽게) — 자리도 그대로. '둘 다'·'속성만'은 가득이어도 흐리지 않는다(블록·속성 강화 몫)
     if (m === 'stat' && evCapped(exp, m)) b.setAttribute('aria-disabled', 'true');
     // 허무 적 (GDD 8-3 v6.154): 블록을 얻는 갈래(둘 다·속성만) = 흐리게, 고를 수 없음. 이유는 설명 칸 한 줄 + 버튼 툴팁
@@ -394,7 +394,7 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     box.append(grid);
     const parts = b.slots.filter((id): id is string => id !== null && getTrait(id).kind === 'part');
     if (parts.length > 0) {
-      const how = faction.appearanceChange ? '본체 외형이 변한다' : `본체는 그대로, ${faction.slotName} 외형이 변한다`;
+      const how = faction.appearanceChange ? '본체 외형이 변합니다' : `본체는 그대로, ${faction.slotName} 외형이 변합니다`;
       box.append(el('p', 'bha-faint', `${faction.traitKindNames.part}: ${parts.map((id) => traitName(id, faction.id)).join(', ')} — ${how} (표시만)`));
     }
     return box;
@@ -454,12 +454,12 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     desc.querySelector('.bha-pop__more')?.setAttribute('class', 'bha-more bha-more--sticky bha-absorb__more');
     const nodes: HTMLElement[] = [
       foeCard(),
-      el('p', 'bha-dim bha-absorb__lead', `${foeName}을(를) 쓰러뜨렸다.`),
+      el('p', 'bha-dim bha-absorb__lead', `${foeName}을(를) 쓰러뜨렸습니다.`),
       meter({ kind: 'risk', label: `지금 ${faction.riskGaugeName}`, icon: 'i-risk', value: Math.round(exp.risk), max: RX.limit, zone: 0.6, danger: exp.risk >= 60 }),
       slotSummary(),
     ];
     const side: HTMLElement[] = [modes, desc];
-    if (error) side.push(notice('danger', error, { title: `${act}을(를) 처리하지 못했다` }));
+    if (error) side.push(notice('danger', error, { title: `${act}을(를) 처리하지 못했습니다` }));
     return { title: `${act} 가능`, main: nodes, side, dock: [selLine, go] };
   }
 
@@ -513,13 +513,13 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     // GDD 193장 13 (C.312): 슬롯이 가득이고 새 블록 후보가 있으면 한 화면 — 후보 버튼 줄 → 넣을 곳(칸마다 [이것과 바꾸기] + [보유에만 넣기]) · 아래 줄 [포기]. 옛 3단계 교체 화면은 없다
     const full = isFull(exp.build) && fresh.length > 0;
     // 갈래 설명 줄(무엇을 얻는지·고르면 어디로 가는지) 삭제 (C.720 — 검수 1208 #9). 가득 찼을 때만 한 줄(무엇을 해야 하는지)
-    const nodes: HTMLElement[] = [foeCard(), ...(full ? [el('p', 'bha-dim', fixParticles(`${faction.slotName}이(가) 가득 찼다`))] : [])];
+    const nodes: HTMLElement[] = [foeCard(), ...(full ? [el('p', 'bha-dim', fixParticles(`${faction.slotName}이(가) 가득 찼습니다`))] : [])];
     const side: HTMLElement[] = [];
     if (cands.length === 0) {
       // 후보가 없을 때(그 속성 특성이 없는 적 등): 가진 속성이면 강화만
       const none = el('div', 'bha-panel bha-panel--inset bha-center bha-absorb__none');
-      if (owned()) none.append(icon('i-evolve', 'lg'), el('b', '', '이미 가진 속성 — 강화만'), el('p', '', enhanceText()), el('p', 'bha-dim', '이번에는 고를 블록 후보가 없다.'));
-      else none.append(icon('i-unknown', 'lg'), el('b', '', '나올 수 있는 블록이 없다'), el('p', 'bha-dim', '새로 얻을 블록이 없다. 효과만 얻는다.'));
+      if (owned()) none.append(icon('i-evolve', 'lg'), el('b', '', '이미 가진 속성 — 강화만'), el('p', '', enhanceText()), el('p', 'bha-dim', '이번에는 고를 블록 후보가 없습니다.'));
+      else none.append(icon('i-unknown', 'lg'), el('b', '', '나올 수 있는 블록이 없습니다'), el('p', 'bha-dim', '새로 얻을 블록이 없습니다. 효과만 얻습니다.'));
       const go = button({ label: owned() ? `강화하고 ${act}` : `블록 없이 ${act}`, variant: 'primary', onClick: () => finish(chooseAbsorb(exp, null, undefined, mode), true) });
       go.classList.add('bha-absorb__run');
       first = go;
@@ -618,7 +618,7 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     const stepNo = step === 'choose' ? 1 : 2;
     const parts = step === 'choose' ? chooseStep() : pickStep();
     const side = [...parts.side];
-    if (error && step !== 'choose') side.push(notice('danger', error, { title: `${act}을(를) 처리하지 못했다` }));
+    if (error && step !== 'choose') side.push(notice('danger', error, { title: `${act}을(를) 처리하지 못했습니다` }));
     // 임시 데이터 개발 메모 줄은 삭제 (GDD 168장 4 — 테스트 모드에서도 안 보인다. 이름의 '임시' 표시는 그대로)
     const main = parts.main;
     // 리디자인 v2 (GDD 183장 S11): 머리 44 = 제목 · 단계 · [내 상태] / 왼쪽 판 = 상대 / 오른쪽 = 고를 것 / 아래 줄 56 = 버튼 고정 자리
@@ -651,7 +651,7 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
       else {
         confirmDialog({
           title: `${act} 안 하고 넘어가기`,
-          body: `${foeName}을(를) 놓아준다 · ${faction.riskGaugeName} −${RX.releaseRelief}`,
+          body: `${foeName}을(를) 놓아줍니다 · ${faction.riskGaugeName} −${RX.releaseRelief}`,
           yes: '넘어가기',
           no: '아니요',
           focusNo: true,

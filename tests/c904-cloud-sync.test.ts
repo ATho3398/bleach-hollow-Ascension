@@ -71,7 +71,7 @@ describe('C.904 두 기기 번갈아 — 잠들어 있던 기기가 깨어날 �
     expect(server.active.get(GOOGLE_A.uid)!.name).toBe('phone'); // 복귀 = 켜짐(다시 차지)은 그대로
     expect(serverTier(server)).toBe(2); // PC 진행이 서버에 그대로
     expect(tierOf(sPhone, 1)).toBe(2); // 폰이 받았다
-    expect(phone.toasts).toContain('다른 기기의 진행을 불러왔다');
+    expect(phone.toasts).toContain('다른 기기의 진행을 불러왔습니다');
     expect(server.writes.slice(before).every((w) => w.meta.slots[0]!.summary.tierIndex === 2)).toBe(true);
     expect(phone.sync.state().status).toBe('synced');
   });
@@ -97,7 +97,7 @@ describe('C.904 두 기기 번갈아 — 잠들어 있던 기기가 깨어날 �
     expect(server.stale).toBe(1); // 거절된 쓰기 한 번
     expect(serverTier(server)).toBe(2); // PC 진행 그대로
     expect(tierOf(sPhone, 1)).toBe(2);
-    expect(phone.toasts).toContain('다른 기기의 진행을 불러왔다');
+    expect(phone.toasts).toContain('다른 기기의 진행을 불러왔습니다');
     expect(phone.sync.state().lastError).toBeNull(); // 오류가 아니다
   });
 

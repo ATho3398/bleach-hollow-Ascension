@@ -41,8 +41,8 @@ export function departRow(o: DepartRowOpts): DepartRow {
     if (o.hpNoWarn || !lowDepartHp(o.hpFraction)) return o.onGo(auto);
     // 기본 선택 = 그만
     confirmDialog({
-      title: '체력이 낮다',
-      body: `체력이 ${Math.round((o.hpFraction ?? 1) * 100)}%다. 지면 이번에 얻은 것을 잃는다. 그래도 나간다.`,
+      title: '체력이 낮습니다',
+      body: `체력이 ${Math.round((o.hpFraction ?? 1) * 100)}%입니다. 지면 이번에 얻은 것을 잃습니다. 그래도 나갑니다.`,
       yes: '출발', no: '그만', danger: true, onYes: () => o.onGo(auto),
     });
   };

@@ -28,7 +28,7 @@ describe('해금·데이터', () => {
   it('대장장이 = 해방 클리어 (그 전엔 닫힘, 안내 카드 unlock-smith)', () => {
     const s = newSaveData('hollow', 0);
     expect(smithOpen(s)).toBe(false);
-    expect(craftLegend(s, 'lg-ouken')).toEqual({ ok: false, reason: '대장장이가 아직 열리지 않았다' });
+    expect(craftLegend(s, 'lg-ouken')).toEqual({ ok: false, reason: '대장장이가 아직 열리지 않았습니다' });
     expect(BALANCE.provisional.unlocks.smith).toEqual({ ascended: true });
     expect(smithOpen(opened())).toBe(true);
   });
@@ -74,7 +74,7 @@ describe('제작·다시 굴리기·소모품', () => {
     fill(s, 10);
     s.shared.tradeCoins = 5000;
     s.activeExpedition = {} as SaveData['activeExpedition'];
-    expect(craftLegend(s, 'lg-ouken')).toEqual({ ok: false, reason: '모험 중에는 할 수 없다' });
+    expect(craftLegend(s, 'lg-ouken')).toEqual({ ok: false, reason: '모험 중에는 할 수 없습니다' });
   });
 });
 

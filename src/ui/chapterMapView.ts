@@ -30,7 +30,7 @@ import { clampEndlessLevel, endlessChapterOf, endlessRA } from '../engine/endles
 
 /** 잠긴 챕터 알림 한 줄 (C.720): 일반 = 앞 챕터 보스, 어려움 = 같은 번호 일반 챕터 */
 export function chapterLockText(no: number, mode: StageDiff): string {
-  return mode === 'hard' ? `${DIFF_NAMES.normal} ${no}챕터를 깨면 열린다` : `${no - 1}챕터 보스를 깨면 열린다`;
+  return mode === 'hard' ? `${DIFF_NAMES.normal} ${no}챕터를 깨면 열립니다` : `${no - 1}챕터 보스를 깨면 열립니다`;
 }
 
 export const DIFF_NAMES: Readonly<Record<StageDiff, string>> = { normal: '일반', hard: '어려움' };
@@ -39,7 +39,7 @@ export const ENDLESS_NAME = '무한 모험';
 
 /** 스테이지 창 아래 출발 줄 (GDD 6-2 v6.554, C.839) */
 /** 이벤트 칸이 없는 스테이지의 타일 칸 잠김 바 문구 (C.900, provisional) */
-const NO_ROOM_TILE_TEXT = '이 스테이지에는 쓸 곳이 없다';
+const NO_ROOM_TILE_TEXT = '이 스테이지에는 쓸 곳이 없습니다';
 
 export interface StageDepartOpts {
   /** 가진 타일 (장수만큼 반복된 id) */

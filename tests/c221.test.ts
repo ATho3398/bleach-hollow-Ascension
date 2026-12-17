@@ -48,7 +48,7 @@ describe('143장 2: 빈사 치료제 이름 = 구급상자 (id 그대로)', () =
     for (const p of ['src/data/help/tutorial.json', 'src/ui/labels.ts', 'src/ui/bha/roomLogic.ts', 'src/ui/roomView.ts', 'src/ui/spaView.ts', 'src/ui/bha/statusInfo.ts', 'docs/text-style.md']) {
       expect(read(p), p).not.toContain('치료제');
     }
-    expect(CARE_STATUS_HINTS.collapsed).toContain('구급상자를 쓰면 풀린다');
+    expect(CARE_STATUS_HINTS.collapsed).toContain('구급상자를 쓰면 풀립니다');
     expect(RECOVER_SCENES.some((s) => s.body.includes('구급상자'))).toBe(true);
   });
 });

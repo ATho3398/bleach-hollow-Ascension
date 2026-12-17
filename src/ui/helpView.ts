@@ -69,7 +69,7 @@ export function helpOverlay(faction: FactionConfig, opts: HelpOptions): () => vo
       content: [icon('i-info'), el('span', 'bha-mdrow__name', '단축키 (PC)')],
       detail: () => [
         el('h2', 'bha-mddetail__title', '단축키 (PC)'),
-        el('p', 'bha-mddetail__body', '마우스로 그대로 해도 된다. 왼손 영역 키로 같은 일을 한다. 입력칸에 글자를 칠 때는 꺼진다.'),
+        el('p', 'bha-mddetail__body', '마우스로 그대로 해도 됩니다. 왼손 영역 키로 같은 일을 합니다. 입력칸에 글자를 칠 때는 꺼집니다.'),
         ...SHORTCUT_HELP.map((g) => {
           const box = el('div', 'bha-keytable');
           box.append(el('h3', 'bha-keytable__title', g.title));
@@ -102,7 +102,7 @@ export function helpOverlay(faction: FactionConfig, opts: HelpOptions): () => vo
       label: '안내 다시 보기',
       caption: '안내',
       content: [icon('i-loop'), el('span', 'bha-mdrow__name', '안내 다시 보기')],
-      detail: () => [el('h2', 'bha-mddetail__title', '안내 다시 보기'), el('p', 'bha-mddetail__body', '한 번만 뜨는 안내를 다시 연다. 도움말은 닫힌다.'), ...replayBtns],
+      detail: () => [el('h2', 'bha-mddetail__title', '안내 다시 보기'), el('p', 'bha-mddetail__body', '한 번만 뜨는 안내를 다시 엽니다. 도움말은 닫힙니다.'), ...replayBtns],
     });
   }
   const start = Math.max(0, SCREEN_HELPS.findIndex((it) => it.id === opts.screen));
@@ -130,7 +130,7 @@ export function helpOverlay(faction: FactionConfig, opts: HelpOptions): () => vo
     aside.push(b);
   }
   aside.push(closeBtn);
-  const warn = fromBattle ? notice('warn', '닫으면 전투로 돌아가 이어서 진행된다.', { title: '전투가 멈춰 있다', icon: 'i-pause' }) : null;
+  const warn = fromBattle ? notice('warn', '닫으면 전투로 돌아가 이어서 진행됩니다.', { title: '전투가 멈춰 있습니다', icon: 'i-pause' }) : null;
   const page = lcdPageParts({ cls: 'bha-help-page', cols: 'minmax(0, 0.85fr) minmax(0, 1.15fr)' }, lcdHead({ title: '도움말', aside: aside.map((b) => selectLast(b)) }), [md.list], [...(warn ? [warn] : []), md.detail]);
   app.className = `bha-app ${page.cls}`;
   app.append(...page.nodes);

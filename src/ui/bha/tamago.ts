@@ -807,7 +807,7 @@ export function initTamago(dev: Device, hooks: TamagoHooks = {}): Tamago {
     placeLayer();
     window.addEventListener('resize', placeLayer);
     const win = el('div', 'bha-designs__win');
-    win.append(el('h2', 'bha-modal__title', '기기 디자인'), el('p', 'bha-modal__body', '평소 화면의 틀과 다마고치 모드에서 보이는 기기 모양. 고르면 바로 바뀐다.'));
+    win.append(el('h2', 'bha-modal__title', '기기 디자인'), el('p', 'bha-modal__body', '평소 화면의 틀과 다마고치 모드에서 보이는 기기 모양. 고르면 바로 바뀝니다.'));
     const list = el('div', 'bha-designs__list');
     const rows = () => {
       list.replaceChildren();
@@ -968,7 +968,7 @@ export async function setTiltPref(want: boolean): Promise<boolean> {
   if (want) {
     const r = await requestTiltPermission();
     if (r !== 'granted') {
-      showToast({ eyebrow: '기울기로 흔들기', title: r === 'denied' ? '움직임 허용을 받지 못했다' : '이 기기에는 기울기 센서가 없다', meta: '키링은 탭·끌기로 흔들 수 있다.' }, 0, 3200);
+      showToast({ eyebrow: '기울기로 흔들기', title: r === 'denied' ? '움직임 허용을 받지 못했습니다' : '이 기기에는 기울기 센서가 없습니다', meta: '키링은 탭·끌기로 흔들 수 있습니다.' }, 0, 3200);
       return false;
     }
   }

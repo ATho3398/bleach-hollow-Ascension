@@ -14,7 +14,7 @@ export interface GrowthInput {
 }
 
 /** 결과 화면 진화 안내 (GDD 176장 6): 진화체 이름은 둥지 진화 연출에서 처음 보이고, 결과에선 변화만 알린다 */
-export const EVOLVE_HINT = '곧 진화한다';
+export const EVOLVE_HINT = '곧 진화합니다';
 
 /** 첫 진화 관문 안내 (C.848, GDD 8-1 v6.563): 걸음을 채웠는데 그 챕터를 아직 못 깼을 때 — 결과 화면·원정 진화 임박 말풍선 */
 export const evolveGateHint = (chapter: number): string => `${chapter}챕터 클리어 후 진화`;

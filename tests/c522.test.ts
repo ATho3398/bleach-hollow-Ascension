@@ -105,9 +105,9 @@ describe('TOP 7 값 검사에서 거절된 세이브 이유', () => {
     const owned = broken((j) => { j.build.owned.push('zzz-block'); });
     expect(saveRejectReason(owned)).toBe('값 검사 실패: 보유 블록에 모르는 블록 id(zzz-block)');
     const stat = broken((j) => { j.evolution.ev.hp = 'x'; });
-    expect(saveRejectReason(stat)).toBe('값 검사 실패: 능력치 hp 값이 숫자가 아니다(x)');
+    expect(saveRejectReason(stat)).toBe('값 검사 실패: 능력치 hp 값이 숫자가 아닙니다(x)');
     const tier = broken((j) => { j.evolution.tierIndex = 99; });
-    expect(saveRejectReason(tier)).toBe('값 검사 실패: 단계 번호가 범위 밖이다(99)');
+    expect(saveRejectReason(tier)).toBe('값 검사 실패: 단계 번호가 범위 밖입니다(99)');
   });
   it('정상 세이브는 그대로 열린다 (검사 함수 바꿈 회귀)', () => {
     const s = newSaveData('shinigami', 1);

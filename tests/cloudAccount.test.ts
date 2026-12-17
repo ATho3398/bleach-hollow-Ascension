@@ -175,7 +175,7 @@ describe('① 같은 계정을 다른 기기에서', () => {
     d2b.sync.start();
     await settle();
     expect(tierOf(s2, 1)).toBe(2);
-    expect(d2b.toasts).toContain('다른 기기의 진행을 불러왔다');
+    expect(d2b.toasts).toContain('다른 기기의 진행을 불러왔습니다');
     expect(d2b.asks).toEqual([]);
   });
 
@@ -503,7 +503,7 @@ describe('판정 함수 · 구조', () => {
   it('옛 고르기 창·연동 거절 창 없음 · ③ 확인 창 문구 · 종족 분기 없음', () => {
     const view = readFileSync('src/ui/cloudView.ts', 'utf8');
     expect(view).not.toMatch(/showCloudConflict|linkRefusedDialog/);
-    expect(view).toContain('이 기기의 게스트 진행은 저장되지 않고 사라진다. 계속할까?');
+    expect(view).toContain('이 기기의 게스트 진행은 저장되지 않고 사라집니다. 계속하시겠습니까?');
     for (const f of ['src/cloudSave.ts', 'src/cloudFirebase.ts', 'src/ui/cloudView.ts']) expect(readFileSync(f, 'utf8')).not.toMatch(/'hollow'|'shinigami'/);
     void slotBackupKey;
   });

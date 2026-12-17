@@ -42,7 +42,7 @@ export function openLegendGear(faction: FactionConfig, save: SaveData, uid: stri
   if (!it?.opts || !it.legend) return;
   const opts = it.opts;
   const sel = Math.max(0, Math.min(opts.length - 1, line));
-  const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null;
+  const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없습니다' : null;
   let close: () => void = () => {};
   const reopen = (i: number) => { close(); changed(); openLegendGear(faction, save, uid, changed, i, true); }; // 같은 창 새 값 — 애니메이션 없이 (C.823 깜빡임 0)
 
@@ -120,7 +120,7 @@ function openConfirm(faction: FactionConfig, save: SaveData, uid: string, line: 
       onClick: () => {
         const r = legendOptAction(save, uid, line, act);
         close();
-        if (!r.ok) return void showToast({ eyebrow: ACT_NAMES[act], title: '할 수 없다', meta: r.reason }, 0, 2400);
+        if (!r.ok) return void showToast({ eyebrow: ACT_NAMES[act], title: '할 수 없습니다', meta: r.reason }, 0, 2400);
         done();
       },
     }],
@@ -130,11 +130,11 @@ function openConfirm(faction: FactionConfig, save: SaveData, uid: string, line: 
 /** 머리 ⓘ 도움말: 고유 효과 · 공통 효과 · 변환·세공·강화 */
 function openLegendHelp(): void {
   const lines: [string, string][] = [
-    ['고유 효과', '이 장비만 가진 효과. 변환·세공·강화로 바뀌지 않는다.'],
+    ['고유 효과', '이 장비만 가진 효과. 변환·세공·강화로 바뀌지 않습니다.'],
     ['공통 효과', '서로 다른 효과 3줄. 수치 색 = 노멀·레어·영웅·전설.'],
-    ['변환', '그 줄을 다른 효과로 바꾼다. 수치는 새로 뽑고, 그 줄 강화는 0이 된다. 쓴 재료는 돌아오지 않는다.'],
-    ['세공', '효과는 그대로 두고 기본 수치를 다시 뽑는다.'],
-    ['강화', `그 줄 수치를 단계마다 같은 비율로 곱해 올린다(최대 +${legendOptMaxUp()}). 세공 수치가 높을수록 강화도 크게 오른다.`],
+    ['변환', '그 줄을 다른 효과로 바꿉니다. 수치는 새로 뽑고, 그 줄 강화는 0이 됩니다. 쓴 재료는 돌아오지 않습니다.'],
+    ['세공', '효과는 그대로 두고 기본 수치를 다시 뽑습니다.'],
+    ['강화', `그 줄 수치를 단계마다 같은 비율로 곱해 올립니다(최대 +${legendOptMaxUp()}). 세공 수치가 높을수록 강화도 크게 오릅니다.`],
   ];
   const box = h('div', 'bha-lghelp');
   for (const [t, d] of lines) { const r = h('div', 'bha-lghelp__row'); r.append(h('b', '', t), h('span', '', d)); box.append(r); }
