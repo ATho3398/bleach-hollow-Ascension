@@ -11,6 +11,7 @@
 //   C.895: '다 보임(연출 끝)' = 새로 붙은 창의 열기 애니메이션(CSS animation·transition, 끝이 있는 것)이 끝난 때 — '누름 → 화면 표시'는 창이 아직 투명한 첫 프레임도 '표시'로 친다
 //   PERF_STAGES=1 (C.895: trace 를 메인(스타일 요소 수·레이아웃·페인트 넓이·커밋)·컴포지터·래스터·합성(Viz)·GPU 로 쪼갠 표) · PERF_GPU=1 (GPU 켠 모드 — 컨테이너에선 swiftshader)
 //   PERF_SCENE=battle (C.895: 스토리 1-2 첫 전투에서 '전투 일시정지' 창 — 방 창 대신)
+//   PERF_SAVE_IN=<세이브.json> (C.902: PERF_SAVE_OUT 으로 뽑은 세이브 — dev 서버 안 띄움) · PERF_ROOM_WAIT=0 (C.902: 방이 뜬 뒤 기다림, 기본 2000)
 //   PERF_URLS=1 (C.887: 창마다 보이는 그림 주소·원본 크기) · PERF_TRACE_DIR=<폴더> (trace 원본 저장) · PERF_SHOTS=<폴더> (연 뒤 캡처) · PERF_URL=<주소> (이미 떠 있는 빌드본 — 옛 빌드와 비교할 때)
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
@@ -258,7 +259,7 @@ function traceSum(buf) {
 
 (async () => {
   const browser = await chromium.launch({ args: GPU_ARGS });
-  const save = await makeSave(browser, FACTION);
+  const save = process.env.PERF_SAVE_IN ? JSON.parse(fs.readFileSync(process.env.PERF_SAVE_IN, 'utf8')) : await makeSave(browser, FACTION); // C.902: 뽑아 둔 세이브 다시 쓰기
   if (process.env.PERF_SAVE_OUT) fs.writeFileSync(process.env.PERF_SAVE_OUT, JSON.stringify(save));
   const server = process.env.PERF_URL ? { url: process.env.PERF_URL, stop() {} } : await startVite(['preview'], 5197);
   const out = { when: new Date().toISOString(), cpuThrottle: RATE, viewport: '796x384 touch', faction: FACTION, rows: [] };
@@ -274,7 +275,7 @@ function traceSum(buf) {
     await page.goto(url);
     await page.getByRole('button', { name: '이어하기' }).click({ timeout: 8000 });
     await page.locator(SCENE === 'battle' ? '.bha-lcd .bha-battle' : '.bha-lcd .bha-room').first().waitFor({ timeout: 40000 });
-    await page.waitForTimeout(2000);
+    await page.waitForTimeout(Number(process.env.PERF_ROOM_WAIT ?? 2000)); // C.902: 0 = 방이 뜨자마자 여는 첫 창(켠 직후)
     const wait = (ms) => page.waitForTimeout(ms);
     const lcd = page.locator('.bha-lcd');
     const throttle = (on) => cdp.send('Emulation.setCPUThrottlingRate', { rate: on ? RATE : 1 });

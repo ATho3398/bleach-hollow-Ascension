@@ -8,6 +8,8 @@ export const PRE_DECODE_PER_IDLE = 4;
 export const PRE_DECODE_KEEP = 200;
 
 const kept = new Map<string, HTMLImageElement>();
+/** 켤 때 로딩에서 푼 필수 그림 (C.902) — 한도로 놓지 않는다(GC 안 되게 끝까지 들고 있음) */
+const pinned = new Map<string, HTMLImageElement>();
 const queue: string[] = [];
 let scheduled = false;
 
@@ -26,7 +28,7 @@ function pump(): void {
   scheduled = false;
   for (let i = 0; i < PRE_DECODE_PER_IDLE && queue.length; i++) {
     const url = queue.shift()!;
-    if (kept.has(url)) continue;
+    if (kept.has(url) || pinned.has(url)) continue;
     const img = new Image();
     img.decoding = 'async';
     img.src = url;
@@ -46,8 +48,48 @@ function schedule(): void {
 /** urls 를 한가할 때 조금씩 미리 디코드한다 (빈 주소·중복은 건너뜀). 문서가 없으면(테스트) 아무 일도 안 한다 */
 export function preDecodeIdle(urls: readonly (string | null | undefined)[]): void {
   if (typeof Image === 'undefined' || typeof document === 'undefined') return;
-  for (const u of urls) if (u && !kept.has(u) && !queue.includes(u)) queue.push(u);
+  for (const u of urls) if (u && !kept.has(u) && !pinned.has(u) && !queue.includes(u)) queue.push(u);
   if (queue.length) schedule();
+}
+
+/** 한 번에 받는·푸는 그림 수 (켤 때 로딩) */
+export const PRE_DECODE_BOOT_PARALLEL = 8;
+
+/**
+ * 켤 때 로딩 (C.902 — 사용자 2026-12-17 "처음 접속 로딩 때 이미지 관련해서 다 불러오는 방식은 안됨??"): urls 를 지금 받고 디코드까지 끝내
+ * 끝까지 들고 있는다(pinned — 한도로 놓지 않음). 하나 끝날 때마다 onEach. 실패한 그림도 '끝'으로 센다(게임은 그 자리에서 다시 받는다).
+ * 이미 들고 있는 주소는 바로 끝. 문서가 없으면(테스트) 바로 끝난다.
+ */
+export function preDecodeNow(urls: readonly (string | null | undefined)[], onEach: () => void = () => undefined, parallel = PRE_DECODE_BOOT_PARALLEL): Promise<void> {
+  const list = [...new Set(urls.filter((u): u is string => !!u))];
+  if (typeof Image === 'undefined' || typeof document === 'undefined') {
+    for (let i = 0; i < list.length; i++) onEach();
+    return Promise.resolve();
+  }
+  let next = 0;
+  const one = async (): Promise<void> => {
+    while (next < list.length) {
+      const url = list[next++]!;
+      let img = pinned.get(url);
+      if (!img) {
+        img = kept.get(url) ?? new Image();
+        kept.delete(url);
+        if (!img.src) { img.decoding = 'async'; img.src = url; }
+        pinned.set(url, img);
+        try { await (img.decode ? img.decode() : Promise.resolve()); } catch { /* 못 받음 — 그 자리에서 다시 */ }
+      }
+      onEach();
+    }
+  };
+  return Promise.all(Array.from({ length: Math.max(1, parallel) }, one)).then(() => undefined);
+}
+
+/** 켤 때 들고 있는 그림의 디코드 메모리 추정 (가로 × 세로 × 4바이트 합) — 측정용 */
+export function preDecodeMemory(only: (url: string) => boolean = () => true): { pinned: number; pinnedBytes: number; kept: number; keptBytes: number } {
+  const pick = (m: Map<string, HTMLImageElement>) => [...m].filter(([u]) => only(u)).map(([, i]) => i);
+  const bytes = (l: HTMLImageElement[]) => l.reduce((a, i) => a + (i.naturalWidth || 0) * (i.naturalHeight || 0) * 4, 0);
+  const p = pick(pinned), k = pick(kept);
+  return { pinned: p.length, pinnedBytes: bytes(p), kept: k.length, keptBytes: bytes(k) };
 }
 
 const lazyDone = new Map<string, number>();
@@ -70,6 +112,6 @@ export function preDecodeIdleLazy(key: string, urls: () => readonly (string | nu
 }
 
 /** 테스트용: 지금 들고 있는·기다리는 주소 */
-export function preDecodeStateForTest(): { kept: string[]; queued: string[] } {
-  return { kept: [...kept.keys()], queued: [...queue] };
+export function preDecodeStateForTest(): { kept: string[]; queued: string[]; pinned: string[] } {
+  return { kept: [...kept.keys()], queued: [...queue], pinned: [...pinned.keys()] };
 }

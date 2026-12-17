@@ -72,6 +72,16 @@ let worker: Worker | null | undefined;
 const queue: string[] = [];
 const asked = new Set<string>();
 let busy = false;
+const settledWaiters: (() => void)[] = [];
+function flushSettled(): void {
+  if (busy || queue.length) return;
+  for (const r of settledWaiters.splice(0)) r();
+}
+/** 부탁한 상자 재기가 다 끝나면 (켤 때 로딩이 기다린다 — C.902). Worker 가 없거나 할 일이 없으면 바로 */
+export function artBoxesSettled(): Promise<void> {
+  if (!busy && !queue.length) return Promise.resolve();
+  return new Promise((r) => settledWaiters.push(r));
+}
 
 function boxWorker(): Worker | null {
   if (worker !== undefined) return worker;
@@ -93,6 +103,7 @@ function boxWorker(): Worker | null {
         worker = null;
         queue.length = 0;
         busy = false;
+        flushSettled();
       };
       worker = w;
     }
@@ -105,9 +116,9 @@ function boxWorker(): Worker | null {
 function pump(): void {
   if (busy) return;
   const w = boxWorker();
-  if (!w) return void (queue.length = 0);
+  if (!w) { queue.length = 0; return flushSettled(); }
   const url = queue.shift();
-  if (url === undefined) return;
+  if (url === undefined) return flushSettled();
   busy = true;
   w.postMessage({ url });
 }
@@ -135,4 +146,5 @@ export function resetArtBoxesForTest(): void {
   asked.clear();
   queue.length = 0;
   loaded = false;
+  flushSettled();
 }

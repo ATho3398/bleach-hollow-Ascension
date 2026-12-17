@@ -72,7 +72,7 @@ import { IDLE, rotateStep, type RotateEvent, type RotateState } from './bha/rota
 import { afterTutorials, blockInput, coverTutorials, getOverlayHost, registerLayer } from './bha/overlayHost';
 import { button, el, mountApp, mountOffscreen, notice, panel, setMountHook } from './bha/dom';
 import { BUILD_ID, setUpdateHost } from '../pwa';
-import { CLOUD_BOOT_WAIT_MS, CloudSync, deviceLabel, firstGateNote, markLoginGateDone, needsLoginGate, type ActiveDevice } from '../cloudSave';
+import { CLOUD_BOOT_WAIT_MS, CloudSync, type CloudBootResult, deviceLabel, firstGateNote, markLoginGateDone, needsLoginGate, type ActiveDevice } from '../cloudSave';
 import { discardConfirmDialog, GATE_TEXT, loginGateDialog, otherDeviceDialog, type CloudUi } from './cloudView';
 import { isStandalone } from '../pwaInstall';
 import { allSlotSummaries, archiveOldSaves, SAVE_RESET_TEXT, saveResetNoticeActive, collectSlotChunks, deleteSlot, lastPlayedSlot, markTutorialDoneHere, slotKey, stashSlot, touchSlot, tutorialDoneHere, writeSlotSave } from '../saveSlots';
@@ -92,9 +92,11 @@ import { expeditionView, setSpeed } from './expeditionView';
 import { lowDepartHp } from './planView';
 import { bookView } from './bookView';
 import { dexArtUrls } from './dexView';
-import { preDecodeIdleLazy, whenIdle } from './bha/preDecode';
+import { preDecodeIdle, preDecodeIdleLazy, preDecodeMemory, preDecodeNow, whenIdle } from './bha/preDecode';
+import { bootSaveArt, loadAllFonts, runBootLoad } from './bootArt';
+import { bootLoadingView } from './bootView';
 import { anyWindowOpen } from './bha/windowState';
-import { precomputeArtBoxes } from './bha/artBox';
+import { artBoxesSettled, precomputeArtBoxes } from './bha/artBox';
 import { skinPreviewUrls } from './bha/skinPick';
 import { deviceCardUrls } from './bha/deviceCards';
 import { showTitleToasts } from './titleDexView';
@@ -3166,13 +3168,28 @@ export function startApp(host: HTMLElement): void {
     titleScreen();
     afterBoot();
   };
-  if (cloud?.booting()) {
-    mountApp(root, { cls: 'bha-boot' }, panel({ title: '불러오는 중' }, notice('info', '로그인 정보를 확인하는 중이다.')));
-    void cloud.ready(CLOUD_BOOT_WAIT_MS).then((r) => {
-      bootTitle();
-      if (r === 'timeout' || r === 'offline') showToast({ eyebrow: '클라우드', title: r === 'offline' ? '연결이 없어 이 기기 세이브로 시작한다' : '로그인 확인이 늦어 이 기기 세이브로 시작한다', meta: '연결되면 이어서 맞춘다.' }, 0, 3600);
-    });
-  } else bootTitle();
+  // 켤 때 로딩 하나 (C.902, GDD 16-4·17절): '로딩 중...' + 진행 막대 — 로그인 복원·계정 판 맞추기(위 C.865, 문구 없음)·글꼴·필수 그림 받기+디코드·카드 상자 재기를 같은 로딩 동안.
+  // 최대 BOOT_PRELOAD_MAX_MS(provisional 8초)를 넘으면 남은 것은 뒤에서 이어 받고 처음 화면. 나머지 그림(적·장면 …)은 처음 화면 뒤 한가할 때
+  const bootView = bootLoadingView(root);
+  let bootCards = new Set<string>();
+  void runBootLoad({
+    cloud: cloud?.booting() ? cloud.ready(CLOUD_BOOT_WAIT_MS) : Promise.resolve<CloudBootResult>('none'),
+    saveArt: () => {
+      const n = lastPlayedSlot(allSlotSummaries(store));
+      const s = n === null ? null : loadSave(store, slotKey(n));
+      const r = s ? bootSaveArt(s, trackFaction(s), testOn) : null;
+      if (r) bootCards = new Set(r.cards);
+      return r;
+    },
+    onProgress: (d, t) => bootView.set(d, t),
+    deps: { decode: preDecodeNow, idle: preDecodeIdle, boxes: precomputeArtBoxes, boxesSettled: artBoxesSettled, fonts: loadAllFonts, now: () => performance.now(), wait: (ms) => new Promise((r) => window.setTimeout(r, ms)) },
+  }).then((res) => {
+    // 측정 도구용 (scripts/perf/boot-load.cjs): 들고 있는 디코드 메모리 — 전체 · 그중 책장/스킨 카드(옛 C.883 방 미리 디코드와 같은 묶음)
+    (window as unknown as { __bhaBoot?: unknown }).__bhaBoot = { ...res, mem: preDecodeMemory(), memCards: preDecodeMemory((u) => bootCards.has(u)) };
+    bootTitle();
+    const r = res.cloud;
+    if (r === 'timeout' || r === 'offline') showToast({ eyebrow: '클라우드', title: r === 'offline' ? '연결이 없어 이 기기 세이브로 시작한다' : '로그인 확인이 늦어 이 기기 세이브로 시작한다', meta: '연결되면 이어서 맞춘다.' }, 0, 3600);
+  });
   /** 처음 화면을 그린 직후 한 번 — 켠 직후 (GDD 199장 2·4, C.325): 막힌 채 다시 켰으면 막기 창, 로그인 안 된 채(한 번도 고르지 않음·온라인)면 처음 로그인 창 */
   function afterBoot(): void {
     if (!cloudUi) return;
