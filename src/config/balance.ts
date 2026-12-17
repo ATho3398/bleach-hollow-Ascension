@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 279; // C.903 (GDD 6-8·6-16 v6.616, 마스터BA 보정 — provisional): adventure.stages 1-2 54 → 50 · 1-3 59 → 56 · 1-4 62 → 58(화마다 '직전 화 + 흡수 2~3개' 계단) · adventure.content.refR 신설(탑·요일던전·보스전·토벌전·무한 모험 바닥 = C.900 전 1~3챕터 R 고정) · content.daily 1단계 1-2 → 1-3 되돌림
+export const BALANCE_VERSION = 280; // C.906 (GDD 6-8 v6.620, 마스터BA 보정 — provisional): adventure.stages 2챕터 R 2-1 77→73 · 2-2 80→75 · 2-3 83→77 · 2-4 92→80 · 2-5 112→105 · 2-6 121→109 · 2-7 126→112(이어 깨기 첫 시도 ≥ 약 50%, 직전 화 + 흡수 3~5개)
+// 이전: BALANCE_VERSION = 279; // C.903 (GDD 6-8·6-16 v6.616, 마스터BA 보정 — provisional): adventure.stages 1-2 54 → 50 · 1-3 59 → 56 · 1-4 62 → 58(화마다 '직전 화 + 흡수 2~3개' 계단) · adventure.content.refR 신설(탑·요일던전·보스전·토벌전·무한 모험 바닥 = C.900 전 1~3챕터 R 고정) · content.daily 1단계 1-2 → 1-3 되돌림
 // 이전: BALANCE_VERSION = 278; // C.901 (GDD 7-10 v6.614): 일반 적 강공격 provisional.combat.normalHeavy(종류별 간격 9~10초·예고 2.5초·한 방 = 일반 공격 × heavyPerAttack ≈ 기본 공격 1회분), provisional
 // 이전: BALANCE_VERSION = 277; // C.900 (GDD 6-8·6-17 v6.613, 사용자 2026-12-17 "스토리 모험 바퀴 삭제 … 전체가 1바퀴" · "챕터3까진 4마리 넘지마" · "적 전부 지정해서 고정" · "모험 초반이 너무 쉬워. 좀 더 잘게 쪼개야 … 흡수 2~3개를 해도 1스테이지씩" — provisional): adventure.stageMap 옛 맵 만들기 값·evScaleShare 삭제 → evScale(흡수 노력치 배율) 신설·evoStepScale·fightRewardScale 1~3챕터 다시 · adventure.stages 1~3챕터 R 다시(1-1 40 · 1-2 54 · 1-3 59 · 1-4 62 · 2-1 77 → 2-7 126 · 3-1 128 → 3-10 174, 4챕터부터 그대로)
 // 이전: BALANCE_VERSION = 276; // C.878 (GDD 6-11 v6.591): 모험 [포기] 컨디션 패널티 provisional.expedition.giveUpCondition 15 (튜토리얼 제외), provisional
@@ -696,7 +697,7 @@ export const BALANCE = {
       },
       stages: [
         { id: '1-1', R: 40, A: 1, kind: 'normal' }, { id: '1-2', R: 50, A: 1, kind: 'normal' }, { id: '1-3', R: 56, A: 1, kind: 'normal' }, { id: '1-4', R: 58, A: 1, kind: 'boss' },
-        { id: '2-1', R: 77, A: 1, kind: 'normal' }, { id: '2-2', R: 80, A: 1, kind: 'normal' }, { id: '2-3', R: 83, A: 1, kind: 'normal' }, { id: '2-4', R: 92, A: 1, kind: 'normal' }, { id: '2-5', R: 112, A: 1, kind: 'normal' }, { id: '2-6', R: 121, A: 1, kind: 'normal' }, { id: '2-7', R: 126, A: 1, kind: 'boss' },
+        { id: '2-1', R: 73, A: 1, kind: 'normal' }, { id: '2-2', R: 75, A: 1, kind: 'normal' }, { id: '2-3', R: 77, A: 1, kind: 'normal' }, { id: '2-4', R: 80, A: 1, kind: 'normal' }, { id: '2-5', R: 105, A: 1, kind: 'normal' }, { id: '2-6', R: 109, A: 1, kind: 'normal' }, { id: '2-7', R: 112, A: 1, kind: 'boss' },
         { id: '3-1', R: 128, A: 1, kind: 'normal' }, { id: '3-2', R: 131, A: 1, kind: 'normal' }, { id: '3-3', R: 134, A: 1, kind: 'normal' }, { id: '3-4', R: 140, A: 1, kind: 'normal' }, { id: '3-5', R: 148, A: 1, kind: 'normal' }, { id: '3-6', R: 156, A: 1, kind: 'normal' }, { id: '3-7', R: 162, A: 1, kind: 'normal' }, { id: '3-8', R: 166, A: 1, kind: 'normal' }, { id: '3-9', R: 170, A: 1, kind: 'normal' }, { id: '3-10', R: 174, A: 1, kind: 'boss' },
         { id: '4-1', R: 178, A: 1, kind: 'normal' }, { id: '4-2', R: 188, A: 1, kind: 'normal' }, { id: '4-3', R: 199, A: 1, kind: 'normal' }, { id: '4-4', R: 211, A: 1, kind: 'normal' }, { id: '4-5', R: 223, A: 1, kind: 'normal' }, { id: '4-6', R: 236, A: 1, kind: 'normal' }, { id: '4-7', R: 250, A: 1, kind: 'boss' },
         { id: '5-1', R: 262, A: 1, kind: 'normal' }, { id: '5-2', R: 275, A: 1, kind: 'normal' }, { id: '5-3', R: 289, A: 1, kind: 'normal' }, { id: '5-4', R: 304, A: 1, kind: 'normal' }, { id: '5-5', R: 319, A: 1, kind: 'normal' }, { id: '5-6', R: 335, A: 1, kind: 'boss' },
@@ -735,7 +736,8 @@ export const BALANCE = {
         step: { time: 0.15, win: 0.15 },
         // C.900: 'L3:elite' 추가 — 3단계 대표 몸의 3-1 강적 89%(목표 70~85%): 1~3챕터는 이어 깨기 계단(scripts/c903-story-stairs.ts — 3-1 첫 시도 30%대)에 맞춰 강적 공격을 더 올리지 않음
         // C.903: 'L1:boss' 추가 — 1-4 R 62 → 58(마스터BA '직전 화 + 흡수 2~3개·이어 깨기 약 80%') 뒤 1단계 대표 몸의 1-4 챕터 보스 92%(목표 55~70%): 1챕터는 이어 깨기 계단 목표가 우선
-        known: ['L1:elite', 'L1:boss', 'L3:elite', 'L9:step', 'L11:step', 'L12:step', 'L13:step', 'L12:normal', 'L13:normal'] as readonly string[],
+        // C.906: 'L2:normal'·'L2:elite'·'L3:boss' 추가 — 2챕터 R 2-1 77 → 73 … 2-7 126 → 112(마스터BA '이어 깨기 첫 시도 ≥ 약 50%') 뒤 2단계 대표 몸 2-3 일반 11.6초(목표 12~18초)·강적 91% · 3단계 대표 몸 2-7 챕터 보스 96%(목표 55~70%): 2챕터도 이어 깨기 계단 목표가 우선
+        known: ['L1:elite', 'L1:boss', 'L2:normal', 'L2:elite', 'L3:elite', 'L3:boss', 'L9:step', 'L11:step', 'L12:step', 'L13:step', 'L12:normal', 'L13:normal'] as readonly string[],
       },
       /** 다른 콘텐츠 재배치 (GDD 6-16·11-2 v6.445, 레벨 디자인 v3 코딩 F — 기획D ③장 '다른 콘텐츠', 전부 provisional): ★ 대신 스테이지와 같은 축 R(적 기준 능력치)·A(공격 지수).
        *  tower: 층 R = R1 × growth^((층−1)/(층 수−1)) — 10층 ≈ 2-4 · 20층 ≈ 3-5 · 30층 ≈ 4-4 · 40층 ≈ 6-1 · 50층 ≈ 8-12. A = aFrom 층까지 1, 그 위 aTop 까지 로그 보간.

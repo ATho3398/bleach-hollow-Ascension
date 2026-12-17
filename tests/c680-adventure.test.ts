@@ -52,7 +52,7 @@ describe('해금·영옥 정산', () => {
     expect(stageForStar(a, 1)!.id).toBe('1-1');
     expect(stageForStar(a, 2)).toBeNull();
     migrateStarsToAdventure(a, 3);
-    expect(stageForStar(a, 2)!.id).toBe('2-1'); // C.900: 2-1 R77 = ★2 별칭, 2-2 R80 부터 ★3 별칭
+    expect(stageForStar(a, 2)!.id).toBe('2-3'); // C.906: 2-1~2-3 R73~77 = ★2 별칭, 2-4 R80 부터 ★3 별칭 (C.900: 2-1)
     expect(stageForStar(a, 3)!.id).toBe('2-4');
   });
   it('초월자 트랙 = 합침(영옥 기록도)', () => {
