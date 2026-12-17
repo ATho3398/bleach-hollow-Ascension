@@ -45,7 +45,7 @@ describe('C.902 켤 때 그림 목록', () => {
   });
   it('최대 대기는 provisional 8초', () => {
     expect(BOOT_PRELOAD_MAX_MS).toBe(8000);
-    expect(src('src/ui/bootArt.ts')).toMatch(/BOOT_PRELOAD_MAX_MS = 8000/);
+    expect(src('src/ui/bootArt.ts')).toMatch(/BOOT_PRELOAD_MAX_MS = CLOUD_BOOT_WAIT_MS/);
   });
 });
 

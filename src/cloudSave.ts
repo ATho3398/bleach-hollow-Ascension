@@ -171,8 +171,8 @@ export const CLOUD_OWNER_KEY = 'bha-cloud-owner';
 export const CLOUD_DEBOUNCE_MS = 3000;
 export const CLOUD_MAX_WAIT_MS = 15000;
 export const CLOUD_RETRY_MS: readonly number[] = [5000, 15000, 30000, 60000, 120000];
-/** 켤 때 로딩 화면에서 로그인·계정 판 확인을 기다리는 최대 시간 (GDD 16-4 v6.579, C.865 — provisional 5초). 넘으면 로컬 세이브로 처음 화면 */
-export const CLOUD_BOOT_WAIT_MS = 5000;
+/** 켤 때 로딩에서 로그인·계정 판 확인을 기다리는 최대 시간 = 로딩 상한(bootArt BOOT_PRELOAD_MAX_MS 가 이 값을 쓴다) (GDD 16-4 v6.618, C.905 — provisional 8초, 옛 5초). 넘으면 이 기기 세이브로 처음 화면(v6.579 규칙) */
+export const CLOUD_BOOT_WAIT_MS = 8000;
 /** 켤 때 기다린 결과: none = 로그인 기억 없음(SDK 안 받음) · ready = 확인 끝 · timeout = 시간 초과 · offline = 연결 없음/불러오기 실패 */
 export type CloudBootResult = 'none' | 'ready' | 'timeout' | 'offline';
 /** 슬롯 원문 최대 바이트 — Firestore 문서 1MiB 한도 아래 (firestore.rules 의 text.size() 한도와 같은 뜻) */

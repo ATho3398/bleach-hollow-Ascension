@@ -18,11 +18,12 @@ import { dexArtUrls } from './dexView';
 import { skinArtUrls } from './lcdScreens';
 import { skinPreviewUrls } from './bha/skinPick';
 import { deviceCardUrls } from './bha/deviceCards';
+import { CLOUD_BOOT_WAIT_MS } from '../cloudSave';
 
 const BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 
-/** 로딩 최대 대기 (provisional): 넘으면 남은 그림은 뒤에서 이어 받고 처음 화면 */
-export const BOOT_PRELOAD_MAX_MS = 8000;
+/** 로딩 최대 대기 (provisional 8초): 넘으면 남은 그림은 뒤에서 이어 받고 처음 화면. 로그인·서버 판 확인 대기(CLOUD_BOOT_WAIT_MS)와 같은 값 한 곳 (C.905) */
+export const BOOT_PRELOAD_MAX_MS = CLOUD_BOOT_WAIT_MS;
 
 /** 방·창에 바로 보이는 작은 그림 (public/art/ 맨 위 파일 이름 앞부분) — 필수 */
 export const BOOT_MUST_PREFIXES: readonly string[] = ['place-', 'prop-', 'logo-', 'el-', 'item-', 'icon-', 'hogyoku-', 'food-', 'gear-', 'weapon-', 'block/'];
@@ -128,6 +129,8 @@ export interface BootLoadResult<C> {
 export async function runBootLoad<C>(o: {
   cloud: Promise<C>;
   saveArt: () => { must: string[]; boxes: string[] } | null;
+  /** 로그인·서버 판 확인이 아직 남았나 (C.905) — 그러면 확인 전에 이 기기 세이브 그림부터 같이 받는다 */
+  cloudPending?: boolean;
   onProgress: (done: number, total: number) => void;
   maxMs?: number;
   plan?: BootArtPlan;
@@ -145,22 +148,33 @@ export async function runBootLoad<C>(o: {
   const fontsP = d.fonts().then(tick, tick);
   const staticP = d.decode(must, tick);
   let cloudVal!: C;
-  const cloudP = o.cloud.then((r) => {
-    cloudVal = r;
+  const seen = new Set(must);
+  const saveP: Promise<unknown>[] = [];
+  let boxesCounted = false;
+  // 세이브 그림 더하기: 이미 받는 주소는 빼고, 상자 재기 기다림은 한 번만 막대에 센다
+  const addSave = (): void => {
     let sa: { must: string[]; boxes: string[] } | null = null;
     try { sa = o.saveArt(); } catch { sa = null; }
-    const more = sa ? [...new Set(sa.must.filter(Boolean))].filter((u) => !must.includes(u)) : [];
-    if (sa) {
-      total += more.length + 1;
-      d.boxes(sa.boxes);
-    }
+    if (!sa) return;
+    const more = [...new Set(sa.must.filter(Boolean))].filter((u) => !seen.has(u));
+    for (const u of more) seen.add(u);
+    total += more.length + (boxesCounted ? 0 : 1);
+    d.boxes(sa.boxes);
+    saveP.push(d.decode(more, tick));
+    if (!boxesCounted) { boxesCounted = true; saveP.push(d.boxesSettled().then(tick, tick)); }
+  };
+  // C.905: 로그인·서버 판 확인이 남았으면 이 기기 마지막 슬롯 그림을 먼저 같이 받는다(확인이 느려도 그림이 기다리지 않음) — 확인 뒤 서버 판이 바꾼 것만 더 받는다
+  if (o.cloudPending) addSave();
+  const cloudP = o.cloud.then((r) => {
+    cloudVal = r;
+    addSave();
     tick();
-    return sa ? Promise.all([d.decode(more, tick), d.boxesSettled().then(tick, tick)]) : undefined;
+    return Promise.all(saveP); // 확인 전·뒤에 더한 것 전부
   });
   const all = Promise.all([fontsP, staticP, cloudP]).then(() => false);
   const timedOut = await Promise.race([all, d.wait(Math.max(0, (o.maxMs ?? BOOT_PRELOAD_MAX_MS) - (d.now() - t0))).then(() => true)]);
   finished = true;
-  await o.cloud.then((r) => { cloudVal = r; }); // 로그인 맞추기는 자체 최대 대기(CLOUD_BOOT_WAIT_MS)가 더 짧다
+  await o.cloud.then((r) => { cloudVal = r; }); // 로그인 맞추기 최대 대기(CLOUD_BOOT_WAIT_MS)는 로딩 상한과 같은 값이고 먼저 잰다(C.905)
   d.idle(plan.later);
   return { cloud: cloudVal, timedOut, ms: d.now() - t0, done, total };
 }

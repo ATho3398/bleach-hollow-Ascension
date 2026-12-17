@@ -3163,7 +3163,7 @@ export function startApp(host: HTMLElement): void {
   }
 
   // 켤 때 로딩 (GDD 16-4 v6.579, C.865): 로그인 기억이 있으면 로그인 확인·계정 판 맞추기까지 로딩 화면에서 기다린 뒤 처음 화면 — [이어하기] 뒤에 계정 판이 늦게 덮는 일을 막는다.
-  // 기억이 없으면 바로(SDK 안 받음). 오프라인·시간 초과(provisional 5초)면 로컬 세이브로 처음 화면 + 작은 안내
+  // 기억이 없으면 바로(SDK 안 받음). 오프라인·시간 초과(provisional 8초 = 로딩 상한, C.905)면 로컬 세이브로 처음 화면 + 작은 안내
   const bootTitle = (): void => {
     titleScreen();
     afterBoot();
@@ -3174,6 +3174,7 @@ export function startApp(host: HTMLElement): void {
   let bootCards = new Set<string>();
   void runBootLoad({
     cloud: cloud?.booting() ? cloud.ready(CLOUD_BOOT_WAIT_MS) : Promise.resolve<CloudBootResult>('none'),
+    cloudPending: !!cloud?.booting(),
     saveArt: () => {
       const n = lastPlayedSlot(allSlotSummaries(store));
       const s = n === null ? null : loadSave(store, slotKey(n));
