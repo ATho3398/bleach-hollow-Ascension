@@ -31,7 +31,8 @@ describe('73장 안내 문구 줄바꿈', () => {
     for (const f of ['guides', 'tutorial']) {
       const raw = JSON.parse(read(`src/data/help/${f}.json`)) as { guides?: Record<string, { body: string; done?: string }[]>; scenes?: { body: string; done?: string }[] };
       const scenes = f === 'guides' ? Object.values(raw.guides!).flat() : raw.scenes!;
-      for (const sc of scenes) for (const text of [sc.body, sc.done ?? '']) for (const line of text.split('\n')) expect(line, line).not.toMatch(/\.\s+\S/);
+      // C.897 (GDD 14절 v6.610): 네루 말투 문구(~유)는 사용자 문구 그대로 — 한 줄에 여러 문장 허용. 옛 말투로 남은 줄만 이 규칙
+      for (const sc of scenes) for (const text of [sc.body, sc.done ?? '']) for (const line of text.split('\n')) if (!/유[!.~]/.test(line)) expect(line, line).not.toMatch(/\.\s+\S/);
     }
   });
 

@@ -16,7 +16,7 @@ describe('C.538 다음 할 일 카드', () => {
     expect(body).not.toContain('{');
     expect(body).not.toContain('되면 열린다');
     expect(body).not.toContain(f.training.title);
-    expect(body).toMatch(/^.+ 챙기고 .+의 훈련 인형으로 손을 풀며 다시 모험을 떠나자\.$/);
+    expect(body).toMatch(/^.+ 챙기고 .+의 훈련 인형으로 몸도 좀 풀어유! 그러고 나서 다시 모험을 떠나 봐유!$/); // C.897 네루 말투
     expect(body).not.toContain('\n');
   });
   it('도움말 다시 보기도 같은 카드(first-run-room) · 수련장 자물쇠 알림은 그대로', () => {

@@ -9,6 +9,7 @@ import glossaryJson from './glossary.json';
 import screensJson from './screens.json';
 import tutorialJson from './tutorial.json';
 import guidesJson from './guides.json';
+import speakerJson from './speaker.json';
 import { synergyName, tileName } from '../tiles';
 import { statName } from '../elements';
 import { GOLD_ITEMS } from '../shop';
@@ -195,3 +196,7 @@ export function renderHelpText(template: string, vars: Record<string, string>): 
   // 종족 이름과 같은 풀이 괄호는 지운다 ("공격(공격)" → "공격"), 조사는 받침에 맞게 (C.93)
   return fixParticles(text.replace(/([가-힣]+)\(\1\)/g, '$1'));
 }
+
+/** 튜토리얼·첫 안내 카드의 말하는 캐릭터 (GDD 14절 C.897): 정보 설명 문구 = 네루 말투. 그림 키 art = public/art/<art>.png (없으면 빈 칸) */
+export interface TutorialSpeaker { id: string; name: string; art: string }
+export const TUTORIAL_SPEAKER: TutorialSpeaker = { id: speakerJson.id, name: speakerJson.name, art: speakerJson.art };

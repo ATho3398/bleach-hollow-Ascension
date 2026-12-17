@@ -14,10 +14,10 @@ describe('튜토리얼 갈림길 안내 카드', () => {
   it('문구 = 사용자 문구 그대로(띄어쓰기만 맞춤) · 카드 1장 · 제목 갈림길 · 문장마다 줄바꿈(3줄 — 2줄 규칙 예외)', () => {
     const cards = GUIDES['first-junction'];
     expect(cards).toHaveLength(1);
-    expect(cards[0]!.title).toBe('갈림길');
+    expect(cards[0]!.title).toBe('갈림길이에유!'); // C.897 네루 말투
     expect(cards[0]!.targets).toEqual([]);
     expect(cards[0]!.body.split('\n')).toHaveLength(3);
-    expect(cards[0]!.body.replace(/\n/g, ' ')).toBe('갈림길이 나올 때가 있다. 어느 길로 가는지에 따라 나오는 타일이 달라진다. 선택해 보자.');
+    expect(cards[0]!.body.replace(/\n/g, ' ')).toBe('가끔 이렇게 갈림길이 나와유. 어느 길로 가느냐에 따라 나오는 타일이 달라져유. 어디로 갈지 골라 봐유!');
   });
   it('튜토리얼 원정에서 갈림길 카드 창이 처음 뜰 때 한 번 — 다른 튜토리얼 카드와 같은 틀(showGuide)', () => {
     const v = src('src/ui/expeditionView.ts');

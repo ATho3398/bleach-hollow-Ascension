@@ -96,6 +96,6 @@ describe('튜토리얼 보상 = 노란 알림 때 지급 (C.624, GDD 13-5 v6.335
     expect(getFaction('shinigami').nestActionsShort?.feed).toBe('식사');
     // 첫 끼니 결과 카드 (먹는 연출 뒤 같은 카드가 결과로 바뀌고 [다음] → 알림)
     const feed = (JSON.parse(readFileSync('src/data/help/tutorial.json', 'utf8')).recover as { id: string; done?: string }[]).find((x) => x.id === 'feed');
-    expect(feed?.done).toBe('배가 든든해졌다.');
+    expect(feed?.done).toBe('이제 배가 든든해유~~!'); // C.897 네루 말투
   });
 });

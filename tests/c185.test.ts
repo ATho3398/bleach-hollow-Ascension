@@ -122,7 +122,7 @@ describe('111장 4: 설명 데이터 말투', () => {
       if (c.key !== 'first-absorb/absorb' && c.key !== 'first-junction/junction') expect(c.body.split('\n').length, c.key).toBeLessThanOrEqual(2);
       expect(c.body, c.key).not.toMatch(/누른다|\{tutorialCell\}|한 칸씩/);
     }
-    expect(cards.some((c) => /해 보자\.$/.test(c.body))).toBe(true);
+    expect(cards.some((c) => /봐유[!.]$/.test(c.body))).toBe(true); // 할 일 줄 = 네루 말투 "~해 봐유!" (C.897, 옛 "~해 보자.")
     expect('블록 스킬로 적을 더 빨리 쓰러뜨려 보자.').not.toMatch(BAD_END);
   });
   it('특성 설명: 문장은 \'~다.\', 수치는 "효과: …" 줄', () => {

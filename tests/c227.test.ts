@@ -40,7 +40,7 @@ describe('150장 2 들어가는 곳', () => {
   });
   it('튜토리얼 구급상자 안내 = "구급상자를 사용해 보자." (C.235 GDD 157장 4 — 소모품 상점 줄 삭제)', () => {
     const t = readFileSync('src/data/help/tutorial.json', 'utf8');
-    expect(t).toContain('구급상자를 사용해 보자.');
+    expect(t).toContain('얼른 구급상자를 써 봐유!'); // C.897 네루 말투
     expect(t).not.toMatch(/구급상자는 상점에서/);
   });
 });

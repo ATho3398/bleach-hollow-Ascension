@@ -1,7 +1,7 @@
 // C.891 튜토리얼 통과 검사 (GDD 13-5 v6.603 — 사용자 2026-12-15 "튜토 구급상자 파트에서 막힌다는 의견이 들어옴. 체크").
 // 새 세이브 → 종족(호로·사신) → 튜토리얼을 처음부터 끝까지 실제 화면 조작으로 진행한다(카드가 가리키는 대상·[다음]을 누름 — back-audit-newgame.cjs 봇과 같은 규칙).
 // 방식 2가지: PC 844×390 마우스 클릭 · 폰 796×384 터치. 4가지 모두 튜토리얼 카드가 남지 않고 방으로 돌아와야 통과.
-// 옛 막힘(C.854 대상 없는 화면 숨김): 마지막 구급상자를 쓰면 가방 칸이 사라져 '빈사가 풀렸다! [다음]' 카드가 숨은 채 멈췄다.
+// 옛 막힘(C.854 대상 없는 화면 숨김): 마지막 구급상자를 쓰면 가방 칸이 사라져 '빈사가 풀렸! [다음]' 카드가 숨은 채 멈췄다.
 // 실행: node scripts/c891-tutorial-pass.cjs [캡처 폴더]   (C276_URL 이 있으면 그 서버). 결과 = 콘솔 표 + 실패 수(종료 코드 1)
 const fs = require('node:fs');
 const path = require('node:path');
@@ -70,8 +70,8 @@ async function run(browser, url, fi, mode) {
     const calm = await page.evaluate(() => document.documentElement.dataset.bhaNav === 'room' && !document.querySelector('.bha-tut') && !document.querySelector('[data-dev-layer]'));
     quiet = calm ? quiet + 1 : 0;
     if (i > 120 && quiet >= 17) break;
-    // 구급상자 결과 카드('빈사가 풀렸다!')가 보이는가 — 옛 막힘 자리
-    const cure = await page.evaluate(() => { const c = [...document.querySelectorAll('.bha-tut__card')].pop(); return !!c && c.style.visibility !== 'hidden' && /빈사가 풀렸다/.test(c.textContent ?? ''); });
+    // 구급상자 결과 카드('빈사가 풀렸!')가 보이는가 — 옛 막힘 자리
+    const cure = await page.evaluate(() => { const c = [...document.querySelectorAll('.bha-tut__card')].pop(); return !!c && c.style.visibility !== 'hidden' && /빈사가 풀렸/.test(c.textContent ?? ''); });
     if (cure) {
       sawCure = true;
       if (OUT && !cureShot && fi === 0) { await wait(400); await page.screenshot({ path: path.join(OUT, `cure-${mode.id}.png`) }); }

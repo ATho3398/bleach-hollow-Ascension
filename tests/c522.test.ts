@@ -129,7 +129,7 @@ describe('TOP 7 값 검사에서 거절된 세이브 이유', () => {
 describe('TOP 8 각본 7/8 해방 설명 = 4단계 뒤 승급(종족 설정 이름)', () => {
   it('{ascName}(아란칼화 / 참백도 구상화)을 마쳐 {libFullName}', () => {
     const body = SCRIPT_SCENES['lib-explain']!.body;
-    expect(body).toContain('4단계 뒤 {ascName}까지 마쳐 {libFullName}이(가) 되면');
+    expect(body).toContain('4단계 뒤에 {ascName}까지 마쳐서 {libFullName}이(가) 되면'); // C.897 네루 말투
     expect(body).not.toContain('진화가 끝나');
     expect(read('src/ui/battleView.ts')).toContain('ascName: bf.ascension.name');
     for (const f of FACTIONS) expect(f.ascension.name.length).toBeGreaterThan(0);

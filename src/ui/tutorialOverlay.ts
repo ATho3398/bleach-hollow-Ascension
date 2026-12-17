@@ -1,7 +1,7 @@
 // 첫 플레이 튜토리얼 오버레이 (GDD 14-2, C.19 / U-2 새 디자인): 전투 화면의 해당 요소를 컷아웃(구멍)으로 하이라이트하고 설명 카드를 보여 준다.
 // 장면 순서·상태는 engine/tutorial 의 순수 상태 머신이 정하고, 텍스트는 src/data/help 에서 종족 설정으로 치환해 읽는다.
 // 실제로 손을 써 보는 단계는 넣지 않았다: 전투 시간이 멈춘 상태에서 블록을 쓰게 하려면 엔진 입력 경로를 열어야 해서 결정성 규칙(멈춤은 결과에 영향 없음)과 부딪힌다.
-import { helpVars, renderHelpText, TUTORIAL_SCENES, type TutorialScene, type TutorialStage } from '../data/help';
+import { helpVars, renderHelpText, TUTORIAL_SCENES, TUTORIAL_SPEAKER, type TutorialScene, type TutorialSpeaker, type TutorialStage } from '../data/help';
 import { actionBusy, sceneMoving } from './bha/actionFx';
 import type { FactionConfig } from '../engine/faction';
 import { isTutorialActive, startTutorial, tutorialNext, tutorialPrev, tutorialSkip, type TutorialState, type TutorialStatus } from '../engine/tutorial';
@@ -42,8 +42,28 @@ export interface TutorialOverlayOptions {
    *  onPrev (GDD 229장 1): 있으면 [이전] — 이 카드를 치우고 부른 쪽이 앞 장을 띄운다. 행동을 기다리는 카드(waitFor·act)에는 붙지 않는다.
    *  skip (GDD 13-6 v6.568, C.854): 해금·타일 따라 하기 안내처럼 각본 카드여도 [건너뛰기]를 둔다 */
   script?: { step: string; waitFor?: string; act?: TutorialAct; onPrev?: () => void; skip?: boolean };
+  /** 말하는 캐릭터 (GDD 14절 C.897): 없으면 네루(speaker.json), null 이면 얼굴 칸 없음 */
+  speaker?: TutorialSpeaker | null;
   /** 도움말에서 직접 연 다시 보기 (GDD 129-1): 이때만 뒤 화면을 회색으로 덮는다. 없으면(저절로 뜨는 안내·각본 카드) 카드·강조 테두리만 */
   replay?: boolean;
+}
+
+const ART_BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+
+/** 말하는 캐릭터 얼굴 칸 (GDD 14절 C.897): 그림(public/art/<art>.png)이 없거나 못 읽으면 빈 테두리 칸만 남긴다 */
+export function speakerFace(sp: TutorialSpeaker): HTMLElement {
+  const box = el('div', 'bha-tut__speaker');
+  box.dataset.speaker = sp.id;
+  const face = el('div', 'bha-tut__face');
+  const img = document.createElement('img');
+  img.className = 'bha-tut__faceimg';
+  img.alt = '';
+  img.decoding = 'async';
+  img.addEventListener('error', () => img.remove());
+  img.src = `${ART_BASE}art/${sp.art}.png`;
+  face.append(img);
+  box.append(face, el('span', 'bha-tut__speakername', sp.name));
+  return box;
 }
 
 /**
@@ -336,6 +356,11 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
   else layer.classList.add('is-nodim');
   const hole = el('div', 'bha-tut__hole');
   const card = el('div', 'bha-tut__card');
+  // 말하는 캐릭터 얼굴 칸 (GDD 14절 C.897): 왼쪽 얼굴 + 이름, 오른쪽 글. 그림이 없으면 빈 테두리 칸(그림 대기)
+  const speakerDef = opts.speaker === undefined ? TUTORIAL_SPEAKER : opts.speaker;
+  const speaker = speakerDef ? speakerFace(speakerDef) : null;
+  const main = speaker ? el('div', 'bha-tut__main') : card;
+  if (speaker) card.classList.add('has-speaker');
   // 그림 모양 윤곽을 단 그림 칸들 (GDD 217장 1) — 단계가 바뀌거나 닫히면 뗀다
   let shaped: HTMLElement[] = [];
   const setShapes = (next: HTMLElement[]): void => {
@@ -535,7 +560,8 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
   function rowNeed(): number {
     if (!actionsRow) return 0;
     const cs = getComputedStyle(card);
-    return Math.ceil(actionsRow.scrollWidth + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight));
+    const face = speaker ? speaker.offsetWidth + parseFloat(cs.columnGap || '0') : 0; // 얼굴 칸 폭도 더한다 (C.897)
+    return Math.ceil(actionsRow.scrollWidth + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + face);
   }
   /** 버튼 줄이 카드에 다 들어가는가 — 안 들어가면 글자를 숨기고 아이콘만 (GDD 229장 2) */
   function fitRow(): void {
@@ -756,11 +782,12 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
     else steps.append(el('span', 'bha-tut__step', `${state.index + 1} / ${state.count}`), dots(state.count, state.index));
     top.append(steps, actions);
     const body = linesBody(t(scene.practice && practiced && scene.done ? scene.done : sc?.act && actDone && scene.done ? scene.done : (acting ? stage?.body : undefined) ?? scene.body), 'bha-tut__body');
-    card.replaceChildren(top, title, body);
+    if (speaker) { main.replaceChildren(top, title, body); card.replaceChildren(speaker, main); }
+    else card.replaceChildren(top, title, body);
     // 실측용 표시 (GDD 229장 3): 행동을 기다리는 카드인가 · [이전]이 있는가
     card.dataset.wait = sc?.waitFor || sc?.act || scene.practice ? '1' : '0';
     card.dataset.prev = canPrev ? '1' : '0';
-    if (scene.sample?.length) card.append(sampleRow(scene.sample));
+    if (scene.sample?.length) main.append(sampleRow(scene.sample));
     card.style.visibility = 'hidden';
     if (holdWhileMoving()) return; // 연출이 끝나면 다시 그린다
     if (checkLost()) return; // 대상이 없는 화면: 숨겨 두고, 돌아오면 coverTimer 가 다시 붙인다 (GDD 13-7 v6.568)

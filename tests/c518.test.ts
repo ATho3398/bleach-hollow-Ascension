@@ -101,7 +101,7 @@ describe('C.518 ② 튜토리얼 치명상 장면 카드 1장', () => {
   it('두 종족 tutorialWound = "겨우 쓰러뜨렸다" 1장 — 가면 틈/베인 상처 카드 없음', () => {
     for (const f of FACTIONS) {
       expect(f.tutorialWound).toHaveLength(1);
-      expect(f.tutorialWound[0]!.title).toBe('겨우 쓰러뜨렸다');
+      expect(f.tutorialWound[0]!.title).toBe('겨우 이겼어유~~!'); // C.897 네루 말투
       const all = JSON.stringify(f.tutorialWound);
       expect(all).not.toContain('가면 틈');
       expect(all).not.toContain('베인 상처');

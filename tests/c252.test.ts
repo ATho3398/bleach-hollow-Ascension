@@ -46,7 +46,7 @@ describe('튜토리얼 (172장 4)', () => {
     expect(g.targets).toEqual(['@.bha-absorb__go']);
     for (const id of ['shinigami', 'hollow']) {
       const body = renderHelpText(g.body, helpVars(getFaction(id)));
-      expect(body).toContain('이 버튼을 눌러');
+      expect(body).toContain('이 버튼을 누르고'); // C.897 네루 말투
       expect(body).not.toContain('한 번 더');
     }
   });

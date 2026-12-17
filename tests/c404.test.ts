@@ -23,10 +23,10 @@ describe('241-B 1: 각본 전투 해방 안내 카드', () => {
     expect(ex.targets).toEqual(['battle.tray']);
     expect(now.body).toContain('{libName}');
     // GDD 243장 9 보충(C.411): 영력 해방은 블록만 빨라진다 — 공격 속도는 진화 뒤 해방({libFullName})부터
-    expect(ex.body).toContain('{libName}하면 블록이 빨리 나온다.');
+    expect(ex.body).toContain('{libName}하면 블록이 더 빨리 나와유!'); // C.897 네루 말투
     expect(ex.body).not.toContain('공격 속도도 빨라진다');
     // C.522 점검D TOP 8: 옛 기대 '진화가 끝나 {libFullName}이(가) 되면' → 4단계 뒤 승급({ascName})을 마쳐야 레스렉시온/만해
-    expect(ex.body).toContain('4단계 뒤 {ascName}까지 마쳐 {libFullName}이(가) 되면 공격 속도와 진화체만의 효과도 붙는다');
+    expect(ex.body).toContain('4단계 뒤에 {ascName}까지 마쳐서 {libFullName}이(가) 되면 공격 속도도 빨라지고 진화체만의 효과도 생겨유'); // C.897
     expect(read('src/ui/battleView.ts')).toContain("libName: labels.liberation.name, libFullName: bf.liberation.name");
   });
 });
@@ -87,7 +87,7 @@ describe('241-B 4: 온천은 탕에 다 앉은 뒤부터 찬다', () => {
   });
   it("튜토리얼 온천 카드: 체력 가득까지 쉬고 '가득 찼다' (GDD 245장 7 — 241-B 4 의 80% 되돌림)", () => {
     const sc = RECOVER_SCENES.find((x) => x.id === 'to-spa')!;
-    expect(sc.done).toBe('체력이 가득 찼다!');
+    expect(sc.done).toBe('체력이 꽉 찼어유~~!'); // C.897 네루 말투
     expect(BALANCE.provisional.tutorialRecover.spaTo).toBe(1);
   });
 });

@@ -134,6 +134,13 @@
 .bha-tut__title .bha-icon { width: 18px; height: 18px; color: var(--bha-chain2); }
 .bha-tut__body { font-size: var(--bha-fs-sm); line-height: 1.45; color: var(--bha-text-1); }
 .bha-tut__body b { color: var(--bha-accent-hi); }
+/* 말하는 캐릭터 얼굴 칸 (GDD 14절 C.897): 카드 틀 그대로 왼쪽 얼굴 + 이름, 오른쪽 글. 줄을 따로 두지 않아 카드 높이는 글 높이 그대로. 그림 없으면 빈 테두리 칸 */
+.bha-tut__card.has-speaker { flex-direction: row; align-items: flex-start; column-gap: var(--bha-sp-4); }
+.bha-tut__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--bha-sp-2); }
+.bha-tut__speaker { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-1); }
+.bha-tut__face { width: 48px; height: 48px; border-radius: var(--bha-r-sm); border: 2px solid var(--bha-line-2); background: var(--bha-bg-1); overflow: hidden; }
+.bha-tut__faceimg { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.bha-tut__speakername { font-size: var(--bha-fs-xs); font-weight: 700; color: var(--bha-text-2); white-space: nowrap; }
 .bha-tut__actions { display: flex; flex: 0 0 auto; flex-wrap: nowrap; justify-content: flex-end; gap: var(--bha-sp-3); margin: 0 0 0 auto; } /* 버튼 줄은 언제나 한 줄 (GDD 229장 2 — 옛 189장 줄바꿈은 [이전]/[다음]이 위아래로 갈라졌다). 카드 최소 폭 = 이 줄 폭(JS), 그래도 모자라면 .is-iconic */
 .bha-tut__actions.is-iconic .bha-btn:has(.bha-icon) .bha-tut__label { display: none; } /* 아이콘만 버튼 (aria-label 은 그대로) */
 .bha-tut__actions.is-iconic .bha-btn:has(.bha-icon) { padding: 0 var(--bha-sp-3); }

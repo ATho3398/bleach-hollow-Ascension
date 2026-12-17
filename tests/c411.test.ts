@@ -134,7 +134,7 @@ describe('243장 9 문구 통일', () => {
     }
   });
   it("사신 회복 안내·쇠약 안내는 종족 돌보기 이름(식사)", () => {
-    expect(read('src/data/help/tutorial.json')).toContain('{nestActionsShort.feed}(으)로 채워 주자');
+    expect(read('src/data/help/tutorial.json')).toContain('{nestActionsShort.feed}(으)로 채워 줘유') // C.897 네루 말투;
     const n = newNest(0);
     const sh = getFaction('shinigami');
     const weak = statusChips({ ...n, weakened: true, lastMealAt: 1 }, sh, undefined);

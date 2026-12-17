@@ -929,3 +929,12 @@
 - `GOLD_DESC` = '다양한 용도에 사용되는 기본 재화'(보상 칸 말풍선·상세 — 골드 설명은 이 한 곳). 종족 무관 공유 재화.
 - 캡처 `docs/captures/c896/`(1배 PC·폰): 잠긴 타일 바, 골드 설명.
 
+
+## C.897 — 튜토리얼·첫 안내 문구 = 네루 말투 (사용자 수정본 123줄) · 카드에 네루 얼굴 칸 · '(이)에유' 받침 처리 (GDD 13절·14-6 v6.610, S-23)
+
+사용자 2026-12-17 "정보를 설명하는 텍스트랑 상황을 안내하는 텍스트 2종류로 나눌꺼거든? 튜토가 전자고, 이런 사망 안내가 후자야. 전자는 네루가 말해주는거, 후자는 그냥 게임 시스템이 말해주는거. 그래서 전자는 구어체에 네루 말투고 후자는 … 정제되고 공식적인 말투" · "ㅇㅇ. 반영하고 게임하면서 고칠곳 판단해서 보내줄게."
+
+- **반영 123줄**(사용자 수정본 1~123 그대로, 124~133 목표 목록 `goals.json` 은 명사형 유지): `tutorial.json` scenes·script·recover 33 · `guides.json` guides·homeIntro 86 · 종족 설정 `tutorialWound` 두 종족 4. 단계 문구 중 본문 복사본이던 6곳(구급상자·온천·먹이·합성 결과)도 새 본문으로. 그 밖 따라 하기 단계 문구('[타일] 탭을 눌러 보자.' 등)는 목록에 없어 옛 말투 그대로.
+- **조사**: 이름 바로 뒤 '이에유' 3곳 → `(이)에유`(첫 {absorbActionName}·{liberation.baseName}, 그리고 {absorbActionName}·{nestName}) — `fixParticles` 에 `(이)에유/요` 추가(받침 없음 = 예유: 둥지예유·흡수예유 / 있음 = 포식이에유·대원실이에유). 홈 첫 카드 '{riskGaugeName}이 표시돼유' → `이(가)`(사신 '호로화가').
+- **네루 얼굴 칸**: `src/data/help/speaker.json` { id nel, name 네루, art npc-nel } (종족 무관, provisional) → `tutorialOverlay` 카드 전부(전투 각본·첫 안내·해금 안내·회복·홈 소개·치명상) 왼쪽 얼굴 48px + 이름, 오른쪽 글(`bha-tut__speaker`·`__face`·`__main`). 그림 `public/art/npc-nel.png` 대기 — 없으면 빈 테두리 칸. 버튼 줄 폭 계산에 얼굴 칸 폭 더함.
+- 시험 `tests/c897-nel-voice.test.ts`(두 종족 모든 문장: 자리표시자·두 가지 표기 조사 남은 것 0, 받침 없는 글자 뒤 '이에유' 0) + 옛 문구 고정 시험 18곳 새 문장으로. 캡처 `docs/captures/c897/`(1배, `node scripts/c897-nel-cards.cjs`): battle·guide·home × pc·phone. 밸런스·세이브 형식 변화 없음.

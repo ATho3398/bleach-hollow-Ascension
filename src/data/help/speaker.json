@@ -1,0 +1,7 @@
+{
+  "note": "튜토리얼·첫 안내 카드(정보 설명 문구)의 말하는 캐릭터 (GDD 14절, C.897). 종족 무관. art = public/art/<art>.png — 그림이 없으면 빈 테두리 칸(그림 대기)",
+  "provisional": true,
+  "id": "nel",
+  "name": "네루",
+  "art": "npc-nel"
+}

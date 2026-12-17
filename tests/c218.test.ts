@@ -68,11 +68,11 @@ describe('C.218 조사 전수 (GDD 140장 1)', () => {
     }
   });
 
-  it('사신 홈 안내 첫 장 = "여기가 대원실이다." · 호로 = "둥지다."', () => {
+  it('사신 홈 안내 첫 장 = "여기가 바로 대원실이에유!" · 호로 = "둥지예유!" (C.897 네루 말투)', () => {
     const intro = JSON.parse(readFileSync('src/data/help/guides.json', 'utf8')).homeIntro.intro as { body: string };
     const body = (id: string) => renderHelpText(intro.body, { ...helpVars(FACTIONS.find((f) => f.id === id)!), ...guideVars(FACTIONS.find((f) => f.id === id)!) });
-    expect(body('shinigami')).toContain('여기가 대원실이다.');
-    expect(body('hollow')).toContain('여기가 둥지다.');
+    expect(body('shinigami')).toContain('여기가 바로 대원실이에유!');
+    expect(body('hollow')).toContain('여기가 바로 둥지예유!');
   });
 });
 
