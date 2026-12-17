@@ -44,6 +44,8 @@ export interface StageDepartOpts {
   picked: string[];
   /** 타일 잠김 (첫 진화 전) — 칸 5개는 그 자리에 흐림 + 자물쇠 */
   tilesLocked: boolean;
+  /** 타일 잠김 바 문구 (C.894 — '…후 해금') */
+  tilesLockText?: string;
   /** 자동 진행 설정 칸 (C.844 — 창 오른쪽, 바꾸는 즉시 저장) */
   autoPanel: () => HTMLElement;
   autoLocked?: string;
@@ -283,7 +285,7 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     const d = h.depart;
     const body = el('div', 'bha-chmap__pbody');
     const left = el('div', 'bha-chmap__pleft');
-    left.append(info, tileSlots({ factionId: faction.id, deck: d.deck, picked: d.picked, locked: d.tilesLocked }));
+    left.append(info, tileSlots({ factionId: faction.id, deck: d.deck, picked: d.picked, locked: d.tilesLocked, ...(d.tilesLockText ? { lockText: d.tilesLockText } : {}) }));
     body.append(left, d.autoPanel());
     confirmDialog({
       title: titleText, content: body, cls: `bha-chmap__dialog${hard ? ' is-hard' : ''}`, onYes: () => {},

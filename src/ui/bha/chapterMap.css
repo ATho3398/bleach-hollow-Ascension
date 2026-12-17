@@ -78,7 +78,8 @@
 .bha-tslots__row { display: grid; grid-template-columns: repeat(5, 40px); gap: var(--bha-sp-1); }
 .bha-tslots__slot { width: 40px; height: 40px; padding: 0; border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-3); color: var(--bha-text-2); cursor: pointer; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .bha-tslots__slot.is-on { box-shadow: inset 0 0 0 2px var(--tile); background: var(--bha-bg-0); }
-.bha-tslots__slot.is-locked { opacity: 0.45; cursor: not-allowed; }
+/* 잠김 (C.896): 칸 5개 자리(같은 폭·높이 40)를 가로 바 하나로 가림 — 자동 진행 칸 잠김 판(.bha-autorun__lock)과 같은 색·글자 */
+.bha-tslots__lock { width: calc(5 * 40px + 4 * var(--bha-sp-1)); height: 40px; display: flex; align-items: center; justify-content: center; gap: var(--bha-sp-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-2); box-shadow: inset 0 0 0 1px var(--bha-line-2); color: var(--bha-text-2); font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-bold); cursor: not-allowed; }
 .bha-tslots__plus { font-size: var(--bha-fs-lg); font-weight: var(--bha-fw-bold); line-height: 1; }
 /* 자동 진행 설정 칸 (공용 autoRunPanel): 잠김 = 같은 자리 흐림 */
 .bha-autorun { display: flex; flex-direction: column; gap: var(--bha-sp-2); min-width: 0; }

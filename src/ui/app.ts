@@ -2066,6 +2066,13 @@ export function startApp(host: HTMLElement): void {
     };
   }
 
+  /** 기능 해금 조건 → '…후 해금' 문구 (C.896, 자동 진행 칸 '환생 n회 후 해금'과 같은 꼴) */
+  function featureUnlockText(c: { tierIndex: number } | { ascended: true } | { rebirths: number }): string {
+    if ('tierIndex' in c) return `${c.tierIndex + 1}단계 도달 후 해금`;
+    if ('rebirths' in c) return `환생 ${c.rebirths}회 후 해금`;
+    return '해방 클리어 후 해금';
+  }
+
   /** 스토리 모험 스테이지 창 출발 줄 설정 (GDD 6-2 v6.554, C.839): 가진 타일·모험 기억 타일·자동 진행 잠김·출발 체력 */
   function storyDepartOpts(faction: FactionConfig, s: SaveData): StageDepartOpts {
     const deck = ownedTileList(s.tiles, faction.id);
@@ -2075,6 +2082,7 @@ export function startApp(host: HTMLElement): void {
       deck,
       picked: tiles ? rememberedTiles(s.adventure.memory.tiles, deck).filter(pickableTile) : [],
       tilesLocked: !tiles,
+      ...(tiles ? {} : { tilesLockText: featureUnlockText(BALANCE.provisional.unlocks.tiles) }), // 타일 잠김 바 (C.896): 해금 조건을 그대로 읽어 '…후 해금'
       autoPanel: () => autoRunPanel(faction, s, persist, autoLocked ? `환생 ${BALANCE.provisional.autoRun.minRebirths}회 후 해금` : undefined), // 자동 진행 설정 칸 (C.844): 바꾸는 즉시 저장 — [자동 진행] = 바로 출발 · 잠김 = 네모 판 + 자물쇠 + '환생 1회 후 해금'(C.847)
       ...(autoLocked ? { autoLocked: `환생 ${BALANCE.provisional.autoRun.minRebirths}회` } : {}),
       hpFraction: departHpOf(s),

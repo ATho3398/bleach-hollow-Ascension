@@ -7,19 +7,21 @@ const read = (p: string): string => readFileSync(p, 'utf8');
 describe('C.844 스테이지 창 설정 칸', () => {
   it('창 = 타일 칸(tileSlots) + 자동 진행 설정 칸(autoPanel) · [타일 배치] 버튼 없음 · [자동 진행] = 바로 출발 · [닫기] = 기본 버튼 틀', () => {
     const cm = read('src/ui/chapterMapView.ts');
-    expect(cm).toContain('tileSlots({ factionId: faction.id, deck: d.deck, picked: d.picked, locked: d.tilesLocked })');
+    expect(cm).toContain('tileSlots({ factionId: faction.id, deck: d.deck, picked: d.picked, locked: d.tilesLocked, ...(d.tilesLockText ? { lockText: d.tilesLockText } : {}) })');
     expect(cm).toContain('body.append(left, d.autoPanel());');
     expect(cm).toContain('tiles: false,');
     expect(cm).toContain('onAutoStart: (goNow) => goNow(),');
     expect(cm).toContain("const shut = button({ label: '닫기', icon: 'i-close', size: 'lg', onClick: close });");
     expect(cm).not.toContain("label: '닫기', variant: 'ghost', size: 'lg'");
   });
-  it('타일 칸 = picksMax 고정 칸 · 빈 칸 + · 누르면 고르기 창 · 잠김 = 자물쇠', () => {
+  it('타일 칸 = picksMax 고정 칸 · 빈 칸 + · 누르면 고르기 창 · 잠김 = 가로 바 하나 + 자물쇠 + \'…후 해금\' (C.896)', () => {
     const ts = read('src/ui/bha/tileSlots.ts');
     expect(ts).toContain('Array.from({ length: max }, (_, i) => slot(o.picked[i], i))');
     expect(ts).toContain("el('span', 'bha-tslots__plus', '+')");
     expect(ts).toContain('openTilePick({');
-    expect(ts).toContain("if (o.locked) return;");
+    expect(ts).toContain("const bar = el('div', 'bha-tslots__lock');");
+    expect(ts).toContain("bar.append(icon('i-lock', 'sm'), el('span', 'bha-autorun__locktext', o.lockText ?? '잠김'));");
+    expect(read('src/ui/app.ts')).toContain('tilesLockText: featureUnlockText(BALANCE.provisional.unlocks.tiles)');
   });
   it('자동 진행 설정 칸 = 설정 창과 같은 항목, 바꾸는 즉시 저장 · 잠김 = 같은 자리 흐림(inert)', () => {
     const av = read('src/ui/autoAbsorbView.ts');

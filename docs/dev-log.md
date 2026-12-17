@@ -921,3 +921,11 @@
   - ⓔ 창 열기 연출을 다시 넣고 싶으면: 불투명도 없이(`bha-rise-solid`) 2칸 0.08초 정도 — 글이 첫 프레임부터 읽히는 조건만 지키면 된다.
 - 테스트 `tests/c895-window-instant.test.ts`(6개): 창·막 `animation: none`(모험 창 우선순위 포함) · 창에 계단·페이드 다시 안 붙음 · 전투 막 흐림 없음(색 선언 없음, 덮는 대상 그대로) · 빌드 선택자 변환 뒤에도 남음 · CSS 읽는 순서 · 측정 도구.
 - 캡처 `docs/captures/c895/`(빌드판 폰 796×384 1배): `confirm-title.png`(새) · `confirm-title-old.png`(옛 — 같은 모습) · `idle-reward.png` · `battle-pause.png`.
+## C.896 — 잠긴 '가져갈 타일' = 가로 바 + '…후 해금' · 골드 설명 한 줄 (GDD 6-2·14-6 v6.608, S-23)
+
+- 사용자 2026-12-17: "타일도 잠겨있을 땐 이렇게 5개로 띄우지 말고, 그냥 바 형식으로 가려놓고, 옆에 환생이랑 똑같이 뭐뭐 후 해금 일케 써" · "골드 설명은 그냥, 다양한 용도에 사용되는 기본 재화".
+- `src/ui/bha/tileSlots.ts`: 잠김이면 칸 5개 대신 `.bha-tslots__lock` 바 하나(칸 5개 폭 그대로·높이 40) = 자물쇠 + 문구(자동 진행 잠김 판 `.bha-autorun__lock`과 같은 토큰). 머리 'n/5' 배지는 잠김 때 없음. 열리면 그대로 칸 5개.
+- 문구 = `featureUnlockText(BALANCE.provisional.unlocks.tiles)`(app.ts, 단계 → 'n단계 도달 후 해금' · 환생 → '환생 n회 후 해금' · 해방) — 지금 '2단계 도달 후 해금'. 스토리·무한 모험 창 공용(`StageDepartOpts.tilesLockText`).
+- `GOLD_DESC` = '다양한 용도에 사용되는 기본 재화'(보상 칸 말풍선·상세 — 골드 설명은 이 한 곳). 종족 무관 공유 재화.
+- 캡처 `docs/captures/c896/`(1배 PC·폰): 잠긴 타일 바, 골드 설명.
+
