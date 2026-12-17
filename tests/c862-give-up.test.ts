@@ -27,9 +27,9 @@ const toBattle = (e: ExpeditionState): ExpeditionState => {
 
 describe('모험 종류 데이터 canGiveUp (modes.json)', () => {
   it('스토리·튜토리얼 = [포기] · 무한·토벌전·고정 던전 = [귀환]([포기] 없음)', () => {
-    expect(ADVENTURE_MODES.story).toEqual({ midReturn: false, canGiveUp: true, giveUpPenalty: true });
-    expect(ADVENTURE_MODES.tutorial).toEqual({ midReturn: false, canGiveUp: true, giveUpPenalty: false });
-    for (const k of ['endless', 'raid', 'free'] as const) expect(ADVENTURE_MODES[k]).toEqual({ midReturn: true, canGiveUp: false, giveUpPenalty: false });
+    expect(ADVENTURE_MODES.story).toEqual({ laps: false, midReturn: false, canGiveUp: true, giveUpPenalty: true });
+    expect(ADVENTURE_MODES.tutorial).toEqual({ laps: false, midReturn: false, canGiveUp: true, giveUpPenalty: false });
+    for (const k of ['endless', 'raid', 'free'] as const) expect(ADVENTURE_MODES[k]).toEqual({ laps: true, midReturn: true, canGiveUp: false, giveUpPenalty: false });
   });
 });
 

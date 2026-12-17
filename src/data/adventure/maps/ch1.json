@@ -1,102 +1,10 @@
 {
- "_note": "스토리 모험 1챕터 바퀴별 고정 맵 = 갈림길 없는 외길 (GDD 6-17 v6.476, C.746 — provisional 맵, scripts/build-story-maps.ts 로 만듦·손으로 고쳐도 됨). 칸 = [종류][이음 16진수: 위1 오른쪽2 아래4 왼쪽8], 종류 S 출발 . 빈 길 b 전투 E 강적 v 이벤트 r 휴식 t 보물 B 보스 X 출구, -- 빈 격자",
+ "_note": "스토리 모험 1챕터 고정 맵·고정 적 (GDD 6-17 v6.613, C.900 — provisional, 손으로 고친다). 한 스테이지 = 출발 → 보스방 외길 한 번(바퀴 없음). cells = 출발 다음 칸부터 순서대로: . 빈 길 b 전투 E 강적 v 이벤트(특수 방) r 휴식 t 보물 B 보스방(맨 끝). enemies = b·E 칸에 나오는 적(순서대로, src/data/enemies id — b 는 일반, E 는 강적). roomEnemies = 이벤트 칸 방이 전투일 때 나오는 적(일반·강적). 보스 = 챕터 사냥터 보스",
  "chapter": 1,
  "stages": {
-  "1-1": [
-   {
-    "seed": 55235338,
-    "w": 5,
-    "h": 1,
-    "start": "4,0",
-    "goal": "0,0",
-    "goalKind": "exit",
-    "rows": [
-     "X0b8.8b8S8"
-    ]
-   },
-   {
-    "seed": 846566791,
-    "w": 5,
-    "h": 1,
-    "start": "4,0",
-    "goal": "0,0",
-    "goalKind": "boss",
-    "rows": [
-     "B0b8.8b8S8"
-    ]
-   }
-  ],
-  "1-2": [
-   {
-    "seed": 2472101009,
-    "w": 6,
-    "h": 1,
-    "start": "5,0",
-    "goal": "0,0",
-    "goalKind": "exit",
-    "rows": [
-     "X0.8b8b8b8S8"
-    ]
-   },
-   {
-    "seed": 2307396865,
-    "w": 6,
-    "h": 1,
-    "start": "5,0",
-    "goal": "0,0",
-    "goalKind": "boss",
-    "rows": [
-     "B0.8b8b8b8S8"
-    ]
-   }
-  ],
-  "1-3": [
-   {
-    "seed": 3376370983,
-    "w": 6,
-    "h": 1,
-    "start": "5,0",
-    "goal": "0,0",
-    "goalKind": "exit",
-    "rows": [
-     "X0.8b8E8b8S8"
-    ]
-   },
-   {
-    "seed": 467173182,
-    "w": 6,
-    "h": 1,
-    "start": "5,0",
-    "goal": "0,0",
-    "goalKind": "boss",
-    "rows": [
-     "B0b8.8b8b8S8"
-    ]
-   }
-  ],
-  "1-4": [
-   {
-    "seed": 387907946,
-    "w": 7,
-    "h": 1,
-    "start": "6,0",
-    "goal": "0,0",
-    "goalKind": "exit",
-    "rows": [
-     "X0b8.8E8.8b8S8"
-    ]
-   },
-   {
-    "seed": 4015156923,
-    "w": 7,
-    "h": 1,
-    "start": "6,0",
-    "goal": "0,0",
-    "goalKind": "boss",
-    "rows": [
-     "B0b8b8.8.8b8S8"
-    ]
-   }
-  ]
+  "1-1": {"cells":"b.bB","enemies":["normal-basic","water-basic"]},
+  "1-2": {"cells":"b.bbB","enemies":["fire-basic","earth-basic","fire-basic"]},
+  "1-3": {"cells":"bb.EB","enemies":["thunder-basic","blood-basic","thunder-heavy-seal"]},
+  "1-4": {"cells":"b.bE.B","enemies":["poison-basic","kyo-basic","poison-heavy-seal"]}
  }
 }

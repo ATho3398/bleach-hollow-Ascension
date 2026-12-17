@@ -1,8 +1,8 @@
 {
-  "_doc": "모험 종류별 규칙 (GDD 6-17 v6.569, C.856 — 사용자 2026-12-14 \"일반모험은 중간에 그만둘 필요가 없잖아? 그냥 귀환말고 끝까지 밀게하면되는디;; 무한모드만 계속하기 있고. 일반엔 없애자\"). midReturn = 모험 도중 스스로 끝내는 길(바퀴 끝·휴식 칸·체크포인트 [계속/귀환] 창, 일시정지 [귀환하기], 전투 일시정지 [귀환])이 있는가. 없으면 바퀴 끝·휴식 칸은 창 없이 이어 간다. canGiveUp = midReturn 이 없는 모험의 걷기 일시정지·전투 일시정지 [포기](C.862 — 사용자 2026-12-14 \"아니 시발 자꾸 모험에 모험 포기 사라지냐 왜. 이거 왜사라지는데 대체.\"): 정산 = 옛 중간 귀환과 같음(사망 없음, 스테이지 클리어 아님, 튜토리얼 완료 아님). giveUpPenalty = [포기]로 끝낼 때 컨디션 패널티(balance provisional.expedition.giveUpCondition)를 거는가(C.878 — 사용자 2026-12-15 \"포기하면 컨디션 -n 패널티 ㄱㄱ\", 튜토리얼 = 처음 하는 사람 보호로 없음 — 마스터 결정). midReturn 이 있는 모험은 [귀환]이 그 자리라 false. 종류: story = 스토리(일반) 모험 스테이지 · endless = 무한 모험 · tutorial = 첫 모험 튜토리얼 · raid = 토벌전 · free = 그 밖(고정 던전·옛 바퀴 모험). 종족 무관",
-  "story": { "midReturn": false, "canGiveUp": true, "giveUpPenalty": true },
-  "tutorial": { "midReturn": false, "canGiveUp": true, "giveUpPenalty": false },
-  "endless": { "midReturn": true, "canGiveUp": false, "giveUpPenalty": false },
-  "raid": { "midReturn": true, "canGiveUp": false, "giveUpPenalty": false },
-  "free": { "midReturn": true, "canGiveUp": false, "giveUpPenalty": false }
+  "_doc": "모험 종류별 규칙 (GDD 6-17 v6.569, C.856 — 사용자 2026-12-14 \"일반모험은 중간에 그만둘 필요가 없잖아? 그냥 귀환말고 끝까지 밀게하면되는디;; 무한모드만 계속하기 있고. 일반엔 없애자\"). midReturn = 모험 도중 스스로 끝내는 길(바퀴 끝·휴식 칸·체크포인트 [계속/귀환] 창, 일시정지 [귀환하기], 전투 일시정지 [귀환])이 있는가. 없으면 바퀴 끝·휴식 칸은 창 없이 이어 간다. canGiveUp = midReturn 이 없는 모험의 걷기 일시정지·전투 일시정지 [포기](C.862 — 사용자 2026-12-14 \"아니 시발 자꾸 모험에 모험 포기 사라지냐 왜. 이거 왜사라지는데 대체.\"): 정산 = 옛 중간 귀환과 같음(사망 없음, 스테이지 클리어 아님, 튜토리얼 완료 아님). giveUpPenalty = [포기]로 끝낼 때 컨디션 패널티(balance provisional.expedition.giveUpCondition)를 거는가(C.878 — 사용자 2026-12-15 \"포기하면 컨디션 -n 패널티 ㄱㄱ\", 튜토리얼 = 처음 하는 사람 보호로 없음 — 마스터 결정). midReturn 이 있는 모험은 [귀환]이 그 자리라 false. 종류: story = 스토리(일반) 모험 스테이지 · endless = 무한 모험 · tutorial = 첫 모험 튜토리얼 · raid = 토벌전 · free = 그 밖(고정 던전·옛 바퀴 모험). 종족 무관. laps = 바퀴 개념이 있는가(v6.613, C.900 — 사용자 2026-12-17 \"스토리 모험 바퀴 삭제하라니까, 이어가기 창만 삭제했지 바퀴 개념은 남아있잖아. 전체가 1바퀴라니까.\"): 없으면 한 모험 = 출발 → 보스방 한 번, 화면에 바퀴 수·바퀴 끝·'n바퀴' 표기가 없다",
+  "story": { "laps": false, "midReturn": false, "canGiveUp": true, "giveUpPenalty": true },
+  "tutorial": { "laps": false, "midReturn": false, "canGiveUp": true, "giveUpPenalty": false },
+  "endless": { "laps": true, "midReturn": true, "canGiveUp": false, "giveUpPenalty": false },
+  "raid": { "laps": true, "midReturn": true, "canGiveUp": false, "giveUpPenalty": false },
+  "free": { "laps": true, "midReturn": true, "canGiveUp": false, "giveUpPenalty": false }
 }

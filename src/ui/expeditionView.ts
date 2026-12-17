@@ -12,7 +12,7 @@ import { getTile, mutationName, synergyName, tileName } from '../data/tiles';
 import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { getTrait, traitName } from '../data/traits';
 import {
-  abortExpedition, advance, autoNestChoice, canReturnMidway, canGiveUpMidway, giveUpConditionLoss, botEventChoice, isStageLapEnd, stageLapsOf, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, hpShownOf, inFrenzy,
+  abortExpedition, advance, autoNestChoice, canReturnMidway, canGiveUpMidway, giveUpConditionLoss, botEventChoice, isStageLapEnd, hasLaps, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, hpShownOf, inFrenzy,
   dirOf, mazeHint, mutationMods, pendingFreeBoss, resolveEvent, treasureLootOf, setBranchAuto, setBranchAutoBlocks, branchAutoBlocksOn, towardGoal, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
 } from '../engine/expedition';
 import { junctionCards, mazeView } from './bha/mazeView';
@@ -396,13 +396,6 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
         break;
       }
       case 'stage-lap-end':
-        // 도중 귀환이 없는 모험(스토리 — C.856, 모험 종류 데이터): 창 없이 다음 바퀴로 이어 갔다 → 'n/N바퀴 출발!' 말풍선만
-        if (ev.auto) {
-          msg = `${lapText(exp.stage?.run ?? ev.run + 1)} 출발!`;
-          h.onSave();
-          break;
-        }
-        // 스테이지 모험 바퀴 끝 (GDD 6-17 v6.463): 끝방에서 보스가 안 나옴 → 'n바퀴 끝' 창([계속] 다음 바퀴 / [귀환]) — 무한 모험
         msg = `${ev.run}바퀴 끝`;
         h.onSave();
         render();
@@ -844,9 +837,14 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const b = exp.branch!;
     const d = (id: string) => Math.abs(m.cells[id]!.x - m.cells[m.goal]!.x) + Math.abs(m.cells[id]!.y - m.cells[m.goal]!.y);
     const total = Math.max(1, d(m.start));
-    const done = Math.round(Math.max(0, Math.min(1, 1 - d(b.at) / total)) * 100);
-    // 스테이지 모험 (v6.463): 지금 바퀴를 같은 칸에 짧게 — 'n바퀴 · m걸음'
-    return meter({ kind: 'sp', label: '미로', icon: 'i-loop', value: done, max: 100, compact: true, valueText: `${exp.stage ? `${lapText(exp.stage.run ?? 1)} · ` : ''}${b.visited.length - 1}걸음` });
+    const walked = b.visited.length - 1;
+    // 외길(갈림길 없는 맵 — 스토리 모험 고정 맵): 진행 = 걸은 걸음 ÷ 전체 걸음, 글 = 'm/N걸음' (GDD 6-17 v6.613 — 바퀴 표기 없음)
+    const cells = Object.values(m.cells);
+    const lineSteps = cells.every((c) => c.next.length <= 1) ? cells.length - 1 : 0;
+    const done = Math.round(Math.max(0, Math.min(1, lineSteps > 0 ? walked / lineSteps : 1 - d(b.at) / total)) * 100);
+    // 바퀴 개념이 있는 모험(무한 — 모험 종류 데이터 laps)만 지금 바퀴를 같은 칸에 짧게 — 'n바퀴 · m걸음'
+    const steps = lineSteps > 0 && !hasLaps(exp) ? `${walked}/${lineSteps}걸음` : `${walked}걸음`;
+    return meter({ kind: 'sp', label: '미로', icon: 'i-loop', value: done, max: 100, compact: true, valueText: exp.stage && hasLaps(exp) ? `${lapText(exp.stage.run ?? 1)} · ${steps}` : steps });
   }
 
   /** 목적지 이름 (카드 '○○ 쪽'): 보스 칸 = 보스 이름. 출구(끝방)는 카드에 방향을 안 보이므로 쓰지 않는다 (C.732) */
@@ -913,10 +911,9 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     return [el('div', 'bha-sheet__scrim'), sheet];
   }
 
-  /** 바퀴 표시 (v6.463): 스테이지 모드 = 'n/N바퀴'(바퀴 수 고정), 무한 모드 = 'n바퀴' */
+  /** 바퀴 표시 (v6.463): 무한 모험 'n바퀴' — 바퀴 개념이 있는 모험만 부른다(스토리 모험은 바퀴 없음, v6.613 — 모험 종류 데이터 laps) */
   function lapText(run: number): string {
-    const n = stageLapsOf(exp);
-    return n !== null ? `${run}/${n}바퀴` : `${run}바퀴`;
+    return `${run}바퀴`;
   }
 
   function nestSheet(): HTMLElement[] {

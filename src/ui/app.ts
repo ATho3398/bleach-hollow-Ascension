@@ -23,7 +23,7 @@ import { applyEvolutionToParams, baseStatsOf, currentStats, formDisplayName, isF
 import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
 import { TITLES, titleName } from '../data/titles';
 import { EVOLVE_HINT, evolveGateHint, type GrowthInput } from './bha/growthLogic';
-import { abortExpedition, canReturnMidway, giveUpConditionLoss, beginPlanning, finishPlanning, pickBranchTiles, battleTimeFailOf, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, settleStageClear, autoRunStopReason, type AutoRunStop, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
+import { abortExpedition, canReturnMidway, hasLaps, giveUpConditionLoss, beginPlanning, finishPlanning, pickBranchTiles, battleTimeFailOf, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, settleStageClear, autoRunStopReason, type AutoRunStop, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
 import { towerResultView, towerView } from './towerView';
 import { bossRushName, dailyName, powerText, raidName, specialDungeonView, specialHead, specialHubView, specialResultView } from './specialDungeonView';
 import { bossRushDiffRA, bossRushEnemy, createSpecialCombat, dailyRA, raidDiffRA, dailyEnemies, dayStartOf, hpFractionAfter, type BossRushEntry, type DailyDungeonId, type RaidEntry, type SpecialMode, type SpecialTab } from '../engine/specialDungeon';
@@ -2323,7 +2323,7 @@ export function startApp(host: HTMLElement): void {
     const spent = lapItemLock(sv, exp) === LAP_ITEM_USED;
     const it = spent || !battleItemUnlocked(sv) ? null : battleItemEffectOf(sv);
     st.params.battleItem = it;
-    const lapItem = { spentId: spent ? sv.shared.battleItem : null };
+    const lapItem = { spentId: spent ? sv.shared.battleItem : null, ...(hasLaps(exp) ? {} : { noLaps: true }) };
     if (!it) return { battleItem: undefined, lapItem };
     // 222장 6: 쓰면 세이브만 저장 — 원정 중간 저장은 전투 직전 그대로(다시 켜면 battleEntry 로 되돌림), 바퀴 사용 기록은 전투가 끝날 때 저장
     return { battleItem: { count: sv.shared.items[it.id] ?? 0, onUse: () => { spendLapItem(sv, exp, it.id); persist(); } }, lapItem };
@@ -2625,7 +2625,7 @@ export function startApp(host: HTMLElement): void {
             return ids.map((id) => ({
               id, name: consumableName(id), count: sv.shared.items[id] ?? 0, detail: battleItemText(id),
               slotted: id === slotId,
-              lock: id !== slotId ? '소모품 칸에 끼운 것만 쓴다 — 바퀴 끝 창에서 바꾼다' : lock ?? (HEAL_ITEM_IDS.includes(id) ? null : '전투 중에만 쓴다'),
+              lock: id !== slotId ? (hasLaps(exp) ? '소모품 칸에 끼운 것만 쓴다 — 바퀴 끝 창에서 바꾼다' : '소모품 칸에 끼운 것만 쓴다') : lock ?? (HEAL_ITEM_IDS.includes(id) ? null : '전투 중에만 쓴다'),
             }));
           },
           status: () => lapItemLine(sv, exp),

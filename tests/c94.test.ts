@@ -13,7 +13,7 @@ describe('코딩 F 탑 층 R·A', () => {
   it('층 곡선 R = 45 × 13.3^((층−1)/49) → 가장 가까운 스테이지 — 10층 ≈ 2-4 · 20층 ≈ 3-5 · 30층 ≈ 4-4 · 40층 ≈ 6-1 · 50층 ≈ 8-12 (v6.446)', () => {
     expect(towerCurveR(1)).toBeCloseTo(CT.R1, 9);
     expect(towerCurveR(50)).toBeCloseTo(45 * 13.3, 6);
-    expect([10, 20, 30, 40, 50].map(towerFloorStage)).toEqual(['2-4', '3-5', '4-4', '6-1', '8-12']);
+    expect([10, 20, 30, 40, 50].map(towerFloorStage)).toEqual(['2-1', '2-6', '4-4', '6-1', '8-12']); // C.900 1~3챕터 R 다시(2-1 R77 · 2-6 R121) — 층 곡선은 그대로, 가장 가까운 스테이지만 바뀜
     for (let n = 2; n <= 50; n++) expect(towerFloorRA(n).R).toBeGreaterThanOrEqual(towerFloorRA(n - 1).R);
   });
   it('층 R·A = 그 스테이지(노멀) R·A 그대로 — 50층 = 8-12 A (옛 50층 A 3.0 지정 철회)', () => {

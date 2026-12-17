@@ -7,7 +7,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
 describe('C.845 무한 모험 창', () => {
   it('스토리 창과 같은 틀(openDepart) — 타일 칸·자동 진행 설정·[닫기][자동 진행][출발]', () => {
     const cm = read('src/ui/chapterMapView.ts');
-    expect(cm).toContain('function openDepart(titleText: string, info: HTMLElement, hard: boolean, go: (auto: boolean) => void)');
+    expect(cm).toContain('function openDepart(titleText: string, info: HTMLElement, hard: boolean, go: (auto: boolean) => void, tilesOff = false)');
     expect(cm).toContain("const titleEl = openDepart(titleOf(), info, false, (auto) => E.onGo(level, h.depart.picked, auto));");
     expect(cm).toContain('titleEl?.replaceChildren(titleText, pick);'); // 난이도 단계 = 제목 줄 오른쪽 고정 자리
     expect(cm).toContain("onClick: () => { if (!lockT) openEndless(); }");

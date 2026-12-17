@@ -7,7 +7,7 @@ import { tileName } from '../data/tiles';
 import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { traitNameWithElement } from '../data/traits';
 import type { ExpeditionState } from '../engine/expedition';
-import { isTimeOver, summarize } from '../engine/expedition';
+import { hasLaps, isTimeOver, summarize } from '../engine/expedition';
 import { groundName, type FactionConfig, type FoodId } from '../engine/faction';
 import { GROUNDS } from '../data/grounds';
 import { countFoods } from '../engine/food';
@@ -47,7 +47,7 @@ function storyResultLinesBase(exp: ExpeditionState, faction: FactionConfig): str
     const gold = Math.round(BR.gold * difficultyGoldMultiplier(exp.difficulty, exp.streak));
     return [fb.won
       ? `모험 보스 ${bossName(fb.bossId, faction.id)} 처치! 보스 도감 처치 +1` // 골드 +${gold}·먹이는 전리품이라 획득 보상 바둑판 칸 (C.633)
-      : `모험 보스 ${bossName(fb.bossId, faction.id)}에게 졌다 (마지막 바퀴 전리품을 잃었다)`];
+      : `모험 보스 ${bossName(fb.bossId, faction.id)}에게 졌다 (${hasLaps(exp) ? '마지막 바퀴' : '이번 모험'} 전리품을 잃었다)`];
   }
   return [];
 }
@@ -194,12 +194,14 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   scroller.addEventListener('scroll', syncMore, { passive: true });
   // 도달 바퀴·치른 전투는 칸 머리 한 줄 (222장 4 — 줄 하나를 얻고 잃은 것에)
   // 첫 모험(튜토리얼)은 1바퀴로 끝나는 각본이라 권장 바퀴를 적지 않는다 (C.511 점검C)
-  // 스테이지 모험 = 이번 모험에서 돈 바퀴(미로 한 판 = 1바퀴 — 끝방 보스 확률, v6.463). 옛 '0바퀴 (권장 2)' 삭제 (C.702)
+  // 스토리 모험 스테이지 = 바퀴 표기 없음(v6.613 — 한 스테이지 = 한 번). 옛 '0바퀴 (권장 2)' 삭제 (C.702)
   // 무한 모험 (C.738): '무한 d · n바퀴 · 보스 m · 전투 k회 (승 j)' + 최고 기록이면 '최고 기록'
   const runLine = el('span', 'bha-result__runline bha-num', exp.stage?.mode === 'endless'
     ? `무한 ${exp.stage.level ?? 1} · ${exp.stage.run ?? 1}바퀴 · 보스 ${exp.stage.bossKills ?? 0} · 전투 ${exp.battles.length}회 (승 ${wins})${timeOver ? ' · 기록 없음' : exp.endlessSettled?.best ? ' · 최고 기록' : ''}`
     : exp.stage
-    ? `${exp.stage.id} · ${exp.stage.run ?? 1}바퀴 · 전투 ${exp.battles.length}회 (승 ${wins})`
+    ? `${exp.stage.id} · 전투 ${exp.battles.length}회 (승 ${wins})` // 스토리 모험 = 바퀴 없음 (v6.613, C.900)
+    : !hasLaps(exp)
+    ? `전투 ${exp.battles.length}회 (승 ${wins})` // 바퀴 개념이 없는 모험(첫 모험 튜토리얼 — 모험 종류 데이터 laps)
     : `${s.laps}바퀴${exp.tutorial ? '' : ` (권장 ${BALANCE.expedition.defaultLaps})`} · 전투 ${exp.battles.length}회 (승 ${wins})`);
   const sum = panel({ title: '모험 요약', aside: runLine }, scroller, more);
   sum.classList.add('bha-result__sum');

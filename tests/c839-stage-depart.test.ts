@@ -10,7 +10,7 @@ describe('C.839 스테이지 창 출발 줄', () => {
     expect(cm).not.toContain("yes: '출발 준비'");
     expect(cm).toContain('departRow({');
     expect(cm).toContain('lead: shut,');
-    expect(cm).toContain('(auto) => { save_(); h.depart.onGo(sel.id, mode, h.depart.picked, auto); }'); // C.845 공용 openDepart
+    expect(cm).toContain('(auto) => { save_(); h.depart.onGo(sel.id, mode, noRooms ? [] : h.depart.picked, auto); }'); // C.845 공용 openDepart · C.900 이벤트 칸 없는 스테이지 = 타일 안 가져감
     expect(cm).not.toMatch(/faction\.id === '|faction === '/); // 종족 분기 없음
   });
   it('앱: 스테이지 창 [출발] = 모험 준비 화면 없이 바로 원정 (배치 단계 → 가져갈 타일 → 자동 여부 → 배치 끝 → 출발)', () => {

@@ -4,7 +4,8 @@ import { BALANCE } from '../../config/balance';
 import { isElement } from '../elements';
 import { isGroundId } from '../grounds';
 import raw from './chapters.json';
-import { encodedStageMaps } from './maps';
+import { ENEMIES } from '../enemies';
+import { stageMapData, stageMaze, stageLine } from './maps';
 
 export type StageKind = 'normal' | 'elite' | 'boss';
 /** 권장 칸 키 (이름은 종족 설정 adventure.rungs) */
@@ -27,22 +28,12 @@ export interface StageDef {
   /** 맵 그림 위 좌표 % (0~100) — 데이터에 없으면 자동 지그재그 */
   x: number;
   y: number;
-  /** 바퀴 수 (GDD 6-17 v6.466 바퀴 수 표, 1~5 — chapters.json laps 확정값): 마지막 바퀴 끝방 = 보스 확정 */
-  laps: number;
-  /** 바퀴별 맵 (v6.466 — 맵 고정): [n-1] = n바퀴 미로. 굳힌 맵(maps/ch<N>.json, stageLapMaze)의 시드 — 원정 branch.seed 에 실린다 */
-  maps: StageLapMap[];
-}
-
-/** 스테이지 한 바퀴의 맵: 굳힌 맵 시드 (굳힌 맵이 아직 없으면 스테이지 id·바퀴 고정 시드 — 맵 만드는 도구가 처음 돌 때만) */
-export interface StageLapMap {
-  seed: number;
-}
-
-/** 스테이지 id·바퀴 → 고정 미로 시드 (FNV-1a) — 굳힌 맵을 만들 때 첫 시드 */
-export function stageMapSeed(id: string, lap: number, salt = 'stage'): number {
-  let h = 0x811c9dc5;
-  for (const ch of `${salt}:${id}:${lap}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
-  return h >>> 0;
+  /** 고정 맵 시드 (GDD 6-17 v6.613 — 한 스테이지 = 외길 한 번, 바퀴 없음): 굳힌 맵(maps/ch<N>.json, stageMaze)의 시드 — 원정 branch.seed 에 실린다 */
+  mapSeed: number;
+  /** 걸음 수 (출발 → 보스방) */
+  steps: number;
+  /** 나오는 고정 적 id (전투·강적 칸 순서대로 — 보스·이벤트 칸 방 적 제외) */
+  foes: readonly string[];
 }
 
 export interface ChapterDef {
@@ -67,7 +58,7 @@ export function autoNodePos(i: number, n: number): { x: number; y: number } {
 }
 
 function parse(): { regions: RegionDef[]; chapters: ChapterDef[] } {
-  const r = raw as unknown as { regions: RegionDef[]; chapters: (Omit<ChapterDef, 'stages'> & { stages: { id: string; rec: string; x?: number; y?: number; laps?: number }[] })[] };
+  const r = raw as unknown as { regions: RegionDef[]; chapters: (Omit<ChapterDef, 'stages'> & { stages: { id: string; rec: string; x?: number; y?: number }[] })[] };
   const bal = BALANCE.provisional.adventure.stages;
   const errors: string[] = [];
   let k = 0;
@@ -83,11 +74,34 @@ function parse(): { regions: RegionDef[]; chapters: ChapterDef[] } {
       if (s.id !== `${c.no}-${si + 1}`) errors.push(`스테이지 id ${s.id}`);
       if (!(STAGE_RUNGS as readonly string[]).includes(s.rec)) errors.push(`스테이지 ${s.id} rec ${s.rec}`);
       const auto = autoNodePos(si, c.stages.length);
-      const laps = typeof s.laps === 'number' ? s.laps : 0;
-      if (!Number.isInteger(laps) || laps < 1 || laps > 5) errors.push(`스테이지 ${s.id} laps ${s.laps}`);
-      const fixed = encodedStageMaps(s.id);
-      const maps = Array.from({ length: laps }, (_, i) => ({ seed: fixed[i] ? fixed[i]!.seed >>> 0 : stageMapSeed(s.id, i + 1) }));
-      return { id: s.id, chapter: c.no, index: si + 1, R: b?.R ?? 50, A: b?.A ?? 1, kind: b?.kind ?? 'normal', rec: s.rec as StageRung, x: typeof s.x === 'number' ? s.x : auto.x, y: typeof s.y === 'number' ? s.y : auto.y, laps, maps };
+      // 고정 맵·고정 적 검사 (v6.613): 맵이 있고, 전투·강적 칸 수 = 적 수, 칸 종류와 적 등급이 맞고, 이벤트 칸이 있으면 방 전투 적(일반·강적)이 있다
+      const md = stageMapData(s.id);
+      let mapSeed = 0;
+      let steps = 0;
+      if (!md) errors.push(`스테이지 ${s.id}: 맵(maps/ch${c.no}.json)이 없다`);
+      else {
+        try {
+          const m = stageMaze(s.id)!;
+          const line = stageLine(s.id);
+          mapSeed = m.seed >>> 0;
+          steps = line.length - 1;
+          const fights = line.filter((id) => m.cells[id]!.kind === 'battle' || m.cells[id]!.kind === 'elite');
+          if (fights.length !== md.enemies.length) errors.push(`스테이지 ${s.id}: 전투 칸 ${fights.length} ≠ 적 ${md.enemies.length}`);
+          fights.forEach((id, i) => {
+            const e = ENEMIES.find((x) => x.id === md.enemies[i] && !x.testOnly);
+            if (!e || e.class !== (m.cells[id]!.kind === 'elite' ? 'elite' : 'normal')) errors.push(`스테이지 ${s.id}: ${i + 1}번째 적 ${md.enemies[i]}`);
+          });
+          const hasEvent = line.some((id) => m.cells[id]!.kind === 'event');
+          for (const cls of ['normal', 'elite'] as const) {
+            const rid = md.roomEnemies?.[cls];
+            if (hasEvent && !rid) errors.push(`스테이지 ${s.id}: roomEnemies.${cls} 가 없다`);
+            if (rid && ENEMIES.find((x) => x.id === rid && !x.testOnly)?.class !== cls) errors.push(`스테이지 ${s.id}: roomEnemies.${cls} ${rid}`);
+          }
+        } catch (err) {
+          errors.push(String((err as Error).message));
+        }
+      }
+      return { id: s.id, chapter: c.no, index: si + 1, R: b?.R ?? 50, A: b?.A ?? 1, kind: b?.kind ?? 'normal', rec: s.rec as StageRung, x: typeof s.x === 'number' ? s.x : auto.x, y: typeof s.y === 'number' ? s.y : auto.y, mapSeed, steps, foes: md ? [...md.enemies] : [] };
     });
     return { no: c.no, region: c.region, name: c.name, groundId: c.groundId, bg: c.bg, ...(c.elements ? { elements: [...c.elements] } : {}), stages };
   });
@@ -137,9 +151,10 @@ export function chapterBossStage(no: number): StageDef | null {
 // 모험 종류별 규칙 (GDD 6-17 v6.569, C.856): 도중에 스스로 끝내는 길(midReturn)이 있는가 — 스토리·튜토리얼 = 없음(끝까지), 무한 = 있음. 종족 무관 데이터
 import modesRaw from './modes.json';
 export type AdventureKind = 'story' | 'tutorial' | 'endless' | 'raid' | 'free';
-export interface AdventureModeRule { midReturn: boolean; /** 걷기·전투 일시정지 [포기] (C.862) — midReturn 없는 모험의 끝내는 길 */ canGiveUp: boolean; /** [포기] 컨디션 패널티를 거는가 (C.878 — 튜토리얼 없음) */ giveUpPenalty: boolean }
+export interface AdventureModeRule { /** 바퀴 개념이 있는가 (v6.613, C.900 — 스토리·튜토리얼 = 없음: 처음부터 보스까지 한 번. 화면의 바퀴 표기·바퀴 끝 규칙은 이 값으로 가른다) */ laps: boolean; midReturn: boolean; /** 걷기·전투 일시정지 [포기] (C.862) — midReturn 없는 모험의 끝내는 길 */ canGiveUp: boolean; /** [포기] 컨디션 패널티를 거는가 (C.878 — 튜토리얼 없음) */ giveUpPenalty: boolean }
 export const ADVENTURE_MODES: Readonly<Record<AdventureKind, AdventureModeRule>> = modesRaw as unknown as Record<AdventureKind, AdventureModeRule>;
 for (const k of ['story', 'tutorial', 'endless', 'raid', 'free'] as const) {
+  if (typeof ADVENTURE_MODES[k]?.laps !== 'boolean') throw new Error(`modes.json: ${k}.laps 가 없다`);
   if (typeof ADVENTURE_MODES[k]?.midReturn !== 'boolean') throw new Error(`modes.json: ${k}.midReturn 이 없다`);
   if (typeof ADVENTURE_MODES[k]?.canGiveUp !== 'boolean') throw new Error(`modes.json: ${k}.canGiveUp 이 없다`);
   if (typeof ADVENTURE_MODES[k]?.giveUpPenalty !== 'boolean') throw new Error(`modes.json: ${k}.giveUpPenalty 가 없다`);

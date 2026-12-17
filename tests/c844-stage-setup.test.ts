@@ -7,7 +7,7 @@ const read = (p: string): string => readFileSync(p, 'utf8');
 describe('C.844 스테이지 창 설정 칸', () => {
   it('창 = 타일 칸(tileSlots) + 자동 진행 설정 칸(autoPanel) · [타일 배치] 버튼 없음 · [자동 진행] = 바로 출발 · [닫기] = 기본 버튼 틀', () => {
     const cm = read('src/ui/chapterMapView.ts');
-    expect(cm).toContain('tileSlots({ factionId: faction.id, deck: d.deck, picked: d.picked, locked: d.tilesLocked, ...(d.tilesLockText ? { lockText: d.tilesLockText } : {}) })');
+    expect(cm).toContain('tileSlots({ factionId: faction.id, deck: d.deck, picked: tilesOff ? [] : d.picked, locked: d.tilesLocked || tilesOff, ...(lockText ? { lockText } : {}) })'); // C.896 잠김 바 문구 · C.900 이벤트 칸 없는 스테이지 = 잠금
     expect(cm).toContain('body.append(left, d.autoPanel());');
     expect(cm).toContain('tiles: false,');
     expect(cm).toContain('onAutoStart: (goNow) => goNow(),');

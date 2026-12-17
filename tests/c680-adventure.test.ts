@@ -52,8 +52,8 @@ describe('해금·영옥 정산', () => {
     expect(stageForStar(a, 1)!.id).toBe('1-1');
     expect(stageForStar(a, 2)).toBeNull();
     migrateStarsToAdventure(a, 3);
-    expect(stageForStar(a, 2)!.id).toBe('2-5'); // 2-6 R84 = ★3 별칭
-    expect(stageForStar(a, 3)!.id).toBe('2-6');
+    expect(stageForStar(a, 2)!.id).toBe('2-1'); // C.900: 2-1 R77 = ★2 별칭, 2-2 R80 부터 ★3 별칭
+    expect(stageForStar(a, 3)!.id).toBe('2-4');
   });
   it('초월자 트랙 = 합침(영옥 기록도)', () => {
     const a = newAdventureState(), b = newAdventureState();
@@ -100,14 +100,11 @@ describe('원정 스테이지', () => {
     expect(e.riskGainMult).toBe(1.3);
     expect(stageModeMult(mk('1-1'), 'drop')).toBe(1);
   });
-  it('C.702 → C.733 모든 스테이지: 어느 길이든 강적 ≥ 1 · 목적지 = 마지막 바퀴만 보스방, 그 전 바퀴 = 끝방 (v6.463 보스 위치 고정)', () => {
+  it('C.900 모든 스테이지: 목적지 = 보스방 (바퀴 없음 — 한 스테이지 = 출발 → 보스방 한 번, v6.613)', () => {
     for (const id of ['1-1', '2-3', '8-12']) {
       const m = branchMapOf(mk(id))!;
-      // C.848: 1챕터는 스테이지 전체 강적 수 고정(1-1 = 0) — 그 밖은 바퀴마다 ≥ 1
-      expect(mazeKindRange(m, 'elite').min).toBeGreaterThanOrEqual(id === '1-1' ? 0 : 1);
-      const last = getStage(id)!.laps === 1;
-      expect(m.goalKind).toBe(last ? 'boss' : 'exit');
-      expect(Object.values(m.cells).some((c) => c.kind === 'boss')).toBe(last);
+      expect(m.goalKind).toBe('boss');
+      expect(m.cells[m.goal]!.kind).toBe('boss');
     }
   });
   it('목적지 클리어 정산 = 영옥 +1 · 런 로그 stage·diff·chapter·stageClear', () => {

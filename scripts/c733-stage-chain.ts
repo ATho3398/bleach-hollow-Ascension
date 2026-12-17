@@ -8,7 +8,7 @@ for (let c = 0; c < N; c++) {
   const s = newSaveData('hollow', 0);
   let seed = 1000 + c * 7777;
   for (const st of STAGES.slice(0, upto)) {
-    const r = (res[`${st.id}(${st.laps})`] ??= { tries: [], mins: [] });
+    const r = (res[`${st.id}(${st.steps}걸음)`] ??= { tries: [], mins: [] });
     let t = 0;
     for (; t < 15; t++) {
       s.nest.hunger = 0; s.nest.condition = 100;

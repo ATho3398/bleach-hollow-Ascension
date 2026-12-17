@@ -6,7 +6,7 @@
 //  - 갈래 = 일반 모험 · 어려움 모험(v6.423): [챕터 선택] 창 위 [일반][어려움] 전환(잠기면 흐림 + 자물쇠), 어려움이면 지도·띠에 어려움 표지(is-hard)
 //  - 재화 칩 없음. 문구·이름은 데이터(챕터·지역)·종족 설정(단계 이름·해방 이름) — 종족 id 분기 없음
 import { button, el, icon, mountApp } from './bha/dom';
-import { foeFacesGrid } from './enemyFaces';
+import { foeFacesGrid, stageFoesGrid } from './enemyFaces';
 import { rewardGrid } from './bha/rewardGrid';
 import { rewardItemsOf } from './rewardItems';
 import { confirmDialog } from './confirmDialog';
@@ -15,6 +15,7 @@ import { tileSlots } from './bha/tileSlots';
 import { showToast } from './bha/nest';
 import { moreHint } from './bha/itemUi';
 import { CHAPTERS, getChapter, getStage, regionOf, RUNG_NAMES, type StageDef, type StageRung } from '../data/adventure';
+import { stageCellCount } from '../data/adventure/maps';
 import { getGround } from '../data/grounds';
 import { chapterClearCount, DIFF_BIT, frontierStage, hardModeOpen, isChapterOpen, isCleared, isStageDiff, isStageOpen, STAGE_DIFFS, type AdventureState } from '../engine/adventure';
 import { BALANCE } from '../config/balance';
@@ -37,6 +38,9 @@ export const DIFF_NAMES: Readonly<Record<StageDiff, string>> = { normal: '일반
 export const ENDLESS_NAME = '무한 모험';
 
 /** 스테이지 창 아래 출발 줄 (GDD 6-2 v6.554, C.839) */
+/** 이벤트 칸이 없는 스테이지의 타일 칸 잠김 바 문구 (C.900, provisional) */
+const NO_ROOM_TILE_TEXT = '이 스테이지에는 쓸 곳이 없다';
+
 export interface StageDepartOpts {
   /** 가진 타일 (장수만큼 반복된 id) */
   deck: readonly string[];
@@ -276,16 +280,20 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
    *  C.844 (마스터AW): 가운데 = 왼쪽 정보 + 가져갈 타일 칸 5개(누르면 고르기 창) · 오른쪽 자동 진행 설정 칸. 아래 줄 = [닫기][자동 진행][출발] — [자동 진행] = 바로 출발 */
   function openStage(): void {
     paintPanel();
-    openDepart(`${mode === 'hard' ? `${DIFF_NAMES.hard} · ` : ''}${sel.id} · ${getChapter(sel.chapter)!.name}`, panel, mode === 'hard', (auto) => { save_(); h.depart.onGo(sel.id, mode, h.depart.picked, auto); });
+    // 이벤트 칸이 없는 스테이지(1챕터 — 데이터 맵)는 타일을 가져가도 쓸 곳이 없다 → 타일 칸 잠금·가져가지 않음 (C.900 — 타일은 출발하면 사라지는 소모품)
+    const noRooms = stageCellCount(sel.id, 'event') === 0;
+    openDepart(`${mode === 'hard' ? `${DIFF_NAMES.hard} · ` : ''}${sel.id} · ${getChapter(sel.chapter)!.name}`, panel, mode === 'hard', (auto) => { save_(); h.depart.onGo(sel.id, mode, noRooms ? [] : h.depart.picked, auto); }, noRooms);
   }
 
   /** 출발 창 틀 (스토리 스테이지 창 · 무한 모험 창 공용 — C.845): 가운데 = 왼쪽 정보 + 타일 칸 5개 | 오른쪽 자동 진행 설정, 아래 = [닫기][자동 진행][출발].
    *  창 크기 고정(chapterMap.css) — 무엇을 바꿔도 버튼·칸 자리·폭이 같다. 돌려주는 것 = 창 제목 칸(무한 모험 난이도를 바꾸면 글자만 바꾼다) */
-  function openDepart(titleText: string, info: HTMLElement, hard: boolean, go: (auto: boolean) => void): HTMLElement | null {
+  function openDepart(titleText: string, info: HTMLElement, hard: boolean, go: (auto: boolean) => void, tilesOff = false): HTMLElement | null {
     const d = h.depart;
     const body = el('div', 'bha-chmap__pbody');
     const left = el('div', 'bha-chmap__pleft');
-    left.append(info, tileSlots({ factionId: faction.id, deck: d.deck, picked: d.picked, locked: d.tilesLocked, ...(d.tilesLockText ? { lockText: d.tilesLockText } : {}) }));
+    // 잠김 바 문구: 타일 해금 전 = 해금 조건(C.896) · 이벤트 칸이 없는 스테이지(1챕터 — C.900) = '이 스테이지에는 쓸 곳이 없다'
+    const lockText = d.tilesLocked ? d.tilesLockText : tilesOff ? NO_ROOM_TILE_TEXT : undefined;
+    left.append(info, tileSlots({ factionId: faction.id, deck: d.deck, picked: tilesOff ? [] : d.picked, locked: d.tilesLocked || tilesOff, ...(lockText ? { lockText } : {}) }));
     body.append(left, d.autoPanel());
     confirmDialog({
       title: titleText, content: body, cls: `bha-chmap__dialog${hard ? ' is-hard' : ''}`, onYes: () => {},
@@ -381,7 +389,9 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     const grid = rewardGrid(rewardItemsOf(faction, save, [...(n > 0 ? [{ kind: 'jade' as const, n }] : []), ...gearSpec]), { label: '클리어 보상', empty: '없음' });
     rew.append(grid);
     const foes = el('div', 'bha-chmap__foes');
-    foes.append(el('span', 'bha-label', '나오는 적'), foeFacesGrid(faction, c.elements ?? getGround(c.groundId).elements));
+    // 나오는 적 = 이 스테이지의 고정 적(순서대로) + 속성 로고 (C.900, GDD 6-2 v6.613) — 무한 모험 창은 옛 '자주 나오는 적' 그대로
+    foes.append(el('span', 'bha-label', '나오는 적'), stageFoesGrid(faction, sel.foes));
+    foes.dataset.stageFoes = sel.foes.join(',');
     const mid = el('div', 'bha-chmap__prow');
     mid.append(rew, foes);
     panel.replaceChildren(...(rec.childNodes.length ? [rec] : []), mid);

@@ -1,0 +1,101 @@
+{
+  "errors": [],
+  "runs": {
+    "pc": {
+      "stage13": {
+        "title": "1-3 · 사막숲",
+        "foes": [
+          "thunder-basic(thunder)",
+          "blood-basic(blood)",
+          "thunder-heavy-seal(thunder)"
+        ],
+        "logos": 3,
+        "tileLock": "이 스테이지에는 쓸 곳이 없다",
+        "tileSlots": 0,
+        "lapText": false
+      },
+      "stage22": {
+        "title": "2-2 · 가시무덤",
+        "foes": [
+          "thunder-basic(thunder)",
+          "thunder-heavy-seal(thunder)"
+        ],
+        "logos": 2,
+        "tileLock": null,
+        "tileSlots": 5,
+        "lapText": false
+      },
+      "walk": {
+        "meter": "미로1/7걸음 | 배부름80 / 100 | 컨디션80 | 광기0 / 100 | 체력100%",
+        "lapText": false
+      },
+      "engine": {
+        "phase": "moving",
+        "run": 1,
+        "foes": [
+          "fire-basic",
+          "earth-basic",
+          "fire-basic"
+        ],
+        "walked": 4
+      },
+      "walkGoal": {
+        "meter": "미로5/5걸음 | 배부름75 / 100 | 컨디션74 | 광기0 / 100 | 체력100%",
+        "lapText": false
+      },
+      "result": {
+        "text": "모험 1-2 클리어스토리 모험 · 사막숲",
+        "runline": "1-2 · 전투 4회 (승 4)",
+        "lapText": false
+      }
+    },
+    "phone": {
+      "stage13": {
+        "title": "1-3 · 사막숲",
+        "foes": [
+          "thunder-basic(thunder)",
+          "blood-basic(blood)",
+          "thunder-heavy-seal(thunder)"
+        ],
+        "logos": 3,
+        "tileLock": "이 스테이지에는 쓸 곳이 없다",
+        "tileSlots": 0,
+        "lapText": false
+      },
+      "stage22": {
+        "title": "2-2 · 가시무덤",
+        "foes": [
+          "thunder-basic(thunder)",
+          "thunder-heavy-seal(thunder)"
+        ],
+        "logos": 2,
+        "tileLock": null,
+        "tileSlots": 5,
+        "lapText": false
+      },
+      "walk": {
+        "meter": "미로1/7걸음 | 배부름80 / 100 | 컨디션80 | 광기0 / 100 | 체력100%",
+        "lapText": false
+      },
+      "engine": {
+        "phase": "moving",
+        "run": 1,
+        "foes": [
+          "fire-basic",
+          "earth-basic",
+          "fire-basic"
+        ],
+        "walked": 4
+      },
+      "walkGoal": {
+        "meter": "미로5/5걸음 | 배부름75 / 100 | 컨디션74 | 광기0 / 100 | 체력100%",
+        "lapText": false
+      },
+      "result": {
+        "text": "모험 1-2 클리어스토리 모험 · 사막숲",
+        "runline": "1-2 · 전투 4회 (승 4)",
+        "lapText": false
+      }
+    }
+  }
+}
