@@ -20,6 +20,12 @@ export function isNumericField(f: { type?: string; dataset: DOMStringMap; inputM
   return f.type === 'number' || mode === 'numeric' || mode === 'decimal';
 }
 
+/** 자판 첫 언어 (검수490 3): 이메일·비밀번호 칸은 영문, 그 밖은 한글이 있거나 빈 칸이면 한글 */
+export function startLang(f: { type?: string; value: string }): Lang {
+  if (f.type === 'email' || f.type === 'password') return 'en';
+  return /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(f.value) || !f.value ? 'ko' : 'en';
+}
+
 /** 돌림 상태에 맞춰 칸 하나를 잠그거나 푼다 (잠금 = OS 키보드 안 뜸). 되돌릴 원래 값은 data-vkb-* 에 */
 export function lockField(f: Field, rotated: boolean): void {
   const locked = f.dataset.vkb === '1';
@@ -120,6 +126,8 @@ export function showKeyboard(field: Field, onClosed: (how: CloseHow) => void): {
   layer.addEventListener('pointerdown', (e) => e.preventDefault());
   layer.addEventListener('mousedown', (e) => e.preventDefault());
   const label = field.getAttribute('aria-label') || field.placeholder || '';
+  // 이름표와 자리표시가 같으면 자리표시는 안 그린다 ('이메일 이메일' 겹침, 검수490 3)
+  const hint = field.placeholder && field.placeholder !== label ? field.placeholder : '';
   const shown = el('div', 'bha-vkb__shown');
   const shownText = el('span', 'bha-vkb__text');
   shown.append(el('span', 'bha-vkb__label bha-faint', label), shownText);
@@ -127,15 +135,17 @@ export function showKeyboard(field: Field, onClosed: (how: CloseHow) => void): {
   layer.append(shown, keys);
 
   let st: ImeState = { text: field.value, composing: false };
-  let lang: Lang = /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(field.value) || !field.value ? 'ko' : 'en';
+  const home = startLang(field as HTMLInputElement);
+  let lang: Lang = home;
+  const secret = (field as HTMLInputElement).type === 'password';
   let shift = false;
   const max = Number((field as HTMLInputElement).max);
   const maxLen = field.maxLength > 0 ? field.maxLength : Infinity;
 
   const paintShown = () => {
-    shownText.textContent = field.value || '';
+    shownText.textContent = secret ? '•'.repeat(field.value.length) : field.value || '';
     shownText.classList.toggle('is-empty', !field.value);
-    shownText.dataset.placeholder = field.placeholder || '';
+    shownText.dataset.placeholder = hint;
   };
   const set = (text: string) => {
     if (text.length > maxLen) return;
@@ -213,7 +223,7 @@ export function showKeyboard(field: Field, onClosed: (how: CloseHow) => void): {
     bottom.append(
       sh,
       key(lang === 'ko' ? 'ABC' : '한글', toLang(lang === 'ko' ? 'en' : 'ko'), 'bha-vkb__key--wide'),
-      key(lang === 'sym' ? (shift ? '가' : '가') : '123', toLang(lang === 'sym' ? 'ko' : 'sym'), 'bha-vkb__key--wide'),
+      key(lang === 'sym' ? (home === 'ko' ? '가' : 'ABC') : '123', toLang(lang === 'sym' ? home : 'sym'), 'bha-vkb__key--wide'),
       key('띄어쓰기', () => {
         st = typeKey({ text: field.value, composing: st.composing }, ' ');
         set(st.text);

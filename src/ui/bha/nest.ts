@@ -1,5 +1,6 @@
 // 둥지 계열 화면 전용 DOM 헬퍼 (U-3, T-3): 상태 블록, 돌보기, 능력치 6줄, 덱 행, 토스트.
 // 공용 헬퍼는 ./dom, 속성 표시는 ./element. 순수 계산은 ./nestLogic (테스트 대상).
+import { placePageToast } from './toastPage';
 import { infoTip } from './infoTip';
 import { statusInfo, type StatusInfoKind } from './statusInfo';
 import { fullnessOf } from './fullness';
@@ -182,6 +183,7 @@ export function showToast(o: { eyebrow: string; title: string; meta?: string; ce
     st.slots[slot] = toast;
     toast.style.setProperty('--toast-i', String(slot)); // 칸 간격은 CSS(.bha-toast)
     host.append(toast);
+    placePageToast(toast, host); // 목록 화면이면 머리·탭 줄 아래 첫 빈 자리 (검수490 6)
     let gone = false;
     const remove = () => {
       if (gone) return;

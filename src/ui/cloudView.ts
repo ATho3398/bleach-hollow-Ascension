@@ -359,6 +359,9 @@ export const GATE_TEXT = {
   guest: '게스트로 시작',
   /** 로그인 없이 하기 (GDD 222장 2): 고르면 기억해 다시 안 띄운다 */
   offline: '로그인 없이 하기',
+  /** 두 버튼 차이 한 줄씩 (검수490 7, GDD 16-4 — 상황 안내 = 합니다체, provisional 문구) */
+  guestNote: '게스트로 시작: 계정 없이도 클라우드에 함께 저장합니다.',
+  offlineNote: '로그인 없이 하기: 이 기기에만 저장합니다.',
   skipped: '이 기기에만 저장한다. 설정 > 기타에서 언제든 로그인할 수 있다.',
   /** 게스트 실패 (222장 2): 쉬운 말 + 로그인 없이 계속 */
   guestFailed: '로그인 없이 하기로 계속한다. 설정 > 기타에서 언제든 로그인할 수 있다.',
@@ -422,6 +425,11 @@ export function loginGateDialog(ui: CloudUi, onDone: (how: GateOutcome, why?: st
   const skipRow = el('div', 'bha-modal__actions');
   skipRow.append(offline);
   m.modal.append(skipRow);
+  // 게스트 / 로그인 없이 차이 한 줄씩 (검수490 7 — C.720 에서 뺀 본문 대신 버튼 아래 작은 안내 두 줄)
+  const notes = el('div', 'bha-cloud-gate__notes');
+  notes.dataset.set = 'gate-notes';
+  notes.append(el('p', 'bha-faint', GATE_TEXT.guestNote), el('p', 'bha-faint', GATE_TEXT.offlineNote));
+  m.modal.append(notes);
   const paint = () => {
     const s = ui.state();
     if (s.user) return finish('signed-in');

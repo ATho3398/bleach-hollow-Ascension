@@ -28,7 +28,7 @@
 /* 이름·한 줄은 말줄임 대신 2줄까지 (GDD 189장 폰 점검: 폰 LCD 596 폭·글자 1.15 에서 '…'·글자 위아래 잘림). 줄 높이 1.35 = 한글 글자 높이가 칸 안에. 칸 높이는 줄 수만큼(grid-auto-rows minmax) */
 .bha-itemcard__name { max-width: 100%; font-size: var(--bha-fs-sm); line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
 .bha-itemcard__detail { max-width: 100%; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; } /* C.770: 마지막 낱말 한 개만 다음 줄로 떨어지지 않게(줄 길이 고르게) */
-.bha-itemcard__badge { max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bha-itemcard__badge { max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; } /* 검수490 5: 줄 높이 1(.bha-count) + overflow hidden 이라 한글 배지('잠김')의 글자 윗부분이 잘렸다 */
 /* 남은 구매 수 'n/m' (C.651): 왼쪽 위 — 오른쪽 위 '보유 n' 배지와 같은 글꼴 */
 .bha-itemcard__limit { position: absolute; top: 4px; left: 6px; font-family: var(--bha-font-num); font-size: var(--bha-fs-xs); line-height: 1; color: var(--bha-text-2); }
 .bha-itemcard__foot { margin-top: auto; font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); color: var(--bha-text-2); white-space: nowrap; }

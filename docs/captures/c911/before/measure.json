@@ -1,0 +1,119 @@
+{
+  "facts": {
+    "land-gate": {
+      "notes": []
+    },
+    "land-import": {
+      "found": true,
+      "col": {
+        "h": 308,
+        "sh": 335,
+        "b": 374,
+        "r": 740,
+        "l": 418
+      },
+      "body": {
+        "b": 366,
+        "r": 732,
+        "l": 112
+      },
+      "lcd": {
+        "b": 375,
+        "r": 745,
+        "l": 99
+      },
+      "outL": -341,
+      "outR": -193,
+      "outT": -324,
+      "outB": 8
+    },
+    "land-shop": [
+      {
+        "text": "잠김",
+        "clip": 1,
+        "topGap": 4
+      },
+      {
+        "text": "잠김",
+        "clip": 1,
+        "topGap": 4
+      },
+      {
+        "text": "잠김",
+        "clip": 1,
+        "topGap": 4
+      },
+      {
+        "text": "잠김",
+        "clip": 1,
+        "topGap": 4
+      }
+    ],
+    "land-bagToast": {
+      "overlaps": [
+        "bha-lcdpage__head",
+        "bha-tabs"
+      ]
+    },
+    "port-gate": {
+      "notes": []
+    },
+    "emailKb": {
+      "first": "ㅂ",
+      "label": "이메일"
+    },
+    "port-import": {
+      "found": true,
+      "col": {
+        "h": 308,
+        "sh": 335,
+        "b": 740,
+        "r": 324,
+        "l": 16
+      },
+      "body": {
+        "b": 732,
+        "r": 316,
+        "l": 24
+      },
+      "lcd": {
+        "b": 745,
+        "r": 375,
+        "l": 15
+      },
+      "outL": 8,
+      "outR": -324,
+      "outT": -341,
+      "outB": -193
+    },
+    "port-shop": [
+      {
+        "text": "잠김",
+        "clip": 1,
+        "topGap": 120
+      },
+      {
+        "text": "잠김",
+        "clip": 1,
+        "topGap": 120
+      },
+      {
+        "text": "잠김",
+        "clip": 1,
+        "topGap": 120
+      },
+      {
+        "text": "잠김",
+        "clip": 1,
+        "topGap": 120
+      }
+    ],
+    "port-bagToast": {
+      "overlaps": [
+        "bha-lcdpage__head",
+        "bha-tabs"
+      ]
+    }
+  },
+  "errors": []
+}
