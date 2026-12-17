@@ -90,6 +90,31 @@ export function paintFootHp(box: HTMLElement, nameTag: HTMLElement | null, fract
   box.replaceChildren(nameTag ?? el('b', 'bha-room__footname'), bar); // 이름 없는 옛 세이브 = 빈 칸(:empty 숨김 — 막대만 가운데)
 }
 
+/**
+ * 홈 왼쪽 위 HUD 첫 줄 (레이아웃 L8 A, GDD 14-4 v6.604 — 사용자 2026-12-17 "A로 해 우라하라 위치 옮기고."): [이름 · n단계].
+ * 이름 = statusNameTag(초월자 글리치 그대로), 단계 = 지금 단계 번호(초월자 트랙은 null = 이름만). 이름이 없는 옛 세이브 = 단계만
+ */
+export function hudNameLine(nameTag: HTMLElement | null, stage: string | null): HTMLElement {
+  const line = el('span', 'bha-room__hudname');
+  if (nameTag) line.append(nameTag);
+  if (stage) line.append(el('span', 'bha-room__hudstage', nameTag ? `· ${stage}` : stage));
+  return line;
+}
+
+/** 홈 HUD 체력 줄 (L8 A): 상태 줄과 같은 [아이콘 | 막대 | 숫자 '현재/최대'] — 30% 아래면 위험 색. 같은 요소를 다시 칠한다(깜빡임 대상 data-gauge=hp) */
+export function paintHudHp(row: HTMLElement, fraction: number, maxHp: number): void {
+  const { now, max } = hpNumbers(fraction * maxHp, maxHp);
+  const danger = fraction < 0.3;
+  row.className = `bha-room__gauge bha-room__chip--hp bha-room__hudhp${danger ? ' is-danger' : ''}`;
+  tagGauge(row, 'hp');
+  row.title = '체력';
+  const track = el('span', 'bha-room__gaugetrack');
+  const fill = el('i');
+  fill.style.width = `${Math.max(0, Math.min(100, fraction * 100))}%`;
+  track.append(fill);
+  row.replaceChildren(icon('i-heal'), track, el('span', 'bha-room__gaugenum bha-num', `${now}/${max}`));
+}
+
 /** 발 중심 x 가 캐릭터 상자 가운데에서 몇 px 떨어졌나 (C.795 footCenterOf 재사용 — 칼처럼 얇게 뻗은 부분 빼고 몸 기둥 발). 그림이 없거나 못 재면 0 */
 const canvasFoot = new WeakMap<HTMLCanvasElement, number | null>();
 export function footOffsetPx(char: HTMLElement): number {

@@ -34,8 +34,8 @@ describe('C.170 방·독', () => {
     expect(room).not.toContain("sw.dataset.sc = 'track-switch'");
     // C.498 (GDD 12-1 v6.129): 더보기의 캐릭터마다 칸 → [캐릭터 변경] 한 칸 + 카드 창 (전환은 여전히 더보기에서, 방 위 줄 없음)
     expect(room).toContain("{ label: CHARACTER_PICK_LABEL, icon: 'i-swap', onClick: hd.onCharacters }");
-    expect(room).toContain("paintStatusBox(statusBtn, chips, null, '상태 보기: '"); // C.318: 공용 부품 statusBox (C.764: 뒤에 전투력 줄 인자 · C.787: 이름은 박스 대신 발밑 체력 막대 왼쪽)
-    expect(room).toContain('paintFootHp(hpBox, nameTag, f, maxHp);'); // C.817: 발밑 [이름][얇은 막대][숫자]
+    expect(room).toContain("paintStatusBox(statusBtn, chips, hudName, '상태 보기: '"); // C.318: 공용 부품 statusBox (C.764: 뒤에 전투력 줄 인자 · C.893 L8 A: 이름 · 단계는 왼쪽 위 HUD 첫 줄)
+    expect(room).toContain('paintHudHp(hpRow, f, maxHp);'); // C.893: 체력 = HUD 막대 줄 (옛 발밑 [이름][막대] C.817 삭제)
     expect(read('src/ui/bha/statusBox.ts')).toContain('if (nameTag) box.prepend(nameTag);');
   });
   it('방 첫 선택 = 모험(돌봄 요청 중이면 그 버튼)', () => {

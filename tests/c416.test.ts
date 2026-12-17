@@ -87,7 +87,7 @@ describe('방 말풍선 = 상태 박스와 캐릭터 사이 고정 (GDD 246장 3
   it('상태 박스 아래 자리(--bubble-top)에 놓고 박스를 숨기지 않는다', () => {
     const v = read('src/ui/roomView.ts');
     expect(v).toContain('const placeBubbleSlot = (): boolean =>');
-    expect(v).toContain("if (placeBubbleSlot()) return true;");
+    expect(v).toContain("if (!chipRow.classList.contains('is-hud') && placeBubbleSlot()) return true;"); // C.893: 방 HUD(왼쪽 위)면 머리 위 옛 자리 — 고정 자리는 온천식 머리 위 박스일 때만
     expect(v).toContain("if (bubble.classList.contains('is-slot')) scene.classList.remove('is-saying');");
     expect(read('src/ui/bha/room.css')).toContain('.bha-room__bubble.is-slot { top: var(--bubble-top, 0px);');
   });

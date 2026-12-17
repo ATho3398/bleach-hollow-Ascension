@@ -101,7 +101,7 @@ describe('체력 막대 = 길고 두껍게, 숫자는 막대 안 (GDD 127장 1, 
     // C.303 (GDD 192장 2): 방·걷기 발밑 = C.281 모양 그대로(meter player inside, 검정 판 140px). 걷기 자리는 189장(C.298) 발밑 그대로
     // C.318 (GDD 197장 4): 방·온천 발밑 막대 = 공용 statusBox.homeHpMeter
     expect(read('src/ui/bha/statusBox.ts')).toMatch(/meter\(\{ kind: 'player'[^)]*inside: true/);
-    expect(read('src/ui/roomView.ts')).toContain('paintFootHp('); // C.817: 방 발밑 = 얇은 막대(thin) + 옆 숫자, 막대 안 숫자(inside)는 가려진 화면 회복 창만
+    expect(read('src/ui/roomView.ts')).toContain('paintHudHp('); // C.893: 방 체력 = 왼쪽 위 HUD 막대 줄 (옛 발밑 C.817 삭제), 막대 안 숫자(inside)는 가려진 화면 회복 창·온천
     expect(read('src/ui/expeditionView.ts')).toMatch(/meter\(\{ kind: 'player'[^)]*inside: true/);
     expect(read('src/ui/bha/walk-scene.css')).toMatch(/\.bha-lcd \.bha-exp__hp \{[^}]*width: 140px;/);
     expect(read('src/ui/spaView.ts')).toContain('paintFootHp(hpBox, nameTag, fraction, maxHp);'); // C.817

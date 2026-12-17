@@ -23,8 +23,8 @@ describe('C.825 방 발밑 체력 막대', () => {
     expect(box).toContain('flex-direction: row;');
     expect(css).toContain('.bha-room__hp.is-danger > .bha-meter { --c: var(--bha-danger); }');
   });
-  it('발 중심 · 아래 끝 안 잘림 (방)', () => {
-    expect(read('src/ui/roomView.ts')).toContain("hpBox.style.setProperty('--foot-dx', `${footOffsetPx(char)}px`);");
+  it('발 중심 · 아래 끝 안 잘림 (CSS 그대로 — 방 발밑 묶음은 C.893 왼쪽 위 HUD 로 옮겨 없음)', () => {
+    expect(read('src/ui/roomView.ts')).not.toContain("el('div', 'bha-room__hp')");
     expect(box).toContain('+ var(--foot-dx, 0px))');
     expect(box).toContain('calc(100% - var(--bha-sp-6) - var(--bha-sp-2))');
   });

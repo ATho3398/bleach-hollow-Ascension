@@ -27,7 +27,7 @@ import { artTopRatio, changeChip, changeItems, changeNoteBox, drawnHeadY, horiz,
 import { applyCarePose, bubbleClear, bubbleSpot, characterButton, charHeadOffset, charTopOffset, extraPropButtons, layoutOnFloor, lockProp, propButton, roomCharArt, sceneBox, type FloorEntry, type RectLike } from './bha/room';
 import { uiBox } from './bha/select';
 import { careTalkKey, idleTalkKey, moodOf, pickLine, statusChips, type Mood } from './bha/roomLogic';
-import { chipsAt, fitFootName, footOffsetPx, paintFootHp, lerpShown, nestShown, paintStatusBox, rememberShown, riseFrom, shownBefore, statusInfoButton, statusNameTag, type GaugeShown } from './bha/statusBox';
+import { chipsAt, fitFootName, hudNameLine, paintHudHp, lerpShown, nestShown, paintStatusBox, rememberShown, riseFrom, shownBefore, statusInfoButton, statusNameTag, type GaugeShown } from './bha/statusBox';
 import { feedsLeft, foodEffectsNow, previewHomeHp, reviveEvLossOf } from '../engine/nest';
 import { confirmDialog } from './confirmDialog';
 import { createDock } from './bha/dock';
@@ -108,7 +108,8 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
   // 환생 표시 (GDD 22-7): 환생했으면 이름(진화체 또는 단계 이름) 옆에 ★.
   // C.170 (GDD 100장 #8): 방 위 이름+[트랙 전환] 줄은 없앴다 — 이름은 상태 칩 위 작은 이름표, 트랙 전환은 ··· 더보기의 [캐릭터 변경] 한 칸 → 카드 창 (C.498, GDD 12-1)
   // 이름표 테 꾸밈(GDD 25-9)을 입었거나 환생·투트랙이면 이름표를 보인다 (공용 statusBox — 온천도 같은 것)
-  const nameTag = statusNameTag(save); // 발밑 체력 막대 왼쪽 이름 (GDD 14-3 v6.511, C.787) — 머리 위 상자엔 이름 줄 없음
+  // 홈 왼쪽 위 HUD 첫 줄 [이름 · n단계] (레이아웃 L8 A, GDD 14-4 v6.604 — 옛 발밑 [이름][체력 막대] 묶음 C.872 은 삭제). 초월자 트랙 = 이름만
+  const hudName = hudNameLine(statusNameTag(save), save.transcendentId ? null : `${save.evolution.tierIndex + 1}단계`);
   // 빈사·사망 (GDD 177장 — 102-3·102-7 의 방 위 큰 안내 띠는 삭제): 상태는 머리 위 칩으로만, 남은 시간·푸는 법은 칩 ⓘ. 방 장면은 늘 같은 크기.
   // 사망이면 할 수 있는 일([부활], 확인 창 기본 = 아니요)이 장면 왼쪽 위에 따로 — 아무 안내 없이 막히지 않게 (177장 3)
   let reviveBtn: HTMLButtonElement | null = null;
@@ -194,7 +195,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
     bubble.classList.remove('is-side', 'is-left', 'is-slot');
     scene.style.setProperty('--bubble-shift', '0px');
     scene.style.setProperty('--bubble-dx', '0px');
-    if (placeBubbleSlot()) return true;
+    if (!chipRow.classList.contains('is-hud') && placeBubbleSlot()) return true; // 왼쪽 위 HUD (L8 A) = 머리 위가 비어 있어 말풍선은 머리 위 옛 자리(HUD 와 겹치면 옆)
     scene.style.setProperty('--char-half', `${char.offsetWidth / 2}px`);
     // offsetTop·offsetLeft 는 transform 을 빼고 잰다: 말풍선 top = 아래 끝(translate −100%), 캐릭터 상자 left = 가운데(translate −50%)
     const first = bubbleSpot(bubble.offsetTop, bubble.offsetHeight, char.offsetLeft, scene.clientWidth);
@@ -237,7 +238,8 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
       setChangeSay(note, text);
       if (placeNote()) return;
     }
-    const keepStatus = keep || Date.now() < statusBusyUntil;
+    // 왼쪽 위 HUD (L8 A)는 말풍선 동안에도 숨기지 않는다 — 말풍선이 HUD 를 피한다(keep 자리 찾기)
+    const keepStatus = keep || chipRow.classList.contains('is-hud') || Date.now() < statusBusyUntil;
     bubble.textContent = text;
     // 말풍선은 캐릭터 머리 위 가운데 (C.176, GDD 104장 1). 그냥 대화 동안 상태 칩은 잠깐 숨긴다(208장 0 정정 — 그대로).
     // 상태 값이 바뀔 때는 상태창을 숨기지 않고(208장 1) 말풍선을 상태창과 안 겹치는 자리로(208장 2)
@@ -326,8 +328,10 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
     if (out.kind === 'like') return react(`${askLine() ?? pickLine(room.talk, 'happy')}${tail}`); // 좋아함 = 기분 좋은 대사 (낯가림 대사 '가까이 오지 마라'에 +1 이 붙지 않게)
     say(`${pickLine(room.talk, 'refusePet')}${tail}`);
   };
-  // 머리 위 상태 박스 (GDD 189장 4 · 190장 3 — C.281 모양 그대로): 어두운 박스 안 줄마다 아이콘·막대·숫자 + 박스 오른쪽 바깥 ⓘ 하나. 누르면 상태 화면. 돌보기를 하면 그 자리에서 다시 그린다
-  const chipRow = el('div', 'bha-room__chips');
+  // 왼쪽 위 고정 HUD (레이아웃 L8 A, GDD 14-4 v6.604 — 사용자 2026-12-17 "A로 해 우라하라 위치 옮기고."): 어두운 박스 하나에 위에서 [이름 · 단계] / 전투력 / 체력·배부름·컨디션·리스크 막대 4줄
+  // (옛 머리 위 상태 박스 + 발밑 이름·체력 막대를 합침). 줄 모양·ⓘ·누르면 상태 화면은 그대로(C.281). 돌보기를 하면 그 자리에서 다시 그린다
+  const chipRow = el('div', 'bha-room__chips is-hud');
+  const hpRow = el('span', 'bha-room__gauge'); // HUD 체력 줄 — 같은 요소를 다시 칠한다(paintHudHp)
   // 전투력 (GDD 8-1 v6.495, C.764): 상태 박스 맨 위 한 줄 — 한 번 만들어 다시 그릴 때마다 같은 요소를 붙인다(바뀐 몫 +/− 가 이어서 떠오름)
   const powerLine = powerRow(combatPowerOfSave(save), trackIdOf(save), 'bha-room__power');
   const statusBtn = el('button', 'bha-room__status');
@@ -349,7 +353,16 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
       if (re) requestAnimationFrame(re);
     }
     // 목록형 상태 게이지 (GDD 189장 4 · 190장 3, C.281 모양) — 공용 부품(statusBox, 온천도 같은 것). 자세한 뜻은 ⓘ · 누르면 상태 화면
-    paintStatusBox(statusBtn, chips, null, '상태 보기: ', powerLine);
+    paintStatusBox(statusBtn, chips, hudName, '상태 보기: ', powerLine);
+    // 체력 줄 = 전투력 바로 아래(막대 4줄의 첫 줄). 상태이상(쇠약·피곤·빈사·사망)은 막대 4줄 아래 한 줄에 이름 칩으로 모은다 — 위 줄 자리가 상태이상 개수와 상관없이 그대로,
+    // 박스가 한 줄만 길어진다(월드맵 문 그림과 안 겹치게)
+    powerLine.after(hpRow);
+    const states = [...statusBtn.querySelectorAll<HTMLElement>('.bha-room__gauge.is-state')];
+    if (states.length > 0) {
+      const line = el('span', 'bha-room__hudstates');
+      line.append(...states);
+      statusBtn.append(line);
+    }
     applyBlink(scene); // 바뀌는 값 깜빡임은 다시 그려도 이어진다 (GDD 208장 3)
     if (!over) rememberShown(n, shownNow());
   };
@@ -391,6 +404,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
    * 그래도 모자라면 하한에 둔다 — 알림 줄은 박스 바로 아래, 머리 윗 몇 px 와 살짝 겹친다(NOTE_HEAD_OVERLAP). 머리 높이 = 그려진 캔버스의 첫 안 투명한 줄(못 읽으면 정지 그림 — 처음 한 번 읽어 두고, 읽은 뒤 다시 놓는다)
    */
   const liftForNote = () => {
+    if (chipRow.classList.contains('is-hud')) return; // 왼쪽 위 고정 HUD (L8 A): 머리 높이와 상관없는 자리 — 올릴 거리 없음
     const src = charArtUrls.src;
     // 그림 없는 초월자 (C.505) 빈 자리: 점선 칸 윗변을 머리 윗변으로 친다 — 상태창이 점선 위로 겹치지 않게 (C.508 점검C 9)
     const emptyBox = char.querySelector<HTMLElement>('.bha-char__body.is-empty');
@@ -443,20 +457,17 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
     return placeNote();
   };
   // 발밑 체력 막대 (GDD 123장 3): 홈 체력 '현재 / 최대' — 기존 체력 막대(meter player), 30% 아래면 위험 색. 대기 회복은 아래 타이머가 다시 그린다
-  const hpBox = el('div', 'bha-room__hp');
   const maxHp = homeMaxHp(save);
   /** 행동 연출 중이면 1분 시계가 막대를 덮어 그리지 않는다 */
   let fxOn = false;
   // C.281 모양 그대로 (GDD 192장 2): 기존 체력 막대(meter player) 하나, 숫자 '현재 / 최대' 는 막대 안 가운데, 30% 아래 위험 구간·위험 색
   /** 장면 끝에서 잘리지 않게 묶는 반폭 (이름 길이만큼 넓어진 발밑 줄, GDD 14-3 v6.511) — 붙기 전(폭 0)엔 CSS 기본값 */
   const setHpHalf = () => {
-    fitFootName(nameTag); // 긴 이름 = 글자 작게 → 말줄임 (C.791)
-    hpBox.style.setProperty('--foot-dx', `${footOffsetPx(char)}px`); // 발 중심 (C.817)
-    if (hpBox.offsetWidth > 0) hpBox.style.setProperty('--hp-half', `${Math.ceil(hpBox.offsetWidth / 2) + 4}px`);
+    fitFootName(hudName.querySelector<HTMLElement>('.bha-room__footname')); // 긴 이름 = 글자 작게 → 말줄임 (C.791 — HUD 이름 칸도 같은 규칙)
   };
   const paintHp = (fraction?: number) => {
     const f = fraction ?? previewHomeHp(n, Date.now(), careClockOf(save).idleHeal).fraction;
-    paintFootHp(hpBox, nameTag, f, maxHp); // [이름][얇은 막대][숫자] (C.817)
+    paintHudHp(hpRow, f, maxHp); // HUD 체력 줄 [아이콘|막대|현재/최대] (L8 A)
     setHpHalf();
     applyBlink(scene);
   };
@@ -470,7 +481,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
     const to = shownNow();
     fxOn = true;
     tween(ACTION_FILL_MS, (t) => {
-      if (!hpBox.isConnected && t < 1) return;
+      if (!hpRow.isConnected && t < 1) return;
       const v = lerpShown(enterFrom, to, t);
       paintGauges(v);
       paintHp(v.hp);
@@ -480,13 +491,23 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
       paintHp();
     }, false);
   }
-  scene.append(char, hpBox, chipRow, bubble);
+  scene.append(char, chipRow, bubble);
   requestAnimationFrame(setHpHalf);
   // 이름표는 칩 위에 얹힌다: 칩이 방 위 끝에 붙지 않게 잴 때 이름표 높이도 넣는다
   floorEntries.push({ el: char, foot: room.characterFoot, kind: 'char' });
   // 옛 빈사·쓰러짐 옆자리(.is-side, 보관본 176장)는 v6.004 3-2 에서 삭제 — 상태이상이 생겨도 박스는 이름표 아래 같은 자리(상태이상 줄은 아래로 붙는다)
   const placeStatus = () => {
-    if (scene.isConnected) measureChips();
+    if (!scene.isConnected) return;
+    measureChips();
+    // 왼쪽 위 버튼([부활]·모험 이어하기)은 왼쪽 위 HUD (L8 A) 오른쪽 옆으로 — 기기 안 좌표(C.598)로 HUD 오른쪽 끝 + 간격
+    if (statusBtn.offsetWidth === 0) return;
+    const gap = parseFloat(getComputedStyle(scene).getPropertyValue('--bha-sp-3')) || 6;
+    const hudRight = elementLocalBox(statusBtn).right;
+    for (const b of [reviveBtn, resumeBtn ? hud : null]) {
+      const parent = b?.offsetParent;
+      if (!b || !b.isConnected || !parent) continue;
+      b.style.left = `${Math.ceil(hudRight - elementLocalBox(parent).left + gap)}px`;
+    }
   };
   const place = () => {
     layoutOnFloor(scene, room.floor, floorEntries);

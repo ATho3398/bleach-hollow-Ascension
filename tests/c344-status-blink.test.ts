@@ -105,7 +105,7 @@ describe('208장 0·1·2 값이 바뀔 때 상태창은 숨기지 않고 말풍�
     expect(css).not.toContain('.is-filling');
     const room = read('src/ui/roomView.ts');
     expect(room).not.toContain('is-filling');
-    expect(room).toContain('const keepStatus = keep || Date.now() < statusBusyUntil;');
+    expect(room).toContain("const keepStatus = keep || chipRow.classList.contains('is-hud') || Date.now() < statusBusyUntil;"); // C.893: 방 왼쪽 위 HUD 는 말하는 동안에도 숨기지 않는다
     expect(room).toContain("scene.classList.toggle('is-saying', !keepStatus)");
     expect(room).toContain('if (changed.length > 0) markStatusBusy(ACTION_FILL_MS);');
     expect(room).toContain('if (enterChanged.length > 0) markStatusBusy(');

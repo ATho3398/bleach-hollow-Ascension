@@ -147,6 +147,7 @@ describe('이름표 (199장 7)', () => {
     // C.791 (GDD 3절 v6.515): 이름 칸 80px 고정 · 넘치면 글자 작게 → 끝 말줄임 (방·온천 모두 맞춤)
     expect(read('src/ui/bha/room.css')).toContain('.bha-room__footname { flex: 0 1 auto; min-width: 0; max-width: 84px; text-align: right; overflow: hidden; text-overflow: ellipsis;'); // C.872: 이름 칸 = 글자 폭(최대 84), 줄 전체 가운데
     expect(read('src/ui/bha/room.css')).toContain('.bha-room__footname.is-small { font-size: var(--bha-fs-xs); }');
-    for (const f of ['src/ui/roomView.ts', 'src/ui/spaView.ts']) expect(read(f), f).toContain('fitFootName(nameTag);');
+    expect(read('src/ui/spaView.ts')).toContain('fitFootName(nameTag);');
+    expect(read('src/ui/roomView.ts')).toContain("fitFootName(hudName.querySelector<HTMLElement>('.bha-room__footname'));"); // C.893: 방 이름 = HUD 첫 줄, 같은 맞춤
   });
 });
