@@ -168,13 +168,13 @@
           "targets": [
             "@.bha-worldmap [data-place=\"spa\"]"
           ],
-          "body": "{spaName}(으)로 가 보자."
+          "body": "{spaName}(으)로 가 봐유!"
         },
         {
           "targets": [
             "@.bha-spa__actor"
           ],
-          "body": "체력이 차오른다."
+          "body": "체력이 차오르고 있어유!"
         }
       ],
       "done": "체력이 꽉 찼어유~~!"

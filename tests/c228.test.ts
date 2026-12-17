@@ -40,7 +40,7 @@ describe('153장 1 온천 = 월드맵 장소', () => {
     expect(JSON.stringify(sc)).not.toContain('bha-market');
     expect(JSON.stringify(sc)).not.toContain('marketName');
     expect(app).toContain(`const spaWay = '.bha-prop--outside, .bha-worldmap [data-place="spa"]';`); // C.235: 길 문구 spaPath 대신 단계 문구 (GDD 157장 4)
-    expect(sc.stages!.map((x) => x.body)).toEqual([sc.body, '{spaName}(으)로 가 보자.', '체력이 차오른다.']);
+    expect(sc.stages!.map((x) => x.body)).toEqual([sc.body, '{spaName}(으)로 가 봐유!', '체력이 차오르고 있어유!']); // C.898 네루 말투(임시)
   });
 });
 

@@ -938,3 +938,47 @@
 - **조사**: 이름 바로 뒤 '이에유' 3곳 → `(이)에유`(첫 {absorbActionName}·{liberation.baseName}, 그리고 {absorbActionName}·{nestName}) — `fixParticles` 에 `(이)에유/요` 추가(받침 없음 = 예유: 둥지예유·흡수예유 / 있음 = 포식이에유·대원실이에유). 홈 첫 카드 '{riskGaugeName}이 표시돼유' → `이(가)`(사신 '호로화가').
 - **네루 얼굴 칸**: `src/data/help/speaker.json` { id nel, name 네루, art npc-nel } (종족 무관, provisional) → `tutorialOverlay` 카드 전부(전투 각본·첫 안내·해금 안내·회복·홈 소개·치명상) 왼쪽 얼굴 48px + 이름, 오른쪽 글(`bha-tut__speaker`·`__face`·`__main`). 그림 `public/art/npc-nel.png` 대기 — 없으면 빈 테두리 칸. 버튼 줄 폭 계산에 얼굴 칸 폭 더함.
 - 시험 `tests/c897-nel-voice.test.ts`(두 종족 모든 문장: 자리표시자·두 가지 표기 조사 남은 것 0, 받침 없는 글자 뒤 '이에유' 0) + 옛 문구 고정 시험 18곳 새 문장으로. 캡처 `docs/captures/c897/`(1배, `node scripts/c897-nel-cards.cjs`): battle·guide·home × pc·phone. 밸런스·세이브 형식 변화 없음.
+
+## C.898 — 따라 하기 단계 문구 37줄도 네루 말투 (임시 문구) (GDD 13절 v6.611, S-23)
+
+마스터 BA 지시(사용자 결정 v6.610 "전자는 구어체에 네루 말투" 기준): C.897 목록에 없던 따라 하기 단계 문구(`stages[].body`)를 사용자 수정본 123줄 말투로. **임시 문구 — 사용자가 게임하며 고칠 수 있음.** 뜻은 그대로, 말투만('~보자.' → '~봐유!', '~다.' → '~어유!'). '[{rankBattleName}]으로'·'[{marketName}]으로' 는 `(으)로` 로(받침 자동). 고유 문장 37개(파일 안 61곳: guides 59 · tutorial 2). 시험 c217·c228 기대 문구 갱신. 밸런스·세이브 형식 변화 없음.
+
+| 파일 ×곳 | 옛 문구 | 새 문구 |
+|---|---|---|
+| tutorial.json ×1 | {spaName}(으)로 가 보자. | {spaName}(으)로 가 봐유! |
+| tutorial.json ×1 | 체력이 차오른다. | 체력이 차오르고 있어유! |
+| guides.json ×4 | [{gearTitle}] 탭을 눌러 보자. | [{gearTitle}] 탭을 눌러 봐유! |
+| guides.json ×2 | [{marketName}]으로 가 보자. | [{marketName}](으)로 가 봐유! |
+| guides.json ×2 | [{rankBattleName}]으로 가 보자. | [{rankBattleName}](으)로 가 봐유! |
+| guides.json ×1 | [{room.props.altar}]을(를) 눌러 보자. | [{room.props.altar}]을(를) 눌러 봐유! |
+| guides.json ×1 | [{room.props.chest}]에 [무기] 탭이 생겼다. / [{room.props.chest}]을(를) 열어 보자. | [{room.props.chest}]에 [무기] 탭이 생겼어유! / [{room.props.chest}]을(를) 열어 봐유! |
+| guides.json ×8 | [{room.props.chest}]을(를) 열어 보자. | [{room.props.chest}]을(를) 열어 봐유! |
+| guides.json ×2 | [{room.props.outside}]을(를) 눌러 보자. | [{room.props.outside}]을(를) 눌러 봐유! |
+| guides.json ×2 | [{smith}]을(를) 눌러 보자. | [{smith}]을(를) 눌러 봐유! |
+| guides.json ×2 | [{training.title}]을(를) 골라 보자. | [{training.title}]을(를) 골라 봐유! |
+| guides.json ×2 | [무기] 탭을 눌러 보자. | [무기] 탭을 눌러 봐유! |
+| guides.json ×1 | [붕옥]을 눌러 보자. | [붕옥]을 눌러 봐유! |
+| guides.json ×2 | [붕옥]을 눌러 붕옥 화면을 열어 보자. | [붕옥]을 눌러 붕옥 화면을 열어 봐유! |
+| guides.json ×2 | [소모품] 탭을 눌러 보자. | [소모품] 탭을 눌러 봐유! |
+| guides.json ×2 | [출정품]을 눌러 보자. | [출정품]을 눌러 봐유! |
+| guides.json ×5 | [타일] 탭을 눌러 보자. | [타일] 탭을 눌러 봐유! |
+| guides.json ×2 | [펫] 탭을 눌러 보자. | [펫] 탭을 눌러 봐유! |
+| guides.json ×1 | [합성]을 눌러 보자. | [합성]을 눌러 봐유! |
+| guides.json ×1 | {ascension.name}을(를) 클리어해 {smith}이(가) 문을 열었다. / [{room.props.outside}]을(를) 눌러 보자. | {ascension.name}을(를) 클리어해서 {smith}이(가) 문을 열었어유! / [{room.props.outside}]을(를) 눌러 봐유! |
+| guides.json ×1 | {ascension.name}을(를) 클리어해 장신구 칸 3개가 열렸다. / [{room.props.chest}]을(를) 열어 보자. | {ascension.name}을(를) 클리어해서 장신구 칸 3개가 열렸어유! / [{room.props.chest}]을(를) 열어 봐유! |
+| guides.json ×1 | {battleItemTier}이(가) 되어 {battleSlotName} 칸이 열렸다. / [{room.props.chest}]을(를) 열어 보자. | {battleItemTier}이(가) 돼서 {battleSlotName} 칸이 열렸어유! / [{room.props.chest}]을(를) 열어 봐유! |
+| guides.json ×1 | {marketName}(으)로 가자. | {marketName}(으)로 가 봐유! |
+| guides.json ×1 | {tier2}이(가) 되어 지형 타일 {starterCount}장을 받았다. / [{room.props.chest}]을(를) 열어 보자. | {tier2}이(가) 돼서 지형 타일을 {starterCount}장 받았어유! / [{room.props.chest}]을(를) 열어 봐유! |
+| guides.json ×1 | {tier4}이(가) 되어 {rankBattleName}에 나갈 수 있다. / [{room.props.outside}]을(를) 눌러 보자. | {tier4}이(가) 돼서 {rankBattleName}에 나갈 수 있어유! / [{room.props.outside}]을(를) 눌러 봐유! |
+| guides.json ×1 | {tier4}이(가) 되어 {training.title}을(를) 할 수 있다. / [{room.props.altar}]을(를) 눌러 보자. | {tier4}이(가) 돼서 이제 {training.title}을(를) 할 수 있어유! / [{room.props.altar}]을(를) 눌러 봐유! |
+| guides.json ×1 | {wanderer}을(를) 누르면 품목 창이 열린다. | {wanderer}을(를) 누르면 품목 창이 열려유! |
+| guides.json ×1 | {worldName} 지도다. / {adventureName}(으)로 떠나 보자. | {worldName} 지도예유! / {adventureName}(으)로 떠나 봐유! |
+| guides.json ×1 | 같은 타일 {synthCost}장으로 더 좋은 타일을 만들어 보자. / [{room.props.chest}]을(를) 열어 보자. | 같은 타일 {synthCost}장으로 더 좋은 타일을 만들어 봐유! / [{room.props.chest}]을(를) 열어 봐유! |
+| guides.json ×1 | 같은 타일 {synthCost}장으로 더 좋은 타일을 만들어 보자. / [합성]을 눌러 보자. | 같은 타일 {synthCost}장으로 더 좋은 타일을 만들어 봐유! / [합성]을 눌러 봐유! |
+| guides.json ×1 | 같은 타일을 {synthCost}번 눌러 재료 칸을 채워 보자. | 같은 타일을 {synthCost}번 눌러서 재료 칸을 채워 봐유! |
+| guides.json ×1 | 두 캐릭터 모두 스토리 모험 3챕터 보스를 쓰러뜨렸다. / [붕옥]을 눌러 보자. | 두 캐릭터 모두 스토리 모험 3챕터 보스를 쓰러뜨렸어유! / [붕옥]을 눌러 봐유! |
+| guides.json ×1 | 모험 중 {wanderer}과(와) 마주치면 그때부터 {wandererMinutes}분 동안 {marketName}에 와 있다. / {worldmap.name}(으)로 나가 보자. | 모험 중에 {wanderer}과(와) 마주치면 그때부터 {wandererMinutes}분 동안 {marketName}에 와 있어유! / {worldmap.name}(으)로 나가 봐유! |
+| guides.json ×1 | 새 타일이 생겼다. / 창을 닫고 가진 타일에서 확인해 보자. | 새 타일이 생겼어유! / 창을 닫고 가진 타일에서 확인해 봐유! |
+| guides.json ×1 | 이제 모험을 떠나자. / {outsideName}(으)로 나가 보자. | 이제 모험을 떠나 봐유! / {outsideName}(으)로 나가 봐유! |
+| guides.json ×1 | 처음 환생한 기념으로 펫 한 마리가 따라왔다. / [{room.props.chest}]을(를) 열어 보자. | 처음 환생한 기념으로 펫 한 마리가 따라왔어유! / [{room.props.chest}]을(를) 열어 봐유! |
+| guides.json ×1 | 처음 환생해 출정품 칸이 열렸다. / [{room.props.chest}]을(를) 열어 보자. | 처음 환생해서 출정품 칸이 열렸어유! / [{room.props.chest}]을(를) 열어 봐유! |

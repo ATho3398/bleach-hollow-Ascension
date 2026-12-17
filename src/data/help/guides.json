@@ -93,13 +93,13 @@
             "targets": [
               "@.bha-prop--chest"
             ],
-            "body": "{tier2}이(가) 되어 지형 타일 {starterCount}장을 받았다.\n[{room.props.chest}]을(를) 열어 보자."
+            "body": "{tier2}이(가) 돼서 지형 타일을 {starterCount}장 받았어유!\n[{room.props.chest}]을(를) 열어 봐유!"
           },
           {
             "targets": [
               "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"tiles\"]"
             ],
-            "body": "[타일] 탭을 눌러 보자."
+            "body": "[타일] 탭을 눌러 봐유!"
           }
         ],
         "act": {
@@ -116,13 +116,13 @@
             "targets": [
               "@.bha-prop--chest"
             ],
-            "body": "[{room.props.chest}]을(를) 열어 보자."
+            "body": "[{room.props.chest}]을(를) 열어 봐유!"
           },
           {
             "targets": [
               "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"tiles\"]"
             ],
-            "body": "[타일] 탭을 눌러 보자."
+            "body": "[타일] 탭을 눌러 봐유!"
           },
           {
             "targets": [
@@ -141,25 +141,25 @@
             "targets": [
               "@.bha-prop--chest"
             ],
-            "body": "같은 타일 {synthCost}장으로 더 좋은 타일을 만들어 보자.\n[{room.props.chest}]을(를) 열어 보자."
+            "body": "같은 타일 {synthCost}장으로 더 좋은 타일을 만들어 봐유!\n[{room.props.chest}]을(를) 열어 봐유!"
           },
           {
             "targets": [
               "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"tiles\"]"
             ],
-            "body": "[타일] 탭을 눌러 보자."
+            "body": "[타일] 탭을 눌러 봐유!"
           },
           {
             "targets": [
               "@[data-sc=\"synth\"]"
             ],
-            "body": "같은 타일 {synthCost}장으로 더 좋은 타일을 만들어 보자.\n[합성]을 눌러 보자."
+            "body": "같은 타일 {synthCost}장으로 더 좋은 타일을 만들어 봐유!\n[합성]을 눌러 봐유!"
           },
           {
             "targets": [
               "@.bha-tsynth__item[data-add=\"{synthTile}\"]:not(.is-off)"
             ],
-            "body": "같은 타일을 {synthCost}번 눌러 재료 칸을 채워 보자.",
+            "body": "같은 타일을 {synthCost}번 눌러서 재료 칸을 채워 봐유!",
             "avoid": [
               "@.bha-tsynth__board"
             ]
@@ -168,7 +168,7 @@
             "targets": [
               "@[data-act=\"synth-go\"]:not(:disabled)"
             ],
-            "body": "[합성]을 눌러 보자.",
+            "body": "[합성]을 눌러 봐유!",
             "avoid": [
               "@.bha-tsynth__board"
             ]
@@ -188,19 +188,19 @@
             "targets": [
               "@.bha-prop--chest"
             ],
-            "body": "[{room.props.chest}]을(를) 열어 보자."
+            "body": "[{room.props.chest}]을(를) 열어 봐유!"
           },
           {
             "targets": [
               "@body:not(:has(.bha-tsynth)) .bha-lcdpage__aside .bha-itemtab[data-tab=\"tiles\"]"
             ],
-            "body": "[타일] 탭을 눌러 보자."
+            "body": "[타일] 탭을 눌러 봐유!"
           },
           {
             "targets": [
               "@.bha-tsynth__x"
             ],
-            "body": "새 타일이 생겼다.\n창을 닫고 가진 타일에서 확인해 보자."
+            "body": "새 타일이 생겼어유!\n창을 닫고 가진 타일에서 확인해 봐유!"
           },
           {
             "targets": [
@@ -220,13 +220,13 @@
             "targets": [
               "@.bha-prop--chest"
             ],
-            "body": "[{room.props.chest}]을(를) 열어 보자."
+            "body": "[{room.props.chest}]을(를) 열어 봐유!"
           },
           {
             "targets": [
               "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"tiles\"]"
             ],
-            "body": "[타일] 탭을 눌러 보자."
+            "body": "[타일] 탭을 눌러 봐유!"
           },
           {
             "targets": [
@@ -286,13 +286,13 @@
             "targets": [
               "@.bha-prop--chest"
             ],
-            "body": "{battleItemTier}이(가) 되어 {battleSlotName} 칸이 열렸다.\n[{room.props.chest}]을(를) 열어 보자."
+            "body": "{battleItemTier}이(가) 돼서 {battleSlotName} 칸이 열렸어유!\n[{room.props.chest}]을(를) 열어 봐유!"
           },
           {
             "targets": [
               "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"gear\"]"
             ],
-            "body": "[{gearTitle}] 탭을 눌러 보자."
+            "body": "[{gearTitle}] 탭을 눌러 봐유!"
           }
         ],
         "act": {
@@ -309,13 +309,13 @@
             "targets": [
               "@.bha-prop--chest"
             ],
-            "body": "[{room.props.chest}]을(를) 열어 보자."
+            "body": "[{room.props.chest}]을(를) 열어 봐유!"
           },
           {
             "targets": [
               "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"gear\"]"
             ],
-            "body": "[{gearTitle}] 탭을 눌러 보자."
+            "body": "[{gearTitle}] 탭을 눌러 봐유!"
           },
           {
             "targets": [
@@ -336,13 +336,13 @@
             "targets": [
               "@.bha-prop--altar"
             ],
-            "body": "{tier4}이(가) 되어 {training.title}을(를) 할 수 있다.\n[{room.props.altar}]을(를) 눌러 보자."
+            "body": "{tier4}이(가) 돼서 이제 {training.title}을(를) 할 수 있어유!\n[{room.props.altar}]을(를) 눌러 봐유!"
           },
           {
             "targets": [
               "@[data-hall=\"train\"]"
             ],
-            "body": "[{training.title}]을(를) 골라 보자."
+            "body": "[{training.title}]을(를) 골라 봐유!"
           }
         ],
         "act": {
@@ -359,13 +359,13 @@
             "targets": [
               "@.bha-prop--altar"
             ],
-            "body": "[{room.props.altar}]을(를) 눌러 보자."
+            "body": "[{room.props.altar}]을(를) 눌러 봐유!"
           },
           {
             "targets": [
               "@[data-hall=\"train\"]"
             ],
-            "body": "[{training.title}]을(를) 골라 보자."
+            "body": "[{training.title}]을(를) 골라 봐유!"
           },
           {
             "targets": [
@@ -386,13 +386,13 @@
             "targets": [
               "@.bha-prop--outside"
             ],
-            "body": "{tier4}이(가) 되어 {rankBattleName}에 나갈 수 있다.\n[{room.props.outside}]을(를) 눌러 보자."
+            "body": "{tier4}이(가) 돼서 {rankBattleName}에 나갈 수 있어유!\n[{room.props.outside}]을(를) 눌러 봐유!"
           },
           {
             "targets": [
               "@.bha-worldmap [data-place=\"rank\"]"
             ],
-            "body": "[{rankBattleName}]으로 가 보자."
+            "body": "[{rankBattleName}](으)로 가 봐유!"
           }
         ],
         "act": {
@@ -409,13 +409,13 @@
             "targets": [
               "@.bha-prop--outside"
             ],
-            "body": "[{room.props.outside}]을(를) 눌러 보자."
+            "body": "[{room.props.outside}]을(를) 눌러 봐유!"
           },
           {
             "targets": [
               "@.bha-worldmap [data-place=\"rank\"]"
             ],
-            "body": "[{rankBattleName}]으로 가 보자."
+            "body": "[{rankBattleName}](으)로 가 봐유!"
           },
           {
             "targets": [
@@ -436,13 +436,13 @@
             "targets": [
               "@.bha-prop--chest"
             ],
-            "body": "{ascension.name}을(를) 클리어해 장신구 칸 3개가 열렸다.\n[{room.props.chest}]을(를) 열어 보자."
+            "body": "{ascension.name}을(를) 클리어해서 장신구 칸 3개가 열렸어유!\n[{room.props.chest}]을(를) 열어 봐유!"
           },
           {
             "targets": [
               "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"gear\"]"
             ],
-            "body": "[{gearTitle}] 탭을 눌러 보자."
+            "body": "[{gearTitle}] 탭을 눌러 봐유!"
           }
         ],
         "act": {
@@ -459,13 +459,13 @@
             "targets": [
               "@.bha-prop--chest"
             ],
-            "body": "[{room.props.chest}]을(를) 열어 보자."
+            "body": "[{room.props.chest}]을(를) 열어 봐유!"
           },
           {
             "targets": [
               "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"gear\"]"
             ],
-            "body": "[{gearTitle}] 탭을 눌러 보자."
+            "body": "[{gearTitle}] 탭을 눌러 봐유!"
           },
           {
             "targets": [
@@ -486,19 +486,19 @@
             "targets": [
               "@.bha-room--home .bha-prop--outside"
             ],
-            "body": "{ascension.name}을(를) 클리어해 {smith}이(가) 문을 열었다.\n[{room.props.outside}]을(를) 눌러 보자."
+            "body": "{ascension.name}을(를) 클리어해서 {smith}이(가) 문을 열었어유!\n[{room.props.outside}]을(를) 눌러 봐유!"
           },
           {
             "targets": [
               "@.bha-worldmap [data-place=\"market\"]"
             ],
-            "body": "[{marketName}]으로 가 보자."
+            "body": "[{marketName}](으)로 가 봐유!"
           },
           {
             "targets": [
               "@[data-spot=\"smith\"]"
             ],
-            "body": "[{smith}]을(를) 눌러 보자."
+            "body": "[{smith}]을(를) 눌러 봐유!"
           }
         ],
         "act": {
@@ -515,19 +515,19 @@
             "targets": [
               "@.bha-room--home .bha-prop--outside"
             ],
-            "body": "[{room.props.outside}]을(를) 눌러 보자."
+            "body": "[{room.props.outside}]을(를) 눌러 봐유!"
           },
           {
             "targets": [
               "@.bha-worldmap [data-place=\"market\"]"
             ],
-            "body": "[{marketName}]으로 가 보자."
+            "body": "[{marketName}](으)로 가 봐유!"
           },
           {
             "targets": [
               "@[data-spot=\"smith\"]"
             ],
-            "body": "[{smith}]을(를) 눌러 보자."
+            "body": "[{smith}]을(를) 눌러 봐유!"
           },
           {
             "targets": [
@@ -548,13 +548,13 @@
             "targets": [
               "@.bha-prop--chest"
             ],
-            "body": "처음 환생한 기념으로 펫 한 마리가 따라왔다.\n[{room.props.chest}]을(를) 열어 보자."
+            "body": "처음 환생한 기념으로 펫 한 마리가 따라왔어유!\n[{room.props.chest}]을(를) 열어 봐유!"
           },
           {
             "targets": [
               "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"pet\"]"
             ],
-            "body": "[펫] 탭을 눌러 보자."
+            "body": "[펫] 탭을 눌러 봐유!"
           }
         ],
         "act": {
@@ -571,13 +571,13 @@
             "targets": [
               "@.bha-prop--chest"
             ],
-            "body": "[{room.props.chest}]을(를) 열어 보자."
+            "body": "[{room.props.chest}]을(를) 열어 봐유!"
           },
           {
             "targets": [
               "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"pet\"]"
             ],
-            "body": "[펫] 탭을 눌러 보자."
+            "body": "[펫] 탭을 눌러 봐유!"
           },
           {
             "targets": [
@@ -598,19 +598,19 @@
             "targets": [
               "@.bha-prop--chest"
             ],
-            "body": "처음 환생해 출정품 칸이 열렸다.\n[{room.props.chest}]을(를) 열어 보자."
+            "body": "처음 환생해서 출정품 칸이 열렸어유!\n[{room.props.chest}]을(를) 열어 봐유!"
           },
           {
             "targets": [
               "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"items\"]"
             ],
-            "body": "[소모품] 탭을 눌러 보자."
+            "body": "[소모품] 탭을 눌러 봐유!"
           },
           {
             "targets": [
               "@.bha-itemtab[data-tab=\"sortie\"]"
             ],
-            "body": "[출정품]을 눌러 보자."
+            "body": "[출정품]을 눌러 봐유!"
           }
         ],
         "act": {
@@ -627,19 +627,19 @@
             "targets": [
               "@.bha-prop--chest"
             ],
-            "body": "[{room.props.chest}]을(를) 열어 보자."
+            "body": "[{room.props.chest}]을(를) 열어 봐유!"
           },
           {
             "targets": [
               "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"items\"]"
             ],
-            "body": "[소모품] 탭을 눌러 보자."
+            "body": "[소모품] 탭을 눌러 봐유!"
           },
           {
             "targets": [
               "@.bha-itemtab[data-tab=\"sortie\"]"
             ],
-            "body": "[출정품]을 눌러 보자."
+            "body": "[출정품]을 눌러 봐유!"
           },
           {
             "targets": [
@@ -660,13 +660,13 @@
             "targets": [
               "@.bha-prop--chest"
             ],
-            "body": "[{room.props.chest}]에 [무기] 탭이 생겼다.\n[{room.props.chest}]을(를) 열어 보자."
+            "body": "[{room.props.chest}]에 [무기] 탭이 생겼어유!\n[{room.props.chest}]을(를) 열어 봐유!"
           },
           {
             "targets": [
               "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"weapon\"]"
             ],
-            "body": "[무기] 탭을 눌러 보자."
+            "body": "[무기] 탭을 눌러 봐유!"
           }
         ],
         "act": {
@@ -683,13 +683,13 @@
             "targets": [
               "@.bha-prop--chest"
             ],
-            "body": "[{room.props.chest}]을(를) 열어 보자."
+            "body": "[{room.props.chest}]을(를) 열어 봐유!"
           },
           {
             "targets": [
               "@.bha-lcdpage__aside .bha-itemtab[data-tab=\"weapon\"]"
             ],
-            "body": "[무기] 탭을 눌러 보자."
+            "body": "[무기] 탭을 눌러 봐유!"
           },
           {
             "targets": [
@@ -729,7 +729,7 @@
             "targets": [
               "@.bha-prop--hogyoku"
             ],
-            "body": "[붕옥]을 눌러 붕옥 화면을 열어 보자."
+            "body": "[붕옥]을 눌러 붕옥 화면을 열어 봐유!"
           }
         ],
         "act": {
@@ -746,7 +746,7 @@
             "targets": [
               "@.bha-prop--hogyoku"
             ],
-            "body": "[붕옥]을 눌러 붕옥 화면을 열어 보자."
+            "body": "[붕옥]을 눌러 붕옥 화면을 열어 봐유!"
           },
           {
             "targets": [
@@ -767,7 +767,7 @@
             "targets": [
               "@.bha-prop--hogyoku"
             ],
-            "body": "두 캐릭터 모두 스토리 모험 3챕터 보스를 쓰러뜨렸다.\n[붕옥]을 눌러 보자."
+            "body": "두 캐릭터 모두 스토리 모험 3챕터 보스를 쓰러뜨렸어유!\n[붕옥]을 눌러 봐유!"
           }
         ],
         "act": {
@@ -784,7 +784,7 @@
             "targets": [
               "@.bha-prop--hogyoku"
             ],
-            "body": "[붕옥]을 눌러 보자."
+            "body": "[붕옥]을 눌러 봐유!"
           },
           {
             "targets": [
@@ -807,19 +807,19 @@
             "targets": [
               "@.bha-prop--outside"
             ],
-            "body": "모험 중 {wanderer}과(와) 마주치면 그때부터 {wandererMinutes}분 동안 {marketName}에 와 있다.\n{worldmap.name}(으)로 나가 보자."
+            "body": "모험 중에 {wanderer}과(와) 마주치면 그때부터 {wandererMinutes}분 동안 {marketName}에 와 있어유!\n{worldmap.name}(으)로 나가 봐유!"
           },
           {
             "targets": [
               "@.bha-worldmap [data-place=\"market\"]"
             ],
-            "body": "{marketName}(으)로 가자."
+            "body": "{marketName}(으)로 가 봐유!"
           },
           {
             "targets": [
               "@[data-spot=\"wanderer\"]"
             ],
-            "body": "{wanderer}을(를) 누르면 품목 창이 열린다."
+            "body": "{wanderer}을(를) 누르면 품목 창이 열려유!"
           }
         ]
       },
@@ -860,13 +860,13 @@
           "targets": [
             "@.bha-prop--outside"
           ],
-          "body": "이제 모험을 떠나자.\n{outsideName}(으)로 나가 보자."
+          "body": "이제 모험을 떠나 봐유!\n{outsideName}(으)로 나가 봐유!"
         },
         {
           "targets": [
             "@.bha-worldmap [data-place=\"adventure\"]"
           ],
-          "body": "{worldName} 지도다.\n{adventureName}(으)로 떠나 보자."
+          "body": "{worldName} 지도예유!\n{adventureName}(으)로 떠나 봐유!"
         }
       ]
     }
