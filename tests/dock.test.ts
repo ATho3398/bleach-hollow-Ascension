@@ -23,7 +23,7 @@ describe('독 펼침 상태', () => {
 
 describe('먹이 5종', () => {
   it('14종(3유형, GDD 235장 · 239장 특식 6종)이고 종족마다 이름이 모두 있다(종족 id 분기 없이 설정에서 읽는다)', () => {
-    expect(FOOD_IDS).toHaveLength(18); // + 첫 끼니 (GDD 241-B 5)
+    expect(FOOD_IDS).toHaveLength(17); // C.919 잔칫상 삭제 // + 첫 끼니 (GDD 241-B 5)
     expect(Object.keys(BALANCE.provisional.nest.foods).sort()).toEqual([...FOOD_IDS].sort());
     for (const f of FACTIONS) for (const id of FOOD_IDS) expect(f.foodNames[id].length).toBeGreaterThan(0);
   });
@@ -42,7 +42,7 @@ describe('먹이 5종', () => {
     expect(n.hunger).toBe(Math.max(0, 90 - foodEffect('tonic').hunger));
     expect(n.condition).toBe(50 + foodEffect('tonic').condition);
     n.hunger = 3;
-    doNestAction(n, 'feed', 'feast');
+    doNestAction(n, 'feed', 'flesh'); // C.919 잔칫상 삭제 — 배부름 큰 특식
     expect(n.hunger).toBe(0);
     n.condition = 98;
     doNestAction(n, 'feed', 'tonic');

@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 286; // C.917 (GDD 5-1·5-7 v6.633, 사용자 2026-12-17 "아니 이미 골드 존나 떠서 상점 가격 늘린건데 드랍을 왜 또 늘려 아 / 나중에 다른 던전으로 벌면 되니까 드랍 골드는 롤백시켜"): 모험 드랍 골드 C.915 ×25 취소(전투 150·500 → 6·20 · 보스 2500 → 100 · 갈림길 625 → 25 · 보물 500~1000 → 20~40 · 중복 펫 1000 → 40) · 판매가 옛 값(sell.prices·wandererGrade ÷25 · 장비 sellGold 75~1250 → 15~250 · shopRate 0.5 → 0.02 · confirmAt 2500 → 100). 사는 값·대기 보상·과식·먹이 확률·탑·요일던전 골드는 C.915 그대로
+export const BALANCE_VERSION = 287; // C.919 (GDD 4·5절 v6.635, 사용자 2026-12-17 "먹이 통째로 삭제"): 특식 잔칫상(feast) 삭제 — foods·팔기 값·강적 드롭 5·떠돌이 상인 값·보물 먹이 17·보스 보상 먹이 feast → tonic(provisional)·떠돌이 상인 큰 식량 상자 삭제(값 삭제·진열 몫은 작은 식량 상자 줄에 더함·첫 방문 영웅 자리 = w-hp-potion 치료제, provisional). 그 밖 수치 그대로
+// 이전: BALANCE_VERSION = 286; // C.917 (GDD 5-1·5-7 v6.633, 사용자 2026-12-17 "아니 이미 골드 존나 떠서 상점 가격 늘린건데 드랍을 왜 또 늘려 아 / 나중에 다른 던전으로 벌면 되니까 드랍 골드는 롤백시켜"): 모험 드랍 골드 C.915 ×25 취소(전투 150·500 → 6·20 · 보스 2500 → 100 · 갈림길 625 → 25 · 보물 500~1000 → 20~40 · 중복 펫 1000 → 40) · 판매가 옛 값(sell.prices·wandererGrade ÷25 · 장비 sellGold 75~1250 → 15~250 · shopRate 0.5 → 0.02 · confirmAt 2500 → 100). 사는 값·대기 보상·과식·먹이 확률·탑·요일던전 골드는 C.915 그대로
 // 이전: BALANCE_VERSION = 285; // C.915 (GDD 3-5·3-8·4-5·5절 v6.631, 사용자 2026-12-17 경제·먹이·대기 보상 — provisional): expedition.foodRate 0.15 → 0.07(1챕터 바퀴당 먹이 나올 확률 47% → 24%) · nest.feedLimit 삭제 → nest.overfeed { freeTimes 2·bondLoss 1·maxHpCut 0.1 } · idle.fullHour steps·ev 삭제(골드 × 깬 가장 높은 스테이지 ★ 배율) · 골드 경제: 수입(전투 6·20 → 150·500, 보스 100 → 2500, 갈림길·보물·탑·요일던전·펫 중복 ×25) · 값(상점·약·소모품·우라하라·상인·초기화권·입장권·대장장이·무기·펫 강화 ×25, 팔기 ×25, 장비 팔기 ×5) · 특성 뽑기 850 → 100000 · 타일 뽑기 300 → 100000 · 희귀 타일 꾸러미 60 → 150000 · 장비 상점 120 → 30000. 전투 수치 그대로
 // 이전: BALANCE_VERSION = 284; // C.910 (GDD 6-7 v6.625, 마스터BA — provisional): adventure.stageMap.bossRoomScale 에 gold 신설(1-1 0.05 · 1-2·1-3 0.06 — 보스방 강적 클리어 골드 = 옛 보스방 골드 약 3) · 구급상자 nest.medicinePrices·wanderer w-med-cure 120 → 70(한 판 골드 39~48 기준 1~2판). 전투 수치 그대로
 // 이전: BALANCE_VERSION = 283; // C.909 (GDD 5절·6-7 v6.624 검수490, 마스터BA — provisional): nest.medicinePrices med-cure 210 → 120 · wanderer w-med-cure 210 → 120 · nest.consumableShopMedicine [med-cure] 신설(소모품 상점 약 탭) · adventure.stageMap.bossRoomScale 신설(1-1 체력 ×2 · 1-2 ×1.25 · 1-3 ×1.5 — 1챕터 보스방 강적, maps/ch1.json boss). 전투 수치 그대로
@@ -546,7 +547,7 @@ export const BALANCE = {
      *  jadeToGold: 영옥으로 산 물건을 팔 때 영옥 1 = 골드 n (지금 영옥 물건은 전부 영구 해금이라 팔 수 없음 — 표만). confirmAt: 한 번에 이 골드 이상이면 확인 창 */
     sell: {
       shopRate: 0.02, // C.917: 0.5 → 0.02 — 산 값이 C.915 에 ×25 가 됐으니 판매가는 옛 값(옛 산 값 × 0.5)과 같게 (사용자 "판매로 골드 불어나지 않게", 마스터BB)
-      prices: { 'food-sushi': 15, 'food-roast': 15, 'food-fizz': 15, 'food-mushroom': 15, 'food-elixir': 200, 'food-relic': 600, 'food-tutorial': 1, 'food-flesh': 80, 'food-purify': 80, 'food-tonic': 50, 'food-feast': 70, 'food-scrap': 6, 'food-basic': 17, 'food-hearty': 30 } as Record<string, number>, // C.591: 상점에서 빠진 식은 죽·주먹밥·군고구마 = 옛 산 값 절반 그대로
+      prices: { 'food-sushi': 15, 'food-roast': 15, 'food-fizz': 15, 'food-mushroom': 15, 'food-elixir': 200, 'food-relic': 600, 'food-tutorial': 1, 'food-flesh': 80, 'food-purify': 80, 'food-tonic': 50, 'food-scrap': 6, 'food-basic': 17, 'food-hearty': 30 } as Record<string, number>, // C.591: 상점에서 빠진 식은 죽·주먹밥·군고구마 = 옛 산 값 절반 그대로
       wandererGrade: { normal: 20, rare: 60, epic: 150, legendary: 300 } as Record<string, number>,
       jadeToGold: 10,
       confirmAt: 100,
@@ -561,7 +562,7 @@ export const BALANCE = {
       normalTable: { basic: 10, hearty: 10, sushi: 10, fizz: 10, mushroom: 10, roast: 10 } as Record<string, number>, // C.387 (GDD 235장): 일반 6종 같은 비율 (옛 간식 50·고기 35·사냥감 15)
       /** 강적을 이기면 확정 1개 + 이 확률로 1개 더 */
       eliteExtraChance: 0.3,
-      eliteTable: { basic: 10, hearty: 10, sushi: 10, fizz: 10, mushroom: 10, roast: 10, feast: 5, tonic: 5, elixir: 5, relic: 5, flesh: 5, purify: 5 } as Record<string, number>, // C.391: 특식 6종. C.387 (GDD 235장 1): 특식은 강적부터 약 25% (옛 사냥감 40·보양 40·잔치 20)
+      eliteTable: { basic: 10, hearty: 10, sushi: 10, fizz: 10, mushroom: 10, roast: 10, tonic: 5, elixir: 5, relic: 5, flesh: 5, purify: 5 } as Record<string, number>, // C.391: 특식 6종. C.387 (GDD 235장 1): 특식은 강적부터 약 25% (옛 사냥감 40·보양 40·잔치 20)
       /** 휴식 타일을 지나면 간식 +이 값 */
       restSnack: 1,
       /** 막힘 방지: 원정에서 돌아왔을 때 먹이가 하나도 없으면 간식 이만큼 */
@@ -1688,7 +1689,7 @@ export const BALANCE = {
       /** 기믹 summon (GDD 35장, C.84): everySeconds 마다 졸개 1마리(한 번에 1마리). 졸개 체력 = 기본 공격 hpInAttacks 회분(내 피해를 먼저 받는 방패), attackSeconds 마다 기본 공격 attackInAttacks 회분 */
       summon: { everySeconds: 20, hpInAttacks: 6, attackSeconds: 3, attackInAttacks: 0.1 },
       /** firstJade = 보스 첫 처치 영옥 (C.734: 옛 스토리 보스 첫 처치 → 스토리 모험 끝방 보스 첫 처치 — 보스 도감 처치 0 → 1) */
-      reward: { gold: 100, food: 'feast', firstJade: 0 }, // C.840: firstJade 10 → 0 (모험에서 영옥 없음 — 스테이지 클리어 1개만)
+      reward: { gold: 100, food: 'tonic', firstJade: 0 }, // C.840: firstJade 10 → 0 (모험에서 영옥 없음 — 스테이지 클리어 1개만)
       /** 옛 자유 원정 등장 (GDD 37장, C.86 — 자유 모험이 없어져 쓰지 않음, 옛 바퀴 원정 코드만): freeFromLap 바퀴째부터 바퀴 시작마다 freeChance (원정당 최대 1번).
        *  보상 골드 = reward.gold × 원정 골드 배율(★·연속), 먹이 = reward.food. 첫 처치 영옥·칭호 없음 */
       freeChance: 0.1,
@@ -1734,11 +1735,11 @@ export const BALANCE = {
       /** ③ 이벤트 타일 */
       events: {
         /** 상인: 판매 줄 수(먹이 2 + 타일 1), 가격(골드) */
-        merchant: { foodOffers: 2, prices: { snack: 375, scrap: 250, basic: 625, hearty: 625, sushi: 625, fizz: 625, mushroom: 625, roast: 625, tonic: 3000, feast: 3000, flesh: 2500, elixir: 3000, purify: 2500, relic: 3750, tile: 50000 } as Record<string, number> },
+        merchant: { foodOffers: 2, prices: { snack: 375, scrap: 250, basic: 625, hearty: 625, sushi: 625, fizz: 625, mushroom: 625, roast: 625, tonic: 3000, flesh: 2500, elixir: 3000, purify: 2500, relic: 3750, tile: 50000 } as Record<string, number> },
         /** 제단: 리스크 +risk 대신 장착 특성 하나 위력 +traitPower (이번 원정 동안) */
         altar: { risk: 15, traitPower: 0.1 },
         /** 보물: foodChance 로 희귀 먹이 1(표), 아니면 골드 gold[0]~gold[1] */
-        treasure: { foodChance: 0.5, foodTable: { tonic: 17, feast: 17, flesh: 16, elixir: 17, purify: 16, relic: 17 } as Record<string, number>, gold: [20, 40] as [number, number] },
+        treasure: { foodChance: 0.5, foodTable: { tonic: 17, flesh: 16, elixir: 17, purify: 16, relic: 17 } as Record<string, number>, gold: [20, 40] as [number, number] },
         /** 함정: 다음 전투 시작 체력 비율, 이기면 보상 배율 */
         trap: { startHpFraction: 0.8, rewardMult: 1.25 },
         /** 갈림길: 다음 전투 보호막(최대 체력 비율) / 골드 */
@@ -1823,7 +1824,6 @@ export const BALANCE = {
         mushroom: { type: 'normal' },
         roast: { type: 'normal' },
         // 특식 = 득실이 있는 6종 (C.391, GDD 239장 3 — 좋은 것만 있는 특식 없음): 대식 · 응축 · 살점 · 재생 · 정화 · 진상품. 옛 4종 id 그대로 이어받음
-        feast: { type: 'special', hunger: 40, condition: -15 }, // 대식: 배부름 크게, 컨디션 −15
         tonic: { type: 'special', hunger: 8, condition: 25 }, // 응축: 컨디션 +25, 배부름 적음
         flesh: { type: 'special', hunger: 20, risk: 20 }, // 살점: 배부름 꽤, 리스크 게이지 +20
         elixir: { type: 'special', hunger: 10, hpFull: true, condition: -10 }, // 재생: 체력 가득, 컨디션 −10
@@ -2065,8 +2065,7 @@ export const BALANCE = {
         { items: ['w-hp-potion'], pct: [2.4, 3.5, 3.6, 2.4] },
         { items: ['w-calm-deep', 'w-wake-deep'], pct: [4.8, 5.8, 4.7, 2.4] },
         { items: ['w-soul-elixir'], pct: [0, 0.6, 2.4, 3.6] },
-        { items: ['w-snack-crate'], pct: [7.2, 4.7, 2.4, 1.2] },
-        { items: ['w-feast-crate'], pct: [1.2, 2.3, 3.6, 3.6] },
+        { items: ['w-snack-crate'], pct: [8.4, 7.0, 6.0, 4.8] }, // C.919: 옛 큰 식량 상자 몫(1.2·2.3·3.6·3.6)을 더함 — 티어 합 100 유지 (provisional)
         { items: ['w-hg-soul', 'w-hg-shard', 'w-hg-essence'], pct: [10.8, 9.4, 8.3, 6] },
         { items: ['w-ev-reset-1'], pct: [4.8, 3.5, 2.4, 1.2] },
         { items: ['w-ev-reset-10'], pct: [1.2, 2.3, 3.6, 3.6] },
@@ -2095,7 +2094,7 @@ export const BALANCE = {
       ] as Record<string, number>[],
       /** 첫 방문 (GDD 5-5 v6.333 '첫 마주침 → 우라하라 안내 + 첫 품목 고정·반값', C.618 — 사용자 "일단 임의로 고정시키고, 템값 반값"): 처음 마주친 방문의 품목 4칸은 무작위 대신 이 목록(등급마다 하나 —
        *  해금과 상관없이 바로 쓰는 것만: 작은 먹이 상자·깊은 정화제·큰 먹이 상자·영혼 정수), 값 = 정가 × priceRate 내림(최소 1). 두 번째 방문부터 무작위·정가 */
-      firstVisit: { items: ['w-snack-crate', 'w-calm-deep', 'w-feast-crate', 'w-soul-elixir'] as string[], priceRate: 0.5 },
+      firstVisit: { items: ['w-snack-crate', 'w-calm-deep', 'w-hp-potion', 'w-soul-elixir'] as string[], priceRate: 0.5 },
       /** 특별 품목 (상인 전용, 목록·이름·등급은 src/data/shop/wanderer.json): 골드 가격 · 효과량 */
       items: {
         'w-snack-crate': { price: 2250, amount: 3 },
@@ -2107,7 +2106,6 @@ export const BALANCE = {
         'w-bp': { price: 12500, amount: 1 },
         'w-bp-legend': { price: 37500, amount: 1 }, // C.681 전설 설계도 15종 공통 값 (옛 우라하라 전설 장비 1500 그대로 — 사용자 "전설 설계도는 3티어이상에서만") // C.681 영웅 설계도 22종 공통 값 (옛 떠돌이 영웅 장비 700 보다 낮게 — 제작에 재료·골드가 더 든다)
         'w-rare-tile': { price: 150000, amount: 1 },
-        'w-feast-crate': { price: 9500, amount: 2 },
         'w-soul-elixir': { price: 17500, amount: 100 },
         'w-pet-egg': { price: 15000, amount: 1 },
         // 장비 (GDD 91장 2번, C.150): 품목 등급 = 장비 등급, 안 가진 종류 우선 없이 종류 무작위 1개 → 보관함 장비 탭

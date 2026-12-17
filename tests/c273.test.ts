@@ -39,9 +39,9 @@ describe('180장 2 온천 가득 안내', () => {
 describe('180장 3 먹이 배부름 약 ×1.6 → 235장 3유형 (C.387)', () => {
   const F = { basic: foodEffect('basic') };
   it('유형별 (C.391 GDD 239장): 싸구려 4 · 일반 8 · 특식은 먹이마다, feedHunger 8, 한도 삭제 → 과식(C.915)', () => {
-    expect((['snack', 'basic', 'hearty', 'tonic', 'feast'] as const).map((f) => foodEffect(f).hunger)).toEqual([4, 8, 8, 8, 40]);
+    expect((['snack', 'basic', 'hearty', 'tonic'] as const).map((f) => foodEffect(f).hunger)).toEqual([4, 8, 8, 8]); // C.919 잔칫상 삭제
     expect(BALANCE.provisional.nest.feedHunger).toBe(8);
-    expect((['snack', 'basic', 'hearty', 'tonic', 'feast'] as const).map((f) => foodEffect(f).condition)).toEqual([0, 0, 0, 25, -15]);
+    expect((['snack', 'basic', 'hearty', 'tonic'] as const).map((f) => foodEffect(f).condition)).toEqual([0, 0, 0, 25]);
     expect('feedLimit' in BALANCE.provisional.nest).toBe(false); // C.915 한도 삭제
     expect(BALANCE.provisional.nest.overfeed).toEqual({ freeTimes: 2, bondLoss: 1, maxHpCut: 0.1 });
   });

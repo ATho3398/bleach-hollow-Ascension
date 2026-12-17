@@ -71,17 +71,16 @@ describe('234장 3: 같은 먹이 10분에 2개 → C.915 삭제 (과식으로, 
 describe('235장: 먹이 3유형', () => {
   it('14종 = 일반 6 · 특식 6 · 싸구려 2 (C.391 GDD 239장: 특식 살점·정화 추가), 옛 id 매핑(간식 → 싸구려, 고기·사냥감 → 일반, 보양·잔치 → 특식)', () => {
     const by = (t: string) => FOOD_IDS.filter((f) => foodTypeOf(f) === t);
-    expect(FOOD_IDS).toHaveLength(18); // C.718 + 말린 생선·오리히메 특제 요리 // C.711 + 보급 '간편식'(instant) // + 튜토리얼 전용 '첫 끼니'(GDD 241-B 5, 특식 유형·공용 이름)
+    expect(FOOD_IDS).toHaveLength(17); // C.919 잔칫상 삭제 // C.718 + 말린 생선·오리히메 특제 요리 // C.711 + 보급 '간편식'(instant) // + 튜토리얼 전용 '첫 끼니'(GDD 241-B 5, 특식 유형·공용 이름)
     expect(by('normal')).toHaveLength(6);
-    expect(by('special')).toEqual(['feast', 'tonic', 'flesh', 'elixir', 'purify', 'relic', 'orihime', 'tutorial']);
+    expect(by('special')).toEqual(['tonic', 'flesh', 'elixir', 'purify', 'relic', 'orihime', 'tutorial']);
     expect(by('cheap')).toEqual(['snack', 'scrap', 'instant', 'driedfish']);
     expect([foodTypeOf('basic'), foodTypeOf('hearty')]).toEqual(['normal', 'normal']);
     for (const id of ['hollow', 'shinigami'] as const) for (const f of FOOD_IDS) expect(getFaction(id).foodNames[f].length).toBeGreaterThan(0);
   });
   it('특식 = 먹이마다 배부름 + 득실 (C.391 GDD 239장): 대식 · 응축 · 살점 · 재생 · 정화 · 진상품(판매가 = 넘침 골드)', () => {
     const n = newNest(T);
-    Object.assign(n, { hunger: 100, risk: 10, condition: 20, hpFraction: 0.3, bond: 10 });
-    doNestAction(n, 'feed', 'feast', T); // 배부름 40, 컨디션 −15
+    Object.assign(n, { hunger: 60, risk: 10, condition: 5, hpFraction: 0.3, bond: 10 }); // C.919 잔칫상(대식) 삭제 — 옛 대식 먹은 뒤 값에서 시작
     expect([n.hunger, n.risk, n.condition]).toEqual([60, 10, 5]);
     doNestAction(n, 'feed', 'tonic', T); // 배부름 8, 컨디션 +25
     expect([n.hunger, n.condition]).toEqual([52, 30]);
@@ -93,7 +92,7 @@ describe('235장: 먹이 3유형', () => {
     doNestAction(n, 'feed', 'purify', T); // 배부름 5, 리스크 −15, 교감 −1
     expect([n.hunger, n.risk, n.bond]).toEqual([17, 15, bond - 1]);
     expect(foodEffect('relic')).toMatchObject({ hunger: 10, condition: 0, risk: 0 });
-    expect(NX.foods.feast).toMatchObject({ hunger: 40, condition: -15 });
+    expect((NX.foods as Record<string, unknown>).feast).toBeUndefined(); // C.919 잔칫상 삭제
     expect(NX.foods.tonic).toMatchObject({ hunger: 8, condition: 25 });
     expect(NX.foods.flesh).toMatchObject({ hunger: 20, risk: 20 });
     expect(NX.foods.elixir).toMatchObject({ hunger: 10, hpFull: true, condition: -10 });
@@ -137,7 +136,7 @@ describe('235장: 먹이 3유형', () => {
     expect(foodReactionOf('sushi', ['fire', 'water'])).toBe('like'); // 융합: 선호가 이긴다
     expect(foodReactionOf('basic', ['fire'])).toBe(null);
     expect(foodReactionOf('snack', ['fire'])).toBe('cheap');
-    expect(foodReactionOf('feast', ['fire'])).toBe(null);
+    expect(foodReactionOf('tonic', ['fire'])).toBe(null);
   });
   it('이름: 15종 모두 두 종족 공통 (C.708 — 특식 = 옛 사신 이름)', () => {
     const S = getFaction('shinigami');
@@ -179,7 +178,7 @@ describe('235장: 먹이 3유형', () => {
 
 describe('세이브 형식 70', () => {
   it('형식 70 · 문턱 54, 69 → 70 = 빈 foodStreak·dislikeRun 0, 옛 먹이 개수 그대로 + 새 종류 0', () => {
-    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([141, 87]); // C.777 형식 131 // C.767 형식 130 // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습
+    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([142, 87]); // C.919 형식 142 // C.777 형식 131 // C.767 형식 130 // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습
     const s = newSaveData('hollow', T) as unknown as Record<string, any>;
     delete s.nest.foodStreak;
     delete s.nest.dislikeRun;
@@ -189,8 +188,8 @@ describe('세이브 형식 70', () => {
     expect([s.nest.foodStreak, s.nest.dislikeRun]).toEqual([{}, 0]);
     s.meta.format = 69;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.meta.format).toBe(141); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
-    expect(m.shared.food).toMatchObject({ snack: 4, basic: 2, hearty: 1, tonic: 3, feast: 1, sushi: 0, elixir: 0, relic: 0, scrap: 0 });
+    expect(m.meta.format).toBe(142); // C.919 형식 142 (옛 141) // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.shared.food).toMatchObject({ snack: 4, basic: 2, hearty: 1, tonic: 4, sushi: 0, elixir: 0, relic: 0, scrap: 0 });
     expect(m.nest.foodStreak).toEqual({});
   });
 });

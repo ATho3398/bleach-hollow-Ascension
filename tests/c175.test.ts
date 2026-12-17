@@ -87,7 +87,7 @@ describe('102-2 쇠약·피곤', () => {
     n.condition = 30;
     passNestTime(n, 0.01, false, T + (CP.weakAfterHours + 0.11) * H);
     expect(n.tired).toBe(true);
-    doNestAction(n, 'feed', 'feast', T + 25 * H);
+    doNestAction(n, 'feed', 'basic', T + 25 * H); // C.919 잔칫상 삭제 — 일반 먹이로
     doNestAction(n, 'sleep', 'basic', T + 25 * H);
     expect(n.condition).toBeGreaterThan(CP.tiredCondition);
     expect([n.weakened, n.tired]).toEqual([true, true]);

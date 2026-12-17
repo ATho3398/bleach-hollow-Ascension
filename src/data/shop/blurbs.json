@@ -31,7 +31,6 @@
     "hearty": "{fullness}이(가) 찬다",
     "fizz": "{fullness}이(가) 찬다",
     "mushroom": "{fullness}이(가) 찬다",
-    "feast": "{fullness}이(가) 크게 차지만 컨디션이 떨어진다",
     "tonic": "컨디션이 크게 오르지만 {fullness}은(는) 조금",
     "flesh": "{fullness}이(가) 꽤 차지만 {risk}이(가) 오른다",
     "elixir": "체력이 가득 차지만 컨디션이 떨어진다",

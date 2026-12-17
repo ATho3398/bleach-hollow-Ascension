@@ -87,7 +87,8 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 141; // C.915 (GDD 3-5 v6.631): 둥지 overfeedCount·overfed(과식 셈·다음 모험 최대 체력 −, 옛 먹이 한도 대체). 140 → 141 변환 SAVE_MIGRATIONS[140](두 트랙 0·false)
+export const SAVE_FORMAT_VERSION = 142; // C.919 (GDD 4절 v6.635): 특식 잔칫상(feast) 삭제. 141 → 142 변환 SAVE_MIGRATIONS[141](가진 잔칫상·받을 보상·진행 중 원정의 잔칫상 → 영력 차(tonic) 같은 개수, 런 로그는 그대로)
+// 이전: SAVE_FORMAT_VERSION = 141; // C.915 (GDD 3-5 v6.631): 둥지 overfeedCount·overfed(과식 셈·다음 모험 최대 체력 −, 옛 먹이 한도 대체). 140 → 141 변환 SAVE_MIGRATIONS[140](두 트랙 0·false)
 // 이전: SAVE_FORMAT_VERSION = 140; // C.878 (GDD 6-11 v6.591): 런 로그 runs giveUp(모험 [포기]로 끝냄 + 건 컨디션 패널티, 선택) · 원정 gaveUp(선택). 139 → 140 변환 SAVE_MIGRATIONS[139](구조 보정 없음, 옛 기록 그대로)
 // 이전: SAVE_FORMAT_VERSION = 139; // C.870 (GDD 8-1·11-4 v6.584): 트랙 rebirth.evCapBonus(환생으로 오른 노력치 상한 몫, 능력치별 누적). 138 → 139 변환 SAVE_MIGRATIONS[138](옛 '환생마다 +340' × min(횟수, 5) 를 똑같이 나눠 이어 쓰기)
 // 이전: SAVE_FORMAT_VERSION = 138; // C.864 (GDD 6-17 자동 ④ v6.577): 트랙 칸 autoRunStop(자동 진행 종료 조건 — 우라하라 상점 조우 시, 기본 끔). 137 → 138 변환 SAVE_MIGRATIONS[137](트랙마다 기본값)
@@ -3336,8 +3337,36 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   139: () => {},
   // 형식 140 → 141 (C.915, GDD 3-5 v6.631): 과식 셈·패널티 — 옛 세이브는 0·false (옛 먹이 한도 칸 feedCount·foodStreak 은 그대로 남지만 한도로는 안 쓴다)
   140: (save) => forEachTrack(save, (t) => { if (isRec(t.nest)) Object.assign(t.nest as unknown as Record<string, unknown>, { overfeedCount: 0, overfed: false }); }),
+  // 141 → 142 (C.919, GDD 4절 v6.635): 특식 잔칫상(feast) 삭제 — 세이브 어디든(런 로그 빼고) 잔칫상 개수·id 를 영력 차(tonic)로 옮긴다
+  141: (save) => replaceRemovedFood(save as unknown, 'feast', 'tonic'),
   133: (save) => forEachTrack(save, (t) => { if (isRec(t.build) && Array.isArray(t.build.slots) && Array.isArray(t.build.owned) && isRec(t.evolution)) syncTrackFormMain(t); }), // C.798 메인 블록 1번 칸
 };
+
+/** 형식 141 → 142 (C.919): 없어진 먹이 id(from)를 다른 먹이(to)로 옮긴다. { from: n } 개수는 to 에 더하고, [from, n] 짝·문자열 from 은 to 로 바꾼다.
+ *  개수가 아닌 from 키(같은 먹이 기록 등)는 지운다. 런 로그(runLog)는 지난 기록이라 그대로 둔다 */
+function replaceRemovedFood(node: unknown, from: string, to: string): void {
+  if (Array.isArray(node)) {
+    for (let i = 0; i < node.length; i++) {
+      const v = node[i];
+      if (v === from) node[i] = to;
+      else replaceRemovedFood(v, from, to);
+    }
+    return;
+  }
+  if (!isRec(node)) return;
+  const r = node as Record<string, unknown>;
+  for (const k of Object.keys(r)) {
+    if (k === 'runLog') continue;
+    const v = r[k];
+    if (k === from) {
+      if (typeof v === 'number' && Number.isFinite(v)) r[to] = (typeof r[to] === 'number' && Number.isFinite(r[to] as number) ? (r[to] as number) : 0) + v;
+      delete r[k];
+      continue;
+    }
+    if (v === from) r[k] = to;
+    else replaceRemovedFood(v, from, to);
+  }
+}
 
 /** 형식 136 → 137 (C.850, GDD 15절 '시작 모습·속성 스킨'): 캐릭터 트랙마다 진화 상태 lifeElementAbsorbs = 런 로그 흡수 기록(흡수함·속성 있음·능력치만 아님)의 속성별 수와
  *  지금 단계 elementAbsorbs 중 큰 값. 종족 설정 startSkin 이 있는 트랙이면 그 스킨을 슬롯 공유 보유 목록에 넣는다(장착은 안 한다 — 지금 모습 그대로) */

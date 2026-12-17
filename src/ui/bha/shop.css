@@ -402,3 +402,10 @@
 .bha-costcard.is-short .bha-costcard__num { color: var(--bha-danger); }
 .bha-costlines { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--bha-sp-1); font-size: var(--bha-fs-sm); color: var(--bha-text-1); }
 .bha-costlines li + li { color: var(--bha-text-2); }
+
+/* ═════ 가챠 상점 (GDD 5-3, 2026-12-17): 카드 2장 = 수련장·특수던전 종류 카드(.bha-thall__*) 그대로 + 값 줄. 뽑기 창 = 상세 창(.bha-itemmodal--hero) 그대로 ═════ */
+.bha-gacha__cards { padding: var(--bha-sp-1); }
+.bha-gacha__card .bha-thall__icon { width: 64px; height: 64px; color: var(--bha-accent-hi); }
+.bha-gacha__card.is-locked .bha-thall__icon { color: var(--bha-text-3); }
+.bha-gacha__price { display: flex; align-items: center; gap: var(--bha-sp-1); }
+.bha-gacha__price .bha-icon { flex: none; width: 14px; height: 14px; }
