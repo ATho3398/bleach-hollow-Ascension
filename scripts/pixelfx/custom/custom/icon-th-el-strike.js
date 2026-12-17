@@ -4,11 +4,9 @@ import * as T from "./_th.js";
 export const meta = { name: "Icon: thunder strike", desc: "Dusk hills: a forked bolt strikes the ground.", tags: ["icon", "lightning", "thunder"], ...ICON, fps: 5, duration: 1, loop: true, options: { palette: T.GOLD, seed: 13 } };
 export function draw(p, t, o) {
   const C = T.C8(o.palette), R = T.R(o, t), deg = T.deg;
-  T.sky(p, ["#08081a", "#141430", "#27234a", "#4a3a5e", "#7a5468"]);
-  T.stars(p, T.R0(o), 12, -6);
-  T.bolt(p, C, R, 7, -24, -4, 13, { jag: 0.3, forks: 0.8, s: 1.0, light: 0.28 });
-  p.poly([[-24, 24], [-24, 15], [-15, 13], [-6, 14], [2, 12], [12, 15], [24, 12], [24, 24]], T.hex("#16121f"));
-  p.polyline([[-24, 15], [-15, 13], [-6, 14], [2, 12], [12, 15], [24, 12]], T.hex("#5a4256"));
-  T.scorch(p, -4, 13.5, 9, 1, 1);
-  p.glow(-4, 13, 12, C[4], 0.4);
+  T.sky(p);
+  T.ground(p, 14);
+  T.bolt(p, C, R, 7, -24, -4, 14, { jag: 0.3, forks: 0.8, s: 1.0, light: 0.28 });
+  T.scorch(p, -4, 14, 9, 1, 1);
+  p.glow(-4, 14, 12, C[4], 0.4);
 }

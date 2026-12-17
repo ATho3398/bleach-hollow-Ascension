@@ -1,173 +1,185 @@
 [
  {
-  "id": "el-bolt",
+  "id": "thunder-icon-1-bolt",
   "group": "속성",
   "name": "뇌 ① 번개",
   "kind": "effect",
   "note": "굵은 번개 한 줄기",
   "fx": "custom/icon-th-el-bolt",
-  "frame": 3
+  "fixed": true
  },
  {
-  "id": "el-orb",
-  "group": "속성",
-  "name": "뇌 ② 번개 구슬",
-  "kind": "effect",
-  "note": "빛 구슬 + 튀는 잔전류",
-  "fx": "custom/icon-th-el-orb",
-  "frame": 2
- },
- {
-  "id": "el-storm",
-  "group": "속성",
-  "name": "뇌 ③ 먹구름 벼락",
-  "kind": "illust",
-  "note": "밤 먹구름에서 땅으로 떨어지는 벼락",
-  "fx": "custom/icon-th-el-storm",
-  "frame": 1
- },
- {
-  "id": "el-sigil",
-  "group": "속성",
-  "name": "뇌 ④ 세 갈래 문장",
-  "kind": "effect",
-  "note": "고리 안 세 갈래 번개",
-  "fx": "custom/icon-th-el-sigil",
-  "frame": 2
- },
- {
-  "id": "el-strike",
+  "id": "thunder-icon-5-strike",
   "group": "속성",
   "name": "뇌 ⑤ 낙뢰",
   "kind": "illust",
-  "note": "저녁 언덕에 내리꽂히는 갈래 번개",
+  "note": "밤하늘·돌바닥에 내리꽂히는 갈래 번개",
   "fx": "custom/icon-th-el-strike",
-  "frame": 1
+  "fixed": true
+ },
+ {
+  "id": "hollow-thunder-tan",
+  "group": "스킬",
+  "name": "뇌 탄",
+  "kind": "effect",
+  "note": "호로 · 꼬리 끄는 번개 탄",
+  "fx": "custom/icon-th-s-tan",
+  "fixed": true
+ },
+ {
+  "id": "shinigami-thunder-gwi",
+  "group": "스킬",
+  "name": "뇌 귀",
+  "kind": "effect",
+  "note": "사신 · 귀도 진 위로 솟는 번개",
+  "fx": "custom/icon-th-s-gwi",
+  "fixed": true
+ },
+ {
+  "id": "hollow-thunder-gyo",
+  "group": "스킬",
+  "name": "뇌 교",
+  "kind": "effect",
+  "note": "호로 · 위아래 번개 송곳니",
+  "fx": "custom/icon-th-s-gyo",
+  "fixed": true
+ },
+ {
+  "id": "hollow-fire-thunder-hwamyeong",
+  "group": "스킬",
+  "name": "화명 송곳니",
+  "kind": "effect",
+  "note": "호로(불+뇌) · 불 송곳니를 감는 번개",
+  "fx": "custom/icon-th-s-hwamyeong",
+  "fixed": true
+ },
+ {
+  "id": "shinigami-fire-thunder-hwaryun",
+  "group": "스킬",
+  "name": "화륜 베기",
+  "kind": "illust",
+  "note": "사신(불+뇌) · 불 바퀴를 가르는 번개",
+  "fx": "custom/icon-th-s-hwaryun",
+  "fixed": true
+ },
+ {
+  "id": "el-zap",
+  "group": "속성",
+  "name": "뇌 ② 전류 매듭",
+  "kind": "effect",
+  "note": "lightning/zap-hit — 날아든 전류가 한 점에서 터지며 고사리 무늬로 번짐",
+  "fx": "custom/icon-th-el-zap",
+  "frame": 2,
+  "fixed": false
+ },
+ {
+  "id": "el-cloud",
+  "group": "속성",
+  "name": "뇌 ③ 먹구름 벼락",
+  "kind": "illust",
+  "note": "lightning/storm-cloud — 비 뿌리는 먹구름에서 떨어지는 벼락",
+  "fx": "custom/icon-th-el-cloud",
+  "frame": 18,
+  "fixed": false
+ },
+ {
+  "id": "el-burst",
+  "group": "속성",
+  "name": "뇌 ④ 플라스마 폭발",
+  "kind": "effect",
+  "note": "explosions/plasma-explosion — 번개 갈래가 튀는 빛 폭발",
+  "fx": "custom/icon-th-el-burst",
+  "frame": 1,
+  "fixed": false
  },
  {
   "id": "s-jo",
   "group": "스킬",
   "name": "뇌 조",
   "kind": "effect",
-  "note": "호로 · 번개 발톱 세 줄",
+  "note": "호로 · melee/claw-swipe 발톱 세 줄 + 잔전류",
   "fx": "custom/icon-th-s-jo",
-  "frame": 2
+  "frame": 1,
+  "fixed": false
  },
  {
   "id": "s-cham",
   "group": "스킬",
   "name": "뇌 참",
   "kind": "effect",
-  "note": "사신 · 잔전류 튀는 큰 베기",
+  "note": "사신 · melee/sword-slash 금빛 베기",
   "fx": "custom/icon-th-s-cham",
-  "frame": 2
- },
- {
-  "id": "s-tan",
-  "group": "스킬",
-  "name": "뇌 탄",
-  "kind": "effect",
-  "note": "호로 · 꼬리 끄는 번개 탄",
-  "fx": "custom/icon-th-s-tan",
-  "frame": 2
- },
- {
-  "id": "s-gwi",
-  "group": "스킬",
-  "name": "뇌 귀",
-  "kind": "effect",
-  "note": "사신 · 귀도 진 위로 솟는 번개",
-  "fx": "custom/icon-th-s-gwi",
-  "frame": 2
- },
- {
-  "id": "s-gyo",
-  "group": "스킬",
-  "name": "뇌 교",
-  "kind": "effect",
-  "note": "호로 · 위아래 번개 송곳니",
-  "fx": "custom/icon-th-s-gyo",
-  "frame": 4
+  "frame": 1,
+  "fixed": false
  },
  {
   "id": "s-gwon",
   "group": "스킬",
   "name": "뇌 권",
   "kind": "effect",
-  "note": "사신 · 주먹 꽂히는 번개 충격",
+  "note": "사신 · custom/punch 주먹 충격 + zap-hit 전류",
   "fx": "custom/icon-th-s-gwon",
-  "frame": 2
+  "frame": 2,
+  "fixed": false
  },
  {
   "id": "s-jeongwang-bal",
   "group": "스킬",
   "name": "전광 발톱",
   "kind": "effect",
-  "note": "호로 · X 로 엇갈린 발톱 + 잔상",
+  "note": "호로 · melee/double-slash X 베기 + zap-hit 번쩍임",
   "fx": "custom/icon-th-s-jeongwang-bal",
-  "frame": 2
+  "frame": 2,
+  "fixed": false
  },
  {
   "id": "s-jeongwang-il",
   "group": "스킬",
   "name": "전광 일섬",
   "kind": "illust",
-  "note": "사신 · 달밤 들판을 가르는 한 줄 섬광",
+  "note": "사신 · weather/clouds 달밤 구름 + laser-bolt 한 줄 섬광",
   "fx": "custom/icon-th-s-jeongwang-il",
-  "frame": 3
+  "frame": 2,
+  "fixed": false
  },
  {
   "id": "s-pokpung",
   "group": "스킬",
   "name": "폭풍 자기장",
   "kind": "illust",
-  "note": "호로 · 먹구름 사이 소용돌이 자기장",
+  "note": "호로 · ice/blizzard-vortex 를 금빛으로 — 보랏빛 하늘의 번개 소용돌이",
   "fx": "custom/icon-th-s-pokpung",
-  "frame": 2
+  "frame": 6,
+  "fixed": false
  },
  {
   "id": "s-unroe",
   "group": "스킬",
   "name": "운뢰 일섬",
   "kind": "illust",
-  "note": "사신 · 구름 벼락을 그대로 베어 냄",
+  "note": "사신 · storm-cloud 벼락 + sword-slash 강철빛 베기",
   "fx": "custom/icon-th-s-unroe",
-  "frame": 2
+  "frame": 18,
+  "fixed": false
  },
  {
   "id": "s-jilju",
   "group": "스킬",
   "name": "질주 송곳니",
   "kind": "effect",
-  "note": "호로 · 내달리는 송곳니 + 속도선",
+  "note": "호로 · custom/bite 송곳니가 laser-bolt 돌진 줄기를 물어 닫음",
   "fx": "custom/icon-th-s-jilju",
-  "frame": 2
+  "frame": 6,
+  "fixed": false
  },
  {
   "id": "s-bijeon",
   "group": "스킬",
   "name": "비전 섬광",
   "kind": "effect",
-  "note": "사신 · 하늘을 나는 번개(飛電)",
+  "note": "사신 · projectiles/laser-bolt 45° 금빛 줄기 + 잔전류",
   "fx": "custom/icon-th-s-bijeon",
-  "frame": 2
- },
- {
-  "id": "s-hwamyeong",
-  "group": "스킬",
-  "name": "화명 송곳니",
-  "kind": "effect",
-  "note": "호로(불+뇌) · 불 송곳니를 감는 번개",
-  "fx": "custom/icon-th-s-hwamyeong",
-  "frame": 2
- },
- {
-  "id": "s-hwaryun",
-  "group": "스킬",
-  "name": "화륜 베기",
-  "kind": "illust",
-  "note": "사신(불+뇌) · 불 바퀴를 가르는 번개",
-  "fx": "custom/icon-th-s-hwaryun",
-  "frame": 3
+  "frame": 2,
+  "fixed": false
  }
 ]

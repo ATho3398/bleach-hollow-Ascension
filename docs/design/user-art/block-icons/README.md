@@ -20,6 +20,13 @@
 | `hollow-fire-physical-release.png` | 48×48 | **호로 불+물리** 해방 블록 — 여우불(큰 불꽃 1 + 작은 2). 게임 키 = `releases.json` t4:fire:physical hollow `blockArt`. 그림 브랜치에서 이 진화체용 '확정'이던 `soro.png` 는 **2026-12-10 foxfire-b 로 바뀜** | 2026-12-10 "2,3,4번 이미지 각각 호로 불+물리, 사신 불+혼합, 호로 불+혼합으로 넣어" (후보 foxfire-b) | pixelfx `custom/icon-foxfire`(`scripts/pixelfx/custom/custom/icon-foxfire.js`) |
 | `shinigami-fire-mixed-release.png` | 48×48 | **사신 불+혼합** 해방 블록 — 불 고리(화륜). 게임 키 = t4:fire:mixed shinigami `blockArt` | 2026-12-10 같은 말 (후보 firewheel) | pixelfx `custom/icon-firewheel` |
 | `hollow-fire-mixed-release.png` | 48×48 | **호로 불+혼합** 해방 블록 — 잉걸불 더미. 게임 키 = t4:fire:mixed hollow `blockArt` | 2026-12-10 같은 말 (후보 embers) | pixelfx `custom/icon-embers` |
+| `thunder-icon-1-bolt.png` | 48×48 | **뇌 속성 아이콘 후보 ①** — 굵은 번개 한 줄기(금빛). 어디에 쓸지(속성 표시 등)는 아직 안 정함 | 2026-12-17 "일단 뇌1, 5, 뇌탄, 귀, 교, 화륜베기, 화명송곳니 픽스하고 처음부터 다시그려" | pixelfx `custom/icon-th-el-bolt` 프레임 3 (공용 `_th.js`, 색 = PAL.volt) |
+| `thunder-icon-5-strike.png` | 48×48 | **뇌 속성 아이콘 후보 ⑤ 낙뢰** — 밤하늘(pixelfx backdrop sky)·돌바닥(backdrop ground)에 내리꽂히는 갈래 번개 + 그을음. 일러스트(칸 꽉 채움). 쓰임 아직 안 정함 | 2026-12-17 "일단 뇌1, 5, 뇌탄, 귀, 교, 화륜베기, 화명송곳니 픽스하고 처음부터 다시그려" | pixelfx `custom/icon-th-el-strike` 프레임 1 (공용 `_th.js`, 색 = PAL.volt) |
+| `hollow-thunder-tan.png` | 48×48 | **호로 뇌 탄** 기본 블록(`t-thunder-c`) — 꼬리 끄는 번개 탄 | 2026-12-17 "일단 뇌1, 5, 뇌탄, 귀, 교, 화륜베기, 화명송곳니 픽스하고 처음부터 다시그려" | pixelfx `custom/icon-th-s-tan` 프레임 2 (공용 `_th.js`, 색 = PAL.volt) |
+| `shinigami-thunder-gwi.png` | 48×48 | **사신 뇌 귀** 기본 블록(`t-thunder-c`) — 귀도 진 위로 솟는 번개 | 2026-12-17 "일단 뇌1, 5, 뇌탄, 귀, 교, 화륜베기, 화명송곳니 픽스하고 처음부터 다시그려" | pixelfx `custom/icon-th-s-gwi` 프레임 2 (공용 `_th.js`, 색 = PAL.volt) |
+| `hollow-thunder-gyo.png` | 48×48 | **호로 뇌 교** 기본 블록(`t-thunder-b`) — 위아래 번개 송곳니 | 2026-12-17 "일단 뇌1, 5, 뇌탄, 귀, 교, 화륜베기, 화명송곳니 픽스하고 처음부터 다시그려" | pixelfx `custom/icon-th-s-gyo` 프레임 4 (공용 `_th.js`, 색 = PAL.volt) |
+| `shinigami-fire-thunder-hwaryun.png` | 48×48 | **화륜 베기** — 사신 불+뇌 합성 진화(`h4:fusion:fire+thunder`) 고유 블록. 붉게 물든 밤하늘(backdrop sky) + 불 바퀴(`custom/icon-firewheel`) + 번개 베기. 일러스트 | 2026-12-17 "일단 뇌1, 5, 뇌탄, 귀, 교, 화륜베기, 화명송곳니 픽스하고 처음부터 다시그려" | pixelfx `custom/icon-th-s-hwaryun` 프레임 3 (공용 `_th.js`, 색 = PAL.volt) |
+| `hollow-fire-thunder-hwamyeong.png` | 48×48 | **화명 송곳니** — 호로 불+뇌 합성 진화(`h4:fusion:fire+thunder`) 고유 블록. 불 송곳니 둘을 감는 금빛 번개 + 아래 불꽃 | 2026-12-17 "일단 뇌1, 5, 뇌탄, 귀, 교, 화륜베기, 화명송곳니 픽스하고 처음부터 다시그려" | pixelfx `custom/icon-th-s-hwamyeong` 프레임 2 (공용 `_th.js`, 색 = PAL.volt) |
 
 **이름으로 기억한다 (사용자 2026-11-19 "이런식으로 이름으로 기억해놨다가 게임에 넣어")**: 사용자가 그림에 게임 이름(니에블라 등)을 붙여 주면 파일 이름·이 표에 그 이름을 적어 두고, 게임에 넣으라고 할 때 그 이름의 기술·블록에 연결한다. 자세한 그림을 주문받을 때 필요한 정보는 `REQUEST-GUIDE.md`.
 

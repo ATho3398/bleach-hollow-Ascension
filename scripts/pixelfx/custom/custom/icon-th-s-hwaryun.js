@@ -5,7 +5,7 @@ import { draw as wheel, meta as wheelMeta } from "./icon-firewheel.js";
 export const meta = { name: "Icon: thunder fire-wheel-cut", desc: "A fire wheel on a dark red night, split by a lightning cut.", tags: ["icon", "lightning", "thunder"], ...ICON, fps: 5, duration: 1, loop: true, options: { palette: T.GOLD, seed: 71 } };
 export function draw(p, t, o) {
   const C = T.C8(o.palette), R = T.R(o, t), deg = T.deg;
-  T.sky(p, ["#12060c", "#26101a", "#3c1a22", "#26101a", "#12060c"]);
+  T.sky(p, ["#5a1420", 0.4]);
   wheel(p, t, { ...wheelMeta.options });
   T.bolt(p, C, R, -22, 20, 22, -20, { jag: 0.22, forks: 0.25, s: 1.0, core: 0.8, light: 0.4 });
 }
