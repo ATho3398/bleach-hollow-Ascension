@@ -4,7 +4,9 @@ import { formBlockOfTrait } from '../engine/evolution/formBlock';
 import { combatEvolutionOf, kitActive } from '../engine/evolution';
 import { BALANCE } from '../config/balance';
 import { fixParticles } from '../engine/josa';
-import { findEnemyDef } from '../data/bosses';
+import { findEnemyDef, isBossId } from '../data/bosses';
+import { ENEMY_KIND_LABEL } from './enemyDexView';
+import { getBossRush } from '../data/bossRush';
 import { NORMAL_ELEMENT, elementName, statName, weaknessesOf } from '../data/elements';
 import { MINUS, signed } from '../data/help/textFormat';
 import { STAT_IDS, pickFaction, type EnemyDef, type StatId } from '../data/schema';
@@ -249,7 +251,7 @@ export function foeCardEl(faction: FactionConfig, offer: AbsorbOffer, foeName: s
   }
   foe.append(el('span', 'bha-foe__aura'), body);
   const tags = el('div', 'bha-foecard__tags');
-  tags.append(tag(offer.elite ? '강적' : '일반', offer.elite ? 'elite' : 'normal'), elementMark(offer.element, faction.id));
+  tags.append(tag(absorbFoeKindLabel(offer), offer.elite ? 'elite' : 'normal'), elementMark(offer.element, faction.id));
   const text = el('div', 'bha-foecard__text');
   text.append(el('h2', 'bha-foecard__name', foeName), tags);
   card.append(foe, text);
@@ -664,4 +666,9 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     },
   });
   render();
+}
+
+/** 흡수 화면 적 칸 종류 글 (C.909 검수490 2번): 보스(챕터 보스·보스전 보스) = '보스', 강적 = '강적', 그 밖 = '일반' — 도감 ENEMY_KIND_LABEL 과 같은 말 */
+export function absorbFoeKindLabel(offer: Pick<AbsorbOffer, 'enemyId' | 'elite'>): string {
+  return ENEMY_KIND_LABEL[isBossId(offer.enemyId) || getBossRush(offer.enemyId) ? 'boss' : offer.elite ? 'elite' : 'normal'];
 }

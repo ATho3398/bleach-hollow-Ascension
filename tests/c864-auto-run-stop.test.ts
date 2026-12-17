@@ -25,7 +25,7 @@ function walkToBossWin(exp: ExpeditionState): void {
       exp.hpFraction = 1;
       const boss = !!exp.pending?.boss;
       const b = startBattle(exp);
-      if (boss) { b.enemy.hp = 0; b.status = 'won'; } else playCombatBot(b);
+      if (boss || exp.stage?.id === '1-4') { b.enemy.hp = 0; b.status = 'won'; } else playCombatBot(b); // C.909: 1-4(챕터 보스) 앞 강적도 이긴 것으로
       finishBattle(exp, b);
       if (boss) return;
     } else if (exp.phase === 'absorb') chooseRelease(exp);
@@ -37,7 +37,7 @@ function walkToBossWin(exp: ExpeditionState): void {
 
 describe('C.864 스토리 보스 처치 = 바로 클리어', () => {
   it('보스 승리 → 흡수 끝 → settleStageClear 가 걷지 않고 map-clear 로 끝낸다', () => {
-    const e = stageExp(5);
+    const e = stageExp(5, '1-4'); // C.909: 1-1~1-3 보스방 = 강적(c909.test) — 챕터 보스는 1-4
     walkToBossWin(e);
     expect(e.freeBoss?.result?.won).toBe(true);
     if (e.phase === 'absorb') chooseRelease(e);

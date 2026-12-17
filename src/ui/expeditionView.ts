@@ -13,7 +13,7 @@ import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { getTrait, traitName } from '../data/traits';
 import {
   abortExpedition, advance, autoNestChoice, canReturnMidway, canGiveUpMidway, giveUpConditionLoss, botEventChoice, isStageLapEnd, hasLaps, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, hpShownOf, inFrenzy,
-  dirOf, mazeHint, mutationMods, pendingFreeBoss, resolveEvent, treasureLootOf, setBranchAuto, setBranchAutoBlocks, branchAutoBlocksOn, towardGoal, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
+  dirOf, mazeHint, mutationMods, pendingFreeBoss, stageBossFoeOf, resolveEvent, treasureLootOf, setBranchAuto, setBranchAutoBlocks, branchAutoBlocksOn, towardGoal, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
 } from '../engine/expedition';
 import { junctionCards, mazeView } from './bha/mazeView';
 import { getMazeDungeon, mazeHintText } from '../data/maze';
@@ -45,7 +45,9 @@ import { playCosmeticFx, takeEnterFx } from './bha/cosmeticFx';
 import { isWalking, walkScene } from './bha/walk';
 import { groundSceneBg } from './bha/sceneBg';
 import { nextCellIsElite } from './warningLogic';
-import { bossName, groundBossId } from '../data/bosses';
+import { bossName, findEnemyDef, groundBossId } from '../data/bosses';
+import { pickFaction } from '../data/schema';
+import { shownName } from './displayName';
 import { statName } from '../data/elements';
 import { floatEl } from './bha/battle';
 import { ACTION_FILL_MS, tween } from './bha/actionFx';
@@ -849,6 +851,8 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
 
   /** 목적지 이름 (카드 '○○ 쪽'): 보스 칸 = 보스 이름. 출구(끝방)는 카드에 방향을 안 보이므로 쓰지 않는다 (C.732) */
   function goalName(): string {
+    const foe = stageBossFoeOf(exp); // 보스방 강적 (C.909 — 스토리 맵 데이터 boss)
+    if (foe) return shownName(pickFaction(findEnemyDef(foe).name, faction.id));
     const bossId = groundBossId(exp.factionId, exp.groundId);
     return bossId ? anyBossName(bossId, faction.id) : '보스';
   }

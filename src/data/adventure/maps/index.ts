@@ -4,6 +4,7 @@
 //   cells = 출발 다음 칸부터 순서대로 한 글자씩(아래 STAGE_MAP_KIND_CHAR), 맨 끝 = 보스방 B
 //   enemies = 전투(b)·강적(E) 칸에 나오는 적 id(순서대로 — b = 일반 적, E = 강적)
 //   roomEnemies = 이벤트 칸(v)의 방이 전투일 때 나오는 적(일반·강적) — 이벤트 칸이 있는 스테이지만
+//   boss = 보스방(B)에 챕터 사냥터 보스 대신 나오는 강적 id (C.909 검수490 10번 — 화별로 다른 보스방 적, 그림 있는 강적. 없으면 챕터 사냥터 보스)
 // 화면용 격자(뱀길)는 불러올 때 칸 수로 만든다: 오른쪽 위에서 왼쪽으로 출발, 줄 끝에서 한 칸 내려가 반대로.
 // 챕터 파일 8개(ch1~ch8.json)를 정적으로 싣는다 — 맵 고르기(branchMapOf)가 동기 함수이고 이어하기도 바로 맵이 있어야 해서.
 import type { Maze, MazeCell, MazeKind } from '../../../engine/expedition/maze';
@@ -21,6 +22,8 @@ export interface StageMapData {
   cells: string;
   enemies: string[];
   roomEnemies?: { normal: string; elite: string };
+  /** 보스방 적 (강적 id) — 없으면 챕터 사냥터 보스 (C.909) */
+  boss?: string;
 }
 
 export interface StageMapFile {
@@ -105,6 +108,7 @@ function built(id: string): Built | null {
       const kind = maze.cells[c]!.kind;
       if (kind === 'battle' || kind === 'elite') foeAt[c] = d.enemies[k++] ?? '';
     }
+    if (d.boss) foeAt[maze.goal] = d.boss; // 보스방 강적 (C.909)
     b = { maze, line, foeAt };
   }
   cache.set(id, b);
@@ -124,6 +128,11 @@ export function stageLine(id: string): readonly string[] {
 /** 그 칸(전투·강적 칸)에 나오는 고정 적 id (없으면 null) */
 export function stageFoeAt(id: string, cellId: string): string | null {
   return built(id)?.foeAt[cellId] || null;
+}
+
+/** 보스방에 챕터 보스 대신 나오는 강적 id (없으면 null — 챕터 사냥터 보스, C.909) */
+export function stageBossFoe(id: string): string | null {
+  return stageMapData(id)?.boss ?? null;
 }
 
 /** 이벤트 칸 방 전투의 고정 적 id (없으면 null) */

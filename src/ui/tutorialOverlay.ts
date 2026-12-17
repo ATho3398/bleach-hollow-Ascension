@@ -778,7 +778,14 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
     // 가로 LCD 는 낮아서 단계 표시와 버튼을 한 줄에 둔다 (T-2)
     const top = el('div', 'bha-tut__top');
     const steps = el('div', 'bha-tut__steps');
-    if (sc) steps.append(el('span', 'bha-tut__step', sc.step));
+    if (sc) {
+      // 한 장 안에서 내용이 바뀌는 카드(단계 stages·끝 글 done)는 쪽 번호에 하위 번호를 붙인다 (C.909 검수490 8번 — '회복 안내 3 / 5' 세 번 → 3-1·3-2·3-3)
+      const doneShown = !!scene.done && ((!!scene.practice && practiced) || (!!sc.act && actDone));
+      const vis = (scene.stages ?? []).map((st, i) => ({ st, i })).filter((x) => !x.st.noCard);
+      const subTotal = vis.length + (scene.done ? 1 : 0);
+      const subIdx = doneShown ? subTotal : Math.max(1, vis.filter((x) => x.i <= stageIdx).length);
+      steps.append(el('span', 'bha-tut__step', subStepLabel(sc.step, subIdx, subTotal)));
+    }
     else steps.append(el('span', 'bha-tut__step', `${state.index + 1} / ${state.count}`), dots(state.count, state.index));
     top.append(steps, actions);
     const body = linesBody(t(scene.practice && practiced && scene.done ? scene.done : sc?.act && actDone && scene.done ? scene.done : (acting ? stage?.body : undefined) ?? scene.body), 'bha-tut__body');
@@ -908,4 +915,10 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
       if (practiceOn && nextBtn) nextBtn.disabled = mustWait(SCENES[state.index]!);
     },
   };
+}
+
+/** 각본 카드 쪽 번호에 하위 번호 (C.909 검수490 8번): '회복 안내 3 / 5' + 2번째(전체 3개) → '회복 안내 3-2 / 5'. 하위가 1개뿐이거나 'n / m' 꼴이 아니면 그대로 */
+export function subStepLabel(step: string, sub: number, subTotal: number): string {
+  if (subTotal <= 1) return step;
+  return step.replace(/(\d+) \/ (\d+)$/, `$1-${Math.min(sub, subTotal)} / $2`);
 }

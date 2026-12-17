@@ -77,8 +77,9 @@ describe('C.664 약 탭 삭제 = 우라하라 전용 (사용자 "회복물건 �
   it('소모품 상점에 약·정화제·각성제·회복 물건 없음, 탭에 약 없음, 우라하라에서 같은 물건·같은 효과 글', () => {
     const s = rich();
     const ids = goldRows(s, H).map((r) => r.id);
-    for (const id of ['calm', 'wake', 'med-cure', 'med-iv', 'med-energy', 'heal-patch', 'battle-potion', 'heal-salve', 'w-hp-potion']) expect(ids, id).not.toContain(id);
-    expect(SHOP_KIND_TABS.consumable).not.toContain('medicine');
+    // C.909 (검수490 1번): 구급상자(med-cure)만 소모품 상점 '약' 탭에서 다시 판다 — 그 밖은 그대로 우라하라 전용
+    for (const id of ['calm', 'wake', 'med-iv', 'med-energy', 'heal-patch', 'battle-potion', 'heal-salve', 'w-hp-potion']) expect(ids, id).not.toContain(id);
+    expect(ids).toContain('med-cure');
     for (const g of ['med-cure', 'med-iv', 'med-energy', 'calm', 'wake', 'heal-patch', 'battle-potion', 'heal-salve']) {
       const w = WANDERER_ITEMS.find((x) => x.item === g);
       expect(w?.kind, g).toBe('medicine');

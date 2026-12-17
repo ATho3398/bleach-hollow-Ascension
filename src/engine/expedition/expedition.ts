@@ -37,7 +37,7 @@ import { getBossRush } from '../../data/bossRush';
 import { killsByEnemy } from '../enemyDex';
 import { dirOf, generateMaze, mazeChoices, mazeRules, type Maze, type MazeDir } from './maze';
 import { getMazeDungeon, groundMazeSpec } from '../../data/maze';
-import { stageFoeAt, stageMaze, stageRoomFoe } from '../../data/adventure/maps';
+import { stageBossFoe, stageFoeAt, stageMaze, stageRoomFoe } from '../../data/adventure/maps';
 import type { BossSetup } from '../combat';
 import { SORTIE_IDS, sortieMods } from '../sortie';
 import { applyPetsToParams, petBonus, petTraitSum, rollAnyPet, type PetCarry } from '../pet';
@@ -926,7 +926,7 @@ export function branchAutoBlocksOn(exp: Pick<ExpeditionState, 'branch'>): boolea
  *  무한 모험·고정 던전은 그대로(끝방 바퀴 끝 창). 끝냈으면 끝 이벤트, 아니면 null */
 export function settleStageClear(exp: ExpeditionState): StepEvent | null {
   if (exp.phase !== 'moving' || !exp.branch || !exp.stage || exp.branch.dungeon) return null;
-  if (stageModeOf(exp) !== 'stage' || !exp.freeBoss?.result?.won) return null;
+  if (stageModeOf(exp) !== 'stage' || !stageGoalWon(exp)) return null;
   if (exp.branch.at !== branchMapOf(exp)?.goal) return null;
   return endExpedition(exp, 'returned', 'map-clear');
 }
@@ -937,7 +937,7 @@ function advanceBranch(exp: ExpeditionState, meet?: WandererMeetCtx): StepEvent 
   const b = exp.branch!;
   // 끝방: 스토리 스테이지(v6.613 — 바퀴 없음) = 보스방, 보스를 잡았으면 클리어 = 모험 끝 · 무한 모드(v6.463) = 보스를 잡아도·안 나와도 바퀴 끝 창(다음 바퀴/귀환)
   if (b.at === m.goal && exp.stage) {
-    if (stageModeOf(exp) === 'stage') return exp.freeBoss?.result?.won ? endExpedition(exp, 'returned', 'map-clear') : null;
+    if (stageModeOf(exp) === 'stage') return stageGoalWon(exp) ? endExpedition(exp, 'returned', 'map-clear') : null;
     if (exp.freeBoss?.result?.won) exp.stage.bossKills = (exp.stage.bossKills ?? 0) + 1;
     const run = exp.stage.run ?? 1;
     exp.phase = 'nest-choice';
@@ -1067,7 +1067,8 @@ function enterMazeCell(exp: ExpeditionState, id: string, meet?: WandererMeetCtx)
     }
     case 'boss': {
       if (exp.stage) exp.stage.boss = true; // 스토리 스테이지 보스방 (맵 끝, v6.613)
-      const bossId = groundBossId(exp.factionId, exp.groundId);
+      // 보스방 강적 (C.909 검수490 10번): 맵 데이터 boss 가 있으면 챕터 보스 대신 그 강적(고정 적 — pickEnemy 가 stageFoeAt 으로 집는다)
+      const bossId = stageBossFoeOf(exp) ? null : groundBossId(exp.factionId, exp.groundId);
       if (!bossId) return startBattleAt(exp, cell, 'elite', false, null, null, false);
       if (exp.freeBoss) exp.freeBoss.appear = { bossId, lap: exp.lap, cell };
       return startBattleAt(exp, cell, 'elite', false, null, null, false, bossId);
@@ -1289,6 +1290,19 @@ function groundOfExp(exp: Pick<ExpeditionState, 'groundId' | 'stage'>): ReturnTy
   const g = getGround(exp.groundId);
   const el = exp.stage ? chapterOfStage(exp.stage.id)?.elements : undefined;
   return el ? { ...g, elements: [...el] } : g;
+}
+
+/** 스토리 스테이지 끝방(보스방)을 이겼나: 챕터 보스 처치(freeBoss 결과) 또는 보스방 강적(맵 데이터 boss, C.909)을 마지막 전투로 이김 — 저장된 전투 기록으로 판정(세이브 칸 추가 없음) */
+export function stageGoalWon(exp: Pick<ExpeditionState, 'stage' | 'branch' | 'freeBoss' | 'battles'>): boolean {
+  if (exp.freeBoss?.result?.won) return true;
+  const foe = exp.stage?.boss ? stageBossFoeOf(exp) : null;
+  const last = exp.battles[exp.battles.length - 1];
+  return !!foe && !!last && last.won && last.enemyId === foe && last.enemyClass !== 'boss';
+}
+
+/** 스토리 스테이지 보스방에 챕터 보스 대신 나오는 강적 id (맵 데이터 boss, C.909). 무한·던전·스테이지 아님 = null */
+export function stageBossFoeOf(exp: Pick<ExpeditionState, 'stage' | 'branch'>): string | null {
+  return exp.stage && exp.branch && !exp.branch.dungeon && stageModeOf(exp) === 'stage' ? stageBossFoe(exp.stage.id) : null;
 }
 
 /** 출처(야생/타일 종류/조합)와 바퀴·사냥터에 맞는 풀에서 적을 뽑고 바퀴 강화·사냥터 강도를 입힌다 (GDD 14-5·24-2) */
@@ -1549,6 +1563,9 @@ function startBattleAt(
   // 갈래 지도 보스 (C.597): 장 보스 × branchMap.bossScale (체력·공격, provisional)
   // 스테이지 모험 챕터 보스 스테이지 (C.678): 장 보스 × adventure.chapterBossScale (일반 스테이지는 maze.bossScale 그대로)
   if (bossId && exp.branch && !exp.raid) { const k = getStage(exp.stage?.id)?.kind === 'boss' && exp.stage ? chapterBossScaleOf(exp.stage.id, exp.stage.diff) : BALANCE.provisional.maze.bossScale; enemy = scaleEnemy(enemy, { hp: k, attack: k }); }
+  // 보스방 강적 (C.909): 스토리 맵 데이터 boss 로 나온 강적 = 스테이지 보스방 배율 (adventure.stageMap.bossRoomScale)
+  const roomK = !bossId && exp.stage?.boss && stageBossFoeOf(exp) ? BALANCE.provisional.adventure.stageMap.bossRoomScale[exp.stage.id] : undefined;
+  if (roomK) enemy = scaleEnemy(enemy, roomK);
   const hpK = (m.enemyHpMult ?? 1) * (cls === 'elite' ? m.eliteHpMult ?? 1 : 1) * (exp.tutorial ? TUT.enemyHpMult : 1);
   // 원정 체력 이어 가기 보정 (GDD 119장 1): 원정 안 적 공격 × ★별 배율. 첫 원정 튜토리얼은 자기 배율(tutorialRun)만, 보스는 보스 조정값 그대로(C.195 — 배율을 곱하면 자유 원정 보스가 너무 쉬워짐)
   const atkK = (m.enemyAttackMult ?? 1) * (exp.tutorial ? TUT.enemyAttackMult : bossId ? 1 : carryAttackMult(exp.difficulty));

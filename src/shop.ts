@@ -306,7 +306,8 @@ export function goldGate(it: Pick<GoldItemDef, 'id' | 'kind' | 'gearKind'>): Gat
 /** 소모품 상점에서 안 파는 골드 품목 종류 (C.662, 사용자 2026-12-05 "기타에서 파는 애들도 소모품에선 아예 안팔게 하고. 우라하라에서만 팔고"): 우라하라 품목으로만 (데이터 정의는 가방·판매 값에 그대로 쓴다) */
 const WANDERER_ONLY_KINDS: ReadonlySet<string> = new Set(['trainingTicket', 'evReset', 'specialTicket']);
 /** 소모품 상점에서 안 파는 골드 품목인가: 위 종류 + '약' 칸 물건 전부(C.664 — 정화제·각성제·상태이상 약·체력 회복 물건) */
-const wandererOnly = (it: GoldItemDef): boolean => WANDERER_ONLY_KINDS.has(it.kind) || consumableGroupOf(it.id) === 'medicine';
+// 단 balance nest.consumableShopMedicine(구급상자, C.909 검수490 1번)은 소모품 상점 '약' 탭에서도 판다
+const wandererOnly = (it: GoldItemDef): boolean => WANDERER_ONLY_KINDS.has(it.kind) || (consumableGroupOf(it.id) === 'medicine' && !BALANCE.provisional.nest.consumableShopMedicine.includes(it.id));
 
 export function goldRows(save: SaveData, faction: FactionConfig, nowMs: number = Date.now()): ShopRow[] {
   // '타일 배치 칸 +1'(deckSlot)은 판매 중지 (GDD 6-17 v6.314, C.611 — 미로엔 길 배치판이 없다. 이미 산 칸은 세이브에 그대로, 쓰는 곳 없음)

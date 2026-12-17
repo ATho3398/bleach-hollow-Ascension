@@ -5,6 +5,7 @@ import { ADVENTURE_MODES, CHAPTERS, STAGES, getStage } from '../src/data/adventu
 import { stageCellCount, stageFoeAt, stageLine, stageMapData, stageMaze, stageRoomFoe } from '../src/data/adventure/maps';
 import { ELEMENTS } from '../src/data/elements';
 import { getEnemy } from '../src/data/enemies';
+import { stageGoalWon } from '../src/engine/expedition';
 import { createExpedition, hasLaps, pickBranchTiles, playExpedition, reseatStoryBranch, stageLapSeedOf, storyGrowthScale, branchMapOf, type ExpeditionState } from '../src/engine/expedition';
 import { newBuild } from '../src/engine/absorb';
 import { newEvolution } from '../src/engine/evolution';
@@ -105,7 +106,7 @@ describe('C.900 스토리 모험 — 적 고정', () => {
         playExpedition(e, { returnAfterLap: 1, absorb: 'release', fullHp: true, playBattle: (b) => { b.enemy.hp = 0; b.status = 'won'; b.finisher = { kind: 'basic-attack', traitId: null, element: null }; } });
         // 마지막 전투 = 보스방 보스, 그 앞 = 데이터 순서 그대로
         expect(e.battles.slice(0, -1).map((b) => b.enemyId), `${id} ${seed} ${diff}`).toEqual(want);
-        expect(e.freeBoss?.result?.won, id).toBe(true);
+        expect(stageGoalWon(e), id).toBe(true); // C.909: 1-1~1-3 보스방 = 강적(맵 데이터 boss), 1-4 = 챕터 보스(freeBoss)
       }
     }
   });

@@ -97,6 +97,8 @@ function parse(): { regions: RegionDef[]; chapters: ChapterDef[] } {
             if (hasEvent && !rid) errors.push(`스테이지 ${s.id}: roomEnemies.${cls} 가 없다`);
             if (rid && ENEMIES.find((x) => x.id === rid && !x.testOnly)?.class !== cls) errors.push(`스테이지 ${s.id}: roomEnemies.${cls} ${rid}`);
           }
+          // 보스방 강적 (C.909): 있으면 강적 id
+          if (md.boss !== undefined && ENEMIES.find((x) => x.id === md.boss && !x.testOnly)?.class !== 'elite') errors.push(`스테이지 ${s.id}: boss ${md.boss} (강적 id)`);
         } catch (err) {
           errors.push(String((err as Error).message));
         }
@@ -132,6 +134,11 @@ export function chapterOfStage(id: string): ChapterDef | null {
 }
 export function regionOf(c: ChapterDef): RegionDef {
   return REGIONS.find((r) => r.id === c.region) ?? REGIONS[0]!;
+}
+/** 모험 무대 한 줄 (C.909 검수490 9번 — 상태 화면 머리 줄): 마지막으로 간 스토리 스테이지의 챕터(없으면 1챕터)를 챕터 지도 띠와 같은 꼴로 '웨코문도 1 · 사막숲' */
+export function storyPlaceLabel(lastStageId: string | null | undefined): string {
+  const c = (lastStageId ? chapterOfStage(lastStageId) : null) ?? getChapter(1);
+  return c ? `${regionOf(c).name} ${c.no} · ${c.name}` : '';
 }
 /** 진행 순서 번호 (0부터, 없으면 −1) */
 export function stageOrder(id: string): number {

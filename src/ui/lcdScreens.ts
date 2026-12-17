@@ -1,6 +1,7 @@
 // 방 물건이 여는 기능 화면: 돌보기·상태 / 상자(슬롯·덱) / 제단(진화). LCD 가로 2단 배치 (T-3).
 // 취소(뒤로)는 기기 버튼이 맡아 화면에는 돌아가기 버튼을 두지 않는다. 탭·돌보기·덱 조작은 화면을 다시 만들지 않고 그 자리에서 고쳐 선택 위치가 유지된다.
 import { traitCondLabel, traitCondOn, type TraitCond } from '../engine/evolution/traitPool';
+import { storyPlaceLabel } from '../data/adventure';
 import { trait4CondsOfNest } from '../engine/evolution/traitPool';
 import { detachedOf, detachEffectText, detachTotals, getDetachTrait } from '../engine/traitShop';
 import { pickDialog } from './pickDialog';
@@ -127,7 +128,7 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   const RX = BALANCE.provisional.risk;
   const runs = save.runLog.runs;
   const sub = h('span');
-  sub.append('사냥터 ', h('b', '', faction.huntingGroundName), ' · 모험 ', h('b', '', String(runs.length)), '회 · 귀환 ', h('b', '', String(runs.filter((r) => r.outcome === 'returned').length)), ' · 패배 ', h('b', '', String(runs.filter((r) => r.outcome === 'defeated').length)));
+  sub.append('스토리 ', h('b', '', storyPlaceLabel(save.adventure?.last?.stage)), ' · 모험 ', h('b', '', String(runs.length)), '회 · 귀환 ', h('b', '', String(runs.filter((r) => r.outcome === 'returned').length)), ' · 패배 ', h('b', '', String(runs.filter((r) => r.outcome === 'defeated').length)));
 
   const status = panel({ title: '상태' });
   status.setAttribute('aria-label', '상태');
