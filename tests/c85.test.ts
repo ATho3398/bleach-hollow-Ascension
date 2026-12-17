@@ -99,14 +99,14 @@ describe('36장 4·5번: 층 구성·★·배율', () => {
 });
 
 describe('36장 8번: 보상 (첫 클리어만)', () => {
-  it('골드 10 × ★(층 R 별칭), 5의 배수 든든한 먹이 1, 10의 배수 영옥 3 + 칭호 + 영웅 장신구, 50층 영옥 10 추가 — 골드 합 1660 (코딩 F · v6.446)', () => {
-    expect(towerReward(3)).toEqual({ gold: 10, food: null, jade: 0, titleId: null, accessory: false });
-    expect(towerReward(15)).toEqual({ gold: 30, food: 'hearty', jade: 0, titleId: null, accessory: false });
-    expect(towerReward(30)).toEqual({ gold: 40, food: null, jade: 3, titleId: 'tower-30', accessory: true });
-    expect(towerReward(50)).toEqual({ gold: 40, food: null, jade: 13, titleId: 'tower-50', accessory: true });
+  it('골드 250 × ★(층 R 별칭, C.915 ×25), 5의 배수 든든한 먹이 1, 10의 배수 영옥 3 + 칭호 + 영웅 장신구, 50층 영옥 10 추가 — 골드 합 41500 (C.915 ×25, 옛 1660)', () => {
+    expect(towerReward(3)).toEqual({ gold: 250, food: null, jade: 0, titleId: null, accessory: false });
+    expect(towerReward(15)).toEqual({ gold: 750, food: 'hearty', jade: 0, titleId: null, accessory: false });
+    expect(towerReward(30)).toEqual({ gold: 1000, food: null, jade: 3, titleId: 'tower-30', accessory: true });
+    expect(towerReward(50)).toEqual({ gold: 1000, food: null, jade: 13, titleId: 'tower-50', accessory: true });
     let gold = 0;
     for (let n = 1; n <= TOWER_FLOORS; n++) gold += towerReward(n).gold;
-    expect(gold).toBe(1660); // C.900 (옛 1660)
+    expect(gold).toBe(1660 * 25); // C.915 ×25 · C.900 (옛 1660)
   });
   it('이기면 최고 층·보상, 같은 층을 다시 이겨도 보상 없음, 지면 아무것도 잃지 않는다(리스크·허기·컨디션 그대로)', () => {
     const save = newSaveData('hollow', 1);
@@ -122,13 +122,13 @@ describe('36장 8번: 보상 (첫 클리어만)', () => {
       expect(r.next).toBe(n + 1);
     }
     expect(save.tower.best).toBe(5);
-    expect(save.shared.tradeCoins).toBe(50);
+    expect(save.shared.tradeCoins).toBe(50 * 25); // C.915 ×25
     expect(save.shared.food.hearty).toBeGreaterThanOrEqual(1);
     // 지나온 층을 다시 이겨도(화면은 막지만) 보상 없음
     const again = ended(3, true);
     const ra = recordTowerBattle(save, again.f, again.s, 30);
     expect(ra).toMatchObject({ won: true, firstClear: false, gold: 0 });
-    expect(save.shared.tradeCoins).toBe(50);
+    expect(save.shared.tradeCoins).toBe(50 * 25);
     expect(save.nest).toEqual(before);
     // 런 로그: 매 판 기록, 전투 기록은 enemyClass 'tower'
     expect(save.runLog.towerBattles).toHaveLength(7);
@@ -151,7 +151,7 @@ describe('36장 8번: 보상 (첫 클리어만)', () => {
     save.tower.best = 49;
     const w = ended(50, true);
     const r = recordTowerBattle(save, w.f, w.s, 100);
-    expect(r).toMatchObject({ firstClear: true, jade: 13, gold: 40, next: null });
+    expect(r).toMatchObject({ firstClear: true, jade: 13, gold: 1000, next: null });
     expect(save.titles.map((t) => t.titleId)).toContain('tower-50');
   });
 });

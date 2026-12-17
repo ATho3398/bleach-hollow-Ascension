@@ -241,7 +241,7 @@ describe('튜토리얼 보상 (GDD 23-3)', () => {
     expect(g.map((x) => x.goal.id)).toEqual(['tutorial']);
     // C.611 (GDD 5-8 v6.317): 튜토리얼 중 채워지는 목표의 먹이 보상 → 같은 값어치 골드(주먹밥 판매가 17 × 3 = 51) — 옛 기대 food [['basic', 3]]·basic 11
     expect(g[0]!.food).toEqual([]);
-    expect(g[0]!.gold).toBe(51);
+    expect(g[0]!.gold).toBe(51 * 25); // C.915 ×25
     expect(save.shared.food.basic).toBe(8);
     expect(claimTutorialGoals(save, 3)).toEqual([]);
     save.evolution.tierIndex = 4;

@@ -7,6 +7,7 @@
 // 102장 (C.175): 쓰러짐·사망이면 돌지 않는다, 교감 보너스 +교감÷5 %(최대 +20%). 193장 17: 빈사 중에도 자동 모험은 돌지 않는다(옛 '빈사 절반' 대체).
 import { BALANCE } from '../config/balance';
 import { bondIdleRate, type NestState } from './nest';
+import { difficultyGoldMultiplier } from './difficulty';
 
 const IX = BALANCE.provisional.idle;
 const NX = BALANCE.provisional.nest;
@@ -35,6 +36,7 @@ export function idleRateOf(nest: Partial<Pick<NestState, 'bond'>>): number {
 /** 지급량 (정수로 내림). activeHours = idleActiveHours 결과 */
 export interface IdleYield {
   laps: number;
+  /** 진화 걸음·노력치 = C.915 (GDD 3-8 v6.631)부터 늘 0 — 대기 보상에서 뺐다(사용자 2026-12-17 "노력치도 골라서 키워야되니까 대기보상에서 없애고. 걸음 빼."). 옛 기록 모양 때문에 칸만 남김 */
   steps: number;
   gold: number;
   ev: number;
@@ -45,7 +47,8 @@ export interface IdleYield {
   gearChance: number;
 }
 
-export function idleYield(activeHours: number, rate: number = IX.rateMin): IdleYield {
+/** star = 대기 보상 기준 ★ (C.915: 지금까지 깬 가장 높은 스토리 스테이지의 ★ — 골드 × 그 ★ 골드 배율(difficultyGoldMultiplier, 연속 없음)). 기본 ★1 */
+export function idleYield(activeHours: number, rate: number = IX.rateMin, star = 1): IdleYield {
   const k = Math.max(0, activeHours) * rate;
   const f = IX.fullHour;
   // 1분씩 더한 시간(15 × 1/60)이 0.2499… 가 되어 1바퀴가 0바퀴로 내려가던 부동소수 오차 (GDD 241-A 7) — 아주 작은 여유를 두고 내림
@@ -53,8 +56,8 @@ export function idleYield(activeHours: number, rate: number = IX.rateMin): IdleY
   // 한 바퀴도 못 돌았으면 아무것도 없다 (GDD 222장 3: '자동 모험 0바퀴'인데 골드가 생기던 것) — 쌓인 시간은 그대로 남아 다음에 바퀴가 되면 받는다
   if (floor(f.laps * k) < 1) return { laps: 0, steps: 0, gold: 0, ev: 0, tiles: 0, food: 0, gear: 0, gearChance: 0 };
   return {
-    laps: floor(f.laps * k), steps: floor(f.steps * k), gold: floor(f.gold * k),
-    ev: floor(f.ev * k), tiles: floor(f.tiles * k), food: floor(f.food * k),
+    laps: floor(f.laps * k), steps: 0, gold: floor(f.gold * difficultyGoldMultiplier(star) * k),
+    ev: 0, tiles: floor(f.tiles * k), food: floor(f.food * k),
     gear: floor(f.gear * k), gearChance: Math.max(0, f.gear * k - floor(f.gear * k)),
   };
 }

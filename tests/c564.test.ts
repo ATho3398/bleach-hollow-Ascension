@@ -64,18 +64,18 @@ describe('C.564 입장권 3종 (트랙마다)', () => {
     expect(s.tower.tickets.daily).toBe(2); // 안 써도 2장에서 멈춤
   });
 
-  it('우라하라에서 산 입장권은 채움 위로 쌓인다, 가격 100·300·500골드 (C.662: 소모품 상점 기타 탭 → 우라하라 전용)', () => {
+  it('우라하라에서 산 입장권은 채움 위로 쌓인다, 가격 2500·7500·12500골드(C.915 ×25) (C.662: 소모품 상점 기타 탭 → 우라하라 전용)', () => {
     const s = newSaveData('hollow', 1);
     const f = getFaction('hollow');
-    s.shared.tradeCoins = 10_000;
+    s.shared.tradeCoins = 250_000;
     expect(goldRows(s, f, MON).filter((r) => r.id.startsWith('ticket-'))).toEqual([]);
-    expect(['w-ticket-daily', 'w-ticket-boss', 'w-ticket-raid'].map(wandererPrice)).toEqual([100, 300, 500]);
+    expect(['w-ticket-daily', 'w-ticket-boss', 'w-ticket-raid'].map(wandererPrice)).toEqual([2500, 7500, 12500]);
     for (let i = 0; i < 3; i++) {
       s.shared.wanderer.visit = { at: MON, runId: 1, tier: 1, stock: [{ itemId: 'w-ticket-daily', price: 100, sold: false }] };
       expect(buyWandererItem(s, f, 'w-ticket-daily', MON).ok).toBe(true);
     }
     expect(s.tower.tickets.daily).toBe(5); // 처음 채움 2 + 산 3
-    expect(s.shared.tradeCoins).toBe(10_000 - 300);
+    expect(s.shared.tradeCoins).toBe(250_000 - 300); // 방문 재고 값 100 그대로(테스트 고정)
     specialState(s, kst(2026, 12, 1, 6));
     expect(s.tower.tickets.daily).toBe(5); // 다음 날 채움은 '2장까지'라 그대로
     const items = JSON.parse(read('src/data/shop/items.json')) as { gold: { id: string; category: string }[] };
@@ -136,15 +136,16 @@ describe('C.564 연습 모드', () => {
 });
 
 describe('C.564 보상 (다 이겼을 때만)', () => {
-  it('골드 던전 = 골드 150 × ★ (빈사면 절반)', () => {
+  it('골드 던전 = 골드 3750 × ★ (빈사면 절반, C.915 ×25)', () => {
     const s = newSaveData('hollow', 1);
     s.shared.tradeCoins = 0;
     expect(dailyReward('gold', 3).gold).toBe(SX.daily.gold.goldPerStar * 3);
     settleSpecialRun(s, { mode: 'daily', target: 'gold', star: 3, battles: win3(), total: 3, quit: false }, MON);
-    expect(s.shared.tradeCoins).toBe(450);
+    expect(s.shared.tradeCoins).toBe(SX.daily.gold.goldPerStar * 3);
+    expect(SX.daily.gold.goldPerStar).toBe(3750);
     s.nest.collapsed = true;
     settleSpecialRun(s, { mode: 'daily', target: 'gold', star: 2, battles: win3(), total: 3, quit: false }, MON);
-    expect(s.shared.tradeCoins).toBe(450 + Math.floor(300 * BALANCE.provisional.nest.care.dying.rewardMult));
+    expect(s.shared.tradeCoins).toBe(SX.daily.gold.goldPerStar * 3 + Math.floor(SX.daily.gold.goldPerStar * 2 * BALANCE.provisional.nest.care.dying.rewardMult));
   });
 
   it('붕옥 재료 던전 = 그 재료 3·5·8·12 + 골드 30 × ★ (옛 주간던전 표 그대로), 기록 출처 daily', () => {
@@ -240,13 +241,13 @@ describe('C.564 이름·화면·세이브', () => {
   });
 
   it('세이브 형식 99 → 100: 주 횟수 칸 삭제 → 트랙마다 입장권 칸, 옛 주간던전 키 → 요일던전 키', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(140); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     const raw = JSON.parse(JSON.stringify(newSaveData('hollow', 1))) as Record<string, unknown> & { meta: { format: number }; shared: { special: Record<string, unknown> }; tower: Record<string, unknown> };
     raw.meta.format = 99;
     raw.shared.special = { weekStart: 5, used: { 'weekly:soul': 2, 'boss:sand-maw': 1 }, best: { 'weekly:soul': 3, 'boss:sand-maw': 2 }, clears: { 'weekly:shard': 4 } };
     raw.tower = { best: 12 };
     const m = migrateSave(raw)!;
-    expect(m.meta.format).toBe(140); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(141); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.shared.special).toEqual({ best: { 'daily:soul': 1, 'boss:sand-maw': 2 }, clears: { 'daily:shard': 4 } }); // 코딩 F 형식 122: 옛 ★3 → 요일던전 1단계(R 78.3 < 2단계 R90), 모르는 보스 칸은 그대로
     expect(m.tower.best).toBe(12);
     expect(m.tower.tickets).toEqual({ daily: 0, boss: 0, raid: 0, dayStart: 0, weekStart: 0 });
@@ -257,7 +258,7 @@ describe('C.564 이름·화면·세이브', () => {
   });
 
   it('밸런스·기획서', () => {
-    expect(SX.tickets).toEqual({ daily: { refill: 2, price: 100 }, boss: { refill: 3, price: 300 }, raid: { refill: 2, price: 500 } });
+    expect(SX.tickets).toEqual({ daily: { refill: 2, price: 2500 }, boss: { refill: 3, price: 7500 }, raid: { refill: 2, price: 12500 } }); // C.915 ×25
     expect(SX.daily.days[0]).toHaveLength(7);
     const gdd = read('docs/gdd/06-adventure-tiles-tower.md');
     expect(gdd).toMatch(/요일던전[^\n]*구현 C\.564/);

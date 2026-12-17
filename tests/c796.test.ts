@@ -129,12 +129,12 @@ describe('각인석 합성 (같은 등급 3개 → 확률로 윗등급 1개)', (
     expect(rollEngraveFuse(mixed, () => seq.shift()!)).toEqual({ success: true, out: 'eg:int:rare' });
   });
   it('가방: 성공 = 재료 3개 빠지고 윗등급 1개 · 실패 = 1개만 남음 · 골드 차감 · 런 로그 fuse · 모자라면 그대로', () => {
-    const s = rich(10000);
+    const s = rich(250000); // C.915 ×25
     s.shared.engraves = { 'eg:atk:rare': 3, 'eg:int:rare': 1 };
     const gold = engraveFuseInfo('rare')!.gold;
     expect(fuseEngraves(s, ['eg:atk:rare', 'eg:atk:rare', 'eg:atk:rare'], () => 0, NOW)).toEqual({ ok: true, success: true, stone: 'eg:atk:epic', gold });
     expect(s.shared.engraves).toEqual({ 'eg:int:rare': 1, 'eg:atk:epic': 1 });
-    expect(s.shared.tradeCoins).toBe(10000 - gold);
+    expect(s.shared.tradeCoins).toBe(250000 - gold);
     expect(s.runLog.weapon.at(-1)).toMatchObject({ kind: 'fuse', stone: 'eg:atk:epic', success: true, mats: ['eg:atk:rare', 'eg:atk:rare', 'eg:atk:rare'], gold });
     s.shared.engraves = { 'eg:atk:rare': 3 };
     expect(fuseEngraves(s, ['eg:atk:rare', 'eg:atk:rare', 'eg:atk:rare'], () => 0.999, NOW)).toMatchObject({ ok: true, success: false, stone: 'eg:atk:rare' });

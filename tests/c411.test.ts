@@ -8,7 +8,6 @@ import { pickFaction } from '../src/data/schema';
 import { skinLabel, skinsFor } from '../src/data/skins';
 import { newNest, tickCareRequest, touchDisliked, touchNest } from '../src/engine/nest';
 import { feedNest, isFullyFed, newSaveData } from '../src/game';
-import { FULLY_FED, useInventoryItem } from '../src/inventory';
 import { lossOnlyReturnShown, statusChips } from '../src/ui/bha/roomLogic';
 
 const read = (p: string) => readFileSync(p, 'utf8');
@@ -34,14 +33,13 @@ describe('243장 6 먹이', () => {
     s.shared.food.basic = 5;
     return s;
   };
-  it('배부름 가득(화면 100)이면 full — 먹이·수치 그대로, 런 로그 vitals full', () => {
+  it('배부름 가득(화면 100)이어도 먹는다 — 먹이 하나 줄고 과식 셈 +1 (C.915, 옛 full 거절 삭제)', () => {
     const s = fed(0.3);
     expect(isFullyFed(s.nest)).toBe(true);
-    expect(feedNest(s, 'basic', 1000)).toBe('full');
-    expect(s.shared.food.basic).toBe(5);
-    expect(s.nest.hunger).toBe(0.3);
-    expect(s.runLog.vitals.at(-1)).toMatchObject({ kind: 'full', food: 'basic' });
-    expect(useInventoryItem(s, getFaction('hollow'), 'food-basic')).toEqual({ ok: false, reason: FULLY_FED });
+    expect(feedNest(s, 'basic', 1000)).toBe('ate');
+    expect(s.shared.food.basic).toBe(4);
+    expect(s.nest.overfeedCount).toBe(1);
+    expect(s.runLog.vitals.some((v) => v.kind === 'full')).toBe(false);
   });
   it('배부름 90대는 그대로 먹고 하나 쓴다 (의도)', () => {
     const s = fed(5);
@@ -49,21 +47,19 @@ describe('243장 6 먹이', () => {
     expect(feedNest(s, 'basic', 1000)).toBe('ate');
     expect(s.shared.food.basic).toBe(4);
   });
-  it('뱉어도 먹이는 줄지 않는다', () => {
+  it('한도 없음: 10분 안에 4개째도 먹는다 (C.915 뱉음 삭제)', () => {
     const s = fed(60);
     s.shared.food.snack = 3;
     s.shared.food.scrap = 3;
-    for (const f of ['basic', 'snack', 'scrap'] as const) expect(feedNest(s, f, 1000)).toBe('ate');
-    const left = s.shared.food.basic;
-    expect(feedNest(s, 'basic', 1000)).toBe('spat');
-    expect(s.shared.food.basic).toBe(left);
+    for (const f of ['basic', 'snack', 'scrap', 'basic'] as const) expect(feedNest(s, f, 1000)).toBe('ate');
+    expect(s.shared.food.basic).toBe(3);
   });
-  it('먹인 뒤 목록 유지(독) · 가득이면 말풍선 full (두 종족 설정)', () => {
+  it('먹인 뒤 목록 유지(독) · 가득 말풍선 full 은 C.915 에 방에서 안 씀(종족 설정 대사는 남음)', () => {
     const dock = read('src/ui/bha/dock.ts');
     expect(dock).not.toContain("setPanel(CLOSED, careBtns.get('feed')!); // 먹인 뒤 초점");
     // C.501: 먹이 줄이 종류별 가로 한 줄이 되며 넘겨 둔 자리를 되살리는 줄이 사이에 들어감 — 목록 유지·같은 먹이 초점은 그대로
     expect(dock).toMatch(/fillTray\(\);\n\s+tray\.querySelector\('\.bha-homedock__foodrow'\)!\.scrollLeft = left;[^\n]*\n\s+o\.onItemsChange\(trayBtns\.find\(\(x\) => x\.dataset\.food === id\)/);
-    expect(read('src/ui/roomView.ts')).toContain("say(pickLine(room.talk, 'full'))");
+    expect(read('src/ui/roomView.ts')).not.toContain("say(pickLine(room.talk, 'full'))");
     for (const id of ['hollow', 'shinigami']) expect(getFaction(id).room?.talk?.full?.length).toBeGreaterThan(0);
   });
 });

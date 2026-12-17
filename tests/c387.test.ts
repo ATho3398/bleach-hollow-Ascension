@@ -6,9 +6,9 @@ import { getFaction } from '../src/data/factions';
 import { FOOD_IDS } from '../src/engine/faction';
 import { FOOD_PREFS, foodReactionOf, foodTypeOf, NORMAL_FOODS } from '../src/engine/foodPref';
 import { ELEMENTAL_IDS, ELEMENT_IDS, weaknessesOf } from '../src/data/elements';
-import { doNestAction, feedFood, foodEffect, newNest, sameFoodLeft } from '../src/engine/nest';
+import { doNestAction, feedFood, foodEffect, newNest } from '../src/engine/nest';
 import { feedNest, foodReactionFor, migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, MIN_LOADABLE_SAVE_FORMAT } from '../src/game';
-import { SAME_FOOD_REFUSED, useInventoryItem } from '../src/inventory';
+import { useInventoryItem } from '../src/inventory';
 import { grantRecoverFood } from '../src/recoverTutorial';
 import { useLegacyMigrations } from './helpers/legacyGate';
 
@@ -38,46 +38,33 @@ describe('234장 1: 가방 알림 = 상태이상이 풀렸을 때만', () => {
   it('가방 화면: cured 가 있을 때만 "○○이(가) 풀렸다" 알림, 일반 사용은 상태창 연출만', () => {
     const l = read('src/ui/lcdScreens.ts');
     expect(l).toContain("if (r.ok && r.cured?.length) showToast({ eyebrow: '가방', title: fixParticles(`${r.cured.join('·')}이(가) 풀렸습니다`) }, 0, 2400);");
-    expect(l).toContain('else if (r.ok && !r.spat) useFx(faction, save, e, art, before);');
+    expect(l).toContain('else if (r.ok) useFx(faction, save, e, art, before);'); // C.915: 뱉음 삭제 — 과식만 따로 띠
   });
 });
 
-describe('234장 3: 같은 먹이 10분에 2개 — 3개째는 거절(먹이 그대로)', () => {
-  it('엔진: 같은 종류 2개 뒤 3번째 refused, 다른 종류는 먹는다, 10분 지나면 다시 2개', () => {
+describe('234장 3: 같은 먹이 10분에 2개 → C.915 삭제 (과식으로, GDD 3-5 v6.631)', () => {
+  it('엔진: 같은 종류를 연달아 먹여도 거절 없이 먹는다', () => {
     const n = newNest(T);
     n.hunger = 90;
-    expect(feedFood(n, 'basic', T)).toBe('ate');
-    expect(feedFood(n, 'basic', T + MIN)).toBe('ate');
-    expect(sameFoodLeft(n, 'basic', T + MIN)).toBe(0);
-    const h = n.hunger, b = n.bond;
-    expect(feedFood(n, 'basic', T + 2 * MIN)).toBe('refused');
-    expect([n.hunger, n.bond, n.feedCount]).toEqual([h, b, 2]); // 효과·교감·전체 한도 그대로
-    expect(feedFood(n, 'sushi', T + 2 * MIN)).toBe('ate');
-    expect(sameFoodLeft(n, 'basic', T + 11 * MIN)).toBe(2); // 마지막 basic(T+1분) 뒤 10분
+    for (let i = 0; i < 4; i++) expect(feedFood(n, 'basic', T + i * MIN)).toBe('ate');
+    expect(n.hunger).toBe(90 - 4 * foodEffect('basic').hunger);
   });
-  it('세이브: 거절이면 먹이 개수 그대로 + 런 로그 vitals refuse', () => {
+  it('세이브: 같은 먹이 3개째도 먹고 하나 쓴다 · 런 로그 vitals refuse 없음', () => {
     const s = newSaveData('hollow', T);
+    s.nest.hunger = 60;
     s.shared.food.sushi = 5;
-    const now = Date.now(); // 가방 사용은 지금 시각
-    feedNest(s, 'sushi', now);
-    feedNest(s, 'sushi', now);
-    expect(feedNest(s, 'sushi', now)).toBe('refused');
-    expect(s.shared.food.sushi).toBe(3);
-    expect(s.runLog.vitals.at(-1)).toMatchObject({ kind: 'refuse', food: 'sushi' });
-    const r = useInventoryItem(s, H, 'food-sushi');
-    expect(r).toEqual({ ok: false, reason: SAME_FOOD_REFUSED });
-    expect(s.shared.food.sushi).toBe(3);
+    const now = Date.now();
+    for (let i = 0; i < 3; i++) expect(feedNest(s, 'sushi', now)).toBe('ate');
+    expect(s.shared.food.sushi).toBe(2);
+    expect(s.runLog.vitals.some((v) => v.kind === 'refuse')).toBe(false);
+    expect(useInventoryItem(s, H, 'food-sushi')).toMatchObject({ ok: true });
+    expect(s.shared.food.sushi).toBe(1);
   });
-  it('튜토리얼 회복 안내 먹이는 같은 먹이 한도에 막히지 않는다(그 종류 묶음을 비움)', () => {
-    const s = newSaveData('hollow', T);
-    const f = BALANCE.provisional.tutorialRecover.food;
-    s.nest.foodStreak[f] = { count: 2, at: Date.now() };
-    grantRecoverFood(s);
-    expect(sameFoodLeft(s.nest, f, Date.now())).toBe(NX.feedLimit.sameMax);
-  });
-  it('방: 거절은 종족 말투 말풍선(picky) — 종족 설정에 있음', () => {
-    expect(read('src/ui/roomView.ts')).toContain("return say(pickLine(room.talk, 'picky'));");
-    for (const id of ['hollow', 'shinigami'] as const) expect(getFaction(id).room?.talk?.picky?.length).toBeGreaterThan(0);
+  it('방: 과식이면 알림 띠(합니다체), 옛 거절 말풍선(picky) 호출 없음', () => {
+    const r = read('src/ui/roomView.ts');
+    expect(r).not.toContain("return say(pickLine(room.talk, 'picky'));");
+    expect(r).toContain("if (fed === 'overfed') showToast(");
+    expect(NX.overfeed.freeTimes).toBe(2);
   });
 });
 
@@ -192,7 +179,7 @@ describe('235장: 먹이 3유형', () => {
 
 describe('세이브 형식 70', () => {
   it('형식 70 · 문턱 54, 69 → 70 = 빈 foodStreak·dislikeRun 0, 옛 먹이 개수 그대로 + 새 종류 0', () => {
-    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([140, 87]); // C.777 형식 131 // C.767 형식 130 // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습
+    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([141, 87]); // C.777 형식 131 // C.767 형식 130 // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습
     const s = newSaveData('hollow', T) as unknown as Record<string, any>;
     delete s.nest.foodStreak;
     delete s.nest.dislikeRun;
@@ -202,7 +189,7 @@ describe('세이브 형식 70', () => {
     expect([s.nest.foodStreak, s.nest.dislikeRun]).toEqual([{}, 0]);
     s.meta.format = 69;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.meta.format).toBe(140); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(141); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.shared.food).toMatchObject({ snack: 4, basic: 2, hearty: 1, tonic: 3, feast: 1, sushi: 0, elixir: 0, relic: 0, scrap: 0 });
     expect(m.nest.foodStreak).toEqual({});
   });

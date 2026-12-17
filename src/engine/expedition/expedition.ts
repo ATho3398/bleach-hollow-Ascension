@@ -367,6 +367,8 @@ export interface ExpeditionState extends RiskState {
   gear?: GearCarry | null;
   /** 이긴 전투에서 장비가 나올 수 있나 (게임만 켬 — 점검 봇·테스트는 끔) */
   gearDrops?: boolean;
+  /** 장비 드롭을 방어구로만 (C.915 — 장신구가 아직 안 열린 몸: 못 끼는 장신구가 나오지 않게). 없으면 방어구·장신구 무작위 */
+  gearArmorOnly?: boolean;
   /** 이 원정에서 나온 장비 (귀환 때 game.ts 가 보관함에 — 가득이면 골드로) */
   gearFinds?: { roll: GearRoll; lap: number; from: 'normal' | 'elite' | 'boss' }[];
   /** 이긴 전투에서 무기 아이템(각인석)이 나올 수 있나 (C.840, GDD 10-2 — 무기 해금 전엔 없음, 장비와 따로 판정). 게임만 켬 */
@@ -531,6 +533,8 @@ export interface CareCarry {
   tired: boolean;
   /** 빈사 모험: 체력 10%·공격·블록 속도 절반·보상 절반 */
   dying?: boolean;
+  /** 과식 (C.915, GDD 3-5 v6.631): 최대 체력 −nest.overfeed.maxHpCut (이번 모험 한 번) */
+  overfed?: boolean;
 }
 
 /** 튜토리얼 첫 흡수 보상 (GDD 67장 3번): 흡수로 치지 않고 능력치 6종을 같은 양 올린다 */
@@ -595,6 +599,8 @@ export interface ExpeditionSetup {
   gear?: GearCarry | null;
   /** 이긴 전투에서 장비가 나올 수 있나 (게임만 true) */
   gearDrops?: boolean;
+  /** 장비 드롭 = 방어구만 (C.915, 장신구 해금 전) */
+  gearArmorOnly?: boolean;
   /** 이긴 전투에서 무기 아이템(각인석)이 나올 수 있나 (C.840 — 무기 해금 뒤에만 true, 장비와 따로) */
   weaponDrops?: boolean;
   /** 출발 때 쇠약·피곤 (GDD 102-2): 없으면 효과 없음 (balance:check 기준 봇은 없음) */
@@ -693,9 +699,9 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
     ...(setup.pet2 && !setup.tutorial ? { pet2: { id: setup.pet2.id, level: setup.pet2.level, power: setup.pet2.power ?? 1, ...(setup.pet2.up ? { up: { ...setup.pet2.up } } : {}) } } : {}),
     ...(setup.petDrops && !setup.tutorial ? { petDrops: true, petFinds: [] } : {}),
     ...(setup.gear ? { gear: structuredClone(setup.gear) } : {}),
-    ...(setup.gearDrops && !setup.tutorial ? { gearDrops: true, gearFinds: [] } : {}),
+    ...(setup.gearDrops && !setup.tutorial ? { gearDrops: true, gearFinds: [], ...(setup.gearArmorOnly ? { gearArmorOnly: true } : {}) } : {}),
     ...(setup.weaponDrops && !setup.tutorial ? { weaponDrops: true } : {}),
-    ...(setup.care && (setup.care.weak || setup.care.tired || setup.care.dying) ? { care: { weak: setup.care.weak, tired: setup.care.tired, ...(setup.care.dying ? { dying: true } : {}) } } : {}),
+    ...(setup.care && (setup.care.weak || setup.care.tired || setup.care.dying || setup.care.overfed) ? { care: { weak: setup.care.weak, tired: setup.care.tired, ...(setup.care.dying ? { dying: true } : {}), ...(setup.care.overfed ? { overfed: true } : {}) } } : {}),
   };
   planLap(exp);
   // 갈래 지도 (GDD 6-17, C.593): 일반 모험만 — 바퀴 길(떠돌이 칸·자유 보스 굴림)을 쓰지 않는다
@@ -1630,6 +1636,7 @@ export function applyCareToParams(params: Partial<CombatParams>, care: Partial<C
   if (!care) return;
   const CP = BALANCE.provisional.nest.care;
   if (care.weak) params.playerHpScale = (params.playerHpScale ?? BALANCE.provisional.combat.playerHpScale) * (1 - CP.weakMaxHpCut);
+  if (care.overfed) params.playerHpScale = (params.playerHpScale ?? BALANCE.provisional.combat.playerHpScale) * (1 - BALANCE.provisional.nest.overfeed.maxHpCut); // 과식 (C.915)
   if (care.tired) params.blockSpawnMultiplier = (params.blockSpawnMultiplier ?? 1) / (1 + CP.tiredSpawnSlow);
   if (care.dying) {
     params.playerHpScale = (params.playerHpScale ?? BALANCE.provisional.combat.playerHpScale) * CP.dying.hpFraction;
@@ -2217,7 +2224,7 @@ function rollGearDrop(exp: ExpeditionState, from: 'normal' | 'elite' | 'boss'): 
   const rng = createRng((exp.seed ^ GEAR_SEED_SALT ^ Math.imul(exp.battles.length, 2246822519)) >>> 0);
   const rand = () => nextFloat(rng);
   if (rand() >= Math.min(1, G.dropChance[from] * lapRewardMult(exp.lap) * (1 + sortieMods(exp.sortie).drop) * stageModeMult(exp, 'drop'))) return; // 이어하기 배율 (121장 5) · 출정품 드롭 (241-D 5)
-  const roll = rollGear({ grade: rollGrade(G.dropGrades[from]!, rand), star: exp.difficulty }, rand);
+  const roll = rollGear({ grade: rollGrade(G.dropGrades[from]!, rand), star: exp.difficulty, ...(exp.gearArmorOnly ? { kind: 'armor' as const } : {}) }, rand); // 장신구 해금 전 = 방어구만 (C.915)
   (exp.gearFinds ??= []).push({ roll, lap: exp.lap, from });
 }
 

@@ -91,7 +91,7 @@ describe('64장 1번: 시작 타일 0장 · 첫 진화 3장', () => {
 describe('64장 2번: 상점 타일 뽑기', () => {
   const rich = (fid = 'hollow') => {
     const s = newSaveData(fid, 4);
-    s.shared.tradeCoins = 100000;
+    s.shared.tradeCoins = 10000000; // C.915 타일 뽑기 100000
     return s;
   };
 
@@ -116,7 +116,7 @@ describe('64장 2번: 상점 타일 뽑기', () => {
     expect(r.firstDraw).toBe(true);
     expect(getTile(r.tile!).kind).toBe('environment');
     expect(s.tiles.draws).toBe(1);
-    expect(s.shared.tradeCoins).toBe(100000 - TD.price);
+    expect(s.shared.tradeCoins).toBe(10000000 - TD.price);
     expect(s.runLog.shopPurchases.at(-1)).toMatchObject({ itemId: 'tile-draw', price: TD.price, result: r.tile });
     // 같은 굴림 = 같은 타일 → 장수 +1 (덱에는 안 들어간다)
     const again = buyShopItem(s, H, 'tile-draw', 6, () => 0); // 기본 묶음 첫 타일

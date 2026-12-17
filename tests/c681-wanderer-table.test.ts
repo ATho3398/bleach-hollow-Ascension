@@ -50,7 +50,7 @@ describe('새 품목', () => {
     expect(new Set(bps.map((w) => w.item))).toEqual(new Set(BLUEPRINT_IDS));
     expect(blueprintName('bp:armor:def', H)).toMatch(/^영웅 물방 .+ 설계도$/);
     expect(wandererItemName(bps[0]!, H)).toBe(blueprintName(bps[0]!.item!, H));
-    expect(wandererEffect('w-bp-armor-def', H)).toMatch(/^제작 재료: .+ · 골드 500$/);
+    expect(wandererEffect('w-bp-armor-def', H)).toMatch(/^제작 재료: .+ · 골드 12500$/); // C.915 ×25
   });
 });
 

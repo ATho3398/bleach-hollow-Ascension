@@ -18,7 +18,7 @@ import { changeItems } from './bha/changeNote';
 import { changedKeys } from './bha/gaugeBlink';
 import { roomCharArt } from './bha/room';
 import { ownedTileList } from '../tilePresets';
-import { choosePet, choosePet2, choosePetSkin, petName, HEAL_ROOM_LOCK, equipInventoryItem, setBattleItem, gearSlotName, inventoryOf, petAffinityText, unequipInventoryItem, useInventoryItem, type InventoryEntry } from '../inventory';
+import { choosePet, choosePet2, choosePetSkin, petName, HEAL_ROOM_LOCK, equipInventoryItem, setBattleItem, gearSlotName, inventoryOf, petAffinityText, unequipInventoryItem, useInventoryItem, overfedToastTitle, type InventoryEntry } from '../inventory';
 import { slotsForKind } from '../data/gear';
 import { loadoutCarry } from '../weapon';
 import { battleSlotButton, battleSlotName, equipTab, equipTitle, gearArt, openGear, openPet } from './equipView';
@@ -966,8 +966,9 @@ function openItem(faction: FactionConfig, save: SaveData, e: InventoryEntry, art
         // 오른 값이 있으면 상태창 차오름만 (GDD 201장 2: 회복 수치 알림 없음). '사용' 확인 알림은 뺐다 (GDD 233장 5) — 뱉음·못 씀만 알림 띠 (233장 6)
         // 상태이상을 풀었을 때만 알림 한 줄 '○○이(가) 풀렸다' (GDD 234장 1) — 상태창(차오름)이 같은 자리에 뜨면 겹치지 않게 띠만
         if (r.ok && r.cured?.length) showToast({ eyebrow: '가방', title: fixParticles(`${r.cured.join('·')}이(가) 풀렸습니다`) }, 0, 2400);
-        else if (r.ok && !r.spat) useFx(faction, save, e, art, before);
-        else showToast({ eyebrow: '가방', title: r.ok ? fixParticles(`${e.name}을(를) 뱉었습니다`) : '쓸 수 없습니다', meta: r.ok ? r.detail : r.reason }, 0, 2400); // 뱉음 = 10분에 3개 넘김 (GDD 109장 6)
+        else if (r.ok && r.overfed) showToast({ eyebrow: '가방', title: overfedToastTitle() }, 0, 3200); // 과식 (C.915, GDD 3-5 v6.631)
+        else if (r.ok) useFx(faction, save, e, art, before);
+        else showToast({ eyebrow: '가방', title: '쓸 수 없습니다', meta: r.reason }, 0, 2400);
         if (r.ok) changed();
       },
     });

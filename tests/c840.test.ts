@@ -173,15 +173,21 @@ describe('③ 대기 1시간 = 직접 모험 1시간의 20~25% (교감 절반~�
   const DIRECT = { steps: 441, gold: 1747, gear: 14.7, ev: 416, food: 21.3 }; // C.837 걸음 단축 뒤
   const IX = BALANCE.provisional.idle;
   const mid = (IX.rateMin + IX.rateMax) / 2;
-  for (const k of ['steps', 'gold', 'gear'] as const) {
+  // C.915: 걸음·노력치는 대기 보상에서 뺐고, 골드는 직접 모험 골드를 ×25 로 올려 비율 대신 '하루 ≈ 만' 앵커로 본다
+  for (const k of ['gear'] as const) {
     it(`${k}: 교감 최대 ≤ 25% · 교감 절반 ≥ 20%`, () => {
       expect(IX.fullHour[k] * IX.rateMax / DIRECT[k]).toBeLessThanOrEqual(0.25 + 1e-9);
       expect(IX.fullHour[k] * IX.rateMax / DIRECT[k]).toBeGreaterThanOrEqual(0.2);
       expect(IX.fullHour[k] * mid / DIRECT[k]).toBeGreaterThanOrEqual(0.2 - 0.005);
     });
   }
-  it('노력치·먹이 = 25% 를 넘지 않는다 · 상한 시간 그대로', () => {
-    for (const k of ['ev', 'food'] as const) expect(IX.fullHour[k] * IX.rateMax / DIRECT[k]).toBeLessThanOrEqual(0.25);
+  it('C.915 대기 보상에 걸음·노력치 없음 · 골드 교감 최대 하루 ≈ 10,000 · 먹이 25% 이하 · 상한 시간 그대로', () => {
+    expect('steps' in IX.fullHour || 'ev' in IX.fullHour).toBe(false);
+    const y = idleYield(24, IX.rateMax);
+    expect([y.steps, y.ev]).toEqual([0, 0]);
+    expect(y.gold).toBeGreaterThanOrEqual(9000);
+    expect(y.gold).toBeLessThanOrEqual(12000);
+    expect(IX.fullHour.food * IX.rateMax / DIRECT.food).toBeLessThanOrEqual(0.25);
     expect(IX.maxHours).toBe(24);
   });
   it('교감 0 에서도 10분이면 1바퀴(받을 수 있음)', () => {

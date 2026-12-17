@@ -24,14 +24,14 @@ describe('무기 100강', () => {
     expect(W.engraveSlots).toBe(3);
     expect(ENGRAVE_SLOTS).toBe(3);
   });
-  it('0→100 총비용 = 옛 0→10 총비용(골드 80×55 · 제련석 55)', () => {
-    expect(weaponCostTo(100)).toEqual({ gold: 80 * 55, stones: 55 });
+  it('0→100 총비용 = 옛 0→10 총비용 × 골드 25(골드 80×55×25 · 제련석 55, C.915)', () => {
+    expect(weaponCostTo(100)).toEqual({ gold: 80 * 55 * 25, stones: 55 });
     const sum = Array.from({ length: 100 }, (_, i) => weaponEnhanceCost(i)!).reduce((a, c) => ({ gold: a.gold + c.gold, stones: a.stones + c.stones }), { gold: 0, stones: 0 });
-    expect(sum).toEqual({ gold: 4400, stones: 55 });
+    expect(sum).toEqual({ gold: 110000, stones: 55 });
     expect(weaponEnhanceCost(100)).toBeNull();
   });
   it('형식 126 → 127: 부위 단계·강화 기록 level ×10 (→ 132: 각인 부위 삭제·환급·3칸)', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(140); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형식 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127)
+    expect(SAVE_FORMAT_VERSION).toBe(141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형식 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127)
     const s = newSaveData('hollow', 0) as unknown as Record<string, any>;
     s.meta.format = 126;
     s.weapon = { parts: { handle: 4, guard: 2, blade: 10, engrave: 5 }, engraves: ['eg:atk:rare', null] };

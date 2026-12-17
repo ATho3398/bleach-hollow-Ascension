@@ -82,7 +82,7 @@ describe('무기 강화·능력치', () => {
   it('enhanceWeapon(코등이): 골드·제련석을 쓰고 +1, 각인 칸은 그대로 3칸(C.796 각인 부위 강화 삭제), 런 로그 · 모자라면·원정 중·최대면 안 됨 (C.595 부위 4개)', () => {
     const s = newSaveData('hollow', 0);
     expect(enhanceWeapon(s, 'guard', NOW)).toEqual({ ok: false, reason: 'gold' });
-    s.shared.tradeCoins = 100000;
+    s.shared.tradeCoins = 10_000_000; // C.915 무기 강화 ×25
     s.weapon.parts.handle = W.maxLevel - 1; // 제련석이 드는 단계에서 모자람 확인 (앞 단계는 제련석 0 인 칸이 있다)
     expect(enhanceWeapon(s, 'handle', NOW)).toEqual({ ok: false, reason: 'stones' });
     gainRefine(s, 1000, 'test', NOW);

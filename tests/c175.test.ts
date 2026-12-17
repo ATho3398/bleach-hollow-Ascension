@@ -95,7 +95,7 @@ describe('102-2 쇠약·피곤', () => {
   it('수치를 되돌린 뒤 출발해 귀환하면 풀리고, 되돌리기 전에 출발했으면 안 풀린다', () => {
     const s = newSaveData('hollow', 0);
     Object.assign(s.nest, { weakened: true, tired: true, hunger: 50, condition: 20 });
-    expect(departCare(s.nest)).toEqual({ weak: true, tired: true, dying: false });
+    expect(departCare(s.nest)).toEqual({ weak: true, tired: true, dying: false, overfed: false }); // C.915 과식
     s.nest.condition = 60; // 출발 뒤에 올려도 이번 원정은 안 친다
     recordExpedition(s, ended(s, 'returned'), 1000);
     expect(s.nest.weakened).toBe(false);
@@ -190,12 +190,12 @@ describe('102-3 빈사(옛 쓰러짐)·사망·부활 (102장 수정 v5.228)', (
 });
 
 describe('102-4 약 3종', () => {
-  it('약 3종: 구급상자·링거·에너지 드링크 — 소모품 상점엔 구급상자만(C.909, 옛 C.664 없음) 우라하라에서 산다, 값 70·105·105, 보관함 소모품으로', () => {
+  it('약 3종: 구급상자·링거·에너지 드링크 — 소모품 상점엔 구급상자만(C.909, 옛 C.664 없음) 우라하라에서 산다, 값 1750·2625·2625(C.915 ×25), 보관함 소모품으로', () => {
     const s = newSaveData('hollow', 0);
-    s.shared.tradeCoins = 1000;
+    s.shared.tradeCoins = 100000;
     const f = getFaction('hollow');
     expect(goldRows(s, f).filter((r) => r.id.startsWith('med-')).map((r) => r.id)).toEqual(['med-cure']);
-    expect(['w-med-cure', 'w-med-iv', 'w-med-energy'].map(wandererPrice)).toEqual([70, 105, 105]);
+    expect(['w-med-cure', 'w-med-iv', 'w-med-energy'].map(wandererPrice)).toEqual([1750, 2625, 2625]);
     for (const id of ['med-cure', 'med-iv', 'med-energy']) expect(buyFromWanderer(s, f, id, 0).ok).toBe(true);
     expect(inventoryOf(s, f).filter((e) => e.id.startsWith('med-')).every((e) => e.category === 'consumable' && e.lock !== null)).toBe(true); // 상태가 없으면 못 쓴다
     Object.assign(s.nest, { collapsed: true, weakened: true, tired: true });

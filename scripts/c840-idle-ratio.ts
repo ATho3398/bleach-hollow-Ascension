@@ -35,6 +35,6 @@ out.direct = Object.fromEntries(Object.entries(direct).map(([k, v]) => [k, r2(v)
 for (const rate of [BALANCE.provisional.idle.rateMin, BALANCE.provisional.idle.rateMax]) {
   const y = idleYield(1, rate);
   const raw = BALANCE.provisional.idle.fullHour;
-  out[`idle@${rate}`] = Object.fromEntries((['laps', 'steps', 'gold', 'ev', 'food', 'gear'] as const).map((k) => [k, { perHour: r2(raw[k] * rate), floor1h: y[k], ratio: r2((raw[k] * rate) / (direct[k] || NaN)) }]));
+  out[`idle@${rate}`] = Object.fromEntries((['laps', 'gold', 'food', 'gear'] as const).map((k) => [k, { perHour: r2(raw[k] * rate), floor1h: y[k], ratio: r2((raw[k] * rate) / (direct[k] || NaN)) }]));
 }
 console.log(JSON.stringify(out, null, 1));

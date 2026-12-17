@@ -218,7 +218,7 @@ export function inventoryOf(save: SaveData, faction: FactionConfig, files?: read
   return out.sort((a, b) => ITEM_CATEGORIES.indexOf(a.category) - ITEM_CATEGORIES.indexOf(b.category));
 }
 
-export type InventoryResult = { ok: true; detail: string; /** 먹이를 뱉음 (GDD 109장 6) */ spat?: boolean; /** 이 사용으로 풀린 상태이상 이름 (GDD 234장 1 — 이것만 알림) */ cured?: string[] } | { ok: false; reason: string };
+export type InventoryResult = { ok: true; detail: string; /** 과식 패널티를 받음 (C.915, GDD 3-5 v6.631) */ overfed?: boolean; /** 이 사용으로 풀린 상태이상 이름 (GDD 234장 1 — 이것만 알림) */ cured?: string[] } | { ok: false; reason: string };
 
 /** 지금 걸린 상태이상 (빈사·쇠약·피곤 — 사망은 물건으로 못 푼다) */
 function statusesOf(save: Pick<SaveData, 'nest'>): (keyof typeof CARE_STATUS_NAMES)[] {
@@ -232,10 +232,16 @@ function curedNames(before: (keyof typeof CARE_STATUS_NAMES)[], save: Pick<SaveD
   return before.filter((k) => !now.includes(k)).map((k) => CARE_STATUS_NAMES[k]);
 }
 
-/** 같은 먹이 거절 이유 (GDD 234장 3) */
-export const SAME_FOOD_REFUSED = '같은 걸 연달아 먹지 않습니다 — 10분 뒤에 다시';
-/** 배부름 가득 (GDD 243장 6): 먹이 그대로 */
-export const FULLY_FED = '배부릅니다 — 더는 못 먹습니다';
+/** 과식 안내 (C.915, GDD 3-5 v6.631 — 합니다체, provisional): 제목 · 내용(교감 −n · 다음 모험 최대 체력 −m%) */
+export const OVERFED_TITLE = '과식했습니다';
+export function overfedDetail(): string {
+  const O = BALANCE.provisional.nest.overfeed;
+  return `교감 −${O.bondLoss} · 다음 모험 최대 체력 −${Math.round(O.maxHpCut * 100)}%`;
+}
+/** 과식 알림 띠 한 줄 (띠는 한 줄이라 meta 가 툴팁으로 숨는다 — 패널티를 제목에 같이) */
+export function overfedToastTitle(): string {
+  return `${OVERFED_TITLE} · ${overfedDetail()}`;
+}
 
 /** 보관함에서 쓴다: 먹이(`food-<종류>`) = 먹이 주기, 소모품 = 효과를 지금 캐릭터에 바로. 실패하면 아무것도 바뀌지 않는다 */
 export function useInventoryItem(save: SaveData, faction: FactionConfig, id: string): InventoryResult {
@@ -247,9 +253,7 @@ export function useInventoryItem(save: SaveData, faction: FactionConfig, id: str
     const before = statusesOf(save);
     const fed = feedNest(save, f);
     if (!fed) return { ok: false, reason: '먹을 것이 없습니다' };
-    if (fed === 'refused') return { ok: false, reason: SAME_FOOD_REFUSED }; // 같은 먹이 10분 2개 (GDD 234장 3): 먹이 그대로
-    if (fed === 'full') return { ok: false, reason: FULLY_FED }; // 배부름 가득 (GDD 243장 6): 먹이 그대로
-    if (fed === 'spat') return { ok: true, detail: '더는 못 먹습니다 — 뱉었습니다(먹이는 그대로)', spat: true }; // C.411: 뱉어도 먹이는 안 줄어든다
+    if (fed === 'overfed') return { ok: true, detail: overfedDetail(), overfed: true }; // 과식 (C.915): 먹이는 먹었다 — 패널티 안내
     return { ok: true, detail: `${faction.fullnessName} ${Math.max(0, 100 - Math.round(save.nest.hunger))}`, cured: curedNames(before, save) }; // 화면은 배부름 = 100 − 허기 (C.63, GDD 100장 #58)
   }
   const e = consumableEffect(id);

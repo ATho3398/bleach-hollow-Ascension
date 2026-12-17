@@ -1,7 +1,8 @@
-// C.181 (GDD 109장 6·7): 먹이 배부름 고기 3·사냥감 5, 10분에 3개(넘으면 뱉음), 배부름 시간당 감소, 테스트 모드 키링·진화·아이템 생성·스킨·시간 앞당기기
+// C.181 (GDD 109장 6·7): 먹이 배부름 고기 3·사냥감 5, 10분에 3개(넘으면 뱉음 — C.915 삭제, 과식으로), 배부름 시간당 감소, 테스트 모드 키링·진화·아이템 생성·스킨·시간 앞당기기
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
-import { foodEffect, feedFood, feedResetMs, feedsLeft, fullnessOfNest, newNest, passNestTime } from '../src/engine/nest';
+import { departCare, foodEffect, feedFood, fullnessOfNest, newNest, passNestTime } from '../src/engine/nest';
+import { applyCareToParams } from '../src/engine/expedition/expedition';
 import { feedNest, loadSave, newSaveData, writeSave, SAVE_FORMAT_VERSION } from '../src/game';
 import { useInventoryItem } from '../src/inventory';
 import { getFaction } from '../src/data/factions';
@@ -39,49 +40,60 @@ describe('109장 6 먹이 수치 → 235장 3유형 (C.387)', () => {
   });
 });
 
-describe('109장 6 10분에 3개 — 넘으면 뱉음', () => {
-  it('3개까지 먹고 4번째는 뱉는다 (효과·교감 없음), 남은 개수 3 → 0', () => {
+describe('C.915 먹이 한도 삭제 → 과식 (GDD 3-5 v6.631)', () => {
+  const OF = NX.overfeed;
+  it('한도 없음: 10분 안에 같은 먹이를 여러 개 먹어도 모두 먹는다', () => {
     const n = newNest(0);
     n.hunger = 80;
-    expect(feedsLeft(n, T)).toBe(3);
-    // 같은 먹이 10분 2개 (GDD 234장 3) — 서로 다른 일반 먹이로 3개
-    const three = ['basic', 'sushi', 'roast'] as const;
-    for (let i = 0; i < 3; i++) expect(feedFood(n, three[i]!, T + i * MIN)).toBe('ate');
-    expect(n.hunger).toBe(80 - 3 * foodEffect('basic').hunger);
-    expect(feedsLeft(n, T + 3 * MIN)).toBe(0);
-    const bond = n.bond;
-    expect(feedFood(n, 'hearty', T + 3 * MIN)).toBe('spat');
-    expect(n.hunger).toBe(80 - 3 * foodEffect('basic').hunger);
-    expect(n.bond).toBe(bond);
-    expect(feedResetMs(n, T + 3 * MIN)).toBe(2 * MIN + 10 * MIN - 3 * MIN);
+    for (let i = 0; i < 5; i++) expect(feedFood(n, 'basic', T + i * MIN)).toBe('ate');
+    expect(n.hunger).toBe(80 - 5 * foodEffect('basic').hunger);
+    expect(n.overfeedCount).toBe(0);
   });
-  it('마지막으로 먹인 뒤 10분이 지나면 다시 3개 (뱉은 건 시각을 안 옮긴다)', () => {
+  it('배부름 가득에서 freeTimes 번까지는 패널티 없음, 그다음부터 먹일 때마다 overfed (교감 −bondLoss · overfed true)', () => {
+    expect(OF).toEqual({ freeTimes: 2, bondLoss: 1, maxHpCut: 0.1 });
     const n = newNest(0);
-    n.hunger = 90;
-    for (const f of ['snack', 'scrap', 'basic'] as const) feedFood(n, f, T);
-    feedFood(n, 'sushi', T + 5 * MIN); // 뱉음
-    expect(feedsLeft(n, T + 9 * MIN)).toBe(0);
-    expect(feedsLeft(n, T + 10 * MIN)).toBe(3);
-    expect(feedFood(n, 'snack', T + 10 * MIN)).toBe('ate');
-    expect(feedsLeft(n, T + 10 * MIN)).toBe(2);
+    n.hunger = 0;
+    n.bond = 10;
+    for (let i = 0; i < OF.freeTimes; i++) expect(feedFood(n, 'basic', T + i * MIN)).toBe('ate');
+    expect([n.bond >= 10, n.overfed]).toEqual([true, false]);
+    const b = n.bond;
+    expect(feedFood(n, 'basic', T + 5 * MIN)).toBe('overfed');
+    expect(n.bond).toBe(b - OF.bondLoss); // 과식이면 이 먹이 교감은 없던 것으로 + −bondLoss (C.915)
+    expect(n.overfed).toBe(true);
+    expect(feedFood(n, 'sushi', T + 6 * MIN)).toBe('overfed');
+    expect(n.overfeedCount).toBe(OF.freeTimes + 2);
   });
-  it('세이브: 뱉으면 런 로그 vitals 에 spit 한 줄(C.411 GDD 243장 6: 먹이는 그대로), 보관함 사용도 같은 규칙', () => {
+  it('가득이 아닐 때 먹이면 과식 셈이 0 으로', () => {
+    const n = newNest(0);
+    n.hunger = 0;
+    feedFood(n, 'basic', T);
+    expect(n.overfeedCount).toBe(1);
+    n.hunger = 50;
+    expect(feedFood(n, 'basic', T + MIN)).toBe('ate');
+    expect(n.overfeedCount).toBe(0);
+  });
+  it('출발 때 과식을 싣고 풀린다 · 모험 최대 체력 × (1 − maxHpCut)', () => {
+    const n = newNest(0);
+    n.overfed = true;
+    expect(departCare(n, T).overfed).toBe(true);
+    expect(n.overfed).toBe(false);
+    expect(departCare(n, T).overfed).toBe(false);
+    const p: { playerHpScale?: number } = { playerHpScale: 1 };
+    applyCareToParams(p, { weak: false, tired: false, overfed: true });
+    expect(p.playerHpScale).toBeCloseTo(1 - OF.maxHpCut);
+  });
+  it('세이브: 먹이는 늘 줄고, 과식이면 런 로그 vitals overfed 한 줄 · 보관함 사용은 overfed 안내', () => {
     const save = newSaveData('hollow', 0);
-    save.nest.hunger = 60; // 배부름 가득이면 'full' (GDD 243장 6)
+    save.nest.hunger = 0;
     save.shared.food.basic = 9;
-    save.shared.food.sushi = 1;
     const now = Date.now();
-    for (let i = 0; i < 2; i++) expect(feedNest(save, 'basic', now)).toBe('ate');
-    expect(feedNest(save, 'sushi', now)).toBe('ate');
-    expect(feedNest(save, 'basic', now)).toBe('refused'); // 같은 먹이 3개째 = 거절, 먹이 그대로 (GDD 234장 3)
-    expect(save.shared.food.basic).toBe(7);
-    save.nest.foodStreak = {};
-    expect(feedNest(save, 'basic', now)).toBe('spat');
-    expect(save.shared.food.basic).toBe(7);
-    expect(save.runLog.vitals.filter((v) => v.kind === 'spit')).toEqual([expect.objectContaining({ kind: 'spit', food: 'basic', at: now })]);
+    for (let i = 0; i < OF.freeTimes; i++) expect(feedNest(save, 'basic', now)).toBe('ate');
+    expect(feedNest(save, 'basic', now)).toBe('overfed');
+    expect(save.shared.food.basic).toBe(9 - OF.freeTimes - 1);
+    expect(save.runLog.vitals.filter((v) => v.kind === 'overfed')).toEqual([expect.objectContaining({ kind: 'overfed', food: 'basic', at: now })]);
     const r = useInventoryItem(save, getFaction('hollow'), 'food-basic');
-    expect(r).toMatchObject({ ok: true, spat: true });
-    expect(save.shared.food.basic).toBe(7);
+    expect(r).toMatchObject({ ok: true, overfed: true });
+    expect(save.shared.food.basic).toBe(9 - OF.freeTimes - 2);
   });
   it('세이브 왕복: 먹인 개수·시각이 남고 형식 49', () => {
     expect(SAVE_FORMAT_VERSION).toBeGreaterThanOrEqual(49);
@@ -147,7 +159,7 @@ describe('109장 7 테스트 모드', () => {
     testUnwearAll(s);
     expect(s.wear).toEqual({});
   });
-  it('시간 앞당기기: +10분이면 먹이 한도가 다시 열리고, +1일이면 배부름이 하루치 준다', () => {
+  it('시간 앞당기기: +1일이면 배부름이 하루치 준다 (C.915 먹이 한도 삭제)', () => {
     const now = 100 * H;
     const s = newSaveData('hollow', now);
     s.help.guides = {}; // C.537 (GDD 13-5 v6.200): 새 세이브는 첫 튜토리얼 중이라 시간이 멈춘다 — 튜토리얼을 끝낸 세이브로 본다
@@ -157,9 +169,7 @@ describe('109장 7 테스트 모드', () => {
     s.shared.food.snack = 9;
     s.shared.food.scrap = 9;
     for (const f of ['snack', 'scrap', 'snack'] as const) feedNest(s, f, now);
-    expect(feedsLeft(s.nest, now)).toBe(0);
     advanceTestTime(s, 10, now);
-    expect(feedsLeft(s.nest, now)).toBe(3);
     const before = s.nest.hunger;
     const rep = advanceTestTime(s, 24 * 60, now);
     expect(rep.hours).toBeCloseTo(24);

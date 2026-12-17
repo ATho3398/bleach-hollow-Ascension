@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 284; // C.910 (GDD 6-7 v6.625, 마스터BA — provisional): adventure.stageMap.bossRoomScale 에 gold 신설(1-1 0.05 · 1-2·1-3 0.06 — 보스방 강적 클리어 골드 = 옛 보스방 골드 약 3) · 구급상자 nest.medicinePrices·wanderer w-med-cure 120 → 70(한 판 골드 39~48 기준 1~2판). 전투 수치 그대로
+export const BALANCE_VERSION = 285; // C.915 (GDD 3-5·3-8·4-5·5절 v6.631, 사용자 2026-12-17 경제·먹이·대기 보상 — provisional): expedition.foodRate 0.15 → 0.07(1챕터 바퀴당 먹이 나올 확률 47% → 24%) · nest.feedLimit 삭제 → nest.overfeed { freeTimes 2·bondLoss 1·maxHpCut 0.1 } · idle.fullHour steps·ev 삭제(골드 × 깬 가장 높은 스테이지 ★ 배율) · 골드 경제: 수입(전투 6·20 → 150·500, 보스 100 → 2500, 갈림길·보물·탑·요일던전·펫 중복 ×25) · 값(상점·약·소모품·우라하라·상인·초기화권·입장권·대장장이·무기·펫 강화 ×25, 팔기 ×25, 장비 팔기 ×5) · 특성 뽑기 850 → 100000 · 타일 뽑기 300 → 100000 · 희귀 타일 꾸러미 60 → 150000 · 장비 상점 120 → 30000. 전투 수치 그대로
+// 이전: BALANCE_VERSION = 284; // C.910 (GDD 6-7 v6.625, 마스터BA — provisional): adventure.stageMap.bossRoomScale 에 gold 신설(1-1 0.05 · 1-2·1-3 0.06 — 보스방 강적 클리어 골드 = 옛 보스방 골드 약 3) · 구급상자 nest.medicinePrices·wanderer w-med-cure 120 → 70(한 판 골드 39~48 기준 1~2판). 전투 수치 그대로
 // 이전: BALANCE_VERSION = 283; // C.909 (GDD 5절·6-7 v6.624 검수490, 마스터BA — provisional): nest.medicinePrices med-cure 210 → 120 · wanderer w-med-cure 210 → 120 · nest.consumableShopMedicine [med-cure] 신설(소모품 상점 약 탭) · adventure.stageMap.bossRoomScale 신설(1-1 체력 ×2 · 1-2 ×1.25 · 1-3 ×1.5 — 1챕터 보스방 강적, maps/ch1.json boss). 전투 수치 그대로
 // 이전: BALANCE_VERSION = 282; // C.908 (GDD 6-8·6-16·7-16·8-7 v6.623 후반 밸런스 일괄 + LATE_HOLD 해제, 마스터BA — 전부 provisional): difficulty.bossEase 신설 ★4 체력 ×0.9·공격 ×0.55 · adventure.chapterBossScaleBy 3챕터 0.6 → 0.58 · eliteAttackByChapter 4챕터 1.8 → 1.95 · 6챕터 2.2 → 2.5 · 7챕터 2.1 → 2.8 · stages A 8-6 28 → 29 · 8-8 32 → 35 · 8-9 32 → 35 · 8-10 35 → 36.5 · 8-12 44 → 47(hardStages = ×1.2) · content.rank.topA 2.0 → 2.6 · tower.eliteScaleByFloor 신설 25층 1.5 · bossScaleByFloor 50층 0.52 → 0.54 · 물공 몸 피해 damage 0.76 → 0.8 · damageByElement 불 0.65 → 0.72 · 흙 0.85 → 0.95 · 뇌 0.76 → 0.95 · 물 0.76 → 0.88 · ladder.known 'L4:elite'
 // 이전: BALANCE_VERSION = 281; // C.907 (GDD 8-7 v6.621 진화체 밸런스 1회차, 마스터BA — provisional, 수치만): evoUniques — 호로 노멀·물리(마르티요) perStack 0.01→0.018·flatPer 0.3→0.45 · 호로 노멀·혼합(에스칼레라) 2초·2%→3초·5%·해방 7%→10%(다 키운 ×2 유지) · 호로 물·특수(니에블라) crit2/3 0.05·0.1→0.02·0.04·기울기 3→2·해방 0.1·0.3→0.03·0.09 · 호로 불·특수(루시에르나가) perGlow 0.12→0.06·burnPerGlow 2→1·해방 0.4→0.2 · 사신 불·특수(석양홍) shotMult 1→0.5·만해 3→1.5 · 호로 뇌·물리(콜리브리) perStack 0.004→0.015 · 호로 뇌·특수(토르멘타) fieldDot 0.004→0.0028·stormDot 0.008→0.0055·slow 0.2→0.1·magicCut 0.15→0.1 · 호로 히든 4속성형(아르코이리스) mainFlat 0.1→0.2 · 사신 히든 4속성형(만화경) perLight 0.05→0.08·baseCut −0.15→0 · 실패형 아라포 power 1→1.15·bpower 0.8→0.95 · 둔도 1.3→1.1 · 사신 히든 사냥꾼(추성) perMark 0.05→0.045 (전후 표 dev-log C.907)
@@ -217,12 +218,12 @@ export const BALANCE = {
   shop: {
     /** 골드 품목 가격 (품목 id → 골드). 덱 칸은 deckSlotPrices */
     goldPrices: {
-      'food-snack': 20, // C.591 (GDD 5-3 v6.293, 사용자 2026-12-01 "상점은 이제 그 건빵? 싸구려 그거만 남겨놔."): 상점 먹이 = 눅눅한 건빵만 — 식은 죽 12·주먹밥 35·군고구마 60 판매 삭제(팔기 값은 sell.prices 에 옛 산 값 절반). C.510: 특식(응축 tonic·대식 feast)은 상점에서 안 판다 (사용자 2026-11-20)
-      'food-scrap': 12, 'food-instant': 20, 'food-driedfish': 20, // C.711 (GDD 5-3 v6.441, 사용자 2026-12-08 "보급먹이는 전부 다 상점에서 팔게 해."): 식은 죽 12 = C.591 전 값 · 간편식 20 = 건빵과 같은 값(임시)
-      calm: 80, wake: 60, 'training-ticket': 90, 'rare-tile': 60,
+      'food-snack': 500, // C.591 (GDD 5-3 v6.293, 사용자 2026-12-01 "상점은 이제 그 건빵? 싸구려 그거만 남겨놔."): 상점 먹이 = 눅눅한 건빵만 — 식은 죽 12·주먹밥 35·군고구마 60 판매 삭제(팔기 값은 sell.prices 에 옛 산 값 절반). C.510: 특식(응축 tonic·대식 feast)은 상점에서 안 판다 (사용자 2026-11-20)
+      'food-scrap': 300, 'food-instant': 500, 'food-driedfish': 500, // C.711 (GDD 5-3 v6.441, 사용자 2026-12-08 "보급먹이는 전부 다 상점에서 팔게 해."): 식은 죽 12 = C.591 전 값 · 간편식 20 = 건빵과 같은 값(임시)
+      calm: 2000, wake: 1500, 'training-ticket': 2250, 'rare-tile': 150000,
     } as Record<string, number>,
     /** 타일 덱 칸 +1 의 n번째 가격 (최대 +2: 덱 8 → 9 → 10, 영구·슬롯 공유) */
-    deckSlotPrices: [400, 800],
+    deckSlotPrices: [10000, 20000],
     /** 정화제: 리스크 −30 (0 아래로 안 감) · 각성제: 컨디션 +30 (최대값 위로 안 감) */
     calmRisk: 30,
     wakeCondition: 30,
@@ -544,10 +545,10 @@ export const BALANCE = {
      *  jadeToGold: 영옥으로 산 물건을 팔 때 영옥 1 = 골드 n (지금 영옥 물건은 전부 영구 해금이라 팔 수 없음 — 표만). confirmAt: 한 번에 이 골드 이상이면 확인 창 */
     sell: {
       shopRate: 0.5,
-      prices: { 'food-sushi': 15, 'food-roast': 15, 'food-fizz': 15, 'food-mushroom': 15, 'food-elixir': 200, 'food-relic': 600, 'food-tutorial': 1, 'food-flesh': 80, 'food-purify': 80, 'food-tonic': 50, 'food-feast': 70, 'food-scrap': 6, 'food-basic': 17, 'food-hearty': 30 } as Record<string, number>, // C.591: 상점에서 빠진 식은 죽·주먹밥·군고구마 = 옛 산 값 절반 그대로
-      wandererGrade: { normal: 20, rare: 60, epic: 150, legendary: 300 } as Record<string, number>,
+      prices: { 'food-sushi': 375, 'food-roast': 375, 'food-fizz': 375, 'food-mushroom': 375, 'food-elixir': 5000, 'food-relic': 15000, 'food-tutorial': 25, 'food-flesh': 2000, 'food-purify': 2000, 'food-tonic': 1250, 'food-feast': 1750, 'food-scrap': 150, 'food-basic': 425, 'food-hearty': 750 } as Record<string, number>, // C.591: 상점에서 빠진 식은 죽·주먹밥·군고구마 = 옛 산 값 절반 그대로
+      wandererGrade: { normal: 500, rare: 1500, epic: 3750, legendary: 7500 } as Record<string, number>,
       jadeToGold: 10,
-      confirmAt: 100,
+      confirmAt: 2500,
     },
     // ── 먹이 = 전리품 (GDD 23-1, 수치 provisional): 먹이 5종 개수제, 슬롯 공유 자원 ──
     food: {
@@ -818,7 +819,7 @@ export const BALANCE = {
       bossEvery: 10,
       bossFloors: { 10: 'sand-maw', 20: 'canyon-king', 30: 'forest-lord', 40: 'sand-maw', 50: 'forest-lord' } as Record<number, string>,
       fallbackBoss: 'sand-maw',
-      reward: { goldPerStar: 10, eliteFood: 'hearty', bossJade: 3, finalJade: 10, accessoryFloors: [10, 20, 30, 40, 50] as readonly number[] },
+      reward: { goldPerStar: 250, eliteFood: 'hearty', bossJade: 3, finalJade: 10, accessoryFloors: [10, 20, 30, 40, 50] as readonly number[] },
     },
     /** 특수던전 요일던전·보스전 (GDD 6-16 v6.017 → v6.246 구색 개편, C.427·C.564 — 마스터 추천안, 전부 provisional). 주 초기화 = 매주 resetWeekday(1 = 월요일) resetHourKst 시(KST), 날 바뀜 = 매일 resetHourKst 시(KST).
      *  요일던전(C.564, 옛 주간던전) = 던전 7개, 던전마다 하루 daily.entries 회(옛 주 3회 대체), 한 입장 = battles 순서 전투(체력 이어감).
@@ -830,7 +831,7 @@ export const BALANCE = {
      *  resets = 초기화권 품목 id → 상점 기타 탭 값(골드)·한 장이 깎는 노력치(고른 능력치 하나, 0 아래로 안 감, 상한 밖 몫·계승분은 안 깎음).
      *  bookEv = 책 한 권이 올리는 그 능력치 노력치(상한을 넘겨서는 안 오름). drops = 승리 보상에 책 1권이 붙을 확률(능력치는 무작위): bossRush 보스전 · raid 토벌전 */
     evItems: {
-      resets: { 'ev-reset-1': { price: 50, step: 1 }, 'ev-reset-10': { price: 400, step: 10 } } as Record<string, { price: number; step: number }>,
+      resets: { 'ev-reset-1': { price: 1250, step: 1 }, 'ev-reset-10': { price: 10000, step: 10 } } as Record<string, { price: number; step: number }>,
       /** 노력치 전체 초기화권 (코딩393, GDD 8-1 v6.413 — 사용자 2026-12-07 "특성이랑 노력치 관련 초기화권 만들어"): 한 장 = 모든 능력치의 노력치 0(상한 밖 노력치·계승분은 그대로). 골드 상점 값 없음(영옥 상점·대장장이) */
       resetAll: 'ev-reset-all',
       /** 특성 초기화권 (코딩393, GDD 8-6 v6.413 U-22 해제): 한 장 = 고른 특성 칸 1개 비우기(v6.416 확정 — 옛 '다시 뽑기' 취소) */
@@ -888,9 +889,9 @@ export const BALANCE = {
       // 이전(C.427): weekly { entries 3(주), battles, enemyScale 1, material [3,5,8,12], goldPerStar 30 } — C.564 에 daily 로 바뀜. 던전·보스마다 세던 하루·주 횟수(daily.entries·boss.entries)는 입장권 tickets 로 대체(GDD 6-16 v6.248)
       /** 입장권 3종 (GDD 6-16 v6.248, 트랙마다): 요일던전권 = 매일 refill 장까지 채움 · 보스전권·토벌전권 = 매주 월요일 refill 장까지 채움(쌓이지 않음) + 상점 기타 탭 price 골드(산 것은 상한 없이 쌓임) */
       tickets: {
-        daily: { refill: 2, price: 100 },
-        boss: { refill: 3, price: 300 },
-        raid: { refill: 2, price: 500 },
+        daily: { refill: 2, price: 2500 },
+        boss: { refill: 3, price: 7500 },
+        raid: { refill: 2, price: 12500 },
       },
       daily: {
         battles: ['normal', 'normal', 'elite'] as readonly ('normal' | 'elite')[],
@@ -909,8 +910,8 @@ export const BALANCE = {
           6: ['essence', 'accessory', 'gearMat'],
         } as Readonly<Record<number, readonly string[]>>,
         material: [3, 5, 8, 12, 15, 18, 22, 26] as readonly number[], // 코딩 F (GDD 6-16 v6.445): ★1~4 → 8단계(1~4단계 = 옛 ★1~4 값, 5~8단계 +20% 안팎씩)
-        goldPerStar: 30,
-        gold: { goldPerStar: 150 },
+        goldPerStar: 750,
+        gold: { goldPerStar: 3750 },
         gear: { kinds: ['armor'] as readonly 'armor'[], grades: 'elite' }, // C.657 (GDD 9-1 v6.384 신발 삭제) — 옛 ['armor', 'shoes'] · C.583 무기는 아이템이 아님
         accessory: { grades: 'elite' },
         gearMat: { count: [2, 3, 5, 7, 8, 10, 12, 14] as readonly number[], materials: [4, 6, 9, 12, 14, 16, 19, 22] as readonly number[] }, // 코딩 F: 8단계 // C.663: materials 2·3·5·7 → 4·6·9·12 (대장장이 재료 — 기획 초안 7장 제안, provisional) // C.583 (GDD 9-1 v6.269): count = 제련석 n개 · C.589 (GDD 6-16 v6.289 사용자 "제련석이랑 다른 장비 재화주면 되지"): materials = 재료 22종 중 무작위 n개(C.564 옛 개수 그대로, provisional)
@@ -921,7 +922,7 @@ export const BALANCE = {
         enemyScale: 1,
         // 이전(C.427): ownerBoss 'forest-lord' · ownerScale 1.2 (탑의 주인 다시 싸우기) — C.565 에 보스전 목록에서 빠짐. 보스마다 추가 배율은 data/bossRush scale
         materialEach: [2, 3, 5, 7] as readonly number[],
-        goldPerStar: 60,
+        goldPerStar: 1500,
         /** 제련석 (C.583, GDD 9-1 v6.269 — provisional): 보스전 ★ 별 개수. 토벌전 = × raid.rewardMult */
         refineEach: [1, 2, 3, 4] as readonly number[],
       },
@@ -1032,12 +1033,12 @@ export const BALANCE = {
     /** 특성 상점 탈착 특성 (GDD 150장 3·4, C.227, provisional — 사용자 초안 오면 교체): 골드 가격 · 효과(dealt 주는 피해 +, taken 받는 피해 −, maxHp 최대 체력 +, blockCrit 블록 치명 +%p).
      *  한 번 사면 계속 보유(중복 구매 없음), 진화 특성과 같은 특성 칸의 빈 칸에 끼운다 */
     /** 가챠 상점 (C.662, 사용자 2026-12-05 "특성 상점을 가챠 상점으로 바꾸고 특성도 뽑기로", provisional): 특성 뽑기 한 번 골드 — 아직 없는 탈착 특성 중 고르게 무작위 1개 */
-    gacha: { traitDrawPrice: 850 },
+    gacha: { traitDrawPrice: 100000 },
     traitShop: {
-      sharpen: { price: 800, dealt: 0.05 },
-      shell: { price: 800, taken: 0.05 },
-      tough: { price: 900, maxHp: 0.08 },
-      focus: { price: 900, blockCrit: 0.05 },
+      sharpen: { price: 20000, dealt: 0.05 },
+      shell: { price: 20000, taken: 0.05 },
+      tough: { price: 22500, maxHp: 0.08 },
+      focus: { price: 22500, blockCrit: 0.05 },
     } as Readonly<Record<string, { price: number; dealt?: number; taken?: number; maxHp?: number; blockCrit?: number }>>,
     /** 아란칼화 / 만해 구상화 (GDD 126장 3, C.220): 미니게임이 정해질 때까지 보스전으로 임시 — 상대 보스·★ (provisional) */
     ascension: { bossId: 'forest-lord', difficulty: 4 },
@@ -1577,7 +1578,7 @@ export const BALANCE = {
       /** 모험 먹이 확률 배율 (GDD 4-5 v6.232 '바퀴당 평균 약 0.5개가 되게 확률로', 사용자 2026-11-27 "상한이 아니라, 확률을 그정도로 맞추란거엿어" — C.555 provisional):
        *  출처별 먹이 확률(일반 적 normalDropChance · 강적 확정 1 + eliteExtraChance · 보물 foodChance · 휴식 간식 restSnack) 전체에 곱한다. 바퀴당 개수 상한 없음.
        *  권장 ★·2바퀴 기준 바퀴당 평균 약 0.5개로 맞춘 값. 보스 확정 희귀 먹이·원정 상인·우라하라·상점·대기 보상·막힘 방지 간식은 밖. 옛 C.550 foodPerLap 0.5(바퀴당 1개 상한) 대체 */
-      foodRate: 0.15,
+      foodRate: 0.07,
       /** 허기 100이면 탈진 → 패배 처리(마지막 바퀴 획득물 상실). 강제 귀환 유도 (GDD 2-1) */
       hungerMax: 100,
       hungerPerTile: 0.4,
@@ -1631,7 +1632,7 @@ export const BALANCE = {
     /** 상점 타일 뽑기 (GDD 64장 2번, C.120 — 사용자 "숫자 관련은 너가 맞추고", provisional). 1회 = 타일 1장 → 보관함(중복 = 장수 +1).
      *  묶음 확률(%): 기본 3종(둥지 A·소굴 A·휴식) · 환경(그 종족 스킨이 있는 것) · B형 2종(둥지 B·소굴 B). 그 종족이 못 쓰는 묶음은 빼고 나머지 비율로. 첫 뽑기는 firstGroup 확정 */
     tileDraw: {
-      price: 300, // C.120 측정: 4바퀴 원정 전투 골드 2단계 133·3단계 136·4단계 155·5단계 166 → 뽑기 1회 = 원정 2.3·2.2·1.9·1.8회 (먹이 넘침 골드 빼고, dev-log C.120). 마스터 추천 '약 30' 은 원정 0.2회분이라 목표(2~3회)에 못 맞춤
+      price: 100000, // C.120 측정: 4바퀴 원정 전투 골드 2단계 133·3단계 136·4단계 155·5단계 166 → 뽑기 1회 = 원정 2.3·2.2·1.9·1.8회 (먹이 넘침 골드 빼고, dev-log C.120). 마스터 추천 '약 30' 은 원정 0.2회분이라 목표(2~3회)에 못 맞춤
       // C.124 (GDD 65장): 영혼 샘 묶음 spring 6 · 드문 묶음 rare(포식자 둥지·메아리) 8 을 더하고 나머지를 줄임. 뼈 표식/수련 말뚝은 환경 묶음에 들어간다
       weights: { basic: 44, env: 30, b: 12, spring: 6, rare: 8 } as Record<string, number>,
       groups: { basic: ['prey-nest-a', 'elite-den-a', 'rest-a'], b: ['prey-nest-b', 'elite-den-b'], spring: ['rest-spring'], rare: ['hunter-den', 'echo'] } as Record<string, string[]>,
@@ -1677,7 +1678,7 @@ export const BALANCE = {
       spring: { riskRelief: 20 },
     },
     /** 원정 전투 승리 골드 (GDD 25-5 의 골드 보상 배율이 기대는 바탕값, C.57 정한 것 — 23-4 얻는 곳 중 '원정' 자리). 강적 = 소굴·조합으로 나온 강적 */
-    gold: { normal: 6, elite: 20 },
+    gold: { normal: 150, elite: 500 },
     /** 보스전 (GDD 25-3·25-7, S-14 C.58): 보스 데이터(src/data/bosses)의 페이즈·기믹은 종류만 고르고 수치는 여기. 시간 제한(초)·기믹 seal(간격·봉인 시간·칸 수)·
      *  보상(골드·희귀 먹이·첫 처치 영옥). 보스 체력·공격은 보스 데이터의 hpInAttacks·attackInAttacks (CLAUDE.md 규칙 3) */
     boss: {
@@ -1686,7 +1687,7 @@ export const BALANCE = {
       /** 기믹 summon (GDD 35장, C.84): everySeconds 마다 졸개 1마리(한 번에 1마리). 졸개 체력 = 기본 공격 hpInAttacks 회분(내 피해를 먼저 받는 방패), attackSeconds 마다 기본 공격 attackInAttacks 회분 */
       summon: { everySeconds: 20, hpInAttacks: 6, attackSeconds: 3, attackInAttacks: 0.1 },
       /** firstJade = 보스 첫 처치 영옥 (C.734: 옛 스토리 보스 첫 처치 → 스토리 모험 끝방 보스 첫 처치 — 보스 도감 처치 0 → 1) */
-      reward: { gold: 100, food: 'feast', firstJade: 0 }, // C.840: firstJade 10 → 0 (모험에서 영옥 없음 — 스테이지 클리어 1개만)
+      reward: { gold: 2500, food: 'feast', firstJade: 0 }, // C.840: firstJade 10 → 0 (모험에서 영옥 없음 — 스테이지 클리어 1개만)
       /** 옛 자유 원정 등장 (GDD 37장, C.86 — 자유 모험이 없어져 쓰지 않음, 옛 바퀴 원정 코드만): freeFromLap 바퀴째부터 바퀴 시작마다 freeChance (원정당 최대 1번).
        *  보상 골드 = reward.gold × 원정 골드 배율(★·연속), 먹이 = reward.food. 첫 처치 영옥·칭호 없음 */
       freeChance: 0.1,
@@ -1732,15 +1733,15 @@ export const BALANCE = {
       /** ③ 이벤트 타일 */
       events: {
         /** 상인: 판매 줄 수(먹이 2 + 타일 1), 가격(골드) */
-        merchant: { foodOffers: 2, prices: { snack: 15, scrap: 10, basic: 25, hearty: 25, sushi: 25, fizz: 25, mushroom: 25, roast: 25, tonic: 120, feast: 120, flesh: 100, elixir: 120, purify: 100, relic: 150, tile: 30 } as Record<string, number> },
+        merchant: { foodOffers: 2, prices: { snack: 375, scrap: 250, basic: 625, hearty: 625, sushi: 625, fizz: 625, mushroom: 625, roast: 625, tonic: 3000, feast: 3000, flesh: 2500, elixir: 3000, purify: 2500, relic: 3750, tile: 50000 } as Record<string, number> },
         /** 제단: 리스크 +risk 대신 장착 특성 하나 위력 +traitPower (이번 원정 동안) */
         altar: { risk: 15, traitPower: 0.1 },
         /** 보물: foodChance 로 희귀 먹이 1(표), 아니면 골드 gold[0]~gold[1] */
-        treasure: { foodChance: 0.5, foodTable: { tonic: 17, feast: 17, flesh: 16, elixir: 17, purify: 16, relic: 17 } as Record<string, number>, gold: [20, 40] as [number, number] },
+        treasure: { foodChance: 0.5, foodTable: { tonic: 17, feast: 17, flesh: 16, elixir: 17, purify: 16, relic: 17 } as Record<string, number>, gold: [500, 1000] as [number, number] },
         /** 함정: 다음 전투 시작 체력 비율, 이기면 보상 배율 */
         trap: { startHpFraction: 0.8, rewardMult: 1.25 },
         /** 갈림길: 다음 전투 보호막(최대 체력 비율) / 골드 */
-        crossroads: { shield: 0.3, gold: 25 },
+        crossroads: { shield: 0.3, gold: 625 },
       },
     },
     /** 둥지 최소 버전(P2): 허기·컨디션 두 수치만 (GDD 7장) */
@@ -1792,7 +1793,7 @@ export const BALANCE = {
         touch: { likeCount: 4, dislikeCount: 2, gain: 1, loss: 1, resetHours: 3 },
       },
       /** 약 3종 값 (GDD 102-4, provisional): 보통 먹이(옛 상점 값 35 — C.591 부터 상점에서 안 팜) 기준 구급상자 약 6배, 링거·에너지 드링크 약 3배 */
-      medicinePrices: { 'med-cure': 70, 'med-iv': 105, 'med-energy': 105 } as Record<string, number>, // C.910: 120 → 70 — 보스방 골드를 옛 값으로 되돌려 1챕터 한 판 골드 = 클리어 1-1 39 · 1-2 48 · 패배 약 30~50(scripts/c909-ch1-boss.ts) → 1~2판 분량. C.909 (검수490 1번, 마스터BA): 210 → 120, 소모품 상점 상시 판매
+      medicinePrices: { 'med-cure': 1750, 'med-iv': 2625, 'med-energy': 2625 } as Record<string, number>, // C.910: 120 → 70 — 보스방 골드를 옛 값으로 되돌려 1챕터 한 판 골드 = 클리어 1-1 39 · 1-2 48 · 패배 약 30~50(scripts/c909-ch1-boss.ts) → 1~2판 분량. C.909 (검수490 1번, 마스터BA): 210 → 120, 소모품 상점 상시 판매
       /** 소모품 상점 '약' 탭에서 파는 약 (C.909 검수490 1번, 마스터BA 2026-12-17 — provisional): 빈사를 푸는 구급상자만. 그 밖 약·회복 물건은 그대로 우라하라 전용(C.664) */
       consumableShopMedicine: ['med-cure'] as readonly string[],
       feedHunger: 8, // C.391 (GDD 239장 1): 일반 먹이 배부름과 같게 12 → 8. C.387 (GDD 235장 2): 5 → 12. 옛 C.272 (GDD 180장 3): 3 → 5
@@ -1832,10 +1833,9 @@ export const BALANCE = {
       /** 일반 먹이 선호·비선호 (GDD 235장 2, provisional): 진화체마다 선호 1·비선호 1(src/data/foodPrefs.json — 없으면 진화체 id 로 임시 배정).
        *  선호 = 배부름·교감 ×likeMult. 비선호 = 배부름 ×dislikeHunger, 교감 0, 비선호를 연달아 먹으면 2번째부터 교감 −dislikeRunLoss */
       foodPref: { likeMult: 2, dislikeHunger: 0.5, dislikeRunLoss: 1 },
-      /** 한 번에 많이 먹이면 뱉는다 (GDD 109장 6, provisional): 마지막으로 먹인 뒤 windowMinutes 안에 max 개까지. 그다음은 뱉음(먹이는 없어지고 효과·교감 없음).
-       *  마지막으로 먹인 뒤 windowMinutes 가 지나면 다시 max 개. 약은 세지 않는다.
-       *  sameMax (C.387, GDD 234장 3, provisional): 같은 종류는 그 먹이를 마지막으로 먹인 뒤 windowMinutes 안에 sameMax 개까지 — 그다음은 거절(먹이 그대로·효과·교감 없음) */
-      feedLimit: { max: 3, windowMinutes: 10, sameMax: 2 },
+      /** 과식 (GDD 3-5 v6.631, C.915 — 사용자 2026-12-17 "먹이 한도 없애자. 대신 배부름 꽉차고 3회 이상 먹이면 패널티받게", 수치 provisional): 옛 feedLimit(10분 3개·같은 먹이 2개 — 뱉음·거절) 삭제.
+       *  배부름이 가득한 채로 먹이면 freeTimes 번까지는 그냥 먹고, 그다음부터 먹일 때마다 교감 −bondLoss + 다음 모험 한 번 최대 체력 −maxHpCut(쇠약 weakMaxHpCut 과 같은 자리, 겹치면 곱) */
+      overfeed: { freeTimes: 2, bondLoss: 1, maxHpCut: 0.1 },
       /** 홈 체력 회복 (GDD 123장 4, C.198 마스터 결정 provisional). 체력은 최대 체력 대비 비율.
        *  idlePerMinute: 방(원정 밖)에 있는 동안 1분에 +2% — 앱을 꺼도 시간 따라, 빈사 중엔 없음.
        *  spa: 온천에 있는 동안 1초에 체력 +hpPerSecond·컨디션 +conditionPerSecond·배부름 −fullnessPerSecond (대기 회복 대신, GDD 139장 2 — 체력 1% → 가득 10초), 체력·컨디션 둘 다 가득 또는 배부름 0 이면 저절로 방으로.
@@ -2097,48 +2097,48 @@ export const BALANCE = {
       firstVisit: { items: ['w-snack-crate', 'w-calm-deep', 'w-feast-crate', 'w-soul-elixir'] as string[], priceRate: 0.5 },
       /** 특별 품목 (상인 전용, 목록·이름·등급은 src/data/shop/wanderer.json): 골드 가격 · 효과량 */
       items: {
-        'w-snack-crate': { price: 90, amount: 3 },
-        'w-calm-deep': { price: 140, amount: 60 },
-        'w-wake-deep': { price: 110, amount: 60 },
-        'w-training-ticket': { price: 90, amount: 1 }, // C.681: 묶음 없이 1장 (옛 수련권 묶음 2장 160)
-        'w-refine-5': { price: 300, amount: 5 }, // C.681 제련석 1개 ≈ 60골드 (요일던전 ★1 장비 재료 던전 제련석 2개 ≈ 골드 던전 150골드 → 1개 75, 조금 낮게)
-        'w-refine-10': { price: 550, amount: 10 },
-        'w-bp': { price: 500, amount: 1 },
-        'w-bp-legend': { price: 1500, amount: 1 }, // C.681 전설 설계도 15종 공통 값 (옛 우라하라 전설 장비 1500 그대로 — 사용자 "전설 설계도는 3티어이상에서만") // C.681 영웅 설계도 22종 공통 값 (옛 떠돌이 영웅 장비 700 보다 낮게 — 제작에 재료·골드가 더 든다)
-        'w-rare-tile': { price: 260, amount: 1 },
-        'w-feast-crate': { price: 380, amount: 2 },
-        'w-soul-elixir': { price: 700, amount: 100 },
-        'w-pet-egg': { price: 600, amount: 1 },
+        'w-snack-crate': { price: 2250, amount: 3 },
+        'w-calm-deep': { price: 3500, amount: 60 },
+        'w-wake-deep': { price: 2750, amount: 60 },
+        'w-training-ticket': { price: 2250, amount: 1 }, // C.681: 묶음 없이 1장 (옛 수련권 묶음 2장 160)
+        'w-refine-5': { price: 7500, amount: 5 }, // C.681 제련석 1개 ≈ 60골드 (요일던전 ★1 장비 재료 던전 제련석 2개 ≈ 골드 던전 150골드 → 1개 75, 조금 낮게)
+        'w-refine-10': { price: 13750, amount: 10 },
+        'w-bp': { price: 12500, amount: 1 },
+        'w-bp-legend': { price: 37500, amount: 1 }, // C.681 전설 설계도 15종 공통 값 (옛 우라하라 전설 장비 1500 그대로 — 사용자 "전설 설계도는 3티어이상에서만") // C.681 영웅 설계도 22종 공통 값 (옛 떠돌이 영웅 장비 700 보다 낮게 — 제작에 재료·골드가 더 든다)
+        'w-rare-tile': { price: 150000, amount: 1 },
+        'w-feast-crate': { price: 9500, amount: 2 },
+        'w-soul-elixir': { price: 17500, amount: 100 },
+        'w-pet-egg': { price: 15000, amount: 1 },
         // 장비 (GDD 91장 2번, C.150): 품목 등급 = 장비 등급, 안 가진 종류 우선 없이 종류 무작위 1개 → 보관함 장비 탭
         // 체력 포션 (GDD 123장 4, C.198): 영웅 등급 = 드물게. 홈에서 먹으면 체력 가득 (전투 회복 물건과 별개)
-        'w-hp-potion': { price: 320, amount: 1 },
-        'w-gear-rare': { price: 300, amount: 1 },
-        'w-gear-epic': { price: 700, amount: 1 },
+        'w-hp-potion': { price: 8000, amount: 1 },
+        'w-gear-rare': { price: 7500, amount: 1 },
+        'w-gear-epic': { price: 17500, amount: 1 },
         // 각인석 (C.583, GDD 9-1 v6.269 — provisional): 품목 등급 = 각인석 등급, 효과 무작위 1개 → 가방(무기 각인 칸에 박는다)
-        'w-engrave-rare': { price: 400, amount: 1 },
-        'w-engrave-epic': { price: 900, amount: 1 },
-        'w-engrave-legend': { price: 1800, amount: 1 },
+        'w-engrave-rare': { price: 10000, amount: 1 },
+        'w-engrave-epic': { price: 22500, amount: 1 },
+        'w-engrave-legend': { price: 45000, amount: 1 },
         // 붕옥 재료 묶음 (GDD 12-3 v6.015, C.425): 사냥 밖 유일한 공급 — 몇 개씩 골드로
-        'w-hg-soul': { price: 150, amount: 20 },
-        'w-hg-shard': { price: 150, amount: 20 },
-        'w-hg-essence': { price: 150, amount: 20 },
+        'w-hg-soul': { price: 3750, amount: 20 },
+        'w-hg-shard': { price: 3750, amount: 20 },
+        'w-hg-essence': { price: 3750, amount: 20 },
         // 옛 소모품 상점 기타 탭 품목 → 우라하라 전용 (C.662, 사용자 2026-12-05 "기타에서 파는 애들도 소모품에선 아예 안팔게 하고. 우라하라에서만"): 값 = 옛 상점 값
         // 옛 소모품 상점 '약' 탭 물건 → 우라하라 전용 (C.664, 사용자 2026-12-05 "회복물건 탭 자체를 뺴"): 값 = 옛 상점 값 그대로, 한 칸 1개(보통 등급)
-        'w-med-cure': { price: 70, amount: 1 }, // C.909·C.910: 소모품 상점 구급상자 값(nest.medicinePrices)과 같게 210 → 120 → 70
-        'w-med-iv': { price: 105, amount: 1 },
-        'w-med-energy': { price: 105, amount: 1 },
-        'w-calm': { price: 80, amount: 1 },
-        'w-wake': { price: 60, amount: 1 },
-        'w-heal-patch': { price: 20, amount: 1 },
-        'w-battle-potion': { price: 50, amount: 1 },
-        'w-heal-salve': { price: 110, amount: 1 },
-        'w-ev-reset-1': { price: 50, amount: 1 },
-        'w-ev-reset-10': { price: 400, amount: 1 },
-        'w-ticket-daily': { price: 100, amount: 1 },
-        'w-ticket-boss': { price: 300, amount: 1 },
-        'w-ticket-raid': { price: 500, amount: 1 },
-        'w-trait-reset': { price: 1500, amount: 1 }, // 코딩393 특성 초기화권 (GDD 5-5 v6.413 — 전설 칸, 낮은 확률)
-        'w-ev-book': { price: 1200, amount: 1 }, // C.582 노력치 책 무작위 1권 (GDD 8-1 v6.266 '우라하라 상점(비쌈)')
+        'w-med-cure': { price: 1750, amount: 1 }, // C.909·C.910: 소모품 상점 구급상자 값(nest.medicinePrices)과 같게 210 → 120 → 70
+        'w-med-iv': { price: 2625, amount: 1 },
+        'w-med-energy': { price: 2625, amount: 1 },
+        'w-calm': { price: 2000, amount: 1 },
+        'w-wake': { price: 1500, amount: 1 },
+        'w-heal-patch': { price: 500, amount: 1 },
+        'w-battle-potion': { price: 1250, amount: 1 },
+        'w-heal-salve': { price: 2750, amount: 1 },
+        'w-ev-reset-1': { price: 1250, amount: 1 },
+        'w-ev-reset-10': { price: 10000, amount: 1 },
+        'w-ticket-daily': { price: 2500, amount: 1 },
+        'w-ticket-boss': { price: 7500, amount: 1 },
+        'w-ticket-raid': { price: 12500, amount: 1 },
+        'w-trait-reset': { price: 37500, amount: 1 }, // 코딩393 특성 초기화권 (GDD 5-5 v6.413 — 전설 칸, 낮은 확률)
+        'w-ev-book': { price: 30000, amount: 1 }, // C.582 노력치 책 무작위 1권 (GDD 8-1 v6.266 '우라하라 상점(비쌈)')
       } as Record<string, { price: number; amount: number }>,
     },
     /** 대기 모드 = 방치 자동 모험 (GDD 85장 6번, C.140 provisional — 사용자 "24시간 내내 모험 돌릴 때 뜨는 템과 xp 스텟 등등의 n%만큼만", n·기준량은 코드 판단).
@@ -2160,7 +2160,10 @@ export const BALANCE = {
       //   C.837 걸음 단축 뒤 — 바퀴 29.6 · 걸음 441 · 골드 1747 · 노력치 416 · 먹이 21 · 장비 14.7 /시간)의 25% = 교감 최대(rateMax). 교감 0(rateMin 0.6) = 15%, 교감 절반 = 20%.
       //   노력치·먹이는 이미 25% 아래라 그대로(올리지 않는다). 타일 = 바퀴당 0.04장 × 29.6바퀴 × 25%. 바퀴 = 재화가 아니라 '받을 수 있나(1바퀴 이상)'·펫 친밀도 단위 —
 //   교감 0 에서도 minMinutes 10분이면 1바퀴가 되도록 10(직접의 20~34%, 펫 친밀도만 영향). 옛 값 { laps 40·steps 480·gold 880·ev 16·tiles 1.6·food 2·gear 9 }
-      fullHour: { laps: 10, steps: 110, gold: 435, ev: 16, tiles: 0.3, food: 2, gear: 3.6 },
+      // C.915 (GDD 3-8 v6.631, 사용자 2026-12-17 "노력치도 골라서 키워야되니까 대기보상에서 없애고. 걸음 빼." · "그 대기보상은 지금까지 열어 놓은 스토리 스테이지까지 기준으로 보상 주자" — provisional):
+      //   steps 110·ev 16 삭제. 기준 = 깬 가장 높은 일반 스토리 스테이지 → ★(starForR) — 골드 × 그 ★ 골드 배율(1 + (★−1) × goldPerStar), 장비 ★ = 그 ★, 장신구는 장신구가 열렸을 때만(못 끼는 장신구가 들어오던 것).
+      //   gold 435/시 그대로 = 교감 최대 하루 10,440(사용자 앵커 '하루 대기 ≈ 만원')
+      fullHour: { laps: 10, gold: 435, tiles: 0.3, food: 2, gear: 3.6 },
       /** 먹이 지급 종류 (보관 상한까지) */
       foodId: 'basic',
     },
@@ -2175,7 +2178,7 @@ export const BALANCE = {
       affinityLaps: [10, 30, 60, 100] as number[],
       affinityStep: 0.25,
       lapDropChance: 0.02,
-      dupGold: 40,
+      dupGold: 1000,
       /** 펫 공격 (GDD 9-4 v6.377 펫 몸통박치기, C.650 provisional — 옛 C.397 3초·0.2): seconds 간격으로 기본 공격 × fraction × 공격력 강화 × 친밀도 배율 피해.
        *  공격 속도 강화로 간격 ÷ (1 + spd 단계 × step), minSeconds 아래로는 안 간다. 목표 = 펫이 전체 처리량의 약 8~12% (봇 측정, dev-log C.650) */
       attack: { seconds: 2, fraction: 0.4, minSeconds: 1 },
@@ -2188,8 +2191,8 @@ export const BALANCE = {
         atk: { max: 20, step: 0.02 },
         spd: { max: 10, step: 0.02 },
         uniq: { max: 10, step: 0.08, speedStep: 0.06 },
-        costBase: 120,
-        costStep: 60,
+        costBase: 3000,
+        costStep: 1500,
       } as Record<'atk' | 'spd', { max: number; step: number }> & { uniq: { max: number; step: number; speedStep: number }; costBase: number; costStep: number },
       /** 펫 고유 특성 (GDD 9-4 v6.386, C.659 — 사용자 2026-12-05 최종 지시, 수치 provisional). 펫 id → 수치. 수치 × 친밀도 배율.
        *  버프(aspd·atk·int·allelem) = firstSeconds 뒤 처음, every(n)초마다 duration(m)초 동안 value. 한 번(spawn·shield·echo·heal) = every 초마다 —
@@ -2217,9 +2220,9 @@ export const BALANCE = {
       common: {
         slots: 3,
         maxPlus: 10,
-        getGold: 400,
-        enhanceBase: 80,
-        enhanceStep: 40,
+        getGold: 10000,
+        enhanceBase: 2000,
+        enhanceStep: 1000,
         healItemEvery: 5,
         kinds: {
           elem: { base: 0.05, step: 0.015 },
@@ -2270,7 +2273,7 @@ export const BALANCE = {
       /** 강화 = 전설만 (GDD 9-1 "강화는 전설등급만") — 가방 상세 창, +1~+maxPlus(C.663 +10), 비용 = 골드 enhanceCost × 다음 단계 + 그 장비 재료 종류마다 smith.enhanceMats[다음 단계 − 1]개. 단계마다 모든 옵션 × (1 + plusStep × 단계) */
       maxPlus: 10,
       plusStep: 0.1,
-      enhanceCost: { legendary: 240 } as Record<string, number>,
+      enhanceCost: { legendary: 6000 } as Record<string, number>,
       /** 옛 세이브 노말~영웅 강화 환급 (형식 112 → 113): 쓴 골드 = 이 값 × (1 + … + 단계) — 옛 enhanceCost 그대로 */
       oldEnhanceCost: { normal: 30, rare: 60, epic: 120, legendary: 240 } as Record<string, number>,
       dropChance: { normal: 0.03, elite: 0.25, boss: 0.6 },
@@ -2280,8 +2283,8 @@ export const BALANCE = {
         elite: { normal: 55, rare: 32, epic: 13, legendary: 0 },
         boss: { normal: 25, rare: 40, epic: 35, legendary: 0 },
       } as Record<string, Record<string, number>>,
-      shopPrice: 120,
-      sellGold: { normal: 15, rare: 40, epic: 100, legendary: 250 } as Record<string, number>,
+      shopPrice: 30000,
+      sellGold: { normal: 75, rare: 200, epic: 500, legendary: 1250 } as Record<string, number>,
       cap: 40,
       /** balance:check '그 단계 평균 장비' 참고 줄 (C.657): 레어 양방 방어구 + 일반 장신구 정신력·치명·방어 (강화 없음 — 장신구는 드롭·상점에서 일반만) */
       refLoadout: { grade: 'rare', accGrade: 'normal', armor: 'both', acc: ['spr', 'crit', 'def'] as readonly string[] },
@@ -2297,23 +2300,23 @@ export const BALANCE = {
      *  재료 = 방어구는 종류별 2종(가죽·금속 계열), 장신구는 공통 2종(가면 조각·반짝이는 보석) — 전설 제작(재료 5·골드 1000)의 절반 몫 */
     blueprint: {
       matEach: 3,
-      gold: 500,
+      gold: 12500,
       armorMats: { def: ['mat-leather-thick', 'mat-steel'], spr: ['mat-leather-supple', 'mat-obsidian'], both: ['mat-leather-tough', 'mat-metal-supple'], hp: ['mat-leather-thick', 'mat-leather-tough'], dodge: ['mat-leather-light', 'mat-metal-light'] } as Record<string, string[]>,
       accessoryMats: ['mat-mask-shard', 'mat-gem-shiny'] as string[],
     },
     smith: {
-      craft: { matEach: 5, gold: 1000 },
+      craft: { matEach: 5, gold: 25000 },
       /** 전설 공통 효과 줄 (GDD 9-1 v6.425): 변환 = 다른 효과로(그 줄 강화 0, 재료 반환 없음) · 세공 = 기본 수치 다시 굴림 — 둘 다 옛 '랜덤 옵션 다시 굴리기' 값 그대로(재료 2·골드 300).
        *  줄 강화 +n = 재료 enhanceMats[n − 1] 개씩 + 골드 gear.enhanceCost.legendary × n (옛 장비 하나 강화 표 그대로 — 줄마다 따로라 세 줄 다 올리면 3배) */
-      convert: { matEach: 2, gold: 300 },
-      refine: { matEach: 2, gold: 300 },
+      convert: { matEach: 2, gold: 7500 },
+      refine: { matEach: 2, gold: 7500 },
       enhanceMats: [1, 1, 2, 2, 3, 3, 4, 4, 5, 5] as readonly number[],
       items: {
-        'ev-reset-1': { mats: { 'mat-dye': 1, 'mat-abrasive': 1 } as Record<string, number>, gold: 25 },
-        'ev-reset-10': { mats: { 'mat-dye': 4, 'mat-abrasive': 4, 'mat-gem-shiny': 2 } as Record<string, number>, gold: 200 },
+        'ev-reset-1': { mats: { 'mat-dye': 1, 'mat-abrasive': 1 } as Record<string, number>, gold: 625 },
+        'ev-reset-10': { mats: { 'mat-dye': 4, 'mat-abrasive': 4, 'mat-gem-shiny': 2 } as Record<string, number>, gold: 5000 },
         // 코딩393 (GDD 9-2 v6.413, 기획D level-design-1205 ⑦장 표 — provisional): 노력치 전체 = −10 재료의 3배 + 1500 골드 · 특성 초기화권 = 보스 재료(전용 보스 재료가 아직 없어 '온전한 가면'·'반짝이는 보석' 임시) + 2000 골드
-        'ev-reset-all': { mats: { 'mat-dye': 12, 'mat-abrasive': 12, 'mat-gem-shiny': 6 } as Record<string, number>, gold: 1500 },
-        'trait-reset': { mats: { 'mat-mask-whole': 3, 'mat-gem-shiny': 3 } as Record<string, number>, gold: 2000 },
+        'ev-reset-all': { mats: { 'mat-dye': 12, 'mat-abrasive': 12, 'mat-gem-shiny': 6 } as Record<string, number>, gold: 37500 },
+        'trait-reset': { mats: { 'mat-mask-whole': 3, 'mat-gem-shiny': 3 } as Record<string, number>, gold: 50000 },
       } as Record<string, { mats: Record<string, number>; gold: number }>,
       matDrop: { chance: { normal: 0, elite: 0.1, boss: 0.3 } as Record<'normal' | 'elite' | 'boss', number>, count: [1, 2] as readonly [number, number] },
     },
@@ -2342,16 +2345,16 @@ export const BALANCE = {
       damagePerLevel: 0.001,
       refLevel: 30,
       /** 0 → maxLevel 총비용 (옛 0→10: 골드 goldPer 80 × 55 · 제련석 stonesPer 1 × 55) — 단계 비용은 engine/weapon.ts weaponEnhanceCost */
-      costTotal: { gold: 4400, stones: 55 },
+      costTotal: { gold: 110000, stones: 55 },
       /** 각인 칸 수 (C.796, GDD 9-1 — 사용자 2026-12-10 "각인칸 3개 띄우는거로 가자 … 각인 슬롯 자체는 강화 없애. 아예 시스템상 없애."): 각인 부위 강화(옛 slotLevels +10·+50·+100) 삭제 — 처음부터 3칸 */
       engraveSlots: 3,
       /** 각인석 강화 (C.796 — 사용자 2026-12-10 "각인석 강화는 단순히 수치 증가고 +3강까지 가능(대신 각인은 좀 후반 콘텐츠로 할거라 강화에 재화 존나많이 들게)", 수치 provisional):
        *  +n 마다 효과 = 기본 값 × (1 + rate × n)(정수 효과는 반올림·강화마다 적어도 +1) · 실패 없음 · 비용 = cost[다음 단계 −1] × gradeMult[등급 노말·레어·영웅·전설].
        *  근거: 무기 부위 0→100 총비용(골드 4400 · 제련석 55)이 한 단위 — 노말 +1 한 번이 부위 하나 다 올리는 값쯤, 전설 0→+3 = 골드 93,000 · 제련석 570(부위 21개·10개 몫) */
-      engravePlus: { max: 3, rate: 0.15, cost: { gold: [3000, 8000, 20000] as readonly number[], stones: [20, 50, 120] as readonly number[] }, gradeMult: [1, 1.5, 2, 3] as readonly number[] },
+      engravePlus: { max: 3, rate: 0.15, cost: { gold: [75000, 200000, 500000] as readonly number[], stones: [20, 50, 120] as readonly number[] }, gradeMult: [1, 1.5, 2, 3] as readonly number[] },
       /** 각인석 합성 (C.796 — 사용자 2026-12-10 "아래등급 각인석 3개 합성하면 확률로 윗등급 각인석 뜸", 수치 provisional): 같은 등급 count 개(강화 0) + 골드 → chance[재료 등급 노말·레어·영웅] 로 윗등급 1개,
        *  실패 = 재료 중 1개만 돌아옴. 근거: 우라하라 각인석 값(레어 400 · 영웅 900 · 전설 1800)의 절반쯤을 골드로, 확률은 윗등급일수록 낮게 */
-      engraveFuse: { count: 3, chance: [0.6, 0.4, 0.2] as readonly number[], gold: [200, 450, 900] as readonly number[] },
+      engraveFuse: { count: 3, chance: [0.6, 0.4, 0.2] as readonly number[], gold: [5000, 11250, 22500] as readonly number[] },
       /** 각인석 효과 6종 × 등급 [노말·레어·영웅·전설] (C.661, GDD 9-1 v6.388 사용자 2026-12-05 "무기 각인도 만들자. 일단 공속, 블속, 깡 힘, 깡 지능, 깡 속성, 내 블록 확률 증가 만들어." — provisional,
        *  옛 계열 블록 피해·강적·보스·치명 피해·시작 보호막 대체). 근거: 공속·블속 = 같은 등급 ★4 신발 공속 줄(5·7·9·12) · 힘·지능 = 같은 등급 ★4 장신구 힘 줄(4·5·7·9) ·
        *  속성 = 지금 진화체 속성의 속성 피해 %(옛 계열 블록 피해 각인 3·5·8·12% 그대로) · 블록 = 장착 블록 몫 %p(1·2·3·5, 코등이 +1~+5 몫 — 기본 몫 하한 5% = 3칸 15% 의 1/3) */
@@ -2364,9 +2367,9 @@ export const BALANCE = {
     sortie: {
       slots: 2,
       items: {
-        'sortie-courage': { effect: 'power', value: 0.1, price: 90 },
-        'sortie-ironskin': { effect: 'guard', value: 0.1, price: 90 },
-        'sortie-luck': { effect: 'drop', value: 0.15, price: 120 },
+        'sortie-courage': { effect: 'power', value: 0.1, price: 2250 },
+        'sortie-ironskin': { effect: 'guard', value: 0.1, price: 2250 },
+        'sortie-luck': { effect: 'drop', value: 0.15, price: 3000 },
       } as Record<string, { effect: 'power' | 'guard' | 'drop'; value: number; price: number }>,
       dropChance: { normal: 0.02, elite: 0.08, boss: 0.25 } as Record<'normal' | 'elite' | 'boss', number>,
     },
@@ -2374,11 +2377,11 @@ export const BALANCE = {
     battleItems: {
       // 체력 회복 물건 4종 (GDD 144장 1·145장 4, C.223 provisional): 모험 걷기·전투 중 + 방(마을)에서도 쓴다(GDD 5절 v6.491, C.760). daily = 상점 하루 판매 수(기기 날짜)
       // 소형 회복약 10%(id heal-patch) · 중형 회복약 25%(id battle-potion) · 대형 회복약 50%(id heal-salve) · 치료제 100%(옛 우라하라 체력 포션 id — 상인도 그대로 판다)
-      'heal-patch': { effect: 'heal', fraction: 0.1, price: 20, daily: 5 },
-      'battle-potion': { effect: 'heal', fraction: 0.25, price: 50, daily: 3 },
-      'heal-salve': { effect: 'heal', fraction: 0.5, price: 110, daily: 2 },
-      'w-hp-potion': { effect: 'heal', fraction: 1, price: 320, daily: 1 },
-      'battle-haste': { effect: 'haste', seconds: 5, spawnMult: 2, price: 70 },
+      'heal-patch': { effect: 'heal', fraction: 0.1, price: 500, daily: 5 },
+      'battle-potion': { effect: 'heal', fraction: 0.25, price: 1250, daily: 3 },
+      'heal-salve': { effect: 'heal', fraction: 0.5, price: 2750, daily: 2 },
+      'w-hp-potion': { effect: 'heal', fraction: 1, price: 8000, daily: 1 },
+      'battle-haste': { effect: 'haste', seconds: 5, spawnMult: 2, price: 1750 },
     } as Record<string, { effect: 'heal'; fraction: number; price: number; daily: number } | { effect: 'haste'; seconds: number; spawnMult: number; price: number }>,
     // 보관함 소모품 보유 상한(옛 inventory.consumableCap 9)은 삭제 (C.651, 사용자 2026-12-05 "소모품 보유갯수 제한 없애고")
   },

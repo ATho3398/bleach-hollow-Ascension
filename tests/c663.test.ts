@@ -46,14 +46,14 @@ describe('제작·다시 굴리기·소모품', () => {
     const s = opened();
     expect(craftLegend(s, 'lg-ouken')).toMatchObject({ ok: false });
     fill(s, 10);
-    s.shared.tradeCoins = 5000;
+    s.shared.tradeCoins = 125000; // C.915 ×25
     const r = craftLegend(s, 'lg-ouken', 7, () => 0.1);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.item).toMatchObject({ grade: 'legendary', legend: 'lg-ouken', star: craftStar(s), plus: 0 });
     expect(r.item.opts).toHaveLength(3);
     expect(r.item.extra).toBeUndefined();
-    expect(s.shared.tradeCoins).toBe(5000 - SX.craft.gold);
+    expect(s.shared.tradeCoins).toBe(125000 - SX.craft.gold);
     for (const m of getGearLegend('lg-ouken')!.materials) expect(s.shared.items[m]).toBe(10 - SX.craft.matEach);
     expect(s.runLog.gear.at(-1)).toMatchObject({ kind: 'get', source: 'craft', legend: 'lg-ouken' });
     expect(s.runLog.smith!.at(-1)).toMatchObject({ kind: 'craft', gold: SX.craft.gold, mats: craftCost(getGearLegend('lg-ouken')!).mats });
@@ -111,12 +111,12 @@ describe('재료 얻는 곳 확대', () => {
 
 describe('세이브·화면', () => {
   it('형식 116, 115 → 116 은 구조 보정 없음 · 해방 클리어 슬롯은 불러올 때 대장장이가 열린다', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(140); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115)
+    expect(SAVE_FORMAT_VERSION).toBe(141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115)
     const s = newSaveData('hollow', 0) as unknown as Record<string, any>;
     s.meta.format = 115;
     s.evolution.ascended = true;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.meta.format).toBe(140); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122)
+    expect(m.meta.format).toBe(141); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122)
     expect(smithOpen(m)).toBe(true);
   });
   it('시장 대장장이 = 화면 · 상세 창 "전설 옵션: 준비 중" · 종족 분기 없음', () => {

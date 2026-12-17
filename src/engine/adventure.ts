@@ -143,6 +143,12 @@ export function frontierStage(a: Pick<AdventureState, 'cleared'>, mode: StageDif
   return open.find((s) => !isCleared(a, s.id, mode)) ?? open[open.length - 1] ?? STAGES[mode === 'normal' ? STAGES.length - 1 : 0]!;
 }
 
+/** 그 갈래로 깬 스테이지 중 가장 높은 곳(스테이지 순서). 하나도 없으면 null — 대기 보상 기준 (C.915, GDD 3-8 v6.631) */
+export function highestClearedStage(a: Pick<AdventureState, 'cleared'>, mode: StageDiff = 'normal'): StageDef | null {
+  for (let i = STAGES.length - 1; i >= 0; i--) if (isCleared(a, STAGES[i]!.id, mode)) return STAGES[i]!;
+  return null;
+}
+
 /** 챕터에서 그 갈래로 깬 스테이지 수 */
 export function chapterClearCount(a: Pick<AdventureState, 'cleared'>, no: number, mode: StageDiff = 'normal'): number {
   return (CHAPTERS[no - 1]?.stages ?? []).filter((s) => isCleared(a, s.id, mode)).length;

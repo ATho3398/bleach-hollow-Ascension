@@ -138,7 +138,7 @@ describe('사용 (둥지 가방에서만) · 미리보기 · 런 로그', () => 
 });
 
 describe('얻는 곳 (provisional)', () => {
-  it('초기화권 = 우라하라 전용 −1 50골드 · −10 400골드 (C.662: 소모품 상점 기타 탭에서 뺌), 사면 가방에 쌓인다', () => {
+  it('초기화권 = 우라하라 전용 −1 1250골드 · −10 10000골드(C.915 ×25 — 아래 방문 재고 값은 테스트 고정) (C.662: 소모품 상점 기타 탭에서 뺌), 사면 가방에 쌓인다', () => {
     const s = newSaveData('hollow', 1);
     s.shared.tradeCoins = 1000;
     const rows = goldRows(s, hollow);
@@ -153,7 +153,7 @@ describe('얻는 곳 (provisional)', () => {
   });
   it('우라하라 = 정해진 노력치 책 1권(C.676 — 무작위 상자 대신 칸마다 특정 책, 비쌈) → 가방 + 런 로그 gain', () => {
     const s = newSaveData('hollow', 1);
-    s.shared.tradeCoins = 5000;
+    s.shared.tradeCoins = 125000; // C.915 ×25
     const price = BALANCE.provisional.wanderer.items['w-ev-book']!.price;
     expect(price).toBeGreaterThanOrEqual(1000);
     s.shared.wanderer.visit = { at: 1, runId: 1, tier: 3, stock: [{ itemId: 'w-ev-book-atk', price, sold: false }] } as SaveData['shared']['wanderer']['visit'];

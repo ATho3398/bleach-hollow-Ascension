@@ -5,7 +5,7 @@ import { elementLocalBox } from './bha/viewport';
 import { fixParticles } from '../engine/josa';
 import { guidePending } from '../engine/tutorial';
 import { petBuddy } from './bha/pet';
-import { HEAL_ROOM_LOCK, inventoryOf, petName, useInventoryItem } from '../inventory';
+import { HEAL_ROOM_LOCK, inventoryOf, overfedToastTitle, petName, useInventoryItem } from '../inventory';
 import { consumableGroupOf } from '../shop';
 import { gateOpen } from '../unlockGate';
 import { BALANCE } from '../config/balance';
@@ -28,7 +28,8 @@ import { applyCarePose, bubbleClear, bubbleSpot, characterButton, charHeadOffset
 import { uiBox } from './bha/select';
 import { careTalkKey, idleTalkKey, moodOf, pickLine, statusChips, type Mood } from './bha/roomLogic';
 import { chipsAt, fitFootName, hudNameLine, paintHudHp, lerpShown, nestShown, paintStatusBox, rememberShown, riseFrom, shownBefore, statusInfoButton, statusNameTag, type GaugeShown } from './bha/statusBox';
-import { feedsLeft, foodEffectsNow, previewHomeHp, reviveEvLossOf } from '../engine/nest';
+import { foodEffectsNow, previewHomeHp, reviveEvLossOf } from '../engine/nest';
+import { showToast } from './bha/nest';
 import { confirmDialog } from './confirmDialog';
 import { createDock } from './bha/dock';
 import { careFeedback } from './bha/dockLogic';
@@ -587,7 +588,6 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
     foodCount: (food) => save.shared.food[food],
     guideFoodActive: () => guidePending(save.help, 'recover'), // 회복 안내(첫 끼니 먹이기)를 마치기 전에만 첫 끼니 종류로 연다 (C.508)
     foodEffectsNow: (food) => foodEffectsNow(food, n, Date.now()), // 카드 = 지금 먹이면 실제로 움직이는 효과 전부 (GDD 211장)
-    feedsLeft: () => ({ left: feedsLeft(n, Date.now()), max: BALANCE.provisional.nest.feedLimit.max }),
     onCare: (action, food) => {
       const before = { hunger: n.hunger, condition: n.condition, risk: n.risk };
       let reaction: FoodReaction = null;
@@ -598,28 +598,8 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
         reaction = food ? foodReactionFor(save, food) : null; // 선호·비선호·싸구려 반응 (GDD 235장 2·3) — 먹기 전에 정한다
         const fed = food ? feedNest(save, food) : null;
         if (!fed) return say(fixParticles(`먹을 것이 없습니다. 모험에서 적을 이기면 ${faction.foodGroupName}을(를) 얻습니다.`));
-        if (fed === 'full') {
-          // 배부름 가득 (GDD 243장 6): 먹이 그대로·효과·교감 없음 — 말풍선만
-          hd.persist();
-          dock.refreshFeeds();
-          return say(pickLine(room.talk, 'full'));
-        }
-        if (fed === 'refused') {
-          // 같은 먹이 10분에 2개를 넘김 (GDD 234장 3): 먹이 그대로·효과·교감 없음 — 돌봄 거절처럼 말풍선만
-          hd.persist();
-          dock.refreshFeeds();
-          return say(pickLine(room.talk, 'picky'));
-        }
-        if (fed === 'spat') {
-          // 10분에 3개를 넘김 (GDD 109장 6): 효과 없음(C.411 GDD 243장 6: 먹이도 그대로) — 뱉는 모션 + 말풍선
-          hd.persist();
-          dock.refreshFeeds();
-          char.classList.remove('is-spit', 'is-react');
-          void char.offsetWidth;
-          char.classList.add('is-spit');
-          window.setTimeout(() => char.classList.remove('is-spit'), 700);
-          return say(pickLine(room.talk, 'spit'));
-        }
+        // 과식 (C.915, GDD 3-5 v6.631): 먹이 한도(뱉음·거절·가득 거절) 삭제 — 늘 먹고, 배부름 가득에서 freeTimes 번 넘게 먹이면 패널티 안내 띠
+        if (fed === 'overfed') showToast({ eyebrow: faction.fullnessName, title: overfedToastTitle() }, 0, 3200);
         hd.onFed?.(); // 튜토리얼 회복 안내: 먹인 순간 각본 값(배부름·체력 가득)을 넣어 연출이 그 값까지 차게 (GDD 132장 3)
         dock.refreshFeeds();
       } else if (careNest(save, action) === 'refused') {

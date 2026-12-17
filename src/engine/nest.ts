@@ -51,6 +51,10 @@ export interface NestState {
   touch: { count: number; at: number };
   /** 같은 먹이 한도 (GDD 234장 3, C.387 · 형식 70): 종류별로 지금 묶음에서 먹은 개수와 그 종류를 마지막으로 먹은 시각(ms). 그 뒤 feedLimit.windowMinutes 가 지나면 그 종류 묶음이 새로 시작 */
   foodStreak: Partial<Record<FoodId, FoodStreak>>;
+  /** 과식 (GDD 3-5 v6.631, C.915 · 형식 141 — provisional nest.overfeed): 배부름이 가득한 채로 먹인 횟수. 가득이 아닐 때 먹이면 0 으로 */
+  overfeedCount: number;
+  /** 과식 패널티가 걸려 있다: 다음 모험 한 번 최대 체력 −overfeed.maxHpCut (출발 때 실어 가고 풀린다) */
+  overfed: boolean;
   /** 비선호 일반 먹이를 연달아 먹은 횟수 (GDD 235장 2, 형식 70): 비선호가 아닌 먹이를 먹으면 0. 2번째부터 교감 −foodPref.dislikeRunLoss */
   dislikeRun: number;
   /** 홈 체력 (GDD 123장 2, C.198): 최대 체력 대비 비율 0~1. 원정 출발 체력이 되고 원정이 끝나면 남은 체력으로 돌아온다(귀환해도 가득 아님). 빈사면 상한 care.dying.hpFraction */
@@ -100,7 +104,7 @@ export interface CareRequest {
 export type CareOutcome = 'answered' | 'refused';
 
 export function newNest(nowMs: number): NestState {
-  return { hunger: NX.startHunger, condition: NX.startCondition, weakened: false, tired: false, collapsed: false, collapsedAt: 0, dead: false, cureOnReturn: { weak: false, tired: false }, bond: 0, bondDay: '', bondToday: 0, risk: 0, lastTickMs: nowMs, careRequest: null, nextCareAt: nowMs + NX.careRequest.firstDelayMinutes * 60_000, feedCount: 0, lastFedAt: 0, lastMealAt: nowMs, touch: { count: 0, at: 0 }, foodStreak: {}, dislikeRun: 0, hpFraction: 1, spa: null };
+  return { hunger: NX.startHunger, condition: NX.startCondition, weakened: false, tired: false, collapsed: false, collapsedAt: 0, dead: false, cureOnReturn: { weak: false, tired: false }, bond: 0, bondDay: '', bondToday: 0, risk: 0, lastTickMs: nowMs, careRequest: null, nextCareAt: nowMs + NX.careRequest.firstDelayMinutes * 60_000, feedCount: 0, lastFedAt: 0, lastMealAt: nowMs, touch: { count: 0, at: 0 }, foodStreak: {}, overfeedCount: 0, overfed: false, dislikeRun: 0, hpFraction: 1, spa: null };
 }
 
 const CR = NX.careRequest;
@@ -521,9 +525,12 @@ export function cureStatus(nest: NestState, status: CareStatus): boolean {
 }
 
 /** 출발 (GDD 102-2): 지금 수치가 문턱을 넘었으면 이번 원정을 마치고 돌아올 때 그 상태가 풀린다. 원정에 실을 쇠약·피곤·빈사를 돌려준다 */
-export function departCare(nest: NestState, nowMs: number = Date.now()): { weak: boolean; tired: boolean; dying: boolean } {
+export function departCare(nest: NestState, nowMs: number = Date.now()): { weak: boolean; tired: boolean; dying: boolean; overfed: boolean } {
   nest.cureOnReturn = { weak: !mealOverdue(nest, nowMs), tired: nest.condition > CP.tiredCondition };
-  return { weak: nest.weakened, tired: nest.tired, dying: nest.collapsed };
+  // 과식 (C.915): 이번 모험 한 번에만 싣고 풀린다
+  const overfed = nest.overfed === true;
+  nest.overfed = false;
+  return { weak: nest.weakened, tired: nest.tired, dying: nest.collapsed, overfed };
 }
 
 /** 먹이 한 개의 체력 회복(최대 체력 대비): 유형별(GDD 235장 5), 체력 가득 특식은 1 */
@@ -572,42 +579,42 @@ export function foodEffectsNow(food: FoodId, nest: NestState, nowMs: number = Da
   });
 }
 
-const FL = NX.feedLimit;
+const OF = NX.overfeed;
 const FP = NX.foodPref;
 const RISK_LIMIT = BALANCE.provisional.risk.limit;
-/** 지금 먹일 수 있는 남은 개수 (GDD 109장 6): 마지막으로 먹은 뒤 windowMinutes 가 지났으면(또는 시계를 되돌렸으면) max */
-export function feedsLeft(nest: Pick<NestState, 'feedCount' | 'lastFedAt'>, nowMs: number): number {
-  if (!nest.lastFedAt || nowMs - nest.lastFedAt >= FL.windowMinutes * 60_000 || nowMs < nest.lastFedAt) return FL.max;
-  return Math.max(0, FL.max - nest.feedCount);
+
+/** 배부름이 가득인가 (GDD 243장 6): 화면 배부름(100 − 허기, 반올림)이 100 */
+export function isFullNest(nest: Pick<NestState, 'hunger'>): boolean {
+  return Math.round(100 - nest.hunger) >= 100;
 }
 
-/** 묶음이 다시 열릴 때까지 남은 시간(ms). 지금 먹일 수 있으면 0 */
-export function feedResetMs(nest: Pick<NestState, 'feedCount' | 'lastFedAt'>, nowMs: number): number {
-  return feedsLeft(nest, nowMs) > 0 ? 0 : Math.max(0, nest.lastFedAt + FL.windowMinutes * 60_000 - nowMs);
+/** 지금 먹이면 과식 패널티 없이 더 먹일 수 있는 횟수 (배부름 가득일 때만 셈 — 가득이 아니면 freeTimes) */
+export function overfeedFreeLeft(nest: Pick<NestState, 'hunger' | 'overfeedCount'>): number {
+  return isFullNest(nest) ? Math.max(0, OF.freeTimes - (nest.overfeedCount ?? 0)) : OF.freeTimes;
 }
 
-/** 같은 먹이를 지금 더 먹일 수 있는 개수 (GDD 234장 3): 그 종류를 마지막으로 먹인 뒤 windowMinutes 가 지났으면(또는 시계를 되돌렸으면) sameMax */
-export function sameFoodLeft(nest: Pick<NestState, 'foodStreak'>, food: FoodId, nowMs: number): number {
-  const st = nest.foodStreak?.[food];
-  if (!st || !st.at || nowMs - st.at >= FL.windowMinutes * 60_000 || nowMs < st.at) return FL.sameMax;
-  return Math.max(0, FL.sameMax - st.count);
-}
-
-/** 먹이 하나를 먹인다 (GDD 109장 6 · 234장 3): 같은 종류를 10분 안에 sameMax 개 먹었으면 거절(refused — 아무것도 안 바뀜, 먹이 차감도 하지 않는다).
- *  그 밖에 전체 남은 개수가 있으면 먹음(doNestAction feed, 묶음 +1, 마지막 시각 = 지금, 그 종류 묶음 +1).
- *  없으면 뱉음 — 효과·교감 없음, 마지막 시각도 그대로(뱉은 건 '먹인 것'이 아니다). 먹이 개수 차감은 부르는 쪽 */
-export function feedFood(nest: NestState, food: FoodId, nowMs: number, reaction: FoodReaction = null): 'ate' | 'spat' | 'refused' {
-  if (sameFoodLeft(nest, food, nowMs) <= 0) return 'refused';
-  if (feedsLeft(nest, nowMs) <= 0) return 'spat';
-  if (feedsLeft(nest, nowMs) >= FL.max) nest.feedCount = 0;
-  const sameFresh = sameFoodLeft(nest, food, nowMs) >= FL.sameMax;
+/** 먹이 하나를 먹인다 (GDD 3-5 v6.631, C.915 — 옛 10분 3개·같은 먹이 2개 한도 삭제, 사용자 2026-12-17 "먹이 한도 없애자. 대신 배부름 꽉차고 3회 이상 먹이면 패널티받게").
+ *  늘 먹는다(doNestAction feed). 배부름이 가득한 채로 먹이면 과식 횟수 +1 — freeTimes 번까지는 그냥 먹고, 그다음부터 먹일 때마다 과식 패널티
+ *  (교감 −bondLoss · 다음 모험 한 번 최대 체력 −maxHpCut). 가득이 아닐 때 먹이면 과식 횟수 0. 먹이 개수 차감은 부르는 쪽 */
+export function feedFood(nest: NestState, food: FoodId, nowMs: number, reaction: FoodReaction = null): 'ate' | 'overfed' {
+  const full = isFullNest(nest);
+  const bond0 = { bond: nest.bond, day: nest.bondDay, today: nest.bondToday }; // 과식이면 이 먹이의 교감은 없던 것으로 (아래)
   doNestAction(nest, 'feed', food, nowMs, reaction);
-  nest.feedCount++;
+  nest.feedCount = (nest.feedCount ?? 0) + 1;
   nest.lastFedAt = nowMs;
   nest.lastMealAt = nowMs; // 쇠약 시계를 다시 센다 (GDD 241-C 6)
-  if (!nest.foodStreak) nest.foodStreak = {};
-  nest.foodStreak[food] = { count: (sameFresh ? 0 : nest.foodStreak[food]?.count ?? 0) + 1, at: nowMs };
-  return 'ate';
+  if (!full) {
+    nest.overfeedCount = 0;
+    return 'ate';
+  }
+  nest.overfeedCount = (nest.overfeedCount ?? 0) + 1;
+  if (nest.overfeedCount <= OF.freeTimes) return 'ate';
+  // 과식 패널티: 이 먹이로 오른 교감(하루 상한 셈 포함)은 되돌리고 그 값에서 −bondLoss — 먹이 교감 +1 이 −1 을 지우지 않게
+  nest.bondDay = bond0.day;
+  nest.bondToday = bond0.today;
+  nest.bond = Math.max(0, Math.min(nest.bond, bond0.bond) - OF.bondLoss);
+  nest.overfed = true;
+  return 'overfed';
 }
 
 /** 같은 먹이 한도를 그 종류만 비운다 (GDD 234장 3 — 튜토리얼 회복 안내 먹이 단계는 막히지 않게) */

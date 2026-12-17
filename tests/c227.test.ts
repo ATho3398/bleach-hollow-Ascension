@@ -80,7 +80,7 @@ const lo = (slots = 1): AbilityLoadout => ({ ...newAbilityLoadout(), slots });
 describe('150장 4 처음 품목 4개 (provisional)', () => {
   it('날 세우기·단단한 껍질·질긴 몸·집중 — 가격·효과는 balance.ts', () => {
     expect(DETACH_TRAITS.map((t) => [t.id, t.name, t.price])).toEqual([
-      ['sharpen', '날 세우기', 800], ['shell', '굳은 피부', 800], ['tough', '질긴 몸', 900], ['focus', '집중', 900],
+      ['sharpen', '날 세우기', 20000], ['shell', '굳은 피부', 20000], ['tough', '질긴 몸', 22500], ['focus', '집중', 22500], // C.915 ×25
     ]);
     expect(DETACH_TRAITS.map(detachEffectText)).toEqual(['주는 피해 +5%', '받는 피해 −5%', '최대 체력 +8%', '블록 치명 확률 +5%p']); // C.753 (옛 기대 '블록 치명 +5%p')
     expect(BALANCE.provisional.traitShop.tough!.maxHp).toBe(0.08);
@@ -90,11 +90,11 @@ describe('150장 4 처음 품목 4개 (provisional)', () => {
 describe('150장 3 사기 · 끼우기 · 빼기', () => {
   it('사면 영구 보유, 같은 특성 두 번 못 산다, 돈이 모자라면 실패', () => {
     const s = newSaveData('hollow', 1000);
-    s.shared.tradeCoins = 1000;
+    s.shared.tradeCoins = 25000; // C.915 ×25
     expect(buyTraitItem(s, traitItemId('tough')).ok).toBe(true);
-    expect(s.shared.tradeCoins).toBe(100);
+    expect(s.shared.tradeCoins).toBe(2500);
     expect(s.shared.traits).toEqual(['tough']);
-    expect(s.runLog.shopPurchases.at(-1)).toMatchObject({ itemId: 'trait-tough', currency: 'gold', price: 900 });
+    expect(s.runLog.shopPurchases.at(-1)).toMatchObject({ itemId: 'trait-tough', currency: 'gold', price: 22500 });
     expect(buyTraitItem(s, traitItemId('tough'))).toEqual({ ok: false, reason: '이미 가지고 있습니다' });
     const r = buyTraitItem(s, traitItemId('sharpen'));
     expect(r.ok).toBe(false);

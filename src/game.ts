@@ -51,8 +51,8 @@ import { DEFAULT_GROUND_ID } from './data/grounds';
 import { DEFAULT_GENDER, parseGender, type Gender } from './engine/gender';
 import { checkName, parseName } from './engine/playerName';
 import { mergeEndless, newEndlessState, sanitizeEndless, settleEndless, type EndlessState } from './engine/endless';
-import { chapterBossClearedIn, mergeAdventure, migrateStarsToAdventure, nearestOpenStage, newAdventureMemory, newAdventureState, sanitizeAdventure, settleStageClear, type AdventureState, type StageSettlement } from './engine/adventure';
-import { difficultyRefStat } from './engine/difficulty';
+import { chapterBossClearedIn, highestClearedStage, mergeAdventure, migrateStarsToAdventure, nearestOpenStage, newAdventureMemory, newAdventureState, sanitizeAdventure, settleStageClear, type AdventureState, type StageSettlement } from './engine/adventure';
+import { difficultyRefStat, starForR } from './engine/difficulty';
 import { clampExpeditionDifficulty, clampStreak, MAX_DIFFICULTY, MAX_EXPEDITION_DIFFICULTY, recommendedDifficulty, unlockedByTier } from './engine/difficulty';
 import { canWear, getSkin, transcendentOfAnyLook, validModelLook, validTierLook } from './data/skins';
 import { canRebirth, inheritableTraits, legacyEvCapBonus, newRebirthState, rebirthBuild, rebirthEvCapGain, statSum, nextCarry, sanitizeRebirth, startingCarry, type RebirthState } from './engine/rebirth';
@@ -75,7 +75,7 @@ import { newWeaponState, sanitizeWeapon, isEngraveId, legacyWeapon, oldEngraveGr
 import { gainEngrave, gainRefine } from './weapon';
 import { applyRoll, convertOldLegendary, gearFull, grantGear, legendRoll, newGearState, rollGear, rollGrade, sanitizeGear, sellGold, type GearState } from './engine/gear';
 import { GEAR_ITEM_KINDS, getGearLegend, isGearGrade, isGearItemKind, isGearKind, STARTER_GEAR, type GearKind, type GearGrade } from './data/gear';
-import { getStage } from './data/adventure';
+import { getStage, STAGES } from './data/adventure';
 import { applyUnlocks, featureUnlocked, newUnlockState, sanitizeUnlocks, UNLOCK_GUIDES, type FeatureId, type UnlockProgress, type UnlockState } from './engine/unlocks';
 import { addPetLaps, carriedPet, carriedPet2, grantPet, newPetState, pickNewPet, petAllowed, petBonus, petUpsFrom, sanitizePets, type PetCarry, type PetState } from './engine/pet';
 import { placementLimitOf, sanitizeTilePresets, type TilePreset } from './tilePresets';
@@ -87,7 +87,8 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 140; // C.878 (GDD 6-11 v6.591): 런 로그 runs giveUp(모험 [포기]로 끝냄 + 건 컨디션 패널티, 선택) · 원정 gaveUp(선택). 139 → 140 변환 SAVE_MIGRATIONS[139](구조 보정 없음, 옛 기록 그대로)
+export const SAVE_FORMAT_VERSION = 141; // C.915 (GDD 3-5 v6.631): 둥지 overfeedCount·overfed(과식 셈·다음 모험 최대 체력 −, 옛 먹이 한도 대체). 140 → 141 변환 SAVE_MIGRATIONS[140](두 트랙 0·false)
+// 이전: SAVE_FORMAT_VERSION = 140; // C.878 (GDD 6-11 v6.591): 런 로그 runs giveUp(모험 [포기]로 끝냄 + 건 컨디션 패널티, 선택) · 원정 gaveUp(선택). 139 → 140 변환 SAVE_MIGRATIONS[139](구조 보정 없음, 옛 기록 그대로)
 // 이전: SAVE_FORMAT_VERSION = 139; // C.870 (GDD 8-1·11-4 v6.584): 트랙 rebirth.evCapBonus(환생으로 오른 노력치 상한 몫, 능력치별 누적). 138 → 139 변환 SAVE_MIGRATIONS[138](옛 '환생마다 +340' × min(횟수, 5) 를 똑같이 나눠 이어 쓰기)
 // 이전: SAVE_FORMAT_VERSION = 138; // C.864 (GDD 6-17 자동 ④ v6.577): 트랙 칸 autoRunStop(자동 진행 종료 조건 — 우라하라 상점 조우 시, 기본 끔). 137 → 138 변환 SAVE_MIGRATIONS[137](트랙마다 기본값)
 // 이전: SAVE_FORMAT_VERSION = 137; // C.850 (GDD 15절 '시작 모습·속성 스킨' v6.565): 진화 상태 lifeElementAbsorbs(속성별 누적 흡수 — 진화해도 이어짐) · 런 로그 skinUnlocks(속성 스킨 얻음, 선택). 136 → 137 변환 SAVE_MIGRATIONS[136](누적 흡수 = 런 로그 흡수 기록에서 · 종족 설정 startSkin 보유만 추가, 지금 입은 모습 그대로)
@@ -528,26 +529,14 @@ export function foodReactionFor(save: Pick<SaveData, 'evolution'>, food: FoodId)
 }
 
 /** 둥지에서 먹이 주기 (GDD 23-1): 그 먹이가 있어야 먹일 수 있고, 하나 쓴다. 없으면 null (아무것도 바뀌지 않는다).
- *  C.181 (GDD 109장 6): 10분에 3개 — 넘으면 'spat'(효과 없음 — C.411 부터 먹이도 그대로, 런 로그 vitals 'spit').
- *  C.387 (GDD 234장 3): 같은 종류 10분에 2개 — 넘으면 'refused'(먹이 그대로·효과 없음, 런 로그 vitals 'refuse')
- *  C.411 (GDD 243장 6): 배부름 가득(화면 100)이면 'full' — 먹이 그대로·효과 없음(런 로그 vitals 'full'). 뱉음('spat')도 먹이를 소모하지 않는다 */
-export function feedNest(save: SaveData, food: FoodId, nowMs: number = Date.now()): 'ate' | 'spat' | 'refused' | 'full' | null {
+ *  C.915 (GDD 3-5 v6.631): 옛 한도(10분 3개 뱉음·같은 먹이 2개 거절·배부름 가득 거절) 삭제 — 늘 먹는다. 배부름이 가득한 채로 먹이면 과식 셈,
+ *  nest.overfeed.freeTimes 번 넘게 먹이면 'overfed'(교감 −·다음 모험 최대 체력 −, 런 로그 vitals 'overfed') */
+export function feedNest(save: SaveData, food: FoodId, nowMs: number = Date.now()): 'ate' | 'overfed' | null {
   if (save.nest.dead) return null;
   if ((save.shared.food[food] ?? 0) <= 0) return null;
-  if (isFullyFed(save.nest)) {
-    logVital(save, { at: nowMs, kind: 'full', food });
-    return 'full';
-  }
   const r = feedFood(save.nest, food, nowMs, foodReactionFor(save, food));
   applyTrackRiskFloor(save); // 먹이 리스크 감소도 최솟값 밑으로 안 감 (GDD 12-4 v6.054)
-  if (r === 'refused') {
-    logVital(save, { at: nowMs, kind: 'refuse', food });
-    return r;
-  }
-  if (r === 'spat') {
-    logVital(save, { at: nowMs, kind: 'spit', food });
-    return r;
-  }
+  if (r === 'overfed') logVital(save, { at: nowMs, kind: 'overfed', food });
   takeFood(save.shared.food, food);
   return r;
 }
@@ -743,7 +732,7 @@ export function careBlock(save: Pick<SaveData, 'nest'>): 'dead' | null {
 }
 
 /** 출발 (GDD 102-2): 이번 원정에 실을 쇠약·피곤·빈사 — 지금 수치가 문턱을 넘었으면 돌아올 때 풀린다. 원정을 만드는 쪽이 createExpedition 의 care 로 넘긴다 */
-export function departCareOf(save: SaveData): { weak: boolean; tired: boolean; dying: boolean } {
+export function departCareOf(save: SaveData): { weak: boolean; tired: boolean; dying: boolean; overfed: boolean } {
   logSpaEnd(save, leaveSpa(save.nest, Date.now(), 'away')); // 온천에서 바로 나가는 길은 없지만, 남아 있으면 끊는다 (GDD 123장 4)
   return departCare(save.nest, Date.now());
 }
@@ -1969,7 +1958,7 @@ export function tickIdle(save: SaveData, nowMs: number = Date.now()): boolean {
 function idleTimeClaimable(save: Pick<SaveData, 'idlePending'> & { nest?: Partial<Pick<NestState, 'bond'>> }): boolean {
   const p = save.idlePending;
   // GDD 241-A 7: 쌓인 시간만 차고 실제로 한 바퀴도 못 돌았으면(배고픔·쇠약·빈사로 덜 돎) '받을 수 있다'·배지·[받기]를 켜지 않는다
-  return p != null && idleCounts(p.hours) && idleYield(p.activeHours, idleRateOf(save.nest ?? {})).laps >= 1;
+  return p != null && idleCounts(p.hours) && idleYield(p.activeHours, idleRateOf(save.nest ?? {})).laps >= 1; // 받을 수 있나 = 바퀴 수만 (★ 와 무관)
 }
 
 /** 남긴 장비를 지금 받을 수 있나 (GDD 3-8 v6.505, C.777): 남긴 장비가 있고 가방에 빈 칸이 있다 */
@@ -1982,31 +1971,40 @@ export function idleClaimable(save: Pick<SaveData, 'idlePending'> & { nest?: Par
   return idleTimeClaimable(save) || idleHeldClaimable(save);
 }
 
+/** 대기 보상 기준 ★ (C.915, GDD 3-8 v6.631 — 사용자 2026-12-17 "그 대기보상은 지금까지 열어 놓은 스토리 스테이지까지 기준으로 보상 주자"):
+ *  지금 트랙이 깬 가장 높은 일반 스토리 스테이지의 R → ★(starForR). 하나도 못 깼으면 첫 스테이지 기준. 골드 배율·장비 ★ 가 이것을 쓴다 */
+export function idleStarOf(save: Pick<SaveData, 'adventure'>): number {
+  return starForR((highestClearedStage(save.adventure) ?? STAGES[0]!).R);
+}
+
 /** 받을 보상 미리 보기 (아이콘 창·복귀 창): 지금 받으면 들어올 기준량 (타일은 장 수만 — 무엇이 나올지는 받을 때 뽑는다). 진화 걸음·노력치·먹이는 받을 때 상한에서 잘릴 수 있다 */
-export function idlePendingYield(save: Pick<SaveData, 'idlePending' | 'tiles' | 'nest' | 'shared'>): IdleYield | null {
+export function idlePendingYield(save: Pick<SaveData, 'idlePending' | 'tiles' | 'nest' | 'shared' | 'adventure'>): IdleYield | null {
   const p = save.idlePending;
   if (!p) return null;
-  const y = idleYield(p.activeHours, idleRateOf(save.nest));
+  const y = idleYield(p.activeHours, idleRateOf(save.nest), idleStarOf(save));
   // 장비 해금 전 = 장비 몫 0 (C.840, GDD 3-8 — 다른 보상으로 바꾸지 않고 뺀다)
   const g = gearUnlocked(save) ? y : { ...y, gear: 0, gearChance: 0 };
   return save.tiles.unlocked ? g : { ...g, tiles: 0 };
 }
 
 /** 대기 보상 장비 칸 미리 보기 (GDD 3-8 v6.505): 받을 장비(이번 확정 수 + 남긴 수) · 가방 빈 칸 · 가방이 차서 못 받을 수 */
-export function idleGearOutlook(save: Pick<SaveData, 'idlePending' | 'tiles' | 'nest' | 'idleGearHeld' | 'shared'>): { owed: number; space: number; blocked: number } {
+export function idleGearOutlook(save: Pick<SaveData, 'idlePending' | 'tiles' | 'nest' | 'idleGearHeld' | 'shared' | 'adventure'>): { owed: number; space: number; blocked: number } {
   const y = idleTimeClaimable(save) ? idlePendingYield(save) : null;
   const owed = gearUnlocked(save) ? (y?.gear ?? 0) + (save.idleGearHeld ?? 0) : 0;
   const space = Math.max(0, BALANCE.provisional.gear.cap - save.shared.gear.items.length);
   return { owed, space, blocked: Math.max(0, owed - space) };
 }
 
-/** 장비 n개를 받는다(가방 빈 칸만큼, 등급 = 일반 전투 드롭표, ★ = 지금 단계 권장). 받은 수 */
+/** 장비 n개를 받는다(가방 빈 칸만큼, 등급 = 일반 전투 드롭표, ★ = 대기 보상 기준 ★ idleStarOf). 받은 수.
+ *  C.915 (GDD 3-8 v6.631): 장신구가 아직 안 열렸으면(unlocks.accessory — 해방 클리어 뒤) 방어구만 — 옛 규칙은 종류를 방어구·장신구 중 무작위로 골라
+ *  해방 전에 끼지도 못하는 장신구가 대기 보상으로 들어왔다(사용자 2026-12-17 "장비 아쥬커스까지 못끼는데, 대기보상으로 받은건가? 왜 가지고 있지.") */
 function grantIdleGear(save: SaveData, n: number, nowMs: number, rand: () => number): number {
   const G = BALANCE.provisional.gear;
-  const star = recommendedDifficulty(save.evolution.tierIndex);
+  const star = idleStarOf(save);
+  const kind = featureUnlocked(save, 'accessory') ? undefined : 'armor';
   let got = 0;
   for (let i = 0; i < n && !gearFull(save.shared.gear); i++) {
-    const roll = rollGear({ grade: rollGrade(G.dropGrades.normal!, rand), star }, rand);
+    const roll = rollGear({ grade: rollGrade(G.dropGrades.normal!, rand), star, ...(kind ? { kind } : {}) }, rand);
     const it = grantGear(save.shared.gear, roll, nowMs);
     if (!it) break;
     save.runLog.gear.push({ at: nowMs, factionId: save.factionId, gearKind: roll.kind, grade: roll.grade, star: roll.star, ...(roll.legend ? { legend: roll.legend } : {}), source: 'idle' as const, kind: 'get', uid: it.uid });
@@ -2033,15 +2031,13 @@ export function claimIdle(save: SaveData, nowMs: number = Date.now(), rand: () =
     return rec;
   }
   const rate = idleRateOf(save.nest);
-  const y = idleYield(p.activeHours, rate);
+  const y = idleYield(p.activeHours, rate, idleStarOf(save));
   if (y.laps < 1) return null; // 한 바퀴도 못 돌았으면 받지 않고 쌓인 시간을 그대로 둔다 (GDD 222장 3)
   save.idlePending = null;
   save.shared.tradeCoins += y.gold;
-  const need = stepsNeeded(save.evolution);
-  const steps = need === null ? 0 : Math.max(0, Math.min(y.steps, need - save.evolution.steps));
-  save.evolution.steps += steps;
-  const got = addEv(save.evolution, splitEv(save.evolution.ev, y.ev));
-  const ev = Object.values(got).reduce((a, b) => a + (b ?? 0), 0);
+  // 진화 걸음·노력치는 C.915 (GDD 3-8 v6.631)부터 대기 보상에서 뺐다 — 기록은 0
+  const steps = 0;
+  const ev = 0;
   const tiles: string[] = [];
   if (save.tiles.unlocked) {
     for (let i = 0; i < y.tiles; i++) {
@@ -3338,6 +3334,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   }),
   // 139 → 140 (C.878, GDD 6-11 v6.591): 런 로그 giveUp·원정 gaveUp 은 선택 필드 — 옛 세이브는 그대로(옛 [포기] 기록은 endReason 'abort' 로 남아 있다)
   139: () => {},
+  // 형식 140 → 141 (C.915, GDD 3-5 v6.631): 과식 셈·패널티 — 옛 세이브는 0·false (옛 먹이 한도 칸 feedCount·foodStreak 은 그대로 남지만 한도로는 안 쓴다)
+  140: (save) => forEachTrack(save, (t) => { if (isRec(t.nest)) Object.assign(t.nest as unknown as Record<string, unknown>, { overfeedCount: 0, overfed: false }); }),
   133: (save) => forEachTrack(save, (t) => { if (isRec(t.build) && Array.isArray(t.build.slots) && Array.isArray(t.build.owned) && isRec(t.evolution)) syncTrackFormMain(t); }), // C.798 메인 블록 1번 칸
 };
 
@@ -4471,6 +4469,8 @@ function sanitizeCare(t: Pick<SaveData, 'nest' | 'runLog'>): void {
   t.nest.touch = { count: nonNegInt(tc.count), at: typeof tc.at === 'number' && Number.isFinite(tc.at) ? Math.max(0, tc.at) : 0 };
   stripStability(t as unknown as Record<string, unknown>); // 영압 안정도 삭제 (GDD 239장 4, 형식 72)
   // 같은 먹이 한도 (GDD 234장 3, 형식 70): 아는 먹이 종류·숫자 모양만 남긴다
+  t.nest.overfeedCount = nonNegInt(t.nest.overfeedCount); // 과식 (C.915, 형식 141)
+  t.nest.overfed = t.nest.overfed === true;
   const fs = (isRec(t.nest.foodStreak) ? t.nest.foodStreak : {}) as Record<string, unknown>;
   t.nest.foodStreak = {};
   for (const f of FOOD_IDS) {
