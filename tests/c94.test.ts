@@ -4,7 +4,7 @@ import { BALANCE } from '../src/config/balance';
 import { towerFloor, towerFloorMultiplier, towerReward, towerStar } from '../src/engine/tower';
 import { getBoss } from '../src/data/bosses';
 import { stageEnemyScale, stageRA } from '../src/engine/difficulty';
-import { stageEquivOf, towerCurveR, towerFloorRA, towerFloorStage } from '../src/engine/contentLevels';
+import { stageEquivOf, towerCurveR, towerFloorRA, towerFloorStage, contentStageRA } from '../src/engine/contentLevels';
 
 const TX = BALANCE.provisional.tower;
 const CT = BALANCE.provisional.adventure.content.tower;
@@ -13,11 +13,11 @@ describe('코딩 F 탑 층 R·A', () => {
   it('층 곡선 R = 45 × 13.3^((층−1)/49) → 가장 가까운 스테이지 — 10층 ≈ 2-4 · 20층 ≈ 3-5 · 30층 ≈ 4-4 · 40층 ≈ 6-1 · 50층 ≈ 8-12 (v6.446)', () => {
     expect(towerCurveR(1)).toBeCloseTo(CT.R1, 9);
     expect(towerCurveR(50)).toBeCloseTo(45 * 13.3, 6);
-    expect([10, 20, 30, 40, 50].map(towerFloorStage)).toEqual(['2-1', '2-6', '4-4', '6-1', '8-12']); // C.900 1~3챕터 R 다시(2-1 R77 · 2-6 R121) — 층 곡선은 그대로, 가장 가까운 스테이지만 바뀜
+    expect([10, 20, 30, 40, 50].map(towerFloorStage)).toEqual(['2-4', '3-5', '4-4', '6-1', '8-12']); // C.900 1~3챕터 R 다시(2-1 R77 · 2-6 R121) — 층 곡선은 그대로, 가장 가까운 스테이지만 바뀜
     for (let n = 2; n <= 50; n++) expect(towerFloorRA(n).R).toBeGreaterThanOrEqual(towerFloorRA(n - 1).R);
   });
   it('층 R·A = 그 스테이지(노멀) R·A 그대로 — 50층 = 8-12 A (옛 50층 A 3.0 지정 철회)', () => {
-    for (const n of [1, 25, 45, 50]) expect(towerFloorRA(n)).toEqual(stageRA(towerFloorStage(n), 'normal'));
+    for (const n of [1, 25, 45, 50]) expect(towerFloorRA(n)).toEqual(contentStageRA(towerFloorStage(n)));
     expect(towerFloorRA(50).A).toBe(stageRA('8-12', 'normal').A);
     expect(stageEquivOf(towerFloorRA(40).R)).toBe('6-1');
   });

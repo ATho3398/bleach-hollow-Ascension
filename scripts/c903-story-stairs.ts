@@ -1,8 +1,8 @@
-// C.900 측정 (GDD 6-8·6-17 v6.613 스토리 모험 난이도 계단 — 사용자 2026-12-17 "모험 초반이 너무 쉬워. 좀 더 잘게 쪼개야할거같음. 이 스테이지에서 막혀서 흡수 2~3개를 해도 1스테이지씩 밀 수 있을정도로?").
+// C.900·C.903 측정 (GDD 6-8·6-17 v6.613 스토리 모험 난이도 계단 — 사용자 2026-12-17 "모험 초반이 너무 쉬워. 좀 더 잘게 쪼개야할거같음. 이 스테이지에서 막혀서 흡수 2~3개를 해도 1스테이지씩 밀 수 있을정도로?").
 // ① 이어 깨기: 갓 1단계 새 몸 N명이 1-1 부터 차례로(전투마다 흡수, 지면 같은 스테이지 다시 — 진 판에서 흡수한 것은 남는다).
 //    스테이지마다 첫 시도 클리어율 · 클리어까지 평균 모험 수 · 클리어한 때 누적 흡수 수 · 출발 단계.
 // ② 흡수 k개 계단(--stairs): 새 몸이 흡수 k개(1챕터 스테이지를 처음부터 차례로 돌며 k개까지만 흡수, 그 뒤 놓아주기)만 가지고 1챕터 각 스테이지를 깨는 비율.
-// 실행: npx vite-node scripts/c900-story-stairs.ts [-- --n=20 --upto=21 --stairs --kmax=14]
+// 실행: npx vite-node scripts/c903-story-stairs.ts [-- --n=20 --upto=21 --stairs --kmax=14]
 import { BALANCE } from '../src/config/balance';
 import { createExpedition, playExpedition } from '../src/engine/expedition';
 import { newSaveData, recordExpedition, nextRunId, type SaveData } from '../src/game';
@@ -57,7 +57,8 @@ if (!/--stairs/.test(args)) {
   }
 } else {
   const ch1 = STAGES.filter((s) => s.chapter === 1);
-  const ks = Array.from({ length: Math.floor(KMAX / 2) + 1 }, (_, i) => i * 2);
+  const KSTEP = Number(/--kstep=(\d+)/.exec(args)?.[1] ?? 2);
+  const ks = Array.from({ length: Math.floor(KMAX / KSTEP) + 1 }, (_, i) => i * KSTEP);
   console.log(`② 흡수 k개 계단 n=${N} (새 1단계 몸 · 흡수 k개만 · 각 스테이지 클리어율)\n| 흡수 수 | ${ch1.map((s) => s.id).join(' | ')} |\n|---|${ch1.map(() => '---').join('|')}|`);
   for (const k of ks) {
     const win = ch1.map(() => 0);

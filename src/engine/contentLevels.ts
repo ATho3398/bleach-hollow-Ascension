@@ -8,7 +8,13 @@ import { BALANCE } from '../config/balance';
 import { MAX_DIFFICULTY, stageEnemyScale, stageRA, starForR } from './difficulty';
 
 const CX = BALANCE.provisional.adventure.content;
-const STAGES = BALANCE.provisional.adventure.stages;
+/** 다른 콘텐츠가 보는 스테이지 표 (C.903): R = content.refR 고정값(있으면) — 스토리 스테이지 R 을 다시 잡아도 탑·요일던전·보스전·토벌전은 안 움직인다 */
+const STAGES = BALANCE.provisional.adventure.stages.map((s) => ({ ...s, R: BALANCE.provisional.adventure.content.refR[s.id] ?? s.R }));
+/** 다른 콘텐츠용 스테이지 R·A (노멀): R = 고정표, A = 스테이지 표 */
+export function contentStageRA(id: string): RA {
+  const ra = stageRA(id, 'normal');
+  return { R: BALANCE.provisional.adventure.content.refR[id] ?? ra.R, A: ra.A };
+}
 
 export interface RA { R: number; A: number }
 
@@ -67,7 +73,7 @@ export function towerFloorStage(floor: number): string {
 
 /** 탑 층의 R·A = 그 스테이지(노멀)의 R·A 그대로 (v6.446 — 옛 '50층 A 3.0' 지정 철회, 8챕터 A 를 그대로 따른다) */
 export function towerFloorRA(floor: number): RA {
-  return stageRA(towerFloorStage(floor), 'normal');
+  return contentStageRA(towerFloorStage(floor));
 }
 
 // ── 요일던전 ──
@@ -84,7 +90,7 @@ export function dailyLevelStage(level: number): string {
 }
 /** 요일던전 단계의 R·A = 기준 스테이지(노멀) */
 export function dailyLevelRA(level: number): RA {
-  return stageRA(dailyLevelStage(level), 'normal');
+  return contentStageRA(dailyLevelStage(level));
 }
 /** 요일던전 장비 ★ = 단계(1~단계 수) — 1~4단계 = 옛 ★1~4 와 같은 몸 칸 */
 export function dailyGearStar(level: number): number {
@@ -101,10 +107,10 @@ export function raidStage(id: string): string {
   return CX.raid[id] ?? STAGES[STAGES.length - 1]!.id;
 }
 export function bossRushRA(id: string, d: ContentDiff): RA {
-  return scaleRA(stageRA(bossRushStage(id), 'normal'), d);
+  return scaleRA(contentStageRA(bossRushStage(id)), d);
 }
 export function raidRA(id: string, d: ContentDiff): RA {
-  return scaleRA(stageRA(raidStage(id), 'normal'), d);
+  return scaleRA(contentStageRA(raidStage(id)), d);
 }
 
 // ── 번호 쟁탈전 ──

@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
-import { bossRushRA, contentDiffOf, contentRewardMult, DAILY_LEVELS, dailyLevelRA, dailyLevelStage, rankHolderRA, raidRA, scaleRA, stageEquivOf } from '../src/engine/contentLevels';
+import { bossRushRA, contentDiffOf, contentRewardMult, DAILY_LEVELS, dailyLevelRA, dailyLevelStage, rankHolderRA, raidRA, scaleRA, stageEquivOf, contentStageRA } from '../src/engine/contentLevels';
 import { stageRA } from '../src/engine/difficulty';
 import {
   bossRushEntries, bossRushEnemy, bossRushReward, contentDiffs, dailyEnemies, dailyLevels, dailyReward, dailyRewardGearStar, migrateSpecialBest, raidEntries, raidReward,
@@ -20,10 +20,10 @@ const NOW = Date.UTC(2026, 11, 7, 3); // 월요일 낮 (KST)
 const fake = (won: boolean): CombatState => ({ status: won ? 'won' : 'lost', lossReason: won ? null : 'hp', tick: 100, seed: 11, enemy: { def: { id: 'e1' } }, player: { hp: 60, maxHp: 100 }, params: { playerStartHpFraction: 1 } } as unknown as CombatState);
 
 describe('요일던전 8단계', () => {
-  it('단계 = 1-2 · 2-7 · 3-7 · 3-10 · 4-6 · 5-6 · 6-4 · 7-5 스테이지(노멀) R·A, R 이 오른다 (C.900: 1단계 1-3 → 1-2)', () => {
+  it('단계 = 1-3 · 2-7 · 3-7 · 3-10 · 4-6 · 5-6 · 6-4 · 7-5 스테이지(노멀) A · 다른 콘텐츠용 고정 R(C.903 content.refR), R 이 오른다', () => {
     expect(DAILY_LEVELS).toBe(8);
-    expect([1, 2, 3, 4, 5, 6, 7, 8].map(dailyLevelStage)).toEqual(['1-2', '2-7', '3-7', '3-10', '4-6', '5-6', '6-4', '7-5']);
-    for (let n = 1; n <= 8; n++) expect(dailyLevelRA(n)).toEqual(stageRA(dailyLevelStage(n), 'normal'));
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map(dailyLevelStage)).toEqual(['1-3', '2-7', '3-7', '3-10', '4-6', '5-6', '6-4', '7-5']);
+    for (let n = 1; n <= 8; n++) expect(dailyLevelRA(n)).toEqual(contentStageRA(dailyLevelStage(n)));
     for (let n = 2; n <= 8; n++) expect(dailyLevelRA(n).R).toBeGreaterThan(dailyLevelRA(n - 1).R);
   });
   it('보상 8단계: 붕옥 재료 표·골드 = 단계 × goldPerStar · 장비 ★ = 단계(최대 4)', () => {
@@ -53,9 +53,9 @@ describe('보스전·토벌전 쉬움·노멀·어려움', () => {
   it('노멀 = 권장 스테이지 R·A, 쉬움 R × 0.85 · 어려움 R × 1.2 (A > 1 이면 A 도), 보상 × 0.7 / 1 / 1.5', () => {
     expect(CX.bossRush).toMatchObject({ 'br-grand-fisher': '2-7', 'br-byakuya': '3-10', 'br-aizen': '6-5', 'br-yhwach': '8-12' });
     expect(CX.raid).toMatchObject({ 'raid-seireitei': '4-7', 'raid-hueco': '5-6', 'raid-oken': '7-5', 'raid-tybw': '8-12' });
-    expect(bossRushRA('br-byakuya', 'normal')).toEqual(stageRA('3-10', 'normal'));
-    expect(bossRushRA('br-byakuya', 'easy').R).toBeCloseTo(stageRA('3-10', 'normal').R * 0.85, 9);
-    expect(bossRushRA('br-byakuya', 'hard').R).toBeCloseTo(stageRA('3-10', 'normal').R * 1.2, 9);
+    expect(bossRushRA('br-byakuya', 'normal')).toEqual(contentStageRA('3-10'));
+    expect(bossRushRA('br-byakuya', 'easy').R).toBeCloseTo(contentStageRA('3-10').R * 0.85, 9);
+    expect(bossRushRA('br-byakuya', 'hard').R).toBeCloseTo(contentStageRA('3-10').R * 1.2, 9);
     expect(bossRushRA('br-byakuya', 'hard').A).toBe(1);
     const g = stageRA('8-3', 'normal');
     expect(bossRushRA('br-ginjo', 'hard').A).toBeCloseTo(g.A * 1.2, 9);
@@ -86,7 +86,7 @@ describe('보스전·토벌전 쉬움·노멀·어려움', () => {
     expect(contentDiffs(s.shared.special.best['boss:br-grand-fisher']!)).toEqual([1, 2, 3]);
     const rec = s.runLog.specialRuns.at(-1)!;
     expect(rec.diff).toBe('normal');
-    expect(rec.R).toBeCloseTo(stageRA('2-7', 'normal').R, 1);
+    expect(rec.R).toBeCloseTo(contentStageRA('2-7').R, 1);
     expect(rec.A).toBe(1);
   });
 });
@@ -128,13 +128,13 @@ describe('세이브 형식 122 (121 → 122)', () => {
   it('옛 최고 ★ → 요일던전 단계(그 ★ R 이하 가장 높은 단계) · 보스전/토벌전 = 권장 ★ 이상이면 노멀, 아니면 쉬움', () => {
     expect(SAVE_FORMAT_VERSION).toBe(140); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122)
     const m = migrateSpecialBest({ 'daily:soul': 4, 'daily:gold': 1, 'boss:br-byakuya': 2, 'boss:br-aizen': 3, 'raid:raid-seireitei': 2, 'raid:raid-oken': 1, 'boss:sand-maw': 2 }, difficultyRefStat);
-    expect(m).toEqual({ 'daily:soul': 1 /* C.900: 2단계 기준 2-7 R126 > ★4 R97.5 (옛 R90 = 2) */, 'daily:gold': 1, 'boss:br-byakuya': 2, 'boss:br-aizen': 1, 'raid:raid-seireitei': 2, 'raid:raid-oken': 1, 'boss:sand-maw': 2 });
+    expect(m).toEqual({ 'daily:soul': 2, 'daily:gold': 1, 'boss:br-byakuya': 2, 'boss:br-aizen': 1, 'raid:raid-seireitei': 2, 'raid:raid-oken': 1, 'boss:sand-maw': 2 });
     const raw = JSON.parse(JSON.stringify(newSaveData('hollow', 1))) as Record<string, unknown> & { meta: { format: number }; shared: { special: { best: Record<string, number>; clears: Record<string, number> } } };
     raw.meta.format = 121;
     raw.shared.special = { best: { 'daily:soul': 4, 'boss:br-grand-fisher': 1 }, clears: { 'daily:soul': 3 } };
     const out = migrateSave(raw)!;
     expect(out.meta.format).toBe(140); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122)
-    expect(out.shared.special).toEqual({ best: { 'daily:soul': 1, 'boss:br-grand-fisher': 2 }, clears: { 'daily:soul': 3 } });
+    expect(out.shared.special).toEqual({ best: { 'daily:soul': 2, 'boss:br-grand-fisher': 2 }, clears: { 'daily:soul': 3 } });
   });
 });
 
@@ -148,7 +148,7 @@ describe('사다리 가드 배율 (일반 갈래만)', () => {
     expect(chapterEliteAttack('1-1', 'normal')).toBe(1);
   });
   it('세기 표시 = 가장 가까운 스테이지', () => {
-    expect(stageEquivOf(174)).toBe('3-10');
+    expect(stageEquivOf(170)).toBe('3-10');
     expect(stageEquivOf(600)).toBe('8-12');
   });
 });

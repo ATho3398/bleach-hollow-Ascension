@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 278; // C.901 (GDD 7-10 v6.614): 일반 적 강공격 provisional.combat.normalHeavy(종류별 간격 9~10초·예고 2.5초·한 방 = 일반 공격 × heavyPerAttack ≈ 기본 공격 1회분), provisional
+export const BALANCE_VERSION = 279; // C.903 (GDD 6-8·6-16 v6.616, 마스터BA 보정 — provisional): adventure.stages 1-2 54 → 50 · 1-3 59 → 56 · 1-4 62 → 58(화마다 '직전 화 + 흡수 2~3개' 계단) · adventure.content.refR 신설(탑·요일던전·보스전·토벌전·무한 모험 바닥 = C.900 전 1~3챕터 R 고정) · content.daily 1단계 1-2 → 1-3 되돌림
+// 이전: BALANCE_VERSION = 278; // C.901 (GDD 7-10 v6.614): 일반 적 강공격 provisional.combat.normalHeavy(종류별 간격 9~10초·예고 2.5초·한 방 = 일반 공격 × heavyPerAttack ≈ 기본 공격 1회분), provisional
 // 이전: BALANCE_VERSION = 277; // C.900 (GDD 6-8·6-17 v6.613, 사용자 2026-12-17 "스토리 모험 바퀴 삭제 … 전체가 1바퀴" · "챕터3까진 4마리 넘지마" · "적 전부 지정해서 고정" · "모험 초반이 너무 쉬워. 좀 더 잘게 쪼개야 … 흡수 2~3개를 해도 1스테이지씩" — provisional): adventure.stageMap 옛 맵 만들기 값·evScaleShare 삭제 → evScale(흡수 노력치 배율) 신설·evoStepScale·fightRewardScale 1~3챕터 다시 · adventure.stages 1~3챕터 R 다시(1-1 40 · 1-2 54 · 1-3 59 · 1-4 62 · 2-1 77 → 2-7 126 · 3-1 128 → 3-10 174, 4챕터부터 그대로)
 // 이전: BALANCE_VERSION = 276; // C.878 (GDD 6-11 v6.591): 모험 [포기] 컨디션 패널티 provisional.expedition.giveUpCondition 15 (튜토리얼 제외), provisional
 // 이전: BALANCE_VERSION = 275; // C.876 (GDD 15절 v6.589): provisional.skinUnlock.elementAbsorbs 15 → 5 (사용자 "속성 15번 흡수 너무 빡세 한 5번으로 ㄱㄱ") — provisional
@@ -694,7 +695,7 @@ export const BALANCE = {
         } as Readonly<Record<string, number>>,
       },
       stages: [
-        { id: '1-1', R: 40, A: 1, kind: 'normal' }, { id: '1-2', R: 54, A: 1, kind: 'normal' }, { id: '1-3', R: 59, A: 1, kind: 'normal' }, { id: '1-4', R: 62, A: 1, kind: 'boss' },
+        { id: '1-1', R: 40, A: 1, kind: 'normal' }, { id: '1-2', R: 50, A: 1, kind: 'normal' }, { id: '1-3', R: 56, A: 1, kind: 'normal' }, { id: '1-4', R: 58, A: 1, kind: 'boss' },
         { id: '2-1', R: 77, A: 1, kind: 'normal' }, { id: '2-2', R: 80, A: 1, kind: 'normal' }, { id: '2-3', R: 83, A: 1, kind: 'normal' }, { id: '2-4', R: 92, A: 1, kind: 'normal' }, { id: '2-5', R: 112, A: 1, kind: 'normal' }, { id: '2-6', R: 121, A: 1, kind: 'normal' }, { id: '2-7', R: 126, A: 1, kind: 'boss' },
         { id: '3-1', R: 128, A: 1, kind: 'normal' }, { id: '3-2', R: 131, A: 1, kind: 'normal' }, { id: '3-3', R: 134, A: 1, kind: 'normal' }, { id: '3-4', R: 140, A: 1, kind: 'normal' }, { id: '3-5', R: 148, A: 1, kind: 'normal' }, { id: '3-6', R: 156, A: 1, kind: 'normal' }, { id: '3-7', R: 162, A: 1, kind: 'normal' }, { id: '3-8', R: 166, A: 1, kind: 'normal' }, { id: '3-9', R: 170, A: 1, kind: 'normal' }, { id: '3-10', R: 174, A: 1, kind: 'boss' },
         { id: '4-1', R: 178, A: 1, kind: 'normal' }, { id: '4-2', R: 188, A: 1, kind: 'normal' }, { id: '4-3', R: 199, A: 1, kind: 'normal' }, { id: '4-4', R: 211, A: 1, kind: 'normal' }, { id: '4-5', R: 223, A: 1, kind: 'normal' }, { id: '4-6', R: 236, A: 1, kind: 'normal' }, { id: '4-7', R: 250, A: 1, kind: 'boss' },
@@ -732,8 +733,9 @@ export const BALANCE = {
         elite: [0.7, 0.85] as [number, number],
         boss: [0.55, 0.7] as [number, number],
         step: { time: 0.15, win: 0.15 },
-        // C.900: 'L3:elite' 추가 — 3단계 대표 몸의 3-1 강적 89%(목표 70~85%): 1~3챕터는 이어 깨기 계단(scripts/c900-story-stairs.ts — 3-1 첫 시도 30%대)에 맞춰 강적 공격을 더 올리지 않음
-        known: ['L1:elite', 'L3:elite', 'L9:step', 'L11:step', 'L12:step', 'L13:step', 'L12:normal', 'L13:normal'] as readonly string[],
+        // C.900: 'L3:elite' 추가 — 3단계 대표 몸의 3-1 강적 89%(목표 70~85%): 1~3챕터는 이어 깨기 계단(scripts/c903-story-stairs.ts — 3-1 첫 시도 30%대)에 맞춰 강적 공격을 더 올리지 않음
+        // C.903: 'L1:boss' 추가 — 1-4 R 62 → 58(마스터BA '직전 화 + 흡수 2~3개·이어 깨기 약 80%') 뒤 1단계 대표 몸의 1-4 챕터 보스 92%(목표 55~70%): 1챕터는 이어 깨기 계단 목표가 우선
+        known: ['L1:elite', 'L1:boss', 'L3:elite', 'L9:step', 'L11:step', 'L12:step', 'L13:step', 'L12:normal', 'L13:normal'] as readonly string[],
       },
       /** 다른 콘텐츠 재배치 (GDD 6-16·11-2 v6.445, 레벨 디자인 v3 코딩 F — 기획D ③장 '다른 콘텐츠', 전부 provisional): ★ 대신 스테이지와 같은 축 R(적 기준 능력치)·A(공격 지수).
        *  tower: 층 R = R1 × growth^((층−1)/(층 수−1)) — 10층 ≈ 2-4 · 20층 ≈ 3-5 · 30층 ≈ 4-4 · 40층 ≈ 6-1 · 50층 ≈ 8-12. A = aFrom 층까지 1, 그 위 aTop 까지 로그 보간.
@@ -743,7 +745,14 @@ export const BALANCE = {
        *  rank: 번호 쟁탈전 No.10 R bottomR → No.1 R topR (번호 사이 로그 보간), A = 1 → topA (로그 보간) */
       content: {
         tower: { R1: 45, growth: 13.3 }, // v6.446: 층 = 곡선 R 에 가장 가까운 스테이지의 R·A (옛 aFrom 40 · aTop 3.0 철회 — 8챕터 A 재측정 뒤 50층이 8-3 수준이 됐다)
-        daily: ['1-2', '2-7', '3-7', '3-10', '4-6', '5-6', '6-4', '7-5'] as readonly string[], // C.900: 1단계 기준 1-3 → 1-2(1~3챕터 R 을 다시 잡아 1-3 이 R50 → 59 — 옛 세기에 가까운 1-2 R54. 1단계는 늘 열려 있어 해금은 그대로)
+        /** 다른 콘텐츠용 스테이지 R 고정표 (C.903, GDD 6-16 v6.616 — 마스터BA: 스토리 개편이 다른 콘텐츠를 바꾸지 않게): 탑 층·요일던전·보스전·토벌전·무한 모험 바닥·'세기 ≈ 스테이지' 표시는
+         *  스토리 스테이지 R 대신 여기 값(C.900 전 1~3챕터 R)을 쓴다. 없는 스테이지(4챕터부터) = 스테이지 표 그대로. A 는 스테이지 표 */
+        refR: {
+          '1-1': 42, '1-2': 46, '1-3': 50, '1-4': 55,
+          '2-1': 58, '2-2': 62, '2-3': 67, '2-4': 72, '2-5': 78, '2-6': 84, '2-7': 90,
+          '3-1': 95, '3-2': 101, '3-3': 108, '3-4': 115, '3-5': 123, '3-6': 131, '3-7': 140, '3-8': 149, '3-9': 159, '3-10': 170,
+        } as Readonly<Record<string, number>>,
+        daily: ['1-3', '2-7', '3-7', '3-10', '4-6', '5-6', '6-4', '7-5'] as readonly string[],
         diffs: { easy: { R: 0.85, reward: 0.7 }, normal: { R: 1, reward: 1 }, hard: { R: 1.2, reward: 1.5 } } as Record<'easy' | 'normal' | 'hard', { R: number; reward: number }>,
         bossRush: { 'br-grand-fisher': '2-7', 'br-byakuya': '3-10', 'br-ulquiorra': '5-1', 'br-aizen': '6-5', 'br-ginjo': '8-3', 'br-yhwach': '8-12' } as Record<string, string>,
         raid: { 'raid-seireitei': '4-7', 'raid-hueco': '5-6', 'raid-oken': '7-5', 'raid-karakura': '8-1', 'raid-tybw': '8-12' } as Record<string, string>,
