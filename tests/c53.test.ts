@@ -153,8 +153,8 @@ describe('24-2 사냥터', () => {
   });
 
   it('먹이 드롭 표는 사냥터 표를 쓴다', () => {
-    const always = { normalDropChance: 1, normalTable: { feast: 1 }, eliteExtraChance: 0, eliteTable: { snack: 1 } };
-    expect(rollBattleFood(createRng(1), false, always)).toEqual(['feast']);
+    const always = { normalDropChance: 1, normalTable: { tonic: 1 }, eliteExtraChance: 0, eliteTable: { snack: 1 } };
+    expect(rollBattleFood(createRng(1), false, always)).toEqual(['tonic']);
     expect(rollBattleFood(createRng(1), true, always)).toEqual(['snack']);
   });
 
@@ -208,7 +208,7 @@ describe('24-3 도감 보상', () => {
     save.shared.food.tonic = 8;
     const g = claimDexRewards(save, 9);
     expect(g.map((x) => x.milestone.id)).toEqual(['forms-5', 'forms-10', 'forms-20', 'titles-5', 'titles-10']);
-    expect(save.shared.food.tonic).toBe(8 + 1 + 2); // 보관 상한 없음 (GDD v6.005)
+    expect(save.shared.food.tonic).toBe(8 + 1 + 2 + 1); // C.919 titles-10 잔칫상 1 → 영력 차 1 // 보관 상한 없음 (GDD v6.005)
     expect(save.shared.jade).toBe(1 + 2 + 3 + 1 + 2);
     expect(save.shared.dexRewards.length).toBe(5);
     expect(dexCounts(save)).toEqual({ forms: 21, titles: 10 });

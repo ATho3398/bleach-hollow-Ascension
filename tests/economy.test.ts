@@ -75,7 +75,7 @@ describe('먹이 = 전리품 (GDD 23-1)', () => {
     expect(elite / N - 1).toBeGreaterThan(0.25);
     expect(elite / N - 1).toBeLessThan(0.35);
     expect([...normalKinds].sort()).toEqual(['basic', 'fizz', 'hearty', 'mushroom', 'roast', 'sushi']);
-    expect([...eliteKinds].sort()).toEqual(['basic', 'elixir', 'feast', 'fizz', 'flesh', 'hearty', 'mushroom', 'purify', 'relic', 'roast', 'sushi', 'tonic']);
+    expect([...eliteKinds].sort()).toEqual(['basic', 'elixir', 'fizz', 'flesh', 'hearty', 'mushroom', 'purify', 'relic', 'roast', 'sushi', 'tonic']);
   });
 
   it('원정: 이기면 먹이가 쌓이고 휴식 타일은 간식 +1, 전리품 난수가 따로라 적·타일 결과는 그대로', () => {
@@ -140,9 +140,9 @@ describe('먹이 = 전리품 (GDD 23-1)', () => {
     expect(save.shared.food.snack).toBe(4);
     expect(save.nest.hunger).toBe(80 - foodEffect('snack').hunger);
     const h = save.nest.hunger;
-    expect(feedNest(save, 'feast')).toBe(null);
+    expect(feedNest(save, 'relic')).toBe(null);
     expect(save.nest.hunger).toBe(h);
-    expect(save.shared.food.feast).toBe(0);
+    expect(save.shared.food.relic).toBe(0);
   });
 
   it('원정 중간 저장 왕복: 전리품·전리품 난수가 그대로', () => {

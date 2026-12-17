@@ -22,7 +22,6 @@ describe('109장 6 먹이 수치 → 235장 3유형 (C.387)', () => {
   it('유형별 배부름 (C.391 GDD 239장): 일반 8 · 잔치 특식 40 · 싸구려 4, feedHunger = 일반', () => {
     expect(foodEffect('basic').hunger).toBe(8);
     expect(foodEffect('hearty').hunger).toBe(8);
-    expect(foodEffect('feast').hunger).toBe(40);
     expect(foodEffect('snack').hunger).toBe(4);
     expect(NX.feedHunger).toBe(foodEffect('basic').hunger);
   });

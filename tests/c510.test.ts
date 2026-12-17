@@ -34,7 +34,6 @@ describe('특식은 상점에서 안 판다 — 드롭으로만 (GDD 4-5)', () =
   });
   it('이미 가진 특식은 그대로 팔 수 있고 값도 그대로 (응축 50·대식 70 = 옛 산 값 절반, C.917 롤백)', () => {
     expect(foodSellPrice('tonic')).toBe(50);
-    expect(foodSellPrice('feast')).toBe(70);
   });
 });
 

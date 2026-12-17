@@ -32,7 +32,7 @@ describe('상점 음식 탭 = 건빵 1종', () => {
     expect(useInventoryItem(s, H, 'food-basic').ok).toBe(true);
   });
   it('우라하라 먹이 상자는 그대로', () => {
-    expect(WANDERER_ITEMS.filter((w) => w.kind === 'food').map((w) => w.id)).toEqual(['w-snack-crate', 'w-feast-crate']);
+    expect(WANDERER_ITEMS.filter((w) => w.kind === 'food').map((w) => w.id)).toEqual(['w-snack-crate']); // C.919 큰 식량 상자(잔칫상) 삭제
   });
   it('밸런스 가드 = 같은 골드 구간을 건빵 수로 (옛 보통 먹이 2~5개 × 35/20)', () => {
     expect(BALANCE.shop.snackFoodPerRunGuard).toEqual([0.14, 0.35]); // C.917: 드랍 골드 유지·건빵 ×25 → 옛 [3.5, 8.75] ÷ 25

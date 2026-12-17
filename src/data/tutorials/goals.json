@@ -9,7 +9,7 @@
     { "id": "first-elite", "check": "eliteWin", "text": "첫 강적 처치", "reward": { "food": { "hearty": 1 } } },
     { "id": "tier5", "check": "tier5", "text": "4단계({tier4}) 도달", "reward": { "food": { "tonic": 2 } } },
     { "id": "first-rank", "check": "ranked", "text": "첫 등급 따기 ({rankBattleName})", "reward": {} },
-    { "id": "first-training", "check": "training", "text": "첫 수련 완료 (해방 해금)", "reward": { "food": { "feast": 1 } } },
+    { "id": "first-training", "check": "training", "text": "첫 수련 완료 (해방 해금)", "reward": { "food": { "tonic": 1 } } },
     { "id": "first-rebirth", "check": "rebirth", "text": "첫 환생", "reward": {} }
   ]
 }
