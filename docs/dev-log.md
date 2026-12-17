@@ -860,3 +860,11 @@
 - **실측**(`node scripts/c893-homehud.cjs` → `docs/captures/c893/measure.json`, 19화면): 홈 호로·사신 × PC 844×390 · 폰 796×384 · 세로 폰 384×796(90° 회전), 우라하라 와 있음, 상태이상 2·3개, 사망([부활]), 긴 이름, 튜토리얼 첫 홈(호로·사신 × PC·폰) — HUD 장면 안 · 방 물건(그림 안 투명 여백 뺀 실제 그림)·이름표·캐릭터·펫·재화 칩·우라하라 칩·[부활] 겹침 **0** 전부, 옛 발밑 묶음 없음.
 - 캡처 `docs/captures/c893/`(1배): `hollow-pc`·`shinigami-pc`·`hollow-phone`·`shinigami-phone`·`hollow-portrait`·`wanderer-pc`·`wanderer-phone`(우라하라 와 있음)·`states-pc`·`dead-pc`·`tutorial-hollow-pc`.
 - 시험 `tests/c893-homehud.test.ts` (자리·줄 순서·실측 겹침 0), 옛 발밑 고정 시험 6개(c170·c198·c318·c326·c825·locomotion) 갱신. 레이아웃 README L8 결정 = A. 밸런스·세이브 변화 없음.
+
+## C.894 — 부활 확인 창 = 사망 이유 / 부활하시겠습니까? / 패널티 2줄 (GDD 3-6·14절 v6.605, S-23)
+- **사용자**(2026-12-17, 부활 확인 창 캡처): "남는것을 대체 왜 알려줘야하는데?? 잃는거 외에 다 남겠지. … 빈사 상태로 시간이 너무 오래 지나 사망했습니다 … 부활하시겠습니까? 패널티 1단계 진화체로 퇴화합니다. 노력치 50%가 감소됩니다(노력치 상한은 유지됩니다) 이런식으로 쓰면 되잖니."
+- **창**(`roomView.ts` askRevive → `reviveReasonText`·`revivePenalty`): 제목 = 사망 이유 문장 · 본문 '부활하시겠습니까?' · 소제목 '패널티'(`bha-riskexplain__label`) + '1단계 진화체로 퇴화합니다.'(퇴화 없는 트랙 = 초월자는 뺀다) · '노력치 n%가 감소됩니다(노력치 상한은 유지됩니다)'(n = `reviveEvLossOf(교감)` 50·40·30). 남는 것·배부름/컨디션 시작값·환생 비교 줄과 옛 제목 '부활한다'·'되돌릴 수 없다.' 삭제. 버튼 [아니요][부활]·기본 아니요·danger 그대로.
+- **사망 이유**(`game.ts` deathReasonOf — 세이브 형식 그대로): 런 로그 vitals 마지막 사망 기록(뒤에 부활 기록이 없을 때). cause 없음 = time(미접속·켜 둔 동안·귀환 때 빈사 시간 초과) · cause defeat + where(탑·쟁탈전·승급) = hp · cause defeat + runId = 그 원정 기록 endReason(battle-lost → hp, exhausted → exhausted, abandoned → abandoned). 기록 없음 = unknown.
+- **문장**(종족 설정 `deathReasons`, 두 종족 같음, provisional): time '빈사 상태로 시간이 너무 오래 지나 사망했습니다.' · hp '빈사 상태로 체력이 0이 되어 사망했습니다.' · exhausted '빈사 상태로 배부름이 바닥나 사망했습니다.' · abandoned '빈사 상태로 모험을 이어 가지 못해 사망했습니다.' · unknown '사망했습니다.' (`parseFactionConfig` 필수 칸)
+- 캡처 `docs/captures/c894/`(1배, `node scripts/c894-revive.cjs`): `time-pc`·`time-phone`(교감 20 → 50%)·`hp-pc`·`hp-phone`(탑 패배, 교감 60 → 40%) + `dialog.json`(창 글자·초점·화면 안).
+- 시험 `tests/c894-revive-confirm.test.ts`(이유별 판정·문장·교감별 %·실제 창 글자·삭제된 줄 없음). 밸런스·세이브 형식 변화 없음.

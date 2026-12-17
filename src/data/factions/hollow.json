@@ -308,6 +308,7 @@
   "petNames": {"pet-gold": "까마귀", "pet-butterfly": "지옥나비", "pet-soul": "영혼 펫", "pet-solita": "솔리타", "pet-kukkapuro": "쿠카푸로", "pet-yoruichi": "요루이치", "pet-chappy": "챠피", "pet-kon": "콘", "pet-wakame": "미역대사"},
   "petArt": {},
   "fullnessName": "배부름",
+  "deathReasons": { "time": "빈사 상태로 시간이 너무 오래 지나 사망했습니다.", "hp": "빈사 상태로 체력이 0이 되어 사망했습니다.", "exhausted": "빈사 상태로 배부름이 바닥나 사망했습니다.", "abandoned": "빈사 상태로 모험을 이어 가지 못해 사망했습니다.", "unknown": "사망했습니다." },
   "slotName": "본체 슬롯",
   "lineageBonusName": "계열 기술 강화",
   "traitKindNames": {

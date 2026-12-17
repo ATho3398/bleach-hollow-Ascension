@@ -10,7 +10,7 @@ import { consumableGroupOf } from '../shop';
 import { gateOpen } from '../unlockGate';
 import { BALANCE } from '../config/balance';
 import { roomOf, ROOM_PROPS, type FactionConfig, type RoomProp, type RoomTalk } from '../engine/faction';
-import { roomKeyOf, artSkinOf, careNest, touchCharacter, feedNest, foodReactionFor, tickCare, careClockOf, type SaveData, artTierIndexOf, wandererHere, trackIdOf } from '../game';
+import { roomKeyOf, artSkinOf, careNest, touchCharacter, feedNest, foodReactionFor, tickCare, careClockOf, type SaveData, artTierIndexOf, wandererHere, trackIdOf, deathReasonOf, trackRulesOf } from '../game';
 import type { FoodReaction } from '../engine/foodPref';
 import { ownedTileList } from '../tilePresets';
 import { artUrls } from '../data/art/manifest';
@@ -91,6 +91,21 @@ let idleTimer = 0;
 const HP_PAINT_MS = 3000;
 let hpTimer = 0;
 
+/** 부활 확인 창 첫 줄 = 사망 이유 문장 (GDD 3-6 v6.605, C.894): 런 로그에서 이유를 읽고 종족 문구로. 기록이 없으면 unknown('사망했습니다.') */
+export function reviveReasonText(save: Pick<SaveData, 'runLog'>, faction: Pick<FactionConfig, 'deathReasons'>): string {
+  return faction.deathReasons[deathReasonOf(save.runLog) ?? 'unknown'];
+}
+
+/** 부활 확인 창 '패널티' 칸 (GDD 3-6 v6.605, C.894): 1단계 진화체로 퇴화(퇴화 없는 트랙 = 초월자는 없음) · 노력치 n% 감소(교감 문턱별 50·40·30%) */
+export function revivePenalty(save: Pick<SaveData, 'nest' | 'transcendentId'>): HTMLElement {
+  const box = el('div', 'bha-revive-penalty');
+  const list = el('ul', 'bha-riskexplain__list');
+  if (trackRulesOf(save).devolution) list.append(el('li', '', '1단계 진화체로 퇴화합니다.'));
+  list.append(el('li', '', `노력치 ${Math.round(reviveEvLossOf(save.nest.bond) * 100)}%가 감소됩니다(노력치 상한은 유지됩니다)`));
+  box.append(el('p', 'bha-riskexplain__label', '패널티'), list);
+  return box;
+}
+
 export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd: RoomHandlers): void {
   tickCare(save); // 돌봄 요청 (GDD 82장): 꺼 두었다 와도 최대 1개
   hd.persist();
@@ -118,18 +133,10 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
     reviveBtn.classList.add('bha-room__revive');
     items.push({ el: reviveBtn });
   }
-  /** 부활 확인 창 (GDD 102-3·102-7): 잃는 것 목록, 되돌릴 수 없어 기본 선택 = 아니요(danger) */
+  /** 부활 확인 창 (GDD 3-6·14절 v6.605, C.894 — 사용자 2026-12-17 "남는것을 대체 왜 알려줘야하는데??"): 첫 줄 = 사망 이유(런 로그, 종족 문구 deathReasons),
+   *  '부활하시겠습니까?', 소제목 '패널티' + 퇴화(퇴화 없는 트랙은 뺀다)·노력치 감소(지금 교감의 실제 비율) 2줄. 되돌릴 수 없어 기본 선택 = 아니요(danger) */
   function askRevive(): void {
-    const loss = Math.round(reviveEvLossOf(n.bond) * 100);
-    const list = el('ul', 'bha-riskexplain__list');
-    for (const t of [
-      `노력치 전부 −${loss}% (교감 ${Math.round(n.bond)} 기준)`,
-      `진화 초기화 — 1단계 ${faction.tierNames[0]}(으)로 다시 시작`,
-      fixParticles(`${faction.fullnessName}·컨디션은(는) 시작값`),
-      `가진 물건·골드·타일·${faction.absorbActionName} 블록·도감·칭호·스킨은 그대로`,
-      fixParticles(`${faction.rebirth.name}과(와) 다르다 — 보상·횟수 없음`),
-    ]) list.append(el('li', '', t));
-    confirmDialog({ title: '부활한다', body: '되돌릴 수 없다.', content: list, yes: '부활', no: '아니요', danger: true, onYes: () => hd.onRevive?.() });
+    confirmDialog({ title: reviveReasonText(save, faction), body: '부활하시겠습니까?', content: revivePenalty(save), yes: '부활', no: '아니요', danger: true, onYes: () => hd.onRevive?.() });
   }
   if (hd.resume) {
     resumeBtn = button({ label: '모험 이어하기', icon: 'i-return', size: 'small', variant: 'primary', onClick: hd.resume.onResume });

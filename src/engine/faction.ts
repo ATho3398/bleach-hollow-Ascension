@@ -628,6 +628,8 @@ export interface FactionConfig {
   weaponArt?: string;
   /** 장비 화면 문구 (GDD 108장 6번): 화면·방 버튼 이름(title), 소모품 칸 이름(battleSlot). 없으면 '장비'·'소모품' */
   gearScreen?: { title?: string; battleSlot?: string };
+  /** 사망 이유 문장 (GDD 3-6 v6.605, C.894 provisional): 부활 확인 창 첫 줄. 이유는 런 로그에서 읽는다(deathReasonOf) — unknown = 기록 없음(옛 세이브) */
+  deathReasons: Record<DeathReason | 'unknown', string>;
   /** 해방 (GDD 22-5): 이름·컷인·풀릴 때 문구 */
   liberation: LiberationConfig;
   ascension: AscensionConfig;
@@ -677,6 +679,10 @@ export function extrasErrors(where: string, v: unknown): string[] {
   return errs;
 }
 
+/** 사망 이유 (GDD 3-6 v6.605, C.894): time = 빈사 시간이 다 됨 · hp = 빈사 중 전투에서 져 체력 0 · exhausted = 빈사 중 모험에서 배부름이 바닥나 쓰러짐 · abandoned = 빈사 중 이어 하지 못한 모험(패배 정산) */
+export const DEATH_REASONS = ['time', 'hp', 'exhausted', 'abandoned'] as const;
+export type DeathReason = (typeof DEATH_REASONS)[number];
+
 export function parseFactionConfig(raw: unknown): FactionConfig {
   const errors: string[] = [];
   const r = (raw ?? {}) as Record<string, unknown>;
@@ -721,6 +727,8 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
     }
   }
   if (r.weaponArt !== undefined && !isString(r.weaponArt)) errors.push('weaponArt: 비어 있지 않은 그림 키여야 한다');
+  const dr = (r.deathReasons ?? {}) as Record<string, unknown>;
+  for (const k of [...DEATH_REASONS, 'unknown']) if (!isString(dr[k])) errors.push(`deathReasons.${k}: 비어 있지 않은 문자열이어야 한다`);
   if (r.gearScreen !== undefined) {
     const gs = r.gearScreen as Record<string, unknown>;
     if (typeof gs !== 'object' || gs === null || Array.isArray(gs)) errors.push('gearScreen: { title?, battleSlot? }');

@@ -42,7 +42,7 @@ import { getTrait, isPlayerTrait, mergedTraitId, retiredKindElement, retiredRare
 import { PATCH_LABEL } from './version';
 import { encodeSave, parseSaveText } from './saveCodec';
 import { addFood, newFoodStock, sanitizeFoodStock, settleFood, takeFood, type FoodSettlement, type FoodStock } from './engine/food';
-import { FOOD_IDS, type FactionConfig, type FoodId } from './engine/faction';
+import { FOOD_IDS, type DeathReason, type FactionConfig, type FoodId } from './engine/faction';
 import { foodReactionOf, type FoodReaction } from './engine/foodPref';
 import { TUTORIAL_GOALS, type TutorialGoalDef } from './data/tutorials';
 import { newlyAchieved } from './engine/tutorialGoals';
@@ -766,6 +766,23 @@ export function cureNest(save: SaveData, status: CareStatus, nowMs: number = Dat
   if (!cureStatus(save.nest, status)) return false;
   logVital(save, { at: nowMs, kind: 'cure', status });
   return true;
+}
+
+/** 지금 사망의 이유 (GDD 3-6 v6.605, C.894): 런 로그 vitals 의 마지막 사망 기록(그 뒤에 부활 기록이 없을 때)에서 읽는다 — 세이브에 새 칸 없음.
+ *  cause 없음 = 빈사 시간이 다 됨(time) · cause defeat + where(탑·쟁탈전·승급) = 체력 0(hp) · cause defeat + runId = 그 원정 기록의 끝난 이유
+ *  (battle-lost → hp, exhausted → exhausted, abandoned → abandoned, 기록을 못 찾음 → hp). 기록이 없으면(옛 세이브·사망 아님) null → 종족 문구 unknown */
+export function deathReasonOf(log: Pick<RunLog, 'vitals' | 'runs'>): DeathReason | null {
+  const vitals = Array.isArray(log.vitals) ? log.vitals : [];
+  for (let i = vitals.length - 1; i >= 0; i--) {
+    const v = vitals[i]!;
+    if (v.kind === 'revive') return null;
+    if (v.kind !== 'death') continue;
+    if (v.cause !== 'defeat') return 'time';
+    if (v.runId === undefined) return 'hp';
+    const run = (Array.isArray(log.runs) ? log.runs : []).find((r) => r.runId === v.runId);
+    return run?.endReason === 'exhausted' ? 'exhausted' : run?.endReason === 'abandoned' ? 'abandoned' : 'hp';
+  }
+  return null;
 }
 
 /** 부활 결과 */
