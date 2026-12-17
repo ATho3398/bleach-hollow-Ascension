@@ -1,0 +1,25 @@
+{
+  "_note": "특수 칼날 → 진화체 배정 (사용자 2026-12-17 '특수 칼날들의 60%는 히든진화에 랜덤 배정하고, 나머지는 일반 진화에 랜덤배정'). 아직 게임 미반영 — 그림 쪽 배정표. 진화체 하나에 칼날 하나, 칼날 하나는 진화체 하나만. 모양 변주는 색 고정(FORM_STYLE, 2026-12-17 확정), 무늬 변주는 종족 기본 색(사신 먹색·호로 흰색)으로 그린다. 기본 칼(곧은 하몬 suguha 일자 칼)은 특수 칼날이 아니라 나머지 진화체 전부의 기본.",
+  "provisional": true,
+  "seed": 20261217,
+  "pool": {
+    "shape": { "flame": "dark", "seven": "dark", "crescent": "dark", "saw": "dark", "fork": "white", "samo": "white", "barb": "white" },
+    "pattern": ["notare", "gunome", "midare", "damascus", "hi"]
+  },
+  "hidden": {
+    "h3:passage": { "pattern": "gunome" },
+    "h4:fail": { "pattern": "damascus" },
+    "h4:frenzy": { "shape": "fork" },
+    "h4:awakened": { "pattern": "notare" },
+    "h4:complete": { "pattern": "hi" },
+    "h4:stable": { "shape": "saw" },
+    "h4:void": { "shape": "crescent" }
+  },
+  "normal": {
+    "t3:earth": { "shape": "flame" },
+    "t4:fire:special": { "shape": "barb" },
+    "t4:earth:physical": { "shape": "samo" },
+    "t3:normal": { "pattern": "midare" },
+    "t4:water:physical": { "shape": "seven" }
+  }
+}
