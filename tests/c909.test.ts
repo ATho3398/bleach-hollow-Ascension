@@ -35,10 +35,12 @@ describe('1번 구급상자 = 소모품 상점 약 탭 상시 판매 (두 종족
       expect(s.nest.collapsed).toBe(false);
     });
   }
-  it('값 = 1챕터 한 판 골드(약 45~95) 1~2판 분량', () => {
+  it('값 = 1챕터 한 판 골드(클리어 1-1 39 · 1-2 48) 1~2판 분량 (C.910)', () => {
     const p = BALANCE.provisional.nest.medicinePrices['med-cure']!;
-    expect(p).toBeGreaterThanOrEqual(45);
-    expect(p).toBeLessThanOrEqual(190);
+    for (const runGold of [39, 48]) {
+      expect(p / runGold).toBeGreaterThanOrEqual(1);
+      expect(p / runGold).toBeLessThanOrEqual(2);
+    }
   });
 });
 
@@ -92,5 +94,17 @@ describe('10번 1챕터 보스방', () => {
     expect(last.won).toBe(true);
     expect(stageGoalWon(exp)).toBe(true);
     expect(exp.endReason).toBe('map-clear');
+  });
+});
+
+describe('C.910 보스방 강적 클리어 골드 = 옛 보스방 골드', () => {
+  it('1-1 새 몸 클리어 골드 = 변경 전(아레나 보라스) 39', () => {
+    const s = newSaveData('hollow', 0);
+    const exp = createExpedition({ factionId: 'hollow', seed: 5000, runId: 1, hunger: 0, condition: 100, deck: [], build: s.build, evolution: s.evolution, stage: { id: '1-1', diff: 'normal' }, branch: { auto: true } });
+    playExpedition(exp, { returnAfterLap: 1, absorb: 'absorb', absorbWanted: () => true });
+    expect(exp.endReason).toBe('map-clear');
+    const last = exp.goldLoot!.at(-1)!.amount;
+    expect(last).toBe(3); // 보스방 강적 20 × 전투 보상 3 × gold 0.05 = 옛 보스 100 × 0.03
+    expect((exp.goldLoot ?? []).reduce((a, g) => a + g.amount, 0)).toBe(39);
   });
 });

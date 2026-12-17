@@ -1537,7 +1537,8 @@ function startBattleAt(
   const foodK = difficultyRewardMultiplier(exp.difficulty, exp.streak) * stageRewardMult(exp) * storyGrowthScale(exp, 'fight'); // 스토리 성장 보정 (C.843)
   const goldK = difficultyGoldMultiplier(exp.difficulty, exp.streak) * stageRewardMult(exp) * storyGrowthScale(exp, 'fight');
   let rewardMult = (m.rewardMult ?? 1) * foodK * dyingReward(exp) * lapRewardMult(exp.lap) * petRewardMult(exp); // 콘 = 모험 보상 + (먹이·골드, C.659) // 빈사면 보상 절반 (GDD 102장 수정), 이어하기 배율 (121장 5)
-  const goldMult = (m.goldMult ?? 1) * (goldK / foodK);
+  const roomK = !bossId && exp.stage?.boss && stageBossFoeOf(exp) ? BALANCE.provisional.adventure.stageMap.bossRoomScale[exp.stage.id] : undefined;
+  const goldMult = (m.goldMult ?? 1) * (goldK / foodK) * (roomK?.gold ?? 1); // 보스방 강적 골드 = 옛 보스방 골드 (C.910)
   let trap = false;
   if (exp.trapArmed) {
     params.playerStartHpFraction = TV.events.trap.startHpFraction;
@@ -1564,8 +1565,7 @@ function startBattleAt(
   // 스테이지 모험 챕터 보스 스테이지 (C.678): 장 보스 × adventure.chapterBossScale (일반 스테이지는 maze.bossScale 그대로)
   if (bossId && exp.branch && !exp.raid) { const k = getStage(exp.stage?.id)?.kind === 'boss' && exp.stage ? chapterBossScaleOf(exp.stage.id, exp.stage.diff) : BALANCE.provisional.maze.bossScale; enemy = scaleEnemy(enemy, { hp: k, attack: k }); }
   // 보스방 강적 (C.909): 스토리 맵 데이터 boss 로 나온 강적 = 스테이지 보스방 배율 (adventure.stageMap.bossRoomScale)
-  const roomK = !bossId && exp.stage?.boss && stageBossFoeOf(exp) ? BALANCE.provisional.adventure.stageMap.bossRoomScale[exp.stage.id] : undefined;
-  if (roomK) enemy = scaleEnemy(enemy, roomK);
+  if (roomK) enemy = scaleEnemy(enemy, { hp: roomK.hp, attack: roomK.attack });
   const hpK = (m.enemyHpMult ?? 1) * (cls === 'elite' ? m.eliteHpMult ?? 1 : 1) * (exp.tutorial ? TUT.enemyHpMult : 1);
   // 원정 체력 이어 가기 보정 (GDD 119장 1): 원정 안 적 공격 × ★별 배율. 첫 원정 튜토리얼은 자기 배율(tutorialRun)만, 보스는 보스 조정값 그대로(C.195 — 배율을 곱하면 자유 원정 보스가 너무 쉬워짐)
   const atkK = (m.enemyAttackMult ?? 1) * (exp.tutorial ? TUT.enemyAttackMult : bossId ? 1 : carryAttackMult(exp.difficulty));

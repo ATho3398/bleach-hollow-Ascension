@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 283; // C.909 (GDD 5절·6-7 v6.624 검수490, 마스터BA — provisional): nest.medicinePrices med-cure 210 → 120 · wanderer w-med-cure 210 → 120 · nest.consumableShopMedicine [med-cure] 신설(소모품 상점 약 탭) · adventure.stageMap.bossRoomScale 신설(1-1 체력 ×2 · 1-2 ×1.25 · 1-3 ×1.5 — 1챕터 보스방 강적, maps/ch1.json boss). 전투 수치 그대로
+export const BALANCE_VERSION = 284; // C.910 (GDD 6-7 v6.625, 마스터BA — provisional): adventure.stageMap.bossRoomScale 에 gold 신설(1-1 0.05 · 1-2·1-3 0.06 — 보스방 강적 클리어 골드 = 옛 보스방 골드 약 3) · 구급상자 nest.medicinePrices·wanderer w-med-cure 120 → 70(한 판 골드 39~48 기준 1~2판). 전투 수치 그대로
+// 이전: BALANCE_VERSION = 283; // C.909 (GDD 5절·6-7 v6.624 검수490, 마스터BA — provisional): nest.medicinePrices med-cure 210 → 120 · wanderer w-med-cure 210 → 120 · nest.consumableShopMedicine [med-cure] 신설(소모품 상점 약 탭) · adventure.stageMap.bossRoomScale 신설(1-1 체력 ×2 · 1-2 ×1.25 · 1-3 ×1.5 — 1챕터 보스방 강적, maps/ch1.json boss). 전투 수치 그대로
 // 이전: BALANCE_VERSION = 282; // C.908 (GDD 6-8·6-16·7-16·8-7 v6.623 후반 밸런스 일괄 + LATE_HOLD 해제, 마스터BA — 전부 provisional): difficulty.bossEase 신설 ★4 체력 ×0.9·공격 ×0.55 · adventure.chapterBossScaleBy 3챕터 0.6 → 0.58 · eliteAttackByChapter 4챕터 1.8 → 1.95 · 6챕터 2.2 → 2.5 · 7챕터 2.1 → 2.8 · stages A 8-6 28 → 29 · 8-8 32 → 35 · 8-9 32 → 35 · 8-10 35 → 36.5 · 8-12 44 → 47(hardStages = ×1.2) · content.rank.topA 2.0 → 2.6 · tower.eliteScaleByFloor 신설 25층 1.5 · bossScaleByFloor 50층 0.52 → 0.54 · 물공 몸 피해 damage 0.76 → 0.8 · damageByElement 불 0.65 → 0.72 · 흙 0.85 → 0.95 · 뇌 0.76 → 0.95 · 물 0.76 → 0.88 · ladder.known 'L4:elite'
 // 이전: BALANCE_VERSION = 281; // C.907 (GDD 8-7 v6.621 진화체 밸런스 1회차, 마스터BA — provisional, 수치만): evoUniques — 호로 노멀·물리(마르티요) perStack 0.01→0.018·flatPer 0.3→0.45 · 호로 노멀·혼합(에스칼레라) 2초·2%→3초·5%·해방 7%→10%(다 키운 ×2 유지) · 호로 물·특수(니에블라) crit2/3 0.05·0.1→0.02·0.04·기울기 3→2·해방 0.1·0.3→0.03·0.09 · 호로 불·특수(루시에르나가) perGlow 0.12→0.06·burnPerGlow 2→1·해방 0.4→0.2 · 사신 불·특수(석양홍) shotMult 1→0.5·만해 3→1.5 · 호로 뇌·물리(콜리브리) perStack 0.004→0.015 · 호로 뇌·특수(토르멘타) fieldDot 0.004→0.0028·stormDot 0.008→0.0055·slow 0.2→0.1·magicCut 0.15→0.1 · 호로 히든 4속성형(아르코이리스) mainFlat 0.1→0.2 · 사신 히든 4속성형(만화경) perLight 0.05→0.08·baseCut −0.15→0 · 실패형 아라포 power 1→1.15·bpower 0.8→0.95 · 둔도 1.3→1.1 · 사신 히든 사냥꾼(추성) perMark 0.05→0.045 (전후 표 dev-log C.907)
 // 이전: BALANCE_VERSION = 280; // C.906 (GDD 6-8 v6.620, 마스터BA 보정 — provisional): adventure.stages 2챕터 R 2-1 77→73 · 2-2 80→75 · 2-3 83→77 · 2-4 92→80 · 2-5 112→105 · 2-6 121→109 · 2-7 126→112(이어 깨기 첫 시도 ≥ 약 50%, 직전 화 + 흡수 3~5개)
@@ -672,10 +673,11 @@ export const BALANCE = {
        *  evScale = 흡수 노력치 배율 — 1~3챕터는 '흡수 2~3개 = 한 스테이지' 계단이 되게 작게(옛 1-1 ×3.25 는 흡수 4개로 1챕터가 다 풀렸다), 3-7~3-10 = 4(4단계가 된 뒤 4챕터 첫 스테이지(전투 9칸)에 닿을 몸을 옛 3챕터 끝 노력치 약 1,460 가까이로 — 측정 1,240), 4챕터부터 옛 식(max(1, fightRewardScale × 0.4)) 값 그대로 */
       stageMap: {
         /** 보스방 강적 세기 (C.909 검수490 10번, provisional): 스토리 맵 데이터 boss(챕터 보스 대신 보스방에 나오는 강적 — maps/ch<N>.json)의 체력·공격 배율.
-         *  1챕터 1~3화 보스방 = 그림 있는 강적(화마다 다름), 1-4 = 챕터 보스 그대로. 체력 = 보스방 전투를 7-15 강적 목표(약 33초) 쪽으로, 승률은 옛 보스방(아레나 보라스 × maze.bossScale)과 비슷하게 */
+         *  1챕터 1~3화 보스방 = 그림 있는 강적(화마다 다름), 1-4 = 챕터 보스 그대로. 체력 = 보스방 전투를 7-15 강적 목표(약 33초) 쪽으로, 승률은 옛 보스방(아레나 보라스 × maze.bossScale)과 비슷하게.
+         *  gold = 그 강적 승리 골드 배율 (C.910, 마스터BA — 옛 보스방 골드와 같게): 옛 보스 = boss.reward.gold 100 × maze.bossGoldScale 0.03 = 3, 강적 = 20 × 스테이지 전투 보상(fightRewardScale 1-1 3 · 1-2·1-3 2.5) → 3 ÷ 60 = 0.05 · 3 ÷ 50 = 0.06 */
         bossRoomScale: {
-          '1-1': { hp: 2, attack: 1 }, '1-2': { hp: 1.25, attack: 1 }, '1-3': { hp: 1.5, attack: 1 },
-        } as Readonly<Record<string, { hp: number; attack: number }>>,
+          '1-1': { hp: 2, attack: 1, gold: 0.05 }, '1-2': { hp: 1.25, attack: 1, gold: 0.06 }, '1-3': { hp: 1.5, attack: 1, gold: 0.06 },
+        } as Readonly<Record<string, { hp: number; attack: number; gold?: number }>>,
         evoStepScale: {
           '1-1': 2, '1-2': 2, '1-3': 2, '1-4': 3,
           '2-1': 2, '2-2': 2, '2-3': 2, '2-4': 2, '2-5': 3, '2-6': 3, '2-7': 3,
@@ -1790,7 +1792,7 @@ export const BALANCE = {
         touch: { likeCount: 4, dislikeCount: 2, gain: 1, loss: 1, resetHours: 3 },
       },
       /** 약 3종 값 (GDD 102-4, provisional): 보통 먹이(옛 상점 값 35 — C.591 부터 상점에서 안 팜) 기준 구급상자 약 6배, 링거·에너지 드링크 약 3배 */
-      medicinePrices: { 'med-cure': 120, 'med-iv': 105, 'med-energy': 105 } as Record<string, number>, // C.909 (검수490 1번, 마스터BA): 구급상자 210 → 120 — 소모품 상점 상시 판매, 1챕터 한 판 골드(클리어 약 95 · 패배 약 45~50, scripts/c909-ch1-boss.ts) 1~2판 분량
+      medicinePrices: { 'med-cure': 70, 'med-iv': 105, 'med-energy': 105 } as Record<string, number>, // C.910: 120 → 70 — 보스방 골드를 옛 값으로 되돌려 1챕터 한 판 골드 = 클리어 1-1 39 · 1-2 48 · 패배 약 30~50(scripts/c909-ch1-boss.ts) → 1~2판 분량. C.909 (검수490 1번, 마스터BA): 210 → 120, 소모품 상점 상시 판매
       /** 소모품 상점 '약' 탭에서 파는 약 (C.909 검수490 1번, 마스터BA 2026-12-17 — provisional): 빈사를 푸는 구급상자만. 그 밖 약·회복 물건은 그대로 우라하라 전용(C.664) */
       consumableShopMedicine: ['med-cure'] as readonly string[],
       feedHunger: 8, // C.391 (GDD 239장 1): 일반 먹이 배부름과 같게 12 → 8. C.387 (GDD 235장 2): 5 → 12. 옛 C.272 (GDD 180장 3): 3 → 5
@@ -2122,7 +2124,7 @@ export const BALANCE = {
         'w-hg-essence': { price: 150, amount: 20 },
         // 옛 소모품 상점 기타 탭 품목 → 우라하라 전용 (C.662, 사용자 2026-12-05 "기타에서 파는 애들도 소모품에선 아예 안팔게 하고. 우라하라에서만"): 값 = 옛 상점 값
         // 옛 소모품 상점 '약' 탭 물건 → 우라하라 전용 (C.664, 사용자 2026-12-05 "회복물건 탭 자체를 뺴"): 값 = 옛 상점 값 그대로, 한 칸 1개(보통 등급)
-        'w-med-cure': { price: 120, amount: 1 }, // C.909: 소모품 상점 구급상자 값(nest.medicinePrices)과 같게 210 → 120
+        'w-med-cure': { price: 70, amount: 1 }, // C.909·C.910: 소모품 상점 구급상자 값(nest.medicinePrices)과 같게 210 → 120 → 70
         'w-med-iv': { price: 105, amount: 1 },
         'w-med-energy': { price: 105, amount: 1 },
         'w-calm': { price: 80, amount: 1 },
