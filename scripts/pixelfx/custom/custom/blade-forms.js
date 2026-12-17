@@ -54,7 +54,7 @@ const FORMS = {
   saw: { kappa: () => 1 / 1000, h0: L / 2000, w: (s) => taper(s, 8.6, 6.4), b: (s) => (s < 22 || s > L - 24 ? 0 : 3.8 * ((((s - 22) / 9) % 1)) ** 1.3) },
 };
 export const FORM_IDS = Object.keys(FORMS);
-/** 모양별 칼 색(사용자 2026-12-17 "디자인 별로 검정칼, 하얀칼 각각 한개씩만 남겨 … 물결무늬는 검정칼, 갈라진건 하얀칼 이런식으로" — 나머지는 임의로 나눔, 임시).
+/** 모양별 칼 색(사용자 2026-12-17 "디자인 별로 검정칼, 하얀칼 각각 한개씩만 남겨 … 물결무늬는 검정칼, 갈라진건 하얀칼 이런식으로" → 이 배정으로 확정 2026-12-17 "이대로 확정").
  *  기본 카타나는 게임 기본 칼날(사신 먹색 · 호로 흰)이라 둘 다 둠. 넓은 칼·양날 검은 삭제(사용자 체크) */
 export const FORM_STYLE = { katana: ["dark", "white"], samo: ["white"], seven: ["dark"], flame: ["dark"], barb: ["white"], fork: ["white"], crescent: ["dark"], saw: ["dark"] };
 
