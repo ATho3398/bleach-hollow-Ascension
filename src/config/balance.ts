@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 280; // C.906 (GDD 6-8 v6.620, 마스터BA 보정 — provisional): adventure.stages 2챕터 R 2-1 77→73 · 2-2 80→75 · 2-3 83→77 · 2-4 92→80 · 2-5 112→105 · 2-6 121→109 · 2-7 126→112(이어 깨기 첫 시도 ≥ 약 50%, 직전 화 + 흡수 3~5개)
+export const BALANCE_VERSION = 281; // C.907 (GDD 8-7 v6.621 진화체 밸런스 1회차, 마스터BA — provisional, 수치만): evoUniques — 호로 노멀·물리(마르티요) perStack 0.01→0.018·flatPer 0.3→0.45 · 호로 노멀·혼합(에스칼레라) 2초·2%→3초·5%·해방 7%→10%(다 키운 ×2 유지) · 호로 물·특수(니에블라) crit2/3 0.05·0.1→0.02·0.04·기울기 3→2·해방 0.1·0.3→0.03·0.09 · 호로 불·특수(루시에르나가) perGlow 0.12→0.06·burnPerGlow 2→1·해방 0.4→0.2 · 사신 불·특수(석양홍) shotMult 1→0.5·만해 3→1.5 · 호로 뇌·물리(콜리브리) perStack 0.004→0.015 · 호로 뇌·특수(토르멘타) fieldDot 0.004→0.0028·stormDot 0.008→0.0055·slow 0.2→0.1·magicCut 0.15→0.1 · 호로 히든 4속성형(아르코이리스) mainFlat 0.1→0.2 · 사신 히든 4속성형(만화경) perLight 0.05→0.08·baseCut −0.15→0 · 실패형 아라포 power 1→1.15·bpower 0.8→0.95 · 둔도 1.3→1.1 · 사신 히든 사냥꾼(추성) perMark 0.05→0.045 (전후 표 dev-log C.907)
+// 이전: BALANCE_VERSION = 280; // C.906 (GDD 6-8 v6.620, 마스터BA 보정 — provisional): adventure.stages 2챕터 R 2-1 77→73 · 2-2 80→75 · 2-3 83→77 · 2-4 92→80 · 2-5 112→105 · 2-6 121→109 · 2-7 126→112(이어 깨기 첫 시도 ≥ 약 50%, 직전 화 + 흡수 3~5개)
 // 이전: BALANCE_VERSION = 279; // C.903 (GDD 6-8·6-16 v6.616, 마스터BA 보정 — provisional): adventure.stages 1-2 54 → 50 · 1-3 59 → 56 · 1-4 62 → 58(화마다 '직전 화 + 흡수 2~3개' 계단) · adventure.content.refR 신설(탑·요일던전·보스전·토벌전·무한 모험 바닥 = C.900 전 1~3챕터 R 고정) · content.daily 1단계 1-2 → 1-3 되돌림
 // 이전: BALANCE_VERSION = 278; // C.901 (GDD 7-10 v6.614): 일반 적 강공격 provisional.combat.normalHeavy(종류별 간격 9~10초·예고 2.5초·한 방 = 일반 공격 × heavyPerAttack ≈ 기본 공격 1회분), provisional
 // 이전: BALANCE_VERSION = 277; // C.900 (GDD 6-8·6-17 v6.613, 사용자 2026-12-17 "스토리 모험 바퀴 삭제 … 전체가 1바퀴" · "챕터3까진 4마리 넘지마" · "적 전부 지정해서 고정" · "모험 초반이 너무 쉬워. 좀 더 잘게 쪼개야 … 흡수 2~3개를 해도 1스테이지씩" — provisional): adventure.stageMap 옛 맵 만들기 값·evScaleShare 삭제 → evScale(흡수 노력치 배율) 신설·evoStepScale·fightRewardScale 1~3챕터 다시 · adventure.stages 1~3챕터 R 다시(1-1 40 · 1-2 54 · 1-3 59 · 1-4 62 · 2-1 77 → 2-7 126 · 3-1 128 → 3-10 174, 4챕터부터 그대로)
@@ -1217,7 +1218,7 @@ export const BALANCE = {
         't4:normal:physical': {
           shinigami: { every: 2, perBlock: 0.028, perBlockGrow: 4, startBlocks: 2, release: { every: 1 } }, // C.615 전투 시작 블록 2개(저절로 안 생기는 몸이라 C.603 시작 블록 3개를 못 받아 기여 −18% — 3개면 모양 넓이 +11%로 넘쳐 2개, 기여 −7%) // C.530 perBlockGrow 2.5 → 4 (간격 0.6초 기준 — 고점 유지)
           /** 호로 마르티요 (C.503): 평타 every 대마다 적 찢김 +1(최대 max), 1당 평타 피해 +perStack. 블록 → 체인 수만큼 소모, 1당 그 블록 + 평타 flatPer 회분. 레스렉시온 = 2대마다·최대 8 */
-          hollow: { every: 3, max: 5, perStack: 0.01, flatPer: 0.3, perStackGrow: 88, release: { every: 2, max: 8 } }, // C.530 perStackGrow 80 → 88 (간격 0.6초 기준)
+          hollow: { every: 3, max: 5, perStack: 0.018, flatPer: 0.45, perStackGrow: 88, release: { every: 2, max: 8 } }, // C.530 perStackGrow 80 → 88 (간격 0.6초 기준)
         },
         /** 사신 노도: 수 블록마다 seconds 초 평타 치명 +perStack(최대 max, 스택마다 따로), 평타 every 회마다 특수 블록 '노도 연격'(평타 hits 회 즉시, 각 +bonus). 만해 = 8초·+6%p·스택당 치명 피해 +5% */
         't4:water:physical': {
@@ -1243,26 +1244,26 @@ export const BALANCE = {
         't4:thunder:physical': {
           shinigami: { perChain: 1, release: { perChain: 5 } },
           /** 호로 콜리브리 (C.503): 평타마다 날갯짓 +1, 1당 평타 간격 −perStack(최대 −maxCut, 스택 상한 maxStacks), 블록 쓰면 절반. 레스렉시온 = 안 줄어듦·최대 −45% */
-          hollow: { perStack: 0.004, maxStacks: 15, maxCut: 0.6, perStackGrow: 36, release: { maxStacks: 23, maxCut: 0.6 } }, // C.530 perStackGrow 28 → 36 (간격 0.6초 기준 — 노력치 이득 15% 문턱)
+          hollow: { perStack: 0.015, maxStacks: 15, maxCut: 0.6, perStackGrow: 36, release: { maxStacks: 23, maxCut: 0.6 } }, // C.530 perStackGrow 28 → 36 (간격 0.6초 기준 — 노력치 이득 15% 문턱)
         },
         /** 사신 천평환: 특성 offenseMax(평타·블록 = 공격력·지능 중 높은 쪽) + 블록은 평균(blockAverage 2 = 평균). 만해 = 기본 해방 강화만 */
         't4:normal:mixed': {
           shinigami: { blockAverage: 2 },
           /** 호로 에스칼레라 (C.503, v6.133 블록 피해 증가 없음): 블록 → seconds 초 평타 피해 +체인 수×perChain(큰 쪽 갱신). 레스렉시온 = 6초·×12% */
-          hollow: { seconds: 2, perChain: 0.02, stepGrow: 20, stepSecondsGrow: 3, release: { seconds: 6, perChain: 0.07, stepGrow: 0.84 / 0.07 - 1, stepSecondsGrow: 16 / 6 - 1 } },
+          hollow: { seconds: 3, perChain: 0.05, stepGrow: 20, stepSecondsGrow: 3, release: { seconds: 6, perChain: 0.1, stepGrow: 2.1 / 0.1 - 1, stepSecondsGrow: 16 / 6 - 1 } },
         },
         /** 사신 연우: 2체인 streak 번 연달아 → 물·귀 블록 made 개 + 장마 +1(최대 max), 장마 ≥1 이면 3체인 치명 +crit·치명 피해 +critDmg, 3체인 → 장마 −1. 체인 배율 c1/c2/c3. 만해 = 3체인이 안 줄임·최대 5 */
         't4:water:special': {
           shinigami: { streak: 2, made: 3, max: 3, crit: 0.2, critDmg: 0.4, c1: 0.8, c2: 1.8, c3: 3.2, critGrow: 0.5, critDmgGrow: 1, release: { max: 5 } }, // C.621 3체인 ×4.4 → ×3.2 · 치명 기울기 1 → 0.5 · 치명 피해 2 → 1 (모양 넓이 +24% → +19%)
           /** 호로 니에블라 '물안개 잔상' (C.503): 체인 2 블록 치명 +crit2·체인 3 +crit3, 치명 블록 → 잔상(1체인) 바 끝. 레스렉시온 = 보너스 2배 */
-          hollow: { crit2: 0.05, crit3: 0.1, critGrow: 3, release: { crit2: 0.1, crit3: 0.3, critGrow: 1.5 } }, // C.625 치명 기울기 5 → 3 (새 측정 넓이 +19% → +15%) · 해방 기울기 2 → 1.5 (다 키운 해방 ≤ 다 키운 평소 ×2, C.527)
+          hollow: { crit2: 0.02, crit3: 0.04, critGrow: 2, release: { crit2: 0.03, crit3: 0.09, critGrow: 1.5 } }, // C.625 치명 기울기 5 → 3 (새 측정 넓이 +19% → +15%) · 해방 기울기 2 → 1.5 (다 키운 해방 ≤ 다 키운 평소 ×2, C.527)
         },
         /** 호로 루시에르나가 '꾀는 불빛' (C.503): 1체인 → 불빛 +1(최대 max, 영구), 3체인 → 불빛 전부 소모, 1개당 위력 +perGlow·화상 burnPerGlow 초(+burn). 레스렉시온 = 최대 5·2체인도 소모 */
         't4:fire:special': {
-          hollow: { max: 3, perGlow: 0.12, ...FIRE_BURN, burnPerGlow: 2, glowGrow: 2, release: { max: 5, perGlow: 0.4, glowGrow: 0.7 / 0.4 - 1 } }, // C.638 불빛 1개당 화상 스택 burnPerGlow(옛 화상 3초·+12%) // C.625 불빛 기울기 3 → 2 (새 측정 넓이 +16% → +15%) · 다 키운 해방 0.96 → 0.7 (≤ 다 키운 평소 0.36 ×2, C.527)
+          hollow: { max: 3, perGlow: 0.06, ...FIRE_BURN, burnPerGlow: 1, glowGrow: 2, release: { max: 5, perGlow: 0.2, glowGrow: 0.36 / 0.2 - 1 } }, // C.638 불빛 1개당 화상 스택 burnPerGlow(옛 화상 3초·+12%) // C.625 불빛 기울기 3 → 2 (새 측정 넓이 +16% → +15%) · 다 키운 해방 0.96 → 0.7 (≤ 다 키운 평소 0.36 ×2, C.527)
           /** 사신 석양홍 (C.514, 2차): 화상 걸린 적에게 귀 블록 → 다음 평타 1회 「석양」(지능 기준 ×shotMult, 불), 충전 최대 shotMax. 만해 = 체인 수만큼·최대 3·×2.5.
            *  화상 = 불 블록이 건다(burnSeconds 초, 걸린 적을 때리면 +burnPct) — 표에 화상 거는 쪽이 없어 사신 천일야장도 만해 화상(8초 +8%) 값을 빌림(provisional, 마스터 확인) */
-          shinigami: { shotMult: 1, shotMax: 1, ...FIRE_BURN, burnPerChain: 1, shotGrow: 6, release: { shotMult: 3, shotMax: 3, shotGrow: 14 / 3 - 1 } }, // C.638 화상 = 불 공통 스택(불 블록 체인당 +burnPerChain, 공통 +1 위에) — 옛 SHARED_BURN 8초·+8%
+          shinigami: { shotMult: 0.5, shotMax: 1, ...FIRE_BURN, burnPerChain: 1, shotGrow: 6, release: { shotMult: 1.5, shotMax: 3, shotGrow: 7 / 1.5 - 1 } }, // C.638 화상 = 불 공통 스택(불 블록 체인당 +burnPerChain, 공통 +1 위에) — 옛 SHARED_BURN 8초·+8%
         },
         /** 사신 현음 (C.514, 2차): 체인 상한 chainMax(4), 4체인 = 3체인 기술 ×x4 + 블록 made 개 바로. 만해 = 상한 5 · 5체인 ×x5 · 4체인 이상 블록 2개 */
         't4:normal:special': { shinigami: { chainMax: 4, x4: 1.4, x5: 1.8, made: 1, release: { chainMax: 5, made: 2 } } },
@@ -1276,7 +1277,7 @@ export const BALANCE = {
         /** 실패형 (C.643, 사용자 12-03 "둔도는 … 블록이나 평타가 n%확률로 실수!하면서 빗나가는거 … 아라포는 체력이 존나 약한 컨셉. 평타 n대, 혹은 블록 당 지치는거지 … 클리어 평균값 맞춰서" — provisional):
          *  사신 둔도 = 평타 basicMiss 빗나감 · 블록 blockMiss 체인 −1(1체인 빗나감) · 평타 +power · 블록 +bpower / 호로 아라포 = 최대 체력 hpCut · 평타 1·블록 perBlock 지침, tiredMax 면 restSeconds 초 쉼 · 평타 +power · 블록 +bpower.
          *  목표 = 클리어 평균(넓이)을 일반 4단계(같은 단계·같은 타입 중앙값) ±5% */
-        'h4:fail': { hollow: { hpCut: -0.4, hpLow: 0.4, perBlock: 2, tiredMax: 12, restSeconds: 3, power: 1, bpower: 0.8 }, shinigami: { basicMiss: 0.15, blockMiss: 0.12, power: 1.3, bpower: 1.3 } },
+        'h4:fail': { hollow: { hpCut: -0.4, hpLow: 0.4, perBlock: 2, tiredMax: 12, restSeconds: 3, power: 1.15, bpower: 0.95 }, shinigami: { basicMiss: 0.15, blockMiss: 0.12, power: 1.1, bpower: 1.1 } },
         'h4:void': {
           shinigami: { fixed: 2, streak: 2, within: 1, stackMax: 60, perTwo: 0.01, lineMax: 0.3 },
           /** 호로 나다 (C.503, 히든 허무형 — 해방 = 기본 강화만): 블록 → seconds 초 평타 피해 +체인 수×perChain(갱신). 바 bar 칸 가득인 동안 every 초마다 평타 처형선 +perLine(전투 동안, 최대 maxLine) */
@@ -1320,7 +1321,7 @@ export const BALANCE = {
          *  2체인 streak 번 연달아(사이 다른 블록 없음) → 강화 stormSeconds 초(보통 필드를 대신, 다시 채우면 시간만 새로 — × stormDot · 마법방어 −magicCut · 공속 −slow). 레스렉시온 = 보통·강화 7초·마법방어 −25%.
          *  옛 C.515 = 필드 2초(스택마다 따로)·필드 3개 동시 → 강화 3초(stormAt 3), 레스렉시온 3초·5초 */
         't4:thunder:special': {
-          hollow: { fieldSeconds: 5, fieldDot: 0.004, slow: 0.2, streak: 2, stormSeconds: 5, stormDot: 0.008, magicCut: 0.15, dotEvery: 1, dotGrow: 15, release: { fieldSeconds: 7, stormSeconds: 7, magicCut: 0.25 } },
+          hollow: { fieldSeconds: 5, fieldDot: 0.0028, slow: 0.1, streak: 2, stormSeconds: 5, stormDot: 0.0055, magicCut: 0.1, dotEvery: 1, dotGrow: 15, release: { fieldSeconds: 7, stormSeconds: 7, magicCut: 0.25 } },
           /** 사신 운중뢰 (C.641, GDD 8-7 v6.368 — 사용자 12-03 "1체인 쓰고 1초 내로 2체인 쓸 때, 2체인 쓰고 1.7초내로 3체인", provisional): 1체인 → gap1 초 안(앞 블록 모션 끝부터) 2체인 → gap2 초 안 3체인 = 「벽력 낙뢰」 그 3체인 피해 × boltMult(× (1 + boltGrow × 노력치)) 뇌. 만해 = 창 1.5·2.5초·×1.6 */
           shinigami: { gap1: 1.0, gap2: 1.7, boltMult: 1.2, boltGrow: 0.5, release: { gap1: 1.5, gap2: 2.5, boltMult: 1.6 } },
         },
@@ -1364,8 +1365,8 @@ export const BALANCE = {
          *  물·불·흙·뇌 블록 → 그 빛깔 켜짐(안 꺼짐), 1개당 주는 피해 +perLight · 4개 다 켜진 뒤 첫 블록 위력 +fullBonus(×2) 뒤 모두 꺼짐 · 평타 every 번마다 블록 1 · 블록 피해 baseCut */
         /** 호로 아르코이리스 (C.643 히든 4속성형, 사용자 12-03 "2체인쓰면 내 주속성 변하는거임. 불-흙-물-뇌 순으로. 현재 주속성이 가장 높은 속성값만큼 올라가고 … 2배정도 … 블록 8개 이상 쓰면 강제로 다음 속성" — 마스터AU 결정 ② 초안 해석, provisional):
          *  주속성 불 → 흙 → 물 → 뇌 · 2체인 = 다음 · 2체인 말고 블록 switchAt 개 = 다음 · 주속성 속성 피해 + 4속성 피해 중 최대값 + mainFlat · 주속성 블록 출현 ×(1 + mainWeight) */
-        'h4:complete': { hollow: { switchAt: 8, mainFlat: 0.1, mainWeight: 1 },
-          shinigami: { perLight: 0.05, fullBonus: 1, every: 6, baseCut: -0.15 } },
+        'h4:complete': { hollow: { switchAt: 8, mainFlat: 0.2, mainWeight: 1 },
+          shinigami: { perLight: 0.08, fullBonus: 1, every: 6, baseCut: 0 } },
         /** 사신 흑귀(히든 폭주형): 호로화 게이지 1당 주는 피해 +perRisk. 만해 = 특수 블록 '흑귀'가 허 블록 흡수, 1개당 허 블록 피해 × perVoid */
         /** 호로 프레네시 (C.643 히든 폭주형 — 해방 있음 복귀, 사용자 12-03 "스킬쓰면 해방 수치 더 빠르게 오르고, 해방 상태로 블록쓰면 해방 n초 늘어나게"): 블록 해방 게이지 +gauge · 레스렉시온 중 블록 → +체인 수 × extend 초(한 번에 최대 extendMax) */
         'h4:frenzy': { hollow: { gauge: 0.5, extend: 0.5, extendMax: 6 },
@@ -1374,7 +1375,7 @@ export const BALANCE = {
         /** 호로 카사도르 (C.643 히든 사냥꾼 — 펫 필수, 사용자 12-03 "펫이 n초마다 노멀블록 1개를 먹고 사냥꾼 고유블록으로 … 사냥꾼 블록밖에 없으면 강화 블록으로" — provisional):
          *  펫(데려온 전투만) petEvery 초마다 노멀 블록 → 사냥꾼 블록(그것끼리 체인), 바가 사냥꾼 블록뿐이면 1개 강화(강화 1개당 그 체인 +plusPer) · 사냥꾼 블록 → 펫이 그 피해 × petShare × (1 + petGrow × 투자 큰 쪽) */
         'h4:hunter': { hollow: { petEvery: 4, plusPer: 0.4, petShare: 0.4, petGrow: 0 },
-          shinigami: { petSlots: 1, pet2Power: 0.7, maxMarks: 10, perMark: 0.05, critPerMark: 0, release: { maxMarks: 12, critPerMark: 0.04 } } },
+          shinigami: { petSlots: 1, pet2Power: 0.7, maxMarks: 10, perMark: 0.045, critPerMark: 0, release: { maxMarks: 12, critPerMark: 0.04 } } },
       } as Record<string, Record<string, Record<string, unknown>>>,
     },
     // ── 진화 (GDD 20-5 v3.7~v4.2): 트리·타이밍·히든. 수치 provisional ──

@@ -286,11 +286,11 @@ describe('니에블라 (물·탄) — 물안개 잔상', () => {
     expect(s.tray.filter((b) => b.echo).length).toBe(0);
   });
   it('체인 2 +10%p · 체인 3 +20%p (치명 확률 80% 에서 3체인은 늘 치명, 레스렉시온은 2체인도)', () => {
-    const count = (chain: number, lib: boolean) => {
+    const count = (chain: number, lib: boolean, base = 0.97) => {
       let crits = 0;
       for (let seed = 1; seed <= 30; seed++) {
-        // C.524: 체인 2 +5%p · 체인 3 +10%p(블록 투자 비례 — 다 키우면 ×6), 레스렉시온 +10%p·+30%p → 치명 확률 90% 에서 3체인·해방 2체인이 늘 치명
-        const s = mk({ evo: evo('t4:water:special'), blockCritChance: 0.9, blockCritChanceMax: 1, liberationUnique: true, liberationSeconds: 120 }, seed);
+        // C.524: 체인 2 +5%p · 체인 3 +10%p(블록 투자 비례 — 다 키우면 ×6), 레스렉시온 +10%p·+30%p → 치명 확률 90%(C.907: 97% — 체인 3 +4%p·해방 2체인 +3%p) 에서 3체인·해방 2체인이 늘 치명
+        const s = mk({ evo: evo('t4:water:special'), blockCritChance: base, blockCritChanceMax: 1, liberationUnique: true, liberationSeconds: 120 }, seed);
         if (lib) libNow(s);
         s.tray.length = 0;
         const r = useChain(s, chain);
@@ -299,7 +299,7 @@ describe('니에블라 (물·탄) — 물안개 잔상', () => {
       return crits;
     };
     expect(count(3, false)).toBe(30);
-    expect(count(1, false)).toBeLessThan(30);
+    expect(count(1, false, 0.9)).toBeLessThan(30);
     expect(count(2, true)).toBe(30); // 해방 +10%p
   });
 });
