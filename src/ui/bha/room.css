@@ -500,8 +500,9 @@
 .bha-room__hudname > .bha-room__footname.is-small { font-size: var(--bha-fs-xs); }
 .bha-room__hudstage { flex: none; font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); color: var(--bha-text-2); }
 .bha-room__hudhp > .bha-room__gaugenum { white-space: nowrap; }
-/* 바뀐 값 알림 (GDD 209장) = HUD 오른쪽 옆, 아래 끝 맞춤 — HUD 바로 아래는 월드맵 문 자리라 막힌다 (물건·머리에 걸리면 --change-dx 로 가로로 민다) */
-.bha-room__chips.is-hud > .bha-room__change { left: calc(100% + var(--bha-sp-3)); top: auto; bottom: 0; transform: translateX(var(--change-dx, 0px)); }
+/* 바뀐 값 알림 (GDD 209장 · 14-3 v6.612 — 사용자 2026-12-17 "알람은 몇개든 중앙정렬 해야지 하") = 홈은 장면 바로 아래 자식, 가로 = 장면 가운데(묶음 전체).
+   세로 = roomView 가 재화 칩 아래 → HUD 줄 → HUD 아래 중 안 걸리는 첫 자리(--note-top) */
+.bha-room__scene > .bha-room__change { top: var(--note-top, 0px); }
 /* 상태이상 한 줄 (L8 A): 막대·아이콘 없이 위험 색 이름만 가로로 — 3개(빈사·쇠약·피곤)까지 한 줄 (아이콘은 위 막대 줄과 같아 뺀다) */
 .bha-room__hudstates { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 var(--bha-sp-3); margin-right: calc(-1 * var(--bha-sp-6)); }
 .bha-room__hudstates > .bha-room__gauge.is-state { display: flex; gap: var(--bha-sp-1); }

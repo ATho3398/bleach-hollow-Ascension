@@ -399,11 +399,28 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
   // 한 줄 높이 재기용 숨은 칩 (상태창을 올릴 거리 — 글자 크기 1.15 등에 따라 달라진다)
   const probe = el('span', 'bha-room__changerow bha-room__changeprobe');
   probe.append(changeChip({ key: 'hunger', label: '', icon: 'i-hunger', up: true, good: true, delta: 20, unit: '' }));
-  chipRow.append(statusBtn, statusInfoBtn, note, probe);
+  chipRow.append(statusBtn, statusInfoBtn, probe); // 알림(note)은 HUD 밖 장면에 바로 — 장면 가로 가운데 (GDD 14-3 v6.612)
   /** 알림 자리 (209장 1 · 마스터 결정): 늘 상태창 아래 ~ 머리 위 한 곳. 상태창·ⓘ·이름표·물건 버튼·그린 머리와 겹치면 가로로만 밀고, 그래도 안 되면 숨기고 false */
+  // 가로 = 장면 가운데(몇 개든 묶음 전체 — v6.612 사용자 2026-12-17 "알람은 몇개든 중앙정렬 해야지 하"). 세로 = ① 재화 칩 바로 아래 → ② 왼쪽 위 HUD·재화 칩과 같은 줄 → ③ HUD 바로 아래.
+  // 피할 것 = HUD·ⓘ·재화 칩(우라하라 칩 포함)·물건·그린 머리 아래 칸·[부활]·이어하기
+  const noteSpots = (): (() => void)[] => {
+    const sb = elementLocalBox(scene);
+    const gap = parseFloat(getComputedStyle(scene).getPropertyValue('--bha-sp-2')) || 4;
+    const corner = scene.closest('.bha-app')?.querySelector<HTMLElement>('.bha-corner');
+    const kids = corner ? [...corner.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.offsetWidth > 0) : [];
+    const cornerBottom = kids.length > 0 ? Math.max(...kids.map((c) => elementLocalBox(c).bottom)) : null;
+    const hb = elementLocalBox(statusBtn);
+    const at = (y: number) => () => scene.style.setProperty('--note-top', `${Math.round(y - sb.top)}px`);
+    return [...(cornerBottom !== null ? [at(cornerBottom + gap)] : []), at(hb.top), at(hb.bottom + gap)];
+  };
+  const noteBlockers = (): HTMLElement[] => {
+    const corner = scene.closest('.bha-app')?.querySelector<HTMLElement>('.bha-corner');
+    const kids = corner ? [...corner.children].filter((c): c is HTMLElement => c instanceof HTMLElement) : [];
+    return [statusBtn, statusInfoBtn, ...props.values(), ...extras, ...kids, ...(reviveBtn ? [reviveBtn] : []), ...(resumeBtn ? [hud] : [])];
+  };
   const placeNote = (): boolean => placeChangeNote(note, {
     scene, head: { ...horiz(elementLocalBox(char)), y: drawnHeadY(char) ?? elementLocalBox(scene).top + char.offsetTop + charHeadOffset(charArtUrls) }, // 기기 안 좌표 (C.598) // 그린 머리 윗변 (실제 픽셀 → 못 읽으면 계산식) · 캐릭터 상자 좌우
-    blockers: [statusBtn, statusInfoBtn, ...props.values(), ...extras],
+    blockers: noteBlockers(), spots: scene.isConnected && scene.clientWidth > 0 ? noteSpots() : undefined,
   });
   /**
    * 상태창 묶음 자리 (C.350 마스터 결정 — C.347 의 '늘 위로 올리기' 대신): 박스 아래 끝 = 그린 머리 윗변 − (알림 한 줄 + 위아래 여백). 그 이상 올리지 않는다.
@@ -498,7 +515,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
       paintHp();
     }, false);
   }
-  scene.append(char, chipRow, bubble);
+  scene.append(char, chipRow, note, bubble);
   requestAnimationFrame(setHpHalf);
   // 이름표는 칩 위에 얹힌다: 칩이 방 위 끝에 붙지 않게 잴 때 이름표 높이도 넣는다
   floorEntries.push({ el: char, foot: room.characterFoot, kind: 'char' });
@@ -521,6 +538,7 @@ export function roomView(dev: Device, faction: FactionConfig, save: SaveData, hd
     liftForNote();
     placeStatus();
     setHpHalf(); // 발밑 한 줄 폭·발 중심 (C.817)
+    if (!note.hidden) placeNote(); // 떠 있는 알림도 장면 크기가 바뀌면 다시 가운데로 (v6.612)
   };
   const charImg = char.querySelector<HTMLImageElement>('.bha-char__body img');
   charImg?.addEventListener('load', () => main.isConnected && setHpHalf(), { once: true });
