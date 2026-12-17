@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 277; // C.900 (GDD 6-8·6-17 v6.613, 사용자 2026-12-17 "스토리 모험 바퀴 삭제 … 전체가 1바퀴" · "챕터3까진 4마리 넘지마" · "적 전부 지정해서 고정" · "모험 초반이 너무 쉬워. 좀 더 잘게 쪼개야 … 흡수 2~3개를 해도 1스테이지씩" — provisional): adventure.stageMap 옛 맵 만들기 값·evScaleShare 삭제 → evScale(흡수 노력치 배율) 신설·evoStepScale·fightRewardScale 1~3챕터 다시 · adventure.stages 1~3챕터 R 다시(1-1 40 · 1-2 54 · 1-3 59 · 1-4 62 · 2-1 77 → 2-7 126 · 3-1 128 → 3-10 174, 4챕터부터 그대로)
+export const BALANCE_VERSION = 278; // C.901 (GDD 7-10 v6.614): 일반 적 강공격 provisional.combat.normalHeavy(종류별 간격 9~10초·예고 2.5초·한 방 = 일반 공격 × heavyPerAttack ≈ 기본 공격 1회분), provisional
+// 이전: BALANCE_VERSION = 277; // C.900 (GDD 6-8·6-17 v6.613, 사용자 2026-12-17 "스토리 모험 바퀴 삭제 … 전체가 1바퀴" · "챕터3까진 4마리 넘지마" · "적 전부 지정해서 고정" · "모험 초반이 너무 쉬워. 좀 더 잘게 쪼개야 … 흡수 2~3개를 해도 1스테이지씩" — provisional): adventure.stageMap 옛 맵 만들기 값·evScaleShare 삭제 → evScale(흡수 노력치 배율) 신설·evoStepScale·fightRewardScale 1~3챕터 다시 · adventure.stages 1~3챕터 R 다시(1-1 40 · 1-2 54 · 1-3 59 · 1-4 62 · 2-1 77 → 2-7 126 · 3-1 128 → 3-10 174, 4챕터부터 그대로)
 // 이전: BALANCE_VERSION = 276; // C.878 (GDD 6-11 v6.591): 모험 [포기] 컨디션 패널티 provisional.expedition.giveUpCondition 15 (튜토리얼 제외), provisional
 // 이전: BALANCE_VERSION = 275; // C.876 (GDD 15절 v6.589): provisional.skinUnlock.elementAbsorbs 15 → 5 (사용자 "속성 15번 흡수 너무 빡세 한 5번으로 ㄱㄱ") — provisional
 // 이전: BALANCE_VERSION = 274; // C.870 (GDD 8-1·11-4 v6.584): 환생 노력치 상한 = 능력치별·이번 생 노력치 비례(1회 최대 합 rebirth.evCapPerRebirth 340, 5회까지) — 옛 '환생마다 무조건 +340' 폐기, provisional
@@ -1956,6 +1957,15 @@ export const BALANCE = {
       heavyHitMultiplier: 1.33, // C.177 (GDD 105장 수정 5: 권장 단계 최대 체력 약 20%): 3 → 1.33 (×1 ≈ 15%). C.174 (101장 추가 결정 3: 약 45%, 밸런스 봇은 막기 블록 있으면 강공격 다 막음). C.173 A안(마스터 ×3 약 45%) → 탑·사냥터 가드로 2.5(약 37%)
       /** 연속 강공격(heavy-chain) 한 타 배율: 예고 한 번 = 강공격 한 방이라 여러 타의 합이 heavy-seal 한 방과 비슷하게 (× 1.6 ÷ (0.7 × 3) ≈ × 0.755) */
       heavyChainHitMultiplier: 1, // C.177: 1.33 × 0.755 ≈ 1 (세 타 합 = 한 방 약 20%). C.174: 3 × 0.755 ≈ 2.25. C.173: 2.5 × 0.755 ≈ 1.9 → 1.4
+      /** 일반 적 강공격 (GDD 7-10 v6.614, C.901 provisional — 사용자 2026-12-17 "방어가 너무 비중이 적다. 일반 적도 강공격 쓰게 하자"): 일반 적(class normal, 특수 행동 패턴 없음)의 패턴 종류별 강공격.
+       *  엔진 강공격(예고·막기 게이지·heavyHitMultiplier) 그대로 — 강적보다 약하게: 간격 길게(강적 8초) · 예고 길게(강적 2초) · 한 방 = 그 적 일반 공격 × heavyPerAttack(≈ 기본 공격 1회분, 강적 1.6회분 → 권장 단계 최대 체력 약 12%).
+       *  일반 전투 약 16~18초 · 막기 게이지 8초라 한 판에 보통 1번(9초 → 예고 2.5초 → 11.5초 착탄). 레퍼런스: 세키로 일반 잡병 위험 공격(예고 약 0.5~1초, 몇 번 칼질에 한 번) · 엘든 링 일반 몹 강공격(준비 모션 약 1초) · 하데스 일반 적 돌진(예고 약 1초, 4~6초마다) — 자동 전투·버튼 하나라 예고는 더 길게.
+       *  예고 중에도 일반 공격 타이머는 흐른다(keepAttackTimer — 원정 일반 적은 판당 일반 공격 약 2번이라, 예고가 일반 공격 한 대를 지우면 늘 막는 봇의 받는 피해 −26% → 바퀴 곡선 가드 깨짐. 1차 시도 attackScale.normal 1.2 → 1.38 은 ★1 쉬움·★2 어려움이 같이 나와 되돌림) */
+      normalHeavy: {
+        basic: { everySeconds: 9, castSeconds: 2.5, heavyPerAttack: 4.2 },
+        swift: { everySeconds: 9, castSeconds: 2.5, heavyPerAttack: 7.7 },
+        sturdy: { everySeconds: 10, castSeconds: 2.5, heavyPerAttack: 3.5 },
+      } as Record<string, { everySeconds: number; castSeconds: number; heavyPerAttack: number }>,
       /** 블록 플레이 보정 (GDD 84장 3번, C.136 provisional — 사용자 "블록 캐는 평타캐보다(블록 다 쓴다고 할 시), 좀 더 쎄고 클률 살짝 더 높게"): 블록 공격 피해 배율·치명 확률 가산
        *  C.136 A안(마스터): ×1.1·+3%p → ×1.15·+4%p (상한). 올린 만큼 강적 attackInAttacks ×1.42 로 상쇄 (dev-log C.136) */
       blockPlayDamage: 1.2, // C.174 (GDD 105장): 1.15 → 1.2 (막기 블록 피해가 없어져 불 블록형 일반 처치가 평타형(물공)보다 빠르지 않음 ×1.01 — 84장 3번 가드)

@@ -267,7 +267,7 @@ describe('③ 허무 적의 처형 (GDD 8-8 v6.160 ④)', () => {
     expect(tick(c, 4).some((e) => e.kind === 'foe-execute')).toBe(false);
   });
   it('봇은 처형을 늘 막는다 (밸런스 측정 기준) · 전투 기록에 시도·막은 수', () => {
-    const s = createCombat(21, { enemy: getEnemy('kyo-basic'), params: { ...STILL, damageTakenMultiplier: 0 } });
+    const s = createCombat(21, { enemy: getEnemy('kyo-basic'), params: { ...STILL, damageTakenMultiplier: 0, normalHeavy: undefined } }); // 처형만 보는 시험 — 일반 적 강공격(C.901)이 끼면 마지막 시도 중에 적이 쓰러져 '시도 수 = 막은 수'가 어긋난다
     s.player.hp = s.player.maxHp * 0.02;
     playCombatBot(s);
     expect(s.status).toBe('won');

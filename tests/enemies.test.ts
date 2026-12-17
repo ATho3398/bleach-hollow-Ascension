@@ -34,6 +34,8 @@ const wait = (s: CombatState, seconds: number) => {
   for (let i = 0; i < ticksOf(s.params, seconds) && s.status === 'playing'; i++) step(s);
 };
 /** 블록 생성·공허·내 자동 공격이 끼어들지 않게 멈춘다 (적 행동만 본다) */
+/** 일반 적 강공격(GDD 7-10 v6.614, C.901)을 끈 전투 — 기본 공격 간격만 세는 시험 */
+const NO_NORMAL_HEAVY: Partial<CombatParams> = { normalHeavy: undefined };
 const enemyOnly = (enemy: EnemyDef, params?: Partial<CombatParams>) => {
   const s = createCombat(1, { enemy, params: { ...NO_BLOCK_PLAY, ...params } });
   s.spawnTimer = 1e9;
@@ -142,9 +144,9 @@ describe('일반 적 패턴: 기본형 / 속공형 / 단단형', () => {
   const swift = ofKind('normal', 'swift');
   const sturdy = ofKind('normal', 'sturdy');
 
-  it('기본형은 패턴 없이 공통 간격(1.5초)으로 기본 공격만 한다', () => {
+  it('기본형은 패턴 없이 공통 간격(1.5초)으로 기본 공격 (일반 적 강공격을 끄면 기본 공격만)', () => {
     expect(enemyAttackSecondsOf(createCombat(1, { enemy: basic }).params, basic.pattern)).toBe(CX.enemyAttackSeconds);
-    const s = enemyOnly(basic);
+    const s = enemyOnly(basic, NO_NORMAL_HEAVY);
     wait(s, 30);
     const ev = events(s);
     expect(ev.filter((e) => e.kind === 'enemy-attack')).toHaveLength(Math.floor(30 / CX.enemyAttackSeconds));
@@ -155,7 +157,7 @@ describe('일반 적 패턴: 기본형 / 속공형 / 단단형', () => {
     const sec = pat(swift, 'swift').attackSeconds;
     expect(sec).toBeLessThan(CX.enemyAttackSeconds);
     expect(swift.attackInAttacks).toBeLessThan(basic.attackInAttacks);
-    const s = enemyOnly(swift);
+    const s = enemyOnly(swift, NO_NORMAL_HEAVY);
     wait(s, 18);
     const hits = events(s).filter((e) => e.kind === 'enemy-attack');
     expect(hits).toHaveLength(Math.floor(18 / sec));
@@ -171,12 +173,12 @@ describe('일반 적 패턴: 기본형 / 속공형 / 단단형', () => {
     const a = createCombat(1, { enemy: sturdy });
     const b = createCombat(1, { enemy: basic });
     expect(a.enemy.maxHp).toBeGreaterThan(b.enemy.maxHp * 1.2);
-    const s = enemyOnly(sturdy);
+    const s = enemyOnly(sturdy, NO_NORMAL_HEAVY);
     wait(s, 22);
     expect(countOf(s, 'enemy-attack')).toBe(Math.floor(22 / pat(sturdy, 'sturdy').attackSeconds));
   });
 
-  it('일반 적 3종류에는 특수 행동(예고·봉인·자세)이 없다', () => {
+  it('일반 적 3종류의 데이터에는 특수 행동(예고·봉인·자세)이 없다 — 강공격은 전투 시작 때 balance 로 붙는다', () => {
     for (const e of [basic, swift, sturdy]) expect(hasSpecialActions(e.pattern)).toBe(false);
   });
 });
@@ -418,5 +420,65 @@ describe('엔진은 적 id 로 분기하지 않는다', () => {
       const text = readFileSync(f, 'utf8').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
       for (const e of ENEMIES) expect(text, `${f}: ${e.id}`).not.toMatch(new RegExp(`['"\`]${e.id}['"\`]`));
     }
+  });
+});
+
+describe('일반 적 강공격 (GDD 7-10 v6.614, C.901 — 사용자 "일반 적도 강공격 쓰게 하자")', () => {
+  const NH = CX.normalHeavy;
+  const kinds = [['basic', ofKind('normal', 'basic')], ['swift', ofKind('normal', 'swift')], ['sturdy', ofKind('normal', 'sturdy')]] as const;
+  const elite = pat(ofKind('elite', 'heavy-seal'), 'heavy-seal');
+
+  it('일반 적 3종류 모두 전투에서 강공격을 쓰고, 강적보다 약하다(간격·예고 길게, 한 방 작게)', () => {
+    for (const [k, e] of kinds) {
+      const c = createCombat(1, { enemy: e });
+      const p = c.enemy.def.pattern!;
+      expect(hasSpecialActions(p)).toBe(true);
+      expect(p.kind).toBe(k);
+      const h = p as { everySeconds: number; castSeconds: number; heavyInAttacks: number };
+      expect(h.heavyInAttacks).toBeCloseTo(e.attackInAttacks * NH[k]!.heavyPerAttack);
+      expect(h.heavyInAttacks).toBeLessThan(elite.heavyInAttacks);
+      expect(h.everySeconds).toBeGreaterThanOrEqual(elite.everySeconds);
+      expect(h.castSeconds).toBeGreaterThan(elite.castSeconds);
+      // 속공·단단형의 기본 공격 간격은 그대로
+      if (e.pattern && 'attackSeconds' in e.pattern) expect((p as { attackSeconds: number }).attackSeconds).toBe(e.pattern.attackSeconds);
+    }
+  });
+
+  it('예고가 끝나면 맞고(아프다), 막기 중이면 완전히 막는다', () => {
+    const e = ofKind('normal', 'basic');
+    const hit = enemyOnly(e);
+    wait(hit, 20);
+    const ev = events(hit);
+    expect(ev.some((x) => x.kind === 'heavy-cast')).toBe(true);
+    const h = ev.find((x) => x.kind === 'heavy-hit') as { damage: number; guarded: boolean } | undefined;
+    expect(h?.guarded).toBe(false);
+    expect(h!.damage).toBeGreaterThan(0);
+    const one = ev.find((x) => x.kind === 'enemy-attack') as { damage: number };
+    expect(h!.damage).toBeGreaterThan(one.damage * 2.5);
+  });
+
+  it('예고 중에도 일반 공격 타이머가 흐른다 — 빠지는 일반 공격은 예고 시간 몫뿐 (C.901 바퀴 곡선 가드)', () => {
+    for (const [, e] of kinds) {
+      const on = enemyOnly(e);
+      const off = enemyOnly(e, NO_NORMAL_HEAVY);
+      wait(on, 30);
+      wait(off, 30);
+      const a = events(on);
+      const b = events(off);
+      const n = (ev: typeof a, k: string) => ev.filter((x) => x.kind === k).length;
+      expect(n(a, 'heavy-hit')).toBeGreaterThanOrEqual(1);
+      // 예고 중에는 실제로 치지 못한 몫만 빠진다 — 강공격 1번당 많아야 ⌈예고 ÷ 간격⌉대 (옛: 예고 + 간격 전체가 사라짐, 원정 일반 적은 간격이 길어 거의 0)
+      const p = on.enemy.def.pattern as { castSeconds: number };
+      const gap = e.pattern && 'attackSeconds' in e.pattern ? e.pattern.attackSeconds : CX.enemyAttackSeconds;
+      expect(n(b, 'enemy-attack') - n(a, 'enemy-attack')).toBeLessThanOrEqual(n(a, 'heavy-hit') * Math.ceil(p.castSeconds / gap));
+      expect(n(b, 'enemy-attack') - n(a, 'enemy-attack')).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('강적·테스트 적·특수 행동이 있는 적에는 붙이지 않는다', () => {
+    const el = ofKind('elite', 'heavy-seal');
+    expect(createCombat(1, { enemy: el }).enemy.def).toBe(el);
+    const t = getEnemy('test-a');
+    expect(createCombat(1, { enemy: t }).enemy.def).toBe(t);
   });
 });

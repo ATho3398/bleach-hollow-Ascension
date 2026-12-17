@@ -56,11 +56,24 @@ interface PatternBase {
   provisional?: boolean;
 }
 
+/** 일반 적 강공격 칸 (GDD 7-10 v6.614, C.901) */
+interface NormalHeavyPart {
+  heavyCategories?: AttackCategory[];
+  everySeconds: number;
+  castSeconds: number;
+  heavyInAttacks: number;
+  /** 예고 중에도 일반 공격 타이머가 흐른다(밀린 일반 공격은 착탄 뒤 바로) — 막은 강공격이 일반 공격 한 대를 지우지 않게 (C.901) */
+  keepAttackTimer?: boolean;
+}
+
 export type EnemyPattern =
   | (PatternBase & { kind: 'basic' })
   /** 기본 공격 간격(초)을 데이터로 바꾼다. 속공 = 짧게, 단단 = 길게 (한 방 세기는 enemy.attackInAttacks) */
   | (PatternBase & { kind: 'swift'; attackSeconds: number })
   | (PatternBase & { kind: 'sturdy'; attackSeconds: number })
+  /** 일반 적 강공격 (GDD 7-10 v6.614, C.901): 일반 패턴 + 엔진 강공격. 데이터 파일에는 쓰지 않고 전투 시작 때 balance combat.normalHeavy 로 붙인다(withNormalHeavy) */
+  | (PatternBase & NormalHeavyPart & { kind: 'basic' })
+  | (PatternBase & NormalHeavyPart & { kind: 'swift' | 'sturdy'; attackSeconds: number })
   | (PatternBase & {
       kind: 'heavy-seal';
       /** 강공격 순번(한 주기 안 1번째·2번째…)별 분류 (GDD v6 7-10, 임시·provisional). 없거나 모자라면 그 적 category, mixed = 굴림 */

@@ -211,6 +211,8 @@ export interface CombatParams {
   /** 강공격 배율: heavyInAttacks × 이 값 (101장 추가 결정 5번). 연속 강공격은 한 타마다 heavyChainHitMultiplier */
   heavyHitMultiplier: number;
   heavyChainHitMultiplier: number;
+  /** 일반 적 강공격 (GDD 7-10 v6.614, C.901): 일반 적 패턴 종류 → 간격·예고·한 방(그 적 일반 공격 × heavyPerAttack). 없으면 일반 적 강공격 없음 */
+  normalHeavy?: Readonly<Record<string, { everySeconds: number; castSeconds: number; heavyPerAttack: number }>>;
   /** 공허 블록을 쓰면 이 시간(초) 동안 기본 공격·블록 생성 멈춤 (101장 추가 결정 2번, 히든 진화체 0) */
   voidStunSeconds: number;
   /** 회복 잠김 (101장 추가 결정 2 2번 → 105장 수정 — 폭주 중 회복 소모품 못 씀) */
@@ -1844,8 +1846,21 @@ export function sourceOf(p: CombatParams, traitId: string | null): CombatSkill |
   return blockSources(p).find((x) => x.id === traitId);
 }
 
+/** 일반 적 강공격 (GDD 7-10 v6.614, C.901): 특수 행동이 없는 일반 적(class normal)에 패턴 종류별 강공격을 붙인 사본. 한 방 = 그 적 일반 공격(바퀴 강화가 든 값) × heavyPerAttack — 엔진 강공격 처리 그대로 */
+export function withNormalHeavy(def: EnemyDef, table: CombatParams['normalHeavy']): EnemyDef {
+  if (!table || def.class !== 'normal' || def.testOnly || hasSpecialActions(def.pattern)) return def;
+  const kind = def.pattern?.kind ?? 'basic';
+  if (kind !== 'basic' && kind !== 'swift' && kind !== 'sturdy') return def;
+  const h = table[kind];
+  if (!h) return def;
+  const heavy = { everySeconds: h.everySeconds, castSeconds: h.castSeconds, heavyInAttacks: def.attackInAttacks * h.heavyPerAttack, keepAttackTimer: true, provisional: true };
+  const pattern: EnemyPattern = def.pattern && 'attackSeconds' in def.pattern ? { kind: kind as 'swift' | 'sturdy', attackSeconds: def.pattern.attackSeconds, ...heavy } : { kind: 'basic', ...heavy };
+  return { ...def, pattern };
+}
+
 export function createCombat(seed: number, setup: CombatSetup): CombatState {
   const params: CombatParams = { ...defaultCombatParams(), ...setup.params, ...(setup.boss ? { timeLimitSeconds: setup.boss.timeLimitSeconds } : {}) };
+  setup = { ...setup, enemy: withNormalHeavy(setup.enemy, params.normalHeavy) };
   const t = (sec: number) => ticksOf(params, sec);
   // 적 체력 = 플레이어 기본 공격 N회 분량 (CLAUDE.md 규칙 3). 육성으로 공격력이 오르면 같이 오른다
   const maxHp = setup.enemy.hpInAttacks * params.hpAttackScale * params.playerAttackDamage * params.growthMultiplier * params.hpScale * (params.hpClassScale?.[setup.enemy.class] ?? 1); // 등급별 배율 (GDD 7-15, 시작 블록 보정)
@@ -4419,6 +4434,9 @@ function advanceTick(s: CombatState): void {
     s.knockbackTicks!--;
   } else if (e.cast) {
     if ((s.knockbackTicks ?? 0) > 0) s.knockbackTicks!--;
+    // 일반 적 강공격 (GDD 7-10 v6.614, C.901): 예고 중에도 일반 공격 타이머가 흐른다(0 이 되면 착탄 뒤 첫 틱에 친다)
+    const keepTimer = !!pattern && 'keepAttackTimer' in pattern && !!pattern.keepAttackTimer;
+    if (keepTimer && e.attackTimer > 1) e.attackTimer--;
     if (--e.cast.ticks <= 0) {
       const more = e.cast.hitsLeft;
       const wound = !!e.cast.windup;
@@ -4430,7 +4448,7 @@ function advanceTick(s: CombatState): void {
         emit(s, { kind: 'heavy-cast', seconds: pattern.followCastSeconds });
         heavyWindup(s);
       } else {
-        e.attackTimer = attackTicks;
+        if (!keepTimer) e.attackTimer = attackTicks;
         if (hasSpecialActions(pattern)) e.actionTimer = t(pattern.everySeconds);
       }
     } else heavyWindup(s);

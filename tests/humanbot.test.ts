@@ -49,7 +49,8 @@ describe('사람형 봇', () => {
     expect(gaps.length).toBeGreaterThan(6); // C.177: 회복 버튼이 없어져 입력이 조금 줄었다
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(0.1 - 1e-9); // 같은 틱 안의 연속 입력은 없다
     expect(gaps.some((g) => g > 0.5)).toBe(true);
-    const p = playCombatBot(createCombat(5, { enemy: getEnemy('fire-sturdy'), params: { ...two, hpScale: 1 } }));
+    // 완벽형 입력 주기만 보는 시험 — 강공격 막기(착탄 직전 반응 입력)는 주기 밖이라 일반 적 강공격(C.901)을 끈다
+    const p = playCombatBot(createCombat(5, { enemy: getEnemy('fire-sturdy'), params: { ...two, hpScale: 1, normalHeavy: undefined } }));
     const pg = p.inputs.slice(1).map((x, i) => x.tick - p.inputs[i]!.tick);
     expect(pg.every((g) => g % 5 === 0)).toBe(true);
   });
