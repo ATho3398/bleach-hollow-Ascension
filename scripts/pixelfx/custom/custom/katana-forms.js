@@ -3,7 +3,7 @@
 // 칼 모양이 위(사모·초승달)·아래(7자)로 크게 벗어나므로 틀을 위아래로 키움(212×96, 손잡이 축 = 위에서 40px).
 // 연출 = katana 와 같음: 코등이 금빛 훑기 → 칼날 빛줄기(하바키 뒤 칼날만) → 칼끝 별 한 번.
 import { meta as katanaMeta, goldSweep, hiltFn, MACHI } from "./katana.js";
-import { meta as formsMeta, formPath, formMap, formPixel, drawFormGlint } from "./blade-forms.js";
+import { meta as formsMeta, formMap, formPixel, drawFormGlint } from "./blade-forms.js";
 
 export const meta = {
   ...katanaMeta,
@@ -18,8 +18,8 @@ export const meta = {
 export function draw(p, t, o) {
   const [W, H] = meta.size, [ox, oy] = meta.origin;
   const { tb, gold } = goldSweep(t, o), hilt = hiltFn(t, o, gold);
-  // 칼등 시작 = 마치. 양날 검은 가운데 능선을 손잡이 축(카타나 칼 가운데 높이)에
-  const { F } = formPath(o.form, "habaki"), sx = MACHI.x, sy = F.double ? -0.3 : MACHI.y;
+  // 칼등 시작 = 마치
+  const sx = MACHI.x, sy = MACHI.y;
   const map = formMap(o.form, W, H, ox, oy, sx, sy), blade = formPixel(tb, o, o.form, gold, "habaki");
   p.shade(-ox, -oy, W - ox - 1, H - oy - 1, (x, y) => {
     const hc = hilt(x, y);

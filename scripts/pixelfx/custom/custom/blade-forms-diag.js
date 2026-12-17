@@ -19,7 +19,7 @@ function centerOf(form, tilt) {
   const { F, pts } = formPath(form), a = (tilt * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (const q of pts) {
-    const w = q.s < 0 ? F.w(0) : F.w(q.s), b = F.double ? w : q.s < 0 ? 0 : F.b ? F.b(q.s) : 0;
+    const w = q.s < 0 ? F.w(0) : F.w(q.s), b = q.s < 0 ? 0 : F.b ? F.b(q.s) : 0;
     for (const n of [-b, w]) {
       const u = q.x + q.nx * n, v = q.y + q.ny * n, X = u * c + v * s, Y = -u * s + v * c; // 칼 좌표 → 화면(-tilt 회전)
       x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y);
