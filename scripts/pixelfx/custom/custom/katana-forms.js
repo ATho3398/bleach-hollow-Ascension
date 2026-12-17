@@ -12,20 +12,20 @@ export const meta = {
   tags: [...katanaMeta.tags, "variant"],
   size: [212, 96],
   origin: [106, 40],
-  options: { ...katanaMeta.options, form: formsMeta.options.form },
+  options: { ...katanaMeta.options, form: formsMeta.options.form, rust: formsMeta.options.rust },
 };
 
 export function draw(p, t, o) {
   const [W, H] = meta.size, [ox, oy] = meta.origin;
   const { tb, gold } = goldSweep(t, o), hilt = hiltFn(t, o, gold);
   // 칼등 시작 = 마치. 양날 검은 가운데 능선을 손잡이 축(카타나 칼 가운데 높이)에
-  const { F } = formPath(o.form), sx = MACHI.x, sy = F.double ? -0.3 : MACHI.y;
-  const map = formMap(o.form, W, H, ox, oy, sx, sy), blade = formPixel(tb, o, o.form, gold);
+  const { F } = formPath(o.form, "habaki"), sx = MACHI.x, sy = F.double ? -0.3 : MACHI.y;
+  const map = formMap(o.form, W, H, ox, oy, sx, sy), blade = formPixel(tb, o, o.form, gold, "habaki");
   p.shade(-ox, -oy, W - ox - 1, H - oy - 1, (x, y) => {
     const hc = hilt(x, y);
     if (hc !== undefined) return hc;
     const m = map.get(Math.floor(x + ox) + Math.floor(y + oy) * W);
     return m ? blade(m, x, y) : 0;
   });
-  drawFormGlint(p, tb, o, o.form, (x, y) => [x + sx, y + sy]);
+  drawFormGlint(p, tb, o, o.form, (x, y) => [x + sx, y + sy], "habaki");
 }
