@@ -8,6 +8,9 @@
 //   PERF_DIAG=1 (원인 찾기 trace) · PERF_ONLY=가방,책장 (이름에 그 글이 든 창만) · PERF_RATE=6 (CPU 배율) · PERF_FACTION=hollow|shinigami · PERF_DPR=3
 //   PERF_HOLD=1 (C.888: 3번째 열기 = 다 뜬 뒤 열어 둔 2초의 화면 스레드 일·디코드·래스터)
 //   PERF_NOTRACE=1 (3번째 trace 열기 생략 — 처음·다시 시간만)
+//   C.895: '다 보임(연출 끝)' = 새로 붙은 창의 열기 애니메이션(CSS animation·transition, 끝이 있는 것)이 끝난 때 — '누름 → 화면 표시'는 창이 아직 투명한 첫 프레임도 '표시'로 친다
+//   PERF_STAGES=1 (C.895: trace 를 메인(스타일 요소 수·레이아웃·페인트 넓이·커밋)·컴포지터·래스터·합성(Viz)·GPU 로 쪼갠 표) · PERF_GPU=1 (GPU 켠 모드 — 컨테이너에선 swiftshader)
+//   PERF_SCENE=battle (C.895: 스토리 1-2 첫 전투에서 '전투 일시정지' 창 — 방 창 대신)
 //   PERF_URLS=1 (C.887: 창마다 보이는 그림 주소·원본 크기) · PERF_TRACE_DIR=<폴더> (trace 원본 저장) · PERF_SHOTS=<폴더> (연 뒤 캡처) · PERF_URL=<주소> (이미 떠 있는 빌드본 — 옛 빌드와 비교할 때)
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
@@ -37,6 +40,11 @@ const PROFILE_FIRST = !!process.env.PERF_PROFILE_FIRST;
 // PERF_HOLD=1 (C.888): 3번째 열기의 trace 를 '다 뜬 뒤(WATCH_MS) 열어 둔 2초'로 — 화면 스레드 일(RunTask 합)·그림 디코드·래스터. 움직이는 그림(펫 webp)이 계속 드는 비용
 const HOLD = !!process.env.PERF_HOLD;
 const HOLD_MS = 2000;
+// C.895
+const STAGES = !!process.env.PERF_STAGES;
+const SCENE = process.env.PERF_SCENE || 'room';
+const GPU_ARGS = process.env.PERF_GPU ? ['--enable-gpu', '--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'] : [];
+const STAGE_CATS = STAGES ? ['toplevel', 'cc', 'viz', 'gpu', 'disabled-by-default-devtools.timeline.frame'] : [];
 
 /** 열어 둔 2초 trace 합 (C.888): 화면 스레드 작업 합·디코드(모든 스레드)·래스터(모든 스레드) */
 function holdSum(buf) {
@@ -102,7 +110,7 @@ async function makeSave(browser, faction) {
     const page = await ctx.newPage();
     await page.goto(`${dev.url}?test=1`);
     await page.evaluate(() => localStorage.clear());
-    await page.evaluate(async ({ faction }) => {
+    await page.evaluate(async ({ faction, scene }) => {
       const slots = await import('/src/saveSlots.ts');
       const tm = await import('/src/engine/testMode.ts');
       const now = Date.now();
@@ -116,9 +124,22 @@ async function makeSave(browser, faction) {
       sh.tradeCoins = 9999999; sh.jade = 9999999;
       for (const id of ['calm', 'wake', 'med-cure', 'med-iv', 'med-energy', 'sortie-courage', 'sortie-ironskin', 'sortie-luck', 'heal-patch', 'battle-potion', 'heal-salve', 'w-hp-potion', 'battle-haste', 'training-ticket', 'ev-reset-1', 'ev-reset-10', 'ev-reset-all', 'trait-reset', 'ticket-daily', 'ticket-boss', 'ticket-raid']) sh.items[id] = 99;
       for (const id of Object.keys(sh.food || {})) sh.food[id] = 99;
+      if (scene === 'battle') {
+        // C.895: 스토리 1-2 출발 직후(걷다가 첫 전투) — scripts/c878-capture.cjs 와 같은 판
+        const E = await import('/src/engine/expedition/index.ts');
+        const G = await import('/src/game.ts');
+        tm.setForm(s, 't4:blood:physical', now);
+        tm.testClearChapters(s, 1);
+        s.rebirth.count = 1;
+        const exp = E.createExpedition({ factionId: faction, seed: 4242, runId: G.nextRunId(s), hunger: s.nest.hunger, condition: s.nest.condition, deck: [], build: s.build, evolution: s.evolution, stage: { id: '1-2', diff: 'normal' }, branch: { auto: false } });
+        exp.hpFraction = 1;
+        E.drainEvents(exp);
+        s.activeExpedition = E.serializeExpedition(exp, 1, now);
+        s.lastScreen = 'expedition';
+      }
       slots.writeSlotSave(store, s, 1);
       slots.touchSlot(store, 1, now);
-    }, { faction });
+    }, { faction, scene: SCENE });
     const dump = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)])));
     await ctx.close();
     return dump;
@@ -136,13 +157,14 @@ function install() {
   const start = (e) => {
     if (!P.armed) return;
     P.armed = false;
-    const r = (P.rec = { t0: e.timeStamp, first: null, firstMut: null, shown: null, lastChange: null, added: 0, removed: 0, imgLoads: 0, lastImg: null, long: [], frames: [] });
+    const r = (P.rec = { t0: e.timeStamp, first: null, firstMut: null, shown: null, lastChange: null, added: 0, removed: 0, imgLoads: 0, lastImg: null, long: [], frames: [], animEnd: null, anims: [] });
+    const roots = []; // 이 누름 뒤 붙은 요소 (C.895 — 그 안·그 자체의 열기 연출만 본다)
     performance.mark('bha-open-tap');
     // 프로파일 모드: 누른 때를 CPU 프로파일 표본에서 찾게 이름 있는 함수로 1.5ms 돈다
     if (P.profile) (function bhaTapMark() { const e = performance.now() + 1.5; while (performance.now() < e); })();
     const mo = new MutationObserver((list) => {
       let a = 0;
-      for (const m of list) { for (const n of m.addedNodes) a += count(n); for (const n of m.removedNodes) r.removed += count(n); }
+      for (const m of list) { for (const n of m.addedNodes) { a += count(n); if (n.nodeType === 1 && roots.length < 400) roots.push(n); } for (const n of m.removedNodes) r.removed += count(n); }
       if (!a) return;
       if (r.firstMut === null) r.firstMut = performance.now() - r.t0;
       r.added += a;
@@ -167,7 +189,25 @@ function install() {
     try { po = new PerformanceObserver((l) => { for (const x of l.getEntries()) r.long.push([Math.round(x.startTime - r.t0), Math.round(x.duration)]); }); po.observe({ type: 'longtask' }); } catch { /* 없음 */ }
     let last = performance.now();
     let run = true;
-    const tick = (t) => { if (!run) return; r.frames.push(Math.round(t - last)); last = t; requestAnimationFrame(tick); };
+    // 연출 끝 (C.895): 새로 붙은 요소(와 그 안)에서 도는, 끝이 있는 CSS 애니메이션·전환이 마지막으로 보인 프레임. 누름 뒤 1초 안에 시작한 것만(방 말풍선 등 제외)
+    const opening = () => {
+      if (!roots.length || typeof document.getAnimations !== 'function') return [];
+      return document.getAnimations().filter((a) => {
+        const el = a.effect && a.effect.target;
+        if (!el || a.playState !== 'running' || !isFinite(a.effect.getComputedTiming().endTime)) return false;
+        return roots.some((n) => n.isConnected && (n === el || n.contains(el)));
+      });
+    };
+    const tick = (t) => {
+      if (!run) return;
+      r.frames.push(Math.round(t - last)); last = t;
+      if (t - r.t0 < 1000 || r.animEnd !== null) {
+        const as = opening();
+        if (as.length && t - r.t0 < 1000) { r.animEnd = t - r.t0; for (const a of as) { const k = `${a.animationName || a.transitionProperty || '?'} ${Math.round(a.effect.getComputedTiming().endTime)}ms`; if (!r.anims.includes(k) && r.anims.length < 6) r.anims.push(k); } }
+        else if (as.length) r.animEnd = t - r.t0;
+      }
+      requestAnimationFrame(tick);
+    };
     requestAnimationFrame(tick);
     r.stop = () => { run = false; mo.disconnect(); document.removeEventListener('load', onLoad, true); if (po) po.disconnect(); if (eo) eo.disconnect(); };
   };
@@ -190,14 +230,21 @@ function traceSum(buf) {
   const from = mark.ts, to = mark.ts + WATCH_MS * 1000;
   const ms = {}, n = {};
   let decodeAll = 0, decodeN = 0, long = 0, longMax = 0, rasterAll = 0;
+  const st = { styleEl: 0, paintArea: 0, commit: 0, comp: 0, viz: 0, gpu: 0, rasterN: 0 }; // C.895 PERF_STAGES
   for (const e of ev) {
     if (e.ph !== 'X' || !e.dur || e.ts < from - 2000 || e.ts > to) continue;
     const tn = thread.get(`${e.pid}:${e.tid}`) || '';
     const k = PICK[e.name];
     if (k === 'decode') { decodeAll += e.dur / 1000; decodeN++; continue; }
-    if (k === 'raster') { rasterAll += e.dur / 1000; continue; } // 모든 스레드 (C.886 — 그림 쪽 비용 따로)
+    if (k === 'raster') { rasterAll += e.dur / 1000; st.rasterN++; continue; } // 모든 스레드 (C.886 — 그림 쪽 비용 따로)
+    if (e.name === 'RunTask' && tn === 'VizCompositorThread') { st.viz += e.dur / 1000; continue; } // 화면 합성(GPU 프로세스) — CPU 느리게의 영향을 받지 않는다
+    if (e.name === 'RunTask' && tn === 'CrGpuMain') { st.gpu += e.dur / 1000; continue; }
+    if (e.name === 'RunTask' && tn === 'Compositor' && e.pid === mark.pid) { st.comp += e.dur / 1000; continue; }
     if (tn !== 'CrRendererMain') continue;
     if (e.name === 'RunTask' && e.dur > 50000) { long++; longMax = Math.max(longMax, e.dur / 1000); }
+    if (e.name === 'UpdateLayoutTree') st.styleEl += (e.args && e.args.elementCount) || 0;
+    if (e.name === 'Commit') st.commit += e.dur / 1000;
+    if (e.name === 'Paint') { const c = e.args && e.args.data && e.args.data.clip; if (c) st.paintArea += Math.min(796 * 384, Math.abs((c[2] - c[0]) * (c[5] - c[1]))); }
     if (!k) continue;
     // script 는 겹쳐 세지 않게 바깥 것(EventDispatch·TimerFire·FireAnimationFrame)만
     if (k === 'script' && e.name === 'FunctionCall') continue;
@@ -205,11 +252,12 @@ function traceSum(buf) {
     n[k] = (n[k] || 0) + 1;
   }
   const r = (v) => Math.round(v || 0);
-  return { scriptMs: r(ms.script), styleMs: r(ms.style), styleN: n.style || 0, layoutMs: r(ms.layout), layoutN: n.layout || 0, paintMs: r(ms.paint), decodeMs: r(decodeAll), decodeN, rasterMs: r(rasterAll), longTasks: long, longMaxMs: r(longMax) };
+  return { scriptMs: r(ms.script), styleMs: r(ms.style), styleN: n.style || 0, layoutMs: r(ms.layout), layoutN: n.layout || 0, paintMs: r(ms.paint), decodeMs: r(decodeAll), decodeN, rasterMs: r(rasterAll), longTasks: long, longMaxMs: r(longMax),
+    ...(STAGES ? { styleEl: st.styleEl, paintKpx: r(st.paintArea / 1000), commitMs: r(st.commit), compMs: r(st.comp), vizMs: r(st.viz), gpuMs: r(st.gpu), rasterN: st.rasterN } : {}) };
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: GPU_ARGS });
   const save = await makeSave(browser, FACTION);
   if (process.env.PERF_SAVE_OUT) fs.writeFileSync(process.env.PERF_SAVE_OUT, JSON.stringify(save));
   const server = process.env.PERF_URL ? { url: process.env.PERF_URL, stop() {} } : await startVite(['preview'], 5197);
@@ -225,7 +273,7 @@ function traceSum(buf) {
     await page.evaluate((d) => { localStorage.clear(); for (const k in d) localStorage.setItem(k, d[k]); }, save);
     await page.goto(url);
     await page.getByRole('button', { name: '이어하기' }).click({ timeout: 8000 });
-    await page.locator('.bha-lcd .bha-room').first().waitFor({ timeout: 8000 });
+    await page.locator(SCENE === 'battle' ? '.bha-lcd .bha-battle' : '.bha-lcd .bha-room').first().waitFor({ timeout: 40000 });
     await page.waitForTimeout(2000);
     const wait = (ms) => page.waitForTimeout(ms);
     const lcd = page.locator('.bha-lcd');
@@ -241,6 +289,12 @@ function traceSum(buf) {
     /** 방으로 (느림 끔): 뒤로를 눌러 가며 방·창 없음이 될 때까지 (방에서 뒤로 = '처음 화면으로' 확인 창이라, 방이면 누르지 않는다) */
     const home = async () => {
       await throttle(false);
+      if (SCENE === 'battle') { // C.895: 전투 = 일시정지 창의 [계속]
+        const go = lcd.locator('.bha-overlay').getByRole('button', { name: '계속' });
+        if (await go.count()) await go.first().tap({ force: true }).catch(() => {});
+        await wait(500);
+        return;
+      }
       for (let i = 0; i < 8 && !(await inRoom()); i++) {
         const b = page.locator('.bha-lcd [data-space-back]').first();
         const x = page.locator('.bha-lcd button[aria-label="닫기"]').filter({ visible: true }).last();
@@ -255,7 +309,10 @@ function traceSum(buf) {
     const tray = (label) => async () => { await lcd.getByRole('button', { name: '더보기' }).tap(); await wait(500); return page.locator('.bha-homedock__tray').getByRole('button', { name: label, exact: true }); };
     const sel = (s) => async () => page.locator(s).first();
     // 이름 · 여는 길(잴 누름 직전까지 가서 누를 것을 돌려준다)
-    const WINDOWS = [
+    const WINDOWS = (SCENE === 'battle' ? [
+      ['전투 일시정지', sel('.bha-lcd button[aria-label*="일시정지"]')], // C.895: 전투 창 막
+    ] : [
+      ['처음 화면 확인', tray('처음 화면')], // C.895: 글 한 줄짜리 확인 창 — 창이 뜰 때마다 드는 전역 비용의 기준
       ['더보기', async () => lcd.getByRole('button', { name: '더보기' })],
       ['식사 줄', sel('.bha-homedock__carebtn--feed')],
       ['소모품', sel('.bha-homedock__carebtn--items')],
@@ -275,7 +332,7 @@ function traceSum(buf) {
       ...['진화체', '길리안', '아쥬커스', '아란칼', '초월자', '공격 이펙트', '기기', '꾸밈', '펫'].map((sub) => [`스킨 ${sub}`, async () => { await page.locator('.bha-prop--chest').tap(); await wait(900); await page.locator('.bha-lcd .bha-itemtab').filter({ hasText: /^스킨/ }).first().tap(); await wait(900); return page.locator('.bha-lcd .bha-skinbox .bha-itemtab, .bha-lcd .bha-skinbox button').filter({ hasText: sub }).first(); }]),
       ['펫 창', async () => { await page.locator('.bha-prop--chest').tap(); await wait(900); await page.locator('.bha-lcd .bha-itemtab').filter({ hasText: /^펫/ }).first().tap(); await wait(900); return page.locator('.bha-lcd .bha-itemgrid > *').first(); }], // C.888: 펫 상세 창
       ['가방 펫 탭', async () => { await page.locator('.bha-prop--chest').tap(); await wait(900); return page.locator('.bha-lcd .bha-itemtab').filter({ hasText: /^펫/ }).first(); }],
-    ].filter(([n]) => !ONLY || ONLY.some((q) => (process.env.PERF_EXACT ? n === q : n.includes(q))));
+    ]).filter(([n]) => !ONLY || ONLY.some((q) => (process.env.PERF_EXACT ? n === q : n.includes(q))));
 
     const openOnce = async (name, go, trace) => {
       await home();
@@ -288,7 +345,7 @@ function traceSum(buf) {
         await cdp.send('Profiler.enable');
         await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
         await cdp.send('Profiler.start');
-      } else if (trace && !HOLD) await browser.startTracing(page, { categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'blink.user_timing', ...DIAG] });
+      } else if (trace && !HOLD) await browser.startTracing(page, { categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'blink.user_timing', ...DIAG, ...STAGE_CATS] });
       await page.evaluate((prof) => { window.__open.armed = true; window.__open.profile = prof; }, !!(trace && PROFILE));
       await target.tap({ timeout: 8000, force: true });
       await wait(WATCH_MS);
@@ -329,7 +386,8 @@ function traceSum(buf) {
       //   누름 뒤 0.5초 넘게 지나 생긴 변화는 이 누름과 상관없는 것(방 말풍선 등)으로 보고, 누름 뒤 화면 표시 시각을 쓴다 (캐릭터 누름 = DOM 변화 없이 동작만)
       const sync = r.shown && (r.firstMut === null || r.firstMut <= r.shown.procEnd + 1 || r.firstMut > r.shown.procEnd + 500);
       r.first = sync ? r.shown.at : r.first;
-      return { first: r.first === null ? null : Math.round(r.first), settled: Math.round(settled), added: r.added, imgLoads: r.imgLoads, longN: r.long.length, longMax: Math.max(0, ...r.long.map((x) => x[1])), maxFrame: Math.max(0, ...r.frames.slice(1)), pics, ...t };
+      const visible = r.first === null ? null : Math.round(Math.max(r.first, r.animEnd || 0)); // C.895: 창이 다 보인 때(열기 연출 끝)
+      return { first: r.first === null ? null : Math.round(r.first), visible, anims: r.anims, settled: Math.round(settled), added: r.added, imgLoads: r.imgLoads, longN: r.long.length, longMax: Math.max(0, ...r.long.map((x) => x[1])), maxFrame: Math.max(0, ...r.frames.slice(1)), pics, ...t };
     };
 
     for (const [name, go] of WINDOWS) {
@@ -337,13 +395,19 @@ function traceSum(buf) {
       if (!a || a.err) { console.log(`${name}: 건너뜀 ${a ? a.err : '(누를 것 없음)'}`); continue; }
       const b = await openOnce(name, go, false).catch(async (e) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `fail-${Date.now()}.png`) }); console.log(`${name} 2번째: ${String(e.message).split('\n')[0]}`); return null; });
       const c = process.env.PERF_NOTRACE || PROFILE_FIRST ? null : await openOnce(name, go, true).catch(() => null); // PERF_NOTRACE=1: 시간만(옛/새 번갈아 여러 번 잴 때)
-      const row = { name, first1: a.first, settled1: a.settled, long1: a.longN, longMax1: a.longMax, first2: b?.first ?? null, settled2: b?.settled ?? null, long2: b?.longN ?? null, longMax2: b?.longMax ?? null, added: a.added, imgLoads: a.imgLoads, trace: c };
+      const row = { name, first1: a.first, visible1: a.visible, visible2: b?.visible ?? null, anims: a.anims, settled1: a.settled, long1: a.longN, longMax1: a.longMax, first2: b?.first ?? null, settled2: b?.settled ?? null, long2: b?.longN ?? null, longMax2: b?.longMax ?? null, added: a.added, imgLoads: a.imgLoads, trace: c };
       out.rows.push(row);
       console.log(JSON.stringify(row));
     }
     await home();
     // 표
     const pad = (v, n) => String(v ?? '-').padStart(n);
+    console.log('\n| 창 | 처음: 누름 → 표시 / 다 보임(연출 끝) | 다시: 누름 → 표시 / 다 보임 | 열기 연출 |\n|---|---|---|---|');
+    for (const r of out.rows) console.log(`| ${r.name} | ${pad(r.first1, 4)} / ${pad(r.visible1, 4)} | ${pad(r.first2, 4)} / ${pad(r.visible2, 4)} | ${(r.anims || []).join(' · ') || '없음'} |`);
+    if (STAGES) {
+      console.log('\n| 창 | 스크립트 | 스타일 ms(회/요소) | 레이아웃 | 페인트(넓이 천 px²) | 커밋 | 컴포지터 | 래스터(회) | 디코드 | 합성 Viz | GPU |\n|---|---|---|---|---|---|---|---|---|---|---|');
+      for (const r of out.rows) { const t = r.trace || {}; console.log(`| ${r.name} | ${t.scriptMs} | ${t.styleMs} (${t.styleN}/${t.styleEl}) | ${t.layoutMs} | ${t.paintMs} (${t.paintKpx}) | ${t.commitMs} | ${t.compMs} | ${t.rasterMs} (${t.rasterN}) | ${t.decodeMs} | ${t.vizMs} | ${t.gpuMs} |`); }
+    }
     console.log('\n| 창 | 처음: 첫 프레임 / 다 뜸 (ms) | 긴 작업(최대) | 다시: 첫 프레임 / 다 뜸 | 긴 작업(최대) | 새 요소 | 그림 | 스크립트 | 스타일(회) | 레이아웃(회) | 디코드(회) |');
     console.log('|---|---|---|---|---|---|---|---|---|---|---|');
     for (const r of out.rows) {
