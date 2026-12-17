@@ -1,7 +1,7 @@
 // 클라우드 시험 도구 (C.616, GDD 16-4 v6.336): 서버 하나를 여러 기기(가짜 백엔드)가 같이 쓴다 — 두 기기 흉내.
 // 서버 = 계정(uid)마다 { meta, slots } · 옛 문서 · 활성 기기. 기기마다 로그인 상태(auth)와 끊김 스위치를 따로 가진다.
 import type { ActiveDevice, CloudAccountMeta, CloudBackend, CloudDoc, CloudHost, CloudRead, CloudSlotDoc, CloudUser, DiscardAsk } from '../../src/cloudSave';
-import { CloudSync } from '../../src/cloudSave';
+import { CLOUD_STALE_CODE, CloudSync } from '../../src/cloudSave';
 import type { SaveData } from '../../src/game';
 
 export function memStore(init: Record<string, string> = {}) {
@@ -28,6 +28,13 @@ export class FakeServer {
   readonly legacy = new Map<string, CloudDoc>();
   readonly active = new Map<string, ActiveDevice>();
   readonly writes: { uid: string; meta: CloudAccountMeta; put: number[]; del: number[] }[] = [];
+  /** 서버 판이 달라 거절한 쓰기 수 (writeAccount expect 불일치) */
+  stale = 0;
+
+  /** 목록 문서의 savedAt (없으면 null) — 실제 백엔드 트랜잭션이 보는 값 */
+  stamp(uid: string): number | null {
+    return this.accounts.get(uid)?.meta.savedAt ?? this.legacy.get(uid)?.savedAt ?? null;
+  }
   /** 이 코드로 읽기·쓰기 실패 (Firestore 오류 흉내) */
   fail: string | null = null;
   /** 계정이 있는 uid(로그인 방법 기준) — 연동 대상 판정용 */
@@ -73,7 +80,8 @@ export const GUEST: CloudUser = { uid: 'guest-1', name: null, email: null, anony
 /** 기기 하나의 백엔드: 로그인 상태는 기기마다. google = [Google 로그인]이 고를 계정(팝업에서 고른 계정) */
 export function deviceBackend(server: FakeServer, o: { google?: CloudUser; offline?: boolean } = {}) {
   let user: CloudUser | null = null;
-  const st = { offline: o.offline ?? false, google: o.google ?? GOOGLE_A, reads: 0, signIns: 0 };
+  /** deaf = 잠든 탭: 활성 기기 감시 알림이 오지 않는다 */
+  const st = { offline: o.offline ?? false, google: o.google ?? GOOGLE_A, reads: 0, signIns: 0, deaf: false };
   const authSubs = new Set<(u: CloudUser | null) => void>();
   const setUser = (u: CloudUser | null) => {
     user = u;
@@ -119,8 +127,12 @@ export function deviceBackend(server: FakeServer, o: { google?: CloudUser; offli
       st.reads++;
       return server.read(uid);
     },
-    writeAccount: async (uid, meta, put, del) => {
+    writeAccount: async (uid, meta, put, del, expect) => {
       net();
+      if (expect !== undefined && server.stamp(uid) !== expect) {
+        server.stale++;
+        throw Object.assign(new Error('server copy changed'), { code: CLOUD_STALE_CODE });
+      }
       server.write(uid, meta, put, del);
     },
     readActive: async (uid) => {
@@ -133,15 +145,17 @@ export function deviceBackend(server: FakeServer, o: { google?: CloudUser; offli
     },
     watchActive: (uid, cb) => {
       const set = server.activeSubs.get(uid) ?? new Set();
-      set.add(cb);
+      const heard = (d: ActiveDevice | null) => { if (!st.deaf) cb(d); };
+      set.add(heard);
       server.activeSubs.set(uid, set);
-      return () => set.delete(cb);
+      return () => set.delete(heard);
     },
   };
   return {
     backend, st, setUser,
     get user() { return user; },
     set offline(v: boolean) { st.offline = v; },
+    set deaf(v: boolean) { st.deaf = v; },
     get offline() { return st.offline; },
   };
 }

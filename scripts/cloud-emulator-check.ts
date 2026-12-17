@@ -152,6 +152,42 @@ async function main(): Promise<void> {
   await dL2.sync.emailAction('login', 'legacy@check.test', 'secret1');
   await settle(dL2.sync);
   check('옛 꼴 문서 → 슬롯 1 로 받고 새 꼴로 다시 올림', tiers(sL2)[0] === 2 && dL2.sync.state().status === 'synced', `${JSON.stringify(tiers(sL2))} ${stateLine(dL2)} format=${SAVE_FORMAT_VERSION}`);
+
+  // ── 8. 두 기기 번갈아 + 아는 판 위에만 쓰기 (C.904, 실제 트랜잭션·규칙) ──
+  const sD1 = memStore();
+  put(sD1, 1, 'hollow', 0, 1000);
+  const dD1 = await device(sD1);
+  await dD1.sync.emailAction('signup', 'd@check.test', 'secret1');
+  await settle(dD1.sync);
+  const sD2 = memStore();
+  const dD2 = await device(sD2);
+  await dD2.sync.emailAction('login', 'd@check.test', 'secret1');
+  await settle(dD2.sync);
+  put(sD2, 1, 'hollow', 2, Date.now());
+  dD2.sync.schedule();
+  await wait(3500);
+  await settle(dD2.sync);
+  check('기기 2 가 받아 2단계로 올림 · 기기 1 은 막힘', dD2.sync.state().status === 'synced' && dD1.sync.state().status === 'other-device', `${stateLine(dD2)} / ${stateLine(dD1)}`);
+  const uidD = dD1.sync.state().user!.uid;
+  const read = await dD1.backend.readAccount(uidD);
+  const metaD = read?.kind === 'account' ? read.account.meta : null;
+  let staleCode = '';
+  try {
+    await dD1.backend.writeAccount(uidD, { ...metaD!, savedAt: Date.now() }, [], [], 12345); // 틀린 '아는 판'
+  } catch (e) {
+    staleCode = String((e as { code?: unknown }).code);
+  }
+  const after = await dD1.backend.readAccount(uidD);
+  check('아는 판이 다르면 쓰지 않는다 (bha/server-changed, 서버 그대로)', staleCode === 'bha/server-changed' && after?.kind === 'account' && after.account.meta.savedAt === metaD!.savedAt, staleCode);
+  const rec = await dD1.sync.reclaim();
+  await settle(dD1.sync);
+  check('기기 1 이 되찾으면 기기 2 판(2단계)을 받는다', rec === null && tiers(sD1)[0] === 2 && dD1.sync.state().status === 'synced', `${rec} ${JSON.stringify(tiers(sD1))} ${stateLine(dD1)}`);
+  put(sD1, 1, 'hollow', 3, Date.now());
+  dD1.sync.schedule();
+  await wait(3500);
+  await settle(dD1.sync);
+  const last = await dD1.backend.readAccount(uidD);
+  check('되찾은 기기 1 의 진행이 올라간다 (아는 판 위에 트랜잭션 쓰기)', last?.kind === 'account' && last.account.meta.slots[0]?.summary.tierIndex === 3 && dD1.sync.state().status === 'synced', stateLine(dD1));
 }
 
 main().then(() => {
