@@ -37,7 +37,7 @@ export function idleBadge(save: IdleSave): string | null {
 export function idleYieldLines(y: IdleYield, faction: Pick<FactionConfig, 'foodNames'>): string[] {
   return [
     `${TRADE_CURRENCY_NAME} +${y.gold}`,
-    y.steps > 0 ? `진화 걸음 +${y.steps}` : '',
+    y.steps > 0 ? `탐색한 방 +${y.steps}` : '',
     y.ev > 0 ? `노력치 +${y.ev}` : '',
     y.food > 0 ? `${faction.foodNames[IX.foodId as FoodId]} +${y.food}` : '',
     y.tiles > 0 ? `타일 ${y.tiles}장` : '',
@@ -58,7 +58,7 @@ export function idleRewardSpecs(y: IdleYield): RewardSpec[] {
 /** 바둑판 밖 글 줄 (순수): 진화 걸음·노력치·타일 n장·장비 n개·자동 모험 n바퀴 */
 export function idleTextLines(y: IdleYield): string[] {
   return [
-    y.steps > 0 ? `진화 걸음 +${y.steps}` : '',
+    y.steps > 0 ? `탐색한 방 +${y.steps}` : '',
     y.ev > 0 ? `노력치 +${y.ev}` : '',
     y.tiles > 0 ? `타일 ${y.tiles}장` : '',
     y.gear > 0 ? `장비 ${y.gear}개` : '',
@@ -89,7 +89,7 @@ export function idleShortfall(
 export function idleSummaryText(r: IdleRecord, faction: Pick<FactionConfig, 'foodNames' | 'id'>): { title: string; body: string; got: string } {
   const got = [
     `${TRADE_CURRENCY_NAME} +${r.gold}`,
-    r.steps > 0 ? `진화 걸음 +${r.steps}` : '',
+    r.steps > 0 ? `탐색한 방 +${r.steps}` : '',
     r.ev > 0 ? `노력치 +${r.ev}` : '',
     r.food > 0 ? `${faction.foodNames[IX.foodId as FoodId]} +${r.food}` : '',
     r.tiles.length > 0 ? `타일 ${r.tiles.map((id) => tileName(id, faction.id)).join('·')}` : '',

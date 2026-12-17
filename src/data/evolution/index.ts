@@ -171,7 +171,7 @@ export function specialPathHint(element: string | undefined, factionId: string):
 export function formHint(form: FormDef, factionId: string): string {
   const els = form.label.elements.map((e) => elementName(e, factionId));
   const byKind: Record<FormKind, string> = {
-    base: '정해진 걸음을 걸으면 진화',
+    base: '정해진 만큼 방을 탐색하면 진화',
     element: `${els[0]} 블록을 가장 많이 가지고 진화${form.label.elements[0] === NORMAL_ELEMENT ? ` (${normalSlotNote(getFaction(factionId).slotName)})` : ''}`,
     // 공격 분류(물리·특수·혼합)는 화면에 안 보인다 (GDD 137장 1): 그 분류에 드는 블록 계열 이름으로 말한다
     // 혈·독 4단계 (C.532, GDD 8-5 v6.164): 장착 최다가 아니라 그 속성 블록 흡수 + 추가 조건

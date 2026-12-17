@@ -845,7 +845,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const lineSteps = cells.every((c) => c.next.length <= 1) ? cells.length - 1 : 0;
     const done = Math.round(Math.max(0, Math.min(1, lineSteps > 0 ? walked / lineSteps : 1 - d(b.at) / total)) * 100);
     // 바퀴 개념이 있는 모험(무한 — 모험 종류 데이터 laps)만 지금 바퀴를 같은 칸에 짧게 — 'n바퀴 · m걸음'
-    const steps = lineSteps > 0 && !hasLaps(exp) ? `${walked}/${lineSteps}걸음` : `${walked}걸음`;
+    const steps = lineSteps > 0 && !hasLaps(exp) ? `방 ${walked}/${lineSteps}` : `방 ${walked}개`;
     return meter({ kind: 'sp', label: '미로', icon: 'i-loop', value: done, max: 100, compact: true, valueText: exp.stage && hasLaps(exp) ? `${lapText(exp.stage.run ?? 1)} · ${steps}` : steps });
   }
 
@@ -862,7 +862,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const b = exp.branch!;
     mazeHud.replaceChildren(
       mazeView({ maze: m, at: b.at, visited: b.visited, known: b.known, cell: MAZE_HUD_CELL, window: { cols: 7, rows: 5 } }),
-      el('span', 'bha-mazehud__steps bha-num', `${b.visited.length - 1}걸음`),
+      el('span', 'bha-mazehud__steps bha-num', `탐색 ${b.visited.length - 1}`),
     );
   }
 
@@ -904,7 +904,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       pickBranch,
     );
     const mapCol = el('div', 'bha-mazesheet__map');
-    mapCol.append(mazeView({ maze: m, at: b.at, visited: b.visited, known: b.known, cell: MAZE_SHEET_CELL, window: { cols: 7, rows: 7 } }), el('span', 'bha-mazesheet__steps bha-num', `${b.visited.length - 1}걸음`)); // 길 고르기 설명 삭제 (C.720 — 검수 1208 #9)
+    mapCol.append(mazeView({ maze: m, at: b.at, visited: b.visited, known: b.known, cell: MAZE_SHEET_CELL, window: { cols: 7, rows: 7 } }), el('span', 'bha-mazesheet__steps bha-num', `탐색 ${b.visited.length - 1}`)); // 길 고르기 설명 삭제 (C.720 — 검수 1208 #9)
     const body = el('div', 'bha-win-body bha-mazesheet__body');
     body.append(mapCol, cards);
     const sheet = el('div', 'bha-sheet bha-win bha-sheet--wide bha-mazesheet');
@@ -952,7 +952,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const bm = exp.branch ? branchMapOf(exp) : null;
     // 스테이지 모험 바퀴 끝 (v6.463): [계속] = 다음 바퀴 새 미로
     if (lapEnd) label.append('계속', el('span', 'bha-btn__sub', `(${lapText((exp.stage?.run ?? 1) + 1)})`));
-    else if (bm) label.append('계속', el('span', 'bha-btn__sub', `(${exp.branch!.visited.length - 1}걸음 왔습니다)`));
+    else if (bm) label.append('계속', el('span', 'bha-btn__sub', `(방 ${exp.branch!.visited.length - 1}개 탐색했습니다)`));
     else label.append('한 바퀴 더', el('span', 'bha-btn__sub', `(${exp.lap + 1}바퀴)`));
     more.append(label);
     // 이어하기 배율 (GDD 121장 5 · 193장 3): [한 바퀴 더] 아래에 다음 바퀴를 말로('적이 더 세지고 보상이 늘어난다'), 배율 숫자는 옆 ⓘ

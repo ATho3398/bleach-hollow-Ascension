@@ -65,7 +65,7 @@ export function rebirthLists(faction: FactionConfig): { resets: string[]; keeps:
   return {
     resets: [
       `단계·진화체 → 1단계 ${faction.tierNames[0]}`,
-      '진화 걸음',
+      '탐색한 방',
       `${faction.rankBattleName} 번호·전적`,
       `노력치 (${rate}%는 다음 생에 쌓입니다)`,
       `${faction.riskGaugeName} 0 · 배부름·컨디션 처음 값`,

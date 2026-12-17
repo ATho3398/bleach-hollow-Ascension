@@ -1735,7 +1735,7 @@ export function startApp(host: HTMLElement): void {
     roomView(dev, faction, s, {
       greet: greet ? 'hungry' : null,
       resume: active.ok
-        ? { info: active.exp.branch ? `미로 ${active.exp.branch.visited.length - 1}걸음` : `${active.exp.lap}바퀴 · ${active.exp.pos}번 칸`, onResume: () => open('expedition', () => resumeExpedition(active.exp), true) }
+        ? { info: active.exp.branch ? `미로 · 탐색한 방 ${active.exp.branch.visited.length - 1}개` : `${active.exp.lap}바퀴 · ${active.exp.pos}번 칸`, onResume: () => open('expedition', () => resumeExpedition(active.exp), true) }
         : null,
       resumeNote,
       idle: { badge: idleBadge(s), onOpen: () => showIdlePanel(s, faction, claim) },
@@ -2482,7 +2482,7 @@ export function startApp(host: HTMLElement): void {
       if (exp.phase === 'ended') settleExpeditionEnd(faction, exp);
       else saveProgress(exp); // 전투가 끝날 때마다 저장 (흡수 대기 중이면 그 상태째)
     };
-    const where = `${exp.branch ? `미로 ${exp.branch.visited.length - 1}걸음` : `${exp.lap}바퀴 · ${p.cell}번 칸`}${p.tileId ? ` · ${tileName(p.tileId, faction.id)}` : ''}${p.combo ? ' · 조합!' : ''}${p.synergy ? ` · ${synergyName(p.synergy, faction.id)}${p.second ? ' 2연전' : ''}` : ''}${p.trap ? ' · 함정' : ''}${exp.mutation ? ` · ${mutationName(exp.mutation, faction.id)}` : ''}`;
+    const where = `${exp.branch ? `미로 · 탐색한 방 ${exp.branch.visited.length - 1}개` : `${exp.lap}바퀴 · ${p.cell}번 칸`}${p.tileId ? ` · ${tileName(p.tileId, faction.id)}` : ''}${p.combo ? ' · 조합!' : ''}${p.synergy ? ` · ${synergyName(p.synergy, faction.id)}${p.second ? ' 2연전' : ''}` : ''}${p.trap ? ' · 함정' : ''}${exp.mutation ? ` · ${mutationName(exp.mutation, faction.id)}` : ''}`;
     // 보스전 (GDD 25-3): 음악 boss, 등장 이름 띠
     setBgm(p.boss ? 'boss' : p.enemy.class === 'elite' ? 'elite' : 'battle');
     const timeFail = battleTimeFailOf(exp); // 전투 시간 초과 = 모험 실패 (C.767, GDD 6-18 — 무한 모험)
