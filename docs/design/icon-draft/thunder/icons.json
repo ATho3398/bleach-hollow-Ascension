@@ -1,0 +1,135 @@
+[
+ {
+  "id": "el-a",
+  "group": "속성",
+  "name": "뇌 ① 번개",
+  "kind": "effect",
+  "note": "굵은 번개 한 줄기 — 가장 바로 읽힘"
+ },
+ {
+  "id": "el-b",
+  "group": "속성",
+  "name": "뇌 ② 번개 구슬",
+  "kind": "effect",
+  "note": "빛 구슬 + 튀는 전류"
+ },
+ {
+  "id": "el-c",
+  "group": "속성",
+  "name": "뇌 ③ 먹구름 벼락",
+  "kind": "illust",
+  "note": "밤하늘 먹구름에서 떨어지는 벼락"
+ },
+ {
+  "id": "el-d",
+  "group": "속성",
+  "name": "뇌 ④ 세 갈래 문장",
+  "kind": "effect",
+  "note": "고리 안 세 갈래 번개 — 문장(紋章) 느낌"
+ },
+ {
+  "id": "el-e",
+  "group": "속성",
+  "name": "뇌 ⑤ 낙뢰",
+  "kind": "illust",
+  "note": "언덕에 내리꽂히는 갈래 번개"
+ },
+ {
+  "id": "s-jo",
+  "group": "스킬",
+  "name": "뇌 조",
+  "kind": "effect",
+  "note": "호로 · 번개 발톱 세 줄"
+ },
+ {
+  "id": "s-cham",
+  "group": "스킬",
+  "name": "뇌 참",
+  "kind": "effect",
+  "note": "사신 · 전류가 튀는 사선 베기"
+ },
+ {
+  "id": "s-tan",
+  "group": "스킬",
+  "name": "뇌 탄",
+  "kind": "effect",
+  "note": "호로 · 꼬리 끄는 번개 탄"
+ },
+ {
+  "id": "s-gwi",
+  "group": "스킬",
+  "name": "뇌 귀",
+  "kind": "effect",
+  "note": "사신 · 귀도 진(陣) 위로 솟는 번개"
+ },
+ {
+  "id": "s-gyo",
+  "group": "스킬",
+  "name": "뇌 교",
+  "kind": "effect",
+  "note": "호로 · 번개 송곳니로 물기"
+ },
+ {
+  "id": "s-gwon",
+  "group": "스킬",
+  "name": "뇌 권",
+  "kind": "effect",
+  "note": "사신 · 주먹 꽂히는 번개 충격"
+ },
+ {
+  "id": "s-jeongwang-bal",
+  "group": "스킬",
+  "name": "전광 발톱",
+  "kind": "effect",
+  "note": "호로 · X 로 엇갈린 발톱 + 잔상"
+ },
+ {
+  "id": "s-jeongwang-il",
+  "group": "스킬",
+  "name": "전광 일섬",
+  "kind": "illust",
+  "note": "사신 · 밤 들판을 가로지르는 한 줄 섬광"
+ },
+ {
+  "id": "s-pokpung",
+  "group": "스킬",
+  "name": "폭풍 자기장",
+  "kind": "illust",
+  "note": "호로 · 먹구름 속 소용돌이치는 자기장"
+ },
+ {
+  "id": "s-unroe",
+  "group": "스킬",
+  "name": "운뢰 일섬",
+  "kind": "illust",
+  "note": "사신 · 구름에서 떨어진 벼락을 그대로 베어 냄"
+ },
+ {
+  "id": "s-jilju",
+  "group": "스킬",
+  "name": "질주 송곳니",
+  "kind": "effect",
+  "note": "호로 · 앞으로 내달리는 송곳니 + 속도선"
+ },
+ {
+  "id": "s-bijeon",
+  "group": "스킬",
+  "name": "비전 섬광",
+  "kind": "effect",
+  "note": "사신 · 하늘을 나는 번개(飛電) 한 줄기"
+ },
+ {
+  "id": "s-hwamyeong",
+  "group": "스킬",
+  "name": "화명 송곳니",
+  "kind": "effect",
+  "note": "호로 · 불+뇌 — 불 송곳니를 감는 번개"
+ },
+ {
+  "id": "s-hwaryun",
+  "group": "스킬",
+  "name": "화륜 베기",
+  "kind": "illust",
+  "note": "사신 · 불+뇌 — 불 바퀴를 가르는 번개 베기"
+ }
+]
