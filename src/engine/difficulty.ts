@@ -104,13 +104,21 @@ export function stageEnemyScale(R: number, A = 1, cls?: 'normal' | 'elite' | 'bo
 }
 
 /** ★n 적 체력·공격 배율 (바퀴 강화·사냥터와 곱한다). cls 가 'elite' 면 ★별 입문 보정(eliteEase, C.76)도 곱한다 — 연속 난이도 stageEnemyScale 의 별칭(R = ★ 기준 능력치, A 1) */
-export function difficultyEnemyScale(star: number, cls?: 'normal' | 'elite' | string): { hp: number; attack: number } {
-  return stageEnemyScale(difficultyRefStat(star), 1, cls);
+export function difficultyEnemyScale(star: number, cls?: 'normal' | 'elite' | 'boss' | string): { hp: number; attack: number } {
+  const s = stageEnemyScale(difficultyRefStat(star), 1, cls);
+  // ★별 보스 보정 (C.908, GDD 6-8 — 강적 보정 eliteEase 와 같은 꼴): ★ 로 바로 싸우는 보스(자유 원정 보스·아란칼화/구상화 시험)만. 스테이지·탑 보스(R·A)는 자기 배율(chapterBossScaleBy 등)이 따로 있어 안 탄다
+  const e = cls === 'boss' ? DX.bossEase[star] : undefined;
+  return e ? { hp: s.hp * e.hp, attack: s.attack * e.attack } : s;
 }
 
 /** 적 정의에 ★ 배율을 입힌다 (등급전·연습·튜토리얼처럼 원정 밖에서 바로 싸울 때). 강적 입문 보정은 적 등급으로 */
 export function enemyAtDifficulty(enemy: EnemyDef, star: number): EnemyDef {
   return scaleEnemy(enemy, difficultyEnemyScale(star, enemy.class));
+}
+
+/** 보스 정의에 ★ 배율 + ★별 보스 보정(bossEase)을 입힌다 (아란칼화/구상화 시험처럼 원정 밖에서 ★ 로 바로 싸우는 보스, C.908) */
+export function bossAtDifficulty(enemy: EnemyDef, star: number): EnemyDef {
+  return scaleEnemy(enemy, difficultyEnemyScale(star, 'boss'));
 }
 
 /** 전투 파라미터에 ★ 의 적 기준 능력치를 싣는다 (applyEvolutionToParams 뒤에 불러도, 앞에 불러도 된다) */

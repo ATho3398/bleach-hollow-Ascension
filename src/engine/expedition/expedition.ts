@@ -1245,7 +1245,7 @@ export function riskBonus(exp: ExpeditionState): number {
 }
 
 /** 바퀴 강화 × 사냥터 강도(24-2, C.75 부터 1.0) × 원정 난이도 ★ × 연속 클리어 (GDD 32-1 2·10번) */
-export function enemyScale(lap: number, groundId: string, difficulty = 1, streak = 0, cls?: 'normal' | 'elite'): { hp: number; attack: number } {
+export function enemyScale(lap: number, groundId: string, difficulty = 1, streak = 0, cls?: 'normal' | 'elite' | 'boss'): { hp: number; attack: number } {
   const l = lapScale(lap);
   const g = getGround(groundId).strength;
   const d = difficultyEnemyScale(difficulty, cls);
@@ -1261,7 +1261,7 @@ export function expEnemyScale(exp: Pick<ExpeditionState, 'lap' | 'groundId' | 'd
     const d = stageEnemyScale(exp.raid.ra.R, exp.raid.ra.A, cls);
     return { hp: l.hp * g.hp * d.hp, attack: l.attack * g.attack * d.attack };
   }
-  if (!exp.stage) return enemyScale(exp.lap, exp.groundId, exp.difficulty, exp.streak, cls === 'boss' ? 'normal' : cls);
+  if (!exp.stage) return enemyScale(exp.lap, exp.groundId, exp.difficulty, exp.streak, cls);
   const l = lapScale(exp.lap);
   const g = getGround(exp.groundId).strength;
   const ra = stageRAOf(exp);

@@ -95,7 +95,7 @@ describe('번호 쟁탈전 R·A', () => {
   it('No.10 R200 · A1 → No.1 R575 · A2.0 (로그 보간)', () => {
     expect(rankHolderRA(10)).toEqual({ R: 200, A: 1 });
     expect(rankHolderRA(1).R).toBeCloseTo(575, 9);
-    expect(rankHolderRA(1).A).toBeCloseTo(2, 9);
+    expect(rankHolderRA(1).A).toBeCloseTo(2.6, 9); // C.908 topA 2.0 → 2.6
     expect(rankHolderRA(5).R).toBeCloseTo(200 * Math.pow(575 / 200, 5 / 9), 9);
   });
   it('보유자 적 = 데이터 × R·A 배율 × holderScale, 위 번호일수록 세다', () => {

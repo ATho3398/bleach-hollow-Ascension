@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 281; // C.907 (GDD 8-7 v6.621 진화체 밸런스 1회차, 마스터BA — provisional, 수치만): evoUniques — 호로 노멀·물리(마르티요) perStack 0.01→0.018·flatPer 0.3→0.45 · 호로 노멀·혼합(에스칼레라) 2초·2%→3초·5%·해방 7%→10%(다 키운 ×2 유지) · 호로 물·특수(니에블라) crit2/3 0.05·0.1→0.02·0.04·기울기 3→2·해방 0.1·0.3→0.03·0.09 · 호로 불·특수(루시에르나가) perGlow 0.12→0.06·burnPerGlow 2→1·해방 0.4→0.2 · 사신 불·특수(석양홍) shotMult 1→0.5·만해 3→1.5 · 호로 뇌·물리(콜리브리) perStack 0.004→0.015 · 호로 뇌·특수(토르멘타) fieldDot 0.004→0.0028·stormDot 0.008→0.0055·slow 0.2→0.1·magicCut 0.15→0.1 · 호로 히든 4속성형(아르코이리스) mainFlat 0.1→0.2 · 사신 히든 4속성형(만화경) perLight 0.05→0.08·baseCut −0.15→0 · 실패형 아라포 power 1→1.15·bpower 0.8→0.95 · 둔도 1.3→1.1 · 사신 히든 사냥꾼(추성) perMark 0.05→0.045 (전후 표 dev-log C.907)
+export const BALANCE_VERSION = 282; // C.908 (GDD 6-8·6-16·7-16·8-7 v6.623 후반 밸런스 일괄 + LATE_HOLD 해제, 마스터BA — 전부 provisional): difficulty.bossEase 신설 ★4 체력 ×0.9·공격 ×0.55 · adventure.chapterBossScaleBy 3챕터 0.6 → 0.58 · eliteAttackByChapter 4챕터 1.8 → 1.95 · 6챕터 2.2 → 2.5 · 7챕터 2.1 → 2.8 · stages A 8-6 28 → 29 · 8-8 32 → 35 · 8-9 32 → 35 · 8-10 35 → 36.5 · 8-12 44 → 47(hardStages = ×1.2) · content.rank.topA 2.0 → 2.6 · tower.eliteScaleByFloor 신설 25층 1.5 · bossScaleByFloor 50층 0.52 → 0.54 · 물공 몸 피해 damage 0.76 → 0.8 · damageByElement 불 0.65 → 0.72 · 흙 0.85 → 0.95 · 뇌 0.76 → 0.95 · 물 0.76 → 0.88 · ladder.known 'L4:elite'
+// 이전: BALANCE_VERSION = 281; // C.907 (GDD 8-7 v6.621 진화체 밸런스 1회차, 마스터BA — provisional, 수치만): evoUniques — 호로 노멀·물리(마르티요) perStack 0.01→0.018·flatPer 0.3→0.45 · 호로 노멀·혼합(에스칼레라) 2초·2%→3초·5%·해방 7%→10%(다 키운 ×2 유지) · 호로 물·특수(니에블라) crit2/3 0.05·0.1→0.02·0.04·기울기 3→2·해방 0.1·0.3→0.03·0.09 · 호로 불·특수(루시에르나가) perGlow 0.12→0.06·burnPerGlow 2→1·해방 0.4→0.2 · 사신 불·특수(석양홍) shotMult 1→0.5·만해 3→1.5 · 호로 뇌·물리(콜리브리) perStack 0.004→0.015 · 호로 뇌·특수(토르멘타) fieldDot 0.004→0.0028·stormDot 0.008→0.0055·slow 0.2→0.1·magicCut 0.15→0.1 · 호로 히든 4속성형(아르코이리스) mainFlat 0.1→0.2 · 사신 히든 4속성형(만화경) perLight 0.05→0.08·baseCut −0.15→0 · 실패형 아라포 power 1→1.15·bpower 0.8→0.95 · 둔도 1.3→1.1 · 사신 히든 사냥꾼(추성) perMark 0.05→0.045 (전후 표 dev-log C.907)
 // 이전: BALANCE_VERSION = 280; // C.906 (GDD 6-8 v6.620, 마스터BA 보정 — provisional): adventure.stages 2챕터 R 2-1 77→73 · 2-2 80→75 · 2-3 83→77 · 2-4 92→80 · 2-5 112→105 · 2-6 121→109 · 2-7 126→112(이어 깨기 첫 시도 ≥ 약 50%, 직전 화 + 흡수 3~5개)
 // 이전: BALANCE_VERSION = 279; // C.903 (GDD 6-8·6-16 v6.616, 마스터BA 보정 — provisional): adventure.stages 1-2 54 → 50 · 1-3 59 → 56 · 1-4 62 → 58(화마다 '직전 화 + 흡수 2~3개' 계단) · adventure.content.refR 신설(탑·요일던전·보스전·토벌전·무한 모험 바닥 = C.900 전 1~3챕터 R 고정) · content.daily 1단계 1-2 → 1-3 되돌림
 // 이전: BALANCE_VERSION = 278; // C.901 (GDD 7-10 v6.614): 일반 적 강공격 provisional.combat.normalHeavy(종류별 간격 9~10초·예고 2.5초·한 방 = 일반 공격 × heavyPerAttack ≈ 기본 공격 1회분), provisional
@@ -634,7 +635,11 @@ export const BALANCE = {
        *  C.127: ★1~2 길에서 혈·독·허 적이 빠져(GDD 75장) 2단계 몸 ★2 원정 패배 8 → 2% → ×0.95 6% · ×1 9% (조정 2회) → 1(★2 보정 사실상 끔). 탑 ★2 강적 층 상쇄도 1 */
       // C.177 (GDD 107장 원정 체력 이어 가기): ★1 0.78 → 0.7 · ★2 1 → 0.9 — 원정 패배는 대부분 강적, 이어 온 체력으로 타일 변수(전투 수 ↑) 패배 +10%p(가드 +5%p)·★2 권장 원정 패배 53%
       // C.342 (GDD 207장 4 = 202장 4, provisional): ★3 강적 ×1.15 신설 — 노력치 상한 2차 상향으로 3단계에 갓 닿은 봇 몸(노력치 ≤ 204, 옛 108)이 세져 바퀴 곡선 3단계 권장 ★3 3바퀴 완주 33 → 46~48%(가드 ≤ 35%) → 32%. 바퀴 배율(continueScale.enemyAttack 0.36)은 1단계 ★1 2바퀴 57%·3단계 2바퀴 77%(가드 밖)라 안 씀
+      // C.908 (후반 밸런스): ★4 0.88 을 넣어 봤다가 되돌림 — ★3~★4 사이 로그 보간이라 1~3단계 콘텐츠(탑 15층 강적 61 → 94%)가 같이 움직이고, 4단계 ★4 1바퀴 패배는 29 → 27% 그대로(지는 판은 일반 적)
       eliteEase: { 1: { hp: 0.7, attack: 0.7 }, 2: { hp: 0.9, attack: 0.9 }, 3: { hp: 1.15, attack: 1.15 } } as Record<number, { hp: number; attack: number }>,
+      /** ★별 보스 보정 (C.908, 후반 밸런스 — provisional): ★ 로 바로 싸우는 보스(자유 원정 보스·아란칼화/구상화 시험·보스전 가드)의 체력·공격 배율. 없으면 1.
+       *  ★4 보스(canyon-king·forest-lord)가 갓 4단계 몸 28%·25%(가드 35~85%, 목표 50~70%)·4단계 기준 몸 무투자 0% 근처 — ★2 sand-maw 는 61% 라 ★4 만 */
+      bossEase: { 4: { hp: 0.9, attack: 0.55 } } as Record<number, { hp: number; attack: number }>,
       /** 연속 클리어 (GDD 32-1 10번): 같은 ★ 자유 원정을 귀환(클리어)할 때마다 다음 원정 적 체력·공격 +enemyPerClear(최대 maxClears 연속), 지거나 ★를 바꾸면 0 */
       streak: { enemyPerClear: 0.05, maxClears: 10, foodPerClear: 0.05, goldPerClear: 0.02, goldMaxBonus: 0.2 },
       /** '다 키운 몸' ★ (GDD 6-8 v6.367 → v6.369, C.640 → C.642 — 사용자 2026-12-03 "다키운거 기준으로도 이제 평소 전투만큼 걸리는 맵 구현해.", provisional): 일반 모험 전용 맨 위 ★(★ 단계 수 + 1).
@@ -704,7 +709,7 @@ export const BALANCE = {
         { id: '5-1', R: 262, A: 1, kind: 'normal' }, { id: '5-2', R: 275, A: 1, kind: 'normal' }, { id: '5-3', R: 289, A: 1, kind: 'normal' }, { id: '5-4', R: 304, A: 1, kind: 'normal' }, { id: '5-5', R: 319, A: 1, kind: 'normal' }, { id: '5-6', R: 335, A: 1, kind: 'boss' },
         { id: '6-1', R: 350, A: 1, kind: 'normal' }, { id: '6-2', R: 364, A: 1, kind: 'normal' }, { id: '6-3', R: 379, A: 1, kind: 'normal' }, { id: '6-4', R: 394, A: 1, kind: 'normal' }, { id: '6-5', R: 410, A: 1, kind: 'boss' },
         { id: '7-1', R: 425, A: 1, kind: 'normal' }, { id: '7-2', R: 438, A: 1.1, kind: 'normal' }, { id: '7-3', R: 452, A: 1.1, kind: 'normal' }, { id: '7-4', R: 466, A: 1.2, kind: 'normal' }, { id: '7-5', R: 480, A: 1.3, kind: 'boss' },
-        { id: '8-1', R: 490, A: 3.5, kind: 'normal' }, { id: '8-2', R: 499, A: 4.5, kind: 'normal' }, { id: '8-3', R: 508, A: 5.5, kind: 'normal' }, { id: '8-4', R: 518, A: 9.5, kind: 'normal' }, { id: '8-5', R: 527, A: 16, kind: 'normal' }, { id: '8-6', R: 537, A: 28, kind: 'normal' }, { id: '8-7', R: 547, A: 29, kind: 'normal' }, { id: '8-8', R: 557, A: 32, kind: 'normal' }, { id: '8-9', R: 568, A: 32, kind: 'normal' }, { id: '8-10', R: 578, A: 35, kind: 'normal' }, { id: '8-11', R: 589, A: 39, kind: 'normal' }, { id: '8-12', R: 600, A: 44, kind: 'boss' },
+        { id: '8-1', R: 490, A: 3.5, kind: 'normal' }, { id: '8-2', R: 499, A: 4.5, kind: 'normal' }, { id: '8-3', R: 508, A: 5.5, kind: 'normal' }, { id: '8-4', R: 518, A: 9.5, kind: 'normal' }, { id: '8-5', R: 527, A: 16, kind: 'normal' }, { id: '8-6', R: 537, A: 29, kind: 'normal' }, { id: '8-7', R: 547, A: 29, kind: 'normal' }, { id: '8-8', R: 557, A: 35, kind: 'normal' }, { id: '8-9', R: 568, A: 35, kind: 'normal' }, { id: '8-10', R: 578, A: 36.5, kind: 'normal' }, { id: '8-11', R: 589, A: 39, kind: 'normal' }, { id: '8-12', R: 600, A: 47, kind: 'boss' },
       ] as { id: string; R: number; A: number; kind: 'normal' | 'elite' | 'boss' }[],
       /** 어려움 모험 (GDD 6-8 v6.423 — 사용자 2026-12-08 "아예 일반 모험, 어려움 모험 따로 있는거임 … 어려움 모험 1챕터는 일반 모험 4단계 난이도 정도로", provisional):
        *  같은 56스테이지·같은 종류(kind)에 R·A 만 따로 — 1-1 = ★4 기준(97.5) → 8-12 = 720(일반 8-12 R600 × 1.2, '다 키운 몸' 위 연장), 스테이지 순서대로 로그 등분. A = 일반 A × 1.2(A > 1 인 곳만 — 코딩 F 가 8챕터 일반 A 를 다시 재서 8-x 도 같이: 8-12 3.6 → 52.8) */
@@ -716,7 +721,7 @@ export const BALANCE = {
         { id: '5-1', R: 270, A: 1 }, { id: '5-2', R: 280, A: 1 }, { id: '5-3', R: 290, A: 1 }, { id: '5-4', R: 301, A: 1 }, { id: '5-5', R: 312, A: 1 }, { id: '5-6', R: 324, A: 1 },
         { id: '6-1', R: 336, A: 1 }, { id: '6-2', R: 348, A: 1 }, { id: '6-3', R: 361, A: 1 }, { id: '6-4', R: 374, A: 1 }, { id: '6-5', R: 388, A: 1 },
         { id: '7-1', R: 402, A: 1 }, { id: '7-2', R: 417, A: 1.32 }, { id: '7-3', R: 433, A: 1.32 }, { id: '7-4', R: 449, A: 1.44 }, { id: '7-5', R: 465, A: 1.56 },
-        { id: '8-1', R: 483, A: 4.2 }, { id: '8-2', R: 501, A: 5.4 }, { id: '8-3', R: 519, A: 6.6 }, { id: '8-4', R: 538, A: 11.4 }, { id: '8-5', R: 558, A: 19.2 }, { id: '8-6', R: 579, A: 33.6 }, { id: '8-7', R: 600, A: 34.8 }, { id: '8-8', R: 623, A: 38.4 }, { id: '8-9', R: 646, A: 38.4 }, { id: '8-10', R: 670, A: 42 }, { id: '8-11', R: 694, A: 46.8 }, { id: '8-12', R: 720, A: 52.8 },
+        { id: '8-1', R: 483, A: 4.2 }, { id: '8-2', R: 501, A: 5.4 }, { id: '8-3', R: 519, A: 6.6 }, { id: '8-4', R: 538, A: 11.4 }, { id: '8-5', R: 558, A: 19.2 }, { id: '8-6', R: 579, A: 34.8 }, { id: '8-7', R: 600, A: 34.8 }, { id: '8-8', R: 623, A: 42 }, { id: '8-9', R: 646, A: 42 }, { id: '8-10', R: 670, A: 43.8 }, { id: '8-11', R: 694, A: 46.8 }, { id: '8-12', R: 720, A: 56.4 },
       ] as { id: string; R: number; A: number }[],
       /** 모험 갈래 (일반·어려움, v6.423 — 옛 쉬움·노멀·어려움 3단 대체): 보상(먹이·노력치·골드) 배율 · 장비·출정품 드롭 확률 배율 · 배고픔 차는 속도 배율 · 리스크 게이지(광기·호로화 등 종족 설정 게이지) 오르는 속도 배율 */
       modes: { normal: { reward: 1, drop: 1, hunger: 1, risk: 1 }, hard: { reward: 1.5, drop: 1.5, hunger: 1.3, risk: 1.3 } } as Record<'normal' | 'hard', { reward: number; drop: number; hunger: number; risk: number }>,
@@ -724,10 +729,10 @@ export const BALANCE = {
       chapterBossScale: 0.8,
       /** 챕터마다 덮어쓰기 (코딩 F 사다리 가드, GDD 7-16 v6.445 — 일반(노멀) 갈래만, 어려움은 위 값 그대로, provisional): 챕터 번호 → 챕터 보스 배율.
        *  그 칸 몸(권장 칸)의 챕터 보스 승률 55~70% 에 맞춤 — ×0.8 이면 1챕터 0% · 2챕터 0% · 3챕터 17% · 4챕터 31% · 5챕터 52% · 6챕터 70% · 7챕터 46% (조정 1회 스윕 6시드 × 몸 6~9) */
-      chapterBossScaleBy: { 1: 0.69, 2: 0.62, 3: 0.6, 4: 0.68, 5: 0.77, 6: 0.82, 7: 0.76, 8: 0.55 } as Record<number, number>, // 8챕터 = A 44 에서 초월자 6 몸 ×0.8 15% · ×0.6 41% · ×0.5 85% → 0.55 // C.900: 2챕터 0.55 → 0.62 — 2-7 을 3단계 몸으로 만나게 돼(R126) 사다리 L3 챕터 보스 0.55 = 96% · 0.66 = 46% → 0.62
+      chapterBossScaleBy: { 1: 0.69, 2: 0.62, 3: 0.58, 4: 0.68, 5: 0.77, 6: 0.82, 7: 0.76, 8: 0.55 } as Record<number, number>, // 8챕터 = A 44 에서 초월자 6 몸 ×0.8 15% · ×0.6 41% · ×0.5 85% → 0.55 // C.900: 2챕터 0.55 → 0.62 — 2-7 을 3단계 몸으로 만나게 돼(R126) 사다리 L3 챕터 보스 0.55 = 96% · 0.66 = 46% → 0.62
       /** 챕터마다 강적 공격 배율 (코딩 F 사다리 가드 — 일반(노멀) 갈래만, provisional): 그 칸 몸 강적 승률 70~85%. 체력을 올리면 강적 처치가 30초를 넘어(25~27초 → 32~37초) 공격만 올린다.
        *  ×1 이면 3챕터 91%(갓 4단계) · 4챕터 94% · 5챕터 98% · 6챕터 100% · 7챕터 97% (조정 1회 스윕, 조정 2·3회 = C.712 챕터 적 풀 뒤 4챕터 1.5 → 1.8 · 7챕터 2.0 → 2.1). 1챕터 = 공격을 ×1.8 해도 96%(입문 보정 ★1 eliteEase 0.7) — '목표 미달(쉬움)'로 둔다 */
-      eliteAttackByChapter: { 3: 1.2, 4: 1.8, 5: 2.0, 6: 2.2, 7: 2.1 } as Record<number, number>,
+      eliteAttackByChapter: { 3: 1.2, 4: 1.95, 5: 2.0, 6: 2.5, 7: 2.8 } as Record<number, number>,
       /** 사다리 가드 목표 (GDD 7-16 v6.445, 레벨 디자인 v3 ⑩장 코딩 F — npm run balance -- --only=ladder): 칸마다 대표 몸 × 그 칸 권장 스테이지 노멀 — 일반 처치 초 · 강적 승률 · 챕터 보스 승률,
        *  칸 사이 = 앞 칸 스테이지에서 다음 칸 몸 강적 처치 −step.time 또는 승률 +step.win. known = 조정 3회 뒤 '목표 미달'로 기록한 칸:목표 (경고 대신 한 줄) */
       ladder: {
@@ -738,7 +743,8 @@ export const BALANCE = {
         // C.900: 'L3:elite' 추가 — 3단계 대표 몸의 3-1 강적 89%(목표 70~85%): 1~3챕터는 이어 깨기 계단(scripts/c903-story-stairs.ts — 3-1 첫 시도 30%대)에 맞춰 강적 공격을 더 올리지 않음
         // C.903: 'L1:boss' 추가 — 1-4 R 62 → 58(마스터BA '직전 화 + 흡수 2~3개·이어 깨기 약 80%') 뒤 1단계 대표 몸의 1-4 챕터 보스 92%(목표 55~70%): 1챕터는 이어 깨기 계단 목표가 우선
         // C.906: 'L2:normal'·'L2:elite'·'L3:boss' 추가 — 2챕터 R 2-1 77 → 73 … 2-7 126 → 112(마스터BA '이어 깨기 첫 시도 ≥ 약 50%') 뒤 2단계 대표 몸 2-3 일반 11.6초(목표 12~18초)·강적 91% · 3단계 대표 몸 2-7 챕터 보스 96%(목표 55~70%): 2챕터도 이어 깨기 계단 목표가 우선
-        known: ['L1:elite', 'L1:boss', 'L2:normal', 'L2:elite', 'L3:elite', 'L3:boss', 'L9:step', 'L11:step', 'L12:step', 'L13:step', 'L12:normal', 'L13:normal'] as readonly string[],
+        // C.908: 'L4:elite' 추가 — 물리 몸 피해 배율 상향 뒤 갓 4단계 대표 몸 3-10 강적 85 → 88%(목표 70~85%): 3챕터 강적 공격(1.2)은 이어 깨기 계단(3-1 첫 시도 30%대) 때문에 더 올리지 않음
+        known: ['L1:elite', 'L1:boss', 'L2:normal', 'L2:elite', 'L3:elite', 'L3:boss', 'L4:elite', 'L9:step', 'L11:step', 'L12:step', 'L13:step', 'L12:normal', 'L13:normal'] as readonly string[],
       },
       /** 다른 콘텐츠 재배치 (GDD 6-16·11-2 v6.445, 레벨 디자인 v3 코딩 F — 기획D ③장 '다른 콘텐츠', 전부 provisional): ★ 대신 스테이지와 같은 축 R(적 기준 능력치)·A(공격 지수).
        *  tower: 층 R = R1 × growth^((층−1)/(층 수−1)) — 10층 ≈ 2-4 · 20층 ≈ 3-5 · 30층 ≈ 4-4 · 40층 ≈ 6-1 · 50층 ≈ 8-12. A = aFrom 층까지 1, 그 위 aTop 까지 로그 보간.
@@ -760,7 +766,7 @@ export const BALANCE = {
         bossRush: { 'br-grand-fisher': '2-7', 'br-byakuya': '3-10', 'br-ulquiorra': '5-1', 'br-aizen': '6-5', 'br-ginjo': '8-3', 'br-yhwach': '8-12' } as Record<string, string>,
         raid: { 'raid-seireitei': '4-7', 'raid-hueco': '5-6', 'raid-oken': '7-5', 'raid-karakura': '8-1', 'raid-tybw': '8-12' } as Record<string, string>,
         /** holderScale = 번호 보유자 체력·공격 배율 (사다리 가드 — 보유자 데이터는 ★4 강적 설계라 statBias 1.35~1.48: ×1 이면 No.10 갓 4단계 11% · No.1 등급 상 0%, 조정 2회 스윕 ×0.4~0.8 → 0.57(No.10 56%) → 0.55) */
-        rank: { bottomR: 200, topR: 575, topA: 2.0, holderScale: 0.55 },
+        rank: { bottomR: 200, topR: 575, topA: 2.6, holderScale: 0.55 },
         /** 보스전 보스 추가 배율 (사다리 가드): 그랜드 피셔 = 성향 없는 입문 보스라 2단계 몸 노멀 ×1 0% → ×0.6 61% (나머지는 숨은 피해 성향 '문턱 아래 약 30%' 설계 그대로) */
         bossRushScale: { 'br-grand-fisher': 0.6 } as Record<string, number>,
       },
@@ -794,10 +800,12 @@ export const BALANCE = {
       floors: 50,
       /** 강적 층 배율 (사다리 가드 'ladder' 탑 줄 — 15층 2단계 67% · 25층 갓 4단계 89% · 35층 해방 81% · 45층 등급 상 52%) */
       eliteScale: 1.3,
+      /** 강적 층마다 덮어쓰기 (C.908 후반 밸런스 — bossScaleByFloor 와 같은 꼴, provisional): 25층(≈3-9, 갓 4단계 몸) ×1.3 = 100%(가드 40~97%) */
+      eliteScaleByFloor: { 25: 1.5 } as Record<number, number>,
       /** 보스 층 배율 (bossScaleByFloor 에 그 층이 있으면 그것) */
       bossScale: 1,
       /** 20층 canyon-king(★4 설계 보스, 졸개 기믹) = 3단계 몸 ×1 6% → ×0.7 50% (조정 1회 스윕 0.55~0.7) · 50층 = 아래 */
-      bossScaleByFloor: { 20: 0.7, 50: 0.52 } as Record<number, number>, // 50층(v6.446, 8-12 R·A = A 44) = 초월자 6 몸 ×1 11% · ×0.5 70% · ×0.52 59% · ×0.55 48% → 0.52 (목표 55~70%, 8-12 챕터 보스 ×0.55 와 같은 자리)
+      bossScaleByFloor: { 20: 0.7, 50: 0.54 } as Record<number, number>, // 50층(v6.446, 8-12 R·A = A 44) = 초월자 6 몸 ×1 11% · ×0.5 70% · ×0.52 59% · ×0.55 48% → 0.52 (목표 55~70%, 8-12 챕터 보스 ×0.55 와 같은 자리)
       eliteEvery: 5,
       bossEvery: 10,
       bossFloors: { 10: 'sand-maw', 20: 'canyon-king', 30: 'forest-lord', 40: 'sand-maw', 50: 'forest-lord' } as Record<number, string>,
@@ -1071,8 +1079,9 @@ export const BALANCE = {
       power: { earth: 0.7, blood: 0.7, fire: 0.7, water: 0.7, thunder: 0.6, normal: 0.8 } as Record<string, number>,
       /** 평타형 대가 (GDD 84장 3번, C.142 provisional — 사용자 "블록 캐는 평타캐보다(블록 다 쓴다고 할 시), 좀 더 쎄고 클률 살짝 더 높게"): 물공 몸이 주는 피해(평타·블록) 배율. 속성별 값이 없으면 damage.
        *  블록 보정(combat.blockPlayDamage·blockPlayCrit = 치명 +4%p)은 물공 몸에 안 붙는다(C.136). 물리 분류 몸 자체가 빨라(물공 블록을 떼도 블록형보다 빠름) 보정만으로는 못 맞춰 물공 몸 피해를 깎는다 */
-      damage: 0.76, // C.147: 0.78 → 0.76 (94장 B 로 블록형이 속성 보너스를 잃어 84장 3번 가드 ×0.98 — 블록형이 조금 빠르게)
-      damageByElement: { fire: 0.65, earth: 0.85, blood: 1.1 } as Record<string, number>, // C.757 (마스터AW 결정 B — 고유 블록 하나만 바뀜): 혈 0.85 → 1.1 (+29%, 49-9 혈 가장 빠름). 불·흙·뇌 상향은 되돌림(측정 몸 고친 것만으로)
+      damage: 0.8, // C.908: 0.76 → 0.8 (후반 밸런스 — 속성별 상향 뒤 노멀 물리 몸(백련 −14)이 타입 중앙값에서 밀려서) // C.147: 0.78 → 0.76 (94장 B 로 블록형이 속성 보너스를 잃어 84장 3번 가드 ×0.98 — 블록형이 조금 빠르게)
+      damageByElement: { fire: 0.72, earth: 0.95, blood: 1.1, thunder: 0.95, water: 0.88 } as Record<string, number>, // C.908 (후반 밸런스 — 몸 탓 칸): 뇌 0.76 → 0.88(물공 6속성 뇌 ★4 강적 57% vs 5속성 평균 76% · 콜리브리 −17·섬뢰각 −28) · 물 0.76 → 0.84(라나 −21)
+      // // C.757 (마스터AW 결정 B — 고유 블록 하나만 바뀜): 혈 0.85 → 1.1 (+29%, 49-9 혈 가장 빠름). 불·흙·뇌 상향은 되돌림(측정 몸 고친 것만으로)
       /** 흙 블록 '바위 자세': 사용 후 seconds 동안 받는 피해 −takenReduction, 그동안 맞을 때마다 다음 평타 피해 +perHit(최대 +max, 평타 한 번에 다 씀) */
       stoneStance: { seconds: 12, takenReduction: 0.55, perHit: 0.1, max: 0.5 },
       /** 흙 특성 '굳은 주먹': 되갚기(39장)가 터지면 다음 평타 hits 회 피해 +bonus */

@@ -20,7 +20,7 @@ import { dismissAllTutorials, tutorialOverlay, type TutorialAct } from './tutori
 import { runActGuide } from './actGuide';
 import { spaExitFx, spaView } from './spaView';
 import { applyEvolutionToParams, baseStatsOf, currentStats, formDisplayName, isFailLine, playerElementsOf, recordEvolutionPractice, type EvolveResult } from '../engine/evolution';
-import { applyDifficultyToParams, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
+import { applyDifficultyToParams, bossAtDifficulty, enemyAtDifficulty, recommendedDifficulty } from '../engine/difficulty';
 import { TITLES, titleName } from '../data/titles';
 import { EVOLVE_HINT, evolveGateHint, type GrowthInput } from './bha/growthLogic';
 import { abortExpedition, canReturnMidway, hasLaps, giveUpConditionLoss, beginPlanning, finishPlanning, pickBranchTiles, battleTimeFailOf, hpShownOf, autoAbsorb, autoRunUnlocked, setBranchAuto, branchAutoBlocksOn, setBranchAutoBlocks, settleStageClear, autoRunStopReason, type AutoRunStop, markExpeditionBack, markExpeditionLeft, type AbandonReason, applyCareToParams, bossSetupOf, createExpedition, drainEvents, finishBattle, hpFractionOf, inFrenzy, serializeExpedition, startBattle, summarize, ticketDropOf, type ExpeditionState } from '../engine/expedition';
@@ -3137,7 +3137,7 @@ export function startApp(host: HTMLElement): void {
     applyGearToParams(params, loadoutCarry(s0), true);
     applyPetsToParams(params, carriedPet(s0.shared.pets), carriedPetsOf(s0).pet2); // 펫 공격·고유 버프·공통 특성 (GDD 9-4 v6.377, C.650) · 2번째 칸 펫 (C.506)
     applyCareToParams(params, battleCareOf(s0));
-    const s = createCombat(Math.floor(Math.random() * 2 ** 32), { enemy: { ...enemyAtDifficulty(boss.enemy, AX.difficulty), name: { '*': faction.ascension.foe } }, params, boss: bossSetupOf(boss.id) });
+    const s = createCombat(Math.floor(Math.random() * 2 ** 32), { enemy: { ...bossAtDifficulty(boss.enemy, AX.difficulty), name: { '*': faction.ascension.foe } }, params, boss: bossSetupOf(boss.id) });
     battleView(root, faction, s, {
       ...battleItemOpts(s0, s),
       tierIndex: artTierIndexOf(s0),

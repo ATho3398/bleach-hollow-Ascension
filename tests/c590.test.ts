@@ -89,7 +89,7 @@ describe('재조정 수치 (C.590, 전부 provisional)', () => {
     expect(evoNumsOf('t4:earth:physical', 'hollow')).toMatchObject({ quakeMult: 0.3, shield: 0.2 });
     for (const id of ['t4:earth:physical', 't4:earth:mixed', 't4:earth:special']) for (const fac of ['hollow', 'shinigami']) expect(evoNumsOf(id, fac).quakeStun).toBe(0.2);
     expect(BALANCE.provisional.abilities.element.earth).toMatchObject({ thornsReturn: 1.9, thornsThreshold: 0.035 }); // C.603 흙 시간당 클리어(줄 세우기 뒤) — 옛 1.2 · 0.08
-    expect(BALANCE.provisional.physBlocks.damageByElement.earth).toBe(0.85); // 흙 물리 몸 피해는 그대로 (낮추면 물공 '흙 버티기' 강적 패배율 최저가 깨짐)
+    expect(BALANCE.provisional.physBlocks.damageByElement.earth).toBe(0.95); // C.908 0.85 → 0.95 (뇌·물·불 물리 몸 상향 뒤 흙 처치 시간 p90 +15% 가드) — 옛: 흙 물리 몸 피해는 그대로 (낮추면 물공 '흙 버티기' 강적 패배율 최저가 깨짐)
   });
   it('토르투가 해방: 다 키운 해방 = 다 키운 평소 ×2 (C.527 원칙)', () => {
     const base = full('t4:earth:mixed', 'hollow', 'reflect', 'reflectGrow');

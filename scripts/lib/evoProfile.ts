@@ -145,7 +145,7 @@ function runContent(t: ProfileTarget, inv: InvestId, star: number, seeds: Profil
       });
     }
     BOSSES.filter((b) => b.difficulty === star).forEach((boss, bi) => {
-      for (let k = 1; k <= seeds.b; k++) add('b', fightTracked(createCombat(71000 + bi * 307 + k * 41, { enemy: scaleEnemy(boss.enemy, enemyScale(1, 'forest', boss.difficulty)), params: { ...params }, boss: bossSetupOf(boss.id) }), tr));
+      for (let k = 1; k <= seeds.b; k++) add('b', fightTracked(createCombat(71000 + bi * 307 + k * 41, { enemy: scaleEnemy(boss.enemy, enemyScale(1, 'forest', boss.difficulty, 0, 'boss')), params: { ...params }, boss: bossSetupOf(boss.id) }), tr));
     });
   }
   return acc;

@@ -183,7 +183,7 @@ describe('32-1 6·7번: 사냥터 강도 일원화, 스토리 화·보스·등�
   it('등급전 보유자 (코딩 F, GDD 11-2 v6.445): ★ 대신 번호 R·A — No.10 R200 → No.1 R575 · A 2.0, 위 번호일수록 높다', () => {
     const byRank = [...RANK_HOLDERS].sort((a, b) => a.rank - b.rank);
     expect(holderRA(byRank[0]!).R).toBeCloseTo(575, 6);
-    expect(holderRA(byRank[0]!).A).toBeCloseTo(2, 6);
+    expect(holderRA(byRank[0]!).A).toBeCloseTo(2.6, 6); // C.908 topA 2.0 → 2.6
     expect(holderRA(byRank[byRank.length - 1]!)).toEqual({ R: 200, A: 1 });
     for (let i = 1; i < byRank.length; i++) expect(holderRA(byRank[i]!).R).toBeLessThan(holderRA(byRank[i - 1]!).R);
   });

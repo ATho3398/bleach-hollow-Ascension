@@ -164,7 +164,7 @@ function fightBody(t: EvoBalTarget, on: boolean, ascended: boolean, star: number
   const bdur: number[] = [];
   BOSSES.filter((b) => b.difficulty === star).forEach((boss, bi) => {
     for (let k = 1; k <= seeds.b; k++) {
-      const end = playCombatHuman(createCombat(71000 + bi * 307 + k * 41, { enemy: scaleEnemy(boss.enemy, enemyScale(1, 'forest', boss.difficulty)), params: { ...params }, boss: bossSetupOf(boss.id) }));
+      const end = playCombatHuman(createCombat(71000 + bi * 307 + k * 41, { enemy: scaleEnemy(boss.enemy, enemyScale(1, 'forest', boss.difficulty, 0, 'boss')), params: { ...params }, boss: bossSetupOf(boss.id) }));
       bg++; bt += (end.damageTaken ?? 0) / end.player.maxHp;
       if (end.status === 'won') { bw++; bs += elapsedSeconds(end); btimes.push(elapsedSeconds(end)); } else btimes.push(null);
       bdur.push(elapsedSeconds(end));
