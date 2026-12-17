@@ -1,0 +1,15 @@
+{
+  "facts": {
+    "land": {
+      "end": "map-clear",
+      "gold": 39,
+      "goldAvailable": 39
+    },
+    "port": {
+      "end": "map-clear",
+      "gold": 39,
+      "goldAvailable": 39
+    }
+  },
+  "errors": []
+}

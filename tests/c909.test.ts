@@ -98,13 +98,13 @@ describe('10번 1챕터 보스방', () => {
 });
 
 describe('C.910 보스방 강적 클리어 골드 = 옛 보스방 골드', () => {
-  it('1-1 새 몸 클리어 골드 = 변경 전(아레나 보라스) 39 × 25 (C.915)', () => {
+  it('1-1 새 몸 클리어 골드 = 변경 전(아레나 보라스) 39 (C.917 드랍 골드 롤백)', () => {
     const s = newSaveData('hollow', 0);
     const exp = createExpedition({ factionId: 'hollow', seed: 5000, runId: 1, hunger: 0, condition: 100, deck: [], build: s.build, evolution: s.evolution, stage: { id: '1-1', diff: 'normal' }, branch: { auto: true } });
     playExpedition(exp, { returnAfterLap: 1, absorb: 'absorb', absorbWanted: () => true });
     expect(exp.endReason).toBe('map-clear');
     const last = exp.goldLoot!.at(-1)!.amount;
-    expect(last).toBe(75); // C.915 ×25 · 보스방 강적 20 × 전투 보상 3 × gold 0.05 = 옛 보스 100 × 0.03
-    expect((exp.goldLoot ?? []).reduce((a, g) => a + g.amount, 0)).toBe(39 * 25);
+    expect(last).toBe(3); // C.917 롤백 · 보스방 강적 20 × 전투 보상 3 × gold 0.05 = 옛 보스 100 × 0.03
+    expect((exp.goldLoot ?? []).reduce((a, g) => a + g.amount, 0)).toBe(39);
   });
 });

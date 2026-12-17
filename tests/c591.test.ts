@@ -23,8 +23,8 @@ describe('상점 음식 탭 = 건빵 1종', () => {
     expect(buyShopItem(s, H, 'food-basic').ok).toBe(false);
     expect(buyShopItem(s, H, 'food-snack').ok).toBe(true);
   });
-  it('빠진 먹이: 이미 가진 것은 그대로 먹고 판다 — 팔기 값 = 옛 산 값 절반 × 25(150·425·750, C.915)', () => {
-    expect([foodSellPrice('scrap'), foodSellPrice('basic'), foodSellPrice('hearty'), foodSellPrice('snack')]).toEqual([150, 425, 750, 250]);
+  it('빠진 먹이: 이미 가진 것은 그대로 먹고 판다 — 팔기 값 = 옛 산 값 절반(6·17·30, 건빵 = 500 × 0.02 = 10, C.917)', () => {
+    expect([foodSellPrice('scrap'), foodSellPrice('basic'), foodSellPrice('hearty'), foodSellPrice('snack')]).toEqual([6, 17, 30, 10]);
     const s = newSaveData('hollow', 1);
     s.help.tutorialSeen = true;
     s.nest.hunger = 90;
@@ -35,7 +35,7 @@ describe('상점 음식 탭 = 건빵 1종', () => {
     expect(WANDERER_ITEMS.filter((w) => w.kind === 'food').map((w) => w.id)).toEqual(['w-snack-crate', 'w-feast-crate']);
   });
   it('밸런스 가드 = 같은 골드 구간을 건빵 수로 (옛 보통 먹이 2~5개 × 35/20)', () => {
-    expect(BALANCE.shop.snackFoodPerRunGuard).toEqual([3.5, 8.75]);
+    expect(BALANCE.shop.snackFoodPerRunGuard).toEqual([0.14, 0.35]); // C.917: 드랍 골드 유지·건빵 ×25 → 옛 [3.5, 8.75] ÷ 25
     expect((BALANCE.shop as Record<string, unknown>).basicFoodPerRunGuard).toBeUndefined();
   });
 });

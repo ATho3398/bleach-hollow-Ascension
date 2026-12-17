@@ -62,7 +62,7 @@ describe('보스 데이터 (GDD 25-3·25-7)', () => {
     expect('rare' in t).toBe(false); // 희귀 표시는 C.213 에 삭제 — 보스 특성은 boss 로만 가린다
     expect(BX.timeLimitSeconds).toBe(180);
     expect(BX.seal).toEqual({ everySeconds: 10, seconds: 4, cells: 1 });
-    expect(BX.reward.gold).toBe(2500); // C.915 ×25
+    expect(BX.reward.gold).toBe(100); // C.917 드랍 골드 롤백
     expect(BX.reward.firstJade).toBe(0); // C.840: 모험(보스 첫 처치)에서 영옥 없음 — 옛 10
     // 보스는 원정 출현 풀(적 테이블)에 없다 — 자유 원정 등장은 [미정]
     expect(ENEMIES.some((e) => e.id === 'sand-maw')).toBe(false);

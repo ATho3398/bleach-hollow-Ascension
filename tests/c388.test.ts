@@ -28,29 +28,29 @@ function fresh() {
 
 describe('236장 2: 값', () => {
   it('상점 물건 = 산 값 × 0.5 내림(최소 1): 먹이·약·전투 소모품·정화제 (다시 뽑기권은 C.648 삭제)', () => {
-    expect(foodSellPrice('basic')).toBe(425); // C.915 ×25 (옛 17) // C.591: 상점에서 빠졌지만 팔기 값은 옛 산 값(35) 절반 그대로 — sell.prices
-    expect(foodSellPrice('snack')).toBe(250); // C.915 = 상점 500 × 0.5
-    expect(foodSellPrice('feast')).toBe(1750); // C.915 ×25
-    expect(itemSellPrice('med-cure')).toBe(Math.floor(shopBuyPrice('med-cure')! / 2));
-    expect(itemSellPrice('calm')).toBe(1000); // C.915 ×25
-    expect(itemSellPrice('heal-patch')).toBe(Math.max(1, Math.floor(shopBuyPrice('heal-patch')! / 2)));
+    expect(foodSellPrice('basic')).toBe(17); // C.917 롤백 (C.915 ×25 취소) // C.591: 상점에서 빠졌지만 팔기 값은 옛 산 값(35) 절반 그대로 — sell.prices
+    expect(foodSellPrice('snack')).toBe(10); // C.917 = 상점 500 × shopRate 0.02 (옛 판매가)
+    expect(foodSellPrice('feast')).toBe(70);
+    expect(itemSellPrice('med-cure')).toBe(Math.floor(shopBuyPrice('med-cure')! * SL.shopRate));
+    expect(itemSellPrice('calm')).toBe(40); // C.917 = 2000 × 0.02 (옛 80 × 0.5)
+    expect(itemSellPrice('heal-patch')).toBe(Math.max(1, Math.floor(shopBuyPrice('heal-patch')! * SL.shopRate)));
   });
-  it('상점에 없는 물건 = 판매가 표: 특식 높게, 거금 특식(relic) 가장 높게, 일반 먹이 375(C.915), 우라하라 품목은 등급 값', () => {
-    expect(foodSellPrice('relic')).toBe(15000); // C.915 ×25
-    expect(foodSellPrice('elixir')).toBe(5000);
-    expect(foodSellPrice('sushi')).toBe(375);
+  it('상점에 없는 물건 = 판매가 표: 특식 높게, 거금 특식(relic) 가장 높게, 일반 먹이 15(C.917 롤백), 우라하라 품목은 등급 값', () => {
+    expect(foodSellPrice('relic')).toBe(600);
+    expect(foodSellPrice('elixir')).toBe(200);
+    expect(foodSellPrice('sushi')).toBe(15);
     const others = (['basic', 'sushi', 'feast', 'tonic', 'elixir', 'snack'] as const).map(foodSellPrice);
     expect(Math.max(...others)).toBeLessThan(foodSellPrice('relic'));
     expect(itemSellPrice('w-calm-deep')).toBe(SL.wandererGrade.rare);
   });
-  it('장비 = 지금 장비 판매가(gear.sellGold) · 특성 = 산 값 절반', () => {
+  it('장비 = 지금 장비 판매가(gear.sellGold) · 특성 = 산 값 × shopRate', () => {
     const s = fresh();
     const it = grantGear(s.shared.gear, rollGear({ grade: 'epic', star: 1 }, () => 0.3), T)!;
     const t = DETACH_TRAITS[0]!;
     s.shared.traits = [t.id];
     const rows = sellRows(s, H);
     expect(rows.find((r) => r.key === `gear:${it.uid}`)?.unit).toBe(sellGold(it));
-    expect(rows.find((r) => r.key === `trait-${t.id}`)?.unit).toBe(Math.floor(t.price / 2));
+    expect(rows.find((r) => r.key === `trait-${t.id}`)?.unit).toBe(Math.floor(t.price * SL.shopRate));
   });
 });
 
@@ -107,11 +107,11 @@ describe('236장 4·5: 팔기 · 런 로그', () => {
     expect(s.shared.gear.items.some((g) => g.uid === it.uid)).toBe(false);
     expect(s.runLog.sales[0]!.itemId).toBe(`gear:rare:${it.kind}`);
   });
-  it('확인 창: 합계 2500 이상(C.915 ×25) · 특식 · 희귀 이상 장비', () => {
+  it('확인 창: 합계 100 이상(C.917 롤백) · 특식 · 희귀 이상 장비', () => {
     const e = (key: string, unit: number, group = 'food', grade?: string) => ({ key, unit, group, grade, name: '', count: 9, lock: null }) as never;
-    expect(sellNeedsConfirm(e('food-basic', 425), 1)).toBe(false);
-    expect(sellNeedsConfirm(e('food-basic', 425), 6)).toBe(true);
-    expect(sellNeedsConfirm(e('food-tonic', 1250), 1)).toBe(true);
+    expect(sellNeedsConfirm(e('food-basic', 17), 1)).toBe(false);
+    expect(sellNeedsConfirm(e('food-basic', 17), 6)).toBe(true);
+    expect(sellNeedsConfirm(e('food-tonic', 50), 1)).toBe(true);
     expect(sellNeedsConfirm(e('gear:x', 200, 'equipment', 'rare'), 1)).toBe(true);
     expect(sellNeedsConfirm(e('gear:x', 75, 'equipment', 'normal'), 1)).toBe(false);
   });
