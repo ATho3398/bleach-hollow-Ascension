@@ -1,25 +1,101 @@
 {
-  "_note": "특수 칼날 → 진화체 배정 (사용자 2026-12-17 '특수 칼날들의 60%는 히든진화에 랜덤 배정하고, 나머지는 일반 진화에 랜덤배정'). 아직 게임 미반영 — 그림 쪽 배정표. 진화체 하나에 칼날 하나, 칼날 하나는 진화체 하나만. 모양 변주는 색 고정(FORM_STYLE, 2026-12-17 확정), 무늬 변주는 종족 기본 색(사신 먹색·호로 흰색)으로 그린다. 기본 칼(곧은 하몬 suguha 일자 칼)은 특수 칼날이 아니라 나머지 진화체 전부의 기본.",
+  "_note": "특수 칼날 → 진화체 배정 (사용자 2026-12-17 '특수 칼날들의 60%는 히든진화에 랜덤 배정, 나머지는 일반 진화에 랜덤배정' + '흰칼은 호로, 검정칼 사신 … 구불구불한건 호로칼뿐이니까 그 호로만 그 칼날을 가진거지'). 칼날 색이 곧 종족: 먹색(dark) = 사신만, 흰색(white) = 호로만. 무늬 변주는 먹색판·흰색판이 따로 있어 양쪽에 하나씩. 종족마다 60%(반올림)를 히든, 나머지를 일반에 배정. 진화체 하나에 칼날 하나. 배정 안 된 진화체는 기본 칼(곧은 하몬). 아직 게임 미반영 — 게임에 넣을 때 종족 설정(src/data/factions/*.json)으로 옮긴다.",
   "provisional": true,
   "seed": 20261217,
   "pool": {
-    "shape": { "flame": "dark", "seven": "dark", "crescent": "dark", "saw": "dark", "fork": "white", "samo": "white", "barb": "white" },
-    "pattern": ["notare", "gunome", "midare", "damascus", "hi"]
+    "shinigami": {
+      "color": "dark",
+      "shape": [
+        "flame",
+        "seven",
+        "crescent",
+        "saw"
+      ],
+      "pattern": [
+        "notare",
+        "gunome",
+        "midare",
+        "damascus",
+        "hi"
+      ]
+    },
+    "hollow": {
+      "color": "white",
+      "shape": [
+        "fork",
+        "samo",
+        "barb"
+      ],
+      "pattern": [
+        "notare",
+        "gunome",
+        "midare",
+        "damascus",
+        "hi"
+      ]
+    }
   },
-  "hidden": {
-    "h3:passage": { "pattern": "gunome" },
-    "h4:fail": { "pattern": "damascus" },
-    "h4:frenzy": { "shape": "fork" },
-    "h4:awakened": { "pattern": "notare" },
-    "h4:complete": { "pattern": "hi" },
-    "h4:stable": { "shape": "saw" },
-    "h4:void": { "shape": "crescent" }
+  "shinigami": {
+    "hidden": {
+      "h4:fail": {
+        "pattern": "hi"
+      },
+      "h3:fail": {
+        "pattern": "notare"
+      },
+      "h3:passage": {
+        "pattern": "damascus"
+      },
+      "h4:void": {
+        "pattern": "midare"
+      },
+      "h4:frenzy": {
+        "shape": "crescent"
+      }
+    },
+    "normal": {
+      "t4:fire:special": {
+        "shape": "flame"
+      },
+      "t4:earth:mixed": {
+        "shape": "saw"
+      },
+      "t4:thunder:physical": {
+        "pattern": "gunome"
+      },
+      "t4:water:physical": {
+        "shape": "seven"
+      }
+    }
   },
-  "normal": {
-    "t3:earth": { "shape": "flame" },
-    "t4:fire:special": { "shape": "barb" },
-    "t4:earth:physical": { "shape": "samo" },
-    "t3:normal": { "pattern": "midare" },
-    "t4:water:physical": { "shape": "seven" }
+  "hollow": {
+    "hidden": {
+      "h4:complete": {
+        "shape": "barb"
+      },
+      "h4:fusion:fire+thunder": {
+        "pattern": "gunome"
+      },
+      "h4:hunter": {
+        "shape": "samo"
+      },
+      "h4:fusion:water+earth": {
+        "pattern": "hi"
+      },
+      "h4:fail": {
+        "shape": "fork"
+      }
+    },
+    "normal": {
+      "t4:thunder:special": {
+        "pattern": "damascus"
+      },
+      "t4:poison:special": {
+        "pattern": "midare"
+      },
+      "t4:blood:physical": {
+        "pattern": "notare"
+      }
+    }
   }
 }
