@@ -39,7 +39,8 @@ const HABAKI = 7; // 하바키 길이(칼 x)
 // 0.15~0.75초 금 부분 위로 빛 띠가 왼쪽 아래 → 오른쪽 위로 지나가고, 칼날 빛줄기·칼끝 별은 SWEEP_D 초 늦게 이어짐
 const SWEEP = [0.15, 0.75], SWEEP_D = 0.4, SW_CX = -43;
 
-export function draw(p, t, o) {
+/** 코등이 훑기 박자: { tb = 칼날 연출 시간, gold(k, x, y) = 금 색(훑는 빛 띠 얹음) } — 조립 카타나 모양 변주(katana-forms)도 같이 쓴다 */
+export function goldSweep(t, o) {
   const G = fit(o.gold, 7), dur = bladeMeta.duration;
   const tb = o.sweep ? (((t - SWEEP_D) % dur) + dur) % dur : t; // 칼날 연출 시간
   const su = o.sweep ? seg(t % dur, SWEEP[0], SWEEP[1]) : 0;
@@ -51,13 +52,18 @@ export function draw(p, t, o) {
     }
     return G[Math.max(0, Math.min(6, Math.round(k)))];
   };
-  const blade = bladeFn(tb, o), tsuka = tsukaFn(t, { ...o, len: TS_LEN, scale: TS_SC, glint: false, menuki: false });
-  const { XM, spineY, width } = BLADE;
-  p.shade(-106, -16, 106, 16, (x, y) => {
+  return { tb, gold };
+}
+
+/** 손잡이 + 셋파 2장 + 코등이 옆면 (화면 x < -44). 그 밖이면 undefined */
+export function hiltFn(t, o, gold) {
+  const tsuka = tsukaFn(t, { ...o, len: TS_LEN, scale: TS_SC, glint: false, menuki: false });
+  return (x, y) => {
+    if (x >= SEP2 + 1) return undefined;
     // 손잡이
     if (x < SEP1) return tsuka(x - TS_CX, y);
     // 셋파 2장: 1px 금 판, 후치보다 살짝 높게
-    if (x < SEP1 + 1 || (x >= SEP2 && x < SEP2 + 1)) {
+    if (x < SEP1 + 1 || x >= SEP2) {
       if (Math.abs(y) > 6.5) return 0;
       const k = y < -5.5 ? 6 : y > 5.5 ? 1 : 3.6 - 2.2 * (y / 6.5);
       return gold(k, x, y);
@@ -74,6 +80,19 @@ export function draw(p, t, o) {
       else if (y > lim - 1.2) k = 0.6; // 아래 끝
       return gold(k, x, y);
     }
+    return 0;
+  };
+}
+/** 칼 마치(칼몸 시작)의 화면 자리: x = -44, y = 칼등 선 높이 */
+export const MACHI = { x: SEP2 + 1, y: BLADE.spineY(BLADE.XM, bladeMeta.options.sori) - BY };
+
+export function draw(p, t, o) {
+  const { tb, gold } = goldSweep(t, o);
+  const blade = bladeFn(tb, o), hilt = hiltFn(t, o, gold);
+  const { XM, spineY, width } = BLADE;
+  p.shade(-106, -16, 106, 16, (x, y) => {
+    const hc = hilt(x, y);
+    if (hc !== undefined) return hc;
     // 칼 (나카고는 손잡이 안이라 안 그림)
     const bx = x - BX, by = y + BY;
     if (bx < XM) return 0;
