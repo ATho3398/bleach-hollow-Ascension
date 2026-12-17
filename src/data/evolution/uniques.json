@@ -964,6 +964,7 @@
     "h4:complete": {
       "hollow": {
         "ability": {
+          "prism": { "order": ["fire", "earth", "water", "thunder"], "stack": "main" },
           "description": { "*": "주속성이 불 → 흙 → 물 → 뇌 순으로 바뀜 (처음은 불)\n2체인 사용 시 다음 주속성으로 변경 · 2체인 외 블록 {switchAt#}개 사용 시 자동 변경\n주속성 속성 피해 +(물·불·흙·뇌 속성 피해 중 가장 높은 값) +{mainFlat%}\n주속성 블록 출현 확률 +{mainWeight%}" },
           "stacks": {
             "main": { "max": 3, "overflow": "reset" },
@@ -1002,6 +1003,7 @@
       },
       "shinigami": {
         "ability": {
+          "prism": { "order": ["water", "fire", "earth", "thunder"], "lights": { "water": "lw", "fire": "lf", "earth": "le", "thunder": "lt" } },
           "description": { "*": "블록 피해 {baseCut%}\n물·불·흙·뇌 블록 사용 시 그 빛깔이 켜짐\n켜진 빛깔 1개당 주는 피해 +{perLight%}\n네 빛깔이 모두 켜진 뒤 블록 사용 시 그 블록 피해 +{fullBonus%}, 이후 빛깔 모두 꺼짐\n일반 공격 {every#}회마다 블록 1개 추가 생성" },
           "stacks": {
             "lw": { "max": 1, "mark": { "icon": "i-sp", "name": { "*": "물빛" } } },

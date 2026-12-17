@@ -71,12 +71,14 @@
     "t4:fire:physical": {
       "hollow": {
         "name": "소로",
-        "command": "발자국마다 연기를 남겨라"
+        "command": "발자국마다 연기를 남겨라",
+        "blockArt": "hollow-fire-physical-release"
       },
       "shinigami": {
         "name": "봉수대",
         "command": "흔적을 남겨라",
-        "final": "천리봉수대연"
+        "final": "천리봉수대연",
+        "blockArt": "shinigami-fire-physical-release"
       }
     },
     "t4:fire:special": {
@@ -87,18 +89,21 @@
       "shinigami": {
         "name": "석양홍",
         "command": "해를 떨어뜨려라",
-        "final": "석양홍운"
+        "final": "석양홍운",
+        "blockArt": "shinigami-fire-special-release"
       }
     },
     "t4:fire:mixed": {
       "hollow": {
         "name": "브라사",
-        "command": "식어빠져라"
+        "command": "식어빠져라",
+        "blockArt": "hollow-fire-mixed-release"
       },
       "shinigami": {
         "name": "천일야장도",
         "command": "자, 식기 전에 받아라",
-        "final": "대야로"
+        "final": "대야로",
+        "blockArt": "shinigami-fire-mixed-release"
       }
     },
     "t4:earth:physical": {

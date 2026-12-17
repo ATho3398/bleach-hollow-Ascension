@@ -149,7 +149,7 @@ describe('119장 3 사신 지역 이름', () => {
 
 describe('119장 4 성별 설명', () => {
   it('"여성 그림이 없으면…" 문구 삭제', () => {
-    expect(genderLookNote(getFaction('hollow').tierNames, 5, getFaction('hollow').ascension)).toBe('아란칼화 클리어 후부터 모습이 달라진다.'); // C.407 (GDD 241-C 10): '깬 뒤' → '클리어 후'
+    expect(genderLookNote(getFaction('hollow').tierNames, 5, getFaction('hollow').ascension)).toBe('아란칼화 클리어 후부터 모습이 달라집니다.'); // C.407 (GDD 241-C 10): '깬 뒤' → '클리어 후'
   });
 });
 
@@ -157,7 +157,7 @@ describe('119장 5 대기 보상 장비', () => {
   it('1시간 직접 원정 장비 수 × 시간 × share — 정수 + 남은 확률', () => {
     const IX = BALANCE.provisional.idle;
     const y = idleYield(5);
-    const k = 5 * IX.share * IX.fullHour.gear;
+    const k = 5 * IX.rateMin * IX.fullHour.gear;
     expect(y.gear).toBe(Math.floor(k));
     expect(y.gearChance).toBeCloseTo(k - Math.floor(k), 6);
     // GDD 193장 17: 미리 보기는 확정 개수만 — 범위('0~1개')는 안 보인다
@@ -168,6 +168,7 @@ describe('119장 5 대기 보상 장비', () => {
 
   it('받으면 장비가 보관함에 들어오고(일반 전투 드롭표·지금 단계 권장 ★) 런 로그에 남는다', () => {
     const s = newSaveData('hollow', 1);
+    { s.shared.unlocks.gear = 0; s.shared.unlocks.weapon = 0; } // C.840: 장비·무기 해금 뒤 (해금 전엔 드롭 없음)
     s.nest.hunger = 0;
     s.nest.weakened = false;
     s.idlePending = { from: s.lastSeenAt, hours: 5, activeHours: 5 };
@@ -176,7 +177,8 @@ describe('119장 5 대기 보상 장비', () => {
     const r = claimIdle(s, s.lastSeenAt + 5 * HOUR, () => 0)!;
     const want = y.gear + (y.gearChance > 0 ? 1 : 0); // rand 0 = 남은 확률 굴림 성공
     expect(r.gear).toBe(want);
-    expect(s.shared.gear.items.length - n0).toBe(want);
+    const sold = s.runLog.gear.filter((g) => g.source === 'idle' && g.kind === 'autoSell').length; // C.773: 가방이 차면 바로 판매
+    expect(s.shared.gear.items.length - n0 + sold).toBe(want);
     const logs = s.runLog.gear.filter((g) => g.source === 'idle');
     expect(logs).toHaveLength(want);
     expect(logs.every((g) => g.star === 1)).toBe(true);

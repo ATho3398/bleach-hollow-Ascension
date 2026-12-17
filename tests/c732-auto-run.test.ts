@@ -21,11 +21,11 @@ describe('C.732 ④ 자동 진행 = 환생 1회부터', () => {
     expect(autoRunUnlocked(3)).toBe(true);
   });
   it('모험 준비: 잠기면 자물쇠 + 짧은 표시, 눌러도 설정 창이 안 열린다 (app 도 같은 조건)', () => {
-    const plan = src('ui/planView.ts');
-    expect(plan).toContain("icon: autoLock ? 'i-lock' : 'i-loop'");
-    expect(plan).toContain('if (!autoLock) onAutoStart(');
+    const plan = src('ui/planView.ts') + src('ui/bha/departRow.ts'); // C.839
+    expect(plan).toContain("icon: lock ? 'i-lock' : 'i-loop'");
+    expect(plan).toContain('if (!lock) onAuto(');
     const app = src('ui/app.ts');
-    expect(app).toContain('if (save && autoRunUnlocked(save.rebirth.count)) openAutoRunSettings(');
+    expect(app).toContain('const autoLocked = !autoRunUnlocked(s.rebirth.count);'); // C.844·C.845: 설정 = 창 안 칸, [자동 진행] = 바로 출발
     expect(app).toContain("autoLocked: `환생 ${BALANCE.provisional.autoRun.minRebirths}회`");
   });
 });
@@ -133,7 +133,7 @@ describe('C.732 ③ 자동 진행 중 전투 입력 잠금', () => {
     expect(b).toContain('const offLock = registerLayer(lock, () => {});');
     expect(b).toContain('if (autoOn) autoResultTimer = window.setTimeout(() => { if (autoOn) finish(); }, AUTO_RESULT_MS);');
     const app = src('ui/app.ts');
-    expect(app).toContain('...(exp.branch?.auto ? { autoRun: { onStop: () => { setBranchAuto(exp, false); saveProgress(exp); } } } : {}),');
+    expect(app).toContain('...(exp.branch?.auto ? { autoRun: { onStop: () => { setBranchAuto(exp, false); saveProgress(exp); }, blocks: () => branchAutoBlocksOn(exp), onBlocks: (on: boolean) => setAutoBlocksLive(exp, on) } } : {}),'); // C.864 자동 블록 스위치
     // 폭주 연출도 자동 진행이면 저절로 [계속]
     expect(app).toContain('breakthroughView(root, faction, exp.risk, resume, exp.branch?.auto ? 2000 : undefined);');
     expect(src('ui/breakthroughView.ts')).toContain('if (autoMs !== undefined) window.setTimeout(() => { if (go.isConnected) go1(); }, autoMs);');

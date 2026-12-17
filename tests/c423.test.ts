@@ -45,7 +45,7 @@ describe('C.423 붕옥 단계 그림·스케치 배치', () => {
 
   it('스케치 배치: 왼쪽 = 붕옥 + 둘레 재료 3칸(선), 누르면 오른쪽 상세가 바뀐다 (오른쪽 세로 목록은 C.425 에 삭제)', () => {
     const v = read('src/ui/hogyokuView.ts');
-    for (const k of ["'bha-hgorb__lines'", "`bha-hgmat bha-hgmat--${m.id}", "b.onclick = () => pick(m.id)", "'bha-hgdetail'", 'trackDetail(save, m)']) expect(v).toContain(k);
+    for (const k of ["'bha-hgorb__lines'", "`bha-hgmat bha-hgmat--${m.id}", "b.onclick = () => pick(m.id)", "'bha-hgdetail'", 'trackEnhanceInfo(save, m, enhance, bulk)']) expect(v).toContain(k);
     expect(read('src/ui/bha/screens-lcd.css')).toMatch(/\.bha-hgdetail \{[^}]*overflow-y: auto/);
   });
 });

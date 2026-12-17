@@ -1,6 +1,7 @@
 // 보관함 (GDD 86장 4·5번, C.140): 산 것·얻은 것을 카테고리(음식·소모품·장비·스킨·타일·기타)별로 보여 주고, 보관함에서 쓰고(먹이·소모품) 끼운다(스킨·꾸밈).
 // 장비·스킨은 사면 바로 끼지 않는다 — 여기서 equip. 종족 무관: 이름은 종족 설정(먹이·리스크 게이지)·데이터, 수치는 balance.ts.
 // 화면(C.141 카드형 UI)은 inventoryOf 가 돌려준 목록만 그린다. 상점 품목·가격은 그대로(src/shop.ts).
+import { itemFlavor } from './itemDescs';
 import { BLUEPRINT_DESC, engraveDesc, refineDesc, TICKET_DESC } from './data/economy';
 import { BLUEPRINT_IDS, blueprintCost, blueprintName } from './engine/blueprint';
 import { matsText } from './smith';
@@ -25,9 +26,9 @@ import { battleItemBrief, battleItemText, evItemEffectText, conditionUpText, cur
 import { withBaseItemNames } from './data/factions';
 import type { SaveData } from './game';
 import { getPet, PET_IDS } from './data/pets';
-import { addPetTrait, affinityOf, enhancePetTrait, nextAffinityLaps, petBonus, petTraitEnhanceCost, petTraitGroup, petTraitSum, petTraitValue, petUniqueNumbers, petUpgradeCost, PET_MAX_LEVEL, PET_TRAIT_KINDS, petHealItemsOf, setActivePet, setActivePet2, setPetSkin, setPetTrait, upgradePet, type PetCarry, type PetUpKey } from './engine/pet';
+import { addPetTrait, affinityOf, enhancePetTrait, nextAffinityLaps, petBonus, petTraitEnhanceCost, petTraitGroup, petTraitSum, petTraitValue, petUniqueNumbers, petUniqTracks, petUpgradeCost, petUpgradeCostTo, PET_MAX_LEVEL, PET_TRAIT_KINDS, petHealItemsOf, setActivePet, setActivePet2, setPetSkin, setPetTrait, upgradePet, type PetCarry, type PetUpKey } from './engine/pet';
 import type { GearRecord, PetRecord } from './engine/runLog';
-import { ARMOR_TYPE_NAMES, ARMOR_TYPES, GEAR_GRADE_NAMES, GEAR_SLOTS, getGearLegend, getGearSpecial, slotsForKind, type ArmorType, type GearGrade, type GearKind, type GearSlot } from './data/gear';
+import { ARMOR_TYPE_NAMES, ARMOR_TYPES, armorItemLabel, GEAR_GRADE_NAMES, GEAR_SLOTS, getGearLegend, getGearSpecial, slotsForKind, type ArmorType, type GearGrade, type GearKind, type GearSlot } from './data/gear';
 import { costBlock, spendCost } from './smith';
 import { autoEquipPlan, enhanceCost, enhanceGear, enhanceMaterials, equipGear, equippedSlotOf, findGear, GEAR_OPTION_STATS, gearStatsOf, isIntStat, maxPlusOf, sellGearItem, unequipGear, type GearItem, type GearRoll, type GearStat } from './engine/gear';
 import { elementName, statName } from './data/elements';
@@ -110,6 +111,8 @@ export interface InventoryEntry {
   detail: string;
   /** 목록 칸의 짧은 효과 한 줄 (GDD 159장 25 — 음식·소모품). 없으면 detail */
   brief?: string;
+  /** 설명 문구 (그림 있는 상세 창 이름 아래 흐린 줄 — src/data/items/descs.json, C.815). 없으면 안 그림 */
+  flavor?: string;
   /** 누르면 할 수 있는 일: use = 쓰기(먹이·소모품), equip/unequip = 끼기·빼기(스킨·꾸밈), take/leave = 펫 데리고 가기·두고 가기, null = 보기만 */
   action: 'use' | 'equip' | 'unequip' | 'take' | 'leave' | null;
   /** 지금 못 쓰는 이유 (쓸 수 있으면 null) */
@@ -121,23 +124,23 @@ export interface InventoryEntry {
   /** 출정품 (GDD 241-D 5): 든 칸 번호들 (없으면 빈 배열) */
   sortie?: { slots: number[] };
   /** 장비 (GDD 91장): 등급 · 종류 · 낀 칸 (안 꼈으면 null) */
-  gear?: { grade: GearGrade; kind: GearKind; slot: GearSlot | null; legend?: string; name?: string };
+  gear?: { grade: GearGrade; kind: GearKind; slot: GearSlot | null; legend?: string; name?: string; opt?: string };
 }
 
 /** 소모품을 지금 못 쓰는 이유 */
 function consumableLock(save: SaveData, id: string, faction: Pick<FactionConfig, 'riskGaugeName'>): string | null {
   const e = consumableEffect(id);
-  if (!e) return '쓸 수 없다';
-  if (e.heal !== undefined && save.activeExpedition != null) return '모험 화면 [가방]에서 쓴다'; // 모험 중 = 걷기 가방·전투 [소모품] 칸 규칙 (GDD 5절)
-  if (save.activeExpedition != null) return '모험 중인 캐릭터에는 못 쓴다';
-  if (save.nest.dead) return `${CARE_STATUS_NAMES.dead} — 부활만 할 수 있다`;
+  if (!e) return '쓸 수 없습니다';
+  if (e.heal !== undefined && save.activeExpedition != null) return '모험 화면 [가방]에서 씁니다'; // 모험 중 = 걷기 가방·전투 [소모품] 칸 규칙 (GDD 5절)
+  if (save.activeExpedition != null) return '모험 중인 캐릭터에는 못 씁니다';
+  if (save.nest.dead) return `${CARE_STATUS_NAMES.dead} — 부활만 할 수 있습니다`;
   if (e.heal !== undefined) return healRoomLock(save); // 방(마을)에서도 쓴다 (GDD 5절 v6.491, C.760)
   if (e.medicine) return medicineNeeded(save, e.medicine) ? null : `${medicineStatusName(e.medicine)} 치료`; // 못 쓸 때도 '○○ 치료' — 흐림으로만 보인다 (C.698, '~가 아니다' 사유 글 없음)
   const helpsRisk = e.risk > 0 && save.nest.risk > kitRiskFloorOf(save.transcendentId);
   const helpsCond = e.condition > 0 && save.nest.condition < COND_MAX;
   const helpsCure = e.cure && save.nest.weakened;
   if (helpsRisk || helpsCond || helpsCure) return null;
-  return e.risk > 0 && e.condition === 0 ? `${faction.riskGaugeName} 이미 ${kitRiskFloorOf(save.transcendentId)}` : e.condition > 0 && e.risk === 0 ? '컨디션 이미 가득' : '쓸 필요가 없다';
+  return e.risk > 0 && e.condition === 0 ? `${faction.riskGaugeName} 이미 ${kitRiskFloorOf(save.transcendentId)}` : e.condition > 0 && e.risk === 0 ? '컨디션 이미 가득' : '쓸 필요가 없습니다';
 }
 
 /** 보관함 목록 (카테고리 순서 = ITEM_CATEGORIES). 장비는 C.150 부터 (GDD 91장) */
@@ -147,7 +150,7 @@ export function inventoryOf(save: SaveData, faction: FactionConfig, files?: read
   for (const f of FOOD_IDS) {
     const n = save.shared.food[f];
     if (n <= 0) continue;
-    out.push({ id: `food-${f}`, category: 'food', name: faction.foodNames[f], count: n, brief: foodBlurb(f, faction), detail: foodEffectText(f, faction) /* 효과 전부 (GDD 211장: 적힌 것 = 실제로 바뀌는 것) */, action: 'use', lock: save.activeExpedition != null ? '모험 중인 캐릭터에는 못 쓴다' : save.nest.dead ? `${CARE_STATUS_NAMES.dead} — 부활만 할 수 있다` : null });
+    out.push({ id: `food-${f}`, category: 'food', name: faction.foodNames[f], count: n, brief: foodBlurb(f, faction), detail: foodEffectText(f, faction) /* 효과 전부 (GDD 211장: 적힌 것 = 실제로 바뀌는 것) */, action: 'use', lock: save.activeExpedition != null ? '모험 중인 캐릭터에는 못 씁니다' : save.nest.dead ? `${CARE_STATUS_NAMES.dead} — 부활만 할 수 있습니다` : null });
   }
   // 소모품: 보관한 정화제·각성제·상인 소모품
   for (const id of CONSUMABLE_IDS) {
@@ -171,7 +174,7 @@ export function inventoryOf(save: SaveData, faction: FactionConfig, files?: read
     const slot = equippedSlotOf(save.shared.gear, it.uid);
     out.push({
       id: it.uid, category: 'equipment', name: gearName(it, faction), count: 1, detail: gearLineText(it, faction),
-      action: slot ? 'unequip' : 'equip', lock: save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null, gear: { grade: it.grade, kind: it.kind, slot, ...(it.legend ? { legend: it.legend } : {}), ...(it.name ? { name: it.name } : {}) },
+      action: slot ? 'unequip' : 'equip', lock: save.activeExpedition != null ? '모험 중에는 바꿀 수 없습니다' : null, gear: { grade: it.grade, kind: it.kind, slot, ...(it.legend ? { legend: it.legend } : {}), ...(it.name ? { name: it.name } : {}), ...(it.opt ? { opt: it.opt } : {}) },
     });
   }
   // 펫 (GDD 90장): 가진 펫, 1마리만 데리고 다닌다 — 이 종족 펫 목록(종족 설정 pets, C.569) 안에서만
@@ -179,7 +182,7 @@ export function inventoryOf(save: SaveData, faction: FactionConfig, files?: read
     const o = save.shared.pets.owned[id];
     if (!o) continue;
     const on = save.shared.pets.active === id || save.shared.pets.active2 === id; // 2번째 칸 (C.506)
-    out.push({ id, category: 'pet', name: petName(id, faction), count: 1, detail: `${on ? '데리고 다니는 중 · ' : ''}${petUniqueText({ id, level: affinityOf(o.laps), up: o.up }, faction)}`, action: on ? 'leave' : 'take', lock: save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null });
+    out.push({ id, category: 'pet', name: petName(id, faction), count: 1, detail: `${on ? '데리고 다니는 중 · ' : ''}${petUniqueText({ id, level: affinityOf(o.laps), up: o.up }, faction)}`, action: on ? 'leave' : 'take', lock: save.activeExpedition != null ? '모험 중에는 바꿀 수 없습니다' : null });
   }
   // 스킨·꾸밈: 가진 것 (이 종족이 입을 수 있는 스킨만), 끼기·빼기
   for (const c of COSMETIC_ITEMS) {
@@ -211,10 +214,11 @@ export function inventoryOf(save: SaveData, faction: FactionConfig, files?: read
   }
   // 기타: 수련권
   if (save.training.tickets > 0) out.push({ id: 'training-ticket', category: 'etc', name: getGoldItem('training-ticket')?.name ?? '수련권', count: save.training.tickets, detail: TICKET_DESC, action: null, lock: null });
+  for (const e of out) { const f = itemFlavor(e.id); if (f) e.flavor = f; } // 설명 문구 (C.815)
   return out.sort((a, b) => ITEM_CATEGORIES.indexOf(a.category) - ITEM_CATEGORIES.indexOf(b.category));
 }
 
-export type InventoryResult = { ok: true; detail: string; /** 먹이를 뱉음 (GDD 109장 6) */ spat?: boolean; /** 이 사용으로 풀린 상태이상 이름 (GDD 234장 1 — 이것만 알림) */ cured?: string[] } | { ok: false; reason: string };
+export type InventoryResult = { ok: true; detail: string; /** 과식 패널티를 받음 (C.915, GDD 3-5 v6.631) */ overfed?: boolean; /** 이 사용으로 풀린 상태이상 이름 (GDD 234장 1 — 이것만 알림) */ cured?: string[] } | { ok: false; reason: string };
 
 /** 지금 걸린 상태이상 (빈사·쇠약·피곤 — 사망은 물건으로 못 푼다) */
 function statusesOf(save: Pick<SaveData, 'nest'>): (keyof typeof CARE_STATUS_NAMES)[] {
@@ -228,28 +232,32 @@ function curedNames(before: (keyof typeof CARE_STATUS_NAMES)[], save: Pick<SaveD
   return before.filter((k) => !now.includes(k)).map((k) => CARE_STATUS_NAMES[k]);
 }
 
-/** 같은 먹이 거절 이유 (GDD 234장 3) */
-export const SAME_FOOD_REFUSED = '같은 걸 연달아 먹지 않는다 — 10분 뒤에 다시';
-/** 배부름 가득 (GDD 243장 6): 먹이 그대로 */
-export const FULLY_FED = '배부르다 — 더는 못 먹는다';
+/** 과식 안내 (C.915, GDD 3-5 v6.631 — 합니다체, provisional): 제목 · 내용(교감 −n · 다음 모험 최대 체력 −m%) */
+export const OVERFED_TITLE = '과식했습니다';
+export function overfedDetail(): string {
+  const O = BALANCE.provisional.nest.overfeed;
+  return `교감 −${O.bondLoss} · 다음 모험 최대 체력 −${Math.round(O.maxHpCut * 100)}%`;
+}
+/** 과식 알림 띠 한 줄 (띠는 한 줄이라 meta 가 툴팁으로 숨는다 — 패널티를 제목에 같이) */
+export function overfedToastTitle(): string {
+  return `${OVERFED_TITLE} · ${overfedDetail()}`;
+}
 
 /** 보관함에서 쓴다: 먹이(`food-<종류>`) = 먹이 주기, 소모품 = 효과를 지금 캐릭터에 바로. 실패하면 아무것도 바뀌지 않는다 */
 export function useInventoryItem(save: SaveData, faction: FactionConfig, id: string): InventoryResult {
   if (id.startsWith('food-')) {
     const f = id.slice(5) as FoodId;
-    if (!(FOOD_IDS as readonly string[]).includes(f)) return { ok: false, reason: '모르는 음식이다' };
-    if (save.activeExpedition != null) return { ok: false, reason: '모험 중인 캐릭터에는 못 쓴다' };
-    if (save.nest.dead) return { ok: false, reason: `${CARE_STATUS_NAMES.dead} — 부활만 할 수 있다` };
+    if (!(FOOD_IDS as readonly string[]).includes(f)) return { ok: false, reason: '모르는 음식입니다' };
+    if (save.activeExpedition != null) return { ok: false, reason: '모험 중인 캐릭터에는 못 씁니다' };
+    if (save.nest.dead) return { ok: false, reason: `${CARE_STATUS_NAMES.dead} — 부활만 할 수 있습니다` };
     const before = statusesOf(save);
     const fed = feedNest(save, f);
-    if (!fed) return { ok: false, reason: '먹을 것이 없다' };
-    if (fed === 'refused') return { ok: false, reason: SAME_FOOD_REFUSED }; // 같은 먹이 10분 2개 (GDD 234장 3): 먹이 그대로
-    if (fed === 'full') return { ok: false, reason: FULLY_FED }; // 배부름 가득 (GDD 243장 6): 먹이 그대로
-    if (fed === 'spat') return { ok: true, detail: '더는 못 먹어 — 뱉었다(먹이는 그대로)', spat: true }; // C.411: 뱉어도 먹이는 안 줄어든다
+    if (!fed) return { ok: false, reason: '먹을 것이 없습니다' };
+    if (fed === 'overfed') return { ok: true, detail: overfedDetail(), overfed: true }; // 과식 (C.915): 먹이는 먹었다 — 패널티 안내
     return { ok: true, detail: `${faction.fullnessName} ${Math.max(0, 100 - Math.round(save.nest.hunger))}`, cured: curedNames(before, save) }; // 화면은 배부름 = 100 − 허기 (C.63, GDD 100장 #58)
   }
   const e = consumableEffect(id);
-  if (!e || (save.shared.items[id] ?? 0) <= 0) return { ok: false, reason: '가진 소모품이 아니다' };
+  if (!e || (save.shared.items[id] ?? 0) <= 0) return { ok: false, reason: '가진 소모품이 아닙니다' };
   const lock = consumableLock(save, id, faction);
   if (lock) return { ok: false, reason: lock };
   const before = statusesOf(save);
@@ -275,7 +283,7 @@ export function useInventoryItem(save: SaveData, faction: FactionConfig, id: str
 
 /** 방 체력이 이미 상한이면 회복 물건을 쓰지 않는다 (물건 소모 없음). 빈사면 상한 = 최대 체력 10% (GDD 3-6·5절 v6.491) */
 export const HEAL_FULL_LOCK = '체력 이미 가득';
-export const HEAL_DYING_CAP_LOCK = `${CARE_STATUS_NAMES.collapsed} 중에는 체력 ${Math.round(BALANCE.provisional.nest.care.dying.hpFraction * 100)}%까지만 찬다`;
+export const HEAL_DYING_CAP_LOCK = `${CARE_STATUS_NAMES.collapsed} 중에는 체력 ${Math.round(BALANCE.provisional.nest.care.dying.hpFraction * 100)}%까지만 찹니다`;
 function healRoomLock(save: Pick<SaveData, 'nest'>): string | null {
   if (homeHpOf(save.nest) < homeHpCap(save.nest) - 1e-9) return null;
   return save.nest.collapsed ? HEAL_DYING_CAP_LOCK : HEAL_FULL_LOCK;
@@ -292,8 +300,8 @@ export function healItemText(id: string): string {
 export function useHealItemOnWalk(save: SaveData, exp: { hpFraction?: number; status?: string; pet?: PetCarry | null }, id: string): { ok: true; from: number; to: number } | { ok: false; reason: string } {
   const f0 = healItemFraction(id);
   const f = f0 === null ? null : f0 * (1 + petTraitSum(exp.pet).heal); // 회복력 공통 특성 (GDD 9-4 v6.377, C.650)
-  if (f === null) return { ok: false, reason: '회복 물건이 아니다' };
-  if ((save.shared.items[id] ?? 0) <= 0) return { ok: false, reason: '가진 물건이 아니다' };
+  if (f === null) return { ok: false, reason: '회복 물건이 아닙니다' };
+  if ((save.shared.items[id] ?? 0) <= 0) return { ok: false, reason: '가진 물건이 아닙니다' };
   const from = Math.min(1, Math.max(0, exp.hpFraction ?? 1));
   if (from >= 1 - 1e-9) return { ok: false, reason: '체력 이미 가득' };
   const to = Math.min(1, from + f);
@@ -312,21 +320,21 @@ const isHealItem = (id: string | null): boolean => id !== null && healItemFracti
 /** 모험 중 끼운 소모품을 지금 못 쓰는 이유 (GDD 212장 1·2). 쓸 수 있으면 null — 칸이 비었음 · 다 떨어짐 · 이번 바퀴에 이미 씀 */
 export function lapItemLock(save: Pick<SaveData, 'shared'>, exp: LapItemExp): string | null {
   const id = save.shared.battleItem;
-  if (!id) return '소모품 칸이 비었다 — 바퀴 끝 창에서 끼운다';
-  if ((save.shared.items[id] ?? 0) <= 0) return `${consumableName(id)} — 다 떨어졌다`;
+  if (!id) return '소모품 칸이 비었습니다 — 바퀴 끝 창에서 끼웁니다';
+  if ((save.shared.items[id] ?? 0) <= 0) return `${consumableName(id)} — 다 떨어졌습니다`;
   if (lapItemUsed(exp, isHealItem(id))) return LAP_ITEM_USED;
   return null;
 }
 
 /** 이번 바퀴에 끼운 소모품을 썼을 때 이유 한 줄 (걷기 가방·전투 [소모품] 같은 말, GDD 212장 2) */
-export const LAP_ITEM_USED = '이번 바퀴에 이미 썼다 — 다음 바퀴에 다시 1번';
+export const LAP_ITEM_USED = '이번 바퀴에 이미 썼습니다 — 다음 바퀴에 다시 1번';
 
 /** 걷기 중 가방에서 쓰기 (GDD 144장 3 + 212장 1·2): 소모품 칸에 끼운 회복 물건만, 이번 바퀴에 아직 안 썼을 때. 쓰면 바퀴 사용을 남긴다(런 로그 lapItems) */
 export function useSlotItemOnWalk(save: SaveData, exp: LapItemExp, id: string): { ok: true; from: number; to: number } | { ok: false; reason: string } {
-  if (save.shared.battleItem !== id) return { ok: false, reason: '소모품 칸에 끼운 것만 쓴다 — 바퀴 끝 창에서 바꾼다' };
+  if (save.shared.battleItem !== id) return { ok: false, reason: '소모품 칸에 끼운 것만 씁니다 — 바퀴 끝 창에서 바꿉니다' };
   const lock = lapItemLock(save, exp);
   if (lock) return { ok: false, reason: lock };
-  if (healItemFraction(id) === null) return { ok: false, reason: '전투 중에만 쓴다' }; // 각성제 등
+  if (healItemFraction(id) === null) return { ok: false, reason: '전투 중에만 씁니다' }; // 각성제 등
   const r = useHealItemOnWalk(save, exp, id);
   if (r.ok) markLapItem(exp, id, 'walk', true);
   return r;
@@ -335,12 +343,12 @@ export function useSlotItemOnWalk(save: SaveData, exp: LapItemExp, id: string): 
 /** 모험 소모품 칸 상태 한 줄 (걷기 가방 머리·바퀴 끝 창, GDD 212장 2·3): "중형 회복약 ×2 · 이번 바퀴 1번" · "이번 바퀴에 썼다" · "비었다" */
 export function lapItemLine(save: Pick<SaveData, 'shared'>, exp: LapItemExp, when = '이번 바퀴'): string {
   const id = save.shared.battleItem;
-  if (!id) return '소모품 칸이 비었다 — 바퀴 끝 창에서 끼운다';
+  if (!id) return '소모품 칸이 비었습니다 — 바퀴 끝 창에서 끼웁니다';
   const n = save.shared.items[id] ?? 0;
   const head = `${consumableName(id)} ×${n}`;
-  if (n <= 0) return `${head} · 다 떨어졌다`;
+  if (n <= 0) return `${head} · 다 떨어졌습니다`;
   const left = lapItemUsesLeft(exp, isHealItem(id));
-  return left <= 0 ? `${head} · ${LAP_ITEM_USED}` : `${head} · ${when} ${exp.branch ? 1 : left}번 쓸 수 있다`;
+  return left <= 0 ? `${head} · ${LAP_ITEM_USED}` : `${head} · ${when} ${exp.branch ? 1 : left}번 쓸 수 있습니다`;
 }
 
 /** 출발 때 빈 소모품 칸 자동 채움 (GDD 193장 6 → 212장 4: 모험 중 자동 채움·고르기는 없고 출발 때 빈 칸일 때만). 넣었으면 true */
@@ -398,7 +406,7 @@ export function evItemBrief(id: string, faction: Pick<FactionConfig, 'id'>): str
 
 /** 노력치 품목을 지금 못 쓰는 이유: 둥지(가방)에서만 — 원정 중 불가 */
 export function evItemLock(save: Pick<SaveData, 'activeExpedition'>): string | null {
-  return save.activeExpedition != null ? '모험 중에는 못 쓴다 — 둥지에서 쓴다' : null;
+  return save.activeExpedition != null ? '모험 중에는 못 씁니다 — 둥지에서 씁니다' : null;
 }
 
 /** 사용 창 미리보기: 고른 능력치에 count 개를 쓰면 — 노력치·능력치 쓰기 전·후, 한 번에 쓸 수 있는 최대 */
@@ -418,13 +426,13 @@ export function evItemPreview(save: SaveData, id: string, stat: StatId, count: n
 /** 노력치 품목을 count 개 쓴다 (사용 창 확인): 가진 수·최대·둥지만 다시 확인 → 노력치 반영 · 가방에서 빼기 · 런 로그 evItems 'use'. 실패하면 아무것도 안 바뀐다 */
 export function useEvItems(save: SaveData, id: string, stat: StatId, count: number, nowMs: number = Date.now()): { ok: true; delta: number; count: number } | { ok: false; reason: string } {
   const it = evItemOf(id);
-  if (!it || it.kind === 'traitReset') return { ok: false, reason: '노력치 품목이 아니다' };
+  if (!it || it.kind === 'traitReset') return { ok: false, reason: '노력치 품목이 아닙니다' };
   const lock = evItemLock(save);
   if (lock) return { ok: false, reason: lock };
   if (it.kind === 'resetAll') {
     // 노력치 전체 초기화권 (코딩393, GDD 8-1 v6.413): 한 장 = 모든 능력치 상한에 세는 노력치 0
-    if ((save.shared.items[id] ?? 0) < 1) return { ok: false, reason: '가진 것이 없다' };
-    if (evItemMaxUse(save.evolution, id, stat, 1) < 1) return { ok: false, reason: '깎을 노력치가 없다' };
+    if ((save.shared.items[id] ?? 0) < 1) return { ok: false, reason: '가진 것이 없습니다' };
+    if (evItemMaxUse(save.evolution, id, stat, 1) < 1) return { ok: false, reason: '깎을 노력치가 없습니다' };
     const before = evTotal(evCounted(save.evolution));
     const delta = applyEvItem(save.evolution, id, stat, 1);
     takeItem(save, id);
@@ -434,8 +442,8 @@ export function useEvItems(save: SaveData, id: string, stat: StatId, count: numb
   const s = it.kind === 'book' ? it.stat : stat;
   const n = Math.floor(count);
   const max = evItemMaxUse(save.evolution, id, s, save.shared.items[id] ?? 0);
-  if (n < 1) return { ok: false, reason: '쓸 개수를 고른다' };
-  if (max < 1) return { ok: false, reason: it.kind === 'book' ? '노력치 상한 — 더 오르지 않는다' : '깎을 노력치가 없다' };
+  if (n < 1) return { ok: false, reason: '쓸 개수를 고르세요' };
+  if (max < 1) return { ok: false, reason: it.kind === 'book' ? '노력치 상한 — 더 오르지 않습니다' : '깎을 노력치가 없습니다' };
   if (n > max) return { ok: false, reason: `한 번에 최대 ${max}개` };
   const before = save.evolution.ev[s];
   const delta = evItemDelta(save.evolution, id, s, n);
@@ -448,11 +456,11 @@ export function useEvItems(save: SaveData, id: string, stat: StatId, count: numb
 
 /** 특성 초기화권으로 비울 수 있는 특성 (코딩393, GDD 8-6): 못 쓰면 이유 */
 export function traitResetChoices(save: SaveData): { ok: true; ids: string[] } | { ok: false; reason: string } {
-  if ((save.shared.items[TRAIT_RESET_ID] ?? 0) < 1) return { ok: false, reason: '가진 것이 없다' };
+  if ((save.shared.items[TRAIT_RESET_ID] ?? 0) < 1) return { ok: false, reason: '가진 것이 없습니다' };
   const lock = evItemLock(save);
   if (lock) return { ok: false, reason: lock };
   const ids = traitResetTargets(save.evolution);
-  return ids.length > 0 ? { ok: true, ids } : { ok: false, reason: '비울 특성이 없다' };
+  return ids.length > 0 ? { ok: true, ids } : { ok: false, reason: '비울 특성이 없습니다' };
 }
 
 /** 특성 초기화권을 쓴다 (사용 창 확인): 둥지에서만 · 고른 특성 칸 1개 비우기 → 가방에서 1장 빼기 · 런 로그 traitResets + evItems 'use'. 실패하면 아무것도 안 바뀐다 */
@@ -586,26 +594,52 @@ export function petTraitText(kind: string, plus: number, factionId: string): str
 /** 펫 강화 (GDD 9-4 v6.377, C.650): 골드, 실패 없음. 막히면 이유. 런 로그 pets upgrade */
 export function upgradePetWithGold(save: SaveData, id: string, key: PetUpKey, nowMs: number = Date.now()): { ok: true; level: number } | { ok: false; reason: string } {
   const o = save.shared.pets.owned[id];
-  if (!o) return { ok: false, reason: '없는 펫이다' };
-  if (save.activeExpedition != null) return { ok: false, reason: '모험 중에는 강화할 수 없다' };
-  const cost = petUpgradeCost(key, o.up[key]);
+  if (!o) return { ok: false, reason: '없는 펫입니다' };
+  if (save.activeExpedition != null) return { ok: false, reason: '모험 중에는 강화할 수 없습니다' };
+  if (key === 'uniq' && petUniqTracks(id) === 0) return { ok: false, reason: '이 펫의 고유 특성은 강화가 없습니다' };
+  const cost = petUpgradeCost(key, o.up[key], id);
   if (cost === null) return { ok: false, reason: '최대 강화' };
-  if (key === 'uspd' && petUniqueSpeedName(id) === null) return { ok: false, reason: '이 펫은 상시 효과라 속도 강화가 없다' };
-  if (key === 'uval' && !petUniqueHasValue(id)) return { ok: false, reason: '이 펫의 고유 특성은 수치가 없어 수치 강화가 없다' };
-  if (save.shared.tradeCoins < cost) return { ok: false, reason: `골드가 ${cost - save.shared.tradeCoins} 모자라다` };
+  if (save.shared.tradeCoins < cost) return { ok: false, reason: `골드가 ${cost - save.shared.tradeCoins} 모자랍니다` };
   if (!upgradePet(save.shared.pets, id, key)) return { ok: false, reason: '최대 강화' };
   save.shared.tradeCoins -= cost;
   save.runLog.pets.push({ at: nowMs, factionId: save.factionId, kind: 'upgrade', petId: id, up: key, level: o.up[key], gold: cost });
   return { ok: true, level: o.up[key] };
 }
 
+/** 펫 일괄 강화 (C.820 GDD 9-4 v6.538 — 사용자 2026-12-10 "펫 강화 버튼 만들어서, 누르면 그냥 일괄로 강화되게 해라"): 축마다 목표 단계까지 한 번에.
+ *  합계 골드가 모자라면 아무것도 안 함. 런 로그 = 단계마다 upgrade 한 줄(옛 기록과 같은 꼴) */
+export function upgradePetBulk(save: SaveData, id: string, targets: Partial<Record<PetUpKey, number>>, nowMs: number = Date.now()): { ok: true; gold: number } | { ok: false; reason: string } {
+  const o = save.shared.pets.owned[id];
+  if (!o) return { ok: false, reason: '없는 펫입니다' };
+  if (save.activeExpedition != null) return { ok: false, reason: '모험 중에는 강화할 수 없습니다' };
+  let total = 0;
+  const steps: [PetUpKey, number][] = [];
+  for (const [k, to] of Object.entries(targets) as [PetUpKey, number][]) {
+    if (!(to > o.up[k])) continue;
+    if (k === 'uniq' && petUniqTracks(id) === 0) return { ok: false, reason: '이 펫의 고유 특성은 강화가 없습니다' };
+    const c = petUpgradeCostTo(k, o.up[k], to, id);
+    if (c === null) return { ok: false, reason: '최대 강화를 넘습니다' };
+    total += c;
+    steps.push([k, to]);
+  }
+  if (steps.length === 0) return { ok: false, reason: '올릴 것이 없습니다' };
+  if (save.shared.tradeCoins < total) return { ok: false, reason: `골드가 ${total - save.shared.tradeCoins} 모자랍니다` };
+  for (const [k, to] of steps) while (o.up[k] < to) {
+    const cost = petUpgradeCost(k, o.up[k], id)!;
+    upgradePet(save.shared.pets, id, k);
+    save.shared.tradeCoins -= cost;
+    save.runLog.pets.push({ at: nowMs, factionId: save.factionId, kind: 'upgrade', petId: id, up: k, level: o.up[k], gold: cost });
+  }
+  return { ok: true, gold: total };
+}
+
 /** 공통 특성 얻기 (골드 common.getGold, 고른 종류). 런 로그 traitGet */
 export function buyPetTrait(save: SaveData, kind: string, petId = '', nowMs: number = Date.now()): { ok: true; uid: string } | { ok: false; reason: string } {
   const cost = BALANCE.provisional.pets.common.getGold;
-  if (!PET_TRAIT_KINDS.includes(kind)) return { ok: false, reason: '없는 특성이다' };
-  if (save.shared.tradeCoins < cost) return { ok: false, reason: `골드가 ${cost - save.shared.tradeCoins} 모자라다` };
+  if (!PET_TRAIT_KINDS.includes(kind)) return { ok: false, reason: '없는 특성입니다' };
+  if (save.shared.tradeCoins < cost) return { ok: false, reason: `골드가 ${cost - save.shared.tradeCoins} 모자랍니다` };
   const uid = addPetTrait(save.shared.pets, kind);
-  if (!uid) return { ok: false, reason: '없는 특성이다' };
+  if (!uid) return { ok: false, reason: '없는 특성입니다' };
   save.shared.tradeCoins -= cost;
   save.runLog.pets.push({ at: nowMs, factionId: save.factionId, kind: 'traitGet', petId, trait: kind, uid, gold: cost });
   return { ok: true, uid };
@@ -614,11 +648,11 @@ export function buyPetTrait(save: SaveData, kind: string, petId = '', nowMs: num
 /** 공통 특성 강화 (골드). 런 로그 traitEnhance */
 export function enhancePetTraitWithGold(save: SaveData, uid: string, nowMs: number = Date.now()): { ok: true; plus: number } | { ok: false; reason: string } {
   const t = save.shared.pets.traits.find((x) => x.uid === uid);
-  if (!t) return { ok: false, reason: '없는 특성이다' };
-  if (save.activeExpedition != null) return { ok: false, reason: '모험 중에는 강화할 수 없다' };
+  if (!t) return { ok: false, reason: '없는 특성입니다' };
+  if (save.activeExpedition != null) return { ok: false, reason: '모험 중에는 강화할 수 없습니다' };
   const cost = petTraitEnhanceCost(t.plus);
   if (cost === null) return { ok: false, reason: `최대 강화 (+${BALANCE.provisional.pets.common.maxPlus})` };
-  if (save.shared.tradeCoins < cost) return { ok: false, reason: `골드가 ${cost - save.shared.tradeCoins} 모자라다` };
+  if (save.shared.tradeCoins < cost) return { ok: false, reason: `골드가 ${cost - save.shared.tradeCoins} 모자랍니다` };
   if (!enhancePetTrait(save.shared.pets, uid)) return { ok: false, reason: '최대 강화' };
   save.shared.tradeCoins -= cost;
   save.runLog.pets.push({ at: nowMs, factionId: save.factionId, kind: 'traitEnhance', petId: '', trait: t.kind, uid, level: t.plus, gold: cost });
@@ -627,11 +661,11 @@ export function enhancePetTraitWithGold(save: SaveData, uid: string, nowMs: numb
 
 /** 공통 특성 끼기·빼기 (uid null = 빼기). 원정 중엔 못 바꾼다. 런 로그 traitEquip/traitUnequip */
 export function equipPetTrait(save: SaveData, petId: string, slot: number, uid: string | null, nowMs: number = Date.now()): { ok: true } | { ok: false; reason: string } {
-  if (save.activeExpedition != null) return { ok: false, reason: '모험 중에는 바꿀 수 없다' };
+  if (save.activeExpedition != null) return { ok: false, reason: '모험 중에는 바꿀 수 없습니다' };
   const prev = save.shared.pets.owned[petId]?.slots[slot] ?? null;
   const r = setPetTrait(save.shared.pets, petId, slot, uid);
-  if (r === 'unique') return { ok: false, reason: '부활은 한 펫에 1개만 낄 수 있다' };
-  if (r !== true) return { ok: false, reason: '바꿀 수 없다' };
+  if (r === 'unique') return { ok: false, reason: '부활은 한 펫에 1개만 낄 수 있습니다' };
+  if (r !== true) return { ok: false, reason: '바꿀 수 없습니다' };
   const t = (u: string) => save.shared.pets.traits.find((x) => x.uid === u)?.kind;
   if (uid) save.runLog.pets.push({ at: nowMs, factionId: save.factionId, kind: 'traitEquip', petId, uid, trait: t(uid), slot });
   else if (prev) save.runLog.pets.push({ at: nowMs, factionId: save.factionId, kind: 'traitUnequip', petId, uid: prev, trait: t(prev), slot });
@@ -698,7 +732,7 @@ export function petSlotOf(save: Pick<SaveData, 'shared'>, id: string): 0 | 1 | 2
 export function petNoticeOf(rec: PetRecord, faction: Pick<FactionConfig, 'petNames' | 'riskGaugeName' | 'id'>): { eyebrow: string; title: string; meta?: string } | null {
   const name = petName(rec.petId, faction);
   switch (rec.kind) {
-    case 'get': return { eyebrow: '펫', title: `새 펫: ${name}`, meta: `${rec.source === 'evolution' ? '첫 진화 선물' : rec.source === 'rebirth' ? '첫 환생 선물' : rec.source === 'wanderer' ? '우라하라' : '모험 바퀴 끝 보상'} · 가방 장비 탭 펫에서 데리고 간다` };
+    case 'get': return { eyebrow: '펫', title: `새 펫: ${name}`, meta: `${rec.source === 'evolution' ? '첫 진화 선물' : rec.source === 'rebirth' ? '첫 환생 선물' : rec.source === 'wanderer' ? '우라하라' : '모험 바퀴 끝 보상'} · 가방 장비 탭 펫에서 데리고 갑니다` };
     case 'level': return { eyebrow: '펫', title: `${name} 친밀도 ${rec.level}/${PET_MAX_LEVEL}`, meta: petEffectText(rec.petId, rec.level ?? 1, faction) };
     case 'dupGold': return { eyebrow: '펫', title: `이미 있는 ${name} → 골드 +${rec.gold ?? 0}` };
     default: return null;
@@ -748,7 +782,8 @@ export function gearName(it: Pick<GearItem, 'grade' | 'kind'> & { plus?: number;
   const opt = it.opt ? `${gearOptName(it.opt, faction)} ` : '';
   // 일반 장신구는 등급 글자 없이 옵션만('힘 장신구', 가칭) — 장신구는 일반·영웅·전설 (사용자 2026-12-05)
   const grade = it.kind === 'accessory' && it.grade === 'normal' ? '' : `${GEAR_GRADE_NAMES[it.grade]} `;
-  return `${lg?.name ?? it.name ?? `${grade}${opt}${gearKindName(it.kind, faction)}`}${it.plus ? ` +${it.plus}` : ''}`; // 고정 이름(낡은 장비, GDD 243장 3)이 있으면 그것
+  const own = it.kind === 'armor' && it.grade !== 'legendary' ? armorItemLabel(it.opt, it.grade) : null; // '퀸시 제복(레어)' (GDD 9-1 v6.514)
+  return `${lg?.name ?? it.name ?? own ?? `${grade}${opt}${gearKindName(it.kind, faction)}`}${it.plus ? ` +${it.plus}` : ''}`; // 고정 이름(낡은 장비, GDD 243장 3)이 있으면 그것
 }
 
 /** 줄 하나 문구: "힘 +5" · "치명 +1.5%" · "회피 +2%" · "장착 블록 등장 +3%p" · "받는 피해 −3%" · "불 피해 +7%" · "모든 속성 피해 +3%" */
@@ -831,9 +866,9 @@ export function unequipGearItem(save: SaveData, uid: string, nowMs: number = Dat
 /** 강화 (전설만 — 골드 + 그 장비 재료, 실패 없음, GDD 9-2). 막히면 이유 */
 export function enhanceGearItem(save: SaveData, uid: string, nowMs: number = Date.now()): { ok: true; plus: number; gold: number } | { ok: false; reason: string } {
   const it = findGear(save.shared.gear, uid);
-  if (!it) return { ok: false, reason: '없는 장비다' };
+  if (!it) return { ok: false, reason: '없는 장비입니다' };
   const cost = enhanceCost(it);
-  if (cost === null) return { ok: false, reason: it.legend ? '전설은 공통 효과 줄마다 강화한다' : maxPlusOf(it.grade) === 0 ? '강화는 전설 장비만 할 수 있다' : `최대 강화 (+${BALANCE.provisional.gear.maxPlus})` };
+  if (cost === null) return { ok: false, reason: it.legend ? '전설은 공통 효과 줄마다 강화합니다' : maxPlusOf(it.grade) === 0 ? '강화는 전설 장비만 할 수 있습니다' : `최대 강화 (+${BALANCE.provisional.gear.maxPlus})` };
   // 전설 강화 = 그 장비 재료 + 골드 (C.663, 사용자 "제작이랑 이 옵션들 강화에 그 장비 재료가 필요한거") — 이름 장비만 재료를 쓴다
   const mats = enhanceMaterials(it) ?? {};
   const blocked = costBlock(save, mats, cost);
@@ -937,22 +972,4 @@ export function autoEquipGear(save: SaveData, nowMs: number = Date.now()): numbe
   return n;
 }
 
-/** 일괄 판매 대상 (GDD 108장 4번): 노말 등급 · 안 낀 것 */
-export function bulkSellTargets(save: Pick<SaveData, 'shared'>): GearItem[] {
-  const g = save.shared.gear;
-  return g.items.filter((i) => i.grade === 'normal' && !equippedSlotOf(g, i.uid));
-}
-
-/** 일괄 판매: 대상 전부 판다. { count, gold } */
-export function bulkSellGear(save: SaveData, nowMs: number = Date.now()): { count: number; gold: number } {
-  if (save.activeExpedition != null) return { count: 0, gold: 0 };
-  let count = 0;
-  let gold = 0;
-  for (const it of bulkSellTargets(save)) {
-    const g = sellGearEntry(save, it.uid, nowMs);
-    if (g === null) continue;
-    count++;
-    gold += g;
-  }
-  return { count, gold };
-}
+// 옛 가방 일괄 판매(노말·안 낀 것, GDD 108장 4번)는 삭제 (C.773) — 일괄 판매는 상점 [판매] 탭에만 (sell.ts sellBulk, GDD 5-7)

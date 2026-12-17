@@ -1,0 +1,524 @@
+{
+ "shots": [
+  "battle-cat-attack-mid.png",
+  "battle-cat-stand.png",
+  "battle-dog-attack-mid.png",
+  "battle-dog-stand.png",
+  "room-arrancar-dog.png",
+  "room-gillian-cat.png",
+  "room-hollow-cat.png",
+  "room-hollow-dog.png",
+  "room-shini-cat.png",
+  "room-shini-dog.png",
+  "room-shini0-cat.png"
+ ],
+ "errors": [],
+ "room": {
+  "hollow-cat": {
+   "roomFit": "418,59",
+   "pet": {
+    "x": 451,
+    "y": 203,
+    "w": 67,
+    "h": 67
+   },
+   "hogyoku": {
+    "x": 519,
+    "y": 216,
+    "w": 87,
+    "h": 101
+   },
+   "bag": {
+    "x": 233,
+    "y": 208,
+    "w": 96,
+    "h": 110
+   },
+   "overlapHogyoku": 0,
+   "overlapBag": 0,
+   "translate": "-5px 17px",
+   "zPet": "0",
+   "body": {
+    "x": 286,
+    "y": -14,
+    "w": 273,
+    "h": 294
+   }
+  },
+  "hollow-dog": {
+   "roomFit": "418,59",
+   "pet": {
+    "x": 450,
+    "y": 204,
+    "w": 67,
+    "h": 67
+   },
+   "hogyoku": {
+    "x": 519,
+    "y": 216,
+    "w": 87,
+    "h": 101
+   },
+   "bag": {
+    "x": 233,
+    "y": 208,
+    "w": 96,
+    "h": 110
+   },
+   "overlapHogyoku": 0,
+   "overlapBag": 0,
+   "translate": "-6px 18px",
+   "zPet": "0",
+   "body": {
+    "x": 286,
+    "y": -14,
+    "w": 273,
+    "h": 294
+   }
+  },
+  "shini-cat": {
+   "roomFit": "421,22",
+   "pet": {
+    "x": 424,
+    "y": 203,
+    "w": 67,
+    "h": 67
+   },
+   "hogyoku": {
+    "x": 519,
+    "y": 216,
+    "w": 87,
+    "h": 101
+   },
+   "bag": {
+    "x": 233,
+    "y": 208,
+    "w": 96,
+    "h": 110
+   },
+   "overlapHogyoku": 0,
+   "overlapBag": 0,
+   "translate": "-32px 17px",
+   "zPet": "0",
+   "body": {
+    "x": 306,
+    "y": 27,
+    "w": 231,
+    "h": 249
+   }
+  },
+  "shini-dog": {
+   "roomFit": "421,22",
+   "pet": {
+    "x": 424,
+    "y": 204,
+    "w": 67,
+    "h": 67
+   },
+   "hogyoku": {
+    "x": 519,
+    "y": 216,
+    "w": 87,
+    "h": 101
+   },
+   "bag": {
+    "x": 233,
+    "y": 208,
+    "w": 96,
+    "h": 110
+   },
+   "overlapHogyoku": 0,
+   "overlapBag": 0,
+   "translate": "-32px 18px",
+   "zPet": "0",
+   "body": {
+    "x": 306,
+    "y": 27,
+    "w": 231,
+    "h": 249
+   }
+  },
+  "gillian-cat": {
+   "roomFit": "417,39",
+   "pet": {
+    "x": 433,
+    "y": 203,
+    "w": 67,
+    "h": 67
+   },
+   "hogyoku": {
+    "x": 519,
+    "y": 216,
+    "w": 87,
+    "h": 101
+   },
+   "bag": {
+    "x": 233,
+    "y": 208,
+    "w": 96,
+    "h": 110
+   },
+   "overlapHogyoku": 0,
+   "overlapBag": 0,
+   "translate": "-23px 17px",
+   "zPet": "0",
+   "body": {
+    "x": 273,
+    "y": -40,
+    "w": 299,
+    "h": 322
+   }
+  },
+  "arrancar-dog": {
+   "roomFit": "421,21",
+   "pet": {
+    "x": 423,
+    "y": 204,
+    "w": 67,
+    "h": 67
+   },
+   "hogyoku": {
+    "x": 519,
+    "y": 216,
+    "w": 87,
+    "h": 101
+   },
+   "bag": {
+    "x": 233,
+    "y": 208,
+    "w": 96,
+    "h": 110
+   },
+   "overlapHogyoku": 0,
+   "overlapBag": 0,
+   "translate": "-33px 18px",
+   "zPet": "0",
+   "body": {
+    "x": 306,
+    "y": 27,
+    "w": 231,
+    "h": 249
+   }
+  },
+  "shini0-cat": {
+   "roomFit": "422,21",
+   "pet": {
+    "x": 423,
+    "y": 203,
+    "w": 67,
+    "h": 67
+   },
+   "hogyoku": {
+    "x": 519,
+    "y": 216,
+    "w": 87,
+    "h": 101
+   },
+   "bag": {
+    "x": 233,
+    "y": 208,
+    "w": 96,
+    "h": 110
+   },
+   "overlapHogyoku": 0,
+   "overlapBag": 0,
+   "translate": "-33px 17px",
+   "zPet": "0",
+   "body": {
+    "x": 306,
+    "y": 27,
+    "w": 231,
+    "h": 249
+   }
+  }
+ },
+ "entry": {
+  "hollow-cat": [
+   {
+    "new": true,
+    "t": 9
+   },
+   {
+    "t": 9,
+    "x": 451,
+    "y": 203,
+    "vis": true
+   },
+   {
+    "new": true,
+    "t": 831
+   },
+   {
+    "t": 831,
+    "x": 454,
+    "y": 199,
+    "vis": false
+   },
+   {
+    "t": 896,
+    "x": 454,
+    "y": 203,
+    "vis": false
+   },
+   {
+    "t": 918,
+    "x": 451,
+    "y": 203,
+    "vis": true
+   }
+  ],
+  "hollow-dog": [
+   {
+    "new": true,
+    "t": 1
+   },
+   {
+    "t": 1,
+    "x": 450,
+    "y": 204,
+    "vis": true
+   },
+   {
+    "new": true,
+    "t": 798
+   },
+   {
+    "t": 798,
+    "x": 448,
+    "y": 200,
+    "vis": false
+   },
+   {
+    "t": 849,
+    "x": 448,
+    "y": 204,
+    "vis": false
+   },
+   {
+    "t": 871,
+    "x": 450,
+    "y": 204,
+    "vis": true
+   }
+  ],
+  "shini-cat": [
+   {
+    "new": true,
+    "t": 6
+   },
+   {
+    "t": 6,
+    "x": 424,
+    "y": 203,
+    "vis": true
+   },
+   {
+    "new": true,
+    "t": 806
+   },
+   {
+    "t": 806,
+    "x": 454,
+    "y": 199,
+    "vis": false
+   },
+   {
+    "t": 874,
+    "x": 454,
+    "y": 203,
+    "vis": false
+   },
+   {
+    "t": 888,
+    "x": 424,
+    "y": 203,
+    "vis": true
+   }
+  ],
+  "shini-dog": [
+   {
+    "new": true,
+    "t": 7
+   },
+   {
+    "t": 7,
+    "x": 424,
+    "y": 204,
+    "vis": true
+   },
+   {
+    "new": true,
+    "t": 837
+   },
+   {
+    "t": 837,
+    "x": 448,
+    "y": 200,
+    "vis": false
+   },
+   {
+    "t": 887,
+    "x": 424,
+    "y": 204,
+    "vis": true
+   }
+  ],
+  "gillian-cat": [
+   {
+    "new": true,
+    "t": 8
+   },
+   {
+    "t": 8,
+    "x": 433,
+    "y": 203,
+    "vis": true
+   },
+   {
+    "new": true,
+    "t": 797
+   },
+   {
+    "t": 797,
+    "x": 454,
+    "y": 199,
+    "vis": false
+   },
+   {
+    "t": 834,
+    "x": 454,
+    "y": 203,
+    "vis": false
+   },
+   {
+    "t": 846,
+    "x": 433,
+    "y": 203,
+    "vis": true
+   }
+  ],
+  "arrancar-dog": [
+   {
+    "new": true,
+    "t": 12
+   },
+   {
+    "t": 12,
+    "x": 423,
+    "y": 204,
+    "vis": true
+   },
+   {
+    "new": true,
+    "t": 842
+   },
+   {
+    "t": 842,
+    "x": 448,
+    "y": 200,
+    "vis": false
+   },
+   {
+    "t": 890,
+    "x": 423,
+    "y": 204,
+    "vis": true
+   }
+  ],
+  "shini0-cat": [
+   {
+    "new": true,
+    "t": 8
+   },
+   {
+    "t": 8,
+    "x": 423,
+    "y": 203,
+    "vis": true
+   },
+   {
+    "new": true,
+    "t": 798
+   },
+   {
+    "t": 798,
+    "x": 454,
+    "y": 199,
+    "vis": false
+   },
+   {
+    "t": 847,
+    "x": 454,
+    "y": 203,
+    "vis": false
+   },
+   {
+    "t": 860,
+    "x": 423,
+    "y": 203,
+    "vis": true
+   }
+  ]
+ },
+ "battle": {
+  "cat": {
+   "idle": {
+    "feetY": 233.6,
+    "x": 658.8,
+    "bottom": 249,
+    "src": "pet-yoruichi-cat-stand.webp",
+    "z": "0",
+    "cls": "bha-pet bha-pet--buddy has-art bha-pet--battle is-walk-art",
+    "clip": {
+     "x": 437,
+     "y": 58,
+     "width": 320,
+     "height": 190
+    }
+   },
+   "attack": {
+    "frames": 52,
+    "xMin": 634.8,
+    "xMax": 662.8,
+    "bottomMin": 249,
+    "bottomMax": 249,
+    "idleBottom": 249
+   }
+  },
+  "dog": {
+   "idle": {
+    "feetY": 233.4,
+    "x": 594.8,
+    "bottom": 246,
+    "src": "pet-kukkapuro-stand.webp",
+    "z": "0",
+    "cls": "bha-pet bha-pet--buddy has-art bha-pet--battle is-walk-art",
+    "clip": {
+     "x": 437,
+     "y": 58,
+     "width": 320,
+     "height": 190
+    }
+   },
+   "attack": {
+    "frames": 52,
+    "xMin": 570.8,
+    "xMax": 598.8,
+    "bottomMin": 246,
+    "bottomMax": 246,
+    "idleBottom": 246
+   }
+  }
+ },
+ "battleBefore": {
+  "cat": {
+   "feetY": 233.8,
+   "src": "pet-yoruichi-cat.webp"
+  },
+  "dog": {
+   "feetY": 233.4,
+   "src": "pet-kukkapuro.webp"
+  }
+ },
+ "note": "room 은 MODE=room, battle 은 MODE=battle 로 따로 돌린 결과를 합침(battleBefore = 고치기 전 코드 같은 스크립트). entry = 이어하기 뒤 방(t≈0) + 가방 열고 닫아 방 복귀(t≈800ms~) 매 프레임 펫 좌표 변화 기록, vis=false 는 자리 잡기 전 숨김"
+}

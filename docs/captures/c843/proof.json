@@ -1,0 +1,41 @@
+{
+  "errors": [],
+  "facts": {
+    "01-1-1-all.png": {
+      "laps": 2,
+      "steps": [
+        4,
+        4
+      ],
+      "total": 8,
+      "goal": [
+        "exit",
+        "boss"
+      ]
+    },
+    "02-1-4-all.png": {
+      "laps": 2,
+      "steps": [
+        6,
+        6
+      ],
+      "total": 12,
+      "goal": [
+        "exit",
+        "boss"
+      ]
+    },
+    "03-2-1-all.png": {
+      "laps": 2,
+      "steps": [
+        8,
+        8
+      ],
+      "total": 16,
+      "goal": [
+        "exit",
+        "boss"
+      ]
+    }
+  }
+}

@@ -73,7 +73,7 @@ describe('노력치 전체 초기화권', () => {
     expect(s.shared.items['ev-reset-all']).toBeUndefined();
     expect(s.runLog.evItems!.at(-1)).toMatchObject({ kind: 'use', itemId: 'ev-reset-all', stat: 'all', delta: -67 });
     s.shared.items['ev-reset-all'] = 1;
-    expect(useEvItems(s, 'ev-reset-all', 'hp', 1)).toEqual({ ok: false, reason: '깎을 노력치가 없다' });
+    expect(useEvItems(s, 'ev-reset-all', 'hp', 1)).toEqual({ ok: false, reason: '깎을 노력치가 없습니다' });
   });
   it('둥지에서만', () => {
     const s = newSaveData('hollow', 1);
@@ -131,7 +131,7 @@ describe('특성 초기화권 = 고른 특성 칸 1개 비우기 (U-22, 마스�
   });
   it('가진 것 없음 · 모험 중 · 비울 것 없음 = 못 씀 · 모르는 특성 막힘', () => {
     const s = fullSave();
-    expect(traitResetChoices(s)).toEqual({ ok: false, reason: '가진 것이 없다' });
+    expect(traitResetChoices(s)).toEqual({ ok: false, reason: '가진 것이 없습니다' });
     s.shared.items['trait-reset'] = 1;
     expect(useTraitReset(s, 'el:water').ok).toBe(false);
     const u = fullSave();
@@ -140,7 +140,7 @@ describe('특성 초기화권 = 고른 특성 칸 1개 비우기 (U-22, 마스�
     expect(traitResetChoices(u).ok).toBe(false);
     const e = newSaveData('hollow', 1);
     e.shared.items['trait-reset'] = 1;
-    expect(traitResetChoices(e)).toEqual({ ok: false, reason: '비울 특성이 없다' });
+    expect(traitResetChoices(e)).toEqual({ ok: false, reason: '비울 특성이 없습니다' });
   });
   it('설명 = 효과 한 줄', () => {
     expect(evItemEffectText('trait-reset', 'hollow')).toBe('특성 칸 1개 비우기');
@@ -148,22 +148,22 @@ describe('특성 초기화권 = 고른 특성 칸 1개 비우기 (U-22, 마스�
 });
 
 describe('파는 곳', () => {
-  it('우라하라 전설 칸 1500골드 · 대장장이 레시피 (전체 = −10 재료 3배 + 1500 · 특성 = 보스 재료 + 2000)', () => {
+  it('우라하라 전설 칸 37500골드 · 대장장이 레시피 (전체 = −10 재료 3배 + 37500 · 특성 = 보스 재료 + 50000) — C.915 ×25', () => {
     expect(getWandererItem('w-trait-reset')).toMatchObject({ grade: 'legendary', kind: 'evReset', item: 'trait-reset' });
-    expect(BALANCE.provisional.wanderer.items['w-trait-reset']!.price).toBe(1500);
+    expect(BALANCE.provisional.wanderer.items['w-trait-reset']!.price).toBe(37500);
     expect(SMITH_ITEM_IDS).toEqual(['ev-reset-1', 'ev-reset-10', 'ev-reset-all', 'trait-reset']);
     const ten = itemRecipe('ev-reset-10')!;
     const all = itemRecipe('ev-reset-all')!;
     for (const [m, n] of Object.entries(ten.mats)) expect(all.mats[m]).toBe(n * 3);
-    expect(all.gold).toBe(1500);
-    expect(itemRecipe('trait-reset')!.gold).toBe(2000);
+    expect(all.gold).toBe(37500);
+    expect(itemRecipe('trait-reset')!.gold).toBe(50000);
   });
   it('대장장이 소모품 제작 → 가방', () => {
     const s = newSaveData('hollow', 1);
     s.shared.unlocks = { ...(s.shared.unlocks ?? {}), smith: 1 };
     const r = itemRecipe('trait-reset')!;
     for (const [m, n] of Object.entries(r.mats)) s.shared.items[m] = n;
-    s.shared.tradeCoins = 2000;
+    s.shared.tradeCoins = 50000; // C.915 ×25
     expect(craftItem(s, 'trait-reset').ok).toBe(true);
     expect(s.shared.items['trait-reset']).toBe(1);
     expect(s.shared.tradeCoins).toBe(0);

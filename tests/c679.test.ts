@@ -29,26 +29,28 @@ const run = (s: CombatState, seconds: number): CombatEvent[] => {
 };
 
 describe('환생 노력치 상한 (8-1·11-4)', () => {
-  it('4단계 총 상한 = 3200 + 340 × min(환생, 5): 0·1·5·6·9회 = 3200·3540·4900·4900·4900', () => {
-    expect([0, 1, 5, 6, 9].map((n) => evCaps(3, undefined, n).total)).toEqual([3200, 3540, 4900, 4900, 4900]);
-    expect([0, 1, 5, 6, 9].map(lastTierEvCapTotal)).toEqual([3200, 3540, 4900, 4900, 4900]);
+  it('4단계 총 상한 = 3200 + 환생 상한 몫 합 (C.870 — 몫은 능력치별·이번 생 노력치 비례)', () => {
+    expect([0, 340, 1700].map((n) => evCaps(3, undefined, n).total)).toEqual([3200, 3540, 4900]);
+    expect([0, 340, 1700].map(lastTierEvCapTotal)).toEqual([3200, 3540, 4900]);
   });
   it('1~3단계 상한은 환생과 무관', () => {
     for (const t of [0, 1, 2]) expect(evCaps(t, undefined, 5).total).toBe(evCaps(t).total);
   });
-  it('세이브 칸 없이 rebirth.count 로: 불러올 때 거울(evolution.rebirths)을 맞춘다', () => {
+  it('옛 세이브(evCapBonus 칸 없음): 횟수 × 340 을 똑같이 나눠 이어 쓰고, 거울(evolution.evCapBonus)을 맞춘다', () => {
     const s = newSaveData('hollow', 1);
     s.evolution.tierIndex = 3;
     s.rebirth.count = 4;
-    delete s.evolution.rebirths;
+    delete (s.rebirth as { evCapBonus?: unknown }).evCapBonus;
+    delete s.evolution.evCapBonus;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
     expect(m.meta.format).toBe(SAVE_FORMAT_VERSION);
-    expect(m.evolution.rebirths).toBe(4);
+    expect(m.evolution.evCapBonus).toBe(340 * 4);
     expect(evCapsOf(m.evolution).total).toBe(3200 + 340 * 4);
   });
   it('환생 확인 창 한 줄: 2회 → 3회 = 3880 → 4220, 5회부터 최대', () => {
-    expect(rebirthCapText(2)).toBe('노력치 상한 3880 → 4220');
-    expect(rebirthCapText(5)).toBe('노력치 상한 최대 (4900)');
+    expect(rebirthCapText(2, 680, 340)).toBe('노력치 상한 3880 → 4220');
+    expect(rebirthCapText(2, 680, 100)).toBe('노력치 상한 3880 → 3980');
+    expect(rebirthCapText(5, 1700, 0)).toBe('노력치 상한 최대 (4900)');
   });
 });
 

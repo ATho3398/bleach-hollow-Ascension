@@ -352,7 +352,7 @@ describe('토르멘타 (뇌·탄) — 자기장 필드', () => {
     expect(evoStat(s, 'foeAttackSlow')).toBeCloseTo(n.slow!, 6);
     let skips = 0;
     for (let i = 0; i < 100; i++) if (evoFoeSlowSkip(s)) skips++;
-    expect(skips).toBe(Math.round(100 * n.slow!));
+    expect(Math.abs(skips - 100 * n.slow!)).toBeLessThanOrEqual(1); // C.907 공속 −10%: 0.1 누적 부동소수 오차로 9~10
   });
   it('2체인 2번 연달아 → 강화 필드 5초(초당 2% · 마법방어 −15% · 공속 −20%, 보통 필드를 대신) — 블록 피해가 오른다', () => {
     // 옛 C.515 = 필드 3개 동시(field n=2 를 미리 넣고 2→3) → 새 규칙: 2체인 2번 연달아

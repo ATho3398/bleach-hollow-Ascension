@@ -31,7 +31,7 @@ export function continueWords(nx: number): string {
   const s = lapScale(nx);
   const harder = s.hp > 1 || s.attack > 1;
   const richer = lapRewardMult(nx) > 1;
-  const head = harder && richer ? '적이 세지고 보상이 는다' : harder ? '적이 세진다' : richer ? '보상이 는다' : '적과 보상이 그대로다';
+  const head = harder && richer ? '적이 세지고 보상이 늡니다' : harder ? '적이 세집니다' : richer ? '보상이 늡니다' : '적과 보상이 그대로입니다';
   return `다음 바퀴: ${head}${winHealOf(nx) > 0 ? ' · 이기면 회복' : ''}`;
 }
 

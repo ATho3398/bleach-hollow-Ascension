@@ -1,19 +1,19 @@
 // 전투 연습 (U-4): 연습 결과 화면. 연습 전투 화면 자체는 battleView, 수련장 입구는 trainingHallView (GDD 8-9 v6.205, C.542).
 import { pickFaction, type EnemyDef, type EnemyPatternKind } from '../data/schema';
 import { traitName } from '../data/traits';
+import { ENEMY_PATTERN_NAMES } from '../data/enemies';
 import { comboOf, isBasicBlockId, elapsedSeconds, sourceOf, type CombatState } from '../engine/combat';
 import type { FactionConfig } from '../engine/faction';
 import { button, el, icon, panel } from './bha/dom';
 import { splitApp } from './bha/split';
 import { iconInfo, val, type IconInfoRow } from './bha/expedition';
 import { battleLabels, comboBlockLabel, liberationBlockLabel, skillBlockLabel } from './labels';
-import { devText, shownName } from './displayName';
+import { shownName } from './displayName';
 import { asBack } from './bha/screenBack';
 
 /** 연습 목록용 패턴 이름 (임시 표시) */
-export const PATTERN_LABEL: Record<EnemyPatternKind, string> = {
-  basic: '기본형', swift: '속공형', sturdy: '단단형', 'heavy-seal': '강공격·봉인', 'heavy-chain': '연속 강공격', stance: '방어 자세·반격',
-};
+/** 적 패턴 표시 이름 = 데이터(src/data/enemies/patternNames.json) 그대로 — C.805 하드코딩 제거 */
+export const PATTERN_LABEL: Readonly<Record<EnemyPatternKind, string>> = ENEMY_PATTERN_NAMES;
 // 옛 수련장 훈련 인형 입구 practiceEntryView([전투 들어가기] 하나 + 규칙 4줄, C.471)는 수련장 목록 화면(trainingHallView, GDD 8-9 v6.205 C.542)으로 대체 —
 // 방 물건 → 목록 화면 → 훈련 인형 [시작] = 전투 + 적 설정 창 (창 안내 글은 testModeArena 의 note)
 
@@ -45,7 +45,7 @@ export function practiceResultView(root: HTMLElement, faction: FactionConfig, en
     mark,
     el('span', 'bha-label', `연습 결과 · ${name}`),
     el('h1', 'bha-result__title', won ? '승리' : labels.defeatState),
-    el('p', 'bha-result__reason', won ? `${name}을(를) 쓰러뜨렸다.` : s.lossReason === 'timeout' ? '시간 제한을 넘겼다.' : s.lossReason === 'executed' ? '처형을 막지 못했다.' : '체력이 다했다.'),
+    el('p', 'bha-result__reason', won ? `${name}을(를) 쓰러뜨렸습니다.` : s.lossReason === 'timeout' ? '시간 제한을 넘겼습니다.' : s.lossReason === 'executed' ? '처형을 막지 못했습니다.' : '체력이 다했습니다.'),
   );
 
   const rows: IconInfoRow[] = [
@@ -63,8 +63,7 @@ export function practiceResultView(root: HTMLElement, faction: FactionConfig, en
   ];
 
   const seed = el('p', 'bha-faint bha-center bha-num bha-seedline');
-  if (devText()) seed.append(`시드 ${s.seed} · `, icon('i-check', 'sm'), ' 기록이 런 로그에 저장됐다'); // 시드·런 로그 = 테스트 모드만 (GDD 176장 21)
-  else seed.append(icon('i-check', 'sm'), ' 기록을 남겼다');
+  seed.append(icon('i-check', 'sm'), ' 기록을 남겼습니다');
   const dock = el('div', 'bha-dock');
   const two = el('div', 'bha-dock__row bha-dock__row--two');
   two.append(

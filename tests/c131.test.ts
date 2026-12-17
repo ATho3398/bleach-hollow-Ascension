@@ -15,7 +15,7 @@ describe('C.131 상태 화면·방·블록', () => {
     expect(lcd).toContain("['crit', '치명타 확률', pctText(crit)]");
     expect(lcd).toContain("['critDmg', '치명타 데미지', mulText(v.critMul)]");
     expect(lcd).toContain("group('basic', '공격 속도', convTo ?? shown.aspd.text, cc.basic)");
-    expect(lcd).toContain("group('block', '블록 생성 속도', shown.bspd.text, cc.block)");
+    expect(lcd).toContain("group('block', '블록 속도', shown.bspd.text, cc.block)");
     expect(lcd).toContain('critChanceMax');
   });
   it.each([['hollow', hollow], ['shinigami', shinigami]])('%s: 밖으로(옛 출발 문)가 맨 왼쪽, 수련장은 옛 문 자리', (_n, f) => {

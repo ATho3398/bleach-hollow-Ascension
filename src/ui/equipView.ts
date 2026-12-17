@@ -1,6 +1,6 @@
 // 가방 '장비' 탭 (GDD 108장 C.179 장비 화면 → 109장 4번 C.180 가방 첫 탭으로 옮김).
 // 왼쪽 = 캐릭터 외형 + 착용 칸 60×66 — 3 + 3 (GDD 9-1 v6.384, 사용자 2026-12-05 "소모품 위치 방어구 밑으로 옮겨서 장비칸에서 3 3으로"): 왼쪽 세로 방어구·소모품·펫(펫 2) / 오른쪽 세로 장신구 1·2·3 (무기는 가방 '무기' 탭, 신발 삭제) + 이름·단계 (리디자인 v2 S14 — 능력치 줄은 상세 창으로, 241-D 2·3 장신구 3·펫 칸),
-// 오른쪽 = 탭(전체·방어구·장신구·펫 — 좁히지 않고 가로 드래그) + 바둑판 4열, 아래 고정 줄(보관 개수·[정렬]·[자동 착용]·[일괄 판매]).
+// 오른쪽 = 탭(전체·방어구·장신구·펫 — 좁히지 않고 가로 드래그) + 바둑판 4열, 아래 고정 줄(보관 개수·[정렬]·[자동 착용] — 판매는 상점 [판매] 탭에만).
 // 조작: ▲▼ = 차례로 고르기, 좌우 키 = 왼쪽 칸 ↔ 오른쪽 바둑판(탭 위에서는 탭 바꾸기), ✓ = 상세 창(착용·해제·강화·판매), 뒤로 = 가방 닫기 → 방. 끌어다 칸에 놓기(C.149 슬롯 화면과 같은 enableDrag).
 // 종족 무관 — 칸·화면 이름은 종족 설정 gearSlotNames·gearScreen, 판정·기록은 inventory.ts·engine/gear.ts.
 import { BALANCE } from '../config/balance';
@@ -13,11 +13,12 @@ import { weaponCarryOf } from '../weapon';
 import { statConvertNote } from '../home';
 import { getMaterial } from '../data/materials';
 import { costBlock } from '../smith';
+import { costBody, goldCard, materialCards } from './bha/costCards';
 import { carryOfItems, enhanceCost, enhanceMaterials, equippedSlotOf, findGear, gearLinesOf, gearScore, gearStatsOf, isIntStat, maxPlusOf, sellGold, type GearItem, type GearStat } from '../engine/gear';
 import { artSkinOf, noEvolutionLabel, petSlotsOf, statBonusOf, type SaveData, artTierIndexOf } from '../game';
 import { evoExtraPetPower } from '../data/evolution/uniques';
 import {
-  autoEquipGear, bulkSellGear, bulkSellTargets, consumableName, enhanceGearItem, equipGearItem, gearGradeName, gearKindName, gearLineLabel, gearLinesText, gearName, gearSlotName, gearStatText,
+  autoEquipGear, consumableName, enhanceGearItem, equipGearItem, gearGradeName, gearKindName, gearLineLabel, gearLinesText, gearName, gearSlotName, gearStatText,
   choosePet, choosePet2, petSlotOf, inventoryOf, ownedBattleItems, petAffinityText, petEffectText, petName, sellGearEntry, setBattleItem, sortedGear, unequipGearItem,
 } from '../inventory';
 import { affinityOf } from '../engine/pet';
@@ -28,12 +29,12 @@ import { gateHint, gateOpen } from '../unlockGate';
 import { edgeCue, enableDragScroll } from './bha/dragScroll';
 import { battleItemBrief } from '../shop';
 import { pickDialog } from './pickDialog';
+import { registerLayer } from './bha/overlayHost';
 import { shownName } from './displayName';
 import { confirmDialog } from './confirmDialog';
 import { button, h, icon, iconImage } from './bha/dom';
 import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, fitArt, pixelFit } from './bha/itemUi';
-import { consumableArt } from './bha/lootGrid';
-import { itemArtKey, itemArtSrc } from './bha/itemArt';
+import { itemArtKey } from './bha/itemArt';
 import { artIcon } from './bha/artIcon';
 import { showToast } from './bha/nest';
 import { roomCharArt } from './bha/room';
@@ -44,7 +45,7 @@ type EquipTab = 'all' | GearKind | 'pet';
 type SortMode = 'grade' | 'kind' | 'plus';
 const SORT_NAMES: Record<SortMode, string> = { grade: '등급순', kind: '종류순', plus: '강화순' };
 /** 화면 사이에 남는 UI 상태 (탭·정렬). focus = 다시 그린 뒤 하이라이트를 돌려줄 칸·카드 (GDD 109장 1번: 안 그러면 첫 칸 무기로 돌아갔다) */
-const ui: { tab: EquipTab; sort: SortMode; focus: string | null } = { tab: 'all', sort: 'grade', focus: null };
+const ui: { tab: EquipTab; sort: SortMode; focus: string | null; slot: string | null } = { tab: 'all', sort: 'grade', focus: null, slot: null };
 
 export function equipTitle(faction: Pick<FactionConfig, 'gearScreen'>): string {
   return faction.gearScreen?.title ?? '장비';
@@ -55,17 +56,21 @@ export function battleSlotName(faction: Pick<FactionConfig, 'gearScreen'>): stri
 
 /** 장비 그림: 종류 아이콘 + 등급 색 (그림 파일은 나중 — GDD 91장 8번) */
 /** 장비 아이콘 id (GDD 14-4 v6.459, C.729): 전설(이름 장비) 제 그림 `gear-<전설 id>` → 노말~영웅 종류 그림 `gear-<종류>` → 종류 아이콘. 그림 파일이 없으면 다음 것 */
-export function gearIconId(kind: GearKind, grade: string, legend?: string, name?: string): string {
+/** opt = 옵션 종류(방어구 5종·장신구 옵션): 노말~영웅에 옵션별 그림 `gear-<종류>-<옵션>` 이 있으면 종류 그림보다 먼저 (GDD 9-1 v6.512, C.788 — 체력 방어구 = 흰 옷) */
+export function gearIconId(kind: GearKind, grade: string, legend?: string, name?: string, opt?: string): string {
   const named = legend ? undefined : gearNamedByName(name, kind); // 이름 있는 영웅 장비(부대장 완장)도 제 그림
   const own = legend ? `gear-${legend}` : named ? `gear-${named.id}` : '';
   if (own && iconImage(own)?.src) return own;
+  if (grade === 'legendary') return GEAR_KIND_ICONS[kind];
+  const byOpt = opt ? `gear-${kind}-${opt}` : '';
+  if (byOpt && iconImage(byOpt)?.src) return byOpt;
   const byKind = `gear-${kind}`;
-  return grade !== 'legendary' && iconImage(byKind)?.src ? byKind : GEAR_KIND_ICONS[kind];
+  return iconImage(byKind)?.src ? byKind : GEAR_KIND_ICONS[kind];
 }
 /** 장비 그림 (C.741, GDD 9-1 v6.471 — 사용자 2026-12-09 "장비도 좆만해서 하나도 안보이고"): 그림 파일이 있으면 칸 맞춤 그림(fitArt — 여백 뺀 그림이 칸의 약 80%, 정수 배율),
  *  그림 없는 기본 아이콘(방패·토끼 등)은 같은 칸 비율로 키운 아이콘(bha-itemart--fiticon). 칸 = 부모 그림 자리 */
-export function gearArt(kind: GearKind, grade: string, legend?: string, name?: string): HTMLElement {
-  const id = gearIconId(kind, grade, legend, name);
+export function gearArt(kind: GearKind, grade: string, legend?: string, name?: string, opt?: string): HTMLElement {
+  const id = gearIconId(kind, grade, legend, name, opt);
   const src = iconImage(id)?.src;
   const a = src ? fitArt(src) : iconArt(id);
   if (!src) a.classList.add('bha-itemart--fiticon');
@@ -130,45 +135,98 @@ export function wearActions(faction: FactionConfig, save: SaveData, uid: string,
   const g = save.shared.gear;
   const it = findGear(g, uid)!;
   const slot = equippedSlotOf(g, uid);
-  const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null;
+  const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없습니다' : null;
   const actions: Parameters<typeof itemDialog>[0]['actions'] = [];
   if (slot) {
     actions.push({ key: 'unequip', label: () => '해제', variant: 'ghost', disabled: locked !== null, onClick: () => { close(); if (unequipGearItem(save, uid)) changed(); } });
   } else {
-    const many = slotsForKind(it.kind).length > 1;
-    for (const s of slotsForKind(it.kind)) {
-      const cur = g.equipped[s] ? findGear(g, g.equipped[s]!) : undefined;
-      const accLock = it.kind === 'accessory' && !gateOpen(save, 'accessory') ? gateHint(faction, 'accessory') : null; // 241-0 수정: 장신구 = 해방 클리어 후
-      actions.push({
-        key: `equip-${s}`, label: () => (many ? `${gearSlotName(s, faction)}에 착용${cur ? ' (교체)' : ''}` : `착용${cur ? ' (교체)' : ''}`), variant: 'primary', disabled: locked !== null || accLock !== null, note: accLock ?? undefined,
-        onClick: () => {
-          close();
-          if (equipGearItem(save, uid, s)) changed(); // 착용 알림은 뺐다 (GDD 233장 5) — 칸·능력치 줄이 바뀐다
-        },
-      });
-    }
+    // 칸이 여럿인 종류(장신구 1·2·3) = [착용] 하나 → 칸 고르기 상태(다른 곳 어둡게·그 칸들만 반짝) — 빈 칸이 있어도 자동으로 넣지 않고 사용자가 고른다
+    // (C.772, 사용자 2026-12-09 "장신구 1에끼기 2에끼기 이거 별로야. 착용하기 누르면 그때 장신구 창 선택 가능하게 수정. 그 다른 곳 회색처리되고, 장신구창 3개만 반짝이면서 선택하는 방식으로")
+    const slots = slotsForKind(it.kind);
+    const accLock = it.kind === 'accessory' && !gateOpen(save, 'accessory') ? gateHint(faction, 'accessory') : null; // 241-0 수정: 장신구 = 해방 클리어 후
+    const full = slots.every((s) => g.equipped[s] != null);
+    actions.push({
+      key: 'equip', label: () => `착용${full ? ' (교체)' : ''}`, variant: 'primary', disabled: locked !== null || accLock !== null, note: accLock ?? undefined,
+      onClick: () => {
+        close();
+        // 착용 알림은 뺐다 (GDD 233장 5) — 칸·능력치 줄이 바뀐다
+        if (slots.length === 1) { if (equipGearItem(save, uid, slots[0]!)) changed(); return; }
+        pickGearSlot(faction, save, slots, (s) => { if (equipGearItem(save, uid, s)) changed(); });
+      },
+    });
   }
   return actions;
 }
 
+/** 칸 고르기 상태 (C.772, GDD 9-3): 가방 장비 탭이 떠 있으면 화면을 어둡게 덮고 고를 수 있는 칸(slots)만 위로 올려 반짝인다.
+ *  칸을 누르면(기기 ▲▼·✓ 도) onPick, 덮개·다른 곳·뒤로(◀·Esc) = 취소. 장비 탭이 없는 화면(다른 목록에서 연 상세 창)은 칸 목록 창으로 고른다 */
+export function pickGearSlot(faction: FactionConfig, save: SaveData, slots: readonly GearSlot[], onPick: (s: GearSlot) => void): void {
+  const g = save.shared.gear;
+  const label = (s: GearSlot) => {
+    const cur = g.equipped[s] ? findGear(g, g.equipped[s]!) : undefined;
+    return `${gearSlotName(s, faction)} · ${cur ? gearName(cur, faction) : '비어 있음'}`;
+  };
+  const doll = document.querySelector<HTMLElement>('.bha-equip-page .bha-eqdoll');
+  const page = doll?.closest<HTMLElement>('.bha-equip-page') ?? null;
+  const targets = doll ? slots.map((s) => doll.querySelector<HTMLButtonElement>(`.bha-eqslot[data-slot="${s}"]`)) : [];
+  if (!doll || !page || targets.some((t) => !t)) {
+    pickDialog({ title: '착용할 칸 고르기', body: '', options: slots.map((s) => ({ key: s, label: label(s), onPick: () => onPick(s) })) });
+    return;
+  }
+  const veil = h('div', 'bha-slotpick');
+  veil.dataset.slotPick = '';
+  veil.append(h('b', 'bha-slotpick__hint', '착용할 칸을 고르세요'));
+  let done = false;
+  const end = () => {
+    if (done) return;
+    done = true;
+    unreg();
+    veil.remove();
+    page.classList.remove('is-slotpick');
+    for (const t of targets) { t!.classList.remove('is-pickable'); t!.removeAttribute('data-pick'); }
+    page.removeEventListener('click', onClick, true);
+    page.removeEventListener('pointerdown', onDown, true);
+    window.removeEventListener('keydown', onKey, true);
+  };
+  const onDown = (e: Event) => { if (!(e.target as Element).closest('.bha-eqslot.is-pickable')) e.stopPropagation(); }; // 끌기 시작 막기
+  const onClick = (e: Event) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const t = (e.target as Element).closest<HTMLElement>('.bha-eqslot.is-pickable');
+    end();
+    if (t?.dataset.slot) onPick(t.dataset.slot as GearSlot);
+  };
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); end(); } };
+  page.classList.add('is-slotpick');
+  for (const t of targets) { t!.classList.add('is-pickable'); t!.dataset.pick = ''; }
+  page.append(veil);
+  page.addEventListener('click', onClick, true);
+  page.addEventListener('pointerdown', onDown, true);
+  window.addEventListener('keydown', onKey, true);
+  // 기기 선택 버튼: 고를 칸들의 세로줄을 레이어로 등록(▲▼ = 칸 사이, ✓ = 누름, ◀ = 취소)
+  const col = targets[0]!.parentElement!;
+  const unreg = registerLayer(col, end);
+  targets[0]!.focus({ preventScroll: true });
+}
+
 /** 장비 상세 창 (기존 보관함·상태 화면 상세 창을 옮겨 옴, GDD 91장 5·6번 + 108장 4번 비교 ▲▼): [착용](장신구는 칸 둘)/[해제] · [강화 골드 n] · [판매] */
-export function openGear(faction: FactionConfig, save: SaveData, uid: string, changed: () => void): void {
+export function openGear(faction: FactionConfig, save: SaveData, uid: string, changed: () => void, instant = false): void {
   const g = save.shared.gear;
   const it = findGear(g, uid);
   if (!it) return;
-  if (it.legend && it.opts) return openLegendGear(faction, save, uid, changed, 0); // 전설 = 고유 효과 + 공통 효과 3줄 창 (GDD 9-1 v6.425 ③안)
+  if (it.legend && it.opts) return openLegendGear(faction, save, uid, changed, 0, instant); // 전설 = 고유 효과 + 공통 효과 3줄 창 (GDD 9-1 v6.425 ③안)
   const slot = equippedSlotOf(g, uid);
-  const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null;
+  const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없습니다' : null;
   const cost = enhanceCost(it);
   const GX = BALANCE.provisional.gear;
   const canPlus = maxPlusOf(it.grade) > 0; // 강화 = 전설만 (GDD 9-1 v6.384)
   const plusMats = enhanceMaterials(it); // 전설 강화 재료 (C.663 — 그 장비 재료 + 골드)
-  const plusBlock = cost === null ? '더 강화할 수 없다' : costBlock(save, plusMats ?? {}, cost);
+  const plusBlock = cost === null ? '더 강화할 수 없습니다' : costBlock(save, plusMats ?? {}, cost);
   const lines = [
     `${gearGradeName(it)} · ★${it.star}${canPlus ? ` · 강화 +${it.plus}/${GX.maxPlus}` : ''}${slot ? ` · ${gearSlotName(slot, faction)}에 착용 중` : ''}`,
     ...((gearStatsOf(it).aspd ?? 0) > 0 && statConvertNote(save) ? [statConvertNote(save)!] : []), // 능력치 환산 (C.655)
     `능력치: ${gearStatText(it, faction)}`,
-    ...(!canPlus ? [] : cost === null ? ['최대 강화'] : [`강화 +${it.plus + 1}: ${gearStatText(it, faction, it.plus + 1)} (실패 없음, 모든 옵션 +${Math.round(GX.plusStep * 100)}%p)`, ...(plusMats ? [`강화 재료: ${Object.entries(plusMats).map(([m, n]) => `${getMaterial(m)?.name ?? m} ${save.shared.items[m] ?? 0}/${n}`).join(' · ')} · 골드 ${cost}`] : [])]),
+    ...(!canPlus ? [] : cost === null ? ['최대 강화'] : [`강화 +${it.plus + 1}: ${gearStatText(it, faction, it.plus + 1)} (실패 없음, 모든 옵션 +${Math.round(GX.plusStep * 100)}%p)`]),
   ];
   if (!slot) {
     for (const s of slotsForKind(it.kind)) {
@@ -185,62 +243,43 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
     onClick: () => {
       const r = enhanceGearItem(save, uid);
       close();
-      if (!r.ok) showToast({ eyebrow: '장비 강화', title: '강화할 수 없다', meta: r.reason }, 0, 2400); // 강화 성공 알림은 뺐다 (GDD 233장 5·6) — 실패 이유만
+      if (!r.ok) showToast({ eyebrow: '장비 강화', title: '강화할 수 없습니다', meta: r.reason }, 0, 2400); // 강화 성공 알림은 뺐다 (GDD 233장 5·6) — 실패 이유만
       if (r.ok) {
         changed();
-        openGear(faction, save, uid, changed);
+        openGear(faction, save, uid, changed, true); // 같은 창 새 값 — 애니메이션 없이 (C.823)
       }
     },
   });
   // [판매] 없음 — 판매는 상점 [판매] 탭에서만 (C.697 GDD 9-3, 사용자 2026-12-08 "판매창 왜넣어놓지? 상점에 판매창이 버젓이 있는데")
   close = itemDialog({
-    heading: equipTitle(faction), name: gearName(it, faction), desc: lines.join('\n'), art: gearArt(it.kind, it.grade, it.legend, it.name),
-    have: `골드 ${save.shared.tradeCoins} · 장비 ${g.items.length}/${GX.cap}`, lock: locked, actions,
+    heading: equipTitle(faction), name: gearName(it, faction), desc: lines.join('\n'), ...(canPlus && cost !== null && plusMats ? { content: costBody(lines, [...materialCards(save.shared.items, plusMats), goldCard(save.shared.tradeCoins, cost)]) } : {}), art: gearArt(it.kind, it.grade, it.legend, it.name, it.opt),
+    have: `골드 ${save.shared.tradeCoins} · 장비 ${g.items.length}/${GX.cap}`, lock: locked, actions, instant,
   });
 }
 
 // 무기 능력 창·무기 강화·각인 칸은 가방 '무기' 탭으로 옮겼다 (GDD 9-1 v6.297, C.595 — src/ui/weaponView.ts)
 
-/** 전투용 소모품 상세 창 (GDD 108장 3번): [소모품 칸에 넣기]/[빼기] */
-function openBattleItem(faction: FactionConfig, save: SaveData, id: string, changed: () => void): void {
-  const inSlot = save.shared.battleItem === id;
-  const n = save.shared.items[id] ?? 0;
-  const locked = save.activeExpedition != null ? '모험 중에는 바꿀 수 없다' : null;
-  let close: () => void = () => {};
-  const slotName = battleSlotName(faction);
-  close = itemDialog({
-    heading: slotName, name: consumableName(id),
-    // 남은 개수는 본문 한 곳만 (GDD 159장 28: '보관' → '남은 개수', 아이콘 밑 줄 삭제, 버튼 이름 대괄호·괄호 부가 설명 정리)
-    desc: [`남은 개수 ${n}${inSlot ? ` · ${slotName} 칸에 넣음` : ''}`].join('\n'), // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
-    art: itemArtSrc(id) ? consumableArt(id) : iconArt('i-heal'), lock: locked, // 회복 물건 그림 (C.762)
-    actions: [
-      ...(inSlot && ownedBattleItems(save).some((o) => o !== id)
-        ? [{ key: 'swap', label: () => '바꾸기', variant: 'primary' as const, disabled: locked !== null, onClick: () => { close(); pickBattleItem(faction, save, changed); } }]
-        : []),
-      inSlot
-        ? { key: 'unequip', label: () => '빼기', variant: 'ghost', disabled: locked !== null, onClick: () => { close(); if (setBattleItem(save, null)) changed(); } }
-        : { key: 'equip', label: () => `${slotName} 칸에 넣기`, variant: 'primary', disabled: locked !== null, onClick: () => { close(); if (setBattleItem(save, id)) changed(); } },
-    ],
-  });
-}
+// 소모품 칸 상세 창(openBattleItem)은 뺐다 — 칸을 누르면 고르기 창(빼기 포함), 상세는 가방 '소모품' 탭 (C.772)
 
 /** 소모품 칸 고르기 창 (GDD 193장 6): 가진 전투 소모품(회복 물건·전투 각성제) 목록 — 고르면 칸에 넣는다. 없으면 어디서 얻는지 한 줄 */
 export function pickBattleItem(faction: Pick<FactionConfig, 'gearScreen'>, save: SaveData, changed: () => void): void {
   const slotName = battleSlotName(faction);
   if (save.activeExpedition != null) {
-    showToast({ eyebrow: slotName, title: '모험 중에는 바꿀 수 없다', meta: '빈 칸은 전투 화면 [소모품]을 눌러 고른다' }, 0, 2400);
+    showToast({ eyebrow: slotName, title: '모험 중에는 바꿀 수 없습니다', meta: '빈 칸은 전투 화면 [소모품]을 눌러 고릅니다' }, 0, 2400);
     return;
   }
-  const owned = ownedBattleItems(save).filter((id) => id !== save.shared.battleItem);
-  if (owned.length === 0) {
-    showToast({ eyebrow: slotName, title: '넣을 전투 소모품이 없다', meta: '상점 약·전투 소모품 탭에서 산다' }, 0, 2400);
-    return;
-  }
+  const cur = save.shared.battleItem;
+  const owned = ownedBattleItems(save).filter((id) => id !== cur);
+  // 소모품이 0개여도 고르기 창은 연다 — 안에서 '없음' (C.823, 사용자 2026-12-10 "소모품 없다고 장비에 소모품 탭 없애지마")
   pickDialog({
     title: `${slotName} 고르기`,
-    body: '',
-    options: owned.map((id) => ({ key: id, label: `${consumableName(id)} ×${save.shared.items[id] ?? 0} · ${battleItemBrief(id)}`, onPick: () => { if (setBattleItem(save, id)) changed(); } })),
-    cls: owned.length > 3 ? 'bha-shoppick--two' : undefined,
+    body: owned.length === 0 && !cur ? '넣을 전투 소모품이 없습니다.' : '',
+    options: [
+      ...owned.map((id) => ({ key: id, label: `${consumableName(id)} ×${save.shared.items[id] ?? 0} · ${battleItemBrief(id)}`, onPick: () => { if (setBattleItem(save, id)) changed(); } })),
+      // 넣은 것이 있으면 맨 끝에 '빼기' (C.772 — 칸을 누르면 상세 창 대신 고르기 흐름)
+      ...(cur ? [{ key: 'out', label: `빼기 · ${consumableName(cur)}`, onPick: () => { if (setBattleItem(save, null)) changed(); } }] : []),
+    ],
+    cls: owned.length + (cur ? 1 : 0) > 3 ? 'bha-shoppick--two' : undefined,
   });
 }
 
@@ -276,8 +315,8 @@ export function battleSlotButton(faction: FactionConfig, save: SaveData, changed
     battleBtn.dataset.drag = '';
   }
   battleBtn.onclick = () => {
-    if (!battleOpen) return showToast({ eyebrow: slotName, title: '잠겨 있다', meta: gateHint(faction, 'battleItem') }, 0, 2400);
-    if (bid) return openBattleItem(faction, save, bid, changedAt('slot:battle'));
+    if (!battleOpen) return showToast({ eyebrow: slotName, title: '잠겨 있습니다', meta: gateHint(faction, 'battleItem') }, 0, 2400);
+    // 넣었든 비었든 고르기 창 (C.772, 사용자 2026-12-09 장비 칸 누르면 상세 창 대신 그 칸 고르기) — 상세는 가방 '소모품' 탭 카드에서
     pickBattleItem(faction, save, changedAt('slot:battle'));
   };
   return battleBtn;
@@ -324,7 +363,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
       lb.dataset.slot = s;
       lb.append(icon('i-lock'), h('span', 'bha-eqslot__name', gearSlotName(s, faction)));
       lb.setAttribute('aria-label', `${gearSlotName(s, faction)}: 잠김`);
-      lb.onclick = () => showToast({ eyebrow: equipTitle(faction), title: '잠겨 있다', meta: gateHint(faction, 'accessory') }, 0, 2400);
+      lb.onclick = () => showToast({ eyebrow: equipTitle(faction), title: '잠겨 있습니다', meta: gateHint(faction, 'accessory') }, 0, 2400);
       return lb;
     }
     const b = h('button', `bha-eqslot${it ? ` is-grade-${it.grade}` : ' is-empty'}`);
@@ -332,13 +371,15 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     b.dataset.slot = s;
     b.dataset.drag = 'slot';
     // 낀 장비 = 그 장비 그림 + 이름 (C.741, 사용자 2026-12-09 "착용해도 왼쪽 착용장비창 안바뀜"), 빈 칸 = 종류 아이콘 + 칸 이름
-    b.append(it ? gearArt(it.kind, it.grade, it.legend, it.name) : icon(GEAR_KIND_ICONS[GEAR_SLOT_KIND[s]]), h('span', 'bha-eqslot__name', it ? shownName(gearName(it, faction)) : gearSlotName(s, faction)));
+    b.append(it ? gearArt(it.kind, it.grade, it.legend, it.name, it.opt) : icon(GEAR_KIND_ICONS[GEAR_SLOT_KIND[s]]), h('span', 'bha-eqslot__name', it ? shownName(gearName(it, faction)) : gearSlotName(s, faction)));
     if (it?.plus) b.append(h('b', 'bha-eqslot__plus', `+${it.plus}`));
     b.setAttribute('aria-label', `${gearSlotName(s, faction)}: ${it ? gearName(it, faction) : '비어 있음'}`);
     b.title = it ? gearName(it, faction) : '비어 있음 — 오른쪽에서 골라 착용';
     // 끼고 있든 비었든 그 장비 분류 탭으로 (C.648, 사용자 2026-12-05 "옵션띄우지 말고, 내가 끼고있던 말던 그냥 그 장비탭으로 이동하게 해") — 옵션은 오른쪽 카드를 눌러 본다
+    if (ui.slot === s && ui.tab === GEAR_SLOT_KIND[s]) b.classList.add('is-on'); // 누른 칸 = 선택 표시 (C.772)
     b.onclick = () => {
       ui.tab = GEAR_SLOT_KIND[s];
+      ui.slot = s;
       redraw(`slot:${s}`);
     };
     return b;
@@ -353,9 +394,11 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   petBtn.dataset.drag = 'slot';
   petBtn.append(petOpen ? (pid ? petCardArt(pid, faction) : icon('i-care-pet')) : icon('i-lock'), h('span', 'bha-eqslot__name', pid ? shownName(petName(pid, faction)) : '펫'));
   petBtn.setAttribute('aria-label', `펫: ${!petOpen ? '잠김' : pid ? petName(pid, faction) : '비어 있음'}`);
+  if (ui.slot === 'pet' && ui.tab === 'pet') petBtn.classList.add('is-on');
   petBtn.onclick = () => {
-    if (!petOpen) return showToast({ eyebrow: '펫', title: '잠겨 있다', meta: gateHint(faction, 'pet') }, 0, 2400);
-    ui.tab = 'pet'; // 장비 칸과 같이 늘 펫 탭으로 (C.648)
+    if (!petOpen) return showToast({ eyebrow: '펫', title: '잠겨 있습니다', meta: gateHint(faction, 'pet') }, 0, 2400);
+    ui.tab = 'pet'; // 장비 칸과 같이 늘 장비 탭 안 펫 분류로 (C.648 · C.799 복원 — 사용자 2026-12-10 "장비창에서 펫을 누르면 펫탭으로 가면 안되지. 장비창에서 펫 자체는 기존으로 유지해야지.")
+    ui.slot = 'pet';
     redraw('slot:pet');
   };
   // 2번째 펫 칸 (GDD 8-7 1차 추성 펫 칸 +1, C.506): 진화체에 칸이 있을 때만 보인다
@@ -367,8 +410,10 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     b.dataset.drag = 'slot';
     b.append(pid2 ? petCardArt(pid2, faction) : icon('i-care-pet'), h('span', 'bha-eqslot__name', pid2 ? shownName(petName(pid2, faction)) : '펫 2'));
     b.setAttribute('aria-label', `펫 2: ${pid2 ? petName(pid2, faction) : '비어 있음'}`);
+    if (ui.slot === 'pet2' && ui.tab === 'pet') b.classList.add('is-on');
     b.onclick = () => {
       ui.tab = 'pet';
+      ui.slot = 'pet2';
       redraw('slot:pet2');
     };
     return b;
@@ -408,6 +453,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   const countOf = (t: EquipTab) => (t === 'all' ? g.items.length : t === 'pet' ? petIds.length : g.items.filter((i) => i.kind === t).length);
   const tabs = categoryTabs(kindTabs.map((t) => ({ id: t, label: tabName(t), count: countOf(t) })), ui.tab, (id) => {
     ui.tab = id as EquipTab;
+    ui.slot = null;
     redraw(null);
   }, '장비 분류');
   enableDragScroll(tabs, hd.signal); // 탭은 좁히지 않고 가로로 끌어 본다 (GDD 241-D 3)
@@ -427,7 +473,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   const gearCards = ui.tab === 'pet' ? petCards : sortGear(ui.tab === 'all' ? g.items : g.items.filter((i) => i.kind === ui.tab), ui.sort, isWorn).map((it) => {
     const worn = equippedSlotOf(g, it.uid);
     const card = itemCard({
-      id: it.uid, name: gearName(it, faction), art: gearArt(it.kind, it.grade, it.legend, it.name), grade: it.grade,
+      id: it.uid, name: gearName(it, faction), art: gearArt(it.kind, it.grade, it.legend, it.name, it.opt), grade: it.grade,
       badge: worn ? (slotsForKind(it.kind).length > 1 ? `${slotsForKind(it.kind).indexOf(worn) + 1}번 착용` : '착용') : undefined, // C.741: 장신구 = 'n번 착용'
       state: worn ? 'worn' : undefined,
       onClick: () => openGear(faction, save, it.uid, changedAt(`item:${it.uid}`)),
@@ -436,7 +482,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     return card;
   });
   const empty = ui.tab === 'pet'
-    ? (petOpen ? '아직 펫이 없다. 모험 바퀴 끝 보상·우라하라에게서 얻는다.' : gateHint(faction, 'pet'))
+    ? (petOpen ? '아직 펫이 없습니다. 모험 바퀴 끝 보상·우라하라에게서 얻습니다.' : gateHint(faction, 'pet'))
     : '비어 있음'; // 얻는 곳 안내 문구는 뺐다 (C.648, 사용자 2026-12-05 "이런 설명 없애")
   const grid = itemGrid(gearCards, empty);
   grid.classList.add('bha-itemgrid--equip');
@@ -448,7 +494,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     redraw('act:sort');
   } });
   sortBtn.dataset.act = 'sort';
-  const LOCKED = '모험 중에는 장비를 바꿀 수 없다';
+  const LOCKED = '모험 중에는 장비를 바꿀 수 없습니다';
   /** 못 쓰는 아래 줄 버튼 = 흐리게 자리 유지, 누르면 이유 한 줄 (C.291, PROMPT 5절 4) */
   const why = (b: HTMLButtonElement, reason: string | null): void => {
     if (!reason) return;
@@ -458,30 +504,18 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   };
   const autoBtn = button({ label: '자동 착용', icon: 'i-check', size: 'small', variant: 'primary', onClick: () => {
     confirmDialog({
-      title: '자동 착용', body: `빈 칸에는 가장 센 장비를, 장착한 칸은 더 센 것이 있을 때만 바꾼다. ${slotName} 칸이 비었으면 가진 회복 물건을 넣는다.`, yes: '자동 착용', no: '아니요',
+      title: '자동 착용', body: `빈 칸에는 가장 센 장비를, 장착한 칸은 더 센 것이 있을 때만 바꿉니다. ${slotName} 칸이 비었으면 가진 회복 물건을 넣습니다.`, yes: '자동 착용', no: '아니요',
       onYes: () => {
         const n = autoEquipGear(save);
         // 바꾼 칸 알림은 뺐다 (GDD 233장 5) — 능력치 줄에 반영된다. 바꿀 게 없을 때 이유만 남긴다 (233장 6)
         if (n > 0) changedAt('act:auto')();
-        else showToast({ eyebrow: equipTitle(faction), title: '바꿀 것이 없다', meta: '빈 칸이 없고 더 센 장비도 없다' }, 0, 2400);
+        else showToast({ eyebrow: equipTitle(faction), title: '바꿀 것이 없습니다', meta: '빈 칸이 없고 더 센 장비도 없습니다' }, 0, 2400);
       },
     });
   } });
   autoBtn.dataset.act = 'auto';
   why(autoBtn, locked ? LOCKED : null);
-  const sellTargets = bulkSellTargets(save);
-  const sellBtn = button({ label: '일괄 판매', icon: 'i-rare', size: 'small', variant: 'danger', onClick: () => {
-    const gold = sellTargets.reduce((a, it) => a + sellGold(it), 0);
-    confirmDialog({
-      title: '일괄 판매', body: `${GEAR_GRADE_NAMES.normal} 등급 · 장착하지 않은 장비 ${sellTargets.length}개를 판다. 골드 +${gold}. 되돌릴 수 없다.`, yes: '판매', no: '아니요', danger: true,
-      onYes: () => {
-        const r = bulkSellGear(save); // 판매 알림은 뺐다 (GDD 233장 5) — 골드·목록이 바뀐다
-        if (r.count > 0) changedAt('act:bulk-sell')();
-      },
-    });
-  } });
-  sellBtn.dataset.act = 'bulk-sell';
-  why(sellBtn, locked ? LOCKED : sellTargets.length === 0 ? `판매할 ${GEAR_GRADE_NAMES.normal} 등급 장비가 없다` : null);
+  // [일괄 판매] 버튼 삭제 (C.773, 사용자 2026-12-09 "판매는 상점에서만") — 일괄 판매는 상점 [판매] 탭에만 (GDD 5-7 · sell.ts)
   // 아래 고정 줄 (v2 .bha-dock, PROMPT 6절 S14): 가방 화면 맨 아래 두 열에 걸쳐 놓는다 (chestView)
   const foot = h('div', 'bha-eqfoot');
   const count = h('span', 'bha-chip bha-eqfoot__count');
@@ -489,13 +523,13 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   countNum.append(h('span', 'bha-num bha-num--w2', String(g.items.length)), `/${GX.cap}`);
   count.append(countNum);
   count.setAttribute('aria-label', `장비 ${g.items.length}/${GX.cap}`);
-  foot.append(count, sortBtn, autoBtn, sellBtn);
+  foot.append(count, sortBtn, autoBtn);
 
   const right = h('div', 'bha-eqright');
   right.append(tabs, grid);
   const left = h('div', 'bha-eqleft');
   left.append(doll);
-  if (locked) left.append(h('p', 'bha-eqnote', '모험 중에는 장비를 바꿀 수 없다.'));
+  if (locked) left.append(h('p', 'bha-eqnote', '모험 중에는 장비를 바꿀 수 없습니다.'));
 
 
   // 끌어다 놓기 (C.149 슬롯 화면과 같은 방식): 카드 → 같은 종류 칸(착용) · 소모품 카드 → 소모품 칸, 칸 → 오른쪽 바둑판(해제)

@@ -57,7 +57,7 @@ describe('흡수 미리보기 = 실제 (GDD 163장 2)', () => {
     expect(previewAbsorb(exp, 'both').frenzy).toBe(true);
     expect(previewAbsorb(exp, 'none').frenzy).toBe(false);
     const lines = absorbDescLines(S, exp, 'both');
-    expect(lines.find((l) => l.kind === 'warn')?.text).toBe(`한계(${RX.limit})에 닿아 호로화 상태가 된다.`);
+    expect(lines.find((l) => l.kind === 'warn')?.text).toBe(`한계(${RX.limit})에 닿아 호로화 상태가 됩니다.`);
     expect(absorbDescLines(S, exp, 'none').some((l) => l.kind === 'warn')).toBe(false);
   });
   it('첫 흡수 연습: 어느 갈래든 모든 능력치 +n, 리스크 게이지 그대로 (엔진 tutorialAbsorb 그대로)', () => {

@@ -32,7 +32,7 @@ describe('가챠 상점', () => {
     expect(new Set(got).size).toBe(DETACH_TRAITS.length); // 중복 없음
     expect(traitDrawPool(s)).toEqual([]);
     const row = goldRows(s, H).find((r) => r.id === 'gacha-trait')!;
-    expect([row.canBuy, row.lock]).toEqual([false, '특성을 다 가졌다']);
+    expect([row.canBuy, row.lock]).toEqual([false, '특성을 다 가졌습니다']);
     expect(buyShopItem(s, H, 'gacha-trait').ok).toBe(false);
     expect(s.runLog.shopPurchases.map((p) => p.result)).toEqual(got);
     expect(s.shared.tradeCoins).toBe(1e6 - price * DETACH_TRAITS.length);
@@ -65,7 +65,7 @@ describe('문구', () => {
   it("'팔기' → '판매' (화면 글)", () => {
     for (const f of ['src/ui/shopView.ts', 'src/sell.ts', 'src/ui/equipView.ts', 'src/ui/rewardItems.ts']) {
       const code = readFileSync(f, 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\/\*|\*)/.test(l)).map((l) => l.replace(/\/\/.*$/, '')).join('\n');
-      expect(code, f).not.toMatch(/'[^']*팔기[^']*'|`[^`]*팔기[^`]*`|팔 수 (없|있)|바로 팔았다/);
+      expect(code, f).not.toMatch(/'[^']*팔기[^']*'|`[^`]*팔기[^`]*`|팔 수 (없|있)|바로 팔았습니다/);
     }
   });
   it('요일던전 = "월·수·금 플레이 가능"', () => {
@@ -77,13 +77,14 @@ describe('C.664 약 탭 삭제 = 우라하라 전용 (사용자 "회복물건 �
   it('소모품 상점에 약·정화제·각성제·회복 물건 없음, 탭에 약 없음, 우라하라에서 같은 물건·같은 효과 글', () => {
     const s = rich();
     const ids = goldRows(s, H).map((r) => r.id);
-    for (const id of ['calm', 'wake', 'med-cure', 'med-iv', 'med-energy', 'heal-patch', 'battle-potion', 'heal-salve', 'w-hp-potion']) expect(ids, id).not.toContain(id);
-    expect(SHOP_KIND_TABS.consumable).not.toContain('medicine');
+    // C.909 (검수490 1번): 구급상자(med-cure)만 소모품 상점 '약' 탭에서 다시 판다 — 그 밖은 그대로 우라하라 전용
+    for (const id of ['calm', 'wake', 'med-iv', 'med-energy', 'heal-patch', 'battle-potion', 'heal-salve', 'w-hp-potion']) expect(ids, id).not.toContain(id);
+    expect(ids).toContain('med-cure');
     for (const g of ['med-cure', 'med-iv', 'med-energy', 'calm', 'wake', 'heal-patch', 'battle-potion', 'heal-salve']) {
       const w = WANDERER_ITEMS.find((x) => x.item === g);
       expect(w?.kind, g).toBe('medicine');
     }
-    expect(wandererEffect('w-med-cure', H)).toBe('상태이상(빈사)를 해제한다');
+    expect(wandererEffect('w-med-cure', H)).toBe('상태이상(빈사)를 해제합니다');
     s.shared.wanderer.visit = { at: 1, runId: 1, tier: 1, stock: [{ itemId: 'w-med-cure', price: 210, sold: false }] };
     s.shared.items = {};
     expect(buyWandererItem(s, H, 'w-med-cure', 1).ok).toBe(true);

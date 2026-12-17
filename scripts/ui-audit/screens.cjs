@@ -7,13 +7,12 @@ async function toAdventure(h) {
   await h.click('.bha-worldmap [data-place="adventure"]', { ms: 2000 });
 }
 
-/** 방 → 챕터 맵 → 지금 스테이지(노드) 창 [출발 준비] → 모험 준비 화면 (C.720: 옛 ★1·[타일 배치] 탭 흐름 대체 — GDD 6-2 챕터·스테이지) */
+/** 방 → 챕터 맵 → 지금 스테이지(노드) 창 = 모험 준비 (C.839: 옛 [출발 준비] 단계 삭제, 창 안 출발 줄 — GDD 6-2 챕터·스테이지) */
 async function toStagePrep(h) {
   await toAdventure(h);
   const node = h.page.locator('.bha-lcd .bha-chmap__node.is-sel, .bha-lcd .bha-chmap__node.is-cur').first();
   await node.click({ timeout: 5000 });
-  await h.wait(600);
-  await h.btn('출발 준비', { within: '.bha-lcd [data-dev-layer]', ms: 1500 });
+  await h.wait(600); // C.839: [출발 준비] 단계 삭제 — 스테이지 창 안 출발 줄 [닫기][타일 배치][자동 진행][출발]
 }
 
 /** 미로 걷기 중 갈림길 창이면 첫 길 카드 (C.720) */
@@ -301,7 +300,9 @@ const SCREENS = [
       const tabs = h.page.locator('.bha-lcd .bha-itemtab').filter({ hasText: /^(장비|슬롯|타일|물건|펫)/ });
       const cnt = await tabs.count();
       for (let i = 0; i < cnt; i++) {
-        const lab = ((await tabs.nth(i).textContent()) || '').trim();
+        if (i >= (await tabs.count())) break; // 탭을 누르면 탭 줄이 다시 그려져 개수가 바뀔 수 있다 (C.809)
+        const lab = ((await tabs.nth(i).textContent({ timeout: 3000 }).catch(() => '')) || '').trim();
+        if (!lab) continue;
         await h.closeLayers();
         await tabs.nth(i).click({ timeout: 4000 });
         await h.wait();
@@ -352,8 +353,7 @@ const SCREENS = [
       await h.page.locator('.bha-lcd .bha-chmap__node.is-sel, .bha-lcd .bha-chmap__node.is-cur').first().click({ timeout: 5000 });
       await h.wait(600);
       await h.check(`${n}/스테이지 창`, { keys: false });
-      await h.btn('출발 준비', { within: '.bha-lcd [data-dev-layer]', ms: 1500 });
-      await h.explore(n, { tabs: false });
+      await h.explore(n, { tabs: false }); // C.839: 스테이지 창이 곧 모험 준비 (옛 [출발 준비] 단계 삭제)
       const chip = h.page.locator('.bha-lcd .bha-bmappick__chip');
       if (await chip.count()) {
         await h.stable(n, '가져갈 타일 고르기', () => chip.first().click({ timeout: 3000 }), /bmappick/, chip.first());
@@ -787,4 +787,4 @@ async function passIdentity(page) {
   await page.getByRole('button', { name: '시작', exact: true }).click();
 }
 
-module.exports = { SCREENS, passIdentity };
+module.exports = { SCREENS, passIdentity, toBattle, toStagePrep, toAdventure, toMarket, toTower, runToResult, more, testBody, armItems, pickJunction };

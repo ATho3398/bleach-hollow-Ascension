@@ -158,7 +158,7 @@ describe('C.554 기기 코드·CSS', () => {
   const dev = src('src/ui/bha/device.ts');
   const css = src('src/ui/bha/device.css');
   it('터치 맞춤에 안전 영역을 넘기고, 기기 안 여백(--dev-inset-*)·좁은 폰 분기는 없다', () => {
-    expect(dev).toContain('computeFit(vp.w, vp.h, crop, safe)');
+    expect(dev).toContain('computeFit(vp.w, vp.h, crop, safe, dpr)'); // C.783: 정수 칸 배율용 밀도도 넘긴다
     expect(dev).not.toContain('--dev-inset-');
     expect(dev).not.toContain('is-narrow');
     expect(css).not.toContain('--dev-inset-');
@@ -168,6 +168,6 @@ describe('C.554 기기 코드·CSS', () => {
     expect(css).not.toContain('html.bha-pc, html.bha-pc body');
   });
   it('기획서 14-2 줄', () => {
-    expect(src('docs/GDD.md')).toContain('모든 기기 같은 화면비·같은 버튼 자리');
+    expect(src('docs/gdd/14-ui-text-rules.md')).toContain('모든 기기 같은 화면비·같은 버튼 자리');
   });
 });

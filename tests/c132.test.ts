@@ -11,7 +11,9 @@ import { abortExpedition, advance, canAbort, createExpedition, summarize, type E
 import { applyStartLook, migrateSave, newSaveData, recordExpedition } from '../src/game';
 import { snapshotOf } from '../src/engine/titles/evaluate';
 
-const hollow = FACTIONS.find((f) => f.id === 'hollow')!;
+// C.850: 호로는 종족 설정 startSkin(보라 호로)으로 시작 — 옛 추첨(startLooks)은 startSkin 없는 종족 규칙으로 계속 검사
+// C.884: 옛 4종은 없앤 외형 — 추첨 규칙은 입을 수 있는 시작 전용 스킨 4개를 넣은 가상 설정으로
+const hollow = { ...FACTIONS.find((f) => f.id === 'hollow')!, startSkin: null, startLooks: ['hollownormal', 'hollowwater', 'hollowfire', 'hollowearth'] };
 
 describe('78장 시작 외형 = 그림만, 능력치 편향 없음', () => {
   it('호로 시작 외형 5종 모두 능력치가 같다 (기본 외형·편향 없는 새 세이브와 같음)', () => {
@@ -71,7 +73,7 @@ describe('80장 기본 블록 몫 — 옛 몫 × 0.75^칸 (v5.166)', () => {
 describe('81장 원정 도중 [귀환하기]', () => {
   const mk = (opt: { tutorial?: boolean; difficulty?: number } = {}): ExpeditionState =>
     createExpedition({ factionId: 'hollow', seed: 7, hunger: 10, condition: 100, deck: [], difficulty: opt.difficulty ?? 1, groundId: 'forest', tutorial: opt.tutorial });
-  it('걷기·휴식 중만 가능, 전투·둥지 칸·튜토리얼은 안 됨', () => {
+  it('걷기·휴식 중만 가능, 전투·둥지 칸은 안 됨 · 튜토리얼은 [포기]로 가능(C.862)', () => {
     const e = mk();
     expect(e.phase).toBe('moving');
     expect(canAbort(e)).toBe(true);
@@ -83,7 +85,7 @@ describe('81장 원정 도중 [귀환하기]', () => {
       // C.172: 전투 중 귀환은 전투 일시정지 [귀환] 쪽(canAbortBattle)에서만 된다
       if (ph !== 'battle') expect(() => abortExpedition(e)).toThrow();
     }
-    expect(canAbort(mk({ tutorial: true }))).toBe(false);
+    expect(canAbort(mk({ tutorial: true }))).toBe(true); // [포기] (C.862)
   });
   it('모은 것은 지키고 이번 바퀴 완주 보상은 없다, 런 로그 종료 사유 abort', () => {
     const e = mk();
@@ -115,8 +117,8 @@ describe('81장 원정 도중 [귀환하기]', () => {
     const src = readFileSync('src/ui/expeditionView.ts', 'utf8');
     expect(src).toContain("label: '귀환하기'");
     expect(src).toContain("title: '지금 귀환'");
-    expect(src).toContain("body: '이번 바퀴 완주 보상은 없다'");
-    expect(src).toContain('abortBtn.hidden = !pauseReturnOk()'); // C.744: canAbort + 바퀴 끝·휴식 귀환/계속 창
+    expect(src).toContain("body: '이번 바퀴 완주 보상은 없습니다'");
+    expect(src).toContain('    syncAbortBtn();'); expect(src).toContain("abortBtn.classList.toggle('is-vacant', !ok);"); // C.744: canAbort + 바퀴 끝·휴식 귀환/계속 창
     expect(readFileSync('src/ui/app.ts', 'utf8')).toContain("exp.endReason === 'abort'");
   });
 });

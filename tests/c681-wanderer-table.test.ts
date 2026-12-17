@@ -44,13 +44,13 @@ describe('새 품목', () => {
     expect(buyWandererItem(s, H, 'w-training-ticket', 1).ok).toBe(true);
     expect(s.training.tickets).toBe(t0 + 1);
   });
-  it('설계도 = 영웅 22종(방어구 5 + 장신구 옵션 17) + 전설 16종, 이름·효과(제작 재료)', () => {
-    expect(BLUEPRINT_IDS).toHaveLength(22 + 16); // 영웅 22 + 전설 16
+  it('설계도 = 영웅 22종(방어구 5 + 장신구 옵션 17) + 전설 17종, 이름·효과(제작 재료)', () => {
+    expect(BLUEPRINT_IDS).toHaveLength(22 + 17); // 영웅 22 + 전설 17
     const bps = WANDERER_ITEMS.filter((w) => w.kind === 'blueprint');
     expect(new Set(bps.map((w) => w.item))).toEqual(new Set(BLUEPRINT_IDS));
     expect(blueprintName('bp:armor:def', H)).toMatch(/^영웅 물방 .+ 설계도$/);
     expect(wandererItemName(bps[0]!, H)).toBe(blueprintName(bps[0]!.item!, H));
-    expect(wandererEffect('w-bp-armor-def', H)).toMatch(/^제작 재료: .+ · 골드 500$/);
+    expect(wandererEffect('w-bp-armor-def', H)).toMatch(/^제작 재료: .+ · 골드 12500$/); // C.915 ×25
   });
 });
 
@@ -82,7 +82,7 @@ describe('진행도 비례 티어 · 전설 설계도 · 설계도 교환 (사�
     const hi = (lv: number) => { const w = wandererTierWeights(lv); return (w[2]! + w[3]!) / w.reduce((a, b) => a + b, 0); };
     for (let lv = 1; lv < 5; lv++) expect(hi(lv + 1)).toBeGreaterThan(hi(lv));
     for (const t of [1, 2]) expect(Object.keys(wandererTierTable(t)).some((id) => id.startsWith('w-bp-lg-'))).toBe(false);
-    for (const t of [3, 4]) expect(Object.keys(wandererTierTable(t)).filter((id) => id.startsWith('w-bp-lg-'))).toHaveLength(16);
+    for (const t of [3, 4]) expect(Object.keys(wandererTierTable(t)).filter((id) => id.startsWith('w-bp-lg-'))).toHaveLength(17);
   });
   it('전설 제작에 전설 설계도 1장이 든다 · 교환 = 3장 → 다른 1장(첫 번째 설계도 제외)', () => {
     const s = newSaveData('hollow', 1);
@@ -103,7 +103,7 @@ describe('진행도 비례 티어 · 전설 설계도 · 설계도 교환 (사�
     }
     const noBp = newSaveData('hollow', 1);
     noBp.shared.unlocks.smith = 0;
-    expect(craftLegend(noBp, 'lg-ouken')).toEqual({ ok: false, reason: '전설 설계도가 없다' });
+    expect(craftLegend(noBp, 'lg-ouken')).toEqual({ ok: false, reason: '전설 설계도가 없습니다' });
     expect(blueprintName(legendBlueprintId('lg-ouken'), H)).toBe('전설 왕건 설계도');
   });
 });

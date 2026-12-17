@@ -65,13 +65,13 @@ describe('C.141', () => {
     expect(pv.map((c) => c.css)).toEqual(['prey', null, 'rest', null]);
     const src = read('src/ui/bha/tilePresets.ts');
     for (const k of ['presetSave', 'presetLoad', 'presetOverwrite', 'presetRename', 'presetDelete']) expect(src).toContain(k);
-    expect(read('src/ui/planView.ts')).toContain('presetPanel(');
+    expect(read('src/ui/planView.ts')).not.toContain('presetPanel('); // C.794: 모험 준비의 옛 길 배치판·프리셋 판 삭제 (미로 모험, GDD 6-5 v6.518) — 패널 부품만 남음
     // C.171(GDD 100장 #57): 배치·프리셋은 원정 출발 화면에서만, 보관함 타일 탭은 가진 타일 목록·합성만
     expect(read('src/ui/lcdScreens.ts')).not.toContain('presetPanel(');
     expect(read('src/ui/lcdScreens.ts')).not.toContain('roadPlanner(');
   });
   it('85장 11: 도움말·화면 문구에 남은 "덱" 칸 안내가 없다 (타일 덱 → 가진 타일)', () => {
-    for (const f of ['src/data/help/guides.json', 'src/data/help/screens.json', 'src/data/help/tutorial.json', 'src/data/help/glossary.json']) expect(read(f)).not.toContain('덱');
+    for (const f of ['src/data/help/guides.json', 'src/data/help/screens.json', 'src/data/help/tutorial.json', 'src/data/help/glossary.json', 'src/data/tutorial/lines.json']) expect(read(f)).not.toContain('덱'); // C.918 대사 = lines.json
     for (const [f, w] of [['src/ui/hogyokuView.ts', '타일 덱'], ['src/ui/rebirthView.ts', '타일 덱'], ['src/ui/expeditionView.ts', "'덱 밖'"], ['src/ui/expeditionView.ts', '덱 보관']]) expect(read(f!)).not.toContain(w!);
   });
   it('86장: 상점은 카테고리 탭 + 카드 격자(2줄이 보이는 높이) + 구매 상세 창(수량·가격 버튼)', () => {

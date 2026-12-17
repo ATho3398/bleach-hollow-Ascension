@@ -5,7 +5,7 @@ import { rewardItemsOf } from './rewardItems';
 import { BALANCE } from '../config/balance';
 import { findEnemyDef } from '../data/bosses';
 import { statName } from '../data/elements';
-import { GUIDES, guideVars, type SceneGuideId } from '../data/help';
+import { GUIDES, guideVars, TUTORIAL_WOUND, type SceneGuideId } from '../data/help';
 import { pickFaction, STAT_IDS } from '../data/schema';
 import { getTile, tileName } from '../data/tiles';
 import { tutorialAbsorb, type ExpeditionState } from '../engine/expedition';
@@ -64,7 +64,7 @@ export function tutorialAbsorbView(root: HTMLElement, faction: FactionConfig, ex
   const pick = el('div', 'bha-stack bha-absorb__pick');
   pick.append(picker.actions, picker.desc, picker.go);
   lcdPage(root, { cls: 'bha-absorbpage bha-tutabsorb', cols: 'minmax(0, 1.1fr) minmax(0, 0.9fr)' }, head(`첫 ${act}`), [
-    el('p', 'bha-dim bha-absorb__lead', `${foe}을(를) 쓰러뜨렸다.`),
+    el('p', 'bha-dim bha-absorb__lead', `${foe}을(를) 쓰러뜨렸습니다.`),
     pick,
   ], [
     // GDD 243장 5: 갈래 설명과 어긋나던 '어느 갈래를 골라도 같다' 문구 삭제 — 빈 오른쪽엔 쓰러뜨린 적 카드. 갈래 설명은 안내 카드가 버튼 하나씩 (245장 5)
@@ -83,7 +83,7 @@ export function tutorialAbsorbView(root: HTMLElement, faction: FactionConfig, ex
       grid.append(c);
     }
     const next = button({ label: '계속', icon: 'i-chevron-right', variant: 'primary', block: true, onClick: onDone });
-    lcdPage(root, { cls: 'bha-absorbpage bha-tutabsorb', cols: 'minmax(0, 1fr) minmax(0, 1fr)' }, head('모든 능력치가 올랐다'), [
+    lcdPage(root, { cls: 'bha-absorbpage bha-tutabsorb', cols: 'minmax(0, 1fr) minmax(0, 1fr)' }, head('모든 능력치가 올랐습니다'), [
       el('p', 'bha-dim bha-absorb__lead', `첫 ${act} — 모든 능력치 노력치 +${BALANCE.provisional.tutorialRun.statEv}`),
       grid,
     ], [
@@ -98,7 +98,7 @@ const WOUND_DRAIN_MS = 1200;
 
 /**
  * 튜토리얼 원정 흡수 직후 치명상 장면 (GDD 134장 2, C.211): 캐릭터가 비틀거리고 체력 막대가 빈사 값까지 떨어지며 붉게 깜빡인다.
- * 그 위에 각본 카드(종족 설정 tutorialWound — 지금 1장, GDD 13-4 v6.158; 132장 방식 — 덮개 없음·막대를 가리지 않음·기기 버튼). 마지막 카드 뒤 onDone(원정 끝 → 귀환)
+ * 그 위에 각본 카드(lines.json wound.N — 옛 종족 설정 tutorialWound — 지금 1장, GDD 13-4 v6.158; 132장 방식 — 덮개 없음·막대를 가리지 않음·기기 버튼). 마지막 카드 뒤 onDone(원정 끝 → 귀환)
  */
 export function tutorialWoundView(root: HTMLElement, faction: FactionConfig, art: ArtUrls, hpFrom: number, hpTo: number, onDone: () => void): void {
   const pct = (x: number) => Math.round(Math.max(0, Math.min(1, x)) * 100);
@@ -125,7 +125,7 @@ export function tutorialWoundView(root: HTMLElement, faction: FactionConfig, art
     setMeter(bar, v, 100);
     if (value) value.textContent = `${v}%`;
   }, () => bar.classList.add('is-blink'));
-  const cards = faction.tutorialWound;
+  const cards = TUTORIAL_WOUND; // 대사 = lines.json wound.N (C.918, 옛 종족 설정 tutorialWound)
   const show = (i: number): void => {
     const c = cards[i];
     if (!c) return onDone();

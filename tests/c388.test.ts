@@ -28,14 +28,14 @@ function fresh() {
 
 describe('236장 2: 값', () => {
   it('상점 물건 = 산 값 × 0.5 내림(최소 1): 먹이·약·전투 소모품·정화제 (다시 뽑기권은 C.648 삭제)', () => {
-    expect(foodSellPrice('basic')).toBe(17); // C.591: 상점에서 빠졌지만 팔기 값은 옛 산 값(35) 절반 그대로 — sell.prices
-    expect(foodSellPrice('snack')).toBe(10);
+    expect(foodSellPrice('basic')).toBe(17); // C.917 롤백 (C.915 ×25 취소) // C.591: 상점에서 빠졌지만 팔기 값은 옛 산 값(35) 절반 그대로 — sell.prices
+    expect(foodSellPrice('snack')).toBe(10); // C.917 = 상점 500 × shopRate 0.02 (옛 판매가)
     expect(foodSellPrice('feast')).toBe(70);
-    expect(itemSellPrice('med-cure')).toBe(Math.floor(shopBuyPrice('med-cure')! / 2));
-    expect(itemSellPrice('calm')).toBe(40);
-    expect(itemSellPrice('heal-patch')).toBe(Math.max(1, Math.floor(shopBuyPrice('heal-patch')! / 2)));
+    expect(itemSellPrice('med-cure')).toBe(Math.floor(shopBuyPrice('med-cure')! * SL.shopRate));
+    expect(itemSellPrice('calm')).toBe(40); // C.917 = 2000 × 0.02 (옛 80 × 0.5)
+    expect(itemSellPrice('heal-patch')).toBe(Math.max(1, Math.floor(shopBuyPrice('heal-patch')! * SL.shopRate)));
   });
-  it('상점에 없는 물건 = 판매가 표: 특식 높게, 거금 특식(relic) 가장 높게, 일반 먹이 15, 우라하라 품목은 등급 값', () => {
+  it('상점에 없는 물건 = 판매가 표: 특식 높게, 거금 특식(relic) 가장 높게, 일반 먹이 15(C.917 롤백), 우라하라 품목은 등급 값', () => {
     expect(foodSellPrice('relic')).toBe(600);
     expect(foodSellPrice('elixir')).toBe(200);
     expect(foodSellPrice('sushi')).toBe(15);
@@ -43,14 +43,14 @@ describe('236장 2: 값', () => {
     expect(Math.max(...others)).toBeLessThan(foodSellPrice('relic'));
     expect(itemSellPrice('w-calm-deep')).toBe(SL.wandererGrade.rare);
   });
-  it('장비 = 지금 장비 판매가(gear.sellGold, 가방 일괄 판매와 같은 함수) · 특성 = 산 값 절반', () => {
+  it('장비 = 지금 장비 판매가(gear.sellGold) · 특성 = 산 값 × shopRate', () => {
     const s = fresh();
     const it = grantGear(s.shared.gear, rollGear({ grade: 'epic', star: 1 }, () => 0.3), T)!;
     const t = DETACH_TRAITS[0]!;
     s.shared.traits = [t.id];
     const rows = sellRows(s, H);
     expect(rows.find((r) => r.key === `gear:${it.uid}`)?.unit).toBe(sellGold(it));
-    expect(rows.find((r) => r.key === `trait-${t.id}`)?.unit).toBe(Math.floor(t.price / 2));
+    expect(rows.find((r) => r.key === `trait-${t.id}`)?.unit).toBe(Math.floor(t.price * SL.shopRate));
   });
 });
 
@@ -107,13 +107,13 @@ describe('236장 4·5: 팔기 · 런 로그', () => {
     expect(s.shared.gear.items.some((g) => g.uid === it.uid)).toBe(false);
     expect(s.runLog.sales[0]!.itemId).toBe(`gear:rare:${it.kind}`);
   });
-  it('확인 창: 합계 100 이상 · 특식 · 희귀 이상 장비', () => {
+  it('확인 창: 합계 100 이상(C.917 롤백) · 특식 · 희귀 이상 장비', () => {
     const e = (key: string, unit: number, group = 'food', grade?: string) => ({ key, unit, group, grade, name: '', count: 9, lock: null }) as never;
     expect(sellNeedsConfirm(e('food-basic', 17), 1)).toBe(false);
     expect(sellNeedsConfirm(e('food-basic', 17), 6)).toBe(true);
     expect(sellNeedsConfirm(e('food-tonic', 50), 1)).toBe(true);
-    expect(sellNeedsConfirm(e('gear:x', 40, 'equipment', 'rare'), 1)).toBe(true);
-    expect(sellNeedsConfirm(e('gear:x', 15, 'equipment', 'normal'), 1)).toBe(false);
+    expect(sellNeedsConfirm(e('gear:x', 200, 'equipment', 'rare'), 1)).toBe(true);
+    expect(sellNeedsConfirm(e('gear:x', 75, 'equipment', 'normal'), 1)).toBe(false);
   });
   it('판 뒤 알림 없음(233장) · 모든 상점·우라하라 탭 끝에 [팔기]', () => {
     const v = read('src/ui/shopView.ts');
@@ -126,7 +126,7 @@ describe('236장 4·5: 팔기 · 런 로그', () => {
 
 describe('세이브 형식 71', () => {
   it('70 → 71: 두 트랙 런 로그에 빈 sales', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(129); // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
+    expect(SAVE_FORMAT_VERSION).toBe(141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
     const s = newSaveData('hollow', T) as unknown as Record<string, any>;
     delete s.runLog.sales;
     s.meta.format = 70;
@@ -135,7 +135,7 @@ describe('세이브 형식 71', () => {
     delete s.runLog.sales;
     s.meta.format = 70;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.meta.format).toBe(129); // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(141); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.runLog.sales).toEqual([]);
   });
 });

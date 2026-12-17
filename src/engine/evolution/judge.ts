@@ -9,7 +9,7 @@ import { fusionPairs } from '../../data/evolution/build';
 import { topStat } from '../../data/evolution/generate';
 import { getTrait } from '../../data/traits';
 import { STAT_IDS, type AttackCategory, type FormDef, type StatId } from '../../data/schema';
-import { categoryCounts, elementCounts, enhanceLevel, equipRecency, familyCategory, type BuildState } from '../absorb/build';
+import { enhanceLevel, equipRecency, familyCategory, heldBlockIds, heldCategoryCounts, heldElementCounts, type BuildState } from '../absorb/build';
 import { createRng, nextFloat } from '../rng';
 import type { EvolutionState } from './evolution';
 
@@ -78,31 +78,32 @@ export interface EvolutionSnapshot {
   dotKills?: Record<string, number>;
 }
 
-/** 진화 판정용 장착 속성 개수 (GDD 111장 후속 결정 ②, C.184 후속): 장착 특성 개수 + 노멀 강화 1↑이면 빈 본체 칸 하나를 노멀 1개로 센다
+/** 진화 판정용 속성 개수 (GDD 111장 후속 결정 ②, C.184 후속 · C.798 가진 블록 전부 — 사용자 2026-12-10 "내가 안끼우고 가지고만 있어도, 최대치면 그 진화체로" · "가진 블록 전부로 판정"):
+ *  가진 블록(칸 + 가방) 개수 + 노멀 강화 1↑이면 빈 본체 칸 하나를 노멀 1개로 센다
  *  (노멀 skill 특성은 기본 블록이라 칸에 안 든다 — basicPerEmptySlot 과 같은 생각). 빈 칸에는 장착 순서가 없어 동률이면 장착한 특성이 이긴다 */
 export function judgeElementCounts(build: BuildState): Record<string, number> {
-  const counts = elementCounts(build);
+  const counts = heldElementCounts(build);
   const empty = enhanceLevel(build, NORMAL_ELEMENT) > 0 ? build.slots.filter((id) => id === null).length : 0;
   if (empty > 0) counts[NORMAL_ELEMENT] = (counts[NORMAL_ELEMENT] ?? 0) + empty;
   return counts;
 }
 
-/** 장착 특성 중 가장 많은 속성. 동률이면 가장 최근에 장착한 특성의 속성, 장착이 없으면 노멀 (GDD 20-5) */
+/** 가진 블록 중 가장 많은 속성 (C.798 — 옛 '장착 특성'). 동률이면 가장 최근에 장착한 블록의 속성, 블록이 없으면 노멀 (GDD 20-5) */
 export function dominantElement(build: BuildState): string {
   const counts = judgeElementCounts(build);
   return pickTop(counts, build, (id) => getTrait(id).element) ?? NORMAL_ELEMENT;
 }
 
-/** 3단계 일반 진화의 속성 (GDD 126장 4): 3단계 진화체(t3:속성)가 표에 있는 속성 중 장착 최다. 혈·독·허는 3단계에 없어 세지 않는다.
+/** 3단계 일반 진화의 속성 (GDD 126장 4): 3단계 진화체(t3:속성)가 표에 있는 속성 중 가진 블록 최다(C.798). 혈·독·허는 3단계에 없어 세지 않는다.
  *  동률은 최근 장착, 맞는 장착이 없으면 노멀 */
 export function tier3Element(build: BuildState, table: readonly FormDef[] = FORM_TABLE): string {
   const counts = Object.fromEntries(Object.entries(judgeElementCounts(build)).filter(([el]) => table.some((f) => f.id === `t3:${el}`)));
   return pickTop(counts, build, (id) => getTrait(id).element) ?? NORMAL_ELEMENT;
 }
 
-/** 장착한 공격 특성 중 가장 많은 분류. 동률이면 최근 장착, 공격 특성이 없으면 혼합 */
+/** 가진 공격 블록 중 가장 많은 분류 (C.798 — 옛 '장착한 공격 특성'). 동률이면 최근 장착, 공격 블록이 없으면 혼합 */
 export function dominantCategory(build: BuildState, factionId: string): AttackCategory {
-  const counts = categoryCounts(build, factionId);
+  const counts = heldCategoryCounts(build, factionId);
   const catOf = (id: string): string | null => {
     const t = getTrait(id);
     return t.kind === 'skill' && t.role === 'attack' && t.family ? familyCategory(factionId, t.family) : null;
@@ -115,10 +116,9 @@ function pickTop(counts: Record<string, number>, build: BuildState, keyOf: (trai
   if (max <= 0) return null;
   const tied = Object.keys(counts).filter((k) => counts[k] === max);
   if (tied.length === 1) return tied[0]!;
-  // 동률: 가장 최근에 장착한 특성의 값
+  // 동률: 가장 최근에 장착한 블록의 값 (가진 블록 전부 중 — 장착한 적 없는 블록은 가장 오래된 것으로)
   let best: { key: string; rec: number } | null = null;
-  for (const id of build.slots) {
-    if (!id) continue;
+  for (const id of heldBlockIds(build)) {
     const k = keyOf(id);
     if (k === null || !tied.includes(k)) continue;
     const rec = equipRecency(build, id);
@@ -152,10 +152,10 @@ function hidden(formId: string, excess: number): EvolutionCandidate {
   return { formId, weight: hiddenWeight(excess), excess: Math.max(0, excess) };
 }
 
-/** 장착 특성이 없거나 돌보기 실패(허기·컨디션 나쁨) → 망한 진화체(3단계)·실패형(4단계) 강제 */
+/** 가진 블록이 없거나(C.798 — 옛 '장착 특성') 돌보기 실패(허기·컨디션 나쁨) → 망한 진화체(3단계)·실패형(4단계) 강제 */
 export function isCareFailure(ctx: JudgeContext): boolean {
   // C.184 (GDD 111장 1): 노멀 skill 특성은 기본 블록이라 슬롯에 들지 않는다 — 노멀을 한 번이라도 흡수했으면(노멀 강화 1↑) 기본 블록을 장착한 것으로 본다
-  const any = ctx.build.slots.some((id) => id !== null) || enhanceLevel(ctx.build, NORMAL_ELEMENT) > 0;
+  const any = heldBlockIds(ctx.build).length > 0 || enhanceLevel(ctx.build, NORMAL_ELEMENT) > 0; // C.798: 가진 블록 전부 (옛 '장착')
   return !any || ctx.hunger >= H.failHunger || ctx.condition <= H.failCondition;
 }
 
@@ -247,7 +247,7 @@ export function passageCandidates(e: EvolutionState, ctx: JudgeContext): Evoluti
   return excess.length > 0 ? [hidden('h3:passage', Math.max(...excess))] : [];
 }
 
-/** 4단계 일반 진화체 (GDD 8-5): 속성 = 3단계 속성(통로·망함이면 장착 최다 — 원소·노멀만), 타입 = 장착 최다 공격 분류.
+/** 4단계 일반 진화체 (GDD 8-5): 속성 = 3단계 속성(통로·망함이면 가진 블록 최다 — 원소·노멀만), 타입 = 가진 블록 최다(C.798) 공격 분류.
  *  혈·독 = 장착과 무관하게 그 단계 합계 조건(그 속성 블록 10개 흡수 + 빈사로 귀환 / 독 지속 피해 처치 3회, balance specialPaths — v6.164, C.532)을 채우면
  *  그 속성의 단 하나 타입 진화체가 우선(일반 < 혈·독 < 히든). 못 채우면 혈·독을 아무리 장착해도 3단계 속성을 잇는다. 망한 진화체에서 오면 실패형.
  *  판정에서 빠진 진화체(retired — GDD 8-5 옛 허 t4:kyo:mixed, 허무 일반 진화체는 없다 — 속성 데이터 hiddenFormOnly)는 후보가 아니다 */

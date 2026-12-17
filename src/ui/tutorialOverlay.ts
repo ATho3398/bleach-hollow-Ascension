@@ -1,7 +1,7 @@
 // 첫 플레이 튜토리얼 오버레이 (GDD 14-2, C.19 / U-2 새 디자인): 전투 화면의 해당 요소를 컷아웃(구멍)으로 하이라이트하고 설명 카드를 보여 준다.
 // 장면 순서·상태는 engine/tutorial 의 순수 상태 머신이 정하고, 텍스트는 src/data/help 에서 종족 설정으로 치환해 읽는다.
 // 실제로 손을 써 보는 단계는 넣지 않았다: 전투 시간이 멈춘 상태에서 블록을 쓰게 하려면 엔진 입력 경로를 열어야 해서 결정성 규칙(멈춤은 결과에 영향 없음)과 부딪힌다.
-import { helpVars, renderHelpText, TUTORIAL_SCENES, type TutorialScene, type TutorialStage } from '../data/help';
+import { helpVars, renderHelpText, TUTORIAL_SCENES, TUTORIAL_SPEAKER, type TutorialScene, type TutorialSpeaker, type TutorialStage } from '../data/help';
 import { actionBusy, sceneMoving } from './bha/actionFx';
 import type { FactionConfig } from '../engine/faction';
 import { isTutorialActive, startTutorial, tutorialNext, tutorialPrev, tutorialSkip, type TutorialState, type TutorialStatus } from '../engine/tutorial';
@@ -39,10 +39,31 @@ export interface TutorialOverlayOptions {
   name?: string;
   /** 각본 전투 카드 (GDD 123장 5, C.199): 건너뛰기 없이 단계 글자(step)만. waitFor 가 있으면 [다음] 없이 전투를 만지게 두고(직접 해 보기와 같음),
    *  기기 ▲▼ 는 그 선택자에 맞는 전투 대상만 고른다 (GDD 122장).
-   *  onPrev (GDD 229장 1): 있으면 [이전] — 이 카드를 치우고 부른 쪽이 앞 장을 띄운다. 행동을 기다리는 카드(waitFor·act)에는 붙지 않는다 */
-  script?: { step: string; waitFor?: string; act?: TutorialAct; onPrev?: () => void };
+   *  onPrev (GDD 229장 1): 있으면 [이전] — 이 카드를 치우고 부른 쪽이 앞 장을 띄운다. 행동을 기다리는 카드(waitFor·act)에는 붙지 않는다.
+   *  skip (GDD 13-6 v6.568, C.854): 해금·타일 따라 하기 안내처럼 각본 카드여도 [건너뛰기]를 둔다 */
+  script?: { step: string; waitFor?: string; act?: TutorialAct; onPrev?: () => void; skip?: boolean };
+  /** 말하는 캐릭터 (GDD 14절 C.897): 없으면 네루(speaker.json), null 이면 얼굴 칸 없음 */
+  speaker?: TutorialSpeaker | null;
   /** 도움말에서 직접 연 다시 보기 (GDD 129-1): 이때만 뒤 화면을 회색으로 덮는다. 없으면(저절로 뜨는 안내·각본 카드) 카드·강조 테두리만 */
   replay?: boolean;
+}
+
+const ART_BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+
+/** 말하는 캐릭터 얼굴 칸 (GDD 14절 C.897): 그림(public/art/<art>.png)이 없거나 못 읽으면 빈 테두리 칸만 남긴다 */
+export function speakerFace(sp: TutorialSpeaker): HTMLElement {
+  const box = el('div', 'bha-tut__speaker');
+  box.dataset.speaker = sp.id;
+  const face = el('div', 'bha-tut__face');
+  const img = document.createElement('img');
+  img.className = 'bha-tut__faceimg';
+  img.alt = '';
+  img.decoding = 'async';
+  img.addEventListener('error', () => img.remove());
+  img.src = `${ART_BASE}art/${sp.art}.png`;
+  face.append(img);
+  box.append(face, el('span', 'bha-tut__speakername', sp.name));
+  return box;
 }
 
 /**
@@ -284,6 +305,38 @@ export function dismissAllTutorials(): void {
   for (const t of [...liveTeardowns]) t();
 }
 
+/**
+ * 단계별 카드 자리 기억 (GDD 13-7 v6.568, C.854 — 사용자 2026-12-14 "뒤로가기 하면 튜토창위치 막 중구난방"):
+ * 같은 안내·같은 장·같은 단계를 같은 화면·같은 화면 크기에서 대상이 그대로(2px 안) 있을 때 다시 그리면 처음 놓은 자리를 그대로 쓴다 —
+ * [이전]·[다음]·뒤로 갔다 돌아오기에서 카드가 앞 단계 자리에 끌려 다른 데 서던 것. 화면 크기·회전이 바뀌거나 대상이 옮겨 가면 새로 잰다
+ */
+export interface PlacedMemo {
+  screen: string;
+  vw: number;
+  vh: number;
+  /** 대상 자리 (대상 없는 카드는 null) */
+  target: Rect | null;
+  card: { left: number; top: number; width: number };
+  side: BoxSide;
+  below: boolean;
+  aside: boolean;
+}
+const placedMemo = new Map<string, PlacedMemo>();
+/** 기억한 자리를 다시 쓸 수 있나 (순수) */
+export function memoFits(m: PlacedMemo | undefined, screen: string, vw: number, vh: number, target: Rect | null, tol = 2): boolean {
+  if (!m || m.screen !== screen || Math.abs(m.vw - vw) > 0.5 || Math.abs(m.vh - vh) > 0.5) return false;
+  if (!m.target || !target) return m.target === target;
+  return Math.abs(m.target.left - target.left) <= tol && Math.abs(m.target.top - target.top) <= tol && Math.abs(m.target.width - target.width) <= tol && Math.abs(m.target.height - target.height) <= tol;
+}
+/**
+ * 대상을 잃었나 (순수, GDD 13-7 v6.568): 대상이 있는 카드가 이 장에서 대상을 한 번 이상 봤는데 지금 화면에 없다 → 카드·강조를 숨긴다(입력 막기도 쉰다).
+ * 처음부터 대상이 없던 카드(다시 보기 등)는 옛 그대로 가운데. 다시 보기(replay)는 숨기지 않는다
+ */
+/** done = 이 카드의 실제 조작을 이미 마쳤다(결과 카드) — 조작으로 대상이 사라져도(마지막 구급상자를 씀) 숨기지 않는다 (GDD 13-5 v6.603, C.891) */
+export function targetLost(wanted: boolean, seen: boolean, present: boolean, replay: boolean, done = false): boolean {
+  return wanted && seen && !present && !replay && !done;
+}
+
 export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOptions): TutorialHandle {
   const vars = { ...helpVars(faction), ...(opts.vars ?? {}) };
   const t = (s: string) => renderHelpText(s, vars);
@@ -303,6 +356,11 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
   else layer.classList.add('is-nodim');
   const hole = el('div', 'bha-tut__hole');
   const card = el('div', 'bha-tut__card');
+  // 말하는 캐릭터 얼굴 칸 (GDD 14절 C.897): 왼쪽 얼굴 + 이름, 오른쪽 글. 그림이 없으면 빈 테두리 칸(그림 대기)
+  const speakerDef = opts.speaker === undefined ? TUTORIAL_SPEAKER : opts.speaker;
+  const speaker = speakerDef ? speakerFace(speakerDef) : null;
+  const main = speaker ? el('div', 'bha-tut__main') : card;
+  if (speaker) card.classList.add('has-speaker');
   // 그림 모양 윤곽을 단 그림 칸들 (GDD 217장 1) — 단계가 바뀌거나 닫히면 뗀다
   let shaped: HTMLElement[] = [];
   const setShapes = (next: HTMLElement[]): void => {
@@ -333,6 +391,15 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
   /** 지금 단계 (stages 가 있는 장면만) */
   let stageIdx = 0;
   const stageOf = (scene: TutorialScene): TutorialStage | null => scene.stages?.[stageIdx] ?? null;
+  /** 길 안내 단계 (GDD 13-6 v6.568, C.854): 실제 조작(act)이 없는 장도 단계가 여럿이면 마지막 단계(설명 대상)에 닿기 전까지는 그 길의 대상을 눌러야 한다 — [다음] 잠김 */
+  const pathing = (scene: TutorialScene): boolean => !opts.replay && !opts.script?.act && !!scene.stages && scene.stages.length > 1 && stageIdx < scene.stages.length - 1;
+  /** 대상을 잃어 숨은 상태 (GDD 13-7 v6.568) · 이 장에서 대상을 본 적이 있나 */
+  let lost = false;
+  let seenTarget = false;
+  let seenFor = -1;
+  /** 화면 크기·회전 감시 (teardown 에서 끊는다) */
+  let resizeObs: ResizeObserver | null = null;
+  const targetsOf = (scene: TutorialScene): string[] => stageOf(scene)?.targets ?? scene.targets;
   let practiceOn = false;
   let practiced = false;
   let blocks = 0;
@@ -358,10 +425,11 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
   let actTimer = 0;
   /** 지금 눌러도 되는 뒤 화면 대상 (실제 조작·직접 해 보기·각본 대기 중일 때만 — 기기 초점과 같은 선택자) */
   const allowSel = (): string | null => {
+    if (lost) return '*'; // 대상을 잃어 숨은 동안은 입력을 막지 않는다 — 원래 화면으로 돌아갈 수 있게 (GDD 13-7 v6.568)
     if (!practiceOn) return null;
     // 단계가 있는 실제 조작 카드: 누르는 순간의 단계로 다시 잰다 — 화면이 막 바뀐 틈(단계 갱신 0.25초 전)에 다음 대상이 막히지 않게 (GDD 132장 1)
     const sc = SCENES[state.index];
-    if (sc?.stages && opts.script?.act && !actDone) return selectorOf(sc.stages[currentStage(sc.stages, host)]!.targets);
+    if (sc?.stages && ((opts.script?.act && !actDone) || pathing(sc))) return selectorOf(sc.stages[currentStage(sc.stages, host)]!.targets);
     return layer.dataset.devOnly ?? null;
   };
   /** '여기': 누를 대상(뒤 화면 대상, 없으면 창의 [다음])을 깜빡인다 */
@@ -387,7 +455,7 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
       return;
     }
     layer.dataset.tutGuard = '';
-    enroll();
+    if (!backPass) enroll();
     render();
   };
   const offCover = onTutorialCover(applyCover);
@@ -451,6 +519,8 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
     window.clearInterval(coverTimer);
     setPractice(false);
     window.removeEventListener('resize', layout);
+    window.removeEventListener('orientationchange', layout);
+    resizeObs?.disconnect();
     offCover();
     unregister();
     unguard();
@@ -467,7 +537,8 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
   const protectedRects = () =>
     // 각본 카드(첫 전투)는 해방을 쓰지 않는다 — 해방 대상(내 캐릭터 전체)을 피하느라 적 예고 게이지를 덮던 것 (C.235, GDD 157장 2)
     // 장면에 적힌 keepClear 도 (C.508): 그 장면이 설명하는 것을 덮지 않는다
-    ['battle.tray', ...(opts.script ? [] : ['battle.liberation']), ...OPEN_WINDOWS, ...(SCENES[state.index]?.keepClear ?? [])].map((id) => targetRect([id], host)).filter((r): r is Rect => r !== null);
+    // [튜토리얼 건너뛰기](왼쪽 위)도 (C.770 UI 전수조사: 카드 왼쪽 위 테두리가 그 버튼 밑에 깔렸다)
+    ['battle.tray', ...(opts.script ? [] : ['battle.liberation']), ...OPEN_WINDOWS, '@.bha-tutskip:not([hidden])', ...(SCENES[state.index]?.keepClear ?? [])].map((id) => targetRect([id], host)).filter((r): r is Rect => r !== null);
   /** 되도록 피하는 것 (GDD 169장 2): 캐릭터·단계에 적힌 것(상태 칩·체력 막대·말풍선 등). 단계에 적힌 것은 3배 무게 */
   const softRects = () => {
     const sc = SCENES[state.index]!;
@@ -489,7 +560,8 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
   function rowNeed(): number {
     if (!actionsRow) return 0;
     const cs = getComputedStyle(card);
-    return Math.ceil(actionsRow.scrollWidth + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight));
+    const face = speaker ? speaker.offsetWidth + parseFloat(cs.columnGap || '0') : 0; // 얼굴 칸 폭도 더한다 (C.897)
+    return Math.ceil(actionsRow.scrollWidth + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + face);
   }
   /** 버튼 줄이 카드에 다 들어가는가 — 안 들어가면 글자를 숨기고 아이콘만 (GDD 229장 2) */
   function fitRow(): void {
@@ -523,12 +595,38 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
   }
 
   function layout(): void {
-    if (covered) return; // 숨은 동안은 잴 수 없다 — 다시 보일 때 render 가 놓는다
+    if (covered || lost || !layer.isConnected) return; // 숨은 동안은 잴 수 없다 — 다시 보일 때 render 가 놓는다
     actionsRow?.classList.remove('is-iconic');
     const scene = SCENES[state.index]!;
     const vp = host === document.body ? { width: window.innerWidth, height: window.innerHeight } : { width: host.clientWidth, height: host.clientHeight };
     const rect = targetRect(stageOf(scene)?.targets ?? scene.targets, host);
     placedFor = rect;
+    // 같은 장·단계를 같은 화면에서 다시 그리면 처음 자리 그대로 (GDD 13-7 v6.568 — [이전]·뒤로 갔다 돌아올 때 튀지 않게)
+    const memoKey = `${opts.name ?? ''}|${scene.id}|${state.index}|${stageIdx}`;
+    const memo = placedMemo.get(memoKey);
+    // 대상 크기만 조금 바뀐 경우(목록에 줄이 늘어남 등)도 카드가 대상·보호 영역을 가리지 않으면 그 자리 그대로
+    const memoBox = memo ? { top: memo.card.top, left: memo.card.left, width: memo.card.width, height: card.offsetHeight } : null;
+    const sameCorner = !!memo?.target && !!rect && Math.abs(memo.target.left - rect.left) <= 2 && Math.abs(memo.target.top - rect.top) <= 2;
+    const memoOk = !!memo && !!memoBox && (memoFits(memo, screenKey(), vp.width, vp.height, rect) || (sameCorner && memoFits(memo, screenKey(), vp.width, vp.height, memo.target)))
+      && !(rect && rectsOverlap(memoBox, padRect(rect, TUTORIAL_HOLE_PAD))) && !protectedRects().some((r) => rectsOverlap(memoBox, r));
+    if (memoOk && memo) {
+      const landscapeM = vp.width > vp.height;
+      card.style.width = landscapeM ? `${memo.card.width}px` : '';
+      if (landscapeM) card.style.left = `${memo.card.left}px`;
+      else card.style.left = '';
+      card.style.top = `${memo.card.top}px`;
+      card.style.bottom = 'auto';
+      card.dataset.side = memo.side;
+      card.classList.toggle('is-placed', landscapeM);
+      lastPlaced = { screen: memo.screen, side: rect && NEAR_SIDES.includes(memo.side) ? memo.side : lastPlaced?.side ?? null, rect: { top: memo.card.top, left: memo.card.left, width: card.offsetWidth, height: card.offsetHeight } };
+      fitRow();
+      placeHole(rect, vp);
+      const tailM = !!rect && !memo.aside;
+      card.classList.toggle('is-below', tailM && memo.below);
+      card.classList.toggle('is-above', tailM && !memo.below);
+      if (tailM && rect) card.style.setProperty('--tail', `${Math.max(24, Math.min(card.offsetWidth - 24, rect.left + rect.width / 2 - memo.card.left))}px`);
+      return;
+    }
     // 자리 고르기는 강조 테두리(구멍)까지 넓힌 대상으로 잰다 — 카드가 테두리에 걸쳐 대상을 덮지 않게 (GDD 162장 1)
     const keep = rect ? padRect(rect, TUTORIAL_HOLE_PAD) : null;
     const landscape = vp.width > vp.height;
@@ -572,6 +670,7 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
     card.dataset.side = side;
     card.style.bottom = 'auto';
     card.classList.toggle('is-placed', landscape);
+    placedMemo.set(memoKey, { screen: screenKey(), vw: vp.width, vh: vp.height, target: rect, card: { left: cardLeft, top: parseFloat(card.style.top) || 0, width: card.offsetWidth }, side, below: belowCard, aside });
     fitRow();
     placeHole(rect, vp);
     // 카드가 대상 아래(is-below)면 위쪽 꼬리, 위(is-above)면 아래쪽 꼬리. 옆·모서리·대상 없음이면 꼬리 없음
@@ -582,6 +681,41 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
       const cw = card.offsetWidth;
       card.style.setProperty('--tail', `${Math.max(24, Math.min(cw - 24, rect.left + rect.width / 2 - cardLeft))}px`);
     }
+  }
+
+  /** 대상을 잃었으면 숨기고(입력 막기·기기 등록 쉼) true. 대상이 다시 보이면 풀고 false (GDD 13-7 v6.568, C.854) */
+  function checkLost(): boolean {
+    const scene = SCENES[state.index]!;
+    if (seenFor !== state.index) {
+      seenFor = state.index;
+      seenTarget = false;
+    }
+    const ids = targetsOf(scene);
+    const present = ids.length > 0 && targetRect(ids, host) !== null;
+    if (present) seenTarget = true;
+    setLost(targetLost(ids.length > 0, seenTarget, present, !!opts.replay, actDone));
+    return lost;
+  }
+  let backPass = false;
+  function setBackPass(on: boolean): void {
+    if (on === backPass) return;
+    backPass = on;
+    if (on) unregister();
+    else if (!covered && !lost) enroll();
+  }
+  function setLost(on: boolean): void {
+    if (on === lost) return;
+    lost = on;
+    layer.dataset.tutLost = on ? '1' : '0';
+    if (on) {
+      showCard(false);
+      setShapes([]);
+      delete layer.dataset.tutGuard; // 기기 ▲▼ 도 원래 화면 그대로
+      unregister(); // 뒤로(◀·Esc)도 원래 화면이 받는다
+      return;
+    }
+    layer.dataset.tutGuard = '';
+    if (!covered && !backPass) enroll();
   }
 
   function render(): void {
@@ -616,22 +750,24 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
     next.append(icon(last ? 'i-play' : 'i-chevron-right'));
     next.dataset.devStart = 'tut-next'; // 기기 커서 시작 = [다음] (GDD 229장 — [이전]이 앞에 붙어도 첫 버튼이 아니라 [다음]에서 시작)
     next.disabled = mustTry; // 직접 해 보기는 블록을 하나 써야 넘어간다 (건너뛰기는 언제나 가능)
-    const acting = !!sc?.act && !actDone;
+    const acting = (!!sc?.act && !actDone) || pathing(scene); // 길 안내 단계도 실제 조작처럼 (GDD 13-6 v6.568)
     if (acting) next.disabled = true; // 실제 조작 카드: 하기 전에는 [다음] 잠김 (GDD 129-2 2)
     nextBtn = next;
     // 진입 보호 (C.522 점검D 확인 필요 — 회복 안내 ④): 카드가 뜬 직후 기기 ✓ 는 TUT_CONFIRM_HOLD_MS 동안 받지 않고, 그 사이 누르면 다시 늘린다(연타가 멈춘 뒤부터 받음).
     // 온천에서 나오는 동안 ✓ 를 연타하면 막 뜬 배부름 카드가 0.6초 만에 넘어갔다. 화면 터치·마우스 누름은 그대로
     next.dataset.devHoldUntil = String(performance.now() + TUT_CONFIRM_HOLD_MS);
     setPractice(!!scene.practice || !!sc?.waitFor || acting);
+    // 따라 하기 길 중간(가방 안 탭 등)에서는 뒤로(◀·Esc)가 원래 화면으로 간다 — 안내는 바뀐 화면의 대상으로 따라간다 (GDD 13-7 v6.568). 첫 단계·설명 단계는 옛 그대로 깜빡임
+    setBackPass(!!sc && (scene.stages?.length ?? 0) > 1 && stageIdx > 0);
     const stage = stageOf(scene);
     if (sc?.waitFor) layer.dataset.devOnly = sc.waitFor;
-    else if (acting) layer.dataset.devOnly = stage ? selectorOf(stage.targets) : sc!.act!.selector; // 기기 초점도 지금 누를 것을 따라간다 (GDD 132장 1)
+    else if (acting) layer.dataset.devOnly = stage ? selectorOf(stage.targets) : sc?.act?.selector ?? selectorOf(scene.targets); // 기기 초점도 지금 누를 것을 따라간다 (GDD 132장 1)
     else if (scene.practice && (stage?.targets ?? scene.targets).length > 0) layer.dataset.devOnly = selectorOf(stage?.targets ?? scene.targets); // 직접 해 보기도 구멍 대상만 (GDD 180장 1)
     else delete layer.dataset.devOnly;
     const actions = el('div', 'bha-tut__actions');
     actionsRow = actions;
     // 각본 카드: 건너뛰기 없음, 기다리는 카드는 [다음]도 없음 (막기·블록을 눌러야 진행). 버튼 줄은 언제나 한 줄 (GDD 229장 2)
-    if (!sc) actions.append(skip);
+    if (!sc || sc.skip) actions.append(skip);
     if (canPrev) actions.append(prev);
     if (!sc?.waitFor) actions.append(next);
 
@@ -642,17 +778,26 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
     // 가로 LCD 는 낮아서 단계 표시와 버튼을 한 줄에 둔다 (T-2)
     const top = el('div', 'bha-tut__top');
     const steps = el('div', 'bha-tut__steps');
-    if (sc) steps.append(el('span', 'bha-tut__step', sc.step));
+    if (sc) {
+      // 한 장 안에서 내용이 바뀌는 카드(단계 stages·끝 글 done)는 쪽 번호에 하위 번호를 붙인다 (C.909 검수490 8번 — '회복 안내 3 / 5' 세 번 → 3-1·3-2·3-3)
+      const doneShown = !!scene.done && ((!!scene.practice && practiced) || (!!sc.act && actDone));
+      const vis = (scene.stages ?? []).map((st, i) => ({ st, i })).filter((x) => !x.st.noCard);
+      const subTotal = vis.length + (scene.done ? 1 : 0);
+      const subIdx = doneShown ? subTotal : Math.max(1, vis.filter((x) => x.i <= stageIdx).length);
+      steps.append(el('span', 'bha-tut__step', subStepLabel(sc.step, subIdx, subTotal)));
+    }
     else steps.append(el('span', 'bha-tut__step', `${state.index + 1} / ${state.count}`), dots(state.count, state.index));
     top.append(steps, actions);
     const body = linesBody(t(scene.practice && practiced && scene.done ? scene.done : sc?.act && actDone && scene.done ? scene.done : (acting ? stage?.body : undefined) ?? scene.body), 'bha-tut__body');
-    card.replaceChildren(top, title, body);
+    if (speaker) { main.replaceChildren(top, title, body); card.replaceChildren(speaker, main); }
+    else card.replaceChildren(top, title, body);
     // 실측용 표시 (GDD 229장 3): 행동을 기다리는 카드인가 · [이전]이 있는가
     card.dataset.wait = sc?.waitFor || sc?.act || scene.practice ? '1' : '0';
     card.dataset.prev = canPrev ? '1' : '0';
-    if (scene.sample?.length) card.append(sampleRow(scene.sample));
+    if (scene.sample?.length) main.append(sampleRow(scene.sample));
     card.style.visibility = 'hidden';
     if (holdWhileMoving()) return; // 연출이 끝나면 다시 그린다
+    if (checkLost()) return; // 대상이 없는 화면: 숨겨 두고, 돌아오면 coverTimer 가 다시 붙인다 (GDD 13-7 v6.568)
     layout();
     showCard(true);
     // 안내 창 없는 단계 (GDD 13-5 v6.200, C.537): 열린 창(구급상자 상세)을 가리지 않게 창은 숨기고 강조 테두리·기기 초점만 대상에 남긴다
@@ -680,14 +825,29 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
     if (nextBtn && nextBtn.isConnected && !nextBtn.disabled) nextBtn.click();
   });
   window.addEventListener('resize', layout);
+  window.addEventListener('orientationchange', layout);
+  // 화면 크기·회전(기기 돌림은 CSS 라 resize 가 안 올 수 있다)이 바뀌면 다시 잰다 (GDD 13-7 v6.568)
+  resizeObs = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => layout());
+  resizeObs?.observe(host === document.body ? document.documentElement : host);
   // 모든 장면 공통 (GDD 162장 1): 화면이 바뀌어 대상이 크게 옮겨 갔거나, 조금 옮겨 간 대상을 카드가 덮게 됐으면 다시 놓는다.
   // 그 밖에는 뜬 창을 제자리에 둔다(제자리에서 흔들리는 대상을 따라 움직이지 않게 — GDD 143장 1)
   coverTimer = window.setInterval(() => {
     if (!layer.isConnected) return window.clearInterval(coverTimer);
     // 덮던 창이 닫기 알림 없이 문서에서 빠졌으면(화면 이동 등) 여기서 다시 띄운다
     if (covered) return void (tutorialsCovered() || applyCover(false));
-    if (hiddenForMove || (card.style.visibility === 'hidden' && !cardless)) return; // 창 없는 단계는 테두리가 대상을 계속 따라간다
+    if (hiddenForMove) return;
+    if (lost) {
+      // 대상이 다시 보이면(그 화면으로 돌아옴) 지금 단계로 다시 붙인다 (GDD 13-7 v6.568)
+      const sc0 = SCENES[state.index]!;
+      if (sc0.stages && !actDone) stageIdx = currentStage(sc0.stages, host);
+      if (targetRect(targetsOf(sc0), host) === null) return;
+      layer.dataset.stage = String(stageIdx);
+      setLost(false);
+      return render();
+    }
+    if (card.style.visibility === 'hidden' && !cardless) return; // 창 없는 단계는 테두리가 대상을 계속 따라간다
     const sc = SCENES[state.index]!;
+    if (targetsOf(sc).length > 0 && targetRect(targetsOf(sc), host) === null && seenTarget && !opts.replay && !actDone) return render(); // 대상이 사라졌다 → 숨김 (render 가 checkLost)
     const r = targetRect(stageOf(sc)?.targets ?? sc.targets, host);
     if (movedFar(r, placedFor, 24)) return layout();
     if (r && movedFar(r, placedFor, 2) && rectsOverlap(hostRect(card), padRect(r, TUTORIAL_HOLE_PAD))) layout();
@@ -699,6 +859,21 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
     layer.dataset.stage = String(stageIdx);
   }
   render();
+  // 길 안내 단계 (실제 조작 없음, GDD 13-6 v6.568): 단계만 따라간다
+  if (!opts.script?.act && SCENES.some((x) => (x.stages?.length ?? 0) > 1)) {
+    actTimer = window.setInterval(() => {
+      if (!layer.isConnected) return window.clearInterval(actTimer);
+      if (covered || lost || hiddenForMove || holdWhileMoving()) return;
+      const scene = SCENES[state.index]!;
+      if (!scene.stages) return;
+      const i = currentStage(scene.stages, host);
+      if (i !== stageIdx) {
+        stageIdx = i;
+        layer.dataset.stage = String(i);
+        render();
+      }
+    }, ACT_POLL_MS);
+  }
   const act = opts.script?.act;
   if (act) {
     const poll = () => {
@@ -740,4 +915,10 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
       if (practiceOn && nextBtn) nextBtn.disabled = mustWait(SCENES[state.index]!);
     },
   };
+}
+
+/** 각본 카드 쪽 번호에 하위 번호 (C.909 검수490 8번): '회복 안내 3 / 5' + 2번째(전체 3개) → '회복 안내 3-2 / 5'. 하위가 1개뿐이거나 'n / m' 꼴이 아니면 그대로 */
+export function subStepLabel(step: string, sub: number, subTotal: number): string {
+  if (subTotal <= 1) return step;
+  return step.replace(/(\d+) \/ (\d+)$/, `$1-${Math.min(sub, subTotal)} / $2`);
 }

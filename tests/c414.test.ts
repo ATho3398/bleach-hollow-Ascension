@@ -87,8 +87,8 @@ describe('244장 2 반각성 → 공명', () => {
 
   it('공명 컷 1장 · 붕옥 아이콘을 가리킨다', () => {
     const g = GUIDES['hogyoku-resonance'];
-    expect(g).toHaveLength(1);
-    expect(g[0]!.targets).toEqual(['@.bha-prop--hogyoku']);
+    expect(g).toHaveLength(2); // C.854: 붕옥을 직접 눌러 열기 → [합체] 버튼
+    expect(g[0]!.stages![0]!.targets).toEqual(['@.bha-prop--hogyoku']);
   });
 });
 
@@ -131,7 +131,7 @@ describe('244장 5 합체 뒤 · 6 옛 세이브', () => {
 
   it('붕옥 화면: 강화 버튼·강화 상세 (단계 띠·지금 두 캐릭터라면은 C.560 사용자 지시로 삭제)', () => {
     const v = read('src/ui/hogyokuView.ts');
-    for (const k of ["dataset.sc = 'hogyoku-develop'", "'붕옥 개발'", '`${m.track} — ${m.name}`', 'transcendentComboText(d.combo)']) expect(v).toContain(k);
+    for (const k of ["act: 'hogyoku-enhance'", "'붕옥 개발'", '`${m.track} — ${m.name}`', 'transcendentComboText(d.combo)']) expect(v).toContain(k);
     for (const gone of ["'bha-hogyoku__stages'", "'지금 두 캐릭터라면 → '"]) expect(v).not.toContain(gone);
     for (const d of TRANSCENDENTS) expect(transcendentComboText(d.combo)).toMatch(/\S/);
   });

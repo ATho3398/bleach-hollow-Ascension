@@ -1,0 +1,557 @@
+{
+ "room": {
+  "errors": [],
+  "rows": [
+   {
+    "faction": "hollow",
+    "tier": 0,
+    "petId": "pet-yoruichi",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 0,
+    "hogyoku": 35,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 0,
+    "petId": "pet-kukkapuro",
+    "covered": 0.008,
+    "coveredMax": 0.024,
+    "feetDiff": 1,
+    "hogyoku": 28,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 0,
+    "petId": "pet-chappy",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 0,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 0,
+    "petId": "pet-kon",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 0,
+    "hogyoku": 19,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 0,
+    "petId": "pet-wakame",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 0,
+    "hogyoku": 3,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 0,
+    "petId": "pet-butterfly",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -67,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 0,
+    "petId": "pet-gold",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -68,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 0,
+    "petId": "pet-soul",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -63,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 0,
+    "petId": "pet-solita",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -70,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 2,
+    "petId": "pet-yoruichi",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 0,
+    "hogyoku": 35,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 2,
+    "petId": "pet-kukkapuro",
+    "covered": 0.012,
+    "coveredMax": 0.023,
+    "feetDiff": 1,
+    "hogyoku": 28,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 2,
+    "petId": "pet-chappy",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 0,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 2,
+    "petId": "pet-kon",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 0,
+    "hogyoku": 19,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 2,
+    "petId": "pet-wakame",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 0,
+    "hogyoku": 3,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 2,
+    "petId": "pet-butterfly",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -67,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 2,
+    "petId": "pet-gold",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -68,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 2,
+    "petId": "pet-soul",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -63,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 2,
+    "petId": "pet-solita",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -70,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 0,
+    "petId": "pet-yoruichi",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 1,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 0,
+    "petId": "pet-kukkapuro",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 1,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 0,
+    "petId": "pet-chappy",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 1,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 0,
+    "petId": "pet-kon",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 1,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 0,
+    "petId": "pet-wakame",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 1,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 0,
+    "petId": "pet-butterfly",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -82,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 0,
+    "petId": "pet-gold",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -84,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 0,
+    "petId": "pet-soul",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -78,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 0,
+    "petId": "pet-solita",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -85,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 3,
+    "petId": "pet-yoruichi",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 1,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 3,
+    "petId": "pet-kukkapuro",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 1,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 3,
+    "petId": "pet-chappy",
+    "covered": 0.003,
+    "coveredMax": 0.003,
+    "feetDiff": 1,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 3,
+    "petId": "pet-kon",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 1,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 3,
+    "petId": "pet-wakame",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 1,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 3,
+    "petId": "pet-butterfly",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -82,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 3,
+    "petId": "pet-gold",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -84,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 3,
+    "petId": "pet-soul",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -78,
+    "hogyoku": 0,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 3,
+    "petId": "pet-solita",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -85,
+    "hogyoku": 0,
+    "foeOverlap": null
+   }
+  ]
+ },
+ "battle": {
+  "errors": [],
+  "rows": [
+   {
+    "faction": "hollow",
+    "tier": 0,
+    "petId": "pet-yoruichi",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -2,
+    "hogyoku": null,
+    "foeOverlap": 0
+   },
+   {
+    "faction": "hollow",
+    "tier": 0,
+    "petId": "pet-kon",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -1,
+    "hogyoku": null,
+    "foeOverlap": 0
+   },
+   {
+    "faction": "hollow",
+    "tier": 0,
+    "petId": "pet-butterfly",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -81,
+    "hogyoku": null,
+    "foeOverlap": 0
+   },
+   {
+    "faction": "hollow",
+    "tier": 0,
+    "petId": "pet-solita",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -84,
+    "hogyoku": null,
+    "foeOverlap": 0
+   },
+   {
+    "faction": "hollow",
+    "tier": 0,
+    "petId": "pet-gold",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -83,
+    "hogyoku": null,
+    "foeOverlap": 0
+   },
+   {
+    "faction": "shinigami",
+    "tier": 3,
+    "petId": "pet-yoruichi",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 0,
+    "hogyoku": null,
+    "foeOverlap": 0
+   },
+   {
+    "faction": "shinigami",
+    "tier": 3,
+    "petId": "pet-kon",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 0,
+    "hogyoku": null,
+    "foeOverlap": 0
+   },
+   {
+    "faction": "shinigami",
+    "tier": 3,
+    "petId": "pet-butterfly",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -69,
+    "hogyoku": null,
+    "foeOverlap": 0
+   },
+   {
+    "faction": "shinigami",
+    "tier": 3,
+    "petId": "pet-solita",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -72,
+    "hogyoku": null,
+    "foeOverlap": 0
+   },
+   {
+    "faction": "shinigami",
+    "tier": 3,
+    "petId": "pet-gold",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -71,
+    "hogyoku": null,
+    "foeOverlap": 0
+   }
+  ]
+ },
+ "walk": {
+  "errors": [],
+  "rows": [
+   {
+    "faction": "hollow",
+    "tier": 0,
+    "petId": "pet-yoruichi",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -3,
+    "hogyoku": null,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 0,
+    "petId": "pet-kon",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -1,
+    "hogyoku": null,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 0,
+    "petId": "pet-butterfly",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -109,
+    "hogyoku": null,
+    "foeOverlap": null
+   },
+   {
+    "faction": "hollow",
+    "tier": 0,
+    "petId": "pet-solita",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -112,
+    "hogyoku": null,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 3,
+    "petId": "pet-yoruichi",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 1,
+    "hogyoku": null,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 3,
+    "petId": "pet-kon",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": 2,
+    "hogyoku": null,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 3,
+    "petId": "pet-butterfly",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -91,
+    "hogyoku": null,
+    "foeOverlap": null
+   },
+   {
+    "faction": "shinigami",
+    "tier": 3,
+    "petId": "pet-solita",
+    "covered": 0,
+    "coveredMax": 0,
+    "feetDiff": -95,
+    "hogyoku": null,
+    "foeOverlap": null
+   }
+  ]
+ }
+}

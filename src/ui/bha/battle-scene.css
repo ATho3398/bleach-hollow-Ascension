@@ -228,15 +228,16 @@
 }
 @keyframes bha-libready-still { 0% { opacity: 1; } 100% { opacity: 0; } }
 /* 펫 (GDD 241-D 4, C.397 → 9-4 v6.377 몸통박치기, C.650): 내 옆 아래에 작게. 공격 = 제자리에서 몸을 살짝 젖혔다가 적 쪽(전투 화면 왼쪽 = −X, v2 배치는 적 왼쪽·나 오른쪽)으로 퍽 들이받고 돌아온다
-   (적까지 날아가지 않음 — 사용자 2026-12-05 "자기 위치에서 그냥 몸통박치기 하는게 보일정도의 움직임만"). 위로 뜨지 않고 부딪히는 순간 납작해진다 */
+   (적까지 날아가지 않음 — 사용자 2026-12-05 "자기 위치에서 그냥 몸통박치기 하는게 보일정도의 움직임만"). 땅과 평행하게 x 로만 (C.819) */
 .bha-unit__fig { position: relative; }
 .bha-unit__fig > .bha-pet--battle { position: absolute; right: 0; bottom: 0; transform-origin: 50% 100%; }
+.bha-unit__fig > .bha-hero { z-index: 1; } /* 펫은 캐릭터 뒤 (C.819 — 겹쳐도 캐릭터가 앞) */
 .bha-pet--battle.is-pounce { animation: bha-pet-pounce var(--bha-dur-4) var(--bha-ease-out) 1; }
-@keyframes bha-pet-pounce {
-  0%, 100% { transform: translateX(0) scale(1, 1); }
-  30% { transform: translateX(var(--bha-sp-2)) scale(0.96, 1.04); }
-  55% { transform: translateX(calc(-1 * var(--bha-sp-5))) scale(1.08, 0.92); }
-  75% { transform: translateX(calc(-1 * var(--bha-sp-3))) scale(1, 1); }
+@keyframes bha-pet-pounce { /* C.819 (사용자 2026-12-10 "땅이랑 평행하게 때리게"): 발바닥 줄 그대로 x 로만 — 살짝 뒤로 디뎠다가 적 쪽으로 달려가 치고 돌아온다. 납작해지는 배율·높이 변화 없음 */
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(var(--bha-sp-2)); }
+  50% { transform: translateX(calc(-1 * var(--bha-sp-8))); }
+  65% { transform: translateX(calc(-1 * var(--bha-sp-7))); }
 }
 /* 미역대사 따라 쓰기 (C.659): 블록 연출 대신 별도 이펙트 하나 — 펫이 적 쪽으로 뛰어올라 한 바퀴 돈다 */
 .bha-pet--battle.is-echo { animation: bha-pet-echo 520ms var(--bha-ease-out) 1; }
@@ -283,6 +284,7 @@
 .bha-marks { position: absolute; left: 0; right: 0; bottom: calc(100% - var(--bha-sp-2)); display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: var(--bha-sp-1) var(--bha-sp-2); pointer-events: none; z-index: 5; }
 .bha-marks:empty { display: none; }
 .bha-root button.bha-mark { pointer-events: auto; position: relative; display: inline-flex; align-items: center; gap: 1px; margin: 0; padding: 0; width: auto; height: 14px; border: 0; background: none; color: var(--bha-text-1); cursor: help; }
+.bha-root button.bha-mark::before { content: ""; position: absolute; inset: calc((14px - var(--bha-icon-md)) / 2) min(0px, calc((100% - var(--bha-icon-md)) / 2)); } /* C.770: 보이는 칸 14px 그대로, 누르는 자리만 24px */
 .bha-root .bha-mark > .bha-icon { box-sizing: border-box; width: 14px; height: 14px; padding: 1px; background: var(--bha-bg-0); border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-xs); }
 .bha-marks[data-side="foe"] .bha-mark > .bha-icon { border-color: var(--bha-danger); }
 .bha-mark__n { font-size: var(--bha-fs-xs); line-height: 1; color: var(--bha-text-1); text-shadow: 0 1px 0 var(--bha-bg-0), 0 0 3px var(--bha-bg-0); }
@@ -309,3 +311,8 @@
 .bha-battle-autolock__label { color: var(--bha-text-1); font-size: var(--bha-fs-md); letter-spacing: 0.08em; }
 .bha-battle.is-autorun .bha-skillpanel,
 .bha-battle.is-autorun .bha-v2bar > button { opacity: 0.45; }
+/* C.782 (글자 붙음 검사): 체력 '108 / 108'·남은 시간 '3600 초' 숫자와 뒤 글자 사이 4px 이상 */
+.bha-root .bha-v2hp > .bha-num { column-gap: var(--bha-sp-1); }
+.bha-root span.bha-v2time { gap: var(--bha-sp-2); }
+/* 적 속성 = 적 체력 막대 앞 동그란 속성 그림 (GDD 7-4, C.867): 자리를 차지하지 않는다 — 막대 시작 위치·폭 그대로, 막대 왼쪽 여백에 */
+.bha-root .bha-v2hp > .bha-v2hp__el { position: absolute; right: calc(100% + var(--bha-sp-1)); top: 50%; transform: translateY(-50%); display: inline-flex; line-height: 0; }

@@ -16,7 +16,7 @@ export function needsTurn(iphone: boolean, w: number, h: number): boolean {
 }
 
 /** 안내 문구 (담백한 말, GDD 14-6) */
-export const TURN_LINES = ['가로로 돌려서 한다', '세로 방향 고정이 켜져 있으면 제어 센터에서 끈다'] as const;
+export const TURN_LINES = ['가로로 돌려서 하세요', '세로 방향 고정이 켜져 있으면 제어 센터에서 끄세요'] as const;
 
 /** 안내 화면을 만든다. set(on) 으로 켜고 끈다(켜면 문서에 bha-turning, 게임은 자리 비움) */
 export function createTurnGate(): { el: HTMLElement; set: (on: boolean) => void; isOn: () => boolean } {

@@ -1,0 +1,119 @@
+{
+  "facts": {
+    "land-gate": {
+      "notes": [
+        "게스트로 시작: 계정 없이도 클라우드에 함께 저장합니다.",
+        "로그인 없이 하기: 이 기기에만 저장합니다."
+      ]
+    },
+    "land-import": {
+      "found": true,
+      "col": {
+        "h": 300,
+        "sh": 300,
+        "b": 366,
+        "r": 740,
+        "l": 418
+      },
+      "body": {
+        "b": 366,
+        "r": 732,
+        "l": 112
+      },
+      "lcd": {
+        "b": 375,
+        "r": 745,
+        "l": 99
+      },
+      "outL": -341,
+      "outR": -193,
+      "outT": -284,
+      "outB": -32
+    },
+    "land-shop": [
+      {
+        "text": "잠김",
+        "clip": 0,
+        "topGap": 4
+      },
+      {
+        "text": "잠김",
+        "clip": 0,
+        "topGap": 4
+      },
+      {
+        "text": "잠김",
+        "clip": 0,
+        "topGap": 4
+      },
+      {
+        "text": "잠김",
+        "clip": 0,
+        "topGap": 4
+      }
+    ],
+    "land-bagToast": {
+      "overlaps": []
+    },
+    "port-gate": {
+      "notes": [
+        "게스트로 시작: 계정 없이도 클라우드에 함께 저장합니다.",
+        "로그인 없이 하기: 이 기기에만 저장합니다."
+      ]
+    },
+    "emailKb": {
+      "first": "q",
+      "label": "이메일"
+    },
+    "port-import": {
+      "found": true,
+      "col": {
+        "h": 300,
+        "sh": 300,
+        "b": 740,
+        "r": 324,
+        "l": 24
+      },
+      "body": {
+        "b": 732,
+        "r": 316,
+        "l": 24
+      },
+      "lcd": {
+        "b": 745,
+        "r": 375,
+        "l": 15
+      },
+      "outL": -32,
+      "outR": -284,
+      "outT": -341,
+      "outB": -193
+    },
+    "port-shop": [
+      {
+        "text": "잠김",
+        "clip": 0,
+        "topGap": 120
+      },
+      {
+        "text": "잠김",
+        "clip": 0,
+        "topGap": 120
+      },
+      {
+        "text": "잠김",
+        "clip": 0,
+        "topGap": 120
+      },
+      {
+        "text": "잠김",
+        "clip": 0,
+        "topGap": 120
+      }
+    ],
+    "port-bagToast": {
+      "overlaps": []
+    }
+  },
+  "errors": []
+}

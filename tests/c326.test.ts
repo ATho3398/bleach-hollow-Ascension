@@ -18,9 +18,9 @@ describe('이름 규칙 (199장 6)', () => {
   it('한글만 7자, 영어만 12자, 섞으면 한글 2칸·영어 1칸으로 14칸', () => {
     expect(NAME_RULE).toEqual({ hangulMax: 7, latinMax: 12, widthMax: 14 });
     expect(checkName('가나다라마바사').ok).toBe(true);
-    expect(checkName('가나다라마바사아')).toMatchObject({ ok: false, problem: 'long', message: '한글은 7자까지다' });
+    expect(checkName('가나다라마바사아')).toMatchObject({ ok: false, problem: 'long', message: '한글은 7자까지입니다' });
     expect(checkName('Abcdefghijkl').ok).toBe(true);
-    expect(checkName('Abcdefghijklm')).toMatchObject({ ok: false, problem: 'long', message: '영어는 12자까지다' });
+    expect(checkName('Abcdefghijklm')).toMatchObject({ ok: false, problem: 'long', message: '영어는 12자까지입니다' });
     expect(checkName('가나다라마바Ab').ok).toBe(true); // 12 + 2 = 14칸
     expect(checkName('가나다라마바Abc')).toMatchObject({ ok: false, problem: 'long' }); // 15칸
     expect(checkName('권Kwon').ok).toBe(true);
@@ -139,9 +139,15 @@ describe('화면 (199장 6·7, 173장 2)', () => {
 });
 
 describe('이름표 (199장 7)', () => {
-  it('이름이 있으면 늘 이름 + 작게 진화체 이름, 없으면 예전 규칙', () => {
+  it('C.787 (GDD 14-3 v6.511): 이름표 = 발밑 체력 막대 왼쪽 이름만 (진화체·단계 없음)', () => {
     const sb = read('src/ui/bha/statusBox.ts');
-    expect(sb).toContain("tag.append(el('b', 'bha-room__nameown', save.name), el('span', 'bha-room__nameform', form));");
-    expect(read('src/ui/bha/room.css')).toContain('.bha-room__nameform { max-width: 112px;');
+    expect(sb).toContain("const tag = el('b', 'bha-room__footname', save.name);");
+    expect(sb).not.toContain('bha-room__nameform');
+    expect(read('src/ui/bha/room.css')).toContain('.bha-room__hp:not(.bha-actfx__hp) > .bha-meter { flex: 0 0 88px; min-width: 0; }'); // C.841: 이름 옆 짧은 막대 88 고정
+    // C.791 (GDD 3절 v6.515): 이름 칸 80px 고정 · 넘치면 글자 작게 → 끝 말줄임 (방·온천 모두 맞춤)
+    expect(read('src/ui/bha/room.css')).toContain('.bha-room__footname { flex: 0 1 auto; min-width: 0; max-width: 84px; text-align: right; overflow: hidden; text-overflow: ellipsis;'); // C.872: 이름 칸 = 글자 폭(최대 84), 줄 전체 가운데
+    expect(read('src/ui/bha/room.css')).toContain('.bha-room__footname.is-small { font-size: var(--bha-fs-xs); }');
+    expect(read('src/ui/spaView.ts')).toContain('fitFootName(nameTag);');
+    expect(read('src/ui/roomView.ts')).toContain("fitFootName(hudName.querySelector<HTMLElement>('.bha-room__footname'));"); // C.893: 방 이름 = HUD 첫 줄, 같은 맞춤
   });
 });

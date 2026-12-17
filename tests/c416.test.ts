@@ -65,7 +65,7 @@ describe('진화 결과 그림 = 바뀐 뒤 모습 (GDD 246장 1)', () => {
     const app = read('src/ui/app.ts');
     // C.539: 진화 전 그림(fromArt)을 잡는 곳 2곳(진화 미루기 창·테스트 패널 artNow)이 늘었다 — 옛 기대 3
     // C.607: 테스트 패널 진화도 playEvolveCut(귀환 진화와 같은 곳)을 타서 artNow·테스트 연출 그림 2곳이 빠짐(진화 전 그림은 사본 preview 로) — 옛 기대 5
-    expect(app.match(/evolvedArtOf\(roomOf\(faction\), s0?\)/g)).toHaveLength(3);
+    expect(app.match(/evolvedArtOf\(roomOf\(faction\), s0?\)/g)).toHaveLength(4); // C.871: 환생 연출 1단계 모습
     expect(app).toContain('evolvedArtOf(roomOf(faction), preview)');
     expect(read('src/ui/rankView.ts')).toContain("'bha-evolve__fig bha-evolve__fig--result'");
   });
@@ -87,7 +87,7 @@ describe('방 말풍선 = 상태 박스와 캐릭터 사이 고정 (GDD 246장 3
   it('상태 박스 아래 자리(--bubble-top)에 놓고 박스를 숨기지 않는다', () => {
     const v = read('src/ui/roomView.ts');
     expect(v).toContain('const placeBubbleSlot = (): boolean =>');
-    expect(v).toContain("if (placeBubbleSlot()) return true;");
+    expect(v).toContain("if (!chipRow.classList.contains('is-hud') && placeBubbleSlot()) return true;"); // C.893: 방 HUD(왼쪽 위)면 머리 위 옛 자리 — 고정 자리는 온천식 머리 위 박스일 때만
     expect(v).toContain("if (bubble.classList.contains('is-slot')) scene.classList.remove('is-saying');");
     expect(read('src/ui/bha/room.css')).toContain('.bha-room__bubble.is-slot { top: var(--bubble-top, 0px);');
   });

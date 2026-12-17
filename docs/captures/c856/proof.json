@@ -1,0 +1,145 @@
+{
+  "errors": [],
+  "facts": {
+    "story-goal": {
+      "engine": {
+        "phase": "moving",
+        "run": 1,
+        "lapEnd": false
+      },
+      "departMsg": "2/2바퀴 출발!",
+      "sheet": false
+    },
+    "endless-end": {
+      "engine": {
+        "phase": "nest-choice",
+        "run": 1,
+        "lapEnd": true
+      },
+      "buttons": [
+        {
+          "t": "귀환",
+          "x": 160,
+          "w": 258,
+          "vacant": false,
+          "visible": true
+        },
+        {
+          "t": "계속(2바퀴)",
+          "x": 426,
+          "w": 258,
+          "vacant": false,
+          "visible": true
+        }
+      ]
+    },
+    "story": {
+      "engine": {
+        "phase": "moving",
+        "run": 1,
+        "lapEnd": false
+      },
+      "pause": [
+        {
+          "t": "계속",
+          "x": 222,
+          "w": 128,
+          "vacant": false,
+          "visible": true
+        },
+        {
+          "t": "도움말",
+          "x": 358,
+          "w": 128,
+          "vacant": false,
+          "visible": true
+        },
+        {
+          "t": "귀환하기",
+          "x": 494,
+          "w": 128,
+          "vacant": true,
+          "visible": false
+        }
+      ],
+      "battlePause": [
+        {
+          "t": "계속",
+          "x": 242,
+          "w": 115,
+          "vacant": false,
+          "visible": true
+        },
+        {
+          "t": "설정",
+          "x": 365,
+          "w": 115,
+          "vacant": false,
+          "visible": true
+        },
+        {
+          "t": "귀환",
+          "x": 487,
+          "w": 115,
+          "vacant": true,
+          "visible": false
+        }
+      ]
+    },
+    "endless": {
+      "engine": {
+        "phase": "moving",
+        "run": 1,
+        "lapEnd": false
+      },
+      "pause": [
+        {
+          "t": "계속",
+          "x": 222,
+          "w": 128,
+          "vacant": false,
+          "visible": true
+        },
+        {
+          "t": "도움말",
+          "x": 358,
+          "w": 128,
+          "vacant": false,
+          "visible": true
+        },
+        {
+          "t": "귀환하기",
+          "x": 494,
+          "w": 128,
+          "vacant": false,
+          "visible": true
+        }
+      ],
+      "battlePause": [
+        {
+          "t": "계속",
+          "x": 242,
+          "w": 115,
+          "vacant": false,
+          "visible": true
+        },
+        {
+          "t": "설정",
+          "x": 365,
+          "w": 115,
+          "vacant": false,
+          "visible": true
+        },
+        {
+          "t": "귀환",
+          "x": 487,
+          "w": 115,
+          "vacant": false,
+          "visible": true
+        }
+      ]
+    }
+  },
+  "samePauseSlots": true,
+  "sameBattlePauseSlots": true
+}

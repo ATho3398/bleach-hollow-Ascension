@@ -24,6 +24,8 @@
 .bha-worldmap .bha-prop__shape.has-art { position: relative; }
 .bha-worldmap .bha-prop__shape.has-art > .bha-prop__img.is-baked { visibility: hidden; filter: none; }
 .bha-art-baked { position: absolute; pointer-events: none; }
+/* 우라하라가 와 있으면 시장 아이콘 왼쪽 위에 얼굴 (GDD 5-5, 사용자 2026-12-14 — 옛 '상인' 배지 대신). 크기 = 그림 칸 폭의 40% */
+.bha-prop__visitor { position: absolute; top: 0; left: 0; z-index: 1; width: 40%; height: auto; aspect-ratio: 1; image-rendering: pixelated; pointer-events: none; }
 /* 첫 모험 강제 등으로 잠긴 장소 (GDD 131장 2): 흐리게 */
 .bha-worldmap .bha-prop[aria-disabled="true"] .bha-prop__tag { opacity: 0.45; }
 /* 캐릭터: 지도 위라 방보다 작게, 보기만 */

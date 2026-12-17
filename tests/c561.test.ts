@@ -47,7 +47,7 @@ describe('수련장 = 카드 3장 (GDD 8-9 v6.242)', () => {
     expect(app).toContain('onAscend: () => askAscension(faction, s),');
     expect(app).toContain('onPractice: () => practiceArena(faction),');
     const ask = app.slice(app.indexOf('function askAscension('), app.indexOf('/** 훈련 인형 적 설정 창 전투:'));
-    expect(ask).toContain("yes: '도전', no: '그만둔다',");
+    expect(ask).toContain("yes: '도전', no: '그만두기',");
     expect(ask).toContain("open('ascension-battle', () => runAscensionBattle(faction), true)");
   });
   it('잠긴 카드 = 자물쇠 + 조건 한 줄, 눌리지 않음 · 아란칼화 완료 = 완료 · 해방 없음 진화체 = 카드 없음', () => {
@@ -85,8 +85,8 @@ describe('본능 수련 = 특수던전식 종목 목록', () => {
   it('시작할 수 없으면 그림 위 자물쇠 + 까닭, [시작] 흐리게', () => {
     const f = getFaction('hollow');
     expect(trainingGateText(f, { ok: true })).toBeNull();
-    expect(trainingGateText(f, { ok: false, reason: 'tier' })).toBe('바스트로데가 되면 본능 수련이 열린다.');
-    expect(trainingGateText(f, { ok: false, reason: 'tickets' })).toContain('강적·보스를 쓰러뜨리면 가끔 얻는다');
+    expect(trainingGateText(f, { ok: false, reason: 'tier' })).toBe('바스트로데가 되면 본능 수련이 열립니다.');
+    expect(trainingGateText(f, { ok: false, reason: 'tickets' })).toContain('강적·보스를 쓰러뜨리면 가끔 얻습니다');
     expect(trainingGateText(f, { ok: false, reason: 'condition' })).toContain('컨디션이');
     expect(tv).toContain("disabled: !gate.ok, onClick: () => hd.onPlay(g)");
   });
@@ -143,7 +143,7 @@ describe('오른쪽 위 재화 칩 (GDD 14-4 v6.242)', () => {
 
 describe('기획서', () => {
   it('8-9 · 14-4 구현 표시', () => {
-    const g = read('docs/GDD.md');
+    const g = read('docs/gdd/08-growth-evolution.md') + read('docs/gdd/14-ui-text-rules.md');
     expect(g).toMatch(/수련장 = 카드 3장 → 고르면 목록 화면[^\n]*C\.561/);
     expect(g).toMatch(/오른쪽 위 재화 칩[^\n]*C\.561/);
   });

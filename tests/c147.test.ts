@@ -50,7 +50,7 @@ describe('92장 대기 모드 받을 보상', () => {
     const r = claimIdle(s, s.lastSeenAt + 6 * HOUR, () => 0)!;
     expect(r.hours).toBe(6);
     expect(r.gold).toBe(idleYield(6).gold);
-    expect(s.shared.tradeCoins - gold0).toBe(r.gold);
+    expect(s.shared.tradeCoins - gold0 - s.runLog.gear.filter((g) => g.source === 'idle' && g.kind === 'autoSell').reduce((a, g) => a + ((g as { gold?: number }).gold ?? 0), 0)).toBe(r.gold); // C.773: 가방이 차면 장비는 바로 판매
     expect(s.runLog.idle).toHaveLength(1);
     expect(s.idlePending).toBeNull();
     expect(idleBadge(s)).toBeNull();
@@ -90,9 +90,9 @@ describe('92장 대기 모드 받을 보상', () => {
     expect(claimIdle(s)).toBeNull();
     accrueIdle(s, s.lastSeenAt + 5 * 60_000);
     applyAbsence(s, s.lastSeenAt + 5 * 60_000);
-    // GDD 241-A 7: 10분은 0.67바퀴 — 한 바퀴도 못 돌면 '받을 수 있다'·배지 없음. 15분(1바퀴)부터
-    expect(idleClaimable(s)).toBe(false);
-    expect(idleBadge(s)).toBeNull();
+    // C.773 (대기 보상 100%): 10분 = 약 6.7바퀴 — 합계 10분이면 받을 수 있다
+    expect(idleClaimable(s)).toBe(true);
+    expect(idleBadge(s)).toBe('10분');
     accrueIdle(s, s.lastSeenAt + 5 * 60_000);
     applyAbsence(s, s.lastSeenAt + 5 * 60_000);
     expect(idleClaimable(s)).toBe(true);

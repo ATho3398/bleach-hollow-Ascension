@@ -35,7 +35,7 @@ describe('C.440 캐릭터 스킨 분류', () => {
   });
   it('일반 플레이: 가진 색만 칩으로, 그림 없는 스킨(아란칼 진화체별 자리)은 숨김, 단계 모델 없음', () => {
     const e = characterSkinEntries('hollow', { test: false, owned: ['skin-wyrmwater', 'skin-wyrm', 'skin-arrnormala'], dex: [] });
-    expect(e.map((x) => [x.name, x.variants.map((v) => v.id)])).toEqual([['거미형', ['wyrm', 'wyrmwater']]]);
+    expect(e.filter((x) => !x.secret).map((x) => [x.name, x.variants.map((v) => v.id)])).toEqual([['거미형', ['wyrm', 'wyrmwater']]]); // C.850: 숨은 속성 스킨 '???' 칸은 따로
     expect(characterSkinEntries('shinigami', { test: false, owned: [], dex: [] })).toEqual([]);
   });
   it('색조·오라는 연출·꾸밈으로 (캐릭터 탭은 스킨만)', () => {

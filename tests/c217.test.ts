@@ -1,4 +1,5 @@
 // C.217 (GDD 139장 1): 탑 = 월드맵 장소. 모험 시작 화면 머리 탭에서 [탑] 삭제, 월드맵 홈 → 시장 → 모험 → 탑, 뒤로 = 월드맵, 잠김(사망·첫 모험 강제·해금 전)
+import { tutorialLine } from '../src/data/tutorial';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { FACTIONS } from '../src/data/factions';
@@ -31,7 +32,7 @@ describe('139장 1 탑 → 월드맵', () => {
   });
   it('탑 화면은 월드맵 위에 쌓인다 (뒤로 = 월드맵), 사망이면 막힘', () => {
     const app = read('src/ui/app.ts');
-    expect(app).toMatch(/function towerScreen[\s\S]{0,1600}nav\.push\(\{ id: 'tower', locked: false, render \}\)/); // C.427: 특수던전 탭 화면
+    expect(app).toMatch(/function towerScreen[\s\S]{0,2600}nav\.push\(\{ id: 'tower', locked: false, render: renderHub \}\)/); // C.427: 특수던전 탭 화면 → C.805: 첫 화면 = 종류 카드
     expect(app).toContain("onTower: () => { if (careBlocked(s)) return; worldAt = 'tower'; towerScreen(faction); },");
     expect(read('src/ui/worldMapView.ts')).toContain("if ((p === 'adventure' || p === 'tower' || p === 'rank') && save.nest.dead)");
   });
@@ -42,7 +43,7 @@ describe('139장 1 탑 → 월드맵', () => {
     expect(read('src/ui/worldMapView.ts')).toContain("b.setAttribute('aria-description', reason);");
   });
   it('홈 안내 [밖으로] 카드에 탑도 (이름은 종족 설정에서)', () => {
-    expect(read('src/data/help/guides.json')).toContain('"body": "{worldName} 지도다.\\n{adventureName}(으)로 떠나 보자."'); // 193장 8 (C.304): [밖으로] 카드는 첫 모험 카드 단계로 합침 — 하는 일 한 줄만(157장 5)
+    expect(tutorialLine('home.go.step2')).toBe('{worldName} 지도예유!\n{adventureName}(으)로 떠나 봐유!'); // C.918: 줄 id 로 // 193장 8 (C.304): [밖으로] 카드는 첫 모험 카드 단계로 합침 — 하는 일 한 줄만(157장 5) // C.898 네루 말투(임시)
     expect(read('src/ui/app.ts')).toContain('towerName: wm.places.tower');
   });
   it('ui-audit: 탑 = 월드맵에서 들어가는 화면', () => {

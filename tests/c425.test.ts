@@ -70,7 +70,7 @@ describe('C.425 붕옥 재료별 강화 트랙 (GDD v6.014 12-3·12-4)', () => {
   });
 
   it('옛 세이브 형식 79 → 80: n단계 → 세 트랙 n×5강, 오른 보너스 보존', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(129); // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     const raw = JSON.parse(JSON.stringify(newSaveData('hollow', 1))) as Record<string, unknown> & { meta: { format: number } };
     raw.meta.format = 79;
     raw.hogyoku = { tabOpen: true, tabNotice: false, appearedAt: 0, level: 5, developed: 15, resonance: true, resonatedAt: 0 }; // 합체 2번 뒤 5단계 (옛 +15%)
@@ -105,7 +105,7 @@ describe('C.425 붕옥 창 재배치', () => {
   it('화면: 세로 목록·개발 단계 삭제, 탭 2개 = 별도 창, [강화]는 오른쪽 아래 고정', () => {
     const v = read('src/ui/hogyokuView.ts');
     for (const gone of ["'bha-hglist'", 'HOGYOKU_LIST', 'stepList', "'개발 단계'"]) expect(v).not.toContain(gone);
-    for (const k of ["dataset.sc = 'hogyoku-fusion'", "dataset.sc = 'hogyoku-dex'", "'bha-hgfoot'", "art.onclick = () => pick('orb')", "key: 'develop-all'", "'상세 보기'", 'dexGrid(', 'dexCard(']) expect(v).toContain(k);
+    for (const k of ["dataset.sc = 'hogyoku-fusion'", "dataset.sc = 'hogyoku-dex'", "art.onclick = () => pick('orb')", "act: 'hogyoku-enhance'", "'상세 보기'", 'dexGrid(', 'dexCard(']) expect(v).toContain(k);
     expect(v).not.toMatch(/faction(Id)? === '(hollow|shinigami)'/);
     const app = read('src/ui/app.ts');
     for (const k of ["open('hogyoku-fusion'", "open('hogyoku-dex'", "open('fusion-confirm'", "stashSlot(store, slot, 'fusion')"]) expect(app).toContain(k);
@@ -126,7 +126,7 @@ describe('C.425 붕옥 용어·얻는 곳 (GDD v6.015)', () => {
     const { HOGYOKU_TRACK_NAMES, HOGYOKU_MATERIAL_NAMES } = await import('../src/data/hogyoku');
     expect(HOGYOKU_TRACK_NAMES).toEqual({ soul: '세공', shard: '정제', essence: '주입' });
     expect(HOGYOKU_MATERIAL_NAMES).toEqual({ soul: '고순도 윤활제', shard: '혼백 여과기', essence: '영압 결정' });
-    for (const f of ['src/ui/hogyokuView.ts', 'src/ui/rebirthView.ts', 'src/ui/tutorialGoalsView.ts', 'src/data/help/guides.json']) for (const old of ['영혼 결정', '붕옥 파편', '공명의 정수']) expect(read(f), `${f} ${old}`).not.toContain(old);
+    for (const f of ['src/ui/hogyokuView.ts', 'src/ui/rebirthView.ts', 'src/ui/tutorialGoalsView.ts', 'src/data/help/guides.json', 'src/data/tutorial/lines.json']) for (const old of ['영혼 결정', '붕옥 파편', '공명의 정수']) expect(read(f), `${f} ${old}`).not.toContain(old);
   });
 
   it('사냥 드롭: 강적·보스 확정, 진 전투 없음, 같은 원정 = 같은 드롭', async () => {

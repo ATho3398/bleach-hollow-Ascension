@@ -52,7 +52,7 @@
 :root[data-cos-shell] .bha-lcd::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: calc(var(--bha-z-tutorial) + 1); background: var(--cos-shell-lcd); }
 
 /* ── 이름표 테: 방 이름표 ── */
-:root[data-cos-plate] .bha-room__name { padding: var(--bha-sp-1) var(--bha-sp-3); border: 2px solid var(--cos-plate); border-radius: var(--bha-r-sm); box-shadow: 0 0 6px var(--cos-plate), inset 0 0 4px var(--cos-plate); }
+:root[data-cos-plate] .bha-room__name, :root[data-cos-plate] .bha-room__footname { padding: var(--bha-sp-1) var(--bha-sp-3); border: 2px solid var(--cos-plate); border-radius: var(--bha-r-sm); box-shadow: 0 0 6px var(--cos-plate), inset 0 0 4px var(--cos-plate); }
 
 /* ══════════ 2차 (GDD 25-11, C.61) ══════════ */
 

@@ -99,11 +99,11 @@ export function healBag(o: HealBagSpec): () => void {
       el('h2', 'bha-modal__title', '가방 — 회복 물건'),
       hpSlot,
       ...(o.status ? [el('p', 'bha-modal__body bha-healbag__slot', o.status())] : []),
-      itemGrid(cards, '회복 물건이 없다. 상점 약 칸에서 산다.', 'i-heal'),
+      itemGrid(cards, '회복 물건이 없습니다. 상점 약 칸에서 삽니다.', 'i-heal'),
       ...(note ? [el('p', 'bha-modal__body', note)] : []),
       (() => {
         const a = el('div', 'bha-modal__actions');
-        a.append(button({ label: '닫기', variant: 'ghost', onClick: close }));
+        a.append(button({ label: '닫기', onClick: close }));
         return a;
       })(),
     );

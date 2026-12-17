@@ -2,7 +2,7 @@
 // 순서 = 단계 모델(테스트 모드) → 초월자 외형(얻은 것 / 테스트 모드 전부) → 스킨(가진 것, 그림 있는 것). 그림 없는 스킨은 [그림 대기]로 따로.
 // 단계 이름은 종족 설정(tierNames·ascension.lookName), 초월자 목록은 transcendents.json — 종족·초월자 id 로 나누지 않는다.
 import { charArt, skinHasArt, transcendentSkinHasArt } from '../art/manifest';
-import { getSkin, LIMITED_SUBS, SKIN_CLASSES, skinLabel, skinsFor, tierLookId, tierLookTiers, transcendentLookId, transcendentLooks, transcendentSkinLookId, type LimitedSub, type SkinClass } from './index';
+import { getSkin, LIMITED_SUBS, SKIN_CLASSES, skinLabel, skinsFor, tierLookId, tierLookTiers, transcendentLookId, transcendentLooks, transcendentSkinLookId, type LimitedSub, type SkinClass, type SkinDef } from './index';
 import { TRANSCENDENTS } from '../transcendents';
 import { getFaction } from '../factions';
 import { skinItemId } from '../shop';
@@ -90,7 +90,13 @@ export function skinSubGroups(factionId: string, cls: SkinClass): SkinSubGroup[]
 }
 
 /** 상세 창의 색 칩 하나 = 실제로 입히는 외형 id. element = 속성 색 견본(속성 id), gender = 성별 칸 */
-export interface SkinVariant { id: string; element?: string; gender?: 'male' | 'female' }
+export interface SkinVariant {
+  id: string; element?: string; gender?: 'male' | 'female';
+  /** 칩 글자 (색 고르는 기본 스킨의 색 이름 — 종족 설정 skinColors, C.875) */
+  label?: string;
+  /** 아직 못 연 색 (C.875): 자물쇠 칩, 누르면 여는 조건 한 줄 */
+  locked?: boolean;
+}
 
 /** 목록 한 칸 (스킨 하나) */
 export interface SkinEntry {
@@ -103,6 +109,10 @@ export interface SkinEntry {
   variants: SkinVariant[];
   /** 그림 대기 (자리 표시 그림) */
   waiting?: boolean;
+  /** 색 고르는 기본 스킨 (종족 설정 skinColors, C.875): 카드를 누르면 색 칩 줄 — 고르면 바로 입고 저장 */
+  colorPick?: boolean;
+  /** 숨은 조건 스킨인데 아직 못 얻음 (GDD 15절 '속성 스킨', C.850): 이름 '???'·실루엣·누를 수 없음 — 조건은 어디에도 안 보인다 */
+  secret?: boolean;
 }
 
 /** 캐릭터 스킨 목록 (분류 붙임). 옵션은 modelLookOptions 와 같다 */
@@ -133,10 +143,27 @@ export function characterSkinEntries(factionId: string, o: { test: boolean; owne
       if (!d) continue;
       const key = d.look ? `skin:${d.look.group}` : `skin:${d.id}`;
       const sub = d.cls === 'form' ? groupOfTier(d.tier) : d.cls === 'limited' ? (d.limited ?? LIMITED_SUBS[0]) : '';
-      push(key, () => ({ key, name: d.look ? d.look.groupName : opt.label, cls: d.cls, sub, group: opt.group, variants: [] }), { id: d.id, ...(d.look ? { element: d.look.variant } : {}) });
+      push(key, () => ({ key, name: d.look ? d.look.groupName : opt.label, cls: d.cls, sub, group: opt.group, variants: [], ...(d.colorName !== undefined ? { colorPick: true } : {}) }), colorVariant(d));
     }
   }
+  // 못 얻은 숨은 조건 스킨: 색 고르는 기본 스킨의 색(C.875)이면 그 카드의 자물쇠 칩, 아니면 '???' 잠긴 칸(C.850) — 테스트 모드는 위에서 이미 전부 보인다
+  if (!o.test) for (const d of skinsFor(factionId)) {
+    if (d.unlockElement === undefined || o.owned.includes(skinItemId(d.id))) continue;
+    const sub = d.cls === 'form' ? groupOfTier(d.tier) : '';
+    const card = d.look && d.colorName !== undefined ? byKey.get(`skin:${d.look.group}`) : undefined;
+    if (card) { card.variants.push({ ...colorVariant(d), locked: true }); continue; } // 연 색이 하나도 없으면(카드 없음) 옛 '???' 칸
+    out.push({ key: `secret:${d.id}`, name: '???', cls: d.cls, sub, group: 'skin', variants: [{ id: d.id }], secret: true });
+  }
+  // 색 칩 순서 = 데이터 순서 (연 색·못 연 색 섞어서)
+  const order = new Map(skinsFor(factionId).map((d, i) => [d.id, i]));
+  for (const e of out) if (e.colorPick) e.variants.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
   return out;
+}
+
+/** 스킨 하나의 칩: 색 고르는 기본 스킨이면 색 이름 + (있으면) 속성 견본, 그 밖 색 묶음이면 속성 견본(look.variant = 속성 id) */
+function colorVariant(d: SkinDef): SkinVariant {
+  if (d.colorName !== undefined) return { id: d.id, label: d.colorName, ...(d.unlockElement !== undefined ? { element: d.unlockElement } : {}) };
+  return { id: d.id, ...(d.look ? { element: d.look.variant } : {}) };
 }
 
 /** 대분류 순서 */

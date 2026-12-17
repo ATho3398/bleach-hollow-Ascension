@@ -100,7 +100,7 @@ describe('획득 타일 보관 규칙 (GDD 17-1)', () => {
     beginPlanning(exp, 2);
     expect(placeTile(exp, exp.hand[0]!, 1).ok).toBe(true);
     expect(placeTile(exp, exp.hand[0]!, 2).ok).toBe(true);
-    expect(placeTile(exp, exp.hand[0]!, 3)).toEqual({ ok: false, reason: '배치는 최대 2칸이다' });
+    expect(placeTile(exp, exp.hand[0]!, 3)).toEqual({ ok: false, reason: '배치는 최대 2칸입니다' });
     const placed = [exp.slots[1], exp.slots[2]];
     expect(finishPlanning(exp)).toBe(2);
     expect(exp.planLimit).toBeUndefined();

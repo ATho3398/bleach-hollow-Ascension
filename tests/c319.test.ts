@@ -8,7 +8,7 @@ describe('C.319 걷기 왼쪽 위 = C.281 능력치 상태창 (GDD 197장 3)', (
   const css = read('src/ui/bha/walk-scene.css');
 
   it('판 = 사냥터(폭주·강적 칩) · 막대 줄 · 슬롯 줄 (C.281 순서 — 옛 스토리 목표 칩은 C.734 삭제), 아이콘은 C.281 그림', () => {
-    expect(view).toContain('chips.append(where, meters, makeSlotsLine());');
+    expect(view).toContain('chips.append(where, meters, makeSlotsPane());'); // C.853: 판 슬롯 칸 = 머리 한 줄 + 속성 표시 한 줄
     expect(view).toContain('where.append(frenzyChip, aheadChip);');
     expect(view).toContain('keepOldIcons(chips);');
     expect(view).not.toContain('bha-exp__plate');
@@ -26,9 +26,9 @@ describe('C.319 걷기 왼쪽 위 = C.281 능력치 상태창 (GDD 197장 3)', (
     expect(view).not.toMatch(/faction\.id === '(hollow|shinigami)'/);
   });
 
-  it('판 CSS = C.281 값(폭 min(180px, 34%) · 여백 sp-3/sp-4 · 모서리 r-md), 배경은 토큰만', () => {
+  it('판 CSS = C.281 값(폭 180px 고정 C.853 · 여백 sp-3/sp-4 · 모서리 r-md), 배경은 토큰만', () => {
     const rule = css.slice(css.indexOf('.bha-exp__chips {'), css.indexOf('}', css.indexOf('.bha-exp__chips {')));
-    expect(rule).toContain('width: min(180px, 34%)');
+    expect(rule).toContain('width: 180px; overflow: hidden;');
     expect(rule).toContain('padding: var(--bha-sp-3) var(--bha-sp-4)');
     expect(rule).toContain('border-radius: var(--bha-r-md); background: var(--bha-scene-box)');
     expect(rule).not.toMatch(/rgb\(|#[0-9a-fA-F]{3,6}/);

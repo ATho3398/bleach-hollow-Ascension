@@ -14,7 +14,8 @@ import { roomOf, type FactionConfig } from '../engine/faction';
 import { newDexSortState } from '../engine/dexSort';
 import { noEvolutionLabel, type SaveData } from '../game';
 import { h, icon } from './bha/dom';
-import { dexCaption, dexCard, dexGrid, dexSortButton } from './bha/dexGrid';
+import { dexCaption, dexCard, dexGrid, dexGridHint, dexSortButton, fillChunked, memoChunkItems, type ChunkItem } from './bha/dexGrid';
+import { onScreenReattach } from './bha/screenKeep';
 import { lcdHead, lcdPage, selectLast } from './bha/lcdpage';
 import { elementDot, paintElement } from './bha/element';
 import { imageArt, itemDialog } from './bha/itemUi';
@@ -30,7 +31,7 @@ export function marksOf(f: FormDef, factionId: string): HTMLElement {
   const els = f.elements ?? f.label.elements;
   if (els.length === 0) {
     const sp = h('i', 'bha-eldot bha-eldot--special', '특');
-    sp.title = '히든 — 직전 진화체의 속성을 잇는다';
+    sp.title = '히든 — 직전 진화체의 속성을 잇습니다';
     marks.append(sp);
   }
   for (const e of els) marks.append(elementDot(e, factionId));
@@ -50,7 +51,7 @@ function releaseLine(faction: FactionConfig, f: FormDef): string | null {
 export function pairsOf(line: string): (Node | string)[] {
   const parts = line.split(' · ');
   if (parts.length < 2) return [line];
-  return parts.flatMap((p, i) => [...(i > 0 ? [' · '] : []), h('span', 'bha-mddetail__pair', p)]);
+  return parts.flatMap((p, i) => [...(i > 0 ? ['\u00a0· '] : []), h('span', 'bha-mddetail__pair', p)]); // 점은 앞 덩어리에 붙인다 — 줄이 '· 공격속도'로 시작하지 않게 (C.770)
 }
 
 /** 도감 그림의 외형 id (GDD 8-5 v6.096, C.470): 그 진화체가 게임에서 실제로 입는 외형 — 진화체 표(formLooks, 깬 뒤 외형은 빼고) → 단계 표(tierLooks).
@@ -110,6 +111,28 @@ function cellPick(cell: LookCell, found: readonly FormDef[], current: FormDef | 
   return found.find((f) => (f.elements?.[0] ?? 'normal') === 'normal') ?? found[0] ?? cell.forms.find((f) => (f.elements?.[0] ?? 'normal') === 'normal') ?? cell.forms[0]!;
 }
 
+/** 도감 카드 그림 주소 전부 (C.883 — 방에서 한가할 때 미리 디코드: 책장 첫 열기 그림 디코드). 카드가 쓰는 그림과 같은 규칙 */
+export function dexArtUrls(faction: FactionConfig, save: SaveData): string[] {
+  const unlocked = new Set(save.formDex);
+  const lookDex = save.lookDex ?? [];
+  const currentForm = noEvolutionLabel(save) || !save.evolution.formId ? null : tryGetForm(save.evolution.formId) ?? null;
+  const currentCell = currentForm ? lookCellOf(faction, currentForm, save.evolution.look) : null;
+  const urlOf = (f: FormDef, look: string | null): string | undefined => roomCharArt(roomOf(faction), faction.id, Math.max(0, f.tier - 1), look).src ?? undefined;
+  const out: string[] = [];
+  for (const t of [2, 3, 4, 5]) {
+    for (const e of dexEntriesOfTier(faction, t, unlocked)) {
+      let u: string | undefined;
+      if (e.kind === 'form') u = urlOf(e.form, dexLookOf(faction, e.form));
+      else {
+        const pick = cellPick(e.cell, foundVariants(e.cell, lookDex), currentCell?.key === e.cell.key ? currentForm : null);
+        u = urlOf(pick, lookSkinOf(lookUnitTable(faction, e.cell.tier)!, e.cell.model, pick));
+      }
+      if (u) out.push(u);
+    }
+  }
+  return out;
+}
+
 /** 한 목록(2단계 → 3단계 → …)을 정렬 기준대로 바둑판에. 기본 정렬은 단계 머리줄(caption: '바스트로데 3/28') */
 export function dexView(root: HTMLElement, faction: FactionConfig, save: SaveData, title: string | Node = '진화체 도감', persist?: () => void): void {
   const unlocked = new Set(save.formDex);
@@ -134,9 +157,16 @@ export function dexView(root: HTMLElement, faction: FactionConfig, save: SaveDat
     return { known: vs.length > 0, name: cellName(faction, e.cell), element: el ? ELEMENT_IDS.indexOf(el) : Infinity, found: at.length ? Math.min(...at) : Infinity, group: e.cell.tier };
   };
   const grid = dexGrid('진화체');
+  let shownItems: ChunkItem[] = [];
+  // 보관됐다가 다시 붙을 때 (C.885 screenKeep): 같은 카드 노드를 처음 열 때처럼 다시 나눠 붙인다(첫 프레임 = 첫 묶음만), 스크롤은 맨 위
+  onScreenReattach(() => {
+    void fillChunked(grid, shownItems);
+    grid.scrollTop = 0;
+    requestAnimationFrame(() => dexGridHint(grid));
+  });
   const fill = (): void => {
     const sorted = sortDex(entries, sortState.forms, facts);
-    const nodes: HTMLElement[] = [];
+    const nodes: ChunkItem[] = []; // 카드는 붙일 때 만든다 (C.883)
     let lastTier = -1;
     for (const e of sorted) {
       const t = tierOf(e);
@@ -145,9 +175,10 @@ export function dexView(root: HTMLElement, faction: FactionConfig, save: SaveDat
         const all = entries.filter((x) => tierOf(x) === t);
         nodes.push(dexCaption(`${faction.tierNames[t - 1]!} ${all.filter(known).length}/${all.length}`));
       }
-      nodes.push(e.kind === 'form' ? formCardOf(faction, e.form, unlocked, currentForm?.id ?? null) : cellCardOf(faction, e.cell, lookDex, currentCell?.key === e.cell.key ? currentForm : null));
+      nodes.push(() => (e.kind === 'form' ? formCardOf(faction, e.form, unlocked, currentForm?.id ?? null) : cellCardOf(faction, e.cell, lookDex, currentCell?.key === e.cell.key ? currentForm : null)));
     }
-    grid.replaceChildren(...nodes);
+    shownItems = memoChunkItems(nodes);
+    void fillChunked(grid, shownItems); // 처음엔 보이는 칸만, 나머지는 첫 화면 뒤부터 (C.881·C.885)
     grid.scrollTop = 0;
   };
   fill();
@@ -168,7 +199,7 @@ function formCardOf(faction: FactionConfig, f: FormDef, unlocked: ReadonlySet<st
   if (m.state === 'unknown') {
     return dexCard({
       name: '???', unknown: true, art: formArt(faction, f, false), marks: null, badge: m.hidden ? '히든' : undefined,
-      onOpen: () => itemDialog({ heading: tierName, name: '미발견', desc: '진화한 적 있는 진화체만 보인다.', art: formArt(faction, f, false), hero: true, cls: 'bha-dexmodal', actions: [] }),
+      onOpen: () => itemDialog({ heading: tierName, name: '미발견', desc: '진화한 적 있는 진화체만 보입니다.', art: formArt(faction, f, false), hero: true, cls: 'bha-dexmodal', actions: [] }),
     });
   }
   const name = shownName(formName(f, faction.id));
@@ -190,7 +221,7 @@ function cellCardOf(faction: FactionConfig, cell: LookCell, lookDex: readonly st
   if (found.length === 0) {
     return dexCard({
       name: '???', unknown: true, art: artOf(pick, false), marks: null, badge: cell.hidden ? '히든' : undefined, cls: 'bha-dexcard--model',
-      onOpen: () => itemDialog({ heading: tierName, name: '미발견', desc: '진화한 적 있는 진화체만 보인다.', art: artOf(pick, false), hero: true, cls: 'bha-dexmodal', actions: [] }),
+      onOpen: () => itemDialog({ heading: tierName, name: '미발견', desc: '진화한 적 있는 진화체만 보입니다.', art: artOf(pick, false), hero: true, cls: 'bha-dexmodal', actions: [] }),
     });
   }
   const name = shownName(cellName(faction, cell));

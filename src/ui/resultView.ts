@@ -1,4 +1,5 @@
 // 원정 결과 (U-4, 기획서 2-1·9장): 종료 이유 4가지 → 귀환 계열 = 승리 톤, 패배 계열 = 패배 톤. 요약·시드·기록 저장 줄, [둥지로].
+import { elementLocalRect } from './bha/viewport';
 import { chapterOfStage } from '../data/adventure';
 import { fullnessOf } from './bha/fullness';
 import { BALANCE } from '../config/balance';
@@ -6,7 +7,7 @@ import { tileName } from '../data/tiles';
 import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { traitNameWithElement } from '../data/traits';
 import type { ExpeditionState } from '../engine/expedition';
-import { summarize } from '../engine/expedition';
+import { hasLaps, isTimeOver, summarize } from '../engine/expedition';
 import { groundName, type FactionConfig, type FoodId } from '../engine/faction';
 import { GROUNDS } from '../data/grounds';
 import { countFoods } from '../engine/food';
@@ -21,11 +22,13 @@ import { toward } from './bha/nestLogic';
 import { expeditionEndVitals } from '../engine/nest';
 import { difficultyGoldMultiplier } from '../engine/difficulty';
 import { asBack } from './bha/screenBack';
-import { devText } from './displayName';
 import { evChipRow, evGains } from './bha/evChips';
 import { wandererResultLine } from './bha/wandererChip';
 import { rewardGrid, type RewardItem } from './bha/rewardGrid';
 import { ENDLESS_NAME } from './chapterMapView';
+
+/** 시간 초과 실패 결과 제목 (C.767, GDD 6-18 — 두 종족 같음) */
+export const TIME_OVER_TITLE = '시간 초과 — 모험 실패';
 
 /** 스토리 모험 결과 줄 (C.680·C.734): 스테이지 클리어·첫 클리어·새로 열린 스테이지. 스테이지가 아닌 옛 바퀴 원정이면 보스 줄 */
 export function storyResultLines(exp: ExpeditionState, faction: FactionConfig): string[] {
@@ -44,7 +47,7 @@ function storyResultLinesBase(exp: ExpeditionState, faction: FactionConfig): str
     const gold = Math.round(BR.gold * difficultyGoldMultiplier(exp.difficulty, exp.streak));
     return [fb.won
       ? `모험 보스 ${bossName(fb.bossId, faction.id)} 처치! 보스 도감 처치 +1` // 골드 +${gold}·먹이는 전리품이라 획득 보상 바둑판 칸 (C.633)
-      : `모험 보스 ${bossName(fb.bossId, faction.id)}에게 졌다 (마지막 바퀴 전리품을 잃었다)`];
+      : `모험 보스 ${bossName(fb.bossId, faction.id)}에게 졌습니다 (${hasLaps(exp) ? '마지막 바퀴' : '이번 모험'} 전리품을 잃었습니다)`];
   }
   return [];
 }
@@ -58,6 +61,16 @@ export function stageTitle(exp: Pick<ExpeditionState, 'factionId' | 'groundId'> 
   return groundName(faction, exp.groundId, Math.max(0, GROUNDS.findIndex((g) => g.id === exp.groundId)));
 }
 
+/** 클리어 제목 (C.864 — 사용자 2026-12-14 "모험 1-1 클리어 이런식으로 띄우삼"): 스토리 모험 = '모험 1-1 클리어'(스테이지 번호 실제 값), 무한 모험 = '클리어' */
+export function clearTitleOf(exp: Partial<Pick<ExpeditionState, 'stage'>>): string {
+  return exp.stage && exp.stage.mode !== 'endless' ? `모험 ${exp.stage.id} 클리어` : '클리어';
+}
+
+/** 자동 진행 결과 줄 (GDD 6-17 자동 ④, C.864): stop = 자동 진행 종료 사유 한 줄 (C.879 — 다시 자동 출발 삭제) */
+export interface ResultAuto {
+  stop?: string;
+}
+
 /** 모험 결산의 우라하라 한 줄 (GDD 5-5 v6.239, C.558): 이번 모험에서 마주쳤거나 지금 와 있으면 부른 쪽이 넘긴다 (줄 = wandererResultLine) */
 export interface ResultWanderer {
   name: string;
@@ -65,7 +78,7 @@ export interface ResultWanderer {
   remainingMs: () => number;
 }
 
-export function resultView(root: HTMLElement, faction: FactionConfig, exp: ExpeditionState, onHome: () => void, growth?: GrowthInput, wanderer?: ResultWanderer, rewards?: RewardItem[]): void {
+export function resultView(root: HTMLElement, faction: FactionConfig, exp: ExpeditionState, onHome: () => void, growth?: GrowthInput, wanderer?: ResultWanderer, rewards?: RewardItem[], auto?: ResultAuto): void {
   const s = summarize(exp);
   const win = endTone(exp.endReason!) === 'win';
   const wins = exp.battles.filter((b) => b.won).length;
@@ -105,9 +118,12 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   mark.append(icon(win ? 'i-return' : 'i-broken'));
   // 끝난 이유(한두 줄)는 왼쪽 판 결과 표시 아래 — 머리는 제목 + 무대 이름 한 줄
   // 끝난 이유 글: 스테이지 모험은 없음 (C.702 — 사용자 2026-12-08 "얻은 것은 모두 지킨다. 이딴거 빼라고") — 제목(클리어·귀환·쓰러짐)과 바퀴로 충분
-  const reasonP = el('p', 'bha-result__reason', exp.stage ? '' : endReasonText(exp.endReason!, faction, growth?.died === true));
-  reasonP.hidden = !!exp.stage;
-  head.append(mark, el('h1', 'bha-result__title', exp.stage && exp.endReason === 'map-clear' ? '클리어' : win ? '귀환' : faction.defeatStateName), el('span', 'bha-label', stageTitle(exp, faction)));
+  // 시간 초과 실패 (C.767, GDD 6-18): 스테이지 모험이어도 이유 글을 보인다 — '시간 초과 — 모험 실패, 보상 없음'
+  const timeOver = isTimeOver(exp);
+  const showReason = !exp.stage || timeOver;
+  const reasonP = el('p', 'bha-result__reason', showReason ? endReasonText(exp.endReason!, faction, growth?.died === true) : '');
+  reasonP.hidden = !showReason;
+  head.append(mark, el('h1', 'bha-result__title', timeOver ? TIME_OVER_TITLE : exp.stage && exp.endReason === 'map-clear' ? clearTitleOf(exp) : win ? '귀환' : faction.defeatStateName), el('span', 'bha-label', stageTitle(exp, faction)));
 
   const home = expeditionEndVitals(exp);
   // 요약 두 칸 (GDD 222장 4): 오른쪽 '모험 요약' = 얻고 잃은 것(블록·골드·먹이·타일)이 위 — '▼ 더 있음' 아래로 숨지 않게.
@@ -155,29 +171,51 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
     scroller.append(got);
   }
   scroller.append(info);
-  const syncMore = (): void => { more.hidden = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2; };
+  // C.873 ui:audit: 띠(22px)를 띄운 탓에만 넘치는 경우(띠 없으면 다 들어감)는 띠를 안 띄운다 — 띠를 띄우면 마지막 줄이 칸 끝에 반쯤 잘린 채 남았다
+  const syncMore = (): void => {
+    more.hidden = true;
+    if (scroller.scrollHeight <= scroller.clientHeight + 2) return;
+    more.hidden = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+  };
+  // 첫 화면(띠가 뜬 채)의 아래 끝이 줄 가운데에 걸리면 칸을 그 줄 위 끝까지 줄인다 — 띠는 줄을 덮지 않는 제 자리(222장 4)라 걸친 줄이 반쯤 잘려 보였다 (C.873 ui:audit, 기기 안 좌표 = 세로 폰도 같다)
+  const fitFirst = (): void => {
+    scroller.style.maxHeight = '';
+    syncMore();
+    if (more.hidden || scroller.scrollTop > 2) return;
+    const sr = elementLocalRect(scroller);
+    const bottom = sr.top + scroller.clientHeight;
+    let cut = bottom;
+    for (const r of scroller.querySelectorAll('.bha-result__rewardsHead, .bha-rewards__grid > *, .bha-result__info > *')) {
+      const q = elementLocalRect(r);
+      if (q.top > sr.top && q.top < bottom - 1 && q.top + q.height > bottom + 1) cut = Math.min(cut, q.top);
+    }
+    if (cut < bottom) scroller.style.maxHeight = `${Math.floor(cut - sr.top)}px`;
+  };
   scroller.addEventListener('scroll', syncMore, { passive: true });
   // 도달 바퀴·치른 전투는 칸 머리 한 줄 (222장 4 — 줄 하나를 얻고 잃은 것에)
   // 첫 모험(튜토리얼)은 1바퀴로 끝나는 각본이라 권장 바퀴를 적지 않는다 (C.511 점검C)
-  // 스테이지 모험 = 이번 모험에서 돈 바퀴(미로 한 판 = 1바퀴 — 끝방 보스 확률, v6.463). 옛 '0바퀴 (권장 2)' 삭제 (C.702)
+  // 스토리 모험 스테이지 = 바퀴 표기 없음(v6.613 — 한 스테이지 = 한 번). 옛 '0바퀴 (권장 2)' 삭제 (C.702)
   // 무한 모험 (C.738): '무한 d · n바퀴 · 보스 m · 전투 k회 (승 j)' + 최고 기록이면 '최고 기록'
   const runLine = el('span', 'bha-result__runline bha-num', exp.stage?.mode === 'endless'
-    ? `무한 ${exp.stage.level ?? 1} · ${exp.stage.run ?? 1}바퀴 · 보스 ${exp.stage.bossKills ?? 0} · 전투 ${exp.battles.length}회 (승 ${wins})${exp.endlessSettled?.best ? ' · 최고 기록' : ''}`
+    ? `무한 ${exp.stage.level ?? 1} · ${exp.stage.run ?? 1}바퀴 · 보스 ${exp.stage.bossKills ?? 0} · 전투 ${exp.battles.length}회 (승 ${wins})${timeOver ? ' · 기록 없음' : exp.endlessSettled?.best ? ' · 최고 기록' : ''}`
     : exp.stage
-    ? `${exp.stage.id} · ${exp.stage.run ?? 1}바퀴 · 전투 ${exp.battles.length}회 (승 ${wins})`
+    ? `${exp.stage.id} · 전투 ${exp.battles.length}회 (승 ${wins})` // 스토리 모험 = 바퀴 없음 (v6.613, C.900)
+    : !hasLaps(exp)
+    ? `전투 ${exp.battles.length}회 (승 ${wins})` // 바퀴 개념이 없는 모험(첫 모험 튜토리얼 — 모험 종류 데이터 laps)
     : `${s.laps}바퀴${exp.tutorial ? '' : ` (권장 ${BALANCE.expedition.defaultLaps})`} · 전투 ${exp.battles.length}회 (승 ${wins})`);
   const sum = panel({ title: '모험 요약', aside: runLine }, scroller, more);
   sum.classList.add('bha-result__sum');
 
   const seed = el('p', 'bha-faint bha-center bha-num bha-seedline');
   // 플레이어에겐 '기록을 남겼다'만, 시드·런 로그는 테스트 모드에서만 (GDD 176장 20·21 개발자 말 정리). 줄은 늘 있어 [둥지로] 자리가 같다
-  if (devText()) seed.append(`시드 ${exp.seed} · `, icon('i-check', 'sm'), ' 기록이 런 로그에 저장됐다');
-  else seed.append(icon('i-check', 'sm'), ' 모험 기록을 남겼다');
+  seed.append(icon('i-check', 'sm'), ' 모험 기록을 남겼습니다');
 
   const dock = el('footer', 'bha-dock bha-result__dock');
   const homeBtn = asBack(button({ label: toward(faction.nestName), icon: 'i-nest', variant: 'primary', onClick: onHome }));
   homeBtn.classList.add('bha-result__home');
-  dock.append(seed, homeBtn);
+  // 자동 진행 줄 (C.864): 기록 한 줄 자리 — 종료 사유 한 줄. [둥지로] 자리는 그대로 (C.879 — 다시 출발 줄·[중지] 삭제)
+  const autoLine = auto?.stop ? autoResultLine(auto.stop) : null;
+  dock.append(autoLine ?? seed, homeBtn);
   // 가로 LCD: 왼쪽 = 결과 제목·시드·[둥지로], 오른쪽 = 성장 요약 한두 줄 + 원정 요약 표 (왼쪽 열이 길어지면 스크롤이 생겨 오른쪽 맨 위에 둔다)
   const growthBox = growth ? el('div', 'bha-growth') : null;
   growthBox?.setAttribute('role', 'status');
@@ -188,23 +226,24 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   storyBox?.setAttribute('role', 'status');
   for (const line of storyLines) storyBox!.append(el('p', 'bha-growth__line', line));
   // 진화했으면 [둥지로] 아래 한 줄 (GDD 176장 6): 이름 없이, 오른쪽 맨 위(알림 띠 자리)와 안 겹치게. 버튼 위가 아니라 아래라 버튼 자리는 그대로
-  const evolveNote = growth?.evolvedTo ? el('div', 'bha-growth bha-result__evolve') : null;
+  // 첫 진화 관문 (C.848): 걸음은 채웠는데 챕터를 못 깼으면 같은 자리에 'n챕터 클리어 후 진화'
+  const evolveNote = growth?.evolvedTo || growth?.evolveGate ? el('div', 'bha-growth bha-result__evolve') : null;
   evolveNote?.setAttribute('role', 'status');
-  evolveNote?.append(el('p', 'bha-growth__line', EVOLVE_HINT));
+  evolveNote?.append(el('p', 'bha-growth__line', growth?.evolvedTo ? EVOLVE_HINT : growth?.evolveGate ?? ''));
   // 왼쪽 판 = 결과 표시 · 성장 요약 · 진화 안내(배지) / 오른쪽 판 = 스토리 모험 결과 + 모험 요약 / 아래 줄 = 기록 한 줄 · [둥지로] 오른쪽 고정 자리
   const band = el('span', 'bha-result__band');
   const left = el('section', 'bha-panel bha-result__left');
   const big = el('span', 'bha-result__big');
   big.append(icon(win ? 'i-return' : 'i-broken'));
   // 이번에 오른 노력치 칩 (GDD 217장 3): '힘 +3' · 상한에 막혔으면 '가득'
-  const evRow = evChipRow(faction.id, evGains(exp.evStart, exp.evolution.ev, exp.evBlocked));
+  const evRow = timeOver ? null : evChipRow(faction.id, evGains(exp.evStart, exp.evolution.ev, exp.evBlocked)); // 시간 초과 실패 = 노력치도 안 오름 (C.767)
   left.append(big, reasonP, ...(growthBox ? [growthBox] : []), ...(evRow ? [evRow] : []), ...(evolveNote ? [evolveNote] : []), side);
   const right = el('section', 'bha-result__right');
   // 우라하라 한 줄 (C.558): 얼굴 + '우라하라가 시장에 왔다' + 남은 시간 — 모험 요약 위
   const wline = wanderer ? wandererResultLine(wanderer.name, wanderer.remainingMs) : null;
   right.append(...(storyBox ? [storyBox] : []), ...(wline ? [wline] : []), sum);
   const app = mountApp(root, { cls: `bha-v2 bha-resultv2 bha-resultv2--${win ? 'win' : 'lose'}` }, band, head, left, right, dock);
-  requestAnimationFrame(syncMore);
+  requestAnimationFrame(fitFirst);
   if (win) playCosmeticFx('win', app); // 승리 연출 꾸밈 (GDD 25-11)
 }
 
@@ -215,4 +254,12 @@ export function abortSummaryLine(exp: ExpeditionState, faction: Pick<FactionConf
     `전투 ${exp.battles.length}`,
     `${faction.absorbActionName} ${exp.absorbRecords.filter((a) => a.absorbed).length}`,
   ].join(' · ');
+}
+
+/** 자동 진행 결과 줄 (C.864, 문구 provisional) */
+function autoResultLine(stop: string): HTMLElement {
+  const line = el('p', 'bha-faint bha-center bha-seedline bha-result__auto');
+  line.dataset.autoResult = 'stop';
+  line.append(icon('i-pause', 'sm'), ` 자동 진행 종료 — ${stop}`);
+  return line;
 }

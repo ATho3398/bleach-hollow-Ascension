@@ -15,7 +15,7 @@ describe('v6.004 3-2 방 상태 박스', () => {
   });
   it('자리는 상태이상 줄을 뺀 박스로 정하고 줄은 아래로 붙는다 (--state-h)', () => {
     expect(room).toContain("scene.style.setProperty('--state-h', `${stateH}px`);");
-    expect(room).toContain("scene.style.setProperty('--chip-h', `${chipRow.offsetHeight - stateH + (nameTag?.offsetHeight ?? 0)}px`);");
+    expect(room).toContain("scene.style.setProperty('--chip-h', `${chipRow.offsetHeight - stateH}px`);"); // C.787: 이름표가 박스 밖(발밑)으로
     expect(css).toContain('transform: translate(-50%, calc(-100% + var(--state-h, 0px)));');
   });
   it('머리 높이는 정지 그림으로 잰다 (움직이는 프레임마다 박스가 몇 px 흔들리던 것)', () => {

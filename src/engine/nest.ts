@@ -6,7 +6,7 @@ import { nestRiskAction, settleRiskToNest } from './absorb/risk';
 import type { FoodId, NestAction } from './faction';
 import { foodTypeOf, type FoodReaction } from './foodPref';
 import type { ExpeditionState } from './expedition';
-import { conditionFloor, summarize } from './expedition';
+import { conditionFloor, giveUpConditionLoss, summarize } from './expedition';
 
 const NX = BALANCE.provisional.nest;
 const MAX = BALANCE.provisional.expedition.conditionMax;
@@ -51,6 +51,10 @@ export interface NestState {
   touch: { count: number; at: number };
   /** 같은 먹이 한도 (GDD 234장 3, C.387 · 형식 70): 종류별로 지금 묶음에서 먹은 개수와 그 종류를 마지막으로 먹은 시각(ms). 그 뒤 feedLimit.windowMinutes 가 지나면 그 종류 묶음이 새로 시작 */
   foodStreak: Partial<Record<FoodId, FoodStreak>>;
+  /** 과식 (GDD 3-5 v6.631, C.915 · 형식 141 — provisional nest.overfeed): 배부름이 가득한 채로 먹인 횟수. 가득이 아닐 때 먹이면 0 으로 */
+  overfeedCount: number;
+  /** 과식 패널티가 걸려 있다: 다음 모험 한 번 최대 체력 −overfeed.maxHpCut (출발 때 실어 가고 풀린다) */
+  overfed: boolean;
   /** 비선호 일반 먹이를 연달아 먹은 횟수 (GDD 235장 2, 형식 70): 비선호가 아닌 먹이를 먹으면 0. 2번째부터 교감 −foodPref.dislikeRunLoss */
   dislikeRun: number;
   /** 홈 체력 (GDD 123장 2, C.198): 최대 체력 대비 비율 0~1. 원정 출발 체력이 되고 원정이 끝나면 남은 체력으로 돌아온다(귀환해도 가득 아님). 빈사면 상한 care.dying.hpFraction */
@@ -89,7 +93,8 @@ export interface SpaEnd {
 
 /** 요청 대상 돌봄 (GDD 82장): 먹이는 요청제가 아니다 */
 export type CareAction = Exclude<NestAction, 'feed'>;
-export const CARE_ACTIONS: readonly CareAction[] = ['pet', 'sleep'];
+/** 요청을 내는 돌봄 = 재우기 하나 (C.914: 교감(쓰다듬기) 버튼 삭제 — 쓰다듬기 요청도 없음. 'pet' 은 옛 세이브 요청 값으로만 남고 tickCareRequest 가 지운다) */
+export const CARE_ACTIONS: readonly CareAction[] = ['sleep'];
 export interface CareRequest {
   action: CareAction;
   /** 요청이 사라지는 시각(ms). 놓쳐도 벌칙 없음 */
@@ -99,7 +104,7 @@ export interface CareRequest {
 export type CareOutcome = 'answered' | 'refused';
 
 export function newNest(nowMs: number): NestState {
-  return { hunger: NX.startHunger, condition: NX.startCondition, weakened: false, tired: false, collapsed: false, collapsedAt: 0, dead: false, cureOnReturn: { weak: false, tired: false }, bond: 0, bondDay: '', bondToday: 0, risk: 0, lastTickMs: nowMs, careRequest: null, nextCareAt: nowMs + NX.careRequest.firstDelayMinutes * 60_000, feedCount: 0, lastFedAt: 0, lastMealAt: nowMs, touch: { count: 0, at: 0 }, foodStreak: {}, dislikeRun: 0, hpFraction: 1, spa: null };
+  return { hunger: NX.startHunger, condition: NX.startCondition, weakened: false, tired: false, collapsed: false, collapsedAt: 0, dead: false, cureOnReturn: { weak: false, tired: false }, bond: 0, bondDay: '', bondToday: 0, risk: 0, lastTickMs: nowMs, careRequest: null, nextCareAt: nowMs + NX.careRequest.firstDelayMinutes * 60_000, feedCount: 0, lastFedAt: 0, lastMealAt: nowMs, touch: { count: 0, at: 0 }, foodStreak: {}, overfeedCount: 0, overfed: false, dislikeRun: 0, hpFraction: 1, spa: null };
 }
 
 const CR = NX.careRequest;
@@ -116,24 +121,24 @@ function careInterval(rand: () => number): number {
  * 돌봄 요청 시계 (GDD 82장). 방에 있을 때 주기적으로, 그리고 방을 열 때 부른다.
  *  - 요청이 유지 시간을 넘겼으면 사라진다(놓침, 벌칙 없음). 다음 시각 = 사라진 시각 + 간격.
  *  - 요청이 없고 다음 시각이 지났으면 새 요청 하나(지금부터 holdMinutes 유지). 오래 꺼 두었다 와도 하나만 생긴다.
- *  - 피곤이거나 컨디션이 sleepBelowCondition 미만일 때만 재우기를 청한다(GDD 243장 7 — 옛 sleepWeight 무작위 재우기 삭제: 컨디션 100에 '재워라'). 나머지는 쓰다듬기.
- *  - 터치를 싫어하는 중(touch 횟수 > likeCount, 마지막 터치 뒤 resetHours 안)이면 쓰다듬기 요청을 만들지 않는다(243장 7 — 다음 시각만 새로 잡는다).
+ *  - 피곤이거나 컨디션이 sleepBelowCondition 미만일 때만 재우기를 청한다(GDD 243장 7 — 옛 sleepWeight 무작위 재우기 삭제: 컨디션 100에 '재워라').
+ *    그 밖에는 요청 없이 다음 시각만 새로 잡는다(C.914 — 교감 버튼 삭제로 쓰다듬기 요청 없음. 옛 세이브의 쓰다듬기 요청은 바로 지운다).
  * 돌려주는 값: created = 새 요청이 생김, missed = 응답 못 한 요청이 사라짐 (오래 꺼 두었다 오면 둘 다 true 일 수 있다)
  */
 export function tickCareRequest(nest: NestState, nowMs: number, rand: () => number = Math.random): { created: boolean; missed: boolean } {
   let missed = false;
+  if (nest.careRequest && !CARE_ACTIONS.includes(nest.careRequest.action)) nest.careRequest = null; // 옛 쓰다듬기 요청 (C.914)
   if (nest.careRequest && nowMs >= nest.careRequest.until) {
     nest.nextCareAt = Math.max(nest.nextCareAt, nest.careRequest.until + careInterval(rand));
     nest.careRequest = null;
     missed = true;
   }
   if (!nest.careRequest && nowMs >= nest.nextCareAt) {
-    const action: CareAction = nest.tired || nest.condition < CR.sleepBelowCondition ? 'sleep' : 'pet';
-    if (action === 'pet' && touchDisliked(nest, nowMs)) {
+    if (!(nest.tired || nest.condition < CR.sleepBelowCondition)) {
       nest.nextCareAt = nowMs + careInterval(rand);
       return { created: false, missed };
     }
-    nest.careRequest = { action, until: nowMs + CR.holdMinutes * 60_000 };
+    nest.careRequest = { action: 'sleep', until: nowMs + CR.holdMinutes * 60_000 };
     return { created: true, missed };
   }
   return { created: false, missed };
@@ -169,10 +174,12 @@ export function hoursToWeak(nest: Pick<NestState, 'lastMealAt'>, nowMs: number):
   return at > 0 ? Math.max(0, CP.weakAfterHours - (nowMs - at) / 3_600_000) : null;
 }
 
-/** 쇠약·피곤이 걸리는 순간 (GDD 102-2 → 241-C 6): 쇠약 = 마지막으로 먹인 뒤 24시간, 피곤 = 컨디션 문턱 이하. 끄는 것은 원정 귀환(applyExpeditionEnd)·약(cureStatus)뿐 */
-export function refreshCareStatus(nest: NestState, nowMs: number): void {
-  if (mealOverdue(nest, nowMs)) nest.weakened = true;
-  if (nest.condition <= CP.tiredCondition) nest.tired = true;
+/** 쇠약·피곤이 걸리는 순간 (GDD 3-5): 쇠약 = 마지막으로 먹인 뒤 24시간, 피곤 = 컨디션 문턱 이하. 끄는 것은 원정 귀환(applyExpeditionEnd)·약(cureStatus)뿐.
+ *  since(시간 흐름·돌보기) = 그 시각·컨디션에서 지금으로 넘어오며 문턱을 '넘는 순간'만 건다(경계) — 약으로 푼 뒤 수치가 그대로여도 다음 틱에 다시 걸리지 않는다
+ *  (C.841, 사용자 "홈에서 소모품(상태이상 해제) 사용해도 상태이상 안풀림"). since 없음(원정 귀환) = 돌아온 수치로 다시 본다(레벨) */
+export function refreshCareStatus(nest: NestState, nowMs: number, since?: { atMs: number; condition: number }): void {
+  if (mealOverdue(nest, nowMs) && (!since || !mealOverdue(nest, since.atMs))) nest.weakened = true;
+  if (nest.condition <= CP.tiredCondition && (!since || since.condition > CP.tiredCondition)) nest.tired = true;
 }
 
 /** 시간 흐름 변화량 */
@@ -318,11 +325,12 @@ export function passNestTime(nest: NestState, hours: number, offline: boolean, e
   while (left > 1e-9) {
     const dt = Math.min(0.1, left);
     left -= dt;
+    const stepFrom = { atMs: endMs - (left + dt) * 3_600_000, condition: nest.condition };
     const full = fullnessOfNest(nest);
     const lowFull = full <= CP.conditionBelowFullness;
     if (lowFull) nest.condition = clamp(nest.condition - CP.conditionPerHour * dt * (full <= 0 ? 2 : 1), 0, MAX);
     nest.hunger = clamp(nest.hunger + NX.idleHungerPerHour * dt, 0, 100);
-    refreshCareStatus(nest, endMs - left * 3_600_000);
+    refreshCareStatus(nest, endMs - left * 3_600_000, stepFrom);
   }
   return { hunger: nest.hunger - before.hunger, condition: nest.condition - before.condition, hp: home.hp, spaEnded: home.spaEnded };
 }
@@ -392,9 +400,11 @@ export function bondStage(bond: number): 0 | 1 | 2 {
   return bond >= BX.stages[1] ? 2 : bond >= BX.stages[0] ? 1 : 0;
 }
 
-/** 대기 보상 교감 보너스 (GDD 102-6 ③): +교감 × idleBonusPerPoint, 최대 idleBonusMax */
-export function bondIdleBonus(bond: number): number {
-  return Math.min(BX.idleBonusMax, Math.max(0, bond) * BX.idleBonusPerPoint);
+/** 대기 보상 효율 (GDD 3-8 v6.505, C.777): 교감 0 = idle.rateMin → 교감 최대(bond.max) = idle.rateMax, 그 사이 직선 */
+export function bondIdleRate(bond: number): number {
+  const IX = BALANCE.provisional.idle;
+  const t = Math.min(1, Math.max(0, bond) / BX.max);
+  return IX.rateMin + (IX.rateMax - IX.rateMin) * t;
 }
 
 /** 기기 시계 날짜 키 (0시 기준) */
@@ -443,11 +453,6 @@ export function touchNest(nest: NestState, nowMs: number): TouchOutcome | null {
   if (t.count <= TC.likeCount) nest.bond = Math.min(BX.max, nest.bond + TC.gain);
   else if (t.count > TC.likeCount + TC.dislikeCount) nest.bond = Math.max(0, nest.bond - TC.loss);
   const kind = t.count <= TC.likeCount ? 'like' : t.count <= TC.likeCount + TC.dislikeCount ? 'dislike' : 'hate';
-  // 싫다면서 쓰다듬어 달라지 않게 (GDD 243장 7): 살아 있던 쓰다듬기 요청은 거둔다 — 다음 요청은 평소 간격 뒤(그때도 싫어하는 중이면 또 미룸)
-  if (kind !== 'like' && nest.careRequest?.action === 'pet') {
-    nest.careRequest = null;
-    nest.nextCareAt = nowMs + CR.intervalMinutes[0] * 60_000;
-  }
   return { kind, n: t.count, bond: nest.bond - before };
 }
 
@@ -520,9 +525,12 @@ export function cureStatus(nest: NestState, status: CareStatus): boolean {
 }
 
 /** 출발 (GDD 102-2): 지금 수치가 문턱을 넘었으면 이번 원정을 마치고 돌아올 때 그 상태가 풀린다. 원정에 실을 쇠약·피곤·빈사를 돌려준다 */
-export function departCare(nest: NestState, nowMs: number = Date.now()): { weak: boolean; tired: boolean; dying: boolean } {
+export function departCare(nest: NestState, nowMs: number = Date.now()): { weak: boolean; tired: boolean; dying: boolean; overfed: boolean } {
   nest.cureOnReturn = { weak: !mealOverdue(nest, nowMs), tired: nest.condition > CP.tiredCondition };
-  return { weak: nest.weakened, tired: nest.tired, dying: nest.collapsed };
+  // 과식 (C.915): 이번 모험 한 번에만 싣고 풀린다
+  const overfed = nest.overfed === true;
+  nest.overfed = false;
+  return { weak: nest.weakened, tired: nest.tired, dying: nest.collapsed, overfed };
 }
 
 /** 먹이 한 개의 체력 회복(최대 체력 대비): 유형별(GDD 235장 5), 체력 가득 특식은 1 */
@@ -571,42 +579,42 @@ export function foodEffectsNow(food: FoodId, nest: NestState, nowMs: number = Da
   });
 }
 
-const FL = NX.feedLimit;
+const OF = NX.overfeed;
 const FP = NX.foodPref;
 const RISK_LIMIT = BALANCE.provisional.risk.limit;
-/** 지금 먹일 수 있는 남은 개수 (GDD 109장 6): 마지막으로 먹은 뒤 windowMinutes 가 지났으면(또는 시계를 되돌렸으면) max */
-export function feedsLeft(nest: Pick<NestState, 'feedCount' | 'lastFedAt'>, nowMs: number): number {
-  if (!nest.lastFedAt || nowMs - nest.lastFedAt >= FL.windowMinutes * 60_000 || nowMs < nest.lastFedAt) return FL.max;
-  return Math.max(0, FL.max - nest.feedCount);
+
+/** 배부름이 가득인가 (GDD 243장 6): 화면 배부름(100 − 허기, 반올림)이 100 */
+export function isFullNest(nest: Pick<NestState, 'hunger'>): boolean {
+  return Math.round(100 - nest.hunger) >= 100;
 }
 
-/** 묶음이 다시 열릴 때까지 남은 시간(ms). 지금 먹일 수 있으면 0 */
-export function feedResetMs(nest: Pick<NestState, 'feedCount' | 'lastFedAt'>, nowMs: number): number {
-  return feedsLeft(nest, nowMs) > 0 ? 0 : Math.max(0, nest.lastFedAt + FL.windowMinutes * 60_000 - nowMs);
+/** 지금 먹이면 과식 패널티 없이 더 먹일 수 있는 횟수 (배부름 가득일 때만 셈 — 가득이 아니면 freeTimes) */
+export function overfeedFreeLeft(nest: Pick<NestState, 'hunger' | 'overfeedCount'>): number {
+  return isFullNest(nest) ? Math.max(0, OF.freeTimes - (nest.overfeedCount ?? 0)) : OF.freeTimes;
 }
 
-/** 같은 먹이를 지금 더 먹일 수 있는 개수 (GDD 234장 3): 그 종류를 마지막으로 먹인 뒤 windowMinutes 가 지났으면(또는 시계를 되돌렸으면) sameMax */
-export function sameFoodLeft(nest: Pick<NestState, 'foodStreak'>, food: FoodId, nowMs: number): number {
-  const st = nest.foodStreak?.[food];
-  if (!st || !st.at || nowMs - st.at >= FL.windowMinutes * 60_000 || nowMs < st.at) return FL.sameMax;
-  return Math.max(0, FL.sameMax - st.count);
-}
-
-/** 먹이 하나를 먹인다 (GDD 109장 6 · 234장 3): 같은 종류를 10분 안에 sameMax 개 먹었으면 거절(refused — 아무것도 안 바뀜, 먹이 차감도 하지 않는다).
- *  그 밖에 전체 남은 개수가 있으면 먹음(doNestAction feed, 묶음 +1, 마지막 시각 = 지금, 그 종류 묶음 +1).
- *  없으면 뱉음 — 효과·교감 없음, 마지막 시각도 그대로(뱉은 건 '먹인 것'이 아니다). 먹이 개수 차감은 부르는 쪽 */
-export function feedFood(nest: NestState, food: FoodId, nowMs: number, reaction: FoodReaction = null): 'ate' | 'spat' | 'refused' {
-  if (sameFoodLeft(nest, food, nowMs) <= 0) return 'refused';
-  if (feedsLeft(nest, nowMs) <= 0) return 'spat';
-  if (feedsLeft(nest, nowMs) >= FL.max) nest.feedCount = 0;
-  const sameFresh = sameFoodLeft(nest, food, nowMs) >= FL.sameMax;
+/** 먹이 하나를 먹인다 (GDD 3-5 v6.631, C.915 — 옛 10분 3개·같은 먹이 2개 한도 삭제, 사용자 2026-12-17 "먹이 한도 없애자. 대신 배부름 꽉차고 3회 이상 먹이면 패널티받게").
+ *  늘 먹는다(doNestAction feed). 배부름이 가득한 채로 먹이면 과식 횟수 +1 — freeTimes 번까지는 그냥 먹고, 그다음부터 먹일 때마다 과식 패널티
+ *  (교감 −bondLoss · 다음 모험 한 번 최대 체력 −maxHpCut). 가득이 아닐 때 먹이면 과식 횟수 0. 먹이 개수 차감은 부르는 쪽 */
+export function feedFood(nest: NestState, food: FoodId, nowMs: number, reaction: FoodReaction = null): 'ate' | 'overfed' {
+  const full = isFullNest(nest);
+  const bond0 = { bond: nest.bond, day: nest.bondDay, today: nest.bondToday }; // 과식이면 이 먹이의 교감은 없던 것으로 (아래)
   doNestAction(nest, 'feed', food, nowMs, reaction);
-  nest.feedCount++;
+  nest.feedCount = (nest.feedCount ?? 0) + 1;
   nest.lastFedAt = nowMs;
   nest.lastMealAt = nowMs; // 쇠약 시계를 다시 센다 (GDD 241-C 6)
-  if (!nest.foodStreak) nest.foodStreak = {};
-  nest.foodStreak[food] = { count: (sameFresh ? 0 : nest.foodStreak[food]?.count ?? 0) + 1, at: nowMs };
-  return 'ate';
+  if (!full) {
+    nest.overfeedCount = 0;
+    return 'ate';
+  }
+  nest.overfeedCount = (nest.overfeedCount ?? 0) + 1;
+  if (nest.overfeedCount <= OF.freeTimes) return 'ate';
+  // 과식 패널티: 이 먹이로 오른 교감(하루 상한 셈 포함)은 되돌리고 그 값에서 −bondLoss — 먹이 교감 +1 이 −1 을 지우지 않게
+  nest.bondDay = bond0.day;
+  nest.bondToday = bond0.today;
+  nest.bond = Math.max(0, Math.min(nest.bond, bond0.bond) - OF.bondLoss);
+  nest.overfed = true;
+  return 'overfed';
 }
 
 /** 같은 먹이 한도를 그 종류만 비운다 (GDD 234장 3 — 튜토리얼 회복 안내 먹이 단계는 막히지 않게) */
@@ -637,10 +645,11 @@ export function doNestAction(nest: NestState, action: NestAction, food: FoodId =
     if (f.risk) nest.risk = clamp(nest.risk + f.risk, 0, RISK_LIMIT); // 특식 리스크 (GDD 235장 1)
     healHomeHp(nest, foodHpHeal(food)); // 먹이 체력 회복 (GDD 123장 4 · 235장 5)
   } else {
+    const from = { atMs: Math.min(nowMs, nest.lastTickMs || nowMs), condition: nest.condition }; // 마지막 정산 시각부터 (그 사이 24시간을 넘었으면 쇠약)
     nest.condition = clamp(nest.condition + (action === 'sleep' ? NX.sleepCondition : NX.petCondition), 0, MAX);
     // 돌보기도 배가 꺼진다 (GDD 170장 1): 배부름 −careFullnessCost(0 아래 없음), 쇠약 문턱 아래로 내려가면 지금 규칙 그대로 쇠약
     nest.hunger = clamp(nest.hunger + NX.careFullnessCost, 0, 100);
-    refreshCareStatus(nest, nowMs);
+    refreshCareStatus(nest, nowMs, from);
   }
   nestRiskAction(nest, action);
   if (bond > 0) gainBond(nest, bond, nowMs);
@@ -649,9 +658,11 @@ export function doNestAction(nest: NestState, action: NestAction, food: FoodId =
 
 /** 원정이 끝나 둥지로 돌아갈 때의 허기·컨디션 (결과 화면 표시와 둥지 갱신이 같은 값을 쓴다, C.68). 패배: 허기 가산 + 컨디션 급락. 폭주했으면 컨디션 추가 하락 */
 export function expeditionEndVitals(exp: ExpeditionState): { hunger: number; condition: number } {
-  const defeated = summarize(exp).outcome === 'defeated';
+  const defeated = summarize(exp).outcome === 'defeated' && exp.endReason !== 'time-over'; // 시간 초과 실패(C.767)는 쓰러짐이 아니라 패배 가산 없음
   const hunger = Math.min(100, exp.hunger + (defeated ? NX.defeatHunger : 0));
   let condition = defeated ? Math.min(exp.condition, NX.defeatCondition) : exp.condition;
+  // [포기] 컨디션 패널티 (GDD 6-11 v6.591, C.878 provisional): 포기로 끝낸 모험(튜토리얼 제외 — 모험 종류 데이터)은 −giveUpCondition, 0 아래 없음
+  if (exp.gaveUp) condition = clamp(condition - giveUpConditionLoss(exp), 0, MAX);
   // 폭주(폭주(호로화))한 원정에서 돌아오면 컨디션 −30 (GDD 23-2). 패배로 돌아와도 같다.
   // 단 바퀴당 감소 하한(GDD 42장 3번) 아래로는 안 깎는다 — 패배 급락(defeatCondition)은 그대로 두고 폭주분만 막는다
   if (exp.breakthrough) condition = Math.max(clamp(condition - BALANCE.provisional.risk.frenzyConditionLoss, 0, MAX), conditionFloor({ ...exp, condition }));
@@ -664,7 +675,9 @@ export function applyExpeditionEnd(nest: NestState, exp: ExpeditionState, nowMs:
   const v = expeditionEndVitals(exp);
   nest.hunger = v.hunger;
   nest.condition = v.condition;
-  const defeated = summarize(exp).outcome === 'defeated';
+  // 시간 초과 실패 (C.767, GDD 6-18): 빈사 아님 — 체력 그대로, 쇠약·피곤은 귀환처럼 풀리지 않는다(실패라서)
+  const timeOver = exp.endReason === 'time-over';
+  const defeated = summarize(exp).outcome === 'defeated' && !timeOver;
   const recovered: ('weak' | 'tired')[] = [];
   let collapsed = false;
   let died = false;
@@ -673,7 +686,7 @@ export function applyExpeditionEnd(nest: NestState, exp: ExpeditionState, nowMs:
       dieNest(nest);
       died = true;
     } else collapsed = collapseNest(nest, nowMs);
-  } else {
+  } else if (!timeOver) {
     if (nest.cureOnReturn.weak && nest.weakened) { nest.weakened = false; recovered.push('weak'); }
     if (nest.cureOnReturn.tired && nest.tired) { nest.tired = false; recovered.push('tired'); }
   }
@@ -681,7 +694,12 @@ export function applyExpeditionEnd(nest: NestState, exp: ExpeditionState, nowMs:
   // 홈 체력 (GDD 123장 2): 남은 원정 체력을 그대로 가져온다(빈사 원정은 최대 체력이 상한만큼이라 그 비율로). 지면 빈사 상한(10%)
   nest.spa = null;
   nest.hpFraction = defeated ? homeHpCap(nest) : homeHpOf({ collapsed: nest.collapsed, hpFraction: Math.min(1, Math.max(0, exp.hpFraction ?? 1)) * (exp.care?.dying ? CP.dying.hpFraction : 1) });
+  // 패배 급락(defeatCondition)만으로는 피곤을 걸지 않는다 — 빈사만 (C.863, 사용자 "죽으면 빈사에 그 피곤도 무조건 같이 걸리는데 이거 수정좀").
+  // 피곤은 모험 중 컨디션(활동)이 문턱 이하였을 때만 이 귀환에서 걸린다. 이미 걸려 있던 피곤(옛 세이브 포함)은 건드리지 않는다
+  const tiredBefore = nest.tired;
   refreshCareStatus(nest, nowMs);
+  // [포기] 패널티도 같다 (C.878): 패배(빈사)보다 무거워지지 않게 패널티만으로는 피곤을 걸지 않는다
+  if ((defeated || exp.gaveUp) && !tiredBefore && exp.condition > CP.tiredCondition) nest.tired = false;
   settleRiskToNest(nest, exp);
   nest.lastTickMs = nowMs;
   if (!died) died = checkDying(nest, nowMs);

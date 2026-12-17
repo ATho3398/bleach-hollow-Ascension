@@ -75,14 +75,31 @@ export function placeCorner(app: HTMLElement, kind: CornerKind, save: Pick<SaveD
   return box;
 }
 
+/** 잰 폭 기억: 칩 글(우라하라 시간·재화 숫자) → 머리 줄이 비울 폭(px). 같은 글이면 폭도 같다 */
+const spanMemo = new Map<string, number>();
+/** 테스트용: 기억을 비운다 */
+export function resetCornerSpanMemoForTest(): void {
+  spanMemo.clear();
+}
+
 /** 머리 줄이 비울 오른쪽 폭 = 칩 상자 실제 폭 + 오른쪽 여백 (C.648, 사용자 2026-12-05 "물음표가 옆에 골드랑 겹침" — 고정 176px 로는 6자리 골드·영옥 + 오른쪽 여백을 못 덮어
- *  타일 배치 머리 [?] 가 칩 밑에 들어갔다). 레이아웃 px(offsetWidth — 폰 90° 회전 transform 과 무관)로 재어 화면(app)에 --bha-corner-span, 못 재면(아직 안 붙음) 고정 폭 그대로 */
+ *  타일 배치 머리 [?] 가 칩 밑에 들어갔다). 레이아웃 px(offsetWidth — 폰 90° 회전 transform 과 무관)로 재어 화면(app)에 --bha-corner-span, 못 재면(아직 안 붙음) 고정 폭 그대로.
+ *  창 열 때 끊김 (C.881): 이 변수는 화면 맨 위(app)에 걸려 값이 바뀌면 화면의 모든 요소 스타일을 다시 계산한다. 예전엔 화면을 그린 직후 재서(강제 레이아웃) 쓰는 바람에
+ *  창을 열 때마다 화면 전체 스타일 계산이 두 번 돌았다(상태 화면 약 50ms + 34ms, CPU 6배 느림). 같은 칩 글의 폭은 기억해 두고, 화면을 그리자마자(스타일 계산 전) 그 값을 먼저 써서
+ *  한 번으로 줄인다. 다음 프레임에 실제 폭을 재서 다르면 고친다(글꼴이 늦게 온 첫 화면 등) */
 function fitCornerSpan(app: HTMLElement, box: HTMLElement): void {
-  const measure = () => {
-    if (!box.isConnected || box.offsetWidth === 0) return;
-    const span = Math.ceil(box.offsetWidth + (parseFloat(getComputedStyle(box).right) || 0));
+  const key = box.textContent ?? '';
+  const write = (span: number): void => {
     if (app.style.getPropertyValue('--bha-corner-span') !== `${span}px`) app.style.setProperty('--bha-corner-span', `${span}px`);
   };
-  measure();
+  const measure = (): void => {
+    if (!box.isConnected || box.offsetWidth === 0) return;
+    const span = Math.ceil(box.offsetWidth + (parseFloat(getComputedStyle(box).right) || 0));
+    if ((box.textContent ?? '') === key) spanMemo.set(key, span);
+    write(span);
+  };
+  const known = spanMemo.get(key);
+  if (known !== undefined) write(known);
+  else measure();
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(measure);
 }

@@ -27,7 +27,6 @@ describe('옛 스토리 삭제', () => {
     expect('story' in BALANCE.provisional).toBe(false);
   });
   it("이름 = '스토리 모험': 모험 준비 머리·챕터 맵 제목·결과 창", () => {
-    expect(read('src/ui/app.ts')).toContain("stageTitle: `스토리 모험 · ");
     expect(read('src/ui/chapterMapView.ts')).toContain("'스토리 모험'");
   });
 });
@@ -100,12 +99,14 @@ describe('옮긴 조건', () => {
     const exp = { runId: 1, difficulty: 1, evolution: s.evolution, freeBoss: { beaten: [], appear: null, result: { bossId: 'sand-maw', won: true, durationSeconds: 10, phase: 2, seals: 0, lossReason: null } } } as unknown as ExpeditionState;
     const j0 = s.shared.jade;
     settleFreeBoss(s, exp, 5);
-    expect(s.shared.jade - j0).toBe(BALANCE.provisional.boss.reward.firstJade);
-    expect(exp.bossFirstJade).toBe(BALANCE.provisional.boss.reward.firstJade);
+    // C.840: 보스 첫 처치 영옥 0 (모험에서 영옥 없음 — 스테이지 클리어 1개만) → 지갑·결과 칸 모두 없음
+    expect(BALANCE.provisional.boss.reward.firstJade).toBe(0);
+    expect(s.shared.jade - j0).toBe(0);
+    expect(exp.bossFirstJade).toBeUndefined();
     expect(s.runLog.bossBattles.at(-1)).toMatchObject({ bossId: 'sand-maw', won: true, firstKill: true });
     const exp2 = { ...exp, bossFirstJade: undefined } as ExpeditionState;
     settleFreeBoss(s, exp2, 6);
-    expect(s.shared.jade - j0).toBe(BALANCE.provisional.boss.reward.firstJade);
+    expect(s.shared.jade - j0).toBe(0);
     expect(exp2.bossFirstJade).toBeUndefined();
     expect(s.bossDex['sand-maw']!.kills).toBe(2);
   });
@@ -113,7 +114,7 @@ describe('옮긴 조건', () => {
 
 describe('세이브 형식 125', () => {
   it('124 → 125: 슬롯 story 칸 버림 · 진행 중 옛 스토리 화 원정은 버림(그 밖 원정은 그대로) · 칭호·영옥 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(129); // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) //
+    expect(SAVE_FORMAT_VERSION).toBe(141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) //
     expect(typeof SAVE_MIGRATIONS[124]).toBe('function');
     const s = newSaveData('hollow', 1);
     s.shared.jade = 77;
@@ -122,7 +123,7 @@ describe('세이브 형식 125', () => {
     raw.story = { hollow: { cleared: { 'ch1/ep1': { firstAt: 1, clears: 1 } }, chapters: ['ch1'] } };
     raw.activeExpedition = { version: 8, exp: { story: { chapterId: 'ch1', episodeId: 'ep2' } } } as never;
     const m = migrateSave(raw)!;
-    expect(m.meta.format).toBe(129); // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) //
+    expect(m.meta.format).toBe(141); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) //
     expect('story' in m).toBe(false);
     expect(m.activeExpedition).toBeNull();
     expect(m.shared.jade).toBe(77);

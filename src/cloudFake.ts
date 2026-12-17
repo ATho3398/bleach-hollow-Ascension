@@ -5,7 +5,7 @@
 // 로그인: [Google] = googleUid(기본 'fake-uid') · 이메일 = 'fake-<이메일>' · 게스트 = 'fake-guest'. 연동: 대상 계정에 진행(accounts·legacy)이 있으면 in-use hasSave,
 // 'empty@' 이메일이면 계정은 있지만 진행 없음, 아니면 같은 uid 로 연동.
 import type { ActiveDevice, CloudAccountMeta, CloudBackend, CloudDoc, CloudSlotDoc, CloudUser } from './cloudSave';
-import { sanitizeAccountMeta, sanitizeActive, sanitizeCloudDoc, sanitizeSlotDoc } from './cloudSave';
+import { CLOUD_STALE_CODE, sanitizeAccountMeta, sanitizeActive, sanitizeCloudDoc, sanitizeSlotDoc } from './cloudSave';
 
 export const CLOUD_FAKE_KEY = 'bha-cloud-fake';
 
@@ -146,10 +146,11 @@ export async function loadFakeBackend(): Promise<CloudBackend> {
       const l = s.legacy[uid];
       return l ? { kind: 'legacy', doc: l } : null;
     },
-    async writeAccount(uid, meta, put, del) {
+    async writeAccount(uid, meta, put, del, expect) {
       await delay();
       failIfSet();
       const s = readState();
+      if (expect !== undefined && (s.accounts[uid]?.meta.savedAt ?? s.legacy[uid]?.savedAt ?? null) !== expect) throw fail(CLOUD_STALE_CODE);
       const prev = s.accounts[uid]?.slots ?? [];
       const slots = prev.filter((d) => !del.includes(d.slot) && !put.some((p) => p.slot === d.slot)).concat(put);
       s.accounts[uid] = { meta, slots };

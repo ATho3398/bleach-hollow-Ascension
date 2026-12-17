@@ -120,6 +120,7 @@ describe('C.566 열림·입장·보상', () => {
 
   it('보상 = 보스전 × 1.5(재료 각·골드) + 장비 1개, 끝 보스 도감 +1 — 하나라도 지면 없음', () => {
     const s = newSaveData('hollow', 1);
+    { s.shared.unlocks.gear = 0; s.shared.unlocks.weapon = 0; } // C.840: 장비·무기 해금 뒤 (해금 전엔 드롭 없음)
     s.shared.soulCrystals = 0; s.shared.tradeCoins = 0;
     const e = raidEntries()[0]!;
     const total = raidBattleCount(e);
@@ -142,7 +143,7 @@ describe('C.566 열림·입장·보상', () => {
 });
 
 describe('C.566 화면 연결', () => {
-  it('토벌전 = 중간 저장 없음·흡수 없음·우라하라 없음 · 정산 = 특수던전(recordExpedition 아님) · 상점 토벌전 입장권 500', () => {
+  it('토벌전 = 중간 저장 없음·흡수 없음·우라하라 없음 · 정산 = 특수던전(recordExpedition 아님) · 상점 토벌전 입장권 12500(C.915)', () => {
     const app = read('src/ui/app.ts');
     expect(app).toMatch(/if \(exp\.raid\) return; \/\/ 토벌전/);
     expect(app).toMatch(/absorb: !exp\.raid/);
@@ -153,9 +154,9 @@ describe('C.566 화면 연결', () => {
     expect(end).not.toMatch(/recordExpedition/);
     const items = JSON.parse(read('src/data/shop/items.json')) as { gold: { id: string; ticket?: string }[] };
     expect(items.gold.find((g) => g.id === 'ticket-raid')?.ticket).toBe('raid');
-    expect(SX.tickets.raid.price).toBe(500);
+    expect(SX.tickets.raid.price).toBe(12500); // C.915 ×25
     const v = read('src/ui/specialDungeonView.ts');
-    expect(v).toMatch(/보스전에서 \$\{bossRushName\(faction, e\.boss\)\}을\(를\) 이기면 열린다/);
-    expect(read('docs/GDD.md')).toMatch(/토벌전\*\*[^\n]*구현 C\.566/);
+    expect(v).toMatch(/보스전에서 \$\{bossRushName\(faction, e\.boss\)\}을\(를\) 이기면 열립니다/);
+    expect(read('docs/gdd/06-adventure-tiles-tower.md')).toMatch(/토벌전\*\*[^\n]*구현 C\.566/);
   });
 });

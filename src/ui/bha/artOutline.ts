@@ -78,6 +78,24 @@ async function bakeOff(img: HTMLImageElement, job: BakeJob): Promise<Baked | nul
   return out ?? bakeHere(img, job);
 }
 
+/** 구운 그림이 비었나 (C.847 — 사용자 신고 '월드맵 장소 그림이 전부 사라짐, 이름표·자물쇠만'): 기기에 따라 굽기(Worker·OffscreenCanvas·createImageBitmap)가
+ *  오류 없이 투명한 그림을 돌려주면 원본 img 를 숨긴 채 빈 캔버스만 남는다. 32×32 로 줄여 알파가 하나도 없으면 빈 것 — 그때는 원본 img(CSS filter)를 그대로 둔다 */
+export function bakedIsBlank(src: Baked): boolean {
+  try {
+    const c = document.createElement('canvas');
+    c.width = 32;
+    c.height = 32;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    if (!g) return false; // 못 읽으면 판정 안 함(그대로)
+    g.drawImage(src, 0, 0, 32, 32);
+    const d = g.getImageData(0, 0, 32, 32).data;
+    for (let i = 3; i < d.length; i += 4) if (d[i]! > 0) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** 구운 그림을 그림 위 캔버스에 놓는다 */
 function paint(img: HTMLImageElement, canvas: HTMLCanvasElement, src: Baked, w: number, h: number): boolean {
   canvas.width = src.width;
@@ -133,6 +151,7 @@ export function bakeArtOutline(img: HTMLImageElement): void {
     const key = `${img.currentSrc || img.src}|${now}|${filter}`;
     const show = (b: Baked | null | undefined) => {
       if (!b || !img.isConnected || `${img.clientWidth}x${img.clientHeight}x${dpr}` !== now) return;
+      if (bakedIsBlank(b)) { img.dataset.bakeBlank = ''; return; } // 빈 굽기 = 원본 img 그대로 보임 (C.847)
       if (!paint(img, canvas, b, w, h)) return;
       size = now;
       if (!canvas.isConnected) img.after(canvas);

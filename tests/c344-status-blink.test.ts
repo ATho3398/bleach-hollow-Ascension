@@ -105,12 +105,13 @@ describe('208장 0·1·2 값이 바뀔 때 상태창은 숨기지 않고 말풍�
     expect(css).not.toContain('.is-filling');
     const room = read('src/ui/roomView.ts');
     expect(room).not.toContain('is-filling');
-    expect(room).toContain('const keepStatus = keep || Date.now() < statusBusyUntil;');
+    expect(room).toContain("const keepStatus = keep || chipRow.classList.contains('is-hud') || Date.now() < statusBusyUntil;"); // C.893: 방 왼쪽 위 HUD 는 말하는 동안에도 숨기지 않는다
     expect(room).toContain("scene.classList.toggle('is-saying', !keepStatus)");
     expect(room).toContain('if (changed.length > 0) markStatusBusy(ACTION_FILL_MS);');
     expect(room).toContain('if (enterChanged.length > 0) markStatusBusy(');
     expect(room).toContain('bubbleClear(r, sceneBox, blockers)');
-    expect(room).not.toContain('showToast('); // GDD 233장 5: 말풍선 자리가 없으면 띠로 돌리지 않고 생략
+    expect(room.match(/showToast\(/g)).toHaveLength(1); // GDD 233장 5: 말풍선 자리가 없으면 띠로 돌리지 않고 생략 — C.915 과식 안내 띠 하나만
+    expect(room).toContain("if (fed === 'overfed') showToast(");
   });
 
   it('바뀌는 곳마다 깜빡임 연결 (방 돌보기·들어올 때·가방·온천·걷기 휴식/가방·수련), 동작 줄이기는 테두리', () => {

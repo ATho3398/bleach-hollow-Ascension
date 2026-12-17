@@ -11,7 +11,7 @@ const read = (p: string) => readFileSync(p, 'utf8');
 
 describe('C.137', () => {
   it('87장(89장으로 이관): 스토커 걷기 프레임 6장이 기본 그림 char-hollow 폴더에 있고 move 로 잡힌다', () => {
-    for (let i = 1; i <= 6; i++) expect(existsSync(`public/art/char-hollow/move-${i}.png`)).toBe(true);
+    for (let i = 1; i <= 6; i++) expect(existsSync(`public/art/char-hollow/move-${i}.png`)).toBe(false); // C.892: 사용자 지시로 스토커 도트 삭제 — 아래는 파일 목록을 넣어 본 규칙 검사
     const files = [...Array.from({ length: 6 }, (_, i) => `char-hollow/move-${i + 1}.png`), 'char-hollow.png'];
     const a = charArt('hollow', 0, 'char.hollow', '/', undefined, files);
     // C.345 (GDD 206장 보충): 기본 그림 = 덩치 종이인형 — 종족 공통 종이인형이 먼저라 이 프레임은 안 쓴다(파일은 남김)

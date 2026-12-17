@@ -4,7 +4,6 @@ import { countKeyringTap, countTap, loadTestConfig, resolveTestMode, saveTestCon
 import { versionLabel } from '../version';
 import { button, el } from './bha/dom';
 import { showToast } from './bha/nest';
-import { setDevText } from './displayName';
 
 let active = false;
 let cfg: TestConfig = { speed: 1 };
@@ -20,7 +19,6 @@ const local = (): Storage | null => {
 /** 앱 시작 때 한 번: 주소(?test=1/0)·기기 표시로 켜졌는지 정하고, 켜졌으면 띠를 단다 */
 export function initTestMode(): boolean {
   active = resolveTestMode(location.search, local());
-  setDevText(active);
   if (active) {
     cfg = loadTestConfig(local());
     mountBand();
@@ -71,7 +69,7 @@ export function keyringTestTap(nowMs: number = Date.now()): void {
   const r = countKeyringTap(keyTaps, nowMs);
   keyTaps = r.taps;
   if (!r.fire) return;
-  if (active) return void showToast({ eyebrow: '테스트 모드', title: '이미 켜져 있다', meta: '독 [더보기] → [테스트]' }, 0, 1400);
+  if (active) return void showToast({ eyebrow: '테스트 모드', title: '이미 켜져 있습니다', meta: '독 [더보기] → [테스트]' }, 0, 1400);
   enableTestMode();
 }
 
@@ -85,7 +83,7 @@ export function testInfoNodes(ver: HTMLElement = el('p', 'bha-faint', versionLab
     taps = countTap(taps, Date.now());
     const left = TEST_TAPS - taps.count;
     if (left <= 0) return enableTestMode();
-    if (left <= 3) showToast({ eyebrow: '테스트 모드', title: `${left}번 더 누르면 켜진다`, meta: '따로 된 테스트 세이브를 쓴다. 진짜 세이브는 그대로 남는다.' }, 0, 1200);
+    if (left <= 3) showToast({ eyebrow: '테스트 모드', title: `${left}번 더 누르면 켜집니다`, meta: '따로 된 테스트 세이브를 씁니다. 진짜 세이브는 그대로 남습니다.' }, 0, 1200);
   };
   const nodes: Node[] = [];
   if (active) nodes.push(button({ label: '테스트 모드 끄기', icon: 'i-quit', variant: 'danger', size: 'small', onClick: disableTestMode }));

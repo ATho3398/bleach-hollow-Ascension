@@ -19,6 +19,7 @@
 .bha-logo--xl { width: 96px; height: 96px; color: var(--bha-text-1); }
 .bha-lcdpage__sub { margin: 0; font-size: var(--bha-fs-xs); line-height: 1.3; color: var(--bha-text-2); font-variant-numeric: tabular-nums; }
 .bha-lcdpage__sub b { color: var(--bha-text-1); }
+.bha-lcdpage__sub .bha-tag { min-height: 0; line-height: 1.1; vertical-align: baseline; } /* C.770: 머리 둘째 줄의 '임시 수치' 태그(18px)가 줄(16px)보다 커 위 제목 글자를 덮었다(붕옥·초월자 도감) */
 .bha-lcdpage__aside { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--bha-sp-3); }
 .bha-lcdpage__body { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--bha-sp-4); }
 .bha-lcdpage__col {
@@ -68,7 +69,7 @@
 /* ═════ 도감 바둑판 (.bha-dexgrid-page, GDD 220장 1·2, C.363): 진화체 도감·적 도감 공용. 카드 = 그림 + 이름 + 속성 마크, 누르면 상세 창(.bha-dexmodal). 새 색·간격 토큰 없음 ═════ */
 .bha-dexgrid-page .bha-lcdpage__col--right { display: none; }
 .bha-dexgrid-page .bha-lcdpage__col--left { position: relative; overflow: hidden; }
-.bha-dexgrid-page .bha-dexgrid { flex: 1 1 auto; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); grid-auto-rows: auto; gap: var(--bha-sp-3); }
+.bha-dexgrid-page .bha-dexgrid { flex: 1 1 auto; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); grid-auto-rows: minmax(min-content, auto); gap: var(--bha-sp-3); } /* C.770: 줄 높이 = 카드 내용(이름 두 줄이면 칩이 카드 밖으로 잘렸다 — overflow:hidden 카드의 auto 줄은 min-height 108 에 멈췄다) */
 .bha-dexgrid__cap { grid-column: 1 / -1; margin: 0; }
 .bha-dexgrid__cap:not(:first-child) { margin-top: var(--bha-sp-2); }
 .bha-dexcard { position: relative; min-height: 108px; gap: var(--bha-sp-1); padding: var(--bha-sp-3) var(--bha-sp-2) var(--bha-sp-2); }
@@ -154,7 +155,7 @@
 .bha-nest__stateleft { font-size: var(--bha-fs-xs); white-space: nowrap; }
 /* 상태 막대 5: 한 줄 = 아이콘·이름·ⓘ | 막대 | 값 */
 .bha-care-page .bha-nest__status { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
-.bha-care-page .bha-nest__status .bha-meter { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; column-gap: var(--bha-sp-2); row-gap: 0; min-height: 36px; }
+.bha-care-page .bha-nest__status .bha-meter { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; column-gap: var(--bha-sp-2); row-gap: 0; min-height: calc(var(--bha-sp-9) + var(--bha-sp-1)); } /* C.809: 36 → 34 — 정수 배율(C.783) 뒤 왼쪽 칸이 6px 넘쳐 [가방·장비] 버튼이 잘리고 칸에 막대가 생겼다 */
 .bha-care-page .bha-nest__status .bha-meter__head { display: contents; }
 .bha-care-page .bha-nest__status .bha-meter__label { grid-column: 1; grid-row: 1; min-width: 0; font-size: var(--bha-fs-sm); white-space: nowrap; }
 .bha-care-page .bha-nest__status .bha-meter__track { grid-column: 2; grid-row: 1; }
@@ -200,6 +201,21 @@
 .bha-sgcell--empty .bha-icon { width: 22px; height: 22px; color: var(--bha-text-3); }
 .bha-sgcell:focus-visible, .bha-sgcell.is-target { outline: 2px solid var(--bha-focus); outline-offset: -4px; }
 .bha-sgcell.is-blocked { opacity: .5; }
+/* 블록 장착 칸 배치 B1 (C.803, 레이아웃 L5): 가운데 큰 1번 칸(행 전부 차지) + 둘레 작은 칸 — 위치는 buildPanel.ts 가 grid-area 로. 잇는 선 없음 */
+.bha-chest-page .bha-sgring { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); grid-auto-rows: minmax(0, auto); column-gap: var(--bha-sp-4); align-items: stretch; }
+.bha-sgcell--main { padding-top: var(--bha-sp-5); }
+.bha-sgcell--main.is-locked { border: 5px double var(--bha-text-1); }
+.bha-sgcell__band { position: absolute; top: calc(-1 * var(--bha-sp-3)); left: 50%; transform: translateX(-50%); padding: 0 var(--bha-sp-3); border-radius: var(--bha-r-xs); background: var(--bha-bg-0); color: var(--bha-text-1); font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); line-height: 1.6; white-space: nowrap; }
+.bha-sgcell__lock { position: absolute; right: var(--bha-sp-1); bottom: var(--bha-sp-1); display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--bha-text-1); border-radius: 50%; background: var(--bha-bg-0); }
+.bha-sgcell__lock .bha-icon { width: 14px; height: 14px; color: var(--bha-text-1); }
+/* 칸 6↑(둘레 3줄): 둘레 칸 = 가로로 납작하게 — 블록 그림 작게(왼쪽) + 이름·n강(오른쪽), 번호·속성 로고는 위 양 끝 그대로 */
+.bha-sgring[data-rows="3"] .bha-sgcell:not(.bha-sgcell--main) { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: var(--bha-sp-1); row-gap: 0; align-content: center; justify-items: start; padding: var(--bha-sp-3) var(--bha-sp-1) var(--bha-sp-1); }
+.bha-sgring[data-rows="3"] .bha-sgcell:not(.bha-sgcell--main) > .bha-btile { grid-row: 1 / 3; width: 26px; height: 26px; margin: 0; }
+.bha-sgring[data-rows="3"] .bha-sgcell:not(.bha-sgcell--main) > .bha-btile .bha-btile__text { transform: scale(.42); transform-origin: 0 0; }
+.bha-sgring[data-rows="3"] .bha-sgcell--empty:not(.bha-sgcell--main) { grid-template-columns: auto; justify-items: center; }
+.bha-sgring[data-rows="3"] .bha-sgcell--empty:not(.bha-sgcell--main) .bha-icon { width: 16px; height: 16px; }
+.bha-sgring[data-rows="3"] .bha-sgcell:not(.bha-sgcell--main) > .bha-eldot { display: none; } /* 납작한 칸은 테두리 색·이름이 속성을 보인다 — 로고가 이름과 겹쳐서 뺀다 */
+.bha-sgring[data-rows="3"] .bha-sgcell__num { z-index: 1; }
 .bha-sgart { position: relative; color: var(--bha-lin-color, var(--bha-text-2)); }
 .bha-sgart .bha-icon { width: 30px; height: 30px; }
 .bha-sgart .bha-eldot { position: absolute; right: -8px; bottom: -2px; }
@@ -275,6 +291,7 @@
 /* ═════ 도움말: 왼쪽 항목 목록 / 오른쪽 설명 ═════ */
 .bha-lcd .bha-layer .bha-app.bha-help-page { position: absolute; inset: 0; width: auto; height: auto; min-height: 0; max-width: none; }
 .bha-help-page .bha-lcdpage__aside .bha-btn { flex: none; white-space: nowrap; } /* 머리 버튼 글자가 세로로 쪼개지지 않게 (GDD 100장 #79) */
+.bha-help-page .bha-lcdpage__col--right { scrollbar-gutter: stable; } /* C.873: 상세 칸이 넘치는 항목(안내 다시 보기)만 막대가 생겨 폭이 줄던 것 — 막대 자리를 늘 비움 */
 
 /* ═════ 시작 / 종족 바꾸기: 왼쪽 제목·소개·설정/도움말 / 오른쪽 종족 카드 ═════ */
 .bha-lcd .bha-app.bha-start {
@@ -389,6 +406,9 @@
 .bha-backup__manual { display: flex; flex-direction: column; gap: var(--bha-sp-2); }
 .bha-backup__text { width: 100%; box-sizing: border-box; min-height: 56px; resize: none; font: inherit; font-size: var(--bha-fs-xs); color: var(--bha-text-1); background: var(--bha-bg-0); border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-md); padding: var(--bha-sp-2); }
 .bha-backup-page .bha-lcdpage__foot .bha-notice { flex: 1 1 0; min-width: 0; }
+/* 검수490 4: 불러오기 확인(정보 4~5줄 + 경고 + [덮어쓰기]) 이 칸보다 길어 칸 아래 넘침(−여백)째로 LCD 밖 8px 까지 그려졌다 — 표 줄 높이를 줄여 한 화면에 넣고, 칸 아래 끝을 본문 아래 끝에 맞춰 넘쳐도 LCD 안에서 스크롤 */
+.bha-backup-page .bha-infotable .bha-info__row { padding: var(--bha-sp-2) 0; }
+.bha-backup-page .bha-lcdpage__col { margin-bottom: 0; }
 
 /* ═════ 진화 예고·성장 요약 (Q-1) ═════ */
 .bha-evo__hint { color: var(--bha-text-1); font-weight: 600; }
@@ -411,6 +431,9 @@ button.bha-slot { cursor: pointer; }
 .bha-slot--logo { grid-template-columns: auto auto minmax(0, 1fr); }
 .bha-slot.is-last { border-color: var(--bha-primary-line); }
 .bha-slot.is-empty { color: var(--bha-text-2); }
+/* C.770 (UI 전수조사): 빈 슬롯은 둘째 줄(빈칸 자리)이 높이를 잡아 '비어 있음'이 '슬롯 n' 보다 위로 떴다 — 둘째 줄은 자리에서 빼고 한 줄을 가운데로(칸 높이는 min-height 그대로) */
+.bha-slot.is-empty .bha-slot__body { position: relative; }
+.bha-slot.is-empty .bha-slot__sub { position: absolute; visibility: hidden; }
 .bha-slot__no { font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); color: var(--bha-text-2); white-space: nowrap; }
 .bha-slot__body { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .bha-slot__main { font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-bold); overflow-wrap: anywhere; }
@@ -435,6 +458,7 @@ button.bha-slot { cursor: pointer; }
 /* 확인·고르기·대기 보상·타일 뽑기 창 = 공용 .bha-modal(v2 창, components.css — C.296 에 화면 G 덮어쓰기를 공용으로). 여기는 창 종류별 차이만 */
 .bha-lcd .bha-confirm:not(.bha-healbag) .bha-modal { max-height: calc(100% - 16px); } /* LCD 안 창 높이 상한 = 위아래 8px 여백 (device.css 100% 보다 우선, 화면 G 값) */
 .bha-lcd .bha-confirm.bha-shoppick .bha-shoppick__list { flex-direction: column; } /* 고르기 창: 고를 것 한 줄에 하나 (위 → 아래) + 맨 아래 [닫기] */
+.bha-lcd .bha-confirm.bha-shoppick .bha-shoppick__list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable; } /* C.873: 고를 것이 창 높이보다 많으면(펫 공통 특성 얻기 16종) 목록만 스크롤 — 창이 잘라 아래 버튼·[닫기]가 안 보였다 */
 .bha-lcd .bha-confirm.bha-shoppick .bha-shoppick__list > .bha-btn { flex: none; }
 /* 고를 것이 넷 이상이면 두 칸씩 (GDD 193장 6 소모품 고르기 — 폰 높이에서 [닫기]가 창 밖으로 나갔다). [닫기]는 두 칸 다 */
 .bha-confirm.bha-shoppick--two .bha-shoppick__list, .bha-lcd .bha-confirm.bha-shoppick.bha-shoppick--two .bha-shoppick__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -511,6 +535,7 @@ button.bha-slot { cursor: pointer; }
 .bha-rankrow.is-me { border-color: var(--bha-accent); background: var(--bha-bg-3); box-shadow: inset 3px 0 0 var(--bha-accent); }
 .bha-rankrow__num { color: var(--bha-text-2); text-align: right; white-space: nowrap; }
 .bha-rankrow__name { font-weight: var(--bha-fw-bold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bha-rankrow__who > .bha-faint { margin-left: auto; } /* C.780: 세기는 오른쪽 끝 열 — 이름 길이마다 가로 자리가 달랐다 */
 .bha-rankrow__who { display: flex; align-items: center; gap: var(--bha-sp-1); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--bha-text-2); }
 .bha-rankpage .bha-lcdpage__col--right { display: flex; flex-direction: column; gap: var(--bha-sp-3); }
 .bha-rankfoe { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 10px; padding: 8px 10px 8px 8px; border: 1px solid var(--bha-line-1); border-radius: var(--bha-r-md); background: var(--bha-bg-2); }
@@ -578,6 +603,8 @@ button.bha-slot { cursor: pointer; }
 /* 처음 로그인 창·막기 창 (GDD 199장 2·4, C.325): 창 폭은 고르기 창과 같고, 폰 384 높이에서도 창(LCD) 밖으로 나가지 않는다 */
 .bha-cloud-gate .bha-modal, .bha-cloud-blocked .bha-modal { width: min(560px, 96%); }
 .bha-cloud-gate .bha-modal__actions--three .bha-btn { min-width: 0; padding-inline: var(--bha-sp-3); } /* 세 버튼 한 줄 — 폰 폭에서 글자가 밀려 두 줄이 되지 않게 */
+.bha-cloud-gate .bha-cloud-gate__notes { margin: 0 var(--bha-sp-4) var(--bha-sp-4); font-size: var(--bha-fs-xs); line-height: 1.5; text-align: left; } /* 검수490 7: 게스트·로그인 없이 차이 두 줄 */
+.bha-cloud-gate .bha-cloud-gate__notes p { margin: 0; }
 
 /* ═════ 이름·성별 한 화면 (GDD 199장 6~8, C.326 → 241-A 3: 이름 아래 빈 자리에 성별 버튼) ═════
    폰 가상 키보드가 아래 절반을 덮어도 보이게: 입력 칸·주 버튼은 머리 바로 아래 첫 줄 (GDD 173장 2). 성별 줄 = 안내 줄 바로 아래, 두 칸.
@@ -659,6 +686,10 @@ button.bha-slot { cursor: pointer; }
 .bha-hgright { display: flex; flex-direction: column; gap: var(--bha-sp-2); min-width: 0; min-height: 0; height: 100%; }
 .bha-hgdetail { flex: 1 1 0; display: flex; flex-direction: column; gap: var(--bha-sp-2); min-width: 0; min-height: 0; overflow-y: auto; }
 .bha-hgfoot { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bha-sp-2); }
+/* 붕옥 트랙 강화 팝업 (C.824 GDD 12-3 v6.542 — 무기 부위와 같은 공용 팝업 bha/enhancePopup.ts): 팝업 자리 = 본문(머리 아래) · 왼쪽 그림 칸 = 재료 아이콘 크게 */
+.bha-hogyoku-main .bha-lcdpage__body { position: relative; }
+.bha-wpzoom__icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--bha-accent); }
+.bha-wpzoom__icon .bha-icon { width: 96px; height: 96px; }
 /* 붕옥 그림 = 버튼 (누르면 강화 상세). 고른 것 강조 = 강조색 테두리 */
 .bha-hgorb__art { border: 0; padding: 0; background: none; border-radius: var(--bha-r-md); cursor: pointer; touch-action: manipulation; }
 .bha-hgorb__art.is-on { box-shadow: 0 0 0 2px var(--bha-accent); }
@@ -828,6 +859,12 @@ button.bha-slot { cursor: pointer; }
 .bha-wpmodal { position: absolute; inset: 0; z-index: var(--bha-z-modal); }
 .bha-wpmodal__scrim { position: absolute; inset: 0; background: var(--bha-scrim); }
 .bha-wpwin { position: absolute; left: var(--bha-sp-7); right: var(--bha-sp-7); top: var(--bha-sp-3); bottom: var(--bha-sp-3); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); overflow: hidden; padding: 0; }
+/* 각인 강화·합성 창 (C.796): 두 열 — 왼쪽 고르기 줄(길면 본문 스크롤) · 오른쪽 효과·비용·버튼(스크롤해도 제자리) */
+.bha-itemmodal.bha-engravemodal { width: min(680px, 98%); height: min(360px, 100%); }
+.bha-engrave { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--bha-sp-4); align-items: start; }
+.bha-engrave__col { display: flex; flex-direction: column; gap: var(--bha-sp-3); min-width: 0; }
+.bha-engrave__col + .bha-engrave__col { position: sticky; top: 0; }
+.bha-wpwin--plain { grid-template-columns: minmax(0, 1fr); left: 22%; right: 22%; }
 .bha-wpwin__x { position: absolute; right: var(--bha-sp-3); top: var(--bha-sp-3); z-index: 3; }
 .bha-wpzoom { position: relative; min-width: 0; overflow: hidden; background: var(--bha-bg-0); }
 .bha-wpzoom__art { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
@@ -851,6 +888,20 @@ button.bha-slot { cursor: pointer; }
 .bha-wpcost { display: flex; gap: var(--bha-sp-3); flex-wrap: wrap; }
 .bha-wpcost .bha-chip small { color: var(--bha-text-3); font-size: var(--bha-fs-xs); }
 .bha-wpinfo > .bha-btn { margin-top: auto; flex: none; }
+/* [강화 +n] · [일괄 강화] 한 줄 (C.775 GDD 9-1 v6.504) */
+.bha-wpacts { margin-top: auto; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--bha-sp-3); }
+.bha-wpacts > .bha-btn { white-space: nowrap; padding-inline: var(--bha-sp-3); } /* 버튼 글 한 줄 고정 — '강화 +51' · '강화 19강' (C.824) */
+/* 일괄 강화 창 (공용 bha/bulkEnhance.ts): 가운데 큰 목표 수치 + 양옆 버튼 3개씩 · 상한 이유 · 비용·효과 줄 */
+.bha-itemmodal.bha-bulkmodal { height: min(340px, 100%); }
+.bha-bulk__pick { display: grid; grid-template-columns: repeat(3, auto) minmax(0, 1fr) repeat(3, auto); align-items: center; gap: var(--bha-sp-2); padding: var(--bha-sp-2) var(--bha-sp-3); }
+/* [<<][<10][<] · [>][10>][>>] 같은 크기 (C.785 GDD 9-1 v6.509) */
+.bha-bulk__pick > .bha-bulk__step { width: 44px; min-width: 44px; height: 40px; padding: 0; justify-content: center; font: var(--bha-fw-heavy) var(--bha-fs-sm)/1 var(--bha-font-num); }
+.bha-bulk__mid { display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-1); }
+.bha-bulk__label { font-size: var(--bha-fs-xs); color: var(--bha-text-3); }
+.bha-bulk__num { font: var(--bha-fw-heavy) var(--bha-fs-3xl)/1 var(--bha-font-num); color: var(--bha-accent); }
+.bha-bulk__cap { margin: 0; text-align: center; font-size: var(--bha-fs-xs); color: var(--bha-warn); }
+.bha-bulk__rows { display: flex; flex-direction: column; gap: var(--bha-sp-3); margin-top: var(--bha-sp-3); }
+.bha-bulk__open { margin: 0; font: var(--bha-fw-bold) var(--bha-fs-sm)/1.2 var(--bha-font-body); color: var(--bha-good); }
 .bha-wpinfo .bha-wpengraves { margin-top: 0; justify-content: flex-start; }
 /* 무기 능력 칸 (C.648: 버튼 창 → 늘 보임). 길면 칸 안 스크롤 */
 .bha-wpability { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; padding: var(--bha-sp-1) var(--bha-sp-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-2); box-shadow: inset 0 0 0 1px var(--bha-line-2); }
@@ -903,22 +954,57 @@ button.bha-slot { cursor: pointer; }
 .bha-tsynth__item.is-off { opacity: .5; cursor: default; }
 .bha-tsynth__slot .bha-deckrow__icon { width: 30px; height: 30px; }
 
+/* ═════ 가져갈 타일 고르기 창 (.bha-tpick, GDD 6-17 ① v6.514, C.790): 모험 준비 [타일 배치] → 카드 격자(그림 크게 · 이름 · 고른 수) · [비우기][확인]. 새 색·간격 토큰 없음 ═════ */
+.bha-tpick__win { position: relative; width: min(640px, 96%); height: min(340px, 96%); }
+.bha-tpick__x { margin-left: auto; }
+.bha-tpick__count { margin-left: var(--bha-sp-2); font-size: var(--bha-fs-sm); color: var(--bha-text-2); }
+.bha-tpick__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: min-content; gap: var(--bha-sp-2); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.bha-tpick__card {
+  --tile: var(--bha-line-2);
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: var(--bha-sp-2) var(--bha-sp-1) var(--bha-sp-1);
+  border: 0; border-radius: var(--bha-r-sm); background: var(--bha-bg-2); box-shadow: inset 0 0 0 1px var(--bha-line-2);
+  color: var(--bha-text-1); font: inherit; line-height: 1.15; text-align: center; cursor: pointer; touch-action: manipulation;
+}
+.bha-tpick__card--prey { --tile: var(--bha-tile-prey); }
+.bha-tpick__card--elite { --tile: var(--bha-tile-elite); }
+.bha-tpick__card--env { --tile: var(--bha-tile-env); }
+.bha-tpick__card--rest { --tile: var(--bha-tile-rest); }
+.bha-tpick__card.is-on { box-shadow: inset 0 0 0 2px var(--bha-accent-hi); background: var(--bha-bg-3); }
+.bha-tpick__art { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: var(--bha-r-sm); background: var(--bha-bg-0); box-shadow: inset 0 0 0 2px var(--tile); color: var(--tile); overflow: hidden; }
+.bha-tpick__art .bha-icon { width: 36px; height: 36px; }
+.bha-tpick__img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.bha-tpick__name { max-width: 100%; font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); word-break: keep-all; overflow-wrap: anywhere; }
+.bha-tpick__n { font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
+.bha-tpick__card.is-on .bha-tpick__n { color: var(--bha-accent-hi); }
+.bha-tpick__mark { position: absolute; top: var(--bha-sp-1); right: var(--bha-sp-1); }
+
 /* ═════ 펫 상세 창 (.bha-petmodal, GDD 9-4 v6.377, C.650): 공용 상세 창 틀을 넓게 — 왼쪽 그림 좁게, 오른쪽 = 지금 값 3줄 · 강화 2×2 · 공통 특성 3칸. 새 색·간격 토큰 없음 ═════ */
 .bha-itemmodal.bha-petmodal { width: min(800px, 98%); height: min(372px, 100%); }
 .bha-petmodal .bha-itemmodal__rich { display: flex; flex-direction: column; gap: var(--bha-sp-1); font-size: var(--bha-fs-sm); }
 .bha-petmodal .bha-itemmodal__rich > b { margin-top: var(--bha-sp-1); color: var(--bha-text-2); font-size: var(--bha-fs-xs); }
 .bha-petmodal .bha-hgrow { padding: 0; gap: 0 var(--bha-sp-2); line-height: 1.35; }
 .bha-petmodal .bha-hgrow__label { color: var(--bha-text-2); }
-.bha-petmodal .bha-petups { display: grid; grid-template-columns: 1fr 1fr; gap: var(--bha-sp-1) var(--bha-sp-5); }
-.bha-petmodal .bha-petups .bha-hgrow { flex-wrap: nowrap; align-items: center; border-bottom: 0; }
-.bha-petmodal .bha-petups .bha-hgrow__label { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bha-petmodal .bha-petups .bha-hgrow__value { flex: none; font-size: var(--bha-fs-xs); }
-.bha-petmodal .bha-petups .bha-btn { flex: none; margin-left: var(--bha-sp-2); min-height: 0; height: 28px; padding: 0 var(--bha-sp-4); font-size: var(--bha-fs-xs); }
-.bha-petmodal .bha-pettraits { justify-content: flex-start; margin-top: 0; }
-.bha-petmodal .bha-pettraits .bha-wpengraves__cell { flex: 1 1 0; min-width: 0; flex-direction: row; align-items: center; gap: var(--bha-sp-2); }
-.bha-petmodal .bha-pettraits .bha-wpengraves__text { text-align: left; font-size: var(--bha-fs-xs); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.bha-petmodal .bha-pettraits .bha-wpengraves__text b { color: var(--bha-text-1); }
-.bha-petmodal .bha-pettraits .bha-wpengrave { flex: none; width: 44px; height: 40px; }
+/* C.793 (GDD 9-4 v6.517): 펫 창 = 상세 + 강화 한 창 — 오른쪽 = 고유 특성 한 줄 · 강화 4줄(같은 틀 카드: 이름 | +n/최대 | 효과 지금 → 다음 | 같은 폭 버튼) · 공통 특성 3칸. 글자 잘림 없음(줄바꿈) */
+.bha-petpane { display: flex; flex-direction: column; gap: var(--bha-sp-1); min-width: 0; }
+.bha-petpane__unique { display: flex; flex-direction: column; gap: 0; padding: var(--bha-sp-1) var(--bha-sp-3); border-radius: var(--bha-r-sm); background: var(--bha-bg-1); box-shadow: 0 0 0 1px var(--bha-line-1); font-size: var(--bha-fs-xs); line-height: 1.35; color: var(--bha-good); word-break: keep-all; overflow-wrap: anywhere; }
+.bha-petpane__unique > b { color: var(--bha-text-2); }
+.bha-petpane__unique > small { color: var(--bha-text-2); }
+.bha-petmodal .bha-petups { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
+.bha-petup { display: grid; grid-template-columns: minmax(0, 7.5em) 4em minmax(0, 1fr); align-items: center; gap: var(--bha-sp-2); min-height: 30px; padding: 1px var(--bha-sp-1) 1px var(--bha-sp-3); border-radius: var(--bha-r-sm); background: var(--bha-bg-1); box-shadow: 0 0 0 1px var(--bha-line-1), inset 0 1px 0 var(--bha-hi); font-size: var(--bha-fs-xs); line-height: 1.25; }
+.bha-petup.is-none { opacity: .6; }
+.bha-petup__name { color: var(--bha-text-1); word-break: keep-all; overflow-wrap: anywhere; } 
+.bha-petup__lv { font-family: var(--bha-font-num); color: var(--bha-text-2); text-align: right; }
+.bha-petup__lv.is-up { color: var(--bha-good); }
+.bha-petup__eff { color: var(--bha-text-2); word-break: keep-all; overflow-wrap: anywhere; }
+.bha-petmodal .bha-petup__btn { width: 100%; min-height: 0; height: 26px; padding: 0 var(--bha-sp-2); font-size: var(--bha-fs-xs); }
+.bha-pettraits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--bha-sp-2); }
+.bha-pettrait { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--bha-sp-1); min-width: 0; min-height: 40px; padding: var(--bha-sp-1) var(--bha-sp-2); border: 0; border-radius: var(--bha-r-sm); background: var(--bha-bg-2); box-shadow: inset 0 0 0 1px var(--bha-line-2), inset 0 1px 0 var(--bha-hi); color: var(--bha-text-1); text-align: left; font: inherit; font-size: var(--bha-fs-xs); line-height: 1.25; cursor: pointer; }
+.bha-pettrait.is-empty { flex-direction: row; align-items: center; background: var(--bha-bg-0); color: var(--bha-text-3); box-shadow: inset 0 0 0 1px var(--bha-line-2), inset 0 2px 0 var(--bha-lo); }
+.bha-pettrait .bha-icon { width: 18px; height: 18px; flex: none; }
+.bha-pettrait__name { color: var(--bha-good); word-break: keep-all; overflow-wrap: anywhere; }
+.bha-pettrait__text { color: var(--bha-text-2); word-break: keep-all; overflow-wrap: anywhere; }
+.bha-petframe__foot { font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
+.bha-petframe__name { font-size: var(--bha-fs-sm); color: var(--bha-text-1); word-break: keep-all; overflow-wrap: anywhere; }
 /* 잠김 화면 공용 (GDD 14 v6.402, C.675): 내용 영역 전체 — 가운데 큰 자물쇠 + 한 줄. 모든 잠긴 탭·화면이 같은 크기·모양 */
 .bha-lockscreen { grid-column: 1 / -1; flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--bha-sp-5); width: 100%; height: 100%; min-height: 160px; box-sizing: border-box; padding: var(--bha-sp-6); border-radius: var(--bha-r-sm); background: var(--bha-bg-1); box-shadow: 0 0 0 1px var(--bha-line-1); color: var(--bha-text-2); text-align: center; }
 .bha-lockscreen__icon.bha-icon { width: 48px; height: 48px; color: var(--bha-text-3); }
@@ -956,3 +1042,87 @@ button.bha-slot { cursor: pointer; }
 .bha-care__power { justify-content: flex-start; }
 .bha-care__power .bha-power__label { flex: 1 1 auto; }
 .bha-care__power .bha-power__delta { position: static; order: 2; font-size: var(--bha-fs-sm); }
+
+/* C.770 (UI 전수조사): 칭호 도감 종류 탭 = 목록 칸 맨 위 붙박이(두 열 1:1 — 탭 5칸이 기본 여백 그대로 들어가는 폭) */
+.bha-titles-page .bha-titles__tabs { position: sticky; top: 0; z-index: 1; } /* 머리 제목 목록(z-sticky)보다 아래. C.873: top 0 — 옛 −8 은 아래 칭호를 고르면(열이 스크롤) 탭 줄이 8px 올라갔다 */
+.bha-titles-page .bha-titles__tabs::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--bha-sp-4); background: var(--bha-bg-0); pointer-events: none; } /* 탭 위 열 여백(8px)을 가려 스크롤한 목록이 그 틈에 비치지 않게 */
+.bha-care-page .bha-lcdpage__col--right { position: relative; } /* C.770: '▼ 더 있음' 띠 자리 */
+/* C.770 (UI 전수조사): 여러 줄 설명의 마지막 줄에 낱말 하나('진화'·'있다.')만 떨어지지 않게 · 고르기 창 버튼 두 줄은 줄 길이를 고르게 */
+.bha-lcd :is(p, li, .bha-mddetail__body, .bha-modal__body) { text-wrap: pretty; }
+.bha-shoppick__list > .bha-btn { text-wrap: balance; }
+.bha-itemmodal .bha-stats .bha-statrow__name { flex: 1 1 auto; } /* C.770: 창 안 능력치 줄도 위 표처럼 값은 오른쪽 끝(값 '98'이 줄 가운데 떠 있었다) */
+.bha-wpability { position: relative; } /* C.770: 무기 능력 칸 '▼ 더 있음' 띠 자리 */
+.bha-wpability > .bha-more { height: auto; padding: 1px 0; border-radius: 0 0 var(--bha-r-sm) var(--bha-r-sm); } /* 칸이 낮아 공용 띠(22px)보다 얇게 */
+
+/* C.779 (사용자 2026-12-09 "스텟창 존나 중구난방됐네"): 능력치 카드 7칸 = 같은 틀. 행 단위 격자(같은 행 = 같은 높이·시작선), 윗줄 이름(왼쪽 위)·값(오른쪽),
+   아랫줄 환산 값(작게·오른쪽, 없으면 빈 자리). 값과 노력치(+n)는 같은 숫자 글꼴·크기·기준선 */
+.bha-care-page .bha-stats > .bha-statrow.bha-care__statcard { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "name val" "sub sub"; align-items: baseline; column-gap: var(--bha-sp-2); row-gap: 0; min-height: 0; padding: var(--bha-sp-1) var(--bha-sp-3); }
+.bha-care__statcard > .bha-statrow__name { grid-area: name; justify-self: start; }
+.bha-care-page .bha-care__statcard > .bha-care__val { grid-area: val; justify-self: end; margin: 0; flex-wrap: nowrap; align-items: baseline; }
+.bha-care-page .bha-care__statcard .bha-ev { font-size: var(--bha-fs-md); line-height: 1.2; }
+.bha-care-page .bha-care__statcard .bha-statrow__value { line-height: 1.2; }
+.bha-care__statcard > .bha-care__sub { grid-area: sub; justify-self: end; min-width: 0; max-width: 100%; font-size: var(--bha-fs-xs); line-height: 1.25; color: var(--bha-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bha-care__statcard > .bha-care__sub > .bha-statrow__real { font-size: inherit; }
+.bha-care-page .bha-care__power--head { flex: 1 1 auto; justify-content: flex-end; gap: var(--bha-sp-2); margin: 0 var(--bha-sp-4) 0 0; padding: 0; border: 0; } /* C.779: 제목 줄 안 전투력 */
+.bha-care-page .bha-care__power--head .bha-power__label { flex: none; }
+.bha-care-page .bha-care__statcard .bha-statrow__value, .bha-care-page .bha-care__statcard .bha-ev { line-height: 1.15; }
+.bha-care__statcard > .bha-care__sub { line-height: 1.15; }
+.bha-care-page .bha-stats > .bha-statrow.bha-care__statcard--one { grid-template-areas: "name val"; } /* C.780: 피해 묶음 한 줄 카드 */
+.bha-care-page .bha-care__statcard--one > .bha-care__val { min-width: 0; }
+.bha-care-page .bha-care__statcard--one .bha-statrow__value { font-size: var(--bha-fs-sm); } /* 피해 묶음 값은 한 단계 작게(같은 묶음 전부) — '블록 생성 속도 2.39초에 1개'가 한 줄에 들어가게 */
+.bha-help-page .bha-lcdpage__head .bha-btn--icon { width: var(--bha-btn-h-sm); height: var(--bha-btn-h-sm); min-height: var(--bha-btn-h-sm); } /* C.780: 머리 줄 버튼 높이 맞춤([다시 보기][목표] 36 · [닫기] 44 → 36) */
+/* C.781: 첫 화면은 능력치 7칸에서 끝난다 — 노력치 합계 줄이 '▼ 더 있음' 띠 밑으로 글자 위쪽 반만 삐져나왔다. 띠 높이만큼 아래에서 시작해 첫 화면에선 통째로 띠 아래(스크롤하면 보인다) */
+.bha-care-page .bha-care__evline { margin-top: calc(var(--bha-sp-9) + var(--bha-sp-4)); }
+.bha-care-page .bha-stats > .bha-statrow.bha-care__statcard--speed { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "val"; }
+.bha-care-page .bha-care__statcard--speed .bha-statrow__value { font-size: var(--bha-fs-sm); }
+.bha-lcdpage__body:has(> .bha-mdlist__more) { position: relative; } /* C.782: 목록 칸 '더 있음' 띠 자리 */
+
+/* ═════ 적 도감 카드 티어 테두리 (GDD 14 도감 v6.513, C.789 — 시안 docs/layouts/pending/enemydex-1.png 1안) ═════
+   배치·카드 크기·글자·그림 자리는 그대로 — 테두리·귀퉁이·바탕 무늬만. 티어 → 모양 표 = enemyDexView.ts ENEMY_KIND_FRAME.
+   도트: 선·귀퉁이 = 2px(도트 1칸) 배수, 흐림 없음 · 무늬 = 딱 끊기는 점(radial) / 빗금(repeating) — 색은 기존 토큰만 */
+.bha-dexframe { --frame-c: var(--bha-line-2); --frame-w: 2px; --frame-corner: 0px; box-shadow: inset 0 0 0 var(--frame-w) var(--frame-c); }
+.bha-dexframe--thin { --frame-c: var(--bha-line-2); }
+.bha-dexframe--double {
+  --frame-c: var(--bha-chain3); --frame-corner: 8px;
+  box-shadow: inset 0 0 0 2px var(--frame-c), inset 0 0 0 4px var(--bha-bg-1), inset 0 0 0 6px var(--frame-c);
+  background-image: radial-gradient(var(--bha-line-2) 1px, transparent 1px);
+  background-size: 6px 6px;
+  background-position: 3px 3px;
+}
+.bha-dexframe--heavy {
+  --frame-c: var(--bha-rare); --frame-corner: 12px;
+  box-shadow: inset 0 0 0 4px var(--frame-c), inset 0 0 0 6px var(--bha-bg-1), inset 0 0 0 8px var(--frame-c);
+  background-image: repeating-linear-gradient(135deg, var(--bha-bg-3) 0 2px, transparent 2px 8px);
+}
+.bha-dexframe__c { position: absolute; width: var(--frame-corner); height: var(--frame-corner); border: 0 solid var(--frame-c); pointer-events: none; }
+.bha-dexframe--thin .bha-dexframe__c { display: none; }
+.bha-dexframe--double .bha-dexframe__c { --c-w: 4px; }
+.bha-dexframe--heavy .bha-dexframe__c { --c-w: 6px; }
+.bha-dexframe__c--tl { top: 0; left: 0; border-top-width: var(--c-w); border-left-width: var(--c-w); }
+.bha-dexframe__c--tr { top: 0; right: 0; border-top-width: var(--c-w); border-right-width: var(--c-w); }
+.bha-dexframe__c--bl { bottom: 0; left: 0; border-bottom-width: var(--c-w); border-left-width: var(--c-w); }
+.bha-dexframe__c--br { bottom: 0; right: 0; border-bottom-width: var(--c-w); border-right-width: var(--c-w); }
+/* 그림 칸·이름은 무늬 위에 바탕색으로 (글자 읽힘) */
+.bha-dexframe--double .bha-dexcard__art, .bha-dexframe--heavy .bha-dexcard__art { background-color: var(--bha-bg-0); }
+.bha-dexframe--double .bha-dexcard__name, .bha-dexframe--heavy .bha-dexcard__name { background-color: var(--bha-bg-1); padding: 0 var(--bha-sp-1); }
+.bha-dexframe .bha-dexcard__new { z-index: 1; top: var(--bha-sp-3); left: var(--bha-sp-3); }
+/* C.809 펫 강화 줄: 칸마다 위 끝을 같게(위 맞춤) — 두 줄 이름(고유 특성 속도(주기↓))이 있는 줄만 가운데 맞춤으로 이름·값·버튼 자리가 어긋났다 */
+.bha-petup { align-items: start; }
+.bha-petup > :not(.bha-petup__btn) { padding-top: var(--bha-sp-3); }
+/* C.809 펫 창 오른쪽 칸 '▼ 더 있음' 띠 자리: 오른쪽 열(30% + 간격 뒤) 바닥 */
+.bha-petframe { position: relative; }
+.bha-petframe > .bha-more { left: calc(30% + var(--bha-sp-5)); right: 0; bottom: 0; }
+/* C.820 (GDD 9-4 v6.538): 펫 창 고유 특성 칸 = 단계 + 지금 → 다음 · 펫 강화 일괄 창 = 축마다 목표 줄(공용 일괄 강화 버튼) + 합계 골드. 토큰만 */
+.bha-petpane__uhead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--bha-sp-2); }
+.bha-petpane__next { color: var(--bha-text-2); }
+.bha-itemmodal.bha-petbulkmodal { width: min(800px, 98%); height: min(372px, 100%); }
+.bha-petbulk { display: flex; flex-direction: column; gap: var(--bha-sp-2); }
+.bha-petbulk__row { display: grid; grid-template-columns: 6.5em auto minmax(0, 1fr); align-items: start; /* C.873: 위 맞춤 — 효과 글이 3줄인 줄만 이름·버튼이 아래로 내려가 줄마다 자리가 달랐다 */ gap: var(--bha-sp-3); padding: var(--bha-sp-1) var(--bha-sp-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-1); box-shadow: 0 0 0 1px var(--bha-line-1); }
+.bha-petbulk__name { display: flex; flex-direction: column; gap: 0; font-size: var(--bha-fs-sm); line-height: 1.25; word-break: keep-all; }
+.bha-petbulk__name > small { font-size: var(--bha-fs-xs); color: var(--bha-text-3); }
+.bha-petbulk .bha-bulk__pick { grid-template-columns: repeat(3, auto) 3.2em repeat(3, auto); gap: var(--bha-sp-1); padding: 0; background: none; box-shadow: none; }
+.bha-petbulk .bha-bulk__pick > .bha-bulk__step { width: 34px; min-width: 34px; height: 28px; font-size: var(--bha-fs-xs); }
+.bha-petbulk .bha-bulk__num { font-size: var(--bha-fs-lg); }
+.bha-petbulk__eff { padding-top: var(--bha-sp-3); /* 첫 줄 = 버튼 가운데 높이 */ font-size: var(--bha-fs-xs); line-height: 1.3; color: var(--bha-text-2); word-break: keep-all; overflow-wrap: anywhere; }
+.bha-petbulk__sum { margin: var(--bha-sp-2) 0 0; text-align: center; font: var(--bha-fw-bold) var(--bha-fs-sm)/1.2 var(--bha-font-body); color: var(--bha-text-1); }
+.bha-petbulk__sum.is-short { color: var(--bha-warn); }

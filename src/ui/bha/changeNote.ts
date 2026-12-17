@@ -175,11 +175,11 @@ export function changeNoteFit(note: Rect, scene: Rect, blockers: readonly Rect[]
 }
 
 /**
- * 알림 자리 정하기 (방·온천 공용, GDD 209장 1 · 마스터 결정 14:3x): 자리는 늘 '상태창 아래 ~ 머리 위' 한 곳(옆·위 대안 없음).
- * head = 캐릭터 그림 머리 윗변(y)과 캐릭터 상자 좌우 — 그 아래 칸은 피한다(머리·몸과 겹침 0). 물건 버튼·장면 끝에 걸리면 가로로만 민다.
+ * 알림 자리 정하기 (방·온천 공용, GDD 209장 1 · 14-3 v6.612): 가로는 늘 장면 가운데(묶음 전체 기준, 옆으로 밀지 않음). 세로는 spots 순서(없으면 지금 자리 하나 — 온천 = 상태창 아래).
+ * head = 캐릭터 그림 머리 윗변(y)과 캐릭터 상자 좌우 — 그 아래 칸은 피한다(머리·몸과 겹침 0).
  * 한 줄 = [행동 글 · 칩] → [행동 글 · 줄인 칩](아이콘+숫자) → [칩] → [줄인 칩]. 다 안 되면 숨기고 false(부르는 쪽은 예전 말풍선). 잴 수 없으면(붙기 전) true
  */
-export function placeChangeNote(note: HTMLElement, o: { scene: HTMLElement; head: { y: number; left: number; right: number }; blockers: readonly HTMLElement[] }): boolean {
+export function placeChangeNote(note: HTMLElement, o: { scene: HTMLElement; head: { y: number; left: number; right: number }; blockers: readonly HTMLElement[]; spots?: readonly (() => void)[] }): boolean {
   if (note.hidden) return false;
   if (!o.scene.isConnected || o.scene.clientWidth === 0) return true;
   // 모두 기기 안 좌표(C.598): 밀 거리(dx)를 CSS px 로 그대로 넣으므로 화면 px(배율·회전마다 다름)로 재면 기기마다 자리가 달랐다
@@ -191,12 +191,17 @@ export function placeChangeNote(note: HTMLElement, o: { scene: HTMLElement; head
     setChangeSay(note, withSay ? sayText : null);
     for (const compact of [false, true]) {
       note.classList.toggle('is-compact', compact);
-      note.style.setProperty('--change-dx', '0px');
-      const r = elementLocalBox(note);
-      const fit = changeNoteFit(r, sb, rects, { slide: true, maxSlide: (r.right - r.left) / 2 });
-      if (fit) {
-        note.style.setProperty('--change-dx', `${fit.dx}px`);
-        return true;
+      // 가로 = 늘 장면 가운데 (v6.612 사용자 2026-12-17 "알람은 몇개든 중앙정렬 해야지") — 몇 개든 묶음 전체의 가운데 = 장면 가운데. 옆으로 밀지 않고, 걸리면 다음 세로 자리(spots) → 줄인 칩
+      for (const spot of o.spots ?? [() => {}]) {
+        spot();
+        note.style.setProperty('--change-dx', '0px');
+        const r = elementLocalBox(note);
+        const dx = (sb.left + sb.right) / 2 - (r.left + r.right) / 2;
+        const fit = changeNoteFit(moved(r, dx), sb, rects);
+        if (fit) {
+          note.style.setProperty('--change-dx', `${Math.round(dx * 2) / 2}px`);
+          return true;
+        }
       }
     }
   }

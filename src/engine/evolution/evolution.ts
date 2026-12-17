@@ -19,7 +19,7 @@ import { tryGetTranscendent } from '../../data/transcendents';
 import type { EvolutionRecord } from '../runLog';
 import { createRng, nextFloat } from '../rng';
 import { T4_PREFIX, trait4ParamsOf, traitGrowthOf, traitPoolDef } from './traitPool';
-import { formBlockTarget, formBlockText } from './formBlock';
+import { formBlockTarget, formBlockText, syncFormMain, type FormMainSync } from './formBlock';
 import { abilityEffectsOf, equippedAbilitiesOf, type FormAbilities, evGainMultOf, formAbilitiesOf, gainEvolutionAbility, newAbilityLoadout, physBlockOf, physSpawnSecondsFor, type AbilityGain, type AbilityLoadout } from './formAbilities';
 import { abilityFor, judgeCandidates, judgeEvolution, type JudgeContext } from './judge';
 import { pickLook } from './tierLook';
@@ -58,6 +58,8 @@ export interface EvolutionState {
   absorbs: number;
   releases: number;
   elementAbsorbs: Record<string, number>;
+  /** 이 몸이 흡수한 속성별 누적 수 (GDD 15절 '속성 스킨', C.850, 형식 137): elementAbsorbs 와 같이 오르고 진화해도 0 이 되지 않는다(새 몸 = 환생은 처음부터). 옛 세이브는 마이그레이션이 런 로그에서 채운다 */
+  lifeElementAbsorbs?: Record<string, number>;
   breakthroughs: number;
   elitesDefeated: number;
   /** 노력치 (GDD 20-4): 흡수로 오르고 진화해도 유지된다. 단계별 상한 */
@@ -117,9 +119,9 @@ export interface EvolutionState {
   testElementDamage?: Record<string, number>;
   /** 테스트 모드 추가 데미지 입력 % (GDD 7-3 v6.399, C.672): 일반 공격·블록. 진짜 게임에는 없다(원천이 생기면 extraDamageOf 에 더한다) */
   testExtraDamage?: { basic?: number; block?: number };
-  /** 환생 횟수 거울 (GDD 8-1·11-4 v6.406, C.679): 트랙 rebirth.count 를 불러올 때·환생할 때 그대로 옮겨 둔 값 — 4단계 노력치 총 상한(evCaps)에 쓴다.
-   *  진짜 값은 rebirth.count 하나(불러올 때 다시 맞춘다, 형식 변화 없음). 없으면 0 */
-  rebirths?: number;
+  /** 환생으로 오른 4단계 노력치 총 상한 몫 거울 (GDD 8-1·11-4 v6.584, C.870): 트랙 rebirth.evCapBonus(능력치별) 합 — 4단계 총 상한(evCaps)에 쓴다.
+   *  진짜 값은 rebirth.evCapBonus(불러올 때·환생할 때 다시 맞춘다). 없으면 0. 옛 거울 rebirths(횟수, C.679)는 불러올 때 지운다 */
+  evCapBonus?: number;
 }
 
 /** 전투 기반 키: 'transcendent'(초월자 — 합친 빌드) 또는 키웠던 캐릭터의 종족 id (GDD 12-4 v6.037) */
@@ -226,7 +228,7 @@ export function newEvolution(stageSeed = 0): EvolutionState {
 }
 
 export function cloneEvolution(e: EvolutionState): EvolutionState {
-  return { ...e, formHistory: [...e.formHistory], elementAbsorbs: { ...e.elementAbsorbs }, ev: { ...e.ev }, ...(e.dotKills ? { dotKills: { ...e.dotKills } } : {}), ...(e.evFree ? { evFree: { ...e.evFree } } : {}), ...(e.abilities ? { abilities: cloneLoadout(e.abilities) } : {}), ...(e.carry ? { carry: { ...e.carry } } : {}), ...(e.testElementDamage ? { testElementDamage: { ...e.testElementDamage } } : {}), ...(e.testExtraDamage ? { testExtraDamage: { ...e.testExtraDamage } } : {}), ...(e.basis ? { basis: cloneBasis(e.basis) } : {}), ...(e.transcendentTraits ? { transcendentTraits: [...e.transcendentTraits] } : {}), ...(e.kit ? { kit: { id: e.kit.id, levels: { ...e.kit.levels } } } : {}), ...(e.pending ? { pending: { ...e.pending } } : {}), ...(e.excluded ? { excluded: [...e.excluded] } : {}) };
+  return { ...e, formHistory: [...e.formHistory], elementAbsorbs: { ...e.elementAbsorbs }, ...(e.lifeElementAbsorbs ? { lifeElementAbsorbs: { ...e.lifeElementAbsorbs } } : {}), ev: { ...e.ev }, ...(e.dotKills ? { dotKills: { ...e.dotKills } } : {}), ...(e.evFree ? { evFree: { ...e.evFree } } : {}), ...(e.abilities ? { abilities: cloneLoadout(e.abilities) } : {}), ...(e.carry ? { carry: { ...e.carry } } : {}), ...(e.testElementDamage ? { testElementDamage: { ...e.testElementDamage } } : {}), ...(e.testExtraDamage ? { testExtraDamage: { ...e.testExtraDamage } } : {}), ...(e.basis ? { basis: cloneBasis(e.basis) } : {}), ...(e.transcendentTraits ? { transcendentTraits: [...e.transcendentTraits] } : {}), ...(e.kit ? { kit: { id: e.kit.id, levels: { ...e.kit.levels } } } : {}), ...(e.pending ? { pending: { ...e.pending } } : {}), ...(e.excluded ? { excluded: [...e.excluded] } : {}) };
 }
 
 export function cloneLoadout(l: AbilityLoadout): AbilityLoadout {
@@ -251,8 +253,8 @@ export interface EvCaps {
   perStatOf: Record<StatId, number>;
   withCarry: boolean;
 }
-export function evCaps(tierIndex: number, base?: Partial<Stats>, rebirths = 0): EvCaps {
-  const total = (SX.evCapTotal[Math.min(tierIndex, SX.evCapTotal.length - 1)] ?? 0) + (tierIndex >= SX.evCapTotal.length - 1 ? rebirthEvCapBonus(rebirths) : 0);
+export function evCaps(tierIndex: number, base?: Partial<Stats>, capBonus = 0): EvCaps {
+  const total = (SX.evCapTotal[Math.min(tierIndex, SX.evCapTotal.length - 1)] ?? 0) + (tierIndex >= SX.evCapTotal.length - 1 ? Math.max(0, Math.floor(Number.isFinite(capBonus) ? capBonus : 0)) : 0);
   if (tierIndex >= SX.evCapPerStatFullFromTier) {
     const perStatOf = Object.fromEntries(STAT_IDS.map((s) => [s, Math.max(0, STAT_MAX - Math.floor(base?.[s] ?? 0))])) as Record<StatId, number>;
     return { total, perStat: Math.max(...STAT_IDS.map((s) => perStatOf[s])), perStatOf, withCarry: true };
@@ -261,16 +263,9 @@ export function evCaps(tierIndex: number, base?: Partial<Stats>, rebirths = 0): 
   return { total, perStat, perStatOf: Object.fromEntries(STAT_IDS.map((s) => [s, perStat])) as Record<StatId, number>, withCarry: false };
 }
 
-/** 환생으로 오른 4단계 노력치 총 상한 몫 (GDD 8-1·11-4 v6.406, C.679 provisional): 340 × min(환생 횟수, 5) — 6회부터 더 안 오른다 */
-export function rebirthEvCapBonus(rebirths: number): number {
-  const RB = BALANCE.provisional.rebirth;
-  const n = Math.min(RB.evCapRebirthMax, Math.max(0, Math.floor(Number.isFinite(rebirths) ? rebirths : 0)));
-  return n * RB.evCapPerRebirth;
-}
-
-/** 4단계 노력치 총 상한 (환생 횟수 n): 3200 + 340 × min(n, 5) — 상태 화면·환생 확인 창 미리보기 */
-export function lastTierEvCapTotal(rebirths: number): number {
-  return (SX.evCapTotal[SX.evCapTotal.length - 1] ?? 0) + rebirthEvCapBonus(rebirths);
+/** 4단계 노력치 총 상한 (환생으로 오른 몫 capBonus 합): 3200 + capBonus — 상태 화면·환생 확인 창 미리보기 (GDD 8-1·11-4 v6.584, C.870) */
+export function lastTierEvCapTotal(capBonus: number): number {
+  return evCaps(SX.evCapTotal.length - 1, undefined, capBonus).total;
 }
 
 /** 진화체 능력 effort·측정 몸의 노력치 기준 (C.575): 총 상한은 balance evoInvest.effortCapTotal(옛 4단계 472) 까지, 능력치 하나 = 그 × 옛 비율 —
@@ -282,7 +277,7 @@ export function evCapsForEffort(tierIndex: number): { total: number; perStat: nu
 
 /** 그 몸의 노력치 상한 (진화체 종족값으로 4단계 능력치 하나 상한을 정한다) */
 export function evCapsOf(e: EvolutionState): EvCaps {
-  return evCaps(capTierOf(e), evCapBaseOf(e), e.rebirths ?? 0);
+  return evCaps(capTierOf(e), evCapBaseOf(e), e.evCapBonus ?? 0);
 }
 
 /** 노력치 상한을 재는 종족값: 진화체 종족값(실패형 줄기 보정 포함). 진화체가 없으면(1단계) 0 — 1단계는 비율 상한이라 쓰지 않는다 */
@@ -382,7 +377,10 @@ export function addEv(e: EvolutionState, gain: Partial<Record<StatId, number>>, 
 /** 흡수가 확정될 때: 단계 기록(흡수 수·속성별 흡수) + 노력치. countElement false(스탯만 흡수, GDD 52)면 속성 카운트는 안 올린다(흡수 수는 올린다) */
 export function recordEvolutionAbsorb(e: EvolutionState, element: string, ev: Partial<Record<StatId, number>> = {}, countElement = true, blocked?: Partial<Record<StatId, number>>): Partial<Record<StatId, number>> {
   e.absorbs++;
-  if (countElement) e.elementAbsorbs[element] = (e.elementAbsorbs[element] ?? 0) + 1;
+  if (countElement) {
+    e.elementAbsorbs[element] = (e.elementAbsorbs[element] ?? 0) + 1;
+    (e.lifeElementAbsorbs ??= {})[element] = (e.lifeElementAbsorbs[element] ?? 0) + 1;
+  }
   return addEv(e, ev, blocked, true);
 }
 
@@ -583,7 +581,7 @@ export function stabOf(e: EvolutionState): number {
 }
 
 export type EvolveResult =
-  | { ok: true; form: FormDef; record: EvolutionRecord; slotsAdded: number; abilityGain: AbilityGain; abilitySlotsAdded: number }
+  | { ok: true; form: FormDef; record: EvolutionRecord; slotsAdded: number; formMain: FormMainSync; abilityGain: AbilityGain; abilitySlotsAdded: number }
   | { ok: false; reason: string };
 
 /** 단계 시드 다음 값 (결정적): 진화할 때마다 새 단계 시드를 만든다 */
@@ -596,11 +594,11 @@ export function nextStageSeed(seed: number, tierIndex: number): number {
 
 /** 진화 확정 (둥지 귀환 때 자동). 슬롯 +1, 단계 기록 리셋(노력치는 유지), 고유 특성 결정. 런 로그 기록은 호출한 쪽이 record 를 더한다 */
 export function evolve(e: EvolutionState, build: BuildState, ctx: Omit<JudgeContext, 'build'>, nowMs: number, table: readonly FormDef[] = FORM_TABLE, forceForm?: FormDef): EvolveResult {
-  if (isMaxTier(e)) return { ok: false, reason: '이미 마지막 단계다' };
-  if (!canEvolve(e)) return { ok: false, reason: '아직 진화할 때가 아니다' };
+  if (isMaxTier(e)) return { ok: false, reason: '이미 마지막 단계입니다' };
+  if (!canEvolve(e)) return { ok: false, reason: '아직 진화할 때가 아닙니다' };
   // forceForm = 테스트 모드 '진화'(GDD 17절 v6.313)만: 판정 조건(속성·노력치·배제)을 무시하고 그 진화체로 — 다음 단계 진화체여야 한다. 진짜 게임은 넘기지 않는다
-  if (forceForm && forceForm.tier !== e.tierIndex + 2) return { ok: false, reason: '다음 단계 진화체가 아니다' };
-  if (!forceForm && judgeCandidates(e, { ...ctx, build }, table).length === 0) return { ok: false, reason: '취소해 배제한 진화체뿐이다' }; // GDD 8-5 v6.254 (C.568)
+  if (forceForm && forceForm.tier !== e.tierIndex + 2) return { ok: false, reason: '다음 단계 진화체가 아닙니다' };
+  if (!forceForm && judgeCandidates(e, { ...ctx, build }, table).length === 0) return { ok: false, reason: '취소해 배제한 진화체뿐입니다' }; // GDD 8-5 v6.254 (C.568)
   const fromTier = e.tierIndex;
   const fromFormId = e.formId;
   const judgeSeed = e.stageSeed; // 진화 판정 시드 — 4단계 특성 풀 뽑기도 이것으로 (GDD 8-6, 결정적)
@@ -635,6 +633,8 @@ export function evolve(e: EvolutionState, build: BuildState, ctx: Omit<JudgeCont
   delete e.pending; // 진화했으니 연출 차례 아님
   e.stageSeed = nextStageSeed(e.stageSeed, e.tierIndex);
   for (let i = 0; i < EV.slotsPerEvolution; i++) build.slots.push(null);
+  // 1번 칸 = 진화체 메인 블록 잠금 (C.798, GDD 8-7): 가졌으면 옮기고 없으면 1개 지급
+  const formMain = syncFormMain(build, form.id, ctx.factionId);
   // 특성은 3·4단계 진화 때만 1개 (GDD 148·149·151장): 4단계에서는 특성 칸 +1(처음) · 3단계 특성 → 4단계 특성, 가진 것은 다시 안 받음, 칸이 꽉 차면 못 받음
   const loadout = (e.abilities ??= newAbilityLoadout());
   const abilitySlotsBefore = loadout.slots;
@@ -643,8 +643,9 @@ export function evolve(e: EvolutionState, build: BuildState, ctx: Omit<JudgeCont
   return {
     ok: true,
     form,
-    record: { fromTier, toTier: fromTier + 1, fromFormId, toFormId: form.id, formId: form.id, snapshot, at: nowMs, cancels, ...(abilityGain.kind !== 'none' ? { abilityGain } : {}), ...(poolTrait ? { poolTrait } : {}) },
+    record: { fromTier, toTier: fromTier + 1, fromFormId, toFormId: form.id, formId: form.id, snapshot, at: nowMs, cancels, ...(abilityGain.kind !== 'none' ? { abilityGain } : {}), ...(poolTrait ? { poolTrait } : {}), ...(formMain.main ? { formMain: { id: formMain.main, granted: formMain.granted } } : {}) },
     slotsAdded: EV.slotsPerEvolution,
+    formMain,
     abilityGain,
     abilitySlotsAdded: loadout.slots - abilitySlotsBefore,
   };

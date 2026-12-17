@@ -25,7 +25,7 @@ export function parseTrait(r: unknown): TraitDef {
     if (t.role === 'attack') {
       // 공격 블록은 계열 체인 (GDD 17-3): 계열이 필수, 추가 효과는 종족 설정의 계열 단계 기술이 정하므로 특성에는 없다.
       // 특수 속성(혈·독·허무) 블록만 계열 없는 1종일 수 있다 (GDD 8-2 v6.161, C.531 허무 블록 — 같은 블록끼리 체인)
-      const familyless = t.family === undefined && SPECIAL_ELEMENT_IDS.includes(t.element as string);
+      const familyless = t.family === undefined && (SPECIAL_ELEMENT_IDS.includes(t.element as string) || t.prism !== undefined); // 속성이 바뀌는 진화체 전용 블록(C.808)도 계열 없이
       if (!familyless && (typeof t.family !== 'string' || !t.family)) errors.push('family: 공격 특성은 계열 id 필요 (특수 속성 블록만 계열 없이)');
       if (t.chainBonus !== undefined) errors.push('chainBonus: 공격 특성에는 없다 (계열 단계 기술이 정한다)');
     } else {
@@ -46,6 +46,11 @@ export function parseTrait(r: unknown): TraitDef {
   }
   if (t.critChance !== undefined && !(typeof t.critChance === 'number' && t.critChance > 0 && t.critChance <= 1)) errors.push('critChance: 0 초과 1 이하');
   if (t.foeHpBands !== undefined && !(t.foeHpBands === true && t.kind === 'skill' && t.role === 'attack')) errors.push('foeHpBands: 공격 skill 에만 true');
+  if (t.prism !== undefined) {
+    const pr = t.prism as { enhanceFrom?: unknown };
+    if (!(t.formOnly === true && t.kind === 'skill' && t.role === 'attack' && Array.isArray(pr.enhanceFrom) && pr.enhanceFrom.length > 0 && pr.enhanceFrom.every((e) => isElement(e)))) errors.push('prism: formOnly 공격 skill + { enhanceFrom: 속성 id 목록 }');
+  }
+  if (t.formOnly !== undefined && t.formOnly !== true) errors.push('formOnly: true 만');
   if (errors.length > 0) throw new Error(`특성 데이터 오류 (${String(t.id ?? '?')}): ${errors.join(', ')}`);
   return r as TraitDef;
 }
@@ -141,4 +146,9 @@ export function traitFamily(id: string): string | null {
 /** 특성의 속성 id */
 export function traitElement(id: string): string {
   return getTrait(id).element;
+}
+
+/** 진화체 전용 블록인가 (C.808): 흡수 후보·테스트 지급·상점에 안 나오고, 진화체가 바뀌면 사라진다 */
+export function isFormOnlyTrait(id: string | null | undefined): boolean {
+  return !!id && TRAITS.find((t) => t.id === id)?.formOnly === true;
 }

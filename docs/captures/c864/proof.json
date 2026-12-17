@@ -1,0 +1,14 @@
+{
+  "errors": [],
+  "shots": [
+    "01-auto-walk.png",
+    "02-auto-battle.png",
+    "03-boss-clear.png"
+  ],
+  "battleSwitch": "true",
+  "battleSwitchOff": "false",
+  "expBlocksOff": false,
+  "battleSwitchOn": "true",
+  "resultTitle": "모험 1-1 클리어",
+  "autoLine": " 자동 진행 — 곧 다시 출발중지"
+}

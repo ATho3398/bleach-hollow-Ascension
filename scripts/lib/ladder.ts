@@ -53,9 +53,11 @@ const EV_REBIRTH = EV_MAX + RB.evCapPerRebirth * RB.evCapRebirthMax;
 
 /** 사다리 칸 표 (레벨 디자인 v3 ④장 — 칸 → '이제 막' 스테이지) */
 export const RUNGS: Rung[] = [
-  { id: 'L1', name: '1단계', tier: 0, ev: 48, skills: 1, enhance: 0, ascended: false, pet: false, hogyoku: 0, transcendents: 0, stage: '1-3', boss: '1-4' },
-  { id: 'L2', name: '2단계', tier: 1, ev: 150, skills: 2, enhance: 3, ascended: false, pet: false, hogyoku: 0, transcendents: 0, stage: '2-7', boss: '2-7' },
-  { id: 'L3', name: '3단계', tier: 2, ev: 260, skills: 2, enhance: 8, ascended: false, pet: false, hogyoku: 0, transcendents: 0, stage: '3-7', boss: null },
+  // C.900 (GDD 6-8 v6.613 스토리 1~3챕터 난이도 계단): 1~3단계 칸의 대표 몸·권장 스테이지를 새 진행 곡선(scripts/c903-story-stairs.ts 이어 깨기 측정)에 맞춤 —
+  //  1단계 = 1-3~1-4 를 깨는 몸(노력치 52 → 81, 옛 48 · 1-3/1-4 그대로) · 2단계 = 2-1~2-4(노력치 97 → 204 상한, 2-4 쯤 3단계가 됨 — 옛 2-7) · 3단계 = 2-5~3-1(노력치 233 → 324 상한 — 옛 3-7)
+  { id: 'L1', name: '1단계', tier: 0, ev: 56, skills: 2, enhance: 0, ascended: false, pet: false, hogyoku: 0, transcendents: 0, stage: '1-3', boss: '1-4' },
+  { id: 'L2', name: '2단계', tier: 1, ev: 150, skills: 2, enhance: 3, ascended: false, pet: false, hogyoku: 0, transcendents: 0, stage: '2-3', boss: null },
+  { id: 'L3', name: '3단계', tier: 2, ev: 245, skills: 2, enhance: 8, ascended: false, pet: false, hogyoku: 0, transcendents: 0, stage: '3-1', boss: '2-7' },
   { id: 'L4', name: '갓 4단계', tier: 3, ev: 324, skills: 2, enhance: 12, ascended: false, pet: false, hogyoku: 0, transcendents: 0, stage: '3-10', boss: '3-10' },
   { id: 'L5', name: '해방(아란칼/만해)', tier: 3, ev: 800, skills: 2, enhance: 25, ascended: true, pet: false, hogyoku: 0, transcendents: 0, stage: '4-7', boss: '4-7' },
   { id: 'L6', name: '등급 하(노력치 1400)', tier: 3, ev: 1400, skills: 2, enhance: 40, ascended: true, pet: false, hogyoku: 0, transcendents: 0, stage: '5-6', boss: '5-6' },

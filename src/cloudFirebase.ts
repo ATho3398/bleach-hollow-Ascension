@@ -10,7 +10,7 @@
 //     auth/popup-blocked → ① 로 넘어가 실패. 수리 = 팝업만 쓰고(리다이렉트 폐기), SDK 는 로그인 창이 보일 때 미리 받는다(CloudSync.warm — 모바일에서는 getAuth 가 인증 iframe 도 미리 띄운다).
 //     그래도 막히면 '팝업이 막혔다. 한 번 더 누른다' — 두 번째 누름은 SDK 가 있어 바로 열린다.
 import type { ActiveDevice, CloudAccountMeta, CloudBackend, CloudRead, CloudSlotDoc, CloudUser, LinkResult } from './cloudSave';
-import { classifyUserDoc, providerOf, sanitizeActive, sanitizeSlotDoc } from './cloudSave';
+import { classifyUserDoc, CLOUD_STALE_CODE, providerOf, sanitizeActive, sanitizeSlotDoc } from './cloudSave';
 import { CLOUD_COLLECTION, DEVICE_COLLECTION, FIREBASE_CONFIG, SLOT_SUBCOLLECTION } from './config/firebase';
 
 /** 연동하려는 계정이 이미 있을 때(credential-already-in-use·email-already-in-use) — 임시 앱으로 그 계정에 로그인해 세이브 유무만 본다 */
@@ -22,6 +22,15 @@ export interface EmulatorTarget {
   firestore: { host: string; port: number };
   /** 앱 이름 (한 프로세스에서 기기 여럿을 흉내 낼 때 기기마다 다른 이름) */
   appName?: string;
+}
+
+/** 서버 응답 최대 대기 (C.904): Firestore 쓰기(setDoc)는 연결이 안 닿으면 실패하지 않고 끝없이 기다린다 — 그러면 로그인 뒤 맞추기가 시작도 못 하고 '확인 중'에 멈춘다. 넘으면 deadline-exceeded 로 실패시켜 화면에 알리고 재시도한다 */
+export const CLOUD_OP_TIMEOUT_MS = 20_000;
+function limit<T>(p: Promise<T>, ms: number = CLOUD_OP_TIMEOUT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(Object.assign(new Error('cloud operation timed out'), { code: 'deadline-exceeded', name: 'FirebaseError' })), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e: unknown) => { clearTimeout(t); reject(e); });
+  });
 }
 
 export async function loadFirebaseBackend(config: Record<string, string> = FIREBASE_CONFIG, emulator?: EmulatorTarget): Promise<CloudBackend> {
@@ -117,7 +126,7 @@ export async function loadFirebaseBackend(config: Record<string, string> = FIREB
     },
     signOut: () => authMod.signOut(auth),
     // 계정 세이브 (GDD 16-4 v6.336): 목록 문서 → 목록에 있는 슬롯 원문만 읽는다
-    async readAccount(uid): Promise<CloudRead> {
+    readAccount: (uid): Promise<CloudRead> => limit((async (): Promise<CloudRead> => {
       const snap = await fsMod.getDoc(ref(uid));
       if (!snap.exists()) return null;
       const c = classifyUserDoc(snap.data());
@@ -128,21 +137,34 @@ export async function loadFirebaseBackend(config: Record<string, string> = FIREB
         return s.exists() ? sanitizeSlotDoc(s.data()) : null;
       }))).filter((d): d is CloudSlotDoc => d !== null);
       return { kind: 'account', account: { meta: c.meta, slots } };
-    },
+    })()),
     // 한 묶음(batch): 목록 문서 통째(옛 슬롯 하나 문서의 칸은 이때 사라진다) + 바뀐 슬롯 원문 + 없어진 슬롯
-    async writeAccount(uid, meta: CloudAccountMeta, put: readonly CloudSlotDoc[], del: readonly number[]) {
-      const batch = fsMod.writeBatch(db);
-      batch.set(ref(uid), meta);
-      for (const d of put) batch.set(slotRef(uid, d.slot), d);
-      for (const n of del) batch.delete(slotRef(uid, n));
-      await batch.commit();
-    },
+    // expect 를 주면 트랜잭션: 목록 문서의 savedAt 이 이 기기가 아는 판과 같을 때만 쓴다(다르면 CLOUD_STALE_CODE — 다른 기기 진행을 모르고 덮지 않는다, C.904)
+    writeAccount: (uid, meta: CloudAccountMeta, put: readonly CloudSlotDoc[], del: readonly number[], expect?: number | null) => limit((async () => {
+      if (expect === undefined) {
+        const batch = fsMod.writeBatch(db);
+        batch.set(ref(uid), meta);
+        for (const d of put) batch.set(slotRef(uid, d.slot), d);
+        for (const n of del) batch.delete(slotRef(uid, n));
+        await batch.commit();
+        return;
+      }
+      await fsMod.runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref(uid));
+        const at: unknown = snap.exists() ? (snap.data() as { savedAt?: unknown }).savedAt : null;
+        const cur = typeof at === 'number' ? at : null;
+        if (cur !== expect) throw Object.assign(new Error('server copy changed'), { code: CLOUD_STALE_CODE });
+        tx.set(ref(uid), meta);
+        for (const d of put) tx.set(slotRef(uid, d.slot), d);
+        for (const n of del) tx.delete(slotRef(uid, n));
+      }, { maxAttempts: 2 });
+    })()),
     // 활성 기기 (GDD 199장 4)
-    async readActive(uid) {
+    readActive: (uid) => limit((async () => {
       const snap = await fsMod.getDoc(devRef(uid));
       return snap.exists() ? sanitizeActive(snap.data()) : null;
-    },
-    writeActive: (uid, d: ActiveDevice) => fsMod.setDoc(devRef(uid), d),
+    })()),
+    writeActive: (uid, d: ActiveDevice) => limit(fsMod.setDoc(devRef(uid), d)),
     watchActive: (uid, cb) =>
       fsMod.onSnapshot(devRef(uid), (snap) => {
         if (snap.metadata.hasPendingWrites || snap.metadata.fromCache) return; // 서버에서 확정된 상태만 — 내 쓰기 전 상태·오프라인 캐시로 판정하지 않는다

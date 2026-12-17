@@ -68,7 +68,7 @@ describe('구조', () => {
 });
 
 describe('변환·세공·강화', () => {
-  it('강화: 재료 enhanceMats[n] + 골드 240 × n, +10 까지 — 값은 곱연산', () => {
+  it('강화: 재료 enhanceMats[n] + 골드 6000 × n(C.915 ×25), +10 까지 — 값은 곱연산', () => {
     const s = opened();
     const it = craft(s, 'lg-gikongan');
     const def = getGearLegend('lg-gikongan')!;
@@ -76,7 +76,7 @@ describe('변환·세공·강화', () => {
     for (let i = 1; i <= LO.maxUp; i++) expect(legendOptAction(s, it.uid, 0, 'optUp', 5)).toMatchObject({ ok: true });
     expect(it.opts![0]!.up).toBe(10);
     expect(legendOptAction(s, it.uid, 0, 'optUp', 5)).toEqual({ ok: false, reason: '최대 강화 (+10)' });
-    expect(gold0 - s.shared.tradeCoins).toBe(240 * 55);
+    expect(gold0 - s.shared.tradeCoins).toBe(6000 * 55);
     expect(200 - s.shared.items[def.materials[0]!]!).toBe(SX.craft.matEach + SX.enhanceMats.reduce((a, b) => a + b, 0));
     expect(s.runLog.smith!.at(-1)).toMatchObject({ kind: 'optUp', line: 0, up: 10, uid: it.uid });
   });
@@ -108,7 +108,7 @@ describe('변환·세공·강화', () => {
     expect(legendOptAction(s, it.uid, 0, 'refine')).toMatchObject({ ok: false });
     s.shared.tradeCoins = 9999;
     s.activeExpedition = {} as SaveData['activeExpedition'];
-    expect(legendOptAction(s, it.uid, 0, 'refine')).toEqual({ ok: false, reason: '모험 중에는 할 수 없다' });
+    expect(legendOptAction(s, it.uid, 0, 'refine')).toEqual({ ok: false, reason: '모험 중에는 할 수 없습니다' });
   });
 });
 

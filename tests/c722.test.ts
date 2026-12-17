@@ -33,8 +33,9 @@ describe('받은 보상 칸 = 덮개 + 수령 (C.722)', () => {
     expect(src('src/ui/bha/rewards.css')).toMatch(/\.bha-rewards__taken \{[^}]*position: absolute; inset: 0;[^}]*var\(--bha-scrim\)/);
   });
   it('스테이지 창: 받았으면 taken: 수령 · 칸 밖 받음 배지 없음', () => {
-    const v = src('src/ui/chapterMapView.ts');
-    expect(v).toContain("taken: '수령'");
+    const all = src('src/ui/chapterMapView.ts');
+    const v = all.slice(all.indexOf('function paintPanel'), all.indexOf('const strip ='));  // 스테이지 창 칸만 (C.845 무한 모험 창 = 첫 깸 영옥이라 수령 덮개 씀)
+    expect(v).not.toContain("taken: '수령'"); // C.840: 영옥 = 클리어마다 1개(다시 깨도) — 스테이지 창 수령 덮개 없음 (공용 taken 덮개는 다른 창이 쓴다)
     expect(v).not.toContain('bha-chmap__taken');
     expect(src('src/ui/bha/chapterMap.css')).not.toContain('bha-chmap__taken');
   });

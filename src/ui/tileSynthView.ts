@@ -64,8 +64,9 @@ export function openTileSynth(save: SaveData, bases: readonly string[], done: ()
     const ids = mats.filter((m): m is string => m !== null);
     if (ids.length < cost) return;
     const r = synthesizeTiles(save, ids);
-    if (!r.ok) return void showToast({ eyebrow: '타일 합성', title: '합성할 수 없다', meta: r.reason }, 0, 2400);
+    if (!r.ok) return void showToast({ eyebrow: '타일 합성', title: '합성할 수 없습니다', meta: r.reason }, 0, 2400);
     showToast({ eyebrow: r.random ? '타일 합성 · 무작위' : '타일 합성', title: tileName(r.upgradedId, fid), meta: `${cost}장 → 1장` });
+    layer.dataset.synthed = r.upgradedId; // 마지막으로 만든 타일 (타일 안내 합성 따라 하기가 '했다'를 본다 — GDD 13-6 v6.568, C.854)
     // 같은 재료를 한 번 더 넣을 수 있으면 그대로 두고(연달아 합성), 모자라면 비운다
     const need = new Map<string, number>();
     for (const id of ids) need.set(id, (need.get(id) ?? 0) + 1);
@@ -95,7 +96,7 @@ export function openTileSynth(save: SaveData, bases: readonly string[], done: ()
     } else if (pv.kind === 'random') {
       res.append(el('b', 'bha-tsynth__q', '?'), el('span', 'bha-tsynth__name', '무작위 + 타일'));
     } else res.append(el('span', 'bha-tsynth__hint', '결과'));
-    res.setAttribute('aria-label', pv.kind === 'same' ? `결과: ${tileName(pv.upgradedId, fid)}` : pv.kind === 'random' ? '결과: 무작위 + 타일' : '결과: 재료를 넣는다');
+    res.setAttribute('aria-label', pv.kind === 'same' ? `결과: ${tileName(pv.upgradedId, fid)}` : pv.kind === 'random' ? '결과: 무작위 + 타일' : '결과: 재료를 넣습니다');
     const row = el('div', 'bha-tsynth__mats');
     mats.forEach((m, i) => {
       const b = el('button', `bha-tsynth__slot${m ? '' : ' is-empty'}`) as HTMLButtonElement;
@@ -104,7 +105,7 @@ export function openTileSynth(save: SaveData, bases: readonly string[], done: ()
       if (m) {
         b.dataset.tile = m;
         b.append(...tileFace(m, fid));
-        b.setAttribute('aria-label', `재료 ${i + 1}: ${tileName(m, fid)} (누르면 뺀다)`);
+        b.setAttribute('aria-label', `재료 ${i + 1}: ${tileName(m, fid)} (누르면 뺍니다)`);
         b.onclick = () => { mats[i] = null; draw(); };
       } else {
         b.append(el('span', 'bha-tsynth__hint', `재료 ${i + 1}`));
@@ -134,7 +135,7 @@ export function openTileSynth(save: SaveData, bases: readonly string[], done: ()
       };
       return b;
     }));
-    if (owned.length === 0) list.append(el('p', 'bha-faint', '합성할 타일이 없다.'));
+    if (owned.length === 0) list.append(el('p', 'bha-faint', '합성할 타일이 없습니다.'));
     go.disabled = !full;
     clear.disabled = mats.every((m) => m === null);
   }

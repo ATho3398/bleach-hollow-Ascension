@@ -1,5 +1,6 @@
 // C.720 검수 1208 고침 (GDD 6-2·5-5·14 v6.450): 결과 문장 '얻은 것은 모두 지킨다' 삭제 · 스테이지 결과 [둥지로] = 방 · 모험 준비 머리 = 스테이지·챕터 ·
 // 챕터 선택 잠긴 어려움 = 흐림 + 알림 · 우라하라 [판매] = 보통 격자 · [사기] 옆 '더 있음' · 설정 머리 상태 줄 삭제 · 설명 글 삭제 · isStandalone · 테스트 챕터 잠금 풀기
+import { GUIDES } from '../src/data/help';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { endReasonText } from '../src/ui/labels';
@@ -17,7 +18,7 @@ describe('C.720 #1 결과 화면 끝난 이유 문장', () => {
     for (const f of FACTIONS) {
       for (const r of REASONS) {
         const t = endReasonText(r, f);
-        expect(t, `${f.id} ${r}`).not.toContain('얻은 것은 모두 지킨다');
+        expect(t, `${f.id} ${r}`).not.toContain('얻은 것은 모두 지킵니다');
         expect(t, `${f.id} ${r}`).not.toContain('얻은 것은 지키지만');
       }
     }
@@ -36,14 +37,14 @@ describe('C.720 #4 모험 준비 머리 = 스테이지 · 챕터 이름', () => 
     const v = read('src/ui/planView.ts');
     expect(v).toContain("const stageHead = h.stageTitle ? el('h2', 'bha-plan__title', h.stageTitle) : null;");
     expect(v).toContain('h.stageChapterName ?? groundName(');
-    expect(read('src/ui/app.ts')).toContain('stageChapterName: chapterOfStage(stageSel.id)!.name');
+    expect(read('src/ui/app.ts')).not.toContain("id: 'expedition-plan'"); // C.845: 모험 준비 화면 폐지(스토리·무한 모두 챕터 맵 창) — planView 는 남은 도우미
   });
 });
 
 describe('C.720 #5 챕터 선택 잠긴 어려움 = 흐림 + 알림 한 줄', () => {
   it('알림 문구: 일반 = 앞 챕터 보스, 어려움 = 같은 번호 일반 챕터', () => {
-    expect(chapterLockText(2, 'normal')).toBe('1챕터 보스를 깨면 열린다');
-    expect(chapterLockText(1, 'hard')).toBe('일반 1챕터를 깨면 열린다');
+    expect(chapterLockText(2, 'normal')).toBe('1챕터 보스를 깨면 열립니다');
+    expect(chapterLockText(1, 'hard')).toBe('일반 1챕터를 깨면 열립니다');
   });
   it('어려움 버튼은 disabled 대신 is-locked + aria-disabled + 누르면 알림', () => {
     const v = read('src/ui/chapterMapView.ts');
@@ -71,40 +72,40 @@ describe('C.720 #2·#3 우라하라', () => {
 describe('C.720 #6 설정 머리 상태 줄', () => {
   it("'바꾼 설정이 있다 · 저장 안 됨' 줄이 없고 머리에 sub 가 없다 (탭 줄이 안 밀림)", () => {
     const v = read('src/ui/settingsView.ts');
-    expect(v).not.toContain('바꾼 설정이 있다');
-    expect(v).not.toContain('바꾼 뒤 저장한다');
+    expect(v).not.toContain('바꾼 설정이 있습니다');
+    expect(v).not.toContain('바꾼 뒤 저장합니다');
     expect(v).toContain("lcdHead({ title: '설정', aside })");
   });
 });
 
 describe('C.720 #8·#9 설명 글 삭제', () => {
   it('흐름 중 설명 줄', () => {
-    expect(read('src/ui/absorbView.ts')).not.toContain('에게서 얻을 블록을 고른다');
+    expect(read('src/ui/absorbView.ts')).not.toContain('에게서 얻을 블록을 고릅니다');
     expect(read('src/ui/guideView.ts')).not.toContain('다음부터는 진짜');
     expect(read('src/ui/expeditionView.ts')).not.toContain('귀환은 휴식 칸에서만');
-    expect(read('src/ui/expeditionView.ts')).not.toContain('기척으로 길을 고른다');
-    expect(read('src/ui/labels.ts')).not.toContain('한 번 밟으면 사라진다');
-    expect(read('src/ui/app.ts')).not.toContain('이어하기로 다시 열 수 있다');
+    expect(read('src/ui/expeditionView.ts')).not.toContain('기척으로 길을 고릅니다');
+    expect(read('src/ui/labels.ts')).not.toContain('한 번 밟으면 사라집니다');
+    expect(read('src/ui/app.ts')).not.toContain('이어하기로 다시 열 수 있습니다');
   });
   it('메뉴 설명 줄', () => {
-    expect(read('src/ui/idleView.ts')).not.toContain('아직 한 바퀴를 다 돌지 못했다');
+    expect(read('src/ui/idleView.ts')).not.toContain('아직 한 바퀴를 다 돌지 못했습니다');
     expect(read('src/ui/idleView.ts')).not.toContain('body: idleRuleText()');
     expect(read('src/ui/rankView.ts')).not.toContain("el('p', 'bha-faint', rankStakeText(");
     expect(read('src/ui/trainingHallView.ts')).not.toContain("el('span', 'bha-thall__line'");
     expect(read('src/ui/hogyokuView.ts')).not.toContain('재료마다 따로 강화한다 ');
-    expect(read('src/ui/buildPanel.ts')).not.toContain('하면 얻는다');
+    expect(read('src/ui/buildPanel.ts')).not.toContain('하면 얻습니다');
     expect(read('src/ui/cloudView.ts')).not.toContain("el('p', 'bha-modal__body', GATE_TEXT.body)");
     expect(read('src/ui/slotView.ts')).not.toContain("el('p', 'bha-faint', t.help)");
     expect(read('src/ui/identityView.ts')).not.toContain('IDENTITY_LATER_LINE');
   });
   it("도움말·타일 안내에 옛 '타일 배치'·'길에 놓' 설명이 없다", () => {
-    const guides = (JSON.parse(read('src/data/help/guides.json')) as { guides: Record<string, { body: string }[]> }).guides;
-    for (const id of ['tile-intro', 'tile-draw']) for (const c of guides[id]!) {
-      expect(c.body, id).not.toContain('[타일 배치]');
+    const guides = GUIDES; // C.918: 대사 = lines.json
+    for (const id of ['tile-intro', 'tile-draw'] as const) for (const c of guides[id]) {
+      expect(c.body, id).not.toContain('[타일 배치] 탭'); // C.790: [타일 배치] = 모험 준비 버튼 이름(가져갈 타일 고르기)
       expect(c.body, id).not.toContain('길에 놓');
     }
     const screens = read('src/data/help/screens.json');
-    expect(screens).not.toContain('가진 타일을 길에 놓은 뒤 출발한다');
+    expect(screens).not.toContain('가진 타일을 길에 놓은 뒤 출발합니다');
     expect(screens).not.toContain('가진 타일을 길 위의 칸에 놓아');
     expect(read('src/ui/app.ts')).toContain("run: chain(['tile-intro', 'tile-draw'])");
   });

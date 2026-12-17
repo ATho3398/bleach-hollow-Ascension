@@ -71,24 +71,28 @@ const data = {
   built: `게임 ${execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD']).toString().trim()}`,
 };
 
-// '펫' 탭 (C.485): 그림이 있는 펫을 그림 키마다 한 줄 — 종족 설정 petArt 가 덮는 펫은 종족마다 다른 그림이라 따로. 무대 = 방 캡처(pet-capture.cjs)
+// '펫' 탭 (C.485 → C.877 몸 형태별): 그림이 있는 펫을 그림 키마다 한 줄. 무대 = 몸 형태(place.json bodyForms)마다 방 캡처(pet-capture.cjs)
 {
-  const pets = json('src/data/pets/pets.json').pets, place = json('src/data/pets/place.json').places, st = json('scripts/pixelfx/tool/pet-stage.json');
+  const pets = json('src/data/pets/pets.json').pets.filter((p) => !p.hidden), placeJ = json('src/data/pets/place.json'), place = placeJ.places, st = json('scripts/pixelfx/tool/pet-stage.json');
+  const cardFit = json('src/data/pets/cardFit.json').boxes;
   const facs = ['shinigami', 'hollow'].map((id) => json(`src/data/factions/${id}.json`));
   const fileOf = (key) => ['webp', 'png'].map((e) => `public/art/${key.replace(/\./g, '-')}.${e}`).find((f) => existsSync(join(ROOT, f)));
   const rows = new Map();
   for (const p of pets) for (const f of facs) {
+    if (f.pets && !f.pets.includes(p.id)) continue;
     const key = f.petArt?.[p.id] ?? p.art, file = fileOf(key);
     if (!file) continue;
-    const r = rows.get(key) ?? { key, names: [], art: dataUri(file, file.endsWith('.webp') ? 'image/webp' : 'image/png'), factions: [] };
+    const r = rows.get(key) ?? { key, names: [], art: dataUri(file, file.endsWith('.webp') ? 'image/webp' : 'image/png'), box: cardFit[file.slice(file.lastIndexOf('/') + 1)] ?? null, factions: [] };
     if (!r.names.includes(f.petNames[p.id])) r.names.push(f.petNames[p.id]);
-    r.factions.push(f.id); rows.set(key, r);
+    if (!r.factions.includes(f.id)) r.factions.push(f.id);
+    rows.set(key, r);
   }
+  const bf = placeJ.bodyForms;
   data.pets = {
-    stamp: 'p2', // p2 = 크기(scale) 칸 추가. 도구는 p1 값도 읽는다
+    stamp: 'p3', // p3 = 몸 형태별 자리(forms) 추가 (C.877). 도구는 p1·p2 값도 읽는다(크기·반전만)
     scale: 1.7,
-    rooms: Object.fromEntries(facs.map((f) => [f.id, { name: f.name, bg: dataUri(`scripts/pixelfx/tool/pet-room-${f.id}.png`, 'image/png'), x: st[f.id].x, y: st[f.id].y, w: st[f.id].w, h: st[f.id].h }])),
-    pets: [...rows.values()].map((r) => ({ key: r.key, label: r.names.join(' / '), art: r.art, factions: r.factions })),
+    forms: Object.fromEntries(Object.keys(bf.labels).filter((f) => st[f]).map((f) => [f, { name: bf.labels[f], bg: dataUri(`scripts/pixelfx/tool/pet-room-${f}.png`, 'image/png'), foot: st[f].foot, feet: st[f].feet, tall: st[f].tall, ref: bf.refTall[f], autos: st[f].autos }])),
+    pets: [...rows.values()].map((r) => ({ key: r.key, label: r.names.join(' / '), art: r.art, box: r.box })),
     defaults: Object.fromEntries([...rows.keys()].map((k) => [k, place[k] ?? { dx: 0, dy: 0 }])),
   };
 }

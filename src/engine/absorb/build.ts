@@ -21,6 +21,9 @@ export interface BuildState {
   equipOrder?: string[];
   /** 속성 강화 횟수 (C.136, GDD 84장 8번, 세이브 형식 40): 속성 id → 그 속성 적을 흡수한 횟수(상한 없이 센다). 효과는 enhanceLevel 이 상한(100)에서 자른다 */
   enhance?: Record<string, number>;
+  /** 1번 칸 잠금 블록 = 지금 진화체 고유 블록 (C.798, GDD 8-7 v6.522 — 사용자 2026-12-10 "그 진화체 메인블록은 못빼게 하자"). 있으면 slots[0] === main, 빼기·바꾸기 불가.
+   *  흡수 블록이면 owned 에도 있다. 노멀 진화체는 그 계열 노멀 블록(t-normal-x — 기본 블록이라 owned 에는 없음)이 여기 들어가 다른 진화체처럼 출현표 몫을 받는다. 없으면 1번 칸 자유 */
+  main?: string;
 }
 
 const EH = AX.enhance;
@@ -125,7 +128,7 @@ export function newBuild(): BuildState {
 }
 
 export function cloneBuild(b: BuildState): BuildState {
-  return { owned: [...b.owned], slots: [...b.slots], equipOrder: [...(b.equipOrder ?? [])], enhance: { ...(b.enhance ?? {}) } };
+  return { owned: [...b.owned], slots: [...b.slots], equipOrder: [...(b.equipOrder ?? [])], enhance: { ...(b.enhance ?? {}) }, ...(b.main ? { main: b.main } : {}) };
 }
 
 /** 장착 순서 기록 갱신: 이 특성을 가장 최근으로 */
@@ -164,7 +167,7 @@ export function ownsTraitBlock(b: Pick<BuildState, 'owned'>, traitId: string): b
 
 /** 보유·슬롯·장착 순서에서 노멀 skill 특성을 뺀다 (GDD 111장 2 — 옛 세이브·테스트 패널 정리). 슬롯 칸은 비운다 */
 export function dropBasicBlockTraits(b: BuildState): void {
-  const keep = (id: unknown): boolean => typeof id !== 'string' || !isBasicBlockTrait(id);
+  const keep = (id: unknown): boolean => typeof id !== 'string' || !isBasicBlockTrait(id) || (id === b.main && b.slots[0] === id); // 노멀 진화체 메인 블록(1번 칸)은 둔다 (C.798)
   b.owned = b.owned.filter(keep);
   b.slots = b.slots.map((id) => (id !== null && !keep(id) ? null : id));
   b.equipOrder = (b.equipOrder ?? []).filter(keep);
@@ -178,10 +181,12 @@ export type GainPlace = number | null | 'owned';
 export function gainTrait(b: BuildState, traitId: string, replaceSlot?: GainPlace): BuildResult {
   // 적 전용 속성 블록은 어떤 길로도 얻지 못한다 (C.516 장치 — 지금 적 전용 속성 없음, 허무 블록은 C.531 부터 흡수로 얻는다)
   const t = getTrait(traitId);
-  if (!isPlayerTrait(t)) return { ok: false, reason: `${elementName(t.element, '*')} 블록은 얻을 수 없다` };
+  if (!isPlayerTrait(t)) return { ok: false, reason: `${elementName(t.element, '*')} 블록은 얻을 수 없습니다` };
   // 칸·보유에는 공격 블록만 (C.755, GDD 8-3 v6.485 — 패시브·외형 파츠는 어떤 길로도 넣지 않는다)
-  if (!isSlotBlockTrait(traitId)) return { ok: false, reason: '공격 블록만 칸에 넣는다' };
-  if (ownsTraitBlock(b, traitId)) return { ok: false, reason: isBasicBlockTrait(traitId) ? '기본 블록이 그 역할이다' : '이미 가진 블록이다' };
+  if (!isSlotBlockTrait(traitId)) return { ok: false, reason: '공격 블록만 칸에 넣습니다' };
+  if (t.formOnly) return { ok: false, reason: '진화체 전용 블록입니다' }; // C.808: 1번 칸 지급(syncFormMain)으로만
+  if (ownsTraitBlock(b, traitId)) return { ok: false, reason: isBasicBlockTrait(traitId) ? '기본 블록이 그 역할입니다' : '이미 가진 블록입니다' };
+  if (b.main && replaceSlot === 0) return { ok: false, reason: MAIN_LOCKED };
   if (replaceSlot === 'owned') {
     b.owned.push(traitId);
     return { ok: true };
@@ -193,23 +198,59 @@ export function gainTrait(b: BuildState, traitId: string, replaceSlot?: GainPlac
     noteEquip(b, traitId);
     return { ok: true };
   }
-  if (replaceSlot === undefined || replaceSlot === null) return { ok: false, reason: '슬롯이 가득 찼다(교체할 슬롯을 고르거나 포기한다)' };
-  if (!Number.isInteger(replaceSlot) || replaceSlot < 0 || replaceSlot >= b.slots.length) return { ok: false, reason: '없는 슬롯이다' };
+  if (replaceSlot === undefined || replaceSlot === null) return { ok: false, reason: '슬롯이 가득 찼습니다(교체할 슬롯을 고르거나 포기합니다)' };
+  if (!Number.isInteger(replaceSlot) || replaceSlot < 0 || replaceSlot >= b.slots.length) return { ok: false, reason: '없는 슬롯입니다' };
   b.owned.push(traitId);
   b.slots[replaceSlot] = traitId;
   noteEquip(b, traitId);
   return { ok: true };
 }
 
+/** 1번 칸 잠금 블록을 빼거나 바꾸려 할 때 (C.798) */
+export const MAIN_LOCKED = '진화체 메인 블록은 뺄 수 없습니다';
+
+/** 이 칸이 잠긴 메인 칸인가 (C.798) */
+export function isMainSlot(b: Pick<BuildState, 'main' | 'slots'>, slot: number): boolean {
+  return slot === 0 && !!b.main && b.slots[0] === b.main;
+}
+
+/** 가진 블록 전부(보유 + 칸 — 칸의 노멀 메인 블록 포함), 중복 없음 (C.798 진화 판정 = 가진 블록 전부, 사용자 2026-12-10 "가진 블록 전부로 판정") */
+export function heldBlockIds(b: Pick<BuildState, 'owned' | 'slots'>): string[] {
+  const out: string[] = [];
+  for (const id of [...b.slots, ...b.owned]) if (id && !out.includes(id)) out.push(id);
+  return out;
+}
+
+/** 가진 블록 전부의 속성별 개수 (C.798 진화 판정) */
+export function heldElementCounts(b: Pick<BuildState, 'owned' | 'slots'>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const id of heldBlockIds(b)) {
+    const e = getTrait(id).element;
+    out[e] = (out[e] ?? 0) + 1;
+  }
+  return out;
+}
+
+/** 가진 공격 블록 전부의 분류별 개수 (C.798 진화 판정) */
+export function heldCategoryCounts(b: Pick<BuildState, 'owned' | 'slots'>, factionId: string): Record<AttackCategory, number> {
+  const out: Record<AttackCategory, number> = { physical: 0, special: 0, mixed: 0 };
+  for (const id of heldBlockIds(b)) {
+    const t = getTrait(id);
+    if (t.kind === 'skill' && t.role === 'attack' && t.family) out[familyCategory(factionId, t.family)]++;
+  }
+  return out;
+}
+
 /** 둥지 슬롯 정리: 보유한 특성을 슬롯에 장착(이미 다른 슬롯에 있으면 그 칸은 비운다). traitId null 이면 비움 */
 export function setSlot(b: BuildState, slot: number, traitId: string | null): BuildResult {
-  if (!Number.isInteger(slot) || slot < 0 || slot >= b.slots.length) return { ok: false, reason: '없는 슬롯이다' };
+  if (!Number.isInteger(slot) || slot < 0 || slot >= b.slots.length) return { ok: false, reason: '없는 슬롯입니다' };
+  if (b.main && (slot === 0 || traitId === b.main)) return { ok: false, reason: MAIN_LOCKED };
   if (traitId === null) {
     b.slots[slot] = null;
     return { ok: true };
   }
-  if (!b.owned.includes(traitId)) return { ok: false, reason: '가지고 있지 않은 블록이다' };
-  if (!isSlotBlockTrait(traitId)) return { ok: false, reason: '공격 블록만 칸에 넣는다' };
+  if (!b.owned.includes(traitId)) return { ok: false, reason: '가지고 있지 않은 블록입니다' };
+  if (!isSlotBlockTrait(traitId)) return { ok: false, reason: '공격 블록만 칸에 넣습니다' };
   const at = b.slots.indexOf(traitId);
   if (at >= 0) b.slots[at] = null;
   b.slots[slot] = traitId;
@@ -268,7 +309,9 @@ function skillsOf(b: BuildState, ids: readonly (string | null)[], factionId?: st
       powerInAttacks: t.powerInAttacks,
       chainBonus: chainBonus ? { ...chainBonus } as ChainBonus : null,
       // 속성 강화 (GDD 84장 8번 — 공격 특성만, 막기·회복 특성은 C.136 에 삭제). 같은 속성 3개 보너스는 C.150 에 삭제 (GDD 94장 B 후속)
-      powerMultiplier: t.role === 'attack' ? enhanceAttackMultiplier(b, t.element) : 1,
+      // 속성이 바뀌는 진화체 전용 블록(C.808): 강화 = enhanceFrom 속성 강화 단계의 평균
+      powerMultiplier: t.prism ? 1 + enhanceAttackBonus(t.prism.enhanceFrom.reduce((a, el) => a + enhanceLevel(b, el), 0) / t.prism.enhanceFrom.length) : t.role === 'attack' ? enhanceAttackMultiplier(b, t.element) : 1,
+      ...(t.prism ? { prism: true as const } : {}),
       // 적 체력 구간 강화 (GDD 8-8 v6.162 진화 전 허무 블록, C.531 — 특성 데이터 foeHpBands)
       ...(t.foeHpBands ? { foeHpBands: BALANCE.provisional.combat.foeHpBands } : {}),
     });

@@ -21,9 +21,9 @@ export function firstEmptySlot(summaries: readonly SlotSummary[]): number | null
 export type SlotPickMode = 'new' | 'load' | 'import';
 
 const TEXT: Record<SlotPickMode, { title: string; sub: string; help: string }> = {
-  load: { title: '불러오기', sub: '열 세이브를 고른다', help: '슬롯을 고르고 ✓ 확인을 누르면 그 세이브를 마지막으로 보던 화면부터 연다. 비어 있거나 읽을 수 없는 슬롯은 열 수 없다.' },
-  new: { title: '새로 시작', sub: '세이브를 만들 슬롯을 고른다', help: '슬롯을 고르고 ✓ 확인을 누르면 비어 있는 슬롯은 바로 종족 선택으로 간다. 기록이 있는 슬롯은 덮어쓸지 한 번 더 묻는다. 지우려면 [삭제]를 누른다.' },
-  import: { title: '백업 가져오기', sub: '백업을 넣을 슬롯을 고른다', help: '슬롯을 고르고 ✓ 확인을 누르면 백업 파일이나 복사해 둔 글을 그 슬롯에 넣는다. 기록이 있는 슬롯이면 덮어쓰기 전에 확인하고, 덮어쓰기 전의 세이브는 한 번 보관한다.' },
+  load: { title: '불러오기', sub: '열 세이브를 고르세요', help: '슬롯을 고르고 ✓ 확인을 누르면 그 세이브를 마지막으로 보던 화면부터 엽니다. 비어 있거나 읽을 수 없는 슬롯은 열 수 없습니다.' },
+  new: { title: '새로 시작', sub: '세이브를 만들 슬롯을 고르세요', help: '슬롯을 고르고 ✓ 확인을 누르면 비어 있는 슬롯은 바로 종족 선택으로 갑니다. 기록이 있는 슬롯은 덮어쓸지 한 번 더 묻습니다. 지우려면 [삭제]를 누릅니다.' },
+  import: { title: '백업 가져오기', sub: '백업을 넣을 슬롯을 고르세요', help: '슬롯을 고르고 ✓ 확인을 누르면 백업 파일이나 복사해 둔 글을 그 슬롯에 넣습니다. 기록이 있는 슬롯이면 덮어쓰기 전에 확인하고, 덮어쓰기 전의 세이브는 한 번 보관합니다.' },
 };
 
 export interface SlotPickExtra {
@@ -66,7 +66,7 @@ export function slotPickView(root: HTMLElement, mode: SlotPickMode, summaries: r
       if (line.form) head.append(' ', el('small', 'bha-slot__form', line.form)); // GDD 16-1 v6.348 (C.627)
       info.append(head);
       info.append(el('span', 'bha-faint', line.sub || '\u00a0'));
-    } else info.append(el('span', 'bha-faint', '슬롯을 먼저 고른다'), el('span', 'bha-faint', '\u00a0'));
+    } else info.append(el('span', 'bha-faint', '슬롯을 먼저 고르세요'), el('span', 'bha-faint', '\u00a0'));
     // ↑ 둘째 줄은 늘 둔다 — 빈 슬롯을 고르거나 슬롯을 지우면 줄이 빠져 [확인]·[삭제]가 위로 올라갔다 (C.182 UI 검수)
     const ok = button({ label: '확인', icon: 'i-check', variant: 'primary', disabled: !sum || !canPick(sum), onClick: () => sum && onPick(sum) });
     ok.dataset.sc = 'slots.ok';
@@ -85,6 +85,6 @@ export function slotPickView(root: HTMLElement, mode: SlotPickMode, summaries: r
   sync();
   const hasBroken = summaries.some((s) => s.state === 'broken');
   const rightNodes: Node[] = [right];
-  if (hasBroken && !isLoad) rightNodes.push(notice('warn', '읽을 수 없는 슬롯은 덮어쓸 수 있다. 덮어쓰기 전의 내용은 슬롯 백업에 한 번 보관한다.'));
+  if (hasBroken && !isLoad) rightNodes.push(notice('warn', '읽을 수 없는 슬롯은 덮어쓸 수 있습니다. 덮어쓰기 전의 내용은 슬롯 백업에 한 번 보관합니다.'));
   lcdPage(root, { cls: 'bha-slotpage' }, lcdHead({ title: t.title }), [list], rightNodes);
 }

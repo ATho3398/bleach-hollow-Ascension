@@ -1,0 +1,144 @@
+{
+  "errors": [],
+  "facts": {
+    "01-prep-hollow": {
+      "screen": "expedition-plan",
+      "tileBtn": {
+        "text": "타일 배치0/5",
+        "picked": "0",
+        "rect": [
+          415,
+          316,
+          91,
+          48
+        ]
+      },
+      "goButtons": [
+        "타일 배치0/5",
+        "자동 진행환생 1회",
+        "출발"
+      ],
+      "chipRow": false,
+      "overflow": false,
+      "pick": null
+    },
+    "03-pick-hollow": {
+      "screen": "expedition-plan",
+      "tileBtn": {
+        "text": "타일 배치0/5",
+        "picked": "0",
+        "rect": [
+          415,
+          316,
+          91,
+          48
+        ]
+      },
+      "goButtons": [
+        "타일 배치0/5",
+        "자동 진행환생 1회",
+        "출발"
+      ],
+      "chipRow": false,
+      "overflow": false,
+      "pick": {
+        "count": "3/5",
+        "cards": 7,
+        "on": 2
+      }
+    },
+    "04-after-ok-hollow": {
+      "screen": "expedition-plan",
+      "tileBtn": {
+        "text": "타일 배치3/5",
+        "picked": "3",
+        "rect": [
+          415,
+          316,
+          91,
+          48
+        ]
+      },
+      "goButtons": [
+        "타일 배치3/5",
+        "자동 진행환생 1회",
+        "출발"
+      ],
+      "chipRow": false,
+      "overflow": false,
+      "pick": null
+    },
+    "02-prep-shinigami": {
+      "screen": "expedition-plan",
+      "tileBtn": {
+        "text": "타일 배치0/5",
+        "picked": "0",
+        "rect": [
+          415,
+          316,
+          91,
+          48
+        ]
+      },
+      "goButtons": [
+        "타일 배치0/5",
+        "자동 진행환생 1회",
+        "출발"
+      ],
+      "chipRow": false,
+      "overflow": false,
+      "pick": null
+    },
+    "05-prep-portrait": {
+      "screen": "expedition-plan",
+      "tileBtn": {
+        "text": "타일 배치0/5",
+        "picked": "0",
+        "rect": [
+          95,
+          386,
+          24,
+          46
+        ]
+      },
+      "goButtons": [
+        "타일 배치0/5",
+        "자동 진행환생 1회",
+        "출발"
+      ],
+      "chipRow": false,
+      "overflow": false,
+      "pick": null
+    },
+    "06-pick-portrait": {
+      "screen": "expedition-plan",
+      "tileBtn": {
+        "text": "타일 배치0/5",
+        "picked": "0",
+        "rect": [
+          95,
+          386,
+          24,
+          46
+        ]
+      },
+      "goButtons": [
+        "타일 배치0/5",
+        "자동 진행환생 1회",
+        "출발"
+      ],
+      "chipRow": false,
+      "overflow": false,
+      "pick": {
+        "count": "3/5",
+        "cards": 7,
+        "on": 2
+      }
+    },
+    "chest": {
+      "placeBtn": false,
+      "synth": true,
+      "owned": 7
+    }
+  }
+}

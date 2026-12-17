@@ -48,7 +48,7 @@ describe('C.458 능력치 칸 = 숫자 + 실제 값 + 상세 보기 (GDD v6.081 
     expect(nest).toContain("const row = statRow(statName(k, factionId), `${v}${capped}`);");
     expect(nest).toContain("'bha-statrow__real'");
     const lcd = readFileSync('src/ui/lcdScreens.ts', 'utf8');
-    expect(lcd).toContain('cellTip(row as HTMLElement, statName(id, faction.id), () => statStepLines(save, id))');
+    expect(lcd).toContain('cellTip(r, statName(id, faction.id), () => statStepLines(save, id))');
     expect(lcd).toContain('노력치 10 더 넣으면');
   });
 });

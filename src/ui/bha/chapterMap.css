@@ -17,7 +17,7 @@
 .bha-chmap__node.is-locked { opacity: 0.5; cursor: default; }
 .bha-chmap__node.is-cur { border-color: var(--bha-focus); }
 .bha-chmap__node.is-sel { box-shadow: 0 0 0 3px var(--bha-focus); }
-.bha-chmap__label { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 2px; font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); white-space: nowrap; color: var(--bha-text-1); }
+.bha-chmap__label { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: var(--bha-sp-3); /* C.770: 고른 노드 테두리 3px 에 이름이 걸렸다 */ font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); white-space: nowrap; color: var(--bha-text-1); }
 .bha-chmap__lock { position: absolute; right: -6px; bottom: -6px; color: var(--bha-text-2); }
 .bha-chmap__dots { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 16px; display: flex; gap: 2px; }
 .bha-chmap__dots i { width: 4px; height: 4px; border-radius: var(--bha-r-pill); background: var(--bha-line-2); }
@@ -29,10 +29,12 @@
 .bha-chmap__reward, .bha-chmap__foes { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
 .bha-chmap__reward { position: relative; }
 .bha-chmap__chlist { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
-.bha-chmap__chrow { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: var(--bha-sp-2); padding: var(--bha-sp-1) var(--bha-sp-2); border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-2); color: var(--bha-text-1); text-align: left; cursor: pointer; }
+.bha-chmap__chrow { display: grid; grid-template-columns: minmax(0, 1fr) auto var(--bha-sp-9) var(--bha-sp-6); /* C.780: 자물쇠 칸 폭 고정 — 열린 줄(자물쇠 없음)만 지역·개수가 오른쪽으로 밀려 줄마다 어긋났다 */ align-items: center; gap: var(--bha-sp-2); padding: var(--bha-sp-1) var(--bha-sp-2); border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-2); color: var(--bha-text-1); text-align: left; cursor: pointer; }
+.bha-chmap__chrow { min-height: var(--bha-sp-8); } /* C.873: 줄 높이 23px → 터치 최소 24px */
+.bha-chmap__chbox { scrollbar-gutter: stable; } /* C.873: 챕터가 창 높이보다 많으면 스크롤 — 막대 자리를 늘 비워 줄 폭이 안 바뀐다 */
 .bha-chmap__chrow.is-on { border-color: var(--bha-focus); }
 .bha-chmap__chrow.is-locked { opacity: 0.5; cursor: default; }
-.bha-chmap__chcount { font-size: var(--bha-fs-sm); color: var(--bha-text-2); }
+.bha-chmap__chcount { font-size: var(--bha-fs-sm); color: var(--bha-text-2); text-align: right; } /* C.780: 개수 칸 폭 고정·오른쪽 맞춤 — 지역 이름 오른쪽 끝이 줄마다 같게 */
 /* 아래 띠: ◀ · 지역 · 챕터 이름 · 클리어 n/전체 · ▶ */
 .bha-chmap__strip { flex: 0 0 44px; display: flex; align-items: center; gap: var(--bha-sp-2); padding: 0 var(--bha-sp-2); border-radius: var(--bha-r-md); background: var(--bha-bg-1); box-shadow: 0 0 0 1px var(--bha-line-2), inset 0 1px 0 var(--bha-hi); }
 .bha-chmap__stripmid { flex: 1 1 auto; display: flex; align-items: baseline; justify-content: center; gap: var(--bha-sp-4); min-width: 0; white-space: nowrap; }
@@ -48,6 +50,9 @@
 .bha-foefaces { display: grid; grid-template-columns: repeat(auto-fill, 40px); gap: var(--bha-sp-1); }
 .bha-foefaces__cell { width: 40px; height: 40px; padding: 0; border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-3); cursor: pointer; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .bha-foefaces__cell.is-elite { outline: 2px solid var(--bha-line-2); outline-offset: -4px; }
+/* 스토리 스테이지 고정 적 (C.900): 칸 오른쪽 아래 = 그 적의 속성 로고 */
+.bha-foefaces--stage .bha-foefaces__cell { position: relative; }
+.bha-foefaces--stage .bha-foefaces__cell > .bha-eldot { position: absolute; right: 0; bottom: 0; }
 .bha-foefaces__art { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
 .bha-foefaces__art img { width: 100%; height: 100%; object-fit: contain; }
 /* 스테이지 창 위에서 연 적 정보 창은 그 위로 (스테이지 창 = 공용 확인 창 층) */
@@ -62,3 +67,39 @@
 .bha-chmap__modes .bha-btn.is-locked { opacity: 0.5; cursor: default; } /* 잠긴 어려움 = 흐림 + 누르면 알림 (C.720) */
 .bha-chmap__chbox.is-hard .bha-chmap__chrow.is-on { border-color: var(--bha-danger); }
 .bha-chmap__dialog.is-hard .bha-modal { box-shadow: 0 0 0 2px var(--bha-danger), var(--bha-shadow-3); }
+/* 스테이지 창 크기 고정 (C.839 — 출발 줄이 창 맨 아래): 너비·높이가 스테이지·보상·적 수와 상관없이 같아 [닫기][타일 배치][자동 진행][출발] 자리·폭이 1px 도 안 움직인다.
+   내용이 넘치면 내용 칸만 스크롤, 스크롤바 자리는 늘 비워 둔다(폭 변화 없음). 버튼 줄 = 모험 준비와 같은 같은 폭 칸(.bha-plan__go.bha-sdg__go) */
+.bha-lcd .bha-confirm.bha-chmap__dialog .bha-modal { width: 100%; height: calc(100% - 16px); } /* C.844: 가로 = LCD 안 전부(왼쪽 정보·타일 칸 | 오른쪽 자동 진행 설정) */
+.bha-chmap__dialog .bha-modal > .bha-modal__content { flex: 1 1 auto; scrollbar-gutter: stable; }
+/* C.844 가운데 = 왼쪽(정보 · 가져갈 타일 칸 5개) | 오른쪽(자동 진행 설정) — 두 칸 폭 고정(같은 비율), 넘치면 내용 칸만 스크롤 */
+.bha-chmap__pbody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--bha-sp-4); align-items: start; }
+.bha-chmap__pleft { display: flex; flex-direction: column; gap: var(--bha-sp-2); min-width: 0; }
+.bha-chmap__pbody .bha-chmap__panel { min-width: 0; }
+/* 가져갈 타일 칸 (공용 tileSlots): 칸 수 고정 · 적 얼굴 칸과 같은 40 칸 틀 — 고른 칸 = 타일 종류 색 안쪽 테두리 */
+.bha-tslots { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
+.bha-tslots__head { display: flex; align-items: center; gap: var(--bha-sp-2); }
+.bha-tslots__row { display: grid; grid-template-columns: repeat(5, 40px); gap: var(--bha-sp-1); }
+.bha-tslots__slot { width: 40px; height: 40px; padding: 0; border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-3); color: var(--bha-text-2); cursor: pointer; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.bha-tslots__slot.is-on { box-shadow: inset 0 0 0 2px var(--tile); background: var(--bha-bg-0); }
+/* 잠김 (C.896): 칸 5개 자리(같은 폭·높이 40)를 가로 바 하나로 가림 — 자동 진행 칸 잠김 판(.bha-autorun__lock)과 같은 색·글자 */
+.bha-tslots__lock { width: calc(5 * 40px + 4 * var(--bha-sp-1)); height: 40px; display: flex; align-items: center; justify-content: center; gap: var(--bha-sp-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-2); box-shadow: inset 0 0 0 1px var(--bha-line-2); color: var(--bha-text-2); font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-bold); cursor: not-allowed; }
+.bha-tslots__plus { font-size: var(--bha-fs-lg); font-weight: var(--bha-fw-bold); line-height: 1; }
+/* 자동 진행 설정 칸 (공용 autoRunPanel): 잠김 = 같은 자리 흐림 */
+.bha-autorun { display: flex; flex-direction: column; gap: var(--bha-sp-2); min-width: 0; }
+.bha-autorun.is-locked { position: relative; overflow: hidden; } /* 잠김 (C.847): 흐림 대신 네모 판으로 가림 — 칸 자리·크기 그대로 */
+.bha-autorun__lock { position: absolute; inset: 0; z-index: var(--bha-z-raised); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--bha-sp-2); background: var(--bha-bg-2); box-shadow: inset 0 0 0 1px var(--bha-line-2); color: var(--bha-text-2); font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-bold); }
+.bha-autorun__lock > .bha-icon { width: var(--bha-sp-9); height: var(--bha-sp-9); }
+.bha-autorun .bha-autoabs__group { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
+/* 창 안 칸이라 촘촘하게 (설정 창과 같은 부품·같은 색 — 크기만): 머리 줄 높이 = 스위치 24 · 칩·모두 선택 버튼 24 */
+.bha-autorun__head { display: flex; align-items: center; gap: var(--bha-sp-2); min-height: var(--bha-sp-8); }
+.bha-autorun__head > .bha-label { white-space: nowrap; }
+.bha-autorun__head > .bha-setrow { flex: none; width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; gap: var(--bha-sp-2); }
+.bha-autorun .bha-autoabs__head { min-height: var(--bha-sp-8); }
+.bha-autorun .bha-autoabs__head > .bha-btn { min-height: var(--bha-sp-8); height: var(--bha-sp-8); padding: 0 var(--bha-sp-3); font-size: var(--bha-fs-xs); }
+.bha-autorun .bha-row.bha-skinpick__chips { gap: var(--bha-sp-2); }
+.bha-autorun .bha-skinpick__chip { min-height: var(--bha-sp-8); height: var(--bha-sp-8); padding: 0 var(--bha-sp-3); gap: var(--bha-sp-2); font-size: var(--bha-fs-xs); }
+/* C.845 무한 모험 창 (스테이지 창과 같은 틀): 제목 줄 오른쪽 = [◀] 난이도 n (추천) [▶] — 단계 버튼 칸 폭 고정(난이도 숫자 칸 4.6em · '추천' 자리 늘 둠, C.816), 왼쪽 맨 위 = 권장 전투력 */
+.bha-chmap__etop { display: flex; align-items: center; gap: var(--bha-sp-2); }
+.bha-chmap__etitle { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bha-chmap__level { flex: none; margin-left: auto; display: flex; align-items: center; gap: var(--bha-sp-1); }
+.bha-chmap__level > * { flex: none; }

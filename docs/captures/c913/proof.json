@@ -1,0 +1,19 @@
+{
+  "errors": [],
+  "facts": {
+    "land-walk": {
+      "chip": "탐색 1",
+      "meter": "미로방 1/5",
+      "step": false
+    },
+    "room": {
+      "resume": true,
+      "step": false
+    },
+    "port-walk": {
+      "chip": "탐색 1",
+      "meter": "미로방 1/5",
+      "step": false
+    }
+  }
+}

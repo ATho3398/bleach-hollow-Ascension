@@ -1,0 +1,254 @@
+/* 자동 생성: scripts/pixel-skin/gen-rings.cjs (npm run pixel:rings) — 직접 고치지 말 것.
+   픽셀 스킨 3차(C.857, GDD 14-1): 화면 전용 클래스의 1px 고리·줄 → 도트 1칸. 테두리(1px)는 폭 그대로 두고 안쪽 고리로 그림만 2px.
+   우선순위 = 원래 규칙과 같음(:where) — pixel-skin.css 앞에 싣는다(2차 손 규칙이 이기는 관계 그대로). */
+
+/* screens/screens.css */
+:where(html[data-bha-skin="pixel"]) .bha-evo__fact { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-owned__row { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-foerow { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-species__card { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-lo); }
+:where(html[data-bha-skin="pixel"]) .bha-species__card.is-selected { box-shadow: 0 0 0 2px var(--bha-primary-line), inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-lo); }
+
+/* expedition.css */
+:where(html[data-bha-skin="pixel"]) .bha-road__cell { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1), inset 0 2px 0 var(--bha-lo); }
+:where(html[data-bha-skin="pixel"]) .bha-road__cell.is-has { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-lo); }
+:where(html[data-bha-skin="pixel"]) .bha-road__cell.is-locked { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-road__lock { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-road__cell.has-syn { box-shadow: 0 0 0 2px var(--bha-rare), inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-lo); }
+:where(html[data-bha-skin="pixel"]) .bha-road__syn { box-shadow: 0 0 0 var(--bha-px) var(--bha-rare); }
+:where(html[data-bha-skin="pixel"]) .bha-drag-ghost { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), var(--bha-shadow-3); }
+:where(html[data-bha-skin="pixel"]) .bha-presets__input { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-presets__chip { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-presets__chip.is-empty { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-presets__chip.is-on { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset calc(var(--bha-px) * 2) 0 0 var(--bha-accent); }
+:where(html[data-bha-skin="pixel"]) .bha-presetcard__cell { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-lcd .bha-plan > .bha-head { box-shadow: inset 0 calc(var(--bha-px) * -1) 0 var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-lcd .bha-plan .bha-plan__row > .bha-btn.is-on { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 -2px 0 var(--bha-accent); }
+:where(html[data-bha-skin="pixel"]) .bha-plan__minicell { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-maze { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-mazehud { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-autoveil__panel { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2), var(--bha-shadow-2); }
+
+/* story.css */
+:where(html[data-bha-skin="pixel"]) .bha-tower__card { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-sdg__item { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-sdg__item.is-selected { box-shadow: inset calc(var(--bha-px) * 2) 0 0 var(--bha-accent); }
+:where(html[data-bha-skin="pixel"]) .bha-sdg__art { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-thall__card:hover:not(:disabled),
+:where(html[data-bha-skin="pixel"]) .bha-thall__card.bha-sel { box-shadow: inset 0 calc(var(--bha-px) * -2) 0 var(--bha-accent); }
+
+/* chapterMap.css */
+:where(html[data-bha-skin="pixel"]) .bha-chmap__left { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-chmap__node.is-sel { box-shadow: 0 0 0 calc(var(--bha-px) * 2) var(--bha-focus); }
+:where(html[data-bha-skin="pixel"]) .bha-chmap__chrow { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-chmap__strip { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-foefaces__cell { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-lcd .bha-app.bha-chmap.is-hard .bha-chmap__left { box-shadow: 0 0 0 2px var(--bha-danger), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-lcd .bha-app.bha-chmap.is-hard .bha-chmap__strip { box-shadow: 0 0 0 2px var(--bha-danger), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-tslots__slot { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-tslots__slot.is-on { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 0 0 2px var(--tile); }
+:where(html[data-bha-skin="pixel"]) .bha-tslots__lock { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-autorun__lock { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+
+/* room.css */
+:where(html[data-bha-skin="pixel"]) .bha-room--home .bha-homedock { box-shadow: inset 0 var(--bha-px) 0 var(--bha-line-1), inset 0 2px 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-homedock__carebtn { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--c); }
+:where(html[data-bha-skin="pixel"]) .bha-homedock__carebtn.is-requested { box-shadow: 0 0 0 2px var(--c), inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--c); }
+:where(html[data-bha-skin="pixel"]) .bha-homedock__tray { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi), var(--bha-shadow-2); }
+:where(html[data-bha-skin="pixel"]) .bha-homedock__moreitem { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-homedock__food { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-hunger); }
+:where(html[data-bha-skin="pixel"]) .bha-homedock__food:disabled { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-homedock__foodkind { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-homedock__tray--items .bha-homedock__item { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-heal); }
+:where(html[data-bha-skin="pixel"]) .bha-homedock__tray--items .bha-homedock__item:disabled { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-prop__tag { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-prop__lock { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-room__changesay { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-idlebox > .bha-idleloss { box-shadow: inset 0 var(--bha-px) 0 var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-actfx { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2), var(--bha-shadow-2); }
+
+/* spa.css */
+:where(html[data-bha-skin="pixel"]) .bha-spa__stair { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+
+/* market.css */
+:where(html[data-bha-skin="pixel"]) .bha-wresult { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-tint-brass); }
+
+/* screens-lcd.css */
+:where(html[data-bha-skin="pixel"]) .bha-edex__new { box-shadow: 0 0 0 var(--bha-px) var(--bha-bg-0); }
+:where(html[data-bha-skin="pixel"]) .bha-care-page .bha-nest__state { box-shadow: 0 0 0 var(--bha-px) currentColor; }
+:where(html[data-bha-skin="pixel"]) .bha-care-page .bha-stats > .bha-statrow { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-care-page .bha-statrow > .bha-care__celltip.is-open,
+:where(html[data-bha-skin="pixel"]) .bha-care-page .bha-statrow > .bha-care__celltip:active { box-shadow: 0 0 0 var(--bha-px) var(--bha-text-3); }
+:where(html[data-bha-skin="pixel"]) .bha-sgcell__lock { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-text-1); }
+:where(html[data-bha-skin="pixel"]) .bha-setswitch__track { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-cloud-email__input { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-absorbpage .bha-absorb__actions--modes .bha-btn.is-on { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-focus); }
+:where(html[data-bha-skin="pixel"]) .bha-tabblocked > .bha-panel { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi), var(--bha-shadow-3); }
+:where(html[data-bha-skin="pixel"]) .bha-backup__text { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-lcd .bha-slotpage .bha-slot,
+:where(html[data-bha-skin="pixel"]) .bha-lcd .bha-start .bha-slot { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-lcd .bha-slotpage .bha-slot.is-last,
+:where(html[data-bha-skin="pixel"]) .bha-lcd .bha-start .bha-slot.is-last { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset calc(var(--bha-px) * 2) 0 0 var(--bha-accent); }
+:where(html[data-bha-skin="pixel"]) .bha-tut__sampleblock { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-lcd .bha-start--title .bha-start__hero { box-shadow: 0 var(--bha-px) 0 var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-rankrow { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-rankrow.is-me { box-shadow: inset calc(var(--bha-px) * 2) 0 0 var(--bha-accent); }
+:where(html[data-bha-skin="pixel"]) .bha-rankfoe { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-viewtitle__list { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2), var(--bha-shadow-3); }
+:where(html[data-bha-skin="pixel"]) .bha-viewtitle__item { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-riskexplain + .bha-riskexplain { box-shadow: inset 0 var(--bha-px) 0 var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-ident__field { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-ident__gender { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-hgmat { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-hgrow { box-shadow: inset 0 calc(var(--bha-px) * -1) 0 var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-fuse__parent,
+:where(html[data-bha-skin="pixel"]) .bha-fuse__result { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-fuse__result { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-rare), var(--bha-shadow-1); }
+:where(html[data-bha-skin="pixel"]) .bha-fuse__plus { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-fuse.is-ready .bha-fuse__plus { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-rare); }
+:where(html[data-bha-skin="pixel"]) .bha-fusecond { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-fusecond[aria-pressed="true"] { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2), 0 0 0 var(--bha-px) var(--bha-accent); }
+:where(html[data-bha-skin="pixel"]) .bha-charpick__strip.is-more-left { box-shadow: inset calc(var(--bha-px) * 2) 0 0 var(--bha-accent); }
+:where(html[data-bha-skin="pixel"]) .bha-charpick__strip.is-more-right { box-shadow: inset calc(var(--bha-px) * -2) 0 0 var(--bha-accent); }
+:where(html[data-bha-skin="pixel"]) .bha-charpick__strip.is-more-left.is-more-right { box-shadow: inset calc(var(--bha-px) * 2) 0 0 var(--bha-accent), inset calc(var(--bha-px) * -2) 0 0 var(--bha-accent); }
+:where(html[data-bha-skin="pixel"]) .bha-wpcard { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-wpability { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-tsynth__slot { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-tsynth__slot.is-empty { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-tsynth__result.is-empty { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-tsynth__item { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-tpick__card { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-petpane__unique { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-petup { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-pettrait { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-pettrait.is-empty { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 2px 0 var(--bha-lo); }
+:where(html[data-bha-skin="pixel"]) .bha-lockscreen { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-petframe__art { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-petcard { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-care__power { box-shadow: inset 0 calc(var(--bha-px) * -1) 0 var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-petbulk__row { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1); }
+
+/* training.css */
+:where(html[data-bha-skin="pixel"]) .bha-train__card { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-train__field { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1), inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-train__foe { box-shadow: inset 0 2px 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-lo); }
+:where(html[data-bha-skin="pixel"]) .bha-train__bar { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-train__mark { box-shadow: 0 0 0 var(--bha-px) var(--bha-bg-0); }
+:where(html[data-bha-skin="pixel"]) .bha-train__cell { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-train__cell.is-flash { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2), 0 0 0 2px var(--bha-text-1); }
+
+/* walk-scene.css */
+:where(html[data-bha-skin="pixel"]) .bha-exp__slotdot--empty { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-exp__cornerrow .bha-btn--ghost { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-exp__banner { box-shadow: 0 0 0 var(--bha-px) var(--bha-rare); }
+:where(html[data-bha-skin="pixel"]) .bha-exp__banner--boss { box-shadow: 0 0 0 var(--bha-px) var(--bha-danger); }
+:where(html[data-bha-skin="pixel"]) .bha-exp .bha-exp__msg { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-lcd .bha-exp .bha-draft__row > .bha-draft__card { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1), inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--tile); }
+:where(html[data-bha-skin="pixel"]) .bha-lcd .bha-exp .bha-draft__card .bha-tilechip__icon { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-lcd .bha-exp .bha-draft__card.is-selected { box-shadow: 0 0 0 2px var(--tile), inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--tile); }
+
+/* absorb-status.css */
+:where(html[data-bha-skin="pixel"]) .bha-absorbv2 > .bha-head { box-shadow: inset 0 calc(var(--bha-px) * -1) 0 var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-absorbv2 .bha-foecard .bha-foe { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1), inset 0 2px 0 var(--bha-lo); }
+:where(html[data-bha-skin="pixel"]) .bha-absorbv2 .bha-absorb__actions--modes .bha-btn.is-on { box-shadow: inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-accent); }
+:where(html[data-bha-skin="pixel"]) .bha-absorbv2 .bha-absorb__desc { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1), inset 0 2px 0 var(--bha-lo); }
+:where(html[data-bha-skin="pixel"]) .bha-absorbv2 .bha-cand { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1), inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 -2px 0 var(--bha-lo); }
+:where(html[data-bha-skin="pixel"]) .bha-absorbv2 .bha-absorb__candbtns .bha-btn.is-on { box-shadow: inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-lin-color, var(--bha-accent)); }
+:where(html[data-bha-skin="pixel"]) .bha-absorbv2 .bha-absorb__pickdesc { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-resultv2 .bha-result__evolve { box-shadow: 0 0 0 var(--bha-px) var(--bha-toast-line); }
+:where(html[data-bha-skin="pixel"]) .bha-resultv2 .bha-result__story { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-result__info .bha-info__row { box-shadow: inset 0 calc(var(--bha-px) * -1) 0 var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-evolvev2 .bha-evolve__head { box-shadow: inset 0 calc(var(--bha-px) * -1) 0 var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-lcd .bha-evolvev2 .bha-evolve__new { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1), inset 0 2px 0 var(--bha-lo); }
+:where(html[data-bha-skin="pixel"]) .bha-evolve__info .bha-info__row { box-shadow: inset 0 calc(var(--bha-px) * -1) 0 var(--bha-line-1); }
+
+/* shop.css */
+:where(html[data-bha-skin="pixel"]) .bha-itemtabs--sub .bha-itemtab { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-itemtabs--sub .bha-itemtab.is-on { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 -2px 0 var(--bha-accent); }
+:where(html[data-bha-skin="pixel"]) .bha-itemcard.is-worn,
+:where(html[data-bha-skin="pixel"]) .bha-itemcard.is-owned { box-shadow: 0 0 0 var(--bha-px) var(--bha-rare), inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 -2px 0 var(--bha-lo); }
+:where(html[data-bha-skin="pixel"]) .bha-itemcard__art { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-itemart--aura { box-shadow: 0 0 0 calc(var(--bha-px) * 2) var(--bha-bg-0), 0 0 0 5px var(--sw); }
+:where(html[data-bha-skin="pixel"]) .bha-itemmodal__icon { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-itemmodal__art { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-itemmodal__acts { box-shadow: inset 0 var(--bha-px) 0 var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-itemcard.is-grade-rare { box-shadow: 0 0 0 var(--bha-px) var(--bha-heal), inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 -2px 0 var(--bha-lo); }
+:where(html[data-bha-skin="pixel"]) .bha-itemcard.is-grade-epic { box-shadow: 0 0 0 var(--bha-px) var(--bha-seal), inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 -2px 0 var(--bha-lo); }
+:where(html[data-bha-skin="pixel"]) .bha-itemcard.is-grade-legendary { box-shadow: 0 0 0 var(--bha-px) var(--bha-rare), inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 -2px 0 var(--bha-lo); }
+:where(html[data-bha-skin="pixel"]) .bha-itemcard.is-grade-normal.is-worn { box-shadow: 0 0 0 2px var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-itemcard.is-grade-rare.is-worn { box-shadow: 0 0 0 2px var(--bha-heal), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-itemcard.is-grade-epic.is-worn { box-shadow: 0 0 0 2px var(--bha-seal), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-itemcard.is-grade-legendary.is-worn { box-shadow: 0 0 0 2px var(--bha-rare), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-eqdoll { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-eqslot { box-shadow: inset 0 0 0 var(--bha-px) var(--g), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-eqslot.is-empty { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 2px 0 var(--bha-lo); }
+:where(html[data-bha-skin="pixel"]) .bha-equip-page .bha-eqright .bha-itemtabs.is-more-right { box-shadow: inset calc(var(--bha-px) * -2) 0 0 var(--bha-accent); }
+:where(html[data-bha-skin="pixel"]) .bha-equip-page .bha-eqright .bha-itemtabs.is-more-left { box-shadow: inset calc(var(--bha-px) * 2) 0 0 var(--bha-accent); }
+:where(html[data-bha-skin="pixel"]) .bha-equip-page .bha-eqright .bha-itemtabs.is-more-left.is-more-right { box-shadow: inset calc(var(--bha-px) * 2) 0 0 var(--bha-accent), inset calc(var(--bha-px) * -2) 0 0 var(--bha-accent); }
+:where(html[data-bha-skin="pixel"]) .bha-eqfoot { box-shadow: inset 0 var(--bha-px) 0 var(--bha-line-1), inset 0 2px 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-healbag .bha-modal { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi), var(--bha-shadow-3); }
+:where(html[data-bha-skin="pixel"]) .bha-skinpick__bar > .bha-skinpick__cls { box-shadow: var(--bha-px) 0 0 var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-skinbox .bha-itemcard__detail,
+:where(html[data-bha-skin="pixel"]) .bha-skinbox .bha-itemcard__foot { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-skinbox .bha-itemcard__badge { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-lguniq { box-shadow: 0 0 0 var(--bha-px) var(--bha-rare); }
+:where(html[data-bha-skin="pixel"]) .bha-lgline { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1), inset calc(var(--bha-px) * 2) 0 0 var(--bha-text-2); }
+:where(html[data-bha-skin="pixel"]) .bha-lgline.is-g-rare { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1), inset calc(var(--bha-px) * 2) 0 0 var(--bha-heal); }
+:where(html[data-bha-skin="pixel"]) .bha-lgline.is-g-epic { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1), inset calc(var(--bha-px) * 2) 0 0 var(--bha-seal); }
+:where(html[data-bha-skin="pixel"]) .bha-lgline.is-g-legendary { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1), inset calc(var(--bha-px) * 2) 0 0 var(--bha-rare); }
+:where(html[data-bha-skin="pixel"]) .bha-lgright { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-legendmodal .bha-itemmodal__art { box-shadow: 0 0 0 var(--bha-px) var(--bha-rare); }
+:where(html[data-bha-skin="pixel"]) .bha-lgconfirm__mat { box-shadow: inset 0 calc(var(--bha-px) * -1) 0 var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-eqslot.is-on { box-shadow: inset 0 0 0 2px var(--bha-focus), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-slotpick__hint { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .is-slotpick .bha-eqslot.is-pickable { box-shadow: inset 0 0 0 2px var(--bha-focus), inset 0 var(--bha-px) 0 var(--bha-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-itemcard.is-picked { box-shadow: 0 0 0 2px var(--bha-accent), inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 -2px 0 var(--bha-lo); }
+:where(html[data-bha-skin="pixel"]) .bha-costcard { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-costcard.is-short { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-danger); }
+
+/* rewards.css */
+:where(html[data-bha-skin="pixel"]) .bha-rewardtip__effect { box-shadow: inset 0 var(--bha-px) 0 var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-result__rewards { box-shadow: inset 0 calc(var(--bha-px) * -1) 0 var(--bha-line-1); }
+
+/* cosmetics.css */
+:where(html[data-bha-skin="pixel"]) .bha-photo__canvas { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2); }
+
+/* tamago.css */
+:where(html[data-bha-skin="pixel"]) .bha-tama__ring { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-tama__edge::before { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1), inset 0 0 0 100vmax var(--edge-shade); }
+:where(html[data-bha-skin="pixel"]) .bha-tama__bar .bha-btn { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-designs__win { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2), var(--bha-shadow-3); }
+:where(html[data-bha-skin="pixel"]) .bha-designs__row { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+
+/* vkeyboard.css */
+:where(html[data-bha-skin="pixel"]) .bha-vkb { box-shadow: inset 0 var(--bha-px) 0 var(--bha-line-2), var(--bha-shadow-3); }
+:where(html[data-bha-skin="pixel"]) .bha-vkb__shown { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+
+/* install.css */
+:where(html[data-bha-skin="pixel"]) .bha-install__step { box-shadow: 0 0 0 var(--bha-px) var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-hi); }
+
+/* guide.css */
+:where(html[data-bha-skin="pixel"]) .bha-draw__face { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2), var(--bha-shadow-2); }
+:where(html[data-bha-skin="pixel"]) .bha-tutabsorb__stat { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+
+/* v2/bha.css */
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-panel--flat { box-shadow: inset 0 var(--bha-px) 0 var(--bha-edge); }
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-chip { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-notice { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-rare); }
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-gauge { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-tab { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-tab.is-active { box-shadow: inset 0 var(--bha-px) 0 var(--bha-edge); }
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-nametag { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-dock { box-shadow: inset 0 var(--bha-px) 0 var(--bha-line-2), inset 0 var(--bha-px) 0 var(--bha-edge); }
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-statchip { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-accent-hi); }
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-bubble { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-release__seal { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-release.is-on { box-shadow: 0 0 0 var(--bha-px) var(--bha-accent-glow), 0 0 14px var(--bha-accent-glow); }
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-tilecard { box-shadow: inset 0 var(--bha-px) 0 var(--bha-edge); }
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-price { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-1); }
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-item.is-equipped { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-guard); }
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-grade { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-statusbar { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-line-2); }
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-v2rel.is-on { box-shadow: 0 0 0 var(--bha-px) var(--bha-accent-glow), 0 0 14px var(--bha-accent-glow); }
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-v2role.is-ready { box-shadow: 0 0 0 var(--bha-px) var(--role); }
+:where(html[data-bha-skin="pixel"]) .bha-root .bha-v2herolib__time { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-accent-hi); }

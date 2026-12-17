@@ -1,6 +1,6 @@
 // 원정 자동 플레이어: 밸런스 점검·테스트용. 손에 든 타일을 앞쪽 빈 슬롯에 놓고, 정해진 바퀴에서 귀환한다.
 import { getTrait } from '../../data/traits';
-import { elementCounts, statAbsorbOnly, type BuildState } from '../absorb';
+import { elementCounts, isMainSlot, statAbsorbOnly, type BuildState } from '../absorb';
 import { playCombatBot } from '../combat';
 import {
   advance, branchChoices, branchMapOf, chooseAbsorb, chooseContinue, chooseDraft, chooseRelease, chooseReturn, enterBranchNode, finishBattle, finishRest, goldAvailable, pickBranchTiles,
@@ -63,6 +63,7 @@ export function botPickTrait(exp: ExpeditionState): { traitId: string | null; re
   let worst = 0;
   let worstScore = Infinity;
   exp.build.slots.forEach((id, i) => {
+    if (isMainSlot(exp.build, i)) return; // 진화체 메인 블록(1번 칸 잠금, C.798)은 바꾸지 않는다
     const t = getTrait(id!);
     const sc = (elementCounts(exp.build)[t.element] ?? 0) * 10 + KIND_SCORE[t.kind];
     if (sc < worstScore) {
@@ -71,6 +72,7 @@ export function botPickTrait(exp: ExpeditionState): { traitId: string | null; re
     }
   });
   const trial = { owned: exp.build.owned, slots: exp.build.slots.map((x, i) => (i === worst ? null : x)) };
+  if (worstScore === Infinity) return { traitId: null, replaceSlot: null };
   return traitScore(trial, best) > worstScore ? { traitId: best, replaceSlot: worst } : { traitId: null, replaceSlot: null };
 }
 

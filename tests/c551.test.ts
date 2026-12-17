@@ -102,7 +102,7 @@ describe('C.551 블록 피해 = 몸동작 타격 순간 (GDD 7절 v6.225)', () =
   it('엔진에 종족·몸 이름 분기 없음, 기획서 7절 줄', () => {
     const src = readFileSync('src/engine/combat/combat.ts', 'utf8');
     expect(src).not.toMatch(/faction(Id)? === '(hollow|shinigami)'/);
-    const gdd = readFileSync('docs/GDD.md', 'utf8');
+    const gdd = readFileSync('docs/gdd/07-combat.md', 'utf8');
     expect(gdd).toMatch(/블록 피해 = 몸동작 타격 순간에 바로/);
   });
 });

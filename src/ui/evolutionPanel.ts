@@ -17,7 +17,7 @@ import { button, h, icon, mountApp, notice, panel } from './bha/dom';
 import { elementDot, elementsMark } from './bha/element';
 import { toward } from './bha/nestLogic';
 import { playCosmeticFx } from './bha/cosmeticFx';
-import { devText, shownName } from './displayName';
+import { shownName } from './displayName';
 import { asBack } from './bha/screenBack';
 import { v2Icon } from './bha/iconMap';
 import { heroEl } from './bha/battle';
@@ -32,7 +32,7 @@ const EV = BALANCE.provisional.evolution;
 
 /** 외형 변화 문구: 호로 = 본체 파츠, 사신 = 본체 그대로 참백도 외형 (종족 설정 appearanceChange) */
 export function appearanceText(faction: FactionConfig): string {
-  return faction.appearanceChange ? '본체의 파츠가 변한다 (뿔·꼬리·가면 무늬)' : `본체는 그대로, ${faction.slotName}의 외형이 변한다`;
+  return faction.appearanceChange ? '본체의 파츠가 변합니다 (뿔·꼬리·가면 무늬)' : `본체는 그대로, ${faction.slotName}의 외형이 변합니다`;
 }
 
 /** 종족값 한 줄 (예 "체력 61 · 힘 58 · …") */
@@ -80,7 +80,7 @@ export function evoUniqueLines(formId: string | null | undefined, factionId: str
     }
     if (a.releaseDescription) out.push({ label: releaseName, text: fill(evoText(a.releaseDescription, factionId), evoReleaseNums(n)) });
   }
-  if (entry.release === 'none') out.push({ label: releaseName, text: '없음 — 해방하지 않는다' });
+  if (entry.release === 'none') out.push({ label: releaseName, text: '없음 — 해방하지 않습니다' });
   return out;
 }
 
@@ -115,14 +115,14 @@ export function appendTextLines(el: HTMLElement, text: string): void {
 export function dexAbilityLines(form: FormDef, factionId: string): AbilityLine[] {
   const fa = formAbilitiesOf(form, zeroStats(), null);
   const twin = formAbilitiesOf(form, zeroStats(), 'hp').dispositions.length > 1;
-  return [{ slot: '성향', name: twin ? '노력치 1·2위 둘' : '노력치 최고 능력치', description: '진화하는 순간 정해진다' }, ...abilityLines(fa, factionId)];
+  return [{ slot: '성향', name: twin ? '노력치 1·2위 둘' : '노력치 최고 능력치', description: '진화하는 순간 정해집니다' }, ...abilityLines(fa, factionId)];
 }
 
 /** 특성 줄 → 문단 (줄마다 "성향 특성 이름 — 설명"). 비면 "아직 없음" */
 export function abilityParagraph(lines: readonly AbilityLine[], cls = 'bha-dim'): HTMLElement {
   const p = h('p', cls);
   p.dataset.abilities = String(lines.length);
-  if (lines.length === 0) p.append('특성: 아직 없음 (진화하면 생긴다)');
+  if (lines.length === 0) p.append('특성: 아직 없음 (진화하면 생깁니다)');
   lines.forEach((l, i) => {
     if (i > 0) p.append(h('br'));
     const tag = h('span', '', `${ABILITY_SLOT_LABEL[l.slot]} 특성 `);
@@ -142,7 +142,7 @@ export function transcendentTraitBlock(evo: Pick<EvolutionState, 'transcendentTr
   const box = h('div', 'bha-stack bha-stack--tight');
   box.dataset.transcendentTraits = String(list.length);
   const head = h('p', 'bha-small');
-  head.append(h('b', '', '초월 특성'), ' · 전투 기반과 상관없이 늘 붙는다');
+  head.append(h('b', '', '초월 특성'), ' · 전투 기반과 상관없이 늘 붙습니다');
   box.append(head);
   for (const t of list) {
     const p = h('p', 'bha-faint');
@@ -183,7 +183,7 @@ export function evolutionColumns(faction: FactionConfig, evo: EvolutionState, ow
   if (isMaxTier(evo)) {
     return {
       left,
-      right: [notice('rare', `더 이상 진화하지 않는다. ${faction.absorbActionName} 기록은 칭호 조건에 계속 쌓인다.`, { title: `마지막 단계(${tierName})에 도달했다`, icon: 'i-rare' })],
+      right: [notice('rare', `더 이상 진화하지 않습니다. ${faction.absorbActionName} 기록은 칭호 조건에 계속 쌓입니다.`, { title: `마지막 단계(${tierName})에 도달했습니다`, icon: 'i-rare' })],
     };
   }
   // 진화 안내 글(타이밍은 비밀 …)은 도움말 [진화]로 옮겼다 (GDD 241-C 9, C.406) — 상태 화면에는 지금 진화체 정보만
@@ -236,7 +236,7 @@ export function abilityGainRow(gain: AbilityGain, scale: number, factionId: stri
   const label = (gain.kind === 'new' || gain.kind === 'replaced') && gain.hidden ? '히든 특성!' : '특성';
   switch (gain.kind) {
     // 진화 특성 우선 (GDD 150장 3): 칸을 비우려고 뺀 탈착 특성은 안내 한 줄
-    case 'new': return { icon: 'i-rare', label, value: `${line.name} — ${line.description}${gain.bumped ? fixParticles(` · 칸이 모자라 ${getDetachTrait(gain.bumped)?.name ?? gain.bumped}은(는) 보유 목록으로 뺐다`) : ''}`, mod: 'good' };
+    case 'new': return { icon: 'i-rare', label, value: `${line.name} — ${line.description}${gain.bumped ? fixParticles(` · 칸이 모자라 ${getDetachTrait(gain.bumped)?.name ?? gain.bumped}은(는) 보유 목록으로 뺐습니다`) : ''}`, mod: 'good' };
     case 'replaced': return { icon: 'i-rare', label, value: `${gone(gain.gone)}${nameOf(gain.from)} → ${line.name} — ${line.description}`, mod: 'good' };
     case 'owned': return { icon: 'i-rare', label: '특성', value: `${gone(gain.gone)}이미 가짐 · ${line.name}`, mod: 'stack' };
     case 'full': return { icon: 'i-rare', label: '특성', value: `칸 없음 · ${line.name}`, mod: 'stack' };
@@ -299,7 +299,7 @@ export interface EvolveCutHooks {
   replay?: boolean;
 }
 
-export const EVOLVE_CANCEL_TITLE = '진화를 취소할까?';
+export const EVOLVE_CANCEL_TITLE = '진화를 취소하시겠습니까?';
 
 /** 연달아 터치 세기 (GDD 8-5 v6.254, C.568): 앞 터치와 간격이 gapMs 안이면 이어 세고 아니면 1부터. taps 번째면 true 를 돌려주고 0으로 */
 export function tapCounter(taps: number, gapMs: number): (nowMs: number) => boolean {
@@ -510,7 +510,7 @@ export function evolutionView(
       confirmDialog({
         title: EVOLVE_CANCEL_TITLE,
         yes: '계속',
-        no: '취소한다',
+        no: '취소',
         cls: 'bha-evolve-cancel',
         onYes: resume,
         onCancel: resume, // 기기 취소·Esc = 계속 (실수로 취소되지 않게)

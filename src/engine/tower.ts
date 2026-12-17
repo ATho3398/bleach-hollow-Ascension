@@ -68,7 +68,7 @@ export function towerStar(floor: number): number {
 /** 층 종류 배율 = 강적 층 eliteScale · 보스 층 bossScale · 보통 층 1 (세기 자체는 층 R·A) */
 export function towerFloorMultiplier(floor: number): number {
   const kind = towerFloorKind(clampFloor(floor));
-  return kind === 'elite' ? TX.eliteScale : kind === 'boss' ? TX.bossScaleByFloor[clampFloor(floor)] ?? TX.bossScale : 1;
+  return kind === 'elite' ? TX.eliteScaleByFloor[clampFloor(floor)] ?? TX.eliteScale : kind === 'boss' ? TX.bossScaleByFloor[clampFloor(floor)] ?? TX.bossScale : 1;
 }
 
 export function towerFloorKind(floor: number): TowerFloorKind {

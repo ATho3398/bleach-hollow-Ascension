@@ -152,7 +152,10 @@ export function setV2GaugeCap(g: HTMLElement, cap: number | null): void {
 export function setV2Gauge(g: HTMLElement, pct: number): void {
   const p = clampPct(pct);
   const fill = g.querySelector<HTMLElement>('.bha-gauge__fill');
-  if (fill) fill.style.width = `${p}%`;
+  if (fill) {
+    fill.style.width = `${p}%`;
+    fill.style.setProperty('--pct', String(p)); // 픽셀 스킨: 채움 끝을 도트 칸 배수로 내릴 때 쓴다 (pixel-skin.css, C.783)
+  }
   g.setAttribute('aria-valuenow', String(Math.round(p)));
 }
 
@@ -221,6 +224,7 @@ export function v2Modal(host: HTMLElement, o: V2ModalOpts): () => void {
   if (o.closable) {
     const x = v2IconButton({ label: '닫기', icon: 'i-close', onClick: close });
     x.classList.add('bha-modal__close');
+    modal.classList.add('has-close'); // 첫 줄 오른쪽 여백 (C.865 — 옛 CSS :has 대신)
     modal.append(x);
   }
   if (o.body !== undefined) {

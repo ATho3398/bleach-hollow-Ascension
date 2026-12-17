@@ -26,10 +26,10 @@ describe('82장 요청 시계', () => {
     expect(n.careRequest).toBeNull();
   });
   it('시각이 지나면 요청 하나가 holdMinutes 동안 유지되고, 놓치면 벌칙 없이 사라진다', () => {
-    const n = newNest(T0);
+    const n = { ...newNest(T0), tired: true }; // C.914: 요청 = 재우기 하나(피곤·컨디션 낮음일 때만)
     const at = n.nextCareAt;
     expect(tickCareRequest(n, at, () => 0.9).created).toBe(true);
-    expect(n.careRequest).toEqual({ action: 'pet', until: at + CR.holdMinutes * MIN });
+    expect(n.careRequest).toEqual({ action: 'sleep', until: at + CR.holdMinutes * MIN });
     const before = { ...n };
     expect(tickCareRequest(n, at + CR.holdMinutes * MIN, () => 0.5)).toEqual({ created: false, missed: true });
     expect(n.careRequest).toBeNull();
@@ -39,7 +39,7 @@ describe('82장 요청 시계', () => {
     expect(gap).toBeLessThanOrEqual(CR.intervalMinutes[1] * MIN);
   });
   it('오래 꺼 두었다 와도 요청은 최대 1개 (지금부터 유지 시간)', () => {
-    const n = newNest(T0);
+    const n = { ...newNest(T0), tired: true };
     tickCareRequest(n, n.nextCareAt);
     const later = T0 + 48 * 60 * MIN;
     const r = tickCareRequest(n, later, () => 0.9);
@@ -47,7 +47,7 @@ describe('82장 요청 시계', () => {
     expect(n.careRequest!.until).toBe(later + CR.holdMinutes * MIN);
     expect(tickCareRequest(n, later + 1).created).toBe(false);
   });
-  it('피곤이거나 컨디션이 낮을 때만 재우기를 청한다, 아니면 쓰다듬기 (GDD 243장 7)', () => {
+  it('피곤이거나 컨디션이 낮을 때만 재우기를 청한다, 아니면 요청 없음 (GDD 243장 7 · C.914 교감 버튼 삭제 — 옛: 아니면 쓰다듬기)', () => {
     const weak = { ...newNest(T0), tired: true }; // C.175: 피곤(GDD 102-2)이면 재우기
     tickCareRequest(weak, weak.nextCareAt, () => 0.99);
     expect(weak.careRequest!.action).toBe('sleep');
@@ -55,8 +55,13 @@ describe('82장 요청 시계', () => {
     tickCareRequest(tired, tired.nextCareAt, () => 0.99);
     expect(tired.careRequest!.action).toBe('sleep');
     const ok = newNest(T0);
-    tickCareRequest(ok, ok.nextCareAt, () => 0);
-    expect(ok.careRequest!.action).toBe('pet');
+    expect(tickCareRequest(ok, ok.nextCareAt, () => 0).created).toBe(false);
+    expect(ok.careRequest).toBeNull();
+    expect(ok.nextCareAt).toBeGreaterThan(newNest(T0).nextCareAt);
+    // 옛 세이브의 쓰다듬기 요청은 바로 지운다
+    const old = { ...newNest(T0), careRequest: { action: 'pet' as const, until: T0 + 60 * MIN } };
+    tickCareRequest(old, T0 + 1);
+    expect(old.careRequest).toBeNull();
   });
 });
 
@@ -99,14 +104,15 @@ describe('82장 런 로그·세이브', () => {
   it('런 로그 care 에 응답·거절·놓침을 센다', () => {
     expect(emptyRunLog().care).toEqual({ answered: { pet: 0, sleep: 0 }, refused: { pet: 0, sleep: 0 }, missed: 0 });
     const s = newSaveData('hollow', T0); s.help.guides = {}; // 튜토리얼이 끝난 세이브 — 튜토리얼 중엔 돌봄 요청이 없다 (GDD 245장 8)
-    expect(careNest(s, 'pet', T0)).toBe('refused');
-    tickCare(s, s.nest.nextCareAt, () => 0.9); // pet 요청
-    expect(careNest(s, 'sleep', s.nest.nextCareAt)).toBe('refused');
-    expect(careNest(s, 'pet', s.nest.nextCareAt)).toBe('answered');
+    s.nest.tired = true; // C.914: 요청 = 재우기 하나(피곤·컨디션 낮음일 때만) — 교감(pet) 버튼·요청 삭제, 런 로그 칸 pet 은 옛 기록용으로 남음
+    expect(careNest(s, 'sleep', T0)).toBe('refused');
+    tickCare(s, s.nest.nextCareAt, () => 0.9); // sleep 요청
+    expect(careNest(s, 'sleep', s.nest.nextCareAt)).toBe('answered');
+    s.nest.tired = true;
     const t = s.nest.nextCareAt;
     tickCare(s, t, () => 0.9);
     tickCare(s, t + CR.holdMinutes * MIN);
-    expect(s.runLog.care).toEqual({ answered: { pet: 1, sleep: 0 }, refused: { pet: 1, sleep: 1 }, missed: 1 });
+    expect(s.runLog.care).toEqual({ answered: { pet: 0, sleep: 1 }, refused: { pet: 0, sleep: 1 }, missed: 1 });
   });
   it('세이브 형식 38(이후 C.134 에 39) · 최소 형식 같이 올림 (61장, 마이그레이션 없음)', () => {
     expect(SAVE_FORMAT_VERSION).toBeGreaterThanOrEqual(38);

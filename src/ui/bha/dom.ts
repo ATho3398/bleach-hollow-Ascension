@@ -16,7 +16,6 @@
 import { fixParticles } from '../../engine/josa';
 import { setSpriteHref } from './iconMap';
 import { el } from '../dom';
-import { devText } from '../displayName';
 import { endScreen } from './screenScope';
 import { cssRatio, sliderPct } from './util';
 
@@ -24,6 +23,7 @@ export { el };
 
 import iconImagesRaw from '../../data/art/iconImages.json';
 import { artUrls } from '../../data/art/manifest';
+import { artStemOfSrc, placeOf, svgPlaceTransform } from './artPlace';
 
 const ICON_BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 const ICON_IMAGES = (iconImagesRaw as { icons: Record<string, { art: string; size: number; fallback: string }> }).icons;
@@ -37,14 +37,42 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export const h = el;
 
+/** 화면을 붙인 바로 뒤에 부를 것 (C.881): 화면마다 덧붙이는 것(오른쪽 위 재화 칩)을 그 화면의 첫 스타일 계산 전에 넣는다 —
+ *  화면 코드가 그리는 도중 크기를 재면(강제 레이아웃) 그 뒤에 붙인 칩 때문에 화면 전체 스타일을 한 번 더 계산한다. app.ts 가 건다 */
+let mountHook: ((app: HTMLElement, root: HTMLElement) => void) | null = null;
+export const setMountHook = (fn: ((app: HTMLElement, root: HTMLElement) => void) | null): void => {
+  mountHook = fn;
+};
+
+/** 미리 만들기 (C.885 screenKeep): 이 동안 mountApp 은 화면(root)이 아니라 여기에 붙인다 — 지금 화면·그 화면의 리스너는 건드리지 않는다 */
+let mountRedirect: HTMLElement | null = null;
+/** draw 가 그리는 화면을 화면 밖 칸(box)에 만들게 하고, 만들어진 덩어리(.bha-stage)를 떼어 돌려준다. 그리지 않았으면 null */
+export function mountOffscreen(box: HTMLElement, draw: () => void): Element | null {
+  const outer = mountRedirect;
+  mountRedirect = box;
+  try {
+    draw();
+  } finally {
+    mountRedirect = outer;
+  }
+  const made = box.firstElementChild;
+  made?.remove();
+  return made;
+}
+
 /** 앱 틀: root > .bha-stage > main.bha-app. fixed = 스크롤 없는 한 화면(전투·원정) */
 export function mountApp(root: HTMLElement, opts: { fixed?: boolean; cls?: string } = {}, ...nodes: (Node | string)[]): HTMLElement {
   const stage = el('div', 'bha-stage');
   const app = el('main', ['bha-app', opts.fixed ? 'bha-app--fixed' : '', opts.cls ?? ''].filter(Boolean).join(' '));
   app.append(...nodes);
   stage.append(app);
+  if (mountRedirect) {
+    mountRedirect.replaceChildren(stage);
+    return app;
+  }
   endScreen(root); // 앞 화면이 screenSignal 로 건 리스너를 푼다 (C.139)
   root.replaceChildren(stage);
+  mountHook?.(app, root);
   return app;
 }
 
@@ -63,6 +91,8 @@ export function icon(id: string, size?: IconSize, extraCls = ''): SVGSVGElement 
     img.setAttribute('href', pic.src);
     img.setAttribute('width', String(pic.size));
     img.setAttribute('height', String(pic.size));
+    const pl = placeOf(artStemOfSrc(pic.src)); // 그림 배치값 (C.828)
+    if (pl) img.setAttribute('transform', svgPlaceTransform(pic.size, pl));
     svg.append(img);
     return svg;
   }

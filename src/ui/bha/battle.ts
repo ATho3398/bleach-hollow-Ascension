@@ -5,6 +5,7 @@ import { elementLocalBox } from './viewport';
 import { charArt, enemyArt, type ArtUrls } from '../../data/art/manifest';
 import type { RoomConfig } from '../../engine/faction';
 import type { EnemyPatternKind } from '../../data/schema';
+import { ENEMY_PATTERN_NAMES } from '../../data/enemies';
 import { bindAnim, type AnimPlayer } from './animPlayer';
 import { tintStillImg } from './artTint';
 import { el, emptyArtMark, icon } from './dom';
@@ -110,14 +111,16 @@ export const LOG_ICON: Record<LogRole, string> = { attack: 'i-attack', guard: 'i
 export type FloatKind = 'attack' | 'guard' | 'heal' | 'void' | 'chain' | 'hurt' | 'strong' | 'dull';
 
 /** 적 행동 패턴 → 표시 (아이콘은 디자인에 있는 3종 중 가장 가까운 것). 기본형은 칩을 만들지 않는다 */
-export const PATTERN_VIEW: Record<EnemyPatternKind, { label: string; icon: string } | null> = {
-  basic: null,
-  swift: { label: '속공형', icon: 'i-pattern-fast' },
-  sturdy: { label: '단단형', icon: 'i-pattern-tough' },
-  'heavy-seal': { label: '강공격·봉인', icon: 'i-pattern-heavy' },
-  'heavy-chain': { label: '연속 강공격', icon: 'i-pattern-heavy' },
-  stance: { label: '방어 자세·반격', icon: 'i-pattern-tough' },
+/** 이름은 데이터(enemies/patternNames.json)에서, 아이콘만 화면 쪽 (C.805) */
+const PATTERN_ICON: Record<EnemyPatternKind, string | null> = {
+  basic: null, swift: 'i-pattern-fast', sturdy: 'i-pattern-tough', 'heavy-seal': 'i-pattern-heavy', 'heavy-chain': 'i-pattern-heavy', stance: 'i-pattern-tough',
 };
+export const PATTERN_VIEW: Record<EnemyPatternKind, { label: string; icon: string } | null> = Object.fromEntries(
+  (Object.keys(PATTERN_ICON) as EnemyPatternKind[]).map((k) => {
+    const icon = PATTERN_ICON[k];
+    return [k, icon === null ? null : { label: ENEMY_PATTERN_NAMES[k], icon }];
+  }),
+) as Record<EnemyPatternKind, { label: string; icon: string } | null>;
 
 /** 남은 시간 표기 "3.0초" */
 export const secondsText = (seconds: number): string => `${Math.max(0, seconds).toFixed(1)}초`;

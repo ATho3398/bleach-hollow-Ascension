@@ -23,7 +23,7 @@ describe('C.630 지금 로그인한 계정 표시', () => {
   });
   it('로그인 줄에 계정이 보인다', () => {
     expect(cloudHintText(st({ uid: 'u', name: '가', email: 'a@x.com', anonymous: false, provider: 'google' }))).toMatch(/^로그인한 계정: Google · 가 \(a@x\.com\)\. /);
-    expect(cloudHintText(st({ uid: 'u', name: null, email: null, anonymous: true, provider: 'guest' }))).toMatch(/^게스트로 로그인했다/);
+    expect(cloudHintText(st({ uid: 'u', name: null, email: null, anonymous: true, provider: 'guest' }))).toMatch(/^게스트로 로그인했습니다/);
   });
   it('로그인 기억에 방법이 남고, 이상한 값은 버린다', () => {
     const s = memStore({ [CLOUD_PREF_KEY]: JSON.stringify({ uid: 'u', name: null, email: 'a@x.com', anonymous: false, provider: 'email' }) });
@@ -35,9 +35,9 @@ describe('C.630 지금 로그인한 계정 표시', () => {
 
 describe('C.630 권한 거부 → 규칙 판', () => {
   it('문구: 옛 규칙 · 새 규칙 · 모름', () => {
-    expect(cloudErrorText({ code: 'permission-denied', stage: 'write', rules: 'outdated' })).toMatch(/^거절됨 — 서버 보안 규칙이 옛 판이다.*\[게시\]해야 함 · permission-denied$/);
+    expect(cloudErrorText({ code: 'permission-denied', stage: 'write', rules: 'outdated' })).toMatch(/^거절됨 — 서버 보안 규칙이 옛 판입니다.*\[게시\]해야 합니다 · permission-denied$/);
     expect(cloudErrorText({ code: 'permission-denied', stage: 'write', rules: 'current' })).toMatch(/서버 규칙은 새 판인데/);
-    expect(cloudErrorText({ code: 'permission-denied', stage: 'write', rules: 'unknown' })).toMatch(/이 버전과 맞지 않는다/);
+    expect(cloudErrorText({ code: 'permission-denied', stage: 'write', rules: 'unknown' })).toMatch(/이 버전과 맞지 않습니다/);
   });
   for (const probe of ['outdated', 'current', 'unknown'] as CloudRulesProbe[]) {
     it(`올리기 거부 → 규칙 판 ${probe} 가 기록된다`, async () => {

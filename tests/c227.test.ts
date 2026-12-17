@@ -9,7 +9,7 @@ import { SHOP_SPOT, shopName } from '../src/ui/shopView';
 describe('150장 1 상점 4개', () => {
   it('소모품 = 음식·약·소모품·타일·기타 / 장비 / 스킨 / 특성', () => {
     expect([...SHOP_KINDS]).toEqual(['consumable', 'gear', 'skin', 'trait']);
-    expect(SHOP_KIND_TABS.consumable).toEqual(['food', 'consumable', 'tile']); // C.662: '기타' 탭 삭제(우라하라 전용·가챠 상점) · C.664: '약' 탭 삭제(우라하라 전용)
+    expect(SHOP_KIND_TABS.consumable).toEqual(['food', 'medicine', 'consumable', 'tile']); // C.909: '약' 탭 다시(구급상자만) · C.662: '기타' 탭 삭제(우라하라 전용·가챠 상점) · C.664: '약' 탭 삭제(우라하라 전용)
     expect(SHOP_KIND_TABS.gear).toEqual(['equipment', 'accessory']); // C.663 장비·장신구 두 탭
     expect(SHOP_KIND_TABS.skin).toEqual(['skin', 'deco', 'jadeItem']); // 코딩393 영옥 상점 [스킨][꾸밈][소모품]
     expect(SHOP_KIND_TABS.trait).toEqual(['gacha']); // C.662: 가챠 상점 (옛 특성 상점 자리)
@@ -39,8 +39,8 @@ describe('150장 2 들어가는 곳', () => {
     expect(readFileSync('src/ui/roomView.ts', 'utf8')).not.toContain('marketOf(faction).shopsLabel');
   });
   it('튜토리얼 구급상자 안내 = "구급상자를 사용해 보자." (C.235 GDD 157장 4 — 소모품 상점 줄 삭제)', () => {
-    const t = readFileSync('src/data/help/tutorial.json', 'utf8');
-    expect(t).toContain('구급상자를 사용해 보자.');
+    const t = readFileSync('src/data/tutorial/lines.json', 'utf8'); // C.918: 대사 = lines.json
+    expect(t).toContain('얼른 구급상자를 써 봐유!'); // C.897 네루 말투
     expect(t).not.toMatch(/구급상자는 상점에서/);
   });
 });
@@ -80,7 +80,7 @@ const lo = (slots = 1): AbilityLoadout => ({ ...newAbilityLoadout(), slots });
 describe('150장 4 처음 품목 4개 (provisional)', () => {
   it('날 세우기·단단한 껍질·질긴 몸·집중 — 가격·효과는 balance.ts', () => {
     expect(DETACH_TRAITS.map((t) => [t.id, t.name, t.price])).toEqual([
-      ['sharpen', '날 세우기', 800], ['shell', '굳은 피부', 800], ['tough', '질긴 몸', 900], ['focus', '집중', 900],
+      ['sharpen', '날 세우기', 20000], ['shell', '굳은 피부', 20000], ['tough', '질긴 몸', 22500], ['focus', '집중', 22500], // C.915 ×25
     ]);
     expect(DETACH_TRAITS.map(detachEffectText)).toEqual(['주는 피해 +5%', '받는 피해 −5%', '최대 체력 +8%', '블록 치명 확률 +5%p']); // C.753 (옛 기대 '블록 치명 +5%p')
     expect(BALANCE.provisional.traitShop.tough!.maxHp).toBe(0.08);
@@ -90,12 +90,12 @@ describe('150장 4 처음 품목 4개 (provisional)', () => {
 describe('150장 3 사기 · 끼우기 · 빼기', () => {
   it('사면 영구 보유, 같은 특성 두 번 못 산다, 돈이 모자라면 실패', () => {
     const s = newSaveData('hollow', 1000);
-    s.shared.tradeCoins = 1000;
+    s.shared.tradeCoins = 25000; // C.915 ×25
     expect(buyTraitItem(s, traitItemId('tough')).ok).toBe(true);
-    expect(s.shared.tradeCoins).toBe(100);
+    expect(s.shared.tradeCoins).toBe(2500);
     expect(s.shared.traits).toEqual(['tough']);
-    expect(s.runLog.shopPurchases.at(-1)).toMatchObject({ itemId: 'trait-tough', currency: 'gold', price: 900 });
-    expect(buyTraitItem(s, traitItemId('tough'))).toEqual({ ok: false, reason: '이미 가지고 있다' });
+    expect(s.runLog.shopPurchases.at(-1)).toMatchObject({ itemId: 'trait-tough', currency: 'gold', price: 22500 });
+    expect(buyTraitItem(s, traitItemId('tough'))).toEqual({ ok: false, reason: '이미 가지고 있습니다' });
     const r = buyTraitItem(s, traitItemId('sharpen'));
     expect(r.ok).toBe(false);
     expect(s.shared.traits).toEqual(['tough']);
@@ -106,7 +106,7 @@ describe('150장 3 사기 · 끼우기 · 빼기', () => {
     s.shared.traits = ['sharpen', 'shell'];
     expect(equipTrait(s, 'sharpen')).toBe(true);
     expect(s.evolution.abilities!.detached).toEqual(['sharpen']);
-    expect(traitToggleLock(s, 'shell')).toBe('빈 특성 칸이 없다'); // 칸 1개
+    expect(traitToggleLock(s, 'shell')).toBe('빈 특성 칸이 없습니다'); // 칸 1개
     expect(equipTrait(s, 'shell')).toBe(false);
     expect(equipTrait(s, 'tough')).toBe(false); // 안 가진 것
     s.activeExpedition = {} as never;
@@ -134,7 +134,7 @@ describe('150장 3 진화 특성 우선', () => {
     expect(g).toEqual({ kind: 'new', id: 'el:water', bumped: 'focus' });
     expect(l.detached).toBeUndefined();
     expect(l.equipped).toEqual(['el:water']);
-    expect(abilityGainRow(g, 1, 'hollow')!.value).toContain('집중은 보유 목록으로 뺐다');
+    expect(abilityGainRow(g, 1, 'hollow')!.value).toContain('집중은 보유 목록으로 뺐습니다');
   });
   it('4단계 교체는 칸을 더 안 써서 탈착 특성이 그대로', () => {
     const l = lo(2);

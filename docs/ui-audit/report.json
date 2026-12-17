@@ -1,0 +1,37 @@
+{
+ "states": 120,
+ "problems": [],
+ "allowed": [
+  {
+   "kind": "겹침",
+   "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 광 ↔ button.bha-info.bha-room__statusinfo|상태 설명",
+   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 광 ↔ svg.bha-icon|",
+   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
+   "n": 1
+  },
+  {
+   "kind": "카드 그림 작음",
+   "key": "button.bha-sgcell.bha-sgcell--filled|본체 슬롯 1번 칸 기합 · 진화체 메인 블",
+   "why": "가방 [슬롯] 탭 블록 장착 칸 = C.803 사용자 확정 시안(B1·메인 칸 강조)의 칸·블록 크기 그대로 — 블록 그림을 키우면 시안 배치가 바뀐다(시안 세션 판단, 마스터에 보고)",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 호 ↔ button.bha-info.bha-room__statusinfo|상태 설명",
+   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
+   "n": 1
+  },
+  {
+   "kind": "겹침",
+   "key": "button.bha-room__status|상태 보기: 배부름 80, 컨디션 80, 호 ↔ svg.bha-icon|",
+   "why": "상태 ⓘ 는 상태 박스 안 오른쪽 아래 모서리에 얹는 배치(GDD 104장 2·190장 3, room.css) — ⓘ 가 위라 따로 눌린다",
+   "n": 1
+  }
+ ],
+ "errors": []
+}

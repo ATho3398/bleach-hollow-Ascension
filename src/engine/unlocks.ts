@@ -115,7 +115,7 @@ export function unlockLockText(f: Pick<UnlockNames, 'tierNames' | 'ascension'>, 
 
 /** 잠김 한 줄 (알림·툴팁): "길리안이 되면 장비가 열린다" */
 export function unlockHintText(f: UnlockNames, id: FeatureId): string {
-  return fixParticles(`${unlockWhenText(f, id)} ${featureName(f, id)}이(가) 열린다`);
+  return fixParticles(`${unlockWhenText(f, id)} ${featureName(f, id)}이(가) 열립니다`);
 }
 
 /** 해금 안내 카드 id (engine/tutorial GUIDE_IDS). 타일은 옛 타일 안내(tile-intro)를 그대로 쓴다 */

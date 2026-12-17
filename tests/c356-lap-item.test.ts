@@ -52,7 +52,7 @@ describe('212장 2: 바퀴당 1번 (걷기·전투 공통)', () => {
     expect(exp.lapItems).toEqual([{ lap: 3, itemId: 'heal-salve', where: 'battle' }]);
     expect(useSlotItemOnWalk(s, exp, 'heal-salve')).toMatchObject({ ok: false });
     expect(markLapItem(exp, 'heal-salve', 'walk')).toBe(false);
-    expect(lapItemLine(s, exp)).toContain('이번 바퀴에 이미 썼다');
+    expect(lapItemLine(s, exp)).toContain('이번 바퀴에 이미 썼습니다');
   });
   it('모험 전투는 이번 바퀴에 썼으면 소모품을 싣지 않는다 (앱 연결)', () => {
     const app = read('src/ui/app.ts');

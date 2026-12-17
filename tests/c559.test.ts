@@ -77,6 +77,6 @@ describe('C.559 튜토리얼 각본 블록 = 탄 계열 (GDD 13절 v6.240)', () 
     const src = readFileSync('src/engine/combat/script.ts', 'utf8');
     expect(src).not.toMatch(/faction(Id)? === '(hollow|shinigami)'/);
     expect(src).toMatch(/s\.script\?\.blockFamily/); // C.562 (옛: TS.blockFamily)
-    expect(readFileSync('docs/GDD.md', 'utf8')).toMatch(/튜토리얼 각본 전투의 블록 = 호로 탄/); // v6.243 문구 (옛: '= 탄 계열')
+    expect(readFileSync('docs/gdd/13-tutorial.md', 'utf8')).toMatch(/튜토리얼 각본 전투의 블록 = 호로 탄/); // v6.243 문구 (옛: '= 탄 계열')
   });
 });

@@ -64,11 +64,11 @@ export function photoView(dev: Device, faction: FactionConfig, save: SaveData): 
     await drawing;
     const name = photoFileName(faction.id, date);
     const ok = await savePhoto(canvas, name);
-    showToast({ eyebrow: '사진', title: ok ? '저장했다' : '저장하지 못했다', meta: ok ? name : '이 기기에서 파일 저장을 막았다' }, 0, 2600);
+    showToast({ eyebrow: '사진', title: ok ? '저장했습니다' : '저장하지 못했습니다', meta: ok ? name : '이 기기에서 파일 저장을 막았습니다' }, 0, 2600);
   } });
   saveBtn.dataset.sc = 'photo-save';
-  const hint = el('p', 'bha-faint', choices.length > 1 ? '액자를 고르고 [사진 저장]을 누른다. 기본 액자는 무료이고, 다른 액자는 ' + marketOf(faction).props.skinShop + '에서 산다.' : `기본 액자는 무료다. 다른 액자는 ${marketOf(faction).name}의 ${marketOf(faction).props.skinShop}에서 산다.`);
-  const page = lcdPage(root, { cls: 'bha-photo', cols: 'minmax(0, 1.5fr) minmax(0, 1fr)' }, lcdHead({ title: '사진', sub: '지금 방 모습을 PNG 로 저장한다.' }), [canvas], [el('b', 'bha-label', '액자'), selectLast(frames), hint, saveBtn]);
+  const hint = el('p', 'bha-faint', choices.length > 1 ? '액자를 고르고 [사진 저장]을 누르세요. 기본 액자는 무료이고, 다른 액자는 ' + marketOf(faction).props.skinShop + '에서 삽니다.' : `기본 액자는 무료입니다. 다른 액자는 ${marketOf(faction).name}의 ${marketOf(faction).props.skinShop}에서 삽니다.`);
+  const page = lcdPage(root, { cls: 'bha-photo', cols: 'minmax(0, 1.5fr) minmax(0, 1fr)' }, lcdHead({ title: '사진', sub: '지금 방 모습을 PNG 로 저장합니다.' }), [canvas], [el('b', 'bha-label', '액자'), selectLast(frames), hint, saveBtn]);
   page.app.dataset.frame = frameId ?? 'default';
   void paint();
 }

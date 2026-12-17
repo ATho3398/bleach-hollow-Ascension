@@ -56,11 +56,24 @@ interface PatternBase {
   provisional?: boolean;
 }
 
+/** 일반 적 강공격 칸 (GDD 7-10 v6.614, C.901) */
+interface NormalHeavyPart {
+  heavyCategories?: AttackCategory[];
+  everySeconds: number;
+  castSeconds: number;
+  heavyInAttacks: number;
+  /** 예고 중에도 일반 공격 타이머가 흐른다(밀린 일반 공격은 착탄 뒤 바로) — 막은 강공격이 일반 공격 한 대를 지우지 않게 (C.901) */
+  keepAttackTimer?: boolean;
+}
+
 export type EnemyPattern =
   | (PatternBase & { kind: 'basic' })
   /** 기본 공격 간격(초)을 데이터로 바꾼다. 속공 = 짧게, 단단 = 길게 (한 방 세기는 enemy.attackInAttacks) */
   | (PatternBase & { kind: 'swift'; attackSeconds: number })
   | (PatternBase & { kind: 'sturdy'; attackSeconds: number })
+  /** 일반 적 강공격 (GDD 7-10 v6.614, C.901): 일반 패턴 + 엔진 강공격. 데이터 파일에는 쓰지 않고 전투 시작 때 balance combat.normalHeavy 로 붙인다(withNormalHeavy) */
+  | (PatternBase & NormalHeavyPart & { kind: 'basic' })
+  | (PatternBase & NormalHeavyPart & { kind: 'swift' | 'sturdy'; attackSeconds: number })
   | (PatternBase & {
       kind: 'heavy-seal';
       /** 강공격 순번(한 주기 안 1번째·2번째…)별 분류 (GDD v6 7-10, 임시·provisional). 없거나 모자라면 그 적 category, mixed = 굴림 */
@@ -185,6 +198,10 @@ export interface TraitDef {
   critChance?: number;
   /** skill 공격 블록: 적 체력 구간 강화 (GDD 8-8 v6.162 진화 전 허무 블록, C.531) — 적 체력이 낮을수록 세다. 구간·배율은 balance provisional.combat.foeHpBands */
   foeHpBands?: boolean;
+  /** 진화체 전용 블록 (C.808, GDD 8-7 v6.531 히든 완성형(속성 없음+혼합) 고유 블록): 흡수 후보·테스트 지급·상점에 안 나오고 그 진화체가 되면 1번 칸에 지급된다. 진화체가 바뀌면 사라진다 */
+  formOnly?: boolean;
+  /** 쓰는 순간 속성이 바뀌는 블록 (C.808): 속성 = 진화체 고유 능력 데이터 ability.prism 이 정한다(element 는 화면 기본값), 강화 = enhanceFrom 속성 강화 단계의 평균 */
+  prism?: { enhanceFrom: string[] };
   provisional?: boolean;
 }
 

@@ -80,7 +80,7 @@ describe('85장 5번 우라하라', () => {
     const r = buyWandererItem(s, H, first.id, 200, () => 0);
     expect(r.ok).toBe(true);
     expect(s.shared.tradeCoins).toBe(10_000 - first.price!);
-    expect(buyWandererItem(s, H, first.id, 201)).toEqual({ ok: false, reason: '이미 팔렸다' });
+    expect(buyWandererItem(s, H, first.id, 201)).toEqual({ ok: false, reason: '이미 팔렸습니다' });
     expect(s.runLog.wanderer.at(-1)).toEqual({ at: 200, factionId: 'hollow', kind: 'buy', tier: v.tier, itemId: first.id, price: first.price });
     recordExpedition(s, ended(s, 1), 300); // 15분 안 — 그대로
     expect(s.shared.wanderer.visit).not.toBeNull();
@@ -131,7 +131,7 @@ describe('85장 6번 대기 모드', () => {
     expect(offlineHours(10 * HOUR, 5 * HOUR)).toBe(0);
     expect(offlineHours(Number.NaN, 5 * HOUR)).toBe(0);
   });
-  it('24시간 내내 = 기준량 × 24 × share(10%), 런 로그는 요약 1건, 접속 시각은 그대로(applyAbsence 몫)', () => {
+  it('24시간 내내 = 기준량 × 24 × share(C.773 100%), 런 로그는 요약 1건, 접속 시각은 그대로(applyAbsence 몫)', () => {
     const s = played();
     const gold0 = s.shared.tradeCoins;
     const runs0 = s.runLog.runs.length;
@@ -140,23 +140,24 @@ describe('85장 6번 대기 모드', () => {
     // C.175 (GDD 102-1): 허기 0 에서 100 까지 100/7.5 시간이면 멈춘다 (옛 +60 상한 삭제)
     const act = 100 / BALANCE.provisional.nest.idleHungerPerHour;
     const y = idleYield(act);
-    expect(y.gold).toBe(Math.floor(IX.fullHour.gold * act * IX.share));
+    expect(y.gold).toBe(Math.floor(IX.fullHour.gold * act * IX.rateMin));
     expect(r.gold).toBe(y.gold);
-    expect(s.shared.tradeCoins - gold0).toBe(y.gold);
-    expect(r.laps).toBe(Math.floor(IX.fullHour.laps * act * IX.share));
+    expect(s.shared.tradeCoins - gold0 - s.runLog.gear.filter((g) => g.source === 'idle' && g.kind === 'autoSell').reduce((a, g) => a + ((g as { gold?: number }).gold ?? 0), 0)).toBe(y.gold); // C.773: 가방이 차면 장비는 바로 판매(그 골드는 따로)
+    expect(r.laps).toBe(Math.floor(IX.fullHour.laps * act * IX.rateMin));
     expect(s.runLog.idle).toHaveLength(1);
     expect(s.runLog.runs).toHaveLength(runs0); // 원정·전투 기록을 낱낱이 쌓지 않는다 (88장 7번)
     expect(s.lastSeenAt).toBe(1_000_000);
   });
-  it('걸음은 다음 진화에 필요한 만큼까지만(진화는 다음 원정 귀환 때), 노력치는 상한 안에서', () => {
+  it('C.915: 대기 보상에 걸음·노력치 없음 (GDD 3-8 v6.631)', () => {
     const s = played();
     const need = BALANCE.provisional.evolution.stepsNeeded[0]!;
     s.evolution.steps = need - 5;
+    const ev0 = JSON.stringify(s.evolution.ev);
     const r = settleIdle(s, s.lastSeenAt + 24 * HOUR)!;
-    expect(r.steps).toBe(5);
-    expect(s.evolution.steps).toBe(need);
-    expect(s.evolution.tierIndex).toBe(0);
-    expect(r.ev).toBeGreaterThan(0);
+    expect(r.steps).toBe(0);
+    expect(s.evolution.steps).toBe(need - 5);
+    expect(r.ev).toBe(0);
+    expect(JSON.stringify(s.evolution.ev)).toBe(ev0);
   });
   it('짧은 부재(10분 미만)·원정 중간 저장·첫 원정 전에는 돌지 않는다', () => {
     const s = played();
@@ -203,10 +204,10 @@ describe('85장 11번 배치 프리셋 (덱 삭제)', () => {
     const s = owned();
     const cells = [null, 'prey-nest-a', null, 'rest-a', 'prey-nest-a', null, null, null, null, null, null, null];
     expect(saveTilePreset(s, '사냥', cells)).toEqual({ ok: true, index: 0 });
-    expect(saveTilePreset(s, '', cells.map((c, i) => (i >= 1 && i <= 4 ? 'rest-a' : null)))).toEqual({ ok: false, reason: '가진 장수보다 많다' });
-    expect(saveTilePreset(s, 'x', Array(12).fill(null))).toEqual({ ok: false, reason: '놓은 타일이 없다' });
+    expect(saveTilePreset(s, '', cells.map((c, i) => (i >= 1 && i <= 4 ? 'rest-a' : null)))).toEqual({ ok: false, reason: '가진 장수보다 많습니다' });
+    expect(saveTilePreset(s, 'x', Array(12).fill(null))).toEqual({ ok: false, reason: '놓은 타일이 없습니다' });
     s.tiles.collection['prey-nest-a'] = 20;
-    expect(saveTilePreset(s, 'x', [null, ...Array(9).fill('prey-nest-a'), null, null])).toEqual({ ok: false, reason: '배치는 최대 8칸이다' });
+    expect(saveTilePreset(s, 'x', [null, ...Array(9).fill('prey-nest-a'), null, null])).toEqual({ ok: false, reason: '배치는 최대 8칸입니다' });
     for (let i = 0; i < 4; i++) expect(saveTilePreset(s, `p${i}`, cells).ok).toBe(true);
     expect(saveTilePreset(s, 'over', cells)).toEqual({ ok: false, reason: `프리셋은 ${BALANCE.provisional.tilePresets.max}개까지` });
     expect(tilePresetsFor(s.tiles, 'hollow').map((p) => p.preset.name)[0]).toBe('사냥');
@@ -284,7 +285,7 @@ describe('86장 보관함', () => {
 
 describe('세이브 형식 41→42 (61장: 마이그레이션 없음)', () => {
   it('형식·문턱 44(C.150 장비로 올림), 프리셋·보관함 소모품·상인·런 로그 wanderer/idle 이 저장·불러오기로 남고 깨진 값은 정리', () => {
-    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([129, 87]); // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188 // C.184 // C.181: 먹이 한도로 49. C.167: 해방 칸 폐지로 45
+    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([141, 87]); // C.777 형식 131 // C.767 형식 130 // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188 // C.184 // C.181: 먹이 한도로 49. C.167: 해방 칸 폐지로 45
     const s = newSaveData('hollow', 1);
     s.tiles.collection = { 'rest-a': 1 };
     saveTilePreset(s, 'p', [null, 'rest-a', ...Array(10).fill(null)]);

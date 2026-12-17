@@ -22,7 +22,7 @@ describe('흡수 [흡수] 버튼 (173장 1)', () => {
 
 describe('같은 종류 (173장 3)', () => {
   it('특성 고르기: 후보 목록이 남은 높이 고정', () => {
-    expect(read('src/ui/absorbView.ts')).toContain("el('div', 'bha-stack bha-absorb__cands')");
+    expect(read('src/ui/absorbView.ts')).toContain("el('div', 'bha-absorb__cands bha-absorb__cands--cards')"); // C.801 카드 한 줄
     expect(lcd).toContain('.bha-absorbpage .bha-lcdpage__col > .bha-absorb__cands { flex: 1 1 0;');
   });
   it('바퀴 끝 창: 안 글이 바뀌는 창은 높이 고정 → [귀환]·[한 바퀴 더] 자리 고정', () => {

@@ -117,25 +117,25 @@ describe('C.323 CloudSync (가짜 Firebase)', () => {
     expect(d.sync.state().status).toBe('synced');
   });
 
-  it('이메일 로그인·가입·비밀번호 잊음: 같은 동기화 흐름, 실패는 ~다 문구', async () => {
+  it('이메일 로그인·가입·비밀번호 잊음: 같은 동기화 흐름, 실패는 합니다체 문구(C.912)', async () => {
     const store = memStore();
     writeSlotSave(store, newSaveData('hollow', 1), 1);
     const server = new FakeServer();
     const fb = deviceBackend(server);
     const d = device(store, fb);
-    expect(await d.sync.emailAction('login', 'nope', 'secret1')).toBe('이메일 주소가 올바르지 않다.');
-    expect(await d.sync.emailAction('login', 'a@b.co', '123')).toBe('비밀번호는 6자 이상이어야 한다.');
-    expect(await d.sync.emailAction('login', 'a@b.co', 'wrongpw')).toBe('이메일이나 비밀번호가 맞지 않다.');
+    expect(await d.sync.emailAction('login', 'nope', 'secret1')).toBe('이메일 주소가 올바르지 않습니다.');
+    expect(await d.sync.emailAction('login', 'a@b.co', '123')).toBe('비밀번호는 6자 이상이어야 합니다.');
+    expect(await d.sync.emailAction('login', 'a@b.co', 'wrongpw')).toBe('이메일이나 비밀번호가 맞지 않습니다.');
     expect(d.sync.state().user).toBeNull();
-    expect(await d.sync.emailAction('signup', 'taken@b.co', 'secret1')).toBe('이미 가입된 이메일이다. [로그인]을 누른다.');
+    expect(await d.sync.emailAction('signup', 'taken@b.co', 'secret1')).toBe('이미 가입된 이메일입니다. [로그인]을 누르세요.');
     expect(await d.sync.emailAction('reset', 'a@b.co', '')).toBeNull();
     expect(await d.sync.emailAction('login', ' a@b.co ', 'secret1')).toBeNull();
     await flushAsync();
     expect(d.sync.state().user?.email).toBe('a@b.co');
     expect(server.slotsOf('e-a@b.co')).toEqual([1]); // 빈 계정 — 기기 세이브가 그 계정 것 (②)
-    expect(authErrorText({ code: 'auth/too-many-requests' })).toBe('시도가 너무 많다. 잠시 뒤 다시 한다.');
-    expect(authErrorText(new Error('?'))).toBe('로그인하지 못했다. 잠시 뒤 다시 한다.');
-    for (const t of Object.values(AUTH_ERROR_TEXT)) expect(t).toMatch(/다\.$/);
+    expect(authErrorText({ code: 'auth/too-many-requests' })).toBe('시도가 너무 많습니다. 잠시 뒤 다시 하세요.');
+    expect(authErrorText(new Error('?'))).toBe('로그인하지 못했습니다. 잠시 뒤 다시 하세요.');
+    for (const t of Object.values(AUTH_ERROR_TEXT)) expect(t).toMatch(/(니다|세요)\.$/);
   });
 
   it('너무 큰 세이브는 올리지 않고 알린다 · 기기에는 그대로', async () => {
@@ -186,12 +186,12 @@ describe('C.323 구조·문구·배포', () => {
     expect(rules).toContain('allow read, write: if false');
     expect(CLOUD_TEXT_MAX_BYTES).toBe(900_000);
   });
-  it('설정 기타 탭에 로그인 줄 하나 — 버튼 하나(로그인 전 Google 로그인 / 뒤 로그아웃) + 설명은 ~다 체', () => {
+  it('설정 기타 탭에 로그인 줄 하나 — 버튼 하나(로그인 전 Google 로그인 / 뒤 로그아웃) + 설명은 합니다체(C.912)', () => {
     const view = src('src/ui/cloudView.ts');
     expect(view).toContain("s.user.anonymous ? '계정 연동' : '로그아웃') : 'Google 로그인'"); // C.325: 게스트는 [계정 연동]
     const texts = [...view.matchAll(/'([^']*다\.)'/g)].map((m) => m[1]!);
     expect(texts.length).toBeGreaterThan(5);
-    for (const t of texts) expect(t).not.toMatch(/요\.|습니다|하세요/);
+    for (const t of texts) expect(t).toMatch(/(니다|세요)\.$/); // C.912: 상황 안내 = 합니다체
     const settings = src('src/ui/settingsView.ts');
     expect(settings).toContain("panel('로그인', cloudNodes.button, cloudNodes.emailButton, cloudNodes.retryButton, cloudNodes.hint)");
     expect(view).toContain("'이메일 로그인'"); // C.325: 둘째 버튼 이름은 cloudSecondLabel (게스트면 [로그아웃])
@@ -203,6 +203,6 @@ describe('C.323 구조·문구·배포', () => {
   });
   it('종족 분기 하드코딩 없음 · 세이브 형식 그대로', () => {
     for (const f of ['src/cloudSave.ts', 'src/cloudFirebase.ts', 'src/ui/cloudView.ts']) expect(src(f)).not.toMatch(/=== 'hollow'|=== 'shinigami'/);
-    expect(SAVE_FORMAT_VERSION).toBe(129); // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326
+    expect(SAVE_FORMAT_VERSION).toBe(141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326
   });
 });

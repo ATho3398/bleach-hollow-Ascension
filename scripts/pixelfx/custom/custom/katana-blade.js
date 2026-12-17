@@ -158,19 +158,20 @@ function sparkArm(s) {
   return 5 * (1 - ease.inQuad((s - 0.4) / 0.6));
 }
 /** 빛 번짐·칼끝 별: 칼 좌표 → 화면 좌표 함수 toScreen 으로 찍음(별 팔은 화면 기준 + 모양) */
+/** o.zoom(기본 1) = 확대해 찍은 판(katana-blade-diag 큰 판)에서 번짐 반지름·별 크기도 같은 배율로 */
 export function drawGlint(p, t, o, toScreen) {
-  const hx = glintHead(t);
+  const hx = glintHead(t), z = o.zoom ?? 1;
   if (hx !== null) {
     const ey = (x) => spineY(x, o.sori) - width(x) + 0.5;
     const tx = Math.max(GS, hx - glintTail(t) + 2), [ax, ay] = toScreen(tx, ey(tx)), [bx, by] = toScreen(hx, ey(hx));
     const fin = Math.min(1, (hx - GS) / 14); // 출발할 때 번짐이 하바키에 안 묻게 서서히
-    if (hx - tx > 1) p.glowLine(ax, ay, bx, by, 3.5, hex("#cfe6ff"), 0.55 * fin); // 꼬리 번짐
-    p.glow(bx, by, 5.5, hex("#ffffff"), 0.9 * fin); // 머리 번짐
+    if (hx - tx > 1) p.glowLine(ax, ay, bx, by, 3.5 * z, hex("#cfe6ff"), 0.55 * fin); // 꼬리 번짐
+    p.glow(bx, by, 5.5 * z, hex("#ffffff"), 0.9 * fin); // 머리 번짐
   }
   const arm = sparkArm(seg(t % meta.duration, SPARK[0], SPARK[1]));
   if (arm > 0.3) {
     const a = Math.min(1, arm / 5), [x, y] = toScreen(XT - 1.5, spineY(XT, o.sori) - 0.8);
-    sparkle(p, x, y, 1 + arm, hex("#ffffff"), hex("#9fd2ff"), 0.6 * a);
+    sparkle(p, x, y, (1 + arm) * z, hex("#ffffff"), hex("#9fd2ff"), 0.6 * a);
   }
 }
 

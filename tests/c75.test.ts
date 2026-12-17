@@ -183,7 +183,7 @@ describe('32-1 6·7번: 사냥터 강도 일원화, 스토리 화·보스·등�
   it('등급전 보유자 (코딩 F, GDD 11-2 v6.445): ★ 대신 번호 R·A — No.10 R200 → No.1 R575 · A 2.0, 위 번호일수록 높다', () => {
     const byRank = [...RANK_HOLDERS].sort((a, b) => a.rank - b.rank);
     expect(holderRA(byRank[0]!).R).toBeCloseTo(575, 6);
-    expect(holderRA(byRank[0]!).A).toBeCloseTo(2, 6);
+    expect(holderRA(byRank[0]!).A).toBeCloseTo(2.6, 6); // C.908 topA 2.0 → 2.6
     expect(holderRA(byRank[byRank.length - 1]!)).toEqual({ R: 200, A: 1 });
     for (let i = 1; i < byRank.length; i++) expect(holderRA(byRank[i]!).R).toBeLessThan(holderRA(byRank[i - 1]!).R);
   });
@@ -239,7 +239,7 @@ describe('32-1 4·8번: ★ 열림(세이브)·마이그레이션·런 로그', 
     expect(s.evolution.tierIndex).toBe(3);
     expect(defaultDifficulty(s)).toBe(4);
     s.difficulty.last = 3;
-    const r = performRebirth(s, null, 5);
+    const r = performRebirth(s, 5);
     expect(r.ok).toBe(true);
     expect(s.evolution.tierIndex).toBe(0);
     expect(s.difficulty.unlocked).toBe(5); // C.640: 환생해도 ★5 '다 키운 몸' 까지 유지
@@ -300,7 +300,7 @@ describe('32-1 9번: 종족 분기 없음·표시 문구는 종족 설정', () =
       expect(difficultyText(f, 3)).toBe('★3');
       expect(difficultyLabels(f).locked).toContain('{tier}');
     }
-    expect(difficultyLabels({ difficulty: undefined })).toEqual({ name: '난이도', star: '★', recommended: '권장', locked: '{tier}단계에 열린다', peak: '다 키운 몸', peakFoe: '노력치·블록을 다 키운 {tier}단계({name})' });
+    expect(difficultyLabels({ difficulty: undefined })).toEqual({ name: '난이도', star: '★', recommended: '권장', locked: '{tier}단계에 열립니다', peak: '다 키운 몸', peakFoe: '노력치·블록을 다 키운 {tier}단계({name})' });
   });
   it('출발 화면: ★ 버튼 5개(잠김 자물쇠·권장 태그), 상태 막대는 마지막 단계 기준으로 고정', () => {
     const pv = src('src/ui/planView.ts');
@@ -372,8 +372,8 @@ describe('32-1 10번: 연속 클리어 (같은 ★ 클리어마다 다음 원정
   // GDD 193장 11 (C.307): 한 줄은 말로, 가산 % 는 ⓘ(difficultyDetail)
   it('출발 화면 한 줄: "★3 · 연속 4번째 · 권장 — 적이 3단계(아쥬커스)보다 조금 세고 보상이 늘어난다" + ⓘ 수치', () => {
     const f = getFaction('hollow');
-    expect(difficultyInfo(f, 3, 2, 4)).toBe('★3 · 연속 4번째 · 권장 — 적이 3단계(아쥬커스)보다 조금 세고 보상이 늘어난다');
-    expect(difficultyInfo(f, 1, 0, 0)).toBe('★1 · 권장 — 적이 1단계(호로)만큼 세다');
+    expect(difficultyInfo(f, 3, 2, 4)).toBe('★3 · 연속 4번째 · 권장 — 적이 3단계(아쥬커스)보다 조금 세고 보상이 늘어납니다');
+    expect(difficultyInfo(f, 1, 0, 0)).toBe('★1 · 권장 — 적이 1단계(호로)만큼 셉니다');
     expect(difficultyDetail(f, 3, 4).lines.slice(0, 3)).toEqual(['적 기준: 3단계(아쥬커스) · +20%', '식량·노력치: +70%', '골드: +28%']);
     expect(src('src/ui/planView.ts')).toContain('h.streak');
   });

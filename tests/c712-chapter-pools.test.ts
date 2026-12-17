@@ -43,6 +43,7 @@ describe('C.712 챕터 적 풀', () => {
 describe('C.712 챕터 보스 어려움 첫 클리어 = 영웅 장신구 1개', () => {
   it('어려움 보스 스테이지 첫 클리어만 · 두 번째·일반 = 없음', () => {
     const s = newSaveData('hollow', 0);
+    { s.shared.unlocks.gear = 0; s.shared.unlocks.weapon = 0; } // C.840: 장비·무기 해금 뒤 (해금 전엔 드롭 없음)
     migrateStarsToAdventure(s.adventure, 3); // 일반 1챕터 다 깸 → 어려움 1챕터 열림
     for (const id of ['1-1', '1-2', '1-3']) settleStageClear(s.adventure, id, 'hard');
     const n0 = s.shared.gear.items.length;

@@ -28,6 +28,19 @@ export type FamilyMotionKind = (typeof FAMILY_MOTION_KINDS)[number];
 export const DEFAULT_MAX_CHAIN = 3;
 
 /** 계열의 한 단계 기술 (GDD 17-3, 이름·수치 provisional). multiplier 는 위력 배율(기존 체인 ×1.0/×2.2/×3.6 을 이어받음), bonus 는 그 단계에 붙는 추가 효과 */
+/** 색 고르는 기본 스킨 (C.875) */
+export interface SkinColorsDef {
+  /** 묶음 id (스킨 look.group) */
+  group: string;
+  /** 카드 이름 */
+  name: string;
+  /** 진화체 단계 (1부터 — 스킨 창 중분류) */
+  tier: number;
+  colors: { id: string; skin: string; name: string; element?: string; rig: string }[];
+  /** 이 카드가 대신하는 옛 외형 스킨 id (GDD 15절, C.884): 목록·추첨·상점에서 빠지고(retired) 옛 세이브에서 입고 있었으면 첫 색(colors[0].skin)으로 보인다. 그 단계의 단계 모델(테스트 모드 'n단계' 카드)도 이 카드가 대신한다 */
+  replaces?: string[];
+}
+
 export interface FamilySkillConfig {
   name: string;
   /** 이 단계만 다른 연출 종류 (C.63, GDD 28장 13번 — 예: 호로 탄 3단계 세로 오스큐라스 = 빔). 없으면 계열 fx */
@@ -212,12 +225,8 @@ export interface AscensionConfig {
 
 /** 환생 (GDD 22-1·22-7): 버튼·확인·연출 문구 */
 export interface RebirthConfig {
-  /** 버튼·화면 이름 */
+  /** 버튼·화면 이름. 연출·확인·결과 문구는 종족 무관 src/data/rebirthCopy.json (C.866 — 옛 cutin·rebornText '1단계 호로부터 다시 시작' 폐기) */
   name: string;
-  /** 연출 첫 줄 (몸이 풀려 처음으로 돌아간다) */
-  cutin: string;
-  /** 연출 끝 줄 (호로 "1단계 호로부터 다시 시작", 사신 "1단계 혼백부터 다시 시작" — GDD 14-6 감성 문구 금지) */
-  rebornText: string;
 }
 
 /** 해방 수련 (GDD 22-4·22-5): 화면 제목·상대 이름·완료 문구·종목별 이름과 설명 (사신판 먹이사슬 = 영자 모으기·대허 피하기) */
@@ -492,6 +501,8 @@ export interface FactionConfig {
   evolveFx?: EvolvePixelFx;
   /** 새 세이브 시작 외형 후보 (GDD 51): 스킨 id 목록. 기본 외형과 함께 균등 추첨한다. 없거나 비면 기본 외형만 */
   startLooks?: string[];
+  /** 시작 스킨 (GDD 15절 '시작 모습', C.850): null·없음 = 없음. 있으면 새 세이브는 추첨(startLooks) 없이 이 스킨을 보유·장착하고 시작한다. 없으면 startLooks 추첨(없으면 기본 외형) */
+  startSkin?: string | null;
   /** 단계 외형 표 (GDD 53): 단계 번호(문자열) → 진화 순간 노력치 순위로 고르는 스킨 id. stat = 1위 능력치별, pairs = 1·2위 쌍(순서 무관, 먼저 판정). 없으면 기존 단계 그림 */
   /** 진화체 외형 표 (GDD 54): 진화체 id → 스킨 id 목록(둘 이상이면 진화 때 하나를 뽑아 look 에 고정). tierLooks 보다 먼저 본다. 없으면 tierLooks → 기존 단계 그림 */
   formLooks?: Record<string, string[]>;
@@ -503,6 +514,9 @@ export interface FactionConfig {
   /** 캐릭터 스킨 진화체 중분류 (GDD 5절 '캐릭터 스킨 분류' v6.044): 이름 + 묶는 단계(1부터). 없으면 단계 이름(tierNames + 깬 뒤 그림 단계 ascension.lookName)마다 한 칸.
    *  진화체별로 외형이 같은 종족(사신)은 여기에 적는다. 초월자 칸은 엔진이 끝에 붙인다 */
   skinGroups?: { id: string; name: string; tiers: number[] }[];
+  /** 색 고르는 기본 스킨 (GDD 15절 '시작 모습·색 고르기', C.875): 스킨 창에 카드 하나(name) — 누르면 색 칩 줄. colors 하나 = 스킨 하나(skin id, 그림 rig).
+   *  element 가 있는 색은 그 속성 누적 흡수(lifeElementAbsorbs)가 기준(BALANCE.provisional.skinUnlock)에 닿아야 열린다(잠긴 칩). 없으면 처음부터 열림(시작 스킨). null = 이 묶음 없음 */
+  skinColors?: SkinColorsDef | null;
   /** lookUnit (GDD 8-5 v6.096, C.470) = 이 단계 진화체의 정체성·도감 칸 = 외형 모델(속성은 그 모델의 색 변형). name = 이름 틀({model} 모델 이름 · {tier} 단계 이름).
    *  능력치 모델 칸(stat·pairs)에만 이름 틀을 쓰고, forms 로 정한 칸(히든)은 진화체 이름 그대로. 없으면 지금처럼 진화체 id 단위 */
   tierLooks?: Record<string, { stat: Partial<Record<StatId, string>>; pairs?: { stats: [StatId, StatId]; look: string }[]; forms?: Record<string, string>; elementSuffix?: string[]; lookUnit?: { name: string } }>;
@@ -574,8 +588,6 @@ export interface FactionConfig {
   matchupText: { strong: string; weak: string };
   /** 진화 임박 알림 문구 (GDD 20-5 v4.1): 남은 걸음 20% / 10% 순간 한 번씩 */
   evolutionNearText: [string, string];
-  /** 튜토리얼 원정 흡수 직후 치명상 카드 (GDD 134장 2, C.211): 1~2장 */
-  tutorialWound: { title: string; body: string }[];
   /** 둥지 / 대원실 (GDD 7장) */
   nestName: string;
   /** 둥지 행동 이름 (GDD 7장): 먹이 / 재우기 / 교감(참백도 손질) */
@@ -614,6 +626,8 @@ export interface FactionConfig {
   weaponArt?: string;
   /** 장비 화면 문구 (GDD 108장 6번): 화면·방 버튼 이름(title), 소모품 칸 이름(battleSlot). 없으면 '장비'·'소모품' */
   gearScreen?: { title?: string; battleSlot?: string };
+  /** 사망 이유 문장 (GDD 3-6 v6.605, C.894 provisional): 부활 확인 창 첫 줄. 이유는 런 로그에서 읽는다(deathReasonOf) — unknown = 기록 없음(옛 세이브) */
+  deathReasons: Record<DeathReason | 'unknown', string>;
   /** 해방 (GDD 22-5): 이름·컷인·풀릴 때 문구 */
   liberation: LiberationConfig;
   ascension: AscensionConfig;
@@ -663,6 +677,10 @@ export function extrasErrors(where: string, v: unknown): string[] {
   return errs;
 }
 
+/** 사망 이유 (GDD 3-6 v6.605, C.894): time = 빈사 시간이 다 됨 · hp = 빈사 중 전투에서 져 체력 0 · exhausted = 빈사 중 모험에서 배부름이 바닥나 쓰러짐 · abandoned = 빈사 중 이어 하지 못한 모험(패배 정산) */
+export const DEATH_REASONS = ['time', 'hp', 'exhausted', 'abandoned'] as const;
+export type DeathReason = (typeof DEATH_REASONS)[number];
+
 export function parseFactionConfig(raw: unknown): FactionConfig {
   const errors: string[] = [];
   const r = (raw ?? {}) as Record<string, unknown>;
@@ -707,6 +725,8 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
     }
   }
   if (r.weaponArt !== undefined && !isString(r.weaponArt)) errors.push('weaponArt: 비어 있지 않은 그림 키여야 한다');
+  const dr = (r.deathReasons ?? {}) as Record<string, unknown>;
+  for (const k of [...DEATH_REASONS, 'unknown']) if (!isString(dr[k])) errors.push(`deathReasons.${k}: 비어 있지 않은 문자열이어야 한다`);
   if (r.gearScreen !== undefined) {
     const gs = r.gearScreen as Record<string, unknown>;
     if (typeof gs !== 'object' || gs === null || Array.isArray(gs)) errors.push('gearScreen: { title?, battleSlot? }');
@@ -811,8 +831,7 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
   const mt = (r.matchupText ?? {}) as Record<string, unknown>;
   if (!isString(mt.strong) || !isString(mt.weak)) errors.push('matchupText: { strong, weak } 문자열');
   if (!isStringTuple(r.evolutionNearText, 2)) errors.push('evolutionNearText: 문자열 2개');
-  const tw = r.tutorialWound;
-  if (!Array.isArray(tw) || tw.length < 1 || tw.length > 2 || !tw.every((c) => isRec(c) && isString(c.title) && isString(c.body))) errors.push('tutorialWound: { title, body } 1~2장');
+  if (r.tutorialWound !== undefined) errors.push('tutorialWound: 삭제됨 — 치명상 카드 대사는 src/data/tutorial/lines.json wound.N (C.918)');
   if (r.maxChain !== undefined && !(Number.isInteger(r.maxChain) && (r.maxChain as number) >= 1)) errors.push('maxChain: 1 이상 정수');
   if (r.emblem !== undefined && !isString(r.emblem)) errors.push('emblem: 비어 있지 않은 문자열이어야 한다');
   if (r.logo !== undefined && !isString(r.logo)) errors.push('logo: 비어 있지 않은 문자열이어야 한다');
@@ -844,12 +863,18 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
   }
   if (r.genderLookFromTier !== undefined && !(typeof r.genderLookFromTier === 'number' && Number.isInteger(r.genderLookFromTier) && r.genderLookFromTier >= 1)) errors.push('genderLookFromTier: 1 이상 정수(단계 번호)');
   if (r.startLooks !== undefined && !(Array.isArray(r.startLooks) && r.startLooks.every((x) => isString(x)))) errors.push('startLooks: 스킨 id 문자열 목록');
+  if (r.startSkin !== undefined && r.startSkin !== null && !isString(r.startSkin)) errors.push('startSkin: 스킨 id 문자열 또는 null(없음)');
   if (r.formLooks !== undefined && !(isRec(r.formLooks) && Object.values(r.formLooks).every((v) => Array.isArray(v) && v.length > 0 && v.every((x) => isString(x))))) errors.push('formLooks: { 진화체 id: [스킨 id, …](비어 있지 않게) }');
   if (r.specialLooks !== undefined) {
     const ok = (v: unknown) => isRec(v) && isString(v.id) && isString(v.name) && isString(v.look) && [v.toTierIndex, v.minBondCare, v.bonusEv].every((n) => typeof n === 'number' && Number.isInteger(n) && n >= 0);
     if (!Array.isArray(r.specialLooks) || !r.specialLooks.every(ok)) errors.push('specialLooks: [{ id, name, toTierIndex, minBondCare, look, bonusEv }] (숫자는 0 이상 정수)');
   }
   if (r.skinGroups !== undefined && !(Array.isArray(r.skinGroups) && r.skinGroups.length > 0 && r.skinGroups.every((g) => isRec(g) && isString(g.id) && isString(g.name) && Array.isArray(g.tiers) && g.tiers.every((n) => typeof n === 'number' && Number.isInteger(n) && n >= 1)))) errors.push('skinGroups: [{ id, name, tiers: [단계 번호(1부터)] }] (비어 있지 않게)');
+  if (r.skinColors !== undefined && r.skinColors !== null) {
+    const c = r.skinColors as Record<string, unknown>;
+    const okColor = (v: unknown) => isRec(v) && isString(v.id) && isString(v.skin) && isString(v.name) && isString(v.rig) && (v.element === undefined || isString(v.element));
+    if (!(isRec(c) && isString(c.group) && isString(c.name) && typeof c.tier === 'number' && Number.isInteger(c.tier) && c.tier >= 1 && Array.isArray(c.colors) && c.colors.length > 0 && c.colors.every(okColor) && (c.replaces === undefined || (Array.isArray(c.replaces) && c.replaces.every((x) => isString(x)))))) errors.push('skinColors: { group, name, tier, colors: [{ id, skin, name, element?, rig }], replaces?: [스킨 id] }');
+  }
   if (r.tierLooks !== undefined) {
     const tl = r.tierLooks;
     const okLook = (v: unknown) => isString(v);
@@ -934,7 +959,7 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
   if (lb.formNameKey !== undefined && !RELEASE_KEYS.includes(lb.formNameKey as string)) errors.push('liberation.formNameKey: name | final');
   if (asc.formNameKey !== undefined && !RELEASE_KEYS.includes(asc.formNameKey as string)) errors.push('ascension.formNameKey: name | final');
   const rb = (r.rebirth ?? {}) as Record<string, unknown>;
-  for (const k of ['name', 'cutin', 'rebornText']) if (!isString(rb[k])) errors.push(`rebirth.${k}: 비어 있지 않은 문자열이어야 한다`);
+  for (const k of ['name']) if (!isString(rb[k])) errors.push(`rebirth.${k}: 비어 있지 않은 문자열이어야 한다`);
   const tr = (r.training ?? {}) as Record<string, unknown>;
   for (const k of ['title', 'foe', 'completeText']) if (!isString(tr[k])) errors.push(`training.${k}: 비어 있지 않은 문자열이어야 한다`);
   const tg = (tr.games ?? {}) as Record<string, unknown>;
@@ -979,7 +1004,7 @@ export function difficultyLabels(f: Pick<FactionConfig, 'difficulty'>): { name: 
   const d = f.difficulty ?? {};
   // peak·peakFoe = '다 키운 몸' ★ 이름·적 기준 문구({tier} = 마지막 단계 번호, {name} = 그 단계 이름) (GDD 6-8 v6.367, C.640)
   return {
-    name: d.name ?? '난이도', star: d.star ?? '★', recommended: d.recommended ?? '권장', locked: d.locked ?? '{tier}단계에 열린다',
+    name: d.name ?? '난이도', star: d.star ?? '★', recommended: d.recommended ?? '권장', locked: d.locked ?? '{tier}단계에 열립니다',
     peak: d.peak ?? '다 키운 몸', peakFoe: d.peakFoe ?? '노력치·블록을 다 키운 {tier}단계({name})',
   };
 }
@@ -1003,7 +1028,7 @@ export function towerLabels(f: Pick<FactionConfig, 'tower'>): TowerLabels {
   const t = f.tower ?? {};
   return {
     name: t.name ?? '도전의 탑', floor: t.floor ?? '{n}층', finalBossName: t.finalBossName ?? '탑의 주인',
-    locked: t.locked ?? '스토리 모험 1챕터 보스를 잡으면 열린다', desc: t.desc ?? '한 층이 한 판이다. 체력 가득으로 시작하고 져도 잃는 것이 없다.',
+    locked: t.locked ?? '스토리 모험 1챕터 보스를 잡으면 열립니다', desc: t.desc ?? '한 층이 한 판이다. 체력 가득으로 시작하고 져도 잃는 것이 없다.',
   };
 }
 

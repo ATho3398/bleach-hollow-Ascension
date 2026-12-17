@@ -1,0 +1,53 @@
+{
+  "errors": [],
+  "screens": {
+    "월드맵": {
+      "file": "01-worldmap.png",
+      "boxes": 7,
+      "moved": 0,
+      "sample": []
+    },
+    "스테이지 창": {
+      "file": "02-stage.png",
+      "boxes": 50,
+      "moved": 0,
+      "sample": []
+    },
+    "걷기": {
+      "file": "03-walk.png",
+      "boxes": 19,
+      "moved": 0,
+      "sample": []
+    },
+    "결과": {
+      "file": "04-result.png",
+      "boxes": 8,
+      "moved": 0,
+      "sample": []
+    },
+    "시장": {
+      "file": "05-market.png",
+      "boxes": 7,
+      "moved": 0,
+      "sample": []
+    },
+    "상점": {
+      "file": "06-shop.png",
+      "boxes": 25,
+      "moved": 0,
+      "sample": []
+    },
+    "도감": {
+      "file": "07-dex.png",
+      "boxes": 200,
+      "moved": 0,
+      "sample": []
+    },
+    "탑": {
+      "file": "08-tower.png",
+      "boxes": 6,
+      "moved": 0,
+      "sample": []
+    }
+  }
+}

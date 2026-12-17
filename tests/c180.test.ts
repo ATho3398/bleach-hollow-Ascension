@@ -40,17 +40,17 @@ describe('4 장비 → 가방', () => {
   it('두 종족 모두 보관함 이름 = 가방', () => {
     for (const f of FACTIONS) expect(roomOf(f).props.chest).toBe('가방');
   });
-  it('가방 탭 = 장비 · 슬롯 · 타일 · 물건 · 스킨 · 기타 (장비 첫 탭, 펫은 장비 탭 안 — 241-D 3), 물건 분류에 장비 없음', () => {
+  it('가방 탭 = 무기 · 장비 · 펫 · 슬롯 · 타일 · 소모품 · 스킨 (C.793 — 펫 위 탭, 기타는 소모품 하위 탭), 물건 분류에 장비 없음', () => {
     const lcd = read('src/ui/lcdScreens.ts');
-    expect(lcd).toMatch(/\{ id: 'gear', label: equipTitle\(faction\)[^\n]*\{ id: 'slots'[^\n]*\{ id: 'tiles'[^\n]*\{ id: 'items'[^\n]*\{ id: 'skin'[^\n]*\{ id: 'material'/);
-    expect(lcd).not.toMatch(/\{ id: 'pet', label: '펫'/);
+    expect(lcd).toMatch(/\{ id: 'gear', label: equipTitle\(faction\)[^\n]*\{ id: 'pet', label: '펫'[^\n]*\{ id: 'slots'[^\n]*\{ id: 'tiles'[^\n]*\{ id: 'items'[^\n]*\{ id: 'skin'/);
+    expect(lcd).not.toMatch(/\{ id: 'material'/);
     expect(lcd).toMatch(/tab: 'gear', traits/);
     expect(bagGroupOf({ id: 'g1', category: 'equipment' })).toBeNull(); // C.239: 소모품 탭에 장비 없음
   });
   it('방 [가방] 버튼은 종족 설정 이름, 화면 문구에 보관함 없음', () => {
     // C.259 (GDD 177장): 빈사 띠의 [가방]·[상점] 버튼은 띠와 함께 삭제 — 방 가방 물건 이름이 종족 설정(room.props.chest)
     expect(read('src/ui/roomView.ts')).toMatch(/name: room\.props\[p\]/);
-    for (const p of ['src/shop.ts', 'src/inventory.ts', 'src/data/help/guides.json', 'src/data/help/screens.json']) {
+    for (const p of ['src/shop.ts', 'src/inventory.ts', 'src/data/help/guides.json', 'src/data/tutorial/lines.json', 'src/data/help/screens.json']) { // C.918 대사 = lines.json
       const code = read(p).split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
       expect(code.match(/['"`][^'"`\n]*보관함[^'"`\n]*['"`]/g)).toBeNull();
     }

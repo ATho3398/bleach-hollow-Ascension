@@ -133,14 +133,23 @@ export interface CloudBackend {
   signOut(): Promise<void>;
   /** 계정 세이브 읽기: 목록 문서 + 목록에 있는 슬롯 원문. 옛 문서면 legacy */
   readAccount(uid: string): Promise<CloudRead>;
-  /** 계정 세이브 쓰기(한 묶음): 목록 문서 + 바뀐 슬롯 원문(put) + 없어진 슬롯(del) */
-  writeAccount(uid: string, meta: CloudAccountMeta, put: readonly CloudSlotDoc[], del: readonly number[]): Promise<void>;
+  /**
+   * 계정 세이브 쓰기(한 묶음): 목록 문서 + 바뀐 슬롯 원문(put) + 없어진 슬롯(del).
+   * expect = 이 기기가 알고 있는 서버 판(목록 문서 savedAt, 문서 없음 = null) — 주면 서버 판이 그것과 같을 때만 쓴다(트랜잭션).
+   * 다르면(다른 기기가 그 사이 올렸다) 아무것도 쓰지 않고 code = CLOUD_STALE_CODE 오류 (C.904 — 모르는 판을 덮지 않는다). 안 주면 검사 없이 쓴다
+   */
+  writeAccount(uid: string, meta: CloudAccountMeta, put: readonly CloudSlotDoc[], del: readonly number[], expect?: number | null): Promise<void>;
   readActive(uid: string): Promise<ActiveDevice | null>;
   writeActive(uid: string, d: ActiveDevice): Promise<void>;
   watchActive(uid: string, cb: (d: ActiveDevice | null) => void): () => void;
   /** 서버 보안 규칙 판 알아보기 (권한 거부 때만): 슬롯 원문 문서(users/{uid}/slots/1) 읽기 — 새 규칙은 본인이면 허용, 옛 규칙(C.615 까지)은 하위 경로가 없어 거절 */
   probeRules?(uid: string): Promise<CloudRulesProbe>;
 }
+
+/** 쓰려는데 서버 판이 이 기기가 아는 판과 다르다 (writeAccount expect 불일치) — 오류가 아니라 '다시 읽어 맞추라'는 신호 */
+export const CLOUD_STALE_CODE = 'bha/server-changed';
+/** 서버 판이 달라 다시 맞추기를 연달아 이만큼 하고도 안 맞으면(목록 문서가 깨져 판을 읽을 수 없는 경우) 검사 없이 쓴다 */
+export const CLOUD_STALE_MAX = 2;
 
 /** 규칙 판 알아보기 결과: current = 새 규칙(슬롯 문서 읽힘) · outdated = 옛 규칙(슬롯 문서 읽기도 거절) · unknown = 알 수 없음(연결 등) */
 export type CloudRulesProbe = 'current' | 'outdated' | 'unknown';
@@ -162,6 +171,10 @@ export const CLOUD_OWNER_KEY = 'bha-cloud-owner';
 export const CLOUD_DEBOUNCE_MS = 3000;
 export const CLOUD_MAX_WAIT_MS = 15000;
 export const CLOUD_RETRY_MS: readonly number[] = [5000, 15000, 30000, 60000, 120000];
+/** 켤 때 로딩에서 로그인·계정 판 확인을 기다리는 최대 시간 = 로딩 상한(bootArt BOOT_PRELOAD_MAX_MS 가 이 값을 쓴다) (GDD 16-4 v6.618, C.905 — provisional 8초, 옛 5초). 넘으면 이 기기 세이브로 처음 화면(v6.579 규칙) */
+export const CLOUD_BOOT_WAIT_MS = 8000;
+/** 켤 때 기다린 결과: none = 로그인 기억 없음(SDK 안 받음) · ready = 확인 끝 · timeout = 시간 초과 · offline = 연결 없음/불러오기 실패 */
+export type CloudBootResult = 'none' | 'ready' | 'timeout' | 'offline';
 /** 슬롯 원문 최대 바이트 — Firestore 문서 1MiB 한도 아래 (firestore.rules 의 text.size() 한도와 같은 뜻) */
 export const CLOUD_TEXT_MAX_BYTES = 900_000;
 /** 계정 공용 키 최대 바이트 (목록 문서 안) */
@@ -204,7 +217,7 @@ export function cloudErrorCode(e: unknown): string {
 
 /** 코드별 쉬운 말 (GDD 232장 1) */
 export const CLOUD_ERROR_LABEL: Readonly<Record<string, string>> = {
-  'permission-denied': '거절됨 — 서버 보안 규칙이 이 버전과 맞지 않는다(Firebase 콘솔에서 firestore.rules 를 다시 게시해야 함)',
+  'permission-denied': '거절됨 — 서버 보안 규칙이 이 버전과 맞지 않습니다(Firebase 콘솔에서 firestore.rules 를 다시 게시해야 합니다)',
   'not-found': '데이터베이스 없음',
   'failed-precondition': '데이터베이스 없음',
   unavailable: '연결 불안정',
@@ -213,8 +226,8 @@ export const CLOUD_ERROR_LABEL: Readonly<Record<string, string>> = {
 export const CLOUD_ERROR_SDK_LABEL = '불러오기 실패(앱 다시 열기)';
 /** 권한 거부 + 규칙 판을 알아봤을 때 (GDD 16-4 실패 표시) */
 export const CLOUD_RULES_LABEL: Readonly<Record<Exclude<CloudRulesProbe, 'unknown'>, string>> = {
-  outdated: '거절됨 — 서버 보안 규칙이 옛 판이다(슬롯 문서 읽기도 거절). Firebase 콘솔 > Firestore Database > 규칙에 새 firestore.rules 를 붙여 넣고 [게시]해야 함',
-  current: '거절됨 — 서버 규칙은 새 판인데 이 계정의 쓰기가 막혔다(로그인 계정을 확인)',
+  outdated: '거절됨 — 서버 보안 규칙이 옛 판입니다(슬롯 문서 읽기도 거절). Firebase 콘솔 > Firestore Database > 규칙에 새 firestore.rules 를 붙여 넣고 [게시]해야 합니다',
+  current: '거절됨 — 서버 규칙은 새 판인데 이 계정의 쓰기가 막혔습니다(로그인 계정을 확인)',
 };
 
 /** 설정 '로그인' 줄에 붙는 실패 설명: "권한 없음 — … 다시 게시해야 한다 · permission-denied" · SDK 준비 실패 "불러오기 실패(앱 다시 열기) · TypeError" · 그 밖 "알 수 없음(코드)" */
@@ -224,6 +237,33 @@ export function cloudErrorText(err: CloudError): string {
   const rules = err.code === 'permission-denied' && err.rules && err.rules !== 'unknown' ? CLOUD_RULES_LABEL[err.rules] : null;
   const label = rules ?? CLOUD_ERROR_LABEL[err.code];
   return label ? `${label} · ${err.code}` : `알 수 없음(${err.code})`;
+}
+
+/** 실패 알림(화면 토스트)용 짧은 이유 (GDD 16-4 실패 표시, C.904 — 합니다체) */
+export const CLOUD_ERROR_SHORT: Readonly<Record<string, string>> = {
+  'permission-denied': '권한 없음',
+  unauthenticated: '로그인 만료',
+  'not-found': '데이터베이스 없음',
+  'failed-precondition': '데이터베이스 없음',
+  unavailable: '연결 불안정',
+  'deadline-exceeded': '응답 없음',
+  'resource-exhausted': '사용량 초과',
+};
+export const CLOUD_ERROR_TOAST_TITLE: Readonly<Record<CloudError['stage'], string>> = {
+  sdk: '클라우드 연결을 불러오지 못했습니다.',
+  auth: '로그인하지 못했습니다.',
+  read: '클라우드 세이브를 불러오지 못했습니다.',
+  write: '클라우드 저장에 실패했습니다.',
+  device: '클라우드에 이 기기를 등록하지 못했습니다.',
+};
+/** 실패 알림 한 벌: 제목 '클라우드 저장에 실패했습니다. (권한 없음)' + 다음에 할 일 */
+export function cloudErrorToast(err: CloudError): { title: string; meta: string } {
+  const why = err.stage === 'sdk' ? '불러오기 실패' : (CLOUD_ERROR_SHORT[err.code] ?? err.code);
+  const meta = err.code === 'permission-denied'
+    ? 'Firebase 콘솔에 보안 규칙을 다시 게시해야 합니다. 이 기기에는 저장됩니다.'
+    : err.code === 'unauthenticated' ? '로그아웃한 뒤 다시 로그인해 주십시오. 이 기기에는 저장됩니다.'
+    : '이 기기에는 저장됩니다. 잠시 뒤 다시 시도합니다.';
+  return { title: `${CLOUD_ERROR_TOAST_TITLE[err.stage]} (${why})`, meta };
 }
 
 /** 콘솔 한 줄용 메시지 정리 (GDD 232장 3): uid·이메일을 지우고 짧게 */
@@ -651,34 +691,34 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Firebase 인증 오류 코드 → 화면 문구 (text-style '~다') */
 export const AUTH_ERROR_TEXT: Readonly<Record<string, string>> = {
-  'auth/invalid-email': '이메일 주소가 올바르지 않다.',
-  'auth/user-not-found': '이메일이나 비밀번호가 맞지 않다.',
-  'auth/wrong-password': '이메일이나 비밀번호가 맞지 않다.',
-  'auth/invalid-credential': '이메일이나 비밀번호가 맞지 않다.',
-  'auth/invalid-login-credentials': '이메일이나 비밀번호가 맞지 않다.',
-  'auth/email-already-in-use': '이미 가입된 이메일이다. [로그인]을 누른다.',
-  'auth/weak-password': '비밀번호는 6자 이상이어야 한다.',
-  'auth/too-many-requests': '시도가 너무 많다. 잠시 뒤 다시 한다.',
-  'auth/network-request-failed': '연결을 확인한다.',
-  'auth/user-disabled': '쓸 수 없는 계정이다.',
-  'auth/operation-not-allowed': '이 로그인 방법이 꺼져 있다.',
-  'auth/admin-restricted-operation': '게스트 로그인이 아직 꺼져 있다.', // GDD 222장 2 — 창에서는 '로그인 없이 하기로 계속' 과 함께
-  'auth/missing-password': '비밀번호를 적는다.',
+  'auth/invalid-email': '이메일 주소가 올바르지 않습니다.',
+  'auth/user-not-found': '이메일이나 비밀번호가 맞지 않습니다.',
+  'auth/wrong-password': '이메일이나 비밀번호가 맞지 않습니다.',
+  'auth/invalid-credential': '이메일이나 비밀번호가 맞지 않습니다.',
+  'auth/invalid-login-credentials': '이메일이나 비밀번호가 맞지 않습니다.',
+  'auth/email-already-in-use': '이미 가입된 이메일입니다. [로그인]을 누르세요.',
+  'auth/weak-password': '비밀번호는 6자 이상이어야 합니다.',
+  'auth/too-many-requests': '시도가 너무 많습니다. 잠시 뒤 다시 하세요.',
+  'auth/network-request-failed': '연결을 확인하세요.',
+  'auth/user-disabled': '쓸 수 없는 계정입니다.',
+  'auth/operation-not-allowed': '이 로그인 방법이 꺼져 있습니다.',
+  'auth/admin-restricted-operation': '게스트 로그인이 아직 꺼져 있습니다.', // GDD 222장 2 — 창에서는 '로그인 없이 하기로 계속' 과 함께
+  'auth/missing-password': '비밀번호를 적으세요.',
   // 팝업 (GDD 199장 1): 누른 뒤 SDK 를 받느라 늦게 열리면 브라우저가 막는다 — 이제 SDK 가 받아져 있어 한 번 더 누르면 바로 열린다
-  'auth/popup-blocked': '팝업이 막혔다. 한 번 더 누른다.',
-  'auth/popup-closed-by-user': '로그인을 그만뒀다.',
-  'auth/cancelled-popup-request': '로그인을 그만뒀다.',
-  'auth/user-cancelled': '로그인을 그만뒀다.',
-  'auth/unauthorized-domain': '이 주소에서는 로그인할 수 없다.',
+  'auth/popup-blocked': '팝업이 막혔습니다. 한 번 더 누르세요.',
+  'auth/popup-closed-by-user': '로그인을 그만뒀습니다.',
+  'auth/cancelled-popup-request': '로그인을 그만뒀습니다.',
+  'auth/user-cancelled': '로그인을 그만뒀습니다.',
+  'auth/unauthorized-domain': '이 주소에서는 로그인할 수 없습니다.',
   // 계정 연동 (GDD 16-4)
-  'auth/provider-already-linked': '이미 연동한 로그인 방법이다.',
-  'auth/credential-already-in-use': '이미 쓰는 계정이다.',
-  'auth/requires-recent-login': '다시 로그인한 뒤 연동한다.',
+  'auth/provider-already-linked': '이미 연동한 로그인 방법입니다.',
+  'auth/credential-already-in-use': '이미 쓰는 계정입니다.',
+  'auth/requires-recent-login': '다시 로그인한 뒤 연동하세요.',
 };
-export const AUTH_ERROR_DEFAULT = '로그인하지 못했다. 잠시 뒤 다시 한다.';
+export const AUTH_ERROR_DEFAULT = '로그인하지 못했습니다. 잠시 뒤 다시 하세요.';
 /** 연동 거절 (GDD 199장 3): 그 계정에 세이브가 이미 있다 */
 /** 연동하려는 계정에 진행이 있다 (③ 확인 창 제목 위 문구) */
-export const LINK_TAKEN_TEXT = '이 계정에는 이미 저장된 진행이 있다.';
+export const LINK_TAKEN_TEXT = '이 계정에는 이미 저장된 진행이 있습니다.';
 
 export function authErrorText(err: unknown): string {
   const code = (err as { code?: unknown } | null)?.code;
@@ -716,9 +756,9 @@ export interface CloudHost {
 }
 
 /** 로그아웃 결과 문구 (CloudSync.signOut): null = 됨 */
-export const SIGN_OUT_UNSENT_TEXT = '마지막 진행을 올리지 못했다. 연결을 확인한 뒤 다시 로그아웃한다.';
-export const SWITCH_UNSENT_TEXT = '지금 계정의 마지막 진행을 올리지 못했다. 연결을 확인한 뒤 다시 한다.';
-export const SWITCH_OFFLINE_TEXT = '연결된 뒤 계정을 바꾼다.';
+export const SIGN_OUT_UNSENT_TEXT = '마지막 진행을 올리지 못했습니다. 연결을 확인한 뒤 다시 로그아웃하세요.';
+export const SWITCH_UNSENT_TEXT = '지금 계정의 마지막 진행을 올리지 못했습니다. 연결을 확인한 뒤 다시 하세요.';
+export const SWITCH_OFFLINE_TEXT = '연결된 뒤 계정을 바꾸세요.';
 
 /** 로그인·올리기·내려받기·계정 바꾸기의 상태 기계. 화면(app.ts)은 persist 때 schedule(), 연결되면 onOnline(), 설정 화면은 state()·signIn()·signOut()·switchAccount()·onChange() 만 쓴다 */
 export class CloudSync {
@@ -752,7 +792,21 @@ export class CloudSync {
   private claimed = false;
   private lastClaimAt = 0;
   private lastError: CloudError | null = null;
+  /** 화면에 이미 알린 실패('단계:코드') — 같은 실패는 재시도마다 다시 알리지 않는다. 성공하면 지운다 */
+  private toldError: string | null = null;
+  /** 이 기기가 아는 서버 판(목록 문서 savedAt, 문서 없음 = null, 아직 모름 = undefined) — 쓸 때 이 판 위에만 쓴다 */
+  private serverAt: number | null | undefined = undefined;
+  /** 서버 판이 달라 다시 맞춘 횟수(연속) */
+  private staleStreak = 0;
   private retrying = false;
+  /** 켤 때 기다림 (ready): 첫 확인이 끝나면 부른다 */
+  private bootWaiters: (() => void)[] = [];
+  /** 켤 때 시작한 첫 맞추기를 아직 끝내지 않았다 */
+  private bootSyncPending = false;
+  /** 켤 때 로그인 기억(또는 리다이렉트 결과)이 있어 확인을 시작했다 */
+  private bootStarted = false;
+  /** 로딩 화면 기다림이 시간 초과로 끝났다 — 그 뒤 도착한 첫 맞추기는 플레이 중 슬롯을 덮지 않는다 (C.865) */
+  private bootLate = false;
 
   constructor(private readonly host: CloudHost) {
     this.device = deviceIdOf(host.storage);
@@ -779,7 +833,68 @@ export class CloudSync {
       this.user = pref;
       if (!readOwner(this.host.storage)) writeOwner(this.host.storage, { uid: pref.uid, anonymous: pref.anonymous });
     }
-    if (pref || redirect) void this.loadOrRetry();
+    if (pref || redirect) {
+      this.bootStarted = true;
+      this.bootSyncPending = true;
+      void this.loadOrRetry();
+    }
+  }
+
+  /**
+   * 켤 때 로딩 화면 (GDD 16-4 v6.579, C.865): start() 뒤 로그인 확인·계정 판 맞추기가 끝날 때까지(최대 timeoutMs) 기다린다.
+   * 로그인 기억이 없으면 바로 'none'(SDK 를 받지 않는다). 시간 초과면 그 뒤 늦게 끝난 첫 맞추기가 열어 둔 슬롯을 덮지 않는다
+   */
+  ready(timeoutMs: number = CLOUD_BOOT_WAIT_MS): Promise<CloudBootResult> {
+    if (!this.bootStarted) return Promise.resolve('none');
+    if (this.bootSettled()) return Promise.resolve(this.bootResult());
+    return new Promise((resolve) => {
+      let done = false;
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        this.bootLate = true;
+        resolve('timeout');
+      }, timeoutMs);
+      this.bootWaiters.push(() => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve(this.bootResult());
+      });
+    });
+  }
+
+  /** 켤 때 로딩 화면을 띄울 일이 있나 — 로그인 기억이 있고 확인이 아직 안 끝났다 */
+  booting(): boolean {
+    return this.bootStarted && !this.bootSettled();
+  }
+
+  /** 켤 때 확인이 끝났나: 로그인이 풀렸다·막혔다·서버 판을 맞췄다·불러오기/읽기 실패 */
+  private bootSettled(): boolean {
+    if (this.deciding) return false;
+    return !this.user || this.blockedBy !== null || this.blocked || this.serverKnown || this.failed !== null;
+  }
+
+  private bootResult(): CloudBootResult {
+    return this.failed ? 'offline' : 'ready';
+  }
+
+  private checkBoot(): void {
+    if (!this.bootWaiters.length || !this.bootSettled()) return;
+    const ws = this.bootWaiters;
+    this.bootWaiters = [];
+    for (const w of ws) w();
+  }
+
+  /** 첫 맞추기를 마쳤다(받기·올리기·그대로 어느 쪽이든) — 늦은 도착 보호를 끈다 */
+  private endBootSync(): void {
+    this.bootSyncPending = false;
+    this.bootLate = false;
+  }
+
+  /** 시간 초과 뒤 늦게 끝난 첫 맞추기인데 슬롯을 열어 플레이 중이다 = 덮으면 안 된다 */
+  private lateWhilePlaying(): boolean {
+    return this.bootLate && this.bootSyncPending && this.host.current().slot !== 0;
   }
 
   warm(): void {
@@ -812,6 +927,13 @@ export class CloudSync {
     this.lastError = { code, stage };
     const raw = typeof e === 'object' && e !== null && typeof (e as { message?: unknown }).message === 'string' ? (e as { message: string }).message : String(e);
     console.warn(`[클라우드] ${stage} 실패: ${code} — ${scrubCloudMessage(raw, this.user?.uid ?? null)}`);
+    // 화면에도 이유를 알린다 (C.904 — 실기기에서 설정을 열지 않아도 원인을 알게). 오프라인은 정상 상황이라 알리지 않는다(상태 줄 '오프라인')
+    const key = `${stage}:${code}`;
+    if (this.host.online() && this.toldError !== key) {
+      this.toldError = key;
+      const t = cloudErrorToast(this.lastError);
+      this.notify(t.title, t.meta);
+    }
   }
 
   /** 로그인 실패 기록 (그만둠은 남기지 않는다) — 로그인 줄에 '로그인 단계' 로 보인다 */
@@ -873,6 +995,7 @@ export class CloudSync {
   }
 
   private emit(): void {
+    this.checkBoot();
     for (const cb of [...this.listeners]) cb();
   }
 
@@ -910,7 +1033,7 @@ export class CloudSync {
   }
 
   private async runAuth(o: { quiet?: boolean }, fn: (b: CloudBackend) => Promise<void>): Promise<string | null> {
-    if (this.signingIn || this.deciding) return '로그인을 확인하는 중이다. 잠시 뒤 다시 한다.';
+    if (this.signingIn || this.deciding) return '로그인을 확인하는 중입니다. 잠시 뒤 다시 하세요.';
     this.signingIn = true;
     this.emit();
     try {
@@ -921,7 +1044,7 @@ export class CloudSync {
       const code = (e as { code?: unknown } | null)?.code;
       this.recordAuthError(e);
       const text = typeof code === 'string' && AUTH_ERROR_TEXT[code] ? AUTH_ERROR_TEXT[code] : this.host.online() ? AUTH_ERROR_DEFAULT : AUTH_ERROR_TEXT['auth/network-request-failed']!;
-      if (!o.quiet) this.notify(typeof code === 'string' && AUTH_CANCEL_CODES.has(code) ? '로그인을 그만뒀다' : '로그인하지 못했다', text);
+      if (!o.quiet) this.notify(typeof code === 'string' && AUTH_CANCEL_CODES.has(code) ? '로그인을 그만뒀습니다' : '로그인하지 못했습니다', text);
       return text;
     } finally {
       this.signingIn = false;
@@ -934,13 +1057,13 @@ export class CloudSync {
    * 진행이 있으면 ③: 기기에 진행이 없으면 묻지 않고 그 계정으로, 있으면 confirm 을 돌려준다(화면이 확인 창 → [계속]이면 기기 진행을 버리고 그 계정 데이터로)
    */
   async linkAccount(kind: LinkKind, email = '', password = ''): Promise<LinkOutcome> {
-    if (!this.user?.anonymous) return { ok: false, text: '게스트 계정일 때만 연동한다.' };
+    if (!this.user?.anonymous) return { ok: false, text: '게스트 계정일 때만 연동합니다.' };
     const e = email.trim();
     if (kind === 'email') {
       if (!EMAIL_RE.test(e)) return { ok: false, text: AUTH_ERROR_TEXT['auth/invalid-email']! };
       if (password.length < 6) return { ok: false, text: AUTH_ERROR_TEXT['auth/weak-password']! };
     }
-    if (this.signingIn || this.deciding) return { ok: false, text: '로그인을 확인하는 중이다. 잠시 뒤 다시 한다.' };
+    if (this.signingIn || this.deciding) return { ok: false, text: '로그인을 확인하는 중입니다. 잠시 뒤 다시 하세요.' };
     this.signingIn = true;
     this.emit();
     try {
@@ -950,7 +1073,7 @@ export class CloudSync {
         this.user = r.user;
         writeJson(this.host.storage, CLOUD_PREF_KEY, r.user);
         writeOwner(this.host.storage, { uid: r.user.uid, anonymous: false });
-        this.notify('계정을 연동했다', r.user.name ?? r.user.email ?? undefined);
+        this.notify('계정을 연동했습니다', r.user.name ?? r.user.email ?? undefined);
         return { ok: true, moved: false };
       }
       if (r.hasSave && deviceHasProgress(this.host.storage)) {
@@ -960,13 +1083,13 @@ export class CloudSync {
             await r.switchTo();
           } catch (err) {
             this.discardConfirmed = false;
-            this.notify('로그인하지 못했다', authErrorText(err));
+            this.notify('로그인하지 못했습니다', authErrorText(err));
           }
         } };
       }
       this.discardConfirmed = true; // 기기에 진행이 없거나 그 계정이 비었다 — 물을 것이 없다
       await r.switchTo();
-      if (!r.hasSave) this.notify('그 계정으로 옮겼다', '이 기기의 진행이 그 계정에 저장된다.');
+      if (!r.hasSave) this.notify('그 계정으로 옮겼습니다', '이 기기의 진행이 그 계정에 저장됩니다.');
       return { ok: true, moved: true };
     } catch (err) {
       this.discardConfirmed = false;
@@ -983,7 +1106,7 @@ export class CloudSync {
     const e = email.trim();
     if (!EMAIL_RE.test(e)) return AUTH_ERROR_TEXT['auth/invalid-email']!;
     if (kind !== 'reset' && password.length < 6) return AUTH_ERROR_TEXT['auth/weak-password']!;
-    if (this.signingIn || this.deciding) return '로그인을 확인하는 중이다. 잠시 뒤 다시 한다.';
+    if (this.signingIn || this.deciding) return '로그인을 확인하는 중입니다. 잠시 뒤 다시 하세요.';
     this.signingIn = true;
     this.emit();
     try {
@@ -1006,7 +1129,7 @@ export class CloudSync {
    * 로그인이 되면 onAuth 가 ④(그 계정 데이터로)·⑤(빈 슬롯부터)를 한다. 같은 계정을 고르면 그대로
    */
   async switchAccount(kind: 'google' | 'email', email = '', password = ''): Promise<string | null> {
-    if (!this.user || this.user.anonymous) return '로그인한 계정일 때만 바꾼다.';
+    if (!this.user || this.user.anonymous) return '로그인한 계정일 때만 바꿉니다.';
     if (!this.host.online()) return SWITCH_OFFLINE_TEXT;
     if (!(await this.uploadBeforeLeave())) return SWITCH_UNSENT_TEXT;
     return kind === 'google' ? this.signIn({ quiet: true }) : this.emailAction('login', email, password);
@@ -1066,12 +1189,16 @@ export class CloudSync {
     this.claimed = false;
     this.claiming = false;
     this.serverKnown = false;
+    this.toldError = null;
+    this.staleStreak = 0;
+    if (changed) this.serverAt = undefined;
     if (changed) {
       this.blockedBy = null;
       this.dirty = false;
       this.clearTimers();
     }
     if (!u) {
+      this.endBootSync();
       this.dirty = false;
       this.blockedBy = null;
       this.deciding = false;
@@ -1127,9 +1254,9 @@ export class CloudSync {
 
   /** [다시 이 기기에서 하기]: 차지한 뒤 서버 판과 맞춘다. 돌려주는 값 = 실패 문구(없으면 null) */
   async reclaim(): Promise<string | null> {
-    if (!this.user) return '로그인이 풀렸다.';
+    if (!this.user) return '로그인이 풀렸습니다.';
     const ok = await this.claim();
-    if (!ok) return this.host.online() ? '다시 차지하지 못했다. 잠시 뒤 다시 한다.' : '연결을 확인한다.';
+    if (!ok) return this.host.online() ? '다시 차지하지 못했습니다. 잠시 뒤 다시 하세요.' : '연결을 확인하세요.';
     void this.syncWithServer();
     return null;
   }
@@ -1174,7 +1301,30 @@ export class CloudSync {
   onVisible(): void {
     if (!this.user || !this.backend || this.blockedBy || !this.host.online()) return;
     if (this.now() - this.lastClaimAt < CLOUD_RECLAIM_MIN_MS) return;
-    void this.claim();
+    void this.returnToDevice();
+  }
+
+  /**
+   * 복귀 = 켜짐(다시 차지). 단 차지하기 전에 활성 기기를 읽어 본다 (C.904): 잠들어 있던 사이 다른 기기가 이 계정을 썼으면(감시 알림은 잠든 탭에 오지 않는다)
+   * 서버에 그 기기의 진행이 있다 — 차지한 뒤 서버 판을 다시 읽어 맞추기 전에는 올리지 않는다. 옛 코드는 읽지 않고 차지만 해서 이 기기의 옛 진행이 서버 판을 덮었다(연동 안 됨의 원인)
+   */
+  private async returnToDevice(): Promise<void> {
+    const b = this.backend;
+    const u = this.user;
+    if (!b || !u) return;
+    this.lastClaimAt = this.now(); // 읽는 동안 겹쳐 부르지 않게
+    let other = true; // 못 읽으면 썼을 수 있다고 본다
+    try {
+      const d = await b.readActive(u.uid);
+      other = !!d && d.device !== this.device;
+    } catch {
+      other = true;
+    }
+    if (this.user?.uid !== u.uid || this.blockedBy) return; // 그 사이 감시 알림으로 막혔으면 스스로 차지하지 않는다(핑퐁 방지)
+    if (other) this.serverKnown = false;
+    const ok = await this.claim();
+    if (this.user?.uid !== u.uid || this.blockedBy) return;
+    if (other && (ok || this.host.online())) await this.syncWithServer();
   }
 
   private async judgeActiveOnline(): Promise<void> {
@@ -1217,10 +1367,12 @@ export class CloudSync {
     if (this.user?.uid !== u.uid || this.blockedBy) return;
     this.failed = null;
     if (this.lastError?.stage === 'read' || this.lastError?.stage === 'sdk') this.lastError = null;
+    if (this.toldError?.startsWith('read:') || this.toldError?.startsWith('sdk:')) this.toldError = null;
+    this.serverAt = read ? (read.kind === 'legacy' ? read.doc.savedAt : read.account.meta.savedAt) : null;
     const server = normalizeRead(read);
     if (accountTooNew(server)) {
       this.blocked = true;
-      this.notify('더 새 버전의 세이브다', '앱을 새로 고친 뒤 이어 한다.');
+      this.notify('더 새 버전의 세이브입니다', '앱을 새로 고친 뒤 이어 하세요.');
       this.emit();
       return;
     }
@@ -1239,19 +1391,19 @@ export class CloudSync {
     const hasLocal = deviceHasProgress(st);
     if (owner && !owner.anonymous) {
       // ④⑤: 정식 계정 A → B. A 는 바꾸기 전에 올렸다(switchAccount) — 서버에 A 것으로 남는다. B 데이터가 있으면 그것, 없으면 빈 슬롯부터
-      this.takeAccount(u, server, hasServer ? '그 계정의 세이브를 불러왔다' : '새 계정으로 시작한다', legacy);
+      this.takeAccount(u, server, hasServer ? '그 계정의 세이브를 불러왔습니다' : '새 계정으로 시작합니다', legacy);
       return;
     }
     // 로그인 없이·게스트로 만든 기기 진행
     if (!hasLocal) {
-      this.takeAccount(u, server, hasServer ? '그 계정의 세이브를 불러왔다' : null, legacy);
+      this.takeAccount(u, server, hasServer ? '그 계정의 세이브를 불러왔습니다' : null, legacy);
       return;
     }
     if (!hasServer) {
       // ②: 빈 계정 — 기기 진행이 그대로 그 계정 것
       writeOwner(st, { uid: u.uid, anonymous: u.anonymous });
       this.serverKnown = true;
-      this.notify('이 기기의 진행을 계정에 저장한다', u.anonymous ? undefined : (u.name ?? u.email ?? undefined));
+      this.notify('이 기기의 진행을 계정에 저장합니다', u.anonymous ? undefined : (u.name ?? u.email ?? undefined));
       this.dirty = true;
       void this.flush();
       return;
@@ -1275,17 +1427,18 @@ export class CloudSync {
           /* 그래도 이 기기에서는 로그아웃 */
         }
         this.onAuth(null);
-        this.notify('로그인을 취소했다', '이 기기의 진행은 그대로다.');
+        this.notify('로그인을 취소했습니다', '이 기기의 진행은 그대로입니다.');
         return;
       }
     }
-    this.takeAccount(u, server, '그 계정의 세이브를 불러왔다', legacy);
+    this.takeAccount(u, server, '그 계정의 세이브를 불러왔습니다', legacy);
   }
 
   /** 이 기기를 그 계정 것으로: 기기 데이터를 지우고 서버 판을 쓴다(없으면 빈 슬롯). 주인·맞춘 판 기록 */
   private takeAccount(u: CloudUser, server: CloudAccount | null, toast: string | null, legacy = false): void {
     const st = this.host.storage;
     const empty: CloudAccount = { meta: { v: CLOUD_ACCOUNT_VERSION, format: SAVE_FORMAT_VERSION, savedAt: 0, device: '', build: '', base: null, slots: [], common: {} }, slots: [] };
+    this.endBootSync();
     const res = applyAccountToDevice(st, server ?? empty, { nowMs: this.now(), keepTutorial: keepTutorialFor(st, u) });
     if (res !== 'ok') return this.applyFailed(res);
     this.cache.clear();
@@ -1318,13 +1471,24 @@ export class CloudSync {
     const synced = this.readSynced();
     const plan = decideSameAccount(server, { hashes: hashesOfLocal(local.slots), latestAt: Math.max(0, ...local.slots.map((s) => s.savedAt)) }, synced && synced.uid === u.uid ? synced : null, this.device);
     this.serverKnown = true;
+    const late = this.lateWhilePlaying();
+    this.endBootSync();
+    if (late && (plan === 'download' || plan === 'download-keep-device') && server) {
+      // 로딩 화면 시간 초과 뒤 늦게 도착한 계정 판(C.865): 이어하기로 이미 플레이 중 — 덮지 않는다. 서버 판은 슬롯 백업(cloud)에 한 벌 남기고 이 기기 진행을 올린다
+      stashAccountCopy(st, server, this.now());
+      this.writeSynced({ uid: u.uid, savedAt: server.meta.savedAt, hashes: hashesOf(server), legacyLocalAt: null }); // 서버 판 기준으로 다른 슬롯만 올린다
+      this.notify('이 기기의 진행으로 이어 합니다', '늦게 받은 클라우드 판은 슬롯 백업에 남았습니다.');
+      this.dirty = true;
+      void this.flush();
+      return;
+    }
     if (plan === 'download' || plan === 'download-keep-device') {
       const res = applyAccountToDevice(st, server!, { keepBackups: true, nowMs: this.now() });
       if (res !== 'ok') return this.applyFailed(res);
       this.cache.clear();
       this.markSyncedToDevice(u, server);
       this.dirty = false;
-      this.notify('다른 기기의 진행을 불러왔다', plan === 'download-keep-device' ? '이 기기에 있던 세이브는 슬롯 백업에 남았다.' : undefined);
+      this.notify('다른 기기의 진행을 불러왔습니다', plan === 'download-keep-device' ? '이 기기에 있던 세이브는 슬롯 백업에 남았습니다.' : undefined);
       this.emit();
       this.host.onReplaced();
       if (legacy) this.uploadNow();
@@ -1344,8 +1508,8 @@ export class CloudSync {
   private applyFailed(res: ApplyAccountResult): void {
     if (res === 'newer') {
       this.blocked = true;
-      this.notify('더 새 버전의 세이브다', '앱을 새로 고친 뒤 이어 한다.');
-    } else this.notify('세이브를 저장하지 못했다', '저장 공간을 확인한다.');
+      this.notify('더 새 버전의 세이브입니다', '앱을 새로 고친 뒤 이어 하세요.');
+    } else this.notify('세이브를 저장하지 못했습니다', '저장 공간을 확인하세요.');
     this.emit();
   }
 
@@ -1398,7 +1562,7 @@ export class CloudSync {
     const commonText = JSON.stringify(local.common);
     if (local.slots.some((s) => utf8Bytes(s.text) > CLOUD_TEXT_MAX_BYTES) || utf8Bytes(commonText) > CLOUD_COMMON_MAX_BYTES) {
       this.dirty = false;
-      if (!this.tooBig) this.notify('세이브가 너무 커 올리지 못했다', '이 기기에는 저장됐다.');
+      if (!this.tooBig) this.notify('세이브가 너무 커 올리지 못했습니다', '이 기기에는 저장됐습니다.');
       this.tooBig = true;
       return;
     }
@@ -1406,7 +1570,18 @@ export class CloudSync {
     const prev = synced && synced.uid === u.uid ? synced : null;
     const hashes = hashesOfLocal(local.slots);
     const put: CloudSlotDoc[] = local.slots.filter((s) => prev?.hashes?.[String(s.slot)] !== s.hash).map((s) => ({ slot: s.slot, format: SAVE_FORMAT_VERSION, savedAt: s.savedAt, text: s.text }));
-    const del = Object.keys(prev?.hashes ?? {}).map(Number).filter((n) => !local.slots.some((s) => s.slot === n));
+    // 없어진 슬롯만 서버에서 지운다 — 원문은 있는데 열 수 없는(깨진) 슬롯은 서버 원문을 남긴다 (C.904: 기기 쪽 손상이 서버 사본까지 지우지 않게)
+    const gone = (n: number): boolean => {
+      try {
+        return this.host.storage.getItem(slotKey(n)) === null;
+      } catch {
+        return false;
+      }
+    };
+    const missing = Object.keys(prev?.hashes ?? {}).map(Number).filter((n) => !local.slots.some((s) => s.slot === n));
+    const del = missing.filter(gone);
+    // 남긴 슬롯은 맞춘 판 기록에도 남겨, 나중에 정말 지우면 그때 서버에서도 지운다
+    for (const n of missing) if (!del.includes(n)) hashes[String(n)] = prev!.hashes![String(n)]!;
     const nowMs = this.now();
     const meta: CloudAccountMeta = {
       v: CLOUD_ACCOUNT_VERSION, format: SAVE_FORMAT_VERSION, savedAt: nowMs, device: this.device, build: this.host.build, base: prev?.savedAt ?? null,
@@ -1426,17 +1601,29 @@ export class CloudSync {
     this.emit();
     try {
       if (this.blockedBy) throw new Error('blocked');
-      await b.writeAccount(u.uid, meta, put, del);
+      // 이 기기가 아는 서버 판 위에만 쓴다 — 그 사이 다른 기기가 올렸으면 덮지 않고 다시 읽어 맞춘다 (C.904)
+      await b.writeAccount(u.uid, meta, put, del, this.staleStreak >= CLOUD_STALE_MAX ? undefined : this.serverAt);
       if (this.user?.uid === u.uid) {
         this.writeSynced({ uid: u.uid, savedAt: nowMs, hashes, legacyLocalAt: null });
+        this.serverAt = nowMs;
+        this.staleStreak = 0;
         this.failed = null;
         this.lastError = null;
+        this.toldError = null;
         this.retries = 0;
       }
     } catch (e) {
       if (this.user?.uid !== u.uid) return;
       this.dirty = true;
       if (this.blockedBy) return;
+      if (cloudErrorCode(e) === CLOUD_STALE_CODE) {
+        // 서버에 모르는 판이 있다: 올리지 않고 서버 판을 다시 읽어 계정 규칙대로 맞춘다(받기 · 더 최근 쪽 + 진 쪽 백업). 맞춘 뒤 남은 것이 있으면 다시 올린다
+        this.staleStreak++;
+        this.serverKnown = false;
+        console.warn('[클라우드] 서버 판이 이 기기가 아는 판과 다르다 — 다시 읽어 맞춘다');
+        await this.syncWithServer();
+        return;
+      }
       this.recordError('write', e);
       this.failed = this.host.online() ? 'error' : 'offline';
       this.armRetry(() => void this.flush());

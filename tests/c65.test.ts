@@ -107,7 +107,7 @@ describe('기본 제공·자동 착용 (30장 2번)', () => {
     };
     const m = migrateSave(old())!;
     expect(m.meta.format).toBe(SAVE_FORMAT_VERSION); // 27 단계를 지나 현재 형식까지 (C.72)
-    expect(m.shared.cosmetics).toEqual(['keyring-orb', 'device-badge', 'device-zaraki', 'bar-ink']);
+    expect(m.shared.cosmetics).toEqual(['keyring-orb', 'device-badge', 'device-zaraki', 'bar-ink', 'skin-hollowstart']); // C.850 형식 137: 호로 트랙 시작 스킨 보유
     expect(m.wear).toEqual({ bar: 'bar-ink' }); // 형식 27 이 입힌 사신대행증은 형식 36 이 벗긴다 (C.112)
     expect(m.wear.keyring).toBeUndefined();
   });

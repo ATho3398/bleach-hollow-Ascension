@@ -178,7 +178,8 @@
 .bha-plan__level { position: absolute; right: var(--bha-sp-2); bottom: var(--bha-sp-2); z-index: var(--bha-z-raised); display: flex; align-items: center; gap: var(--bha-sp-1); padding: 2px; border-radius: var(--bha-r-md); background: var(--bha-plate-bg-soft); } /* 무한 모험 난이도 칩 = 그림 칸 오른쪽 아래 (C.739) */
 .bha-plan__level > * { flex: none; }
 .bha-plan__levelrec { flex: none; } /* 추천 난이도 표시 (C.751) — 기존 배지 강조 */
-.bha-plan__levelnum { min-width: 4.5em; text-align: center; white-space: nowrap; }
+.bha-plan__levelnum { width: 4.6em; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; } /* 고정 폭 — '난이도 1'~'난이도 20' 어느 것이든 같은 칸 (C.816) */
+.bha-plan__levelrec.is-off { visibility: hidden; } /* 추천 아님 = 자리만 (C.816) */
 .bha-lcd .bha-plan .bha-tab .bha-icon { width: 16px; height: 16px; }
 .bha-plan__sub { margin: 0; color: var(--bha-text-2); font-size: var(--bha-fs-sm); }
 .bha-plan__label { flex: none; width: 44px; color: var(--bha-text-2); font-size: var(--bha-fs-xs); font-weight: 700; }
@@ -251,14 +252,14 @@
 .bha-lcd .bha-app.bha-plan:not(.is-place) .bha-road { display: none; }
 .bha-lcd .bha-plan > .bha-plan__go { z-index: var(--bha-z-raised); }
 .bha-plan__go .bha-btn { min-height: var(--bha-btn-h-lg); }
-/* 잠긴 [자동 진행] (GDD 6-17 자동, C.732): 자물쇠 + '환생 1회' 작은 글 · 흐림 */
-.bha-plan__go .bha-btn.is-locked { opacity: 0.45; cursor: not-allowed; white-space: nowrap; flex: 0 0 auto; }
-.bha-plan__autolock { font-size: var(--bha-fs-xs); color: var(--bha-text-2); white-space: nowrap; }
-/* [출발] 띠 왼쪽 출발 체력 (GDD 193장 2): 문턱 아래면 위험 색 */
-.bha-plan__hp { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 0 var(--bha-sp-2); font-size: var(--bha-fs-sm); color: var(--bha-text-2); white-space: nowrap; }
-.bha-plan__hp .bha-icon { width: 16px; height: 16px; color: var(--bha-heal); }
-.bha-plan__hp .bha-num { color: var(--bha-text-1); font-size: var(--bha-fs-md); }
-.bha-plan__hp.is-low .bha-num, .bha-plan__hp.is-low .bha-icon { color: var(--bha-danger); }
+/* 아래 줄 (C.822 — 사용자 2026-12-10 "체력 빼고 타일배치버튼 이쁘게 다시 만들어"): 같은 폭 칸 3개 한 세트 — 같은 높이·모서리·안쪽 여백,
+   버튼마다 아이콘 + 글자 한 줄 (+ 오른쪽 작은 배지). 칸이 자리·폭을 정해 '0/5'→'5/5'·잠김 표시가 바뀌어도 버튼은 1px 도 안 움직인다 */
+.bha-plan__go.bha-sdg__go { display: grid; grid-template-columns: repeat(var(--go-n, 3), minmax(0, 1fr)); gap: var(--bha-sp-2); }
+.bha-plan__go.bha-sdg__go > .bha-btn { flex: none; min-width: 0; width: 100%; height: var(--bha-btn-h-lg); min-height: 0; display: inline-flex; align-items: center; justify-content: center; gap: var(--bha-sp-2); padding: 0 var(--bha-sp-2); white-space: nowrap; overflow: hidden; }
+.bha-plan__go .bha-btn.is-locked { opacity: 0.45; cursor: not-allowed; gap: var(--bha-sp-1); } /* 잠긴 [자동 진행] (C.732): 자물쇠 + '환생 1회' 배지 · 흐림 */
+.bha-plan__go .bha-btn > .bha-badge { flex: none; margin-left: 0; font-size: var(--bha-fs-xs); }
+.bha-plan__tilecount { width: 3.4em; justify-content: center; text-align: center; font-variant-numeric: tabular-nums; } /* 고정 폭 — 0/5~5/5 같은 칸 */
+.bha-plan__autolock { color: var(--bha-text-2); }
 
 /* 타일 배치 탭 (.is-place, GDD 179장 3): 사냥터·난이도·설명·프리셋·길 이름표 숨김 */
 .bha-lcd .bha-app.bha-plan.is-place > .bha-plan__line { position: absolute; left: 10px; width: 58%; top: 44px; height: 18px; line-height: 18px; font-size: var(--bha-fs-sm); } /* C.298: 길 위 시너지 이름표(칸 위 10px)와 안 겹치게 4px 위로 */
@@ -295,7 +296,7 @@
 /* C.601 (마스터AT: 양 끝 칩 글자 잘림): 줄은 정보 칸 폭 그대로(넘쳐서 왼쪽이 잘리지 않게) · 칩 단위로 멈추는 가로 넘김 · 넘친 쪽 끝 흐리게(edgeCue) */
 .bha-bmappick__box { width: 100%; min-width: 0; }
 .bha-bmappick { display: flex; flex-wrap: nowrap; gap: var(--bha-sp-1); width: 100%; min-width: 0; overflow-x: auto; padding: 2px; scroll-snap-type: x mandatory; scroll-padding-inline: 2px; scrollbar-width: none; }
-.bha-bmappick__chip { flex: none; min-height: 0; padding: var(--bha-sp-1) var(--bha-sp-2); font-size: var(--bha-fs-xs); border-radius: var(--bha-r-sm); gap: var(--bha-sp-1); scroll-snap-align: start; }
+.bha-bmappick__chip { flex: none; min-height: var(--bha-icon-md); /* C.770: 23px → 누르는 자리 24px 이상 */ padding: var(--bha-sp-1) var(--bha-sp-2); font-size: var(--bha-fs-xs); border-radius: var(--bha-r-sm); gap: var(--bha-sp-1); scroll-snap-align: start; }
 .bha-bmappick.is-more-right { -webkit-mask-image: linear-gradient(to right, black calc(100% - 32px), transparent); mask-image: linear-gradient(to right, black calc(100% - 32px), transparent); }
 .bha-bmappick.is-more-left { -webkit-mask-image: linear-gradient(to left, black calc(100% - 32px), transparent); mask-image: linear-gradient(to left, black calc(100% - 32px), transparent); }
 .bha-bmappick.is-more-left.is-more-right { -webkit-mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent); mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent); }
@@ -365,17 +366,26 @@
 .bha-mazecard__hint { font-size: var(--bha-fs-xs); line-height: 1.35; color: var(--bha-text-2); }
 .bha-mazecard__goal { display: inline-flex; align-items: center; gap: 2px; margin-top: auto; font-size: var(--bha-fs-xs); font-weight: 700; color: var(--bha-danger); }
 
-/* 자동 진행 중 덮개 (GDD 6-17 자동, C.703): 걷는 화면 위 반투명 + 가운데 '자동 진행 중' + 작은 [중지]. 덮개는 누름을 그대로 통과시키고 [중지]만 받는다 */
-.bha-exp__autofade {
+/* 자동 진행 중 덮개 (GDD 6-17 자동, C.703 → C.864 걷기·전투 공용 창 autoRunVeil): 화면 전체 어두운 막(C.864 사용자 "화면 더 어둡게" — 55% → 82%) +
+   가운데 같은 창 '자동 진행 중' · '자동 블록' 켬/끔 · [중지]. 막은 누름을 통과시키고 창 안 스위치·[중지]만 받는다(전투 잠금은 battleView 의 투명 잠금 덮개).
+   창 폭·자리 고정 — 켬/끔이 바뀌어도 손잡이만 움직인다 */
+.bha-autoveil {
   position: absolute; inset: 0; z-index: var(--bha-z-sticky);
-  display: grid; place-content: center; justify-items: center; gap: var(--bha-sp-2);
-  background: color-mix(in srgb, var(--bha-backdrop) 55%, transparent);
+  display: grid; place-content: center; justify-items: center;
+  background: color-mix(in srgb, var(--bha-backdrop) 82%, transparent);
   pointer-events: none;
   animation: bha-fade-in var(--bha-dur-3) var(--bha-ease-out) both;
 }
-.bha-exp__autofade[hidden] { display: none; }
-.bha-exp__autofade-label { color: var(--bha-text-1); font-size: var(--bha-fs-lg); letter-spacing: 0.08em; }
-.bha-exp__autofade .bha-btn { pointer-events: auto; }
+.bha-autoveil[hidden] { display: none; }
+.bha-autoveil__panel {
+  display: flex; flex-direction: column; align-items: stretch; gap: var(--bha-sp-3);
+  width: calc(var(--bha-sp-10) * 4); padding: var(--bha-sp-4) var(--bha-sp-5);
+  border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-md); background: var(--bha-bg-1); box-shadow: var(--bha-shadow-2);
+  pointer-events: auto;
+}
+.bha-autoveil__label { color: var(--bha-text-1); font-size: var(--bha-fs-lg); letter-spacing: 0.08em; text-align: center; }
+.bha-autoveil__panel > .bha-setrow { width: 100%; min-height: var(--bha-sp-9); }
+.bha-autoveil__panel > .bha-btn { align-self: center; }
 
 /* 자동 진행 설정 창 칩 묶음 머리 (GDD 6-17 자동, C.732): 이름 + 오른쪽 [모두 선택] [모두 해제] */
 .bha-autoabs__head { align-items: center; gap: var(--bha-sp-1); }

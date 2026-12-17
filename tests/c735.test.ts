@@ -13,27 +13,25 @@ const upTo = (no: number) => {
   return a;
 };
 
-describe('챕터 보스 첫 처치 영옥', () => {
-  it('값 = 1·2·3챕터 5·5·15, 4~8챕터 없음', () => {
-    expect(BALANCE.provisional.adventure.chapterBossJade).toEqual({ 1: 5, 2: 5, 3: 15 });
+describe('챕터 보스 첫 처치 영옥 → C.837 삭제 (영옥 = 스테이지 클리어 1개뿐)', () => {
+  it('표 비움', () => {
+    expect(BALANCE.provisional.adventure.chapterBossJade).toEqual({});
   });
-  it('일반 첫 클리어 때만: 스테이지 영옥 + 챕터 영옥, 두 번째는 0', () => {
-    for (const [no, cj] of [[1, 5], [2, 5], [3, 15], [4, 0]] as const) {
+  it('챕터 마지막 스테이지도 클리어마다 perClear 만, 챕터 영옥 없음', () => {
+    for (const no of [1, 2, 3, 4]) {
       const a = upTo(no);
       const r = settleStageClear(a, lastOf(no), 'normal')!;
-      expect(r.jade, `${no}`).toBe(JX.normalFirst + cj);
-      expect(r.chapterJade ?? 0).toBe(cj);
-      expect(settleStageClear(a, lastOf(no), 'normal')!.jade).toBe(0);
+      expect(r.jade, `${no}`).toBe(JX.perClear);
+      expect(r.chapterJade).toBeUndefined();
+      expect(settleStageClear(a, lastOf(no), 'normal')!.jade).toBe(JX.perClear);
     }
   });
-  it('어려움 갈래·챕터 중간 스테이지에는 없다', () => {
+  it('어려움도 클리어마다 perClear', () => {
     const a = upTo(1);
     a.cleared[lastOf(1)] = DIFF_BIT.normal; a.jadeTaken[lastOf(1)] = DIFF_BIT.normal;
     for (const s of CHAPTERS[0]!.stages.slice(0, -1)) a.cleared[s.id] = (a.cleared[s.id] ?? 0) | DIFF_BIT.hard;
     const r = settleStageClear(a, lastOf(1), 'hard')!;
-    expect(r.jade).toBe(JX.hardFirst);
+    expect(r.jade).toBe(JX.perClear);
     expect(r.chapterJade).toBeUndefined();
-    const b = newAdventureState();
-    expect(settleStageClear(b, CHAPTERS[0]!.stages[0]!.id, 'normal')!.chapterJade).toBeUndefined();
   });
 });

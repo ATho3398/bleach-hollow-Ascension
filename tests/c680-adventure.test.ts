@@ -28,7 +28,7 @@ describe('해금·영옥 정산', () => {
     expect(isStageOpen(a, '1-1', 'hard')).toBe(false);
     expect(settleStageClear(a, '1-2', 'normal')).toBeNull(); // 잠긴 스테이지
     expect(settleStageClear(a, '1-1', 'normal')).toMatchObject({ jade: 1, firstClear: true, opened: '1-2' });
-    expect(settleStageClear(a, '1-1', 'normal')).toMatchObject({ jade: 0, firstClear: false, opened: null });
+    expect(settleStageClear(a, '1-1', 'normal')).toMatchObject({ jade: 1, firstClear: false, opened: null }); // C.840: 다시 깨도 영옥 1
     expect(isStageOpen(a, '1-1', 'hard')).toBe(false); // 1챕터 보스 전
     expect(hardModeOpen(a)).toBe(false);
     for (const id of ['1-2', '1-3', '1-4']) settleStageClear(a, id, 'normal');
@@ -37,7 +37,7 @@ describe('해금·영옥 정산', () => {
     expect(isStageOpen(a, '1-2', 'hard')).toBe(false);
     expect(isStageOpen(a, '2-1', 'hard')).toBe(false); // 일반 2챕터 전
     expect(settleStageClear(a, '1-1', 'hard')).toMatchObject({ jade: 1, firstClear: true, opened: '1-2' });
-    expect(settleStageClear(a, '1-1', 'hard')!.jade).toBe(0);
+    expect(settleStageClear(a, '1-1', 'hard')!.jade).toBe(1); // C.840: 클리어마다 1
     expect(frontierStage(a).id).toBe('2-1');
     expect(frontierStage(a, 'hard').id).toBe('1-2');
   });
@@ -52,8 +52,8 @@ describe('해금·영옥 정산', () => {
     expect(stageForStar(a, 1)!.id).toBe('1-1');
     expect(stageForStar(a, 2)).toBeNull();
     migrateStarsToAdventure(a, 3);
-    expect(stageForStar(a, 2)!.id).toBe('2-5'); // 2-6 R84 = ★3 별칭
-    expect(stageForStar(a, 3)!.id).toBe('2-6');
+    expect(stageForStar(a, 2)!.id).toBe('2-3'); // C.906: 2-1~2-3 R73~77 = ★2 별칭, 2-4 R80 부터 ★3 별칭 (C.900: 2-1)
+    expect(stageForStar(a, 3)!.id).toBe('2-4');
   });
   it('초월자 트랙 = 합침(영옥 기록도)', () => {
     const a = newAdventureState(), b = newAdventureState();
@@ -61,7 +61,8 @@ describe('해금·영옥 정산', () => {
     migrateStarsToAdventure(b, 2);
     const m = mergeAdventure([a, b]);
     expect(frontierStage(m).id).toBe('2-2');
-    expect(settleStageClear(m, '1-1', 'normal')!.jade).toBe(0);
+    expect(settleStageClear(m, '1-1', 'normal')!.jade).toBe(1); // C.840: 클리어마다 1 (받은 기록 jadeTaken 은 합침)
+    expect(m.jadeTaken['1-1']! & 2).toBeTruthy();
   });
 });
 
@@ -75,7 +76,7 @@ describe('세이브 형식 117 → 118', () => {
       s.difficulty = { unlocked: star, last: 1, streak: { star: 1, count: 4 } };
       s.shared.jade = 10;
       const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-      expect(m.meta.format).toBe(129); // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122)
+      expect(m.meta.format).toBe(141); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122)
       expect(isStageOpen(m.adventure, through[star]![1])).toBe(true);
       expect(frontierStage(m.adventure).id).toBe(through[star]![1]);
       expect(m.shared.jade).toBe(10 + through[star]![2]);
@@ -99,13 +100,11 @@ describe('원정 스테이지', () => {
     expect(e.riskGainMult).toBe(1.3);
     expect(stageModeMult(mk('1-1'), 'drop')).toBe(1);
   });
-  it('C.702 → C.733 모든 스테이지: 어느 길이든 강적 ≥ 1 · 목적지 = 마지막 바퀴만 보스방, 그 전 바퀴 = 끝방 (v6.463 보스 위치 고정)', () => {
+  it('C.900 모든 스테이지: 목적지 = 보스방 (바퀴 없음 — 한 스테이지 = 출발 → 보스방 한 번, v6.613)', () => {
     for (const id of ['1-1', '2-3', '8-12']) {
       const m = branchMapOf(mk(id))!;
-      expect(mazeKindRange(m, 'elite').min).toBeGreaterThanOrEqual(1);
-      const last = getStage(id)!.laps === 1;
-      expect(m.goalKind).toBe(last ? 'boss' : 'exit');
-      expect(Object.values(m.cells).some((c) => c.kind === 'boss')).toBe(last);
+      expect(m.goalKind).toBe('boss');
+      expect(m.cells[m.goal]!.kind).toBe('boss');
     }
   });
   it('목적지 클리어 정산 = 영옥 +1 · 런 로그 stage·diff·chapter·stageClear', () => {

@@ -4,7 +4,7 @@ import { BALANCE } from '../config/balance';
 import { elementName } from '../data/elements';
 import { formBlockOfTrait } from '../engine/evolution/formBlock';
 import { getTrait, traitDescription, traitName } from '../data/traits';
-import { basicAttackMultiplier, emptySlot, enhanceAttackBonus, enhanceLevel, isBasicBlockTrait, setSlot, type BuildResult, type BuildState } from '../engine/absorb';
+import { basicAttackMultiplier, emptySlot, enhanceAttackBonus, enhanceLevel, isBasicBlockTrait, isMainSlot, setSlot, type BuildResult, type BuildState } from '../engine/absorb';
 import { NORMAL_ELEMENT } from '../data/elements';
 import { numLine } from '../data/help/textFormat';
 import type { FactionConfig } from '../engine/faction';
@@ -48,7 +48,7 @@ export function clearCell(b: BuildState, c: SlotCell): BuildResult {
 
 /** 이 칸에 놓을 수 있나 */
 export function canPlace(b: BuildState, to: SlotCell): boolean {
-  return to.index >= 0 && to.index < b.slots.length;
+  return to.index >= 0 && to.index < b.slots.length && !isMainSlot(b, to.index); // 1번 칸 메인 블록 잠금 (C.798)
 }
 
 /** 계열 아이콘 id (84장 5번): 공격 = 계열의 연출 종류, 막기·회복 = 방패·잎, 그 밖의 특성(외형·패시브) = 특성 아이콘 */
@@ -136,6 +136,26 @@ export function traitNumberLines(faction: FactionConfig, build: Pick<BuildState,
   return lines;
 }
 
+/** 흡수 후보 카드 설명 (GDD 8-3 v6.530, C.807 — 마스터 지시 2026-12-10 '카드 아래 = 블록 설명 + 위력 n회분 · 강화면 지금 → 다음'):
+ *  desc = 가방 블록 상세와 같은 설명(진화체 고유 블록이면 그 기술 설명, 데이터 위력 줄은 수치 줄과 겹쳐 뺌) · lines = 위력(공격 블록) · 속성 강화 지금 → 고른 뒤 */
+export function absorbCardDetail(faction: FactionConfig, build: Pick<BuildState, 'enhance' | 'slots'>, id: string, formId: string | null = null): { desc: string; lines: string[] } {
+  const t = getTrait(id);
+  const fb = formBlockOfTrait(formId, faction.id, id);
+  const desc = fb?.description ? plainDesc(fb.description) : plainDesc(traitDescription(id, faction.id)).split('\n').filter((l) => !/회분/.test(l)).join('\n');
+  const lines: string[] = [];
+  if (t.kind === 'skill' && t.role === 'attack' && t.powerInAttacks !== undefined && !isBasicBlockTrait(id)) lines.push(`위력 ${t.powerInAttacks}회분`);
+  const max = BALANCE.provisional.absorb.enhance.max;
+  const lv = enhanceLevel(build, t.element);
+  const pct = (x: number) => `+${(x * 100).toFixed(1).replace(/\.0$/, '')}%`;
+  const bonusAt = (n: number): number => {
+    const b = { ...build, enhance: { ...build.enhance, [t.element]: n } };
+    return t.element === NORMAL_ELEMENT ? basicAttackMultiplier(b) - 1 : enhanceAttackBonus(n);
+  };
+  // 짧게 (카드 3장 폭 — 강화 n/100 은 카드 위 줄에 있다): '강화 효과 +0% → +5%' · 최대면 '강화 효과 +500% 최대'
+  lines.push(lv >= max ? `강화 효과 ${pct(bonusAt(max))} 최대` : `강화 효과 ${pct(bonusAt(lv))} → ${pct(bonusAt(lv + 1))}`);
+  return { desc, lines };
+}
+
 /** 상세 창 (아이템 탭 상세 창과 같은 컴포넌트): 이름 · 계열 · 속성 · 효과 · 속성 강화 n강(/100 작게, C.176 GDD 106장 1) · [장착]/[칸 고르기]/[빼기] */
 function openTraitDetail(faction: FactionConfig, build: BuildState, state: TraitsTabState, tierIndex: number, id: string, from: SlotCell | null, onChange: () => void, formId: string | null = null): void {
   const t = getTrait(id);
@@ -144,7 +164,9 @@ function openTraitDetail(faction: FactionConfig, build: BuildState, state: Trait
   const actions: Parameters<typeof itemDialog>[0]['actions'] = [];
   let close: () => void = () => {};
   const pick = () => { close(); state.held = { id, from }; onChange(); };
-  if (from) {
+  if (from && isMainSlot(build, from.index)) {
+    // 진화체 메인 블록 (C.798, GDD 8-7): 1번 칸 잠금 — 옮기기·빼기 없음
+  } else if (from) {
     actions.push({ key: 'move', label: () => '다른 칸으로', variant: 'primary', onClick: pick });
     actions.push({ key: 'remove', label: () => '빼기', variant: 'ghost', onClick: () => { close(); clearCell(build, from); onChange(); } });
   } else {
@@ -166,8 +188,8 @@ function openTraitDetail(faction: FactionConfig, build: BuildState, state: Trait
   const fb = formBlockOfTrait(formId, faction.id, id);
   const fbLines = fb ? [`진화체 고유 블록 · 원래 ${traitBlockName(faction, id, tierIndex, null)}`, ...(fb.description ? [plainDesc(fb.description)] : [])] : [];
   close = itemDialog({
-    heading: from ? `${faction.slotName} ${from.index + 1}번 칸` : '블록 상세',
-    name, desc: [`${kind} · ${elementName(t.element, faction.id)} 속성`, ...fbLines, fb ? '' : text, ...traitNumberLines(faction, build, id)].filter(Boolean).join('\n'),
+    heading: from ? `${faction.slotName} ${from.index + 1}번 칸${isMainSlot(build, from.index) ? ' · 진화체 메인 블록' : ''}` : '블록 상세',
+    name, desc: [`${kind} · ${elementName(t.element, faction.id)} 속성`, from && isMainSlot(build, from.index) ? '진화체 메인 블록 — 진화체가 바뀔 때까지 뺄 수 없습니다' : '', ...fbLines, fb ? '' : text, ...traitNumberLines(faction, build, id)].filter(Boolean).join('\n'),
     art: traitArt(faction, id), actions, // 속성 강화는 수치 줄 한 번만 (C.755 — 옛 아래 'have' 줄과 겹침)
   });
 }
@@ -199,6 +221,18 @@ function cellButton(faction: FactionConfig, build: BuildState, state: TraitsTabS
     // 칸 = 번호·속성 로고(위 양 끝) · 블록 그림(흡수 후보·전투와 같은 blockTileEl) · 이름 · 'n강' (각자 줄, 겹치지 않게 — C.755)
     b.append(num, elementDot(getTrait(id).element, faction.id), traitBlockTile(faction, id) ?? icon(traitIconId(faction, id)), h('span', 'bha-sgcell__name', traitBlockName(faction, id, tierIndex, formId)), h('small', 'bha-sgcell__enh bha-num', `${enhanceLevel(build, getTrait(id).element)}강`));
   }
+  if (cell.index === 0) {
+    b.classList.add('bha-sgcell--main');
+    if (isMainSlot(build, 0)) {
+      // 진화체 메인 블록 (C.803, GDD 8-3 v6.522): 굵은 겹테두리 + 위 '메인' 띠 + 자물쇠 — 빼기·옮기기 없음
+      b.classList.add('is-locked');
+      delete b.dataset.drag;
+      b.setAttribute('aria-label', `${b.getAttribute('aria-label') ?? ''} · 진화체 메인 블록(뺄 수 없음)`);
+      const lock = h('span', 'bha-sgcell__lock');
+      lock.append(icon('i-lock'));
+      b.append(h('span', 'bha-sgcell__band', '메인'), lock);
+    }
+  }
   b.onclick = () => {
     if (held) {
       if (!canPlace(build, cell)) return;
@@ -220,12 +254,25 @@ export function traitsTab(faction: FactionConfig, build: BuildState, state: Trai
   left.querySelector('.bha-panel__title')?.prepend(icon('i-slot'));
   if (state.held) {
     const bar = h('div', 'bha-sgbar');
-    bar.append(h('span', '', `‘${traitBlockName(faction, state.held.id, tierIndex, formId)}’을(를) 놓을 칸을 누른다`), button({ label: '취소', size: 'small', onClick: () => { state.held = null; onChange(); } }));
+    bar.append(h('span', '', `‘${traitBlockName(faction, state.held.id, tierIndex, formId)}’을(를) 놓을 칸을 누르세요`), button({ label: '취소', size: 'small', onClick: () => { state.held = null; onChange(); } }));
     left.append(bar);
   }
-  const body = h('div', 'bha-sgrow');
+  // 칸 배치 = B1 (C.803, 레이아웃 L5 — 사용자 2026-12-10 "블록 b안으로 가는데, 그 진화체 메인블록은 못빼게 하자" → "1번으로 하고, 연결되는 저 선은 필요 없음"):
+  // 가운데 큰 1번 칸 + 둘레 작은 칸(2·3 위, 4·5 아래, 6·7 가운데 양옆). 1번 = 진화체 메인 블록이면 굵은 겹테두리 + 위 '메인' 띠 + 자물쇠. 잇는 선 없음
+  const body = h('div', 'bha-sgrow bha-sgring');
   body.dataset.area = 'body';
-  build.slots.forEach((_, i) => body.append(cellButton(faction, build, state, tierIndex, { area: 'body', index: i }, onChange, formId)));
+  const rows = build.slots.length > 5 ? 3 : 2;
+  body.dataset.rows = String(rows);
+  const ring: readonly [number, number][] = rows === 3 ? [[1, 1], [1, 3], [3, 1], [3, 3], [2, 1], [2, 3]] : [[1, 1], [1, 3], [2, 1], [2, 3]];
+  build.slots.forEach((_, i) => {
+    const c = cellButton(faction, build, state, tierIndex, { area: 'body', index: i }, onChange, formId);
+    if (i === 0) c.style.gridArea = `1 / 2 / ${rows + 1} / 3`;
+    else {
+      const [r, col] = ring[i - 1] ?? [rows + 1, 2]; // 둘레가 모자라면(칸 8↑) 아래 줄 가운데
+      c.style.gridArea = `${r} / ${col}`;
+    }
+    body.append(c);
+  });
   left.append(h('h3', 'bha-sgrow__title', `${faction.slotName}`), body);
 
   const heldId = state.held?.id ?? null;
@@ -235,7 +282,7 @@ export function traitsTab(faction: FactionConfig, build: BuildState, state: Trai
   right.classList.add('bha-sgown');
   right.querySelector('.bha-panel__title')?.prepend(icon('i-absorb'));
   const grid = h('div', 'bha-itemgrid bha-sggrid');
-  const emptyLine = spare.length === 0 ? h('p', 'bha-faint', '안 낀 블록이 없다') : null; // 얻는 법·까닭 설명 삭제 (C.720 — 검수 1208 #10)
+  const emptyLine = spare.length === 0 ? h('p', 'bha-faint', '안 낀 블록이 없습니다') : null; // 얻는 법·까닭 설명 삭제 (C.720 — 검수 1208 #10)
   for (const id of spare) {
     const t = getTrait(id);
     const card = itemCard({

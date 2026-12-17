@@ -123,11 +123,11 @@ export function statForShown(save: SaveData, k: StatId, target: number): number 
 
 /** 온천 들어가기를 막는 이유 (화면 문구) */
 export const SPA_BLOCK_TEXT: Record<'dead' | 'already' | 'full' | 'hungry' | 'expedition', string> = {
-  dead: '사망 — 부활만 할 수 있다',
-  already: '이미 온천에 있다',
-  full: '체력과 컨디션이 이미 가득하다',
-  hungry: '배가 고파 온천에 못 들어간다',
-  expedition: '모험 중에는 못 들어간다',
+  dead: '사망 — 부활만 할 수 있습니다',
+  already: '이미 온천에 있습니다',
+  full: '체력과 컨디션이 이미 가득합니다',
+  hungry: '배가 고파 온천에 못 들어갑니다',
+  expedition: '모험 중에는 못 들어갑니다',
 };
 
 /** 온천에 들어간다. 못 들어가면 이유 키, 들어가면 null */

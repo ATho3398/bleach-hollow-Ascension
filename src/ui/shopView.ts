@@ -2,6 +2,7 @@
 // (모자라면 잠김 + "골드 n 부족"). 영옥 품목과 배치 칸만 확인 창 1번, 나머지는 바로 산다. C.140 (GDD 86장 4번): 산 꾸밈·스킨은 보관함에서 착용(여기선 "보유").
 // 우라하라(GDD 85장 5번)은 장터의 따로 된 창(mode 'wanderer', C.201 GDD 127장 2) — 같은 카드 모양, 티어는 숨김(품목 등급만).
 // 판정·구매·착용은 src/shop.ts, 화면은 그 결과만 그린다 (종족 분기 없음 — 이름은 종족 설정·데이터).
+import { itemFlavor } from '../itemDescs';
 import { featureLockScreen } from './bha/lockScreen';
 import { fixParticles } from '../engine/josa';
 import { withBaseItemNames } from '../data/factions';
@@ -21,7 +22,7 @@ import { GACHA_KINDS, BATTLE_ITEMS_NAME, MEDICINE_NAME, foodBlurb, getWandererIt
 import { GEAR_KIND_ICONS } from '../data/gear';
 import { gearIconId } from './equipView';
 import blurbsJson from '../data/shop/blurbs.json';
-import { h, icon } from './bha/dom';
+import { button, h, icon } from './bha/dom';
 import { charArt } from '../data/art/manifest';
 import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, moreHint, swatchArt } from './bha/itemUi';
 import { consumableArt, foodArt } from './bha/lootGrid';
@@ -33,7 +34,8 @@ import { showToast } from './bha/nest';
 import { confirmDialog } from './confirmDialog';
 import { showGuide, tileDrawCard } from './guideView';
 import { markGuideDone } from '../engine/tutorial';
-import { SELL_GROUPS, SELL_GROUP_NAMES, sellEntry, sellNeedsConfirm, sellRows, type SellEntry, type SellGroup } from '../sell';
+import { BULK_SELL_GRADES, SELL_GROUPS, SELL_GROUP_NAMES, bulkGradeKeys, bulkPickable, bulkSellSummary, sellBulk, sellEntry, sellNeedsConfirm, sellRows, type SellEntry, type SellGroup } from '../sell';
+import { GEAR_GRADE_NAMES } from '../data/gear';
 
 /** 상점 탭: 아이템 분류 + 약(GDD 102-4: '음식' 옆 칸, 보관함에서는 소모품) + 특성(GDD 150장 3) + 우라하라 */
 export type ShopTab = ShopTabId | 'wanderer' | 'sell'; // 'sell' = 팔기 탭 (GDD 236장 1, 모든 상점·우라하라)
@@ -44,7 +46,9 @@ export const shopName = (faction: Pick<FactionConfig, 'market'>, kind: ShopKind)
 /** 색 견본이 참조하는 토큰 부분 (나머지는 토큰 하나) */
 const SWATCH_PART: Partial<Record<CosmeticCategory, string>> = { bar: 'line', shell: 'body', cut: 'line', room: 'line' };
 /** 상점마다 마지막으로 본 탭 (다시 열면 그 탭) */
-const shopUi: { tab: ShopTab; last: Partial<Record<ShopKind, ShopTabId>>; skinSub: SkinSubTab; sellGroup: SellGroup } = { tab: 'food', last: {}, skinSub: 'character', sellGroup: 'all' };
+const shopUi: { tab: ShopTab; last: Partial<Record<ShopKind, ShopTabId>>; skinSub: SkinSubTab; sellGroup: SellGroup; bulk: BulkSell | null } = { tab: 'food', last: {}, skinSub: 'character', sellGroup: 'all', bulk: null };
+/** 일괄 판매 모드 (GDD 5-7, C.773): 켠 등급 · 고른 키. 처음엔 둘 다 비었다 */
+interface BulkSell { grades: Set<string>; picked: Set<string> }
 /** 화폐 아이콘 (PROMPT 4절: 골드 coin · 영옥 gem) */
 const CUR_ICON: Record<ShopRow['currency'], string> = { gold: 'v2-coin', jade: 'v2-gem' };
 /** 상점 탭 아이콘 (PROMPT 4절·S04 시안: 음식 food · 약 potion · 전투 소모품 sword · 타일 tile · 기타 box …) */
@@ -89,7 +93,7 @@ export function shopConfirmText(row: Pick<ShopRow, 'name' | 'price' | 'currency'
   const where = row.category ? CATEGORIES.find((c) => c.id === row.category) : undefined;
   return {
     title: `${row.name} — ${cur} ${row.price}`,
-    body: where ? `${where.name} · 보이는 곳: ${where.where}. 산 꾸밈은 두 트랙이 같이 가지고, 입는 것은 트랙마다 따로다.` : `${row.effect}. 되돌릴 수 없다.`,
+    body: where ? `${where.name} · 보이는 곳: ${where.where}. 산 꾸밈은 두 트랙이 같이 가지고, 입는 것은 트랙마다 따로입니다.` : `${row.effect}. 되돌릴 수 없습니다.`,
   };
 }
 
@@ -142,6 +146,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
   const only = hd.mode === 'wanderer';
   const kind: ShopKind = hd.kind ?? 'consumable';
   const kindTabs = SHOP_KIND_TABS[kind];
+  shopUi.bulk = null; // 상점을 새로 열면 일괄 판매 모드 아님
   if (only) shopUi.tab = 'wanderer';
   else {
     const last = shopUi.last[kind];
@@ -164,7 +169,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
         last = r;
       }
       if (!last) {
-        showToast({ eyebrow: '상점', title: '살 수 없다', meta: fail }, 0, 2600);
+        showToast({ eyebrow: '상점', title: '살 수 없습니다', meta: fail }, 0, 2600);
         return render();
       }
       hd.persist();
@@ -177,7 +182,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
           hd.persist();
           showGuide(faction, 'tile-draw');
         });
-      } else if (fail) showToast({ eyebrow: '상점', title: `${bought}개만 샀다`, meta: fail }, 0, 2600); // 구매 확인 알림은 뺐다 (GDD 233장 5) — 돈·보유 수는 화면에 바로 보이고, 다 못 산 이유만 남긴다
+      } else if (fail) showToast({ eyebrow: '상점', title: `${bought}개만 샀습니다`, meta: fail }, 0, 2600); // 구매 확인 알림은 뺐다 (GDD 233장 5) — 돈·보유 수는 화면에 바로 보이고, 다 못 산 이유만 남긴다
       // 펫 (GDD 90장): 상인 품목으로 얻은 펫은 이름이 보이게 한 줄 (펫 얻음 알림은 남긴다, 233장 7)
       save.runLog.pets.slice(petLog0).map((r) => petNoticeOf(r, faction)).forEach((n, i) => n && showToast(n, i + (fail ? 1 : 0), 4200));
     };
@@ -214,7 +219,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     // 장비 (GDD 91장): 기본 상점 = 그 종류 아이콘(노말), 우라하라 = 종류 무작위라 물음표 + 등급 색
     if (gold?.kind === 'gear') return gradeArt(iconArt(gearIconId(gold.gearKind!, 'normal')), 'normal');
     const wi = getWandererItem(row.id);
-    if (wi?.kind === 'gear') { const fg = wandererFixedGear(wi); return gradeArt(iconArt(fg ? gearIconId(fg.kind, wi.grade) : 'i-unknown'), wi.grade); } // 정해진 장비 = 그 종류 아이콘 (C.687)
+    if (wi?.kind === 'gear') { const fg = wandererFixedGear(wi); return gradeArt(iconArt(fg ? gearIconId(fg.kind, wi.grade, undefined, undefined, fg.opt) : 'i-unknown'), wi.grade); } // 정해진 장비 = 그 종류 아이콘 (C.687)
     if (wi?.kind === 'blueprint' && wi.item && parseBlueprint(wi.item)) return gradeArt(iconArt(GEAR_KIND_ICONS[blueprintGearKind(wi.item)]), wi.grade); // 설계도 = 그 장비 종류 아이콘 (C.681)
     if (wi?.kind === 'refine') return iconArt('v2-refine'); // 제련석 (C.681) — 그림 아이콘 (C.723)
     if (wi?.item && getGoldItem(wi.item)) return artOf({ ...row, id: wi.item }, big); // 옛 상점 물건(약·초기화권) = 그 물건 그림 (C.664)
@@ -235,16 +240,18 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       name: row.name,
       // 상세 = 한 줄 설명 + 수치(효과·능력치) (GDD 158장 8)
       // 효과 줄이 있으면 그 줄 하나만 — 한 줄 설명과 같은 말 두 번 없음 (C.651 소모품 → C.676 모든 품목, 사용자 2026-12-07 "상세 창에 같은 말 두 번" 금지)
-      desc: shopUi.tab === 'wanderer' ? row.effect : [...new Set([row.effect && !cos ? '' : shopBlurb(row, faction), [row.effect, cos && cos.category !== 'skin' ? `${CATEGORIES.find((c) => c.id === cos.category)?.where ?? ''}`.trim() : ''].filter(Boolean).join(' · ') || (cos?.category === 'skin' ? '입히면 모습이 바뀐다. 사면 카드를 눌러 바로 착용한다.' : '')])].filter(Boolean).join('\n'), // 한 줄 설명 = 효과 줄이면 한 번만 (약)
+      desc: shopUi.tab === 'wanderer' ? row.effect : [...new Set([row.effect && !cos ? '' : shopBlurb(row, faction), [row.effect, cos && cos.category !== 'skin' ? `${CATEGORIES.find((c) => c.id === cos.category)?.where ?? ''}`.trim() : ''].filter(Boolean).join(' · ') || (cos?.category === 'skin' ? '입히면 모습이 바뀝니다. 사면 카드를 눌러 바로 착용합니다.' : '')])].filter(Boolean).join('\n'), // 한 줄 설명 = 효과 줄이면 한 번만 (약)
+      // 그림 있는 상세 창 = 설명 문구 + 효과 줄마다 하나 (C.815 — '·' 로 잇지 않음). 꾸밈·스킨은 옛 글 그대로
+      ...(!cos && row.effect ? { desc: '', flavor: itemFlavor(row.id), effects: row.effect.split(' · ').map((t) => t.trim()).filter(Boolean) } : {}),
       art: artOf(row, true),
       tag: cos?.category === 'skin' ? '미리보기' : undefined,
       have: shopUi.tab === 'wanderer' ? undefined : row.have ?? (row.owned ? '보유' : undefined), // 우라하라 상세 아래 등급 한 줄 뺌 (C.687 — 등급은 카드 색·배지)
       qty: { max },
-      lock: row.owned ? '이미 가지고 있다' : row.lock,
+      lock: row.owned ? '이미 가지고 있습니다' : row.lock,
       actions: [{
         // GDD 159장 34: 빈 '—' 대신 이유. 살 수 없거나 이미 가진 것 = 흐리게 자리 유지, 누르면 이유 한 줄 (C.291 — 이 조건이 주석 안에 들어가 꺼지지 않던 것)
-        key: 'buy', label: (q) => (row.price === null ? row.lock ?? '살 수 없다' : `${cur(row.currency)} ${price * q}`),
-        disabled: !row.canBuy || Boolean(row.owned), note: row.owned ? '이미 가지고 있다' : row.lock ?? '살 수 없다',
+        key: 'buy', label: (q) => (row.price === null ? row.lock ?? '살 수 없습니다' : `${cur(row.currency)} ${price * q}`),
+        disabled: !row.canBuy || Boolean(row.owned), note: row.owned ? '이미 가지고 있습니다' : row.lock ?? '살 수 없습니다',
         onClick: (q) => { close(); buy(row, q); },
       }],
     });
@@ -291,7 +298,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       // 우라하라 카드 한 줄 = 효과가 있는 품목만 효과 한 줄 (C.687 — '… 장비'·'… 타일 한 장' 같은 설명 줄 없음)
       id: row.id, name: row.name, detail: gated ? (row.lock ?? undefined) : shopUi.tab === 'wanderer' ? (getWandererItem(row.id)?.kind === 'blueprint' ? undefined : row.effect.replace(/\([^)]*\)$/, '') || undefined /* 카드는 괄호 제한 뺀 효과, 상세에 괄호까지 */) : shopBlurb(row, faction) || undefined,
       art: artOf(row), badge: gated ? '잠김' : owned ? (row.worn ? (isTrait(row.id) ? '끼움' : '착용 중') : '보유') : row.have ?? undefined,
-      foot: owned ? (isTrait(row.id) ? (row.worn ? '빼기' : '끼우기') : row.worn ? '해제' : '착용') : soldOut ? SOLD_OUT_TODAY : full ? '가득' : row.price === null ? row.lock ?? '살 수 없다' : `${cur(row.currency)} ${row.price}`,
+      foot: owned ? (isTrait(row.id) ? (row.worn ? '빼기' : '끼우기') : row.worn ? '해제' : '착용') : soldOut ? SOLD_OUT_TODAY : full ? '가득' : row.price === null ? row.lock ?? '살 수 없습니다' : `${cur(row.currency)} ${row.price}`,
       price: !owned && !soldOut && !full && row.price !== null ? { icon: CUR_ICON[row.currency], value: row.price, ...(row.fullPrice ? { was: row.fullPrice } : {}) } : undefined,
       state: owned ? (row.worn ? 'worn' : 'owned') : row.canBuy ? undefined : 'locked',
       onClick: () => (owned ? toggleWear(row) : openDetail(row)),
@@ -313,7 +320,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
   const sellArt = (e: SellEntry): HTMLElement => {
     if (e.group === 'equipment') {
       const it = save.shared.gear.items.find((g) => `gear:${g.uid}` === e.key);
-      return gradeArt(iconArt(it ? gearIconId(it.kind, it.grade, it.legend, it.name) : 'i-unknown'), e.grade ?? 'normal');
+      return gradeArt(iconArt(it ? gearIconId(it.kind, it.grade, it.legend, it.name, it.opt) : 'i-unknown'), e.grade ?? 'normal');
     }
     if (e.group === 'food') return foodArt(e.key.slice('food-'.length) as FoodId); // 먹이 그림 (C.741) — 팔기 키 = food-<id>
     if (itemArtSrc(e.key)) return consumableArt(e.key); // 소모품 그림 (C.762) — 팔기 키 = 소모품 id
@@ -322,46 +329,124 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
   const doSell = (e: SellEntry, q: number) => {
     const go = () => {
       const r = sellEntry(save, faction, e.key, q, where);
-      if (!r.ok) showToast({ eyebrow: '판매', title: '판매할 수 없다', meta: r.reason }, 0, 2400);
+      if (!r.ok) showToast({ eyebrow: '판매', title: '판매할 수 없습니다', meta: r.reason }, 0, 2400);
       else hd.persist();
       render();
     };
-    if (sellNeedsConfirm(e, q)) confirmDialog({ title: `${e.name} ${q}개 판매`, body: `${TRADE_CURRENCY_NAME} +${e.unit * q}. 되돌릴 수 없다.`, yes: '판매', no: '아니요', onYes: go });
+    if (sellNeedsConfirm(e, q)) confirmDialog({ title: `${e.name} ${q}개 판매`, body: `${TRADE_CURRENCY_NAME} +${e.unit * q}. 되돌릴 수 없습니다.`, yes: '판매', no: '아니요', onYes: go });
     else go();
   };
   const openSell = (e: SellEntry) => {
     const close = itemDialog({
-      heading: '판매', name: e.name,
-      desc: `한 개 ${TRADE_CURRENCY_NAME} ${e.unit}. 판 물건은 되돌릴 수 없다.`,
+      heading: '판매', name: e.name, flavor: itemFlavor(e.key), // 설명 문구 (C.815)
+      desc: `한 개 ${TRADE_CURRENCY_NAME} ${e.unit}. 판 물건은 되돌릴 수 없습니다.`,
       art: sellArt(e), have: `보유 ${e.count}`,
       qty: { max: e.count, ten: true, maxLabel: '전부' },
       lock: e.lock,
       actions: [{ key: 'sell', variant: 'primary', label: (q) => `${TRADE_CURRENCY_NAME} +${e.unit * q}`, disabled: e.lock !== null, note: e.lock ?? undefined, onClick: (q) => { close(); doSell(e, q); } }],
     });
   };
-  /** 팔기 탭 본문: 카테고리 칩 + 카드 (장착 중 장비·끼운 특성·영구 해금은 목록에 없음) */
-  const sellBody = (): HTMLElement[] => {
+  /** 팔기 탭 본문: 카테고리 칩(+ [일괄 판매]) + 카드 (장착 중 장비·끼운 특성·영구 해금은 목록에 없음).
+   *  일괄 판매 모드 (GDD 5-7, C.773 — 사용자 2026-12-09 "다른 게임 일괄판매 방식 따와"): 등급 체크칸 줄(오른쪽 '선택 n개 · 골드 +n · [취소][판매]') + 카드 눌러 고르기 */
+  const sellBody = (): { top: HTMLElement[]; grid: HTMLElement; foot: HTMLElement | null } => {
     const all = sellRows(save, faction);
-    const groups = SELL_GROUPS.filter((g) => g === 'all' || all.some((e) => e.group === g));
-    if (!groups.includes(shopUi.sellGroup)) shopUi.sellGroup = 'all';
+    const groups = SELL_GROUPS; // 가진 것이 없어도 분류 칩은 늘 보인다(0) — 안은 '판매할 수 있는 물건이 없다' (C.823, 사용자 2026-12-10 "소모품 없다고 … 탭 없애지마")
+    const bulk = shopUi.bulk;
     const chips = categoryTabs(groups.map((g) => ({ id: g, label: SELL_GROUP_NAMES[g], count: String(g === 'all' ? all.length : all.filter((e) => e.group === g).length) })), shopUi.sellGroup, (id) => {
       shopUi.sellGroup = id as SellGroup;
+      if (shopUi.bulk) { // 분류를 바꾸면 그 분류 안에서 켠 등급으로 다시 고른다
+        const rows = id === 'all' ? sellRows(save, faction) : sellRows(save, faction).filter((e) => e.group === id);
+        shopUi.bulk.picked = new Set(bulkGradeKeys(rows, shopUi.bulk.grades));
+      }
       lastScroll = 0;
       render();
     }, '판매할 물건 종류', true);
     const shown = shopUi.sellGroup === 'all' ? all : all.filter((e) => e.group === shopUi.sellGroup);
+    const head = h('div', 'bha-row bha-shop__sellhead');
+    head.append(chips);
+    if (!bulk && shown.some(bulkPickable)) {
+      const b = button({ label: '일괄 판매', icon: CUR_ICON.gold, size: 'small', onClick: () => {
+        shopUi.bulk = { grades: new Set(), picked: new Set() };
+        render();
+      } });
+      b.dataset.act = 'bulk-sell';
+      head.append(h('span', 'bha-grow'), b);
+    }
+    const top: HTMLElement[] = [head];
+    if (bulk) {
+      // 등급 체크칸 (게임 등급 전부, 처음엔 아무것도 안 켬): 켜면 그 등급 물건이 선택, 끄면 빠진다
+      const gr = h('div', 'bha-row bha-skinpick__chips bha-shop__bulkgrades');
+      gr.setAttribute('role', 'group');
+      gr.setAttribute('aria-label', '일괄 판매 등급');
+      for (const g of BULK_SELL_GRADES) {
+        const on = bulk.grades.has(g);
+        const c = h('button', `bha-chip bha-skinpick__chip is-grade-${g}${on ? ' is-on' : ''}`) as HTMLButtonElement;
+        c.type = 'button';
+        c.setAttribute('role', 'checkbox');
+        c.setAttribute('aria-checked', String(on));
+        c.dataset.bulkGrade = g;
+        c.append(icon(on ? 'i-check' : 'i-slot'), GEAR_GRADE_NAMES[g]);
+        c.onclick = () => {
+          const keys = bulkGradeKeys(shown, new Set([g]));
+          if (bulk.grades.has(g)) { bulk.grades.delete(g); for (const k of keys) bulk.picked.delete(k); }
+          else { bulk.grades.add(g); for (const k of keys) bulk.picked.add(k); }
+          render();
+        };
+        gr.append(c);
+      }
+      top.push(gr);
+    } else top.push(h('p', 'bha-shop__note')); // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
     const grid = itemGrid(shown.map((e) => {
+      const picked = bulk?.picked.has(e.key) ?? false;
       const c = itemCard({
-        id: e.key, name: e.name, detail: `보유 ${e.count}`, art: sellArt(e), // 값은 아래 가격 칸(한 개) — 상세 창에서 개수 고르면 '골드 +n'
+        id: e.key, name: e.name, badge: `보유 ${e.count}`, art: sellArt(e), // C.814: '보유 n' = 오른쪽 위 배지(격자 카드엔 설명 줄 없음) // 값은 아래 가격 칸(한 개) — 상세 창에서 개수 고르면 '골드 +n'
         foot: e.lock ?? `${TRADE_CURRENCY_NAME} +${e.unit}`, price: e.lock ? undefined : { icon: CUR_ICON.gold, value: e.unit },
-        state: e.lock ? 'locked' : undefined, onClick: () => openSell(e),
+        state: e.lock ? 'locked' : undefined,
+        onClick: () => {
+          if (!bulk) return openSell(e);
+          if (!bulkPickable(e)) return; // 판매 불가 = 선택 불가
+          if (bulk.picked.has(e.key)) bulk.picked.delete(e.key);
+          else bulk.picked.add(e.key);
+          render();
+        },
       });
       c.dataset.sell = e.group;
       if (e.grade) c.classList.add(`is-grade-${e.grade}`);
+      if (bulk) {
+        c.setAttribute('aria-pressed', String(picked));
+        if (picked) { const mark = h('span', 'bha-itemcard__pick'); mark.append(icon('i-check')); c.classList.add('is-picked'); c.append(mark); }
+      }
       return c;
-    }), '판매할 수 있는 물건이 없다.');
-    const note = h('p', 'bha-shop__note'); // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
-    return [chips, note, grid];
+    }), '판매할 수 있는 물건이 없습니다.');
+    if (!bulk) return { top, grid, foot: null };
+    // 등급 줄 오른쪽: 선택 n개 · 받을 골드 · [취소] [판매](확인 창 기본 = 아니요, 영웅 이상이 섞였으면 경고 한 줄) — 격자 아래 줄은 '더 있음' 띠에 가려져 등급 줄에 붙였다
+    const sum = bulkSellSummary(shown, bulk.picked);
+    const foot = top[top.length - 1]!;
+    foot.classList.add('bha-shop__bulkbar');
+    const info = h('span', 'bha-shop__bulkinfo');
+    info.append(`선택 ${sum.lines}개 · `, icon(CUR_ICON.gold), h('span', 'bha-num', `+${sum.gold}`));
+    info.dataset.bulkSum = `${sum.lines}:${sum.gold}`;
+    const cancel = button({ label: '취소', size: 'small', onClick: () => { shopUi.bulk = null; render(); } });
+    cancel.dataset.act = 'bulk-cancel';
+    const sell = button({ label: '판매', size: 'small', variant: 'danger', onClick: () => {
+      if (sum.lines === 0) return;
+      const keys = shown.filter((e) => bulk.picked.has(e.key)).map((e) => e.key);
+      const warn = sum.high ? h('p', 'bha-shop__bulkwarn', `${GEAR_GRADE_NAMES.epic} 이상 등급이 섞여 있습니다.`) : undefined;
+      confirmDialog({
+        title: '일괄 판매', body: `${sum.lines}개 판매 · ${TRADE_CURRENCY_NAME} +${sum.gold}. 되돌릴 수 없습니다.`, ...(warn ? { content: warn } : {}),
+        yes: '판매', no: '아니요', danger: true, focusNo: true,
+        onYes: () => {
+          const r = sellBulk(save, faction, keys, where); // 판 뒤 알림 없음(233장) — 골드·목록이 바로 바뀐다
+          if (r.lines > 0) hd.persist();
+          shopUi.bulk = null;
+          render();
+        },
+      });
+    } });
+    sell.dataset.act = 'bulk-sell-go';
+    if (sum.lines === 0) { sell.classList.add('is-disabled'); sell.setAttribute('aria-disabled', 'true'); }
+    foot.append(h('span', 'bha-grow'), info, cancel, sell);
+    return { top, grid, foot: null };
   };
 
   function render(): void {
@@ -379,6 +464,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     const cats = tabIds.map((id) => ({ id, icon: id === 'sell' ? CUR_ICON.gold : id === 'wanderer' ? undefined : TAB_ICON[id], label: tabLabel(id) }));
     const tabs = categoryTabs(cats, shopUi.tab, (id) => {
       shopUi.tab = id as ShopTab;
+      shopUi.bulk = null; // 다른 탭으로 가면 일괄 판매 모드는 끝
       if (id !== 'sell' && id !== 'wanderer') shopUi.last[kind] = id as ShopTabId;
       lastScroll = 0;
       render();
@@ -399,12 +485,12 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       }, '꾸밈 종류', true)
       : null;
     const shown = shopUi.tab === 'deco' ? skinRows.filter((r) => skinSubOf(r.category) === shopUi.skinSub) : shopUi.tab === 'skin' ? skinRows : rows;
-    const empty = shopUi.tab === 'equipment' || shopUi.tab === 'accessory' ? '지금 파는 장비가 없다.' : shopUi.tab === 'wanderer' ? (save.shared.wanderer.visit ? '오늘은 더 살 것이 없다.' : '우라하라가 떠났다.') : cosTab ? SKIN_SUB_EMPTY : shopUi.tab === 'gacha' ? '지금 뽑을 수 있는 것이 없다.' : '지금 파는 물건이 없다.';
+    const empty = shopUi.tab === 'equipment' || shopUi.tab === 'accessory' ? '지금 파는 장비가 없습니다.' : shopUi.tab === 'wanderer' ? (save.shared.wanderer.visit ? '오늘은 더 살 것이 없습니다.' : '우라하라가 떠났습니다.') : cosTab ? SKIN_SUB_EMPTY : shopUi.tab === 'gacha' ? '지금 뽑을 수 있는 것이 없습니다.' : '지금 파는 물건이 없습니다.';
     const sellParts = shopUi.tab === 'sell' ? sellBody() : null;
     // 탭 전체가 한 해금 기능에 잠겼으면(예 장신구 탭 = 해방 클리어 전) 카드 대신 잠김 화면 공용 (C.675, GDD 14 v6.402)
     const gates = !sellParts && !devices && shopUi.tab !== 'wanderer' && shown.length > 0 ? [...new Set(shown.map((r) => { const g = getGoldItem(r.id); return g ? goldGate(g) : null; }))] : [];
     const tabLock = gates.length === 1 && gates[0] && !gateOpen(save, gates[0]) && shown.every((r) => !r.owned) ? gates[0] : null;
-    const grid = sellParts ? sellParts[2]! : tabLock ? featureLockScreen(faction, tabLock) : itemGrid(devices ?? shown.map(cardOf), empty);
+    const grid = sellParts ? sellParts.grid : tabLock ? featureLockScreen(faction, tabLock) : itemGrid(devices ?? shown.map(cardOf), empty);
     // 우라하라 안내 줄('특별한 물건은 우라하라만 판다. 마주친 뒤 15분이 지나면 떠난다.')은 삭제 (C.671) — 첫 방문 할인·임시 표시만 남으면 그 줄
     const wandererNote = (): HTMLElement[] => {
         const p = h('p', 'bha-shop__note');
@@ -415,8 +501,8 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     };
     const note = shopUi.tab === 'wanderer'
       ? wandererNote()
-      : sellParts ? sellParts.slice(0, 2) : [];
-    const page = lcdPage(root, { cls: 'bha-shop bha-shop--cards', cols: 'minmax(0, 1fr)' }, lcdHead({ title: only ? '우라하라' : shopName(faction, kind), aside: [wallet] }), [tabs, ...(subTabs ? [subTabs] : []), ...note, grid], []);
+      : sellParts ? sellParts.top : [];
+    const page = lcdPage(root, { cls: 'bha-shop bha-shop--cards', cols: 'minmax(0, 1fr)' }, lcdHead({ title: only ? '우라하라' : shopName(faction, kind), aside: [wallet] }), [tabs, ...(subTabs ? [subTabs] : []), ...note, grid, ...(sellParts?.foot ? [sellParts.foot] : [])], []);
     page.app.dataset.tab = shopUi.tab;
     page.app.dataset.shop = only ? 'wanderer' : kind;
     grid.scrollTop = lastScroll;
@@ -430,7 +516,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
 export function shopPicker(faction: FactionConfig, onPick: (kind: ShopKind) => void): () => void {
   return pickDialog({
     title: marketOf(faction).shopsLabel,
-    body: '들어갈 곳을 고른다.',
+    body: '들어갈 곳을 고르세요.',
     options: (Object.keys(SHOP_SPOT) as ShopKind[]).map((k) => ({ key: k, label: shopName(faction, k), onPick: () => onPick(k) })),
   });
 }

@@ -4,6 +4,8 @@
 // 텍스트는 FactionConfig·데이터에서 읽고 종족 id 로 분기하지 않는다.
 // 화면 모양(DOM·클래스)은 디자인 패키지 battle.html 을 따른다. 전투는 고정 틱으로 계속 갱신되므로 DOM 을 통째로 다시 만들지 않고
 // 바뀐 곳만 갱신한다(블록은 uid 로 같은 요소를 계속 쓰고, 묶음·삽입 막대는 달라졌을 때만 바꾼다).
+import { GIVE_UP_TEXT } from '../data/adventure';
+import { giveUpPenaltyContent } from './bha/expedition';
 import { rewardGrid, type RewardItem } from './bha/rewardGrid';
 import { BALANCE } from '../config/balance';
 import { enemyPatternKind } from '../data/enemies';
@@ -14,7 +16,7 @@ import { absorbReasons } from '../engine/absorb';
 import {
   BASIC_SKILL_ID, blockEffect, blockElementOf, isBasicBlockId, isFormBlockUse, canLiberate, chainGroupsOf, comboOf, sourceOf, drainCombatEvents, elapsedSeconds, LIBERATION_GAUGE_MAX, liberationActive, maxChain, runsOf, step, timeLeftSeconds,
   type Block, type CombatEvent, type HitCategory, type ElemHit, type CombatInput, type CombatParams, type CombatState,
-  canGuard, canUseGear, canUseItem, halted as combatHalted, spawnGaugeOf, voidChanceOf, kitBlockOf, kitCounterOpen, kitEvadeBuffSecondsLeft,
+  canGuard, canUseGear, canUseItem, halted as combatHalted, voidChanceOf, kitBlockOf, kitCounterOpen, kitEvadeBuffSecondsLeft,
   scriptAck, scriptLand, scriptPrompt, scriptStep, scriptWaitOf, SCRIPT_STAGES,
   kitRiskOf,
   kitMasteryOn,
@@ -35,11 +37,12 @@ import { numLine, SECTION } from '../data/help/textFormat';
 import { infoTip } from './bha/infoTip';
 import { statusInfo } from './bha/statusInfo';
 import { consumableName, petName, petUniqueName } from '../inventory';
-import { petBuddy } from './bha/pet';
+import { petBuddy, setPetStanding } from './bha/pet';
 import { battleItemText } from '../shop';
 import { FAMILY_TIERS, familyOf, roomOf, type FactionConfig, type FamilyConfig } from '../engine/faction';
 import { frameTicks } from '../engine/tutorial';
 import { button, chip, el, icon, tag } from './bha/dom';
+import { autoRunVeil } from './autoAbsorbView';
 import { mountV2Root } from './bha/v2/root';
 import { keepOldIcons } from './bha/iconMap';
 import { setV2Gauge, setV2GaugeCap, v2Button, v2Chip, v2Gauge, v2IconButton, v2Notice, v2Svg } from './bha/v2/components';
@@ -91,7 +94,9 @@ import { shownName } from './displayName';
 /** 소모품 칸 깜빡임 체력 비율 (GDD 222장 8, 화면 연출값 — 체력 막대 is-danger 와 같은 30%) */
 export const ITEM_URGE_HP = 0.3;
 
-export interface BattleViewOptions {
+export interface BattleViewBaseOptions {
+  /** 전투 시간 초과 = 모험 실패 (GDD 6-18·7-15, C.767 — 무한 모험): 있으면 남은 시간 warnSeconds 이하에서 타이머 경고 색, 시간 초과 패배 창 = '모험 실패 · 보상 없음' 안내 */
+  timeFail?: { warnSeconds: number };
   /** 이기면 승리 창에 보일 얻은 것 (GDD 216장 1: 강적·보스 처치 수련권) = 공용 획득 보상 바둑판 칸 (GDD 6-12 v6.350, C.634 — 옛 '수련권 +1' 글 칩). 없으면 칸 없음 */
   winRewards?: RewardItem[];
   /** 조우 연출 윗줄: 원정이면 바퀴·칸·타일 정보. 없으면 "전투 연습" */
@@ -102,10 +107,14 @@ export interface BattleViewOptions {
   frenzy?: string;
   /** 이 원정의 현재 공허(리스크 게이지) 수치 (C.131, GDD 77장 ⑥). 있으면 위 막대에 `이름 값` 칩: 원정 수치 + 이번 전투에서 오른 만큼 (실시간). 원정 밖 전투는 없음 */
   risk?: number;
-  /** 있으면 '그만두기' 버튼을 보인다 (원정 중에는 없다) */
+  /** 있으면 '그만두기' 버튼을 보인다 (원정 중에는 없다). 모든 전투는 onQuit·onReturn 중 하나가 꼭 있다 (BattleExit) */
   onQuit?: () => void;
   /** 있으면 일시정지 창에 [귀환] (원정 전투, GDD 100장 v5.220): 확인 창(기본 = 귀환하기) 뒤 전투를 패배 없이 끝내고 한 번 불린다 */
   onReturn?: () => void;
+  /** 도중 귀환이 없는 모험 전투(스토리·튜토리얼): 일시정지 창 [귀환] 자리 = [포기] (C.862). 확인 창 뒤 전투를 패배 없이 끝내고 한 번 불린다 */
+  onGiveUp?: () => void;
+  /** [포기] 확인 창에 미리 보여 줄 컨디션 패널티 (C.878, 0·없음 = 줄 없음 — 튜토리얼) */
+  giveUpCondition?: number;
   /** 있으면 전투 시작 직전에 첫 플레이 튜토리얼을 보여 준다 (GDD 14-2). 끝나거나 건너뛰면 한 번 불린다. 튜토리얼 동안 전투 시간은 멈춘다 */
   tutorial?: { onDone: () => void };
   /** 육성 단계(0부터): 단계별 캐릭터 그림 파일(char-<종족>-<번호>)을 고른다. 없으면 1단계 취급 */
@@ -128,7 +137,7 @@ export interface BattleViewOptions {
    *  pick = 고른 것을 칸에 넣고 이 전투에 싣는다(돌려준 값이 battleItem 대신) */
   pickBattleItem?: { options: () => { id: string; label: string }[]; pick: (id: string) => BattleViewOptions['battleItem'] };
   /** 모험 전투 (GDD 212장 1·2): 소모품은 칸에 끼운 1개를 바퀴당 1번(걷기에서 썼어도). spentId = 이번 바퀴에 이미 쓴 끼운 소모품 id(버튼 흐림 '씀'), 문구는 '바퀴당 1번'. 없으면 전투당 1번(탑·등급전 등) */
-  lapItem?: { spentId: string | null };
+  lapItem?: { spentId: string | null; /** 바퀴 개념이 없는 모험(스토리 — 모험 종류 데이터 laps, C.900): 문구 = '모험당 1번' */ noLaps?: boolean };
   /** 테스트 모드 적 설정 (GDD 17-4 v6.083, C.457): 적 자리를 비워 둔다(적 그림·체력 숨김, 시간 정지). slot = 빈 적 자리에 놓을 버튼([적 설정]). 쓴 쪽이 hold 로 멈춤을 쥔다.
    *  back = 빈 자리에서 뒤로(◀·Esc·폰 뒤로)가 일시정지 대신 할 일 — 전투를 멈추고 부른다 (수련장 훈련 인형 = 방, GDD 8-9 v6.194 C.534) */
   emptyFoe?: { slot?: HTMLElement; back?: () => void };
@@ -147,7 +156,7 @@ export interface BattleViewOptions {
   /** 자동 진행 중 전투 (GDD 6-17 자동, C.732 — 사용자 2026-12-08 "자동모험할 때, 전투씬도 내가 못건드리게 해. 아예 해제하는거 아니면"):
    *  블록·막기·소모품·장비·해방·일시정지·기기 버튼 입력을 모두 막고(흐림), '자동 진행 중' + [중지]만 받는다. 결과 창은 잠깐 뒤 저절로 넘어간다.
    *  [중지] = onStop(자동 진행 끄기) 뒤 그 자리부터 손으로 */
-  autoRun?: { onStop: () => void };
+  autoRun?: { onStop: () => void; /** 자동 블록 켬/끔 (C.864 — 걷기와 같은 창 안 스위치, 바로 반영) */ blocks?: () => boolean; onBlocks?: (on: boolean) => void };
 }
 
 /** 자동 진행 중 결과 창이 저절로 넘어가기까지 (C.732) */
@@ -219,14 +228,14 @@ function eventLine(e: CombatEvent, s: CombatState, labels: BattleLabels, faction
           : { role: 'guard', icon: 'i-care-pet', text: `펫 — ${petUniqueName(e.petId, factionId)}!${e.buff === 'spawn' ? ' 블록 1개' : ` (${e.value})`}` };
     // 까마귀 방어막·미역대사 따라 쓰기 (C.659)
     case 'pet-ward':
-      return { role: 'guard', icon: 'i-guard', text: `펫 방어막이 적 공격을 막았다 (${n(e.damage)} 무효)` };
+      return { role: 'guard', icon: 'i-guard', text: `펫 방어막이 적 공격을 막았습니다 (${n(e.damage)} 무효)` };
     case 'pet-echo':
       return { role: 'attack', icon: 'i-care-pet', text: `펫 따라 쓰기! ${n(e.damage)} 피해` };
     // 추가 데미지 (GDD 7-3 v6.399, C.672): 그 타와 따로 한 줄
     case 'extra-hit':
       return { role: 'attack', icon: LOG_ICON.attack, text: `추가 데미지 ${n(e.damage)}` };
     case 'pet-revive':
-      return { role: 'chain', icon: 'i-care-pet', text: `펫 공통 특성 — 부활! 체력 ${n(e.heal)} 회복하고 일어났다` };
+      return { role: 'chain', icon: 'i-care-pet', text: `펫 공통 특성 — 부활! 체력 ${n(e.heal)} 회복하고 일어났습니다` };
     case 'block': {
       // 초월자 전용 블록 (GDD 12-4 v6.048): 기술 이름(체인 단계·마무리 기술) + 반격 성공
       if (e.kitName && e.kitCharge !== undefined) {
@@ -265,49 +274,49 @@ function eventLine(e: CombatEvent, s: CombatState, labels: BattleLabels, faction
       return { role, icon: LOG_ICON[role], text };
     }
     case 'combo':
-      return { role: 'chain', icon: 'i-special', text: `콤보! ${comboBlockLabel(labels, comboOf(s.params, e.comboId)?.family)} 블록이 생겼다 (${comboName(e.comboId, factionId)})` };
+      return { role: 'chain', icon: 'i-special', text: `콤보! ${comboBlockLabel(labels, comboOf(s.params, e.comboId)?.family)} 블록이 생겼습니다 (${comboName(e.comboId, factionId)})` };
     case 'player-attack':
       // 충전 평타·마무리 평타 (GDD 12-4 v6.069 월아천충·최후의 월아천충): 맞는 순간 한 줄 (보통 평타는 줄 없음)
       if (e.kitShot && e.landed) return { role: e.kitFinisher ? 'chain' : 'attack', icon: e.kitFinisher ? 'i-special' : LOG_ICON.attack, text: `${e.kitShot}! ${n(e.damage)} 피해${e.crit ? ' (치명!)' : ''}` };
       return null;
     case 'liberation-ready':
       // 게이지 소모형 (GDD 12-4 v6.069): 수련 게이지가 가득이면 두 번째 해방(무월)
-      if (s.params.kit?.mastery && kitMasteryOn(s)) return { role: 'chain', icon: 'i-special', text: `${s.params.kit.mastery.name} 가득 — ${s.params.kit.mastery.releaseName} 준비, 캐릭터를 눌러라` };
+      if (s.params.kit?.mastery && kitMasteryOn(s)) return { role: 'chain', icon: 'i-special', text: `${s.params.kit.mastery.name} 가득 — ${s.params.kit.mastery.releaseName} 준비, 캐릭터를 누르세요` };
       // 리스크 소모형 해방 (GDD 12-4 v6.050): 게이지 옆 [해방 이름] 버튼으로도
       if (s.params.kit?.riskRelease) return { role: 'chain', icon: 'i-special', text: `${labels.riskGauge} ${s.params.kit.riskRelease.minRisk} — ${labels.liberation.name}` };
-      return { role: 'chain', icon: 'i-special', text: `${labels.liberation.name} 준비 — 캐릭터를 눌러라` }; // GDD 139장 3
+      return { role: 'chain', icon: 'i-special', text: `${labels.liberation.name} 준비 — 캐릭터를 누르세요` }; // GDD 139장 3
     case 'heavy-cast':
-      return { role: 'cast', icon: 'i-cast', text: `강공격 예고! ${e.seconds}초 안에 ${labels.role.guard} 버튼으로 막아라` };
+      return { role: 'cast', icon: 'i-cast', text: `강공격 예고! ${e.seconds}초 안에 ${labels.role.guard} 버튼으로 막으세요` };
     // 허무 적의 처형 (GDD 8-8 v6.160 ④, C.531)
     case 'foe-execute':
-      return { role: 'cast', icon: 'i-warn', text: '처형 시도! 줄어드는 원이 표식에 닿는 순간 눌러 막아라' };
+      return { role: 'cast', icon: 'i-warn', text: '처형 시도! 줄어드는 원이 표식에 닿는 순간 눌러 막으세요' };
     case 'foe-execute-end':
       return e.ok
-        ? { role: 'guard', icon: 'i-guard', text: `처형을 막았다! ${n(e.damage)} 피해 · 적 ${e.stunSeconds}초 스턴(받는 피해 ×${s.params.foeExecute?.stunTakenMult ?? 1})` }
-        : { role: 'cast', icon: 'i-broken', text: '처형당했다.' };
+        ? { role: 'guard', icon: 'i-guard', text: `처형을 막았습니다! ${n(e.damage)} 피해 · 적 ${e.stunSeconds}초 스턴(받는 피해 ×${s.params.foeExecute?.stunTakenMult ?? 1})` }
+        : { role: 'cast', icon: 'i-broken', text: '처형당했습니다.' };
     case 'heavy-hit':
       return e.guarded
-        ? { role: 'guard', icon: 'i-guard', text: `강공격을 막았다! ${n(e.damage)} ${catWord(e.cat, factionId)}피해${e.reflected > 0 ? ` · ${n(e.reflected)} 반사` : ''}` }
+        ? { role: 'guard', icon: 'i-guard', text: `강공격을 막았습니다! ${n(e.damage)} ${catWord(e.cat, factionId)}피해${e.reflected > 0 ? ` · ${n(e.reflected)} 반사` : ''}` }
         : { role: 'cast', icon: 'i-cast', text: `강공격 적중! ${n(e.damage)} ${catWord(e.cat, factionId)}피해` };
     case 'seal':
       return { role: 'cast', icon: 'i-seal', text: `봉인! ${e.seconds}초 동안 ${labels.skillBlock} 생성 정지` };
     case 'cell-seal':
-      return { role: 'cast', icon: 'i-lock', text: `블록 봉인! ${labels.skillBlock} 1칸을 ${e.seconds}초 동안 쓸 수 없다` };
+      return { role: 'cast', icon: 'i-lock', text: `블록 봉인! ${labels.skillBlock} 1칸을 ${e.seconds}초 동안 쓸 수 없습니다` };
     case 'boss-phase':
-      return { role: 'cast', icon: 'i-warn', text: `페이즈 ${e.phase}! ${shownName(pickFaction(s.enemy.def.name, factionId))}의 공격이 빨라졌다` };
+      return { role: 'cast', icon: 'i-warn', text: `페이즈 ${e.phase}! ${shownName(pickFaction(s.enemy.def.name, factionId))}의 공격이 빨라졌습니다` };
     case 'boss-summon':
-      return { role: 'cast', icon: 'i-warn', text: `졸개가 앞을 막아선다! 내 공격을 먼저 받는다 (체력 ${n(e.hp)})` };
+      return { role: 'cast', icon: 'i-warn', text: `졸개가 앞을 막아섭니다! 내 공격을 먼저 받습니다 (체력 ${n(e.hp)})` };
     case 'minion-attack':
       return { role: 'cast', icon: 'i-cast', text: `졸개의 공격 ${n(e.damage)} 피해${e.guarded ? ' (막기로 경감)' : ''}` };
     case 'minion-down':
-      return { role: 'chain', icon: 'i-chain-3', text: '졸개를 쓰러뜨렸다!' };
+      return { role: 'chain', icon: 'i-chain-3', text: '졸개를 쓰러뜨렸습니다!' };
     case 'kit-line':
       return { role: 'chain', icon: 'i-special', text: `「${e.text}」` };
     // 자세 모드 (GDD 12-4 천년혈전, C.460)
     case 'kit-stance':
       return { role: 'chain', icon: 'i-swap', text: `자세 — ${e.name}` };
     case 'kit-parry':
-      return e.ok ? { role: 'guard', icon: 'i-guard', text: `${stanceOf(s)?.parry?.name ?? labels.role.guard} 성공! 적 자세가 무너졌다` } : { role: 'guard', icon: 'i-guard', text: `${stanceOf(s)?.parry?.name ?? labels.role.guard} 빗나감` };
+      return e.ok ? { role: 'guard', icon: 'i-guard', text: `${stanceOf(s)?.parry?.name ?? labels.role.guard} 성공! 적 자세가 무너졌습니다` } : { role: 'guard', icon: 'i-guard', text: `${stanceOf(s)?.parry?.name ?? labels.role.guard} 빗나감` };
     case 'kit-break': {
       const bt = s.params.kit?.stance?.stances.find((x) => x.draw)?.draw?.breakTaken ?? 0;
       return { role: 'void', icon: 'i-warn', text: `자세 무너짐! 일반 공격 취소 · ${e.seconds}초 동안 받는 피해 +${Math.round(bt * 100)}%` };
@@ -316,17 +325,17 @@ function eventLine(e: CombatEvent, s: CombatState, labels: BattleLabels, faction
       return { role: 'chain', icon: 'i-special', text: `${s.params.kit?.stackName ?? '스택'} ${e.stack}/${e.full}` };
     case 'evade':
       // 폭주 중 회피 (GDD 101장 4번)
-      return { role: 'guard', icon: 'i-guard', text: '회피! 적의 공격을 통째로 피했다' };
+      return { role: 'guard', icon: 'i-guard', text: '회피! 적의 공격을 통째로 피했습니다' };
     case 'boss-element':
-      return { role: 'cast', icon: 'i-weak', text: `${shownName(pickFaction(s.enemy.def.name, factionId))}의 속성이 ${elementName(e.element, factionId)}(으)로 바뀌었다!` };
+      return { role: 'cast', icon: 'i-weak', text: `${shownName(pickFaction(s.enemy.def.name, factionId))}의 속성이 ${elementName(e.element, factionId)}(으)로 바뀌었습니다!` };
     case 'stance':
       return { role: 'guard', icon: 'i-guard', text: `방어 자세! ${e.seconds}초 동안 내 블록 피해 감소 · 블록을 쓰면 반격` };
     case 'stance-end':
-      return { role: 'guard', icon: 'i-guard', text: '방어 자세가 풀렸다' };
+      return { role: 'guard', icon: 'i-guard', text: '방어 자세가 풀렸습니다' };
     case 'counter':
       return { role: 'cast', icon: 'i-cast', text: `반격! ${n(e.damage)} ${catWord(e.cat, factionId)}피해${e.guarded ? ' (막기로 경감)' : ''}` };
     case 'shuffle':
-      return { role: 'chain', icon: 'i-swap', text: '블록 바의 순서가 섞였다' };
+      return { role: 'chain', icon: 'i-swap', text: '블록 바의 순서가 섞였습니다' };
     case 'ability':
       // 진화체 특성 발동 (C.89, GDD 39장 5번)
       return { role: 'chain', icon: 'i-rare', text: `${abilityProcText(e.effect, factionId)}${e.damage > 0 ? ` ${n(e.damage)} 피해` : ''}` };
@@ -335,7 +344,7 @@ function eventLine(e: CombatEvent, s: CombatState, labels: BattleLabels, faction
       return { role: 'chain', icon: 'i-special', text: `${e.text}${e.damage > 0 ? ` ${n(e.damage)} 피해` : ''}` };
     case 'liberate':
       if (e.endless) return { role: 'chain', icon: 'i-special', text: e.name ?? labels.liberation.name };
-      return { role: 'chain', icon: 'i-special', text: `${labels.liberation.cutin} ${e.seconds}초 동안 블록이 빠르게 나온다${e.unique ? ' · 공격 속도·체인 속도 ↑' : ''}` };
+      return { role: 'chain', icon: 'i-special', text: `${labels.liberation.cutin} ${e.seconds}초 동안 블록이 빠르게 나옵니다${e.unique ? ' · 공격 속도·체인 속도 ↑' : ''}` };
     case 'item':
       return { role: 'heal', icon: 'i-heal', text: `${consumableName(e.id)}! ${e.effect === 'heal' ? `체력 +${n(e.heal)}` : `${battleItemText(e.id)}`}` };
     case 'gear':
@@ -348,7 +357,7 @@ function eventLine(e: CombatEvent, s: CombatState, labels: BattleLabels, faction
       if (e.endless) return { role: 'void', icon: 'i-risk', text: `${labels.liberation.name} 풀림 — ${labels.riskGauge} ${s.params.kit?.riskRelease?.minRisk ?? 0} 밑` };
       return { role: 'void', icon: 'i-risk', text: e.risk > 0 ? `${labels.liberation.endText} ${labels.riskGauge} +${Math.round(e.risk * 10) / 10}` : labels.liberation.endText.split('.')[0] + '.' };
     case 'end':
-      return e.status === 'won' ? { role: 'chain', icon: 'i-flag-win', text: `${shownName(pickFaction(s.enemy.def.name, factionId))}을(를) 쓰러뜨렸다!` } : null;
+      return e.status === 'won' ? { role: 'chain', icon: 'i-flag-win', text: `${shownName(pickFaction(s.enemy.def.name, factionId))}을(를) 쓰러뜨렸습니다!` } : null;
     default:
       return null;
   }
@@ -384,6 +393,12 @@ function setMeterValue(root: HTMLElement, value: number, max?: number): void {
   }
 }
 
+/** 모든 전투에 복귀 (GDD 7절 v6.544, C.826 — 사용자 2026-12-10 "모든 전투에 복귀 다넣어"): 일시정지 창에 [그만두기](onQuit) 또는 [귀환](onReturn)이 꼭 있다.
+ *  onGiveUp = 도중 귀환이 없는 모험(스토리·튜토리얼 — C.856)의 전투: [귀환] 자리에 [포기] (C.862, 사용자 2026-12-14 "아니 시발 자꾸 모험에 모험 포기 사라지냐 왜").
+ *  타입으로 강제 — 새 전투 종류가 둘 다 빼먹으면 타입체크에서 걸린다 (목록·점검 = src/ui/battleModes.ts · tests/c826) */
+export type BattleExit = { onQuit: () => void } | { onReturn: () => void } | { onGiveUp: () => void; giveUpCondition?: number };
+export type BattleViewOptions = BattleViewBaseOptions & BattleExit;
+
 export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatState, opts: BattleViewOptions): void {
   // 전투 기반 (C.436): 블록·계열·콤보·해방 이름은 기반 종족(bf), 리스크·패배 상태·사냥터 같은 트랙 몫은 트랙 종족(faction)
   const bf = opts.combatFaction ?? faction;
@@ -417,6 +432,13 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     return c;
   };
   const elementChip = (): HTMLElement => fillElementChip(el('span', 'bha-chip bha-chip--attr'));
+  /** 적 속성 = 적 체력 바 앞(왼쪽) 동그란 속성 그림만 (GDD 7-4, 사용자 2026-12-14 "별도 카드로 적 속성 띄우지 말고, 그냥 체력바 앞에 속성 이미지 동그란거만"): 바 위치·폭은 그대로, 바 앞 여백에 */
+  const foeElDot = el('span', 'bha-v2hp__el');
+  const fillFoeElDot = (): void => {
+    foeElDot.replaceChildren(elementDot(s.enemy.def.element, faction.id));
+    foeElDot.title = elementName(s.enemy.def.element, faction.id);
+  };
+  fillFoeElDot();
 
   // ── 1. 적 이름·약점 (필드 위 한 줄 왼쪽, v2 칩) ──
   const foeName = el('div', 'bha-v2foename');
@@ -425,7 +447,6 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   foeName.append(foeTitle);
   if (opts.boss || s.boss) foeName.append(v2Chip('보스', 'danger')); // 보스 기믹이 있으면 보스 (테스트 바로 전투는 opts.boss 없이 들어온다, C.160)
   else if (enemy.class === 'elite') foeName.append(v2Chip('강적', 'danger'));
-  const weakChip = elementChip();
   const foeHead = el('header', 'bha-v2foehead');
   foeHead.append(foeName);
   // 필드 가운데 칩 줄 (C.160, 핸드오프 Battle.dc.html 의 '강공격·봉인' 칩 자리 left 290·top 45): 알림·임시·패턴·페이즈·졸개 칩을 나·적 그림 사이에 세로로 쌓는다.
@@ -526,6 +547,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     if (enemyHp.maxEl.textContent !== '') enemyHp.maxEl.textContent = '';
   };
   if (foeImmortal) enemyHp.root.dataset.immortal = '';
+  enemyHp.root.prepend(foeElDot);
   drawEnemyHp();
   setHpBar(playerHp, s.player.hp, shownMaxHp());
   // 처형선 (GDD 8-8, C.499 — 사용자 "블록용 처형 선은 다른 색으로"): 적 체력 막대 위 세로선 두 개 — 평타선(처형 특성)·블록선(처형 특수 블록)
@@ -582,6 +604,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   const petEl = petBuddy(petId, petName(petId ?? '', faction), faction, s.params.petAttack?.skin); // 펫 스킨 (C.650)
   if (petEl) {
     petEl.classList.add('bha-pet--battle');
+    setPetStanding(petEl); // 전투 중 = 걷기 한 장을 멈춘 서 있는 자세 (C.819)
     units.querySelector('.bha-unit--me .bha-unit__fig')?.append(petEl);
   }
   // 2번째 칸 펫 (GDD 8-7 1차 추성 펫 칸 +1, C.506): 1번째 펫 오른쪽
@@ -589,6 +612,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   const pet2El = petBuddy(pet2Id, petName(pet2Id ?? '', faction), faction);
   if (pet2El) {
     pet2El.classList.add('bha-pet--battle', 'bha-pet--second');
+    setPetStanding(pet2El);
     units.querySelector('.bha-unit--me .bha-unit__fig')?.append(pet2El);
   }
 
@@ -611,7 +635,6 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   // ── 3. 내 상태 칩 (필드 아래 가운데, 나·적 체력 줄 사이 고정 자리 — C.183 UI 검수: 스킬창 범례 줄 오른쪽에 있을 때는 생기면 [막기]·[소모품] 버튼 위로 넘쳐 겹쳤다).
   //    영력(SP) 바·필살 블록은 C.118 에 삭제 (GDD 66장: 필살기는 저장형만) ──
   const voidChip = v2StatusChip('i-void', labels.voidBlock);
-  const chain3Chip = v2StatusChip('i-chain-3', `${labels.chain}${top}`);
   // 전투 상태 칩 ⓘ (GDD 104장 2 — C.176 이 미룬 전투 칩, 공용 infoTip): 폰 = 누르면, PC = 올리면 설명 창
   // C.185 (GDD 111장 4): 전투 칩 ⓘ 창 = 한 줄 요약 → 하는 일 (수치 줄)
   voidChip.root.append(infoTip(labels.voidBlock, () => ({
@@ -621,33 +644,16 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       numLine('사용', `${labels.riskGauge} +${p.riskPerVoidBlock}`, `${p.voidStunSeconds}초 경직(내 공격·블록 생성·블록 사용 멈춤, ${labels.role.guard}만 누를 수 있다)`),
     ] }],
   })));
-  chain3Chip.root.append(infoTip(`${labels.chain}${top}`, { lead: `같은 블록 ${top}개를 붙여 한 번에 쓴 횟수다`, groups: [{ title: SECTION.does, lines: [`${labels.chain}${top}은(는) 추가 효과가 붙는다`] }] }));
   const meStatus = el('div', 'bha-v2status');
-  meStatus.append(voidChip.root, chain3Chip.root);
+  meStatus.append(voidChip.root); // 체인3 사용 횟수 칩 삭제 (GDD 7-4, 사용자 2026-12-14 "전투화면에 3체인 몇번쓴지 왜보여주는거임? 없애") — 폭주 칩 자리는 그대로(맨 아래)
 
   // ── 4. 블록 바 (스킬창, 핸드오프 각인 컷) ──
   const tray = v2TrayEl(cap);
   tray.root.dataset.help = 'battle.tray';
   tray.grid.dataset.help = 'battle.runrow';
   const trayNote = el('p', 'bha-tray__note');
-  // 범례 (핸드오프 `.bha-legend`): 역할 = 색 점 + 글자
-  const legend = el('div', 'bha-legend');
-  legend.dataset.help = 'battle.legend';
-  legend.setAttribute('aria-label', '범례');
-  const legendItem = (color: string, text: string) => {
-    const it = el('span');
-    it.style.setProperty('--c', color);
-    it.style.color = color;
-    it.append(el('i'), text);
-    return it;
-  };
-  // 막기·회복은 블록이 아니라 버튼 (GDD 105장): 범례는 블록 바에 나오는 것만
-  legend.append(
-    legendItem('var(--bha-atk)', labels.role.attack),
-    // 붕옥 블록이 허 블록 자리를 받는 kit(GDD 12-4 v6.052)은 허 블록이 안 나온다
-    ...(p.kit?.blocks.some((b) => b.voidSlot?.riskGain) || p.kit?.riskDrain ? [] : [legendItem('var(--bha-void)', labels.voidBlock)]), // 게이지 소모형(v6.069)도 공허 블록 없음
-    ...(p.combos.length > 0 ? [legendItem('var(--bha-rare)', '콤보 블록')] : []),
-  );
+  // 블록 역할 범례(■공격 ■폭주 ■콤보 색 점)는 삭제 (GDD 7-4, 사용자 2026-12-14 "바랑 캐릭터 창 사이에 공격 폭주 있는거 머임? 필요해 이거?? 광기 수치 그냥 여기에 표시하면 될거같은데") — 그 자리 = 리스크 게이지 칩(아래)
+
 
   // 해방 카드 (GDD 83장, 핸드오프 영력 해방 카드: 스킬창 오른쪽 128px 세로): 블록과 같은 클릭 판정. 게이지가 차면 눌러 해방(한 전투 여러 번), 해방 중에는 남은 시간
   const libOn = p.liberationEnabled;
@@ -730,29 +736,18 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   guardBtn.meta.replaceWith(guardBar);
   const itemBtn = actBtn('item', 'i-heal', '소모품');
   const gearBtn = actBtn('gear', 'i-attack', '장비');
-  // 블록 생성 게이지 (GDD 178장 1·2): [막기] 왼쪽, 같은 알약 모양. 버튼이 아니라 표시(누르지 않는다·초점 대상 아님).
-  // 엔진의 실제 생성 타이머·간격(spawnGaugeOf)을 읽어 차오른다. 블록 바 가득 = 가득·흐림, 봉인 = 자물쇠·회색·남은 초 (블록 칸은 덮지 않는다)
-  const spawnPill = el('div', 'bha-panel bha-v2role bha-v2role--spawn');
-  const spawnIcon = el('span', 'bha-v2role__ico');
-  spawnIcon.append(icon('i-deck'));
-  const spawnSealIcon = el('span', 'bha-v2role__ico bha-v2role__ico--seal');
-  spawnSealIcon.append(icon('i-seal'));
-  const spawnBar = el('span', 'bha-v2role__bar');
-  const spawnFill = el('i');
-  spawnBar.append(spawnFill);
-  const spawnMeta = el('span', 'bha-v2role__meta bha-v2role__meta--spawn');
-  spawnPill.append(spawnIcon, spawnSealIcon, el('span', 'bha-v2role__name bha-v2role__name--block', '블록'), el('span', 'bha-v2role__name bha-v2role__name--seal', '봉인'), spawnBar, spawnMeta);
+  // 블록 생성 게이지는 삭제 (C.914 사용자 2026-12-17 "전투에서 블록 생성 속도 뜨는거 필요없나 싶다. 그냥 로드할 이미지만 늘어나고. 전투화면에서 없애") — 엔진 생성 타이머는 그대로, 봉인은 내 쪽 봉인 게이지
   const roles = el('div', 'bha-v2roles is-alone'); // 해방 카드가 캐릭터로 옮겨 가 버튼 줄은 오른쪽 끝 (C.216)
-  roles.append(spawnPill, guardBtn.root, itemBtn.root, gearBtn.root);
+  roles.append(guardBtn.root, itemBtn.root, gearBtn.root);
   // 발동 장비(방패 부적·폭발석)는 삭제 (GDD 9-1 v6.384) — 발동 효과가 없으면 [장비] 버튼을 숨긴다(엔진 activeGear 는 그대로, 언제나 null)
   if (!p.activeGear) gearBtn.root.style.display = 'none';
 
   // 스킬창 (핸드오프 `.bha-skillpanel`, 아래 130px): 맨 윗줄 범례(+해방 중 표시) → 블록 바 8칸(왼쪽) → 해방 카드(오른쪽)
   const legendRow = el('div', 'bha-v2legendrow');
-  legendRow.append(libChip, legend);
+  legendRow.append(libChip);
   if (stanceBtn) libChip.before(stanceBtn);
   // 범례·칩은 줄어들지 않게
-  for (const n of [libChip, legend]) n.style.flexShrink = '0';
+  libChip.style.flexShrink = '0';
   const controls = el('section', 'bha-skillpanel');
   controls.setAttribute('aria-label', '스킬창');
   controls.append(legendRow, roles, tray.root);
@@ -789,6 +784,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   const timeNum = el('b', '', String(Math.ceil(timeLeftSeconds(s))));
   const timeEl = el('span', 'bha-num bha-v2time');
   timeEl.append(v2Svg('i-timer'), timeNum, el('span', 'bha-sm bha-t2', ' 초'));
+  if (opts.timeFail) { timeEl.dataset.battle = 'time-fail'; timeEl.title = '이 시간을 넘기면 모험 실패 (보상 없음)'; } // 무한 모험 (C.767)
   // 위 오른쪽: 남은 시간 + 그만두기·로그·일시정지·도움말
   const bar = el('div', 'bha-v2bar');
   bar.append(timeEl);
@@ -830,7 +826,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     kitRelBtn.addEventListener('click', () => {
       if (app.isConnected && !stopped && canLiberate(s) && !halted()) queue.push({ type: 'liberate' });
     });
-    legend.before(kitRelBtn);
+    legendRow.append(kitRelBtn);
   }
   // 게이지 소모형 (GDD 12-4 v6.069 이치고): 호로화 칩 — 0 이 되면 같은 칩이 무월수련(이름·값)으로 바뀐다. 범례 줄
   const riskDrn = p.kit?.riskDrain ?? null;
@@ -841,11 +837,14 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     riskChipRoot = rc;
     rc.classList.add('bha-riskchip');
     riskChipValue = el('b', 'bha-num', String(Math.round(kitRiskOf(s) ?? opts.risk ?? 0)));
-    rc.append(riskChipName, ' ', riskChipValue, riskChipExtra, infoTip(labels.riskGauge, () => statusInfo('risk', faction, Number(riskChipValue?.textContent ?? 0))));
+    // 원정 리스크 게이지 = 지금/최대 (GDD 7-4, C.867: 옛 위 막대 칩 → 블록 바 위 범례 자리). 초월자 게이지 칩은 값만(옛 그대로)
+    const riskChipMax = riskRel || riskDrn ? '' : `/${BALANCE.provisional.risk.limit}`;
+    const riskNum = el('span', 'bha-num');
+    riskNum.append(riskChipValue, riskChipMax);
+    rc.append(riskChipName, ' ', riskNum, riskChipExtra, infoTip(labels.riskGauge, () => statusInfo('risk', faction, Number(riskChipValue?.textContent ?? 0))));
     rc.setAttribute('aria-label', labels.riskGauge);
     if (kitRelBtn) kitRelBtn.before(rc);
-    else if (riskDrn) legend.before(rc);
-    else bar.prepend(rc);
+    else legendRow.append(rc);
   }
 
   const flashVoid = el('div', 'bha-edgeflash bha-edgeflash--void');
@@ -853,7 +852,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
 
   // 필드 위 한 줄: 왼쪽 = 적 이름·칩, 가운데 = 약점 칩, 오른쪽 = 시간·버튼
   const topRow = el('div', 'bha-v2toprow');
-  topRow.append(foeHead, weakChip, bar);
+  topRow.append(foeHead, bar);
   if (opts.bg) {
     arena.classList.add('has-bg');
     arena.append(sceneBgEl(opts.bg, false));
@@ -998,11 +997,11 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   const evoOffNote = (b: Block): string => {
     const why = evoSpecialOffReason(s, b);
     if (!why) return '';
-    if (why === 'elite') return '강적·보스에게는 쓸 수 없다';
-    if (why === 'above') return `적 체력이 블록 처형선(${Math.round(evoExecLinesOf(s).block * 100)}%) 아래로 내려가면 켜진다`;
+    if (why === 'elite') return '강적·보스에게는 쓸 수 없습니다';
+    if (why === 'above') return `적 체력이 블록 처형선(${Math.round(evoExecLinesOf(s).block * 100)}%) 아래로 내려가면 켜집니다`;
     const note = evoText(evoSpecialOf(p, b.traitId)?.offNote, bf.id);
-    if (why === 'need') return note && p.evo ? fillEvoText(note, p.evo.nums) : '아직 쓸 수 없다'; // C.515 데이터 조건(추파카브라 '저장돼야')
-    return note && p.evo ? fillEvoText(note, p.evo.nums) : '블록 처형선이 0%라 꺼져 있다';
+    if (why === 'need') return note && p.evo ? fillEvoText(note, p.evo.nums) : '아직 쓸 수 없습니다'; // C.515 데이터 조건(추파카브라 '저장돼야')
+    return note && p.evo ? fillEvoText(note, p.evo.nums) : '블록 처형선이 0%라 꺼져 있습니다';
   };
   // {ascName} = 레스렉시온/만해를 여는 승급 이름(아란칼화 / 만해 구상화 — 종족 설정 ascension.name, C.522 점검D TOP 8)
   const scriptVars = { libName: labels.liberation.name, libFullName: bf.liberation.name, ascName: bf.ascension.name };
@@ -1127,12 +1126,33 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     } }));
     if (opts.onQuit) actions.append(button({ label: '그만두기', variant: 'danger', icon: 'i-quit', onClick: () => { unregPause(); quit(); } }));
     // C.172 (GDD 100장 v5.220): 원정 전투는 [귀환] — 걷기 중간 귀환과 같은 확인 창(기본 선택 = 귀환하기), 아니요면 일시정지 그대로
+    // 도중 귀환이 없는 모험 전투 (C.862): [귀환] 자리에 [포기] — 같은 크기·위치. 확인 창 문구 provisional
+    if (opts.onGiveUp) actions.append(button({ label: '포기', icon: 'i-quit', onClick: () => {
+      if (overlayOpen) return;
+      overlayOpen = true;
+      // 문구 = 데이터 giveUp.json (C.878, provisional) + 컨디션 패널티 미리 보기
+      confirmDialog({
+        title: GIVE_UP_TEXT.title,
+        body: GIVE_UP_TEXT.body,
+        ...giveUpPenaltyContent(opts.giveUpCondition ?? 0),
+        yes: GIVE_UP_TEXT.yes,
+        no: GIVE_UP_TEXT.noBattle,
+        focusNo: true,
+        onYes: () => {
+          overlayOpen = false;
+          unregPause();
+          stop();
+          opts.onGiveUp?.();
+        },
+        onNo: () => (overlayOpen = false),
+      });
+    } }));
     if (opts.onReturn) actions.append(button({ label: '귀환', icon: 'i-return', onClick: () => {
       if (overlayOpen) return;
       overlayOpen = true;
       confirmDialog({
         title: '지금 귀환',
-        body: '이 전투는 패배로 치지 않는다. 이번 바퀴 완주 보상은 없다.',
+        body: '이 전투는 패배로 치지 않습니다. 이번 바퀴 완주 보상은 없습니다.',
         yes: '귀환하기',
         no: '계속 싸우기',
         onYes: () => {
@@ -1326,6 +1346,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   // 몸동작 표 (GDD 7-2 '빠른 간격의 모션'·'모션 중엔 평타 없음', C.448): 실제 동작 데이터의 몸동작 길이(이펙트 제외) — 종족 무관, 숫자만
   if (s.tick === 0 && s.params.motion) s.params.motion = motionsOf({ player: heroAnim, slot: bodySlot(), familyIds: bf.families.map((f) => f.id), familyFx, fallback: s.params.motion });
   /** 공격 연출 (GDD 17-4): 사건이 난 뒤 연출만 얹는다. 모션 줄이기·화면 흔들림 끔이면 돌진 없이 번쩍임만 */
+  if (isTestMode()) (window as unknown as { __bhaHeroAnim?: unknown }).__bhaHeroAnim = heroAnim; // 시험 모드만: 내 몸 재생기 (C.914 블록 모션 실측 scripts/c914-tan-measure.cjs)
   const attack = attackFx({
     // C.216 (GDD 138장): 나 = 오른쪽(왼쪽으로 공격), 적 = 왼쪽(오른쪽으로 공격)
     player: { root: hero.root, body: hero.body, dir: -1, anim: heroAnim },
@@ -1863,7 +1884,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     let build: (() => void) | null = null;
     if (sealed) {
       key = 'sealed';
-      build = () => trayNote.replaceChildren(wrapNote('i-seal', `봉인 중: 새 ${labels.skillBlock}이(가) 생기지 않는다. 있는 블록은 쓸 수 있다`));
+      build = () => trayNote.replaceChildren(wrapNote('i-seal', `봉인 중: 새 ${labels.skillBlock}이(가) 생기지 않습니다. 있는 블록은 쓸 수 있습니다`));
     }
     if (key !== noteKey) {
       noteKey = key;
@@ -1917,7 +1938,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     setHidden(minionChip, !mn);
     if (mn) setText(minionText, `졸개 ${hpNumbers(mn.hp, mn.maxHp).now}/${hpNumbers(mn.hp, mn.maxHp).max}`);
     setText(timeNum, String(Math.ceil(timeLeftSeconds(s))));
-    timeEl.classList.toggle('is-urgent', timeLeftSeconds(s) <= 10);
+    timeEl.classList.toggle('is-urgent', timeLeftSeconds(s) <= (opts.timeFail?.warnSeconds ?? 10)); // 무한 모험 = 마지막 30초 경고 (C.767)
 
     // 머리 위 게이지: 강공격 예고(시전 바)·방어 자세 (적), 봉인·막기 (나). 엔진 상태에서 읽기만 한다
     const cast = s.enemy.cast;
@@ -1939,7 +1960,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       cast
         ? { on: true, fill: (cast.total - cast.ticks) / cast.total, label: `강공격 예고! ${secondsText(cast.ticks * p.tickSeconds)}`, slot: foeSlots[0]! }
         : wantBlocked
-          ? { on: true, fill: 1, label: `막았다! 피해 ${Math.round(blockedDamage)}`, slot: foeSlots[0]!, done: true }
+          ? { on: true, fill: 1, label: `막았습니다! 피해 ${Math.round(blockedDamage)}`, slot: foeSlots[0]!, done: true }
           : { on: false, fill: 0, label: '', slot: foeSlots[0]! },
     );
     stanceGauge.set({ on: stanceSec > 0, fill: gaugeFill(stanceSec, totals.stance), label: `방어 자세 ${secondsText(stanceSec)}`, slot: foeSlots[1]! });
@@ -1956,23 +1977,6 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     // 상태 칩
     setHidden(voidChip.root, s.voidUsed <= 0);
     if (s.voidUsed > 0) setText(voidChip.value, `${s.voidUsed}회`);
-    setHidden(chain3Chip.root, s.chain3Count <= 0);
-    if (s.chain3Count > 0) setText(chain3Chip.value, `${s.chain3Count}회`);
-    // 블록 생성 게이지 (GDD 178장 1·2): 엔진 값을 읽기만 한다
-    const sg = spawnGaugeOf(s);
-    spawnFill.style.width = `${Math.round(sg.fill * 100)}%`;
-    if (spawnPill.dataset.state !== sg.state) spawnPill.dataset.state = sg.state;
-    setText(spawnMeta, sg.state === 'sealed' ? secondsText(s.sealTicks * p.tickSeconds) : '');
-    const spawnLabel = sg.state === 'sealed' ? `봉인 — 새 ${labels.skillBlock} 생성 정지 ${secondsText(s.sealTicks * p.tickSeconds)} (있는 블록은 쓸 수 있다)`
-      : sg.state === 'full' ? `블록 바가 가득 차 생성 정지`
-        : sg.state === 'paused' ? `${labels.role.guard}·경직 중 생성 정지`
-          : sg.state === 'off' ? `블록 게이지`
-            : `다음 ${labels.skillBlock}까지 ${Math.round(sg.fill * 100)}% · ${sg.intervalSeconds.toFixed(1)}초마다 1개`;
-    if (spawnPill.getAttribute('aria-label') !== spawnLabel) {
-      spawnPill.setAttribute('aria-label', spawnLabel);
-      spawnPill.title = spawnLabel;
-    }
-
     // 막기 게이지·[소모품]·[장비] (GDD 105장 수정): 쓸 수 있으면 강조, 못 쓰면 흐리게 — 자리는 그대로
     const setAct = (btn: { root: HTMLElement }, ready: boolean, label: string) => {
       btn.root.classList.toggle('is-ready', ready);
@@ -1998,10 +2002,11 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     const itemLeft = armedItem && it ? armedItem.count - (s.itemUsed ? 1 : 0) : 0;
     // 모험 전투 (GDD 212장 2): 이번 바퀴에 이미 쓴 칸 = 싣지 않고 '씀' 흐림 + 이유 한 줄(title)
     const lapSpent = opts.lapItem?.spentId ?? null;
-    const per = opts.lapItem ? '바퀴당 1번' : '전투당 1번';
+    const lapWord = opts.lapItem?.noLaps ? '모험' : '바퀴'; // 스토리 모험은 바퀴가 없다 (C.900)
+    const per = opts.lapItem ? `${lapWord}당 1번` : '전투당 1번';
     setText(itemBtn.meta, it ? (s.itemUsed ? '씀' : `×${itemLeft}`) : lapSpent ? '씀' : '');
     itemBtn.root.classList.toggle('is-spent', lapSpent !== null || (it !== null && s.itemUsed));
-    setAct(itemBtn, canUseItem(s), !it ? (lapSpent ? `${consumableName(lapSpent)} — 이번 바퀴에 썼다(다음 바퀴에 다시 1번)` : opts.lapItem ? '소모품 칸이 비었다(바퀴 끝 창에서 끼운다)' : opts.pickBattleItem ? '소모품 칸이 비었다 — 눌러서 고른다' : '소모품 칸이 비었다(장비 화면에서 넣는다)') : s.itemUsed ? `${consumableName(it.id)} — ${opts.lapItem ? '이번 바퀴에 썼다' : '이번 전투에 썼다'}` : it.effect === 'heal' && p.noHealSpawn ? `${consumableName(it.id)} — ${faction.frenzyName} 중에는 못 쓴다` : `${consumableName(it.id)} — ${battleItemText(it.id)} (${per}, 남은 ${itemLeft}개)`);
+    setAct(itemBtn, canUseItem(s), !it ? (lapSpent ? (opts.lapItem?.noLaps ? `${consumableName(lapSpent)} — 이번 모험에 썼습니다` : `${consumableName(lapSpent)} — 이번 바퀴에 썼습니다(다음 바퀴에 다시 1번)`) : opts.lapItem ? (opts.lapItem.noLaps ? '소모품 칸이 비었습니다(장비 화면에서 넣습니다)' : '소모품 칸이 비었습니다(바퀴 끝 창에서 끼웁니다)') : opts.pickBattleItem ? '소모품 칸이 비었습니다 — 눌러서 고릅니다' : '소모품 칸이 비었습니다(장비 화면에서 넣습니다)') : s.itemUsed ? `${consumableName(it.id)} — ${opts.lapItem ? `이번 ${lapWord}에 썼습니다` : '이번 전투에 썼습니다'}` : it.effect === 'heal' && p.noHealSpawn ? `${consumableName(it.id)} — ${faction.frenzyName} 중에는 못 씁니다` : `${consumableName(it.id)} — ${battleItemText(it.id)} (${per}, 남은 ${itemLeft}개)`);
     // 빈 칸이면 눌러서 고를 수 있다 (GDD 193장 6) — 모양은 흐린 그대로(C.302 C.281), 누를 수 있다는 것만 알린다
     if (!it && opts.pickBattleItem && !s.script) setAttr(itemBtn.root, 'aria-disabled', 'false');
     // 체력 낮을 때 소모품 알림 (GDD 222장 8): 내 체력 30% 이하 + 끼운 소모품을 지금 쓸 수 있으면 칸 깜빡임(gaugeBlink 박자, 동작 줄이기면 테두리). 자동 사용은 아님
@@ -2009,7 +2014,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     if (itemBtn.root.classList.contains('is-urge') !== urge) itemBtn.root.classList.toggle('is-urge', urge);
     const cdSec = s.gearCooldown * p.tickSeconds;
     setText(gearBtn.meta, p.activeGear ? (cdSec > 0 ? `${Math.ceil(cdSec)}` : '\u00a0') : ''); // 발동 장비가 있으면 쿨다운이 끝나도 글자 칸 자리 유지 (C.182)
-    setAct(gearBtn, canUseGear(s), !p.activeGear ? '발동 장비가 없다(발동 효과가 있는 장비를 끼면 쓸 수 있다)' : `${gearActiveText(p)}${cdSec > 0 ? ` · ${Math.ceil(cdSec)}초 뒤` : ' · 준비됨'}`);
+    setAct(gearBtn, canUseGear(s), !p.activeGear ? '발동 장비가 없습니다(발동 효과가 있는 장비를 끼면 쓸 수 있습니다)' : `${gearActiveText(p)}${cdSec > 0 ? ` · ${Math.ceil(cdSec)}초 뒤` : ' · 준비됨'}`);
 
     // 해방 (GDD 83장): 버튼 = 게이지(해방 중에는 남은 시간), 장면 = 오오라
     const libActive = liberationActive(s);
@@ -2080,12 +2085,12 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       libBtn.classList.toggle('is-on', libActive);
       setAttr(libBtn, 'aria-disabled', String(!ready));
       const drainText = !riskDrn || !s.kit ? null : kitSecondOn(s) && p.kit?.mastery ? `${releaseName} — ${p.kit.mastery.finisherName} ${s.kit.finalStack}/${p.kit.mastery.stacks}`
-        : kitMasteryOn(s) && p.kit?.mastery ? (ready ? `${releaseName} 준비 — 캐릭터를 눌러라` : `${p.kit.mastery.name} ${Math.round(s.kit.mastery)}/${p.kit.mastery.full}`) : null;
+        : kitMasteryOn(s) && p.kit?.mastery ? (ready ? `${releaseName} 준비 — 캐릭터를 누르세요` : `${p.kit.mastery.name} ${Math.round(s.kit.mastery)}/${p.kit.mastery.full}`) : null;
       // 자세 모드 (C.460): 지금 자세 스택으로 그 자세의 만해 — 만해 중엔 남은 스택
       const stNow = stanceKit ? stanceOf(s) : null;
       const stanceText = !stNow ? null : libActive ? `${releaseName} — ${stNow.name} ${kitStanceStackOf(s)}${stNow.clones ? ` · 분신 ${stanceCloneCountOf(s)}` : ''}${stNow.lanterns ? ` · 불 ${stanceLitCountOf(s)}/${stNow.lanterns.max}` : ''}`
-        : ready ? `${releaseName} 준비 — 캐릭터를 눌러라` : `${stNow.name} 스택 ${kitStanceStackOf(s)}/${stanceKit!.releaseAt}`;
-      const libText = drainText ?? stanceText ?? (libActive ? (endless ? `${labels.liberation.name} — ${labels.riskGauge} ${Math.round(kitRiskOf(s) ?? 0)}` : `해방 중 ${secondsText(lb.ticksLeft * p.tickSeconds)}`) : ready ? (riskRel ? labels.liberation.name : `${labels.liberation.name} 준비 — 캐릭터를 눌러라`) : riskRel ? `${labels.riskGauge} ${Math.round(kitRiskOf(s) ?? 0)}/${riskRel.minRisk}` : `게이지 ${Math.floor((lb.gauge / LIBERATION_GAUGE_MAX) * 100)}%`);
+        : ready ? `${releaseName} 준비 — 캐릭터를 누르세요` : `${stNow.name} 스택 ${kitStanceStackOf(s)}/${stanceKit!.releaseAt}`;
+      const libText = drainText ?? stanceText ?? (libActive ? (endless ? `${labels.liberation.name} — ${labels.riskGauge} ${Math.round(kitRiskOf(s) ?? 0)}` : `해방 중 ${secondsText(lb.ticksLeft * p.tickSeconds)}`) : ready ? (riskRel ? labels.liberation.name : `${labels.liberation.name} 준비 — 캐릭터를 누르세요`) : riskRel ? `${labels.riskGauge} ${Math.round(kitRiskOf(s) ?? 0)}/${riskRel.minRisk}` : `게이지 ${Math.floor((lb.gauge / LIBERATION_GAUGE_MAX) * 100)}%`);
       setText(libTime, libActive && !endless ? secondsText(lb.ticksLeft * p.tickSeconds) : '');
       setTitle(libBtn, libText);
       setAttr(libBtn, 'aria-label', `${releaseName}, ${libText}`);
@@ -2142,13 +2147,10 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     const pk = opts.pickBattleItem;
     if (!pk || s.params.battleItem || s.script || !app.isConnected || stopped || s.status !== 'playing' || halted()) return false;
     const options = pk.options();
-    if (options.length === 0) {
-      showToast({ eyebrow: '소모품', title: '넣을 전투 소모품이 없다', meta: '상점 약·전투 소모품 탭에서 산다' }, 0, 2000);
-      return true;
-    }
+    // 0개여도 고르기 창은 연다 — 안에서 '없음' (C.823, 사용자 2026-12-10 "소모품 없다고 장비에 소모품 탭 없애지마")
     overlayOpen = true;
     pickDialog({
-      title: '소모품 고르기', body: '소모품 칸에 넣고 이 전투에서 바로 쓸 수 있다(전투당 1번).',
+      title: '소모품 고르기', body: options.length === 0 ? '넣을 전투 소모품이 없습니다.' : '소모품 칸에 넣고 이 전투에서 바로 쓸 수 있습니다(전투당 1번).',
       options: options.map((o) => ({ key: o.id, label: o.label, onPick: () => { armedItem = pk.pick(o.id); } })),
       onClose: () => { overlayOpen = false; },
       cls: options.length > 3 ? 'bha-shoppick--two' : undefined,
@@ -2289,9 +2291,9 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       actions.append(go);
       inner.append(
         ovMark('i-flag-win'),
-        el('span', 'bha-battle-ov__eyebrow', `${Math.round(elapsedSeconds(s))}초${s.chain3Count > 0 ? ` · ${labels.chain}${top} ${s.chain3Count}` : ''}`),
+        el('span', 'bha-battle-ov__eyebrow', `${Math.round(elapsedSeconds(s))}초`),
         el('h2', 'bha-battle-ov__title', '승리'),
-        el('p', 'bha-battle-ov__sub', `${enemyName}을(를) 쓰러뜨렸다.`),
+        el('p', 'bha-battle-ov__sub', `${enemyName}을(를) 쓰러뜨렸습니다.`),
         ...(opts.winRewards?.length ? [(() => {
           const row = rewardGrid(opts.winRewards, { label: '얻은 것' });
           row.dataset.battle = 'win-rewards';
@@ -2304,11 +2306,12 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       const go = asBack(button({ label: '결과 보기', size: 'lg', onClick: finish })); // 뒤로 = 이 버튼 (C.666)
       go.append(icon('i-chevron-right'));
       actions.append(go);
-      const sub = el('p', 'bha-battle-ov__sub', timeout ? `남은 시간 안에 쓰러뜨리지 못했다. 적 체력 ${hpNumbers(s.enemy.hp, s.enemy.maxHp).now} / ${hpNumbers(s.enemy.hp, s.enemy.maxHp).max}` : s.lossReason === 'executed' ? '처형을 막지 못했다.' : '체력이 0이 되었다.'); // 처형 = 허무 적 (GDD 8-8 v6.160 ④, C.531)
+      const failRun = timeout && !!opts.timeFail; // 무한 모험 시간 초과 = 모험 실패 (C.767)
+      const sub = el('p', 'bha-battle-ov__sub', failRun ? '이번 모험 보상은 하나도 받지 못합니다. 체력은 그대로 돌아갑니다.' : timeout ? `남은 시간 안에 쓰러뜨리지 못했습니다. 적 체력 ${hpNumbers(s.enemy.hp, s.enemy.maxHp).now} / ${hpNumbers(s.enemy.hp, s.enemy.maxHp).max}` : s.lossReason === 'executed' ? '처형을 막지 못했습니다.' : '체력이 0이 되었습니다.'); // 처형 = 허무 적 (GDD 8-8 v6.160 ④, C.531)
       inner.append(
         ovMark(timeout ? 'i-timer' : 'i-broken', timeout ? 'var(--bha-warn)' : 'var(--bha-danger)'),
-        el('span', 'bha-battle-ov__eyebrow', timeout ? '시간 초과 패배' : s.lossReason === 'executed' ? '처형 패배' : '패배'),
-        el('h2', 'bha-battle-ov__title', timeout ? '시간이 다 됐다' : labels.defeatState),
+        el('span', 'bha-battle-ov__eyebrow', failRun ? '시간 초과 — 모험 실패' : timeout ? '시간 초과 패배' : s.lossReason === 'executed' ? '처형 패배' : '패배'),
+        el('h2', 'bha-battle-ov__title', timeout ? '시간이 다 됐습니다' : labels.defeatState),
         sub,
         actions,
       );
@@ -2371,8 +2374,8 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
         playOnce(phaseChip, 'is-flash');
       }
       if (ev.kind === 'boss-element') {
-        fillElementChip(weakChip);
-        playOnce(weakChip, 'is-flash');
+        fillFoeElDot();
+        playOnce(foeElDot, 'is-flash');
         showElementBand();
       }
       if (ev.kind === 'boss-summon') playOnce(minionChip, 'is-flash');
@@ -2394,7 +2397,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
       if (scripted && s.status === 'won') {
         opts.tutorial?.onDone(); // 각본 전투를 끝냈으면 첫 전투 튜토리얼을 본 것으로 (GDD 123장 5)
         // 처치 연출 (GDD 129장 3): 슬로우 + 적이 사라진 뒤 결과 창 없이 바로 다음(흡수) 화면
-        say({ role: 'cast', icon: 'i-flag-win', text: `${enemyName}을(를) 쓰러뜨렸다.` });
+        say({ role: 'cast', icon: 'i-flag-win', text: `${enemyName}을(를) 쓰러뜨렸습니다.` });
         const slow = BALANCE.provisional.tutorialScript.killSlowSeconds;
         for (const a of app.getAnimations({ subtree: true })) a.playbackRate = 0.3;
         app.classList.add('is-tutkill');
@@ -2404,7 +2407,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
         window.setTimeout(() => opts.onEnd(s), slow * 1000 + 200);
         return;
       }
-      if (s.status === 'lost') say({ role: 'cast', icon: 'i-broken', text: s.lossReason === 'timeout' ? '시간 제한을 넘겼다.' : s.lossReason === 'executed' ? '처형당했다.' : `${labels.defeatState}.` });
+      if (s.status === 'lost') say({ role: 'cast', icon: 'i-broken', text: s.lossReason === 'timeout' ? '시간 제한을 넘겼습니다.' : s.lossReason === 'executed' ? '처형당했습니다.' : `${labels.defeatState}.` });
       endPress();
       if (opts.autoEnd) {
         // 테스트 모드 연속 전투 (C.457): 결과 창 없이 — 적이 사라진 뒤 바로 다음(적 설정 창)
@@ -2495,18 +2498,22 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     const onStop = opts.autoRun.onStop;
     const lock = el('div', 'bha-battle-autolock');
     lock.dataset.autoRun = 'battle';
-    const badge = el('div', 'bha-battle-autolock__badge');
-    const stopBtn = button({ label: '중지', icon: 'i-pause', size: 'small', onClick: () => {
-      if (!autoOn) return;
-      releaseAutoLock();
-      window.clearTimeout(autoResultTimer);
-      onStop();
-      overlayEl?.querySelector<HTMLElement>('.bha-battle-ov__actions button')?.focus(); // 결과 창이 떠 있으면 사람이 누른다
-    } });
-    stopBtn.dataset.autoStop = '';
+    // C.864 (사용자 2026-12-14 "걸을때랑 전투때 자동 진행중 창을 바꾸지 말고, 그냥 걸을 때 보여주는 자동 진행중 그거 그대로"): 걷기와 같은 창(autoRunVeil) — 어두운 막 + 가운데 창
+    const blocksOf = opts.autoRun.blocks ?? (() => true);
+    const veil = autoRunVeil({
+      blocks: blocksOf,
+      onBlocks: (on) => opts.autoRun?.onBlocks?.(on),
+      onStop: () => {
+        if (!autoOn) return;
+        releaseAutoLock();
+        window.clearTimeout(autoResultTimer);
+        onStop();
+        overlayEl?.querySelector<HTMLElement>('.bha-battle-ov__actions button')?.focus(); // 결과 창이 떠 있으면 사람이 누른다
+      },
+    });
+    const stopBtn = veil.stopBtn;
     stopBtn.dataset.devStart = 'auto-run';
-    badge.append(el('b', 'bha-battle-autolock__label', '자동 진행 중'), stopBtn);
-    lock.append(badge);
+    lock.append(veil.root);
     const locked: HTMLElement[] = [controls, bar, units];
     for (const n of locked) n.inert = true;
     app.classList.add('is-autorun');

@@ -8,6 +8,7 @@
 import { ART_FILES } from '../../data/art/files';
 import { MOSAIC_MARK, mosaicIdOf } from '../../data/art/manifest';
 export { MOSAIC_MARK, mosaicIdOf, mosaicSrc } from '../../data/art/manifest';
+import MOSAIC_SOLID from '../../data/art/mosaicSolid.json';
 import { TRANSCENDENTS, type TranscendentDef } from '../../data/transcendents';
 import { createRng, nextFloat, nextInt } from '../../engine/rng';
 import { prefersReducedMotion } from '../fxSettings';
@@ -132,19 +133,46 @@ interface Driver {
   nextFull: number;
   /** 조각이 그림으로 차 있나 (기본 배치·교체 같은 검사, 결과 기억) */
   solid: (s: number, tx: number, ty: number) => boolean;
+  /** 지금 내보낸 그림 주소 (C.887) */
+  url: string | null;
 }
 
 const BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 const drivers = new Map<string, Driver>();
-let sourceImgs: Promise<HTMLImageElement[]> | null = null;
+/** 조각 원본 하나 (C.887): 그릴 것(ImageBitmap — 화면 스레드 밖에서 디코드, 못 쓰면 <img>) · 크기 · 파일 이름(구운 조각표 열쇠) */
+interface MosaicSrc { img: CanvasImageSource; w: number; h: number; file: string }
+let sourceImgs: Promise<MosaicSrc[]> | null = null;
 
-function loadSources(): Promise<HTMLImageElement[]> {
-  sourceImgs ??= Promise.all(mosaicSourceFiles().map((f) => new Promise<HTMLImageElement | null>((res) => {
+interface SolidTable { files: Record<string, { sha1: string; solid: Record<string, string> }> }
+/** 구운 조각표의 한 칸 (C.887 — scripts/art/bake.cjs): 1 = 40% 이상 그림. 표에 없으면 undefined(화면에서 옛 방식) */
+export function bakedTileSolid(file: string, tile: number, tx: number, ty: number, table: SolidTable = MOSAIC_SOLID as SolidTable): boolean | undefined {
+  const bits = table.files[file]?.solid[String(tile)];
+  const per = Math.max(1, Math.floor(64 / tile));
+  if (!bits || bits.length !== per * per || tx < 0 || ty < 0 || tx >= per || ty >= per) return undefined;
+  return bits[ty * per + tx] === '1';
+}
+
+function loadSources(): Promise<MosaicSrc[]> {
+  // 조각 원본은 화면 스레드 밖에서 디코드한 ImageBitmap 으로 (C.887 — 옛 = <img> 를 캔버스에 처음 그릴 때 43장을 화면 스레드에서 풀었다: 첫 배치 6배 약 140ms).
+  // fetch·createImageBitmap 이 없거나 실패하면 옛 <img> 그대로
+  const viaImg = (f: string) => new Promise<MosaicSrc | null>((res) => {
     const im = new Image();
-    im.onload = () => res(im);
+    im.onload = () => res(im.naturalWidth > 0 ? { img: im, w: im.naturalWidth, h: im.naturalHeight, file: f } : null);
     im.onerror = () => res(null);
     im.src = `${BASE}art/${f}`;
-  }))).then((l) => l.filter((x): x is HTMLImageElement => x !== null && x.naturalWidth > 0));
+  });
+  const one = async (f: string): Promise<MosaicSrc | null> => {
+    if (typeof createImageBitmap !== 'function' || typeof fetch !== 'function') return viaImg(f);
+    try {
+      const r = await fetch(`${BASE}art/${f}`);
+      if (!r.ok) return null;
+      const bmp = await createImageBitmap(await r.blob());
+      return bmp.width > 0 ? { img: bmp, w: bmp.width, h: bmp.height, file: f } : null;
+    } catch {
+      return viaImg(f);
+    }
+  };
+  sourceImgs ??= Promise.all(mosaicSourceFiles().map(one)).then((l) => l.filter((x): x is MosaicSrc => x !== null));
   return sourceImgs;
 }
 
@@ -155,14 +183,14 @@ function toneRgb(model: MosaicModel, tone: number): [number, number, number] | n
   return name ? parseHexColor(getComputedStyle(document.documentElement).getPropertyValue(name)) : null;
 }
 
-function drawCell(ctx: CanvasRenderingContext2D, srcs: readonly HTMLImageElement[], model: MosaicModel, i: number, c: MosaicCell): void {
+function drawCell(ctx: CanvasRenderingContext2D, srcs: readonly MosaicSrc[], model: MosaicModel, i: number, c: MosaicCell): void {
   const im = srcs[c.src % srcs.length];
   if (!im) return;
   const out = model.tile * MOSAIC_OUT_SCALE;
-  const st = (im.naturalWidth / 64) * model.tile; // 원본 화소로 조각 한 변
+  const st = (im.w / 64) * model.tile; // 원본 화소로 조각 한 변
   const x = (i % model.grid[0]) * out, y = Math.floor(i / model.grid[0]) * out;
   ctx.clearRect(x, y, out, out);
-  ctx.drawImage(im, c.tx * st, c.ty * st, st, st, x, y, out, out);
+  ctx.drawImage(im.img, c.tx * st, c.ty * st, st, st, x, y, out, out);
   const data = ctx.getImageData(x, y, out, out);
   mosaicFillCell(data.data, model.cellBgDarken); // 칸 바탕까지 채워 늘 꽉 찬 네모 (C.438)
   if (c.tone !== undefined) mosaicTonePixels(data.data, toneRgb(model, c.tone)); // 모노톤·흑백은 바탕까지 같이
@@ -176,7 +204,7 @@ function ctxOf(cv: HTMLCanvasElement): CanvasRenderingContext2D | null {
 }
 
 /** 바뀐 칸만 다시 그린다 (at 없으면 전부) */
-function drawCells(d: Driver, srcs: readonly HTMLImageElement[], cells: readonly MosaicCell[], at?: readonly number[]): void {
+function drawCells(d: Driver, srcs: readonly MosaicSrc[], cells: readonly MosaicCell[], at?: readonly number[]): void {
   const ctx = ctxOf(d.canvas);
   if (!ctx) return;
   for (const i of at ?? cells.map((_, k) => k)) drawCell(ctx, srcs, d.model, i, cells[i]!);
@@ -195,14 +223,21 @@ function publish(d: Driver, tone: number | null = d.full): void {
       cv = d.fx;
     }
   }
+  const full = tone === null ? '' : tone < 0 ? 'gray' : 'mono';
+  const mono = String(d.cells.filter((c) => c.tone !== undefined).length);
+  const show = (url: string) => {
+    for (const im of [...d.imgs]) {
+      if (!im.isConnected) { d.imgs.delete(im); continue; }
+      im.dataset.mosaicLive = '1';
+      im.dataset.mosaicFull = full;
+      im.dataset.mosaicMono = mono;
+      im.src = url;
+    }
+  };
+  // 지금 주소를 기억해 새로 붙는 그림엔 다시 만들지 않고 그대로 (C.887). toBlob·blob: 주소로 바꿔 보았으나 그림 불러오기 일이 늘어 3초 화면 스레드 일이 더 컸다(6배 190 → 250ms) — data: 그대로
   const url = cv.toDataURL('image/png');
-  for (const im of [...d.imgs]) {
-    if (!im.isConnected) { d.imgs.delete(im); continue; }
-    im.dataset.mosaicLive = '1';
-    im.dataset.mosaicFull = tone === null ? '' : tone < 0 ? 'gray' : 'mono';
-    im.dataset.mosaicMono = String(d.cells.filter((c) => c.tone !== undefined).length);
-    im.src = url;
-  }
+  d.url = url;
+  show(url);
 }
 
 /** 고정(캡처): 시드 고정 한 장면 — 기본 모습에서 조각 여럿이 바뀌고 흑백·모노톤 조각이 섞인 모습 */
@@ -220,13 +255,13 @@ export function mosaicFrozenCells(model: MosaicModel, base: readonly MosaicCell[
   return cells;
 }
 
-function showFrozen(d: Driver, srcs: readonly HTMLImageElement[]): void {
+function showFrozen(d: Driver, srcs: readonly MosaicSrc[]): void {
   const cells = mosaicFrozenCells(d.model, d.base, srcs.length, d.solid);
   drawCells(d, srcs, cells);
   publish(d, null);
 }
 
-function tick(d: Driver, srcs: readonly HTMLImageElement[]): void {
+function tick(d: Driver, srcs: readonly MosaicSrc[]): void {
   for (const im of [...d.imgs]) if (!im.isConnected) d.imgs.delete(im);
   if (d.imgs.size === 0) { d.timer = 0; return; } // 화면에서 빠졌다 — 멈춤 (다시 붙으면 attach 가 깨운다)
   const dl = mosaicDelays(d.model);
@@ -246,16 +281,18 @@ function tick(d: Driver, srcs: readonly HTMLImageElement[]): void {
   publish(d);
 }
 
-function wake(d: Driver, srcs: readonly HTMLImageElement[]): void {
+function wake(d: Driver, srcs: readonly MosaicSrc[]): void {
   if (d.timer) return;
   if (!d.nextFull) d.nextFull = performance.now() + mosaicDelays(d.model).fullEvery;
   d.timer = window.setTimeout(() => tick(d, srcs), mosaicDelays(d.model).churn);
 }
 
-function solidChecker(srcs: readonly HTMLImageElement[], tile: number): (s: number, tx: number, ty: number) => boolean {
+function solidChecker(srcs: readonly MosaicSrc[], tile: number): (s: number, tx: number, ty: number) => boolean {
   const cv = document.createElement('canvas');
   const ctx = cv.getContext('2d', { willReadFrequently: true });
   const memo = new Map<string, boolean>();
+  // 구운 조각표(mosaicSolid.json)에 있으면 그것, 없으면(새 그림을 아직 안 구움) 조각 하나씩 잘라 읽는다.
+  // (원본 전체 알파를 한 번에 읽어 보았으나(C.887) 기본 배치가 원본 거의 전부를 건드려 첫 배치 긴 작업이 6배 133 → 242ms 로 늘었다)
   return (s, tx, ty) => {
     const key = `${s}:${tx}:${ty}`;
     const hit = memo.get(key);
@@ -266,16 +303,25 @@ function solidChecker(srcs: readonly HTMLImageElement[], tile: number): (s: numb
   };
   function check(s: number, tx: number, ty: number): boolean {
     const im = srcs[s];
+    const baked = im ? bakedTileSolid(im.file, tile, tx, ty) : undefined; // 구운 조각표 (C.887) — 화면 스레드에서 잘라 읽지 않는다
+    if (baked !== undefined) return baked;
     if (!im || !ctx) return true;
-    const st = Math.max(1, Math.round((im.naturalWidth / 64) * tile));
+    const st = Math.max(1, Math.round((im.w / 64) * tile));
     cv.width = st; cv.height = st;
     ctx.clearRect(0, 0, st, st);
-    ctx.drawImage(im, tx * st, ty * st, st, st, 0, 0, st, st);
-    const px = ctx.getImageData(0, 0, st, st).data;
-    let on = 0;
-    for (let i = 3; i < px.length; i += 4) if (px[i]! > 32) on++;
-    return on / (st * st) >= 0.4; // 조각의 40% 이상이 그림
+    ctx.drawImage(im.img, tx * st, ty * st, st, st, 0, 0, st, st);
+    return mosaicTileSolid(ctx.getImageData(0, 0, st, st).data, st, st, 0, 0, st);
   }
+}
+
+/** 조각 하나(원본 화소 st 변, tx·ty 조각 좌표)의 40% 이상이 그림(알파 32 초과)인가 (그림 밖은 투명) */
+export function mosaicTileSolid(px: Uint8ClampedArray, w: number, h: number, tx: number, ty: number, st: number): boolean {
+  let on = 0;
+  for (let y = ty * st; y < ty * st + st; y++) {
+    if (y < 0 || y >= h) continue;
+    for (let x = tx * st; x < tx * st + st; x++) if (x >= 0 && x < w && px[(y * w + x) * 4 + 3]! > 32) on++;
+  }
+  return on / (st * st) >= 0.4;
 }
 
 function driverFor(id: string): Driver | null {
@@ -289,7 +335,7 @@ function driverFor(id: string): Driver | null {
     cv.height = def.model!.grid[1] * def.model!.tile * MOSAIC_OUT_SCALE;
     return cv;
   };
-  d = { model: def.model, imgs: new Set(), canvas: mk(), fx: mk(), base: [], cells: [], atBase: true, ready: false, timer: 0, full: null, fullUntil: 0, nextFull: 0, solid: () => true };
+  d = { model: def.model, imgs: new Set(), canvas: mk(), fx: mk(), base: [], cells: [], atBase: true, ready: false, timer: 0, full: null, fullUntil: 0, nextFull: 0, solid: () => true, url: null };
   drivers.set(id, d);
   const drv = d;
   void loadSources().then((srcs) => {
@@ -317,7 +363,8 @@ function attach(im: HTMLImageElement): void {
   d.imgs.add(im);
   im.classList.add('bha-mosaic');
   if (d.ready) {
-    publish(d);
+    // 이미 내보낸 그림이 있으면 그 주소를 바로 (C.887 — 새로 붙은 그림마다 다시 압축하지 않고, 압축이 끝날 때까지 빈 그림으로 보이지 않게)
+    if (d.url) { im.dataset.mosaicLive = '1'; im.src = d.url; } else publish(d);
     if (!d.timer) void loadSources().then((srcs) => wake(d, srcs));
   }
 }

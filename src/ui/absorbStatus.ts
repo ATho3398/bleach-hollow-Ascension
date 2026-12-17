@@ -60,11 +60,11 @@ export function absorbStatusContent(faction: FactionConfig, exp: ExpeditionState
   bag.dataset.absorbBag = '';
   for (const id of spare) bag.append(blockRow('가방', id));
   const enh = Object.keys(b.enhance ?? {}).filter((l) => enhanceLevel(b, l) > 0);
-  const enhLine = el('p', 'bha-faint', enh.length ? `속성 강화: ${enh.map((l) => `${elementName(l, faction.id)} ${enhanceFraction(b, l)}`).join(' · ')}` : '속성 강화: 아직 없다');
+  const enhLine = el('p', 'bha-faint', enh.length ? `속성 강화: ${enh.map((l) => `${elementName(l, faction.id)} ${enhanceFraction(b, l)}`).join(' · ')}` : '속성 강화: 아직 없습니다');
   const left = el('div', 'bha-absorbstat__col');
   left.append(
     sec(`${faction.slotName} ${b.slots.filter(Boolean).length} / ${b.slots.length}`, slots),
-    sec(`가방 블록 ${spare.length}개`, spare.length ? bag : el('p', 'bha-faint', '없다')),
+    sec(`가방 블록 ${spare.length}개`, spare.length ? bag : el('p', 'bha-faint', '없습니다')),
     enhLine,
   );
 
@@ -81,9 +81,9 @@ export function absorbStatusContent(faction: FactionConfig, exp: ExpeditionState
   }
   if (got.length > 6) gotList.append(el('li', 'bha-faint', `그 밖 ${got.length - 6}번`));
   const right = el('div', 'bha-absorbstat__col');
-  right.append(sec(`이번 모험 ${faction.absorbActionName} ${got.length}번`, got.length ? gotList : el('p', 'bha-faint', '아직 없다')));
+  right.append(sec(`이번 모험 ${faction.absorbActionName} ${got.length}번`, got.length ? gotList : el('p', 'bha-faint', '아직 없습니다')));
 
-  // 진화 쏠림: 장착 속성 개수 기준(진화 판정과 같은 셈)의 막대·순위만
+  // 진화 쏠림: 가진 블록 속성 개수 기준(진화 판정과 같은 셈 — C.798 가진 블록 전부)의 막대·순위만
   const rows = leanRows(judgeElementCounts(b), dominantElement(b));
   const lean = el('ul', 'bha-absorbstat__lean');
   for (const r of rows.slice(0, 4)) {
@@ -96,7 +96,7 @@ export function absorbStatusContent(faction: FactionConfig, exp: ExpeditionState
     li.append(el('span', 'bha-absorbstat__rank', `${r.rank}위`), elementDot(r.element, faction.id), el('span', '', elementName(r.element, faction.id)), bar);
     lean.append(li);
   }
-  right.append(sec('진화 쏠림', rows.length ? lean : el('p', 'bha-faint', `아직 쏠린 속성이 없다 — ${elementName(NORMAL_ELEMENT, faction.id)} 쪽`), el('p', 'bha-faint', '장착한 블록 속성이 많은 쪽으로 진화한다')));
+  right.append(sec('진화 쏠림', rows.length ? lean : el('p', 'bha-faint', `아직 쏠린 속성이 없습니다 — ${elementName(NORMAL_ELEMENT, faction.id)} 쪽`), el('p', 'bha-faint', '가진 블록(칸 + 가방) 속성이 많은 쪽으로 진화합니다')));
 
   box.append(left, right);
   return box;

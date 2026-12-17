@@ -39,6 +39,8 @@ interface StackState {
 
 /** 전투 중 고유 능력 상태 (저장하지 않는다 — 전투 밖으로는 carry 스택만 원정이 넘긴다) */
 export interface EvoState {
+  /** 마지막에 켠 빛깔 속성 (C.808 prism lights — 다 켜졌을 때 전용 블록 속성) */
+  prismLast?: string;
   stacks: Record<string, StackState>;
   buffs: Record<string, { value: number; until: number }>;
   charges: Record<string, { n: number; value: number }>;
@@ -1200,4 +1202,23 @@ export function evoMarksOf(s: CombatState): EvoMarkInfo[] {
 /** 이 행동에 쓰는 action 종류 목록 (테스트·점검용) */
 export function evoActionsOf(p: CombatParams): EvoAction['act'][] {
   return (p.evo?.ability.rules ?? []).flatMap((r) => r.do.map((a) => a.act));
+}
+
+/** 속성이 바뀌는 진화체 전용 고유 블록(C.808 t-prism)의 지금 속성: 고유 능력 ability.prism 이 정한다(종족 분기 없음 — 데이터). 없으면 null */
+export function evoPrismElement(s: Pick<CombatState, 'params' | 'evo'>): string | null {
+  const pr = s.params.evo?.ability.prism;
+  if (!pr || pr.order.length === 0) return null;
+  const st = s.evo?.stacks ?? {};
+  if (pr.stack) return pr.order[Math.min(Math.max(0, Math.floor(st[pr.stack]?.n ?? 0)), pr.order.length - 1)] ?? null;
+  if (pr.lights) {
+    const unlit = pr.order.find((el) => { const k = pr.lights![el]; return !k || (st[k]?.n ?? 0) <= 0; });
+    return unlit ?? s.evo?.prismLast ?? pr.order[pr.order.length - 1] ?? null;
+  }
+  return pr.order[0] ?? null;
+}
+
+/** 블록을 쓴 뒤 (C.808): 빛깔 속성 블록이면 '마지막에 켠 빛깔'로 기억 */
+export function evoPrismNote(s: Pick<CombatState, 'params' | 'evo'>, element: string | null): void {
+  const pr = s.params.evo?.ability.prism;
+  if (pr?.lights && s.evo && element && pr.lights[element]) s.evo.prismLast = element;
 }

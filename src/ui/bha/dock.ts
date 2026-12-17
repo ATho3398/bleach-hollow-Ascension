@@ -1,8 +1,8 @@
-// 홈 하단 독 (GDD 18-2, 18-9 · 14-3 v6.004): 돌보기 3개(먹이·재우기·교감, 효과 있는 버튼) + [소모품] 빠른 사용 + [더보기 ⋯] 하나. 메뉴는 전부 더보기 안 아이콘+이름 격자.
+// 홈 하단 독 (GDD 18-2, 18-9 · 14-3 v6.004): 돌보기 2개(먹이·재우기, 효과 있는 버튼 — 교감 버튼은 C.914 삭제, 교감은 캐릭터 터치로) + [소모품] 빠른 사용 + [더보기 ⋯] 하나. 메뉴는 전부 더보기 안 아이콘+이름 격자.
 // 먹이·더보기를 누르면 독 바로 위에 칸이 펼쳐진다(장면 위에 겹침, 장면 크기는 그대로). 먹이 종류를 하나 고르면 바로 먹는다.
 // 먹이 줄 = 맨 왼쪽 [종류](특식 → 일반 → 보급, 데이터 rows.json) + 그 종류 먹이 가로 한 줄 (GDD 4-4 v6.130, C.501).
 // 먹이는 개수제(GDD 23-1): 칸마다 보유 개수, 0개는 비활성.
-import { FOOD_IDS, NEST_ACTIONS, type FactionConfig, type FoodId, type NestAction } from '../../engine/faction';
+import { FOOD_IDS, type FactionConfig, type FoodId, type NestAction } from '../../engine/faction';
 import { foodEffectList, type FoodFx } from '../../engine/nest';
 import { foodEffectText, foodFxAmount, foodFxText } from '../../foodText';
 import { button, el, icon } from './dom';
@@ -13,6 +13,9 @@ import { fixParticles } from '../../engine/josa';
 import { BALANCE } from '../../config/balance';
 import { enableDragScrollX, revealInRow } from './dragScroll';
 import { itemArtSrc } from './itemArt';
+import { tagPlace } from './artPlace';
+import { bagIconId } from './lootGrid';
+import { noteWindowChange } from './windowState';
 import { foodArtSrc, foodKindOf, foodKindOfFood, loadFoodKind, nextFoodKind, saveFoodKind } from './foodRows';
 
 export interface DockMenuItem {
@@ -88,10 +91,12 @@ export interface Dock {
   refreshFeeds: () => void;
 }
 
-const CARE_META: Record<NestAction, { icon: string; cls: string }> = {
+/** 독 돌보기 버튼 (C.914 사용자 2026-12-17 "캐릭터 터치랑, 교감 버튼이랑 별개의 기능인데 같은 수치가 오르는게 의미가 있나??교감 버튼 없애자"): 먹이·재우기 2개 */
+const DOCK_CARE = ['feed', 'sleep'] as const;
+type DockCare = (typeof DOCK_CARE)[number];
+const CARE_META: Record<DockCare, { icon: string; cls: string }> = {
   feed: { icon: 'i-care-feed', cls: 'feed' },
   sleep: { icon: 'i-care-sleep', cls: 'sleep' },
-  pet: { icon: 'i-care-pet', cls: 'pet' },
 };
 
 export function createDock(o: DockOpts): Dock {
@@ -109,7 +114,7 @@ export function createDock(o: DockOpts): Dock {
   care.setAttribute('role', 'group');
   care.setAttribute('aria-label', '돌보기');
   const careBtns = new Map<NestAction, HTMLButtonElement>();
-  for (const a of NEST_ACTIONS) {
+  for (const a of DOCK_CARE) {
     const b = el('button', `bha-homedock__carebtn bha-homedock__carebtn--${CARE_META[a].cls}`);
     b.type = 'button';
     b.dataset.care = a;
@@ -206,10 +211,11 @@ export function createDock(o: DockOpts): Dock {
       const row = el('div', 'bha-homedock__foodrow');
       row.setAttribute('role', 'group');
       row.setAttribute('aria-label', kind.name);
+      row.dataset.foodKind = kind.id; // 특식 줄 = 그림 1.5배·효과 2줄 자리 (C.823 — 일반 줄과 같은 높이)
       enableDragScrollX(row);
       tray.append(kindBtn, row);
       const owned = kind.foods.filter((id) => o.foodCount(id) > 0);
-      if (owned.length === 0) row.append(el('p', 'bha-homedock__traynote bha-faint', fixParticles(`${kind.name} ${faction.foodGroupName}이(가) 없다`)));
+      if (owned.length === 0) row.append(el('p', 'bha-homedock__traynote bha-faint', fixParticles(`${kind.name} ${faction.foodGroupName}이(가) 없습니다`)));
       for (const id of owned) {
         const b = el('button', 'bha-homedock__food');
         b.type = 'button';
@@ -217,7 +223,7 @@ export function createDock(o: DockOpts): Dock {
         const have = o.foodCount(id);
         b.disabled = have <= 0;
         const all = foodEffectText(id, faction); // 효과 전부 (GDD 211장) — aria·title
-        const name = el('span', 'bha-homedock__foodname', faction.foodNames[id]);
+        const name = el('span', 'bha-homedock__foodname'); name.append(el('span', 'bha-homedock__foodlabel', faction.foodNames[id])); // 이름은 한 덩어리 — 칸이 좁으면 ×개수만 다음 줄 (C.770)
         name.append(' ', el('b', 'bha-num', `×${have}`));
         b.setAttribute('aria-label', `${faction.foodNames[id]} ${have}개, ${all}`);
         b.title = all;
@@ -227,8 +233,8 @@ export function createDock(o: DockOpts): Dock {
           art.src = artSrc;
           art.alt = '';
           art.draggable = false;
-          b.append(art);
-        }
+          b.append(tagPlace(art)); // 그림 배치값 (C.828)
+        } else b.append(iconBox(bagIconId(id, 'food'))); // 그림 없는 먹이도 같은 크기 그림 자리에 아이콘 (C.814)
         b.append(name, foodCardFx(o.foodEffectsNow?.(id) ?? foodEffectList(id), faction));
         b.onclick = () => {
           if (o.foodCount(id) <= 0) return;
@@ -253,13 +259,13 @@ export function createDock(o: DockOpts): Dock {
       tray.setAttribute('aria-label', `${it.label} 고르기`);
       tray.dataset.scList = '';
       const list = it.list();
-      if (list.length === 0) tray.append(el('p', 'bha-homedock__traynote bha-faint', fixParticles(`${it.label}이(가) 없다. 상점에서 사면 여기에 들어온다.`)));
+      if (list.length === 0) tray.append(el('p', 'bha-homedock__traynote bha-faint', fixParticles(`${it.label}이(가) 없습니다. 상점에서 사면 여기에 들어옵니다.`)));
       for (const q of list) {
         // 먹이 칸과 같은 모양: 이름 ×n + 아래 짧은 효과. 못 쓰면 흐리게만 (C.698 — 이유 글 없음)
         const b = el('button', 'bha-homedock__food bha-homedock__item');
         b.type = 'button';
         b.dataset.item = q.id;
-        const name = el('span', 'bha-homedock__foodname', q.name);
+        const name = el('span', 'bha-homedock__foodname'); name.append(el('span', 'bha-homedock__foodlabel', q.name));
         name.append(' ', el('b', 'bha-num', `×${q.count}`));
         const itemSrc = itemArtSrc(q.id); // 소모품 도트 (C.762, 먹이 칸과 같은 그림 자리) — 그림 없는 물건은 글만
         if (itemSrc) {
@@ -267,8 +273,8 @@ export function createDock(o: DockOpts): Dock {
           art.src = itemSrc;
           art.alt = '';
           art.draggable = false;
-          b.append(art);
-        }
+          b.append(tagPlace(art)); // 그림 배치값 (C.828)
+        } else b.append(iconBox(bagIconId(q.id, 'consumable'))); // 그림 없는 물건도 같은 크기 그림 자리에 아이콘 (C.814 — 가방 칸과 같은 아이콘)
         b.append(name, el('small', '', q.brief)); // 아래 글 = 짧은 효과·쓰는 곳만, 못 쓰면 흐림으로만 (C.698 — 사유 글 없음)
         b.setAttribute('aria-label', `${q.name} ${q.count}개, ${q.brief}${q.lock ? ' (지금은 못 씀)' : ''}`);
         b.disabled = q.lock !== null;
@@ -331,6 +337,7 @@ export function createDock(o: DockOpts): Dock {
     if (next === 'food' && was !== 'food' && o.guideFoodActive?.() && o.foodCount(guideFood) > 0) foodKind = foodKindOfFood(guideFood)?.id ?? foodKind;
     panel = next;
     tray.hidden = panel === CLOSED;
+    if ((was === CLOSED) !== (panel === CLOSED)) noteWindowChange(); // 방 캐릭터 대기 멈춤·다시 움직임 (C.883)
     root.classList.toggle('is-open', panel !== CLOSED);
     careBtns.get('feed')!.classList.toggle('is-active', panel === 'food');
     careBtns.get('feed')!.setAttribute('aria-expanded', String(panel === 'food'));
@@ -371,4 +378,11 @@ export function createDock(o: DockOpts): Dock {
       }
     },
   };
+}
+
+/** 그림 파일이 없는 먹이·소모품 칸의 그림 자리 (C.814): 도트 그림과 같은 상자에 가방 칸과 같은 아이콘 */
+function iconBox(id: string): HTMLElement {
+  const box = el('span', 'bha-homedock__foodart bha-homedock__foodicon');
+  box.append(icon(id));
+  return box;
 }

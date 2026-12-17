@@ -1,0 +1,44 @@
+[
+  {
+    "tag": "pc",
+    "phase": "battle",
+    "seed": 4243,
+    "enemy": {
+      "id": "water-basic",
+      "pattern": {
+        "kind": "basic",
+        "everySeconds": 9,
+        "castSeconds": 2.5,
+        "heavyInAttacks": 0.9229248,
+        "provisional": true
+      }
+    },
+    "cast": {
+      "ticks": 17,
+      "total": 25,
+      "guardReady": true
+    },
+    "hit": 1
+  },
+  {
+    "tag": "phone",
+    "phase": "battle",
+    "seed": 4243,
+    "enemy": {
+      "id": "water-basic",
+      "pattern": {
+        "kind": "basic",
+        "everySeconds": 9,
+        "castSeconds": 2.5,
+        "heavyInAttacks": 0.9229248,
+        "provisional": true
+      }
+    },
+    "cast": {
+      "ticks": 17,
+      "total": 25,
+      "guardReady": true
+    },
+    "hit": 1
+  }
+]

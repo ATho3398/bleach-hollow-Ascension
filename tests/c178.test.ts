@@ -78,8 +78,9 @@ describe('설정 화면 (103장 1·2·4)', () => {
   it('탭 4개 화면/소리/전투/기타, ◀▶ 로 오간다, 소리와 전투 효과 분리', () => {
     expect(s).toContain("{ id: 'screen', label: '화면' },\n  { id: 'sound', label: '소리' },\n  { id: 'battle', label: '전투' },\n  { id: 'etc', label: '기타' },");
     expect(s).toContain("if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;");
-    expect(s).toContain("sound: [soundPanel, ...musicNodes],");
-    expect(s).toContain("battle: [fxPanel, ctlPanel],");
+    // C.885: 탭 판은 그 탭을 처음 볼 때 만든다 (묶음은 그대로)
+    expect(s).toContain("return [soundPanel, ...musicNodes];");
+    expect(s).toContain("return [fxPanel, ctlPanel];");
     expect(s).not.toContain("{ key: 'sound', label: '효과음'");
   });
   it('저장해야 반영 · 저장 안 하고 뒤로면 [저장][저장 안 함][취소] (기본 = 저장)', () => {
@@ -109,7 +110,7 @@ describe('설정 화면 (103장 1·2·4)', () => {
 
 describe('세이브 (61장: 마이그레이션 없음)', () => {
   it('형식·문턱 47, 새 세이브 settings = null, 저장·불러오기로 남고 깨진 값은 버린다', () => {
-    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([129, 87]); // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188 // C.184 // C.181
+    expect([SAVE_FORMAT_VERSION, MIN_LOADABLE_SAVE_FORMAT]).toEqual([141, 87]); // C.777 형식 131 // C.767 형식 130 // C.748 형식 127 // C.732 형식 124 // C.731 형식 123 (옛 122) // C.672 형식 117 // C.661 형식 115 // C.659 형식 114 // C.650 형식 112 // C.648 형식 111 // C.618 형식 109 // C.595 형식 105 // C.506 펫 2번째 칸 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.226 · C.225 · C.220 · C.223 · C.213 · C.198: 문턱 54 고정(123장 6) // C.195 // C.188 // C.184 // C.181
     const s = newSaveData('hollow');
     expect(s.settings).toBeNull();
     s.settings = { shake: false, sfxVolume: 30 };

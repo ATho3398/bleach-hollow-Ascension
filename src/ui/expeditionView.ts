@@ -1,7 +1,7 @@
 // 원정 화면 (GDD 1장, 2-1, 6장, 17-1): 캐릭터가 왼쪽을 향해 걷는 화면 + 위에 얹는 상태 줄·조우 알림, 둥지 칸에서 귀환 선택·타일 배치 팝업. (U-4 → R-1)
 // 시간(칸당 5초, 1x/2x/4x)은 여기서 돌리고, 규칙은 engine/expedition 이 정한다. 12칸 길·칸 번호·바퀴는 엔진 안에만 있고 걷는 화면에는 보이지 않는다.
 // 화면 DOM 은 한 번 만들고 상태가 바뀔 때마다 제자리에서 고친다.
-import { chapterOfStage } from '../data/adventure';
+import { chapterOfStage, GIVE_UP_TEXT } from '../data/adventure';
 import { anyBossName } from '../data/bossRush';
 import { petBuddy } from './bha/pet';
 import { petName } from '../inventory';
@@ -12,8 +12,8 @@ import { getTile, mutationName, synergyName, tileName } from '../data/tiles';
 import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { getTrait, traitName } from '../data/traits';
 import {
-  abortExpedition, advance, autoNestChoice, botEventChoice, isStageLapEnd, stageLapsOf, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, hpShownOf, inFrenzy,
-  dirOf, mazeHint, mutationMods, pendingFreeBoss, resolveEvent, treasureLootOf, riskBonus, setBranchAuto, towardGoal, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
+  abortExpedition, advance, autoNestChoice, canReturnMidway, canGiveUpMidway, giveUpConditionLoss, botEventChoice, isStageLapEnd, hasLaps, branchChoices, branchMapOf, canAbort, chooseContinue, chooseDraft, chooseReturn, drainEvents, enterBranchNode, finishRest, goldAvailable, hpFractionOf, hpShownOf, inFrenzy,
+  dirOf, mazeHint, mutationMods, pendingFreeBoss, stageBossFoeOf, resolveEvent, treasureLootOf, setBranchAuto, setBranchAutoBlocks, branchAutoBlocksOn, towardGoal, type ExpeditionState, type PendingBattle, type StepEvent, type WandererMeet, type WandererMeetCtx,
 } from '../engine/expedition';
 import { junctionCards, mazeView } from './bha/mazeView';
 import { getMazeDungeon, mazeHintText } from '../data/maze';
@@ -24,16 +24,17 @@ const MAZE_HUD_CELL = 12;
 const MAZE_SHEET_CELL = 22;
 import { isTestMode } from './testMode';
 import { passWanderer } from './bha/wandererPass';
-import { BLOCK_WORDS, eventHint, tileHint, variantModsText } from './labels';
+import { eventHint, tileHint, variantModsText } from './labels';
 import { tileCss, tileIconId } from './bha/expedition';
 import { groundName, roomOf, type FactionConfig } from '../engine/faction';
 import { GROUNDS } from '../data/grounds';
 import { button, chip, el, fitOneLine, icon, meter, mountApp, notice } from './bha/dom';
+import { autoRunVeil } from './autoAbsorbView';
 import { fixParticles } from '../engine/josa';
 import { confirmDialog } from './confirmDialog';
 import { onHold } from './bha/hold';
 import { isAppAway, onAppAway } from './bha/appAway';
-import { bossOmenSub, bubbleText, ENCOUNTER_DELAY_MS, MSG_ICON, msgKind, WATCHDOG_POLL_MS, watchdogAction } from './bha/expedition';
+import { bossOmenSub, bubbleText, giveUpPenaltyContent, ENCOUNTER_DELAY_MS, MSG_ICON, msgKind, WATCHDOG_POLL_MS, watchdogAction } from './bha/expedition';
 import { createExpClock, monoNow } from './bha/expClock';
 import { elementDot, paintElement } from './bha/element';
 import { roadPlanner } from './bha/road';
@@ -44,7 +45,9 @@ import { playCosmeticFx, takeEnterFx } from './bha/cosmeticFx';
 import { isWalking, walkScene } from './bha/walk';
 import { groundSceneBg } from './bha/sceneBg';
 import { nextCellIsElite } from './warningLogic';
-import { bossName, groundBossId } from '../data/bosses';
+import { bossName, findEnemyDef, groundBossId } from '../data/bosses';
+import { pickFaction } from '../data/schema';
+import { shownName } from './displayName';
 import { statName } from '../data/elements';
 import { floatEl } from './bha/battle';
 import { ACTION_FILL_MS, tween } from './bha/actionFx';
@@ -79,6 +82,8 @@ export interface ExpeditionViewHandlers {
   onEnded: () => void;
   /** 폭주(호로화)가 일어났을 때: 연출 화면을 보여주고 끝나면 resume 을 부른다 */
   onBreakthrough: (resume: () => void) => void;
+  /** 자동 진행 중 창 '자동 블록' 켬/끔 (C.864): 트랙 설정(autoBlocks)도 같이 바꾼다 */
+  onAutoBlocks?: (on: boolean) => void;
   /** 자동 저장 시점(GDD 14-1): 전투 시작 직전, 둥지 칸 도착, 타일 배치, 휴식 후, 한 바퀴 더 */
   onSave: () => void;
   /** [?] 도움말 (C.19): 열려 있는 동안 원정 시간은 멈추고, 닫으면 onClose 로 이어간다 */
@@ -90,6 +95,8 @@ export interface ExpeditionViewHandlers {
   /** 우라하라 마주침 (GDD 5-5, C.549): name = 종족 설정 이름, ctx = 칸마다 굴리기 전에 묻는 재료(실제 시각·이미 와 있나 — 시각은 부른 쪽이 잰다, 이 화면 시계는 단조 시계),
    *  onMeet = 마주쳤다(방문 세우기·저장). 없으면 굴리지 않는다 */
   wanderer?: { name: string; ctx: () => WandererMeetCtx; onMeet: (m: WandererMeet) => void };
+  /** 첫 진화 관문 안내 (C.848, GDD 8-1 v6.563): 있으면 진화 임박 말풍선 대신 이 문구 */
+  evolveGate?: string;
   /** 얻은 것 → 공용 획득 보상 칸 (GDD 6-12 v6.350): save 로 보유 수까지. 없으면 보유 수 줄 없이 같은 칸 */
   rewardItems?: (specs: RewardSpec[]) => RewardItem[];
 }
@@ -218,7 +225,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
         }, undefined, false);
       }
     }
-    msg = spring ? `${faction.riskGaugeName}이(가) 가라앉았다` : `${faction.fullnessName}·컨디션이 회복됐다`;
+    msg = spring ? `${faction.riskGaugeName}이(가) 가라앉았습니다` : `${faction.fullnessName}·컨디션이 회복됐습니다`;
     render();
     nextStep();
     autoChoose(); // 미로 휴식 칸 = 귀환/계속 창 — 자동 진행이면 창 없이 고른다 (C.732)
@@ -308,9 +315,9 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     let met: WandererMeet | null = null;
     for (const e of events) {
       if (e.kind === 'wanderer-meet') met = { lap: e.lap, cell: e.cell, at: e.at };
-      if (e.kind === 'evolution-near') nearMsg = faction.evolutionNearText[e.level - 1] ?? faction.evolutionNearText[0];
+      if (e.kind === 'evolution-near') nearMsg = h.evolveGate ?? faction.evolutionNearText[e.level - 1] ?? faction.evolutionNearText[0];
       // 뼈 표식/수련 말뚝 승리 노력치 (C.124): 다음 걷는 칸 말풍선
-      else if (e.kind === 'tile-ev') nearMsg = e.amount > 0 ? `${statName(e.stat, faction.id)} 노력치 +${e.amount}` : `${statName(e.stat, faction.id)} 노력치가 상한이다`;
+      else if (e.kind === 'tile-ev') nearMsg = e.amount > 0 ? `${statName(e.stat, faction.id)} 노력치 +${e.amount}` : `${statName(e.stat, faction.id)} 노력치가 상한입니다`;
     }
     const go = (): void => {
       if (events.some((e) => e.kind === 'breakthrough')) {
@@ -372,7 +379,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       case 'rest': {
         // 갈래 지도 휴식 칸은 길에 타일이 없다 → 기본 휴식 타일 그림·이름 (C.597)
         const restTile = exp.slots[ev.cell] ?? 'rest-a';
-        msg = `${tn(restTile)}에서 쉰다.`;
+        msg = `${tn(restTile)}에서 쉽니다.`;
         // 휴식 칸 장소 (GDD 128장 3, C.202): 장소가 앞쪽에서 다가와 닿으면 회복 연출. 시간은 휴식 시간 안에서 쓴다
         restArrived = false;
         ahead.place({ tileId: restTile, factionId: faction.id, label: tn(restTile), spring: exp.restSpring === true }, speed, () => {
@@ -387,11 +394,10 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
         // 보급 칸 (튜토리얼 미로 — GDD 13-2 v6.313, C.611): 담백한 획득 한 줄 (GDD 14-6 — '구급상자를 얻었다' 식). 가방에는 귀환 정산 때 들어간다
         const sup = exp.branch?.dungeon ? getMazeDungeon(exp.branch.dungeon)?.supply : undefined;
         const names = [...Object.keys(sup?.items ?? {}).map((id) => consumableName(id)), ...Object.keys(sup?.food ?? {}).map((id) => faction.foodNames[id as keyof typeof faction.foodNames] ?? id)];
-        msg = names.length ? fixParticles(`${names.join('·')}을(를) 얻었다`) : '보급을 얻었다';
+        msg = names.length ? fixParticles(`${names.join('·')}을(를) 얻었습니다`) : '보급을 얻었습니다';
         break;
       }
       case 'stage-lap-end':
-        // 스테이지 모험 바퀴 끝 (GDD 6-17 v6.463): 끝방에서 보스가 안 나옴 → 'n바퀴 끝' 창([계속] 다음 바퀴 / [귀환])
         msg = `${ev.run}바퀴 끝`;
         h.onSave();
         render();
@@ -399,7 +405,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
         return;
       case 'checkpoint':
         // 체크포인트 칸 (GDD 6-17 ⑪): 귀환/계속 창 — 고정 던전은 여기서 귀환하면 다음에 여기서 이어 간다
-        msg = '체크포인트에 닿았다';
+        msg = '체크포인트에 닿았습니다';
         h.onSave();
         render();
         autoChoose();
@@ -407,10 +413,10 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       case 'lap-complete':
         planner.reset();
         // 바퀴 끝 임시 타일 (GDD 210장 2, C.355): 고르기 창 없이 받은 1장을 한 줄로 (못 받으면 도착만)
-        msg = `${ev.rewardTile ? `이번 모험 타일: ${tn(ev.rewardTile)} · ` : ''}${faction.nestName}에 도착했다`;
+        msg = `${ev.rewardTile ? `이번 모험 타일: ${tn(ev.rewardTile)} · ` : ''}${faction.nestName}에 도착했습니다`;
         // 펫 (GDD 90장): 바퀴 끝 보상 펫 · pet-seek 타일 +1장
         if (ev.petFound) msg = `펫 발견: ${petName(ev.petFound, faction)}! · ${msg}`;
-        if (ev.petTile) msg = `${msg} · 펫이 타일을 물어 왔다: ${tn(ev.petTile)}`;
+        if (ev.petTile) msg = `${msg} · 펫이 타일을 물어 왔습니다: ${tn(ev.petTile)}`;
         h.onSave();
         break;
       case 'ended':
@@ -472,9 +478,31 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     return line;
   };
   const slotsLine = makeSlotsLine();
+  // 왼쪽 위 판 슬롯 칸 (C.853 사용자 2026-12-14 "왼쪽 위 텍스트 튀어나옴"): 판 폭 고정 — 이름 줄 대신 '본체 슬롯 · 빈칸 n' 한 줄 + 칸마다 속성 표시 한 줄(빈 칸 = 빈 동그라미).
+  // 슬롯 수·이름 길이와 상관없이 두 줄 그대로. 이름은 낭독·마우스 글(aria-label·title), 일시정지 창은 이름 줄 그대로
+  const makeSlotsPane = (): HTMLElement => {
+    const box = el('div', 'bha-exp__slots bha-exp__slots--pane');
+    const used = exp.build.slots.filter((id): id is string => Boolean(id));
+    const empty = exp.build.slots.length - used.length;
+    const head = el('div', 'bha-exp__slotshead');
+    head.append(icon('i-slot', 'sm'), el('span', '', faction.slotName));
+    if (empty > 0) head.append(el('span', 'bha-faint', `빈칸 ${empty}`));
+    const dots = el('div', 'bha-exp__slotdots');
+    for (const id of exp.build.slots) {
+      if (!id) { dots.append(el('i', 'bha-eldot bha-exp__slotdot--empty')); continue; }
+      const d = elementDot(getTrait(id).element, faction.id);
+      d.title = traitName(id, faction.id);
+      dots.append(d);
+    }
+    box.append(head, dots);
+    const say = [...used.map((id) => traitName(id, faction.id)), ...(empty > 0 ? [`빈칸 ${empty}`] : [])].join(', ');
+    box.setAttribute('aria-label', `${faction.slotName}: ${say}`);
+    box.title = say;
+    return box;
+  };
 
   const chips = el('section', 'bha-exp__chips');
-  chips.append(where, meters, makeSlotsLine());
+  chips.append(where, meters, makeSlotsPane());
   keepOldIcons(chips); // 판 안 아이콘 = C.281 그림 (전투 C.302 와 같은 방식, 이 판 안에서만)
 
   const walkArt = charArt(faction.id, h.tierIndex ?? 0, roomOf(faction).characterArt, WALK_ART_BASE, undefined, undefined, h.skinId);
@@ -535,16 +563,26 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     resumeClock();
     render();
   };
-  // 원정 도중 [귀환하기] (GDD 81장, C.132): 걷기·휴식 중만, 첫 원정 튜토리얼은 숨김. C.298 부터 일시정지 창 안. 확인 창이 열린 동안 시간은 멈춘다
-  /** 일시정지 창에 [귀환하기]를 둘 때: 걷기·갈림길·휴식(canAbort) + 바퀴 끝·휴식 칸 귀환/계속 창 (C.744). 튜토리얼은 없음 */
-  const pauseReturnOk = (): boolean => canAbort(exp) || (exp.phase === 'nest-choice' && !exp.tutorial);
-  const abortBtn = button({ label: '귀환하기', icon: 'i-return', variant: 'ghost' });
+  // 원정 도중 [귀환하기] (GDD 81장, C.132): 걷기·휴식 중만. C.298 부터 일시정지 창 안. 확인 창이 열린 동안 시간은 멈춘다
+  /** 일시정지 창 세 번째 칸: 걷기·갈림길·휴식(canAbort) + 바퀴 끝·휴식 칸 귀환/계속 창 (C.744).
+   *  도중 귀환이 없는 모험(스토리·튜토리얼 — C.856)은 같은 자리에 [포기] (C.862, 모험 종류 데이터 canGiveUp) — 정산은 귀환과 같은 abortExpedition */
+  const giveUpMode = canGiveUpMidway(exp);
+  const pauseReturnOk = (): boolean => canAbort(exp) || (exp.phase === 'nest-choice' && canReturnMidway(exp));
+  const abortBtn = button(giveUpMode ? { label: '포기', icon: 'i-quit', variant: 'ghost' } : { label: '귀환하기', icon: 'i-return', variant: 'ghost' });
   abortBtn.classList.add('bha-exp__abort');
+  /** 세 번째 칸 자리 고정 (C.856): 누를 수 없을 때도 버튼을 빼지 않고 같은 크기 빈 칸(is-vacant — 안 보이고 못 누름)으로 — [계속][도움말] 폭·위치 그대로 */
+  const syncAbortBtn = (): void => {
+    const ok = pauseReturnOk();
+    abortBtn.classList.toggle('is-vacant', !ok);
+    abortBtn.disabled = !ok;
+    if (ok) abortBtn.removeAttribute('aria-hidden');
+    else abortBtn.setAttribute('aria-hidden', 'true');
+  };
   abortBtn.onclick = () => {
     // 바퀴 끝·휴식 칸 귀환/계속 창이 뜬 동안 = 그 창의 [귀환]과 같은 보통 귀환(얻은 것 지킴) — 기기 뒤로와 같은 확인 창 (C.744)
-    if (exp.phase === 'nest-choice' && !exp.tutorial) {
+    if (exp.phase === 'nest-choice' && canReturnMidway(exp)) {
       confirmDialog({
-        title: '지금 귀환', body: '지금 돌아가면 얻은 것을 모두 지킨다', yes: '귀환', no: '계속 고르기', focusNo: true,
+        title: '지금 귀환', body: '지금 돌아가면 얻은 것을 모두 지킵니다', yes: '귀환', no: '계속 고르기', focusNo: true,
         onYes: () => {
           if (dead || exp.phase !== 'nest-choice') return;
           closePause();
@@ -557,10 +595,10 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     }
     if (!canAbort(exp)) return;
     confirmDialog({
-      title: '지금 귀환',
-      body: '이번 바퀴 완주 보상은 없다',
-      yes: '귀환하기',
-      no: '계속 가기',
+      // [포기] 문구 = 데이터 giveUp.json (C.878, provisional) + 컨디션 패널티 미리 보기(튜토리얼은 없음)
+      ...(giveUpMode
+        ? { title: GIVE_UP_TEXT.title, body: GIVE_UP_TEXT.body, ...giveUpPenaltyContent(giveUpConditionLoss(exp)), yes: GIVE_UP_TEXT.yes, no: GIVE_UP_TEXT.noWalk, focusNo: true }
+        : { title: '지금 귀환', body: '이번 바퀴 완주 보상은 없습니다', yes: '귀환하기', no: '계속 가기' }),
       onYes: () => {
         if (dead || !canAbort(exp)) return;
         closePause();
@@ -585,7 +623,9 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     goOn.dataset.devStart = '';
     const pauseHelp = button({ label: '도움말', icon: 'i-help', variant: 'ghost', onClick: () => helpBtn.click() });
     foot.append(goOn, pauseHelp);
-    if (pauseReturnOk()) foot.append(abortBtn);
+    // 세 번째 칸 = [귀환하기] 또는 [포기](스토리·튜토리얼, C.862) — 누를 수 없는 때는 같은 크기 빈 칸(is-vacant)으로 남겨 [계속][도움말] 폭·위치가 그대로 (C.856)
+    syncAbortBtn();
+    foot.append(abortBtn);
     win.append(head, body, foot);
     const ov = el('div', 'bha-overlay bha-overlay--in-app bha-exp__pauseov');
     ov.setAttribute('role', 'dialog');
@@ -637,9 +677,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
   const sheetBox = el('div', 'bha-exp__sheetbox');
   // 자동 진행 중 (GDD 6-17 자동, C.703 — 사용자 2026-12-08 "자동 진행 눌러놓은 상태에선 화면 페이드? 걸고 자동 진행 중 보여주고"):
   // 걷는 화면 위 반투명 덮개 + 가운데 '자동 진행 중' + 작은 [중지](수동으로 돌아감 — 남은 갈림길·흡수를 사람이 고른다)
-  const autoFade = el('div', 'bha-exp__autofade');
-  autoFade.hidden = true;
-  autoFade.dataset.autoRun = '';
+  // C.864 (사용자 2026-12-14): 걷기·전투 같은 창(autoRunVeil) — 더 어두운 막 + '자동 블록' 켬/끔(바로 반영) + [중지]
   function stopAuto(): void {
     if (!exp.branch?.auto) return;
     setBranchAuto(exp, false);
@@ -647,9 +685,14 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     h.onSave();
     render();
   }
-  const autoStop = button({ label: '중지', icon: 'i-pause', size: 'small', onClick: stopAuto });
-  autoStop.dataset.autoStop = '';
-  autoFade.append(el('b', 'bha-exp__autofade-label', '자동 진행 중'), autoStop);
+  const veil = autoRunVeil({
+    blocks: () => branchAutoBlocksOn(exp),
+    onBlocks: (on) => { setBranchAutoBlocks(exp, on); h.onAutoBlocks?.(on); h.onSave(); },
+    onStop: stopAuto,
+  });
+  const autoFade = veil.root;
+  autoFade.hidden = true;
+  autoFade.dataset.autoRun = '';
   sceneWrap.append(chips, cornerRow, corner, mazeHud, hpBox, banner, sheetBox, autoFade);
   const main = mountApp(root, { fixed: true, cls: 'bha-exp bha-v2' }, sceneWrap);
 
@@ -670,7 +713,6 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
   function paintMeters(): void {
     const spike = exp.lap >= PX.hungerSpikeLap;
     const hungerDanger = spike || exp.hunger >= PX.hungerMax * 0.8;
-    const bonus = riskBonus(exp);
     const fullNow = Math.round(fillOver?.full ?? fullnessOf(exp.hunger, PX.hungerMax));
     const condNow = Math.round(fillOver?.cond ?? exp.condition);
     const hpShown = hpShownOf(exp); // 빈사 = 지금 / 원래 최대 (GDD 3절 v6.320, C.610)
@@ -681,11 +723,11 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       // 미로 (C.609): 바퀴 대신 걸음 수 — 막대 = 목적지까지 가까워진 정도(출발 → 목적지 거리 비율)
       exp.branch ? mazeProgressMeter() : meter({ kind: 'sp', label: '바퀴', icon: 'i-loop', value: exp.pos, max: EX.loopTiles, compact: true, valueText: `${exp.lap}바퀴` }),
       tagGauge(meter({ kind: 'hunger', label: faction.fullnessName, icon: 'i-hunger', value: fullNow, max: PX.hungerMax, compact: true, zoneLow: 0.2, danger: hungerDanger }), 'hunger'),
-      // 폭주 블록 +n% 는 리스크 게이지 막대에 (C.513 사용자 2026-11-20 "컨디션은 왜 폭주 달아놨냐" — 폭주 블록 몫은 게이지에서 온다, 컨디션과 상관없음)
       tagGauge(meter({ kind: 'cond', label: '컨디션', icon: 'i-cond', value: condNow, max: PX.conditionMax, compact: true, valueText: `${condNow}` }), 'cond'),
       tagGauge(meter({
         kind: 'risk', label: faction.riskGaugeName, icon: 'i-risk', value: Math.round(exp.risk), max: RX.limit, compact: true, zone: 0.6, danger: Boolean(exp.breakthrough) || exp.risk >= 60,
-        valueText: `${exp.breakthrough ? `${faction.frenzyName}! (${Math.round(exp.risk)})` : `${Math.round(exp.risk)} / ${RX.limit}`}${bonus > 0 ? ` · ${BLOCK_WORDS.void} 블록 +${Math.round(bonus * 100)}%` : ''}`,
+        // 광기 수치만 (C.853 사용자 2026-12-14 "폭주블록 확률 알려줄 필요 없잖아. 걍 지워" — 옛 C.513 '· 폭주 블록 +n%' 꼬리 삭제, 엔진 riskBonus 계산은 그대로)
+        valueText: exp.breakthrough ? `${faction.frenzyName}! (${Math.round(exp.risk)})` : `${Math.round(exp.risk)} / ${RX.limit}`,
       }), 'risk'),
     );
     const hpPct = Math.round(hpFrac * 100);
@@ -701,15 +743,14 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     healFx.hidden = exp.phase !== 'rest' || !restArrived;
     const spike = exp.lap >= PX.hungerSpikeLap;
     const hungerDanger = spike || exp.hunger >= PX.hungerMax * 0.8;
-    const bonus = riskBonus(exp);
 
     paintMeters();
     const full = Math.round(fullnessOf(exp.hunger, PX.hungerMax));
     fullChip.set(full / PX.hungerMax, String(full), hungerDanger);
     condChip.set(exp.condition / PX.conditionMax, String(Math.round(exp.condition)), false);
     riskChip.set(exp.risk / RX.limit, exp.breakthrough ? `${Math.round(exp.risk)}` : String(Math.round(exp.risk)), Boolean(exp.breakthrough) || exp.risk >= 60,
-      exp.breakthrough ? `${faction.frenzyName}!` : bonus > 0 ? `${BLOCK_WORDS.void} 블록 +${Math.round(bonus * 100)}%` : '',
-      exp.breakthrough ? `${faction.frenzyName}! (${Math.round(exp.risk)})` : `${Math.round(exp.risk)} / ${RX.limit}${bonus > 0 ? ` · ${BLOCK_WORDS.void} 블록 +${Math.round(bonus * 100)}%` : ''}`);
+      exp.breakthrough ? `${faction.frenzyName}!` : '',
+      exp.breakthrough ? `${faction.frenzyName}! (${Math.round(exp.risk)})` : `${Math.round(exp.risk)} / ${RX.limit}`); // 폭주 블록 확률 문구 없음 (C.853)
     // 폭주·다음 칸 강적 칩 (C.281 그대로 — 배부름·컨디션·광기 위험은 판 막대 위험 색으로 보인다)
     frenzyChip.hidden = !inFrenzy(exp);
     aheadChip.hidden = !nextElite();
@@ -745,7 +786,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     pauseBtn.replaceChildren(icon(paused ? 'i-play' : 'i-pause'));
     pauseBtn.classList.toggle('is-on', paused);
     pauseBtn.setAttribute('aria-label', paused ? '재개' : '일시정지');
-    abortBtn.hidden = !pauseReturnOk();
+    syncAbortBtn();
     bagBtn.disabled = !(exp.phase === 'moving' || exp.phase === 'rest'); // 걷기·휴식 중만 (전투는 [소모품], 이벤트·바퀴 끝 창은 그 창부터)
     // '손에 든 타일 n장' 표시 삭제 (C.750, 사용자 2026-12-09 "뭔 손에 든 타일 1장 이딴거뜨던데 없애라") — 손 타일 기능은 그대로
     main.classList.toggle('is-paused', paused);
@@ -761,6 +802,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     // 조우 연출(전투 단계, 전투 화면 열리기 전)에도 지도를 그대로 둔다 (C.750, 사용자 "조우하면 맵 왜 없어지는데")
     mazeHud.hidden = !(exp.branch && ((exp.phase === 'moving' && !junction) || exp.phase === 'battle'));
     autoFade.hidden = !(exp.branch?.auto && exp.phase !== 'ended');
+    if (!autoFade.hidden) veil.sync();
     main.classList.toggle('is-auto', !autoFade.hidden); // 자동 진행 덮개 위로 [일시정지]를 올린다 (C.744)
     if (!mazeHud.hidden) paintMazeHud();
     if (autoPick) sheetBox.replaceChildren();
@@ -797,13 +839,20 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const b = exp.branch!;
     const d = (id: string) => Math.abs(m.cells[id]!.x - m.cells[m.goal]!.x) + Math.abs(m.cells[id]!.y - m.cells[m.goal]!.y);
     const total = Math.max(1, d(m.start));
-    const done = Math.round(Math.max(0, Math.min(1, 1 - d(b.at) / total)) * 100);
-    // 스테이지 모험 (v6.463): 지금 바퀴를 같은 칸에 짧게 — 'n바퀴 · m걸음'
-    return meter({ kind: 'sp', label: '미로', icon: 'i-loop', value: done, max: 100, compact: true, valueText: `${exp.stage ? `${lapText(exp.stage.run ?? 1)} · ` : ''}${b.visited.length - 1}걸음` });
+    const walked = b.visited.length - 1;
+    // 외길(갈림길 없는 맵 — 스토리 모험 고정 맵): 진행 = 걸은 걸음 ÷ 전체 걸음, 글 = 'm/N걸음' (GDD 6-17 v6.613 — 바퀴 표기 없음)
+    const cells = Object.values(m.cells);
+    const lineSteps = cells.every((c) => c.next.length <= 1) ? cells.length - 1 : 0;
+    const done = Math.round(Math.max(0, Math.min(1, lineSteps > 0 ? walked / lineSteps : 1 - d(b.at) / total)) * 100);
+    // 바퀴 개념이 있는 모험(무한 — 모험 종류 데이터 laps)만 지금 바퀴를 같은 칸에 짧게 — 'n바퀴 · m걸음'
+    const steps = lineSteps > 0 && !hasLaps(exp) ? `방 ${walked}/${lineSteps}` : `방 ${walked}개`;
+    return meter({ kind: 'sp', label: '미로', icon: 'i-loop', value: done, max: 100, compact: true, valueText: exp.stage && hasLaps(exp) ? `${lapText(exp.stage.run ?? 1)} · ${steps}` : steps });
   }
 
   /** 목적지 이름 (카드 '○○ 쪽'): 보스 칸 = 보스 이름. 출구(끝방)는 카드에 방향을 안 보이므로 쓰지 않는다 (C.732) */
   function goalName(): string {
+    const foe = stageBossFoeOf(exp); // 보스방 강적 (C.909 — 스토리 맵 데이터 boss)
+    if (foe) return shownName(pickFaction(findEnemyDef(foe).name, faction.id));
     const bossId = groundBossId(exp.factionId, exp.groundId);
     return bossId ? anyBossName(bossId, faction.id) : '보스';
   }
@@ -813,7 +862,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const b = exp.branch!;
     mazeHud.replaceChildren(
       mazeView({ maze: m, at: b.at, visited: b.visited, known: b.known, cell: MAZE_HUD_CELL, window: { cols: 7, rows: 5 } }),
-      el('span', 'bha-mazehud__steps bha-num', `${b.visited.length - 1}걸음`),
+      el('span', 'bha-mazehud__steps bha-num', `탐색 ${b.visited.length - 1}`),
     );
   }
 
@@ -855,7 +904,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       pickBranch,
     );
     const mapCol = el('div', 'bha-mazesheet__map');
-    mapCol.append(mazeView({ maze: m, at: b.at, visited: b.visited, known: b.known, cell: MAZE_SHEET_CELL, window: { cols: 7, rows: 7 } }), el('span', 'bha-mazesheet__steps bha-num', `${b.visited.length - 1}걸음`)); // 길 고르기 설명 삭제 (C.720 — 검수 1208 #9)
+    mapCol.append(mazeView({ maze: m, at: b.at, visited: b.visited, known: b.known, cell: MAZE_SHEET_CELL, window: { cols: 7, rows: 7 } }), el('span', 'bha-mazesheet__steps bha-num', `탐색 ${b.visited.length - 1}`)); // 길 고르기 설명 삭제 (C.720 — 검수 1208 #9)
     const body = el('div', 'bha-win-body bha-mazesheet__body');
     body.append(mapCol, cards);
     const sheet = el('div', 'bha-sheet bha-win bha-sheet--wide bha-mazesheet');
@@ -866,10 +915,9 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     return [el('div', 'bha-sheet__scrim'), sheet];
   }
 
-  /** 바퀴 표시 (v6.463): 스테이지 모드 = 'n/N바퀴'(바퀴 수 고정), 무한 모드 = 'n바퀴' */
+  /** 바퀴 표시 (v6.463): 무한 모험 'n바퀴' — 바퀴 개념이 있는 모험만 부른다(스토리 모험은 바퀴 없음, v6.613 — 모험 종류 데이터 laps) */
   function lapText(run: number): string {
-    const n = stageLapsOf(exp);
-    return n !== null ? `${run}/${n}바퀴` : `${run}바퀴`;
+    return `${run}바퀴`;
   }
 
   function nestSheet(): HTMLElement[] {
@@ -879,7 +927,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     // 머리 한 줄 (C.218, GDD 140장 2): "1바퀴 끝 — 타일 1장 고르기". v2 창 머리 48(.bha-win-head) — [?] 는 머리 오른쪽 칸 (T-2: 시트가 머리 줄을 대신)
     const cpHere = exp.branch ? branchMapOf(exp)!.cells[exp.branch.at]?.kind === 'checkpoint' : false;
     const lapEnd = isStageLapEnd(exp);
-    title.append(icon('i-nest'), lapEnd ? `${exp.stage?.run ?? 1}바퀴 끝` : exp.branch ? (cpHere ? '체크포인트 — 귀환할까?' : '휴식 칸 — 귀환할까?') : d && d.picked === null ? `${exp.lap}바퀴 끝 — 타일 1장 고르기` : `${exp.lap}바퀴 끝 — ${faction.nestName}에 도착`);
+    title.append(icon('i-nest'), lapEnd ? `${exp.stage?.run ?? 1}바퀴 끝` : exp.branch ? (cpHere ? '체크포인트 — 귀환하시겠습니까?' : '휴식 칸 — 귀환하시겠습니까?') : d && d.picked === null ? `${exp.lap}바퀴 끝 — 타일 1장 고르기` : `${exp.lap}바퀴 끝 — ${faction.nestName}에 도착`);
     // 지금 체력 (GDD 193장 3): 머리 줄 오른쪽 = 걷기 화면과 같은 C.281 체력 막대(숫자 막대 안) — 더 갈지 말지의 근거. 본문(뽑기·배치판)을 밀지 않는다
     const hpShown = hpShownOf(exp); // 빈사 = 지금 / 원래 최대 (GDD 3절 v6.320, C.610)
     const hpFrac = hpShown.fraction;
@@ -904,7 +952,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const bm = exp.branch ? branchMapOf(exp) : null;
     // 스테이지 모험 바퀴 끝 (v6.463): [계속] = 다음 바퀴 새 미로
     if (lapEnd) label.append('계속', el('span', 'bha-btn__sub', `(${lapText((exp.stage?.run ?? 1) + 1)})`));
-    else if (bm) label.append('계속', el('span', 'bha-btn__sub', `(${exp.branch!.visited.length - 1}걸음 왔다)`));
+    else if (bm) label.append('계속', el('span', 'bha-btn__sub', `(방 ${exp.branch!.visited.length - 1}개 탐색했습니다)`));
     else label.append('한 바퀴 더', el('span', 'bha-btn__sub', `(${exp.lap + 1}바퀴)`));
     more.append(label);
     // 이어하기 배율 (GDD 121장 5 · 193장 3): [한 바퀴 더] 아래에 다음 바퀴를 말로('적이 더 세지고 보상이 늘어난다'), 배율 숫자는 옆 ⓘ
@@ -913,7 +961,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const multLine = el('p', 'bha-continue-mult', bm ? '' : continueWords(nx));
     multLine.hidden = !!bm;
     multLine.dataset.continueMult = '';
-    const multInfo = infoTip('다음 바퀴', () => ({ lead: '한 바퀴 더 돌면 적과 보상이 이만큼 커진다', groups: [continueDetail(nx)] }));
+    const multInfo = infoTip('다음 바퀴', () => ({ lead: '한 바퀴 더 돌면 적과 보상이 이만큼 커집니다', groups: [continueDetail(nx)] }));
     multInfo.classList.add('bha-continue__info');
     if (bm) multInfo.hidden = true;
     // 창이 뜨면 기기 초점 = [귀환] (GDD 176장 2) — 창 뒤 모서리 버튼은 visibility 로 숨어 초점 순서에서 빠진다
@@ -924,25 +972,25 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     const notes = el('div', 'bha-continue__notes');
     const gain = el('p', 'bha-continue-keep bha-lapend__gain', lapGainLine(exp, faction.foodGroupName, TRADE_CURRENCY_NAME, faction.absorbActionName));
     gain.dataset.lapGain = '';
-    gain.title = `${gain.textContent} — 돌아가면 얻은 것을 지킨다`;
+    gain.title = `${gain.textContent} — 돌아가면 얻은 것을 지킵니다`;
     multLine.title = multLine.textContent ?? '';
-    ret.title = '돌아가면 얻은 것을 지킨다';
+    ret.title = '돌아가면 얻은 것을 지킵니다';
     notes.append(gain, multLine, multInfo);
     const actions = el('div', 'bha-continue');
     actions.append(grid, notes);
     // v2 창 (GDD 183장 S12): 머리 48 · 본문(뽑기 · 손 · 배치판, 안에서 스크롤) · 아래 [귀환]/[한 바퀴 더] 같은 크기 48
     const sheet = el('div', 'bha-sheet bha-win bha-lapend');
     sheet.setAttribute('role', 'dialog');
-    sheet.setAttribute('aria-label', `${faction.nestName}에 도착했다`);
+    sheet.setAttribute('aria-label', `${faction.nestName}에 도착했습니다`);
     // 설명 영역(낮은 LCD 에서는 이 안만 스크롤)과 버튼 줄을 나눈다: 귀환/한 바퀴 더 버튼은 항상 보인다
     const info = el('div', 'bha-win-body bha-sheet__scroll');
     // 노란 알림은 맨 위 (GDD 140장 2)
     // 권장 바퀴 딱 = '다 돌았다', 넘기면 '넘겼다' (GDD 176장 18: 2바퀴 막 끝냈는데 '넘겼다'였다)
-    if (over && !exp.branch) info.append(notice('warn', exp.lap === EX.defaultLaps ? '권장 바퀴를 다 돌았다. 더 돌수록 보상도 위험도 커진다.' : `권장 ${EX.defaultLaps}바퀴를 넘겼다. 더 돌수록 보상도 위험도 커진다.`));
+    if (over && !exp.branch) info.append(notice('warn', exp.lap === EX.defaultLaps ? '권장 바퀴를 다 돌았습니다. 더 돌수록 보상도 위험도 커집니다.' : `권장 ${EX.defaultLaps}바퀴를 넘겼습니다. 더 돌수록 보상도 위험도 커집니다.`));
     // 바퀴 끝 임시 타일 한 줄 알림 (GDD 210장 2, C.355): 이번 바퀴 끝에 받은 임시 타일(고르기 없음) — 없으면 줄 없음
     const lapTemp = (exp.tempLog ?? []).find((t) => t.from === 'lap' && t.lap === exp.lap);
     if (lapTemp) {
-      const line = notice('info', `받은 타일: ${tn(lapTemp.tileId)} — 이번 모험 동안만 길에 놓을 수 있다`, { icon: 'i-timer' });
+      const line = notice('info', `받은 타일: ${tn(lapTemp.tileId)} — 이번 모험 동안만 길에 놓을 수 있습니다`, { icon: 'i-timer' });
       line.dataset.lapTemp = lapTemp.tileId;
       info.append(line);
     }
@@ -956,7 +1004,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       box.dataset.draft = d.picked === null ? 'open' : 'picked';
       const head = el('p', 'bha-sheet__body bha-draft__head');
       // 임시 타일 설명은 여기 한 번만 (C.218)
-      head.append(d.picked === null ? `${d.options.length}장 중 1장 — 이번 모험에만 쓰는 타일` : fixParticles(`${tn(d.options[d.picked]!)}을(를) 골랐다 — 아래 길에 놓거나 손에 둔다`));
+      head.append(d.picked === null ? `${d.options.length}장 중 1장 — 이번 모험에만 쓰는 타일` : fixParticles(`${tn(d.options[d.picked]!)}을(를) 골랐습니다 — 아래 길에 놓거나 손에 둡니다`));
       const row = el('div', 'bha-draft__row');
       d.options.forEach((id, i) => {
         const t = getTile(id);
@@ -1059,7 +1107,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     if (dead || chest !== 'strike') return;
     chest = 'open';
     ahead.chestState('open');
-    msg = '상자가 열렸다';
+    msg = '상자가 열렸습니다';
     render();
     clock.set('phase', exp.branch?.auto ? 450 : 950, () => {
       if (dead || chest !== 'open') return;
@@ -1128,19 +1176,19 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
         b.dataset.offer = String(i);
         choices.append(b);
       });
-      leave = button({ label: '그냥 지나간다', icon: 'i-chevron-right', variant: 'ghost', onClick: () => act(null) });
+      leave = button({ label: '그냥 지나가기', icon: 'i-chevron-right', variant: 'ghost', onClick: () => act(null) });
     } else if (ev.event === 'altar') {
       info.append(el('p', 'bha-sheet__body', `${faction.riskGaugeName} ${Math.round(exp.risk)} → ${Math.min(BALANCE.provisional.risk.limit, Math.round(exp.risk + E.altar.risk))}`));
       const traits = ev.traits ?? [];
-      if (traits.length === 0) info.append(el('p', 'bha-faint', '장착한 블록이 없다'));
+      if (traits.length === 0) info.append(el('p', 'bha-faint', '장착한 블록이 없습니다'));
       traits.forEach((id, i) => {
         const b = button({ label: `${traitName(id, faction.id)} 위력 +${Math.round(E.altar.traitPower * 100)}%`, icon: 'i-slot', onClick: () => act(i) });
         b.prepend(elementDot(getTrait(id).element, faction.id));
         choices.append(b);
       });
-      leave = button({ label: '바치지 않는다', icon: 'i-close', variant: 'ghost', onClick: () => act(null) });
+      leave = button({ label: '바치지 않기', icon: 'i-close', variant: 'ghost', onClick: () => act(null) });
     } else if (ev.event === 'trap') {
-      choices.append(button({ label: '각오하고 지나간다', icon: 'i-warn', variant: 'danger', onClick: () => act(null) }));
+      choices.append(button({ label: '각오하고 지나가기', icon: 'i-warn', variant: 'danger', onClick: () => act(null) }));
     } else {
       choices.append(
         button({ label: `보호막 ${Math.round(E.crossroads.shield * 100)}% (다음 전투)`, icon: 'i-guard', onClick: () => act(0) }),
@@ -1172,9 +1220,9 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
     alive: () => !dead,
     mine: () => main.isConnected && !away,
     run: () => {
-      if (exp.phase === 'nest-choice') {
+      if (exp.phase === 'nest-choice' && canReturnMidway(exp)) {
         confirmDialog({
-          title: '지금 귀환', body: '지금 돌아가면 얻은 것을 모두 지킨다', yes: '귀환', no: '계속 고르기', focusNo: true,
+          title: '지금 귀환', body: '지금 돌아가면 얻은 것을 모두 지킵니다', yes: '귀환', no: '계속 고르기', focusNo: true,
           onYes: () => {
             if (dead || exp.phase !== 'nest-choice') return;
             chooseReturn(exp);
@@ -1185,7 +1233,7 @@ export function expeditionView(root: HTMLElement, faction: FactionConfig, exp: E
       } else if (exp.phase === 'event') {
         if (eventBack) eventBack();
         else if (isChestEvent()) return; // 보물 상자 연출 중: 결과 창이 뜨면 뒤로 = [확인]
-        else showToast({ eyebrow: '안내', title: '둘 중 하나를 고른다' });
+        else showToast({ eyebrow: '안내', title: '둘 중 하나를 고르세요' });
       } else pauseBtn.click();
     },
   });

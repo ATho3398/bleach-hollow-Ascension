@@ -9,8 +9,8 @@ import { blockArtUrl, blockTileColor, isBlockArt } from '../src/ui/bha/blockTile
 const read = (p: string) => readFileSync(p, 'utf8');
 
 describe('C.658 블록 칸 그림', () => {
-  it('확정 그림 6장만 (후보 fist·mist·soro 는 넣지 않는다) — 그림마다 굽힌 파일과 원본이 있다', () => {
-    expect(Object.keys(BLOCK_ART.place).sort()).toEqual(['hollow-gyo-basic', 'hollow-jo-basic', 'hollow-tan-basic', 'niebla', 'shinigami-cham-basic', 'shinigami-gwi-basic']);
+  it('확정 그림만 (C.658 6장 + C.812·C.813 불 해방 5장, 후보 fist·mist·soro 는 넣지 않는다) — 그림마다 굽힌 파일과 원본이 있다', () => {
+    expect(Object.keys(BLOCK_ART.place).sort()).toEqual(['hollow-fire-mixed-release', 'hollow-fire-physical-release', 'hollow-gyo-basic', 'hollow-jo-basic', 'hollow-tan-basic', 'niebla', 'shinigami-cham-basic', 'shinigami-fire-mixed-release', 'shinigami-fire-physical-release', 'shinigami-fire-special-release', 'shinigami-gwi-basic']);
     for (const k of Object.keys(BLOCK_ART.place)) {
       expect(existsSync(`public/art/block/${k}.png`)).toBe(true);
       expect(existsSync(`docs/design/user-art/block-icons/${k}.png`)).toBe(true);
@@ -24,9 +24,9 @@ describe('C.658 블록 칸 그림', () => {
     expect(blockArtUrl(undefined)).toBeNull();
     expect(blockArtUrl('hollow-jo-basic')).toMatch(/art\/block\/hollow-jo-basic\.png$/);
   });
-  it('니에블라 = 그 이름의 해방(releases.json blockArt)', () => {
+  it('해방 블록 그림 = 그 해방(releases.json blockArt): 니에블라 · 불 해방 5개(C.812·C.813)', () => {
     const hits = Object.values(FORM_RELEASES).flatMap((r) => Object.values(r)).filter((r) => r?.blockArt);
-    expect(hits.map((r) => [r!.name, r!.blockArt])).toEqual([['니에블라', 'niebla']]);
+    expect(hits.map((r) => [r!.name, r!.blockArt])).toEqual([['니에블라', 'niebla'], ['소로', 'hollow-fire-physical-release'], ['봉수대', 'shinigami-fire-physical-release'], ['석양홍', 'shinigami-fire-special-release'], ['브라사', 'hollow-fire-mixed-release'], ['천일야장도', 'shinigami-fire-mixed-release']]);
   });
   it('색 = 기존 토큰만: 속성 = --bha-attr-<id>, 역할 = 역할 토큰', () => {
     expect(blockTileColor('fire')).toContain('--bha-attr-fire');
@@ -37,7 +37,7 @@ describe('C.658 블록 칸 그림', () => {
   it('블록 안 계열 글자 없음 · 전투·장착 칸·흡수 후보가 같은 함수', () => {
     expect(read('src/ui/bha/v2/battle.ts')).not.toContain('bha-block__glyph');
     expect(read('src/ui/buildPanel.ts')).toContain('blockTileEl(');
-    expect(read('src/ui/absorbView.ts')).toContain('traitBlockTile(faction, id)');
+    expect(read('src/ui/absorbView.ts')).toContain("traitBlockTile(faction, id, 'md')"); // C.801 카드형 = md(62) 그림
     expect(read('src/ui/bha/v2/battle.ts')).toContain("blockTileColor(spec.kind ?? 'normal')"); // 체인 판 = 그 블록 속성 색
   });
 });

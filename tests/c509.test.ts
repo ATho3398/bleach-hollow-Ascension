@@ -138,7 +138,7 @@ describe('B9 세이브를 못 연 이유 (loadSave)', () => {
     const newer = JSON.parse(JSON.stringify(s));
     newer.meta.format = SAVE_FORMAT_VERSION + 1;
     expect(loadSave(mem({ s: JSON.stringify(newer) }), 's')).toBeNull();
-    expect(lastLoadSaveError()).toBe(`더 새 버전의 세이브(형식 ${SAVE_FORMAT_VERSION + 1})다`);
+    expect(lastLoadSaveError()).toBe(`더 새 버전의 세이브(형식 ${SAVE_FORMAT_VERSION + 1})입니다`);
     expect(warn).toHaveBeenCalledTimes(2);
     const ok = mem();
     writeSave(ok, s, 's');
@@ -148,10 +148,10 @@ describe('B9 세이브를 못 연 이유 (loadSave)', () => {
     expect(lastLoadSaveError()).toBeNull();
   });
   it('saveRejectReason: migrateSave 가 거르는 순서대로 이유', () => {
-    expect(saveRejectReason(3)).toBe('세이브 내용이 객체가 아니다');
-    expect(saveRejectReason({ hello: 1 })).toBe('세이브에 종족·런 로그·형식 번호가 없다');
-    expect(saveRejectReason({ factionId: 'hollow', runLog: {}, meta: { format: 1.5 } })).toBe('형식 번호가 이상하다(1.5)');
-    expect(saveRejectReason({ factionId: 'hollow', runLog: {}, meta: { format: 10 } }, 87)).toBe('옛 형식(10)이라 이 버전에서 열지 않는다(형식 87부터)');
+    expect(saveRejectReason(3)).toBe('세이브 내용이 객체가 아닙니다');
+    expect(saveRejectReason({ hello: 1 })).toBe('세이브에 종족·런 로그·형식 번호가 없습니다');
+    expect(saveRejectReason({ factionId: 'hollow', runLog: {}, meta: { format: 1.5 } })).toBe('형식 번호가 이상합니다(1.5)');
+    expect(saveRejectReason({ factionId: 'hollow', runLog: {}, meta: { format: 10 } }, 87)).toBe('옛 형식(10)이라 이 버전에서 열지 않습니다(형식 87부터)');
   });
 });
 

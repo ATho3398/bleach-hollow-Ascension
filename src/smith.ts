@@ -36,7 +36,7 @@ export function missingMats(save: Pick<SaveData, 'shared'>, mats: Readonly<Recor
 export function costBlock(save: Pick<SaveData, 'shared'>, mats: Readonly<Record<string, number>>, gold: number): string | null {
   const miss = missingMats(save, mats);
   if (Object.keys(miss).length > 0) return `재료 모자람: ${matsText(miss)}`;
-  if (save.shared.tradeCoins < gold) return `골드가 ${gold - save.shared.tradeCoins} 모자라다`;
+  if (save.shared.tradeCoins < gold) return `골드가 ${gold - save.shared.tradeCoins} 모자랍니다`;
   return null;
 }
 
@@ -82,7 +82,7 @@ export function craftStar(save: Pick<SaveData, 'evolution'>): number {
 export const smithOpen = (save: Pick<SaveData, 'shared'>): boolean => featureUnlocked(save, 'smith');
 
 const commonBlock = (save: SmithSave): string | null =>
-  !smithOpen(save) ? '대장장이가 아직 열리지 않았다' : save.activeExpedition != null ? '모험 중에는 할 수 없다' : null;
+  !smithOpen(save) ? '대장장이가 아직 열리지 않았습니다' : save.activeExpedition != null ? '모험 중에는 할 수 없습니다' : null;
 
 const log = (save: SmithSave, rec: Omit<NonNullable<SaveData['runLog']['smith']>[number], 'at' | 'factionId'>, nowMs: number): void => {
   (save.runLog.smith ??= []).push({ at: nowMs, factionId: save.factionId, ...rec });
@@ -96,12 +96,12 @@ const defaultRand = (nowMs: number): (() => number) => {
 /** 전설 제작: 재료 + 골드 → 그 이름 장비(★ = 지금 권장, 기본 옵션 + 랜덤 1줄). 보관함이 가득이면 막는다. 런 로그 gear get(source craft) + smith craft */
 export function craftLegend(save: SmithSave, legendId: string, nowMs: number = Date.now(), rand: () => number = defaultRand(nowMs)): SmithResult<{ item: GearItem }> {
   const def = getGearLegend(legendId);
-  if (!def) return { ok: false, reason: '모르는 장비다' };
+  if (!def) return { ok: false, reason: '모르는 장비입니다' };
   const blocked = commonBlock(save);
   if (blocked) return { ok: false, reason: blocked };
   if (gearFull(save.shared.gear)) return { ok: false, reason: `장비 보관 가득 (${BALANCE.provisional.gear.cap})` };
   const bp = legendBlueprintId(def.id);
-  if ((save.shared.items[bp] ?? 0) <= 0) return { ok: false, reason: '전설 설계도가 없다' }; // 전설 제작 = 설계도 1장 + 재료 + 골드 (C.681)
+  if ((save.shared.items[bp] ?? 0) <= 0) return { ok: false, reason: '전설 설계도가 없습니다' }; // 전설 제작 = 설계도 1장 + 재료 + 골드 (C.681)
   const c = craftCost(def);
   const cost = costBlock(save, c.mats, c.gold);
   if (cost) return { ok: false, reason: cost };
@@ -128,17 +128,17 @@ export function optActionCost(save: Pick<SaveData, 'shared'>, uid: string, line:
 export function legendOptAction(save: SmithSave, uid: string, line: number, act: OptAction, nowMs: number = Date.now(), rand: () => number = defaultRand(nowMs)): SmithResult<{ item: GearItem; opt: LegendOpt; before: LegendOpt }> {
   const it = findGear(save.shared.gear, uid);
   const def = it?.legend ? getGearLegend(it.legend) : undefined;
-  if (!it || !def || !it.opts) return { ok: false, reason: '전설 장비가 아니다' };
+  if (!it || !def || !it.opts) return { ok: false, reason: '전설 장비가 아닙니다' };
   const o = it.opts[line];
-  if (!o) return { ok: false, reason: '없는 줄이다' };
-  if (save.activeExpedition != null) return { ok: false, reason: '모험 중에는 할 수 없다' };
+  if (!o) return { ok: false, reason: '없는 줄입니다' };
+  if (save.activeExpedition != null) return { ok: false, reason: '모험 중에는 할 수 없습니다' };
   const c = optActionCost(save, uid, line, act);
   if (!c) return { ok: false, reason: `최대 강화 (+${legendOptMaxUp()})` };
   const cost = costBlock(save, c.mats, c.gold);
   if (cost) return { ok: false, reason: cost };
   const before = { ...o };
   const opt = act === 'convert' ? convertLegendOpt(it, line, rand) : act === 'refine' ? refineLegendOpt(it, line, rand) : upLegendOpt(it, line);
-  if (!opt) return { ok: false, reason: '바꿀 수 있는 효과가 없다' };
+  if (!opt) return { ok: false, reason: '바꿀 수 있는 효과가 없습니다' };
   spendCost(save, c.mats, c.gold);
   log(save, { kind: act, mats: c.mats, gold: c.gold, legend: def.id, uid, line, key: opt.key, q: opt.q, up: opt.up, prevKey: before.key, prevQ: before.q }, nowMs);
   return { ok: true, item: it, opt: { ...opt }, before };
@@ -154,7 +154,7 @@ export function itemRecipe(itemId: string): { mats: Record<string, number>; gold
 /** 소모품 제작 1개 → 가방(shared.items). 런 로그 smith item */
 export function craftItem(save: SmithSave, itemId: string, nowMs: number = Date.now()): SmithResult<{ have: number }> {
   const r = itemRecipe(itemId);
-  if (!r) return { ok: false, reason: '만들 수 없는 품목이다' };
+  if (!r) return { ok: false, reason: '만들 수 없는 품목입니다' };
   const blocked = commonBlock(save);
   if (blocked) return { ok: false, reason: blocked };
   const cost = costBlock(save, r.mats, r.gold);
@@ -181,10 +181,10 @@ export function settleMatFinds(save: SmithSave, finds: readonly { mats: Record<s
 export function craftBlueprint(save: SmithSave, bpId: string, nowMs: number = Date.now(), rand: () => number = defaultRand(nowMs)): SmithResult<{ item: GearItem }> {
   const p = parseBlueprint(bpId);
   const c = blueprintCost(bpId);
-  if (!p || !c) return { ok: false, reason: '모르는 설계도다' };
+  if (!p || !c) return { ok: false, reason: '모르는 설계도입니다' };
   const blocked = commonBlock(save);
   if (blocked) return { ok: false, reason: blocked };
-  if ((save.shared.items[bpId] ?? 0) <= 0) return { ok: false, reason: '설계도가 없다' };
+  if ((save.shared.items[bpId] ?? 0) <= 0) return { ok: false, reason: '설계도가 없습니다' };
   if (gearFull(save.shared.gear)) return { ok: false, reason: `장비 보관 가득 (${BALANCE.provisional.gear.cap})` };
   const cost = costBlock(save, c.mats, c.gold);
   if (cost) return { ok: false, reason: cost };
@@ -208,12 +208,12 @@ export function ownedLegendBlueprints(save: Pick<SaveData, 'shared'>): string[] 
 /** 설계도 교환 (C.681, 사용자 2026-12-07 "대장장이는 전설 설계도 3장이면 랜덤한 다른 설계도로 바꿀 수 있게 만들고(이 때, 재료로 쓴 설계도 중 1번으로는 안나옴)"):
  *  전설 설계도 3장(같은 것 여러 장 가능) → 무작위 전설 설계도 1장. 결과 후보 = 전설 설계도 전부 − 첫 번째로 넣은 설계도(나머지 둘과 같은 것은 나올 수 있음). 런 로그 smith item(itemId = 받은 설계도, mats = 넣은 3장) */
 export function exchangeLegendBlueprints(save: SmithSave, picks: readonly string[], nowMs: number = Date.now(), rand: () => number = defaultRand(nowMs)): SmithResult<{ got: string }> {
-  if (picks.length !== 3 || !picks.every((id) => LEGEND_BLUEPRINT_IDS.includes(id))) return { ok: false, reason: '전설 설계도 3장을 고른다' };
+  if (picks.length !== 3 || !picks.every((id) => LEGEND_BLUEPRINT_IDS.includes(id))) return { ok: false, reason: '전설 설계도 3장을 고르세요' };
   const blocked = commonBlock(save);
   if (blocked) return { ok: false, reason: blocked };
   const need: Record<string, number> = {};
   for (const id of picks) need[id] = (need[id] ?? 0) + 1;
-  for (const [id, n] of Object.entries(need)) if ((save.shared.items[id] ?? 0) < n) return { ok: false, reason: '설계도가 모자라다' };
+  for (const [id, n] of Object.entries(need)) if ((save.shared.items[id] ?? 0) < n) return { ok: false, reason: '설계도가 모자랍니다' };
   const pool = LEGEND_BLUEPRINT_IDS.filter((id) => id !== picks[0]);
   const got = pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))]!;
   spendCost(save, need, 0);

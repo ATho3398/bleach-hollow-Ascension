@@ -15,9 +15,10 @@ describe('C.318 온천·방 상태창 한 부품', () => {
     for (const src of [spa, room]) {
       expect(src).toContain('paintStatusBox(');
       expect(src).toContain('statusInfoButton(');
-      expect(src).toContain('statusNameTag(save, faction');
-      expect(src).toContain('homeHpMeter(');
+      expect(src).toContain('statusNameTag(save)'); // C.787: 발밑 이름
     }
+    expect(spa).toContain('paintFootHp(hpBox, nameTag,'); // C.817 (온천 발밑 그대로)
+    expect(room).toContain('paintHudHp(hpRow,'); // C.893 방 = 왼쪽 위 HUD 체력 줄
     expect(spa).toContain("el('div', 'bha-room__chips bha-spa__chips')");
     expect(spa).toContain("el('div', 'bha-room__hp bha-spa__hp')");
   });

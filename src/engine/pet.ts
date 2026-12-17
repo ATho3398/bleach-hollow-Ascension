@@ -12,11 +12,27 @@ export const PET_MAX_LEVEL = PX.affinityLaps.length + 1;
 
 // ── 펫 강화·고유 특성·공통 특성 (GDD 9-4 v6.377, C.650 — 사용자 2026-12-05, 수치 provisional) ──
 
-/** 펫 강화 축: atk 공격력 · spd 공격 속도 · uval 고유 특성 수치 · uspd 고유 특성 속도 (⑤ 공통 특성 강화는 특성 하나하나에) */
-export const PET_UP_KEYS = ['atk', 'spd', 'uval', 'uspd'] as const;
+/** 펫 강화 축: atk 펫 공격력 · spd 펫 공격 속도 · uniq 고유 특성(수치·속도 같이 — C.820, 옛 uval·uspd 두 축) (공통 특성 강화는 특성 하나하나에) */
+export const PET_UP_KEYS = ['atk', 'spd', 'uniq'] as const;
 export type PetUpKey = (typeof PET_UP_KEYS)[number];
 export type PetUps = Record<PetUpKey, number>;
-export const newPetUps = (): PetUps => ({ atk: 0, spd: 0, uval: 0, uspd: 0 });
+export const newPetUps = (): PetUps => ({ atk: 0, spd: 0, uniq: 0 });
+/** 옛 강화 기록(uval·uspd)을 한 축으로 (C.820, 세이브 형식 135): 둘 중 큰 단계 */
+export function petUpsFrom(u: Record<string, unknown>): PetUps {
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
+  return {
+    atk: Math.min(PX.upgrade.atk.max, n(u.atk)),
+    spd: Math.min(PX.upgrade.spd.max, n(u.spd)),
+    uniq: Math.min(PX.upgrade.uniq.max, Math.max(n(u.uniq), n(u.uval), n(u.uspd))),
+  };
+}
+/** 펫의 고유 특성 축이 옛 몇 축분인가 (수치 강화 있음 + 속도 강화 있음, 0~2) — 0 이면 고유 특성 강화 없음 */
+export function petUniqTracks(id: string): number {
+  const r = PX.unique[id];
+  return r ? (r.noValue ? 0 : 1) + (r.speed === 'none' ? 0 : 1) : 0;
+}
+/** 축 최대 단계 */
+export const petUpMax = (k: PetUpKey): number => PX.upgrade[k].max;
 
 /** 공통 특성 종류 무리 (balance common.kinds 키) */
 export type PetTraitGroup = 'elem' | 'stat' | 'heal' | 'taken' | 'revive';
@@ -54,9 +70,18 @@ export function petHealItemsOf(plus: number): number {
 }
 
 /** 강화 한 단계 비용 (골드). 최대면 null */
-export function petUpgradeCost(key: PetUpKey, level: number): number | null {
+export function petUpgradeCost(key: PetUpKey, level: number, id?: string): number | null {
   if (level >= PX.upgrade[key].max) return null;
-  return PX.upgrade.costBase + PX.upgrade.costStep * level;
+  const one = PX.upgrade.costBase + PX.upgrade.costStep * level;
+  if (key !== 'uniq') return one;
+  const n = id ? petUniqTracks(id) : 2;
+  return n > 0 ? one * n : null; // 고유 특성 = 그 펫에 있는 옛 축 수만큼 (C.820)
+}
+/** 지금 → 목표 단계까지 골드 합 (일괄 강화 창, C.820). 못 가는 단계가 있으면 null */
+export function petUpgradeCostTo(key: PetUpKey, from: number, to: number, id?: string): number | null {
+  let sum = 0;
+  for (let l = from; l < to; l++) { const c = petUpgradeCost(key, l, id); if (c === null) return null; sum += c; }
+  return sum;
 }
 /** 공통 특성 강화 비용 (골드). 최대면 null */
 export function petTraitEnhanceCost(plus: number): number | null {
@@ -126,9 +151,7 @@ export function sanitizePets(raw: unknown): PetState {
   const owned: Record<string, OwnedPet> = {};
   if (isRec(r.owned)) for (const [id, v] of Object.entries(r.owned)) {
     if (!isPetId(id) || !isRec(v)) continue;
-    const u = isRec(v.up) ? v.up : {};
-    const up = newPetUps();
-    for (const k of PET_UP_KEYS) up[k] = Math.min(PX.upgrade[k].max, nonNeg(u[k]));
+    const up = petUpsFrom(isRec(v.up) ? v.up : {}); // 옛 uval·uspd 도 한 축으로 (C.820)
     // 칸: 없는 특성·다른 펫에 이미 낀 특성·한 펫 1개 제한을 넘는 특성은 빈 칸
     const slots: (string | null)[] = [];
     const raw = Array.isArray(v.slots) ? v.slots : [];
@@ -174,6 +197,8 @@ export function petBonusKeys(id: string): PetBonusKey[] {
 
 const upOf = (pet: Pick<PetCarry, 'up'> | null | undefined, k: PetUpKey): number => Math.max(0, Math.min(PX.upgrade[k].max, pet?.up?.[k] ?? 0));
 const upMul = (pet: Pick<PetCarry, 'up'> | null | undefined, k: PetUpKey): number => 1 + PX.upgrade[k].step * upOf(pet, k);
+/** 고유 특성 속도 배율 (한 축 uniq 의 speedStep — C.820) */
+const uniqSpeedMul = (pet: Pick<PetCarry, 'up'> | null | undefined): number => 1 + PX.upgrade.uniq.speedStep * upOf(pet, 'uniq');
 
 /** 이 펫의 고유 특성 수치 표 (balance unique) */
 export function petUniqueRow(id: string): (typeof PX.unique)[string] | null {
@@ -186,10 +211,10 @@ export function petUniqueNumbers(pet: Pick<PetCarry, 'id' | 'level' | 'up'> | nu
   const row = pet ? petUniqueRow(pet.id) : null;
   if (!pet || !def || !row) return null;
   const a = affinityMult(pet.level);
-  const sp = upMul(pet, 'uspd');
+  const sp = uniqSpeedMul(pet);
   return {
     kind: def.unique,
-    value: row.value * a * (row.noValue ? 1 : upMul(pet, 'uval')),
+    value: row.value * a * (row.noValue ? 1 : upMul(pet, 'uniq')),
     value2: (row.value2 ?? 0) * a * (row.speed === 'value2' ? sp : 1),
     // ④ 고유 속도 (사용자 "강화할떄마다 n초는 짧아지고 m초는 늘어나는거임"): both = n ÷ · m × / period = n ÷ 만
     every: (row.every ?? 0) / (row.speed === 'period' || row.speed === 'both' ? sp : 1),

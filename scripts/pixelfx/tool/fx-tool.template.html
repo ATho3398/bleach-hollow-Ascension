@@ -148,8 +148,8 @@ body.petmode main > :not(header):not(#modes):not(#petmode) { display: none; }
     </section>
   </div>
   <section id="petmode" aria-label="펫 자리">
-    <p class="dim" style="margin:0">방 화면 위에서 펫을 끌거나 버튼으로 옮긴다. 파란 점선 = 게임 기본 자리. 값은 방·원정·전투에 똑같이 들어간다.</p>
-    <div class="row"><span class="dim">배경</span><div class="row" id="petrooms"></div></div>
+    <p class="dim" style="margin:0">몸 형태(호로형·인간형)마다 펫 자리를 따로 잡는다. 방 화면 위에서 펫을 끌거나 버튼으로 옮긴다. 파란 점선 = 지금 게임 자동 자리. 잡은 자리는 그 몸 형태의 방·원정·전투에 그대로 들어간다(캐릭터 키에 맞춰 늘고 줄 뿐). 크기·좌우 반전은 두 형태 공통.</p>
+    <div class="row"><span class="dim">몸 형태</span><div class="row" id="petrooms" role="tablist" aria-label="몸 형태"></div></div>
     <div id="petstage" aria-label="방 화면. 끌어서 펫 자리를 옮긴다"><div id="petworld"><img id="petbg" alt="방 화면 (1배 캡처)" draggable="false"><div id="petbase"></div><img id="petimg" alt="펫" draggable="false"></div></div>
     <div class="row" id="petlist" aria-label="펫"></div>
     <section class="panel">
@@ -159,8 +159,8 @@ body.petmode main > :not(header):not(#modes):not(#petmode) { display: none; }
           <span></span><button class="btn" type="button" data-dy="-1" aria-label="위로 1">▲</button><span></span>
           <button class="btn" type="button" data-dx="-1" aria-label="왼쪽으로 1">◀</button><button class="btn" type="button" data-dy="1" aria-label="아래로 1">▼</button><button class="btn" type="button" data-dx="1" aria-label="오른쪽으로 1">▶</button>
         </div>
-        <label class="row">오른쪽 <input class="chip petnum" id="petdx" type="number" step="1"></label>
-        <label class="row">아래 <input class="chip petnum" id="petdy" type="number" step="1"></label>
+        <label class="row">발 가운데에서 오른쪽 <input class="chip petnum" id="petdx" type="number" step="1"></label>
+        <label class="row">발바닥에서 아래 <input class="chip petnum" id="petdy" type="number" step="1"></label>
       </div>
       <div class="row">
         <span class="dim">크기</span>
@@ -171,7 +171,8 @@ body.petmode main > :not(header):not(#modes):not(#petmode) { display: none; }
         <label class="row"><input id="petflip" type="checkbox"> 좌우 반전</label>
       </div>
       <div class="row">
-        <button class="btn" id="petall" type="button">이 자리를 모든 펫에</button>
+        <button class="btn" id="petall" type="button">이 자리를 모든 펫에 (이 형태)</button>
+        <button class="btn" id="petauto" type="button">이 펫 이 형태 자동 자리로</button>
         <button class="btn" id="petzero" type="button">이 펫 처음으로</button>
         <button class="btn" id="petreset" type="button">전부 게임 값으로</button>
       </div>

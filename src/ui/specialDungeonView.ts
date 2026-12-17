@@ -11,7 +11,7 @@ import { sceneBg } from '../data/art/backgrounds';
 import { bossRushDisplayName } from '../data/bossRush';
 import { foeEl } from './bha/battle';
 import { HOGYOKU_MATERIAL_NAMES, HOGYOKU_TRACK_NAMES } from '../data/hogyoku';
-import { difficultyLabels, difficultyText, specialDungeonLabels, towerLabels, type FactionConfig } from '../engine/faction';
+import { difficultyLabels, difficultyText, specialDungeonLabels, towerFloorText, towerLabels, type FactionConfig } from '../engine/faction';
 import {
   bossKey, bossRushDiffRA, bossRushEntries, bossRushOpen, bossRushReward, contentDiffs, raidDiffRA, raidEntries, raidKey, raidOpen, raidReward, DAILY_DUNGEONS, dailyFeature, dailyKey, dailyLevels, dailyOpenText, dailyOpenToday, dailyRA, dailyReward, dailyRewardGearStar, isDailyTicket, isHogyokuDungeon,
   nextDayAt, nextResetAt, ticketOf, ticketsLeft,
@@ -32,7 +32,7 @@ import { HOGYOKU_TRACK_IDS, type HogyokuTrackId } from '../engine/transcend';
 import type { SaveData } from '../game';
 import { combatPowerOfSave } from '../home';
 import { recPowerLine } from './bha/combatPower';
-import { button, el, icon, seg } from './bha/dom';
+import { button, el, icon, mountApp, seg } from './bha/dom';
 import { showToast } from './bha/nest';
 import { enableDragScrollY } from './bha/dragScroll';
 import { lcdPage, selectLast } from './bha/lcdpage';
@@ -185,7 +185,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
       return {
         key: dailyKey(id), name: dailyName(faction, id), sub: dailySub(faction, id), icon: DAILY_ICONS[id], art: L.daily[id]?.art ?? faction.arenaBg,
         open: featOpen && today,
-        lockText: !featOpen && feat ? fixParticles(`${unlockWhenText(faction, feat)} 열린다`) : dailyOpenText(id),
+        lockText: !featOpen && feat ? fixParticles(`${unlockWhenText(faction, feat)} 열립니다`) : dailyOpenText(id),
         reward: '',
         enter: (star, practice) => h.onDaily(id, star, practice),
         stars: levels, defaultStar: levels.length,
@@ -195,7 +195,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
     : tab === 'raid' ? raidEntries().map((e) => ({
       key: raidKey(e.id), name: raidName(faction, e), sub: `끝 보스 ${bossRushName(faction, e.boss)}`, icon: 'i-flag-win', art: L.raids[e.id]?.art ?? faction.arenaBg,
       open: raidOpen(e, st.clears),
-      lockText: fixParticles(`보스전에서 ${bossRushName(faction, e.boss)}을(를) 이기면 열린다`),
+      lockText: fixParticles(`보스전에서 ${bossRushName(faction, e.boss)}을(를) 이기면 열립니다`),
       reward: '',
       enter: (star, practice) => h.onRaid(e, star, practice),
       stars: [1, 2, 3], locked: lockedDiffs(st.best[raidKey(e.id)] ?? 0), defaultStar: 2,
@@ -207,7 +207,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
       return {
         key: bossKey(e.id), name: bossRushName(faction, e), sub: `노멀 ${powerText(bossRushDiffRA(e, 2).R)}`, icon: 'i-attack', art: L.bossArt[e.id] ?? faction.arenaBg,
         open: bossRushOpen(e, st.clears),
-        lockText: prev ? fixParticles(`${bossRushName(faction, prev)}을(를) 이기면 열린다`) : '',
+        lockText: prev ? fixParticles(`${bossRushName(faction, prev)}을(를) 이기면 열립니다`) : '',
         reward: '',
         enter: (star, practice) => h.onBoss(e, star, practice),
         stars: [1, 2, 3], locked: lockedDiffs(st.best[bossKey(e.id)] ?? 0), defaultStar: 2,
@@ -281,7 +281,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
       if (!locked.includes(Number(b.dataset.id))) continue;
       b.classList.add('is-locked');
       b.setAttribute('aria-disabled', 'true');
-      b.onclick = () => showToast({ eyebrow: c.name, title: '노멀을 이기면 열린다' }, 0, 1800);
+      b.onclick = () => showToast({ eyebrow: c.name, title: '노멀을 이기면 열립니다' }, 0, 1800);
     }
     const be = tab === 'boss' ? bossRushEntries()[i] : undefined;
     const re = tab === 'raid' ? raidEntries()[i] : undefined;
@@ -297,7 +297,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
     // 연습 (C.564, GDD 6-16 v6.248): 입장권 없이 같은 적·같은 ★ — 보상·도감·열림 진행·기록 없음. 잠긴 던전은 연습도 잠김
     const practice = button({ label: '연습', icon: 'i-practice', variant: 'ghost', size: 'lg', disabled: !c.open, onClick: () => c.enter(star, true) });
     practice.dataset.practice = tab;
-    practice.title = '입장권을 쓰지 않는다 · 보상·기록 없음';
+    practice.title = '입장권을 쓰지 않습니다 · 보상·기록 없음';
     const row = el('div', 'bha-sdg__go');
     row.append(starSeg, practice, go);
     const power = el('p', 'bha-sdg__left bha-faint');
@@ -316,6 +316,61 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
     const b = items[sel];
     if (b && list.scrollHeight > list.clientHeight) list.scrollTop = Math.max(0, b.offsetTop - list.clientHeight / 2);
   });
+}
+
+/** 특수던전 첫 화면 카드 (C.805, 사용자 2026-12-10 "특수던전도 수련장처럼 종류들 블록형태로 띄워."): 탑·요일던전·보스전·토벌전 = 수련장 카드 모양(bha-thall).
+ *  카드 = 그 종류 첫 장소 장면(종족 설정 그림 키) + 아이콘 + 이름 + 작은 상태 한 줄(탑 = 최고 층 · 나머지 = 입장권 n/채움). 누르면 그 종류의 기존 목록 화면(입장 흐름·입장권·권장 전투력 그대로) */
+export interface SpecialHubCard { tab: SpecialTab; name: string; sub: string; icon: string; art: string | undefined }
+const HUB_ICONS: Record<SpecialTab, string> = { tower: 'i-flag-win', daily: 'i-timer', boss: 'i-attack', raid: 'i-target' };
+export function specialHubCards(faction: FactionConfig, save: SaveData, nowMs: number = Date.now()): SpecialHubCard[] {
+  const L = specialDungeonLabels(faction);
+  const firstBoss = bossRushEntries()[0];
+  const firstRaid = raidEntries()[0];
+  const art: Record<SpecialTab, string | undefined> = {
+    tower: faction.arenaBg,
+    daily: L.daily[DAILY_DUNGEONS[0]!]?.art ?? faction.arenaBg,
+    boss: (firstBoss ? L.bossArt[firstBoss.id] : undefined) ?? faction.arenaBg,
+    raid: (firstRaid ? L.raids[firstRaid.id]?.art : undefined) ?? faction.arenaBg,
+  };
+  return (['tower', 'daily', 'boss', 'raid'] as const).map((tab) => {
+    let sub: string;
+    if (tab === 'tower') sub = save.tower.best > 0 ? `최고 ${towerFloorText(faction, save.tower.best)}` : '—';
+    else {
+      const tk = ticketOf(tab);
+      sub = `입장권 ${ticketsLeft(save.tower.tickets, tk, nowMs)}/${BALANCE.provisional.specialDungeon.tickets[tk].refill}`;
+    }
+    return { tab, name: L.tabs[tab], sub, icon: HUB_ICONS[tab], art: art[tab] };
+  });
+}
+
+export function specialHubView(root: HTMLElement, faction: FactionConfig, save: SaveData, h: { onPick: (tab: SpecialTab) => void; onHelp: () => void }, nowMs: number = Date.now()): void {
+  const L = specialDungeonLabels(faction);
+  const row = el('div', 'bha-thall__cards');
+  row.setAttribute('role', 'list');
+  row.setAttribute('aria-label', L.name);
+  row.dataset.sdgHub = '';
+  for (const c of specialHubCards(faction, save, nowMs)) {
+    const b = el('button', 'bha-thall__card');
+    b.type = 'button';
+    b.setAttribute('role', 'listitem');
+    b.dataset.hub = c.tab;
+    const art = el('span', 'bha-thall__art');
+    art.dataset.art = c.art ?? '';
+    const bg = sceneBg(c.art, ART_BASE);
+    if (bg) art.append(sceneBgEl(bg, false));
+    const mark = icon(c.icon);
+    mark.classList.add('bha-thall__icon');
+    art.append(mark);
+    b.append(art, el('b', 'bha-thall__name', c.name), el('small', 'bha-thall__sub bha-faint', c.sub));
+    b.setAttribute('aria-label', `${c.name}. ${c.sub}`);
+    b.onclick = () => h.onPick(c.tab);
+    row.append(b);
+  }
+  const head = el('header', 'bha-exp__head bha-depart-head bha-sdg__head');
+  const help = button({ label: '도움말', icon: 'i-help', iconOnly: true, variant: 'ghost', size: 'small', onClick: h.onHelp });
+  head.append(el('h2', 'bha-plan__title', L.name), selectLast(help));
+  const app = mountApp(root, { cls: 'bha-lcdpage bha-tower bha-thall bha-sdg-hub' }, head, row);
+  app.dataset.screen = 'special-hub';
 }
 
 /** 테스트·캡처용: 화면 선택 초기화 */
@@ -355,10 +410,10 @@ export function specialResultView(root: HTMLElement, faction: FactionConfig, sav
   const head = el('header', `bha-result bha-result--${won ? 'win' : 'lose'}`);
   const mark = el('span', 'bha-result__mark');
   mark.append(icon(won ? 'i-flag-win' : 'i-broken'));
-  const reason = run.practice ? `연습 — 보상 없음. ${won ? '다 이겼다' : '졌다'} · 잃은 것도 없다(입장권·체력·기록 그대로).` // C.567
-    : won ? (run.total > 1 ? `${run.total}판을 모두 이겼다.` : `${run.name}을(를) 쓰러뜨렸다.`)
-    : run.battles.length < run.total && last?.status === 'won' ? '도중에 나왔다. 입장권은 돌려받지 못한다.'
-    : last?.lossReason === 'timeout' ? '시간 제한을 넘겼다. 입장권은 돌려받지 못한다.' : last?.lossReason === 'executed' ? '처형을 막지 못했다. 입장권은 돌려받지 못한다.' : '체력이 다했다. 입장권은 돌려받지 못한다.';
+  const reason = run.practice ? `연습 — 보상 없음. ${won ? '다 이겼습니다' : '졌습니다'} · 잃은 것도 없습니다(입장권·체력·기록 그대로).` // C.567
+    : won ? (run.total > 1 ? `${run.total}판을 모두 이겼습니다.` : `${run.name}을(를) 쓰러뜨렸습니다.`)
+    : run.battles.length < run.total && last?.status === 'won' ? '도중에 나왔습니다. 입장권은 돌려받지 못합니다.'
+    : last?.lossReason === 'timeout' ? '시간 제한을 넘겼습니다. 입장권은 돌려받지 못합니다.' : last?.lossReason === 'executed' ? '처형을 막지 못했습니다. 입장권은 돌려받지 못합니다.' : '체력이 다했습니다. 입장권은 돌려받지 못합니다.';
   head.append(
     mark,
     el('span', 'bha-label', `${L.name} · ${L.tabs[run.mode]}${run.practice ? ' 연습' : ''} · ${run.name} · ${specialLevelText(run.mode, run.star)}`),
@@ -371,7 +426,7 @@ export function specialResultView(root: HTMLElement, faction: FactionConfig, sav
   }));
   // 받은 보상 = 공용 획득 보상 바둑판 (GDD 6-12 v6.350 — 옛 '보상' 글 한 줄 대체). 연습·패배는 한 줄 그대로
   const gotRewards = won && !run.practice;
-  if (!gotRewards) rows.push({ label: '보상', icon: 'i-rare', value: run.practice ? '연습 — 보상 없음' : '없음 (다 이겨야 받는다)' });
+  if (!gotRewards) rows.push({ label: '보상', icon: 'i-rare', value: run.practice ? '연습 — 보상 없음' : '없음 (다 이겨야 받습니다)' });
   const tk = ticketOf(run.mode);
   rows.push({ label: '입장권', icon: 'i-timer', value: `${L.tickets[tk]} ${ticketsLeft(save.tower.tickets, tk, nowMs)}장` });
   const dock = el('div', 'bha-dock');

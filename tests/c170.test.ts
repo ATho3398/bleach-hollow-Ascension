@@ -34,7 +34,8 @@ describe('C.170 방·독', () => {
     expect(room).not.toContain("sw.dataset.sc = 'track-switch'");
     // C.498 (GDD 12-1 v6.129): 더보기의 캐릭터마다 칸 → [캐릭터 변경] 한 칸 + 카드 창 (전환은 여전히 더보기에서, 방 위 줄 없음)
     expect(room).toContain("{ label: CHARACTER_PICK_LABEL, icon: 'i-swap', onClick: hd.onCharacters }");
-    expect(room).toContain("paintStatusBox(statusBtn, chips, nameTag, '상태 보기: '"); // C.318: 공용 부품 statusBox (C.764: 뒤에 전투력 줄 인자)
+    expect(room).toContain("paintStatusBox(statusBtn, chips, hudName, '상태 보기: '"); // C.318: 공용 부품 statusBox (C.764: 뒤에 전투력 줄 인자 · C.893 L8 A: 이름 · 단계는 왼쪽 위 HUD 첫 줄)
+    expect(room).toContain('paintHudHp(hpRow, f, maxHp);'); // C.893: 체력 = HUD 막대 줄 (옛 발밑 [이름][막대] C.817 삭제)
     expect(read('src/ui/bha/statusBox.ts')).toContain('if (nameTag) box.prepend(nameTag);');
   });
   it('방 첫 선택 = 모험(돌봄 요청 중이면 그 버튼)', () => {
@@ -69,10 +70,10 @@ describe('C.170 원정 출발·걷기·일시정지·설정', () => {
     const css = read('src/ui/bha/expedition.css');
     // 리디자인 v2 (GDD 183장 S06): 화면 스크롤 없음 — 고정 자리 + 넘치는 칸(설명·가진 타일)만 안에서 스크롤, [출발] = 아래 고정 띠(.bha-dock 56)
     expect(css).toMatch(/\.bha-lcd \.bha-app\.bha-plan \{[^}]*overflow: hidden;/);
-    expect(read('src/ui/planView.ts')).toContain("const go = el('div', 'bha-dock bha-plan__go');");
+    expect(read('src/ui/planView.ts')).toContain("go.classList.add('bha-dock');"); // C.839 출발 줄 = departRow
     const pv = read('src/ui/planView.ts');
-    expect(pv).toContain('const planner = h.tilesLocked || branchMode ? null : roadPlanner('); // C.597 갈래 지도는 배치판 대신 타일 고르기 줄 (옛 기대 'h.tilesLocked ? null')
-    expect(pv).toContain("'타일 고르기 → 빈 칸 누르기 · 놓은 타일 '"); // GDD 193장 19 (C.307): 두 탭 같은 말
+    expect(pv).not.toContain('roadPlanner('); // C.794: 옛 루프 길 배치판 삭제 — 미로 모험 = [타일 배치] 버튼 (잠김이면 버튼 없음)
+    expect(pv).toContain('tiles: branchMode && !h.tilesLocked,'); // C.822 같은 폭 3칸 → C.839 공용 출발 줄(departRow)
   });
   it('걷기 화면 위 가운데 길 칸 줄은 C.176 에 삭제 (GDD 104장 3)', () => {
     expect(read('src/ui/expeditionView.ts')).not.toContain('bha-exp__strip');

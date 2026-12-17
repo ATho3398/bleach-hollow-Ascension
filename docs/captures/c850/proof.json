@@ -1,0 +1,41 @@
+{
+  "newGame": {
+    "look": "hollowstart",
+    "skin": "hollowstart"
+  },
+  "skinTab": [
+    "보라 호로 착용 중 해제",
+    "??? 잠김 ???",
+    "??? 잠김 ???",
+    "??? 잠김 ???",
+    "??? 잠김 ???",
+    "??? 잠김 ???",
+    "??? 잠김 ???",
+    "??? 잠김 ???",
+    "??? 잠김 ???"
+  ],
+  "popup1": "스킨 획득!\n청해 호로\n\n가방 > 스킨에서 언제든 바꿀 수 있다.\n\n닫기\n장착",
+  "popup2": "스킨 획득!\n홍염 호로\n\n가방 > 스킨에서 언제든 바꿀 수 있다.\n\n닫기\n장착",
+  "after": {
+    "skin": "hollowwater",
+    "unlocks": [
+      {
+        "at": 1797254158049,
+        "skinId": "hollowwater",
+        "element": "water",
+        "absorbs": 15,
+        "tierIndex": 0
+      },
+      {
+        "at": 1797254158049,
+        "skinId": "hollowfire",
+        "element": "fire",
+        "absorbs": 15,
+        "tierIndex": 0
+      }
+    ]
+  },
+  "popupAgain": 0,
+  "conditionWordsInPopup": false,
+  "errors": []
+}

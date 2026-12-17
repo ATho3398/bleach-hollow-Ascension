@@ -1,0 +1,702 @@
+{
+  "hollow-pc-1": {
+    "chips": 1,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 277,
+      "top": 46,
+      "w": 90,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-pc-1-say": {
+    "chips": 1,
+    "say": true,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 234,
+      "top": 46,
+      "w": 176,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-pc-2": {
+    "chips": 2,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 225.7,
+      "top": 46,
+      "w": 192.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-pc-2-say": {
+    "chips": 2,
+    "say": true,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 182.7,
+      "top": 46,
+      "w": 278.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-pc-3": {
+    "chips": 3,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 175.2,
+      "top": 46,
+      "w": 293.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-pc-3-say": {
+    "chips": 3,
+    "say": true,
+    "compact": true,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 186.2,
+      "top": 46,
+      "w": 271.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-pc-4": {
+    "chips": 4,
+    "say": false,
+    "compact": true,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 203.8,
+      "top": 46,
+      "w": 236.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-pc-4-say": {
+    "chips": 4,
+    "say": true,
+    "compact": true,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 160.8,
+      "top": 46,
+      "w": 322.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-phone-1": {
+    "chips": 1,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 277,
+      "top": 46,
+      "w": 90,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-phone-1-say": {
+    "chips": 1,
+    "say": true,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 234,
+      "top": 46,
+      "w": 176,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-phone-2": {
+    "chips": 2,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 225.7,
+      "top": 46,
+      "w": 192.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-phone-2-say": {
+    "chips": 2,
+    "say": true,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 182.7,
+      "top": 46,
+      "w": 278.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-phone-3": {
+    "chips": 3,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 175.2,
+      "top": 46,
+      "w": 293.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-phone-3-say": {
+    "chips": 3,
+    "say": true,
+    "compact": true,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 186.2,
+      "top": 46,
+      "w": 271.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-phone-4": {
+    "chips": 4,
+    "say": false,
+    "compact": true,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 203.8,
+      "top": 46,
+      "w": 236.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-phone-4-say": {
+    "chips": 4,
+    "say": true,
+    "compact": true,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 160.8,
+      "top": 46,
+      "w": 322.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-portrait-1": {
+    "chips": 1,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 277,
+      "top": 46,
+      "w": 90,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-portrait-1-say": {
+    "chips": 1,
+    "say": true,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 234,
+      "top": 46,
+      "w": 176,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-portrait-2": {
+    "chips": 2,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 225.7,
+      "top": 46,
+      "w": 192.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-portrait-2-say": {
+    "chips": 2,
+    "say": true,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 182.7,
+      "top": 46,
+      "w": 278.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-portrait-3": {
+    "chips": 3,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 175.2,
+      "top": 46,
+      "w": 293.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-portrait-3-say": {
+    "chips": 3,
+    "say": true,
+    "compact": true,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 186.2,
+      "top": 46,
+      "w": 271.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-portrait-4": {
+    "chips": 4,
+    "say": false,
+    "compact": true,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 203.8,
+      "top": 46,
+      "w": 236.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "hollow-portrait-4-say": {
+    "chips": 4,
+    "say": true,
+    "compact": true,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 160.8,
+      "top": 46,
+      "w": 322.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-pc-1": {
+    "chips": 1,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 277,
+      "top": 46,
+      "w": 90,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-pc-1-say": {
+    "chips": 1,
+    "say": true,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 234,
+      "top": 46,
+      "w": 176,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-pc-2": {
+    "chips": 2,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 225.7,
+      "top": 46,
+      "w": 192.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-pc-2-say": {
+    "chips": 2,
+    "say": true,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 182.7,
+      "top": 46,
+      "w": 278.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-pc-3": {
+    "chips": 3,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 175.2,
+      "top": 46,
+      "w": 293.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-pc-3-say": {
+    "chips": 3,
+    "say": true,
+    "compact": true,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 186.2,
+      "top": 46,
+      "w": 271.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-pc-4": {
+    "chips": 4,
+    "say": false,
+    "compact": true,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 203.8,
+      "top": 46,
+      "w": 236.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-pc-4-say": {
+    "chips": 4,
+    "say": true,
+    "compact": true,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 160.8,
+      "top": 46,
+      "w": 322.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-phone-1": {
+    "chips": 1,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 277,
+      "top": 46,
+      "w": 90,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-phone-1-say": {
+    "chips": 1,
+    "say": true,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 234,
+      "top": 46,
+      "w": 176,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-phone-2": {
+    "chips": 2,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 225.7,
+      "top": 46,
+      "w": 192.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-phone-2-say": {
+    "chips": 2,
+    "say": true,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 182.7,
+      "top": 46,
+      "w": 278.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-phone-3": {
+    "chips": 3,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 175.2,
+      "top": 46,
+      "w": 293.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-phone-3-say": {
+    "chips": 3,
+    "say": true,
+    "compact": true,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 186.2,
+      "top": 46,
+      "w": 271.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-phone-4": {
+    "chips": 4,
+    "say": false,
+    "compact": true,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 203.8,
+      "top": 46,
+      "w": 236.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-phone-4-say": {
+    "chips": 4,
+    "say": true,
+    "compact": true,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 160.8,
+      "top": 46,
+      "w": 322.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-portrait-1": {
+    "chips": 1,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 277,
+      "top": 46,
+      "w": 90,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-portrait-1-say": {
+    "chips": 1,
+    "say": true,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 234,
+      "top": 46,
+      "w": 176,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-portrait-2": {
+    "chips": 2,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 225.7,
+      "top": 46,
+      "w": 192.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-portrait-2-say": {
+    "chips": 2,
+    "say": true,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 182.7,
+      "top": 46,
+      "w": 278.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-portrait-3": {
+    "chips": 3,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 175.2,
+      "top": 46,
+      "w": 293.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-portrait-3-say": {
+    "chips": 3,
+    "say": true,
+    "compact": true,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 186.2,
+      "top": 46,
+      "w": 271.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-portrait-4": {
+    "chips": 4,
+    "say": false,
+    "compact": true,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 203.8,
+      "top": 46,
+      "w": 236.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "shinigami-portrait-4-say": {
+    "chips": 4,
+    "say": true,
+    "compact": true,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 160.8,
+      "top": 46,
+      "w": 322.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "spa-shinigami-pc": {
+    "chips": 2,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 230.2,
+      "top": 153,
+      "w": 183.5,
+      "h": 20.2
+    },
+    "hits": {}
+  },
+  "spa-shinigami-phone": {
+    "chips": 2,
+    "say": false,
+    "compact": false,
+    "centerOff": 0,
+    "inside": true,
+    "note": {
+      "left": 230.2,
+      "top": 153,
+      "w": 183.5,
+      "h": 20.2
+    },
+    "hits": {}
+  }
+}

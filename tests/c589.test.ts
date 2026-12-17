@@ -38,6 +38,7 @@ describe('장비 재료 던전 = 제련석 + 재료 22종 (GDD 6-16 v6.289)', ()
   it('이기면 제련석 + 무작위 재료 → 가방, 정산 줄에 재료 이름, 런 로그 items·제련석 기록', () => {
     for (const star of [1, 4]) {
       const s = newSaveData('hollow', 1);
+      { s.shared.unlocks.gear = 0; s.shared.unlocks.weapon = 0; } // C.840: 장비·무기 해금 뒤 (해금 전엔 드롭 없음)
       const r = settleSpecialRun(s, { mode: 'daily', target: 'gearMat', star, battles: win3(), total: 3, quit: false }, NOW + star);
       const n = Object.values(r.items).reduce((a, b) => a + b, 0);
       expect(n).toBe(SX.daily.gearMat.materials[star - 1]);

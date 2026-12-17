@@ -77,7 +77,9 @@ export function titleDexView(root: HTMLElement, faction: FactionConfig, save: Sa
   tabs.setAttribute('aria-label', '칭호 종류');
   const sub = h('span');
   sub.append('해금 ', h('b', '', String(defsAll.filter((d) => at.has(d.id)).length)), ` / ${defsAll.length}`);
-  lcdPage(root, { cls: 'bha-titles-page', cols: 'minmax(0, 0.9fr) minmax(0, 1.1fr)' }, lcdHead({ title, sub, logo: logoMark(faction, 'bha-logo--md') ?? undefined, aside: [selectLast(tabs)] }), [md.list], [md.detail]);
+  // 종류 탭 5개는 목록 칸 맨 위(붙박이) — 머리 줄은 제목 + 오른쪽 위 재화 칸으로 폭이 모자라 탭이 제목을 덮었다 (C.770 UI 전수조사)
+  tabs.classList.add('bha-titles__tabs');
+  lcdPage(root, { cls: 'bha-titles-page' }, lcdHead({ title, sub, logo: logoMark(faction, 'bha-logo--md') ?? undefined }), [selectLast(tabs), md.list], [md.detail]);
 }
 
 /** 아직 알리지 않은 해금을 토스트(.bha-toast)로 보여 주고 seen 처리한다. 2.5초 뒤 올라가며(is-out) animationend 에서 제거한다 */

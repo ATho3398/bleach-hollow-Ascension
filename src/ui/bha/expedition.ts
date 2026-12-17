@@ -1,7 +1,8 @@
 // 원정 계열 화면(원정·폭주(호로화)·결과·흡수·전투 연습) 전용 헬퍼 (U-4). 순수 함수는 tests/bha-expedition.test.ts 에서 검사한다.
 import type { EnemyDef, TerrainTileDef } from '../../data/schema';
 import type { EndReason, ExpeditionPhase } from '../../engine/expedition';
-import { el, icon, type InfoRow } from './dom';
+import { giveUpPenaltyText } from '../../data/adventure';
+import { chip, el, icon, type InfoRow } from './dom';
 
 // ── 순수 함수 ──
 
@@ -32,9 +33,9 @@ export function msgKind(phase: ExpeditionPhase, msg: string, hungerSpike: boolea
 /** 머리 위 말풍선 글자 (GDD 18-7): 알림(msg)이 있으면 그것, 없으면 허기 경고·일시정지·도착만, 그냥 걷는 중에는 빈 글자(말풍선 감춤) */
 export function bubbleText(o: { phase: ExpeditionPhase; paused: boolean; msg: string; kind: MsgKind; nestName: string }): string {
   if (o.msg) return o.msg;
-  if (o.kind === 'warn') return '배가 빠르게 고파진다! 귀환을 서두르자';
+  if (o.kind === 'warn') return '배가 빠르게 고파집니다! 귀환을 서두르세요';
   if (o.phase === 'moving' && o.paused) return '일시정지';
-  if (o.phase === 'nest-choice') return `${o.nestName}에 도착했다`;
+  if (o.phase === 'nest-choice') return `${o.nestName}에 도착했습니다`;
   return '';
 }
 
@@ -118,4 +119,15 @@ export function iconInfo(rows: IconInfoRow[]): HTMLElement {
     dl.append(row);
   }
   return dl;
+}
+
+/** [포기] 확인 창의 '컨디션 −n' 한 줄 (C.878) — 패널티가 없으면(튜토리얼) 빈 객체 */
+export function giveUpPenaltyContent(n: number): { content?: HTMLElement } {
+  const t = giveUpPenaltyText(n);
+  if (!t) return {};
+  const c = chip(t, 'danger');
+  c.dataset.giveUpPenalty = String(n);
+  const wrap = el('div', 'bha-center');
+  wrap.append(c);
+  return { content: wrap };
 }

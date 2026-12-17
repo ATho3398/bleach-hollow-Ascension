@@ -12,7 +12,7 @@ import { FORM_TABLE, tryGetForm } from '../data/evolution';
 import { FACTIONS, getFaction } from '../data/factions';
 import { STAT_IDS, type EnemyDef, type FormDef, type Stats, type StatId } from '../data/schema';
 import { TRAITS, isPlayerTrait } from '../data/traits';
-import { SAVE_KEY, syncPetSlots, allTracks, characterTracks, fastForward, inheritTranscendentTrack, newSaveData, newTrack, performEvolution, switchTrack, trackIdOf, type SaveData, type StorageLike } from '../game';
+import { SAVE_KEY, syncPetSlots, syncTrackFormMain, allTracks, characterTracks, fastForward, inheritTranscendentTrack, newSaveData, newTrack, performEvolution, switchTrack, trackIdOf, type SaveData, type StorageLike } from '../game';
 import { TRANSCENDENTS, tryGetTranscendent } from '../data/transcendents';
 import { COSMETIC_ITEMS, getCosmetic, WANDERER_ITEMS } from '../data/shop';
 import { canWear, validModelLook } from '../data/skins';
@@ -240,13 +240,13 @@ export function fillAllPets(save: SaveData, nowMs: number = Date.now()): number 
  *  이미 하나라도 장착했으면 그대로 둔다. 채운 칸 수를 돌려준다 */
 export function fillDefaultTraits(save: SaveData): number {
   const b = save.build;
-  if (b.slots.some((id) => id !== null)) return 0;
+  if (b.slots.some((id, i) => id !== null && !(i === 0 && id === b.main))) return 0; // 1번 칸 메인 블록(C.798)만 있으면 빈 것으로 본다
   const TM = BALANCE.provisional.testMode;
   const form = save.evolution.formId ? tryGetForm(save.evolution.formId) : null;
   const element = form?.elements?.[0] ?? TM.fallbackElement;
   // 노멀 skill 특성은 기본 블록이 그 역할이라 채우지 않는다 (GDD 111장 1) — 노멀 몸이면 비워 둔다
   // 허무·혈·독 블록은 흡수해야만 나오는 블록(기본 블록 아님, GDD 8-2 v6.168)이라 여기선 지급하지 않는다 — 적 전용 속성(isPlayerTrait 거르기)은 지금 없다(C.531)
-  const usable = (el: string, role: string) => TRAITS.filter((t) => t.kind === 'skill' && !t.boss && isPlayerTrait(t) && t.element === el && t.role === role && !isBasicBlockTrait(t.id));
+  const usable = (el: string, role: string) => TRAITS.filter((t) => t.kind === 'skill' && !t.boss && !t.formOnly && isPlayerTrait(t) && t.element === el && t.role === role && !isBasicBlockTrait(t.id));
   const picks: string[] = [];
   const take = (role: string): void => {
     const t = [...usable(element, role), ...usable(TM.fallbackElement, role)].find((x) => !picks.includes(x.id));
@@ -370,6 +370,7 @@ export function setForm(save: SaveData, formId: string | null, nowMs: number = D
     refreshLook(save);
   }
   syncEvoTrait(save, form ?? null);
+  syncTrackFormMain(save); // 1번 칸 = 진화체 메인 블록 (C.798)
   syncPetSlots(save, nowMs);
   return true;
 }
@@ -447,7 +448,7 @@ export function resetStats(save: SaveData): Stats {
 
 /** 테스트 블록 탭에 보이는 블록 (C.755, GDD 8-3 v6.485): 실제 게임에서 얻을 수 있는 것만 — 공격 블록(skill)·보스 블록, 노멀(기본 블록)·적 전용 속성은 뺀다 */
 export function testBlockIds(): string[] {
-  return TRAITS.filter((t) => isPlayerTrait(t) && isSlotBlockTrait(t.id) && !isBasicBlockTrait(t.id)).map((t) => t.id);
+  return TRAITS.filter((t) => isPlayerTrait(t) && !t.formOnly && isSlotBlockTrait(t.id) && !isBasicBlockTrait(t.id)).map((t) => t.id);
 }
 
 /** 흡수 특성 칸을 직접 채운다: 없는 특성·중복은 빈칸. 가진 목록·장착 순서도 맞춘다 */
@@ -463,7 +464,9 @@ export function setTraitSlots(save: SaveData, ids: readonly (string | null)[]): 
   });
   b.owned = [...new Set([...b.owned, ...used])];
   b.equipOrder = b.slots.filter((x): x is string => x !== null);
+  delete b.main;
   dropBasicBlockTraits(b);
+  syncTrackFormMain(save); // 1번 칸 = 진화체 메인 블록 (C.798): 고른 칸 위에 다시 잠근다
   return b.slots;
 }
 
@@ -484,7 +487,7 @@ export function ownAllTestBlocks(save: SaveData): number {
 
 /** 테스트 [칸 모두 비우기] (C.755): 블록 칸을 다 비운다(보유는 그대로) */
 export function clearTestSlots(save: SaveData): void {
-  save.build.slots = save.build.slots.map(() => null);
+  save.build.slots = save.build.slots.map((id, i) => (i === 0 && id === save.build.main ? id : null)); // 메인 블록(1번 칸 잠금, C.798)은 남긴다
 }
 
 /** 고유 특성 방향 고르기 (null = 없음) */

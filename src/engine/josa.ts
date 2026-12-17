@@ -21,7 +21,7 @@ const PAIRS: Record<string, [string, string]> = {
 };
 
 // 앞 글자 + (닫는 따옴표·괄호) + 조사 표기
-const PARTICLE = /([가-힣0-9])([’'"」』\]]*)(이\(가\)|을\(를\)|은\(는\)|과\(와\)|\(으\)로|\(이\)(?=[가-힣]))/g;
+const PARTICLE = /([가-힣0-9])([’'"」』\]]*)(이\(가\)|을\(를\)|은\(는\)|과\(와\)|\(으\)로|\(이\)에(?=[유요])|\(이\)(?=[가-힣]))/g;
 
 /** 문장 안의 두 가지 표기 조사를 앞 글자에 맞게 하나로 고른다 */
 export function fixParticles(text: string): string {
@@ -30,6 +30,7 @@ export function fixParticles(text: string): string {
     const jong = jongOf(ch);
     if (jong === null) return all;
     if (p === '(으)로') return `${ch}${close}${jong === 0 || jong === 8 ? '로' : '으로'}`;
+    if (p === '(이)에') return `${ch}${close}${jong === 0 ? '예' : '이에'}`; // (이)에유·(이)에요 → 받침 없으면 '예유' (C.897 네루 말투)
     if (p === '(이)') return `${ch}${close}${jong === 0 ? '' : '이'}`; // (이)다·(이)야·(이)라 …
     const [withJong, without] = PAIRS[p]!;
     return `${ch}${close}${jong === 0 ? without : withJong}`;

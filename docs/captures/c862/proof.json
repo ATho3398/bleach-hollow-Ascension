@@ -1,0 +1,113 @@
+{
+  "errors": [],
+  "facts": {
+    "story": {
+      "engine": {
+        "phase": "moving",
+        "run": 1,
+        "lapEnd": false
+      },
+      "pause": [
+        {
+          "t": "계속",
+          "x": 222,
+          "w": 128,
+          "vacant": false,
+          "visible": true
+        },
+        {
+          "t": "도움말",
+          "x": 358,
+          "w": 128,
+          "vacant": false,
+          "visible": true
+        },
+        {
+          "t": "포기",
+          "x": 494,
+          "w": 128,
+          "vacant": false,
+          "visible": true
+        }
+      ],
+      "battlePause": [
+        {
+          "t": "계속",
+          "x": 242,
+          "w": 115,
+          "vacant": false,
+          "visible": true
+        },
+        {
+          "t": "설정",
+          "x": 365,
+          "w": 115,
+          "vacant": false,
+          "visible": true
+        },
+        {
+          "t": "포기",
+          "x": 487,
+          "w": 115,
+          "vacant": false,
+          "visible": true
+        }
+      ]
+    },
+    "endless": {
+      "engine": {
+        "phase": "moving",
+        "run": 1,
+        "lapEnd": false
+      },
+      "pause": [
+        {
+          "t": "계속",
+          "x": 222,
+          "w": 128,
+          "vacant": false,
+          "visible": true
+        },
+        {
+          "t": "도움말",
+          "x": 358,
+          "w": 128,
+          "vacant": false,
+          "visible": true
+        },
+        {
+          "t": "귀환하기",
+          "x": 494,
+          "w": 128,
+          "vacant": false,
+          "visible": true
+        }
+      ],
+      "battlePause": [
+        {
+          "t": "계속",
+          "x": 242,
+          "w": 115,
+          "vacant": false,
+          "visible": true
+        },
+        {
+          "t": "설정",
+          "x": 365,
+          "w": 115,
+          "vacant": false,
+          "visible": true
+        },
+        {
+          "t": "귀환",
+          "x": 487,
+          "w": 115,
+          "vacant": false,
+          "visible": true
+        }
+      ]
+    }
+  },
+  "samePauseSlots": true,
+  "sameBattlePauseSlots": true
+}

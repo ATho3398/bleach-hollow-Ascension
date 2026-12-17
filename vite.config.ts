@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { defineConfig } from 'vite';
+import { defineConfig, type UserConfig } from 'vite';
+import { splitIsListsPlugin } from './scripts/css/splitIsLists';
 
 // 버전 표시: 빌드 시점의 git 짧은 커밋 해시와 빌드 날짜(UTC). git 이 없으면 dev
 function gitCommit(): string {
@@ -75,6 +76,8 @@ function walkDist(dir: string, base = ''): string[] {
 }
 /** Firebase SDK 를 한 덩어리로 (C.323): 미리 캐시 목록에서 빼고(아래), 로그인할 때만 받는다 */
 const isFirebaseChunk = (f: string) => /^assets\/firebase-[^/]*\.js$/.test(f);
+/** 그림 바꾸기 도구 페이지 (C.828, GDD 17절): art-studio/ 아래 html·js·css — 게임 미리 캐시·서비스 워커에 섞지 않는다 */
+const isStudioFile = (f: string) => f.startsWith('art-studio/');
 function pwaPlugin() {
   let outDir = 'dist';
   return {
@@ -97,11 +100,11 @@ function pwaPlugin() {
       }
       // 플레이리스트 음원(GDD 97장)은 약 27MB 라 미리 받지 않는다 — 재생할 곡만 그때 불러온다
       // C.284 렉 (GDD 186장 1): 그림(art·icons)·이펙트(fx)는 버전과 상관없는 그림 캐시에 내용 해시로 — 바뀐 파일만 다시 받는다. fx 는 나중(1)에 천천히
-      const isMedia = (f: string) => /^(art|fx|icons)\//.test(f);
+      const isMedia = (f: string) => /^(art|art-thumb|fx|icons)\//.test(f); // art-thumb = 카드용 작은 그림 (C.887)
       const media: Record<string, [string, number]> = {};
       for (const f of files) if (isMedia(f)) media[f] = [createHash('sha1').update(readFileSync(`${dir}/${f}`)).digest('hex').slice(0, 12), f.startsWith('fx/') ? 1 : 0];
       // C.323 (GDD 196장): Firebase SDK 덩어리(assets/firebase-*.js)는 미리 받지 않는다 — 로그인 버튼을 누르거나 이미 로그인된 기기에서 동적 import 로 받고, 그 뒤엔 워커가 평소대로 캐시한다
-      const precache = ['./', ...files.filter((f) => f !== 'index.html' && !f.startsWith('audio/playlist/') && !isMedia(f) && !isFirebaseChunk(f))];
+      const precache = ['./', ...files.filter((f) => f !== 'index.html' && !f.startsWith('audio/playlist/') && !isMedia(f) && !isFirebaseChunk(f) && !isStudioFile(f))];
       const version = hash.digest('hex').slice(0, 12);
       const src = readFileSync('scripts/sw-template.js', 'utf8')
         .replace('__VERSION__', version)
@@ -115,10 +118,35 @@ function pwaPlugin() {
   };
 }
 
+const DEFINE = {
+  __BUILD_COMMIT__: JSON.stringify(gitCommit()),
+  __BUILD_ID__: JSON.stringify(BUILD_ID),
+  __ART_FILES__: JSON.stringify(artFiles()),
+  __ART_ANIMS__: JSON.stringify(artAnims()),
+  __BGM_FILES__: JSON.stringify(bgmFiles()),
+  __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
+};
+
+// 그림 바꾸기 도구 (C.828, GDD 17절): `vite build --mode studio` 로 게임 빌드 뒤에 따로 — art-studio/index.html → dist/art-studio/.
+// 게임 덩어리(나눔·CSS 순서)와 서비스 워커 미리 캐시(게임 빌드 closeBundle 이 먼저 쓴다)에 섞이지 않는다
+const STUDIO_CONFIG = {
+  base: './',
+  define: DEFINE,
+  build: {
+    outDir: 'dist',
+    emptyOutDir: false,
+    copyPublicDir: false,
+    assetsDir: 'art-studio',
+    rollupOptions: { input: { studio: 'art-studio/index.html' } },
+  },
+};
+
 // 상대 경로로 빌드해 GitHub Pages(/bleach-hollow-ascension/) 등 어느 경로에 올려도 동작하게 한다
-export default defineConfig({
+export default defineConfig(({ mode }) => (mode === 'studio' ? STUDIO_CONFIG : ({
   base: './',
   plugins: [pwaPlugin()],
+  // 선택자 변환 (C.881, GDD 17절): 맨 끝이 여러 갈래 :is()/:where() 뿐인 규칙을 갈래마다 나눠 브라우저가 '모든 요소'에 대 보지 않게 — 뜻·우선순위 그대로 (scripts/css/splitIsLists.ts)
+  css: { postcss: { plugins: [splitIsListsPlugin()] } },
   build: {
     rollupOptions: {
       output: {
@@ -127,13 +155,6 @@ export default defineConfig({
       },
     },
   },
-  define: {
-    __BUILD_COMMIT__: JSON.stringify(gitCommit()),
-    __BUILD_ID__: JSON.stringify(BUILD_ID),
-    __ART_FILES__: JSON.stringify(artFiles()),
-    __ART_ANIMS__: JSON.stringify(artAnims()),
-    __BGM_FILES__: JSON.stringify(bgmFiles()),
-    __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
-  },
+  define: DEFINE,
   test: { testTimeout: 60_000 },
-} as Parameters<typeof defineConfig>[0]);
+} as UserConfig)));

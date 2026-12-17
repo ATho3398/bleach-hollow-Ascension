@@ -1,0 +1,10 @@
+{
+  "_doc": "모험 [포기] 문구 (GDD 6-11 v6.591, C.878 — 사용자 2026-12-15 \"포기할 때 설명 바꿔라. 모험을 포기하고 돌아갈까? 이런식으로. 포기하면 컨디션 -n 패널티 ㄱㄱ\"). 포기가 있는 모든 모험 종류(modes.json canGiveUp) 공통 — 걷기 일시정지·전투 일시정지 확인 창, 포기 뒤 결과 카드. penalty 의 {n} = 컨디션 패널티(balance provisional.expedition.giveUpCondition, 0 이면 줄 없음). 문구 provisional",
+  "title": "모험 포기",
+  "body": "모험을 포기하고 돌아갈까?",
+  "penalty": "컨디션 −{n}",
+  "yes": "포기",
+  "noWalk": "계속 가기",
+  "noBattle": "계속 싸우기",
+  "resultTitle": "모험을 포기했다"
+}

@@ -2,6 +2,7 @@
 // 평소 온천은 가득 차도 머문다(GDD v6.005 — 가득 뒤엔 방과 같은 속도로 배가 꺼짐), 튜토리얼 온천만 가득 차면 저절로 나온다. 뒤로·[방으로 돌아가기] = 나오기.
 // C.201 (GDD 128장 6): 화면 전체가 온천 장면, 캐릭터가 걸어 들어와 탕에 앉는다, [방으로 돌아가기]·ⓘ(쉬는 중 설명) = 왼쪽 위 작게, 체력·배부름 = 방처럼 머리 위 상태 창.
 // 배경 그림 키 scene.spa·온천 모션은 사용자 그림 대기 — 없으면 임시 배경(탕 도형)과 CSS 임시 연출(몸 아래쪽을 물이 가림). 이름은 종족 설정 worldmap.spaName(월드맵 장소, GDD 153장 1).
+import { elementLocalRect } from './bha/viewport';
 import { elementLocalBox } from './bha/viewport';
 import { BALANCE } from '../config/balance';
 import { fixParticles } from '../engine/josa';
@@ -14,7 +15,7 @@ import { beginAction, beginSceneMove } from './bha/actionFx';
 import { el, mountApp } from './bha/dom';
 import { infoTip } from './bha/infoTip';
 import { applyBlink, blinkGauges } from './bha/gaugeBlink';
-import { homeHpMeter, liveStatusChips, paintStatusBox, rememberShown, statusInfoButton, statusNameTag } from './bha/statusBox';
+import { fitFootName, paintFootHp, liveStatusChips, paintStatusBox, rememberShown, statusInfoButton, statusNameTag } from './bha/statusBox';
 import { keepToastsLow } from './bha/toastLow';
 import { applyCarePose, characterButton, charHeadOffset, charTopOffset, roomCharArt, spaceBackButton } from './bha/room';
 import { changeItems, changeNoteBox, drawnHeadY, horiz, placeChangeNote, showChangeNote } from './bha/changeNote';
@@ -46,7 +47,7 @@ let live: { on: () => boolean; exit: (done: () => void) => boolean; holdFull: (e
 /** 가득 찬 뒤 온천 안에서 기다리는 시간 (GDD 180장 2, C.272): 노란 알림을 보여 주고 이만큼 뒤 방으로 — 화면 연출값이라 balance 밖 */
 export const SPA_FULL_HOLD_MS = 2000;
 /** 가득 찼을 때 온천 안 알림 문구 (GDD 180장 2, text-style 3: 한 줄 토스트 제목 — 마침표 없음) */
-export const SPA_FULL_TEXT = '체력이 가득 찼다';
+export const SPA_FULL_TEXT = '체력이 가득 찼습니다';
 let spaTimer = 0;
 
 export interface SpaHandlers {
@@ -60,9 +61,9 @@ export interface SpaHandlers {
 
 /** 온천에서 나온 까닭 한 줄 (알림 띠·튜토리얼이 같이 쓴다) */
 export function spaEndText(e: Pick<SpaEnd, 'reason' | 'hpTo'>, fullnessName: string): string {
-  if (e.reason === 'full') return '체력과 컨디션이 다 찼다. 방으로 돌아왔다.'; // 회복 수치는 쓰지 않는다 (GDD 201장 2)
-  if (e.reason === 'hungry') return fixParticles(`${fullnessName}이(가) 바닥나 방으로 돌아왔다.`);
-  return '방으로 돌아왔다.';
+  if (e.reason === 'full') return '체력과 컨디션이 다 찼습니다. 방으로 돌아왔습니다.'; // 회복 수치는 쓰지 않는다 (GDD 201장 2)
+  if (e.reason === 'hungry') return fixParticles(`${fullnessName}이(가) 바닥나 방으로 돌아왔습니다.`);
+  return '방으로 돌아왔습니다.';
 }
 
 /** 쉬는 동안 줄 (GDD 145장 1): 가득까지 1분 이상이면 1분 단위, 아니면 1초 단위 — 평소 온천 약 20초(GDD 164장 1)·튜토리얼 온천 10초 둘 다 지금은 1초 단위 */
@@ -74,7 +75,7 @@ export function spaRateLines(r: { hpPerSecond: number; conditionPerSecond: numbe
   return [
     `${perMin ? '1분' : '1초'}에 체력 +${fmt(r.hpPerSecond * k * 100)}% · 컨디션 +${fmt(r.conditionPerSecond * k)} · ${fullnessName} −${fmt(r.fullnessPerSecond * k)}`,
     `체력 1% → 가득 약 ${perMin ? `${Math.ceil(full / 60)}분` : `${Math.ceil(full)}초`}`,
-    '앱을 꺼도 계속 쉰다',
+    '앱을 꺼도 계속 쉽니다',
   ];
 }
 
@@ -126,13 +127,14 @@ export function spaView(root: HTMLElement, faction: FactionConfig, save: SaveDat
   const statusInfoBtn = statusInfoButton(() => liveStatusChips(n, faction, shown), faction, n);
   const note = changeNoteBox(); // 바뀐 값 알림 (GDD 209장): 상태창 아래 ~ 머리 위, 오르는 동안 + 깜빡임 끝까지
   chipRow.append(status, statusInfoBtn, note);
-  const nameTag = statusNameTag(save, faction);
+  const nameTag = statusNameTag(save); // 발밑 체력 막대 왼쪽 이름 (GDD 14-3 v6.511, C.787)
   const actor = el('div', 'bha-spa__actor is-entering');
   actor.append(chipRow, char);
   // 박스 아래 끝 = 그림 윗변 위 8px (방 room.css .bha-room__chips 와 같은 간격): 캐릭터 상자 윗변에서 그림 윗변까지(charTopOffset 은 상자 중심 기준)만큼 내린다
   requestAnimationFrame(() => {
     const dy = Math.max(0, charTopOffset(art) + char.offsetHeight / 2);
     if (char.offsetHeight) actor.style.setProperty('--bha-spa-head', `${Math.round(dy)}px`);
+    fitFootName(nameTag); // 긴 이름 = 글자 작게 → 말줄임 (C.791)
     clampStatus();
   });
   // 체력 막대는 장면 바로 아래(앞 물보다 위)에 두고 캐릭터 자리를 따라 옮긴다 — 액터 안에 두면 앞 물(z 2)에 가린다
@@ -179,8 +181,15 @@ export function spaView(root: HTMLElement, faction: FactionConfig, save: SaveDat
     const half = status.offsetWidth / 2;
     const dx = shift(half, half + statusInfoBtn.offsetWidth + 2);
     // 위 끝 하한 (방 C.281 과 같은 뜻): 박스+이름표가 장면 위로 나가면(상태이상 줄이 늘어 박스가 높을 때) 그만큼 아래로 — 머리와 겹쳐도 잘리지 않게
-    const top = actor.offsetTop + chipRow.offsetTop - (nameTag ? nameTag.offsetHeight + 4 : 0);
-    const dy = Math.max(0, pad - top);
+    const top = actor.offsetTop + chipRow.offsetTop;
+    let dy = Math.max(0, pad - top);
+    // 오른쪽 위 재화 칸(.bha-corner)과 가로로 겹치면 그 아래까지 (C.770 UI 전수조사: 들어올 때 오른쪽 위에 선 캐릭터의 상태 박스 이름표가 재화 칩 밑에 깔렸다)
+    const corner = scene.closest('.bha-app')?.querySelector<HTMLElement>('.bha-corner');
+    if (corner && corner.offsetWidth) {
+      const sr = elementLocalRect(scene), kr = elementLocalRect(corner);
+      const bl = cx + dx - half, br = cx + dx + half + statusInfoBtn.offsetWidth + 2;
+      if (br > kr.left - sr.left - pad && bl < kr.left - sr.left + kr.width + pad) dy = Math.max(dy, kr.top - sr.top + kr.height + pad - top);
+    }
     chipRow.style.translate = dx || dy ? `${Math.round(dx)}px ${Math.round(dy)}px` : '';
     const hh = hpBox.offsetWidth / 2;
     const hx = shift(hh, hh);
@@ -189,7 +198,7 @@ export function spaView(root: HTMLElement, faction: FactionConfig, save: SaveDat
   /** 알림 자리 (209장 1, 방과 같은 함수): 그린 머리 윗변 = 캐릭터 상자 중심 + charHeadOffset */
   const placeNote = () => {
     const cr = elementLocalBox(char); // 기기 안 좌표 (C.598)
-    placeChangeNote(note, { scene, head: { ...horiz(cr), y: drawnHeadY(char) ?? cr.top + cr.height / 2 + charHeadOffset(art) }, blockers: [status, statusInfoBtn, ...(nameTag ? [nameTag] : []), ...scene.querySelectorAll<HTMLElement>('button:not(.bha-char)')] }); // 상태창·이름표·장면 버튼(돌아가기·ⓘ)
+    placeChangeNote(note, { scene, head: { ...horiz(cr), y: drawnHeadY(char) ?? cr.top + cr.height / 2 + charHeadOffset(art) }, blockers: [status, statusInfoBtn, ...scene.querySelectorAll<HTMLElement>('button:not(.bha-char)')] }); // 상태창·이름표·장면 버튼(돌아가기·ⓘ)
   };
   const put = (left: number, bottom: number, wl: number | null) => {
     actor.style.left = `${left}%`;
@@ -262,8 +271,8 @@ export function spaView(root: HTMLElement, faction: FactionConfig, save: SaveDat
   let noteFrom: { from: { hunger: number; cond: number; hp: number }; keys: Set<'hunger' | 'cond' | 'hp'> } | null = null;
   const paint = (fraction: number, fullness: number, condition: number) => {
     shown = { fullness, condition };
-    paintStatusBox(status, liveStatusChips(n, faction, shown), nameTag);
-    hpBox.replaceChildren(homeHpMeter(fraction, maxHp));
+    paintStatusBox(status, liveStatusChips(n, faction, shown), null);
+    paintFootHp(hpBox, nameTag, fraction, maxHp); // [이름][얇은 막대][숫자] (C.817)
     // 바뀌는 값 깜빡임 (GDD 208장 3·4): 0.1초마다 오르는 동안 그 막대·아이콘만, 멈춘 뒤 0.25초 × 3 더
     const now = { hunger: fullness, cond: condition, hp: fraction };
     const prev = painted;
@@ -300,13 +309,13 @@ export function spaView(root: HTMLElement, faction: FactionConfig, save: SaveDat
   }, hd.backLabel);
   const dyingPct = Math.round(BALANCE.provisional.nest.care.dying.hpFraction * 100);
   const infoBtn = infoTip('쉬는 중', () => ({
-    lead: `${name}에서 쉬는 중이다.`,
+    lead: `${name}에서 쉬는 중입니다.`,
     groups: [
       { title: '쉬는 동안', lines: spaRateLines(spaRateOf(n.spa), faction.fullnessName) },
       n.spa?.fast
-        ? { title: '저절로 나올 때', lines: ['체력과 컨디션이 둘 다 다 차면 바로 나간다'] }
-        : { title: '다 찬 뒤', lines: [fixParticles(`체력과 컨디션이 다 차도 그대로 쉴 수 있다 — 그 뒤엔 방에 있을 때처럼 ${faction.fullnessName}만 천천히 줄어든다`), fixParticles(`${faction.fullnessName}이(가) 0 이면 회복이 멈춘다`), '[돌아가기]로 나간다'] },
-      ...(n.collapsed ? [{ title: '빈사', lines: [`체력은 ${dyingPct}% 까지만 찬다`, '구급상자로 풀어야 더 찬다'] }] : []),
+        ? { title: '저절로 나올 때', lines: ['체력과 컨디션이 둘 다 다 차면 바로 나갑니다'] }
+        : { title: '다 찬 뒤', lines: [fixParticles(`체력과 컨디션이 다 차도 그대로 쉴 수 있습니다 — 그 뒤엔 방에 있을 때처럼 ${faction.fullnessName}만 천천히 줄어듭니다`), fixParticles(`${faction.fullnessName}이(가) 0 이면 회복이 멈춥니다`), '[돌아가기]로 나갑니다'] },
+      ...(n.collapsed ? [{ title: '빈사', lines: [`체력은 ${dyingPct}% 까지만 찹니다`, '구급상자로 풀어야 더 찹니다'] }] : []),
     ],
   }));
   const hud = el('div', 'bha-spa__hud');
@@ -318,7 +327,7 @@ export function spaView(root: HTMLElement, faction: FactionConfig, save: SaveDat
   keepToastsLow(app, {
     floor: () => elementLocalBox(scene).bottom, // 기기 안 좌표 (C.598)
     ceil: () => elementLocalBox(scene).top,
-    blockers: () => [status, ...(nameTag ? [nameTag] : []), ...scene.querySelectorAll<HTMLElement>('button:not(.bha-char)')],
+    blockers: () => [status, ...scene.querySelectorAll<HTMLElement>('button:not(.bha-char)')],
   });
   app.setAttribute('aria-label', name);
   backBtn.focus({ preventScroll: true });

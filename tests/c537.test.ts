@@ -138,7 +138,7 @@ describe('C.537 회복 안내 ② 구급상자 상세 창이 열리면 안내 �
     expect(cure.stages![0]!.targets).toEqual(['@[data-item="med-cure"]']);
     expect(cure.stages![1]!.noCard).toBe(true);
     expect(cure.stages![1]!.targets[0]).toContain('[data-act="use"]');
-    expect(cure.done).toBe('빈사가 풀렸다!'); // 쓴 뒤 결과 카드는 그대로
+    expect(cure.done).toBe('휴우~~! 빈사가 풀렸어유!'); // 쓴 뒤 결과 카드는 그대로
   });
   it('오버레이: 실제 조작 중 noCard 단계면 창을 숨기고 테두리·기기 초점은 대상에 남긴다', () => {
     const src = read('src/ui/tutorialOverlay.ts');

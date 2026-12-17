@@ -1,0 +1,29 @@
+{
+  "shots": [
+    "01-hollow-shop-medicine-tab.png",
+    "02-shinigami-shop-medicine-tab.png",
+    "03-shinigami-status-head.png",
+    "04-1-1-before-boss-room.png",
+    "05-1-1-boss-room-battle.png"
+  ],
+  "errors": [],
+  "facts": {
+    "shop-hollow": {
+      "tabs": "음식 | 약 | 전투 소모품 | 타일 | 판매",
+      "cards": "구급상자상태이상(빈사)를 해제한다보유 0120"
+    },
+    "shop-shinigami": {
+      "tabs": "음식 | 약 | 전투 소모품 | 타일 | 판매",
+      "cards": "구급상자상태이상(빈사)를 해제한다보유 0120"
+    },
+    "careHead": "상태스토리 웨코문도 1 · 사막숲 · 모험 0회 · 귀환 0 · 패배 0",
+    "goal": {
+      "phase": "moving",
+      "foes": [
+        "normal-basic:W",
+        "water-basic:W"
+      ]
+    },
+    "goalText": "212 / 212강공격 예고노1242 / 1242막기연타형폭주 본크러셔강적150 초로그영력 해방!본크러셔 — 블록을 눌러 쓰고, 붙여 놓아 체인!영력 해방 광기 0/100블록봉인막기소모품장비미로 4걸음본크러셔강적노노멀연타형자동 진행 중자동 블록중지"
+  }
+}

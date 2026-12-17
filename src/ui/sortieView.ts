@@ -1,5 +1,6 @@
 // 가방 소모품 탭 '출정품' 칸 (GDD 241-D 5, C.400): 위 = 출정품 칸 2개(누르면 고르기·빼기), 아래 = 가진 출정품 카드(누르면 상세 창 [칸에 넣기]).
 // 칸에 끼운 것은 모험 출발 때 칸마다 1개씩 쓰고 그 원정 동안 효과. 3단계 전에는 잠김 (241-0). 종족 무관 — 이름은 상점 데이터, 수치는 balance.ts.
+import { itemFlavor } from '../itemDescs';
 import { SORTIE_IDS, sortieBrief, sortieEffectText } from '../engine/sortie';
 import type { FactionConfig } from '../engine/faction';
 import type { SaveData } from '../game';
@@ -7,19 +8,20 @@ import { consumableName } from '../inventory';
 import { setSortieSlot, sortieSlotsOf, sortieTargetSlot } from '../sortie';
 import { h, icon } from './bha/dom';
 import { iconArt, itemDialog } from './bha/itemUi';
+import { itemArtOr } from './bha/lootGrid';
 import { showToast } from './bha/nest';
 import { pickDialog } from './pickDialog';
 import { shownName } from './displayName';
 import { gateHint, gateOpen } from '../unlockGate';
 
 export const SORTIE_NAME = '출정품';
-const LOCKED = '모험 중에는 바꿀 수 없다';
+const LOCKED = '모험 중에는 바꿀 수 없습니다';
 /** 출정품 아이콘 (효과별) */
 export function sortieIcon(id: string): string {
   const b = sortieBrief(id);
   return b.startsWith('공격') ? 'i-attack' : b.startsWith('받는') ? 'i-guard' : 'i-rare';
 }
-export const sortieArt = (id: string): HTMLElement => iconArt(sortieIcon(id));
+export const sortieArt = (id: string): HTMLElement => itemArtOr(id, sortieIcon(id)); // 그림 파일이 있으면 그림 (C.828)
 
 /** 칸 2개 줄. 잠겼으면 잠김 안내 한 줄 */
 export function sortieSlotsRow(faction: Pick<FactionConfig, 'tierNames' | 'ascension'>, save: SaveData, changed: () => void): HTMLElement {
@@ -53,12 +55,12 @@ function pickSortie(save: SaveData, index: number, changed: () => void): void {
   const owned = SORTIE_IDS.filter((id) => (save.shared.items[id] ?? 0) > 0);
   const cur = save.shared.sortie[index];
   if (owned.length === 0 && !cur) {
-    showToast({ eyebrow: SORTIE_NAME, title: '끼울 출정품이 없다', meta: '소모품 상점 전투 소모품 탭·모험 드롭에서 얻는다' }, 0, 2400);
+    showToast({ eyebrow: SORTIE_NAME, title: '끼울 출정품이 없습니다', meta: '소모품 상점 전투 소모품 탭·모험 드롭에서 얻습니다' }, 0, 2400);
     return;
   }
   pickDialog({
     title: `${SORTIE_NAME} 칸 ${index + 1}`,
-    body: '모험 출발 때 1개씩 쓴다.',
+    body: '모험 출발 때 1개씩 씁니다.',
     options: [
       ...owned.map((id) => ({ key: id, label: `${consumableName(id)} ×${save.shared.items[id] ?? 0} · ${sortieBrief(id)}`, onPick: () => { if (setSortieSlot(save, index, id)) changed(); } })),
       ...(cur ? [{ key: 'none', label: '빼기', onPick: () => { if (setSortieSlot(save, index, null)) changed(); } }] : []),
@@ -83,7 +85,9 @@ export function openSortie(save: SaveData, id: string, changed: () => void): voi
   }
   close = itemDialog({
     heading: SORTIE_NAME, name: consumableName(id), art: sortieArt(id), lock: locked,
-    desc: [`남은 개수 ${n}${slots.length ? ` · 칸 ${slots.map((i) => i + 1).join('·')}에 넣음` : ''}`, sortieEffectText(id)].join('\n'),
+    // 설명 문구 + 효과 한 줄 + 남은 개수 (C.815 — 그림 있는 상세 창과 같은 순서)
+    desc: '', flavor: itemFlavor(id), effects: [sortieEffectText(id)],
+    have: `남은 개수 ${n}${slots.length ? ` · 칸 ${slots.map((i) => i + 1).join('·')}에 넣음` : ''}`,
     actions,
   });
 }

@@ -26,7 +26,8 @@ export interface MarketHandlers {
 }
 
 /** 캐릭터 발 자리: 월드맵 물건 오른쪽 옆 (방에서 막 들어온 모습) */
-export const MARKET_CHAR_DX = 13;
+export const MARKET_CHAR_DX = 17; // C.770: 13 이면 칼끝이 월드맵 이름표에 걸렸다(UI 전수조사)
+export const MARKET_CHAR_DY = 5; // C.846: 4 면 머리가 대장장이 이름표에 걸렸다(픽셀 스킨 2차 C.842 뒤 이름표가 커짐 — UI 전수조사)
 
 /** 지금 장터에 서 있는 자리: 우라하라는 와 있을 때만 (GDD 127장 2). 온천은 월드맵 장소로 옮겨 장터에 없다 (GDD 153장 1 — 이름 market.props.spa 만 남김) */
 export function marketSpots(save: Pick<SaveData, 'shared'>, nowMs: number = Date.now()): MarketSpot[] {
@@ -39,11 +40,11 @@ export function marketView(dev: Device, faction: FactionConfig, save: SaveData, 
   const room = roomOf(faction);
   const here = wandererHere(save);
 
-  // ── 위: 왼쪽 위 작은 이름 판만 (v2 S03 — 제목·설명 문단 띠 없음, 장면이 화면 전체). 우라하라 소식은 와 있으면 그 이름표 안 '왔다' 배지, 문장은 판 툴팁
+  // ── 위: 왼쪽 위 작은 이름 판만 (v2 S03 — 제목·설명 문단 띠 없음, 장면이 화면 전체). 우라하라 소식은 서 있는 것 자체(배지 없음, C.868), 문장은 판 툴팁
   //    (나가기는 장면 안 월드맵 물건 — GDD 158장 3) ──
   const hud = el('header', 'bha-room__hud bha-market__hud');
   const title = el('h1', 'bha-plate bha-market__title', mk.name);
-  title.title = fixParticles(here ? `${mk.props.wanderer}이(가) 와 있다.` : `${mk.props.wanderer}은(는) 모험을 돌다 보면 가끔 마주친다.`);
+  title.title = fixParticles(here ? `${mk.props.wanderer}이(가) 와 있습니다.` : `${mk.props.wanderer}은(는) 모험을 돌다 보면 가끔 마주칩니다.`);
   hud.append(title);
 
   // ── 장면: 방과 같은 물건 단추·바닥 배치 ──
@@ -68,7 +69,7 @@ export function marketView(dev: Device, faction: FactionConfig, save: SaveData, 
     if (mk.layout[p].hidden) continue; // UI 배치 도구로 숨긴 자리 (GDD 175장)
     const b = propButton({ prop: p, name: mk.props[p], ...mk.layout[p], art: !!artUrls(`prop.${p}`).src });
     b.dataset.spot = p;
-    if (p === 'wanderer') b.querySelector('.bha-prop__tag')?.append(el('span', 'bha-badge bha-badge--brass', '왔다')); // 와 있을 때만 서 있다 (v2 S03)
+    // 우라하라는 와 있을 때만 서 있다 — 왔다 배지는 뺐다 (C.868, 사용자 2026-12-14 "우라하라 왔으면 당연히 알지")
     const reason = hd.lockReasons?.[p];
     if (reason !== undefined) {
       b.classList.add('is-locked');
@@ -90,7 +91,7 @@ export function marketView(dev: Device, faction: FactionConfig, save: SaveData, 
   char.classList.add('bha-market__char');
   applyCarePose(char, save.nest); // 돌봄 상태 자세 (GDD 171장)
   scene.append(char);
-  floor.push({ el: char, foot: { x: Math.min(96, mk.exit.x + MARKET_CHAR_DX), y: mk.exit.y + 4 }, kind: 'char' });
+  floor.push({ el: char, foot: { x: Math.min(96, mk.exit.x + MARKET_CHAR_DX), y: mk.exit.y + MARKET_CHAR_DY }, kind: 'char' });
   if (here) scene.dataset.wanderer = '';
   const place = () => layoutOnFloor(scene, mk.floor, floor);
   place();

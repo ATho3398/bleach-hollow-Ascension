@@ -67,7 +67,7 @@ describe('241-D 5 출정품 데이터·효과', () => {
 describe('241-D 5 상점·가방·팔기·세이브', () => {
   it('상점 전투 소모품 탭: 잠김(첫 환생 전) → 열리면 산다 · 가방 소모품 \'출정품\' 칸 · 팔기 목록', () => {
     const s = newSaveData('hollow', 0);
-    s.shared.tradeCoins = 1000;
+    s.shared.tradeCoins = 100000; // C.915 ×25
     const row = () => goldRows(s, H).find((r) => r.id === 'sortie-courage')!;
     expect(row()).toMatchObject({ name: '용기의 물약', price: SX.items['sortie-courage']!.price, canBuy: false, lock: '첫 환생 후 해방' });
     s.rebirth.count = 1;
@@ -79,7 +79,7 @@ describe('241-D 5 상점·가방·팔기·세이브', () => {
     expect(sellRows(s, H).find((e) => e.key === 'sortie-courage')).toMatchObject({ count: 1, group: 'battle' });
   });
   it('세이브 형식 74: 73 → 74 = 빈 칸 2개, 저장·불러오기로 칸·개수가 남는다', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(129); // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
+    expect(SAVE_FORMAT_VERSION).toBe(141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
     const s = newSaveData('hollow', 0);
     s.shared.items['sortie-luck'] = 3;
     s.shared.sortie = ['sortie-luck', null];
@@ -92,20 +92,18 @@ describe('241-D 5 상점·가방·팔기·세이브', () => {
     expect(raw.shared.sortie).toEqual([null, null]);
   });
   it('출발 때 소모(app onStart) · 드롭 굴림 · 귀환 정산 연결', () => {
-    expect(read('src/ui/app.ts')).toContain('const sortieUsed = departSortie(save!, exp);');
+    expect(read('src/ui/app.ts')).toContain('const sortieUsed = departSortie(s, exp);');
     const ex = read('src/engine/expedition/expedition.ts');
     expect(ex).toContain("rollSortieDrop(exp, pending.boss ? 'boss'");
     expect(read('src/game.ts')).toContain('settleSortieFinds(save, exp);');
   });
 });
 
-describe('241-D 7 가방 [타일 배치하러 가기]', () => {
-  it('가방 타일 창 버튼 → 배치만 하는 창(출발 없음·[닫기]·프리셋 저장)', () => {
-    expect(read('src/ui/lcdScreens.ts')).toContain("label: '타일 배치하러 가기'");
-    expect(read('src/ui/app.ts')).toContain('placeOnly: { onClose: () => nav.pop() },');
-    const pv = read('src/ui/planView.ts');
-    expect(pv).toContain("const close = button({ label: '닫기'");
-    expect(pv).toContain("main.dataset.screen = 'tile-place';");
+describe('241-D 7 가방 [타일 배치하러 가기] → C.790 삭제', () => {
+  it('가방 타일 창에 옛 길 배치판 버튼·배치만 하는 창 없음 (미로 모험 = 모험 준비 [타일 배치]에서 고르기)', () => {
+    expect(read('src/ui/lcdScreens.ts')).not.toContain("label: '타일 배치하러 가기'");
+    expect(read('src/ui/app.ts')).not.toContain('placeOnly');
+    expect(read('src/ui/planView.ts')).not.toContain("main.dataset.screen = 'tile-place';");
   });
 });
 

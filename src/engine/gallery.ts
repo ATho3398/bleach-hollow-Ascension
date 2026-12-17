@@ -179,9 +179,9 @@ export function illustsFor(factionId: string, list: readonly IllustDef[] = ILLUS
 export function illustUnlockText(d: IllustDef, tierNames: readonly string[]): string {
   const u = d.unlock;
   switch (u.kind) {
-    case 'always': return '처음부터 열려 있다';
-    case 'tier': return `${u.tierIndex + 1}단계 ${tierNames[u.tierIndex] ?? ''}에 닿으면 열린다`.replace(/\s+에/, '에');
-    case 'form': return '어떤 진화체를 발견하면 열린다';
-    case 'rebirth': return `환생 ${u.count}번 하면 열린다`;
+    case 'always': return '처음부터 열려 있습니다';
+    case 'tier': return `${u.tierIndex + 1}단계 ${tierNames[u.tierIndex] ?? ''}에 닿으면 열립니다`.replace(/\s+에/, '에');
+    case 'form': return '어떤 진화체를 발견하면 열립니다';
+    case 'rebirth': return `환생 ${u.count}번 하면 열립니다`;
   }
 }

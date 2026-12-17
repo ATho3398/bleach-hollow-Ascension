@@ -8,7 +8,7 @@ describe('C.316 처음 화면 아래 안내 줄이 폰 판 안에 든다 (GDD 19
   const css = read('src/ui/bha/screens-lcd.css');
 
   it('자동 다시 시작 안내 = 버전 줄 안(같은 줄)에 붙는다 — 아래 새 줄 금지', () => {
-    expect(view).toContain("ver.append(el('span', 'bha-start__update', '새 버전으로 다시 시작한다…'))");
+    expect(view).toContain("ver.append(el('span', 'bha-start__update', '새 버전으로 다시 시작합니다…'))");
     expect(view).not.toContain('ver.after(');
     expect(css).toMatch(/\.bha-start--title \.bha-start__ver \{[^}]*white-space: nowrap;/);
     expect(css).toContain(".bha-start__update::before { content: '·';");

@@ -39,7 +39,7 @@ describe('162장 2 먹이 단계', () => {
       expect(renderHelpText(feed.title, vars)).toBe(f.nestActionsShort!.feed);
       const body = renderHelpText(feed.body, vars);
       expect(body.split('\n')).toHaveLength(2);
-      expect(body).toMatch(/보자\.$/);
+      expect(body).toMatch(/봐유!$/); // C.897 네루 말투 (옛 '~보자.')
       expect(body).toContain(f.foodNames.basic);
       for (const st of feed.stages!) expect(st.body).toBe(feed.body); // 단계가 바뀌어도 같은 할 일(다시 시키지 않음)
     }

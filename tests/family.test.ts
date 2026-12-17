@@ -48,7 +48,7 @@ describe('계열 데이터 (GDD 17-3)', () => {
 
   it('공격 특성은 계열이 있고(종족 설정에 존재), 막기·회복·패시브·파츠는 계열이 없다', () => {
     for (const t of TRAITS) {
-      if (t.kind === 'skill' && t.role === 'attack' && ['t-kyo', 't-blood', 't-poison'].includes(t.id)) { // C.533: 혈·독 블록도
+      if (t.kind === 'skill' && t.role === 'attack' && (['t-kyo', 't-blood', 't-poison'].includes(t.id) || t.prism)) { // C.533: 혈·독 블록도 · C.808 속성이 바뀌는 진화체 전용 블록
         // C.531 (GDD 8-2 v6.161, 사용자 2026-11-23): 허무 블록 = 계열 없는 1종 — 같은 블록끼리 체인, 단계 배율 = 공용 체인 배율
         expect(t.family, t.id).toBeUndefined();
         expect(t.chainBonus, t.id).toBeUndefined();

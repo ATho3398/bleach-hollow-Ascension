@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { FACTIONS } from '../src/data/factions';
-import { RECOVER_SCENES } from '../src/data/help';
+import { RECOVER_SCENES, TUTORIAL_WOUND } from '../src/data/help';
 import { createExpedition, playExpedition } from '../src/engine/expedition';
 import { parseFactionConfig } from '../src/engine/faction';
 import { newSaveData, nextRunId, recordExpedition } from '../src/game';
@@ -48,23 +48,21 @@ describe('134장 1 → GDD 245장 9: 새 세이브 구급상자 없음, 안내�
 });
 
 describe('134장 2: 튜토리얼 흡수 직후 치명상 카드 → 귀환 → 빈사 설명', () => {
-  it('종족 설정 tutorialWound 1~2장, 치명상·위험 문구, 본문 2줄 이내', () => {
-    for (const f of FACTIONS) {
-      expect(f.tutorialWound.length).toBeGreaterThanOrEqual(1);
-      expect(f.tutorialWound.length).toBeLessThanOrEqual(2);
-      const all = f.tutorialWound.map((c) => c.body).join('\n');
-      expect(all).toContain('치명상');
-      expect(all).toContain('위험');
-      for (const c of f.tutorialWound) expect(c.body.split('\n').length).toBeLessThanOrEqual(2);
-    }
+  it('치명상 카드(lines.json wound.N — C.918 옛 종족 설정 tutorialWound) 1~2장, 치명상·위험 문구, 본문 2줄 이내', () => {
+    expect(TUTORIAL_WOUND.length).toBeGreaterThanOrEqual(1);
+    expect(TUTORIAL_WOUND.length).toBeLessThanOrEqual(2);
+    const all = TUTORIAL_WOUND.map((c) => c.body).join('\n');
+    expect(all).toContain('치명상');
+    expect(all).toContain('위험');
+    for (const c of TUTORIAL_WOUND) expect(c.body.split('\n').length).toBeLessThanOrEqual(2);
   });
   it('회복 안내 첫 카드 = 빈사 설명 2줄 (GDD 157장 4: 상황만 — 구급상자는 다음 카드)', () => {
     const first = RECOVER_SCENES[0]!;
     expect(first.id).toBe('dying');
-    expect(first.title).toBe('빈사');
+    expect(first.title).toBe('으아아~~! 빈사예유!'); // C.897 네루 말투
     const lines = first.body.split('\n');
     expect(lines).toHaveLength(2);
-    expect(first.body).toContain('죽는다');
+    expect(first.body).toContain('죽어유');
     expect(first.body).toContain('빈사');
   });
   it('흡수 → 원정 끝이면 치명상 장면을 거쳐 endExpedition (종족 분기 없음)', () => {
@@ -72,7 +70,7 @@ describe('134장 2: 튜토리얼 흡수 직후 치명상 카드 → 귀환 → �
     expect(app).toContain("if (exp.phase === 'ended' && exp.tutorial) {");
     expect(app).toMatch(/tutorialWoundView\(root, faction, art, hpFractionOf\(exp\), [^)]*\.hpFraction, \(\) => endExpedition\(faction, exp\)\)/);
     const view = readFileSync('src/ui/guideView.ts', 'utf8');
-    expect(view).toContain('faction.tutorialWound');
+    expect(view).toContain('TUTORIAL_WOUND');
     expect(view).not.toMatch(/'hollow'|'shinigami'/);
   });
 });
@@ -86,7 +84,7 @@ describe('134장 3: 진화 이유 문구 — 삭제 (사용자 2026-12-09: 한 �
     expect(src).not.toMatch(/=== '(hollow|shinigami)'/);
   });
   it('잘못된 데이터는 거른다', () => {
-    const bad2 = { ...hollowRaw, tutorialWound: [] };
+    const bad2 = { ...hollowRaw, tutorialWound: [] }; // C.918: 종족 설정에 남은 옛 칸은 거른다 (대사 원본 = lines.json)
     expect(() => parseFactionConfig(bad2)).toThrow(/tutorialWound/);
   });
 });

@@ -7,6 +7,20 @@ import gradesRaw from './grades.json';
 import practiceRaw from './practice.json';
 import dexNamesRaw from './dexNames.json';
 import bodiesRaw from './bodies.json';
+import patternNamesRaw from './patternNames.json';
+
+/** 적 행동 패턴 표시 이름 (patternNames.json, provisional) — 전투 칩·수련장·도감·순위가 모두 이것을 읽는다 */
+export const ENEMY_PATTERN_NAMES: Readonly<Record<EnemyPatternKind, string>> = (() => {
+  const names = (patternNamesRaw as { names: Record<string, unknown> }).names;
+  const out = {} as Record<EnemyPatternKind, string>;
+  for (const k of ENEMY_PATTERN_KINDS) {
+    const v = names[k];
+    if (typeof v !== 'string' || v.length === 0) throw new Error(`적 패턴 이름 없음: ${k} (patternNames.json)`);
+    out[k] = v;
+  }
+  return out;
+})();
+export const enemyPatternName = (kind: EnemyPatternKind): string => ENEMY_PATTERN_NAMES[kind];
 
 /** 적 등급 표 (GDD 198장): 강적·보스 고정 등급, 도감 전용 표시 */
 export const ENEMY_GRADES = gradesRaw as { order: string[]; names: Record<string, string>; menos: string[]; menosName: string };

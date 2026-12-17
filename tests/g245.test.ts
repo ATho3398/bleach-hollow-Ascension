@@ -103,7 +103,7 @@ describe('245장 2·7·8 튜토리얼', () => {
   });
   it("온천 안내 = 체력 가득까지, '체력이 가득 찼다!'", () => {
     expect(BALANCE.provisional.tutorialRecover.spaTo).toBe(1);
-    expect(RECOVER_SCENES.find((x) => x.id === 'to-spa')!.done).toBe('체력이 가득 찼다!');
+    expect(RECOVER_SCENES.find((x) => x.id === 'to-spa')!.done).toBe('체력이 꽉 찼어유~~!'); // C.897 네루 말투
   });
   it('튜토리얼 중에는 돌봄 요청(쓰다듬기·재우기)이 안 생기고, 끝나면 그때부터 첫 요청 시계', () => {
     const s = newSaveData('hollow', 0);
@@ -112,6 +112,7 @@ describe('245장 2·7·8 튜토리얼', () => {
     expect(tickCare(s, far, () => 0.5)).toBe(false);
     expect(s.nest.careRequest).toBeNull();
     s.help.guides = {};
+    s.nest.tired = true; // C.914: 요청 = 재우기 하나(피곤·컨디션 낮음일 때만)
     expect(tutorialInProgress(s)).toBe(false);
     const first = BALANCE.provisional.nest.careRequest.firstDelayMinutes * 60_000;
     expect(tickCare(s, far + first - 1, () => 0.5)).toBe(false);

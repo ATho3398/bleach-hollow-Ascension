@@ -256,7 +256,7 @@ describe('중간 저장 · 세이브 형식 108', () => {
     expect(restoreExpedition(bad2)).toMatchObject({ ok: false, reason: 'corrupt' });
   });
   it('107 → 108: 트랙마다 mazeMemory {} · 진행 중 옛 갈래 지도 원정은 귀환으로 정산(런 로그 한 줄, 중간 저장 비움)', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(129); // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108)
+    expect(SAVE_FORMAT_VERSION).toBe(141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108)
     expect(SAVE_MIGRATIONS[107]).toBeTypeOf('function');
     const s = newSaveData('hollow', 1);
     const exp = createExpedition({ factionId: 'hollow', seed: 4, hunger: 10, condition: 100, deck: DECK, runId: 1 });
@@ -269,7 +269,7 @@ describe('중간 저장 · 세이브 형식 108', () => {
     old.activeExpedition = snap;
     const runs = old.runLog.runs.length;
     const m = migrateSave(old)!;
-    expect(m.meta.format).toBe(129); // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111)
+    expect(m.meta.format).toBe(141); // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111)
     expect(m.mazeMemory).toEqual({});
     expect(m.activeExpedition).toBeNull();
     expect(m.runLog.runs.length).toBe(runs + 1);
@@ -356,7 +356,7 @@ describe('튜토리얼 미로 (GDD 13-2 v6.313 · 5-8 v6.317, C.611)', () => {
       expect(m.cells[e.branch!.at]!.kind).toBe('treasure');
       expect(e.eventPending?.treasure).toEqual({ supply: { items: { 'med-cure': 1 }, food: { tutorial: 1 } } });
       expect(e.branch!.supplies ?? 0).toBe(0); // 챙기기 전
-      expect(resolveEvent(e, null)).toMatchObject({ ok: true, text: '보물을 챙겼다' });
+      expect(resolveEvent(e, null)).toMatchObject({ ok: true, text: '보물을 챙겼습니다' });
       expect(e.branch!.supplies).toBe(1);
       for (let g = 0; g < 20 && e.phase === 'moving'; g++) advance(e);
       expect(e.phase).toBe('battle');

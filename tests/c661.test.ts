@@ -22,7 +22,7 @@ describe('각인석 6종', () => {
     for (const g of GEAR_GRADES) expect(parseEngraveId(rollEngrave(g, () => 0.99))!.grade).toBe(g);
   });
   it('합계: 속도·힘·지능 = 능력치 줄 · 블록 = 코등이와 같은 장착 블록 몫 · 속성 = 내 속성 칸 속성 피해 %', () => {
-    const items = weaponCarryItems({ ...weapon([engraveId('aspd', 'legendary'), engraveId('blockShare', 'epic'), engraveId('element', 'rare')]), parts: { handle: 0, guard: 2, blade: 0, engrave: 10 } }, EVO, 'hollow');
+    const items = weaponCarryItems({ ...weapon([engraveId('aspd', 'legendary'), engraveId('blockShare', 'epic'), engraveId('element', 'rare')]), parts: { handle: 0, guard: 2, blade: 0 } }, EVO, 'hollow');
     const c = carryOfItems(items);
     expect(c.stats.aspd).toBe(W.engrave.aspd![3]);
     expect(c.blockShare).toBeCloseTo(W.engrave.blockShare![2]! + W.blockSharePerLevel * 2);

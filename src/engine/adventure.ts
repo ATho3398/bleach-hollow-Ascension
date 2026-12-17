@@ -20,10 +20,50 @@ export interface AdventureState {
   last: { stage: string; diff: StageDiff };
   /** 챕터 맵에서 마지막으로 본 챕터 (1부터) */
   chapterView: number;
+  /** 모험 기억 (GDD 6-2 v6.516, C.792 — 사용자 2026-12-10 "마지막으로 한 모험이나 챕터 기억해서 다음에 킬 떄도 그거로 켜지게 해. 마지막에 무한모드 돌았으면, 모험 다시 켰을 때 무한모험으로 켜지게."):
+   *  마지막으로 출발한 모드 · 무한 모험 난이도(없으면 null = 추천) · 가져간 타일 구성. 스테이지·갈래·챕터는 last·chapterView 가 맡는다 */
+  memory: AdventureMemory;
+}
+
+export type AdventureMode = 'story' | 'endless';
+export interface AdventureMemory {
+  mode: AdventureMode;
+  level: number | null;
+  tiles: string[];
+}
+
+export function newAdventureMemory(): AdventureMemory {
+  return { mode: 'story', level: null, tiles: [] };
+}
+
+/** 모험 기억 보정 (없거나 깨진 값 = 지금 기본 동작: 스토리 · 추천 난이도 · 타일 없음) */
+export function sanitizeAdventureMemory(raw: unknown): AdventureMemory {
+  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<AdventureMemory>;
+  const lv = typeof r.level === 'number' && Number.isInteger(r.level) && r.level >= 1 && r.level <= BALANCE.provisional.endless.levels ? r.level : null;
+  const tiles = Array.isArray(r.tiles) ? r.tiles.filter((x): x is string => typeof x === 'string').slice(0, BALANCE.provisional.maze.picksMax) : [];
+  return { mode: r.mode === 'endless' ? 'endless' : 'story', level: lv, tiles };
+}
+
+/** 출발 때 기억 (순수): 모드 · 무한 난이도(스토리 출발이면 이전 값 그대로) · 가져간 타일 */
+export function rememberDepart(a: Pick<AdventureState, 'memory'>, o: { mode: AdventureMode; level?: number | null; tiles: readonly string[] }): void {
+  a.memory = { mode: o.mode, level: o.mode === 'endless' && o.level != null ? o.level : a.memory.level, tiles: [...o.tiles].slice(0, BALANCE.provisional.maze.picksMax) };
+}
+
+/** 기억한 타일 중 지금 가진 것만 (순수): 종류마다 가진 장수까지 */
+export function rememberedTiles(tiles: readonly string[], deck: readonly string[]): string[] {
+  const left = [...deck];
+  const out: string[] = [];
+  for (const id of tiles) {
+    const i = left.indexOf(id);
+    if (i < 0) continue;
+    left.splice(i, 1);
+    out.push(id);
+  }
+  return out;
 }
 
 export function newAdventureState(): AdventureState {
-  return { cleared: {}, jadeTaken: {}, last: { stage: FIRST_STAGE_ID, diff: 'normal' }, chapterView: 1 };
+  return { cleared: {}, jadeTaken: {}, last: { stage: FIRST_STAGE_ID, diff: 'normal' }, chapterView: 1, memory: newAdventureMemory() };
 }
 
 export function isStageDiff(v: unknown): v is StageDiff {
@@ -51,6 +91,7 @@ export function sanitizeAdventure(raw: unknown): AdventureState {
     jadeTaken: bitsOf(r.jadeTaken),
     last: { stage: isStageId(last.stage) ? last.stage : FIRST_STAGE_ID, diff: isStageDiff(last.diff) ? last.diff : 'normal' },
     chapterView: ch,
+    memory: sanitizeAdventureMemory(r.memory),
   };
   for (const k of Object.keys(a.jadeTaken)) a.jadeTaken[k]! &= 6;
   // 옛 모험 사이 회차 칸 runs (형식 121~123) 는 v6.463 에 폐지 — 읽지 않고 버린다
@@ -102,6 +143,12 @@ export function frontierStage(a: Pick<AdventureState, 'cleared'>, mode: StageDif
   return open.find((s) => !isCleared(a, s.id, mode)) ?? open[open.length - 1] ?? STAGES[mode === 'normal' ? STAGES.length - 1 : 0]!;
 }
 
+/** 그 갈래로 깬 스테이지 중 가장 높은 곳(스테이지 순서). 하나도 없으면 null — 대기 보상 기준 (C.915, GDD 3-8 v6.631) */
+export function highestClearedStage(a: Pick<AdventureState, 'cleared'>, mode: StageDiff = 'normal'): StageDef | null {
+  for (let i = STAGES.length - 1; i >= 0; i--) if (isCleared(a, STAGES[i]!.id, mode)) return STAGES[i]!;
+  return null;
+}
+
 /** 챕터에서 그 갈래로 깬 스테이지 수 */
 export function chapterClearCount(a: Pick<AdventureState, 'cleared'>, no: number, mode: StageDiff = 'normal'): number {
   return (CHAPTERS[no - 1]?.stages ?? []).filter((s) => isCleared(a, s.id, mode)).length;
@@ -112,7 +159,7 @@ export interface StageSettlement {
   diff: StageDiff;
   /** 이 난이도 첫 클리어 */
   firstClear: boolean;
-  /** 받은 영옥 (노멀·어려움 첫 클리어 각 1 + 챕터 보스 영옥 chapterJade 포함) */
+  /** 받은 영옥 (C.840: 클리어마다 perClear — 챕터 보스 영옥 chapterJade 는 표가 비어 0) */
   jade: number;
   /** 그중 챕터 보스 첫 처치 영옥 (C.735 — 옛 스토리 장 첫 완주 영옥을 옮김, 일반 갈래 1·2·3챕터 마지막 스테이지 5·5·15, 트랙마다 한 번). 없으면 생략 */
   chapterJade?: number;
@@ -132,17 +179,14 @@ export function settleStageClear(a: AdventureState, id: string, diff: StageDiff)
   const nextBefore = STAGES[stageOrder(id) + 1];
   const wasOpen = nextBefore ? isStageOpen(a, nextBefore.id, diff) : true;
   a.cleared[id] = before | bit;
-  let jade = 0;
-  const JX = BALANCE.provisional.adventure.jade;
-  const jadeFor = diff === 'normal' ? JX.normalFirst : JX.hardFirst;
-  if (jadeFor > 0 && ((a.jadeTaken[id] ?? 0) & bit) === 0) {
-    a.jadeTaken[id] = (a.jadeTaken[id] ?? 0) | bit;
-    jade = jadeFor;
-  }
+  // 영옥 (C.840, GDD 6-1 v6.555): 클리어마다 perClear 개 — 노멀·어려움 같고 다시 깨도 준다(provisional). jadeTaken = 한 번이라도 받았나(기록·화면용)
+  const firstJade = ((a.jadeTaken[id] ?? 0) & bit) === 0;
+  const jade = Math.max(0, BALANCE.provisional.adventure.jade.perClear);
+  if (jade > 0) a.jadeTaken[id] = (a.jadeTaken[id] ?? 0) | bit;
   // 챕터 보스 첫 처치 영옥 (C.735, GDD 6-2 v6.465): 일반 갈래 · 챕터 마지막 스테이지 · 이 스테이지 일반 첫 클리어(영옥 받은 비트가 이번에 새로 켜진 때 = 트랙마다 한 번)
   const chapter = CHAPTERS[st.chapter - 1];
   const isLast = chapter?.stages[chapter.stages.length - 1]?.id === id;
-  const chapterJade = diff === 'normal' && isLast && jade > 0 ? BALANCE.provisional.adventure.chapterBossJade[st.chapter] ?? 0 : 0;
+  const chapterJade = diff === 'normal' && isLast && firstJade && jade > 0 ? BALANCE.provisional.adventure.chapterBossJade[st.chapter] ?? 0 : 0;
   const opened = nextBefore && !wasOpen && isStageOpen(a, nextBefore.id, diff) ? nextBefore.id : null;
   return { stage: id, diff, firstClear, jade: jade + chapterJade, opened, ...(chapterJade > 0 ? { chapterJade } : {}) };
 }
@@ -160,7 +204,7 @@ export function migrateStarsToAdventure(a: AdventureState, unlockedStar: number)
     a.cleared[id] = (a.cleared[id] ?? 0) | DIFF_BIT.normal;
     if (((a.jadeTaken[id] ?? 0) & DIFF_BIT.normal) === 0) {
       a.jadeTaken[id] = (a.jadeTaken[id] ?? 0) | DIFF_BIT.normal;
-      jade += BALANCE.provisional.adventure.jade.normalFirst;
+      jade += BALANCE.provisional.adventure.jade.perClear;
     }
   }
   const f = frontierStage(a);

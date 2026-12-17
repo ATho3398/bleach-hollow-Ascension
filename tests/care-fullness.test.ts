@@ -81,7 +81,7 @@ describe('돌보기 배부름 감소 (GDD 170장 1)', () => {
     const doc = statusInfo('hunger', f);
     const lines = doc.groups.flatMap((g) => g.lines);
     expect(lines).toContain(`${f.nestActions.sleep}: −${COST}`);
-    expect(lines).toContain(`${f.nestActions.pet}: −${COST}`);
+    expect(lines.some((l) => l.startsWith(`${f.nestActions.pet}:`))).toBe(false); // C.914: 교감 버튼 삭제
     expect(doc.lead).toContain(f.nestActions.sleep);
     expect(doc.lead).not.toMatch(/[.]$/);
   });

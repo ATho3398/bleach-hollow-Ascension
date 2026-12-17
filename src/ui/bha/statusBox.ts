@@ -7,12 +7,11 @@ import { hpNumbers } from './battle';
 import { infoTip, type InfoBody } from './infoTip';
 import { roomStatusInfo } from './statusInfo';
 import { CARE_STATUS_HINTS, dyingClock, statusChips, type StatusChip } from './roomLogic';
-import { trackNameOf, trackRulesOf, type SaveData } from '../../game';
+import { trackNameOf, type SaveData } from '../../game';
 import { tryGetTranscendent } from '../../data/transcendents';
+import { footCenterOf, footCenterX } from './itemUi';
+import { elementLocalBox } from './viewport';
 import { transcendentNameNode } from './glitchName';
-import { formDisplayName } from '../../engine/evolution';
-import { rebirthMark } from '../rebirthView';
-import { shownName } from '../displayName';
 import { ACTION_FILL_MS, beginAction, tween } from './actionFx';
 import { getOverlayHost } from './overlayHost';
 import { fullnessOf } from './fullness';
@@ -62,37 +61,95 @@ export function statusInfoButton(chipsNow: () => StatusChip[], faction: FactionC
 }
 
 /**
- * 박스 위 이름표 (GDD 100장 #8 · 25-9 · 22-7 · 199장 7): 캐릭터 이름이 있으면 늘 '이름(굵게) + 작게 진화체 이름'(C.326).
- * 이름이 없으면(옛 세이브 — 이어할 때 정함) 예전처럼 이름표 테 꾸밈을 입었거나 환생(★)·투트랙일 때만 진화체 이름, 아니면 null(이름표 없음).
- * tracks = 트랙 전환을 쓸 수 있는 화면인지 (방 = 전환 손잡이가 있을 때만)
+ * 발밑 이름 (GDD 14-3 v6.511, C.787 — 사용자 2026-12-10 "이름 그냥 체력창 좀 짧게해서 오른쪽으로 밀고, 체력창 왼쪽에 놓자. 지금 진화체나 단계는 표시하지 말고"):
+ * 발밑 체력 막대 왼쪽 한 덩어리 — 캐릭터 이름만(초월자 트랙 = 초월자 이름, 글리치 그대로). 진화체 이름·단계(환생 ★)는 방에 안 보인다(상태 화면에서 본다).
+ * 이름이 없으면(옛 세이브 — 이어할 때 정함) null. 옛 머리 위 이름표(이름 + 진화체 + ★, C.326)는 삭제
  */
-export function statusNameTag(save: Pick<SaveData, 'rebirth' | 'otherTracks' | 'wear' | 'evolution'> & { name?: string | null; transcendentId?: string | null }, faction: FactionConfig, tracks = true): HTMLElement | null {
-  const stars = rebirthMark(save.rebirth.count);
-  const form = shownName(formDisplayName(save.evolution, faction.id));
-  // 초월자 (GDD 12-4 v6.028): 이름 = 초월자 이름, 작게 '초월자'(종류 이름 = 트랙 종류 설정 label). 진화체 이름은 안 보인다(사용자 2026-11-15 "그냥 초월자만 써 놔")
+export function statusNameTag(save: Pick<SaveData, 'factionId'> & { name?: string | null; transcendentId?: string | null }): HTMLElement | null {
   if (save.transcendentId) {
-    const tag = el('span', 'bha-small bha-room__name bha-room__name--own');
-    const kind = trackRulesOf(save).label;
-    const own = el('b', 'bha-room__nameown');
+    const tag = el('b', 'bha-room__footname');
     const def = tryGetTranscendent(save.transcendentId);
-    own.append(def ? transcendentNameNode(def) : trackNameOf({ factionId: faction.id, transcendentId: save.transcendentId })); // 이름 글리치 (C.430)
-    tag.append(own, el('span', 'bha-room__nameform', kind));
-    if (stars) tag.append(stars);
-    tag.title = `${trackNameOf({ factionId: faction.id, transcendentId: save.transcendentId })} · ${kind}`;
+    tag.append(def ? transcendentNameNode(def) : trackNameOf({ factionId: save.factionId, transcendentId: save.transcendentId })); // 이름 글리치 (C.430)
+    tag.title = trackNameOf({ factionId: save.factionId, transcendentId: save.transcendentId });
     tag.dataset.transcendent = save.transcendentId;
     return tag;
   }
-  if (save.name) {
-    const tag = el('span', 'bha-small bha-room__name bha-room__name--own');
-    tag.append(el('b', 'bha-room__nameown', save.name), el('span', 'bha-room__nameform', form));
-    if (stars) tag.append(stars);
-    tag.title = `${save.name} · ${form}`;
-    return tag;
-  }
-  if (!stars && !(tracks && save.otherTracks.length > 0) && !save.wear.plate) return null;
-  const tag = el('span', 'bha-small bha-room__name', form);
-  if (stars) tag.append(' ', stars);
+  if (!save.name) return null;
+  const tag = el('b', 'bha-room__footname', save.name);
+  tag.title = save.name;
   return tag;
+}
+
+/** 발밑 다시 그리기 (GDD 3-1 v6.556, C.841 — 사용자 "홈에서 이름 옆에 짧은 체력바 두라니까 왜 맘대로 이름 밑으로 체력바 내리냐." + C.825 "현재체력/전체체력 이건 무조건 체력바 안에 넣어"):
+ *  한 줄 [이름 = 글자 폭, 최대 84(외곽선 글자, 막대 바로 앞) — C.872 줄 전체 가운데 = 캐릭터 중심][짧은 체력 막대 88 고정(숫자 'n/n' 막대 안 가운데, 도트 글꼴·외곽선)] — 검은 판 없음, 막대 자체 도트 테두리만. 30% 아래면 위험 색 */
+export function paintFootHp(box: HTMLElement, nameTag: HTMLElement | null, fraction: number, maxHp: number): void {
+  const { now, max } = hpNumbers(fraction * maxHp, maxHp);
+  const danger = fraction < 0.3;
+  const bar = tagGauge(meter({ kind: 'player', label: '체력', icon: 'i-heal', value: now, max, compact: true, inside: true, zoneLow: 0.3, danger, valueText: `${now}/${max}` }), 'hp');
+  box.classList.toggle('is-danger', danger);
+  box.replaceChildren(nameTag ?? el('b', 'bha-room__footname'), bar); // 이름 없는 옛 세이브 = 빈 칸(:empty 숨김 — 막대만 가운데)
+}
+
+/**
+ * 홈 왼쪽 위 HUD 첫 줄 (레이아웃 L8 A, GDD 14-4 v6.604 — 사용자 2026-12-17 "A로 해 우라하라 위치 옮기고."): [이름 · n단계].
+ * 이름 = statusNameTag(초월자 글리치 그대로), 단계 = 지금 단계 번호(초월자 트랙은 null = 이름만). 이름이 없는 옛 세이브 = 단계만
+ */
+export function hudNameLine(nameTag: HTMLElement | null, stage: string | null): HTMLElement {
+  const line = el('span', 'bha-room__hudname');
+  if (nameTag) line.append(nameTag);
+  if (stage) line.append(el('span', 'bha-room__hudstage', nameTag ? `· ${stage}` : stage));
+  return line;
+}
+
+/** 홈 HUD 체력 줄 (L8 A): 상태 줄과 같은 [아이콘 | 막대 | 숫자 '현재/최대'] — 30% 아래면 위험 색. 같은 요소를 다시 칠한다(깜빡임 대상 data-gauge=hp) */
+export function paintHudHp(row: HTMLElement, fraction: number, maxHp: number): void {
+  const { now, max } = hpNumbers(fraction * maxHp, maxHp);
+  const danger = fraction < 0.3;
+  row.className = `bha-room__gauge bha-room__chip--hp bha-room__hudhp${danger ? ' is-danger' : ''}`;
+  tagGauge(row, 'hp');
+  row.title = '체력';
+  const track = el('span', 'bha-room__gaugetrack');
+  const fill = el('i');
+  fill.style.width = `${Math.max(0, Math.min(100, fraction * 100))}%`;
+  track.append(fill);
+  row.replaceChildren(icon('i-heal'), track, el('span', 'bha-room__gaugenum bha-num', `${now}/${max}`));
+}
+
+/** 발 중심 x 가 캐릭터 상자 가운데에서 몇 px 떨어졌나 (C.795 footCenterOf 재사용 — 칼처럼 얇게 뻗은 부분 빼고 몸 기둥 발). 그림이 없거나 못 재면 0 */
+const canvasFoot = new WeakMap<HTMLCanvasElement, number | null>();
+export function footOffsetPx(char: HTMLElement): number {
+  const art = char.querySelector<HTMLCanvasElement | HTMLImageElement>('.bha-char__body canvas, .bha-char__body img');
+  if (!art || char.offsetWidth === 0) return 0;
+  let fx: number | null = null;
+  let nw = 0;
+  if (art instanceof HTMLImageElement) {
+    if (!art.complete || !art.naturalWidth) return 0;
+    fx = footCenterX(art);
+    nw = art.naturalWidth;
+  } else {
+    nw = art.width;
+    if (!canvasFoot.has(art)) {
+      try {
+        const cx = art.getContext('2d', { willReadFrequently: true });
+        canvasFoot.set(art, cx && art.width && art.height ? footCenterOf(cx.getImageData(0, 0, art.width, art.height).data, art.width, art.height) : null);
+      } catch { canvasFoot.set(art, null); }
+    }
+    fx = canvasFoot.get(art) ?? null;
+  }
+  if (fx === null || !nw) return 0;
+  const ar = elementLocalBox(art); // 기기 안 좌표 (C.598 — 세로 폰 회전·확대와 무관)
+  const cr = elementLocalBox(char);
+  if (!ar.width || !cr.width) return 0;
+  return Math.round(ar.left + (fx / nw) * ar.width - (cr.left + cr.width / 2));
+}
+
+/** 발밑 이름 맞추기 (GDD 3절 v6.515, C.791 → v6.536 C.817 최대 폭 칸): 칸을 넘치면 글자 한 단계 작게(is-small), 그래도 넘치면 CSS 끝 말줄임(is-cut 표시). 붙기 전(폭 0)엔 아무것도 안 한다 */
+export function fitFootName(tag: HTMLElement | null): void {
+  if (!tag || tag.clientWidth === 0) return;
+  tag.classList.remove('is-small');
+  const over = () => tag.scrollWidth > tag.clientWidth + 1; // 1px 반올림 오차는 넘침 아님
+  if (over()) tag.classList.add('is-small');
+  tag.classList.toggle('is-cut', over());
 }
 
 /** 지금 보이는 배부름·컨디션으로 칩을 다시 만든다 (온천처럼 값이 시간마다 바뀌는 화면 — 위험 표시도 그 값으로) */

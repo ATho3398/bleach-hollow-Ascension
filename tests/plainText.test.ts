@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FACTIONS } from '../src/data/factions';
+import { TUTORIAL_WOUND } from '../src/data/help';
 import { CUTSCENE } from '../src/data/evolution/cutscene';
 import { EVOLVE_HINT } from '../src/ui/bha/growthLogic';
 
@@ -25,6 +26,7 @@ const SOURCES = [
   'src/data/factions/shinigami.json',
   'src/data/evolution/cutscene.json',
   'src/data/help/guides.json',
+  'src/data/tutorial/lines.json', // C.918 대사 원본
   'src/ui/hogyokuView.ts',
   'src/ui/rebirthView.ts',
   'src/ui/battleView.ts',
@@ -46,12 +48,11 @@ describe('감성 문구 금지 (GDD 14-6)', () => {
     for (const f of FACTIONS) {
       const lines = [
         f.defeatStateName, f.breakthroughText, f.rankLoseText,
-        f.rebirth.cutin, f.rebirth.rebornText,
         f.ascension.desc, f.ascension.cutin, ...f.ascension.completeText,
         f.liberation.baseEndText, f.liberation.endText,
         f.training.completeText,
         ...f.evolutionNearText,
-        ...f.tutorialWound.map((c) => c.body),
+        ...TUTORIAL_WOUND.map((c) => c.body), // C.918: 옛 종족 설정 tutorialWound → lines.json wound.N
       ];
       for (const l of lines) expect(l, `${f.id}: ${l}`).not.toMatch(/…/);
     }

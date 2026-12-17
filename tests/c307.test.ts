@@ -19,9 +19,9 @@ describe('193장 2 출발 체력', () => {
     expect(lowDepartHp(k)).toBe(false);
     expect(lowDepartHp(undefined)).toBe(false);
   });
-  it('[출발] 띠에 체력 n% + 확인 창 [출발][그만] (옛 스토리 출발은 C.734 삭제)', () => {
-    const pv = src('src/ui/planView.ts');
-    expect(pv).toContain('bha-plan__hp');
+  it('[출발] 띠 체력 n% 표기는 C.822 삭제 · 확인 창 [출발][그만] 그대로 (옛 스토리 출발은 C.734 삭제)', () => {
+    const pv = src('src/ui/planView.ts') + src('src/ui/bha/departRow.ts'); // C.839
+    expect(pv).not.toContain("'bha-plan__hp");
     expect(pv).toMatch(/yes: '출발', no: '그만'/);
     expect(src('src/ui/app.ts')).not.toContain('startStory');
   });
@@ -65,7 +65,7 @@ describe('193장 3 바퀴 끝 창', () => {
 
 describe('193장 12·19 타일 배치 탭', () => {
   it('프리셋 판은 [타일 배치] 탭에서만 보이고, 준비 탭 줄은 전체 폭', () => {
-    expect(src('src/ui/planView.ts')).toContain("presetEl.hidden = k !== 'place'");
+    expect(src('src/ui/planView.ts')).not.toContain('presetEl'); // C.794: [타일 배치] 탭·프리셋 판 삭제
     const css = src('src/ui/bha/expedition.css');
     // C.547 (GDD 6-2 v6.216): 준비 탭 = 특수던전식 틀 — 설명 칸은 오른쪽 그림 칸 안(고정 높이). 옛 값: '.bha-plan > .bha-plan__desc { position: absolute; left: 10px; right: 10px;'
     expect(css).toMatch(/\.bha-lcd \.bha-plan > \.bha-plan__prep \{ position: absolute; left: var\(--bha-gutter\); right: var\(--bha-gutter\);/);

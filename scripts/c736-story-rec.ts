@@ -78,5 +78,5 @@ for (const id of LIST) {
   const clear = rs.filter((r) => r.reason === 'map-clear');
   const reasons: Record<string, number> = {};
   for (const r of rs) reasons[r.reason] = (reasons[r.reason] ?? 0) + 1;
-  console.log(`${id}(${st.laps}·${st.rec})`, `${Math.round((clear.length / N) * 100)}%`, avg(rs.map((r) => r.min)).toFixed(1), avg(clear.map((r) => r.min)).toFixed(1), avg(rs.map((r) => r.walk)).toFixed(1), avg(rs.map((r) => r.fights)).toFixed(1), JSON.stringify(reasons), EST ? JSON.stringify(Object.fromEntries(Object.entries(rs.reduce((a, r) => { for (const [k, v] of Object.entries((r as { cls?: Record<string, number> }).cls ?? {})) a[k] = (a[k] ?? 0) + v; return a; }, {} as Record<string, number>)).map(([k, v]) => [k, +(v / N).toFixed(1)]))) : '');
+  console.log(`${id}(${st.steps}걸음·${st.rec})`, `${Math.round((clear.length / N) * 100)}%`, avg(rs.map((r) => r.min)).toFixed(1), avg(clear.map((r) => r.min)).toFixed(1), avg(rs.map((r) => r.walk)).toFixed(1), avg(rs.map((r) => r.fights)).toFixed(1), JSON.stringify(reasons), EST ? JSON.stringify(Object.fromEntries(Object.entries(rs.reduce((a, r) => { for (const [k, v] of Object.entries((r as { cls?: Record<string, number> }).cls ?? {})) a[k] = (a[k] ?? 0) + v; return a; }, {} as Record<string, number>)).map(([k, v]) => [k, +(v / N).toFixed(1)]))) : '');
 }

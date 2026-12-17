@@ -431,5 +431,6 @@
     "powerInAttacks": 7.5,
     "family": "family-b",
     "provisional": true
-  }
+  },
+  {"id": "t-prism", "element": "fire", "kind": "skill", "name": {"hollow": "무지개 송곳니", "shinigami": "칠색 일섬"}, "abbr": {"hollow": "무지개", "shinigami": "칠색"}, "description": {"hollow": "쓰는 순간 지금 주속성으로 바뀌는 진화체 전용 블록이다. 흡수로는 얻지 않고 그 진화체가 되면 1번 칸에 잠긴다. 강화는 물·불·흙·뇌 강화의 평균이다. 이 블록끼리 붙으면 체인이 된다.\n효과: 위력 일반 공격 4.2회분", "shinigami": "쓰는 순간 아직 안 켜진 빛깔의 속성으로 바뀌는 진화체 전용 블록이다. 흡수로는 얻지 않고 그 진화체가 되면 1번 칸에 잠긴다. 강화는 물·불·흙·뇌 강화의 평균이다. 이 블록끼리 붙으면 체인이 된다.\n효과: 위력 일반 공격 4.2회분"}, "role": "attack", "powerInAttacks": 4.2, "formOnly": true, "prism": {"enhanceFrom": ["water", "fire", "earth", "thunder"]}, "provisional": true}
 ]

@@ -1,4 +1,4 @@
-Pixel effects in this folder were rendered with pixelfx 0.3.0 (https://github.com/patch-gg/pixelfx, commit a84159688af3ca37a4be05a0d422b94451b2e24e).
+Pixel effects in this folder were rendered with pixelfx 0.3.1 (https://github.com/patch-gg/pixelfx, commit 5294518ce7c72e48b6100a744596e0acf57f2826).
 
 MIT License
 

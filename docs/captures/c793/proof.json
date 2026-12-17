@@ -1,0 +1,259 @@
+{
+  "shots": [
+    "h-land-01-pet-tab.png",
+    "h-land-02-pet-window.png",
+    "h-land-03-consumable-etc.png",
+    "h-land-04-consumable-ticket.png",
+    "h-port-01-pet-tab.png",
+    "h-port-02-pet-window.png",
+    "h-port-03-consumable-etc.png",
+    "h-port-04-consumable-ticket.png",
+    "s-land-01-pet-tab.png",
+    "s-land-02-pet-window.png",
+    "s-land-03-consumable-etc.png",
+    "s-land-04-consumable-ticket.png",
+    "s-port-01-pet-tab.png",
+    "s-port-02-pet-window.png",
+    "s-port-03-consumable-etc.png",
+    "s-port-04-consumable-ticket.png"
+  ],
+  "errors": [],
+  "checks": {
+    "h-land": {
+      "topTabs": [
+        "weapon",
+        "gear",
+        "pet",
+        "slots",
+        "tiles",
+        "items",
+        "skin"
+      ],
+      "petCenter": [
+        [
+          "pet-gold",
+          189,
+          114,
+          "/art/pet-bone-crow-card.webp"
+        ],
+        [
+          "pet-butterfly",
+          344,
+          115,
+          "/art/pet-hell-butterfly-card.webp"
+        ],
+        [
+          "pet-soul",
+          500,
+          114,
+          "/art/pet-lost-soul.webp"
+        ]
+      ],
+      "petWindow": {
+        "rows": [
+          "공격력+6/20피해 56% → 57%골드 480",
+          "공격 속도+0/102초 → 1.96초마다골드 120",
+          "고유 특성 수치+0/105% → 5.4%골드 120",
+          "고유 특성 속도(주기↓)+0/1010초 → 9.43초골드 120"
+        ],
+        "acts": [
+          "닫기",
+          "두고 가기"
+        ],
+        "clipped": 0
+      },
+      "afterUp": "공격력+7/20피해 57% → 58%골드 540",
+      "subTabs": [
+        "음식0",
+        "약2",
+        "전투 소모품0",
+        "출정품0",
+        "기타3",
+        "입장권4"
+      ],
+      "tickets": [
+        "수련권",
+        "요일던전 입장권",
+        "보스전 입장권",
+        "토벌전 입장권"
+      ]
+    },
+    "h-port": {
+      "topTabs": [
+        "weapon",
+        "gear",
+        "pet",
+        "slots",
+        "tiles",
+        "items",
+        "skin"
+      ],
+      "petCenter": [
+        [
+          "pet-gold",
+          276,
+          189,
+          "/art/pet-bone-crow-card.webp"
+        ],
+        [
+          "pet-butterfly",
+          275,
+          344,
+          "/art/pet-hell-butterfly-card.webp"
+        ],
+        [
+          "pet-soul",
+          276,
+          500,
+          "/art/pet-lost-soul.webp"
+        ]
+      ],
+      "petWindow": {
+        "rows": [
+          "공격력+6/20피해 56% → 57%골드 480",
+          "공격 속도+0/102초 → 1.96초마다골드 120",
+          "고유 특성 수치+0/105% → 5.4%골드 120",
+          "고유 특성 속도(주기↓)+0/1010초 → 9.43초골드 120"
+        ],
+        "acts": [
+          "닫기",
+          "두고 가기"
+        ],
+        "clipped": 0
+      },
+      "afterUp": "공격력+7/20피해 57% → 58%골드 540",
+      "subTabs": [
+        "음식0",
+        "약2",
+        "전투 소모품0",
+        "출정품0",
+        "기타3",
+        "입장권4"
+      ],
+      "tickets": [
+        "수련권",
+        "요일던전 입장권",
+        "보스전 입장권",
+        "토벌전 입장권"
+      ]
+    },
+    "s-land": {
+      "topTabs": [
+        "weapon",
+        "gear",
+        "pet",
+        "slots",
+        "tiles",
+        "items",
+        "skin"
+      ],
+      "petCenter": [
+        [
+          "pet-gold",
+          189,
+          114,
+          "/art/pet-bone-crow-card.webp"
+        ],
+        [
+          "pet-butterfly",
+          344,
+          115,
+          "/art/pet-hell-butterfly-card.webp"
+        ],
+        [
+          "pet-soul",
+          500,
+          114,
+          "/art/pet-lost-soul.webp"
+        ]
+      ],
+      "petWindow": {
+        "rows": [
+          "공격력+6/20피해 56% → 57%골드 480",
+          "공격 속도+0/102초 → 1.96초마다골드 120",
+          "고유 특성 수치+0/105% → 5.4%골드 120",
+          "고유 특성 속도(주기↓)+0/1010초 → 9.43초골드 120"
+        ],
+        "acts": [
+          "닫기",
+          "두고 가기"
+        ],
+        "clipped": 0
+      },
+      "afterUp": "공격력+7/20피해 57% → 58%골드 540",
+      "subTabs": [
+        "음식0",
+        "약2",
+        "전투 소모품0",
+        "출정품0",
+        "기타3",
+        "입장권4"
+      ],
+      "tickets": [
+        "수련권",
+        "요일던전 입장권",
+        "보스전 입장권",
+        "토벌전 입장권"
+      ]
+    },
+    "s-port": {
+      "topTabs": [
+        "weapon",
+        "gear",
+        "pet",
+        "slots",
+        "tiles",
+        "items",
+        "skin"
+      ],
+      "petCenter": [
+        [
+          "pet-gold",
+          276,
+          189,
+          "/art/pet-bone-crow-card.webp"
+        ],
+        [
+          "pet-butterfly",
+          275,
+          344,
+          "/art/pet-hell-butterfly-card.webp"
+        ],
+        [
+          "pet-soul",
+          276,
+          500,
+          "/art/pet-lost-soul.webp"
+        ]
+      ],
+      "petWindow": {
+        "rows": [
+          "공격력+6/20피해 56% → 57%골드 480",
+          "공격 속도+0/102초 → 1.96초마다골드 120",
+          "고유 특성 수치+0/105% → 5.4%골드 120",
+          "고유 특성 속도(주기↓)+0/1010초 → 9.43초골드 120"
+        ],
+        "acts": [
+          "닫기",
+          "두고 가기"
+        ],
+        "clipped": 0
+      },
+      "afterUp": "공격력+7/20피해 57% → 58%골드 540",
+      "subTabs": [
+        "음식0",
+        "약2",
+        "전투 소모품0",
+        "출정품0",
+        "기타3",
+        "입장권4"
+      ],
+      "tickets": [
+        "수련권",
+        "요일던전 입장권",
+        "보스전 입장권",
+        "토벌전 입장권"
+      ]
+    }
+  }
+}

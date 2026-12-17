@@ -213,8 +213,12 @@ export interface RebirthRecord {
   prevFormId: string | null;
   prevTierIndex: number;
   prevElements: string[];
-  /** 계승한 특성 (없으면 null) */
+  /** 옛 '가지고 갈 블록 1개' (C.866 이전 기록만, 새 기록은 null) */
   keptTraitId: string | null;
+  /** 이어진 흡수 블록 전부 (C.866 — 고르기 없이 전부 이어진다). 옛 기록엔 없다 */
+  keptTraitIds?: string[];
+  /** 이 환생으로 오른 노력치 상한 몫, 능력치별 (C.870 — 이번 생 노력치 비례). 옛 기록엔 없다 */
+  evCapGain?: Record<string, number>;
   /** 새 생이 받은 계승 노력치 (정수) */
   carry: Record<string, number>;
   /** 환생까지 마친 원정 수 */
@@ -241,6 +245,8 @@ export interface EvolutionRecord {
   abilityGain?: { kind: 'new' | 'replaced' | 'enhanced' | 'owned' | 'full'; id: string; from?: string; /** C.227 (GDD 150장 3): 진화 특성 칸을 비우려고 보유 목록으로 뺀 탈착 특성 */ bumped?: string };
   /** 코딩381 (GDD 8-6 4단계 특성 풀, 형식 +1): 4단계 진화 때 풀에서 뜬 특성 id(t4:<id>)·히든 여부 — 칸이 꽉 차 못 받아도 뜬 것은 남긴다. 풀이 없거나(실패형) 다 가졌으면 없음 */
   poolTrait?: { id: string; hidden: boolean };
+  /** C.798 (GDD 8-7): 1번 칸에 잠근 진화체 메인 블록 · 가지지 않아 지급했나 (없으면 메인 블록 없는 진화체 — 옛 기록에도 없음) */
+  formMain?: { id: string; granted: boolean };
   /** C.406 (GDD 241-C 4): 숨은 모습으로 진화했으면 그 id(종족 설정 specialLooks) · 그 단계 동안 교감한 수 · 보너스를 이번에 받았나(세이브에서 처음 1번만) */
   specialLook?: { id: string; bondCare: number; bonus: boolean };
   /** C.497 (옛 GDD 8-5 진화 미루기, 형식 92 — C.568 에 폐지): 이 진화 전에 그 단계에서 미룬 횟수. 옛 기록에만 있다(= 0) */
@@ -358,7 +364,7 @@ export interface RunRecord {
   gained: string[];
   lost: string[];
   /** P2 에서 더한 필드 (세이브 형식 3): 끝난 이유, 시드, 종족 */
-  endReason: 'returned' | 'forced-max-laps' | 'battle-lost' | 'exhausted' | 'story-clear' | 'tutorial-clear' | 'abort' | 'abandoned' | 'raid-clear' | 'map-clear';
+  endReason: 'returned' | 'forced-max-laps' | 'battle-lost' | 'exhausted' | 'story-clear' | 'tutorial-clear' | 'abort' | 'abandoned' | 'raid-clear' | 'map-clear' | 'time-over'; // 'time-over' = 무한 모험 전투 시간 초과로 모험 실패 (C.767, 형식 130)
   seed: number;
   factionId: string;
   /** P3 에서 더한 필드 (세이브 형식 4): 얻은/잃은 새 특성, 이 원정의 리스크 최고치, 폭주(호로화) 여부 */
@@ -395,6 +401,8 @@ export interface RunRecord {
   /** C.311 (세이브 형식 62, GDD 192장 1·9장): endReason 'abandoned'(이어 하지 못해 실패로 정산)의 이유 — stale = 나간 뒤 시한 초과, version = 새 패치(밸런스 버전 다름), corrupt = 중간 저장 손상(상태 없이 기록만: laps·gained 비어 있음).
    *  형식 62 이전 기록에는 없다 */
   abandoned?: 'stale' | 'version' | 'corrupt';
+  /** C.878 (세이브 형식 140, GDD 6-11 v6.591): 도중 귀환이 없는 모험(스토리·튜토리얼)을 [포기]로 끝냈으면 있다 — condition = 건 컨디션 패널티(튜토리얼 0). endReason 은 'abort'. 형식 140 이전 기록에는 없다 */
+  giveUp?: { condition: number };
   /** C.330 (세이브 형식 64, GDD 200장 6·9장): 이 원정에서 잡은(이긴 전투) 적 id → 수. 형식 64 이전 기록에는 없다(전투 기록 battles 로 알 수 있다) */
   kills?: Record<string, number>;
   /** C.356 (세이브 형식 66, GDD 212장 5·9장): 바퀴별 쓴 모험 소모품(소모품 칸에 끼운 것, 바퀴당 1번) — 바퀴·품목·쓴 곳(걷기/전투). 안 썼으면 없다. 형식 66 이전 기록에는 없다 */
@@ -596,7 +604,18 @@ export type EvItemRecord =
 /** 특성 초기화권 사용 기록 (코딩393, GDD 8-6 — 형식 120): 비운 특성 id (히든 조건용) */
 export interface TraitResetRecord { at: number; factionId: string; id: string }
 
+/** 속성 스킨 얻음 기록 (GDD 15절 '속성 스킨', C.850, 형식 137): 숨은 조건을 채운 뒤 홈에 와서 받은 순간 — 스킨 id·속성·그때 누적 흡수 수·단계 */
+export interface SkinUnlockRecord {
+  at: number;
+  skinId: string;
+  element: string;
+  absorbs: number;
+  tierIndex: number;
+}
+
 export interface RunLog {
+  /** 속성 스킨 얻음 기록 (C.850, 형식 137). 선택 필드 — 없으면 없음(옛 세이브 그대로) */
+  skinUnlocks?: SkinUnlockRecord[];
   /** 튜토리얼 건너뛰기 (GDD 13-1 v6.334, C.623): 건너뛴 시각 · 건너뛴 자리(home 홈 안내 · expedition 첫 모험 · recover 회복 안내 · room '다음 할 일'). 끝까지 한 튜토리얼은 없음.
    *  건너뛰어도 튜토리얼에서 생기는 기록(첫 모험 원정·전투·흡수 연습 등)은 그대로 남는다 — 이 칸만 다르다. 선택 필드(옛 세이브 그대로) */
   tutorialSkipped?: { at: number; from: 'home' | 'expedition' | 'recover' | 'room' };
@@ -680,12 +699,13 @@ export interface CareRecord {
 
 /** 돌봄 상태 1건 (GDD 102장·9장, C.175): collapse = 빈사(cause: absence 미접속 · defeat 원정 패배), death = 사망(빈사 시간이 다 됨, cause defeat = 빈사로 짐),
  *  revive = 부활(evLoss = 노력치 손실 비율, 그 전 단계·진화체), cure = 약으로 상태 풀림(status), recover = 원정을 마치고 쇠약·피곤 풀림(status).
- *  spit = 10분 한도를 넘겨 먹이를 뱉음(food = 먹이 종류, C.181 GDD 109장 6). refuse = 같은 먹이 10분 한도로 거절(먹이는 그대로, C.387 GDD 234장 3). full = 배부름 가득이라 안 먹음(먹이 그대로, C.411 GDD 243장 6).
+ *  spit = 10분 한도를 넘겨 먹이를 뱉음(food = 먹이 종류, C.181 GDD 109장 6). refuse = 같은 먹이 10분 한도로 거절(먹이는 그대로, C.387 GDD 234장 3). full = 배부름 가득이라 안 먹음(먹이 그대로, C.411 GDD 243장 6) — spit·refuse·full 은 C.915 한도 삭제로 더 안 쌓임(옛 기록만).
+ *  overfed = 배부름 가득에서 과식 패널티를 받음(food, C.915 GDD 3-5 v6.631).
  *  bond = 그 순간 교감, hours = 비운 시간(미접속 쓰러짐·사망) */
 export interface VitalRecord {
   at: number;
   factionId: string;
-  kind: 'collapse' | 'death' | 'revive' | 'cure' | 'recover' | 'spit' | 'refuse' | 'full';
+  kind: 'collapse' | 'death' | 'revive' | 'cure' | 'recover' | 'spit' | 'refuse' | 'full' | 'overfed';
   /** spit·refuse: 뱉은·거절한 먹이 종류 */
   food?: string;
   /** tutorial = 튜토리얼 원정 뒤 회복 안내의 빈사 복귀 (GDD 123장 5 수정, C.199) */
@@ -797,7 +817,8 @@ export interface GearRecord {
 export interface WeaponRecord {
   at: number;
   factionId: string;
-  kind: 'enhance' | 'engrave' | 'unengrave' | 'stone' | 'refine';
+  /** plus = 각인석 강화(stone = 강화된 각인석 id · level = 강화 수치) · fuse = 각인석 합성(stone = 나온 것 · success · mats = 재료 3개) — C.796 형식 132 */
+  kind: 'enhance' | 'engrave' | 'unengrave' | 'stone' | 'refine' | 'plus' | 'fuse';
   /** 강화한 부위 (GDD 9-1 v6.297, C.595 형식 105 — 손잡이·코등이·칼날·각인). 옛 기록(형식 104 무기 강화)에는 없음 = 칼날 */
   part?: 'handle' | 'guard' | 'blade' | 'engrave';
   level?: number;
@@ -805,6 +826,8 @@ export interface WeaponRecord {
   stones?: number;
   slot?: number;
   stone?: string;
+  success?: boolean;
+  mats?: string[];
   amount?: number;
   source?: 'drop' | 'wanderer' | 'daily' | 'boss' | 'raid' | 'test';
   from?: 'normal' | 'elite' | 'boss';
@@ -828,8 +851,10 @@ export interface IdleRecord {
   ev: number;
   tiles: string[];
   food: number;
-  /** 받은 장비 수 (C.193, GDD 119장 5 — 보관함이 차 바로 판 것 포함, 하나하나는 gear 기록 source 'idle') */
+  /** 받은 장비 수 (C.193, GDD 119장 5 — 하나하나는 gear 기록 source 'idle'. C.777 부터 가방이 차면 팔지 않고 남김) */
   gear: number;
+  /** 받은 뒤에도 가방이 차서 남긴 장비 수 (C.777, GDD 3-8 v6.505, 선택 — 없으면 0). share = 그때 효율(교감 0.6~1, 남긴 장비만 받은 기록은 0) */
+  gearHeld?: number;
 }
 
 /** 상점 구매 1건 (GDD 25-9·9장, 세이브 형식 24): 시각·트랙 종족·품목 id·화폐·가격. 꾸밈 착용 변화는 남기지 않는다 */

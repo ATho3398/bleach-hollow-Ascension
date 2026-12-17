@@ -19,6 +19,7 @@ import {
   evoSpecialOf, evoStart, evoStat, evoTick, evoVoidOnly, newEvoState, registerEvoApi, useEvoSpecial, type EvoParams, type EvoState,
   evoBasicCritNow, evoCritBreakOn, evoFoeSlowSkip, evoForcedUsed, evoOnHurt, evoSpawnRulesOf, evoOriginalFor, evoSpawnOriginal, evoChainLinkOf, evoNoBasic, evoStatConvert,
   evoNoSpawn, evoResting, evoMaxHpMultOf, evoStatByElement,
+  evoPrismElement, evoPrismNote,
 } from './evoUnique';
 
 const CX = BALANCE.provisional.combat;
@@ -82,6 +83,8 @@ export interface CombatSkill {
   powerMultiplier: number;
   /** 적 체력 구간 강화 (GDD 8-8 v6.162 진화 전 허무 블록, C.531): 적 체력 비율이 above 초과인 첫 구간의 mult 를 위력에 곱한다(위에서부터). 없으면 배율 없음 */
   foeHpBands?: readonly { above: number; mult: number }[];
+  /** 쓰는 순간 속성이 바뀌는 블록 (C.808 히든 완성형 고유 블록): 속성 = 진화체 고유 능력 ability.prism (evoPrismElement) */
+  prism?: true;
 }
 
 /** 적 체력 구간 배율 (GDD 8-8 v6.162): 비율(0~1)이 above 초과인 첫 구간. 구간이 없거나 못 찾으면 마지막 구간(없으면 1) */
@@ -208,6 +211,8 @@ export interface CombatParams {
   /** 강공격 배율: heavyInAttacks × 이 값 (101장 추가 결정 5번). 연속 강공격은 한 타마다 heavyChainHitMultiplier */
   heavyHitMultiplier: number;
   heavyChainHitMultiplier: number;
+  /** 일반 적 강공격 (GDD 7-10 v6.614, C.901): 일반 적 패턴 종류 → 간격·예고·한 방(그 적 일반 공격 × heavyPerAttack). 없으면 일반 적 강공격 없음 */
+  normalHeavy?: Readonly<Record<string, { everySeconds: number; castSeconds: number; heavyPerAttack: number }>>;
   /** 공허 블록을 쓰면 이 시간(초) 동안 기본 공격·블록 생성 멈춤 (101장 추가 결정 2번, 히든 진화체 0) */
   voidStunSeconds: number;
   /** 회복 잠김 (101장 추가 결정 2 2번 → 105장 수정 — 폭주 중 회복 소모품 못 씀) */
@@ -1278,7 +1283,7 @@ export function chainCapOf(s: Pick<CombatState, 'params' | 'liberation'>): numbe
 export function isFormBlockUse(p: Pick<CombatParams, 'formBlock'>, id: string | null, family: string | null | undefined, element: string | null | undefined): boolean {
   const t = p.formBlock;
   if (!t) return false;
-  const basic = isBasicBlockId(id);
+  const basic = isBasicBlockId(id) || element === NORMAL_ELEMENT; // 노멀 흡수 블록 = 기본 블록과 같은 것 (C.798 노멀 진화체 메인 칸 — formBlock.ts isFormBlock 과 같은 규칙)
   if (t.element === null) return basic && (t.family === null || family === t.family);
   if (basic || element !== t.element) return false;
   return !family || !t.family || family === t.family;
@@ -1370,6 +1375,12 @@ export function physSpawnSecondsOf(_p: CombatParams): number | null {
   return null; // C.757 (GDD 8-7 v6.487): 물공 블록 자기 타이머 폐지 — 바뀐 블록은 원래 블록의 출현표 몫 그대로
 }
 
+/** 칸에 낀 그 계열 노멀 블록 (C.874, GDD 8-7 v6.587 — 사용자 2026-12-15 "노멀 조 진화체로 진화하면 노멀 조 블록이 진화체블록이 되야하는데, 그냥 별개의 노멀 조 블록 2개가 됨"):
+ *  노멀 진화체의 1번 칸 메인 블록 = 그 계열 기본 공격 블록과 '같은 블록'. 있으면 기본 공격 블록의 그 계열 몫이 이 블록으로 나온다(따로 노는 기본 블록 없음 — 한 종류로 체인·위력·강화) */
+export function normalSlotSkillOf(p: Pick<CombatParams, 'skills'>, family: string | null): CombatSkill | undefined {
+  return family ? p.skills.find((x) => x.role === 'attack' && x.element === NORMAL_ELEMENT && x.family === family) : undefined;
+}
+
 /**
  * 기본 블록 풀 (GDD 44장 2·4번): 기본 타이머가 블록을 낼 때 이 확률로 하나를 뽑는다 (합 1). 가중 = 공격 계열마다·막기·회복 × 성향 보정.
  * 기본 공격은 종족 계열 표(params.families)의 계열마다 한 칸 — 계열 표가 없으면 계열 없는 한 칸(가중 = 공격 가중 × 3)
@@ -1382,7 +1393,7 @@ export function blockPoolOf(p: CombatParams): PoolEntry[] {
   const BASIC_FAMILY_COUNT = 3;
   // 막기·회복은 블록이 아니라 버튼 (GDD 105장): 기본 블록 풀은 공격 계열만
   const basic: { source: CombatSkill; family: string | null; w: number }[] = fams.length > 0
-    ? fams.map((f) => ({ source: atk!, family: f, w: bp.basicWeights.attack * mult.attack }))
+    ? fams.map((f) => ({ source: normalSlotSkillOf(p, f) ?? atk!, family: f, w: bp.basicWeights.attack * mult.attack }))
     : [{ source: atk!, family: null, w: bp.basicWeights.attack * BASIC_FAMILY_COUNT * mult.attack }];
   const total = basic.reduce((a, x) => a + x.w, 0);
   return basic.map((x) => ({ source: x.source, family: x.family, chance: total > 0 ? x.w / total : 0 }));
@@ -1835,8 +1846,21 @@ export function sourceOf(p: CombatParams, traitId: string | null): CombatSkill |
   return blockSources(p).find((x) => x.id === traitId);
 }
 
+/** 일반 적 강공격 (GDD 7-10 v6.614, C.901): 특수 행동이 없는 일반 적(class normal)에 패턴 종류별 강공격을 붙인 사본. 한 방 = 그 적 일반 공격(바퀴 강화가 든 값) × heavyPerAttack — 엔진 강공격 처리 그대로 */
+export function withNormalHeavy(def: EnemyDef, table: CombatParams['normalHeavy']): EnemyDef {
+  if (!table || def.class !== 'normal' || def.testOnly || hasSpecialActions(def.pattern)) return def;
+  const kind = def.pattern?.kind ?? 'basic';
+  if (kind !== 'basic' && kind !== 'swift' && kind !== 'sturdy') return def;
+  const h = table[kind];
+  if (!h) return def;
+  const heavy = { everySeconds: h.everySeconds, castSeconds: h.castSeconds, heavyInAttacks: def.attackInAttacks * h.heavyPerAttack, keepAttackTimer: true, provisional: true };
+  const pattern: EnemyPattern = def.pattern && 'attackSeconds' in def.pattern ? { kind: kind as 'swift' | 'sturdy', attackSeconds: def.pattern.attackSeconds, ...heavy } : { kind: 'basic', ...heavy };
+  return { ...def, pattern };
+}
+
 export function createCombat(seed: number, setup: CombatSetup): CombatState {
   const params: CombatParams = { ...defaultCombatParams(), ...setup.params, ...(setup.boss ? { timeLimitSeconds: setup.boss.timeLimitSeconds } : {}) };
+  setup = { ...setup, enemy: withNormalHeavy(setup.enemy, params.normalHeavy) };
   const t = (sec: number) => ticksOf(params, sec);
   // 적 체력 = 플레이어 기본 공격 N회 분량 (CLAUDE.md 규칙 3). 육성으로 공격력이 오르면 같이 오른다
   const maxHp = setup.enemy.hpInAttacks * params.hpAttackScale * params.playerAttackDamage * params.growthMultiplier * params.hpScale * (params.hpClassScale?.[setup.enemy.class] ?? 1); // 등급별 배율 (GDD 7-15, 시작 블록 보정)
@@ -1908,7 +1932,7 @@ export function createCombat(seed: number, setup: CombatSetup): CombatState {
     ...(t4 ? { t4 } : {}),
   };
   // 진화체 고유 능력 (GDD 8-7 1차, C.499): 고정 특수 블록(바 맨 앞)·전투 시작 규칙
-  if (evo) evoStart(state);
+  if (evo) { evoStart(state); syncPrismBlocks(state); }
   grantStartBlocks(state); // 전투 시작 블록 3개 (GDD 7절 v6.295, C.603)
   if (t4) t4Start(state, (n) => grantExtraBlocks(state, n), playerAttackSecondsOf(params));
   return state;
@@ -2000,7 +2024,9 @@ export function blockEffect(s: CombatState, b: Block, chain = 1): { skill: Comba
   const src = sourceOf(s.params, b.traitId);
   if (!src) return null;
   // 기본 블록은 블록마다 계열을 가진다 (GDD 20장 v5.4): 그 계열 단계 기술(특공)·체인 기록·콤보가 그 계열로 나간다. 위력(powerInAttacks)·분류·속성은 기본 블록 값
-  const skill = src.id === BASIC_SKILL_ID && b.family && !src.family ? { ...src, family: b.family } : src;
+  const skill0 = src.id === BASIC_SKILL_ID && b.family && !src.family ? { ...src, family: b.family } : src;
+  // 속성이 바뀌는 전용 블록 (C.808 히든 완성형): 쓰는 순간의 속성으로 상성·자기 속성 보정
+  const skill = skill0.prism ? { ...skill0, element: evoPrismElement(s) ?? b.element ?? skill0.element } : skill0;
   const hit = playerHitMultiplier(s, skill.element ? [skill.element] : [], PLAYER_BLOCK_CATEGORY);
   const stab = skill.element !== null && s.params.playerElements.includes(skill.element);
   // 진화체 체인 배율 덮어쓰기 (GDD 8-7 1차 니에블라, C.499): 공격 블록만
@@ -2917,6 +2943,7 @@ function takeDamage(s: CombatState, amount: number, heavy = false): void {
 export function blockElementOf(p: CombatParams, b: Block): string | null {
   if (b.kind !== 'skill') return null;
   const src = sourceOf(p, b.traitId);
+  if (src?.prism && b.element) return b.element; // 속성이 바뀌는 전용 블록 (C.808): 바에서 맞춘 지금 속성
   if (src?.element) return src.element;
   return isBasicBlockId(src?.id) ? p.playerElements[0] ?? NORMAL_ELEMENT : null;
 }
@@ -2939,7 +2966,8 @@ function spawn(s: CombatState, kind: Block['kind'], traitId: string | null, fami
     return true;
   }
   // 블록의 속성 (C.118, GDD 66장): 체인은 같은 계열 + 같은 속성끼리만. skill 블록은 그 특성(기본 블록은 물공 속성)의 속성, 나머지는 없음
-  const element = kind === 'skill' ? (sourceOf(s.params, traitId)?.element ?? null) : null;
+  const src0 = kind === 'skill' ? sourceOf(s.params, traitId) : undefined;
+  const element = kind === 'skill' ? ((src0?.prism ? evoPrismElement(s) : null) ?? src0?.element ?? null) : null; // 속성이 바뀌는 전용 블록(C.808) = 지금 속성
   // 오리지널 블록 (GDD 8-8 v6.160 ③, C.531): 이 진화체에서 그 속성 흡수 블록(허무 블록)은 진화체 특수 블록으로 바뀐다 — spawn = 대신 그 특수 블록, fixed = 고정 칸으로 이미 있어 안 생김
   const ob = kind === 'skill' && s.evo && !isBasicBlockId(traitId) ? evoOriginalFor(s.params, element) : null;
   if (ob) return ob.mode === 'spawn' ? evoSpawnOriginal(s, ob.special) : false;
@@ -3206,6 +3234,7 @@ function useBlock(s: CombatState, index: number): boolean {
   if (p.physBlock && skill.role === 'attack' && isFormBlockUse(p, id, b.family ?? skill.family, skill.element)) applyPhysBlock(s);
   // 진화체 고유 능력 블록 뒤 (치명·피해가 정해진 뒤 — 스택·버프·잔상 등)
   evoBlockPost(s, evo, crit, damage);
+  if (s.evo) { evoPrismNote(s, blockElementOf(p, b)); syncPrismBlocks(s); } // 속성이 바뀌는 전용 블록(C.808): 바에 있는 것도 지금 속성으로
   if (s.status !== 'playing') return true;
   if (s.t4) {
     const ex = t4BlockPost(s, chain, damage, crit) + (t4nb ? t4BasicPost(s, damage, crit, () => undefined, true) : 0);
@@ -4228,6 +4257,15 @@ function foeExecuteTick(s: CombatState): boolean {
   return true;
 }
 
+/** 일시정지 [그만두기]로 나감 = 패배와 같게 (GDD 7절 v6.544 '모든 전투에 복귀', provisional): 따로 정한 복귀 규칙이 없는 전투(번호 쟁탈전·아란칼화)용.
+ *  체력은 그대로, 패배 사유 없음(lossReason null = 스스로 나감). 기록 쪽은 quit = true 로 사망 판정을 하지 않는다(C.835). 이미 끝난 전투는 그대로 둔다 */
+export function forfeitCombat(s: CombatState): void {
+  if (s.status !== 'playing') return;
+  s.status = 'lost';
+  s.lossReason = null;
+  emit(s, { kind: 'end', status: 'lost' });
+}
+
 /** 처형당했다 (못 맞춤·안 누름): 패배 — 사망 없음 원칙대로 패배 귀환 (되살아남·체력 하한도 처형은 못 막는다) */
 function failExecution(s: CombatState): void {
   if (s.execution) s.execution.ring = null;
@@ -4396,6 +4434,9 @@ function advanceTick(s: CombatState): void {
     s.knockbackTicks!--;
   } else if (e.cast) {
     if ((s.knockbackTicks ?? 0) > 0) s.knockbackTicks!--;
+    // 일반 적 강공격 (GDD 7-10 v6.614, C.901): 예고 중에도 일반 공격 타이머가 흐른다(0 이 되면 착탄 뒤 첫 틱에 친다)
+    const keepTimer = !!pattern && 'keepAttackTimer' in pattern && !!pattern.keepAttackTimer;
+    if (keepTimer && e.attackTimer > 1) e.attackTimer--;
     if (--e.cast.ticks <= 0) {
       const more = e.cast.hitsLeft;
       const wound = !!e.cast.windup;
@@ -4407,7 +4448,7 @@ function advanceTick(s: CombatState): void {
         emit(s, { kind: 'heavy-cast', seconds: pattern.followCastSeconds });
         heavyWindup(s);
       } else {
-        e.attackTimer = attackTicks;
+        if (!keepTimer) e.attackTimer = attackTicks;
         if (hasSpecialActions(pattern)) e.actionTimer = t(pattern.everySeconds);
       }
     } else heavyWindup(s);
@@ -4536,3 +4577,10 @@ registerEvoApi({
     return sec > 0 ? ticksOf(s.params, sec) : 0;
   },
 });
+
+/** 바에 있는 속성이 바뀌는 전용 블록(C.808 t-prism)을 지금 속성으로 맞춘다 — 같은 속성끼리라 서로 체인이 그대로 묶인다 */
+function syncPrismBlocks(s: CombatState): void {
+  const el = evoPrismElement(s);
+  if (!el) return;
+  for (const b of s.tray) if (b.kind === 'skill' && sourceOf(s.params, b.traitId)?.prism) b.element = el;
+}

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { FACTIONS, getFaction } from '../src/data/factions';
-import { GUIDES, guideVars } from '../src/data/help';
+import { GUIDES, guideVars, TUTORIAL_WOUND } from '../src/data/help';
 import { advance, createExpedition, riskBonus, startBattle } from '../src/engine/expedition';
 import { guidePending } from '../src/engine/tutorial';
 import { FEATURE_IDS, featureUnlocked, UNLOCK_GUIDES, unlockHintText, unlockLockText, unlockRule, unlockTierName } from '../src/engine/unlocks';
@@ -98,14 +98,12 @@ describe('C.518 ① 전투 소모품 칸 = 2단계 해금', () => {
 });
 
 describe('C.518 ② 튜토리얼 치명상 장면 카드 1장', () => {
-  it('두 종족 tutorialWound = "겨우 쓰러뜨렸다" 1장 — 가면 틈/베인 상처 카드 없음', () => {
-    for (const f of FACTIONS) {
-      expect(f.tutorialWound).toHaveLength(1);
-      expect(f.tutorialWound[0]!.title).toBe('겨우 쓰러뜨렸다');
-      const all = JSON.stringify(f.tutorialWound);
-      expect(all).not.toContain('가면 틈');
-      expect(all).not.toContain('베인 상처');
-    }
+  it('치명상 카드(lines.json wound.N, C.918) = "겨우 쓰러뜨렸다" 1장 — 가면 틈/베인 상처 카드 없음', () => {
+    expect(TUTORIAL_WOUND).toHaveLength(1);
+    expect(TUTORIAL_WOUND[0]!.title).toBe('겨우 이겼어유~~!'); // C.897 네루 말투
+    const all = JSON.stringify(TUTORIAL_WOUND);
+    expect(all).not.toContain('가면 틈');
+    expect(all).not.toContain('베인 상처');
   });
   it('카드 1장이어도 마지막 카드 뒤 onDone(원정 끝 → 귀환) — 다음 카드가 없으면 onDone', () => {
     const view = read('src/ui/guideView.ts');

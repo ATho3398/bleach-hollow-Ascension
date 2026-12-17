@@ -5,6 +5,8 @@ export interface GrowthInput {
   newTraits: number;
   /** 귀환하며 진화했으면 새 진화체 이름, 아니면 null */
   evolvedTo: string | null;
+  /** 걸음은 채웠지만 첫 진화 관문(챕터 클리어)에 걸려 기다리는 중이면 안내 문구 (C.848, GDD 8-1 v6.563) */
+  evolveGate?: string | null;
   /** 이번 원정에서 새로 해금된 칭호 이름 */
   newTitles: string[];
   /** 이 귀환으로 사망했다(빈사 중 패배·탈진, GDD 3-6) — 결과 문구를 '빈사'가 아니라 사망으로 (C.511) */
@@ -12,7 +14,10 @@ export interface GrowthInput {
 }
 
 /** 결과 화면 진화 안내 (GDD 176장 6): 진화체 이름은 둥지 진화 연출에서 처음 보이고, 결과에선 변화만 알린다 */
-export const EVOLVE_HINT = '곧 진화한다';
+export const EVOLVE_HINT = '곧 진화합니다';
+
+/** 첫 진화 관문 안내 (C.848, GDD 8-1 v6.563): 걸음을 채웠는데 그 챕터를 아직 못 깼을 때 — 결과 화면·원정 진화 임박 말풍선 */
+export const evolveGateHint = (chapter: number): string => `${chapter}챕터 클리어 후 진화`;
 
 /** 원정 결과 맨 위 성장 요약: 사실만 짧게. 귀환·패배 구분 없이 같은 항목.
  *  진화는 여기 넣지 않는다 (GDD 176장 6: 맨 위 줄은 노란 알림 띠에 가려지고 이름이 연출 전에 먼저 보였다) — 결과 왼쪽 열 EVOLVE_HINT */

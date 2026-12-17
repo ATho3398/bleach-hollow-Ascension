@@ -21,7 +21,7 @@ import { trackArt, transcendentArt } from './hogyokuView';
 type Track = Pick<SaveData, TrackKey>;
 
 /** 아직 안 열린 종족 카드의 여는 조건 (GDD 12-1: 두 번째 종족은 붕옥이 등장할 때 = 어느 종족이든 스토리 모험 3챕터 보스 첫 처치, C.734) */
-export const CHARACTER_LOCK_TEXT = '스토리 모험 3챕터 보스를 잡으면 열린다';
+export const CHARACTER_LOCK_TEXT = '스토리 모험 3챕터 보스를 잡으면 열립니다';
 /** 창 제목·더보기 칸 이름 */
 export const CHARACTER_PICK_LABEL = '캐릭터 변경';
 

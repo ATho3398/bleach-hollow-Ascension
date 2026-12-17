@@ -1,6 +1,7 @@
 // 설정 화면 (GDD 14-3·103장, C.178): 탭 4개 화면 / 소리 / 전투 / 기타. 바꾼 값은 임시이고 [저장]을 눌러야 반영된다(소리 크기는 움직이는 동안 미리 듣기).
 // [저장] 없이 뒤로(◀·Esc·폰 뒤로가기·닫기)면 "바꾼 설정을 저장할까요?" [저장][저장 안 함][취소].
 // 공통 설정(기기 전체, 항목마다 localStorage 키) + 게임 안에서는 [공통]/[이 슬롯] 토글 — 슬롯 설정(세이브 settings)은 항목별로 공통보다 우선(settingsScope.ts).
+import { coverHalfLines } from './bha/itemUi';
 import { button, el, enableRangeDrag, icon } from './bha/dom';
 import { fixParticles } from '../engine/josa';
 import { endScreen, screenSignal } from './bha/screenScope';
@@ -460,156 +461,178 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
   const paintSize = () => {
     const st = currentViewState();
     sizeNote.textContent = !st.pc
-      ? '컴퓨터에서만 바뀐다'
+      ? '컴퓨터에서만 바뀝니다'
       : shrunkNote({ ...st.view }, common.viewScale) ?? '';
     sizeNote.hidden = !sizeNote.textContent;
   };
   const sizePanel = panel('화면 크기', choiceRow('viewScale', VIEW_SCALES, (v) => `${v}배`), sizeNote);
   // 단축키 표시 (GDD 18-5): 버튼 구석의 키 글자 배지. 컴퓨터에서만 보인다
-  const keyPanel = panel('단축키', boolRow('keyHints', '단축키 표시'), ...(currentViewState().pc ? [] : [hintLine('컴퓨터에서만 보인다')]));
+  const keyPanel = panel('단축키', boolRow('keyHints', '단축키 표시'), ...(currentViewState().pc ? [] : [hintLine('컴퓨터에서만 보입니다')]));
 
-  // ── 소리 탭 (GDD 24-4·97장·103장 3) ──
-  const soundPanel = panel('소리',
-    volumeRow('bgmVolume', '배경음', previewBgm),
-    volumeRow('sfxVolume', '효과음', () => {}),
-  );
-  const musicNodes: HTMLElement[] = [];
-  const nowLine = el('p', 'bha-faint');
-  const listRows = bgm().playlist.map((t) => {
-    const row = el('div', 'bha-bgmlist__row');
-    const playBtn = button({ label: '▶', size: 'small' });
-    const exBtn = button({ label: '', size: 'small', variant: 'ghost' });
-    exBtn.title = '목록에 포함';
-    exBtn.classList.add('bha-bgmlist__ex');
-    playBtn.setAttribute('aria-label', `${t.name} 재생`);
-    playBtn.onclick = () => { bgm().playTrack(t.id); paintMusic(); };
-    exBtn.onclick = () => {
-      if (!editable('excluded')) return;
-      common.excluded = common.excluded.includes(t.id) ? common.excluded.filter((x) => x !== t.id) : [...common.excluded, t.id];
-      paintAll();
-    };
-    const name = el('span', 'bha-bgmlist__name', t.name);
-    const mark = el('span', 'bha-bgmlist__mark');
-    name.append(mark);
-    row.append(name, playBtn, exBtn);
-    return { t, row, mark, playBtn, exBtn };
-  });
-  const paintMusic = () => {
-    const p = bgm();
-    const cur = p.currentTrack;
-    nowLine.textContent = p.playlist.length === 0 ? '' : cur ? `지금 곡: ${cur.name}` : '재생할 곡 없음';
-    for (const r of listRows) {
-      const ex = common.excluded.includes(r.t.id);
-      const now = cur?.id === r.t.id;
-      r.row.classList.toggle('is-on', now);
-      r.row.classList.toggle('is-off', ex);
-      r.mark.textContent = now ? ' · 재생 중' : '';
-      r.playBtn.classList.toggle('is-on', now);
-      r.playBtn.setAttribute('aria-pressed', String(now));
-      // '목록에 포함 ✓' 토글 (#78): 빼면 줄이 흐려진다. 체크는 빼도 자리를 그대로 차지(흐린 체크) — 재생 버튼이 움직이지 않게 (GDD 110장 1번)
-      r.exBtn.replaceChildren(icon('i-check'), ex ? '빠짐' : '포함');
-      r.exBtn.setAttribute('aria-pressed', String(!ex));
-      r.exBtn.setAttribute('aria-label', `${r.t.name} 목록에 포함${ex ? ' 안 함' : ''}`);
-      r.exBtn.disabled = !editable('excluded');
-    }
+  // ── 탭 판은 그 탭을 처음 볼 때 만든다 (C.885 — 창 열 때 끊김 4차): 옛 = 네 탭 판을 열 때 전부 만들었다(처음 열기의 코드 첫 실행·요소 만들기).
+  //    판을 만들며 건 그리기 함수(paints)는 renderTab 이 만든 직후 한 번 돌린다. 값(common)은 판과 따로라 안 만든 탭의 값도 [저장]·[기본값 복원]에 그대로 실린다 ──
+  const once = <T,>(build: () => T): (() => T) => {
+    let v: { v: T } | null = null;
+    return () => (v ??= { v: build() }).v;
   };
-  paints.push(paintMusic);
-  if (listRows.length > 0) {
-    const listBox = el('div', 'bha-bgmlist');
-    listBox.append(...listRows.map((r) => r.row));
-    const ctl = el('div', 'bha-bgmlist__ctl');
-    ctl.append(boolRow('repeat', '현재 곡만 반복'), button({ label: '다음 곡', size: 'small', onClick: () => { bgm().next(); paintMusic(); } }));
-    // 음악 목록 = 한 판 (두 열 전체): 머리 '음악 목록' 하나 → '지금 곡 · 반복 · 다음 곡' 줄 → 곡 목록 → 설명
-    const music = el('section', 'bha-setgroup');
-    music.setAttribute('aria-label', '음악 목록');
-    const box = el('div', 'bha-setrow bha-setrow--music');
-    const bar = el('div', 'bha-music__bar');
-    nowLine.classList.add('bha-music__now');
-    bar.append(nowLine, ctl);
-    box.append(el('b', 'bha-setrow__label', '음악 목록'), bar, listBox);
-    music.append(box);
-    musicNodes.push(music);
-  }
-
-  // ── 전투 탭 (전투 연출 — 소리와 분리, GDD 103장 2) ──
-  const fxPanel = panel('전투 효과',
-    boolRow('damageNumbers', '피해 숫자'),
-    boolRow('vibration', '진동', (on) => { if (on) emitFeedback('chain2', { vibration: true, sound: false }); }),
-    boolRow('shake', '화면 흔들림'),
-  );
-  const ctlPanel = panel('조작',
-    // [블록 생성 위치 반전] (GDD 7절 v6.206, C.541): 기본 끔 = 칸 1 이 맨 오른쪽(오른쪽부터 채워짐)
-    boolRow('trayFlip', '블록 생성 위치 반전'));
-
-  // ── 기타 탭 ──
-  // 버전 줄은 한 번만 (C.324): 이 글 줄 자체가 7번 누르면 테스트 모드 — 같은 글을 단추로 또 그리지 않는다
-  const verLine = el('p', 'bha-faint', versionLabel());
-  const info = panel('정보', verLine, el('p', 'bha-faint bha-settings__credit', BG_CREDIT), ...testInfoNodes(verLine));
-  info.classList.add('bha-setgroup--wide'); // 버전·출처 글이 길어 두 열을 다 쓴다
-  // 앱 설치 (GDD 68장): 큰 안내창을 다시 연다. 이미 앱으로 열렸거나 설치했으면 알려 준다
-  const installNodes: Node[] = [];
-  const standalone = isStandalone();
-  if (standalone || loadInstallPrefs(storage).installed) installNodes.push(el('p', 'bha-faint', standalone ? '지금 홈 화면 앱으로 실행 중이다. 인터넷 없이도 열린다.' : '이미 설치했다. 홈 화면의 아이콘으로 열면 인터넷 없이도 플레이할 수 있다.'));
-  if (!standalone) {
-    const canInstall = installMode(detectPlatform(navigator.userAgent), installPrompt() !== null) !== 'none';
-    const b = button({ label: '앱 설치', icon: 'i-play', size: 'small', onClick: () => openInstall({ auto: false }) });
-    b.disabled = !canInstall;
-    installNodes.push(b, el('p', 'bha-faint', canInstall ? '홈 화면에 설치하면 인터넷 없이도 플레이할 수 있다.' : '이 브라우저에서는 설치 창을 열 수 없다. 주소창의 설치 아이콘이나 브라우저 메뉴를 확인한다.'));
-  }
-  const installPanel = panel('앱 설치', ...installNodes);
-  const reset = button({
-    label: '기본값 복원', icon: 'i-loop', size: 'small',
-    onClick: () => {
-      try {
-        storage?.removeItem?.(LEGACY_POINTER_SETTINGS_KEY);
-      } catch {
-        /* 저장소를 못 쓰면 지울 것도 없다 */
-      }
-      common = defaultsOf(common);
-      previewBgm(common.bgmVolume);
-      note = '기본값으로 바꿨다';
-      paintAll();
-    },
-  });
-  paints.push(() => { reset.disabled = scope !== 'common'; }); // 늘 켜짐 (공통만 고친다)
-  // 기타 = 줄마다 버튼 하나 (183장 S16)
-  const etcPanel = panel('기본값 복원', reset);
-  if (o.onHelp) etcPanel.append(...panel('도움말', button({ label: '도움말', icon: 'i-help', size: 'small', onClick: o.onHelp })).childNodes);
-  if (o.onBackup) etcPanel.append(...panel('세이브 백업', button({ label: '세이브 백업', icon: 'i-check', size: 'small', onClick: o.onBackup })).childNodes);
-  // 이름·성별 (GDD 199장 7, C.326): 버튼 하나 + 지금 값 한 줄. 바꾼 설정이 저장 안 됐으면 먼저 저장 확인 창
-  if (identityHost && o.onIdentity) {
-    const onIdentity = o.onIdentity;
-    const now = identityHost.read();
-    const idBtn = button({ label: '이름·성별 바꾸기', icon: 'i-swap', size: 'small', onClick: () => requestClose(onIdentity) });
-    idBtn.dataset.set = 'identity';
-    etcPanel.append(...panel('이름·성별', idBtn, hintLine(`${now.name ?? '이름 없음'} · ${GENDER_LABEL[now.gender]}`)).childNodes);
-  }
-  // 로그인·클라우드 세이브 (GDD 196장, C.323): 한 줄 — 버튼 하나(로그인 전 [Google 로그인] · 뒤 [로그아웃], 같은 자리) + 상태 설명. 상태가 바뀌면 글만 바뀐다
-  const cloudNodes = o.cloud ? cloudPanelNodes(o.cloud) : null;
-  if (cloudNodes) {
-    etcPanel.append(...panel('로그인', cloudNodes.button, cloudNodes.emailButton, cloudNodes.retryButton, cloudNodes.hint).childNodes);
-    cloudNodes.button.closest('.bha-setrow')?.classList.add('bha-setrow--cloud'); // 설명 줄 수가 바뀌어도 버튼은 줄 위쪽 같은 자리
-    paints.push(cloudNodes.paint);
-  }
-  const slotPanels: HTMLElement[] = [];
-  if (host) {
-    // 옛 세이브에 이 캐릭터만 쓰던 값이 남아 있을 때만 보인다 (GDD 159장 13: 공통/이 슬롯 나누기는 뺐다)
-    const clearBtn = button({ label: '지우기', icon: 'i-close', variant: 'danger', size: 'small', onClick: () => askClearSlot() });
-    clearBtn.dataset.set = 'slot-clear';
-    const slotPanel = panel('이 캐릭터만 쓰던 설정', clearBtn);
-    paints.push(() => {
-      const has = parseSlotSettings(slotSaved) !== null || parseSlotSettings(slot) !== null;
-      clearBtn.disabled = !has;
-      slotPanel.hidden = !has;
+  const soundBody = once((): HTMLElement[] => {
+    // ── 소리 탭 (GDD 24-4·97장·103장 3) ──
+    const soundPanel = panel('소리',
+      volumeRow('bgmVolume', '배경음', previewBgm),
+      volumeRow('sfxVolume', '효과음', () => {}),
+    );
+    const musicNodes: HTMLElement[] = [];
+    const nowLine = el('p', 'bha-faint');
+    const listRows = bgm().playlist.map((t) => {
+      const row = el('div', 'bha-bgmlist__row');
+      const playBtn = button({ label: '▶', size: 'small' });
+      const exBtn = button({ label: '', size: 'small', variant: 'ghost' });
+      exBtn.title = '목록에 포함';
+      exBtn.classList.add('bha-bgmlist__ex');
+      playBtn.setAttribute('aria-label', `${t.name} 재생`);
+      playBtn.onclick = () => { bgm().playTrack(t.id); paintMusic(); };
+      exBtn.onclick = () => {
+        if (!editable('excluded')) return;
+        common.excluded = common.excluded.includes(t.id) ? common.excluded.filter((x) => x !== t.id) : [...common.excluded, t.id];
+        paintAll();
+      };
+      const name = el('span', 'bha-bgmlist__name', t.name);
+      const mark = el('span', 'bha-bgmlist__mark');
+      name.append(mark);
+      row.append(name, playBtn, exBtn);
+      return { t, row, mark, playBtn, exBtn };
     });
-    slotPanels.push(slotPanel);
-  }
+    const paintMusic = () => {
+      const p = bgm();
+      const cur = p.currentTrack;
+      nowLine.textContent = p.playlist.length === 0 ? '' : cur ? `지금 곡: ${cur.name}` : '재생할 곡 없음';
+      for (const r of listRows) {
+        const ex = common.excluded.includes(r.t.id);
+        const now = cur?.id === r.t.id;
+        r.row.classList.toggle('is-on', now);
+        r.row.classList.toggle('is-off', ex);
+        r.mark.textContent = now ? ' · 재생 중' : '';
+        r.playBtn.classList.toggle('is-on', now);
+        r.playBtn.setAttribute('aria-pressed', String(now));
+        // '목록에 포함 ✓' 토글 (#78): 빼면 줄이 흐려진다. 체크는 빼도 자리를 그대로 차지(흐린 체크) — 재생 버튼이 움직이지 않게 (GDD 110장 1번)
+        r.exBtn.replaceChildren(icon('i-check'), ex ? '빠짐' : '포함');
+        r.exBtn.setAttribute('aria-pressed', String(!ex));
+        r.exBtn.setAttribute('aria-label', `${r.t.name} 목록에 포함${ex ? ' 안 함' : ''}`);
+        r.exBtn.disabled = !editable('excluded');
+      }
+    };
+    paints.push(paintMusic);
+    if (listRows.length > 0) {
+      const listBox = el('div', 'bha-bgmlist');
+      listBox.append(...listRows.map((r) => r.row));
+      const ctl = el('div', 'bha-bgmlist__ctl');
+      ctl.append(boolRow('repeat', '현재 곡만 반복'), button({ label: '다음 곡', size: 'small', onClick: () => { bgm().next(); paintMusic(); } }));
+      // 음악 목록 = 한 판 (두 열 전체): 머리 '음악 목록' 하나 → '지금 곡 · 반복 · 다음 곡' 줄 → 곡 목록 → 설명
+      const music = el('section', 'bha-setgroup');
+      music.setAttribute('aria-label', '음악 목록');
+      const box = el('div', 'bha-setrow bha-setrow--music');
+      const bar = el('div', 'bha-music__bar');
+      nowLine.classList.add('bha-music__now');
+      bar.append(nowLine, ctl);
+      box.append(el('b', 'bha-setrow__label', '음악 목록'), bar, listBox);
+      music.append(box);
+      musicNodes.push(music);
+    }
+    if (listRows.length > 0 && typeof setInterval === 'function') {
+      // 곡이 저절로 넘어가면 이름·표시를 따라간다 (화면이 끝나면 멈춘다)
+      const signal = screenSignal(root);
+      const poll = setInterval(() => { if (nowLine.isConnected) paintMusic(); }, 1000);
+      signal.addEventListener('abort', () => clearInterval(poll));
+    }
+    return [soundPanel, ...musicNodes];
+  });
 
-  const TAB_BODY: Record<SettingsTab, HTMLElement[]> = {
-    screen: [...fsPanels, tamaPanel, sizePanel, keyPanel],
-    sound: [soundPanel, ...musicNodes],
-    battle: [fxPanel, ctlPanel],
-    etc: [info, installPanel, etcPanel, ...slotPanels],
+  const battleBody = once((): HTMLElement[] => {
+    // ── 전투 탭 (전투 연출 — 소리와 분리, GDD 103장 2) ──
+    const fxPanel = panel('전투 효과',
+      boolRow('damageNumbers', '피해 숫자'),
+      boolRow('vibration', '진동', (on) => { if (on) emitFeedback('chain2', { vibration: true, sound: false }); }),
+      boolRow('shake', '화면 흔들림'),
+    );
+    const ctlPanel = panel('조작',
+      // [블록 생성 위치 반전] (GDD 7절 v6.206, C.541): 기본 끔 = 칸 1 이 맨 오른쪽(오른쪽부터 채워짐)
+      boolRow('trayFlip', '블록 생성 위치 반전'));
+    return [fxPanel, ctlPanel];
+  });
+
+  const etcBody = once((): HTMLElement[] => {
+    // ── 기타 탭 ──
+    // 버전 줄은 한 번만 (C.324): 이 글 줄 자체가 7번 누르면 테스트 모드 — 같은 글을 단추로 또 그리지 않는다
+    const verLine = el('p', 'bha-faint', versionLabel());
+    const info = panel('정보', verLine, el('p', 'bha-faint bha-settings__credit', BG_CREDIT), ...testInfoNodes(verLine));
+    info.classList.add('bha-setgroup--wide'); // 버전·출처 글이 길어 두 열을 다 쓴다
+    // 앱 설치 (GDD 68장): 큰 안내창을 다시 연다. 이미 앱으로 열렸거나 설치했으면 알려 준다
+    const installNodes: Node[] = [];
+    const standalone = isStandalone();
+    if (standalone || loadInstallPrefs(storage).installed) installNodes.push(el('p', 'bha-faint', standalone ? '지금 홈 화면 앱으로 실행 중입니다. 인터넷 없이도 열립니다.' : '이미 설치했습니다. 홈 화면의 아이콘으로 열면 인터넷 없이도 플레이할 수 있습니다.'));
+    if (!standalone) {
+      const canInstall = installMode(detectPlatform(navigator.userAgent), installPrompt() !== null) !== 'none';
+      const b = button({ label: '앱 설치', icon: 'i-play', size: 'small', onClick: () => openInstall({ auto: false }) });
+      b.disabled = !canInstall;
+      installNodes.push(b, el('p', 'bha-faint', canInstall ? '홈 화면에 설치하면 인터넷 없이도 플레이할 수 있습니다.' : '이 브라우저에서는 설치 창을 열 수 없습니다. 주소창의 설치 아이콘이나 브라우저 메뉴를 확인합니다.'));
+    }
+    const installPanel = panel('앱 설치', ...installNodes);
+    const reset = button({
+      label: '기본값 복원', icon: 'i-loop', size: 'small',
+      onClick: () => {
+        try {
+          storage?.removeItem?.(LEGACY_POINTER_SETTINGS_KEY);
+        } catch {
+          /* 저장소를 못 쓰면 지울 것도 없다 */
+        }
+        common = defaultsOf(common);
+        previewBgm(common.bgmVolume);
+        note = '기본값으로 바꿨습니다';
+        paintAll();
+      },
+    });
+    paints.push(() => { reset.disabled = scope !== 'common'; }); // 늘 켜짐 (공통만 고친다)
+    // 기타 = 줄마다 버튼 하나 (183장 S16)
+    const etcPanel = panel('기본값 복원', reset);
+    if (o.onHelp) etcPanel.append(...panel('도움말', button({ label: '도움말', icon: 'i-help', size: 'small', onClick: o.onHelp })).childNodes);
+    if (o.onBackup) etcPanel.append(...panel('세이브 백업', button({ label: '세이브 백업', icon: 'i-check', size: 'small', onClick: o.onBackup })).childNodes);
+    // 이름·성별 (GDD 199장 7, C.326): 버튼 하나 + 지금 값 한 줄. 바꾼 설정이 저장 안 됐으면 먼저 저장 확인 창
+    if (identityHost && o.onIdentity) {
+      const onIdentity = o.onIdentity;
+      const now = identityHost.read();
+      const idBtn = button({ label: '이름·성별 바꾸기', icon: 'i-swap', size: 'small', onClick: () => requestClose(onIdentity) });
+      idBtn.dataset.set = 'identity';
+      etcPanel.append(...panel('이름·성별', idBtn, hintLine(`${now.name ?? '이름 없음'} · ${GENDER_LABEL[now.gender]}`)).childNodes);
+    }
+    // 로그인·클라우드 세이브 (GDD 196장, C.323): 한 줄 — 버튼 하나(로그인 전 [Google 로그인] · 뒤 [로그아웃], 같은 자리) + 상태 설명. 상태가 바뀌면 글만 바뀐다
+    const cloudNodes = o.cloud ? cloudPanelNodes(o.cloud) : null;
+    if (cloudNodes) {
+      etcPanel.append(...panel('로그인', cloudNodes.button, cloudNodes.emailButton, cloudNodes.retryButton, cloudNodes.hint).childNodes);
+      cloudNodes.button.closest('.bha-setrow')?.classList.add('bha-setrow--cloud'); // 설명 줄 수가 바뀌어도 버튼은 줄 위쪽 같은 자리
+      paints.push(cloudNodes.paint);
+    }
+    const slotPanels: HTMLElement[] = [];
+    if (host) {
+      // 옛 세이브에 이 캐릭터만 쓰던 값이 남아 있을 때만 보인다 (GDD 159장 13: 공통/이 슬롯 나누기는 뺐다)
+      const clearBtn = button({ label: '지우기', icon: 'i-close', variant: 'danger', size: 'small', onClick: () => askClearSlot() });
+      clearBtn.dataset.set = 'slot-clear';
+      const slotPanel = panel('이 캐릭터만 쓰던 설정', clearBtn);
+      paints.push(() => {
+        const has = parseSlotSettings(slotSaved) !== null || parseSlotSettings(slot) !== null;
+        clearBtn.disabled = !has;
+        slotPanel.hidden = !has;
+      });
+      slotPanels.push(slotPanel);
+    }
+    if (cloudNodes && o.cloud) screenSignal(root).addEventListener('abort', o.cloud.onChange(cloudNodes.paint)); // 로그인·올리기 상태가 바뀌면 글이 따라간다
+    return [info, installPanel, etcPanel, ...slotPanels];
+  });
+
+  const TAB_BODY: Record<SettingsTab, () => HTMLElement[]> = {
+    screen: () => [...fsPanels, tamaPanel, sizePanel, keyPanel],
+    sound: soundBody,
+    battle: battleBody,
+    etc: etcBody,
   };
 
   // ── 머리: [공통]/[이 슬롯] 토글 · [저장] · (레이어면) X ──
@@ -657,6 +680,7 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
   const syncMore = (): void => {
     const sc = grid.parentElement;
     if (sc) more.hidden = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2;
+    if (sc) coverHalfLines(sc, more); // C.814: 띠 위 끝에 걸친 줄까지 덮기 (공용 moreHint 와 같게)
   };
   const pickTab = (id: SettingsTab) => {
     tab = id;
@@ -673,7 +697,9 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
       b.onclick = () => pickTab(t.id);
       return b;
     }));
-    grid.replaceChildren(...TAB_BODY[tab]);
+    const had = paints.length;
+    grid.replaceChildren(...TAB_BODY[tab]());
+    for (const p of paints.slice(had)) p(); // 방금 만든 판의 값 칠하기
     grid.dataset.tab = tab;
     grid.scrollTop = 0;
     if (grid.parentElement) grid.parentElement.scrollTop = 0; // 실제로 스크롤되는 칸은 바깥 열
@@ -722,7 +748,7 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
         }
       });
     }
-    note = '저장했다';
+    note = '저장했습니다';
     paintAll();
   }
   function discard(): void {
@@ -738,7 +764,7 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
     asking = true;
     confirmDialog({
       title: '바꾼 설정 저장',
-      body: '저장하지 않으면 설정을 연 때 값으로 돌아간다.',
+      body: '저장하지 않으면 설정을 연 때 값으로 돌아갑니다.',
       yes: '저장', no: '취소',
       alt: { label: '저장 안 함', onClick: () => { asking = false; discard(); then(); } },
       onYes: () => { asking = false; doSave(); then(); },
@@ -749,7 +775,7 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
     if (!host) return;
     confirmDialog({
       title: `${host.label} 설정 지우기`,
-      body: '이 캐릭터만 쓰던 값을 지우고 다른 캐릭터와 같은 설정을 쓴다.',
+      body: '이 캐릭터만 쓰던 값을 지우고 다른 캐릭터와 같은 설정을 씁니다.',
       yes: '지우기', no: '아니요', danger: true,
       onYes: () => {
         host.write(null);
@@ -757,7 +783,7 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
         slot = {};
         slotSaved = {};
         applySettingsNow(storage);
-        note = '이 캐릭터 설정을 지웠다';
+        note = '이 캐릭터 설정을 지웠습니다';
         paintAll();
       },
     });
@@ -790,12 +816,6 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
   listen(VIEW_SCALE_EVENT, syncOutside);
   listen(TAMAGO_EVENT, syncOutside);
   if (fsPanels.length > 0) listen(FULLSCREEN_EVENT, paintFs);
-  if (cloudNodes && o.cloud) signal.addEventListener('abort', o.cloud.onChange(cloudNodes.paint)); // 로그인·올리기 상태가 바뀌면 글이 따라간다
-  if (listRows.length > 0 && typeof setInterval === 'function') {
-    // 곡이 저절로 넘어가면 이름·표시를 따라간다 (화면이 끝나면 멈춘다)
-    const poll = setInterval(() => { if (nowLine.isConnected) paintMusic(); }, 1000);
-    signal.addEventListener('abort', () => clearInterval(poll));
-  }
   // 탭 좌우 오가기: ◀▶ (막대에 있을 때는 막대가 먼저 받는다). 확인 창이 떠 있으면 무시
   window.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || asking || e.altKey || e.ctrlKey || e.metaKey) return;

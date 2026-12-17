@@ -27,7 +27,7 @@ const SX = BALANCE.shop;
 const H = getFaction('hollow');
 const rich = (fid = 'hollow'): SaveData => {
   const s = newSaveData(fid, 1000);
-  s.shared.tradeCoins = 5000;
+  s.shared.tradeCoins = 1_000_000; // C.915 가격 ×25 · 희귀 타일 꾸러미 15만
   s.shared.jade = 200;
   return s;
 };
@@ -41,8 +41,8 @@ describe('상점 데이터 (25-9 표)', () => {
     expect([count('aura'), count('tint'), count('trail'), count('fx'), count('bar'), count('shell'), count('plate')]).toEqual([4, 4, 3, 3, 3, 3, 3]);
     expect(getCosmetic('skin-grandfisher')?.category).toBe('skin');
     expect(skinIdOfItem(skinItemId('grandfisher'))).toBe('grandfisher');
-    expect(Object.values(SX.goldPrices)).toEqual([20, 12, 20, 20, 80, 60, 90, 60]); // C.718 말린 생선 20 // C.711: 식은 죽 12·간편식 20 추가 // C.648: 다시 뽑기권 120 삭제 // C.591: 식은 죽 12·주먹밥 35·군고구마 60 삭제(건빵만) · C.510: 특식 응축 100·대식 140 판매 삭제 — 특식은 상점에서 안 판다(사용자 2026-11-20, GDD 4-5)
-    expect(SX.deckSlotPrices).toEqual([400, 800]);
+    expect(Object.values(SX.goldPrices)).toEqual([500, 300, 500, 500, 2000, 1500, 2250, 150000]); // C.915 ×25·희귀 타일 15만 // C.718 말린 생선 20 // C.711: 식은 죽 12·간편식 20 추가 // C.648: 다시 뽑기권 120 삭제 // C.591: 식은 죽 12·주먹밥 35·군고구마 60 삭제(건빵만) · C.510: 특식 응축 100·대식 140 판매 삭제 — 특식은 상점에서 안 판다(사용자 2026-11-20, GDD 4-5)
+    expect(SX.deckSlotPrices).toEqual([10000, 20000]); // C.915
     expect(SX.cosmeticPrices).toMatchObject({ aura: 8, tint: 6, trail: 5, fx: 6, bar: 5, shell: 6, plate: 3 }); // 2차 가격은 c61
     expect(SX.skinPrice).toBe(30);
   });
@@ -71,18 +71,18 @@ describe('골드 탭: 산 즉시 쓰기·상한·잠김', () => {
     const r = buyShopItem(s, H, 'food-snack', 777);
     expect(r.ok).toBe(true);
     expect(s.shared.food.snack).toBe(before + 1);
-    expect(s.shared.tradeCoins).toBe(5000 - 20);
-    expect(s.runLog.shopPurchases).toEqual([{ at: 777, factionId: 'hollow', itemId: 'food-snack', currency: 'gold', price: 20 }]);
+    expect(s.shared.tradeCoins).toBe(1_000_000 - 500);
+    expect(s.runLog.shopPurchases).toEqual([{ at: 777, factionId: 'hollow', itemId: 'food-snack', currency: 'gold', price: 500 }]);
     s.shared.food.snack = 9;
     expect(row(s, 'food-snack')!.canBuy).toBe(true);
     expect(buyShopItem(s, H, 'food-snack').ok).toBe(true);
     expect(s.shared.food.snack).toBe(10);
     expect(buyShopItem(s, H, 'food-basic').ok).toBe(false); // 상점에서 안 판다
-    s.shared.tradeCoins = 15;
+    s.shared.tradeCoins = 495;
     expect(row(s, 'food-snack')!.lock).toBe('골드 5 부족');
     expect(shortText('gold', 45)).toBe('골드 45 부족');
     expect(buyShopItem(s, H, 'food-snack').ok).toBe(false);
-    expect(s.shared.tradeCoins).toBe(15);
+    expect(s.shared.tradeCoins).toBe(495);
   });
   it('정화제·각성제 (C.140, GDD 86장 4번): 사면 보관함에 쌓이고(상한 9) 보관함에서 쓴다 — 리스크 −30(0 아래로 안 감)·컨디션 +30(100 위로 안 감), 이미 0/가득·원정 중이면 못 쓴다', () => {
     const s = rich();
@@ -102,7 +102,7 @@ describe('골드 탭: 산 즉시 쓰기·상한·잠김', () => {
     expect(useInventoryItem(s, H, 'calm')).toEqual({ ok: false, reason: `${H.riskGaugeName} 이미 0` });
     s.nest.risk = 50;
     s.activeExpedition = {} as SaveData['activeExpedition'];
-    expect(useInventoryItem(s, H, 'calm')).toEqual({ ok: false, reason: '모험 중인 캐릭터에는 못 쓴다' });
+    expect(useInventoryItem(s, H, 'calm')).toEqual({ ok: false, reason: '모험 중인 캐릭터에는 못 씁니다' });
     s.shared.items.calm = 30; // C.651: 소모품 보유 상한 없음 — 많이 가져도 막히지 않는다
     expect(buyFromWanderer(s, H, 'calm').ok).toBe(true); // C.664: 우라하라에서 사도 상한 없이 쌓인다
     expect(s.shared.items.calm).toBe(31);
@@ -208,7 +208,7 @@ describe('영옥 탭: 꾸밈 보유(공유)·착용(트랙별, 분류당 1개)',
     expect(t.title).toBe('금박 — 영옥 6');
     expect(t.body).toContain('기기 껍데기');
     const b = buyShopItem(s, H, 'food-snack');
-    expect(b.ok && boughtText(row(s, 'food-snack')!, b).eyebrow).toBe('상점 — 골드 −20');
+    expect(b.ok && boughtText(row(s, 'food-snack')!, b).eyebrow).toBe('상점 — 골드 −500');
   });
 });
 
@@ -236,7 +236,7 @@ describe('튜토리얼 영옥 +1 · 세이브 형식 24', () => {
     const m = migrateSave(old)!;
     expect(m.meta.format).toBe(SAVE_FORMAT_VERSION);
     expect(m.skin).toBe('grandfisher');
-    expect(m.shared.cosmetics).toEqual(['keyring-orb', 'device-badge', 'device-zaraki', 'skin-grandfisher']); // 기본 키링 (C.64)·기본 기기 (C.65)
+    expect(m.shared.cosmetics).toEqual(['keyring-orb', 'device-badge', 'device-zaraki', 'skin-grandfisher', 'skin-hollowstart']); // 기본 키링 (C.64)·기본 기기 (C.65)
     expect(m.shared.deckSlots).toBe(0);
     expect('rerollTickets' in m.shared).toBe(false); // C.648 삭제
     expect(m.shared.jade).toBe(7 + 2 * SX.tutorialJade);
@@ -246,7 +246,7 @@ describe('튜토리얼 영옥 +1 · 세이브 형식 24', () => {
     const plain = JSON.parse(JSON.stringify(s)) as Record<string, any>;
     plain.meta.format = 23;
     delete plain.shared.cosmetics;
-    expect(migrateSave(plain)!.shared.cosmetics).toEqual(['keyring-orb', 'device-badge', 'device-zaraki']);
+    expect(migrateSave(plain)!.shared.cosmetics).toEqual(['keyring-orb', 'device-badge', 'device-zaraki', 'skin-hollowstart']); // C.850 형식 137: 호로 트랙 시작 스킨 보유
   });
   it('저장 왕복: 깨진 착용·안 산 착용·상한 넘는 값은 보정', () => {
     const s = rich();

@@ -45,22 +45,22 @@ interface Step {
 export function guideSteps(platform: Platform): Step[] {
   if (platform === 'ios') {
     return [
-      { glyph: 'share', text: '화면 아래의 공유 버튼을 누른다' },
-      { glyph: 'plus', text: '"홈 화면에 추가"를 고른다' },
-      { glyph: 'home', text: '홈 화면의 아이콘으로 연다' },
+      { glyph: 'share', text: '화면 아래의 공유 버튼을 누르세요' },
+      { glyph: 'plus', text: '"홈 화면에 추가"를 고르세요' },
+      { glyph: 'home', text: '홈 화면의 아이콘으로 여세요' },
     ];
   }
   if (platform === 'samsung') {
     return [
-      { glyph: 'menu', text: '아래의 메뉴(≡)를 누른다' },
-      { glyph: 'plus', text: '"현재 페이지 추가" → "홈 화면"을 고른다' },
-      { glyph: 'home', text: '홈 화면의 아이콘으로 연다' },
+      { glyph: 'menu', text: '아래의 메뉴(≡)를 누르세요' },
+      { glyph: 'plus', text: '"현재 페이지 추가" → "홈 화면"을 고르세요' },
+      { glyph: 'home', text: '홈 화면의 아이콘으로 여세요' },
     ];
   }
   return [
-    { glyph: 'dots', text: '위의 메뉴(⋮)를 누른다' },
-    { glyph: 'plus', text: '"앱 설치" 또는 "홈 화면에 추가"를 고른다' },
-    { glyph: 'home', text: '홈 화면의 아이콘으로 연다' },
+    { glyph: 'dots', text: '위의 메뉴(⋮)를 누르세요' },
+    { glyph: 'plus', text: '"앱 설치" 또는 "홈 화면에 추가"를 고르세요' },
+    { glyph: 'home', text: '홈 화면의 아이콘으로 여세요' },
   ];
 }
 
@@ -82,9 +82,9 @@ export function openInstall(opts: { auto: boolean; ua?: string } = { auto: false
   mark.src = `${BASE}icons/icon-192.png`;
   mark.alt = '';
   const title = el('h2', 'bha-install__title', '홈 화면에 설치');
-  const lead = el('p', 'bha-install__lead', '홈 화면에 설치하면 인터넷 없이도 플레이할 수 있다');
+  const lead = el('p', 'bha-install__lead', '홈 화면에 설치하면 인터넷 없이도 플레이할 수 있습니다');
   // 크롬 '전체 화면을 종료하려면…' 안내는 브라우저가 띄워 페이지에서 끌 수 없다 — 설치한 앱으로 열면 안 뜬다 (GDD 99장 6, C.163)
-  lead.append(el('br'), el('small', 'bha-faint', '설치해서 홈 화면 아이콘으로 열면 "전체 화면을 종료하려면…" 브라우저 안내도 뜨지 않는다'));
+  lead.append(el('br'), el('small', 'bha-faint', '설치해서 홈 화면 아이콘으로 열면 "전체 화면을 종료하려면…" 브라우저 안내도 뜨지 않습니다'));
   const body = el('div', 'bha-install__body');
   const actions = el('div', 'bha-install__actions');
   card.append(mark, title, lead, body, actions);
@@ -129,7 +129,7 @@ export function openInstall(opts: { auto: boolean; ua?: string } = { auto: false
     if (mode === 'prompt' || mode === 'wait') {
       installBtn.disabled = mode === 'wait';
       installBtn.replaceChildren(icon('i-play'), mode === 'wait' ? '설치 준비 중…' : '설치');
-      body.append(el('p', 'bha-install__note', mode === 'wait' ? '브라우저가 설치 창을 준비하는 중이다.' : '누르면 브라우저의 설치 창이 뜬다. 거기서 "설치"를 한 번 더 누른다.'));
+      body.append(el('p', 'bha-install__note', mode === 'wait' ? '브라우저가 설치 창을 준비하는 중입니다.' : '누르면 브라우저의 설치 창이 뜹니다. 거기서 "설치"를 한 번 더 누릅니다.'));
       actions.append(installBtn, laterBtn);
       return;
     }

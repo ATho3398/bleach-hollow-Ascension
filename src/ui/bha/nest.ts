@@ -1,5 +1,6 @@
 // 둥지 계열 화면 전용 DOM 헬퍼 (U-3, T-3): 상태 블록, 돌보기, 능력치 6줄, 덱 행, 토스트.
 // 공용 헬퍼는 ./dom, 속성 표시는 ./element. 순수 계산은 ./nestLogic (테스트 대상).
+import { placePageToast } from './toastPage';
 import { infoTip } from './infoTip';
 import { statusInfo, type StatusInfoKind } from './statusInfo';
 import { fullnessOf } from './fullness';
@@ -66,7 +67,7 @@ export function statusBlock(faction: FactionConfig, s: StatusOpts): HTMLElement 
     withTip(meter({ kind: 'hunger', label: faction.fullnessName, icon: 'i-hunger', value: Math.round(fullnessOf(s.hunger)), max: 100 }), 'hunger', faction.fullnessName, fullnessOf(s.hunger)), // 지금 구간 ◀ (GDD 159장 22)
     withTip(meter({
       kind: 'cond', label: '컨디션', icon: 'i-cond', value: Math.round(s.condition), max: 100,
-      danger: s.condition < s.condWarn, note: s.condition < s.condWarn ? '나쁨: 곧 피곤해진다' : undefined, // C.513 (사용자 2026-11-20 "컨디션은 왜 폭주 달아놨냐"): 옛 '전투에 폭주 블록 ↑' — 폭주 블록은 리스크 게이지에서
+      danger: s.condition < s.condWarn, note: s.condition < s.condWarn ? '나쁨: 곧 피곤해집니다' : undefined, // C.513 (사용자 2026-11-20 "컨디션은 왜 폭주 달아놨냐"): 옛 '전투에 폭주 블록 ↑' — 폭주 블록은 리스크 게이지에서
     }), 'cond', '컨디션', s.condition),
     withTip(meter({
       kind: 'risk', label: faction.riskGaugeName, icon: 'i-risk', value: Math.round(s.risk), max: s.riskLimit,
@@ -182,6 +183,7 @@ export function showToast(o: { eyebrow: string; title: string; meta?: string; ce
     st.slots[slot] = toast;
     toast.style.setProperty('--toast-i', String(slot)); // 칸 간격은 CSS(.bha-toast)
     host.append(toast);
+    placePageToast(toast, host); // 목록 화면이면 머리·탭 줄 아래 첫 빈 자리 (검수490 6)
     let gone = false;
     const remove = () => {
       if (gone) return;

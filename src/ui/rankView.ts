@@ -47,7 +47,7 @@ export interface RankHandlers {
 
 /** 도전 전 안내 (C.68): 무번호에서 지면 내려갈 칸이 없어 그대로다 (엔진 rank.ts 규칙과 같게) */
 export function rankStakeText(faction: Pick<FactionConfig, 'unrankedName'>, target: string, me: number | null): string {
-  return `이기면 ${target}을(를) 빼앗고 상대는 한 칸 내려간다. ${me === null ? `지면 ${faction.unrankedName} 그대로다.` : '지면 한 칸 내려간다.'}`;
+  return `이기면 ${target}을(를) 빼앗고 상대는 한 칸 내려갑니다. ${me === null ? `지면 ${faction.unrankedName} 그대로입니다.` : '지면 한 칸 내려갑니다.'}`;
 }
 
 /** 진급 시험 잠김 한 줄 (GDD 174장 3): 방 물건 툴팁·토스트·화면 안내가 같이 쓴다. 해금 단계 = BALANCE.rank.unlockTierIndex, 이름 = 종족 설정 */
@@ -57,7 +57,7 @@ export function rankLockedText(faction: Pick<FactionConfig, 'tierNames' | 'rankB
 
 /** 패배 문구 (C.68): 원래 무번호였으면 "한 칸 내려갔다" 대신 그대로라고 쓴다 */
 export function rankLoseLine(faction: Pick<FactionConfig, 'unrankedName' | 'rankLoseText'>, res: Pick<ChallengeResult, 'before' | 'after'>): string {
-  return res.before === null && res.after === null ? `패배. ${faction.unrankedName} 그대로다.` : faction.rankLoseText;
+  return res.before === null && res.after === null ? `패배. ${faction.unrankedName} 그대로입니다.` : faction.rankLoseText;
 }
 
 export function rankView(root: HTMLElement, faction: FactionConfig, save: SaveData, h: RankHandlers): void {
@@ -106,10 +106,10 @@ export function rankView(root: HTMLElement, faction: FactionConfig, save: SaveDa
   } else if (c.reason === 'locked') {
     right.push(featureLockScreen(faction, 'rankBattle')); // 잠김 화면 공용 (C.675)
   } else if (c.reason === 'top') {
-    right.push(notice('good', `${rankLabel(faction, 1)} — 더 오를 곳이 없다.`, { icon: 'i-flag-win', title: '정상' }));
+    right.push(notice('good', `${rankLabel(faction, 1)} — 더 오를 곳이 없습니다.`, { icon: 'i-flag-win', title: '정상' }));
   } else {
     const holder = getHolder(c.opponentId!);
-    right.push(notice('warn', `${shownName(pickFaction(holder.name, faction.id))}에게 졌다. 모험을 한 번 다녀온 뒤 다시 도전할 수 있다.`, { icon: 'i-timer', title: '재도전 대기' }));
+    right.push(notice('warn', `${shownName(pickFaction(holder.name, faction.id))}에게 졌습니다. 모험을 한 번 다녀온 뒤 다시 도전할 수 있습니다.`, { icon: 'i-timer', title: '재도전 대기' }));
   }
   if (r.history.everRanked) right.push(el('p', 'bha-faint', `최고 기록 ${rankLabel(faction, r.history.best)}`));
 

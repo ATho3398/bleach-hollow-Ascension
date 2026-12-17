@@ -6,6 +6,7 @@
 import { el, icon } from './dom';
 import { keepSelection, nearestUsable, orderByRank, stepIndex, stepUsable, uiBox, visualOrder, type VisualBox } from './select';
 import { setOverlayHost } from './overlayHost';
+import { noteWindowChange } from './windowState';
 import { BASE_H, BASE_W, currentViewState, isPcMode, loadViewScale, resolveViewScale, saveViewScale, setViewState, shortcutScale, VIEW_SCALE_EVENT } from '../viewScale';
 import { actionFor, isNavAction } from '../shortcutMap';
 import { KEY_HINTS_EVENT, loadKeyHints } from '../keyHints';
@@ -254,7 +255,9 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
     const safe = { top: parseFloat(cs.paddingTop) || 0, right: parseFloat(cs.paddingRight) || 0, bottom: parseFloat(cs.paddingBottom) || 0, left: parseFloat(cs.paddingLeft) || 0 };
     // 아이폰을 세로로 쥐면 돌려 그리지 않고 '가로로 돌려 주세요' (GDD 14절 '아이폰 = 가로로 들고 하기', C.628 — C.619 세로 아이폰 상태 바 방어 여백은 정리)
     turnGate.set(!pc && needsTurn(iphone, vp.w, vp.h));
-    const f = pc ? computePcFit(vp.w, vp.h, view.scale, BASE_W, BASE_H, crop) : computeFit(vp.w, vp.h, crop, safe);
+    // 정수 칸 배율 (GDD 14-2 v6.507): 도트 1칸이 기기 화소 정수 개가 되게 — 남는 여백은 몸체 층 무늬(device.css)
+    const dpr = typeof window.devicePixelRatio === 'number' ? window.devicePixelRatio : 1;
+    const f = pc ? computePcFit(vp.w, vp.h, view.scale, BASE_W, BASE_H, crop, dpr) : computeFit(vp.w, vp.h, crop, safe, dpr);
     setFit(f);
     document.documentElement.classList.toggle('bha-pc', pc);
     dev.classList.toggle('is-pc', pc);
@@ -322,6 +325,11 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
   const RESTORE_MS = 800;
   /** 떠 있는 튜토리얼 안내 레이어 (data-tut-guard, GDD 180장 1) — 위에 다른 창이 있어도 찾는다. 숨겨진(display:none) 안내는 뒤로를 붙잡지 않는다 (C.682) */
   const tutLayer = () => [...layers].reverse().find((l) => l.el.isConnected && l.el.hasAttribute('data-tut-guard') && l.el.style.display !== 'none');
+  /** 기기 레이어에서 빠졌지만 입력 막기는 켜진 튜토리얼 안내 (C.891) — 초점 거르기에만 쓴다(뒤로는 원래 화면) */
+  const guardInDom = (): { el: HTMLElement } | undefined => {
+    const g = [...document.querySelectorAll<HTMLElement>('.bha-tut[data-tut-guard]')].reverse().find((e) => e.style.display !== 'none');
+    return g ? { el: g } : undefined;
+  };
   /**
    * 죽은 레이어 치우기 (C.682, 사용자 2026-12-07 "캐릭 첨만들고 튜토 이후에 뒤로가기키가 안먹네 … 함 껏다 켜야 먹어"):
    * 등록 해제 없이 문서에서 빠진 창·안내가 목록에 남으면 그 뒤 모든 뒤로(◀·Esc·Backspace·폰 뒤로)가 그 죽은 창의 닫기(빈 동작)로 가서
@@ -399,7 +407,9 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
     else next = scanItems(view, lcd);
     if (!layer && !ov && !battle && extra.length > 0) next = [...next, ...extra.filter(visible).map((e) => ({ el: e }))];
     // 튜토리얼 입력 막기 (GDD 180장 1): 안내가 떠 있으면 위에 다른 창(물건 상세 창 등)이 떠도 초점은 안내 창 버튼과 지금 누를 대상(data-dev-only)만
-    const tut = tutLayer();
+    // 길 안내 둘째 단계부터(C.854 backPass)는 ◀ 가 원래 화면으로 가도록 안내가 기기 레이어에서 빠지지만, 입력 막기(data-tut-guard)는 그대로다 —
+    // ▲▼✓ 초점은 계속 안내 대상만 (C.891: 온천에 걸어 들어오는 사이 ✓ 가 '월드맵으로 돌아가기'를 눌러 온천에서 나가 버렸다)
+    const tut = tutLayer() ?? guardInDom();
     if (tut) {
       const allow = tut.el.hasAttribute('data-dev-pass') ? tut.el.dataset.devOnly : undefined;
       next = next.filter((i) => tut.el.contains(i.el) || (!!allow && !!i.el.closest(allow)));
@@ -672,11 +682,13 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
     const entry = { el: layerEl, onCancel, ret: markOf(items.map((i) => i.el), index) };
     layers.push(entry);
     layerEl.dataset.devLayer = ''; // 기기에 등록된 레이어 표시 (UI 검수 scripts/ui-audit 가 맨 위 층을 찾는다, C.182)
+    noteWindowChange(); // 방 캐릭터 대기 멈춤 (C.883)
     schedule();
     return () => {
       const i = layers.indexOf(entry);
       if (i >= 0) layers.splice(i, 1);
       delete layerEl.dataset.devLayer;
+      noteWindowChange(); // 창이 닫히면 방 캐릭터가 바로 다시 움직인다 (C.883)
       if (entry.ret && i === layers.length) pending = { mark: entry.ret, until: performance.now() + RESTORE_MS }; // 맨 위 창이 닫힐 때만
       schedule();
     };

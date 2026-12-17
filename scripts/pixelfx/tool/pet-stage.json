@@ -1,26 +1,92 @@
 {
-  "shinigami": {
-    "x": 450,
-    "y": 97,
-    "w": 193.8,
-    "h": 156.39,
-    "char": {
-      "x": 353,
-      "y": 123,
-      "w": 138,
-      "h": 142
+  "hollow": {
+    "faction": "hollow",
+    "tier": 0,
+    "foot": 417.8,
+    "feet": 258,
+    "tall": 104.4,
+    "autos": {
+      "pet.bone-crow": {
+        "dx": 87.8,
+        "dy": -68.5
+      },
+      "pet.hell-butterfly": {
+        "dx": 65.5,
+        "dy": -64
+      },
+      "pet.lost-soul": {
+        "dx": 56,
+        "dy": -63.7
+      },
+      "pet.solita-vista": {
+        "dx": 55.4,
+        "dy": -70
+      },
+      "pet.kukkapuro": {
+        "dx": 86.8,
+        "dy": 0
+      },
+      "pet.yoruichi-cat": {
+        "dx": 90,
+        "dy": 0
+      },
+      "pet.chappy": {
+        "dx": 85.5,
+        "dy": 0
+      },
+      "pet.kon": {
+        "dx": 89.7,
+        "dy": 0
+      },
+      "pet.wakame": {
+        "dx": 88.9,
+        "dy": 0
+      }
     }
   },
-  "hollow": {
-    "x": 486,
-    "y": 171,
-    "w": 88.39,
-    "h": 81.59,
-    "char": {
-      "x": 353,
-      "y": 123,
-      "w": 138,
-      "h": 142
+  "humanoid": {
+    "faction": "shinigami",
+    "tier": 3,
+    "foot": 421.4,
+    "feet": 259.2,
+    "tall": 123.6,
+    "autos": {
+      "pet.bone-crow": {
+        "dx": 57.8,
+        "dy": -83.9
+      },
+      "pet.hell-butterfly": {
+        "dx": 43.4,
+        "dy": -79.3
+      },
+      "pet.lost-soul": {
+        "dx": 34.9,
+        "dy": -79
+      },
+      "pet.solita-vista": {
+        "dx": 38.4,
+        "dy": -85.4
+      },
+      "pet.kukkapuro": {
+        "dx": 46.1,
+        "dy": 0
+      },
+      "pet.yoruichi-cat": {
+        "dx": 42.9,
+        "dy": 0
+      },
+      "pet.chappy": {
+        "dx": 32.4,
+        "dy": 0
+      },
+      "pet.kon": {
+        "dx": 42.7,
+        "dy": 0
+      },
+      "pet.wakame": {
+        "dx": 38.8,
+        "dy": 0
+      }
     }
   }
 }

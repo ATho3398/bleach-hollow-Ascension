@@ -102,7 +102,7 @@ describe('121장 1·2·3 배치판', () => {
   it('확정(고정) 칸을 누르면 안내만, 안내 문구', () => {
     expect(cellAction({ slot: 'prey-a', editable: false, selection: null, index: 2 })).toBe('info');
     expect(cellAction({ slot: 'prey-a', editable: false, selection: { kind: 'hand', tileId: 'x' }, index: 2 })).toBe('info');
-    expect(LOCKED_NOTE).toBe('고정 칸 — 바꿀 수 없다');
+    expect(LOCKED_NOTE).toBe('고정 칸 — 바꿀 수 없습니다');
   });
 
   it('놓인 칸은 이름 글자 없이 아이콘 + 칸 번호, 고정 칸은 자물쇠', () => {

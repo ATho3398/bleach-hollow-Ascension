@@ -2,6 +2,7 @@
 // .bha-lin 계열 클래스(색 변수 --bha-lin-color)를 그대로 쓰고 값만 속성 색으로 칠한다.
 import { elementAbbr, elementName, getElement, NORMAL_ELEMENT } from '../../data/elements';
 import { el } from './dom';
+import { startShineClock } from './shineClock';
 
 /** 속성 색 (CSS 값): `var(--bha-…)` */
 export function elementColor(id: string): string {
@@ -15,7 +16,7 @@ export function paintElement<T extends HTMLElement>(node: T, id: string | null |
 }
 
 /** 속성 로고 그림 (GDD 20-2 v6.446, 사용자 2026-12-07~08): 속성마다 32×32 원형 로고(속성색 원판 + 흰 붓글씨 한자 無火水土雷血毒虚) 90장 가로 띠 —
- *  3초에 한 번 광택 빛줄기가 지나간다(CSS steps). 그림 = public/art/el-<속성 id>.png (scripts/icons/element-logo.py 로 만듦) */
+ *  3초에 한 번 광택 빛줄기가 지나간다 — 모든 로고가 전역 시계 하나(shineClock.ts)로 같은 박자 (C.883). 그림 = public/art/el-<속성 id>.png (scripts/icons/element-logo.py 로 만듦) */
 const LOGO_BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 export const ELEMENT_LOGO_IDS: readonly string[] = ['normal', 'fire', 'water', 'earth', 'thunder', 'blood', 'poison', 'kyo'];
 export const elementLogoUrl = (id: string): string => `${LOGO_BASE}art/el-${id}.png`;
@@ -32,6 +33,7 @@ export function elementDot(id: string, factionId: string): HTMLElement {
   if (!wide && ELEMENT_LOGO_IDS.includes(id)) {
     d.classList.add('bha-eldot--logo');
     d.style.setProperty('--bha-eldot-img', `url("${elementLogoAbsUrl(id)}")`);
+    startShineClock(); // 광택은 전역 시계 하나로 모든 로고가 함께 (C.883)
   }
   d.setAttribute('aria-hidden', 'true');
   return d;

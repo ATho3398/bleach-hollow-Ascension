@@ -66,7 +66,7 @@ export function trainingHallCards(faction: FactionConfig, st: TrainingHallState,
   const A = faction.ascension;
   const cards: HallCard[] = [
     {
-      id: 'train', name: faction.training.title, line: H?.trainDesc ?? `${faction.liberation.name}의 힘을 길들인다.`,
+      id: 'train', name: faction.training.title, line: H?.trainDesc ?? `${faction.liberation.name}의 힘을 길들입니다.`,
       sub: `수련치 ${Math.min(st.points, st.pointsMax)}/${st.pointsMax}`, icon: 'i-practice', art: hallArt('train'),
       open: !st.trainLocked, lockText: st.trainLocked ? trainingLockedText(faction) : '', go: h.onTrain,
     },
@@ -78,7 +78,7 @@ export function trainingHallCards(faction: FactionConfig, st: TrainingHallState,
     });
   }
   cards.push({
-    id: 'practice', name: shownName(pickFaction(PRACTICE_DUMMY.name, faction.id)), line: H?.practiceDesc ?? '도감에서 만난 적을 불러 싸워 본다. 져도 잃는 것이 없다.',
+    id: 'practice', name: shownName(pickFaction(PRACTICE_DUMMY.name, faction.id)), line: H?.practiceDesc ?? '도감에서 만난 적을 불러 싸워 봅니다. 져도 잃는 것이 없습니다.',
     sub: `이번 생 ${st.practiceCount}판`, icon: 'i-attack', art: hallArt('practice'), open: true, lockText: '', go: h.onPractice,
   });
   return cards;

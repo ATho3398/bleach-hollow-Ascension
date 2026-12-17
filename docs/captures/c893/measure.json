@@ -1,0 +1,424 @@
+{
+  "hollow-pc": {
+    "rotated": false,
+    "inside": true,
+    "hits": {},
+    "rows": [
+      "hudname",
+      "bha-power",
+      "gauge:hp",
+      "gauge:hunger",
+      "gauge:cond",
+      "gauge:risk"
+    ],
+    "hud": {
+      "left": 12,
+      "top": 14,
+      "w": 138,
+      "h": 104
+    },
+    "name": "백련· 3단계",
+    "oldFootHp": false,
+    "oldHeadBox": false
+  },
+  "hollow-phone": {
+    "rotated": false,
+    "inside": true,
+    "hits": {},
+    "rows": [
+      "hudname",
+      "bha-power",
+      "gauge:hp",
+      "gauge:hunger",
+      "gauge:cond",
+      "gauge:risk"
+    ],
+    "hud": {
+      "left": 12,
+      "top": 14,
+      "w": 138,
+      "h": 104
+    },
+    "name": "백련· 3단계",
+    "oldFootHp": false,
+    "oldHeadBox": false
+  },
+  "hollow-portrait": {
+    "rotated": true,
+    "inside": true,
+    "hits": {},
+    "rows": [
+      "hudname",
+      "bha-power",
+      "gauge:hp",
+      "gauge:hunger",
+      "gauge:cond",
+      "gauge:risk"
+    ],
+    "hud": {
+      "left": 12,
+      "top": 14,
+      "w": 138,
+      "h": 104
+    },
+    "name": "백련· 3단계",
+    "oldFootHp": false,
+    "oldHeadBox": false
+  },
+  "hollow-wanderer-pc": {
+    "rotated": false,
+    "inside": true,
+    "hits": {},
+    "rows": [
+      "hudname",
+      "bha-power",
+      "gauge:hp",
+      "gauge:hunger",
+      "gauge:cond",
+      "gauge:risk"
+    ],
+    "hud": {
+      "left": 12,
+      "top": 14,
+      "w": 138,
+      "h": 104
+    },
+    "name": "백련· 3단계",
+    "oldFootHp": false,
+    "oldHeadBox": false
+  },
+  "hollow-wanderer-phone": {
+    "rotated": false,
+    "inside": true,
+    "hits": {},
+    "rows": [
+      "hudname",
+      "bha-power",
+      "gauge:hp",
+      "gauge:hunger",
+      "gauge:cond",
+      "gauge:risk"
+    ],
+    "hud": {
+      "left": 12,
+      "top": 14,
+      "w": 138,
+      "h": 104
+    },
+    "name": "백련· 3단계",
+    "oldFootHp": false,
+    "oldHeadBox": false
+  },
+  "shinigami-pc": {
+    "rotated": false,
+    "inside": true,
+    "hits": {},
+    "rows": [
+      "hudname",
+      "bha-power",
+      "gauge:hp",
+      "gauge:hunger",
+      "gauge:cond",
+      "gauge:risk"
+    ],
+    "hud": {
+      "left": 12,
+      "top": 14,
+      "w": 138,
+      "h": 104
+    },
+    "name": "백련· 3단계",
+    "oldFootHp": false,
+    "oldHeadBox": false
+  },
+  "shinigami-phone": {
+    "rotated": false,
+    "inside": true,
+    "hits": {},
+    "rows": [
+      "hudname",
+      "bha-power",
+      "gauge:hp",
+      "gauge:hunger",
+      "gauge:cond",
+      "gauge:risk"
+    ],
+    "hud": {
+      "left": 12,
+      "top": 14,
+      "w": 138,
+      "h": 104
+    },
+    "name": "백련· 3단계",
+    "oldFootHp": false,
+    "oldHeadBox": false
+  },
+  "shinigami-portrait": {
+    "rotated": true,
+    "inside": true,
+    "hits": {},
+    "rows": [
+      "hudname",
+      "bha-power",
+      "gauge:hp",
+      "gauge:hunger",
+      "gauge:cond",
+      "gauge:risk"
+    ],
+    "hud": {
+      "left": 12,
+      "top": 14,
+      "w": 138,
+      "h": 104
+    },
+    "name": "백련· 3단계",
+    "oldFootHp": false,
+    "oldHeadBox": false
+  },
+  "shinigami-wanderer-pc": {
+    "rotated": false,
+    "inside": true,
+    "hits": {},
+    "rows": [
+      "hudname",
+      "bha-power",
+      "gauge:hp",
+      "gauge:hunger",
+      "gauge:cond",
+      "gauge:risk"
+    ],
+    "hud": {
+      "left": 12,
+      "top": 14,
+      "w": 138,
+      "h": 104
+    },
+    "name": "백련· 3단계",
+    "oldFootHp": false,
+    "oldHeadBox": false
+  },
+  "shinigami-wanderer-phone": {
+    "rotated": false,
+    "inside": true,
+    "hits": {},
+    "rows": [
+      "hudname",
+      "bha-power",
+      "gauge:hp",
+      "gauge:hunger",
+      "gauge:cond",
+      "gauge:risk"
+    ],
+    "hud": {
+      "left": 12,
+      "top": 14,
+      "w": 138,
+      "h": 104
+    },
+    "name": "백련· 3단계",
+    "oldFootHp": false,
+    "oldHeadBox": false
+  },
+  "hollow-states-pc": {
+    "rotated": false,
+    "inside": true,
+    "hits": {},
+    "rows": [
+      "hudname",
+      "bha-power",
+      "gauge:hp",
+      "gauge:hunger",
+      "gauge:cond",
+      "gauge:risk",
+      "hudstates:2"
+    ],
+    "hud": {
+      "left": 12,
+      "top": 14,
+      "w": 138,
+      "h": 118
+    },
+    "name": "백련· 3단계",
+    "oldFootHp": false,
+    "oldHeadBox": false
+  },
+  "hollow-states3-phone": {
+    "rotated": false,
+    "inside": true,
+    "hits": {},
+    "rows": [
+      "hudname",
+      "bha-power",
+      "gauge:hp",
+      "gauge:hunger",
+      "gauge:cond",
+      "gauge:risk",
+      "hudstates:3"
+    ],
+    "hud": {
+      "left": 12,
+      "top": 14,
+      "w": 138,
+      "h": 118
+    },
+    "name": "백련· 3단계",
+    "oldFootHp": false,
+    "oldHeadBox": false
+  },
+  "hollow-dead-pc": {
+    "rotated": false,
+    "inside": true,
+    "hits": {},
+    "rows": [
+      "hudname",
+      "bha-power",
+      "gauge:hp",
+      "gauge:hunger",
+      "gauge:cond",
+      "gauge:risk",
+      "hudstates:1"
+    ],
+    "hud": {
+      "left": 12,
+      "top": 14,
+      "w": 138,
+      "h": 118
+    },
+    "name": "백련· 3단계",
+    "oldFootHp": false,
+    "oldHeadBox": false
+  },
+  "shinigami-dead-phone": {
+    "rotated": false,
+    "inside": true,
+    "hits": {},
+    "rows": [
+      "hudname",
+      "bha-power",
+      "gauge:hp",
+      "gauge:hunger",
+      "gauge:cond",
+      "gauge:risk",
+      "hudstates:1"
+    ],
+    "hud": {
+      "left": 12,
+      "top": 14,
+      "w": 138,
+      "h": 118
+    },
+    "name": "백련· 3단계",
+    "oldFootHp": false,
+    "oldHeadBox": false
+  },
+  "hollow-longname-pc": {
+    "rotated": false,
+    "inside": true,
+    "hits": {},
+    "rows": [
+      "hudname",
+      "bha-power",
+      "gauge:hp",
+      "gauge:hunger",
+      "gauge:cond",
+      "gauge:risk"
+    ],
+    "hud": {
+      "left": 12,
+      "top": 14,
+      "w": 138,
+      "h": 104
+    },
+    "name": "가나다라마바사· 3단계",
+    "oldFootHp": false,
+    "oldHeadBox": false
+  },
+  "tutorial-hollow-pc": {
+    "rotated": false,
+    "inside": true,
+    "hits": {},
+    "rows": [
+      "hudname",
+      "bha-power",
+      "gauge:hp",
+      "gauge:hunger",
+      "gauge:cond",
+      "gauge:risk"
+    ],
+    "hud": {
+      "left": 12,
+      "top": 14,
+      "w": 138,
+      "h": 104
+    },
+    "name": "시험· 1단계",
+    "oldFootHp": false,
+    "oldHeadBox": false
+  },
+  "tutorial-hollow-phone": {
+    "rotated": false,
+    "inside": true,
+    "hits": {},
+    "rows": [
+      "hudname",
+      "bha-power",
+      "gauge:hp",
+      "gauge:hunger",
+      "gauge:cond",
+      "gauge:risk"
+    ],
+    "hud": {
+      "left": 12,
+      "top": 14,
+      "w": 138,
+      "h": 104
+    },
+    "name": "시험· 1단계",
+    "oldFootHp": false,
+    "oldHeadBox": false
+  },
+  "tutorial-shinigami-pc": {
+    "rotated": false,
+    "inside": true,
+    "hits": {},
+    "rows": [
+      "hudname",
+      "bha-power",
+      "gauge:hp",
+      "gauge:hunger",
+      "gauge:cond",
+      "gauge:risk"
+    ],
+    "hud": {
+      "left": 12,
+      "top": 14,
+      "w": 138,
+      "h": 104
+    },
+    "name": "시험· 1단계",
+    "oldFootHp": false,
+    "oldHeadBox": false
+  },
+  "tutorial-shinigami-phone": {
+    "rotated": false,
+    "inside": true,
+    "hits": {},
+    "rows": [
+      "hudname",
+      "bha-power",
+      "gauge:hp",
+      "gauge:hunger",
+      "gauge:cond",
+      "gauge:risk"
+    ],
+    "hud": {
+      "left": 12,
+      "top": 14,
+      "w": 138,
+      "h": 104
+    },
+    "name": "시험· 1단계",
+    "oldFootHp": false,
+    "oldHeadBox": false
+  }
+}

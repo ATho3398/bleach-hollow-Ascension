@@ -6,8 +6,6 @@
       "targets": [
         "battle.tray"
       ],
-      "title": "블록 바: 눌러서 사용",
-      "body": "전투는 자동이고, 블록 바 {trayCapacity}칸에 생기는 블록을 톡 눌러 쓴다.\n색과 아이콘이 역할이다(아래 예시).",
       "sample": [
         "attack"
       ]
@@ -18,27 +16,20 @@
         "battle.tray"
       ],
       "practice": true,
-      "minBlocks": 3,
-      "title": "직접 해 보기: 블록 하나 써 보기",
-      "body": "이 단계부터 전투가 다시 흐르니 블록을 하나 눌러 써 본다.\n블록이 3개 모이면 [다음]이 열린다.",
-      "done": "블록을 썼다.\n블록이 3개 모이면 [다음]을 누른다."
+      "minBlocks": 3
     },
     {
       "id": "chain",
       "targets": [
         "battle.runrow",
         "battle.tray"
-      ],
-      "title": "같은 블록을 붙여서 {chainName}",
-      "body": "완전히 같은 블록이 나란히 붙어 있을 때 누르면 함께 발동해 {chainName}이(가) 된다(최대 {chainMax}).\n강공격 예고는 착탄 직전에 {roleNames.guard} 버튼으로 막고({roleNames.guard} 게이지가 다 차야 누를 수 있고 {guardSeconds}초만 막는다), {voidBlockName}은(는) 블록 자리를 빼앗는 손해 블록이다(피해는 일반 공격 수준, 쓰면 {riskGaugeName} ↑)."
+      ]
     },
     {
       "id": "liberation",
       "targets": [
         "battle.liberation"
-      ],
-      "title": "{liberation.baseName}, 그리고 {absorbActionName}",
-      "body": "{liberation.baseName} 게이지가 차면 아우라가 뿜어 나오는 캐릭터를 눌러 해방하고, {tier4}에 {ascensionName} 클리어 후 {liberation.name}(으)로 바뀐다.\n이기면 {absorbActionName}할 수 있고, 나머지는 [?] 도움말에서 다시 볼 수 있다."
+      ]
     }
   ],
   "script": [
@@ -46,9 +37,7 @@
       "id": "auto-intro",
       "targets": [
         "battle.hero"
-      ],
-      "title": "자동 공격",
-      "body": "일반 공격은 자동이다!\n따로 누르지 않아도 알아서 적을 공격한다."
+      ]
     },
     {
       "id": "guard-now",
@@ -57,18 +46,14 @@
       ],
       "avoid": [
         "@.bha-unit--foe .bha-hgauge--cast"
-      ],
-      "title": "강공격",
-      "body": "적의 강공격 게이지가 가득 찼다!\n{roleNames.guard}을(를) 눌러 보자."
+      ]
     },
     {
       "id": "guard-ok",
       "targets": [],
       "avoid": [
         "@.bha-unit--foe .bha-hgauge--cast"
-      ],
-      "title": "{roleNames.guard} 성공",
-      "body": "강공격을 막아 냈다!\n강적의 강공격은 때맞춰 {roleNames.guard}(으)로 막을 수 있다."
+      ]
     },
     {
       "id": "hurt",
@@ -78,41 +63,31 @@
       "avoid": [
         "battle.hp"
       ],
-      "title": "위기",
       "sample": [
         "attack"
-      ],
-      "body": "연달아 들어온 강공격에 체력이 얼마 남지 않았다.\n블록 스킬로 적을 더 빨리 쓰러뜨려 보자."
+      ]
     },
     {
       "id": "nice",
-      "targets": [],
-      "title": "좋아!",
-      "body": "블록 스킬을 잘 썼다!"
+      "targets": []
     },
     {
       "id": "lib-now",
       "targets": [
         "battle.liberation"
-      ],
-      "title": "{libName}",
-      "body": "{libName} 게이지가 가득 찼다! 캐릭터 주위가 빛나면 {libName}을(를) 쓸 수 있다.\n캐릭터를 눌러 {libName}해 보자."
+      ]
     },
     {
       "id": "lib-explain",
       "targets": [
         "battle.tray"
-      ],
-      "title": "{libName} 중",
-      "body": "{libName}하면 블록이 빨리 나온다.\n4단계 뒤 {ascName}까지 마쳐 {libFullName}이(가) 되면 공격 속도와 진화체만의 효과도 붙는다."
+      ]
     },
     {
       "id": "chain-use",
       "targets": [
         "battle.tray"
-      ],
-      "title": "{chainName}",
-      "body": "같은 블록이 모이면 {chainName}이(가) 발동해 더 강한 공격이 나간다(최대 {chainMax}개).\n{chainMax}{chainName} 블록을 써 보자."
+      ]
     }
   ],
   "recover": [
@@ -120,33 +95,26 @@
       "id": "dying",
       "targets": [
         "@.bha-prop--chest"
-      ],
-      "title": "빈사",
-      "body": "치명상을 입어 빈사가 됐고, 이대로 두면 죽는다.\n구급상자가 들어왔으니 {chestName}을(를) 열어 보자."
+      ]
     },
     {
       "id": "cure",
       "targets": [
         "@[data-item=\"med-cure\"]"
       ],
-      "title": "구급상자",
-      "body": "구급상자를 사용해 보자.",
       "stages": [
         {
           "targets": [
             "@[data-item=\"med-cure\"]"
-          ],
-          "body": "구급상자를 사용해 보자."
+          ]
         },
         {
           "targets": [
             "@.bha-itemdialog[data-item-dialog=\"med-cure\"] [data-act=\"use\"]"
           ],
-          "body": "구급상자를 사용해 보자.",
           "noCard": true
         }
-      ],
-      "done": "빈사가 풀렸다!"
+      ]
     },
     {
       "id": "to-spa",
@@ -155,29 +123,23 @@
         "@.bha-worldmap [data-place=\"spa\"]",
         "@.bha-spa__actor"
       ],
-      "title": "{spaName}",
-      "body": "빈사는 풀렸지만 체력은 아직 그대로다.\n{spaName}에서 체력을 회복해 보자.",
       "stages": [
         {
           "targets": [
             "@.bha-prop--outside"
-          ],
-          "body": "빈사는 풀렸지만 체력은 아직 그대로다.\n{spaName}에서 체력을 회복해 보자."
+          ]
         },
         {
           "targets": [
             "@.bha-worldmap [data-place=\"spa\"]"
-          ],
-          "body": "{spaName}(으)로 가 보자."
+          ]
         },
         {
           "targets": [
             "@.bha-spa__actor"
-          ],
-          "body": "체력이 차오른다."
+          ]
         }
-      ],
-      "done": "체력이 가득 찼다!"
+      ]
     },
     {
       "id": "fullness",
@@ -187,23 +149,18 @@
       "avoid": [
         "@.bha-room__status",
         "@.bha-room__hp"
-      ],
-      "title": "{fullnessName}",
-      "body": "{spaName}에서 쉬는 동안 배가 꺼져 {fullnessName}이(가) {fullnessNow}(으)로 줄었다.\n{fullnessName}이(가) 낮으면 컨디션이 떨어진다. {nestActionsShort.feed}(으)로 채워 주자."
+      ]
     },
     {
       "id": "feed",
       "targets": [
         "@.bha-homedock__carebtn--feed"
       ],
-      "title": "{nestActionsShort.feed}",
-      "body": "튜토리얼용 {foodName}을(를) 받았다. 먹이면 {fullnessName}이(가) 가득 찬다.\n{foodName}을(를) 먹여 보자.",
       "stages": [
         {
           "targets": [
             "@.bha-homedock__carebtn--feed"
-          ],
-          "body": "튜토리얼용 {foodName}을(를) 받았다. 먹이면 {fullnessName}이(가) 가득 찬다.\n{foodName}을(를) 먹여 보자."
+          ]
         },
         {
           "targets": [
@@ -213,16 +170,14 @@
             "@.bha-homedock__tray--food",
             "@.bha-room__status",
             "@.bha-room__hp"
-          ],
-          "body": "튜토리얼용 {foodName}을(를) 받았다. 먹이면 {fullnessName}이(가) 가득 찬다.\n{foodName}을(를) 먹여 보자."
+          ]
         }
       ],
       "avoid": [
         "@.bha-room__status",
         "@.bha-room__hp",
         "@.bha-room__bubble"
-      ],
-      "done": "배가 든든해졌다."
+      ]
     }
   ]
 }

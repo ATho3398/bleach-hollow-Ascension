@@ -1,0 +1,17 @@
+{
+  "shots": [
+    "01-bag-gear-list.png",
+    "02-quincy-detail.png"
+  ],
+  "errors": [],
+  "checks": {
+    "list": [
+      "gear-armor-spr.png",
+      "gear-armor-spr.png",
+      "gear-armor-hp.png",
+      "gear-armor.png",
+      "gear-armor-spr.png"
+    ],
+    "detail": 4
+  }
+}

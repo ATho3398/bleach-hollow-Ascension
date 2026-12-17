@@ -99,10 +99,10 @@ describe('91장 강화·장착·판매 (보관함)', () => {
     const s = newSaveData('hollow', 0);
     const rare = grantGear(s.shared.gear, shoes(), 1)!;
     expect(enhanceCost(rare)).toBeNull();
-    expect(enhanceGearItem(s, rare.uid)).toEqual({ ok: false, reason: '강화는 전설 장비만 할 수 있다' });
+    expect(enhanceGearItem(s, rare.uid)).toEqual({ ok: false, reason: '강화는 전설 장비만 할 수 있습니다' });
     const it = grantGear(s.shared.gear, { kind: 'accessory', grade: 'legendary', star: 1, stats: { atk: 10 }, legend: 'lg-substitute-badge' }, 1)!;
     expect(enhanceCost(it)).toBeNull();
-    expect(enhanceGearItem(s, it.uid)).toEqual({ ok: false, reason: '전설은 공통 효과 줄마다 강화한다' });
+    expect(enhanceGearItem(s, it.uid)).toEqual({ ok: false, reason: '전설은 공통 효과 줄마다 강화합니다' });
     expect([0, 1, 3, 5].map((p) => gearStatsOf({ stats: { int: 3 }, plus: p }).int)).toEqual([3, 4, 6, 8]); // 옛 강화 배율 함수는 그대로 (작은 값은 단계마다 최소 +1)
   });
 
@@ -127,7 +127,7 @@ describe('91장 강화·장착·판매 (보관함)', () => {
     expect(s.shared.tradeCoins).toBe(GX.sellGold.normal);
     s.activeExpedition = {} as SaveData['activeExpedition'];
     expect(equipGearItem(s, b.uid, 'acc1')).toBeNull();
-    expect(inventoryOf(s, H).find((e) => e.id === c.uid)!.lock).toBe('모험 중에는 바꿀 수 없다');
+    expect(inventoryOf(s, H).find((e) => e.id === c.uid)!.lock).toBe('모험 중에는 바꿀 수 없습니다');
   });
 
   it('보관함 장비 탭: 낀 것 먼저 · 이름 "등급 옵션 칸이름" · 등급·낀 칸 정보 · 줄 문구', () => {
@@ -218,6 +218,7 @@ describe('91장 얻는 법 (원정 드롭·기본 상점·우라하라)', () => 
 
   it('귀환 정산: 드롭 장비 → 보관함(런 로그 get, 지고 와도) · 가득이면 바로 판 골드(autoSell)', () => {
     const save = newSaveData('hollow', 0);
+    { save.shared.unlocks.gear = 0; save.shared.unlocks.weapon = 0; } // C.840: 장비·무기 해금 뒤 (해금 전엔 드롭 없음)
     const exp = createExpedition({ factionId: 'hollow', seed: 3, hunger: 20, condition: 80, deck: [], build: save.build, evolution: save.evolution });
     Object.assign(exp, { phase: 'ended', outcome: 'defeated', endReason: 'battle-lost', lapsCompleted: 1, gearFinds: [{ roll: shoes(), lap: 1, from: 'elite' }] });
     recordExpedition(save, exp, 50);
@@ -237,7 +238,7 @@ describe('91장 얻는 법 (원정 드롭·기본 상점·우라하라)', () => 
     const s = newSaveData('hollow', 0);
     const rows = goldRows(s, H).filter((r) => getGoldItem(r.id)?.kind === 'gear');
     expect(rows.map((r) => [r.name, r.price])).toEqual([['노멀 방어구', GX.shopPrice], ['일반 장신구', GX.shopPrice]]);
-    s.shared.tradeCoins = 500;
+    s.shared.tradeCoins = GX.shopPrice; // C.915 장비 상점 30000
     expect(buyShopItem(s, H, 'gear-armor', 9, () => 0)).toMatchObject({ ok: false, reason: '아쥬커스 진화 후 해방' }); // 241-0 수정: 장비 = 3단계
     s.evolution.tierIndex = 2;
     checkUnlocks(s, 1); // C.403: 해금은 진화 때 저장된다 (engine/unlocks)

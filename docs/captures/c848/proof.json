@@ -1,0 +1,97 @@
+{
+  "errors": [],
+  "facts": {
+    "01-1-1-map.png": {
+      "elites": {
+        "1-1": 0,
+        "1-2": 0,
+        "1-3": 1,
+        "1-4": 1
+      },
+      "kinds": "exit,battle,path,battle,start,boss,battle,path,battle,start"
+    },
+    "02-ch1-gate.png": {
+      "log": [
+        {
+          "id": "1-1",
+          "end": "map-clear",
+          "steps": 32,
+          "tier": 0,
+          "gated": true,
+          "waits": false,
+          "pending": false
+        },
+        {
+          "id": "1-2",
+          "end": "map-clear",
+          "steps": 62,
+          "tier": 0,
+          "gated": true,
+          "waits": true,
+          "pending": false
+        }
+      ],
+      "growth": {
+        "newTraits": 0,
+        "evolvedTo": null,
+        "evolveGate": "1챕터를 모두 클리어하면 진화할 수 있다",
+        "newTitles": []
+      },
+      "root": "bha-lcd__view",
+      "note": "1챕터를 모두 클리어하면 진화할 수 있다"
+    },
+    "03-ch1-clear-evolve.png": {
+      "log": [
+        {
+          "id": "1-1",
+          "end": "map-clear",
+          "steps": 32,
+          "tier": 0,
+          "gated": true,
+          "waits": false,
+          "pending": false
+        },
+        {
+          "id": "1-2",
+          "end": "map-clear",
+          "steps": 62,
+          "tier": 0,
+          "gated": true,
+          "waits": true,
+          "pending": false
+        },
+        {
+          "id": "1-3",
+          "end": "map-clear",
+          "steps": 92,
+          "tier": 0,
+          "gated": true,
+          "waits": true,
+          "pending": false
+        },
+        {
+          "id": "1-4",
+          "end": "map-clear",
+          "steps": 116,
+          "tier": 0,
+          "gated": false,
+          "waits": false,
+          "pending": true
+        }
+      ],
+      "pending": {
+        "hunger": 11.800000000000002,
+        "condition": 86,
+        "runId": 4
+      },
+      "evoEl": [
+        "bha-app bha-evolve bha-v2 bha-evolvev2",
+        "bha-evolve__burst",
+        "bha-evolve__crack has-fig is-pixel",
+        "bha-evolve__fig bha-evolve__fig--px",
+        "bha-pxfx bha-evolve__px"
+      ],
+      "screen": "room>evolve-cutscene!"
+    }
+  }
+}

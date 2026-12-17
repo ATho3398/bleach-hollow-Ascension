@@ -2,7 +2,7 @@
 // 종족 필드로 목록을 거르므로 코드에 종족 이름이 들어가지 않는다. 'all' = 모든 종족 공용.
 // 성별 (GDD 114장, C.188): 여성 그림은 같은 키 뒤에 `-f` — 스킨 `skin-<id>-f.png`(폴더면 `skin-<id>-f/`), 진화체 `char-<종족>-<단계>-f.png`. 남성 = 지금 이름 그대로.
 //   여성이고 종족 설정 genderLookFromTier 단계 이상일 때만 `-f` 를 먼저 찾고, 없으면 지금 그림(남성)으로 보인다. 그 전 단계는 남녀 같은 그림(`-f` 를 넣어도 안 쓴다).
-import { getFaction } from '../factions'; // 히든 '폭주' 외형 이름 = 종족 설정 frenzyName (C.213, GDD 136장 2 — 옛 이름 폐기)
+import { FACTIONS, getFaction } from '../factions'; // 히든 '폭주' 외형 이름 = 종족 설정 frenzyName (C.213, GDD 136장 2 — 옛 이름 폐기)
 import { TRANSCENDENTS, type TranscendentDef, type TranscendentHumanSkinDef } from '../transcendents';
 
 export interface SkinDef {
@@ -28,8 +28,15 @@ export interface SkinDef {
   tier?: number;
   /** 한정 스킨의 중분류 */
   limited?: LimitedSub;
-  /** 색 묶음 (v6.044 '색상은 상세 창에서'): 같은 group 의 스킨은 목록에 한 칸 + 상세 창 색 칩. variant = 색 id(속성 id — 견본 색은 속성 색 토큰) */
+  /** 숨은 조건 스킨 (GDD 15절 '속성 스킨', C.850): 이 속성을 흡수한 누적 수(진화 상태 lifeElementAbsorbs)가 기준(BALANCE.provisional.skinUnlock.elementAbsorbs)에 닿으면 홈에서 얻는다.
+   *  조건은 화면 어디에도 안 보인다 — 못 얻은 동안 스킨 탭에는 '???' 잠긴 칸만. 상점에서 팔지 않는다 */
+  unlockElement?: string;
+  /** 색 묶음 (v6.044 '색상은 상세 창에서'): 같은 group 의 스킨은 목록에 한 칸 + 상세 창 색 칩. variant = 색 id(속성 id — 견본 색은 속성 색 토큰, 종족 설정 skinColors 의 색 id) */
   look?: { group: string; groupName: string; variant: string };
+  /** 없앤 외형을 옛 세이브에서 입고 있었으면 대신 입히는 스킨 id (종족 설정 skinColors.replaces, C.884) — 불러올 때 바꾼다 */
+  replacedBy?: string;
+  /** 색 고르는 기본 스킨의 색 이름 (종족 설정 skinColors, C.875): 있으면 스킨 창 카드 하나 + 색 칩(고르면 바로 입음, 못 연 색 = 자물쇠 칩) */
+  colorName?: string;
 }
 
 export const SKIN_CLASSES = ['form', 'special', 'limited'] as const;
@@ -61,8 +68,20 @@ const BASE_SKINS: readonly SkinDef[] = [
   // 길리안 외눈형 (GDD 241-C 4, C.406): 숨은 모습 — 종족 설정 specialLooks 조건을 채우고 2단계로 진화하면 이 외형(종이인형 길리안 외눈 가면)
   { id: 'gilliancyclops', name: '길리안 외눈형', factionId: 'hollow', tentativeName: false, provisional: true, startOnly: true, tierLook: true, cls: 'form', tier: 2 },
 ];
+/** 시작 스킨·색 (GDD 15절 '시작 모습·색 고르기', C.850 → C.875 — 이름·조건 수치 provisional): 종족 설정 skinColors 의 색 하나 = 스킨 하나(0단계 덩치 색만 바꾼 그림, manifest skin.<id>).
+ *  같은 look.group 이라 스킨 창에는 카드 하나 + 색 칩 줄. element 가 있는 색 = 그 속성 누적 흡수로 열리는 색(unlockElement). 1단계 진화체 스킨이라 진화하면 단계 외형이 덮는다(시작 외형과 같은 규칙) */
+export function skinColorDefs(): SkinDef[] {
+  return FACTIONS.flatMap((f) => {
+    const sc = f.skinColors;
+    if (!sc) return [];
+    return sc.colors.map((c): SkinDef => ({ id: c.skin, name: `${c.name} ${sc.name}`, factionId: f.id, tentativeName: true, provisional: true, startOnly: true, cls: 'form', tier: sc.tier,
+      ...(c.element !== undefined ? { unlockElement: c.element } : {}), look: { group: sc.group, groupName: sc.name, variant: c.id }, colorName: c.name }));
+  });
+}
+const START_SKINS: readonly SkinDef[] = skinColorDefs();
+
 /** 아란칼(5단계) 외형 (GDD 54, C.110): 속성 8 × 칸 4 + 히든 4. 종족 설정 formLooks 가 진화체 id → 이 id 로 잇는다(그림 `skin-arr<속성><칸 a~d>.png`, 예 `skin-arrwaterb.png` = 물 2번 칸). 상점·스킨 패널·시작 추첨에는 안 나온다.
- *  그림은 C.187(GDD 113)에 전부 지웠다 — 지금은 5단계 진화체 그림(char-hollow-5)으로 보이고, 새 그림은 `public/art/` 에 같은 이름 파일만 넣으면 코드 수정 없이 붙는다 */
+ *  그림은 C.187(GDD 113)에 전부 지웠다 — C.892 에 5단계 진화체 그림(char-hollow-5)도 지워 자리 표시로 보이고, 새 그림은 `public/art/` 에 같은 이름 파일만 넣으면 코드 수정 없이 붙는다 */
 const ARRANCAR_ELEMENTS: readonly (readonly [string, string])[] = [['normal', '노멀'], ['water', '물'], ['fire', '불'], ['earth', '흙'], ['thunder', '뇌'], ['blood', '혈'], ['poison', '독'], ['kyo', '허무']];
 const ARRANCAR_SKINS: readonly SkinDef[] = [
   ...ARRANCAR_ELEMENTS.flatMap(([id, name]) => [1, 2, 3, 4].map((n): SkinDef => ({ id: `arr${id}${'abcd'[n - 1]}`, name: `아란칼 ${name} ${n}`, factionId: 'hollow', tentativeName: true, provisional: true, startOnly: true, tierLook: true, cls: 'form', tier: 5, look: { group: `arr${'abcd'[n - 1]}`, groupName: `아란칼 ${n}`, variant: id } }))),
@@ -77,8 +96,17 @@ const AJUCHAS_ELEMENT_SKINS: readonly SkinDef[] = AJUCHAS_MODEL_SKINS.flatMap((i
   return AJUCHAS_ELEMENT_NAMES.map(([el, name]): SkinDef => ({ ...base, id: `${id}${el}`, name: `${base.name}(${name})`, look: { group: id, groupName: base.name, variant: el } }));
 });
 
+/** 색 카드가 대신하는 옛 외형 (GDD 15절, C.884 — 사용자 2026-12-15 "호로 다른 색 다 빼고, 보라랑 속성별 색만 놔둬"): 종족 설정 skinColors.replaces 의 스킨은
+ *  retired(목록·추첨·상점 밖, 옛 세이브 id 읽기만) + replacedBy = 그 카드의 첫 색. 종족 이름으로 나누지 않는다 */
+function retireReplaced(list: readonly SkinDef[]): SkinDef[] {
+  return list.map((d) => {
+    const f = FACTIONS.find((x) => x.id === d.factionId && x.skinColors?.replaces?.includes(d.id));
+    return f ? { ...d, retired: true as const, replacedBy: f.skinColors!.colors[0]!.skin } : d;
+  });
+}
+
 /** 스킨 표 전부 (옛 세이브 읽기용 retired 포함 — getSkin 이 쓴다) */
-const ALL_SKINS: readonly SkinDef[] = [...BASE_SKINS, ...AJUCHAS_ELEMENT_SKINS, ...ARRANCAR_SKINS];
+const ALL_SKINS: readonly SkinDef[] = retireReplaced([...BASE_SKINS, ...START_SKINS, ...AJUCHAS_ELEMENT_SKINS, ...ARRANCAR_SKINS]);
 /** 목록에 나오는 스킨 (없앤 모델 retired 제외 — GDD 246장 2) */
 export const SKINS: readonly SkinDef[] = ALL_SKINS.filter((s) => !s.retired);
 
@@ -98,7 +126,7 @@ export function canWear(factionId: string, skinId: string | null | undefined): b
 }
 
 export function skinLabel(s: SkinDef): string {
-  return s.tentativeName ? `${s.name}(가칭)` : s.name;
+  return s.name; // '(가칭)' 꼬리표 없음 (C.769 — 게임 화면에 임시·가칭 표시 없음, 테스트 모드 포함)
 }
 
 /** 스킨의 그림 키 (files.ts 의 키 규칙: skin.<id> → skin-<id>) */
@@ -130,10 +158,11 @@ export function parseTierLookId(id: string | null | undefined): { tier: number; 
 }
 
 /** 이 종족의 단계 모델 칸 (1부터): 종족 단계 중 단계 외형 표(tierLooks)가 덮지 않는 단계 + 깬 뒤 그림 단계(ascension.lookChange·artTier).
- *  단계 외형 표가 있는 단계(호로 길리안·아쥬커스)는 그 외형들이 스킨 목록에 따로 있어 빼고, 이름은 종족 설정 단계 이름 */
+ *  단계 외형 표가 있는 단계(호로 길리안·아쥬커스)·색 카드 단계(skinColors.tier)는 그 외형들이 스킨 목록에 따로 있어 빼고, 이름은 종족 설정 단계 이름 */
 export function tierLookTiers(factionId: string): { tier: number; name: string }[] {
   const f = getFaction(factionId);
-  const out = f.tierNames.map((name, i) => ({ tier: i + 1, name })).filter((t) => !f.tierLooks?.[String(t.tier)]);
+  // 색 카드(종족 설정 skinColors, C.884)가 있는 단계도 뺀다 — 그 단계 기본 모습 = 색 카드 하나(옛 'n단계' 단계 모델 카드와 둘로 갈리던 것)
+  const out = f.tierNames.map((name, i) => ({ tier: i + 1, name })).filter((t) => !f.tierLooks?.[String(t.tier)] && f.skinColors?.tier !== t.tier);
   const A = f.ascension;
   if (A.lookChange && A.artTier !== undefined && A.artTier > f.tierNames.length) out.push({ tier: A.artTier, name: A.lookName ?? A.name });
   return out;

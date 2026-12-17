@@ -12,7 +12,7 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'u
 
 describe('180장 2 온천 가득 안내', () => {
   it('문구는 한 줄 토스트(마침표 없음)·2초', () => {
-    expect(SPA_FULL_TEXT).toBe('체력이 가득 찼다');
+    expect(SPA_FULL_TEXT).toBe('체력이 가득 찼습니다');
     expect(SPA_FULL_HOLD_MS).toBe(2000);
   });
   it('GDD v6.005: 가득 뒤 2초 머묾 알림 삭제 — 저절로 나올 때는 바로 방, 튜토리얼 회복 안내 중에는 카드 흐름이 정한다', () => {
@@ -38,11 +38,12 @@ describe('180장 2 온천 가득 안내', () => {
 
 describe('180장 3 먹이 배부름 약 ×1.6 → 235장 3유형 (C.387)', () => {
   const F = { basic: foodEffect('basic') };
-  it('유형별 (C.391 GDD 239장): 싸구려 4 · 일반 8 · 특식은 먹이마다, feedHunger 8, 한도 10분 3개(같은 먹이 2개)', () => {
+  it('유형별 (C.391 GDD 239장): 싸구려 4 · 일반 8 · 특식은 먹이마다, feedHunger 8, 한도 삭제 → 과식(C.915)', () => {
     expect((['snack', 'basic', 'hearty', 'tonic', 'feast'] as const).map((f) => foodEffect(f).hunger)).toEqual([4, 8, 8, 8, 40]);
     expect(BALANCE.provisional.nest.feedHunger).toBe(8);
     expect((['snack', 'basic', 'hearty', 'tonic', 'feast'] as const).map((f) => foodEffect(f).condition)).toEqual([0, 0, 0, 25, -15]);
-    expect(BALANCE.provisional.nest.feedLimit).toEqual({ max: 3, windowMinutes: 10, sameMax: 2 });
+    expect('feedLimit' in BALANCE.provisional.nest).toBe(false); // C.915 한도 삭제
+    expect(BALANCE.provisional.nest.overfeed).toEqual({ freeTimes: 2, bondLoss: 1, maxHpCut: 0.1 });
   });
   it('고기 1개를 먹이면 방 말풍선에 회복 수치가 없다 (GDD 201장 — 상태창 막대가 차오른다)', () => {
     for (const id of ['hollow', 'shinigami'] as const) {

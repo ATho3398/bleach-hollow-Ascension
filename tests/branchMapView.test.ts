@@ -42,7 +42,7 @@ describe('원정 화면 연결', () => {
     const v = src('src/ui/expeditionView.ts');
     expect(v).toContain('if (exp.branch) return render();');
     expect(v).toContain("case 'checkpoint':");
-    expect(v).toContain("'체크포인트 — 귀환할까?'");
+    expect(v).toContain("'체크포인트 — 귀환하시겠습니까?'");
   });
   it('다시 그릴 때 카드 창은 튀어나오는 애니 없음(is-steady) · 카드 창이 뜨면 걷는 화면 말풍선 숨김(has-map)', () => {
     const v = src('src/ui/expeditionView.ts');
@@ -53,11 +53,10 @@ describe('원정 화면 연결', () => {
     expect(css).toMatch(/\.bha-exp\.has-map \.bha-exp__msg \{ visibility: hidden; \}/);
   });
   it('모험 준비: 지도 모드면 이번 모험 타일 고르기(최대 picksMax) → 출발 때 pickBranchTiles · 끝 흐리게(C.601)', () => {
-    const p = src('src/ui/planView.ts');
-    expect(p).toContain('branchPickRow()');
+    const p = src('src/ui/planView.ts') + src('src/ui/bha/departRow.ts'); // C.839 출발 줄 = 공용 부품
+    expect(p).toContain('tiles: branchMode && !h.tilesLocked'); // C.790: 칩 줄 → [타일 배치] 버튼 + 고르기 창(tilePickView)
     expect(p).toContain('BALANCE.provisional.maze.picksMax');
     expect(p).toContain('pickBranchTiles(exp, branchPicked)');
-    expect(p).toContain('edgeCue(row)');
   });
   it('일반 모험 출발 = 미로 (branch: true) · 자동 모드 = 자동 흡수 (C.601)', () => {
     const a = src('src/ui/app.ts');

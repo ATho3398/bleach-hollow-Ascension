@@ -27,7 +27,7 @@ import { shownName } from './displayName';
 
 const BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 
-export const ILLUST_EMPTY_TEXT = '아직 일러스트가 없다 — 그림이 들어오면 여기에 모인다.';
+export const ILLUST_EMPTY_TEXT = '아직 일러스트가 없습니다 — 그림이 들어오면 여기에 모입니다.';
 export const ANIM_GROUP_LABEL: Record<AnimEntry['kind'], string> = { birth: '탄생', evolve: '진화', ascension: '각성', rebirth: '환생' };
 
 // ───────────────────────── 일러스트 ─────────────────────────
@@ -226,7 +226,7 @@ export function animView(root: HTMLElement, faction: FactionConfig, save: SaveDa
       nodes.push(dexCard({
         name, unknown: !s.seen, art: animArtBox(s.entry, fid, tierIndex, s.seen), marks: h('span', 'bha-chip', chip),
         cls: `bha-gallery__anim bha-gallery__anim--${s.group}`,
-        onOpen: () => (s.seen && s.entry ? play(s.entry) : itemDialog({ heading: `애니메이션 · ${ANIM_GROUP_LABEL[s.group]}`, name: '???', desc: '본 적 있는 연출만 다시 볼 수 있다.', art: animArtBox(null, fid, tierIndex, false), hero: true, cls: 'bha-dexmodal', actions: [] })),
+        onOpen: () => (s.seen && s.entry ? play(s.entry) : itemDialog({ heading: `애니메이션 · ${ANIM_GROUP_LABEL[s.group]}`, name: '???', desc: '본 적 있는 연출만 다시 볼 수 있습니다.', art: animArtBox(null, fid, tierIndex, false), hero: true, cls: 'bha-dexmodal', actions: [] })),
       }));
     }
   }

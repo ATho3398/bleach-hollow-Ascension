@@ -57,14 +57,14 @@ export function evItemDialog(faction: FactionConfig, save: SaveData, id: string,
   preview.dataset.evPreview = '';
   const useBtn = button({ label: '사용', variant: 'primary', onClick: () => use() });
   useBtn.dataset.act = 'ev-use';
-  const closeBtn = button({ label: '닫기', variant: 'ghost', onClick: close });
+  const closeBtn = button({ label: '닫기', onClick: close });
 
   const paintPreview = () => {
     const p = evItemPreview(save, id, stat, count);
     count = p.count;
     const sn = statName(stat, faction.id);
     if (p.max < 1) {
-      preview.textContent = owned() < 1 ? '가진 것이 없다' : it?.kind === 'book' ? `${sn} 노력치 상한 — 더 오르지 않는다` : `${sn} 깎을 노력치가 없다 (상한 밖 노력치·계승분은 안 깎는다)`;
+      preview.textContent = owned() < 1 ? '가진 것이 없습니다' : it?.kind === 'book' ? `${sn} 노력치 상한 — 더 오르지 않습니다` : `${sn} 깎을 노력치가 없습니다 (상한 밖 노력치·계승분은 안 깎습니다)`;
       useBtn.disabled = true;
       return;
     }
@@ -118,8 +118,8 @@ export function evItemDialog(faction: FactionConfig, save: SaveData, id: string,
     const r = useEvItems(save, id, stat, count);
     close();
     const sn = statName(stat, faction.id);
-    if (r.ok) showToast({ eyebrow: '가방', title: fixParticles(`${name}을(를) ${r.count}개 썼다`), meta: `${sn} 노력치 ${r.delta > 0 ? '+' : ''}${fmt(r.delta)}` }, 0, 2400);
-    else showToast({ eyebrow: '가방', title: '쓸 수 없다', meta: r.reason }, 0, 2400);
+    if (r.ok) showToast({ eyebrow: '가방', title: fixParticles(`${name}을(를) ${r.count}개 썼습니다`), meta: `${sn} 노력치 ${r.delta > 0 ? '+' : ''}${fmt(r.delta)}` }, 0, 2400);
+    else showToast({ eyebrow: '가방', title: '쓸 수 없습니다', meta: r.reason }, 0, 2400);
     if (r.ok) changed();
   };
 
@@ -169,9 +169,9 @@ function resetTicketDialog(faction: FactionConfig, save: SaveData, id: string, k
     const counted = evCounted(save.evolution);
     const rows = STAT_IDS.filter((s) => counted[s] > 0);
     can = owned > 0 && rows.length > 0 && !evItemLock(save);
-    if (owned < 1) preview.textContent = '가진 것이 없다';
+    if (owned < 1) preview.textContent = '가진 것이 없습니다';
     else if (evItemLock(save)) preview.textContent = evItemLock(save)!;
-    else if (rows.length === 0) preview.textContent = '깎을 노력치가 없다(상한 밖·계승분은 안 깎임)';
+    else if (rows.length === 0) preview.textContent = '깎을 노력치가 없습니다(상한 밖·계승분은 안 깎임)';
     else preview.replaceChildren(
       ...rows.flatMap((s, i) => [...(i > 0 ? [' · '] : []), el('b', '', statName(s, faction.id)), ` ${fmt(save.evolution.ev[s])} → ${fmt(save.evolution.ev[s] - counted[s])}`]),
       el('br'), el('small', 'bha-faint', `노력치 합 −${fmt(evTotal(counted))} · 1장 사용 (보유 ${owned})`),
@@ -185,7 +185,7 @@ function resetTicketDialog(faction: FactionConfig, save: SaveData, id: string, k
       const owned = save.evolution.abilities?.owned ?? {};
       const nameOf = (tid: string) => abilityIdLine(tid, owned[tid] ?? 1, faction.id)?.name ?? tid;
       pick = c.ids[0]!;
-      const paint = () => preview.replaceChildren(el('b', '', nameOf(pick)), ' 칸을 비운다'); // 한 줄만 (C.690 마스터AV 검수)
+      const paint = () => preview.replaceChildren(el('b', '', nameOf(pick)), ' 칸을 비웁니다'); // 한 줄만 (C.690 마스터AV 검수)
       pickRow.append(el('small', 'bha-faint', '특성'), seg(c.ids.map((tid) => ({ id: tid, label: nameOf(tid) })), pick, (tid) => { pick = tid; paint(); }, { small: true }));
       paint();
     }
@@ -194,21 +194,21 @@ function resetTicketDialog(faction: FactionConfig, save: SaveData, id: string, k
     close();
     if (kind === 'resetAll') {
       const r = useEvItems(save, id, STAT_IDS[0], 1);
-      if (r.ok) showToast({ eyebrow: '가방', title: fixParticles(`${name}을(를) 썼다`), meta: `노력치 합 ${fmt(r.delta)}` }, 0, 2400);
-      else showToast({ eyebrow: '가방', title: '쓸 수 없다', meta: r.reason }, 0, 2400);
+      if (r.ok) showToast({ eyebrow: '가방', title: fixParticles(`${name}을(를) 썼습니다`), meta: `노력치 합 ${fmt(r.delta)}` }, 0, 2400);
+      else showToast({ eyebrow: '가방', title: '쓸 수 없습니다', meta: r.reason }, 0, 2400);
       if (r.ok) changed();
       return;
     }
     const r = useTraitReset(save, pick);
-    if (r.ok) showToast({ eyebrow: '가방', title: fixParticles(`${name}을(를) 썼다`), meta: `${abilityIdLine(r.id, 1, faction.id)?.name ?? r.id} 칸을 비웠다` }, 0, 3200);
-    else showToast({ eyebrow: '가방', title: '쓸 수 없다', meta: r.reason }, 0, 2400);
+    if (r.ok) showToast({ eyebrow: '가방', title: fixParticles(`${name}을(를) 썼습니다`), meta: `${abilityIdLine(r.id, 1, faction.id)?.name ?? r.id} 칸을 비웠습니다` }, 0, 3200);
+    else showToast({ eyebrow: '가방', title: '쓸 수 없습니다', meta: r.reason }, 0, 2400);
     if (r.ok) changed();
   };
   const useBtn = button({ label: '사용', variant: 'primary', onClick: use });
   useBtn.dataset.act = 'ev-use';
   useBtn.disabled = !can;
   const actions = el('div', 'bha-modal__actions');
-  actions.append(button({ label: '닫기', variant: 'ghost', onClick: close }), useBtn);
+  actions.append(button({ label: '닫기', onClick: close }), useBtn);
   modal.append(el('h2', 'bha-modal__title', name), el('p', 'bha-modal__body bha-faint', evItemText(id, faction)), ...(pickRow.childNodes.length ? [pickRow] : []), preview, actions);
   layer.append(modal);
   getOverlayHost().append(layer);

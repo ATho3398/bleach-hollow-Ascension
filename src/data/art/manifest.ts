@@ -224,6 +224,8 @@ export const ART_MANIFEST: Readonly<Record<string, ArtEntry>> = {
   'skin.brute': { rig: 'brute-brown', scale: HOLLOW_BRUTE_SCALE },
   'skin.ghoul': { rig: 'brute-gray', scale: HOLLOW_BRUTE_SCALE },
   'skin.shackled': { rig: 'brute-red', scale: HOLLOW_BRUTE_SCALE },
+  // 시작 스킨·색 (GDD 15절 '시작 모습·색 고르기', C.850·C.875): 종족 설정 skinColors 의 색마다 그림(rig) — 0단계 덩치 색만 바꾼 그림(public/art/rig/humanoid/hb-start · hb-el-<속성>)
+  ...Object.fromEntries(FACTIONS.flatMap((f) => f.skinColors?.colors ?? []).map((c) => [`skin.${c.skin}`, { rig: c.rig, scale: HOLLOW_BRUTE_SCALE }])),
   'prop.door': {},
   'prop.altar': {},
   // 기본 훈련 인형 (GDD 8-9 v6.316, C.605): 전투 그림 = 방 수련장 짚 인형 그림(키 = practice.json dummyArt, 두 종족 같은 방 물건 키)
