@@ -12,7 +12,7 @@ import { getEnemy } from '../src/data/enemies';
 import { createExpedition, playExpedition, stageGoalWon } from '../src/engine/expedition';
 import { absorbFoeKindLabel } from '../src/ui/absorbView';
 import { subStepLabel } from '../src/ui/tutorialOverlay';
-import tutorial from '../src/data/help/tutorial.json';
+import { TUTORIAL_LINES } from '../src/data/tutorial';
 
 const H = 1_800_000_000_000;
 
@@ -55,7 +55,7 @@ describe('2번 흡수 화면 적 칸 종류', () => {
 
 describe('8번 튜토리얼', () => {
   it('4/8 카드가 막기 성공 뒤와 맞는 말(연달아 맞아서 없음, 네루 말투 ~유)', () => {
-    const txt = JSON.stringify(tutorial);
+    const txt = JSON.stringify(TUTORIAL_LINES); // C.918: 대사 = lines.json
     expect(txt).not.toContain('강공격을 연달아 맞아서');
     expect(txt).toContain('막았는데도 강공격이 계속 몰아쳐서 체력이 얼마 안 남았어유!');
   });

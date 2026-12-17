@@ -821,7 +821,10 @@ export function startApp(host: HTMLElement): void {
     const s = save;
     if (!guidePending(s.help, 'home-intro') || !firstRunPending(s)) return false;
     homeIntroOpen = true;
-    const { scenes, vars } = homeIntroScenes(faction);
+    const intro = homeIntroScenes(faction);
+    // 맨 앞 = 네루 환영 인사 (GDD 13-2, C.918): 새 세이브 첫 진입(홈 안내 차례)에만 — 다시 보기엔 없음. 대사 = lines.json welcome.*
+    const scenes: TutorialScene[] = [{ id: 'welcome', ...HOME_INTRO.welcome }, ...intro.scenes];
+    const vars = intro.vars;
     const total = scenes.length + 1;
     const show = (i: number): void => {
       const scene = scenes[i];

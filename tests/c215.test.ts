@@ -16,7 +16,7 @@ describe('137장 1 블록 타입(물리·혼합·특수, 물공) = 데이터 전
     for (const t of TRAITS) for (const f of FACTIONS) expect(traitDescription(t.id, f.id)).not.toMatch(/물리|혼합|\((?:특수) 공격 블록\)/);
   });
   it('도움말·능력 설명에 공격 분류 글자가 없다', () => {
-    for (const p of ['src/data/help/glossary.json', 'src/data/help/screens.json', 'src/data/help/tutorial.json', 'src/data/help/guides.json', 'src/data/evolution/abilities.json']) {
+    for (const p of ['src/data/help/glossary.json', 'src/data/help/screens.json', 'src/data/help/tutorial.json', 'src/data/help/guides.json', 'src/data/tutorial/lines.json', 'src/data/evolution/abilities.json']) { // C.918 대사 = lines.json
       expect(read(p), p).not.toMatch(/물리|혼합|공격 분류|물공|마공/);
     }
   });

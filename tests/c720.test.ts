@@ -1,5 +1,6 @@
 // C.720 검수 1208 고침 (GDD 6-2·5-5·14 v6.450): 결과 문장 '얻은 것은 모두 지킨다' 삭제 · 스테이지 결과 [둥지로] = 방 · 모험 준비 머리 = 스테이지·챕터 ·
 // 챕터 선택 잠긴 어려움 = 흐림 + 알림 · 우라하라 [판매] = 보통 격자 · [사기] 옆 '더 있음' · 설정 머리 상태 줄 삭제 · 설명 글 삭제 · isStandalone · 테스트 챕터 잠금 풀기
+import { GUIDES } from '../src/data/help';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { endReasonText } from '../src/ui/labels';
@@ -98,8 +99,8 @@ describe('C.720 #8·#9 설명 글 삭제', () => {
     expect(read('src/ui/identityView.ts')).not.toContain('IDENTITY_LATER_LINE');
   });
   it("도움말·타일 안내에 옛 '타일 배치'·'길에 놓' 설명이 없다", () => {
-    const guides = (JSON.parse(read('src/data/help/guides.json')) as { guides: Record<string, { body: string }[]> }).guides;
-    for (const id of ['tile-intro', 'tile-draw']) for (const c of guides[id]!) {
+    const guides = GUIDES; // C.918: 대사 = lines.json
+    for (const id of ['tile-intro', 'tile-draw'] as const) for (const c of guides[id]) {
       expect(c.body, id).not.toContain('[타일 배치] 탭'); // C.790: [타일 배치] = 모험 준비 버튼 이름(가져갈 타일 고르기)
       expect(c.body, id).not.toContain('길에 놓');
     }

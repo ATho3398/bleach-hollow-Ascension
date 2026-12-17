@@ -588,8 +588,6 @@ export interface FactionConfig {
   matchupText: { strong: string; weak: string };
   /** 진화 임박 알림 문구 (GDD 20-5 v4.1): 남은 걸음 20% / 10% 순간 한 번씩 */
   evolutionNearText: [string, string];
-  /** 튜토리얼 원정 흡수 직후 치명상 카드 (GDD 134장 2, C.211): 1~2장 */
-  tutorialWound: { title: string; body: string }[];
   /** 둥지 / 대원실 (GDD 7장) */
   nestName: string;
   /** 둥지 행동 이름 (GDD 7장): 먹이 / 재우기 / 교감(참백도 손질) */
@@ -833,8 +831,7 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
   const mt = (r.matchupText ?? {}) as Record<string, unknown>;
   if (!isString(mt.strong) || !isString(mt.weak)) errors.push('matchupText: { strong, weak } 문자열');
   if (!isStringTuple(r.evolutionNearText, 2)) errors.push('evolutionNearText: 문자열 2개');
-  const tw = r.tutorialWound;
-  if (!Array.isArray(tw) || tw.length < 1 || tw.length > 2 || !tw.every((c) => isRec(c) && isString(c.title) && isString(c.body))) errors.push('tutorialWound: { title, body } 1~2장');
+  if (r.tutorialWound !== undefined) errors.push('tutorialWound: 삭제됨 — 치명상 카드 대사는 src/data/tutorial/lines.json wound.N (C.918)');
   if (r.maxChain !== undefined && !(Number.isInteger(r.maxChain) && (r.maxChain as number) >= 1)) errors.push('maxChain: 1 이상 정수');
   if (r.emblem !== undefined && !isString(r.emblem)) errors.push('emblem: 비어 있지 않은 문자열이어야 한다');
   if (r.logo !== undefined && !isString(r.logo)) errors.push('logo: 비어 있지 않은 문자열이어야 한다');

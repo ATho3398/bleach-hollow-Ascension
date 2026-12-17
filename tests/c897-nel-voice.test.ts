@@ -2,19 +2,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FACTIONS } from '../src/data/factions';
-import { GUIDES, HOME_INTRO, TUTORIAL_SPEAKER, guideVars, helpVars, renderHelpText } from '../src/data/help';
-import tutorialJson from '../src/data/help/tutorial.json';
+import { GUIDES, HOME_INTRO, TUTORIAL_SCENES, TUTORIAL_SPEAKER, TUTORIAL_WOUND, guideVars, helpVars, renderHelpText } from '../src/data/help';
+import { TUTORIAL_LINES } from '../src/data/tutorial';
 import { fixParticles } from '../src/engine/josa';
 
-type Txt = { title?: string; body?: string; done?: string };
-function allTexts(f: (typeof FACTIONS)[number]): string[] {
-  const out: string[] = [];
-  const push = (x: Txt) => { for (const v of [x.title, x.body, x.done]) if (v) out.push(v); };
-  [...tutorialJson.scenes, ...tutorialJson.script, ...tutorialJson.recover].forEach(push);
-  Object.values(GUIDES).flat().forEach(push);
-  push(HOME_INTRO.intro); HOME_INTRO.items.forEach(push); push(HOME_INTRO.last);
-  f.tutorialWound.forEach(push);
-  return out;
+/** C.918: 튜토리얼·첫 안내 대사 전부 = lines.json 한 파일 (환영 인사·치명상 카드·따라 하기 단계 포함) */
+function allTexts(): string[] {
+  return TUTORIAL_LINES.map((l) => l.text);
 }
 /** 받침 번호 (0 = 받침 없음) */
 const jong = (ch: string) => (ch.charCodeAt(0) - 0xac00) % 28;
@@ -33,9 +27,10 @@ describe('C.897 네루 말투 문구', () => {
       // 앱·전투 화면이 넣는 값 (battleView scriptVars · app 회복/홈 안내 vars)
       libName: f.liberation.baseName, libFullName: f.liberation.name, ascName: f.ascension.name,
       chestName: '상자', spaName: '온천', fullnessNow: '50', foodName: '고기', careNames: '먹이·쓰다듬기',
+      outsideName: '밖으로', worldName: '월드맵', adventureName: '모험', // C.918: 홈 안내 따라 하기 단계(app homeIntroScenes vars)도 검사
     };
     let n = 0;
-    for (const s of allTexts(f)) {
+    for (const s of allTexts()) {
       const out = renderHelpText(s, vars);
       n++;
       expect(out, s).not.toMatch(/[{}]/);
@@ -46,10 +41,10 @@ describe('C.897 네루 말투 문구', () => {
   });
 
   it('네루 말투 반영 확인 (대표 문장)', () => {
-    expect(tutorialJson.scenes[0]!.title).toBe('블록 바를 톡 눌러유!');
+    expect(TUTORIAL_SCENES[0]!.title).toBe('블록 바를 톡 눌러유!');
     expect(GUIDES['first-absorb'][5]!.title).toBe('첫 {absorbActionName}(이)에유!');
     expect(HOME_INTRO.last.body).toBe('자아~~! 이제 모험을 떠나 봐유!');
-    for (const f of FACTIONS) expect(f.tutorialWound[0]!.title).toBe('겨우 이겼어유~~!');
+    expect(TUTORIAL_WOUND[0]!.title).toBe('겨우 이겼어유~~!');
   });
 
   it('화자 = 네루 (데이터, 종족 무관) · 카드에 얼굴 칸', () => {

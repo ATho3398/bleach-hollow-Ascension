@@ -5,8 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { getFaction } from '../src/data/factions';
 import { riskText } from '../src/data/help/riskText';
-import { guideVars, helpVars, renderHelpText } from '../src/data/help/index';
-import guidesJson from '../src/data/help/guides.json';
+import { GUIDES, guideVars, helpVars, renderHelpText } from '../src/data/help/index';
 import { advance, chooseRelease, createExpedition, finishBattle, startBattle, type ExpeditionState } from '../src/engine/expedition';
 import { releaseEffect } from '../src/engine/absorb/risk';
 import { absorbDescLines, releaseDelta } from '../src/ui/absorbView';
@@ -56,7 +55,7 @@ describe('2 놓아주기 = 리스크 게이지 −1 (엔진은 원래 −release
     it(`${f.id}: 도움말 오르내림은 같은 −1, 첫 흡수 안내는 리스크 말 없음`, () => {
       const vars = { ...helpVars(f), ...guideVars(f) };
       expect(vars.releaseRelief).toBe(`−${RX.releaseRelief}`);
-      const cards = (guidesJson as unknown as { guides: Record<string, { body: string }[]> }).guides['first-absorb']!;
+      const cards = GUIDES['first-absorb']; // C.918: 대사 = lines.json
       const body = renderHelpText(cards[0]!.body, vars);
       expect(body).not.toContain(f.riskGaugeName); // 첫 흡수 안내 = 리스크 문장 없음 (GDD 197장 2, C.320)
       expect(body).not.toContain('영압 안정도'); // C.391 (GDD 239장): 놓아주기 줄 = '얻지 않고 놓아준다'

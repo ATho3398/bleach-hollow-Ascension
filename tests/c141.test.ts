@@ -71,7 +71,7 @@ describe('C.141', () => {
     expect(read('src/ui/lcdScreens.ts')).not.toContain('roadPlanner(');
   });
   it('85장 11: 도움말·화면 문구에 남은 "덱" 칸 안내가 없다 (타일 덱 → 가진 타일)', () => {
-    for (const f of ['src/data/help/guides.json', 'src/data/help/screens.json', 'src/data/help/tutorial.json', 'src/data/help/glossary.json']) expect(read(f)).not.toContain('덱');
+    for (const f of ['src/data/help/guides.json', 'src/data/help/screens.json', 'src/data/help/tutorial.json', 'src/data/help/glossary.json', 'src/data/tutorial/lines.json']) expect(read(f)).not.toContain('덱'); // C.918 대사 = lines.json
     for (const [f, w] of [['src/ui/hogyokuView.ts', '타일 덱'], ['src/ui/rebirthView.ts', '타일 덱'], ['src/ui/expeditionView.ts', "'덱 밖'"], ['src/ui/expeditionView.ts', '덱 보관']]) expect(read(f!)).not.toContain(w!);
   });
   it('86장: 상점은 카테고리 탭 + 카드 격자(2줄이 보이는 높이) + 구매 상세 창(수량·가격 버튼)', () => {

@@ -1,6 +1,7 @@
 // C.624 (GDD 13-1·13-5 v6.335): 튜토리얼 보상 = 노란 알림으로 보이고 그때 준다 · 튜토리얼 '한 번 마침' 공용 기록 = 계정 공용 키
 // 사용자 "튜토에서 첫끼니 먹으면, 튜토창으로 설명하고, 그러고 첫 식사 보상, 모든 일반 먹이 +3 이런식으로 그 노란 창으로 띄우고 음식 줘. 빈사 치료도 똑같이 약들 그런식으로 주고"
 import { readFileSync } from 'node:fs';
+import { RECOVER_SCENES } from '../src/data/help';
 import { describe, expect, it } from 'vitest';
 import { ACCOUNT_COMMON_KEYS, applyAccountToDevice, collectDevice, type CloudAccount } from '../src/cloudSave';
 import { BALANCE } from '../src/config/balance';
@@ -95,7 +96,7 @@ describe('튜토리얼 보상 = 노란 알림 때 지급 (C.624, GDD 13-5 v6.335
     expect(getFaction('hollow').nestActionsShort?.feed).toBe('식사'); // C.708 호로 = 사신 음식 용어
     expect(getFaction('shinigami').nestActionsShort?.feed).toBe('식사');
     // 첫 끼니 결과 카드 (먹는 연출 뒤 같은 카드가 결과로 바뀌고 [다음] → 알림)
-    const feed = (JSON.parse(readFileSync('src/data/help/tutorial.json', 'utf8')).recover as { id: string; done?: string }[]).find((x) => x.id === 'feed');
+    const feed = RECOVER_SCENES.find((x) => x.id === 'feed'); // C.918: 대사 = lines.json recover.feed.done
     expect(feed?.done).toBe('이제 배가 든든해유~~!'); // C.897 네루 말투
   });
 });

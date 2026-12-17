@@ -6,8 +6,6 @@
       "targets": [
         "battle.tray"
       ],
-      "title": "블록 바를 톡 눌러유!",
-      "body": "전투는 알아서 진행돼유! 블록 바 {trayCapacity}칸에 생기는 블록은 톡 눌러서 쓰는 거예유.\n색깔이랑 아이콘을 보면 무슨 역할인지 알 수 있어유(아래 예시를 봐유!).",
       "sample": [
         "attack"
       ]
@@ -18,27 +16,20 @@
         "battle.tray"
       ],
       "practice": true,
-      "minBlocks": 3,
-      "title": "블록 하나 써 봐유!",
-      "body": "이제 전투가 다시 시작돼유! 블록을 하나 눌러 봐유.\n블록이 3개 모이면 [다음]이 열린다구유!",
-      "done": "블록을 썼네유!\n블록이 3개 모이면 [다음]을 눌러유."
+      "minBlocks": 3
     },
     {
       "id": "chain",
       "targets": [
         "battle.runrow",
         "battle.tray"
-      ],
-      "title": "같은 블록을 붙여 {chainName}!",
-      "body": "똑같은 블록이 나란히 붙어 있을 때 누르면 한꺼번에 발동해서 {chainName}이(가) 돼유! (최대 {chainMax})\n강공격 예고가 뜨면 맞기 직전에 {roleNames.guard} 버튼으로 막아유! {roleNames.guard} 게이지가 꽉 차야 누를 수 있고, {guardSeconds}초 동안만 막아 준다구유. {voidBlockName}은(는) 블록 자리만 차지하는 손해 블록이에유. 피해는 일반 공격 수준이고, 쓰면 {riskGaugeName}도 올라가유!"
+      ]
     },
     {
       "id": "liberation",
       "targets": [
         "battle.liberation"
-      ],
-      "title": "{liberation.baseName}, 그리고 {absorbActionName}(이)에유!",
-      "body": "{liberation.baseName} 게이지가 차면 아우라가 뿜어져 나오는 캐릭터를 눌러 해방해유! {tier4}에 {ascensionName}까지 클리어하면 {liberation.name}(으)로 바뀌어유.\n전투에서 이기면 {absorbActionName}할 수 있어유. 나머지는 [?] 도움말에서 다시 볼 수 있구유!"
+      ]
     }
   ],
   "script": [
@@ -46,9 +37,7 @@
       "id": "auto-intro",
       "targets": [
         "battle.hero"
-      ],
-      "title": "자동 공격이에유!",
-      "body": "일반 공격은 자동이에유!\n아무것도 안 눌러도 알아서 적을 공격한다구유!"
+      ]
     },
     {
       "id": "guard-now",
@@ -57,18 +46,14 @@
       ],
       "avoid": [
         "@.bha-unit--foe .bha-hgauge--cast"
-      ],
-      "title": "강공격이 와유!",
-      "body": "으아아~~! 적의 강공격 게이지가 꽉 찼어유!\n얼른 {roleNames.guard}을(를) 눌러 봐유!"
+      ]
     },
     {
       "id": "guard-ok",
       "targets": [],
       "avoid": [
         "@.bha-unit--foe .bha-hgauge--cast"
-      ],
-      "title": "{roleNames.guard} 성공이에유!",
-      "body": "우와아~~! 강공격을 막았어유!\n강적의 강공격도 때를 맞춰 {roleNames.guard}(으)로 막을 수 있다구유!"
+      ]
     },
     {
       "id": "hurt",
@@ -78,41 +63,31 @@
       "avoid": [
         "battle.hp"
       ],
-      "title": "큰일 났어유~~!",
       "sample": [
         "attack"
-      ],
-      "body": "막았는데도 강공격이 계속 몰아쳐서 체력이 얼마 안 남았어유!\n얼른 블록 스킬을 써서 적을 쓰러뜨려 봐유!"
+      ]
     },
     {
       "id": "nice",
-      "targets": [],
-      "title": "잘했어유~~!",
-      "body": "블록 스킬을 아주 잘 썼어유!"
+      "targets": []
     },
     {
       "id": "lib-now",
       "targets": [
         "battle.liberation"
-      ],
-      "title": "{libName}",
-      "body": "{libName} 게이지가 꽉 찼어유! 캐릭터 주위가 빛나면 {libName}을(를) 쓸 수 있어유.\n캐릭터를 눌러서 {libName}해 봐유!"
+      ]
     },
     {
       "id": "lib-explain",
       "targets": [
         "battle.tray"
-      ],
-      "title": "{libName} 중이에유!",
-      "body": "{libName}하면 블록이 더 빨리 나와유!\n4단계 뒤에 {ascName}까지 마쳐서 {libFullName}이(가) 되면 공격 속도도 빨라지고 진화체만의 효과도 생겨유!"
+      ]
     },
     {
       "id": "chain-use",
       "targets": [
         "battle.tray"
-      ],
-      "title": "{chainName}",
-      "body": "같은 블록이 모이면 {chainName}이(가) 발동해서 더 강한 공격이 나가유! (최대 {chainMax}개)\n{chainMax}{chainName} 블록을 써 봐유!"
+      ]
     }
   ],
   "recover": [
@@ -120,33 +95,26 @@
       "id": "dying",
       "targets": [
         "@.bha-prop--chest"
-      ],
-      "title": "으아아~~! 빈사예유!",
-      "body": "치명상을 입어서 빈사가 됐어유! 이대로 두면 죽어유~~!!\n구급상자가 들어왔으니 얼른 {chestName}을(를) 열어 봐유!"
+      ]
     },
     {
       "id": "cure",
       "targets": [
         "@[data-item=\"med-cure\"]"
       ],
-      "title": "구급상자예유!",
-      "body": "얼른 구급상자를 써 봐유!",
       "stages": [
         {
           "targets": [
             "@[data-item=\"med-cure\"]"
-          ],
-          "body": "얼른 구급상자를 써 봐유!"
+          ]
         },
         {
           "targets": [
             "@.bha-itemdialog[data-item-dialog=\"med-cure\"] [data-act=\"use\"]"
           ],
-          "body": "얼른 구급상자를 써 봐유!",
           "noCard": true
         }
-      ],
-      "done": "휴우~~! 빈사가 풀렸어유!"
+      ]
     },
     {
       "id": "to-spa",
@@ -155,29 +123,23 @@
         "@.bha-worldmap [data-place=\"spa\"]",
         "@.bha-spa__actor"
       ],
-      "title": "{spaName}",
-      "body": "빈사는 풀렸는디유, 체력은 아직 그대로예유.\n{spaName}에서 체력을 회복해 봐유!",
       "stages": [
         {
           "targets": [
             "@.bha-prop--outside"
-          ],
-          "body": "빈사는 풀렸는디유, 체력은 아직 그대로예유.\n{spaName}에서 체력을 회복해 봐유!"
+          ]
         },
         {
           "targets": [
             "@.bha-worldmap [data-place=\"spa\"]"
-          ],
-          "body": "{spaName}(으)로 가 봐유!"
+          ]
         },
         {
           "targets": [
             "@.bha-spa__actor"
-          ],
-          "body": "체력이 차오르고 있어유!"
+          ]
         }
-      ],
-      "done": "체력이 꽉 찼어유~~!"
+      ]
     },
     {
       "id": "fullness",
@@ -187,23 +149,18 @@
       "avoid": [
         "@.bha-room__status",
         "@.bha-room__hp"
-      ],
-      "title": "{fullnessName}",
-      "body": "{spaName}에서 쉬는 동안 배가 꺼져서 {fullnessName}이(가) {fullnessNow}(으)로 줄었어유.\n{fullnessName}이(가) 낮으면 컨디션도 떨어져유. {nestActionsShort.feed}(으)로 채워 줘유!"
+      ]
     },
     {
       "id": "feed",
       "targets": [
         "@.bha-homedock__carebtn--feed"
       ],
-      "title": "{nestActionsShort.feed}",
-      "body": "튜토리얼용 {foodName}을(를) 받았어유! 먹이면 {fullnessName}이(가) 꽉 차유.\n{foodName}을(를) 먹여 봐유!",
       "stages": [
         {
           "targets": [
             "@.bha-homedock__carebtn--feed"
-          ],
-          "body": "튜토리얼용 {foodName}을(를) 받았어유! 먹이면 {fullnessName}이(가) 꽉 차유.\n{foodName}을(를) 먹여 봐유!"
+          ]
         },
         {
           "targets": [
@@ -213,16 +170,14 @@
             "@.bha-homedock__tray--food",
             "@.bha-room__status",
             "@.bha-room__hp"
-          ],
-          "body": "튜토리얼용 {foodName}을(를) 받았어유! 먹이면 {fullnessName}이(가) 꽉 차유.\n{foodName}을(를) 먹여 봐유!"
+          ]
         }
       ],
       "avoid": [
         "@.bha-room__status",
         "@.bha-room__hp",
         "@.bha-room__bubble"
-      ],
-      "done": "이제 배가 든든해유~~!"
+      ]
     }
   ]
 }

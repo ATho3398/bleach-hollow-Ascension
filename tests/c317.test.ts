@@ -1,6 +1,7 @@
 // C.317 (GDD 197장 1·2): 흡수 갈래 버튼 아래·설명 칸 리스크 줄 = 바뀔 때만('그대로' 줄 없음), 첫 흡수 연습 = 전부 숨김(놓아주기 포함).
 // 줄이 빠져도 버튼 높이 그대로(173장 2) = 빈 자리 줄(.bha-absorb__risk--none, visibility hidden)
 import { readFileSync } from 'node:fs';
+import { GUIDES } from '../src/data/help';
 import { describe, expect, it } from 'vitest';
 import { getFaction } from '../src/data/factions';
 import { advance, createExpedition, finishBattle, previewAbsorb, startBattle, type ExpeditionState } from '../src/engine/expedition';
@@ -69,8 +70,7 @@ describe('첫 흡수 연습 글 = 리스크 문장 없음 (C.320)', () => {
   it('연습 화면 오른쪽 글·first-absorb 안내 첫 장에 리스크 게이지 이름·releaseRelief 없음', () => {
     const gv = readFileSync('src/ui/guideView.ts', 'utf8');
     expect(gv).not.toContain('riskGaugeName}은(는) 그대로다');
-    const guides = JSON.parse(readFileSync('src/data/help/guides.json', 'utf8')) as { guides: Record<string, { body: string }[]> };
-    for (const c of guides.guides['first-absorb']!) {
+    for (const c of GUIDES['first-absorb']) { // C.918: 대사 = lines.json
       expect(c.body).not.toContain('{releaseRelief}');
       expect(c.body).not.toContain('{riskGaugeName}');
       expect(c.body).not.toContain('{stabilityName}'); // C.391 (GDD 239장): 영압 안정도 삭제

@@ -126,7 +126,7 @@ describe('C.425 붕옥 용어·얻는 곳 (GDD v6.015)', () => {
     const { HOGYOKU_TRACK_NAMES, HOGYOKU_MATERIAL_NAMES } = await import('../src/data/hogyoku');
     expect(HOGYOKU_TRACK_NAMES).toEqual({ soul: '세공', shard: '정제', essence: '주입' });
     expect(HOGYOKU_MATERIAL_NAMES).toEqual({ soul: '고순도 윤활제', shard: '혼백 여과기', essence: '영압 결정' });
-    for (const f of ['src/ui/hogyokuView.ts', 'src/ui/rebirthView.ts', 'src/ui/tutorialGoalsView.ts', 'src/data/help/guides.json']) for (const old of ['영혼 결정', '붕옥 파편', '공명의 정수']) expect(read(f), `${f} ${old}`).not.toContain(old);
+    for (const f of ['src/ui/hogyokuView.ts', 'src/ui/rebirthView.ts', 'src/ui/tutorialGoalsView.ts', 'src/data/help/guides.json', 'src/data/tutorial/lines.json']) for (const old of ['영혼 결정', '붕옥 파편', '공명의 정수']) expect(read(f), `${f} ${old}`).not.toContain(old);
   });
 
   it('사냥 드롭: 강적·보스 확정, 진 전투 없음, 같은 원정 = 같은 드롭', async () => {

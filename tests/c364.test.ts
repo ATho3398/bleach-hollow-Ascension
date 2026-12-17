@@ -89,7 +89,7 @@ describe('222장 3 대기 보상', () => {
 
 describe('222장 5 수련장 잠김 안내', () => {
   it("튜토리얼 끝 문구 = 지금 열리는 훈련 인형 + 수련 여는 단계 ('수련장에서 단련' 삭제)", () => {
-    const g = read('src/data/help/guides.json');
+    const g = read('src/data/tutorial/lines.json'); // C.918: 대사 = lines.json
     expect(g).not.toContain('수련장에서 단련');
     expect(g).toContain('{room.props.altar}의 훈련 인형으로 몸도 좀 풀어유'); // C.897 네루 말투
     // C.538(GDD 13절 v6.202): 다음 할 일 카드에서 수련 해금 문장 삭제 — 옛 기대값 expect(g).toContain('{training.title}은(는) {tier4}이(가) 되면 열린다.');

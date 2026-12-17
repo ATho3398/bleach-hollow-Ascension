@@ -1,5 +1,6 @@
 // C.126 안내 문구 줄바꿈(GDD 73장) · 첫 시작 탄생 연출(GDD 74장)
 import { readFileSync } from 'node:fs';
+import { GUIDES, TUTORIAL_SCENES } from '../src/data/help';
 import { describe, expect, it } from 'vitest';
 import { FACTIONS } from '../src/data/factions';
 import { BIRTH_FX_KINDS, parseFactionConfig } from '../src/engine/faction';
@@ -18,7 +19,7 @@ describe('73장 안내 문구 줄바꿈', () => {
   });
 
   it('첫 포식 갈래 = 카드 한 장에 하나씩 (GDD 245장 5 — 옛 C.235 한 장 목록): 갈래 이름이 제목, 그 버튼을 강조', () => {
-    const cards = JSON.parse(read('src/data/help/guides.json')).guides['first-absorb'] as { id: string; title: string; targets: string[]; body: string }[];
+    const cards = GUIDES['first-absorb']; // C.918: 대사는 lines.json 에서 채운 장면
     for (const m of ['both', 'trait', 'stat', 'none']) {
       const c = cards.find((x) => x.id === `mode-${m}`)!;
       expect(c.title).toBe(`{absorbModeNames.${m}}`);
@@ -29,19 +30,18 @@ describe('73장 안내 문구 줄바꿈', () => {
 
   it('안내·튜토리얼 문구: 한 줄에 문장이 둘 이상 이어 붙어 있지 않다 (문장마다 줄바꿈)', () => {
     for (const f of ['guides', 'tutorial']) {
-      const raw = JSON.parse(read(`src/data/help/${f}.json`)) as { guides?: Record<string, { body: string; done?: string }[]>; scenes?: { body: string; done?: string }[] };
-      const scenes = f === 'guides' ? Object.values(raw.guides!).flat() : raw.scenes!;
+      const scenes = f === 'guides' ? Object.values(GUIDES).flat() : TUTORIAL_SCENES; // C.918: 대사 = lines.json
       // C.897 (GDD 14절 v6.610): 네루 말투 문구(~유)는 사용자 문구 그대로 — 한 줄에 여러 문장 허용. 옛 말투로 남은 줄만 이 규칙
       for (const sc of scenes) for (const text of [sc.body, sc.done ?? '']) for (const line of text.split('\n')) if (!/유[!.~]/.test(line)) expect(line, line).not.toMatch(/\.\s+\S/);
     }
   });
 
   it('타일 안내(64장)·전투 튜토리얼 블록 바 역할도 항목마다 한 줄', () => {
-    const g = JSON.parse(read('src/data/help/guides.json')).guides;
+    const g = GUIDES; // C.918
     // C.235 (GDD 157장 5): 타일 안내는 카드당 2줄 — 굵은 이름 목록 줄 삭제
     for (const c of [...g['tile-intro'], ...g['tile-draw']]) expect(parseLines(c.body).length).toBeLessThanOrEqual(2);
     // C.171(GDD 100장 #40): 블록 바 역할은 본문 줄 대신 카드 안 샘플 블록으로 (C.174 GDD 105장: 막기·회복은 버튼이라 공격 하나)
-    const tray = (JSON.parse(read('src/data/help/tutorial.json')).scenes as { id: string; body: string; sample?: string[] }[]).find((s) => s.id === 'tray')!;
+    const tray = TUTORIAL_SCENES.find((s) => s.id === 'tray')!;
     expect(tray.sample).toEqual(['attack']);
   });
 

@@ -214,7 +214,7 @@ describe('C.407 241-C 10 문구 검수', () => {
     expect(iv).not.toMatch(/켜 두든|직접 돌았을 때|덜 돌았습니다/);
   });
   it("'깬 뒤'·'깨면' → '클리어 후'·'클리어하면' (화면 문구 — 이야기 대사 '가면을 깨는 자' 같은 말은 그대로)", () => {
-    for (const f of ['src/ui/planView.ts', 'src/data/help/glossary.json', 'src/data/help/tutorial.json', 'src/engine/gender.ts']) {
+    for (const f of ['src/ui/planView.ts', 'src/data/help/glossary.json', 'src/data/help/tutorial.json', 'src/data/tutorial/lines.json', 'src/engine/gender.ts']) { // C.918 대사 = lines.json
       const strings = read2(f).split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
       expect(strings, f).not.toMatch(/깨면|깬 뒤`|을\(를\) 깬/);
     }

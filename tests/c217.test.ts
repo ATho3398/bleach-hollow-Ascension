@@ -1,4 +1,5 @@
 // C.217 (GDD 139장 1): 탑 = 월드맵 장소. 모험 시작 화면 머리 탭에서 [탑] 삭제, 월드맵 홈 → 시장 → 모험 → 탑, 뒤로 = 월드맵, 잠김(사망·첫 모험 강제·해금 전)
+import { tutorialLine } from '../src/data/tutorial';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { FACTIONS } from '../src/data/factions';
@@ -42,7 +43,7 @@ describe('139장 1 탑 → 월드맵', () => {
     expect(read('src/ui/worldMapView.ts')).toContain("b.setAttribute('aria-description', reason);");
   });
   it('홈 안내 [밖으로] 카드에 탑도 (이름은 종족 설정에서)', () => {
-    expect(read('src/data/help/guides.json')).toContain('"body": "{worldName} 지도예유!\\n{adventureName}(으)로 떠나 봐유!"'); // 193장 8 (C.304): [밖으로] 카드는 첫 모험 카드 단계로 합침 — 하는 일 한 줄만(157장 5) // C.898 네루 말투(임시)
+    expect(tutorialLine('home.go.step2')).toBe('{worldName} 지도예유!\n{adventureName}(으)로 떠나 봐유!'); // C.918: 줄 id 로 // 193장 8 (C.304): [밖으로] 카드는 첫 모험 카드 단계로 합침 — 하는 일 한 줄만(157장 5) // C.898 네루 말투(임시)
     expect(read('src/ui/app.ts')).toContain('towerName: wm.places.tower');
   });
   it('ui-audit: 탑 = 월드맵에서 들어가는 화면', () => {

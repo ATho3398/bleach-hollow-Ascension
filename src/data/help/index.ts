@@ -10,6 +10,7 @@ import screensJson from './screens.json';
 import tutorialJson from './tutorial.json';
 import guidesJson from './guides.json';
 import speakerJson from './speaker.json';
+import { numberedCards, withLines } from '../tutorial';
 import { synergyName, tileName } from '../tiles';
 import { statName } from '../elements';
 import { GOLD_ITEMS } from '../shop';
@@ -68,19 +69,31 @@ export interface ScreenHelp {
   body: string;
 }
 
-export const TUTORIAL_SCENES: readonly TutorialScene[] = tutorialJson.scenes;
+// 대사(제목·본문·단계 문구)는 src/data/tutorial/lines.json 이 원본 (C.918) — 여기 JSON 은 배치(대상·단계·순서)만
+const lined = (prefix: string, arr: readonly { id: string }[]): TutorialScene[] => arr.map((x) => withLines(`${prefix}.${x.id}`, x) as unknown as TutorialScene);
+export const TUTORIAL_SCENES: readonly TutorialScene[] = lined('battle', tutorialJson.scenes);
 /** 첫 원정 첫 전투 각본의 설명 카드 (GDD 123장 5, C.199): 각본 단계 id(engine/combat/script) → 장면 */
-export const SCRIPT_SCENES: Readonly<Record<string, TutorialScene>> = Object.fromEntries(tutorialJson.script.map((x) => [x.id, x as TutorialScene]));
+export const SCRIPT_SCENES: Readonly<Record<string, TutorialScene>> = Object.fromEntries(lined('battle-script', tutorialJson.script).map((x) => [x.id, x]));
 /** 튜토리얼 원정 뒤 회복 안내 카드 (GDD 123장 5 수정 v5.280, C.199): 순서 그대로. 대상 '@선택자' = CSS 선택자 */
-export const RECOVER_SCENES: readonly TutorialScene[] = tutorialJson.recover;
+export const RECOVER_SCENES: readonly TutorialScene[] = lined('recover', tutorialJson.recover);
+/** 첫 흡수 뒤 치명상 카드 (GDD 13-4, C.211 → C.918 옛 종족 설정 tutorialWound): 1~2장, 종족 차이는 자리표시자로 */
+export const TUTORIAL_WOUND: readonly { title: string; body: string }[] = numberedCards('wound');
 export const GLOSSARY: readonly GlossaryTerm[] = glossaryJson.terms;
 export const SCREEN_HELPS: readonly ScreenHelp[] = screensJson.screens;
 /** 저장 상태 없이 그 화면 위에 뜨는 안내: 튜토리얼 흡수 화면(first-absorb) · 튜토리얼 미로 갈림길(first-junction — GDD 13-2 v6.333, C.617) */
 export type SceneGuideId = 'first-absorb' | 'first-junction';
 /** 한 번만 뜨는 안내 (C.120, GDD 64·67장): 안내 id → 장면 (SceneGuideId 는 저장 상태 없음) */
-export const GUIDES: Readonly<Record<TextGuideId | SceneGuideId, readonly TutorialScene[]>> = guidesJson.guides;
-/** 처음 켰을 때 홈 안내 (GDD 131장, C.207 → 193장 8 C.304 3장): 첫 카드(방·상태·체력) · 돌보기 카드(방에 있을 때만) · 마지막 첫 모험 카드 */
-export const HOME_INTRO: { intro: Omit<TutorialScene, 'id'>; items: readonly TutorialScene[]; last: Omit<TutorialScene, 'targets'> } = guidesJson.homeIntro;
+export const GUIDES: Readonly<Record<TextGuideId | SceneGuideId, readonly TutorialScene[]>> = Object.fromEntries(
+  Object.entries(guidesJson.guides).map(([k, v]) => [k, lined(k, v)]),
+) as unknown as Record<TextGuideId | SceneGuideId, readonly TutorialScene[]>;
+/** 처음 켰을 때 홈 안내 (GDD 131장, C.207 → 193장 8 C.304 3장): 첫 카드(방·상태·체력) · 돌보기 카드(방에 있을 때만) · 마지막 첫 모험 카드.
+ *  welcome = 맨 앞 네루 환영 인사 (GDD 13-2, C.918 — 새 세이브 첫 진입 때만, 다시 보기엔 없음) */
+export const HOME_INTRO: { welcome: Omit<TutorialScene, 'id'>; intro: Omit<TutorialScene, 'id'>; items: readonly TutorialScene[]; last: Omit<TutorialScene, 'targets'> } = {
+  welcome: withLines('welcome', { targets: [] as string[] }) as Omit<TutorialScene, 'id'>,
+  intro: withLines('home.intro', guidesJson.homeIntro.intro) as Omit<TutorialScene, 'id'>,
+  items: lined('home', guidesJson.homeIntro.items),
+  last: withLines(`home.${guidesJson.homeIntro.last.id}`, guidesJson.homeIntro.last) as unknown as Omit<TutorialScene, 'targets'>,
+};
 
 /** 안내 본문 자리표시자 (종족 설정 helpVars 에 더함): 시작 타일 이름·조합 예시·튜토리얼 수치 */
 export function guideVars(f: FactionConfig): Record<string, string> {

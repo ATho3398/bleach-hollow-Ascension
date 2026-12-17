@@ -33,6 +33,7 @@ describe('C.839 스테이지 창 출발 줄', () => {
   it('도움말·타일 안내 문구에 [출발 준비] 없음', () => {
     expect(read('src/data/help/screens.json')).not.toContain('[출발 준비]');
     expect(read('src/data/help/guides.json')).not.toContain('[출발 준비]');
+    expect(read('src/data/tutorial/lines.json')).not.toContain('[출발 준비]'); // C.918 대사 = lines.json
   });
   it('화면 증명: 호로·사신 × 1챕터 스테이지 4개 · 타일 0→3 · 다시 열기 — 버튼 rect 한 값, 넘침 없음, [출발] → 원정', () => {
     const p = JSON.parse(read('docs/captures/c839/proof.json')) as { errors: string[]; runs: Record<string, { stages: unknown[]; sameRects: boolean; after: { overflow: boolean[]; picked: string }; reopen: { picked: string }; afterGo: string }> };

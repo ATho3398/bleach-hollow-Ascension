@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fixParticles } from '../src/engine/josa';
 import { FACTIONS } from '../src/data/factions';
-import { guideVars, helpVars, renderHelpText } from '../src/data/help/index';
+import { HOME_INTRO, guideVars, helpVars, renderHelpText } from '../src/data/help/index';
 
 /** 폴더 아래 파일들 */
 function files(dir: string, ext: string): string[] {
@@ -69,7 +69,7 @@ describe('C.218 조사 전수 (GDD 140장 1)', () => {
   });
 
   it('사신 홈 안내 첫 장 = "여기가 바로 대원실이에유!" · 호로 = "둥지예유!" (C.897 네루 말투)', () => {
-    const intro = JSON.parse(readFileSync('src/data/help/guides.json', 'utf8')).homeIntro.intro as { body: string };
+    const intro = HOME_INTRO.intro; // C.918: 대사 = lines.json home.intro.body
     const body = (id: string) => renderHelpText(intro.body, { ...helpVars(FACTIONS.find((f) => f.id === id)!), ...guideVars(FACTIONS.find((f) => f.id === id)!) });
     expect(body('shinigami')).toContain('여기가 바로 대원실이에유!');
     expect(body('hollow')).toContain('여기가 바로 둥지예유!');

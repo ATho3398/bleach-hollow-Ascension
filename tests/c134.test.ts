@@ -1,5 +1,6 @@
 // C.134 (S-23, GDD 83장): 저장형 필살기 삭제 → 해방(영력 해방 · 레스렉시온/만해). 해방 게이지 = 옛 저장 게이지, 해방 블록 슬롯, 5단계 고유 효과
 import { readFileSync } from 'node:fs';
+import { tutorialLine } from '../src/data/tutorial';
 import { describe, expect, it } from 'vitest';
 import { useImmediateHits } from './helpers/hitDelay';
 import { BALANCE } from '../src/config/balance';
@@ -294,9 +295,9 @@ describe('83장 5번 화면·문구', () => {
   });
 
   it('튜토리얼·도움말: 저장 필살 설명이 해방으로 바뀌었다', () => {
-    for (const p of ['src/data/help/tutorial.json', 'src/data/help/glossary.json', 'src/data/help/screens.json']) {
+    for (const p of ['src/data/help/tutorial.json', 'src/data/tutorial/lines.json', 'src/data/help/glossary.json', 'src/data/help/screens.json']) { // C.918: 대사 = lines.json
       expect(src(p)).not.toMatch(/storedSkillName|저장 필살|storedChargesMax/);
     }
-    expect(src('src/data/help/tutorial.json')).toContain('{liberation.baseName}');
+    expect(tutorialLine('battle.liberation.title')).toContain('{liberation.baseName}'); // C.918: 줄 id 로
   });
 });

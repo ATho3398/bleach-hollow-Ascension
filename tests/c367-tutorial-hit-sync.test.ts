@@ -9,8 +9,8 @@ import {
 } from '../src/engine/combat';
 import { bodyLastHitMs, bodyLeadMs, bodySwingMs, cueHitMs, type AnimTiming } from '../src/ui/attackFx';
 import type { PixelPlan } from '../src/ui/pixelAttack';
+import { BATTLE_HELP_TARGETS, SCRIPT_SCENES } from '../src/data/help';
 import tutorial from '../src/data/help/tutorial.json';
-import { BATTLE_HELP_TARGETS } from '../src/data/help';
 
 const normal = getEnemy('test-a');
 const HD = (v: number, o: Partial<HitDelayParams> = {}): HitDelayParams => ({ basic: v, block: v, enemy: v, heavy: v, counter: v, ...o });
@@ -44,7 +44,7 @@ describe("224장 1: '일반 공격은 자동' 카드", () => {
     expect(s.script!.hits + (s.script!.stage === 'auto' ? 0 : 3)).toBeGreaterThan(0); // 자동 공격이 나갔다
   });
   it('카드 문구·대상: 내 캐릭터 옆(battle.hero), 종족 분기 없는 공용 문구, 지켜보기 단계 없음', () => {
-    const card = tutorial.script.find((x) => x.id === 'auto-intro')!;
+    const card = SCRIPT_SCENES['auto-intro']!; // 대사 = lines.json battle-script.auto-intro.* (C.918)
     expect(card.targets).toEqual(['battle.hero']);
     expect(card.body).toContain('자동');
     expect(BATTLE_HELP_TARGETS).toContain('battle.hero');

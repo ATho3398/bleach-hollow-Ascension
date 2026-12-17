@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { getFaction } from '../src/data/factions';
-import { renderHelpText, helpVars } from '../src/data/help';
+import { GUIDES, renderHelpText, helpVars } from '../src/data/help';
 import { absorbModeText, absorbRunLabel } from '../src/ui/absorbView';
 
 const read = (p: string) => readFileSync(p, 'utf8');
@@ -42,7 +42,7 @@ describe('화면 (172장 1·3)', () => {
 
 describe('튜토리얼 (172장 4)', () => {
   it('첫 흡수 안내 마지막 장 = 갈래 고르고 [흡수] 버튼 (GDD 245장 5 — 강조 대상은 그 버튼)', () => {
-    const g = JSON.parse(read('src/data/help/guides.json')).guides['first-absorb'].at(-1);
+    const g = GUIDES['first-absorb'].at(-1)!; // C.918: 대사 = lines.json
     expect(g.targets).toEqual(['@.bha-absorb__go']);
     for (const id of ['shinigami', 'hollow']) {
       const body = renderHelpText(g.body, helpVars(getFaction(id)));
