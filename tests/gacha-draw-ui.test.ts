@@ -18,9 +18,9 @@ describe('가챠 뽑기 창', () => {
   it('버튼 = 1회 · 10연속, 10연속 값 = 1회 × 10 (할인 없음)', () => {
     expect([...GACHA_DRAW_COUNTS]).toEqual([1, 10]);
     const s = tiles();
-    expect(gachaDrawState(s, H, 'tile-draw', 1)).toEqual({ n: 1, unit: TD, total: TD, reason: null });
-    expect(gachaDrawState(s, H, 'tile-draw', 10)).toEqual({ n: 10, unit: TD, total: TD * 10, reason: null });
-    expect(gachaDrawState(rich(), H, 'gacha-trait', 1)).toEqual({ n: 1, unit: TP, total: TP, reason: null });
+    expect(gachaDrawState(s, H, 'tile-draw', 1)).toEqual({ want: 1, n: 1, unit: TD, total: TD, reason: null });
+    expect(gachaDrawState(s, H, 'tile-draw', 10)).toEqual({ want: 10, n: 10, unit: TD, total: TD * 10, reason: null });
+    expect(gachaDrawState(rich(), H, 'gacha-trait', 1)).toEqual({ want: 1, n: 1, unit: TP, total: TP, reason: null });
   });
 
   it('골드 부족 = n회 값 기준 이유, 1회는 되고 10연속만 막힐 수 있다', () => {
@@ -33,15 +33,17 @@ describe('가챠 뽑기 창', () => {
     expect(gachaDrawState(s, H, 'tile-draw', 10).reason).toBe(`골드 ${TD * 10} 부족`);
   });
 
-  it('특성 풀이 뽑는 수보다 적으면 그 버튼만 막힘, 다 가지면 둘 다 "특성을 다 가졌습니다"', () => {
+  it('특성 10연속 = 남은 특성 수만큼만 뽑고 그만큼만 낸다(C.921 "남은 개수만큼"), 다 가지면 둘 다 "특성을 다 가졌습니다"', () => {
     const s = rich();
+    const unit = gachaDrawState(s, H, 'gacha-trait', 1).unit!;
     const left = DETACH_TRAITS.length;
-    if (left < 10) expect(gachaDrawState(s, H, 'gacha-trait', 10).reason).toBe(`남은 특성이 ${left}개뿐입니다`);
-    s.shared.traits = DETACH_TRAITS.slice(0, left - 1).map((t) => t.id);
-    expect(gachaDrawState(s, H, 'gacha-trait', 1).reason).toBeNull();
-    expect(gachaDrawState(s, H, 'gacha-trait', 10).reason).toBe('남은 특성이 1개뿐입니다');
-    expect(drawGacha(s, H, 'gacha-trait', 10).ok).toBe(false);
-    s.shared.traits = DETACH_TRAITS.map((t) => t.id);
+    expect(gachaDrawState(s, H, 'gacha-trait', 10)).toEqual({ want: 10, n: Math.min(10, left), unit, total: unit * Math.min(10, left), reason: null });
+    s.shared.traits = DETACH_TRAITS.slice(0, left - 2).map((t) => t.id);
+    const gold0 = s.shared.tradeCoins;
+    const r = drawGacha(s, H, 'gacha-trait', 10);
+    expect(r.ok && r.results.length).toBe(2);
+    expect(s.shared.traits).toHaveLength(left);
+    expect(s.shared.tradeCoins).toBe(gold0 - unit * 2);
     for (const n of GACHA_DRAW_COUNTS) expect(gachaDrawState(s, H, 'gacha-trait', n).reason).toBe('특성을 다 가졌습니다');
   });
 
@@ -87,7 +89,7 @@ describe('가챠 뽑기 창', () => {
   it('화면: 가챠 탭은 카드 2장 + 뽑기 창 버튼 2개(오른쪽 아래 줄) + 확인 창', () => {
     const v = readFileSync('src/ui/shopView.ts', 'utf8');
     expect(v).toContain("shopUi.tab === 'gacha' && shown.length > 0 ? gachaCards(shown)");
-    expect(v).toMatch(/key: `draw-\$\{st\.n\}`/);
+    expect(v).toMatch(/key: `draw-\$\{st\.want\}`/);
     expect(v).toContain('gachaConfirmText(row.name, n, total)');
   });
 });

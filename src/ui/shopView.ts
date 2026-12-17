@@ -361,20 +361,21 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       have: row.have ?? undefined,
       lock: states.every((s) => s.reason) ? states[0]!.reason : null,
       actions: states.map((st) => ({
-        key: `draw-${st.n}`,
-        label: () => `${st.n === 1 ? '1회 뽑기' : `${st.n}연속 뽑기`} · ${cur('gold')} ${st.total ?? '—'}`,
+        key: `draw-${st.want}`,
+        label: () => `${st.want === 1 ? '1회 뽑기' : `${st.want}연속 뽑기`}${st.n < st.want ? ` · 남은 ${st.n}회` : ''} · ${cur('gold')} ${st.total ?? '—'}`, // C.921 특성 = 남은 수만큼
         disabled: st.reason !== null, note: st.reason ?? undefined,
-        onClick: () => { close(); askDraw(row, st.n, st.total ?? 0); },
+        onClick: () => { close(); askDraw(row, st.want, st.n, st.total ?? 0); },
       })),
     });
   };
-  const askDraw = (row: ShopRow, n: number, total: number): void => {
+  const askDraw = (row: ShopRow, want: number, n: number, total: number): void => {
     const t = gachaConfirmText(row.name, n, total);
     const back = () => openGacha(row.id, true);
-    confirmDialog({ title: t.title, body: t.body, yes: '뽑기', no: '아니요', onYes: () => runDraw(row, n), onNo: back, onCancel: back });
+    confirmDialog({ title: t.title, body: t.body, yes: '뽑기', no: '아니요', onYes: () => runDraw(row, want), onNo: back, onCancel: back });
   };
-  const runDraw = (row: ShopRow, n: number): void => {
-    const r = drawGacha(save, faction, row.id, n);
+  const runDraw = (row: ShopRow, want: number): void => {
+    const r = drawGacha(save, faction, row.id, want);
+    const n = r.ok ? r.results.length : want;
     if (!r.ok) {
       showToast({ eyebrow: shopName(faction, kind), title: '뽑을 수 없습니다', meta: r.reason }, 0, 2600);
       return openGacha(row.id, true);
