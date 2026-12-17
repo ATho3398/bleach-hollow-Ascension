@@ -72,7 +72,7 @@ export interface ShopRow {
   worn?: boolean;
 }
 
-export type BuyResult = { ok: true; id: string; price: number; currency: ShopCurrency; detail: string; tile?: string; firstDraw?: boolean } | { ok: false; reason: string };
+export type BuyResult = { ok: true; id: string; price: number; currency: ShopCurrency; detail: string; tile?: string; firstDraw?: boolean; /** 특성 뽑기로 얻은 특성 id (가챠 결과 창) */ trait?: string } | { ok: false; reason: string };
 
 const wallet = (save: SaveData, c: ShopCurrency): number => (c === 'gold' ? save.shared.tradeCoins : save.shared.jade);
 const currencyName = (c: ShopCurrency): string => (c === 'gold' ? TRADE_CURRENCY_NAME : JADE_NAME);
@@ -480,7 +480,7 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
     }
     save.shared.tradeCoins -= price;
     record(save, id, 'gold', price, nowMs, tile ?? drawn);
-    return { ok: true, id, price, currency: 'gold', detail, ...(tile ? { tile } : {}), ...(firstDraw !== undefined ? { firstDraw } : {}) };
+    return { ok: true, id, price, currency: 'gold', detail, ...(tile ? { tile } : {}), ...(firstDraw !== undefined ? { firstDraw } : {}), ...(drawn ? { trait: drawn } : {}) };
   }
   const c = getCosmetic(id);
   if (!c || (c.category === 'skin' && !canWear(save.factionId, c.look)) || !shopVisible(c, save.shared.cosmetics, files)) return { ok: false, reason: '지금은 살 수 없는 품목입니다' };
