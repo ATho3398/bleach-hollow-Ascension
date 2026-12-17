@@ -848,7 +848,7 @@
           "@.bha-homedock__care"
         ],
         "title": "잘 돌봐 줘유!",
-        "body": "{careNames}(으)로 돌봐 주는 거예유!"
+        "body": "{careNames}(으)로 돌봐 주는 거예유!\n캐릭터를 톡 누르면 말을 걸어서 교감이 올라유!"
       }
     ],
     "last": {

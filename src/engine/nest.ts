@@ -89,7 +89,8 @@ export interface SpaEnd {
 
 /** 요청 대상 돌봄 (GDD 82장): 먹이는 요청제가 아니다 */
 export type CareAction = Exclude<NestAction, 'feed'>;
-export const CARE_ACTIONS: readonly CareAction[] = ['pet', 'sleep'];
+/** 요청을 내는 돌봄 = 재우기 하나 (C.914: 교감(쓰다듬기) 버튼 삭제 — 쓰다듬기 요청도 없음. 'pet' 은 옛 세이브 요청 값으로만 남고 tickCareRequest 가 지운다) */
+export const CARE_ACTIONS: readonly CareAction[] = ['sleep'];
 export interface CareRequest {
   action: CareAction;
   /** 요청이 사라지는 시각(ms). 놓쳐도 벌칙 없음 */
@@ -116,24 +117,24 @@ function careInterval(rand: () => number): number {
  * 돌봄 요청 시계 (GDD 82장). 방에 있을 때 주기적으로, 그리고 방을 열 때 부른다.
  *  - 요청이 유지 시간을 넘겼으면 사라진다(놓침, 벌칙 없음). 다음 시각 = 사라진 시각 + 간격.
  *  - 요청이 없고 다음 시각이 지났으면 새 요청 하나(지금부터 holdMinutes 유지). 오래 꺼 두었다 와도 하나만 생긴다.
- *  - 피곤이거나 컨디션이 sleepBelowCondition 미만일 때만 재우기를 청한다(GDD 243장 7 — 옛 sleepWeight 무작위 재우기 삭제: 컨디션 100에 '재워라'). 나머지는 쓰다듬기.
- *  - 터치를 싫어하는 중(touch 횟수 > likeCount, 마지막 터치 뒤 resetHours 안)이면 쓰다듬기 요청을 만들지 않는다(243장 7 — 다음 시각만 새로 잡는다).
+ *  - 피곤이거나 컨디션이 sleepBelowCondition 미만일 때만 재우기를 청한다(GDD 243장 7 — 옛 sleepWeight 무작위 재우기 삭제: 컨디션 100에 '재워라').
+ *    그 밖에는 요청 없이 다음 시각만 새로 잡는다(C.914 — 교감 버튼 삭제로 쓰다듬기 요청 없음. 옛 세이브의 쓰다듬기 요청은 바로 지운다).
  * 돌려주는 값: created = 새 요청이 생김, missed = 응답 못 한 요청이 사라짐 (오래 꺼 두었다 오면 둘 다 true 일 수 있다)
  */
 export function tickCareRequest(nest: NestState, nowMs: number, rand: () => number = Math.random): { created: boolean; missed: boolean } {
   let missed = false;
+  if (nest.careRequest && !CARE_ACTIONS.includes(nest.careRequest.action)) nest.careRequest = null; // 옛 쓰다듬기 요청 (C.914)
   if (nest.careRequest && nowMs >= nest.careRequest.until) {
     nest.nextCareAt = Math.max(nest.nextCareAt, nest.careRequest.until + careInterval(rand));
     nest.careRequest = null;
     missed = true;
   }
   if (!nest.careRequest && nowMs >= nest.nextCareAt) {
-    const action: CareAction = nest.tired || nest.condition < CR.sleepBelowCondition ? 'sleep' : 'pet';
-    if (action === 'pet' && touchDisliked(nest, nowMs)) {
+    if (!(nest.tired || nest.condition < CR.sleepBelowCondition)) {
       nest.nextCareAt = nowMs + careInterval(rand);
       return { created: false, missed };
     }
-    nest.careRequest = { action, until: nowMs + CR.holdMinutes * 60_000 };
+    nest.careRequest = { action: 'sleep', until: nowMs + CR.holdMinutes * 60_000 };
     return { created: true, missed };
   }
   return { created: false, missed };
@@ -448,11 +449,6 @@ export function touchNest(nest: NestState, nowMs: number): TouchOutcome | null {
   if (t.count <= TC.likeCount) nest.bond = Math.min(BX.max, nest.bond + TC.gain);
   else if (t.count > TC.likeCount + TC.dislikeCount) nest.bond = Math.max(0, nest.bond - TC.loss);
   const kind = t.count <= TC.likeCount ? 'like' : t.count <= TC.likeCount + TC.dislikeCount ? 'dislike' : 'hate';
-  // 싫다면서 쓰다듬어 달라지 않게 (GDD 243장 7): 살아 있던 쓰다듬기 요청은 거둔다 — 다음 요청은 평소 간격 뒤(그때도 싫어하는 중이면 또 미룸)
-  if (kind !== 'like' && nest.careRequest?.action === 'pet') {
-    nest.careRequest = null;
-    nest.nextCareAt = nowMs + CR.intervalMinutes[0] * 60_000;
-  }
   return { kind, n: t.count, bond: nest.bond - before };
 }
 

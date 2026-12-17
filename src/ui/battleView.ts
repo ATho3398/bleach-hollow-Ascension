@@ -16,7 +16,7 @@ import { absorbReasons } from '../engine/absorb';
 import {
   BASIC_SKILL_ID, blockEffect, blockElementOf, isBasicBlockId, isFormBlockUse, canLiberate, chainGroupsOf, comboOf, sourceOf, drainCombatEvents, elapsedSeconds, LIBERATION_GAUGE_MAX, liberationActive, maxChain, runsOf, step, timeLeftSeconds,
   type Block, type CombatEvent, type HitCategory, type ElemHit, type CombatInput, type CombatParams, type CombatState,
-  canGuard, canUseGear, canUseItem, halted as combatHalted, spawnGaugeOf, voidChanceOf, kitBlockOf, kitCounterOpen, kitEvadeBuffSecondsLeft,
+  canGuard, canUseGear, canUseItem, halted as combatHalted, voidChanceOf, kitBlockOf, kitCounterOpen, kitEvadeBuffSecondsLeft,
   scriptAck, scriptLand, scriptPrompt, scriptStep, scriptWaitOf, SCRIPT_STAGES,
   kitRiskOf,
   kitMasteryOn,
@@ -736,20 +736,9 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   guardBtn.meta.replaceWith(guardBar);
   const itemBtn = actBtn('item', 'i-heal', '소모품');
   const gearBtn = actBtn('gear', 'i-attack', '장비');
-  // 블록 생성 게이지 (GDD 178장 1·2): [막기] 왼쪽, 같은 알약 모양. 버튼이 아니라 표시(누르지 않는다·초점 대상 아님).
-  // 엔진의 실제 생성 타이머·간격(spawnGaugeOf)을 읽어 차오른다. 블록 바 가득 = 가득·흐림, 봉인 = 자물쇠·회색·남은 초 (블록 칸은 덮지 않는다)
-  const spawnPill = el('div', 'bha-panel bha-v2role bha-v2role--spawn');
-  const spawnIcon = el('span', 'bha-v2role__ico');
-  spawnIcon.append(icon('i-deck'));
-  const spawnSealIcon = el('span', 'bha-v2role__ico bha-v2role__ico--seal');
-  spawnSealIcon.append(icon('i-seal'));
-  const spawnBar = el('span', 'bha-v2role__bar');
-  const spawnFill = el('i');
-  spawnBar.append(spawnFill);
-  const spawnMeta = el('span', 'bha-v2role__meta bha-v2role__meta--spawn');
-  spawnPill.append(spawnIcon, spawnSealIcon, el('span', 'bha-v2role__name bha-v2role__name--block', '블록'), el('span', 'bha-v2role__name bha-v2role__name--seal', '봉인'), spawnBar, spawnMeta);
+  // 블록 생성 게이지는 삭제 (C.914 사용자 2026-12-17 "전투에서 블록 생성 속도 뜨는거 필요없나 싶다. 그냥 로드할 이미지만 늘어나고. 전투화면에서 없애") — 엔진 생성 타이머는 그대로, 봉인은 내 쪽 봉인 게이지
   const roles = el('div', 'bha-v2roles is-alone'); // 해방 카드가 캐릭터로 옮겨 가 버튼 줄은 오른쪽 끝 (C.216)
-  roles.append(spawnPill, guardBtn.root, itemBtn.root, gearBtn.root);
+  roles.append(guardBtn.root, itemBtn.root, gearBtn.root);
   // 발동 장비(방패 부적·폭발석)는 삭제 (GDD 9-1 v6.384) — 발동 효과가 없으면 [장비] 버튼을 숨긴다(엔진 activeGear 는 그대로, 언제나 null)
   if (!p.activeGear) gearBtn.root.style.display = 'none';
 
@@ -1357,6 +1346,7 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
   // 몸동작 표 (GDD 7-2 '빠른 간격의 모션'·'모션 중엔 평타 없음', C.448): 실제 동작 데이터의 몸동작 길이(이펙트 제외) — 종족 무관, 숫자만
   if (s.tick === 0 && s.params.motion) s.params.motion = motionsOf({ player: heroAnim, slot: bodySlot(), familyIds: bf.families.map((f) => f.id), familyFx, fallback: s.params.motion });
   /** 공격 연출 (GDD 17-4): 사건이 난 뒤 연출만 얹는다. 모션 줄이기·화면 흔들림 끔이면 돌진 없이 번쩍임만 */
+  if (isTestMode()) (window as unknown as { __bhaHeroAnim?: unknown }).__bhaHeroAnim = heroAnim; // 시험 모드만: 내 몸 재생기 (C.914 블록 모션 실측 scripts/c914-tan-measure.cjs)
   const attack = attackFx({
     // C.216 (GDD 138장): 나 = 오른쪽(왼쪽으로 공격), 적 = 왼쪽(오른쪽으로 공격)
     player: { root: hero.root, body: hero.body, dir: -1, anim: heroAnim },
@@ -1987,21 +1977,6 @@ export function battleView(root: HTMLElement, faction: FactionConfig, s: CombatS
     // 상태 칩
     setHidden(voidChip.root, s.voidUsed <= 0);
     if (s.voidUsed > 0) setText(voidChip.value, `${s.voidUsed}회`);
-    // 블록 생성 게이지 (GDD 178장 1·2): 엔진 값을 읽기만 한다
-    const sg = spawnGaugeOf(s);
-    spawnFill.style.width = `${Math.round(sg.fill * 100)}%`;
-    if (spawnPill.dataset.state !== sg.state) spawnPill.dataset.state = sg.state;
-    setText(spawnMeta, sg.state === 'sealed' ? secondsText(s.sealTicks * p.tickSeconds) : '');
-    const spawnLabel = sg.state === 'sealed' ? `봉인 — 새 ${labels.skillBlock} 생성 정지 ${secondsText(s.sealTicks * p.tickSeconds)} (있는 블록은 쓸 수 있습니다)`
-      : sg.state === 'full' ? `블록 바가 가득 차 생성 정지`
-        : sg.state === 'paused' ? `${labels.role.guard}·경직 중 생성 정지`
-          : sg.state === 'off' ? `블록 게이지`
-            : `다음 ${labels.skillBlock}까지 ${Math.round(sg.fill * 100)}% · ${sg.intervalSeconds.toFixed(1)}초마다 1개`;
-    if (spawnPill.getAttribute('aria-label') !== spawnLabel) {
-      spawnPill.setAttribute('aria-label', spawnLabel);
-      spawnPill.title = spawnLabel;
-    }
-
     // 막기 게이지·[소모품]·[장비] (GDD 105장 수정): 쓸 수 있으면 강조, 못 쓰면 흐리게 — 자리는 그대로
     const setAct = (btn: { root: HTMLElement }, ready: boolean, label: string) => {
       btn.root.classList.toggle('is-ready', ready);

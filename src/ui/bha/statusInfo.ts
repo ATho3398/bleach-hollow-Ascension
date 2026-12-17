@@ -62,13 +62,12 @@ function statusDoc(kind: StatusInfoKind, f: Names, value?: number): InfoDoc {
         return fx.length > 0 ? fx.join(' · ') : '손해가 없다';
       });
       return gaugeDoc(
-        `${a.feed}(으)로 채우고, ${a.sleep}·${a.pet}을(를) 하거나 시간이 흐르면 준다`,
+        `${a.feed}(으)로 채우고, ${a.sleep}을(를) 하거나 시간이 흐르면 준다`,
         [`낮으면 컨디션이 줄고 ${CARE_NAMES.weak}에 걸린다`],
         zones, value,
         [
           numLine(a.feed, '종류마다 정해진 만큼 +'),
           numLine(a.sleep, signed(-NX.careFullnessCost)), // 돌보기도 배가 꺼진다 (GDD 170장 1)
-          numLine(a.pet, signed(-NX.careFullnessCost)),
           numLine('시간 흐름', `시간당 ${MINUS}${num(NX.idleHungerPerHour)}`),
         ],
       );
@@ -85,7 +84,6 @@ function statusDoc(kind: StatusInfoKind, f: Names, value?: number): InfoDoc {
         zones, value,
         [
           numLine(a.sleep, signed(NX.sleepCondition)),
-          numLine(a.pet, signed(NX.petCondition)),
           numLine(`${f.fullnessName} ${CP.conditionBelowFullness} 이하`, `시간당 ${MINUS}${num(CP.conditionPerHour)}`, `${f.fullnessName} 0이면 ×2`),
           // 온천 회복 (GDD 135장 3 — 배부름 홈 대기 회복은 수정 v5.315 에서 폐기)
           numLine(f.worldmap?.spaName ?? DEFAULT_WORLDMAP.spaName, // 온천 이름 = 월드맵 장소 이름 (GDD 153장 1)
@@ -111,12 +109,12 @@ function statusDoc(kind: StatusInfoKind, f: Names, value?: number): InfoDoc {
         };
       });
       return gaugeDoc(
-        `${a.feed}·${a.sleep}·${a.pet}, 그리고 가볍게 눌러 말을 걸면 오른다`,
+        `${a.feed}·${a.sleep}, 그리고 가볍게 눌러 말을 걸면 오른다`,
         ['높을수록 빈사에서 오래 버티고, 부활 손실이 줄고, 대기 보상이 는다', `단계: ${BOND_STAGE_NAMES.join(' → ')}`],
         zones, value,
         [
           numLine(a.feed, signed(BD.gain.feed)),
-          numLine(`${a.sleep}·${a.pet}(돌봄 요청 응답)`, `${a.sleep} ${signed(BD.gain.sleep)}`, `${a.pet} ${signed(BD.gain.pet)}`),
+          numLine(`${a.sleep}(돌봄 요청 응답)`, signed(BD.gain.sleep)),
           numLine('하루 최대', signed(BD.dailyMax)),
           numLine('눌러서 말 걸기', `${BD.touch.likeCount}번째까지 ${signed(BD.touch.gain)}`, `${BD.touch.likeCount + BD.touch.dislikeCount + 1}번째부터 ${signed(-BD.touch.loss)}`, `${BD.touch.resetHours}시간 뒤 처음부터`),
           numLine('자리를 비운 동안', `${BD.decayHours}시간마다 ${MINUS}1`),

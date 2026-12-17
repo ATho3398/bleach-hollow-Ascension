@@ -73,11 +73,12 @@ describe('241-C 4 길리안 외눈형 (숨은 모습 — 종족 설정 specialLo
     expect(evTotal(s.evolution.ev)).toBe(before);
     expect(r.ok && r.record.specialLook).toEqual({ id: 'cyclops', bondCare: 3, bonus: false });
   });
-  it('쓰다듬기 요청에 응답한 것도 교감으로 센다', () => {
+  // C.914 (GDD 3-3·8절 v6.630, 사용자 2026-12-17 "교감 버튼 없애자"): 쓰다듬기 요청이 없어 옛 세이브 요청도 지워진다 — 교감 수는 말 걸기 '좋아함'만 (옛 '쓰다듬기 응답도 센다' 대체)
+  it('옛 쓰다듬기 요청은 응답되지 않고 교감 수도 안 오른다', () => {
     const s = newSaveData('hollow', 1); s.help.guides = {}; // 튜토리얼이 끝난 세이브 — 튜토리얼 중엔 돌봄 요청이 없다 (GDD 245장 8)
     s.nest.careRequest = { action: 'pet', until: 10_000 };
-    expect(careNest(s, 'pet', 5000, () => 0.5)).toBe('answered');
-    expect(s.evolution.bondCare).toBe(1);
+    expect(careNest(s, 'pet', 5000, () => 0.5)).toBe('refused');
+    expect(s.evolution.bondCare ?? 0).toBe(0);
   });
   it('조건은 숨김 — 도움말에는 숨은 모습이 있다는 것만', () => {
     const help = read('src/data/help/screens.json');

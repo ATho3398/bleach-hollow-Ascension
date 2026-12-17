@@ -1,8 +1,8 @@
-// 홈 하단 독 (GDD 18-2, 18-9 · 14-3 v6.004): 돌보기 3개(먹이·재우기·교감, 효과 있는 버튼) + [소모품] 빠른 사용 + [더보기 ⋯] 하나. 메뉴는 전부 더보기 안 아이콘+이름 격자.
+// 홈 하단 독 (GDD 18-2, 18-9 · 14-3 v6.004): 돌보기 2개(먹이·재우기, 효과 있는 버튼 — 교감 버튼은 C.914 삭제, 교감은 캐릭터 터치로) + [소모품] 빠른 사용 + [더보기 ⋯] 하나. 메뉴는 전부 더보기 안 아이콘+이름 격자.
 // 먹이·더보기를 누르면 독 바로 위에 칸이 펼쳐진다(장면 위에 겹침, 장면 크기는 그대로). 먹이 종류를 하나 고르면 바로 먹는다.
 // 먹이 줄 = 맨 왼쪽 [종류](특식 → 일반 → 보급, 데이터 rows.json) + 그 종류 먹이 가로 한 줄 (GDD 4-4 v6.130, C.501).
 // 먹이는 개수제(GDD 23-1): 칸마다 보유 개수, 0개는 비활성.
-import { FOOD_IDS, NEST_ACTIONS, type FactionConfig, type FoodId, type NestAction } from '../../engine/faction';
+import { FOOD_IDS, type FactionConfig, type FoodId, type NestAction } from '../../engine/faction';
 import { foodEffectList, type FoodFx } from '../../engine/nest';
 import { foodEffectText, foodFxAmount, foodFxText } from '../../foodText';
 import { button, el, icon } from './dom';
@@ -91,10 +91,12 @@ export interface Dock {
   refreshFeeds: () => void;
 }
 
-const CARE_META: Record<NestAction, { icon: string; cls: string }> = {
+/** 독 돌보기 버튼 (C.914 사용자 2026-12-17 "캐릭터 터치랑, 교감 버튼이랑 별개의 기능인데 같은 수치가 오르는게 의미가 있나??교감 버튼 없애자"): 먹이·재우기 2개 */
+const DOCK_CARE = ['feed', 'sleep'] as const;
+type DockCare = (typeof DOCK_CARE)[number];
+const CARE_META: Record<DockCare, { icon: string; cls: string }> = {
   feed: { icon: 'i-care-feed', cls: 'feed' },
   sleep: { icon: 'i-care-sleep', cls: 'sleep' },
-  pet: { icon: 'i-care-pet', cls: 'pet' },
 };
 
 export function createDock(o: DockOpts): Dock {
@@ -112,7 +114,7 @@ export function createDock(o: DockOpts): Dock {
   care.setAttribute('role', 'group');
   care.setAttribute('aria-label', '돌보기');
   const careBtns = new Map<NestAction, HTMLButtonElement>();
-  for (const a of NEST_ACTIONS) {
+  for (const a of DOCK_CARE) {
     const b = el('button', `bha-homedock__carebtn bha-homedock__carebtn--${CARE_META[a].cls}`);
     b.type = 'button';
     b.dataset.care = a;

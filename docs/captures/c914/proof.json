@@ -1,0 +1,183 @@
+{
+  "shots": [
+    "land-01-home-dock.png",
+    "land-02-food-special.png",
+    "land-03-food-normal.png",
+    "land-04-battle.png",
+    "port-01-home-dock.png",
+    "port-02-food-special.png",
+    "port-03-food-normal.png",
+    "port-04-battle.png"
+  ],
+  "errors": [],
+  "checks": {
+    "land.dock": [
+      "feed",
+      "sleep",
+      "items"
+    ],
+    "land.special": {
+      "kind": "special",
+      "card": {
+        "w": 96,
+        "h": 100
+      },
+      "art": {
+        "x": 14,
+        "y": 2,
+        "w": 68,
+        "h": 64
+      },
+      "name": {
+        "x": 30,
+        "y": 66,
+        "w": 36,
+        "h": 14
+      },
+      "count": {
+        "x": 75,
+        "y": 2,
+        "w": 17,
+        "h": 12
+      },
+      "fx": {
+        "x": 4,
+        "y": 80,
+        "w": 88,
+        "h": 16
+      },
+      "heights": [
+        100
+      ],
+      "fxOverflow": [],
+      "trayH": 108
+    },
+    "land.normal": {
+      "kind": "normal",
+      "card": {
+        "w": 96,
+        "h": 100
+      },
+      "art": {
+        "x": 14,
+        "y": 2,
+        "w": 68,
+        "h": 64
+      },
+      "name": {
+        "x": 28,
+        "y": 66,
+        "w": 41,
+        "h": 14
+      },
+      "count": {
+        "x": 75,
+        "y": 2,
+        "w": 17,
+        "h": 12
+      },
+      "fx": {
+        "x": 18,
+        "y": 80,
+        "w": 60,
+        "h": 16
+      },
+      "heights": [
+        100
+      ],
+      "fxOverflow": [],
+      "trayH": 108
+    },
+    "land.battle": {
+      "spawnPill": 0,
+      "roles": [
+        "bha-v2role--guard",
+        "bha-v2role--item"
+      ]
+    },
+    "port.dock": [
+      "feed",
+      "sleep",
+      "items"
+    ],
+    "port.special": {
+      "kind": "special",
+      "card": {
+        "w": 96,
+        "h": 100
+      },
+      "art": {
+        "x": 14,
+        "y": 2,
+        "w": 68,
+        "h": 64
+      },
+      "name": {
+        "x": 30,
+        "y": 66,
+        "w": 36,
+        "h": 14
+      },
+      "count": {
+        "x": 75,
+        "y": 2,
+        "w": 17,
+        "h": 12
+      },
+      "fx": {
+        "x": 4,
+        "y": 80,
+        "w": 88,
+        "h": 16
+      },
+      "heights": [
+        100
+      ],
+      "fxOverflow": [],
+      "trayH": 108
+    },
+    "port.normal": {
+      "kind": "normal",
+      "card": {
+        "w": 96,
+        "h": 100
+      },
+      "art": {
+        "x": 14,
+        "y": 2,
+        "w": 68,
+        "h": 64
+      },
+      "name": {
+        "x": 28,
+        "y": 66,
+        "w": 41,
+        "h": 14
+      },
+      "count": {
+        "x": 75,
+        "y": 2,
+        "w": 17,
+        "h": 12
+      },
+      "fx": {
+        "x": 18,
+        "y": 80,
+        "w": 60,
+        "h": 16
+      },
+      "heights": [
+        100
+      ],
+      "fxOverflow": [],
+      "trayH": 108
+    },
+    "port.battle": {
+      "spawnPill": 0,
+      "roles": [
+        "bha-v2role--guard",
+        "bha-v2role--item"
+      ]
+    }
+  }
+}

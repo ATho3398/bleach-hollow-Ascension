@@ -802,7 +802,7 @@ export function startApp(host: HTMLElement): void {
     const props = roomOf(faction).props;
     const mk = marketOf(faction);
     const wm = worldMapOf(faction);
-    const care = (['feed', 'sleep', 'pet'] as const).map((a) => faction.nestActionsShort?.[a] ?? faction.nestActions[a]).join('·');
+    const care = (['feed', 'sleep'] as const).map((a) => faction.nestActionsShort?.[a] ?? faction.nestActions[a]).join('·'); // 교감 버튼 삭제 (C.914)
     const vars = {
       outsideName: props.outside, adventureName: wm.places.adventure, towerName: wm.places.tower, altarName: props.altar, bookName: props.book, chestName: props.chest, marketName: mk.name, worldName: wm.name, careNames: care,
     };

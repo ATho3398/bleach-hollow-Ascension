@@ -112,6 +112,7 @@ describe('245장 2·7·8 튜토리얼', () => {
     expect(tickCare(s, far, () => 0.5)).toBe(false);
     expect(s.nest.careRequest).toBeNull();
     s.help.guides = {};
+    s.nest.tired = true; // C.914: 요청 = 재우기 하나(피곤·컨디션 낮음일 때만)
     expect(tutorialInProgress(s)).toBe(false);
     const first = BALANCE.provisional.nest.careRequest.firstDelayMinutes * 60_000;
     expect(tickCare(s, far + first - 1, () => 0.5)).toBe(false);

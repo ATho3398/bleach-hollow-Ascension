@@ -75,23 +75,19 @@ describe('243장 7 돌봄 요청', () => {
       const n = newNest(0);
       n.condition = 100;
       tickCareRequest(n, n.nextCareAt, () => r);
-      expect(n.careRequest?.action).toBe('pet');
+      expect(n.careRequest).toBeNull(); // C.914: 쓰다듬기 요청 삭제 — 컨디션이 높으면 요청 없음 (옛: 쓰다듬기)
     }
   });
-  it('터치 싫어함(likeCount 넘김) 뒤 resetHours 동안 쓰다듬기 요청 없음 · 살아 있던 쓰다듬기 요청은 거둔다', () => {
+  // C.914 (GDD 3-3 v6.630): 쓰다듬기 요청 자체가 없어져 '싫어하는 동안 쓰다듬기 요청 없음·거둠' 규칙은 할 일이 없다 — 싫어함 판정(touchDisliked)만 남는다
+  it('터치 싫어함(likeCount 넘김) 판정은 resetHours 동안', () => {
     const n = newNest(0);
-    n.careRequest = { action: 'pet', until: 10 * MIN };
     for (let i = 0; i <= TC.likeCount; i++) touchNest(n, MIN);
     expect(touchDisliked(n, MIN)).toBe(true);
-    expect(n.careRequest).toBeNull();
-    n.nextCareAt = 2 * MIN;
-    expect(tickCareRequest(n, 2 * MIN, () => 0).created).toBe(false);
-    expect(n.careRequest).toBeNull();
     const after = MIN + TC.resetHours * 3_600_000;
     expect(touchDisliked(n, after)).toBe(false);
     n.nextCareAt = after;
-    expect(tickCareRequest(n, after, () => 0).created).toBe(true);
-    expect(n.careRequest?.action).toBe('pet');
+    expect(tickCareRequest(n, after, () => 0).created).toBe(false);
+    expect(n.careRequest).toBeNull();
   });
   it('피곤이면 싫어하는 중에도 재우기는 청한다', () => {
     const n = newNest(0);

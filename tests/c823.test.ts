@@ -29,11 +29,11 @@ describe('① 전투·바퀴 끝 소모품 고르기도 0개면 창 안 \'없음
 });
 
 describe('② 특식 줄 높이 = 일반 줄', () => {
-  it('특식 줄 그림 51×48(34×32 의 1.5배) · 효과 자리 2줄 · 효과 칸 줄당 16px', () => {
+  // C.914 (GDD 4-4 v6.630, 사용자 2026-12-17 "특식이랑 일반식 식사칸에서 ui 위치 다른데"): 특식 줄 전용 값(그림 51×48·효과 2줄) 삭제 — 세 줄 같은 배치, 효과 한 줄(줄바꿈 없음)이라 높이도 같다
+  it('특식 줄 = 일반 줄 배치 · 효과 칸 한 줄 16px', () => {
     const css = read('src/ui/bha/room.css');
-    expect(css).toContain('.bha-homedock__foodfx { min-height: var(--bha-sp-6); }');
-    expect(css).toContain('.bha-homedock__foodrow[data-food-kind="special"] .bha-homedock__foodart { width: 51px; height: 48px; }');
-    expect(css).toContain('.bha-homedock__foodrow[data-food-kind="special"] .bha-homedock__foodfx { min-height: calc(var(--bha-sp-6) * 2); }');
+    expect(css).toContain('.bha-homedock__foodfx { min-height: var(--bha-sp-6); flex-wrap: nowrap;');
+    expect(css).not.toContain('[data-food-kind="special"]');
     expect(read('src/ui/bha/dock.ts')).toContain('row.dataset.foodKind = kind.id;');
   });
 });

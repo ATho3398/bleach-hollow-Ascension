@@ -59,8 +59,9 @@ describe('봉인 덮개 삭제 (178장 2)', () => {
     expect(css('v2/bha.css')).not.toMatch(/\.bha-v2tray__veil\s*\{/);
     expect(readFileSync(new URL('../src/ui/bha/v2/battle.ts', import.meta.url), 'utf8')).not.toMatch(/bha-v2tray__veil/);
   });
-  it('봉인 표시는 생성 게이지에만', () => {
-    expect(css('v2/bha.css')).toMatch(/\.bha-v2role--spawn\[data-state=sealed\]/);
+  // C.914 (GDD 7절 v6.630, 사용자 2026-12-17 "블록 생성 속도 뜨는거 … 전투화면에서 없애"): 생성 게이지 삭제 — 봉인 표시는 내 쪽 봉인 게이지(sealGauge)만, 덮개도 게이지도 없음
+  it('생성 게이지 삭제 — 봉인 덮개도 없음', () => {
+    expect(css('v2/bha.css')).not.toMatch(/\.bha-v2role--spawn/);
   });
 });
 
