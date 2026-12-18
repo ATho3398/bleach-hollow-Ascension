@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // pixelfx 커스텀 이펙트 → 움직이는 PNG(APNG) 한 장 (C.767). 무기 부위 그림(public/art/weapon-*.png)처럼 <img> 로 바로 쓰는 그림용.
-//   node scripts/pixelfx/apng.mjs <이펙트 id> <출력.png> [--opts '{"style":"white"}'] [--fps 15] [--trim]
+//   node scripts/pixelfx/apng.mjs <이펙트 id> <출력.png> [--opts '{"style":"white"}'] [--fps 15] [--trim] [--meta 파일.json]
+// --meta: 그림 크기와 모든 장을 합친 그림 상자 { w, h, box: [x0, y0, x1, y1], cols: 첫 장 열마다 [y0, y1] } 를 JSON 으로 씀(C.922 무기 탭 메인 칼 배율·자리 계산용)
 // 예) node scripts/pixelfx/apng.mjs custom/katana-blade-diag public/art/weapon-blade-dark.png
 // 투명 배경 · 같은 장이 이어지면 한 장으로 합쳐 시간만 늘림 · 바뀐 곳만 담음(dispose none · blend source) · 무한 반복.
 import { cpSync, existsSync, writeFileSync } from 'node:fs';
@@ -38,6 +39,15 @@ if ('trim' in flags) {
     f.clear = c;
   }
   w = nw; h = nh;
+}
+
+if (flags.meta) {
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (const f of r.frames) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (f.clear[(y * w + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  // cols: 첫 장(가만히 있는 그림)의 x 열마다 그림 있는 y 범위 [y0, y1] (없으면 null) — 휜 칼의 부위 점·누름 칸 높이
+  const f0 = r.frames[0].clear, cols = [];
+  for (let x = 0; x < w; x++) { let a = -1, b = -1; for (let y = 0; y < h; y++) if (f0[(y * w + x) * 4 + 3]) { if (a < 0) a = y; b = y; } cols.push(a < 0 ? null : [a, b]); }
+  writeFileSync(resolve(flags.meta), JSON.stringify({ w, h, box: [x0, y0, x1, y1], cols }));
 }
 
 // ── 같은 장 합치기

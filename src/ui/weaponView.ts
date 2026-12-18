@@ -24,6 +24,7 @@ import { artSrc } from './bha/artIcon';
 import { bulkEnhanceDialog } from './bha/bulkEnhance';
 import { costChip, enhanceInfoBox, openEnhancePopup, stepBox, type EnhancePopup } from './bha/enhancePopup';
 import { iconArt } from './bha/itemUi';
+import katanaArtRaw from '../data/art/katanaArt.json';
 
 const WX = BALANCE.provisional.weapon;
 
@@ -46,8 +47,13 @@ const ZOOM_TILT = -27;
  *  메인 칼 그림은 옆모습(코등이 = 세로 타원)이라 정면도를 쓰지 않는다 */
 export const PART_ART_KEY: Record<WeaponSpot, string> = { handle: 'weapon.handle', guard: 'weapon.guard', blade: 'weapon.blade', engrave: 'weapon.engrave' };
 /** 부위 그림 키 (C.761): 종족 설정 weaponPartArt 에 그 부위 키가 있으면 그것(칼날 = 사신 먹색 · 호로 흰 칼날, 손잡이 = 쓰카(C.767) — 45° 대각선 판), 없으면 공용 키 */
-export function partArtKey(faction: Pick<FactionConfig, 'weaponPartArt'>, p: WeaponSpot): string {
+export function partArtKey(faction: Pick<FactionConfig, 'weaponPartArt'> & Partial<Pick<FactionConfig, 'weaponFormArt'>>, p: WeaponSpot, formId?: string | null): string {
+  if (p === 'blade' && formId) { const f = faction.weaponFormArt?.[formId]; if (f) return f.blade; }
   return faction.weaponPartArt?.[p] ?? PART_ART_KEY[p];
+}
+/** 메인 칼 그림 키 (C.922): 지금 전투 진화체에 전용 칼(종족 설정 weaponFormArt)이 있으면 그 칼, 없으면 종족 기본 칼(weaponArt) */
+export function mainArtKey(faction: Pick<FactionConfig, 'weaponArt'> & Partial<Pick<FactionConfig, 'weaponFormArt'>>, formId?: string | null): string | undefined {
+  return (formId ? faction.weaponFormArt?.[formId]?.katana : undefined) ?? faction.weaponArt;
 }
 /** 부위 그림 반짝 연출 있음/없음 (C.786 — 한 곳에서 정함, 사용자 2026-12-10 "손잡이 아직도 반짝거리잖아" · "여기 코등이 반짝 어디감??"):
  *  true = 그 부위 그림 파일이 움직이는 PNG(반짝), false = 정지 그림. 화면은 그림 파일을 그대로 띄우고(위에 얹는 광택 CSS·캔버스 없음),
@@ -61,8 +67,8 @@ export function pixelScale(box: number, art: number): number {
   return art > 0 ? Math.max(1, Math.floor(box / art)) : 1;
 }
 /** 팝업 확대 칸 그림: 부위 그림 파일이 있으면 그 그림(픽셀 그대로·정수 배율), 없으면 칼 실루엣 확대 */
-function partZoomArt(faction: Pick<FactionConfig, 'weaponPartArt'>, p: WeaponSpot, pic: HTMLElement): Element {
-  const key = partArtKey(faction, p);
+function partZoomArt(faction: Pick<FactionConfig, 'weaponPartArt' | 'weaponFormArt'>, p: WeaponSpot, pic: HTMLElement, formId: string | null): Element {
+  const key = partArtKey(faction, p, formId);
   const src = artSrc(key);
   if (!src) return weaponSilhouette({ zoom: p });
   const img = h('img', 'bha-wpzoom__img') as HTMLImageElement;
@@ -93,44 +99,79 @@ export const KATANA_ART = { w: 212, h: 32, scale: 3, fieldW: 620 } as const;
 export const KATANA_T: Record<WeaponSpot, number> = { handle: 31, guard: 59, blade: 118, engrave: 178 };
 /** 그림에서 누를 수 있는 부위 영역(x0~x1, 축(y 16) 위아래 반폭, 그림 px) */
 const KATANA_ZONE: Record<WeaponSpot, [number, number, number]> = { handle: [4, 56.5, 6], guard: [56.5, 61.5, 12], blade: [61.5, 158, 6], engrave: [158, 208, 7] };
-/** 그림 상자(필드 폭 %) */
-export const KATANA_BOX = { width: (KATANA_ART.w * KATANA_ART.scale * 100) / KATANA_ART.fieldW, left: 50 - (KATANA_ART.w * KATANA_ART.scale * 50) / KATANA_ART.fieldW };
+/** 그림 상자(필드 폭 %): 그림 폭 w · 배율 k 를 필드 가운데 (C.922 — 진화체 전용 칼은 배율이 다를 수 있음) */
+export const katanaBox = (w: number, k: number): { width: number; left: number } => ({ width: (w * k * 100) / KATANA_ART.fieldW, left: 50 - (w * k * 50) / KATANA_ART.fieldW });
+/** 기본 칼 그림 상자(필드 폭 %) */
+export const KATANA_BOX = katanaBox(KATANA_ART.w, KATANA_ART.scale);
 /** 그림 x(px) → 필드 폭 % (픽셀 가운데) */
 export const katanaX = (x: number): number => KATANA_BOX.left + (KATANA_BOX.width * (x + 0.5)) / KATANA_ART.w;
 
-/** 메인 칼 그림: 종족 그림(weaponArt)이 있으면 도트 그림 + 부위 누름 칸, 없으면 칼 실루엣. 부위 점 x(필드 %)도 같이 준다 */
-function weaponMainArt(faction: Pick<FactionConfig, 'weaponArt'>, onPart: (p: WeaponSpot) => void): { sword: HTMLElement; at: (p: WeaponSpot) => number } {
+/** 메인 칼 그림 정보 (C.922): 그림 크기 · 모든 장 합친 그림 상자 [x0, y0, x1, y1] · 손잡이 축 줄(y) — scripts/pixelfx/weapon-form-art.mjs 가 적음 */
+export interface KatanaArtMeta { w: number; h: number; box: [number, number, number, number]; axis: number; cols?: ([number, number] | null)[] }
+export const KATANA_ARTS = katanaArtRaw as unknown as Record<string, KatanaArtMeta>;
+/** 메인 칼 자리 (필드 px): 기본 높이 · 기본 축 · 칼이 들어갈 위 끝(카드 아래) · 위아래 합 최대(이보다 크면 배율을 줄임) */
+export const KATANA_FIELD = { h: 196, axis: 128, top: 68, span: 150 } as const;
+/** 메인 칼 배율·자리 (C.922, 사용자 2026-12-18 "걍 칼 배율 좀 줄여서 넣음 되잖니?"): 위아래로 크게 휜 칼(7자·초승달·사모)은
+ *  그림 위아래 합이 자리에 들어가는 가장 큰 정수 배율(3 → 2 → 1). 축은 기본 128px, 칼이 카드에 닿으면 아래로 · 아래가 넘치면 위로(카드 아래까지),
+ *  그래도 넘치면 필드를 그만큼 키움(무기 능력 칸이 줄고 스크롤). 기본 칼(위 12 · 아래 15)은 3배 · 축 128 · 필드 196 그대로 */
+export function katanaLayout(m: KatanaArtMeta): { k: number; axis: number; fieldH: number } {
+  const F = KATANA_FIELD, up = m.axis - m.box[1], down = m.box[3] - m.axis + 1;
+  const k = [3, 2, 1].find((n) => (up + down) * n <= F.span) ?? 1;
+  let axis = Math.max(F.axis, F.top + up * k);
+  if (axis + down * k > F.h) axis = Math.max(F.top + up * k, F.h - down * k);
+  return { k, axis, fieldH: Math.max(F.h, axis + down * k) };
+}
+const metaOf = (key: string): KatanaArtMeta => KATANA_ARTS[key] ?? { w: KATANA_ART.w, h: KATANA_ART.h, box: [0, 0, KATANA_ART.w - 1, KATANA_ART.h - 1], axis: KATANA_ART.h / 2 };
+
+/** 메인 칼 그림: 종족 그림(weaponArt · 진화체 전용 칼 weaponFormArt)이 있으면 도트 그림 + 부위 누름 칸, 없으면 칼 실루엣. 부위 점 x(필드 %)·칼 축(px)·필드 높이(px)도 같이 준다 */
+function weaponMainArt(faction: Pick<FactionConfig, 'weaponArt' | 'weaponFormArt'>, formId: string | null, onPart: (p: WeaponSpot) => void): { sword: HTMLElement; at: (p: WeaponSpot) => number; atY: (p: WeaponSpot) => number; axis: number; fieldH: number } {
   const sword = h('div', 'bha-wpsword');
-  const src = faction.weaponArt ? artSrc(faction.weaponArt) : null;
-  if (!src || !faction.weaponArt) {
+  const key = mainArtKey(faction, formId);
+  const src = key ? artSrc(key) : null;
+  if (!src || !key) {
     sword.append(weaponSilhouette({ onPart }));
-    return { sword, at: (p) => partX(PART_T[p]) };
+    return { sword, at: (p) => partX(PART_T[p]), atY: () => KATANA_FIELD.axis, axis: KATANA_FIELD.axis, fieldH: KATANA_FIELD.h };
   }
+  const m = metaOf(key), { k, axis: axisPx, fieldH } = katanaLayout(m), box = katanaBox(m.w, k);
   sword.classList.add('bha-wpsword--art');
-  sword.style.left = `${KATANA_BOX.left}%`;
-  sword.style.width = `${KATANA_BOX.width}%`;
+  sword.dataset.scale = String(k);
+  sword.style.left = `${box.left}%`;
+  sword.style.width = `${box.width}%`;
+  sword.style.top = `${axisPx - m.axis * k}px`;
   const img = h('img', 'bha-wpsword__img') as HTMLImageElement;
   img.alt = '';
   img.draggable = false;
-  img.dataset.art = faction.weaponArt;
+  img.dataset.art = key;
   img.src = src;
   const hits = document.createElementNS(SVG, 'svg');
   hits.setAttribute('class', 'bha-wpsword__art');
-  hits.setAttribute('viewBox', `0 0 ${KATANA_ART.w} ${KATANA_ART.h}`);
+  hits.setAttribute('viewBox', `0 0 ${m.w} ${m.h}`);
   hits.setAttribute('preserveAspectRatio', 'none');
   hits.setAttribute('aria-hidden', 'true');
-  const axis = KATANA_ART.h / 2;
   for (const p of WEAPON_SPOTS) {
-    const [x0, x1, w] = KATANA_ZONE[p];
+    const [x0, x1] = KATANA_ZONE[p], [y0, y1] = katanaZoneY(m, p);
     const r = document.createElementNS(SVG, 'rect');
     r.setAttribute('class', 'bha-wpart__hit');
-    for (const [k, v] of Object.entries({ x: x0, y: axis - w, width: x1 - x0, height: w * 2 })) r.setAttribute(k, String(v));
+    for (const [k, v] of Object.entries({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 })) r.setAttribute(k, String(v));
     r.dataset.part = p;
     r.addEventListener('click', () => onPart(p));
     hits.append(r);
   }
   sword.append(img, hits);
-  return { sword, at: (p) => katanaX(KATANA_T[p]) };
+  return { sword, at: (p) => box.left + (box.width * (KATANA_T[p] + 0.5)) / m.w, atY: (p) => axisPx + (katanaSpotY(m, p) - m.axis) * k, axis: axisPx, fieldH };
+}
+/** 부위 점 y(그림 px, C.922): 휜 칼(열마다 그림 높이 cols 가 있는 그림)은 그 부위 x 열의 그림 가운데 — 칼이 축을 벗어나도 점이 칼 위. 곧은 칼은 축 */
+export function katanaSpotY(m: KatanaArtMeta, p: WeaponSpot): number {
+  const c = m.cols?.[KATANA_T[p]];
+  return c ? (c[0] + c[1] + 1) / 2 : m.axis;
+}
+/** 부위 누름 칸 y 범위(그림 px): 휜 칼은 그 부위 x 범위 열들의 그림 높이 전체 + 여백 2, 곧은 칼은 축 위아래 반폭 */
+export function katanaZoneY(m: KatanaArtMeta, p: WeaponSpot): [number, number] {
+  const [x0, x1, w] = KATANA_ZONE[p];
+  if (!m.cols) return [m.axis - w, m.axis + w];
+  let a = Infinity, b = -Infinity;
+  for (let x = Math.ceil(x0); x < x1; x++) { const c = m.cols[x]; if (c) { a = Math.min(a, c[0]); b = Math.max(b, c[1] + 1); } }
+  return a < b ? [a - 2, b + 2] : [m.axis - w, m.axis + w];
 }
 
 export function weaponPartName(faction: Pick<FactionConfig, 'weaponParts'>, part: WeaponSpot): string {
@@ -228,9 +269,12 @@ function weaponMain(faction: FactionConfig, save: SaveData, open: (p: WeaponSpot
   leads.setAttribute('viewBox', '0 0 100 100');
   leads.setAttribute('preserveAspectRatio', 'none');
   leads.setAttribute('aria-hidden', 'true');
-  const { sword, at } = weaponMainArt(faction, open);
+  const formId = combatEvolutionOf(save.evolution).formId;
+  const { sword, at, atY, axis, fieldH } = weaponMainArt(faction, formId, open);
+  if (fieldH !== KATANA_FIELD.h) field.style.flexBasis = `${fieldH}px`; // 위아래로 크게 휜 진화체 전용 칼 (C.922)
+  field.dataset.axis = String(axis);
   for (const p of WEAPON_SPOTS) {
-    const ln = elbowLine('bha-wpfield__lead', CARD_X[p], LEAD_TOP, at(p), AXIS_Y, 'h');
+    const ln = elbowLine('bha-wpfield__lead', CARD_X[p], (LEAD_TOP_PX / fieldH) * 100, at(p), (atY(p) / fieldH) * 100, 'h');
     ln.dataset.part = p;
     leads.append(ln);
   }
@@ -238,6 +282,7 @@ function weaponMain(faction: FactionConfig, save: SaveData, open: (p: WeaponSpot
   for (const p of WEAPON_SPOTS) {
     const dot = h('i', 'bha-wpfield__dot');
     dot.style.left = `${at(p)}%`;
+    if (atY(p) !== KATANA_FIELD.axis) dot.style.top = `${atY(p)}px`;
     field.append(dot);
     // 각인 = 강화 없는 칸 3개 (C.796 — 사용자 2026-12-10 "각인 슬롯 자체는 강화 없애"): 카드 = 이름 · 박은 수/3 · 박은 효과
     const lv = p === 'engrave' ? null : w.parts[p];
@@ -264,10 +309,8 @@ function weaponMain(faction: FactionConfig, save: SaveData, open: (p: WeaponSpot
   field.append(who);
   return [field, weaponAbilityBox(faction, save)];
 }
-/** 지시선 세로 자리(필드 높이 %): 카드 아래 · 칼 축 — CSS .bha-wpfield(높이)·.bha-wpcard·.bha-wpsword 의 px 값과 같이 고친다 */
-const FIELD_H = 196;
-const LEAD_TOP = (66 / FIELD_H) * 100;
-const AXIS_Y = (128 / FIELD_H) * 100;
+/** 지시선 위 끝(필드 px): 카드 아래 — CSS .bha-wpfield(높이)·.bha-wpcard·.bha-wpsword 의 px 값과 같이 고친다. 칼 축·필드 높이는 katanaLayout */
+const LEAD_TOP_PX = 66;
 
 export { costChip } from './bha/enhancePopup'; // 옛 자리 (engraveView 등) — 공용 강화 팝업으로 옮김 (C.824)
 
@@ -437,7 +480,7 @@ export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabH
     const pop = openEnhancePopup(root, {
       data: { part: p },
       label: p === 'engrave' ? weaponPartName(faction, p) : `${weaponPartName(faction, p)} 강화`,
-      pic: p === 'engrave' ? undefined : (pic) => pic.append(partZoomArt(faction, p, pic), h('span', 'bha-wpzoom__t', weaponPartName(faction, p))),
+      pic: p === 'engrave' ? undefined : (pic) => pic.append(partZoomArt(faction, p, pic, combatEvolutionOf(save.evolution).formId), h('span', 'bha-wpzoom__t', weaponPartName(faction, p))),
       info: () => infoOf(p),
       onClose: () => {
         if (modal === pop) modal = null;

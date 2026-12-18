@@ -93,12 +93,12 @@ export function formPath(form, base = "nakago") {
 
 const maps = new Map();
 /** 캔버스 픽셀 → (s, n) 표. 캔버스 W×H · 원점(orgX, orgY) · 칼등 시작이 (돌리기 전) 로컬 (sx, sy) 에 오게 · tilt = 칼을 눕힌 각도(도, 칼끝이 오른쪽 위로). 한 번만 계산 */
-export function formMap(form, W, H, orgX, orgY, sx, sy, tilt = 0) {
-  const key = [form, W, H, orgX, orgY, sx, sy, tilt].join(",");
+export function formMap(form, W, H, orgX, orgY, sx, sy, tilt = 0, zoom = 1) {
+  const key = [form, W, H, orgX, orgY, sx, sy, tilt, zoom].join(",");
   if (maps.has(key)) return maps.get(key);
   const { pts } = formPath(form), map = new Map(), a = (tilt * Math.PI) / 180, c = Math.cos(a), sn = Math.sin(a);
   for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
-    const lx = px - orgX + 0.5, ly = py - orgY + 0.5; // 화면 → 칼 좌표: +tilt 만큼 돌림(대각선 판, katana-blade-diag 와 같은 식)
+    const lx = (px - orgX + 0.5) / zoom, ly = (py - orgY + 0.5) / zoom; // 화면 → 칼 좌표: zoom 배 줄이고 +tilt 만큼 돌림(대각선 판, katana-blade-diag 와 같은 식)
     const x = lx * c - ly * sn - sx, y = lx * sn + ly * c - sy;
     let best = null, bd = 1e9;
     for (const q of pts) { const dx = x - q.x, dy = y - q.y, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = q; } }
@@ -218,18 +218,18 @@ export function formPixel(t, o, form, gold, base = "nakago") {
 
 /** 빛 번짐(머리) · 칼끝 별: 칼등 시작 기준 좌표 → 로컬 좌표 toScreen */
 export function drawFormGlint(p, t, o, form, toScreen, base = "nakago") {
-  const { F, at } = formPath(form, base), GS = gsOf(base), hs = headS(t, GS), tail = tailLen(t);
+  const { F, at } = formPath(form, base), GS = gsOf(base), hs = headS(t, GS), tail = tailLen(t), z = o.zoom ?? 1; // z = 확대해 찍은 판(대각선 큰 판)의 번짐·별 배율
   const edgePt = (s) => { const q = at(s), w = edgeW(F, s); return toScreen(q.x + q.nx * (w - 0.5), q.y + q.ny * (w - 0.5)); };
   if (hs !== null) {
     const fin = Math.min(1, (hs - GS) / 14), ts = Math.max(GS, hs - tail + 2), [ax, ay] = edgePt(ts), [bx, by] = edgePt(hs);
-    if (hs - ts > 1) p.glowLine(ax, ay, bx, by, 3.5, hex("#cfe6ff"), 0.55 * fin);
-    p.glow(bx, by, 5.5, hex("#ffffff"), 0.9 * fin);
+    if (hs - ts > 1) p.glowLine(ax, ay, bx, by, 3.5 * z, hex("#cfe6ff"), 0.55 * fin);
+    p.glow(bx, by, 5.5 * z, hex("#ffffff"), 0.9 * fin);
   }
   const arm = sparkArm(seg(((t % meta.duration) + meta.duration) % meta.duration, SPARK[0], SPARK[1]));
   if (arm > 0.3) {
     const q = at(L - 1.5), tipN = F.tip === "fork" ? F.w(L) / 2 + 9.8 : 0.8;
     const [x, y] = toScreen(q.x + q.nx * tipN, q.y + q.ny * tipN);
-    sparkle(p, x, y, 1 + arm, hex("#ffffff"), hex("#9fd2ff"), 0.6 * Math.min(1, arm / 5));
+    sparkle(p, x, y, (1 + arm) * z, hex("#ffffff"), hex("#9fd2ff"), 0.6 * Math.min(1, arm / 5));
   }
 }
 

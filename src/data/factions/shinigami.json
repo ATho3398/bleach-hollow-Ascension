@@ -195,6 +195,17 @@
   "weaponParts": { "handle": "손잡이", "guard": "코등이", "blade": "칼날", "engrave": "각인" },
   "weaponPartArt": { "blade": "weapon.blade.dark", "handle": "weapon.tsuka" },
   "weaponArt": "weapon.katana.dark",
+  "weaponFormArt": {
+    "h3:fail": { "katana": "weapon.katana.dark-notare", "blade": "weapon.blade.dark-notare" },
+    "h3:passage": { "katana": "weapon.katana.dark-damascus", "blade": "weapon.blade.dark-damascus" },
+    "h4:fail": { "katana": "weapon.katana.dark-hi", "blade": "weapon.blade.dark-hi" },
+    "h4:void": { "katana": "weapon.katana.dark-midare", "blade": "weapon.blade.dark-midare" },
+    "h4:frenzy": { "katana": "weapon.katana.dark-crescent", "blade": "weapon.blade.dark-crescent" },
+    "t4:fire:special": { "katana": "weapon.katana.dark-flame", "blade": "weapon.blade.dark-flame" },
+    "t4:earth:mixed": { "katana": "weapon.katana.dark-saw", "blade": "weapon.blade.dark-saw" },
+    "t4:thunder:physical": { "katana": "weapon.katana.dark-gunome", "blade": "weapon.blade.dark-gunome" },
+    "t4:water:physical": { "katana": "weapon.katana.dark-seven", "blade": "weapon.blade.dark-seven" }
+  },
   "gearSlotNames": {
     "weapon": "무기",
     "armor": "방어구",

@@ -294,6 +294,16 @@
   "weaponParts": { "handle": "손잡이", "guard": "코등이", "blade": "칼날", "engrave": "각인" },
   "weaponPartArt": { "blade": "weapon.blade.white", "handle": "weapon.tsuka" },
   "weaponArt": "weapon.katana.white",
+  "weaponFormArt": {
+    "h4:complete": { "katana": "weapon.katana.white-barb", "blade": "weapon.blade.white-barb" },
+    "h4:fusion:fire+thunder": { "katana": "weapon.katana.white-gunome", "blade": "weapon.blade.white-gunome" },
+    "h4:hunter": { "katana": "weapon.katana.white-samo", "blade": "weapon.blade.white-samo" },
+    "h4:fusion:water+earth": { "katana": "weapon.katana.white-hi", "blade": "weapon.blade.white-hi" },
+    "h4:fail": { "katana": "weapon.katana.white-fork", "blade": "weapon.blade.white-fork" },
+    "t4:thunder:special": { "katana": "weapon.katana.white-damascus", "blade": "weapon.blade.white-damascus" },
+    "t4:poison:special": { "katana": "weapon.katana.white-midare", "blade": "weapon.blade.white-midare" },
+    "t4:blood:physical": { "katana": "weapon.katana.white-notare", "blade": "weapon.blade.white-notare" }
+  },
   "gearSlotNames": {
     "weapon": "무기",
     "armor": "방어구",
