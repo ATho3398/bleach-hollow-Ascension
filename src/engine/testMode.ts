@@ -157,12 +157,17 @@ export function clearTestSlot(base: StorageLike & Partial<Pick<FullStorage, 'key
 
 export interface TestConfig {
   speed: TestSpeed;
+  /** 무기 형태 변경 (C.924): 무기 탭 칼 그림의 칼날·코등이·손잡이 조합 — 테스트 설정에만, 세이브 밖. 없는 id 는 그릴 때 기본으로(resolveWeaponLook) */
+  weaponLook?: { blade: string; guard: string; handle: string };
 }
 
 export function loadTestConfig(store: StorageLike | null): TestConfig {
   try {
     const r = JSON.parse(store?.getItem(TEST_CFG_KEY) ?? '{}') as Partial<TestConfig>;
-    return { speed: (TEST_SPEEDS as readonly number[]).includes(r.speed as number) ? (r.speed as TestSpeed) : 1 };
+    const speed = (TEST_SPEEDS as readonly number[]).includes(r.speed as number) ? (r.speed as TestSpeed) : 1;
+    const wl = r.weaponLook as Record<string, unknown> | undefined;
+    const ok = wl && typeof wl === 'object' && ['blade', 'guard', 'handle'].every((k) => typeof wl[k] === 'string');
+    return ok ? { speed, weaponLook: { blade: wl.blade as string, guard: wl.guard as string, handle: wl.handle as string } } : { speed };
   } catch {
     return { speed: 1 };
   }

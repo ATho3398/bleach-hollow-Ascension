@@ -32,3 +32,14 @@
 .bha-testarena .bha-test__note { margin: 0; }
 .bha-lcd .bha-testarena ~ .bha-pick__list { z-index: calc(var(--bha-z-tutorial) + 2); } /* 창 안 고르기 목록은 창 위에 (목록은 오버레이 자리에 창 뒤로 붙는다) */
 .bha-test__grid--3 { grid-template-columns: auto 1fr 1fr; } /* 능력치 입력: 이름 | 능력치 | 실제 값 (C.457) */
+
+/* 무기 형태 변경 (C.924, 테스트 모드만): 무기 탭 칼 칸 왼쪽 아래 버튼 · 창 왼쪽 미리보기 · 오른쪽 칼날/코등이/손잡이 줄. 칼 그림 층은 weaponView.ts katanaLayers */
+.bha-wplook__open { position: absolute; left: var(--bha-sp-2); bottom: var(--bha-sp-1); z-index: 4; }
+.bha-wpsword__img--layer { position: absolute; left: 0; top: 0; }
+.bha-wpsword__part { position: absolute; max-width: none; image-rendering: pixelated; pointer-events: none; }
+.bha-wplook__pv { position: absolute; left: 4%; width: 92%; top: 50%; transform: translateY(-50%); }
+.bha-wplook__pv > .bha-wpsword__art { position: static; height: auto; aspect-ratio: 128 / 20; }
+.bha-wplook__row { display: grid; grid-template-columns: 3.2em auto 1fr auto; gap: var(--bha-sp-1); align-items: center; }
+.bha-wplook__t { display: flex; flex-direction: column; color: var(--bha-text-2); font-size: var(--bha-fs-sm); line-height: var(--bha-lh-tight); }
+.bha-wplook__name { min-width: 0; justify-content: flex-start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bha-wplook__n { color: var(--bha-text-3); font: var(--bha-fw-medium) var(--bha-fs-xs) var(--bha-font-num); }

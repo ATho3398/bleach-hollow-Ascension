@@ -2,6 +2,7 @@
 // 엔진 쪽(세이브 분리·전체 해금·값 넣기)은 src/engine/testMode.ts, 테스트 패널 화면은 testModePanel.ts.
 import { countKeyringTap, countTap, loadTestConfig, resolveTestMode, saveTestConfig, setTestFlag, TEST_SPEEDS, TEST_TAPS, type TestConfig, type TestSpeed } from '../engine/testMode';
 import { versionLabel } from '../version';
+import { DEFAULT_WEAPON_LOOK, resolveWeaponLook, type WeaponLook } from '../engine/weaponLook';
 import { button, el } from './bha/dom';
 import { showToast } from './bha/nest';
 
@@ -33,6 +34,13 @@ export const testSpeedMul = (): number => (active ? cfg.speed : 1);
 export const testSpeed = (): TestSpeed => cfg.speed;
 export function setTestSpeed(v: number): void {
   cfg = { ...cfg, speed: (TEST_SPEEDS as readonly number[]).includes(v) ? (v as TestSpeed) : 1 };
+  saveTestConfig(local(), cfg);
+}
+
+/** 무기 형태 변경 (C.924): 테스트 모드면 고른 칼 조합(없는 부품은 기본으로), 아니면 null — 일반 게임은 늘 진화체 칼 그대로 */
+export const testWeaponLook = (): WeaponLook | null => (active ? resolveWeaponLook(cfg.weaponLook) : null);
+export function setTestWeaponLook(look: WeaponLook): void {
+  cfg = { ...cfg, weaponLook: { ...DEFAULT_WEAPON_LOOK, ...look } };
   saveTestConfig(local(), cfg);
 }
 

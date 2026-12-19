@@ -1,0 +1,151 @@
+{
+  "_comment": "무기 형태 부품 (C.924, GDD 9-1·17절 테스트 모드): 칼날 = 메인 칼 옆모습 그림(손잡이·코등이 포함) 목록. 코등이·손잡이 = public/art/weapon-guard-<id>.png · weapon-handle-<id>.png 파일을 넣으면 목록에 자동으로 뜬다(docs/weapon-parts.md). names = 목록 이름(없으면 파일 id). offsets = 그 파일만 붙는 자리 보정(그림 px). ph-* = 자리표시 그림(provisional).",
+  "anchor": {
+    "_comment": "칼 그림 px(모든 칼 그림 공통): 손잡이 = x 0~handleEnd, 코등이 = handleEnd~guardEnd, 칼날 = guardEnd~끝. 코등이 그림 가운데 = (guardX, axis), 손잡이 그림 오른쪽 끝 = handleEnd, 세로 가운데 = axis",
+    "handleEnd": 57,
+    "guardEnd": 62,
+    "guardX": 59.5
+  },
+  "blades": [
+    {
+      "id": "dark",
+      "name": "먹색 기본",
+      "katana": "weapon.katana.dark",
+      "blade": "weapon.blade.dark"
+    },
+    {
+      "id": "dark-crescent",
+      "name": "먹색 초승달",
+      "katana": "weapon.katana.dark-crescent",
+      "blade": "weapon.blade.dark-crescent"
+    },
+    {
+      "id": "dark-damascus",
+      "name": "먹색 다마스커스",
+      "katana": "weapon.katana.dark-damascus",
+      "blade": "weapon.blade.dark-damascus"
+    },
+    {
+      "id": "dark-flame",
+      "name": "먹색 불꽃",
+      "katana": "weapon.katana.dark-flame",
+      "blade": "weapon.blade.dark-flame"
+    },
+    {
+      "id": "dark-gunome",
+      "name": "먹색 구노메",
+      "katana": "weapon.katana.dark-gunome",
+      "blade": "weapon.blade.dark-gunome"
+    },
+    {
+      "id": "dark-hi",
+      "name": "먹색 홈",
+      "katana": "weapon.katana.dark-hi",
+      "blade": "weapon.blade.dark-hi"
+    },
+    {
+      "id": "dark-midare",
+      "name": "먹색 미다레",
+      "katana": "weapon.katana.dark-midare",
+      "blade": "weapon.blade.dark-midare"
+    },
+    {
+      "id": "dark-notare",
+      "name": "먹색 노타레",
+      "katana": "weapon.katana.dark-notare",
+      "blade": "weapon.blade.dark-notare"
+    },
+    {
+      "id": "dark-saw",
+      "name": "먹색 톱날",
+      "katana": "weapon.katana.dark-saw",
+      "blade": "weapon.blade.dark-saw"
+    },
+    {
+      "id": "dark-seven",
+      "name": "먹색 7자",
+      "katana": "weapon.katana.dark-seven",
+      "blade": "weapon.blade.dark-seven"
+    },
+    {
+      "id": "white",
+      "name": "흰색 기본",
+      "katana": "weapon.katana.white",
+      "blade": "weapon.blade.white"
+    },
+    {
+      "id": "white-barb",
+      "name": "흰색 미늘",
+      "katana": "weapon.katana.white-barb",
+      "blade": "weapon.blade.white-barb"
+    },
+    {
+      "id": "white-damascus",
+      "name": "흰색 다마스커스",
+      "katana": "weapon.katana.white-damascus",
+      "blade": "weapon.blade.white-damascus"
+    },
+    {
+      "id": "white-fork",
+      "name": "흰색 갈래",
+      "katana": "weapon.katana.white-fork",
+      "blade": "weapon.blade.white-fork"
+    },
+    {
+      "id": "white-gunome",
+      "name": "흰색 구노메",
+      "katana": "weapon.katana.white-gunome",
+      "blade": "weapon.blade.white-gunome"
+    },
+    {
+      "id": "white-hi",
+      "name": "흰색 홈",
+      "katana": "weapon.katana.white-hi",
+      "blade": "weapon.blade.white-hi"
+    },
+    {
+      "id": "white-midare",
+      "name": "흰색 미다레",
+      "katana": "weapon.katana.white-midare",
+      "blade": "weapon.blade.white-midare"
+    },
+    {
+      "id": "white-notare",
+      "name": "흰색 노타레",
+      "katana": "weapon.katana.white-notare",
+      "blade": "weapon.blade.white-notare"
+    },
+    {
+      "id": "white-samo",
+      "name": "흰색 사모",
+      "katana": "weapon.katana.white-samo",
+      "blade": "weapon.blade.white-samo"
+    }
+  ],
+  "guards": {
+    "names": {
+      "ph-round": "금 원형",
+      "ph-square": "은 사각",
+      "ph-wide": "적동 큰"
+    },
+    "provisional": [
+      "ph-round",
+      "ph-square",
+      "ph-wide"
+    ],
+    "offsets": {}
+  },
+  "handles": {
+    "names": {
+      "ph-black": "검은 끈",
+      "ph-red": "붉은 끈",
+      "ph-white": "흰 끈 짧음"
+    },
+    "provisional": [
+      "ph-black",
+      "ph-red",
+      "ph-white"
+    ],
+    "offsets": {}
+  }
+}
