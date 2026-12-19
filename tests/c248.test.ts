@@ -82,7 +82,9 @@ describe('169장 4 대상 없는 카드', () => {
 describe('공용 처리 연결', () => {
   it('tutorialOverlay 는 placeCardFit 에 가리면 안 되는 것/되도록 피할 것/앞 단계 쪽을 넘긴다', () => {
     const o = readFileSync('src/ui/tutorialOverlay.ts', 'utf8');
-    expect(o).toContain('placeCardFit(keep, sizes, vp, protectedRects(), { soft: softRects(), prefer:');
+    // C.923: 옵션을 fitOpts 로 묶어 꽉 찬 너비 → 전체 후보 두 번 부른다 (넘기는 것은 그대로: 보호 영역·피할 것·앞 단계 쪽)
+    expect(o).toContain('const fitOpts = { soft: softRects(), prefer: keep ? prev?.side : null');
+    expect(o).toContain('placeCardFit(keep, sizes, vp, protectedRects(), fitOpts)');
     expect(o).toContain('let lastPlaced');
   });
 });

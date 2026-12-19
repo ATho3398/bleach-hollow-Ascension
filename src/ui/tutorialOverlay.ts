@@ -538,7 +538,8 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
     // 각본 카드(첫 전투)는 해방을 쓰지 않는다 — 해방 대상(내 캐릭터 전체)을 피하느라 적 예고 게이지를 덮던 것 (C.235, GDD 157장 2)
     // 장면에 적힌 keepClear 도 (C.508): 그 장면이 설명하는 것을 덮지 않는다
     // [튜토리얼 건너뛰기](왼쪽 위)도 (C.770 UI 전수조사: 카드 왼쪽 위 테두리가 그 버튼 밑에 깔렸다)
-    ['battle.tray', ...(opts.script ? [] : ['battle.liberation']), ...OPEN_WINDOWS, '@.bha-tutskip:not([hidden])', ...(SCENES[state.index]?.keepClear ?? [])].map((id) => targetRect([id], host)).filter((r): r is Rect => r !== null);
+    // 방 아래 버튼 줄(식사·재우기·소모품)도 (C.923): 가로 꽉 찬 카드가 그 줄을 덮지 않게
+    ['battle.tray', ...(opts.script ? [] : ['battle.liberation']), ...OPEN_WINDOWS, '@.bha-tutskip:not([hidden])', '@.bha-homedock', ...(SCENES[state.index]?.keepClear ?? [])].map((id) => targetRect([id], host)).filter((r): r is Rect => r !== null);
   /** 되도록 피하는 것 (GDD 169장 2): 캐릭터·단계에 적힌 것(상태 칩·체력 막대·말풍선 등). 단계에 적힌 것은 3배 무게 */
   const softRects = () => {
     const sc = SCENES[state.index]!;
@@ -553,6 +554,8 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
   const NARROW_W = 280;
   /** 모서리에 좁게 서는 너비 (GDD 162장 1): 방처럼 위 칩·가운데 캐릭터·아래 독이 다 찬 화면에서 모서리 빈 곳에 들어가게 */
   const SLIM_W = 240;
+  /** 가로 꽉 찬 카드의 좌우 여백 = placeCardFit 기본 여백 8 = --bha-sp-4 (C.923) */
+  const CARD_MARGIN = 8;
   /** 대상 옆 빈 곳에 맞춘 너비의 하한 (이보다 좁으면 글이 너무 접힌다) */
   const MIN_SIDE_W = 200;
 
@@ -641,14 +644,18 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
       const sideW = keep ? [keep.left - 16, vp.width - keep.left - keep.width - 16].filter((w) => w >= MIN_SIDE_W && w < NARROW_W) : [];
       // 카드 최소 폭 = 버튼 줄이 한 줄로 들어가는 폭 (GDD 229장 2): 좁은 후보는 이 폭까지 넓힌다
       const minW = Math.min(vp.width - 16, rowNeed());
-      const widths = [Math.min(WIDE_W, vp.width - 16), Math.min(NARROW_W, vp.width - 16), Math.min(SLIM_W, vp.width - 16), ...sideW].map((w) => Math.max(w, minW));
+      // 가로 꽉 찬 너비가 첫 후보 (GDD 14절 C.923 — 사용자 "튜토칸 가로 꽉차게"). 꽉 찬 카드가 대상·보호 영역을 덮을 때만 옛 좁은 후보로 옆에 선다
+      const widths = [vp.width - CARD_MARGIN * 2, Math.min(WIDE_W, vp.width - 16), Math.min(NARROW_W, vp.width - 16), Math.min(SLIM_W, vp.width - 16), ...sideW].map((w) => Math.max(w, minW));
       const sizes = widths.filter((w, i) => widths.indexOf(w) === i).map((w) => {
         card.style.width = `${w}px`;
         return { width: w, height: card.offsetHeight };
       });
       // stickPrev (C.696): 앞 카드 자리가 대상(구멍)과 겹치지 않으면 그 자리·폭 그대로 — 갈래 버튼을 차례로 설명할 때 카드가 옆으로 밀리지 않게
       const stick = scene.stickPrev && prev && !(keep && rectsOverlap(prev.rect, keep)) && prev.rect.left + prev.rect.width <= vp.width ? prev : null;
-      const p = stick ? { width: stick.rect.width, left: stick.rect.left, top: stick.rect.top, side: stick.side ?? 'center' } : placeCardFit(keep, sizes, vp, protectedRects(), { soft: softRects(), prefer: keep ? prev?.side : null, prev: prev?.rect ?? null });
+      // 꽉 찬 너비만으로 먼저 고른다 — 대상·보호 영역을 안 덮으면(clear) 캐릭터 등 '되도록 피하는 것'을 조금 덮어도 꽉 찬 카드 (C.923)
+      const fitOpts = { soft: softRects(), prefer: keep ? prev?.side : null, prev: prev?.rect ?? null };
+      const full = stick ? null : placeCardFit(keep, sizes.slice(0, 1), vp, protectedRects(), fitOpts);
+      const p = stick ? { width: stick.rect.width, left: stick.rect.left, top: stick.rect.top, side: stick.side ?? 'center' } : full && full.clear ? full : placeCardFit(keep, sizes, vp, protectedRects(), fitOpts);
       card.style.width = `${p.width}px`;
       card.style.left = `${p.left}px`;
       card.style.top = `${p.top}px`;
@@ -659,7 +666,7 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
     } else {
       card.style.width = '';
       card.style.left = '';
-      const place = placeCard(keep, card.offsetHeight, vp, [...protectedRects(), ...softRects()], 12, 10, 456, prev?.side === 'above' ? 'above' : 'below');
+      const place = placeCard(keep, card.offsetHeight, vp, [...protectedRects(), ...softRects()], CARD_MARGIN, 10, vp.width, prev?.side === 'above' ? 'above' : 'below');
       card.style.top = `${place.top}px`;
       belowCard = !!rect && place.top >= rect.top + rect.height / 2;
       cardLeft = place.left;

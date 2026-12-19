@@ -53,6 +53,8 @@ describe('C.897 네루 말투 문구', () => {
     expect(src).toContain('bha-tut__speaker');
     expect(src).not.toMatch(/faction\.id === '|=== 'hollow'|=== 'shinigami'/);
     const css = readFileSync('src/ui/bha/screens/screens.css', 'utf8');
-    expect(css).toMatch(/\.bha-tut__face \{[^}]*var\(--bha-line-2\)/);
+    // C.923: 얼굴 = 테두리 칸 없이 그림만, 원본 59×64 의 정수 2배 (옛 48px 테두리 칸 var(--bha-line-2))
+    expect(css).toMatch(/\.bha-tut__face \{ width: 118px; height: 128px; \}/);
+    expect(css).toMatch(/\.bha-tut__faceimg \{[^}]*image-rendering: pixelated/);
   });
 });

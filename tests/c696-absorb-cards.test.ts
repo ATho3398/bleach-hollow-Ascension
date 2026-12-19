@@ -14,6 +14,6 @@ describe('첫 흡수 갈래 설명 카드 = 같은 자리', () => {
   it('가로 배치: stickPrev 면 앞 카드 자리·폭을 그대로 쓰고(대상과 겹치면 다시 고름), 꼬리만 대상을 가리킨다', () => {
     const t = readFileSync(join(__dirname, '..', 'src/ui/tutorialOverlay.ts'), 'utf8');
     expect(t).toContain('const stick = scene.stickPrev && prev && !(keep && rectsOverlap(prev.rect, keep))');
-    expect(t).toContain("const p = stick ? { width: stick.rect.width, left: stick.rect.left, top: stick.rect.top, side: stick.side ?? 'center' } : placeCardFit(");
+    expect(t).toContain("const p = stick ? { width: stick.rect.width, left: stick.rect.left, top: stick.rect.top, side: stick.side ?? 'center' } : full && full.clear ? full : placeCardFit(");
   });
 });
