@@ -55,7 +55,7 @@
 | `battle.chain.title` | 전투 설명 카드(도움말 다시 보기) · 3/4장 제목 | 같은 블록을 붙여 {chainName}! |
 | `battle.chain.body` | 전투 설명 카드(도움말 다시 보기) · 3/4장 본문 | 똑같은 블록이 나란히 붙어 있을 때 누르면 한꺼번에 발동해서 {chainName}이(가) 돼유! (최대 {chainMax})<br>강공격 예고가 뜨면 맞기 직전에 {roleNames.guard} 버튼으로 막아유! {roleNames.guard} 게이지가 꽉 차야 누를 수 있고, {guardSeconds}초 동안만 막아 준다구유. {voidBlockName}은(는) 블록 자리만 차지하는 손해 블록이에유. 피해는 일반 공격 수준이고, 쓰면 {riskGaugeName}도 올라가유! |
 | `battle.liberation.title` | 전투 설명 카드(도움말 다시 보기) · 4/4장 제목 | {liberation.baseName}, 그리고 {absorbActionName}(이)에유! |
-| `battle.liberation.body` | 전투 설명 카드(도움말 다시 보기) · 4/4장 본문 | {liberation.baseName} 게이지가 차면 아우라가 뿜어져 나오는 캐릭터를 눌러 해방해유! {tier4}에 {ascensionName}까지 클리어하면 {liberation.name}(으)로 바뀌어유.<br>전투에서 이기면 {absorbActionName}할 수 있어유. 나머지는 [?] 도움말에서 다시 볼 수 있구유! |
+| `battle.liberation.body` | 전투 설명 카드(도움말 다시 보기) · 4/4장 본문 | {liberation.baseName} 게이지가 차면 아우라가 뿜어져 나오는 캐릭터를 눌러 해방해유!<br>전투에서 이기면 {absorbActionName}할 수 있어유. 나머지는 [?] 도움말에서 다시 볼 수 있구유! |
 | `first-absorb.absorb.title` | 첫 모험 · 첫 흡수 화면 · 1/6장 제목 | {absorbActionName} |
 | `first-absorb.absorb.body` | 첫 모험 · 첫 흡수 화면 · 1/6장 본문 | 적을 쓰러뜨리면 {absorbActionName}해서 더 강해질 수 있어유!<br>{absorbActionName}에는 네 가지 방법이 있거든유.<br>하나씩 살펴봐유! |
 | `first-absorb.mode-both.title` | 첫 모험 · 첫 흡수 화면 · 2/6장 제목 | {absorbModeNames.both} |

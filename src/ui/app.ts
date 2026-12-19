@@ -542,6 +542,8 @@ export function startApp(host: HTMLElement): void {
     showTutorialToasts(claimTutorialGoals(save), trackFaction(save));
     // 튜토리얼 '한 번 마침' 슬롯 공용 기록 (GDD 13-1 v6.334, C.623): 끝까지 마친(또는 클라우드에서 받은 마친) 세이브면 켠다 — 그 뒤 새 슬롯에서 [튜토리얼 건너뛰기]
     if (tutorialFinished(save)) markTutorialDoneHere(store);
+    // [튜토리얼 건너뛰기]도 저장마다 다시 판정 (C.925 — 사용자 "튜토 끝나고 튜토리얼 건너뛰기 안사라짐": 마지막 안내('다음 할 일')를 닫아도 방 화면 그대로라 버튼을 다시 재지 않았다)
+    if (tutSkipBtn && !canSkipTutorial()) tickTutorialSkip();
     // 도감 보상 (GDD 24-3): 같은 틀·같은 토스트. 기존 세이브는 처음 저장 때 이미 닿은 이정표를 한꺼번에
     showDexToasts(claimDexRewards(save), trackFaction(save));
     tickIdle(save); // 켜 둔 동안 대기 보상(95장 B1)을 쌓고 마지막 접속(정산) 시각을 지금으로 (GDD 24-1)

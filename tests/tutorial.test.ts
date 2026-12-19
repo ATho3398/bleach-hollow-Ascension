@@ -178,7 +178,8 @@ describe('도움말·튜토리얼 텍스트 데이터', () => {
     for (const [i, f] of FACTIONS.entries()) {
       // 블록 이름은 전투 화면과 같은 종족 무관 표기 (GDD 20장 v5.4): 옛 '응축 일격'·'포효' 등은 나오지 않는다
       expect(rendered[i]).toContain(f.liberation.baseName);
-      expect(rendered[i]).toContain(f.liberation.name);
+      // 해방 뒤 이름(레스렉시온·만해)은 튜토리얼에서 뺐다 (C.925 사용자 "해방 설명에 레스렉시온하면 어쩌구 이건 빼") — 종족 이름이 본문에 들어간다는 결정은 baseName·voidBlockName 으로 지킨다
+      expect(rendered[i]).not.toContain(f.liberation.name);
       expect(rendered[i]).toContain(helpVars(f).voidBlockName);
     }
     if (FACTIONS.length > 1) expect(new Set(rendered).size).toBe(FACTIONS.length);

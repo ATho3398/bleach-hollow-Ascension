@@ -195,7 +195,7 @@
     {
       "id": "battle.liberation.body",
       "when": "전투 설명 카드(도움말 다시 보기) · 4/4장 본문",
-      "text": "{liberation.baseName} 게이지가 차면 아우라가 뿜어져 나오는 캐릭터를 눌러 해방해유! {tier4}에 {ascensionName}까지 클리어하면 {liberation.name}(으)로 바뀌어유.\n전투에서 이기면 {absorbActionName}할 수 있어유. 나머지는 [?] 도움말에서 다시 볼 수 있구유!"
+      "text": "{liberation.baseName} 게이지가 차면 아우라가 뿜어져 나오는 캐릭터를 눌러 해방해유!\n전투에서 이기면 {absorbActionName}할 수 있어유. 나머지는 [?] 도움말에서 다시 볼 수 있구유!"
     },
     {
       "id": "first-absorb.absorb.title",
