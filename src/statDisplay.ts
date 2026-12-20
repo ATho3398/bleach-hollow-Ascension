@@ -14,6 +14,8 @@ export interface StatDisplay {
 
 /** 받는 피해 배율 글자 '×0.83' (소수 둘째 자리) */
 export const takenText = (m: number): string => `×${m.toFixed(2)}`;
+/** 노력치·계승 표시 글자 — 정수로 (C.928, 검수504 2번: 4단계 ×2.75 소수 노력치가 '+496.40999999999985'로 찍혀 칸을 넘침). 엔진 값은 소수 그대로 */
+export const evNum = (n: number): string => String(Math.round(n));
 /** 공격 간격 글자 '0.78초에 1번' (소수 둘째 자리 — GDD v6.055 8절 최소 단위·표시 0.01초, C.446) */
 export const intervalText = (sec: number): string => `${sec.toFixed(2)}초에 1번`;
 /** 블록 생성 간격 글자 '2.54초에 1개' (소수 둘째 자리, C.446) */

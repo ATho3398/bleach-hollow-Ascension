@@ -1,0 +1,12 @@
+{
+  "shots": [
+    "01-t4-status-ev-integer.png",
+    "02-gear-guide-skip.png"
+  ],
+  "errors": [],
+  "facts": {
+    "stats": "+496 | +181 | +90 | +120 | +110 | +54 | +50",
+    "evline": "노력치 1102 / 3200",
+    "gearCard": "건너뛰기다음"
+  }
+}

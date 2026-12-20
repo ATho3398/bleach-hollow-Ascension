@@ -1,5 +1,6 @@
 // 방 물건이 여는 기능 화면: 돌보기·상태 / 상자(슬롯·덱) / 제단(진화). LCD 가로 2단 배치 (T-3).
 // 취소(뒤로)는 기기 버튼이 맡아 화면에는 돌아가기 버튼을 두지 않는다. 탭·돌보기·덱 조작은 화면을 다시 만들지 않고 그 자리에서 고쳐 선택 위치가 유지된다.
+import { evNum } from '../statDisplay';
 import { traitCondLabel, traitCondOn, type TraitCond } from '../engine/evolution/traitPool';
 import { storyPlaceLabel } from '../data/adventure';
 import { trait4CondsOfNest } from '../engine/evolution/traitPool';
@@ -324,7 +325,7 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   // GDD 243장 9-6: 한 번에 읽히게 — '모은 양 / 이 단계 최대'와 따로 받은 튜토리얼 몫을 나눠 쓴다
   // C.575 (GDD 8-1·11 v6.263): 4단계 = 노력치 + 계승 합 / 총력 3200, 능력치 하나는 999 − 종족값까지
   const carried = cap.withCarry ? evTotal(effectiveCarry(evo)) : 0;
-  const sumText = carried > 0 ? `${Math.round(counted * 100) / 100} + 계승 ${carried} / ${cap.total}` : `${Math.round(counted * 100) / 100} / ${cap.total}`;
+  const sumText = carried > 0 ? `${evNum(counted)} + 계승 ${evNum(carried)} / ${cap.total}` : `${evNum(counted)} / ${cap.total}`;
   evLineP.dataset.evCap = String(cap.total);
   // C.673 (GDD 14-6 v6.400, 사용자 "이딴 설명 왜 필요해 — 다 빼"): 줄 = '노력치 n / 상한'만. 뜻 풀이(총력·능력치 하나 끝·초록 +n·계승 괄호·튜토리얼 몫)는 줄 끝 ⓘ 안으로
   evLineP.append('노력치 ', evText(sumText));

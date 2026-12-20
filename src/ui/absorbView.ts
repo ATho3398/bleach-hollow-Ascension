@@ -1,5 +1,6 @@
 // 흡수 화면 (GDD 4장, 4-1): 전투 승리 후 흡수 / 놓아줌 → 특성 후보 선택 → 슬롯 장착(가득 차면 교체/포기).
 // 문구는 FactionConfig(absorbActionName, chainName, riskGaugeName …)에서 읽는다.
+import { evNum } from '../statDisplay';
 import { formBlockOfTrait } from '../engine/evolution/formBlock';
 import { combatEvolutionOf, kitActive } from '../engine/evolution';
 import { BALANCE } from '../config/balance';
@@ -73,8 +74,8 @@ export type AbsorbChoice = (typeof ABSORB_MODES)[number];
 export function evLine(ev: Partial<Record<StatId, number>>, factionId: string): string {
   const got = STAT_IDS.filter((k) => (ev[k] ?? 0) > 0);
   if (got.length === 0) return '';
-  if (got.length === STAT_IDS.length && got.every((k) => ev[k] === ev[got[0]!])) return `모두 +${ev[got[0]!]}`;
-  return got.map((k) => `${statName(k, factionId)} +${ev[k]}`).join(' · ');
+  if (got.length === STAT_IDS.length && got.every((k) => ev[k] === ev[got[0]!])) return `모두 +${evNum(ev[got[0]!] ?? 0)}`;
+  return got.map((k) => `${statName(k, factionId)} +${evNum(ev[k] ?? 0)}`).join(' · ');
 }
 
 /** 게이지 변화 "+3 (5 → 8)" / 그대로면 "그대로 (5)" */

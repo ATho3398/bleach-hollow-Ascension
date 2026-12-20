@@ -987,7 +987,7 @@ export function startApp(host: HTMLElement): void {
       if (scene.id === 'open') openChestAtGear();
       tutorialOverlay(faction, {
         scenes: [scene], name: 'unlock-gear', pauseLabel: null, finishLabel: i === scenes.length - 1 ? '알겠어요' : '다음', vars: guideVars(faction),
-        script: { step: `장비 안내 ${i + 1} / ${scenes.length}`, act: acts[scene.id] },
+        script: { step: `장비 안내 ${i + 1} / ${scenes.length}`, act: acts[scene.id], skip: true }, // C.928 (검수504 8번): 타일·전투 소모품 따라 하기처럼 [건너뛰기]
         onFinish: (status) => {
           if (status !== 'completed') return finish();
           window.setTimeout(() => show(i + 1), 300);

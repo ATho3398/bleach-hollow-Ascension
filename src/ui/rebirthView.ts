@@ -1,6 +1,7 @@
 // 환생 화면 (GDD 11-4): 확인 1(초기화·남김 목록 + 다음 생 미리보기) → 확인 2(최종, app 의 confirmDialog) → 연출(페이드만, 글자 없음) → 결과([둥지로], 첫 환생만 영옥 지급 창).
 // 흡수한 블록은 고르기 없이 전부 이어진다 (v6.580, C.866). 연출·결과에 글자 없음 (v6.584, C.870 — 사용자 2026-12-14 "그 애니에 텍스트 자체를 띄우지마").
 // 문구는 종족 설정(rebirth.name·tierNames·rankBattleName·riskGaugeName…)에서 읽는다 (종족 분기 없음). 수치는 BALANCE.provisional.rebirth.
+import { evNum } from '../statDisplay';
 import { rewardGrid } from './bha/rewardGrid';
 import { rewardItemsOf } from './rewardItems';
 import { BALANCE } from '../config/balance';
@@ -55,7 +56,7 @@ export function rebirthMark(count: number): HTMLElement | null {
 
 /** 계승 노력치 한 줄 (0 인 능력치는 뺀다). 모두 0 이면 '없음' */
 export function carryLine(factionId: string, carry: Stats): string {
-  const parts = STAT_IDS.filter((s) => carry[s] > 0).map((s) => `${statName(s, factionId)} +${carry[s]}`);
+  const parts = STAT_IDS.filter((s) => carry[s] > 0).map((s) => `${statName(s, factionId)} +${evNum(carry[s])}`);
   return parts.length ? parts.join(' · ') : '없음';
 }
 

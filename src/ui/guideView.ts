@@ -1,5 +1,6 @@
 // 첫 원정·타일 안내 (C.120, GDD 64·67장): 한 번만 뜨는 안내 오버레이 · 튜토리얼 흡수 화면 · 타일 뽑기 카드 뒤집기.
 // 안내는 첫 전투 튜토리얼과 같은 틀(tutorialOverlay)에 장면만 바꿔 쓴다. 문구는 src/data/help/guides.json + 종족 설정.
+import { evNum } from '../statDisplay';
 import { rewardGrid } from './bha/rewardGrid';
 import { rewardItemsOf } from './rewardItems';
 import { BALANCE } from '../config/balance';
@@ -79,7 +80,7 @@ export function tutorialAbsorbView(root: HTMLElement, faction: FactionConfig, ex
     grid.dataset.gain = '';
     for (const s of STAT_IDS) {
       const c = el('div', 'bha-tutabsorb__stat');
-      c.append(el('span', '', statName(s, faction.id)), el('b', 'bha-num', `+${ev[s] ?? 0}`));
+      c.append(el('span', '', statName(s, faction.id)), el('b', 'bha-num', `+${evNum(ev[s] ?? 0)}`));
       grid.append(c);
     }
     const next = button({ label: '계속', icon: 'i-chevron-right', variant: 'primary', block: true, onClick: onDone });

@@ -5,7 +5,7 @@ import { infoTip } from './infoTip';
 import { statusInfo, type StatusInfoKind } from './statusInfo';
 import { fullnessOf } from './fullness';
 import { STAT_IDS, type StatId, type Stats, type TerrainTileDef } from '../../data/schema';
-import { STAT_DISPLAY_NOTE } from '../../statDisplay';
+import { STAT_DISPLAY_NOTE, evNum } from '../../statDisplay';
 import { statName } from '../../data/elements';
 import { BALANCE } from '../../config/balance';
 import { button, el, icon, meter } from './dom';
@@ -91,7 +91,7 @@ export function statsBlock(factionId: string, stats: Stats, ev: Stats, _ref: num
     const v = Math.round(stats[k]);
     const c = carry?.[k] ?? 0;
     // C.576: 계승은 괄호로 짧게 '+700(+25)' — 4단계 큰 숫자 + 계승이 칸을 넘지 않게 (뜻은 ⓘ 창·아래 안내 줄)
-    const extra = `${ev[k] > 0 ? `+${ev[k]}` : c > 0 ? '+0' : ''}${c > 0 ? `(+${c})` : ''}`;
+    const extra = `${ev[k] > 0 ? `+${evNum(ev[k])}` : c > 0 ? '+0' : ''}${c > 0 ? `(+${evNum(c)})` : ''}`;
     // 능력치 절대 상한 (GDD 22-1): 닿으면 '상한' 표시. raw = 초월자 보너스 전 값(C.679 — 보너스는 999 위로도 얹혀, 999 에 닿은 건 보너스 전 값으로 본다)
     const capped = (raw?.[k] ?? v) >= STAT_MAX ? ' 상한' : '';
     // 화면 값 (GDD 245장 4): 체력 = 최대 체력 · 속도 = 'n.n초에 1번' · 방어·정신력 = 받는 피해 배율. 힘·지능은 능력치 그대로
@@ -100,7 +100,7 @@ export function statsBlock(factionId: string, stats: Stats, ev: Stats, _ref: num
     row.dataset.stat = k;
     if (extra) {
       const t = evText(extra);
-      if (c > 0) t.setAttribute('aria-label', `노력치 +${ev[k]} · 계승 +${c}`);
+      if (c > 0) t.setAttribute('aria-label', `노력치 +${evNum(ev[k])} · 계승 +${evNum(c)}`);
       row.append(t);
     }
     const real = shown?.[k];

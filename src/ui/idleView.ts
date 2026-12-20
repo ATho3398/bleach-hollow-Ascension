@@ -1,5 +1,6 @@
 // 대기 모드 (GDD 85장 6번 · 92장, C.147): 돌아오면 복귀 창("○시간 ○분 만에 돌아왔다" + 쌓인 보상 + [받기]), 방 위 줄 '대기 보상' 아이콘 창(규칙 + 쌓인 것 + [받기]).
 // 그냥 닫으면 보상은 받을 보상(save.idlePending)으로 남는다. 문구는 미리 보기(idlePendingYield)·받은 기록(IdleRecord)만 읽는다. 종족 이름(먹이)은 종족 설정.
+import { evNum } from '../statDisplay';
 import { BALANCE } from '../config/balance';
 import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { tileName } from '../data/tiles';
@@ -38,7 +39,7 @@ export function idleYieldLines(y: IdleYield, faction: Pick<FactionConfig, 'foodN
   return [
     `${TRADE_CURRENCY_NAME} +${y.gold}`,
     y.steps > 0 ? `탐색한 방 +${y.steps}` : '',
-    y.ev > 0 ? `노력치 +${y.ev}` : '',
+    y.ev > 0 ? `노력치 +${evNum(y.ev)}` : '',
     y.food > 0 ? `${faction.foodNames[IX.foodId as FoodId]} +${y.food}` : '',
     y.tiles > 0 ? `타일 ${y.tiles}장` : '',
     // 장비는 확정 개수만 (GDD 193장 17: '장비 0~1개' 범위가 헷갈렸다 — 남은 확률로 하나 더 나오면 받은 뒤 요약에 실제 개수)
@@ -59,7 +60,7 @@ export function idleRewardSpecs(y: IdleYield): RewardSpec[] {
 export function idleTextLines(y: IdleYield): string[] {
   return [
     y.steps > 0 ? `탐색한 방 +${y.steps}` : '',
-    y.ev > 0 ? `노력치 +${y.ev}` : '',
+    y.ev > 0 ? `노력치 +${evNum(y.ev)}` : '',
     y.tiles > 0 ? `타일 ${y.tiles}장` : '',
     y.gear > 0 ? `장비 ${y.gear}개` : '',
     y.laps > 0 ? `자동 모험 ${y.laps}바퀴` : '',
@@ -90,7 +91,7 @@ export function idleSummaryText(r: IdleRecord, faction: Pick<FactionConfig, 'foo
   const got = [
     `${TRADE_CURRENCY_NAME} +${r.gold}`,
     r.steps > 0 ? `탐색한 방 +${r.steps}` : '',
-    r.ev > 0 ? `노력치 +${r.ev}` : '',
+    r.ev > 0 ? `노력치 +${evNum(r.ev)}` : '',
     r.food > 0 ? `${faction.foodNames[IX.foodId as FoodId]} +${r.food}` : '',
     r.tiles.length > 0 ? `타일 ${r.tiles.map((id) => tileName(id, faction.id)).join('·')}` : '',
     (r.gear ?? 0) > 0 ? `장비 ${r.gear}개` : '',
