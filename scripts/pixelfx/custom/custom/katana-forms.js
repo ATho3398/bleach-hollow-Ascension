@@ -1,6 +1,6 @@
 // 카타나 한 자루 — 칼날 모양 변주판 (블리치 할로우 어센션 커스텀): katana(옆면 조립)와 같은 손잡이·셋파·코등이 옆면에 blade-forms 의 모양 변주 칼(하바키 포함)을 꽂음.
 // 사용자 2026-12-17 "이거 근데 그 하바키 모양으로 구현하고, 하나의 카타나로도 만드는 그 공정 거칠 수 있음??"
-// 칼 모양이 위(사모)·아래(7자·초승달)로 크게 벗어나므로 틀을 위아래로 키움(212×104, 손잡이 축 = 위에서 40px — C.922 초승달 칼끝 별이 아래 끝에 닿아 96 → 104).
+// 칼 모양이 위(초승달)·아래(7자)로 크게 벗어나므로 틀을 위아래로 키움(212×136, 손잡이 축 = 위에서 68px — C.922 96 → 104, C.927 초승달이 칼날 쪽(위)으로 휘어 위로도 68).
 // 연출 = katana 와 같음: 코등이 금빛 훑기 → 칼날 빛줄기(하바키 뒤 칼날만) → 칼끝 별 한 번.
 import { meta as katanaMeta, goldSweep, hiltFn, MACHI } from "./katana.js";
 import { meta as formsMeta, formMap, formPixel, drawFormGlint } from "./blade-forms.js";
@@ -10,8 +10,8 @@ export const meta = {
   name: "카타나 한 자루 (칼날 모양 변주)",
   desc: "A whole katana with a shape-variant blade (custom): the katana hilt, seppa and edge-on tsuba carrying a blade-forms blade with its habaki.",
   tags: [...katanaMeta.tags, "variant"],
-  size: [212, 104],
-  origin: [106, 40],
+  size: [212, 136],
+  origin: [106, 68],
   options: { ...katanaMeta.options, form: formsMeta.options.form, rust: formsMeta.options.rust },
 };
 

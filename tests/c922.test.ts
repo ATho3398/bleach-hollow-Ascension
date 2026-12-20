@@ -78,18 +78,20 @@ describe('메인 칼 배율·자리 (katanaLayout)', () => {
   it('기본 칼 = 3배 · 축 128 · 필드 196 그대로', () => {
     for (const k of ['weapon.katana.dark', 'weapon.katana.white']) expect(katanaLayout(KATANA_ARTS[k]!)).toEqual({ k: 3, axis: KATANA_FIELD.axis, fieldH: KATANA_FIELD.h });
   });
-  it('모든 칼이 카드 아래(68px)부터 칸 안에 들어가고, 크게 휜 칼(7자·초승달·사모)은 2배', () => {
+  it('모든 칼이 카드 아래(68px)부터 칸 안에 들어가고, 크게 휜 칼(7자·초승달)은 2배 · 곧게 편 사모는 3배', () => {
     for (const [key, m] of Object.entries(KATANA_ARTS)) {
       const { k, axis, fieldH } = katanaLayout(m);
       expect(axis - (m.axis - m.box[1]) * k, key).toBeGreaterThanOrEqual(KATANA_FIELD.top);
       expect(axis + (m.box[3] - m.axis + 1) * k, key).toBeLessThanOrEqual(fieldH);
       expect(fieldH - KATANA_FIELD.h, key).toBeLessThanOrEqual(30); // 무기 능력 칸을 너무 많이 먹지 않음
-      if (/-(seven|crescent|samo)$/.test(key)) expect(k, key).toBe(2);
+      if (/-(seven|crescent)$/.test(key)) expect(k, key).toBe(2);
+      if (/-samo$/.test(key)) expect(k, key).toBe(3); // C.927 곧게 편 사모
     }
   });
   it('휜 칼의 부위 점은 칼 위(그 열의 그림 안)', () => {
     const m = KATANA_ARTS['weapon.katana.dark-crescent']!;
     const y = katanaSpotY(m, 'engrave');
-    expect(y).toBeGreaterThan(m.axis + 20);
+    expect(y).toBeLessThan(m.axis - 20); // C.927 초승달 = 칼날 쪽(위)으로 휨
+    expect(katanaSpotY(KATANA_ARTS['weapon.katana.dark-seven']!, 'engrave')).toBeGreaterThan(m.axis + 20);
   });
 });

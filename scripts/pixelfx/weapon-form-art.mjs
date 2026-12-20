@@ -47,9 +47,9 @@ for (const f of FACTIONS) {
     render(b, join(ROOT, 'public/art', `${b.replace(/\./g, '-')}.png`));
   }
 }
-// 메인 칼 그림 축(손잡이 가운데 줄): katana = 32 칸의 16 · katana-forms = 104 칸의 40 (각 이펙트 origin y)
+// 메인 칼 그림 축(손잡이 가운데 줄): katana = 32 칸의 16 · katana-forms = 136 칸의 68 (각 이펙트 origin y)
 for (const v of Object.values(katana)) {
-  v.axis = v.h === 32 ? 16 : 40;
+  v.axis = v.h === 32 ? 16 : 68;
   if (v.h === 32) delete v.cols; // 곧은 칼 = 축 위 그대로 · 휜 칼(katana-forms)만 열마다 그림 높이를 남김(부위 점·누름 칸)
 }
 const sorted = Object.fromEntries(Object.entries(katana).sort(([a], [b]) => a.localeCompare(b)));
