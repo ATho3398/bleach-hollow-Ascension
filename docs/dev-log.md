@@ -1555,3 +1555,21 @@ C.904 '남은 위험' 후속(마스터BA 코딩485): 확인 대기 5초(`CLOUD_B
 - 건너뛰기 버튼 원인: 버튼 판정(`canSkipTutorial` — 세이브 값 `tutorialFinished`)은 맞았지만, 다시 재는 때가 화면 바뀜·새 안내 카드뿐이었다. 마지막 안내('다음 할 일', first-run-room)를 닫으면 방 그대로라 버튼이 남았다(화면을 옮겨야 사라짐). 고침: `persist` 마다 버튼이 떠 있고 조건이 깨졌으면 다시 판정. 완료 판정은 원래 세이브의 진행 기록이라 옛 세이브도 같음(세이브 형식 그대로).
 - 확인 `node scripts/c925-proof.cjs`(마지막 안내만 남은 판 + 기기 '한 번 마침' 기록): 고치기 전 카드 닫은 뒤 버튼 남음 → 고친 뒤 가로·세로 둘 다 사라짐. 캡처 `docs/captures/c925/`. 시험 `tests/c925-tutorial-skip-done.test.ts`.
 - 시험 기대값 수정: `tests/tutorial.test.ts` 가 튜토리얼 본문에 해방 뒤 이름(`liberation.name`)이 나오길 요구했다 → 이제 나오지 않아야 함. 지키던 결정(종족마다 다른 표시 이름이 본문에 들어감)은 `liberation.baseName`·`voidBlockName` 으로 그대로.
+
+## C.926 — 음식 도트 15종·4번대 비약·소모품 상점·가라퐁·월드맵 그림 연결 (GDD 4-4·15 v6.643, S-23)
+
+- 사용자 2026-12-20 "드트 음식들 왜 반영 안했어". 도트 세션 원본 커밋(c35de090c, `docs/design/user-art/food-1217·shop-1217·garapon-1217·map-1217/`)을 그대로 가져와 게임에 연결.
+- **먹이**: 1배 원본(34×32 안팎)을 최근접 2배로 키워 **74×74 공통 캔버스** 가운데 — 2배면 대부분 64를 넘어서(가장 큰 고깃점 37칸 → 74) 64 캔버스엔 정수 배율로 안 들어가, 음식끼리 도트 한 칸 크기를 같게 하려고 공통 74. 표시는 기존 contain 그대로(방 식사 줄 68×64, 특식·일반·보급 같은 배치 C.914 유지).
+  | 원본 | 먹이 |
+  |---|---|
+  | food-biscuit · coldjuk · dryfish · ration | 눅눅한 건빵 snack · 식은 죽 scrap · 말린 생선 driedfish(새로) · 전투식량 instant |
+  | food-teaset | 영력 차 tonic — C.890 주전자 대체 (provisional) |
+  | food-purple(빛 있는 판) | 정체 모를 고깃점 flesh — C.860 그림 대체 (provisional, noglow 는 원본만) |
+  | food-mystery | 오리히메 특제 요리 orihime(새로, provisional) |
+  | item-bottle · food-yaktang · food-unadon | 4번대 비약 elixir · 쓴 약탕 purify · 명가의 진상품 relic |
+  | food-basic·roast·mushroom·sushi·hearty·fizz | 같은 이름 일반 먹이 6종 교체 |
+  | food-5cheop | 짝 없음(잔칫상 C.919 삭제) — 원본만 |
+- **시장**: 소모품 상점 `public/art/prop-shop.png`(320 원본 그대로, 6배) — 그림 키 `prop.shop` 배율 ×1.2(장비 상점과 같게, 바닥선 309). 가챠 상점 `prop-traitShop.png` = 가라퐁 5배. 월드맵 물건 `prop-worldmap.png` = map-48 6배(임시본 — 사용자가 다시 그려 줌).
+- 파일은 같은 이름 교체라 첫 로딩 미리 불러오기(C.902 `food-`·`prop-` 접두어)에 자동 포함, 지운 옛 파일 없음.
+- 알려진 점: 가방 카드(pixelFit, 보이는 부분 기준 0.5 단위 배율)에서 세로로 꽉 찬 구운 고기만 1배(74), 나머지 1.5배 — 기존 맞춤 규칙 그대로라 손대지 않음.
+- 확인: `node scripts/c926-proof.cjs` → `docs/captures/c926/` 가로·세로 식사칸 특식·일반(·보급), 가방 음식, 시장. 오류 0. 게임 규칙·밸런스·세이브 변화 없음.

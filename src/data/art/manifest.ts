@@ -243,13 +243,13 @@ export const ART_MANIFEST: Readonly<Record<string, ArtEntry>> = {
   'hogyoku.stage2': {},
   'hogyoku.stage3': {},
   'hogyoku.flame-calm': {},
-  'prop.shop': {},
+  'prop.shop': { scale: 1.2 }, // 소모품 상점 그림(C.926, prop-shop.png) — 장비 상점과 같은 ×1.2·같은 바닥선
   // 온천 (GDD 123장 4, C.198): 방 물건·온천 화면 배경 그림 자리 — 사용자 그림 대기(비어 있으면 아이콘·임시 배경)
   'prop.spa': {},
   'scene.spa': {},
   // 장터 (GDD 127장 2, C.201): 방 물건(장터 문)·장터 배경·우라하라 그림 자리 — 사용자 그림 대기(비어 있으면 아이콘·임시 배경)
   // 월드맵 '시장' 장소 그림 = prop-market.png (사용자 2026-11-03 "시장 … 아이콘으로 넣고", 옛 160장 2 수레 그림 지정 해제).
-  // 수레 그림은 우라하라(prop-wanderer.webp)으로 옮김 — 시장 안 소모품 상점 칸(prop.shop)은 그림 대기(아이콘)
+  // 수레 그림은 우라하라(prop-wanderer.webp)으로 옮김 — 시장 안 소모품 상점 칸(prop.shop)은 C.926 사용자 그림
   'prop.market': {},
   'scene.market': {},
   'prop.wanderer': { scale: 1.7 }, // 우라하라 도트(52×112 ×3, prop-wanderer.png — C.450). 사람 키라 가게 그림보다 크게

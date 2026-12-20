@@ -10,10 +10,11 @@ import { actionFor } from '../src/ui/shortcutMap';
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 describe('160장 1~3 그림 크기·시장 그림', () => {
-  it('월드맵 물건 ×1.5 · 장비 상점 ×1.2 (그림 배율), 다른 물건은 1', () => {
+  it('월드맵 물건 ×1.5 · 장비·소모품 상점 ×1.2 (그림 배율), 다른 물건은 1', () => {
     expect(artUrls('prop.outside').scale).toBe(1.5);
     expect(artUrls('prop.gearShop').scale).toBe(1.2);
-    for (const k of ['prop.altar', 'prop.book', 'prop.chest', 'prop.shop', 'prop.smith', 'prop.market']) expect(artUrls(k).scale).toBe(1);
+    expect(artUrls('prop.shop').scale).toBe(1.2); // C.926 소모품 상점 그림 = 장비 상점과 같은 배율
+    for (const k of ['prop.altar', 'prop.book', 'prop.chest', 'prop.smith', 'prop.market']) expect(artUrls(k).scale).toBe(1);
   });
   it('물건 단추 크기 = 배치 배율 × 그림 배율 (방·시장 같은 propButton)', () => {
     const room = read('src/ui/bha/room.ts');

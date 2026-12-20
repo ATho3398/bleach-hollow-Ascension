@@ -72,6 +72,7 @@
 - 사냥터 배경 = 장면 6개(desert·forest·karakura·karakura-night·dangai·seireitei) × 층 2(`sky`·`ground`) = `bg-<장면>-<층>.webp`, 층 데이터 `src/data/art/backgrounds.json`. 사냥터 → 장면은 종족 설정 `huntingGrounds.<id>.bg`, 등급전·보스전 무대 = `arenaBg`(seireitei). 탑은 보통·강적 층 = `tower.starGrounds`(★1~2 outskirts·★3 canyon·★4~5 forest)의 사냥터 배경, 보스 층 = `arenaBg`. karakura-night 은 스토리용으로 아직 연결 안 함 (배치 표는 보관본 v5 34장) (v5 34·40장)
 - 걷기 = 층별 시차 스크롤(땅 1배·하늘 0.15배), 전투 = 같은 층 정지 배경 + 어둡기 덮개 한 겹. 모든 층은 같은 배율로만 키우고 땅 띠가 화면 높이의 45~55%, 발이 땅 띠 안. 숲 나무는 따로 뗀 층(×1.5). 전투 연습·튜토리얼 전투는 배경 없음. 출처 한 줄은 설정 [정보]에 (v5 34·116장)
 - 방 배경만 종족별(바닥 다각형 `room.floor` 안에만 배치), 방 물건·월드맵 장소 그림은 두 종족 공통(홈만 종족별). 장소 그림은 이름표를 덮지 않고 캐릭터가 그 앞에 선다 (v5 34·95·170장)
+- 시장 자리 그림(v6.643, C.926): 소모품 상점 `prop.shop`(×1.2, 장비 상점과 같은 바닥선) · 가챠 상점 `prop.traitShop` = 가라퐁 · 월드맵 물건 `prop.worldmap` = 새 지도(임시본 — 사용자가 다시 그려 줌) — 원본 `docs/design/user-art/shop-1217·garapon-1217·map-1217/`, 1배 도트 최근접 정수 배율(상점·지도 6배, 가라퐁 5배)로 320 캔버스 바닥선 309.
 - 그림 대기(키가 비어 임시 그림): 휴식 칸 `place.<타일>.<종족>`·`scene.worldmap`·`scene.market`·`place.tower.<종족>`·재료 아이콘·펫 [미정·그림 대기](18절) (v5 128·130·139·154장)
 
 ### 15-8 장면 연출
