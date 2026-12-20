@@ -1291,6 +1291,14 @@ export function chapterBossScaleOf(stageId: string, diff: StageDiff): number {
   return (diff === 'normal' && no !== undefined ? ADV.chapterBossScaleBy[no] : undefined) ?? ADV.chapterBossScale;
 }
 
+/** 권장 전투력 기준 능력치 (GDD 6-8 v6.646, C.929 검수504 3번 — provisional): 스테이지 R, 챕터 보스 스테이지는 × (챕터 보스 배율 ÷ 일반 미로 보스 배율 maze.bossScale).
+ *  보스 체력·공격이 같이 k배면 이겨야 할 전투력도 약 k배 — 1-4 처럼 '권장보다 높은데 거의 짐'을 막는다 */
+export function stageRecommendedR(stageId: string, diff: StageDiff = 'normal'): number {
+  const { R } = stageRA(stageId, diff);
+  if (getStage(stageId)?.kind !== 'boss') return R;
+  return R * (chapterBossScaleOf(stageId, diff) / BALANCE.provisional.maze.bossScale);
+}
+
 /** 이 원정 사냥터의 자주 나오는 속성 (스테이지 챕터 덮어쓰기 — C.678) */
 function groundOfExp(exp: Pick<ExpeditionState, 'groundId' | 'stage'>): ReturnType<typeof getGround> {
   const g = getGround(exp.groundId);

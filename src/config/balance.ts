@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 287; // C.919 (GDD 4·5절 v6.635, 사용자 2026-12-17 "먹이 통째로 삭제"): 특식 잔칫상(feast) 삭제 — foods·팔기 값·강적 드롭 5·떠돌이 상인 값·보물 먹이 17·보스 보상 먹이 feast → tonic(provisional)·떠돌이 상인 큰 식량 상자 삭제(값 삭제·진열 몫은 작은 식량 상자 줄에 더함·첫 방문 영웅 자리 = w-hp-potion 치료제, provisional). 그 밖 수치 그대로
+export const BALANCE_VERSION = 288; // C.929 (GDD 5절·6-8 v6.646 검수504 1·3·4번, 마스터BC — provisional): 구급상자 nest.medicinePrices·w-med-cure 1750 → 100(×25 예외) · adventure.stages R 2-2 75→74 · 2-3 77→75 · 2-4 80→79 · 2-5 105→108 · 2-6 109→118 · 2-7 112→122 · 3-1 128→126 · 3-6 156→160 · 3-7 162→166 · 3-8 166→170 · 3-9 170→173 · 3-10 174→176 · 4-5 223→230 · 4-6 236→240 (스토리 계단 c903 — 진화 직후 70~85%·보스 50~70%·첫 벽 ≥ 50% 목표, 일부 목표 미달)
+// 이전: BALANCE_VERSION = 287; // C.919 (GDD 4·5절 v6.635, 사용자 2026-12-17 "먹이 통째로 삭제"): 특식 잔칫상(feast) 삭제 — foods·팔기 값·강적 드롭 5·떠돌이 상인 값·보물 먹이 17·보스 보상 먹이 feast → tonic(provisional)·떠돌이 상인 큰 식량 상자 삭제(값 삭제·진열 몫은 작은 식량 상자 줄에 더함·첫 방문 영웅 자리 = w-hp-potion 치료제, provisional). 그 밖 수치 그대로
 // 이전: BALANCE_VERSION = 286; // C.917 (GDD 5-1·5-7 v6.633, 사용자 2026-12-17 "아니 이미 골드 존나 떠서 상점 가격 늘린건데 드랍을 왜 또 늘려 아 / 나중에 다른 던전으로 벌면 되니까 드랍 골드는 롤백시켜"): 모험 드랍 골드 C.915 ×25 취소(전투 150·500 → 6·20 · 보스 2500 → 100 · 갈림길 625 → 25 · 보물 500~1000 → 20~40 · 중복 펫 1000 → 40) · 판매가 옛 값(sell.prices·wandererGrade ÷25 · 장비 sellGold 75~1250 → 15~250 · shopRate 0.5 → 0.02 · confirmAt 2500 → 100). 사는 값·대기 보상·과식·먹이 확률·탑·요일던전 골드는 C.915 그대로
 // 이전: BALANCE_VERSION = 285; // C.915 (GDD 3-5·3-8·4-5·5절 v6.631, 사용자 2026-12-17 경제·먹이·대기 보상 — provisional): expedition.foodRate 0.15 → 0.07(1챕터 바퀴당 먹이 나올 확률 47% → 24%) · nest.feedLimit 삭제 → nest.overfeed { freeTimes 2·bondLoss 1·maxHpCut 0.1 } · idle.fullHour steps·ev 삭제(골드 × 깬 가장 높은 스테이지 ★ 배율) · 골드 경제: 수입(전투 6·20 → 150·500, 보스 100 → 2500, 갈림길·보물·탑·요일던전·펫 중복 ×25) · 값(상점·약·소모품·우라하라·상인·초기화권·입장권·대장장이·무기·펫 강화 ×25, 팔기 ×25, 장비 팔기 ×5) · 특성 뽑기 850 → 100000 · 타일 뽑기 300 → 100000 · 희귀 타일 꾸러미 60 → 150000 · 장비 상점 120 → 30000. 전투 수치 그대로
 // 이전: BALANCE_VERSION = 284; // C.910 (GDD 6-7 v6.625, 마스터BA — provisional): adventure.stageMap.bossRoomScale 에 gold 신설(1-1 0.05 · 1-2·1-3 0.06 — 보스방 강적 클리어 골드 = 옛 보스방 골드 약 3) · 구급상자 nest.medicinePrices·wanderer w-med-cure 120 → 70(한 판 골드 39~48 기준 1~2판). 전투 수치 그대로
@@ -714,9 +715,9 @@ export const BALANCE = {
       },
       stages: [
         { id: '1-1', R: 40, A: 1, kind: 'normal' }, { id: '1-2', R: 50, A: 1, kind: 'normal' }, { id: '1-3', R: 56, A: 1, kind: 'normal' }, { id: '1-4', R: 58, A: 1, kind: 'boss' },
-        { id: '2-1', R: 73, A: 1, kind: 'normal' }, { id: '2-2', R: 75, A: 1, kind: 'normal' }, { id: '2-3', R: 77, A: 1, kind: 'normal' }, { id: '2-4', R: 80, A: 1, kind: 'normal' }, { id: '2-5', R: 105, A: 1, kind: 'normal' }, { id: '2-6', R: 109, A: 1, kind: 'normal' }, { id: '2-7', R: 112, A: 1, kind: 'boss' },
-        { id: '3-1', R: 128, A: 1, kind: 'normal' }, { id: '3-2', R: 131, A: 1, kind: 'normal' }, { id: '3-3', R: 134, A: 1, kind: 'normal' }, { id: '3-4', R: 140, A: 1, kind: 'normal' }, { id: '3-5', R: 148, A: 1, kind: 'normal' }, { id: '3-6', R: 156, A: 1, kind: 'normal' }, { id: '3-7', R: 162, A: 1, kind: 'normal' }, { id: '3-8', R: 166, A: 1, kind: 'normal' }, { id: '3-9', R: 170, A: 1, kind: 'normal' }, { id: '3-10', R: 174, A: 1, kind: 'boss' },
-        { id: '4-1', R: 178, A: 1, kind: 'normal' }, { id: '4-2', R: 188, A: 1, kind: 'normal' }, { id: '4-3', R: 199, A: 1, kind: 'normal' }, { id: '4-4', R: 211, A: 1, kind: 'normal' }, { id: '4-5', R: 223, A: 1, kind: 'normal' }, { id: '4-6', R: 236, A: 1, kind: 'normal' }, { id: '4-7', R: 250, A: 1, kind: 'boss' },
+        { id: '2-1', R: 73, A: 1, kind: 'normal' }, { id: '2-2', R: 74, A: 1, kind: 'normal' }, { id: '2-3', R: 75, A: 1, kind: 'normal' }, { id: '2-4', R: 79, A: 1, kind: 'normal' }, { id: '2-5', R: 108, A: 1, kind: 'normal' }, { id: '2-6', R: 118, A: 1, kind: 'normal' }, { id: '2-7', R: 122, A: 1, kind: 'boss' },
+        { id: '3-1', R: 126, A: 1, kind: 'normal' }, { id: '3-2', R: 131, A: 1, kind: 'normal' }, { id: '3-3', R: 134, A: 1, kind: 'normal' }, { id: '3-4', R: 140, A: 1, kind: 'normal' }, { id: '3-5', R: 148, A: 1, kind: 'normal' }, { id: '3-6', R: 160, A: 1, kind: 'normal' }, { id: '3-7', R: 166, A: 1, kind: 'normal' }, { id: '3-8', R: 170, A: 1, kind: 'normal' }, { id: '3-9', R: 173, A: 1, kind: 'normal' }, { id: '3-10', R: 176, A: 1, kind: 'boss' },
+        { id: '4-1', R: 178, A: 1, kind: 'normal' }, { id: '4-2', R: 188, A: 1, kind: 'normal' }, { id: '4-3', R: 199, A: 1, kind: 'normal' }, { id: '4-4', R: 211, A: 1, kind: 'normal' }, { id: '4-5', R: 230, A: 1, kind: 'normal' }, { id: '4-6', R: 240, A: 1, kind: 'normal' }, { id: '4-7', R: 250, A: 1, kind: 'boss' },
         { id: '5-1', R: 262, A: 1, kind: 'normal' }, { id: '5-2', R: 275, A: 1, kind: 'normal' }, { id: '5-3', R: 289, A: 1, kind: 'normal' }, { id: '5-4', R: 304, A: 1, kind: 'normal' }, { id: '5-5', R: 319, A: 1, kind: 'normal' }, { id: '5-6', R: 335, A: 1, kind: 'boss' },
         { id: '6-1', R: 350, A: 1, kind: 'normal' }, { id: '6-2', R: 364, A: 1, kind: 'normal' }, { id: '6-3', R: 379, A: 1, kind: 'normal' }, { id: '6-4', R: 394, A: 1, kind: 'normal' }, { id: '6-5', R: 410, A: 1, kind: 'boss' },
         { id: '7-1', R: 425, A: 1, kind: 'normal' }, { id: '7-2', R: 438, A: 1.1, kind: 'normal' }, { id: '7-3', R: 452, A: 1.1, kind: 'normal' }, { id: '7-4', R: 466, A: 1.2, kind: 'normal' }, { id: '7-5', R: 480, A: 1.3, kind: 'boss' },
@@ -1795,7 +1796,7 @@ export const BALANCE = {
         touch: { likeCount: 4, dislikeCount: 2, gain: 1, loss: 1, resetHours: 3 },
       },
       /** 약 3종 값 (GDD 102-4, provisional): 보통 먹이(옛 상점 값 35 — C.591 부터 상점에서 안 팜) 기준 구급상자 약 6배, 링거·에너지 드링크 약 3배 */
-      medicinePrices: { 'med-cure': 1750, 'med-iv': 2625, 'med-energy': 2625 } as Record<string, number>, // C.910: 120 → 70 — 보스방 골드를 옛 값으로 되돌려 1챕터 한 판 골드 = 클리어 1-1 39 · 1-2 48 · 패배 약 30~50(scripts/c909-ch1-boss.ts) → 1~2판 분량. C.909 (검수490 1번, 마스터BA): 210 → 120, 소모품 상점 상시 판매
+      medicinePrices: { 'med-cure': 100, 'med-iv': 2625, 'med-energy': 2625 } as Record<string, number>, // C.929 (검수504 1번, 마스터BC — provisional): 구급상자만 ×25 예외 1750 → 100 = 1챕터 판당 골드 약 40 의 2~3판(다른 약은 ×25 그대로). 옛: C.910: 120 → 70 — 보스방 골드를 옛 값으로 되돌려 1챕터 한 판 골드 = 클리어 1-1 39 · 1-2 48 · 패배 약 30~50(scripts/c909-ch1-boss.ts) → 1~2판 분량. C.909 (검수490 1번, 마스터BA): 210 → 120, 소모품 상점 상시 판매
       /** 소모품 상점 '약' 탭에서 파는 약 (C.909 검수490 1번, 마스터BA 2026-12-17 — provisional): 빈사를 푸는 구급상자만. 그 밖 약·회복 물건은 그대로 우라하라 전용(C.664) */
       consumableShopMedicine: ['med-cure'] as readonly string[],
       feedHunger: 8, // C.391 (GDD 239장 1): 일반 먹이 배부름과 같게 12 → 8. C.387 (GDD 235장 2): 5 → 12. 옛 C.272 (GDD 180장 3): 3 → 5
@@ -2123,7 +2124,7 @@ export const BALANCE = {
         'w-hg-essence': { price: 3750, amount: 20 },
         // 옛 소모품 상점 기타 탭 품목 → 우라하라 전용 (C.662, 사용자 2026-12-05 "기타에서 파는 애들도 소모품에선 아예 안팔게 하고. 우라하라에서만"): 값 = 옛 상점 값
         // 옛 소모품 상점 '약' 탭 물건 → 우라하라 전용 (C.664, 사용자 2026-12-05 "회복물건 탭 자체를 뺴"): 값 = 옛 상점 값 그대로, 한 칸 1개(보통 등급)
-        'w-med-cure': { price: 1750, amount: 1 }, // C.909·C.910: 소모품 상점 구급상자 값(nest.medicinePrices)과 같게 210 → 120 → 70
+        'w-med-cure': { price: 100, amount: 1 }, // C.929: 소모품 상점 구급상자와 같게 1750 → 100(×25 예외, provisional). C.909·C.910: 소모품 상점 구급상자 값(nest.medicinePrices)과 같게 210 → 120 → 70
         'w-med-iv': { price: 2625, amount: 1 },
         'w-med-energy': { price: 2625, amount: 1 },
         'w-calm': { price: 2000, amount: 1 },

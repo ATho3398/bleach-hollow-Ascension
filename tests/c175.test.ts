@@ -195,7 +195,7 @@ describe('102-4 약 3종', () => {
     s.shared.tradeCoins = 100000;
     const f = getFaction('hollow');
     expect(goldRows(s, f).filter((r) => r.id.startsWith('med-')).map((r) => r.id)).toEqual(['med-cure']);
-    expect(['w-med-cure', 'w-med-iv', 'w-med-energy'].map(wandererPrice)).toEqual([1750, 2625, 2625]);
+    expect(['w-med-cure', 'w-med-iv', 'w-med-energy'].map(wandererPrice)).toEqual([100, 2625, 2625]); // C.929: 구급상자만 ×25 예외 100
     for (const id of ['med-cure', 'med-iv', 'med-energy']) expect(buyFromWanderer(s, f, id, 0).ok).toBe(true);
     expect(inventoryOf(s, f).filter((e) => e.id.startsWith('med-')).every((e) => e.category === 'consumable' && e.lock !== null)).toBe(true); // 상태가 없으면 못 쓴다
     Object.assign(s.nest, { collapsed: true, weakened: true, tired: true });

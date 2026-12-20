@@ -35,11 +35,11 @@ describe('1번 구급상자 = 소모품 상점 약 탭 상시 판매 (두 종족
       expect(s.nest.collapsed).toBe(false);
     });
   }
-  it('값 = 1챕터 한 판 골드(클리어 1-1 975 · 1-2 1200 — C.915 ×25) 1~2판 분량 (C.910)', () => {
+  it('값 = 1챕터 한 판 골드(드랍 옛 값 C.917 — 판당 약 40) 2~3판 분량 (C.929 ×25 예외)', () => {
     const p = BALANCE.provisional.nest.medicinePrices['med-cure']!;
-    for (const runGold of [39 * 25, 48 * 25]) {
-      expect(p / runGold).toBeGreaterThanOrEqual(1);
-      expect(p / runGold).toBeLessThanOrEqual(2);
+    for (const runGold of [39, 48]) {
+      expect(p / runGold).toBeGreaterThanOrEqual(2);
+      expect(p / runGold).toBeLessThanOrEqual(3);
     }
   });
 });
