@@ -6,3 +6,4 @@
 - 현재 상태: 상시 세션 없앰(12-21). 옛 세션 session_01YVaigGhDfgc2J3AHK6JUSq 는 이미 보관됨 — 세션 보관됨, 인계 미수신(repo 로 알 수 있는 것만 기록).
 - 남은 일: 인계 수신 후 채움.
 - 새 세션이 읽을 것: `scripts/rig/tools/README.md` → `docs/design/rig-draft/HANDOFF-paperdoll.md`.
+- 인계 미수신 — 다음에 이 도구를 고치는 새 세션이 채운다 [12-21]
