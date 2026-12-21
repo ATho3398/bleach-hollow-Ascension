@@ -1,3 +1,23 @@
+# ★ 2026-12-21 세션 교체 인수인계 (옛 세션 session_01YVaigGhDfgc2J3AHK6JUSq → 다음 종이인형 세션)
+
+**먼저 할 일 — 브랜치 정리**: main 이 통째로 다시 써져(2026-12, C.929·GDD v6.646 무렵) 옛 작업 브랜치 `claude/funny-feynman-18tks6`(f7023050)과 **역사가 이어지지 않는다**(`git merge` = unrelated histories). 옛 브랜치에 강제 푸시하지 말고, 새 세션 브랜치를 **origin/main 에서 새로** 만든 뒤 아래 커밋만 차례로 cherry-pick 한다(충돌 나면 main 쪽 구조를 따르고 내용만 옮김. '편집기 올린 커밋 표시' 커밋은 옮기지 말고, 편집기를 다시 올린 뒤 `mark_editor.py` 를 새로 돌린다):
+1. `edbd96ce` 무월 쓰러짐 숨 느리게(downIdle 1.28 → 2.6초) — 115-A 169
+2. `2641443d` 무월 특수1 편집기 고정(칼 든 아래팔 −33°·칼 +27°·칼 든 팔 y −2, 관절 칼 든 팔 (56,46)·뒷아래팔 (74,59)) + 칼 들 때 팔과 더 일직선(칼 키 37·43 → 6.5·9.5) — 115-A 170
+3. `a47582f9` 편집기 'GIF 받기'(scripts/rig/gifEncode.ts) · `10eb590e` '모든 동작 GIF 받기(ZIP)' — 115-A 171·172
+4. `1cc8e68b`·`aa2bb6f2` 다시 도트화 시험 도구(scripts/rig/tools/rebake_capture.mjs·rebake.py) — 사용자 "애매하다, 일단 종이인형으로 쓰자" → 안 씀, 도구만 — 115-A 173
+5. `3b4c723c`·`f7023050` 이 파일 인수인계 줄(마스터 교체 기록)
+- 옛 GDD 보관본 `docs/GDD-archive-v5.md` 가 main 에서 없어졌을 수 있다 — 115-A 줄(169~173)은 main 의 지금 기록 자리(dev-log 또는 보관 문서)를 보고 거기에 옮긴다.
+- main 의 CLAUDE.md 에서 '명령 시각 / 답변 시각 / 걸린 시간' 표기 규칙이 빠졌다(마스터AP 안내 → main 반영 확인됨) — **이제 안 붙인다**.
+
+**게임에 아직 안 들어간 것**(사용자가 "게임 넣어" 할 때 옮김): 위 1·2(쓰러짐 숨 느리게, 특수1 고정·칼 일직선). 옮길 땐 `src/data/art/rig/mugetsu-motions.json`·`mugetsu.json`(관절) 로 복사, 게임 쪽 최후의 월아천충 연출(kit `mastery.finisherCine` — 동작 시각과 같음을 테스트가 고정)이 깨지지 않는지 확인.
+
+**사용자 확인 대기**: 최후의 월아천충 소리 — 지금 합성음, 녹음 목소리 넣을지 [미정]. 사람형 크기 줄이기는 C.467 → C.468 에서 사용자 지시로 되돌림(다시 말하기 전엔 건드리지 않음).
+
+**페이지**: 관절 편집기 https://claude.ai/artifact/9GzByhNrUmxaZfn7tgYfP7 (comments·db·downloads, '고정' 댓글 = rig/fixed-<뼈대> → `apply_editor.py` 후 bodyMotions 지우고 동작 편집은 `mugetsu_motions.py` 에 접어 넣기) · 시험 페이지 https://claude.ai/artifact/42DLdjssrAnZP1wFshLbvx · **GIF 는 무조건** 도트 움직임 보기 https://claude.ai/artifact/LEHraSHpkzcpCSfvfxyP4f (`gif_page.py` → `.rig-pages/gif-viewer.html` 게시). 편집기 게시 전 `node scripts/rig/tools/editor-check.cjs $PWD/.rig-pages` 필수, 게시 전 db `rig/editor-<뼈대>` 의 고정 안 한 값 확인.
+- 동작 캡처 도구 `seq.mjs`(시험 페이지 #manual=1 + window.__dolls advance 로 장마다 찍기)는 옛 컨테이너 스크래치에만 있었음 — 필요하면 `rebake_capture.mjs` 앞부분을 본떠 다시 만든다.
+- 마스터 = 가장 최근 안내 세션(마스터AP session_01YVaigHJ2v1oW1Q78ng6jCj 가 마지막) — 바뀌었으면 사용자에게 확인. main 직접 푸시 금지, 합침은 마스터에 요청.
+- 무월 동작 = 앞으로 받는 부위 시트 인형의 기준 동작(아래 2026-11-16 줄). 도트 세션이 받은 무월·혈쇄 지시는 인형 작업본에도 반영하고 도트 세션에 알린다.
+
 # 종이인형 세션 인수인계 (2026-11-11 01시, 옛 세션 session_01YVaigKUFdmnYBLriQh6kjx)
 
 너는 블리치 할로우 어센션의 **종이인형(paperdoll) 담당 세션**이다. 저장소 ATho3398/bleach-hollow-Ascension. CLAUDE.md 규칙을 따른다(한국어 보고, 모든 답 끝에 `명령 시각 / 답변 시각 / 걸린 시간` KST — `TZ=Asia/Seoul date` 를 턴 시작·답 직전에 잰다, [미정] 임의 결정 금지).
