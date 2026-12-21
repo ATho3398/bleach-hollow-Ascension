@@ -1,6 +1,8 @@
 {
   "provisional": true,
   "_note": "일반 모험 8챕터 (GDD 6-1·6-8 v6.405, 레벨 디자인 v3 ③·⑤장 — 사용자 2026-12-07 확정 챕터·지역 이름). 스테이지 수치(R·A·종류)는 balance provisional.adventure.stages, 여기는 화면·연결 데이터. 노드 x·y = 챕터 그림 위 % (없으면 자동 지그재그). 4~8챕터 사냥터 = 기존 forest + 속성 치우침 elements(임시 — 챕터 그림·적 풀 대기). rec = 권장 칸 키(이름은 종족 설정 adventure.rungs) · 스테이지 맵·나오는 적 = maps/ch<N>.json (v6.613 — 바퀴 수 laps 삭제: 한 스테이지 = 외길 한 번)",
+  "gearHint": "{ascended}·장비를 갖추길 권장합니다",
+  "_gearHintNote": "C.930 검수504 결정 C — 해방·장비 권장 안내 문구 (provisional, 시작 챕터 = balance adventure.gearHintFromChapter)",
   "rungNames": {
     "t1": "1단계",
     "t2": "2단계",

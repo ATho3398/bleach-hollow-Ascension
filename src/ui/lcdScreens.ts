@@ -129,7 +129,7 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   const RX = BALANCE.provisional.risk;
   const runs = save.runLog.runs;
   const sub = h('span');
-  sub.append('스토리 ', h('b', '', storyPlaceLabel(save.adventure?.last?.stage)), ' · 모험 ', h('b', '', String(runs.length)), '회 · 귀환 ', h('b', '', String(runs.filter((r) => r.outcome === 'returned').length)), ' · 패배 ', h('b', '', String(runs.filter((r) => r.outcome === 'defeated').length)));
+  sub.append('스토리 ', h('b', '', storyPlaceLabel(save.adventure?.last?.stage, faction.storyNames)), ' · 모험 ', h('b', '', String(runs.length)), '회 · 귀환 ', h('b', '', String(runs.filter((r) => r.outcome === 'returned').length)), ' · 패배 ', h('b', '', String(runs.filter((r) => r.outcome === 'defeated').length)));
 
   const status = panel({ title: '상태' });
   status.setAttribute('aria-label', '상태');

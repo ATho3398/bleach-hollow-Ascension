@@ -2,6 +2,7 @@
 // 3번째 종족은 src/data/factions/<id>.json 하나로 추가된다.
 
 import { tryGetRoom } from '../data/rooms';
+import type { StoryNames } from '../data/adventure';
 import { ATTACK_CATEGORIES, STAT_IDS, type AttackCategory, type StatId, type Stats } from '../data/schema';
 import foodNamesRaw from '../data/foods/names.json';
 import BLOCK_ART from '../data/blockArt.json';
@@ -568,6 +569,8 @@ export interface FactionConfig {
   huntingGroundName: string;
   /** 사냥터별 이름·한 줄 설명 (GDD 24-2, 자리 표시): 사냥터 id(src/data/grounds) → 표시. 없는 사냥터는 huntingGroundName + 번호 */
   huntingGrounds?: Record<string, { name: string; desc?: string; bg?: string }>;
+  /** 스토리 모험 지역·챕터 이름 덮어쓰기 (GDD 6-2 v6.648, C.930 — 없으면 공용 adventure/chapters.json 이름). 검사 = data/factions collectFactions */
+  storyNames?: StoryNames;
   /** 등급전·보스전 무대 배경 장면 id (GDD 34-1, src/data/art/backgrounds.json). 없으면 그 사냥터 배경 / 임시 배경 */
   arenaBg?: string;
   /** 원정 난이도 표시 문구 (GDD 32-1 9번, C.75): 이름·★ 글자·"권장" 표시·잠김 문구({tier} = 열리는 단계 번호). 없으면 기본 문구 (difficultyLabels) */

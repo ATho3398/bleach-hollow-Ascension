@@ -1,6 +1,6 @@
 // 원정 결과 (U-4, 기획서 2-1·9장): 종료 이유 4가지 → 귀환 계열 = 승리 톤, 패배 계열 = 패배 톤. 요약·시드·기록 저장 줄, [둥지로].
 import { elementLocalRect } from './bha/viewport';
-import { chapterOfStage } from '../data/adventure';
+import { chapterName, chapterOfStage } from '../data/adventure';
 import { fullnessOf } from './bha/fullness';
 import { BALANCE } from '../config/balance';
 import { tileName } from '../data/tiles';
@@ -53,11 +53,11 @@ function storyResultLinesBase(exp: ExpeditionState, faction: FactionConfig): str
 }
 
 /** 결과 화면 머리의 무대 이름 (GDD 43장 3번, C.96): 스토리 모험 = 챕터 이름, 그 밖 = 그 사냥터 이름. 이름은 종족 설정·데이터에서 읽는다 */
-export function stageTitle(exp: Pick<ExpeditionState, 'factionId' | 'groundId'> & Partial<Pick<ExpeditionState, 'stage'>>, faction: Pick<FactionConfig, 'huntingGroundName' | 'huntingGrounds'>): string {
+export function stageTitle(exp: Pick<ExpeditionState, 'factionId' | 'groundId'> & Partial<Pick<ExpeditionState, 'stage'>>, faction: Pick<FactionConfig, 'huntingGroundName' | 'huntingGrounds' | 'storyNames'>): string {
   // 스테이지 모험 = 챕터 이름 (C.712 — 4~8챕터는 사냥터를 빌려 써서 사냥터 이름이 아니라 챕터 이름)
   if (exp.stage?.mode === 'endless') return ENDLESS_NAME; // 무한 모험 (C.738)
   const chap = exp.stage ? chapterOfStage(exp.stage.id) : null;
-  if (chap) return `스토리 모험 · ${exp.stage!.diff === 'hard' ? '어려움 · ' : ''}${chap.name}`; // C.734 '스토리 모험'
+  if (chap) return `스토리 모험 · ${exp.stage!.diff === 'hard' ? '어려움 · ' : ''}${chapterName(chap, faction.storyNames)}`; // C.734 '스토리 모험'
   return groundName(faction, exp.groundId, Math.max(0, GROUNDS.findIndex((g) => g.id === exp.groundId)));
 }
 

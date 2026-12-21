@@ -14,7 +14,7 @@ import { departRow } from './bha/departRow';
 import { tileSlots } from './bha/tileSlots';
 import { showToast } from './bha/nest';
 import { moreHint } from './bha/itemUi';
-import { CHAPTERS, getChapter, getStage, regionOf, RUNG_NAMES, type StageDef, type StageRung } from '../data/adventure';
+import { CHAPTERS, chapterName, gearHintText, getChapter, getStage, regionOf, RUNG_NAMES, type StageDef, type StageRung } from '../data/adventure';
 import { stageCellCount } from '../data/adventure/maps';
 import { getGround } from '../data/grounds';
 import { chapterClearCount, DIFF_BIT, frontierStage, hardModeOpen, isChapterOpen, isCleared, isStageDiff, isStageOpen, STAGE_DIFFS, type AdventureState } from '../engine/adventure';
@@ -103,6 +103,7 @@ function rungReached(save: Pick<SaveData, 'evolution'>, rung: StageRung): boolea
 
 export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: SaveData, h: ChapterMapHandlers): void {
   const adv: AdventureState = save.adventure;
+  const SN = faction.storyNames; // 종족 스토리 이름 덮어쓰기 (C.930)
   let mode: StageDiff = isStageDiff(adv.last.diff) && (adv.last.diff === 'normal' || hardModeOpen(adv)) ? adv.last.diff : 'normal';
   let front = frontierStage(adv, mode);
   let chapterNo = Math.min(Math.max(1, adv.chapterView || front.chapter), CHAPTERS.length);
@@ -201,10 +202,10 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
         b.type = 'button';
         b.dataset.chapter = String(c.no);
         if (!open) b.setAttribute('aria-disabled', 'true');
-        b.append(el('b', '', `${c.no} · ${c.name}`), el('small', 'bha-faint', regionOf(c).name), el('span', 'bha-chmap__chcount', `${chapterClearCount(adv, c.no, mode)}/${c.stages.length}`));
+        b.append(el('b', '', `${c.no} · ${chapterName(c, SN)}`), el('small', 'bha-faint', regionOf(c, SN).name), el('span', 'bha-chmap__chcount', `${chapterClearCount(adv, c.no, mode)}/${c.stages.length}`));
         if (!open) b.append(icon('i-lock', 'sm'));
         b.onclick = () => {
-          if (!open) return void showToast({ eyebrow: `${c.no} · ${c.name}`, title: chapterLockText(c.no, mode) }, 0, 1800);
+          if (!open) return void showToast({ eyebrow: `${c.no} · ${chapterName(c, SN)}`, title: chapterLockText(c.no, mode) }, 0, 1800);
           close(); go(c.no);
         };
         return b;
@@ -227,8 +228,8 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     app.classList.toggle('is-hard', mode === 'hard');
     app.dataset.mode = mode;
     modeTag.hidden = mode !== 'hard';
-    title.textContent = `${c.no} · ${c.name}`;
-    region.textContent = regionOf(c).name;
+    title.textContent = `${c.no} · ${chapterName(c, SN)}`;
+    region.textContent = regionOf(c, SN).name;
     count.textContent = `클리어 ${chapterClearCount(adv, c.no, mode)}/${c.stages.length}`;
     prev.style.visibility = c.no === 1 ? 'hidden' : '';
     const nextOpen = c.no < CHAPTERS.length && isChapterOpen(adv, c.no + 1, mode);
@@ -240,7 +241,7 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     // 지도: 배경(그림 대기 — 흐린 챕터 이름) + 길 선(SVG) + 노드
     map.replaceChildren();
     map.dataset.art = c.bg;
-    map.append(el('div', 'bha-chmap__ghost', c.name));
+    map.append(el('div', 'bha-chmap__ghost', chapterName(c, SN)));
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('class', 'bha-chmap__paths');
@@ -282,7 +283,7 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     paintPanel();
     // 이벤트 칸이 없는 스테이지(1챕터 — 데이터 맵)는 타일을 가져가도 쓸 곳이 없다 → 타일 칸 잠금·가져가지 않음 (C.900 — 타일은 출발하면 사라지는 소모품)
     const noRooms = stageCellCount(sel.id, 'event') === 0;
-    openDepart(`${mode === 'hard' ? `${DIFF_NAMES.hard} · ` : ''}${sel.id} · ${getChapter(sel.chapter)!.name}`, panel, mode === 'hard', (auto) => { save_(); h.depart.onGo(sel.id, mode, noRooms ? [] : h.depart.picked, auto); }, noRooms);
+    openDepart(`${mode === 'hard' ? `${DIFF_NAMES.hard} · ` : ''}${sel.id} · ${chapterName(getChapter(sel.chapter)!, SN)}`, panel, mode === 'hard', (auto) => { save_(); h.depart.onGo(sel.id, mode, noRooms ? [] : h.depart.picked, auto); }, noRooms);
   }
 
   /** 출발 창 틀 (스토리 스테이지 창 · 무한 모험 창 공용 — C.845): 가운데 = 왼쪽 정보 + 타일 칸 5개 | 오른쪽 자동 진행 설정, 아래 = [닫기][자동 진행][출발].
@@ -341,7 +342,7 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     const mid = el('div', 'bha-chmap__prow');
     mid.append(rew, foes);
     info.append(top, mid);
-    const titleOf = (): string => `${ENDLESS_NAME} · ${getChapter(endlessChapterOf(level))!.name}`;
+    const titleOf = (): string => `${ENDLESS_NAME} · ${chapterName(getChapter(endlessChapterOf(level))!, SN)}`;
     function paintE(): void {
       const ch = getChapter(endlessChapterOf(level))!;
       power.replaceChildren(recPowerLine(E!.myPower, endlessRA(level).R));
@@ -379,6 +380,8 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     // 권장 칸: 일반 = 데이터 칸 · 어려움 = R 이 높아 칸 이름 대신 '어려움' 표지만 (권장 줄 없음)
     if (mode === 'normal') rec.append('권장: ', el('b', rungReached(save, sel.rec) ? '' : 'bha-chmap__warn', rungName(faction, sel.rec)), ' ');
     rec.append(recPowerLine(combatPowerOfSave(save), stageRecommendedR(sel.id, mode))); // 권장 전투력 (GDD 6-8 v6.495, C.764) — 일반·어려움 모두, 챕터 보스는 보스 세기 포함(C.929)
+    const gh = gearHintText(sel.chapter, rungName(faction, 'ascended')); // 해방·장비 권장 (C.930 검수504 결정 C, provisional) — 권장 칸 안 바로 아래 한 줄(새 영역 없음)
+    if (gh) rec.append(el('span', 'bha-chmap__warn bha-chmap__rechint', gh));
     // 클리어 보상 (C.840, GDD 6-1 v6.555): 영옥 = 클리어마다 perClear 개(다시 깨도 — 수령 덮개 없음) · 챕터 보스 어려움 첫 클리어 = 영웅 장신구 1개 더(C.712, 장비 해금 뒤·아직 안 깼을 때만)
     const n = BALANCE.provisional.adventure.jade.perClear;
     const rew = el('div', 'bha-chmap__reward');

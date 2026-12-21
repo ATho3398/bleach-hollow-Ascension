@@ -132,13 +132,50 @@ export function chapterOfStage(id: string): ChapterDef | null {
   const s = getStage(id);
   return s ? getChapter(s.chapter) : null;
 }
-export function regionOf(c: ChapterDef): RegionDef {
-  return REGIONS.find((r) => r.id === c.region) ?? REGIONS[0]!;
+/** 종족별 스토리 이름 덮어쓰기 (GDD 6-2 v6.648, C.930 — 검수504 결정 D): 종족 설정 storyNames. 없는 키 = 공용 chapters.json 이름. 종족 분기 없음(데이터만) */
+export interface StoryNames {
+  /** 지역 id → 이름 */
+  regions?: Readonly<Record<string, string>>;
+  /** 챕터 번호('1'~) → 이름 */
+  chapters?: Readonly<Record<string, string>>;
+  /** 임시 이름 표시 (18절) */
+  provisional?: boolean;
+}
+export function regionOf(c: ChapterDef, names?: StoryNames | null): RegionDef {
+  const r = REGIONS.find((x) => x.id === c.region) ?? REGIONS[0]!;
+  const n = names?.regions?.[r.id];
+  return n ? { id: r.id, name: n } : r;
+}
+/** 챕터 이름 (종족 덮어쓰기 → 공용) */
+export function chapterName(c: Pick<ChapterDef, 'no' | 'name'>, names?: StoryNames | null): string {
+  return names?.chapters?.[String(c.no)] ?? c.name;
 }
 /** 모험 무대 한 줄 (C.909 검수490 9번 — 상태 화면 머리 줄): 마지막으로 간 스토리 스테이지의 챕터(없으면 1챕터)를 챕터 지도 띠와 같은 꼴로 '웨코문도 1 · 사막숲' */
-export function storyPlaceLabel(lastStageId: string | null | undefined): string {
+export function storyPlaceLabel(lastStageId: string | null | undefined, names?: StoryNames | null): string {
   const c = (lastStageId ? chapterOfStage(lastStageId) : null) ?? getChapter(1);
-  return c ? `${regionOf(c).name} ${c.no} · ${c.name}` : '';
+  return c ? `${regionOf(c, names).name} ${c.no} · ${chapterName(c, names)}` : '';
+}
+/** 종족 storyNames 검사 오류 (faction 검사에서 부른다): 알 수 없는 지역 id·챕터 번호·빈 이름 */
+export function storyNamesErrors(v: unknown): string[] {
+  if (v === undefined) return [];
+  const isRec = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+  if (!isRec(v)) return ['storyNames: 객체여야 한다'];
+  const errors: string[] = [];
+  const okName = (x: unknown) => typeof x === 'string' && x.trim().length > 0;
+  if (v.regions !== undefined) {
+    if (!isRec(v.regions)) errors.push('storyNames.regions: 객체여야 한다');
+    else for (const [k, n] of Object.entries(v.regions)) if ((!REGIONS.some((r) => r.id === k) || !okName(n))) errors.push(`storyNames.regions.${k}: 알 수 없는 지역이거나 빈 이름`);
+  }
+  if (v.chapters !== undefined) {
+    if (!isRec(v.chapters)) errors.push('storyNames.chapters: 객체여야 한다');
+    else for (const [k, n] of Object.entries(v.chapters)) if (!getChapter(Number(k)) || !okName(n)) errors.push(`storyNames.chapters.${k}: 알 수 없는 챕터이거나 빈 이름`);
+  }
+  return errors;
+}
+/** 해방·장비 권장 안내 (GDD 6-8 v6.648, C.930 — 검수504 결정 C): balance adventure.gearHintFromChapter 챕터부터 스테이지 창 권장 줄에 한 줄. {ascended} = 종족 해방 이름. 이전 챕터면 null */
+export function gearHintText(chapterNo: number, ascendedName: string): string | null {
+  if (chapterNo < BALANCE.provisional.adventure.gearHintFromChapter) return null;
+  return ((raw as unknown as { gearHint: string }).gearHint).replace('{ascended}', ascendedName);
 }
 /** 진행 순서 번호 (0부터, 없으면 −1) */
 export function stageOrder(id: string): number {

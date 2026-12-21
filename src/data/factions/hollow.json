@@ -162,6 +162,9 @@
   "difficulty": { "name": "난이도", "star": "★", "recommended": "권장", "locked": "{tier}단계에 열립니다", "peak": "다 키운 몸", "peakFoe": "노력치·블록을 다 키운 {tier}단계({name})" },
   "huntingGroundName": "웨코문도",
   "arenaBg": "seireitei",
+  "storyNames": {
+    "_note": "스토리 모험 지역·챕터 이름 덮어쓰기 (C.930) — 호로 = 공용 adventure/chapters.json 이름 그대로(덮어쓰기 없음)"
+  },
   "huntingGrounds": {
     "outskirts": {
       "bg": "desert",

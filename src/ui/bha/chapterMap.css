@@ -45,7 +45,9 @@
 .bha-chmap__panel { display: flex; flex-direction: column; gap: var(--bha-sp-2); min-width: 340px; }
 .bha-chmap__prow { display: flex; gap: var(--bha-sp-4); align-items: flex-start; }
 .bha-chmap__prow > .bha-chmap__foes { flex: 1 1 auto; min-width: 0; }
-.bha-chmap__rec { display: flex; align-items: center; gap: 2px; }
+.bha-chmap__rec { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+/* 해방·장비 권장 안내 (C.930) — 권장 줄 바로 아래 한 줄(같은 권장 칸 안, 새 영역 없음) */
+.bha-chmap__rechint { flex-basis: 100%; }
 /* 자주 나오는 적 얼굴 바둑판 (글 없음) — 모험 준비 화면도 같이 쓴다 */
 .bha-foefaces { display: grid; grid-template-columns: repeat(auto-fill, 40px); gap: var(--bha-sp-1); }
 .bha-foefaces__cell { width: 40px; height: 40px; padding: 0; border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-3); cursor: pointer; overflow: hidden; display: flex; align-items: center; justify-content: center; }
