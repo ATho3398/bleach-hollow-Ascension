@@ -1,5 +1,6 @@
 // 히든 칭호 정식 조건 + 이긴 번호 재도전 (GDD 11-1·11-3 v6.663, 사용자 2026-12-22 — 값은 provisional)
 // 칭호마다: 정확히 채우면 열림 / 하나라도 빠지면 안 열림 / 환생 3번 뒤에도 가능
+import { BOSS_RUSH, bossRushDisplayName } from '../src/data/bossRush';
 import { rematchHolder } from '../src/engine/rank';
 import { wearTitle, wornTitle } from '../src/titleWear';
 import { describe, expect, it } from 'vitest';
@@ -92,8 +93,8 @@ const CASES: Case[] = [
     full: (s) => s.runLog.battles.push(battle({ blocksByChain: [200, 100, 300] }), battle({ won: false, blocksByChain: [100, 200, 0] })),
     missing: Object.fromEntries([0, 1, 2].map((i) => [`${i + 1}체인 299번`, (s: SaveData) => { const c = [300, 300, 300]; c[i] = 299; s.runLog.battles.push(battle({ blocksByChain: c as never })); }])) },
   { id: 'tag-1-shinigami', faction: 'shinigami', name: '은밀기동대장',
-    full: (s) => s.runLog.specialRuns.push(boss({ evade: 0.04 }, 5)),
-    missing: { '회피 3.9%': (s) => s.runLog.specialRuns.push(boss({ evade: 0.039 }, 5)), '5.1초': (s) => s.runLog.specialRuns.push(boss({ evade: 0.1 }, 5.1)), '회피 기록 없음(옛 기록)': (s) => s.runLog.specialRuns.push(boss({}, 3)) } },
+    full: (s) => s.runLog.specialRuns.push(boss({ evade: 0.2 }, 10)),
+    missing: { '첫 보스': (s) => s.runLog.specialRuns.push(boss({ evade: 0.25, target: BOSS_RUSH[0]!.id }, 3)), '회피 19.9%': (s) => s.runLog.specialRuns.push(boss({ evade: 0.199 }, 5)), '10.1초': (s) => s.runLog.specialRuns.push(boss({ evade: 0.25 }, 10.1)), '회피 기록 없음(옛 기록)': (s) => s.runLog.specialRuns.push(boss({}, 3)) } },
   { id: 'tag-2-shinigami', faction: 'shinigami', name: '기술개발국장',
     full: (s) => (s.runLog.smith ??= []).push(...[1, 2, 3].map(() => ({ kind: 'craft', legend: 'lg-captain-haori' }) as never)),
     missing: { '2번': (s) => (s.runLog.smith ??= []).push(...[1, 2].map(() => ({ kind: 'craft', legend: 'lg-captain-haori' }) as never)), '설계도만': (s) => (s.runLog.smith ??= []).push(...[1, 2, 3].map(() => ({ kind: 'craft' }) as never)) } },
@@ -167,7 +168,13 @@ describe('숨김 규칙과 데이터', () => {
     expect(p({ type: 'bossRushWon', bossId: 'nope', min: 1 })).toThrow(/보스전/);
     expect(p({ type: 'gearWorn', legend: 'nope' })).toThrow(/전설/);
     expect(p({ type: 'rankNumberWon', number: 11, min: 1 })).toThrow(/number/);
+    expect(p({ type: 'bossRushSwift', minEvade: 0.2, maxSeconds: 10, minBossOrder: 99, min: 1 })).toThrow(/순번/);
     expect(p({ type: 'liberationsAfterBoss', bossId: 'nope', min: 1 })).toThrow(/보스/);
+  });
+  it('해금 뒤 보이는 보스 이름 = 실제 최소 순번 보스 (순서가 바뀌면 글도 고친다)', () => {
+    const d = TITLES.find((t) => t.condition?.type === 'bossRushSwift')!;
+    const at = (d.condition as { minBossOrder: number }).minBossOrder;
+    expect(titleConditionText(d, 'shinigami')).toContain(`${bossRushDisplayName(BOSS_RUSH[at - 1]!.id, 'shinigami').split(' ').at(-1)} 이후`);
   });
   it('leafKey 는 채울 횟수(min)를 빼서, 나중에 6바퀴를 7바퀴로 바꿔도 누계가 이어진다', () => {
     const k = (min: number) => leafKey({ type: 'endlessLapsCleared', min, title: 'rank-no2' });
@@ -297,9 +304,10 @@ describe('기록과 세이브', () => {
   it('보스전 기록에 그 판의 회피가 남고 바로 칭호를 평가한다', () => {
     const s = char('shinigami');
     const b = fight('won');
-    b.params.evadeChance = 0.04;
+    b.params.evadeChance = 0.05; // 장비·전설 몫
+    b.params.detach = { evade: 0.15 }; // 뽑기 특성 잔걸음 몫 — 전투가 더하는 것과 같은 합
     settleSpecialRun(s, { mode: 'boss', target: 'br-byakuya', star: 1, battles: [b], total: 1, quit: false }, 10);
-    expect(s.runLog.specialRuns.at(-1)!.evade).toBe(0.04);
+    expect(s.runLog.specialRuns.at(-1)!.evade).toBe(0.2);
     expect(s.titles.map((t) => t.titleId)).toContain('tag-1-shinigami');
   });
   it('싸울 때 단 칭호가 기록에 남고, 떼거나 다른 종족 전용이면 남지 않는다', () => {

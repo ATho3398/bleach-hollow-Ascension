@@ -4,7 +4,7 @@ import { isElement } from '../elements';
 import { tryGetForm } from '../evolution';
 import raw from './titles.json';
 import { isBossId } from '../bosses';
-import { getBossRush } from '../bossRush';
+import { BOSS_RUSH, getBossRush } from '../bossRush';
 import { getGearLegend } from '../gear';
 import { RANK_COUNT } from '../ranks';
 import { parseUniqueFx } from '../uniqueFx';
@@ -51,7 +51,8 @@ export function validateCondition(c: TitleCondition): string[] {
     case 'bossRushWon':
       return [...(getBossRush(c.bossId) ? [] : [`알 수 없는 보스전 보스 ${c.bossId}`]), ...(c.min > 0 ? [] : ['bossRushWon: min 은 1 이상'])];
     case 'bossRushSwift':
-      return c.min > 0 && c.maxSeconds > 0 && c.minEvade >= 0 && c.minEvade < 1 ? [] : ['bossRushSwift: min·maxSeconds 는 0 초과, minEvade 는 0~1'];
+      return c.min > 0 && c.maxSeconds > 0 && c.minEvade >= 0 && c.minEvade < 1 && (c.minBossOrder === undefined || (Number.isInteger(c.minBossOrder) && c.minBossOrder >= 1 && c.minBossOrder <= BOSS_RUSH.length))
+        ? [] : ['bossRushSwift: min·maxSeconds 는 0 초과, minEvade 는 0~1, minBossOrder 는 보스전 순번'];
     case 'chainUses':
       return [1, 2, 3].includes(c.chain) && c.min > 0 ? [] : ['chainUses: chain 1~3, min 1 이상'];
     case 'evolvedAfter':

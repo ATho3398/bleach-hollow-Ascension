@@ -2,6 +2,7 @@
 // 종족 id 로 분기하지 않는다(종족 차이는 칭호 데이터의 이름 텍스트뿐).
 import type { TitleCondition, TitleDef, TitleKind } from '../../data/schema';
 import type { RankBattleRecord, RunLog, RunRecord } from '../runLog';
+import { BOSS_RUSH } from '../../data/bossRush';
 import { RANK_COUNT } from '../../data/ranks';
 import { tryGetForm } from '../../data/evolution';
 import { BALANCE } from '../../config/balance';
@@ -131,7 +132,7 @@ export function measureLeaf(c: Leaf, log: RunLog, live?: TitleLive): number {
     case 'bossRushWon':
       return bossRushWins(log).filter((r) => r.target === c.bossId && worn(c.title, r)).length;
     case 'bossRushSwift':
-      return bossRushWins(log).filter((r) => r.evade !== undefined && r.evade >= c.minEvade - 1e-6 && r.battles.reduce((n, b) => n + b.durationSeconds, 0) <= c.maxSeconds).length;
+      return bossRushWins(log).filter((r) => BOSS_RUSH.findIndex((b) => b.id === r.target) + 1 >= (c.minBossOrder ?? 0) && r.evade !== undefined && r.evade >= c.minEvade - 1e-6 && r.battles.reduce((n, b) => n + b.durationSeconds, 0) <= c.maxSeconds).length;
     case 'endlessLapsCleared':
       return log.runs.reduce((m, r) => (worn(c.title, r) ? Math.max(m, lapsClearedOf(r)) : m), 0);
     case 'chainUses':
