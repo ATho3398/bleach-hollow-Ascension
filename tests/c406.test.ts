@@ -12,6 +12,7 @@ import { STAT_IDS } from '../src/data/schema';
 import { TITLE_TABS } from '../src/ui/titleDexView';
 import releases from '../src/data/evolution/releases.json';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -129,7 +130,7 @@ describe('241-C 6 쇠약 = 마지막으로 먹인 뒤 24시간', () => {
     expect(n.cureOnReturn.weak).toBe(true);
   });
   it('세이브 형식 77: 76 → 77 = 쇠약 시계는 지금부터, 터치 빈 기록, 숨은 모습 보너스 빈 목록', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(144) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
+    expect(SAVE_FORMAT_VERSION).toBe(145) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
     expect(SAVE_MIGRATIONS[76]).toBeTypeOf('function');
     const s = newSaveData('hollow', 1);
     const raw = JSON.parse(JSON.stringify(s));
@@ -140,7 +141,7 @@ describe('241-C 6 쇠약 = 마지막으로 먹인 뒤 24시간', () => {
     raw.lastSeenAt = Date.now() - 40 * H; // 40시간 비운 옛 세이브
     const before = Date.now();
     const m = migrateSave(raw)!;
-    expect(m.meta.format).toBe(144); // C.919 형식 142 (옛 141) // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(145); // C.919 형식 142 (옛 141) // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.nest.lastMealAt).toBeGreaterThanOrEqual(before);
     expect(m.nest.touch).toEqual({ count: 0, at: 0 });
     expect(m.shared.specialLooks).toEqual([]);
@@ -191,7 +192,7 @@ describe('241-C 8·9·11 문구·화면 · 241-G 이름', () => {
   it("상태 화면: '진화할 때는 비밀이다' 글은 도움말로, '가진 것' 칸 삭제", () => {
     expect(read('src/ui/evolutionPanel.ts')).not.toContain('진화할 때는 비밀입니다');
     expect(read('src/data/help/screens.json')).toContain('언제인지는 비밀이고');
-    expect(read('src/ui/lcdScreens.ts')).not.toContain("title: '가진 것'");
+    expect(uiSource('lcdScreens')).not.toContain("title: '가진 것'");
   });
   it('칭호 도감 탭 = 일반 · 에픽 · 히든 (+ 스토리 · 탑)', () => {
     expect(TITLE_TABS.map((t) => t.label)).toEqual(['일반', '에픽', '히든', '스토리 모험', '탑']); // C.734 스토리 → 스토리 모험

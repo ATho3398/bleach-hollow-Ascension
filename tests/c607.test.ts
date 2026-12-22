@@ -7,6 +7,7 @@ import { FORM_TABLE } from '../src/data/evolution';
 import { performEvolution } from '../src/game';
 import { stepsNeeded } from '../src/engine/evolution/evolution';
 import { newTestSave, setForm, testEvolveMode, testEvolveNext, testEvolveTo, testPrepareEvolve } from '../src/engine/testMode';
+import { uiFiles, uiSource } from './helpers/uiSource';
 
 const T0 = Date.UTC(2026, 11, 2, 3);
 const formsAt = (tier: number) => FORM_TABLE.filter((f) => f.tier === tier && !f.retired);
@@ -27,7 +28,7 @@ describe('패널 하나로 합침', () => {
     expect(panel).toContain('return hd.onEvolveTo(id)');
   });
   it('화면: 테스트 진화 = 귀환 진화와 같은 연출(playEvolveCut — 3번 터치 취소 창 포함) · 사본으로 미리 그리고 애니 끝에 진짜 진화', () => {
-    const app = readFileSync('src/ui/app.ts', 'utf8');
+    const app = uiSource('app');
     const at = app.slice(app.indexOf('onEvolveTo: (formId) =>'), app.indexOf('onEvolveTo: (formId) =>') + 1400);
     expect(at).toContain('const preview = structuredClone(s);');
     expect(at).toContain('playEvolveCut(faction, preview, fromTier, pr, commit, fromArt, { onCommit: commit, onCancel:');
@@ -113,7 +114,7 @@ describe('테스트 모드 밖 영향 없음', () => {
     expect(b.runLog.tiers.evolutions.at(-1)!.test).toBeUndefined();
   });
   it('진짜 게임 진화 경로(귀환·연출)는 forceFormId 를 넘기지 않는다 — testMode 만', () => {
-    const files = ['src/game.ts', 'src/ui/app.ts', 'src/engine/evolution/evolution.ts'];
+    const files = ['src/game.ts', ...uiFiles('app'), 'src/engine/evolution/evolution.ts'];
     for (const f of files) {
       const src = readFileSync(f, 'utf8');
       const uses = src.match(/forceFormId:/g) ?? [];

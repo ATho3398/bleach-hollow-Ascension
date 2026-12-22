@@ -8,6 +8,7 @@ import { onScreenBack } from '../src/ui/bha/screenBack';
 import { runCancelHooks } from '../src/ui/bha/shortcuts';
 import { leanRows } from '../src/ui/absorbStatus';
 import { ScreenStack } from '../src/ui/bha/select';
+import { uiSource } from './helpers/uiSource';
 
 const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -22,7 +23,7 @@ describe('조우 연출 (128장 2)', () => {
     expect(ENCOUNTER_DELAY_MS).toBeLessThan(ENCOUNTER_WATCHDOG_MS);
   });
   it('원정 화면이 조우·휴식 때 앞쪽을 세우고, 다가오는 동안 걷기를 이어 간다', () => {
-    const v = src('src/ui/expeditionView.ts');
+    const v = uiSource('expeditionView');
     expect(v).toMatch(/ahead\.foe\(/);
     expect(v).toMatch(/ahead\.place\(/);
     expect(v).toMatch(/ahead\.leave\(\)/);
@@ -70,7 +71,7 @@ describe('잠긴 화면 뒤로 (128장 4)', () => {
     const nav = new ScreenStack();
     nav.reset({ id: 'expedition', locked: true, render: () => undefined });
     expect(nav.cancel()).toBe('none');
-    const app = src('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toMatch(/if \(r !== 'none'\) return true;\s*lockedBack\(\);/);
     expect(app).toMatch(/canCancel: \(\) => true/);
     expect(app).toMatch(/\[data-back\]/);
@@ -82,7 +83,7 @@ describe('잠긴 화면 뒤로 (128장 4)', () => {
     expect(v).toMatch(/안 하고 넘어가기`[\s\S]{0,200}focusNo: true/);
   });
   it('원정 걷기: 바퀴 끝 창 = 귀환 확인(기본 아니오) · 이벤트 = 지나가기 · 걷기 = 일시정지', () => {
-    const v = src('src/ui/expeditionView.ts');
+    const v = uiSource('expeditionView');
     expect(v).toMatch(/title: '지금 귀환', body: '지금 돌아가면[\s\S]{0,120}focusNo: true/);
     expect(v).toMatch(/else pauseBtn\.click\(\);/);
   });

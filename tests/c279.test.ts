@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { pressPasses, PRESS_FOLLOW_MS, type PressTrack } from '../src/ui/tutorialOverlay';
 import tutorial from '../src/data/help/tutorial.json';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const fresh = (): PressTrack => ({ open: false, until: 0 });
@@ -45,7 +46,7 @@ describe('182-2 허용 대상에서 시작한 누름은 끝까지 지나간다',
 });
 
 describe('182-2 단계마다 가르치는 행동 = 허용 대상 (두 종족 공통 — 종족 분기 없음)', () => {
-  const bv = read('src/ui/battleView.ts');
+  const bv = uiSource('battleView');
   it('각본 전투: 막기 안내 = [막기], 블록 안내(블록 1개·체인) = 블록 바 블록 (기기 ▲▼✓ 도 같은 선택자)', () => {
     expect(bv).toContain(`waitFor: pr.wait === 'guard' ? '[data-sc="guard"]' : pr.wait === 'use' ? '[data-sc^="block."]' : pr.wait === 'liberate' ? '[data-sc="liberate"]' : undefined`); // 241-B 1 해방 안내 = 캐릭터(해방 버튼)
     expect(bv).toContain("tray.cells.forEach((c, i) => (c.dataset.sc = `block.${i + 1}`));");
@@ -61,7 +62,7 @@ describe('182-2 단계마다 가르치는 행동 = 허용 대상 (두 종족 공
 });
 
 describe('182-1 화면 이동을 시키는 안내는 그 화면에 닿으면 넘어간다', () => {
-  const app = read('src/ui/app.ts');
+  const app = uiSource('app');
   it("'가방을 열어 보자' = 가방이 열리면 [다음] 없이 다음 카드(가방 안 구급상자 옆)", () => {
     expect(app).toContain("act: { selector: '.bha-prop--chest', autoFinish: true, done: () => nav.top?.id === 'chest' },");
   });

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { abortExpedition, advance, botEvent, canAbort, canAbortBattle, canGiveUpMidway, chooseContinue, createExpedition, finishRest, startBattle, type ExpeditionState } from '../src/engine/expedition';
 import { ADVENTURE_MODES } from '../src/data/adventure';
 import { firstRunPending, newSaveData, recordExpedition } from '../src/game';
+import { uiSource } from './helpers/uiSource';
 
 const mk = (extra: { stage?: ExpeditionState['stage']; tutorial?: boolean }): ExpeditionState => {
   const s = newSaveData('hollow', 0);
@@ -68,12 +69,12 @@ describe('튜토리얼 [포기] = 튜토리얼 완료 아님 (C.835 규칙)', ()
 
 describe('화면: 일시정지 세 번째 칸 = [포기] (자리 고정)', () => {
   it('걷기 일시정지: 스토리·튜토리얼은 [포기] 라벨·확인 창 · 전투 일시정지: onGiveUp', () => {
-    const ev = readFileSync('src/ui/expeditionView.ts', 'utf8');
+    const ev = uiSource('expeditionView');
     expect(ev).toContain("button(giveUpMode ? { label: '포기', icon: 'i-quit', variant: 'ghost' } : { label: '귀환하기', icon: 'i-return', variant: 'ghost' })");
     expect(ev).toContain('title: GIVE_UP_TEXT.title'); // C.874: 문구 = 데이터 giveUp.json
-    const bv = readFileSync('src/ui/battleView.ts', 'utf8');
+    const bv = uiSource('battleView');
     expect(bv).toContain('title: GIVE_UP_TEXT.title');
-    const app = readFileSync('src/ui/app.ts', 'utf8');
+    const app = uiSource('app');
     expect(app).toContain(': { onGiveUp: () => {');
   });
 });

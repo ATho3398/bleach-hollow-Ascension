@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { BUILD_ID, RESTART_KEY, decideUpdate, fetchLatestBuild, restartUrl, runUpdateCheck, type UpdateCheckDeps } from '../src/pwa';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -109,7 +110,7 @@ describe('C.283 새 버전 알림 = 켜자마자 (GDD 184장)', () => {
   });
 
   it('처음 화면 = 슬롯·종족 고르기, 다시 시작 직전 저장은 잠긴 흐름 밖에서만 · 띠 [다시 시작] = restartToLatest', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain("isPreGame: () => nav.top?.id === 'title' || nav.top?.id === 'species'");
     expect(app).toContain('saveNow: () => { if (nav.top && !nav.top.locked) persist(); }');
     expect(read('src/ui/updateBanner.ts')).toContain('restartToLatest()');

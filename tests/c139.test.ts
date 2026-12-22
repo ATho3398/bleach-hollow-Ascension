@@ -13,6 +13,7 @@ import { preloadFrames, preloadedCount } from '../src/ui/bha/animPlayer';
 import { nextFocusIndex } from '../src/ui/bha/modalFocus';
 import { collectFactions, FACTIONS } from '../src/data/factions';
 import { createChain } from '../src/engine/training';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -81,7 +82,7 @@ describe('1 한 번에 한 창만 플레이', () => {
     expect(writeSave(st, s)).toBe(true);
     expect(st.m.has(chunk!)).toBe(true);
     expect(loadSave(st)).not.toBeNull();
-    expect(read('src/ui/app.ts')).toContain("window.addEventListener('storage'");
+    expect(uiSource('app')).toContain("window.addEventListener('storage'");
   });
 });
 
@@ -184,11 +185,11 @@ describe('3 세이브 내부 값 최소 검증 → 실패면 백업 복구', () 
 
 describe('4·6 화면 종료 때 구독 해제', () => {
   it('전투·원정: 끝나는 모든 길이 hold 구독을 푸는 한 함수로', () => {
-    const b = read('src/ui/battleView.ts');
+    const b = uiSource('battleView');
     expect(b).toContain('const stop = (): void => {');
     expect(b).not.toContain('stopped = true;\n      if (s.status');
     expect(b.match(/stopped = true;/g)).toHaveLength(1); // stop() 안의 한 곳뿐
-    const e = read('src/ui/expeditionView.ts');
+    const e = uiSource('expeditionView');
     expect(e).toContain('function dispose(): void {');
     expect(e.match(/dead = true;/g)).toHaveLength(1); // dispose() 안의 한 곳뿐
     expect(e).toContain('unhold();');
@@ -238,8 +239,8 @@ describe('8 원정 시계: 시각이 뒤로 점프해도 남은 시간이 늘지
   });
   it('기본 시계는 단조 시계(performance.now), 원정 감시·놀던 시간도', () => {
     expect(read('src/ui/bha/expClock.ts')).toContain('const now = d.now ?? monoNow;');
-    expect(read('src/ui/expeditionView.ts')).not.toContain('Date.now()');
-    expect(read('src/ui/app.ts')).toContain('let playTick = monoNow();');
+    expect(uiSource('expeditionView')).not.toContain('Date.now()');
+    expect(uiSource('app')).toContain('playTick = monoNow();');
   });
 });
 
@@ -275,7 +276,7 @@ describe('11 수련 미니게임 수치는 balance.ts 로 (값 그대로)', () =
 
 describe('12 전투 HUD hidden 은 바뀔 때만', () => {
   it('프레임 갱신의 칩 hidden 대입이 setHidden 으로', () => {
-    const b = read('src/ui/battleView.ts');
+    const b = uiSource('battleView');
     for (const n of ['minionChip', 'voidChip.root', 'libChipRoot.root']) expect(b).toContain(`setHidden(${n}, `);
     expect(read('src/ui/bha/battle.ts')).toContain('if (node.hidden !== hidden) node.hidden = hidden;');
   });

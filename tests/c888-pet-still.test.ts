@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { ART_FILES } from '../src/data/art/files';
 import { PETS } from '../src/data/pets';
 import { PET_STILL_SUFFIX, petCardSrc, petArtSrc, petStillOf } from '../src/ui/bha/pet';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -58,7 +59,7 @@ describe('C.888 펫 창·목록 칸 = 정지 그림', () => {
     expect(card).toContain('fitArt(still, undefined, petCenterBox(src) ?? petCardBox(src))');
     expect(card).toContain('tagPlace(img, placeOf(artStemOfSrc(src)))');
     // 펫 창·가방 펫 탭·장비 칸·펫 스킨·보상 칸은 모두 petCardArt 를 거친다
-    for (const f of ['src/ui/equipView.ts', 'src/ui/lcdScreens.ts', 'src/ui/rewardItems.ts']) expect(read(f)).toContain('petCardArt(');
+    for (const f of ['src/ui/equipView.ts', 'src/ui/lcdScreens.ts', 'src/ui/rewardItems.ts']) expect(f.endsWith('/lcdScreens.ts') ? uiSource('lcdScreens') : read(f)).toContain('petCardArt(');
   });
 
   it('홈·걷기·전투 따라다니는 펫(petArt/petBuddy) = 원본 움직이는 그림 그대로', () => {

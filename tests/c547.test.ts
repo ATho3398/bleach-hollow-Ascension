@@ -8,6 +8,7 @@ import { GROUNDS } from '../src/data/grounds';
 import { elementName } from '../src/data/elements';
 import { groundBgId, groundName } from '../src/engine/faction';
 import { groundElementsText, groundInfo, lowDepartHp } from '../src/ui/planView';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const pv = read('src/ui/planView.ts') + read('src/ui/bha/departRow.ts'); // C.839 출발 줄 = 공용 부품
@@ -70,7 +71,7 @@ describe('왼쪽 = 사냥터 3곳 (이름 + 자주 나오는 속성, 잠긴 곳 
   });
   it('처음 고른 곳 = 마지막에 간 사냥터(열린 곳만)', () => {
     expect(pv).toContain('pick(GROUNDS.find((g) => g.id === exp.groundId && groundOpen(g)) ?? GROUNDS.find(groundOpen) ?? GROUNDS[0]!);');
-    expect(read('src/ui/app.ts')).toContain('return openGrounds(s.evolution.tierIndex).some((g) => g.id === last) ? last : undefined;');
+    expect(uiSource('app')).toContain('return openGrounds(s.evolution.tierIndex).some((g) => g.id === last) ? last : undefined;');
   });
 });
 
@@ -115,7 +116,7 @@ describe('그대로 둔 것', () => {
     expect(guides).not.toContain('@.bha-plan__side');
   });
   it('첫 모험(튜토리얼)은 준비 화면 없이 강제 흐름 그대로', () => {
-    expect(read('src/ui/app.ts')).toContain('if (firstRunPending(s)) return startTutorialRun(faction);'); // C.845: 다음 줄 = 챕터 맵(무한 기억이면 무한 모험 창) // C.692 일반 모험 = 챕터 맵 · C.792 그 위 모험 기억(무한)
+    expect(uiSource('app')).toContain('if (firstRunPending(s)) return startTutorialRun(faction);'); // C.845: 다음 줄 = 챕터 맵(무한 기억이면 무한 모험 창) // C.692 일반 모험 = 챕터 맵 · C.792 그 위 모험 기억(무한)
   });
   it('GDD 6-2 줄 + 구현 표시', () => {
     const gdd = read('docs/gdd/06-adventure-tiles-tower.md');

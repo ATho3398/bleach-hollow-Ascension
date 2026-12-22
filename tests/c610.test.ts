@@ -14,6 +14,7 @@ import {
   type Block, type CombatEvent, type CombatParams, type CombatState,
 } from '../src/engine/combat';
 import { applyCareToParams, hpShownOf } from '../src/engine/expedition/expedition';
+import { uiSource } from './helpers/uiSource';
 
 const CX = BALANCE.provisional.combat;
 const normal = getEnemy('test-a');
@@ -67,7 +68,7 @@ describe('② 예약 = 누르면 바에서 바로 빠지고, 앞 동작이 끝�
     s.stunTicks = 5;
     expect(applyInput(s, { type: 'use', cell: 0 })).toBe(false);
     expect(s.tray).toHaveLength(1);
-    const view = readFileSync('src/ui/battleView.ts', 'utf8');
+    const view = uiSource('battleView');
     expect(view).not.toContain('bha-block__queue');
     expect(view).not.toContain('blockQueueOrder');
     expect(readFileSync('src/ui/bha/v2/bha.css', 'utf8')).not.toContain('bha-block__queue');
@@ -92,11 +93,11 @@ describe('① 블록 몸동작 사건에 타격·멈춤 시각이 실린다 (화
     expect(Math.abs(t - ticksOf(s.params, 0.2))).toBeLessThanOrEqual(1);
   });
   it('화면: 짧은 동작은 늘이지 않고(bodyPace ≥ 1), 준비 동작(windupMs)·타격 멈춤(afterHitHoldMs)으로 — 조 할퀴기도 처음부터', () => {
-    const fx = readFileSync('src/ui/attackFx.ts', 'utf8');
+    const fx = uiSource('attackFx');
     expect(fx).toContain('return pace && pace > 1 ? pace : 1;');
     expect(fx).toContain('windupMs: Math.max(0, hitSec * 1000)');
     expect(fx).toContain("bodyMotionSpec({ ...pplan.body, bodyFromHit: false }");
-    expect(readFileSync('src/ui/battleView.ts', 'utf8')).toContain('attack.blockMotion(e.id, e.rate, e.trim, e.hit, e.hold)');
+    expect(uiSource('battleView')).toContain('attack.blockMotion(e.id, e.rate, e.trim, e.hit, e.hold)');
     expect(CX.motion.windupStretchMax).toBe(2);
   });
 });
@@ -106,7 +107,7 @@ describe('③ 시작 블록 띵·띵·띵 (화면만)', () => {
     expect(CX.startBlockGapSeconds).toBe(0.25);
     const s = createCombat(1, { enemy: normal });
     expect(s.tray).toHaveLength(3);
-    const view = readFileSync('src/ui/battleView.ts', 'utf8');
+    const view = uiSource('battleView');
     expect(view).toContain('const startReveal = new Map<number, number>();');
     expect(view).toContain('if (seeded || at !== undefined) {'); // C.665: 등장 연출 끝 시각도 기록(체인 판)
     expect(view).toContain("playOnce(node, 'is-popin'); // 시작 블록도 평소 등장 연출 (C.610)");
@@ -134,11 +135,11 @@ describe('④ 빈사 체력 = 지금 / 원래 최대', () => {
     expect(hpShownOf({ hpFraction: 0.5 })).toEqual({ fraction: 0.5, cap: 1 });
   });
   it('화면: 전투 체력 = 지금 / 엔진 최대 × playerHpShown · 막대 막힌 구간 · 원정·바퀴 끝·회복약 창 막대에 cap', () => {
-    const view = readFileSync('src/ui/battleView.ts', 'utf8');
+    const view = uiSource('battleView');
     expect(view).toContain('const shownMaxHp = (): number => s.player.maxHp * (s.params.playerHpShown ?? 1);');
     expect(view).toContain('setHpBar(playerHp, s.player.hp, shownMaxHp());');
     expect(view).toContain('setV2GaugeCap(playerHp.gauge');
-    const ex = readFileSync('src/ui/expeditionView.ts', 'utf8');
+    const ex = uiSource('expeditionView');
     expect(ex.match(/cap: hpShown\.cap/g)?.length).toBe(3);
     expect(readFileSync('src/ui/bha/healBag.ts', 'utf8')).toContain('cap }), \'hp\')');
     expect(readFileSync('src/ui/bha/components/components.css', 'utf8')).toContain('.bha-meter__cap, .bha-gauge__cap');

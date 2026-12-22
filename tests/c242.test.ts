@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { statInfoLines } from '../src/data/help/statText';
 import { FACTIONS } from '../src/data/factions';
 import { GLOSSARY } from '../src/data/help';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -35,7 +36,7 @@ describe('165장 2 능력치 ⓘ 문구', () => {
     }
   });
   it('상태 화면 ⓘ = statInfoLines 목록 하나(머리 줄 없음), 종족 분기 없음', () => {
-    const lcd = read('src/ui/lcdScreens.ts');
+    const lcd = uiSource('lcdScreens');
     expect(lcd).toContain("const infoLines = () => statInfoLines(faction, { basic: pctText(cc.basicMax), block: pctText(cc.blockMax) });"); // C.672
     expect(lcd).toContain("infoTip('능력치', infoLines)");
     expect(read('src/data/help/statText.ts')).not.toMatch(/'hollow'|'shinigami'/);

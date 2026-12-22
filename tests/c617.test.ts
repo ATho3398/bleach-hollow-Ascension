@@ -7,6 +7,7 @@ import { GUIDES } from '../src/data/help';
 import { getMazeDungeon } from '../src/data/maze';
 import { advance, branchChoices, chooseAbsorb, createExpedition, enterBranchNode, finishBattle, resolveEvent, startBattle } from '../src/engine/expedition';
 import { newSaveData, recordExpedition } from '../src/game';
+import { uiSource } from './helpers/uiSource';
 
 const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -20,7 +21,7 @@ describe('튜토리얼 갈림길 안내 카드', () => {
     expect(cards[0]!.body.replace(/\n/g, ' ')).toBe('가끔 이렇게 갈림길이 나와유. 어느 길로 가느냐에 따라 나오는 타일이 달라져유. 어디로 갈지 골라 봐유!');
   });
   it('튜토리얼 원정에서 갈림길 카드 창이 처음 뜰 때 한 번 — 다른 튜토리얼 카드와 같은 틀(showGuide)', () => {
-    const v = src('src/ui/expeditionView.ts');
+    const v = uiSource('expeditionView');
     expect(v).toContain("if (exp.tutorial && !junctionGuided) {");
     expect(v).toContain("showGuide(faction, 'first-junction', { pauseLabel: '안내 중', onDone: () => holdJunctionCards(JUNCTION_GUIDE_HOLD_MS) });"); // C.694: 닫은 뒤 카드 ✓ 보호
     // 갈림길 카드 창이 떠 있으면 시계는 이미 멈춰 있다 (엔진이 갈림길에서 기다림)
@@ -53,7 +54,7 @@ describe('갈림길 바로 다음 칸 = 보물 방 (구급상자·첫 끼니)', 
     expect(d.supply).toEqual({ items: { 'med-cure': 1 }, food: { tutorial: 1 } });
   });
   it('보물 방은 일반 보물 방과 같은 연출(C.629 상자 조우 → 바둑판 — 옛 글 창 C.617) · 내용 = 정해 둔 물건 · 일반 미로 보물은 그대로 무작위', () => {
-    const v = src('src/ui/expeditionView.ts');
+    const v = uiSource('expeditionView');
     expect(v).toContain("if (exp.eventPending?.event === 'treasure') return startChest();");
     const x = src('src/engine/expedition/expedition.ts');
     expect(x).toContain('const sup = b.dungeon ? getMazeDungeon(b.dungeon)?.supply : undefined;');

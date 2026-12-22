@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { floatNudgePx } from '../src/ui/bha/battle';
+import { uiSource } from './helpers/uiSource';
 
 const B = { top: 0, bottom: 300 };
 const box = (left: number, top: number, w = 60, h = 20) => ({ left, right: left + w, top, bottom: top + h });
@@ -28,7 +29,7 @@ describe('floatNudgePx', () => {
     expect(sh).toBeGreaterThan(0);
   });
   it('전투 화면이 새 글자 묶음마다 비키기를 건다 (기기 안 좌표)', () => {
-    const v = readFileSync('src/ui/battleView.ts', 'utf8');
+    const v = uiSource('battleView');
     expect(v).toContain('nudgeFloatGroup(floatGroup);');
     expect(v).toContain('floatNudgePx(group, others, bounds, 6)');
   });
@@ -43,7 +44,7 @@ describe('도트 피해 숫자 ↔ 발동 글자 (마스터AW 2026-12-08 재지�
     expect(pixNumReach(spec)).toBe(r);
   });
   it('겹침 검사·묶음 쌓기·체력 막대 아래 끝이 닿는 거리를 쓴다', () => {
-    const v = readFileSync('src/ui/battleView.ts', 'utf8');
+    const v = uiSource('battleView');
     expect(v).toContain('const boxes = mine.map(reachBox);');
     expect(v).toContain("!('pixDone' in c.dataset)");
     expect(v).toContain('const hpTop = enemyHp.root.isConnected');

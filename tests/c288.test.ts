@@ -1,6 +1,7 @@
 // C.288 (GDD 183장 화면 E, 코딩203): 리디자인 v2 — 가방·상점류·상세 창·걷기 가방
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -26,7 +27,7 @@ describe('화면 E 리디자인 v2', () => {
     expect(ui).toContain("b.setAttribute('role', 'tab')");
     expect(ui).toContain('b.dataset.tab = t.id');
   });
-  it('상세 창 = 머리(그림·이름·×) / 본문 스크롤 + 더 있음 / 아래 고정 [닫기][행동], 튜토리얼 대상 data-item-dialog·data-act 그대로', () => {
+  it('상세 창 = 머리(그림·이름·×) / 본문 스크롤 + 화살표 / 아래 고정 [닫기][행동], 튜토리얼 대상 data-item-dialog·data-act 그대로', () => {
     expect(ui).toContain("'bha-win-head bha-itemmodal__headrow'");
     expect(ui).toContain("'bha-win-foot bha-itemmodal__acts'");
     expect(ui).toContain("x.classList.add('bha-itemmodal__close')"); // app.ts 튜토리얼이 누르는 닫기
@@ -39,7 +40,7 @@ describe('화면 E 리디자인 v2', () => {
     const eq = read('src/ui/equipView.ts');
     expect(eq).not.toContain("h('div', 'bha-eqstats')");
     expect(eq).toContain('return { left, right, foot, restore };');
-    expect(read('src/ui/lcdScreens.ts')).toContain('page.app.append(t.foot);');
+    expect(uiSource('lcdScreens')).toContain('page.app.append(t.foot);');
   });
   it('장비 분류 탭은 글자 폭만큼 — 좁히지 않고 가로 드래그 (241-D 3)', () => {
     expect(css).toMatch(/\.bha-equip-page \.bha-eqright \.bha-itemtab \{ flex: 0 0 auto;[^}]*min-width: 52px/);

@@ -1,6 +1,7 @@
 // C.844 (GDD 6-2 v6.559, C.839 후속 — 마스터AW): 스테이지 창 가운데 = 정보 + 가져갈 타일 칸 5개 | 자동 진행 설정 칸, 아래 줄 [닫기][자동 진행][출발]
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string): string => readFileSync(p, 'utf8');
 
@@ -21,14 +22,14 @@ describe('C.844 스테이지 창 설정 칸', () => {
     expect(ts).toContain('openTilePick({');
     expect(ts).toContain("const bar = el('div', 'bha-tslots__lock');");
     expect(ts).toContain("bar.append(icon('i-lock', 'sm'), el('span', 'bha-autorun__locktext', o.lockText ?? '잠김'));");
-    expect(read('src/ui/app.ts')).toContain('tilesLockText: featureUnlockText(BALANCE.provisional.unlocks.tiles)');
+    expect(uiSource('app')).toContain('tilesLockText: featureUnlockText(BALANCE.provisional.unlocks.tiles)');
   });
   it('자동 진행 설정 칸 = 설정 창과 같은 항목, 바꾸는 즉시 저장 · 잠김 = 같은 자리 흐림(inert)', () => {
     const av = read('src/ui/autoAbsorbView.ts');
     expect(av).toContain('export function autoRunPanel(');
     expect(av).toContain("switchLine('자동 블록', save.autoBlocks !== false, (on) => { if (locked) return; save.autoBlocks = on; onSaved(); });");
     expect(av).toContain('for (const c of [head, elGroup, stGroup]) c.inert = true;'); // C.847 잠김 = 네모 판 + 자물쇠(흐림 아님)
-    expect(read('src/ui/app.ts')).toContain('autoPanel: () => autoRunPanel(faction, s, persist, autoLocked ?');
+    expect(uiSource('app')).toContain('autoPanel: () => autoRunPanel(faction, s, persist, autoLocked ?');
   });
   it('CSS: 토큰만 · 두 칸 같은 비율 · 타일 칸 40 고정', () => {
     const css = read('src/ui/bha/chapterMap.css');

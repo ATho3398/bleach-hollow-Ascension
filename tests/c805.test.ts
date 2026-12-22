@@ -9,6 +9,7 @@ import { PATTERN_VIEW } from '../src/ui/bha/battle';
 import { PATTERN_LABEL } from '../src/ui/practiceView';
 import { specialHubCards } from '../src/ui/specialDungeonView';
 import { specialDungeonLabels } from '../src/engine/faction';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -44,7 +45,7 @@ describe('B) 특수던전 첫 화면 = 종류 카드 4장', () => {
     }
   });
   it('월드맵 → 카드 화면, 카드 → 옛 탭 화면(같은 nav id), 수련장 카드 모양 재사용', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain("nav.push({ id: 'tower', locked: false, render: renderHub });");
     expect(app).toContain("specialTab = t; nav.push({ id: 'tower', locked: false, render: renderTab });");
     const v = read('src/ui/specialDungeonView.ts');

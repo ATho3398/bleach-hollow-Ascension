@@ -141,6 +141,12 @@
   },
   {
     "id": "hidden-rank-1",
+    "effects": [
+      {
+        "kind": "dealt",
+        "pct": 10
+      }
+    ],
     "kind": "hidden-rank",
     "hidden": true,
     "name": {
@@ -151,6 +157,12 @@
   },
   {
     "id": "hidden-rank-2",
+    "effects": [
+      {
+        "kind": "statAll",
+        "pct": 5
+      }
+    ],
     "kind": "hidden-rank",
     "hidden": true,
     "name": {
@@ -161,6 +173,12 @@
   },
   {
     "id": "hidden-rank-3",
+    "effects": [
+      {
+        "kind": "blockRepeat",
+        "pct": 20
+      }
+    ],
     "kind": "hidden-rank",
     "hidden": true,
     "name": {
@@ -184,6 +202,12 @@
   },
   {
     "id": "tag-1",
+    "effects": [
+      {
+        "kind": "lowHp",
+        "pct": 20
+      }
+    ],
     "kind": "tag",
     "hidden": true,
     "factions": [
@@ -202,6 +226,12 @@
   },
   {
     "id": "tag-1-shinigami",
+    "effects": [
+      {
+        "kind": "dodge",
+        "pct": 6
+      }
+    ],
     "kind": "tag",
     "hidden": true,
     "factions": [
@@ -230,6 +260,13 @@
   },
   {
     "id": "tag-2",
+    "effects": [
+      {
+        "kind": "chainNext",
+        "chain": 3,
+        "pct": 20
+      }
+    ],
     "kind": "tag",
     "hidden": true,
     "name": {
@@ -240,6 +277,13 @@
   },
   {
     "id": "tag-3",
+    "effects": [
+      {
+        "kind": "hurtRamp",
+        "pct": 2,
+        "max": 8
+      }
+    ],
     "kind": "tag",
     "hidden": true,
     "name": {
@@ -250,6 +294,12 @@
   },
   {
     "id": "training-complete",
+    "effects": [
+      {
+        "kind": "releaseSeconds",
+        "seconds": 3
+      }
+    ],
     "kind": "tag",
     "hidden": false,
     "name": {
@@ -347,6 +397,13 @@
   },
   {
     "id": "hogyoku-complete",
+    "effects": [
+      {
+        "kind": "riskLow",
+        "at": 50,
+        "pct": 10
+      }
+    ],
     "kind": "tag",
     "hidden": false,
     "name": {
@@ -357,6 +414,25 @@
       "min": 6
     },
     "provisional": true
+  },
+  {
+    "id": "super-captain",
+    "kind": "tag",
+    "hidden": false,
+    "name": {
+      "*": "슈퍼 부대장"
+    },
+    "condition": {
+      "type": "legendCrafted",
+      "legendId": "lg-super-armband"
+    },
+    "provisional": true,
+    "effects": [
+      {
+        "kind": "dealt",
+        "pct": 10
+      }
+    ]
   },
   {
     "id": "tower-10",

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 // C.862 (사용자 2026-12-14 "아니 시발 자꾸 모험에 모험 포기 사라지냐 왜"): 스토리·튜토리얼은 귀환 대신 [포기] — 엔진은 같은 canAbort·canAbortBattle·abortExpedition(종류 데이터 canGiveUp)
 import { abortExpedition, advance, botEvent, branchChoices, chooseContinue, finishRest, canAbort, canAbortBattle, canGiveUpMidway, canReturnMidway, createExpedition, startBattle, type ExpeditionState } from '../src/engine/expedition';
 import { newSaveData, recordExpedition } from '../src/game';
+import { uiSource } from './helpers/uiSource';
 
 function stageExp(stage: ExpeditionState['stage'], seed = 7, extra: { tutorial?: boolean; auto?: boolean } = {}): ExpeditionState {
   const s = newSaveData('hollow', 0);
@@ -86,7 +87,7 @@ describe('미로 모험 중간 귀환 (C.744)', () => {
     expect(save.runLog.runs.at(-1)!.endReason).toBe('abort');
   });
   it('화면: 일시정지 창 귀환 = pauseReturnOk(바퀴 끝 창 포함) · 자동 진행 중 [일시정지] = 자동 끄고 창 · 갈림길 창에서도 [일시정지] 보임', () => {
-    const src = readFileSync('src/ui/expeditionView.ts', 'utf8');
+    const src = uiSource('expeditionView');
     expect(src).toContain("canAbort(exp) || (exp.phase === 'nest-choice' && canReturnMidway(exp))");
     expect(src).toContain('    syncAbortBtn();\n    foot.append(abortBtn);'); // 늘 붙이고 누를 수 없는 때는 같은 크기 빈 칸 (C.856) · 스토리·튜토리얼은 [포기] (C.862)
     expect(src).toMatch(/if \(exp\.branch\?\.auto\) stopAuto\(\);\s*openPause\(\);/);

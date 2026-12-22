@@ -6,6 +6,7 @@ import { statusChips } from '../src/ui/bha/roomLogic';
 import { roomOf } from '../src/engine/faction';
 import { wantsLandscapeLock } from '../src/ui/bha/orientation';
 import { bagGroupOf } from '../src/ui/lcdScreens';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -23,7 +24,7 @@ describe('1 장비 칸: 누른 칸이 골라진 채로 다시 그린다', () => 
 
 describe('3 교감: 상태 수치 목록 안 한 줄', () => {
   it('상태 화면: statusBlock 에 교감 막대, 따로 떨어진 교감 줄 없음', () => {
-    const lcd = read('src/ui/lcdScreens.ts');
+    const lcd = uiSource('lcdScreens');
     expect(lcd).toMatch(/bond: \{\s*value: n\.bond, max: BALANCE\.provisional\.nest\.bond\.max/);
     expect(lcd).not.toMatch(/bha-nest__bond/);
     expect(read('src/ui/bha/nest.ts')).toMatch(/meter\(\{ kind: 'bond', label: '교감'/);
@@ -41,7 +42,7 @@ describe('4 장비 → 가방', () => {
     for (const f of FACTIONS) expect(roomOf(f).props.chest).toBe('가방');
   });
   it('가방 탭 = 무기 · 장비 · 펫 · 슬롯 · 타일 · 소모품 · 스킨 (C.793 — 펫 위 탭, 기타는 소모품 하위 탭), 물건 분류에 장비 없음', () => {
-    const lcd = read('src/ui/lcdScreens.ts');
+    const lcd = uiSource('lcdScreens');
     expect(lcd).toMatch(/\{ id: 'gear', label: equipTitle\(faction\)[^\n]*\{ id: 'pet', label: '펫'[^\n]*\{ id: 'slots'[^\n]*\{ id: 'tiles'[^\n]*\{ id: 'items'[^\n]*\{ id: 'skin'/);
     expect(lcd).not.toMatch(/\{ id: 'material'/);
     expect(lcd).toMatch(/tab: 'gear', traits/);

@@ -10,6 +10,7 @@ import { meetWanderer, migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRA
 import { guidePending } from '../src/engine/tutorial';
 import { firstVisitStock, sanitizeWanderer, wandererFirstPrice, wandererPrice } from '../src/engine/wanderer';
 import { buyWandererItem, wandererRows } from '../src/shop';
+import { uiSource } from './helpers/uiSource';
 
 const FV = BALANCE.provisional.wanderer.firstVisit;
 const exp = { seed: 12345, runId: 7 };
@@ -71,7 +72,7 @@ describe('첫 마주침 → 고정·반값·안내 예약, 두 번째부터 지�
 
 describe('세이브 형식 109 · 옛 세이브', () => {
   it('108 → 109: 런 로그에 마주침이 있거나 지금 와 있으면 met = true(안내·고정·반값 없음), 없으면 false', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(144) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110)
+    expect(SAVE_FORMAT_VERSION).toBe(145) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110)
     const old = newSaveData('hollow', 1) as unknown as { shared: { wanderer: Record<string, unknown> }; runLog: { wanderer: unknown[] } };
     delete old.shared.wanderer.met;
     old.runLog.wanderer.push({ at: 1, factionId: 'hollow', kind: 'arrive', tier: 1, lap: 1, cell: 1 });
@@ -102,7 +103,7 @@ describe('방(홈) 안내', () => {
     expect(JSON.stringify(g)).not.toMatch(/우라하라|웨코문도|소울 소사이어티/); // 이름은 {wanderer}·{worldmap.name} 자리표시자
   });
   it('방에 돌아오면 다른 해금 안내보다 먼저, 이미 떠났으면 안내 없이 끝, 우라하라 창이 열리면 다음 카드', () => {
-    const app = readFileSync('src/ui/app.ts', 'utf8');
+    const app = uiSource('app');
     expect(app).toContain("if (!runGuide('first-run-room', faction) && !runWandererGuide(faction)) runUnlockGuides(faction);");
     expect(app).toContain("done: () => nav.top?.id === 'wanderer'");
     expect(app).toMatch(/if \(!wandererHere\(s\)\) \{\n\s+finish\(\);\n\s+return false;/);

@@ -5,6 +5,7 @@ import { BALANCE } from '../src/config/balance';
 import { FACTIONS } from '../src/data/factions';
 import { newNest, passNestTime } from '../src/engine/nest';
 import { statusInfo } from '../src/ui/bha/statusInfo';
+import { uiSource } from './helpers/uiSource';
 
 const CP = BALANCE.provisional.nest.care;
 
@@ -47,7 +48,7 @@ describe('135장 수정 v5.315: 대기 때 컨디션은 안 찬다', () => {
 
 describe('회복 안내: 카드 사이 450ms 틈에도 누름을 막는다 (C.214 — 틈에 상점을 누르면 가방 카드가 상점 위에 떠 갇혔다)', () => {
   it('다음 카드로 넘어갈 때 holdInput 막을 거친다', () => {
-    const src = readFileSync('src/ui/app.ts', 'utf8');
+    const src = uiSource('app');
     expect(src).toContain('const go = () => holdInput(450, () => show(i + 1));');
     expect(src).not.toContain('window.setTimeout(() => show(i + 1), 450)');
   });
@@ -55,7 +56,7 @@ describe('회복 안내: 카드 사이 450ms 틈에도 누름을 막는다 (C.21
 
 describe('회복 안내: 구급상자를 쓰면 물건 창을 닫는다 (C.214 — 시작 구급상자 3개라 창이 남아 기기 초점이 갇혔다 · 포션 단계는 C.223 삭제)', () => {
   it('cure act 완료가 closeItemWhen 을 거친다', () => {
-    const src = readFileSync('src/ui/app.ts', 'utf8');
+    const src = uiSource('app');
     expect(src).toContain('return closeItemWhen(!s.nest.collapsed);'); // GDD 245장 9: 치료제 보상 뒤 닫기
     expect(src).not.toContain('TR.potionTo');
     expect(src).toContain(".bha-itemdialog .bha-itemmodal__close')?.click()");

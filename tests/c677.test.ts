@@ -2,6 +2,7 @@
 // "장비창에서 왼쪽 캐릭터창 빈공간 뭐냐; 잘 배치 다시해" · "스킨창 ㅈ만해서 뭘보라고:; 이미지 박스만하게 보여줘; 세로로 긴 비율로 바꾸고. 한 3:4정도?")
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -28,7 +29,7 @@ describe('장비 탭 왼쪽 판 · 스킨 카드', () => {
     expect(css).toContain('.bha-skinbox .bha-itemgrid { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: calc((100cqw - 2 * var(--bha-sp-1) - 4 * var(--bha-sp-3)) / 5 * 4 / 3);');
   });
   it('가방 스킨 탭·장비 탭 캐릭터가 pixelFit 을 쓴다', () => {
-    expect(read('src/ui/lcdScreens.ts')).toContain('pixelFit(box)');
+    expect(uiSource('lcdScreens')).toContain('pixelFit(box)');
     expect(read('src/ui/equipView.ts')).toContain('pixelFit(frame)');
   });
 });

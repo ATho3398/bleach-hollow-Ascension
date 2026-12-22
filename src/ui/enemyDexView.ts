@@ -4,6 +4,7 @@
 // 종족 분기 없음: 이름·속성 이름·사냥터/탑 이름은 종족 설정·데이터에서 읽는다. 기기 ▲▼ = 카드 이동, ✓ = 상세 창, ◀ = 창 닫기(공용 창 레이어).
 import { ELEMENT_IDS } from '../data/elements';
 import { enemyDexName, enemyGradeName } from '../data/enemies';
+import { enemyRaceName } from '../data/enemies/races';
 import { ENEMY_DEX_SORTS, newDexSortState, nextDexSort, sortDex, type DexSortFacts } from '../engine/dexSort';
 import { GROUNDS } from '../data/grounds';
 import { groundName, towerLabels, type FactionConfig } from '../engine/faction';
@@ -109,8 +110,16 @@ function cardDetail(faction: FactionConfig, card: EnemyCard, entry: EnemyDexEntr
     row.append(h('span', 'bha-edex__label', label), typeof value === 'string' ? h('b', 'bha-edex__value', value) : value);
     return row;
   };
-  body.append(line('속성', elementMark(card.def.element, faction.id)), line('잡은 수', killsText(entry.kills)), line(faction.absorbActionName, absorbsGrid(faction, entry)), line('처음 만난 곳', whereText(faction, entry.where)));
+  body.append(line('종족', enemyRaceName(card.def, faction.id)), line('속성', card.variant ? '여러 속성' : elementMark(card.def.element, faction.id)), line('잡은 수', killsText(entry.kills)), line(faction.absorbActionName, absorbsGrid(faction, entry)), line('처음 만난 곳', whereText(faction, entry.where)));
   return [id, body];
+}
+
+/** 카드 표시 줄: 속성 표시 + 옆에 종족 이름(글자) (GDD 6-7) */
+function cardMarks(faction: FactionConfig, card: EnemyCard): HTMLElement {
+  const box = h('span', 'bha-edex__marks');
+  if (!card.variant) box.append(elementMark(card.def.element, faction.id));
+  box.append(h('span', 'bha-edex__race', enemyRaceName(card.def, faction.id)));
+  return box;
 }
 
 function cardOf(faction: FactionConfig, card: EnemyCard, dex: EnemyDex, persist: (() => void) | undefined): HTMLElement {
@@ -118,24 +127,24 @@ function cardOf(faction: FactionConfig, card: EnemyCard, dex: EnemyDex, persist:
   const kindName = ENEMY_KIND_LABEL[card.kind];
   if (!entry || !enemyKnown(dex, card.id)) {
     return frameEnemyCard(dexCard({
-      name: '???', unknown: true, art: enemyArtBox(card.id, false, 'bha-edex__art--card'), marks: null, cls: `bha-edex__row--${card.kind}`,
-      onOpen: () => itemDialog({ heading: kindName, name: '미발견', desc: '만난 적만 보입니다.', art: enemyArtBox(card.id, false, 'bha-edex__art--hero'), hero: true, cls: 'bha-dexmodal', actions: [] }),
+      name: '???', unknown: true, art: enemyArtBox(card.def.id, false, 'bha-edex__art--card'), marks: null, cls: `bha-edex__row--${card.kind}`,
+      onOpen: () => itemDialog({ heading: kindName, name: '미발견', desc: '만난 적만 보입니다.', art: enemyArtBox(card.def.id, false, 'bha-edex__art--hero'), hero: true, cls: 'bha-dexmodal', actions: [] }),
     }), card.kind);
   }
   const name = shownName(enemyDexName(card.def, faction.id));
   const newDot = entry.fresh ? h('i', 'bha-edex__new bha-dexcard__new') : null;
   if (newDot) newDot.setAttribute('aria-label', '새');
   return frameEnemyCard(dexCard({
-    name, unknown: false, art: enemyArtBox(card.id, true, 'bha-edex__art--card'), marks: elementMark(card.def.element, faction.id),
+    name, unknown: false, art: enemyArtBox(card.def.id, true, 'bha-edex__art--card'), marks: cardMarks(faction, card),
     dot: newDot, cls: `bha-edex__row--${card.kind}`,
-    paint: (node) => paintElement(node, card.def.element),
+    ...(card.variant ? {} : { paint: (node: HTMLElement) => paintElement(node, card.def.element) }),
     onOpen: () => {
       // 상세를 보면 '새' 점을 지운다 (GDD 200장 7)
       if (markEnemyCardSeen(dex, card.id)) {
         newDot?.remove();
         persist?.();
       }
-      itemDialog({ heading: kindName, name, desc: '', content: cardDetail(faction, card, entry), art: enemyArtBox(card.id, true, 'bha-edex__art--hero'), hero: true, cls: 'bha-dexmodal bha-edex', actions: [] });
+      itemDialog({ heading: kindName, name, desc: '', content: cardDetail(faction, card, entry), art: enemyArtBox(card.def.id, true, 'bha-edex__art--hero'), hero: true, cls: 'bha-dexmodal bha-edex', actions: [] });
     },
   }), card.kind);
 }

@@ -10,6 +10,7 @@ import { evCapGainMax, inheritableTraits, legacyEvCapBonus, rebirthBuild, rebirt
 import { evCapsOf, zeroStats } from '../src/engine/evolution';
 import { migrateSave, newSaveData, performRebirth, SAVE_FORMAT_VERSION } from '../src/game';
 import { firstJadeLine } from '../src/ui/rebirthView';
+import { uiSource } from './helpers/uiSource';
 
 const src = (p: string) => readFileSync(p, 'utf8');
 const ids = TRAITS.filter((t) => !t.boss && t.element !== 'normal').slice(0, 5).map((t) => t.id);
@@ -69,7 +70,7 @@ describe('환생 연출·결과에 글자 없음 (C.870 — 사용자 "그 애�
     const scene = view.slice(view.indexOf('export function rebirthView'), view.indexOf("const result = h('section'", view.indexOf('export function rebirthView')));
     expect(scene).not.toContain('button(');
     expect(scene).toContain('bha-evolve__fig--reveal');
-    expect(src('src/ui/app.ts')).toContain('rebirthView(root, faction, r.record, r, nestScreen, evolvedArtOf(roomOf(faction), s))');
+    expect(uiSource('app')).toContain('rebirthView(root, faction, r.record, r, nestScreen, evolvedArtOf(roomOf(faction), s))');
   });
 });
 

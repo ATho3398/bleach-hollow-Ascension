@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
+import { uiSource } from './helpers/uiSource';
 
 describe('프라고르 −3', () => {
   it('수치 riskCost 3 (provisional)', () => {
@@ -10,7 +11,7 @@ describe('프라고르 −3', () => {
 });
 
 describe('경화수월 블록 렉 (발광 중 사용)', () => {
-  const view = readFileSync('src/ui/battleView.ts', 'utf8');
+  const view = uiSource('battleView');
   const css = readFileSync('src/ui/bha/battle-scene.css', 'utf8');
   it('발광 클래스의 무한 애니메이션이 발동 연출(is-fire)을 덮는다 — 그래서 사라질 때 떼야 한다', () => {
     expect(css).toMatch(/\.bha-block\.bha-kitglow\s*\{[^}]*animation:\s*bha-kitglow[^}]*infinite/);

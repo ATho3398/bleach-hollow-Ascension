@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { togglePanel } from '../src/ui/bha/dockLogic';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -25,7 +26,7 @@ describe('v6.004 3-2 방 상태 박스', () => {
 });
 
 describe('v6.004 3-2 상태 화면 상태이상 블록', () => {
-  const lcd = read('src/ui/lcdScreens.ts');
+  const lcd = uiSource('lcdScreens');
   const css = read('src/ui/bha/screens-lcd.css');
   it('윗줄 이름 · 푸는 법, 아랫줄 남은 시간(빈사만), ⓘ 끝', () => {
     expect(lcd).toContain("top.append(h('b', '', title), ' ', h('span', 'bha-faint', `· ${short}`));");

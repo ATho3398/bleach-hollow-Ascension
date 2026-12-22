@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
 describe('C.319 걷기 왼쪽 위 = C.281 능력치 상태창 (GDD 197장 3)', () => {
-  const view = read('src/ui/expeditionView.ts');
+  const view = uiSource('expeditionView');
   const css = read('src/ui/bha/walk-scene.css');
 
   it('판 = 사냥터(폭주·강적 칩) · 막대 줄 · 슬롯 줄 (C.281 순서 — 옛 스토리 목표 칩은 C.734 삭제), 아이콘은 C.281 그림', () => {

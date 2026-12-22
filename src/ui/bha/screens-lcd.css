@@ -55,6 +55,8 @@
 .bha-edex__id .bha-mddetail__title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .bha-edex__chips { flex: none; display: flex; flex-wrap: nowrap; gap: var(--bha-sp-2); } /* 종류·등급 칩 한 덩어리: 이름 옆 한 줄, 넘치면 이름 아래 한 줄 */
 .bha-edex__chips .bha-chip { white-space: nowrap; }
+.bha-edex__marks { display: inline-flex; align-items: center; gap: var(--bha-sp-2); min-width: 0; }
+.bha-edex__race { color: var(--bha-text-2); font-size: var(--bha-fs-xs); white-space: nowrap; } /* 종족 이름 (GDD 6-7): 속성 표시 옆 작은 글자 */
 .bha-edex__body { display: flex; flex-direction: column; gap: var(--bha-sp-2); }
 .bha-edex__line { display: flex; align-items: baseline; gap: var(--bha-sp-3); min-height: 24px; }
 .bha-edex__label { flex: none; min-width: 5.5em; color: var(--bha-text-3); font-size: var(--bha-fs-xs); }
@@ -1121,3 +1123,7 @@ button.bha-slot { cursor: pointer; }
 .bha-petbulk__sum.is-short { color: var(--bha-warn); }
 /* 특성 조건 '· 교감 70↑: 꺼짐' 은 한 덩어리 — 자리가 없으면 통째로 다음 줄 (짧은 수치 줄바꿈 금지) */
 [data-trait-cond] { display: inline-block; white-space: nowrap; }
+
+/* 적 종족 글자 (전투 적 이름 옆) */
+.bha-racetag { flex: none; margin-left: var(--bha-sp-1); font-size: var(--bha-fs-xs); color: var(--bha-text-2); white-space: nowrap; }
+.bha-lguniq__line { font-size: var(--bha-fs-xs); }

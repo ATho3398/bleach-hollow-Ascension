@@ -8,6 +8,7 @@ import { idleYield } from '../src/engine/idle';
 import { claimIdle, idleClaimable, idlePendingYield, newSaveData } from '../src/game';
 import { idleShortfall } from '../src/ui/idleView';
 import { trainingLockedText } from '../src/ui/trainingView';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -17,13 +18,13 @@ const ZERO_LAP_HOURS = 0.8 / (BALANCE.provisional.idle.fullHour.laps * BALANCE.p
 describe('222장 1 공용 창은 튜토리얼을 비켜 간다 + 대기 보상 창은 카드 뒤', () => {
   it('공용 창 부품(확인·고르기·클라우드·가방·타일 뽑기·원정 일시정지)이 열릴 때 coverTutorials, 닫을 때 푼다', () => {
     for (const p of ['src/ui/confirmDialog.ts', 'src/ui/pickDialog.ts', 'src/ui/cloudView.ts', 'src/ui/bha/healBag.ts', 'src/ui/guideView.ts', 'src/ui/expeditionView.ts']) {
-      const src = read(p);
+      const src = p === 'src/ui/expeditionView.ts' ? uiSource('expeditionView') : read(p);
       expect(src, p).toMatch(/coverTutorials\((layer|ov)\)/);
       expect(src, p).toMatch(/uncover(Tut)?\(\)/);
     }
   });
   it('대기 보상 복귀 창은 afterTutorials 로 카드가 끝난 뒤, 방을 떠났으면 띄우지 않는다', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain("afterTutorials(() => showIdleReturn(idle, s, faction, claim, loss), () => save === s && nav.top?.id === 'room')");
     expect(app).not.toContain('window.setTimeout(() => showIdleReturn(');
     const host = read('src/ui/bha/overlayHost.ts');
@@ -38,7 +39,7 @@ describe('222장 2 처음 로그인 창', () => {
     expect(cv).toContain("offline: '로그인 없이 하기'");
     expect(cv).toContain("onClick: () => finish('declined')");
     expect(cv).toContain("finish('guest-failed', err)");
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain("if (how !== 'skipped') markLoginGateDone(store);");
     expect(app).toContain('firstGateNote(store)');
   });
@@ -96,7 +97,7 @@ describe('222장 5 수련장 잠김 안내', () => {
     expect(g).not.toContain('{training.title}은(는) {tier4}이(가) 되면 열립니다.');
   });
   it('수련장 (C.394, GDD 241-C 2): 잠금 표시 없이 들어가고, 4단계 전이면 제목 목록의 본능 수련에 자물쇠 + 고르면 여는 조건 알림', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).not.toContain('partLocks:');
     // 옛 값(C.394): app 에 "if (id === 'train' && trainLocked(s)) return void showToast(... trainingLockedText(faction) ...)", trainingView 에 "{ id: 'train', label: faction.training.title, locked: trainLocked },"
     // — 제목 목록의 자물쇠 + 고르면 알림. C.542(GDD 8-9 v6.205): 왼쪽 목록의 수련 항목에 자물쇠, 고르면 오른쪽에 여는 조건 + [시작] 흐리게

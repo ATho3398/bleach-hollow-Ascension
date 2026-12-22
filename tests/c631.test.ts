@@ -10,6 +10,7 @@ import { serializeSave } from '../src/saveBackup';
 import { markTutorialDoneHere, slotBackupKey, slotKey, stashSlot, touchSlot, TUTORIAL_DONE_KEY, tutorialDoneHere, writeSlotSave } from '../src/saveSlots';
 import { skipTutorial } from '../src/tutorialSkip';
 import { device, deviceBackend, FakeServer, flushAsync, GOOGLE_A, GOOGLE_B, memStore, type Store } from './helpers/cloudTest';
+import { uiSource } from './helpers/uiSource';
 
 let warn: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
@@ -157,7 +158,7 @@ describe('마친 판정 — 정식 원정을 다녀온 옛 세이브 (C.631)', (
     const store = memStore();
     put(store, 1, s, 1000, false);
     expect(newSlotShowsSkip(store, 2)).toBe(true);
-    expect(readFileSync('src/ui/app.ts', 'utf8')).toContain('tutorialRunning(save) && !tutorialFinished(save) && tutorialDoneHere(store)');
+    expect(uiSource('app')).toContain('tutorialRunning(save) && !tutorialFinished(save) && tutorialDoneHere(store)');
   });
 });
 

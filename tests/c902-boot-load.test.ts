@@ -6,6 +6,7 @@ import { BOOT_LOADING_TEXT } from '../src/ui/bootView';
 import { getFaction } from '../src/data/factions';
 import { newSaveData } from '../src/game';
 import { preDecodeNow } from '../src/ui/bha/preDecode';
+import { uiSource } from './helpers/uiSource';
 
 const src = (p: string) => readFileSync(p, 'utf8');
 
@@ -87,7 +88,7 @@ describe('C.902 runBootLoad', () => {
 describe('C.902 로딩 화면·연결', () => {
   it('문구는 로딩 중... 하나 — 로그인 확인 문구 없음', () => {
     expect(BOOT_LOADING_TEXT).toBe('로딩 중...');
-    const app = src('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).not.toMatch(/로그인 정보를 확인하는 중/);
     expect(app).toMatch(/bootLoadingView\(root\)/);
     expect(app).toMatch(/runBootLoad\(\{/);

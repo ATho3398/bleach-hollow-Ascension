@@ -12,6 +12,7 @@ import { createRigPlayer } from '../src/ui/bha/rigAnim';
 import { bodyRig } from './helpers/blockMotionLength';
 import { blockHitKey, blockMotionOf, defaultCombatParams } from '../src/engine/combat/combat';
 import { motionsOf } from '../src/ui/attackFx';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -93,7 +94,7 @@ describe('① 남는 시간 = 돌아오는 동작을 느리게 (멈춤 없음)',
 
 describe('② 체인 판 = 블록이 자리 잡은 뒤', () => {
   it('등장 연출 중·아직 안 보인 시작 블록은 체인 판 계산에서 단독', () => {
-    const v = read('src/ui/battleView.ts');
+    const v = uiSource('battleView');
     expect(v).toContain('const groups = chainGroupsOf(shownTray, capTop, link);');
     expect(v).toContain('settleUntil.set(b.uid, performance.now() + spawnDurMs())');
     expect(v).toContain("{ ...b, solo: true }");
@@ -110,7 +111,7 @@ describe('③ 그림 없는 블록 = 글자', () => {
     expect(blockTileLines('')).toEqual([]);
   });
   it('전투 블록·장착 칸·후보 카드가 글자를 넘긴다 · 그림이 있으면 그림만 · 글자 꾸밈 = 토큰만', () => {
-    expect(read('src/ui/battleView.ts')).toContain('const text = blockAbbr(b, labels, bf.id, s.params);');
+    expect(uiSource('battleView')).toContain('const text = blockAbbr(b, labels, bf.id, s.params);');
     expect(read('src/ui/bha/v2/battle.ts')).toContain("blockTileEl(spec.kind, spec.art, 'md', spec.text)");
     expect(read('src/ui/buildPanel.ts')).toContain('const text = fitAbbr(traitBlockShort(faction, id));'); // C.755: 칸·카드 이름은 속성 + 계열, 그림 글자는 짧은 이름
     const tile = read('src/ui/bha/blockTile.ts');

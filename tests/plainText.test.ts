@@ -7,6 +7,7 @@ import { FACTIONS } from '../src/data/factions';
 import { TUTORIAL_WOUND } from '../src/data/help';
 import { CUTSCENE } from '../src/data/evolution/cutscene';
 import { EVOLVE_HINT } from '../src/ui/bha/growthLogic';
+import { uiFiles } from './helpers/uiSource';
 
 /** 걷어 낸 대표 묘사 문구 (부분 일치) */
 const BANNED = [
@@ -29,7 +30,7 @@ const SOURCES = [
   'src/data/tutorial/lines.json', // C.918 대사 원본
   'src/ui/hogyokuView.ts',
   'src/ui/rebirthView.ts',
-  'src/ui/battleView.ts',
+  ...uiFiles('battleView'),
   'src/ui/rankView.ts',
   'src/ui/bha/growthLogic.ts',
   'src/data/transcendents/transcendents.json',

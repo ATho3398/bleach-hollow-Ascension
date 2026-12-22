@@ -17,6 +17,7 @@ import { inventoryOf, useInventoryItem } from '../src/inventory';
 import { ScreenStack } from '../src/ui/bha/select';
 import { wandererEffect } from '../src/shop';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -62,7 +63,7 @@ describe('123장 1 초반 긴장감: ★1 적 공격', () => {
   it("화면 문구 '기본 4바퀴' → '권장 n바퀴' (C.212: 권장 2바퀴)", () => {
     expect(BALANCE.expedition.defaultLaps).toBe(2);
     expect(readFileSync('src/ui/resultView.ts', 'utf8')).toContain('(권장 ${BALANCE.expedition.defaultLaps})');
-    const ex = readFileSync('src/ui/expeditionView.ts', 'utf8');
+    const ex = uiSource('expeditionView');
     expect(ex).toContain('권장 ${EX.defaultLaps}바퀴를 넘겼습니다');
     expect(ex).not.toContain('기본 ${EX.defaultLaps}바퀴');
   });
@@ -325,7 +326,7 @@ describe('123장 4 온천 = 장터 안 자리(C.201) · 따로 된 화면', () =
     for (const id of ['hollow', 'shinigami']) expect(marketOf(getFaction(id)).props.spa.startsWith('온천')).toBe(true);
   });
   it('온천 화면: 뒤로 = 나오기(beforeBack), 저절로 나오면 방으로, 그림 키 scene.spa·prop.spa 자리', () => {
-    const app = readFileSync('src/ui/app.ts', 'utf8');
+    const app = uiSource('app');
     expect(app).toContain("id: 'spa'");
     expect(app).toContain('beforeBack: () => {');
     expect(app).toContain('if (save.nest.spa && !save.nest.dead) openSpa(');
@@ -349,7 +350,7 @@ describe('123장 6 세이브 유지: 형식 54 → 55 마이그레이션', () =>
     return raw;
   };
   it('형식 57(C.223)·문턱 54 고정, 단계 표에 54 가 있다', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(144) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.227 · C.226 · C.225
+    expect(SAVE_FORMAT_VERSION).toBe(145) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326 // C.227 · C.226 · C.225
     expect(MIN_LOADABLE_SAVE_FORMAT).toBe(87);
     expect(typeof SAVE_MIGRATIONS[54]).toBe('function');
     for (let f = MIN_LOADABLE_SAVE_FORMAT; f < SAVE_FORMAT_VERSION; f++) expect(SAVE_MIGRATIONS[f], `형식 ${f} → ${f + 1}`).toBeDefined();
@@ -431,7 +432,7 @@ describe('124장 홈 뒤로 = 처음 화면 확인 · 더보기 [닫기] 삭제'
     expect(left).toBe(1);
   });
   it('처음 화면 확인 창 기본 선택 = 아니오', () => {
-    expect(readFileSync('src/ui/app.ts', 'utf8')).toContain("yes: '네', no: '아니요', focusNo: true");
+    expect(uiSource('app')).toContain("yes: '네', no: '아니요', focusNo: true");
     expect(readFileSync('src/ui/confirmDialog.ts', 'utf8')).toContain('!o.focusNo');
   });
   it('더보기 줄에 [닫기] 칸이 없다, ui-audit 검사', () => {

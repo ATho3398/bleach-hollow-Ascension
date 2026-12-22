@@ -8,6 +8,7 @@ import { checkTrackOpen, developAll, developGate, fusionGate, developHogyoku, ho
 import { clearStory } from './helpers/storyClear';
 import { totalEffectText, tracksInFactionOrder } from '../src/ui/hogyokuView';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -70,7 +71,7 @@ describe('C.425 붕옥 재료별 강화 트랙 (GDD v6.014 12-3·12-4)', () => {
   });
 
   it('옛 세이브 형식 79 → 80: n단계 → 세 트랙 n×5강, 오른 보너스 보존', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(144) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(145) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     const raw = JSON.parse(JSON.stringify(newSaveData('hollow', 1))) as Record<string, unknown> & { meta: { format: number } };
     raw.meta.format = 79;
     raw.hogyoku = { tabOpen: true, tabNotice: false, appearedAt: 0, level: 5, developed: 15, resonance: true, resonatedAt: 0 }; // 합체 2번 뒤 5단계 (옛 +15%)
@@ -107,7 +108,7 @@ describe('C.425 붕옥 창 재배치', () => {
     for (const gone of ["'bha-hglist'", 'HOGYOKU_LIST', 'stepList', "'개발 단계'"]) expect(v).not.toContain(gone);
     for (const k of ["dataset.sc = 'hogyoku-fusion'", "dataset.sc = 'hogyoku-dex'", "art.onclick = () => pick('orb')", "act: 'hogyoku-enhance'", "'상세 보기'", 'dexGrid(', 'dexCard(']) expect(v).toContain(k);
     expect(v).not.toMatch(/faction(Id)? === '(hollow|shinigami)'/);
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     for (const k of ["open('hogyoku-fusion'", "open('hogyoku-dex'", "open('fusion-confirm'", "stashSlot(store, slot, 'fusion')"]) expect(app).toContain(k);
   });
 

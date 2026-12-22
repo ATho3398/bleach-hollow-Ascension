@@ -1,5 +1,5 @@
 // 대장장이 화면 (C.663, GDD 9-2 v6.390): 시장 안 한 칸, 해방 클리어 뒤에 열린다(그 전엔 시장에서 자물쇠 + 한 줄).
-// 탭 [장비 제작] = 전설 15개 카드 → 상세 창(재료·골드·미리 보기 — 기본 옵션 · '전설 옵션: 준비 중' · 랜덤 옵션 1줄) → [제작] · 가진 같은 전설의 [랜덤 옵션 다시 굴리기]
+// 탭 [장비 제작] = 전설 카드 → 상세 창(재료·골드·고유 효과) → [제작] · 가진 같은 전설의 [랜덤 옵션 다시 굴리기]
 //    [소모품 제작] = 초기화권 카드 → 상세 창(재료·골드) → [제작].
 // 화면은 상점과 같은 LCD 페이지·카드·상세 창(bha- 컴포넌트) — 새 색·간격 없음. 종족 무관 — 이름은 종족 설정 market.props.smith, 판정·기록은 src/smith.ts.
 import { BALANCE } from '../config/balance';
@@ -7,12 +7,15 @@ import { getGoldItem } from '../data/shop';
 import { evItemEffectText } from '../shop';
 import { getMaterial } from '../data/materials';
 import { marketOf, type FactionConfig } from '../engine/faction';
-import { legendBaseLines, type GearItem } from '../engine/gear';
-import type { SaveData } from '../game';
+import type { GearItem } from '../engine/gear';
+import { checkTitles, type SaveData } from '../game';
 import { gearKindName, gearLinesText, gearName } from '../inventory';
 import { exchangeLegendBlueprints, ownedLegendBlueprints, costBlock, craftBlueprint, craftCost, craftItem, craftLegend, craftStar, itemRecipe, matsText, ownedBlueprints, SMITH_ITEM_IDS, SMITH_LEGENDS } from '../smith';
 import { blueprintCost, blueprintGearKind, blueprintName, legendBlueprintId, parseBlueprint } from '../engine/blueprint';
 import { gearArt } from './equipView';
+import { ownBlockOf } from '../home';
+import { showTitleToasts } from './titleDexView';
+import { uniqueFxLines } from './uniqueText';
 import type { Device } from './bha/device';
 import { h } from './bha/dom';
 import { categoryTabs, iconArt, itemCard, itemDialog, itemGrid } from './bha/itemUi';
@@ -43,7 +46,7 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
     // 설명은 짧은 줄로, 재료는 블록 카드로 (C.823 — 사용자 2026-12-10 "블록 형식으로 쭉 리스트로 보여줘야 보이지")
     const lines = [
       `전설 ${gearKindName(def.kind, faction)} · ★${star}`,
-      '고유 효과 · 준비 중',
+      ...uniqueFxLines(def.unique, faction, ownBlockOf(save)).map((t) => `고유 효과 · ${t}`),
       '공통 효과 3줄 · 만들 때 무작위',
     ];
     const bpId = legendBlueprintId(def.id);
@@ -56,8 +59,10 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
         const r = craftLegend(save, def.id);
         close();
         if (!r.ok) return void showToast({ eyebrow: title, title: '만들 수 없습니다', meta: r.reason }, 0, 2600);
+        checkTitles(save, 'craft'); // 전설 제작이 조건인 칭호 (GDD 11-3)
         hd.persist();
         showToast({ eyebrow: title, title: `${gearName(r.item, faction)} 완성`, meta: `공통 효과: ${gearLinesText(r.item.stats, faction)}` }, 0, 3200);
+        showTitleToasts(save, faction, hd.persist); // 만들어서 열린 칭호
         render();
       },
     }];

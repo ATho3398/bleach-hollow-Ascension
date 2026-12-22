@@ -11,6 +11,7 @@ import { recoverFeed } from '../src/recoverTutorial';
 import { statDisplay } from '../src/statDisplay';
 import { homeMaxHp, statusStatDisplay } from '../src/home';
 import { RECOVER_SCENES } from '../src/data/help';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -69,10 +70,10 @@ describe('245장 3 강공격: 예고 끝 틱 = 빔이 닿는 틱 = 피해 판정
     expect(b.hitTick).toBe(b.windAt);
   });
   it('화면: windup 때 모션 시작(hitInMs = 판정까지), 막았나는 빔이 닿는 순간 읽는다(guardedAt)', () => {
-    const v = read('src/ui/battleView.ts');
+    const v = uiSource('battleView');
     expect(v).toContain("if (e.kind === 'heavy-windup') {");
     expect(v).toContain('guardedAt: () => heavyGuarded ?? s.guard.ticks > 0');
-    expect(read('src/ui/attackFx.ts')).toContain("const guarded = typeof guardedOf === 'function' ? guardedOf() : guardedOf;");
+    expect(uiSource('attackFx')).toContain("const guarded = typeof guardedOf === 'function' ? guardedOf() : guardedOf;");
   });
 });
 

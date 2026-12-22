@@ -7,6 +7,7 @@ import { createExpedition } from '../src/engine/expedition';
 import { getFaction } from '../src/data/factions';
 import { FACTIONS } from '../src/data/factions';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -106,7 +107,7 @@ describe('세이브 (199장 8)', () => {
 });
 
 describe('화면 (199장 6·7, 173장 2)', () => {
-  const app = read('src/ui/app.ts');
+  const app = uiSource('app');
   const view = read('src/ui/identityView.ts');
   it('새 게임 = 종족 → 이름 → 성별 → 시작, 세이브는 성별 뒤에 만든다', () => {
     expect(app).toContain("onPick: (f) => open('identity', identityFlow(f, 'new'");
@@ -128,7 +129,7 @@ describe('화면 (199장 6·7, 173장 2)', () => {
     expect(view).toContain('row.append(field, done)');
     expect(view).toContain('body.append(row, msg, list);');
     expect(view).not.toContain('genderLookNote');
-    expect(read('src/ui/app.ts')).not.toContain('genderLookNote');
+    expect(uiSource('app')).not.toContain('genderLookNote');
     expect(read('src/ui/bha/screens-lcd.css')).toContain('.bha-ident__main { flex: none; width: 128px;');
     for (const p of ['src/ui/identityView.ts', 'src/engine/playerName.ts']) expect(read(p)).not.toMatch(/'(hollow|shinigami)'/);
   });

@@ -4,6 +4,7 @@
 import MARKS_JSON from '../../data/statusMarks.json';
 import { evoText } from '../../data/evolution/uniques';
 import { evoMarksOf, evoStat } from './evoUnique';
+import { uniqueHurtNow, uniqueLowHpNow, uniqueNextNow, uniqueRiskLowNow } from './legendUnique';
 import type { EvoStat } from '../../data/evolution/uniques';
 import {
   kitBare, kitEvadeBuffSecondsLeft, kitSecondOn, stanceBreakTakenOf, stanceDrawPreviewOf, stanceHoldBonusOf, stanceOf,
@@ -14,7 +15,7 @@ import {
 export type StatusMarkSide = 'self' | 'foe';
 
 /** 장치 종류 (데이터 표의 키) */
-export type StatusMarkKind = 'kitStack' | 'charge' | 'final' | 'stance' | 'draw' | 'broken' | 'hold' | 'evadeBuff' | 'basicBuff' | 'flash' | 'stone' | 'haste' | 'selfDot' | 'foeDot' | 'knockback' | 'evoSelf' | 'evoFoe';
+export type StatusMarkKind = 'uniqueNext' | 'uniqueHurt' | 'uniqueLowHp' | 'uniqueRisk' | 'uniqueGuard' | 'kitStack' | 'charge' | 'final' | 'stance' | 'draw' | 'broken' | 'hold' | 'evadeBuff' | 'basicBuff' | 'flash' | 'stone' | 'haste' | 'selfDot' | 'foeDot' | 'knockback' | 'evoSelf' | 'evoFoe';
 
 export interface StatusMarkDef {
   on: StatusMarkSide;
@@ -134,6 +135,19 @@ export function statusMarksOf(s: CombatState, factionId = '*'): StatusMark[] {
   if ((s.knockbackTicks ?? 0) > 0) {
     const left = secs(s.knockbackTicks!, ts);
     out.push(mark('knockback', String(Math.ceil(left)), `${STATUS_MARK_DEFS.knockback.name} (${left.toFixed(1)}초)`));
+  }
+  // 전설 고유 효과·칭호 효과 (GDD 9-1·11-3)
+  if (p.unique && s.ufx) {
+    const hurt = p.unique.hurt;
+    const up = (kind: StatusMarkKind, v: number, full = false) => { if (pct(v) > 0) out.push(mark(kind, `+${pct(v)}`, `${STATUS_MARK_DEFS[kind].name} — 피해 +${pct(v)}%`, { full })); };
+    if (s.tick < s.ufx.invulnUntil) {
+      const left = secs(s.ufx.invulnUntil - s.tick, ts);
+      out.push(mark('uniqueGuard', String(Math.ceil(left)), `${STATUS_MARK_DEFS.uniqueGuard.name} (${left.toFixed(1)}초)`, { focus: true }));
+    }
+    up('uniqueNext', uniqueNextNow(s), true);
+    up('uniqueHurt', uniqueHurtNow(s), !!hurt && s.ufx.hurt >= hurt.max);
+    up('uniqueLowHp', uniqueLowHpNow(s));
+    up('uniqueRisk', uniqueRiskLowNow(s));
   }
   // 진화체 고유 능력 스택·버프·충전 (GDD 8-7 1차, C.499): 데이터 mark 가 있는 것만 — 걸린 쪽·아이콘·이름 = uniques.json
   // 설명 창(네모 누르기·마우스) = 이름 · 몇 개/몇 %/몇 회(상한) · 그 스택으로 지금 붙은 효과 (C.508 점검C 7 — 네모 크기는 그대로, 숫자만이던 설명에 단위·뜻)

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { SCRIPT_STAGES, scriptWaitOf } from '../src/engine/combat';
 import { SCRIPT_SCENES } from '../src/data/help';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -26,7 +27,7 @@ describe('229장 1 각본 전투 [이전] = 앞 설명 카드 (대기 카드 건
     }
   });
   it('battleView: 설명 카드(ack)에만 onPrev, [이전] 글 보기는 전투 상태를 건드리지 않는다(scriptAck 없음)', () => {
-    const v = read('src/ui/battleView.ts');
+    const v = uiSource('battleView');
     expect(v).toContain('onPrev: ack ? scriptBackFrom(pr.stage, pr.stage) : undefined');
     const review = v.slice(v.indexOf('const scriptReview = '), v.indexOf('const startTutorial = '));
     expect(review).not.toContain('scriptAck(');
@@ -41,7 +42,7 @@ describe('229장 1 오버레이 [이전] 규칙', () => {
     expect(t).toMatch(/while \(j >= 0 && SCENES\[j\]!\.practice\) j--;/);
   });
   it('여러 장 홈 안내·치명상 카드도 [이전]으로 앞 장', () => {
-    expect(read('src/ui/app.ts')).toContain('onPrev: i > 0 ? () => show(i - 1) : undefined');
+    expect(uiSource('app')).toContain('onPrev: i > 0 ? () => show(i - 1) : undefined');
     expect(read('src/ui/guideView.ts')).toContain('onPrev: i > 0 ? () => show(i - 1) : undefined');
   });
 });

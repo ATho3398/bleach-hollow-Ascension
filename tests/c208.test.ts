@@ -8,6 +8,7 @@ import { actionBusy, beginAction, tween, ACTION_FILL_MS } from '../src/ui/bha/ac
 import { SPA_PATH } from '../src/ui/spaView';
 import { standFoot } from '../src/ui/worldMapView';
 import { ScreenStack } from '../src/ui/bha/select';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -56,7 +57,7 @@ describe('132장 2 월드맵 캐릭터·초점 = 있던 곳', () => {
   it('장소에 선다(장소 단추 바로 뒤 — 이름표를 안 가림), 첫 모험 강제 중 초점 = 모험', () => {
     expect(standFoot({ x: 18, y: 84 })).toEqual({ x: 18, y: 81 });
     expect(standFoot({ x: 50, y: 1 }).y).toBeGreaterThanOrEqual(0);
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain("worldAt = 'home'; // 방에서 나왔다");
     expect(app).toContain("onMarket: () => { worldAt = 'market'; openMarket(faction, s); },");
     expect(app).toContain("focus: forceAdventure ? 'adventure' : worldAt,");
@@ -84,9 +85,9 @@ describe('132장 3 행동 진행 연출', () => {
   });
   it('카드는 연출이 끝나야 [다음]이 풀린다 · 아이템 쓰기·먹이·온천이 연출을 부른다', () => {
     expect(read('src/ui/tutorialOverlay.ts')).toContain('if (actionBusy()) return showCard(false);'); // C.245: 연출 중에는 창을 숨긴다
-    expect(read('src/ui/lcdScreens.ts')).toContain('else if (r.ok) useFx(faction, save, e, art, before);'); // C.915 뱉음 삭제 // GDD 233장 5: 사용 확인 띠 없음
+    expect(uiSource('lcdScreens')).toContain('else if (r.ok) useFx(faction, save, e, art, before);'); // C.915 뱉음 삭제 // GDD 233장 5: 사용 확인 띠 없음
     expect(read('src/ui/roomView.ts')).toContain('tween(ACTION_FILL_MS, (t) => {');
-    expect(read('src/ui/app.ts')).toContain('return (soaked = previewHomeHp(s.nest, Date.now()).fraction >= TR.spaTo - EPS);'); // C.214: 실제 시간으로 spaTo 까지
+    expect(uiSource('app')).toContain('return (soaked = previewHomeHp(s.nest, Date.now()).fraction >= TR.spaTo - EPS);'); // C.214: 실제 시간으로 spaTo 까지
   });
 });
 
@@ -115,6 +116,6 @@ describe('132장 4 온천 계단식 입수', () => {
     expect(nav.back()).toBe(true);
     expect(nav.top!.id).toBe('room');
     expect(log).toEqual(['room', 'spa', 'leave', 'room']);
-    expect(read('src/ui/app.ts')).toContain('return spaExitFx(() => {');
+    expect(uiSource('app')).toContain('return spaExitFx(() => {');
   });
 });

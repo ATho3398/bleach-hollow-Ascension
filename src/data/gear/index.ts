@@ -1,8 +1,9 @@
 // 장비 (GDD 9-1 v6.384 장비 개편 1차, 사용자 2026-12-05): 칸 5개(무기·방어구·장신구 1·2·3 — 신발 삭제) · 종류 3(무기는 아이템 아님, 장신구 세 칸은 같은 종류) · 등급 4.
-// 노말~영웅 = 특수 효과 없음(방어구 5종·장신구 옵션 1줄), 전설 = 이름 장비(기본 옵션 + 전설 특화 옵션[미구현] + 랜덤 옵션 1줄).
+// 노말~영웅 = 특수 효과 없음(방어구 5종·장신구 옵션 1줄), 전설 = 이름 장비(고유 효과 unique + 공통 효과 3줄).
 // 칸 이름은 종족 설정(faction json gearSlotNames), 수치는 balance.ts provisional.gear, 그림 없으면 종류 아이콘(아이콘 스프라이트). 여기는 종류·칸·특수 효과 종류만.
 import raw from './gear.json';
 import { MATERIAL_IDS } from '../materials';
+import { parseUniqueFx, type UniqueFx } from '../uniqueFx';
 
 export const GEAR_KINDS = ['weapon', 'armor', 'accessory'] as const;
 export type GearKind = (typeof GEAR_KINDS)[number];
@@ -112,7 +113,7 @@ export const STARTER_GEAR: readonly { kind: GearKind; name: string }[] = ((raw a
 
 /** 전설 = 이름 있는 장비 (GDD 9-1 v6.384): id·이름·종류·기본 옵션(base).
  *  base: 방어구 'armor' = 체력·방어·정신력 · 'armorDodge' = 그것 + 회피 / 장신구 = 능력치 키(hp·atk·int·def·spr) 하나 또는 'allStat'.
- *  전설 특화 옵션은 미구현(사용자 2026-12-05 "전설템 옵션은 내가 짤테니까 일단 미구현") — 데이터 칸도 아직 없다. factions 빈 배열 = 두 종족 공용 */
+ *  (base 는 옛 기본 옵션 자리 — 지금 수치는 공통 효과 3줄이 낸다.) factions 빈 배열 = 두 종족 공용 */
 export const LEGEND_BASES = ['armor', 'armorDodge', 'hp', 'atk', 'int', 'def', 'spr', 'allStat'] as const;
 export type LegendBase = (typeof LEGEND_BASES)[number];
 export interface GearLegendDef {
@@ -122,17 +123,21 @@ export interface GearLegendDef {
   base: LegendBase;
   /** 그 장비 재료 (재료 22종 id, C.663): 대장장이 제작·랜덤 옵션 다시 굴리기·전설 강화에 든다 */
   materials: readonly string[];
+  /** 고유 효과 (GDD 9-1, 사용자 2026-12-22): 이름마다 정해진 효과 — 공통 효과 3줄과 별도, 변환·세공·강화 대상 아님. 종류는 data/uniqueFx */
+  unique: readonly UniqueFx[];
   factions: readonly string[];
 }
 
-export const GEAR_LEGENDS: readonly GearLegendDef[] = (((raw as { legends?: unknown }).legends ?? []) as { id?: unknown; name?: unknown; kind?: unknown; base?: unknown; materials?: unknown; factions?: unknown }[]).map((r) => {
+export const GEAR_LEGENDS: readonly GearLegendDef[] = (((raw as { legends?: unknown }).legends ?? []) as { id?: unknown; name?: unknown; kind?: unknown; base?: unknown; materials?: unknown; unique?: unknown; factions?: unknown }[]).map((r) => {
   const mats = Array.isArray(r.materials) ? r.materials.filter((x): x is string => typeof x === 'string' && MATERIAL_IDS.includes(x)) : [];
   if (mats.length === 0 || mats.length !== (r.materials as unknown[]).length) throw new Error(`장비 데이터 오류: legends ${String(r.id)} materials`);
   const armorBase = r.base === 'armor' || r.base === 'armorDodge';
   if (typeof r.id !== 'string' || typeof r.name !== 'string' || !r.name || !isIn(GEAR_ITEM_KINDS, r.kind) || !isIn(LEGEND_BASES, r.base) || armorBase !== (r.kind === 'armor')) {
     throw new Error(`장비 데이터 오류: legends ${String(r.id)}`);
   }
-  return { id: r.id, name: r.name, kind: r.kind, base: r.base, materials: mats, factions: Array.isArray(r.factions) ? r.factions.filter((f): f is string => typeof f === 'string') : [] };
+  const unique = parseUniqueFx(r.unique, `legends ${r.id}`);
+  if (unique.length === 0) throw new Error(`장비 데이터 오류: legends ${r.id} unique 가 비었다`);
+  return { id: r.id, name: r.name, kind: r.kind, base: r.base, materials: mats, unique, factions: Array.isArray(r.factions) ? r.factions.filter((f): f is string => typeof f === 'string') : [] };
 });
 /** 삭제된 전설 id (GDD 9-1 v6.384 비염각의 장화) — 옛 세이브 변환이 판매가 골드로 바꾼다 */
 export const REMOVED_LEGEND_IDS: readonly string[] = ((raw as { removedLegends?: unknown }).removedLegends as string[] | undefined) ?? [];

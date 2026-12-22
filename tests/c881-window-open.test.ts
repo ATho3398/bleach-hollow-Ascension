@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { complexSpec, PAD_NAME, splitIsLists, splitTop } from '../scripts/css/splitIsLists';
 import { ScreenStack } from '../src/ui/bha/select';
 import { DEX_FILL_STEP, DEX_FIRST_FILL, fillChunked } from '../src/ui/bha/dexGrid';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const PX = 'html[data-bha-skin="pixel"]';
@@ -89,7 +90,7 @@ describe('재화 칩을 첫 스타일 계산 전에 (ScreenStack.onRendered)', (
     expect(log).toEqual(['room', 'after', 'care', 'after', 'dex', 'after', 'room', 'after']);
   });
   it('app 이 그 자리에서 재화 칩을 붙이고(창 열기 = scrollTop 앞), 잰 폭은 칩 글로 기억한다', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toMatch(/nav\.onRendered = \(\) => tickCorner\(\)/);
     expect(app).toMatch(/setMountHook\(\(_app, mounted\) => \{ if \(mounted === root\) tickCorner\(\); \}\)/);
     expect(read('src/ui/bha/dom.ts')).toMatch(/root\.replaceChildren\(stage\);\s+mountHook\?\.\(app, root\);/);
@@ -128,7 +129,7 @@ describe('도감 목록 나눠 그리기 fillChunked', () => {
     while (f.run());
     await done;
     expect(b.kids).toEqual(all);
-    expect(b.scrolls).toBe(1); // '더 있음' 띠 다시 맞춤
+    expect(b.scrolls).toBe(1); // 스크롤 화살표 다시 맞춤
   });
   it('짧은 목록·requestAnimationFrame 없는 곳은 한꺼번에', async () => {
     const b = box();

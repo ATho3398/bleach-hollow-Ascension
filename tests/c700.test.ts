@@ -4,12 +4,13 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { getFaction } from '../src/data/factions';
 import { isBlockArt } from '../src/ui/bha/blockTile';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
 describe('계열 그림 = 기본·속성 블록 공통', () => {
   it('전투 바·장착 칸·후보 카드 모두 계열(family)로 그림을 고른다 (기본 블록 여부 안 봄)', () => {
-    expect(read('src/ui/battleView.ts')).toContain('const art = b.family ? bf.families.find((f) => f.id === b.family)?.blockArt : undefined;');
+    expect(uiSource('battleView')).toContain('const art = b.family ? bf.families.find((f) => f.id === b.family)?.blockArt : undefined;');
     expect(read('src/ui/buildPanel.ts')).toContain('const art = t.family ? faction.families.find((f) => f.id === t.family)?.blockArt : undefined;');
   });
   it('종족 설정: 호로 조·교·탄 그림 있음 · 사신 참·귀 있음, 권 없음(확정 그림 없음 → 글자)', () => {

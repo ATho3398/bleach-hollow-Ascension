@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { containBottom, parseDropShadows } from '../src/ui/bha/artOutline';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -93,7 +94,7 @@ describe('GDD 186장 1 렉', () => {
   });
 
   it('전투 HUD 는 매 프레임 폭을 읽지 않는다 · 온천은 몸 자리를 한 번만 잰다', () => {
-    const bv = read('src/ui/battleView.ts');
+    const bv = uiSource('battleView');
     const hud = bv.slice(bv.indexOf('const drawHud = () => {'), bv.indexOf('// ── 입력: 포인터 이벤트'));
     expect(hud).not.toMatch(/clientWidth|offsetLeft|offsetWidth/);
     const spa = read('src/ui/spaView.ts');

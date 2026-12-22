@@ -6,6 +6,7 @@ import { AUTH_ERROR_TEXT, authErrorText, CLOUD_DEBOUNCE_MS, CLOUD_PREF_KEY, CLOU
 import { newSaveData, SAVE_FORMAT_VERSION, type SaveData } from '../src/game';
 import { slotKey, touchSlot, writeSlotSave } from '../src/saveSlots';
 import { device, deviceBackend, FakeServer, flushAsync, GOOGLE_A, memStore } from './helpers/cloudTest';
+import { uiFiles, uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const U1: CloudUser = GOOGLE_A;
@@ -166,10 +167,10 @@ describe('C.323 CloudSync (가짜 Firebase)', () => {
 describe('C.323 구조·문구·배포', () => {
   const src = (p: string) => read(p);
   it('Firebase 는 cloudFirebase.ts 안에서 동적 import 로만 — 정적 import 없음, app.ts 도 cloudFirebase 를 동적 import', () => {
-    const files = ['src/cloudSave.ts', 'src/ui/cloudView.ts', 'src/ui/app.ts', 'src/ui/settingsView.ts', 'src/main.ts', 'src/cloudFirebase.ts'];
+    const files = ['src/cloudSave.ts', 'src/ui/cloudView.ts', ...uiFiles('app'), 'src/ui/settingsView.ts', 'src/main.ts', 'src/cloudFirebase.ts'];
     for (const f of files) expect(src(f)).not.toMatch(/^import .* from 'firebase/m);
     expect(src('src/cloudFirebase.ts')).toContain("import('firebase/app')");
-    expect(src('src/ui/app.ts')).toContain("import('../cloudFirebase')");
+    expect(uiSource('app')).toContain("import('../../cloudFirebase')");
     expect(src('src/cloudSave.ts')).not.toContain('firebase/');
   });
   it('vite: Firebase 덩어리는 따로(assets/firebase-*.js) · 미리 캐시 목록에서 뺀다', () => {
@@ -199,11 +200,11 @@ describe('C.323 구조·문구·배포', () => {
     expect(view).toContain("button({ label: '취소', variant: 'ghost', onClick: m.close })");
     expect(view).toContain("label: '가입'");
     expect(view).toContain("label: '비밀번호 잊음'");
-    expect(src('src/ui/app.ts')).toContain('cloud: cloudUi');
-    expect(src('src/ui/app.ts')).toContain('cloud?.schedule()');
+    expect(uiSource('app')).toContain('cloud: cloudUi');
+    expect(uiSource('app')).toContain('cloud?.schedule()');
   });
   it('종족 분기 하드코딩 없음 · 세이브 형식 그대로', () => {
     for (const f of ['src/cloudSave.ts', 'src/cloudFirebase.ts', 'src/ui/cloudView.ts']) expect(src(f)).not.toMatch(/=== 'hollow'|=== 'shinigami'/);
-    expect(SAVE_FORMAT_VERSION).toBe(144) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326
+    expect(SAVE_FORMAT_VERSION).toBe(145) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습 // C.363 도감 정렬 // C.361 노력치 상한 밖 몫 // C.354 수련권 기록 // C.330 적 도감 // C.326
   });
 });

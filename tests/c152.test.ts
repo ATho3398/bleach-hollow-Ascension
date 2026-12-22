@@ -2,9 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { V2_GLYPH, V2_PATH, v2AttackKind, v2FamilyPath } from '../src/ui/bha/v2/battle';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
-const view = read('src/ui/battleView.ts');
+const view = uiSource('battleView');
 const parts = read('src/ui/bha/v2/battle.ts');
 const css = read('src/ui/bha/v2/bha.css');
 

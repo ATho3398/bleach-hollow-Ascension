@@ -13,6 +13,7 @@ import {
 import { grantCureReward, grantFirstMealReward, grantRecoverFood, recoverCure, recoverFeedDone, recoverGrantBag, recoverSpa } from '../src/recoverTutorial';
 import { markTutorialDoneHere, slotKey, TUTORIAL_DONE_KEY, tutorialDoneHere, writeSlotSave } from '../src/saveSlots';
 import { skipTutorial, tutorialStage } from '../src/tutorialSkip';
+import { uiSource } from './helpers/uiSource';
 
 const T0 = Date.UTC(2026, 11, 2, 10, 0, 0);
 const SEED = 4242;
@@ -179,7 +180,7 @@ describe('① 슬롯 공용 \'한 번 마침\' 기록', () => {
 });
 
 describe('③ 화면: [튜토리얼 건너뛰기] 버튼 · 확인 창 · 처음 하는 계정엔 없음', () => {
-  const app = readFileSync('src/ui/app.ts', 'utf8');
+  const app = uiSource('app');
   it('버튼은 튜토리얼 중 + 이 기기에서 한 번 마침 + 테스트 모드 아님일 때만 · 확인 창 문구', () => {
     expect(app).toContain('const canSkipTutorial = (): boolean =>');
     expect(app).toContain('tutorialDoneHere(store)');

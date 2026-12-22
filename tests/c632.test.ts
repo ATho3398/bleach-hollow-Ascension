@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { createExpedition } from '../src/engine/expedition';
 import { rewardCountText, tipPlacement } from '../src/ui/bha/rewardGrid';
 import { expeditionRewardSpecs, mergeRewardSpecs, specialRewardSpecs, towerRewardSpecs } from '../src/ui/rewardItems';
+import { uiSource } from './helpers/uiSource';
 
 const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const H = { id: 'hollow', families: {}, gearSlotNames: {} } as never;
@@ -64,15 +65,15 @@ describe('화면 연결 (코드)', () => {
     expect(r).toContain("got.append(el('h3', 'bha-result__rewardsHead', '획득 보상'), rewardGrid(rewards");
     expect(r).not.toContain('function goldRow()');
     expect(r).not.toContain('function foodRow()');
-    expect(src('src/ui/app.ts')).toContain('rewardItemsOf(faction, save, expeditionRewardSpecs(exp, faction))');
+    expect(uiSource('app')).toContain('rewardItemsOf(faction, save, expeditionRewardSpecs(exp, faction))');
     const sp = src('src/ui/specialDungeonView.ts');
     expect(sp).toContain("panel({ title: '획득 보상' }, rewardGrid(rewardItemsOf(faction, save, specialRewardSpecs(res))");
     expect(sp).not.toContain('won ? specialRewardText(res, faction)');
     const t = src('src/ui/towerView.ts');
     expect(t).toContain("[panel({ title: '획득 보상' }, rewardGrid(got))]");
     expect(t).not.toContain("value: '수련권 +1'");
-    expect(src('src/ui/app.ts')).toContain('rewardItemsOf(faction, save, towerRewardSpecs(res))');
-    expect(src('src/ui/expeditionView.ts')).toContain('body.append(rewardGrid(');
+    expect(uiSource('app')).toContain('rewardItemsOf(faction, save, towerRewardSpecs(res))');
+    expect(uiSource('expeditionView')).toContain('body.append(rewardGrid(');
   });
   it('bha 토큰만 (새 색 없음) · 등급 색 = 가방 카드와 같은 토큰', () => {
     const css = src('src/ui/bha/rewards.css');

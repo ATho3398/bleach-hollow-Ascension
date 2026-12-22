@@ -4,6 +4,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { uiSource } from './helpers/uiSource';
 
 const ROOT = join(__dirname, '..');
 const read = (p: string): string => readFileSync(join(ROOT, p), 'utf8');
@@ -40,7 +41,7 @@ describe('C.682 튜토리얼 건너뛰기 = 안내를 제대로 닫기', () => {
     for (const k of ['unregister();', 'unguard();', 'layer.remove();']) expect(td).toContain(k);
   });
   it('app 의 건너뛰기는 카드를 지우기 전에 dismissAllTutorials', () => {
-    const a = read('src/ui/app.ts');
+    const a = uiSource('app');
     const at = a.indexOf('skipTutorial(save, Date.now());');
     const seg = a.slice(at, at + 600);
     expect(seg.indexOf('dismissAllTutorials();')).toBeGreaterThan(0);

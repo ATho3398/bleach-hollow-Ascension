@@ -12,6 +12,7 @@ import { hpNumbers } from '../src/ui/bha/battle';
 import { rankLoseLine, rankStakeText } from '../src/ui/rankView';
 import { gameRuleLines, signedText } from '../src/ui/trainingView';
 import { PATCH_LABEL, STAGE_LABEL } from '../src/version';
+import { uiSource } from './helpers/uiSource';
 
 const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const NX = BALANCE.provisional.nest;
@@ -82,7 +83,7 @@ describe('체력 표시: 남은 값이 최대를 넘지 않는다 (4107 / 4106)'
     expect(hpNumbers(154, 154)).toEqual({ now: 154, max: 154 });
   });
   it('전투 화면이 최대 체력을 Math.round 로 따로 반올림하지 않는다', () => {
-    expect(src('src/ui/battleView.ts')).not.toMatch(/max: Math\.round\(s\.(enemy|player)\.maxHp\)/);
+    expect(uiSource('battleView')).not.toMatch(/max: Math\.round\(s\.(enemy|player)\.maxHp\)/);
   });
 });
 

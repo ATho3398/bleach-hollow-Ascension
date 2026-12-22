@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { getFaction } from '../src/data/factions';
 import { absenceLossLines } from '../src/ui/bha/roomLogic';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -17,7 +18,7 @@ describe('237장 1: 비운 동안 줄어든 것 줄', () => {
 });
 
 describe('237장 2·3·4: 창', () => {
-  const app = read('src/ui/app.ts');
+  const app = uiSource('app');
   it('노란 복귀 알림 띠 없음 (absenceText 토스트 삭제)', () => {
     expect(app).not.toContain("eyebrow: head, title: line");
     expect(app).not.toContain('absenceText(');

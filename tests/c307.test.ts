@@ -7,6 +7,7 @@ import { lapRewardMult, lapScale, winHealOf } from '../src/engine/expedition';
 import { getFaction } from '../src/data/factions';
 import { continueDetail, continueWords, lapGainLine } from '../src/ui/bha/lapEnd';
 import { difficultyDetail, difficultyInfo, groundDetail, groundInfo, lowDepartHp } from '../src/ui/planView';
+import { uiSource } from './helpers/uiSource';
 
 const src = (p: string) => readFileSync(p, 'utf8');
 const FACTIONS = ['hollow', 'shinigami'].map((id) => getFaction(id));
@@ -23,7 +24,7 @@ describe('193장 2 출발 체력', () => {
     const pv = src('src/ui/planView.ts') + src('src/ui/bha/departRow.ts'); // C.839
     expect(pv).not.toContain("'bha-plan__hp");
     expect(pv).toMatch(/yes: '출발', no: '그만'/);
-    expect(src('src/ui/app.ts')).not.toContain('startStory');
+    expect(uiSource('app')).not.toContain('startStory');
   });
 });
 
@@ -57,7 +58,7 @@ describe('193장 3 바퀴 끝 창', () => {
       expect(d).toContain(`×${Math.round(lapScale(nx).attack * 100) / 100}`);
       if (winHealOf(nx) > 0) expect(continueWords(nx)).toContain('이기면 회복');
     }
-    const ev = src('src/ui/expeditionView.ts');
+    const ev = uiSource('expeditionView');
     expect(ev).toContain("'bha-lapend__hp'");
     expect(ev).not.toMatch(/다음 바퀴 보상 ×/);
   });

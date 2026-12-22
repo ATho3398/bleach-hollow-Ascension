@@ -5,6 +5,7 @@ import { getFaction } from '../src/data/factions';
 import { roomOf } from '../src/engine/faction';
 import { cardDetailOf } from '../src/ui/lcdScreens';
 import { skinSubOf, SKIN_SUBTABS } from '../src/data/shop';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 type Box = { l: number; r: number; t: number; b: number };
@@ -57,7 +58,7 @@ describe('C.146 보관함', () => {
     for (const c of ['enter', 'evo', 'frame', 'room', undefined]) expect(skinSubOf(c)).toBe('etc');
   });
   it('I5: 탭 숫자는 카드(종류) 수 — 개수 합이 아니다 (펫 탭 포함 전 탭 같은 기준)', () => {
-    const src = read('src/ui/lcdScreens.ts');
+    const src = uiSource('lcdScreens');
     expect(src).toContain(': all.filter((e) => bagGroupOf(e) === g).length'); // C.239: 소모품 칸 탭도 카드 수 (C.793 기타 = 재료 + 기타 카드, 입장권 = 입장권 카드)
     expect(src).not.toContain(".filter((e) => e.category === c).reduce((a, e) => a + e.count, 0)");
   });

@@ -9,6 +9,7 @@
 //    보스전·토벌전 = 쉬움·노멀·어려움(노멀 = 권장 스테이지 R·A, 쉬움 R×0.85 · 어려움 R×1.2, 보상 ×0.7/1/1.5). 적은 '그 R 권장 몸 일반 공격 N회분'(hpInAttacks)
 import { BALANCE } from '../config/balance';
 import { scaleEnemy } from '../data/enemies';
+import { dailyRace, raceVariant } from '../data/enemies/races';
 import { applyBossWall, applyFoeLeaning, bossRushLeaning } from './foeLeaning';
 import { BOSS_RUSH, getBossRush, type BossRushDef } from '../data/bossRush';
 import { RAIDS, type RaidDef } from '../data/raids';
@@ -265,9 +266,10 @@ export function dailyEnemies(id: DailyDungeonId, level: number, dayStart: number
   const ti = Math.max(0, DAILY_DUNGEONS.indexOf(id));
   const rng = createRng((Math.floor(dayStart / DAY) * 131 + ti * 977 + s * 53 + 7) >>> 0);
   const m = SX.daily.enemyScale * (SX.daily.levelScale[s - 1] ?? 1); // 단계마다 배율 (코딩 F 사다리 가드 — 3판 연속이라)
-  return SX.daily.battles.map((cls) => {
+  const day = Math.floor(dayStart / DAY);
+  return SX.daily.battles.map((cls, i) => {
     const k = raEnemyScale(ra, cls);
-    return scaleEnemy(pickFromPool(rng, enemyPool(cls, Number.MAX_SAFE_INTEGER)), { hp: k.hp * m, attack: k.attack * m });
+    return scaleEnemy(raceVariant(pickFromPool(rng, enemyPool(cls, Number.MAX_SAFE_INTEGER)), dailyRace(day, ti, i)), { hp: k.hp * m, attack: k.attack * m });
   });
 }
 

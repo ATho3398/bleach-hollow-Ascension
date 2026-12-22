@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { idleRewardSpecs, idleTextLines } from '../src/ui/idleView';
+import { uiSource } from './helpers/uiSource';
 
 const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const png = (p: string) => {
@@ -28,7 +29,7 @@ describe('보물 상자 도트', () => {
 
 describe('획득 보상 바둑판 2차', () => {
   it('도중 귀환 카드·모험 실패 카드 = 바둑판(글 줄은 전투·흡수 수만)', () => {
-    const app = src('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain('const got = rewardItemsOf(faction, save, expeditionRewardSpecs(exp, faction));');
     expect(app).toContain('const parts = [...(got.length ? [rewardGrid(got)] : [])'); // C.709: 모험 실패 카드는 토스트 2.5초로 바뀌어 도중 귀환 카드만
     const r = src('src/ui/resultView.ts');

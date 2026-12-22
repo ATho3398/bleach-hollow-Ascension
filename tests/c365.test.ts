@@ -12,6 +12,7 @@ import { absorbWord, tileHint, variantModsText } from '../src/ui/labels';
 import { getTile } from '../src/data/tiles';
 import { getFaction } from '../src/data/factions';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -107,14 +108,14 @@ describe('222장 6: 원정 전투 도중 다시 켜면 그 전투를 들어가�
   });
 
   it('앱: 전투 시작 때 적고, 전투 중 소모품은 중간 저장을 덮지 않고, 이어 하기에서 재시작 처리', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain('if (save && markBattleEntry(save, exp)) saveProgress(exp);');
     expect(app).toContain('onUse: () => { spendLapItem(sv, exp, it.id); persist(); }');
     expect(app).toContain('restartBattleOnResume(save, exp)');
   });
 
   it('세이브 형식 69 · 68 → 69 마이그레이션 = 빈 battleRestarts', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(144) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
+    expect(SAVE_FORMAT_VERSION).toBe(145) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105) // C.595 형식 105 // C.406 쇠약 시계·터치·숨은 모습
     const s = newSaveData('hollow', T0) as unknown as Record<string, unknown>;
     delete (s.runLog as Record<string, unknown>).battleRestarts;
     s.formatVersion = 68;
@@ -142,7 +143,7 @@ describe('222장 7: 흡수 이름 = 종족 설정 absorbActionName', () => {
 
 describe('222장 8·10·4 (화면 연결)', () => {
   it('8: 체력 30% 이하 + 쓸 수 있는 소모품 → 소모품 칸 is-urge (동작 줄이기 대응 CSS)', () => {
-    const v = read('src/ui/battleView.ts');
+    const v = uiSource('battleView');
     expect(v).toContain('export const ITEM_URGE_HP = 0.3;');
     expect(v).toContain("itemBtn.root.classList.toggle('is-urge', urge)");
     const css = read('src/ui/bha/room.css');

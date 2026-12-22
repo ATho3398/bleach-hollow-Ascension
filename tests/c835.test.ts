@@ -8,6 +8,7 @@ import { createCombat, forfeitCombat } from '../src/engine/combat';
 import { RANK_HOLDERS } from '../src/data/ranks';
 import { firstRunPending, isTutorialAbort, newSaveData, recordAscension, recordExpedition, recordRankBattle } from '../src/game';
 import { guidePending } from '../src/engine/tutorial';
+import { uiSource } from './helpers/uiSource';
 
 const toBattle = (e: ExpeditionState): ExpeditionState => {
   for (let i = 0; i < 400 && e.phase !== 'battle'; i++) {
@@ -48,7 +49,7 @@ describe('① 그만두기 = 사망 판정 없음', () => {
     expect(a.nest.hpFraction).toBe(hp);
   });
   it('화면: 그만두기 길만 quit = true', () => {
-    const app = readFileSync('src/ui/app.ts', 'utf8');
+    const app = uiSource('app');
     expect(app).toContain('onQuit: () => { forfeitCombat(s); onRankEnd(s, true); },');
     expect(app).toContain('onEnd: (done) => onRankEnd(done, false),');
     expect(app).toContain('onQuit: () => { forfeitCombat(s); onAscensionEnd(s, true); },');

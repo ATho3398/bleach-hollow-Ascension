@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fixParticles } from '../src/engine/josa';
 import { FACTIONS } from '../src/data/factions';
 import { HOME_INTRO, guideVars, helpVars, renderHelpText } from '../src/data/help/index';
+import { uiSource } from './helpers/uiSource';
 
 /** 폴더 아래 파일들 */
 function files(dir: string, ext: string): string[] {
@@ -78,7 +79,7 @@ describe('C.218 조사 전수 (GDD 140장 1)', () => {
 
 describe('C.218 드래프트 창·카드 고르는 창 (GDD 140장 2·3)', () => {
   const css = (p: string) => readFileSync(p, 'utf8');
-  const view = readFileSync('src/ui/expeditionView.ts', 'utf8');
+  const view = uiSource('expeditionView');
   it('카드는 같은 너비·같은 높이 격자(1fr 행), 이름·설명 줄바꿈, 말줄임·줄 수 제한·가로 밀기 없음 · 가로 화면 두 칸', () => {
     // 리디자인 v2 (GDD 183장 S12): 뽑기 카드 3장 한 줄(같은 너비·높이) · 오른쪽 손 · 아래 길 전체 폭
     const c = css('src/ui/bha/walk-scene.css');

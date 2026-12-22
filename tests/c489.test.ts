@@ -20,6 +20,7 @@ import { ScreenStack } from '../src/ui/bha/select';
 import { battleBackHook } from '../src/ui/bha/screenBack';
 import { registerCancelHook, runCancelHooks } from '../src/ui/bha/shortcuts';
 import { V2_GLYPH } from '../src/ui/bha/v2/battle';
+import { uiSource } from './helpers/uiSource';
 
 const K = BALANCE.provisional.transcendentKits.aizen!;
 const id = (b: string) => KIT_TRAIT_PREFIX + b;
@@ -184,7 +185,7 @@ describe('② 훈련장 들어갔다 나오기 — 모든 진입 경로에서 �
     expect(stopped).toBe(true);
   });
   it('화면 연결: battleView 가 battleBackHook 을 쓰고, 떠난 전투는 프레임 루프도 멈춘다', () => {
-    const bv = read('src/ui/battleView.ts');
+    const bv = uiSource('battleView');
     expect(bv).toContain('registerCancelHook(battleBackHook({\n    connected: () => app.isConnected,');
     expect(bv).toMatch(/const frame = \(now: number\) => \{\n\s*if \(!app\.isConnected\) stop\(\);/);
   });

@@ -9,6 +9,7 @@ import { getEnemy } from '../src/data/enemies';
 import { BASIC_SKILL_ID, applyInput, blockHitDelayOf, blockHitKey, blockMotionOf, createCombat, defaultCombatParams, drainCombatEvents, step } from '../src/engine/combat';
 import { attackCueOf, blockBodyMs, blockReactTimes, cueHitParts, hitDelaysOf, motionsOf, type AttackCue } from '../src/ui/attackFx';
 import { blockEvent, bodyRig } from './helpers/blockMotionLength';
+import { uiSource } from './helpers/uiSource';
 
 const ALL_LOOKS = RIG_PACKS.flatMap((p) => Object.keys(p.rig.looks));
 const FACS = ['hollow', 'shinigami'] as const;
@@ -24,7 +25,7 @@ describe('C.551 블록 피해 = 몸동작 타격 순간 (GDD 7절 v6.225)', () =
     expect(blockHitDelayOf(p, 'f:1', 1)).toBeCloseTo(blockMotionOf(p, 'f:1', 1)!.hit, 9); // = 몸동작 표 타격(기준 길이 위)
     const src = readFileSync('src/engine/combat/combat.ts', 'utf8');
     expect(src).not.toMatch(/blockFxBy/);
-    expect(readFileSync('src/ui/attackFx.ts', 'utf8')).not.toMatch(/blockFxBy\[|blockFxBy:/);
+    expect(uiSource('attackFx')).not.toMatch(/blockFxBy\[|blockFxBy:/);
   });
 
   it('실제 몸 전부(종이인형 × 호로·사신 × 계열 × 1~3체인): 엔진 피해 시각 = 몸동작 표 타격 시각 (옛 식 대비 평균 출력)', () => {
@@ -66,7 +67,7 @@ describe('C.551 블록 피해 = 몸동작 타격 순간 (GDD 7절 v6.225)', () =
     expect(blockReactTimes([300, 500, 650], 120)).toEqual([120, 320, 470]);
     expect(blockReactTimes([300, 500], null)).toEqual([300, 500]);
     expect(blockReactTimes([], 50)).toEqual([]);
-    const src = readFileSync('src/ui/attackFx.ts', 'utf8');
+    const src = uiSource('attackFx');
     expect(src).toMatch(/const bodyTimed = cue\.side === 'player' && !cue\.windup;/); // 적 강공격 빔·각본 마무리(windup)는 옛 식
   });
 

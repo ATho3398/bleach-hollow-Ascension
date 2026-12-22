@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -14,7 +15,7 @@ describe('C.853 전설 장비 큰 그림 창 · 걷기 판 폭 고정 · 상태 
   });
 
   it('걷기 왼쪽 위 판: 폭 고정 · 폭주 블록 확률 문구 없음 · 슬롯 칸 = 머리 + 속성 표시 줄', () => {
-    const v = read('src/ui/expeditionView.ts');
+    const v = uiSource('expeditionView');
     expect(v).not.toMatch(/riskBonus\(/);
     expect(v).toContain("el('div', 'bha-exp__slots bha-exp__slots--pane')");
     const css = read('src/ui/bha/walk-scene.css');
@@ -23,7 +24,7 @@ describe('C.853 전설 장비 큰 그림 창 · 걷기 판 폭 고정 · 상태 
   });
 
   it('상태 창 오른쪽 칸 = 아래·위 화살표', () => {
-    expect(read('src/ui/lcdScreens.ts')).toContain('moreHint(rightScroll, rightScroll.parentElement);');
+    expect(uiSource('lcdScreens')).toContain('moreHint(rightScroll, rightScroll.parentElement);');
     expect(read('src/ui/bha/scrollArrows.ts')).toContain('coverHalfLines(box, a, side);'); // 위 끝에 걸친 줄도 덮는다
   });
 

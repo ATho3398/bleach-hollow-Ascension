@@ -9,6 +9,7 @@ import { skinLabel, skinsFor } from '../src/data/skins';
 import { newNest, tickCareRequest, touchDisliked, touchNest } from '../src/engine/nest';
 import { feedNest, isFullyFed, newSaveData } from '../src/game';
 import { lossOnlyReturnShown, statusChips } from '../src/ui/bha/roomLogic';
+import { uiFiles, uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const NX = BALANCE.provisional.nest;
@@ -103,7 +104,7 @@ describe('243장 8 줄어든 것만 복귀 창', () => {
     expect(lossOnlyReturnShown(10 / 60)).toBe(false);
     expect(lossOnlyReturnShown(59 / 60)).toBe(false);
     expect(lossOnlyReturnShown(1)).toBe(true);
-    expect(read('src/ui/app.ts')).toContain('loss.length > 0 && lossOnlyReturnShown(away.hours)');
+    expect(uiSource('app')).toContain('loss.length > 0 && lossOnlyReturnShown(away.hours)');
   });
 });
 
@@ -112,14 +113,14 @@ describe('243장 9 문구 통일', () => {
     const c = read('src/ui/confirmDialog.ts');
     expect(c).toContain("label: o.no ?? '아니요'");
     expect(c).toContain("label: o.yes ?? '네'");
-    for (const f of ['src/ui/app.ts', 'src/ui/shopView.ts', 'src/ui/equipView.ts', 'src/ui/roomView.ts', 'src/ui/cloudView.ts']) expect(read(f)).not.toContain('아니오');
+    for (const f of [...uiFiles('app'), 'src/ui/shopView.ts', 'src/ui/equipView.ts', 'src/ui/roomView.ts', 'src/ui/cloudView.ts']) expect(read(f)).not.toContain('아니오');
   });
   it("처음 화면 한 이름 · 단축키 도움말 = 실제 순서", () => {
-    expect(read('src/ui/app.ts')).toContain("title: '처음 화면으로'"); // C.720: 저장·이어하기 설명 본문 삭제
+    expect(uiSource('app')).toContain("title: '처음 화면으로'"); // C.720: 저장·이어하기 설명 본문 삭제
     expect(read('src/ui/shortcutMap.ts')).toContain('처음 화면: 이어하기 / 불러오기 / 새로 시작');
   });
   it("공격 이름 = 일반 공격 (평타·기본 공격 표기 없음)", () => {
-    expect(read('src/ui/lcdScreens.ts')).toContain("key === 'basic' ? '일반 공격' : '블록'"); // C.672: 묶음 머리 '일반 공격'
+    expect(uiSource('lcdScreens')).toContain("key === 'basic' ? '일반 공격' : '블록'"); // C.672: 묶음 머리 '일반 공격'
     for (const f of ['src/data/help/statText.ts', 'src/data/help/glossary.json', 'src/data/evolution/abilities.json', 'src/data/traits/traits.json', 'src/ui/traitDiff.ts']) {
       const t = read(f).split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l)).join('\n');
       expect(t, f).not.toMatch(/'[^']*(평타|기본 공격)[^']*'|"[^"]*(평타|기본 공격)[^"]*"/);

@@ -6,6 +6,7 @@ import { enemyArt, ART_MANIFEST } from '../src/data/art/manifest';
 import { PRACTICE_DUMMY_ID, practiceFlagsOf } from '../src/engine/practiceArena';
 import { applyTestArenaParams } from '../src/engine/testMode';
 import { getFaction } from '../src/data/factions';
+import { uiSource } from './helpers/uiSource';
 
 describe('기본 훈련 인형 (GDD 8-9 v6.316)', () => {
   it('창 기본값 = 공격 안 함 · 무적 (데이터 practice.json), 도감 적 = 공격함 · 죽음', () => {
@@ -19,7 +20,7 @@ describe('기본 훈련 인형 (GDD 8-9 v6.316)', () => {
   });
 
   it('수련장 처음 고르기 · 적을 바꾸면 그 적의 공격·무적 기본값 (창)', () => {
-    expect(readFileSync('src/ui/app.ts', 'utf8')).toContain('...practiceFlagsOf(PRACTICE_DUMMY_ID) }');
+    expect(uiSource('app')).toContain('...practiceFlagsOf(PRACTICE_DUMMY_ID) }');
     const arena = readFileSync('src/ui/testModeArena.ts', 'utf8');
     expect(arena).toContain('flags: practiceFlagsOf,');
     expect(arena).toContain('foeSel.onchange = () => { refill(); refillFlags(); };');
@@ -35,7 +36,7 @@ describe('기본 훈련 인형 (GDD 8-9 v6.316)', () => {
   });
 
   it('무적 적 체력 바 = 가득 + ∞ · 종족 분기 없음', () => {
-    const bv = readFileSync('src/ui/battleView.ts', 'utf8');
+    const bv = uiSource('battleView');
     expect(bv).toContain("enemyHp.nowEl.textContent = '∞'");
     for (const f of ['src/engine/practiceArena.ts', 'src/ui/testModeArena.ts']) expect(readFileSync(f, 'utf8')).not.toMatch(/'hollow'|'shinigami'/);
   });

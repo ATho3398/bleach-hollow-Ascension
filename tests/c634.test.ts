@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { goalRewardSpecs } from '../src/ui/rewardItems';
+import { uiSource } from './helpers/uiSource';
 
 const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -15,10 +16,10 @@ describe('목표 보상 칸 (순수)', () => {
 
 describe('화면 연결 (코드)', () => {
   it('전투 승리 창: 얻은 것 = 바둑판 칸 (옛 \'수련권 +1\' 글 칩) — 모험·탑 둘 다', () => {
-    const b = src('src/ui/battleView.ts');
+    const b = uiSource('battleView');
     expect(b).toContain('winRewards?: RewardItem[];');
     expect(b).toContain("const row = rewardGrid(opts.winRewards, { label: '얻은 것' });");
-    const app = src('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain("towerTicketDrop(f, s.seed) ? { winRewards: rewardItemsOf(faction, save, [{ kind: 'ticket', n: 1 }]) }");
     expect(app).not.toContain("winRewards: ['수련권 +1']");
   });

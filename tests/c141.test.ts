@@ -8,6 +8,7 @@ import { GLOSSARY, helpVars, renderHelpText } from '../src/data/help';
 import { cellAction, handCounts } from '../src/ui/bha/road';
 import { presetPreview } from '../src/ui/bha/tilePresets';
 import { nextFocusIndex } from '../src/ui/bha/modalFocus';
+import { uiFiles, uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const RX = BALANCE.provisional.risk;
@@ -39,7 +40,7 @@ describe('C.141', () => {
     }
   });
   it('84장 9: 광기·자아 설명은 상태 막대 이름 옆 ⓘ 창 (C.176 GDD 104장 2 — 옛 설명 패널 대체)', () => {
-    expect(read('src/ui/lcdScreens.ts')).not.toContain('explain.dataset.riskExplain');
+    expect(uiSource('lcdScreens')).not.toContain('explain.dataset.riskExplain');
     expect(read('src/ui/bha/nest.ts')).not.toContain("withTip(meter({ kind: 'stab'"); // 영압 안정도 막대 삭제 (C.391)
     expect(read('src/ui/bha/nest.ts')).toMatch(/withTip\(meter\(\{\s*kind: 'risk'/);
     expect(read('src/ui/bha/statusInfo.ts')).toContain('riskText(f)');
@@ -67,12 +68,12 @@ describe('C.141', () => {
     for (const k of ['presetSave', 'presetLoad', 'presetOverwrite', 'presetRename', 'presetDelete']) expect(src).toContain(k);
     expect(read('src/ui/planView.ts')).not.toContain('presetPanel('); // C.794: 모험 준비의 옛 길 배치판·프리셋 판 삭제 (미로 모험, GDD 6-5 v6.518) — 패널 부품만 남음
     // C.171(GDD 100장 #57): 배치·프리셋은 원정 출발 화면에서만, 보관함 타일 탭은 가진 타일 목록·합성만
-    expect(read('src/ui/lcdScreens.ts')).not.toContain('presetPanel(');
-    expect(read('src/ui/lcdScreens.ts')).not.toContain('roadPlanner(');
+    expect(uiSource('lcdScreens')).not.toContain('presetPanel(');
+    expect(uiSource('lcdScreens')).not.toContain('roadPlanner(');
   });
   it('85장 11: 도움말·화면 문구에 남은 "덱" 칸 안내가 없다 (타일 덱 → 가진 타일)', () => {
     for (const f of ['src/data/help/guides.json', 'src/data/help/screens.json', 'src/data/help/tutorial.json', 'src/data/help/glossary.json', 'src/data/tutorial/lines.json']) expect(read(f)).not.toContain('덱'); // C.918 대사 = lines.json
-    for (const [f, w] of [['src/ui/hogyokuView.ts', '타일 덱'], ['src/ui/rebirthView.ts', '타일 덱'], ['src/ui/expeditionView.ts', "'덱 밖'"], ['src/ui/expeditionView.ts', '덱 보관']]) expect(read(f!)).not.toContain(w!);
+    for (const [f, w] of [['src/ui/hogyokuView.ts', '타일 덱'], ['src/ui/rebirthView.ts', '타일 덱'], ...uiFiles('expeditionView').flatMap((f) => [[f, "'덱 밖'"], [f, '덱 보관']])]) expect(read(f!)).not.toContain(w!);
   });
   it('86장: 상점은 카테고리 탭 + 카드 격자(2줄이 보이는 높이) + 구매 상세 창(수량·가격 버튼)', () => {
     const src = read('src/ui/shopView.ts');
@@ -83,7 +84,7 @@ describe('C.141', () => {
     expect(css).toContain('.bha-itemmodal');
   });
   it('86장: 보관함 물건 탭 = 카테고리 탭(음식·소모품·장비·스킨·타일·기타) + 카드 + 상세 창([사용]/[장착]/[해제])', () => {
-    const src = read('src/ui/lcdScreens.ts');
+    const src = uiSource('lcdScreens');
     expect(src).toContain('categoryTabs(BAG_GROUPS.map('); // C.239 (GDD 159장 24): 소모품 탭 = 음식·약·전투 소모품
     // 장비 탭은 C.150 에 '준비 중' → 장비 카드·상세 창(장착·강화·판매, GDD 91장)
     for (const k of ["label: () => '사용'", "(on ? '장착' : '해제')", 'openGear(faction, save, e.id, changed)']) expect(src).toContain(k);

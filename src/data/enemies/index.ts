@@ -1,6 +1,7 @@
 // 적 테이블 (양쪽 종족 공유, GDD 6장·14-5). 검증을 거쳐 EnemyDef 로 내보낸다.
 import { ATTACK_CATEGORIES, ENEMY_PATTERN_KINDS, STAT_IDS, pickFaction, type EnemyDef, type EnemyPattern, type EnemyPatternKind } from '../schema';
 import { elementName, isElement } from '../elements';
+import { isRaceField, parseVariantId, raceVariant, RACE_IDS } from './races';
 import raw from './enemies.json';
 import poolRaw from './pools.json';
 import gradesRaw from './grades.json';
@@ -72,6 +73,7 @@ export function parseEnemy(r: unknown): EnemyDef {
   if (typeof e.id !== 'string' || !e.id) errors.push('id');
   if (typeof e.name !== 'object' || e.name === null) errors.push('name');
   if (e.class !== 'normal' && e.class !== 'elite') errors.push('class: normal | elite');
+  if (!isRaceField(e.race)) errors.push(`race: ${RACE_IDS.join(' | ')}`);
   if (typeof e.hpInAttacks !== 'number' || e.hpInAttacks <= 0) errors.push('hpInAttacks: 양수');
   if (typeof e.attackInAttacks !== 'number' || e.attackInAttacks < 0) errors.push('attackInAttacks: 0 이상');
   if (!isElement(e.element)) errors.push(`element: 없는 속성 ${String(e.element)}`);
@@ -131,8 +133,15 @@ export const PRACTICE_DUMMY_DEFAULTS: { attacks: boolean; immortal: boolean } = 
 /** 기본 훈련 인형 전투 그림 키 (GDD 8-9 v6.316): 방 수련장 짚 인형 그림 — 데이터에서 읽는다 */
 export const PRACTICE_DUMMY_ART: string = practiceRaw.dummyArt;
 
+/** 적 id → 정의 (없으면 undefined). '<적 id>@<종족>' 은 종족 변형(탑·요일던전) */
+export function tryGetEnemy(id: string): EnemyDef | undefined {
+  const v = parseVariantId(id);
+  const e = ENEMIES.find((x) => x.id === (v ? v.base : id));
+  return e && v ? raceVariant(e, v.race) : e;
+}
+
 export function getEnemy(id: string): EnemyDef {
-  const e = ENEMIES.find((x) => x.id === id);
+  const e = tryGetEnemy(id);
   if (!e) throw new Error(`알 수 없는 적: ${id}`);
   return e;
 }

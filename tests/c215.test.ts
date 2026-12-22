@@ -8,6 +8,7 @@ import { ABILITY_SLOT_LABEL } from '../src/engine/evolution';
 import { worldMapOf } from '../src/engine/faction';
 import { SPA_PATH } from '../src/ui/spaView';
 import { departFoot, standFoot, WORLD_DEPART_MS, WORLD_MOVE_MS } from '../src/ui/worldMapView';
+import { uiFiles, uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -54,7 +55,7 @@ describe('137장 2 온천 계단: 멈칫 없이 쭉', () => {
 
 describe('137장 3 밖으로 고정 · 월드맵 걸어가서 페이드 전환', () => {
   const wm = read('src/ui/worldMapView.ts');
-  const app = read('src/ui/app.ts');
+  const app = uiSource('app');
   it('기능 스위치 파일 없음, 옛 방 모험 문·장터 경로 없음', () => {
     expect(existsSync('src/config/features.ts')).toBe(false);
     expect(read('src/ui/roomView.ts')).not.toMatch(/'door'|'market'/);
@@ -93,13 +94,13 @@ describe('137장 3 밖으로 고정 · 월드맵 걸어가서 페이드 전환',
 
 describe('137장 4 블록 안 체인 원 삭제', () => {
   it('블록 마크업에 pips 가 없다 (전투·갤러리·옛 블록 헬퍼)', () => {
-    for (const p of ['src/ui/bha/v2/battle.ts', 'src/ui/bha/battle.ts', 'src/ui/battleView.ts', 'src/ui/bha/v2/gallery.ts']) {
+    for (const p of ['src/ui/bha/v2/battle.ts', 'src/ui/bha/battle.ts', ...uiFiles('battleView'), 'src/ui/bha/v2/gallery.ts']) {
       expect(read(p), p).not.toContain('bha-block__pips');
       expect(read(p), p).not.toContain('setV2Pips');
     }
     for (const p of ['src/ui/bha/v2/bha.css', 'src/ui/bha/components/components.css']) expect(read(p), p).not.toContain('.bha-block__pips');
   });
   it('체인은 블록 바 묶음 라벨(체인 알림)로 그대로', () => {
-    expect(read('src/ui/battleView.ts')).toContain('v2ChainEl');
+    expect(uiSource('battleView')).toContain('v2ChainEl');
   });
 });

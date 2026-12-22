@@ -10,6 +10,7 @@ import { roomOf } from '../src/engine/faction';
 import { lungePlan } from '../src/ui/attackFx';
 import { ATTACK_FX } from '../src/ui/attackFxConfig';
 import { charTopOffset } from '../src/ui/bha/room';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 function srcFiles(dir: string): string[] {
@@ -102,7 +103,7 @@ describe('체력 막대 = 길고 두껍게, 숫자는 막대 안 (GDD 127장 1, 
     // C.318 (GDD 197장 4): 방·온천 발밑 막대 = 공용 statusBox.homeHpMeter
     expect(read('src/ui/bha/statusBox.ts')).toMatch(/meter\(\{ kind: 'player'[^)]*inside: true/);
     expect(read('src/ui/roomView.ts')).toContain('paintHudHp('); // C.893: 방 체력 = 왼쪽 위 HUD 막대 줄 (옛 발밑 C.817 삭제), 막대 안 숫자(inside)는 가려진 화면 회복 창·온천
-    expect(read('src/ui/expeditionView.ts')).toMatch(/meter\(\{ kind: 'player'[^)]*inside: true/);
+    expect(uiSource('expeditionView')).toMatch(/meter\(\{ kind: 'player'[^)]*inside: true/);
     expect(read('src/ui/bha/walk-scene.css')).toMatch(/\.bha-lcd \.bha-exp__hp \{[^}]*width: 140px;/);
     expect(read('src/ui/spaView.ts')).toContain('paintFootHp(hpBox, nameTag, fraction, maxHp);'); // C.817
     expect(read('src/ui/bha/room.css')).toContain('.bha-room__hp.bha-actfx__hp > .bha-meter { flex: 0 0 140px; }'); // C.817: 회복 창 막대 140 그대로, 방 발밑은 40
@@ -110,6 +111,6 @@ describe('체력 막대 = 길고 두껍게, 숫자는 막대 안 (GDD 127장 1, 
   it('전투 체력 막대도 숫자를 막대 안에', () => {
     const css = read('src/ui/bha/v2/bha.css');
     expect(css).toContain('.bha-root .bha-v2hp>.bha-num{position:absolute;inset:0;');
-    expect(read('src/ui/battleView.ts')).toContain("v2Gauge(kind, 100, { width: '184px', label });");
+    expect(uiSource('battleView')).toContain("v2Gauge(kind, 100, { width: '184px', label });");
   });
 });

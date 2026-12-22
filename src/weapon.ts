@@ -3,12 +3,13 @@
 import { BALANCE } from './config/balance';
 import { GEAR_GRADE_NAMES, GEAR_SLOTS } from './data/gear';
 import type { FactionConfig } from './engine/faction';
-import { carryOfItems, findGear, type CarrySource, type GearCarry, type GearItem } from './engine/gear';
+import { addUniqueFx, carryOfItems, findGear, type CarrySource, type GearCarry, type GearItem } from './engine/gear';
 import type { WeaponRecord } from './engine/runLog';
 import { ENGRAVE_SLOTS, engraveFuseGrade, engraveFuseInfo, engravePlusCost, engravePlusNext, engraveValue, parseEngraveId, rollEngraveFuse, weaponCarryItems, weaponCostBetween, weaponEnhanceCost, weaponPartStats, WEAPON_PARTS, type WeaponPart, type WeaponStatLine } from './engine/weapon';
 import type { SaveData } from './game';
 import { statName } from './data/elements';
 import { featureUnlocked } from './engine/unlocks';
+import { wornTitleEffects } from './titleWear';
 
 type WeaponSave = Pick<SaveData, 'shared' | 'weapon' | 'evolution' | 'factionId' | 'runLog' | 'activeExpedition'>;
 
@@ -21,13 +22,25 @@ export function weaponCarryOf(save: Pick<SaveData, 'shared' | 'weapon' | 'evolut
   return save.weapon && featureUnlocked(save, 'weapon') ? weaponCarryItems(save.weapon, save.evolution, save.factionId) : [];
 }
 
-/** 전투에 싣는 합계 = 낀 장비 + 고유 무기(능력치 줄·각인석 — 무기가 열린 뒤만, GDD 9-1 v6.298 4단계). 아무것도 없으면 null (gearCarry 자리를 대신한다) */
-export function loadoutCarry(save: Pick<SaveData, 'shared' | 'weapon' | 'evolution' | 'factionId'>): GearCarry | null {
+type CarrySave = Pick<SaveData, 'shared' | 'weapon' | 'evolution' | 'factionId' | 'nest' | 'titles' | 'titleWorn'>;
+
+/** 장비 목록 + 고유 무기 + 단 칭호 효과 = 전투에 싣는 합계. 아무것도 없으면 null (비교 창은 칸을 바꾼 목록으로 부른다) */
+export function carryWith(save: CarrySave, gear: readonly GearItem[]): GearCarry | null {
+  const items: CarrySource[] = [...gear, ...weaponCarryOf(save)];
+  const title = wornTitleEffects(save);
+  if (items.length === 0 && title.length === 0) return null;
+  const c = carryOfItems(items);
+  addUniqueFx(c, title);
+  c.factionId = save.factionId;
+  c.risk = save.nest?.risk ?? 0;
+  return c;
+}
+
+/** 전투에 싣는 합계 = 낀 장비 + 고유 무기(능력치 줄·각인석 — 무기가 열린 뒤만, GDD 9-1 v6.298 4단계) + 단 칭호 효과. 아무것도 없으면 null (gearCarry 자리를 대신한다) */
+export function loadoutCarry(save: CarrySave): GearCarry | null {
   const g = save.shared.gear;
-  const items: CarrySource[] = GEAR_SLOTS.map((s) => g.equipped[s]).filter((u): u is string => u !== null)
-    .map((u) => findGear(g, u)).filter((i): i is GearItem => i !== undefined);
-  items.push(...weaponCarryOf(save));
-  return items.length > 0 ? carryOfItems(items) : null;
+  return carryWith(save, GEAR_SLOTS.map((s) => g.equipped[s]).filter((u): u is string => u !== null)
+    .map((u) => findGear(g, u)).filter((i): i is GearItem => i !== undefined));
 }
 
 export type WeaponEnhanceResult = { ok: true; part: WeaponPart; level: number; gold: number; stones: number } | { ok: false; reason: 'max' | 'gold' | 'stones' | 'expedition' };

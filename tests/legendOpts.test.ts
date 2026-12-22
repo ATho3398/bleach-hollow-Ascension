@@ -37,20 +37,20 @@ describe('구조', () => {
     expect(a.opts).toHaveLength(LO.count);
     expect(new Set(a.opts!.map((o) => o.key)).size).toBe(3);
     for (const o of a.opts!) expect(LEGEND_ARMOR_RANDOM).toContain(o.key);
-    expect(a.stats).toEqual(legendOptsLines('armor', a.star, a.opts!));
+    expect(a.stats).toEqual(legendOptsLines('armor', a.opts!));
     expect(a.extra).toBeUndefined();
     expect(maxPlusOf('legendary')).toBe(0);
     const b = craft(s, 'lg-medallion');
     for (const o of b.opts!) expect(ACC_OPTIONS).toContain(o.key);
   });
-  it('기본 수치 = 기준 × (0.6 ~ 1.4) · 색 구간 하위 40/30/20/10% · 강화 = 단계마다 ×1.05 곱', () => {
-    const r = legendOptRange('armor', 4, 'taken');
-    expect(r.min.taken).toBeCloseTo(0.03 * 0.6, 4);
-    expect(r.max.taken).toBeCloseTo(0.03 * 1.4, 4);
+  it('기본 수치 = 범위표 · 색 구간 하위 40/30/20/10% · 강화 = 단계마다 ×1.05 곱', () => {
+    const r = legendOptRange('armor', 'taken');
+    expect(r.min.taken).toBeCloseTo(LO.armor.taken![0], 4);
+    expect(r.max.taken).toBeCloseTo(LO.armor.taken![1], 4);
     expect([0, 0.39, 0.4, 0.69, 0.7, 0.89, 0.9, 1].map(legendOptGrade)).toEqual(['normal', 'normal', 'rare', 'rare', 'epic', 'epic', 'legendary', 'legendary']);
     expect(optUpMult(10)).toBeCloseTo(1.05 ** 10, 6);
-    const d = legendOptLines('armor', 4, { key: 'dodge', q: 1, up: 2 }).dodge!;
-    expect(d).toBeCloseTo(0.03 * 1.4 * 1.05 ** 2, 4);
+    const d = legendOptLines('armor', { key: 'dodge', q: 1, up: 2 }).dodge!;
+    expect(d).toBeCloseTo(0.04 * 1.05 ** 2, 3);
   });
   it('세이브 정리: stats 는 줄 합으로 다시 맞춤 · 풀 밖·겹친 줄이면 고정 시드로 새로 굴림', () => {
     const s = opened();
@@ -98,7 +98,7 @@ describe('변환·세공·강화', () => {
     expect(c.opt.up).toBe(0);
     expect(gold - s.shared.tradeCoins).toBe(SX.convert.gold);
     expect(s.runLog.smith!.at(-1)).toMatchObject({ kind: 'convert', line: 1, prevKey: before.key, key: c.opt.key, up: 0 });
-    expect(it.stats).toEqual(legendOptsLines('armor', it.star, it.opts!));
+    expect(it.stats).toEqual(legendOptsLines('armor', it.opts!));
   });
   it('모자라면·모험 중엔 못 함 · 비용 표시', () => {
     const s = opened();
@@ -122,7 +122,7 @@ describe('옛 전설 (마이그레이션 없음 — 사용자 2026-12-07 "이런
     expect(a.opts!.every((o) => o.up === 0)).toBe(true);
     expect(a.plus).toBe(0);
     expect(a.extra).toBeUndefined();
-    expect(a.stats).toEqual(legendOptsLines('armor', 3, a.opts!));
+    expect(a.stats).toEqual(legendOptsLines('armor', a.opts!));
   });
   it('노말~영웅은 그대로 (공통 효과 없음)', () => {
     const g = sanitizeGear({ items: [{ uid: 'g2', kind: 'armor', grade: 'epic', star: 2, opt: 'def', stats: { def: 9, hp: 3 }, plus: 0, gotAt: 0 }] });

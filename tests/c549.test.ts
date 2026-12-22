@@ -8,6 +8,7 @@ import { advance, chooseContinue, chooseRelease, createExpedition, drainEvents, 
 import { restoreExpedition, serializeExpedition } from '../src/engine/expedition/snapshot';
 import { rollWandererMeet, wandererClock, wandererHereAt, wandererLeaveAt, wandererMeetChance, wandererRemainingMs, wandererStayMs } from '../src/engine/wanderer';
 import { expireWanderer, meetWanderer, migrateSave, migrateWandererStay, newSaveData, recordExpedition, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, wandererHere } from '../src/game';
+import { uiSource } from './helpers/uiSource';
 
 const WX = BALANCE.provisional.wanderer;
 const MIN = 60_000;
@@ -170,13 +171,13 @@ describe('15분 머묾 (GDD 5-5)', () => {
 
 describe('마주침·칩 화면 (GDD 5-5)', () => {
   it('마주치면 방문을 세운다(onMeet) — 확인 창은 C.558 에서 폐기(걷기 화면 인사 연출, tests/c558)', () => {
-    const view = readFileSync('src/ui/expeditionView.ts', 'utf8');
+    const view = uiSource('expeditionView');
     expect(view).toContain('w.onMeet(met);');
     expect(view).not.toContain('autoYesSeconds');
     expect(Object.keys(WANDERER_TEXT)).not.toContain('meet');
   });
   it('칩: 방·월드맵·시장·모험 준비는 누르면 시장 우라하라 창, 우라하라 창·모험(걷기·전투)은 표시만. 얼굴 = prop-wanderer 를 잘라 만든 그림', () => {
-    const app = readFileSync('src/ui/app.ts', 'utf8');
+    const app = uiSource('app');
     expect(app).toContain("const WCHIP_TAP = new Set(['room', 'worldmap', 'market', 'expedition-plan']);");
     expect(app).toContain("const WCHIP_SHOW = new Set([...WCHIP_TAP, 'wanderer', 'expedition']);");
     expect(app).toContain('window.setInterval(tickWandererChip, 1000);');
@@ -193,14 +194,14 @@ describe('마주침·칩 화면 (GDD 5-5)', () => {
 
 describe('세이브 형식 99 (C.549)', () => {
   it('98 → 99: lapsSince 지우고, 와 있던 방문은 지금부터 15분', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(144) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(145) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(SAVE_MIGRATIONS[98]).toBeTypeOf('function');
     const old = JSON.parse(JSON.stringify(newSaveData('hollow', 1)));
     old.meta.format = 98;
     old.shared.wanderer = { lapsSince: 12, visit: { at: 5, runId: 2, tier: 2, stock: [{ itemId: 'w-calm-deep', price: 140, sold: false }] } };
     const before = Date.now();
     const m = migrateSave(old)!;
-    expect(m.meta.format).toBe(144); // C.919 형식 142 (옛 141) // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(145); // C.919 형식 142 (옛 141) // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect('lapsSince' in m.shared.wanderer).toBe(false);
     expect(m.shared.wanderer.visit!.at).toBeGreaterThanOrEqual(before);
     expect(wandererHere(m, before + 14 * MIN)).toBe(true);

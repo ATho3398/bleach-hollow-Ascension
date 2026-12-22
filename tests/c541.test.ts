@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { slotAt } from '../src/ui/pointer';
 import { cellsInScreenOrder, loadTrayFlip, saveTrayFlip, TRAY_FLIP_CLASS, TRAY_FLIP_KEY, trayIndexAtScreen } from '../src/ui/trayFlip';
 import { PATCH_LABEL } from '../src/version';
+import { uiSource } from './helpers/uiSource';
 
 const memStorage = () => {
   const m = new Map<string, string>();
@@ -46,7 +47,7 @@ describe('C.541 블록 생성 위치 반전', () => {
   });
 
   it('숫자키 N = 칸 N · 시작 커서 = 칸 1 은 반전과 무관 (엔진 인덱스 그대로)', () => {
-    const bv = readFileSync('src/ui/battleView.ts', 'utf8');
+    const bv = uiSource('battleView');
     // 시작 커서는 칸 배열의 0번(칸 1)에 — DOM 순서를 바꿔도 같은 요소
     expect(bv).toContain("if (i === 0) c.dataset.devStart = '';");
     // 화면 좌표 판정만 설정을 탄다

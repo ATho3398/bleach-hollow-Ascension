@@ -67,9 +67,9 @@ describe('91장 장비 데이터 (C.657 GDD 9-1 v6.384 장비 개편 1차)', () 
       expect(r.stats.hp).toBeGreaterThan(0); // 레어부터 다섯 종 모두 체력 줄
       expect('special' in r).toBe(false);
     }
-    expect(rollGear({ kind: 'armor', grade: 'normal', star: 1, opt: 'dodge' }, seq([0])).stats).toEqual({ dodge: GX.armorLines.normal!.dodge!.dodge });
+    expect(rollGear({ kind: 'armor', grade: 'normal', star: 1, opt: 'dodge' }, seq([0])).stats).toEqual({ dodge: GX.armorLines.normal!.dodge!.dodge![0] });
     expect(Object.keys(rollGear({ kind: 'accessory', grade: 'rare', star: 1 }, seq([0])).stats)).toHaveLength(1);
-    expect(rollGear({ kind: 'accessory', grade: 'epic', star: 1, opt: 'el:fire', epicAccessory: true }, seq([0])).stats).toEqual({ 'el:fire': GX.accLines.elem![1] });
+    expect(rollGear({ kind: 'accessory', grade: 'epic', star: 1, opt: 'el:fire', epicAccessory: true }, seq([0])).stats).toEqual({ 'el:fire': GX.accLines.elem![1]![0] });
     // 장신구 = 일반·영웅·전설 (C.657 사용자 2026-12-05): 레어 → 일반, 영웅은 우라하라(epicAccessory)에서만 — 드롭 굴림은 일반
     expect(rollGear({ kind: 'accessory', grade: 'rare', star: 1 }, seq([0])).grade).toBe('normal');
     expect(rollGear({ kind: 'accessory', grade: 'epic', star: 1 }, seq([0])).grade).toBe('normal');
@@ -82,15 +82,15 @@ describe('91장 장비 데이터 (C.657 GDD 9-1 v6.384 장비 개편 1차)', () 
     expect(gearSpecialText({ special: { id: 'sp-family-a', value: 0.1 } }, H)).toBe('조(爪) 블록 피해 +10%'); // 무기 각인석 문구는 그대로
   });
 
-  it('값 = ★ 기준 능력치 × 비율 (★·등급이 높을수록 크다) — 영웅 = 레어 구성 × 수치만 높게', () => {
-    expect(armorLines('def', 'normal', 1, ).def).toBe(Math.round(refStatOf(0) * 0.12));
-    expect(armorLines('def', 'rare', 5).def!).toBeGreaterThan(armorLines('def', 'rare', 1).def!);
+  it('값 = 내 능력치의 % 범위에서 굴림 (등급이 높을수록 크다, ★ 무관) — 영웅 = 레어 구성 × 수치만 높게', () => {
+    expect(armorLines('def', 'normal').def).toBeCloseTo(0.12);
+    expect(armorLines('def', 'rare', () => 0).def).toBeCloseTo(0.15);
+    expect(armorLines('def', 'rare', () => 1).def).toBeCloseTo(0.19);
     for (const t of ['def', 'spr', 'both', 'hp', 'dodge'] as const) {
-      expect(Object.keys(armorLines(t, 'epic', 3)).sort()).toEqual(Object.keys(armorLines(t, 'rare', 3)).sort());
-      for (const [k, v] of Object.entries(armorLines(t, 'rare', 3))) expect((armorLines(t, "epic", 3) as Record<string, number>)[k]!).toBeGreaterThan(v!);
+      expect(Object.keys(armorLines(t, 'epic')).sort()).toEqual(Object.keys(armorLines(t, 'rare')).sort());
+      for (const [k, v] of Object.entries(armorLines(t, 'rare'))) expect((armorLines(t, 'epic') as Record<string, number>)[k]!).toBeGreaterThan(v!);
     }
-    expect(armorLines('hp', 'normal', 9).hp).toBe(armorLines('hp', 'normal', 5).hp); // ★ 상한
-    expect(accLines('atk', 'epic', 3).atk!).toBeGreaterThan(accLines('atk', 'normal', 3).atk!);
+    expect(accLines('atk', 'epic').atk!).toBeGreaterThan(accLines('atk', 'normal').atk!);
   });
 });
 
@@ -103,7 +103,7 @@ describe('91장 강화·장착·판매 (보관함)', () => {
     const it = grantGear(s.shared.gear, { kind: 'accessory', grade: 'legendary', star: 1, stats: { atk: 10 }, legend: 'lg-substitute-badge' }, 1)!;
     expect(enhanceCost(it)).toBeNull();
     expect(enhanceGearItem(s, it.uid)).toEqual({ ok: false, reason: '전설은 공통 효과 줄마다 강화합니다' });
-    expect([0, 1, 3, 5].map((p) => gearStatsOf({ stats: { int: 3 }, plus: p }).int)).toEqual([3, 4, 6, 8]); // 옛 강화 배율 함수는 그대로 (작은 값은 단계마다 최소 +1)
+    expect([0, 1, 3, 5].map((p) => gearStatsOf({ stats: { int: 0.3 }, plus: p }).int)).toEqual([0.3, 0.33, 0.39, 0.45]); // 옛 강화 배율 함수는 그대로
   });
 
   it('장착: 장신구는 빈 칸부터 세 칸, 넷째는 첫 칸 교체 · 다른 종류 칸은 거절 · 원정 중 잠금 · 해제 · 낀 장비는 못 판다', () => {
@@ -155,15 +155,15 @@ describe('91장 전투 효과 (능력치·치명·특수 효과)', () => {
   it('낀 장비 능력치·치명 확률이 더해지고, 계열 블록 피해·치명 피해·시작 보호막, 강적 피해는 강적·보스만', () => {
     const p0 = base();
     const carry = carryOfItems([
-      { stats: { atk: 10, crit: 0.02 }, plus: 0, special: { id: 'sp-family-a', value: 0.1 } },
-      { stats: { hp: 6 }, plus: 1, special: { id: 'sp-elite', value: 0.08 } },
-      { stats: { aspd: 4 }, plus: 0, special: { id: 'sp-crit-damage', value: 0.15 } },
-      { stats: { spr: 3 }, plus: 0, special: { id: 'sp-shield', value: 0.03 } },
+      { stats: { atk: 0.1, crit: 0.02 }, plus: 0, special: { id: 'sp-family-a', value: 0.1 } },
+      { stats: { hp: 6 }, flat: true, plus: 0, special: { id: 'sp-elite', value: 0.08 } },
+      { stats: { aspd: 0.04 }, plus: 0, special: { id: 'sp-crit-damage', value: 0.15 } },
+      { stats: { spr: 0.03 }, plus: 0, special: { id: 'sp-shield', value: 0.03 } },
     ]);
     const p = base();
     applyGearToParams(p, carry, false);
-    expect(p.playerStats!.atk).toBe(p0.playerStats!.atk + 10);
-    expect(p.playerStats!.hp).toBe(p0.playerStats!.hp + 7);
+    expect(p.playerStats!.atk).toBe(p0.playerStats!.atk + Math.round(p0.playerStats!.atk * 0.1)); // 장비 줄 = 내 능력치의 %
+    expect(p.playerStats!.hp).toBe(p0.playerStats!.hp + 6); // 고유 무기·각인석 = 고정값
     expect(p.critChance).toBeCloseTo((p0.critChance ?? BALANCE.provisional.combat.critChance) + 0.02);
     expect(p.critMultiplier).toBeCloseTo(BALANCE.provisional.combat.critMultiplier + 0.15);
     expect(p.startShieldFraction).toBeCloseTo(0.03);
@@ -180,12 +180,12 @@ describe('91장 전투 효과 (능력치·치명·특수 효과)', () => {
 
   it('원정: 출발 때 낀 장비가 전투에 실린다 · 장비 없음(기준 봇)은 예전과 같다', () => {
     const s = newSaveData('hollow', 0);
-    equipGear(s.shared.gear, grantGear(s.shared.gear, weapon({ stats: { atk: 9 } }), 1)!.uid);
+    equipGear(s.shared.gear, grantGear(s.shared.gear, weapon({ stats: { atk: 0.18 } }), 1)!.uid);
     const mk = (gear: ReturnType<typeof gearCarry>) => createExpedition({ factionId: 'hollow', seed: 11, hunger: 0, condition: 80, deck: ['prey-nest-a'], build: s.build, evolution: s.evolution, gear });
     const withGear = mk(gearCarry(s.shared.gear));
     const plain = mk(null);
     for (const e of [withGear, plain]) while (e.phase === 'moving') advance(e);
-    expect(withGear.pending!.params.playerStats!.atk).toBe(plain.pending!.params.playerStats!.atk + 9);
+    expect(withGear.pending!.params.playerStats!.atk).toBe(plain.pending!.params.playerStats!.atk + Math.round(plain.pending!.params.playerStats!.atk * 0.18));
     expect(withGear.pending!.enemy).toEqual(plain.pending!.enemy);
   });
 });
@@ -274,14 +274,14 @@ describe('91장 세이브·참고 줄', () => {
     expect(sanitizeGear(undefined)).toEqual(newGearState());
   });
 
-  it('balance:check 참고 줄 = 그 단계 평균 장비(C.657: 레어 양방 방어구 + 일반 장신구 정신력·치명·방어, ★ 권장) — 단계가 오를수록 크다', () => {
+  it('balance:check 참고 줄 = 그 단계 평균 장비(C.657: 레어 양방 방어구 + 일반 장신구 정신력·치명·방어, ★ 권장) — 줄은 내 능력치의 %', () => {
     const r1 = referenceLoadout(0);
     const r5 = referenceLoadout(4);
-    expect(Object.keys(r1.stats).sort()).toEqual(['def', 'hp', 'spr']); // C.595: 1단계 = 무기 몫 0(무기 4단계부터, GDD 9-1 v6.298) · C.657: 레어 양방 방어구 + 장신구 정신력·치명·방어
-    expect(Object.keys(r5.stats).sort()).toEqual(['aspd', 'bspd', 'def', 'hp', 'spr']); // C.649: 무기 몫 = 손잡이 공속·블속(옛 칼날 힘 줄 없음)
-    expect(r5.stats.def!).toBeGreaterThan(r1.stats.def!);
-    expect(r1.crit).toBeCloseTo(GX.accLines.crit![0]!); // 일반 장신구 치명 (C.657)
-    expect(r5.crit).toBeCloseTo(GX.accLines.crit![0]!); // C.653: 무기 코등이 = 장착 블록 몫(치명 아님)
+    expect(Object.keys(r1.pct!).sort()).toEqual(['def', 'hp', 'spr']); // C.595: 1단계 = 무기 몫 0(무기 4단계부터, GDD 9-1 v6.298) · C.657: 레어 양방 방어구 + 장신구 정신력·치명·방어
+    expect(Object.keys(r5.stats).sort()).toEqual(['aspd', 'bspd']); // C.649: 무기 몫 = 손잡이 공속·블속(옛 칼날 힘 줄 없음)
+    expect(r5.pct!.def!).toBeCloseTo(r1.pct!.def!); // % 라 단계와 무관 — 실제 값은 몸이 클수록 크다
+    expect(r1.crit).toBeCloseTo(accLines('crit', 'normal').crit!); // 일반 장신구 치명 (C.657)
+    expect(r5.crit).toBeCloseTo(accLines('crit', 'normal').crit!); // C.653: 무기 코등이 = 장착 블록 몫(치명 아님)
     expect(r5.blockShare).toBeCloseTo(BALANCE.provisional.weapon.blockSharePerLevel * BALANCE.provisional.weapon.refLevel);
     expect(read('scripts/balance.ts')).toContain('참고 — 그 단계 평균 장비');
   });

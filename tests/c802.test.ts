@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CHAR_FACING, getPet, petPlace, petWalkFlip } from '../src/data/pets';
+import { uiFiles } from './helpers/uiSource';
 
 describe('C.802 걷기 화면 펫 방향', () => {
   it('캐릭터 = 왼쪽, 요루이치·쿠카푸로 원본 = 오른쪽 → 걷기 화면에서 반전', () => {
@@ -17,7 +18,7 @@ describe('C.802 걷기 화면 펫 방향', () => {
     expect(petWalkFlip('pet.hell-butterfly')).toBe(!!petPlace('pet.hell-butterfly').flip);
     const walk = readFileSync('src/ui/bha/walk.ts', 'utf8');
     expect(walk).toContain('faceWalkDirection(p)');
-    for (const f of ['src/ui/roomView.ts', 'src/ui/battleView.ts']) expect(readFileSync(f, 'utf8')).not.toContain('faceWalkDirection');
+    for (const f of ['src/ui/roomView.ts', ...uiFiles('battleView')]) expect(readFileSync(f, 'utf8')).not.toContain('faceWalkDirection');
     expect(readFileSync('src/ui/bha/pet.ts', 'utf8')).not.toMatch(/hollow|shinigami|yoruichi|kukkapuro/);
   });
 });

@@ -4,8 +4,10 @@
 //    강적 층 × eliteScale, 보스 층 × bossScale. ★ 는 R 에 맞는 별칭(골드 보상·배경·런 로그)
 //  - 전투: 원정 전투 엔진 그대로(체력 가득 시작). 리스크·허기·컨디션은 바꾸지 않는다(세이브 쪽 recordTowerBattle). 흡수 없음
 //  - 보상은 첫 클리어만: 골드 10 × ★, 5의 배수 먹이 1, 10의 배수 영옥 3 + 칭호 + 영웅 장신구 1개(무작위 옵션 1줄), 50층 영옥 10 추가
+import { uniqueContext } from './combat/legendUnique';
 import { BALANCE } from '../config/balance';
 import { ENEMIES, scaleEnemy } from '../data/enemies';
+import { raceVariant, towerRace } from '../data/enemies/races';
 import { getBoss, isBossId } from '../data/bosses';
 import { chapterBossClearedIn, type AdventureState } from './adventure';
 import type { EnemyDef } from '../data/schema';
@@ -99,7 +101,8 @@ export function towerBaseEnemy(floor: number): EnemyDef {
   if (boss) return getBoss(boss).enemy;
   const cls = towerFloorKind(n) === 'elite' ? 'elite' : 'normal';
   // 바퀴 제한 없이 그 등급 전부 (패턴 종류 가중치 그대로)
-  return pickFromPool(createRng(n * 7919 + 17), enemyPool(cls, Number.MAX_SAFE_INTEGER));
+  // 종족은 층 구간 표(races.json) — 능력치·패턴·속성은 고른 적 그대로
+  return raceVariant(pickFromPool(createRng(n * 7919 + 17), enemyPool(cls, Number.MAX_SAFE_INTEGER)), towerRace(n));
 }
 
 /** 첫 클리어 보상 */
@@ -137,6 +140,7 @@ export function nextTowerFloor(best: number): number | null {
 /** 탑 전투를 만든다: 전투 파라미터(빌드·진화·안정)는 부르는 쪽이 채우고, 여기서는 적 기준 능력치(층 R)·체력 가득·보스 재료만 */
 export function createTowerCombat(f: TowerFloor, params: Partial<CombatParams>, seed: number): CombatState {
   params.refStat = f.ra.R;
+  uniqueContext(params, 'tower'); // 탑에서 꺼지는 고유 효과 (의혼환)
   params.playerStartHpFraction = 1;
   return createCombat(seed, { enemy: f.enemy, params, ...(f.bossId ? { boss: bossSetupOf(f.bossId) } : {}) });
 }

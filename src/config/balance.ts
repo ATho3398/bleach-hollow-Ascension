@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 293; // C.939 (GDD 5-3·5-5·9-1 v6.657, 사용자 2026-12-22 "각인석 뽑기는 가격 한 10만원 … 우라하라가 파는건 제일 좋은거 기준 한 300만원" · 건빵 묶음 값): gacha.engraveDraw.price 20000 → 100000 · wanderer w-engrave-rare/epic/legend 10000/22500/45000 → 150000/600000/3000000(레어·영웅 provisional) · w-snack-crate 2250 → 1200. 전투 수치 그대로
+export const BALANCE_VERSION = 294; // C.941 (GDD 9-1·9-2 v6.658, 사용자 2026-12-22 "전설템 고유효과는 … 특성처럼 아예 고유의 효과가 있어야댐" — 수치 provisional): gear 능력치 줄 = 내 능력치의 % 범위표 · combatPower.unique 신설 · 전설 고유 효과 수치(gear.json)
+// 이전: BALANCE_VERSION = 293; // C.939 (GDD 5-3·5-5·9-1 v6.657, 사용자 2026-12-22 "각인석 뽑기는 가격 한 10만원 … 우라하라가 파는건 제일 좋은거 기준 한 300만원" · 건빵 묶음 값): gacha.engraveDraw.price 20000 → 100000 · wanderer w-engrave-rare/epic/legend 10000/22500/45000 → 150000/600000/3000000(레어·영웅 provisional) · w-snack-crate 2250 → 1200. 전투 수치 그대로
 // 이전: BALANCE_VERSION = 292; // C.935 (GDD 11-2 v6.653, 사용자 2026-12-22 번호 쟁탈전 '번호마다 다른 규칙' — provisional): adventure.content.rank 에 rankHp·rankAttack 신설(번호별 체력·공격 배율, 상대 규칙을 켠 승률 10번 79% → 1번 26%). 규칙 수치 = data/ranks/rules.json. 다른 전투 수치 그대로
 // 이전: BALANCE_VERSION = 291; // C.932 (GDD 3-8 v6.650, 사용자 2026-12-22 음식 후속): 대기 음식 = 정수 + 남은 소수 확률 굴림(장비 gearChance 와 같은 방식, 수치 idle.fullHour.food 0.125 그대로)
 // 이전: BALANCE_VERSION = 290; // C.931 (GDD 3-8·4-5·5-3 v6.649, 사용자 2026-12-22 "음식 너무많이나와 여전히. 하루만 잠수타도 음식 몇십개가 쌓이던데" · "각인석 뽑기 추가" — provisional): idle.fullHour.food 2 → 0.125(24시간·교감 최대 48개 → 3개) · expedition.foodRate 0.07 → 0.035 · gacha.engraveDraw 신설(1회 20000, 노말 70·레어 22·영웅 7·전설 1) · gacha.currency 신설(뽑기 통화 — 지금 전부 골드)
@@ -621,6 +622,8 @@ export const BALANCE = {
       attack: { hiWeight: 0.7, elementWeight: 0.5 },
       health: { hp: 0.5, def: 0.25, spr: 0.25 },
       speed: { aspd: 0.5, bspd: 0.5 },
+      /** 고유 효과(전설·칭호)를 늘 도는 몫으로 어림 (GDD 8-1, provisional): 종족 효과 = 그 종족을 만나는 몫, 나머지 = 켜져 있는 시간·효과가 되는 몫 */
+      unique: { raceShare: { hollow: 0.55, shinigami: 0.15, quincy: 0.15, human: 0.15 } as Record<string, number>, lowHp: 0.4, hurt: 0.7, chainNext: 0.3, evadeNext: 0.1, repeat: 0.7, ownShare: 0.2, critSpawn: 0.06, matchup: 0.25, releaseSecond: 0.01, voidMult: 0.05, heavy: 0.35, survive: 0.12 },
       /** 권장 전투력 비교 색 (GDD 14절): 내 전투력 ÷ 권장 ≥ 1 초록 · ≥ warnAt 노랑 · 그 아래 빨강 */
       warnAt: 0.8,
       /** 전투력이 바뀌면 +/− 숫자가 떠 있는 시간(ms) */
@@ -2255,35 +2258,31 @@ export const BALANCE = {
      *  balance:check 기준 봇은 장비 없음(가드 그대로). 참고 줄 '그 단계 평균 장비' = refLoadout */
     gear: {
       // C.657 장비 개편 1차 (GDD 9-1 v6.384, 사용자 2026-12-05 — 수치 전부 provisional, 기획 초안 gear-plan-1205 v2.2 2·3·4장):
-      //  줄 값 = 기준값 R × 비율(반올림, 최소 1). R = 지금은 ★ 기준 능력치(refStatOf(★ − 1)) — 레벨 디자인 단계표(R) 미반영. 회피·치명·속성 피해·블록 확률은 확률(0~1) 그대로.
-      //  노말~영웅 방어구 5종(armorLines[등급][종류]: 물방 def · 마방 spr · 양방 both · 최대 체력 hp · 회피 dodge) — 레어부터 체력 줄, 영웅 = 레어 × 1.3.
+      //  능력치 줄 = 내 능력치(종족값 + 노력치)의 비율(0.12 = 12%, 사용자 2026-12-22 확정 범위표 — 옛 '★ 기준 능력치 R × 비율' 고정값 폐지). 얻을 때 [최소, 최대] 안에서 줄마다 굴림(0.1% 단위).
+      //  장비끼리 더해 한 번만 곱한다. 회피·치명·속성 피해·블록 확률·받는 피해 − 는 그 비율 그대로 더함.
+      //  표에 없는 줄(양방 방어구, 덤 체력 줄, 올스탯, 올속성, 블록 확률) = 옛 비율을 가운데로 ±15%.
       armorLines: {
-        normal: { def: { def: 0.12 }, spr: { spr: 0.12 }, both: { def: 0.05, spr: 0.05 }, hp: { hp: 0.12 }, dodge: { dodge: 0.02 } },
-        rare: { def: { def: 0.17, hp: 0.06 }, spr: { spr: 0.17, hp: 0.06 }, both: { def: 0.07, spr: 0.07, hp: 0.06 }, hp: { hp: 0.23 }, dodge: { dodge: 0.03, hp: 0.06 } },
-        epic: { def: { def: 0.22, hp: 0.08 }, spr: { spr: 0.22, hp: 0.08 }, both: { def: 0.09, spr: 0.09, hp: 0.08 }, hp: { hp: 0.3 }, dodge: { dodge: 0.04, hp: 0.08 } },
-      } as Record<string, Record<string, Record<string, number>>>,
+        normal: { def: { def: [0.1, 0.14] }, spr: { spr: [0.1, 0.14] }, both: { def: [0.043, 0.057], spr: [0.043, 0.057] }, hp: { hp: [0.1, 0.14] }, dodge: { dodge: [0.02, 0.02] } },
+        rare: { def: { def: [0.15, 0.19], hp: [0.051, 0.069] }, spr: { spr: [0.15, 0.19], hp: [0.051, 0.069] }, both: { def: [0.06, 0.08], spr: [0.06, 0.08], hp: [0.051, 0.069] }, hp: { hp: [0.2, 0.25] }, dodge: { dodge: [0.03, 0.03], hp: [0.051, 0.069] } },
+        epic: { def: { def: [0.2, 0.25], hp: [0.068, 0.092] }, spr: { spr: [0.2, 0.25], hp: [0.068, 0.092] }, both: { def: [0.077, 0.103], spr: [0.077, 0.103], hp: [0.068, 0.092] }, hp: { hp: [0.27, 0.33] }, dodge: { dodge: [0.04, 0.04], hp: [0.068, 0.092] } },
+      } as Record<string, Record<string, Record<string, readonly [number, number]>>>,
       //  장신구 = 일반·영웅·전설 (레어 없음 — 사용자 2026-12-05 "아니, 일반, 영웅, 전설로 가자. 일반은 진짜 일반, 영웅은 우라하라 상점이나 특수한 방식으로만, 전설은 제작만 가능하게").
-      //  옵션 1줄(accLines[옵션][일반·영웅] — 기획 초안 3-1 의 노말·영웅 값 그대로, 레어 칸만 뺌): stat = 능력치 하나(체력·힘·지능·방어·정신력, R × 비율) · allStat = 다섯 능력치 각각 · elem = 그 속성 피해 +비율 ·
+      //  옵션 1줄(accLines[옵션][일반·영웅] = [최소, 최대]): stat = 능력치 하나(체력·힘·지능·방어·정신력) · allStat = 다섯 능력치 각각 · elem = 그 속성 피해 ·
       //  allElem = 모든 속성 피해 · block = 장착한 블록 등장 확률 +%p(무기 코등이와 같은 칸 equippedBlockShareBonus — 하한 blockPool.basicShareFloor) · crit = 치명 확률. 옵션은 고르게 무작위(능력치 5 + 올스탯 + 속성 8 + 올속성 + 블록 + 치명)
       accLines: {
-        stat: [0.08, 0.14], allStat: [0.025, 0.045], elem: [0.05, 0.09], allElem: [0.02, 0.04], block: [0.02, 0.04], crit: [0.015, 0.03],
-      } as Record<string, readonly number[]>,
-      //  전설 기본 옵션(legendBase): 방어구 = 체력·방어·정신력 비율 + 회피형(armorDodge) 회피 · 장신구 = 능력치 1줄 stat · 올스탯(영왕의 신체)은 각 allStat(마스터 임시 — stat 의 1/3).
-      //  전설 랜덤 옵션 1줄(legendRandom): 방어구 풀 = 체력·방어·정신력 R × stat · 회피 dodge · 받는 피해 −taken / 장신구 풀 = accLines 영웅 값. 전설 특화 옵션 = 미구현
-      legendBase: { armor: { hp: 0.15, def: 0.1, spr: 0.1 } as Record<string, number>, armorDodge: 0.03, stat: 0.18, allStat: 0.06 },
-      legendRandom: { stat: 0.06, dodge: 0.02, taken: 0.03 },
-      /** 전설 공통 효과 3줄 (GDD 9-1 v6.425, 사용자 2026-12-07 "고유 효과는 그대로 갖고있고, 나머지 공통 효과를 3개 해서 그거 각각 변환, 세공, 강화할 수 잇게" — 옛 기본 옵션 + 랜덤 1줄 대체, 수치 provisional):
-       *  줄 = 효과 종류(방어구 풀 체력·방어·정신력·회피·받는 피해 − / 장신구 풀 = 장신구 옵션 전부) + 기본 수치. 기본 수치 = 기준값 × (range[0] ~ range[1] 사이 세공 굴림 q).
-       *  기준값: 방어구 = armorRef(옛 기본 옵션 비율 그대로 — 체력 0.15·방어 0.1·정신력 0.1·회피 0.03·받는 피해 0.03, 정수 능력치는 × R) · 장신구 = accLines 영웅 값.
-       *  색(노멀·레어·영웅·전설) = q 가 cuts 아래 몇 번째 구간인지 — 하위 40% · 30% · 20% · 10%. 줄 강화 0~maxUp, 단계마다 × (1 + upStep) 곱(복리 — 세공 값이 클수록 이득).
-       *  근거: 기준값 = 옛 기본 옵션 크기라 세 줄 평균 ≈ 옛 기본 옵션 + 랜덤 1줄, 범위 ±40% 는 전설 구간(상위 10%)이 노멀 평균보다 약 1.6배 */
+        stat: [[0.07, 0.09], [0.12, 0.16]], allStat: [[0.021, 0.029], [0.038, 0.052]], elem: [[0.04, 0.06], [0.08, 0.1]], allElem: [[0.017, 0.023], [0.034, 0.046]],
+        block: [[0.017, 0.023], [0.034, 0.046]], crit: [[0.01, 0.02], [0.025, 0.035]],
+      } as Record<string, readonly (readonly [number, number])[]>,
+      /** 전설 공통 효과 3줄 (GDD 9-1 v6.425, 사용자 2026-12-07 "고유 효과는 그대로 갖고있고, 나머지 공통 효과를 3개 해서 그거 각각 변환, 세공, 강화할 수 잇게"):
+       *  줄 = 효과 종류(방어구 풀 체력·방어·정신력·회피·받는 피해 − / 장신구 풀 = 장신구 옵션 전부) + 기본 수치. 기본 수치 = [최소, 최대] 안의 세공 굴림 q(0~1) 자리 (범위 = 사용자 2026-12-22 확정표, 올스탯·올속성·블록·받는 피해는 옛 범위 그대로).
+       *  색(노멀·레어·영웅·전설) = q 가 cuts 아래 몇 번째 구간인지 — 하위 40% · 30% · 20% · 10%. 줄 강화 0~maxUp, 단계마다 × (1 + upStep) 곱(복리 — 세공 값이 클수록 이득) */
       legendOpts: {
         count: 3,
-        range: [0.6, 1.4] as readonly [number, number],
+        armor: { hp: [0.09, 0.21], def: [0.06, 0.14], spr: [0.06, 0.14], dodge: [0.02, 0.04], taken: [0.018, 0.042] } as Record<string, readonly [number, number]>,
+        accessory: { stat: [0.08, 0.2], allStat: [0.027, 0.063], elem: [0.05, 0.13], allElem: [0.024, 0.056], block: [0.024, 0.056], crit: [0.02, 0.04] } as Record<string, readonly [number, number]>,
         cuts: [0.4, 0.7, 0.9] as readonly number[],
         maxUp: 10,
         upStep: 0.05,
-        armorRef: { hp: 0.15, def: 0.1, spr: 0.1, dodge: 0.03, taken: 0.03 } as Record<string, number>,
       },
       /** 장비 회피 합 상한 (+10%p — 초월자 기본 회피 10% 보다 크지 않게) */
       dodgeCap: 0.1,

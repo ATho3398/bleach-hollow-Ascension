@@ -22,17 +22,17 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'u
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
 describe('카드 목록 (200장 2)', () => {
-  it('일반 24(속성 8 × 3) → 강적 24 → 보스 3, 테스트 적 없음, 속성 순', () => {
+  it('일반 24(속성 8 × 3) + 종족 변형 9 → 강적 24 + 변형 9 → 보스, 테스트 적 없음, 속성 순', () => {
     const kinds = ENEMY_CARDS.map((c) => c.kind);
-    expect(kinds.filter((k) => k === 'normal')).toHaveLength(24);
-    expect(kinds.filter((k) => k === 'elite')).toHaveLength(24);
+    expect(kinds.filter((k) => k === 'normal')).toHaveLength(33);
+    expect(kinds.filter((k) => k === 'elite')).toHaveLength(33);
     expect(kinds.filter((k) => k === 'boss')).toHaveLength(BOSSES.length + 6); // C.565: 보스전 보스 6명이 스토리 보스 뒤에 (옛 BOSSES.length)
     expect(BOSSES.length).toBe(3);
-    expect(kinds.join(',')).toBe([...Array(24).fill('normal'), ...Array(24).fill('elite'), ...Array(9).fill('boss')].join(','));
+    expect(kinds.join(',')).toBe([...Array(33).fill('normal'), ...Array(33).fill('elite'), ...Array(9).fill('boss')].join(','));
     expect(ENEMY_CARDS.some((c) => c.id.startsWith('test-'))).toBe(false);
     expect(ENEMIES.filter((e) => e.testOnly).length).toBeGreaterThan(0);
     // 일반 첫 8칸 = 속성 순(노멀 → … → 허)의 짐승형, 강적 첫 칸 = 노멀 강공격형
-    const normals = ENEMY_CARDS.filter((c) => c.kind === 'normal');
+    const normals = ENEMY_CARDS.filter((c) => c.kind === 'normal' && !c.variant);
     expect(normals.slice(0, 3).map((c) => c.id)).toEqual(['normal-basic', 'normal-swift', 'normal-sturdy']);
     expect(normals.filter((_, i) => i % 3 === 0).map((c) => c.def.element)).toEqual([...ELEMENT_IDS]);
     expect(ENEMY_CARDS.filter((c) => c.kind === 'elite')[0]!.id).toBe('normal-heavy-seal');
@@ -40,7 +40,7 @@ describe('카드 목록 (200장 2)', () => {
     for (const n of [10, 20, 30, 40, 50]) expect(ENEMY_CARDS.some((c) => c.kind === 'boss' && c.id === towerFloor(n).bossId)).toBe(true);
   });
   it('강적·보스는 등급이 있고 일반은 없다 (198장 — 도감에서만 보인다)', () => {
-    for (const c of ENEMY_CARDS) expect(!!c.def.grade, c.id).toBe(c.kind !== 'normal');
+    for (const c of ENEMY_CARDS.filter((x) => !x.variant)) expect(!!c.def.grade, c.id).toBe(c.kind !== 'normal');
   });
 });
 
@@ -57,7 +57,7 @@ describe('집계 (200장 3·4)', () => {
     expect(dex['normal-basic']!.fresh).toBeUndefined();
     expect(markEnemyCardSeen(dex, 'normal-basic')).toBe(false);
     const c = enemyDexCounts(dex);
-    expect([c.found, c.total, c.byKind.normal.found, c.byKind.elite.total, c.byKind.boss.total]).toEqual([1, 57, 1, 24, 9]); // C.565: 보스전 보스 6명 (옛 51·3)
+    expect([c.found, c.total, c.byKind.normal.found, c.byKind.elite.total, c.byKind.boss.total]).toEqual([1, 75, 1, 33, 9]); // 종족 변형 18장 · C.565: 보스전 보스 6명 (옛 51·3)
   });
   it('흡수 종류별 횟수 (200장 9): 갈래 both·trait·stat + 놓아주기, 전투 기록 없이 흡수 기록만 있으면 이긴 전투 하나로, 글자는 종족 설정 이름 그대로 0 포함 자리 고정', () => {
     const dex: EnemyDex = {};

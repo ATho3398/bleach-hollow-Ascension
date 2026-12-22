@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { getMazeDungeon } from '../src/data/maze';
 import { isClickThrough, TUT_CLICK_THROUGH_MS } from '../src/ui/tutorialOverlay';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string): string => readFileSync(join(__dirname, '..', p), 'utf8');
 
@@ -18,7 +19,7 @@ describe('① 튜토리얼 미로: 출발 3걸음 뒤 갈림길', () => {
 });
 
 describe('② 안내 [확인] 뒤 갈림길이 저절로 골라지지 않는다', () => {
-  const v = read('src/ui/expeditionView.ts');
+  const v = uiSource('expeditionView');
   it('갈림길 안내를 닫으면 카드에 기기 ✓ 보호 — 다시 그려진 카드에도 같은 보호', () => {
     expect(v).toContain("showGuide(faction, 'first-junction', { pauseLabel: '안내 중', onDone: () => holdJunctionCards(JUNCTION_GUIDE_HOLD_MS) });");
     expect(v).toMatch(/sheetBox\.replaceChildren\(\.\.\.parts\);\s*applyJunctionHold\(\);/);
@@ -51,7 +52,7 @@ describe('③ 상자는 걷다가', () => {
     }
   });
   it('일반 모험: 갈림길을 고른 바로 다음 칸이 상자면 2걸음 걸은 뒤 상자가 나온다 (화면 연출)', () => {
-    const v = read('src/ui/expeditionView.ts');
+    const v = uiSource('expeditionView');
     expect(v).toContain('const CHEST_AFTER_PICK_STEPS = 2;');
     expect(v).toContain('const lead = justPicked ? CHEST_AFTER_PICK_STEPS * stepMs : 0;');
     expect(v).toMatch(/justPicked = true;[\s\S]{0,120}afterStep\(ev\);[\s\S]{0,40}justPicked = false;/);

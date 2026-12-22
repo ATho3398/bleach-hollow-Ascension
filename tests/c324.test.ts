@@ -1,4 +1,4 @@
-// C.324 (코딩232): 설정 기타 탭 글·버튼 겹침 — 버전 줄 한 번만 · 조작 칸이 줄어 단추가 설명 위로 넘치지 않게 · 넘치면 '▼ 더 있음'
+// C.324 (코딩232): 설정 기타 탭 글·버튼 겹침 — 버전 줄 한 번만 · 조작 칸이 줄어 단추가 설명 위로 넘치지 않게 · 넘치면 스크롤 화살표
 // 실제 겹침·잘림은 scripts/c324-proof.cjs 가 PC 844·폰 796·글자 1.15 × 처음 화면/둥지 설정 4탭에서 잰다 (docs/captures/c324/proof.json).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';

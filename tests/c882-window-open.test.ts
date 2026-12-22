@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { afterFirstPaint } from '../src/ui/bha/afterPaint';
 import { coveredByLayer, createRigPlayer, RIG_IDLE_WAIT_SLACK_MS } from '../src/ui/bha/rigAnim';
 import { HUMANOID, MOTIONS, MOTION_SETS, resolveMotions } from '../src/data/art/rig/pose';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -36,7 +37,7 @@ describe('afterFirstPaint', () => {
     expect(fn).toHaveBeenCalledTimes(1);
   });
   it('상태 화면: 아래쪽 묶음만 첫 화면 뒤에, 순서는 그대로(노력치 줄 뒤 피해 묶음, 맨 뒤 진화 정보)', () => {
-    const src = read('src/ui/lcdScreens.ts');
+    const src = uiSource('lcdScreens');
     const body = src.slice(src.indexOf('export function careView'), src.indexOf('function basisPanel'));
     expect(body).toContain('const lowerParts = ()');
     expect(body).toContain('rightScroll.append(stats);');

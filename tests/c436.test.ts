@@ -18,6 +18,7 @@ import {
 import { battleLabels, skillBlockLabel } from '../src/ui/labels';
 import { clearStory } from './helpers/storyClear';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiFiles, uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -178,7 +179,7 @@ describe('초월 특성 (GDD 12-4 v6.039)', () => {
   });
 
   it('형식 84: 83 → 84 = 이미 있는 초월자 트랙에 초월 특성 칸 (쉬는 트랙 포함), 캐릭터 트랙엔 없음', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(144) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(145) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     const s = ready();
     performFusion(s, 9000);
     testGrantTranscendent(s, 'zero-sage', 9500); // 두 번째 초월자 트랙 (지금 트랙이 됨)
@@ -186,7 +187,7 @@ describe('초월 특성 (GDD 12-4 v6.039)', () => {
     raw.meta.format = 83;
     for (const t of allTracks(raw)) delete t.evolution.transcendentTraits;
     const m = migrateSave(raw)!;
-    expect(m.meta.format).toBe(144); // C.919 형식 142 (옛 141) // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(145); // C.919 형식 142 (옛 141) // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     const tr = allTracks(m).filter((t) => t.transcendentId);
     expect(tr).toHaveLength(2);
     for (const t of tr) expect(t.evolution.transcendentTraits).toEqual([t.transcendentId]);
@@ -194,7 +195,7 @@ describe('초월 특성 (GDD 12-4 v6.039)', () => {
   });
 
   it('엔진은 데이터만 읽는다 (초월자 id 분기 없음)', () => {
-    for (const p of ['src/engine/evolution/evolution.ts', 'src/ui/evolutionPanel.ts', 'src/ui/lcdScreens.ts']) {
+    for (const p of ['src/engine/evolution/evolution.ts', 'src/ui/evolutionPanel.ts', ...uiFiles('lcdScreens')]) {
       expect(read(p)).not.toMatch(/'yhwach'|'aizen'|'ichigo'|'iron-tyrant'|'zero-sage'|'rift-wanderer'/);
     }
   });
@@ -226,11 +227,11 @@ describe('특성·블록 이름이 전투 기반을 따라감', () => {
     const fam = bf.families[0]!;
     expect(skillBlockLabel(battleLabels(bf), fam.id, 'attack')).toBe(fam.abbr);
     // 전투 화면이 기반 종족으로 이름을 읽는다 (호출부 전부 battleBasis 로)
-    const bv = read('src/ui/battleView.ts');
+    const bv = uiSource('battleView');
     expect(bv).toContain('const bf = opts.combatFaction ?? faction;');
     expect(bv).toContain('blockName(b, labels, bf.id, s.params)');
     expect(bv).toContain('...battleLabels(bf,');
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).not.toMatch(/formId: s(ave\?|0)\.evolution\.formId/);
     expect((app.match(/battleBasis\(/g) ?? []).length).toBeGreaterThanOrEqual(8);
     expect(FACTIONS.length).toBeGreaterThanOrEqual(2);

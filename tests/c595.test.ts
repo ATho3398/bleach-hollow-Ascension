@@ -11,13 +11,14 @@ import { enhanceWeapon, gainRefine, loadoutCarry, weaponLevelSum } from '../src/
 import { checkUnlocks } from '../src/game';
 import { guidePending } from '../src/engine/tutorial';
 import { unlockRule } from '../src/engine/unlocks';
+import { uiSource } from './helpers/uiSource';
 
 const W = BALANCE.provisional.weapon;
 const NOW = 1_800_000_000_000;
 const PHYS = { tierIndex: 3, formId: 't4:fire:physical' };
 
 describe('가방 탭 · 장비 카드 (GDD 9-1 ①·9-3 v6.297)', () => {
-  const chest = readFileSync('src/ui/lcdScreens.ts', 'utf8');
+  const chest = uiSource('lcdScreens');
   const equip = readFileSync('src/ui/equipView.ts', 'utf8');
   it('가방 위 탭 순서 = 무기 · 장비 · 슬롯 …', () => {
     const tabs = chest.match(/\{ id: 'weapon', label: '무기' \}, \{ id: 'gear'.*?\{ id: 'slots'/);
@@ -94,7 +95,7 @@ describe('부위 4개 강화 (GDD 9-1 ③)', () => {
 describe('해금 4단계 (GDD 9-1 v6.298)', () => {
   it('무기 = 4단계(tierIndex 3)부터 · 가방 무기 탭 잠김 한 줄', () => {
     expect(unlockRule('weapon')).toEqual({ tierIndex: 3 });
-    const chest = readFileSync('src/ui/lcdScreens.ts', 'utf8');
+    const chest = uiSource('lcdScreens');
     expect(chest).toContain("chestUi.tab === 'weapon' && !gateOpen(save, 'weapon')");
   });
 });
@@ -113,7 +114,7 @@ describe('형식 105 변환 (GDD 9-1 ④)', () => {
   });
 
   it('104 → 105: 트랙 무기 변환 · 넘친 각인석은 가방 · 이미 새 모양이면 그대로', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(144) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형식 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(SAVE_FORMAT_VERSION).toBe(145) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형식 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117) // C.663 형식 116 (옛 115) // C.661 형식 115 (옛 114) // C.659 형식 114 (옛 113) // C.657 형식 113 (옛 112) // C.650 형식 112 (옛 111) // C.648 형식 111 (옛 110) // C.618 형식 109 (옛 108) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(typeof SAVE_MIGRATIONS[104]).toBe('function');
     const a = engraveId('atk', 'rare');
     const b = engraveId('blockShare', 'epic');
@@ -123,7 +124,7 @@ describe('형식 105 변환 (GDD 9-1 ④)', () => {
     s.shared.engraves = { [a]: 1 };
     const coins0 = s.shared.tradeCoins as number, stones0 = s.shared.refineStones as number;
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.meta.format).toBe(144); // C.919 형식 142 (옛 141) // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형식 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
+    expect(m.meta.format).toBe(145); // C.919 형식 142 (옛 141) // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형식 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 // C.738 형식 126 (옛 125) // C.731 형식 123 (옛 122) // C.659 형식 114 (옛 113) // C.650 형식 112 (옛 111) // C.609 형식 108 (옛 107) // C.597 형식 106 (옛 105)
     expect(m.weapon).toEqual({ parts: { handle: 0, guard: 0, blade: 80 }, engraves: [a, b, a] }); // 옛 +8 → 105 칼날 8 → 127 ×10 = 80, 각인 10 → 100 → 132 각인 부위 삭제(C.796)
     expect([m.shared.tradeCoins - coins0, m.shared.refineStones - stones0]).toEqual([weaponCostTo(100).gold, weaponCostTo(100).stones]); // 각인 부위 +100 까지 쓴 재화 환급
     expect(m.shared.engraves).toEqual({ [a]: 1, [b]: 1 });

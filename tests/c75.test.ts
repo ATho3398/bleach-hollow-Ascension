@@ -23,6 +23,7 @@ import { defaultDifficulty, maxTierReached, migrateSave, newSaveData, performEvo
 import { difficultyDetail, difficultyInfo } from '../src/ui/planView';
 import { PATCH_LABEL, STAGE_LABEL } from '../src/version';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 useLegacyMigrations(); // 옛 형식 마이그레이션 시험 (C.120, GDD 61장)
 
@@ -308,7 +309,7 @@ describe('32-1 9번: 종족 분기 없음·표시 문구는 종족 설정', () =
     expect(pv).toContain("dataset.difficulty");
     expect(pv).toContain('MAX_DIFFICULTY');
     expect(pv).toContain('L.recommended');
-    expect(src('src/ui/lcdScreens.ts')).toContain('refStatOf(BALANCE.provisional.stats.tierTotals.length - 1)');
+    expect(uiSource('lcdScreens')).toContain('refStatOf(BALANCE.provisional.stats.tierTotals.length - 1)');
   });
 });
 

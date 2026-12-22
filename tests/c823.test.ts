@@ -1,6 +1,7 @@
 // C.823 (GDD 4-4·5-7·9-2·9-3 v6.541): 0개여도 탭·칸 그대로 · 특식 줄 그림 1.5배(줄 높이 같음) · 같은 창 다시 열기 = 애니메이션 없음 · 재료 = 블록 카드
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -19,10 +20,10 @@ describe('① 0개여도 탭·칸 그대로', () => {
 
 describe('① 전투·바퀴 끝 소모품 고르기도 0개면 창 안 \'없음\'', () => {
   it('전투 [소모품] 빈 칸 고르기 · 바퀴 끝 소모품 칸 버튼', () => {
-    const b = read('src/ui/battleView.ts');
+    const b = uiSource('battleView');
     expect(b).toContain("body: options.length === 0 ? '넣을 전투 소모품이 없습니다.'");
     expect(b).not.toContain("title: '넣을 전투 소모품이 없다'");
-    const a = read('src/ui/app.ts');
+    const a = uiSource('app');
     expect(a).toContain('canChange: () => !!save,');
     expect(a).toContain("body: opts.length === 0 ? '넣을 전투 소모품이 없습니다.'");
   });

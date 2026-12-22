@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { getFaction } from '../src/data/factions';
 import { stageTitle } from '../src/ui/resultView';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const rule = (css: string, sel: string) => css.slice(css.indexOf(`${sel} {`), css.indexOf('}', css.indexOf(`${sel} {`)) + 1);
@@ -36,7 +37,7 @@ describe('알림 띠 (GDD 43장 1·2번)', () => {
     expect(ts).toContain('st.queue.push(show)');
   });
   it('새 트랙 알림도 같은 showToast 를 쓴다', () => {
-    expect(read('src/ui/app.ts')).toMatch(/eyebrow: '새 트랙'[\s\S]*showToast\(n, i/);
+    expect(uiSource('app')).toMatch(/eyebrow: '새 트랙'[\s\S]*showToast\(n, i/);
   });
 });
 

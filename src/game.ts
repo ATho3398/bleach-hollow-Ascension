@@ -74,7 +74,9 @@ import { newSortieSlots, sanitizeSortie, SORTIE_IDS } from './engine/sortie';
 import { defaultAutoAbsorbOptions, sanitizeAutoAbsorbOptions, type AutoAbsorbOptions } from './engine/absorb/auto';
 import { newWeaponState, sanitizeWeapon, isEngraveId, legacyWeapon, oldEngraveGrade, rollEngrave, weaponCostTo, ENGRAVE_SLOTS, WEAPON_LEVEL_SCALE_126, WEAPON_SPOTS, type WeaponState } from './engine/weapon';
 import { gainEngrave, gainRefine } from './weapon';
-import { applyRoll, convertOldLegendary, gearFull, grantGear, legendRoll, newGearState, rollGear, rollGrade, sanitizeGear, sellGold, type GearState } from './engine/gear';
+import { sanitizeWornTitle } from './titleWear';
+import { uniqueRiskMult } from './engine/combat/legendUnique';
+import { applyRoll, convertOldLegendary, gearFull, grantGear, legendOptsLines, legendRoll, midStatsOf, newGearState, rollGear, rollGrade, sanitizeGear, sellGold, type GearState } from './engine/gear';
 import { GEAR_ITEM_KINDS, getGearLegend, isGearGrade, isGearItemKind, isGearKind, STARTER_GEAR, type GearKind, type GearGrade } from './data/gear';
 import { getStage, STAGES } from './data/adventure';
 import { applyUnlocks, featureUnlocked, newUnlockState, sanitizeUnlocks, UNLOCK_GUIDES, type FeatureId, type UnlockProgress, type UnlockState } from './engine/unlocks';
@@ -88,7 +90,8 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 144; // C.936 (GDD 16-4 v6.654): 필드 모양은 그대로 — 문서 한도를 넘는 클라우드 슬롯은 조각 문서를 가리킨다(cloudParts `bhp1:`). 옛 앱이 '더 새 버전' 으로 막히게 번호만. 143 → 144 변환 SAVE_MIGRATIONS[143](할 일 없음)
+export const SAVE_FORMAT_VERSION = 145; // C.941 (GDD 9-1·11-3 v6.658): 장비 능력치 줄 = 내 능력치의 % · 단 칭호 칸(titleWorn, 선택). 144 → 145 변환 SAVE_MIGRATIONS[144](migratePercentGear)
+// 이전: SAVE_FORMAT_VERSION = 144; // C.936 (GDD 16-4 v6.654): 필드 모양은 그대로 — 문서 한도를 넘는 클라우드 슬롯은 조각 문서를 가리킨다(cloudParts `bhp1:`). 옛 앱이 '더 새 버전' 으로 막히게 번호만. 143 → 144 변환 SAVE_MIGRATIONS[143](할 일 없음)
 // 이전: SAVE_FORMAT_VERSION = 143; // C.934 (GDD 16-4 v6.652): 필드 모양은 그대로 — 클라우드 슬롯 원문을 묶어 올린다(cloudPack `bhz1:`). 묶은 꼴을 모르는 옛 앱이 '더 새 버전' 으로 막히게 번호만 올렸다. 142 → 143 변환 SAVE_MIGRATIONS[142](할 일 없음)
 // 이전: SAVE_FORMAT_VERSION = 142; // C.919 (GDD 4절 v6.635): 특식 잔칫상(feast) 삭제. 141 → 142 변환 SAVE_MIGRATIONS[141](가진 잔칫상·받을 보상·진행 중 원정의 잔칫상 → 영력 차(tonic) 같은 개수, 런 로그는 그대로)
 // 이전: SAVE_FORMAT_VERSION = 141; // C.915 (GDD 3-5 v6.631): 둥지 overfeedCount·overfed(과식 셈·다음 모험 최대 체력 −, 옛 먹이 한도 대체). 140 → 141 변환 SAVE_MIGRATIONS[140](두 트랙 0·false)
@@ -205,6 +208,8 @@ export interface SaveData {
   runLog: RunLog;
   /** 칭호 해금 목록 (C.14, 형식 8): 한 번 해금하면 영구. 해금 시각·시점·스냅샷 포함 */
   titles: UnlockedTitle[];
+  /** 단 칭호 id (GDD 11-3, 형식 143 — 슬롯 공유). 안 달았으면 칸 없음. 규칙은 titleWear.ts */
+  titleWorn?: string;
   /** 원정 중간 저장 (GDD 14-1, C.13). 완료된 런 로그와 섞이지 않는 별도 영역. 원정이 끝나면(귀환·패배) 비운다 */
   activeExpedition: ExpeditionSnapshot | null;
   /** 도움말 플래그 (C.19, 형식 11): 첫 플레이 튜토리얼을 봤는가. 이전 세이브는 false 로 올려 한 번 보여 준다 */
@@ -2416,7 +2421,9 @@ export function checkTitles(save: SaveData, trigger: TitleTrigger, nowMs: number
   const stats = currentStats(e, save.factionId, statBonusOf(save).total);
   const statTotal = STAT_IDS.reduce((a, k) => a + stats[k], 0);
   const live = { lineageKinds: e.formHistory.map((id) => tryGetForm(id)?.label.kind).filter((k): k is NonNullable<typeof k> => k !== undefined), tier: e.tierIndex + 1, statTotal };
-  const fresh = unlockTitles({ ...save.runLog, fusions: save.slotLog?.fusions ?? [] }, { ...save, titles: save.titles, live }, defs, trigger, nowMs);
+  // 장비·칭호는 슬롯 공유라 전설 제작 기록은 다른 트랙 것도 읽는다 (칭호 '슈퍼 부대장')
+  const smith = [save.runLog, ...(save.otherTracks ?? []).map((t) => t.runLog)].flatMap((l) => l?.smith ?? []).filter((r) => r.kind === 'craft');
+  const fresh = unlockTitles({ ...save.runLog, smith, fusions: save.slotLog?.fusions ?? [] }, { ...save, titles: save.titles, live }, defs, trigger, nowMs);
   // 런 로그 (GDD 9장): 칭호 해금 순간의 트랙 상태 — 특별 태그(최초의 호로 등) 지급 기록
   for (const d of fresh) (save.runLog.titleUnlocks ??= []).push({ at: nowMs, titleId: d.id, factionId: save.factionId, trigger, tierIndex: e.tierIndex, formHistory: [...e.formHistory], statTotal });
   return fresh;
@@ -2779,8 +2786,8 @@ export function liberationAccess(save: Pick<SaveData, 'training'>): { usable: tr
 }
 
 /** 원정 밖 전투(등급전·연습)에서 해방이 끝나며 오른 리스크를 둥지 게이지에 더한다 (원정 전투는 finishBattle 이 원정 게이지에) */
-export function settleLiberationRisk(save: SaveData, s: Pick<CombatState, 'liberation'>): void {
-  if (s.liberation.risk > 0) save.nest.risk = Math.min(BALANCE.provisional.risk.limit, save.nest.risk + s.liberation.risk);
+export function settleLiberationRisk(save: SaveData, s: Pick<CombatState, 'liberation'> & { params?: Pick<CombatState['params'], 'unique'> }): void {
+  if (s.liberation.risk > 0) save.nest.risk = Math.min(BALANCE.provisional.risk.limit, save.nest.risk + s.liberation.risk * uniqueRiskMult(s.params?.unique));
 }
 
 /** 수련 한 판 결과를 세이브에 반영한다 (GDD 22-5): 수련권 1장, 수련치·노력치·둥지 비용, 런 로그, 완료면 칭호 평가. 시작 가능 여부는 부르는 쪽이 trainingGate 로 먼저 본다 */
@@ -3348,6 +3355,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   142: () => {},
   // 143 → 144 (C.936, GDD 16-4 v6.654): 기기 세이브는 그대로 — 클라우드 조각 문서(cloudParts)를 모르는 옛 앱을 막으려 번호만
   143: () => {},
+  // 144 → 145 (C.941, GDD 9-1 v6.658): 장비 능력치 줄 = 내 능력치의 % — 노말~영웅은 같은 종류·등급 범위의 가운데 값으로. 전설은 줄마다 굴린 위치(q)를 그대로 두고 값만 새 범위로(sanitizeGear). 단 칭호 칸은 없으면 안 단 것
+  144: (save) => migratePercentGear(save),
   133: (save) => forEachTrack(save, (t) => { if (isRec(t.build) && Array.isArray(t.build.slots) && Array.isArray(t.build.owned) && isRec(t.evolution)) syncTrackFormMain(t); }), // C.798 메인 블록 1번 칸
 };
 
@@ -3679,6 +3688,29 @@ export function migrateUniqueWeapon(save: SaveData): void {
     const tr = t as unknown as Record<string, unknown>;
     if (!isRec(tr.weapon)) tr.weapon = newWeaponState();
     if (isRec(tr.runLog) && !Array.isArray(tr.runLog.weapon)) tr.runLog.weapon = [];
+  });
+}
+
+/** 형식 142 → 143: 보관함과 원정 중간 저장(트랙마다)의 아직 안 받은 드롭을 % 줄로. 원정이 들고 있는 장비 합계(exp.gear)는 옛 고정값 그대로 끝까지 쓴다 */
+export function migratePercentGear(save: SaveData): void {
+  const conv = (v: unknown): void => {
+    if (!isRec(v) || (v.kind !== 'armor' && v.kind !== 'accessory') || v.grade === 'legendary') return;
+    const { extra: _x, ...rest } = v; // 옛 랜덤 옵션 줄(지금은 없음)도 새 줄로 합쳐진다
+    v.stats = midStatsOf({ ...rest, stats: isRec(v.stats) ? v.stats : {} } as unknown as Parameters<typeof midStatsOf>[0]);
+    delete v.extra;
+  };
+  const g = isRec(save.shared as unknown) ? (save.shared as unknown as Record<string, unknown>).gear : null;
+  if (isRec(g) && Array.isArray(g.items)) g.items.forEach(conv);
+  forEachTrack(save, (t) => {
+    const ae = (t as { activeExpedition?: unknown }).activeExpedition;
+    const exp = isRec(ae) && isRec(ae.exp) ? ae.exp : isRec(ae) ? ae : null;
+    if (!exp || !Array.isArray(exp.gearFinds)) return;
+    for (const f of exp.gearFinds) {
+      if (!isRec(f) || !isRec(f.roll)) continue;
+      conv(f.roll);
+      const r = f.roll;
+      if (r.grade === 'legendary' && Array.isArray(r.opts) && (r.kind === 'armor' || r.kind === 'accessory')) r.stats = legendOptsLines(r.kind, r.opts as Parameters<typeof legendOptsLines>[1]);
+    }
   });
 }
 
@@ -4483,6 +4515,7 @@ function repairCore(save: SaveData): boolean {
     ? { collection: isRec(t.collection) ? t.collection as Record<string, number> : newTileStock().collection, presets: sanitizeTilePresets(t.presets, FACTIONS.map((f) => f.id)), unlocked: t.unlocked === true, draws: nonNegInt(t.draws) }
     : newTileStock();
   save.titles = Array.isArray(save.titles) ? save.titles : [];
+  if (save.titleWorn !== undefined) sanitizeWornTitle(save);
   if (!Array.isArray(save.formDex)) save.formDex = [...(Array.isArray(save.evolution?.formHistory) ? save.evolution.formHistory : [])];
   return isTrackShape(save);
 }

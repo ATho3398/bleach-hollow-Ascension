@@ -9,6 +9,7 @@ import { STAT_IDS, type Stats } from '../src/data/schema';
 import { addEv, baseStatsOf, currentStats, effectiveCarry, evCaps, evCapsOf, evGainMultOfTier, evoEffortOf, evTotal, newEvolution, statAttackSecondsOf, type EvolutionState } from '../src/engine/evolution';
 import { newSaveData } from '../src/game';
 import { speedCapLine } from '../src/ui/lcdScreens';
+import { uiSource } from './helpers/uiSource';
 
 const SX = BALANCE.provisional.stats;
 const zero = (): Stats => Object.fromEntries(STAT_IDS.map((s) => [s, 0])) as Stats;
@@ -118,7 +119,7 @@ describe('속도 상한 두 겹 (GDD 7절 v6.263)', () => {
     const s = newSaveData('hollow', 1);
     expect(speedCapLine(s, 'aspd')).toBe('능력치만 끝 0.50초 · 능력치 999 + 지금 특성·장비 0.50초 · 모든 수 끝 0.30초');
     expect(speedCapLine(s, 'bspd')).toMatch(/^능력치만 끝 1\.70초 · 능력치 999 \+ 지금 특성·장비 [0-9.]+초 · 모든 수 끝 1\.00초$/);
-    const src = readFileSync('src/ui/lcdScreens.ts', 'utf8');
+    const src = uiSource('lcdScreens');
     expect(src).toContain("if (id === 'aspd' || id === 'bspd') lines.push(speedCapLine(save, id));");
     expect(src).toContain('노력치 총력(이 단계 최대, 계승 포함)');
   });

@@ -8,6 +8,7 @@ import { createCombat, defaultCombatParams, duelAllows, foeExecuteLineOf, parseD
 import { getFaction } from '../src/data/factions';
 import { holderEnemy } from '../src/engine/rank';
 import { duelRuleView } from '../src/ui/duelRuleText';
+import { uiSource } from './helpers/uiSource';
 
 const holder = (n: number) => RANK_HOLDERS.find((h) => h.rank === n)!;
 const rule = (n: number) => duelRuleOfHolder(holder(n).id)!;
@@ -112,7 +113,7 @@ describe('다른 전투는 그대로', () => {
     expect(JSON.stringify(a)).toBe(before);
   });
   it('규칙은 runRankBattle 에서만 켠다 · 엔진에 번호·종족 분기 없음', () => {
-    const app = readFileSync('src/ui/app.ts', 'utf8');
+    const app = uiSource('app');
     expect(app.match(/withDuelRule\(/g)).toHaveLength(1);
     expect(readFileSync('src/engine/combat/duelRule.ts', 'utf8')).not.toMatch(/hollow|shinigami|rank-holder/);
     const K = BALANCE.provisional.adventure.content.rank;

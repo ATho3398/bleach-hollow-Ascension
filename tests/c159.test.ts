@@ -3,12 +3,13 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import hollow from '../src/data/factions/hollow.json';
 import shinigami from '../src/data/factions/shinigami.json';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
 describe('C.159 A2 보관함 슬롯 오른쪽 창', () => {
   it('두 열/한 열 전환(오른쪽 열 hidden)을 슬롯 탭 분기보다 먼저 맞춘다', () => {
-    const t = read('src/ui/lcdScreens.ts');
+    const t = uiSource('lcdScreens');
     const hide = t.indexOf('page.right.hidden = oneCol');
     const slots = t.indexOf("if (chestUi.tab === 'slots')");
     expect(hide).toBeGreaterThan(0);

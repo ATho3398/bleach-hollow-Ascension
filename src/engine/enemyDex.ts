@@ -7,6 +7,7 @@ import { BOSS_RUSH } from '../data/bossRush';
 import { BOSSES } from '../data/bosses';
 import { ELEMENT_IDS } from '../data/elements';
 import { ENEMIES, enemyPatternKind } from '../data/enemies';
+import { parseVariantId, raceVariant, VARIANT_RACES } from '../data/enemies/races';
 import { ENEMY_PATTERN_KINDS, type EnemyDef } from '../data/schema';
 import { absorbModeOf, type RunLog } from './runLog';
 
@@ -48,6 +49,8 @@ export interface EnemyCard {
   id: string;
   kind: EnemyCardKind;
   def: EnemyDef;
+  /** 종족 변형 카드 (탑·요일던전 — '사신 대원' 등): 속성이 여러 가지라 카드 하나로 모은다 (GDD 6-7) */
+  variant?: true;
 }
 
 export const ENEMY_CARD_KINDS: readonly EnemyCardKind[] = ['normal', 'elite', 'boss'];
@@ -63,6 +66,22 @@ const patternOrder = (def: EnemyDef) => {
 /** 속성 순 → 패턴 순 (basic·swift·sturdy / heavy-seal·heavy-chain·stance) → 데이터 순 */
 const byElementThenPattern = (a: EnemyDef, b: EnemyDef) => elementOrder(a.element) - elementOrder(b.element) || patternOrder(a) - patternOrder(b);
 
+/** 종족 변형 카드: 종족 × 패턴마다 한 장 (그 패턴의 첫 적을 본보기로) */
+function variantCards(cls: 'normal' | 'elite', real: readonly EnemyDef[]): EnemyCard[] {
+  return VARIANT_RACES.flatMap((race) => ENEMY_PATTERN_KINDS.flatMap((kind): EnemyCard[] => {
+    const base = real.find((e) => e.class === cls && enemyPatternKind(e) === kind);
+    return base ? [{ id: variantCardId(race, kind), kind: cls, def: raceVariant(base, race), variant: true }] : [];
+  }));
+}
+const variantCardId = (race: string, kind: string): string => `race-${race}-${kind}`;
+
+/** 전투한 적 id → 도감 카드 id: 종족 변형('<적 id>@<종족>')은 종족 × 패턴 카드로, 나머지는 그대로 */
+export function dexCardIdOf(enemyId: string): string {
+  const v = parseVariantId(enemyId);
+  const base = v ? ENEMIES.find((e) => e.id === v.base) : undefined;
+  return v && base ? variantCardId(v.race, enemyPatternKind(base)) : enemyId;
+}
+
 function buildCards(): EnemyCard[] {
   const real = ENEMIES.filter((e) => !e.testOnly);
   const normal = real.filter((e) => e.class === 'normal').slice().sort(byElementThenPattern);
@@ -70,7 +89,9 @@ function buildCards(): EnemyCard[] {
   const bosses = BOSSES.slice().sort((a, b) => elementOrder(a.enemy.element) - elementOrder(b.enemy.element));
   return [
     ...normal.map((def): EnemyCard => ({ id: def.id, kind: 'normal', def })),
+    ...variantCards('normal', real),
     ...elite.map((def): EnemyCard => ({ id: def.id, kind: 'elite', def })),
+    ...variantCards('elite', real),
     ...bosses.map((b): EnemyCard => ({ id: b.id, kind: 'boss', def: b.enemy })),
     // 보스전 보스 6명 (C.565, GDD 6-16 v6.246 '보스 도감·이름은 데이터'): 스토리 보스 뒤, 보스전 순서
     ...BOSS_RUSH.map((b): EnemyCard => ({ id: b.id, kind: 'boss', def: b.enemy })),
@@ -93,6 +114,7 @@ export const emptyAbsorbs = (): Record<AbsorbKind, number> => ({ both: 0, trait:
 
 /** 전투 하나를 도감에 더한다. 도감 카드가 아닌 적(테스트 적 등)은 무시. 처음 만난 카드는 '새' 표시 */
 export function noteEnemyBattle(dex: EnemyDex, enemyId: string, won: boolean, where: string | null, nowMs: number): EnemyDexEntry | null {
+  enemyId = dexCardIdOf(enemyId);
   if (!CARD_IDS.has(enemyId)) return null;
   let e = dex[enemyId];
   if (!e) e = dex[enemyId] = { seen: 0, kills: 0, absorbs: emptyAbsorbs(), where, firstAt: nowMs, fresh: true };
@@ -103,6 +125,7 @@ export function noteEnemyBattle(dex: EnemyDex, enemyId: string, won: boolean, wh
 
 /** 흡수 화면의 선택 하나를 더한다 (200장 9): mode = 흡수 갈래, null = 놓아주기. 전투 기록이 아직 없으면(옛 기록 순서 등) 이긴 전투 하나로 친다 */
 export function noteEnemyAbsorb(dex: EnemyDex, enemyId: string, mode: 'both' | 'trait' | 'stat' | null, nowMs: number): EnemyDexEntry | null {
+  enemyId = dexCardIdOf(enemyId);
   if (!CARD_IDS.has(enemyId)) return null;
   const e = dex[enemyId] ?? noteEnemyBattle(dex, enemyId, true, null, nowMs)!;
   e.absorbs ??= emptyAbsorbs();

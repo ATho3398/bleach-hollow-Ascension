@@ -38,7 +38,7 @@ describe('moreSides — 더 있는 쪽에만', () => {
 
 describe('끌어서 넘기기', () => {
   it('마우스 끌기는 게임 전체에 한 번 단다 (화면마다 달지 않음)', () => {
-    expect(read('src/ui/app.ts')).toContain('installMouseDragScroll();');
+    expect(read('src/ui/app/core.ts')).toContain('installMouseDragScroll();');
     expect(read('src/ui/bha/dragdrop.ts')).toContain('isDragScrolling()');
   });
   it('회전한 세로 폰에서 손가락 스크롤을 막는 overflow-x/y: hidden + 반대 축 auto 조합이 없다', () => {

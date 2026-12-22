@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { isHiddenElement, nextCellIsElite, warningBandToken, warningKind, warningLine, warningMs, WARNING_MS, WARNING_REDUCED_MS } from '../src/ui/warningLogic';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const enemy = (c: string) => ({ class: c });
@@ -43,7 +44,7 @@ describe('76장 강적 조우 WARNING', () => {
   });
 
   it('연결: 전투 직전 경고 → 끝나면 전투(엔진 변경 없음), 종족 분기 없음, 토큰만', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain('warningKind(p, Boolean(exp.tutorial))');
     expect(app).toContain('playWarning(');
     expect(app).toContain('beginBattle(faction, exp)');
@@ -51,7 +52,7 @@ describe('76장 강적 조우 WARNING', () => {
     expect(view).not.toMatch(/hollow|shinigami|faction\.id\s*===/);
     expect(view).toContain('bha-warn__skip');
     expect(view).toContain('registerLayer(');
-    expect(read('src/ui/expeditionView.ts')).toContain('nextCellIsElite(exp)');
+    expect(uiSource('expeditionView')).toContain('nextCellIsElite(exp)');
     const css = read('src/ui/bha/warning.css');
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(css).not.toMatch(/rgb\(/);

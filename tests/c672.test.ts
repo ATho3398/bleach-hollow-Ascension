@@ -9,6 +9,7 @@ import { extraDamageOf } from '../src/engine/evolution';
 import { newTestSave, setExtraDamage, resetStats } from '../src/engine/testMode';
 import { SAVE_FORMAT_VERSION, SAVE_MIGRATIONS } from '../src/game';
 import { statusHitStats } from '../src/home';
+import { uiSource } from './helpers/uiSource';
 
 useImmediateHits();
 const read = (p: string) => readFileSync(p, 'utf8');
@@ -94,7 +95,7 @@ describe('테스트 입력 · 세이브', () => {
     expect(s.evolution.testExtraDamage).toBeUndefined();
   });
   it('형식 117 · 116 → 117 구조 보정 없음', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(144) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117)
+    expect(SAVE_FORMAT_VERSION).toBe(145) // C.919 형식 142 (옛 141) // C.915 형식 141; // C.820 형식 135 (옛 134) // C.798 형식 134 (옛 133) // C.792 형式 132 (옛 131) // C.777 형식 131 (옛 130) // C.767 형식 130 (옛 129) // C.755 형식 129 (옛 128) // C.751 형식 128 (옛 127) // C.748 형식 127 (옛 126) // C.738 형식 126 (옛 125) // C.732 형식 124 (옛 123) // C.731 형식 123 (옛 122) // 코딩 F 형식 122 (옛 121) // C.702 형식 121 (옛 120) // C.680 형식 118 (옛 117)
     expect(typeof SAVE_MIGRATIONS[116]).toBe('function');
   });
 });
@@ -108,7 +109,7 @@ describe('상태 화면 피해 묶음 (GDD 14 v6.399)', () => {
     expect(h.basic.critMul).toBeCloseTo(BALANCE.provisional.combat.critMultiplier);
   });
   it('속성 피해 한 줄(내 속성) + [일반 공격 | 블록] 5줄씩, 속성 8칸 줄 나열 없음', () => {
-    const lcd = read('src/ui/lcdScreens.ts');
+    const lcd = uiSource('lcdScreens');
     expect(lcd).toContain("h('span', 'bha-statrow__name', '속성 피해')");
     expect(lcd).not.toContain('elementDamageRows(');
     for (const n of ["'증가 데미지'", "'추가 데미지'", "'치명타 확률'", "'치명타 데미지'"]) expect(lcd).toContain(n);

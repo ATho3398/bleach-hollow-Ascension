@@ -1,14 +1,15 @@
 // C.203 (GDD 129-1): 튜토리얼 흐름에서 저절로 뜨는 안내 카드 = 회색 덮개 없음(다시 보기만 덮개) · 공간 화면 '방으로 돌아가기' = 왼쪽 위 같은 자리
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { uiSource } from './helpers/uiSource';
 
 const src = (p: string) => readFileSync(p, 'utf8');
 
 describe('129-1 1 튜토리얼 안내 카드 회색 덮개 없음', () => {
   const ov = src('src/ui/tutorialOverlay.ts');
   const guide = src('src/ui/guideView.ts');
-  const app = src('src/ui/app.ts');
-  const battle = src('src/ui/battleView.ts');
+  const app = uiSource('app');
+  const battle = uiSource('battleView');
   const css = src('src/ui/bha/screens-lcd.css');
   it('덮개는 도움말에서 직접 연 다시 보기(replay)일 때만 — 기본은 is-nodim', () => {
     expect(ov).toContain("if (opts.replay && !opts.script) layer.dataset.replay = '';");

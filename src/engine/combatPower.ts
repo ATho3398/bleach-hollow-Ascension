@@ -50,6 +50,20 @@ function critExpectOf(p: CombatParams): number {
   return 1 + chance * Math.max(0, p.critMultiplier - 1);
 }
 
+/** 고유 효과(전설·칭호) 어림 몫: 주는 피해 배율 · 받는 피해 배율. 회피는 켜진 확률 그대로 */
+function uniqueRatios(p: CombatParams): { dealt: number; taken: number } {
+  const u = p.unique;
+  if (!u) return { dealt: 1, taken: 1 };
+  const U = CP.unique;
+  const race = (m: Record<string, number>) => Object.entries(m).reduce((a, [k, v]) => a + v * (U.raceShare[k] ?? 0), 0);
+  const match = u.matchup ? Math.max(0, u.matchup.strong - p.strongMultiplier) + Math.max(0, u.matchup.weak - p.weakMultiplier) : 0;
+  const dealt = 1 + u.dealt + race(u.raceDealt) + race(u.raceExtra) + u.lowHp * U.lowHp + (u.hurt ? u.hurt.per * u.hurt.max * U.hurt : 0) + (u.riskLow && u.risk <= u.riskLow.at ? u.riskLow.dealt : 0)
+    + (u.chainNext?.dealt ?? 0) * U.chainNext + u.evadeNext * U.evadeNext + u.repeat * U.repeat + u.ownShare * U.ownShare + (u.critSpawnSeconds ? U.critSpawn : 0) + match * U.matchup
+    + u.releaseSeconds * U.releaseSecond + Math.max(0, u.voidMult - 1) * U.voidMult;
+  const taken = Math.max(0.05, 1 - race(u.raceTaken) - u.heavyTaken * U.heavy - (u.survive ? U.survive : 0) - u.dodge);
+  return { dealt, taken };
+}
+
 /** 전투력 세 쪽과 합 (params = 원정 전투와 같은 식으로 만든 전투 수치) */
 export function combatPowerParts(params: Partial<CombatParams>): CombatPowerParts {
   const p: CombatParams = { ...defaultCombatParams(), ...params };
@@ -62,14 +76,15 @@ export function combatPowerParts(params: Partial<CombatParams>): CombatPowerPart
   const lo = r(Math.min(st.atk, st.int) / w);
   const statPart = hi ** CP.attack.hiWeight * lo ** (1 - CP.attack.hiWeight);
   const crit = critExpectOf(p) / ref.crit;
-  const dealt = (p.attackPowerMultiplier ?? 1) * (p.playerPowerMultiplier ?? 1);
+  const uq = uniqueRatios(p);
+  const dealt = (p.attackPowerMultiplier ?? 1) * (p.playerPowerMultiplier ?? 1) * uq.dealt;
   const x = p.extraDamage ?? { basic: 0, block: 0 };
   const extra = 1 + Math.max(0, (x.basic + x.block) / 2);
   const elemMax = Math.max(0, ...Object.values(p.elementDamage ?? {}).map((v) => (Number.isFinite(v) ? v : 0)));
   const elem = 1 + (elemMax / 100) * CP.attack.elementWeight;
   const attack = r(statPart * (crit * dealt * extra * elem + Math.max(0, p.hogyokuDamage ?? 0)));
   // 체력: 최대 체력 · 방어 · 정신력 (받는 피해 배율은 두 막기 능력치에 곱한다)
-  const taken = Math.max(0.05, p.damageTakenMultiplier ?? 1);
+  const taken = Math.max(0.05, (p.damageTakenMultiplier ?? 1) * uq.taken);
   const H = CP.health;
   const health = r(maxHpOf(p) / ref.hp) ** H.hp * r(st.def / w / taken) ** H.def * r(st.spr / w / taken) ** H.spr;
   // 속도: 기준 간격 ÷ 내 간격

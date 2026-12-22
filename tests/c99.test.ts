@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   enterFullscreen, enterFullscreenOnStart, FULLSCREEN_START_KEY, fullscreenSupported, isFullscreen, loadFullscreenStart, saveFullscreenStart, toggleFullscreen, watchFullscreen,
 } from '../src/ui/fullscreen';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -130,7 +131,7 @@ describe('시작할 때 전체 화면 (GDD 46장 2번)', () => {
     expect(doc.documentElement.requestFullscreen).not.toHaveBeenCalled();
   });
   it('시작 화면의 이어하기·새로 시작·불러오기 세 버튼이 모두 연동되어 있고, 세이브엔 넣지 않는다', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app.match(/enterFullscreenOnStart\(store\)/g)?.length).toBe(3);
     expect(read('src/game.ts')).not.toMatch(/fullscreen/i);
   });
@@ -153,6 +154,6 @@ describe('실제 상태 따라가기 · 화면 크기 다시 계산 (GDD 46장 3
     vi.useRealTimers();
   });
   it('app 이 시작할 때 watchFullscreen 을 켠다', () => {
-    expect(read('src/ui/app.ts')).toContain('watchFullscreen();');
+    expect(uiSource('app')).toContain('watchFullscreen();');
   });
 });

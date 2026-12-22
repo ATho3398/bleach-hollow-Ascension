@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { coverTutorials, onTutorialCover, resetTutorialCoverForTest, tutorialsCovered } from '../src/ui/bha/overlayHost';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const fakeEl = () => ({ isConnected: true }) as unknown as Element & { isConnected: boolean };
@@ -61,14 +62,14 @@ describe('194-1·2 튜토리얼 오버레이가 덮임을 따른다 (모든 튜�
 
 describe('194-3 덮는 창 전수', () => {
   it('전투 일시정지 (앱 이탈 C.193 자동 일시정지도 같은 setPaused) — [계속]이면 덮개가 풀린다', () => {
-    const bv = read('src/ui/battleView.ts');
+    const bv = uiSource('battleView');
     expect(bv).toContain('const uncover = coverTutorials(ov);');
     expect(bv).toMatch(/off\(\);\n\s+uncover\(\);/);
   });
   it('설정 창·새 버전 알림·화면 돌림 멈춤·처음 화면 확인', () => {
     expect(read('src/ui/settingsView.ts')).toContain('uncover = coverTutorials(layer);');
     expect(read('src/ui/updateBanner.ts')).toContain('uncover = coverTutorials(layer);');
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain('const uncover = coverTutorials(layer); // 튜토리얼 카드·강조 틀은 이 멈춤 창 동안 숨는다');
     expect(app).toContain("uncover = coverTutorials([...getOverlayHost().querySelectorAll('.bha-confirm')].pop() ?? null);");
   });

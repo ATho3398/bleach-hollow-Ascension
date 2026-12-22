@@ -2,8 +2,9 @@
 // 이어 하지 못한 모험 안내 = 방 오른쪽 위(재화 칩 자리) 한 줄 삭제 → 다른 알림과 같은 자리 토스트 2.5초. 실패 정산 규칙은 그대로.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { uiSource } from './helpers/uiSource';
 
-const app = readFileSync('src/ui/app.ts', 'utf8');
+const app = uiSource('app');
 const room = readFileSync('src/ui/roomView.ts', 'utf8');
 
 describe('이어 하지 못한 모험 안내', () => {

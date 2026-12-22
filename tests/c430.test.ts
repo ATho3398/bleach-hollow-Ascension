@@ -5,6 +5,7 @@ import { ART_MANIFEST, charArt } from '../src/data/art/manifest';
 import { parseTranscendent, TRANSCENDENTS } from '../src/data/transcendents';
 import { artSkinOf, newSaveData } from '../src/game';
 import { fixedGlitchAt, GLITCH_CHARS, GLITCH_TIMING, glitchFrame, glitchNames } from '../src/ui/bha/glitchName';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const KEY = 'char.transcendent-zero-sage';
@@ -79,7 +80,7 @@ describe('이름 글리치 (GDD 12-4 v6.027)', () => {
 
 describe('방 알림 띠는 방에서만 (캡처 02 상태 화면 가림)', () => {
   it('다른 화면이 열리면 숨기고, 방을 떠났으면 띄우지 않는다', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain("if (nav.top?.id === 'room') notes.forEach((n, i) => roomOnlyToast(showToast(n, i, 5200)));");
     expect(app).toContain("t.classList.replace('is-in', 'is-out');");
   });

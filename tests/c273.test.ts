@@ -7,6 +7,7 @@ import { SPA_FULL_HOLD_MS, SPA_FULL_TEXT } from '../src/ui/spaView';
 import { careFeedback } from '../src/ui/bha/dockLogic';
 import { getFaction } from '../src/data/factions';
 import { worldMapOf } from '../src/engine/faction';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -16,7 +17,7 @@ describe('180장 2 온천 가득 안내', () => {
     expect(SPA_FULL_HOLD_MS).toBe(2000);
   });
   it('GDD v6.005: 가득 뒤 2초 머묾 알림 삭제 — 저절로 나올 때는 바로 방, 튜토리얼 회복 안내 중에는 카드 흐름이 정한다', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).not.toContain('spaHoldFull(name, toRoom)');
     const a = app.indexOf("if (recoverOpen && nav.top?.id === 'spa') return;");
     expect(a).toBeGreaterThan(0);

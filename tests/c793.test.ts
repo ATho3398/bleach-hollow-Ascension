@@ -4,11 +4,12 @@ import { readFileSync, existsSync } from 'node:fs';
 import { bagGroupOf } from '../src/ui/lcdScreens';
 import { petCardBox } from '../src/ui/bha/pet';
 import cardFit from '../src/data/pets/cardFit.json';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
 describe('C.793 가방 탭', () => {
-  const l = read('src/ui/lcdScreens.ts');
+  const l = uiSource('lcdScreens');
   it('위 탭 순서 = 무기·장비·펫·슬롯·타일·소모품·스킨, 기타 위 탭 없음', () => {
     expect(l).toMatch(/\{ id: 'weapon'[^\n]*\{ id: 'gear'[^\n]*\{ id: 'pet', label: '펫'[^\n]*\{ id: 'slots'[^\n]*\{ id: 'tiles'[^\n]*\{ id: 'items'[^\n]*\{ id: 'skin'/);
     expect(l).not.toContain("id: 'material'");

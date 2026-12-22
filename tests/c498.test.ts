@@ -12,6 +12,7 @@ import { BALANCE } from '../src/config/balance';
 import { FOOD_IDS } from '../src/engine/faction';
 import { foodTypeOf } from '../src/engine/foodPref';
 import { FOOD_KIND_KEY, FOOD_KIND_START, FOOD_KINDS, foodKindOf, foodKindOfFood, loadFoodKind, nextFoodKind, saveFoodKind } from '../src/ui/bha/foodRows';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const [F0, F1] = [FACTIONS[0]!, FACTIONS[1]!];
@@ -67,7 +68,7 @@ describe('C.498 캐릭터 카드 목록 (characterCards)', () => {
 
 describe('C.498 화면 연결', () => {
   const room = read('src/ui/roomView.ts');
-  const app = read('src/ui/app.ts');
+  const app = uiSource('app');
   const picker = read('src/ui/characterPicker.ts');
 
   it('더보기 = [캐릭터 변경] 한 칸 (옛 캐릭터마다 줄·플레이어 문구 "트랙" 없음)', () => {

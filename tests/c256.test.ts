@@ -1,6 +1,7 @@
 // C.256 (GDD 173장): 버튼 자리 고정 — 내용(설명 길이·고른 항목·상태)이 바뀌어도 버튼·초점 대상이 움직이지 않는다. 실제 y 값은 tests/fixtures/captures/c256/proof.json (Playwright)
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const lcd = read('src/ui/bha/screens-lcd.css');
@@ -26,11 +27,11 @@ describe('같은 종류 (173장 3)', () => {
     expect(lcd).toContain('.bha-absorbpage .bha-lcdpage__col > .bha-absorb__cands { flex: 1 1 0;');
   });
   it('바퀴 끝 창: 안 글이 바뀌는 창은 높이 고정 → [귀환]·[한 바퀴 더] 자리 고정', () => {
-    expect(read('src/ui/expeditionView.ts')).toContain("if (body.childElementCount > 0) sheet.classList.add('bha-sheet--fixed');");
+    expect(uiSource('expeditionView')).toContain("if (body.childElementCount > 0) sheet.classList.add('bha-sheet--fixed');");
     expect(read('src/ui/bha/walk-scene.css')).toContain('.bha-lcd .bha-exp .bha-sheet.bha-sheet--fixed { height: 330px; }'); // 리디자인 v2 S12 창 552×330
   });
   it('이벤트 창: 실패 이유 줄은 늘 자리(한 줄) → 선택 버튼이 안 내려간다', () => {
-    const e = read('src/ui/expeditionView.ts');
+    const e = uiSource('expeditionView');
     expect(e).toContain("note.style.visibility = eventNote ? 'visible' : 'hidden';");
     expect(e).not.toContain("if (eventNote) info.append(notice('warn', eventNote));");
   });

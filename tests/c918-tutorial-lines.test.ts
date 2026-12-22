@@ -6,6 +6,7 @@ import { FACTIONS } from '../src/data/factions';
 import { GUIDES, HOME_INTRO, RECOVER_SCENES, SCRIPT_SCENES, TUTORIAL_SCENES, TUTORIAL_WOUND, guideVars, helpVars, renderHelpText } from '../src/data/help';
 import { TUTORIAL_LINES, USED_LINE_IDS, parseTutorialLines, tutorialLine } from '../src/data/tutorial';
 import raw from '../src/data/tutorial/lines.json';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -74,7 +75,7 @@ describe('네루 환영 인사 (새 게임 첫 진입)', () => {
     }
   });
   it('첫 진입 홈 안내(runHomeIntro)에만 맨 앞에 붙고, 도움말 다시 보기에는 없다 · 화면 배치는 기존 안내 카드 그대로', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     const run = app.slice(app.indexOf('function runHomeIntro('), app.indexOf('/** 해금 안내 카드 순서'));
     expect(run).toContain("[{ id: 'welcome', ...HOME_INTRO.welcome }, ...intro.scenes]");
     expect(run).toContain("if (!guidePending(s.help, 'home-intro') || !firstRunPending(s)) return false;"); // 이미 진행한 세이브엔 안 뜬다

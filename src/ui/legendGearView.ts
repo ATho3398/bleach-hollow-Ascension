@@ -4,13 +4,17 @@
 // 왼쪽 = 고유 효과 칸 + 공통 효과 3줄(이름·수치·+n, 수치 색 = 노멀~전설 — 누르면 고름) / 오른쪽 = '공통 효과 N' · '<효과 이름> <수치>'(등급은 색만) · [변환][세공][강화].
 // 버튼 → 재료·골드 확인 칸 → [확인]. 머리 ⓘ = 도움말, 세공 확인 칸 ⓘ = 공통 효과 상세정보(효과마다 최소~최대, 누르면 등급별 구간). 아래 = [닫기][착용/해제]만(판매는 상점).
 // 수치는 전부 엔진(legendOptLines·legendOptRange·legendOptGradeRanges) 그대로. 종족 무관 — 이름은 종족 설정 statName·elementName.
-import { GEAR_GRADE_NAMES } from '../data/gear';
+import { GEAR_GRADE_NAMES, getGearLegend } from '../data/gear';
+import type { Stats } from '../data/schema';
+import { currentStats } from '../engine/evolution';
+import { ownBlockOf } from '../home';
+import { uniqueFxLines } from './uniqueText';
 import { getMaterial } from '../data/materials';
 import type { FactionConfig } from '../engine/faction';
 import {
   findGear, legendOptGrade, legendOptGradeRanges, legendOptLines, legendOptMaxUp, legendOptPool, legendOptRange, type GearItem, type GearStat,
 } from '../engine/gear';
-import type { SaveData } from '../game';
+import { statBonusOf, type SaveData } from '../game';
 import { gearLineLabel, gearName } from '../inventory';
 import { costBlock, legendOptAction, optActionCost, type OptAction } from '../smith';
 import { costCards, goldCard, materialCards } from './bha/costCards';
@@ -25,14 +29,14 @@ type Lines = Partial<Record<GearStat, number>>;
 /** 효과 이름 (줄 이름표에서 수치를 뺀 것): 체력 · 회피 · 받는 피해 · 불 피해 · 올스탯 … */
 export function optLabel(kind: GearItem['kind'], key: string, factionId: string): string {
   if (key === 'allStat') return '올스탯';
-  const k = Object.keys(legendOptRange(kind, 1, key).max)[0] as GearStat | undefined;
+  const k = Object.keys(legendOptRange(kind, key).max)[0] as GearStat | undefined;
   return k ? gearLineLabel(k, 1, factionId).replace(/ [+−].*$/, '') : key;
 }
 /** 수치만 ('+212' · '+2.6%' · '−2.3%') — 올스탯은 능력치 하나 값 */
-function valueText(lines: Lines, factionId: string): string {
+function valueText(lines: Lines, factionId: string, base?: Stats): string {
   const k = Object.keys(lines)[0] as GearStat | undefined;
   if (!k) return '';
-  return gearLineLabel(k, lines[k]!, factionId).replace(/^.*? (?=[+−])/, '');
+  return gearLineLabel(k, lines[k]!, factionId, base).replace(/^.*? (?=[+−])/, '');
 }
 const gradeCls = (g: string): string => `bha-lgv bha-lgv--${g}`;
 
@@ -49,7 +53,7 @@ export function openLegendGear(faction: FactionConfig, save: SaveData, uid: stri
   // ── 위: 고유 효과 칸(전체 폭) / 아래 왼쪽: 공통 효과 3줄 (C.853 — 창 왼쪽은 큰 그림, 이 틀은 오른쪽 칸 안) ──
   const uniq = h('div', 'bha-lguniq');
   uniq.dataset.legendUnique = '';
-  uniq.append(h('b', 'bha-lguniq__label', '고유 효과'));
+  uniq.append(h('b', 'bha-lguniq__label', '고유 효과'), ...uniqueFxLines(getGearLegend(it.legend)?.unique ?? [], faction, ownBlockOf(save)).map((t) => h('span', 'bha-lguniq__line', t)));
   const left = h('div', 'bha-lgleft');
   left.append(h('b', 'bha-lghead', '공통 효과'));
   opts.forEach((o, i) => {
@@ -58,7 +62,7 @@ export function openLegendGear(faction: FactionConfig, save: SaveData, uid: stri
     b.type = 'button';
     b.dataset.legendLine = String(i);
     b.classList.add(`is-g-${g}`);
-    b.append(h('b', `bha-lgline__name ${gradeCls(g)}`, optLabel(it.kind, o.key, faction.id)), h('b', `bha-lgline__val ${gradeCls(g)}`, valueText(legendOptLines(it.kind, it.star, o), faction.id)), h('small', 'bha-lgline__up', `+${o.up}`));
+    b.append(h('b', `bha-lgline__name ${gradeCls(g)}`, optLabel(it.kind, o.key, faction.id)), h('b', `bha-lgline__val ${gradeCls(g)}`, valueText(legendOptLines(it.kind, o), faction.id)), h('small', 'bha-lgline__up', `+${o.up}`));
     b.onclick = () => reopen(i);
     left.append(b);
   });
@@ -67,7 +71,7 @@ export function openLegendGear(faction: FactionConfig, save: SaveData, uid: stri
   const o = opts[sel]!;
   const g = legendOptGrade(o.q);
   const right = h('div', 'bha-lgright');
-  right.append(h('b', 'bha-lgright__title', `공통 효과 ${sel + 1}`), h('b', `bha-lgright__val ${gradeCls(g)}`, `${optLabel(it.kind, o.key, faction.id)} ${valueText(legendOptLines(it.kind, it.star, o), faction.id)}`)); // 등급명 없이 효과 이름 + 수치 — 등급은 색으로만 (사용자 2026-12-14 "영웅+17 이딴식 … 그냥 효과만 쓰면 되잖아")
+  right.append(h('b', 'bha-lgright__title', `공통 효과 ${sel + 1}`), h('b', `bha-lgright__val ${gradeCls(g)}`, `${optLabel(it.kind, o.key, faction.id)} ${valueText(legendOptLines(it.kind, o), faction.id, currentStats(save.evolution, save.factionId, statBonusOf(save).total))}`)); // 등급명 없이 효과 이름 + 수치 — 등급은 색으로만 (사용자 2026-12-14 "영웅+17 이딴식 … 그냥 효과만 쓰면 되잖아")
   const acts = h('div', 'bha-lgacts');
   for (const act of ['convert', 'refine', 'optUp'] as OptAction[]) {
     const b = button({ label: ACT_NAMES[act], variant: act === 'optUp' ? 'primary' : undefined, onClick: () => {
@@ -98,7 +102,7 @@ function openConfirm(faction: FactionConfig, save: SaveData, uid: string, line: 
   const g = legendOptGrade(o.q);
   const rows = h('div', 'bha-lgconfirm');
   const head = h('div', 'bha-lgconfirm__head');
-  head.append(h('b', '', `공통 효과 ${line + 1} · ${optLabel(it.kind, o.key, faction.id)} `), h('b', gradeCls(g), `${valueText(legendOptLines(it.kind, it.star, o), faction.id)}`));
+  head.append(h('b', '', `공통 효과 ${line + 1} · ${optLabel(it.kind, o.key, faction.id)} `), h('b', gradeCls(g), `${valueText(legendOptLines(it.kind, o), faction.id)}`));
   if (act === 'refine') {
     const info = button({ label: '공통 효과 상세정보', icon: 'i-info', iconOnly: true, variant: 'ghost', size: 'small', onClick: () => openOptInfo(faction, it) });
     info.dataset.optInfo = '';
@@ -107,7 +111,7 @@ function openConfirm(faction: FactionConfig, save: SaveData, uid: string, line: 
   rows.append(head);
   if (act === 'optUp') {
     const max = legendOptMaxUp();
-    rows.append(h('span', '', o.up >= max ? `강화 +${o.up} (최대)` : `강화 +${o.up} → +${o.up + 1} · ${valueText(legendOptLines(it.kind, it.star, o, o.up + 1), faction.id)}`));
+    rows.append(h('span', '', o.up >= max ? `강화 +${o.up} (최대)` : `강화 +${o.up} → +${o.up + 1} · ${valueText(legendOptLines(it.kind, o, o.up + 1), faction.id)}`));
   }
   if (c) rows.append(costCards([...materialCards(save.shared.items, c.mats), goldCard(save.shared.tradeCoins, c.gold)])); // 재료 = 블록 카드 (C.823)
   const block = !c ? `최대 강화 (+${legendOptMaxUp()})` : costBlock(save, c.mats, c.gold);
@@ -141,19 +145,19 @@ function openLegendHelp(): void {
   itemDialog({ heading: '도움말', id: 'legend-help', name: '전설 장비', art: iconArt('i-info'), desc: '', content: [box], actions: [] });
 }
 
-/** 공통 효과 상세정보: '★n 기본 수치 범위' + 효과마다 '이름 최소 ~ 최대' — 줄을 누르면 등급별 구간 펼침 */
+/** 공통 효과 상세정보: '기본 수치 범위' + 효과마다 '이름 최소 ~ 최대' — 줄을 누르면 등급별 구간 펼침 */
 function openOptInfo(faction: FactionConfig, it: GearItem): void {
   const box = h('div', 'bha-lginfo');
-  box.append(h('b', 'bha-lginfo__top', `★${it.star} 기본 수치 범위`));
+  box.append(h('b', 'bha-lginfo__top', '기본 수치 범위'));
   for (const key of legendOptPool(it.kind)) {
-    const r = legendOptRange(it.kind, it.star, key);
+    const r = legendOptRange(it.kind, key);
     const row = h('button', 'bha-lginfo__row') as HTMLButtonElement;
     row.type = 'button';
     row.dataset.optRow = key;
     row.append(h('span', '', optLabel(it.kind, key, faction.id)), h('b', 'bha-num', `${valueText(r.min, faction.id)} ~ ${valueText(r.max, faction.id)}`));
     const more = h('div', 'bha-lginfo__grades');
     more.hidden = true;
-    for (const gr of legendOptGradeRanges(it.kind, it.star, key)) {
+    for (const gr of legendOptGradeRanges(it.kind, key)) {
       const x = h('div', 'bha-lginfo__grade');
       x.append(h('b', gradeCls(gr.grade), GEAR_GRADE_NAMES[gr.grade]), h('span', 'bha-num', `${valueText(gr.min, faction.id)} ~ ${valueText(gr.max, faction.id)}`));
       more.append(x);

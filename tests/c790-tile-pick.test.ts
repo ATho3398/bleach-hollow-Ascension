@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { pickableTile, togglePick } from '../src/ui/tilePickView';
 import { GUIDE_IDS } from '../src/engine/tutorial';
 import { GUIDES } from '../src/data/help';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -35,8 +36,8 @@ describe('C.790 가져갈 타일 고르기', () => {
     expect(v).toContain("label: '확인'");
   });
   it('옛 잔재 삭제: 가방 [타일 배치하러 가기]·배치만 하는 창·tile-plan 안내', () => {
-    expect(read('src/ui/lcdScreens.ts')).not.toContain("label: '타일 배치하러 가기'");
-    expect(read('src/ui/app.ts')).not.toContain('function tilePlaceScreen');
+    expect(uiSource('lcdScreens')).not.toContain("label: '타일 배치하러 가기'");
+    expect(uiSource('app')).not.toContain('function tilePlaceScreen');
     expect(GUIDE_IDS as readonly string[]).not.toContain('tile-plan');
     expect(Object.keys(GUIDES)).not.toContain('tile-plan');
     expect(GUIDES['tile-intro'].at(-1)!.body).toContain('타일 칸'); // C.844 [타일 배치] 버튼 → 스테이지 창 타일 칸

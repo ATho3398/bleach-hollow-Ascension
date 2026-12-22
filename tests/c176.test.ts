@@ -10,6 +10,7 @@ import { advance, chooseAbsorb, createExpedition, finishBattle, startBattle, typ
 import { presetSummary } from '../src/ui/bha/tilePresets';
 import { roomStatusInfo, statusInfo } from '../src/ui/bha/statusInfo';
 import { statusChips } from '../src/ui/bha/roomLogic';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const hollow = getFaction('hollow');
@@ -27,11 +28,11 @@ function toAbsorb(exp: ExpeditionState, element: string): void {
 
 describe('104장 7: 뒤로 = 처음 화면 버그', () => {
   it('뒤로(onCancel)는 화면 스택 뒤로 — 갈 곳이 없으면 홈(home 표시)일 때만 처음 화면 확인(C.198, GDD 124장 1), 전투 = 일시정지, 독 펼침 = 닫기', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain('const r = nav.cancel();');
     expect(app).toContain("if (r === 'home') askReturnToTitle();");
     expect(app).toContain('canCancel: () => true,'); // C.202 (GDD 128장 4): 잠긴 화면도 뒤로가 무언가 한다 — 뒤로 버튼은 늘 켜짐
-    expect(read('src/ui/battleView.ts')).toMatch(/registerCancelHook\(battleBackHook\(\{[\s\S]*?pause: \(\) => setPaused\(true\),[\s\S]*?\}\), \{ button: true \}\)/); // C.489: 처리기 = screenBack battleBackHook
+    expect(uiSource('battleView')).toMatch(/registerCancelHook\(battleBackHook\(\{[\s\S]*?pause: \(\) => setPaused\(true\),[\s\S]*?\}\), \{ button: true \}\)/); // C.489: 처리기 = screenBack battleBackHook
     expect(read('src/ui/bha/dock.ts')).toMatch(/registerCancelHook\(\(top\) => \{[\s\S]*?setPanel\(CLOSED\);[\s\S]*?\}, \{ button: true, alive: \(\) => root\.isConnected \}\)/);
     expect(read('src/ui/bha/hold.ts')).not.toContain('requestTitle');
   });
@@ -111,7 +112,7 @@ describe('106장 1: 같은 속성 포식 후보 · n강', () => {
 describe('106장 2·3: 웅덩이 · 메노스 크기', () => {
   it('휴식 칸 시간 1/3 (회복량 그대로) · 회복 모션', () => {
     expect(BALANCE.provisional.expedition.restTimeTiles * BALANCE.expedition.restSecondsPerTile).toBeCloseTo(10 / 3);
-    const ev = read('src/ui/expeditionView.ts');
+    const ev = uiSource('expeditionView');
     expect(ev).toContain("const healFx = el('span', 'bha-walker__heal');");
     expect(ev).toContain("floatEl('heal', `${faction.riskGaugeName} −"); // GDD 201장: 오른 값 숫자는 없앰, 리스크 내림(온천)만 숫자
   });
@@ -129,7 +130,7 @@ describe('106장 2·3: 웅덩이 · 메노스 크기', () => {
 
 describe('104장 3·9: 걷기 가운데 위 진행도 · 배치 칸 스크롤', () => {
   it('가운데 위 길 칸 줄 없음, 배치 화면 세로 스크롤 + [출발] 아래 고정', () => {
-    expect(read('src/ui/expeditionView.ts')).not.toContain('bha-exp__strip');
+    expect(uiSource('expeditionView')).not.toContain('bha-exp__strip');
     const css = read('src/ui/bha/expedition.css');
     // 리디자인 v2 (GDD 183장 S06·S07): 넘치는 칸만 안에서 스크롤, [출발] 띠는 .bha-dock(아래 고정)
     expect(css).toMatch(/\.bha-plan__descscroll \{[^}]*overflow-y: auto;/);

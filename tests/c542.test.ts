@@ -8,9 +8,10 @@ import { getFaction } from '../src/data/factions';
 import { ScreenStack } from '../src/ui/bha/select';
 import { hallArt, trainingHallCards } from '../src/ui/trainingHallView';
 import { trainingLockedText } from '../src/ui/trainingView';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
-const app = read('src/ui/app.ts');
+const app = uiSource('app');
 const hall = read('src/ui/trainingHallView.ts');
 const st = (trainLocked: boolean) => ({ altarName: '수련장', trainLocked, points: 12, pointsMax: 60, practiceCount: 3, ascend: trainLocked ? 'tier' as const : 'open' as const });
 const noop = { onPractice: () => undefined, onTrain: () => undefined, onAscend: () => undefined };

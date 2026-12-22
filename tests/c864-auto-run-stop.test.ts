@@ -9,6 +9,7 @@ import {
 } from '../src/engine/expedition';
 import { migrateSave, newSaveData, SAVE_FORMAT_VERSION } from '../src/game';
 import { clearTitleOf } from '../src/ui/resultView';
+import { uiSource } from './helpers/uiSource';
 
 const src = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
 
@@ -57,7 +58,7 @@ describe('C.864 스토리 보스 처치 = 바로 클리어', () => {
   it('결과 제목 = 모험 1-1 클리어 (무한 = 클리어)', () => {
     expect(clearTitleOf({ stage: { id: '1-1', diff: 'normal' } as ExpeditionState['stage'] })).toBe('모험 1-1 클리어');
     expect(clearTitleOf({ stage: { id: '3-5', diff: 'hard', mode: 'endless' } as ExpeditionState['stage'] })).toBe('클리어');
-    expect(src('ui/app.ts')).toContain('settleStageClear(exp);');
+    expect(uiSource('app')).toContain('settleStageClear(exp);');
   });
 });
 
@@ -91,9 +92,9 @@ describe('C.864 자동 진행 종료 조건 (C.880 — 우라하라 칩·세이�
 
 describe('C.864 자동 진행 중 창 = 걷기·전투 공용', () => {
   it('걷기·전투 모두 autoRunVeil · 자동 블록 스위치 · 더 어두운 막', () => {
-    expect(src('ui/expeditionView.ts')).toContain('const veil = autoRunVeil({');
-    expect(src('ui/battleView.ts')).toContain('const veil = autoRunVeil({');
+    expect(uiSource('expeditionView')).toContain('const veil = autoRunVeil({');
+    expect(uiSource('battleView')).toContain('const veil = autoRunVeil({');
     expect(src('ui/bha/expedition.css')).toContain('background: color-mix(in srgb, var(--bha-backdrop) 82%, transparent);');
-    expect(src('ui/app.ts')).toContain('createAutoPilot({ get blocks() { return branchAutoBlocksOn(exp); }, rule })');
+    expect(uiSource('app')).toContain('createAutoPilot({ get blocks() { return branchAutoBlocksOn(exp); }, rule })');
   });
 });

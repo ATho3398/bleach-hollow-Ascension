@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { getFaction } from '../src/data/factions';
 import { FEATURE_IDS, unlockLockText } from '../src/engine/unlocks';
 import { gateHint } from '../src/unlockGate';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const H = getFaction('hollow');
@@ -27,7 +28,7 @@ describe('잠김 한 줄 꼴 = 해금 표에서', () => {
 
 describe('잠김 화면 공용 컴포넌트', () => {
   it('가방 장비·무기·타일 탭 · 소모품 잠긴 분류 · 상점 탭 · 번호 쟁탈전 = featureLockScreen 하나', () => {
-    const lcd = read('src/ui/lcdScreens.ts');
+    const lcd = uiSource('lcdScreens');
     expect(lcd).toContain("const lockId = chestUi.tab === 'weapon' && !gateOpen(save, 'weapon') ? 'weapon' as const : chestUi.tab === 'gear' && !gateOpen(save, 'gear') ? 'gear' as const : chestUi.tab === 'pet' && !gateOpen(save, 'pet') ? 'pet' as const : null;"); // C.793 펫 탭
     expect(lcd).toContain("featureLockScreen(faction, 'tiles')");
     expect(lcd).toContain('featureLockScreen(faction, gate!)');

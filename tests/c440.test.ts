@@ -5,6 +5,7 @@ import { characterSkinEntries, formSkinGroups, skinSubGroups } from '../src/data
 import { SKINS } from '../src/data/skins';
 import { skinSubOf } from '../src/data/shop';
 import { FACTIONS } from '../src/data/factions';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -43,7 +44,7 @@ describe('C.440 캐릭터 스킨 분류', () => {
     expect(skinSubOf('aura')).toBe('etc');
   });
   it('상태 화면에 스킨 목록이 없다 · 종족 분기 없음', () => {
-    expect(read('src/ui/lcdScreens.ts')).not.toContain('function skinPanel');
+    expect(uiSource('lcdScreens')).not.toContain('function skinPanel');
     for (const f of ['src/ui/bha/skinPick.ts', 'src/data/skins/lookOptions.ts']) for (const fa of FACTIONS) expect(read(f)).not.toContain(`'${fa.id}'`);
   });
 });

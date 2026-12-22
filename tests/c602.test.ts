@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const UI = new URL('../src/ui/', import.meta.url);
-const files = [...readdirSync(UI).filter((f) => f.endsWith('.ts')).map((f) => `src/ui/${f}`), ...readdirSync(new URL('bha/', UI)).filter((f) => f.endsWith('.ts')).map((f) => `src/ui/bha/${f}`)];
+const files = (readdirSync(UI, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts')).map((f) => `src/ui/${f}`);
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 describe('재화 칩이 들어갈 머리 줄 = header', () => {

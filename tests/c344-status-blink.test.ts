@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { applyBlink, BLINK_CLASS, blinkGauges, blinkingKeys, changedKeys, GAUGE_BLINK_AFTER, GAUGE_BLINK_PERIOD_MS } from '../src/ui/bha/gaugeBlink';
 import { bubbleClear } from '../src/ui/bha/room';
 import { ACTION_FILL_MS } from '../src/ui/bha/actionFx';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -120,11 +121,11 @@ describe('208장 0·1·2 값이 바뀔 때 상태창은 숨기지 않고 말풍�
     expect(room).toContain('const enterChanged = changedKeys(enterBefore, shownNow());');
     expect(read('src/ui/bha/statusBox.ts')).toContain('row.dataset.gauge = c.kind');
     expect(read('src/ui/bha/statusBox.ts')).toContain("blinkGauges(box, o.blink ?? changedKeys(o.from, o.to));");
-    expect(read('src/ui/lcdScreens.ts')).toContain('const blink = changedKeys(before, to);');
+    expect(uiSource('lcdScreens')).toContain('const blink = changedKeys(before, to);');
     // 옛 값(C.344): 수련 결과도 상태창 차오름 statusFillFx({ ... blink }) — C.561(GDD 8-9 v6.242): 화면 위에 떠서 버튼을 가려 없앰(사용자 2026-11-27)
     expect(read('src/ui/trainingView.ts')).not.toMatch(/statusFillFx\(\{/);
     expect(read('src/ui/spaView.ts')).toContain('blinkGauges(scene,');
-    const exp = read('src/ui/expeditionView.ts');
+    const exp = uiSource('expeditionView');
     expect(exp).toContain('blinkGauges(meters, blink);');
     expect(exp).toContain("'hp'));");
     expect(read('src/ui/bha/healBag.ts')).toContain("blinkGauges(hpSlot, ['hp'])");

@@ -11,6 +11,7 @@ import { enterSpa, newNest, passNestTime, soakSpa } from '../src/engine/nest';
 import { statusInfo } from '../src/ui/bha/statusInfo';
 import { recoverCure, recoverGrantBag, CURE_ITEM_ID } from '../src/recoverTutorial';
 import hollowRaw from '../src/data/factions/hollow.json';
+import { uiSource } from './helpers/uiSource';
 
 const START = BALANCE.provisional.startItems[CURE_ITEM_ID] ?? 0;
 const REWARD = BALANCE.provisional.tutorialRecover.cureReward;
@@ -66,7 +67,7 @@ describe('134장 2: 튜토리얼 흡수 직후 치명상 카드 → 귀환 → �
     expect(first.body).toContain('빈사');
   });
   it('흡수 → 원정 끝이면 치명상 장면을 거쳐 endExpedition (종족 분기 없음)', () => {
-    const app = readFileSync('src/ui/app.ts', 'utf8');
+    const app = uiSource('app');
     expect(app).toContain("if (exp.phase === 'ended' && exp.tutorial) {");
     expect(app).toMatch(/tutorialWoundView\(root, faction, art, hpFractionOf\(exp\), [^)]*\.hpFraction, \(\) => endExpedition\(faction, exp\)\)/);
     const view = readFileSync('src/ui/guideView.ts', 'utf8');

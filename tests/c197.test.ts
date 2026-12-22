@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { nearestUsable, stepUsable } from '../src/ui/bha/select';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -45,7 +46,7 @@ describe('블록이 사라졌을 때 커서 (nearestUsable)', () => {
 
 describe('전투 화면 연결 (GDD 122장 2~4)', () => {
   const dev = read('src/ui/bha/device.ts');
-  const bv = read('src/ui/battleView.ts');
+  const bv = uiSource('battleView');
   it('▲▼ 를 전투 중에 숨기지 않고, 전투도 항목을 센다', () => {
     expect(dev).not.toContain('touchOnly');
     expect(dev).not.toContain('up.style.visibility');

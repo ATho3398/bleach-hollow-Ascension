@@ -7,6 +7,7 @@ import { careFeedback } from '../src/ui/bha/dockLogic';
 import { spaEndText } from '../src/ui/spaView';
 import { statusChips } from '../src/ui/bha/roomLogic';
 import { getFaction } from '../src/data/factions';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const base: GaugeShown = { hunger: 40, cond: 50, risk: 10, hp: 0.5 };
@@ -66,11 +67,11 @@ describe('201장 회복 수치 글자 없앰', () => {
     expect(spaEndText({ reason: 'full', hpTo: 1 }, '배부름')).not.toMatch(/\d/);
   });
   it('걷기 휴식 = 오른 값 떠오르는 숫자 없음(리스크 내림 온천만), 걷기 가방·방 가방 = 따로 막대 창 대신 상태창 차오름', () => {
-    const exp = read('src/ui/expeditionView.ts');
+    const exp = uiSource('expeditionView');
     expect(exp).not.toContain("`${faction.fullnessName} ${Math.round(fullnessOf(exp.hunger, PX.hungerMax) - before.full)}`");
     expect(exp).toContain('fillOver = t >= 1 ? null');
     expect(read('src/ui/bha/healBag.ts')).not.toContain('itemUseFx');
-    expect(read('src/ui/lcdScreens.ts')).toContain('statusFillFx(');
+    expect(uiSource('lcdScreens')).toContain('statusFillFx(');
     // 옛 값: 수련 결과도 statusFillFx( — C.561(GDD 8-9 v6.242): 화면 위 상태 창이 버튼을 가려 수련 결과에서는 없앰
     expect(read('src/ui/trainingView.ts')).not.toContain('statusFillFx(');
     expect(read('src/ui/bha/actionFx.ts')).not.toContain('itemUseFx');

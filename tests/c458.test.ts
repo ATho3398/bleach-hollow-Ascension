@@ -6,12 +6,13 @@ import { shownAtStat, statForShown, statusStatDisplay, statusStatSteps } from '.
 import { currentStats } from '../src/engine/evolution';
 import { newTestSave } from '../src/engine/testMode';
 import { BALANCE } from '../src/config/balance';
+import { uiSource } from './helpers/uiSource';
 
 const NOW = Date.UTC(2026, 10, 15, 4);
 
 describe('C.458 수련장 보스·강적 처치 → 흡수 없이 수련장 (사용자 2026-11-15 "수련장인데 흡수 버튼 뜨는 것도 수정")', () => {
-  const app = readFileSync('src/ui/app.ts', 'utf8');
-  const bv = readFileSync('src/ui/battleView.ts', 'utf8');
+  const app = uiSource('app');
+  const bv = uiSource('battleView');
   it('승리 창 [포식하러 가기]는 absorb 를 켠 전투만 — 원인: 모든 승리에 떠서 수련장에서 눌러도 결과 화면만 나왔다', () => {
     expect(bv).toContain('const canAbsorb = opts.absorb === true && absorbReasons(s).length > 0;');
     // absorb: true 는 원정 전투(beginBattle) 한 곳만 — 수련장(runPractice)·탑·특수던전·등급전·테스트 전투는 '계속'
@@ -47,7 +48,7 @@ describe('C.458 능력치 칸 = 숫자 + 실제 값 + 상세 보기 (GDD v6.081 
     const nest = readFileSync('src/ui/bha/nest.ts', 'utf8');
     expect(nest).toContain("const row = statRow(statName(k, factionId), `${v}${capped}`);");
     expect(nest).toContain("'bha-statrow__real'");
-    const lcd = readFileSync('src/ui/lcdScreens.ts', 'utf8');
+    const lcd = uiSource('lcdScreens');
     expect(lcd).toContain('cellTip(r, statName(id, faction.id), () => statStepLines(save, id))');
     expect(lcd).toContain('노력치 10 더 넣으면');
   });
