@@ -92,7 +92,7 @@ describe('노력치 기울기 보정 (시간 제한 몸, 3회)', () => {
     expect(F['t4:water:physical']!.shinigami).toMatchObject({ perStackGrow: 3.2, hitsGrow: 2 }); // C.530 (옛 기대 4·2.5)
     expect(F['t4:fire:physical']!.hollow).toMatchObject({ burnPct: 0.03, burnGrow: 3 }); // 코딩530 (옛 기대 0.01) // C.638 불 공통 화상 스택 1스택 몫 (옛 기대 C.625 burn 0.005·burnGrow 10 — 6초 버프) · C.536 (옛 burn 0.03·burnGrow 48)
     expect(F['t4:earth:physical']!.hollow).toMatchObject({ bonusGrow: 15, regrow: 12 }); // C.590 기본 0.06·기울기 15(노력 곡선) · C.584 흙 강화: 기본 0.15 → 0.2 · 기울기 6.5 → 4.5(다 키운 값 그대로) (옛 기대 C.530 6.5 · C.528 9)
-    expect(F['t4:earth:special']!.hollow).toMatchObject({ shieldGrow: 0.5, s1: 0.004, s2: 0.008, s3: 0.014 }); // 코딩530 (옛 기대 3 · 0.02/0.04/0.07) // C.625 6 → 3 (새 측정 넓이 +27% → +15%) · C.621 기울기 21.5 → 6 (모양 넓이 +42% → +16%) · C.615 방어막 3/6/10% → 2/4/7%, 기울기 14 → 21.5 (다 키운 값 약 그대로)
+    expect(F['t4:earth:special']!.hollow).toMatchObject({ shieldGrow: 0.5, s1: 0.008, s2: 0.016, s3: 0.028 }); // 코딩530 (옛 기대 3 · 0.02/0.04/0.07) // C.625 6 → 3 (새 측정 넓이 +27% → +15%) · C.621 기울기 21.5 → 6 (모양 넓이 +42% → +16%) · C.615 방어막 3/6/10% → 2/4/7%, 기울기 14 → 21.5 (다 키운 값 약 그대로)
   });
   it('소로 해방: 다 키운 해방 = 다 키운 평소 ×1.5 (2배 안 · 평소보다 큼, C.527 원칙)', () => {
     const n = full('t4:fire:physical', 'hollow', 'burnPct', 'burnGrow');

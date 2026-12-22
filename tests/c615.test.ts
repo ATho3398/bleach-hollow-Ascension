@@ -30,15 +30,15 @@ describe('흙 되갚기 문턱 = 단계별 (thornsThresholdTier3)', () => {
 });
 
 describe('흙 혼합·특수 방어막 (보스 시간당 클리어 ±10%)', () => {
-  it('토르투가 체인당 0.3%·3초·반사 81%(다 키운 값 4.95 그대로) · 태산압정 체인당 0.3%·상한 2% · 무랄라 0.4/0.8/1.4%', () => {
+  it('토르투가 체인당 0.5%·3초·반사 81%(다 키운 값 4.95 그대로) · 태산압정 체인당 0.7%·상한 4.5% · 무랄라 0.8/1.6/2.8%', () => {
     const tor = U['t4:earth:mixed']!.hollow as Record<string, number>;
-    expect([tor.perChain, tor.shieldSeconds, tor.reflect]).toEqual([0.003, 3, 0.81]); // 코딩530 (옛 기대 0.025)
+    expect([tor.perChain, tor.shieldSeconds, tor.reflect]).toEqual([0.005, 3, 0.81]); // 코딩530 (옛 기대 0.025)
     expect(tor.reflect! * (1 + tor.reflectGrow!)).toBeCloseTo(4.95);
     const tae = U['t4:earth:mixed']!.shinigami as Record<string, number>;
-    expect([tae.perChain, tae.cap]).toEqual([0.003, 0.02]); // 코딩530 (옛 기대 0.025·0.15)
+    expect([tae.perChain, tae.cap]).toEqual([0.007, 0.045]); // 코딩530 (옛 기대 0.025·0.15)
     const mur = U['t4:earth:special']!.hollow as Record<string, number>;
-    expect([mur.s1, mur.s2, mur.s3]).toEqual([0.004, 0.008, 0.014]); // 코딩530 (옛 기대 0.02·0.04·0.07)
-    expect(mur.s1! * (1 + mur.shieldGrow!)).toBeCloseTo(0.006); // 코딩530 기울기 3 → 0.5 (옛 기대 0.08) // C.625 기울기 6 → 3 · C.621 기울기 21.5 → 6 (다 키운 값이 넘쳐 모양 넓이 +42%)
+    expect([mur.s1, mur.s2, mur.s3]).toEqual([0.008, 0.016, 0.028]); // 코딩530 (옛 기대 0.02·0.04·0.07)
+    expect(mur.s1! * (1 + mur.shieldGrow!)).toBeCloseTo(0.012); // 코딩530 기울기 3 → 0.5 (옛 기대 0.08) // C.625 기울기 6 → 3 · C.621 기울기 21.5 → 6 (다 키운 값이 넘쳐 모양 넓이 +42%)
   });
   it('시간당 클리어 목표 미달로 남긴 칸 = C.645 측정 누적 제거로 생긴 4단계 4칸만 (옛 기대 = 없음)', () => {
     expect(Object.keys(EARTH_CLEAR_RATE_KNOWN).sort()).toEqual(['4단계 mixed 보스', '4단계 physical 강적', '4단계 physical 보스', '4단계 special 보스']);

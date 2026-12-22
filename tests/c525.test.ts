@@ -90,7 +90,7 @@ describe('③ 블록 기본 피해 유지', () => {
     const raw = JSON.parse(json) as { forms: Record<string, Record<string, unknown>> };
     expect(JSON.stringify(raw.forms['h4:stable']!.hollow)).toMatch(/"act":"noDamage"/);
     expect(F['t4:normal:mixed']!.shinigami).toMatchObject({ blockAverage: 2 });
-    expect(F['t4:water:special']!.shinigami).toMatchObject({ c1: 0.8, c2: 1.8, c3: 3.2 }); // C.621 연우 3체인 ×4.4 → ×3.2 (모양 넓이 +24% → +19%)
+    expect(F['t4:water:special']!.shinigami).toMatchObject({ c1: 0.9, c2: 2, c3: 3.5 }); // 코딩530 (옛 기대 0.8·1.8·3.2) // C.621 연우 3체인 ×4.4 → ×3.2 (모양 넓이 +24% → +19%)
   });
 });
 
