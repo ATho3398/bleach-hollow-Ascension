@@ -178,6 +178,7 @@
 .bha-eqfigure__who { display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.2; max-width: 100%; }
 .bha-eqfigure__who b { font-size: var(--bha-fs-sm); max-width: 100%; word-break: keep-all; overflow-wrap: anywhere; } /* 이름 2줄 허용 (GDD 189장 엑셀 15) */
 .bha-eqfigure__who small { font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
+.bha-eqfigure__who small > span { display: inline-block; white-space: nowrap; } /* '4단계 수석 대원' 이 '4단계 수석'+'대원' 으로 꺾였다 — 꺾이면 '4단계' / 단계 이름 사이에서만 */
 .bha-eqright { display: flex; flex-direction: column; gap: var(--bha-sp-4); min-height: 0; flex: 1 1 auto; }
 /* 장비 분류 탭: 이름 위 · 개수 아래 (GDD 108장 4번), 글자 폭만큼 (코딩195 지적: '전투 소모품'·'칼자루 장식' 3px 넘침) */
 .bha-equip-page .bha-eqright .bha-itemtabs { align-self: stretch; flex-wrap: nowrap; gap: var(--bha-sp-1); }

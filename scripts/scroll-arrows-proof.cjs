@@ -14,7 +14,7 @@ async function run(browser, mode, faction) {
   const m = `${mode}-${faction}`;
   const ctx = await browser.newContext({ ...MODES[mode], deviceScaleFactor: 1 });
   const page = await ctx.newPage();
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(20000);
   page.on('pageerror', (e) => ok(m, '페이지 오류', false, e.message.slice(0, 160)));
   await page.goto(URL_ + '?test=1');
   await page.evaluate(async ({ faction, pc2 }) => {

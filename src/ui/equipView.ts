@@ -48,6 +48,13 @@ const SORT_NAMES: Record<SortMode, string> = { grade: '등급순', kind: '종류
 /** 화면 사이에 남는 UI 상태 (탭·정렬). focus = 다시 그린 뒤 하이라이트를 돌려줄 칸·카드 (GDD 109장 1번: 안 그러면 첫 칸 무기로 돌아갔다) */
 const ui: { tab: EquipTab; sort: SortMode; focus: string | null; slot: string | null } = { tab: 'all', sort: 'grade', focus: null, slot: null };
 
+/** '4단계 수석 대원' — 숫자와 단계 이름을 따로 묶어, 자리가 없을 때 그 사이에서만 줄이 바뀐다 */
+function tierLine(i: number, faction: Pick<FactionConfig, 'tierNames'>): HTMLElement {
+  const el = h('small');
+  el.append(h('span', '', `${i + 1}단계`), ' ', h('span', '', faction.tierNames[i] ?? ''));
+  return el;
+}
+
 export function equipTitle(faction: Pick<FactionConfig, 'gearScreen'>): string {
   return faction.gearScreen?.title ?? '장비';
 }
@@ -439,7 +446,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   const who = h('div', 'bha-eqfigure__who');
   const own = noEvolutionLabel(save); // 초월자 = 초월자 이름 · '초월자' (진화 단계·진화체 없음 — 사용자 2026-11-15, GDD 12-4)
   if (own) who.append(h('b', '', own.name), h('small', '', own.kind));
-  else who.append(h('b', '', shownName(formDisplayName(save.evolution, faction.id))), h('small', '', `${save.evolution.tierIndex + 1}단계 ${faction.tierNames[save.evolution.tierIndex] ?? ''}`));
+  else who.append(h('b', '', shownName(formDisplayName(save.evolution, faction.id))), tierLine(save.evolution.tierIndex, faction));
   figure.append(who);
   const doll = h('div', 'bha-eqdoll');
   doll.append(colL, figure, colR);

@@ -1119,3 +1119,5 @@ button.bha-slot { cursor: pointer; }
 .bha-petbulk__eff { padding-top: var(--bha-sp-3); /* 첫 줄 = 버튼 가운데 높이 */ font-size: var(--bha-fs-xs); line-height: 1.3; color: var(--bha-text-2); word-break: keep-all; overflow-wrap: anywhere; }
 .bha-petbulk__sum { margin: var(--bha-sp-2) 0 0; text-align: center; font: var(--bha-fw-bold) var(--bha-fs-sm)/1.2 var(--bha-font-body); color: var(--bha-text-1); }
 .bha-petbulk__sum.is-short { color: var(--bha-warn); }
+/* 특성 조건 '· 교감 70↑: 꺼짐' 은 한 덩어리 — 자리가 없으면 통째로 다음 줄 (짧은 수치 줄바꿈 금지) */
+[data-trait-cond] { display: inline-block; white-space: nowrap; }
