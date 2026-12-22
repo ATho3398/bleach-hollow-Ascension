@@ -132,8 +132,20 @@ export function scrollArrows(box: HTMLElement, host: HTMLElement = box.parentEle
     });
   }
   box.addEventListener('scroll', later, { passive: true });
-  if (typeof ResizeObserver !== 'undefined') (ro = new ResizeObserver(later)).observe(box);
-  if (typeof MutationObserver !== 'undefined') (mo = new MutationObserver(later)).observe(box, { childList: true, subtree: true, characterData: true });
+  // 칸 크기는 그대로인데 그림·글꼴이 늦게 와서 안쪽 줄이 밀리면 걸친 줄을 다시 가려야 한다 → 바로 아래 자식 크기도 본다
+  if (typeof ResizeObserver !== 'undefined') ro = new ResizeObserver(later);
+  const watch = (): void => {
+    ro?.observe(box);
+    if (box.childElementCount <= 40) for (const c of box.children) ro?.observe(c); // 카드 격자(많음)는 카드 높이가 정해져 있다
+  };
+  watch();
+  if (typeof document !== 'undefined') void document.fonts?.ready.then(later);
+  // 창이 커지며 열리는 동안 잰 자리는 틀린다 → 끝나면 다시
+  for (const a of document.getAnimations?.() ?? []) {
+    const t = (a.effect as KeyframeEffect | null)?.target;
+    if (t && t.contains(box)) void a.finished.then(later, () => {});
+  }
+  if (typeof MutationObserver !== 'undefined') (mo = new MutationObserver(() => { watch(); later(); })).observe(box, { childList: true, subtree: true, characterData: true });
   later();
   const out = Object.assign(sync, { dispose, axis, host });
   attached.set(box, out);
@@ -152,6 +164,23 @@ function stickyHead(box: HTMLElement): number {
   return box.querySelector<HTMLElement>('[data-sticky-head]')?.offsetHeight ?? 0;
 }
 
+/** 띠 끝(edge)에 걸쳐 반쯤 보이는 글자 줄이 있으면 그 줄 끝까지 옮긴 자리 (순수). 옮긴 자리가 옆 칸의 다른 줄을 새로 자르면 거기까지 또 옮긴다 */
+export function clearEdge(texts: readonly { top: number; height: number; line: number }[], edge: number, side: 'up' | 'down'): number {
+  for (let pass = 0; pass < 6; pass++) {
+    let to = edge;
+    for (const r of texts) {
+      const bottom = r.top + r.height;
+      if (side === 'down' ? r.top >= edge || bottom <= edge + 1 : r.top >= edge - 1 || bottom <= edge) continue;
+      // 여러 줄 글이면 띠에 걸친 그 줄만
+      if (side === 'down') to = Math.min(to, r.top + Math.floor((edge - r.top) / r.line) * r.line);
+      else to = Math.max(to, Math.min(bottom, r.top + Math.ceil((edge - r.top) / r.line) * r.line));
+    }
+    if (to === edge) break;
+    edge = to;
+  }
+  return edge;
+}
+
 /** 띠 끝에 걸쳐 반쯤 보이는 글자 줄이 있으면 띠를 그 줄 끝까지 키운다 (C.782·C.853 '반쯤 잘린 줄이 보이지 않게').
  *  기기 안 좌표로 잰다 — 회전한 세로 폰에서도 같다. 띠 기본 높이의 4배까지만 */
 function coverHalfLines(box: HTMLElement, more: HTMLElement, side: 'up' | 'down'): void {
@@ -159,19 +188,15 @@ function coverHalfLines(box: HTMLElement, more: HTMLElement, side: 'up' | 'down'
   if (!base) return;
   const band = elementLocalRect(more);
   const edge = side === 'down' ? band.top : band.top + band.height;
-  let to = edge;
+  const texts: { top: number; height: number; line: number }[] = [];
   for (const t of box.querySelectorAll<HTMLElement>('*')) {
     if (![...t.childNodes].some((c) => c.nodeType === 3 && c.textContent?.trim())) continue;
     const r = elementLocalRect(t);
-    const bottom = r.top + r.height;
     if (r.height <= 0 || r.width <= 0 || r.left >= band.left + band.width || r.left + r.width <= band.left) continue;
-    if (side === 'down' ? r.top >= edge || bottom <= edge + 1 : r.top >= edge - 1 || bottom <= edge) continue;
-    // 여러 줄 글이면 띠에 걸친 그 줄만
+    if (r.top > edge + base * 4 || r.top + r.height < edge - base * 4) continue; // 띠가 닿을 수 없는 줄
     const cs = getComputedStyle(t);
-    const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3 || r.height;
-    if (side === 'down') to = Math.min(to, r.top + Math.floor((edge - r.top) / lh) * lh);
-    else to = Math.max(to, Math.min(bottom, r.top + Math.ceil((edge - r.top) / lh) * lh));
+    texts.push({ top: r.top, height: r.height, line: parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3 || r.height });
   }
-  const grow = Math.abs(to - edge);
+  const grow = Math.abs(clearEdge(texts, edge, side) - edge);
   if (grow > 0 && grow <= base * 3) more.style.height = `${Math.ceil(base + grow)}px`;
 }

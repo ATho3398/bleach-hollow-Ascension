@@ -92,9 +92,9 @@ describe('C.190 시작 때 가로 고정 (117장 1)', () => {
     const { enterFullscreenOnStart } = await import('../src/ui/fullscreen');
     let n = 0;
     const lock = () => { n++; return Promise.resolve(); };
-    enterFullscreenOnStart(store(false), { lock, portrait: () => true });
+    enterFullscreenOnStart(store(false), { lock, portrait: () => true, touch: () => true });
     expect(n).toBe(1);
-    enterFullscreenOnStart(store(false), { lock, portrait: () => false });
+    enterFullscreenOnStart(store(false), { lock, portrait: () => false, touch: () => true });
     expect(n).toBe(1);
   });
   it('시작 버튼 연결은 그대로, 가로 고정은 orientation.ts lockLandscape 재사용', () => {

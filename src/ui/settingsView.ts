@@ -20,6 +20,7 @@ import { loadTamagoPrefs, saveTamagoPrefs, TAMAGO_EVENT } from './bha/tamagoLogi
 import { setTiltPref } from './bha/tamago';
 import { openInstall } from './installView';
 import { detectPlatform, installMode, installPrompt, isStandalone, loadInstallPrefs } from '../pwaInstall';
+import { isTouchDevice } from './bha/orientation';
 import { FULLSCREEN_EVENT, fullscreenSupported, isAppMode, isFullscreen, loadFullscreenStart, saveFullscreenStart, toggleFullscreen } from './fullscreen';
 import { currentViewState, loadViewScale, saveViewScale, shrunkNote, VIEW_SCALE_EVENT, VIEW_SCALES, type ViewScalePref } from './viewScale';
 import { confirmDialog } from './confirmDialog';
@@ -452,7 +453,7 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
   const fsPanel = appMode
     ? panel('전체 화면', hintLine('전체 화면 중'))
     // 설명은 한 줄씩 — 브라우저·기기 사정 설명은 뺐다 (GDD 159장 12)
-    : panel('전체 화면', fsBtn, boolRow('fsStart', '시작할 때 전체 화면'));
+    : panel('전체 화면', fsBtn, ...(isTouchDevice() ? [boolRow('fsStart', '시작할 때 전체 화면')] : [])) /* 시작할 때 저절로 켜는 것은 폰·태블릿만 */;
   fsPanel.dataset.panel = 'fullscreen';
   paintFs();
   const fsPanels: HTMLElement[] = appMode || fullscreenSupported() ? [fsPanel] : [];

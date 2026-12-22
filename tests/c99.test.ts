@@ -116,19 +116,19 @@ describe('시작할 때 전체 화면 (GDD 46장 2번)', () => {
     expect(loadFullscreenStart({ getItem: () => { throw new Error('x'); }, setItem: () => {} })).toBe(true);
   });
   it('켬 + 지원이면 시작 버튼에서 진입을 부른다', () => {
-    enterFullscreenOnStart(mem());
+    enterFullscreenOnStart(mem(), { touch: () => true });
     expect(doc.documentElement.requestFullscreen).toHaveBeenCalledTimes(1);
   });
   it('끄면 부르지 않는다', () => {
     const s = mem();
     saveFullscreenStart(s, false);
-    enterFullscreenOnStart(s);
+    enterFullscreenOnStart(s, { touch: () => true });
     expect(doc.documentElement.requestFullscreen).not.toHaveBeenCalled();
   });
   it('미지원이면 켜 있어도 부르지 않는다', () => {
     doc = fakeDoc({ fullscreenEnabled: false });
     vi.stubGlobal('document', doc);
-    enterFullscreenOnStart(mem());
+    enterFullscreenOnStart(mem(), { touch: () => true });
     expect(doc.documentElement.requestFullscreen).not.toHaveBeenCalled();
   });
   it('시작 화면의 이어하기·새로 시작·불러오기 세 버튼이 모두 연동되어 있고, 세이브엔 넣지 않는다', () => {

@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { moreSides } from '../src/ui/bha/scrollArrows';
+import { clearEdge, moreSides } from '../src/ui/bha/scrollArrows';
 
 const read = (p: string): string => readFileSync(p, 'utf8');
 const walk = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
@@ -57,5 +57,18 @@ describe('짧은 수치는 한 줄', () => {
   });
   it("전수조사 도구가 '짧은 수치 줄바꿈'을 센다", () => {
     expect(read('scripts/ui-audit/layout-checks.cjs')).toContain("push('짧은 수치 줄바꿈'");
+  });
+});
+
+describe('화살표 띠가 걸친 글자 줄을 가린다', () => {
+  // 원정 결과 '이번 모험 타일 | 2장 / 이번 모험만' 실측값: 오른쪽 줄을 가리려 올린 띠가 왼쪽 이름 줄을 새로 잘랐다
+  it('한 줄을 가리려 옮긴 자리가 옆 줄을 자르면 그 줄까지 가린다', () => {
+    const rows = [{ top: 279.5, height: 17.4, line: 17.4 }, { top: 284.1, height: 30, line: 15 }];
+    expect(clearEdge(rows, 296, 'down')).toBe(279.5);
+  });
+  it('걸친 줄이 없으면 그대로, 여러 줄 글은 걸친 줄만', () => {
+    expect(clearEdge([{ top: 10, height: 20, line: 20 }], 30, 'down')).toBe(30);
+    expect(clearEdge([{ top: 0, height: 60, line: 20 }], 45, 'down')).toBe(40);
+    expect(clearEdge([{ top: 0, height: 60, line: 20 }], 25, 'up')).toBe(40);
   });
 });
