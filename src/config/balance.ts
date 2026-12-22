@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 290; // C.931 (GDD 3-8·4-5·5-3 v6.649, 사용자 2026-12-22 "음식 너무많이나와 여전히. 하루만 잠수타도 음식 몇십개가 쌓이던데" · "각인석 뽑기 추가" — provisional): idle.fullHour.food 2 → 0.125(24시간·교감 최대 48개 → 3개) · expedition.foodRate 0.07 → 0.035 · gacha.engraveDraw 신설(1회 20000, 노말 70·레어 22·영웅 7·전설 1) · gacha.currency 신설(뽑기 통화 — 지금 전부 골드)
+export const BALANCE_VERSION = 291; // C.932 (GDD 3-8 v6.650, 사용자 2026-12-22 음식 후속): 대기 음식 = 정수 + 남은 소수 확률 굴림(장비 gearChance 와 같은 방식, 수치 idle.fullHour.food 0.125 그대로)
+// 이전: BALANCE_VERSION = 290; // C.931 (GDD 3-8·4-5·5-3 v6.649, 사용자 2026-12-22 "음식 너무많이나와 여전히. 하루만 잠수타도 음식 몇십개가 쌓이던데" · "각인석 뽑기 추가" — provisional): idle.fullHour.food 2 → 0.125(24시간·교감 최대 48개 → 3개) · expedition.foodRate 0.07 → 0.035 · gacha.engraveDraw 신설(1회 20000, 노말 70·레어 22·영웅 7·전설 1) · gacha.currency 신설(뽑기 통화 — 지금 전부 골드)
 // 이전: BALANCE_VERSION = 289; // C.930 (GDD 6-8 v6.648 검수504 결정 C, 마스터BC — provisional): adventure.gearHintFromChapter 6 신설(스테이지 창 '해방·장비 권장' 안내 시작 챕터). 전투 수치 그대로
 // 이전: BALANCE_VERSION = 288; // C.929 (GDD 5절·6-8 v6.646 검수504 1·3·4번, 마스터BC — provisional): 구급상자 nest.medicinePrices·w-med-cure 1750 → 100(×25 예외) · adventure.stages R 2-2 75→74 · 2-3 77→75 · 2-4 80→79 · 2-5 105→108 · 2-6 109→118 · 2-7 112→122 · 3-1 128→126 · 3-6 156→160 · 3-7 162→166 · 3-8 166→170 · 3-9 170→173 · 3-10 174→176 · 4-5 223→230 · 4-6 236→240 (스토리 계단 c903 — 진화 직후 70~85%·보스 50~70%·첫 벽 ≥ 50% 목표, 일부 목표 미달)
 // 이전: BALANCE_VERSION = 287; // C.919 (GDD 4·5절 v6.635, 사용자 2026-12-17 "먹이 통째로 삭제"): 특식 잔칫상(feast) 삭제 — foods·팔기 값·강적 드롭 5·떠돌이 상인 값·보물 먹이 17·보스 보상 먹이 feast → tonic(provisional)·떠돌이 상인 큰 식량 상자 삭제(값 삭제·진열 몫은 작은 식량 상자 줄에 더함·첫 방문 영웅 자리 = w-hp-potion 치료제, provisional). 그 밖 수치 그대로
@@ -2174,7 +2175,7 @@ export const BALANCE = {
       // C.915 (GDD 3-8 v6.631, 사용자 2026-12-17 "노력치도 골라서 키워야되니까 대기보상에서 없애고. 걸음 빼." · "그 대기보상은 지금까지 열어 놓은 스토리 스테이지까지 기준으로 보상 주자" — provisional):
       //   steps 110·ev 16 삭제. 기준 = 깬 가장 높은 일반 스토리 스테이지 → ★(starForR) — 골드 × 그 ★ 골드 배율(1 + (★−1) × goldPerStar), 장비 ★ = 그 ★, 장신구는 장신구가 열렸을 때만(못 끼는 장신구가 들어오던 것).
       //   gold 435/시 그대로 = 교감 최대 하루 10,440(사용자 앵커 '하루 대기 ≈ 만원')
-      fullHour: { laps: 10, gold: 435, tiles: 0.3, food: 0.125, gear: 3.6 }, // C.931 (사용자 2026-12-22 "하루만 잠수타도 음식 몇십개가 쌓이던데"): food 2 → 0.125 = 24시간·교감 최대 3개(정수로 내림, 확률 굴림 없음)
+      fullHour: { laps: 10, gold: 435, tiles: 0.3, food: 0.125, gear: 3.6 }, // C.931 (사용자 2026-12-22 "하루만 잠수타도 음식 몇십개가 쌓이던데"): food 2 → 0.125 = 24시간·교감 최대 3개 (C.932: 정수 + 남은 소수 확률 굴림)
       /** 먹이 지급 종류 (보관 상한까지) */
       foodId: 'basic',
     },

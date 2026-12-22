@@ -19,9 +19,9 @@ const ID = 'gacha-engrave';
 const open = (gold = 1e7) => { const s = newSaveData('hollow', 1); s.shared.tradeCoins = gold; s.shared.unlocks.weapon = 1; return s; };
 
 describe('대기 보상 음식', () => {
-  it('24시간 · 교감 최대 = 3개, 그 밖엔 3개를 넘지 않는다(내림, 확률 굴림 없음)', () => {
+  it('24시간 · 교감 최대 = 3개, 그 밖엔 3개를 넘지 않는다(확정 + 확률 1개까지, C.932)', () => {
     expect(idleYield(IX.maxHours, IX.rateMax).food).toBe(3);
-    for (let h = 0; h <= IX.maxHours; h += 0.25) for (const r of [IX.rateMin, 0.8, IX.rateMax]) expect(idleYield(h, r, 5).food).toBeLessThanOrEqual(3);
+    for (let h = 0; h <= IX.maxHours; h += 0.25) for (const r of [IX.rateMin, 0.8, IX.rateMax]) { const y = idleYield(h, r, 5); expect(y.food + (y.foodChance > 0 ? 1 : 0)).toBeLessThanOrEqual(3); }
     expect(idleYield(IX.maxHours, IX.rateMin).food).toBe(1);
   });
 });

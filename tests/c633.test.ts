@@ -36,7 +36,7 @@ describe('획득 보상 바둑판 2차', () => {
     expect(fn).not.toContain('keptGold');
   });
   it('대기 보상: 골드·먹이 = 칸, 진화 걸음·노력치·타일 n장·장비 n개·자동 모험 = 글 줄 (타일·장비는 받을 때 굴려 아직 모름)', () => {
-    const y = { laps: 2, steps: 30, gold: 120, ev: 4, tiles: 1, food: 3, gear: 1, gearChance: 0.2 };
+    const y = { laps: 2, steps: 30, gold: 120, ev: 4, tiles: 1, food: 3, foodChance: 0.5, gear: 1, gearChance: 0.2 };
     expect(idleRewardSpecs(y).map((s) => s.kind)).toEqual(['gold', 'food']);
     expect(idleTextLines(y)).toEqual(['탐색한 방 +30', '노력치 +4', '타일 1장', '장비 1개', '자동 모험 2바퀴']);
     expect(idleRewardSpecs({ ...y, gold: 0, food: 0 })).toEqual([]);

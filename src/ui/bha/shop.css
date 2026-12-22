@@ -436,6 +436,12 @@
 .bha-gacha__acts > .bha-btn { flex: none; gap: var(--bha-sp-2); white-space: nowrap; }
 .bha-gacha__acts > .bha-btn.is-disabled { opacity: 1; background: var(--bha-plate-bg); color: var(--bha-text-3); } /* 배경 그림 위에서도 값이 읽히게 */
 .bha-gacha__acts .bha-icon { flex: none; width: 16px; height: 16px; }
+/* 뽑기 연출 (C.932, gachaFx.ts): 장면 자리에 가판대 + 가라퐁. 위 여백 = 오른쪽 위 재화 칩 자리. 재생 중엔 장면의 그림·글·버튼을 감춘다 */
+.bha-gacha__stage.is-drawing > :is(.bha-gacha__art, .bha-gacha__top, .bha-gacha__titles, .bha-gacha__foot) { visibility: hidden; }
+.bha-gachafx__scene { position: absolute; inset: 0; box-sizing: border-box; display: grid; place-items: center; padding-top: var(--bha-sp-9); overflow: hidden; pointer-events: none; }
+.bha-gachafx__box { position: relative; flex: none; overflow: hidden; box-shadow: 0 0 0 2px var(--bha-line-2); }
+.bha-lcd .bha-layer.bha-gachafx { overflow: hidden; }
+.bha-gachafx__skip, .bha-gachafx__skip.bha-sel { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; outline: none; box-shadow: none; cursor: pointer; }
 /* 상세 확률 창 */
 .bha-gachaodds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--bha-sp-5) var(--bha-sp-6); }
 .bha-gachaodds__part:only-child { grid-column: 1 / -1; }

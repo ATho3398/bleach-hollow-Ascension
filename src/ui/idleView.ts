@@ -40,6 +40,7 @@ export function idleYieldLines(y: IdleYield, faction: Pick<FactionConfig, 'foodN
     `${TRADE_CURRENCY_NAME} +${y.gold}`,
     y.steps > 0 ? `탐색한 방 +${y.steps}` : '',
     y.ev > 0 ? `노력치 +${evNum(y.ev)}` : '',
+    // 음식도 장비처럼 확정 개수만 (C.932) — 남은 확률 몫은 받을 때
     y.food > 0 ? `${faction.foodNames[IX.foodId as FoodId]} +${y.food}` : '',
     y.tiles > 0 ? `타일 ${y.tiles}장` : '',
     // 장비는 확정 개수만 (GDD 193장 17: '장비 0~1개' 범위가 헷갈렸다 — 남은 확률로 하나 더 나오면 받은 뒤 요약에 실제 개수)

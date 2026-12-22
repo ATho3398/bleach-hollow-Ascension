@@ -1,0 +1,165 @@
+// 뽑기 연출 = 가라퐁 (GDD 5-3 v6.650, C.932 — 사용자 2026-12-22 "가챠 45도 잡은거로 모션 넣자. 배경도 넣어줄래? 상점 가판대배경"):
+// 가판대 배경(gacha-stall) 위에 가라퐁(gacha-garapon)을 같은 기준점에 놓고 한 바퀴만 재생한 뒤 결과 창. 뽑은 결과·저장은 부르기 전에 이미 끝나 있다 — 여기선 '언제 결과 창을 낼지'만 정한다.
+// 위쪽(runGachaFx·gachaFxScale)은 DOM 없는 순수 흐름이라 단위 테스트한다 (tests/c932.test.ts).
+import { h } from './bha/dom';
+import { trapModalFocus } from './bha/modalFocus';
+import { coverTutorials, getOverlayHost, registerLayer } from './bha/overlayHost';
+import { loadPixelFx, mountPixelFx, pivotBox, pixelFxImageOk, pixelFxKeyframes, sheetDurationMs, type PixelFxSheet } from './bha/pixelFx';
+import { prefersReducedMotion } from './fxSettings';
+
+const STALL = 'gacha-stall';
+const GARAPON = 'gacha-garapon';
+/** 권장 배율 (화면에 안 들어가면 정수로 낮춘다) */
+const MAX_SCALE = 2;
+/** 그림을 이만큼 기다려도 못 받으면 연출 없이 결과 창 */
+export const GACHA_FX_LOAD_MS = 1500;
+/** 끝 알림이 안 올 때(애니메이션 취소 등)를 위한 여유 */
+export const GACHA_FX_GRACE_MS = 600;
+
+/** 상자(w×h)에 들어가는 정수 배율 1~2 */
+export function gachaFxScale(w: number, hgt: number, frame: readonly [number, number]): number {
+  return Math.max(1, Math.min(MAX_SCALE, Math.floor(Math.min(w / frame[0], hgt / frame[1]))));
+}
+
+export interface GachaFxDeps<S> {
+  /** 움직임 줄이기 = 연출 생략 */
+  reduced: () => boolean;
+  /** 입력을 막는 덮개를 깐다. 누름·뒤로·화면이 사라짐 = onSkip. 돌려주는 함수로 걷는다 */
+  cover: (onSkip: () => void) => () => void;
+  /** 그림 받기 (못 받으면 null) */
+  load: () => Promise<S | null>;
+  /** 한 바퀴 재생, 끝나면 onEnd. 돌려주는 함수로 지운다 */
+  play: (sheets: S, onEnd: () => void) => { ms: number; stop: () => void };
+  /** ms 뒤 fn. 돌려주는 함수로 취소 */
+  after: (ms: number, fn: () => void) => () => void;
+}
+
+/** 연출 한 번: 끝까지 봄·건너뜀·화면 사라짐·그림 없음·오류 — 어떤 길로 끝나도 onDone 은 정확히 한 번 */
+export function runGachaFx<S>(d: GachaFxDeps<S>, onDone: () => void): void {
+  if (d.reduced()) return onDone();
+  let done = false;
+  let uncover: () => void = () => {};
+  let stop: () => void = () => {};
+  let untime: () => void = () => {};
+  const finish = (): void => {
+    if (done) return;
+    done = true;
+    untime();
+    stop();
+    uncover();
+    onDone();
+  };
+  uncover = d.cover(finish);
+  untime = d.after(GACHA_FX_LOAD_MS, finish);
+  d.load().then((sheets) => {
+    if (done) return;
+    if (!sheets) return finish();
+    untime();
+    const p = d.play(sheets, finish);
+    stop = p.stop;
+    untime = d.after(p.ms + GACHA_FX_GRACE_MS, finish);
+  }).catch(finish);
+}
+
+// ── DOM ──
+
+interface Sheets { stall: PixelFxSheet; garapon: PixelFxSheet }
+let sheets: Promise<Sheets | null> | null = null;
+/** 시트 2장 (뽑기 화면을 열 때 미리 부른다). 그림까지 읽혀야 한다 */
+export function loadGachaFx(): Promise<Sheets | null> {
+  return (sheets ??= (async () => {
+    const [stall, garapon] = await Promise.all([loadPixelFx(STALL), loadPixelFx(GARAPON)]);
+    if (!stall || !garapon) return null;
+    const ok = await Promise.all([pixelFxImageOk(stall), pixelFxImageOk(garapon)]);
+    return ok.every(Boolean) ? { stall, garapon } : null;
+  })());
+}
+
+/** 움직임 줄이기: 기기 설정 또는 게임 설정(html[data-calm], fxSettings applyCalmMode) */
+export const gachaFxReduced = (): boolean => prefersReducedMotion() || document.documentElement.hasAttribute('data-calm');
+
+/** LCD 전체 투명 덮개: 어디를 눌러도 건너뛰기, 기기 ✓·◀·Esc·폰 뒤로도 건너뛰기(화면은 그대로 — 결과 창이 뜬다) */
+function coverScreen(stage: HTMLElement, onSkip: () => void): () => void {
+  const layer = h('div', 'bha-layer bha-gachafx');
+  layer.dataset.gachaFx = '';
+  layer.setAttribute('role', 'dialog');
+  layer.setAttribute('aria-modal', 'true');
+  layer.setAttribute('aria-label', '뽑는 중');
+  const skip = h('button', 'bha-gachafx__skip');
+  skip.type = 'button';
+  skip.setAttribute('aria-label', '건너뛰기');
+  skip.onclick = onSkip;
+  layer.append(skip);
+  getOverlayHost().append(layer);
+  const uncover = coverTutorials(layer);
+  const untrap = trapModalFocus(layer);
+  const unregister = registerLayer(layer, onSkip);
+  // 다른 까닭으로 화면이 바뀌어 장면·덮개가 문서에서 빠지면 바로 결과 창으로
+  const watch = window.setInterval(() => { if (!layer.isConnected || !stage.isConnected) onSkip(); }, 200);
+  return () => {
+    window.clearInterval(watch);
+    unregister();
+    layer.remove();
+    uncover();
+    untrap();
+  };
+}
+
+/** 장면(stage) 가운데에 가판대 + 가라퐁. 창 크기·방향이 바뀌면 배율만 다시 잡고 보던 데서 잇는다 */
+function playIn(stage: HTMLElement, s: Sheets, onEnd: () => void): { ms: number; stop: () => void } {
+  const ms = sheetDurationMs(s.garapon);
+  const wrap = h('div', 'bha-gachafx__scene');
+  wrap.setAttribute('aria-hidden', 'true');
+  stage.classList.add('is-drawing');
+  stage.append(wrap);
+  let anim: Animation | null = null;
+  let scale = 0;
+  const draw = (): void => {
+    const cs = getComputedStyle(wrap);
+    const next = gachaFxScale(wrap.clientWidth, wrap.clientHeight - (parseFloat(cs.paddingTop) || 0), s.stall.frame);
+    if (next === scale) return;
+    scale = next;
+    const at = anim?.currentTime ?? 0;
+    if (anim) { anim.onfinish = null; anim.cancel(); }
+    const box = h('div', 'bha-gachafx__box');
+    box.style.width = `${s.stall.frame[0] * scale}px`;
+    box.style.height = `${s.stall.frame[1] * scale}px`;
+    // 두 그림의 기준점을 같은 점에: 가판대 왼쪽 위가 (0,0) 이 되는 점
+    const x = s.stall.pivot[0] * scale;
+    const y = s.stall.pivot[1] * scale;
+    const put = (sheet: PixelFxSheet): HTMLElement => {
+      const b = pivotBox(sheet, x, y, scale);
+      return mountPixelFx(box, sheet, { cx: b.left + b.width / 2, cy: b.top + b.height / 2, scale });
+    };
+    put(s.stall).style.opacity = '1';
+    anim = put(s.garapon).animate(pixelFxKeyframes(s.garapon, scale), { duration: ms, fill: 'forwards' });
+    anim.currentTime = at;
+    anim.onfinish = onEnd;
+    wrap.replaceChildren(box);
+  };
+  const stop = (): void => {
+    window.removeEventListener('resize', draw);
+    if (anim) { anim.onfinish = null; anim.cancel(); }
+    wrap.remove();
+    stage.classList.remove('is-drawing');
+  };
+  try {
+    draw();
+  } catch (e) {
+    stop();
+    throw e; // runGachaFx 가 받아 결과 창으로
+  }
+  window.addEventListener('resize', draw);
+  return { ms, stop };
+}
+
+/** 뽑기 연출을 장면 자리에서 한 번 재생하고 onDone(결과 창) */
+export function playGachaFx(stage: HTMLElement, onDone: () => void): void {
+  runGachaFx<Sheets>({
+    reduced: gachaFxReduced,
+    cover: (skip) => coverScreen(stage, skip),
+    load: loadGachaFx,
+    play: (s, end) => playIn(stage, s, end),
+    after: (ms, fn) => { const t = window.setTimeout(fn, ms); return () => window.clearTimeout(t); },
+  }, onDone);
+}

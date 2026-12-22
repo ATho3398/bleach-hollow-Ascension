@@ -10,7 +10,7 @@ import { markGuideDone } from '../engine/tutorial';
 import { parseEngraveId } from '../engine/weapon';
 import type { SaveData } from '../game';
 import { drawGacha, gachaConfirmText, gachaDrawState, gachaLine, gachaOdds, GACHA_DRAW_COUNTS, oddsText, type GachaDrawState } from '../gachaDraw';
-import { goldGate, goldRows, type ShopRow } from '../shop';
+import { goldGate, goldRows, type BuyResult, type ShopRow } from '../shop';
 import { gateOpen } from '../unlockGate';
 import { button, h, icon, mountApp } from './bha/dom';
 import type { Device } from './bha/device';
@@ -19,6 +19,7 @@ import { showToast } from './bha/nest';
 import { rewardGrid, type RewardItem } from './bha/rewardGrid';
 import { sceneBox } from './bha/room';
 import { confirmDialog } from './confirmDialog';
+import { gachaFxReduced, loadGachaFx, playGachaFx } from './gachaFx';
 import { showGuide, tileDrawCard } from './guideView';
 import { rewardItemOf } from './rewardItems';
 
@@ -150,7 +151,10 @@ export function gachaView(dev: Device, faction: FactionConfig, save: SaveData, h
     confirmDialog({ title: t.title, body: t.body, yes: '뽑기', no: '아니요', onYes: () => runDraw(row, st.want) });
   };
 
+  /** 연출 재생 중 — 끝나 결과 창이 뜰 때까지 다시 뽑지 않는다 */
+  let drawing = false;
   const runDraw = (row: ShopRow, want: number): void => {
+    if (drawing) return;
     const r = drawGacha(save, faction, row.id, want);
     if (!r.ok) {
       showToast({ eyebrow: hd.title, title: '뽑을 수 없습니다', meta: r.reason }, 0, 2600);
@@ -165,9 +169,18 @@ export function gachaView(dev: Device, faction: FactionConfig, save: SaveData, h
       hd.persist();
       showGuide(faction, 'tile-draw');
     };
-    const one = r.results[0];
-    if (r.results.length === 1 && one?.tile) { tileDrawCard(faction, one.tile, save.tiles.collection[one.tile] ?? 1, after); return; } // 타일 1회 = 카드 한 장 뒤집기
-    const items: RewardItem[] = r.results.map((x, i) => {
+    // 결과·저장은 위에서 끝났다 — 가라퐁 연출(C.932, 횟수와 상관없이 1번) 뒤 결과 창만 낸다
+    drawing = true;
+    playGachaFx(main.querySelector<HTMLElement>('.bha-gacha__stage')!, () => {
+      drawing = false;
+      showResult(row, r.results, after);
+    });
+  };
+
+  const showResult = (row: ShopRow, results: (BuyResult & { ok: true })[], after: () => void): void => {
+    const one = results[0];
+    if (results.length === 1 && one?.tile) { tileDrawCard(faction, one.tile, save.tiles.collection[one.tile] ?? 1, after); return; } // 타일 1회 = 카드 한 장 뒤집기
+    const items: RewardItem[] = results.map((x, i) => {
       if (x.tile) { const it = rewardItemOf(faction, save, { kind: 'tile', id: x.tile, n: 1 }); return { ...it, key: `${it.key}#${i}`, count: null }; }
       if (x.engrave) { const it = rewardItemOf(faction, save, { kind: 'engrave', id: x.engrave, n: 1 }); return { ...it, key: `${it.key}#${i}`, count: null, grade: parseEngraveId(x.engrave)!.grade }; }
       const t = x.trait ? getDetachTrait(x.trait) : undefined;
@@ -209,4 +222,5 @@ export function gachaView(dev: Device, faction: FactionConfig, save: SaveData, h
   app.dataset.shop = 'trait';
   app.dataset.tab = 'gacha';
   render();
+  if (!gachaFxReduced()) void loadGachaFx(); // 연출 그림을 미리 받아 둔다
 }

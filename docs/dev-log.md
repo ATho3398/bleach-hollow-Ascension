@@ -1649,3 +1649,11 @@ C.904 '남은 위험' 후속(마스터BA 코딩485): 확인 대기 5초(`CLOUD_B
 - **판매 탭 삭제**: 이 상점만. 뽑기가 아닌 판매 품목은 원래 없었다(타일·특성 뽑기뿐).
 - **각인석 뽑기**: kind `engraveDraw`(id `gacha-engrave`), 1회 20,000골드, 노말 70·레어 22·영웅 7·전설 1, 효과 6종 고르게. 해금 = `weapon`(4단계). 얻기 = `gainEngrave`(source `shop`), 구매 기록 result = 각인석 id. 통화는 `gacha.currency` 한 곳(지금 전부 골드).
 - 테스트 `tests/c931.test.ts`, 기대값 변경: c555(foodRate·평균) · c227·coding393·c662(이름) · c60(품목 줄) · gacha-draw-ui(화면 구조). 캡처 `docs/captures/c931/`. 세이브 구조 그대로.
+
+## C.932 — 뽑기 가라퐁 연출 · 대기 음식 버려짐 수정 (GDD 5-3·3-8 v6.650, S-23, 밸런스 291)
+사용자 2026-12-22 "가챠 45도 잡은거로 모션 넣자. 배경도 넣어줄래? 상점 가판대배경" · "가라퐁 연출 넣기"(main 병합·게임 연결 승인) · "음식 너무많이나와 여전히".
+- **병합**: `claude/garapon-fx` — `public/fx/gacha-garapon.*`·`gacha-stall.*`·`index.json`·`scripts/pixelfx/custom/custom/` 3개.
+- **연출**(`src/ui/gachaFx.ts` 신설): 영옥 상점 오른쪽 장면 자리(451×358)에서 배율 2(384×288), 위 여백은 재화 칩 자리. 흐름 `runGachaFx` 는 DOM 없는 순수 함수 — 끝·건너뛰기·화면 사라짐·그림 없음·오류·시간 초과 어느 길이든 결과 창은 한 번. 입력은 LCD 전체 투명 덮개(`registerLayer`)가 받는다. 창 크기가 바뀌면 배율만 다시 잡고 보던 프레임에서 잇는다.
+- `loadPixelFx` 는 그림이 깨져도 시트를 주므로 `pixelFxImageOk` 로 그림을 따로 확인한다(다른 연출 동작은 그대로).
+- **대기 음식**: `idleYield` 에 `foodChance` 추가, `claimIdle` 이 굴린다(장비 `gearChance` 와 같은 방식). `idle.fullHour.food` 0.125 그대로. 한 번에 받는 최대 = 3개, 하루에 여러 번 나눠 받으면 평균은 3개 이하지만 운에 따라 그날 합이 3개를 넘을 수 있다. 세이브 구조 그대로.
+- 테스트 `tests/c932.test.ts`, 기대값 변경: c931(확률 굴림 없음 → 확정 + 확률)·c633(필드 추가). 브라우저 확인 `scripts/c932-proof.cjs`(연타·◀·폰 뒤로·회전·그림 없음·움직임 줄이기·화면 사라짐), 캡처 `docs/captures/c932/`.

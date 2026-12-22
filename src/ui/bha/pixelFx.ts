@@ -115,6 +115,13 @@ export function loadPixelFx(name: string): Promise<PixelFxSheet | null> {
   return p;
 }
 
+/** 시트 그림이 실제로 읽히나 (loadPixelFx 는 그림이 깨져도 시트를 준다 — 그림이 없으면 건너뛰어야 하는 연출용) */
+export function pixelFxImageOk(s: Pick<PixelFxSheet, 'image'>): Promise<boolean> {
+  const img = new Image();
+  img.src = `${BASE}${s.image}`;
+  return img.decode().then(() => true, () => false);
+}
+
 export interface PixelFxPlay {
   el: HTMLElement;
   /** 지금 멈추고 지운다 (반복 이펙트는 이걸로 끝낸다) */

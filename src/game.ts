@@ -2047,7 +2047,6 @@ export function claimIdle(save: SaveData, nowMs: number = Date.now(), rand: () =
       tiles.push(id);
     }
   }
-  const food = addFood(save.shared.food, IX.foodId as FoodId, y.food);
   // 장비 (GDD 119장 5 · 3-8 v6.505): 남긴 장비 먼저 + 이번 정수 부분 + 남은 확률 굴림 — 가방 빈 칸만큼 받고 넘치면 남긴다(자동 판매 없음)
   // 장비 해금 전(C.840)에는 장비 몫 없음 — 굴리지도 않는다
   const gearOpen = gearUnlocked(save);
@@ -2055,6 +2054,8 @@ export function claimIdle(save: SaveData, nowMs: number = Date.now(), rand: () =
   const owed = gearOpen ? save.idleGearHeld + gearN : 0;
   const gotGear = grantIdleGear(save, owed, nowMs, rand);
   save.idleGearHeld = owed - gotGear;
+  // 음식 (GDD 3-8 v6.650, C.932): 정수 부분 + 남은 확률 굴림 (자주 받아도 평균이 같다)
+  const food = addFood(save.shared.food, IX.foodId as FoodId, y.food + (y.foodChance > 0 && rand() < y.foodChance ? 1 : 0));
   // 대기 모드 바퀴도 데리고 다니는 펫의 친밀도에 센다 (GDD 90장 5번, 바퀴는 이미 × 효율) — 받을 때 반영
   const pet = carriedPet(save.shared.pets);
   const pet2 = carriedPetsOf(save).pet2;

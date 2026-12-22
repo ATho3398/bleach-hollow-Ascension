@@ -1,0 +1,178 @@
+{
+ "facts": {
+  "back": {
+   "bought": 1,
+   "results": 1,
+   "fx": 0,
+   "boxes": 0,
+   "inShop": 1
+  },
+  "portGeom": {
+   "scale": 2,
+   "pivotDiff": [
+    0,
+    0
+   ],
+   "stage": [
+    451,
+    358
+   ],
+   "box": [
+    33,
+    51,
+    384,
+    288
+   ],
+   "inside": true,
+   "chipOverlap": false
+  },
+  "noImage": {
+   "bought": 1,
+   "results": 1,
+   "fx": 0,
+   "boxes": 0,
+   "inShop": 1
+  },
+  "reduced": {
+   "bought": 1,
+   "results": 1,
+   "fx": 0,
+   "boxes": 0,
+   "inShop": 1
+  },
+  "rotated": [
+   {
+    "scale": 2,
+    "pivotDiff": [
+     0,
+     0
+    ],
+    "stage": [
+     451,
+     358
+    ],
+    "box": [
+     33,
+     51,
+     384,
+     288
+    ],
+    "inside": true,
+    "chipOverlap": false
+   },
+   {
+    "bought": 10,
+    "results": 0,
+    "fx": 1,
+    "boxes": 1,
+    "inShop": 1
+   }
+  ],
+  "mash": {
+   "bought": 1,
+   "results": 1,
+   "fx": 0,
+   "boxes": 0,
+   "inShop": 1
+  },
+  "small": [
+   {
+    "scale": 2,
+    "pivotDiff": [
+     0,
+     0
+    ],
+    "stage": [
+     451,
+     358
+    ],
+    "box": [
+     33,
+     51,
+     384,
+     288
+    ],
+    "inside": true,
+    "chipOverlap": false
+   },
+   {
+    "bought": 10,
+    "results": 0,
+    "fx": 1,
+    "boxes": 1,
+    "inShop": 1
+   }
+  ],
+  "tileFx": {
+   "bought": 1,
+   "results": 0,
+   "fx": 1,
+   "boxes": 1,
+   "inShop": 1
+  },
+  "geom": {
+   "scale": 2,
+   "pivotDiff": [
+    0,
+    0
+   ],
+   "stage": [
+    451,
+    358
+   ],
+   "box": [
+    33,
+    51,
+    384,
+    288
+   ],
+   "inside": true,
+   "chipOverlap": false
+  },
+  "during": {
+   "bought": 10,
+   "results": 0,
+   "fx": 1,
+   "boxes": 1,
+   "inShop": 1
+  },
+  "tileCard": 1,
+  "popstate": {
+   "bought": 2,
+   "results": 1,
+   "fx": 0,
+   "boxes": 0,
+   "inShop": 1
+  },
+  "viewGone": {
+   "bought": 11,
+   "results": 1,
+   "fx": 0,
+   "boxes": 0,
+   "inShop": 0
+  },
+  "rotatedEnd": {
+   "bought": 10,
+   "results": 1,
+   "fx": 0,
+   "boxes": 0,
+   "inShop": 1
+  },
+  "fullMs": 4655,
+  "after": {
+   "bought": 10,
+   "results": 1,
+   "fx": 0,
+   "boxes": 0,
+   "inShop": 1
+  },
+  "closed": {
+   "bought": 10,
+   "results": 0,
+   "fx": 0,
+   "boxes": 0,
+   "inShop": 1
+  }
+ },
+ "errors": []
+}
