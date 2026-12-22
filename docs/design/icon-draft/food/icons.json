@@ -1,0 +1,58 @@
+[
+ {
+  "id": "item-onigiri",
+  "name": "주먹밥",
+  "note": "음식 — 쌀알 결·김 띠·깨, 반짝임",
+  "fx": "custom/item-onigiri",
+  "frame": 34
+ },
+ {
+  "id": "item-sweetpotato",
+  "name": "군고구마",
+  "note": "음식 — 쪼갠 단면에서 김",
+  "fx": "custom/item-sweetpotato",
+  "frame": 34
+ },
+ {
+  "id": "item-meat",
+  "name": "구운 고기",
+  "note": "음식 — 석쇠 자국·기름 반짝임",
+  "fx": "custom/item-meat",
+  "frame": 34
+ },
+ {
+  "id": "item-stew",
+  "name": "전골",
+  "note": "음식 — 끓는 국물·건더기·김",
+  "fx": "custom/item-stew",
+  "frame": 34
+ },
+ {
+  "id": "item-tea",
+  "name": "찻잔",
+  "note": "음식 — 받침·초록 차·김",
+  "fx": "custom/item-tea",
+  "frame": 34
+ },
+ {
+  "id": "item-elixir",
+  "name": "영약",
+  "note": "약품 — pixelfx 포션 병을 64칸으로(출렁·거품, 색은 팔레트)",
+  "fx": "custom/item-elixir",
+  "frame": 34
+ },
+ {
+  "id": "item-iv",
+  "name": "링거",
+  "note": "약품 — 수액 팩·관·떨어지는 방울",
+  "fx": "custom/item-iv",
+  "frame": 34
+ },
+ {
+  "id": "item-pill",
+  "name": "알약",
+  "note": "약품 — 반반 캡슐 + 정제",
+  "fx": "custom/item-pill",
+  "frame": 34
+ }
+]
