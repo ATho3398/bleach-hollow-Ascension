@@ -27,6 +27,18 @@
 | `hollow-thunder-gyo.png` | 48×48 | **호로 뇌 교** 기본 블록(`t-thunder-b`) — 위아래 번개 송곳니 | 2026-12-17 "일단 뇌1, 5, 뇌탄, 귀, 교, 화륜베기, 화명송곳니 픽스하고 처음부터 다시그려" | pixelfx `custom/icon-th-s-gyo` 프레임 4 (공용 `_th.js`, 색 = PAL.volt) |
 | `shinigami-fire-thunder-hwaryun.png` | 48×48 | **화륜 베기** — 사신 불+뇌 합성 진화(`h4:fusion:fire+thunder`) 고유 블록. 붉게 물든 밤하늘(backdrop sky) + 불 바퀴(`custom/icon-firewheel`) + 번개 베기. 일러스트 | 2026-12-17 "일단 뇌1, 5, 뇌탄, 귀, 교, 화륜베기, 화명송곳니 픽스하고 처음부터 다시그려" | pixelfx `custom/icon-th-s-hwaryun` 프레임 3 (공용 `_th.js`, 색 = PAL.volt) |
 | `hollow-fire-thunder-hwamyeong.png` | 48×48 | **화명 송곳니** — 호로 불+뇌 합성 진화(`h4:fusion:fire+thunder`) 고유 블록. 불 송곳니 둘을 감는 금빛 번개 + 아래 불꽃 | 2026-12-17 "일단 뇌1, 5, 뇌탄, 귀, 교, 화륜베기, 화명송곳니 픽스하고 처음부터 다시그려" | pixelfx `custom/icon-th-s-hwamyeong` 프레임 2 (공용 `_th.js`, 색 = PAL.volt) |
+| `thunder-icon-2-zap.png` | 48×48 | **뇌 속성 아이콘 후보 ② 전류 매듭** — 날아든 전류가 한 점에서 터지며 고사리 무늬로 번짐 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-el-zap` = `lightning/zap-hit` 프레임 2 (색 = PAL.volt) |
+| `thunder-icon-3-cloud.png` | 48×48 | **뇌 속성 아이콘 후보 ③ 먹구름 벼락** — 비 뿌리는 먹구름에서 떨어지는 벼락. 일러스트 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-el-cloud` = `lightning/storm-cloud`(+ backdrop sky) 프레임 18 (색 = PAL.volt) |
+| `thunder-icon-4-burst.png` | 48×48 | **뇌 속성 아이콘 후보 ④ 플라스마 폭발** — 번개 갈래가 튀는 빛 폭발 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-el-burst` = `explosions/plasma-explosion` 프레임 1 (색 = PAL.volt) |
+| `hollow-thunder-jo.png` | 48×48 | **호로 뇌 조** 기본 블록(`t-thunder-a`) — 발톱 세 줄 + 잔전류 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-jo` = `melee/claw-swipe` 프레임 1 (색 = PAL.volt) |
+| `shinigami-thunder-cham.png` | 48×48 | **사신 뇌 참** 기본 블록(`t-thunder-a`) — 금빛 베기 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-cham` = `melee/sword-slash`(radius 24) 프레임 1 (색 = PAL.volt) |
+| `shinigami-thunder-gwon.png` | 48×48 | **사신 뇌 권** 기본 블록(`t-thunder-b`) — 주먹 충격 + 전류 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-gwon` = `custom/punch` + `lightning/zap-hit` 프레임 2 (색 = PAL.volt) |
+| `hollow-thunder-physical-jeongwang.png` | 48×48 | **전광 발톱** — 호로 뇌 물공 블록(physBlocks thunder) — X 베기 + 번쩍임 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-jeongwang-bal` = `melee/double-slash` + `zap-hit` 프레임 2 (색 = PAL.volt) |
+| `shinigami-thunder-physical-jeongwang.png` | 48×48 | **전광 일섬** — 사신 뇌 물공 블록 — 달밤 구름 + 한 줄 섬광. 일러스트 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-jeongwang-il` = `weather/clouds` + `laser-bolt` 프레임 2 (색 = PAL.volt) |
+| `hollow-thunder-special-pokpung.png` | 48×48 | **폭풍 자기장** — 호로 `t4:thunder:special` 고유 블록 — 보랏빛 하늘의 금빛 소용돌이. 일러스트 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-pokpung` = `ice/blizzard-vortex`(금빛) 프레임 6 (색 = PAL.volt) |
+| `shinigami-thunder-special-unroe.png` | 48×48 | **운뢰 일섬** — 사신 `t4:thunder:special` 고유 블록 — 먹구름 벼락 + 강철빛 베기. 일러스트 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-unroe` = `lightning/storm-cloud` + `sword-slash` 프레임 18 (색 = PAL.volt) |
+| `hollow-thunder-mixed-jilju.png` | 48×48 | **질주 송곳니** — 호로 `t4:thunder:mixed` 고유 블록 — 송곳니가 돌진 줄기를 물어 닫음 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-jilju` = `custom/bite` + `laser-bolt` 프레임 6 (색 = PAL.volt) |
+| `shinigami-thunder-mixed-bijeon.png` | 48×48 | **비전 섬광** — 사신 `t4:thunder:mixed` 고유 블록 — 45° 금빛 줄기 + 잔전류 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-bijeon` = `projectiles/laser-bolt` 프레임 2 (색 = PAL.volt) |
 
 **이름으로 기억한다 (사용자 2026-11-19 "이런식으로 이름으로 기억해놨다가 게임에 넣어")**: 사용자가 그림에 게임 이름(니에블라 등)을 붙여 주면 파일 이름·이 표에 그 이름을 적어 두고, 게임에 넣으라고 할 때 그 이름의 기술·블록에 연결한다. 자세한 그림을 주문받을 때 필요한 정보는 `REQUEST-GUIDE.md`.
 
