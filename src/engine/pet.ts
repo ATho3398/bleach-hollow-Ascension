@@ -314,6 +314,32 @@ export function enhancePetTrait(state: PetState, uid: string): boolean {
   return true;
 }
 
+/** 그 종류의 가장 높은 강화 특성 (같은 종류를 여럿 산 옛 세이브도 있다). 안 가졌으면 undefined */
+export function bestPetTrait(state: Pick<PetState, 'traits'>, kind: string): PetTraitItem | undefined {
+  return state.traits.filter((t) => t.kind === kind).reduce<PetTraitItem | undefined>((a, t) => (a && a.plus >= t.plus ? a : t), undefined);
+}
+
+/** 공통 특성 뽑기 풀: 최대 강화가 아닌 종류 (안 가진 것 포함) */
+export function petTraitDrawPool(state: Pick<PetState, 'traits'>): string[] {
+  return PET_TRAIT_KINDS.filter((k) => (bestPetTrait(state, k)?.plus ?? -1) < PX.common.maxPlus);
+}
+
+/** 전부 최대 강화가 될 때까지 남은 뽑기 수 (안 가진 종류 = 얻기 1번 + 강화) */
+export function petTraitDrawsLeft(state: Pick<PetState, 'traits'>): number {
+  return PET_TRAIT_KINDS.reduce((n, k) => n + PX.common.maxPlus - (bestPetTrait(state, k)?.plus ?? -1), 0);
+}
+
+/** 공통 특성 뽑기 1번: 풀에서 같은 확률. 처음 = 얻음, 가진 종류 = 그 특성 강화 +1. 풀이 비었으면 null */
+export function drawPetTrait(state: PetState, rand: () => number): { kind: string; uid: string; plus: number; isNew: boolean } | null {
+  const pool = petTraitDrawPool(state);
+  const kind = pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))];
+  if (!kind) return null;
+  const cur = bestPetTrait(state, kind);
+  if (!cur) return { kind, uid: addPetTrait(state, kind)!, plus: 0, isNew: true };
+  enhancePetTrait(state, cur.uid);
+  return { kind, uid: cur.uid, plus: cur.plus, isNew: false };
+}
+
 /** 이 특성을 낀 펫 (없으면 null) */
 export function petWearingTrait(state: PetState, uid: string): string | null {
   for (const [id, o] of Object.entries(state.owned)) if ((o.slots ?? []).includes(uid)) return id;

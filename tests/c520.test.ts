@@ -2,6 +2,7 @@
 // 측정 도구(scripts/lib/evoUniqueBalance.ts) · 판정(중앙값 ±10%p 기여 · ±15%p 강적 승률) · balance.ts 가드 구간 · 점검D 밸런스 도구 2건 · 백련 수치
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE } from '../src/config/balance';
 import { FORM_TABLE } from '../src/data/evolution';
 import { evoFormEntry, evoFormIds } from '../src/data/evolution/uniques';
@@ -121,14 +122,14 @@ describe('판정 (마스터AR provisional: 기여 중앙값 ±10%p · 강적 승
 });
 
 describe('밸런스 도구 연결 (scripts/balance.ts)', () => {
-  const src = readFileSync('scripts/balance.ts', 'utf8');
+  const src = readSplit('scripts/balance.ts');
   it("'evoUnique' 구간이 SECTIONS 에 있고 실패는 failures(후반 보류 아님)로", () => {
     expect(src).toMatch(/\{ name: 'evoUnique', seconds: \d+ \}/);
     expect(src).toContain("if (want('evoUnique'))");
     expect(src).toContain('for (const f of v.failures) failures.push(f);');
   });
   it('점검D ①: 물공 6속성 측정은 진화체 고유 능력을 뺀다 (evo = null, 테스트 c105b 와 같이)', () => {
-    const phys = src.slice(src.indexOf("if (want('phys'))"), src.indexOf("if (want('difficulty'))"));
+    const phys = readFileSync('scripts/balance/phys.ts', 'utf8'); // 구간 phys (C.946 나눔)
     expect(phys).toMatch(/applyEvolutionToParams\(params, \{ \.\.\.body\.evolution, formId, abilities: undefined \}, 'hollow'\);\s*\/\/[^\n]*\n\s*params\.evo = null;/);
   });
   it('점검D ②: 흙 강적 패배율 비교는 표시(정수 %) 기준 — 0% 와 0% 는 같다', () => {

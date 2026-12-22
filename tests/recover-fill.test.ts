@@ -1,6 +1,7 @@
 // GDD 201장: 회복은 '+n' 숫자 대신 머리 위 상태창 막대가 0.8초 동안 차오르고 옆 숫자도 따라 오른다 (줄어든 값은 그대로)
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { ACTION_FILL_MS, actionBusy, tween } from '../src/ui/bha/actionFx';
 import { chipsAt, lerpShown, nestShown, rememberShown, riseFrom, shownBefore, type GaugeShown } from '../src/ui/bha/statusBox';
 import { careFeedback } from '../src/ui/bha/dockLogic';
@@ -15,7 +16,7 @@ const base: GaugeShown = { hunger: 40, cond: 50, risk: 10, hp: 0.5 };
 describe('201장 차오름 계산', () => {
   it('0.8초 · 화면 상수 (balance 밖)', () => {
     expect(ACTION_FILL_MS).toBe(800);
-    expect(read('src/config/balance.ts')).not.toContain('ACTION_FILL');
+    expect(readSplit('src/config/balance.ts')).not.toContain('ACTION_FILL');
   });
   it('오른 값만 이전 값에서 시작, 줄어든 값은 바로 새 값, 안 오르면 null', () => {
     const now = { ...base, hunger: 70, cond: 30, hp: 0.9 };

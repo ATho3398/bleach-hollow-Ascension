@@ -1,6 +1,7 @@
 // C.414 (GDD 244장 2~6): 붕옥 안 B(반각성 → 공명) + 붕옥 개발(재료 3종 · 10단계 · 단계마다 전 능력치 +1%, 100% + 공명 + 1위 = 합체)
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE } from '../src/config/balance';
 import { FACTIONS } from '../src/data/factions';
 import { GUIDES } from '../src/data/help';
@@ -95,7 +96,7 @@ describe('244장 2 반각성 → 공명', () => {
 // C.425 (GDD v6.015): 재료 얻는 곳 = 사냥 드롭 + 우라하라뿐 — 옛 스토리·탑·진화·승급·공명 지급이 없어졌는지 (지키던 결정: 등장 전에도 쌓이고 기록은 slotLog.hogyokuMaterials)
 describe('12-3 재료 얻는 곳 (v6.015: 사냥 + 우라하라)', () => {
   it('진화·승급·탑·공명·등급전·환생 지급 코드가 없다', () => {
-    const g = read('src/game.ts');
+    const g = readSplit('src/game.ts');
     for (const gone of ["'essence', BALANCE", "'shard', HS.", "'resonance', nowMs)", 'perRankWin', 'perRebirth', 'hogyokuShards.perEpisodeFirst']) expect(g).not.toContain(gone);
     expect(g).toContain("gainHogyokuMaterial(save, id, drops[id], 'hunt', nowMs)");
   });

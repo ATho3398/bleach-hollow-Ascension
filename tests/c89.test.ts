@@ -1,6 +1,6 @@
 // C.89 진화체 특성 (GDD 39장): 칸 2개(성향 + 속성·전용), label → 특성 매핑, 효과 종류(crit·doubleHit·chainHaste·thorns …) 공통 구현
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { useImmediateHits } from './helpers/hitDelay';
 import { BALANCE } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
@@ -73,7 +73,7 @@ describe('C.89 특성 매핑 (label → 특성, 39장 1·3·4번)', () => {
     });
     expect(per[1]).toEqual(per[0]);
     for (const file of ['src/engine/evolution/formAbilities.ts', 'src/data/evolution/abilities.ts', 'src/engine/combat/combat.ts']) {
-      const code = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+      const code = readSplit(file);
       expect(code, file).not.toMatch(/'hollow'|'shinigami'|t4:|h5:/);
     }
   });

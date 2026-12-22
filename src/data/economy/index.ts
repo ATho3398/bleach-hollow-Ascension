@@ -16,7 +16,7 @@ export const TICKET_DESC = '수련 한 판을 시작할 때 1장 쓰는 입장�
 /** 제련석: 무기 부위 강화 재료 (weapon.enhanceWeapon). 무기 이름 = 종족 설정 weaponName */
 export const refineDesc = (weaponName: string): string => `${weaponName} 부위 강화에 쓰는 재료`;
 /** 각인석: 무기 각인 칸에 끼운다. 등급 이름 = 장비 등급 이름 */
-export const engraveDesc = (weaponName: string, gradeName: string): string => `${weaponName} 각인 칸에 끼우는 ${gradeName ? `${gradeName} ` : ''}각인석`;
+export const engraveDesc = (weaponName: string, gradeName: string): string => `${weaponName} 각인 칸에 장착하는 ${gradeName ? `${gradeName} ` : ''}각인석`;
 /** 붕옥 재료: 그 재료의 붕옥 강화 트랙(세공·정제·주입)에 쓴다 */
 export const hogyokuMatDesc = (trackName: string): string => `붕옥 ${trackName} 강화에 쓰는 재료`;
 /** 설계도: 대장장이 [장비 제작]에서 1장 쓴다 */

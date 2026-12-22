@@ -34,7 +34,8 @@ import { registerLayer } from './bha/overlayHost';
 import { shownName } from './displayName';
 import { confirmDialog } from './confirmDialog';
 import { button, h, icon, iconImage } from './bha/dom';
-import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, fitArt, pixelFit } from './bha/itemUi';
+import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, fitArt, pixelFit } from './bha/itemUi';
+import { lazyGrid } from './bha/lazyGrid';
 import { itemArtKey } from './bha/itemArt';
 import { artIcon } from './bha/artIcon';
 import { showToast } from './bha/nest';
@@ -473,7 +474,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     if (on) revealInRow(tabs, on);
   });
   // 펫 탭 (GDD 241-D 3 — 가방 위 '펫' 탭을 이리로): 가진 펫 카드, 누르면 데리고 가기/두고 가기. 첫 환생 전에는 잠김 한 줄
-  const petCards = ui.tab !== 'pet' || !petOpen ? [] : inventoryOf(save, faction).filter((e) => e.category === 'pet').map((e) => {
+  const petCards = ui.tab !== 'pet' || !petOpen ? [] : inventoryOf(save, faction).filter((e) => e.category === 'pet').map((e) => ({ key: e.id, make: () => {
     const on = petSlotOf(save, e.id) !== 0;
     const card = itemCard({
       // 카드에는 이름만 — 효과·친밀도는 눌러서 여는 상세 창에서 (GDD 9-3 v6.297, 사용자 2026-12-01 "이름 밑에 효과 띄우지 말고, 눌러야 세부 스텟 나오게")
@@ -483,8 +484,8 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     });
     card.dataset.drag = 'pet';
     return card;
-  });
-  const gearCards = ui.tab === 'pet' ? petCards : sortGear(ui.tab === 'all' ? g.items : g.items.filter((i) => i.kind === ui.tab), ui.sort, isWorn).map((it) => {
+  } }));
+  const gearCards = ui.tab === 'pet' ? petCards : sortGear(ui.tab === 'all' ? g.items : g.items.filter((i) => i.kind === ui.tab), ui.sort, isWorn).map((it) => ({ key: it.uid, make: () => {
     const worn = equippedSlotOf(g, it.uid);
     const card = itemCard({
       id: it.uid, name: gearName(it, faction), art: gearArt(it.kind, it.grade, it.legend, it.name, it.opt), grade: it.grade,
@@ -494,11 +495,12 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     });
     card.dataset.drag = 'gear';
     return card;
-  });
+  } }));
   const empty = ui.tab === 'pet'
     ? (petOpen ? '아직 펫이 없습니다. 모험 바퀴 끝 보상·우라하라에게서 얻습니다.' : gateHint(faction, 'pet'))
     : '비어 있음'; // 얻는 곳 안내 문구는 뺐다 (C.648, 사용자 2026-12-05 "이런 설명 없애")
-  const grid = itemGrid(gearCards, empty);
+  const cardsOf = lazyGrid(gearCards, empty); // 장비 1,000칸 = 보이는 카드만 그린다 (GDD 9-1)
+  const grid = cardsOf.grid;
   grid.classList.add('bha-itemgrid--equip');
 
   const locked = save.activeExpedition != null;
@@ -534,7 +536,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   const foot = h('div', 'bha-eqfoot');
   const count = h('span', 'bha-chip bha-eqfoot__count');
   const countNum = h('span', 'bha-num');
-  countNum.append(h('span', 'bha-num bha-num--w2', String(g.items.length)), `/${GX.cap}`);
+  countNum.append(h('span', 'bha-num', String(g.items.length)), `/${GX.cap}`);
   count.append(countNum);
   count.setAttribute('aria-label', `장비 ${g.items.length}/${GX.cap}`);
   foot.append(count, sortBtn, autoBtn);
@@ -637,7 +639,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
     const at = kind === 'slot' ? doll.querySelector<HTMLElement>(`.bha-eqslot[data-slot="${id}"]`)
       : kind === 'act' ? foot.querySelector<HTMLElement>(`[data-act="${id}"]`)
-      : [...grid.querySelectorAll<HTMLElement>('.bha-itemcard')].find((c) => c.dataset.item === id) ?? null;
+      : cardsOf.reveal(id);
     // 기기 선택은 새 화면에서 키보드 초점이 있는 항목을 고른다 (device.ts refresh)
     at?.focus({ preventScroll: true });
   };

@@ -4,6 +4,7 @@
 import './helpers/rigMotions';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { RIG_PACKS } from '../src/data/art/rig/pose';
 import { getEnemy } from '../src/data/enemies';
 import { BASIC_SKILL_ID, applyInput, blockHitDelayOf, blockHitKey, blockMotionOf, createCombat, defaultCombatParams, drainCombatEvents, step } from '../src/engine/combat';
@@ -23,7 +24,7 @@ describe('C.551 블록 피해 = 몸동작 타격 순간 (GDD 7절 v6.225)', () =
     expect(blockHitDelayOf(p, 'f:2', 2)).toBeCloseTo(0.2 + 0.2, 9); // C.610: 짧은 몸 = 1배 + 준비 동작 2배 늘임(+0.2) — 타격 0.4초 (옛 C.603 ÷ 1/3 = 0.6 · 옛 C.519 1배 0.2)
     expect(blockHitDelayOf(p, 'f:2', 2)).toBeCloseTo(blockMotionOf(p, 'f:2', 2)!.hit, 9);
     expect(blockHitDelayOf(p, 'f:1', 1)).toBeCloseTo(blockMotionOf(p, 'f:1', 1)!.hit, 9); // = 몸동작 표 타격(기준 길이 위)
-    const src = readFileSync('src/engine/combat/combat.ts', 'utf8');
+    const src = readSplit('src/engine/combat/combat.ts');
     expect(src).not.toMatch(/blockFxBy/);
     expect(uiSource('attackFx')).not.toMatch(/blockFxBy\[|blockFxBy:/);
   });
@@ -101,7 +102,7 @@ describe('C.551 블록 피해 = 몸동작 타격 순간 (GDD 7절 v6.225)', () =
   });
 
   it('엔진에 종족·몸 이름 분기 없음, 기획서 7절 줄', () => {
-    const src = readFileSync('src/engine/combat/combat.ts', 'utf8');
+    const src = readSplit('src/engine/combat/combat.ts');
     expect(src).not.toMatch(/faction(Id)? === '(hollow|shinigami)'/);
     const gdd = readFileSync('docs/gdd/07-combat.md', 'utf8');
     expect(gdd).toMatch(/블록 피해 = 몸동작 타격 순간에 바로/);

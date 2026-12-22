@@ -1,6 +1,7 @@
 // C.208 (GDD 132장): 튜토리얼 카드가 다음 누를 곳을 따라감 · 월드맵 시작 위치 · 행동 진행 연출 · 온천 계단 입수
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { readSplit } from './helpers/splitSource';
 import { HOME_INTRO, RECOVER_SCENES, helpVars, renderHelpText } from '../src/data/help';
 import { FACTIONS } from '../src/data/factions';
 import { lastShownStage } from '../src/ui/tutorialOverlay';
@@ -68,7 +69,7 @@ describe('132장 2 월드맵 캐릭터·초점 = 있던 곳', () => {
 describe('132장 3 행동 진행 연출', () => {
   it('연출 시간 = 화면 상수 (아이템·먹이 0.8초 — GDD 201장 3, 튜토리얼 온천은 C.214 부터 실제 시간)', () => {
     expect(ACTION_FILL_MS).toBe(800);
-    expect(read('src/config/balance.ts')).not.toContain('ACTION_FILL');
+    expect(readSplit('src/config/balance.ts')).not.toContain('ACTION_FILL');
   });
   it('연출 중 actionBusy, 끝나면 풀림 (화면 연출이 없는 환경은 바로 끝)', () => {
     const end = beginAction();

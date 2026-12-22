@@ -2,6 +2,7 @@
 // 영혼 펫 모든 속성·솔리타 힘·챠피 지능·쿠카푸로 공속(n초마다 m초) · 요루이치 블록 생성 · 까마귀 공격 무시 방어막 · 미역대사 따라 쓰기 · 지옥나비 회복 · 콘 모험 보상
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { useImmediateHits } from './helpers/hitDelay';
 import { BALANCE } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
@@ -123,7 +124,7 @@ describe('전투 고유 특성', () => {
     s.enemy.attackTimer = 1;
     run(s, 0.3);
     expect(s.player.hp).toBeLessThan(hp0); // 방어막이 없으면 맞는다
-    expect(read('src/engine/combat/combat.ts')).toContain("h.event.kind !== 'enemy-attack'"); // 강공격(heavy-hit)·반격은 못 막음
+    expect(readSplit('src/engine/combat/combat.ts')).toContain("h.event.kind !== 'enemy-attack'"); // 강공격(heavy-hit)·반격은 못 막음
   });
   it('미역대사: n초마다 따라 쓰기 +1(cap 까지) · 블록을 쓰면 1 소모하고 그 피해 × m% 를 별도 사건으로', () => {
     const b = buff('pet-wakame');

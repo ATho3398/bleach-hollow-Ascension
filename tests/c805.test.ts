@@ -40,7 +40,7 @@ describe('B) 특수던전 첫 화면 = 종류 카드 4장', () => {
       expect(cards.map((c) => c.tab)).toEqual(['tower', 'daily', 'boss', 'raid']);
       const L = specialDungeonLabels(f);
       expect(cards.map((c) => c.name)).toEqual([L.tabs.tower, L.tabs.daily, L.tabs.boss, L.tabs.raid]);
-      for (const c of cards.slice(1)) expect(c.sub).toMatch(/^입장권 \d+\/\d+$/);
+      for (const c of cards.slice(1)) expect(c.sub).toMatch(/^입장권 \d+장$/);
       for (const c of cards) expect(c.art).toBeTruthy();
     }
   });

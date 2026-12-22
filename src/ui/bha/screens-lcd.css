@@ -1068,3 +1068,18 @@ button.bha-slot { cursor: pointer; }
 /* 적 종족 글자 (전투 적 이름 옆) */
 .bha-racetag { flex: none; margin-left: var(--bha-sp-1); font-size: var(--bha-fs-xs); color: var(--bha-text-2); white-space: nowrap; }
 .bha-lguniq__line { font-size: var(--bha-fs-xs); }
+
+/* 펫 공통 특성 고르기 창 (GDD 9-4, petTraitPick.ts): 가진 특성이 한 번에 다 보이게 4열 카드 — 그림 | 이름 +n · 효과 · 장착한 펫. 글은 줄바꿈(잘림 없음). 토큰만 */
+.bha-itemmodal.bha-ptpickmodal { width: min(800px, 98%); height: min(372px, 100%); }
+.bha-ptpick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: min-content; gap: var(--bha-sp-1); }
+.bha-ptpick__card { display: grid; grid-template-columns: var(--bha-sp-9) minmax(0, 1fr); align-items: center; gap: var(--bha-sp-2); min-width: 0; padding: var(--bha-sp-1) var(--bha-sp-2); border: 0; border-radius: var(--bha-r-sm); background: var(--bha-bg-2); box-shadow: inset 0 0 0 1px var(--bha-line-2); color: var(--bha-text-1); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.bha-ptpick__card.is-on { background: var(--bha-bg-3); box-shadow: inset 0 0 0 2px var(--bha-accent-hi); cursor: default; }
+.bha-ptpick__card > .bha-itemart, .bha-ptpick__card > .bha-pettraitart { width: var(--bha-sp-9); height: var(--bha-sp-9); }
+.bha-ptpick__card > .bha-itemart > .bha-icon { width: var(--bha-sp-8); height: var(--bha-sp-8); }
+.bha-pettraitart { display: grid; place-items: center; }
+.bha-pettraitart > .bha-eldot { zoom: 2; } /* 속성 로고 원본 32px = 16px 의 2배 */
+.bha-ptpick__text { display: flex; flex-direction: column; min-width: 0; font-size: var(--bha-fs-xs); line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
+.bha-ptpick__name { color: var(--bha-good); }
+.bha-ptpick__eff { color: var(--bha-text-2); }
+.bha-ptpick__where { display: flex; align-items: center; gap: var(--bha-sp-1); color: var(--bha-accent-hi); }
+.bha-ptpick__where > .bha-icon { flex: none; width: 12px; height: 12px; }

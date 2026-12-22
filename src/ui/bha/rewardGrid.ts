@@ -15,6 +15,8 @@ export interface RewardItem {
   art: () => HTMLElement;
   /** 칸 아래 개수 (null = 안 보임). 큰 수는 천 단위 쉼표 */
   count: number | null;
+  /** 개수 대신 칸 아래에 쓰는 짧은 글 ('+3') */
+  badge?: string;
   /** 장비 등급: 테두리 색 (normal 은 테두리 없음) */
   grade?: RewardGrade;
   /** 말풍선: 종류 한 줄 ('소모품' · '먹이' · '재화' …) */
@@ -136,6 +138,10 @@ export function rewardGrid(items: readonly RewardItem[], o: RewardGridOptions = 
     art.append(it.art());
     cell.append(art);
     if (it.count !== null) cell.append(el('b', 'bha-rewards__n bha-num', rewardCountText(it.count)));
+    else if (it.badge) {
+      cell.append(el('b', 'bha-rewards__n bha-num', it.badge));
+      cell.setAttribute('aria-label', `${it.name} ${it.badge}`);
+    }
     if (o.taken) {
       cell.classList.add('is-taken');
       cell.append(el('span', 'bha-rewards__taken', o.taken));

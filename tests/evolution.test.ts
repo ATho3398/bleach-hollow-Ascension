@@ -1,6 +1,6 @@
 // 진화 (GDD 20-5 v3.7~v4.2, C.47): 걸음 수 타이밍·임박 알림·트리 판정(속성·분류·히든·가중 랜덤·실패형)·노력치·고유 특성·세이브 연결·마이그레이션
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE } from '../src/config/balance';
 import { FORM_TABLE, getForm } from '../src/data/evolution';
 import { FACTIONS, getFaction } from '../src/data/factions';
@@ -486,7 +486,7 @@ describe('종족 설정만 바꿔 표기가 바뀐다 (코드 분기 없음)', (
       'src/engine/evolution/evolution.ts', 'src/engine/evolution/judge.ts', 'src/engine/evolution/analysis.ts', 'src/engine/combat/combat.ts', 'src/data/elements/index.ts',
       'src/data/evolution/index.ts', 'src/data/evolution/generate.ts', 'src/data/evolution/build.ts', 'src/saveLegacy.ts', 'src/ui/dexView.ts', 'src/ui/evolutionPanel.ts', 'src/ui/bha/element.ts',
     ]) {
-      const src = readFileSync(file, 'utf8');
+      const src = readSplit(file);
       expect(src, file).not.toMatch(/===?\s*['"](hollow|shinigami)['"]/);
       expect(src, file).not.toMatch(/factionId\s*===?/);
     }

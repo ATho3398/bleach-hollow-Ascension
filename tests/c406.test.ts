@@ -1,6 +1,7 @@
 // C.406 (GDD 241-C 4~9·11 · 241-G): 길리안 외눈형(숨은 모습) · 새 게임 시작 지급 · 쇠약 = 먹인 뒤 24시간 · 눌러서 말 걸기 · 문구 · 칭호 도감 탭 · 반석
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE } from '../src/config/balance';
 import { ART_MANIFEST } from '../src/data/art/manifest';
 import { FACTIONS, getFaction } from '../src/data/factions';
@@ -34,7 +35,7 @@ describe('241-C 4 길리안 외눈형 (숨은 모습 — 종족 설정 specialLo
     expect(getFaction('shinigami').specialLooks).toEqual([]);
     expect(getSkin('gilliancyclops')).toMatchObject({ factionId: 'hollow', tierLook: true });
     expect(ART_MANIFEST['skin.gilliancyclops']).toMatchObject({ rig: 'gillian-cyclops' });
-    expect(read('src/game.ts')).not.toMatch(/factionId === '(hollow|shinigami)'/);
+    expect(readSplit('src/game.ts')).not.toMatch(/factionId === '(hollow|shinigami)'/);
   });
   it('1단계 동안 교감 3번 → 외눈형으로 진화 + 모든 능력치 +5(상한 밖 노력치 = 노력치 상한 +30)', () => {
     const s = newSaveData('hollow', 1);

@@ -28,7 +28,7 @@ import { battleItemBrief, battleItemText, evItemEffectText, conditionUpText, cur
 import { withBaseItemNames } from './data/factions';
 import type { SaveData } from './game';
 import { getPet, PET_IDS } from './data/pets';
-import { addPetTrait, affinityOf, enhancePetTrait, nextAffinityLaps, petBonus, petTraitEnhanceCost, petTraitGroup, petTraitSum, petTraitValue, petUniqueNumbers, petUniqTracks, petUpgradeCost, petUpgradeCostTo, PET_MAX_LEVEL, PET_TRAIT_KINDS, petHealItemsOf, setActivePet, setActivePet2, setPetSkin, setPetTrait, upgradePet, type PetCarry, type PetUpKey } from './engine/pet';
+import { affinityOf, enhancePetTrait, nextAffinityLaps, petBonus, petTraitEnhanceCost, petTraitGroup, petTraitSum, petTraitValue, petUniqueNumbers, petUniqTracks, petUpgradeCost, petUpgradeCostTo, PET_MAX_LEVEL, PET_TRAIT_KINDS, petHealItemsOf, setActivePet, setActivePet2, setPetSkin, setPetTrait, upgradePet, type PetCarry, type PetUpKey } from './engine/pet';
 import type { GearRecord, PetRecord } from './engine/runLog';
 import { ARMOR_TYPE_NAMES, ARMOR_TYPES, armorItemLabel, GEAR_GRADE_NAMES, GEAR_SLOTS, getGearLegend, getGearSpecial, slotsForKind, type ArmorType, type GearGrade, type GearKind, type GearSlot } from './data/gear';
 import { costBlock, spendCost } from './smith';
@@ -587,6 +587,19 @@ export function petTraitText(kind: string, plus: number, factionId: string): str
   return '';
 }
 
+/** 공통 특성 효과 짧은 글 (고르기 창 카드 — 이름이 옆에 있으니 되풀이하지 않는다) */
+export function petTraitBrief(kind: string, plus: number, factionId: string): string {
+  const g = petTraitGroup(kind);
+  const v = pct(petTraitValue(kind, plus));
+  if (g === 'heal') {
+    const n = petHealItemsOf(plus);
+    return n > 0 ? `+${v} · 소모품 +${n}` : `회복량 +${v}`;
+  }
+  if (g === 'revive') return `1번 · 체력 ${v}`;
+  if (g === 'elem') return `피해 +${v}`;
+  return petTraitText(kind, plus, factionId);
+}
+
 /** 펫 강화 (GDD 9-4 v6.377, C.650): 골드, 실패 없음. 막히면 이유. 런 로그 pets upgrade */
 export function upgradePetWithGold(save: SaveData, id: string, key: PetUpKey, nowMs: number = Date.now()): { ok: true; level: number } | { ok: false; reason: string } {
   const o = save.shared.pets.owned[id];
@@ -629,18 +642,6 @@ export function upgradePetBulk(save: SaveData, id: string, targets: Partial<Reco
   return { ok: true, gold: total };
 }
 
-/** 공통 특성 얻기 (골드 common.getGold, 고른 종류). 런 로그 traitGet */
-export function buyPetTrait(save: SaveData, kind: string, petId = '', nowMs: number = Date.now()): { ok: true; uid: string } | { ok: false; reason: string } {
-  const cost = BALANCE.provisional.pets.common.getGold;
-  if (!PET_TRAIT_KINDS.includes(kind)) return { ok: false, reason: '없는 특성입니다' };
-  if (save.shared.tradeCoins < cost) return { ok: false, reason: `골드가 ${cost - save.shared.tradeCoins} 모자랍니다` };
-  const uid = addPetTrait(save.shared.pets, kind);
-  if (!uid) return { ok: false, reason: '없는 특성입니다' };
-  save.shared.tradeCoins -= cost;
-  save.runLog.pets.push({ at: nowMs, factionId: save.factionId, kind: 'traitGet', petId, trait: kind, uid, gold: cost });
-  return { ok: true, uid };
-}
-
 /** 공통 특성 강화 (골드). 런 로그 traitEnhance */
 export function enhancePetTraitWithGold(save: SaveData, uid: string, nowMs: number = Date.now()): { ok: true; plus: number } | { ok: false; reason: string } {
   const t = save.shared.pets.traits.find((x) => x.uid === uid);
@@ -660,7 +661,7 @@ export function equipPetTrait(save: SaveData, petId: string, slot: number, uid: 
   if (save.activeExpedition != null) return { ok: false, reason: '모험 중에는 바꿀 수 없습니다' };
   const prev = save.shared.pets.owned[petId]?.slots[slot] ?? null;
   const r = setPetTrait(save.shared.pets, petId, slot, uid);
-  if (r === 'unique') return { ok: false, reason: '부활은 한 펫에 1개만 낄 수 있습니다' };
+  if (r === 'unique') return { ok: false, reason: '부활은 한 펫에 1개만 장착할 수 있습니다' };
   if (r !== true) return { ok: false, reason: '바꿀 수 없습니다' };
   const t = (u: string) => save.shared.pets.traits.find((x) => x.uid === u)?.kind;
   if (uid) save.runLog.pets.push({ at: nowMs, factionId: save.factionId, kind: 'traitEquip', petId, uid, trait: t(uid), slot });

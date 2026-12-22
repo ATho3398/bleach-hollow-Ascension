@@ -1,6 +1,7 @@
 // C.330 적 도감 (GDD 200장): 카드 목록·순서 · 만남/잡은 수·흡수 종류별 횟수 집계 · 세이브 형식 64 마이그레이션(런 로그에서 채움) · 보정 · 런 로그 원정 기록 kills · 책장 토글 · 화면(종족 설정 이름)
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { BOSSES } from '../src/data/bosses';
 import { ELEMENT_IDS } from '../src/data/elements';
 import { ENEMIES } from '../src/data/enemies';
@@ -165,8 +166,8 @@ describe('기록 훅 (200장 3·6, 9장)', () => {
     const run = save.runLog.runs.at(-1)!;
     expect(run.kills).toEqual({ 'normal-basic': 2, 'test-a': 1 });
     // 환생해도 지우지 않는 슬롯 칸: 트랙 바꿈과 무관한 평평한 필드
-    expect(read('src/game.ts')).toMatch(/enemyDex: EnemyDex;/);
-    expect(read('src/game.ts')).not.toMatch(/TRACK_KEYS[^\n]*enemyDex/);
+    expect(readSplit('src/game.ts')).toMatch(/enemyDex: EnemyDex;/);
+    expect(readSplit('src/game.ts')).not.toMatch(/TRACK_KEYS[^\n]*enemyDex/);
   });
   it('탑 층: 이기든 지든 만남, 보스 층은 보스 칸, 처음 만난 곳 = 탑', () => {
     const save = newSaveData('shinigami', 1000);

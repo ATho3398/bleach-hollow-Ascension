@@ -90,6 +90,20 @@ export async function loadPixelFxIndex(): Promise<PixelFxIndex> {
   return { pixelfx: { version: '', commit: '' }, effects: [] };
 }
 
+/** 미리 받기 한 묶음 크기·간격(ms) */
+export const PREFETCH_BATCH = 4;
+const PREFETCH_GAP_MS = 40;
+
+/** 여러 시트를 조금씩 나눠 미리 받는다: 화면을 여는 순간 수십 개를 한꺼번에 부르면 느린 폰에서 끊긴다 */
+export function prefetchPixelFx(names: readonly string[]): void {
+  const rest = [...new Set(names)].filter((n) => !sheetCache.has(n));
+  const next = (): void => {
+    for (const n of rest.splice(0, PREFETCH_BATCH)) void loadPixelFx(n);
+    if (rest.length) setTimeout(next, PREFETCH_GAP_MS);
+  };
+  if (rest.length) setTimeout(next, PREFETCH_GAP_MS);
+}
+
 /** 시트 하나 (그림도 미리 받아 둔다). 없으면 null — 부르는 쪽은 효과 없이 넘어간다 */
 export function loadPixelFx(name: string): Promise<PixelFxSheet | null> {
   let p = sheetCache.get(name);

@@ -10,7 +10,12 @@ import type { BgmTrack } from '../../data/audio/bgm';
 import { ScreenKeep, screenSig } from '../bha/screenKeep';
 import { endScreen } from '../bha/screenScope';
 import { wandererChip, type WandererChip } from '../bha/wandererChip';
-import { cornerKindOf, placeCorner, specialCornerKind } from '../bha/corner';
+import { cornerKindOf, placeCorner } from '../bha/corner';
+import { showToast } from '../bha/nest';
+import { openGachaAt } from '../gachaView';
+import { setPetTraitShop } from '../petTraitPick';
+import { ticketRefillText } from '../specialDungeonView';
+import { ticketsLeft } from '../../engine/specialDungeon';
 import { wandererRemainingMs } from '../../engine/wanderer';
 import { shopView } from '../shopView';
 import { trackFaction } from './labels';
@@ -79,16 +84,15 @@ export function installShell(ctx: AppCtx): void {
     }
     wchip.set(wandererRemainingMs(s.shared.wanderer, now));
   };
-  // ── 오른쪽 위 재화 칩 (GDD 14-4 v6.242, C.561): 모험 밖 모든 화면 = 골드·영옥, 수련장 화면들 = 수련권(지금 트랙). 화면이 바뀔 때·1초마다·저장할 때 고친다 ──
+  // ── 오른쪽 위 재화 칩 (GDD 14-4 v6.242, C.561): 모험 밖 모든 화면 = 골드·영옥, 수련장 화면들 = 수련권(지금 트랙), 특수던전 화면들 = 입장권 3종(누르면 이름). 화면이 바뀔 때·1초마다·저장할 때 고친다 ──
   const tickCorner = (): void => {
     const app = root.querySelector<HTMLElement>(':scope > .bha-stage > .bha-app');
     // 도감 다시 보기(C.570, data-screen 'replay') = 연출 화면이라 칩 없음
-    const base = ctx.save && ctx.slot !== 0 && app?.dataset.screen !== 'replay' ? cornerKindOf(nav.top?.id) : null;
-    // 특수던전 요일던전·보스전 탭 = 그 탭 입장권 장수 (C.564, GDD 6-16 v6.248 — 화면 id 는 'tower' 하나라 app 의 data-screen 으로 가른다)
-    const sp = base && app ? specialCornerKind(app.dataset.screen) : null;
-    const kind = sp ?? base;
+    const kind = ctx.save && ctx.slot !== 0 && app?.dataset.screen !== 'replay' ? cornerKindOf(nav.top?.id) : null;
     if (!app || !kind) return void root.querySelector('.bha-corner')?.remove();
-    placeCorner(app, kind, ctx.save!, sp ? specialDungeonLabels(getFaction(ctx.save!.factionId)).tickets[sp.slice('special-'.length) as 'daily' | 'boss' | 'raid'] : undefined);
+    const s = ctx.save!;
+    const labels = specialDungeonLabels(getFaction(s.factionId)), names = labels.tickets;
+    placeCorner(app, kind, s, { names, onTap: (k) => showToast({ eyebrow: labels.name, title: `${names[k]} ${ticketsLeft(s.tower.tickets, k, Date.now())}장`, meta: ticketRefillText(k, Date.now()) }, 0, 2400) });
   };
   // 창 열 때 끊김 (C.881): 재화 칩을 그 화면의 첫 스타일 계산 전에 붙인다 — 나중에(변화 감시 뒤) 붙이면 화면 전체 스타일을 한 번 더 계산했다(상태 화면 약 +34ms, CPU 6배 느림).
   // ① 화면을 붙이는 순간(mountApp — 화면 코드가 그리는 도중 크기를 재기 전) ② 화면을 다 그린 뒤(data-screen 으로 칩 종류가 갈리는 특수던전 탭)
@@ -100,6 +104,13 @@ export function installShell(ctx: AppCtx): void {
     if (nav.top?.id !== 'market') ctx.openMarket(faction, s);
     open('wanderer', () => shopView(dev, faction, s, { persist: ctx.persist, mode: 'wanderer' }));
   };
+  /** 펫 창 [뽑기 상점] = 펫 특성 뽑기 배너로 (뒤로 = 있던 화면) */
+  setPetTraitShop(() => {
+    const s = ctx.save;
+    if (!s) return;
+    openGachaAt('gacha-pet-trait');
+    open('shop', () => shopView(dev, trackFaction(s), s, { persist: ctx.persist, kind: 'trait', onWear: () => ctx.dress(s.wear), onClose: () => nav.back() }));
+  });
   window.setInterval(tickWandererChip, 1000);
   new MutationObserver(() => tickWandererChip()).observe(root, { childList: true });
 

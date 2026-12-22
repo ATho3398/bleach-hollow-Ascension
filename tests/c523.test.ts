@@ -2,6 +2,7 @@
 // 목표 데이터 칸 검사 · 목표 비교 가드 · C.520 가드 넘김 · 개발용 내부 표기(화면 코드가 읽지 않음)
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readSplit } from './helpers/splitSource';
 import { join } from 'node:path';
 import { BALANCE } from '../src/config/balance';
 import { FORM_TABLE } from '../src/data/evolution';
@@ -308,7 +309,7 @@ describe('C.520 중앙값 가드는 목표가 비어 있는 몸에만', () => {
 });
 
 describe("balance.ts 'evoProfile' 구간", () => {
-  const src = readFileSync('scripts/balance.ts', 'utf8');
+  const src = readSplit('scripts/balance.ts');
   it('SECTIONS 에 있고, --check 에선 목표가 있는 단계만 재며 실패는 failures 로', () => {
     expect(src).toMatch(/\{ name: 'evoProfile', seconds: \d+ \}/); // C.524: 목표가 생겨 --check 도 54칸을 잰다
     expect(src).toContain("if (want('evoProfile'))");
@@ -324,7 +325,7 @@ describe('곡선·성향 = 개발용 내부 표기 (사용자 2026-11-23 "참고
   const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(ts|json|css|html)$/.test(f)) files.push(p); } };
   walk('src');
   // 자기 파일 + 밸런스 수치(src/config/balance.ts — 측정 기준 주석·키만, 화면에 안 나감)만 예외
-  const own = (p: string) => { const q = p.replace(/\\/g, '/'); return q.startsWith('src/data/evolution/balanceProfiles.') || q === 'src/config/balance.ts'; };
+  const own = (p: string) => { const q = p.replace(/\\/g, '/'); return q.startsWith('src/data/evolution/balanceProfiles.') || q === 'src/config/balance.ts' || q.startsWith('src/config/balance/'); };
   it('src 의 다른 파일(화면·엔진·데이터)은 balanceProfiles 를 읽지 않는다', () => {
     const hits = files.filter((p) => !own(p) && /balanceProfiles/.test(readFileSync(p, 'utf8')));
     expect(hits).toEqual([]);

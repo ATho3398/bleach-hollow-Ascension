@@ -19,6 +19,7 @@
 /* ═════ 카드 격자 4열 (PROMPT 6절 S04·S14) ═════ */
 .bha-itemgrid { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(118px, auto); gap: var(--bha-sp-4); overflow-y: auto; min-height: 0; flex: 1 1 auto; align-content: start; padding: var(--bha-sp-1) var(--bha-sp-1) var(--bha-sp-8); }
 .bha-itemgrid__empty { grid-column: 1 / -1; }
+.bha-itemgrid__foot { grid-column: 1; visibility: hidden; pointer-events: none; } /* 보이는 카드만 그리는 격자(lazyGrid)의 마지막 줄 받침 */
 /* 카드 = 그림 · 이름 · 한 줄 · 가격(아래 고정). 수치는 상세 창에서 (PROMPT 5절 6) */
 .bha-itemcard { align-items: center; justify-content: flex-start; gap: var(--bha-sp-1); padding: var(--bha-sp-6) var(--bha-sp-3) var(--bha-sp-3); /* C.770: 위 여백 16 — 오른쪽 위 '보유 n' 배지(위 4 + 12)가 그림 칸 윗변에 걸렸다 */ text-align: center; min-width: 0; overflow: hidden; }
 .bha-itemcard.is-locked .bha-itemcard__art { opacity: .55; }

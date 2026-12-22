@@ -21,7 +21,9 @@ import { sceneBox } from './bha/room';
 import { confirmDialog } from './confirmDialog';
 import { gachaFxReduced, loadGachaFx, playGachaFx } from './gachaFx';
 import { showGuide, tileDrawCard } from './guideView';
+import { petTraitArt } from './petTraitPick';
 import { rewardItemOf } from './rewardItems';
+import { petTraitName, petTraitText } from '../inventory';
 
 export interface GachaViewHandlers {
   /** 상점 이름 (종족 설정 market.props) */
@@ -34,6 +36,10 @@ const BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '
 const CUR_ICON: Record<ShopRow['currency'], string> = { gold: 'v2-coin', jade: 'v2-gem' };
 /** 마지막으로 본 뽑기 (다시 열면 그 배너) */
 let lastPick: string | null = null;
+/** 다음에 뽑기 상점을 열 때 이 뽑기부터 (펫 창 [뽑기 상점]) */
+export function openGachaAt(id: string): void {
+  lastPick = id;
+}
 
 const lookOf = (id: string): GachaLook => GACHA_LOOKS[getGoldItem(id)!.kind]!;
 
@@ -183,6 +189,10 @@ export function gachaView(dev: Device, faction: FactionConfig, save: SaveData, h
     const items: RewardItem[] = results.map((x, i) => {
       if (x.tile) { const it = rewardItemOf(faction, save, { kind: 'tile', id: x.tile, n: 1 }); return { ...it, key: `${it.key}#${i}`, count: null }; }
       if (x.engrave) { const it = rewardItemOf(faction, save, { kind: 'engrave', id: x.engrave, n: 1 }); return { ...it, key: `${it.key}#${i}`, count: null, grade: parseEngraveId(x.engrave)!.grade }; }
+      if (x.petTrait) {
+        const p = x.petTrait;
+        return { key: `petTrait:${p.kind}#${i}`, name: petTraitName(p.kind, faction.id), art: () => petTraitArt(p.kind, faction.id), count: null, badge: p.isNew ? '새로' : `+${p.plus}`, kind: '펫 공통 특성', effect: petTraitText(p.kind, p.plus, faction.id), have: p.isNew ? '새로 얻었습니다' : `강화 +${p.plus}` };
+      }
       const t = x.trait ? getDetachTrait(x.trait) : undefined;
       return { key: `trait:${x.trait ?? i}#${i}`, name: t?.name ?? x.detail, art: () => iconArt('i-slot'), count: null, kind: '특성', effect: t ? detachEffectText(t) : x.detail, have: '보유' };
     });

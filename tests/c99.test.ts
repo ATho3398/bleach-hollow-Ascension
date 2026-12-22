@@ -1,6 +1,7 @@
 // C.99 전체 화면 버튼 (GDD 46장): 지원/미지원 판정 · 시작 버튼 연동 · 설정 저장 · 화면 크기 다시 계산
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import {
   enterFullscreen, enterFullscreenOnStart, FULLSCREEN_START_KEY, fullscreenSupported, isFullscreen, loadFullscreenStart, saveFullscreenStart, toggleFullscreen, watchFullscreen,
 } from '../src/ui/fullscreen';
@@ -133,7 +134,7 @@ describe('시작할 때 전체 화면 (GDD 46장 2번)', () => {
   it('시작 화면의 이어하기·새로 시작·불러오기 세 버튼이 모두 연동되어 있고, 세이브엔 넣지 않는다', () => {
     const app = uiSource('app');
     expect(app.match(/enterFullscreenOnStart\(store\)/g)?.length).toBe(3);
-    expect(read('src/game.ts')).not.toMatch(/fullscreen/i);
+    expect(readSplit('src/game.ts')).not.toMatch(/fullscreen/i);
   });
 });
 

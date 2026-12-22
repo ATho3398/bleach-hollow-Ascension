@@ -1,6 +1,7 @@
 // C.400 (GDD 241-D 5·7): 출정품(칸 2개·출발 때 소모·원정 효과·드롭·상점·팔기·런 로그·세이브 74) · 가방 [타일 배치하러 가기]
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE } from '../src/config/balance';
 import { getFaction } from '../src/data/factions';
 import { advance, buildRunRecord, createExpedition, startBattle } from '../src/engine/expedition';
@@ -96,7 +97,7 @@ describe('241-D 5 상점·가방·팔기·세이브', () => {
     expect(uiSource('app')).toContain('const sortieUsed = departSortie(s, exp);');
     const ex = read('src/engine/expedition/expedition.ts');
     expect(ex).toContain("rollSortieDrop(exp, pending.boss ? 'boss'");
-    expect(read('src/game.ts')).toContain('settleSortieFinds(save, exp);');
+    expect(readSplit('src/game.ts')).toContain('settleSortieFinds(save, exp);');
   });
 });
 

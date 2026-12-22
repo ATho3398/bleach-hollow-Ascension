@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
 import { FACTIONS } from '../src/data/factions';
@@ -88,7 +89,7 @@ describe('① 아이젠 붕옥·경화수월 확률 (고정 기본 몫 + 폭주 
     expect(n.kyoka / n.total).toBeLessThan(0.135);
   });
   it('엔진에 초월자 id 분기 없음 (데이터 필드 base 만 읽는다)', () => {
-    const src = read('src/engine/combat/combat.ts');
+    const src = readSplit('src/engine/combat/combat.ts');
     expect(src).toContain('(b.voidSlot!.base ?? 0) + base * b.voidSlot!.voidScale');
     expect(src).not.toMatch(/'hogyoku'|'kyoka'|'aizen'/);
   });

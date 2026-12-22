@@ -2,6 +2,7 @@
 // 옛 스토리(장·화·대화) 삭제 → 챕터 스테이지 모험 = '스토리 모험'. 옛 스토리에 걸린 조건은 스토리 모험 챕터 보스 첫 처치(일반 갈래)로 옮김 — 판정은 엔진 한 곳(chapterBossCleared)
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE } from '../src/config/balance';
 import { CHAPTERS } from '../src/data/adventure';
 import { groundBossId } from '../src/data/bosses';
@@ -77,7 +78,7 @@ describe('옮긴 조건', () => {
     expect(checkResonance(s, 7)).toBe(true);
   });
   it('recordExpedition: 스테이지 클리어(map-clear) 정산 뒤 checkTrackOpen 을 부른다', () => {
-    const g = read('src/game.ts');
+    const g = readSplit('src/game.ts');
     expect(g).toMatch(/exp\.stageSettled = r;[\s\S]{0,400}checkTrackOpen\(save, nowMs\);/);
     expect(g).not.toContain('storyAllCleared');
   });

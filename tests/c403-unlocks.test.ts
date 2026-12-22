@@ -1,6 +1,7 @@
 // C.403 (GDD 241-0 사용자 수정 v5.570·241-C 1~3): 해금 흐름 — 진화마다 하나씩 열린다 · 해금 안내 카드 · 수련장(방)·번호 쟁탈전(월드맵) 자리 바꿈
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE } from '../src/config/balance';
 import { FACTIONS, getFaction } from '../src/data/factions';
 import { GUIDES, guideVars, helpVars } from '../src/data/help';
@@ -263,6 +264,6 @@ describe('C.408 우라하라 펫 품목 = 펫 해금(첫 환생) 뒤에만 (GDD 
     s.rebirth.count = 1;
     checkUnlocks(s, 5);
     expect(wandererRows(s, H).map((r) => r.id)).toEqual(['w-pet-gold']);
-    expect(read('src/game.ts')).toContain("if (w?.kind === 'pet') return !petsOpen"); // C.618 첫 방문 고정 목록에도 같은 skip (C.682: 가진 펫·못 쓰는 타일도 뺀다)
+    expect(readSplit('src/game.ts')).toContain("if (w?.kind === 'pet') return !petsOpen"); // C.618 첫 방문 고정 목록에도 같은 skip (C.682: 가진 펫·못 쓰는 타일도 뺀다)
   });
 });

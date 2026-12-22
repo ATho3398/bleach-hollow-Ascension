@@ -3,6 +3,7 @@
 // 나머지 규칙(타격 = 원래 비율 × 배율, 느리게 재생 안 함, 빠른 간격 1.5배속·앞 자르기, 이펙트 1배, C.551 피해 = 몸 타격 순간)은 이 새 기준 길이 위에서 그대로.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE, BALANCE_VERSION } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
 import {
@@ -91,7 +92,7 @@ describe('C.552 블록 모션 기준 길이 = 진화 단계별 (GDD 7절 v6.226)
   it('적 몸동작은 이 표를 쓰지 않음(화면 배율은 내 공격만), 엔진·진화에 종족 분기 없음, 기획서 7절 줄', () => {
     const view = uiSource('attackFx');
     expect(view).toMatch(/cue\.side === 'player' && cue\.chain !== undefined && opts\.blockLength/);
-    const src = readFileSync('src/engine/combat/combat.ts', 'utf8') + readFileSync('src/engine/evolution/evolution.ts', 'utf8');
+    const src = readSplit('src/engine/combat/combat.ts') + readFileSync('src/engine/evolution/evolution.ts', 'utf8');
     expect(src).not.toMatch(/faction(Id)? === '(hollow|shinigami)'/);
     const gdd = readFileSync('docs/gdd/07-combat.md', 'utf8');
     expect(gdd).toMatch(/1·2단계\(호로·길리안 \/ 혼백·영술원 학생\) \*\*1\.2초\*\* · 3단계\(아쥬커스 \/ 평대원\) \*\*1\.0초\*\* · 4단계\(바스트로데 \/ 수석 대원\) \*\*0\.9초\*\* · 아란칼화 성공 뒤/);

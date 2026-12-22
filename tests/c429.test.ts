@@ -2,6 +2,7 @@
 // 진화·퇴화 없음, 시간 감소 없음, 등급전·스토리·환생 없음, ★ 전부 열림, 능력치 상한 = 마지막 단계 상한. 차이는 트랙 종류 설정(src/data/trackKinds)에서만 읽는다.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE } from '../src/config/balance';
 import { FACTIONS } from '../src/data/factions';
 import { TRACK_KINDS, getTrackKind, parseTrackKind } from '../src/data/trackKinds';
@@ -85,7 +86,7 @@ describe('트랙 종류 설정 (src/data/trackKinds)', () => {
   });
   it('엔진에 초월자 id·트랙 종류 id 분기 없음 (플래그만 읽는다)', () => {
     for (const p of ['src/game.ts', 'src/engine/nest.ts', 'src/engine/evolution/evolution.ts', ...uiFiles('app'), 'src/ui/roomView.ts']) {
-      const src = read(p);
+      const src = readSplit(p);
       expect(src).not.toMatch(/=== ?'transcendent'|transcendentId === '|'yhwach'|'aizen'/);
     }
   });
