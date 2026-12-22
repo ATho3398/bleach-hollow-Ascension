@@ -1139,6 +1139,91 @@
    "id": "custom/garapon"
   },
   {
+   "name": "gacha-garapon-t1",
+   "id": "custom/garapon",
+   "options": {
+    "ball": [
+     "#2a2a34",
+     "#5a5a66",
+     "#9a9aa8",
+     "#cfd0da",
+     "#eef0f6",
+     "#ffffff"
+    ],
+    "shine": [
+     "#4a4a58",
+     "#8a8a9a",
+     "#c4c6d4",
+     "#eceef6",
+     "#ffffff"
+    ]
+   }
+  },
+  {
+   "name": "gacha-garapon-t2",
+   "id": "custom/garapon",
+   "options": {
+    "ball": [
+     "#0a1a3a",
+     "#16306e",
+     "#2a5cc0",
+     "#4a90f0",
+     "#9ccaff",
+     "#e0f0ff"
+    ],
+    "shine": [
+     "#102a5a",
+     "#2a5cc0",
+     "#5a9af0",
+     "#a8d4ff",
+     "#eef8ff"
+    ]
+   }
+  },
+  {
+   "name": "gacha-garapon-t3",
+   "id": "custom/garapon",
+   "options": {
+    "ball": [
+     "#1e0a30",
+     "#3e1466",
+     "#6e2cb0",
+     "#a058e8",
+     "#d4a2ff",
+     "#f4e4ff"
+    ],
+    "shine": [
+     "#2e1050",
+     "#6e2cb0",
+     "#a868f0",
+     "#dcb4ff",
+     "#faf0ff"
+    ]
+   }
+  },
+  {
+   "name": "gacha-garapon-t4",
+   "id": "custom/garapon",
+   "options": {
+    "ball": [
+     "#3a2408",
+     "#7a4e0e",
+     "#c08a18",
+     "#f0c030",
+     "#ffe680",
+     "#fffbe0"
+    ],
+    "shine": [
+     "#7a4a10",
+     "#c48412",
+     "#f0b424",
+     "#ffe066",
+     "#fff6c4"
+    ],
+    "fancy": true
+   }
+  },
+  {
    "name": "gacha-stall",
    "id": "custom/garapon-stall"
   },

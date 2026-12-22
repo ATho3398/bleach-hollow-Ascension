@@ -21,6 +21,8 @@ export const meta = {
     palette: ["#332a27", "#4b352a", "#634232", "#775233", "#935c38", "#a56a3e", "#b87f46", "#c68e4d", "#dfa95e", "#ecbc6d", "#f5ca81", "#fcdb94"],
     ball: ["#3a0a12", "#7a1424", "#c0283a", "#f05060", "#ff9aa0", "#ffe0e0"],
     shine: ["#7a4a10", "#c48412", "#f0b424", "#ffe066", "#fff6c4"],
+    // 금색(최고 티어) 연출: 멈출 때부터 구멍에서 금빛이 새고, 공개 때 번쩍·두 겹 빛줄기·충격파 두 번·금가루 비
+    fancy: false,
     seed: 1,
   },
 };
@@ -77,7 +79,7 @@ function ballAt(t) {
   if (t > T_HOP - 0.06 && t < T_HOP) sq = 0.3;
   const lift = 18 * ease.outBack(clamp((t - T_HOP) / (T_FLASH - T_HOP))) + (t > T_FLASH ? Math.sin((t - T_FLASH) * 7) * 1.2 : 0);
   if (t > T_HOP) (q -= lift), (sq = t < T_HOP + 0.06 ? -0.25 : 0);
-  return { p: REST[0], q, sq, rot: 14 + clamp((t - T_HOP) / 0.3) * 6.3, glow: t > T_FLASH ? t - T_FLASH : -1, pop: smooth(T_GONE - 0.1, T_GONE + 0.12, t) };
+  return { p: REST[0], q, sq, rot: 14 + clamp((t - T_HOP) / 0.3) * 6.3, big: 0.45 * ease.outBack(clamp((t - T_HOP) / 0.25)), glow: t > T_FLASH ? t - T_FLASH : -1, pop: smooth(T_GONE - 0.1, T_GONE + 0.12, t) };
 }
 
 // 나무 색: 빛 l(-1..1) → 단계, 결 무늬로 한 단계 어둡게
@@ -165,11 +167,11 @@ function scene(C, B, th, jx, jq, hole, b) {
   for (const tp of tray) objs.push({ planes: tp, c: [(p0 + p1) / 2, q, 0], rad: 16, shade: (P, k) => metalC(lam(faceN(tp, k)) + 0.2) });
   // 구슬
   if (b) {
-    const r = BR * (1 - (b.pop || 0) * 0.9);
+    const r = BR * (1 + (b.big || 0)) * (1 - (b.pop || 0) * 0.9);
     if (r > 0.6) {
       const fl = b.glow >= 0 && b.glow < 0.07;
       objs.push({
-        sphere: [b.p, b.q, 0, r], sq: b.sq, c: [b.p, b.q, 0], rad: 7,
+        sphere: [b.p, b.q, 0, r], sq: b.sq, c: [b.p, b.q, 0], rad: 10,
         shade(P) {
           const n = [(P[0] - b.p) / r, (P[1] - b.q) / r, P[2] / r];
           if (fl) return lam(n) > -0.2 ? WHITE : B[5];
@@ -214,16 +216,49 @@ export function draw(p, t, o) {
       p.disc(X, Y, 1.5 + ph * 2.5, hex("#d8c0a0"), (1 - ph) * 0.35 * rat);
     }
   // 구멍 빛 (북 아래)
+  const F = !!o.fancy;
   if (hole > 0.05) {
     const [X, Y] = proj(0, CQ + A + 1, 0);
-    p.glow(X + 0.5, Y + 0.5, 4 + hole * 8, S[3], hole * 0.6);
+    p.glow(X + 0.5, Y + 0.5, (4 + hole * 8) * (F ? 2 : 1), S[3], hole * (F ? 0.9 : 0.6));
+    if (F) for (let i = 0; i < 6; i++) {
+      const a = Math.PI * (0.15 + 0.7 * rand(i, 21, 3)), u = ((t * 2.2 + rand(i, 22, 3)) % 1), r = 3 + u * 16;
+      if (hole > 0.3) glint(p, X + Math.cos(a) * r, Y + Math.sin(a) * r * 0.6, Math.round((1 - u) * 2), S[3], 0.3 * hole);
+    }
   }
   if (!b || !(b.glow >= 0)) return;
   // 공중에서 빛: 빛줄기·고리·불꽃·반짝임·펑
   const [bx, by] = proj(b.p, b.q, 0), g = b.glow, k = (g < 0.08 ? 1 : Math.exp(-(g - 0.08) * 2.2)) * (1 - b.pop);
   const [fx, fy] = proj(b.p, -4, 0);
   pool(p, fx, fy, 24, 6, S[3], 0.5 * k);
-  const grow = ease.outCubic(clamp(g / 0.16)), fade = 1 - smooth(0.35, 0.62, g);
+  const grow = ease.outCubic(clamp(g / 0.16)), fade = 1 - (F ? smooth(0.5, 0.8, g) : smooth(0.35, 0.62, g));
+  if (F) {
+    // 번쩍: 캔버스 전체가 금빛으로 한 번
+    if (g < 0.14) p.glow(bx + 0.5, by + 0.5, 110, S[4], 0.7 * (1 - g / 0.14));
+    // 뒤 겹 빛줄기: 길고 가는 16줄, 반대로 돈다
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * TAU - g * 0.7 + 0.1, len = (26 + (i % 2) * 10) * grow * fade;
+      if (len < 1) continue;
+      p.line(bx + Math.cos(a) * 9, by + Math.sin(a) * 9, bx + Math.cos(a) * (9 + len), by + Math.sin(a) * (9 + len), (u) => (u < 0.3 ? S[4] : u < 0.65 ? S[3] : S[2]), (u) => (1 - u) * 0.95);
+      p.glowLine(bx + Math.cos(a) * 9, by + Math.sin(a) * 9, bx + Math.cos(a) * (9 + len * 0.6), by + Math.sin(a) * (9 + len * 0.6), 3, S[3], 0.12);
+    }
+    // 두 번째 충격파
+    const r2 = 6 + 34 * ease.outQuart(clamp((g - 0.12) / 0.5)), a2 = 1 - clamp((g - 0.12) / 0.5);
+    if (g > 0.12 && a2 > 0.02) for (let i = 0; i < 96; i++) p.dot(bx + Math.cos((i / 96) * TAU) * r2, by + Math.sin((i / 96) * TAU) * r2 * 0.85, S[3], a2 * 0.8);
+    // 금가루 비: 위에서 팔랑이며 떨어지는 조각
+    for (let i = 0; i < 64; i++) {
+      const t0 = rand(i, 31, 5) * 0.35, u = g - t0;
+      if (u < 0 || u > 1.1) continue;
+      const x0 = bx + (rand(i, 32, 5) - 0.5) * 110, y = -86 + u * (70 + rand(i, 33, 5) * 40), x = x0 + Math.sin(u * 9 + i) * 3;
+      if (y > fy + 6) continue;
+      const fl = Math.sin(u * 14 + i) > 0, f = 1 - smooth(0.8, 1.1, u);
+      p.dot(x, y, fl ? S[4] : S[2], f);
+      p.dot(x + 1, y, fl ? S[3] : S[1], f);
+      if (fl) p.dot(x, y + 1, S[3], f * 0.9), p.dot(x + 1, y + 1, S[2], f * 0.9);
+      p.light(x, y, S[3], 0.12 * f);
+    }
+    // 구슬 둘레 숨 쉬는 후광
+    p.glow(bx + 0.5, by + 0.5, 14 + Math.sin(g * 18) * 3, S[4], 0.35 * k);
+  }
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * TAU + g * 0.9, len = ((i % 2 ? 9 : 18) + (i % 2 ? 0 : 4)) * grow * fade;
     if (len < 1) continue;
@@ -233,7 +268,7 @@ export function draw(p, t, o) {
   if (ra > 0.02) for (let i = 0; i < 64; i++) p.dot(bx + Math.cos((i / 64) * TAU) * rr, by + Math.sin((i / 64) * TAU) * rr, ra > 0.5 ? S[4] : S[3], ra);
   p.glow(bx + 0.5, by + 0.5, 22, S[3], 0.42 * k);
   p.glow(bx + 0.5, by + 0.5, 8, WHITE, 0.18 * k);
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < (F ? 30 : 14); i++) {
     const life = 0.45 + rand(i, 2, 9) * 0.35, tt = g - rand(i, 3, 9) * 0.05;
     if (tt < 0 || tt > life) continue;
     const a = -Math.PI * (0.05 + 0.9 * rand(i, 4, 9)), sp = 60 + rand(i, 5, 9) * 80;
@@ -244,9 +279,14 @@ export function draw(p, t, o) {
     p.line(x0, y0, x1, y1, f > 0.6 ? S[4] : f > 0.3 ? S[3] : S[2], (u) => u * f);
     p.light(x1, y1, S[3], 0.3 * f);
   }
-  for (const [dx, dy, d] of [[-12, -8, 0.06], [11, -5, 0.16], [-3, -17, 0.28], [13, -15, 0.4], [-14, 6, 0.5]]) {
+  const tw = [[-12, -8, 0.06], [11, -5, 0.16], [-3, -17, 0.28], [13, -15, 0.4], [-14, 6, 0.5]];
+  if (F) tw.push([-22, -20, 0.1], [20, -24, 0.22], [24, 2, 0.34], [-24, -2, 0.44], [2, -30, 0.54], [-8, 14, 0.6], [16, -34, 0.66]);
+  for (const [dx, dy, d] of tw) {
     const u = (g - d) / 0.28;
-    if (u >= 0 && u <= 1) glint(p, bx + dx, by + dy, Math.round(Math.sin(u * Math.PI) * 3), S[3], 0.35);
+    if (u >= 0 && u <= 1) glint(p, bx + dx, by + dy, Math.round(Math.sin(u * Math.PI) * (F ? 4 : 3)), S[3], 0.35);
   }
-  if (b.pop > 0 && b.pop < 1) glint(p, bx, by, Math.round(Math.sin(b.pop * Math.PI) * 4), S[4], 0.6);
+  if (b.pop > 0 && b.pop < 1) {
+    glint(p, bx, by, Math.round(Math.sin(b.pop * Math.PI) * (F ? 7 : 4)), S[4], F ? 0.9 : 0.6);
+    if (F) p.glow(bx + 0.5, by + 0.5, 30, S[4], 0.5 * Math.sin(b.pop * Math.PI));
+  }
 }
