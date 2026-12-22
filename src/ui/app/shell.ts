@@ -3,7 +3,7 @@
 import { getFaction } from '../../data/factions';
 import { specialDungeonLabels, type FactionConfig, marketOf } from '../../engine/faction';
 import { fullnessOfNest } from '../../engine/nest';
-import { type SaveData, expireWanderer, wandererHere } from '../../game';
+import { type SaveData, expireWanderer, holdWanderer, wandererHere } from '../../game';
 import { setMountHook } from '../bha/dom';
 import { setBgm } from '../bgm';
 import type { BgmTrack } from '../../data/audio/bgm';
@@ -51,7 +51,14 @@ export function installShell(ctx: AppCtx): void {
   const WCHIP_SHOW = new Set([...WCHIP_TAP, 'wanderer', 'expedition']);
   let wchip: WandererChip | null = null;
   let wchipTap = false;
+  /** 우라하라 첫 안내(guides.ts)가 떠 있으면 마지막으로 본 때부터 지금까지를 머무는 시간에서 뺀다. 떠남 판정보다 먼저 부른다 (GDD 5-5) */
+  const holdForGuide = (now = Date.now()): void => {
+    if (!ctx.wandererHeld) return;
+    holdWanderer(ctx.wandererHeld.save, ctx.wandererHeld.at, now);
+    ctx.wandererHeld.at = now;
+  };
   const tickWandererChip = (): void => {
+    holdForGuide();
     const s = ctx.save;
     const now = Date.now();
     if (s && ctx.slot !== 0 && expireWanderer(s, now)) {
@@ -114,5 +121,5 @@ export function installShell(ctx: AppCtx): void {
   window.setInterval(tickWandererChip, 1000);
   new MutationObserver(() => tickWandererChip()).observe(root, { childList: true });
 
-  Object.assign(ctx, { open, kept, prebuildBox, keepSig, openKept, tickCorner } satisfies Partial<AppCtx>);
+  Object.assign(ctx, { open, kept, prebuildBox, keepSig, openKept, tickCorner, holdForGuide } satisfies Partial<AppCtx>);
 }

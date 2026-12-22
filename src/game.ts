@@ -9,7 +9,7 @@ export {
 export {
   type ScreenKey, SCREEN_KEYS, type SaveMeta, type SlotSettingsData, type SaveData, type DifficultyState, type TowerState,
   type MachineRecord, type WearState, TRACK_KEYS, type MazeMemory, type TrackKey, type TrackData, type HogyokuState,
-  type TranscendentEntry, type BossDexEntry, type TutorialClaim, type SharedState, type ShopDaily, type TileStock, type IdlePending,
+  type TranscendentEntry, type StrandedTrack, type BossDexEntry, type TutorialClaim, type SharedState, type ShopDaily, type TileStock, type IdlePending,
 } from './game/types';
 export { statBonusOf, runsCompleted, failLineageOf, nextRunId } from './game/util';
 export {
@@ -52,14 +52,14 @@ export {
   checkTitles, rankChallenge, rankRematchable, beginRankBattle, resumeRankBattle, recordRankBattle, ascensionAccess, recordAscension, towerTicketDrop,
   type TowerOutcome, recordTowerBattle, liberationAccess, settleLiberationRisk, recordTraining,
 } from './game/records';
-export { trackIsTopRank, fusionInputOf, type FusionBlock, fusionGate, fusionPreview, type FusionResult, performFusion, inheritTranscendentTrack } from './game/fusion';
+export { summaryOf, trackIsTopRank, fusionInputOf, type FusionBlock, fusionGate, fusionPreview, type FusionResult, performFusion, inheritTranscendentTrack } from './game/fusion';
 export { specialState, specialKeyOf, dailyAvailable, enterSpecial, recordSpecialBattle, type SpecialOutcome, specialRunRA, settleSpecialRun } from './game/special';
 export {
   firstEvolutionGated, evolutionWaitsForChapter, evolutionReady, evolutionCancelAllowed, pendingEvolution, evolveAfterReturn,
   cancelEvolution, performEvolution,
 } from './game/evolution';
 export { type RebirthResult, performRebirth } from './game/rebirth';
-export { wandererHere, expireWanderer, meetWanderer } from './game/wanderer';
+export { wandererHere, expireWanderer, holdWanderer, meetWanderer } from './game/wanderer';
 export {
   type SynthResult, synthesizeTile, synthRandomPool, type SynthPreview, synthPreview, synthesizeTiles, tileGuideSynthTile, canSynthesize,
   sanitizeDeck,
@@ -80,7 +80,7 @@ export {
 } from './game/migrateItems';
 export {
   migrateRetiredKindBlocks, settleOldBranchExpedition, migrateEvolutionCancel, migrateDailyDungeon, migrateWandererStay,
-  migrateSpecialPathCounters, migrateMergedBlocks, migrateEnemyOnlyBlocks, migrateCombatBasis, migrateTranscendentTracks, migrateEvFree,
+  migrateSpecialPathCounters, migrateMergedBlocks, migrateEnemyOnlyBlocks, migrateCombatBasis, migrateTranscendentTracks, migrateEvFree, raiseFromFusionRecord,
 } from './game/migrateTracks';
 export { SAVE_MIGRATIONS } from './game/migrations';
 export { type StorageLike, migrateSave, lastLoadSaveError, saveRejectReason, loadSave, writeSave } from './game/migrate';

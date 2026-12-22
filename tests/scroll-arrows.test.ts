@@ -1,4 +1,4 @@
-// C.950 (사용자 2026-12-22 "줄바꿈 제대로 하고. 더있음 이거 존나 싫음. 더 있으면 그냥화살표로 표시해 앞으로. 그리고 우라하라상점 좌우로 드래그가 안되네 컴기준")
+// C.951 (사용자 2026-12-22 "줄바꿈 제대로 하고. 더있음 이거 존나 싫음. 더 있으면 그냥화살표로 표시해 앞으로. 그리고 우라하라상점 좌우로 드래그가 안되네 컴기준")
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';

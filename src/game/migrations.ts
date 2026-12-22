@@ -530,6 +530,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
     for (const u of Array.isArray(save.titles) ? save.titles : []) if (isRec(u)) u.titleId = splitTitleId(u.titleId, u.snapshot?.factionId ?? save.factionId);
     if (worn) save.titleWorn = worn.titleId; // 단 칭호도 바뀐 id 를 따라간다
   },
+  // C.950: 못 읽는 쉬는 트랙 보관 칸(stranded, 선택)뿐 — 할 일 없음
+  148: () => {},
   133: (save) => forEachTrack(save, (t) => { if (isRec(t.build) && Array.isArray(t.build.slots) && Array.isArray(t.build.owned) && isRec(t.evolution)) syncTrackFormMain(t); }), // C.798 메인 블록 1번 칸
 };
 
