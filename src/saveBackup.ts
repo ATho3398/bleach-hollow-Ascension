@@ -2,7 +2,7 @@
 // 입력 설정(bha-input-settings)은 기기마다 다른 값이라 담지 않는다 (dev-log C.29).
 import { FACTIONS } from './data/factions';
 import { migrateSave, saveFormatGate, SAVE_FORMAT_VERSION, type SaveData, type StorageLike } from './game';
-import { rescueTextKey, slotBackupKey, slotKey, writeBackupMeta, type BackupReason, type RescueReason, type RescueSlot } from './saveSlots';
+import { rescueTextKey, slotBackupKey, slotKey, stashSlot, writeBackupMeta, writeSlotSave, type BackupReason, type RescueReason, type RescueSlot } from './saveSlots';
 import { encodeSave, expandSave, parseSaveText } from './saveCodec';
 
 /** 가져오기 직전 현재 세이브를 한 번 보관하는 키 (슬롯 1). 슬롯별 키는 saveSlots 의 slotBackupKey */
@@ -113,13 +113,9 @@ export interface ApplyStorage extends StorageLike {
 /** 가져오기 적용: 그 슬롯의 현재 세이브를 백업 키에 한 번 보관한 뒤 덮어쓴다. 쓰기가 막히면 false (현재 세이브는 그대로) */
 export function applyImport(storage: ApplyStorage, save: SaveData, slot = 1): boolean {
   try {
-    const current = storage.getItem(slotKey(slot));
-    if (current !== null) {
-      storage.setItem(slotBackupKey(slot), current);
-      writeBackupMeta(storage, slot, 'import');
-    }
-    storage.setItem(slotKey(slot), serializeSave(save));
-    return true;
+    // 백업을 못 남기면 덮지 않는다. 공간은 저장과 같은 방식으로 비운다 — 방금 남긴 이 슬롯 백업은 지키고 (S10, C.936)
+    if (!stashSlot(storage, slot, 'import')) return false;
+    return writeSlotSave(storage, save, slot, { keepBackup: slot }) !== 'failed';
   } catch {
     return false;
   }

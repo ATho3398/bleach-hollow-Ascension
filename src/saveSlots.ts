@@ -144,9 +144,12 @@ export function lastPlayedSlot(summaries: readonly SlotSummary[]): number | null
 }
 
 /** 슬롯 지우기 (GDD 93장): 지우기 전 내용을 슬롯 백업에 한 번 보관하고(stashSlot) 세이브 키와 마지막 플레이 시각을 지운다. 세이브 구조는 건드리지 않는다. 지웠으면 true, 저장소가 막혔으면 false */
-export function deleteSlot(storage: StorageLike, slot: number): boolean {
+/** noBackup = 공간이 없어 백업을 못 남기는데도 사용자가 지우기로 골랐다 (S10, C.936) */
+export function deleteSlot(storage: StorageLike, slot: number, o: { noBackup?: boolean } = {}): boolean {
   if (!storage.removeItem) return false;
-  if (!stashSlot(storage, slot, 'delete')) return false;
+  if (o.noBackup) {
+    if (textTutorialDone(storage.getItem(slotKey(slot)))) markTutorialDoneHere(storage);
+  } else if (!stashSlot(storage, slot, 'delete')) return false;
   try {
     storage.removeItem(slotKey(slot));
     const meta = readMeta(storage);
@@ -194,7 +197,12 @@ export function stashSlot(storage: StorageLike, slot: number, reason: BackupReas
     const cur = storage.getItem(slotKey(slot));
     if (cur !== null) {
       if (textTutorialDone(cur)) markTutorialDoneHere(storage, nowMs); // 마친 세이브를 덮거나 지우기 전에 기록 (C.631 — 마친 슬롯 위에 새 게임을 만들면 기록이 사라졌다)
-      storage.setItem(slotBackupKey(slot), cur);
+      try {
+        storage.setItem(slotBackupKey(slot), cur);
+      } catch (e) {
+        if (collectSlotChunks(storage) === 0) throw e; // 안 쓰는 압축 덩어리를 치우고 한 번 더 (S10, C.936)
+        storage.setItem(slotBackupKey(slot), cur);
+      }
       writeBackupMeta(storage, slot, reason, nowMs);
     }
     return true;
@@ -207,12 +215,14 @@ export type SlotWrite = 'ok' | 'freed' | 'failed';
 
 /** 슬롯 저장 (C.70). 저장 공간이 가득 차 쓰기가 막히면 백업부터 지우고 다시 쓴다 — 이 슬롯 백업 → 다른 슬롯 백업 순.
  *  런 로그는 줄이지 않는다(CLAUDE.md 규칙 4). 지워서 썼으면 'freed', 그래도 막히면 'failed'(지금 세이브 원문은 그대로 남는다) */
-export function writeSlotSave(storage: StorageLike, save: SaveData, slot: number): SlotWrite {
+export function writeSlotSave(storage: StorageLike, save: SaveData, slot: number, o: { evict?: boolean; keepBackup?: number } = {}): SlotWrite {
   if (writeSave(storage, save, slotKey(slot))) return 'ok';
   if (!storage.removeItem) return 'failed';
   // 먼저 아무 세이브도 가리키지 않는 압축 덩어리를 치운다 (C.72) — 백업은 그대로
   if (collectSlotChunks(storage) > 0 && writeSave(storage, save, slotKey(slot))) return 'ok';
+  if (o.evict === false) return 'failed';
   for (const n of [slot, ...slotNumbers().filter((x) => x !== slot)]) {
+    if (n === o.keepBackup) continue;
     try {
       if (storage.getItem(slotBackupKey(n)) === null) continue;
       storage.removeItem(slotBackupKey(n));

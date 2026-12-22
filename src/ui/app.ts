@@ -78,6 +78,8 @@ import { BUILD_ID, setUpdateHost } from '../pwa';
 import { CLOUD_BOOT_WAIT_MS, CLOUD_SWAP_KEY, CloudSync, type CloudBootResult, deviceLabel, firstGateNote, markLoginGateDone, needsLoginGate, type ActiveDevice } from '../cloudSave';
 import { discardConfirmDialog, GATE_TEXT, loginGateDialog, otherDeviceDialog, type CloudUi } from './cloudView';
 import { isStandalone } from '../pwaInstall';
+import { measureClockSkew } from '../netClock';
+import { openLocalStore } from './localStore';
 import { allSlotSummaries, archiveOldSaves, SAVE_RESET_TEXT, saveResetNoticeActive, collectSlotChunks, deleteSlot, lastPlayedSlot, markTutorialDoneHere, slotKey, stashSlot, touchSlot, tutorialDoneHere, writeSlotSave } from '../saveSlots';
 import { monoNow } from './bha/expClock';
 import { forgetConfirmedChunks, isChunkStorageKey } from '../saveCodec';
@@ -204,7 +206,9 @@ const AUTO_STOP_CARE = '둥지 돌봄 필요';
 export function startApp(host: HTMLElement): void {
   // 테스트 모드 (GDD 38장): 켜져 있으면 세이브 키를 모두 테스트 칸(bha-save-test…)으로 바꿔 끼운 저장소를 쓴다 — 진짜 세이브는 읽지도 쓰지도 않는다
   const testOn = initTestMode();
-  const store: FullStorage = testOn ? testStorage(localStorage) : localStorage;
+  const local = openLocalStore();
+  const store: FullStorage = testOn ? testStorage(local.store) : local.store;
+  if (local.blocked) setTimeout(() => showToast({ eyebrow: '저장 공간', title: '저장이 막혀 있어 진행이 남지 않습니다', meta: '브라우저 설정에서 이 사이트의 데이터 저장을 허용하세요.' }, 0, 8000), 1500);
   if (testOn) setSpeed(testSpeed());
   // 세이브 슬롯 (Q-3): 시작 화면에서 슬롯을 고르기 전에는 세이브가 없다. slot = 지금 플레이 중인 슬롯(1~3), 0 = 시작 화면
   let save: SaveData | null = null;
@@ -451,6 +455,7 @@ export function startApp(host: HTMLElement): void {
     onBlocked: (by) => onCloudBlocked(by),
     onUnblocked: () => onCloudUnblocked(),
     online: () => navigator.onLine !== false,
+    clockSkew: () => measureClockSkew(),
   });
   const cloudUi: CloudUi | undefined = cloud ? {
     state: () => cloud.state(),
@@ -1252,12 +1257,25 @@ export function startApp(host: HTMLElement): void {
         typeToConfirm: { word: '삭제', hint: '삭제하려면 삭제 를 입력하세요' },
         yes: '확인', no: '취소',
         onYes: () => {
-          if (!deleteSlot(store, sum.slot)) showToast({ eyebrow: '슬롯', title: '지우지 못했습니다', meta: '저장소가 막혀 있습니다.' }, 0, 4200);
-          else cloud?.schedule(); // 계정 세이브 = 슬롯 전부 (GDD 16-4 v6.336) — 지운 슬롯도 계정에서 지운다
+          const done = () => {
+            cloud?.schedule(); // 계정 세이브 = 슬롯 전부 (GDD 16-4 v6.336) — 지운 슬롯도 계정에서 지운다
+            renderSlotPick(mode, sum.slot);
+          };
+          if (deleteSlot(store, sum.slot)) return done();
           renderSlotPick(mode, sum.slot);
+          // 공간이 없어 백업을 못 남긴다 (S10, C.936): 한 번 더 묻고 백업 없이
+          noBackupDialog('백업 없이 지우기', () => {
+            if (deleteSlot(store, sum.slot, { noBackup: true })) return done();
+            showToast({ eyebrow: '슬롯', title: '지우지 못했습니다', meta: '저장소가 막혀 있습니다.' }, 0, 4200);
+          });
         },
       }),
     });
+  }
+
+  /** 저장 공간이 모자라 슬롯 백업을 못 남길 때 (S10, C.936) — 고르지 않으면 아무것도 지우거나 덮지 않는다 */
+  function noBackupDialog(yes: string, onYes: () => void): void {
+    confirmDialog({ title: '백업을 남길 공간이 없습니다', body: '계속하면 이 슬롯의 기록을 되돌릴 수 없습니다. 먼저 내보내기를 해 두면 안전합니다.', yes, no: '취소', danger: true, onYes });
   }
 
   /** 종족 고르기: 새 슬롯에 새 세이브를 만든다. (C.63: 방에서 지금 세이브의 종족을 바로 바꾸던 옛 길은 지웠다 — 다른 종족은 5단계 도달 뒤 트랙 전환으로만, GDD 22-3·28장 7번) */
@@ -1266,17 +1284,20 @@ export function startApp(host: HTMLElement): void {
     speciesView(root, FACTIONS, {
       // 종족 → 이름 → 성별 → 시작 (GDD 199장 6, C.326): 세이브는 성별까지 고른 뒤에 만든다 (도중에 뒤로 가면 슬롯은 그대로)
       onPick: (f) => open('identity', identityFlow(f, 'new', { name: '', gender: null }, (name, gender) => {
-        stashSlot(store, newSlot);
-        slot = newSlot;
-        save = testOn ? newTestSave(f.id) : newSaveData(f.id);
-        setIdentity(save, name, gender, 'new');
-        if (!testOn) {
-          applyStartLook(save, f, Math.random());
-          queueGuide(save.help, 'birth'); // 새 세이브의 첫 방에서 탄생 연출 한 번 (GDD 74장)
-        }
-        persist();
-        bindSlotSettings();
-        nestScreen();
+        const start = () => {
+          slot = newSlot;
+          save = testOn ? newTestSave(f.id) : newSaveData(f.id);
+          setIdentity(save, name, gender, 'new');
+          if (!testOn) {
+            applyStartLook(save, f, Math.random());
+            queueGuide(save.help, 'birth'); // 새 세이브의 첫 방에서 탄생 연출 한 번 (GDD 74장)
+          }
+          persist();
+          bindSlotSettings();
+          nestScreen();
+        };
+        if (stashSlot(store, newSlot)) start();
+        else noBackupDialog('백업 없이 덮어쓰기', start);
       }, () => nav.pop())),
       onSettings: settingsOpener(false),
       onHelp: () => openHelp(undefined, true),
@@ -2879,7 +2900,7 @@ export function startApp(host: HTMLElement): void {
         body: '테스트 칸(슬롯·백업 포함)을 모두 지우고 처음 화면으로 갑니다. 진짜 세이브는 그대로 남습니다.',
         yes: '초기화', no: '아니요', danger: true,
         onYes: () => {
-          clearTestSlot(localStorage);
+          clearTestSlot(local.store);
           titleScreen('테스트 칸을 비웠습니다. [새로 시작]으로 전체 해금 테스트 칸을 만듭니다.');
         },
       }),

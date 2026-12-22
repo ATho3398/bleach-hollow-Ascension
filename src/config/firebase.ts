@@ -16,6 +16,8 @@ export const CLOUD_COLLECTION = 'users';
 
 /** 슬롯 원문 하위 모음: `users/{uid}/slots/{1|2|3}` (문서 크기 한도를 슬롯마다 따로 받는다) */
 export const SLOT_SUBCOLLECTION = 'slots';
+/** 문서 한도를 넘는 슬롯 원문의 조각 (C.936) */
+export const PART_SUBCOLLECTION = 'parts';
 
 /** 활성 기기 문서 모음 이름: `devices/{uid}` = 그 계정을 마지막으로 켠 기기 (GDD 199장 4, C.325) — 한 기기만 플레이 */
 export const DEVICE_COLLECTION = 'devices';

@@ -1,6 +1,7 @@
 rules_version = '2';
 // 블리치 할로우 어센션 — Cloud Firestore 보안 규칙 (GDD 16-4, C.323 · C.325 · C.616)
 // users/{uid} = 그 계정 세이브의 목록·요약(슬롯마다 시각·형식·요약·해시, 계정 공용 키). users/{uid}/slots/{1|2|3} = 슬롯 원문 하나씩.
+// users/{uid}/parts/{이름} = 묶어도 문서 한도를 넘는 슬롯 원문의 조각 (C.936). 이 규칙을 게시하기 전에는 그런 슬롯만 안 올라가고 나머지는 그대로다.
 // devices/{uid} = 그 계정을 마지막으로 켠 기기(한 기기만 플레이).
 // 로그인한 본인(uid 일치 — 게스트(익명)도 로그인이다)만 읽고 쓴다. 다른 경로는 전부 막는다.
 // 쓰기는 정해진 칸만, 슬롯 원문(text)은 900,000자 아래(Firestore 문서 1MiB 한도 — 코드 CLOUD_TEXT_MAX_BYTES 와 같은 뜻).
@@ -34,6 +35,18 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() < 900000;
       }
+    }
+    match /users/{uid}/parts/{part} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && part.size() < 100
+        && request.resource.data.keys().hasOnly(['slot', 'n', 'savedAt', 'text'])
+        && request.resource.data.slot in [1, 2, 3]
+        && request.resource.data.n is number
+        && request.resource.data.n >= 0 && request.resource.data.n < 40
+        && request.resource.data.savedAt is number
+        && request.resource.data.text is string
+        && request.resource.data.text.size() < 900000;
     }
     match /devices/{uid} {
       allow read, delete: if isOwner(uid);

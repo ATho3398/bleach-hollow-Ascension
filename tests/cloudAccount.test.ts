@@ -390,6 +390,7 @@ describe('옛 문서 · 형식 · 크기', () => {
 
   it('큰 세이브: 한 슬롯이 문서 한도를 넘으면 올리지 않고 too-big (기기에는 저장)', async () => {
     const server = new FakeServer();
+    server.partsRule = false; // 새 규칙을 게시하기 전 (C.936)
     const store = memStore();
     const s = put(store, 1, 'hollow', 0, 100);
     (s as unknown as { pad: string }).pad = 'x'.repeat(CLOUD_TEXT_MAX_BYTES + 10);

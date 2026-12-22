@@ -449,7 +449,7 @@ describe('C.325 한 기기만 (GDD 199장 4)', () => {
     expect(rules).toContain("hasOnly(['device', 'at', 'name', 'build'])");
     expect(rules).toContain("hasOnly(['v', 'format', 'savedAt', 'device', 'build', 'base', 'slots', 'common'])"); // C.616 계정 목록 문서
     expect(rules).toContain('allow read, write: if false;');
-    expect((rules.match(/isOwner\(uid\)/g) ?? []).length).toBe(7); // 함수 정의 1 + users·slots·devices 각 2
+    expect((rules.match(/isOwner\(uid\)/g) ?? []).length).toBe(9); // 함수 정의 1 + users·slots·parts(C.936)·devices 각 2
   });
 });
 

@@ -12,9 +12,10 @@
 // - Firebase SDK 는 여기서 import 하지 않는다 — CloudBackend 뒤(cloudFirebase.ts, 동적 import). 테스트는 가짜 백엔드. 기기 세이브 구조는 건드리지 않는다. 큰 슬롯 원문은 올릴 때만 묶는다(cloudPack, C.934). 종족 분기 없음.
 import { migrateSave, saveFormatGate, SAVE_FORMAT_VERSION, tutorialFinished, type SaveData, type StorageLike } from './game';
 import { packCloudText, unpackCloudText } from './cloudPack';
+import { CLOUD_PARTS_MAX, joinParts, parsePointer, partIds, pointerText, readPendingParts, splitText, writePendingParts, type CloudPart, type PartPointer } from './cloudParts';
 import { parseSaveText } from './saveCodec';
 import { parseImport, serializeSave } from './saveBackup';
-import { collectSlotChunks, markTutorialDoneHere, slotBackupKey, slotBackupMetaKey, slotKey, slotNumbers, slotSummary, SLOTS_META_KEY, stashRescue, touchSlot, TUTORIAL_DONE_KEY, tutorialDoneHere, writeBackupMeta } from './saveSlots';
+import { collectSlotChunks, markTutorialDoneHere, slotBackupKey, slotBackupMetaKey, slotKey, slotNumbers, slotSummary, SLOTS_META_KEY, stashRescue, touchSlot, writeSlotSave, TUTORIAL_DONE_KEY, tutorialDoneHere, writeBackupMeta } from './saveSlots';
 
 /** 진행 요약 (슬롯 목록용) */
 export interface CloudSummary {
@@ -145,6 +146,10 @@ export interface CloudBackend {
   watchActive(uid: string, cb: (d: ActiveDevice | null) => void): () => void;
   /** 서버 보안 규칙 판 알아보기 (권한 거부 때만): 슬롯 원문 문서(users/{uid}/slots/1) 읽기 — 새 규칙은 본인이면 허용, 옛 규칙(C.615 까지)은 하위 경로가 없어 거절 */
   probeRules?(uid: string): Promise<CloudRulesProbe>;
+  /** 조각 문서(users/{uid}/parts/{id}, C.936): 문서 한도를 넘는 슬롯에만 쓴다. put 은 서버가 확인한 뒤에 끝난다. 규칙이 아직 없으면 permission-denied → 옛 방식(그 슬롯만 못 올림) */
+  putPart?(uid: string, id: string, part: CloudPart): Promise<void>;
+  readPart?(uid: string, id: string): Promise<CloudPart | null>;
+  deletePart?(uid: string, id: string): Promise<void>;
 }
 
 /** 쓰려는데 서버 판이 이 기기가 아는 판과 다르다 (writeAccount expect 불일치) — 오류가 아니라 '다시 읽어 맞추라'는 신호 */
@@ -154,6 +159,8 @@ export const CLOUD_STALE_MAX = 2;
 
 /** 이 기기 저장 공간이 모자라 백업을 남기거나 계정 판을 쓰지 못했다 (C.933) — 지우거나 덮지 않고 멈춘다 */
 export const CLOUD_NO_SPACE_CODE = 'bha/no-space';
+/** 기기 시계가 이보다 많이 틀렸을 때만 서버 시각으로 고쳐 견준다 (S8, C.936) */
+export const CLOCK_SKEW_MIN_MS = 60_000;
 
 /** 규칙 판 알아보기 결과: current = 새 규칙(슬롯 문서 읽힘) · outdated = 옛 규칙(슬롯 문서 읽기도 거절) · unknown = 알 수 없음(연결 등) */
 export type CloudRulesProbe = 'current' | 'outdated' | 'unknown';
@@ -377,12 +384,23 @@ export function normalizeRead(r: CloudRead): CloudAccount | null {
   }
   const { meta } = r.account;
   const byNo = new Map(r.account.slots.map((s) => [s.slot, s]));
-  const slots = meta.slots.filter((s) => s.format >= saveFormatGate.min && byNo.has(s.slot));
+  const slots = meta.slots.filter((s) => s.format >= saveFormatGate.min);
   return { meta: { ...meta, slots }, slots: slots.map((s) => {
-    const doc = byNo.get(s.slot)!;
+    const doc = byNo.get(s.slot);
+    if (!doc) return { slot: s.slot, format: s.format, savedAt: s.savedAt, text: '' }; // 목록에는 있는데 원문이 없다 = 읽을 수 없는 슬롯 (없는 슬롯으로 보면 기기 진행을 비운다, C.936)
     const text = unpackCloudText(doc.text);
     return { ...doc, slot: s.slot, text: text !== null && (text === doc.text || textHash(text) === s.hash) ? text : doc.text };
   }) };
+}
+
+/** 받은 판에서 읽을 수 없는 슬롯: 원문이 목록의 해시와 다르고 세이브로도 열리지 않는다 (조각이 빠짐·손상, C.936). 더 새 형식은 여기 들지 않는다 */
+export function unreadableSlots(a: CloudAccount | null): number[] {
+  if (!a) return [];
+  return a.slots.filter((s) => {
+    if (textHash(s.text) === a.meta.slots.find((m) => m.slot === s.slot)?.hash) return false;
+    const r = parseImport(s.text);
+    return !r.ok && r.reason !== 'newer';
+  }).map((s) => s.slot);
 }
 
 /** 계정에 진행이 있는가 */
@@ -588,9 +606,10 @@ export function applyAccountToDevice(storage: StorageLike & { removeItem?(key: s
 }
 
 /** 기기 판을 서버 판 옆 슬롯 백업으로 (같은 계정 맞추기에서 기기 쪽이 이겼을 때 — 진 서버 판을 한 벌 남긴다). 공간이 없어 하나라도 못 남기면 false — 부르는 쪽은 서버를 덮지 않는다 (C.933) */
-export function stashAccountCopy(storage: StorageLike, a: CloudAccount, nowMs: number = Date.now()): boolean {
+export function stashAccountCopy(storage: StorageLike, a: CloudAccount, nowMs: number = Date.now(), local: Record<string, string> = {}): boolean {
   try {
     for (const s of a.slots) {
+      if (!s.text || local[String(s.slot)] === a.meta.slots.find((m) => m.slot === s.slot)?.hash) continue; // 기기 것과 같은 판으로 쓸모 있는 백업을 덮지 않는다 (S11)
       storage.setItem(slotBackupKey(s.slot), s.text);
       writeBackupMeta(storage, s.slot, 'cloud', nowMs);
     }
@@ -602,16 +621,19 @@ export function stashAccountCopy(storage: StorageLike, a: CloudAccount, nowMs: n
 
 /** 같은 계정 맞추기 판정 (순수 함수 — 테스트) */
 export type SameAccountPlan = 'none' | 'upload' | 'download' | 'upload-keep-cloud' | 'download-keep-device';
-export function decideSameAccount(server: CloudAccount | null, local: { hashes: Record<string, string>; latestAt: number }, synced: SyncRecord | null, device: string): SameAccountPlan {
+export function decideSameAccount(server: CloudAccount | null, local: { hashes: Record<string, string>; latestAt: number }, synced: SyncRecord | null, device: string, nowMs = Infinity): SameAccountPlan {
   const localHas = Object.keys(local.hashes).length > 0;
   if (!server) return localHas ? 'upload' : 'none';
   const touched = !synced || !sameHashes(local.hashes, synced.hashes, synced.legacyLocalAt, local.latestAt);
   const unchanged = !!synced && synced.savedAt === server.meta.savedAt;
-  if (unchanged || (server.meta.device === device && synced && synced.savedAt === server.meta.savedAt)) return touched ? 'upload' : 'none';
+  if (unchanged) return touched ? 'upload' : 'none';
+  // 이 기기가 아는 판 위에 이 기기가 올린 판 = 응답만 잃은 내 판. 다른 기기 진행이 아니다 (S11, C.936)
+  if (synced && localHas && server.meta.device === device && server.meta.base === synced.savedAt) return 'upload';
   const serverHashes = Object.fromEntries(server.meta.slots.map((s) => [String(s.slot), s.hash]));
   if (sameHashes(local.hashes, serverHashes)) return 'none';
   if (!touched || !localHas) return 'download';
-  return local.latestAt > server.meta.savedAt ? 'upload-keep-cloud' : 'download-keep-device';
+  // 앞선 시계로 올린 판의 시각은 지금까지만 쳐 준다 (S8)
+  return local.latestAt > Math.min(server.meta.savedAt, nowMs) ? 'upload-keep-cloud' : 'download-keep-device';
 }
 
 function sameHashes(a: Record<string, string>, b: Record<string, string> | null, legacyLocalAt?: number | null, latestAt?: number): boolean {
@@ -775,6 +797,8 @@ export interface DiscardAsk {
 export interface CloudHost {
   storage: StorageLike & { removeItem?(key: string): void };
   loadBackend(): Promise<CloudBackend>;
+  /** 진짜 시각 − 이 기기 시각(ms), 모르면 null (netClock.ts). 시계가 틀린 기기가 '더 최근'으로 이기지 않게 (S8, C.936) */
+  clockSkew?(): Promise<number | null>;
   build: string;
   /** 지금 플레이 중인 슬롯(0 = 처음 화면)과 그 세이브(올릴 때 최신 값을 읽는다) */
   current(): { slot: number; save: SaveData | null };
@@ -853,6 +877,13 @@ export class CloudSync {
   private serverAt: number | null | undefined = undefined;
   /** 서버 판이 달라 다시 맞춘 횟수(연속) */
   private staleStreak = 0;
+  /** 서버 슬롯 문서가 가리키는 조각들 (C.936). broken = 다 읽지 못한 것 — 치우지 않는다 */
+  private serverParts = new Map<number, { p: PartPointer; broken: boolean }>();
+  /** 이미 다 올린 조각 (목록 쓰기만 실패했을 때 다시 올리지 않게) */
+  private readonly sentParts = new Map<number, { uid: string; hash: string; p: PartPointer }>();
+  /** 서버 규칙이 아직 조각 문서를 허용하지 않는다 — 다시 켜거나 [다시 올리기] 때까지 옛 방식으로 */
+  private partsDenied = false;
+  private skew = 0;
   private retrying = false;
   /** 켤 때 기다림 (ready): 첫 확인이 끝나면 부른다 */
   private bootWaiters: (() => void)[] = [];
@@ -1052,6 +1083,10 @@ export class CloudSync {
   async retryNow(): Promise<void> {
     if (!this.user || this.retrying || this.blockedBy || this.inflight) return;
     this.retrying = true;
+    if (this.partsDenied) {
+      this.partsDenied = false; // 그 사이 새 규칙을 게시했을 수 있다
+      this.dirty = true;
+    }
     this.clearRetry();
     this.emit();
     try {
@@ -1340,6 +1375,7 @@ export class CloudSync {
     if (changed) {
       this.serverAt = undefined;
       this.serverSlots = [];
+      this.serverParts.clear();
       this.adopting = null;
       this.askSeq++;
       this.deciding = false;
@@ -1499,6 +1535,29 @@ export class CloudSync {
 
   // ── 계정 규칙 (GDD 16-4 v6.336 ①~⑤) ──
 
+  /** 서버 판 읽기 + 조각으로 나눈 슬롯을 이어 붙인다 (C.936). 조각이 빠졌으면 그 사이 다른 기기가 새 판을 올린 것일 수 있어 한 번 더 읽고, 그래도 안 맞으면 가리키는 글 그대로 둔다(= 읽을 수 없는 슬롯) */
+  private async readServer(b: CloudBackend, uid: string): Promise<{ read: CloudRead; parts: Map<number, { p: PartPointer; broken: boolean }> }> {
+    for (let again = 0; ; again++) {
+      const read = await b.readAccount(uid);
+      const parts = new Map<number, { p: PartPointer; broken: boolean }>();
+      if (read?.kind !== 'account') return { read, parts };
+      const slots = await Promise.all(read.account.slots.map(async (s) => {
+        const p = parsePointer(s.text);
+        if (!p) return s;
+        const got = b.readPart ? await Promise.all(partIds(p).map((id) => b.readPart!(uid, id))) : [];
+        const text = joinParts(p, got, textHash);
+        parts.set(s.slot, { p, broken: text === null });
+        return text === null ? s : { ...s, text };
+      }));
+      if (again > 0 || ![...parts.values()].some((x) => x.broken)) return { read: { kind: 'account', account: { ...read.account, slots } }, parts };
+    }
+  }
+
+  /** 진짜 시각으로 고친 지금 (시계가 거의 맞으면 그대로) */
+  private trueNow(): number {
+    return this.now() + this.skew;
+  }
+
   /** 서버 판을 읽어 계정 규칙대로 맞춘다. 기기 세이브의 주인이 이 계정이 아니면 ②~⑤ 판정 — 로그인 직후든 다시 켰든 연결이 돌아왔든 같다 (C.933) */
   private async syncWithServer(): Promise<void> {
     const b = this.backend;
@@ -1506,8 +1565,11 @@ export class CloudSync {
     if (!b || !u || this.blockedBy || this.deciding) return;
     this.replacedElsewhere();
     let read: CloudRead;
+    let parts: Map<number, { p: PartPointer; broken: boolean }>;
     try {
-      read = await b.readAccount(u.uid);
+      const [got, skew] = await Promise.all([this.readServer(b, u.uid), this.host.clockSkew?.().catch(() => null) ?? null]);
+      ({ read, parts } = got);
+      if (skew !== null) this.skew = Math.abs(skew) < CLOCK_SKEW_MIN_MS ? 0 : skew;
     } catch (e) {
       if (this.user?.uid !== u.uid) return;
       this.discardConfirmed = false; // 바로 바꾸지 못했다 — 그 사이 더 플레이할 수 있어 다음에 다시 묻는다
@@ -1525,6 +1587,7 @@ export class CloudSync {
     this.serverAt = read ? (read.kind === 'legacy' ? read.doc.savedAt : read.account.meta.savedAt) : null;
     const server = normalizeRead(read);
     this.serverSlots = server?.meta.slots ?? [];
+    this.serverParts = parts;
     if (accountTooNew(server)) {
       this.blocked = true;
       this.notify('더 새 버전의 세이브입니다', '앱을 새로 고친 뒤 이어 하세요.');
@@ -1542,6 +1605,17 @@ export class CloudSync {
       return;
     }
     // 주인이 다르다 = 계정이 바뀌었다
+    if (deviceHasProgress(st) && unreadableSlots(server).length > 0) {
+      // 계정 원문이 다 읽히지 않는다(조각이 빠짐·손상) — 반쪽 판으로 이 기기 진행을 바꾸지 않는다. 로그인만 풀고 양쪽 다 그대로 둔다 (C.936)
+      try {
+        await this.backend?.signOut();
+      } catch {
+        /* 그래도 이 기기에서는 로그아웃 */
+      }
+      this.onAuth(null);
+      this.notify('계정의 세이브를 다 읽지 못해 로그인하지 않았습니다', '이 기기의 진행은 그대로입니다. 잠시 뒤 다시 로그인하세요.');
+      return;
+    }
     const hasServer = accountHasData(server);
     const hasLocal = deviceHasProgress(st);
     const other = !!owner && !owner.anonymous;
@@ -1612,7 +1686,43 @@ export class CloudSync {
   private markSyncedToDevice(u: CloudUser, server: CloudAccount | null): void {
     if (!server) return this.writeSynced(null);
     const local = collectDevice(this.host.storage, { slot: 0, save: null }, this.cache, this.now());
-    this.writeSynced({ uid: u.uid, savedAt: server.meta.savedAt, hashes: hashesOfLocal(local.slots), legacyLocalAt: null });
+    // 읽을 수 없던 슬롯에 남은 기기 판은 서버에 없다 — 맞춘 것으로 적지 않는다(로그아웃이 지우지 않게, C.936)
+    const bad = unreadableSlots(server);
+    this.writeSynced({ uid: u.uid, savedAt: server.meta.savedAt, hashes: hashesOfLocal(local.slots.filter((s) => !bad.includes(s.slot))), legacyLocalAt: null });
+  }
+
+  /**
+   * 이 기기 판이 이겼다(모르는 서버 판 위에 올린다): 맞춘 판 기록을 서버 해시로 바꿔 서버와 다른 슬롯이 전부 올라가게 한다 — 목록과 원문이 어긋나지 않는다 (S6, C.936).
+   * 이 기기가 가진 적 없는 서버 슬롯(다른 기기가 새로 만든 것)은 지우지 않고 빈 칸에 받아 온다
+   */
+  private rebaseOnServer(u: CloudUser, server: CloudAccount, local: readonly LocalSlot[], synced: SyncRecord | null): void {
+    const st = this.host.storage;
+    const hashes: Record<string, string> = {};
+    const bad = unreadableSlots(server);
+    for (const m of server.meta.slots) {
+      const key = String(m.slot);
+      if (bad.includes(m.slot)) continue;
+      if (local.some((s) => s.slot === m.slot) || synced?.hashes?.[key]) {
+        hashes[key] = m.hash;
+        continue;
+      }
+      const doc = server.slots.find((s) => s.slot === m.slot);
+      if (!doc || st.getItem(slotKey(m.slot)) !== null) continue;
+      const r = parseImport(doc.text);
+      if (!r.ok || writeSlotSave(st, r.save, m.slot, { evict: false }) === 'failed') continue;
+      touchSlot(st, m.slot, m.savedAt);
+      const mine = collectDevice(st, { slot: 0, save: null }, this.cache, this.now()).slots.find((s) => s.slot === m.slot);
+      if (mine) hashes[key] = mine.hash;
+    }
+    this.writeSynced({ uid: u.uid, savedAt: server.meta.savedAt, hashes, legacyLocalAt: null });
+  }
+
+  /** 이 기기에서 마지막으로 진행한 때(진짜 시각): 맞춘 뒤 바뀐 슬롯만 센다. 시계가 앞선 기기가 늘 이기지 않게 (S8, C.936) */
+  private localLatest(slots: readonly LocalSlot[], synced: SyncRecord | null): number {
+    const h = synced?.hashes;
+    if (synced && !h) return Math.max(0, ...slots.map((s) => s.savedAt)); // 옛 기록은 기기 시각끼리 견준다
+    const changed = h ? slots.filter((s) => h[String(s.slot)] !== s.hash) : slots;
+    return Math.max(0, ...changed.map((s) => Math.min(s.savedAt + this.skew, this.trueNow())));
   }
 
   private uploadNow(): void {
@@ -1625,14 +1735,15 @@ export class CloudSync {
     const st = this.host.storage;
     const local = collectDevice(st, this.host.current(), this.cache, this.now());
     const synced = this.readSynced();
-    const plan = decideSameAccount(server, { hashes: hashesOfLocal(local.slots), latestAt: Math.max(0, ...local.slots.map((s) => s.savedAt)) }, synced && synced.uid === u.uid ? synced : null, this.device);
+    const mine = synced && synced.uid === u.uid ? synced : null;
+    const plan = decideSameAccount(server, { hashes: hashesOfLocal(local.slots), latestAt: this.localLatest(local.slots, mine) }, mine, this.device, this.trueNow());
     this.serverKnown = true;
     const late = this.lateWhilePlaying();
     this.endBootSync();
     if (late && (plan === 'download' || plan === 'download-keep-device') && server) {
       // 로딩 화면 시간 초과 뒤 늦게 도착한 계정 판(C.865): 이어하기로 이미 플레이 중 — 덮지 않는다. 서버 판은 슬롯 백업(cloud)에 한 벌 남기고 이 기기 진행을 올린다
       if (!stashAccountCopy(st, server, this.now())) return this.applyFailed('failed');
-      this.writeSynced({ uid: u.uid, savedAt: server.meta.savedAt, hashes: hashesOf(server), legacyLocalAt: null }); // 서버 판 기준으로 다른 슬롯만 올린다
+      this.rebaseOnServer(u, server, local.slots, mine);
       this.notify('이 기기의 진행으로 이어 합니다', '늦게 받은 클라우드 판은 슬롯 백업에 남았습니다.');
       this.dirty = true;
       void this.flush();
@@ -1652,7 +1763,12 @@ export class CloudSync {
       return;
     }
     if (plan === 'upload' || plan === 'upload-keep-cloud' || legacy) {
-      if (plan === 'upload-keep-cloud' && server && !stashAccountCopy(st, server, this.now())) return this.applyFailed('failed');
+      if (plan === 'upload-keep-cloud' && server) {
+        const lost = server.meta.slots.some((m) => local.slots.some((s) => s.slot === m.slot && s.hash !== m.hash) && mine?.hashes?.[String(m.slot)] !== m.hash);
+        if (!stashAccountCopy(st, server, this.now(), hashesOfLocal(local.slots))) return this.applyFailed('failed');
+        this.rebaseOnServer(u, server, local.slots, mine);
+        if (lost) this.notify('이 기기의 진행으로 이어 합니다', '다른 기기에서 올린 판은 슬롯 백업에 남았습니다.');
+      } else if (plan === 'upload' && server && mine && mine.savedAt !== server.meta.savedAt) this.rebaseOnServer(u, server, local.slots, mine); // 응답을 잃은 내 판 (S11)
       if (server && (plan === 'none' || plan === 'upload') && !this.readSynced()) this.writeSynced({ uid: u.uid, savedAt: server.meta.savedAt, hashes: hashesOf(server), legacyLocalAt: null });
       this.dirty = true;
       void this.flush();
@@ -1737,11 +1853,31 @@ export class CloudSync {
     // 바뀐 슬롯 원문은 묶어서(cloudPack) 잰다. 그래도 문서 한도를 넘는 슬롯만 빼고 나머지는 올린다 — 뺀 슬롯의 서버 판은 그대로 둔다 (C.933)
     const put: CloudSlotDoc[] = [];
     const big: LocalSlot[] = [];
+    const newParts = new Map<number, PartPointer>();
     for (const s of local.slots) {
       if (prev?.hashes?.[String(s.slot)] === s.hash) continue;
-      const text = await packCloudText(s.text);
-      if (utf8Bytes(text) > CLOUD_TEXT_MAX_BYTES) big.push(s);
-      else put.push({ slot: s.slot, format: SAVE_FORMAT_VERSION, savedAt: s.savedAt, text });
+      let text = await packCloudText(s.text);
+      if (utf8Bytes(text) > CLOUD_TEXT_MAX_BYTES) {
+        let p: PartPointer | null;
+        try {
+          p = await this.sendParts(u.uid, s, text);
+        } catch (e) {
+          if (this.user?.uid !== u.uid) return;
+          this.dirty = true;
+          if (this.blockedBy) return;
+          this.recordError(this.backend ? 'write' : 'sdk', e);
+          this.failed = this.host.online() ? 'error' : 'offline';
+          this.armRetry(() => void this.flush());
+          return;
+        }
+        if (!p) {
+          big.push(s);
+          continue;
+        }
+        newParts.set(s.slot, p);
+        text = pointerText(p);
+      }
+      put.push({ slot: s.slot, format: SAVE_FORMAT_VERSION, savedAt: s.savedAt, text });
     }
     if (this.user?.uid !== u.uid || this.blockedBy || !this.serverKnown) {
       if (this.user?.uid === u.uid) this.dirty = true;
@@ -1772,7 +1908,8 @@ export class CloudSync {
     // 이번에 올리지 않는 슬롯의 서버 줄도 목록에 남긴다 — 빠지면 다른 기기·다시 로그인 때 없는 슬롯이 된다 (C.933)
     const kept = this.serverSlots.filter((m) => !fit.some((s) => s.slot === m.slot) && !del.includes(m.slot));
     if (big.length > 0 && put.length === 0 && del.length === 0) return;
-    const nowMs = this.now();
+    let nowMs = this.trueNow();
+    if (nowMs === this.serverAt) nowMs++; // 판 번호이기도 하다 — 앞 판과 달라야 한다
     const meta: CloudAccountMeta = {
       v: CLOUD_ACCOUNT_VERSION, format: SAVE_FORMAT_VERSION, savedAt: nowMs, device: this.device, build: this.host.build, base: prev?.savedAt ?? null,
       slots: [...fit.map((s) => ({ slot: s.slot, savedAt: s.savedAt, format: SAVE_FORMAT_VERSION, summary: s.summary, hash: s.hash })), ...kept].sort((x, y) => x.slot - y.slot),
@@ -1792,7 +1929,8 @@ export class CloudSync {
     try {
       if (this.blockedBy) throw new Error('blocked');
       // 이 기기가 아는 서버 판 위에만 쓴다 — 그 사이 다른 기기가 올렸으면 덮지 않고 다시 읽어 맞춘다 (C.904)
-      await b.writeAccount(u.uid, meta, put, del, this.staleStreak >= CLOUD_STALE_MAX ? undefined : this.serverAt);
+      const blind = this.staleStreak >= CLOUD_STALE_MAX;
+      await b.writeAccount(u.uid, meta, put, del, blind ? undefined : this.serverAt);
       if (this.user?.uid === u.uid) {
         this.writeSynced({ uid: u.uid, savedAt: nowMs, hashes, legacyLocalAt: null });
         if (this.adopting === u.uid) {
@@ -1804,6 +1942,7 @@ export class CloudSync {
         if (!isBig) this.toldTooBig = false;
         this.serverSlots = meta.slots;
         this.serverAt = nowMs;
+        this.sweepParts(b, u.uid, put, del, newParts, blind);
         this.staleStreak = 0;
         this.failed = null;
         this.lastError = null;
@@ -1817,6 +1956,7 @@ export class CloudSync {
       if (cloudErrorCode(e) === CLOUD_STALE_CODE) {
         // 서버에 모르는 판이 있다: 올리지 않고 서버 판을 다시 읽어 계정 규칙대로 맞춘다(받기 · 더 최근 쪽 + 진 쪽 백업). 맞춘 뒤 남은 것이 있으면 다시 올린다
         this.staleStreak++;
+        this.sentParts.clear(); // 그 사이 다른 기기가 치웠을 수 있는 조각은 다시 쓰지 않는다
         this.serverKnown = false;
         console.warn('[클라우드] 서버 판이 이 기기가 아는 판과 다르다 — 다시 읽어 맞춘다');
         await this.syncWithServer();
@@ -1827,6 +1967,55 @@ export class CloudSync {
       this.armRetry(() => void this.flush());
       await this.probeRulesAfterDenied(b, u.uid);
     }
+  }
+
+  /** 문서 한도를 넘는 슬롯 원문을 조각으로 올린다 (C.936). 전부 서버가 확인해야 가리키는 글을 돌려준다. 규칙이 없거나(게시 전) 백엔드가 모르면 null = 옛 방식대로 그 슬롯만 못 올린다 */
+  private async sendParts(uid: string, s: LocalSlot, text: string): Promise<PartPointer | null> {
+    if (this.partsDenied) return null;
+    const b = await this.ensureBackend();
+    if (!b.putPart || !b.readPart || !b.deletePart) return null;
+    const sent = this.sentParts.get(s.slot);
+    if (sent?.uid === uid && sent.hash === s.hash) return sent.p;
+    const chunks = splitText(text);
+    if (chunks.length > CLOUD_PARTS_MAX) return null;
+    const p: PartPointer = { id: `${s.slot}-${this.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`, n: chunks.length, len: text.length, hash: textHash(text) };
+    writePendingParts(this.host.storage, uid, [...readPendingParts(this.host.storage, uid), ...partIds(p)]); // 중간에 꺼져도 나중에 치울 수 있게 먼저 적는다
+    try {
+      for (const [i, id] of partIds(p).entries()) {
+        if (this.user?.uid !== uid || this.blockedBy) throw new Error('blocked');
+        await b.putPart(uid, id, { slot: s.slot, n: i, savedAt: s.savedAt, text: chunks[i]! });
+      }
+    } catch (e) {
+      if (cloudErrorCode(e) !== 'permission-denied') throw e;
+      this.partsDenied = true;
+      console.warn('[클라우드] 서버 규칙이 조각 문서(parts)를 아직 허용하지 않는다 — firestore.rules 를 다시 게시해야 큰 세이브가 올라간다');
+      return null;
+    }
+    this.sentParts.set(s.slot, { uid, hash: s.hash, p });
+    return p;
+  }
+
+  /** 새 판이 자리 잡은 뒤에만: 이제 아무도 가리키지 않는 조각(옛 판·중간에 끊긴 올리기)을 치운다. 못 치운 것은 적어 두고 다음에 */
+  private sweepParts(b: CloudBackend, uid: string, put: readonly CloudSlotDoc[], del: readonly number[], fresh: ReadonlyMap<number, PartPointer>, blind: boolean): void {
+    const st = this.host.storage;
+    const old: string[] = [];
+    for (const n of [...put.map((d) => d.slot), ...del]) {
+      const was = this.serverParts.get(n);
+      if (was && !was.broken) old.push(...partIds(was.p));
+      this.serverParts.delete(n);
+      const now = fresh.get(n);
+      if (now) this.serverParts.set(n, { p: now, broken: false });
+      this.sentParts.delete(n);
+    }
+    const pending = readPendingParts(st, uid);
+    if (old.length + pending.length === 0) return;
+    const used = new Set([...this.serverParts.values()].flatMap((x) => partIds(x.p)));
+    const trash = [...new Set([...pending, ...old])].filter((id) => !used.has(id));
+    writePendingParts(st, uid, trash);
+    if (blind || !b.deletePart) return; // 서버 판을 모르고 쓴 때는 무엇을 가리키는지 확실하지 않다
+    void Promise.all(trash.map((id) => b.deletePart!(uid, id).then(() => id, () => null))).then((done) => {
+      writePendingParts(st, uid, readPendingParts(st, uid).filter((id) => !done.includes(id)));
+    });
   }
 
   /** 권한 거부면 서버 규칙 판을 알아봐 로그인 줄 문구를 정확히 (옛 규칙 = 슬롯 문서 읽기도 거절) */

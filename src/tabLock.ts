@@ -18,6 +18,7 @@ export interface PlayLockDeps {
   locks?: LockManagerLike | null;
   channel?: (() => ChannelLike) | null;
   wait?: (ms: number) => Promise<void>;
+  now?: () => number;
 }
 
 function defaultDeps(): PlayLockDeps {
@@ -31,7 +32,7 @@ function defaultDeps(): PlayLockDeps {
 
 /** 플레이 잠금을 쥐면 true(이 창이 플레이), 다른 창이 쥐고 있으면 false. 둘 다 없는 환경이면 true(막지 않는다) */
 export function acquirePlayLock(deps: PlayLockDeps = defaultDeps()): Promise<boolean> {
-  const { locks, channel, wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = deps;
+  const { locks, channel, wait = (ms) => new Promise((r) => setTimeout(r, ms)), now = Date.now } = deps;
   if (locks) {
     return new Promise<boolean>((resolve) => {
       locks
@@ -55,11 +56,16 @@ export function acquirePlayLock(deps: PlayLockDeps = defaultDeps()): Promise<boo
   }
   let busy = false;
   let mine = false;
+  // 같이 여는 창끼리: 물을 때 번호를 싣고 작은 쪽이 이긴다 (S14, C.936). 'who' 만 보내는 옛 창과도 섞여 돈다
+  const id = `${now()}`.padStart(16, '0') + Math.random().toString(36).slice(2, 10);
   ch.onmessage = (e) => {
-    if (e.data === 'who' && mine) ch.postMessage('busy');
+    const other = typeof e.data === 'string' && e.data.startsWith('who:') ? e.data.slice(4) : null;
+    if ((e.data === 'who' || other !== null) && mine) ch.postMessage('busy');
+    else if (other !== null && id < other) ch.postMessage('busy'); // 아직 기다리는 중이지만 내가 먼저다
+    else if (other !== null && other < id) busy = true;
     else if (e.data === 'busy' && !mine) busy = true;
   };
-  ch.postMessage('who');
+  ch.postMessage(`who:${id}`);
   return wait(PLAY_LOCK_ASK_MS).then(() => {
     if (busy) {
       ch.close();

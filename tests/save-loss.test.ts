@@ -71,6 +71,7 @@ async function loggedIn(server: FakeServer, store: Store, user = GOOGLE_A) {
 describe('① 한도를 넘은 세이브', () => {
   it('로그아웃·계정 바꾸기를 막고 세이브를 지우지 않는다 · 이유와 할 일(내보내기)을 말한다', async () => {
     const server = new FakeServer();
+    server.partsRule = false; // 새 규칙을 게시하기 전 (C.936: 게시 뒤에는 조각으로 올라간다)
     const store = memStore();
     put(store, 1, 'hollow', 1);
     const { d, fb } = await loggedIn(server, store);
@@ -92,6 +93,7 @@ describe('① 한도를 넘은 세이브', () => {
 
   it('한 슬롯이 커도 다른 슬롯은 올라가고, 큰 슬롯의 서버 판은 목록에서 빠지지 않는다 · 같은 알림을 되풀이하지 않는다', async () => {
     const server = new FakeServer();
+    server.partsRule = false; // 새 규칙을 게시하기 전 (C.936: 게시 뒤에는 조각으로 올라간다)
     const store = memStore();
     put(store, 1, 'hollow', 1);
     const { d } = await loggedIn(server, store);

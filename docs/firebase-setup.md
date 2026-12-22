@@ -12,7 +12,8 @@
   - 없으면: Google 로그인 팝업이 `auth/unauthorized-domain` 으로 실패한다.
 - [ ] **4. 보안 규칙 다시 게시** — Firestore Database > **규칙** 탭 > 편집기 내용을 전부 지우고 레포의 `firestore.rules` **전체**를 붙여 넣기 > **[게시]**.
   - 원본: https://github.com/atho3398/bleach-hollow-Ascension/blob/main/firestore.rules
-  - 게시 뒤 규칙 탭 위쪽 날짜가 오늘로 바뀌고, 본문에 `match /slots/{slot}` 과 `match /devices/{uid}` 가 보이면 새 판이다.
+  - 게시 뒤 규칙 탭 위쪽 날짜가 오늘로 바뀌고, 본문에 `match /slots/{slot}`·`match /users/{uid}/parts/{part}`·`match /devices/{uid}` 가 모두 보이면 새 판이다.
+  - **2026-12-22(C.936) 에 `parts` 가 추가됐다 — 전에 게시했어도 한 번 더 게시한다.** 안 하면: 지금 저장은 그대로 되고, 아주 큰 세이브(약 1,600모험 이상)만 '세이브가 너무 커 올리지 못했습니다' 로 안 올라간다. 게시한 뒤 설정 > 기타 > 로그인 줄의 [다시 올리기]를 누르거나 게임을 다시 켠다.
   - 안 하면: 로그인은 되는데 저장이 안 올라간다 — 화면에 '클라우드 저장에 실패했습니다. (권한 없음)'.
 
 ## 확인 방법 (폰 + PC, 5분)

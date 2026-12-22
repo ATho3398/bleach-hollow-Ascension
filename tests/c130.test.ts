@@ -64,8 +64,9 @@ describe('C.130 엔진 전수: ★1~2 일반 칸의 혈·독·허무 = 드물게
 });
 
 /** sw-template.js 를 가짜 서비스 워커 환경에서 실행해 화면 열기(navigate) 응답을 본다 */
+const NEW_INDEX = 'new-index <script src="./assets/a.js"></script>'; // 자산을 부르는 화면만 셸이 된다 (C.936)
 function runSw(network: 'new' | 'offline' | 'slow') {
-  const store = new Map<string, string>([['https://x/app/', 'old-index']]);
+  const store = new Map<string, string>([['https://x/app/', 'old-index'], ['https://x/app/assets/a.js', 'js']]);
   const handlers: Record<string, (e: unknown) => void> = {};
   const self = { addEventListener: (k: string, h: (e: unknown) => void) => (handlers[k] = h), registration: { scope: 'https://x/app/' }, location: { origin: 'https://x' }, skipWaiting: () => undefined, clients: { claim: () => undefined } };
   const res = (body: string): { ok: boolean; body: string; headers: undefined; clone: () => unknown; text: () => Promise<string> } => ({ ok: true, body, headers: undefined, clone: () => res(body), text: async () => body });
@@ -75,7 +76,7 @@ function runSw(network: 'new' | 'offline' | 'slow') {
     keys: async () => [],
   };
   const fetchFn = (): Promise<unknown> =>
-    network === 'new' ? Promise.resolve(res('new-index')) : network === 'offline' ? Promise.reject(new Error('offline')) : new Promise(() => undefined);
+    network === 'new' ? Promise.resolve(res(NEW_INDEX)) : network === 'offline' ? Promise.reject(new Error('offline')) : new Promise(() => undefined);
   const src = read('scripts/sw-template.js').replace('__VERSION__', 't').replace('__PRECACHE__', '[]');
   // 'new' 는 네트워크가 바로 답하므로 시간 초과가 일어나지 않는다(C.139: 예전엔 초과가 즉시 나도 캐시 셸이 먼저 새것으로 바뀌어 우연히 통과)
   new Function('self', 'caches', 'fetch', 'setTimeout', src)(self, caches, fetchFn, (f: () => void) => (network === 'new' ? undefined : f()));
@@ -87,9 +88,9 @@ function runSw(network: 'new' | 'offline' | 'slow') {
 describe('C.130 서비스 워커: 새 배포가 바로 열린다', () => {
   it('온라인이면 게임 화면은 네트워크의 새 index (옛 캐시가 있어도) — 그리고 캐시를 새것으로 바꾼다', async () => {
     const { reply, store } = runSw('new');
-    expect((await reply).body).toBe('new-index');
+    expect((await reply).body).toBe(NEW_INDEX);
     await new Promise((r) => setTimeout(r, 0));
-    expect(store.get('https://x/app/')).toBe('new-index');
+    expect(store.get('https://x/app/')).toBe(NEW_INDEX);
   });
 
   it('오프라인·응답 없음이면 캐시의 게임 화면 (오프라인 플레이 60장 그대로)', async () => {

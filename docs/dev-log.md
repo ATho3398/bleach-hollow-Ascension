@@ -1685,3 +1685,11 @@ C.904 '남은 위험' 후속(마스터BA 코딩485): 확인 대기 5초(`CLOUD_B
 - **화면**: 도전 창 규칙 줄 · 시작 연출 · 필드 칩 · 막힌 [소모품] '불가' + 누르면 이유. 런 로그 `rankBattles.ruleId`(선택 필드 — 세이브 형식 그대로).
 - 다른 전투: 일반·강적·보스·규칙 없는 번호 보유자 630판을 같은 시드로 전후 비교해 모두 같음.
 - 테스트 `tests/rank-rules.test.ts`, 기대값 변경 c160(보스 칩 조건). 측정 `scripts/rank-rules-check.ts`, 캡처 `scripts/rank-rules-proof.cjs` → `docs/captures/rank-rules/`.
+
+## C.936 — 조각 문서 저장 + 점검 S6·S8~S14 (GDD 16-4 v6.654, S-23, 세이브 형식 144)
+사용자 2026-12-22 "나머지는 너 알아서 해"(한도 해결 = 조각 문서, 마스터BD 전달). 코딩513 점검 `S1~S5·S7` 은 C.933 에서 고쳤다.
+- **조각**(`src/cloudParts.ts`): 묶어도 900KB 를 넘는 슬롯만. 올리기 → 서버 확인 → 목록·슬롯 문서를 한 트랜잭션으로 바꿔 가리킴 → 옛 조각 치움. 이름은 올릴 때마다 새로(다른 기기가 치운 조각을 다시 쓰지 않게). 끊긴 올리기의 조각은 `bha-cloud-parts` 에 적어 두고 다음 성공 뒤 치운다.
+- 규칙이 거절하면(게시 전) 그 실행 동안 옛 방식. [다시 올리기]·다시 켜기 때 다시 시도.
+- 읽을 수 없는 슬롯(`unreadableSlots`)은 맞춘 판 기록에 넣지 않는다 — 로그아웃이 기기 판을 올린 뒤에만 지운다. 목록에 있는데 원문 문서가 없는 슬롯도 같다.
+- **S6** `rebaseOnServer` · **S8** `src/netClock.ts` + `localLatest` · **S9** `src/ui/localStore.ts` · **S10** `noBackupDialog`, `stashSlot` 은 안 쓰는 덩어리를 치우고 한 번 더, `applyImport` 는 `writeSlotSave` 사용 · **S11** `decideSameAccount` base 비교 · **S12** 자산 없는 화면은 셸로 삼지 않고 `/tools/` 제외 · **S13** 변환이 `name` 은 건드리지 않음 · **S14** 물을 때 번호를 실어 작은 쪽이 이김.
+- 테스트 `tests/c936-cloud-parts.test.ts`(C.934 코드에서 S6·S8·S10~S14·조각 16개 실패). 실제 SDK + 규칙(에뮬레이터): 새 규칙 21/21, 게시 전 규칙(`CHECK_PARTS=old`) 19/19. 기대값 변경: 큰 세이브 테스트 3개(게시 전 규칙으로), c130(셸에 자산 필요), c325(규칙 수).

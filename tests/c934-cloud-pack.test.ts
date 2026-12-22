@@ -6,7 +6,7 @@ import { CLOUD_TEXT_MAX_BYTES, normalizeRead, utf8Bytes } from '../src/cloudSave
 import { loadSave, migrateSave, newSaveData, SAVE_FORMAT_VERSION, saveFormatGate, type SaveData } from '../src/game';
 import { serializeSave } from '../src/saveBackup';
 import { parseSaveText } from '../src/saveCodec';
-import { readRescues, slotKey, slotSummary, touchSlot, writeSlotSave } from '../src/saveSlots';
+import { slotKey, slotSummary, touchSlot, writeSlotSave } from '../src/saveSlots';
 import { device, deviceBackend, FakeServer, flushAsync, GOOGLE_B, memStore, type Store } from './helpers/cloudTest';
 
 /** 가짜 시계 앞의 진짜 타이머 — CompressionStream 은 진짜 비동기라 마이크로태스크만으로는 끝나지 않는다 */
@@ -187,7 +187,7 @@ describe('클라우드 왕복', () => {
     expect(battles(load(other, 1))).toEqual(battles(s));
   });
 
-  it('서버의 묶은 글이 깨졌으면 풀린 척하지 않고, 바꾼 기기의 진행은 백업에 남는다', async () => {
+  it('서버의 묶은 글이 깨졌으면 풀린 척하지 않고, 다른 기기의 진행도 바꾸지 않는다', async () => {
     const server = new FakeServer();
     const store = memStore();
     put(store, 1, bigSave(4000));
@@ -201,8 +201,7 @@ describe('클라우드 왕복', () => {
     put(other, 2, bigSave(50, 1));
     await device(other, deviceBackend(server)).sync.signIn({ quiet: true });
     await settle();
-    expect(slotSummary(other, 1).state).toBe('empty');
-    expect(readRescues(other).flatMap((r) => r.slots.map((x) => x.slot))).toContain(2);
+    expect(slotSummary(other, 2)).toMatchObject({ state: 'ok', tierIndex: 1 }); // 로그인만 풀린다 (C.936)
   });
 });
 
@@ -216,7 +215,7 @@ describe('형식 142 → 143', () => {
     };
     const r = migrateSave(clone(142));
     expect(r!.meta.format).toBe(SAVE_FORMAT_VERSION);
-    expect(r).toEqual(migrateSave(clone(143))); // 필드 모양이 그대로다
+    expect(r).toEqual(migrateSave(clone(SAVE_FORMAT_VERSION))); // 필드 모양이 그대로다
     const store = memStore();
     writeSlotSave(store, r!, 1);
     expect(battles(load(store, 1))).toEqual(battles(s));
@@ -229,8 +228,8 @@ describe('형식 142 → 143', () => {
     put(store, 1, bigSave(4000));
     await device(store, deviceBackend(server)).sync.signIn({ quiet: true });
     await settle();
-    expect(server.accounts.get('acct-a')!.meta.format).toBe(143);
-    expect(server.accounts.get('acct-a')!.meta.slots[0]!.format).toBe(143);
+    expect(server.accounts.get('acct-a')!.meta.format).toBe(144);
+    expect(server.accounts.get('acct-a')!.meta.slots[0]!.format).toBe(144);
     expect(saveFormatGate.min).toBeLessThanOrEqual(142);
   });
 });

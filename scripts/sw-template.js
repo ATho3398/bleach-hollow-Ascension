@@ -163,8 +163,9 @@ function shellAssets(html) {
   return out;
 }
 // 그 자산이 이 버전 캐시에 모두 있으면 셸로 넣고 true, 하나라도 없으면 셸을 건드리지 않고 false
+// C.936 (S12): 자산을 하나도 안 부르는 화면은 게임이 아니다(도구 허브 등) — 셸로 삼지 않는다
 function promoteShell(shell, res) {
-  return res.text().then((html) =>
+  return res.text().then((html) => shellAssets(html).length === 0 ? false :
     caches.open(CACHE).then((cache) =>
       Promise.all(shellAssets(html).map((a) => cache.match(new URL(a, self.registration.scope).href, LOOKUP))).then((hits) => {
         if (hits.some((h) => !h)) return false;
@@ -180,7 +181,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   // C.828: 그림 바꾸기 도구 페이지(art-studio/)는 워커가 손대지 않는다 — 게임 셸로 승격되거나 캐시된 게임 화면이 대신 뜨지 않게
-  if (url.pathname.includes('/art-studio/')) return;
+  if (url.pathname.includes('/art-studio/') || url.pathname.includes('/tools/')) return;
   // C.196: 음악(긴 mp3)은 브라우저가 조각(Range)으로 나눠 받는다. 캐시의 통째 응답(200)을 중간 조각 요청에 돌려주면
   // 재생기가 오류로 멈춰 곡 중간에 끊겼다 — 조각 요청·플레이리스트 파일은 워커가 손대지 않고 브라우저가 직접 받는다
   if ((req.headers && req.headers.has('range')) || url.pathname.includes('/audio/playlist/')) return;

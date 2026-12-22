@@ -2,6 +2,7 @@
 // 서버 = 계정(uid)마다 { meta, slots } · 옛 문서 · 활성 기기. 기기마다 로그인 상태(auth)와 끊김 스위치를 따로 가진다.
 import type { ActiveDevice, CloudAccountMeta, CloudBackend, CloudDoc, CloudHost, CloudRead, CloudSlotDoc, CloudUser, DiscardAsk } from '../../src/cloudSave';
 import { CLOUD_STALE_CODE, CloudSync } from '../../src/cloudSave';
+import type { CloudPart } from '../../src/cloudParts';
 import type { SaveData } from '../../src/game';
 
 export function memStore(init: Record<string, string> = {}) {
@@ -71,6 +72,12 @@ export class FakeServer {
     this.legacy.delete(uid);
     this.writes.push({ uid, meta: structuredClone(meta), put: put.map((d) => d.slot), del: [...del] });
   }
+
+  /** 조각 문서 (C.936): 'uid/id' → 조각. partsRule false = 새 규칙을 아직 게시하지 않은 서버 */
+  readonly parts = new Map<string, CloudPart>();
+  partsRule = true;
+  /** 이만큼 올린 뒤 조각 쓰기가 끊긴다 */
+  partsLeft = Infinity;
 
   hasData(uid: string): boolean {
     return (this.accounts.get(uid)?.meta.slots.length ?? 0) > 0 || this.legacy.has(uid);
@@ -149,6 +156,20 @@ export function deviceBackend(server: FakeServer, o: { google?: CloudUser; offli
       }
       server.write(uid, meta, put, del);
     },
+    putPart: async (uid, id, part) => {
+      net();
+      if (!server.partsRule) throw Object.assign(new Error('x'), { code: 'permission-denied' });
+      if (server.partsLeft-- <= 0) throw Object.assign(new Error('x'), { code: 'unavailable' });
+      server.parts.set(`${uid}/${id}`, { ...part });
+    },
+    readPart: async (uid, id) => {
+      net();
+      return server.parts.get(`${uid}/${id}`) ?? null;
+    },
+    deletePart: async (uid, id) => {
+      net();
+      server.parts.delete(`${uid}/${id}`);
+    },
     readActive: async (uid) => {
       net();
       return server.active.get(uid) ?? null;
@@ -181,7 +202,7 @@ export function deviceBackend(server: FakeServer, o: { google?: CloudUser; offli
 export type DeviceBackend = ReturnType<typeof deviceBackend>;
 
 /** 기기 하나 (저장소 + CloudSync). discard = ③ 확인 창의 답(기본 계속). current = 열어 둔 슬롯 */
-export function device(store: Store, fb: DeviceBackend, o: { discard?: boolean; name?: string; online?: () => boolean; now?: () => number } = {}) {
+export function device(store: Store, fb: DeviceBackend, o: { discard?: boolean; name?: string; online?: () => boolean; now?: () => number; skew?: number } = {}) {
   const toasts: string[] = [];
   const metas: (string | undefined)[] = [];
   const asks: DiscardAsk[] = [];
@@ -191,6 +212,7 @@ export function device(store: Store, fb: DeviceBackend, o: { discard?: boolean; 
   /** discard = ③ 답. 끝나지 않는 Promise 를 주면 '창을 띄운 채' 를 흉내 낸다 */
   const answer: { discard: boolean | Promise<boolean> } = { discard: o.discard ?? true };
   const host: CloudHost = {
+    ...(o.skew !== undefined ? { clockSkew: async () => o.skew! } : {}),
     storage: store,
     loadBackend: async () => fb.backend,
     build: 'test-build',

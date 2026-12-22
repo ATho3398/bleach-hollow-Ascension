@@ -11,7 +11,8 @@
 //     그래도 막히면 '팝업이 막혔다. 한 번 더 누른다' — 두 번째 누름은 SDK 가 있어 바로 열린다.
 import type { ActiveDevice, CloudAccountMeta, CloudBackend, CloudRead, CloudSlotDoc, CloudUser, LinkResult } from './cloudSave';
 import { classifyUserDoc, CLOUD_STALE_CODE, providerOf, sanitizeActive, sanitizeSlotDoc } from './cloudSave';
-import { CLOUD_COLLECTION, DEVICE_COLLECTION, FIREBASE_CONFIG, SLOT_SUBCOLLECTION } from './config/firebase';
+import type { CloudPart } from './cloudParts';
+import { CLOUD_COLLECTION, DEVICE_COLLECTION, FIREBASE_CONFIG, PART_SUBCOLLECTION, SLOT_SUBCOLLECTION } from './config/firebase';
 
 /** 연동하려는 계정이 이미 있을 때(credential-already-in-use·email-already-in-use) — 임시 앱으로 그 계정에 로그인해 세이브 유무만 본다 */
 export const PROBE_APP_NAME = 'bha-link-probe';
@@ -51,6 +52,7 @@ export async function loadFirebaseBackend(config: Record<string, string> = FIREB
   provider.setCustomParameters({ prompt: 'select_account' }); // 연동·다른 계정 로그인 때 계정을 고를 수 있게
   const ref = (uid: string) => fsMod.doc(db, CLOUD_COLLECTION, uid);
   const slotRef = (uid: string, slot: number) => fsMod.doc(db, CLOUD_COLLECTION, uid, SLOT_SUBCOLLECTION, String(slot));
+  const partRef = (uid: string, id: string) => fsMod.doc(db, CLOUD_COLLECTION, uid, PART_SUBCOLLECTION, id);
   const devRef = (uid: string) => fsMod.doc(db, DEVICE_COLLECTION, uid);
   type U = { uid: string; displayName: string | null; email: string | null; isAnonymous: boolean; providerData: readonly { providerId: string; email?: string | null }[] };
   const toUser = (u: U | null): CloudUser | null => {
@@ -159,6 +161,13 @@ export async function loadFirebaseBackend(config: Record<string, string> = FIREB
         for (const n of del) tx.delete(slotRef(uid, n));
       }, { maxAttempts: 2 });
     })()),
+    // 조각 문서 (C.936): 문서 한도를 넘는 슬롯만. setDoc 은 서버가 확인해야 끝난다
+    putPart: (uid, id, part) => limit(fsMod.setDoc(partRef(uid, id), part)),
+    readPart: (uid, id) => limit((async (): Promise<CloudPart | null> => {
+      const d = (await fsMod.getDoc(partRef(uid, id))).data() as Partial<CloudPart> | undefined;
+      return d && typeof d.slot === 'number' && typeof d.n === 'number' && typeof d.savedAt === 'number' && typeof d.text === 'string' ? (d as CloudPart) : null;
+    })()),
+    deletePart: (uid, id) => limit(fsMod.deleteDoc(partRef(uid, id))),
     // 활성 기기 (GDD 199장 4)
     readActive: (uid) => limit((async () => {
       const snap = await fsMod.getDoc(devRef(uid));

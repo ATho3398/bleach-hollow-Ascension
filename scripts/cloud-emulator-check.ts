@@ -4,6 +4,7 @@
 // 실행(에뮬레이터를 띄운 채): firebase emulators:exec --only auth,firestore "npx vite-node scripts/cloud-emulator-check.ts"
 //   환경: FIRESTORE_EMULATOR_HOST(127.0.0.1:8080) · FIREBASE_AUTH_EMULATOR_HOST(127.0.0.1:9099) · CHECK_EXPECT=old 이면 옛 규칙(C.615) 에서의 증상을 본다
 import { CloudSync, type CloudBackend, type CloudHost } from '../src/cloudSave';
+import { parsePointer, partIds } from '../src/cloudParts';
 import { loadFirebaseBackend } from '../src/cloudFirebase';
 import { newSaveData } from '../src/game';
 import { slotKey, slotSummary, touchSlot, writeSlotSave } from '../src/saveSlots';
@@ -188,6 +189,52 @@ async function main(): Promise<void> {
   await settle(dD1.sync);
   const last = await dD1.backend.readAccount(uidD);
   check('되찾은 기기 1 의 진행이 올라간다 (아는 판 위에 트랜잭션 쓰기)', last?.kind === 'account' && last.account.meta.slots[0]?.summary.tierIndex === 3 && dD1.sync.state().status === 'synced', stateLine(dD1));
+
+  // ── 9. 문서 한도를 넘는 세이브 = 조각 (C.936). CHECK_PARTS=old 이면 조각 규칙을 게시하기 전 — 그 슬롯만 못 올리고 나머지는 그대로 ──
+  const partsOld = process.env.CHECK_PARTS === 'old';
+  const sE = memStore();
+  put(sE, 1, 'hollow', 1, Date.now());
+  const dE = await device(sE);
+  await dE.sync.emailAction('signup', 'e@check.test', 'secret1');
+  await settle(dE.sync);
+  const bigSave = newSaveData('hollow', 1);
+  bigSave.evolution.tierIndex = 3;
+  (bigSave as unknown as { pad: string }).pad = Array.from({ length: 700_000 }, () => String.fromCharCode(0xac00 + Math.floor(Math.random() * 11172))).join('');
+  writeSlotSave(sE, bigSave, 1);
+  touchSlot(sE, 1, Date.now());
+  put(sE, 2, 'hollow', 2, Date.now());
+  dE.sync.schedule();
+  await wait(3500);
+  await settle(dE.sync, 20_000);
+  const uidE = dE.sync.state().user!.uid;
+  const readE = await dE.backend.readAccount(uidE);
+  const eAcc = readE?.kind === 'account' ? readE.account : null;
+  const ptr = parsePointer(eAcc?.slots.find((x) => x.slot === 1)?.text ?? '');
+  const metaTiers = eAcc?.meta.slots.map((m) => m.summary.tierIndex) ?? [];
+  if (partsOld) {
+    check('조각 규칙 게시 전: 큰 슬롯만 못 올리고 앞 판·다른 슬롯은 그대로', dE.sync.state().status === 'too-big' && !ptr && JSON.stringify(metaTiers) === '[1,2]', `${JSON.stringify(metaTiers)} ${stateLine(dE)}`);
+    check('조각 규칙 게시 전: 로그아웃을 막는다', (await dE.sync.signOut()) !== null && tiers(sE)[0] === 3);
+    return;
+  }
+  check('큰 세이브가 조각으로 올라간다', !!ptr && ptr.n > 1 && dE.sync.state().status === 'synced', `조각 ${ptr?.n} ${stateLine(dE)}`);
+  const sE2 = memStore();
+  const dE2 = await device(sE2);
+  await dE2.sync.emailAction('login', 'e@check.test', 'secret1');
+  await settle(dE2.sync, 20_000);
+  check('다른 기기가 조각을 이어 받아 글자까지 같다', !!sE2.getItem(slotKey(1)) && (JSON.parse(sE2.getItem(slotKey(1))!) as { pad: string }).pad === (bigSave as unknown as { pad: string }).pad, stateLine(dE2));
+  put(sE2, 1, 'hollow', 2, Date.now());
+  dE2.sync.schedule();
+  await wait(4500);
+  await settle(dE2.sync);
+  const gone = await Promise.all(partIds(ptr!).map((id) => dE2.backend.readPart!(uidE, id)));
+  check('작아지면 옛 조각을 치운다', gone.every((x) => x === null), stateLine(dE2));
+  let denied = '';
+  try {
+    await dD1.backend.readPart!(uidE, partIds(ptr!)[0]!);
+  } catch (e) {
+    denied = String((e as { code?: unknown }).code);
+  }
+  check('남의 조각은 못 읽는다', denied === 'permission-denied', denied);
 }
 
 main().then(() => {
