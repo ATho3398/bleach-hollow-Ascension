@@ -453,7 +453,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       const keys = shown.filter((e) => bulk.picked.has(e.key)).map((e) => e.key);
       const warn = sum.high ? h('p', 'bha-shop__bulkwarn', `${GEAR_GRADE_NAMES.epic} 이상 등급이 섞여 있습니다.`) : undefined;
       confirmDialog({
-        title: '일괄 판매', body: `${sum.lines}개 판매 · ${TRADE_CURRENCY_NAME} +${numText(sum.gold)}. 되돌릴 수 없습니다.`, ...(warn ? { content: warn } : {}),
+        title: '일괄 판매', body: `${sum.count}개 판매 · ${TRADE_CURRENCY_NAME} +${numText(sum.gold)}. 되돌릴 수 없습니다.`, ...(warn ? { content: warn } : {}),
         yes: '판매', no: '아니요', danger: true, focusNo: true,
         onYes: () => {
           const r = sellBulk(save, faction, keys, where); // 판 뒤 알림 없음(233장) — 골드·목록이 바로 바뀐다

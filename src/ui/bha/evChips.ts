@@ -31,6 +31,16 @@ export function evChipRow(factionId: string, r: { gains: EvGain[]; fullOnly: Sta
   if (r.gains.length === 0 && r.fullOnly.length === 0) return null;
   const row = el('div', 'bha-evchips');
   row.setAttribute('aria-label', '오른 노력치');
+  // 전부 같은 값이면 칩 하나 '모두 +n' (흡수 화면 evLine 과 같은 말) — 칩 7개가 결과 창 왼쪽 아래 둥지 상태를 밀어냈다
+  const first = r.gains[0];
+  if (first && r.gains.length === STAT_IDS.length && r.gains.every((g) => g.amount === first.amount && !g.full)) {
+    const chip = el('span', 'bha-chip bha-chip--guard bha-evchip');
+    chip.dataset.stat = 'all';
+    chip.append(el('span', 'bha-evchip__name', '모두'), el('b', 'bha-num', `+${first.amount}`));
+    chip.title = `모든 노력치 +${first.amount}`;
+    row.append(chip);
+    return row;
+  }
   for (const g of r.gains) {
     const name = statName(g.stat, factionId);
     const item = el('span', 'bha-evchips__item');

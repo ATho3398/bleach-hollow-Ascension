@@ -12,7 +12,7 @@ import { BALANCE } from './config/balance';
 import { refillTickets, ticketsLeft } from './engine/specialDungeon';
 import { sortieEffectText, sortiePrice } from './engine/sortie';
 import { gateHint, gateOpen, type GateId } from './unlockGate';
-import { GACHA_BALL_GRADES, GACHA_BALL_TILE_GROUPS, JADE_ITEM_PREFIX, GOLD_ITEMS, COSMETIC_ITEMS, cosmeticName, deviceArt, getCosmetic, getGoldItem, getWandererItem, shopVisible, skinIdOfItem, WANDERER_GRADE_NAMES, type CosmeticCategory, type CosmeticItemDef, type GoldItemDef, type MedicineCure, type WandererGrade, type WandererItemDef, type WearCategory } from './data/shop';
+import { GACHA_BALL_GRADES, GACHA_BALL_TILE_GROUPS, JADE_ITEM_PREFIX, GOLD_ITEMS, COSMETIC_ITEMS, cosmeticName, deviceArt, getCosmetic, getGoldItem, getWandererItem, shopVisible, skinIdOfItem, TILE_DRAW_GROUP_NAMES, WANDERER_GRADE_NAMES, type CosmeticCategory, type CosmeticItemDef, type GoldItemDef, type MedicineCure, type WandererGrade, type WandererItemDef, type WearCategory } from './data/shop';
 import { wandererAmount, wandererPrice } from './engine/wanderer';
 import { canWear } from './data/skins';
 import { baseTilesFor, tileName } from './data/tiles';
@@ -209,7 +209,7 @@ function goldEffect(item: GoldItemDef, kitFaction: FactionConfig): string {
     case 'medicine': return medicineText(item.cures!);
     case 'battle': return battleItemText(item.id);
     case 'trainingTicket': return '지금 트랙 수련권 +1';
-    case 'tileDraw': return `모험 타일 1장 · 기본 ${TD.weights.basic}% · 환경 ${TD.weights.env}% · B형 ${TD.weights.b}% · ${TD.groups.spring!.map((id) => tileName(id, faction.id)).join('·')} ${TD.weights.spring}% · 희귀(${TD.groups.rare!.map((id) => tileName(id, faction.id)).join('·')}) ${TD.weights.rare}%(첫 뽑기는 환경 타일)`;
+    case 'tileDraw': return `모험 타일 1장 · 기본 ${TD.weights.basic}% · 환경 ${TD.weights.env}% · ${TILE_DRAW_GROUP_NAMES.b} ${TD.weights.b}% · ${TD.groups.spring!.map((id) => tileName(id, faction.id)).join('·')} ${TD.weights.spring}% · 희귀(${TD.groups.rare!.map((id) => tileName(id, faction.id)).join('·')}) ${TD.weights.rare}%(첫 뽑기는 환경 타일)`;
     case 'rareTile': return '안 가진 타일 1장(이벤트 타일 제외)';
     case 'deckSlot': return `모험 길에 놓을 수 있는 타일 칸 +1 (영구, 최대 +${SX.deckSlotPrices.length})`; // GDD 159장 32: '트랙' 말 삭제
     case 'gear': return `노멀 · 옵션 ${GEAR_STAT_HINT[item.gearKind!]}(★ = 지금 단계 권장)`;

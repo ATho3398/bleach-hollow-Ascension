@@ -110,7 +110,7 @@
 .bha-absorbv2 .bha-absorb__candbtns { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--bha-sp-3); }
 .bha-absorbv2 .bha-absorb__candbtns .bha-btn { height: var(--bha-btn-h); min-height: 0; flex-direction: column; gap: var(--bha-sp-1); padding: 0 var(--bha-sp-2); font-size: var(--bha-fs-md); line-height: 1.15; white-space: nowrap; }
 .bha-absorbv2 .bha-absorb__candbtns .bha-btn.is-on { background: var(--bha-bg-3); border-color: var(--bha-line-2); box-shadow: inset 0 1px 0 var(--bha-hi), inset 0 -3px 0 var(--bha-lin-color, var(--bha-accent)); }
-.bha-absorb__candname { display: inline-flex; align-items: center; gap: var(--bha-sp-2); font-weight: 800; }
+.bha-absorb__candname { display: inline-flex; align-items: center; justify-content: center; gap: var(--bha-sp-2); max-width: 100%; font-weight: 800; white-space: normal; word-break: keep-all; line-height: 1.2; } /* 긴 보스 블록 이름 = 두 줄 */
 .bha-absorb__candsub { font-size: var(--bha-fs-xs); font-weight: 700; color: var(--bha-text-3); }
 .bha-absorbv2 .bha-absorb__pickdesc { display: flex; flex-direction: column; gap: var(--bha-sp-1); padding: var(--bha-sp-3) var(--bha-sp-4); border: 0; border-radius: var(--bha-r-sm); background: var(--bha-bg-0); box-shadow: inset 0 0 0 1px var(--bha-line-1); }
 .bha-absorbv2 .bha-absorb__pickdesc .bha-absorb__diff { font-size: var(--bha-fs-xs); line-height: 1.35; color: var(--bha-text-1); }
@@ -256,6 +256,7 @@
 /* 진화 전 → 후 실제 능력치 칩 (사용자 2026-12-09): 오름 = 좋음 색, 내림 = 경고 색 · 라벨 오른쪽 2열(7종이어도 판 안에 다 보이게 — v6.477) */
 .bha-evolve__stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--bha-sp-1) var(--bha-sp-4); text-align: left; font-size: var(--bha-fs-xs); }
 .bha-evolve__stat { white-space: nowrap; }
+.bha-evolve__stat:is([data-evolve-stat="aspd"], [data-evolve-stat="bspd"]) { grid-column: 1 / -1; } /* 속도는 '초에 1번' 이 붙어 길다 — 한 줄 전체 */
 /* 가로 판(LCD)은 줄 위아래 여백을 줄여 능력치 칩 7종까지 판 안에 (v6.477) */
 .bha-lcd .bha-evolvev2 .bha-evolve__info .bha-info__row { padding: var(--bha-sp-1) 0; }
 .bha-lcd .bha-evolvev2 .bha-evolve__stats { line-height: 1.3; }

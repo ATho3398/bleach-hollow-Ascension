@@ -7,6 +7,8 @@ import { FORM_TABLE } from '../src/data/evolution';
 import { FACTIONS } from '../src/data/factions';
 import { GROUNDS, openGrounds } from '../src/data/grounds';
 import { STAT_IDS } from '../src/data/schema';
+import { getSkin } from '../src/data/skins';
+import { skinHasArt } from '../src/data/art/manifest';
 import { COSMETIC_ITEMS } from '../src/data/shop';
 import { TRAITS } from '../src/data/traits';
 import { buildCombatParams } from '../src/engine/absorb';
@@ -118,7 +120,8 @@ describe('전체 해금 (38-3)', () => {
     writeSlotSave(st, newTestSave(fid), 1);
     const back = loadSave(st, slotKey(1))!;
     expect(back.formDex.length).toBe(FORM_TABLE.length);
-    expect(back.shared.cosmetics.length).toBe(COSMETIC_ITEMS.length);
+    // 그림 없는 스킨은 판매를 멈추고 열 때 뺀다 (3차 검수 10)
+    expect(back.shared.cosmetics.length).toBe(COSMETIC_ITEMS.filter((c) => c.category !== 'skin' || getSkin(c.look)?.startOnly || skinHasArt(c.look)).length);
     expect(back.difficulty.unlocked).toBe(MAX_EXPEDITION_DIFFICULTY);
   });
 

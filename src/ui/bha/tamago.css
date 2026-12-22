@@ -203,5 +203,5 @@ html.bha-tama-on, html.bha-tama-on body, html.bha-tama-on .bha-dev, html.bha-tam
 /* 그림 기기의 뒷면은 그림에 이미 무늬가 있으니 CSS 스피커 구멍은 뺀다 */
 .bha-dev.has-tama-art .bha-tama__grille { display: none; }
 /* 세로 폰: 큰 창 레이어를 기기와 같이 가로 기준(뷰포트 세로 × 가로)으로 놓고 시계 방향 90도 돌린다. 크기·위치는 tamago.ts placeDesignsLayer 가 px 로 넣는다 (C.111) */
-.bha-designs.is-rotated { position: fixed; inset: auto; left: 0; top: 0; box-sizing: border-box; transform-origin: 0 0; }
+.bha-designs.is-rotated { position: fixed; inset: auto; left: 0; top: 0; box-sizing: border-box; transform-origin: 0 0; grid-template-rows: minmax(0, 1fr); } /* 줄 높이 = 층 높이 — 내용만큼 늘면 창 아래 테두리가 화면 밖 (3차 검수 67) */
 .bha-designs.is-rotated .bha-designs__win { width: 100%; height: 100%; }

@@ -18,6 +18,7 @@ export function trapModalFocus(layer: HTMLElement): () => void {
   const inerted: HTMLElement[] = [];
   for (const sib of Array.from(layer.parentElement?.children ?? [])) {
     if (sib === layer || !(sib instanceof HTMLElement) || sib.hasAttribute('inert')) continue;
+    if (sib.classList.contains('bha-tut')) continue; // 안내 카드는 뒤 화면이 아니다 — 안내 중에 연 창 위에서도 [건너뛰기]·[다음]이 눌려야 한다
     sib.setAttribute('inert', '');
     inerted.push(sib);
   }

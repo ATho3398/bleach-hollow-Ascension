@@ -63,7 +63,7 @@ function statusDoc(kind: StatusInfoKind, f: Names, value?: number): InfoDoc {
       });
       return gaugeDoc(
         `${a.feed}(으)로 채우고, ${a.sleep}을(를) 하거나 시간이 흐르면 준다`,
-        [`낮으면 컨디션이 줄고 ${CARE_NAMES.weak}에 걸린다`],
+        [`낮으면 컨디션이 줄고, 마지막으로 먹은 뒤 ${CP.weakAfterHours}시간이 지나면 ${CARE_NAMES.weak}에 걸린다`],
         zones, value,
         [
           numLine(a.feed, '종류마다 정해진 만큼 +'),

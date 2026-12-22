@@ -1160,6 +1160,8 @@ export interface EvoMarkInfo {
   value: number;
   seconds: number | null;
   type: 'stack' | 'buff' | 'charge';
+  /** 버프 값의 단위 (데이터 mark.unit) — 없으면 0~1 만 % 로 본다 */
+  unit?: 'sec' | 'pct';
   max: number | null;
   effects: { stat: EvoStat; value: number }[];
 }
@@ -1186,7 +1188,7 @@ export function evoMarksOf(s: CombatState): EvoMarkInfo[] {
   for (const [name, d] of Object.entries(ev.ability.buffs ?? {})) {
     const b = st.buffs[name];
     if (!d.mark || !b || b.until <= s.tick) continue;
-    out.push({ key: `evo-b-${name}`, on: d.on ?? 'self', icon: d.mark.icon, name: d.mark.name, value: b.value, seconds: (b.until - s.tick) * ts, type: 'buff', max: null, effects: effectsOf(`buff:${name}`) });
+    out.push({ key: `evo-b-${name}`, on: d.on ?? 'self', icon: d.mark.icon, name: d.mark.name, value: b.value, seconds: (b.until - s.tick) * ts, type: 'buff', ...(d.mark.unit ? { unit: d.mark.unit } : {}), max: null, effects: effectsOf(`buff:${name}`) });
   }
   for (const [name, d] of Object.entries(ev.ability.charges ?? {})) {
     const c = st.charges[name];

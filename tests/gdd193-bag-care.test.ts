@@ -112,7 +112,7 @@ describe('193장 17 대기 보상 창', () => {
     s.nest.collapsed = true;
     const acc = accrueIdle(s, s.lastSeenAt + 2 * HOUR)!;
     expect(acc.pending.activeHours).toBe(0);
-    expect(idleShortfall(acc.pending, s.nest)).toBe('빈사라 자동 모험을 하지 못했습니다');
+    expect(idleShortfall(acc.pending)).toBe('쓰러져 있어 자동 모험을 하지 못했습니다');
   });
   it('미리 보기는 확정 개수만, 받은 뒤 요약은 시간 없이 받은 것만', () => {
     const y = { ...idleYield(1), gear: 0, gearChance: 0.4 };

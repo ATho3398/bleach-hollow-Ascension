@@ -26,8 +26,12 @@ export interface BattleViewBaseOptions {
   risk?: number;
   /** 있으면 '그만두기' 버튼을 보인다 (원정 중에는 없다). 모든 전투는 onQuit·onReturn 중 하나가 꼭 있다 (BattleExit) */
   onQuit?: () => void;
+  /** [그만두기]로 잃는 것이 있으면 먼저 묻는 창 (번호 쟁탈전·특수던전 입장권). 없으면 바로 끝난다 */
+  quitConfirm?: { title: string; body: string };
   /** 있으면 일시정지 창에 [귀환] (원정 전투, GDD 100장 v5.220): 확인 창(기본 = 귀환하기) 뒤 전투를 패배 없이 끝내고 한 번 불린다 */
   onReturn?: () => void;
+  /** [귀환] 확인 글 (없으면 모험 기본 글) */
+  returnBody?: string;
   /** 도중 귀환이 없는 모험 전투(스토리·튜토리얼): 일시정지 창 [귀환] 자리 = [포기] (C.862). 확인 창 뒤 전투를 패배 없이 끝내고 한 번 불린다 */
   onGiveUp?: () => void;
   /** [포기] 확인 창에 미리 보여 줄 컨디션 패널티 (C.878, 0·없음 = 줄 없음 — 튜토리얼) */

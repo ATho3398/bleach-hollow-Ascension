@@ -93,6 +93,10 @@ function incompatibleNotice(stale: readonly Extract<SlotSummary, { state: 'incom
 }
 
 /** 시작 화면 (GDD 18-1): 타이틀 중앙 상단 + [이어하기][불러오기][새로 시작] 세로 3개(241-A 1). 슬롯 고르기는 이어하기·새로 시작을 누르면 뜬다 */
+export function brokenSaveText(slots: readonly number[], recoverable: boolean): string {
+  return `슬롯 ${slots.join('·')} 세이브가 손상되었습니다.${recoverable ? ' [불러오기]에서 열면 백업으로 복구합니다.' : ' [불러오기]에서 확인하세요.'}`;
+}
+
 export function startView(root: HTMLElement, summaries: readonly SlotSummary[], h: StartHandlers, note = ''): void {
   const hero = el('header', 'bha-start__hero');
   const title = el('h1', 'bha-start__title');
@@ -117,6 +121,9 @@ export function startView(root: HTMLElement, summaries: readonly SlotSummary[], 
   }
   const nodes: Node[] = [hero, menu];
   if (note) nodes.push(notice('warn', note));
+  // 손상된 세이브 (이어하기가 말없이 사라지지 않게): 어디서 여는지 한 줄
+  const broken = summaries.filter((x) => x.state === 'broken');
+  if (!note && broken.length > 0) nodes.push(notice('warn', brokenSaveText(broken.map((x) => x.slot), broken.some((x) => x.state === 'broken' && x.recoverable))));
   const stale = summaries.filter((x): x is Extract<SlotSummary, { state: 'incompatible' }> => x.state === 'incompatible');
   const hasStale = stale.length > 0;
   if (hasStale) nodes.push(incompatibleNotice(stale, h));
@@ -130,7 +137,7 @@ export function startView(root: HTMLElement, summaries: readonly SlotSummary[], 
   });
   // 열 수 없는 세이브 알림이 있으면 낮은 화면(가로 390)에서도 버전 줄까지 들어가게 메뉴 3개를 한 줄로 (C.119)
   // C.316: 경고 줄(note)이 있을 때도 같은 한 줄 메뉴 — 세로 4개 + 경고 줄이면 폰에서 버전 줄까지 판 아래로 밀렸다
-  mountApp(root, { cls: `bha-start bha-start--title${hasStale ? ' bha-start--stale' : ''}${note ? ' bha-start--note' : ''}` }, ...nodes);
+  mountApp(root, { cls: `bha-start bha-start--title${hasStale ? ' bha-start--stale' : ''}${note || broken.length > 0 ? ' bha-start--note' : ''}` }, ...nodes);
 }
 
 export interface SpeciesHandlers {

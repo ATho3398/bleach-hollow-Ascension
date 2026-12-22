@@ -53,8 +53,7 @@
         ],
         "keepClear": [
           "@.bha-absorb__actions",
-          "@.bha-absorb__desc",
-          "@.bha-foecard"
+          "@.bha-absorb__desc"
         ]
       }
     ],
@@ -213,8 +212,24 @@
       {
         "id": "wear",
         "targets": [
-          "@.bha-equip-page .bha-eqright .bha-itemcard",
-          "@.bha-itemdialog [data-act^=\"equip-\"]"
+          "@.bha-prop--chest"
+        ],
+        "stages": [
+          {
+            "targets": [
+              "@.bha-prop--chest"
+            ]
+          },
+          {
+            "targets": [
+              "@.bha-equip-page .bha-eqright .bha-itemcard"
+            ]
+          },
+          {
+            "targets": [
+              "@.bha-itemdialog [data-act=\"equip\"]"
+            ]
+          }
         ]
       },
       {

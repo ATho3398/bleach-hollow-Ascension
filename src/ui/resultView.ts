@@ -229,7 +229,10 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
 /** 원정 도중 귀환 결과 카드 한 줄 (C.170, GDD 100장 #32): "전투 3 · 포식 1 · 골드 +40 · 먹이 2 · 타일 1장". 행동 이름은 종족 설정(absorbActionName) */
 export function abortSummaryLine(exp: ExpeditionState, faction: Pick<FactionConfig, 'absorbActionName' | 'foodGroupName'>): string {
   // 얻은 물건(골드·먹이·타일 …)은 카드 안 획득 보상 바둑판 (GDD 6-12 v6.350, C.633) — 글 줄은 전투·흡수 수만
+  // 무한 모험 = 난이도·바퀴 먼저 (결과 화면의 '무한 n · n바퀴' 와 같은 말, 3차 검수 78)
+  const st = exp.stage?.mode === 'endless' ? exp.stage : null;
   return [
+    ...(st ? [`무한 ${st.level ?? 1}`, `${st.run ?? 1}바퀴`] : []),
     `전투 ${exp.battles.length}`,
     `${faction.absorbActionName} ${exp.absorbRecords.filter((a) => a.absorbed).length}`,
   ].join(' · ');

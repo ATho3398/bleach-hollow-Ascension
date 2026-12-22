@@ -8,7 +8,7 @@ import { HOGYOKU_TRACK_IDS, hogyokuProgress, type HogyokuCost } from '../engine/
 import { newFoodStock, sanitizeFoodStock } from '../engine/food';
 import { isBossId } from '../data/bosses';
 import { TOWER_FLOORS } from '../engine/tower';
-import { newSpecialState, sanitizeSpecial, sanitizeTickets } from '../engine/specialDungeon';
+import { isBossRushId, newSpecialState, sanitizeSpecial, sanitizeTickets } from '../engine/specialDungeon';
 import { FREE_COSMETICS, getCosmetic, getGoldItem, type WearCategory } from '../data/shop';
 import { newWandererState, sanitizeWanderer } from '../engine/wanderer';
 import { newSortieSlots, sanitizeSortie, SORTIE_IDS } from '../engine/sortie';
@@ -67,7 +67,7 @@ export function sanitizeBossDex(raw: unknown): Record<string, BossDexEntry> {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return out;
   for (const [id, v] of Object.entries(raw as Record<string, unknown>)) {
     const e = (v ?? {}) as { kills?: unknown; firstAt?: unknown };
-    if (isBossId(id) && nonNegInt(e.kills) > 0) out[id] = { kills: nonNegInt(e.kills), firstAt: nonNegInt(e.firstAt) };
+    if ((isBossId(id) || isBossRushId(id)) && nonNegInt(e.kills) > 0) out[id] = { kills: nonNegInt(e.kills), firstAt: nonNegInt(e.firstAt) };
   }
   return out;
 }

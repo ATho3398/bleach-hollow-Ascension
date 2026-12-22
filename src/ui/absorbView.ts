@@ -292,7 +292,9 @@ export function absorbBlockName(faction: Pick<FactionConfig, 'id'>, id: string, 
   const fb = formBlockOfTrait(formId, faction.id, id);
   if (fb) return fb.name;
   const t = getTrait(id);
-  return `${elementName(t.element, faction.id)} ${traitName(id, faction.id)}`;
+  // 이름에 속성이 이미 들어 있으면(독 블록 · 허무 블록) 두 번 적지 않는다
+  const el = elementName(t.element, faction.id), nm = traitName(id, faction.id);
+  return nm.startsWith(`${el} `) ? nm : `${el} ${nm}`;
 }
 
 /** 속성 강화 수치 "n/100" (GDD 158장 4·84장 8: 강화는 속성 단위, 상한 BALANCE) */

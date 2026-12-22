@@ -89,9 +89,19 @@ export function openEngraveEnhance(faction: FactionConfig, save: SaveData, chang
   return itemDialog({ heading: '각인', id: 'engrave-enhance', name: '각인 강화', desc: '', art: iconArt('i-rare'), content: [body], cls: 'bha-engravemodal', actions: [] });
 }
 
+/** 합성 결과 한 줄 (성공 = 좋음 색, 실패 = 경고 색) */
+function resultLine(r: { ok: boolean; text: string }): HTMLElement {
+  const p = h('p', `bha-hgcap ${r.ok ? 'is-good' : 'is-bad'}`, r.text);
+  p.dataset.fuseResult = r.ok ? 'win' : 'fail';
+  p.setAttribute('role', 'status');
+  return p;
+}
+
 /** 각인 합성 창: 재료 칸 3개(누르면 빼기) · 가방의 합성할 수 있는 각인석(강화 0 · 전설 아님 — 누르면 넣기, 같은 등급끼리만) · 확률 · 골드 · [합성] */
 export function openEngraveFuse(faction: FactionConfig, save: SaveData, changed: () => void, rand: () => number = Math.random): () => void {
   let mats: string[] = [];
+  /** 방금 합성한 결과 줄 — 알림(토스트)은 이 창 뒤에 가려져 창 안에 적는다. 재료를 다시 넣으면 지운다 */
+  let last: { ok: boolean; text: string } | null = null;
   const body = h('div', 'bha-engrave');
   body.dataset.engraveFuse = '';
   const draw = (): void => {
@@ -124,9 +134,9 @@ export function openEngraveFuse(faction: FactionConfig, save: SaveData, changed:
       const r = fuseEngraves(save, mats, rand);
       if (!r.ok) return void showToast({ eyebrow: '각인 합성', title: '합성할 수 없습니다', meta: '' }, 0, 2400);
       mats = [];
+      last = { ok: r.success, text: `${r.success ? '합성 성공' : '합성 실패 · 재료 1개만 돌아옴'} — ${engraveName(r.stone, faction)} (${engraveGradeName(r.stone)})` };
       changed();
       draw();
-      showToast({ eyebrow: r.success ? '각인 합성 성공' : '각인 합성 실패', title: `${engraveName(r.stone, faction)} (${engraveGradeName(r.stone)})`, meta: r.success ? '윗등급 각인석을 얻었습니다' : '재료 1개만 돌아왔습니다' }, 0, 3200);
     } });
     btn.dataset.act = 'engrave-fuse';
     btn.classList.toggle('is-disabled', why !== null);
@@ -141,12 +151,12 @@ export function openEngraveFuse(faction: FactionConfig, save: SaveData, changed:
     });
     for (const [id, n] of stock) {
       const left = n - mats.filter((m) => m === id).length;
-      const row = button({ label: `${engraveName(id, faction)} (${engraveGradeName(id)}) ×${left}`.replace(/ · /g, ' · '), block: true, size: 'small', disabled: left <= 0 || mats.length >= ENGRAVE_FUSE_COUNT, onClick: () => { mats.push(id); draw(); } });
+      const row = button({ label: `${engraveName(id, faction)} (${engraveGradeName(id)}) ×${left}`.replace(/ · /g, ' · '), block: true, size: 'small', disabled: left <= 0 || mats.length >= ENGRAVE_FUSE_COUNT, onClick: () => { last = null; mats.push(id); draw(); } });
       row.dataset.fuseStone = id;
       list.append(row);
     }
     if (stock.length === 0) list.append(h('p', 'bha-faint', grade ? '같은 등급 각인석이 더 없습니다.' : '합성할 각인석이 없습니다(강화하지 않은 노말~영웅 각인석).'));
-    body.replaceChildren(col(h('small', 'bha-faint', '넣을 각인석 (누르면 넣기 · 재료 칸을 누르면 빼기)'), list), col(slots, line, chips, btn));
+    body.replaceChildren(col(h('small', 'bha-faint', '넣을 각인석 (누르면 넣기 · 재료 칸을 누르면 빼기)'), list), col(slots, last ? resultLine(last) : line, chips, btn));
   };
   draw();
   return itemDialog({ heading: '각인', id: 'engrave-fuse', name: '각인 합성', desc: '', art: iconArt('i-rare'), content: [body], cls: 'bha-engravemodal', actions: [] });

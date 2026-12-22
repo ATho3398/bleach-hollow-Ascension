@@ -10,7 +10,7 @@ import type { IdleYield } from '../engine/idle';
 import { CARE_STATUS_NAMES } from '../engine/nest';
 import type { IdleRecord } from '../engine/runLog';
 import { idleClaimable, idleGearOutlook, idlePendingYield, type IdleAccrual, type SaveData } from '../game';
-import { idleCounts, idleRateOf } from '../engine/idle';
+import { idleCounts, idleRateOf, type IdleLost } from '../engine/idle';
 import { el, meter } from './bha/dom';
 import { confirmDialog } from './confirmDialog';
 import { rewardGrid } from './bha/rewardGrid';
@@ -71,19 +71,17 @@ export function idleTextLines(y: IdleYield): string[] {
 
 /** 덜 돈 차이를 적지 않는 몫 (GDD 222장 3): 쌓인 시간의 5% 미만 차이는 까닭 줄 없음 */
 export const IDLE_SHORTFALL_MIN = 0.05;
-/** 덜 돈 까닭 한 줄 (GDD 193장 17 → 222장 3): 실제로 걸린 상태만 — 빈사·사망(못 돎) · 배고픔(배부름 바닥에서 멈춤) · 쇠약(절반만 돎).
- *  지금 둥지 상태로 본다(쌓을 때와 같은 상태 — 다시 열 때 쌓고 바로 띄운다). 걸린 게 없거나 차이가 아주 작으면(5% 미만) null */
-export function idleShortfall(
-  p: { hours: number; activeHours: number },
-  nest: { collapsed?: boolean; dead?: boolean; hunger?: number; weakened?: boolean },
-): string | null {
-  if (p.activeHours + 1e-6 >= p.hours) return null;
-  if ((nest.collapsed || nest.dead) && p.activeHours <= 1e-6) return `${nest.dead ? CARE_STATUS_NAMES.dead : CARE_STATUS_NAMES.collapsed}라 자동 모험을 하지 못했습니다`;
-  if (p.hours - p.activeHours < p.hours * IDLE_SHORTFALL_MIN) return null;
+/** 덜 돈 까닭 한 줄 (GDD 193장 17 → 222장 3): 쌓는 동안 실제로 줄인 까닭만(IdlePending.lost) — 돌아온 뒤 상태로 짐작하지 않는다.
+ *  차이가 아주 작거나(5% 미만) 까닭이 기록되지 않았으면 null */
+export function idleShortfall(p: { hours: number; activeHours: number; lost?: IdleLost }): string | null {
+  const l = p.lost;
+  if (!l || p.hours - p.activeHours < p.hours * IDLE_SHORTFALL_MIN) return null;
+  const small = p.hours * IDLE_SHORTFALL_MIN;
+  if (l.down >= p.hours - 1e-6) return '쓰러져 있어 자동 모험을 하지 못했습니다';
   const why = [
-    nest.collapsed || nest.dead ? `${nest.dead ? CARE_STATUS_NAMES.dead : CARE_STATUS_NAMES.collapsed}라 쉬었습니다` : '',
-    (nest.hunger ?? 0) >= 100 ? '배가 고파 멈췄습니다' : '',
-    nest.weakened ? `${CARE_STATUS_NAMES.weak}이라 절반만 모험했습니다` : '', // '쇠약' 받침 — 이름이 종족 설정이 아니라 고정이라 조사도 고정
+    l.down >= small ? '쓰러져 있는 동안 쉬었습니다' : '',
+    l.hungry >= small ? '배가 고파 멈췄습니다' : '',
+    l.weak >= small ? `${CARE_STATUS_NAMES.weak}이라 절반만 모험했습니다` : '', // '쇠약' 받침 — 이름이 종족 설정이 아니라 고정이라 조사도 고정
   ].filter(Boolean);
   return why.length > 0 ? `덜 모험했습니다 — ${why.join(' · ')}` : null;
 }
@@ -175,7 +173,7 @@ function listOf(save: SaveData, faction: FactionConfig): HTMLElement {
   }
   // 덜 돈 안내 줄 삭제 (C.720 — 검수 1208 #10): [받기] 흐림 + 진행 막대로 충분
   // 시간 줄은 뺐다 (GDD 193장 17: 창 제목·진행 막대 시간 하나만). 덜 돈 까닭만 한 줄, 시간 없이
-  const why = idleShortfall(p, save.nest);
+  const why = idleShortfall(p);
   if (why) ul.append(el('li', 'bha-small', why));
   if (blocked) { const li = el('li', 'bha-small bha-idleheld', blocked); li.dataset.idleHeld = ''; ul.append(li); }
   return box;

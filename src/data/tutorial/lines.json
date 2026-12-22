@@ -140,7 +140,7 @@
     {
       "id": "battle-script.lib-explain.body",
       "when": "첫 전투(각본 전투) 설명 카드 · 7/8장 본문",
-      "text": "{libName}하면 블록이 더 빨리 나와유!\n4단계 뒤에 {ascName}까지 마쳐서 {libFullName}이(가) 되면 공격 속도도 빨라지고 진화체만의 효과도 생겨유!"
+      "text": "{libName}하면 블록이 더 빨리 나와유!"
     },
     {
       "id": "battle-script.chain-use.title",
@@ -255,7 +255,7 @@
     {
       "id": "first-absorb.practice.body",
       "when": "첫 모험 · 첫 흡수 화면 · 6/6장 본문",
-      "text": "각 방법을 누르면 위 칸에 자세한 설명이 나와유.\n하나 골라서 이 버튼을 누르고 {absorbActionName}해 봐유!"
+      "text": "각 방법을 누르면 자세한 설명이 나와유.\n하나 골라서 이 버튼을 누르고 {absorbActionName}해 봐유!"
     },
     {
       "id": "wound.1.title",
@@ -945,7 +945,7 @@
     {
       "id": "hogyoku-appear.track.body",
       "when": "붕옥 첫 등장 · 2/4장 본문",
-      "text": "붕옥이 다른 종족의 길을 열었어유! 같은 슬롯에서 새 캐릭터를 1단계부터 키울 수 있어유.\n이름표 옆 버튼을 누르면 두 캐릭터를 바꿀 수 있구유!"
+      "text": "붕옥이 다른 종족의 길을 열었어유! 같은 슬롯에서 새 캐릭터를 1단계부터 키울 수 있어유.\n[더보기]의 [캐릭터 변경]에서 두 캐릭터를 바꿀 수 있구유!"
     },
     {
       "id": "hogyoku-appear.tab.title",

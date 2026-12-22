@@ -390,6 +390,8 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
 
   /** 지금 단계 (stages 가 있는 장면만) */
   let stageIdx = 0;
+  /** 이 장에서 처음 보인 단계 (하위 쪽 번호의 1) — 이미 지나온 길은 세지 않는다 */
+  let stageFrom = { scene: -1, stage: 0 };
   const stageOf = (scene: TutorialScene): TutorialStage | null => scene.stages?.[stageIdx] ?? null;
   /** 길 안내 단계 (GDD 13-6 v6.568, C.854): 실제 조작(act)이 없는 장도 단계가 여럿이면 마지막 단계(설명 대상)에 닿기 전까지는 그 길의 대상을 눌러야 한다 — [다음] 잠김 */
   const pathing = (scene: TutorialScene): boolean => !opts.replay && !opts.script?.act && !!scene.stages && scene.stages.length > 1 && stageIdx < scene.stages.length - 1;
@@ -556,6 +558,12 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
   const SLIM_W = 240;
   /** 가로 꽉 찬 카드의 좌우 여백 = placeCardFit 기본 여백 8 = --bha-sp-4 (C.923) */
   const CARD_MARGIN = 8;
+  /** 이보다 좁은 카드는 얼굴을 1배로 — 큰 얼굴이 글 칸을 다 차지해 어절마다 꺾였다 */
+  const SLIM_FACE_W = 340;
+  const setCardWidth = (w: number): void => {
+    card.style.width = `${w}px`;
+    card.classList.toggle('is-slim', w < SLIM_FACE_W);
+  };
   /** 대상 옆 빈 곳에 맞춘 너비의 하한 (이보다 좁으면 글이 너무 접힌다) */
   const MIN_SIDE_W = 200;
 
@@ -614,7 +622,8 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
       && !(rect && rectsOverlap(memoBox, padRect(rect, TUTORIAL_HOLE_PAD))) && !protectedRects().some((r) => rectsOverlap(memoBox, r));
     if (memoOk && memo) {
       const landscapeM = vp.width > vp.height;
-      card.style.width = landscapeM ? `${memo.card.width}px` : '';
+      if (landscapeM) setCardWidth(memo.card.width);
+      else { card.style.width = ''; card.classList.remove('is-slim'); }
       if (landscapeM) card.style.left = `${memo.card.left}px`;
       else card.style.left = '';
       card.style.top = `${memo.card.top}px`;
@@ -643,11 +652,12 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
       // + 대상 왼쪽·오른쪽 빈 곳에 꼭 맞는 너비 (GDD 162장 1): 위·아래가 막혔을 때 대상 옆에 좁게 선다
       const sideW = keep ? [keep.left - 16, vp.width - keep.left - keep.width - 16].filter((w) => w >= MIN_SIDE_W && w < NARROW_W) : [];
       // 카드 최소 폭 = 버튼 줄이 한 줄로 들어가는 폭 (GDD 229장 2): 좁은 후보는 이 폭까지 넓힌다
+      card.classList.add('is-slim'); // 좁은 후보의 하한 = 작은 얼굴 기준
       const minW = Math.min(vp.width - 16, rowNeed());
       // 가로 꽉 찬 너비가 첫 후보 (GDD 14절 C.923 — 사용자 "튜토칸 가로 꽉차게"). 꽉 찬 카드가 대상·보호 영역을 덮을 때만 옛 좁은 후보로 옆에 선다
       const widths = [vp.width - CARD_MARGIN * 2, Math.min(WIDE_W, vp.width - 16), Math.min(NARROW_W, vp.width - 16), Math.min(SLIM_W, vp.width - 16), ...sideW].map((w) => Math.max(w, minW));
       const sizes = widths.filter((w, i) => widths.indexOf(w) === i).map((w) => {
-        card.style.width = `${w}px`;
+        setCardWidth(w);
         return { width: w, height: card.offsetHeight };
       });
       // stickPrev (C.696): 앞 카드 자리가 대상(구멍)과 겹치지 않으면 그 자리·폭 그대로 — 갈래 버튼을 차례로 설명할 때 카드가 옆으로 밀리지 않게
@@ -656,7 +666,7 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
       const fitOpts = { soft: softRects(), prefer: keep ? prev?.side : null, prev: prev?.rect ?? null };
       const full = stick ? null : placeCardFit(keep, sizes.slice(0, 1), vp, protectedRects(), fitOpts);
       const p = stick ? { width: stick.rect.width, left: stick.rect.left, top: stick.rect.top, side: stick.side ?? 'center' } : full && full.clear ? full : placeCardFit(keep, sizes, vp, protectedRects(), fitOpts);
-      card.style.width = `${p.width}px`;
+      setCardWidth(p.width);
       card.style.left = `${p.left}px`;
       card.style.top = `${p.top}px`;
       cardLeft = p.left;
@@ -665,6 +675,7 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
       aside = !rect || p.side === 'right' || p.side === 'left' || p.side === 'corner' || p.side === 'center';
     } else {
       card.style.width = '';
+      card.classList.remove('is-slim');
       card.style.left = '';
       const place = placeCard(keep, card.offsetHeight, vp, [...protectedRects(), ...softRects()], CARD_MARGIN, 10, vp.width, prev?.side === 'above' ? 'above' : 'below');
       card.style.top = `${place.top}px`;
@@ -788,7 +799,9 @@ export function tutorialOverlay(faction: FactionConfig, opts: TutorialOverlayOpt
     if (sc) {
       // 한 장 안에서 내용이 바뀌는 카드(단계 stages·끝 글 done)는 쪽 번호에 하위 번호를 붙인다 (C.909 검수490 8번 — '회복 안내 3 / 5' 세 번 → 3-1·3-2·3-3)
       const doneShown = !!scene.done && ((!!scene.practice && practiced) || (!!sc.act && actDone));
-      const vis = (scene.stages ?? []).map((st, i) => ({ st, i })).filter((x) => !x.st.noCard);
+      if (stageFrom.scene !== state.index) stageFrom = { scene: state.index, stage: stageIdx };
+      else if (stageIdx < stageFrom.stage) stageFrom.stage = stageIdx; // 뒤로 돌아가면 거기부터
+      const vis = (scene.stages ?? []).map((st, i) => ({ st, i })).filter((x) => !x.st.noCard && x.i >= stageFrom.stage);
       const subTotal = vis.length + (scene.done ? 1 : 0);
       const subIdx = doneShown ? subTotal : Math.max(1, vis.filter((x) => x.i <= stageIdx).length);
       steps.append(el('span', 'bha-tut__step', subStepLabel(sc.step, subIdx, subTotal)));

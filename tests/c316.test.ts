@@ -15,7 +15,7 @@ describe('C.316 처음 화면 아래 안내 줄이 폰 판 안에 든다 (GDD 19
   });
 
   it('경고 줄(note)이 있으면 메뉴를 한 줄로 (열 수 없는 세이브 알림과 같은 모양)', () => {
-    expect(view).toContain("note ? ' bha-start--note' : ''");
+    expect(view).toContain("note || broken.length > 0 ? ' bha-start--note' : ''");
     expect(css).toContain('.bha-start--note .bha-start__menu { flex-direction: row;');
     expect(css).not.toMatch(/\.bha-start--note[^{]*\{[^}]*#[0-9a-fA-F]{3,6}/);
   });

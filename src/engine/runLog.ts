@@ -335,6 +335,8 @@ export interface RankBattleRecord {
   rankAfter: number | null;
   /** 이 승리로 처음 번호를 달았는가 */
   firstRanked: boolean;
+  /** 등급 신기록으로 받은 영옥 (없으면 신기록 아님) */
+  jade?: number;
   /** 전투 시드·시간, 그때의 단계·진화체 */
   seed: number;
   durationSeconds: number;

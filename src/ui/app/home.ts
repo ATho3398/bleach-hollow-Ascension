@@ -129,7 +129,8 @@ export function installHome(ctx: AppCtx): void {
 
   /** 장터 (GDD 127장 2, C.201): 상점·온천·우라하라가 있는 따로 된 공간. 뒤로 = 방 */
   function openMarket(faction: FactionConfig, s: SaveData): void {
-    ctx.open('market', () => marketView(dev, faction, s, {
+    // 첫 안내 중 멈춘 시간을 먼저 반영 — 남은 시간이 1초 아래여도 우라하라가 빠진 채 그려지지 않게
+    const render = (): void => marketView(dev, faction, s, {
       // 장비 상점 = 장비가 열린 뒤 (GDD 241-0: 2단계) — 그 전에는 자물쇠 + 여는 때 알림
       // 대장장이 = 해방 클리어 뒤 (C.663, GDD 10-2) — 그 전에는 자물쇠 + 여는 때 한 줄
       lockReasons: {
@@ -143,7 +144,8 @@ export function installHome(ctx: AppCtx): void {
       onSmith: () => ctx.open('smith', () => smithView(dev, faction, s, { persist: ctx.persist })),
       // 시장의 월드맵 물건·뒤로 = 월드맵(스택 아래) (GDD 130장 3·158장 3)
       onBack: () => nav.back(),
-    }));
+    });
+    ctx.open('market', () => { ctx.holdForGuide(); render(); });
   }
 
   /** 월드맵에서 캐릭터가 서 있는 곳 = 마지막으로 있던 장소 (GDD 132장 2) */
@@ -155,6 +157,7 @@ export function installHome(ctx: AppCtx): void {
     nav.push({ id: 'worldmap', interceptBack: worldMapCancelWalk, render: () => { setBgm('nest'); renderWorldMap(faction, s); root.scrollTop = 0; } });
   }
   function renderWorldMap(faction: FactionConfig, s: SaveData): void {
+    ctx.holdForGuide();
     worldMapView(dev, faction, s, {
       // 캐릭터·처음 초점 = 지금 있던 곳 (시장·모험 준비에서 뒤로 돌아오면 그 장소 위). 첫 모험 강제 중 초점은 모험
       at: worldAt,
@@ -199,7 +202,7 @@ export function installHome(ctx: AppCtx): void {
     const s = ctx.save;
     ctx.dress(s.wear); // 꾸밈 착용 (GDD 25-9): 지금 트랙 것
     checkTitles(s, 'room'); // 장비 착용·노력치 책·제작으로 채운 칭호 (GDD 11-3)
-    showTitleToasts(s, faction, ctx.persist);
+    if (!ctx.holdRoomGuides) showTitleToasts(s, faction, ctx.persist);
     const active = readActiveExpedition(s);
     if (!active.ok && active.reason !== 'none') {
       ctx.persist(); // 정산·비운 것을 저장 (GDD 192장 1, C.311)
@@ -349,7 +352,7 @@ export function installHome(ctx: AppCtx): void {
       onPhoto: () => ctx.open('photo', () => photoView(dev, faction, s)),
       onTamago: () => ctx.tama.toggle(), // 다시 누르면 끈다 (GDD 176장 10)
       // 백업 화면은 진짜 저장소를 직접 다루므로 테스트 모드에서는 숨긴다 (38-2)
-      onBackup: testOn ? null : () => ctx.open('backup', () => backupView(root, ctx.save, ctx.persist, { slot: ctx.slot, onApplied: ctx.reloadSlot })),
+      onBackup: testOn ? null : () => ctx.open('backup', () => backupView(root, ctx.save, ctx.persist, { slot: ctx.slot, storage: ctx.store, onApplied: ctx.reloadSlot })),
       onTest: testOn ? () => ctx.open('test', () => ctx.renderTest(faction, s)) : null,
       onTitle: ctx.askReturnToTitle,
     });

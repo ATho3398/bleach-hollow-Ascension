@@ -4,7 +4,7 @@ import { BALANCE } from '../config/balance';
 import { elementName } from '../data/elements';
 import { formBlockOfTrait } from '../engine/evolution/formBlock';
 import { getTrait, traitDescription, traitName } from '../data/traits';
-import { basicAttackMultiplier, emptySlot, enhanceAttackBonus, enhanceLevel, isBasicBlockTrait, isMainSlot, setSlot, type BuildResult, type BuildState } from '../engine/absorb';
+import { basicAttackMultiplier, emptySlot, enhanceAttackBonus, enhanceAttackMultiplier, enhanceLevel, isBasicBlockTrait, isMainSlot, setSlot, type BuildResult, type BuildState } from '../engine/absorb';
 import { NORMAL_ELEMENT } from '../data/elements';
 import { numLine } from '../data/help/textFormat';
 import type { FactionConfig } from '../engine/faction';
@@ -148,11 +148,13 @@ export function absorbCardDetail(faction: FactionConfig, build: Pick<BuildState,
   const lv = enhanceLevel(build, t.element);
   const pct = (x: number) => `+${(x * 100).toFixed(1).replace(/\.0$/, '')}%`;
   const bonusAt = (n: number): number => {
-    const b = { ...build, enhance: { ...build.enhance, [t.element]: n } };
-    return t.element === NORMAL_ELEMENT ? basicAttackMultiplier(b) - 1 : enhanceAttackBonus(n);
+    return t.element === NORMAL_ELEMENT ? enhanceAttackMultiplier({ enhance: { ...build.enhance, [NORMAL_ELEMENT]: n } }, NORMAL_ELEMENT) - 1 : enhanceAttackBonus(n);
   };
   // 짧게 (카드 3장 폭 — 강화 n/100 은 카드 위 줄에 있다): '강화 효과 +0% → +5%' · 최대면 '강화 효과 +500% 최대'
   lines.push(lv >= max ? `강화 효과 ${pct(bonusAt(max))} 최대` : `강화 효과 ${pct(bonusAt(lv))} → ${pct(bonusAt(lv + 1))}`);
+  // 노멀은 빈 칸마다 일반 공격이 더 세진다 — 강화 몫과 섞어 적으면 칸을 채울 때 줄어드는 것처럼 보인다
+  const empty = t.element === NORMAL_ELEMENT ? build.slots.filter((x) => x === null).length : 0;
+  if (empty > 0) lines.push(`빈 칸 ${empty}개 몫 ${pct(BALANCE.provisional.absorb.enhance.basicPerEmptySlot * empty)}`);
   return { desc, lines };
 }
 

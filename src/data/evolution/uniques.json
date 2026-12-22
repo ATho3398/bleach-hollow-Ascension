@@ -200,8 +200,8 @@
       "hollow": {
         "ability": {
           "effortBasis": "attackInterval",
-          "description": { "*": "일반 공격 시 날갯짓 스택 +1\n날갯짓 1스택당 일반 공격 간격 −{perStack@perStackGrow%} (최대 −{maxCut%})\n블록 사용 시 날갯짓 스택 절반 소모" },
-          "releaseDescription": { "*": "블록을 사용해도 날갯짓 스택 유지 · 일반 공격 간격 최대 −{maxCut%}" },
+          "description": { "*": "일반 공격 시 날갯짓 스택 +1\n날갯짓 1스택당 일반 공격 간격 −{perStack@perStackGrow%} (최대 {maxStacks}스택 · −{maxCut%})\n블록 사용 시 날갯짓 스택 절반 소모" },
+          "releaseDescription": { "*": "블록을 사용해도 날갯짓 스택 유지 · 날갯짓 최대 {maxStacks}스택" },
           "stacks": {
             "wing": { "max": "maxStacks", "mark": { "icon": "i-speed", "name": { "*": "날갯짓" } } }
           },
@@ -292,7 +292,7 @@
         "trait": "chain3Power",
         "ability": {
           "description": { "*": "1체인 블록 사용 시 불빛 스택 +1 (최대 {max}스택)\n3체인 사용 시 보유 중인 불빛 스택을 모두 소모하고, 소모한 1스택당 그 블록 피해 +{perGlow@glowGrow%} · 적에게 화상 +{burnPerGlow#} 부여" },
-          "releaseDescription": { "*": "불빛 최대 {max}스택 · 2체인 사용 시에도 불빛 스택을 모두 소모해 같은 효과" },
+          "releaseDescription": { "*": "불빛 최대 {max}스택 · 소모한 1스택당 그 블록 피해 +{perGlow@glowGrow%}\n2체인 사용 시에도 불빛 스택을 모두 소모해 같은 효과" },
           "stacks": {
             "glow": { "max": "max", "mark": { "icon": "i-sp", "name": { "*": "불빛" } } }
           },
@@ -362,7 +362,7 @@
           "description": { "*": "블록 사용 시 {seconds@hollowSecondsGrow}초 동안 일반 공격 피해 +(체인 수 × {perChain@hollowGrow%}) (다시 쓰면 갱신)\n바 {bar}칸이 가득 찬 동안 {every}초마다 일반 공격 처형선 +{perLine%}p (최대 +{maxLine%}p, 전투 동안 유지)\n허무 블록이 적막 블록으로 바뀜: 사용 시 {silenceSeconds}초 동안 일반 공격 처형선 +{silenceLine%}p (피해 없음)\n소멸선: 적 체력이 처형선 아래일 때 일반 공격 적중 시 처형\n· 강적·보스는 처형 대신 처형선 아래에서 주는 피해 증가" },
           "originalBlock": { "element": "kyo", "special": "silence", "mode": "spawn" },
           "buffs": {
-            "hollow": { "mark": { "icon": "i-basic", "name": { "*": "허무" } } },
+            "hollow": { "mark": { "icon": "i-basic", "unit": "pct", "name": { "*": "허무" } } },
             "silence": { "mark": { "icon": "i-target", "name": { "*": "적막" } } }
           },
           "specials": {
@@ -408,7 +408,7 @@
       "hollow": {
         "trait": "drain3",
         "ability": {
-          "description": { "*": "바 첫 칸에 혈 블록 1개 고정 (사용해도 유지)\n고정 혈 블록은 더 생기지 않음 · 다른 혈 블록은 평소대로 생성\n받은 피해의 {store%}를 그 블록에 저장 (최대 = 최대 체력의 {storeMax%})\n저장량이 최대 체력의 {useMin%} 이상일 때 사용 시 저장량 ×{useMult} 만큼 피해 · 그 피해만큼 흡혈 회복 (혈 흡혈과 같은 전투 상한)\n사용 후 저장량의 {keep%}만 남음" },
+          "description": { "*": "바 첫 칸에 혈 블록 1개 고정 (사용해도 유지)\n고정 혈 블록은 더 생기지 않음 · 다른 혈 블록은 평소대로 생성\n받은 피해의 {store%}를 그 블록에 저장 (최대 = 최대 체력의 {storeMax%})\n저장량이 최대 체력의 {useMin%} 이상일 때 사용 시 저장량 ×{useMult} 만큼 피해 · 그 피해만큼 흡혈 회복 (혈 흡혈과 같은 전투 상한)\n사용하면 저장량을 모두 씀" },
           "releaseDescription": { "*": "사용 후 저장량의 {keep%} 유지 · 저장 최대 = 최대 체력의 {storeMax%}" },
           "stacks": {
             "stored": { "max": "storeMax", "maxPer": "maxHp", "mark": { "icon": "i-stored", "name": { "*": "저장" } } }
@@ -563,7 +563,7 @@
           "description": { "*": "블록 피해는 그대로\n블록 사용 시 {seconds@hasteSecondsGrow}초 동안 일반 공격 간격 −{cut@hasteGrow}초 (겹치지 않고 갱신)" },
           "releaseDescription": { "*": "지속 {seconds@hasteSecondsGrow}초 · 일반 공격 간격 −{cut@hasteGrow}초" },
           "buffs": {
-            "haste": { "mark": { "icon": "i-speed", "name": { "*": "비전" } } }
+            "haste": { "mark": { "icon": "i-speed", "unit": "sec", "name": { "*": "비전" } } }
           },
           "rules": [
             { "on": "block", "do": [{ "act": "buff", "buff": "haste", "seconds": "seconds", "value": "cut", "grow": { "value": "hasteGrow", "per": "effort" }, "secondsGrow": { "value": "hasteSecondsGrow", "per": "effort" } }] }
@@ -588,7 +588,7 @@
           },
           "rules": [
             { "on": "block", "chain": [3], "after": { "chain": [2] }, "do": [{ "act": "add", "stack": "field", "value": 1 }], "proc": "자기장!" },
-            { "on": "block", "chain": [2], "streak": { "count": "streak" }, "do": [{ "act": "buff", "buff": "storm", "value": "stormDot", "seconds": "stormSeconds" }, { "act": "clear", "stack": "field" }], "proc": "강화 자기장!" },
+            { "on": "block", "chain": [2], "streak": { "count": "streak" }, "do": [{ "act": "buff", "buff": "storm", "value": "stormDot", "seconds": "stormSeconds", "grow": { "value": "dotGrow", "per": "effort" } }, { "act": "clear", "stack": "field" }], "proc": "강화 자기장!" },
             { "on": "every", "seconds": "dotEvery", "need": [{ "stack": "field" }, { "buff": "storm", "none": true }], "do": [{ "act": "hit", "basis": "foeMaxHp", "value": "fieldDot", "dot": true, "grow": { "value": "dotGrow", "per": "effort" } }] },
             { "on": "every", "seconds": "dotEvery", "need": [{ "buff": "storm" }], "do": [{ "act": "hit", "basis": "foeMaxHp", "value": "stormDot", "dot": true, "grow": { "value": "dotGrow", "per": "effort" } }] }
           ],
@@ -767,7 +767,7 @@
       },
       "shinigami": {
         "ability": {
-          "description": { "*": "흙 블록 사용 시 방어막 (지속 {shieldSeconds}초): 1체인 최대 체력의 {s1%} · 2체인 {s2%} · 3체인 {s3%}\n흙 블록 사용 시 적에게 흙 스택 +체인 수 부여 (최대 {earthMax#}스택)\n물 블록 사용 시 흙 스택을 체인 수만큼 소모, 소모한 만큼 진흙 스택 부여 (최대 {mudMax#}스택)\n진흙 1스택당 적 공격 속도 −{mudSlow%}\n진흙이 있고 방어막이 남아 있으면 일반 공격 시 남은 방어막 양의 {mudHit@mudGrow%} 만큼 흙 피해 추가" },
+          "description": { "*": "흙 블록 사용 시 방어막 (지속 {shieldSeconds}초): 1체인 최대 체력의 {s1%} · 2체인 {s2%} · 3체인 {s3%} (최대 {shieldCap%}까지)\n흙 블록 사용 시 적에게 흙 스택 +체인 수 부여 (최대 {earthMax#}스택)\n물 블록 사용 시 흙 스택을 체인 수만큼 소모, 소모한 만큼 진흙 스택 부여 (최대 {mudMax#}스택)\n진흙 1스택당 적 공격 속도 −{mudSlow%}\n진흙이 있고 방어막이 남아 있으면 일반 공격 시 남은 방어막 양의 {mudHit@mudGrow%} 만큼 흙 피해 추가" },
           "stacks": {
             "earth": { "on": "foe", "max": "earthMax", "mark": { "icon": "i-stab", "name": { "*": "흙" } } },
             "mud": { "on": "foe", "max": "mudMax", "mark": { "icon": "i-pattern-heavy", "name": { "*": "진흙" } } }
@@ -890,7 +890,7 @@
         "ability": {
           "spawnRule": "none",
           "effortBasis": "attackInterval",
-          "description": { "*": "블록이 저절로 생기지 않음, 일반 공격 {every#}회마다 블록 1개 생성\n블록은 피해 없음, 사용 시 리스크 −{riskCut#}\n리스크 0일 때 블록 사용 시 다음 일반 공격 (체인 수)회 피해 +{calmPower%}\n일반 공격 피해 +{power@powerGrow%}" },
+          "description": { "*": "블록이 저절로 생기지 않음, 일반 공격 {every#}회마다 블록 1개 생성\n블록은 피해 없음, 사용 시 리스크 −{riskCut#}\n리스크 0일 때 블록 사용 시 다음 일반 공격 (체인 수)회 피해 +{calmPower%} (최대 {calmMax#}회)\n일반 공격 피해 +{power@powerGrow%}" },
           "releaseDescription": { "*": "일반 공격 {every#}회마다 블록 1개 생성" },
           "charges": {
             "calm": { "max": "calmMax", "mark": { "icon": "i-basic", "name": { "*": "잔잔함" } } }
@@ -1004,7 +1004,7 @@
       "shinigami": {
         "ability": {
           "prism": { "order": ["water", "fire", "earth", "thunder"], "lights": { "water": "lw", "fire": "lf", "earth": "le", "thunder": "lt" } },
-          "description": { "*": "블록 피해 {baseCut%}\n물·불·흙·뇌 블록 사용 시 그 빛깔이 켜짐\n켜진 빛깔 1개당 주는 피해 +{perLight%}\n네 빛깔이 모두 켜진 뒤 블록 사용 시 그 블록 피해 +{fullBonus%}, 이후 빛깔 모두 꺼짐\n일반 공격 {every#}회마다 블록 1개 추가 생성" },
+          "description": { "*": "물·불·흙·뇌 블록 사용 시 그 빛깔이 켜짐\n켜진 빛깔 1개당 주는 피해 +{perLight%}\n네 빛깔이 모두 켜진 뒤 블록 사용 시 그 블록 피해 +{fullBonus%}, 이후 빛깔 모두 꺼짐\n일반 공격 {every#}회마다 블록 1개 추가 생성" },
           "stacks": {
             "lw": { "max": 1, "mark": { "icon": "i-sp", "name": { "*": "물빛" } } },
             "lf": { "max": 1, "mark": { "icon": "i-sp", "name": { "*": "불빛" } } },

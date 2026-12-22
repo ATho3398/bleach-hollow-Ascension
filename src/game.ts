@@ -53,7 +53,7 @@ export {
   type TowerOutcome, recordTowerBattle, liberationAccess, settleLiberationRisk, recordTraining,
 } from './game/records';
 export { summaryOf, trackIsTopRank, fusionInputOf, type FusionBlock, fusionGate, fusionPreview, type FusionResult, performFusion, inheritTranscendentTrack, carryWeapons } from './game/fusion';
-export { specialState, specialKeyOf, dailyAvailable, enterSpecial, recordSpecialBattle, type SpecialOutcome, specialRunRA, settleSpecialRun } from './game/special';
+export { specialState, specialKeyOf, dailyAvailable, enterSpecial, recordSpecialBattle, settleLeftSpecial, type SpecialOutcome, specialRunRA, settleSpecialRun } from './game/special';
 export {
   firstEvolutionGated, evolutionWaitsForChapter, evolutionReady, evolutionCancelAllowed, pendingEvolution, evolveAfterReturn,
   cancelEvolution, performEvolution,
@@ -71,7 +71,7 @@ export {
 } from './game/activeExpedition';
 export { artTierIndexOf, claimSkinUnlocks, setIdentity, needsIdentity, artSkinOf, roomKeyOf, reachedTiers, equipSkin, pickStartLook, applyStartLook } from './game/skins';
 export { ownedWeaponSkins, bodyWeaponOf, equipWeaponSkin } from './game/weaponSkin';
-export { sanitizeSlotSettings, sanitizeHogyoku, sanitizeTranscendentDex, sanitizeWear } from './game/sanitize';
+export { REFUND_PREFIX, refundArtlessSkins, sanitizeSlotSettings, sanitizeHogyoku, sanitizeTranscendentDex, sanitizeWear } from './game/sanitize';
 export { remapSpecialVastoId, migrateLookDex } from './game/migrateLooks';
 export {
   migrateSkinUnlocks, migrateWeaponDrops, migratePetUps, migrateEngraveTrack, migrateGearRework, migrateEngraveEffects,

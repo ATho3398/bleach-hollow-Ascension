@@ -8,7 +8,7 @@ import { addFood } from '../engine/food';
 import type { FoodId } from '../engine/faction';
 import { highestClearedStage } from '../engine/adventure';
 import { starForR } from '../engine/difficulty';
-import { idleActiveHours, idleRateOf, idleCounts, idleYield, offlineHours, type IdleYield } from '../engine/idle';
+import { idleActiveHours, idleLostHours, idleRateOf, idleCounts, idleYield, offlineHours, type IdleLost, type IdleYield } from '../engine/idle';
 import { gearFull, grantGear, rollGear, rollGrade } from '../engine/gear';
 import { STAGES } from '../data/adventure';
 import { featureUnlocked } from '../engine/unlocks';
@@ -47,7 +47,9 @@ export function sanitizeIdlePending(raw: unknown): IdlePending | null {
   if (from === null || hours === null || active === null || hours <= 0) return null;
   const max = BALANCE.provisional.idle.maxHours;
   const h = Math.min(max, hours);
-  return { from, hours: h, activeHours: Math.min(h, active) };
+  const l = raw.lost as Partial<IdleLost> | undefined;
+  const lost = l && typeof l === 'object' ? { down: num(l.down) ?? 0, hungry: num(l.hungry) ?? 0, weak: num(l.weak) ?? 0 } : undefined;
+  return { from, hours: h, activeHours: Math.min(h, active), ...(lost ? { lost } : {}) };
 }
 
 /** 다시 열었을 때 쌓은 결과: awayHours = 이번에 꺼 둔 실제 시간(자르지 않음, 복귀 창 "○시간 ○분 만에"), added = 이번에 받을 보상에 더한 시간(24시간 상한에 막히면 줄어듦) */
@@ -75,7 +77,9 @@ export function accrueIdle(save: SaveData, nowMs: number = Date.now(), online = 
   const added = Math.min(hours, room);
   const active = idleActiveHours(hours, save.nest) * (added / hours);
   const sumHours = (prev?.hours ?? 0) + added;
-  const pending: IdlePending = { from: prev?.from ?? save.lastSeenAt, hours: Math.min(IX.maxHours, sumHours), activeHours: Math.min(IX.maxHours, (prev?.activeHours ?? 0) + active) };
+  const lost = idleLostHours(hours, save.nest);
+  const sumLost = (k: keyof IdleLost): number => (prev?.lost?.[k] ?? 0) + lost[k] * (added / hours);
+  const pending: IdlePending = { from: prev?.from ?? save.lastSeenAt, hours: Math.min(IX.maxHours, sumHours), activeHours: Math.min(IX.maxHours, (prev?.activeHours ?? 0) + active), lost: { down: sumLost('down'), hungry: sumLost('hungry'), weak: sumLost('weak') } };
   if (pending.hours > 0) save.idlePending = pending;
   return { awayHours: Math.max(0, (nowMs - save.lastSeenAt) / 3_600_000), added, pending };
 }

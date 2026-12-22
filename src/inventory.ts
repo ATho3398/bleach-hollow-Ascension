@@ -37,7 +37,7 @@ import { autoEquipPlan, enhanceCost, enhanceGear, enhanceMaterials, equipGear, e
 import { elementName, statName } from './data/elements';
 import { engraveGradeName, engraveName } from './weapon';
 import type { BattleItemEffect } from './engine/combat';
-import { lapItemUsed, lapItemUsesLeft, markLapItem, type ExpeditionState } from './engine/expedition/expedition';
+import { lapItemUsed, lapItemUsesLeft, markLapItem, hasLaps, type ExpeditionState } from './engine/expedition/expedition';
 
 const SX = BALANCE.shop;
 const COND_MAX = BALANCE.provisional.expedition.conditionMax;
@@ -315,26 +315,35 @@ export function useHealItemOnWalk(save: SaveData, exp: { hpFraction?: number; st
 }
 
 /** 모험 중 소모품 (GDD 212장 1·2): 쓸 수 있는 것 = 소모품 칸에 끼운 1개뿐, 걷기·전투 어디서든 바퀴당 1번. 원정 상태 중 이 규칙이 보는 칸 */
-export type LapItemExp = Pick<ExpeditionState, 'lap' | 'lapItems'> & { hpFraction?: number; phase?: string; pet?: PetCarry | null; branch?: ExpeditionState['branch'] };
+export type LapItemExp = Pick<ExpeditionState, 'lap' | 'lapItems'> & { hpFraction?: number; phase?: string; pet?: PetCarry | null; branch?: ExpeditionState['branch'] } & Partial<Pick<ExpeditionState, 'stage' | 'tutorial' | 'raid'>>;
 
 /** 끼운 소모품이 회복 소모품인가 (회복력 공통 특성 추가 사용, C.650) */
 const isHealItem = (id: string | null): boolean => id !== null && healItemFraction(id) !== null;
 
+/** 바퀴 끝 창이 있는 모험인가 — 스토리·토벌전은 없어 출발 전 장비 화면에서만 끼운다 (GDD 6-17) */
+const hasLapEnd = (exp: LapItemExp): boolean => hasLaps(exp) && !exp.raid;
+/** 소모품 칸이 비었을 때·칸 밖 물건을 눌렀을 때 한 줄 — 갈아 끼우는 곳은 그 모험에 실제로 있는 화면만 적는다 */
+export const slotEmptyText = (exp: LapItemExp): string => `소모품 칸이 비었습니다 — ${hasLapEnd(exp) ? '바퀴 끝 창에서' : '출발 전에 장비 화면에서'} 끼웁니다`;
+export const slotOnlyText = (exp: LapItemExp): string => `소모품 칸에 끼운 것만 씁니다 — ${hasLapEnd(exp) ? '바퀴 끝 창에서' : '출발 전에 장비 화면에서'} 바꿉니다`;
+
 /** 모험 중 끼운 소모품을 지금 못 쓰는 이유 (GDD 212장 1·2). 쓸 수 있으면 null — 칸이 비었음 · 다 떨어짐 · 이번 바퀴에 이미 씀 */
 export function lapItemLock(save: Pick<SaveData, 'shared'>, exp: LapItemExp): string | null {
   const id = save.shared.battleItem;
-  if (!id) return '소모품 칸이 비었습니다 — 바퀴 끝 창에서 끼웁니다';
+  if (!id) return slotEmptyText(exp);
   if ((save.shared.items[id] ?? 0) <= 0) return `${consumableName(id)} — 다 떨어졌습니다`;
-  if (lapItemUsed(exp, isHealItem(id))) return LAP_ITEM_USED;
+  if (lapItemUsed(exp, isHealItem(id))) return lapUsedText(exp);
   return null;
 }
 
 /** 이번 바퀴에 끼운 소모품을 썼을 때 이유 한 줄 (걷기 가방·전투 [소모품] 같은 말, GDD 212장 2) */
 export const LAP_ITEM_USED = '이번 바퀴에 이미 썼습니다 — 다음 바퀴에 다시 1번';
+/** 바퀴 없는 모험(스토리·튜토리얼·토벌전) — 모험 전체에서 1번 */
+export const RUN_ITEM_USED = '이번 모험에 이미 썼습니다';
+const lapUsedText = (exp: LapItemExp): string => (hasLapEnd(exp) ? LAP_ITEM_USED : RUN_ITEM_USED);
 
 /** 걷기 중 가방에서 쓰기 (GDD 144장 3 + 212장 1·2): 소모품 칸에 끼운 회복 물건만, 이번 바퀴에 아직 안 썼을 때. 쓰면 바퀴 사용을 남긴다(런 로그 lapItems) */
 export function useSlotItemOnWalk(save: SaveData, exp: LapItemExp, id: string): { ok: true; from: number; to: number } | { ok: false; reason: string } {
-  if (save.shared.battleItem !== id) return { ok: false, reason: '소모품 칸에 끼운 것만 씁니다 — 바퀴 끝 창에서 바꿉니다' };
+  if (save.shared.battleItem !== id) return { ok: false, reason: slotOnlyText(exp) };
   const lock = lapItemLock(save, exp);
   if (lock) return { ok: false, reason: lock };
   if (healItemFraction(id) === null) return { ok: false, reason: '전투 중에만 씁니다' }; // 각성제 등
@@ -344,14 +353,14 @@ export function useSlotItemOnWalk(save: SaveData, exp: LapItemExp, id: string): 
 }
 
 /** 모험 소모품 칸 상태 한 줄 (걷기 가방 머리·바퀴 끝 창, GDD 212장 2·3): "중형 회복약 ×2 · 이번 바퀴 1번" · "이번 바퀴에 썼다" · "비었다" */
-export function lapItemLine(save: Pick<SaveData, 'shared'>, exp: LapItemExp, when = '이번 바퀴'): string {
+export function lapItemLine(save: Pick<SaveData, 'shared'>, exp: LapItemExp, when = hasLapEnd(exp) ? '이번 바퀴' : '이번 모험'): string {
   const id = save.shared.battleItem;
-  if (!id) return '소모품 칸이 비었습니다 — 바퀴 끝 창에서 끼웁니다';
+  if (!id) return slotEmptyText(exp);
   const n = save.shared.items[id] ?? 0;
   const head = `${consumableName(id)} ×${n}`;
   if (n <= 0) return `${head} · 다 떨어졌습니다`;
   const left = lapItemUsesLeft(exp, isHealItem(id));
-  return left <= 0 ? `${head} · ${LAP_ITEM_USED}` : `${head} · ${when} ${exp.branch ? 1 : left}번 쓸 수 있습니다`;
+  return left <= 0 ? `${head} · ${lapUsedText(exp)}` : `${head} · ${when} ${exp.branch ? 1 : left}번 쓸 수 있습니다`;
 }
 
 /** 출발 때 빈 소모품 칸 자동 채움 (GDD 193장 6 → 212장 4: 모험 중 자동 채움·고르기는 없고 출발 때 빈 칸일 때만). 넣었으면 true */

@@ -45,7 +45,7 @@ function frenzyFight(): string[] {
     `받는 피해 ${multPct(RX.frenzyDamageTaken)}`,
     `적 공격 ${pct(RX.frenzyEvadeChance)} 회피`,
     '회복 물건 사용 불가',
-    `폭주 블록 확률 +${pct(RX.breakthroughSpawnBonus)}p`,
+    `폭주 블록 확률 추가로 +${pct(RX.breakthroughSpawnBonus)}p`,
   ];
 }
 function frenzyReturn(f: Names): string[] {
@@ -74,7 +74,7 @@ export function riskText(f: Names): RiskText {
       numLine('폭주 블록 1개 사용', signed(RX.perVoidBlock)),
       // 계산식 대신 쉬운 말 + 대표 값 (GDD 168장 3): 뜻은 absorbRisk·lateLapRisk 그대로
       numLine(`적 ${f.absorbActionName}`, '강한 적일수록 많이 오른다', `일반 적 약 ${signed(absorbAt(CX.enemyHpInAttacks.normal))}`, `강적 약 ${signed(absorbAt(CX.enemyHpInAttacks.elite))}`),
-      numLine(`일부만 ${f.absorbActionName}`, `블록만 그${pct(m.trait.risk)}`, `능력치만 그 ${pct(m.stat.risk)}`),
+      numLine(`일부만 ${f.absorbActionName}`, `블록만 그 ${pct(m.trait.risk)}`, `능력치만 그 ${pct(m.stat.risk)}`),
       numLine(`${LAP}바퀴째부터 칸을 지날 때`, '바퀴가 늘수록 더 오른다', `${LAP}바퀴 ${signed(lapAt(LAP))}`, `${LAP + 1}바퀴 ${signed(lapAt(LAP + 1))}`),
       numLine('해방이 끝날 때', signed(LIB.riskOnEnd)),
       numLine('제단 타일', signed(BALANCE.provisional.tileVariants.events.altar.risk)),
@@ -84,7 +84,6 @@ export function riskText(f: Names): RiskText {
       numLine('적 놓아주기', signed(-RX.releaseRelief)),
       // 휴식 칸은 C.355 (GDD 210장 1) 부터 리스크를 내리지 않는다 — 샘만
       numLine(tileName('rest-spring', f.id), signed(-BALANCE.provisional.tiles.spring.riskRelief)),
-      numLine(`${f.nestName} 돌봄 요청 응답`, ...careMoves('risk')),
     ],
   };
 }

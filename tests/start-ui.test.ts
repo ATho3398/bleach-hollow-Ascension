@@ -26,7 +26,7 @@ describe('이어하기 슬롯 선택 (GDD 18-1)', () => {
     const sums = allSlotSummaries(store);
     const c = continueChoices(sums);
     expect(c.openable).toEqual([1, 3]);
-    expect(c.defaultSlot).toBe(sums.filter((s) => s.state === 'ok').sort((a, b) => ((b as { playedAt: number | null }).playedAt ?? 0) - ((a as { playedAt: number | null }).playedAt ?? 0))[0]!.slot);
+    expect(c.defaultSlot).toBe(3); // 마지막으로 저장한 슬롯 (기기 시계와 상관없이, 3차 검수 81)
   });
 });
 

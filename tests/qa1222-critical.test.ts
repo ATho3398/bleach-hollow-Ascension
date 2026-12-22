@@ -176,4 +176,9 @@ describe('우라하라 첫 안내', () => {
     expect(fn).toContain('skip: true');
     expect(fn).toMatch(/done: \(\) => nav\.top\?\.id === 'wanderer' \|\| !here\(\)/);
   });
+  it('월드맵·시장은 안내 중 멈춘 시간을 먼저 반영하고 그린다 (남은 시간이 1초 아래여도 우라하라가 빠지지 않게)', () => {
+    const src = uiSource('app');
+    expect(src).toMatch(/open\('market', \(\) => \{ (ctx\.)?holdForGuide\(\); render\(\); \}\)/);
+    expect(src).toMatch(/(ctx\.)?holdForGuide\(\);\n\s+worldMapView\(/);
+  });
 });

@@ -9,7 +9,7 @@ import { applyEvolutionToParams } from '../../engine/evolution';
 import { hasLaps, applyCareToParams, createExpedition, type ExpeditionState } from '../../engine/expedition';
 import { towerResultView, towerView } from '../towerView';
 import { bossRushName, dailyName, powerText, raidName, specialDungeonView, specialHead, specialHubView, specialResultView } from '../specialDungeonView';
-import { bossRushDiffRA, bossRushEnemy, createSpecialCombat, dailyRA, raidDiffRA, dailyEnemies, dayStartOf, hpFractionAfter, type BossRushEntry, type DailyDungeonId, type RaidEntry, type SpecialMode, type SpecialTab } from '../../engine/specialDungeon';
+import { bossRushDiffRA, bossRushEnemy, createSpecialCombat, dailyRA, raidDiffRA, dailyEnemies, dayStartOf, hpFractionAfter, dailyOpenText, dailyOpenToday, type BossRushEntry, type DailyDungeonId, type RaidEntry, type SpecialMode, type SpecialTab } from '../../engine/specialDungeon';
 import { contentStar } from '../../engine/contentLevels';
 import { createTowerCombat, towerFloor, type TowerFloor } from '../../engine/tower';
 import { difficultyText, marketOf, specialDungeonLabels, towerFloorText, towerLabels, type FactionConfig } from '../../engine/faction';
@@ -24,7 +24,7 @@ import { showToast } from '../bha/nest';
 import { applyGearToParams } from '../../engine/gear';
 import { loadoutCarry } from '../../weapon';
 import { applyPetsToParams, carriedPet } from '../../engine/pet';
-import { battleItemEffectOf, consumableName, fillBattleSlot, lapItemLock, LAP_ITEM_USED, ownedBattleItems, spendBattleItem, spendLapItem } from '../../inventory';
+import { battleItemEffectOf, consumableName, fillBattleSlot, lapItemLock, LAP_ITEM_USED, RUN_ITEM_USED, ownedBattleItems, spendBattleItem, spendLapItem } from '../../inventory';
 import { battleItemBrief } from '../../shop';
 import { testRefillSpecial } from '../../engine/testMode';
 import { battleBasis } from './labels';
@@ -79,7 +79,7 @@ export function installSpecial(ctx: AppCtx): void {
   function startRaid(faction: FactionConfig, e: RaidEntry, star: number, practice: boolean): void {
     if (!ctx.save || ctx.careBlocked(ctx.save)) return;
     const s0 = ctx.save;
-    if (!practice && !enterSpecial(s0, 'raid', e.id)) {
+    if (!practice && !enterSpecial(s0, 'raid', e.id, Date.now(), star)) {
       const L = specialDungeonLabels(faction);
       showToast({ eyebrow: L.name, title: fixParticles(`${L.tickets.raid}이(가) 없습니다`), meta: `월요일 05:00 에 채움 · ${marketOf(faction).props.wanderer}` }, 0, 1800);
       return;
@@ -133,7 +133,7 @@ export function installSpecial(ctx: AppCtx): void {
       nav.replace({
         id: 'special-result', locked: true,
         render: () => {
-          specialResultView(root, faction, s0, { mode: 'raid', practice: rr.practice, target: rr.entry.id, name: raidName(faction, rr.entry), star: rr.star, total, battles: rr.battles }, res, { onBack: () => nav.pop() });
+          specialResultView(root, faction, s0, { mode: 'raid', practice: rr.practice, ...(exp.endReason === 'exhausted' ? { left: 'exhausted' as const } : exp.endReason === 'abort' || exp.endReason === 'returned' ? { left: 'quit' as const } : {}), target: rr.entry.id, name: raidName(faction, rr.entry), star: rr.star, total, battles: rr.battles }, res, { onBack: () => nav.pop() });
           root.scrollTop = 0;
         },
       });
@@ -147,8 +147,10 @@ export function installSpecial(ctx: AppCtx): void {
     if (!ctx.save || ctx.careBlocked(ctx.save)) return;
     const s0 = ctx.save;
     const practice = !!run.practice;
-    if (!practice && !enterSpecial(s0, run.mode, run.target)) {
+    if (!practice && !enterSpecial(s0, run.mode, run.target, Date.now(), run.star)) {
       const L = specialDungeonLabels(faction);
+      const id = run.target as Parameters<typeof dailyOpenToday>[0];
+      if (run.mode === 'daily' && !dailyOpenToday(id, Date.now())) return void showToast({ eyebrow: L.name, title: `오늘은 닫힘 — ${dailyOpenText(id)}` }, 0, 2400);
       showToast({ eyebrow: L.name, title: fixParticles(`${L.tickets[run.mode]}이(가) 없습니다`), meta: `${run.mode === 'daily' ? '매일' : '월요일'} 05:00 에 채움 · ${marketOf(faction).props.wanderer}` }, 0, 1800);
       return;
     }
@@ -193,6 +195,7 @@ export function installSpecial(ctx: AppCtx): void {
             bg: specialSceneBg(bgKey ?? faction.arenaBg),
             onQuit: () => { settle(true); nav.pop(); },
             onDecided: decide,
+            ...(practice ? {} : { quitConfirm: { title: '전투 그만두기', body: '보상이 없고, 쓴 입장권은 돌아오지 않습니다.' } }),
             onEnd: (st) => {
               const res = decide(st);
               if (!res) return fight(i + 1, hpFractionAfter(st), false);
@@ -255,7 +258,8 @@ export function installSpecial(ctx: AppCtx): void {
   /** 모험(원정) 전투 소모품 (GDD 212장 1·2): 소모품 칸에 끼운 것만, 걷기·전투 어디서든 바퀴당 1번. 이번 바퀴에 이미 썼으면 싣지 않고 버튼 흐림('씀'),
    *  쓰면 1개 줄이고 바퀴 사용을 남긴 뒤 저장. 빈 칸 고르기 창은 없음(193장 6 의 전투 중 고르기 — 212장 4 가 우선, 바꾸기는 바퀴 끝 창) */
   function expBattleItemOpts(sv: SaveData, exp: ExpeditionState, st: CombatState): Pick<BattleViewOptions, 'battleItem' | 'lapItem'> {
-    const spent = lapItemLock(sv, exp) === LAP_ITEM_USED;
+    const lock = lapItemLock(sv, exp);
+    const spent = lock === LAP_ITEM_USED || lock === RUN_ITEM_USED;
     const it = spent || !battleItemUnlocked(sv) ? null : battleItemEffectOf(sv);
     st.params.battleItem = it;
     const lapItem = { spentId: spent ? sv.shared.battleItem : null, ...(hasLaps(exp) ? {} : { noLaps: true }) };

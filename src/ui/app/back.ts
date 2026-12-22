@@ -17,7 +17,8 @@ export function installBack(ctx: AppCtx): void {
 
   function rotateEvent(ev: RotateEvent): void {
     if (ctx.confirmingTitle) return; // 처음 화면 확인창이 이미 게임을 멈추고 있다
-    const inGame = !!root.querySelector('.bha-battle, .bha-exp');
+    // 승패 창이 떠 있으면 멈출 것이 없다
+    const inGame = !!root.querySelector('.bha-battle, .bha-exp') && !root.querySelector('.bha-battle-ov--win, .bha-battle-ov--lose');
     const r = rotateStep(ctx.rotate, ev, inGame);
     ctx.rotate = r.state;
     if (r.effect === 'hold') signalHold('hold');

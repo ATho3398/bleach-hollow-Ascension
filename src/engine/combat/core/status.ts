@@ -140,7 +140,7 @@ export function canGuard(s: CombatState): boolean {
 export function canUseItem(s: CombatState): boolean {
   const it = s.params.battleItem;
   if (s.status !== 'playing' || !it || (s.itemUses ?? (s.itemUsed ? 1 : 0)) >= itemUsesMaxOf(s.params) || halted(s) || scriptLocked(s, 'item')) return false;
-  return !(it.effect === 'heal' && s.params.noHealSpawn);
+  return !(it.effect === 'heal' && (s.params.noHealSpawn || s.player.hp >= s.player.maxHp)); // 체력이 가득이면 회복약을 못 쓴다 — 약과 모험당 횟수만 사라졌다
 }
 
 /** 이 전투에서 소모품을 쓸 수 있는 횟수 (C.650): battleItemUses(부르는 쪽) 또는 1 + 회복 소모품이면 회복력 공통 특성 추가 수 */

@@ -7,7 +7,7 @@
     "petTraitDraw": { "icon": "i-care-pet", "bg": { "x": 50, "y": 60 } }
   },
   "petTraitIcons": { "elem": "i-basic", "stat:hp": "i-heal", "stat:atk": "i-attack", "stat:int": "i-special", "stat:def": "i-guard", "stat:spr": "i-seal", "flat:hp": "i-heal", "flat:atk": "i-attack", "flat:int": "i-special", "flat:def": "i-guard", "flat:spr": "i-seal", "heal": "i-absorb", "taken": "i-shelf", "revive": "i-loop" },
-  "tileGroups": { "basic": "기본", "env": "환경", "b": "B형", "spring": "샘", "rare": "희귀" },
+  "tileGroups": { "basic": "기본", "env": "환경", "b": "변종", "spring": "샘", "rare": "희귀" },
   "ballTileGroups": { "basic": 1, "env": 2, "b": 3, "spring": 3, "rare": 4 },
   "ballGrades": { "normal": 1, "rare": 2, "epic": 3, "legendary": 4 }
 }

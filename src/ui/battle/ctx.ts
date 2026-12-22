@@ -142,7 +142,7 @@ export interface BattleCtx {
   readonly flashVoid: HTMLDivElement;
   readonly flashHit: HTMLDivElement;
   readonly app: HTMLElement;
-  readonly quit: () => void;
+  readonly quit: (done?: () => void) => void;
 
   // ── script.ts — 덮개 창·전투 튜토리얼 각본·안내 카드·블록 줄 뒤집기 ──
   overlayEl: HTMLElement | null;

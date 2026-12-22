@@ -5,6 +5,7 @@ import { abortExpedition, canReturnMidway, canGiveUpMidway, giveUpConditionLoss,
 import { button, el, icon, mountApp } from '../bha/dom';
 import { autoRunVeil } from '../autoAbsorbView';
 import { confirmDialog } from '../confirmDialog';
+import { RAID_RETURN_TEXT } from '../labels';
 import { giveUpPenaltyContent } from '../bha/expedition';
 import { coverTutorials, registerLayer } from '../bha/overlayHost';
 import type { ExpeditionCtx } from './ctx';
@@ -68,7 +69,7 @@ export function setupPause(ctx: ExpeditionCtx): void {
       // [포기] 문구 = 데이터 giveUp.json (C.878, provisional) + 컨디션 패널티 미리 보기(튜토리얼은 없음)
       ...(giveUpMode
         ? { title: GIVE_UP_TEXT.title, body: GIVE_UP_TEXT.body, ...giveUpPenaltyContent(giveUpConditionLoss(exp)), yes: GIVE_UP_TEXT.yes, no: GIVE_UP_TEXT.noWalk, focusNo: true }
-        : { title: '지금 귀환', body: '이번 바퀴 완주 보상은 없습니다', yes: '귀환하기', no: '계속 가기' }),
+        : { title: '지금 귀환', body: exp.raid ? RAID_RETURN_TEXT : '이번 바퀴 완주 보상은 없습니다', yes: '귀환하기', no: '계속 가기' }),
       onYes: () => {
         if (ctx.dead || !canAbort(exp)) return;
         closePause();

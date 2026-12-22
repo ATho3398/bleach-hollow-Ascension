@@ -8,6 +8,7 @@ import { numLine, SECTION } from '../../data/help/textFormat';
 import { infoTip } from '../bha/infoTip';
 import { statusInfo } from '../bha/statusInfo';
 import { el, icon } from '../bha/dom';
+import { confirmDialog } from '../confirmDialog';
 import { mountV2Root } from '../bha/v2/root';
 import { keepOldIcons } from '../bha/iconMap';
 import { v2Button, v2Chip, v2IconButton, v2Svg } from '../bha/v2/components';
@@ -257,9 +258,22 @@ export function setupPanel(ctx: BattleCtx): void {
   app.classList.toggle('is-frenzy', !!opts.frenzy);
   if (opts.boss || opts.enter) window.setTimeout(() => playCosmeticFx('enter', hero.root), 0); // 등장 연출 (GDD 25-11): 보스·등급전 입장
 
-  const quit = () => {
-    stop();
-    opts.onQuit?.();
+  /** 그만두기: 잃는 것이 있으면(quitConfirm) 전투를 멈춘 채 한 번 묻는다. done = 정말 끝낼 때 먼저 할 일(일시정지 창 등록 풀기) */
+  const quit = (done?: () => void) => {
+    const leave = () => {
+      done?.();
+      stop();
+      opts.onQuit?.();
+    };
+    if (!opts.quitConfirm) return leave();
+    if (ctx.overlayOpen || s.status !== 'playing') return;
+    ctx.overlayOpen = true;
+    ctx.attack.setPaused(true);
+    const resume = () => {
+      ctx.overlayOpen = false;
+      ctx.attack.setPaused(halted());
+    };
+    confirmDialog({ ...opts.quitConfirm, yes: '그만두기', no: '계속 싸우기', focusNo: true, onYes: () => { resume(); leave(); }, onNo: resume });
   };
 
   Object.assign(ctx, {

@@ -1,7 +1,7 @@
 // 진화 제단·진화 연출 (GDD 20-5). 문구는 종족 설정(tierNames, slotName, appearanceChange)·진화 데이터에서 읽는다.
 // 진화 타이밍(걸음 수)·후보는 숨긴다(v4.1): 제단은 지금 진화체·속성·고유 특성만 보이고, 진화는 둥지에 돌아오면 저절로 일어난다.
 import { traitCondLabel } from '../engine/evolution/traitPool';
-import { elementLocalBox } from './bha/viewport';
+import { elementLocalBox, elementLocalRect } from './bha/viewport';
 import { abilityNameByEffect, formName, physProcText, tryGetForm } from '../data/evolution';
 import { lookUnitName } from '../engine/evolution/lookDex';
 import { STAT_IDS, type FormDef, type StatId, type Stats } from '../data/schema';
@@ -20,6 +20,7 @@ import { playCosmeticFx } from './bha/cosmeticFx';
 import { shownName } from './displayName';
 import { asBack } from './bha/screenBack';
 import { v2Icon } from './bha/iconMap';
+import { moreHint } from './bha/itemUi';
 import { heroEl } from './bha/battle';
 import type { ArtUrls } from '../data/art/manifest';
 import type { StatDisplay } from '../statDisplay';
@@ -422,6 +423,7 @@ export function evolutionView(
     commit();
     linesSection.hidden = true;
     resultSection.hidden = false;
+    moreHint(effects, resultSide); // 달라진 점이 칸을 넘으면 아래 화살표 — 잘린 줄이 끝처럼 보였다
   };
   // 연출 = 애니만 (GDD 8-5 v6.254 — 옛 연출 글줄·[건너뛰기]·제안 문구 표시 없음)
   // 애니가 끝나면 새 진화체를 계속 띄워 두고, 화면을 눌러야(기기 확정도) 결과로 (사용자 2026-11-30 "진화하고서, 진화체 계속 띄워놔. 화면 눌러야 연출 끝나게")
@@ -510,7 +512,7 @@ export function evolutionView(
       confirmDialog({
         title: EVOLVE_CANCEL_TITLE,
         yes: '계속',
-        no: '취소',
+        no: '취소한다',
         cls: 'bha-evolve-cancel',
         onYes: resume,
         onCancel: resume, // 기기 취소·Esc = 계속 (실수로 취소되지 않게)
@@ -573,7 +575,9 @@ function playEvolvePixel(
     // 그림 상자(fig, 진화체 칸을 꽉 채움) 안에 붙인다 — 글줄이 떠오르며 칸이 움직여도 몸 가운데를 따라간다. 크기는 화면을 덮게(시트 = 화면 한 장)
     const a = elementLocalBox(app), host = fig.parentElement ?? fig; // 기기 안 크기 (C.598)
     const scale = Math.max(a.width / sheet.frame[0], a.height / sheet.frame[1]);
-    const play = playPixelFx(host, sheet, { x: host.clientWidth / 2, y: host.clientHeight / 2, scale });
+    // 중심도 화면 가운데 — 진화체 칸 가운데로 두면 칸이 화면보다 위에 있는 만큼 아래가 비었다 (3차 검수 50)
+    const b = elementLocalRect(host), ar = elementLocalRect(app);
+    const play = playPixelFx(host, sheet, { x: ar.left + ar.width / 2 - b.left, y: ar.top + ar.height / 2 - b.top, scale });
     play.el.classList.add('bha-evolve__px');
     onPlay(play);
     // 진화 전 모습은 해방 동작으로 (사용자 2026-11-30 "진화하기 전에도 그 해방 모션 보여주면서 애니 띄우고") — 해방1 이 없는 몸은 그대로 대기

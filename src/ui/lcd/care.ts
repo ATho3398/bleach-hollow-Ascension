@@ -2,13 +2,12 @@
 
 import { evNum } from '../../statDisplay';
 import { storyPlaceLabel } from '../../data/adventure';
-import { trait4CondsOfNest } from '../../engine/evolution/traitPool';
 import { detachedOf, detachTotals } from '../../engine/traitShop';
 import { infoTip, type InfoBody } from '../bha/infoTip';
 import { critChanceBonus } from '../../engine/absorb/build';
 import { BALANCE } from '../../config/balance';
 import { kitLevelMultiplier, kitLevelOf, kitUpgradeCost, upgradableBlocks } from '../../engine/transcendKit';
-import { basisChoices, upgradeTranscendentBlock, switchCombatBasis, kitModeChoices, switchKitMode, trackRulesOf, noEvolutionLabel, statBonusOf, hogyokuDamageOfSave, type SaveData, trackIdOf } from '../../game';
+import { basisChoices, upgradeTranscendentBlock, switchCombatBasis, kitModeChoices, switchKitMode, trackRulesOf, noEvolutionLabel, statBonusOf, type SaveData, trackIdOf } from '../../game';
 import { combatPowerOfSave, shownAtStat, statConvertNote, statConvertTarget, statusStatDisplay, statusStatSteps, statusHitStats } from '../../home';
 import { loadoutCarry } from '../../weapon';
 import { moreHint } from '../bha/itemUi';
@@ -17,14 +16,15 @@ import { lateParts, onScreenReattach } from '../bha/screenKeep';
 import { wornTitle } from '../../titleWear';
 import { titleName } from '../../data/titles';
 import { bonusLine } from '../hogyokuView';
-import { abilityParagraph, evoUniqueParagraph, evolutionColumns, transcendentTraitBlock, type EvoInvestNow } from '../evolutionPanel';
+import { evoInvestNowOf } from '../evoInvest';
+import { abilityParagraph, evoUniqueParagraph, evolutionColumns, transcendentTraitBlock } from '../evolutionPanel';
 import { button, h, icon, panel, seg } from '../bha/dom';
 import { powerRow } from '../bha/combatPower';
 import type { FactionConfig } from '../../engine/faction';
 import { lcdHead, lcdPage } from '../bha/lcdpage';
 import type { Device } from '../bha/device';
 import { evText, statRow, statsBlock, statusBlock } from '../bha/nest';
-import { applyEvolutionToParams, evCapsOf, effectiveCarry, kitActive, abilityEffectsOf, combatAbilitiesOf, currentStats, transcendentTraitEffects, evCounted, evTotal, playerElementsOf, refStatOf, zeroStats } from '../../engine/evolution';
+import { evCapsOf, effectiveCarry, kitActive, abilityEffectsOf, combatAbilitiesOf, currentStats, transcendentTraitEffects, evCounted, evTotal, playerElementsOf, refStatOf, zeroStats } from '../../engine/evolution';
 import { tryGetForm } from '../../data/evolution';
 import { ATTACK_CATEGORY_WORDS } from '../../data/hogyoku';
 import { STAT_IDS, formCategoryOf, type StatId } from '../../data/schema';
@@ -33,8 +33,7 @@ import { elementName, statName } from '../../data/elements';
 import { canRebirth } from '../../engine/rebirth';
 import { carryLine, rebirthMark } from '../rebirthView';
 import { elementDamagePct, elementDot, elementsMark } from '../bha/element';
-import { ELEMENT_DAMAGE_IDS, evoBlockLvOf } from '../../engine/combat';
-import { buildCombatParams } from '../../engine/absorb';
+import { ELEMENT_DAMAGE_IDS } from '../../engine/combat';
 import { logoMark } from '../bha/logo';
 import { bondStage, CARE_STATUS_NAMES, dyingLeftMs } from '../../engine/nest';
 import { BOND_STAGE_NAMES, careStatusShort, dyingClock } from '../bha/roomLogic';
@@ -75,20 +74,12 @@ export interface CareHandlers {
   onGear: () => void;
 }
 
-/** 상태 화면 고유 능력 설명의 지금 값 (C.535): 전투와 같은 재료(buildCombatParams + applyEvolutionToParams)로 effort·blockLv */
-function evoInvestNowOf(save: SaveData, factionId: string): EvoInvestNow {
-  const params = buildCombatParams(save.build, factionId);
-  applyEvolutionToParams(params, save.evolution, factionId, statBonusOf(save).total, save.training.completed, hogyokuDamageOfSave(save));
-  if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(save.nest, save.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)
-  return { effort: params.evo?.effort ?? 0, blockLv: params.evo ? evoBlockLvOf({ skills: params.skills ?? [], evo: params.evo }) : 0 };
-}
-
 export function careView(dev: Device, faction: FactionConfig, save: SaveData, title: string, persist: () => void, hd: CareHandlers): void {
   const n = save.nest;
   const RX = BALANCE.provisional.risk;
   const runs = save.runLog.runs;
   const sub = h('span');
-  sub.append('스토리 ', h('b', '', storyPlaceLabel(save.adventure?.last?.stage, faction.storyNames)), ' · 모험 ', h('b', '', String(runs.length)), '회 · 귀환 ', h('b', '', String(runs.filter((r) => r.outcome === 'returned').length)), ' · 패배 ', h('b', '', String(runs.filter((r) => r.outcome === 'defeated').length)));
+  sub.append('스토리 ', h('b', '', storyPlaceLabel(save.adventure?.last?.stage, faction.storyNames)), ' · 모험 ', h('b', '', String(runs.length)), '회 · 패배 ', h('b', '', String(runs.filter((r) => r.outcome === 'defeated').length)));
 
   const status = panel({ title: '상태' });
   status.setAttribute('aria-label', '상태');
@@ -144,16 +135,24 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
   // 단추는 칸을 덮는 투명 ⓘ(cellTip) 라 글자 폭을 먹지 않는다. 전체 설명은 제목 옆 ⓘ 그대로
   // 능력치 카드 = 같은 틀 (C.779, 사용자 2026-12-09 "스텟창 존나 중구난방됐네. 최대체력 이런거 장난치냐진짜"): 윗줄 = 이름(왼쪽) · 값 +노력치(오른쪽),
   // 아랫줄 = 환산 값(최대 체력·받는 피해·초당) 작게 오른쪽, 앞 '·' 없이. 환산 값이 없는 칸(힘·지능)도 아랫줄 자리를 비워 두어 모든 카드 높이가 같다
+  // 노력치가 세 자리면 이름·값·노력치가 한 줄에 안 들어가 겹친다 → 모든 카드의 노력치를 아랫줄 왼쪽으로 (카드 모양은 서로 같게)
+  const evBelow = [...statBox.querySelectorAll('.bha-ev')].some((e) => (e.textContent ?? '').length >= 4);
   [...statBox.children].forEach((row, i) => {
     const r = row as HTMLElement;
     const val = h('span', 'bha-care__val');
-    val.append(...r.querySelectorAll(':scope > .bha-statrow__value, :scope > .bha-ev'));
+    const ev = r.querySelector<HTMLElement>(':scope > .bha-ev');
+    val.append(...r.querySelectorAll(':scope > .bha-statrow__value'));
+    if (ev && !evBelow) val.append(ev);
     const real = r.querySelector<HTMLElement>(':scope > .bha-statrow__real');
     const sub = h('span', 'bha-care__sub');
     if (real) {
       real.textContent = (real.textContent ?? '').replace(/^·\s*/, '');
       sub.append(real);
     } else sub.append('\u00a0');
+    if (ev && evBelow) {
+      sub.classList.add('bha-care__sub--ev');
+      sub.prepend(ev);
+    }
     r.querySelector(':scope > .bha-statrow__name')?.after(val);
     r.append(sub);
     r.classList.add('bha-care__statcard');

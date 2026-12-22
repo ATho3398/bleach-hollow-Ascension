@@ -1,5 +1,6 @@
 // 세이브 데이터 구조 — SaveData·TrackData·SharedState 등 타입과 트랙 필드 목록
 
+import type { IdleLost } from '../engine/idle';
 import type { BuildState } from '../engine/absorb';
 import type { NestState } from '../engine/nest';
 import type { ExpeditionSnapshot } from '../engine/expedition';
@@ -297,4 +298,6 @@ export interface IdlePending {
   /** 쌓인 꺼 둔 시간 (합계 최대 maxHours) · 그중 자동 모험이 돈 시간(허기·쇠약 반영, 쌓을 때의 둥지 상태로) */
   hours: number;
   activeHours: number;
+  /** 덜 돈 시간의 까닭별 합 (쌓을 때 기록 — 없으면 까닭을 적지 않는다) */
+  lost?: IdleLost;
 }

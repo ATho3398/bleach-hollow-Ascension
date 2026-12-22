@@ -1,7 +1,7 @@
 // 고유 무기 세이브 동작 (GDD 9-1 v6.269, C.583 → v6.297 부위 4개 C.595): 부위 강화(골드 + 제련석) · 각인석 장착/빼기 · 제련석·각인석 얻기 · 전투에 싣는 장비 + 무기 합계.
 // 계산은 engine/weapon.ts, 이름은 종족 설정(weaponName·refineStoneName), 수치는 balance.ts provisional.weapon. 런 로그 weapon.
 import { BALANCE } from './config/balance';
-import { GEAR_GRADE_NAMES, GEAR_SLOTS } from './data/gear';
+import { GEAR_GRADES, GEAR_GRADE_NAMES, GEAR_SLOTS } from './data/gear';
 import { FACTIONS } from './data/factions';
 import type { FactionConfig } from './engine/faction';
 import { addUniqueFx, carryOfItems, findGear, type CarrySource, type GearCarry, type GearItem } from './engine/gear';
@@ -233,6 +233,13 @@ export function engraveName(stone: string, faction: Pick<FactionConfig, 'id'>): 
 }
 
 /** 각인석 등급 이름 (장비 등급 이름과 같다) */
+/** 각인석 고르기 순서: 높은 등급 → 강화 높은 것 → 같은 효과끼리 */
+export function engraveOrder(a: string, b: string): number {
+  const x = parseEngraveId(a), y = parseEngraveId(b);
+  if (!x || !y) return a.localeCompare(b);
+  return GEAR_GRADES.indexOf(y.grade) - GEAR_GRADES.indexOf(x.grade) || y.plus - x.plus || a.localeCompare(b);
+}
+
 export function engraveGradeName(stone: string): string {
   const p = parseEngraveId(stone);
   return p ? GEAR_GRADE_NAMES[p.grade] : '';

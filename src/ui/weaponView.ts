@@ -15,7 +15,8 @@ import { combatEvolutionOf } from '../engine/evolution';
 import { ENGRAVE_SLOTS, weaponCostBetween, weaponEnhanceCost, weaponMaxReachable, weaponPartStats, WEAPON_PARTS, WEAPON_SPOTS, type WeaponPart, type WeaponSpot } from '../engine/weapon';
 import { statConvertNote } from '../home';
 import type { SaveData } from '../game';
-import { enhanceWeapon, enhanceWeaponTo, engraveFillText, engraveGradeName, engraveName, setEngrave, weaponKeysOf, weaponPartText, withWeapon, WEAPON_MAX_LEVEL } from '../weapon';
+import { enhanceWeapon, enhanceWeaponTo, engraveFillText, engraveGradeName, engraveName, engraveOrder, setEngrave, weaponKeysOf, weaponPartText, withWeapon, WEAPON_MAX_LEVEL } from '../weapon';
+import { evoInvestNowOf } from './evoInvest';
 import { appendTextLines, evoUniqueLines } from './evolutionPanel';
 import { button, h, icon, seg } from './bha/dom';
 import { registerLayer } from './bha/overlayHost';
@@ -291,7 +292,7 @@ function weaponSilhouette(o: { onPart?: (p: WeaponSpot) => void; zoom?: WeaponSp
  *  지금 진화체의 고유 능력·특수 블록·해방(8-7). 길면 칸 안에서 스크롤 */
 export function weaponAbilityBox(faction: FactionConfig, save: SaveData): HTMLElement {
   const evo = combatEvolutionOf(save.evolution);
-  const ability = evoUniqueLines(evo.formId, faction.id, faction.liberation.name);
+  const ability = evoUniqueLines(evo.formId, faction.id, faction.liberation.name, evoInvestNowOf(save, faction.id));
   const box = h('section', 'bha-wpability');
   box.dataset.act = 'weapon-ability';
   box.setAttribute('aria-label', '무기 능력');
@@ -470,7 +471,7 @@ function engraveSlots(faction: FactionConfig, save: SaveData, changed: () => voi
 function pickEngraveStone(faction: FactionConfig, save: SaveData, slot: number, changed: () => void): void {
   if (save.activeExpedition != null) return void showToast({ eyebrow: faction.weaponName, title: '모험 중에는 바꿀 수 없습니다', meta: '' }, 0, 2400);
   const cur = save.weapon.engraves[slot] ?? null;
-  const owned = Object.entries(save.shared.engraves).filter(([id, n]) => n > 0 && id !== cur).sort(([a], [b]) => a.localeCompare(b));
+  const owned = Object.entries(save.shared.engraves).filter(([id, n]) => n > 0 && id !== cur).sort(([a], [b]) => engraveOrder(a, b));
   const options = [
     ...(cur ? [{ key: 'out', label: `빼기 — ${engraveName(cur, faction)}`, onPick: () => { if (setEngrave(save, slot, null)) changed(); } }] : []),
     ...owned.map(([id, n]) => ({ key: id, label: `${engraveName(id, faction)} (${engraveGradeName(id)}) ×${n}`, onPick: () => { if (setEngrave(save, slot, id)) changed(); } })),

@@ -38,7 +38,7 @@ export function setupPause(ctx: BattleCtx): void {
       ctx.overlayOpen = true; // 설정 레이어가 열려 있는 동안도 전투는 멈춰 있다
       settingsOverlay(() => (ctx.overlayOpen = false));
     } }));
-    if (opts.onQuit) actions.append(button({ label: '그만두기', variant: 'danger', icon: 'i-quit', onClick: () => { unregPause(); quit(); } }));
+    if (opts.onQuit) actions.append(button({ label: '그만두기', variant: 'danger', icon: 'i-quit', onClick: () => quit(() => unregPause()) }));
     // C.172 (GDD 100장 v5.220): 원정 전투는 [귀환] — 걷기 중간 귀환과 같은 확인 창(기본 선택 = 귀환하기), 아니요면 일시정지 그대로
     // 도중 귀환이 없는 모험 전투 (C.862): [귀환] 자리에 [포기] — 같은 크기·위치. 확인 창 문구 provisional
     if (opts.onGiveUp) actions.append(button({ label: '포기', icon: 'i-quit', onClick: () => {
@@ -66,7 +66,7 @@ export function setupPause(ctx: BattleCtx): void {
       ctx.overlayOpen = true;
       confirmDialog({
         title: '지금 귀환',
-        body: '이 전투는 패배로 치지 않습니다. 이번 바퀴 완주 보상은 없습니다.',
+        body: opts.returnBody ?? '이 전투는 패배로 치지 않습니다. 이번 바퀴 완주 보상은 없습니다.',
         yes: '귀환하기',
         no: '계속 싸우기',
         onYes: () => {

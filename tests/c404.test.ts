@@ -27,7 +27,7 @@ describe('241-B 1: 각본 전투 해방 안내 카드', () => {
     expect(ex.body).toContain('{libName}하면 블록이 더 빨리 나와유!'); // C.897 네루 말투
     expect(ex.body).not.toContain('공격 속도도 빨라진다');
     // C.522 점검D TOP 8: 옛 기대 '진화가 끝나 {libFullName}이(가) 되면' → 4단계 뒤 승급({ascName})을 마쳐야 레스렉시온/만해
-    expect(ex.body).toContain('4단계 뒤에 {ascName}까지 마쳐서 {libFullName}이(가) 되면 공격 속도도 빨라지고 진화체만의 효과도 생겨유'); // C.897
+    expect(ex.body).not.toContain('{libFullName}'); // 레스렉시온/만해 문장은 뺐다 (C.925 와 같은 뜻, 3차 검수 48)
     expect(uiSource('battleView')).toContain("libName: labels.liberation.name, libFullName: bf.liberation.name");
   });
 });

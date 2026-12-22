@@ -23,6 +23,8 @@ export interface ExpeditionViewHandlers {
   /** 입고 있는 스킨 id (GDD 26-5). 없으면 진화체 그림 */
   skinId?: string | null;
   /** 전투가 시작될 때: 전투 화면으로 넘어간다. 끝나면 호출자가 expeditionView 를 다시 부른다 */
+  /** 길 이름 대신 쓸 제목 (토벌전 = 작전 이름) */
+  title?: string;
   onBattle: (p: PendingBattle) => void;
   onEnded: () => void;
   /** 폭주(호로화)가 일어났을 때: 연출 화면을 보여주고 끝나면 resume 을 부른다 */

@@ -267,9 +267,9 @@ describe('스킨 데이터·세이브 (26-5)', () => {
     expect(SAVE_FORMAT_VERSION).toBeGreaterThanOrEqual(19);
     expect(m.meta.format).toBe(SAVE_FORMAT_VERSION);
     expect(m.skin).toBeNull();
-    m.shared.cosmetics.push('skin-grandfisher'); // C.60: 보유해야 입는다
-    equipSkin(m, 'grandfisher');
-    expect(migrateSave(JSON.parse(JSON.stringify(m)))!.skin).toBe('grandfisher');
+    m.shared.cosmetics.push('skin-carapace'); // C.60: 보유해야 입는다 (그랜드피셔는 그림이 없어 환불 — 3차 검수 10번)
+    equipSkin(m, 'carapace');
+    expect(migrateSave(JSON.parse(JSON.stringify(m)))!.skin).toBe('carapace');
     const bad = JSON.parse(JSON.stringify(m)) as Record<string, any>;
     bad.skin = 42;
     expect(migrateSave(bad)!.skin).toBeNull();

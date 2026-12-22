@@ -26,6 +26,7 @@ import { gearToastWanted } from '../../config/notify';
 import { gearDropText } from '../../inventory';
 import { withKitRiskName } from '../../engine/transcendKit';
 import { shownName } from '../displayName';
+import { RAID_RETURN_TEXT } from '../labels';
 import { battleBasis } from './labels';
 import type { AppCtx } from './ctx';
 
@@ -162,7 +163,7 @@ export function installBattle(ctx: AppCtx): void {
         ? { onReturn: () => {
           abortExpedition(exp);
           ctx.endExpedition(faction, exp);
-        } }
+        }, ...(exp.raid ? { returnBody: RAID_RETURN_TEXT } : {}) }
         : { onGiveUp: () => {
           // [포기] (C.862, 모험 종류 데이터 canGiveUp): 정산 = 옛 중간 귀환과 같음(사망 없음, 클리어 아님, 튜토리얼 완료 아님) + 컨디션 패널티(C.878, 튜토리얼 없음)
           abortExpedition(exp);

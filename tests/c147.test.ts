@@ -42,7 +42,7 @@ describe('92장 대기 모드 받을 보상', () => {
     const acc = accrueIdle(s, s.lastSeenAt + 6 * HOUR)!;
     expect(acc.awayHours).toBe(6);
     expect(acc.added).toBe(6);
-    expect(s.idlePending).toEqual({ from: 1_000_000, hours: 6, activeHours: 6 });
+    expect(s.idlePending).toMatchObject({ from: 1_000_000, hours: 6, activeHours: 6 }); // + lost(비운 동안 줄어든 것, 3차 검수 22)
     expect(s.shared.tradeCoins).toBe(gold0);
     expect(s.runLog.idle).toHaveLength(0);
     expect(idleBadge(s)).toBe('6시간');
@@ -120,7 +120,8 @@ describe('92장 대기 모드 받을 보상', () => {
     const s = played();
     accrueIdle(s, s.lastSeenAt + 5 * HOUR);
     const m = migrateSave(JSON.parse(JSON.stringify(s)))!;
-    expect(m.idlePending).toEqual({ from: 1_000_000, hours: 5, activeHours: 5 });
+    expect(m.idlePending).toEqual(s.idlePending);
+    expect(m.idlePending).toMatchObject({ from: 1_000_000, hours: 5, activeHours: 5 });
     expect(sanitizeIdlePending({ from: 1, hours: 99, activeHours: 99 })).toEqual({ from: 1, hours: 24, activeHours: 24 });
     expect(sanitizeIdlePending({ from: 1, hours: -1, activeHours: 1 })).toBeNull();
     expect(sanitizeIdlePending('x')).toBeNull();

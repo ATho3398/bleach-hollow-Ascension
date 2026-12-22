@@ -306,7 +306,7 @@
 .bha-room__changerow > .bha-chip { gap: var(--bha-sp-2); /* C.782: 이름↔값 2px → 4px(글자 붙음) */ padding: 0 var(--bha-sp-3) 0 var(--bha-sp-2); min-height: 0; line-height: 1.35; background: var(--bha-scene-box); }
 /* 행동 글 (209장 4-1): 칩 왼쪽 같은 줄, 칩과 같은 높이·바탕, 짧게 말줄임 */
 .bha-room__changesay {
-  max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 var(--bha-sp-3);
+  max-width: 15em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 var(--bha-sp-3);
   font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); line-height: 1.35; color: var(--bha-text-1);
   background: var(--bha-scene-box); border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-pill);
 }
@@ -475,6 +475,8 @@
 .bha-pet.is-placing { visibility: hidden; } /* 자리 잡기 전에는 숨김 (C.819 — 방에 올 때 순간이동하던 것) */
 /* 효과 칸 = 한 줄(16px) 자리. C.914 (사용자 2026-12-17 "특식이랑 일반식 식사칸에서 ui 위치 다른데 이거도 체크"): 옛 C.823 특식 줄 전용 값(그림 51×48 · 효과 2줄 자리)을 지워
    특식·일반·보급 줄이 같은 칸 배치(그림 68×64 · 이름 · 효과 1줄) — 효과가 많은 칸도 한 줄에 들도록 칩 사이를 좁히고 줄바꿈하지 않는다(칸 높이 = 일반 줄 그대로) */
+/* 효과 4개짜리 칸(특식)은 한 줄에 다 들도록 그 칸만 넓힌다 — 줄 높이·다른 칸 폭은 그대로 */
+.bha-homedock__foodrow .bha-homedock__food:has(.bha-homedock__foodfx > :nth-child(4)) { flex-basis: auto; min-width: calc((100% - 5 * var(--bha-sp-2)) / 5.5); }
 .bha-homedock__foodfx { min-height: var(--bha-sp-6); flex-wrap: nowrap; column-gap: var(--bha-sp-1); white-space: nowrap; }
 /* ── 홈 왼쪽 위 고정 HUD (레이아웃 L8 A, GDD 14-4 v6.604 — 사용자 2026-12-17 "A로 해 우라하라 위치 옮기고."):
    옛 머리 위 상태 박스(C.281) + 발밑 [이름][체력 막대](C.872)를 합친 박스 하나 — 위에서 [이름 · n단계] / 전투력 / 체력·배부름·컨디션·리스크 막대 4줄 / (있으면) 상태이상 이름 칩 한 줄.
@@ -489,7 +491,7 @@
   grid-column: 1 / -1; display: flex; align-items: baseline; gap: var(--bha-sp-2); min-width: 0; margin-right: calc(-1 * var(--bha-sp-6));
   white-space: nowrap; overflow: hidden; line-height: 1.2; text-align: left;
 }
-.bha-room__hudname > .bha-room__footname { flex: 0 1 auto; text-align: left; font-size: var(--bha-fs-sm); }
+.bha-room__hudname > .bha-room__footname { flex: 0 1 auto; max-width: none; text-align: left; font-size: var(--bha-fs-sm); }
 .bha-room__hudname > .bha-room__footname.is-small { font-size: var(--bha-fs-xs); }
 .bha-room__hudstage { flex: none; font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); color: var(--bha-text-2); }
 .bha-room__hudhp > .bha-room__gaugenum { white-space: nowrap; }

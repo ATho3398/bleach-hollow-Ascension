@@ -250,6 +250,8 @@
 
 /* 자동 진행 중 전투 잠금 (GDD 6-17 자동, C.732): 화면 전체 투명 덮개(누름을 삼킨다) + 스킬창 위 '자동 진행 중' [중지]. 스킬창·머리 버튼은 흐림 */
 .bha-battle-autolock { position: absolute; inset: 0; z-index: var(--bha-z-modal); display: flex; justify-content: center; align-items: flex-end; padding-bottom: var(--bha-sp-6); }
+/* 앱을 나갔다 와서 멈춘 동안은 일시정지 창이 보이고 눌리게 막을 치운다 ([계속]이면 다시 자동 진행) */
+.bha-battle.is-paused > .bha-battle-autolock { display: none; }
 .bha-battle.is-autorun .bha-skillpanel,
 .bha-battle.is-autorun .bha-v2bar > button { opacity: 0.45; }
 /* C.782 (글자 붙음 검사): 체력 '108 / 108'·남은 시간 '3600 초' 숫자와 뒤 글자 사이 4px 이상 */

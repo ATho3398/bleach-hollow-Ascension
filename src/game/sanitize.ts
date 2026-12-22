@@ -22,8 +22,9 @@ import { FOOD_IDS } from '../engine/faction';
 import { parseGender } from '../engine/gender';
 import { sanitizeEndless } from '../engine/endless';
 import { sanitizeAdventure } from '../engine/adventure';
-import { canWear, mergedTierLook, validModelLook } from '../data/skins';
+import { canWear, getSkin, mergedTierLook, validModelLook } from '../data/skins';
 import { WEAPON_KINDS } from '../data/art/rig/pose';
+import { skinHasArt } from '../data/art/manifest';
 import { statSum, sanitizeRebirth } from '../engine/rebirth';
 import { sanitizeTraining } from '../engine/training';
 import { getCosmetic, skinItemId, WEAR_CATEGORIES } from '../data/shop';
@@ -34,7 +35,7 @@ import { sanitizeTilePresets } from '../tilePresets';
 import { type HogyokuState, SCREEN_KEYS, type SaveData, type SlotSettingsData, type TileStock, type TrackKey, type TranscendentEntry, type WearState } from './types';
 import { cloneBuildOf, isRec, nonNegInt } from './util';
 import { sanitizeMazeMemory, sanitizeTower } from './account';
-import { sanitizeDifficulty, trackRulesOf } from './tracks';
+import { allTracks, forEachTrack, sanitizeDifficulty, trackRulesOf } from './tracks';
 import { newTileStock } from './create';
 import { applyTrackRiskFloor } from './care';
 
@@ -77,6 +78,25 @@ export function repairRunLog(log: RunLog): void {
   if (!Array.isArray(log.tiers.evolutions)) log.tiers.evolutions = [];
   if (!Array.isArray(log.tiers.deferrals)) log.tiers.deferrals = []; // C.497 (형식 92)
   if (!Array.isArray(log.tiers.cancels)) log.tiers.cancels = []; // C.568 (형식 101)
+}
+
+/** 환불 기록의 품목 id 앞말 (runLog.shopPurchases, 값은 음수) */
+export const REFUND_PREFIX = 'refund:';
+
+/** 그림이 없어 판매를 멈춘 스킨을 산 사람에게 산 값의 영옥을 돌려준다 (GDD 15절 — 마스터 2026-12-22, provisional). 보유에서 빼므로 한 번만 일어난다 */
+export function refundArtlessSkins(save: SaveData, nowMs: number = Date.now(), files?: readonly string[]): number {
+  let total = 0;
+  for (const id of save.shared.cosmetics.filter((x) => getCosmetic(x)?.category === 'skin')) {
+    const look = getCosmetic(id)!.look;
+    if (getSkin(look)?.startOnly || skinHasArt(look, undefined, files)) continue; // 시작·진화 외형은 파는 물건이 아니다
+    const paid = allTracks(save).flatMap((t) => (Array.isArray(t.runLog.shopPurchases) ? t.runLog.shopPurchases : [])).find((p) => p.itemId === id)?.price ?? BALANCE.shop.skinPrice; // 합체로 기록이 지워졌으면 파는 값
+    save.shared.cosmetics = save.shared.cosmetics.filter((x) => x !== id);
+    save.shared.jade += paid;
+    (save.runLog.shopPurchases ??= []).push({ at: nowMs, factionId: save.factionId, itemId: `${REFUND_PREFIX}${id}`, currency: 'jade', price: -paid });
+    forEachTrack(save, (t) => { if (t.skin === look) t.skin = null; });
+    total += paid;
+  }
+  return total;
 }
 
 /** 블록 보유·칸 보정 (지금 트랙·쉬는 트랙 공통): 메인 잠금 표시·속성 강화 횟수·없앤 칸·노멀 블록 */

@@ -119,7 +119,7 @@ describe('81장 원정 도중 [귀환하기]', () => {
     const src = uiSource('expeditionView');
     expect(src).toContain("label: '귀환하기'");
     expect(src).toContain("title: '지금 귀환'");
-    expect(src).toContain("body: '이번 바퀴 완주 보상은 없습니다'");
+    expect(src).toContain("exp.raid ? RAID_RETURN_TEXT : '이번 바퀴 완주 보상은 없습니다'");
     expect(src).toContain('    syncAbortBtn();'); expect(src).toContain("abortBtn.classList.toggle('is-vacant', !ok);"); // C.744: canAbort + 바퀴 끝·휴식 귀환/계속 창
     expect(uiSource('app')).toContain("exp.endReason === 'abort'");
   });

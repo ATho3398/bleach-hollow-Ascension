@@ -24,8 +24,19 @@ export function setupFloats(ctx: BattleCtx): void {
   const { s, bf, labels, p, enemy, top, overTierName, fx, isBoss, foe, heroArt, hero, heroAnim, foeAnim, enemyHp, floats, log, arena, fxFlash, fxLayer, flashVoid, scripted } = ctx;
   // ── 사건 로그 · 플로팅 숫자 · 번쩍임 ──
   const lines: HTMLElement[] = [];
+  let lastLine: { text: string; n: number; node: HTMLElement } | null = null;
   const say = (line: LogLine) => {
+    // 같은 글이 이어지면 새 줄 대신 '×n' — 발동 글이 피해·해방 기록을 밀어내지 않게
+    if (lastLine && lastLine.text === line.text && lastLine.node.isConnected) {
+      lastLine.n++;
+      const next = logLineEl(line.role, line.icon, `${line.text} ×${lastLine.n}`);
+      lastLine.node.replaceWith(next);
+      lines[lines.indexOf(lastLine.node)] = next;
+      lastLine.node = next;
+      return;
+    }
     const node = logLineEl(line.role, line.icon, line.text);
+    lastLine = { text: line.text, n: 1, node };
     log.append(node);
     lines.push(node);
     while (lines.length > BATTLE_LOG_MAX) lines.shift()!.remove();

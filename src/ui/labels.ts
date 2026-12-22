@@ -130,10 +130,10 @@ export function tileHint(t: TerrainTileDef, factionId = ''): string {
   const T = BALANCE.provisional.tiles;
   if (e.type === 'spawn' && e.hunter) base = `강적보다 센 사냥꾼 1마리 (체력 ×${T.hunter.hpMult}·공격 ×${T.hunter.attackMult}) · 이기면 ${absorbWord(factionId)} 후보 ×${T.hunter.absorbCandidateMult}`;
   else if (e.type === 'spawn') base = e.enemyClass === 'elite' ? '강적 출현 + 좋은 보상' : '약한 적 출현';
-  else if (e.type === 'rest' && e.spring) base = `회복 없음 · 리스크 −${T.spring.riskRelief} · 시간 소모`;
+  else if (e.type === 'rest' && e.spring) base = `회복 없음 · ${gaugeName(factionId)} −${T.spring.riskRelief * (t.upgradeOf ? (TV.upgrade[t.kind] as VariantMods).restMult ?? 1 : 1)} · 시간 소모`;
   // 휴식 칸 (GDD 210장 1, C.355): 배부름·컨디션·체력 = 최대치의 15% (바퀴마다 줄어듦), 리스크 내림 없음
   else if (e.type === 'rest') base = `배부름·컨디션·체력 ${Math.round(BALANCE.provisional.expedition.restRecover.base * 100)}% 회복(바퀴마다 줄어듦) · 시간 소모`;
-  else if (e.type === 'event') return eventHint(e.event);
+  else if (e.type === 'event') return eventHint(e.event, factionId);
   else if (e.type === 'echo') return '바로 앞 칸 타일의 효과를 한 번 더 · 앞 칸이 빈 칸·메아리면 효과 없음';
   else {
     base = {
@@ -147,12 +147,18 @@ export function tileHint(t: TerrainTileDef, factionId = ''): string {
   return t.upgradeOf ? `${base} · 상위: ${variantModsText(TV.upgrade[t.kind] as VariantMods, factionId).join(' · ')}` : base;
 }
 
+/** 그 종족의 게이지 이름 (종족을 모르면 공통 말) */
+const gaugeName = (factionId: string): string => FACTIONS.find((f) => f.id === factionId)?.riskGaugeName ?? '리스크';
+
+/** 토벌전 도중 [귀환] 확인 글 */
+export const RAID_RETURN_TEXT = '보상이 없고, 쓴 입장권은 돌아오지 않습니다.';
+
 /** 이벤트 타일 한 줄 설명 (GDD 25-5 ③, 수치는 BALANCE 에서) */
-export function eventHint(ev: TileEvent): string {
+export function eventHint(ev: TileEvent, factionId = ''): string {
   const E = TV.events;
   return {
     merchant: '골드로 음식·타일 1개', // 사라짐 설명 삭제 (C.720 — 검수 1208 #9)
-    altar: `리스크 +${E.altar.risk} 대신 장착 블록 하나 위력 +${Math.round(E.altar.traitPower * 100)}% (이번 모험) · 한 번`,
+    altar: `${gaugeName(factionId)} +${E.altar.risk} 대신 장착 블록 하나 위력 +${Math.round(E.altar.traitPower * 100)}% (이번 모험) · 한 번`,
     treasure: `희귀 음식 1개 또는 골드 ${numText(E.treasure.gold[0])}~${numText(E.treasure.gold[1])} · 한 번`,
     trap: `다음 전투 시작 체력 −${Math.round((1 - E.trap.startHpFraction) * 100)}%, 이기면 보상 ×${E.trap.rewardMult} · 한 번`,
     crossroads: `둘 중 하나: 다음 전투 보호막 ${Math.round(E.crossroads.shield * 100)}% / 골드 ${numText(E.crossroads.gold)} · 한 번`,
@@ -179,7 +185,7 @@ export function variantModsText(m: VariantMods, factionId = ''): string[] {
   if (m.absorbBonus) out.push(`${absorbWord(factionId)} 후보 +${m.absorbBonus}`);
   if (m.restMult !== undefined) out.push(`휴식 회복 ×${m.restMult}`);
   if (m.nextShield) out.push(`다음 전투 보호막 ${Math.round(m.nextShield * 100)}%`);
-  if (m.riskOnce) out.push(`리스크 ${m.riskOnce > 0 ? '+' : '−'}${Math.abs(m.riskOnce)}`);
+  if (m.riskOnce) out.push(`${gaugeName(factionId)} ${m.riskOnce > 0 ? '+' : '−'}${Math.abs(m.riskOnce)}`);
   if (m.hungerMult !== undefined) out.push(`배고파지는 속도 ×${m.hungerMult}`);
   if (m.eliteSoulBonus) out.push(`강적 처치 ${HOGYOKU_MATERIAL_NAMES.soul} +${m.eliteSoulBonus}`);
   if (m.envMult !== undefined) out.push(`효과 ×${m.envMult}`);

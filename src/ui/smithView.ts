@@ -26,6 +26,9 @@ import { showToast } from './bha/nest';
 import { pickDialog } from './pickDialog';
 import { confirmDialog } from './confirmDialog';
 
+/** 제작 뒤 이만큼(ms) 누름이 멎어야 다음 카드가 열린다 */
+const AFTER_CRAFT_MS = 800;
+
 type SmithTab = 'gear' | 'item';
 const ui: { tab: SmithTab } = { tab: 'gear' };
 const TAB_NAMES: Record<SmithTab, string> = { gear: '장비 제작', item: '소모품 제작' };
@@ -40,7 +43,17 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
   const title = marketOf(faction).props.smith;
   const locked = (): string | null => (save.activeExpedition != null ? '모험 중에는 할 수 없습니다' : null);
 
+  // 제작 직후 같은 자리를 연달아 누르면 창이 닫힌 뒤의 카드가 열리고 그 [제작]까지 눌렸다 → 마지막 누름에서 AFTER_CRAFT_MS 가 지나야 카드가 열린다
+  let quietUntil = 0;
+  const crafted = () => { quietUntil = performance.now() + AFTER_CRAFT_MS; };
+  const quiet = () => {
+    if (performance.now() >= quietUntil) return false;
+    crafted();
+    return true;
+  };
+
   const openLegend = (id: string) => {
+    if (quiet()) return;
     const def = SMITH_LEGENDS.find((l) => l.id === id)!;
     const star = craftStar(save);
     const c = craftCost(def);
@@ -58,6 +71,7 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
       key: 'craft', label: () => `제작 · 골드 ${numText(c.gold)}`, variant: 'primary', disabled: block !== null, note: block ?? undefined,
       onClick: () => {
         const r = craftLegend(save, def.id);
+        crafted();
         close();
         if (!r.ok) return void showToast({ eyebrow: title, title: '만들 수 없습니다', meta: r.reason }, 0, 2600);
         checkTitles(save, 'craft'); // 전설 제작이 조건인 칭호 (GDD 11-3)
@@ -72,6 +86,7 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
 
   /** 설계도 제작 상세 (C.681): 영웅 장비 1개 — 옵션 종류 = 설계도, 값만 굴림 */
   const openBlueprint = (id: string) => {
+    if (quiet()) return;
     const c = blueprintCost(id)!;
     let close: () => void = () => {};
     const block = locked() ?? costBlock(save, { ...c.mats, [id]: 1 }, c.gold);
@@ -83,6 +98,7 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
         key: 'craft', label: () => `제작 · 골드 ${numText(c.gold)}`, variant: 'primary', disabled: block !== null, note: block ?? undefined,
         onClick: () => {
           const r = craftBlueprint(save, id);
+          crafted();
           close();
           if (!r.ok) return void showToast({ eyebrow: title, title: '만들 수 없습니다', meta: r.reason }, 0, 2600);
           hd.persist();
@@ -95,6 +111,7 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
 
   /** 설계도 교환: 3장을 차례로 고른 뒤 확인 (첫 번째로 고른 설계도는 결과에서 빠진다) */
   const openExchange = () => {
+    if (quiet()) return;
     const block = locked();
     if (block) return void showToast({ eyebrow: title, title: '설계도 교환', meta: block }, 0, 2400);
     const picks: string[] = [];

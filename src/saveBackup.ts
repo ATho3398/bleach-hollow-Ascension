@@ -11,7 +11,7 @@ export const BACKUP_KEY = slotBackupKey(1);
 export type ImportFailure = 'empty' | 'not-json' | 'not-save' | 'newer' | 'old' | 'corrupt' | 'faction';
 
 export const IMPORT_FAILURE_TEXT: Record<ImportFailure, string> = {
-  empty: '붙여넣은 내용이 비어 있습니다.',
+  empty: '내용이 비어 있어 세이브로 읽을 수 없습니다.',
   'not-json': '세이브 글이 아니라 읽을 수 없습니다.',
   'not-save': '필요한 항목이 없어 세이브 파일로 읽을 수 없습니다.',
   newer: '더 새로운 버전의 세이브라 이 버전에서는 열 수 없습니다.',

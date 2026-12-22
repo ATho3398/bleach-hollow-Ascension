@@ -53,8 +53,8 @@
 .bha-foefaces--stage .bha-foefaces__cell > .bha-eldot { position: absolute; right: 0; bottom: 0; }
 .bha-foefaces__art { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
 .bha-foefaces__art img { width: 100%; height: 100%; object-fit: contain; }
-/* 스테이지 창 위에서 연 적 정보 창은 그 위로 (스테이지 창 = 공용 확인 창 층) */
-.bha-lcd .bha-overlay.bha-chmap__dialog ~ .bha-overlay.bha-itemdialog { z-index: calc(var(--bha-z-tutorial) + 2); }
+/* 스테이지 창 위에서 연 적 정보 창·타일 고르기 창은 그 위로 (스테이지 창 = 공용 확인 창 층) */
+.bha-lcd .bha-overlay.bha-chmap__dialog ~ .bha-overlay:is(.bha-itemdialog, .bha-tpick) { z-index: calc(var(--bha-z-tutorial) + 2); }
 /* 어려움 모험 (v6.423): 지도 테두리·띠·창에 위험색 표지 */
 .bha-lcd .bha-app.bha-chmap.is-hard .bha-chmap__left { box-shadow: 0 0 0 2px var(--bha-danger), inset 0 1px 0 var(--bha-hi); }
 .bha-lcd .bha-app.bha-chmap.is-hard .bha-chmap__strip { box-shadow: 0 0 0 2px var(--bha-danger), inset 0 1px 0 var(--bha-hi); }
@@ -80,7 +80,7 @@
 .bha-tslots__slot { width: 40px; height: 40px; padding: 0; border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-3); color: var(--bha-text-2); cursor: pointer; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .bha-tslots__slot.is-on { box-shadow: inset 0 0 0 2px var(--tile); background: var(--bha-bg-0); }
 /* 잠김 (C.896): 칸 5개 자리(같은 폭·높이 40)를 가로 바 하나로 가림 — 자동 진행 칸 잠김 판(.bha-autorun__lock)과 같은 색·글자 */
-.bha-tslots__lock { width: calc(5 * 40px + 4 * var(--bha-sp-1)); height: 40px; display: flex; align-items: center; justify-content: center; gap: var(--bha-sp-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-2); box-shadow: inset 0 0 0 1px var(--bha-line-2); color: var(--bha-text-2); font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-bold); cursor: not-allowed; }
+.bha-tslots__lock { width: calc(5 * 40px + 4 * var(--bha-sp-1)); height: 40px; box-sizing: border-box; padding: 0 var(--bha-sp-4); display: flex; align-items: center; justify-content: center; gap: var(--bha-sp-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-2); box-shadow: inset 0 0 0 1px var(--bha-line-2); color: var(--bha-text-2); font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); cursor: not-allowed; }
 .bha-tslots__plus { font-size: var(--bha-fs-lg); font-weight: var(--bha-fw-bold); line-height: 1; }
 /* 자동 진행 설정 칸 (공용 autoRunPanel): 잠김 = 같은 자리 흐림 */
 .bha-autorun { display: flex; flex-direction: column; gap: var(--bha-sp-2); min-width: 0; }

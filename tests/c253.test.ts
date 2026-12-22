@@ -13,7 +13,7 @@ describe('C.253 장소 그림 점검', () => {
   });
   it('월드맵·시장 캐릭터는 장소 그림 앞(z 2)', () => {
     expect(read('src/ui/bha/worldmap.css')).toMatch(/\.bha-worldmap__char \{[^}]*z-index: 2;/);
-    expect(read('src/ui/bha/market.css')).toContain('.bha-market__char { z-index: 2; }');
+    expect(read('src/ui/bha/market.css')).toContain('.bha-market__char { z-index: 2; ');
   });
   it("C.868: 월드맵 시장 '상인' 글 배지 대신 시장 그림 왼쪽 위 우라하라 얼굴 · 시장 우라하라 '왔다' 배지 없음", () => {
     const wm = read('src/ui/worldMapView.ts');

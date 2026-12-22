@@ -80,7 +80,7 @@ describe('160장 5~7 상태 화면', () => {
     expect(css).toContain('.bha-ev { font-size: var(--bha-fs-lg); font-weight: var(--bha-fw-heavy);');
     const nest = read('src/ui/bha/nest.ts');
     expect(nest).toContain('const t = evText(extra);'); // C.576: 계승 괄호 표기 + 읽어 주는 이름
-    for (const p of ['src/ui/lcdScreens.ts', 'src/ui/rebirthView.ts']) expect(p.endsWith('/lcdScreens.ts') ? uiSource('lcdScreens') : read(p)).toContain('evText(');
+    expect(uiSource('lcdScreens')).toContain('evText('); // 환생 확인은 능력치마다 한 칸(statGainGrid, 3차 검수 20)
     expect(read('src/ui/trainingView.ts')).toContain('evChipRow(faction.id'); // C.634: 수련 결과 노력치 = 결산·탑과 같은 칩 (옛 evText 글 줄)
   });
   it('능력치 줄 누름 펼침 없음 → 능력치 ⓘ 창에 능력치별 한 줄 (165장 2: 기본 n%·머리 줄 없음)', () => {

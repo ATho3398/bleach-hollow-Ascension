@@ -116,7 +116,7 @@ export function settleEndless(s: EndlessState, level: number, laps: number, boss
   const key = String(d);
   const prev = s.levels[key];
   const wasClear = isEndlessClear(prev);
-  const best = !prev || laps > prev.laps;
+  const best = (laps > 1 || boss > 0) && (!prev || laps > prev.laps || boss > prev.boss); // 1바퀴도 못 마치고 보스도 못 이긴 모험은 '최고 기록'이라고 하지 않는다 (laps = 지금 도는 바퀴)
   const next: EndlessLevelRecord = { laps: Math.max(prev?.laps ?? 0, Math.max(1, Math.floor(laps))), boss: Math.max(prev?.boss ?? 0, Math.max(0, Math.floor(boss))) };
   s.levels[key] = next;
   const firstClear = !wasClear && isEndlessClear(next);

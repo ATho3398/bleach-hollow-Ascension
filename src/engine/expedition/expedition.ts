@@ -461,6 +461,8 @@ export interface BranchRun {
   dungeon: string | null;
   /** 고정 던전에서 전에 간 칸 (지도에 보임 — 세이브 mazeMemory 에서) */
   known: string[];
+  /** 가져간 타일 중 확정으로 나온 하나 (모험 전체에서 1번 — 무한 모험은 첫 바퀴 안에). 없으면 아직 */
+  sure?: string;
   /** 이벤트 칸에서 나온 특수 방(타일 id, 상위 방은 "-plus", 순서 — C.611 런 로그). 옛 중간 저장엔 없다 */
   rooms?: string[];
   /** 밟은 보급 칸 수 (튜토리얼 미로 — C.611). 옛 중간 저장엔 없다 */
@@ -736,6 +738,7 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
 const BRANCH_SEED_SALT = 0x3c6ef372;
 const BRANCH_AUTO_SALT = 0x6a09e667;
 const BRANCH_EVENT_SALT = 0x510e527f;
+const BRANCH_SURE_SALT = 0x1f83d9ab;
 const STAGE_BOSS_SALT = 0x9b05688c;
 const STAGE_LAP_SALT = 0x85ebca6b;
 
@@ -941,7 +944,8 @@ export function pickBranchTiles(exp: ExpeditionState, ids: readonly string[]): P
   if (ids.length > max) return { ok: false, reason: `타일은 최대 ${max}개` };
   // 이벤트 칸이 없는 미로(스토리 1챕터 고정 맵 등 — 데이터)에는 타일을 가져가지 않는다: 쓸 곳이 없는데 출발하면 사라지는 소모품이라서 (C.900)
   const m0 = branchMapOf(exp);
-  if (m0 && !Object.values(m0.cells).some((c) => c.kind === 'event')) {
+  // 무한 모험은 바퀴마다 새 미로고 확정 타일이 빈 길에도 나오므로(sureRoom) 첫 미로에 이벤트 칸이 없어도 가져간다
+  if (m0 && stageModeOf(exp) !== 'endless' && !Object.values(m0.cells).some((c) => c.kind === 'event')) {
     b.picked = [];
     return { ok: true };
   }
@@ -1048,6 +1052,37 @@ function drawRoom(exp: ExpeditionState, b: BranchRun): string {
   return grade.has(getTile(pick).kind) ? (upgradeIdOf(pick) ?? pick) : pick;
 }
 
+/** 이 칸 뒤로 이벤트 칸도 빈 길도 없이 끝방에 닿는 길이 하나라도 있나 = 가져간 타일을 확정으로 내놓을 마지막 자리인가 */
+function lastRoomSpot(m: Pick<Maze, 'cells' | 'goal'>, id: string): boolean {
+  const seen = new Set<string>();
+  const stack = [...m.cells[id]!.next];
+  while (stack.length > 0) {
+    const at = stack.pop()!;
+    if (at === m.goal) return true;
+    if (seen.has(at)) continue;
+    seen.add(at);
+    const c = m.cells[at]!;
+    if (c.kind === 'event' || c.kind === 'path') continue; // 이 길로 가면 거기서 나온다
+    stack.push(...c.next);
+  }
+  return false;
+}
+
+/** 아직 안 나온 확정 타일이 이 칸에서 나오나: 이벤트 칸이거나, 비켜 가는 길의 마지막 자리 */
+export function sureSpot(m: Pick<Maze, 'cells' | 'goal'>, id: string): boolean {
+  const kind = m.cells[id]!.kind;
+  return kind === 'event' || ((kind === 'path' || kind === 'battle') && lastRoomSpot(m, id));
+}
+
+/** 가져간 타일 중 하나는 반드시 (GDD 6-17): 처음 밟는 이벤트 칸이 그 방이 된다. 이벤트 칸을 비켜 가는 길이면 그 길의 마지막 빈 길(빈 길이 하나도 없으면 일반 전투 칸)이 바뀐다.
+ *  무엇이 나올지는 원정 시드 난수, 두 번째 이벤트 칸부터는 원래 확률(drawRoom) */
+function sureRoom(exp: ExpeditionState, m: Maze, b: BranchRun, id: string): string | null {
+  if (b.sure || b.picked.length === 0 || !sureSpot(m, id)) return null;
+  const pick = b.picked[nextInt(createRng((exp.seed ^ b.seed ^ BRANCH_SURE_SALT) >>> 0), b.picked.length)]!;
+  b.sure = pick;
+  return BALANCE.provisional.maze.rooms.boostByKind[getTile(pick).kind]?.grade ? (upgradeIdOf(pick) ?? pick) : pick;
+}
+
 /** 미로 칸으로 한 걸음 (칸 = 걸음: 진화 걸음·배고픔·시간) → 칸 내용대로: 빈 길 = 이동 · 전투·강적 · 휴식 · 보물(보물 이벤트) · 이벤트(고른 타일 하나) ·
  *  체크포인트(귀환/계속 창) · 출구(클리어) · 보스 */
 function enterMazeCell(exp: ExpeditionState, id: string, meet?: WandererMeetCtx): StepEvent | null {
@@ -1072,7 +1107,8 @@ function enterMazeCell(exp: ExpeditionState, id: string, meet?: WandererMeetCtx)
   const cell = Math.min(EX.loopTiles - 1, step);
   exp.pos = cell;
   rollWandererAt(exp, step, meet);
-  switch (node.kind) {
+  const sure = sureRoom(exp, m, b, id);
+  switch (sure ? 'event' : node.kind) {
     case 'battle': return startBattleAt(exp, cell, 'normal', false, null, null, false);
     case 'elite': return startBattleAt(exp, cell, 'elite', false, null, null, false);
     case 'rest':
@@ -1121,7 +1157,7 @@ function enterMazeCell(exp: ExpeditionState, id: string, meet?: WandererMeetCtx)
     case 'event': {
       // 이벤트 칸 = 특수 방 (GDD 6-17 v6.314 '모험 타일 = 소모품', C.611): 타일이 없어도 기본 특수 방 표(maze.rooms.base)에서 나온다.
       // 가져간 타일 = 그 종류 방이 더 잘 나오게(가중치 +chance) · 상위 타일이 있는 종류(사냥 무리·강적 소굴·환경·휴식)는 그 종류 방이 나오면 상위("+") 방으로(grade)
-      const tid = drawRoom(exp, b);
+      const tid = sure ?? drawRoom(exp, b);
       b.rooms = [...(b.rooms ?? []), tid];
       const tile = getTile(tid);
       if (tile.effect.type === 'event') {

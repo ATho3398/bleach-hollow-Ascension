@@ -48,7 +48,7 @@ describe('127장 2·3 화면 연결 (app.ts)', () => {
   const app = uiSource('app');
   it('월드맵 시장 → 시장 화면, 안의 온천·상점·우라하라 창 (C.215: 방 장터 물건 폐기)', () => {
     expect(app).toContain("onMarket: () => { worldAt = 'market'; openMarket(faction, s); }");
-    expect(app).toContain("open('market', () => marketView(");
+    expect(app).toMatch(/=> marketView\([\s\S]*open\('market', \(\) => \{/);
     expect(app).toContain("mode: 'wanderer'");
   });
   it('C.549 (GDD 5-5): 우라하라 도착 노란 알림은 없앴다 — 마주침 확인 창 + 머리 줄 남은 시간 칩', () => {

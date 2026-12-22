@@ -92,7 +92,9 @@ export function gachaOdds(save: Pick<SaveData, 'shared' | 'factionId' | 'tiles'>
       const first = save.tiles.draws === 0 ? Object.entries(tileDrawOdds(fid, true)) : [];
       const sureTile = sureText(TILE_DRAW_GROUP_NAMES[Object.keys(GACHA_BALL_TILE_GROUPS).find((g) => GACHA_BALL_TILE_GROUPS[g] === BALANCE.provisional.gacha.sure.tier)!]!);
       const sure = first.length === 1 ? first[0]![0] : null; // 첫 뽑기 확정 묶음
-      return sure ? noted(parts, `첫 뽑기 1회는 ${TILE_DRAW_GROUP_NAMES[sure] ?? sure} 타일 확정 · ${sureTile}`) : noted(parts, sureTile);
+      // 확정 안내는 그 묶음 제목 아래에 (첫 묶음 '기본'에 붙으면 기본이 확정인 것처럼 읽힌다)
+      const groups = Object.keys(tileDrawOdds(fid, false));
+      return noted(parts, sureTile).map((x, i) => (groups[i] === sure ? { ...x, note: `첫 뽑기 1회는 ${TILE_DRAW_GROUP_NAMES[sure!] ?? sure} 타일 확정` } : x));
     }
     case 'traitDraw': {
       const odds = weightOdds(BALANCE.provisional.gacha.traitTiers);

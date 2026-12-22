@@ -112,12 +112,14 @@ export function statusMarksOf(s: CombatState, factionId = '*'): StatusMark[] {
     if (eb && left > 0) out.push(mark('evadeBuff', String(Math.ceil(left)), `${STATUS_MARK_DEFS.evadeBuff.name} — 치명 확률 +${pct(eb.critChance)}%p · 치명 피해 +${pct(eb.critDamage)}% (${left.toFixed(1)}초)`));
   }
   // 물공 블록·특성 상태 (GDD 49장, C.103)
-  const buffHits = (s.basicBuffs ?? []).reduce((n, b) => n + b.hits, 0);
-  if (buffHits > 0) out.push(mark('basicBuff', String(buffHits), `${STATUS_MARK_DEFS.basicBuff.name} ${buffHits}회`));
+  // 묶음마다 한꺼번에 1회씩 준다 → 남은 횟수 = 가장 긴 묶음, 세기 = 지금 걸린 묶음의 합
+  const buffHits = Math.max(0, ...(s.basicBuffs ?? []).map((b) => b.hits));
+  const buffSum = (s.basicBuffs ?? []).reduce((n, b) => n + b.bonus, 0);
+  if (buffHits > 0) out.push(mark('basicBuff', String(buffHits), `${STATUS_MARK_DEFS.basicBuff.name} ${buffHits}회 — 지금 일반 공격 피해 +${pct(buffSum)}%`));
   if ((s.flashHits ?? 0) > 0) out.push(mark('flash', String(s.flashHits), `${STATUS_MARK_DEFS.flash.name} ${s.flashHits}회`));
   if (s.stoneStance && s.stoneStance.ticks > 0) {
     const left = secs(s.stoneStance.ticks, ts);
-    out.push(mark('stone', String(Math.ceil(left)), `${STATUS_MARK_DEFS.stone.name} (${left.toFixed(1)}초)`));
+    out.push(mark('stone', String(Math.ceil(left)), `${STATUS_MARK_DEFS.stone.name}${p.physBlock?.effect === 'stoneStance' ? ` — 받는 피해 −${pct(p.physBlock.takenReduction)}%${s.stoneStance.stacked > 0 ? ` · 다음 일반 공격 피해 +${pct(s.stoneStance.stacked)}%` : ''}` : ''} (${left.toFixed(1)}초)`));
   }
   if (s.basicHaste && s.basicHaste.ticks > 0) {
     const left = secs(s.basicHaste.ticks, ts);
@@ -126,11 +128,11 @@ export function statusMarksOf(s: CombatState, factionId = '*'): StatusMark[] {
   // 지속 피해 (내게 걸린 것 / 적에게 건 것) · 넉백 (적)
   if (s.player.dot && s.player.dot.ticks > 0) {
     const left = secs(s.player.dot.ticks, ts);
-    out.push(mark('selfDot', String(Math.ceil(left)), `${STATUS_MARK_DEFS.selfDot.name} (${left.toFixed(1)}초)`));
+    out.push(mark('selfDot', String(Math.ceil(left)), `${STATUS_MARK_DEFS.selfDot.name} — 남은 피해 ${Math.max(1, Math.round(s.player.dot.ticks * s.player.dot.perTick))} (${left.toFixed(1)}초)`));
   }
   if (s.enemy.dot && s.enemy.dot.ticks > 0) {
     const left = secs(s.enemy.dot.ticks, ts);
-    out.push(mark('foeDot', String(Math.ceil(left)), `${STATUS_MARK_DEFS.foeDot.name} (${left.toFixed(1)}초)`));
+    out.push(mark('foeDot', String(Math.ceil(left)), `${STATUS_MARK_DEFS.foeDot.name} — 남은 피해 ${Math.max(1, Math.round(s.enemy.dot.ticks * s.enemy.dot.perTick))} (${left.toFixed(1)}초)`));
   }
   if ((s.knockbackTicks ?? 0) > 0) {
     const left = secs(s.knockbackTicks!, ts);
@@ -154,10 +156,10 @@ export function statusMarksOf(s: CombatState, factionId = '*'): StatusMark[] {
   for (const m of evoMarksOf(s)) {
     const name = evoText(m.name, factionId);
     const v = Math.round(m.value * 100) / 100;
-    const ratio = m.type === 'buff' && m.value > 0 && m.value < 1;
-    const shown = ratio ? `${Math.round(m.value * 1000) / 10}` : String(v); // 비율 버프는 0.1% 단위 (C.515 비보라 맹독 1.5%)
-    const amount = ratio ? `+${shown}%` : `${shown}${m.max !== null ? `/${m.max}` : ''}${m.type === 'charge' ? '회' : m.type === 'stack' ? '개' : ''}`;
-    const fx = m.effects.map((e) => evoStatText(e.stat, e.value)).join(' · ');
+    const ratio = m.type === 'buff' && m.unit !== 'sec' && (m.unit === 'pct' || (m.value > 0 && m.value < 1));
+    const shown = m.max !== null && m.value > m.max ? String(m.max) : ratio ? `${Math.round(m.value * 1000) / 10}` : String(v); // 비율 버프는 0.1% 단위 (C.515 비보라 맹독 1.5%)
+    const amount = m.unit === 'sec' ? `−${shown}초` : ratio ? `+${shown}%` : `${shown}${m.max !== null ? `/${m.max}` : ''}${m.type === 'charge' ? '회' : m.type === 'stack' ? '개' : ''}`;
+    const fx = m.effects.filter((e) => !/[+−]0%p?$/.test(evoStatText(e.stat, e.value))).map((e) => evoStatText(e.stat, e.value)).join(' · ');
     const left = m.seconds !== null ? ` (${Math.max(0, m.seconds).toFixed(1)}초)` : '';
     out.push(mark(m.on === 'foe' ? 'evoFoe' : 'evoSelf', shown, `${name} ${amount}${fx ? ` — ${fx}` : ''}${left}`, { key: m.key, name, icon: m.icon }));
   }

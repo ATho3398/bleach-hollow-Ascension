@@ -387,6 +387,8 @@ export interface SpecialRunView {
   mode: SpecialMode;
   /** 연습 (C.564): 보상 없음 */
   practice?: boolean;
+  /** 전투에 진 것이 아니라 도중에 끝난 까닭 (토벌전): 나옴 · 배고파 쓰러짐 */
+  left?: 'quit' | 'exhausted';
   target: string;
   name: string;
   star: number;
@@ -414,7 +416,8 @@ export function specialResultView(root: HTMLElement, faction: FactionConfig, sav
   mark.append(icon(won ? 'i-flag-win' : 'i-broken'));
   const reason = run.practice ? `연습 — 보상 없음. ${won ? '다 이겼습니다' : '졌습니다'} · 잃은 것도 없습니다(입장권·체력·기록 그대로).` // C.567
     : won ? (run.total > 1 ? `${run.total}판을 모두 이겼습니다.` : `${run.name}을(를) 쓰러뜨렸습니다.`)
-    : run.battles.length < run.total && last?.status === 'won' ? '도중에 나왔습니다. 입장권은 돌려받지 못합니다.'
+    : run.left === 'exhausted' ? '배가 고파 쓰러졌습니다. 입장권은 돌려받지 못합니다.'
+    : run.left === 'quit' || (run.battles.length < run.total && last?.status === 'won') ? '도중에 나왔습니다. 입장권은 돌려받지 못합니다.'
     : last?.lossReason === 'timeout' ? '시간 제한을 넘겼습니다. 입장권은 돌려받지 못합니다.' : last?.lossReason === 'executed' ? '처형을 막지 못했습니다. 입장권은 돌려받지 못합니다.' : '체력이 다했습니다. 입장권은 돌려받지 못합니다.';
   head.append(
     mark,

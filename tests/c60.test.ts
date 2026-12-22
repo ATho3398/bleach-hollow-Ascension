@@ -172,14 +172,15 @@ describe('영옥 탭: 꾸밈 보유(공유)·착용(트랙별, 분류당 1개)',
     s.shared.jade = 2;
     expect(row(s, 'plate-gold')!.lock).toBe('영옥 1 부족');
   });
-  it('스킨: 이 종족이 입을 수 있는 것만 줄에 나오고, 산 뒤 [착용] = 스킨을 입는다. 상태 화면 스킨 패널은 보유만', () => {
+  it('스킨: 그림 없는 스킨은 팔지 않는다(3차 검수 10번), 보유한 스킨 [착용] = 스킨을 입는다. 상태 화면 스킨 패널은 보유만', () => {
     const h = rich('hollow');
     const other = FACTIONS.find((f) => f.id !== 'hollow')!.id;
-    expect(jadeRows(h).some((r) => r.id === 'skin-grandfisher')).toBe(true);
+    expect(jadeRows(h).some((r) => r.id === 'skin-grandfisher')).toBe(false);
     expect(jadeRows(rich(other)).some((r) => r.id === 'skin-grandfisher')).toBe(false);
     expect(equipSkin(h, 'grandfisher')).toBe(false);
-    expect(buyShopItem(h, H, 'skin-grandfisher').ok).toBe(true);
-    expect(h.shared.jade).toBe(200 - SX.skinPrice);
+    expect(buyShopItem(h, H, 'skin-grandfisher').ok).toBe(false);
+    expect(h.shared.jade).toBe(200);
+    h.shared.cosmetics.push('skin-grandfisher');
     expect(wearCosmetic(h, 'skin-grandfisher')).toBe(true);
     expect(h.skin).toBe('grandfisher');
     unwearCategory(h, 'skin');
@@ -222,7 +223,7 @@ describe('튜토리얼 영옥 +1 · 세이브 형식 24', () => {
     expect(s.shared.jade).toBe(SX.tutorialJade);
     expect(TUTORIAL_GOALS.length).toBe(10);
   });
-  it('형식 23 → 24: 그랜드피셔를 입고 있으면 보유로(벗기지 않음), 그 밖에는 보유 없음·덱 칸 0, 받은 튜토리얼만큼 영옥 소급, 구매 기록 빈 목록', () => {
+  it('형식 23 → 24: 그랜드피셔를 입고 있으면 보유로 → 그림이 없어 바로 환불, 그 밖에는 보유 없음·덱 칸 0, 받은 튜토리얼만큼 영옥 소급, 구매 기록 빈 목록', () => {
     expect(SAVE_FORMAT_VERSION).toBeGreaterThanOrEqual(24);
     const s = newSaveData('hollow', 1);
     const old = JSON.parse(JSON.stringify(s)) as Record<string, any>;
@@ -235,13 +236,13 @@ describe('튜토리얼 영옥 +1 · 세이브 형식 24', () => {
     delete old.shared.cosmetics;
     const m = migrateSave(old)!;
     expect(m.meta.format).toBe(SAVE_FORMAT_VERSION);
-    expect(m.skin).toBe('grandfisher');
-    expect(m.shared.cosmetics).toEqual(['keyring-orb', 'device-badge', 'device-zaraki', 'skin-grandfisher', 'skin-hollowstart']); // 기본 키링 (C.64)·기본 기기 (C.65)
+    expect(m.skin).toBeNull();
+    expect(m.shared.cosmetics).toEqual(['keyring-orb', 'device-badge', 'device-zaraki', 'skin-hollowstart']); // 기본 키링 (C.64)·기본 기기 (C.65)
     expect(m.shared.deckSlots).toBe(0);
     expect('rerollTickets' in m.shared).toBe(false); // C.648 삭제
-    expect(m.shared.jade).toBe(7 + 2 * SX.tutorialJade);
+    expect(m.shared.jade).toBe(7 + 2 * SX.tutorialJade + SX.skinPrice);
     expect(m.wear).toEqual({ keyring: 'keyring-orb' }); // 기본 키링 (C.64), 기기는 기본형 (C.112)
-    expect(m.runLog.shopPurchases).toEqual([]);
+    expect(m.runLog.shopPurchases.map((p) => [p.itemId, p.price])).toEqual([['refund:skin-grandfisher', -SX.skinPrice]]);
     // 입지 않은 옛 세이브: 산 것 없음(기본 키링만)
     const plain = JSON.parse(JSON.stringify(s)) as Record<string, any>;
     plain.meta.format = 23;

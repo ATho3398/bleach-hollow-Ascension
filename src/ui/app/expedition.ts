@@ -29,7 +29,7 @@ import { gearToastWanted } from '../../config/notify';
 import { isGearGrade } from '../../data/gear';
 import { featureName, unlockLockText } from '../../engine/unlocks';
 import { gearFull } from '../../engine/gear';
-import { consumableName, lapItemLine, gearNoticeOf, HEAL_ITEM_IDS, lapItemLock, ownedBattleItems, petNoticeOf, setLapItem, useSlotItemOnWalk } from '../../inventory';
+import { consumableName, lapItemLine, gearNoticeOf, HEAL_ITEM_IDS, lapItemLock, ownedBattleItems, petNoticeOf, setLapItem, slotOnlyText, useSlotItemOnWalk } from '../../inventory';
 import { healBag } from '../bha/healBag';
 import { battleItemBrief, battleItemText } from '../../shop';
 import { pickDialog } from '../pickDialog';
@@ -50,6 +50,7 @@ export function installExpedition(ctx: AppCtx): void {
       // 첫 진화 관문 (C.848): 관문에 걸린 몸이면 진화 임박 말풍선 대신 이 안내
       evolveGate: ctx.save && firstEvolutionGated(ctx.save) ? evolveGateHint(BALANCE.provisional.evolution.firstGateChapter) : undefined,
       skinId: ctx.save ? artSkinOf(ctx.save) : undefined,
+      ...(raidRuns.has(exp) ? { title: ctx.raidCaption(faction, exp) } : {}),
       onBattle: () => ctx.runBattle(faction, exp),
       onSave: () => ctx.saveProgress(exp),
       onAutoBlocks: (on) => { if (ctx.save) ctx.save.autoBlocks = on; }, // 자동 진행 중 창 스위치 (C.864): 트랙 설정도 같이 — 저장은 onSave
@@ -99,7 +100,7 @@ export function installExpedition(ctx: AppCtx): void {
             return ids.map((id) => ({
               id, name: consumableName(id), count: sv.shared.items[id] ?? 0, detail: battleItemText(id),
               slotted: id === slotId,
-              lock: id !== slotId ? (hasLaps(exp) ? '소모품 칸에 끼운 것만 씁니다 — 바퀴 끝 창에서 바꿉니다' : '소모품 칸에 끼운 것만 씁니다') : lock ?? (HEAL_ITEM_IDS.includes(id) ? null : '전투 중에만 씁니다'),
+              lock: id !== slotId ? slotOnlyText(exp) : lock ?? (HEAL_ITEM_IDS.includes(id) ? null : '전투 중에만 씁니다'),
             }));
           },
           status: () => lapItemLine(sv, exp),
@@ -261,6 +262,7 @@ export function installExpedition(ctx: AppCtx): void {
         const later = afterEvolve;
         afterEvolve = null;
         later?.();
+        if (nav.top?.id === 'room') ctx.renderRoom(); // 미뤄 둔 해금 안내를 이제 — 다시 켰을 때(resumePendingEvolution)와 같게
       };
       if (evo?.ok) afterResult = () => playEvolveCut(faction, s, fromTier, evo, afterEvolveDone, fromArt, {}, statsBefore);
       else if (askEvolve) afterResult = () => playPendingEvolution(faction, s, afterEvolveDone);

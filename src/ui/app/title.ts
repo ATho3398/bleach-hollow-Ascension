@@ -3,10 +3,11 @@
 import { FACTIONS, getFaction } from '../../data/factions';
 import { DEFAULT_GENDER, setActiveGender, type Gender } from '../../engine/gender';
 import { fixParticles } from '../../engine/josa';
-import type { FactionConfig } from '../../engine/faction';
+import { specialDungeonLabels, type FactionConfig } from '../../engine/faction';
 import { RANK_HOLDERS } from '../../data/ranks';
 import { monoNow } from '../bha/expClock';
-import { absenceOf, resumeRankBattle, applyStartLook, loadSave, lastLoadSaveError, newSaveData, readActiveExpedition, resumeTarget, accrueIdle, type SaveData, setIdentity, needsIdentity } from '../../game';
+import { absenceOf, resumeRankBattle, applyStartLook, loadSave, lastLoadSaveError, newSaveData, readActiveExpedition, resumeTarget, settleLeftSpecial, accrueIdle, type SaveData, setIdentity, needsIdentity, REFUND_PREFIX } from '../../game';
+import { numText } from '../../numText';
 import { identityScreen, type IdentityMode } from '../identityView';
 import { applyTheme } from '../bha/theme';
 import { slotLine, speciesView, startView } from '../startView';
@@ -25,6 +26,7 @@ import { queueGuide } from '../../engine/tutorial';
 import { showToast } from '../bha/nest';
 import { newTestSave, openTestHogyoku } from '../../engine/testMode';
 import { trackFaction } from './labels';
+import { JADE_NAME } from '../../data/economy';
 import { tryGetTranscendent } from '../../data/transcendents';
 import { restoreLostTranscendents } from '../../transcendRestore';
 import type { AppCtx } from './ctx';
@@ -41,7 +43,7 @@ export function installTitle(ctx: AppCtx): void {
     ctx.open('settings', () => void settingsView(root, {
       tab: settingsReturnTab ?? undefined,
       onHelp: () => ctx.openHelp(undefined, true),
-      onBackup: inGame && !testOn ? () => ctx.open('backup', () => backupView(root, ctx.save, ctx.persist, { slot: ctx.slot, onApplied: reloadSlot })) : undefined,
+      onBackup: inGame && !testOn ? () => ctx.open('backup', () => backupView(root, ctx.save, ctx.persist, { slot: ctx.slot, storage: store, onApplied: reloadSlot })) : undefined,
       onIdentity: inGame && ctx.save ? editIdentity : undefined, // 설정 > 기타 [이름·성별 바꾸기] (GDD 199장 7)
       onBack: () => nav.pop(),
       commonOnly: !inGame,
@@ -159,7 +161,7 @@ export function installTitle(ctx: AppCtx): void {
           onYes: begin,
         });
       } else {
-        ctx.open('backup-import', () => backupView(root, null, () => {}, { slot: sum.slot, importOnly: true, onApplied: () => enterSlot(sum.slot) }));
+        ctx.open('backup-import', () => backupView(root, null, () => {}, { slot: sum.slot, importOnly: true, storage: store, onApplied: () => enterSlot(sum.slot) }));
       }
     }, {
       onImport: () => ctx.open('slot-import', () => renderSlotPick('import')),
@@ -253,6 +255,7 @@ export function installTitle(ctx: AppCtx): void {
     } catch {
       raw = null;
     }
+    const openedAt = Date.now();
     let loaded = loadSave(store, slotKey(n));
     const loadError = lastLoadSaveError(); // 못 연 이유 한 줄 (C.509)
     // 손상된 세이브 (C.70): 백업이 읽히면 맞바꿔 연다(손상본은 백업 자리에 남는다). 백업도 안 되면 시작 화면에 알린다
@@ -263,6 +266,8 @@ export function installTitle(ctx: AppCtx): void {
     // 도감에만 남고 사라진 초월자 되살리기 (GDD 12-4) — 저장은 아래 persist. 기기 백업을 읽으므로 옛 형식 보관(stashSlot)보다 먼저
     const restored = restoreLostTranscendents(loaded, store);
     if (restored.length > 0) window.setTimeout(() => showToast({ eyebrow: '초월자', title: '사라졌던 초월자를 되찾았습니다', meta: `${restored.map((x) => tryGetTranscendent(x.id)?.name ?? x.id).join(' · ')} — [캐릭터 변경]에서 만날 수 있습니다.` }, 0, 5200), 900);
+    const refund = -loaded.runLog.shopPurchases.filter((p) => p.itemId.startsWith(REFUND_PREFIX) && p.at >= openedAt).reduce((a, p) => a + p.price, 0);
+    if (refund > 0) window.setTimeout(() => showToast({ eyebrow: '스킨 환불', title: `${JADE_NAME} +${numText(refund)} 돌려드렸습니다`, meta: '그림이 아직 없는 스킨이라 판매를 멈췄습니다.' }, 0, 5200), 900);
     if (!recovered && needsMigration(raw)) stashSlot(store, n, 'migration');
     ctx.save = loaded;
     if (testOn) openTestHogyoku(loaded); // 테스트 모드는 붕옥·두 번째 캐릭터를 켜 둔다 (C.434, GDD 17절 v6.036 — 테스트 칸에만)
@@ -288,11 +293,16 @@ export function installTitle(ctx: AppCtx): void {
     }
     // 이어 하지 못한 원정(시한 초과·새 버전·손상)은 readActiveExpedition 이 실패로 정산하고 비웠다 → 방에서 안내 한 줄 (GDD 192장 1, C.311)
     // C.709: 방 한 줄(resumeNote)은 쓰지 않는다 — 안내는 방에 들어간 뒤 토스트 2.5초(showAbandonCard)
+    const left = settleLeftSpecial(loaded); // 요일던전·보스전·토벌전 도중 꺼진 입장
     ctx.persist();
     const toRoom = () => {
       ctx.resumePendingEvolution(); // C.568: 진화 연출 도중 껐으면 방에서 연출을 다시 (방 안내는 연출 뒤)
       ctx.nestScreen();
       if (active && active.reason !== 'none') ctx.showAbandonCard(active, trackFaction(loaded));
+      if (left) {
+        const L = specialDungeonLabels(trackFaction(loaded));
+        showToast({ eyebrow: L.name, title: `${L.tabs[left.mode]} 실패 · 입장권은 돌아오지 않습니다`, meta: '전투 도중 게임이 꺼졌습니다' }, 0, 4000);
+      }
       // 번호 쟁탈전 도중 껐으면 방을 거쳐 그 전투를 같은 시드로 처음부터 (GDD 7-14·11-2 — 도중에 빠질 수 없다)
       const foe = resumeRankBattle(loaded);
       const rematch = loaded.rank.pending?.rematch;

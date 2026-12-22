@@ -34,7 +34,7 @@ import { sanitizeIdlePending } from './idle';
 import { syncTrackFormMain } from './kit';
 import { checkTrackOpen } from './hogyoku';
 import { checkTitles } from './records';
-import { isTrackShape, repairBuild, repairCore, repairRunLog, sanitizeHogyoku, sanitizeIdentities, sanitizeSlotSettings, sanitizeTrackFields, sanitizeTranscendentDex, sanitizeTranscendentId, trackShapeProblem } from './sanitize';
+import { isTrackShape, repairBuild, repairCore, repairRunLog, refundArtlessSkins, sanitizeHogyoku, sanitizeIdentities, sanitizeSlotSettings, sanitizeTrackFields, sanitizeTranscendentDex, sanitizeTranscendentId, trackShapeProblem } from './sanitize';
 import { migrateFormLooks, migrateSpecialVasto, migrateTierLooks } from './migrateLooks';
 import { runSaveMigrations } from './migrations';
 
@@ -389,6 +389,7 @@ export function migrateSave(raw: unknown, min: number = saveFormatGate.min): Sav
   // 처음 시작한 날이 멀쩡하면 런 로그 전체를 훑는 earliestStamp 를 건너뛴다 (C.72: 1000판 세이브 로드가 CPU 4배 감속에서 수백 ms 걸렸다)
   const mc = (isRec(save.machine) ? save.machine.createdAt : undefined) as unknown;
   save.machine = sanitizeMachine(save.machine, typeof mc === 'number' && Number.isFinite(mc) && mc >= 0 ? mc : earliestStamp(save) ?? Date.now());
+  refundArtlessSkins(save);
   // 없앤 외형(종족 설정 skinColors.replaces, C.884)을 입고 있었으면 그 색 카드의 첫 색(보라)으로 — 환급 없음, 형식 변화 없음
   forEachTrack(save, (t) => {
     const to = typeof t.skin === 'string' ? getSkin(t.skin)?.replacedBy : undefined;

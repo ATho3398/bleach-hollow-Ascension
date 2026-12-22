@@ -1,5 +1,6 @@
 // 등급전 화면 (GDD 21장, C.49): 왼쪽 = 번호 사다리(No.1 → No.10 → 무번호), 오른쪽 = 지금 도전할 상대와 [도전] / 막힌 이유. 결과 화면은 rankResultView.
 // 번호의 표시 이름은 종족 설정 rankNames·unrankedName 에서 읽는다 (엔진은 번호만, 종족 id 분기 없음). 번호 보유자는 자리 표시 데이터(provisional).
+import { JADE_NAME } from '../data/economy';
 import { featureLockScreen } from './bha/lockScreen';
 import { BALANCE } from '../config/balance';
 import { elementName } from '../data/elements';
@@ -62,6 +63,12 @@ export interface RankHandlers {
 /** 도전 전 안내 (C.68): 무번호에서 지면 내려갈 칸이 없어 그대로다 (엔진 rank.ts 규칙과 같게) */
 export function rankStakeText(faction: Pick<FactionConfig, 'unrankedName'>, target: string, me: number | null): string {
   return `이기면 ${target}을(를) 빼앗고 상대는 한 칸 내려갑니다. ${me === null ? `지면 ${faction.unrankedName} 그대로입니다.` : '지면 한 칸 내려갑니다.'}`;
+}
+
+/** 전투 중 [그만두기] 확인 글: 그만두면 패배와 같다 (GDD 11-2) */
+export function rankQuitText(faction: Pick<FactionConfig, 'unrankedName'>, me: number | null, rematch = false): string {
+  if (rematch) return '그만두면 패배로 기록됩니다. 번호는 그대로입니다.'; // 이긴 번호 재도전 (GDD 11-1)
+  return `그만두면 패배입니다. ${me === null ? `${faction.unrankedName} 그대로이고,` : '한 칸 내려가고,'} 모험을 한 번 다녀온 뒤에 다시 도전할 수 있습니다.`;
 }
 
 /** 진급 시험 잠김 한 줄 (GDD 174장 3): 방 물건 툴팁·토스트·화면 안내가 같이 쓴다. 해금 단계 = BALANCE.rank.unlockTierIndex, 이름 = 종족 설정 */
@@ -161,7 +168,7 @@ export interface RankResultHandlers {
   onBack: () => void;
 }
 
-export function rankResultView(root: HTMLElement, faction: FactionConfig, holder: RankHolderDef, s: CombatState, res: ChallengeResult, h: RankResultHandlers): void {
+export function rankResultView(root: HTMLElement, faction: FactionConfig, holder: RankHolderDef, s: CombatState, res: ChallengeResult & { jade?: number }, h: RankResultHandlers): void {
   const labels = battleLabels(faction);
   const won = res.won;
   const name = shownName(pickFaction(holder.name, faction.id));
@@ -182,6 +189,7 @@ export function rankResultView(root: HTMLElement, faction: FactionConfig, holder
     { label: `${labels.chain}3 발동`, icon: 'i-chain-3', value: `${s.chain3Count}회` },
     { label: '강공격 막기', icon: 'i-guard', value: `${s.guardSuccesses}회` },
   ];
+  if (res.jade) rows.splice(1, 0, { label: '등급 신기록', icon: 'v2-gem', mod: 'good', value: `${JADE_NAME} +${res.jade}` });
   if (!won && !res.rematch) rows.push({ label: '재도전', icon: 'i-loop', value: '모험을 한 번 다녀온 뒤' });
   const dock = el('div', 'bha-dock');
   dock.append(asBack(button({ label: toward(faction.rankBattleName), icon: 'i-return', variant: 'primary', size: 'lg', onClick: h.onBack })));

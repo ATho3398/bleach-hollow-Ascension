@@ -38,6 +38,8 @@ export type SlotSummary =
       rebirths?: number;
       /** 진화 없는 트랙(초월자)이 지금 트랙이면 슬롯 제목 = '초월자 이치고' — 단계 이름 대신 (사용자 2026-11-15, GDD 12-4) */
       ownTitle?: string;
+      /** 마지막으로 저장한 슬롯 */
+      latest?: true;
       /** 지은 캐릭터 이름 (GDD 16-1 v6.348 '슬롯 줄 이름 = 내가 지은 캐릭터 이름', C.627) — 지금 트랙이 캐릭터이고 이름이 있을 때만(초월자 트랙 = ownTitle, 이름 없는 옛 세이브 = 없음) */
       name?: string;
       /** 이 슬롯이 튜토리얼을 끝까지 마쳤다 (GDD 13-1 v6.334 튜토리얼 건너뛰기, C.623) */
@@ -46,6 +48,8 @@ export type SlotSummary =
 
 interface SlotsMeta {
   played: Record<string, number>;
+  /** 마지막으로 저장한 슬롯 — 기기 시계가 뒤로 가도 이어하기가 방금 하던 슬롯을 연다 */
+  last?: number;
 }
 
 function readMeta(storage: StorageLike): SlotsMeta {
@@ -55,7 +59,8 @@ function readMeta(storage: StorageLike): SlotsMeta {
     if (played && typeof played === 'object') {
       const clean: Record<string, number> = {};
       for (const [k, v] of Object.entries(played)) if (typeof v === 'number' && Number.isFinite(v)) clean[k] = v;
-      return { played: clean };
+      const last = (raw as SlotsMeta).last;
+      return { played: clean, ...(Number.isInteger(last) ? { last } : {}) };
     }
   } catch {
     // 손상된 메타는 없는 것으로 본다
@@ -68,6 +73,7 @@ export function touchSlot(storage: StorageLike, slot: number, nowMs: number = Da
   try {
     const meta = readMeta(storage);
     meta.played[String(slot)] = nowMs;
+    meta.last = slot;
     storage.setItem(SLOTS_META_KEY, JSON.stringify(meta));
   } catch {
     // 시각 기록만 못 남긴다
@@ -111,6 +117,7 @@ export function slotSummary(storage: StorageLike, slot: number, min: number = sa
     tierIndex: save.evolution.tierIndex,
     expeditions: save.runLog.runs.length,
     playedAt: readMeta(storage).played[String(slot)] ?? null,
+    ...(readMeta(storage).last === slot ? { latest: true as const } : {}),
     inExpedition: save.activeExpedition != null,
     rank: (() => { try { return save.rank ? rankOf(save.rank) : null; } catch { return null; } })(),
     rebirths: save.rebirth?.count ?? 0,
@@ -137,6 +144,7 @@ export function lastPlayedSlot(summaries: readonly SlotSummary[]): number | null
   let best: { slot: number; at: number } | null = null;
   for (const s of summaries) {
     if (s.state !== 'ok') continue;
+    if (s.latest) return s.slot; // 마지막으로 저장한 슬롯 — 시각보다 먼저 (기기 시계가 뒤로 가도)
     const at = s.playedAt ?? 0;
     if (!best || at > best.at) best = { slot: s.slot, at };
   }

@@ -72,13 +72,13 @@ describe('222장 3 대기 보상', () => {
     expect(s.idlePending).not.toBeNull();
   });
   it('덜 돈 까닭 = 실제로 걸린 상태만, 없거나 아주 작으면 줄 없음', () => {
-    const full = { collapsed: false, dead: false, hunger: 0, weakened: false };
-    expect(idleShortfall({ hours: 1, activeHours: 0.9 }, full)).toBeNull(); // 배부른데 '배고프거나' 라던 것
-    expect(idleShortfall({ hours: 1, activeHours: 0.98 }, { ...full, hunger: 100 })).toBeNull(); // 5% 미만 차이
-    expect(idleShortfall({ hours: 1, activeHours: 0.5 }, { ...full, hunger: 100 })).toBe('덜 모험했습니다 — 배가 고파 멈췄습니다'); // C.407 문구 검수 (GDD 241-C 10)
-    expect(idleShortfall({ hours: 1, activeHours: 0.5 }, { ...full, weakened: true })).toBe('덜 모험했습니다 — 쇠약이라 절반만 모험했습니다');
-    expect(idleShortfall({ hours: 1, activeHours: 0 }, { ...full, collapsed: true })).toBe('빈사라 자동 모험을 하지 못했습니다');
-    expect(idleShortfall({ hours: 1, activeHours: 1 }, { ...full, hunger: 100 })).toBeNull();
+    const no = { down: 0, hungry: 0, weak: 0 };
+    expect(idleShortfall({ hours: 1, activeHours: 0.9 })).toBeNull(); // 까닭이 기록되지 않았으면 짐작하지 않는다
+    expect(idleShortfall({ hours: 1, activeHours: 0.98, lost: { ...no, hungry: 0.02 } })).toBeNull(); // 5% 미만 차이
+    expect(idleShortfall({ hours: 1, activeHours: 0.5, lost: { ...no, hungry: 0.5 } })).toBe('덜 모험했습니다 — 배가 고파 멈췄습니다'); // C.407 문구 검수 (GDD 241-C 10)
+    expect(idleShortfall({ hours: 1, activeHours: 0.5, lost: { ...no, weak: 0.5 } })).toBe('덜 모험했습니다 — 쇠약이라 절반만 모험했습니다');
+    expect(idleShortfall({ hours: 1, activeHours: 0, lost: { ...no, down: 1 } })).toBe('쓰러져 있어 자동 모험을 하지 못했습니다');
+    expect(idleShortfall({ hours: 1, activeHours: 1, lost: no })).toBeNull();
   });
   it("[받기] 뒤 '받았다' 두 번째 창 없음 · 받은 것 알림도 없음 (GDD 233장 1)", () => {
     const iv = read('src/ui/idleView.ts');

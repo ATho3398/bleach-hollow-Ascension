@@ -116,7 +116,7 @@ export function trainingHallView(root: HTMLElement, faction: FactionConfig, st: 
     // 카드 설명 줄(c.line) 삭제 (C.720 — 검수 1208 #10): 그림·이름·상태 한 줄만 (설명은 읽기 도구 aria-label 에만)
     const sub = el('small', 'bha-thall__sub bha-faint', c.sub);
     b.append(art, name, sub);
-    b.setAttribute('aria-label', [c.name, c.open ? c.line : c.lockText || '잠김', c.sub].join('. '));
+    b.setAttribute('aria-label', [c.name, c.open ? c.line : c.lockText || '잠김', c.sub].map((x) => x.replace(/\.$/, '')).join('. '));
     b.onclick = () => { if (c.open) c.go(); };
     row.append(b);
   }

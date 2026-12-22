@@ -6,7 +6,7 @@ import { HOGYOKU_TRACK_IDS, type HogyokuTrackId } from '../engine/transcend';
 import { buildBattleRecord, elapsedSeconds, type CombatState } from '../engine/combat';
 import { MAX_DIFFICULTY } from '../engine/difficulty';
 import { noteEnemyBattle, WHERE_TOWER } from '../engine/enemyDex';
-import { bossKey, bossRushEntry, bossRushOpen, bossRushReward, bossRushDiffRA, raidDiffRA, dailyRewardGearStar, raidEntry, raidKey, raidOpen, raidReward, dailyFeature, dailyKey, dailyOpenToday, dailyReward, isDailyDungeon, newSpecialState, newTickets, refillTickets, spendTicket, ticketOf, type DailyDungeonId, type SpecialDungeonState, type SpecialMode } from '../engine/specialDungeon';
+import { bossKey, bossRushEntry, bossRushOpen, bossRushReward, bossRushDiffRA, raidDiffRA, dailyRewardGearStar, raidEntry, raidKey, raidOpen, raidReward, dailyFeature, dailyKey, dailyOpenToday, dailyReward, isDailyDungeon, newSpecialState, newTickets, refillTickets, spendTicket, ticketOf, type DailyDungeonId, type SpecialDungeonState, type SpecialMode, type SpecialRunning } from '../engine/specialDungeon';
 import { contentDiffOf, dailyLevelRA, type ContentDiff } from '../engine/contentLevels';
 import { createRng, nextFloat } from '../engine/rng';
 import { gainHogyokuMaterial } from '../engine/hogyokuMaterials';
@@ -43,7 +43,7 @@ export function dailyAvailable(save: SaveData, id: string, nowMs: number = Date.
 }
 
 /** 입장: 그 종류 입장권 1장 차감 (없거나 오늘 닫힌 요일던전이면 false). 실패·중간 나가기도 돌려주지 않는다. 연습은 이 함수를 부르지 않는다 */
-export function enterSpecial(save: SaveData, mode: SpecialMode, target: string, nowMs: number = Date.now()): boolean {
+export function enterSpecial(save: SaveData, mode: SpecialMode, target: string, nowMs: number = Date.now(), star = 1): boolean {
   if (mode === 'daily' && !dailyAvailable(save, target, nowMs)) return false;
   specialState(save, nowMs);
   if (mode === 'boss') { // C.565: 보스전 보스(앞 보스를 이긴 뒤 열림)만
@@ -54,7 +54,17 @@ export function enterSpecial(save: SaveData, mode: SpecialMode, target: string, 
     const e = raidEntry(target);
     if (!e || !raidOpen(e, save.shared.special.clears)) return false;
   }
-  return spendTicket(save.tower.tickets, ticketOf(mode), nowMs);
+  if (!spendTicket(save.tower.tickets, ticketOf(mode), nowMs)) return false;
+  save.shared.special.running = { mode, target, star };
+  return true;
+}
+
+/** 요일던전·보스전·토벌전 도중 앱이 꺼져 정산하지 못한 입장을 그만두기로 남긴다 (GDD 6-16 — 입장권은 쓴 것, 보상 없음). 돌려주는 값 = 그 입장(없으면 null) */
+export function settleLeftSpecial(save: SaveData, nowMs: number = Date.now()): SpecialRunning | null {
+  const run = save.shared.special.running;
+  if (!run) return null;
+  settleSpecialRun(save, { ...run, battles: [], total: 1, quit: true }, nowMs);
+  return run;
 }
 
 /** 특수던전 전투 한 판을 런 로그·적 도감에 남긴다 (리스크·배부름·컨디션은 그대로 — 탑과 같다) */
@@ -147,6 +157,7 @@ export function settleSpecialRun(
     save.runLog.specialRuns.push({ at: nowMs, factionId: save.factionId, mode: run.mode, target: run.target, star: run.star, ...specialRunRA(run.mode, run.target, run.star), won, quit: run.quit, practice: true, battles: [], gold: 0, materials: {}, tierIndex: save.evolution.tierIndex, formId: save.evolution.formId });
     return out;
   }
+  delete st.running;
   const half = save.nest.collapsed ? BALANCE.provisional.nest.care.dying.rewardMult : 1; // 빈사 골드 절반 (탑과 같다)
   if (won) {
     const key = specialKeyOf(run.mode, run.target);

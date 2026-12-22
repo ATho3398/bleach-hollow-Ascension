@@ -137,7 +137,7 @@ export function setupChest(ctx: ExpeditionCtx): void {
     const winHead = el('div', 'bha-win-head');
     winHead.append(title, helpBtn);
     const info = el('div', 'bha-win-body bha-sheet__scroll');
-    info.append(el('p', 'bha-sheet__body', eventHint(ev.event)));
+    info.append(el('p', 'bha-sheet__body', eventHint(ev.event, exp.factionId)));
     const choices = el('div', 'bha-event__choices');
     const act = ctx.pickEvent;
     const gold = goldAvailable(exp);

@@ -272,6 +272,8 @@ export interface EvoPassive {
 /** 표시 네모 (GDD 7-13 스택 표시): 아이콘·이름. on 은 스택 정의의 on */
 export interface EvoMark {
   icon: string;
+  /** 값의 단위: sec = 초 · pct = 비율(1 을 넘어도 %) */
+  unit?: 'sec' | 'pct';
   name: PerFaction<string> | string;
 }
 
@@ -703,7 +705,8 @@ export function evoText(v: PerFaction<string> | string | undefined, factionId: s
   return typeof v === 'string' ? v : pickFaction(v, factionId);
 }
 
-const pctText = (x: number) => `${Math.round(x * 1000) / 10}`;
+/** 1% 보다 작은 값은 소수 둘째 자리까지 — 0.27% 를 0.3% 로 적지 않는다 */
+const pctText = (x: number) => `${Math.abs(x) < 0.01 ? Math.round(x * 10000) / 100 : Math.round(x * 1000) / 10}`;
 
 /** 모든 진화체 설명 틀에 쓰는 공용 수치 (진화체 수치 키가 먼저): {intervalFull} = 공속 몸이 '다 키움'이 되는 일반 공격 간격(초, C.530 GDD v6.186) */
 export function evoTextGlobals(): Record<string, number> {

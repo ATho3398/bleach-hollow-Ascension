@@ -66,6 +66,7 @@ export function rebirthLists(faction: FactionConfig): { resets: string[]; keeps:
   return {
     resets: [
       `단계·진화체 → 1단계 ${faction.tierNames[0]}`,
+      `${faction.ascension.name} (다시 도전)`,
       '탐색한 방',
       `${faction.rankBattleName} 번호·전적`,
       `노력치 (${rate}%는 다음 생에 쌓입니다)`,
@@ -118,8 +119,10 @@ export function rebirthConfirmView(dev: Device, faction: FactionConfig, save: Sa
   const before = statSum(save.rebirth.evCapBonus);
   const capLine = h('p', 'bha-small', rebirthCapText(save.rebirth.count, before, statSum(gain)));
   capLine.dataset.evCapNext = String(lastTierEvCapTotal(before + statSum(gain)));
-  info.append((() => { const p = h('p', 'bha-small'); p.append('시작 노력치(계승): ', evText(carryLine(faction.id, carry))); return p; })(), capLine);
-  if (save.rebirth.count < RB.evCapRebirthMax) info.append(capGainGrid(faction.id, gain));
+  info.append(h('p', 'bha-small', statSum(carry) > 0 ? '시작 노력치(계승)' : '시작 노력치(계승): 없음'));
+  if (statSum(carry) > 0) info.append(statGainGrid(faction.id, carry, '', '능력치별 시작 노력치'));
+  info.append(capLine);
+  if (save.rebirth.count < RB.evCapRebirthMax) info.append(statGainGrid(faction.id, gain, '상한 ', '능력치별 상한'));
   info.append(stars, firstJadeRow(RB.firstJade, save.rebirth.count === 0)); // 첫 환생만 보임 (두 번째부터 같은 크기 빈 자리)
 
   const blocked = save.activeExpedition != null;
@@ -132,13 +135,14 @@ export function rebirthConfirmView(dev: Device, faction: FactionConfig, save: Sa
   requestAnimationFrame(() => { if (page.left.isConnected) colMoreHint(page.left); }); // C.873 ui:audit: 왼쪽 열이 넘치면 바닥 스크롤 화살표 — '남는다' 마지막 줄이 반쯤 잘린 채 끝나 보였다
 }
 
-/** 능력치별 '체력 상한 +n' (7칸, 두 줄로 감김) */
-function capGainGrid(factionId: string, gain: Stats): HTMLElement {
-  const row = h('p', 'bha-small bha-row bha-row--start bha-row--wrap');
-  row.setAttribute('aria-label', '능력치별 상한');
+/** 능력치별 '체력 +n' 칸 (칸째 감김 — 한 줄로 이으면 오른쪽이 잘렸다). 0 인 능력치는 뺀다 */
+export function statGainGrid(factionId: string, gain: Stats, mid: string, aria: string): HTMLElement {
+  const row = h('p', 'bha-small bha-row bha-row--start bha-row--wrap bha-gaingrid');
+  row.setAttribute('aria-label', aria);
   for (const k of STAT_IDS) {
-    const c = h('span', '', `${statName(k, factionId)} 상한 +${gain[k]}`);
-    c.dataset.capGain = k;
+    if (!(gain[k] > 0)) continue;
+    const c = h('span', '', `${statName(k, factionId)} ${mid}+${evNum(gain[k])}`);
+    c.dataset.gain = k;
     row.append(c);
   }
   return row;

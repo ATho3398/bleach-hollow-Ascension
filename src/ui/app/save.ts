@@ -36,8 +36,8 @@ export function installSave(ctx: AppCtx): void {
     if (w !== 'ok' && !storageWarned.has(w)) {
       storageWarned.add(w);
       showToast(w === 'freed'
-        ? { eyebrow: '저장 공간', title: '공간이 부족해 백업을 지웠습니다', meta: '진행은 저장됐습니다. 설정 > 백업에서 내보내기를 해 두면 안전합니다.' }
-        : { eyebrow: '저장 공간', title: '저장 공간이 가득 차 저장하지 못했습니다', meta: '설정 > 백업에서 내보내기를 하고 쓰지 않는 슬롯을 비우면 됩니다.' }, 0, 5200);
+        ? { eyebrow: '저장 공간', title: '부족해서 옛 백업을 지웠습니다', meta: '진행은 저장됐습니다. 설정 > 백업에서 내보내기를 해 두면 안전합니다.' }
+        : { eyebrow: '저장 공간', title: '가득 차서 저장하지 못했습니다', meta: '설정 > 백업에서 내보내기를 하고 쓰지 않는 슬롯을 비우면 됩니다.' }, 0, 5200);
     }
     touchSlot(store, ctx.slot);
     cloud?.schedule(); // 로그인 중이면 클라우드에도 (묶어서, GDD 196장 3)

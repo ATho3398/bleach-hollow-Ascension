@@ -101,11 +101,14 @@ export function rankRematchable(save: SaveData, n: number): boolean {
  *  이기면 영혼 결정 +3. 도전 가능 여부는 부르는 쪽이 rankChallenge 로 먼저 본다 */
 /** rematch = 이긴 번호 재도전(GDD 11-1): 기록만 남고 번호·사다리·전적·보상은 그대로.
  *  quit = 일시정지 [그만두기]로 나옴 (GDD 7절 '모든 전투에 복귀', provisional): 패배로 치되 사망 판정 없음 — 빈사여도 죽지 않는다 */
-export function recordRankBattle(save: SaveData, s: CombatState, nowMs: number = Date.now(), quit = false, rematch?: number): ChallengeResult {
+export function recordRankBattle(save: SaveData, s: CombatState, nowMs: number = Date.now(), quit = false, rematch?: number): ChallengeResult & { jade: number } {
   const won = s.status === 'won';
   const runs = runsCompleted(save);
   const targetRank = rematch ?? save.rank.ladder.indexOf(PLAYER_ID); // 바로 위 1칸 = 번호
+  const bestBefore = save.rank.history.best;
   const r = rematch ? rematchResult(save.rank, rematch, won) : applyChallenge(save.rank, won, runs, nowMs);
+  const jade = save.rank.history.best !== null && (bestBefore === null || save.rank.history.best < bestBefore) ? BALANCE.rank.recordJade : 0; // 등급 신기록 (GDD 5-1·11-2) — 이력은 환생해도 남아 번호마다 한 번
+  save.shared.jade += jade;
   delete save.rank.pending;
   const battle = buildBattleRecord(s, { factionId: save.factionId, tierIndex: save.evolution.tierIndex });
   battle.enemyClass = 'rank'; // 강적 처치 수(칭호·히든)에 섞이지 않게
@@ -115,11 +118,12 @@ export function recordRankBattle(save: SaveData, s: CombatState, nowMs: number =
     targetRank, ...(rematch ? { rematch: true as const } : {}), ...wornTitleRec(save),
     seed: s.seed, durationSeconds: battle.durationSeconds, tierIndex: save.evolution.tierIndex, formId: save.evolution.formId,
     ...rankRecordRA(r.opponentId),
+    ...(jade > 0 ? { jade } : {}),
   };
   save.runLog.rankBattles.push(rec);
   if (!quit) dieIfDyingLost(save, won, nowMs, 'rank'); // 그만두기 = 사망 판정 없음
   checkTitles(save, 'rank', nowMs);
-  return r;
+  return { ...r, jade };
 }
 
 /** 아란칼화 / 만해 구상화 도전 가능 여부 (GDD 126장 3): 4단계(liberation.minTierIndex)부터, 이번 생에 아직 안 깼고, 사망이 아님 */

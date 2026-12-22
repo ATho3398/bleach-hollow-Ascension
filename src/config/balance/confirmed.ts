@@ -26,7 +26,7 @@ export const CONFIRMED = {
   /** 속성 상성 (GDD 20-2·v3.5 확정): 강 ×1.2 / 약 ×0.85, 자기 속성(내 속성과 같은 속성 블록) ×1.1. 노멀·특수 속성은 상성 없음(×1) */
   elements: { strong: 1.2, weak: 0.85, stab: 1.1 },
   /** 등급전 (GDD 21장 v4.3·v4.4 확정): 아란칼(5단계, tierIndex 4) 도달 후 해금. 번호 10개, 바로 위 1칸 도전, 진 상대 재도전은 다음 원정 1회 후 */
-  rank: { unlockTierIndex: 3, rematchAfterRuns: 1 }, // C.220 (GDD 126장 2): 4단계(바스트로데/수석 대원)부터
+  rank: { unlockTierIndex: 3, rematchAfterRuns: 1, recordJade: 1 /* 가장 높은 번호를 새로 쓸 때마다 영옥 (GDD 5-1·11-2, 개수 provisional) */ }, // C.220 (GDD 126장 2): 4단계(바스트로데/수석 대원)부터
   /** 상점 (GDD 25-9, S-16 C.60 → v5.70 사용자 확정 2026-10-20 "상점 가격도 일단 확정", C.84 에서 값 그대로 확정 구역으로): 가격·상한·효과량. 품목 목록(id·분류·이름·효과 종류)은 src/data/shop. 골드 = 소모품·편의, 영옥 = 꾸밈 */
   shop: {
     /** 골드 품목 가격 (품목 id → 골드). 덱 칸은 deckSlotPrices */

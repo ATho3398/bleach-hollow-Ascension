@@ -155,6 +155,9 @@ export function helpVars(f: FactionConfig): Record<string, string> {
   delete vars.basicSkillName;
   vars.trayCapacity = String(COMBAT.trayCapacity);
   vars.chainMax = String(COMBAT.chainMultipliers.length);
+  vars.familyFirst = f.families[0]?.abbr ?? '';
+  vars.liberationBlocks = String(LIB.instantBlocks);
+  vars.resumeMinutes = String(BALANCE.provisional.expedition.resumeWindowMinutes);
   vars.familyList = f.families.map((x) => x.abbr).join('·');
   // 해방 (GDD 83장, 옛 저장형 필살기 자리): {liberation.baseName}·{liberation.name} 은 종족 설정에서 그대로, 수치는 BALANCE
   vars.liberationSeconds = String(LIB.seconds);

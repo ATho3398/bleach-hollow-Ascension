@@ -14,8 +14,8 @@ import { duelRuleOfHolder } from '../../data/ranks/rules';
 import { duelAllows, withDuelRule } from '../../engine/combat/duelRule';
 import { uniqueContext } from '../../engine/combat/legendUnique';
 import { duelRuleView } from '../duelRuleText';
-import { ascensionResultView, rankLabel, rankResultView, rankView } from '../rankView';
-import { holderEnemy, holderRA, rematchHolder } from '../../engine/rank';
+import { ascensionResultView, rankLabel, rankQuitText, rankResultView, rankView } from '../rankView';
+import { holderEnemy, holderRA, rankOf, rematchHolder } from '../../engine/rank';
 import { getBoss } from '../../data/bosses';
 import { battleView } from '../battleView';
 import { arenaSceneBg } from '../bha/sceneBg';
@@ -94,6 +94,7 @@ export function installRank(ctx: AppCtx): void {
       onQuit: () => { forfeitCombat(s); quit = true; onRankEnd(s); },
       onDecided: (done) => void decide(done),
       onEnd: (done) => onRankEnd(done),
+      quitConfirm: { title: '전투 그만두기', body: rankQuitText(faction, rankOf(s0.rank), !!rematch) },
     });
     function onRankEnd(done: CombatState): void {
       {

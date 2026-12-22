@@ -21,6 +21,9 @@ export function togglePick(picked: readonly string[], id: string, have: number, 
   return [...picked, id];
 }
 
+/** 고르기 창 한 줄 (GDD 6-17 — 엔진 sureSpot) */
+export const TILE_SURE_TEXT = '가져간 타일 중 하나는 반드시 나옵니다';
+
 export interface TilePickOpts {
   factionId: string;
   /** 가진 타일 (장수만큼 반복된 id 목록 — exp.deck) */
@@ -63,7 +66,7 @@ export function openTilePick(o: TilePickOpts): () => void {
   clear.dataset.act = 'pick-clear';
   const ok = button({ label: '확인', icon: 'i-check', variant: 'primary', onClick: () => { o.onConfirm([...picked]); close(); } });
   ok.dataset.act = 'pick-ok';
-  foot.append(clear, ok);
+  foot.append(clear, el('p', 'bha-small bha-tpick__note', TILE_SURE_TEXT), ok);
   win.append(head, grid, foot);
   layer.append(win);
   layer.addEventListener('click', (e) => { if (e.target === layer) close(); });

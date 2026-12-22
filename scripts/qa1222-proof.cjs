@@ -39,6 +39,18 @@ async function enter(browser, url, { fid = 'hollow', tall = false, seed, resume 
 const saved = (page) => page.evaluate(async () => { const g = await import('/src/game.ts'); const sl = await import('/src/saveSlots.ts'); return g.loadSave(localStorage, sl.slotKey(1)); });
 const txt = (page, sel) => page.locator(sel).allInnerTexts();
 
+/** 스토리를 stageId 바로 앞까지 깬 3단계 세이브 (첫 [장비] 등 안내는 이미 본 것) */
+const clearTo = (stageId) => `async (s) => {
+  const { CHAPTERS } = await import('/src/data/adventure/index.ts');
+  for (const c of CHAPTERS) for (const st of c.stages) { if (st.id === '${stageId}') { s.evolution.tierIndex = Math.max(s.evolution.tierIndex, 2); return; } s.adventure.cleared[st.id] = 2; }
+}`;
+const openStage = async (page, id) => {
+  await page.locator('.bha-prop--outside').first().click({ timeout: 4000 }); await wait(1000);
+  await page.locator('.bha-worldmap [data-place="adventure"]').first().click({ timeout: 4000 }); await wait(1500);
+  for (let i = 0; i < 12 && !(await page.locator(`[data-stage="${id}"]`).count()); i++) { await page.locator('.bha-chmap__strip button').last().click({ timeout: 2000 }).catch(() => {}); await wait(350); }
+  await page.locator(`[data-stage="${id}"]`).first().click({ timeout: 4000 }); await wait(900);
+};
+
 const cases = {
   1: async ({ open, shot, fact }) => {
     for (const [fid, tall] of [['hollow', false], ['shinigami', true]]) {
@@ -78,6 +90,149 @@ const cases = {
     await page.getByRole('button', { name: '더보기' }).first().click({ timeout: 4000 }); await wait(500);
     await page.locator('button', { hasText: '캐릭터 변경' }).first().click({ timeout: 4000 }); await wait(900);
     await shot(page, 'characters');
+  },
+  // 3 타일 고르기 창 · 4 자동 진행 중 앱 이탈 · 8 장비 안내 · 10 그림 없는 스킨 환불 · 11 무기 능력
+  3: async ({ open, shot, fact }) => {
+    for (const [fid, tall] of [['hollow', false], ['shinigami', true]]) {
+      const page = await open({ fid, tall, seed: clearTo('3-1') });
+      await openStage(page, '3-1');
+      await page.locator('.bha-chmap__dialog button', { hasText: /^\+$/ }).or(page.locator('.bha-chmap__dialog [data-act*="tile"], .bha-chmap__dialog .bha-tileslot')).first().click({ timeout: 4000 }); await wait(700);
+      fact(`${fid} 맨 위`, await page.evaluate(() => { const w = document.querySelector('.bha-tpick__win'); if (!w) return null; const r = w.getBoundingClientRect(); return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.bha-tpick'); }));
+      await shot(page, `${fid}`);
+    }
+  },
+  4: async ({ open, shot, fact }) => {
+    const page = await open({ seed: `async (s, M, now) => { await (${clearTo('2-4')})(s, M, now); s.rebirth.count = 1; s.evolution.ev.hp = 200; }` });
+    await openStage(page, '2-4');
+    await page.locator('.bha-chmap__dialog button', { hasText: '자동 진행' }).first().click({ timeout: 4000 }); await wait(800);
+    await page.locator('.bha-confirm .bha-btn, .bha-overlay .bha-btn').filter({ hasText: /^(시작|출발|자동 진행)$/ }).first().click({ timeout: 1500 }).catch(() => {});
+    await page.locator('.bha-battle').first().waitFor({ timeout: 40000 }); await wait(3500);
+    const hide = (v) => page.evaluate((v) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }); Object.defineProperty(document, 'hidden', { configurable: true, get: () => v === 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); }, v);
+    await hide('hidden'); await wait(400); await hide('visible'); await wait(600);
+    await shot(page, 'paused');
+    await page.locator('.bha-battle-ov__actions button', { hasText: '계속' }).click({ timeout: 3000 }); await wait(500);
+    fact('이어서', await page.evaluate(() => ({ paused: !!document.querySelector('.bha-battle.is-paused'), auto: !!document.querySelector('.bha-battle.is-autorun') })));
+    await shot(page, 'resumed');
+  },
+  8: async ({ open, shot, fact }) => {
+    for (const [fid, tall] of [['hollow', false], ['shinigami', true]]) {
+      const page = await open({ fid, tall, seed: async (s, M, now) => {
+        const g = await import('/src/engine/gear.ts');
+        s.help.guides['unlock-gear'] = 'pending';
+        const it = g.grantGear(s.shared.gear, g.rollGear({ kind: 'armor', grade: 'normal', star: 1 }, () => 0.5), now); it.name = '낡은 방어구';
+      } });
+      await page.locator('.bha-prop--chest').first().click({ timeout: 4000 }); await wait(1200);
+      await shot(page, `${fid}-1`);
+      await page.locator('.bha-equip-page .bha-eqright .bha-itemcard').first().click({ timeout: 4000 }); await wait(1200);
+      await shot(page, `${fid}-2`);
+      const cover = await page.evaluate(() => { const hit = (n) => { const r = n.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && (e === n || n.contains(e)); }; const b = document.querySelector('.bha-itemdialog [data-act="equip"]'); const k = [...document.querySelectorAll('.bha-tut__actions button')].find((x) => x.textContent.includes('건너뛰기')); return { equip: b && hit(b), skip: k && hit(k) }; });
+      fact(`${fid} 눌리나`, cover);
+      await page.locator('.bha-itemdialog [data-act="equip"]').click({ timeout: 4000 }); await wait(1000);
+      await shot(page, `${fid}-3`);
+      await page.locator('.bha-tut__actions button', { hasText: '다음' }).click({ timeout: 4000 }); await wait(900);
+      await page.locator('.bha-tut__actions button', { hasText: '알겠어요' }).click({ timeout: 4000 }); await wait(700);
+      fact(`${fid} 끝`, await page.locator('.bha-tut__step').count());
+    }
+  },
+  10: async ({ open, shot, fact }) => {
+    const page = await open({ settle: 1700, seed: (s) => { s.shared.jade = 10; s.shared.cosmetics.push('skin-grandfisher'); s.skin = 'grandfisher'; s.runLog.shopPurchases.push({ at: 1, factionId: 'hollow', itemId: 'skin-grandfisher', currency: 'jade', price: 30 }); } });
+    await shot(page, 'refund');
+    fact('영옥', await page.locator('.bha-corner').textContent());
+    await page.locator('.bha-prop--outside').first().click({ timeout: 4000 }); await wait(1000);
+    await page.locator('.bha-worldmap [data-place="market"]').first().click({ timeout: 4000 }); await wait(1800);
+    await page.locator('[data-spot="skinShop"]').click({ timeout: 4000 }); await wait(900);
+    await shot(page, 'shop');
+  },
+  11: async ({ open, shot }) => {
+    const page = await open({ fid: 'shinigami', seed: (s, M) => { s.evolution.tierIndex = 3; s.evolution.formId = 't4:water:physical'; s.evolution.formHistory = ['t4:water:physical']; for (const k in s.evolution.ev) s.evolution.ev[k] = 200; M.game.syncTrackFormMain(s); } });
+    await page.locator('.bha-prop--chest').first().click({ timeout: 4000 }); await wait(900);
+    await page.locator('button', { hasText: /^무기$/ }).first().click({ timeout: 4000 }); await wait(700);
+    await shot(page, 'weapon');
+  },
+  // ── 중 ──
+  15: async ({ open, shot, fact }) => {
+    const page = await open({ seed: (s) => { s.shared.items['heal-salve'] = 2; } });
+    fact('결과 줄', await page.evaluate(async () => {
+      const [v, e, w, f, g] = await Promise.all(['/src/ui/engraveView.ts', '/src/config/balance.ts', '/src/engine/weapon.ts', '/src/data/factions/index.ts', '/src/game.ts'].map((x) => import(x)));
+      const sl = await import('/src/saveSlots.ts');
+      const s = g.loadSave(localStorage, sl.slotKey(1));
+      const ids = w.ENGRAVE_IDS;
+      const id = ids.find((x) => w.engraveFuseGrade([x, x, x]) !== null) ?? null;
+      if (!id) return 'id 없음';
+      s.shared.engraves[id] = 6; s.shared.tradeCoins = 9e6;
+      v.openEngraveFuse(f.getFaction('hollow'), s, () => {}, () => 0.999);
+      for (let i = 0; i < 3; i++) document.querySelector('[data-fuse-stone]').click();
+      document.querySelector('[data-act="engrave-fuse"]').click();
+      return document.querySelector('[data-fuse-result]')?.textContent;
+    }));
+    await shot(page, 'fuse');
+  },
+  16: async ({ open, shot, fact }) => {
+    for (const [fid, tall] of [['hollow', false], ['hollow', true], ['shinigami', false]]) {
+      const page = await open({ fid, tall });
+      await page.locator('.bha-prop--outside').first().click({ timeout: 4000 }); await wait(900);
+      await page.locator('.bha-worldmap [data-place="market"]').first().click({ timeout: 4000 }); await wait(1500);
+      fact(`${fid}${tall ? ' 세로' : ''} 이름표 위`, await page.evaluate(() => [...document.querySelectorAll('.bha-market .bha-prop__tag')].map((t) => { const r = t.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return [t.textContent, !!e && (t.closest('.bha-prop') === e.closest('.bha-prop'))]; })));
+      await shot(page, `${fid}${tall ? '-tall' : ''}`);
+    }
+  },
+  17: async ({ open, shot }) => {
+    const page = await open();
+    await page.locator('.bha-prop--outside').first().click({ timeout: 4000 }); await wait(900);
+    await page.locator('.bha-worldmap [data-place="market"]').first().click({ timeout: 4000 }); await wait(1500);
+    await page.locator('[data-spot="skinShop"]').click({ timeout: 4000 }); await wait(900);
+    await page.locator('button', { hasText: /^꾸밈$/ }).first().click({ timeout: 4000 }); await wait(500);
+    for (const t of ['공격 이펙트', '이동 이펙트', '연출·꾸밈']) { await page.locator('button', { hasText: t }).first().click({ timeout: 4000 }); await wait(500); await shot(page, t.replace(/[ ·]/g, '')); }
+  },
+  18: async ({ open, shot, fact }) => {
+    for (const [fid, tall] of [['hollow', false], ['shinigami', true]]) {
+      const page = await open({ fid, tall, settle: 900 });
+      await page.evaluate(async (fid) => {
+        const [p, f, e, g, h] = await Promise.all(['/src/ui/evolutionPanel.ts', '/src/data/factions/index.ts', '/src/engine/evolution/index.ts', '/src/game.ts', '/src/home.ts'].map((x) => import(x)));
+        const fac = f.getFaction(fid); const s = g.newSaveData(fid, Date.now());
+        const snap = () => h.evolutionStatSnapshot(s);
+        const before = snap();
+        s.evolution.tierIndex = 3; s.evolution.formId = 't4:thunder:physical'; g.syncTrackFormMain(s);
+        for (const k in s.evolution.ev) s.evolution.ev[k] = 120;
+        const rows = p.evolutionEffectRows;
+        window.__rows = { rows, before, after: snap(), fac, s };
+      }, fid);
+      fact(fid, await page.evaluate(async () => {
+        const d = await import('/src/data/evolution/index.ts'); const v2 = await import('/src/ui/evolutionPanel.ts');
+        const { before, after, fac, s } = window.__rows;
+        const form = d.tryGetForm(s.evolution.formId);
+        const root = document.querySelector('.bha-app').parentElement;
+        v2.evolutionView(root, fac, 1, 2, form, () => {}, 4, { elements: form.elements ?? ['thunder'], abilitySlotsAdded: 1, abilitySlots: 2, statsBefore: before, statsAfter: after });
+        return 'ok';
+      }).catch((e) => e.message.slice(0, 200)));
+      await wait(4500); await page.locator('.bha-evolve').click({ position: { x: 60, y: 60 } }); await page.waitForFunction(() => document.querySelector('.bha-evolve__effects')?.clientHeight > 0, null, { timeout: 5000 }); await wait(900);
+      fact(`${fid} 넘침`, await page.evaluate(() => { const e = document.querySelector('.bha-evolve__effects'); return e && [e.scrollHeight, e.clientHeight, [...e.querySelectorAll('.bha-evolve__stat')].filter((c) => c.getBoundingClientRect().right > e.getBoundingClientRect().right || c.scrollWidth > c.clientWidth + 1).map((c) => c.textContent)]; }));
+      await shot(page, fid);
+    }
+  },
+  20: async ({ open, shot }) => {
+    for (const [fid, tall] of [['hollow', false], ['shinigami', true]]) {
+      const page = await open({ fid, tall, seed: (s, M) => { s.evolution.tierIndex = 3; s.evolution.formId = 't4:water:physical'; s.evolution.formHistory = ['t4:water:physical']; for (const k in s.evolution.ev) s.evolution.ev[k] = 900; s.rebirth.count = 1; for (const k in s.evolution.ev) (s.evolution.carry ??= {})[k] = 100; s.shared.tradeCoins = 101274; M.game.syncTrackFormMain(s); } });
+      await page.locator('[data-sc="status"]').first().click({ timeout: 4000 }); await wait(1500);
+      await shot(page, `${fid}-care`);
+      await page.locator('.bha-care-page button', { hasText: /환생|윤회|전생/ }).first().click({ timeout: 3000 }).catch(() => {}); await wait(900);
+      await shot(page, `${fid}-rebirth`);
+    }
+  },
+  22: async ({ open, shot }) => {
+    for (const [fid, tall, h] of [['hollow', false, 24], ['shinigami', true, 49], ['hollow', false, 80]]) {
+      const page = await open({ fid, tall, settle: 1800, seed: `(s, M, now) => { s.runLog.runs.push({ at: 1, runId: 1, laps: 1, outcome: 'returned', gained: [], lost: [], endReason: 'returned', seed: 1, factionId: '${fid}', cells: [] }); s.lastSeenAt = now - ${h} * 3600000; s.nest.lastTickAt = s.lastSeenAt; }` });
+      await shot(page, `${fid}-${h}h`);
+    }
+  },
+  25: async ({ open, shot }) => {
+    for (const [fid, tall] of [['hollow', false], ['shinigami', true]]) {
+      const page = await open({ fid, tall, seed: async (s) => { const { BALANCE } = await import('/src/config/balance.ts'); void BALANCE; for (const id of Object.keys(s.shared.food ?? {})) s.shared.food[id] = 5; for (const id of ['snack', 'normal', 'special', 'tonic', 'stew', 'heal', 'calm', 'party']) if (s.shared.foods) s.shared.foods[id] = 5; } });
+      await page.locator('button', { hasText: /식사|먹이/ }).first().click({ timeout: 4000 }); await wait(700);
+      await shot(page, `${fid}-1`);
+      for (let i = 0; i < 4 && !(await page.locator('.bha-homedock__foodkind', { hasText: '특식' }).count()); i++) { await page.locator('.bha-homedock__foodkind').first().click({ timeout: 1500 }); await wait(400); }
+      await shot(page, `${fid}-2`);
+    }
   },
 };
 module.exports = { cases, enter, saved, txt, wait };

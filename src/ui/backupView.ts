@@ -5,7 +5,8 @@ import type { SaveData } from '../game';
 import {
   applyImport, BACKUP_REASON_TEXT, backupFileName, hasBackup, IMPORT_FAILURE_TEXT, loadRescueSlot, parseImport, RESCUE_REASON_TEXT, serializeSave, swapWithBackup, type ImportResult,
 } from '../saveBackup';
-import { formatPlayedAt, readBackupMeta, readRescues } from '../saveSlots';
+import type { FullStorage } from '../engine/testMode';
+import { formatPlayedAt, readBackupMeta, readRescues, slotKey } from '../saveSlots';
 import { showToast } from './bha/nest';
 import { button, el, info, mountApp, notice, panel, type NoticeKind } from './bha/dom';
 import { lcdHead, lcdPageParts } from './bha/lcdpage';
@@ -28,6 +29,8 @@ export interface BackupViewOptions {
   importOnly?: boolean;
   /** 가져오기·되돌리기가 저장소에 반영된 뒤 부른다. 없으면 페이지를 새로 연다 */
   onApplied?: () => void;
+  /** 앱이 쓰는 저장소 (테스트 모드 = 테스트 칸 저장소). 없으면 진짜 localStorage */
+  storage?: Storage | FullStorage | null;
 }
 
 export function backupView(root: HTMLElement, current: SaveData | null, persist: () => void, opts: BackupViewOptions = {}): void {
@@ -36,7 +39,7 @@ export function backupView(root: HTMLElement, current: SaveData | null, persist:
     if (opts.onApplied) opts.onApplied();
     else location.reload();
   };
-  const storage = storageOrNull();
+  const storage = opts.storage !== undefined ? opts.storage : storageOrNull();
   let status: Status = null;
   let pending: Pending | null = null;
   let done = false; // 되돌리기를 이미 했나
@@ -180,12 +183,13 @@ export function backupView(root: HTMLElement, current: SaveData | null, persist:
       { label: '모험', value: `${p.save.runLog.runs.length}회` },
       ...(p.migrated ? [{ label: '버전', value: '옛 버전 세이브 — 지금 버전에 맞춰 엽니다' }] : []),
     ];
+    const occupied = !!storage?.getItem(slotKey(slot)); // 빈 슬롯이면 덮어쓸 것이 없다
     const act = el('div', 'bha-backup__row');
     act.append(
-      button({ label: '덮어쓰기', icon: 'i-check', variant: 'danger', onClick: apply }),
+      button(occupied ? { label: '덮어쓰기', icon: 'i-check', variant: 'danger', onClick: apply } : { label: '불러오기', icon: 'i-check', variant: 'primary', onClick: apply }),
       button({ label: '취소', variant: 'ghost', onClick: () => { pending = null; render(); } }),
     );
-    return panel({ title: '세이브 불러오기' }, info(rows), notice('warn', '현재 세이브를 덮어씁니다. 덮어쓰기 전의 세이브는 한 번 보관되어 설정에서 되돌릴 수 있습니다.'), act);
+    return panel({ title: '세이브 불러오기' }, info(rows), ...(occupied ? [notice('warn', '현재 세이브를 덮어씁니다. 덮어쓰기 전의 세이브는 한 번 보관되어 설정에서 되돌릴 수 있습니다.')] : [notice('info', `빈 슬롯 ${slot}에 넣습니다.`)]), act);
   };
 
   const render = () => {

@@ -6,6 +6,7 @@
 import { FOOD_IDS, type FactionConfig, type FoodId } from '../../engine/faction';
 import { SKINS, getSkin, skinLabel } from '../skins';
 import { ART_FILES, findArtFile } from '../art/files';
+import { skinHasArt } from '../art/manifest';
 import { isGearKind, type GearKind } from '../gear';
 import raw from './items.json';
 import wandererRaw from './wanderer.json';
@@ -303,6 +304,7 @@ export function keyringArt(c: Pick<CosmeticItemDef, 'look'>, shape: string, file
 /** 상점 영옥 탭에 보이나: 기기 디자인은 그림이 있고 상점 판매(또는 이미 보유)일 때만, 나머지는 늘 */
 export function shopVisible(c: CosmeticItemDef, owned: readonly string[], files: readonly string[] = ART_FILES): boolean {
   if (c.category === 'skin' && getSkin(c.look)?.startOnly) return false;
+  if (c.category === 'skin' && !skinHasArt(c.look, undefined, files)) return false; // 그림이 없는 스킨은 팔지 않는다 (GDD 15절)
   if (c.category !== 'device') return c.source !== 'reward' || owned.includes(c.id);
   if (c.source === 'default') return false;
   return deviceArt(c, files) !== null && (c.source === 'shop' || owned.includes(c.id));

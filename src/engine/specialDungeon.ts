@@ -40,7 +40,10 @@ export interface SpecialDungeonState {
   best: Record<string, number>;
   /** 이긴 횟수 (같은 키, 영구) */
   clears: Record<string, number>;
+  /** 입장권을 쓰고 들어가 아직 정산하지 않은 입장. 앱이 꺼져 정산을 못 했으면 다음에 열 때 그만두기로 남기고 알린다 (game.ts settleLeftSpecial) */
+  running?: SpecialRunning;
 }
+export interface SpecialRunning { mode: SpecialMode; target: string; star: number }
 
 export function newSpecialState(): SpecialDungeonState {
   return { best: {}, clears: {} };
@@ -79,7 +82,9 @@ export function migrateSpecialBest(best: Record<string, number>, starR: (star: n
 
 export function sanitizeSpecial(raw: unknown): SpecialDungeonState {
   const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
-  return { best: posIntMap(r.best), clears: posIntMap(r.clears) };
+  const run = r.running as Partial<SpecialRunning> | undefined;
+  const ok = typeof run === 'object' && run !== null && (run.mode === 'daily' || run.mode === 'boss' || run.mode === 'raid') && typeof run.target === 'string' && typeof run.star === 'number' && Number.isFinite(run.star);
+  return { best: posIntMap(r.best), clears: posIntMap(r.clears), ...(ok ? { running: { mode: run.mode!, target: run.target!, star: run.star! } } : {}) };
 }
 
 // ── 시계: 날 바뀜 = 매일 05:00 KST, 주 바뀜 = 월요일 05:00 KST ──
@@ -307,6 +312,10 @@ export interface BossRushEntry {
 /** 보스전 목록 = data/bossRush 순서 */
 export function bossRushEntries(): BossRushEntry[] {
   return BOSS_RUSH.map((def, index) => ({ id: def.id, bossId: def.id, def, index }));
+}
+
+export function isBossRushId(id: unknown): boolean {
+  return bossRushEntries().some((e) => e.id === id);
 }
 
 export function bossRushEntry(id: string): BossRushEntry | undefined {

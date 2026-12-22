@@ -389,19 +389,19 @@
     {
       "id": "bar-bone",
       "category": "bar",
-      "name": "뼈",
+      "name": "블록 바 · 뼈",
       "look": "bone"
     },
     {
       "id": "bar-ink",
       "category": "bar",
-      "name": "먹물",
+      "name": "블록 바 · 먹물",
       "look": "ink"
     },
     {
       "id": "bar-gold",
       "category": "bar",
-      "name": "금박",
+      "name": "블록 바 · 금박",
       "look": "gold"
     },
     {
@@ -425,19 +425,19 @@
     {
       "id": "plate-bone",
       "category": "plate",
-      "name": "뼈",
+      "name": "이름표 · 뼈",
       "look": "bone"
     },
     {
       "id": "plate-ink",
       "category": "plate",
-      "name": "먹물",
+      "name": "이름표 · 먹물",
       "look": "ink"
     },
     {
       "id": "plate-gold",
       "category": "plate",
-      "name": "금박",
+      "name": "이름표 · 금박",
       "look": "gold"
     },
     {
@@ -491,7 +491,7 @@
     {
       "id": "cut-ink",
       "category": "cut",
-      "name": "먹물",
+      "name": "컷인 · 먹물",
       "look": "ink"
     },
     {
@@ -503,7 +503,7 @@
     {
       "id": "cut-gold",
       "category": "cut",
-      "name": "금박",
+      "name": "컷인 · 금박",
       "look": "gold"
     },
     {
@@ -557,19 +557,19 @@
     {
       "id": "frame-bone",
       "category": "frame",
-      "name": "뼈",
+      "name": "초상 테 · 뼈",
       "look": "bone"
     },
     {
       "id": "frame-ink",
       "category": "frame",
-      "name": "먹물",
+      "name": "초상 테 · 먹물",
       "look": "ink"
     },
     {
       "id": "frame-gold",
       "category": "frame",
-      "name": "금박",
+      "name": "초상 테 · 금박",
       "look": "gold"
     },
     {

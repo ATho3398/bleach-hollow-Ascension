@@ -28,6 +28,14 @@ export function idleActiveHours(hours: number, nest: Pick<NestState, 'hunger' | 
   return Math.max(0, Math.min(hours, stop)) * (nest.weakened ? IX.weakenedRate : 1);
 }
 
+/** 덜 돈 시간을 까닭별로 (대기 창 '덜 모험했습니다' 줄): down = 빈사·사망, hungry = 배부름 바닥, weak = 쇠약 절반. 쌓는 순간의 둥지로 셈한다 */
+export interface IdleLost { down: number; hungry: number; weak: number }
+export function idleLostHours(hours: number, nest: Parameters<typeof idleActiveHours>[1]): IdleLost {
+  if (nest.dead || nest.collapsed) return { down: hours, hungry: 0, weak: 0 };
+  const ran = idleActiveHours(hours, { ...nest, weakened: false });
+  return { down: 0, hungry: Math.max(0, hours - ran), weak: Math.max(0, ran - idleActiveHours(hours, nest)) };
+}
+
 /** 대기 보상 효율 (GDD 3-8 v6.505, C.777): 교감 0 = rateMin → 교감 최대 = rateMax 직선 */
 export function idleRateOf(nest: Partial<Pick<NestState, 'bond'>>): number {
   return bondIdleRate(nest.bond ?? 0);
