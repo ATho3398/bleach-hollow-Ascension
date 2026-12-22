@@ -49,18 +49,18 @@
   "group": "스킬",
   "name": "물 조",
   "kind": "effect",
-  "note": "호로 · melee/claw-swipe 물빛 발톱 세 줄",
+  "note": "호로 · melee/claw-swipe 발톱 세 줄이 water/splash 물보라를 튀김",
   "fx": "custom/icon-water-s-jo",
-  "frame": 1
+  "frame": 3
  },
  {
   "id": "s-cham",
   "group": "스킬",
   "name": "물 참",
   "kind": "effect",
-  "note": "사신 · melee/sword-slash 물빛 베기",
+  "note": "사신 · melee/sword-slash 베기 + water/splash 물보라",
   "fx": "custom/icon-water-s-cham",
-  "frame": 1
+  "frame": 3
  },
  {
   "id": "s-gyo",
@@ -76,16 +76,16 @@
   "group": "스킬",
   "name": "물 권",
   "kind": "effect",
-  "note": "사신 · custom/punch 주먹 충격 + water/splash",
+  "note": "사신 · custom/punch 충격이 water/splash 물 왕관으로 터짐",
   "fx": "custom/icon-water-s-gwon",
-  "frame": 2
+  "frame": 3
  },
  {
   "id": "s-tan",
   "group": "스킬",
   "name": "물 탄",
   "kind": "effect",
-  "note": "호로 · projectiles/plasma-shot 물빛 — 물방울 흘리는 물 탄",
+  "note": "호로 · water/water-jet 물줄기 끝의 water/water-orb 물 덩어리",
   "fx": "custom/icon-water-s-tan",
   "frame": 3
  },
@@ -103,9 +103,9 @@
   "group": "스킬",
   "name": "물결 가르기",
   "kind": "effect",
-  "note": "호로 · melee/double-slash 물빛 X 가르기",
+  "note": "호로 · melee/double-slash X 가르기 + water/splash 물보라",
   "fx": "custom/icon-water-s-mulgyeol-ga",
-  "frame": 2
+  "frame": 3
  },
  {
   "id": "s-mulgyeol-be",
@@ -121,16 +121,16 @@
   "group": "스킬",
   "name": "안개 잔상",
   "kind": "effect",
-  "note": "호로 · ice/frost-breath 물안개 + claw-swipe 잔상 두 겹",
+  "note": "호로 · 물보라가 가라앉은 물 위로 claw-swipe 잔상 두 겹",
   "fx": "custom/icon-water-s-angae",
-  "frame": 2
+  "frame": 8
  },
  {
   "id": "s-jangma",
   "group": "스킬",
   "name": "장마 일섬",
   "kind": "illust",
-  "note": "사신 · weather/rain 장대비 + sword-slash 일섬",
+  "note": "사신 · weather/rain 장대비(물빛) + sword-slash 일섬",
   "fx": "custom/icon-water-s-jangma",
   "frame": 6
  },
@@ -139,9 +139,9 @@
   "group": "스킬",
   "name": "창꼬치 이빨",
   "kind": "effect",
-  "note": "호로 · ice/ice-lance 물빛 돌진 + custom/bite 이빨",
+  "note": "호로 · water/water-jet 돌진 물줄기 + custom/bite 이빨",
   "fx": "custom/icon-water-s-changkkochi",
-  "frame": 2
+  "frame": 3
  },
  {
   "id": "s-baekrang",

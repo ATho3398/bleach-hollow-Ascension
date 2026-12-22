@@ -1,0 +1,155 @@
+[
+ {
+  "id": "el-orb",
+  "group": "속성",
+  "name": "물 ① 물방울 구",
+  "kind": "effect",
+  "note": "water/water-orb — 안에서 물살이 도는 떠 있는 물 구슬",
+  "fx": "custom/icon-water-el-orb",
+  "frame": 4
+ },
+ {
+  "id": "el-splash",
+  "group": "속성",
+  "name": "물 ② 물보라",
+  "kind": "effect",
+  "note": "water/splash — 왕관처럼 튀어 오르는 물보라",
+  "fx": "custom/icon-water-el-splash",
+  "frame": 4
+ },
+ {
+  "id": "el-whirl",
+  "group": "속성",
+  "name": "물 ③ 소용돌이",
+  "kind": "effect",
+  "note": "water/whirlpool — 위에서 본 소용돌이",
+  "fx": "custom/icon-water-el-whirl",
+  "frame": 4
+ },
+ {
+  "id": "el-wave",
+  "group": "속성",
+  "name": "물 ④ 큰 파도",
+  "kind": "illust",
+  "note": "water/wave-crash — 밤하늘 아래 말려 오르는 파도",
+  "fx": "custom/icon-water-el-wave",
+  "frame": 10
+ },
+ {
+  "id": "el-fall",
+  "group": "속성",
+  "name": "물 ⑤ 폭포",
+  "kind": "illust",
+  "note": "water/waterfall — 바위 턱에서 쏟아지는 폭포",
+  "fx": "custom/icon-water-el-fall",
+  "frame": 6
+ },
+ {
+  "id": "s-jo",
+  "group": "스킬",
+  "name": "물 조",
+  "kind": "effect",
+  "note": "호로 · melee/claw-swipe 물빛 발톱 세 줄",
+  "fx": "custom/icon-water-s-jo",
+  "frame": 1
+ },
+ {
+  "id": "s-cham",
+  "group": "스킬",
+  "name": "물 참",
+  "kind": "effect",
+  "note": "사신 · melee/sword-slash 물빛 베기",
+  "fx": "custom/icon-water-s-cham",
+  "frame": 1
+ },
+ {
+  "id": "s-gyo",
+  "group": "스킬",
+  "name": "물 교",
+  "kind": "effect",
+  "note": "호로 · custom/bite 송곳니 + water/splash 물보라",
+  "fx": "custom/icon-water-s-gyo",
+  "frame": 3
+ },
+ {
+  "id": "s-gwon",
+  "group": "스킬",
+  "name": "물 권",
+  "kind": "effect",
+  "note": "사신 · custom/punch 주먹 충격 + water/splash",
+  "fx": "custom/icon-water-s-gwon",
+  "frame": 2
+ },
+ {
+  "id": "s-tan",
+  "group": "스킬",
+  "name": "물 탄",
+  "kind": "effect",
+  "note": "호로 · projectiles/plasma-shot 물빛 — 물방울 흘리는 물 탄",
+  "fx": "custom/icon-water-s-tan",
+  "frame": 3
+ },
+ {
+  "id": "s-gwi",
+  "group": "스킬",
+  "name": "물 귀",
+  "kind": "effect",
+  "note": "사신 · water/geyser — 진 위로 솟는 물기둥",
+  "fx": "custom/icon-water-s-gwi",
+  "frame": 20
+ },
+ {
+  "id": "s-mulgyeol-ga",
+  "group": "스킬",
+  "name": "물결 가르기",
+  "kind": "effect",
+  "note": "호로 · melee/double-slash 물빛 X 가르기",
+  "fx": "custom/icon-water-s-mulgyeol-ga",
+  "frame": 2
+ },
+ {
+  "id": "s-mulgyeol-be",
+  "group": "스킬",
+  "name": "물결 베기",
+  "kind": "illust",
+  "note": "사신 · water/ripples 수면 물결 + sword-slash 베기",
+  "fx": "custom/icon-water-s-mulgyeol-be",
+  "frame": 4
+ },
+ {
+  "id": "s-angae",
+  "group": "스킬",
+  "name": "안개 잔상",
+  "kind": "effect",
+  "note": "호로 · ice/frost-breath 물안개 + claw-swipe 잔상 두 겹",
+  "fx": "custom/icon-water-s-angae",
+  "frame": 2
+ },
+ {
+  "id": "s-jangma",
+  "group": "스킬",
+  "name": "장마 일섬",
+  "kind": "illust",
+  "note": "사신 · weather/rain 장대비 + sword-slash 일섬",
+  "fx": "custom/icon-water-s-jangma",
+  "frame": 6
+ },
+ {
+  "id": "s-changkkochi",
+  "group": "스킬",
+  "name": "창꼬치 이빨",
+  "kind": "effect",
+  "note": "호로 · ice/ice-lance 물빛 돌진 + custom/bite 이빨",
+  "fx": "custom/icon-water-s-changkkochi",
+  "frame": 2
+ },
+ {
+  "id": "s-baekrang",
+  "group": "스킬",
+  "name": "백랑 가르기",
+  "kind": "illust",
+  "note": "사신 · wave-crash 파도 + heavy-cleave 흰 물살 가르기",
+  "fx": "custom/icon-water-s-baekrang",
+  "frame": 12
+ }
+]
