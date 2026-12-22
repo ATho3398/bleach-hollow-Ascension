@@ -1,0 +1,146 @@
+[
+ {
+  "id": "hidden-aw-h-bite",
+  "group": "각성형",
+  "name": "새벽 물기",
+  "kind": "effect",
+  "note": "호로 블록 · holy/sunburst 떠오르는 해 + custom/bite 새벽빛 이빨이 맞물림",
+  "fx": "custom/icon-hd-aw-h-bite",
+  "frame": 2
+ },
+ {
+  "id": "hidden-aw-s-cham",
+  "group": "각성형",
+  "name": "환혼 베기",
+  "kind": "effect",
+  "note": "사신 블록 · spawn/soul-rise 되살아나는 넋 + melee/sword-slash 새벽빛 베기",
+  "fx": "custom/icon-hd-aw-s-cham",
+  "frame": 9
+ },
+ {
+  "id": "hidden-aw-h-alba",
+  "group": "각성형",
+  "name": "아르바",
+  "kind": "illust",
+  "note": "호로 해방(새벽) · backdrop sky·ground + weather/god-rays + holy/sunburst 지평선에서 트는 새벽",
+  "fx": "custom/icon-hd-aw-h-alba",
+  "frame": 7
+ },
+ {
+  "id": "hidden-aw-s-hwanhon",
+  "group": "각성형",
+  "name": "환혼",
+  "kind": "effect",
+  "note": "사신 해방(만해 구사환혼) · holy/resurrection 재에서 날개 펴고 되살아나는 넋",
+  "fx": "custom/icon-hd-aw-s-hwanhon",
+  "frame": 15
+ },
+ {
+  "id": "hidden-fr-h-claw",
+  "group": "폭주형",
+  "name": "광란 할퀴기",
+  "kind": "effect",
+  "note": "호로 블록 · melee/claw-swipe 3번 겹친 핏빛 할퀴기",
+  "fx": "custom/icon-hd-fr-h-claw",
+  "frame": 3
+ },
+ {
+  "id": "hidden-fr-s-fist",
+  "group": "폭주형",
+  "name": "아귀 주먹",
+  "kind": "effect",
+  "note": "사신 블록 · shadow/grasping-hands 바닥에서 솟는 굶주린 팔 + custom/fist 주먹 충격",
+  "fx": "custom/icon-hd-fr-s-fist",
+  "frame": 9
+ },
+ {
+  "id": "hidden-fr-h-frenesi",
+  "group": "폭주형",
+  "name": "프레네시",
+  "kind": "effect",
+  "note": "호로 해방(광란) · impacts/crit-hit 핏빛 폭발 + melee/double-slash X 베기",
+  "fx": "custom/icon-hd-fr-h-frenesi",
+  "frame": 2
+ },
+ {
+  "id": "hidden-fr-s-heukgwi",
+  "group": "폭주형",
+  "name": "흑귀",
+  "kind": "illust",
+  "note": "사신 해방(만해 대흑귀나찰) · backdrop sky·ground + shadow/eclipse 핏빛 일식 + shadow/shadow-flames 검은 귀신불",
+  "fx": "custom/icon-hd-fr-s-heukgwi",
+  "frame": 7
+ },
+ {
+  "id": "hidden-re-h-moonshot",
+  "group": "절제형",
+  "name": "달빛 탄",
+  "kind": "effect",
+  "note": "호로 블록 · arcane/arcane-orb 달빛 유리 구슬과 도는 빛 고리",
+  "fx": "custom/icon-hd-re-h-moonshot",
+  "frame": 8
+ },
+ {
+  "id": "hidden-re-s-petal",
+  "group": "절제형",
+  "name": "한매 꽃잎",
+  "kind": "effect",
+  "note": "사신 블록 · nature/leaf-storm 흰·분홍 매화 꽃잎 회오리",
+  "fx": "custom/icon-hd-re-s-petal",
+  "frame": 2
+ },
+ {
+  "id": "hidden-re-h-ayuno",
+  "group": "절제형",
+  "name": "아유노",
+  "kind": "illust",
+  "note": "호로 해방(단식) · backdrop sky + weather/clouds 엷은 구름 곁 고요한 보름달",
+  "fx": "custom/icon-hd-re-h-ayuno",
+  "frame": 10
+ },
+ {
+  "id": "hidden-re-s-hanmae",
+  "group": "절제형",
+  "name": "한매",
+  "kind": "illust",
+  "note": "사신 해방(만해 설중매향) · backdrop sky·ground + weather/snow + nature/healing-bloom 눈 속에 피는 홍매",
+  "fx": "custom/icon-hd-re-s-hanmae",
+  "frame": 9
+ },
+ {
+  "id": "hidden-st-h-shot",
+  "group": "안정형",
+  "name": "잔잔한 탄",
+  "kind": "effect",
+  "note": "호로 블록 · water/water-orb 물 구슬 + water/ripples 잔물결",
+  "fx": "custom/icon-hd-st-h-shot",
+  "frame": 6
+ },
+ {
+  "id": "hidden-st-s-ilseom",
+  "group": "안정형",
+  "name": "명경 일섬",
+  "kind": "effect",
+  "note": "사신 블록 · melee/sword-slash 은빛 한 줄기 + water/ripples 거울 같은 수면",
+  "fx": "custom/icon-hd-st-s-ilseom",
+  "frame": 1
+ },
+ {
+  "id": "hidden-st-h-calma",
+  "group": "안정형",
+  "name": "칼마",
+  "kind": "illust",
+  "note": "호로 해방(고요) · backdrop sky + water/drip 물방울 하나 + water/ripples 번지는 동그라미",
+  "fx": "custom/icon-hd-st-h-calma",
+  "frame": 13
+ },
+ {
+  "id": "hidden-st-s-jeongsim",
+  "group": "안정형",
+  "name": "정심",
+  "kind": "effect",
+  "note": "사신 해방(만해 명경정심) · pickups/crystal-shard 맑은 수정 + water/ripples 고요한 수면",
+  "fx": "custom/icon-hd-st-s-jeongsim",
+  "frame": 8
+ }
+]
