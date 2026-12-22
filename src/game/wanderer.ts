@@ -28,6 +28,12 @@ export function expireWanderer(save: SaveData, nowMs: number = Date.now()): bool
   return true;
 }
 
+/** 우라하라 첫 안내가 떠 있는 동안은 남은 시간이 줄지 않는다 (GDD 5-5): 지난번 부른 뒤 흐른 만큼 마주친 시각을 뒤로 민다. 이미 떠난 방문은 되살리지 않는다 */
+export function holdWanderer(save: Pick<SaveData, 'shared'>, fromMs: number, nowMs: number): void {
+  const v = save.shared.wanderer.visit;
+  if (v && nowMs > fromMs && wandererHereAt(save.shared.wanderer, fromMs)) v.at += nowMs - fromMs;
+}
+
 /** 모험 중 우라하라와 마주쳤다 (GDD 5-5, C.549 — 엔진 이벤트 wanderer-meet 를 받은 화면이 부른다): 이 순간부터 15분 시장에 와 있다.
  *  품목은 기존 규칙 그대로 오는 순간 뽑는다(원정 시드·바퀴·칸으로 재현 가능, 펫 해금 전 펫 알 빼기). 런 로그 wanderer arrive(lap·cell).
  *  이미 와 있으면 아무것도 안 하고 null (엔진이 이미 막지만 한 번 더) */

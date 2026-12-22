@@ -1,0 +1,34 @@
+{
+ "1": {
+  "hollow 안내": [
+   "우라하라 안내 1-1 / 2"
+  ],
+  "hollow 건너뛰기": 1,
+  "hollow 우라하라 창": [
+   "우라하라 안내 2 / 2"
+  ],
+  "hollow 끝난 뒤 카드": 0,
+  "shinigami 안내": [
+   "우라하라 안내 1-1 / 2"
+  ],
+  "shinigami 건너뛰기": 1,
+  "shinigami 우라하라 창": [
+   "우라하라 안내 2 / 2"
+  ],
+  "shinigami 끝난 뒤 카드": 0
+ },
+ "2": {
+  "트랙": [
+   [
+    "shinigami",
+    0,
+    null
+   ],
+   [
+    "ichigo",
+    3,
+    "t4:normal:physical"
+   ]
+  ]
+ }
+}

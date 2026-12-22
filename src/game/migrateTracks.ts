@@ -265,7 +265,7 @@ export function migrateTranscendentTracks(save: SaveData, nowMs: number): void {
 }
 
 /** 형식 82 변환 보조: 합체 기록의 그때 캐릭터가 지금 이어받은 것보다 높은 단계였으면 그 진화체·단계·노력치 합·환생 수로 올린다 */
-function raiseFromFusionRecord(track: Omit<TrackData, 'parkedAt'>, rec: FusionRecord): void {
+export function raiseFromFusionRecord(track: Omit<TrackData, 'parkedAt'>, rec: FusionRecord): void {
   const chars = Array.isArray(rec.characters) ? rec.characters.filter((c) => isRec(c)) : [];
   if (chars.length === 0) return;
   const best = chars.reduce((a, c) => ((c.tierIndex ?? 0) > (a.tierIndex ?? 0) ? c : a), chars[0]!);

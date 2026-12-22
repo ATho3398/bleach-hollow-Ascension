@@ -10,6 +10,7 @@ import { cloneLoadout, newAbilityLoadout } from '../engine/evolution';
 import { emptyRunLog, type FusionCharacterSummary, type FusionRecord } from '../engine/runLog';
 import { newRankState, rankOf } from '../engine/rank';
 import { RANK_HOLDERS } from '../data/ranks';
+import { isFormOnlyTrait } from '../data/traits';
 import type { TranscendentDef } from '../data/transcendents';
 import { getTrackKind } from '../data/trackKinds';
 import { allTranscendentsOwned, decideTranscendent, transcendentForPair, HOGYOKU_TRACK_IDS, trackCostSum, type FusionInput } from '../engine/transcend';
@@ -72,7 +73,7 @@ export type FusionResult =
   | { ok: true; def: TranscendentDef; record: FusionRecord; jade: number; completed: boolean }
   | { ok: false; missing: FusionBlock[] };
 
-function summaryOf(t: Pick<SaveData, TrackKey>): FusionCharacterSummary {
+export function summaryOf(t: Pick<SaveData, TrackKey>): FusionCharacterSummary {
   const inp = fusionInputOf(t);
   const ev = t.evolution.ev;
   return {
@@ -162,9 +163,10 @@ export function inheritTranscendentTrack(chars: readonly Pick<SaveData, TrackKey
   // 특성 블록: 바탕 장착 그대로, 빈 칸은 다른 캐릭터의 장착 블록(앞 칸부터)으로, 나머지는 보유로
   const build = cloneBuildOf(base.build);
   for (const t of others) {
-    for (const id of t.build.owned) if (!build.owned.includes(id)) build.owned.push(id);
+    // 다른 캐릭터의 노멀 메인 블록·진화체 전용 블록은 그 진화체에 묶인 것이라 옮겨 담지 않는다 (C.798·C.808 — 보유 목록에 없는 블록이 칸에 들어가 트랙을 못 읽게 됐다)
+    for (const id of t.build.owned) if (!build.owned.includes(id) && !isFormOnlyTrait(id)) build.owned.push(id);
     for (const id of t.build.slots) {
-      if (id === null || build.slots.includes(id)) continue;
+      if (id === null || build.slots.includes(id) || !build.owned.includes(id)) continue;
       const i = build.slots.indexOf(null);
       if (i < 0) break;
       build.slots[i] = id;

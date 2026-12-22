@@ -128,6 +128,9 @@ export interface AppCtx {
   readonly keepSig: (s: SaveData, faction: FactionConfig, live?: boolean, nest?: boolean) => string | null;
   readonly openKept: (id: string, sig: () => string | null, render: () => void) => void;
   readonly tickCorner: () => void;
+  /** 우라하라 첫 안내가 떠 있는 세이브와 마지막으로 시간을 멈춰 둔 시각 (없음 = 안내 없음) */
+  wandererHeld?: { save: SaveData; at: number } | null;
+  readonly holdForGuide: (now?: number) => void;
 
   // ── tutorialSkip.ts — 튜토리얼 건너뛰기 버튼 ──
   tutSkipBtn: HTMLButtonElement | null;
