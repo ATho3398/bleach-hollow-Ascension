@@ -32,7 +32,7 @@
 | S-23 기록 ⑩ | 무한 모험 | 환생 1회부터 · 난이도 1~20(깬 최고 + 1) · 바퀴마다 새 9×6 미로·적 누적 · 보스 잡아도 계속 · 기록·영옥 · 측정 봇 (C.738, 6-18) | 완료 |
 
 ### 19-2 현재 상태 (2026-12-21, 마스터BD)
-- **도구 허브** = https://atho3398.github.io/bleach-hollow-Ascension/tools/ (UI 배치·그림 바꾸기·종이인형·픽셀FX·도트·코등이·스킬 아이콘·레이아웃 링크·인계 `docs/tools/`, 운영 규칙 automation 0절 7).
+- **도구 허브** = https://atho3398.github.io/bleach-hollow-Ascension/tools/ (UI 배치·그림 바꾸기·종이인형·픽셀FX·도트·코등이·스킬 아이콘·레이아웃 링크·인계 `docs/tools/`, 운영 규칙 automation 0절 7). 도구형 수정 창구 = 상시 '블리치_툴 허브' 세션 한 곳(사용자 2026-12-22, ID 는 automation 0절 7).
 - **마스터** = 블리치_마스터BD(12-21, BC 가 40만 기준 초과로 교체 — BC = session_01YVaigHnhbfmmYqm6uGBRfL). 세션 이름 `블리치_코딩<번호>_<요약>`, 끝나면 바로 `DONE_`. 교체 기준 = 20만/$10.
 - **main = C.930**, 기획서 v6.648, 밸런스 289. 12-20~21 묶음: C.928 소수 노력치 정수 표시·장비 안내 건너뛰기 · C.929 구급상자 100골드·챕터 보스 권장 전투력·스토리 계단(2-4 45%·4-1·5-1 40% 목표 미달, 보류) · C.930 검수2 결정(골드 구조 유지·6챕터 해방·장비 권장·사신 지역 이름 provisional·화자 네루)
 - **도트 세션** = session_01YVaigHpnMZ7j2pM64AMcBU(옛 session_01KpWyHvBBn8A5gZku3YJCXb 인계 완료). 가라퐁 이펙트 초안 `claude/garapon-fx` = 사용자 의견 대기.
