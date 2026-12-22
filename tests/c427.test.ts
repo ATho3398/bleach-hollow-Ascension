@@ -12,6 +12,7 @@ import { enterSpecial, migrateSave, newSaveData, SAVE_FORMAT_VERSION, settleSpec
 import type { CombatState } from '../src/engine/combat';
 import { enableDragScrollY } from '../src/ui/bha/dragScroll';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -187,7 +188,7 @@ describe('C.427 이름·탭·세이브', () => {
       for (const t of ['soul', 'shard', 'essence']) expect(L.daily[t]?.art).toBeTruthy();
       for (const e of bossRushEntries()) expect(L.bossArt[e.id]).toBeTruthy();
     }
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain("// C.805 (사용자 2026-12-10 \"특수던전도 수련장처럼 종류들 블록형태로 띄워.\"): 월드맵에서 들어오면 처음 = 종류 카드 4장(specialHubView)."); // 옛 '처음 = 탑' → C.805 카드 화면
   });
 

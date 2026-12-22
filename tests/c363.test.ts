@@ -110,7 +110,7 @@ describe('220장 1·4: 화면', () => {
     }
   });
   it("'속성 잇기' 글자는 화면에서 사라지고 '특' 칩(강조색 토큰)", () => {
-    for (const f of readdirSync('src/ui').filter((x) => x.endsWith('.ts'))) expect(read(`src/ui/${f}`), f).not.toContain('속성 잇기');
+    for (const f of (readdirSync('src/ui', { recursive: true }) as string[]).filter((x) => x.endsWith('.ts'))) expect(read(`src/ui/${f}`), f).not.toContain('속성 잇기');
     expect(dex).toContain("'bha-eldot bha-eldot--special', '특'");
     expect(read('src/ui/bha/screens-lcd.css')).toMatch(/\.bha-eldot--special \{ background: var\(--bha-accent\);/);
   });

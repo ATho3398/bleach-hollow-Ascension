@@ -16,6 +16,7 @@ import {
 } from '../src/game';
 import { clearStory } from './helpers/storyClear';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiFiles, uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -83,7 +84,7 @@ describe('트랙 종류 설정 (src/data/trackKinds)', () => {
     expect(() => parseTrackKind({ id: 'x', label: 'x' })).toThrow(/evolution/);
   });
   it('엔진에 초월자 id·트랙 종류 id 분기 없음 (플래그만 읽는다)', () => {
-    for (const p of ['src/game.ts', 'src/engine/nest.ts', 'src/engine/evolution/evolution.ts', 'src/ui/app.ts', 'src/ui/roomView.ts']) {
+    for (const p of ['src/game.ts', 'src/engine/nest.ts', 'src/engine/evolution/evolution.ts', ...uiFiles('app'), 'src/ui/roomView.ts']) {
       const src = read(p);
       expect(src).not.toMatch(/=== ?'transcendent'|transcendentId === '|'yhwach'|'aizen'/);
     }
@@ -273,10 +274,10 @@ describe('화면 (초월자 트랙)', () => {
     const picker = read('src/ui/characterPicker.ts');
     expect(picker).toContain('name: trackNameOf(t)');
     expect(picker).toContain('if (nl) return nl.kind;');
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain('...(trackRulesOf(s).rank ? {} : { rank: trackLockedText(s) })');
     expect(app).not.toContain('storyScreen'); // C.734 옛 스토리 탭 삭제 (모든 트랙 같은 스토리 모험)
-    expect(read('src/ui/lcdScreens.ts')).toContain('canRebirth(evo) && trackRulesOf(save).rebirth');
+    expect(uiSource('lcdScreens')).toContain('canRebirth(evo) && trackRulesOf(save).rebirth');
     expect(read('src/ui/bha/statusBox.ts')).toContain('if (save.transcendentId)');
   });
 });

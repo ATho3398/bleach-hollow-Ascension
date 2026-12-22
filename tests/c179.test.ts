@@ -7,6 +7,7 @@ import { migrateSave, newSaveData, MIN_LOADABLE_SAVE_FORMAT, SAVE_FORMAT_VERSION
 import { autoEquipGear, BATTLE_ITEM_IDS, equipGearItem, setBattleItem } from '../src/inventory';
 import { compareLines, equipStats, sortGear, targetSlotOf } from '../src/ui/equipView';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -117,13 +118,13 @@ describe('소모품 칸 세이브 (108장 3·6번)', () => {
 
 describe('화면 연결 (108장 1·5·6번)', () => {
   it('장비 → 가방 첫 탭 (109장 4번, C.180): 방 [장비] 버튼 없음 · 상태 화면 바로가기 = 가방 장비 탭', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).not.toMatch(/open\('equip'/);
     expect(app).toMatch(/openChestAtGear\(\);\s*openChest\(\)/);
     expect(app).toMatch(/onGear: openEquip/);
     const room = read('src/ui/roomView.ts');
     expect(room).not.toMatch(/bha-room__gearbtn|onGear/);
-    const lcd = read('src/ui/lcdScreens.ts');
+    const lcd = uiSource('lcdScreens');
     expect(lcd).not.toMatch(/function gearPanel/);
     expect(lcd).toMatch(/gearShortcut\(faction, save, hd\.onGear\)/);
     expect(lcd).toMatch(/\{ id: 'gear', label: equipTitle\(faction\)/);

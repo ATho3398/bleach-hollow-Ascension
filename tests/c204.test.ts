@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { FACTIONS, getFaction } from '../src/data/factions';
 import { marketOf, parseFactionConfig, roomOf, ROOM_PROPS, worldMapOf, WORLD_PLACES } from '../src/engine/faction';
+import { uiFiles, uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -17,7 +18,7 @@ describe('137장 3 밖으로 고정 (옛 스위치·모험 문·장터 폐기)',
   });
   it('기능 스위치 파일·옛 경로 코드가 없다', () => {
     expect(() => read('src/config/features.ts')).toThrow();
-    for (const p of ['src/ui/app.ts', 'src/ui/roomView.ts', 'src/engine/faction.ts']) {
+    for (const p of [...uiFiles('app'), 'src/ui/roomView.ts', 'src/engine/faction.ts']) {
       expect(read(p)).not.toContain('FEATURES');
       expect(read(p)).not.toContain('roomPropsShown');
     }
@@ -60,7 +61,7 @@ describe('130장 2·3 월드맵·시장 (종족 설정)', () => {
 });
 
 describe('130장 화면 연결 (app.ts·worldMapView)', () => {
-  const app = read('src/ui/app.ts');
+  const app = uiSource('app');
   const wm = read('src/ui/worldMapView.ts');
   it('방 [밖으로] → 월드맵, 장소 = 홈(방)·시장·모험(출발 준비), 옛 문과 같은 출발 처리', () => {
     expect(app).toContain('onOutside: () => openWorldMap(faction, s)');

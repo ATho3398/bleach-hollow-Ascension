@@ -12,6 +12,7 @@ import { absorbWord, tileHint, variantModsText } from '../src/ui/labels';
 import { getTile } from '../src/data/tiles';
 import { getFaction } from '../src/data/factions';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -107,7 +108,7 @@ describe('222장 6: 원정 전투 도중 다시 켜면 그 전투를 들어가�
   });
 
   it('앱: 전투 시작 때 적고, 전투 중 소모품은 중간 저장을 덮지 않고, 이어 하기에서 재시작 처리', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain('if (save && markBattleEntry(save, exp)) saveProgress(exp);');
     expect(app).toContain('onUse: () => { spendLapItem(sv, exp, it.id); persist(); }');
     expect(app).toContain('restartBattleOnResume(save, exp)');
@@ -142,7 +143,7 @@ describe('222장 7: 흡수 이름 = 종족 설정 absorbActionName', () => {
 
 describe('222장 8·10·4 (화면 연결)', () => {
   it('8: 체력 30% 이하 + 쓸 수 있는 소모품 → 소모품 칸 is-urge (동작 줄이기 대응 CSS)', () => {
-    const v = read('src/ui/battleView.ts');
+    const v = uiSource('battleView');
     expect(v).toContain('export const ITEM_URGE_HP = 0.3;');
     expect(v).toContain("itemBtn.root.classList.toggle('is-urge', urge)");
     const css = read('src/ui/bha/room.css');

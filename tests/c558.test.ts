@@ -8,10 +8,11 @@ import { BALANCE } from '../src/config/balance';
 import { WANDERER_TEXT } from '../src/data/shop';
 import { PASS, passTiming } from '../src/ui/bha/wandererPass';
 import { wandererResultText } from '../src/ui/bha/wandererChip';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string): string => readFileSync(p, 'utf8');
-const view = read('src/ui/expeditionView.ts');
-const app = read('src/ui/app.ts');
+const view = uiSource('expeditionView');
+const app = uiSource('app');
 const enc = read('src/ui/bha/encounter.css');
 const market = read('src/ui/bha/market.css');
 // 걷기 장면 646×360(LCD), 캐릭터 가운데 68%·칸 키 53%

@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { finishGuide, newSaveData, tutorialFinished, tutorialInProgress } from '../src/game';
 import { skipTutorial } from '../src/tutorialSkip';
 import lines from '../src/data/tutorial/lines.json';
+import { uiSource } from './helpers/uiSource';
 
 /** app.ts 버튼 조건과 같은 세이브 쪽 조건 (슬롯·원정·기기 기록 빼고) */
 const skipAllowed = (s: ReturnType<typeof newSaveData>) => tutorialInProgress(s) && !tutorialFinished(s);
@@ -29,7 +30,7 @@ describe('C.925 튜토리얼을 마친 세이브엔 [튜토리얼 건너뛰기]�
     }
   });
   it('저장할 때마다 버튼을 다시 판정한다 (같은 화면에서 튜토리얼이 끝나도 사라짐)', () => {
-    const app = readFileSync('src/ui/app.ts', 'utf8');
+    const app = uiSource('app');
     const persist = app.slice(app.indexOf('const persist = () => {'), app.indexOf('const persist = () => {') + 1200);
     expect(persist).toContain('if (tutSkipBtn && !canSkipTutorial()) tickTutorialSkip();');
   });

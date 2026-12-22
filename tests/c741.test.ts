@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { foodArtSrc } from '../src/ui/bha/foodRows';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -12,7 +13,7 @@ describe('먹이 그림 모든 화면', () => {
   });
   it('보상 바둑판·가방·상점·팔기가 공용 foodArt/bagArt 를 쓴다', () => {
     expect(read('src/ui/rewardItems.ts')).toContain('art: () => foodArt(s.id)');
-    expect(read('src/ui/lcdScreens.ts')).toContain('return bagArt(e.id, e.category)');
+    expect(uiSource('lcdScreens')).toContain('return bagArt(e.id, e.category)');
     const shop = read('src/ui/shopView.ts');
     expect(shop).toContain("if (gold?.kind === 'food' && gold.food) return foodArt(gold.food)");
     expect(shop).toContain("if (e.group === 'food') return foodArt(");

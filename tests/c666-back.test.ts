@@ -5,6 +5,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ScreenStack } from '../src/ui/bha/select';
+import { uiSource } from './helpers/uiSource';
 
 const ROOT = join(__dirname, '..');
 const read = (p: string): string => readFileSync(join(ROOT, p), 'utf8');
@@ -15,7 +16,7 @@ const walk = (dir: string): string[] =>
   });
 
 describe('C.666 폰·브라우저 뒤로 (popstate 덫)', () => {
-  const app = read('src/ui/app.ts');
+  const app = uiSource('app');
   const trap = app.slice(app.indexOf('let trapWanted'), app.indexOf('/** 홈(방)으로: 스택을 비우고'));
   it('덫은 사용자 조작(userActivation) 안에서만 쌓는다 — 조작 없는 pushState 금지', () => {
     expect(trap).toContain('userActivation');
@@ -42,7 +43,8 @@ describe('C.666 키보드 뒤로', () => {
 
 describe('C.666 덮개 층 창은 모두 뒤로 등록', () => {
   // 덮개 층(getOverlayHost)에 붙이는 것 중 뒤로로 닫히지 않아도 되는 것: 알림 띠(토스트)·방 상태 연출 박스(누를 것 없음)
-  const PASSIVE = new Set(['src/ui/bha/nest.ts', 'src/ui/bha/statusBox.ts', 'src/ui/bha/toastLow.ts', 'src/ui/tutorialGoalsView.ts', 'src/ui/titleDexView.ts', 'src/ui/bha/overlayHost.ts']);
+  const PASSIVE = new Set(['src/ui/bha/nest.ts', 'src/ui/bha/statusBox.ts', 'src/ui/bha/toastLow.ts', 'src/ui/tutorialGoalsView.ts', 'src/ui/titleDexView.ts', 'src/ui/bha/overlayHost.ts',
+    'src/ui/app/tutorialSkip.ts' /* [튜토리얼 건너뛰기] 버튼 하나 — 창이 아니다, 확인 창(confirmDialog)이 스스로 등록 */]);
   const files = walk('src/ui').filter((f) => read(f).includes('getOverlayHost()') && !PASSIVE.has(f.replace(/\\/g, '/')));
   it('대상 파일이 있다', () => expect(files.length).toBeGreaterThan(10));
   it.each(files)('%s — registerLayer 로 기기 레이어 등록', (f) => {

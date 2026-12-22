@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { ScreenStack } from '../src/ui/bha/select';
 import { battleBackHook } from '../src/ui/bha/screenBack';
 import { registerCancelHook, runCancelHooks } from '../src/ui/bha/shortcuts';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -89,8 +90,8 @@ describe('① 수련장 뒤로 = 방', () => {
 });
 
 describe('② 화면 연결 (app·battleView·testModeArena·confirmDialog)', () => {
-  const app = read('src/ui/app.ts');
-  const battle = read('src/ui/battleView.ts');
+  const app = uiSource('app');
+  const battle = uiSource('battleView');
   const arena = read('src/ui/testModeArena.ts');
   const confirm = read('src/ui/confirmDialog.ts');
 

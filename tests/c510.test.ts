@@ -12,6 +12,7 @@ import { GOLD_ITEMS } from '../src/data/shop';
 import { foodSellPrice } from '../src/sell';
 import foodRows from '../src/data/foods/rows.json';
 import grounds from '../src/data/grounds/grounds.json';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const T0 = 1_700_000_000_000;
@@ -114,11 +115,11 @@ describe('전투가 끝나는 순간 결과 저장 — 패배 무르기 없음 (
   });
 
   it('화면 연결: 전투 화면은 판정 순간 onDecided 를 부르고, 원정 전투는 거기서 정산·저장한다', () => {
-    const bv = read('src/ui/battleView.ts');
+    const bv = uiSource('battleView');
     const at = bv.indexOf("if (s.status !== 'playing') {\n      stop();\n      opts.onDecided?.(s);");
     expect(at).toBeGreaterThan(0);
     expect(at).toBeLessThan(bv.indexOf('window.setTimeout(showResult, 700)'));
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toMatch(/onDecided: \(done\) => settle\(done\)/);
     expect(app).toMatch(/if \(exp\.phase === 'ended'\) settleExpeditionEnd\(faction, exp\);\n\s+else saveProgress\(exp\);/);
     // 미리 정산한 원정은 [결과 보기] 뒤 다시 기록하지 않는다(결과 화면만)

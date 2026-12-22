@@ -11,6 +11,7 @@ import { migrateSave, newSaveData, recordExpedition, recordTowerBattle, SAVE_FOR
 import { buyShopItem, buyWandererItem } from '../src/shop';
 import { changeDeltaText, changeItems } from '../src/ui/bha/changeNote';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -60,7 +61,7 @@ describe('드롭 확률 (216장 1)', () => {
     expect(exp.ticketFinds ?? []).toEqual([]);
     const src = read('src/engine/expedition/expedition.ts');
     expect(src).toMatch(/if \(ticketDropOf\(exp, exp\.battles\.length - 1, pending\)\)/);
-    expect(read('src/ui/app.ts')).toContain("ticketDropOf(exp) ? { winRewards: rewardItemsOf(faction, save, [{ kind: 'ticket', n: 1 }]) }"); // 승리 창 = 획득 보상 칸 (C.634 — 옛 '수련권 +1' 칩)
+    expect(uiSource('app')).toContain("ticketDropOf(exp) ? { winRewards: rewardItemsOf(faction, save, [{ kind: 'ticket', n: 1 }]) }"); // 승리 창 = 획득 보상 칸 (C.634 — 옛 '수련권 +1' 칩)
   });
 });
 

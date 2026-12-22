@@ -8,6 +8,7 @@ import { slotSummary, writeSlotSave, type SlotSummary } from '../src/saveSlots';
 import { slotLine } from '../src/ui/startView';
 import { summaryOf } from '../src/cloudSave';
 import { summaryLine } from '../src/ui/cloudView';
+import { uiSource } from './helpers/uiSource';
 
 function memStore() {
   const m = new Map<string, string>();
@@ -53,7 +54,7 @@ describe('슬롯 줄 글', () => {
   it('목록·오른쪽 상세 제목·삭제 확인 창이 같은 글을 쓴다', () => {
     expect(readFileSync('src/ui/startView.ts', 'utf8')).toContain("if (t.form) main.append(' ', el('small', 'bha-slot__form', t.form));");
     expect(readFileSync('src/ui/slotView.ts', 'utf8')).toContain("if (line.form) head.append(' ', el('small', 'bha-slot__form', line.form));");
-    expect(readFileSync('src/ui/app.ts', 'utf8')).toContain('`슬롯 ${sum.slot} ${slotLine(sum, FACTIONS).main}`');
+    expect(uiSource('app')).toContain('`슬롯 ${sum.slot} ${slotLine(sum, FACTIONS).main}`');
   });
 });
 

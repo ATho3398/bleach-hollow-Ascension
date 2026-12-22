@@ -6,6 +6,7 @@ import { GAUGE_BLINK_AFTER, GAUGE_BLINK_PERIOD_MS } from '../src/ui/bha/gaugeBli
 import { ACTION_FILL_MS } from '../src/ui/bha/actionFx';
 import { careFeedback } from '../src/ui/bha/dockLogic';
 import { getFaction } from '../src/data/factions';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const H = getFaction('hollow');
@@ -186,10 +187,10 @@ describe('말풍선 · 연결 (209장 4·5)', () => {
   });
   it('방 돌보기·방 들어올 때·방 가방·온천에 연결, 걷기 판·수련 결과(statusFillFx 기본)는 대상 아님', () => {
     expect(read('src/ui/roomView.ts')).toMatch(/noteChanges\(enterItems/);
-    expect(read('src/ui/lcdScreens.ts')).toMatch(/note: changeItems\(before, to, faction, blink\)/);
+    expect(uiSource('lcdScreens')).toMatch(/note: changeItems\(before, to, faction, blink\)/);
     expect(read('src/ui/spaView.ts')).toMatch(/showChangeNote\(note, changeItems\(noteFrom\.from, now, faction, \[\.\.\.noteFrom\.keys\]\), 0, \{ extend: true/);
     expect(read('src/ui/trainingView.ts')).not.toMatch(/changeNote|note:/);
-    expect(read('src/ui/expeditionView.ts')).not.toMatch(/changeNote/);
+    expect(uiSource('expeditionView')).not.toMatch(/changeNote/);
   });
   it('새 색·간격 없음: 칩은 bha-chip(guard/danger) + 토큰만', () => {
     const css = read('src/ui/bha/room.css');

@@ -17,6 +17,7 @@ import { parseFactionConfig } from '../src/engine/faction';
 import { liberationAccess, migrateSave, MIN_LOADABLE_SAVE_FORMAT, newSaveData, SAVE_FORMAT_VERSION } from '../src/game';
 import { liberationLabels } from '../src/ui/labels';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -276,7 +277,7 @@ describe('83장 6번 런 로그·봇·결정성', () => {
 
 describe('83장 5번 화면·문구', () => {
   it('전투 화면: 저장 필살기 버튼 없음, 해방 버튼은 블록과 같은 누르기 판정, 오오라 = 속성 색 토큰, 종족 분기 없음', () => {
-    const v = src('src/ui/battleView.ts');
+    const v = uiSource('battleView');
     expect(v).not.toMatch(/storedBtn|type: 'stored'/);
     expect(v).toMatch(/libBtn\.addEventListener\('pointerup'/);
     expect(v).toContain("app.style.setProperty('--bha-aura', elementColor(");
@@ -291,7 +292,7 @@ describe('83장 5번 화면·문구', () => {
     const v = src('src/ui/buildPanel.ts');
     expect(v).not.toContain('해방 블록 — ');
     expect(v).not.toMatch(/setLiberationSlot|liberationSlotCount|area: 'lib'/);
-    expect(src('src/ui/lcdScreens.ts')).toMatch(/traitsTab\([^)]*\) => \{[\s\S]*?\}, save\.evolution\.tierIndex[,)]/); // C.532: 뒤에 지금 몸 진화체(오리지널 블록 이름) 인자가 붙었다
+    expect(uiSource('lcdScreens')).toMatch(/traitsTab\([^)]*\) => \{[\s\S]*?\}, save\.evolution\.tierIndex[,)]/); // C.532: 뒤에 지금 몸 진화체(오리지널 블록 이름) 인자가 붙었다
   });
 
   it('튜토리얼·도움말: 저장 필살 설명이 해방으로 바뀌었다', () => {

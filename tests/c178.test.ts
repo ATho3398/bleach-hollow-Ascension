@@ -7,6 +7,7 @@ import { bgmBarOf, defaultBgmSettings, withBgmBar, withSlotBgm } from '../src/ui
 import { KEY_HINTS_KEY, loadCommonKeyHints, loadKeyHints } from '../src/ui/keyHints';
 import { migrateSave, newSaveData, sanitizeSlotSettings, MIN_LOADABLE_SAVE_FORMAT, SAVE_FORMAT_VERSION } from '../src/game';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -101,7 +102,7 @@ describe('설정 화면 (103장 1·2·4)', () => {
   });
   it('시작 화면 [설정] = 공통만, 방에서 연 설정은 슬롯 토글', () => {
     expect(read('src/ui/startView.ts')).toContain("button({ label: '설정', icon: 'i-settings', onClick: h.onSettings })");
-    const a = read('src/ui/app.ts');
+    const a = uiSource('app');
     expect(a).toContain('commonOnly: !inGame,');
     expect(a).toContain("onSettings: settingsOpener(false),\n      onImport: () => {");
     expect(a).toContain('bindSlotSettings();');

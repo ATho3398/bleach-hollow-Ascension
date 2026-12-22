@@ -14,6 +14,7 @@ import { checkCondition } from '../src/engine/titles';
 import { towerOpen } from '../src/engine/tower';
 import { chapterBossCleared, checkResonance, checkTrackOpen, migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, settleFreeBoss, type SaveData } from '../src/game';
 import { clearStory } from './helpers/storyClear';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const UC = BALANCE.provisional.adventure.unlockChapter;
@@ -23,7 +24,7 @@ describe('옛 스토리 삭제', () => {
   it('데이터·화면·대화 파일이 없다 · 모험 준비 머리에 [자유 모험|스토리] 탭 없음', () => {
     for (const p of ['src/data/story', 'src/ui/storyView.ts', 'src/ui/dialogueView.ts']) expect(existsSync(p), p).toBe(false);
     expect(read('src/ui/planView.ts')).not.toContain('departTabs');
-    expect(read('src/ui/app.ts')).not.toMatch(/storyScreen|startStory|playDialogue/);
+    expect(uiSource('app')).not.toMatch(/storyScreen|startStory|playDialogue/);
     expect('story' in BALANCE.provisional).toBe(false);
   });
   it("이름 = '스토리 모험': 모험 준비 머리·챕터 맵 제목·결과 창", () => {

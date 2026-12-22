@@ -8,6 +8,7 @@ import { GATE_TEXT } from '../src/ui/cloudView';
 import { STATUS_MARK_DEFS } from '../src/engine/combat/statusMarks';
 import { SCRIPT_SCENES } from '../src/data/help';
 import { FACTIONS } from '../src/data/factions';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const walk = (dir: string, ext: RegExp): string[] =>
@@ -48,7 +49,7 @@ describe('TOP 3 화면 글자에 금지 용어 없음 (GDD 14절 "일반 공격"
     expect(arena).toContain("'체력 (일반 공격 n회)', '0.1'"); // 글자와 읽기 이름이 같다
     // 옛 값: expect(read('src/ui/practiceView.ts')).toContain('체력·공격력 = 내 일반 공격 n회 분량') — 옛 입구 규칙 줄. C.542: 입구 화면이 수련장 목록으로 바뀌어 그 줄이 없다
     expect(read('src/ui/practiceView.ts')).not.toContain('일반 공격 n회 분량');
-    expect(read('src/ui/battleView.ts')).toContain('자세 무너짐! 일반 공격 취소');
+    expect(uiSource('battleView')).toContain('자세 무너짐! 일반 공격 취소');
     expect(STATUS_MARK_DEFS.basicBuff.name).toBe('일반 공격 강화');
     expect(STATUS_MARK_DEFS.haste.name).toBe('일반 공격 빨라짐');
   });
@@ -131,7 +132,7 @@ describe('TOP 8 각본 7/8 해방 설명 = 4단계 뒤 승급(종족 설정 이�
     const body = SCRIPT_SCENES['lib-explain']!.body;
     expect(body).toContain('4단계 뒤에 {ascName}까지 마쳐서 {libFullName}이(가) 되면'); // C.897 네루 말투
     expect(body).not.toContain('진화가 끝나');
-    expect(read('src/ui/battleView.ts')).toContain('ascName: bf.ascension.name');
+    expect(uiSource('battleView')).toContain('ascName: bf.ascension.name');
     for (const f of FACTIONS) expect(f.ascension.name.length).toBeGreaterThan(0);
   });
   it('주석 표기 혈·독·허무 (TOP 10)', () => {

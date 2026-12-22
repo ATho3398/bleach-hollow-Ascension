@@ -11,6 +11,7 @@ import { newSaveData, nextRunId, recordExpedition, tickIdle } from '../src/game'
 import { homeHp, spaEnter, spaLeave } from '../src/home';
 import { useInventoryItem } from '../src/inventory';
 import { CURE_ITEM_ID, grantRecoverFood, recoverFeedDone, recoverGrantBag, recoverStep } from '../src/recoverTutorial';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const TR = BALANCE.provisional.tutorialRecover;
@@ -78,7 +79,7 @@ describe('155장 2 회복 안내 6/7 멈춤', () => {
 describe('155장 2 회복 안내 7/7 빈 카드', () => {
   it('회복 안내 카드의 자리표시자는 모두 채워진다 (주석에 묻힌 idleHpPct 처럼 빠지면 카드가 빈 채 멈춘다)', async () => {
     const { helpVars } = await import('../src/data/help');
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     const a = app.indexOf('function runRecover(');
     const block = app.slice(app.indexOf('const vars = {', a), app.indexOf('    };', app.indexOf('const vars = {', a)));
     const code = block.split('\n').map((l) => l.replace(/\/\/.*$/, '')).join('\n'); // 주석 안 키는 없는 것

@@ -9,6 +9,7 @@ import { newCombatScript, scriptAck, scriptBlockOf, scriptPrompt, scriptStep, ty
 import { advance, createExpedition, startBattle } from '../src/engine/expedition';
 import { parseFactionConfig } from '../src/engine/faction';
 import { newSaveData, nextRunId } from '../src/game';
+import { uiSource } from './helpers/uiSource';
 
 const TS = BALANCE.provisional.tutorialScript;
 
@@ -90,7 +91,7 @@ describe('C.562 튜토리얼 각본 블록 = 호로 탄 / 사신 참 (종족 설
   });
 
   it('도움말 다시 보기 체험 전투도 종족 설정 값, 엔진·expedition 에 종족 분기 없음, 기획서 13절', () => {
-    const app = readFileSync('src/ui/app.ts', 'utf8');
+    const app = uiSource('app');
     expect(app).toMatch(/script: newCombatScript\(faction\.tutorial\?\.blockFamily\)/);
     const exp = readFileSync('src/engine/expedition/expedition.ts', 'utf8');
     expect(exp).toMatch(/newCombatScript\(getFaction\(exp\.factionId\)\.tutorial\?\.blockFamily\)/);

@@ -10,6 +10,7 @@ import { absorbModeText } from '../src/ui/absorbView';
 import { HEAL_ROOM_LOCK, inventoryOf, petEffectText } from '../src/inventory';
 import { goldRows } from '../src/shop';
 import { newSaveData } from '../src/game';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const H = getFaction('hollow');
@@ -27,7 +28,8 @@ describe('이름 표시 함수 하나 (#5·10·28·82)', () => {
     expect(read('src/ui/displayName.ts')).not.toMatch(/export (const|function) (devText|setDevText)/);
   });
   it('방 이름표·사진·도감·전투·탑·카드가 모두 같은 함수를 거친다', () => {
-    for (const f of ['src/ui/photoView.ts', 'src/ui/dexView.ts', 'src/ui/battleView.ts', 'src/ui/towerView.ts', 'src/ui/bha/itemUi.ts', 'src/ui/rankView.ts', 'src/ui/practiceView.ts']) expect(read(f), f).toContain('shownName(');
+    for (const f of ['src/ui/photoView.ts', 'src/ui/dexView.ts', 'src/ui/towerView.ts', 'src/ui/bha/itemUi.ts', 'src/ui/rankView.ts', 'src/ui/practiceView.ts']) expect(read(f), f).toContain('shownName(');
+    expect(uiSource('battleView')).toContain('shownName(');
   });
 });
 
@@ -80,7 +82,7 @@ describe('전투 (#36~40·42)', () => {
     for (const s of HURT_SPOTS) expect(s.left).toBeGreaterThanOrEqual(60);
   });
   it('범례 줄에 해방 설명이 없고 해방 버튼 툴팁으로 (#37), 빈 예고 띠는 안 보임 (#36), 승리 버튼은 행동 (#42)', () => {
-    const b = read('src/ui/battleView.ts');
+    const b = uiSource('battleView');
     expect(b).toContain('legendRow.append(libChip);'); // C.183: 상태 칩은 범례 줄에서 빼 필드 아래 가운데로
     expect(b).toContain('libBtn.title = hintFull;');
     expect(b).toContain('하러 가기');
@@ -92,7 +94,7 @@ describe('전투 (#36~40·42)', () => {
     expect(TUTORIAL_SCENES.map((s) => s.id)).toEqual(['tray', 'try', 'chain', 'liberation']);
     expect(TUTORIAL_SCENES[1]!.minBlocks).toBe(3);
     expect(read('src/ui/tutorialOverlay.ts')).toContain("blocks < (scene.minBlocks ?? 0)");
-    expect(read('src/ui/battleView.ts')).toContain('tutorial?.trayCount(count);');
+    expect(uiSource('battleView')).toContain('tutorial?.trayCount(count);');
   });
 });
 
@@ -127,7 +129,7 @@ describe('보관함·상점 (#54~65)', () => {
     expect(actionChipOf({ action: 'use', lock: HEAL_ROOM_LOCK })).toBe('모험 중'); // GDD 176장 16
   });
   it("물건 분류에 '타일' 없음 · 타일 탭은 목록·합성만 (#56·57), 슬롯 머리 숫자 = 남는 수 (#55)", () => {
-    const l = read('src/ui/lcdScreens.ts');
+    const l = uiSource('lcdScreens');
     expect(bagGroupOf({ id: 'tile-x', category: 'tile' })).toBeNull(); // C.239: 소모품 탭에 타일 없음
     expect(l).toContain('dataset.ownedTiles');
     expect(read('src/ui/buildPanel.ts')).toContain('`안 낀 블록 ${spare.length}개`'); // C.755 옛 '남는 n개'
@@ -137,7 +139,7 @@ describe('보관함·상점 (#54~65)', () => {
     expect(s).toContain("full ? '가득'");
     expect(s).toContain('owned ? toggleWear(row) : openDetail(row)');
     expect(s).toContain('`판매 ${');
-    expect(read('src/ui/lcdScreens.ts')).toContain('`보유 ${');
+    expect(uiSource('lcdScreens')).toContain('`보유 ${');
   });
 });
 
@@ -149,7 +151,7 @@ describe('훈련장·책장·상태 (#67~75·83·84)', () => {
     expect(read('src/ui/bha/training.css')).not.toContain(':hover, .bha-train__card.bha-sel');
     // C.471: 훈련 인형 적 목록 = 기본 훈련 인형 + 도감 본 적, 테스트 적은 테스트 모드(isTestMode — C.769 devText 삭제)만
     expect(read('src/engine/practiceArena.ts')).toContain('e.testOnly ? includeTest');
-    expect(read('src/ui/app.ts')).toContain('practiceArenaSource(faction, s0.enemyDex, maxStar, isTestMode())');
+    expect(uiSource('app')).toContain('practiceArenaSource(faction, s0.enemyDex, maxStar, isTestMode())');
   });
   it('제목 토글 아래 설명줄 4px (#69·74), 진화체 도감은 한 목록 + 단계 머리줄 (#73)', () => {
     expect(read('src/ui/bha/screens-lcd.css')).toContain('.bha-lcdpage__title:has(.bha-viewtitle) + .bha-lcdpage__sub { margin-top: var(--bha-sp-2); }');
@@ -159,7 +161,7 @@ describe('훈련장·책장·상태 (#67~75·83·84)', () => {
     expect(read('src/ui/titleDexView.ts')).toContain("logo: logoMark(faction, 'bha-logo--md')");
   });
   it('상태: 장비 칸이 왼쪽 상태 아래, 능력치 2열 (#83·84)', () => {
-    expect(read('src/ui/lcdScreens.ts')).toContain('[weakSlot, status, gear]'); // C.440 (GDD 5절 v6.044): 상태 화면 스킨 목록 삭제 — 캐릭터 스킨은 가방에서만 // C.406 (GDD 241-C 9): '가진 것' 칸 삭제 · // C.176: 광기·자아 설명 패널 → ⓘ 창
+    expect(uiSource('lcdScreens')).toContain('[weakSlot, status, gear]'); // C.440 (GDD 5절 v6.044): 상태 화면 스킨 목록 삭제 — 캐릭터 스킨은 가방에서만 // C.406 (GDD 241-C 9): '가진 것' 칸 삭제 · // C.176: 광기·자아 설명 패널 → ⓘ 창
     expect(read('src/ui/bha/screens-lcd.css')).toContain('.bha-care-page .bha-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));');
   });
 });

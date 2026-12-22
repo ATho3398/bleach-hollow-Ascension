@@ -10,6 +10,7 @@ import { FACTIONS } from '../src/data/factions';
 import { pickFaction } from '../src/data/schema';
 import { ENEMY_CARDS } from '../src/engine/enemyDex';
 import { practiceArenaSource, testArenaSource } from '../src/ui/testModeArena';
+import { uiFiles } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const normals = ENEMIES.filter((e) => e.class === 'normal' && !e.testOnly);
@@ -95,7 +96,7 @@ describe('도감 표기 = <이름>(속성 속성)', () => {
 
   it('도감 화면만 enemyDexName (전투·흡수는 이름 그대로), 종족 분기 없음', () => {
     expect(read('src/ui/enemyDexView.ts')).toMatch(/enemyDexName\(card\.def, faction\.id\)/);
-    for (const p of ['src/ui/battleView.ts', 'src/ui/absorbView.ts']) expect(read(p), p).not.toMatch(/enemyDexName/);
+    for (const p of [...uiFiles('battleView'), 'src/ui/absorbView.ts']) expect(read(p), p).not.toMatch(/enemyDexName/);
     expect(read('src/data/enemies/index.ts')).not.toMatch(/['"](hollow|shinigami)['"]/);
   });
 });

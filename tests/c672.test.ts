@@ -9,6 +9,7 @@ import { extraDamageOf } from '../src/engine/evolution';
 import { newTestSave, setExtraDamage, resetStats } from '../src/engine/testMode';
 import { SAVE_FORMAT_VERSION, SAVE_MIGRATIONS } from '../src/game';
 import { statusHitStats } from '../src/home';
+import { uiSource } from './helpers/uiSource';
 
 useImmediateHits();
 const read = (p: string) => readFileSync(p, 'utf8');
@@ -108,7 +109,7 @@ describe('상태 화면 피해 묶음 (GDD 14 v6.399)', () => {
     expect(h.basic.critMul).toBeCloseTo(BALANCE.provisional.combat.critMultiplier);
   });
   it('속성 피해 한 줄(내 속성) + [일반 공격 | 블록] 5줄씩, 속성 8칸 줄 나열 없음', () => {
-    const lcd = read('src/ui/lcdScreens.ts');
+    const lcd = uiSource('lcdScreens');
     expect(lcd).toContain("h('span', 'bha-statrow__name', '속성 피해')");
     expect(lcd).not.toContain('elementDamageRows(');
     for (const n of ["'증가 데미지'", "'추가 데미지'", "'치명타 확률'", "'치명타 데미지'"]) expect(lcd).toContain(n);

@@ -1,6 +1,7 @@
 // 기기 항목 선택 시스템 (GDD 16-1, C.25): 하이라이트 이동·순환, 목록 갱신 때 유지, 화면 스택
 import { describe, expect, it } from 'vitest';
 import { keepSelection, orderByRank, ScreenStack, stepIndex, type ScreenEntry } from '../src/ui/bha/select';
+import { uiSource } from './helpers/uiSource';
 
 describe('stepIndex', () => {
   it('아래는 한 칸씩, 끝에서 처음으로 순환한다', () => {
@@ -82,7 +83,7 @@ describe('ScreenStack', () => {
 describe('뒤로 = 처음 화면 회귀 방지', () => {
   it('기기 onCancel 은 화면 스택 규칙(nav.cancel — 홈 하나뿐일 때만 처음 화면 확인, GDD 124장 1)만 따르고, 튜토리얼 레이어도 처음 화면을 요청하지 않는다', async () => {
     const { readFileSync } = await import('node:fs');
-    const app = readFileSync('src/ui/app.ts', 'utf8');
+    const app = uiSource('app');
     expect(app).toContain("const r = nav.cancel();\n      if (r === 'home') askReturnToTitle();");
     const askCalls = app.match(/askReturnToTitle\b/g) ?? [];
     expect(askCalls.length).toBe(3); // 정의 1 + 홈 뒤로 1 (C.198) + 더보기 [처음 화면] onTitle 1

@@ -5,6 +5,7 @@ import { abortExpedition, advance, canAbort, canAbortBattle, createExpedition, s
 import { newSaveData, recordExpedition } from '../src/game';
 import { getFaction } from '../src/data/factions';
 import { FLOAT_SPOTS, HURT_SPOTS } from '../src/ui/bha/battle';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const mk = (tutorial = false): ExpeditionState =>
@@ -50,11 +51,11 @@ describe('원정 전투 일시정지 [귀환] (엔진)', () => {
 
 describe('원정 전투 일시정지 [귀환] (화면)', () => {
   it('원정 전투만 onReturn, 확인 창 기본 = 귀환하기 · 결과 카드는 걷기 귀환 코드 그대로', () => {
-    const b = read('src/ui/battleView.ts');
+    const b = uiSource('battleView');
     expect(b).toContain("label: '귀환', icon: 'i-return'");
     expect(b).toContain("yes: '귀환하기'");
     expect(b).not.toContain('danger: true'); // 기본 선택 = 주 버튼(귀환하기)
-    const a = read('src/ui/app.ts');
+    const a = uiSource('app');
     expect(a).toContain('? { onReturn: () => {\n          abortExpedition(exp);'); // 모험 종류 데이터(canReturnMidway)로 — 스토리·튜토리얼은 [포기](onGiveUp, C.862)
     expect(a).toContain("exp.endReason === 'abort'");
     expect(a.match(/onReturn/g)).toHaveLength(1); // 탑·훈련 인형·쟁탈전은 그대로

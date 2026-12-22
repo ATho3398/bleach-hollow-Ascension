@@ -6,6 +6,7 @@ import { BALANCE } from '../src/config/balance';
 import { developGate, developHogyoku, developHogyokuTo, developReach, type SaveData } from '../src/game';
 import { newTestSave } from '../src/engine/testMode';
 import { trackCostSum } from '../src/engine/transcend';
+import { uiSource } from './helpers/uiSource';
 
 const HX = BALANCE.provisional.hogyoku;
 const NOW = 1_800_000_000_000;
@@ -70,7 +71,7 @@ describe('같은 흐름·같은 부품 (화면)', () => {
     expect(hv).not.toContain('export function developDialog(');
     expect(hv).not.toContain("'강화하기'");
     expect(hv).not.toContain('onDevelopAll');
-    const app = readFileSync('src/ui/app.ts', 'utf8');
+    const app = uiSource('app');
     expect(app).toContain('developHogyokuTo(s, track, target)');
     expect(app).not.toContain('onDevelopAll');
   });

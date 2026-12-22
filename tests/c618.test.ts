@@ -10,6 +10,7 @@ import { meetWanderer, migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRA
 import { guidePending } from '../src/engine/tutorial';
 import { firstVisitStock, sanitizeWanderer, wandererFirstPrice, wandererPrice } from '../src/engine/wanderer';
 import { buyWandererItem, wandererRows } from '../src/shop';
+import { uiSource } from './helpers/uiSource';
 
 const FV = BALANCE.provisional.wanderer.firstVisit;
 const exp = { seed: 12345, runId: 7 };
@@ -102,7 +103,7 @@ describe('방(홈) 안내', () => {
     expect(JSON.stringify(g)).not.toMatch(/우라하라|웨코문도|소울 소사이어티/); // 이름은 {wanderer}·{worldmap.name} 자리표시자
   });
   it('방에 돌아오면 다른 해금 안내보다 먼저, 이미 떠났으면 안내 없이 끝, 우라하라 창이 열리면 다음 카드', () => {
-    const app = readFileSync('src/ui/app.ts', 'utf8');
+    const app = uiSource('app');
     expect(app).toContain("if (!runGuide('first-run-room', faction) && !runWandererGuide(faction)) runUnlockGuides(faction);");
     expect(app).toContain("done: () => nav.top?.id === 'wanderer'");
     expect(app).toMatch(/if \(!wandererHere\(s\)\) \{\n\s+finish\(\);\n\s+return false;/);

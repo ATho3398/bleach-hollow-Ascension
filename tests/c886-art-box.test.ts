@@ -6,6 +6,7 @@ import { artBoxKey, footCenterOf, opaqueBoxOfPixels, parseArtBoxStore } from '..
 import { ART_BOX_STORAGE_KEY, knownArtBox, knownFoot, precomputeArtBoxes, rememberArtBox, rememberFoot, resetArtBoxesForTest } from '../src/ui/bha/artBox';
 import { footCenterOf as footFromItemUi } from '../src/ui/bha/itemUi';
 import { BUILD_COMMIT } from '../src/version';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -98,7 +99,7 @@ describe('연결', () => {
     expect(read('src/ui/bha/artBox.ts')).toContain('if (r.ok && r.box && knownArtBox(r.url) === undefined) {');
   });
   it('방이 한가할 때: 도감·스킨 카드·캐릭터 스킨 미리보기 전부·기기 그림의 상자를 미리 잰다', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain('precomputeArtBoxes([...urls, ...skinPreviewUrls(faction, s, testOn), ...deviceCardUrls(s, faction)]);');
     expect(read('src/ui/bha/skinPick.ts')).toContain('export function skinPreviewUrls(faction: FactionConfig, save: SaveData, test: boolean): string[] {');
   });

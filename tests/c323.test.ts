@@ -6,6 +6,7 @@ import { AUTH_ERROR_TEXT, authErrorText, CLOUD_DEBOUNCE_MS, CLOUD_PREF_KEY, CLOU
 import { newSaveData, SAVE_FORMAT_VERSION, type SaveData } from '../src/game';
 import { slotKey, touchSlot, writeSlotSave } from '../src/saveSlots';
 import { device, deviceBackend, FakeServer, flushAsync, GOOGLE_A, memStore } from './helpers/cloudTest';
+import { uiFiles, uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const U1: CloudUser = GOOGLE_A;
@@ -166,10 +167,10 @@ describe('C.323 CloudSync (가짜 Firebase)', () => {
 describe('C.323 구조·문구·배포', () => {
   const src = (p: string) => read(p);
   it('Firebase 는 cloudFirebase.ts 안에서 동적 import 로만 — 정적 import 없음, app.ts 도 cloudFirebase 를 동적 import', () => {
-    const files = ['src/cloudSave.ts', 'src/ui/cloudView.ts', 'src/ui/app.ts', 'src/ui/settingsView.ts', 'src/main.ts', 'src/cloudFirebase.ts'];
+    const files = ['src/cloudSave.ts', 'src/ui/cloudView.ts', ...uiFiles('app'), 'src/ui/settingsView.ts', 'src/main.ts', 'src/cloudFirebase.ts'];
     for (const f of files) expect(src(f)).not.toMatch(/^import .* from 'firebase/m);
     expect(src('src/cloudFirebase.ts')).toContain("import('firebase/app')");
-    expect(src('src/ui/app.ts')).toContain("import('../cloudFirebase')");
+    expect(uiSource('app')).toContain("import('../../cloudFirebase')");
     expect(src('src/cloudSave.ts')).not.toContain('firebase/');
   });
   it('vite: Firebase 덩어리는 따로(assets/firebase-*.js) · 미리 캐시 목록에서 뺀다', () => {
@@ -199,8 +200,8 @@ describe('C.323 구조·문구·배포', () => {
     expect(view).toContain("button({ label: '취소', variant: 'ghost', onClick: m.close })");
     expect(view).toContain("label: '가입'");
     expect(view).toContain("label: '비밀번호 잊음'");
-    expect(src('src/ui/app.ts')).toContain('cloud: cloudUi');
-    expect(src('src/ui/app.ts')).toContain('cloud?.schedule()');
+    expect(uiSource('app')).toContain('cloud: cloudUi');
+    expect(uiSource('app')).toContain('cloud?.schedule()');
   });
   it('종족 분기 하드코딩 없음 · 세이브 형식 그대로', () => {
     for (const f of ['src/cloudSave.ts', 'src/cloudFirebase.ts', 'src/ui/cloudView.ts']) expect(src(f)).not.toMatch(/=== 'hollow'|=== 'shinigami'/);

@@ -8,6 +8,7 @@ import { lateParts, onScreenReattach, ScreenKeep, screenSig, SIG_NEST_STEP, SIG_
 import { fillChunked, memoChunkItems } from '../src/ui/bha/dexGrid';
 import { opaqueBoxCached, opaqueBoxOf } from '../src/ui/bha/room';
 import { PRE_DECODE_LAZY_AGAIN_MS, preDecodeIdleLazy } from '../src/ui/bha/preDecode';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -145,7 +146,7 @@ describe('보관 서명 screenSig', () => {
     expect(sig()).not.toBe(a);
   });
   it('app.ts: 상태·책장만 보관, 세이브 객체가 바뀌면 전부 버림, 빈사(남은 시간 글)면 보관 안 함, 방이 한가할 때 미리 만들기', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain("onStatus: () => openKept('care', careSig, drawCare),");
     expect(app).toContain("const openBook = (): void => openKept('dex', bookSig, drawBook);");
     expect(app).toContain('if (keptFor !== s) { kept.drop(); keptFor = s; }');
@@ -202,7 +203,7 @@ describe('늦게 붙는 조각 lateParts (상태 화면 아래쪽)', () => {
     expect(log).toEqual(['build', 'done']);
   });
   it('상태 화면: 다시 붙을 때 아래쪽을 다시 미루고, 띠는 화면에 붙은 뒤 한 번만 단다', () => {
-    const src = read('src/ui/lcdScreens.ts');
+    const src = uiSource('lcdScreens');
     const body = src.slice(src.indexOf('export function careView'), src.indexOf('function basisPanel'));
     expect(body).toContain('const late = lateParts<ChildNode>({');
     expect(body).toMatch(/onScreenReattach\(\(\) => \{\s+late\.reattach\(\);/);
@@ -299,7 +300,7 @@ describe('설정 탭 판 지연 생성 · 가방 탭 카드', () => {
     expect(s.slice(s.indexOf('const etcBody'), s.indexOf('const TAB_BODY'))).toContain("screenSignal(root).addEventListener('abort', o.cloud.onChange(cloudNodes.paint));");
   });
   it('가방: 탭 카드는 쓰는 갈래에서만 만든다 (스킨 캐릭터·펫 하위 탭은 제 카드를 그린다)', () => {
-    const s = read('src/ui/lcdScreens.ts');
+    const s = uiSource('lcdScreens');
     expect(s).toContain('const makeCards = (): HTMLElement[] => devices ?? rows.map((e) => itemCard({');
     expect(s).toContain('&& rows.length === 0;');
     expect(s).not.toContain('itemGrid(cards, empty)');

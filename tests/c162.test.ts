@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { leftInCommon } from '../src/ui/attackFx';
 import { FX_REACH_FIELD, REACH_RATIO } from '../src/ui/attackFxConfig';
 import { v2Size, V2_H, V2_W } from '../src/ui/bha/v2/root';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -41,7 +42,7 @@ describe('C.162 몸통박치기 복구', () => {
     expect(FX_REACH_FIELD).toBeGreaterThanOrEqual(0.15);
     expect(FX_REACH_FIELD).toBeLessThanOrEqual(0.2);
     expect(REACH_RATIO).toBe(0.82);
-    expect(read('src/ui/battleView.ts')).toContain('maxReach: () => arena.offsetWidth * FX_REACH_FIELD');
-    expect(read('src/ui/attackFx.ts')).toContain('Math.min(reachOf(gapOf(from, to)), opts.maxReach?.() ?? Infinity)');
+    expect(uiSource('battleView')).toContain('maxReach: () => arena.offsetWidth * FX_REACH_FIELD');
+    expect(uiSource('attackFx')).toContain('Math.min(reachOf(gapOf(from, to)), opts.maxReach?.() ?? Infinity)');
   });
 });

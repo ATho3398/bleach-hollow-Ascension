@@ -11,6 +11,7 @@ import { buyShopItem, goldRows } from '../src/shop';
 import { sellRows } from '../src/sell';
 import { departSortie, setSortieSlot } from '../src/sortie';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -92,7 +93,7 @@ describe('241-D 5 상점·가방·팔기·세이브', () => {
     expect(raw.shared.sortie).toEqual([null, null]);
   });
   it('출발 때 소모(app onStart) · 드롭 굴림 · 귀환 정산 연결', () => {
-    expect(read('src/ui/app.ts')).toContain('const sortieUsed = departSortie(s, exp);');
+    expect(uiSource('app')).toContain('const sortieUsed = departSortie(s, exp);');
     const ex = read('src/engine/expedition/expedition.ts');
     expect(ex).toContain("rollSortieDrop(exp, pending.boss ? 'boss'");
     expect(read('src/game.ts')).toContain('settleSortieFinds(save, exp);');
@@ -101,8 +102,8 @@ describe('241-D 5 상점·가방·팔기·세이브', () => {
 
 describe('241-D 7 가방 [타일 배치하러 가기] → C.790 삭제', () => {
   it('가방 타일 창에 옛 길 배치판 버튼·배치만 하는 창 없음 (미로 모험 = 모험 준비 [타일 배치]에서 고르기)', () => {
-    expect(read('src/ui/lcdScreens.ts')).not.toContain("label: '타일 배치하러 가기'");
-    expect(read('src/ui/app.ts')).not.toContain('placeOnly');
+    expect(uiSource('lcdScreens')).not.toContain("label: '타일 배치하러 가기'");
+    expect(uiSource('app')).not.toContain('placeOnly');
     expect(read('src/ui/planView.ts')).not.toContain("main.dataset.screen = 'tile-place';");
   });
 });

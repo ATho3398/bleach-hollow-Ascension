@@ -5,6 +5,7 @@ import { FACTIONS } from '../src/data/factions';
 import { roomOf, ROOM_PROPS } from '../src/engine/faction';
 import { decodePng } from './helpers/png';
 import { clampToPoly, floorPolyPx, footOnFloor, imageToScenePx, insidePoly, isFootOnFloor, REF_LIFT, REF_SCENE } from '../src/ui/bha/roomFloor';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const SIZES = [REF_SCENE, { w: 560, h: 330 }, { w: 700, h: 280 }, { w: 300, h: 400 }];
@@ -86,7 +87,7 @@ describe('C.153 A2 탭 선택 기억', () => {
 describe('C.153 A3 스킨 하위 탭', () => {
   it('상점·보관함이 같은 하위 탭을 쓴다', () => {
     expect(read('src/ui/shopView.ts')).toContain('SKIN_SUBTABS');
-    expect(read('src/ui/lcdScreens.ts')).toContain('SKIN_SUBTABS');
+    expect(uiSource('lcdScreens')).toContain('SKIN_SUBTABS');
   });
 });
 

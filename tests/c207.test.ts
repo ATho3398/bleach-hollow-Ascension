@@ -5,6 +5,7 @@ import { HOME_INTRO, renderHelpText, helpVars } from '../src/data/help';
 import { FACTIONS } from '../src/data/factions';
 import { GUIDE_IDS, guidePending, sanitizeHelpState } from '../src/engine/tutorial';
 import { newSaveData } from '../src/game';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -39,7 +40,7 @@ describe('131장 1 카드 문구 (종족 설정 이름, 하드코딩 없음)', (
 });
 
 describe('131장 2·4 첫 모험 강제 (app·room·worldmap)', () => {
-  const app = read('src/ui/app.ts');
+  const app = uiSource('app');
   it('마지막 카드 = 실제 버튼(밖으로 → 모험)을 눌러 떠나야 끝, 다음 버튼 없이 저절로 닫힘', () => {
     expect(app).toContain(`const go = '.bha-prop--outside, .bha-worldmap [data-place="adventure"]';`);
     expect(app).toContain("act: { selector: go, autoFinish: true, done: () => nav.top !== undefined && nav.top.id !== 'room' && nav.top.id !== 'worldmap' }");
@@ -67,7 +68,7 @@ describe('129-1 2 같은 종류: 월드맵 왼쪽 위 [둥지로]/[대원실로]
     expect(wm).not.toContain('spaceBackButton');
     expect(wm).not.toContain('bha-worldmap__hud');
     expect(wm).toContain('const items: SelectItem[] = WORLD_PLACES.map((p) => ({ el: btns.get(p)! }))');
-    expect(readFileSync('src/ui/app.ts', 'utf8')).toContain("nav.push({ id: 'worldmap', interceptBack: worldMapCancelWalk,");
+    expect(uiSource('app')).toContain("nav.push({ id: 'worldmap', interceptBack: worldMapCancelWalk,");
     expect(wm).toContain('btns.get(hd.focus ?? at)?.focus('); // C.208: 첫 모험 강제 중 focus = 모험
   });
 });

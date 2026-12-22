@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { newSaveData, SAVE_MIGRATIONS } from '../src/game';
 import { lapItemUsed, markLapItem } from '../src/engine/expedition';
 import { departFillBattleSlot, LAP_ITEM_USED, lapItemLine, lapItemLock, setLapItem, spendLapItem, useSlotItemOnWalk } from '../src/inventory';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const fresh = () => {
@@ -55,7 +56,7 @@ describe('212장 2: 바퀴당 1번 (걷기·전투 공통)', () => {
     expect(lapItemLine(s, exp)).toContain('이번 바퀴에 이미 썼습니다');
   });
   it('모험 전투는 이번 바퀴에 썼으면 소모품을 싣지 않는다 (앱 연결)', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain('...(save ? expBattleItemOpts(save, exp, s) : {}),');
     expect(app).toContain('spendLapItem(sv, exp, it.id)');
     expect(app).toContain('const r = useSlotItemOnWalk(sv, exp, id);');
@@ -75,7 +76,7 @@ describe('212장 3: 바퀴 끝 창에서 바꿔 끼우기·빼기', () => {
     expect(s.shared.battleItem).toBeNull();
   });
   it('바퀴 끝 창에 소모품 칸 줄', () => {
-    expect(read('src/ui/expeditionView.ts')).toContain('lapItemSlot({');
+    expect(uiSource('expeditionView')).toContain('lapItemSlot({');
   });
 });
 
@@ -88,7 +89,7 @@ describe('212장 4·5: 출발 때 자동 채움 · 런 로그 · 세이브', () 
     expect(departFillBattleSlot(s)).toBe(false);
   });
   it('모험 전투에는 빈 칸 고르기 창이 없다', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     const fn = app.slice(app.indexOf('function expBattleItemOpts'), app.indexOf('/** 탑 전투 화면'));
     expect(fn).not.toContain('pickBattleItem');
   });

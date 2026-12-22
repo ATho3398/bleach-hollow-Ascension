@@ -12,6 +12,7 @@ import { migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS } from '
 import { battleItemEffectOf, HEAL_ITEM_IDS, inventoryOf, useHealItemOnWalk, useInventoryItem } from '../src/inventory';
 import { buyShopItem, goldRows, shopDailyLeft, SOLD_OUT_TODAY } from '../src/shop';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -67,8 +68,8 @@ describe('144장 2·3: 쓰는 곳 = 모험 걷기·전투 + 방(C.760)', () => {
     }
   });
   it('원정 화면 [가방] 버튼 · 앱이 회복 물건 창을 연다', () => {
-    expect(read('src/ui/expeditionView.ts')).toContain("if (h.openBag) cornerRow.append(bagBtn);");
-    expect(read('src/ui/app.ts')).toContain('const r = useSlotItemOnWalk(sv, exp, id);');
+    expect(uiSource('expeditionView')).toContain("if (h.openBag) cornerRow.append(bagBtn);");
+    expect(uiSource('app')).toContain('const r = useSlotItemOnWalk(sv, exp, id);');
   });
 });
 
@@ -81,7 +82,7 @@ describe('144장 4·145장 3: 튜토리얼 회복 안내 · 시작 가방', () =
     expect(newSaveData('hollow', T0).shared.items).toEqual({});
   });
   it('첫 모험 회복 물건 안내 노란 알림은 161장에서 뺐다 (소모품은 알리지 않는다)', () => {
-    expect(read('src/ui/app.ts')).not.toContain("title: '모험·전투 중에 체력이 모자라면 회복 물건을 쓴다'");
+    expect(uiSource('app')).not.toContain("title: '모험·전투 중에 체력이 모자라면 회복 물건을 쓴다'");
   });
 });
 

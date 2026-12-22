@@ -13,6 +13,7 @@ import { evolvedArtOf } from '../src/ui/evolvedArt';
 import { getSkin, SKINS, skinsFor } from '../src/data/skins';
 import { COSMETIC_ITEMS } from '../src/data/shop';
 import { charArt } from '../src/data/art/manifest';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const won = () => { const c = createCombat(1, { enemy: getEnemy('test-a'), params: {} }); c.status = 'won'; return c; };
@@ -62,7 +63,7 @@ describe('진화 결과 그림 = 바뀐 뒤 모습 (GDD 246장 1)', () => {
     expect(lookOf(s)).toBe('arrancar-base');
   });
   it('화면: 진화 2곳·아란칼화 결과가 evolvedArtOf 를 넘기고, 결과 창이 진화 결과와 같은 그림 칸을 쓴다', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     // C.539: 진화 전 그림(fromArt)을 잡는 곳 2곳(진화 미루기 창·테스트 패널 artNow)이 늘었다 — 옛 기대 3
     // C.607: 테스트 패널 진화도 playEvolveCut(귀환 진화와 같은 곳)을 타서 artNow·테스트 연출 그림 2곳이 빠짐(진화 전 그림은 사본 preview 로) — 옛 기대 5
     expect(app.match(/evolvedArtOf\(roomOf\(faction\), s0?\)/g)).toHaveLength(4); // C.871: 환생 연출 1단계 모습

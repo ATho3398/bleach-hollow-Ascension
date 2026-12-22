@@ -9,6 +9,7 @@ import { ownedDeviceDesigns, unwearCategory, wearCosmetic } from '../src/shop';
 import { SIDE_BANDS, deviceArtPlacement } from '../src/ui/bha/tamagoLogic';
 import { PATCH_LABEL, STAGE_LABEL } from '../src/version';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 useLegacyMigrations(); // 옛 형식 마이그레이션 시험 (C.120, GDD 61장)
 
@@ -153,7 +154,7 @@ describe('[디자인] 목록 (30장 3번)', () => {
     expect(t).toContain("dataset.tama = 'design'");
     expect(t).toContain("unwearCategory(s, 'device')");
     expect(t).toContain('hooks.persist');
-    expect(src('src/ui/app.ts')).toContain('initTamago(dev, { persist');
+    expect(uiSource('app')).toContain('initTamago(dev, { persist');
   });
   it('모든 기기 디자인 품목에 얻는 조건 말이 있다', () => {
     for (const c of COSMETIC_ITEMS.filter((x) => x.category === 'device')) expect(sourceNote(c).length).toBeGreaterThan(0);

@@ -14,6 +14,7 @@ import { buyWandererItem, goldRows } from '../src/shop';
 import { wandererPrice } from '../src/engine/wanderer';
 import { cornerValues, specialCornerKind } from '../src/ui/bha/corner';
 import type { CombatState } from '../src/engine/combat';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const SX = BALANCE.provisional.specialDungeon;
@@ -102,7 +103,7 @@ describe('C.564 입장권 3종 (트랙마다)', () => {
     expect(specialCornerKind('special-boss')).toBe('special-boss');
     expect(specialCornerKind('tower')).toBe(null);
     expect(cornerValues('special-boss', s, MON)).toEqual([{ kind: 'special', value: 3 }]);
-    expect(read('src/ui/app.ts')).toMatch(/specialCornerKind\(app\.dataset\.screen\)/);
+    expect(uiSource('app')).toMatch(/specialCornerKind\(app\.dataset\.screen\)/);
   });
 });
 
@@ -127,7 +128,7 @@ describe('C.564 연습 모드', () => {
   it('화면: [연습] 버튼(잠긴 던전은 잠김) · 연습은 입장권·판 기록·소모품 없이', () => {
     const v = read('src/ui/specialDungeonView.ts');
     expect(v).toMatch(/label: '연습'[^\n]*disabled: !c\.open/);
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     const run = app.slice(app.indexOf('function startSpecialRun'), app.indexOf('function sideBattleParams'));
     expect(run).toMatch(/if \(!practice && !enterSpecial\(/);
     expect(run).toMatch(/if \(!practice\) recordSpecialBattle/);

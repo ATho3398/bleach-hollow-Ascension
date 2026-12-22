@@ -5,6 +5,7 @@ import { FACTIONS } from '../src/data/factions';
 import { idleProgress, idleRuleText } from '../src/ui/idleView';
 import { BALANCE } from '../src/config/balance';
 import { NEST_ACTIONS } from '../src/engine/faction';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const IX = BALANCE.provisional.idle;
@@ -76,11 +77,11 @@ describe('C.170 원정 출발·걷기·일시정지·설정', () => {
     expect(pv).toContain('tiles: branchMode && !h.tilesLocked,'); // C.822 같은 폭 3칸 → C.839 공용 출발 줄(departRow)
   });
   it('걷기 화면 위 가운데 길 칸 줄은 C.176 에 삭제 (GDD 104장 3)', () => {
-    expect(read('src/ui/expeditionView.ts')).not.toContain('bha-exp__strip');
+    expect(uiSource('expeditionView')).not.toContain('bha-exp__strip');
     expect(read('src/ui/bha/expedition.css')).not.toContain('bha-exp__strip');
   });
   it('전투 일시정지: 기기 레이어로 등록(뒤로·Esc = 계속), [설정]은 전투를 지우지 않는 레이어', () => {
-    const b = read('src/ui/battleView.ts');
+    const b = uiSource('battleView');
     expect(b).toContain('const off = registerLayer(ov, () => setPaused(false));');
     expect(b).toContain('settingsOverlay(() => (overlayOpen = false));');
     expect(b).not.toContain("row.append(button({ label: '도움말', icon: 'i-help', onClick: openHelp }));");

@@ -9,6 +9,7 @@ import {
   resolveEvent, setBranchAuto, startBattle, autoAbsorb, type ExpeditionState,
 } from '../src/engine/expedition';
 import { chooseRelease } from '../src/engine/expedition';
+import { uiSource } from './helpers/uiSource';
 
 const src = (p: string) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
 const AR = BALANCE.provisional.autoRun;
@@ -24,7 +25,7 @@ describe('C.732 ④ 자동 진행 = 환생 1회부터', () => {
     const plan = src('ui/planView.ts') + src('ui/bha/departRow.ts'); // C.839
     expect(plan).toContain("icon: lock ? 'i-lock' : 'i-loop'");
     expect(plan).toContain('if (!lock) onAuto(');
-    const app = src('ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain('const autoLocked = !autoRunUnlocked(s.rebirth.count);'); // C.844·C.845: 설정 = 창 안 칸, [자동 진행] = 바로 출발
     expect(app).toContain("autoLocked: `환생 ${BALANCE.provisional.autoRun.minRebirths}회`");
   });
@@ -101,7 +102,7 @@ describe('C.732 ① 휴식 칸·체크포인트 자동 선택', () => {
   });
 
   it('화면: 자동 진행이면 귀환/계속·이벤트 창을 안 띄우고 잠깐 뒤 고른다 — [중지]면 걸어 둔 고르기를 지운다', () => {
-    const v = src('ui/expeditionView.ts');
+    const v = uiSource('expeditionView');
     expect(v).toContain("const autoPick = !!exp.branch?.auto && (exp.phase === 'nest-choice' || (exp.phase === 'event' && !chestEv));");
     expect(v).toContain("if (autoNestChoice(exp) === 'return') doReturn();");
     expect(v).toContain('pickEvent(botEventChoice(exp));');
@@ -119,7 +120,7 @@ describe('C.732 ① 휴식 칸·체크포인트 자동 선택', () => {
 
 describe('C.732 ② 갈림길 카드 출구 쪽 표시 없음', () => {
   it('목적지가 출구(끝방)면 toward 를 끈다', () => {
-    const v = src('ui/expeditionView.ts');
+    const v = uiSource('expeditionView');
     expect(v).toContain("toward: !tut && m.goalKind !== 'exit' && towardGoal(m, b.at, to)");
     expect(v).not.toContain("return '출구';");
   });
@@ -127,12 +128,12 @@ describe('C.732 ② 갈림길 카드 출구 쪽 표시 없음', () => {
 
 describe('C.732 ③ 자동 진행 중 전투 입력 잠금', () => {
   it('battleView: 덮개 + [중지] · 스킬창·머리 버튼·내 쪽 inert · 뒤로 = 아무것도 · 결과 창 저절로', () => {
-    const b = src('ui/battleView.ts');
+    const b = uiSource('battleView');
     expect(b).toContain("const lock = el('div', 'bha-battle-autolock');");
     expect(b).toContain('const locked: HTMLElement[] = [controls, bar, units];');
     expect(b).toContain('const offLock = registerLayer(lock, () => {});');
     expect(b).toContain('if (autoOn) autoResultTimer = window.setTimeout(() => { if (autoOn) finish(); }, AUTO_RESULT_MS);');
-    const app = src('ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain('...(exp.branch?.auto ? { autoRun: { onStop: () => { setBranchAuto(exp, false); saveProgress(exp); }, blocks: () => branchAutoBlocksOn(exp), onBlocks: (on: boolean) => setAutoBlocksLive(exp, on) } } : {}),'); // C.864 자동 블록 스위치
     // 폭주 연출도 자동 진행이면 저절로 [계속]
     expect(app).toContain('breakthroughView(root, faction, exp.risk, resume, exp.branch?.auto ? 2000 : undefined);');

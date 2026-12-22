@@ -19,6 +19,7 @@ import {
   cancelEvolution, evolveAfterReturn, loadSave, migrateSave, newSaveData, pendingEvolution, recordExpedition,
   SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, MIN_LOADABLE_SAVE_FORMAT, type SaveData,
 } from '../src/game';
+import { uiSource } from './helpers/uiSource';
 
 function grown(nowMs = 1_000): SaveData {
   const s = newSaveData('hollow', nowMs);
@@ -99,7 +100,7 @@ describe('C1 진화 연출 차례 표시 (GDD 8-5 — C.568 choice → pending)'
     expect(m.evolution.tierIndex).toBe(2);
   });
   it('화면: 방에 들어올 때 연출 차례가 남았으면 연출을 다시 튼다 (app.ts toRoom → resumePendingEvolution)', async () => {
-    const src = (await import('node:fs')).readFileSync('src/ui/app.ts', 'utf8');
+    const src = uiSource('app');
     expect(src).toMatch(/const toRoom = \(\) => \{\s*resumePendingEvolution\(\);/);
   });
 });
@@ -229,7 +230,7 @@ describe('C8 공화 공허 블록: 글자 = 데이터(공) · 꺼진 이유 안�
     expect(evoSpecialOffReason(e, e.tray.find((x) => x.traitId?.startsWith('evo:')))).toBe('elite');
   });
   it('화면: 꺼진 특수 블록은 글자를 \'봉\'으로 바꾸지 않는다(봉인만) · 데이터 글자 = 허(허무 블록, C.516)', () => {
-    const v = readFileSync('src/ui/battleView.ts', 'utf8');
+    const v = uiSource('battleView');
     expect(v).toContain('setV2Locked(node, locked, !sealedNow)');
     const j = readFileSync('src/data/evolution/uniques.json', 'utf8');
     // GDD 8-8 v6.154 (사용자 2026-11-21 "용어는 허무로 가자"): 공화 특수 블록 = '허무 블록'·글자 '허' — 옛 기대 = '공허 블록'·'공'

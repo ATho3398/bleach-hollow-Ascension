@@ -7,6 +7,7 @@ import {
 } from '../src/cloudSave';
 import { newSaveData, type SaveData } from '../src/game';
 import { touchSlot, writeSlotSave } from '../src/saveSlots';
+import { uiFiles, uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -194,7 +195,7 @@ describe('C.325 로그인 — 팝업만 · SDK 미리 받기 (GDD 199장 1)', ()
     expect(fbSrc).toContain('snap.metadata.fromCache');
     expect(read('src/config/firebase.ts')).toContain("DEVICE_COLLECTION = 'devices'");
     // SDK 는 여전히 동적 import 만 (cloudSave·app·cloudView 에 정적 import 없음)
-    for (const f of ['src/cloudSave.ts', 'src/ui/app.ts', 'src/ui/cloudView.ts']) expect(read(f)).not.toMatch(/^import .* from 'firebase\//m);
+    for (const f of ['src/cloudSave.ts', ...uiFiles('app'), 'src/ui/cloudView.ts']) expect(read(f)).not.toMatch(/^import .* from 'firebase\//m);
   });
 });
 
@@ -459,7 +460,7 @@ describe('C.325 화면 문구·구조', () => {
     for (const t of ['Google 로그인', '이메일 로그인', '게스트로 시작', '계정 연동', '다시 이 기기에서 하기', '다른 기기에서 로그인했습니다', '이 계정에는 이미 저장된 진행이 있습니다']) expect(view).toContain(t);
     const texts = [...view.matchAll(/'([^']*다\.)'/g)].map((m) => m[1]!);
     for (const t of texts) expect(t).toMatch(/(니다|세요)\.$/); // C.912: 상황 안내 = 합니다체
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain('needsLoginGate(store');
     expect(app).toContain('markLoginGateDone(store)');
     expect(app).toContain('markExpeditionLeft(save.activeExpedition');

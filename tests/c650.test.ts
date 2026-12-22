@@ -15,6 +15,7 @@ import {
 import { lapItemUsesLeft, markLapItem } from '../src/engine/expedition/expedition';
 import { migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS } from '../src/game';
 import { buyPetTrait, choosePetSkin, enhancePetTraitWithGold, equipPetTrait, upgradePetWithGold } from '../src/inventory';
+import { uiSource } from './helpers/uiSource';
 
 useImmediateHits();
 const PX = BALANCE.provisional.pets;
@@ -198,7 +199,7 @@ describe('펫 스킨 (GDD 5절 v6.377)', () => {
     expect(pa.petId).toBe('pet-gold');
     expect(pa.skin).toBe('pet-kon');
     expect(pa.fraction).toBeCloseTo(petAttackOf({ id: 'pet-gold', level: c.level })!.fraction);
-    expect(read('src/ui/battleView.ts')).toContain('s.params.petAttack?.skin');
+    expect(uiSource('battleView')).toContain('s.params.petAttack?.skin');
     expect(read('src/ui/roomView.ts')).toContain('save.shared.pets.skin');
   });
 });

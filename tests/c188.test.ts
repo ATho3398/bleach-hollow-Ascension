@@ -10,6 +10,7 @@ import { migrateSave, newSaveData, MIN_LOADABLE_SAVE_FORMAT, recordExpedition, S
 import { createExpedition } from '../src/engine/expedition';
 import { shownName } from '../src/ui/displayName';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -115,7 +116,7 @@ describe('설정 화면 · 테스트 패널', () => {
     expect(v).toContain("idBtn.dataset.set = 'identity';");
     expect(v).toContain('b.replaceChildren(icon(\'i-check\'), label(v));');
     expect(read('src/ui/bha/components/v2-shared.css')).toContain('.bha-settings__choices .bha-btn[aria-pressed="false"] .bha-icon { visibility: hidden; }'); // C.296 공용
-    expect(read('src/ui/app.ts')).toContain('setActiveGender(save?.gender);');
+    expect(uiSource('app')).toContain('setActiveGender(save?.gender);');
   });
   it('테스트 패널 진화체 이름은 shownName (밑줄 없음)', () => {
     expect(shownName('아란칼_노멀_조')).toBe('아란칼 노멀 조');

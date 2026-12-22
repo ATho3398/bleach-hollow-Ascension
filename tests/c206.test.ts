@@ -9,12 +9,13 @@ import { newSaveData, nextRunId, recordExpedition } from '../src/game';
 import { homeHp, HP_POTION_ID, spaEnter } from '../src/home';
 import { useInventoryItem } from '../src/inventory';
 import { CURE_ITEM_ID, grantRecoverFood, recoverFeedDone, recoverGrantBag, recoverSpaSoak, recoverStep } from '../src/recoverTutorial';
+import { uiSource } from './helpers/uiSource';
 
 const TR = BALANCE.provisional.tutorialRecover;
 const read = (p: string) => readFileSync(p, 'utf8');
 
 describe('129-2 1 각본 행동 = 카드 닫힘 → 0.5초 → 모션 (battleView)', () => {
-  const v = read('src/ui/battleView.ts');
+  const v = uiSource('battleView');
   it('맞는 입력(막기·블록)이 오면 카드를 먼저 닫고 0.5초 뒤 엔진에 넣는다, 그동안 카드를 다시 띄우지 않는다', () => {
     expect(v).toContain('const SCRIPT_ACT_DELAY_MS = 500;');
     expect(v).toContain('scriptPending = { input, at: now + SCRIPT_ACT_DELAY_MS, stage: pr.stage };');
@@ -67,7 +68,7 @@ describe('129-2 2 회복 안내 = 원래 조작', () => {
     expect(s.nest.spa?.fast).toBeUndefined();
   });
   it('app: 행동을 대신 해 주는 카드 버튼 없음 — 모든 카드 버튼 = [다음], 행동 카드는 act(대상·완료)', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     for (const old of ["label: '구급상자 쓰기'", "label: '체력 포션 마시기'", "label: '먹이 주기'", "label: '쉬기'", '열기`, act:']) expect(app).not.toContain(old);
     expect(app).toContain("finishLabel: '다음', vars,");
     expect(app).toContain("act: { selector: '.bha-prop--chest', autoFinish: true, done: () => nav.top?.id === 'chest' }"); // C.279: 가방이 열리면 바로 다음 카드 (GDD 182장 1)

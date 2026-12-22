@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { advance, branchChoices, createExpedition, enterBranchNode, resolveEvent, treasureLootOf } from '../src/engine/expedition';
 import { bagIconId } from '../src/ui/bha/lootGrid';
+import { uiSource } from './helpers/uiSource';
 
 const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -32,7 +33,7 @@ describe('결과 칸 (엔진, 순수)', () => {
 });
 
 describe('상자 조우 연출 (화면 코드)', () => {
-  const v = src('src/ui/expeditionView.ts');
+  const v = uiSource('expeditionView');
   it('모든 보물 방(튜토리얼 포함) = 상자 조우 — 옛 글 창(묻힌 보물 + [챙긴다]) 없음', () => {
     expect(v).toContain("if (exp.eventPending?.event === 'treasure') return startChest();");
     expect(v).not.toContain("label: '챙긴다'");
@@ -54,13 +55,13 @@ describe('상자 조우 연출 (화면 코드)', () => {
   // C.632 (GDD 6-12 v6.350): 바둑판·상세는 공용 획득 보상 바둑판(rewardGrid · 칸 옆 말풍선)으로 바뀜 — 옛 lootGrid·openLootDetail(가방 상세 창) 시험 자리
   it('③ 결과 = 공용 획득 보상 바둑판 · ④ 칸 누르면 옆 말풍선(save 로 보유 수) · ⑤ [확인] = 챙기고 다시 걷기 · 자동 모드 = 잠깐 뒤 저절로 닫힘', () => {
     expect(v).toContain('body.append(rewardGrid(h.rewardItems ? h.rewardItems(specs) : rewardItemsOf(faction, null, specs)');
-    expect(src('src/ui/app.ts')).toContain('rewardItems: (specs: RewardSpec[]) => rewardItemsOf(faction, save, specs)');
+    expect(uiSource('app')).toContain('rewardItems: (specs: RewardSpec[]) => rewardItemsOf(faction, save, specs)');
     expect(v).toContain("const ok = button({ label: '확인', icon: 'i-check', variant: 'primary', onClick: takeChest });");
     expect(v).toContain("if (exp.branch?.auto) clock.set('phase', 1500, takeChest);");
     expect(v).toContain('const r = resolveEvent(exp, null);');
   });
   it('칸 그림 = 가방 카드와 같은 아이콘(같은 함수) · 골드 = 재화 칩 동전', () => {
-    expect(src('src/ui/lcdScreens.ts')).toContain('return bagArt(e.id, e.category);'); // C.741: 먹이 = 그림(있으면) — 같은 공용 함수(lootGrid)
+    expect(uiSource('lcdScreens')).toContain('return bagArt(e.id, e.category);'); // C.741: 먹이 = 그림(있으면) — 같은 공용 함수(lootGrid)
     expect(bagIconId('med-cure', 'consumable')).toBe('i-heal'); // 빈사 약 = 체력 아이콘 (상점과 같음)
     expect(bagIconId('sushi', 'food')).toBe('i-hunger');
     expect(src('src/ui/rewardItems.ts')).toContain("art: () => iconArt('v2-coin')");

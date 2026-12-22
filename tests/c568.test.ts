@@ -12,6 +12,7 @@ import {
   cancelEvolution, evolutionCancelAllowed, evolutionReady, evolveAfterReturn, loadSave, migrateSave, newSaveData, pendingEvolution, recordExpedition,
   SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, type SaveData,
 } from '../src/game';
+import { uiSource } from './helpers/uiSource';
 
 const C = BALANCE.provisional.evolution.cancel;
 const H = BALANCE.provisional.evolution.hidden;
@@ -224,7 +225,7 @@ describe('세이브 형식 101 (옛 미루기 → 취소)', () => {
 
 describe('화면 (소스 확인)', () => {
   const panel = readFileSync('src/ui/evolutionPanel.ts', 'utf8');
-  const app = readFileSync('src/ui/app.ts', 'utf8');
+  const app = uiSource('app');
   it('연출 중 글줄·[건너뛰기] 없음 — 애니만, 3번 터치 → "진화를 취소할까?" [취소한다] [계속]', () => {
     expect(panel).not.toContain("label: '건너뛰기'");
     expect(panel).not.toContain('cutsceneLines(');

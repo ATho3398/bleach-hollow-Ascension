@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CELL_LOOK, DIR_LOOK } from '../src/ui/bha/mazeView';
 import { MAZE_DIRS } from '../src/engine/expedition/maze';
+import { uiSource } from './helpers/uiSource';
 
 const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -30,7 +31,7 @@ describe('미로 그림', () => {
 
 describe('원정 화면 연결', () => {
   it('갈림길(수동)에서만 카드 창 · 카드 수 = 갈래 수(branchChoices) · 걷는 동안은 걷기 지도 (자동 = 덮개, C.703)', () => {
-    const v = src('src/ui/expeditionView.ts');
+    const v = uiSource('expeditionView');
     expect(v).toContain("const junction = !!exp.branch && exp.phase === 'moving' && !exp.branch.auto && branchChoices(exp).length >= 2;");
     expect(v).toContain("mazeHud.hidden = !(exp.branch && ((exp.phase === 'moving' && !junction) || exp.phase === 'battle'));");
     expect(v).toContain("choices.map((to) => ({ to, dir: dirOf(m.cells[b.at]!, m.cells[to]!), hint: tut ? null : mazeHintText(mazeHint(m, b.at, to)), toward: !tut && m.goalKind !== 'exit' && towardGoal(m, b.at, to) }))"); // 튜토리얼 미로 = 힌트 없음 (C.611) · 출구(끝방) 쪽 표시 없음 (C.732)
@@ -39,13 +40,13 @@ describe('원정 화면 연결', () => {
     expect(v).toContain("autoFade.hidden = !(exp.branch?.auto && exp.phase !== 'ended');");
   });
   it('갈림길에서 엔진이 기다리면(null) 카드 창을 띄우고 시계는 멈춘다 · 체크포인트 = 귀환/계속 창', () => {
-    const v = src('src/ui/expeditionView.ts');
+    const v = uiSource('expeditionView');
     expect(v).toContain('if (exp.branch) return render();');
     expect(v).toContain("case 'checkpoint':");
     expect(v).toContain("'체크포인트 — 귀환하시겠습니까?'");
   });
   it('다시 그릴 때 카드 창은 튀어나오는 애니 없음(is-steady) · 카드 창이 뜨면 걷는 화면 말풍선 숨김(has-map)', () => {
-    const v = src('src/ui/expeditionView.ts');
+    const v = uiSource('expeditionView');
     expect(v).toContain("parts[1]!.classList.add('is-steady')");
     expect(v).toContain("main.classList.toggle('has-map', junction)");
     const css = src('src/ui/bha/expedition.css');
@@ -59,7 +60,7 @@ describe('원정 화면 연결', () => {
     expect(p).toContain('pickBranchTiles(exp, branchPicked)');
   });
   it('일반 모험 출발 = 미로 (branch: true) · 자동 모드 = 자동 흡수 (C.601)', () => {
-    const a = src('src/ui/app.ts');
+    const a = uiSource('app');
     expect(a).toMatch(/사각 미로[^\n]*\n\s*branch: true,/);
     expect(a).toContain("if (exp.phase === 'absorb' && exp.branch?.auto && save && autoAbsorb(exp, save.autoAbsorb).ok) return proceed();");
   });

@@ -2,10 +2,11 @@
 // 실제 화면 확인은 scripts/c309-proof.cjs (docs/captures/c309/proof.json 의 draft 줄: oneLine·cut·tagOverName).
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { uiSource } from './helpers/uiSource';
 
 const css = readFileSync('src/ui/bha/walk-scene.css', 'utf8');
 const shared = readFileSync('src/ui/bha/components/v2-shared.css', 'utf8');
-const view = readFileSync('src/ui/expeditionView.ts', 'utf8');
+const view = uiSource('expeditionView');
 const road = readFileSync('src/ui/bha/road.ts', 'utf8');
 const rule = (src: string, sel: string): string => {
   const i = src.indexOf(`${sel} {`);

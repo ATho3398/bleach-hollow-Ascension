@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { complexSpec, PAD_NAME, splitIsLists, splitTop } from '../scripts/css/splitIsLists';
 import { ScreenStack } from '../src/ui/bha/select';
 import { DEX_FILL_STEP, DEX_FIRST_FILL, fillChunked } from '../src/ui/bha/dexGrid';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const PX = 'html[data-bha-skin="pixel"]';
@@ -89,7 +90,7 @@ describe('재화 칩을 첫 스타일 계산 전에 (ScreenStack.onRendered)', (
     expect(log).toEqual(['room', 'after', 'care', 'after', 'dex', 'after', 'room', 'after']);
   });
   it('app 이 그 자리에서 재화 칩을 붙이고(창 열기 = scrollTop 앞), 잰 폭은 칩 글로 기억한다', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toMatch(/nav\.onRendered = \(\) => tickCorner\(\)/);
     expect(app).toMatch(/setMountHook\(\(_app, mounted\) => \{ if \(mounted === root\) tickCorner\(\); \}\)/);
     expect(read('src/ui/bha/dom.ts')).toMatch(/root\.replaceChildren\(stage\);\s+mountHook\?\.\(app, root\);/);

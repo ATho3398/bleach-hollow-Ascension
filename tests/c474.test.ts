@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { afxNameBottomPct, isFloatLabel, stackFloatGroup } from '../src/ui/bha/battle';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -85,7 +86,7 @@ describe('피해 숫자 + 기술 이름 묶음 (C.474)', () => {
   });
 
   it('전투 화면: 같은 틱의 숫자·이름은 한 묶음, 기술 이름이 떠 있으면 그 아래로', () => {
-    const src = read('src/ui/battleView.ts');
+    const src = uiSource('battleView');
     expect(src).toContain('floatGroup.tick !== s.tick');
     expect(src).toContain('afxNameBottomPct(fxLayer, floats)');
     expect(src).toContain('stackFloatGroup(floatGroup.number, floatGroup.labels, floatGroup.below)');

@@ -14,6 +14,7 @@ import {
 } from '../src/engine/testMode';
 import { enterSpecial } from '../src/game';
 import { useImmediateHits } from './helpers/hitDelay';
+import { uiSource } from './helpers/uiSource';
 
 useImmediateHits();
 
@@ -34,7 +35,7 @@ describe('C.457 ① 특수던전 횟수 (레이드 클리어 뒤 진행 막힘 �
     }
   });
   it('화면 연결: 테스트 칸은 입장 뒤·목록을 그릴 때 횟수를 비운다', () => {
-    const src = readFileSync('src/ui/app.ts', 'utf8');
+    const src = uiSource('app');
     const run = src.slice(src.indexOf('function startSpecialRun'), src.indexOf('function sideBattleParams'));
     expect(run).toMatch(/enterSpecial\([\s\S]*if \(testOn\) testRefillSpecial\(s0\)/);
     expect(src).toMatch(/specialState\(save!\);[^\n]*\n\s*if \(testOn\) testRefillSpecial\(save!\)/);

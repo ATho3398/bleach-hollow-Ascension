@@ -11,6 +11,7 @@ import { feedNest, foodReactionFor, migrateSave, newSaveData, SAVE_FORMAT_VERSIO
 import { useInventoryItem } from '../src/inventory';
 import { grantRecoverFood } from '../src/recoverTutorial';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -36,7 +37,7 @@ describe('234장 1: 가방 알림 = 상태이상이 풀렸을 때만', () => {
     expect(r.ok && r.cured).toEqual([]);
   });
   it('가방 화면: cured 가 있을 때만 "○○이(가) 풀렸다" 알림, 일반 사용은 상태창 연출만', () => {
-    const l = read('src/ui/lcdScreens.ts');
+    const l = uiSource('lcdScreens');
     expect(l).toContain("if (r.ok && r.cured?.length) showToast({ eyebrow: '가방', title: fixParticles(`${r.cured.join('·')}이(가) 풀렸습니다`) }, 0, 2400);");
     expect(l).toContain('else if (r.ok) useFx(faction, save, e, art, before);'); // C.915: 뱉음 삭제 — 과식만 따로 띠
   });

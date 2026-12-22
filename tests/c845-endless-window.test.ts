@@ -1,6 +1,7 @@
 // C.845 (GDD 6-18·6-2 v6.560 — 사용자 "무한모험도 맞춰"): 무한 모험 준비 화면 → 챕터 맵 위 무한 모험 창(스토리 스테이지 창과 같은 틀)
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string): string => readFileSync(p, 'utf8');
 
@@ -14,7 +15,7 @@ describe('C.845 무한 모험 창', () => {
     expect(cm).not.toMatch(/faction\.id === '|faction === '/);
   });
   it('앱: 무한 모험 준비 화면 삭제 · 무한 [출발] = 바로 원정 · 모험 기억 = 챕터 맵 위 무한 창', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).not.toContain('function departScreen(');
     expect(app).toContain('endless: endlessDepartOpts(faction, save!),');
     expect(app).toContain('const exp = buildAdventure(faction, st, clampEndlessLevel(level));');

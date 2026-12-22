@@ -7,6 +7,7 @@ import { BIRTH_FX_KINDS, parseFactionConfig } from '../src/engine/faction';
 import { GUIDE_IDS, guidePending, markGuideDone, newHelpState, queueGuide, sanitizeHelpState } from '../src/engine/tutorial';
 import { parseLines } from '../src/ui/bha/lines';
 import { flickerKeyframeOffsets, flickerOffsets, planBirth, seeded, stagger } from '../src/ui/birthPlan';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -120,7 +121,7 @@ describe('74장 첫 시작 탄생 연출', () => {
   });
 
   it('연결: 새 세이브에서만 대기로 올리고, 방에서 재생해 본 것으로 저장하며, 건너뛰기·다시 보기가 있다', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain("queueGuide(save.help, 'birth')");
     expect(app).toContain("guidePending(s.help, 'birth')");
     expect(app).toContain("markGuideDone(save.help, 'birth')");

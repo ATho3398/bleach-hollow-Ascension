@@ -6,6 +6,7 @@ import { getEnemy } from '../src/data/enemies';
 import { applyInput, BASIC_GUARD_ID, BASIC_HEAL_ID, BASIC_SKILL_ID, createCombat, defaultCombatParams, drainCombatEvents, spawnTableOf, step, ticksOf, type Block, type CombatEvent, type CombatParams, type CombatState } from '../src/engine/combat';
 import { applyEvolutionToParams, newEvolution } from '../src/engine/evolution';
 import { applyFrenzy } from '../src/engine/expedition';
+import { uiSource } from './helpers/uiSource';
 
 const CX = BALANCE.provisional.combat;
 const RX = BALANCE.provisional.risk;
@@ -90,7 +91,7 @@ describe('C.173 공허 블록 (GDD 101장)', () => {
   });
 
   it('화면: 회피 글자 · 도움말 공허 설명이 새 규칙', () => {
-    expect(readFileSync('src/ui/battleView.ts', 'utf8')).toContain("spawnFloat('guard', '회피')");
+    expect(uiSource('battleView')).toContain("spawnFloat('guard', '회피')");
     const g = readFileSync('src/data/help/glossary.json', 'utf8');
     expect(g).toContain('{voidChancePct}');
     expect(g).toContain('{voidHiddenAttacks}');

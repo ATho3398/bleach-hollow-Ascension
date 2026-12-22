@@ -13,6 +13,7 @@ import { advance, createExpedition, riskBonus, startBattle } from '../src/engine
 import { testGrantTranscendent } from '../src/engine/testMode';
 import { newSaveData } from '../src/game';
 import { statusInfo } from '../src/ui/bha/statusInfo';
+import { uiSource } from './helpers/uiSource';
 
 const PX = BALANCE.provisional.expedition;
 const RX = BALANCE.provisional.risk;
@@ -99,7 +100,7 @@ describe('C.513 폭주 블록 = 리스크 게이지, 컨디션과 상관없음',
   });
 
   it('걷기 화면: 컨디션 막대엔 폭주 블록 없음 · 리스크 게이지 막대도 광기 수치만 (C.853 — 폭주 블록 +n% 문구 삭제)', () => {
-    const src = readFileSync('src/ui/expeditionView.ts', 'utf8');
+    const src = uiSource('expeditionView');
     expect(src).toMatch(/kind: 'cond'[^\n]*valueText: `\$\{condNow\}` \}/);
     expect(src).toMatch(/kind: 'risk'[\s\S]{0,600}valueText: exp\.breakthrough \? `\$\{faction\.frenzyName\}! \(\$\{Math\.round\(exp\.risk\)\}\)` : `\$\{Math\.round\(exp\.risk\)\} \/ \$\{RX\.limit\}`,/);
     expect(src).not.toMatch(/블록 \+\$\{Math\.round\(bonus/);

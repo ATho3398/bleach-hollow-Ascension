@@ -5,6 +5,7 @@ import { V2_ICON } from '../src/ui/bha/iconMap';
 import { idleYield } from '../src/engine/idle';
 import { accrueIdle, idleClaimable, newSaveData } from '../src/game';
 import { BALANCE } from '../src/config/balance';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -16,7 +17,7 @@ describe('241-A 처음 화면·새로 시작·설정', () => {
   });
   it('2 종족 칸 = 아이콘·이름만, 확인 = "○○(으)로 시작하시겠습니까?" 네/아니요만', () => {
     expect(read('src/ui/startView.ts')).not.toContain("'bha-species__tagline'");
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain("title: fixParticles(`${f.name}(으)로 시작하시겠습니까?`)");
     expect(app).toContain("yes: '네', no: '아니요',");
     expect(app).not.toContain('f.pickNote');
@@ -25,11 +26,11 @@ describe('241-A 처음 화면·새로 시작·설정', () => {
     const v = read('src/ui/identityView.ts');
     expect(v).toContain('body.append(row, msg, list);');
     expect(v).not.toContain('export function genderScreen');
-    expect(read('src/ui/app.ts')).not.toContain('genderLookNote');
+    expect(uiSource('app')).not.toContain('genderLookNote');
   });
   it('4 슬롯 [삭제] = 기본 모양, 확인 창에 "삭제" 를 쳐야 [확인]', () => {
     expect(read('src/ui/slotView.ts')).toMatch(/label: '삭제', icon: 'i-close', disabled:/);
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain("title: '정말 삭제하시겠습니까?'");
     expect(app).toContain("typeToConfirm: { word: '삭제', hint: '삭제하려면 삭제 를 입력하세요' }");
     expect(read('src/ui/confirmDialog.ts')).toContain("const matched = (): boolean => !typed || typed.value.trim() === o.typeToConfirm?.word;");

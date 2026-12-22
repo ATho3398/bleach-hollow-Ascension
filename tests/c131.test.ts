@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import hollow from '../src/data/factions/hollow.json';
 import shinigami from '../src/data/factions/shinigami.json';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -10,7 +11,7 @@ describe('C.131 상태 화면·방·블록', () => {
     const nest = read('src/ui/bha/nest.ts');
     const body = nest.slice(nest.indexOf('export function statsBlock'), nest.indexOf('export function statRow'));
     expect(body).not.toContain('meter(');
-    const lcd = read('src/ui/lcdScreens.ts');
+    const lcd = uiSource('lcdScreens');
     // C.672 (GDD 14 v6.399): 치명 두 값은 [일반 공격 | 블록] 묶음 안 '치명타 확률'·'치명타 데미지' 줄로
     expect(lcd).toContain("['crit', '치명타 확률', pctText(crit)]");
     expect(lcd).toContain("['critDmg', '치명타 데미지', mulText(v.critMul)]");
@@ -28,7 +29,7 @@ describe('C.131 상태 화면·방·블록', () => {
     expect(read('src/ui/bha/room.css')).toContain('* 1.25');
   });
   it('블록: 기본은 노말색, 계열 아이콘, 공허 칩', () => {
-    const bv = read('src/ui/battleView.ts');
+    const bv = uiSource('battleView');
     expect(bv).toContain('isBasic ? NORMAL_ELEMENT');
     expect(bv).toContain('riskGained');
     const sprite = read('src/ui/bha/sprite.svg');

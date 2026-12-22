@@ -17,6 +17,7 @@ import { createRng } from '../src/engine/rng';
 import { advance, chooseAbsorb, createExpedition, finishBattle, startBattle, type ExpeditionState } from '../src/engine/expedition';
 import { migrateSave, newSaveData, SAVE_FORMAT_VERSION } from '../src/game';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -253,7 +254,7 @@ describe('84장 1·10번 원정 칸 시간 ½ · 광기 자연 감소 느리게'
   });
 
   it('전투 화면: 막기 게이지에 "공격·생성 멈춤", 회복 뒤 공격력 감소 게이지', () => {
-    const src = readFileSync('src/ui/battleView.ts', 'utf8');
+    const src = uiSource('battleView');
     expect(src).toContain('공격·생성 멈춤');
     expect(src).toContain("headGaugeEl('weaken'");
   });

@@ -5,6 +5,7 @@ import { ART_MANIFEST, layerFiles, layeredArt } from '../src/data/art/manifest';
 import { TRANSCENDENTS } from '../src/data/transcendents';
 import { newSaveData, noEvolutionLabel } from '../src/game';
 import { slotTitle } from '../src/ui/startView';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const KEY = 'char.transcendent-ichigo-mugetsu';
@@ -22,7 +23,7 @@ describe('초월자 = 진화 단계·진화체 없이 초월자 이름 · 초월
   });
   it('화면들이 진화체 대신 그 이름을 쓴다 (방 이름표·상태·장비·사진·도감·슬롯)', () => {
     expect(read('src/ui/bha/statusBox.ts')).toContain('tag.dataset.transcendent = save.transcendentId;'); // C.787: 방 발밑 이름 = 초월자 이름만
-    expect(read('src/ui/lcdScreens.ts')).toContain('evolutionColumns(faction, evo, own)');
+    expect(uiSource('lcdScreens')).toContain('evolutionColumns(faction, evo, own)');
     for (const f of ['src/ui/equipView.ts', 'src/ui/photoView.ts', 'src/ui/dexView.ts', 'src/saveSlots.ts']) expect(read(f)).toContain('noEvolutionLabel(save)');
     expect(slotTitle({ slot: 0, state: 'ok', factionId: 'hollow', tierIndex: 3, expeditions: 0, playedAt: null, inExpedition: false, ownTitle: '초월자 이치고' }, undefined)).toBe('초월자 이치고');
   });
@@ -51,7 +52,7 @@ describe('무월 이치고 그림', () => {
     expect(layeredArt(KEY, '/', OLD, [])).toBeNull(); // 몸 그림 파일이 없으면 그림 그대로
   });
   it('전투: 두 번째 해방 중에만 바꿔 입는다 (데이터 키로, id 분기 없음)', () => {
-    const src = read('src/ui/battleView.ts');
+    const src = uiSource('battleView');
     expect(src).toContain('tryGetTranscendent(s.params.kit.id)?.kit?.mastery?.releaseArt');
     expect(src).toContain('heroSecond?.set(secondShown)'); expect(src).toContain("const secondShown = s.status === 'playing' ? secondOn : !!heroSecond?.on;"); // C.473: 끝난 뒤엔 그 몸 유지 expect(src).toContain('const secondOn = kitSecondOn(s);'); // C.461: 실시간 불꽃과 같이 켬
   });

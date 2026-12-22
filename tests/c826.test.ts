@@ -6,9 +6,10 @@ import { BATTLE_MODES } from '../src/ui/battleModes';
 import { createCombat, forfeitCombat } from '../src/engine/combat';
 import { canAbortBattle } from '../src/engine/expedition';
 import { ENEMIES } from '../src/data/enemies';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
-const app = read('src/ui/app.ts');
+const app = uiSource('app');
 
 /** app.ts 함수 본문 (다음 같은 깊이 'function ' 까지) */
 function fnBody(name: string): string {
@@ -58,12 +59,12 @@ describe('전투 종류 목록 전체: 일시정지 창에 복귀', () => {
     expect(opened.length).toBeGreaterThan(0);
     for (const o of opened) expect(fns.has(o), `${o} 가 BATTLE_MODES 에 없음`).toBe(true);
     // app.ts 밖에서 battleView 를 여는 화면 없음
-    for (const f of readdirSync('src/ui').filter((f) => f.endsWith('.ts') && f !== 'battleView.ts' && f !== 'app.ts')) {
+    for (const f of (readdirSync('src/ui', { recursive: true }) as string[]).filter((f) => f.endsWith('.ts') && f !== 'battleView.ts' && f !== 'app.ts' && !/^(app|battle)[\\/]/.test(f))) {
       expect(read(join('src/ui', f)), f).not.toMatch(/\bbattleView\(root/);
     }
   });
   it('타입으로 강제: BattleViewOptions = 기본 옵션 & (onQuit | onReturn)', () => {
-    const bv = read('src/ui/battleView.ts');
+    const bv = uiSource('battleView');
     expect(bv).toContain('export type BattleExit = { onQuit: () => void } | { onReturn: () => void } | { onGiveUp: () => void; giveUpCondition?: number };');
     expect(bv).toContain("if (opts.onGiveUp) actions.append(button({ label: '포기'"); // [귀환] 자리 = [포기] (C.862)
     expect(bv).toContain('export type BattleViewOptions = BattleViewBaseOptions & BattleExit;');

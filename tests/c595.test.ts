@@ -11,13 +11,14 @@ import { enhanceWeapon, gainRefine, loadoutCarry, weaponLevelSum } from '../src/
 import { checkUnlocks } from '../src/game';
 import { guidePending } from '../src/engine/tutorial';
 import { unlockRule } from '../src/engine/unlocks';
+import { uiSource } from './helpers/uiSource';
 
 const W = BALANCE.provisional.weapon;
 const NOW = 1_800_000_000_000;
 const PHYS = { tierIndex: 3, formId: 't4:fire:physical' };
 
 describe('가방 탭 · 장비 카드 (GDD 9-1 ①·9-3 v6.297)', () => {
-  const chest = readFileSync('src/ui/lcdScreens.ts', 'utf8');
+  const chest = uiSource('lcdScreens');
   const equip = readFileSync('src/ui/equipView.ts', 'utf8');
   it('가방 위 탭 순서 = 무기 · 장비 · 슬롯 …', () => {
     const tabs = chest.match(/\{ id: 'weapon', label: '무기' \}, \{ id: 'gear'.*?\{ id: 'slots'/);
@@ -94,7 +95,7 @@ describe('부위 4개 강화 (GDD 9-1 ③)', () => {
 describe('해금 4단계 (GDD 9-1 v6.298)', () => {
   it('무기 = 4단계(tierIndex 3)부터 · 가방 무기 탭 잠김 한 줄', () => {
     expect(unlockRule('weapon')).toEqual({ tierIndex: 3 });
-    const chest = readFileSync('src/ui/lcdScreens.ts', 'utf8');
+    const chest = uiSource('lcdScreens');
     expect(chest).toContain("chestUi.tab === 'weapon' && !gateOpen(save, 'weapon')");
   });
 });

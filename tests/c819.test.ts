@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import CARD_FIT from '../src/data/pets/cardFit.json';
 import { ROOM_PET_REACH } from '../src/data/pets';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -20,7 +21,7 @@ describe('C.819 펫 전투 자세·공격·방 자리·레이어', () => {
     const p = read('src/ui/bha/pet.ts');
     expect(p).toContain("export const PET_STAND_SUFFIX = '-stand';");
     expect(p).toContain('export function setPetStanding(box: HTMLElement): void');
-    expect(read('src/ui/battleView.ts')).toContain('setPetStanding(petEl);');
+    expect(uiSource('battleView')).toContain('setPetStanding(petEl);');
     expect(p).not.toMatch(/hollow|shinigami|faction\.id/);
   });
   it('공격 = x 로만 (배율·높이 변화 없음)', () => {

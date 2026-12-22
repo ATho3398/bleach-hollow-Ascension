@@ -12,6 +12,7 @@ import { STAT_IDS } from '../src/data/schema';
 import { TITLE_TABS } from '../src/ui/titleDexView';
 import releases from '../src/data/evolution/releases.json';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -191,7 +192,7 @@ describe('241-C 8·9·11 문구·화면 · 241-G 이름', () => {
   it("상태 화면: '진화할 때는 비밀이다' 글은 도움말로, '가진 것' 칸 삭제", () => {
     expect(read('src/ui/evolutionPanel.ts')).not.toContain('진화할 때는 비밀입니다');
     expect(read('src/data/help/screens.json')).toContain('언제인지는 비밀이고');
-    expect(read('src/ui/lcdScreens.ts')).not.toContain("title: '가진 것'");
+    expect(uiSource('lcdScreens')).not.toContain("title: '가진 것'");
   });
   it('칭호 도감 탭 = 일반 · 에픽 · 히든 (+ 스토리 · 탑)', () => {
     expect(TITLE_TABS.map((t) => t.label)).toEqual(['일반', '에픽', '히든', '스토리 모험', '탑']); // C.734 스토리 → 스토리 모험

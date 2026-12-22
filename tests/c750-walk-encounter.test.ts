@@ -3,9 +3,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { pixNumReach } from '../src/ui/bha/pixNum';
+import { uiSource } from './helpers/uiSource';
 
-const exp = readFileSync('src/ui/expeditionView.ts', 'utf8');
-const battle = readFileSync('src/ui/battleView.ts', 'utf8');
+const exp = uiSource('expeditionView');
+const battle = uiSource('battleView');
 
 describe('걷기 화면·조우 (C.750)', () => {
   it("'손에 든 타일 n장' 표시 없음", () => {

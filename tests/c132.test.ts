@@ -10,6 +10,7 @@ import { currentStats } from '../src/engine/evolution';
 import { abortExpedition, advance, canAbort, createExpedition, summarize, type ExpeditionState } from '../src/engine/expedition';
 import { applyStartLook, migrateSave, newSaveData, recordExpedition } from '../src/game';
 import { snapshotOf } from '../src/engine/titles/evaluate';
+import { uiSource } from './helpers/uiSource';
 
 // C.850: 호로는 종족 설정 startSkin(보라 호로)으로 시작 — 옛 추첨(startLooks)은 startSkin 없는 종족 규칙으로 계속 검사
 // C.884: 옛 4종은 없앤 외형 — 추첨 규칙은 입을 수 있는 시작 전용 스킨 4개를 넣은 가상 설정으로
@@ -40,7 +41,7 @@ describe('78장 시작 외형 = 그림만, 능력치 편향 없음', () => {
     expect(currentStats(m.evolution, 'hollow')).toEqual(currentStats(newSaveData('hollow', 0).evolution, 'hollow'));
   });
   it('상태 화면에 "시작 외형 편향" 문구가 없다', () => {
-    expect(readFileSync('src/ui/lcdScreens.ts', 'utf8')).not.toContain('시작 외형 편향');
+    expect(uiSource('lcdScreens')).not.toContain('시작 외형 편향');
   });
 });
 
@@ -114,11 +115,11 @@ describe('81장 원정 도중 [귀환하기]', () => {
     expect(snapshotOf(s.runLog, s as never).returned).toBe(0); // 칭호 '귀환' 수에 안 셈
   });
   it('화면: 기존 bha- 버튼·확인창 문구, 걷기 화면에서 canAbort 로 숨김', () => {
-    const src = readFileSync('src/ui/expeditionView.ts', 'utf8');
+    const src = uiSource('expeditionView');
     expect(src).toContain("label: '귀환하기'");
     expect(src).toContain("title: '지금 귀환'");
     expect(src).toContain("body: '이번 바퀴 완주 보상은 없습니다'");
     expect(src).toContain('    syncAbortBtn();'); expect(src).toContain("abortBtn.classList.toggle('is-vacant', !ok);"); // C.744: canAbort + 바퀴 끝·휴식 귀환/계속 창
-    expect(readFileSync('src/ui/app.ts', 'utf8')).toContain("exp.endReason === 'abort'");
+    expect(uiSource('app')).toContain("exp.endReason === 'abort'");
   });
 });

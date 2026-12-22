@@ -1,6 +1,7 @@
 // C.730 (GDD 9-1 v6.460, L3 — 사용자 2026-12-08 결정 'B 메인 + A 상세 팝업'): 무기 강화 화면 배치
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const view = read('src/ui/weaponView.ts') + read('src/ui/bha/enhancePopup.ts'); // C.824: 팝업 틀·비용 칩 = 공용 강화 팝업으로 옮김
@@ -40,6 +41,6 @@ describe('무기 탭 L3 배치', () => {
     expect(css).toMatch(/\.bha-wpsword__art \{[^}]*max-width: none/);
   });
   it('가방 무기 탭 = 한 열', () => {
-    expect(read('src/ui/lcdScreens.ts')).toContain("chestUi.tab === 'pet' || chestUi.tab === 'weapon'");
+    expect(uiSource('lcdScreens')).toContain("chestUi.tab === 'pet' || chestUi.tab === 'weapon'");
   });
 });

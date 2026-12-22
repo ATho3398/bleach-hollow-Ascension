@@ -10,6 +10,7 @@ import type { PixelFxSheet } from '../src/ui/bha/pixelFx';
 import { flameOrigin, LIVE_FLAMES, LiveFlameSim } from '../src/ui/bha/liveFlame';
 import { RIG_ACTIONS } from '../src/ui/bha/rigAnim';
 import { ART_MANIFEST } from '../src/data/art/manifest';
+import { uiSource } from './helpers/uiSource';
 
 const src = (p: string) => readFileSync(p, 'utf8');
 const sheet = (name: string) => JSON.parse(src(`public/fx/${name}.json`)) as PixelFxSheet;
@@ -112,7 +113,7 @@ describe('크기·자리 (몸 키 비례, 발 = 기준점)', () => {
 });
 
 describe('전투 화면 연결 (종족·몸 분기 없음)', () => {
-  const view = src('src/ui/battleView.ts');
+  const view = uiSource('battleView');
   const mod = src('src/ui/bha/bankaiAura.ts');
   it('매 갱신마다 (해방 켬, 해방 가능, 해방 중) 으로 단계를 넣는다 — 몸 상자 맨 앞(몸 뒤), 색 = 내 첫 속성', () => {
     expect(view).toMatch(/bankaiAura\?\.set\(bankaiAuraPhase\(libOn, ready, libActive\)\)/);
@@ -191,7 +192,7 @@ describe('무월 실시간 불꽃 (도트 세션 live.py → canvas)', () => {
     expect(y2).toBeCloseTo((0.92 * 144 + (d.body[1] - 0.92 * d.cell) * 2) / 2);
   });
   it('전투: 무월 중에만 켜고 몸 뒤 PNG 를 숨긴다, 동작 줄이기면 PNG 그대로', () => {
-    const view = src('src/ui/battleView.ts');
+    const view = uiSource('battleView');
     expect(view).toMatch(/liveFlame\.set\(secondShown\)/); // C.473: 전투가 끝나면 그 몸 그대로
     expect(view).toMatch(/!prefersReducedMotion\(\)\s*\n?\s*\? mountLiveFlame/);
     expect(src('src/ui/bha/battle-scene.css')).toMatch(/has-liveflame \.bha-hero__altback \{ visibility: hidden; \}/);
@@ -204,6 +205,6 @@ describe('무월 실시간 불꽃 (도트 세션 live.py → canvas)', () => {
 describe('해방 순간 해방1 동작 (종이인형 미연결 → 연결)', () => {
   it('RIG_ACTIONS.release = 해방1, 컷인(해방 이름)은 종이인형 몸에서도 그대로', () => {
     expect(RIG_ACTIONS.release).toEqual(['release1']);
-    expect(src('src/ui/battleView.ts')).toMatch(/play\('release', \{ onEnd: \(\) => heroAnim\.stop\(\) \}\) \|\| heroArt\.rig\) replayOnce\(libCut/);
+    expect(uiSource('battleView')).toMatch(/play\('release', \{ onEnd: \(\) => heroAnim\.stop\(\) \}\) \|\| heroArt\.rig\) replayOnce\(libCut/);
   });
 });

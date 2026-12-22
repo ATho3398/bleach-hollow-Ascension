@@ -13,6 +13,7 @@ import { ENEMY_CARDS } from '../src/engine/enemyDex';
 import { bossRushDiffRA, bossRushEnemy, bossRushEntries, bossRushOpen, contentDiffs, createSpecialCombat } from '../src/engine/specialDungeon';
 import { enterSpecial, newSaveData, settleSpecialRun } from '../src/game';
 import type { CombatState } from '../src/engine/combat';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const SX = BALANCE.provisional.specialDungeon;
@@ -98,7 +99,7 @@ describe('C.565 화면·데이터', () => {
     expect(v).toMatch(/foeEl\('foe-b', null\)/);
     expect(v).toMatch(/을\(를\) 이기면 열립니다/);
     expect(v).not.toMatch(/towerLabels\(faction\)\.finalBossName/);
-    expect(read('src/ui/app.ts')).not.toMatch(/run\.entry\?\.owner/);
+    expect(uiSource('app')).not.toMatch(/run\.entry\?\.owner/);
   });
 
   it('밸런스·기획서', () => {

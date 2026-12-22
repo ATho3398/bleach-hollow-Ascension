@@ -21,6 +21,7 @@ import { evoParamsOf } from '../src/engine/evolution';
 import { chooseAbsorb, createExpedition, serializeExpedition } from '../src/engine/expedition';
 import { createRng } from '../src/engine/rng';
 import { migrateMergedBlocks, migrateSave, newSaveData, sanitizeDeck, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, MIN_LOADABLE_SAVE_FORMAT } from '../src/game';
+import { uiSource } from './helpers/uiSource';
 useImmediateHits();
 
 const CX = BALANCE.provisional.combat;
@@ -280,7 +281,7 @@ describe('③ 허무 적의 처형 (GDD 8-8 v6.160 ④)', () => {
     expect('foeExecutes' in buildBattleRecord(plain, { factionId: 'hollow' })).toBe(false);
   });
   it('화면: 원형 처형 막기 표식 — bha- 클래스·디자인 토큰만(새 색·px 없음), 입력 = execute-guard', () => {
-    const view = read('src/ui/battleView.ts');
+    const view = uiSource('battleView');
     expect(view).toContain("el('button', 'bha-execring')");
     expect(view).toContain("queue.push({ type: 'execute-guard' })");
     expect(view).toContain('--bha-execring-scale');

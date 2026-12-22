@@ -9,6 +9,7 @@ import { chapterLockText } from '../src/ui/chapterMapView';
 import { newTestSave, testClearChapters } from '../src/engine/testMode';
 import { hardModeOpen, isChapterOpen, isStageOpen } from '../src/engine/adventure';
 import { CHAPTERS } from '../src/data/adventure';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const REASONS = ['returned', 'forced-max-laps', 'battle-lost', 'exhausted', 'tutorial-clear', 'raid-clear', 'map-clear', 'abort', 'abandoned'] as const;
@@ -27,7 +28,7 @@ describe('C.720 #1 결과 화면 끝난 이유 문장', () => {
 
 describe('C.720 #7 스테이지 결과 [둥지로] = 방', () => {
   it('결과 [둥지로] 뒤 챕터 맵으로 보내던 줄이 없다', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).not.toContain("exp.outcome === 'returned' && save && !save.nest.collapsed && !save.nest.dead) chapterMapScreen(faction)");
   });
 });
@@ -37,7 +38,7 @@ describe('C.720 #4 모험 준비 머리 = 스테이지 · 챕터 이름', () => 
     const v = read('src/ui/planView.ts');
     expect(v).toContain("const stageHead = h.stageTitle ? el('h2', 'bha-plan__title', h.stageTitle) : null;");
     expect(v).toContain('h.stageChapterName ?? groundName(');
-    expect(read('src/ui/app.ts')).not.toContain("id: 'expedition-plan'"); // C.845: 모험 준비 화면 폐지(스토리·무한 모두 챕터 맵 창) — planView 는 남은 도우미
+    expect(uiSource('app')).not.toContain("id: 'expedition-plan'"); // C.845: 모험 준비 화면 폐지(스토리·무한 모두 챕터 맵 창) — planView 는 남은 도우미
   });
 });
 
@@ -82,10 +83,10 @@ describe('C.720 #8·#9 설명 글 삭제', () => {
   it('흐름 중 설명 줄', () => {
     expect(read('src/ui/absorbView.ts')).not.toContain('에게서 얻을 블록을 고릅니다');
     expect(read('src/ui/guideView.ts')).not.toContain('다음부터는 진짜');
-    expect(read('src/ui/expeditionView.ts')).not.toContain('귀환은 휴식 칸에서만');
-    expect(read('src/ui/expeditionView.ts')).not.toContain('기척으로 길을 고릅니다');
+    expect(uiSource('expeditionView')).not.toContain('귀환은 휴식 칸에서만');
+    expect(uiSource('expeditionView')).not.toContain('기척으로 길을 고릅니다');
     expect(read('src/ui/labels.ts')).not.toContain('한 번 밟으면 사라집니다');
-    expect(read('src/ui/app.ts')).not.toContain('이어하기로 다시 열 수 있습니다');
+    expect(uiSource('app')).not.toContain('이어하기로 다시 열 수 있습니다');
   });
   it('메뉴 설명 줄', () => {
     expect(read('src/ui/idleView.ts')).not.toContain('아직 한 바퀴를 다 돌지 못했습니다');
@@ -107,7 +108,7 @@ describe('C.720 #8·#9 설명 글 삭제', () => {
     const screens = read('src/data/help/screens.json');
     expect(screens).not.toContain('가진 타일을 길에 놓은 뒤 출발합니다');
     expect(screens).not.toContain('가진 타일을 길 위의 칸에 놓아');
-    expect(read('src/ui/app.ts')).toContain("run: chain(['tile-intro', 'tile-draw'])");
+    expect(uiSource('app')).toContain("run: chain(['tile-intro', 'tile-draw'])");
   });
 });
 

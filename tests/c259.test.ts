@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ScreenStack } from '../src/ui/bha/select';
 import { registerCancelHook, runCancelHooks } from '../src/ui/bha/shortcuts';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -35,7 +36,7 @@ describe('176장 8 뒤로 돌아오면 들어갔던 칸 (화면 스택 기억)',
     const dev = read('src/ui/bha/device.ts');
     expect(dev).toContain('ret: markOf(items.map((i) => i.el), index)');
     expect(dev).toContain('if (entry.ret && i === layers.length) pending =');
-    expect(read('src/ui/app.ts')).toContain('new ScreenStack({ save: () => dev.focusMark(), restore: (m) => dev.restoreFocus(m) })');
+    expect(uiSource('app')).toContain('new ScreenStack({ save: () => dev.focusMark(), restore: (m) => dev.restoreFocus(m) })');
   });
 });
 
@@ -59,7 +60,7 @@ describe('176장 10 다마고치: 뒤로 = 끄기(다른 고리가 아무것도 
     // C.669 (사용자 2026-12-07 "모드는 다른방법ㅇㅇ로 꺼야지"): ◀ = 모드 끄기 삭제 — 다마고치 모드도 ◀ = 화면 뒤로, 끄기는 조작 줄 [모드 끄기]
     expect(t).not.toContain('registerCancelHook(');
     expect(t).toContain("label: '모드 끄기'");
-    expect(read('src/ui/app.ts')).toContain('onTamago: () => tama.toggle(),');
+    expect(uiSource('app')).toContain('onTamago: () => tama.toggle(),');
   });
 });
 
@@ -71,7 +72,7 @@ describe('176장 1·2·4·5·7·14', () => {
   });
   it('2·4 visibility: hidden 은 고르지 않고, 바퀴 끝 창 첫 초점 = [귀환]', () => {
     expect(read('src/ui/bha/device.ts')).toContain("getComputedStyle(e).visibility === 'hidden'");
-    const ex = read('src/ui/expeditionView.ts');
+    const ex = uiSource('expeditionView');
     expect(ex).toContain("ret.dataset.devStart = 'nest-choice';");
     expect(ex).toContain("setAttribute('data-dev-start', 'event')");
   });

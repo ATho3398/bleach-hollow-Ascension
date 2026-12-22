@@ -5,6 +5,7 @@ import { MIN_LOADABLE_SAVE_FORMAT, newSaveData, SAVE_FORMAT_VERSION, saveFormatS
 import { exportRawSlot, IMPORT_FAILURE_TEXT, parseImport, serializeSave } from '../src/saveBackup';
 import { parseSaveText } from '../src/saveCodec';
 import { allSlotSummaries, slotKey, slotSummary, type SlotSummary } from '../src/saveSlots';
+import { uiSource } from './helpers/uiSource';
 
 function memStore() {
   const m = new Map<string, string>();
@@ -109,7 +110,7 @@ describe('C.117 옛 형식 세이브는 열지 않는다 (GDD 61장)', () => {
     expect(v).toContain('이전 버전 세이브라 이어서 할 수 없습니다. 새로 시작합니다.');
     expect(v).toContain('옛 세이브 내보내기');
     expect(v).toContain("sum.state === 'incompatible'");
-    const app = readFileSync('src/ui/app.ts', 'utf8');
+    const app = uiSource('app');
     expect(app).toContain('onExportOld');
     expect(app).toContain('exportRawSlot(store, n)');
   });

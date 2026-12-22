@@ -14,6 +14,7 @@ import {
 import { loadSave, migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_KEY, writeSave } from '../src/game';
 import { placeCard, unionRect } from '../src/ui/helpLayout';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 useLegacyMigrations(); // 옛 형식 마이그레이션 시험 (C.120, GDD 61장)
 
@@ -123,7 +124,7 @@ describe('도움말·튜토리얼 텍스트 데이터', () => {
     for (const sc of TUTORIAL_SCENES) for (const t of sc.targets) expect(known.has(t)).toBe(true);
     expect(TUTORIAL_SCENES.filter((x) => x.targets.length === 0).length).toBeLessThanOrEqual(2);
     // 실제 전투 화면 소스가 그 id 를 모두 단다
-    const src = readFileSync('src/ui/battleView.ts', 'utf-8');
+    const src = uiSource('battleView');
     for (const t of BATTLE_HELP_TARGETS) expect(src).toContain(`'${t}'`);
   });
 

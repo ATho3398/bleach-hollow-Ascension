@@ -10,6 +10,7 @@ import { enterSpa, newNest, previewHomeHp } from '../src/engine/nest';
 import { newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS } from '../src/game';
 import { grantRecoverReward, recoverFeed } from '../src/recoverTutorial';
 import { foodTypeOf } from '../src/engine/foodPref';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const HH = BALANCE.provisional.nest.homeHp;
@@ -27,7 +28,7 @@ describe('241-B 1: 각본 전투 해방 안내 카드', () => {
     expect(ex.body).not.toContain('공격 속도도 빨라진다');
     // C.522 점검D TOP 8: 옛 기대 '진화가 끝나 {libFullName}이(가) 되면' → 4단계 뒤 승급({ascName})을 마쳐야 레스렉시온/만해
     expect(ex.body).toContain('4단계 뒤에 {ascName}까지 마쳐서 {libFullName}이(가) 되면 공격 속도도 빨라지고 진화체만의 효과도 생겨유'); // C.897
-    expect(read('src/ui/battleView.ts')).toContain("libName: labels.liberation.name, libFullName: bf.liberation.name");
+    expect(uiSource('battleView')).toContain("libName: labels.liberation.name, libFullName: bf.liberation.name");
   });
 });
 
@@ -37,7 +38,7 @@ describe('241-B 2·3·6·7: 화면 (CSS·DOM 연결)', () => {
     expect(css).toContain('.bha-root.bha-battle.is-guarding .bha-unit--me .bha-guardshield { display: block;');
     const block = css.slice(css.indexOf('.bha-guardshield {'), css.indexOf('@keyframes bha-guardshield-in'));
     expect(block).not.toMatch(/#[0-9a-f]{3,6}\b/i); // 새 색 없음
-    expect(read('src/ui/battleView.ts')).toContain("app.classList.toggle('is-guarding', s.guard.ticks > 0)");
+    expect(uiSource('battleView')).toContain("app.classList.toggle('is-guarding', s.guard.ticks > 0)");
   });
   it('치명상 장면: 빈사 자세 동작이 있으면 반복하고 비틀거림 CSS 를 끈다', () => {
     expect(read('src/ui/guideView.ts')).toContain("anim.setLoop('dying')");
@@ -47,7 +48,7 @@ describe('241-B 2·3·6·7: 화면 (CSS·DOM 연결)', () => {
     expect(read('src/ui/bha/guide.css')).toContain('.bha-tutabsorb .bha-absorb__risk--none { display: none; }');
   });
   it('진화 연출·결과: 새 진화체 그림(heroArtOf — 종이인형·스프라이트 그대로)을 넘긴다', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     // C.539: 진화 전 그림(fromArt)도 같이 넘긴다 — 옛 기대 /art: evolvedArtOf\(roomOf\(faction\), s\) \}; \/\/ 새 진화체 그림/
     expect(app.match(/art: evolvedArtOf\(roomOf\(faction\), s\), fromArt \}; \/\/ 새 진화체 그림/g)).toHaveLength(1); // GDD 246장 1: 바뀐 뒤 모습(evolvedArtOf) — C.607: 테스트 패널 진화도 playEvolveCut 을 타 한 곳(옛 기대 2)
     const ev = read('src/ui/evolutionPanel.ts');

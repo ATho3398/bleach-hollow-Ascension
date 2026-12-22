@@ -6,6 +6,7 @@ import { marketOf, MARKET_SPOTS, parseFactionConfig, ROOM_PROPS } from '../src/e
 import { newSaveData } from '../src/game';
 import { marketSpots } from '../src/ui/marketView';
 import { slotLine, slotTitle } from '../src/ui/startView';
+import { uiSource } from './helpers/uiSource';
 
 describe('127장 2 장터 → 130장 시장 (C.215: 방 장터 물건 폐기, 137장 3)', () => {
   it('방에는 장터·상점·온천 물건이 없고, 시장 안 자리 = 온천·상점·우라하라', () => {
@@ -44,7 +45,7 @@ describe('127장 2 장터 → 130장 시장 (C.215: 방 장터 물건 폐기, 13
 });
 
 describe('127장 2·3 화면 연결 (app.ts)', () => {
-  const app = readFileSync('src/ui/app.ts', 'utf8');
+  const app = uiSource('app');
   it('월드맵 시장 → 시장 화면, 안의 온천·상점·우라하라 창 (C.215: 방 장터 물건 폐기)', () => {
     expect(app).toContain("onMarket: () => { worldAt = 'market'; openMarket(faction, s); }");
     expect(app).toContain("open('market', () => marketView(");

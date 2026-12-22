@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BOOT_PRELOAD_MAX_MS, runBootLoad, type BootLoadDeps } from '../src/ui/bootArt';
 import { CLOUD_BOOT_WAIT_MS } from '../src/cloudSave';
+import { uiSource } from './helpers/uiSource';
 
 const src = (p: string) => readFileSync(p, 'utf8');
 
@@ -38,7 +39,7 @@ describe('C.905 켤 때 로그인 확인 대기', () => {
     expect(CLOUD_BOOT_WAIT_MS).toBe(8000);
     expect(BOOT_PRELOAD_MAX_MS).toBe(CLOUD_BOOT_WAIT_MS);
     expect(src('src/cloudSave.ts')).toMatch(/CLOUD_BOOT_WAIT_MS = 8000/);
-    expect(src('src/ui/app.ts')).toMatch(/cloudPending: !!cloud\?\.booting\(\)/);
+    expect(uiSource('app')).toMatch(/cloudPending: !!cloud\?\.booting\(\)/);
   });
 
   it('확인이 남았으면 이 기기 세이브 그림을 확인 전에 같이 받는다 — 로딩 = max(확인, 그림), 합이 아님', async () => {

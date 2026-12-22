@@ -8,6 +8,7 @@ import {
 import { newSaveData } from '../src/game';
 import { touchSlot, writeSlotSave } from '../src/saveSlots';
 import { CLOUD_STATUS_TEXT, cloudErrorLine, cloudHintText, cloudRetryShown } from '../src/ui/cloudView';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -205,7 +206,7 @@ describe('C.383 [다시 올리기] (GDD 232장 2)', () => {
   it('화면 구조: 설정 로그인 줄에 [다시 올리기](data-set cloud-retry) · 앱이 retryNow 로 잇는다 · 숨김 CSS · 가짜 클라우드 실패 각본', () => {
     expect(read('src/ui/cloudView.ts')).toContain("rb.dataset.set = 'cloud-retry'");
     expect(read('src/ui/settingsView.ts')).toContain('cloudNodes.retryButton');
-    expect(read('src/ui/app.ts')).toContain('retry: () => cloud.retryNow()');
+    expect(uiSource('app')).toContain('retry: () => cloud.retryNow()');
     expect(read('src/ui/bha/screens-lcd.css')).toContain('.bha-setrow--cloud .bha-settings__cloud-btn[hidden]');
     const fk = read('src/cloudFake.ts');
     expect(fk).toContain('sdkfail');

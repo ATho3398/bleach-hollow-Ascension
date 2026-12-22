@@ -5,9 +5,10 @@ import { FACTIONS } from '../src/data/factions';
 import { RECOVER_SCENES } from '../src/data/help';
 import { worldMapOf, WORLD_PLACES } from '../src/engine/faction';
 import { departFoot, standFoot, WORLD_DEPART_MS, WORLD_FADE_DELAY_MS, WORLD_FADE_MS, WORLD_MOVE_MS } from '../src/ui/worldMapView';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
-const app = read('src/ui/app.ts');
+const app = uiSource('app');
 const wm = read('src/ui/worldMapView.ts');
 
 describe('153장 1 온천 = 월드맵 장소', () => {

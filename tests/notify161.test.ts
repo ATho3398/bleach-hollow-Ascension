@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { NOTIFY, gearToastWanted } from '../src/config/notify';
 import { GEAR_GRADES } from '../src/data/gear';
+import { uiSource } from './helpers/uiSource';
 
 describe('161장 물건 획득 알림 규칙', () => {
   it('장비 알림 최소 등급은 지금 없음 → 어떤 등급도 알리지 않는다', () => {
@@ -23,7 +24,7 @@ describe('161장 물건 획득 알림 규칙', () => {
   });
 
   it('화면 코드가 규칙을 거친다 (첫 모험 회복 물건 안내·장비 드롭·귀환 장비·튜토리얼 보상)', () => {
-    const app = readFileSync('src/ui/app.ts', 'utf8');
+    const app = uiSource('app');
     expect(app).not.toMatch(/eyebrow: '회복 물건'/);
     expect(app).toMatch(/gearFinds\?\.slice\(finds\) \?\? \[\]\)\.filter\(\(f\) => gearToastWanted\(f\.roll\.grade\)\)/);
     expect(app).toMatch(/r\.kind !== 'get' \|\| \(isGearGrade\(r\.grade\) && gearToastWanted\(r\.grade\)\)/);

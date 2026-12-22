@@ -1,11 +1,12 @@
 // C.867 (GDD 7-4): 전투 화면 — 체인3 사용 횟수 칩 삭제, 블록 역할 범례 자리 = 리스크 게이지 칩(지금/최대), 적 속성 = 적 체력 막대 앞 동그란 속성 그림
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 describe('C.867 전투 화면 정리', () => {
-  const b = read('src/ui/battleView.ts');
+  const b = uiSource('battleView');
   it('체인3 사용 횟수 칩·결과 창 체인3 횟수가 없다', () => {
     expect(b).not.toContain('chain3Chip');
     expect(b).not.toMatch(/s\.chain3Count > 0 \? ` · \$\{labels\.chain\}/);

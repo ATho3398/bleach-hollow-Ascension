@@ -8,6 +8,7 @@ import { advance, chooseContinue, chooseRelease, createExpedition, drainEvents, 
 import { restoreExpedition, serializeExpedition } from '../src/engine/expedition/snapshot';
 import { rollWandererMeet, wandererClock, wandererHereAt, wandererLeaveAt, wandererMeetChance, wandererRemainingMs, wandererStayMs } from '../src/engine/wanderer';
 import { expireWanderer, meetWanderer, migrateSave, migrateWandererStay, newSaveData, recordExpedition, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, wandererHere } from '../src/game';
+import { uiSource } from './helpers/uiSource';
 
 const WX = BALANCE.provisional.wanderer;
 const MIN = 60_000;
@@ -170,13 +171,13 @@ describe('15분 머묾 (GDD 5-5)', () => {
 
 describe('마주침·칩 화면 (GDD 5-5)', () => {
   it('마주치면 방문을 세운다(onMeet) — 확인 창은 C.558 에서 폐기(걷기 화면 인사 연출, tests/c558)', () => {
-    const view = readFileSync('src/ui/expeditionView.ts', 'utf8');
+    const view = uiSource('expeditionView');
     expect(view).toContain('w.onMeet(met);');
     expect(view).not.toContain('autoYesSeconds');
     expect(Object.keys(WANDERER_TEXT)).not.toContain('meet');
   });
   it('칩: 방·월드맵·시장·모험 준비는 누르면 시장 우라하라 창, 우라하라 창·모험(걷기·전투)은 표시만. 얼굴 = prop-wanderer 를 잘라 만든 그림', () => {
-    const app = readFileSync('src/ui/app.ts', 'utf8');
+    const app = uiSource('app');
     expect(app).toContain("const WCHIP_TAP = new Set(['room', 'worldmap', 'market', 'expedition-plan']);");
     expect(app).toContain("const WCHIP_SHOW = new Set([...WCHIP_TAP, 'wanderer', 'expedition']);");
     expect(app).toContain('window.setInterval(tickWandererChip, 1000);');

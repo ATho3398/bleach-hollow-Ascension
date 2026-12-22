@@ -8,6 +8,7 @@ import raw from '../src/data/evolution/uniques.json';
 import { evoFormEntry, evoGrowSourcesOf, evoInvestOf, evoText, fillEvoText } from '../src/data/evolution/uniques';
 import { evoUniqueLines } from '../src/ui/evolutionPanel';
 import { PATCH_LABEL } from '../src/version';
+import { uiSource } from './helpers/uiSource';
 
 const FORMS = (raw as { forms: Record<string, Record<string, unknown>> }).forms;
 const all = (): [string, string][] => Object.entries(FORMS).flatMap(([id, by]) => Object.keys(by).map((fac) => [id, fac] as [string, string]));
@@ -57,7 +58,7 @@ describe('C.535 진화체 고유 능력 설명 — 괄호 없음·진화 정보 
     expect(fillEvoText('{h@g#}회', { h: 2, g: 2 })).toBe('2회');
   });
   it('상태 화면: 고유 능력 문단은 진화 정보 칸(evoPanel)에, 진화체 이름·단계·속성 줄 다음 — 능력치·특성 칸(stats)에는 없다', () => {
-    const src = readFileSync('src/ui/lcdScreens.ts', 'utf8');
+    const src = uiSource('lcdScreens');
     expect(src).not.toMatch(/stats\.append\(uniq\)/);
     const iForm = src.indexOf('evoPanel.append(...cols.left.slice(0, 1));');
     const iUniq = src.indexOf('if (uniq) evoPanel.append(uniq);');

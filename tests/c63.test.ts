@@ -17,6 +17,7 @@ import { fullnessDeltaText, fullnessOf } from '../src/ui/bha/fullness';
 import { statusChips } from '../src/ui/bha/roomLogic';
 import { BODY, clampView, minViewZoom, tamaLayout } from '../src/ui/bha/tamagoLogic';
 import { PATCH_LABEL, STAGE_LABEL } from '../src/version';
+import { uiFiles, uiSource } from './helpers/uiSource';
 
 const CX = BALANCE.provisional.combat;
 const H = getFaction('hollow');
@@ -127,7 +128,7 @@ describe('피해 숫자 크기 단계 (28장 4번)', () => {
 
 describe('전투 안내·로그 (28장 3번)', () => {
   it('가운데 실시간 안내 대신 [로그] 버튼 + 닫힌 목록', () => {
-    const v = src('src/ui/battleView.ts');
+    const v = uiSource('battleView');
     expect(v).toContain("v2Button({ label: '로그'"); // C.152: 핸드오프 v2 버튼
     expect(v).toMatch(/log\.hidden = true/);
     expect(src('src/ui/bha/battle-scene.css')).toContain('.bha-battle__logpanel[hidden] { display: none; }');
@@ -175,8 +176,8 @@ describe('종족 바꾸기 잠금 (28장 7번, 22-3)', () => {
   });
   it('방의 옛 [종족 바꾸기] 길(세이브 종족을 바로 바꾸던 것)이 없다', () => {
     expect(src('src/ui/roomView.ts')).not.toContain('종족 바꾸기');
-    expect(src('src/ui/app.ts')).not.toMatch(/save\.factionId = f\.id/);
-    expect(src('src/ui/app.ts')).not.toContain('onChangeFaction');
+    expect(uiSource('app')).not.toMatch(/save\.factionId = f\.id/);
+    expect(uiSource('app')).not.toContain('onChangeFaction');
   });
 });
 
@@ -220,7 +221,7 @@ describe('배부름 표시 (28장 10번)', () => {
 
 describe('체인 이펙트·세로 오스큐라스 (28장 11~13번)', () => {
   it('이펙트 위치는 레이아웃 좌표(offset)로 잰다 — 세로 회전 출력에서 아래로 나가던 원인', () => {
-    const fx = src('src/ui/attackFx.ts');
+    const fx = uiSource('attackFx');
     expect(fx).toContain('export function offsetOrigin');
     expect(fx).toMatch(/const a = offsetOrigin\(n\);/);
   });
@@ -254,7 +255,7 @@ describe('체인 이펙트·세로 오스큐라스 (28장 11~13번)', () => {
 
 describe('종족 분기 없음', () => {
   it('바꾼 화면 파일에 종족 id 분기가 없다', () => {
-    for (const p of ['src/ui/battleView.ts', 'src/ui/roomView.ts', 'src/ui/attackFx.ts', 'src/ui/bha/fullness.ts', 'src/ui/bha/tamago.ts', 'src/engine/combat/combat.ts']) {
+    for (const p of [...uiFiles('battleView'), 'src/ui/roomView.ts', ...uiFiles('attackFx'), 'src/ui/bha/fullness.ts', 'src/ui/bha/tamago.ts', 'src/engine/combat/combat.ts']) {
       expect(src(p), p).not.toMatch(/=== ?'(hollow|shinigami)'/);
     }
   });

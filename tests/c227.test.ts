@@ -32,7 +32,7 @@ describe('150장 2 들어가는 곳', () => {
     expect(new Set(Object.values(SHOP_SPOT)).size).toBe(4);
   });
   it('방 [상점] = 4곳 고르는 창, 시장 자리 = 그 상점', () => {
-    const app = readFileSync('src/ui/app.ts', 'utf8');
+    const app = uiSource('app');
     expect(app).toContain('onShop: () => shopPicker(faction, (kind) =>');
     expect(app).toContain('onShop: (kind) => open(\'shop\', () => shopView(dev, faction, s, { persist, kind,');
     // C.259 (GDD 177장): 빈사 띠의 [상점] 바로가기는 띠와 함께 삭제 — 방에 상점 버튼 없음(시장은 월드맵)
@@ -49,7 +49,7 @@ describe('153장 2 장터 대장장이', () => {
   it('자리 + 이름, 누르면 대장장이 화면 (C.663 — 옛 "아직 문을 열지 않았다" 대체, 해방 클리어 전엔 자물쇠)', () => {
     expect(MARKET_SPOTS as readonly string[]).toContain('smith');
     for (const f of FACTIONS) expect(marketOf(f).props.smith).toBe('대장장이');
-    expect(readFileSync('src/ui/app.ts', 'utf8')).toContain("onSmith: () => open('smith', () => smithView(dev, faction, s, { persist })),");
+    expect(uiSource('app')).toContain("onSmith: () => open('smith', () => smithView(dev, faction, s, { persist })),");
   });
 });
 
@@ -58,7 +58,7 @@ describe('153장 1 장터의 온천 칸 삭제', () => {
     const { marketSpots } = await import('../src/ui/marketView');
     const { newSaveData } = await import('../src/game');
     expect(marketSpots(newSaveData('hollow'))).not.toContain('spa');
-    expect(readFileSync('src/ui/app.ts', 'utf8')).not.toContain('onSpa: () => openSpa(faction, s)');
+    expect(uiSource('app')).not.toContain('onSpa: () => openSpa(faction, s)');
   });
 });
 
@@ -71,6 +71,7 @@ import { migrateSave, MIN_LOADABLE_SAVE_FORMAT, newSaveData, SAVE_FORMAT_VERSION
 import { buyTraitItem, equipTrait, traitItemId, traitRows, traitToggleLock, unequipTrait, TRAIT_LOCKED_IN_RUN } from '../src/shop';
 import { abilityGainRow } from '../src/ui/evolutionPanel';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();

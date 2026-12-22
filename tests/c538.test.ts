@@ -7,6 +7,7 @@ import { GUIDES, guideVars, helpVars, renderHelpText } from '../src/data/help';
 import { FACTIONS } from '../src/data/factions';
 import { trainingLockedText } from '../src/ui/trainingView';
 import { PATCH_LABEL } from '../src/version';
+import { uiSource } from './helpers/uiSource';
 
 describe('C.538 다음 할 일 카드', () => {
   it.each(FACTIONS.map((f) => [f.id, f] as const))('%s: 카드 본문에 \'되면 열린다\' 없음 · 첫 문장 그대로', (_id, f) => {
@@ -20,7 +21,7 @@ describe('C.538 다음 할 일 카드', () => {
     expect(body).not.toContain('\n');
   });
   it('도움말 다시 보기도 같은 카드(first-run-room) · 수련장 자물쇠 알림은 그대로', () => {
-    expect(readFileSync('src/ui/app.ts', 'utf8')).toContain("chain(['first-run', 'first-absorb', 'first-run-room'])");
+    expect(uiSource('app')).toContain("chain(['first-run', 'first-absorb', 'first-run-room'])");
     for (const f of FACTIONS) expect(trainingLockedText(f)).toContain('되면');
     expect(Number(PATCH_LABEL.slice(2))).toBeGreaterThanOrEqual(538);
   });

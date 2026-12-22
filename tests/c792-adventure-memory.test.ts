@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { newAdventureMemory, newAdventureState, rememberDepart, rememberedTiles, sanitizeAdventure, sanitizeAdventureMemory } from '../src/engine/adventure';
 import { migrateSave, newSaveData, SAVE_FORMAT_VERSION } from '../src/game';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -38,7 +39,7 @@ describe('C.792 모험 기억', () => {
     expect(m.adventure.memory).toEqual(newAdventureMemory());
   });
   it('앱 연결: 출발 때 기억 · 준비 화면에 지난 타일 미리 고름 · 모험 열기 = 무한이면 무한 모험 준비 · [무한 모험] = 기억한 난이도(없으면 추천)', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain("rememberDepart(s.adventure, { mode: exp.stage?.mode === 'endless' ? 'endless' : 'story'");
     expect(app).toContain('rememberedTiles(s.adventure.memory.tiles, exp.deck).filter(pickableTile)');
     expect(app).toContain("chapterMapScreen(faction, s.adventure.memory.mode === 'endless' && endlessUnlocked(s.rebirth.count));"); // C.845 무한 모험 창을 바로

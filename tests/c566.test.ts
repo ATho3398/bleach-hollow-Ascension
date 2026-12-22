@@ -11,6 +11,7 @@ import { advance, createExpedition, finishBattle, startBattle, type ExpeditionSt
 import { bossRushReward, raidBattleCount, raidEntries, raidOpen, raidReward, contentDiffs, SPECIAL_TABS } from '../src/engine/specialDungeon';
 import { enterSpecial, newSaveData, settleSpecialRun, specialState } from '../src/game';
 import type { CombatState } from '../src/engine/combat';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const SX = BALANCE.provisional.specialDungeon;
@@ -144,7 +145,7 @@ describe('C.566 열림·입장·보상', () => {
 
 describe('C.566 화면 연결', () => {
   it('토벌전 = 중간 저장 없음·흡수 없음·우라하라 없음 · 정산 = 특수던전(recordExpedition 아님) · 상점 토벌전 입장권 12500(C.915)', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toMatch(/if \(exp\.raid\) return; \/\/ 토벌전/);
     expect(app).toMatch(/absorb: !exp\.raid/);
     expect(app).toMatch(/wanderer: save && !exp\.raid/);

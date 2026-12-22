@@ -6,6 +6,7 @@ import { ROOM_PROPS, roomOf, worldMapOf } from '../src/engine/faction';
 import { FACTIONS } from '../src/data/factions';
 import { HOME_INTRO } from '../src/data/help';
 import { actionFor } from '../src/ui/shortcutMap';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -46,7 +47,7 @@ describe('160장 4 → 165장 1 방 수련장 다시 삭제 (C.241), 월드맵 �
     expect(HOME_INTRO.items.map((x) => x.id)).not.toContain('altar');
   });
   it('방에서 여는 길 없음 — 수련장은 월드맵에서만(뒤로 = 월드맵)', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).not.toContain('onAltar');
     // C.394 (GDD 241-C 2·3): 수련장은 방에서 연다 — 기본 = 훈련 인형. 월드맵 그 자리는 번호 쟁탈전·진급 시험
     // C.498 (GDD 8-9 v6.129): 훈련 인형을 누르면 수련장 화면을 밑에 깔고 곧장 적 설정 창 전투
@@ -66,7 +67,7 @@ describe('160장 4 → 165장 1 방 수련장 다시 삭제 (C.241), 월드맵 �
 });
 
 describe('160장 5~7 상태 화면', () => {
-  const lcd = read('src/ui/lcdScreens.ts');
+  const lcd = uiSource('lcdScreens');
   it('상태이상 칸이 능력치 칸 위, 없으면 숨김', () => {
     expect(lcd).toContain('[weakSlot, status, gear]'); // C.28x (183장 S15): 상태이상이 왼쪽 맨 위
     // C.882: 능력치 다음 진화 정보 — 진화 정보는 첫 화면 뒤에 붙는다(afterFirstPaint), 순서는 같다
@@ -79,7 +80,7 @@ describe('160장 5~7 상태 화면', () => {
     expect(css).toContain('.bha-ev { font-size: var(--bha-fs-lg); font-weight: var(--bha-fw-heavy);');
     const nest = read('src/ui/bha/nest.ts');
     expect(nest).toContain('const t = evText(extra);'); // C.576: 계승 괄호 표기 + 읽어 주는 이름
-    for (const p of ['src/ui/lcdScreens.ts', 'src/ui/rebirthView.ts']) expect(read(p)).toContain('evText(');
+    for (const p of ['src/ui/lcdScreens.ts', 'src/ui/rebirthView.ts']) expect(p.endsWith('/lcdScreens.ts') ? uiSource('lcdScreens') : read(p)).toContain('evText(');
     expect(read('src/ui/trainingView.ts')).toContain('evChipRow(faction.id'); // C.634: 수련 결과 노력치 = 결산·탑과 같은 칩 (옛 evText 글 줄)
   });
   it('능력치 줄 누름 펼침 없음 → 능력치 ⓘ 창에 능력치별 한 줄 (165장 2: 기본 n%·머리 줄 없음)', () => {

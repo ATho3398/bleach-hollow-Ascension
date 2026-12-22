@@ -17,6 +17,7 @@ import { inventoryOf, useInventoryItem } from '../src/inventory';
 import { ScreenStack } from '../src/ui/bha/select';
 import { wandererEffect } from '../src/shop';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -62,7 +63,7 @@ describe('123장 1 초반 긴장감: ★1 적 공격', () => {
   it("화면 문구 '기본 4바퀴' → '권장 n바퀴' (C.212: 권장 2바퀴)", () => {
     expect(BALANCE.expedition.defaultLaps).toBe(2);
     expect(readFileSync('src/ui/resultView.ts', 'utf8')).toContain('(권장 ${BALANCE.expedition.defaultLaps})');
-    const ex = readFileSync('src/ui/expeditionView.ts', 'utf8');
+    const ex = uiSource('expeditionView');
     expect(ex).toContain('권장 ${EX.defaultLaps}바퀴를 넘겼습니다');
     expect(ex).not.toContain('기본 ${EX.defaultLaps}바퀴');
   });
@@ -325,7 +326,7 @@ describe('123장 4 온천 = 장터 안 자리(C.201) · 따로 된 화면', () =
     for (const id of ['hollow', 'shinigami']) expect(marketOf(getFaction(id)).props.spa.startsWith('온천')).toBe(true);
   });
   it('온천 화면: 뒤로 = 나오기(beforeBack), 저절로 나오면 방으로, 그림 키 scene.spa·prop.spa 자리', () => {
-    const app = readFileSync('src/ui/app.ts', 'utf8');
+    const app = uiSource('app');
     expect(app).toContain("id: 'spa'");
     expect(app).toContain('beforeBack: () => {');
     expect(app).toContain('if (save.nest.spa && !save.nest.dead) openSpa(');
@@ -431,7 +432,7 @@ describe('124장 홈 뒤로 = 처음 화면 확인 · 더보기 [닫기] 삭제'
     expect(left).toBe(1);
   });
   it('처음 화면 확인 창 기본 선택 = 아니오', () => {
-    expect(readFileSync('src/ui/app.ts', 'utf8')).toContain("yes: '네', no: '아니요', focusNo: true");
+    expect(uiSource('app')).toContain("yes: '네', no: '아니요', focusNo: true");
     expect(readFileSync('src/ui/confirmDialog.ts', 'utf8')).toContain('!o.focusNo');
   });
   it('더보기 줄에 [닫기] 칸이 없다, ui-audit 검사', () => {

@@ -12,6 +12,7 @@ import {
 import { buildCombatParams } from '../src/engine/absorb/build';
 import { applyEvolutionToParams } from '../src/engine/evolution';
 import { newSaveData } from '../src/game';
+import { uiSource } from './helpers/uiSource';
 
 const M = BALANCE.provisional.combat.motion;
 /** [단계(tierIndex), 아란칼화/구상화, 기준 길이] */
@@ -88,7 +89,7 @@ describe('C.552 블록 모션 기준 길이 = 진화 단계별 (GDD 7절 v6.226)
   });
 
   it('적 몸동작은 이 표를 쓰지 않음(화면 배율은 내 공격만), 엔진·진화에 종족 분기 없음, 기획서 7절 줄', () => {
-    const view = readFileSync('src/ui/attackFx.ts', 'utf8');
+    const view = uiSource('attackFx');
     expect(view).toMatch(/cue\.side === 'player' && cue\.chain !== undefined && opts\.blockLength/);
     const src = readFileSync('src/engine/combat/combat.ts', 'utf8') + readFileSync('src/engine/evolution/evolution.ts', 'utf8');
     expect(src).not.toMatch(/faction(Id)? === '(hollow|shinigami)'/);

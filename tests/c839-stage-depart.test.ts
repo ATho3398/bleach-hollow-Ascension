@@ -1,6 +1,7 @@
 // C.839 (GDD 6-2 v6.554): 스토리 모험 [출발 준비] 단계 삭제 — 챕터 맵 스테이지 창 안에 출발 줄 [닫기][타일 배치 n/5][자동 진행][출발]
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string): string => readFileSync(p, 'utf8');
 
@@ -14,7 +15,7 @@ describe('C.839 스테이지 창 출발 줄', () => {
     expect(cm).not.toMatch(/faction\.id === '|faction === '/); // 종족 분기 없음
   });
   it('앱: 스테이지 창 [출발] = 모험 준비 화면 없이 바로 원정 (배치 단계 → 가져갈 타일 → 자동 여부 → 배치 끝 → 출발)', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).not.toContain('onStart: (id, diff) => departScreen(');
     expect(app).toContain('depart: storyDepartOpts(faction, save!),');
     expect(app).toMatch(/beginPlanning\(exp\);\s*if \(exp\.branch\) pickBranchTiles\(exp, picked\);\s*setBranchAuto\(exp, auto\);\s*finishPlanning\(exp\);\s*launchAdventure\(faction, exp, false\);/);

@@ -13,6 +13,7 @@ import {
 import { advance, branchChoices, branchMapOf, createExpedition, startBattle } from '../src/engine/expedition';
 import { generateMaze, mazeErrors, mazeRules, type Maze } from '../src/engine/expedition/maze';
 import { newSaveData, nextRunId } from '../src/game';
+import { uiSource } from './helpers/uiSource';
 
 /** 출발에서 첫 갈림길(나가는 길 ≥ 2)까지 걸음 수 — 갈림길이 없으면 Infinity */
 const firstFork = (m: Maze): number => {
@@ -91,7 +92,7 @@ describe('② 길 위 소품(상자) 칸 = 캐릭터 뒤', () => {
     const css = readFileSync('src/ui/bha/encounter.css', 'utf8');
     const rule = css.match(/\.bha-walk__ahead\s*\{[^}]*\}/)![0];
     expect(rule).toMatch(/z-index:\s*0\b/);
-    const view = readFileSync('src/ui/expeditionView.ts', 'utf8');
+    const view = uiSource('expeditionView');
     expect(view).toContain('walk.el.insertBefore(ahead.el, walk.walker)');
   });
 });

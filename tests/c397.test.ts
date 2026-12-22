@@ -11,6 +11,7 @@ import { FACTIONS, getFaction } from '../src/data/factions';
 import { checkUnlocks, migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS } from '../src/game';
 import { gateHint, gateOpen } from '../src/unlockGate';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -50,7 +51,7 @@ describe('241-D 4 펫 공격', () => {
   });
   it('원정 전투 params 에 실린다 · 전투 화면 펫 표시 · 마무리 일격 이름', () => {
     expect(read('src/engine/expedition/expedition.ts')).toContain('applyPetsToParams(params, exp.pet, exp.pet2);'); // C.650 펫 공격·버프·특성 한 함수
-    expect(read('src/ui/battleView.ts')).toContain("case 'pet-attack':");
+    expect(uiSource('battleView')).toContain("case 'pet-attack':");
     expect(read('src/ui/practiceView.ts')).toContain("pet: '펫 공격'");
   });
 });
@@ -87,7 +88,7 @@ describe('241-D 3·6·8 화면', () => {
     expect(eq).toContain("colL.append(...(['armor'] as GearSlot[]).map(slotBtn), battleBtn, petBtn, ...(pet2Btn ? [pet2Btn] : []));"); // C.657 3+3: 방어구·소모품·펫 · C.506 2번째 펫 칸(추성) · C.595 무기 칸 없음(가방 무기 탭)
     expect(eq).toContain("colR.append(...(['acc1', 'acc2', 'acc3'] as GearSlot[]).map(slotBtn));");
     expect(eq).toContain('enableDragScroll(tabs, hd.signal);');
-    expect(read('src/ui/lcdScreens.ts')).toContain("{ id: 'pet', label: '펫'");
+    expect(uiSource('lcdScreens')).toContain("{ id: 'pet', label: '펫'");
   });
   it('241-0 수정 표: 장비 = 3단계 · 장신구 = 해방 클리어 · 펫·출정품 = 첫 환생 (이미 가진 것은 열림) — 종족 이름으로 안내', () => {
     const s = newSaveData('hollow', 0);
@@ -115,7 +116,7 @@ describe('241-D 3·6·8 화면', () => {
     expect(gateHint(H, 'sortie')).toBe('첫 환생 후 해방');
   });
   it('가방 머리 재화(골드·영옥) · \'장착한 장비\' 문구', () => {
-    const lcd = read('src/ui/lcdScreens.ts');
+    const lcd = uiSource('lcdScreens');
     // 옛 값(C.397): 'const head = (): HTMLElement[] => [bagWallet(save), headTabs()];' — C.561(GDD 14-4 v6.242): 재화는 화면 공용 오른쪽 위 칩
     expect(lcd).toContain('const head = (): HTMLElement[] => [headTabs()];');
     expect(lcd).not.toContain('export function bagWallet(');

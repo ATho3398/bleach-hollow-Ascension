@@ -10,9 +10,10 @@ import { cornerKindOf, cornerValues, TICKET_SCREENS } from '../src/ui/bha/corner
 import { trainingHallCards, type TrainingHallState } from '../src/ui/trainingHallView';
 import { trainingGameArt, trainingGateText, trainingLockedText } from '../src/ui/trainingView';
 import { TRAINING_GAMES } from '../src/engine/training';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
-const app = read('src/ui/app.ts');
+const app = uiSource('app');
 const hall = read('src/ui/trainingHallView.ts');
 const tv = read('src/ui/trainingView.ts');
 const corner = read('src/ui/bha/corner.ts');
@@ -102,7 +103,7 @@ describe('수련 결과 위 상태 창 삭제', () => {
   it('수련 결과 화면은 statusFillFx(이름·배부름·컨디션·리스크·체력 막대 카드)를 띄우지 않는다', () => {
     expect(tv).not.toContain('statusFillFx(');
     // 같은 부품을 쓰는 다른 화면(방 가방 소모품 사용)은 지우지 않고 그대로 — 보고 목록
-    expect(read('src/ui/lcdScreens.ts')).toContain('statusFillFx(');
+    expect(uiSource('lcdScreens')).toContain('statusFillFx(');
   });
 });
 
@@ -133,7 +134,7 @@ describe('오른쪽 위 재화 칩 (GDD 14-4 v6.242)', () => {
     expect(mine).not.toMatch(/#[0-9a-f]{3,6}\b|rgba?\(/i);
   });
   it('화면마다 따로 있던 재화 표시를 합침: 가방 bagWallet · 상점 coinChip · 수련 화면 수련권 칸', () => {
-    expect(read('src/ui/lcdScreens.ts')).not.toContain('export function bagWallet(');
+    expect(uiSource('lcdScreens')).not.toContain('export function bagWallet(');
     const shop = read('src/ui/shopView.ts');
     expect(shop).not.toContain('const coinChip = ');
     expect(shop).not.toContain('provisionalTag'); // C.765: '임시 가격' 표시 삭제

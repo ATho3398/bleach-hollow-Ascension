@@ -1,11 +1,12 @@
 // C.276 (GDD 180장 1): 튜토리얼 안내가 떠 있는 동안 지시한 버튼(구멍 대상)만 눌린다 — 화면 터치·기기 버튼 둘 다. 실제 브라우저 검증은 scripts/c276-proof.cjs
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const tut = read('src/ui/tutorialOverlay.ts');
 const dev = read('src/ui/bha/device.ts');
-const app = read('src/ui/app.ts');
+const app = uiSource('app');
 const css = read('src/ui/bha/screens-lcd.css');
 
 describe('180-1 화면 터치: 안내 창·지금 대상만', () => {

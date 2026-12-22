@@ -1,9 +1,10 @@
 // C.160 (GDD 98장 A5): 전투 화면 깨짐 점검 — 위 한 줄 넘침·칩 겹침·알림 겹침·키 배지·로그 창 · 덤: 방 말풍선이 상태 칩을 가림
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
-const battle = read('src/ui/battleView.ts');
+const battle = uiSource('battleView');
 const css = read('src/ui/bha/v2/bha.css');
 
 describe('C.160 위 한 줄은 적 이름·등급 칩·약점·시간·버튼만', () => {

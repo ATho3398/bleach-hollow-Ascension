@@ -10,6 +10,7 @@ import { migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, synthes
 import { inventoryOf } from '../src/inventory';
 import { getFaction } from '../src/data/factions';
 import { actionChipOf } from '../src/ui/lcdScreens';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const COST = BALANCE.provisional.tileVariants.synthCost;
@@ -71,7 +72,7 @@ describe('타일 합성 (GDD 6-6 v6.375)', () => {
     expect(synthesizeTiles(withTiles({ 'event-merchant': 3 }), ['event-merchant', 'event-merchant', 'event-merchant']).ok).toBe(false);
   });
   it('화면: [합성] → 합성 창(위 결과 1칸·아래 재료 3칸, 다르면 ?) — 옛 합성 목록 없음', () => {
-    const lcd = read('src/ui/lcdScreens.ts');
+    const lcd = uiSource('lcdScreens');
     expect(lcd).toContain('openTileSynth(save,');
     expect(lcd).not.toContain('chestUi.synth');
     const v = read('src/ui/tileSynthView.ts');

@@ -1,6 +1,7 @@
 // C.847: ① 월드맵 장소 그림 사라짐 막기(구운 윤곽이 비면 원본 img 그대로) + 회귀 증명 ② 자동 진행 잠김 = 네모 판 + 자물쇠 + '환생 1회 후 해금'
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string): string => readFileSync(p, 'utf8');
 
@@ -37,7 +38,7 @@ describe('C.847 월드맵 그림 · 자동 진행 잠김 판', () => {
     expect(p.lock.autoBtn).toBe('locked');
   });
   it('잠김 판 코드: 문구 = 환생 n회 후 해금(밸런스 값) · 토큰만', () => {
-    expect(read('src/ui/app.ts')).toContain('`환생 ${BALANCE.provisional.autoRun.minRebirths}회 후 해금`');
+    expect(uiSource('app')).toContain('`환생 ${BALANCE.provisional.autoRun.minRebirths}회 후 해금`');
     const css = read('src/ui/bha/chapterMap.css');
     const rule = css.slice(css.indexOf('.bha-autorun__lock {'), css.indexOf('}', css.indexOf('.bha-autorun__lock {')));
     expect(rule).toContain('inset: 0;');

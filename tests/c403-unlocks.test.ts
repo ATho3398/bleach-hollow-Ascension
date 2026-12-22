@@ -11,6 +11,7 @@ import { applyUnlocks, FEATURE_IDS, featureName, featureUnlocked, ruleMet, sanit
 import { gateHint, gateOpen } from '../src/unlockGate';
 import { battleItemUnlocked, checkUnlocks, gearUnlocked, migrateSave, newSaveData, performEvolution, petsUnlocked, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS, tilesUnlocked, unlockProgressOf } from '../src/game';
 import { useLegacyMigrations } from './helpers/legacyGate';
+import { uiSource } from './helpers/uiSource';
 
 // C.446: 게임은 형식 87 미만을 열지 않는다(MIN_LOADABLE_SAVE_FORMAT 87) — 이 파일의 옛 형식 마이그레이션 시험 동안만 문턱을 내린다
 useLegacyMigrations();
@@ -193,14 +194,14 @@ describe('241-C 1 해금 안내 카드', () => {
     expect(gateHint(H, 'gear')).toBe(unlockLockText(H, 'gear')); // C.675: 잠김 한 줄 꼴 '<단계> 진화 후 해방'
   });
   it('방에 돌아오면 표 순서로 하나씩 이어서 뜬다 · 도움말에서 다시 본다', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain("const UNLOCK_GUIDE_ORDER: TextGuideId[] = ['hogyoku-appear', 'hogyoku-resonance', ...FEATURE_IDS.map((id) => UNLOCK_GUIDES[id])];"); // GDD 243장 1: 붕옥 등장 컷이 먼저
     expect(app).toContain("if (!runGuide('first-run-room', faction) && !runWandererGuide(faction)) runUnlockGuides(faction);"); // C.618 우라하라 첫 안내가 먼저
     expect(app).toContain('out.push({ label: `${featureName(faction, id)} 안내`, run: chain([g]) });');
   });
   it('해금 전에는 펫 동행·펫 드롭·장비 드롭·전투 소모품 버튼이 없고, 시장 장비 상점은 잠김', () => {
-    expect(read('src/ui/app.ts')).toContain('const it = battleItemUnlocked(sv) ? battleItemEffectOf(sv) : null;');
-    const app = read('src/ui/app.ts');
+    expect(uiSource('app')).toContain('const it = battleItemUnlocked(sv) ? battleItemEffectOf(sv) : null;');
+    const app = uiSource('app');
     expect(app.split('petDrops: petsUnlocked(s),').length - 1).toBe(1); // C.734 옛 스토리 출발 삭제 — 모험 출발 한 곳
     expect(app.split('gearDrops: gearUnlocked(s),').length - 1).toBe(1);
     expect(app).toContain("...(gearUnlocked(s) ? {} : { gearShop: unlockLockText(faction, 'gear') }),"); // C.675 잠김 한 줄 꼴 // C.663 대장장이 자물쇠와 같이

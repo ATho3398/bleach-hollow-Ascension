@@ -11,6 +11,7 @@ import { markGuideDone, queueGuide } from '../src/engine/tutorial';
 import { absenceOf, careClockOf, finishGuide, newSaveData, tickIdle, tutorialInProgress, type SaveData } from '../src/game';
 import { spaEnter } from '../src/home';
 import { PATCH_LABEL } from '../src/version';
+import { uiSource } from './helpers/uiSource';
 
 const H = 3_600_000;
 const NX = BALANCE.provisional.nest;
@@ -121,7 +122,7 @@ describe('C.537 튜토리얼 중에는 시간·미접속으로 돌봄 수치가 
   });
 
   it('화면 연결: 안내 마침 = finishGuide · 방 체력 미리 보기 = careClockOf · 종족 분기 없음', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain('finishGuide(save!, id);');
     expect(read('src/ui/roomView.ts')).toContain('previewHomeHp(n, Date.now(), careClockOf(save).idleHeal)');
     const game = read('src/game.ts');

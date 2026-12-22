@@ -13,6 +13,7 @@ import { gateOpen } from '../src/unlockGate';
 import { goldGate, goldRows } from '../src/shop';
 import { getGoldItem } from '../src/data/shop';
 import { battleItemUnlocked, checkUnlocks, gearUnlocked, migrateSave, newSaveData, performEvolution } from '../src/game';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 const evolve = (s: ReturnType<typeof newSaveData>, at = 10) => {
@@ -61,7 +62,7 @@ describe('C.518 ① 전투 소모품 칸 = 2단계 해금', () => {
     expect(GUIDES['unlock-battle-item']).toHaveLength(2);
     expect(GUIDES['unlock-battle-item'][0]!.body).toContain('{battleItemTier}');
     expect(GUIDES['unlock-battle-item'][0]!.body).not.toContain('{tier3}');
-    expect(read('src/ui/app.ts')).toContain("...FEATURE_IDS.map((id) => UNLOCK_GUIDES[id])");
+    expect(uiSource('app')).toContain("...FEATURE_IDS.map((id) => UNLOCK_GUIDES[id])");
   });
 
   it('이미 2단계인 옛 세이브(소모품 칸 잠김): 불러오면 열리고 안내 카드가 한 번 대기, 다시 불러와도 더 안 쌓인다', () => {
@@ -81,7 +82,7 @@ describe('C.518 ① 전투 소모품 칸 = 2단계 해금', () => {
   });
 
   it('장비가 잠긴 2단계: 가방 장비 탭에 전투 소모품 칸만 보인다(장비 잠김 안내 아래) — 같은 칸 버튼 함수', () => {
-    const lcd = read('src/ui/lcdScreens.ts');
+    const lcd = uiSource('lcdScreens');
     expect(lcd).toContain("if (lockId === 'gear' && gateOpen(save, 'battleItem')) {"); // C.675: 잠김 화면 아래 한 칸
     expect(lcd).toContain('slot.append(battleSlotButton(faction, save,');
     const eq = read('src/ui/equipView.ts');
@@ -93,7 +94,7 @@ describe('C.518 ① 전투 소모품 칸 = 2단계 해금', () => {
     const s = migrateSave(JSON.parse(JSON.stringify(newSaveData('shinigami', 1))))!;
     expect(featureUnlocked(s, 'battleItem')).toBe(false);
     expect(read('src/ui/equipView.ts')).toContain("const battleOpen = gateOpen(save, 'battleItem');");
-    expect(read('src/ui/lcdScreens.ts')).toContain("itemsUi.group === 'battle' ? 'battleItem' as const");
+    expect(uiSource('lcdScreens')).toContain("itemsUi.group === 'battle' ? 'battleItem' as const");
   });
 });
 

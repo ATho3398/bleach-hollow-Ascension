@@ -9,6 +9,7 @@ import { ENGRAVE_SLOTS, engraveFuseGrade, engraveFuseInfo, engraveId, engravePlu
 import { migrateEngraveTrack, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS } from '../src/game';
 import { enhanceEngrave, engraveName, fuseEngraves, setEngrave } from '../src/weapon';
 import { bagGroupOf } from '../src/ui/lcdScreens';
+import { uiSource } from './helpers/uiSource';
 
 const W = BALANCE.provisional.weapon;
 const NOW = 1_800_000_000_000;
@@ -158,7 +159,7 @@ describe('화면: 소모품 각인 칸 · 각인 창', () => {
     const wv = readFileSync('src/ui/weaponView.ts', 'utf8') + readFileSync('src/ui/bha/enhancePopup.ts', 'utf8'); // C.824 공용 강화 팝업
     expect(wv).toContain("win.classList.add('bha-wpwin--plain')");
     expect(wv).toContain("btn.dataset.act = 'engrave-enhance'");
-    const lcd = readFileSync('src/ui/lcdScreens.ts', 'utf8');
+    const lcd = uiSource('lcdScreens');
     expect(lcd).toContain("itemsUi.group = 'engrave';");
     expect(lcd).toContain('openEngraveEnhance(faction, save, () => { persist(); fill(); })');
     expect(lcd).toContain("label: '각인 합성'");

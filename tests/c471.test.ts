@@ -13,6 +13,7 @@ import { practiceArenaDefaults, practiceArenaEnemy, practiceFoes, practiceStar, 
 import { recordEvolutionPractice } from '../src/engine/evolution';
 import { testGrantTranscendent, type TestArenaChoice } from '../src/engine/testMode';
 import { newSaveData, switchKitMode, type SaveData } from '../src/game';
+import { uiSource } from './helpers/uiSource';
 
 const read = (f: string) => readFileSync(f, 'utf8');
 
@@ -80,7 +81,7 @@ describe('C.471 스택 = 걸린 쪽 체력 막대 위 작은 네모 (GDD 7-13)',
     for (const ic of ['i-fx-slash', 'i-fx-impact']) expect(sprite).toContain(`id="${ic}"`);
   });
   it('화면: 체력 막대 칸(bha-unit__hp) 안 네모 줄 — 내 것 = 내 막대, 적 것 = 적 막대. 범례 줄 스택 칩·머리 위 칩은 없다', () => {
-    const bv = read('src/ui/battleView.ts');
+    const bv = uiSource('battleView');
     expect(bv).toContain("const meMarks = statusMarkRow('self');");
     expect(bv).toContain("const foeMarks = statusMarkRow('foe');");
     expect(bv).toContain('hpBox.append(markRow, hp);');
@@ -124,7 +125,7 @@ describe('C.471 훈련 인형 = 전투 안 설정 창 (GDD 8-9)', () => {
     expect(practiceArenaEnemy(foes, { ...c, foeId: 'nope' }, 2)).toBeNull();
   });
   it('흐름: [전투 들어가기] → 적 설정 창 전투(테스트 전투와 같은 arenaBattle), 결과 창 없음, 판마다 훈련 인형 수 +1', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     const practice = app.slice(app.indexOf('function practiceArena('), app.indexOf('// ── 등급전 (GDD 21장'));
     expect(practice).toContain('arenaBattle(faction, {');
     expect(practice).toContain('onRoundEnd: (sv) => recordEvolutionPractice(sv.evolution)');

@@ -14,6 +14,7 @@ import { installAppAway, isAppAway, onAppAway, resetAppAwayForTest, setAppAway }
 import { createExpClock } from '../src/ui/bha/expClock';
 import { createBgmPlayer, parseBgmSettings, type AudioLike } from '../src/ui/bgm';
 import { idleSummaryText, idleYieldLines } from '../src/ui/idleView';
+import { uiSource } from './helpers/uiSource';
 
 const PX = BALANCE.provisional.expedition;
 const HOUR = 3_600_000;
@@ -125,11 +126,11 @@ describe('119장 2 앱 이탈 = 자동 일시정지', () => {
   });
 
   it('전투 화면은 자리 비움에 일시정지 창을 띄우고 자동으로 풀지 않는다 (코드 연결 확인)', () => {
-    const src = readFileSync('src/ui/battleView.ts', 'utf8');
+    const src = uiSource('battleView');
     expect(src).toMatch(/onAppAway\(/);
     expect(src).toMatch(/if \(canPause\) setPaused\(true\)/);
     expect(src).not.toMatch(/onAppAway[\s\S]{0,400}setPaused\(false\)/);
-    const exp = readFileSync('src/ui/expeditionView.ts', 'utf8');
+    const exp = uiSource('expeditionView');
     expect(exp).toMatch(/isAppAway\(\)/);
   });
 });

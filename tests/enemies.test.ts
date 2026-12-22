@@ -16,6 +16,7 @@ import { enemyPool, pickFromPool } from '../src/engine/enemyPool';
 import { createExpedition, playExpedition } from '../src/engine/expedition';
 import { createRng } from '../src/engine/rng';
 import { newTileStock, sanitizeDeck } from '../src/game';
+import { uiFiles } from './helpers/uiSource';
 useImmediateHits(); // 타격 지연 0 (C.357, GDD 214장): 이 파일은 피해 수치·순서만 본다
 
 const CX = BALANCE.provisional.combat;
@@ -415,7 +416,7 @@ describe('엔진은 적 id 로 분기하지 않는다', () => {
       }
     };
     walk('src/engine');
-    files.push('src/ui/battleView.ts');
+    files.push(...uiFiles('battleView'));
     for (const f of files) {
       const text = readFileSync(f, 'utf8').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
       for (const e of ENEMIES) expect(text, `${f}: ${e.id}`).not.toMatch(new RegExp(`['"\`]${e.id}['"\`]`));

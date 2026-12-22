@@ -6,6 +6,7 @@ import { roomOf, ROOM_PROPS } from '../src/engine/faction';
 import { PROP_ICON } from '../src/ui/bha/room';
 import { rankLockedText } from '../src/ui/rankView';
 import { BALANCE } from '../src/config/balance';
+import { uiSource } from './helpers/uiSource';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -14,7 +15,7 @@ describe('C.257 174장 1 수련장 토글에서 진급 시험 빼기', () => {
     const tv = read('src/ui/trainingView.ts');
     expect(tv).toContain("export type TrainingScreenId = 'train' | 'practice';");
     expect(tv).not.toContain("id: 'rank'");
-    expect(read('src/ui/app.ts')).not.toContain("id === 'rank'");
+    expect(uiSource('app')).not.toContain("id === 'rank'");
   });
 });
 
@@ -34,7 +35,7 @@ describe('C.257 174장 2 방 물건 rank', () => {
     expect(new Set(names).size).toBe(FACTIONS.length);
   });
   it('방에서 열고 뒤로 = 방 (nav open), 종족 분기 없음', () => {
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain("onRank: () => { if (careBlocked(s) || !trackRulesOf(s).rank) return; worldAt = 'rank'; open('rank', () => rankScreen(faction)); },"); // C.429: 등급전 없는 트랙(초월자)은 막힘 // C.394 (GDD 241-C 3): 월드맵 장소로
     const rv = read('src/ui/roomView.ts');
     expect(rv).not.toMatch(/faction\.id\s*===|'hollow'|'shinigami'/);
@@ -48,7 +49,7 @@ describe('C.257 174장 3 잠금 그대로', () => {
     const wm = read('src/ui/worldMapView.ts');
     expect(wm).toContain("b.classList.add('is-locked');");
     expect(wm).toContain('lockProp(b);'); // C.265: 자물쇠는 그림 칸 안 귀퉁이 (room.ts lockProp)
-    const app = read('src/ui/app.ts');
+    const app = uiSource('app');
     expect(app).toContain('...(rankUnlocked(s.evolution.tierIndex) ? {} : { rank: rankLockedText(faction) }),');
     for (const f of FACTIONS) {
       const t = rankLockedText(f);
