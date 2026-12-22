@@ -8,14 +8,15 @@ import { moreHint } from './bha/itemUi';
 import { BALANCE } from '../config/balance';
 import { fixParticles } from '../engine/josa';
 import { statName } from '../data/elements';
+import { getFaction } from '../data/factions';
 import type { FactionConfig } from '../engine/faction';
 import { combatEvolutionOf } from '../engine/evolution';
 import { ENGRAVE_SLOTS, weaponCostBetween, weaponEnhanceCost, weaponMaxReachable, weaponPartStats, WEAPON_PARTS, WEAPON_SPOTS, type WeaponPart, type WeaponSpot } from '../engine/weapon';
 import { statConvertNote } from '../home';
 import type { SaveData } from '../game';
-import { enhanceWeapon, enhanceWeaponTo, engraveFillText, engraveGradeName, engraveName, setEngrave, weaponPartText, WEAPON_MAX_LEVEL } from '../weapon';
+import { enhanceWeapon, enhanceWeaponTo, engraveFillText, engraveGradeName, engraveName, setEngrave, weaponKeysOf, weaponPartText, withWeapon, WEAPON_MAX_LEVEL } from '../weapon';
 import { appendTextLines, evoUniqueLines } from './evolutionPanel';
-import { button, h, icon } from './bha/dom';
+import { button, h, icon, seg } from './bha/dom';
 import { registerLayer } from './bha/overlayHost';
 import { showToast } from './bha/nest';
 import { pickDialog } from './pickDialog';
@@ -310,7 +311,7 @@ export function weaponAbilityBox(faction: FactionConfig, save: SaveData): HTMLEl
 
 /** 메인(L3 B안): 위 부위 카드 4장(이름 · +n/10 · 지금 효과 한 줄) + 카드에서 칼 부위로 내려오는 지시선 · 가로 칼(부위 영역도 누름) ·
  *  오른쪽 아래 무기 이름 · 맨 아래 무기 능력 칸 */
-function weaponMain(faction: FactionConfig, save: SaveData, open: (p: WeaponSpot) => void, onLook?: () => void): HTMLElement[] {
+function weaponMain(faction: FactionConfig, save: SaveData, open: (p: WeaponSpot) => void, onLook?: () => void, pick?: () => HTMLElement): HTMLElement[] {
   const w = save.weapon;
   const field = h('div', 'bha-wpfield');
   field.setAttribute('aria-label', `${faction.weaponName} 부위`);
@@ -364,6 +365,7 @@ function weaponMain(faction: FactionConfig, save: SaveData, open: (p: WeaponSpot
     b.classList.add('bha-wplook__open');
     field.append(b);
   }
+  if (pick) field.append(pick()); // 초월자의 무기 고르기 (왼쪽 아래 빈 자리)
   return [field, weaponAbilityBox(faction, save)];
 }
 /** 지시선 위 끝(필드 px): 카드 아래 — CSS .bha-wpfield(높이)·.bha-wpcard·.bha-wpsword 의 px 값과 같이 고친다. 칼 축·필드 높이는 katanaLayout */
@@ -485,10 +487,29 @@ export interface WeaponTabHost {
   onEngraveEnhance?: () => void;
 }
 
-/** 가방 무기 탭 (L3 — C.730 사용자 2026-12-08 결정 'B 메인 + A 상세 팝업'): 탭 본문 전체 = 메인(카드 4장 · 가로 칼 · 무기 능력).
+/** 가방 무기 탭: 초월자는 키웠던 캐릭터의 무기 둘을 위 줄에서 골라 각각 강화·각인한다 (GDD 12-4 v6.668). 그 밖에는 바로 그 무기 */
+export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabHost): HTMLElement {
+  const keys = weaponKeysOf(save);
+  if (keys.length < 2) return oneWeaponTab(faction, save, hd);
+  const basis = save.evolution.basis?.current ?? '';
+  let key = keys.includes(basis) ? basis : keys[0]!;
+  const root = h('div', 'bha-wptab');
+  const pick = (): HTMLElement => {
+    const box = h('div', 'bha-wpfield__pick');
+    const sg = seg(keys.map((k) => ({ id: k, label: `키웠던 ${getFaction(k).name}` })), key, (id) => { key = id; draw(); }, { small: true });
+    sg.setAttribute('aria-label', '무기 고르기');
+    box.append(sg, h('small', 'bha-hgcap', keys.includes(basis) ? `전투에는 ${getFaction(basis).name} 무기를 씁니다` : '전투에는 부위마다 높은 단계를 씁니다'));
+    return box;
+  };
+  const draw = (): void => root.replaceChildren(oneWeaponTab(getFaction(key), withWeapon(save, key), hd, pick));
+  draw();
+  return root;
+}
+
+/** 무기 하나의 탭 (L3 — C.730 사용자 2026-12-08 결정 'B 메인 + A 상세 팝업'): 탭 본문 전체 = 메인(카드 4장 · 가로 칼 · 무기 능력).
  *  카드나 칼의 부위를 누르면 가운데 팝업(왼쪽 = 그 부위 확대 그림, 오른쪽 = 상세 + [강화]). 닫기 = X · 바깥 누르기 · 뒤로.
  *  강화·각인을 바꾸면 팝업은 열린 채 숫자·칸·비용만, 뒤의 카드도 같이 다시 그린다(연속 강화) */
-export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabHost): HTMLElement {
+function oneWeaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabHost, pick?: () => HTMLElement): HTMLElement {
   const root = h('div', 'bha-wptab');
   const main = h('div', 'bha-wpmain');
   root.append(main);
@@ -526,7 +547,7 @@ export function weaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabH
   };
   /** 메인과 (열려 있으면) 팝업 오른쪽 반쪽을 지금 값으로 */
   function draw(): void {
-    main.replaceChildren(...weaponMain(faction, save, openModal, isTestMode() && hasBlade(save) ? openLook : undefined));
+    main.replaceChildren(...weaponMain(faction, save, openModal, isTestMode() && hasBlade(save) ? openLook : undefined, pick));
     modal?.refresh();
   }
   /** 무기 형태 변경 창 (C.924, 테스트 모드): 바꿀 때마다 뒤 메인 칼도 다시 그린다 */

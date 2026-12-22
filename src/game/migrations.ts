@@ -540,6 +540,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   },
   // 150 → 151 (C.953, GDD 9-4): 펫 공통 특성 남는 개수 — 옛 특성·강화·장착은 그대로, 남는 것은 0에서 시작
   150: (save) => { const p: unknown = save.shared?.pets; if (isRec(p)) p.spare ??= {}; },
+  // 151 → 152 (C.954): 지나온 날 기록은 선택 칸 · 이미 합체한 초월자의 otherWeapons(다른 쪽 = 새 무기)는 sanitizeTrackFields 가 채운다
+  151: () => {},
   133: (save) => forEachTrack(save, (t) => { if (isRec(t.build) && Array.isArray(t.build.slots) && Array.isArray(t.build.owned) && isRec(t.evolution)) syncTrackFormMain(t); }), // C.798 메인 블록 1번 칸
 };
 

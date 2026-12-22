@@ -48,7 +48,7 @@ describe('C.820 펫 강화 축', () => {
 
 describe('C.820 세이브 134 → 135', () => {
   it('옛 uval·uspd → uniq = 둘 중 큰 단계 (펫 · 원정 중간 저장)', () => {
-    expect(SAVE_FORMAT_VERSION).toBe(151) // C.919 형식 142 (옛 141) // C.915 형식 141;
+    expect(SAVE_FORMAT_VERSION).toBe(152) // C.919 형식 142 (옛 141) // C.915 형식 141;
     expect(petUpsFrom({ atk: 3, spd: 1, uval: 4, uspd: 7 })).toEqual({ atk: 3, spd: 1, uniq: 7 });
     const s = newSaveData('hollow', 0);
     const raw = JSON.parse(JSON.stringify(s));
@@ -59,7 +59,7 @@ describe('C.820 세이브 134 → 135', () => {
     expect(raw.shared.pets.owned['pet-kon'].up).toEqual({ atk: 2, spd: 0, uniq: 5 });
     expect(raw.activeExpedition.exp.pet.up).toEqual({ atk: 2, spd: 0, uniq: 5 });
     const m = migrateSave(JSON.parse(JSON.stringify({ ...raw, activeExpedition: null })))!;
-    expect(m.meta.format).toBe(151); // C.919 형식 142 (옛 141)
+    expect(m.meta.format).toBe(152); // C.919 형식 142 (옛 141)
     expect(m.shared.pets.owned['pet-kon']!.up).toEqual({ atk: 2, spd: 0, uniq: 5 });
     void newPetState;
   });

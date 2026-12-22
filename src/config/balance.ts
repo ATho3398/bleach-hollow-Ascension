@@ -15,7 +15,8 @@ import { NEST } from './balance/nest';
 export type { FoeLeaning, TybwModeNumbers } from './balance/types';
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 298; // C.953 (GDD 5-3·9-4 v6.667, 사용자 2026-12-22 "재료가 같은 특성 이랑 골드" — provisional): gacha.petTraitDraw.grades 신설 · pets.common 강화 골드 5,000 × 다음 단계·enhanceSame·kinds.flat·tierOf·sell 신설. 봇은 펫 특성을 안 쓴다
+export const BALANCE_VERSION = 299; // C.954 (GDD 3-3 v6.668 — provisional): idle.clockAheadHours 24 신설(앞선 기기 시계 막힘 최대 시간)
+// 이전: BALANCE_VERSION = 298; // C.953 (GDD 5-3·9-4 v6.667, 사용자 2026-12-22 "재료가 같은 특성 이랑 골드" — provisional): gacha.petTraitDraw.grades 신설 · pets.common 강화 골드 5,000 × 다음 단계·enhanceSame·kinds.flat·tierOf·sell 신설. 봇은 펫 특성을 안 쓴다
 // 이전: BALANCE_VERSION = 297; // C.952 (GDD 5-3·5-6 v6.666, 사용자 2026-12-22 특성 강화·버리는 결과·10회 확정 — provisional): gacha.sure · traitEnhance 신설 · traitShop 16 → 23개(옛 1티어 4종은 2티어로: 피해 4 → 5% · 받는 피해 5 → 7% · 체력 5 → 7% · 치명 10 → 15%p), 특성별 price 삭제
 // 이전: BALANCE_VERSION = 296; // C.948 (GDD 5-3·5-6 v6.662, 사용자 2026-12-22 특성 티어 4개 — 수치·확률 provisional): gacha.traitTiers 신설(60/27/11/2) · traitShop 4 → 16개(scripts/detach-sim.ts 로 티어끼리 맞춤 — 날 세우기 5 → 4% · 질긴 몸 8 → 5% · 집중 5 → 10%p)
 // 이전: BALANCE_VERSION = 295; // C.945 (GDD 5-3·9-1·9-4 v6.660, 사용자 2026-12-22 "펫 공통특성도 가챠상점에 추가해. 1뽑 1만원으로" · "가방 칸 한 1000개로 늘려"): gacha.petTraitDraw.price 10000 신설 · pets.common.getGold(골드 400 구매) 삭제 · gear.cap 40 → 1000. 전투 수치 그대로

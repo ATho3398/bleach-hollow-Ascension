@@ -49,9 +49,14 @@ export function wandererLeaveAt(visit: Pick<WandererVisit, 'at'>): number {
   return visit.at + wandererStayMs();
 }
 
+/** 앞선 기기 시계에서 만난 방문인가 — 시계를 되돌리면 머무는 시간보다 더 뒤에 온 것이 된다. 떠난 것으로 친다 */
+export function wandererFromFuture(visit: Pick<WandererVisit, 'at'>, nowMs: number): boolean {
+  return visit.at - nowMs > wandererStayMs();
+}
+
 /** 지금 와 있나: 방문이 있고 떠날 시각 전 */
 export function wandererHereAt(state: WandererState, nowMs: number): boolean {
-  return state.visit !== null && nowMs < wandererLeaveAt(state.visit);
+  return state.visit !== null && nowMs < wandererLeaveAt(state.visit) && !wandererFromFuture(state.visit, nowMs);
 }
 
 /** 남은 시간 (ms, 와 있지 않으면 0) */

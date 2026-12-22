@@ -36,7 +36,7 @@ export function performRevive(save: SaveData, nowMs: number = Date.now()): Reviv
   save.evolution = evolution;
   syncTrackFormMain(save); // 퇴화하면 1번 칸 잠금이 풀린다 (C.798)
   const fresh = newNest(nowMs);
-  save.nest = { ...fresh, bond: save.nest.bond, bondDay: save.nest.bondDay, bondToday: save.nest.bondToday, careRequest: null };
+  save.nest = { ...fresh, bond: save.nest.bond, bondDay: save.nest.bondDay, bondToday: save.nest.bondToday, ...(save.nest.bondDays ? { bondDays: save.nest.bondDays } : {}), careRequest: null };
   save.skin = save.skin && ((canWear(save.factionId, save.skin) && !getSkin(save.skin)?.tierLook) || validModelLook(save.factionId, save.skin)) ? save.skin : null;
   save.lastScreen = 'room';
   logVital(save, { at: nowMs, kind: 'revive', evLoss, tierIndex: prev.tierIndex, formId: prev.formId });

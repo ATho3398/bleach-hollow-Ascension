@@ -7,6 +7,7 @@
 //  - 연습 모드(C.564): 입장권 없이 같은 적·같은 ★ — 보상·도감·열림 진행·기록 없음(런 로그에 연습 표시만)
 //  - 적 세기 (GDD 6-16 v6.445, 레벨 디자인 v3 코딩 F): 스테이지와 같은 축 R·A(contentLevels) × enemyScale — 요일던전 = 8단계(단계마다 스테이지 R·A),
 //    보스전·토벌전 = 쉬움·노멀·어려움(노멀 = 권장 스테이지 R·A, 쉬움 R×0.85 · 어려움 R×1.2, 보상 ×0.7/1/1.5). 적은 '그 R 권장 몸 일반 공격 N회분'(hpInAttacks)
+import { dayTurn, keepDay, sanitizeDays } from './dayStamp';
 import { BALANCE } from '../config/balance';
 import { scaleEnemy } from '../data/enemies';
 import { dailyRace, raceVariant } from '../data/enemies/races';
@@ -130,6 +131,9 @@ export interface SpecialTickets {
   dayStart: number;
   /** 보스전권·토벌전권을 채운 주의 시작(ms) */
   weekStart: number;
+  /** 지나온 날·주의 시작 (dayStamp.ts — 시계를 되돌려도 다시 차지 않게) */
+  days?: number[];
+  weeks?: number[];
 }
 
 /** 새 칸: 채운 날·주가 0 이라 처음 볼 때 가득 채운다 */
@@ -140,23 +144,31 @@ export function newTickets(): SpecialTickets {
 export function sanitizeTickets(raw: unknown): SpecialTickets {
   const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
   const n = (v: unknown) => Math.floor(nonNegNum(v));
-  return { daily: n(r.daily), boss: n(r.boss), raid: n(r.raid), dayStart: nonNegNum(r.dayStart), weekStart: nonNegNum(r.weekStart) };
+  const days = sanitizeDays<number>(r.days, 'number');
+  const weeks = sanitizeDays<number>(r.weeks, 'number');
+  return { daily: n(r.daily), boss: n(r.boss), raid: n(r.raid), dayStart: nonNegNum(r.dayStart), weekStart: nonNegNum(r.weekStart), ...(days ? { days } : {}), ...(weeks ? { weeks } : {}) };
 }
 
-/** 날·주가 바뀌었으면 그 종류를 채움 장수'까지' 채운다(산 것으로 이미 넘으면 그대로). 바뀌었으면 true */
+/** 날·주가 바뀌었으면 그 종류를 채움 장수'까지' 채운다(산 것으로 이미 넘으면 그대로). 날·주마다 한 번만 — 시계를 되돌려도 안 찬다. 바뀌었으면 true */
 export function refillTickets(t: SpecialTickets, nowMs: number): boolean {
   let changed = false;
   const ds = dayStartOf(nowMs);
   if (t.dayStart !== ds) {
+    if (dayTurn(t.dayStart, ds, t.days) === 'fresh') t.daily = Math.max(t.daily, SX.tickets.daily.refill);
+    const days = keepDay(t.days, t.dayStart);
+    if (days) t.days = days;
     t.dayStart = ds;
-    t.daily = Math.max(t.daily, SX.tickets.daily.refill);
     changed = true;
   }
   const ws = weekStartOf(nowMs);
   if (t.weekStart !== ws) {
+    if (dayTurn(t.weekStart, ws, t.weeks) === 'fresh') {
+      t.boss = Math.max(t.boss, SX.tickets.boss.refill);
+      t.raid = Math.max(t.raid, SX.tickets.raid.refill);
+    }
+    const weeks = keepDay(t.weeks, t.weekStart);
+    if (weeks) t.weeks = weeks;
     t.weekStart = ws;
-    t.boss = Math.max(t.boss, SX.tickets.boss.refill);
-    t.raid = Math.max(t.raid, SX.tickets.raid.refill);
     changed = true;
   }
   return changed;

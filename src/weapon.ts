@@ -2,27 +2,63 @@
 // 계산은 engine/weapon.ts, 이름은 종족 설정(weaponName·refineStoneName), 수치는 balance.ts provisional.weapon. 런 로그 weapon.
 import { BALANCE } from './config/balance';
 import { GEAR_GRADE_NAMES, GEAR_SLOTS } from './data/gear';
+import { FACTIONS } from './data/factions';
 import type { FactionConfig } from './engine/faction';
 import { addUniqueFx, carryOfItems, findGear, type CarrySource, type GearCarry, type GearItem } from './engine/gear';
 import type { WeaponRecord } from './engine/runLog';
-import { ENGRAVE_SLOTS, engraveFuseGrade, engraveFuseInfo, engravePlusCost, engravePlusNext, engraveValue, parseEngraveId, rollEngraveFuse, weaponCarryItems, weaponCostBetween, weaponEnhanceCost, weaponPartStats, WEAPON_PARTS, type WeaponPart, type WeaponStatLine } from './engine/weapon';
+import { ENGRAVE_SLOTS, engraveFuseGrade, engraveFuseInfo, engravePlusCost, engravePlusNext, engraveValue, parseEngraveId, rollEngraveFuse, weaponCarryItems, weaponCostBetween, weaponEnhanceCost, weaponPartStats, WEAPON_PARTS, type WeaponPart, type WeaponState, type WeaponStatLine } from './engine/weapon';
 import type { SaveData } from './game';
 import { statName } from './data/elements';
 import { featureUnlocked } from './engine/unlocks';
 import { wornTitleEffects } from './titleWear';
 
-type WeaponSave = Pick<SaveData, 'shared' | 'weapon' | 'evolution' | 'factionId' | 'runLog' | 'activeExpedition'>;
+type WeaponsOf = Pick<SaveData, 'weapon' | 'factionId' | 'evolution'> & Partial<Pick<SaveData, 'transcendentId' | 'otherWeapons'>>;
+type WeaponSave = Partial<Pick<SaveData, 'otherWeapons'>> & Pick<SaveData, 'shared' | 'weapon' | 'evolution' | 'factionId' | 'runLog' | 'activeExpedition'>;
 
 function log(save: Pick<SaveData, 'runLog' | 'factionId'>, rec: Omit<WeaponRecord, 'at' | 'factionId'>, nowMs: number): void {
   (save.runLog.weapon ??= []).push({ at: nowMs, factionId: save.factionId, ...rec });
 }
 
-/** 고유 무기 몫만 (능력치 줄·각인석) — 장비 화면 능력치 합계용 */
-export function weaponCarryOf(save: Pick<SaveData, 'shared' | 'weapon' | 'evolution' | 'factionId'>): CarrySource[] {
-  return save.weapon && featureUnlocked(save, 'weapon') ? weaponCarryItems(save.weapon, save.evolution, save.factionId) : [];
+// ── 초월자의 무기 둘 (GDD 12-4 v6.668): 키웠던 캐릭터마다 하나 — weapon = 트랙 종족 것, otherWeapons = 나머지 ──
+
+/** 이 트랙이 가진 무기들의 종족 id (종족 설정 순서). 캐릭터 트랙 = 자기 것 하나 */
+export function weaponKeysOf(save: WeaponsOf): string[] {
+  return FACTIONS.map((f) => f.id).filter((id) => id === save.factionId || save.otherWeapons?.[id] !== undefined);
 }
 
-type CarrySave = Pick<SaveData, 'shared' | 'weapon' | 'evolution' | 'factionId' | 'nest' | 'titles' | 'titleWorn'>;
+/** 그 종족의 무기 (없으면 트랙 종족 것) */
+export function weaponOfKey(save: Pick<WeaponsOf, 'weapon' | 'factionId' | 'otherWeapons'>, key: string = save.factionId): WeaponState {
+  return key === save.factionId ? save.weapon : save.otherWeapons?.[key] ?? save.weapon;
+}
+
+/** 전투에 쓰는 무기: 전투 기반이 키웠던 캐릭터 = 그 무기. '초월자' 기반 = 부위마다 높은 단계 + 세 부위 합이 높은 쪽의 각인석(같으면 종족 설정에서 앞쪽) — 저장하지 않고 그때 계산 */
+export function combatWeaponOf(save: WeaponsOf): WeaponState {
+  const keys = weaponKeysOf(save);
+  if (keys.length < 2) return save.weapon;
+  const cur = save.evolution.basis?.current;
+  if (cur !== undefined && keys.includes(cur)) return weaponOfKey(save, cur);
+  const all = keys.map((k) => weaponOfKey(save, k));
+  const top = all.reduce((a, w) => (weaponLevelSum(w) > weaponLevelSum(a) ? w : a));
+  return { parts: Object.fromEntries(WEAPON_PARTS.map((p) => [p, Math.max(...all.map((w) => w.parts[p]))])) as Record<WeaponPart, number>, engraves: [...top.engraves] };
+}
+
+/** 고른 무기 하나를 그 캐릭터의 무기처럼 다루는 세이브 (무기 탭 — 강화·각인·표시 함수가 그대로 쓰인다). 재화·기록은 원래 세이브에 쓰인다 */
+export function withWeapon(save: SaveData, key: string): SaveData {
+  const e = save.evolution;
+  const view = Object.create(save) as SaveData;
+  const own = (k: keyof SaveData, value: unknown) => Object.defineProperty(view, k, { value, enumerable: true });
+  own('weapon', weaponOfKey(save, key));
+  own('factionId', key);
+  if (e.basis?.builds[key]) own('evolution', { ...e, basis: { ...e.basis, current: key } });
+  return view;
+}
+
+/** 고유 무기 몫만 (능력치 줄·각인석) — 장비 화면 능력치 합계용 */
+export function weaponCarryOf(save: Pick<SaveData, 'shared'> & WeaponsOf): CarrySource[] {
+  return save.weapon && featureUnlocked(save, 'weapon') ? weaponCarryItems(combatWeaponOf(save), save.evolution, save.factionId) : [];
+}
+
+type CarrySave = Partial<Pick<SaveData, 'otherWeapons'>> & Pick<SaveData, 'shared' | 'weapon' | 'evolution' | 'factionId' | 'nest' | 'titles' | 'titleWorn'>;
 
 /** 장비 목록 + 고유 무기 + 단 칭호 효과 = 전투에 싣는 합계. 아무것도 없으면 null (비교 창은 칸을 바꾼 목록으로 부른다) */
 export function carryWith(save: CarrySave, gear: readonly GearItem[]): GearCarry | null {
@@ -106,13 +142,13 @@ export function setEngrave(save: WeaponSave, slot: number, stone: string | null,
   return true;
 }
 
-export type EngraveTarget = { from: 'bag'; id: string } | { from: 'slot'; slot: number };
+export type EngraveTarget = { from: 'bag'; id: string } | { from: 'slot'; slot: number; weapon?: string }; // weapon = 초월자의 무기 둘 중 어느 것(종족 id, 없으면 트랙 종족 것)
 export type EngravePlusResult = { ok: true; stone: string; plus: number; gold: number; stones: number } | { ok: false; reason: 'none' | 'max' | 'gold' | 'stones' | 'expedition' };
 
 /** 강화할 각인석 id (가방 = 그 id 를 1개 이상 가짐 · 칸 = 장착한 것). 없으면 null */
-export function engraveTargetId(save: Pick<SaveData, 'shared' | 'weapon'>, t: EngraveTarget): string | null {
+export function engraveTargetId(save: Pick<SaveData, 'shared' | 'weapon' | 'factionId' | 'otherWeapons'>, t: EngraveTarget): string | null {
   if (t.from === 'bag') return parseEngraveId(t.id) && (save.shared.engraves[t.id] ?? 0) > 0 ? t.id : null;
-  return save.weapon.engraves[t.slot] ?? null;
+  return weaponOfKey(save, t.weapon).engraves[t.slot] ?? null;
 }
 
 /** 각인석 강화 +1 (C.796, GDD 9-1 — 사용자 2026-12-10 "각인석 강화는 단순히 수치 증가고 +3강까지 가능"): 실패 없음, 골드·제련석을 쓰고 그 각인석 하나가 +1 된 것으로 바뀐다.
@@ -132,7 +168,7 @@ export function enhanceEngrave(save: WeaponSave, t: EngraveTarget, nowMs: number
     save.shared.engraves[id]! -= 1;
     if (save.shared.engraves[id] === 0) delete save.shared.engraves[id];
     save.shared.engraves[next] = (save.shared.engraves[next] ?? 0) + 1;
-  } else save.weapon.engraves[t.slot] = next;
+  } else weaponOfKey(save, t.weapon).engraves[t.slot] = next;
   const plus = parseEngraveId(next)!.plus;
   log(save, { kind: 'plus', stone: next, level: plus, gold: cost.gold, stones: cost.stones, ...(t.from === 'slot' ? { slot: t.slot } : {}) }, nowMs);
   return { ok: true, stone: next, plus, gold: cost.gold, stones: cost.stones };

@@ -52,7 +52,7 @@ export {
   checkTitles, rankChallenge, rankRematchable, beginRankBattle, resumeRankBattle, recordRankBattle, ascensionAccess, recordAscension, towerTicketDrop,
   type TowerOutcome, recordTowerBattle, liberationAccess, settleLiberationRisk, recordTraining,
 } from './game/records';
-export { summaryOf, trackIsTopRank, fusionInputOf, type FusionBlock, fusionGate, fusionPreview, type FusionResult, performFusion, inheritTranscendentTrack } from './game/fusion';
+export { summaryOf, trackIsTopRank, fusionInputOf, type FusionBlock, fusionGate, fusionPreview, type FusionResult, performFusion, inheritTranscendentTrack, carryWeapons } from './game/fusion';
 export { specialState, specialKeyOf, dailyAvailable, enterSpecial, recordSpecialBattle, type SpecialOutcome, specialRunRA, settleSpecialRun } from './game/special';
 export {
   firstEvolutionGated, evolutionWaitsForChapter, evolutionReady, evolutionCancelAllowed, pendingEvolution, evolveAfterReturn,

@@ -1,7 +1,7 @@
 // 사라진 초월자 되살리기 (GDD 12-4): 합체 직후 캐릭터를 바꾸고 다시 켜면 초월자 트랙이 버려지던 버그로 도감·합체 기록만 남은 세이브를 고친다.
 // 근거가 있는 것만 되살린다. 근거 순서: ① 기기 백업에 남은 그 초월자 트랙 ② 기기 백업에 남은 합체 직전 두 캐릭터(합체 때 자동 백업) ③ 세이브의 합체 기록(단계·진화체·노력치 합·환생 수).
 import { tryGetTranscendent } from './data/transcendents';
-import { allTracks, characterTracks, inheritTranscendentTrack, migrateSave, raiseFromFusionRecord, summaryOf, TRACK_KEYS, type SaveData, type StorageLike, type TrackData } from './game';
+import { allTracks, carryWeapons, characterTracks, inheritTranscendentTrack, migrateSave, raiseFromFusionRecord, summaryOf, TRACK_KEYS, type SaveData, type StorageLike, type TrackData } from './game';
 import type { FusionRecord } from './engine/runLog';
 import { parseSaveText } from './saveCodec';
 import { readRescues, rescueTextKey, slotBackupKey, slotNumbers } from './saveSlots';
@@ -56,6 +56,7 @@ export function restoreLostTranscendents(save: SaveData, storage: StorageLike | 
       if (parents) {
         source = 'parents';
         track = inheritTranscendentTrack(parents, def, rec.index, rec.at);
+        carryWeapons(track, parents); // 합체로 사라진 두 캐릭터의 무기 (GDD 12-4)
       }
     }
     if (!track) {

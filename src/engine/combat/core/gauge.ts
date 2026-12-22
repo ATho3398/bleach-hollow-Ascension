@@ -39,8 +39,9 @@ export function kitSwapTray(s: CombatState, releasing: boolean): void {
     if (!releasing && !to.releaseOnly) continue;
     const [from, dest] = releasing ? [src, to] : [to, src];
     const alt = kit.blocks.find((x) => x !== dest && !x.releaseOnly && !x.voidSlot && x.maxOnRail === undefined);
+    const q = s.useQueue ?? [];
     let kept = s.tray.filter((b) => b.traitId === KIT_TRAIT_PREFIX + dest.id).length;
-    for (const b of s.tray) {
+    for (const b of [...s.tray, ...q.flatMap((r) => r.blocks)]) { // 예약해 둔 블록도 같이 (GDD 12-4 v6.668)
       if (b.traitId !== KIT_TRAIT_PREFIX + from.id) continue;
       const over = dest.maxOnRail !== undefined && kept >= dest.maxOnRail;
       const use = over && alt ? alt : dest;
@@ -49,6 +50,8 @@ export function kitSwapTray(s: CombatState, releasing: boolean): void {
       b.uid = s.nextUid++; // 다른 블록이 됐다 — 화면이 새 블록으로 그린다
       if (use.solo) b.solo = true; else delete b.solo;
     }
+    // 단독 블록이 된 묶음은 한 개씩 쓴다. 줄을 쓰는 중에도 불리므로(advanceBlockMotion) 배열은 제자리에서 고친다
+    if (q.some((r) => r.blocks.length > 1 && r.blocks.some((b) => b.solo))) q.splice(0, q.length, ...q.flatMap((r) => (r.blocks.some((b) => b.solo) ? r.blocks.map((b) => ({ blocks: [b] })) : [r])));
   }
 }
 

@@ -2,7 +2,7 @@
 
 import { BALANCE } from '../config/balance';
 import { applyExpeditionEnd, collapseNest } from '../engine/nest';
-import { buildRunRecord, summarize, isTimeOver, type ExpeditionState } from '../engine/expedition';
+import { buildRunRecord, summarize, petLapsOf, isTimeOver, type ExpeditionState } from '../engine/expedition';
 import { canEvolve, cloneEvolution, evTotal, recordEvolutionBreakthrough, recordEvolutionCollapsedReturn, recordEvolutionHunterRun, type EvolveResult } from '../engine/evolution';
 import { transcendShardsOfBattles } from '../engine/transcendKit';
 import { abilitySlotCount, cloneLoadout, newAbilityLoadout } from '../engine/evolution';
@@ -246,8 +246,8 @@ function settlePets(save: SaveData, exp: ExpeditionState, nowMs: number): void {
       log.push({ at: nowMs, factionId: save.factionId, kind: 'dupGold', petId: f.petId, runId: exp.runId, gold });
     }
   }
-  if (exp.pet) petLaps(save, exp.pet.id, exp.lapsCompleted, nowMs, exp.runId);
-  if (exp.pet2) petLaps(save, exp.pet2.id, exp.lapsCompleted, nowMs, exp.runId); // 2번째 칸 펫도 친밀도 (C.506)
+  if (exp.pet) petLaps(save, exp.pet.id, petLapsOf(exp), nowMs, exp.runId);
+  if (exp.pet2) petLaps(save, exp.pet2.id, petLapsOf(exp), nowMs, exp.runId); // 2번째 칸 펫도 친밀도 (C.506)
 }
 
 /** 출정품 드롭 정산 (GDD 241-D 5): 원정에서 나온 출정품을 가방에(보유 상한 없음, C.651). 지고 와도 받는다(장비와 같이) */

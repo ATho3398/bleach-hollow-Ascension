@@ -2,6 +2,7 @@
 // 품목은 src/data/shop, 가격·상한·효과량은 balance.ts shop(확정), 문구의 종족 이름(먹이·리스크 게이지)은 종족 설정에서 읽는다.
 // C.140 (GDD 86장 4번): 산 것은 보관함으로 — 먹이 = 먹이 개수 +1, 정화제·각성제 = 보관함 소모품 +1(보관함에서 씀, inventory.ts), 수련권 = 지금 트랙 +1, 타일 = 보관함 +1,
 // 꾸밈·스킨 = 보유만(끼기는 보관함). 우라하라(GDD 85장 5번) 품목·구매도 여기(wandererRows·buyWandererItem).
+import { dayTurn, keepDay } from './engine/dayStamp';
 import { blueprintCost, blueprintName, fixedGearLabel, parseBlueprint } from './engine/blueprint';
 import { craftCost, matsText } from './smith';
 import { evItemOf, evResetPrice } from './engine/evItems';
@@ -129,20 +130,25 @@ export function healDaily(id: string): number | null {
   return b?.effect === 'heal' ? b.daily : null;
 }
 
-/** 오늘(기기 날짜) 그 품목을 더 살 수 있는 수. 하루 제한이 없는 품목이면 null */
+/** 오늘(한국 날짜) 그 품목을 더 살 수 있는 수. 하루 제한이 없는 품목이면 null */
 export function shopDailyLeft(save: Pick<SaveData, 'shared'>, id: string, nowMs: number = Date.now()): number | null {
   const max = healDaily(id);
   if (max === null) return null;
   const d = save.shared.shopDaily;
-  const bought = d.day === dayKey(nowMs) ? d.bought[id] ?? 0 : 0;
-  return Math.max(0, max - bought);
+  const t = dayTurn(d.day, dayKey(nowMs), d.days);
+  if (t === 'used') return 0; // 시계를 되돌린 날 (dayStamp.ts)
+  return Math.max(0, max - (t === 'same' ? d.bought[id] ?? 0 : 0));
 }
 
 /** 상점에서 산 회복 물건을 오늘 판매 수에 센다 (날짜가 바뀌었으면 새로) */
 function countShopDaily(save: Pick<SaveData, 'shared'>, id: string, nowMs: number): void {
   if (healDaily(id) === null) return;
   const day = dayKey(nowMs);
-  if (save.shared.shopDaily.day !== day) save.shared.shopDaily = { day, bought: {} };
+  const d = save.shared.shopDaily;
+  if (d.day !== day) {
+    const days = keepDay(d.days, d.day);
+    save.shared.shopDaily = { day, bought: {}, ...(days ? { days } : {}) };
+  }
   save.shared.shopDaily.bought[id] = (save.shared.shopDaily.bought[id] ?? 0) + 1;
 }
 

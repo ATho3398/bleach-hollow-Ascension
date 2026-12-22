@@ -808,6 +808,8 @@ button.bha-slot { cursor: pointer; }
 .bha-wpcard__fx { font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); color: var(--bha-good); word-break: keep-all; }
 .bha-wpcard.is-max .bha-wpcard__n { color: var(--bha-rare); }
 .bha-wpfield__who { position: absolute; right: var(--bha-sp-4); bottom: 0; z-index: 3; align-items: flex-end; text-align: right; }
+/* 초월자의 무기 둘 고르기 (GDD 12-4): 왼쪽 아래 빈 자리. 무기 형태 변경(테스트 모드) 버튼은 가운데로 */
+.bha-wpfield__pick { position: absolute; left: var(--bha-sp-2); bottom: 0; z-index: 3; display: flex; align-items: center; gap: var(--bha-sp-2); }
 /* 부위 팝업 (A안): 탭 본문 위 덮개 + 가운데 창 — 반은 그림, 반은 숫자. 닫기 = X · 덮개 누르기 · 뒤로 */
 .bha-wpmodal { position: absolute; inset: 0; z-index: var(--bha-z-modal); }
 .bha-wpmodal__scrim { position: absolute; inset: 0; background: var(--bha-scrim); }

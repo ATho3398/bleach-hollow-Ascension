@@ -1,5 +1,6 @@
 // 세이브 읽을 때 값 보정 — 트랙·진화·돌봄·붕옥·치장 (형식 변환과 따로)
 
+import { sanitizeDays } from '../engine/dayStamp';
 import { T4_PREFIX, traitPoolDef } from '../engine/evolution/traitPool';
 import { getDetachTrait } from '../engine/traitShop';
 import { BALANCE } from '../config/balance';
@@ -126,6 +127,8 @@ function sanitizeCare(t: Pick<SaveData, 'nest' | 'runLog'>): void {
   t.nest.cureOnReturn = { weak: cr.weak === true, tired: cr.tired === true };
   t.nest.bond = Math.max(0, Math.min(BALANCE.provisional.nest.bond.max, t.nest.bond));
   t.nest.bondToday = Math.max(0, t.nest.bondToday);
+  const bondDays = sanitizeDays<string>(t.nest.bondDays, 'string');
+  if (bondDays) t.nest.bondDays = bondDays; else delete t.nest.bondDays;
   // 먹이 한도 (GDD 109장 6, 형식 49)
   t.nest.feedCount = nonNegInt(t.nest.feedCount);
   t.nest.lastFedAt = typeof t.nest.lastFedAt === 'number' && Number.isFinite(t.nest.lastFedAt) ? Math.max(0, t.nest.lastFedAt) : 0;
@@ -174,6 +177,10 @@ export function sanitizeTrackFields(t: Pick<SaveData, TrackKey>, owned: readonly
   t.endless = sanitizeEndless(t.endless); // 무한 모험 기록 (C.738, 형식 126)
   t.tower = sanitizeTower(t.tower);
   t.weapon = sanitizeWeapon(t.weapon); // 고유 무기 (C.583, 형식 104)
+  // 초월자 = 키웠던 캐릭터마다 무기 하나 (C.954): 옛 초월자의 무기는 weapon 칸에 그대로, 없던 쪽은 새 무기
+  const raised = t.transcendentId ? Object.values(t.evolution.basis?.builds ?? {}).map((b) => b.factionId).filter((id) => id !== t.factionId) : [];
+  if (raised.length > 0) t.otherWeapons = Object.fromEntries(raised.map((id) => [id, sanitizeWeapon(t.otherWeapons?.[id])]));
+  else delete t.otherWeapons;
   t.autoAbsorb = sanitizeAutoAbsorbOptions(t.autoAbsorb); // 자동 흡수 옵션 (C.600, 형식 107)
   t.autoBlocks = t.autoBlocks !== false; // 자동 블록 (C.731, 형식 123): 없으면 켜기
   delete (t as unknown as Record<string, unknown>).autoRunStop; // 옛 자동 진행 종료 조건 칸 (C.864 형식 138 → C.880 삭제): 남아 있으면 버린다
