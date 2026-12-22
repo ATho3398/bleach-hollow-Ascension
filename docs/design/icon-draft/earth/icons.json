@@ -1,0 +1,173 @@
+[
+ {
+  "id": "earth-icon-1-spike",
+  "group": "속성",
+  "name": "흙 ① 바위 가시",
+  "kind": "effect",
+  "note": "nature/earth-spike — 바닥을 뚫고 솟는 모난 바위 가시",
+  "fx": "custom/icon-earth-el-spike",
+  "frame": 11
+ },
+ {
+  "id": "earth-icon-2-boulder",
+  "group": "속성",
+  "name": "흙 ② 낙석",
+  "kind": "effect",
+  "note": "nature/boulder — 떨어진 바윗덩이가 바닥에 부딪혀 깨짐",
+  "fx": "custom/icon-earth-el-boulder",
+  "frame": 12
+ },
+ {
+  "id": "earth-icon-3-dirt",
+  "group": "속성",
+  "name": "흙 ③ 흙 폭발",
+  "kind": "effect",
+  "note": "explosions/dirt-explosion — V자로 튀는 흙덩이",
+  "fx": "custom/icon-earth-el-dirt",
+  "frame": 2
+ },
+ {
+  "id": "earth-icon-4-quake",
+  "group": "속성",
+  "name": "흙 ④ 지진",
+  "kind": "illust",
+  "note": "nature/quake + sky·ground — 밤하늘 아래 갈라져 들썩이는 땅",
+  "fx": "custom/icon-earth-el-quake",
+  "frame": 7
+ },
+ {
+  "id": "earth-icon-5-slam",
+  "group": "속성",
+  "name": "흙 ⑤ 땅 울림",
+  "kind": "illust",
+  "note": "impacts/ground-slam + sky — 땅이 터지며 바위·먼지가 솟음",
+  "fx": "custom/icon-earth-el-slam",
+  "frame": 3
+ },
+ {
+  "id": "hollow-earth-jo",
+  "group": "스킬",
+  "name": "흙 조",
+  "kind": "effect",
+  "note": "호로 · melee/claw-swipe 흙빛 발톱",
+  "fx": "custom/icon-earth-hollow-earth-jo",
+  "frame": 1
+ },
+ {
+  "id": "shinigami-earth-cham",
+  "group": "스킬",
+  "name": "흙 참",
+  "kind": "effect",
+  "note": "사신 · melee/sword-slash 흙빛 베기",
+  "fx": "custom/icon-earth-shinigami-earth-cham",
+  "frame": 1
+ },
+ {
+  "id": "hollow-earth-gyo",
+  "group": "스킬",
+  "name": "흙 교",
+  "kind": "effect",
+  "note": "호로 · custom/bite 바위 이빨",
+  "fx": "custom/icon-earth-hollow-earth-gyo",
+  "frame": 3
+ },
+ {
+  "id": "shinigami-earth-gwon",
+  "group": "스킬",
+  "name": "흙 권",
+  "kind": "effect",
+  "note": "사신 · custom/punch + impacts/blunt-hit 흙 주먹",
+  "fx": "custom/icon-earth-shinigami-earth-gwon",
+  "frame": 1
+ },
+ {
+  "id": "hollow-earth-tan",
+  "group": "스킬",
+  "name": "흙 탄",
+  "kind": "effect",
+  "note": "호로 · nature/boulder 흙먼지 끌며 날아가는 바위 탄",
+  "fx": "custom/icon-earth-hollow-earth-tan",
+  "frame": 8
+ },
+ {
+  "id": "shinigami-earth-gwi",
+  "group": "스킬",
+  "name": "흙 귀",
+  "kind": "effect",
+  "note": "사신 · arcane/rune-circle + nature/earth-spike 귀도 진에서 솟는 바위",
+  "fx": "custom/icon-earth-shinigami-earth-gwi",
+  "frame": 11
+ },
+ {
+  "id": "hollow-earth-bawi",
+  "group": "스킬",
+  "name": "바위 자세",
+  "kind": "effect",
+  "note": "호로(물공) · impacts/shield-block 흙빛 방패로 막기",
+  "fx": "custom/icon-earth-hollow-earth-bawi",
+  "frame": 2
+ },
+ {
+  "id": "shinigami-earth-amban",
+  "group": "스킬",
+  "name": "암반 베기",
+  "kind": "illust",
+  "note": "사신(물공) · melee/heavy-cleave + sky·ground 암반을 쪼개는 내려치기",
+  "fx": "custom/icon-earth-shinigami-earth-amban",
+  "frame": 4
+ },
+ {
+  "id": "hollow-earth-seongbyeok",
+  "group": "스킬",
+  "name": "성벽 부수기",
+  "kind": "effect",
+  "note": "호로(진화체) · ice/ice-shatter 흙빛 — 금 가는 돌덩이",
+  "fx": "custom/icon-earth-hollow-earth-seongbyeok",
+  "frame": 5
+ },
+ {
+  "id": "shinigami-earth-jangbyeok",
+  "group": "스킬",
+  "name": "굳은 장벽",
+  "kind": "illust",
+  "note": "사신(진화체) · nature/earth-spike ×3 + sky 바위 가시 벽",
+  "fx": "custom/icon-earth-shinigami-earth-jangbyeok",
+  "frame": 12
+ },
+ {
+  "id": "hollow-earth-deungkkeopjil",
+  "group": "스킬",
+  "name": "등껍질 반사",
+  "kind": "effect",
+  "note": "호로(진화체) · scifi/force-field 흙빛 — 등껍질 돔이 튕겨냄",
+  "fx": "custom/icon-earth-hollow-earth-deungkkeopjil",
+  "frame": 6
+ },
+ {
+  "id": "shinigami-earth-taesan",
+  "group": "스킬",
+  "name": "태산 내려베기",
+  "kind": "illust",
+  "note": "사신(진화체) · melee/sword-slash + impacts/ground-slam + sky·ground",
+  "fx": "custom/icon-earth-shinigami-earth-taesan",
+  "frame": 2
+ },
+ {
+  "id": "hollow-water-earth-neup",
+  "group": "스킬",
+  "name": "늪 되받기",
+  "kind": "effect",
+  "note": "호로(물+흙) · water/whirlpool 진흙 색 늪 소용돌이",
+  "fx": "custom/icon-earth-hollow-water-earth-neup",
+  "frame": 5
+ },
+ {
+  "id": "shinigami-water-earth-jinheuk",
+  "group": "스킬",
+  "name": "진흙 가르기",
+  "kind": "illust",
+  "note": "사신(물+흙) · water/splash 진흙 + melee/sword-slash + sky",
+  "fx": "custom/icon-earth-shinigami-water-earth-jinheuk",
+  "frame": 3
+ }
+]
