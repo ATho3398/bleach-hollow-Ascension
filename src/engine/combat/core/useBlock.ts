@@ -1,5 +1,6 @@
 // 블록·막기·아이템·장비 사용과 몸동작 예약, 입력 처리
 
+import { detachAfterUse } from '../detachFx';
 import { chainGroup, inTray, type Block } from '../tray';
 import { uniqueBlockEnd, uniqueBlockStart, uniqueDealtMult } from '../legendUnique';
 import { t4BasicPost, t4BasicPre, t4BlockCtx, t4BlockPost, t4BlockPre } from '../trait4';
@@ -14,7 +15,7 @@ import { abilityPowerOf, blockDamage, blockEffect, evoBasicUnitOf, evoBlockMultO
 import { inputTickLead } from './tickLead';
 import { addGauge } from './gauge';
 import { dealDamage, strike } from './hits';
-import { applyChainBonus, applyChainHaste, syncPrismBlocks, updateCombos } from './spawns';
+import { applyChainBonus, applyChainHaste, spawnFlowBlock, syncPrismBlocks, updateCombos } from './spawns';
 import { counterIfStance } from './counter';
 import { liberate, useKitBlock } from './kit';
 import { releaseDraw, startDraw, switchStance } from './stance';
@@ -131,7 +132,27 @@ function motionKeyOf(e: Extract<CombatEvent, { kind: 'block' }>): string | null 
 }
 
 /** 블록 사용 (클릭). 스킬 블록 = 붙어 있는 완전히 같은 블록이 함께 발동(체인) → 역할 효과 + 피해, 공허 = 큰 피해 + 리스크 상승 (SP 필살 블록은 C.118, 저장형 필살기는 C.134 에 삭제 — GDD 66·83장) */
+/** 블록 쓰기 (바·예약 공통): 규칙은 useBlockNow, 탈착 특성(GDD 5-6)이 있으면 쓴 블록 수를 세어 '블록 n개마다 고유 블록' */
 function useBlock(s: CombatState, index: number): boolean {
+  const t = s.detach;
+  if (!t) return useBlockNow(s, index);
+  const before = s.tray.slice();
+  t.chain = 0;
+  t.special = !!evoSpecialOf(s.params, before[index]?.traitId);
+  const ok = useBlockNow(s, index);
+  t.chain = 0;
+  t.special = false;
+  if (ok) detachUsed(s, before);
+  return ok;
+}
+
+/** 바에서 빠진 블록을 '쓴 블록'으로 센다 (끝없는 흐름이 만든 블록은 빼고) */
+function detachUsed(s: CombatState, before: readonly Block[]): void {
+  const left = new Set(s.tray.map((b) => b.uid));
+  detachAfterUse(s, before.filter((b) => !b.flow && !left.has(b.uid)).length, () => spawnFlowBlock(s));
+}
+
+function useBlockNow(s: CombatState, index: number): boolean {
   if (!s.ufx) return useBlockInner(s, index);
   // 고유 효과 (다음 블록 강화 · 한 번 더 나감): 쓰기 직전·직후 두 지점
   const from = s.events.length;
@@ -215,6 +236,7 @@ function useBlockInner(s: CombatState, index: number): boolean {
   const usedGift = group.some((i) => s.tray[i]?.gift);
   // 굳은 묶음 (C.514 만리장): 쓰기 전에 그 묶음이 굳었는지 본다
   const hardened = s.evo ? evoGroupHardened(s, group.map((i) => s.tray[i]!.uid)) : false;
+  if (s.detach) s.detach.chain = chain;
   const t4ctx = s.t4 ? t4BlockCtx(s, group.map((i) => s.tray[i]!.uid)) : null;
   s.tray.splice(group[0]!, chain);
   const eff = blockEffect(s, b, chain);
@@ -388,7 +410,9 @@ export function applyInput(s: CombatState, input: CombatInput): boolean {
     ok = startDraw(s, input.cell);
   } else if (input.type === 'draw-release') {
     const had = !!s.kit?.draw;
+    const before = s.detach ? s.tray.slice() : null;
     ok = releaseDraw(s);
+    if (ok && before) detachUsed(s, before); // 발도도 블록 1개를 쓴 것 (탈착 특성)
     if (!ok && had) s.inputs.push({ tick: s.tick, input }); // 거절돼도 충전은 풀렸다 — 기록해야 되풀이(7-1절)가 같다
   } else if (input.type === 'execute-guard') {
     ok = guardExecution(s);

@@ -27,6 +27,8 @@ export interface Block {
   markPlus?: boolean;
   /** 능력이 준 블록 (C.643 호로 센테야 '반대 속성 블록' — 이 블록이 낀 체인은 다시 블록을 주지 않는다, 규칙 거르기 gift) */
   gift?: boolean;
+  /** 탈착 특성 '블록 n개마다 고유 블록'이 만든 블록 (GDD 5-6): 다시 세지 않는다 — 자기가 만든 블록으로 끝없이 돌지 않게 */
+  flow?: boolean;
 }
 
 /** 블록 바. 길이 = 지금 놓인 블록 수 (최대 BALANCE trayCapacity), 빈 칸이 없다 */

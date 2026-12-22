@@ -1,15 +1,15 @@
 // 뽑기 상점(옛 가챠 상점) 뽑기 (GDD 5-3 v6.649, 사용자 2026-12-22 뽑기 화면 배치): [1회]·[10회] 판정, 여러 번 뽑기, 상세 확률 표.
 // 뽑는 규칙(풀·첫 뽑기·런 로그)은 buyShopItem 그대로 되풀이한다 — 여기선 횟수·값·막힌 이유·확률 표만. 확률 표는 실제 뽑기가 읽는 가중치에서 계산한다(글에 숫자를 따로 적지 않음).
 import { BALANCE } from './config/balance';
-import { getGoldItem, TILE_DRAW_GROUP_NAMES } from './data/shop';
+import { GACHA_BALL_GRADES, GACHA_BALL_TILE_GROUPS, GACHA_LOOKS, getGoldItem, TILE_DRAW_GROUP_NAMES, type GachaBall } from './data/shop';
 import { JADE_NAME, TRADE_CURRENCY_NAME } from './data/economy';
 import { GEAR_GRADES, GEAR_GRADE_NAMES } from './data/gear';
 import { tileName } from './data/tiles';
 import type { FactionConfig } from './engine/faction';
 import { fixParticles } from './engine/josa';
-import { DETACH_TRAITS, detachEffectText } from './engine/traitShop';
+import { DETACH_TIERS, DETACH_TRAITS, detachEffectText, getDetachTrait, tierGrade, traitTierOdds } from './engine/traitShop';
 import { bestPetTrait, PET_TRAIT_KINDS, petTraitDrawPool, petTraitDrawsLeft } from './engine/pet';
-import { ENGRAVE_EFFECTS, engraveId } from './engine/weapon';
+import { ENGRAVE_EFFECTS, engraveId, parseEngraveId } from './engine/weapon';
 import { petTraitName } from './inventory';
 import type { SaveData } from './game';
 import { buyShopItem, goldRows, shortText, tileDrawGroup, tileDrawOdds, traitDrawPool, wallet, type BuyResult, type ShopCurrency } from './shop';
@@ -70,12 +70,12 @@ export function drawGacha(save: SaveData, faction: FactionConfig, id: string, wa
 
 /** 상세 확률 표 한 줄: p = 확률(0~1). grade = 장비 등급 색 */
 export interface GachaOddsRow { name: string; p: number; grade?: string }
-export interface GachaOddsPart { title: string; rows: GachaOddsRow[]; note?: string }
+export interface GachaOddsPart { title: string; rows: GachaOddsRow[]; note?: string; /** 제목 색 (특성 티어) */ grade?: string }
 
 /** 확률 글: 소수 둘째 자리까지 ("14.67%", "70%") */
 export const oddsText = (p: number): string => `${Math.round(p * 10000) / 100}%`;
 
-/** 뽑기 품목의 실제 확률 표. 타일 = 타일마다(묶음 확률 ÷ 묶음 장수) · 특성 = 아직 없는 것끼리 같은 확률 · 각인석 = 등급 / 효과(따로 굴림) */
+/** 뽑기 품목의 실제 확률 표. 타일 = 타일마다(묶음 확률 ÷ 묶음 장수) · 특성 = 티어마다(남은 티어 확률 ÷ 그 티어에 남은 수) · 각인석 = 등급 / 효과(따로 굴림) */
 export function gachaOdds(save: Pick<SaveData, 'shared' | 'factionId' | 'tiles'>, id: string): GachaOddsPart[] {
   const fid = save.factionId;
   switch (getGoldItem(id)?.kind) {
@@ -90,7 +90,18 @@ export function gachaOdds(save: Pick<SaveData, 'shared' | 'factionId' | 'tiles'>
     }
     case 'traitDraw': {
       const pool = traitDrawPool(save);
-      return [{ title: '특성', rows: DETACH_TRAITS.map((t) => ({ name: `${t.name} · ${detachEffectText(t)}${pool.includes(t.id) ? '' : ' (보유)'}`, p: pool.includes(t.id) ? 1 / pool.length : 0 })), note: '가진 특성은 나오지 않습니다' }];
+      const odds = traitTierOdds(pool);
+      return DETACH_TIERS.map((tier, i) => {
+        const p = odds[tier] ?? 0;
+        const left = pool.filter((id) => getDetachTrait(id)!.tier === tier).length;
+        const grade = tierGrade(tier);
+        return {
+          title: `${GEAR_GRADE_NAMES[grade]} ${oddsText(p)}`,
+          grade,
+          rows: DETACH_TRAITS.filter((t) => t.tier === tier).map((t) => ({ name: `${t.name} · ${detachEffectText(t)}${pool.includes(t.id) ? '' : ' (보유)'}`, p: pool.includes(t.id) ? p / left : 0, grade })),
+          ...(i === 0 ? { note: '가진 특성은 나오지 않습니다. 다 모은 등급의 확률은 남은 등급이 비율대로 나눠 가집니다' } : {}),
+        };
+      });
     }
     case 'engraveDraw': {
       const w = BALANCE.provisional.gacha.engraveDraw.grades;
@@ -113,11 +124,30 @@ export function gachaOdds(save: Pick<SaveData, 'shared' | 'factionId' | 'tiles'>
   }
 }
 
+/** 뽑은 것 하나의 구슬 티어 (GDD 5-3, 사용자 2026-12-22): 특성 = 티어 · 각인석 = 등급 · 타일 = 묶음 · 그 밖 = 뽑기 종류의 ball. 못 정하면 null(빨강 구슬) */
+export function gachaBallOf(r: Pick<BuyResult & { ok: true }, 'id' | 'trait' | 'engrave' | 'tile'>, factionId: string): GachaBall | null {
+  if (r.trait) return getDetachTrait(r.trait)?.tier ?? null;
+  if (r.engrave) return GACHA_BALL_GRADES[parseEngraveId(r.engrave)?.grade ?? ''] ?? null;
+  if (r.tile) {
+    const g = Object.keys(GACHA_BALL_TILE_GROUPS).find((x) => tileDrawGroup(x, factionId).includes(r.tile!));
+    return g ? GACHA_BALL_TILE_GROUPS[g]! : null;
+  }
+  return GACHA_LOOKS[getGoldItem(r.id)?.kind ?? '']?.ball ?? null;
+}
+
+/** 뽑은 결과 전체의 구슬 = 가장 높은 티어 (10회도 구슬 하나 — "10개 중 가장 좋은 티어 기준으로") */
+export function gachaBall(results: readonly Pick<BuyResult & { ok: true }, 'id' | 'trait' | 'engrave' | 'tile'>[], factionId: string): GachaBall | null {
+  return results.reduce<GachaBall | null>((best, r) => {
+    const b = gachaBallOf(r, factionId);
+    return b !== null && (best === null || b > best) ? b : best;
+  }, null);
+}
+
 /** 장면 제목 아래 한 줄: 나오는 종류·등급 */
 export function gachaLine(save: Pick<SaveData, 'shared' | 'factionId' | 'tiles'>, id: string): string {
   switch (getGoldItem(id)?.kind) {
     case 'tileDraw': return `모험 타일 · ${Object.keys(tileDrawOdds(save.factionId, false)).map((g) => TILE_DRAW_GROUP_NAMES[g] ?? g).join('·')}`;
-    case 'traitDraw': return `탈착 특성 ${DETACH_TRAITS.length}종 · 중복 없음`;
+    case 'traitDraw': return `탈착 특성 ${DETACH_TRAITS.length}종 · ${DETACH_TIERS.map((t) => GEAR_GRADE_NAMES[tierGrade(t)]).join('·')} · 중복 없음`;
     case 'engraveDraw': return `${GEAR_GRADES.filter((g) => (BALANCE.provisional.gacha.engraveDraw.grades[g] ?? 0) > 0).map((g) => GEAR_GRADE_NAMES[g]).join('·')} · 효과 ${ENGRAVE_EFFECTS.length}종`;
     case 'petTraitDraw': return `펫 공통 특성 ${PET_TRAIT_KINDS.length}종 · 가진 특성은 강화 +1`;
     default: return '';

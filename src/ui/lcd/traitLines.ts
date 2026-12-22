@@ -1,6 +1,7 @@
 // 특성 칸·펫 스킨 카드 (lcdScreens.ts 에서 나눔, C.940)
 
-import { detachedOf, detachEffectText, getDetachTrait } from '../../engine/traitShop';
+import { detachedOf, detachEffectText, getDetachTrait, tierGrade } from '../../engine/traitShop';
+import { tierChip } from '../bha/traitTier';
 import { pickDialog } from '../pickDialog';
 import { marketOf, type FactionConfig } from '../../engine/faction';
 import { combatFactionIdOf, type SaveData } from '../../game';
@@ -48,7 +49,7 @@ export function abilitySlotsBlock(faction: FactionConfig, save: SaveData, change
     } else if (dId) {
       const t = getDetachTrait(dId);
       p.dataset.detach = dId;
-      p.append(h('b', '', `${i + 1}칸 · ${t?.name ?? dId}`), ` — ${t ? detachEffectText(t) : ''} · ${shop}`, ' ');
+      p.append(h('b', t ? `bha-tiername is-grade-${tierGrade(t.tier)}` : '', `${i + 1}칸 · ${t?.name ?? dId}`), ...(t ? [' ', tierChip(t)] : []), ` — ${t ? detachEffectText(t) : ''} · ${shop}`, ' ');
       const out = button({ label: '빼기', size: 'small', disabled: locked !== null, onClick: () => { if (unequipTrait(save, dId)) changed(); } });
       out.dataset.act = 'detach-out';
       p.append(out);
@@ -59,9 +60,9 @@ export function abilitySlotsBlock(faction: FactionConfig, save: SaveData, change
         const put = button({ label: '끼우기', size: 'small', disabled: locked !== null, onClick: () => pickDialog({
           title: '탈착 특성 끼우기',
           body: `${i + 1}칸에 끼울 특성을 고르세요.`,
-          options: spare.map((sid) => {
+          options: [...spare].sort((a, b) => getDetachTrait(b)!.tier - getDetachTrait(a)!.tier).map((sid) => {
             const t = getDetachTrait(sid)!;
-            return { key: sid, label: `${t.name} · ${detachEffectText(t)}`, onPick: () => { if (equipTrait(save, sid)) changed(); } };
+            return { key: sid, label: `${t.name} · ${detachEffectText(t)}`, lead: tierChip(t), onPick: () => { if (equipTrait(save, sid)) changed(); } };
           }),
         }) });
         put.dataset.act = 'detach-in';

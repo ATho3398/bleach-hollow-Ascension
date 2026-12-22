@@ -1,5 +1,6 @@
 // 전투에 넣는 값의 구조 — CombatParams·블록·키트·자세·몸동작·패시브 타입
 
+import { type DetachCombat } from '../detachFx';
 import type { AttackCategory, ChainBonus, SkillRole, StatId, Stats } from '../../../data/schema';
 import type { PhysAbilityEffect, PhysBlockEffect } from '../../../data/evolution/physBlocks';
 import type { PetBuffSpec, PetTraitSum } from '../../pet';
@@ -294,6 +295,8 @@ export interface CombatParams {
   evo?: EvoParams | null;
   /** 4단계 특성 풀 시뮬레이션 (trait-sim-1204, 초안 — 게임에는 아직 없음): 효과 목록·전투 밖 조건. 없으면 없음 */
   trait4?: Trait4Params | null;
+  /** 뽑기 상점 탈착 특성의 조건부 효과 (GDD 5-6, detachFx.ts). 없으면 옛 전투 그대로 */
+  detach?: DetachCombat | null;
 }
 
 /** 초월자 전용 블록 하나 (GDD 12-4 v6.048, C.441 — src/engine/transcendKit.ts 가 데이터 + 수치 + 강화로 만든다). 엔진은 장치만 본다:

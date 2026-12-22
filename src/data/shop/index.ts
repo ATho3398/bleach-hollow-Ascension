@@ -18,7 +18,11 @@ export const GOLD_KINDS = ['food', 'calm', 'wake', 'medicine', 'battle', 'traini
 /** 뽑기 상점(옛 이름 가챠 상점) 품목 (C.662, 사용자 2026-12-05 "특성 상점을 가챠 상점으로 바꾸고 특성도 뽑기로" · "타일, 특성도 가챠샵에 넣으면 됨"): 뽑기 종류. 새 뽑기 = 여기 kind 하나 + items.json 한 줄 */
 export const GACHA_KINDS: readonly GoldKind[] = ['tileDraw', 'traitDraw', 'engraveDraw', 'petTraitDraw'];
 /** 뽑기 화면 모양 (gacha.json, C.931): 배너 아이콘 · 장면 가운데 그림 키와 크기(px) · 배경 그림에서 보일 자리(%) */
-export interface GachaLook { icon: string; art: string; size: number; bg: { x: number; y: number } }
+export interface GachaLook { icon: string; art: string; size: number; bg: { x: number; y: number }; /** 티어 없는 뽑기의 구슬 (GDD 5-3) */ ball?: GachaBall }
+/** 가라퐁 구슬 티어 (사용자 2026-12-22 "구슬 색깔별로"): 1 흰 · 2 파랑 · 3 보라 · 4 금 */
+export type GachaBall = 1 | 2 | 3 | 4;
+export const GACHA_BALL_TILE_GROUPS = gachaRaw.ballTileGroups as Record<string, GachaBall>;
+export const GACHA_BALL_GRADES = gachaRaw.ballGrades as Record<string, GachaBall>;
 export const GACHA_LOOKS = gachaRaw.kinds as Record<string, GachaLook>;
 /** 펫 공통 특성 아이콘: 속성 피해 = 속성 로고(없으면 elem), 나머지 = 종류 id 그대로 */
 export const PET_TRAIT_ICONS = gachaRaw.petTraitIcons as Record<string, string>;

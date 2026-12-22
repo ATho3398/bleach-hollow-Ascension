@@ -80,11 +80,11 @@ const lo = (slots = 1): AbilityLoadout => ({ ...newAbilityLoadout(), slots });
 
 describe('150장 4 처음 품목 4개 (provisional)', () => {
   it('날 세우기·단단한 껍질·질긴 몸·집중 — 가격·효과는 balance.ts', () => {
-    expect(DETACH_TRAITS.map((t) => [t.id, t.name, t.price])).toEqual([
+    expect(DETACH_TRAITS.slice(0, 4).map((t) => [t.id, t.name, t.price])).toEqual([
       ['sharpen', '날 세우기', 20000], ['shell', '굳은 피부', 20000], ['tough', '질긴 몸', 22500], ['focus', '집중', 22500], // C.915 ×25
     ]);
-    expect(DETACH_TRAITS.map(detachEffectText)).toEqual(['주는 피해 +5%', '받는 피해 −5%', '최대 체력 +8%', '블록 치명 확률 +5%p']); // C.753 (옛 기대 '블록 치명 +5%p')
-    expect(BALANCE.provisional.traitShop.tough!.maxHp).toBe(0.08);
+    expect(DETACH_TRAITS.slice(0, 4).map(detachEffectText)).toEqual(['주는 피해 +4%', '받는 피해 −5%', '최대 체력 +5%', '블록 치명 확률 +10%p']); // 특성 16개(1티어 4개, GDD 5-6 — 봇 측정으로 수치 맞춤) · C.753 (옛 기대 '블록 치명 +5%p')
+    expect(BALANCE.provisional.traitShop.tough!.maxHp).toBe(0.05);
   });
 });
 
@@ -164,10 +164,10 @@ describe('150장 4 전투에 실림', () => {
     s.evolution.abilities!.detached = ['sharpen', 'shell', 'tough', 'focus'];
     const p: Record<string, any> = {};
     applyEvolutionToParams(p, s.evolution, 'hollow');
-    expect(p.abilityEffects.mutation).toEqual({ dealt: 0.05, taken: 0.05 });
+    expect(p.abilityEffects.mutation).toEqual({ dealt: 0.04, taken: 0.05 });
     const hp0 = base.playerMaxHp ?? BALANCE.provisional.combat.playerMaxHp;
-    expect(p.playerMaxHp).toBeCloseTo(hp0 * 1.08);
-    expect(p.blockCritChance).toBeCloseTo((base.blockCritChance ?? BALANCE.provisional.combat.blockCritChance) + 0.05);
+    expect(p.playerMaxHp).toBeCloseTo(hp0 * 1.05);
+    expect(p.blockCritChance).toBeCloseTo((base.blockCritChance ?? BALANCE.provisional.combat.blockCritChance) + 0.1);
     // C.529 (GDD 7-4 v6.184): 집중 블록 치명은 상한을 올리지 않는다 — 상한 돌파는 물 치명 특성·물 속성 진화체 능력만 (옛: 상한도 +5%p)
     expect(p.blockCritChanceMax ?? BALANCE.provisional.combat.blockCritChanceMax).toBeCloseTo(base.blockCritChanceMax ?? BALANCE.provisional.combat.blockCritChanceMax);
   });

@@ -3,7 +3,7 @@
 // 사망·퇴화·단계 스킵은 없다. 진화는 둥지로 돌아올 때 자동으로 일어난다(원정 중에는 일어나지 않는다).
 
 import { combatKitOf, type KitState } from '../transcendKit';
-import { detachedOf, detachTotals } from '../traitShop';
+import { detachedOf, detachTotals, type DetachTotals } from '../traitShop';
 import { BALANCE } from '../../config/balance';
 import { combosAtTier, FORM_TABLE, formHasUniqueRelease, formName, formRelease, getForm, tryGetForm } from '../../data/evolution';
 import { distribute, failLineTotal } from '../../data/evolution/generate';
@@ -764,6 +764,7 @@ export function applyEvolutionToParams(params: Partial<CombatParams>, stat: Evol
     params.liberationChainSpeed = 1;
     params.liberationStatMultiplier = 1;
   }
+  params.detach = null; // 끼운 탈착 특성이 없으면 조건부 효과 없음 (같은 params 를 다시 쓸 때 남지 않게)
   applyDetachedTraits(params, detachedOf(e.abilities));
   applyTraitTotals(params, transcendentTraitEffects(stat).totals);
   // 초월자 전용 블록 (GDD 12-4 v6.048, C.441): '초월자' 기반이면 일반 블록(기본·흡수·물공·콤보) 대신 전용 블록만 + 기본 회피율 + 해방 수치 = 진화체 만해와 같음
@@ -836,8 +837,9 @@ export function applyDetachedTraits(params: Partial<CombatParams>, ids: readonly
   applyTraitTotals(params, detachTotals(ids));
 }
 
-/** 탈착 특성 모양 수치를 전투 파라미터에 (탈착 특성·초월 특성 공용): 주는/받는 피해(변이의 기운 자리에 더함) · 최대 체력 · 블록 치명(상한 70% 안 — 돌파는 물 치명 특성·지정 진화체만, GDD 7-4 v6.182 C.529) */
-export function applyTraitTotals(params: Partial<CombatParams>, t: { dealt: number; taken: number; maxHp: number; blockCrit: number }): void {
+/** 탈착 특성 모양 수치를 전투 파라미터에 (탈착 특성·초월 특성 공용): 주는/받는 피해(변이의 기운 자리에 더함) · 최대 체력 · 블록 치명(상한 70% 안 — 돌파는 물 치명 특성·지정 진화체만, GDD 7-4 v6.182 C.529)
+ *  · 공격속도·블록속도(노력치 밖 몫 — 최종 상한은 그대로) · 조건부 효과(params.detach, GDD 5-6 → combat/detachFx.ts) */
+export function applyTraitTotals(params: Partial<CombatParams>, t: Pick<DetachTotals, 'dealt' | 'taken' | 'maxHp' | 'blockCrit'> & Partial<DetachTotals>): void {
   if (t.dealt || t.taken) {
     const fx = { ...(params.abilityEffects ?? {}) };
     fx.mutation = { dealt: (fx.mutation?.dealt ?? 0) + t.dealt, taken: (fx.mutation?.taken ?? 0) + t.taken };
@@ -847,6 +849,9 @@ export function applyTraitTotals(params: Partial<CombatParams>, t: { dealt: numb
   if (t.blockCrit) {
     params.blockCritChance = (params.blockCritChance ?? BALANCE.provisional.combat.blockCritChance) + t.blockCrit;
   }
+  if (t.aspd) params.attackSpeedMultiplier = (params.attackSpeedMultiplier ?? 1) * (1 + t.aspd);
+  if (t.bspd) params.blockSpawnMultiplier = (params.blockSpawnMultiplier ?? 1) * (1 + t.bspd);
+  if (t.combat && Object.keys(t.combat).length > 0) params.detach = { ...t.combat };
 }
 
 /** 레스렉시온/만해(고유 해방)를 쓸 수 있는가 (GDD 126장 3): 아란칼화 / 만해 구상화를 깬 생 */

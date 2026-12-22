@@ -64,6 +64,8 @@ export const ECONOMY = {
     /** 뽑기 상점 (C.662, 사용자 2026-12-05 "특성 상점을 가챠 상점으로 바꾸고 특성도 뽑기로", provisional): 특성 뽑기 한 번 골드 — 아직 없는 탈착 특성 중 고르게 무작위 1개 */
   gacha: {
     traitDrawPrice: 100000,
+    /** 특성 뽑기 티어 확률(%) 1~4 (GDD 5-6, 사용자 2026-12-22, provisional): 다 모은 티어의 몫은 남은 티어에 비율대로 */
+    traitTiers: { 1: 60, 2: 27, 3: 11, 4: 2 } as Record<number, number>,
     /** 각인석 뽑기 (C.931, GDD 5-3 v6.649 — 사용자 2026-12-22 "각인석 뽑기 추가", provisional): 1회 값 · 등급 확률(%). 효과 6종은 같은 확률 */
       engraveDraw: { price: 100000, grades: { normal: 70, rare: 22, epic: 7, legendary: 1 } as Record<string, number> },
     /** 펫 공통 특성 뽑기 (GDD 5-3 — 사용자 2026-12-22 "펫 공통특성도 가챠상점에 추가해. 1뽑 1만원으로"): 1회 값. 종류는 같은 확률, 가진 종류 = 강화 +1, +10 인 종류는 빠짐(provisional) */
@@ -71,12 +73,30 @@ export const ECONOMY = {
     /** 뽑기 종류(품목 kind) → 내는 재화. 'gold' = 골드 · 'jade' = 영옥 — 여기만 바꾸면 값·부족 문구·차감·기록이 따라간다 (C.931) */
     currency: { tileDraw: 'gold', traitDraw: 'gold', engraveDraw: 'gold', petTraitDraw: 'gold' } as Record<string, 'gold' | 'jade'>,
   },
+  /** 탈착 특성 16개 수치 (GDD 5-6, 사용자 2026-12-22 티어 4개 — 구성 확정·수치 provisional). price = 판매가 기준값(뽑기 값은 gacha.traitDrawPrice).
+   *  조건부 효과 모양 = src/engine/combat/detachFx.ts DetachCombat. 측정 = scripts/detach-sim.ts */
   traitShop: {
-    sharpen: { price: 20000, dealt: 0.05 },
+    // 1티어
+    sharpen: { price: 20000, dealt: 0.04 },
     shell: { price: 20000, taken: 0.05 },
-    tough: { price: 22500, maxHp: 0.08 },
-    focus: { price: 22500, blockCrit: 0.05 },
-  } as Readonly<Record<string, { price: number; dealt?: number; taken?: number; maxHp?: number; blockCrit?: number }>>,
+    tough: { price: 22500, maxHp: 0.05 },
+    focus: { price: 22500, blockCrit: 0.1 },
+    // 2티어
+    quickhand: { price: 40000, aspd: 0.15 },
+    quickflow: { price: 40000, bspd: 0.13 }, // 생성 간격이 0.1초 단위라 10~12% 는 결과가 같다
+    biggame: { price: 40000, strong: 0.07 },
+    opener: { price: 40000, opener: { seconds: 8, dealt: 0.17 } },
+    // 3티어
+    chainup: { price: 80000, chain3: 0.3 },
+    vital: { price: 80000, critDmg: 0.5 },
+    sidestep: { price: 80000, evade: 0.15 },
+    holdout: { price: 80000, lowTaken: { below: 0.4, cut: 0.22 } },
+    // 4티어
+    endless: { price: 160000, flow: { every: 3 } },
+    firststrike: { price: 160000, first: { mult: 1.5 } },
+    perfect: { price: 160000, dealt: 0.07, taken: 0.07 },
+    brink: { price: 160000, brink: { below: 0.6 } },
+  } as Readonly<Record<string, import('../../engine/traitShop').DetachNums>>,
   /** 새 세이브 가방 시작 소모품 (GDD 134장 1, C.211): 빈사 구급상자 3개. 튜토리얼 회복 안내 구급상자는 따로 1개(recoverTutorial) — 안내가 끝나면 이 수만큼 남는다. 진행 중 세이브엔 소급 안 함 */
   // C.223 (GDD 145장 3): + 체력 회복 물건 반창고 3·붕대 2·회복약 1 (원정·전투 중에 쓴다)
   // C.406 (GDD 241-C 5): 상태이상 치료제 각 3개 — 구급상자 3(그대로) + 링거 3 · 에너지 드링크 3

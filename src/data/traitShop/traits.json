@@ -1,9 +1,21 @@
 {
-  "_comment": "특성 상점 탈착 특성 (GDD 150장 4, C.227, provisional — 사용자 초안 오면 교체). 이름만 — 가격·효과 수치는 src/config/balance.ts provisional.traitShop. 종족 공통",
+  "_comment": "뽑기 상점 탈착 특성 16개 (GDD 5-6, 사용자 2026-12-22 티어 4개·구성 확정). 이름·티어만 — 효과 수치는 src/config/balance.ts provisional.traitShop, 티어 확률은 provisional.gacha.traitTiers. tier 1~4 = 노말·레어·영웅·전설 색. 종족 공통",
   "traits": [
-    { "id": "sharpen", "name": "날 세우기" },
-    { "id": "shell", "name": "굳은 피부" },
-    { "id": "tough", "name": "질긴 몸" },
-    { "id": "focus", "name": "집중" }
+    { "id": "sharpen", "name": "날 세우기", "tier": 1 },
+    { "id": "shell", "name": "굳은 피부", "tier": 1 },
+    { "id": "tough", "name": "질긴 몸", "tier": 1 },
+    { "id": "focus", "name": "집중", "tier": 1 },
+    { "id": "quickhand", "name": "빠른 손", "tier": 2 },
+    { "id": "quickflow", "name": "빠른 흐름", "tier": 2 },
+    { "id": "biggame", "name": "큰 사냥감", "tier": 2 },
+    { "id": "opener", "name": "선제공격", "tier": 2 },
+    { "id": "chainup", "name": "연쇄", "tier": 3 },
+    { "id": "vital", "name": "급소", "tier": 3 },
+    { "id": "sidestep", "name": "잔걸음", "tier": 3 },
+    { "id": "holdout", "name": "버티기", "tier": 3 },
+    { "id": "endless", "name": "끝없는 흐름", "tier": 4 },
+    { "id": "firststrike", "name": "첫 일격", "tier": 4 },
+    { "id": "perfect", "name": "완성된 몸", "tier": 4 },
+    { "id": "brink", "name": "벼랑 끝", "tier": 4 }
   ]
 }

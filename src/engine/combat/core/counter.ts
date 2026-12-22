@@ -11,10 +11,11 @@ import { strike } from './hits';
 /** 회피 (GDD 101장 4번, 폭주): 적 공격 한 번을 통째로 피했는가. 피했으면 'evade' 이벤트 (확률 0 이면 난수를 쓰지 않는다) */
 export function evaded(s: CombatState): boolean {
   if (kitBare(s)) return false; // 융합 중 회피 없음 (GDD 12-4 v6.052)
-  if (s.params.evadeChance <= 0) return false;
+  const chance = s.params.evadeChance + (s.params.detach?.evade ?? 0); // 탈착 특성 회피는 폭주·장비 회피와 더한다
+  if (chance <= 0) return false;
   // PRD (GDD 7-4 v6.360): 회피도 횟수로 — 판정 확률 = C(회피 확률) × (안 피한 횟수 + 1)
   const prd = (s.prd ??= newPrdCounters());
-  const r = prdRoll(prd.evade, s.params.evadeChance, () => nextFloat(s.rng));
+  const r = prdRoll(prd.evade, chance, () => nextFloat(s.rng));
   prd.evade = r.fails;
   if (!r.hit) return false;
   s.evades = (s.evades ?? 0) + 1;

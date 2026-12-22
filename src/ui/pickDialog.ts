@@ -9,6 +9,8 @@ export interface PickOption {
   /** data-pick 값 (캡처·테스트용) */
   key: string;
   onPick: () => void;
+  /** 글 앞에 붙는 표시 (탈착 특성 등급 칩) */
+  lead?: HTMLElement;
 }
 
 /** 고르기 창을 연다. 돌려주는 함수는 고르지 않고 닫는다 */
@@ -36,6 +38,7 @@ export function pickDialog(o: { title: string; body: string; options: readonly P
   const btns = o.options.map((op) => {
     const b = button({ label: op.label.replace(/ · /g, '\u00a0· '), onClick: () => { close(); op.onPick(); } }); // 점은 앞 글에 붙여 둘째 줄이 '·'로 시작하지 않게 (C.770 UI 전수조사)
     b.dataset.pick = op.key;
+    if (op.lead) b.prepend(op.lead);
     return b;
   });
   list.append(...btns, button({ label: '닫기', onClick: close }));

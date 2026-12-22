@@ -88,7 +88,7 @@ describe('상세 확률', () => {
   it('특성: 가진 것 0%, 나머지 합 100% · 각인석: 등급표 = 가중치, 효과 이름에 수치 없음', () => {
     const s = open();
     s.shared.traits = ['tough'];
-    const t = gachaOdds(s, 'gacha-trait')[0]!.rows;
+    const t = gachaOdds(s, 'gacha-trait').flatMap((x) => x.rows); // 표 = 티어마다 하나 (GDD 5-6)
     expect(sum(t)).toBeCloseTo(1, 9);
     expect(t.filter((r) => r.p === 0)).toHaveLength(1);
     const [grade, fx] = gachaOdds(s, ID);

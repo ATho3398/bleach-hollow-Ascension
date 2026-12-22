@@ -1,5 +1,6 @@
 // 한 틱 진행 — advanceTick·step·replayCombat
 
+import { detachBrink } from '../detachFx';
 import { hasSpecialActions } from '../../../data/enemies';
 import { uniqueTick } from '../legendUnique';
 import { t4FoeIntervalMult, t4FoeStunned, t4ShieldExpire, t4SpawnMult, t4Tick } from '../trait4';
@@ -12,7 +13,7 @@ import { enemyAttackCat, enemyDamage, enemyElements, enemyMatchup, guardReductio
 import { setInputTickLead } from './tickLead';
 import { endLiberation } from './gauge';
 import { dealDamage, landDueHits, strike, takeDamage } from './hits';
-import { spawnFromTable, spawnOwnBlock } from './spawns';
+import { grantExtraBlocks, spawnFromTable, spawnOwnBlock } from './spawns';
 import { evaded } from './counter';
 import { kitDrainSpend } from './kit';
 import { drawOverheld, stanceTick } from './stance';
@@ -38,6 +39,7 @@ function advanceTick(s: CombatState): void {
   const cineHold = kitCineOn(s);
   if (s.guard.ticks > 0 && --s.guard.ticks === 0) s.guard.reflect = 0;
   if (s.t4) { t4Tick(s); t4ShieldExpire(s); }
+  if (s.detach) detachBrink(s, () => grantExtraBlocks(s, p.trayCapacity));
   if (s.stunTicks && s.stunTicks > 0) s.stunTicks--;
   stanceTick(s);
   if (s.status !== 'playing') return;

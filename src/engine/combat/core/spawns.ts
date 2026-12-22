@@ -20,6 +20,24 @@ export function spawnOwnBlock(s: CombatState): boolean {
   return !!own?.source && spawn(s, 'skill', own.source.id, own.family);
 }
 
+/** 끝없는 흐름의 고유 블록 1개: 고유(전용) 블록(spawnOwnBlock — 전설 향전의 발톱과 같은 길) / 그게 없으면 물리 고유 블록 · 1번 칸 장착 블록 / 그것도 없으면 평소 출현표(폭주 빼고). 만든 블록엔 flow 표시 */
+export function spawnFlowBlock(s: CombatState): boolean {
+  if (s.tray.length >= s.params.trayCapacity) return false;
+  const p = s.params;
+  const uid = s.nextUid;
+  const fb = p.formBlock;
+  let ok = spawnOwnBlock(s);
+  if (!ok && !p.kit) {
+    const own = p.skills[0];
+    if (fb?.element === null) ok = spawn(s, 'skill', BASIC_SKILL_ID, fb.family ?? drawPhysFamily(s));
+    else ok = !!own && spawn(s, 'skill', own.id, own.family ?? null);
+  }
+  if (!ok) ok = grantExtraBlocks(s, 1) > 0;
+  const made = s.tray.find((b) => b.uid === uid);
+  if (made) made.flow = true;
+  return ok;
+}
+
 /** 연쇄: 체인 N 을 쓰면 다음 블록이 간격 × perChain × (N−1) 만큼 빨리 */
 export function applyChainHaste(s: CombatState, chain: number): void {
   const h = s.params.abilityEffects.chainHaste;
