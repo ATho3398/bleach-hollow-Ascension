@@ -39,6 +39,8 @@
 | `shinigami-thunder-special-unroe.png` | 48×48 | **운뢰 일섬** — 사신 `t4:thunder:special` 고유 블록 — 먹구름 벼락 + 강철빛 베기. 일러스트 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-unroe` = `lightning/storm-cloud` + `sword-slash` 프레임 18 (색 = PAL.volt) |
 | `hollow-thunder-mixed-jilju.png` | 48×48 | **질주 송곳니** — 호로 `t4:thunder:mixed` 고유 블록 — 송곳니가 돌진 줄기를 물어 닫음 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-jilju` = `custom/bite` + `laser-bolt` 프레임 6 (색 = PAL.volt) |
 | `shinigami-thunder-mixed-bijeon.png` | 48×48 | **비전 섬광** — 사신 `t4:thunder:mixed` 고유 블록 — 45° 금빛 줄기 + 잔전류 | 2026-12-22 "좋다. 일단 다 픽스" | pixelfx `custom/icon-th-s-bijeon` = `projectiles/laser-bolt` 프레임 2 (색 = PAL.volt) |
+| `poison-icon-3-fog.png` | 48×48 | **독 속성 아이콘 후보 ③ 독안개 A** — 퍼졌다 흩어지는 흐릿하고 불규칙한 독 안개(이펙트, 투명 바탕). 쓰임 아직 안 정함 | 2026-12-22 "독안개 둘 다 저장" | pixelfx `custom/icon-poison-el-fog-c`(explosions/smoke-bomb) 프레임 24 (공용 `_po.js`, 색 = PAL.poison) |
+| `poison-icon-3-fog-b.png` | 48×48 | **독 속성 아이콘 후보 ③ 독안개 B** — 녹빛 밤하늘에 여러 겹 독안개가 흘러가고 바닥에 독기가 깔림. 일러스트(칸 꽉 채움). 쓰임 아직 안 정함 | 2026-12-22 "독안개 둘 다 저장" | pixelfx `custom/icon-poison-el-fog-b`(backdrop sky + weather/fog + nature/poison-cloud) 프레임 9 (공용 `_po.js`, 색 = PAL.poison) |
 
 **이름으로 기억한다 (사용자 2026-11-19 "이런식으로 이름으로 기억해놨다가 게임에 넣어")**: 사용자가 그림에 게임 이름(니에블라 등)을 붙여 주면 파일 이름·이 표에 그 이름을 적어 두고, 게임에 넣으라고 할 때 그 이름의 기술·블록에 연결한다. 자세한 그림을 주문받을 때 필요한 정보는 `REQUEST-GUIDE.md`.
 

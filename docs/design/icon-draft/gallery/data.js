@@ -288,6 +288,24 @@ window.ICONS=[
 "how": "pixelfx custom/icon-th-s-bijeon = projectiles/laser-bolt 프레임 2 (색 = PAL.volt)"
 },
 {
+"file": "poison-icon-3-fog.png",
+"src": "icons/poison-icon-3-fog.png",
+"group": "poison",
+"use": "독 속성 아이콘 후보 ③ 독안개 A — 퍼졌다 흩어지는 흐릿하고 불규칙한 독 안개(이펙트, 투명 바탕). 쓰임 아직 안 정함",
+"date": "2026-12-22",
+"quote": "독안개 둘 다 저장",
+"how": "pixelfx custom/icon-poison-el-fog-c(explosions/smoke-bomb) 프레임 24 (공용 _po.js, 색 = PAL.poison)"
+},
+{
+"file": "poison-icon-3-fog-b.png",
+"src": "icons/poison-icon-3-fog-b.png",
+"group": "poison",
+"use": "독 속성 아이콘 후보 ③ 독안개 B — 녹빛 밤하늘에 여러 겹 독안개가 흘러가고 바닥에 독기가 깔림. 일러스트(칸 꽉 채움). 쓰임 아직 안 정함",
+"date": "2026-12-22",
+"quote": "독안개 둘 다 저장",
+"how": "pixelfx custom/icon-poison-el-fog-b(backdrop sky + weather/fog + nature/poison-cloud) 프레임 9 (공용 _po.js, 색 = PAL.poison)"
+},
+{
 "file": "earth-icon-1-spike.png",
 "src": "draft/earth/earth-icon-1-spike.png",
 "group": "draft-earth",
@@ -1256,6 +1274,166 @@ window.ICONS=[
 "quote": "",
 "how": "custom/icon-hd-st-s-jeongsim",
 "path": "docs/design/icon-draft/hidden-a/png/hidden-st-s-jeongsim.png"
+},
+{
+"file": "hunter-h-sanyang.png",
+"src": "draft/hidden-b/hunter-h-sanyang.png",
+"group": "draft-hidden-b",
+"use": "사냥 할퀴기 — 호로 고유 블록 · melee/claw-swipe 핏빛 발톱 + impacts/crit-hit 표식 섬광",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd2-hunter-h-sanyang",
+"path": "docs/design/icon-draft/hidden-b/png/hunter-h-sanyang.png"
+},
+{
+"file": "hunter-s-pyosik.png",
+"src": "draft/hidden-b/hunter-s-pyosik.png",
+"group": "draft-hidden-b",
+"use": "표식 주먹 — 사신 고유 블록 · custom/fist 주먹 + impacts/crit-hit 과녁 고리",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd2-hunter-s-pyosik",
+"path": "docs/design/icon-draft/hidden-b/png/hunter-s-pyosik.png"
+},
+{
+"file": "hunter-h-casador.png",
+"src": "draft/hidden-b/hunter-h-casador.png",
+"group": "draft-hidden-b",
+"use": "카사도르 — 호로 해방 · weather/clouds 달밤 + melee/scythe-reap 목을 거두는 핏빛 낫",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd2-hunter-h-casador",
+"path": "docs/design/icon-draft/hidden-b/png/hunter-h-casador.png"
+},
+{
+"file": "hunter-s-chuseong.png",
+"src": "draft/hidden-b/hunter-s-chuseong.png",
+"group": "draft-hidden-b",
+"use": "추성 (만해 추성낙월) — 사신 해방 · weather/shooting-stars 별이 지는 쪽으로 + arcane/star-fall",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd2-hunter-s-chuseong",
+"path": "docs/design/icon-draft/hidden-b/png/hunter-s-chuseong.png"
+},
+{
+"file": "fail-h-jichin.png",
+"src": "draft/hidden-b/fail-h-jichin.png",
+"group": "draft-hidden-b",
+"use": "지친 할퀴기 — 호로 고유 블록 · melee/claw-swipe 힘 빠진 잿빛 발톱 + status/sleep",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd2-fail-h-jichin",
+"path": "docs/design/icon-draft/hidden-b/png/fail-h-jichin.png"
+},
+{
+"file": "fail-s-heotson.png",
+"src": "draft/hidden-b/fail-s-heotson.png",
+"group": "draft-hidden-b",
+"use": "헛손질 — 사신 고유 블록 · melee/sword-slash 잿빛 헛베기 + status/confused",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd2-fail-s-heotson",
+"path": "docs/design/icon-draft/hidden-b/png/fail-s-heotson.png"
+},
+{
+"file": "fail-h-arapo.png",
+"src": "draft/hidden-b/fail-h-arapo.png",
+"group": "draft-hidden-b",
+"use": "아라포 — 호로 해방(뒤엉켜라) · nature/root-snare 잿빛 엉킨 뿌리",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd2-fail-h-arapo",
+"path": "docs/design/icon-draft/hidden-b/png/fail-h-arapo.png"
+},
+{
+"file": "fail-s-dundo.png",
+"src": "draft/hidden-b/fail-s-dundo.png",
+"group": "draft-hidden-b",
+"use": "둔도 — 사신 해방(그래도 휘둘러라) · backdrop sky·ground + melee/heavy-cleave 녹슨 무딘 칼",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd2-fail-s-dundo",
+"path": "docs/design/icon-draft/hidden-b/png/fail-s-dundo.png"
+},
+{
+"file": "complete-h-arco.png",
+"src": "draft/hidden-b/complete-h-arco.png",
+"group": "draft-hidden-b",
+"use": "아르코이리스 — 호로 해방(무지개) · backdrop sky + weather/aurora 세 겹(빨강·초록·파랑)",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd2-complete-h-arco",
+"path": "docs/design/icon-draft/hidden-b/png/complete-h-arco.png"
+},
+{
+"file": "complete-s-mangyeong.png",
+"src": "draft/hidden-b/complete-s-mangyeong.png",
+"group": "draft-hidden-b",
+"use": "만화경 (만해 천변만화경) — 사신 해방 · holy/sunburst 무지개빛 12갈래 빛살",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd2-complete-s-mangyeong",
+"path": "docs/design/icon-draft/hidden-b/png/complete-s-mangyeong.png"
+},
+{
+"file": "complete-h-4el.png",
+"src": "draft/hidden-b/complete-h-4el.png",
+"group": "draft-hidden-b",
+"use": "4속성 (호로) — water/water-orb 네 개 — 불·물·흙·뇌 구슬",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd2-complete-h-4el",
+"path": "docs/design/icon-draft/hidden-b/png/complete-h-4el.png"
+},
+{
+"file": "complete-s-4el.png",
+"src": "draft/hidden-b/complete-s-4el.png",
+"group": "draft-hidden-b",
+"use": "4속성 (사신) — projectiles/laser-bolt 네 줄기 칼빛이 한 점에서 엇갈림 — 불·물·흙·뇌",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd2-complete-s-4el",
+"path": "docs/design/icon-draft/hidden-b/png/complete-s-4el.png"
+},
+{
+"file": "void-h-nada.png",
+"src": "draft/hidden-b/void-h-nada.png",
+"group": "draft-hidden-b",
+"use": "나다 — 호로 해방(무) · shadow/void-orb 먹빛 — 모든 걸 삼키는 구멍",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd2-void-h-nada",
+"path": "docs/design/icon-draft/hidden-b/png/void-h-nada.png"
+},
+{
+"file": "void-s-gonghwa.png",
+"src": "draft/hidden-b/void-s-gonghwa.png",
+"group": "draft-hidden-b",
+"use": "공화 (만해 적화) — 사신 해방(空花) · weather/clouds 달밤 + weather/cherry-blossoms 잿빛 꽃잎",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd2-void-s-gonghwa",
+"path": "docs/design/icon-draft/hidden-b/png/void-s-gonghwa.png"
+},
+{
+"file": "void-h-jeongmak.png",
+"src": "draft/hidden-b/void-h-jeongmak.png",
+"group": "draft-hidden-b",
+"use": "허무 (호로) · 적막 — 허무→적막 블록 · spawn/disintegrate 흩어져 사라지는 형체",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd2-void-h-jeongmak",
+"path": "docs/design/icon-draft/hidden-b/png/void-h-jeongmak.png"
+},
+{
+"file": "void-s-jeokhwa.png",
+"src": "draft/hidden-b/void-s-jeokhwa.png",
+"group": "draft-hidden-b",
+"use": "허무 (사신) — nature/healing-bloom 빛 빠진 잿빛 꽃 — 피었다 흩어짐",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd2-void-s-jeokhwa",
+"path": "docs/design/icon-draft/hidden-b/png/void-s-jeokhwa.png"
 },
 {
 "file": "item-onigiri.png",

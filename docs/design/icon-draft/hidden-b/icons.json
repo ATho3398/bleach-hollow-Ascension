@@ -1,0 +1,162 @@
+[
+ {
+  "id": "hunter-h-sanyang",
+  "group": "사냥꾼",
+  "name": "사냥 할퀴기",
+  "kind": "effect",
+  "note": "호로 고유 블록 · melee/claw-swipe 핏빛 발톱 + impacts/crit-hit 표식 섬광",
+  "fx": "custom/icon-hd2-hunter-h-sanyang",
+  "frame": 3,
+  "fixed": false
+ },
+ {
+  "id": "hunter-s-pyosik",
+  "group": "사냥꾼",
+  "name": "표식 주먹",
+  "kind": "effect",
+  "note": "사신 고유 블록 · custom/fist 주먹 + impacts/crit-hit 과녁 고리",
+  "fx": "custom/icon-hd2-hunter-s-pyosik",
+  "frame": 2,
+  "fixed": false
+ },
+ {
+  "id": "hunter-h-casador",
+  "group": "사냥꾼",
+  "name": "카사도르",
+  "kind": "illust",
+  "note": "호로 해방 · weather/clouds 달밤 + melee/scythe-reap 목을 거두는 핏빛 낫",
+  "fx": "custom/icon-hd2-hunter-h-casador",
+  "frame": 6,
+  "fixed": false
+ },
+ {
+  "id": "hunter-s-chuseong",
+  "group": "사냥꾼",
+  "name": "추성 (만해 추성낙월)",
+  "kind": "illust",
+  "note": "사신 해방 · weather/shooting-stars 별이 지는 쪽으로 + arcane/star-fall",
+  "fx": "custom/icon-hd2-hunter-s-chuseong",
+  "frame": 6,
+  "fixed": false
+ },
+ {
+  "id": "fail-h-jichin",
+  "group": "실패형",
+  "name": "지친 할퀴기",
+  "kind": "effect",
+  "note": "호로 고유 블록 · melee/claw-swipe 힘 빠진 잿빛 발톱 + status/sleep",
+  "fx": "custom/icon-hd2-fail-h-jichin",
+  "frame": 12,
+  "fixed": false
+ },
+ {
+  "id": "fail-s-heotson",
+  "group": "실패형",
+  "name": "헛손질",
+  "kind": "effect",
+  "note": "사신 고유 블록 · melee/sword-slash 잿빛 헛베기 + status/confused",
+  "fx": "custom/icon-hd2-fail-s-heotson",
+  "frame": 12,
+  "fixed": false
+ },
+ {
+  "id": "fail-h-arapo",
+  "group": "실패형",
+  "name": "아라포",
+  "kind": "effect",
+  "note": "호로 해방(뒤엉켜라) · nature/root-snare 잿빛 엉킨 뿌리",
+  "fx": "custom/icon-hd2-fail-h-arapo",
+  "frame": 10,
+  "fixed": false
+ },
+ {
+  "id": "fail-s-dundo",
+  "group": "실패형",
+  "name": "둔도",
+  "kind": "illust",
+  "note": "사신 해방(그래도 휘둘러라) · backdrop sky·ground + melee/heavy-cleave 녹슨 무딘 칼",
+  "fx": "custom/icon-hd2-fail-s-dundo",
+  "frame": 4,
+  "fixed": false
+ },
+ {
+  "id": "complete-h-arco",
+  "group": "4속성형",
+  "name": "아르코이리스",
+  "kind": "illust",
+  "note": "호로 해방(무지개) · backdrop sky + weather/aurora 세 겹(빨강·초록·파랑)",
+  "fx": "custom/icon-hd2-complete-h-arco",
+  "frame": 22,
+  "fixed": false
+ },
+ {
+  "id": "complete-s-mangyeong",
+  "group": "4속성형",
+  "name": "만화경 (만해 천변만화경)",
+  "kind": "effect",
+  "note": "사신 해방 · holy/sunburst 무지개빛 12갈래 빛살",
+  "fx": "custom/icon-hd2-complete-s-mangyeong",
+  "frame": 10,
+  "fixed": false
+ },
+ {
+  "id": "complete-h-4el",
+  "group": "4속성형",
+  "name": "4속성 (호로)",
+  "kind": "effect",
+  "note": "water/water-orb 네 개 — 불·물·흙·뇌 구슬",
+  "fx": "custom/icon-hd2-complete-h-4el",
+  "frame": 12,
+  "fixed": false
+ },
+ {
+  "id": "complete-s-4el",
+  "group": "4속성형",
+  "name": "4속성 (사신)",
+  "kind": "effect",
+  "note": "projectiles/laser-bolt 네 줄기 칼빛이 한 점에서 엇갈림 — 불·물·흙·뇌",
+  "fx": "custom/icon-hd2-complete-s-4el",
+  "frame": 4,
+  "fixed": false
+ },
+ {
+  "id": "void-h-nada",
+  "group": "허무형",
+  "name": "나다",
+  "kind": "effect",
+  "note": "호로 해방(무) · shadow/void-orb 먹빛 — 모든 걸 삼키는 구멍",
+  "fx": "custom/icon-hd2-void-h-nada",
+  "frame": 12,
+  "fixed": false
+ },
+ {
+  "id": "void-s-gonghwa",
+  "group": "허무형",
+  "name": "공화 (만해 적화)",
+  "kind": "illust",
+  "note": "사신 해방(空花) · weather/clouds 달밤 + weather/cherry-blossoms 잿빛 꽃잎",
+  "fx": "custom/icon-hd2-void-s-gonghwa",
+  "frame": 16,
+  "fixed": false
+ },
+ {
+  "id": "void-h-jeongmak",
+  "group": "허무형",
+  "name": "허무 (호로) · 적막",
+  "kind": "effect",
+  "note": "허무→적막 블록 · spawn/disintegrate 흩어져 사라지는 형체",
+  "fx": "custom/icon-hd2-void-h-jeongmak",
+  "frame": 10,
+  "fixed": false
+ },
+ {
+  "id": "void-s-jeokhwa",
+  "group": "허무형",
+  "name": "허무 (사신)",
+  "kind": "effect",
+  "note": "nature/healing-bloom 빛 빠진 잿빛 꽃 — 피었다 흩어짐",
+  "fx": "custom/icon-hd2-void-s-jeokhwa",
+  "frame": 11,
+  "fixed": false
+ }
+]

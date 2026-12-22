@@ -13,7 +13,10 @@ for l in open(f'{REPO}/{BI}/README.md', encoding='utf-8'):
         if f.startswith('block-frame'): g = 'frame'
         elif 'thunder' in f: g = 'thunder'
         elif 'fire' in f: g = 'fire'
-        elif f == 'niebla.png': g = 'water'
+        elif f == 'niebla.png' or 'water' in f: g = 'water'
+        elif 'earth' in f: g = 'earth'
+        elif 'blood' in f: g = 'blood'
+        elif 'poison' in f: g = 'poison'
         else: g = 'basic'
         rows.append(dict(file=f, src=f'icons/{f}', group=g, use=use, date=date, quote=quote[0] if quote else '', how=how))
 # 시안(아직 확정 아님): docs/design/icon-draft/<속성>/icons.json + png/
