@@ -23,6 +23,7 @@ describe('가챠 상점', () => {
   it('특성 뽑기: 아직 없는 특성만, 다 가지면 막힘, 가격 provisional, 런 로그 result = 뽑힌 특성', () => {
     const s = rich();
     const price = BALANCE.provisional.gacha.traitDrawPrice;
+    s.shared.tradeCoins = price * (DETACH_TRAITS.length + 1); // 특성 16개 (GDD 5-6)
     expect(goldRows(s, H).find((r) => r.id === 'gacha-trait')!.price).toBe(price);
     const got: string[] = [];
     for (let i = 0; i < DETACH_TRAITS.length; i++) {
@@ -35,7 +36,7 @@ describe('가챠 상점', () => {
     expect([row.canBuy, row.lock]).toEqual([false, '특성을 다 가졌습니다']);
     expect(buyShopItem(s, H, 'gacha-trait').ok).toBe(false);
     expect(s.runLog.shopPurchases.map((p) => p.result)).toEqual(got);
-    expect(s.shared.tradeCoins).toBe(1e6 - price * DETACH_TRAITS.length);
+    expect(s.shared.tradeCoins).toBe(price);
   });
   it('특성 칸 안내 줄 삭제 · 특성 목록 대신 뽑기', () => {
     const v = readFileSync('src/ui/shopView.ts', 'utf8');

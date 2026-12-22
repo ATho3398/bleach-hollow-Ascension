@@ -29,7 +29,7 @@ import { GEAR_GRADE_NAMES, getGearLegend, type GearGrade } from './data/gear';
 import type { SaveData } from './game';
 import { gainHogyokuMaterial, materialHave } from './engine/hogyokuMaterials';
 import { HOGYOKU_MATERIAL_NAMES, HOGYOKU_TRACK_NAMES } from './data/hogyoku';
-import { DETACH_TRAITS, detachedOf, detachEffectText, equipDetach, getDetachTrait, unequipDetach, detachLock } from './engine/traitShop';
+import { DETACH_TIERS, DETACH_TRAITS, rollDetachTrait, tierGrade, detachedOf, detachEffectText, equipDetach, getDetachTrait, unequipDetach, detachLock } from './engine/traitShop';
 import { skinAllowedNow } from './engine/skinLock';
 import { getFaction, withBaseItemNames } from './data/factions';
 import { fixParticles } from './engine/josa';
@@ -217,7 +217,7 @@ function goldEffect(item: GoldItemDef, kitFaction: FactionConfig): string {
     case 'sortie': return sortieEffectText(item.id);
     case 'specialTicket': return `특수던전 ${item.ticket === 'daily' ? '요일던전' : item.ticket === 'boss' ? '보스전' : '토벌전'} 입장 1번 · 지금 트랙 입장권 +1`;
     case 'evReset': return evItemEffectText(item.id, faction.id);
-    case 'traitDraw': return `아직 없는 특성 1개 무작위 (${DETACH_TRAITS.length}종 중 같은 확률)`;
+    case 'traitDraw': return `아직 없는 특성 1개 · ${DETACH_TIERS.map((t) => `${GEAR_GRADE_NAMES[tierGrade(t)]} ${BALANCE.provisional.gacha.traitTiers[t]}%`).join(' · ')}`;
     case 'engraveDraw': return `각인석 1개 · 효과 ${ENGRAVE_EFFECTS.length}종 중 같은 확률`;
     case 'petTraitDraw': return `펫 공통 특성 1개 무작위 (${PET_TRAIT_KINDS.length}종 중 같은 확률) · 가진 특성은 강화 +1`;
   }
@@ -490,8 +490,7 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
         detail = `${gold.name} 보유 ${save.shared.items[gold.id]}`;
         break;
       case 'traitDraw': {
-        const pool = traitDrawPool(save);
-        const tid = pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))]!;
+        const tid = rollDetachTrait(traitDrawPool(save), rand)!; // 티어 → 그 티어의 남은 특성 (GDD 5-6)
         save.shared.traits.push(tid);
         drawn = tid; // 런 로그 구매 기록 result = 뽑힌 특성 id
         const t = getDetachTrait(tid)!;

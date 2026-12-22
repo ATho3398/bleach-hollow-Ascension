@@ -1,5 +1,6 @@
 // 피해 계산 — 상성·배율·블록 피해·치명타 (체력은 깎지 않는다)
 
+import { detachBlockHit, detachDealtMult, detachTakenMult } from '../detachFx';
 import { BALANCE } from '../../../config/balance';
 import { matchup, weaknessesOf, type Matchup } from '../../../data/elements';
 import type { AttackCategory, ChainBonus, EnemyDef, Stats } from '../../../data/schema';
@@ -221,10 +222,18 @@ export function rollCrit(s: CombatState, who: 'player' | 'enemy', bonus = 0, blo
   return true;
 }
 
+/** 확정 치명 (탈착 특성 '전투 첫 블록'): 굴리지 않고 세기만. 확정도 발동이라 PRD 횟수 0 (GDD 7-4 v6.360). 각본 전투는 치명 없음 */
+function sureCrit(s: CombatState, block: boolean): boolean {
+  if (s.script) return false;
+  s.crits = (s.crits ?? 0) + 1;
+  (s.prd ??= newPrdCounters())[block ? 'blockCrit' : 'basicCrit'] = 0;
+  return true;
+}
+
 /** 내 공격 피해에 치명타를 굴린다: 피해가 있을 때만 */
-function playerCrit(s: CombatState, damage: number, bonus = 0, block = false, evoBonus = 0): { damage: number; crit: boolean } {
-  if (damage <= 0 || !rollCrit(s, 'player', bonus, block, evoBonus)) return { damage, crit: false };
-  const extra = (kitEvadeBuffOn(s) ? s.params.kit!.evadeBuff!.critDamage : 0) + (s.params.evo ? evoStat(s, 'critDmg') + (block ? s.evo?.critDmgNow ?? 0 : 0) : 0) + (s.params.abilityEffects.evoCritDmg ?? 0) + (s.t4 ? t4CritDmgNow(s) : 0); // 회피 치명 버프 치명 피해 +30% (GDD 12-4 v6.066) · 진화체 고유 능력 치명 피해 + (C.499)
+function playerCrit(s: CombatState, damage: number, bonus = 0, block = false, evoBonus = 0, sure = false): { damage: number; crit: boolean } {
+  if (damage <= 0 || !(sure ? sureCrit(s, block) : rollCrit(s, 'player', bonus, block, evoBonus))) return { damage, crit: false };
+  const extra = (kitEvadeBuffOn(s) ? s.params.kit!.evadeBuff!.critDamage : 0) + (s.params.evo ? evoStat(s, 'critDmg') + (block ? s.evo?.critDmgNow ?? 0 : 0) : 0) + (s.params.abilityEffects.evoCritDmg ?? 0) + (s.t4 ? t4CritDmgNow(s) : 0) + (s.params.detach?.critDmg ?? 0); // 회피 치명 버프 치명 피해 +30% (GDD 12-4 v6.066) · 진화체 고유 능력 치명 피해 + (C.499)
   return { damage: damage * (s.params.critMultiplier + extra), crit: true };
 }
 
@@ -254,7 +263,7 @@ export function abilityPowerOf(s: CombatState, block: boolean): number {
   if (a.desperate && hpRatio < a.desperate.below) m *= 1 + a.desperate.bonus;
   if (a.eliteSlayer && (s.enemy.def.class === 'elite' || s.boss)) m *= 1 + a.eliteSlayer;
   if (a.mutation) m *= 1 + a.mutation.dealt;
-  return m;
+  return m * detachDealtMult(s);
 }
 
 /** 내 공격 피해: 특성 배율 → 블록 플레이 보정(GDD 84장 3번, 물공 몸 아님)·평타형 대가(물공 몸, C.142) → 속성 피해(GDD 48장, elements = 공격 속성, 비면 무속성) → 치명타(블록은 치명 가산). 반사·독·공허 블록은 이 길을 지나지 않는다 */
@@ -271,7 +280,8 @@ export function playerHit(s: CombatState, damage: number, block: boolean, elemen
   const masteryMult = p.kit?.mastery && kitMasteryOn(s) && !s.kit?.second ? p.kit.mastery.damageMult : 1;
   // 진화체 고유 능력 주는 피해 + (GDD 8-7 1차, C.499: 화상·호로화 게이지 비례 등)
   const evoDealt = p.evo ? 1 + evoStat(s, 'dealt') : 1;
-  const hit = playerCrit(s, damage * (s.t4 ? t4DealtMult(s, block) : 1) * abilityPowerOf(s, block) * blockMult * physMult * masteryMult * evoDealt * uniqueDealtMult(s, block) * (elem ? 1 + elem.pct / 100 : 1), (blockPlay ? (p.blockPlayCrit ?? 0) : 0) + extraCrit, block, evoCrit);
+  const dt = damage > 0 ? detachBlockHit(s, block) : { mult: 1, crit: false }; // 탈착 특성: 3체인 + · 전투 첫 블록
+  const hit = playerCrit(s, damage * dt.mult * (s.t4 ? t4DealtMult(s, block) : 1) * abilityPowerOf(s, block) * blockMult * physMult * masteryMult * evoDealt * uniqueDealtMult(s, block) * (elem ? 1 + elem.pct / 100 : 1), (blockPlay ? (p.blockPlayCrit ?? 0) : 0) + extraCrit, block, evoCrit, dt.crit);
   return elem ? { ...hit, elem } : hit;
 }
 
@@ -356,7 +366,7 @@ export function enemyDamage(s: CombatState, inAttacks: number, cat: AttackCatego
   const em = enemyMatchup(s);
   const mm = em === 'strong' && p.abilityEffects.noWeak ? 1 : matchupMultiplier(p, em);
   const mutation = 1 - (p.abilityEffects.mutation?.taken ?? 0);
-  return inAttacks * p.playerAttackDamage * jitter * p.damageTakenMultiplier * ratio * mm * p.categoryTaken[cat] * mutation * uniqueTakenMult(s) * (s.t4 ? t4FoeDamageMult(s) : 1);
+  return inAttacks * p.playerAttackDamage * jitter * p.damageTakenMultiplier * ratio * mm * p.categoryTaken[cat] * mutation * uniqueTakenMult(s) * (s.t4 ? t4FoeDamageMult(s) : 1) * detachTakenMult(s);
 }
 
 /** 지금 막기 상태의 경감 (GDD 105장 수정 v5.233): 강공격 = 완전히 막음, 일반 공격 = 경감 없음 */

@@ -1,5 +1,6 @@
 // 전투 중 상태의 구조 — CombatState·CombatEvent·입력·각본·해방·보스 상태 타입
 
+import { type DetachState } from '../detachFx';
 import type { Matchup } from '../../../data/elements';
 import type { ChainBonusKind, EnemyDef, SkillRole, Stats } from '../../../data/schema';
 import type { FinisherKind } from '../../runLog';
@@ -223,6 +224,8 @@ export interface PendingHit {
 export interface CombatState {
   /** 4단계 특성 시뮬레이션 상태 (params.trait4 가 있을 때만) */
   t4?: T4State;
+  /** 탈착 특성 상태 (GDD 5-6) */
+  detach?: DetachState;
   /** 고유 효과 상태 (params.unique 가 있을 때만) */
   ufx?: UniqueState;
   seed: number;

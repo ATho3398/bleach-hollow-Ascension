@@ -1,5 +1,6 @@
 // 전투 만들기 createCombat
 
+import { newDetachState } from '../detachFx';
 import { hasSpecialActions } from '../../../data/enemies';
 import { createRng } from '../../rng';
 import { newPrdCounters } from '../prd';
@@ -29,6 +30,7 @@ export function createCombat(seed: number, setup: CombatSetup): CombatState {
   const playerHp = params.playerMaxHp * (pStats.hp / params.playerRefStat) * params.playerHpScale * evoMaxHpMultOf(params); // 진화체 최대 체력 배율 (C.643 아라포)
   const evo = newEvoState(params);
   const t4 = newT4State(params, seed);
+  const detach = newDetachState(params);
   const ufx = newUniqueState(params, seed);
   const state: CombatState = {
     seed,
@@ -90,6 +92,7 @@ export function createCombat(seed: number, setup: CombatSetup): CombatState {
     ...(params.kit ? { kit: newKitState(params) } : {}),
     ...(evo ? { evo } : {}),
     ...(t4 ? { t4 } : {}),
+    ...(detach ? { detach } : {}),
     ...(ufx ? { ufx } : {}),
   };
   // 진화체 고유 능력 (GDD 8-7 1차, C.499): 고정 특수 블록(바 맨 앞)·전투 시작 규칙

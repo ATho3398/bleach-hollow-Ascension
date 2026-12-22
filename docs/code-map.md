@@ -131,7 +131,7 @@
 
 ## 전투 엔진 — `src/engine/combat/core/` (입구 `src/engine/combat/combat.ts`)
 
-진화체 고유 능력은 `../evoUnique.ts`, 4단계 특성은 `../trait4.ts`, 봇은 `../bot.ts` 그대로.
+진화체 고유 능력은 `../evoUnique.ts`, 4단계 특성은 `../trait4.ts`, 뽑기 상점 탈착 특성의 조건부 효과는 `../detachFx.ts`(측정 `scripts/detach-sim.ts`), 봇은 `../bot.ts` 그대로.
 
 | 고칠 것 | 파일 | 대표 함수 |
 |---|---|---|

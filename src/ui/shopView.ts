@@ -6,6 +6,7 @@ import { itemFlavor } from '../itemDescs';
 import { featureLockScreen } from './bha/lockScreen';
 import { fixParticles } from '../engine/josa';
 import { withBaseItemNames } from '../data/factions';
+import { tierChip } from './bha/traitTier';
 import { detachEffectText, getDetachTrait } from '../engine/traitShop';
 import { equipInventoryItem, evItemBrief, gearKindName, petNoticeOf, unequipInventoryItem } from '../inventory';
 import { engraveEffectText } from '../weapon';
@@ -330,7 +331,8 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     }
     if (e.group === 'food') return foodArt(e.key.slice('food-'.length) as FoodId); // 먹이 그림 (C.741) — 팔기 키 = food-<id>
     if (itemArtSrc(e.key)) return consumableArt(e.key); // 소모품 그림 (C.762) — 팔기 키 = 소모품 id
-    return iconArt(e.group === 'trait' ? 'i-slot' : e.group === 'medicine' ? 'i-heal' : e.group === 'battle' ? 'i-practice' : 'i-rare');
+    if (e.group === 'trait') return gradeArt(iconArt('i-slot'), e.grade ?? 'normal'); // 특성 = 등급 색 (GDD 5-6)
+    return iconArt( e.group === 'medicine' ? 'i-heal' : e.group === 'battle' ? 'i-practice' : 'i-rare');
   };
   const doSell = (e: SellEntry, q: number) => {
     const go = () => {
@@ -342,13 +344,21 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     if (sellNeedsConfirm(e, q)) confirmDialog({ title: `${e.name} ${q}개 판매`, body: `${TRADE_CURRENCY_NAME} +${e.unit * q}. 되돌릴 수 없습니다.`, yes: '판매', no: '아니요', onYes: go });
     else go();
   };
+  /** 특성 상세: 등급 칩 + 효과 한 줄 */
+  const tierLine = (t: NonNullable<ReturnType<typeof getDetachTrait>>): HTMLElement => {
+    const p = h('p', 'bha-small');
+    p.append(tierChip(t), ` ${detachEffectText(t)}`);
+    return p;
+  };
   const openSell = (e: SellEntry) => {
+    const trait = e.group === 'trait' ? getDetachTrait(e.key.slice('trait-'.length)) : undefined;
     const close = itemDialog({
       heading: '판매', name: e.name, flavor: itemFlavor(e.key), // 설명 문구 (C.815)
       desc: `한 개 ${TRADE_CURRENCY_NAME} ${e.unit}. 판 물건은 되돌릴 수 없습니다.`,
       art: sellArt(e), have: `보유 ${e.count}`,
       qty: { max: e.count, ten: true, maxLabel: '전부' },
       lock: e.lock,
+      ...(trait ? { content: [tierLine(trait)] } : {}),
       actions: [{ key: 'sell', variant: 'primary', label: (q) => `${TRADE_CURRENCY_NAME} +${e.unit * q}`, disabled: e.lock !== null, note: e.lock ?? undefined, onClick: (q) => { close(); doSell(e, q); } }],
     });
   };
@@ -418,6 +428,8 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       });
       c.dataset.sell = e.group;
       if (e.grade) c.classList.add(`is-grade-${e.grade}`);
+      const tr = e.group === 'trait' ? getDetachTrait(e.key.slice('trait-'.length)) : undefined;
+      if (tr) c.querySelector('.bha-itemcard__name')?.prepend(tierChip(tr), ' ');
       if (bulk) {
         c.setAttribute('aria-pressed', String(picked));
         if (picked) { const mark = h('span', 'bha-itemcard__pick'); mark.append(icon('i-check')); c.classList.add('is-picked'); c.append(mark); }

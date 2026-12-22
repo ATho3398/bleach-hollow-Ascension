@@ -8,7 +8,7 @@ import { getGoldItem, getWandererItem } from './data/shop';
 import { FOOD_IDS, type FactionConfig, type FoodId } from './engine/faction';
 import { foodTypeOf } from './engine/foodPref';
 import { equippedSlotOf, sellGearItem, sellGold } from './engine/gear';
-import { detachedOf, getDetachTrait } from './engine/traitShop';
+import { detachedOf, getDetachTrait, tierGrade } from './engine/traitShop';
 import type { SaveData } from './game';
 import { BATTLE_ITEM_IDS, CONSUMABLE_IDS, consumableName, gearName, sortedGear } from './inventory';
 import { consumableGroupOf, shopBuyPrice } from './shop';
@@ -86,7 +86,7 @@ export function sellRows(save: SaveData, faction: FactionConfig): SellEntry[] {
   for (const id of save.shared.traits) {
     const t = getDetachTrait(id);
     if (!t || worn.has(id)) continue; // 끼운 특성은 빼고 판다
-    out.push({ key: `trait-${id}`, group: 'trait', name: t.name, count: 1, unit: Math.max(1, Math.floor(t.price * SL.shopRate)), lock: null });
+    out.push({ key: `trait-${id}`, group: 'trait', name: t.name, count: 1, unit: Math.max(1, Math.floor(t.price * SL.shopRate)), grade: tierGrade(t.tier), lock: null });
   }
   return out;
 }
@@ -143,7 +143,7 @@ const BULK_WARN_GRADES = new Set<string>(['epic', 'legendary']);
 
 /** 켠 등급의 물건 키 (판매 불가 줄 제외) */
 export function bulkGradeKeys(rows: readonly SellEntry[], grades: ReadonlySet<string>): string[] {
-  return rows.filter((e) => e.lock === null && e.grade !== undefined && grades.has(e.grade)).map((e) => e.key);
+  return rows.filter((e) => e.lock === null && e.group === 'equipment' && e.grade !== undefined && grades.has(e.grade)).map((e) => e.key);
 }
 
 /** 이 줄을 일괄 판매로 고를 수 있나 */

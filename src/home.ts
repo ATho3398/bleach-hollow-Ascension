@@ -190,7 +190,7 @@ export function statusHitStats(save: SaveData): { basic: HitStatLine; block: Hit
   const both = (p.playerPowerMultiplier ?? 1) * (1 + (a.mutation?.dealt ?? 0));
   const basic = both * (p.attackPowerMultiplier ?? 1) * (1 + (a.basicBonus ?? 0));
   const block = both * (1 + (a.blockPower ?? 0));
-  const critMul = (p.critMultiplier ?? BALANCE.provisional.combat.critMultiplier) + (a.evoCritDmg ?? 0);
+  const critMul = (p.critMultiplier ?? BALANCE.provisional.combat.critMultiplier) + (a.evoCritDmg ?? 0) + (p.detach?.critDmg ?? 0); // 탈착 특성 '급소'
   const x = p.extraDamage ?? BALANCE.provisional.combat.extraDamage;
   const hg = p.hogyokuDamage ?? 0; // 붕옥 데미지 (C.679): 증가 데미지와 따로 한 줄
   return {

@@ -30,6 +30,7 @@ export function useKitBlock(s: CombatState, index: number, kb: CombatKitBlock): 
   }
   const group = kb.solo ? [index] : chainGroup(s.tray, index, s.useChain ?? Math.min(maxChain(p), kb.tiers.length)); // 예약 묶음은 예약한 크기 (C.610)
   const chain = group.length;
+  if (s.detach) s.detach.chain = chain;
   s.tray.splice(group[0]!, chain);
   const id = KIT_TRAIT_PREFIX + kb.id;
   for (let n = 0; n < chain; n++) s.skillsUsed.push(id);
