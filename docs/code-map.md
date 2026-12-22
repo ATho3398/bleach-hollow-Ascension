@@ -195,7 +195,7 @@
 | 회귀 가드 모으기 — 실패·후반 보류·목표 미달(기록), 마지막 판정 출력 | `guards.ts` | failures · lateFail · failAt · reportGuards |
 | 구간 hogyoku — 붕옥 재료 공급 | `hogyoku.ts` | runHogyoku |
 | 구간 ladder · leanings — 스토리 사다리, 적 성향 | `ladder.ts` | runLadder · runLeanings |
-| 구간 story — 스토리 일반·어려움 이어 깨기 승률, 권장 전투력, 탑·요일·보스·토벌·쟁탈전 | `story.ts` | runStory |
+| 구간 story · content — 스토리 일반·어려움 이어 깨기 승률, 권장 전투력, 탑·요일·보스·토벌·쟁탈전 | `story.ts` | runStory · runContent |
 | 밸런스 버전 출력과 구간 소요 시간(stderr) 찍기 | `log.ts` | startLog |
 | --parallel: 구간을 자식 프로세스로 나눠 돌리고 출력을 모은다 | `parallel.ts` | runParallel |
 | 구간 phys — 물공 진화체와 육체 블록 | `phys.ts` | runPhys |

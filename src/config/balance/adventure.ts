@@ -121,11 +121,12 @@ export const ADVENTURE = {
       1: { first: 0.95, last: 0.8, boss: 0.62 }, 2: { first: 0.92, last: 0.74, boss: 0.6 }, 3: { first: 0.92, last: 0.72, boss: 0.58 }, 4: { first: 0.92, last: 0.72, boss: 0.57 },
       5: { first: 0.9, last: 0.72, boss: 0.56 }, 6: { first: 0.9, last: 0.71, boss: 0.55 }, 7: { first: 0.88, last: 0.7, boss: 0.52 }, 8: { first: 0.88, last: 0.68, boss: 0.5 },
     } as Record<number, { first: number; last: number; boss: number }>,
-    /** 스토리 회귀 가드 폭 (C.960, npm run balance -- --only=story, provisional): 봇 24명(스테이지마다 24판)이라 스테이지 하나는 stageTol, 챕터 평균은 chapterTol 안 · 권장 전투력 초록 몸 승률 greenMin 이상 ·
+    /** 스토리 회귀 가드 폭 (C.960, npm run balance -- --only=story,content, provisional): 봇 48명(스테이지마다 48판)이라 스테이지 하나는 stageTol, 챕터 평균은 chapterTol 안 · 권장 전투력 초록 몸 승률 greenMin 이상 ·
      *  content = 다른 콘텐츠 승률 [아래, 위] (보스전·토벌전 = 노멀) · walls = 지금 스펙으로 못 깨는 게 의도인 곳(유하바하·천년혈전·탑 50층 — 50층은 사다리 L13 몸으로 따로 본다) */
     storyGuard: {
       stageTol: { normal: 0.25, hard: 0.25 } as Record<'normal' | 'hard', number>, chapterTol: 0.12, greenMin: 0.7,
-      content: { towerNormal: [0.85, 1], towerElite: [0.5, 0.97], towerBoss: [0.3, 0.85], daily: [0.65, 0.97], boss: [0.3, 0.85], raid: [0.3, 0.85], rank10: [0.6, 0.9], rank: [0.2, 0.8], rank1: [0.2, 0.3] } as Record<string, [number, number]>,
+      // rank1 목표는 20~30%(96명 × 3판 측정 28%). 가드 봇 48명은 표본 오차가 ±6%p 라 15~35% 로 잡는다 — 목표 안인지는 content-sweep --only=rank 96명으로 확인
+      content: { towerNormal: [0.85, 1], towerElite: [0.5, 0.97], towerBoss: [0.3, 0.85], daily: [0.65, 0.97], boss: [0.3, 0.85], raid: [0.3, 0.85], rank10: [0.6, 0.9], rank: [0.2, 0.8], rank1: [0.15, 0.35] } as Record<string, [number, number]>,
       walls: ['br-yhwach', 'raid-tybw', '50'] as readonly string[],
     },
     /** 스토리 스테이지 권장 전투력 (C.960, GDD 6-8, provisional — scripts/story-rec.ts 측정): 이 전투력 이상(초록) = 소모품·펫 없이 첫 시도 승률 70% 이상. 뒤 스테이지일수록 낮아지지 않는다 */
@@ -206,7 +207,7 @@ export const ADVENTURE = {
       rank: { bottomR: 200, topR: 575, topA: 2.6, holderScale: 0.55,
         /** 번호별 추가 배율 [1번 … 10번] (GDD 11-2 상대 규칙, provisional): 규칙마다 어려움이 달라 체력·공격으로 맞춘다 — 번호가 올라갈수록 승률이 내려가게 (scripts/rank-rules-check.ts) */
         rankHp: [0.6, 0.64, 0.91, 1.14, 1.27, 1.59, 2, 1.75, 1.68, 2.05] as readonly number[],
-        rankAttack: [6.71, 4.01, 4.22, 10.76, 6.37, 7.91, 16.88, 8.73, 9.14, 8.01] as readonly number[] },
+        rankAttack: [6.5, 4.01, 4.22, 10.76, 6.37, 7.91, 16.88, 8.73, 9.14, 7.8] as readonly number[] },
       /** 보스전 보스 추가 배율 (사다리 가드): 그랜드 피셔 = 성향 없는 입문 보스라 2단계 몸 노멀 ×1 0% → ×0.6 61% (나머지는 숨은 피해 성향 '문턱 아래 약 30%' 설계 그대로) */
       bossRushScale: { 'br-grand-fisher': 1.99, 'br-byakuya': 1.69, 'br-ulquiorra': 1.23, 'br-aizen': 1.08, 'br-ginjo': 0.89 } as Record<string, number>,
       /** 보스전 보스 공격만 더 곱하는 배율 (C.960, provisional): 체력 = bossRushScale(전투 시간), 승률 = 여기. 없으면 1 */

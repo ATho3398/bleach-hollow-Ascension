@@ -16,7 +16,7 @@ import { runPhys } from './balance/phys';
 import { runDifficulty, runLaps } from './balance/difficulty';
 import { runBranch, runGrounds } from './balance/grounds';
 import { runLadder, runLeanings } from './balance/ladder';
-import { runStory } from './balance/story';
+import { runContent, runStory } from './balance/story';
 import { runHogyoku } from './balance/hogyoku';
 import { reportGuards } from './balance/guards';
 
@@ -47,6 +47,7 @@ runLiberation();
 runBosses();
 runLadder();
 runStory();
+runContent();
 runLeanings();
 runHogyoku();
 reportGuards();
