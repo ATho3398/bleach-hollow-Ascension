@@ -9,7 +9,7 @@ import { tryGetForm } from '../data/evolution';
 import { migrateBuild, migrateEvolution } from '../saveLegacy';
 import { emptyLegacyMatches, emptySlotLog, type RunLog } from '../engine/runLog';
 import { newRankState } from '../engine/rank';
-import { TRANSCENDENTS } from '../data/transcendents';
+import { TRANSCENDENTS, tryGetTranscendent } from '../data/transcendents';
 import { newHelpState, sanitizeHelpState } from '../engine/tutorial';
 import { encodeSave, parseSaveText } from '../saveCodec';
 import { DEFAULT_GROUND_ID } from '../data/grounds';
@@ -23,7 +23,8 @@ import { sanitizeEnemyDex } from '../engine/enemyDex';
 import { newTickets } from '../engine/specialDungeon';
 import { FREE_COSMETICS, skinItemId, type WearCategory } from '../data/shop';
 import { LEGACY_MIGRATION_FLOOR, SAVE_FORMAT_VERSION, SAVE_KEY, saveFormatGate } from './version';
-import type { SaveData, TrackData, WearState } from './types';
+import type { BuildState } from '../engine/absorb';
+import type { SaveData, StrandedTrack, TrackData, WearState } from './types';
 import { isRec } from './util';
 import { earliestStamp, freeCosmeticIds, newHogyokuState, newSharedState, sanitizeBossDex, sanitizeMachine, sanitizeShared } from './account';
 import { allTracks, forEachTrack, sanitizeDifficulty, trackIdOf, trackRulesOf } from './tracks';
@@ -33,7 +34,7 @@ import { sanitizeIdlePending } from './idle';
 import { syncTrackFormMain } from './kit';
 import { checkTrackOpen } from './hogyoku';
 import { checkTitles } from './records';
-import { isTrackShape, repairCore, repairRunLog, sanitizeHogyoku, sanitizeIdentities, sanitizeSlotSettings, sanitizeTrackFields, sanitizeTranscendentDex, sanitizeTranscendentId, trackShapeProblem } from './sanitize';
+import { isTrackShape, repairBuild, repairCore, repairRunLog, sanitizeHogyoku, sanitizeIdentities, sanitizeSlotSettings, sanitizeTrackFields, sanitizeTranscendentDex, sanitizeTranscendentId, trackShapeProblem } from './sanitize';
 import { migrateFormLooks, migrateSpecialVasto, migrateTierLooks } from './migrateLooks';
 import { runSaveMigrations } from './migrations';
 
@@ -344,7 +345,33 @@ export function migrateSave(raw: unknown, min: number = saveFormatGate.min): Sav
   // 트랙 = 캐릭터 최대 twoTrack.maxTracks + 초월자 최대 초월자 종 수 (GDD 12-4 v6.028). 모르는 초월자 id 는 캐릭터 트랙으로 읽힌다(겹치면 버림)
   save.transcendentId = sanitizeTranscendentId(save.transcendentId);
   const activeId = trackIdOf(save);
-  const tracksIn = (Array.isArray(save.otherTracks) ? save.otherTracks : []).filter((t): t is TrackData => isTrackShape(t));
+  // 쉬는 트랙도 거르기 전에 지금 트랙처럼 고친다. 그래도 못 읽는 트랙은 버리지 않고 stranded 에 원문 그대로 둔다 — 다음에 열 때 다시 읽어 본다
+  const tracksIn: TrackData[] = [];
+  const stranded: StrandedTrack[] = [];
+  const takeTrack = (t: unknown): t is TrackData => {
+    if (!isRec(t)) return false;
+    const tid = t.transcendentId;
+    if (typeof tid === 'string' && !tryGetTranscendent(tid)) return false; // 이 앱이 모르는 초월자
+    if (isRec(t.build) && Array.isArray(t.build.owned) && Array.isArray(t.build.slots)) {
+      const b = t.build as unknown as BuildState;
+      repairBuild(b);
+      b.slots = b.slots.map((id) => (id === null || id === b.main || b.owned.includes(id) ? id : null));
+    }
+    return isTrackShape(t);
+  };
+  for (const t of Array.isArray(save.otherTracks) ? (save.otherTracks as unknown[]) : []) {
+    if (takeTrack(t)) tracksIn.push(t);
+    else if (isRec(t)) stranded.push({ format: SAVE_FORMAT_VERSION, track: t });
+  }
+  for (const x of Array.isArray(save.stranded) ? (save.stranded as unknown[]) : []) {
+    if (!isRec(x) || !isRec(x.track)) continue;
+    const t: unknown = x.track;
+    const fits = x.format === SAVE_FORMAT_VERSION && takeTrack(t) && trackIdOf(t) !== activeId && !tracksIn.some((y) => trackIdOf(y) === trackIdOf(t));
+    if (fits) tracksIn.push(t as TrackData);
+    else stranded.push(x as unknown as StrandedTrack);
+  }
+  if (stranded.length > 0) save.stranded = stranded;
+  else delete save.stranded;
   for (const t of tracksIn) t.transcendentId = sanitizeTranscendentId(t.transcendentId);
   const uniq = tracksIn.filter((t, i, a) => trackIdOf(t) !== activeId && a.findIndex((x) => trackIdOf(x) === trackIdOf(t)) === i);
   const charRoom = BALANCE.provisional.twoTrack.maxTracks - (trackRulesOf(save).fusion ? 1 : 0);
