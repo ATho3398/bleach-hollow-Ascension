@@ -50,64 +50,74 @@
   "src": "fire/campfire + backdrop sky·ground"
  },
  {
-  "id": "hollow-fire-jo",
-  "group": "스킬",
-  "name": "불 조",
+  "id": "fire-art-skull",
+  "group": "그림",
+  "name": "불 해골",
   "kind": "effect",
-  "note": "호로 t-fire-a · 불 발톱 세 줄",
-  "fx": "custom/icon-fi-s-jo",
-  "frame": 1,
-  "src": "melee/claw-swipe (불 램프)"
+  "note": "정수리에서 불이 치솟는 금 간 해골",
+  "fx": "custom/icon-fi-n-skull",
+  "frame": 12,
+  "src": "critters/flying-skull"
  },
  {
-  "id": "shinigami-fire-cham",
-  "group": "스킬",
-  "name": "불 참",
+  "id": "fire-art-candle",
+  "group": "그림",
+  "name": "촛불",
   "kind": "effect",
-  "note": "사신 t-fire-a · 불 초승달 베기",
-  "fx": "custom/icon-fi-s-cham",
-  "frame": 1,
-  "src": "melee/sword-slash radius 24 (불 램프)"
+  "note": "놋쇠 받침 위 잔잔한 촛불",
+  "fx": "custom/icon-fi-n-candle",
+  "frame": 15,
+  "src": "fire/candle"
  },
  {
-  "id": "hollow-fire-gyo",
-  "group": "스킬",
-  "name": "불 교",
+  "id": "fire-art-blackflame",
+  "group": "그림",
+  "name": "검은 심 불꽃",
   "kind": "effect",
-  "note": "호로 t-fire-b · 위아래 불 송곳니",
-  "fx": "custom/icon-fi-s-gyo",
-  "frame": 4,
-  "src": "custom/bite (불 램프)"
+  "note": "속이 검게 빈 뒤집힌 불꽃",
+  "fx": "custom/icon-fi-n-blackflame",
+  "frame": 14,
+  "src": "shadow/shadow-flames (불 램프)"
  },
  {
-  "id": "shinigami-fire-gwon",
-  "group": "스킬",
-  "name": "불 권",
+  "id": "fire-art-sun",
+  "group": "그림",
+  "name": "작열하는 해",
   "kind": "effect",
-  "note": "사신 t-fire-b · 주먹 충격 고리 안에서 터지는 불꽃",
-  "fx": "custom/icon-fi-s-gwon",
-  "frame": 5,
-  "src": "custom/punch (불 램프) + explosions/small-explosion"
+  "note": "흰 심과 불 코로나, 도는 햇살",
+  "fx": "custom/icon-fi-n-sun",
+  "frame": 15,
+  "src": "holy/sunburst (PAL.fire)"
  },
  {
-  "id": "hollow-fire-tan",
-  "group": "스킬",
-  "name": "불 탄",
+  "id": "fire-art-lava",
+  "group": "그림",
+  "name": "용암 웅덩이",
   "kind": "effect",
-  "note": "호로 t-fire-c · 45° 불 세로",
-  "fx": "custom/icon-fi-s-tan",
-  "frame": 3,
-  "src": "custom/cero (불 램프)"
+  "note": "속에서 빛나는 용암, 터지는 기포",
+  "fx": "custom/icon-fi-n-lava",
+  "frame": 24,
+  "src": "nature/toxic-puddle (용암 램프)"
  },
  {
-  "id": "shinigami-fire-gwi",
-  "group": "스킬",
-  "name": "불 귀",
+  "id": "fire-art-quake",
+  "group": "그림",
+  "name": "갈라진 땅",
+  "kind": "illust",
+  "note": "붉은 밤, 쪼개진 땅 틈의 용암 빛",
+  "fx": "custom/icon-fi-n-quake",
+  "frame": 2,
+  "src": "nature/quake + backdrop sky·ground"
+ },
+ {
+  "id": "fire-art-butterfly",
+  "group": "그림",
+  "name": "불나비",
   "kind": "effect",
-  "note": "사신 t-fire-c · 바닥을 도는 불의 귀도 진",
-  "fx": "custom/icon-fi-s-gwi",
+  "note": "불티 무늬 날개의 나비",
+  "fx": "custom/icon-fi-n-butterfly",
   "frame": 10,
-  "src": "fire/fire-ring reach 22"
+  "src": "custom/hell-butterfly (불 램프)"
  },
  {
   "id": "hollow-fire-physical-janbul",
