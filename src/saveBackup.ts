@@ -2,7 +2,7 @@
 // 입력 설정(bha-input-settings)은 기기마다 다른 값이라 담지 않는다 (dev-log C.29).
 import { FACTIONS } from './data/factions';
 import { migrateSave, saveFormatGate, SAVE_FORMAT_VERSION, type SaveData, type StorageLike } from './game';
-import { slotBackupKey, slotKey, writeBackupMeta, type BackupReason } from './saveSlots';
+import { rescueTextKey, slotBackupKey, slotKey, writeBackupMeta, type BackupReason, type RescueReason, type RescueSlot } from './saveSlots';
 import { encodeSave, expandSave, parseSaveText } from './saveCodec';
 
 /** 가져오기 직전 현재 세이브를 한 번 보관하는 키 (슬롯 1). 슬롯별 키는 saveSlots 의 slotBackupKey */
@@ -161,6 +161,23 @@ export function recoverFromBackup(storage: StorageLike, slot = 1): boolean {
   }
   return swapWithBackup(storage, slot);
 }
+
+/** 계정 바꾸기 백업(C.933)의 슬롯 하나를 세이브로 읽는다 — 가져오기와 같은 검사. 없거나 압축 덩어리가 깨졌으면 손상 */
+export function loadRescueSlot(storage: StorageLike, id: string, s: RescueSlot): ImportResult {
+  try {
+    const text = storage.getItem(rescueTextKey(id, s));
+    return text === null ? { ok: false, reason: 'corrupt' } : parseImport(JSON.stringify(parseSaveText(text, false, storage)));
+  } catch {
+    return { ok: false, reason: 'corrupt' };
+  }
+}
+
+/** 계정 바꾸기 백업의 까닭 표시 (GDD 16-4) */
+export const RESCUE_REASON_TEXT: Record<RescueReason, string> = {
+  signout: '로그아웃 직전',
+  account: '계정의 진행으로 바꾸기 직전',
+  tab: '다른 창에서 계정을 바꾸기 직전',
+};
 
 /** 백업 까닭 표시 (GDD 24-5) */
 export const BACKUP_REASON_TEXT: Record<BackupReason, string> = {

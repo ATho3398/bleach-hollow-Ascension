@@ -223,6 +223,12 @@ export function writeSlotSave(storage: StorageLike, save: SaveData, slot: number
     collectSlotChunks(storage); // 백업만 쓰던 덩어리도 같이 비운다
     if (writeSave(storage, save, slotKey(slot))) return 'freed';
   }
+  // 마지막으로 계정 바꾸기 백업(C.933) — 계정에 올라가 있는 것부터, 그다음 오래된 것부터
+  for (const r of rescueEvictOrder(readRescues(storage))) {
+    dropRescue(storage, r.id);
+    collectSlotChunks(storage);
+    if (writeSave(storage, save, slotKey(slot))) return 'freed';
+  }
   return 'failed';
 }
 
@@ -230,10 +236,119 @@ export function writeSlotSave(storage: StorageLike, save: SaveData, slot: number
 export function collectSlotChunks(storage: StorageLike): number {
   try {
     const texts = slotNumbers().flatMap((n) => [storage.getItem(slotKey(n)), storage.getItem(slotBackupKey(n))]);
+    for (const r of readRescues(storage)) for (const x of r.slots) texts.push(storage.getItem(rescueTextKey(r.id, x)));
     return collectChunks(storage, texts);
   } catch {
     return 0;
   }
+}
+
+// ── 계정 바꾸기 백업 (GDD 16-4, C.933): 로그아웃·계정 바꾸기처럼 이 기기 세이브를 통째로 지우거나 바꾸기 직전에 한 벌 남긴다 ──
+// 슬롯 백업(최근 1개, 계정을 바꾸면 같이 지움)과 따로 둔다. 원문은 저장소 꼴 그대로(압축 덩어리는 해시로 — collectSlotChunks 가 이 백업의 덩어리도 남긴다). 설정 > 백업에서 슬롯으로 가져온다
+
+/** 까닭: signout = 로그아웃 · account = 계정 바꾸기·계정 진행으로 바꾸기 · tab = 다른 탭에서 계정이 바뀌어 닫은 진행 */
+export type RescueReason = 'signout' | 'account' | 'tab';
+const RESCUE_REASONS: readonly RescueReason[] = ['signout', 'account', 'tab'];
+/** kind: slot = 그 슬롯 세이브 · backup = 그 슬롯의 슬롯 백업 */
+export interface RescueSlot {
+  slot: number;
+  kind: 'slot' | 'backup';
+}
+export interface Rescue {
+  id: string;
+  at: number;
+  reason: RescueReason;
+  /** 그때 계정에 전부 올라가 있던 판인가 (공간이 모자라면 이쪽부터 지운다) */
+  synced: boolean;
+  slots: RescueSlot[];
+}
+/** 백업 목록 키 (최근 먼저) */
+export const RESCUE_KEY = `${SAVE_KEY}.rescue`;
+/** 남기는 벌 수: 계정에 올라가 있던 판 · 올라가 있지 않던 판을 따로 센다 (provisional) */
+export const RESCUE_KEEP = { synced: 2, unsynced: 3 } as const;
+export const rescueTextKey = (id: string, s: RescueSlot): string => `${RESCUE_KEY}.${id}.${s.slot}${s.kind === 'backup' ? '.backup' : ''}`;
+
+export function readRescues(storage: StorageLike): Rescue[] {
+  try {
+    const raw: unknown = JSON.parse(storage.getItem(RESCUE_KEY) ?? '[]');
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((r): r is Rescue => !!r && typeof r.id === 'string' && typeof r.at === 'number' && RESCUE_REASONS.includes(r.reason) && typeof r.synced === 'boolean'
+      && Array.isArray(r.slots) && r.slots.every((s: Partial<RescueSlot> | null) => !!s && typeof s.slot === 'number' && (s.kind === 'slot' || s.kind === 'backup')));
+  } catch {
+    return [];
+  }
+}
+
+const rescueEvictOrder = (list: readonly Rescue[]): Rescue[] => [...list].sort((a, b) => Number(b.synced) - Number(a.synced) || a.at - b.at);
+
+function dropRescue(storage: StorageLike, id: string): void {
+  const list = readRescues(storage);
+  const r = list.find((x) => x.id === id);
+  if (!r) return;
+  try {
+    storage.setItem(RESCUE_KEY, JSON.stringify(list.filter((x) => x.id !== id)));
+    for (const s of r.slots) storage.removeItem?.(rescueTextKey(id, s));
+  } catch {
+    /* 못 지우면 다음에 */
+  }
+}
+
+/**
+ * 이 기기 세이브(슬롯 + 슬롯 백업)를 한 벌 남긴다. 지우거나 바꾸는 쪽은 true 일 때만 진행한다 — 공간이 모자라면 false, 세이브는 그대로.
+ * 모자랄 때 비우는 순서: 쓰지 않는 압축 덩어리 → 계정에 올라가 있던 옛 벌 → 이번 벌의 슬롯 백업('cloud' = 계정 맞추기에서 진 쪽은 유일한 사본일 수 있어 남긴다).
+ * only = 저장소에 없는 세이브 원문 하나(다른 탭이 저장소를 바꿔 메모리에만 남은 진행)
+ */
+export function stashRescue(storage: StorageLike, o: { reason: RescueReason; synced: boolean; nowMs?: number; only?: { slot: number; text: string } }): boolean {
+  const nowMs = o.nowMs ?? Date.now();
+  let items: (RescueSlot & { text: string })[] = [];
+  try {
+    if (o.only) items = [{ slot: o.only.slot, kind: 'slot', text: o.only.text }];
+    else for (const slot of slotNumbers()) {
+      const cur = storage.getItem(slotKey(slot));
+      const bak = storage.getItem(slotBackupKey(slot));
+      if (cur !== null) items.push({ slot, kind: 'slot', text: cur });
+      if (bak !== null) items.push({ slot, kind: 'backup', text: bak });
+    }
+  } catch {
+    return false;
+  }
+  if (items.length === 0) return true;
+  const before = readRescues(storage);
+  // 바로 앞 벌과 똑같으면 다시 남기지 않는다 (창을 띄운 채 여러 번 켜도 늘지 않게)
+  const last = before[0];
+  if (last && last.slots.length === items.length && items.every((x) => last.slots.some((s) => s.slot === x.slot && s.kind === x.kind) && storage.getItem(rescueTextKey(last.id, x)) === x.text)) return true;
+  let id = nowMs.toString(36);
+  while (before.some((r) => r.id === id)) id += 'x';
+  const attempt = (list: typeof items): boolean => {
+    try {
+      for (const x of list) storage.setItem(rescueTextKey(id, x), x.text);
+      const entry: Rescue = { id, at: nowMs, reason: o.reason, synced: o.synced, slots: list.map(({ slot, kind }) => ({ slot, kind })) };
+      storage.setItem(RESCUE_KEY, JSON.stringify([entry, ...readRescues(storage)]));
+      return true;
+    } catch {
+      for (const x of list) storage.removeItem?.(rescueTextKey(id, x));
+      return false;
+    }
+  };
+  let ok = attempt(items);
+  if (!ok && collectSlotChunks(storage) > 0) ok = attempt(items);
+  for (const r of rescueEvictOrder(before)) {
+    if (ok || !r.synced) break;
+    dropRescue(storage, r.id);
+    collectSlotChunks(storage);
+    ok = attempt(items);
+  }
+  if (!ok) {
+    const less = items.filter((x) => x.kind === 'slot' || readBackupMeta(storage, x.slot)?.reason === 'cloud');
+    if (less.length > 0 && less.length < items.length) ok = attempt(less);
+  }
+  if (!ok) return false;
+  for (const synced of [true, false]) {
+    const same = readRescues(storage).filter((r) => r.synced === synced);
+    for (const r of same.slice(synced ? RESCUE_KEEP.synced : RESCUE_KEEP.unsynced)) dropRescue(storage, r.id);
+  }
+  collectSlotChunks(storage);
+  return true;
 }
 
 /** 옛 형식 세이브 보관 키 (C.446, GDD v6.055 8절): 슬롯 키 + 형식 번호. 게임은 읽지 않는다(백업 보관만) */

@@ -17,6 +17,20 @@ export function memStore(init: Record<string, string> = {}) {
 }
 export type Store = ReturnType<typeof memStore>;
 
+/** 저장 공간 흉내: limit(글자 수)을 넘기는 쓰기는 QuotaExceededError. 기본은 제한 없음 */
+export function quotaStore(): Store & { limit: number; used(): number } {
+  const st = memStore() as Store & { limit: number; used(): number };
+  st.limit = Infinity;
+  st.used = () => [...st.m].reduce((n, [k, v]) => n + k.length + v.length, 0);
+  st.setItem = (k, v) => {
+    const cur = st.m.get(k);
+    const next = st.used() - (cur === undefined ? 0 : k.length + cur.length) + k.length + v.length;
+    if (next > st.limit && next > st.used()) throw Object.assign(new Error('quota'), { name: 'QuotaExceededError' });
+    st.m.set(k, v);
+  };
+  return st;
+}
+
 export interface ServerAccount {
   meta: CloudAccountMeta;
   slots: Map<number, CloudSlotDoc>;
@@ -153,6 +167,11 @@ export function deviceBackend(server: FakeServer, o: { google?: CloudUser; offli
   };
   return {
     backend, st, setUser,
+    /** 새로고침·앱 종료: 옛 화면은 더 이상 아무 알림도 받지 못한다 (로그인은 남는다) */
+    reload: () => {
+      authSubs.clear();
+      for (const set of server.activeSubs.values()) set.clear();
+    },
     get user() { return user; },
     set offline(v: boolean) { st.offline = v; },
     set deaf(v: boolean) { st.deaf = v; },
@@ -164,11 +183,13 @@ export type DeviceBackend = ReturnType<typeof deviceBackend>;
 /** 기기 하나 (저장소 + CloudSync). discard = ③ 확인 창의 답(기본 계속). current = 열어 둔 슬롯 */
 export function device(store: Store, fb: DeviceBackend, o: { discard?: boolean; name?: string; online?: () => boolean; now?: () => number } = {}) {
   const toasts: string[] = [];
+  const metas: (string | undefined)[] = [];
   const asks: DiscardAsk[] = [];
   let replaced = 0;
   const blocked: ActiveDevice[] = [];
   const cur: { slot: number; save: SaveData | null } = { slot: 0, save: null };
-  const answer = { discard: o.discard ?? true };
+  /** discard = ③ 답. 끝나지 않는 Promise 를 주면 '창을 띄운 채' 를 흉내 낸다 */
+  const answer: { discard: boolean | Promise<boolean> } = { discard: o.discard ?? true };
   const host: CloudHost = {
     storage: store,
     loadBackend: async () => fb.backend,
@@ -183,7 +204,7 @@ export function device(store: Store, fb: DeviceBackend, o: { discard?: boolean; 
       cur.slot = 0;
       cur.save = null;
     },
-    notify: (t) => toasts.push(t),
+    notify: (t, m) => { toasts.push(t); metas.push(m); },
     deviceName: o.name ?? 'test-device',
     onBlocked: (by) => blocked.push(by),
     onUnblocked: () => {},
@@ -191,7 +212,7 @@ export function device(store: Store, fb: DeviceBackend, o: { discard?: boolean; 
     now: o.now ?? (() => Date.now()),
   };
   const sync = new CloudSync(host);
-  return { sync, toasts, asks, blocked, cur, answer, get replaced() { return replaced; } };
+  return { sync, toasts, metas, asks, blocked, cur, answer, get replaced() { return replaced; } };
 }
 
 export const flushAsync = async (n = 30): Promise<void> => {

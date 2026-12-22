@@ -3,9 +3,9 @@
 import { getFaction } from '../data/factions';
 import type { SaveData } from '../game';
 import {
-  applyImport, BACKUP_REASON_TEXT, backupFileName, hasBackup, IMPORT_FAILURE_TEXT, parseImport, serializeSave, swapWithBackup, type ImportResult,
+  applyImport, BACKUP_REASON_TEXT, backupFileName, hasBackup, IMPORT_FAILURE_TEXT, loadRescueSlot, parseImport, RESCUE_REASON_TEXT, serializeSave, swapWithBackup, type ImportResult,
 } from '../saveBackup';
-import { formatPlayedAt, readBackupMeta } from '../saveSlots';
+import { formatPlayedAt, readBackupMeta, readRescues } from '../saveSlots';
 import { button, el, info, mountApp, notice, panel, type NoticeKind } from './bha/dom';
 import { lcdHead, lcdPageParts } from './bha/lcdpage';
 
@@ -40,6 +40,9 @@ export function backupView(root: HTMLElement, current: SaveData | null, persist:
   let pending: Pending | null = null;
   /** 붙여넣기·복사를 손으로 해야 할 때 보이는 칸 */
   let manual: { mode: 'paste' | 'copy'; text: string } | null = null;
+
+  /** 계정 바꾸기 백업(GDD 16-4, C.933) 목록을 보는 중 */
+  let rescueOpen = false;
 
   const say = (kind: NoticeKind, text: string) => {
     status = { kind, text };
@@ -89,6 +92,23 @@ export function backupView(root: HTMLElement, current: SaveData | null, persist:
     } else {
       say('danger', IMPORT_FAILURE_TEXT[r.reason]);
     }
+  };
+
+  /** 계정 바꾸기 백업 목록: 까닭 · 시각 · 슬롯 · 요약 + [가져오기] → 가져오기와 같은 확인 칸 (덮어쓰기 전 세이브는 슬롯 백업에) */
+  const rescueRows = () => (storage ? readRescues(storage).flatMap((r) => r.slots.map((x) => ({ r, x }))) : []);
+  const rescuePanel = (): HTMLElement => {
+    const p = panel({ title: '계정을 바꾸기 전 세이브' });
+    for (const { r, x } of rescueRows()) {
+      const got = loadRescueSlot(storage!, r.id, x);
+      const what = got.ok ? `${getFaction(got.save.factionId).name} ${got.save.evolution.tierIndex + 1}단계 · 모험 ${got.save.runLog.runs.length}회` : IMPORT_FAILURE_TEXT[got.reason];
+      const row = el('div', 'bha-backup__row');
+      const b = button({ label: '가져오기', icon: 'i-deck', size: 'small', onClick: () => { if (!got.ok) return; rescueOpen = false; pending = got; status = null; render(); } });
+      b.disabled = !got.ok;
+      row.append(b, el('p', 'bha-faint', `${formatPlayedAt(r.at)} ${RESCUE_REASON_TEXT[r.reason]} · 슬롯 ${x.slot}${x.kind === 'backup' ? ' 백업' : ''} · ${what}`));
+      p.append(row);
+    }
+    p.append(button({ label: '닫기', variant: 'ghost', size: 'small', onClick: () => { rescueOpen = false; render(); } }));
+    return p;
   };
 
   const pickFile = () => {
@@ -174,6 +194,8 @@ export function backupView(root: HTMLElement, current: SaveData | null, persist:
     let right: HTMLElement;
     if (pending) {
       right = confirmPanel(pending);
+    } else if (rescueOpen) {
+      right = rescuePanel();
     } else {
       right = panel({ title: '불러오기' });
       const r2 = el('div', 'bha-backup__row');
@@ -189,6 +211,8 @@ export function backupView(root: HTMLElement, current: SaveData | null, persist:
       const meta = readBackupMeta(storage, slot);
       if (meta) foot.push(el('p', 'bha-faint', `보관된 세이브: ${BACKUP_REASON_TEXT[meta.reason]} · ${formatPlayedAt(meta.at)}`));
     }
+    const kept = rescueRows().length;
+    if (kept > 0 && !rescueOpen && !pending) foot.push(button({ label: `계정을 바꾸기 전 세이브 ${kept}개`, icon: 'i-loop', onClick: () => { rescueOpen = true; status = null; render(); } }));
     if (status) foot.push(notice(status.kind, status.text));
     const head = lcdHead({ title: opts.importOnly ? '불러오기' : '세이브 백업', sub: opts.importOnly ? `슬롯 ${slot}에 넣습니다` : `슬롯 ${slot} · 내보내기 · 불러오기` });
     const p = opts.importOnly

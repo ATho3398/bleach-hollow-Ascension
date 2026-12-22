@@ -72,7 +72,7 @@ import { IDLE, rotateStep, type RotateEvent, type RotateState } from './bha/rota
 import { afterTutorials, blockInput, coverTutorials, getOverlayHost, registerLayer } from './bha/overlayHost';
 import { button, el, mountApp, mountOffscreen, notice, panel, setMountHook } from './bha/dom';
 import { BUILD_ID, setUpdateHost } from '../pwa';
-import { CLOUD_BOOT_WAIT_MS, CloudSync, type CloudBootResult, deviceLabel, firstGateNote, markLoginGateDone, needsLoginGate, type ActiveDevice } from '../cloudSave';
+import { CLOUD_BOOT_WAIT_MS, CLOUD_SWAP_KEY, CloudSync, type CloudBootResult, deviceLabel, firstGateNote, markLoginGateDone, needsLoginGate, type ActiveDevice } from '../cloudSave';
 import { discardConfirmDialog, GATE_TEXT, loginGateDialog, otherDeviceDialog, type CloudUi } from './cloudView';
 import { isStandalone } from '../pwaInstall';
 import { allSlotSummaries, archiveOldSaves, SAVE_RESET_TEXT, saveResetNoticeActive, collectSlotChunks, deleteSlot, lastPlayedSlot, markTutorialDoneHere, slotKey, stashSlot, touchSlot, tutorialDoneHere, writeSlotSave } from '../saveSlots';
@@ -530,6 +530,7 @@ export function startApp(host: HTMLElement): void {
   if (cloud) {
     cloud.start({ blocked: readBlockedFlag() });
     window.addEventListener('online', () => cloud.onOnline());
+    window.addEventListener('storage', (e) => { if (e.key === CLOUD_SWAP_KEY) cloud.replacedElsewhere(); }); // 다른 탭이 계정을 바꿨다 (C.933)
     window.addEventListener('pagehide', () => void cloud.flush());
     document.addEventListener('visibilitychange', () => { if (document.hidden) void cloud.flush(); else cloud.onVisible(); });
     window.addEventListener('pageshow', () => { if (!document.hidden) cloud.onVisible(); });
@@ -537,6 +538,7 @@ export function startApp(host: HTMLElement): void {
 
   const persist = () => {
     if (!save || slot === 0) return;
+    if (cloud?.replacedElsewhere()) return; // 다른 탭이 계정을 바꿨다 — 옛 진행으로 그 계정 슬롯을 덮지 않는다 (C.933)
     applyTrackRiskFloor(save); // 리스크 최솟값 (GDD 12-4 v6.054 아이젠 붕옥 감응도 20) — 둥지 행동·먹이 등 어떤 감소 뒤에도
     // 튜토리얼 보상 (GDD 23-3): 저장할 때마다 새로 이룬 목표를 판정해 바로 지급하고 토스트. 기존 세이브는 처음 저장 때 한꺼번에
     showTutorialToasts(claimTutorialGoals(save), trackFaction(save));

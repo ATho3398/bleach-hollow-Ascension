@@ -13,7 +13,7 @@
 import { migrateSave, saveFormatGate, SAVE_FORMAT_VERSION, tutorialFinished, type SaveData, type StorageLike } from './game';
 import { parseSaveText } from './saveCodec';
 import { parseImport, serializeSave } from './saveBackup';
-import { collectSlotChunks, markTutorialDoneHere, slotBackupKey, slotBackupMetaKey, slotKey, slotNumbers, slotSummary, SLOTS_META_KEY, touchSlot, TUTORIAL_DONE_KEY, tutorialDoneHere, writeBackupMeta } from './saveSlots';
+import { collectSlotChunks, markTutorialDoneHere, slotBackupKey, slotBackupMetaKey, slotKey, slotNumbers, slotSummary, SLOTS_META_KEY, stashRescue, touchSlot, TUTORIAL_DONE_KEY, tutorialDoneHere, writeBackupMeta } from './saveSlots';
 
 /** 진행 요약 (슬롯 목록용) */
 export interface CloudSummary {
@@ -151,6 +151,9 @@ export const CLOUD_STALE_CODE = 'bha/server-changed';
 /** 서버 판이 달라 다시 맞추기를 연달아 이만큼 하고도 안 맞으면(목록 문서가 깨져 판을 읽을 수 없는 경우) 검사 없이 쓴다 */
 export const CLOUD_STALE_MAX = 2;
 
+/** 이 기기 저장 공간이 모자라 백업을 남기거나 계정 판을 쓰지 못했다 (C.933) — 지우거나 덮지 않고 멈춘다 */
+export const CLOUD_NO_SPACE_CODE = 'bha/no-space';
+
 /** 규칙 판 알아보기 결과: current = 새 규칙(슬롯 문서 읽힘) · outdated = 옛 규칙(슬롯 문서 읽기도 거절) · unknown = 알 수 없음(연결 등) */
 export type CloudRulesProbe = 'current' | 'outdated' | 'unknown';
 
@@ -166,6 +169,8 @@ export const CLOUD_GATE_KEY = 'bha-cloud-gate';
 export const CLOUD_RECLAIM_MIN_MS = 30_000;
 /** 마지막으로 맞춘 서버 판: { uid, savedAt(서버 판), hashes(그때 슬롯 원문 해시), localAt } */
 export const CLOUD_SYNC_KEY = 'bha-cloud-sync';
+/** 이 기기 세이브를 통째로 바꾸거나 지울 때마다 새 값 (C.933): 다른 탭이 열어 둔 슬롯이 옛 계정 것인지 안다 */
+export const CLOUD_SWAP_KEY = 'bha-cloud-swap';
 /** 이 기기 세이브의 주인 계정 (GDD 16-4 v6.336): { uid, anonymous }. 없으면 로그인 없이 만든 기기 세이브 */
 export const CLOUD_OWNER_KEY = 'bha-cloud-owner';
 export const CLOUD_DEBOUNCE_MS = 3000;
@@ -222,6 +227,7 @@ export const CLOUD_ERROR_LABEL: Readonly<Record<string, string>> = {
   'failed-precondition': '데이터베이스 없음',
   unavailable: '연결 불안정',
   'deadline-exceeded': '연결 불안정',
+  [CLOUD_NO_SPACE_CODE]: '이 기기 저장 공간 부족',
 };
 export const CLOUD_ERROR_SDK_LABEL = '불러오기 실패(앱 다시 열기)';
 /** 권한 거부 + 규칙 판을 알아봤을 때 (GDD 16-4 실패 표시) */
@@ -521,14 +527,22 @@ export function applyAccountToDevice(storage: StorageLike & { removeItem?(key: s
     prevTutorial = null;
   }
   const parsed = new Map<number, string>();
+  /** 읽을 수 없는 서버 원문 — 같은 계정 맞추기면 이 기기의 그 슬롯을 비우지 않는다 */
+  const unreadable = new Set<number>();
   for (const s of a.slots) {
     const r = parseImport(s.text);
     if (r.ok) parsed.set(s.slot, serializeSave(r.save));
     else if (r.reason === 'newer') return 'newer';
+    else unreadable.add(s.slot);
   }
+  // 쓰다가 막히면(저장 공간) 기기를 원래대로 돌린다 (C.933) — 반쪽 판이 남거나 그 판이 서버를 덮지 않게. 압축 덩어리는 다 쓴 뒤에만 치운다
+  const keys = [...slotNumbers().flatMap((n) => [slotKey(n), slotBackupKey(n), slotBackupMetaKey(n)]), SLOTS_META_KEY, ...ACCOUNT_COMMON_KEYS];
+  const before = new Map<string, string | null>();
   try {
+    for (const k of keys) before.set(k, storage.getItem(k));
     if (o.keepBackups) {
       for (const n of slotNumbers()) {
+        if (unreadable.has(n)) continue;
         const cur = storage.getItem(slotKey(n));
         if (cur !== null && cur !== parsed.get(n)) {
           storage.setItem(slotBackupKey(n), cur);
@@ -536,34 +550,47 @@ export function applyAccountToDevice(storage: StorageLike & { removeItem?(key: s
         }
         if (!parsed.has(n)) storage.removeItem?.(slotKey(n));
       }
-      storage.removeItem?.(SLOTS_META_KEY);
+      if (unreadable.size === 0) storage.removeItem?.(SLOTS_META_KEY);
       for (const k of ACCOUNT_COMMON_KEYS) storage.removeItem?.(k);
-    } else clearDeviceSaves(storage);
+    } else for (const k of keys) storage.removeItem?.(k);
     for (const [n, text] of parsed) {
       storage.setItem(slotKey(n), text);
       touchSlot(storage, n, a.meta.slots.find((s) => s.slot === n)?.savedAt ?? a.meta.savedAt);
     }
     for (const [k, v] of Object.entries(a.meta.common)) if (ACCOUNT_COMMON_KEYS.includes(k)) storage.setItem(k, v);
     if (keepTutorial && prevTutorial !== null && storage.getItem(TUTORIAL_DONE_KEY) === null) storage.setItem(TUTORIAL_DONE_KEY, prevTutorial);
-    // 계정 슬롯 요약에 마친 슬롯이 있으면 켠다 · 받은 슬롯 원문도 훑는다(요약에 칸이 없던 옛 판)
-    if (a.meta.slots.some((m) => m.summary.tutorialDone === true)) markTutorialDoneHere(storage, o.nowMs);
-    tutorialDoneHere(storage, o.nowMs);
-    collectSlotChunks(storage);
-    return 'ok';
   } catch {
+    try {
+      for (const k of before.keys()) storage.removeItem?.(k);
+    } catch {
+      /* 아래에서 되는 만큼 돌린다 */
+    }
+    for (const [k, v] of before) {
+      try {
+        if (v !== null) storage.setItem(k, v);
+      } catch {
+        /* 원래 들어 있던 만큼이라 막히지 않는다 */
+      }
+    }
     return 'failed';
   }
+  // 계정 슬롯 요약에 마친 슬롯이 있으면 켠다 · 받은 슬롯 원문도 훑는다(요약에 칸이 없던 옛 판)
+  if (a.meta.slots.some((m) => m.summary.tutorialDone === true)) markTutorialDoneHere(storage, o.nowMs);
+  tutorialDoneHere(storage, o.nowMs);
+  collectSlotChunks(storage);
+  return 'ok';
 }
 
-/** 기기 판을 서버 판 옆 슬롯 백업으로 (같은 계정 맞추기에서 기기 쪽이 이겼을 때 — 진 서버 판을 한 벌 남긴다) */
-export function stashAccountCopy(storage: StorageLike, a: CloudAccount, nowMs: number = Date.now()): void {
-  for (const s of a.slots) {
-    try {
+/** 기기 판을 서버 판 옆 슬롯 백업으로 (같은 계정 맞추기에서 기기 쪽이 이겼을 때 — 진 서버 판을 한 벌 남긴다). 공간이 없어 하나라도 못 남기면 false — 부르는 쪽은 서버를 덮지 않는다 (C.933) */
+export function stashAccountCopy(storage: StorageLike, a: CloudAccount, nowMs: number = Date.now()): boolean {
+  try {
+    for (const s of a.slots) {
       storage.setItem(slotBackupKey(s.slot), s.text);
       writeBackupMeta(storage, s.slot, 'cloud', nowMs);
-    } catch {
-      /* 공간이 없으면 백업만 못 남긴다 */
     }
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -735,6 +762,8 @@ export type LinkOutcome =
 /** ③ 확인 창에 넘기는 것 (GDD 16-4 v6.336): guest = 지워질 진행이 게스트 것인가(문구) */
 export interface DiscardAsk {
   guest: boolean;
+  /** 이 기기에 다른 정식 계정의 '아직 올리지 못한' 진행이 있다 (C.933 — 다 올렸으면 묻지 않는다) */
+  other?: true;
 }
 
 export interface CloudHost {
@@ -758,6 +787,14 @@ export interface CloudHost {
 /** 로그아웃 결과 문구 (CloudSync.signOut): null = 됨 */
 export const SIGN_OUT_UNSENT_TEXT = '마지막 진행을 올리지 못했습니다. 연결을 확인한 뒤 다시 로그아웃하세요.';
 export const SWITCH_UNSENT_TEXT = '지금 계정의 마지막 진행을 올리지 못했습니다. 연결을 확인한 뒤 다시 하세요.';
+/** 로그아웃·계정 바꾸기가 막힌 까닭과 할 일 (C.933) — 연결 문제(위 두 문구) 말고 */
+export type LeaveBlock = 'unsent' | 'too-big' | 'unreadable' | 'newer' | 'no-space';
+export const LEAVE_BLOCK_TEXT: Readonly<Record<Exclude<LeaveBlock, 'unsent'>, string>> = {
+  'too-big': '세이브가 너무 커서 계정에 올리지 못했습니다. 설정의 [세이브 백업]에서 내보내 주세요.',
+  unreadable: '열 수 없는 슬롯이 있어 계정에 올리지 못했습니다. 그 슬롯의 세이브를 내보낸 뒤 지워 주세요.',
+  newer: '계정에 더 새 버전의 세이브가 있어 올리지 못했습니다. 앱을 새로 고친 뒤 다시 하세요.',
+  'no-space': '저장 공간이 부족해 백업을 남기지 못했습니다. 세이브를 내보내고 쓰지 않는 슬롯을 지워 주세요.',
+};
 export const SWITCH_OFFLINE_TEXT = '연결된 뒤 계정을 바꾸세요.';
 
 /** 로그인·올리기·내려받기·계정 바꾸기의 상태 기계. 화면(app.ts)은 persist 때 schedule(), 연결되면 onOnline(), 설정 화면은 state()·signIn()·signOut()·switchAccount()·onChange() 만 쓴다 */
@@ -777,6 +814,18 @@ export class CloudSync {
   private failed: 'offline' | 'error' | null = null;
   private blocked = false;
   private tooBig = false;
+  /** '너무 커 올리지 못했다' 를 이미 알렸다 — 저장마다 되풀이하지 않는다. 다 올라가면 지운다 */
+  private toldTooBig = false;
+  /** 이 기기 진행을 이 계정(uid) 것으로 옮기는 중 (②) — 올리기가 끝나야 주인을 바꾼다. 그 전에 꺼지면 다음에 다시 판정한다 (C.933) */
+  private adopting: string | null = null;
+  /** 마지막으로 읽거나 올린 서버 목록 — 이번에 올리지 못하는 슬롯의 서버 줄을 그대로 둔다 */
+  private serverSlots: CloudSlotMeta[] = [];
+  /** 마지막으로 다 올렸을 때 기기 슬롯의 저장소 원문 — 그 뒤 바뀌지 않았으면 계정에 있는 판이다 */
+  private uploadedRaw: { uid: string; raw: Map<number, string | null> } | null = null;
+  /** 이 탭이 아는 기기 세이브 교체 표시 (CLOUD_SWAP_KEY) */
+  private swap: string | null;
+  /** 확인 창 번호 — 기다리는 사이 로그인이 바뀌면 옛 창의 답을 버린다 */
+  private askSeq = 0;
   /** 이 계정의 서버 판을 읽어 맞췄는가 — 아니면 올리지 않는다 */
   private serverKnown = false;
   /** ③ 확인 창을 기다리는 중 — 올리지도 받지도 않는다 */
@@ -810,6 +859,53 @@ export class CloudSync {
 
   constructor(private readonly host: CloudHost) {
     this.device = deviceIdOf(host.storage);
+    this.swap = this.readSwap();
+  }
+
+  private readSwap(): string | null {
+    try {
+      return this.host.storage.getItem(CLOUD_SWAP_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  /** 이 기기 세이브를 바꾸기 직전: 다른 탭이 옛 슬롯을 덮어쓰지 않게 알린다 */
+  private markSwap(): void {
+    this.swap = `${this.now().toString(36)}-${Math.floor(Math.random() * 2 ** 32).toString(36)}`;
+    try {
+      this.host.storage.setItem(CLOUD_SWAP_KEY, this.swap);
+    } catch {
+      /* 못 적으면 다른 탭이 모른다 — 다른 탭은 로그인 알림으로도 안다 */
+    }
+  }
+
+  /**
+   * 다른 탭이 이 기기 세이브를 통째로 바꿨는가(로그아웃·계정 바꾸기·계정 판 받기). 그랬으면 이 탭이 열어 둔 진행은 옛 것이라 저장하거나 올리면 안 된다 —
+   * 백업에 한 벌 남기고 닫는다(onReplaced). app.ts persist 가 저장하기 전에, 여기서는 기기 판을 모으기 전에 부른다 (C.933)
+   */
+  replacedElsewhere(): boolean {
+    const cur = this.readSwap();
+    if (cur === null || cur === this.swap) return false;
+    this.cache.clear();
+    this.uploadedRaw = null;
+    const open = this.host.current();
+    if (open.slot === 0 || !open.save) {
+      this.swap = cur;
+      return false;
+    }
+    if (!stashRescue(this.host.storage, { reason: 'tab', synced: false, nowMs: this.now(), only: { slot: open.slot, text: serializeSave(open.save) } })) {
+      if (this.toldError !== CLOUD_NO_SPACE_CODE) this.notify('저장 공간이 부족해 저장하지 못했습니다. 세이브를 내보내 주세요', LEAVE_BLOCK_TEXT['no-space']);
+      this.toldError = CLOUD_NO_SPACE_CODE;
+      return true; // 닫지 않는다(진행이 메모리에만 있다) — 저장도 하지 않는다
+    }
+    this.swap = cur;
+    this.serverKnown = false;
+    this.notify('다른 창에서 바뀌어 이 창의 진행은 세이브 백업에 남겼습니다');
+    this.host.onReplaced();
+    const u = this.user;
+    if (u && readOwner(this.host.storage)?.uid === u.uid) void Promise.resolve().then(() => this.syncWithServer()); // 같은 계정이면 서버 판을 다시 읽어 맞춘다
+    return true;
   }
 
   private now(): number {
@@ -818,7 +914,8 @@ export class CloudSync {
 
   /**
    * 켤 때: 로그인 기억이 있으면 SDK 를 불러 로그인을 확인한다. 아니면 아무것도 받지 않는다.
-   * 옛 빌드(C.615 이전) 기기: 로그인 기억은 있는데 주인 기록이 없으면 — 기기 세이브는 그 계정과 맞춰 오던 사본이었다, 주인 = 그 계정
+   * 옛 빌드(C.615 이전) 기기: 로그인 기억은 있는데 주인 기록이 없고 그 계정과 맞춘 기록이 있으면 — 기기 세이브는 그 계정과 맞춰 오던 사본이었다, 주인 = 그 계정.
+   * 맞춘 기록이 없으면 ③ 확인 창을 띄운 채 꺼진 것일 수 있다 — 주인으로 치지 않고 다시 판정한다 (C.933)
    */
   start(o: { blocked?: ActiveDevice | null } = {}): void {
     let redirect = false;
@@ -831,7 +928,7 @@ export class CloudSync {
     const pref = readCloudPref(this.host.storage);
     if (pref) {
       this.user = pref;
-      if (!readOwner(this.host.storage)) writeOwner(this.host.storage, { uid: pref.uid, anonymous: pref.anonymous });
+      if (!readOwner(this.host.storage) && this.readSynced()?.uid === pref.uid) writeOwner(this.host.storage, { uid: pref.uid, anonymous: pref.anonymous });
     }
     if (pref || redirect) {
       this.bootStarted = true;
@@ -871,8 +968,7 @@ export class CloudSync {
 
   /** 켤 때 확인이 끝났나: 로그인이 풀렸다·막혔다·서버 판을 맞췄다·불러오기/읽기 실패 */
   private bootSettled(): boolean {
-    if (this.deciding) return false;
-    return !this.user || this.blockedBy !== null || this.blocked || this.serverKnown || this.failed !== null;
+    return !this.user || this.deciding /* 골라야 하는 창은 처음 화면 위에 뜬다 — 로딩을 붙잡지 않는다 (C.933) */ || this.blockedBy !== null || this.blocked || this.serverKnown || this.failed !== null;
   }
 
   private bootResult(): CloudBootResult {
@@ -1087,7 +1183,7 @@ export class CloudSync {
           }
         } };
       }
-      this.discardConfirmed = true; // 기기에 진행이 없거나 그 계정이 비었다 — 물을 것이 없다
+      // 기기에 진행이 없거나 그 계정이 비었다 — 물을 것이 없다. 그 사이 그 계정에 진행이 생겼으면 syncWithServer 가 묻는다 (C.933)
       await r.switchTo();
       if (!r.hasSave) this.notify('그 계정으로 옮겼습니다', '이 기기의 진행이 그 계정에 저장됩니다.');
       return { ok: true, moved: true };
@@ -1131,45 +1227,88 @@ export class CloudSync {
   async switchAccount(kind: 'google' | 'email', email = '', password = ''): Promise<string | null> {
     if (!this.user || this.user.anonymous) return '로그인한 계정일 때만 바꿉니다.';
     if (!this.host.online()) return SWITCH_OFFLINE_TEXT;
-    if (!(await this.uploadBeforeLeave())) return SWITCH_UNSENT_TEXT;
+    const block = await this.uploadBeforeLeave();
+    if (block) return block === 'unsent' ? SWITCH_UNSENT_TEXT : LEAVE_BLOCK_TEXT[block];
     return kind === 'google' ? this.signIn({ quiet: true }) : this.emailAction('login', email, password);
   }
 
-  /** 떠나기 전(계정 바꾸기·로그아웃) 마지막 저장을 올린다. 올릴 것이 없거나 올렸으면 true */
-  private async uploadBeforeLeave(): Promise<boolean> {
-    if (!this.user) return true;
-    if (this.blockedBy) return true; // 다른 기기가 이 계정을 쓰는 중 — 서버 판이 원본, 이 기기 것은 올리지 않는다
+  /** 떠나기 전(계정 바꾸기·로그아웃) 마지막 저장을 올리고, 이 기기 슬롯이 전부 계정에 있는지 확인한다. null = 확인됨, 아니면 막힌 까닭 */
+  private async uploadBeforeLeave(): Promise<LeaveBlock | null> {
+    const u = this.user;
+    if (!u) return null;
+    if (this.blockedBy) return null; // 다른 기기가 이 계정을 쓰는 중 — 서버 판이 원본, 이 기기 것은 올리지 않는다(지우기 전 백업에는 남는다)
+    if (this.replacedElsewhere()) return 'unsent';
     if (!this.serverKnown) await this.syncWithServer();
-    if (!this.serverKnown) return !deviceHasProgress(this.host.storage);
+    if (this.blocked) return deviceHasProgress(this.host.storage) ? 'newer' : null;
+    if (!this.serverKnown) return deviceHasProgress(this.host.storage) ? 'unsent' : null;
     this.dirty = true; // 저장 묶음 대기와 상관없이 지금 기기 판을 한 번 맞춰 본다(바뀐 슬롯만 올라간다)
     await this.flush();
-    return !this.dirty;
+    // 서버 판이 달라 거절됐다가 다시 맞춘 직후면 남은 것이 있다(연결 문제가 아니다) — 이어서 한 번 더
+    for (let i = 0; i < CLOUD_STALE_MAX && this.dirty && !this.failed && this.serverKnown; i++) await this.flush();
+    if (this.tooBig) return 'too-big';
+    if (this.dirty) return 'unsent';
+    return this.unsentReason(u.uid);
+  }
+
+  /** 이 기기 슬롯이 전부 그 계정 서버 판에 있는가: null = 있다. 올렸다는 기록과 저장소 원문을 견준다 (C.933) */
+  private unsentReason(uid: string): 'unsent' | 'too-big' | 'unreadable' | null {
+    const st = this.host.storage;
+    const synced = this.readSynced();
+    const up = this.uploadedRaw?.uid === uid ? this.uploadedRaw.raw : null;
+    let local: LocalSlot[] | null = null;
+    for (const n of slotNumbers()) {
+      let raw: string | null;
+      try {
+        raw = st.getItem(slotKey(n));
+      } catch {
+        return 'unsent';
+      }
+      if (raw === null || up?.get(n) === raw) continue;
+      local ??= collectDevice(st, { slot: 0, save: null }, this.cache, this.now()).slots;
+      const s = local.find((x) => x.slot === n);
+      if (!s) return 'unreadable';
+      if (synced?.uid === uid && synced.hashes?.[String(n)] === s.hash) continue;
+      return utf8Bytes(s.text) > CLOUD_TEXT_MAX_BYTES ? 'too-big' : 'unsent';
+    }
+    return null;
   }
 
   /**
-   * 로그아웃 (GDD 16-4 v6.336, 관례): 마지막 저장을 올리고 → 이 기기의 그 계정 데이터를 지우고 → 처음 로그인 창으로(화면). 올리지 못하면 막는다(문구를 돌려준다).
-   * 게스트는 올려도 다시 들어올 수 없어 묻는 창이 먼저(화면) — 여기서는 올리기 없이 지운다. force = 올리지 못해도 로그아웃(막기 창에서 — 다른 기기가 쓰는 중이라 서버 판이 원본)
+   * 로그아웃 (GDD 16-4 v6.336, 관례): 마지막 저장을 올리고 → 이 기기 백업에 한 벌 남기고 → 이 기기의 그 계정 데이터를 지우고 → 처음 로그인 창으로(화면).
+   * 올리지 못했거나 백업을 남기지 못하면 막는다(문구를 돌려준다, C.933). 게스트는 올려도 다시 들어올 수 없어 묻는 창이 먼저(화면) — 올리기 없이 지운다.
+   * force = 올리지 못해도 로그아웃(막기 창에서 — 다른 기기가 쓰는 중이라 서버 판이 원본)
    */
   async signOut(o: { force?: boolean } = {}): Promise<string | null> {
     const u = this.user;
-    if (u && !u.anonymous && !o.force && !this.blockedBy && !(await this.uploadBeforeLeave())) return SIGN_OUT_UNSENT_TEXT;
+    if (u && !u.anonymous && !o.force && !this.blockedBy) {
+      const block = await this.uploadBeforeLeave();
+      if (block) return block === 'unsent' ? SIGN_OUT_UNSENT_TEXT : LEAVE_BLOCK_TEXT[block];
+    }
+    const st = this.host.storage;
+    // 확인 창을 기다리는 중이거나 옮기기 전이면 기기 세이브의 주인은 이 계정이 아니다 — 지우지 않고 로그인만 푼다
+    const mine = !!u && readOwner(st)?.uid === u.uid;
+    const keep = (): boolean => stashRescue(st, { reason: 'signout', synced: !!u && !u.anonymous && this.unsentReason(u.uid) === null, nowMs: this.now() });
+    if (mine && !keep()) return LEAVE_BLOCK_TEXT['no-space'];
     try {
       await this.backend?.signOut();
     } catch {
       /* 로그아웃 실패해도 이 기기 기억은 지운다 */
     }
-    writeJson(this.host.storage, CLOUD_GATE_KEY, null);
+    writeJson(st, CLOUD_GATE_KEY, null);
     this.onAuth(null);
-    if (u) {
-      const tut = this.host.storage.getItem(TUTORIAL_DONE_KEY);
-      clearDeviceSaves(this.host.storage);
+    if (u && mine) {
+      if (!keep()) return LEAVE_BLOCK_TEXT['no-space']; // 로그아웃하는 사이 저장된 진행까지 (바뀐 것이 없으면 새로 남기지 않는다)
+      const tut = st.getItem(TUTORIAL_DONE_KEY);
+      this.markSwap();
+      clearDeviceSaves(st);
       // 튜토리얼 '한 번 마침'은 uid 를 붙여 남긴다 (C.631) — 같은 계정으로 다시 들어오면 그대로, 다른 계정이면 takeAccount 가 그 계정 값으로
-      if (tut !== null) this.host.storage.setItem(TUTORIAL_DONE_KEY, tagTutorialRecord(tut, u.uid));
+      if (tut !== null) st.setItem(TUTORIAL_DONE_KEY, tagTutorialRecord(tut, u.uid));
       this.cache.clear();
-      writeOwner(this.host.storage, null);
-      writeJson(this.host.storage, CLOUD_SYNC_KEY, null);
-      this.host.onReplaced();
+      this.uploadedRaw = null;
+      writeOwner(st, null);
+      writeJson(st, CLOUD_SYNC_KEY, null);
     }
+    if (u) this.host.onReplaced();
     return null;
   }
 
@@ -1184,6 +1323,7 @@ export class CloudSync {
     this.unwatchActive = null;
     this.blocked = false;
     this.tooBig = false;
+    this.toldTooBig = false;
     this.failed = null;
     this.lastError = null;
     this.claimed = false;
@@ -1191,8 +1331,12 @@ export class CloudSync {
     this.serverKnown = false;
     this.toldError = null;
     this.staleStreak = 0;
-    if (changed) this.serverAt = undefined;
     if (changed) {
+      this.serverAt = undefined;
+      this.serverSlots = [];
+      this.adopting = null;
+      this.askSeq++;
+      this.deciding = false;
       this.blockedBy = null;
       this.dirty = false;
       this.clearTimers();
@@ -1205,19 +1349,20 @@ export class CloudSync {
       this.discardConfirmed = false;
       this.clearTimers();
       this.emit();
+      this.replacedElsewhere(); // 다른 탭에서 로그아웃했으면 열어 둔 슬롯을 닫는다
       if (wasBlocked) this.host.onUnblocked();
       return;
     }
     this.emit();
-    void this.afterAuth(u, changed);
+    void this.afterAuth(u);
   }
 
   /** 로그인 직후: 이 기기가 차지(막힌 채 켰으면 건너뜀) → 서버 판과 맞추기(계정 규칙) → 활성 기기 감시 */
-  private async afterAuth(u: CloudUser, changed: boolean): Promise<void> {
+  private async afterAuth(u: CloudUser): Promise<void> {
     if (!this.blockedBy) await this.claim();
     if (this.user?.uid !== u.uid) return;
     this.watchActiveStart();
-    if (!this.blockedBy) await this.syncWithServer(changed);
+    if (!this.blockedBy) await this.syncWithServer();
   }
 
   // ── 한 기기만 (GDD 16-4) ──
@@ -1348,28 +1493,32 @@ export class CloudSync {
 
   // ── 계정 규칙 (GDD 16-4 v6.336 ①~⑤) ──
 
-  /** 서버 판을 읽어 계정 규칙대로 맞춘다. fresh = 방금 이 계정으로 로그인했다(주인이 다르면 ②~⑤ 판정) */
-  private async syncWithServer(fresh = false): Promise<void> {
+  /** 서버 판을 읽어 계정 규칙대로 맞춘다. 기기 세이브의 주인이 이 계정이 아니면 ②~⑤ 판정 — 로그인 직후든 다시 켰든 연결이 돌아왔든 같다 (C.933) */
+  private async syncWithServer(): Promise<void> {
     const b = this.backend;
     const u = this.user;
     if (!b || !u || this.blockedBy || this.deciding) return;
+    this.replacedElsewhere();
     let read: CloudRead;
     try {
       read = await b.readAccount(u.uid);
     } catch (e) {
-      if (this.user?.uid === u.uid) this.recordError('read', e);
+      if (this.user?.uid !== u.uid) return;
+      this.discardConfirmed = false; // 바로 바꾸지 못했다 — 그 사이 더 플레이할 수 있어 다음에 다시 묻는다
+      this.recordError('read', e);
       this.failed = this.host.online() ? 'error' : 'offline';
       this.emit();
-      this.armRetry(() => void this.syncWithServer(fresh));
+      this.armRetry(() => void this.syncWithServer());
       await this.probeRulesAfterDenied(b, u.uid);
       return;
     }
-    if (this.user?.uid !== u.uid || this.blockedBy) return;
+    if (this.user?.uid !== u.uid || this.blockedBy || this.deciding) return;
     this.failed = null;
     if (this.lastError?.stage === 'read' || this.lastError?.stage === 'sdk') this.lastError = null;
     if (this.toldError?.startsWith('read:') || this.toldError?.startsWith('sdk:')) this.toldError = null;
     this.serverAt = read ? (read.kind === 'legacy' ? read.doc.savedAt : read.account.meta.savedAt) : null;
     const server = normalizeRead(read);
+    this.serverSlots = server?.meta.slots ?? [];
     if (accountTooNew(server)) {
       this.blocked = true;
       this.notify('더 새 버전의 세이브입니다', '앱을 새로 고친 뒤 이어 하세요.');
@@ -1389,36 +1538,32 @@ export class CloudSync {
     // 주인이 다르다 = 계정이 바뀌었다
     const hasServer = accountHasData(server);
     const hasLocal = deviceHasProgress(st);
-    if (owner && !owner.anonymous) {
-      // ④⑤: 정식 계정 A → B. A 는 바꾸기 전에 올렸다(switchAccount) — 서버에 A 것으로 남는다. B 데이터가 있으면 그것, 없으면 빈 슬롯부터
-      this.takeAccount(u, server, hasServer ? '그 계정의 세이브를 불러왔습니다' : '새 계정으로 시작합니다', legacy);
-      return;
-    }
-    // 로그인 없이·게스트로 만든 기기 진행
-    if (!hasLocal) {
-      this.takeAccount(u, server, hasServer ? '그 계정의 세이브를 불러왔습니다' : null, legacy);
-      return;
-    }
-    if (!hasServer) {
-      // ②: 빈 계정 — 기기 진행이 그대로 그 계정 것
-      writeOwner(st, { uid: u.uid, anonymous: u.anonymous });
+    const other = !!owner && !owner.anonymous;
+    // ④⑤: 정식 계정 A → B 이고 A 것이 전부 서버에 있다(바꾸기 전에 올렸다) — 묻지 않는다. 올리지 못한 진행이 남았으면(로그인이 풀린 사이 플레이 등) 묻는다 (C.933)
+    const sent = other && this.unsentReason(owner.uid) === null;
+    if (hasLocal && !other && !hasServer) {
+      // ②: 빈 계정 — 기기 진행이 그대로 그 계정 것. 주인은 올리기가 끝나야 바꾼다(doFlush) — 그 전에 꺼지거나 그 사이 다른 기기가 올리면 다시 판정한다
+      this.adopting = u.uid;
       this.serverKnown = true;
+      this.endBootSync();
       this.notify('이 기기의 진행을 계정에 저장합니다', u.anonymous ? undefined : (u.name ?? u.email ?? undefined));
       this.dirty = true;
       void this.flush();
       return;
     }
-    // ③: 둘 다 있다 — 기기 진행이 사라진다고 묻는다(게스트 연동에서 이미 물었으면 그대로)
-    if (!confirmed && fresh) {
+    // ③: 이 기기의 진행이 사라진다 — 고를 때까지 어느 쪽도 건드리지 않는다. 연동 창에서 방금 골랐을 때만 다시 묻지 않는다
+    const ask = hasLocal && !sent;
+    if (ask && !(confirmed && !other)) {
+      const seq = ++this.askSeq;
       this.deciding = true;
       this.emit();
       let ok = false;
       try {
-        ok = await this.host.confirmDiscard({ guest: owner?.anonymous === true });
+        ok = await this.host.confirmDiscard(other ? { guest: false, other: true } : { guest: owner?.anonymous === true });
       } finally {
-        this.deciding = false;
+        if (seq === this.askSeq) this.deciding = false;
       }
-      if (this.user?.uid !== u.uid) return;
+      if (seq !== this.askSeq || this.user?.uid !== u.uid) return; // 창이 떠 있는 사이 로그인이 바뀌었다 — 그 로그인에서 다시 판정한다
       if (!ok) {
         // 취소 = 로그인 취소, 기기 진행 그대로(로그인 없이)
         try {
@@ -1430,22 +1575,27 @@ export class CloudSync {
         this.notify('로그인을 취소했습니다', '이 기기의 진행은 그대로입니다.');
         return;
       }
+      if (this.blockedBy) return; // 고르는 사이 다른 기기가 차지했다 — 되찾으면 다시 묻는다
     }
-    this.takeAccount(u, server, '그 계정의 세이브를 불러왔습니다', legacy);
+    this.takeAccount(u, server, hasServer ? '그 계정의 세이브를 불러왔습니다' : other ? '새 계정으로 시작합니다' : null, legacy, { synced: sent, chosen: ask });
   }
 
   /** 이 기기를 그 계정 것으로: 기기 데이터를 지우고 서버 판을 쓴다(없으면 빈 슬롯). 주인·맞춘 판 기록 */
-  private takeAccount(u: CloudUser, server: CloudAccount | null, toast: string | null, legacy = false): void {
+  private takeAccount(u: CloudUser, server: CloudAccount | null, toast: string | null, legacy: boolean, o: { synced: boolean; chosen: boolean }): void {
     const st = this.host.storage;
+    if (!stashRescue(st, { reason: 'account', synced: o.synced, nowMs: this.now() })) return this.applyFailed('failed');
     const empty: CloudAccount = { meta: { v: CLOUD_ACCOUNT_VERSION, format: SAVE_FORMAT_VERSION, savedAt: 0, device: '', build: '', base: null, slots: [], common: {} }, slots: [] };
     this.endBootSync();
-    const res = applyAccountToDevice(st, server ?? empty, { nowMs: this.now(), keepTutorial: keepTutorialFor(st, u) });
+    const keepTutorial = keepTutorialFor(st, u);
+    this.markSwap();
+    const res = applyAccountToDevice(st, server ?? empty, { nowMs: this.now(), keepTutorial });
     if (res !== 'ok') return this.applyFailed(res);
     this.cache.clear();
     writeOwner(st, { uid: u.uid, anonymous: u.anonymous });
     this.markSyncedToDevice(u, server);
     this.serverKnown = true;
     this.dirty = false;
+    if (o.chosen) this.notify('바꾸기 전 진행은 세이브 백업에 있습니다');
     if (toast) this.notify(toast, u.anonymous ? undefined : (u.name ?? u.email ?? undefined));
     this.emit();
     this.host.onReplaced();
@@ -1475,7 +1625,7 @@ export class CloudSync {
     this.endBootSync();
     if (late && (plan === 'download' || plan === 'download-keep-device') && server) {
       // 로딩 화면 시간 초과 뒤 늦게 도착한 계정 판(C.865): 이어하기로 이미 플레이 중 — 덮지 않는다. 서버 판은 슬롯 백업(cloud)에 한 벌 남기고 이 기기 진행을 올린다
-      stashAccountCopy(st, server, this.now());
+      if (!stashAccountCopy(st, server, this.now())) return this.applyFailed('failed');
       this.writeSynced({ uid: u.uid, savedAt: server.meta.savedAt, hashes: hashesOf(server), legacyLocalAt: null }); // 서버 판 기준으로 다른 슬롯만 올린다
       this.notify('이 기기의 진행으로 이어 합니다', '늦게 받은 클라우드 판은 슬롯 백업에 남았습니다.');
       this.dirty = true;
@@ -1483,6 +1633,7 @@ export class CloudSync {
       return;
     }
     if (plan === 'download' || plan === 'download-keep-device') {
+      this.markSwap();
       const res = applyAccountToDevice(st, server!, { keepBackups: true, nowMs: this.now() });
       if (res !== 'ok') return this.applyFailed(res);
       this.cache.clear();
@@ -1495,7 +1646,7 @@ export class CloudSync {
       return;
     }
     if (plan === 'upload' || plan === 'upload-keep-cloud' || legacy) {
-      if (plan === 'upload-keep-cloud' && server) stashAccountCopy(st, server, this.now());
+      if (plan === 'upload-keep-cloud' && server && !stashAccountCopy(st, server, this.now())) return this.applyFailed('failed');
       if (server && (plan === 'none' || plan === 'upload') && !this.readSynced()) this.writeSynced({ uid: u.uid, savedAt: server.meta.savedAt, hashes: hashesOf(server), legacyLocalAt: null });
       this.dirty = true;
       void this.flush();
@@ -1509,13 +1660,20 @@ export class CloudSync {
     if (res === 'newer') {
       this.blocked = true;
       this.notify('더 새 버전의 세이브입니다', '앱을 새로 고친 뒤 이어 하세요.');
-    } else this.notify('세이브를 저장하지 못했습니다', '저장 공간을 확인하세요.');
+    } else {
+      // 백업이나 계정 판을 쓸 공간이 없다: 기기·서버 어느 쪽도 건드리지 않고 멈춘다. 맞추기 전이라 올리지도 않는다 — [다시 올리기]·다시 연결·다시 켜기 때 다시 맞춘다 (C.933)
+      this.serverKnown = false;
+      this.failed = 'error';
+      this.lastError = { code: CLOUD_NO_SPACE_CODE, stage: 'read' };
+      if (this.toldError !== CLOUD_NO_SPACE_CODE) this.notify('저장 공간이 부족해 계정과 맞추지 못했습니다', LEAVE_BLOCK_TEXT['no-space']);
+      this.toldError = CLOUD_NO_SPACE_CODE;
+    }
     this.emit();
   }
 
   /** 저장할 때마다 (app.ts persist·슬롯 지우기·가져오기): 로그인 중이면 묶어서 올린다 */
   schedule(): void {
-    if (!this.user || this.blocked) return;
+    if (!this.user || this.blocked || this.replacedElsewhere()) return;
     if (this.blockedBy || this.deciding) {
       this.dirty = true;
       return;
@@ -1558,18 +1716,34 @@ export class CloudSync {
 
   private async doFlush(): Promise<void> {
     const u = this.user!;
+    if (this.replacedElsewhere()) return;
+    // 이 기기 세이브의 주인이 이 계정일 때만(또는 ② 로 옮기는 중일 때만) 올린다 (C.933)
+    if (readOwner(this.host.storage)?.uid !== u.uid && this.adopting !== u.uid) {
+      this.serverKnown = false;
+      return;
+    }
+    const raws = new Map<number, string | null>();
+    for (const n of slotNumbers()) raws.set(n, this.host.storage.getItem(slotKey(n)));
     const local = collectDevice(this.host.storage, this.host.current(), this.cache, this.now());
     const commonText = JSON.stringify(local.common);
-    if (local.slots.some((s) => utf8Bytes(s.text) > CLOUD_TEXT_MAX_BYTES) || utf8Bytes(commonText) > CLOUD_COMMON_MAX_BYTES) {
+    const commonBig = utf8Bytes(commonText) > CLOUD_COMMON_MAX_BYTES;
+    // 문서 한도를 넘는 슬롯만 빼고 나머지는 올린다. 뺀 슬롯의 서버 판은 그대로 둔다 (C.933)
+    const big = local.slots.filter((s) => utf8Bytes(s.text) > CLOUD_TEXT_MAX_BYTES);
+    const fit = local.slots.filter((s) => !big.includes(s));
+    const isBig = commonBig || big.length > 0;
+    this.tooBig = isBig;
+    if (isBig && !this.toldTooBig) {
+      this.toldTooBig = true;
+      this.notify('세이브가 너무 커 올리지 못했습니다. 내보내기를 해 두세요', '이 기기에는 저장됐습니다.');
+    }
+    if (commonBig || (big.length > 0 && fit.length === 0)) {
       this.dirty = false;
-      if (!this.tooBig) this.notify('세이브가 너무 커 올리지 못했습니다', '이 기기에는 저장됐습니다.');
-      this.tooBig = true;
       return;
     }
     const synced = this.readSynced();
     const prev = synced && synced.uid === u.uid ? synced : null;
-    const hashes = hashesOfLocal(local.slots);
-    const put: CloudSlotDoc[] = local.slots.filter((s) => prev?.hashes?.[String(s.slot)] !== s.hash).map((s) => ({ slot: s.slot, format: SAVE_FORMAT_VERSION, savedAt: s.savedAt, text: s.text }));
+    const hashes = hashesOfLocal(fit);
+    const put: CloudSlotDoc[] = fit.filter((s) => prev?.hashes?.[String(s.slot)] !== s.hash).map((s) => ({ slot: s.slot, format: SAVE_FORMAT_VERSION, savedAt: s.savedAt, text: s.text }));
     // 없어진 슬롯만 서버에서 지운다 — 원문은 있는데 열 수 없는(깨진) 슬롯은 서버 원문을 남긴다 (C.904: 기기 쪽 손상이 서버 사본까지 지우지 않게)
     const gone = (n: number): boolean => {
       try {
@@ -1581,11 +1755,17 @@ export class CloudSync {
     const missing = Object.keys(prev?.hashes ?? {}).map(Number).filter((n) => !local.slots.some((s) => s.slot === n));
     const del = missing.filter(gone);
     // 남긴 슬롯은 맞춘 판 기록에도 남겨, 나중에 정말 지우면 그때 서버에서도 지운다
-    for (const n of missing) if (!del.includes(n)) hashes[String(n)] = prev!.hashes![String(n)]!;
+    for (const n of [...missing, ...big.map((s) => s.slot)]) if (!del.includes(n) && prev?.hashes?.[String(n)]) hashes[String(n)] = prev.hashes[String(n)]!;
+    // 이번에 올리지 않는 슬롯의 서버 줄도 목록에 남긴다 — 빠지면 다른 기기·다시 로그인 때 없는 슬롯이 된다 (C.933)
+    const kept = this.serverSlots.filter((m) => !fit.some((s) => s.slot === m.slot) && !del.includes(m.slot));
+    if (big.length > 0 && put.length === 0 && del.length === 0) {
+      this.dirty = false;
+      return;
+    }
     const nowMs = this.now();
     const meta: CloudAccountMeta = {
       v: CLOUD_ACCOUNT_VERSION, format: SAVE_FORMAT_VERSION, savedAt: nowMs, device: this.device, build: this.host.build, base: prev?.savedAt ?? null,
-      slots: local.slots.map((s) => ({ slot: s.slot, savedAt: s.savedAt, format: SAVE_FORMAT_VERSION, summary: s.summary, hash: s.hash })),
+      slots: [...fit.map((s) => ({ slot: s.slot, savedAt: s.savedAt, format: SAVE_FORMAT_VERSION, summary: s.summary, hash: s.hash })), ...kept].sort((x, y) => x.slot - y.slot),
       common: local.common,
     };
     let b: CloudBackend;
@@ -1605,6 +1785,14 @@ export class CloudSync {
       await b.writeAccount(u.uid, meta, put, del, this.staleStreak >= CLOUD_STALE_MAX ? undefined : this.serverAt);
       if (this.user?.uid === u.uid) {
         this.writeSynced({ uid: u.uid, savedAt: nowMs, hashes, legacyLocalAt: null });
+        if (this.adopting === u.uid) {
+          writeOwner(this.host.storage, { uid: u.uid, anonymous: u.anonymous });
+          this.adopting = null;
+        }
+        for (const [n, raw] of raws) if (raw !== null && !fit.some((s) => s.slot === n)) raws.delete(n);
+        this.uploadedRaw = { uid: u.uid, raw: raws };
+        if (!isBig) this.toldTooBig = false;
+        this.serverSlots = meta.slots;
         this.serverAt = nowMs;
         this.staleStreak = 0;
         this.failed = null;

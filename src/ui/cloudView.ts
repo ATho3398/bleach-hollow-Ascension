@@ -170,7 +170,7 @@ export const CLOUD_STATUS_TEXT: Record<CloudState['status'], string> = {
   offline: '오프라인이라 연결되면 올립니다.',
   error: '클라우드 저장에 실패했습니다. 잠시 뒤 다시 올립니다.',
   blocked: '클라우드 세이브가 더 새 버전이라 올리지 않습니다. 앱을 새 버전으로 올린 뒤 이어 하세요.',
-  'too-big': '세이브가 너무 커 클라우드에 올리지 못했습니다. 이 기기에는 저장됐습니다.',
+  'too-big': '세이브가 너무 커 클라우드에 올리지 못했습니다. 이 기기에는 저장됐습니다. [세이브 백업]에서 내보내 주세요.',
   'other-device': '다른 기기에서 로그인해 이 기기는 막혔습니다. 클라우드에 올리지 않습니다.',
 };
 
@@ -224,6 +224,7 @@ export const DISCARD_TEXT = {
   title: '계정의 진행으로 바꿉니다',
   guest: '이 계정에는 이미 저장된 진행이 있습니다. 이 기기의 게스트 진행은 저장되지 않고 사라집니다. 계속하시겠습니까?',
   local: '이 계정에는 이미 저장된 진행이 있습니다. 이 기기의 진행은 저장되지 않고 사라집니다. 계속하시겠습니까?',
+  other: '이 기기에는 계정에 올리지 못한 다른 계정의 진행이 있습니다. 계속하면 이 기기에서 사라집니다. 계속하시겠습니까?',
   yes: '계속',
   no: '취소',
 } as const;
@@ -239,7 +240,7 @@ export function discardConfirmDialog(o: DiscardAsk): Promise<boolean> {
     };
     confirmDialog({
       title: DISCARD_TEXT.title,
-      body: o.guest ? DISCARD_TEXT.guest : DISCARD_TEXT.local,
+      body: o.other ? DISCARD_TEXT.other : o.guest ? DISCARD_TEXT.guest : DISCARD_TEXT.local,
       yes: DISCARD_TEXT.yes, no: DISCARD_TEXT.no,
       danger: true, focusNo: true,
       onYes: () => end(true),
@@ -282,9 +283,12 @@ export function switchPickerDialog(ui: CloudUi): () => void {
     no: '취소',
     alt: { label: '이메일', onClick: () => void emailLoginDialog(ui, 'switch') },
     yes: 'Google',
-    onYes: () => void ui.switchAccount('google').then((err) => { if (err) ui.notify('계정을 바꾸지 못했습니다', err); }),
+    onYes: () => void ui.switchAccount('google').then((err) => { if (err) leaveBlockedDialog('계정을 바꾸지 못했습니다', err); }),
   });
 }
+
+/** 로그아웃·계정 바꾸기가 막혔다: 까닭과 할 일 한 줄 + [확인]. 알림 띠는 제목만 보이고 설정 화면에서는 미뤄져 창으로 띄운다 (C.933) */
+export const leaveBlockedDialog = (title: string, why: string): (() => void) => confirmDialog({ title, body: why, yes: '확인', single: true, onYes: () => {} });
 
 export const SIGN_OUT_TEXT = {
   title: '로그아웃',
@@ -314,7 +318,7 @@ export function cloudPanelNodes(ui: CloudUi): { button: HTMLButtonElement; email
     yes: '로그아웃', no: '아니요',
     danger: !!s.user?.anonymous,
     focusNo: !!s.user?.anonymous,
-    onYes: () => void ui.signOut().then((err) => { if (err) ui.notify('로그아웃하지 못했습니다', err); }),
+    onYes: () => void ui.signOut().then((err) => { if (err) leaveBlockedDialog('로그아웃하지 못했습니다', err); }),
   });
   b.onclick = () => {
     const s = ui.state();
@@ -448,7 +452,7 @@ export const BLOCKED_TEXT = {
   body: '이 계정을 다른 기기에서 켰습니다. 이 기기의 진행은 저장했습니다. 여기서 이어 하면 그 기기가 막힙니다.',
   retake: '다시 이 기기에서 하기',
   signOut: '로그아웃',
-  signOutBody: '로그아웃하면 이 기기에서 이 계정의 진행을 지웁니다. 계정의 진행은 다른 기기에서 쓰는 판 그대로 남습니다.',
+  signOutBody: '로그아웃하면 이 기기에서 이 계정의 진행을 지웁니다. 계정의 진행은 다른 기기에서 쓰는 판 그대로 남습니다. 이 기기에서 올리지 못한 진행은 [세이브 백업]에 남습니다.',
 } as const;
 
 /**
@@ -486,7 +490,7 @@ export function otherDeviceDialog(ui: CloudUi, by: ActiveDevice): () => void {
       out.disabled = false;
     }
   };
-  out.onclick = () => confirmDialog({ title: BLOCKED_TEXT.signOut, body: BLOCKED_TEXT.signOutBody, yes: BLOCKED_TEXT.signOut, no: '아니요', focusNo: true, onYes: () => void ui.signOut({ force: true }) });
+  out.onclick = () => confirmDialog({ title: BLOCKED_TEXT.signOut, body: BLOCKED_TEXT.signOutBody, yes: BLOCKED_TEXT.signOut, no: '아니요', focusNo: true, onYes: () => void ui.signOut({ force: true }).then((err) => { if (err) leaveBlockedDialog('로그아웃하지 못했습니다', err); }) });
   const actions = el('div', 'bha-modal__actions');
   actions.append(out, retake);
   m.modal.append(actions);
