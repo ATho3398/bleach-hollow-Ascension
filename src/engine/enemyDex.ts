@@ -102,14 +102,6 @@ function buildCards(): EnemyCard[] {
 export const ENEMY_CARDS: readonly EnemyCard[] = buildCards();
 const CARD_IDS: ReadonlySet<string> = new Set(ENEMY_CARDS.map((c) => c.id));
 
-export function isEnemyCardId(id: unknown): id is string {
-  return typeof id === 'string' && CARD_IDS.has(id);
-}
-
-export function enemyCard(id: string): EnemyCard | undefined {
-  return ENEMY_CARDS.find((c) => c.id === id);
-}
-
 export const emptyAbsorbs = (): Record<AbsorbKind, number> => ({ both: 0, trait: 0, stat: 0, none: 0 });
 
 /** 전투 하나를 도감에 더한다. 도감 카드가 아닌 적(테스트 적 등)은 무시. 처음 만난 카드는 '새' 표시 */

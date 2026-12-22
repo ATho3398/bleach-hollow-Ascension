@@ -99,7 +99,7 @@ export function setupPause(ctx: BattleCtx): void {
     busy: () => ctx.paused || ctx.overlayOpen || s.status !== 'playing',
     pause: () => setPaused(true),
     ...(opts.emptyFoe?.back ? { leave: opts.emptyFoe.back } : {}), // 수련장 빈 적 자리 뒤로 = 방 (C.534)
-  }), { button: true });
+  }), { button: true, alive: () => app.isConnected });
   // 처음 화면 복귀 확인창(Q-3)이 열리면 전투를 멈추고, 아니요로 닫히면 우리가 멈춘 것만 풀어 준다
   let heldByApp = false;
   ctx.unhold = onHold((sig) => {

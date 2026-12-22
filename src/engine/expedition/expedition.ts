@@ -492,6 +492,9 @@ export interface BattleEntry {
   seed: number;
   itemId: string | null;
   itemCount: number;
+  /** 그때까지 이 모험에서 쓴 소모품 줄 수 · 남은 사용 횟수 — 전투를 처음부터 다시 하면 같이 되돌린다 (옛 중간 저장에는 없다) */
+  used?: number;
+  charges?: number;
 }
 
 /** 모험 소모품 한 번 사용 (GDD 212장 5 — 런 로그) */
@@ -2496,17 +2499,6 @@ export function chooseDifficulty(exp: ExpeditionState, star: number, unlockedMax
   if (s !== star) throw new Error(`알 수 없는 난이도: ${star}`);
   if (unlockedMax !== undefined && s > unlockedMax) throw new Error(`아직 열리지 않은 난이도: ${star}`);
   exp.difficulty = s;
-}
-
-/** 스테이지·난이도 고르기 (C.678): 배치 단계(출발 전)에서만, 스테이지 모험만. 열렸는지는 부르는 쪽이 본다. ★ 별칭·사냥터도 같이 바꾼다 */
-export function chooseStage(exp: ExpeditionState, id: string, diff: StageDiff): void {
-  if (exp.phase !== 'moving' || exp.pos !== 0 || exp.lap !== 1 || exp.elapsedSeconds !== 0) throw new Error('모험 시작 전에만 스테이지를 고를 수 있다');
-  if (!exp.stage) throw new Error('스테이지 모험이 아니다');
-  const c = chapterOfStage(id);
-  if (!c) throw new Error(`알 수 없는 스테이지: ${id}`);
-  exp.stage = { id, diff };
-  exp.groundId = c.groundId;
-  exp.difficulty = starForR(stageRA(id, diff).R);
 }
 
 /** 길에 놓인 타일 수 (0번 둥지 칸 제외) */

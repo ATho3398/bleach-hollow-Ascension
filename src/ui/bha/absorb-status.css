@@ -125,7 +125,6 @@
 .bha-absorbv2 .bha-absorb__slotlist .bha-absorb__bag .bha-slot__name { color: var(--bha-text-1); }
 .bha-absorbv2 .bha-absorb__slotlist .bha-absorb__bag .bha-slot__enh { margin-left: auto; }
 .bha-absorbv2 .bha-absorb__slotlist .bha-absorb__bag .bha-icon { width: 14px; height: 14px; }
-.bha-absorbv2 .bha-absorb__note { margin: 0; font-size: var(--bha-fs-xs); line-height: 1.35; }
 .bha-absorbv2 .bha-absorb__left .bha-cand { text-align: left; }
 /* 아래 줄: 왼쪽 = 고른 갈래·돌아가기, 오른쪽 = 실행 [○○하기] 44 × 200 ('너무 크지 않게', 오른쪽 아래 고정 자리) */
 .bha-absorbv2 .bha-absorb__dock { justify-content: flex-end; }

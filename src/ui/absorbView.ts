@@ -308,10 +308,6 @@ export function absorbInfoLine(faction: FactionConfig, id: string): string | nul
   return t.kind === 'passive' && t.passive ? traitDiffLine(faction, id) : null;
 }
 
-export function absorbDesc(text: string): string {
-  return text.split('\n').filter((l) => !/^\s*효과\s*:/.test(l) && !/회분/.test(l)).join('\n');
-}
-
 /** 흡수 화면 바깥 연결 (다시 뽑기권은 C.648 에 삭제 — 사용자 2026-12-05 "다시뽑기권 아예 없애.") */
 export interface AbsorbHooks {
   /** 옛 [자동 흡수 설정](C.600)은 C.703 에 뺐다 — 자동은 모험 준비 [자동 진행] 설정 창에서 */

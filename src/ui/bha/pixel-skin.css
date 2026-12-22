@@ -268,7 +268,6 @@ html[data-bha-skin="pixel"] .bha-tabblocked > .bha-panel { box-shadow: var(--bha
 /* 8-8) 카드·판·칸 */
 html[data-bha-skin="pixel"] .bha-card { box-shadow: var(--bha-px-ring-1), inset 0 calc(var(--bha-px) * 2) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-lo); }
 html[data-bha-skin="pixel"] .bha-card.is-sel { box-shadow: var(--bha-px-ring), inset 0 calc(var(--bha-px) * 2) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -3) 0 var(--bha-accent); }
-html[data-bha-skin="pixel"] .bha-card--tile { box-shadow: var(--bha-px-ring-1), inset 0 calc(var(--bha-px) * 2) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -3) 0 var(--c); }
 html[data-bha-skin="pixel"] .bha-panel { box-shadow: inset 0 var(--bha-px) 0 var(--bha-hi); }
 html[data-bha-skin="pixel"] .bha-panel--raised { box-shadow: inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -2) 0 var(--bha-lo); }
 html[data-bha-skin="pixel"] .bha-panel--accent { box-shadow: inset 0 var(--bha-px) 0 var(--bha-hi), inset 0 calc(var(--bha-px) * -3) 0 var(--bha-accent); }
@@ -276,7 +275,6 @@ html[data-bha-skin="pixel"] .bha-well { box-shadow: var(--bha-px-ring-1), var(--
 html[data-bha-skin="pixel"] .bha-toast { box-shadow: none; }
 
 /* 8-9) 토글·[−][+]·입력칸 */
-html[data-bha-skin="pixel"] .bha-toggle-sep { width: var(--bha-px); }
 html[data-bha-skin="pixel"] .bha-modal__input { box-shadow: var(--bha-px-ring), var(--bha-px-sunk); }
 html[data-bha-skin="pixel"] .bha-modal__input:focus { box-shadow: inset 0 0 0 var(--bha-px) var(--bha-accent), var(--bha-px-sunk); }
 

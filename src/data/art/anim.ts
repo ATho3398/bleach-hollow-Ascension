@@ -43,10 +43,6 @@ export const ANIM_ACTIONS: readonly AnimActionDef[] = [
 
 export const ANIM_ACTION_KEYS: readonly AnimAction[] = ANIM_ACTIONS.map((a) => a.key);
 
-export function animDef(action: AnimAction): AnimActionDef {
-  return ANIM_ACTIONS.find((a) => a.key === action)!;
-}
-
 /** 폴더의 선택 파일 anim.json (GDD 26-4b): 동작별 `ms` = 프레임당 시간(숫자 하나 = 모든 프레임 같음, 배열 = 프레임별), 옛 `fps`(초당 장수, ms 가 있으면 ms 우선), `hit` = 피해 숫자가 뜨는 프레임 번호(1부터) */
 export type AnimOverrides = Partial<Record<AnimAction, { ms?: number | number[]; fps?: number; hit?: number }>>;
 

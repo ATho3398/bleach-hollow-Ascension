@@ -1,6 +1,7 @@
 // 앱 화면 흐름이 함께 쓰는 상태·함수 모음 (app.ts startApp 이 만들고 install* 이 채운다)
 import type { CombatState } from '../../engine/combat';
 import type { StatDisplay } from '../../statDisplay';
+import type { RankHolderDef } from '../../data/ranks';
 import type { StatId } from '../../data/schema';
 import type { EvolveResult } from '../../engine/evolution';
 import type { AbandonReason, ExpeditionState } from '../../engine/expedition';
@@ -112,6 +113,7 @@ export interface AppCtx {
   // ── rank.ts — 승급전·각성전 ──
   readonly trackLockedText: (s: SaveData) => string;
   readonly rankScreen: (faction: FactionConfig) => void;
+  readonly runRankBattle: (faction: FactionConfig, holder: RankHolderDef) => void;
   readonly runAscensionBattle: (faction: FactionConfig) => void;
 
   // ── life.ts — 꾸밈·놀던 시간·대기 보상·앱 이탈 ──

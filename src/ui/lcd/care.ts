@@ -302,7 +302,7 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
     ...(free > 0 ? [`튜토리얼 보상 +${Math.round(free * 100) / 100} — 최대치에 세지 않습니다`] : []),
   ]));
   statBox.after(evLineP);
-  const rebirthOk = canRebirth(evo) && trackRulesOf(save).rebirth; // 환생 없는 트랙 (초월자, GDD 12-4 v6.028)
+  const rebirthOk = canRebirth(evo) && trackRulesOf(save).rebirth && !save.nest.dead; // 환생 없는 트랙 (초월자, GDD 12-4 v6.028)
   // 아래 고정 버튼 줄 (183장 S15): [진화체 도감][도움말][환생] — 환생을 못 할 때도 흐리게 자리 유지 (PROMPT 5절 1)
   const rb = button({ label: faction.rebirth.name, icon: 'i-evolve', variant: 'danger', disabled: !rebirthOk, onClick: hd.onRebirth });
   rb.dataset.sc = 'rebirth';

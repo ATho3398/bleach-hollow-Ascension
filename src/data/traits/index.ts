@@ -138,16 +138,6 @@ export function traitAbbr(id: string, factionId: string): string | undefined {
   return v && v.trim() ? withoutElement(v.trim(), t.element, factionId) : undefined;
 }
 
-/** 특성의 계열 id (공격 skill 만, 그 밖은 null) */
-export function traitFamily(id: string): string | null {
-  return getTrait(id).family ?? null;
-}
-
-/** 특성의 속성 id */
-export function traitElement(id: string): string {
-  return getTrait(id).element;
-}
-
 /** 진화체 전용 블록인가 (C.808): 흡수 후보·테스트 지급·상점에 안 나오고, 진화체가 바뀌면 사라진다 */
 export function isFormOnlyTrait(id: string | null | undefined): boolean {
   return !!id && TRAITS.find((t) => t.id === id)?.formOnly === true;

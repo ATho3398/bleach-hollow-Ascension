@@ -6,7 +6,6 @@
 .bha-break > .bha-btn { background: var(--bha-bg-1); }
 
 /* 전투 연습 필터: 종류 세그먼트가 남는 폭을 채운다 */
-.bha-practice__filters .bha-row .bha-seg { flex: 1; }
 
 /* 흡수: 후보 없음 상태 */
 .bha-absorb__none { align-items: center; padding: var(--bha-sp-9) var(--bha-sp-6); }
@@ -73,7 +72,7 @@
 .bha-walker__healnum.is-spring { color: var(--bha-stab, var(--bha-good)); }
 @keyframes bha-heal-rise { 0% { opacity: 0; transform: translateY(20%) scaleY(0.6); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-25%) scaleY(1.1); } }
 @keyframes bha-heal-plus { 0% { opacity: 0; transform: translate(-50%, 30%); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -90%); } }
-@media (prefers-reduced-motion: reduce) { .bha-walker.is-healing::before, .bha-walker__heal::after { animation: none; opacity: 0.8; } }
+@media (prefers-reduced-motion: reduce) { .bha-walker__heal::after { animation: none; opacity: 0.8; } }
 
 /* ═════ 길 배치판 (카드 배치 단계·바퀴 끝 창 공통, GDD 17-1 · 121장 · 128장 9) ═════
    리디자인 v2 (GDD 183장): 칸 = 정사각 도트 판(움푹한 면), 놓인 타일 = 타일 색 면 + 밝은 윗선·어두운 아랫면. 그라데이션·빛 없음 */
@@ -196,7 +195,6 @@
 /* 난이도 줄 (GDD 32-1): 이름표 44 + 작은 버튼. 고른 것 = 한 단 밝은 면 + 아랫면 강조색 */
 .bha-lcd .bha-plan .bha-plan__info > .bha-plan__row { flex: none; display: flex; align-items: center; gap: var(--bha-sp-1); }
 /* 길 미리보기 (GDD 189장): 작은 네모 12개 + '놓은 타일 n/최대' */
-.bha-lcd .bha-plan .bha-plan__info > .bha-plan__minirow { flex: none; display: flex; align-items: center; gap: var(--bha-sp-3); }
 /* 첫 진화 전(타일 잠김, GDD 64장 1번): 탭·길·프리셋 없음 — 안내 한 줄이 길 미리보기 자리에 */
 .bha-lcd .bha-plan .bha-plan__info > .bha-plan__line { flex: none; font-size: var(--bha-fs-xs); line-height: var(--bha-lh-tight); }
 .bha-lcd .bha-plan .bha-plan__info > .bha-plan__line .bha-icon { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; }
@@ -211,7 +209,6 @@
 .bha-lcd .bha-plan .bha-plan__sub:not(.bha-plan__line) { min-height: calc(2em * var(--bha-lh-tight)); }
 .bha-plan__descscroll > .bha-plan__sub { font-size: var(--bha-fs-sm); line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
 .bha-plan__descscroll > .bha-plan__sub:first-child { color: var(--bha-text-1); }
-.bha-lcd .bha-app.bha-plan:not(.is-place) .bha-plan__how { display: none; }
 .bha-plan__line .bha-num { font-size: var(--bha-fs-xs); font-weight: 400; color: var(--bha-text-1); }
 /* 배치 프리셋 판 = 타일 배치 탭 오른쪽 (GDD 193장 12) */
 .bha-lcd .bha-plan .bha-plan__side { position: absolute; right: 10px; width: 200px; top: 128px; bottom: 60px; box-sizing: border-box; padding: 8px; overflow: hidden; display: flex; flex-direction: column; gap: 6px; }
@@ -236,15 +233,6 @@
 /* 준비 탭 길 요약 (GDD 189장, C.298): 출발 포함 12칸 = 작은 네모 6개씩 2줄, 타일 종류 색만(글자·아이콘 없음, 누를 수 없음) + '놓은 타일 n/최대'.
    길 줄(.bha-road)·'길' 이름표·한 줄 안내는 준비 탭에서 숨긴다 — 칸 전부는 [타일 배치] 탭에서만 */
 .bha-plan__mini { flex: none; display: grid; grid-template-columns: repeat(6, 10px); grid-auto-rows: 10px; gap: 3px; pointer-events: none; }
-.bha-plan__minicell { display: block; border-radius: 2px; background: var(--bha-bg-0); box-shadow: inset 0 0 0 1px var(--bha-line-1); }
-.bha-plan__minicell.is-nest { background: var(--bha-text-3); box-shadow: none; }
-.bha-plan__minicell.is-prey { background: var(--bha-tile-prey); box-shadow: none; }
-.bha-plan__minicell.is-elite { background: var(--bha-tile-elite); box-shadow: none; }
-.bha-plan__minicell.is-env { background: var(--bha-tile-env); box-shadow: none; }
-.bha-plan__minicell.is-rest { background: var(--bha-tile-rest); box-shadow: none; }
-.bha-plan__minicell.is-event { background: var(--bha-seal); box-shadow: none; }
-.bha-plan__minitext { font-size: var(--bha-fs-xs); color: var(--bha-text-2); white-space: nowrap; }
-.bha-plan__minitext .bha-num { font-size: var(--bha-fs-sm); font-weight: 400; color: var(--bha-text-1); }
 .bha-lcd .bha-app.bha-plan:not(.is-place):not(.is-locked) > .bha-plan__line,
 .bha-lcd .bha-app.bha-plan:not(.is-place) .bha-road { display: none; }
 .bha-lcd .bha-plan > .bha-plan__go { z-index: var(--bha-z-raised); }
@@ -290,13 +278,8 @@
 .bha-road__cell.is-full { opacity: .35; cursor: not-allowed; }
 
 /* ── 모험 준비 '이번 모험 타일 고르기' 칩 줄 (GDD 6-17, C.597 · C.601) ── */
-/* C.601 (마스터AT: 양 끝 칩 글자 잘림): 줄은 정보 칸 폭 그대로(넘쳐서 왼쪽이 잘리지 않게) · 칩 단위로 멈추는 가로 넘김 · 넘친 쪽 끝 화살표 */
-.bha-bmappick__box { width: 100%; min-width: 0; }
-.bha-bmappick { display: flex; flex-wrap: nowrap; gap: var(--bha-sp-1); width: 100%; min-width: 0; overflow-x: auto; padding: 2px; scroll-snap-type: x mandatory; scroll-padding-inline: 2px; scrollbar-width: none; }
-.bha-bmappick__chip { flex: none; min-height: var(--bha-icon-md); /* C.770: 23px → 누르는 자리 24px 이상 */ padding: var(--bha-sp-1) var(--bha-sp-2); font-size: var(--bha-fs-xs); border-radius: var(--bha-r-sm); gap: var(--bha-sp-1); scroll-snap-align: start; }
 /* C.601 (마스터AT: 자동 중 지도 창이 흐려지고 캐릭터·말풍선이 겹침): 다시 그릴 때 튀어나오는 애니 없음(처음 뜰 때만) · 지도 창이 떠 있으면 걷는 화면 말풍선 숨김(안내는 창 안 아래 줄) */
 .bha-exp.has-map .bha-exp__msg { visibility: hidden; }
-.bha-bmappick__chip.is-on { box-shadow: 0 0 0 2px var(--bha-rare); }
 
 /* ═════ 사각 미로 (GDD 6-17 v6.311~v6.313, C.609 — 옛 갈래 지도 .bha-bmap 자리): 안개 지도 · 걷기 지도 · 갈림길 카드(초안 D) ═════ */
 .bha-maze { position: relative; flex: none; background: var(--bha-bg-0); border: 1px solid var(--bha-line-1); border-radius: var(--bha-r-sm); overflow: hidden; }
@@ -331,7 +314,6 @@
 /* 보물 상자 결과 창 (GDD 6-17 v6.347): 얻은 것 바둑판 — 칸 = 그림 + ×개수 + 이름, 누르면 상세. 칸이 하나씩 튀어나온다 */
 .bha-lcd .bha-exp .bha-sheet.bha-win.bha-lootsheet { width: 440px; bottom: auto; height: auto; }
 .bha-lcd .bha-exp .bha-sheet.bha-win.bha-lootsheet.is-steady, .bha-lootsheet.is-steady .bha-lootcell { animation: none; }
-.bha-lootgrid { display: grid; grid-template-columns: repeat(auto-fit, 92px); justify-content: center; gap: var(--bha-sp-2); }
 .bha-lootcell {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--bha-sp-1);
   min-height: 84px; padding: var(--bha-sp-2) var(--bha-sp-1); border: 2px solid var(--bha-line-2); border-radius: var(--bha-r-md);
@@ -341,8 +323,6 @@
 .bha-lootcell:hover, .bha-lootcell:focus-visible { border-color: var(--bha-accent); }
 .bha-lootcell .bha-itemart .bha-icon { width: 34px; height: 34px; }
 .bha-lootcell .bha-itemart--fit, .bha-lootcell .bha-itemart--fiticon { width: 44px; height: 44px; } /* C.739 펫 칸 맞춤 */
-.bha-lootcell__n { position: absolute; top: var(--bha-sp-1); right: var(--bha-sp-2); font-size: var(--bha-fs-sm); color: var(--bha-text-1); }
-.bha-lootcell__name { font-size: var(--bha-fs-xs); color: var(--bha-text-2); text-align: center; line-height: var(--bha-lh-tight); }
 @keyframes bha-loot-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .bha-lootcell { animation: none; } }
 .bha-mazesheet__body { display: flex; flex-direction: row; align-items: stretch; gap: var(--bha-sp-3); padding: var(--bha-sp-3); }

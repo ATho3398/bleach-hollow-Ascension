@@ -224,7 +224,6 @@
 .bha-sortie { display: flex; align-items: center; gap: var(--bha-sp-3); flex-wrap: wrap; }
 .bha-sortie.is-locked { color: var(--bha-text-2); }
 .bha-sortie.is-locked .bha-icon { width: 16px; height: 16px; }
-.bha-sortie__note { flex: 1 1 160px; margin: 0; color: var(--bha-text-2); }
 
 /* ═════ 가방 > 스킨 > 캐릭터 (C.440, GDD 5절 '캐릭터 스킨 분류' v6.044): 대분류·중분류 탭 한 줄(카드 격자 두 줄이 보이게), 상세 창 색 칩 ═════ */
 .bha-skinpick { gap: var(--bha-sp-2); }
@@ -301,8 +300,6 @@
 .bha-lgconfirm { display: flex; flex-direction: column; gap: var(--bha-sp-2); font-size: var(--bha-fs-sm); }
 .bha-lgconfirm__head { display: flex; align-items: center; gap: var(--bha-sp-2); flex-wrap: wrap; }
 .bha-lgconfirm__head > .bha-btn { margin-left: auto; }
-.bha-lgconfirm__mat { display: flex; justify-content: space-between; gap: var(--bha-sp-3); padding: 2px 0; border-bottom: 1px solid var(--bha-line-1); }
-.bha-lgconfirm__mat.is-short b { color: var(--bha-danger); }
 .bha-lghelp { display: flex; flex-direction: column; gap: var(--bha-sp-2); font-size: var(--bha-fs-sm); }
 .bha-lghelp__row { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: var(--bha-sp-3); }
 .bha-lghelp__row > span { color: var(--bha-text-2); line-height: 1.4; }
@@ -363,8 +360,7 @@
 .bha-itemgrid > .bha-itemcard:not(.bha-skinbox .bha-itemcard):not(.bha-itemgrid--equip .bha-itemcard) > .bha-itemcard__art .bha-icon { width: min(100%, calc(var(--bha-sp-10) * 2)); height: auto; max-height: 100%; aspect-ratio: 1; }
 .bha-skinbox .bha-itemcard__art > .bha-icon, .bha-skinbox .bha-itemcard__art .bha-itemart > .bha-icon { width: 90%; height: auto; aspect-ratio: 1; }
 .bha-eqslot--sortie .bha-icon, .bha-eqslot--battle .bha-icon { width: calc(var(--bha-sp-9) + var(--bha-sp-3)); height: calc(var(--bha-sp-9) + var(--bha-sp-3)); }
-.bha-equip-page .bha-eqslot .bha-icon { width: calc(var(--bha-sp-9) + var(--bha-sp-5)); height: calc(var(--bha-sp-9) + var(--bha-sp-5)); }
-.bha-bmappick__chip { gap: var(--bha-sp-2); } /* 글자 붙음: 이름 ↔ ×개수 4px */
+.bha-equip-page .bha-eqslot .bha-icon { width: calc(var(--bha-sp-9) + var(--bha-sp-5)); height: calc(var(--bha-sp-9) + var(--bha-sp-5)); } /* 글자 붙음: 이름 ↔ ×개수 4px */
 /* C.814 가방 펫 탭(장비 격자를 넓은 화면 4칸으로 씀): 줄 84px 이면 칸이 150×84 로 납작해 펫이 작았다 → 줄 128(그림 칸이 남는 높이를 다 씀) */
 .bha-itemgrid--equip[data-pet-tab] { grid-auto-rows: calc(var(--bha-sp-10) * 2 + var(--bha-sp-9)); }
 /* C.814 우라하라 큰 카드(남은 수 · 등급 · 값 줄이 더 있다): 그림 칸 112 — 그림이 카드 높이의 55% 넘게 */

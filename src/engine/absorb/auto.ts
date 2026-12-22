@@ -3,7 +3,6 @@
 // 순수 함수만 — 종족 무관(속성·능력치 id 만 본다). 원정에 실제로 적용하는 것은 expedition.ts autoAbsorb, 옵션 저장은 game.ts 트랙 칸 autoAbsorb.
 import { STAT_IDS, type StatId } from '../../data/schema';
 import { ELEMENT_IDS } from '../../data/elements';
-import { BALANCE } from '../../config/balance';
 import type { BuildState } from './build';
 import { ownsTraitBlock } from './build';
 import type { AbsorbOffer } from './offer';
@@ -83,5 +82,3 @@ export function autoAbsorbChoice(
   return blockId ? { mode, blockId } : { mode };
 }
 
-/** 리스크 한계 (balance) — 원정 밖에서 상태를 만들 때 */
-export const AUTO_ABSORB_RISK_LIMIT: number = BALANCE.provisional.risk.limit;

@@ -1,5 +1,6 @@
 // 승급전·각성전 (app.ts 에서 나눔, C.940)
 
+import { settleOnce } from '../settleOnce';
 import { trait4CondsOfNest } from '../../engine/evolution/traitPool';
 import { createCombat, forfeitCombat, liberationStartGaugeOf, type CombatState } from '../../engine/combat';
 import { buildCombatParams } from '../../engine/absorb';
@@ -7,7 +8,7 @@ import { applyEvolutionToParams } from '../../engine/evolution';
 import { applyDifficultyToParams, bossAtDifficulty } from '../../engine/difficulty';
 import { applyCareToParams, bossSetupOf } from '../../engine/expedition';
 import { type FactionConfig, roomOf } from '../../engine/faction';
-import { battleCareOf, artSkinOf, carriedPetsOf, rankChallenge, recordRankBattle, settleLiberationRisk, ascensionAccess, recordAscension, artTierIndexOf, type SaveData, trackRulesOf, statBonusOf, hogyokuDamageOfSave } from '../../game';
+import { battleCareOf, artSkinOf, carriedPetsOf, rankChallenge, recordRankBattle, beginRankBattle, settleLiberationRisk, ascensionAccess, recordAscension, artTierIndexOf, type SaveData, trackRulesOf, statBonusOf, hogyokuDamageOfSave } from '../../game';
 import type { RankHolderDef } from '../../data/ranks';
 import { duelRuleOfHolder } from '../../data/ranks/rules';
 import { duelAllows, withDuelRule } from '../../engine/combat/duelRule';
@@ -53,6 +54,8 @@ export function installRank(ctx: AppCtx): void {
     // 되돌릴 수 없는 일 직전 자동 백업 (GDD 24-5): 지금 상태를 저장하고 슬롯 백업에 보관한 뒤 싸운다
     ctx.persist();
     stashSlot(store, ctx.slot, 'rank');
+    const seed = beginRankBattle(s0, holder.id, Math.floor(Math.random() * 2 ** 32)); // 싸우는 중 표시 — 다시 켜면 같은 시드로 이 전투부터 (GDD 7-14·11-2)
+    ctx.persist();
     setBgm('rank');
     const params = buildCombatParams(s0.build, faction.id);
     applyEvolutionToParams(params, s0.evolution, faction.id, statBonusOf(s0).total, s0.training.completed, hogyokuDamageOfSave(s0));
@@ -68,7 +71,14 @@ export function installRank(ctx: AppCtx): void {
     uniqueContext(params, 'rank'); // 번호 쟁탈전에서 꺼지는 고유 효과 (의혼환)
     if (allow.pet) applyPetsToParams(params, carriedPet(s0.shared.pets), carriedPetsOf(s0).pet2); // 펫 공격·고유 버프·공통 특성 (GDD 9-4 v6.377, C.650) · 2번째 칸 펫 (C.506)
     applyCareToParams(params, battleCareOf(s0)); // 빈사 (GDD 102장 수정): 지면 사망
-    const s = createCombat(Math.floor(Math.random() * 2 ** 32), withDuelRule({ enemy: holderEnemy(holder), params }, rule));
+    const s = createCombat(seed, withDuelRule({ enemy: holderEnemy(holder), params }, rule));
+    let quit = false;
+    const decide = settleOnce((done: CombatState) => {
+      const res = recordRankBattle(s0, done, Date.now(), quit); // 그만두기 = 사망 판정 없음
+      settleLiberationRisk(s0, done);
+      ctx.persist();
+      return res;
+    });
     battleView(root, faction, s, {
       ...(allow.item ? ctx.battleItemOpts(s0, s) : {}),
       rule: duelRuleView(rule, faction),
@@ -79,14 +89,13 @@ export function installRank(ctx: AppCtx): void {
       enter: true,
       bg: arenaSceneBg(faction),
       // C.826 (GDD 7절 v6.544 '모든 전투에 복귀', provisional): 번호 쟁탈전 [그만두기] = 패배와 같게(도전 소모 유지 — 재도전은 모험 한 번 뒤) → 같은 결과 화면
-      onQuit: () => { forfeitCombat(s); onRankEnd(s, true); },
-      onEnd: (done) => onRankEnd(done, false),
+      onQuit: () => { forfeitCombat(s); quit = true; onRankEnd(s); },
+      onDecided: (done) => void decide(done),
+      onEnd: (done) => onRankEnd(done),
     });
-    function onRankEnd(done: CombatState, quit: boolean): void {
+    function onRankEnd(done: CombatState): void {
       {
-        const res = recordRankBattle(s0, done, Date.now(), quit); // 그만두기 = 사망 판정 없음
-        settleLiberationRisk(s0, done);
-        ctx.persist();
+        const res = decide(done);
         // 결과 화면은 전투 자리를 바꿔 끼운다: 돌아가면 등급표(다시 그려 새 번호를 보인다)
         nav.replace({ id: 'rank-result', locked: true, render: () => { rankResultView(root, faction, holder, done, res, { onBack: () => nav.pop() }); root.scrollTop = 0; } });
         showTitleToasts(s0, faction, ctx.persist);
@@ -113,6 +122,13 @@ export function installRank(ctx: AppCtx): void {
     applyPetsToParams(params, carriedPet(s0.shared.pets), carriedPetsOf(s0).pet2); // 펫 공격·고유 버프·공통 특성 (GDD 9-4 v6.377, C.650) · 2번째 칸 펫 (C.506)
     applyCareToParams(params, battleCareOf(s0));
     const s = createCombat(Math.floor(Math.random() * 2 ** 32), { enemy: { ...bossAtDifficulty(boss.enemy, AX.difficulty), name: { '*': faction.ascension.foe } }, params, boss: bossSetupOf(boss.id) });
+    let quit = false;
+    const decide = settleOnce((done: CombatState) => {
+      const res = recordAscension(s0, done, Date.now(), quit); // 그만두기 = 사망 판정 없음
+      settleLiberationRisk(s0, done);
+      ctx.persist();
+      return res;
+    });
     battleView(root, faction, s, {
       ...ctx.battleItemOpts(s0, s),
       tierIndex: artTierIndexOf(s0),
@@ -122,14 +138,13 @@ export function installRank(ctx: AppCtx): void {
       enter: true,
       bg: arenaSceneBg(faction),
       // C.826 (GDD 7절 v6.544 '모든 전투에 복귀', provisional): 아란칼화·구상화 [그만두기] = 패배와 같게(잃는 것 없음 · 다시 도전 가능) → 같은 결과 화면
-      onQuit: () => { forfeitCombat(s); onAscensionEnd(s, true); },
-      onEnd: (done) => onAscensionEnd(done, false),
+      onQuit: () => { forfeitCombat(s); quit = true; onAscensionEnd(s); },
+      onDecided: (done) => void decide(done),
+      onEnd: (done) => onAscensionEnd(done),
     });
-    function onAscensionEnd(done: CombatState, quit: boolean): void {
+    function onAscensionEnd(done: CombatState): void {
       {
-        const res = recordAscension(s0, done, Date.now(), quit); // 그만두기 = 사망 판정 없음
-        settleLiberationRisk(s0, done);
-        ctx.persist();
+        const res = decide(done);
         const lines = res.won ? [...faction.ascension.completeText] : [`${faction.ascension.foe}에게 졌습니다. 잃은 것은 없습니다 — 다시 도전할 수 있습니다.`];
         nav.replace({ id: 'ascension-result', locked: true, render: () => { ascensionResultView(root, faction, res.won, lines, { onBack: () => nav.pop() }, s0.evolution.formId, res.won ? evolvedArtOf(roomOf(faction), s0) : undefined /* 깬 뒤 모습 — 아란칼화 = 아란칼 모델 (GDD 246장 1) */); root.scrollTop = 0; } });
         showTitleToasts(s0, faction, ctx.persist);
@@ -137,5 +152,5 @@ export function installRank(ctx: AppCtx): void {
     }
   }
 
-  Object.assign(ctx, { trackLockedText, rankScreen, runAscensionBattle } satisfies Partial<AppCtx>);
+  Object.assign(ctx, { trackLockedText, rankScreen, runRankBattle, runAscensionBattle } satisfies Partial<AppCtx>);
 }

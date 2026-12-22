@@ -3,7 +3,7 @@
 // 엔진은 진화체·종족 id 를 모른다 — params.evo 에 실린 규칙만 본다(코드 분기 없음). 전투 엔진(combat.ts)이 시점마다 아래 훅을 부르고,
 // 피해·블록 생성처럼 엔진 안쪽이 필요한 일은 combat.ts 가 등록한 EvoApi 로 한다(순환 import 없이).
 // 스택·게이지는 '맞으면/멈추면 초기화' 같은 끊김 조건이 없다(GDD 8-7 ②) — 시간 스택은 스택마다 제 시간만, 'every' 시계는 조건이 거짓이면 멈췄다가 이어 간다.
-import type { EvoAbilityDef, EvoAction, EvoNeed, EvoNum, EvoPassive, EvoRule, EvoSource, EvoSpecialDef, EvoStat, EvoTrigger } from '../../data/evolution/uniques';
+import type { EvoAbilityDef, EvoNeed, EvoNum, EvoPassive, EvoRule, EvoSource, EvoSpecialDef, EvoStat, EvoTrigger } from '../../data/evolution/uniques';
 import type { PerFaction } from '../../data/schema';
 import type { CombatParams, CombatState } from './combat';
 import { chainGroupsOf, type Block, type ChainLink } from './tray';
@@ -1068,11 +1068,6 @@ export function evoExecLinesOf(s: CombatState): { basic: number; block: number }
   return { basic: Math.min(1, Math.max(0, basic)), block: Math.min(1, Math.max(0, block)) };
 }
 
-/** 처형한 수 */
-export function evoExecutes(s: CombatState): number {
-  return s.evo?.executes ?? 0;
-}
-
 /** 처형 판정 (dealDamage 직전): 평타면 처형선 아래 = 남은 체력 전부, 강적·보스는 그 아래에서 모든 피해 ×eliteMult. 돌려주는 값 = 넣을 피해 */
 export function evoDamageAdjust(s: CombatState, amount: number, basic: boolean): number {
   const ex = s.params.abilityEffects.execute;
@@ -1203,11 +1198,6 @@ export function evoMarksOf(s: CombatState): EvoMarkInfo[] {
   const fm = ev.ability.forceNextMark;
   if (fm && st.forceNext && st.forceNext.n > 0) out.push({ key: 'evo-f-next', on: 'self', icon: fm.icon, name: fm.name, value: st.forceNext.n, seconds: null, type: 'charge', max: null, effects: [] });
   return out;
-}
-
-/** 이 행동에 쓰는 action 종류 목록 (테스트·점검용) */
-export function evoActionsOf(p: CombatParams): EvoAction['act'][] {
-  return (p.evo?.ability.rules ?? []).flatMap((r) => r.do.map((a) => a.act));
 }
 
 /** 속성이 바뀌는 진화체 전용 고유 블록(C.808 t-prism)의 지금 속성: 고유 능력 ability.prism 이 정한다(종족 분기 없음 — 데이터). 없으면 null */

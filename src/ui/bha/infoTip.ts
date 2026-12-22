@@ -189,9 +189,3 @@ export function infoTip(label: string, body: InfoBody | (() => InfoBody)): HTMLB
   return b;
 }
 
-/** 이름 + ⓘ 한 묶음 (상태 화면 막대 이름 등) */
-export function withInfo(name: Node | string, label: string, body: InfoBody | (() => InfoBody)): HTMLElement {
-  const s = el('span', 'bha-info-wrap');
-  s.append(name, infoTip(label, body));
-  return s;
-}

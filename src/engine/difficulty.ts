@@ -181,11 +181,6 @@ export function stageScaleFor(id: string, diff: StageDiff, cls?: 'normal' | 'eli
   return stageEnemyScale(R, A, cls);
 }
 
-/** 전투 파라미터에 스테이지 적 기준 능력치(refStat = R)를 싣는다 */
-export function applyStageToParams(params: Partial<CombatParams>, id: string, diff: StageDiff = 'normal'): void {
-  params.refStat = stageRA(id, diff).R;
-}
-
 /** R 에 맞는 ★ 별칭 (C.678): ★ 기준 능력치가 R 이하인 가장 높은 ★ (최소 ★1, '다 키운 몸' ★ 포함). 스테이지 모험의 바퀴 공격 배율·장비 ★·특수 적 문턱이 읽는다 */
 export function starForR(R: number): number {
   let s = 1;

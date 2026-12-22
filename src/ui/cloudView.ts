@@ -3,7 +3,6 @@
 // 문구는 text-style '~다' 체, 모양은 기존 bha- 부품(button·info·notice·confirmDialog)만 — 새 CSS 는 창 폭·버튼 세로 쌓기 두 줄(screens-lcd.css). 종족 이름·단계 이름은 종족 설정에서 읽는다.
 import { CLOUD_ERROR_STAGE_LABEL, cloudErrorText, LINK_TAKEN_TEXT, type ActiveDevice, type CloudProvider, type CloudState, type CloudUser, type CloudSummary, type DiscardAsk, type EmailAction, type LinkKind, type LinkOutcome } from '../cloudSave';
 import { FACTIONS } from '../data/factions';
-import { fixParticles } from '../engine/josa';
 import { formatPlayedAt } from '../saveSlots';
 import { confirmDialog } from './confirmDialog';
 import { button, el, info, notice } from './bha/dom';
@@ -499,5 +498,3 @@ export function otherDeviceDialog(ui: CloudUi, by: ActiveDevice): () => void {
   return m.close;
 }
 
-/** 이름 줄 (설정·토스트): "○○ 계정" / "게스트" — 조사는 fixParticles 로 */
-export const accountName = (s: CloudState): string => (s.user ? (s.user.anonymous ? '게스트' : fixParticles(`${s.user.name ?? s.user.email ?? '계정'}`)) : '');

@@ -9,8 +9,6 @@ import { roomStatusInfo } from './statusInfo';
 import { CARE_STATUS_HINTS, dyingClock, statusChips, type StatusChip } from './roomLogic';
 import { trackNameOf, type SaveData } from '../../game';
 import { tryGetTranscendent } from '../../data/transcendents';
-import { footCenterOf, footCenterX } from './itemUi';
-import { elementLocalBox } from './viewport';
 import { transcendentNameNode } from './glitchName';
 import { ACTION_FILL_MS, beginAction, tween } from './actionFx';
 import { getOverlayHost } from './overlayHost';
@@ -113,34 +111,6 @@ export function paintHudHp(row: HTMLElement, fraction: number, maxHp: number): v
   fill.style.width = `${Math.max(0, Math.min(100, fraction * 100))}%`;
   track.append(fill);
   row.replaceChildren(icon('i-heal'), track, el('span', 'bha-room__gaugenum bha-num', `${now}/${max}`));
-}
-
-/** 발 중심 x 가 캐릭터 상자 가운데에서 몇 px 떨어졌나 (C.795 footCenterOf 재사용 — 칼처럼 얇게 뻗은 부분 빼고 몸 기둥 발). 그림이 없거나 못 재면 0 */
-const canvasFoot = new WeakMap<HTMLCanvasElement, number | null>();
-export function footOffsetPx(char: HTMLElement): number {
-  const art = char.querySelector<HTMLCanvasElement | HTMLImageElement>('.bha-char__body canvas, .bha-char__body img');
-  if (!art || char.offsetWidth === 0) return 0;
-  let fx: number | null = null;
-  let nw = 0;
-  if (art instanceof HTMLImageElement) {
-    if (!art.complete || !art.naturalWidth) return 0;
-    fx = footCenterX(art);
-    nw = art.naturalWidth;
-  } else {
-    nw = art.width;
-    if (!canvasFoot.has(art)) {
-      try {
-        const cx = art.getContext('2d', { willReadFrequently: true });
-        canvasFoot.set(art, cx && art.width && art.height ? footCenterOf(cx.getImageData(0, 0, art.width, art.height).data, art.width, art.height) : null);
-      } catch { canvasFoot.set(art, null); }
-    }
-    fx = canvasFoot.get(art) ?? null;
-  }
-  if (fx === null || !nw) return 0;
-  const ar = elementLocalBox(art); // 기기 안 좌표 (C.598 — 세로 폰 회전·확대와 무관)
-  const cr = elementLocalBox(char);
-  if (!ar.width || !cr.width) return 0;
-  return Math.round(ar.left + (fx / nw) * ar.width - (cr.left + cr.width / 2));
 }
 
 /** 발밑 이름 맞추기 (GDD 3절 v6.515, C.791 → v6.536 C.817 최대 폭 칸): 칸을 넘치면 글자 한 단계 작게(is-small), 그래도 넘치면 CSS 끝 말줄임(is-cut 표시). 붙기 전(폭 0)엔 아무것도 안 한다 */

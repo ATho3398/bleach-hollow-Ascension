@@ -22,7 +22,7 @@ import {
   EVO_TRAIT_PREFIX, EXECUTE_TEXT, evoBasicPost, evoChainCapOf, evoChainMultOf, evoChainTierOf, evoGroupHardened, evoBasicPre, evoBlockPost, evoBlockPre, evoDamageAdjust, evoHpFloor, evoOnShield, evoOnSpawn, evoReleaseEnd, evoReleaseSecondsOf, evoReleaseStart,
   evoSpecialOf, evoStart, evoStat, evoTick, evoVoidOnly, newEvoState, registerEvoApi, useEvoSpecial, type EvoParams, type EvoState,
   evoBasicCritNow, evoCritBreakOn, evoFoeSlowSkip, evoForcedUsed, evoOnHurt, evoSpawnRulesOf, evoOriginalFor, evoSpawnOriginal, evoChainLinkOf, evoNoBasic, evoStatConvert,
-  evoNoSpawn, evoResting, evoMaxHpMultOf, evoStatByElement,
+  evoNoSpawn, evoResting, evoSpecialUsable, evoMaxHpMultOf, evoStatByElement,
   evoPrismElement, evoPrismNote,
 } from './evoUnique';
 
@@ -2361,23 +2361,30 @@ function advanceBlockMotion(s: CombatState): void {
   if (!m.cur && m.queue.length > 0) startBlockMotion(s, m.queue.shift()!, s.tick);
   const q = s.useQueue;
   while (q && q.length > 0 && !m.cur && m.queue.length === 0 && s.status === 'playing') {
-    if (halted(s)) break; // 막기·경직 중엔 기다렸다가 풀리면
+    if (halted(s) || evoResting(s)) break; // 막기·경직·진화체 '쉼' 중엔 기다렸다가 풀리면
     useReserved(s, q.shift()!);
   }
 }
 
 /** 예약 묶음을 쓴다 (C.610): 바 맨 앞에 잠깐 넣고 그 묶음 크기만큼 체인으로 쓴다 — 블록 사용 규칙(특수 블록·체인·진화체 능력)은 바에서 누를 때와 같다.
- *  못 쓰면(있을 수 없음) 넣은 블록을 도로 뺀다 */
+ *  차례가 왔을 때 못 쓰게 됐으면(앞 블록이 저장량을 비워 꺼진 특수 블록 등) 바에 그대로 돌려놓는다 */
 function useReserved(s: CombatState, r: { blocks: Block[] }): void {
   if (r.blocks.length === 0) return;
   s.tray.unshift(...r.blocks);
   s.useChain = r.blocks.length;
-  const ok = useWithMotion(s, 0);
+  useWithMotion(s, 0);
   delete s.useChain;
-  if (!ok) {
-    const uids = new Set(r.blocks.map((b) => b.uid));
-    s.tray = s.tray.filter((b) => !uids.has(b.uid));
+}
+
+/** 바가 찼나: 예약해 둔 '써도 바에 남는' 블록(고정 특수 블록 · 천쇄참월 불 켜기)이 돌아올 자리까지 센다 — 안 세면 돌아올 때 칸 수를 넘는다 */
+function trayFull(s: CombatState): boolean {
+  let back = 0;
+  if (s.useQueue?.length) {
+    const st = stanceOf(s);
+    const lantern = st?.lanterns && liberationActive(s) ? KIT_TRAIT_PREFIX + st.block : null;
+    for (const q of s.useQueue) for (const b of q.blocks) if (evoSpecialOf(s.params, b.traitId)?.keep || (lantern !== null && b.traitId === lantern)) back++;
   }
+  return s.tray.length + back >= s.params.trayCapacity;
 }
 
 /** 이 칸을 쓰면 같이 쓰이는 칸들 (C.610 예약이 바에서 미리 빼 둘 묶음): 스킬 블록 = 체인 묶음(전용 블록은 그 단계 상한·단독), 그 밖 = 그 칸 하나. useBlock 의 묶음과 같은 규칙 */
@@ -2982,7 +2989,7 @@ export function blockElementOf(p: CombatParams, b: Block): string | null {
 }
 
 function spawn(s: CombatState, kind: Block['kind'], traitId: string | null, family: string | null = null): boolean {
-  if (s.tray.length >= s.params.trayCapacity) return false;
+  if (trayFull(s)) return false;
   const kit = s.params.kit;
   const kb0 = kind === 'skill' ? kitBlockOf(s.params, traitId) : undefined;
   if (kit && kb0) {
@@ -3013,7 +3020,7 @@ function spawn(s: CombatState, kind: Block['kind'], traitId: string | null, fami
 
 /** 진화체 고유 능력이 블록을 놓는다 (특수 블록·잔상, C.499): 바가 차 있으면 null. front = 맨 앞(고정 특수 블록) */
 function placeEvoBlock(s: CombatState, b: Omit<Block, 'uid'>, front = false): Block | null {
-  if (s.tray.length >= s.params.trayCapacity) return null;
+  if (trayFull(s)) return null;
   const block: Block = { uid: s.nextUid++, ...b };
   if (front) {
     const at = s.tray.filter((x) => x.fixed).length;
@@ -3029,7 +3036,7 @@ function placeEvoBlock(s: CombatState, b: Omit<Block, 'uid'>, front = false): Bl
 
 /** 진화체 '블록 1개'(평소 출현표, 허 제외 — GDD 8-7 1차 백련): 물공 몫이면 물공 블록 */
 function spawnEvoDraw(s: CombatState): boolean {
-  if (s.tray.length >= s.params.trayCapacity) return false;
+  if (trayFull(s)) return false;
   const entries = spawnTableOf(s.params, liberationActive(s), kitRiskOf(s), kitStanceBlockOf(s)).entries.filter((e) => e.kind !== 'void');
   const total = entries.reduce((a, y) => a + y.chance, 0);
   if (entries.length === 0 || total <= 0) return false;
@@ -3499,7 +3506,8 @@ export function applyInput(s: CombatState, input: CombatInput): boolean {
     else if (s.params.useQueue && blockHasMotion(s, b) && blockMotionBusy(s)) {
       // 예약 (GDD 7절 v6.320, C.610): 누른 순간 그 사용이 쓸 블록 묶음(체인)을 바에서 빼서 순서대로 기억 — 빈 칸엔 바로 다른 블록이 생길 수 있다.
       // 앞 블록 후딜레이까지 끝나야 이 묶음이 시작(선딜레이부터). 옛 C.603: 바에 남겨 두고 줄 순서 숫자
-      if (halted(s)) ok = false;
+      // 지금 못 쓰는 것(꺼진 특수 블록 · 진화체 '쉼')은 바로 누를 때처럼 거절 — 빼 두면 차례가 와도 못 써서 사라진다
+      if (halted(s) || evoResting(s) || (evoSpecialOf(s.params, b.traitId) && !evoSpecialUsable(s, b))) ok = false;
       else {
         const group = useGroupOf(s, cell);
         const blocks = s.tray.slice(group[0]!, group[0]! + group.length);
@@ -3520,7 +3528,9 @@ export function applyInput(s: CombatState, input: CombatInput): boolean {
   } else if (input.type === 'draw') {
     ok = startDraw(s, input.cell);
   } else if (input.type === 'draw-release') {
+    const had = !!s.kit?.draw;
     ok = releaseDraw(s);
+    if (!ok && had) s.inputs.push({ tick: s.tick, input }); // 거절돼도 충전은 풀렸다 — 기록해야 되풀이(7-1절)가 같다
   } else if (input.type === 'execute-guard') {
     ok = guardExecution(s);
   }
@@ -3637,7 +3647,7 @@ export function grantExtraBlocks(s: CombatState, n: number, push = false): numbe
   const total = entries.reduce((a, y) => a + y.chance, 0);
   let made = 0;
   for (let k = 0; k < n; k++) {
-    if (s.tray.length >= s.params.trayCapacity) {
+    if (trayFull(s)) {
       if (!push) break;
       s.tray.splice(s.tray.length - 1, 1);
     }
@@ -4148,7 +4158,7 @@ export function spawnGaugeOf(s: CombatState): SpawnGaugeView {
   const fill = Math.min(1, Math.max(0, 1 - s.spawnTimer / total));
   if (s.script) return { fill: 0, intervalSeconds, state: 'off' };
   if (s.sealTicks > 0) return { fill, intervalSeconds, state: 'sealed' };
-  if (s.tray.length >= s.params.trayCapacity) return { fill: 1, intervalSeconds, state: 'full' };
+  if (trayFull(s)) return { fill: 1, intervalSeconds, state: 'full' };
   if (halted(s)) return { fill, intervalSeconds, state: 'paused' };
   return { fill, intervalSeconds, state: 'filling' };
 }
@@ -4286,6 +4296,14 @@ export function foeExecuteRingOf(s: Pick<CombatState, 'execution' | 'params'>): 
   return r ? { ...r, windowTicks: executeWindowTicks(s.params) } : null;
 }
 
+/** 적이 멈춘 틱(경직·마무리 연출): 처형 원도 같이 멈춘다 — 판정 틱이 절대값이라 그만큼 민다 */
+function holdExecution(s: CombatState): void {
+  const ring = s.execution?.ring;
+  if (!ring) return;
+  ring.startTick++;
+  ring.hitTick++;
+}
+
 /** 매 틱(적 차례): 처형 시도 중이면 놓쳤는지 보고(true = 적은 이번 틱 다른 행동 없음), 아니면 내 체력이 선 이하이고 주기가 됐을 때 새 시도를 연다.
  *  강공격 시전 중에는 열지 않는다(그 시전이 끝난 뒤) */
 function foeExecuteTick(s: CombatState): boolean {
@@ -4418,7 +4436,7 @@ function advanceTick(s: CombatState): void {
   }
   // 블록 생성 (GDD 84장 6번, C.136): 타이머 하나가 다 되면 출현표에서 하나를 뽑는다. 바가 가득 차거나 봉인 중이거나 막기 중(84장 2번)이면 타이머가 멈춘다.
   // 해방 중(GDD 83장)에는 해방 표(장착 블록, 공허 없음)를 해방 생성 배율만큼 빠른 간격으로
-  if (!s.script && s.sealTicks === 0 && !halted(s) && s.tray.length < p.trayCapacity && --s.spawnTimer <= 0) {
+  if (!s.script && s.sealTicks === 0 && !halted(s) && !trayFull(s) && --s.spawnTimer <= 0) {
     s.spawnTimer = t(spawnIntervalOf(s) * (s.t4 ? t4SpawnMult(s) : 1));
     spawnFromTable(s);
   }
@@ -4471,11 +4489,14 @@ function advanceTick(s: CombatState): void {
   // 빔이 이미 나가는 중(heavy-windup 뒤)이면 넉백도 강공격 판정을 늦추지 않는다 — 빔이 닿는 순간 = 판정 (GDD 245장 3)
   if (s.t4 && t4FoeStunned(s)) {
     // 4단계 특성 시뮬레이션 몰아붙이기 경직: 적 타이머 멈춤
+    holdExecution(s);
   } else if (cineHold) {
     // 마무리 평타 연출 (C.473): 적의 모든 타이머가 멈춘다 (무적이라 결과는 같고, 연출 뒤 적이 몰아치지 않게)
+    holdExecution(s);
   } else if ((e.stunTicks ?? 0) > 0) {
     // 처형을 막혀 스턴 (GDD 8-8 v6.160 ④, C.531): 공격·시전·특수 행동 타이머가 모두 멈춘다
     e.stunTicks!--;
+    holdExecution(s);
   } else if (foeExecuteTick(s)) {
     // 처형 시도 중 (C.531): 원이 줄어드는 동안 적은 처형만 노린다 — 다른 공격·행동 타이머 멈춤
     if (s.status !== 'playing') return;
