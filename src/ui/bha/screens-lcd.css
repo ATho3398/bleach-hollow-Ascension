@@ -1082,7 +1082,7 @@ button.bha-slot { cursor: pointer; }
 .bha-ptpick__card > .bha-itemart > .bha-icon { width: var(--bha-sp-8); height: var(--bha-sp-8); }
 .bha-pettraitart { display: grid; place-items: center; }
 .bha-pettraitart > .bha-eldot { zoom: 2; } /* 속성 로고 원본 32px = 16px 의 2배 */
-.bha-ptpick__nums { display: flex; flex-direction: column; min-width: 0; color: var(--bha-text-2); }
+.bha-ptpick__nums { display: flex; flex-direction: column; min-width: 0; color: var(--bha-text-2); white-space: nowrap; }
 .bha-ptpick__plus { color: var(--bha-good); }
 .bha-ptpick__name, .bha-ptpick__eff { grid-column: 1 / -1; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
 .bha-ptpick__info { flex: 1 1 0; min-width: 0; font-size: var(--bha-fs-xs); color: var(--bha-text-1); word-break: keep-all; }

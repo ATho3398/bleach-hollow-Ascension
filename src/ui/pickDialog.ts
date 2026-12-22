@@ -3,6 +3,7 @@
 import { button, el } from './bha/dom';
 import { trapModalFocus } from './bha/modalFocus';
 import { coverTutorials, getOverlayHost, registerLayer } from './bha/overlayHost';
+import { scrollArrowsSoon } from './bha/scrollArrows';
 
 export interface PickOption {
   label: string;
@@ -45,6 +46,7 @@ export function pickDialog(o: { title: string; body: string; options: readonly P
   modal.append(list);
   layer.append(modal);
   getOverlayHost().append(layer);
+  scrollArrowsSoon(list); // 고를 것이 많아 넘치면 화살표 (GDD 14절)
   // 공용 창은 열린 동안 튜토리얼 카드·입력 막기를 비켜 간다 (GDD 222장 1) — 카드와 겹쳐도 창 버튼이 눌린다
   uncover = coverTutorials(layer);
   untrap = trapModalFocus(layer);
