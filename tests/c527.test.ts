@@ -131,7 +131,7 @@ describe('C.527 해방 값 기울기 (데이터 검사)', () => {
     expect(evoNumsOf('t4:thunder:mixed', 'hollow').release).toMatchObject({ seconds: 9, cut: 0.4 });
     expect(evoNumsOf('t4:earth:mixed', 'hollow').release).toMatchObject({ reflect: 3 }); // C.584 흙 강화 (옛 기대 2)
     expect(evoNumsOf('t4:fire:special', 'shinigami').release).toMatchObject({ shotMult: 1.5, shotMax: 3 }); // C.907 (옛 shotMult 3)
-    expect(evoNumsOf('t4:fire:physical', 'hollow').release).toMatchObject({ seconds: 3, burnPct: 0.045 }); // 코딩530 (옛 기대 0.015) // C.638 화상 스택 1스택 몫 (옛 기대 burn 0.0075 — 6초 버프 여우불 1개당) · C.536 (옛 burn 0.12)
+    expect(evoNumsOf('t4:fire:physical', 'hollow').release).toMatchObject({ seconds: 3, burnPct: 0.06 }); // C.961 (옛 기대 0.015) // C.638 화상 스택 1스택 몫 (옛 기대 burn 0.0075 — 6초 버프 여우불 1개당) · C.536 (옛 burn 0.12)
   });
 });
 

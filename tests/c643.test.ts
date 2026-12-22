@@ -369,7 +369,7 @@ describe('센 몸 너프 (마스터AU 12-03)', () => {
   it('③ 무랄라 · ④ 반석(그대로) · ⑦ 정심 명경', () => {
     const F = BALANCE.provisional.evoUniques.forms as Record<string, Record<string, Record<string, number>>>;
     expect(F['t4:earth:special']!.hollow!.endMult).toBeLessThan(4.5); // 무랄라 (옛 4.5)
-    expect(F['t4:earth:physical']!.shinigami!.perShieldGrow).toBe(16); // 반석 = 그대로 (기준 측정 12칸 '둘 다' 강적 ×1.06 — 너프하면 넓이 −9 → −15% 띠 밖)
+    expect(F['t4:earth:physical']!.shinigami!.perShieldGrow).toBe(0.275); // C.961 무투자 값을 올리고 기울기를 낮춤(다 키운 값 0.102 그대로, 옛 기대 16) // 반석 = 그대로 (기준 측정 12칸 '둘 다' 강적 ×1.06 — 너프하면 넓이 −9 → −15% 띠 밖)
     expect(F['h4:stable']!.shinigami).toMatchObject({ calmEvery: 1, calmSeconds: 8 }); // 정심 (옛 2번마다·12초)
   });
 });

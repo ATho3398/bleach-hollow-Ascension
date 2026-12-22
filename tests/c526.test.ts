@@ -30,7 +30,7 @@ describe('C.526 다 키우면 = 실제 값', () => {
     const t = text('t4:normal:physical', 'hollow');
     // C.535: 괄호 폐기 (옛 기대 '찢김 1당 그 적이 받는 일반 공격 피해 +1%(공격 속도를 키울수록 커짐, 일반 공격 간격 0.6초에 최대 — 다 키우면 +89%)')
     // C.753 (옛 기대 '찢김 1당 그 적이 받는 일반 공격 피해 +1%.' · '+89%.')
-    expect(t).toContain('찢김 1스택당 일반 공격 피해 +1.2%\n'); // 코딩530 (옛 +1.8%·+160.2%) C.907 (옛 +1%·다 키우면 +89%)
+    expect(t).toContain('찢김 1스택당 일반 공격 피해 +1.2%\n'); // C.961 (옛 +1.8%·+160.2%) C.907 (옛 +1%·다 키우면 +89%)
     expect(textFull('t4:normal:physical', 'hollow')).toContain('찢김 1스택당 일반 공격 피해 +106.8%\n');
   });
   it('에스칼레라: 시간·피해 둘 다 실제 값 (해방도)', () => {
@@ -50,7 +50,7 @@ describe('C.526 다 키우면 = 실제 값', () => {
     // C.535: 괄호 폐기 — 다 키운 몸의 지금 값으로 확인 (옛 기대 '블록(흡수 특성·강화)을 키울수록 커짐 — 다 키우면 +10.5%' · '공격 속도·이 속성 블록을 같이 키울수록 커짐, … 다 키우면 +36%' · '다 키우면 6회')
     expect(textFull('t4:earth:physical', 'shinigami')).toContain('방어막(최대 체력 대비) 1%당 일반 공격 피해 +10.2%'); // C.753 (옛 기대 '방어막 1%당' · '불 블록 1개당 피해 +36%') // C.590 perShield 0.006 × (1 + 16) (옛 기대 C.584 +14.7% · C.526 +10.5%)
     expect(textFull('t4:fire:physical', 'shinigami')).toContain('불 블록 1개당 그 일반 공격 피해 +300%');
-    expect(evoUniqueLines('t4:fire:physical', 'shinigami', '해방', { effort: 1, blockLv: 0 }).find((l) => l.label === '고유 능력')!.text).toContain('불 블록 1개당 그 일반 공격 피해 +50%'); // effort×blockLv 곱 — 한쪽 0 이면 기본값(50%, 코딩530 — 옛 6%)
+    expect(evoUniqueLines('t4:fire:physical', 'shinigami', '해방', { effort: 1, blockLv: 0 }).find((l) => l.label === '고유 능력')!.text).toContain('불 블록 1개당 그 일반 공격 피해 +50%'); // effort×blockLv 곱 — 한쪽 0 이면 기본값(50%, C.961 — 옛 6%)
     expect(linesFull('t4:water:physical', 'shinigami').find((l) => l.label === '특수 블록')!.text).toContain('일반 공격 6회'); // C.530: hitsGrow 2.5 → 2 (C.528 7회·옛 기대 5회)
     expect(lines('t4:water:physical', 'shinigami').find((l) => l.label === '특수 블록')!.text).toContain('일반 공격 2회');
   });

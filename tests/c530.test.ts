@@ -127,11 +127,11 @@ describe('기울기 재보정 (3회) · 사용자 확정 값 그대로', () => {
     expect(F['t4:water:physical']!.shinigami).toMatchObject({ perStackGrow: 3.2, hitsGrow: 2 });
     expect(F['t4:normal:physical']!.shinigami).toMatchObject({ perBlockGrow: 4 });
     expect(F['t4:normal:physical']!.hollow).toMatchObject({ perStackGrow: 88 });
-    expect(F['t4:earth:physical']!.hollow).toMatchObject({ bonusGrow: 15 }); // C.590 기본 0.2 → 0.06 · 기울기 4.5 → 15 · C.584 흙 강화: 기본 0.15 → 0.2 · 기울기 6.5 → 4.5(다 키운 값 그대로) (옛 기대 6.5)
+    expect(F['t4:earth:physical']!.hollow).toMatchObject({ bonusGrow: 7 }); // C.590 기본 0.2 → 0.06 · 기울기 4.5 → 15 · C.584 흙 강화: 기본 0.15 → 0.2 · 기울기 6.5 → 4.5(다 키운 값 그대로) (옛 기대 6.5)
     expect(F['t4:thunder:physical']!.hollow).toMatchObject({ perStackGrow: 36, maxCut: 0.6 });
   });
   it('소로 여우불 2.5초·5개·화상 기울기 ×48(C.528 값 — 0.6초면 5개가 거의 안 모여 올려도 고점 그대로) · 갑각 12초', () => {
-    expect(F['t4:fire:physical']!.hollow).toMatchObject({ seconds: 2.5, need: 5, burnGrow: 3 }); // C.638 화상 스택 기울기 (옛 기대 C.625 10) // C.536 재설계 — 2.5초·5개(센 화상 문턱) 그대로 (옛 기대 burnGrow 48)
+    expect(F['t4:fire:physical']!.hollow).toMatchObject({ seconds: 2.5, need: 5, burnGrow: 2 }); // C.638 화상 스택 기울기 (옛 기대 C.625 10) // C.536 재설계 — 2.5초·5개(센 화상 문턱) 그대로 (옛 기대 burnGrow 48)
     expect(F['t4:earth:physical']!.hollow).toMatchObject({ regrow: 12 });
   });
   it('목표 미달 목록 26칸 — 콜리브리·반석·섬뢰각 통과로 빠짐, 소로·라나·나다 사유 = C.530', () => {
