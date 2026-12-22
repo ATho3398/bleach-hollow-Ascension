@@ -66,7 +66,7 @@ export const ECONOMY = {
     traitDrawPrice: 100000,
     /** 10회 뽑기 확정 (GDD 5-3, 사용자 2026-12-22 "레어 이상 1개 확정 드랍", provisional): count 회 이상 뽑으면 tier 이상 1개. 모든 뽑기 공통 (engine/gachaTier.ts) */
     sure: { count: 10, tier: 2 },
-    /** 특성 뽑기 티어 확률(%) 1~4 (GDD 5-6, 사용자 2026-12-22, provisional): 다 모은 티어의 몫은 남은 티어에 비율대로 */
+    /** 특성 뽑기 티어 확률(%) 1~4 (GDD 5-6, 사용자 2026-12-22, provisional). 중복으로 나온다 — 티어 안에서는 같은 확률 */
     traitTiers: { 1: 60, 2: 27, 3: 11, 4: 2 } as Record<number, number>,
     /** 각인석 뽑기 (C.931, GDD 5-3 v6.649 — 사용자 2026-12-22 "각인석 뽑기 추가", provisional): 1회 값 · 등급 확률(%). 효과 6종은 같은 확률 */
       engraveDraw: { price: 100000, grades: { normal: 70, rare: 22, epic: 7, legendary: 1 } as Record<string, number> },
@@ -75,29 +75,39 @@ export const ECONOMY = {
     /** 뽑기 종류(품목 kind) → 내는 재화. 'gold' = 골드 · 'jade' = 영옥 — 여기만 바꾸면 값·부족 문구·차감·기록이 따라간다 (C.931) */
     currency: { tileDraw: 'gold', traitDraw: 'gold', engraveDraw: 'gold', petTraitDraw: 'gold' } as Record<string, 'gold' | 'jade'>,
   },
-  /** 탈착 특성 16개 수치 (GDD 5-6, 사용자 2026-12-22 티어 4개 — 구성 확정·수치 provisional). price = 판매가 기준값(뽑기 값은 gacha.traitDrawPrice).
+  /** 특성 강화·판매 (GDD 5-6, 사용자 2026-12-22 "+1 강화할 때 재료가 같은 특성 이랑 골드", provisional): 같은 특성 1개 + 골드 gold[티어] × 다음 단계 → +1, 최대 maxPlus, 실패 없음.
+   *  단계마다 기본 수치의 rate 만큼 +(고정 능력치는 단계마다 적어도 +1). brinkHeal = 벼랑 끝은 조건·횟수 대신 단계마다 발동 때 체력 회복. sell = 티어별 판매가(뽑아서 팔면 손해) */
+  traitEnhance: { maxPlus: 5, rate: 0.1, brinkHeal: 0.02, gold: { 1: 10000, 2: 20000, 3: 50000, 4: 100000 } as Record<number, number>, sell: { 1: 3000, 2: 15000, 3: 40000, 4: 150000 } as Record<number, number> },
+  /** 탈착 특성 23개 수치 (GDD 5-6, 사용자 2026-12-22 티어 4개 — 구성 확정·수치 provisional). 뽑기 값 = gacha.traitDrawPrice.
    *  조건부 효과 모양 = src/engine/combat/detachFx.ts DetachCombat. 측정 = scripts/detach-sim.ts */
   traitShop: {
-    // 1티어
-    sharpen: { price: 20000, dealt: 0.04 },
-    shell: { price: 20000, taken: 0.05 },
-    tough: { price: 22500, maxHp: 0.05 },
-    focus: { price: 22500, blockCrit: 0.1 },
-    // 2티어
-    quickhand: { price: 40000, aspd: 0.15 },
-    quickflow: { price: 40000, bspd: 0.13 }, // 생성 간격이 0.1초 단위라 10~12% 는 결과가 같다
-    biggame: { price: 40000, strong: 0.07 },
-    opener: { price: 40000, opener: { seconds: 8, dealt: 0.17 } },
+    // 1티어 = 버리는 결과: 능력치 고정값
+    might: { stat: { id: 'atk', add: 5 } },
+    mind: { stat: { id: 'int', add: 5 } },
+    guard: { stat: { id: 'def', add: 5 } },
+    spirit: { stat: { id: 'spr', add: 5 } },
+    life: { stat: { id: 'hp', add: 5 } },
+    swift: { stat: { id: 'aspd', add: 5 } },
+    rhythm: { stat: { id: 'bspd', add: 5 } },
+    // 2티어 (옛 4종)
+    sharpen: { dealt: 0.05 },
+    shell: { taken: 0.07 },
+    tough: { maxHp: 0.07 },
+    focus: { blockCrit: 0.15 },
+    quickhand: { aspd: 0.15 },
+    quickflow: { bspd: 0.13 }, // 생성 간격이 0.1초 단위라 10~12% 는 결과가 같다
+    biggame: { strong: 0.07 },
+    opener: { opener: { seconds: 8, dealt: 0.17 } },
     // 3티어
-    chainup: { price: 80000, chain3: 0.3 },
-    vital: { price: 80000, critDmg: 0.5 },
-    sidestep: { price: 80000, evade: 0.15 },
-    holdout: { price: 80000, lowTaken: { below: 0.4, cut: 0.22 } },
+    chainup: { chain3: 0.3 },
+    vital: { critDmg: 0.5 },
+    sidestep: { evade: 0.15 },
+    holdout: { lowTaken: { below: 0.4, cut: 0.22 } },
     // 4티어
-    endless: { price: 160000, flow: { every: 3 } },
-    firststrike: { price: 160000, first: { mult: 1.5 } },
-    perfect: { price: 160000, dealt: 0.07, taken: 0.07 },
-    brink: { price: 160000, brink: { below: 0.6 } },
+    endless: { flow: { every: 3 } },
+    firststrike: { first: { mult: 1.5 } },
+    perfect: { dealt: 0.07, taken: 0.07 },
+    brink: { brink: { below: 0.6 } },
   } as Readonly<Record<string, import('../../engine/traitShop').DetachNums>>,
   /** 새 세이브 가방 시작 소모품 (GDD 134장 1, C.211): 빈사 구급상자 3개. 튜토리얼 회복 안내 구급상자는 따로 1개(recoverTutorial) — 안내가 끝나면 이 수만큼 남는다. 진행 중 세이브엔 소급 안 함 */
   // C.223 (GDD 145장 3): + 체력 회복 물건 반창고 3·붕대 2·회복약 1 (원정·전투 중에 쓴다)

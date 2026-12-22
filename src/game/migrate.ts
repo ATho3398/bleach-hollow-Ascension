@@ -1,5 +1,6 @@
 // 세이브 읽기 전체 과정 migrateSave — 형식 변환 뒤 보정, 거절 사유
 
+import { syncDetachPlus } from '../engine/traitShop';
 import { BALANCE } from '../config/balance';
 import { newBuild } from '../engine/absorb';
 import { newNest } from '../engine/nest';
@@ -375,8 +376,9 @@ export function migrateSave(raw: unknown, min: number = saveFormatGate.min): Sav
   forEachTrack(save, (t) => {
     const ab = t.evolution.abilities;
     if (!ab?.detached) return;
-    ab.detached = ab.detached.filter((id) => save.shared.traits.includes(id));
+    ab.detached = ab.detached.filter((id) => save.shared.traits[id] !== undefined);
     if (ab.detached.length === 0) delete ab.detached;
+    syncDetachPlus(ab, save.shared.traits);
   });
   delete (save as unknown as Record<string, unknown>).story; // 옛 스토리 진행 (C.734 삭제 — 형식 125 변환이 지운다, 혹시 남았으면)
   save.bossDex = sanitizeBossDex(save.bossDex);

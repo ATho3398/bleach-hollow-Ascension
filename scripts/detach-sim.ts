@@ -1,4 +1,4 @@
-// 뽑기 상점 탈착 특성 16개 봇 측정 (GDD 5-6): 특성 하나만 끼운 몸 ↔ 특성 없는 몸, 같은 시드 짝 비교.
+// 뽑기 상점 탈착 특성 봇 측정 (GDD 5-6): 특성 하나만 끼운 몸 ↔ 특성 없는 몸, 같은 시드 짝 비교.
 // 몸 = 4단계 기준 몸(evoBodyParams, 권장 ★·노력치 있음) 종류(물리·혼합·특수) × 종족 고르게 · 해방 가능 몸.
 // ① 처치 시간 = 일반·강적·보스 섞음, 보통 세기(이긴 판 평균 초의 비) ② 승률 = 강적·보스를 특성 없는 몸이 약 50% 이기는 공격 배율로 맞춘 뒤(몸마다) 잰 승률 차.
 // 종합 = 처치 시간 줄어든 % + 승률 오른 %p (공격형·방어형을 한 줄에 놓고 보려는 자 — 티어끼리 비교용).
@@ -11,7 +11,7 @@ import { createCombat, elapsedSeconds, playCombatHuman, type CombatParams } from
 import { enemyAtDifficulty, PEAK_DIFFICULTY, recommendedDifficulty } from '../src/engine/difficulty';
 import { applyDetachedTraits } from '../src/engine/evolution/evolution';
 import { bossSetupOf, enemyScale } from '../src/engine/expedition';
-import { DETACH_TRAITS, detachEffectText, type DetachNums } from '../src/engine/traitShop';
+import { detachAt, DETACH_TRAITS, detachEffectText, type DetachNums } from '../src/engine/traitShop';
 import { evoProfileInvest, evoProfileTargets, type ProfileTarget } from './lib/evoProfile';
 import { evoBodyParams } from './lib/evoUniqueBalance';
 import { mazeBossesOf, maxInvest } from './lib/peakDifficulty';
@@ -41,7 +41,7 @@ if (arg('merge')) {
     const time = (Math.exp(lg / k) - 1) * 100;
     const mean = per.reduce((a, v) => a + v, 0) / k;
     const se = Math.sqrt(per.reduce((a, v) => a + (v - mean) ** 2, 0) / Math.max(1, k - 1) / k);
-    return { t, text: key.includes('=') ? key.split('=')[1]! : detachEffectText(t), time, win: (dw / k) * 100, score: -time + (dw / k) * 100, se, procs: pr / k, n, base: (bw / k) * 100 };
+    return { t, text: key.includes('=') ? key.split('=')[1]! : detachEffectText(detachAt(t, Number(arg('plus') ?? 0))), time, win: (dw / k) * 100, score: -time + (dw / k) * 100, se, procs: pr / k, n, base: (bw / k) * 100 };
   });
   console.log(`몸 ${bodies.length}개 · 특성당 승률 판 ${rows[0]!.n} · 특성 없는 몸 승률 ${rows[0]!.base.toFixed(1)}%`);
   console.log('| 티어 | 특성 | 효과 | 처치 시간 | 승률 | 종합(±표준오차) | 전투당 발동 |\n|---|---|---|---|---|---|---|');
@@ -57,6 +57,8 @@ const ONLY = arg('traits')?.split(',');
 const TRY = arg('try')?.split(';').filter(Boolean);
 /** 치명을 키운 몸 가정: 평타·블록 치명 확률에 더함 (급소·집중은 몸의 치명에 따라 크게 달라진다) */
 const CRIT = Number(arg('crit') ?? 0);
+/** 강화 단계 (0~5) */
+const PLUS = Number(arg('plus') ?? 0);
 const POOL = ENEMIES.filter((e) => !e.testOnly);
 const elites = POOL.filter((e) => e.class === 'elite');
 const normals = POOL.filter((e) => e.class === 'normal');
@@ -81,7 +83,7 @@ const withTrait = (p: Partial<CombatParams>, id: string | null): Partial<CombatP
     const def = DETACH_TRAITS.find((t) => t.id === tid) as unknown as Record<string, unknown>;
     const old = { ...def };
     if (nums) Object.assign(def, JSON.parse(nums) as Partial<DetachNums>);
-    applyDetachedTraits(q, [tid]);
+    applyDetachedTraits(q, [tid], { [tid]: PLUS });
     Object.assign(def, old);
   }
   return q;

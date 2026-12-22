@@ -8,6 +8,7 @@ import type { RunLog, SlotLog } from '../engine/runLog';
 import type { RankState } from '../engine/rank';
 import type { HogyokuCost } from '../engine/transcend';
 import type { HelpState } from '../engine/tutorial';
+import type { TraitBag } from '../engine/traitShop';
 import type { UnlockedTitle } from '../engine/titles';
 import type { FoodStock } from '../engine/food';
 import type { Gender } from '../engine/gender';
@@ -249,8 +250,8 @@ export interface SharedState {
   battleItem: string | null;
   /** 상점 회복 물건 하루 판매 (GDD 145장 4, 형식 57): 기기 날짜(dayKey) · 그날 품목별 산 수. 날짜가 바뀌면 새로 센다 */
   shopDaily: ShopDaily;
-  /** 특성 상점에서 산 탈착 특성 id (GDD 150장 3, 형식 61): 한 번 사면 계속 보유, 두 트랙이 같이 가진다. 끼운 칸은 트랙의 evolution.abilities.detached */
-  traits: string[];
+  /** 뽑은 탈착 특성 (GDD 5-6): 종류 → 가진 수·본체 강화, 두 트랙이 같이 가진다. 끼운 칸은 트랙의 evolution.abilities.detached */
+  traits: TraitBag;
   /** 출정품 칸 (GDD 241-D 5, 형식 74): 칸마다 품목 id(없으면 null). 모험 출발 때 칸마다 1개 소모 → 그 원정 효과. 개수가 0 이어도 칸에 남는다 */
   sortie: (string | null)[];
   /** 숨은 모습 보너스를 받은 기록 (GDD 241-C 4, 형식 77): '<종족 id>:<숨은 모습 id>'. 세이브 전체에서 처음 1번만 주므로 슬롯 공유(환생·두 번째 트랙에도 다시 안 줌) */

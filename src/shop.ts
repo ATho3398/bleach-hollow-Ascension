@@ -30,7 +30,7 @@ import { GEAR_GRADE_NAMES, getGearLegend, type GearGrade } from './data/gear';
 import type { SaveData } from './game';
 import { gainHogyokuMaterial, materialHave } from './engine/hogyokuMaterials';
 import { HOGYOKU_MATERIAL_NAMES, HOGYOKU_TRACK_NAMES } from './data/hogyoku';
-import { DETACH_TIERS, DETACH_TRAITS, rollDetachTrait, tierGrade, detachedOf, detachEffectText, equipDetach, getDetachTrait, unequipDetach, detachLock } from './engine/traitShop';
+import { addTrait, DETACH_TIERS, DETACH_TRAITS, rollDetachTrait, tierGrade, detachedOf, detachEffectText, equipDetach, getDetachTrait, ownedTraits, syncDetachPlus, traitCount, traitEnhanceCost, traitEnhanceLock, unequipDetach, detachLock } from './engine/traitShop';
 import { skinAllowedNow } from './engine/skinLock';
 import { getFaction, withBaseItemNames } from './data/factions';
 import { fixParticles } from './engine/josa';
@@ -262,15 +262,10 @@ function goldBlock(save: SaveData, item: GoldItemDef, nowMs: number = Date.now()
     case 'sortie': return null; // 보유 상한 없음 (C.651)
     case 'specialTicket': return null; // 산 입장권은 상한 없음 (GDD 6-16 v6.248)
     case 'evReset': return null; // 노력치 초기화권 보관 상한 없음 (C.582)
-    case 'traitDraw': return traitDrawPool(save).length === 0 ? '특성을 다 가졌습니다' : null;
+    case 'traitDraw': return null; // 중복으로 나온다 (사용자 2026-12-22)
     case 'petTraitDraw': return petTraitDrawPool(save.shared.pets).length === 0 ? '다 모았습니다' : null;
     case 'engraveDraw': return null; // 가방 상한 없음 (각인석은 개수로 쌓인다)
   }
-}
-
-/** 특성 뽑기 풀 (뽑기 상점, C.662): 아직 없는 탈착 특성 */
-export function traitDrawPool(save: Pick<SaveData, 'shared'>): string[] {
-  return DETACH_TRAITS.map((t) => t.id).filter((id) => !save.shared.traits.includes(id));
 }
 
 function goldHave(save: SaveData, item: GoldItemDef): string | null {
@@ -291,7 +286,7 @@ function goldHave(save: SaveData, item: GoldItemDef): string | null {
     case 'sortie': return `보유 ${save.shared.items[item.id] ?? 0}`;
     case 'specialTicket': return `보유 ${ticketsLeft(save.tower.tickets, item.ticket!, Date.now())}`;
     case 'evReset': return `보유 ${save.shared.items[item.id] ?? 0}`;
-    case 'traitDraw': return `보유 ${save.shared.traits.length}/${DETACH_TRAITS.length}`;
+    case 'traitDraw': return `보유 ${traitCount(save.shared.traits)}`;
     case 'petTraitDraw': return `보유 ${new Set(save.shared.pets.traits.map((t) => t.kind)).size}/${PET_TRAIT_KINDS.length}`;
     case 'engraveDraw': return `보유 ${Object.values(save.shared.engraves).reduce((a, n) => a + n, 0)}`;
   }
@@ -482,8 +477,8 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
         detail = `${gold.name} 보유 ${save.shared.items[gold.id]}`;
         break;
       case 'traitDraw': {
-        const tid = rollDetachTrait(traitDrawPool(save), rand, minTier)!; // 티어 → 그 티어의 남은 특성 (GDD 5-6)
-        save.shared.traits.push(tid);
+        const tid = rollDetachTrait(rand, minTier); // 티어 → 그 티어의 특성, 중복 가능 (GDD 5-6)
+        addTrait(save.shared.traits, tid);
         drawn = tid; // 런 로그 구매 기록 result = 뽑힌 특성 id
         const t = getDetachTrait(tid)!;
         detail = `${t.name} — ${detachEffectText(t)}`;
@@ -776,34 +771,29 @@ function giveGear(save: SaveData, faction: FactionConfig, roll: GearRoll, source
   return `${lg ? `전설 ${lg.name}` : `${it.kind === 'accessory' && it.grade === 'normal' ? '일반' : GEAR_GRADE_NAMES[it.grade]} ${faction.gearSlotNames[slot]}`}`;
 }
 
-// ── 특성 상점 (GDD 150장 3·4, C.227): 탈착 특성 — 골드로 한 번 사면 계속 보유(중복 구매 없음), 빈 특성 칸에 끼우고 방에서 뺀다(원정 중 잠금) ──
+// ── 특성 상점 (GDD 150장 3·4, C.227): 탈착 특성 — 뽑기 상점에서 얻어(중복 가능) 빈 특성 칸에 끼우고 방에서 뺀다(원정 중 잠금) ──
 
-/** 특성 상점 품목 id: trait-<탈착 특성 id> */
-export const traitItemId = (id: string): string => `trait-${id}`;
-const traitOfItem = (itemId: string): string | null => (itemId.startsWith('trait-') ? itemId.slice(6) : null);
 /** 원정 중 잠금 한 줄 */
 export const TRAIT_LOCKED_IN_RUN = '모험 중에는 바꿀 수 없습니다';
 
-/** 특성 상점 줄: 보유하면 '보유'(지금 트랙 칸에 끼웠으면 worn) */
-export function traitRows(save: SaveData): ShopRow[] {
-  return DETACH_TRAITS.map((t) => {
-    const owned = save.shared.traits.includes(t.id);
-    const short = !owned && wallet(save, 'gold') < t.price ? shortText('gold', t.price - wallet(save, 'gold')) : null;
-    return { id: traitItemId(t.id), currency: 'gold', name: t.name, effect: detachEffectText(t), price: t.price, canBuy: !owned && short === null, lock: owned ? null : short, have: owned ? '보유' : null, confirm: true, owned, worn: detachedOf(save.evolution.abilities).includes(t.id) };
-  });
+/** 특성 강화 (GDD 5-6, 사용자 2026-12-22 "재료가 같은 특성 이랑 골드"): 같은 특성 1개 + 골드 → 본체 +1. 두 트랙에 끼운 것도 같이 오른다. 모험 중 잠금. 안 되면 아무것도 안 바뀐다 */
+export function enhanceTraitLock(save: SaveData, id: string): string | null {
+  return save.activeExpedition ? TRAIT_LOCKED_IN_RUN : traitEnhanceLock(save.shared.traits, id, wallet(save, 'gold'));
 }
-
-/** 탈착 특성을 산다: 돈을 내고 보유 목록에. 이미 가졌거나 돈이 모자라면 실패(아무것도 안 바뀜) */
-export function buyTraitItem(save: SaveData, itemId: string, nowMs: number = Date.now()): BuyResult {
-  const id = traitOfItem(itemId);
-  const t = id ? getDetachTrait(id) : undefined;
-  if (!t) return { ok: false, reason: '지금은 살 수 없는 품목입니다' };
-  if (save.shared.traits.includes(t.id)) return { ok: false, reason: '이미 가지고 있습니다' };
-  if (wallet(save, 'gold') < t.price) return { ok: false, reason: shortText('gold', t.price - wallet(save, 'gold')) };
-  save.shared.tradeCoins -= t.price;
-  save.shared.traits.push(t.id);
-  record(save, itemId, 'gold', t.price, nowMs);
-  return { ok: true, id: itemId, price: t.price, currency: 'gold', detail: `${detachEffectText(t)} · 상태 화면 특성 칸에 끼웁니다` };
+export function enhanceTrait(save: SaveData, id: string, nowMs: number = Date.now()): { ok: true; plus: number; price: number } | { ok: false; reason: string } {
+  const lock = enhanceTraitLock(save, id);
+  if (lock) return { ok: false, reason: lock };
+  const s = save.shared.traits[id]!;
+  const price = traitEnhanceCost(getDetachTrait(id)!, s.plus)!;
+  save.shared.tradeCoins -= price;
+  save.shared.traits[id] = { n: s.n - 1, plus: s.plus + 1 };
+  syncTraitPlus(save);
+  record(save, `trait-enhance-${id}`, 'gold', price, nowMs, `+${s.plus + 1}`);
+  return { ok: true, plus: s.plus + 1, price };
+}
+/** 두 트랙에 끼운 특성의 강화를 가진 목록과 맞춘다 */
+export function syncTraitPlus(save: SaveData): void {
+  for (const t of [save, ...(save.otherTracks ?? [])]) if (t.evolution?.abilities) syncDetachPlus(t.evolution.abilities, save.shared.traits);
 }
 
 /** 끼우기·빼기를 못 하는 이유 (원정 중 · 칸 없음 …). 되면 null */
@@ -812,14 +802,16 @@ export function traitToggleLock(save: SaveData, id: string): string | null {
   const l = save.evolution.abilities;
   if (!l) return '특성 칸이 없습니다';
   if (detachedOf(l).includes(id)) return null;
-  return detachLock(l, save.shared.traits, id);
+  return detachLock(l, ownedTraits(save.shared.traits), id);
 }
 
 /** 지금 트랙 특성 칸에 끼운다 / 뺀다 (방에서만 — 원정 중 잠금). 됐으면 true */
 export function equipTrait(save: SaveData, id: string): boolean {
   const l = save.evolution.abilities;
   if (save.activeExpedition || !l) return false;
-  return equipDetach(l, save.shared.traits, id);
+  if (!equipDetach(l, ownedTraits(save.shared.traits), id)) return false;
+  syncDetachPlus(l, save.shared.traits);
+  return true;
 }
 export function unequipTrait(save: SaveData, id: string): boolean {
   const l = save.evolution.abilities;

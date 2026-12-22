@@ -1,8 +1,9 @@
 // 특성 칸·펫 스킨 카드 (lcdScreens.ts 에서 나눔, C.940)
 
-import { detachedOf, detachEffectText, getDetachTrait, tierGrade } from '../../engine/traitShop';
+import { detachAt, detachedOf, detachEffectText, detachName, getDetachTrait, ownedTraits, tierGrade, traitPlus } from '../../engine/traitShop';
 import { tierChip } from '../bha/traitTier';
 import { pickDialog } from '../pickDialog';
+import { openTraitEnhanceList } from '../traitEnhance';
 import { marketOf, type FactionConfig } from '../../engine/faction';
 import { combatFactionIdOf, type SaveData } from '../../game';
 import { choosePetSkin, petName } from '../../inventory';
@@ -29,8 +30,14 @@ export function abilitySlotsBlock(faction: FactionConfig, save: SaveData, change
   head.append(h('b', '', `특성 칸 ${used}/${l.slots}`)); // 설명 덧붙임 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해")
   box.append(head);
   const locked = save.activeExpedition ? TRAIT_LOCKED_IN_RUN : null;
-  const spare = save.shared.traits.filter((id) => !det.includes(id));
+  const spare = ownedTraits(save.shared.traits).filter((id) => !det.includes(id));
   const shop = marketOf(faction).props.traitShop;
+  const plusOf = (id: string): number => traitPlus(save.shared.traits, id);
+  if (ownedTraits(save.shared.traits).length > 0) { // 끼우지 않은 특성도 여기서 강화한다 (GDD 5-6)
+    const up = button({ label: '특성 강화', size: 'small', disabled: locked !== null, onClick: () => openTraitEnhanceList(save, changed) });
+    up.dataset.act = 'detach-enhance';
+    head.append(' ', up);
+  }
   for (let i = 0; i < l.slots; i++) {
     const p = h('p', 'bha-faint');
     p.dataset.abilitySlot = String(i);
@@ -49,7 +56,7 @@ export function abilitySlotsBlock(faction: FactionConfig, save: SaveData, change
     } else if (dId) {
       const t = getDetachTrait(dId);
       p.dataset.detach = dId;
-      p.append(h('b', t ? `bha-tiername is-grade-${tierGrade(t.tier)}` : '', `${i + 1}칸 · ${t?.name ?? dId}`), ...(t ? [' ', tierChip(t)] : []), ` — ${t ? detachEffectText(t) : ''} · ${shop}`, ' ');
+      p.append(h('b', t ? `bha-tiername is-grade-${tierGrade(t.tier)}` : '', `${i + 1}칸 · ${t ? detachName(t, plusOf(dId)) : dId}`), ...(t ? [' ', tierChip(t)] : []), ` — ${t ? detachEffectText(detachAt(t, plusOf(dId))) : ''} · ${shop}`, ' ');
       const out = button({ label: '빼기', size: 'small', disabled: locked !== null, onClick: () => { if (unequipTrait(save, dId)) changed(); } });
       out.dataset.act = 'detach-out';
       p.append(out);
@@ -62,7 +69,7 @@ export function abilitySlotsBlock(faction: FactionConfig, save: SaveData, change
           body: `${i + 1}칸에 끼울 특성을 고르세요.`,
           options: [...spare].sort((a, b) => getDetachTrait(b)!.tier - getDetachTrait(a)!.tier).map((sid) => {
             const t = getDetachTrait(sid)!;
-            return { key: sid, label: `${t.name} · ${detachEffectText(t)}`, lead: tierChip(t), onPick: () => { if (equipTrait(save, sid)) changed(); } };
+            return { key: sid, label: `${detachName(t, plusOf(sid))} · ${detachEffectText(detachAt(t, plusOf(sid)))}`, lead: tierChip(t), onPick: () => { if (equipTrait(save, sid)) changed(); } };
           }),
         }) });
         put.dataset.act = 'detach-in';

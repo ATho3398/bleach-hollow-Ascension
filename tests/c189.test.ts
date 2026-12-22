@@ -9,8 +9,7 @@ import { EVOLVE_HINT, growthLines } from '../src/ui/bha/growthLogic';
 import { GEAR_GRADE_NAMES } from '../src/data/gear';
 import { traitNameWithElement } from '../src/data/traits';
 import { shopBlurb } from '../src/ui/shopView';
-import { DETACH_TRAITS } from '../src/engine/traitShop';
-import { traitItemId } from '../src/shop';
+import { DETACH_TRAITS, detachEffectText } from '../src/engine/traitShop';
 import { RECOVER_SCENES } from '../src/data/help';
 
 const H = getFaction('hollow');
@@ -63,8 +62,8 @@ describe('17·19·22 표기', () => {
   it('얻은 특성 = 속성까지', () => {
     expect(traitNameWithElement('t-water-a', 'hollow')).toMatch(/^물 \S/);
   });
-  it('특성 상점 카드 한 줄 = 효과 요약(카드마다 다름)', () => {
-    const lines = DETACH_TRAITS.map((t) => shopBlurb({ id: traitItemId(t.id) }, H));
+  it('탈착 특성 한 줄 = 효과 요약(특성마다 다름)', () => {
+    const lines = DETACH_TRAITS.map((t) => detachEffectText(t));
     expect(new Set(lines).size).toBe(lines.length);
     expect(lines.every((l) => l !== '끼우는 특성')).toBe(true);
   });

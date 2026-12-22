@@ -85,12 +85,12 @@ describe('상세 확률', () => {
     }
     for (const g of Object.keys(BALANCE.provisional.tileDraw.weights)) expect(TILE_DRAW_GROUP_NAMES[g]).toBeTruthy();
   });
-  it('특성: 가진 것 0%, 나머지 합 100% · 각인석: 등급표 = 가중치, 효과 이름에 수치 없음', () => {
+  it('특성: 가진 것과 상관없이 합 100% · 각인석: 등급표 = 가중치, 효과 이름에 수치 없음', () => {
     const s = open();
-    s.shared.traits = ['tough'];
+    s.shared.traits = { tough: { n: 1, plus: 0 } };
     const t = gachaOdds(s, 'gacha-trait').flatMap((x) => x.rows); // 표 = 티어마다 하나 (GDD 5-6)
     expect(sum(t)).toBeCloseTo(1, 9);
-    expect(t.filter((r) => r.p === 0)).toHaveLength(1);
+    expect(t.filter((r) => r.p === 0)).toHaveLength(0); // 중복으로 나온다 (GDD 5-6)
     const [grade, fx] = gachaOdds(s, ID);
     expect(grade!.rows.map((r) => Math.round(r.p * 100))).toEqual(GEAR_GRADES.map((g) => G.engraveDraw.grades[g]));
     expect(sum(fx!.rows)).toBeCloseTo(1, 9);

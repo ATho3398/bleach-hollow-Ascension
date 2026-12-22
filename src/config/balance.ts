@@ -71,6 +71,7 @@ export const BALANCE = {
     trait4: EVOLUTION.trait4,
     gacha: ECONOMY.gacha,
     traitShop: ECONOMY.traitShop,
+    traitEnhance: ECONOMY.traitEnhance,
     ascension: EVOLUTION.ascension,
     abilities: EVOLUTION.abilities,
     physBlocks: COMBAT.physBlocks,

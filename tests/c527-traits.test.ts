@@ -13,11 +13,11 @@ import { applyDetachedTraits } from '../src/engine/evolution/evolution';
 import { FORM_TABLE } from '../src/data/evolution';
 import { getGearLegend } from '../src/data/gear';
 import { getFaction } from '../src/data/factions';
-import { DETACH_TIERS, DETACH_TRAITS, detachEffectText, getDetachTrait, rollDetachTrait, traitTierOdds } from '../src/engine/traitShop';
+import { DETACH_TIERS, DETACH_TRAITS, detachEffectText, detachOfTier, rollDetachTrait } from '../src/engine/traitShop';
 import { newSaveData } from '../src/game';
 import { gachaBall, gachaBallOf, gachaOdds } from '../src/gachaDraw';
 import { bulkGradeKeys, sellRows } from '../src/sell';
-import { buyShopItem, tileDrawGroup, traitDrawPool } from '../src/shop';
+import { buyShopItem, tileDrawGroup } from '../src/shop';
 import { garaponSheet } from '../src/ui/gachaFx';
 
 const H = getFaction('hollow');
@@ -53,38 +53,25 @@ const use = (s: CombatState): number => {
   return (ev as { damage: number }).damage;
 };
 
-describe('특성 16개 · 티어 4개', () => {
-  it('티어마다 4개, 옛 4개 id 는 그대로 1티어, 글에 빈 줄 없음', () => {
-    expect(DETACH_TIERS.map((t) => DETACH_TRAITS.filter((x) => x.tier === t).length)).toEqual([4, 4, 4, 4]);
-    expect(DETACH_TRAITS.slice(0, 4).map((t) => t.id)).toEqual(['sharpen', 'shell', 'tough', 'focus']);
+describe('특성 23개 · 티어 4개', () => {
+  it('1티어 7 · 2티어 8 · 3티어 4 · 4티어 4, 글에 빈 줄 없음', () => {
+    expect(DETACH_TIERS.map((t) => detachOfTier(t).length)).toEqual([7, 8, 4, 4]);
     for (const t of DETACH_TRAITS) expect(detachEffectText(t), t.id).not.toBe('');
-    expect(new Set(DETACH_TRAITS.map((t) => t.name)).size).toBe(16);
+    expect(detachOfTier(1).map(detachEffectText)).toEqual(['힘 +5', '지능 +5', '방어 +5', '정신력 +5', '체력 +5', '공격속도 +5', '블록속도 +5']);
+    expect(new Set(DETACH_TRAITS.map((t) => t.name)).size).toBe(23);
   });
-  it('확률 60/27/11/2, 다 모은 티어의 몫은 남은 티어에 비율대로', () => {
-    const all = DETACH_TRAITS.map((t) => t.id);
-    expect(traitTierOdds(all)).toEqual({ 1: 0.6, 2: 0.27, 3: 0.11, 4: 0.02 });
-    const no1 = traitTierOdds(all.filter((id) => getDetachTrait(id)!.tier !== 1));
-    expect(no1[1]).toBeUndefined();
-    expect(no1[2]).toBeCloseTo(0.27 / 0.4, 9);
-    expect(no1[4]).toBeCloseTo(0.02 / 0.4, 9);
-    expect(traitTierOdds([])).toEqual({});
-    expect(rollDetachTrait([], () => 0)).toBeNull();
-  });
-  it('실제 뽑기가 표와 같다 (남은 특성 기준) · 상세 확률 합 100%, 가진 것 0%', () => {
-    const s = newSaveData('hollow', 1);
-    s.shared.traits = ['sharpen', 'shell', 'tough', 'focus', 'vital'];
-    const parts = gachaOdds(s, 'gacha-trait');
-    const rows = parts.flatMap((p) => p.rows);
+  it('실제 뽑기가 상세 확률 표와 같다 · 합 100% · 티어 60/27/11/2', () => {
+    const rows = gachaOdds(newSaveData('hollow', 1), 'gacha-trait').flatMap((p) => p.rows);
     expect(rows.reduce((a, r) => a + r.p, 0)).toBeCloseTo(1, 9);
-    expect(rows.filter((r) => r.name.includes('(보유)')).map((r) => r.p)).toEqual([0, 0, 0, 0, 0]);
     let seed = 11; const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
-    const pool = traitDrawPool(s); const n = 40000; const got: Record<string, number> = {};
-    for (let i = 0; i < n; i++) { const id = rollDetachTrait(pool, rand)!; got[id] = (got[id] ?? 0) + 1; }
-    for (const t of DETACH_TRAITS) expect(Math.abs((got[t.id] ?? 0) / n - rows.find((r) => r.name.startsWith(`${t.name} ·`))!.p), t.id).toBeLessThan(0.01);
+    const n = 100000; const got: Record<string, number> = {};
+    for (let i = 0; i < n; i++) { const id = rollDetachTrait(rand); got[id] = (got[id] ?? 0) + 1; }
+    for (const t of DETACH_TRAITS) expect(Math.abs((got[t.id] ?? 0) / n - rows.find((r) => r.name.startsWith(`${t.name} ·`))!.p), t.id).toBeLessThan(0.005);
+    [60, 27, 11, 2].forEach((p, i) => expect(Math.abs(detachOfTier(i + 1).reduce((a, t) => a + (got[t.id] ?? 0), 0) / n - p / 100)).toBeLessThan(0.005));
   });
   it('일괄 판매 등급 체크칸은 장비만 — 특성은 등급 색만 있고 같이 골라지지 않는다', () => {
     const s = newSaveData('hollow', 1);
-    s.shared.traits = ['brink'];
+    s.shared.traits = { brink: { n: 1, plus: 0 } };
     const rows = sellRows(s, H);
     expect(rows.find((r) => r.key === 'trait-brink')!.grade).toBe('legendary');
     expect(bulkGradeKeys(rows, new Set(['legendary']))).toEqual([]);

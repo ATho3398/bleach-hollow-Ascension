@@ -1,7 +1,7 @@
 // 계정 공용 상태(지갑·가방·치장·상점)와 도감·탑·미로 기억·붕옥 상태의 새 값과 읽을 때 보정
 
 import { BLUEPRINT_IDS } from '../engine/blueprint';
-import { getDetachTrait } from '../engine/traitShop';
+import { sanitizeTraitBag } from '../engine/traitShop';
 import { BALANCE } from '../config/balance';
 import { HOGYOKU_TRACK_IDS, hogyokuProgress, type HogyokuCost } from '../engine/transcend';
 import { newFoodStock, sanitizeFoodStock } from '../engine/food';
@@ -82,7 +82,7 @@ export function defaultWear(): WearState {
 }
 
 export function newSharedState(): SharedState {
-  return { soulCrystals: 0, hogyokuShards: 0, resonanceEssence: 0, transcendShards: 0, refineStones: 0, engraves: {}, food: newFoodStock(), tradeCoins: 0, jade: 0, tutorials: {}, dexRewards: [], deckSlots: 0, cosmetics: freeCosmeticIds(), items: {}, wanderer: newWandererState(), pets: newPetState(), gear: newGearState(), battleItem: null, shopDaily: { day: '', bought: {} }, traits: [], sortie: newSortieSlots(), unlocks: newUnlockState(), specialLooks: [], special: newSpecialState() };
+  return { soulCrystals: 0, hogyokuShards: 0, resonanceEssence: 0, transcendShards: 0, refineStones: 0, engraves: {}, food: newFoodStock(), tradeCoins: 0, jade: 0, tutorials: {}, dexRewards: [], deckSlots: 0, cosmetics: freeCosmeticIds(), items: {}, wanderer: newWandererState(), pets: newPetState(), gear: newGearState(), battleItem: null, shopDaily: { day: '', bought: {} }, traits: {}, sortie: newSortieSlots(), unlocks: newUnlockState(), specialLooks: [], special: newSpecialState() };
 }
 
 /** 저장된 공유 자원을 정리한다 (모르는 값·음수·깨진 기록 보정) */
@@ -104,7 +104,7 @@ export function sanitizeShared(raw: unknown): SharedState {
     items: sanitizeItems(r.items), wanderer: sanitizeWanderer(r.wanderer), pets: sanitizePets(r.pets), gear: sanitizeGear(r.gear),
     battleItem: typeof r.battleItem === 'string' && getGoldItem(r.battleItem)?.battle ? r.battleItem : null,
     shopDaily: sanitizeShopDaily(r.shopDaily),
-    traits: Array.isArray(r.traits) ? [...new Set(r.traits.filter((id): id is string => typeof id === 'string' && getDetachTrait(id) !== undefined))] : [],
+    traits: sanitizeTraitBag(r.traits),
     sortie: sanitizeSortie(r.sortie),
     unlocks: sanitizeUnlocks(r.unlocks),
     specialLooks: Array.isArray(r.specialLooks) ? [...new Set(r.specialLooks.filter((x): x is string => typeof x === 'string'))] : [],

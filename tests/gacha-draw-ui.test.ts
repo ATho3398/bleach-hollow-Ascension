@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { getFaction } from '../src/data/factions';
-import { DETACH_TRAITS } from '../src/engine/traitShop';
+import { DETACH_TRAITS, traitCount } from '../src/engine/traitShop';
 import { grantStarterTiles, newSaveData } from '../src/game';
 import { drawGacha, gachaConfirmText, gachaDrawState, GACHA_DRAW_COUNTS } from '../src/gachaDraw';
 
@@ -33,18 +33,16 @@ describe('가챠 뽑기 창', () => {
     expect(gachaDrawState(s, H, 'tile-draw', 10).reason).toBe(`골드 ${TD * 10} 부족`);
   });
 
-  it('특성 10연속 = 남은 특성 수만큼만 뽑고 그만큼만 낸다(C.921 "남은 개수만큼"), 다 가지면 둘 다 "특성을 다 가졌습니다"', () => {
+  it('특성 10연속 = 늘 10개(중복으로 나온다), 보유 수가 그만큼 는다', () => {
     const s = rich();
     const unit = gachaDrawState(s, H, 'gacha-trait', 1).unit!;
-    const left = DETACH_TRAITS.length;
-    expect(gachaDrawState(s, H, 'gacha-trait', 10)).toEqual({ want: 10, n: Math.min(10, left), unit, total: unit * Math.min(10, left), reason: null });
-    s.shared.traits = DETACH_TRAITS.slice(0, left - 2).map((t) => t.id);
+    s.shared.traits = Object.fromEntries(DETACH_TRAITS.map((t) => [t.id, { n: 1, plus: 0 }]));
+    expect(gachaDrawState(s, H, 'gacha-trait', 10)).toEqual({ want: 10, n: 10, unit, total: unit * 10, reason: null });
     const gold0 = s.shared.tradeCoins;
     const r = drawGacha(s, H, 'gacha-trait', 10);
-    expect(r.ok && r.results.length).toBe(2);
-    expect(s.shared.traits).toHaveLength(left);
-    expect(s.shared.tradeCoins).toBe(gold0 - unit * 2);
-    for (const n of GACHA_DRAW_COUNTS) expect(gachaDrawState(s, H, 'gacha-trait', n).reason).toBe('특성을 다 가졌습니다');
+    expect(r.ok && r.results.length).toBe(10);
+    expect(traitCount(s.shared.traits)).toBe(DETACH_TRAITS.length + 10);
+    expect(s.shared.tradeCoins).toBe(gold0 - unit * 10);
   });
 
   it('특성 1회 뽑기 = 결과 1개(뽑힌 특성 id) · 골드 1회 값 · 런 로그', () => {
@@ -53,7 +51,7 @@ describe('가챠 뽑기 창', () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.results).toHaveLength(1);
-    expect(s.shared.traits).toEqual([r.results[0]!.trait]);
+    expect(s.shared.traits).toEqual({ [r.results[0]!.trait!]: { n: 1, plus: 0 } });
     expect(s.shared.tradeCoins).toBe(1e8 - TP);
     expect(s.runLog.shopPurchases.map((p) => p.result)).toEqual([r.results[0]!.trait]);
   });

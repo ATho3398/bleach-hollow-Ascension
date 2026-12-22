@@ -232,7 +232,7 @@ export function cloneEvolution(e: EvolutionState): EvolutionState {
 }
 
 export function cloneLoadout(l: AbilityLoadout): AbilityLoadout {
-  return { ...l, owned: { ...l.owned }, equipped: [...l.equipped], ...(l.detached ? { detached: [...l.detached] } : {}) };
+  return { ...l, owned: { ...l.owned }, equipped: [...l.equipped], ...(l.detached ? { detached: [...l.detached] } : {}), ...(l.detachPlus ? { detachPlus: { ...l.detachPlus } } : {}) };
 }
 
 export function isMaxTier(e: EvolutionState): boolean {
@@ -765,7 +765,7 @@ export function applyEvolutionToParams(params: Partial<CombatParams>, stat: Evol
     params.liberationStatMultiplier = 1;
   }
   params.detach = null; // 끼운 탈착 특성이 없으면 조건부 효과 없음 (같은 params 를 다시 쓸 때 남지 않게)
-  applyDetachedTraits(params, detachedOf(e.abilities));
+  applyDetachedTraits(params, detachedOf(e.abilities), e.abilities?.detachPlus);
   applyTraitTotals(params, transcendentTraitEffects(stat).totals);
   // 초월자 전용 블록 (GDD 12-4 v6.048, C.441): '초월자' 기반이면 일반 블록(기본·흡수·물공·콤보) 대신 전용 블록만 + 기본 회피율 + 해방 수치 = 진화체 만해와 같음
   const kit = kitActive(stat) ? combatKitOf(stat.kit) : null;
@@ -832,9 +832,9 @@ export function evoIntervalFullAspd(): number {
 }
 
 /** 칸에 끼운 탈착 특성 (GDD 150장 3·4, C.227): 주는 피해·받는 피해(변이의 기운과 같은 자리에 더함) · 최대 체력 · 블록 치명(상한도 같이) */
-export function applyDetachedTraits(params: Partial<CombatParams>, ids: readonly string[]): void {
+export function applyDetachedTraits(params: Partial<CombatParams>, ids: readonly string[], plus?: Readonly<Record<string, number>>): void {
   if (ids.length === 0) return;
-  applyTraitTotals(params, detachTotals(ids));
+  applyTraitTotals(params, detachTotals(ids, plus));
 }
 
 /** 탈착 특성 모양 수치를 전투 파라미터에 (탈착 특성·초월 특성 공용): 주는/받는 피해(변이의 기운 자리에 더함) · 최대 체력 · 블록 치명(상한 70% 안 — 돌파는 물 치명 특성·지정 진화체만, GDD 7-4 v6.182 C.529)
@@ -844,6 +844,14 @@ export function applyTraitTotals(params: Partial<CombatParams>, t: Pick<DetachTo
     const fx = { ...(params.abilityEffects ?? {}) };
     fx.mutation = { dealt: (fx.mutation?.dealt ?? 0) + t.dealt, taken: (fx.mutation?.taken ?? 0) + t.taken };
     params.abilityEffects = fx;
+  }
+  if (t.stats && params.playerStats && Object.keys(t.stats).length > 0) {
+    // 고정 능력치 (1티어): 노력치 밖 몫 — 장비 능력치와 같은 자리(gear.ts applyGearToParams)
+    const st = { ...params.playerStats };
+    for (const [k, v] of Object.entries(t.stats) as [keyof typeof st, number][]) st[k] += v;
+    params.playerStats = st;
+    const g = params.gearSpeedStats ?? { aspd: 0, bspd: 0 };
+    if (t.stats.aspd || t.stats.bspd) params.gearSpeedStats = { aspd: g.aspd + (t.stats.aspd ?? 0), bspd: g.bspd + (t.stats.bspd ?? 0) };
   }
   if (t.maxHp) params.playerMaxHp = (params.playerMaxHp ?? BALANCE.provisional.combat.playerMaxHp) * (1 + t.maxHp);
   if (t.blockCrit) {

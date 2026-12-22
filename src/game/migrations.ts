@@ -129,7 +129,7 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   },
   // 60 → 61 (C.227, GDD 150장 6): 특성 상점 탈착 특성 — 보유 목록은 빈 채로, 끼운 칸(abilities.detached)은 없음(옛 세이브엔 탈착 특성이 없다)
   60: (save) => {
-    if (isRec(save.shared)) save.shared.traits = [];
+    if (isRec(save.shared)) (save.shared as unknown as Record<string, unknown>).traits = []; // 그때 꼴(id 목록) — 아래 [147] 이 개수로 바꾼다
     for (const t of [save, ...(Array.isArray(save.otherTracks) ? save.otherTracks : [])]) {
       if (isRec(t.evolution) && isRec(t.evolution.abilities)) delete t.evolution.abilities.detached;
     }
@@ -522,6 +522,12 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   145: () => {},
   // 146 → 147 (C.947, GDD 5-2): 트랙마다 무기 스킨 칸(기본 = 지금 몸의 무기). 합친 단계 스킨(tier:4 → tier:3)은 sanitizeTrackFields 가 옮긴다
   146: (save) => forEachTrack(save, (t) => { t.weaponSkin ??= null; }),
+  // 147 → 148 (GDD 5-6): 탈착 특성 = 종류마다 개수·강화. 옛 id 목록은 1개씩, 끼운 것은 그대로
+  147: (save) => {
+    if (!isRec(save.shared)) return;
+    const old: unknown = save.shared.traits;
+    if (Array.isArray(old)) save.shared.traits = Object.fromEntries(old.filter((id): id is string => typeof id === 'string').map((id) => [id, { n: 1, plus: 0 }]));
+  },
   133: (save) => forEachTrack(save, (t) => { if (isRec(t.build) && Array.isArray(t.build.slots) && Array.isArray(t.build.owned) && isRec(t.evolution)) syncTrackFormMain(t); }), // C.798 메인 블록 1번 칸
 };
 

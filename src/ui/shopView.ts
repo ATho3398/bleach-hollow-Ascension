@@ -7,7 +7,7 @@ import { featureLockScreen } from './bha/lockScreen';
 import { fixParticles } from '../engine/josa';
 import { withBaseItemNames } from '../data/factions';
 import { tierChip } from './bha/traitTier';
-import { detachEffectText, getDetachTrait } from '../engine/traitShop';
+import { detachAt, detachEffectText, traitPlus, type DetachTraitDef } from '../engine/traitShop';
 import { equipInventoryItem, evItemBrief, gearKindName, petNoticeOf, unequipInventoryItem } from '../inventory';
 import { engraveEffectText } from '../weapon';
 import { blueprintGearKind, parseBlueprint } from '../engine/blueprint';
@@ -17,7 +17,7 @@ import { JADE_NAME, TRADE_CURRENCY_NAME } from '../data/economy';
 import { marketOf, type FactionConfig, type FoodId, type MarketSpot } from '../engine/faction';
 import type { SaveData } from '../game';
 import { artTierIndexOf } from '../game';
-import { buyTraitItem, wandererFixedGear, equipTrait, traitToggleLock, unequipTrait, buyShopItem, buyWandererItem, goldGate, goldRows, healDaily, consumableGroupOf, shopDailyLeft, SOLD_OUT_TODAY, jadeRows, jadeItemOf, jadeItemRows, medicineText, wandererEngraveId, wandererRows, type BuyResult, type ShopRow } from '../shop';
+import { wandererFixedGear, buyShopItem, buyWandererItem, goldGate, goldRows, healDaily, consumableGroupOf, shopDailyLeft, SOLD_OUT_TODAY, jadeRows, jadeItemOf, jadeItemRows, medicineText, wandererEngraveId, wandererRows, type BuyResult, type ShopRow } from '../shop';
 import { gateOpen } from '../unlockGate';
 import { GACHA_KINDS, BATTLE_ITEMS_NAME, MEDICINE_NAME, foodBlurb, getWandererItem } from '../data/shop';
 import { GEAR_KIND_ICONS } from '../data/gear';
@@ -37,7 +37,7 @@ import { confirmDialog } from './confirmDialog';
 import { gachaView } from './gachaView';
 import { showGuide, tileDrawCard } from './guideView';
 import { markGuideDone } from '../engine/tutorial';
-import { BULK_SELL_GRADES, SELL_GROUPS, SELL_GROUP_NAMES, bulkGradeKeys, bulkPickable, bulkSellSummary, sellBulk, sellEntry, sellNeedsConfirm, sellRows, type SellEntry, type SellGroup } from '../sell';
+import { BULK_SELL_GRADES, SELL_GROUPS, SELL_GROUP_NAMES, bulkGradeKeys, bulkPickable, bulkSellSummary, normalTraitKeys, sellTraitOf, sellBulk, sellEntry, sellNeedsConfirm, sellRows, type SellEntry, type SellGroup } from '../sell';
 import { GEAR_GRADE_NAMES } from '../data/gear';
 
 /** 상점 탭: 아이템 분류 + 약(GDD 102-4: '음식' 옆 칸, 보관함에서는 소모품) + 특성(GDD 150장 3) + 우라하라 */
@@ -64,7 +64,6 @@ const QTY_CAP = 99;
 const MEDICINE_ICONS: Record<MedicineCure, string> = { collapsed: 'i-heal', weak: 'i-hunger', tired: 'i-cond' };
 /** 이 줄이 약 칸인가: 약 3종(GDD 102-4) + 체력 회복 물건 4종(GDD 145장 4 — 하루 판매 수) */
 /** 특성 상점 품목인가 (trait-<id>, GDD 150장 3) */
-const isTrait = (id: string): boolean => id.startsWith('trait-');
 /** 품목이 놓이는 상점 탭 (GDD 159장 36): 소모품 분류는 약('medicine') · 전투 소모품('consumable') · 기타로 나눈다 — 가방 '소모품' 탭과 같은 구분 */
 const shopTabOf = (id: string): ShopTabId => {
   if (id.startsWith(JADE_ITEM_PREFIX)) return 'jadeItem'; // 영옥 상점 [소모품] (코딩393)
@@ -119,11 +118,6 @@ export function shopBlurb(row: Pick<ShopRow, 'id'> & { grade?: string }, kitFact
   const factionId = faction.id;
   // 종류 한 줄의 {fullness}·{risk} = 종족 설정 이름 (C.620 — 감성 문구 대신 하는 일, GDD 14-6)
   const pickBy = (m: ByFaction | undefined, id: string): string => fixParticles(pickByRaw(m, id).replaceAll('{fullness}', faction.fullnessName).replaceAll('{risk}', faction.riskGaugeName ?? '리스크'));
-  // 특성 상점 = 효과 요약 한 줄 (GDD 176장 19: 4장이 다 '끼우는 특성'이라 구분이 안 됐다 — 158장 8 '목록엔 수치 없음'의 예외)
-  if (isTrait(row.id)) {
-    const dt = getDetachTrait(row.id.slice('trait-'.length));
-    return dt ? detachEffectText(dt) : pickBy(BLURBS.kind.trait, factionId);
-  }
   const jade = jadeItemOf(row.id); // 영옥 [소모품] (코딩393): 초기화권 = 짧은 효과, 그 밖 = 그 물건 한 줄
   if (jade) return jade.item.kind === 'evReset' ? evItemBrief(jade.item.id, faction) : ''; // 입장권·수련권 = 이름만(설명 줄 없음 — 마스터AV 검수 C.685)
   const gold = getGoldItem(row.id);
@@ -163,7 +157,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
   /** 한 번 산다 (구매 창 [가격] 버튼). 쌓는 품목은 n 번 되풀이해 막히면 거기까지 */
   const buy = (row: ShopRow, qty: number) => {
     const wanderer = shopUi.tab === 'wanderer';
-    const one = () => (wanderer ? buyWandererItem(save, faction, row.id) : isTrait(row.id) ? buyTraitItem(save, row.id) : buyShopItem(save, faction, row.id));
+    const one = () => (wanderer ? buyWandererItem(save, faction, row.id) : buyShopItem(save, faction, row.id));
     const go = () => {
       let bought = 0;
       let last: (BuyResult & { ok: true }) | null = null;
@@ -210,7 +204,6 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
   };
 
   const artOf = (row: ShopRow, big = false): HTMLElement => {
-    if (isTrait(row.id)) return iconArt('i-slot'); // 탈착 특성 (GDD 150장 3)
     const jade = jadeItemOf(row.id);
     if (jade) return artOf({ ...row, id: jade.item.id }, big); // 영옥 소모품 = 그 물건 그림 (코딩393)
     const cos = getCosmetic(row.id);
@@ -273,15 +266,6 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
   /** 가진 꾸밈은 상점에서도 바로 착용·해제 (GDD 100장 #64: 기기 탭과 같게 — 보관함까지 갈 필요 없음) */
   const toggleWear = (row: ShopRow) => {
     const on = !row.worn;
-    // 탈착 특성 (GDD 150장 3·5): 보유한 것은 상점에서도 바로 끼우기·빼기 — 원정 중·빈 칸 없음이면 이유 한 줄
-    if (isTrait(row.id)) {
-      const id = row.id.slice(6);
-      const lock = traitToggleLock(save, id);
-      if (lock) return showToast({ eyebrow: shopName(faction, 'trait'), title: row.name, meta: lock }, 0, 2400);
-      if (!(on ? equipTrait(save, id) : unequipTrait(save, id))) return;
-      hd.persist(); // 끼움·뺌 알림은 뺐다 (GDD 233장 5) — 카드 표시가 바뀐다
-      return render();
-    }
     if (!(on ? equipInventoryItem(save, row.id) : unequipInventoryItem(save, row.id))) return;
     hd.persist();
     hd.onWear?.(); // 착용·해제 알림은 뺐다 (GDD 233장 5) — 카드 표시가 바뀐다
@@ -304,8 +288,8 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     const c = itemCard({
       // 우라하라 카드 한 줄 = 효과가 있는 품목만 효과 한 줄 (C.687 — '… 장비'·'… 타일 한 장' 같은 설명 줄 없음)
       id: row.id, name: row.name, detail: gated ? (row.lock ?? undefined) : shopUi.tab === 'wanderer' ? (getWandererItem(row.id)?.kind === 'blueprint' ? undefined : row.effect.replace(/\([^)]*\)$/, '') || undefined /* 카드는 괄호 제한 뺀 효과, 상세에 괄호까지 */) : shopBlurb(row, faction) || undefined,
-      art: artOf(row), badge: gated ? '잠김' : owned ? (row.worn ? (isTrait(row.id) ? '끼움' : '착용 중') : '보유') : row.have ?? undefined,
-      foot: owned ? (isTrait(row.id) ? (row.worn ? '빼기' : '끼우기') : row.worn ? '해제' : '착용') : soldOut ? SOLD_OUT_TODAY : full ? '가득' : row.price === null ? row.lock ?? '살 수 없습니다' : `${cur(row.currency)} ${row.price}`,
+      art: artOf(row), badge: gated ? '잠김' : owned ? (row.worn ? '착용 중' : '보유') : row.have ?? undefined,
+      foot: owned ? (row.worn ? '해제' : '착용') : soldOut ? SOLD_OUT_TODAY : full ? '가득' : row.price === null ? row.lock ?? '살 수 없습니다' : `${cur(row.currency)} ${row.price}`,
       price: !owned && !soldOut && !full && row.price !== null ? { icon: CUR_ICON[row.currency], value: row.price, ...(row.fullPrice ? { was: row.fullPrice } : {}) } : undefined,
       state: owned ? (row.worn ? 'worn' : 'owned') : row.canBuy ? undefined : 'locked',
       onClick: () => (owned ? toggleWear(row) : openDetail(row)),
@@ -345,20 +329,20 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     else go();
   };
   /** 특성 상세: 등급 칩 + 효과 한 줄 */
-  const tierLine = (t: NonNullable<ReturnType<typeof getDetachTrait>>): HTMLElement => {
+  const tierLine = (t: DetachTraitDef): HTMLElement => {
     const p = h('p', 'bha-small');
     p.append(tierChip(t), ` ${detachEffectText(t)}`);
     return p;
   };
   const openSell = (e: SellEntry) => {
-    const trait = e.group === 'trait' ? getDetachTrait(e.key.slice('trait-'.length)) : undefined;
+    const trait = sellTraitOf(e.key);
     const close = itemDialog({
       heading: '판매', name: e.name, flavor: itemFlavor(e.key), // 설명 문구 (C.815)
       desc: `한 개 ${TRADE_CURRENCY_NAME} ${e.unit}. 판 물건은 되돌릴 수 없습니다.`,
       art: sellArt(e), have: `보유 ${e.count}`,
       qty: { max: e.count, ten: true, maxLabel: '전부' },
       lock: e.lock,
-      ...(trait ? { content: [tierLine(trait)] } : {}),
+      ...(trait ? { content: [tierLine(e.single ? detachAt(trait, traitPlus(save.shared.traits, trait.id)) : trait)] } : {}),
       actions: [{ key: 'sell', variant: 'primary', label: (q) => `${TRADE_CURRENCY_NAME} +${e.unit * q}`, disabled: e.lock !== null, note: e.lock ?? undefined, onClick: (q) => { close(); doSell(e, q); } }],
     });
   };
@@ -387,6 +371,18 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       } });
       b.dataset.act = 'bulk-sell';
       head.append(h('span', 'bha-grow'), b);
+      // 특성 분류: 버리는 노멀 특성을 한 번에 (GDD 5-6)
+      const low = shopUi.sellGroup === 'trait' ? normalTraitKeys(shown) : [];
+      if (low.length > 0) {
+        const sum = bulkSellSummary(shown, new Set(low));
+        const all = button({ label: `${GEAR_GRADE_NAMES.normal} 전부 판매`, size: 'small', onClick: () => confirmDialog({
+          title: `${GEAR_GRADE_NAMES.normal} 특성 전부 판매`, body: `${sum.count}개 판매 · ${TRADE_CURRENCY_NAME} +${sum.gold}. 끼운 특성과 강화한 특성은 팔지 않습니다. 되돌릴 수 없습니다.`,
+          yes: '판매', no: '아니요', danger: true, focusNo: true,
+          onYes: () => { if (sellBulk(save, faction, low, where).lines > 0) hd.persist(); render(); },
+        }) });
+        all.dataset.act = 'sell-normal-traits';
+        b.before(all);
+      }
     }
     const top: HTMLElement[] = [head];
     if (bulk) {
@@ -428,7 +424,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       });
       c.dataset.sell = e.group;
       if (e.grade) c.classList.add(`is-grade-${e.grade}`);
-      const tr = e.group === 'trait' ? getDetachTrait(e.key.slice('trait-'.length)) : undefined;
+      const tr = sellTraitOf(e.key);
       if (tr) c.querySelector('.bha-itemcard__name')?.prepend(tierChip(tr), ' ');
       if (bulk) {
         c.setAttribute('aria-pressed', String(picked));

@@ -21,7 +21,7 @@ export interface DetachCombat {
   /** 전투 첫 블록 = 반드시 치명 + 피해 × mult */
   first?: { mult: number };
   /** 체력 비율 below 이하가 되면 블록 칸을 가득 채움 (전투당 1번) */
-  brink?: { below: number };
+  brink?: { below: number; /** 그때 최대 체력의 이만큼 회복 (강화) */ heal?: number };
 }
 
 export interface DetachState {
@@ -83,7 +83,7 @@ export function detachAfterUse(s: CombatState, counted: number, give: () => bool
   const t = s.detach;
   if (!f || !t || s.script || counted <= 0 || s.status !== 'playing') return;
   t.used += counted;
-  while (t.used >= f.every) {
+  while (t.used >= f.every - 1e-9) { // every 는 강화하면 소수(2.7개)
     t.used -= f.every;
     if (give()) t.procs.flow++;
   }
@@ -96,5 +96,6 @@ export function detachBrink(s: CombatState, fill: () => void): void {
   if (!b || !t || t.brinkDone || s.script || s.sealTicks > 0 || s.player.hp <= 0 || hpRatio(s) > b.below) return;
   t.brinkDone = true;
   t.procs.brink++;
+  if (b.heal) s.player.hp = Math.min(s.player.maxHp, s.player.hp + s.player.maxHp * b.heal);
   fill();
 }

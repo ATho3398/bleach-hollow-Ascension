@@ -8,7 +8,7 @@ import { getGoldItem, getWandererItem } from './data/shop';
 import { FOOD_IDS, type FactionConfig, type FoodId } from './engine/faction';
 import { foodTypeOf } from './engine/foodPref';
 import { equippedSlotOf, sellGearItem, sellGold } from './engine/gear';
-import { detachedOf, getDetachTrait, tierGrade } from './engine/traitShop';
+import { detachedOf, detachName, getDetachTrait, ownedTraits, tierGrade, traitSellPrice, type DetachTraitDef } from './engine/traitShop';
 import type { SaveData } from './game';
 import { BATTLE_ITEM_IDS, CONSUMABLE_IDS, consumableName, gearName, sortedGear } from './inventory';
 import { consumableGroupOf, shopBuyPrice } from './shop';
@@ -23,7 +23,7 @@ export const SELL_GROUP_NAMES: Record<SellGroup, string> = { all: '전부', food
 
 /** 팔 수 있는 것 한 줄 */
 export interface SellEntry {
-  /** 팔기 키: food-<id> · 소모품 id · gear:<uid> · trait-<id> */
+  /** 팔기 키: food-<id> · 소모품 id · gear:<uid> · trait-<id>(남는 특성) · traitbody-<id>(강화한 본체) */
   key: string;
   group: Exclude<SellGroup, 'all'>;
   name: string;
@@ -33,6 +33,8 @@ export interface SellEntry {
   unit: number;
   /** 장비 등급 (그림 색) */
   grade?: string;
+  /** 강화한 특성 본체 — 하나씩만 판다(일괄 판매로 못 고름) */
+  single?: boolean;
   /** 팔 수 없는 이유 (튜토리얼 필수 등). 없으면 null */
   lock: string | null;
 }
@@ -83,10 +85,12 @@ export function sellRows(save: SaveData, faction: FactionConfig): SellEntry[] {
     out.push({ key: `gear:${it.uid}`, group: 'equipment', name: gearName(it, faction), count: 1, unit: sellGold(it), grade: it.grade, lock: null });
   }
   const worn = wornTraits(save);
-  for (const id of save.shared.traits) {
-    const t = getDetachTrait(id);
-    if (!t || worn.has(id)) continue; // 끼운 특성은 빼고 판다
-    out.push({ key: `trait-${id}`, group: 'trait', name: t.name, count: 1, unit: Math.max(1, Math.floor(t.price * SL.shopRate)), grade: tierGrade(t.tier), lock: null });
+  for (const id of ownedTraits(save.shared.traits)) {
+    const t = getDetachTrait(id)!;
+    const { n, plus } = save.shared.traits[id]!;
+    const spare = n - (plus > 0 || worn.has(id) ? 1 : 0); // 강화한 본체·끼운 본체는 따로
+    if (spare > 0) out.push({ key: `trait-${id}`, group: 'trait', name: t.name, count: spare, unit: traitSellPrice(t), grade: tierGrade(t.tier), lock: null });
+    if (plus > 0 && !worn.has(id)) out.push({ key: `traitbody-${id}`, group: 'trait', name: detachName(t, plus), count: 1, unit: traitSellPrice(t, plus), grade: tierGrade(t.tier), lock: null, single: true });
   }
   return out;
 }
@@ -122,7 +126,13 @@ function sellOne(save: SaveData, e: SellEntry | undefined, count: number, where:
     if (got === null || !it) return { ok: false, reason: '판매할 수 없는 장비입니다' };
     gold = got;
     logId = `gear:${it.grade}:${it.kind}`;
-  } else if (key.startsWith('trait-')) save.shared.traits = save.shared.traits.filter((id) => id !== key.slice(6));
+  } else if (e.group === 'trait') {
+    const id = sellTraitOf(key)!.id;
+    const s = save.shared.traits[id]!;
+    logId = `trait-${id}`;
+    if (s.n - n <= 0) delete save.shared.traits[id];
+    else save.shared.traits[id] = { n: s.n - n, plus: e.single ? 0 : s.plus };
+  }
   else {
     save.shared.items[key] = (save.shared.items[key] ?? 0) - n;
     if (save.shared.items[key]! <= 0) delete save.shared.items[key];
@@ -147,7 +157,16 @@ export function bulkGradeKeys(rows: readonly SellEntry[], grades: ReadonlySet<st
 }
 
 /** 이 줄을 일괄 판매로 고를 수 있나 */
-export const bulkPickable = (e: SellEntry): boolean => e.lock === null;
+export const bulkPickable = (e: SellEntry): boolean => e.lock === null && !e.single;
+
+/** [노멀 전부 판매]: 1티어 특성 줄 (끼운 것·강화한 본체는 빠진다 — 사용자 2026-12-22 "버리는것들") */
+export const normalTraitKeys = (rows: readonly SellEntry[]): string[] => rows.filter((e) => e.group === 'trait' && e.grade === 'normal' && bulkPickable(e)).map((e) => e.key);
+
+/** 판매 줄의 특성 (특성이 아니면 null) */
+export function sellTraitOf(key: string): DetachTraitDef | null {
+  const m = /^trait(?:body)?-(.+)$/.exec(key);
+  return (m && getDetachTrait(m[1]!)) ?? null;
+}
 
 /** 선택 합계: 줄 수 · 개수 · 골드 · 영웅 이상 포함 여부 (지금 목록에 없는 키는 무시) */
 export function bulkSellSummary(rows: readonly SellEntry[], keys: ReadonlySet<string>): { lines: number; count: number; gold: number; high: boolean } {

@@ -8,7 +8,7 @@ import { GACHA_KINDS, getWandererItem, SHOP_KIND_TABS, WANDERER_ITEMS } from '..
 import { DETACH_TRAITS } from '../src/engine/traitShop';
 import { dailyOpenText } from '../src/engine/specialDungeon';
 import { newSaveData } from '../src/game';
-import { buyShopItem, buyWandererItem, goldRows, traitDrawPool, wandererEffect } from '../src/shop';
+import { buyShopItem, buyWandererItem, goldRows, wandererEffect } from '../src/shop';
 import { shopName } from '../src/ui/shopView';
 
 const H = getFaction('hollow');
@@ -20,23 +20,17 @@ describe('가챠 상점', () => {
     expect(SHOP_KIND_TABS.trait).toEqual(['gacha']);
     expect([...GACHA_KINDS]).toEqual(['tileDraw', 'traitDraw', 'engraveDraw', 'petTraitDraw']);
   });
-  it('특성 뽑기: 아직 없는 특성만, 다 가지면 막힘, 가격 provisional, 런 로그 result = 뽑힌 특성', () => {
+  it('특성 뽑기: 중복으로 나온다, 가격 provisional, 런 로그 result = 뽑힌 특성', () => {
     const s = rich();
     const price = BALANCE.provisional.gacha.traitDrawPrice;
-    s.shared.tradeCoins = price * (DETACH_TRAITS.length + 1); // 특성 16개 (GDD 5-6)
+    s.shared.tradeCoins = price * 3;
     expect(goldRows(s, H).find((r) => r.id === 'gacha-trait')!.price).toBe(price);
-    const got: string[] = [];
-    for (let i = 0; i < DETACH_TRAITS.length; i++) {
-      expect(buyShopItem(s, H, 'gacha-trait', 1, () => 0.99).ok).toBe(true);
-      got.push(s.shared.traits.at(-1)!);
-    }
-    expect(new Set(got).size).toBe(DETACH_TRAITS.length); // 중복 없음
-    expect(traitDrawPool(s)).toEqual([]);
-    const row = goldRows(s, H).find((r) => r.id === 'gacha-trait')!;
-    expect([row.canBuy, row.lock]).toEqual([false, '특성을 다 가졌습니다']);
-    expect(buyShopItem(s, H, 'gacha-trait').ok).toBe(false);
-    expect(s.runLog.shopPurchases.map((p) => p.result)).toEqual(got);
-    expect(s.shared.tradeCoins).toBe(price);
+    for (let i = 0; i < 3; i++) expect(buyShopItem(s, H, 'gacha-trait', 1, () => 0.999).ok).toBe(true);
+    const id = DETACH_TRAITS.at(-1)!.id;
+    expect(s.shared.traits).toEqual({ [id]: { n: 3, plus: 0 } });
+    expect(goldRows(s, H).find((r) => r.id === 'gacha-trait')!.have).toBe('보유 3');
+    expect(s.runLog.shopPurchases.map((p) => p.result)).toEqual([id, id, id]);
+    expect(s.shared.tradeCoins).toBe(0);
   });
   it('특성 칸 안내 줄 삭제 · 특성 목록 대신 뽑기', () => {
     const v = readFileSync('src/ui/shopView.ts', 'utf8');

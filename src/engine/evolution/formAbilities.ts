@@ -47,6 +47,8 @@ export interface AbilityLoadout {
   pending?: string;
   /** 칸에 끼운 탈착 특성 id (GDD 150장 3, C.227): 특성 상점에서 산 것(보유 = shared.traits). 진화 특성과 같은 칸 수를 나눠 쓰고 방에서 뺄 수 있다 */
   detached?: string[];
+  /** 끼운 탈착 특성의 강화 (+0 은 없음) — shared.traits 의 사본, traitShop.syncDetachPlus 가 맞춘다 */
+  detachPlus?: Record<string, number>;
 }
 
 export function newAbilityLoadout(): AbilityLoadout {

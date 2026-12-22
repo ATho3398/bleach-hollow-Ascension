@@ -68,7 +68,7 @@ import { getForm } from '../src/data/evolution';
 import { gainEvolutionAbility, newAbilityLoadout, applyEvolutionToParams, setAbilitySlots, type AbilityLoadout } from '../src/engine/evolution';
 import { DETACH_TRAITS, detachEffectText, equipDetach, makeRoomForEvolution, unequipDetach } from '../src/engine/traitShop';
 import { migrateSave, MIN_LOADABLE_SAVE_FORMAT, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS } from '../src/game';
-import { buyTraitItem, equipTrait, traitItemId, traitRows, traitToggleLock, unequipTrait, TRAIT_LOCKED_IN_RUN } from '../src/shop';
+import { equipTrait, traitToggleLock, unequipTrait, TRAIT_LOCKED_IN_RUN } from '../src/shop';
 import { abilityGainRow } from '../src/ui/evolutionPanel';
 import { useLegacyMigrations } from './helpers/legacyGate';
 import { uiSource } from './helpers/uiSource';
@@ -79,32 +79,17 @@ useLegacyMigrations();
 const lo = (slots = 1): AbilityLoadout => ({ ...newAbilityLoadout(), slots });
 
 describe('150장 4 처음 품목 4개 (provisional)', () => {
-  it('날 세우기·단단한 껍질·질긴 몸·집중 — 가격·효과는 balance.ts', () => {
-    expect(DETACH_TRAITS.slice(0, 4).map((t) => [t.id, t.name, t.price])).toEqual([
-      ['sharpen', '날 세우기', 20000], ['shell', '굳은 피부', 20000], ['tough', '질긴 몸', 22500], ['focus', '집중', 22500], // C.915 ×25
-    ]);
-    expect(DETACH_TRAITS.slice(0, 4).map(detachEffectText)).toEqual(['주는 피해 +4%', '받는 피해 −5%', '최대 체력 +5%', '블록 치명 확률 +10%p']); // 특성 16개(1티어 4개, GDD 5-6 — 봇 측정으로 수치 맞춤) · C.753 (옛 기대 '블록 치명 +5%p')
-    expect(BALANCE.provisional.traitShop.tough!.maxHp).toBe(0.05);
+  it('날 세우기·단단한 껍질·질긴 몸·집중 — 2티어, 효과는 balance', () => {
+    const old = DETACH_TRAITS.filter((t) => ['sharpen', 'shell', 'tough', 'focus'].includes(t.id));
+    expect(old.map((t) => [t.name, t.tier])).toEqual([['날 세우기', 2], ['굳은 피부', 2], ['질긴 몸', 2], ['집중', 2]]); // GDD 5-6: 1티어 = 버리는 능력치 조각
+    expect(old.map(detachEffectText)).toEqual(['주는 피해 +5%', '받는 피해 −7%', '최대 체력 +7%', '블록 치명 확률 +15%p']);
   });
 });
 
-describe('150장 3 사기 · 끼우기 · 빼기', () => {
-  it('사면 영구 보유, 같은 특성 두 번 못 산다, 돈이 모자라면 실패', () => {
-    const s = newSaveData('hollow', 1000);
-    s.shared.tradeCoins = 25000; // C.915 ×25
-    expect(buyTraitItem(s, traitItemId('tough')).ok).toBe(true);
-    expect(s.shared.tradeCoins).toBe(2500);
-    expect(s.shared.traits).toEqual(['tough']);
-    expect(s.runLog.shopPurchases.at(-1)).toMatchObject({ itemId: 'trait-tough', currency: 'gold', price: 22500 });
-    expect(buyTraitItem(s, traitItemId('tough'))).toEqual({ ok: false, reason: '이미 가지고 있습니다' });
-    const r = buyTraitItem(s, traitItemId('sharpen'));
-    expect(r.ok).toBe(false);
-    expect(s.shared.traits).toEqual(['tough']);
-    expect(traitRows(s).find((x) => x.id === 'trait-tough')).toMatchObject({ owned: true, canBuy: false, worn: false });
-  });
+describe('150장 3 끼우기 · 빼기', () => {
   it('빈 칸에만 끼우고, 빼면 보유 목록에 남는다 · 원정 중 잠금', () => {
     const s = newSaveData('hollow', 1000);
-    s.shared.traits = ['sharpen', 'shell'];
+    s.shared.traits = { sharpen: { n: 1, plus: 0 }, shell: { n: 1, plus: 0 } };
     expect(equipTrait(s, 'sharpen')).toBe(true);
     expect(s.evolution.abilities!.detached).toEqual(['sharpen']);
     expect(traitToggleLock(s, 'shell')).toBe('빈 특성 칸이 없습니다'); // 칸 1개
@@ -116,7 +101,7 @@ describe('150장 3 사기 · 끼우기 · 빼기', () => {
     s.activeExpedition = null;
     expect(unequipTrait(s, 'sharpen')).toBe(true);
     expect(s.evolution.abilities!.detached).toBeUndefined();
-    expect(s.shared.traits).toEqual(['sharpen', 'shell']);
+    expect(s.shared.traits).toEqual({ sharpen: { n: 1, plus: 0 }, shell: { n: 1, plus: 0 } });
   });
   it('진화 특성 칸과 같은 칸 수를 나눠 쓴다', () => {
     const l = lo(2);
@@ -164,10 +149,10 @@ describe('150장 4 전투에 실림', () => {
     s.evolution.abilities!.detached = ['sharpen', 'shell', 'tough', 'focus'];
     const p: Record<string, any> = {};
     applyEvolutionToParams(p, s.evolution, 'hollow');
-    expect(p.abilityEffects.mutation).toEqual({ dealt: 0.04, taken: 0.05 });
+    expect(p.abilityEffects.mutation).toEqual({ dealt: 0.05, taken: 0.07 });
     const hp0 = base.playerMaxHp ?? BALANCE.provisional.combat.playerMaxHp;
-    expect(p.playerMaxHp).toBeCloseTo(hp0 * 1.05);
-    expect(p.blockCritChance).toBeCloseTo((base.blockCritChance ?? BALANCE.provisional.combat.blockCritChance) + 0.1);
+    expect(p.playerMaxHp).toBeCloseTo(hp0 * 1.07);
+    expect(p.blockCritChance).toBeCloseTo((base.blockCritChance ?? BALANCE.provisional.combat.blockCritChance) + 0.15);
     // C.529 (GDD 7-4 v6.184): 집중 블록 치명은 상한을 올리지 않는다 — 상한 돌파는 물 치명 특성·물 속성 진화체 능력만 (옛: 상한도 +5%p)
     expect(p.blockCritChanceMax ?? BALANCE.provisional.combat.blockCritChanceMax).toBeCloseTo(base.blockCritChanceMax ?? BALANCE.provisional.combat.blockCritChanceMax);
   });
@@ -183,15 +168,16 @@ describe('150장 6 세이브 형식 61', () => {
     delete old.shared.traits;
     const m = migrateSave(old)!;
     expect(m.meta.format).toBe(SAVE_FORMAT_VERSION); // 60 → 61 → 62 (C.311 61 → 62 는 구조 보정 없음)
-    expect(m.shared.traits).toEqual([]);
+    expect(m.shared.traits).toEqual({});
     expect(m.evolution.abilities!.detached).toBeUndefined();
   });
   it('보유·끼운 칸이 저장을 오간다 · 안 가진 것·모르는 것·넘친 것은 버린다', () => {
     const s = JSON.parse(JSON.stringify(newSaveData('hollow', 1000))) as Record<string, any>;
-    s.shared.traits = ['tough', 'nope', 'tough', 'focus'];
+    s.shared.traits = { tough: { n: 2, plus: 9 }, nope: { n: 1, plus: 0 }, focus: { n: 1, plus: 0 }, shell: { n: 0, plus: 0 } };
     s.evolution.abilities.detached = ['tough', 'shell', 'focus'];
     const m = migrateSave(s)!;
-    expect(m.shared.traits).toEqual(['tough', 'focus']);
+    expect(m.shared.traits).toEqual({ tough: { n: 2, plus: 5 }, focus: { n: 1, plus: 0 } });
+    expect(m.evolution.abilities!.detachPlus).toEqual({ tough: 5 });
     expect(m.evolution.abilities!.detached).toEqual(['tough']); // 칸 1개
   });
 });

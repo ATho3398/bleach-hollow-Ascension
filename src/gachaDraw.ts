@@ -6,14 +6,14 @@ import { JADE_NAME, TRADE_CURRENCY_NAME } from './data/economy';
 import { GEAR_GRADES, GEAR_GRADE_NAMES } from './data/gear';
 import { tileName } from './data/tiles';
 import type { FactionConfig } from './engine/faction';
-import { sureMinTier, sureText } from './engine/gachaTier';
+import { sureMinTier, sureText, weightOdds } from './engine/gachaTier';
 import { fixParticles } from './engine/josa';
-import { DETACH_TIERS, DETACH_TRAITS, detachEffectText, getDetachTrait, tierGrade, traitTierOdds } from './engine/traitShop';
+import { DETACH_TIERS, DETACH_TRAITS, detachEffectText, detachOfTier, getDetachTrait, tierGrade } from './engine/traitShop';
 import { bestPetTrait, PET_TRAIT_KINDS, petTraitDrawPool, petTraitDrawsLeft } from './engine/pet';
 import { ENGRAVE_EFFECTS, engraveId, parseEngraveId } from './engine/weapon';
 import { petTraitName } from './inventory';
 import type { SaveData } from './game';
-import { buyShopItem, goldRows, shortText, tileDrawGroup, tileDrawOdds, traitDrawPool, wallet, type BuyResult, type ShopCurrency } from './shop';
+import { buyShopItem, goldRows, shortText, tileDrawGroup, tileDrawOdds, wallet, type BuyResult, type ShopCurrency } from './shop';
 import { engraveEffectText } from './weapon';
 
 /** 뽑기 버튼 횟수: 1회 · 10연속 (10연속 = 1회 값 × 10, 할인 없음) */
@@ -22,7 +22,7 @@ export const GACHA_DRAW_COUNTS = [1, 10] as const;
 export interface GachaDrawState {
   /** 버튼 횟수 (1 · 10) */
   want: number;
-  /** 실제로 뽑는 횟수 — 특성 뽑기는 남은 특성 수까지만 (C.921, 사용자 2026-12-17 "남은 개수만큼") */
+  /** 실제로 뽑는 횟수 — 남은 수가 정해진 뽑기(펫 특성)는 거기까지만 (C.921) */
   n: number;
   /** 1회 값 (null = 값 없음) */
   unit: number | null;
@@ -36,9 +36,9 @@ export interface GachaDrawState {
 export function gachaDrawState(save: SaveData, faction: FactionConfig, id: string, want: number, nowMs: number = Date.now()): GachaDrawState {
   const row = goldRows(save, faction, nowMs).find((r) => r.id === id);
   if (!row) return { want, n: want, unit: null, total: null, reason: '지금은 살 수 없는 품목입니다' };
-  // 특성 뽑기: 남은 특성이 버튼 횟수보다 적으면 남은 수만큼만 뽑고 그만큼만 낸다 (C.921)
+  // 남은 것이 버튼 횟수보다 적은 뽑기(펫 특성)는 남은 수만큼만 뽑고 그만큼만 낸다 (C.921). 탈착 특성은 중복으로 나와 늘 n회
   const kind = getGoldItem(id)?.kind;
-  const left = kind === 'traitDraw' ? traitDrawPool(save).length : kind === 'petTraitDraw' ? petTraitDrawsLeft(save.shared.pets) : Infinity;
+  const left = kind === 'petTraitDraw' ? petTraitDrawsLeft(save.shared.pets) : Infinity;
   const n = Math.max(1, Math.min(want, left));
   const unit = row.price;
   const total = unit === null ? null : unit * n;
@@ -56,7 +56,7 @@ export function gachaConfirmText(name: string, n: number, total: number, currenc
   return { title: n === 1 ? `${name} 1회` : `${name} ${n}연속`, body: fixParticles(`${currency === 'jade' ? JADE_NAME : TRADE_CURRENCY_NAME} ${total}(으)로 ${n}회 뽑을까요?`) };
 }
 
-/** 버튼 횟수(want)로 뽑는다: 실제 횟수 n(특성은 남은 수까지)이 전부 되는지 먼저 보고(안 되면 아무것도 안 바뀜), buyShopItem 을 n번 */
+/** 버튼 횟수(want)로 뽑는다: 실제 횟수 n이 전부 되는지 먼저 보고(안 되면 아무것도 안 바뀜), buyShopItem 을 n번 */
 export function drawGacha(save: SaveData, faction: FactionConfig, id: string, want: number, nowMs: number = Date.now(), rand: () => number = Math.random): { ok: true; results: (BuyResult & { ok: true })[] } | { ok: false; reason: string } {
   const st = gachaDrawState(save, faction, id, want, nowMs);
   if (st.reason) return { ok: false, reason: st.reason };
@@ -82,7 +82,7 @@ const noted = (parts: GachaOddsPart[], note: string): GachaOddsPart[] => parts.m
 /** 등급 뽑기의 확정 한 줄: '10회 뽑기는 레어 이상 1개 확정' */
 export const sureRare = (): string => sureText(GEAR_GRADE_NAMES[GEAR_GRADES[BALANCE.provisional.gacha.sure.tier - 1]!]);
 
-/** 뽑기 품목의 실제 확률 표. 타일 = 타일마다(묶음 확률 ÷ 묶음 장수) · 특성 = 티어마다(남은 티어 확률 ÷ 그 티어에 남은 수) · 각인석 = 등급 / 효과(따로 굴림) */
+/** 뽑기 품목의 실제 확률 표. 타일 = 타일마다(묶음 확률 ÷ 묶음 장수) · 특성 = 티어마다(티어 확률 ÷ 그 티어 종류 수) · 각인석 = 등급 / 효과(따로 굴림) */
 export function gachaOdds(save: Pick<SaveData, 'shared' | 'factionId' | 'tiles'>, id: string): GachaOddsPart[] {
   const fid = save.factionId;
   switch (getGoldItem(id)?.kind) {
@@ -97,19 +97,14 @@ export function gachaOdds(save: Pick<SaveData, 'shared' | 'factionId' | 'tiles'>
       return sure ? noted(parts, `첫 뽑기 1회는 ${TILE_DRAW_GROUP_NAMES[sure] ?? sure} 타일 확정 · ${sureTile}`) : noted(parts, sureTile);
     }
     case 'traitDraw': {
-      const pool = traitDrawPool(save);
-      const odds = traitTierOdds(pool);
-      return DETACH_TIERS.map((tier, i) => {
+      const odds = weightOdds(BALANCE.provisional.gacha.traitTiers);
+      const parts = DETACH_TIERS.map((tier) => {
         const p = odds[tier] ?? 0;
-        const left = pool.filter((id) => getDetachTrait(id)!.tier === tier).length;
+        const list = detachOfTier(tier);
         const grade = tierGrade(tier);
-        return {
-          title: `${GEAR_GRADE_NAMES[grade]} ${oddsText(p)}`,
-          grade,
-          rows: DETACH_TRAITS.filter((t) => t.tier === tier).map((t) => ({ name: `${t.name} · ${detachEffectText(t)}${pool.includes(t.id) ? '' : ' (보유)'}`, p: pool.includes(t.id) ? p / left : 0, grade })),
-          ...(i === 0 ? { note: '가진 특성은 나오지 않습니다. 다 모은 등급의 확률은 남은 등급이 비율대로 나눠 가집니다 · ' + sureRare() } : {}),
-        };
+        return { title: `${GEAR_GRADE_NAMES[grade]} ${oddsText(p)}`, grade, rows: list.map((t) => ({ name: `${t.name} · ${detachEffectText(t)}`, p: p / list.length, grade })) };
       });
+      return noted(parts, sureRare());
     }
     case 'engraveDraw': {
       const w = BALANCE.provisional.gacha.engraveDraw.grades;
@@ -155,7 +150,7 @@ export function gachaBall(results: readonly Pick<BuyResult & { ok: true }, 'id' 
 export function gachaLine(save: Pick<SaveData, 'shared' | 'factionId' | 'tiles'>, id: string): string {
   switch (getGoldItem(id)?.kind) {
     case 'tileDraw': return `모험 타일 · ${Object.keys(tileDrawOdds(save.factionId, false)).map((g) => TILE_DRAW_GROUP_NAMES[g] ?? g).join('·')}`;
-    case 'traitDraw': return `탈착 특성 ${DETACH_TRAITS.length}종 · ${DETACH_TIERS.map((t) => GEAR_GRADE_NAMES[tierGrade(t)]).join('·')} · 중복 없음`;
+    case 'traitDraw': return `탈착 특성 ${DETACH_TRAITS.length}종 · ${DETACH_TIERS.map((t) => GEAR_GRADE_NAMES[tierGrade(t)]).join('·')}`;
     case 'engraveDraw': return `${GEAR_GRADES.filter((g) => (BALANCE.provisional.gacha.engraveDraw.grades[g] ?? 0) > 0).map((g) => GEAR_GRADE_NAMES[g]).join('·')} · 효과 ${ENGRAVE_EFFECTS.length}종`;
     case 'petTraitDraw': return `펫 공통 특성 ${PET_TRAIT_KINDS.length}종 · 가진 특성은 강화 +1`;
     default: return '';

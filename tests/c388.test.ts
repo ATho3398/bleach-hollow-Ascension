@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { getFaction } from '../src/data/factions';
 import { equipGear, grantGear, rollGear, sellGold } from '../src/engine/gear';
-import { DETACH_TRAITS } from '../src/engine/traitShop';
+import { DETACH_TRAITS, traitSellPrice } from '../src/engine/traitShop';
 import { migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS } from '../src/game';
 import { foodSellPrice, itemSellPrice, sellEntry, sellNeedsConfirm, sellRows } from '../src/sell';
 import { shopBuyPrice } from '../src/shop';
@@ -42,14 +42,14 @@ describe('236장 2: 값', () => {
     expect(Math.max(...others)).toBeLessThan(foodSellPrice('relic'));
     expect(itemSellPrice('w-calm-deep')).toBe(SL.wandererGrade.rare);
   });
-  it('장비 = 지금 장비 판매가(gear.sellGold) · 특성 = 산 값 × shopRate', () => {
+  it('장비 = 지금 장비 판매가(gear.sellGold) · 특성 = 티어 값', () => {
     const s = fresh();
     const it = grantGear(s.shared.gear, rollGear({ grade: 'epic', star: 1 }, () => 0.3), T)!;
     const t = DETACH_TRAITS[0]!;
-    s.shared.traits = [t.id];
+    s.shared.traits = { [t.id]: { n: 1, plus: 0 } };
     const rows = sellRows(s, H);
     expect(rows.find((r) => r.key === `gear:${it.uid}`)?.unit).toBe(sellGold(it));
-    expect(rows.find((r) => r.key === `trait-${t.id}`)?.unit).toBe(Math.floor(t.price * SL.shopRate));
+    expect(rows.find((r) => r.key === `trait-${t.id}`)?.unit).toBe(traitSellPrice(t));
   });
 });
 
@@ -70,7 +70,7 @@ describe('236장 1·3: 목록·팔 수 없는 것', () => {
     const it = grantGear(s.shared.gear, rollGear({ grade: 'normal', star: 1 }, () => 0.1), T)!;
     equipGear(s.shared.gear, it.uid);
     const t = DETACH_TRAITS[0]!;
-    s.shared.traits = [t.id];
+    s.shared.traits = { [t.id]: { n: 1, plus: 0 } };
     s.evolution.abilities = { ...(s.evolution.abilities ?? { owned: {}, equipped: [], slots: 1 }), detached: [t.id] } as never;
     const keys = sellRows(s, H).map((r) => r.key);
     expect(keys).not.toContain(`gear:${it.uid}`);
