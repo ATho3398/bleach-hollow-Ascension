@@ -288,6 +288,736 @@ window.ICONS=[
 "how": "pixelfx custom/icon-th-s-bijeon = projectiles/laser-bolt 프레임 2 (색 = PAL.volt)"
 },
 {
+"file": "earth-icon-1-spike.png",
+"src": "draft/earth/earth-icon-1-spike.png",
+"group": "draft-earth",
+"use": "흙 ① 바위 가시 — nature/earth-spike — 바닥을 뚫고 솟는 모난 바위 가시",
+"date": "",
+"quote": "",
+"how": "custom/icon-earth-el-spike",
+"path": "docs/design/icon-draft/earth/png/earth-icon-1-spike.png"
+},
+{
+"file": "earth-icon-2-boulder.png",
+"src": "draft/earth/earth-icon-2-boulder.png",
+"group": "draft-earth",
+"use": "흙 ② 낙석 — nature/boulder — 떨어진 바윗덩이가 바닥에 부딪혀 깨짐",
+"date": "",
+"quote": "",
+"how": "custom/icon-earth-el-boulder",
+"path": "docs/design/icon-draft/earth/png/earth-icon-2-boulder.png"
+},
+{
+"file": "earth-icon-3-dirt.png",
+"src": "draft/earth/earth-icon-3-dirt.png",
+"group": "draft-earth",
+"use": "흙 ③ 흙 폭발 — explosions/dirt-explosion — V자로 튀는 흙덩이",
+"date": "",
+"quote": "",
+"how": "custom/icon-earth-el-dirt",
+"path": "docs/design/icon-draft/earth/png/earth-icon-3-dirt.png"
+},
+{
+"file": "earth-icon-4-quake.png",
+"src": "draft/earth/earth-icon-4-quake.png",
+"group": "draft-earth",
+"use": "흙 ④ 지진 — nature/quake + sky·ground — 밤하늘 아래 갈라져 들썩이는 땅",
+"date": "",
+"quote": "",
+"how": "custom/icon-earth-el-quake",
+"path": "docs/design/icon-draft/earth/png/earth-icon-4-quake.png"
+},
+{
+"file": "earth-icon-5-slam.png",
+"src": "draft/earth/earth-icon-5-slam.png",
+"group": "draft-earth",
+"use": "흙 ⑤ 땅 울림 — impacts/ground-slam + sky — 땅이 터지며 바위·먼지가 솟음",
+"date": "",
+"quote": "",
+"how": "custom/icon-earth-el-slam",
+"path": "docs/design/icon-draft/earth/png/earth-icon-5-slam.png"
+},
+{
+"file": "hollow-earth-jo.png",
+"src": "draft/earth/hollow-earth-jo.png",
+"group": "draft-earth",
+"use": "흙 조 — 호로 · melee/claw-swipe 흙빛 발톱",
+"date": "",
+"quote": "",
+"how": "custom/icon-earth-hollow-earth-jo",
+"path": "docs/design/icon-draft/earth/png/hollow-earth-jo.png"
+},
+{
+"file": "shinigami-earth-cham.png",
+"src": "draft/earth/shinigami-earth-cham.png",
+"group": "draft-earth",
+"use": "흙 참 — 사신 · melee/sword-slash 흙빛 베기",
+"date": "",
+"quote": "",
+"how": "custom/icon-earth-shinigami-earth-cham",
+"path": "docs/design/icon-draft/earth/png/shinigami-earth-cham.png"
+},
+{
+"file": "hollow-earth-gyo.png",
+"src": "draft/earth/hollow-earth-gyo.png",
+"group": "draft-earth",
+"use": "흙 교 — 호로 · custom/bite 바위 이빨",
+"date": "",
+"quote": "",
+"how": "custom/icon-earth-hollow-earth-gyo",
+"path": "docs/design/icon-draft/earth/png/hollow-earth-gyo.png"
+},
+{
+"file": "shinigami-earth-gwon.png",
+"src": "draft/earth/shinigami-earth-gwon.png",
+"group": "draft-earth",
+"use": "흙 권 — 사신 · custom/punch + impacts/blunt-hit 흙 주먹",
+"date": "",
+"quote": "",
+"how": "custom/icon-earth-shinigami-earth-gwon",
+"path": "docs/design/icon-draft/earth/png/shinigami-earth-gwon.png"
+},
+{
+"file": "hollow-earth-tan.png",
+"src": "draft/earth/hollow-earth-tan.png",
+"group": "draft-earth",
+"use": "흙 탄 — 호로 · nature/boulder 흙먼지 끌며 날아가는 바위 탄",
+"date": "",
+"quote": "",
+"how": "custom/icon-earth-hollow-earth-tan",
+"path": "docs/design/icon-draft/earth/png/hollow-earth-tan.png"
+},
+{
+"file": "shinigami-earth-gwi.png",
+"src": "draft/earth/shinigami-earth-gwi.png",
+"group": "draft-earth",
+"use": "흙 귀 — 사신 · arcane/rune-circle + nature/earth-spike 귀도 진에서 솟는 바위",
+"date": "",
+"quote": "",
+"how": "custom/icon-earth-shinigami-earth-gwi",
+"path": "docs/design/icon-draft/earth/png/shinigami-earth-gwi.png"
+},
+{
+"file": "hollow-earth-bawi.png",
+"src": "draft/earth/hollow-earth-bawi.png",
+"group": "draft-earth",
+"use": "바위 자세 — 호로(물공) · impacts/shield-block 흙빛 방패로 막기",
+"date": "",
+"quote": "",
+"how": "custom/icon-earth-hollow-earth-bawi",
+"path": "docs/design/icon-draft/earth/png/hollow-earth-bawi.png"
+},
+{
+"file": "shinigami-earth-amban.png",
+"src": "draft/earth/shinigami-earth-amban.png",
+"group": "draft-earth",
+"use": "암반 베기 — 사신(물공) · melee/heavy-cleave + sky·ground 암반을 쪼개는 내려치기",
+"date": "",
+"quote": "",
+"how": "custom/icon-earth-shinigami-earth-amban",
+"path": "docs/design/icon-draft/earth/png/shinigami-earth-amban.png"
+},
+{
+"file": "hollow-earth-seongbyeok.png",
+"src": "draft/earth/hollow-earth-seongbyeok.png",
+"group": "draft-earth",
+"use": "성벽 부수기 — 호로(진화체) · ice/ice-shatter 흙빛 — 금 가는 돌덩이",
+"date": "",
+"quote": "",
+"how": "custom/icon-earth-hollow-earth-seongbyeok",
+"path": "docs/design/icon-draft/earth/png/hollow-earth-seongbyeok.png"
+},
+{
+"file": "shinigami-earth-jangbyeok.png",
+"src": "draft/earth/shinigami-earth-jangbyeok.png",
+"group": "draft-earth",
+"use": "굳은 장벽 — 사신(진화체) · nature/earth-spike ×3 + sky 바위 가시 벽",
+"date": "",
+"quote": "",
+"how": "custom/icon-earth-shinigami-earth-jangbyeok",
+"path": "docs/design/icon-draft/earth/png/shinigami-earth-jangbyeok.png"
+},
+{
+"file": "hollow-earth-deungkkeopjil.png",
+"src": "draft/earth/hollow-earth-deungkkeopjil.png",
+"group": "draft-earth",
+"use": "등껍질 반사 — 호로(진화체) · scifi/force-field 흙빛 — 등껍질 돔이 튕겨냄",
+"date": "",
+"quote": "",
+"how": "custom/icon-earth-hollow-earth-deungkkeopjil",
+"path": "docs/design/icon-draft/earth/png/hollow-earth-deungkkeopjil.png"
+},
+{
+"file": "shinigami-earth-taesan.png",
+"src": "draft/earth/shinigami-earth-taesan.png",
+"group": "draft-earth",
+"use": "태산 내려베기 — 사신(진화체) · melee/sword-slash + impacts/ground-slam + sky·ground",
+"date": "",
+"quote": "",
+"how": "custom/icon-earth-shinigami-earth-taesan",
+"path": "docs/design/icon-draft/earth/png/shinigami-earth-taesan.png"
+},
+{
+"file": "hollow-water-earth-neup.png",
+"src": "draft/earth/hollow-water-earth-neup.png",
+"group": "draft-earth",
+"use": "늪 되받기 — 호로(물+흙) · water/whirlpool 진흙 색 늪 소용돌이",
+"date": "",
+"quote": "",
+"how": "custom/icon-earth-hollow-water-earth-neup",
+"path": "docs/design/icon-draft/earth/png/hollow-water-earth-neup.png"
+},
+{
+"file": "shinigami-water-earth-jinheuk.png",
+"src": "draft/earth/shinigami-water-earth-jinheuk.png",
+"group": "draft-earth",
+"use": "진흙 가르기 — 사신(물+흙) · water/splash 진흙 + melee/sword-slash + sky",
+"date": "",
+"quote": "",
+"how": "custom/icon-earth-shinigami-water-earth-jinheuk",
+"path": "docs/design/icon-draft/earth/png/shinigami-water-earth-jinheuk.png"
+},
+{
+"file": "fire-icon-1-torch.png",
+"src": "draft/fire/fire-icon-1-torch.png",
+"group": "draft-fire",
+"use": "불 ① 횃불 — 송진 감은 끝에서 혀처럼 핥아 오르는 불꽃",
+"date": "",
+"quote": "",
+"how": "custom/icon-fi-el-torch",
+"path": "docs/design/icon-draft/fire/png/fire-icon-1-torch.png"
+},
+{
+"file": "fire-icon-2-tornado.png",
+"src": "draft/fire/fire-icon-2-tornado.png",
+"group": "draft-fire",
+"use": "불 ② 불 회오리 — 휘감아 도는 불기둥 소용돌이",
+"date": "",
+"quote": "",
+"how": "custom/icon-fi-el-tornado",
+"path": "docs/design/icon-draft/fire/png/fire-icon-2-tornado.png"
+},
+{
+"file": "fire-icon-3-blast.png",
+"src": "draft/fire/fire-icon-3-blast.png",
+"group": "draft-fire",
+"use": "불 ③ 화염 폭발 — 바닥에서 터지는 불덩이와 파편",
+"date": "",
+"quote": "",
+"how": "custom/icon-fi-el-blast",
+"path": "docs/design/icon-draft/fire/png/fire-icon-3-blast.png"
+},
+{
+"file": "fire-icon-4-meteor.png",
+"src": "draft/fire/fire-icon-4-meteor.png",
+"group": "draft-fire",
+"use": "불 ④ 운석 — 밤하늘을 긋고 돌바닥으로 떨어지는 불타는 운석",
+"date": "",
+"quote": "",
+"how": "custom/icon-fi-el-meteor",
+"path": "docs/design/icon-draft/fire/png/fire-icon-4-meteor.png"
+},
+{
+"file": "fire-icon-5-campfire.png",
+"src": "draft/fire/fire-icon-5-campfire.png",
+"group": "draft-fire",
+"use": "불 ⑤ 모닥불 — 별밤 돌바닥 위 모닥불",
+"date": "",
+"quote": "",
+"how": "custom/icon-fi-el-camp",
+"path": "docs/design/icon-draft/fire/png/fire-icon-5-campfire.png"
+},
+{
+"file": "hollow-fire-jo.png",
+"src": "draft/fire/hollow-fire-jo.png",
+"group": "draft-fire",
+"use": "불 조 — 호로 t-fire-a · 불 발톱 세 줄",
+"date": "",
+"quote": "",
+"how": "custom/icon-fi-s-jo",
+"path": "docs/design/icon-draft/fire/png/hollow-fire-jo.png"
+},
+{
+"file": "shinigami-fire-cham.png",
+"src": "draft/fire/shinigami-fire-cham.png",
+"group": "draft-fire",
+"use": "불 참 — 사신 t-fire-a · 불 초승달 베기",
+"date": "",
+"quote": "",
+"how": "custom/icon-fi-s-cham",
+"path": "docs/design/icon-draft/fire/png/shinigami-fire-cham.png"
+},
+{
+"file": "hollow-fire-gyo.png",
+"src": "draft/fire/hollow-fire-gyo.png",
+"group": "draft-fire",
+"use": "불 교 — 호로 t-fire-b · 위아래 불 송곳니",
+"date": "",
+"quote": "",
+"how": "custom/icon-fi-s-gyo",
+"path": "docs/design/icon-draft/fire/png/hollow-fire-gyo.png"
+},
+{
+"file": "shinigami-fire-gwon.png",
+"src": "draft/fire/shinigami-fire-gwon.png",
+"group": "draft-fire",
+"use": "불 권 — 사신 t-fire-b · 주먹 충격 고리 안에서 터지는 불꽃",
+"date": "",
+"quote": "",
+"how": "custom/icon-fi-s-gwon",
+"path": "docs/design/icon-draft/fire/png/shinigami-fire-gwon.png"
+},
+{
+"file": "hollow-fire-tan.png",
+"src": "draft/fire/hollow-fire-tan.png",
+"group": "draft-fire",
+"use": "불 탄 — 호로 t-fire-c · 45° 불 세로",
+"date": "",
+"quote": "",
+"how": "custom/icon-fi-s-tan",
+"path": "docs/design/icon-draft/fire/png/hollow-fire-tan.png"
+},
+{
+"file": "shinigami-fire-gwi.png",
+"src": "draft/fire/shinigami-fire-gwi.png",
+"group": "draft-fire",
+"use": "불 귀 — 사신 t-fire-c · 바닥을 도는 불의 귀도 진",
+"date": "",
+"quote": "",
+"how": "custom/icon-fi-s-gwi",
+"path": "docs/design/icon-draft/fire/png/shinigami-fire-gwi.png"
+},
+{
+"file": "hollow-fire-physical-janbul.png",
+"src": "draft/fire/hollow-fire-physical-janbul.png",
+"group": "draft-fire",
+"use": "잔불 할퀴기 — 호로 물공(physBlocks fire) · 불티 튀는 X 할퀴기",
+"date": "",
+"quote": "",
+"how": "custom/icon-fi-s-phys-h",
+"path": "docs/design/icon-draft/fire/png/hollow-fire-physical-janbul.png"
+},
+{
+"file": "shinigami-fire-physical-janbul.png",
+"src": "draft/fire/shinigami-fire-physical-janbul.png",
+"group": "draft-fire",
+"use": "잔불 베기 — 사신 물공 · 밤 돌바닥에 내리꽂는 잔불 호",
+"date": "",
+"quote": "",
+"how": "custom/icon-fi-s-phys-s",
+"path": "docs/design/icon-draft/fire/png/shinigami-fire-physical-janbul.png"
+},
+{
+"file": "hollow-fire-special-ggoineun.png",
+"src": "draft/fire/hollow-fire-special-ggoineun.png",
+"group": "draft-fire",
+"use": "꾀는 불빛 — 호로 t4:fire:special · 어두운 들판에 떠도는 불 도깨비",
+"date": "",
+"quote": "",
+"how": "custom/icon-fi-s-spec-h",
+"path": "docs/design/icon-draft/fire/png/hollow-fire-special-ggoineun.png"
+},
+{
+"file": "shinigami-fire-special-seokyang.png",
+"src": "draft/fire/shinigami-fire-special-seokyang.png",
+"group": "draft-fire",
+"use": "석양 불꽃 — 사신 t4:fire:special · 노을 하늘 지평선에 걸린 불별",
+"date": "",
+"quote": "",
+"how": "custom/icon-fi-s-spec-s",
+"path": "docs/design/icon-draft/fire/png/shinigami-fire-special-seokyang.png"
+},
+{
+"file": "hollow-fire-mixed-sutbul.png",
+"src": "draft/fire/hollow-fire-mixed-sutbul.png",
+"group": "draft-fire",
+"use": "숯불 물기 — 호로 t4:fire:mixed · 숯불 위로 닫히는 용암빛 송곳니",
+"date": "",
+"quote": "",
+"how": "custom/icon-fi-s-mix-h",
+"path": "docs/design/icon-draft/fire/png/hollow-fire-mixed-sutbul.png"
+},
+{
+"file": "shinigami-fire-mixed-bulkal.png",
+"src": "draft/fire/shinigami-fire-mixed-bulkal.png",
+"group": "draft-fire",
+"use": "불칼 베기 — 사신 t4:fire:mixed · 칼날 + 불 초승달 베기",
+"date": "",
+"quote": "",
+"how": "custom/icon-fi-s-mix-s",
+"path": "docs/design/icon-draft/fire/png/shinigami-fire-mixed-bulkal.png"
+},
+{
+"file": "el-orb.png",
+"src": "draft/water/el-orb.png",
+"group": "draft-water",
+"use": "물 ① 물방울 구 — water/water-orb — 안에서 물살이 도는 떠 있는 물 구슬",
+"date": "",
+"quote": "",
+"how": "custom/icon-water-el-orb",
+"path": "docs/design/icon-draft/water/png/el-orb.png"
+},
+{
+"file": "el-splash.png",
+"src": "draft/water/el-splash.png",
+"group": "draft-water",
+"use": "물 ② 물보라 — water/splash — 왕관처럼 튀어 오르는 물보라",
+"date": "",
+"quote": "",
+"how": "custom/icon-water-el-splash",
+"path": "docs/design/icon-draft/water/png/el-splash.png"
+},
+{
+"file": "el-whirl.png",
+"src": "draft/water/el-whirl.png",
+"group": "draft-water",
+"use": "물 ③ 소용돌이 — water/whirlpool — 위에서 본 소용돌이",
+"date": "",
+"quote": "",
+"how": "custom/icon-water-el-whirl",
+"path": "docs/design/icon-draft/water/png/el-whirl.png"
+},
+{
+"file": "el-wave.png",
+"src": "draft/water/el-wave.png",
+"group": "draft-water",
+"use": "물 ④ 큰 파도 — water/wave-crash — 밤하늘 아래 말려 오르는 파도",
+"date": "",
+"quote": "",
+"how": "custom/icon-water-el-wave",
+"path": "docs/design/icon-draft/water/png/el-wave.png"
+},
+{
+"file": "el-fall.png",
+"src": "draft/water/el-fall.png",
+"group": "draft-water",
+"use": "물 ⑤ 폭포 — water/waterfall — 바위 턱에서 쏟아지는 폭포",
+"date": "",
+"quote": "",
+"how": "custom/icon-water-el-fall",
+"path": "docs/design/icon-draft/water/png/el-fall.png"
+},
+{
+"file": "s-jo.png",
+"src": "draft/water/s-jo.png",
+"group": "draft-water",
+"use": "물 조 — 호로 · melee/claw-swipe 물빛 발톱 세 줄",
+"date": "",
+"quote": "",
+"how": "custom/icon-water-s-jo",
+"path": "docs/design/icon-draft/water/png/s-jo.png"
+},
+{
+"file": "s-cham.png",
+"src": "draft/water/s-cham.png",
+"group": "draft-water",
+"use": "물 참 — 사신 · melee/sword-slash 물빛 베기",
+"date": "",
+"quote": "",
+"how": "custom/icon-water-s-cham",
+"path": "docs/design/icon-draft/water/png/s-cham.png"
+},
+{
+"file": "s-gyo.png",
+"src": "draft/water/s-gyo.png",
+"group": "draft-water",
+"use": "물 교 — 호로 · custom/bite 송곳니 + water/splash 물보라",
+"date": "",
+"quote": "",
+"how": "custom/icon-water-s-gyo",
+"path": "docs/design/icon-draft/water/png/s-gyo.png"
+},
+{
+"file": "s-gwon.png",
+"src": "draft/water/s-gwon.png",
+"group": "draft-water",
+"use": "물 권 — 사신 · custom/punch 주먹 충격 + water/splash",
+"date": "",
+"quote": "",
+"how": "custom/icon-water-s-gwon",
+"path": "docs/design/icon-draft/water/png/s-gwon.png"
+},
+{
+"file": "s-tan.png",
+"src": "draft/water/s-tan.png",
+"group": "draft-water",
+"use": "물 탄 — 호로 · projectiles/plasma-shot 물빛 — 물방울 흘리는 물 탄",
+"date": "",
+"quote": "",
+"how": "custom/icon-water-s-tan",
+"path": "docs/design/icon-draft/water/png/s-tan.png"
+},
+{
+"file": "s-gwi.png",
+"src": "draft/water/s-gwi.png",
+"group": "draft-water",
+"use": "물 귀 — 사신 · water/geyser — 진 위로 솟는 물기둥",
+"date": "",
+"quote": "",
+"how": "custom/icon-water-s-gwi",
+"path": "docs/design/icon-draft/water/png/s-gwi.png"
+},
+{
+"file": "s-mulgyeol-ga.png",
+"src": "draft/water/s-mulgyeol-ga.png",
+"group": "draft-water",
+"use": "물결 가르기 — 호로 · melee/double-slash 물빛 X 가르기",
+"date": "",
+"quote": "",
+"how": "custom/icon-water-s-mulgyeol-ga",
+"path": "docs/design/icon-draft/water/png/s-mulgyeol-ga.png"
+},
+{
+"file": "s-mulgyeol-be.png",
+"src": "draft/water/s-mulgyeol-be.png",
+"group": "draft-water",
+"use": "물결 베기 — 사신 · water/ripples 수면 물결 + sword-slash 베기",
+"date": "",
+"quote": "",
+"how": "custom/icon-water-s-mulgyeol-be",
+"path": "docs/design/icon-draft/water/png/s-mulgyeol-be.png"
+},
+{
+"file": "s-angae.png",
+"src": "draft/water/s-angae.png",
+"group": "draft-water",
+"use": "안개 잔상 — 호로 · ice/frost-breath 물안개 + claw-swipe 잔상 두 겹",
+"date": "",
+"quote": "",
+"how": "custom/icon-water-s-angae",
+"path": "docs/design/icon-draft/water/png/s-angae.png"
+},
+{
+"file": "s-jangma.png",
+"src": "draft/water/s-jangma.png",
+"group": "draft-water",
+"use": "장마 일섬 — 사신 · weather/rain 장대비 + sword-slash 일섬",
+"date": "",
+"quote": "",
+"how": "custom/icon-water-s-jangma",
+"path": "docs/design/icon-draft/water/png/s-jangma.png"
+},
+{
+"file": "s-changkkochi.png",
+"src": "draft/water/s-changkkochi.png",
+"group": "draft-water",
+"use": "창꼬치 이빨 — 호로 · ice/ice-lance 물빛 돌진 + custom/bite 이빨",
+"date": "",
+"quote": "",
+"how": "custom/icon-water-s-changkkochi",
+"path": "docs/design/icon-draft/water/png/s-changkkochi.png"
+},
+{
+"file": "s-baekrang.png",
+"src": "draft/water/s-baekrang.png",
+"group": "draft-water",
+"use": "백랑 가르기 — 사신 · wave-crash 파도 + heavy-cleave 흰 물살 가르기",
+"date": "",
+"quote": "",
+"how": "custom/icon-water-s-baekrang",
+"path": "docs/design/icon-draft/water/png/s-baekrang.png"
+},
+{
+"file": "el-drop.png",
+"src": "draft/blood/el-drop.png",
+"group": "draft-blood",
+"use": "혈 ① 핏방울 — water/drip — 웅덩이로 떨어지는 핏방울",
+"date": "",
+"quote": "",
+"how": "custom/icon-blood-el-drop",
+"path": "docs/design/icon-draft/blood/png/el-drop.png"
+},
+{
+"file": "el-burst.png",
+"src": "draft/blood/el-burst.png",
+"group": "draft-blood",
+"use": "혈 ② 피 터짐 — impacts/crit-hit + custom/bleed-burst — 붉은 섬광에서 팍 튀는 피",
+"date": "",
+"quote": "",
+"how": "custom/icon-blood-el-burst",
+"path": "docs/design/icon-draft/blood/png/el-burst.png"
+},
+{
+"file": "el-orb.png",
+"src": "draft/blood/el-orb.png",
+"group": "draft-blood",
+"use": "혈 ③ 피 구슬 — water/water-orb — 출렁이며 방울 떨구는 피 구슬",
+"date": "",
+"quote": "",
+"how": "custom/icon-blood-el-orb",
+"path": "docs/design/icon-draft/blood/png/el-orb.png"
+},
+{
+"file": "el-moon.png",
+"src": "draft/blood/el-moon.png",
+"group": "draft-blood",
+"use": "혈 ④ 핏빛 달 — weather/clouds + backdrop sky(붉게) — 구름 걷히는 붉은 달밤",
+"date": "",
+"quote": "",
+"how": "custom/icon-blood-el-moon",
+"path": "docs/design/icon-draft/blood/png/el-moon.png"
+},
+{
+"file": "el-pool.png",
+"src": "draft/blood/el-pool.png",
+"group": "draft-blood",
+"use": "혈 ⑤ 피 웅덩이 — backdrop sky·ground + water/ripples + water/drip — 돌바닥 피 웅덩이",
+"date": "",
+"quote": "",
+"how": "custom/icon-blood-el-pool",
+"path": "docs/design/icon-draft/blood/png/el-pool.png"
+},
+{
+"file": "s-hyeol.png",
+"src": "draft/blood/s-hyeol.png",
+"group": "draft-blood",
+"use": "혈 블록 — 호로·사신 공통 기본 블록 · shadow/life-steal 터져 나오는 피 구슬",
+"date": "",
+"quote": "",
+"how": "custom/icon-blood-s-hyeol",
+"path": "docs/design/icon-draft/blood/png/s-hyeol.png"
+},
+{
+"file": "hollow-blood-pitwigi.png",
+"src": "draft/blood/hollow-blood-pitwigi.png",
+"group": "draft-blood",
+"use": "피 튀기기 — 호로 물공 · melee/claw-swipe 발톱 + bleed-burst 피",
+"date": "",
+"quote": "",
+"how": "custom/icon-blood-s-pitwigi",
+"path": "docs/design/icon-draft/blood/png/hollow-blood-pitwigi.png"
+},
+{
+"file": "shinigami-blood-hyeolcham.png",
+"src": "draft/blood/shinigami-blood-hyeolcham.png",
+"group": "draft-blood",
+"use": "혈참 — 사신 물공 · melee/sword-slash 핏빛 베기",
+"date": "",
+"quote": "",
+"how": "custom/icon-blood-s-hyeolcham",
+"path": "docs/design/icon-draft/blood/png/shinigami-blood-hyeolcham.png"
+},
+{
+"file": "hollow-blood-vessel.png",
+"src": "draft/blood/hollow-blood-vessel.png",
+"group": "draft-blood",
+"use": "혈 블록(저장) — 호로 4단계 고정 혈 블록 · pickups/potion 피 담긴 병",
+"date": "",
+"quote": "",
+"how": "custom/icon-blood-s-vessel",
+"path": "docs/design/icon-draft/blood/png/hollow-blood-vessel.png"
+},
+{
+"file": "s-galjeung.png",
+"src": "draft/blood/s-galjeung.png",
+"group": "draft-blood",
+"use": "피의 갈증 — 혈 능력 · fire/spirit-flame 속 빈 핏빛 불꽃",
+"date": "",
+"quote": "",
+"how": "custom/icon-blood-s-galjeung",
+"path": "docs/design/icon-draft/blood/png/s-galjeung.png"
+},
+{
+"file": "s-gwanggi.png",
+"src": "draft/blood/s-gwanggi.png",
+"group": "draft-blood",
+"use": "피의 광기 — 혈 능력(4단계) · shadow/eclipse + shadow-flames 핏빛 일식",
+"date": "",
+"quote": "",
+"how": "custom/icon-blood-s-gwanggi",
+"path": "docs/design/icon-draft/blood/png/s-gwanggi.png"
+},
+{
+"file": "poison-icon-1-orb.png",
+"src": "draft/poison/poison-icon-1-orb.png",
+"group": "draft-poison",
+"use": "독 ① 독 구슬 — water/water-orb — 안에서 소용돌이치며 방울 떨구는 독 구슬",
+"date": "",
+"quote": "",
+"how": "custom/icon-poison-el-drop",
+"path": "docs/design/icon-draft/poison/png/poison-icon-1-orb.png"
+},
+{
+"file": "poison-icon-2-acid.png",
+"src": "draft/poison/poison-icon-2-acid.png",
+"group": "draft-poison",
+"use": "독 ② 산성 튀김 — nature/acid-splash — 왕관처럼 튀어 오르는 산성 방울",
+"date": "",
+"quote": "",
+"how": "custom/icon-poison-el-acid",
+"path": "docs/design/icon-draft/poison/png/poison-icon-2-acid.png"
+},
+{
+"file": "poison-icon-3-puff.png",
+"src": "draft/poison/poison-icon-3-puff.png",
+"group": "draft-poison",
+"use": "독 ③ 독연기 — spawn/poof — 둥글게 부풀어 터지는 독 연기",
+"date": "",
+"quote": "",
+"how": "custom/icon-poison-el-miasma",
+"path": "docs/design/icon-draft/poison/png/poison-icon-3-puff.png"
+},
+{
+"file": "poison-icon-4-swamp.png",
+"src": "draft/poison/poison-icon-4-swamp.png",
+"group": "draft-poison",
+"use": "독 ④ 독늪 — backdrop sky·ground + nature/toxic-puddle — 녹빛 밤하늘 아래 거품 끓는 독늪",
+"date": "",
+"quote": "",
+"how": "custom/icon-poison-el-swamp",
+"path": "docs/design/icon-draft/poison/png/poison-icon-4-swamp.png"
+},
+{
+"file": "poison-icon-5-spore.png",
+"src": "draft/poison/poison-icon-5-spore.png",
+"group": "draft-poison",
+"use": "독 ⑤ 독버섯 — backdrop sky·ground + nature/spore-burst — 버섯이 독 포자 구름을 뿜음",
+"date": "",
+"quote": "",
+"how": "custom/icon-poison-el-spore",
+"path": "docs/design/icon-draft/poison/png/poison-icon-5-spore.png"
+},
+{
+"file": "poison-block.png",
+"src": "draft/poison/poison-block.png",
+"group": "draft-poison",
+"use": "독 블록 — 호로·사신 같은 이름(traits t-poison) · pickups/potion 독 플라스크",
+"date": "",
+"quote": "",
+"how": "custom/icon-poison-s-block",
+"path": "docs/design/icon-draft/poison/png/poison-block.png"
+},
+{
+"file": "hollow-poison-maengdok.png",
+"src": "draft/poison/hollow-poison-maengdok.png",
+"group": "draft-poison",
+"use": "맹독 송곳니 — 호로 t4:poison:special · custom/bite 독 송곳니가 맞물림",
+"date": "",
+"quote": "",
+"how": "custom/icon-poison-s-maengdok",
+"path": "docs/design/icon-draft/poison/png/hollow-poison-maengdok.png"
+},
+{
+"file": "shinigami-poison-chilbo.png",
+"src": "draft/poison/shinigami-poison-chilbo.png",
+"group": "draft-poison",
+"use": "칠보 독침 — 사신 t4:poison:special · projectiles/laser-bolt 독침 셋 + impacts/hit-spark",
+"date": "",
+"quote": "",
+"how": "custom/icon-poison-s-chilbo",
+"path": "docs/design/icon-draft/poison/png/shinigami-poison-chilbo.png"
+},
+{
+"file": "shinigami-poison-danhon.png",
+"src": "draft/poison/shinigami-poison-danhon.png",
+"group": "draft-poison",
+"use": "단혼 — 사신 칠보 독침의 특수 블록 · backdrop sky + shadow/necro-skulls 해골 도는 독 불꽃",
+"date": "",
+"quote": "",
+"how": "custom/icon-poison-s-danhon",
+"path": "docs/design/icon-draft/poison/png/shinigami-poison-danhon.png"
+},
+{
 "file": "item-onigiri.png",
 "src": "draft/food/item-onigiri.png",
 "group": "draft-food",
