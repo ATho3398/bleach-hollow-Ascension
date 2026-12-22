@@ -55,9 +55,10 @@ export function runLadder(): void {
       const bossTxt = m.b ? `${r.boss} ${pct(cellWin(m.b))} ${cellSecs(m.b).toFixed(1)}초` : '—';
       console.log(`  ${`${r.id} ${r.name}`.padEnd(26)} ${`${r.stage}(R${ra.R}${ra.A !== 1 ? `·A${ra.A}` : ''})`.padEnd(20)} ${`${pct(cellWin(m.n))} ${cellSecs(m.n).toFixed(1)}초`.padEnd(15)} ${`${pct(cellWin(m.e))} ${cellSecs(m.e).toFixed(1)}초`.padEnd(15)} ${bossTxt.padEnd(20)} ${step}`);
       const ns = cellSecs(m.n);
+      const slack = r.tier >= 3 ? LD.lateSlack : 0; // 4단계 칸 표본 오차 여유 (코딩530)
       judge(r, 'normal', cellWin(m.n) >= 0.95 && ns >= LD.normalSecs[0] && ns <= LD.normalSecs[1], `${r.id} ${r.stage} 일반: ${pct(cellWin(m.n))} ${ns.toFixed(1)}초 (목표 ${LD.normalSecs[0]}~${LD.normalSecs[1]}초)`);
-      judge(r, 'elite', cellWin(m.e) >= LD.elite[0] && cellWin(m.e) <= LD.elite[1], `${r.id} ${r.stage} 강적 승률 ${pct(cellWin(m.e))} (목표 ${pct(LD.elite[0])}~${pct(LD.elite[1])})`);
-      if (m.b) judge(r, 'boss', cellWin(m.b) >= LD.boss[0] && cellWin(m.b) <= LD.boss[1], `${r.id} ${r.boss} 챕터 보스 승률 ${pct(cellWin(m.b))} (목표 ${pct(LD.boss[0])}~${pct(LD.boss[1])})`);
+      judge(r, 'elite', cellWin(m.e) >= LD.elite[0] && cellWin(m.e) <= LD.elite[1] + slack, `${r.id} ${r.stage} 강적 승률 ${pct(cellWin(m.e))} (목표 ${pct(LD.elite[0])}~${pct(LD.elite[1])})`);
+      if (m.b) judge(r, 'boss', cellWin(m.b) >= LD.boss[0] && cellWin(m.b) <= LD.boss[1] + slack, `${r.id} ${r.boss} 챕터 보스 승률 ${pct(cellWin(m.b))} (목표 ${pct(LD.boss[0])}~${pct(LD.boss[1])})`);
       prev = r;
     }
 

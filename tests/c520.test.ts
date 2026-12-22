@@ -138,10 +138,10 @@ describe('밸런스 도구 연결 (scripts/balance.ts)', () => {
 });
 
 describe('보정 수치 (balance provisional.evoUniques)', () => {
-  it('사신 백련 = 평타 2대마다 · 바 블록당 +2.8%(노력치 비례 — 다 키우면 ×3.5) · 만해 1대 (C.520 +6% → C.524 노력 곡선)', () => {
+  it('사신 백련 = 평타 2대마다 · 바 블록당 +1.2%(노력치 비례 — 다 키우면 ×3.5) · 만해 1대 (C.520 +6% → C.524 노력 곡선)', () => {
     const n = (BALANCE.provisional.evoUniques.forms['t4:normal:physical'] as Record<string, Record<string, unknown>>).shinigami as Record<string, unknown>;
     expect(n.every).toBe(2);
-    expect(n.perBlock).toBe(0.028);
+    expect(n.perBlock).toBe(0.012); // 코딩530 (옛 기대 0.028)
     expect(n.perBlockGrow).toBe(4); // C.530: 공속 = 간격 0.6초까지 측정 → 고점 맞춤 2.5 → 4 (옛 기대 2.5)
     expect(n.release).toEqual({ every: 1 });
   });

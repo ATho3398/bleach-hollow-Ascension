@@ -287,7 +287,7 @@ describe('토르투가 (흙·교) — 방어막 반사, 강공격 제외', () =>
       evs = evs.concat(tick(s));
     }
     const hit = evs.filter((e): e is Extract<CombatEvent, { kind: 'enemy-attack' }> => e.kind === 'enemy-attack').pop()!;
-    expect(procs(evs, '반사!')[0]!.damage).toBeCloseTo(hit.damage * n.reflect!, 4);
+    expect(procs(evs, '반사!')[0]!.damage).toBeCloseTo(Math.min(hit.damage, 3 * n.perChain! * s.player.maxHp) * n.reflect!, 4);
   });
   it('강공격으로 받은 피해는 반사 안 함', () => {
     const s = createCombat(7, { enemy: getEnemy('test-elite'), params: { ...STILL, trayCapacity: 0, evo: evo('t4:earth:mixed') } });
@@ -311,7 +311,7 @@ describe('토르투가 (흙·교) — 방어막 반사, 강공격 제외', () =>
       evs = evs.concat(tick(s));
     }
     const hit = evs.filter((e): e is Extract<CombatEvent, { kind: 'enemy-attack' }> => e.kind === 'enemy-attack').pop()!;
-    expect(procs(evs, '반사!')[0]!.damage).toBeCloseTo(hit.damage * n.release.reflect!, 4);
+    expect(procs(evs, '반사!')[0]!.damage).toBeCloseTo(Math.min(hit.damage, 3 * n.perChain! * s.player.maxHp) * n.release.reflect!, 4);
   });
 });
 

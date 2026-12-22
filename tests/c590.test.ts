@@ -81,15 +81,15 @@ describe('재조정 수치 (C.590, 전부 provisional)', () => {
     expect(full('t4:earth:physical', 'hollow', 'basicBonus', 'bonusGrow')).toBeCloseTo(0.96, 6);
   });
   it('혼합·특수 · 되갚기 · 지각 파열 배율(물리 반석 ×0.1·에스카라바호 ×0.3 · 혼합 ×1 · 특수 ×2) · 경직 0.2초', () => {
-    expect(evoNumsOf('t4:earth:mixed', 'shinigami')).toMatchObject({ perChain: 0.005, cap: 0.03, extra: 0.2, quakeMult: 1, release: { extra: 0.45 } }); // C.615 방어막 3% → 2.5%·상한 30% → 15% (보스 시간당 클리어)
-    expect(evoNumsOf('t4:earth:mixed', 'hollow')).toMatchObject({ perChain: 0.006, shieldSeconds: 3, reflect: 0.81, quakeMult: 1, release: { reflect: 3 } }); // C.615 4.5%·5초·45% → 2.5%·3초·81% (다 키운 반사 4.95 그대로)
+    expect(evoNumsOf('t4:earth:mixed', 'shinigami')).toMatchObject({ perChain: 0.003, cap: 0.02, extra: 0.2, quakeMult: 1, release: { extra: 0.45 } }); // C.615 방어막 3% → 2.5%·상한 30% → 15% (보스 시간당 클리어)
+    expect(evoNumsOf('t4:earth:mixed', 'hollow')).toMatchObject({ perChain: 0.003, shieldSeconds: 3, reflect: 0.81, quakeMult: 1, release: { reflect: 3 } }); // C.615 4.5%·5초·45% → 2.5%·3초·81% (다 키운 반사 4.95 그대로)
     expect(evoNumsOf('t4:earth:special', 'hollow')).toMatchObject({ endMult: 2.4, quakeMult: 2, release: { endMult: 9 } }); // C.643 마스터AU 너프 ③ 무랄라 남은 방어막 ×4.5 → ×2.4 (특성 1개로도 강적 ×0.80 — 흙 목표 1.00~1.15배)
     expect(evoNumsOf('t4:earth:special', 'shinigami').quakeMult).toBe(2);
     expect(evoNumsOf('t4:earth:physical', 'shinigami').quakeMult).toBe(0.1);
-    expect(evoNumsOf('t4:earth:physical', 'hollow')).toMatchObject({ quakeMult: 0.3, shield: 0.05 });
+    expect(evoNumsOf('t4:earth:physical', 'hollow')).toMatchObject({ quakeMult: 0.3, shield: 0.02 }); // 코딩530 (옛 기대 0.2)
     for (const id of ['t4:earth:physical', 't4:earth:mixed', 't4:earth:special']) for (const fac of ['hollow', 'shinigami']) expect(evoNumsOf(id, fac).quakeStun).toBe(0.2);
     expect(BALANCE.provisional.abilities.element.earth).toMatchObject({ thornsReturn: 1.9, thornsThreshold: 0.035 }); // C.603 흙 시간당 클리어(줄 세우기 뒤) — 옛 1.2 · 0.08
-    expect(BALANCE.provisional.physBlocks.damageByElement.earth).toBe(0.95); // C.908 0.85 → 0.95 (뇌·물·불 물리 몸 상향 뒤 흙 처치 시간 p90 +15% 가드) — 옛: 흙 물리 몸 피해는 그대로 (낮추면 물공 '흙 버티기' 강적 패배율 최저가 깨짐)
+    expect(BALANCE.provisional.physBlocks.damageByElement.earth).toBe(0.88); // 코딩530 (6~8챕터 같은 몸 비교) // C.908 0.85 → 0.95 (뇌·물·불 물리 몸 상향 뒤 흙 처치 시간 p90 +15% 가드) — 옛: 흙 물리 몸 피해는 그대로 (낮추면 물공 '흙 버티기' 강적 패배율 최저가 깨짐)
   });
   it('토르투가 해방: 다 키운 해방 = 다 키운 평소 ×2 (C.527 원칙)', () => {
     const base = full('t4:earth:mixed', 'hollow', 'reflect', 'reflectGrow');

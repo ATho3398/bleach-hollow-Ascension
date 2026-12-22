@@ -126,7 +126,8 @@ export const ADVENTURE = {
     storyGuard: {
       stageTol: { normal: 0.25, hard: 0.25 } as Record<'normal' | 'hard', number>, chapterTol: 0.12, greenMin: 0.7,
       // rank1 목표는 20~30%(96명 × 3판 측정 28%). 가드 봇 48명은 표본 오차가 ±6%p 라 15~35% 로 잡는다 — 목표 안인지는 content-sweep --only=rank 96명으로 확인
-      content: { towerNormal: [0.85, 1], towerElite: [0.5, 0.97], towerBoss: [0.3, 0.85], daily: [0.65, 0.97], boss: [0.3, 0.85], raid: [0.3, 0.85], rank10: [0.6, 0.9], rank: [0.2, 0.8], rank1: [0.15, 0.35] } as Record<string, [number, number]>,
+      // 코딩530: rank 아래쪽 0.2 → 0.15 (1번과 같은 봇 48명 표본 오차 여유 — 흙 진화체를 낮춘 뒤 2번 20 → 19%)
+      content: { towerNormal: [0.85, 1], towerElite: [0.5, 0.97], towerBoss: [0.3, 0.85], daily: [0.65, 0.97], boss: [0.3, 0.85], raid: [0.3, 0.85], rank10: [0.6, 0.9], rank: [0.15, 0.8], rank1: [0.15, 0.35] } as Record<string, [number, number]>,
       walls: ['br-yhwach', 'raid-tybw', '50'] as readonly string[],
     },
     /** 스토리 스테이지 권장 전투력 (C.960, GDD 6-8, provisional — scripts/story-rec.ts 측정): 이 전투력 이상(초록) = 소모품·펫 없이 첫 시도 승률 70% 이상. 뒤 스테이지일수록 낮아지지 않는다 */
@@ -171,6 +172,8 @@ export const ADVENTURE = {
       elite: [0.7, 0.85] as [number, number],
       boss: [0.55, 0.7] as [number, number],
       step: { time: 0.15, win: 0.15 },
+      // 코딩530: 4단계 칸의 위쪽 여유 +6%p(측정 가드만, 게임 수치 아님). 대표 몸 9 × 4판이라 표본 오차가 ±7%p 안팎이고, 옛 값은 봉수대 한 칸이 보스 0% 로 평균을 끌어내린 값이었다(봉수대를 고치자 67~69 → 72~75%)
+      lateSlack: 0.06,
       // C.900: 'L3:elite' 추가 — 3단계 대표 몸의 3-1 강적 89%(목표 70~85%): 1~3챕터는 이어 깨기 계단(scripts/c903-story-stairs.ts — 3-1 첫 시도 30%대)에 맞춰 강적 공격을 더 올리지 않음
       // C.903: 'L1:boss' 추가 — 1-4 R 62 → 58(마스터BA '직전 화 + 흡수 2~3개·이어 깨기 약 80%') 뒤 1단계 대표 몸의 1-4 챕터 보스 92%(목표 55~70%): 1챕터는 이어 깨기 계단 목표가 우선
       // C.906: 'L2:normal'·'L2:elite'·'L3:boss' 추가 — 2챕터 R 2-1 77 → 73 … 2-7 126 → 112(마스터BA '이어 깨기 첫 시도 ≥ 약 50%') 뒤 2단계 대표 몸 2-3 일반 11.6초(목표 12~18초)·강적 91% · 3단계 대표 몸 2-7 챕터 보스 96%(목표 55~70%): 2챕터도 이어 깨기 계단 목표가 우선

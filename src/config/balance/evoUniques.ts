@@ -53,7 +53,7 @@ export const EVO_UNIQUES = {
       },
       /** 사신 봉수대: 평타 every 대마다 봉화 1(봉화당 평타 추가 피해 +perBeacon), 봉화 need 개 → 다음 평타 '봉수 폭렬' = 적 방어 pierce 무시(막기 반격과 같은 50% — 100% 면 나눗셈이 0) + 바의 불 블록 1개당 +perFire, 그 뒤 봉화 0. 만해 = 필요 4·봉화당 +7.5% */
       't4:fire:physical': {
-        shinigami: { every: 2, perBeacon: 0.016, need: 5, pierce: 0.5, perFire: 0.4, fireGrow: 5, ...FIRE_BURN, release: { need: 4, perBeacon: 0.02 } }, // 코딩530(6~8챕터 같은 몸 비교): every 3 → 2 · perFire 0.06 → 0.4 // C.638 + 불 공통 화상 스택
+        shinigami: { every: 3, perBeacon: 0.016, need: 5, pierce: 0.5, perFire: 0.5, fireGrow: 5, ...FIRE_BURN, release: { need: 4, perBeacon: 0.02 } }, // 코딩530(6~8챕터 같은 몸 비교): perFire 0.06 → 0.5 // C.638 + 불 공통 화상 스택
         /** 호로 소로 (C.503 → C.536 재설계, GDD 8-7 v6.196 사용자 "여우불일 때 블록쓰면 화상 … 여우불 1개당 효과 … 5개이상+화상이면 더 더 쎄지는거로" — provisional):
          *  평타마다 여우불 1(seconds 초, 하나씩 따로). 여우불 1개 이상일 때 불 블록 → 적 화상(burnSeconds 초, 걸린 적이 받는 피해 +여우불 개수 × burn, 다시 걸면 시간 새로·% 큰 쪽).
          *  여우불 need 개 이상 + 적이 이미 화상 → 센 화상(여우불 개수 × burnBoost = burn × 강화 배율). 레스렉시온 = 여우불 3초 · 1개당 값 위 */
@@ -63,7 +63,7 @@ export const EVO_UNIQUES = {
       't4:earth:physical': {
         shinigami: { slow: 1.15, slowCut: -0.15, perSpawn: 0.03, cap: 0.3, perShield: 0.006, cutPerChain: 0.05, storedMult: 1.4, perShieldGrow: 16, ...EARTH_QUAKE, quakeMult: 0.1 }, // C.584 perShield 0.015 → 0.021·storedMult 1 → 1.4 + 지각 파열 · C.590(v6.284·v6.285): perShield 0.021 → 0.006·perShieldGrow 6 → 16(다 키운 값 0.102 그대로) · perSpawn 0.04 → 0.03 · 지각 파열 ×0.1 (모양 넓이 −12% = 목표 미달 경고, scripts/lib/evoProfile EVO_PROFILE_KNOWN)
         /** 호로 에스카라바호 (C.503, evo-picks 그대로): 전투 시작 보호막 최대 체력 shield, 있는 동안 평타 +basicBonus, 깨지면 regrow 초 뒤 다시(평타마다 cut 초 당김). 레스렉시온 = 보호막 20%(시작 때 남아 있으면 20% 로 채움)·깨질 때 깨진 양만큼 적에게 */
-        hollow: { shield: 0.02, basicBonus: 0.06, regrow: 12, cut: 0.5, bonusGrow: 15, breakMult: 1.4, ...EARTH_QUAKE, quakeMult: 0.3, release: { shield: 0.03 } }, // 코딩530(6~8챕터 같은 몸 비교): 갑각 20% → 2%(해방 28 → 3%) — 다시 생기기 12초·평타당 0.5초 = 사용자 확정값 그대로 // C.528 bonusGrow 5.5 → 9 · C.530 → 6.5 · C.584 basicBonus 0.15 → 0.2·bonusGrow 4.5·레스렉시온 갑각 반격 ×1.4(breakMult) + 지각 파열 · C.590(v6.284·v6.285): basicBonus 0.2 → 0.06 · bonusGrow 4.5 → 15(다 키운 값 0.96 — 노력 곡선 유지) · 지각 파열 ×0.3
+        hollow: { shield: 0.04, basicBonus: 0.06, regrow: 12, cut: 0.5, bonusGrow: 15, breakMult: 1.4, ...EARTH_QUAKE, quakeMult: 0.3, release: { shield: 0.056 } }, // 코딩530(6~8챕터 같은 몸 비교): 갑각 20% → 4%(해방 28 → 5.6%) — 다시 생기기 12초·평타당 0.5초 = 사용자 확정값 그대로 // C.528 bonusGrow 5.5 → 9 · C.530 → 6.5 · C.584 basicBonus 0.15 → 0.2·bonusGrow 4.5·레스렉시온 갑각 반격 ×1.4(breakMult) + 지각 파열 · C.590(v6.284·v6.285): basicBonus 0.2 → 0.06 · bonusGrow 4.5 → 15(다 키운 값 0.96 — 노력 곡선 유지) · 지각 파열 ×0.3
       },
       /** 사신 섬뢰각: 뇌 블록 → 다음 평타 체인 수×perChain 대 분신(같은 피해). 만해 = ×5 */
       't4:thunder:physical': {
@@ -80,7 +80,7 @@ export const EVO_UNIQUES = {
       },
       /** 사신 연우: 2체인 streak 번 연달아 → 물·귀 블록 made 개 + 장마 +1(최대 max), 장마 ≥1 이면 3체인 치명 +crit·치명 피해 +critDmg, 3체인 → 장마 −1. 체인 배율 c1/c2/c3. 만해 = 3체인이 안 줄임·최대 5 */
       't4:water:special': {
-        shinigami: { streak: 2, made: 3, max: 3, crit: 0.2, critDmg: 0.4, c1: 0.8, c2: 1.8, c3: 3.2, critGrow: 0.5, critDmgGrow: 1, release: { max: 5 } }, // C.621 3체인 ×4.4 → ×3.2 · 치명 기울기 1 → 0.5 · 치명 피해 2 → 1 (모양 넓이 +24% → +19%)
+        shinigami: { streak: 2, made: 3, max: 3, crit: 0.2, critDmg: 0.4, c1: 0.9, c2: 2, c3: 3.5, critGrow: 0.5, critDmgGrow: 1, release: { max: 5 } }, // 코딩530(6~8챕터 같은 몸 비교): 체인 배율 0.8·1.8·3.2 → 0.9·2·3.5 // C.621 3체인 ×4.4 → ×3.2 · 치명 기울기 1 → 0.5 · 치명 피해 2 → 1 (모양 넓이 +24% → +19%)
         /** 호로 니에블라 '물안개 잔상' (C.503): 체인 2 블록 치명 +crit2·체인 3 +crit3, 치명 블록 → 잔상(1체인) 바 끝. 레스렉시온 = 보너스 2배 */
         hollow: { crit2: 0.02, crit3: 0.04, critGrow: 2, release: { crit2: 0.03, crit3: 0.09, critGrow: 1.5 } }, // C.625 치명 기울기 5 → 3 (새 측정 넓이 +19% → +15%) · 해방 기울기 2 → 1.5 (다 키운 해방 ≤ 다 키운 평소 ×2, C.527)
       },
@@ -97,7 +97,7 @@ export const EVO_UNIQUES = {
       't4:earth:special': {
         shinigami: { hardSeconds: 2, hardBonus: 0.6, hardShield: 0.12, ...EARTH_QUAKE, release: { hardSeconds: 1, hardBonus: 1.05, hardShield: 0.18 } }, // C.584 흙 강화: 굳음 ×1.4 → ×1.6 · 만해 ×1.7 → ×2.05 (+50%) + 지각 파열
         /** 호로 무랄라 (C.515): 블록 → 방어막 1·2·3체인 s1/s2/s3(shieldSeconds 초), 끝까지 남은 방어막 × endMult 피해 1번. 레스렉시온 = 3초·×3 */
-        hollow: { s1: 0.004, s2: 0.008, s3: 0.014, shieldSeconds: 2, endMult: 2.4, shieldGrow: 0.5, shieldCap: 1, ...EARTH_QUAKE, release: { shieldSeconds: 3, endMult: 9 } }, // 코딩530(6~8챕터 같은 몸 비교): 방어막 2·4·7% → 0.4·0.8·1.4% · shieldGrow 3 → 0.5 // C.625 기울기 6 → 3 (새 측정 넓이 +27% → +15%, 노력 곡선 유지) · C.621 기울기 21.5 → 6 (모양 넓이 +42% → +16% — 다 키운 방어막이 넘침) · C.528 shieldGrow 6 → 14 · C.584 남은 방어막 ×4 → ×6·레스렉시온 ×6 → ×9 + 지각 파열 · C.590(v6.284) ×6 → ×4.5
+        hollow: { s1: 0.008, s2: 0.016, s3: 0.028, shieldSeconds: 2, endMult: 2.4, shieldGrow: 0.5, shieldCap: 1, ...EARTH_QUAKE, release: { shieldSeconds: 3, endMult: 9 } }, // 코딩530(6~8챕터 같은 몸 비교): 방어막 2·4·7% → 0.8·1.6·2.8% · shieldGrow 3 → 0.5 // C.625 기울기 6 → 3 (새 측정 넓이 +27% → +15%, 노력 곡선 유지) · C.621 기울기 21.5 → 6 (모양 넓이 +42% → +16% — 다 키운 방어막이 넘침) · C.528 shieldGrow 6 → 14 · C.584 남은 방어막 ×4 → ×6·레스렉시온 ×6 → ×9 + 지각 파열 · C.590(v6.284) ×6 → ×4.5
       },
       /** 사신 공화(히든 허무형): 바 맨 앞 fixed 칸 허무 블록, 3체인 within 초 안 streak 번 → 허무 +1(C.517 표시 이름 공허 → 허무)(원정 유지, 최대 stackMax), 2개당 블록 처형선 +perTwo(최대 lineMax). 만해 = 기본 해방 강화만 */
       /** 실패형 (C.643, 사용자 12-03 "둔도는 … 블록이나 평타가 n%확률로 실수!하면서 빗나가는거 … 아라포는 체력이 존나 약한 컨셉. 평타 n대, 혹은 블록 당 지치는거지 … 클리어 평균값 맞춰서" — provisional):
@@ -132,9 +132,9 @@ export const EVO_UNIQUES = {
       },
       /** 사신 태산압정: 블록 → 방어막 +체인 수×perChain(상한 cap), 방어막 있는 동안 평타에 흙 추가 피해 +extra. 만해 = 체인당 6%·+30% */
       't4:earth:mixed': {
-        shinigami: { perChain: 0.003, cap: 0.02, extra: 0.2, ...EARTH_QUAKE, quakeMult: 1, release: { perChain: 0.005, extra: 0.45 } }, // 코딩530(6~8챕터 같은 몸 비교): 방어막 체인당 2.5% → 0.3%(만해 6 → 0.5%) · 상한 15 → 2% // C.584 흙 추가 피해 +20% → +30%·만해 +30% → +45% + 지각 파열 · C.590(v6.284·v6.285) 평소 +30% → +20% · 방어막 체인당 4% → 3% · 지각 파열 ×1 (혼합 보스 시간당 클리어 +32% → 범위 안)
+        shinigami: { perChain: 0.007, cap: 0.045, extra: 0.2, ...EARTH_QUAKE, quakeMult: 1, release: { perChain: 0.014, extra: 0.45 } }, // 코딩530(6~8챕터 같은 몸 비교): 방어막 체인당 2.5% → 0.7%(만해 6 → 1.4%) · 상한 15 → 4.5% // C.584 흙 추가 피해 +20% → +30%·만해 +30% → +45% + 지각 파열 · C.590(v6.284·v6.285) 평소 +30% → +20% · 방어막 체인당 4% → 3% · 지각 파열 ×1 (혼합 보스 시간당 클리어 +32% → 범위 안)
         /** 호로 토르투가 (C.515): 블록 → 방어막 체인 수×perChain(shieldSeconds 초, 상한 shieldCap = 최대 체력), 방어막이 막은 피해 × reflect 반사(강공격 제외). 레스렉시온 = 반사 100% */
-        hollow: { perChain: 0.003, shieldSeconds: 3, reflect: 0.81, reflectGrow: 4.95 / 0.81 - 1, shieldCap: 1, ...EARTH_QUAKE, quakeMult: 1, release: { reflect: 3, reflectGrow: 9.9 / 3 - 1 } }, // 코딩530(6~8챕터 같은 몸 비교): 방어막 체인당 2.5% → 0.3% // C.584 반사 0.4 → 0.6·레스렉시온 2 → 3 + 지각 파열 · C.590(v6.284·v6.285) 반사 0.6 → 0.45 · 방어막 체인당 7% → 4.5% · 지각 파열 ×1 · 해방 기울기 = 다 키운 해방 = 다 키운 평소(4.95) ×2 (C.527 원칙)
+        hollow: { perChain: 0.005, shieldSeconds: 3, reflect: 0.81, reflectGrow: 4.95 / 0.81 - 1, shieldCap: 1, ...EARTH_QUAKE, quakeMult: 1, release: { reflect: 3, reflectGrow: 9.9 / 3 - 1 } }, // 코딩530(6~8챕터 같은 몸 비교): 방어막 체인당 2.5% → 0.5% // C.584 반사 0.4 → 0.6·레스렉시온 2 → 3 + 지각 파열 · C.590(v6.284·v6.285) 반사 0.6 → 0.45 · 방어막 체인당 7% → 4.5% · 지각 파열 ×1 · 해방 기울기 = 다 키운 해방 = 다 키운 평소(4.95) ×2 (C.527 원칙)
       },
       /** 사신 비전: 블록(원래 피해 그대로) → seconds 초 평타 간격 −cut 초(갱신). 만해 = 5초·−0.15초 */
       't4:thunder:mixed': {
@@ -147,14 +147,15 @@ export const EVO_UNIQUES = {
        *  2체인 streak 번 연달아(사이 다른 블록 없음) → 강화 stormSeconds 초(보통 필드를 대신, 다시 채우면 시간만 새로 — × stormDot · 마법방어 −magicCut · 공속 −slow). 레스렉시온 = 보통·강화 7초·마법방어 −25%.
        *  옛 C.515 = 필드 2초(스택마다 따로)·필드 3개 동시 → 강화 3초(stormAt 3), 레스렉시온 3초·5초 */
       't4:thunder:special': {
-        hollow: { fieldSeconds: 5, fieldDot: 0.0028, slow: 0.1, streak: 2, stormSeconds: 5, stormDot: 0.0055, magicCut: 0.1, dotEvery: 1, dotGrow: 15, release: { fieldSeconds: 7, stormSeconds: 7, magicCut: 0.25 } },
+        // 코딩530(6~8챕터 같은 몸 비교): 자기장 0.28 → 0.34% · 폭풍 0.55 → 0.66%
+        hollow: { fieldSeconds: 5, fieldDot: 0.0034, slow: 0.1, streak: 2, stormSeconds: 5, stormDot: 0.0066, magicCut: 0.1, dotEvery: 1, dotGrow: 15, release: { fieldSeconds: 7, stormSeconds: 7, magicCut: 0.25 } },
         /** 사신 운중뢰 (C.641, GDD 8-7 v6.368 — 사용자 12-03 "1체인 쓰고 1초 내로 2체인 쓸 때, 2체인 쓰고 1.7초내로 3체인", provisional): 1체인 → gap1 초 안(앞 블록 모션 끝부터) 2체인 → gap2 초 안 3체인 = 「벽력 낙뢰」 그 3체인 피해 × boltMult(× (1 + boltGrow × 노력치)) 뇌. 만해 = 창 1.5·2.5초·×1.6 */
         shinigami: { gap1: 1.0, gap2: 1.7, boltMult: 1.2, boltGrow: 0.5, release: { gap1: 1.5, gap2: 2.5, boltMult: 1.6 } },
       },
       /** 호로 비보라 (C.515): 3체인 → 다음 블록 1개 독. 블록 → 체인 수만큼 독 스택, need 에 닿으면 적에게 독 venomSeconds 초(dotEvery 초마다 적 최대 체력 × venomDot, 다시 걸리면 시간 새로) 후 0. 레스렉시온 = 4스택·15초 */
       't4:poison:special': {
-        // 코딩530(6~8챕터 같은 몸 비교): venomDot 0.005 → 0.0015
-        hollow: { need: 6, venomSeconds: 10, venomDot: 0.0015, venomGrow: 10, dotEvery: 1, release: { need: 4, venomSeconds: 15 } },
+        // 코딩530(6~8챕터 같은 몸 비교): venomDot 0.005 → 0.002
+        hollow: { need: 6, venomSeconds: 10, venomDot: 0.002, venomGrow: 10, dotEvery: 1, release: { need: 4, venomSeconds: 15 } },
         /** 사신 칠보단혼사 (C.641, 기획A 12-03 provisional): 독 블록 → 칠보 +체인 수(최대 chilboMax), 칠보 need 이상 → need 소모·특수 블록 「단혼」(바에 1개). 단혼 = 블록 1단계 × danPower 독 + hondokSeconds 초 혼독(적 독 지속 피해 +hondok × (1 + hondokGrow × 노력치)). 만해 = 혼독 5초·+100% */
         shinigami: { need: 7, chilboMax: 14, danPower: 1, hondok: 0.8, hondokSeconds: 3, hondokGrow: 0.5, release: { hondokSeconds: 5, hondok: 1 } },
       },
