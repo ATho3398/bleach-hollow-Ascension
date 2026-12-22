@@ -1569,7 +1569,7 @@ export function startApp(host: HTMLElement): void {
         ...(smithOpen(s) ? {} : { smith: unlockLockText(faction, 'smith') }),
       },
       onLocked: (spot) => showToast({ eyebrow: marketOf(faction).props[spot], title: unlockLockText(faction, spot === 'smith' ? 'smith' : 'gear'), meta: '' /* 잠김 한 줄 통일 (C.675) */ }, 0, 2000),
-      onShop: (kind) => open('shop', () => shopView(dev, faction, s, { persist, kind, onWear: () => dress(s.wear) })),
+      onShop: (kind) => open('shop', () => shopView(dev, faction, s, { persist, kind, onWear: () => dress(s.wear), onClose: () => nav.back() })),
       onWanderer: () => open('wanderer', () => shopView(dev, faction, s, { persist, mode: 'wanderer' })),
       // 대장장이 (C.663, GDD 9-2 v6.390): 전설 제작·소모품 제작
       onSmith: () => open('smith', () => smithView(dev, faction, s, { persist })),
@@ -1769,7 +1769,7 @@ export function startApp(host: HTMLElement): void {
       onSettings: settingsOpener(true),
       onHelp: () => openHelp('nest', true),
       // 상점 (GDD 25-9·150장 2): 4곳 고르는 작은 창 → 그 상점
-      onShop: () => shopPicker(faction, (kind) => open('shop', () => shopView(dev, faction, s, { persist, kind, onWear: () => dress(s.wear) }))),
+      onShop: () => shopPicker(faction, (kind) => open('shop', () => shopView(dev, faction, s, { persist, kind, onWear: () => dress(s.wear), onClose: () => nav.back() }))),
       onOutside: () => openWorldMap(faction, s), // 월드맵 물건 (GDD 130장 1·137장 3·158장 2)
       forceOutside: forceAdventure, // 첫 모험 강제 (GDD 131장 2)
       onFed: () => {

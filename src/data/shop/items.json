@@ -132,6 +132,7 @@
     { "id": "ev-reset-all", "kind": "evReset", "category": "etc", "name": "노력치 전체 초기화권" },
     { "id": "trait-reset", "kind": "evReset", "category": "etc", "name": "특성 초기화권" },
     { "id": "gacha-trait", "kind": "traitDraw", "category": "etc", "name": "특성 뽑기" },
+    { "id": "gacha-engrave", "kind": "engraveDraw", "category": "etc", "name": "각인석 뽑기" },
     {
       "id": "tile-draw",
       "kind": "tileDraw",

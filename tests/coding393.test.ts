@@ -18,8 +18,8 @@ import { shopName } from '../src/ui/shopView';
 const hollow = getFaction('hollow');
 
 describe('영옥 상점', () => {
-  it('이름 영옥 상점 · 탭 [스킨][꾸밈][소모품]', () => {
-    expect(shopName(hollow, 'skin')).toBe('영옥 상점');
+  it('이름 스킨 상점(C.931 되돌림) · 탭 [스킨][꾸밈][소모품]', () => {
+    expect(shopName(hollow, 'skin')).toBe('스킨 상점');
     expect(SHOP_KIND_TABS.skin).toEqual(['skin', 'deco', 'jadeItem']);
   });
   it('소모품 탭 = 노력치 −10 3 · 전체 15 · 특성 10 · 요일 2 · 보스 4 · 토벌 6 · 수련권 3장 3 (영옥)', () => {

@@ -32,9 +32,7 @@ import type { Device } from './bha/device';
 import { lcdHead, lcdPage } from './bha/lcdpage';
 import { showToast } from './bha/nest';
 import { confirmDialog } from './confirmDialog';
-import { drawGacha, gachaConfirmText, gachaDrawState, GACHA_DRAW_COUNTS } from '../gachaDraw';
-import { rewardGrid, type RewardItem } from './bha/rewardGrid';
-import { rewardItemOf } from './rewardItems';
+import { gachaView } from './gachaView';
 import { showGuide, tileDrawCard } from './guideView';
 import { markGuideDone } from '../engine/tutorial';
 import { BULK_SELL_GRADES, SELL_GROUPS, SELL_GROUP_NAMES, bulkGradeKeys, bulkPickable, bulkSellSummary, sellBulk, sellEntry, sellNeedsConfirm, sellRows, type SellEntry, type SellGroup } from '../sell';
@@ -55,7 +53,7 @@ interface BulkSell { grades: Set<string>; picked: Set<string> }
 /** 화폐 아이콘 (PROMPT 4절: 골드 coin · 영옥 gem) */
 const CUR_ICON: Record<ShopRow['currency'], string> = { gold: 'v2-coin', jade: 'v2-gem' };
 /** 상점 탭 아이콘 (PROMPT 4절·S04 시안: 음식 food · 약 potion · 전투 소모품 sword · 타일 tile · 기타 box …) */
-const TAB_ICON: Partial<Record<ShopTabId, string>> = { food: 'v2-food', medicine: 'v2-potion', consumable: 'v2-sword', tile: 'v2-tile', etc: 'v2-box', equipment: 'v2-equip', accessory: 'v2-ring', skin: 'v2-shirt', deco: 'v2-spark', jadeItem: 'v2-box', trait: 'v2-spark', gacha: 'v2-spark' };
+const TAB_ICON: Partial<Record<ShopTabId, string>> = { food: 'v2-food', medicine: 'v2-potion', consumable: 'v2-sword', tile: 'v2-tile', etc: 'v2-box', equipment: 'v2-equip', accessory: 'v2-ring', skin: 'v2-shirt', deco: 'v2-spark', jadeItem: 'v2-box', trait: 'v2-spark' };
 /** 쌓아 사는 골드 품목 (수량 고르기): 나머지는 한 번에 하나 */
 const STACKABLE = new Set(['food', 'calm', 'wake', 'medicine', 'battle', 'trainingTicket', 'sortie', 'specialTicket', 'evReset']);
 /** 한 번에 살 수 있는 최대 수량 (화면 상한) */
@@ -67,11 +65,11 @@ const MEDICINE_ICONS: Record<MedicineCure, string> = { collapsed: 'i-heal', weak
 const isTrait = (id: string): boolean => id.startsWith('trait-');
 /** 품목이 놓이는 상점 탭 (GDD 159장 36): 소모품 분류는 약('medicine') · 전투 소모품('consumable') · 기타로 나눈다 — 가방 '소모품' 탭과 같은 구분 */
 const shopTabOf = (id: string): ShopTabId => {
-  if (id.startsWith(JADE_ITEM_PREFIX)) return 'jadeItem'; // 영옥 상점 [소모품] (코딩393)
+  if (id.startsWith(JADE_ITEM_PREFIX)) return 'jadeItem'; // 스킨 상점 [소모품] (코딩393)
   const cos = getCosmetic(id);
-  if (cos) return skinSubOf(cos.category) === 'character' ? 'skin' : 'deco'; // 영옥 상점 [스킨] = 캐릭터 스킨 · [꾸밈] = 그 밖 꾸밈 (코딩393)
+  if (cos) return skinSubOf(cos.category) === 'character' ? 'skin' : 'deco'; // 스킨 상점 [스킨] = 캐릭터 스킨 · [꾸밈] = 그 밖 꾸밈 (코딩393)
   const gk = getGoldItem(id)?.kind;
-  if (gk && GACHA_KINDS.includes(gk)) return 'gacha'; // 뽑기 품목 = 가챠 상점 (C.662)
+  if (gk && GACHA_KINDS.includes(gk)) return 'gacha'; // 뽑기 품목 = 영옥 상점 뽑기 화면 (C.662 · C.931 gachaView)
   const cat = itemCategoryOf(id) ?? 'etc';
   if (cat === 'equipment' && getGoldItem(id)?.gearKind === 'accessory') return 'accessory'; // 장비 상점 [장신구] 탭 (C.663)
   if (cat !== 'consumable') return cat;
@@ -86,6 +84,8 @@ export interface ShopHandlers {
   onWear?: () => void;
   /** 'wanderer' = 장터의 우라하라 창 (GDD 127장 2, C.201): 우라하라 품목만, 탭 없음. 없으면 보통 상점(우라하라 탭은 장터로 옮겨 없음) */
   mode?: 'wanderer';
+  /** 화면 안 [닫기] (뽑기 화면, C.931) — 뒤로와 같다 */
+  onClose?: () => void;
   /** 어느 상점 (GDD 150장 1). 없으면 소모품 상점 */
   kind?: ShopKind;
 }
@@ -149,6 +149,8 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
   const only = hd.mode === 'wanderer';
   const kind: ShopKind = hd.kind ?? 'consumable';
   const kindTabs = SHOP_KIND_TABS[kind];
+  // 뽑기만 있는 상점 = 뽑기 화면 한 장 (C.931, 사용자 2026-12-22 — 탭·판매 없음)
+  if (!only && kindTabs.every((t) => t === 'gacha')) return gachaView(dev, faction, save, { title: shopName(faction, kind), persist: hd.persist, onClose: hd.onClose ?? (() => dev.cancel()) });
   shopUi.bulk = null; // 상점을 새로 열면 일괄 판매 모드 아님
   if (only) shopUi.tab = 'wanderer';
   else {
@@ -318,92 +320,6 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
   };
 
 
-  // ── 가챠 상점 (GDD 5-3, 사용자 2026-12-17 "카드식으로 2개만 놔두고, 누르면 상세 뽑기창 나오고, 1개 뽑기, 10연속 뽑기 오른쪽 밑에 띄우고, 누르면 뽑겠냐 묻고, 뽑게 시켜"):
-  // 카드 2장(수련장·특수던전 종류 카드 모양) → 뽑기 창(큰 그림·효과·보유) 오른쪽 아래 [1회 뽑기][10연속 뽑기] → 확인 창 → 결과. 판정·뽑기는 src/gachaDraw.ts(= buyShopItem 되풀이)
-  const gachaIcon = (row: ShopRow): string => (getGoldItem(row.id)?.kind === 'traitDraw' ? 'i-slot' : 'i-tile-combo');
-  const gachaCards = (rows: readonly ShopRow[]): HTMLElement => {
-    const list = h('div', 'bha-thall__cards bha-gacha__cards');
-    list.setAttribute('role', 'list');
-    list.setAttribute('aria-label', shopName(faction, kind));
-    for (const row of rows) {
-      const b = h('button', 'bha-thall__card bha-gacha__card');
-      b.type = 'button';
-      b.setAttribute('role', 'listitem');
-      b.dataset.gacha = row.id;
-      const gi = getGoldItem(row.id);
-      const gate = gi ? goldGate(gi) : null;
-      const gated = gate !== null && !gateOpen(save, gate);
-      if (gated) b.classList.add('is-locked');
-      const art = h('span', 'bha-thall__art');
-      const mark = icon(gachaIcon(row));
-      mark.classList.add('bha-thall__icon');
-      art.append(mark);
-      if (gated && row.lock) { const lk = h('span', 'bha-thall__lock'); lk.append(icon('i-lock'), row.lock); art.append(lk); }
-      const sub = h('small', 'bha-thall__sub bha-gacha__price');
-      if (row.price !== null) sub.append(icon(CUR_ICON.gold), h('span', 'bha-num', String(row.price)), h('span', '', '/ 1회'));
-      if (row.have) sub.append(h('span', 'bha-faint', `· ${row.have}`));
-      b.append(art, h('b', 'bha-thall__name', row.name), h('span', 'bha-thall__line', shopBlurb(row, faction) || row.effect.split(' · ')[0]!), sub);
-      b.setAttribute('aria-label', `${row.name}. ${row.price !== null ? `${cur('gold')} ${row.price}` : row.lock ?? ''}`);
-      b.onclick = () => openGacha(row.id);
-      list.append(b);
-    }
-    return list;
-  };
-  /** 뽑기 창: 늘 지금 세이브로 줄을 다시 만든다 (뽑은 뒤 다시 열면 보유·값·막힘이 새로) */
-  const openGacha = (id: string, instant = false): void => {
-    const row = goldRows(save, faction).find((r) => r.id === id);
-    if (!row) return;
-    const states = GACHA_DRAW_COUNTS.map((n) => gachaDrawState(save, faction, id, n));
-    const close = itemDialog({
-      heading: '뽑기', id: `gacha:${id}`, name: row.name, desc: '', hero: true, instant,
-      art: (() => { const a = iconArt(gachaIcon(row)); a.classList.add('bha-itemart--fiticon'); return a; })(),
-      flavor: itemFlavor(row.id), effects: row.effect.split(' · ').map((t) => t.trim()).filter(Boolean),
-      have: row.have ?? undefined,
-      lock: states.every((s) => s.reason) ? states[0]!.reason : null,
-      actions: states.map((st) => ({
-        key: `draw-${st.want}`,
-        label: () => `${st.want === 1 ? '1회 뽑기' : `${st.want}연속 뽑기`}${st.n < st.want ? ` · 남은 ${st.n}회` : ''} · ${cur('gold')} ${st.total ?? '—'}`, // C.921 특성 = 남은 수만큼
-        disabled: st.reason !== null, note: st.reason ?? undefined,
-        onClick: () => { close(); askDraw(row, st.want, st.n, st.total ?? 0); },
-      })),
-    });
-  };
-  const askDraw = (row: ShopRow, want: number, n: number, total: number): void => {
-    const t = gachaConfirmText(row.name, n, total);
-    const back = () => openGacha(row.id, true);
-    confirmDialog({ title: t.title, body: t.body, yes: '뽑기', no: '아니요', onYes: () => runDraw(row, want), onNo: back, onCancel: back });
-  };
-  const runDraw = (row: ShopRow, want: number): void => {
-    const r = drawGacha(save, faction, row.id, want);
-    const n = r.ok ? r.results.length : want;
-    if (!r.ok) {
-      showToast({ eyebrow: shopName(faction, kind), title: '뽑을 수 없습니다', meta: r.reason }, 0, 2600);
-      return openGacha(row.id, true);
-    }
-    hd.persist();
-    render();
-    const again = () => {
-      // 첫 타일 뽑기면 타일 안내 (한 번, 옛 [사기] 흐름과 같다 — GDD 64장 2번)
-      if (r.results.some((x) => x.tile) && save.help.guides['tile-draw'] !== 'done') {
-        markGuideDone(save.help, 'tile-draw');
-        hd.persist();
-        showGuide(faction, 'tile-draw');
-        return;
-      }
-      openGacha(row.id);
-    };
-    const one = r.results[0];
-    if (n === 1 && one?.tile) { tileDrawCard(faction, one.tile, save.tiles.collection[one.tile] ?? 1, again); return; } // 타일 1회 = 카드 한 장 뒤집기 (옛 그대로)
-    const items: RewardItem[] = r.results.map((x, i) => {
-      if (x.tile) { const it = rewardItemOf(faction, save, { kind: 'tile', id: x.tile, n: 1 }); return { ...it, key: `${it.key}#${i}`, count: null }; }
-      const t = x.trait ? getDetachTrait(x.trait) : undefined;
-      return { key: `trait:${x.trait ?? i}#${i}`, name: t?.name ?? x.detail, art: () => iconArt('i-slot'), count: null, kind: '특성', effect: t ? detachEffectText(t) : x.detail, have: '보유' };
-    });
-    const content = rewardGrid(items, { label: '뽑은 것' });
-    content.dataset.gachaResult = String(items.length);
-    confirmDialog({ title: `${row.name} 결과`, body: `${items.length}회 뽑았습니다.`, content, single: true, yes: '확인', onYes: again, onNo: again, onCancel: again });
-  };
-
   // ── 팔기 (GDD 236장): 어느 상점에서든 같은 목록, 받는 돈 = 골드. 판 뒤 알림 없음(233장) — 골드·목록이 바로 바뀐다 ──
   const where = only ? 'wanderer' : kind;
   const sellArt = (e: SellEntry): HTMLElement => {
@@ -548,7 +464,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       : [...goldRows(save, faction), ...jadeRows(save, faction), ...(kind === 'skin' ? jadeItemRows(save, faction) : [])].filter((r) => shopTabOf(r.id) === shopUi.tab);
     // 이 상점의 탭만 (GDD 150장 1): 탭이 하나뿐인 상점(장비·스킨·특성)은 탭 줄 없음
     const tabLabel = (id: ShopTab): string => (id === 'sell' ? '판매' : id === 'wanderer' ? '사기' : id === 'medicine' ? MEDICINE_NAME : id === 'trait' ? '특성' : id === 'gacha' ? '뽑기' : id === 'accessory' ? gearKindName('accessory', faction) : id === 'consumable' ? BATTLE_ITEMS_NAME : id === 'deco' ? '꾸밈' : id === 'jadeItem' ? ITEM_CATEGORY_NAMES.consumable : ITEM_CATEGORY_NAMES[id]);
-    // [팔기] 탭은 모든 상점 끝에 (GDD 236장 1) — 탭이 하나뿐이던 상점(장비·스킨·특성)·우라하라도 이제 탭 줄이 생긴다
+    // [팔기] 탭은 모든 상점 끝에 (GDD 236장 1, 뽑기 상점만 없음 — C.931) — 탭이 하나뿐이던 상점(장비·스킨·특성)·우라하라도 이제 탭 줄이 생긴다
     const tabIds: ShopTab[] = only ? ['wanderer', 'sell'] : [...kindTabs, 'sell'];
     const cats = tabIds.map((id) => ({ id, icon: id === 'sell' ? CUR_ICON.gold : id === 'wanderer' ? undefined : TAB_ICON[id], label: tabLabel(id) }));
     const tabs = categoryTabs(cats, shopUi.tab, (id) => {
@@ -560,7 +476,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     }, '상품 분류');
     // 스킨 탭 하위 탭 (C.153, GDD 95장 A3): 캐릭터 · 공격 이펙트 · 이동 이펙트 · 키링 · 기기 · 연출·꾸밈
     // 옛 기기 껍데기 색·견본·시험 기기는 빼고(GDD 99장 3), '기기' 하위 탭은 기본 + 가진 정식 기기 카드(누르면 장착)
-    // 영옥 상점 (코딩393, GDD 5-3 v6.413): [스킨] = 캐릭터 스킨(하위 탭 없음) · [꾸밈] = 하위 탭 공격 이펙트·이동 이펙트·키링·기기·연출·꾸밈 · [소모품] = 영옥 소모품
+    // 스킨 상점 (옛 영옥 상점 — 코딩393, GDD 5-3 v6.413): [스킨] = 캐릭터 스킨(하위 탭 없음) · [꾸밈] = 하위 탭 공격 이펙트·이동 이펙트·키링·기기·연출·꾸밈 · [소모품] = 영옥 소모품
     const cosTab = shopUi.tab === 'skin' || shopUi.tab === 'deco';
     const skinRows = cosTab ? rows.filter((r) => { const c = getCosmetic(r.id); return !c || skinListed(c); }) : [];
     if (shopUi.tab === 'deco' && !SHOP_DECO_SUBTABS.some(([id]) => id === shopUi.skinSub)) shopUi.skinSub = SHOP_DECO_SUBTABS[0]![0];
@@ -574,12 +490,12 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       }, '꾸밈 종류', true)
       : null;
     const shown = shopUi.tab === 'deco' ? skinRows.filter((r) => skinSubOf(r.category) === shopUi.skinSub) : shopUi.tab === 'skin' ? skinRows : rows;
-    const empty = shopUi.tab === 'equipment' || shopUi.tab === 'accessory' ? '지금 파는 장비가 없습니다.' : shopUi.tab === 'wanderer' ? (save.shared.wanderer.visit ? '오늘은 더 살 것이 없습니다.' : '우라하라가 떠났습니다.') : cosTab ? SKIN_SUB_EMPTY : shopUi.tab === 'gacha' ? '지금 뽑을 수 있는 것이 없습니다.' : '지금 파는 물건이 없습니다.';
+    const empty = shopUi.tab === 'equipment' || shopUi.tab === 'accessory' ? '지금 파는 장비가 없습니다.' : shopUi.tab === 'wanderer' ? (save.shared.wanderer.visit ? '오늘은 더 살 것이 없습니다.' : '우라하라가 떠났습니다.') : cosTab ? SKIN_SUB_EMPTY : '지금 파는 물건이 없습니다.';
     const sellParts = shopUi.tab === 'sell' ? sellBody() : null;
     // 탭 전체가 한 해금 기능에 잠겼으면(예 장신구 탭 = 해방 클리어 전) 카드 대신 잠김 화면 공용 (C.675, GDD 14 v6.402)
     const gates = !sellParts && !devices && shopUi.tab !== 'wanderer' && shown.length > 0 ? [...new Set(shown.map((r) => { const g = getGoldItem(r.id); return g ? goldGate(g) : null; }))] : [];
     const tabLock = gates.length === 1 && gates[0] && !gateOpen(save, gates[0]) && shown.every((r) => !r.owned) ? gates[0] : null;
-    const grid = sellParts ? sellParts.grid : tabLock ? featureLockScreen(faction, tabLock) : shopUi.tab === 'gacha' && shown.length > 0 ? gachaCards(shown) : itemGrid(devices ?? shown.map(cardOf), empty); // 가챠 상점 = 카드 2장 (2026-12-17)
+    const grid = sellParts ? sellParts.grid : tabLock ? featureLockScreen(faction, tabLock) : itemGrid(devices ?? shown.map(cardOf), empty);
     // 우라하라 안내 줄('특별한 물건은 우라하라만 판다. 마주친 뒤 15분이 지나면 떠난다.')은 삭제 (C.671) — 첫 방문 할인·임시 표시만 남으면 그 줄
     const wandererNote = (): HTMLElement[] => {
         const p = h('p', 'bha-shop__note');
@@ -591,7 +507,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     const note = shopUi.tab === 'wanderer'
       ? wandererNote()
       : sellParts ? sellParts.top : [];
-    const page = lcdPage(root, { cls: `bha-shop bha-shop--cards${shopUi.tab === 'gacha' ? ' bha-shop--gacha' : ''}`, cols: 'minmax(0, 1fr)' }, lcdHead({ title: only ? '우라하라' : shopName(faction, kind), aside: [wallet] }), [tabs, ...(subTabs ? [subTabs] : []), ...note, grid, ...(sellParts?.foot ? [sellParts.foot] : [])], []);
+    const page = lcdPage(root, { cls: `bha-shop bha-shop--cards`, cols: 'minmax(0, 1fr)' }, lcdHead({ title: only ? '우라하라' : shopName(faction, kind), aside: [wallet] }), [tabs, ...(subTabs ? [subTabs] : []), ...note, grid, ...(sellParts?.foot ? [sellParts.foot] : [])], []);
     page.app.dataset.tab = shopUi.tab;
     page.app.dataset.shop = only ? 'wanderer' : kind;
     grid.scrollTop = lastScroll;

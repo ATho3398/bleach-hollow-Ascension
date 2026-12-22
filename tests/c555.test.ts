@@ -24,11 +24,11 @@ const lapFood = (e: ExpeditionState, lap: number) =>
   e.foodLoot.filter((a) => a.lap === lap).length - e.variantLog.events.filter((v) => v.lap === lap && v.choice.startsWith('buy:food:')).length;
 
 describe('C.555 모험 먹이 = 확률로 (GDD 4-5 v6.232 → C.915 v6.631: 1챕터 바퀴당 먹이 나올 확률 약 25%, 옛 이 시험 기준 평균 0.5 → 약 0.23개)', () => {
-  it('balance: foodRate 0.07 (C.915, 옛 0.15 · 옛 C.550 foodPerLap 삭제), BALANCE_VERSION 285 이상', () => {
-    expect(PX.foodRate).toBe(0.07);
+  it('balance: foodRate 0.035 (C.931, 옛 0.07 · 0.15 · 옛 C.550 foodPerLap 삭제), BALANCE_VERSION 285 이상', () => {
+    expect(PX.foodRate).toBe(0.035);
     expect('foodPerLap' in PX).toBe(false);
     expect(BALANCE_VERSION).toBeGreaterThanOrEqual(285);
-    expect(foodRate()).toBe(0.07);
+    expect(foodRate()).toBe(0.035);
   });
 
   it('배율 1 이면 옛 굴림 그대로(같은 난수 흐름), 배율 < 1 이면 강적 확정 1개도 확률', () => {
@@ -63,7 +63,7 @@ describe('C.555 모험 먹이 = 확률로 (GDD 4-5 v6.232 → C.915 v6.631: 1챕
     expect(food / 4000).toBeCloseTo(BALANCE.provisional.tileVariants.events.treasure.foodChance * PX.foodRate, 1);
   });
 
-  it('분포(권장 ★1~4 × 두 종족 × 200판, 2바퀴, 전투 승리 처리·타일 변수 켬): 평균 ≈ 0.23개/바퀴(C.915 foodRate 0.07), 대부분 0~1, 가끔 2 이상, 상한 없음, 특식 섞임', () => {
+  it('분포(권장 ★1~4 × 두 종족 × 200판, 2바퀴, 전투 승리 처리·타일 변수 켬): 평균 ≈ 0.11개/바퀴(C.931 foodRate 0.035), 대부분 0~1, 가끔 2 이상, 상한 없음, 특식 섞임', () => {
     let all = 0;
     let laps = 0;
     let twoPlus = 0;
@@ -90,8 +90,8 @@ describe('C.555 모험 먹이 = 확률로 (GDD 4-5 v6.232 → C.915 v6.631: 1챕
       }
     }
     console.log(`C.555 바퀴당 먹이: ${lines.join(' · ')} · 전체 ${(all / laps).toFixed(3)} · 2개 이상 ${(twoPlus / laps * 100).toFixed(1)}% · 특식 ${(special / laps).toFixed(3)}/바퀴`);
-    expect(all / laps).toBeGreaterThan(0.17); // C.915 측정 0.234 (옛 0.15 일 때 0.4~0.6)
-    expect(all / laps).toBeLessThan(0.3);
+    expect(all / laps).toBeGreaterThan(0.08); // C.931 측정 0.105 (foodRate 0.035) · 옛 C.915 0.07 일 때 0.234
+    expect(all / laps).toBeLessThan(0.15);
     expect(twoPlus).toBeGreaterThan(0); // 상한 없음 — 가끔 2개
     expect(twoPlus / laps).toBeLessThan(0.15); // 대부분 0~1
     expect(special).toBeGreaterThan(0); // 강적·보물 특식 몫 그대로

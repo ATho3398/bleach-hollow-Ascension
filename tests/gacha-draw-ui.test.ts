@@ -86,10 +86,11 @@ describe('가챠 뽑기 창', () => {
     expect(gachaConfirmText('타일 뽑기', 1, 100002)).toEqual({ title: '타일 뽑기 1회', body: '골드 100002로 1회 뽑을까요?' });
   });
 
-  it('화면: 가챠 탭은 카드 2장 + 뽑기 창 버튼 2개(오른쪽 아래 줄) + 확인 창', () => {
-    const v = readFileSync('src/ui/shopView.ts', 'utf8');
-    expect(v).toContain("shopUi.tab === 'gacha' && shown.length > 0 ? gachaCards(shown)");
-    expect(v).toMatch(/key: `draw-\$\{st\.want\}`/);
-    expect(v).toContain('gachaConfirmText(row.name, n, total)');
+  it('화면: 뽑기 상점 = 한 화면(배너 + 장면), 확인 창 거쳐 뽑기 · 판매 탭 없음', () => {
+    const v = readFileSync('src/ui/gachaView.ts', 'utf8');
+    expect(v).toMatch(/dataset\.act = `draw-\$\{st\.want\}`/);
+    expect(v).toContain('gachaConfirmText(row.name, st.n, st.total ?? 0, row.currency)');
+    expect(v).not.toMatch(/sellRows|판매'/);
+    expect(readFileSync('src/ui/shopView.ts', 'utf8')).toContain("kindTabs.every((t) => t === 'gacha')) return gachaView(");
   });
 });

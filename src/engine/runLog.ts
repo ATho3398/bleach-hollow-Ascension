@@ -829,7 +829,7 @@ export interface WeaponRecord {
   success?: boolean;
   mats?: string[];
   amount?: number;
-  source?: 'drop' | 'wanderer' | 'daily' | 'boss' | 'raid' | 'test';
+  source?: 'drop' | 'wanderer' | 'daily' | 'boss' | 'raid' | 'shop' | 'test'; // shop = 영옥 상점 각인석 뽑기 (C.931)
   from?: 'normal' | 'elite' | 'boss';
   runId?: number;
 }
@@ -874,7 +874,7 @@ export interface ShopPurchaseRecord {
   itemId: string;
   currency: 'gold' | 'jade';
   price: number;
-  /** 뽑기 결과 (C.120, 형식 37): 타일 뽑기·희귀 타일이면 나온 타일 id */
+  /** 뽑기 결과 (C.120, 형식 37): 타일 뽑기·희귀 타일이면 나온 타일 id · 특성 뽑기 = 특성 id · 각인석 뽑기 = 각인석 id (C.931) */
   result?: string;
 }
 

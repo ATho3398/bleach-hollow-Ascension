@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 289; // C.930 (GDD 6-8 v6.648 검수504 결정 C, 마스터BC — provisional): adventure.gearHintFromChapter 6 신설(스테이지 창 '해방·장비 권장' 안내 시작 챕터). 전투 수치 그대로
+export const BALANCE_VERSION = 290; // C.931 (GDD 3-8·4-5·5-3 v6.649, 사용자 2026-12-22 "음식 너무많이나와 여전히. 하루만 잠수타도 음식 몇십개가 쌓이던데" · "각인석 뽑기 추가" — provisional): idle.fullHour.food 2 → 0.125(24시간·교감 최대 48개 → 3개) · expedition.foodRate 0.07 → 0.035 · gacha.engraveDraw 신설(1회 20000, 노말 70·레어 22·영웅 7·전설 1) · gacha.currency 신설(뽑기 통화 — 지금 전부 골드)
+// 이전: BALANCE_VERSION = 289; // C.930 (GDD 6-8 v6.648 검수504 결정 C, 마스터BC — provisional): adventure.gearHintFromChapter 6 신설(스테이지 창 '해방·장비 권장' 안내 시작 챕터). 전투 수치 그대로
 // 이전: BALANCE_VERSION = 288; // C.929 (GDD 5절·6-8 v6.646 검수504 1·3·4번, 마스터BC — provisional): 구급상자 nest.medicinePrices·w-med-cure 1750 → 100(×25 예외) · adventure.stages R 2-2 75→74 · 2-3 77→75 · 2-4 80→79 · 2-5 105→108 · 2-6 109→118 · 2-7 112→122 · 3-1 128→126 · 3-6 156→160 · 3-7 162→166 · 3-8 166→170 · 3-9 170→173 · 3-10 174→176 · 4-5 223→230 · 4-6 236→240 (스토리 계단 c903 — 진화 직후 70~85%·보스 50~70%·첫 벽 ≥ 50% 목표, 일부 목표 미달)
 // 이전: BALANCE_VERSION = 287; // C.919 (GDD 4·5절 v6.635, 사용자 2026-12-17 "먹이 통째로 삭제"): 특식 잔칫상(feast) 삭제 — foods·팔기 값·강적 드롭 5·떠돌이 상인 값·보물 먹이 17·보스 보상 먹이 feast → tonic(provisional)·떠돌이 상인 큰 식량 상자 삭제(값 삭제·진열 몫은 작은 식량 상자 줄에 더함·첫 방문 영웅 자리 = w-hp-potion 치료제, provisional). 그 밖 수치 그대로
 // 이전: BALANCE_VERSION = 286; // C.917 (GDD 5-1·5-7 v6.633, 사용자 2026-12-17 "아니 이미 골드 존나 떠서 상점 가격 늘린건데 드랍을 왜 또 늘려 아 / 나중에 다른 던전으로 벌면 되니까 드랍 골드는 롤백시켜"): 모험 드랍 골드 C.915 ×25 취소(전투 150·500 → 6·20 · 보스 2500 → 100 · 갈림길 625 → 25 · 보물 500~1000 → 20~40 · 중복 펫 1000 → 40) · 판매가 옛 값(sell.prices·wandererGrade ÷25 · 장비 sellGold 75~1250 → 15~250 · shopRate 0.5 → 0.02 · confirmAt 2500 → 100). 사는 값·대기 보상·과식·먹이 확률·탑·요일던전 골드는 C.915 그대로
@@ -1039,7 +1040,13 @@ export const BALANCE = {
     /** 특성 상점 탈착 특성 (GDD 150장 3·4, C.227, provisional — 사용자 초안 오면 교체): 골드 가격 · 효과(dealt 주는 피해 +, taken 받는 피해 −, maxHp 최대 체력 +, blockCrit 블록 치명 +%p).
      *  한 번 사면 계속 보유(중복 구매 없음), 진화 특성과 같은 특성 칸의 빈 칸에 끼운다 */
     /** 가챠 상점 (C.662, 사용자 2026-12-05 "특성 상점을 가챠 상점으로 바꾸고 특성도 뽑기로", provisional): 특성 뽑기 한 번 골드 — 아직 없는 탈착 특성 중 고르게 무작위 1개 */
-    gacha: { traitDrawPrice: 100000 },
+    gacha: {
+      traitDrawPrice: 100000,
+      /** 각인석 뽑기 (C.931, GDD 5-3 v6.649 — 사용자 2026-12-22 "각인석 뽑기 추가", provisional): 1회 값 · 등급 확률(%). 효과 6종은 같은 확률 */
+      engraveDraw: { price: 20000, grades: { normal: 70, rare: 22, epic: 7, legendary: 1 } as Record<string, number> },
+      /** 뽑기 종류(품목 kind) → 내는 재화. 'gold' = 골드 · 'jade' = 영옥 — 여기만 바꾸면 값·부족 문구·차감·기록이 따라간다 (C.931) */
+      currency: { tileDraw: 'gold', traitDraw: 'gold', engraveDraw: 'gold' } as Record<string, 'gold' | 'jade'>,
+    },
     traitShop: {
       sharpen: { price: 20000, dealt: 0.05 },
       shell: { price: 20000, taken: 0.05 },
@@ -1584,7 +1591,8 @@ export const BALANCE = {
       /** 모험 먹이 확률 배율 (GDD 4-5 v6.232 '바퀴당 평균 약 0.5개가 되게 확률로', 사용자 2026-11-27 "상한이 아니라, 확률을 그정도로 맞추란거엿어" — C.555 provisional):
        *  출처별 먹이 확률(일반 적 normalDropChance · 강적 확정 1 + eliteExtraChance · 보물 foodChance · 휴식 간식 restSnack) 전체에 곱한다. 바퀴당 개수 상한 없음.
        *  권장 ★·2바퀴 기준 바퀴당 평균 약 0.5개로 맞춘 값. 보스 확정 희귀 먹이·원정 상인·우라하라·상점·대기 보상·막힘 방지 간식은 밖. 옛 C.550 foodPerLap 0.5(바퀴당 1개 상한) 대체 */
-      foodRate: 0.07,
+      // C.931 (사용자 2026-12-22 "음식 너무많이나와 여전히"): 0.07 → 0.035
+      foodRate: 0.035,
       /** 허기 100이면 탈진 → 패배 처리(마지막 바퀴 획득물 상실). 강제 귀환 유도 (GDD 2-1) */
       hungerMax: 100,
       hungerPerTile: 0.4,
@@ -2166,7 +2174,7 @@ export const BALANCE = {
       // C.915 (GDD 3-8 v6.631, 사용자 2026-12-17 "노력치도 골라서 키워야되니까 대기보상에서 없애고. 걸음 빼." · "그 대기보상은 지금까지 열어 놓은 스토리 스테이지까지 기준으로 보상 주자" — provisional):
       //   steps 110·ev 16 삭제. 기준 = 깬 가장 높은 일반 스토리 스테이지 → ★(starForR) — 골드 × 그 ★ 골드 배율(1 + (★−1) × goldPerStar), 장비 ★ = 그 ★, 장신구는 장신구가 열렸을 때만(못 끼는 장신구가 들어오던 것).
       //   gold 435/시 그대로 = 교감 최대 하루 10,440(사용자 앵커 '하루 대기 ≈ 만원')
-      fullHour: { laps: 10, gold: 435, tiles: 0.3, food: 2, gear: 3.6 },
+      fullHour: { laps: 10, gold: 435, tiles: 0.3, food: 0.125, gear: 3.6 }, // C.931 (사용자 2026-12-22 "하루만 잠수타도 음식 몇십개가 쌓이던데"): food 2 → 0.125 = 24시간·교감 최대 3개(정수로 내림, 확률 굴림 없음)
       /** 먹이 지급 종류 (보관 상한까지) */
       foodId: 'basic',
     },

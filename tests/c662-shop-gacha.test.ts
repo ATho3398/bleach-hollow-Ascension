@@ -15,10 +15,10 @@ const H = getFaction('hollow');
 const rich = () => { const s = newSaveData('hollow', 1); s.shared.tradeCoins = 1e6; return s; };
 
 describe('가챠 상점', () => {
-  it('옛 특성 상점 자리 = 가챠 상점, 탭 = 뽑기 품목(타일 뽑기·특성 뽑기)', () => {
-    for (const f of [H, getFaction('shinigami')]) expect(shopName(f, 'trait')).toBe('가챠 상점');
+  it('옛 특성 상점 자리 = 영옥 상점(C.931, 옛 가챠 상점), 뽑기 품목(타일·특성·각인석)', () => {
+    for (const f of [H, getFaction('shinigami')]) expect(shopName(f, 'trait')).toBe('영옥 상점');
     expect(SHOP_KIND_TABS.trait).toEqual(['gacha']);
-    expect([...GACHA_KINDS]).toEqual(['tileDraw', 'traitDraw']);
+    expect([...GACHA_KINDS]).toEqual(['tileDraw', 'traitDraw', 'engraveDraw']);
   });
   it('특성 뽑기: 아직 없는 특성만, 다 가지면 막힘, 가격 provisional, 런 로그 result = 뽑힌 특성', () => {
     const s = rich();

@@ -403,9 +403,48 @@
 .bha-costlines { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--bha-sp-1); font-size: var(--bha-fs-sm); color: var(--bha-text-1); }
 .bha-costlines li + li { color: var(--bha-text-2); }
 
-/* ═════ 가챠 상점 (GDD 5-3, 2026-12-17): 카드 2장 = 수련장·특수던전 종류 카드(.bha-thall__*) 그대로 + 값 줄. 뽑기 창 = 상세 창(.bha-itemmodal--hero) 그대로 ═════ */
-.bha-gacha__cards { padding: var(--bha-sp-1); }
-.bha-gacha__card .bha-thall__icon { width: 64px; height: 64px; color: var(--bha-accent-hi); }
-.bha-gacha__card.is-locked .bha-thall__icon { color: var(--bha-text-3); }
-.bha-gacha__price { display: flex; align-items: center; gap: var(--bha-sp-1); }
-.bha-gacha__price .bha-icon { flex: none; width: 14px; height: 14px; }
+/* ═════ 영옥 상점 뽑기 화면 (GDD 5-3 v6.649, C.931 — 사용자 2026-12-22 배치): 왼쪽 배너 목록 · 오른쪽 큰 장면. 재화 칩은 공용 오른쪽 위 칩 자리 그대로(고정) — 위 줄은 그만큼 비운다. 토큰만 ═════ */
+.bha-lcd .bha-app.bha-gacha { flex-direction: row; gap: 0; padding: 0; }
+.bha-gacha__side { flex: 0 0 30%; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--bha-sp-4); padding: var(--bha-sp-5) var(--bha-sp-4); background: var(--bha-bg-1); border-right: 1px solid var(--bha-line-2); }
+.bha-gacha__shop { flex: none; margin: 0; padding: 0 var(--bha-sp-2); font-family: var(--bha-font-display); font-weight: var(--bha-fw-heavy); font-size: var(--bha-fs-xl); line-height: 1.15; }
+.bha-gacha__list { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: var(--bha-sp-3); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: var(--bha-sp-1); }
+.bha-gacha__banner { flex: none; display: flex; align-items: center; gap: var(--bha-sp-4); min-width: 0; min-height: calc(var(--bha-touch) + var(--bha-sp-4)); padding: var(--bha-sp-3) var(--bha-sp-4); border: 1px solid var(--bha-line-2); border-radius: var(--bha-r-sm); background: var(--bha-bg-2); color: var(--bha-text-1); font: inherit; text-align: left; cursor: pointer; }
+.bha-gacha__banner > .bha-icon { flex: none; width: var(--bha-sp-8); height: var(--bha-sp-8); color: var(--bha-text-2); }
+.bha-gacha__banner.is-locked { color: var(--bha-text-3); }
+.bha-gacha__banner.is-on { background: var(--bha-accent); border-color: var(--bha-accent-hi); color: var(--bha-text-1); }
+.bha-gacha__banner.is-on > .bha-icon, .bha-gacha__banner.is-on .bha-gacha__bannersub { color: var(--bha-text-1); }
+.bha-gacha__bannertext { min-width: 0; display: flex; flex-direction: column; gap: var(--bha-sp-1); }
+.bha-gacha__bannername { font-size: var(--bha-fs-md); line-height: 1.2; }
+.bha-gacha__bannersub { font-size: var(--bha-fs-xs); line-height: 1.2; color: var(--bha-text-3); word-break: keep-all; }
+.bha-gacha__main { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; }
+.bha-gacha__stage { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; background: var(--bha-bg-0); }
+.bha-gacha__bg.bha-room__scene { position: absolute; inset: 0; width: auto; height: auto; min-height: 0; border: 0; border-radius: 0; }
+.bha-gacha__bg::after { content: ''; position: absolute; inset: 0; background: var(--bha-scrim); }
+.bha-gacha__art { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--bha-sp-9) 20% 0 0; pointer-events: none; }
+.bha-gacha__img { object-fit: contain; image-rendering: pixelated; }
+.bha-gacha__stage.is-locked .bha-gacha__img { filter: var(--bha-sprite-dim); }
+.bha-gacha__art > .bha-icon { width: var(--bha-sprite-lg); height: var(--bha-sprite-lg); color: var(--bha-text-1); }
+/* 위 줄: [상세 확률] … [✕] | 재화 칩(공용, 고정 자리) */
+.bha-gacha__top { position: absolute; top: calc(var(--bha-sp-4) + var(--bha-sp-3)); left: var(--bha-sp-5); right: calc(var(--bha-corner-span, var(--bha-corner-w)) + var(--bha-sp-3)); display: flex; align-items: center; justify-content: space-between; gap: var(--bha-sp-3); }
+.bha-gacha__top > .bha-btn { flex: none; white-space: nowrap; }
+.bha-gacha__titles { position: absolute; top: 24%; right: var(--bha-sp-5); max-width: 60%; padding: var(--bha-sp-3) var(--bha-sp-5); background: var(--bha-plate-bg); border-radius: var(--bha-r-sm); text-align: right; }
+.bha-gacha__name { margin: 0; font-family: var(--bha-font-display); font-weight: var(--bha-fw-heavy); font-size: var(--bha-fs-2xl); line-height: 1.2; }
+.bha-gacha__line { margin: var(--bha-sp-3) 0 0; font-size: var(--bha-fs-xs); line-height: 1.35; color: var(--bha-text-2); word-break: keep-all; }
+.bha-gacha__foot { position: absolute; left: var(--bha-sp-5); right: var(--bha-sp-5); bottom: var(--bha-sp-5); display: flex; flex-direction: column; align-items: flex-end; gap: var(--bha-sp-3); }
+.bha-gacha__why { margin: 0; padding: var(--bha-sp-2) var(--bha-sp-4); background: var(--bha-plate-bg); border-radius: var(--bha-r-sm); font-size: var(--bha-fs-sm); color: var(--bha-text-1); }
+.bha-gacha__acts { display: flex; gap: var(--bha-sp-4); }
+.bha-gacha__acts > .bha-btn { flex: none; gap: var(--bha-sp-2); white-space: nowrap; }
+.bha-gacha__acts > .bha-btn.is-disabled { opacity: 1; background: var(--bha-plate-bg); color: var(--bha-text-3); } /* 배경 그림 위에서도 값이 읽히게 */
+.bha-gacha__acts .bha-icon { flex: none; width: 16px; height: 16px; }
+/* 상세 확률 창 */
+.bha-gachaodds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--bha-sp-5) var(--bha-sp-6); }
+.bha-gachaodds__part:only-child { grid-column: 1 / -1; }
+.bha-gachaodds__title { margin: 0 0 var(--bha-sp-2); font-size: var(--bha-fs-md); color: var(--bha-accent-hi); }
+.bha-gachaodds__note { margin: 0 0 var(--bha-sp-2); font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
+.bha-gachaodds__rows { margin: 0; }
+.bha-gachaodds__row { display: flex; justify-content: space-between; gap: var(--bha-sp-5); padding: var(--bha-sp-2) 0; border-bottom: 1px solid var(--bha-line-1); font-size: var(--bha-fs-sm); }
+.bha-gachaodds__row > dt { min-width: 0; word-break: keep-all; }
+.bha-gachaodds__row > dd { flex: none; margin: 0; }
+.bha-gachaodds__row.is-grade-rare > dt { color: var(--bha-heal); }
+.bha-gachaodds__row.is-grade-epic > dt { color: var(--bha-seal); }
+.bha-gachaodds__row.is-grade-legendary > dt { color: var(--bha-rare); }
