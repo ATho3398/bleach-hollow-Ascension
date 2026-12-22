@@ -5,7 +5,7 @@ import { type CombatEvent, blockMotionTarget } from '../../engine/combat';
 import { FAMILY_TIERS, familyOf, type FamilyConfig } from '../../engine/faction';
 import { floatPool, floatSpot, petFloatSpot, isFloatLabel, stackFloatGroup, floatNudgePx, afxNameBottomPct, foeArtOf, HURT_SPOTS, logLineEl, replayOnce, secondsText, damageTier, BATTLE_LOG_MAX, type FloatKind, type FloatOpts } from '../bha/battle';
 import { ELEMENT_IDS } from '../../data/elements';
-import { fxSheetName, loadPixelFx, readyPixelFx } from '../bha/pixelFx';
+import { fxSheetName, prefetchPixelFx, readyPixelFx } from '../bha/pixelFx';
 import { isFemaleRigLook } from '../../data/art/manifest';
 import { elementLocalBox } from '../bha/viewport';
 import { familySkillName } from '../labels';
@@ -117,9 +117,10 @@ export function setupFloats(ctx: BattleCtx): void {
     return pack && look ? `${pack.id}/${pack.rig.looks[look]!.body}` : null;
   })();
   const stagesOf = (f: FamilyConfig) => familyStagesFor(f.pixelFx, heroBodyKey);
+  const sheets: string[] = []; // 아래에서 모아 화면이 뜬 뒤 나눠 받는다 (전투 시작 끊김)
   for (const f of bf.families)
     for (const st of stagesOf(f) ?? [])
-      for (const L of st.layers) for (const el of L.color === 'element' ? ELEMENT_IDS : [null]) void loadPixelFx(fxSheetName(L.fx, el));
+      for (const L of st.layers) for (const el of L.color === 'element' ? ELEMENT_IDS : [null]) sheets.push(fxSheetName(L.fx, el));
   // 계열별 공격 (GDD 19-2): 연출 종류는 종족 설정 계열 데이터(fx)에서, 기술 이름은 17-3 단계 기술 이름
   // 단계 고유 연출 (C.63): 종족 설정 tiers[].fx·fxLook 이 있으면 그 단계만 다르게 (예 세로 오스큐라스 = 검은 빔 + 녹색 테두리)
   const familyFx = (id: string, stage: number): FamilyFxSpec | null => {
@@ -140,9 +141,10 @@ export function setupFloats(ctx: BattleCtx): void {
   const foeBodyKey = foePack && foeRigLook ? `${foePack.id}/${foePack.rig.looks[foeRigLook]!.body}` : null;
   // 강적 강공격 + 튜토리얼 각본 전투의 강공격(각본 강공격·막기 단계, GDD 227장 보충 6 — 사용자 "튜토 강공격도 fx 반영 해야지?")에 빨간 세로. 일반 몬스터 평소 강공격·보스는 그대로
   const heavyPixel = (enemy.class === 'elite' || scripted) && !isBoss ? eliteHeavyFor(foeBodyKey) : null;
-  if (heavyPixel) for (const L of heavyPixel.layers) void loadPixelFx(fxSheetName(L.fx, L.color === 'element' ? ELITE_HEAVY_ELEMENT : null));
+  if (heavyPixel) for (const L of heavyPixel.layers) sheets.push(fxSheetName(L.fx, L.color === 'element' ? ELITE_HEAVY_ELEMENT : null));
   // 진화체 고유 능력 발동 연출 시트 (C.584 규칙 fx — 흙 '지각 파열')
-  for (const r of s.params.evo?.ability.rules ?? []) if (r.fx) void loadPixelFx(fxSheetName(r.fx.sheet, r.fx.element ?? null));
+  for (const r of s.params.evo?.ability.rules ?? []) if (r.fx) sheets.push(fxSheetName(r.fx.sheet, r.fx.element ?? null));
+  prefetchPixelFx(sheets);
   if (s.tick === 0) s.params.hitDelay = hitDelaysOf({ player: heroAnim, enemy: foeAnim, slot: bodySlot(), familyIds: bf.families.map((f) => f.id), familyFx, fallback: s.params.hitDelay, bodyWindup: !!s.script, heavyPixel });
   // 몸동작 표 (GDD 7-2 '빠른 간격의 모션'·'모션 중엔 평타 없음', C.448): 실제 동작 데이터의 몸동작 길이(이펙트 제외) — 종족 무관, 숫자만
   if (s.tick === 0 && s.params.motion) s.params.motion = motionsOf({ player: heroAnim, slot: bodySlot(), familyIds: bf.families.map((f) => f.id), familyFx, fallback: s.params.motion });

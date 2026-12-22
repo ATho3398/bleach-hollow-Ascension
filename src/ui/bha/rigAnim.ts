@@ -567,7 +567,7 @@ export function bindRigAnim(img: HTMLImageElement, rig: Rig, baseMotions: Record
   };
   setRigRestSnapshot(img, restSnap);
   setRigRestSnapshot(canvas, restSnap);
-  // 부위 그림이 다 오면 한 번 그린다(그 전엔 정지 그림 src 그대로)
-  for (const { im } of layers) im.addEventListener('load', () => { if (!raf) draw(); if (fx && !fxStill) wake(); }, { once: true });
+  // 부위 그림이 다 오면 한 번 그린다(그 전엔 정지 그림 src 그대로). 캐시에 다 있으면 load 가 부위 수만큼 이어 오므로 이미 그려 끼웠으면 건너뛴다 — 다음 장은 tick 이 그린다
+  for (const { im } of layers) im.addEventListener('load', () => { if (!raf && !canvas.isConnected) draw(); if (fx && !fxStill) wake(); }, { once: true });
   return player;
 }
