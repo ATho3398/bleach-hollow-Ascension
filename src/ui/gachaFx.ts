@@ -117,37 +117,68 @@ function coverScreen(stage: HTMLElement, onSkip: () => void): () => void {
   };
 }
 
+/** 장면 칸(wrap)에 가판대 + 가라퐁을 같은 기준점에 놓은 상자를 그린다. 배율이 그대로면(scale) 다시 그리지 않고 null */
+function drawBox(wrap: HTMLElement, s: Sheets, scale: number): { scale: number; garapon: HTMLElement } | null {
+  const cs = getComputedStyle(wrap);
+  const next = gachaFxScale(wrap.clientWidth, wrap.clientHeight - (parseFloat(cs.paddingTop) || 0), s.stall.frame);
+  if (next === scale) return null;
+  const box = h('div', 'bha-gachafx__box');
+  box.style.width = `${s.stall.frame[0] * next}px`;
+  box.style.height = `${s.stall.frame[1] * next}px`;
+  // 두 그림의 기준점을 같은 점에: 가판대 왼쪽 위가 (0,0) 이 되는 점
+  const x = s.stall.pivot[0] * next;
+  const y = s.stall.pivot[1] * next;
+  const put = (sheet: PixelFxSheet): HTMLElement => {
+    const b = pivotBox(sheet, x, y, next);
+    return mountPixelFx(box, sheet, { cx: b.left + b.width / 2, cy: b.top + b.height / 2, scale: next });
+  };
+  put(s.stall).style.opacity = '1';
+  const garapon = put(s.garapon);
+  wrap.replaceChildren(box);
+  return { scale: next, garapon };
+}
+
+const sceneWrap = (cls = ''): HTMLElement => {
+  const wrap = h('div', `bha-gachafx__scene${cls}`);
+  wrap.setAttribute('aria-hidden', 'true');
+  return wrap;
+};
+
+/** 뽑기 전 장면 (C.949): 멈춘 가라퐁 첫 장 + 가판대. 재생과 같은 자리·배율이라 뽑으면 그대로 돌기 시작한다. 그림을 못 읽으면 빈 칸(배경만) */
+export function gachaIdleScene(): HTMLElement {
+  const wrap = sceneWrap(' bha-gacha__idle');
+  void loadGachaFx(1).then((s) => { // 첫 장은 구슬 색과 상관없이 같다 — 어차피 미리 받는 흰 구슬 시트
+    if (!s) return;
+    let scale = 0;
+    const draw = (): void => {
+      const d = wrap.isConnected ? drawBox(wrap, s, scale) : null;
+      if (!d) return;
+      scale = d.scale;
+      d.garapon.style.opacity = '1'; // 첫 장 = 시트 왼쪽 위
+    };
+    draw();
+    if (typeof ResizeObserver === 'function') new ResizeObserver(draw).observe(wrap);
+  });
+  return wrap;
+}
+
 /** 장면(stage) 가운데에 가판대 + 가라퐁. 창 크기·방향이 바뀌면 배율만 다시 잡고 보던 데서 잇는다 */
 function playIn(stage: HTMLElement, s: Sheets, onEnd: () => void): { ms: number; stop: () => void } {
   const ms = sheetDurationMs(s.garapon);
-  const wrap = h('div', 'bha-gachafx__scene');
-  wrap.setAttribute('aria-hidden', 'true');
+  const wrap = sceneWrap();
   stage.classList.add('is-drawing');
   stage.append(wrap);
   let anim: Animation | null = null;
   let scale = 0;
   const draw = (): void => {
-    const cs = getComputedStyle(wrap);
-    const next = gachaFxScale(wrap.clientWidth, wrap.clientHeight - (parseFloat(cs.paddingTop) || 0), s.stall.frame);
-    if (next === scale) return;
-    scale = next;
     const at = anim?.currentTime ?? 0;
+    const d = drawBox(wrap, s, scale);
+    if (!d) return;
+    scale = d.scale;
     if (anim) { anim.onfinish = null; anim.cancel(); }
-    const box = h('div', 'bha-gachafx__box');
-    box.style.width = `${s.stall.frame[0] * scale}px`;
-    box.style.height = `${s.stall.frame[1] * scale}px`;
-    // 두 그림의 기준점을 같은 점에: 가판대 왼쪽 위가 (0,0) 이 되는 점
-    const x = s.stall.pivot[0] * scale;
-    const y = s.stall.pivot[1] * scale;
-    const put = (sheet: PixelFxSheet): HTMLElement => {
-      const b = pivotBox(sheet, x, y, scale);
-      return mountPixelFx(box, sheet, { cx: b.left + b.width / 2, cy: b.top + b.height / 2, scale });
-    };
-    put(s.stall).style.opacity = '1';
-    anim = put(s.garapon).animate(pixelFxKeyframes(s.garapon, scale), { duration: ms, fill: 'forwards' });
+    anim = d.garapon.animate(pixelFxKeyframes(s.garapon, scale), { duration: ms, fill: 'forwards' });
     anim.currentTime = at;
     anim.onfinish = onEnd;
-    wrap.replaceChildren(box);
   };
   const stop = (): void => {
     window.removeEventListener('resize', draw);

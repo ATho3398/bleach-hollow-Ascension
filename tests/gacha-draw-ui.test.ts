@@ -1,4 +1,5 @@
 // 가챠 상점 뽑기 창 (GDD 5-3, 사용자 2026-12-17): 카드 2장 → 뽑기 창 [1회 뽑기][10연속 뽑기] → 확인 → 결과. 판정·여러 번 뽑기 = src/gachaDraw.ts
+import { numText } from '../src/numText';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
@@ -27,10 +28,10 @@ describe('가챠 뽑기 창', () => {
     const s = tiles();
     s.shared.tradeCoins = TD * 3;
     expect(gachaDrawState(s, H, 'tile-draw', 1).reason).toBeNull();
-    expect(gachaDrawState(s, H, 'tile-draw', 10).reason).toBe(`골드 ${TD * 7} 부족`);
+    expect(gachaDrawState(s, H, 'tile-draw', 10).reason).toBe(`골드 ${numText(TD * 7)} 부족`);
     s.shared.tradeCoins = 0;
-    expect(gachaDrawState(s, H, 'tile-draw', 1).reason).toBe(`골드 ${TD} 부족`);
-    expect(gachaDrawState(s, H, 'tile-draw', 10).reason).toBe(`골드 ${TD * 10} 부족`);
+    expect(gachaDrawState(s, H, 'tile-draw', 1).reason).toBe(`골드 ${numText(TD)} 부족`);
+    expect(gachaDrawState(s, H, 'tile-draw', 10).reason).toBe(`골드 ${numText(TD * 10)} 부족`);
   });
 
   it('특성 10연속 = 남은 특성 수만큼만 뽑고 그만큼만 낸다(C.921 "남은 개수만큼"), 다 가지면 둘 다 "특성을 다 가졌습니다"', () => {
@@ -62,7 +63,7 @@ describe('가챠 뽑기 창', () => {
     const s = tiles();
     s.shared.tradeCoins = TD * 9;
     const d0 = s.tiles.draws;
-    expect(drawGacha(s, H, 'tile-draw', 10)).toEqual({ ok: false, reason: `골드 ${TD} 부족` });
+    expect(drawGacha(s, H, 'tile-draw', 10)).toEqual({ ok: false, reason: `골드 ${numText(TD)} 부족` });
     expect([s.shared.tradeCoins, s.tiles.draws, s.runLog.shopPurchases.length]).toEqual([TD * 9, d0, 0]);
   });
 
@@ -82,8 +83,8 @@ describe('가챠 뽑기 창', () => {
   });
 
   it('확인 창 문구 = "골드 n(으)로 N회 뽑을까요?"', () => {
-    expect(gachaConfirmText('특성 뽑기', 10, 1000000)).toEqual({ title: '특성 뽑기 10연속', body: '골드 1000000으로 10회 뽑을까요?' });
-    expect(gachaConfirmText('타일 뽑기', 1, 100002)).toEqual({ title: '타일 뽑기 1회', body: '골드 100002로 1회 뽑을까요?' });
+    expect(gachaConfirmText('특성 뽑기', 10, 1000000)).toEqual({ title: '특성 뽑기 10연속', body: '골드 1,000,000으로 10회 뽑을까요?' });
+    expect(gachaConfirmText('타일 뽑기', 1, 100002)).toEqual({ title: '타일 뽑기 1회', body: '골드 100,002로 1회 뽑을까요?' });
   });
 
   it('화면: 뽑기 상점 = 한 화면(배너 + 장면), 확인 창 거쳐 뽑기 · 판매 탭 없음', () => {

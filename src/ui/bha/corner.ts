@@ -6,6 +6,7 @@
 // 머리 줄이 있는 화면은 오른쪽 끝을 칩 상자 폭만큼 비운다(market.css). 칩 수가 달라도 오른쪽 끝 맞춤. 붙이기·갱신은 app.ts 가 한다.
 // 특수던전 화면 전부(첫 화면·탑·요일던전·보스전·토벌전): 그 자리를 입장권 3종 장수(지금 트랙) 칩으로 — 누르면 이름 (사용자 2026-12-22 "특수던전은 오른쪽 위에 골드랑 영옥말고 각각 티켓 몇장 있는지 띄우고").
 // 매일·매주 채움과 산 입장권은 한 주머니라 숫자 하나 = 지금 들어갈 수 있는 횟수.
+import { numText } from '../../numText';
 import { JADE_NAME, TRADE_CURRENCY_NAME } from '../../data/economy';
 import type { SaveData } from '../../game';
 import { TICKET_KINDS, ticketsLeft, type TicketKind } from '../../engine/specialDungeon';
@@ -40,10 +41,10 @@ export function cornerKindOf(screenId: string | undefined | null): CornerKind | 
 export function currencyChip(kind: Exclude<ChipKind, 'special'>, value: number): HTMLElement {
   const spec = { trade: ['bha-chip--gold', 'v2-coin', TRADE_CURRENCY_NAME], jade: ['bha-chip--jade', 'v2-gem', JADE_NAME], ticket: ['bha-chip--ticket', 'i-practice', '수련권'] }[kind];
   const c = el('span', `bha-chip ${spec[0]}`);
-  c.setAttribute('aria-label', `${spec[2]} ${value}`);
+  c.setAttribute('aria-label', `${spec[2]} ${numText(value)}`);
   c.title = spec[2]!;
   c.dataset.currency = kind;
-  c.append(icon(spec[1]!), el('b', 'bha-num', String(value)));
+  c.append(icon(spec[1]!), el('b', 'bha-num', numText(value)));
   return c;
 }
 

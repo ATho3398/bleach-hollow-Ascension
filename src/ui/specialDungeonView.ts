@@ -5,6 +5,7 @@
 //    왼쪽 = 위아래로 끌어 넘기는 버튼 목록, 누르면 선택 강조 + 오른쪽 큰 칸에 그 던전/보스 그림 + 이름·★ 고르기·이번 주 남은 횟수·보상·[입장].
 //    그림은 아직 없어 사냥터 배경·무대 장면으로 대신 — 장면 키는 종족 설정 specialDungeon.daily[던전].art · bossArt[칸 id](파일만 바꾸면 된다)
 // 문구는 종족 설정, 화면은 종족 id 로 분기하지 않는다.
+import { numText } from '../numText';
 import { rewardGrid } from './bha/rewardGrid';
 import { rewardItemsOf, specialRewardSpecs } from './rewardItems';
 import { sceneBg } from '../data/art/backgrounds';
@@ -121,7 +122,7 @@ export function dailyRewardText(faction: FactionConfig, id: DailyDungeonId, leve
   if (r.gear) parts.push(`${r.gear.kinds.length === 1 ? gearKindName(r.gear.kinds[0] as GearKind, faction) : '장비'} 1개(${difficultyText(faction, dailyRewardGearStar(level))} · 등급 무작위)`);
   if (r.gearMats > 0) parts.push(`${faction.refineStoneName} ${r.gearMats}개`); // 제련석 (C.583, GDD 9-1 v6.269)
   if (r.materials > 0) parts.push(`장비 재료 ${r.materials}개(무작위)`); // 재료 22종 (C.589, GDD 6-16 v6.289)
-  if (r.gold > 0) parts.push(`골드 ${r.gold}`);
+  if (r.gold > 0) parts.push(`골드 ${numText(r.gold)}`);
   return parts.join(' · ');
 }
 
@@ -287,7 +288,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
     const be = tab === 'boss' ? bossRushEntries()[i] : undefined;
     const re = tab === 'raid' ? raidEntries()[i] : undefined;
     const br = be ? bossRushReward(be, star) : re ? raidReward(re, star) : null;
-    const rewardText = tab === 'daily' ? dailyRewardText(faction, DAILY_DUNGEONS[i]!, star) : `${HOGYOKU_TRACK_IDS.map((t) => `${HOGYOKU_MATERIAL_NAMES[t]} ${br!.each}`).join(' · ')} · 골드 ${br!.gold} · ${faction.refineStoneName} ${br!.refine}${tab === 'raid' ? ' · 장비 1개(등급 무작위)' : ''}`;
+    const rewardText = tab === 'daily' ? dailyRewardText(faction, DAILY_DUNGEONS[i]!, star) : `${HOGYOKU_TRACK_IDS.map((t) => `${HOGYOKU_MATERIAL_NAMES[t]} ${br!.each}`).join(' · ')} · 골드 ${numText(br!.gold)} · ${faction.refineStoneName} ${br!.refine}${tab === 'raid' ? ' · 장비 1개(등급 무작위)' : ''}`;
     const reward = el('p', 'bha-sdg__reward');
     reward.append(icon('i-rare'), `승리 보상 · ${rewardText}`);
     const count = el('p', 'bha-sdg__left bha-faint');
@@ -399,7 +400,7 @@ export function specialRewardText(res: SpecialOutcome, faction: FactionConfig): 
   for (const g of res.gear) parts.push(`${(g.legend ? getGearLegend(g.legend)?.name : undefined) ?? `${GEAR_GRADE_NAMES[g.grade as GearGrade]} ${gearKindName(g.kind as GearKind, faction)}`}${g.sold > 0 ? `(가방이 가득 — 골드 +${g.sold})` : ''}`);
   for (const [id, n] of Object.entries(res.items)) parts.push(`${getMaterial(id)?.name ?? (isEvItem(id) ? evItemName(id, faction) : id)} +${n}`);
   if (res.refine > 0) parts.push(`${faction.refineStoneName} +${res.refine}`);
-  if (res.gold > 0) parts.push(`골드 +${res.gold}`);
+  if (res.gold > 0) parts.push(`골드 +${numText(res.gold)}`);
   return parts.join(' · ') || '없음';
 }
 

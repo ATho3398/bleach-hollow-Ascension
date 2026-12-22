@@ -37,6 +37,6 @@ describe('C.687 우라하라 화면 설명 줄 정리 (마스터 검수)', () =>
     const v = readFileSync('src/ui/shopView.ts', 'utf8');
     expect(v).not.toContain("provisionalTag('임시 품목')");
     expect(v).toContain("have: shopUi.tab === 'wanderer' ? undefined");
-    expect(v).toContain("desc: shopUi.tab === 'wanderer' ? row.effect");
+    expect(v).toContain("desc: shopUi.tab === 'wanderer' ? (named ? '' : row.effect)");
   });
 });

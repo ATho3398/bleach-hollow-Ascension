@@ -3,6 +3,7 @@
 // [장비 제작] 전설 15개 — 그 장비 재료 + 골드 → 기본 옵션 + 랜덤 옵션 1줄(특화 옵션 미구현), 가진 전설의 랜덤 옵션 다시 굴리기 · [소모품 제작] 초기화권.
 // 전설 강화는 대장장이가 아니라 가방 상세 창(inventory.enhanceGearItem — 재료는 여기 함수로 센다). 종족 무관 — 수치는 balance.ts provisional.smith.
 // 재료 개수는 보관함 shared.items(재료 id 그대로), 기록은 런 로그 smith(형식 114)·gear get source 'craft'.
+import { numText } from './numText';
 import { BALANCE } from './config/balance';
 import { GEAR_LEGENDS, getGearLegend, type GearLegendDef } from './data/gear';
 import { getMaterial, MATERIAL_IDS } from './data/materials';
@@ -36,7 +37,7 @@ export function missingMats(save: Pick<SaveData, 'shared'>, mats: Readonly<Recor
 export function costBlock(save: Pick<SaveData, 'shared'>, mats: Readonly<Record<string, number>>, gold: number): string | null {
   const miss = missingMats(save, mats);
   if (Object.keys(miss).length > 0) return `재료 모자람: ${matsText(miss)}`;
-  if (save.shared.tradeCoins < gold) return `골드가 ${gold - save.shared.tradeCoins} 모자랍니다`;
+  if (save.shared.tradeCoins < gold) return `골드가 ${numText(gold - save.shared.tradeCoins)} 모자랍니다`;
   return null;
 }
 

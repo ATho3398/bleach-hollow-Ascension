@@ -1,6 +1,7 @@
 // 펫 공통 특성 고르기 창 (GDD 9-4 — 사용자 2026-12-22 "이것도 사서 끼우는거임. 그거에 맞춰서 펫 공용특성 끼우는 ui도 수정하고"):
 // 펫 창의 공통 특성 칸을 누르면 가진 특성이 카드로 한 번에 다 보인다(이름 +n · 효과 · 장착한 펫). 카드 = 장착·바꾸기, 아래 줄 = 지금 칸의 [빼기]·[강화].
 // 얻는 곳은 뽑기 상점뿐 — 가진 것이 없으면 한 줄 + [뽑기 상점]. 종족 분기 없음 (이름은 종족 설정, 수치는 engine/pet.ts).
+import { numText } from '../numText';
 import { PET_TRAIT_ICONS } from '../data/shop';
 import type { FactionConfig } from '../engine/faction';
 import { marketOf } from '../engine/faction';
@@ -81,8 +82,8 @@ export function openTraitPick(faction: FactionConfig, save: SaveData, petId: str
     hero: false, cls: 'bha-ptpickmodal', content: [grid],
     actions: cur ? [
       { key: 'pet-trait-out', label: () => '빼기', variant: 'ghost', onClick: () => done(equipPetTrait(save, petId, slot, null)) },
-      { key: 'pet-trait-enhance', label: () => (cost === null ? '최대 강화' : `강화 +${cur.plus + 1} · 골드 ${cost}`), variant: 'primary', disabled: cost === null || save.shared.tradeCoins < cost,
-        note: cost === null ? '최대 강화입니다' : `골드 ${Math.max(0, cost - save.shared.tradeCoins)} 부족`,
+      { key: 'pet-trait-enhance', label: () => (cost === null ? '최대 강화' : `강화 +${cur.plus + 1} · 골드 ${numText(cost)}`), variant: 'primary', disabled: cost === null || save.shared.tradeCoins < cost,
+        note: cost === null ? '최대 강화입니다' : `골드 ${numText(Math.max(0, cost - save.shared.tradeCoins))} 부족`,
         onClick: () => {
           const r = enhancePetTraitWithGold(save, cur.uid);
           if (!r.ok) return hd.fail(r.reason);

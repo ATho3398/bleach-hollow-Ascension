@@ -62,8 +62,8 @@ describe('각인석 뽑기', () => {
     G.currency.engraveDraw = 'jade';
     try {
       expect(gachaDrawState(s, H, ID, 1).reason).toBeNull();
-      expect(gachaDrawState(s, H, ID, 10).reason).toBe('영옥 850000 부족');
-      expect(gachaConfirmText('각인석 뽑기', 1, 100000, 'jade').body).toContain('영옥 100000');
+      expect(gachaDrawState(s, H, ID, 10).reason).toBe('영옥 850,000 부족');
+      expect(gachaConfirmText('각인석 뽑기', 1, 100000, 'jade').body).toContain('영옥 100,000');
       expect(drawGacha(s, H, ID, 1).ok).toBe(true);
       expect([s.shared.tradeCoins, s.shared.jade, s.runLog.shopPurchases[0]!.currency]).toEqual([5, 50000, 'jade']);
     } finally {

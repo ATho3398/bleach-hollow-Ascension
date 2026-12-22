@@ -1,4 +1,5 @@
 // 원정 결과 (U-4, 기획서 2-1·9장): 종료 이유 4가지 → 귀환 계열 = 승리 톤, 패배 계열 = 패배 톤. 요약·시드·기록 저장 줄, [둥지로].
+import { numText } from '../numText';
 import { elementLocalRect } from './bha/viewport';
 import { chapterName, chapterOfStage } from '../data/adventure';
 import { fullnessOf } from './bha/fullness';
@@ -103,7 +104,7 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   function lostRow(): IconInfoRow | null {
     const lostFood = exp.foodSettled?.lost ?? s.lostFood;
     const parts: string[] = [];
-    if (s.lostGold > 0) parts.push(`${TRADE_CURRENCY_NAME} ${s.lostGold}`);
+    if (s.lostGold > 0) parts.push(`${TRADE_CURRENCY_NAME} ${numText(s.lostGold)}`);
     if (lostFood.length > 0) parts.push(countFoods(lostFood).map(([id, n]) => `${faction.foodNames[id as FoodId]} ${n}`).join(', '));
     if (s.lost.length > 0) parts.push(names(s.lost, (id) => tileName(id, faction.id)));
     if (parts.length === 0) return null;

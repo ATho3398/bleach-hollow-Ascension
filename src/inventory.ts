@@ -1,6 +1,7 @@
 // 보관함 (GDD 86장 4·5번, C.140): 산 것·얻은 것을 카테고리(음식·소모품·장비·스킨·타일·기타)별로 보여 주고, 보관함에서 쓰고(먹이·소모품) 끼운다(스킨·꾸밈).
 // 장비·스킨은 사면 바로 끼지 않는다 — 여기서 equip. 종족 무관: 이름은 종족 설정(먹이·리스크 게이지)·데이터, 수치는 balance.ts.
 // 화면(C.141 카드형 UI)은 inventoryOf 가 돌려준 목록만 그린다. 상점 품목·가격은 그대로(src/shop.ts).
+import { numText } from './numText';
 import { itemFlavor } from './itemDescs';
 import { BLUEPRINT_DESC, engraveDesc, refineDesc, TICKET_DESC } from './data/economy';
 import { BLUEPRINT_IDS, blueprintCost, blueprintName } from './engine/blueprint';
@@ -207,7 +208,7 @@ export function inventoryOf(save: SaveData, faction: FactionConfig, files?: read
   for (const id of BLUEPRINT_IDS) {
     const n = save.shared.items[id] ?? 0;
     const c = blueprintCost(id);
-    if (n > 0 && c) out.push({ id, category: 'etc', name: blueprintName(id, faction), count: n, brief: `골드 ${c.gold}`, detail: `${BLUEPRINT_DESC}\n제작 재료: ${matsText(c.mats)} · 골드 ${c.gold}`, action: null, lock: null });
+    if (n > 0 && c) out.push({ id, category: 'etc', name: blueprintName(id, faction), count: n, brief: `골드 ${numText(c.gold)}`, detail: `${BLUEPRINT_DESC}\n제작 재료: ${matsText(c.mats)} · 골드 ${numText(c.gold)}`, action: null, lock: null });
   }
   // 기타: 제련석·각인석 (C.583, GDD 9-1 v6.269 — 고유 무기 강화·각인 재료. 쓰는 곳은 장비 탭 무기 칸)
   if (save.shared.refineStones > 0) out.push({ id: 'refine-stone', category: 'etc', name: faction.refineStoneName, count: save.shared.refineStones, detail: refineDesc(faction.weaponName), action: null, lock: null });
@@ -608,7 +609,7 @@ export function upgradePetWithGold(save: SaveData, id: string, key: PetUpKey, no
   if (key === 'uniq' && petUniqTracks(id) === 0) return { ok: false, reason: '이 펫의 고유 특성은 강화가 없습니다' };
   const cost = petUpgradeCost(key, o.up[key], id);
   if (cost === null) return { ok: false, reason: '최대 강화' };
-  if (save.shared.tradeCoins < cost) return { ok: false, reason: `골드가 ${cost - save.shared.tradeCoins} 모자랍니다` };
+  if (save.shared.tradeCoins < cost) return { ok: false, reason: `골드가 ${numText(cost - save.shared.tradeCoins)} 모자랍니다` };
   if (!upgradePet(save.shared.pets, id, key)) return { ok: false, reason: '최대 강화' };
   save.shared.tradeCoins -= cost;
   save.runLog.pets.push({ at: nowMs, factionId: save.factionId, kind: 'upgrade', petId: id, up: key, level: o.up[key], gold: cost });
@@ -632,7 +633,7 @@ export function upgradePetBulk(save: SaveData, id: string, targets: Partial<Reco
     steps.push([k, to]);
   }
   if (steps.length === 0) return { ok: false, reason: '올릴 것이 없습니다' };
-  if (save.shared.tradeCoins < total) return { ok: false, reason: `골드가 ${total - save.shared.tradeCoins} 모자랍니다` };
+  if (save.shared.tradeCoins < total) return { ok: false, reason: `골드가 ${numText(total - save.shared.tradeCoins)} 모자랍니다` };
   for (const [k, to] of steps) while (o.up[k] < to) {
     const cost = petUpgradeCost(k, o.up[k], id)!;
     upgradePet(save.shared.pets, id, k);
@@ -649,7 +650,7 @@ export function enhancePetTraitWithGold(save: SaveData, uid: string, nowMs: numb
   if (save.activeExpedition != null) return { ok: false, reason: '모험 중에는 강화할 수 없습니다' };
   const cost = petTraitEnhanceCost(t.plus);
   if (cost === null) return { ok: false, reason: `최대 강화 (+${BALANCE.provisional.pets.common.maxPlus})` };
-  if (save.shared.tradeCoins < cost) return { ok: false, reason: `골드가 ${cost - save.shared.tradeCoins} 모자랍니다` };
+  if (save.shared.tradeCoins < cost) return { ok: false, reason: `골드가 ${numText(cost - save.shared.tradeCoins)} 모자랍니다` };
   if (!enhancePetTrait(save.shared.pets, uid)) return { ok: false, reason: '최대 강화' };
   save.shared.tradeCoins -= cost;
   save.runLog.pets.push({ at: nowMs, factionId: save.factionId, kind: 'traitEnhance', petId: '', trait: t.kind, uid, level: t.plus, gold: cost });
@@ -731,7 +732,7 @@ export function petNoticeOf(rec: PetRecord, faction: Pick<FactionConfig, 'petNam
   switch (rec.kind) {
     case 'get': return { eyebrow: '펫', title: `새 펫: ${name}`, meta: `${rec.source === 'evolution' ? '첫 진화 선물' : rec.source === 'rebirth' ? '첫 환생 선물' : rec.source === 'wanderer' ? '우라하라' : '모험 바퀴 끝 보상'} · 가방 장비 탭 펫에서 데리고 갑니다` };
     case 'level': return { eyebrow: '펫', title: `${name} 친밀도 ${rec.level}/${PET_MAX_LEVEL}`, meta: petEffectText(rec.petId, rec.level ?? 1, faction) };
-    case 'dupGold': return { eyebrow: '펫', title: `이미 있는 ${name} → 골드 +${rec.gold ?? 0}` };
+    case 'dupGold': return { eyebrow: '펫', title: `이미 있는 ${name} → 골드 +${numText(rec.gold ?? 0)}` };
     default: return null;
   }
 }
@@ -894,7 +895,7 @@ export function gearNoticeOf(rec: GearRecord, faction: Pick<FactionConfig, 'gear
   const name = gearName({ grade: rec.grade as GearGrade, kind: rec.gearKind as GearKind, ...(rec.legend ? { legend: rec.legend } : {}) }, faction);
   const where = rec.source === 'shop' ? '상점' : rec.source === 'wanderer' ? '우라하라' : rec.from === 'boss' ? '보스 드롭' : rec.from === 'elite' ? '강적 드롭' : '모험 드롭';
   if (rec.kind === 'get') return { eyebrow: '장비', title: `새 장비: ${name}`, meta: `${where} · ★${rec.star ?? 1}` };
-  if (rec.kind === 'autoSell') return { eyebrow: '장비', title: `가방 가득 → ${name} 판매`, meta: `골드 +${rec.gold ?? 0}` };
+  if (rec.kind === 'autoSell') return { eyebrow: '장비', title: `가방 가득 → ${name} 판매`, meta: `골드 +${numText(rec.gold ?? 0)}` };
   return null;
 }
 

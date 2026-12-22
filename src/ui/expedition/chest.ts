@@ -1,5 +1,6 @@
 // 보물 상자·사건 창 (expeditionView.ts 에서 나눔, C.940)
 
+import { numText } from '../../numText';
 import { BALANCE } from '../../config/balance';
 import { TRADE_CURRENCY_NAME } from '../../data/economy';
 import { getTrait, traitName } from '../../data/traits';
@@ -143,10 +144,10 @@ export function setupChest(ctx: ExpeditionCtx): void {
     let leave: HTMLElement | null = null;
     ctx.eventBack = null;
     if (ev.event === 'merchant') {
-      info.append(el('p', 'bha-sheet__body', `가진 ${TRADE_CURRENCY_NAME} ${gold}`));
+      info.append(el('p', 'bha-sheet__body', `가진 ${TRADE_CURRENCY_NAME} ${numText(gold)}`));
       (ev.offers ?? []).forEach((o, i) => {
         const name = o.kind === 'food' ? faction.foodNames[o.id as keyof typeof faction.foodNames] : `타일 ${tn(o.id)}`;
-        const b = button({ label: `${name} — ${o.price} ${TRADE_CURRENCY_NAME}`, icon: o.kind === 'food' ? 'i-care-feed' : 'i-deck', disabled: gold < o.price, onClick: () => act(i) });
+        const b = button({ label: `${name} — ${numText(o.price)} ${TRADE_CURRENCY_NAME}`, icon: o.kind === 'food' ? 'i-care-feed' : 'i-deck', disabled: gold < o.price, onClick: () => act(i) });
         b.dataset.offer = String(i);
         choices.append(b);
       });
@@ -166,7 +167,7 @@ export function setupChest(ctx: ExpeditionCtx): void {
     } else {
       choices.append(
         button({ label: `보호막 ${Math.round(E.crossroads.shield * 100)}% (다음 전투)`, icon: 'i-guard', onClick: () => act(0) }),
-        button({ label: `${TRADE_CURRENCY_NAME} +${E.crossroads.gold}`, icon: 'i-rare', onClick: () => act(1) }),
+        button({ label: `${TRADE_CURRENCY_NAME} +${numText(E.crossroads.gold)}`, icon: 'i-rare', onClick: () => act(1) }),
       );
     }
     // 실패 이유 줄은 늘 자리를 둔다(한 줄, 비면 안 보임) — 생겼다 없어지며 아래 선택 버튼이 내려가지 않게 (GDD 173장 2)

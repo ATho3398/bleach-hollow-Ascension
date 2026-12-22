@@ -3,6 +3,7 @@
 //  각 값은 1단계 기준 몸(★1 기준 능력치 · 기본 전투 수치) 대비 비율 → 가중 기하평균(중요도 = 지수) × scale → 1단계 기준 몸 = 1000.
 //  모든 비율이 k 배면 k 배(고르게 크면 선형과 같다)이고, 한쪽만 몰빵하면 덜 오른다. 수치는 balance provisional.combatPower.
 //  권장 전투력 = 그 난이도 기준 능력치(refStat·R)를 모든 능력치에 가진 기준 몸의 전투력 — 표시·참고용(적 세기 규칙은 그대로).
+import { numText } from '../numText';
 import { BALANCE } from '../config/balance';
 import { STAT_IDS, type Stats } from '../data/schema';
 import { baseSpawnSecondsOf, defaultCombatParams, playerAttackSecondsOf, playerStatsOf, type CombatParams } from './combat';
@@ -116,5 +117,5 @@ export function powerGrade(mine: number, recommended: number): PowerGrade {
 
 /** 화면 글자 '12,345' */
 export function powerText(n: number): string {
-  return Math.round(n).toLocaleString('en-US');
+  return numText(Math.round(n));
 }

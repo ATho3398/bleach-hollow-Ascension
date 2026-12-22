@@ -2,6 +2,7 @@
 // 탭 [장비 제작] = 전설 카드 → 상세 창(재료·골드·고유 효과) → [제작] · 가진 같은 전설의 [랜덤 옵션 다시 굴리기]
 //    [소모품 제작] = 초기화권 카드 → 상세 창(재료·골드) → [제작].
 // 화면은 상점과 같은 LCD 페이지·카드·상세 창(bha- 컴포넌트) — 새 색·간격 없음. 종족 무관 — 이름은 종족 설정 market.props.smith, 판정·기록은 src/smith.ts.
+import { numText } from '../numText';
 import { BALANCE } from '../config/balance';
 import { getGoldItem } from '../data/shop';
 import { evItemEffectText } from '../shop';
@@ -54,7 +55,7 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
     let close: () => void = () => {};
     const block = locked() ?? ((save.shared.items[legendBlueprintId(def.id)] ?? 0) <= 0 ? '전설 설계도가 없습니다' : costBlock(save, c.mats, c.gold)); // 전설 제작 = 설계도 1장 필요 (C.681)
     const actions: Parameters<typeof itemDialog>[0]['actions'] = [{
-      key: 'craft', label: () => `제작 · 골드 ${c.gold}`, variant: 'primary', disabled: block !== null, note: block ?? undefined,
+      key: 'craft', label: () => `제작 · 골드 ${numText(c.gold)}`, variant: 'primary', disabled: block !== null, note: block ?? undefined,
       onClick: () => {
         const r = craftLegend(save, def.id);
         close();
@@ -79,7 +80,7 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
       desc: '', content: costBody([`영웅 ${gearKindName(blueprintGearKind(id), faction)} · ★${craftStar(save)}`], smithCards(save, c.mats, c.gold, [{ key: id, name: '설계도', art: gearArt(blueprintGearKind(id), 'epic', undefined, undefined, parseBlueprint(id)?.opt), have: save.shared.items[id] ?? 0, need: 1 }])),
       lock: locked(),
       actions: [{
-        key: 'craft', label: () => `제작 · 골드 ${c.gold}`, variant: 'primary', disabled: block !== null, note: block ?? undefined,
+        key: 'craft', label: () => `제작 · 골드 ${numText(c.gold)}`, variant: 'primary', disabled: block !== null, note: block ?? undefined,
         onClick: () => {
           const r = craftBlueprint(save, id);
           close();
@@ -132,7 +133,7 @@ export function smithView(dev: Device, faction: FactionConfig, save: SaveData, h
       desc: '', content: costBody([evItemEffectText(id, faction.id), `가진 수 ${save.shared.items[id] ?? 0}`].filter(Boolean), smithCards(save, r.mats, r.gold)), // 효과 한 줄 먼저 (코딩393) · 재료 = 블록 카드 (C.823)
       lock: locked(),
       actions: [{
-        key: 'craft', label: () => `제작 · 골드 ${r.gold}`, variant: 'primary', disabled: block !== null, note: block ?? undefined,
+        key: 'craft', label: () => `제작 · 골드 ${numText(r.gold)}`, variant: 'primary', disabled: block !== null, note: block ?? undefined,
         onClick: () => {
           const res = craftItem(save, id);
           close();

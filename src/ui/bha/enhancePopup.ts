@@ -3,6 +3,7 @@
 //  칸을 누름 → 가운데 팝업(왼쪽 = 그림 칸, 오른쪽 = 이름·강화 수치 / 최대 · 지금 → 다음 · 비용 칩 · [강화 +n][일괄 강화]) →
 //  [강화 +n] = 팝업은 열린 채 숫자·비용만 바뀜(연속 강화) · [일괄 강화] = 공용 일괄 강화 창(bulkEnhance) → 목표까지 한 번에 → 팝업 갱신 + 알림 한 번.
 // 닫기 = X · 바깥 누르기 · 뒤로. 종족·물건 무관 — 글·수치는 부르는 쪽이 준다. 클래스 = bha-wp*(무기 팝업에서 시작한 같은 부품).
+import { numText } from '../../numText';
 import { button, h, icon } from './dom';
 import { registerLayer } from './overlayHost';
 import { showToast } from './nest';
@@ -12,9 +13,9 @@ import { showToast } from './nest';
 export function costChip(iconId: string, cls: string, need: number, have: number, short: boolean, label: string, material: boolean): HTMLElement {
   const c = h('span', `bha-chip ${cls}${short ? ' bha-chip--warn' : ''}`);
   c.dataset.short = String(short);
-  c.setAttribute('aria-label', `${label} 필요 ${need} / 가진 것 ${have}${short ? ' (모자람)' : ''}`);
-  if (material) c.append(icon(iconId), h('b', 'bha-num', `${label} ${have}`), h('small', '', `/ ${need}`));
-  else c.append(icon(iconId), h('b', 'bha-num', String(need)), h('small', '', `/ ${have}`));
+  c.setAttribute('aria-label', `${label} 필요 ${numText(need)} / 가진 것 ${numText(have)}${short ? ' (모자람)' : ''}`);
+  if (material) c.append(icon(iconId), h('b', 'bha-num', `${label} ${numText(have)}`), h('small', '', `/ ${numText(need)}`));
+  else c.append(icon(iconId), h('b', 'bha-num', numText(need)), h('small', '', `/ ${numText(have)}`));
   return c;
 }
 

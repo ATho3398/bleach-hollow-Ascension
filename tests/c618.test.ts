@@ -110,7 +110,7 @@ describe('방(홈) 안내', () => {
   });
   it('창: 첫 방문 한 줄·원래 값 줄 긋기 (토큰만)', () => {
     expect(readFileSync('src/ui/shopView.ts', 'utf8')).toContain("'첫 방문 할인: 모든 품목 반값'");
-    expect(readFileSync('src/ui/bha/itemUi.ts', 'utf8')).toContain("el('s', 'bha-num bha-itemcard__was', String(s.price.was))");
+    expect(readFileSync('src/ui/bha/itemUi.ts', 'utf8')).toContain("el('s', 'bha-num bha-itemcard__was', numText(s.price.was))");
     const css = readFileSync('src/ui/bha/shop.css', 'utf8');
     const rule = css.slice(css.indexOf('.bha-itemcard__was'), css.indexOf('}', css.indexOf('.bha-itemcard__was')));
     expect(rule).toContain('text-decoration: line-through');

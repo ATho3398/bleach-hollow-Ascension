@@ -2,6 +2,7 @@
 // - 세이브 분리(38-2): 진짜 세이브 키(SAVE_KEY 로 시작하는 모든 키 — 슬롯·백업·압축 덩어리·슬롯 기록)를 테스트 칸 키(TEST_SAVE_KEY 로 시작)로 바꿔 끼운 저장소를 쓴다.
 //   그래서 슬롯·백업·덩어리 코드를 그대로 써도 진짜 세이브는 읽지도 쓰지도 않는다. SaveData 구조는 그대로(형식 번호 무변화).
 // - 목록(진화체·특성·적·보스·꾸밈)은 모두 데이터에서 읽는다. 종족 id 로 분기하지 않는다(38-6).
+import { numText } from '../numText';
 import { setHomeHp } from './nest';
 import { GUIDE_IDS } from './tutorial';
 import { FEATURE_IDS } from './unlocks';
@@ -736,7 +737,7 @@ export function parseTestWallet(text: string): { ok: true; value: number } | { o
   if (t === '') return { ok: false, reason: '숫자를 넣어 주세요.' };
   if (!/^\d+$/.test(t)) return { ok: false, reason: '0 이상 정수만 넣을 수 있습니다.' };
   const value = Number(t);
-  if (value > TEST_WALLET_MAX) return { ok: false, reason: `${TEST_WALLET_MAX.toLocaleString('ko-KR')}까지 넣을 수 있습니다.` };
+  if (value > TEST_WALLET_MAX) return { ok: false, reason: `${numText(TEST_WALLET_MAX)}까지 넣을 수 있습니다.` };
   return { ok: true, value };
 }
 

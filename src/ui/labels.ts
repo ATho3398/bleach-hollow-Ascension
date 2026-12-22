@@ -1,4 +1,5 @@
 // 전투 화면 텍스트: 전부 종족 설정(FactionConfig)에서 읽는다. 종족 id 로 분기하지 않는다.
+import { numText } from '../numText';
 import type { TerrainTileDef, TileEvent } from '../data/schema';
 import type { EndReason, VariantMods } from '../engine/expedition';
 import { BALANCE } from '../config/balance';
@@ -152,9 +153,9 @@ export function eventHint(ev: TileEvent): string {
   return {
     merchant: '골드로 음식·타일 1개', // 사라짐 설명 삭제 (C.720 — 검수 1208 #9)
     altar: `리스크 +${E.altar.risk} 대신 장착 블록 하나 위력 +${Math.round(E.altar.traitPower * 100)}% (이번 모험) · 한 번`,
-    treasure: `희귀 음식 1개 또는 골드 ${E.treasure.gold[0]}~${E.treasure.gold[1]} · 한 번`,
+    treasure: `희귀 음식 1개 또는 골드 ${numText(E.treasure.gold[0])}~${numText(E.treasure.gold[1])} · 한 번`,
     trap: `다음 전투 시작 체력 −${Math.round((1 - E.trap.startHpFraction) * 100)}%, 이기면 보상 ×${E.trap.rewardMult} · 한 번`,
-    crossroads: `둘 중 하나: 다음 전투 보호막 ${Math.round(E.crossroads.shield * 100)}% / 골드 ${E.crossroads.gold} · 한 번`,
+    crossroads: `둘 중 하나: 다음 전투 보호막 ${Math.round(E.crossroads.shield * 100)}% / 골드 ${numText(E.crossroads.gold)} · 한 번`,
   }[ev];
 }
 

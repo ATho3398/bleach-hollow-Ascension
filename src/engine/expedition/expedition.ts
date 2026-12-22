@@ -1,6 +1,7 @@
 // 원정 엔진 (GDD 1장, 2-1, 6장). 종족 무관 순수 로직. 화면은 상태만 읽고, 시간(칸당 5초·배속)은 화면이 돌린다.
 // 상태는 평범한 객체(rng 포함)라 structuredClone 으로 복제할 수 있고, 같은 시드 = 같은 원정.
 
+import { numText } from '../../numText';
 import { getFaction } from '../../data/factions';
 import { MATERIAL_IDS } from '../../data/materials';
 import { BALANCE } from '../../config/balance';
@@ -2195,7 +2196,7 @@ export function resolveEvent(exp: ExpeditionState, choice: number | null): Event
         exp.hand.push(o.id);
       }
       log = `buy:${o.kind}:${o.id}`;
-      text = `${o.price} 골드에 샀습니다`;
+      text = `${numText(o.price)} 골드에 샀습니다`;
     }
   } else if (ev.event === 'altar') {
     if (choice === null) {
@@ -2235,7 +2236,7 @@ export function resolveEvent(exp: ExpeditionState, choice: number | null): Event
     } else if (choice === 1) {
       exp.goldLoot.push({ amount: E.crossroads.gold, lap: lapNoOf(exp) });
       log = 'gold';
-      text = `골드 +${E.crossroads.gold}`;
+      text = `골드 +${numText(E.crossroads.gold)}`;
     } else return { ok: false, reason: '길을 골라야 합니다' };
   }
   exp.variantLog.events.push({ event: ev.event, choice: log, lap: lapNoOf(exp) });
