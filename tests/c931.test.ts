@@ -79,9 +79,9 @@ describe('상세 확률', () => {
       const s = newSaveData(fid, 1);
       const parts = gachaOdds(s, 'tile-draw');
       expect(sum(parts.flatMap((p) => p.rows))).toBeCloseTo(1, 9);
-      expect(parts.some((p) => p.note?.includes('환경'))).toBe(true);
+      expect(parts.some((p) => p.note?.includes('첫 뽑기'))).toBe(true);
       s.tiles.draws = 1;
-      expect(gachaOdds(s, 'tile-draw').some((p) => p.note)).toBe(false);
+      expect(gachaOdds(s, 'tile-draw').some((p) => p.note?.includes('첫 뽑기'))).toBe(false); // 10회 확정 한 줄은 늘 남는다 (C.949)
     }
     for (const g of Object.keys(BALANCE.provisional.tileDraw.weights)) expect(TILE_DRAW_GROUP_NAMES[g]).toBeTruthy();
   });

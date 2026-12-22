@@ -6,6 +6,7 @@ import { JADE_NAME, TRADE_CURRENCY_NAME } from './data/economy';
 import { GEAR_GRADES, GEAR_GRADE_NAMES } from './data/gear';
 import { tileName } from './data/tiles';
 import type { FactionConfig } from './engine/faction';
+import { sureMinTier, sureText } from './engine/gachaTier';
 import { fixParticles } from './engine/josa';
 import { DETACH_TIERS, DETACH_TRAITS, detachEffectText, getDetachTrait, tierGrade, traitTierOdds } from './engine/traitShop';
 import { bestPetTrait, PET_TRAIT_KINDS, petTraitDrawPool, petTraitDrawsLeft } from './engine/pet';
@@ -60,10 +61,12 @@ export function drawGacha(save: SaveData, faction: FactionConfig, id: string, wa
   const st = gachaDrawState(save, faction, id, want, nowMs);
   if (st.reason) return { ok: false, reason: st.reason };
   const results: (BuyResult & { ok: true })[] = [];
+  const tiers: (GachaBall | null)[] = [];
   for (let i = 0; i < st.n; i++) {
-    const r = buyShopItem(save, faction, id, nowMs, rand);
+    const r = buyShopItem(save, faction, id, nowMs, rand, undefined, sureMinTier(st.n, i, tiers)); // 10회 = 레어 이상 1개 확정
     if (!r.ok) break; // 판정을 먼저 했으니 오지 않는다
     results.push(r);
+    tiers.push(gachaBallOf(r, save.factionId));
   }
   return { ok: true, results };
 }
@@ -75,6 +78,10 @@ export interface GachaOddsPart { title: string; rows: GachaOddsRow[]; note?: str
 /** 확률 글: 소수 둘째 자리까지 ("14.67%", "70%") */
 export const oddsText = (p: number): string => `${Math.round(p * 10000) / 100}%`;
 
+const noted = (parts: GachaOddsPart[], note: string): GachaOddsPart[] => parts.map((x, i) => (i === 0 ? { ...x, note } : x));
+/** 등급 뽑기의 확정 한 줄: '10회 뽑기는 레어 이상 1개 확정' */
+export const sureRare = (): string => sureText(GEAR_GRADE_NAMES[GEAR_GRADES[BALANCE.provisional.gacha.sure.tier - 1]!]);
+
 /** 뽑기 품목의 실제 확률 표. 타일 = 타일마다(묶음 확률 ÷ 묶음 장수) · 특성 = 티어마다(남은 티어 확률 ÷ 그 티어에 남은 수) · 각인석 = 등급 / 효과(따로 굴림) */
 export function gachaOdds(save: Pick<SaveData, 'shared' | 'factionId' | 'tiles'>, id: string): GachaOddsPart[] {
   const fid = save.factionId;
@@ -85,8 +92,9 @@ export function gachaOdds(save: Pick<SaveData, 'shared' | 'factionId' | 'tiles'>
         return { title: `${TILE_DRAW_GROUP_NAMES[g] ?? g} ${oddsText(p)}`, rows: pool.map((t) => ({ name: tileName(t, fid), p: p / pool.length })) };
       });
       const first = save.tiles.draws === 0 ? Object.entries(tileDrawOdds(fid, true)) : [];
+      const sureTile = sureText(TILE_DRAW_GROUP_NAMES[Object.keys(GACHA_BALL_TILE_GROUPS).find((g) => GACHA_BALL_TILE_GROUPS[g] === BALANCE.provisional.gacha.sure.tier)!]!);
       const sure = first.length === 1 ? first[0]![0] : null; // 첫 뽑기 확정 묶음
-      return sure ? parts.map((x, i) => (i === 0 ? { ...x, note: `첫 뽑기 1회는 ${TILE_DRAW_GROUP_NAMES[sure] ?? sure} 타일 확정` } : x)) : parts;
+      return sure ? noted(parts, `첫 뽑기 1회는 ${TILE_DRAW_GROUP_NAMES[sure] ?? sure} 타일 확정 · ${sureTile}`) : noted(parts, sureTile);
     }
     case 'traitDraw': {
       const pool = traitDrawPool(save);
@@ -99,7 +107,7 @@ export function gachaOdds(save: Pick<SaveData, 'shared' | 'factionId' | 'tiles'>
           title: `${GEAR_GRADE_NAMES[grade]} ${oddsText(p)}`,
           grade,
           rows: DETACH_TRAITS.filter((t) => t.tier === tier).map((t) => ({ name: `${t.name} · ${detachEffectText(t)}${pool.includes(t.id) ? '' : ' (보유)'}`, p: pool.includes(t.id) ? p / left : 0, grade })),
-          ...(i === 0 ? { note: '가진 특성은 나오지 않습니다. 다 모은 등급의 확률은 남은 등급이 비율대로 나눠 가집니다' } : {}),
+          ...(i === 0 ? { note: '가진 특성은 나오지 않습니다. 다 모은 등급의 확률은 남은 등급이 비율대로 나눠 가집니다 · ' + sureRare() } : {}),
         };
       });
     }
@@ -108,7 +116,7 @@ export function gachaOdds(save: Pick<SaveData, 'shared' | 'factionId' | 'tiles'>
       const sum = GEAR_GRADES.reduce((a, g) => a + (w[g] ?? 0), 0);
       const grades = GEAR_GRADES.filter((g) => (w[g] ?? 0) > 0);
       return [
-        { title: '등급', rows: grades.map((g) => ({ name: GEAR_GRADE_NAMES[g], p: w[g]! / sum, grade: g })) },
+        { title: '등급', note: sureRare(), rows: grades.map((g) => ({ name: GEAR_GRADE_NAMES[g], p: w[g]! / sum, grade: g })) },
         // 효과 이름 = 효과 글에서 수치만 뺀 것
         { title: '효과', rows: ENGRAVE_EFFECTS.map((e) => ({ name: engraveEffectText(engraveId(e, grades[0]!), fid).replace(/ \+.*$/, ''), p: 1 / ENGRAVE_EFFECTS.length })) },
       ];

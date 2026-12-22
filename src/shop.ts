@@ -10,7 +10,7 @@ import { BALANCE } from './config/balance';
 import { refillTickets, ticketsLeft } from './engine/specialDungeon';
 import { sortieEffectText, sortiePrice } from './engine/sortie';
 import { gateHint, gateOpen, type GateId } from './unlockGate';
-import { JADE_ITEM_PREFIX, GOLD_ITEMS, COSMETIC_ITEMS, cosmeticName, deviceArt, getCosmetic, getGoldItem, getWandererItem, shopVisible, skinIdOfItem, WANDERER_GRADE_NAMES, type CosmeticCategory, type CosmeticItemDef, type GoldItemDef, type MedicineCure, type WandererGrade, type WandererItemDef, type WearCategory } from './data/shop';
+import { GACHA_BALL_GRADES, GACHA_BALL_TILE_GROUPS, JADE_ITEM_PREFIX, GOLD_ITEMS, COSMETIC_ITEMS, cosmeticName, deviceArt, getCosmetic, getGoldItem, getWandererItem, shopVisible, skinIdOfItem, WANDERER_GRADE_NAMES, type CosmeticCategory, type CosmeticItemDef, type GoldItemDef, type MedicineCure, type WandererGrade, type WandererItemDef, type WearCategory } from './data/shop';
 import { wandererAmount, wandererPrice } from './engine/wanderer';
 import { canWear } from './data/skins';
 import { baseTilesFor, tileName } from './data/tiles';
@@ -22,6 +22,7 @@ import { foodEffectText } from './foodText';
 import { drawPetTrait, grantPet, PET_TRAIT_KINDS, petTraitDrawPool, pickNewPet } from './engine/pet';
 import { petTraitName } from './inventory';
 import { gearFull, grantGear, rollGear, rollGrade, type GearRoll } from './engine/gear';
+import { rollOdds, weightOdds } from './engine/gachaTier';
 import { ENGRAVE_EFFECTS, engraveId, rollEngrave, type EngraveEffect } from './engine/weapon';
 import { engraveEffectText, engraveName, gainEngrave } from './weapon';
 import { recommendedDifficulty } from './engine/difficulty';
@@ -112,18 +113,9 @@ export function tileDrawOdds(factionId: string, first: boolean): Record<string, 
   return Object.fromEntries(groups.map((g) => [g, TD.weights[g]! / sum]));
 }
 
-/** 타일 뽑기 한 번 (DOM 없음): rand 두 번(묶음·타일). 결과 타일 id */
-export function rollTileDraw(factionId: string, first: boolean, rand: () => number = Math.random): string {
-  const odds = Object.entries(tileDrawOdds(factionId, first));
-  let r = rand();
-  let group = odds[odds.length - 1]![0];
-  for (const [g, p] of odds) {
-    if (r < p) {
-      group = g;
-      break;
-    }
-    r -= p;
-  }
+/** 타일 뽑기 한 번 (DOM 없음): rand 두 번(묶음·타일). minTier = 10회 확정 하한(묶음 티어 = 구슬 티어, 2 = 환경 이상). 결과 타일 id */
+export function rollTileDraw(factionId: string, first: boolean, rand: () => number = Math.random, minTier = 1): string {
+  const group = rollOdds(weightOdds(tileDrawOdds(factionId, first), (g) => GACHA_BALL_TILE_GROUPS[g] ?? 1, minTier), rand)!;
   const pool = tileDrawGroup(group, factionId);
   return pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))]!;
 }
@@ -420,8 +412,8 @@ function record(save: SaveData, id: string, currency: ShopCurrency, price: numbe
   save.runLog.shopPurchases.push({ at: nowMs, factionId: save.factionId, itemId: id, currency, price, ...(result ? { result } : {}) });
 }
 
-/** 산다 (GDD 25-9): 돈·상한·조건을 다시 확인하고 바로 효과를 낸다. 실패하면 아무것도 바뀌지 않는다. rand = 희귀 타일 굴림(0~1) */
-export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, nowMs: number = Date.now(), rand: () => number = Math.random, files?: readonly string[]): BuyResult {
+/** 산다 (GDD 25-9): 돈·상한·조건을 다시 확인하고 바로 효과를 낸다. 실패하면 아무것도 바뀌지 않는다. rand = 희귀 타일 굴림(0~1), minTier = 뽑기의 이번 하한 티어(10회 확정, engine/gachaTier.ts) */
+export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, nowMs: number = Date.now(), rand: () => number = Math.random, files?: readonly string[], minTier = 1): BuyResult {
   if (id.startsWith(JADE_ITEM_PREFIX)) return buyJadeItem(save, faction, id, nowMs); // 영옥 [소모품] (코딩393)
   const gold = getGoldItem(id);
   if (gold) {
@@ -458,7 +450,7 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
         break;
       case 'tileDraw': {
         firstDraw = save.tiles.draws === 0;
-        tile = rollTileDraw(save.factionId, firstDraw, rand);
+        tile = rollTileDraw(save.factionId, firstDraw, rand, minTier);
         save.tiles.draws++;
         save.tiles.collection[tile] = (save.tiles.collection[tile] ?? 0) + 1;
         detail = `${tileName(tile, save.factionId)} 보유 ${save.tiles.collection[tile]}`;
@@ -490,7 +482,7 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
         detail = `${gold.name} 보유 ${save.shared.items[gold.id]}`;
         break;
       case 'traitDraw': {
-        const tid = rollDetachTrait(traitDrawPool(save), rand)!; // 티어 → 그 티어의 남은 특성 (GDD 5-6)
+        const tid = rollDetachTrait(traitDrawPool(save), rand, minTier)!; // 티어 → 그 티어의 남은 특성 (GDD 5-6)
         save.shared.traits.push(tid);
         drawn = tid; // 런 로그 구매 기록 result = 뽑힌 특성 id
         const t = getDetachTrait(tid)!;
@@ -498,7 +490,7 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
         break;
       }
       case 'engraveDraw': {
-        engrave = rollEngrave(rollGrade(BALANCE.provisional.gacha.engraveDraw.grades, rand), rand); // 등급 → 효과 (C.931)
+        engrave = rollEngrave(rollGrade(weightOdds(BALANCE.provisional.gacha.engraveDraw.grades, (g) => GACHA_BALL_GRADES[g] ?? 1, minTier), rand), rand); // 등급 → 효과 (C.931)
         gainEngrave(save, engrave, 'shop', nowMs);
         detail = engraveName(engrave, faction);
         break;

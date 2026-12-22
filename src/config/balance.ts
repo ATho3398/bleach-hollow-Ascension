@@ -15,7 +15,8 @@ import { NEST } from './balance/nest';
 export type { FoeLeaning, TybwModeNumbers } from './balance/types';
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 296; // C.948 (GDD 5-3·5-6 v6.662, 사용자 2026-12-22 특성 티어 4개 — 수치·확률 provisional): gacha.traitTiers 신설(60/27/11/2) · traitShop 4 → 16개(scripts/detach-sim.ts 로 티어끼리 맞춤 — 날 세우기 5 → 4% · 질긴 몸 8 → 5% · 집중 5 → 10%p)
+export const BALANCE_VERSION = 297; // C.949 (GDD 5-3 v6.663, 사용자 2026-12-22 "10연뽑 할 때는 레어 이상 1개 확정"): gacha.sure { count 10, tier 2 } 신설
+// 이전: BALANCE_VERSION = 296; // C.948 (GDD 5-3·5-6 v6.662, 사용자 2026-12-22 특성 티어 4개 — 수치·확률 provisional): gacha.traitTiers 신설(60/27/11/2) · traitShop 4 → 16개(scripts/detach-sim.ts 로 티어끼리 맞춤 — 날 세우기 5 → 4% · 질긴 몸 8 → 5% · 집중 5 → 10%p)
 // 이전: BALANCE_VERSION = 295; // C.945 (GDD 5-3·9-1·9-4 v6.660, 사용자 2026-12-22 "펫 공통특성도 가챠상점에 추가해. 1뽑 1만원으로" · "가방 칸 한 1000개로 늘려"): gacha.petTraitDraw.price 10000 신설 · pets.common.getGold(골드 400 구매) 삭제 · gear.cap 40 → 1000. 전투 수치 그대로
 // 이전: BALANCE_VERSION = 294; // C.941 (GDD 9-1·9-2 v6.658, 사용자 2026-12-22 "전설템 고유효과는 … 특성처럼 아예 고유의 효과가 있어야댐" — 수치 provisional): gear 능력치 줄 = 내 능력치의 % 범위표 · combatPower.unique 신설 · 전설 고유 효과 수치(gear.json)
 // 이전: BALANCE_VERSION = 293; // C.939 (GDD 5-3·5-5·9-1 v6.657, 사용자 2026-12-22 "각인석 뽑기는 가격 한 10만원 … 우라하라가 파는건 제일 좋은거 기준 한 300만원" · 건빵 묶음 값): gacha.engraveDraw.price 20000 → 100000 · wanderer w-engrave-rare/epic/legend 10000/22500/45000 → 150000/600000/3000000(레어·영웅 provisional) · w-snack-crate 2250 → 1200. 전투 수치 그대로

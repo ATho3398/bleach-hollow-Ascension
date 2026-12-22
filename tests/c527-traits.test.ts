@@ -235,10 +235,10 @@ describe('가라퐁 구슬 = 뽑은 것 중 가장 높은 티어', () => {
     expect(gachaBall([buy({ trait: 'sharpen' }), buy({ trait: 'endless' }), buy({ trait: 'vital' })], 'hollow')).toBe(4);
   });
   it('실제 각인석 뽑기 결과에서도 구슬이 정해진다', () => {
-    const s = newSaveData('hollow', 1); s.shared.tradeCoins = 1e9; s.evolution.tierIndex = 5;
+    const s = newSaveData('hollow', 1); s.shared.tradeCoins = 1e9; s.shared.unlocks.weapon = 1;
     const r = buyShopItem(s, H, 'gacha-engrave', 1, () => 0.9999);
-    if (r.ok) expect(gachaBallOf(r, 'hollow')).toBe(4);
-    else expect(r.reason).toBeTruthy();
+    if (!r.ok) throw new Error(r.reason);
+    expect(gachaBallOf(r, 'hollow')).toBe(4);
   });
   it('구슬 시트 5장이 있고 크기·길이·기준점이 같다', () => {
     const read = (n: string) => JSON.parse(readFileSync(`public/fx/${n}.json`, 'utf8')) as { image: string; frame: number[]; frames: number; pivot: number[]; durations: number[] };

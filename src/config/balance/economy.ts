@@ -64,6 +64,8 @@ export const ECONOMY = {
     /** 뽑기 상점 (C.662, 사용자 2026-12-05 "특성 상점을 가챠 상점으로 바꾸고 특성도 뽑기로", provisional): 특성 뽑기 한 번 골드 — 아직 없는 탈착 특성 중 고르게 무작위 1개 */
   gacha: {
     traitDrawPrice: 100000,
+    /** 10회 뽑기 확정 (GDD 5-3, 사용자 2026-12-22 "레어 이상 1개 확정 드랍", provisional): count 회 이상 뽑으면 tier 이상 1개. 모든 뽑기 공통 (engine/gachaTier.ts) */
+    sure: { count: 10, tier: 2 },
     /** 특성 뽑기 티어 확률(%) 1~4 (GDD 5-6, 사용자 2026-12-22, provisional): 다 모은 티어의 몫은 남은 티어에 비율대로 */
     traitTiers: { 1: 60, 2: 27, 3: 11, 4: 2 } as Record<number, number>,
     /** 각인석 뽑기 (C.931, GDD 5-3 v6.649 — 사용자 2026-12-22 "각인석 뽑기 추가", provisional): 1회 값 · 등급 확률(%). 효과 6종은 같은 확률 */

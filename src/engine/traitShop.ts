@@ -5,6 +5,7 @@
 import { BALANCE } from '../config/balance';
 import raw from '../data/traitShop/traits.json';
 import { GEAR_GRADES, type GearGrade } from '../data/gear';
+import { rollTier } from './gachaTier';
 import type { DetachCombat } from './combat/detachFx';
 import type { AbilityLoadout } from './evolution/formAbilities';
 
@@ -49,16 +50,11 @@ export function traitTierOdds(pool: readonly string[]): Partial<Record<DetachTie
   return Object.fromEntries(live.map((t) => [t, W[t]! / sum]));
 }
 
-/** 특성 하나 뽑기: 티어 → 그 티어의 남은 특성끼리 같은 확률 (rand 두 번). 풀이 비었으면 null */
-export function rollDetachTrait(pool: readonly string[], rand: () => number): string | null {
-  const odds = Object.entries(traitTierOdds(pool));
-  if (odds.length === 0) return null;
-  let r = rand();
-  let tier = Number(odds[odds.length - 1]![0]);
-  for (const [t, p] of odds) {
-    if (r < p!) { tier = Number(t); break; }
-    r -= p!;
-  }
+/** 특성 하나 뽑기: 티어 → 그 티어의 남은 특성끼리 같은 확률 (rand 두 번). minTier = 10회 확정 하한. 풀이 비었으면 null */
+export function rollDetachTrait(pool: readonly string[], rand: () => number, minTier = 1): string | null {
+  const odds = traitTierOdds(pool);
+  if (Object.keys(odds).length === 0) return null;
+  const tier = rollTier(odds as Record<number, number>, rand, minTier);
   const left = pool.filter((id) => getDetachTrait(id)?.tier === tier);
   return left[Math.min(left.length - 1, Math.floor(rand() * left.length))]!;
 }
