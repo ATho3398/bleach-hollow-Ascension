@@ -27,7 +27,7 @@
   "note": "explosions/smoke-bomb — 퍼졌다 흩어지는 흐릿하고 불규칙한 독 안개",
   "fx": "custom/icon-poison-el-fog-c",
   "frame": 24,
-  "fixed": false
+  "fixed": true
  },
  {
   "id": "poison-icon-3-fog-b",
@@ -37,7 +37,7 @@
   "note": "backdrop sky + weather/fog + nature/poison-cloud — 여러 겹 독안개가 흘러가는 밤",
   "fx": "custom/icon-poison-el-fog-b",
   "frame": 9,
-  "fixed": false
+  "fixed": true
  },
  {
   "id": "poison-icon-4-swamp",
