@@ -1,5 +1,6 @@
 // 탑·요일던전·보스전·레이드 (app.ts 에서 나눔, C.940)
 
+import { settleOnce } from '../settleOnce';
 import { trait4CondsOfNest } from '../../engine/evolution/traitPool';
 import { liberationStartGaugeOf, type CombatParams, type CombatState } from '../../engine/combat';
 import { buildCombatParams } from '../../engine/absorb';
@@ -11,7 +12,7 @@ import { bossRushName, dailyName, powerText, raidName, specialDungeonView, speci
 import { bossRushDiffRA, bossRushEnemy, createSpecialCombat, dailyRA, raidDiffRA, dailyEnemies, dayStartOf, hpFractionAfter, type BossRushEntry, type DailyDungeonId, type RaidEntry, type SpecialMode, type SpecialTab } from '../../engine/specialDungeon';
 import { contentStar } from '../../engine/contentLevels';
 import { createTowerCombat, towerFloor, type TowerFloor } from '../../engine/tower';
-import { difficultyText, specialDungeonLabels, towerFloorText, towerLabels, type FactionConfig } from '../../engine/faction';
+import { difficultyText, marketOf, specialDungeonLabels, towerFloorText, towerLabels, type FactionConfig } from '../../engine/faction';
 import { battleCareOf, artSkinOf, petsUnlocked, carriedPetsOf, battleItemUnlocked, liberationAccess, recordTowerBattle, enterSpecial, recordSpecialBattle, settleSpecialRun, specialState, towerTicketDrop, artTierIndexOf, type SaveData, statBonusOf, hogyokuDamageOfSave } from '../../game';
 import { armEnterFx } from '../bha/cosmeticFx';
 import { battleView, type BattleViewOptions } from '../battleView';
@@ -80,7 +81,7 @@ export function installSpecial(ctx: AppCtx): void {
     const s0 = ctx.save;
     if (!practice && !enterSpecial(s0, 'raid', e.id)) {
       const L = specialDungeonLabels(faction);
-      showToast({ eyebrow: L.name, title: fixParticles(`${L.tickets.raid}이(가) 없습니다`), meta: '월요일 05:00 에 채움 · 상점 기타 탭' }, 0, 1800);
+      showToast({ eyebrow: L.name, title: fixParticles(`${L.tickets.raid}이(가) 없습니다`), meta: `월요일 05:00 에 채움 · ${marketOf(faction).props.wanderer}` }, 0, 1800);
       return;
     }
     if (testOn) testRefillSpecial(s0);
@@ -105,6 +106,7 @@ export function installSpecial(ctx: AppCtx): void {
       pet: petsUnlocked(s0) ? carriedPet(s0.shared.pets) : null,
       pet2: carriedPetsOf(s0).pet2,
       hpFraction: 1, // 특수던전 = 체력 가득으로 시작 (판끼리는 이어 간다)
+      care: { weak: false, tired: false, ...battleCareOf(s0) }, // 빈사: 체력 10%·속도 절반 — 다른 원정 밖 전투와 같게 (GDD 3절)
       raid: { road: e.def.road, bossId: e.boss.id, ra: raidDiffRA(e, star) },
     });
     raidRuns.set(exp, { entry: e, star, practice, battles: [] });
@@ -147,7 +149,7 @@ export function installSpecial(ctx: AppCtx): void {
     const practice = !!run.practice;
     if (!practice && !enterSpecial(s0, run.mode, run.target)) {
       const L = specialDungeonLabels(faction);
-      showToast({ eyebrow: L.name, title: fixParticles(`${L.tickets[run.mode]}이(가) 없습니다`), meta: run.mode === 'daily' ? '매일 05:00 에 채움 · 상점 기타 탭' : '월요일 05:00 에 채움 · 상점 기타 탭' }, 0, 1800);
+      showToast({ eyebrow: L.name, title: fixParticles(`${L.tickets[run.mode]}이(가) 없습니다`), meta: `${run.mode === 'daily' ? '매일' : '월요일'} 05:00 에 채움 · ${marketOf(faction).props.wanderer}` }, 0, 1800);
       return;
     }
     if (testOn) testRefillSpecial(s0); // 테스트 칸은 입장권을 쓰지 않는다 (C.457: 깨고 나오면 [이번 주 끝]으로 잠겨 진행이 막혔다)
@@ -165,6 +167,13 @@ export function installSpecial(ctx: AppCtx): void {
       ctx.persist();
       return res;
     };
+    /** 한 판 정산 — 판정 순간 한 번 (C.510 과 같은 규칙): 판 기록·도감, 마지막 판이면 보상까지. 더 싸울 판이 있으면 null */
+    const decide = settleOnce((st: CombatState) => {
+      if (!practice) recordSpecialBattle(s0, st); // 연습은 판 기록·적 도감 없음
+      done.push(st);
+      if (st.status === 'won' && done.length < enemies.length) { ctx.persist(); return null; }
+      return settle(false);
+    });
     const fight = (i: number, hp: number, first: boolean): void => {
       const e = {
         id: 'special-battle', locked: true,
@@ -183,15 +192,10 @@ export function installSpecial(ctx: AppCtx): void {
             ...(bossId ? { boss: { eyebrow: '보스' }, enter: true } : {}),
             bg: specialSceneBg(bgKey ?? faction.arenaBg),
             onQuit: () => { settle(true); nav.pop(); },
+            onDecided: decide,
             onEnd: (st) => {
-              if (!practice) recordSpecialBattle(s0, st); // 연습은 판 기록·적 도감 없음
-              done.push(st);
-              if (st.status === 'won' && i < enemies.length - 1) {
-                ctx.persist();
-                fight(i + 1, hpFractionAfter(st), false);
-                return;
-              }
-              const res = settle(false)!;
+              const res = decide(st);
+              if (!res) return fight(i + 1, hpFractionAfter(st), false);
               nav.replace({
                 id: 'special-result', locked: true,
                 render: () => {
@@ -276,6 +280,12 @@ export function installSpecial(ctx: AppCtx): void {
     const floor = f.final ? { ...f, enemy: { ...f.enemy, name: { '*': towerLabels(faction).finalBossName } } } : f;
     const s = createTowerCombat(floor, params, Math.floor(Math.random() * 2 ** 32));
     setBgm(f.bossId ? 'boss' : f.kind === 'elite' ? 'elite' : 'battle');
+    const decide = settleOnce((done: CombatState) => {
+      const start = { ...s0.evolution.ev }; // 결과 노력치 칩 (GDD 217장 3) — 탑은 지금 노력치를 주지 않아 보통 칩 없음
+      const res = recordTowerBattle(s0, f, done);
+      ctx.persist();
+      return { res, evRow: { start, end: { ...s0.evolution.ev } } };
+    });
     battleView(root, faction, s, {
       ...battleItemOpts(s0, s),
       tierIndex: artTierIndexOf(s0),
@@ -286,11 +296,9 @@ export function installSpecial(ctx: AppCtx): void {
       ...(towerTicketDrop(f, s.seed) ? { winRewards: rewardItemsOf(faction, ctx.save, [{ kind: 'ticket', n: 1 }]) } : {}), // 강적·보스 층 수련권 (GDD 216장 1) — recordTowerBattle 과 같은 굴림
       bg: towerSceneBg(faction, f),
       onQuit: () => nav.pop(),
+      onDecided: decide,
       onEnd: (done) => {
-        const ev0 = { ...s0.evolution.ev }; // 결과 노력치 칩 (GDD 217장 3) — 탑은 지금 노력치를 주지 않아 보통 칩 없음
-        const res = recordTowerBattle(s0, f, done);
-        const evRow = { start: ev0, end: { ...s0.evolution.ev } };
-        ctx.persist();
+        const { res, evRow } = decide(done);
         nav.replace({
           id: 'tower-result', locked: true,
           render: () => {

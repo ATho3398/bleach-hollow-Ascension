@@ -121,7 +121,3 @@ export function rollEvBook(source: 'bossRush' | 'raid', rand: () => number): str
   return evBookId(stat);
 }
 
-/** 우라하라 '노력치 책' 품목: 무작위 책 1권 (능력치 무작위) */
-export function randomEvBook(rand: () => number): string {
-  return evBookId(STAT_IDS[Math.min(STAT_IDS.length - 1, Math.floor(rand() * STAT_IDS.length))]!);
-}

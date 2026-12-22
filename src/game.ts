@@ -90,7 +90,8 @@ import { settleMatFinds } from './smith';
 import { getMazeDungeon } from './data/maze';
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 145; // C.941 (GDD 9-1·11-3 v6.658): 장비 능력치 줄 = 내 능력치의 % · 단 칭호 칸(titleWorn, 선택). 144 → 145 변환 SAVE_MIGRATIONS[144](migratePercentGear)
+export const SAVE_FORMAT_VERSION = 146; // C.943 (GDD 7-14·11-2): 번호 쟁탈전 싸우는 중 표시 rank.pending(상대·시드·소모품) · 원정 중간 저장 battleEntry.used·charges(소모품 사용 횟수) — 모두 선택 칸. 145 → 146 변환 SAVE_MIGRATIONS[145](할 일 없음)
+// 이전: SAVE_FORMAT_VERSION = 145; // C.941 (GDD 9-1·11-3 v6.658): 장비 능력치 줄 = 내 능력치의 % · 단 칭호 칸(titleWorn, 선택). 144 → 145 변환 SAVE_MIGRATIONS[144](migratePercentGear)
 // 이전: SAVE_FORMAT_VERSION = 144; // C.936 (GDD 16-4 v6.654): 필드 모양은 그대로 — 문서 한도를 넘는 클라우드 슬롯은 조각 문서를 가리킨다(cloudParts `bhp1:`). 옛 앱이 '더 새 버전' 으로 막히게 번호만. 143 → 144 변환 SAVE_MIGRATIONS[143](할 일 없음)
 // 이전: SAVE_FORMAT_VERSION = 143; // C.934 (GDD 16-4 v6.652): 필드 모양은 그대로 — 클라우드 슬롯 원문을 묶어 올린다(cloudPack `bhz1:`). 묶은 꼴을 모르는 옛 앱이 '더 새 버전' 으로 막히게 번호만 올렸다. 142 → 143 변환 SAVE_MIGRATIONS[142](할 일 없음)
 // 이전: SAVE_FORMAT_VERSION = 142; // C.919 (GDD 4절 v6.635): 특식 잔칫상(feast) 삭제. 141 → 142 변환 SAVE_MIGRATIONS[141](가진 잔칫상·받을 보상·진행 중 원정의 잔칫상 → 영력 차(tonic) 같은 개수, 런 로그는 그대로)
@@ -803,6 +804,7 @@ export function performRevive(save: SaveData, nowMs: number = Date.now()): Reviv
     if (STAT_IDS.some((id) => free[id] > 0)) evolution.evFree = free;
   }
   if (prev.carry) evolution.carry = { ...prev.carry };
+  if (prev.evCapBonus !== undefined) evolution.evCapBonus = prev.evCapBonus; // 환생으로 오른 노력치 상한은 부활해도 유지 (GDD 3-6)
   if (prev.abilities) evolution.abilities = cloneLoadout(prev.abilities); // 보유 특성은 부활해도 남는다 (GDD 126-1 수정 1)
   save.evolution = evolution;
   syncTrackFormMain(save); // 퇴화하면 1번 칸 잠금이 풀린다 (C.798)
@@ -1007,7 +1009,7 @@ export function newTrack(factionId: string, nowMs: number = Date.now(), seedSalt
   };
 }
 
-/** 이 트랙이 닿아 본 최고 단계(tierIndex): 지금 단계·진화 기록·환생(5단계에서만 한다) (GDD 32-1 8번 마이그레이션·★ 열림) */
+/** 이 트랙이 닿아 본 최고 단계(tierIndex): 지금 단계·진화 기록·환생(4단계에서만 한다) (GDD 32-1 8번 마이그레이션·★ 열림) */
 export function maxTierReached(t: Pick<SaveData, 'evolution' | 'runLog' | 'rebirth'>): number {
   let best = t.evolution?.tierIndex ?? 0;
   for (const e of t.runLog?.tiers?.evolutions ?? []) if (typeof e.toTier === 'number' && e.toTier > best) best = e.toTier;
@@ -1307,7 +1309,7 @@ export function fusionInputOf(t: Pick<SaveData, 'evolution' | 'rebirth' | 'facti
   return { rebirths: t.rebirth.count, hidden: form?.hidden === true, elements: playerElementsOf(t.evolution), category: (form ? formCategoryOf(form, t.factionId) : undefined) ?? 'mixed' };
 }
 
-export type FusionBlock = 'tab' | 'resonance' | 'tracks' | 'develop' | 'rank' | 'expedition' | 'owned';
+export type FusionBlock = 'tab' | 'resonance' | 'tracks' | 'develop' | 'rank' | 'expedition' | 'dead' | 'owned';
 
 /** 합체할 수 있나 (GDD 12-4): 공명 + 붕옥 개발 100% + 모든 트랙 등급 1위 + 원정 중간 저장 없음 + 두 캐릭터 분류 조합의 초월자 미보유. 막힌 이유를 모두 돌려준다 */
 export function fusionGate(save: SaveData): { ok: boolean; missing: FusionBlock[] } {
@@ -1320,6 +1322,7 @@ export function fusionGate(save: SaveData): { ok: boolean; missing: FusionBlock[
   if (HOGYOKU_TRACK_IDS.some((id) => (h.tracks[id] ?? 0) < BALANCE.provisional.hogyoku.trackMax)) missing.push('develop');
   if (!tracks.every(trackIsTopRank)) missing.push('rank');
   if (tracks.some((t) => t.activeExpedition != null)) missing.push('expedition');
+  if (tracks.some((t) => t.nest.dead)) missing.push('dead'); // 사망하면 [부활]만 할 수 있다 (GDD 3-6)
   // 두 캐릭터 분류 조합의 초월자를 이미 가졌으면 막힘 (GDD 12-4 v6.037 — 다른 분류로 키워야 한다)
   const def = transcendentForPair(tracks.map(fusionInputOf));
   if (def && save.transcendentDex.some((x) => x.id === def.id)) missing.push('owned');
@@ -1817,7 +1820,7 @@ export function meetWanderer(save: SaveData, exp: Pick<ExpeditionState, 'seed' |
   const skip = (id: string): boolean => {
     const w = getWandererItem(id);
     if (w?.kind === 'pet') return !petsOpen || (w.item !== undefined && (save.shared.pets.owned[w.item] !== undefined || !getFaction(save.factionId).pets.includes(w.item)));
-    if (w?.kind === 'rareTile' && w.item) return !rarePool.includes(w.item);
+    if (w?.kind === 'rareTile') return !save.tiles.unlocked || (w.item !== undefined && !rarePool.includes(w.item)); // 타일 해금 전에는 안 나온다 (GDD 5-5)
     // 장비·무기 해금 전에는 그 품목이 목록에 안 나온다 (C.840, GDD 10-2 — 장비 = 장비 품목 · 무기 = 각인석·제련석, 따로 판정)
     if (w?.kind === 'gear') return !gearOpen;
     if (w?.kind === 'engrave' || w?.kind === 'refine') return !weaponOpen;
@@ -2082,8 +2085,11 @@ export function settleIdle(save: SaveData, nowMs: number = Date.now(), rand: () 
 /** 모험 보스전 정산 (GDD 37장 4·6번 → C.734 스토리 모험 끝방 보스): 이기면 보스 도감 처치 수 +1, 런 로그 bossBattles 에 source "free"·원정 ★.
  *  보스 첫 처치(도감 처치 0 → 1)면 영옥 boss.reward.firstJade (옛 스토리 보스 첫 처치 영옥을 옮김). 칭호(보스 처치)는 칭호 평가가 런 로그로 준다 */
 export function settleFreeBoss(save: SaveData, exp: ExpeditionState, nowMs: number = Date.now()): void {
-  const br = exp.freeBoss?.result;
-  if (!br) return;
+  // 무한 모험은 바퀴마다 보스를 만난다 — 지난 바퀴 몫(past)까지 만난 순서대로 모두
+  for (const br of [...(exp.freeBoss?.past ?? []), ...(exp.freeBoss?.result ? [exp.freeBoss.result] : [])]) settleBossResult(save, exp, br, nowMs);
+}
+
+function settleBossResult(save: SaveData, exp: ExpeditionState, br: NonNullable<NonNullable<ExpeditionState['freeBoss']>['result']>, nowMs: number): void {
   const dex = save.bossDex[br.bossId];
   const firstKill = br.won && !dex;
   if (br.won) save.bossDex[br.bossId] = { kills: (dex?.kills ?? 0) + 1, firstAt: dex?.firstAt ?? nowMs };
@@ -2197,7 +2203,10 @@ export function markBattleEntry(save: Pick<SaveData, 'shared'>, exp: ExpeditionS
   if (exp.phase !== 'battle' || !exp.pending) return false;
   if (exp.battleEntry?.seed === exp.pending.seed) return false;
   const itemId = save.shared.battleItem ?? null;
-  exp.battleEntry = { seed: exp.pending.seed, itemId, itemCount: itemId ? save.shared.items[itemId] ?? 0 : 0 };
+  exp.battleEntry = {
+    seed: exp.pending.seed, itemId, itemCount: itemId ? save.shared.items[itemId] ?? 0 : 0,
+    used: exp.lapItems?.length ?? 0, ...(exp.branch ? { charges: exp.branch.itemCharges } : {}),
+  };
   return true;
 }
 
@@ -2211,6 +2220,8 @@ export function restoreBattleEntry(save: Pick<SaveData, 'shared'>, exp: Expediti
     else delete save.shared.items[e.itemId];
   }
   save.shared.battleItem = e.itemId;
+  if (e.used !== undefined && exp.lapItems) exp.lapItems.length = Math.min(exp.lapItems.length, e.used);
+  if (e.charges !== undefined && exp.branch) exp.branch.itemCharges = e.charges;
   return changed ? e.itemId : null;
 }
 
@@ -2439,6 +2450,30 @@ export function rankChallenge(save: SaveData): ReturnType<typeof canChallenge> {
   return canChallenge(save.rank, save.evolution.tierIndex, runsCompleted(save));
 }
 
+/** 번호 쟁탈전에 들어간다: 싸우는 중 표시를 남기고 전투 시드를 준다. 도중에 껐다 다시 온 도전이면 그때 시드 그대로 */
+export function beginRankBattle(save: SaveData, opponentId: string, seed: number): number {
+  const p = save.rank.pending;
+  if (p?.opponentId === opponentId) return p.seed;
+  const itemId = save.shared.battleItem ?? null;
+  save.rank.pending = { opponentId, seed, itemId, itemCount: itemId ? save.shared.items[itemId] ?? 0 : 0 };
+  return seed;
+}
+
+/** 쟁탈전 도중 껐다 켰으면 다시 싸울 상대 id (소모품은 들어가기 직전으로 되돌린다). 아니면 null — 더는 도전할 수 없는 표시는 지운다 */
+export function resumeRankBattle(save: SaveData): string | null {
+  const p = save.rank.pending;
+  if (!p) return null;
+  const c = rankChallenge(save);
+  if (save.nest.dead || !c.ok || c.opponentId !== p.opponentId) {
+    delete save.rank.pending;
+    return null;
+  }
+  if (p.itemId !== null && p.itemCount > 0) save.shared.items[p.itemId] = p.itemCount;
+  save.shared.battleItem = p.itemId;
+  (save.runLog.battleRestarts ??= []).push({ at: Date.now(), factionId: save.factionId, runId: 0, lap: 0, cell: 0, enemyId: p.opponentId }); // 원정 밖 = runId 0
+  return p.opponentId;
+}
+
 /** 등급전 결과를 세이브에 반영한다: 사다리(번호 뺏기/한 칸 하락)·등급 이력, 전투 기록(enemyClass 'rank')과 등급전 기록을 런 로그에,
  *  이기면 영혼 결정 +3. 도전 가능 여부는 부르는 쪽이 rankChallenge 로 먼저 본다 */
 /** quit = 일시정지 [그만두기]로 나옴 (GDD 7절 '모든 전투에 복귀', provisional): 패배로 치되 사망 판정 없음 — 빈사여도 죽지 않는다 */
@@ -2446,6 +2481,7 @@ export function recordRankBattle(save: SaveData, s: CombatState, nowMs: number =
   const won = s.status === 'won';
   const runs = runsCompleted(save);
   const r = applyChallenge(save.rank, won, runs, nowMs);
+  delete save.rank.pending;
   const battle = buildBattleRecord(s, { factionId: save.factionId, tierIndex: save.evolution.tierIndex });
   battle.enemyClass = 'rank'; // 강적 처치 수(칭호·히든)에 섞이지 않게
   save.runLog.battles.push(battle);
@@ -2801,13 +2837,15 @@ export function recordTraining(save: SaveData, game: TrainingGameId, won: boolea
 /** 환생 결과 (화면이 연출·안내에 쓴다) */
 export type RebirthResult =
   | { ok: true; record: RebirthRecord; jade: number }
-  | { ok: false; reason: 'tier' | 'expedition' };
+  | { ok: false; reason: 'tier' | 'expedition' | 'track' | 'dead' };
 
-/** 환생 (GDD 22-1·22-7): 5단계 이상에서 둥지로부터. 되돌릴 수 없다 — 자동 백업(24-5 stashSlot 'rebirth')은 부르는 쪽(화면)이 먼저 한다.
+/** 환생 (GDD 22-1·22-7): 4단계에서 둥지로부터. 되돌릴 수 없다 — 자동 백업(24-5 stashSlot 'rebirth')은 부르는 쪽(화면)이 먼저 한다.
  *  초기화: 단계·진화체·경로·걸음·등급 사다리(번호·전적)·노력치(10% 누적 계승)·리스크 0·허기·컨디션 기본값·원정 중간 저장.
  *  남김: 흡수한 블록·속성 강화 전부(C.866), 도감·칭호, 등급 이력, 수련(완료·수련치·수련권), 공유 자원(먹이·골드·영옥·영혼 결정), 타일, 스킨, 런 로그.
  *  보상: 첫 환생만 영옥 10 (튜토리얼 first-rebirth 는 다음 저장 때 claimTutorialGoals 가 준다) */
 export function performRebirth(save: SaveData, nowMs: number = Date.now()): RebirthResult {
+  if (!trackRulesOf(save).rebirth) return { ok: false, reason: 'track' }; // 환생 없는 트랙 (초월자)
+  if (save.nest.dead) return { ok: false, reason: 'dead' }; // 사망하면 [부활]만 할 수 있다 (GDD 3-6)
   if (!canRebirth(save.evolution)) return { ok: false, reason: 'tier' };
   if (save.activeExpedition != null) return { ok: false, reason: 'expedition' };
   const kept = inheritableTraits(save.build);
@@ -3357,6 +3395,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   143: () => {},
   // 144 → 145 (C.941, GDD 9-1 v6.658): 장비 능력치 줄 = 내 능력치의 % — 노말~영웅은 같은 종류·등급 범위의 가운데 값으로. 전설은 줄마다 굴린 위치(q)를 그대로 두고 값만 새 범위로(sanitizeGear). 단 칭호 칸은 없으면 안 단 것
   144: (save) => migratePercentGear(save),
+  // 145 → 146: rank.pending·battleEntry 새 칸은 선택 칸 — 옛 세이브는 없는 그대로
+  145: () => {},
   133: (save) => forEachTrack(save, (t) => { if (isRec(t.build) && Array.isArray(t.build.slots) && Array.isArray(t.build.owned) && isRec(t.evolution)) syncTrackFormMain(t); }), // C.798 메인 블록 1번 칸
 };
 

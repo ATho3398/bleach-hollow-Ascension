@@ -151,7 +151,8 @@ export function setupPause(ctx: ExpeditionCtx): void {
   function stopAuto(): void {
     if (!exp.branch?.auto) return;
     setBranchAuto(exp, false);
-    if (exp.phase === 'nest-choice' || exp.phase === 'event') clock.cancel(); // 걸어 둔 자동 고르기를 지운다 — 창이 떠서 사람이 고른다 (C.732)
+    // 보물 상자 연출(다가옴·때리기·열림)은 같은 시계로 이어진다 — 지우면 결과 창이 영영 안 뜬다. 결과 창이 뜬 뒤에만 지운다
+    if (exp.phase === 'nest-choice' || (exp.phase === 'event' && (ctx.chest === null || ctx.chest === 'result'))) clock.cancel(); // 걸어 둔 자동 고르기를 지운다 — 창이 떠서 사람이 고른다 (C.732)
     h.onSave();
     ctx.render();
   }

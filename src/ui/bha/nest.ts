@@ -8,9 +8,9 @@ import { STAT_IDS, type StatId, type Stats, type TerrainTileDef } from '../../da
 import { STAT_DISPLAY_NOTE, evNum } from '../../statDisplay';
 import { statName } from '../../data/elements';
 import { BALANCE } from '../../config/balance';
-import { button, el, icon, meter } from './dom';
+import { el, icon, meter } from './dom';
 import { getOverlayHost } from './overlayHost';
-import { NEST_ACTIONS, type FactionConfig, type NestAction } from '../../engine/faction';
+import { type FactionConfig } from '../../engine/faction';
 
 /** 능력치 절대 상한 (GDD 22-1) */
 const STAT_MAX = BALANCE.provisional.stats.statMax;
@@ -24,24 +24,6 @@ const TILE_KIND: Record<string, { cls: string; icon: string }> = {
   combo: { cls: 'env', icon: 'i-tile-combo' },
 };
 export const tileKindOf = (t: Pick<TerrainTileDef, 'kind'>) => TILE_KIND[t.kind] ?? TILE_KIND.environment!;
-
-/** 돌보기 3버튼: 이름은 종족 설정, 아래 작은 글씨는 효과 */
-export function careButtons(faction: FactionConfig, onAct: (a: NestAction) => void): HTMLElement {
-  const meta: Record<NestAction, { icon: string; cls: string; sub: string }> = {
-    feed: { icon: 'i-care-feed', cls: 'feed', sub: `${faction.fullnessName} +` },
-    sleep: { icon: 'i-care-sleep', cls: 'sleep', sub: '컨디션 +' },
-    pet: { icon: 'i-care-pet', cls: 'pet', sub: '컨디션 +' }, // 옛 영압 안정도 + (C.391 삭제) — 쓰다듬기는 컨디션을 올린다
-  };
-  const root = el('div', 'bha-care');
-  for (const a of NEST_ACTIONS) {
-    const b = el('button', `bha-care__btn bha-care__btn--${meta[a].cls}`);
-    b.type = 'button';
-    b.append(icon(meta[a].icon), el('span', '', faction.nestActions[a]), el('small', '', meta[a].sub));
-    b.onclick = () => onAct(a);
-    root.append(b);
-  }
-  return root;
-}
 
 export interface StatusOpts {
   hunger: number;
@@ -138,26 +120,6 @@ export interface DeckRowOpts {
   provisional?: boolean;
   onMinus: () => void;
   onPlus: () => void;
-}
-
-/** 덱 행: 타일 아이콘(색) · 이름·효과·보유 · −/수량/+ */
-export function deckRow(o: DeckRowOpts): HTMLElement {
-  const kind = tileKindOf(o.tile);
-  const row = el('div', o.count === 0 ? 'bha-deckrow is-zero' : 'bha-deckrow');
-  row.style.setProperty('--tile', `var(--bha-tile-${kind.cls})`);
-  const ic = el('span', 'bha-deckrow__icon');
-  ic.append(icon(kind.icon));
-  const name = el('span', 'bha-deckrow__name', o.name);
-  const desc = el('span', 'bha-deckrow__desc');
-  desc.append(`${o.hint} · `, el('span', 'bha-deckrow__own', `보유 ${o.owned}`));
-  const main = el('span', 'bha-deckrow__main');
-  main.append(name, desc);
-  const step = el('span', 'bha-deckrow__stepper');
-  const minus = button({ iconOnly: true, label: `${o.name} 빼기`, icon: 'i-minus', disabled: o.count === 0, onClick: o.onMinus });
-  const plus = button({ iconOnly: true, label: `${o.name} 더하기`, icon: 'i-plus', disabled: !o.canAdd, onClick: o.onPlus });
-  step.append(minus, el('span', 'bha-deckrow__count', String(o.count)), plus);
-  row.append(ic, main, step);
-  return row;
 }
 
 /** 한 번에 보이는 토스트 수. 나머지는 자리가 나는 대로 차례로 (GDD 43장 1번 → 100장 #4: 1개 → 119장 6: 위에서 아래로 3개까지 쌓임) */

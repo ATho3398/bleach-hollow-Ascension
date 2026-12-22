@@ -90,9 +90,6 @@
 .bha-mddetail__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--bha-sp-3) var(--bha-sp-4); }
 .bha-mddetail__title { margin: 0; font-family: var(--bha-font-display); font-weight: var(--bha-fw-heavy); font-size: var(--bha-fs-lg); line-height: 1.25; }
 .bha-mddetail__body { margin: 0; font-size: var(--bha-fs-sm); line-height: 1.5; color: var(--bha-text-2); }
-.bha-mdhint { display: flex; flex-direction: column; align-items: center; gap: var(--bha-sp-3); padding: var(--bha-sp-6) 0; text-align: center; color: var(--bha-text-3); }
-.bha-mdhint .bha-icon { width: 32px; height: 32px; }
-.bha-mdhint small { font-size: var(--bha-fs-xs); }
 
 /* ── 설정 줄 (S16, C.290 → C.296 공용): 같은 44px 줄 = 이름 + 한 줄 설명 | 오른쪽 조작. 볼록한 면(bg-1 + 밝은 윗선), 초점은 줄 전체 테두리(.bha-sel) ── */
 .bha-setrow {

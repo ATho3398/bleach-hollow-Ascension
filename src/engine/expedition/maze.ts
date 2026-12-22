@@ -637,17 +637,3 @@ export function mazeStepsToGoal(m: Pick<Maze, 'cells' | 'start' | 'goal'>, from:
   return mazeLengthRange({ cells: m.cells, start: from, goal: m.goal });
 }
 
-/** 갈래마다 강적 (v6.430) 검사: 갈래 구간이 eliteBranchMinLen 칸 이상인데 강적이 없으면 오류. 빈 목록 = 통과 */
-export function mazeBranchEliteErrors(m: Pick<Maze, 'cells' | 'goal'>, rules: MazeRules = mazeRules()): string[] {
-  const minLen = rules.eliteBranchMinLen ?? 0;
-  const errs: string[] = [];
-  if (minLen <= 0) return errs;
-  for (const c of Object.values(m.cells)) {
-    if (c.next.length < 2) continue;
-    for (const n of c.next) {
-      const seg = mazeSegment(m, n).filter((id) => id !== m.goal);
-      if (seg.length >= minLen && !seg.some((id) => m.cells[id]!.kind === 'elite')) errs.push(`강적 없는 갈래 ${c.id}→${n}`);
-    }
-  }
-  return errs;
-}

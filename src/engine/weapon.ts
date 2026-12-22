@@ -17,7 +17,6 @@ export type WeaponPart = (typeof WEAPON_PARTS)[number];
 /** 무기 화면 자리 4개 = 강화 부위 3 + 각인 칸 (이름 = 종족 설정 weaponParts) */
 export const WEAPON_SPOTS = [...WEAPON_PARTS, 'engrave'] as const;
 export type WeaponSpot = (typeof WEAPON_SPOTS)[number];
-export const isWeaponPart = (v: unknown): v is WeaponPart => typeof v === 'string' && (WEAPON_PARTS as readonly string[]).includes(v);
 
 /** 트랙 칸 weapon (세이브 형식 105 → 132): 부위 3개 강화 단계(0~maxLevel) + 각인 칸(늘 engraveSlots 칸, 빈 칸 null) */
 export interface WeaponState {

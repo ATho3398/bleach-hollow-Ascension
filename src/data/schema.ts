@@ -336,7 +336,6 @@ export interface ComboDef {
  */
 export const FORM_KINDS = ['base', 'element', 'arrancar', 'fusion', 'complete', 'fail', 'passage', 'awakened', 'frenzy', 'restraint', 'stable', 'hunter', 'void'] as const;
 export type FormKind = (typeof FORM_KINDS)[number];
-export const HIDDEN_FORM_KINDS: readonly FormKind[] = ['fusion', 'complete', 'fail', 'passage', 'awakened', 'frenzy', 'restraint', 'stable', 'hunter', 'void'];
 
 export interface FormLabel {
   kind: FormKind;

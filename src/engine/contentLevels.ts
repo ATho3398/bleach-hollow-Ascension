@@ -25,10 +25,6 @@ export type ContentDiff = (typeof CONTENT_DIFFS)[number];
 export function contentDiffOf(n: number): ContentDiff {
   return CONTENT_DIFFS[Math.round(n) - 1] ?? 'normal';
 }
-/** 난이도 이름 → 번호(1~3) */
-export function contentDiffNo(d: ContentDiff): number {
-  return CONTENT_DIFFS.indexOf(d) + 1;
-}
 
 /** 난이도 배율을 R·A 에 입힌다 (A > 1 이면 A 도 같은 배율, 1 아래로는 안 내려감) */
 export function scaleRA(ra: RA, d: ContentDiff): RA {

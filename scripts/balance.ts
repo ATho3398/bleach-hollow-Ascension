@@ -828,6 +828,7 @@ if (want('rebirth')) {
   ready.forEach((save, i) => {
     for (let life = 1; life <= 3; life++) {
       const st = (lives[life] ??= { runs: [], defeats: [], carry: [], cap: [], reborn: 0 });
+      Object.assign(save.nest, { dead: false, collapsed: false }); // 이 봇은 돌봄(빈사·사망)을 안 본다 — 사망하면 환생이 막히므로(GDD 3-6) 치료한 몸으로
       if (!performRebirth(save, 0).ok) break;
       st.carry.push(Object.values(save.evolution.carry ?? {}).reduce((a, b) => a + b, 0));
       st.cap.push(save.evolution.evCapBonus ?? 0);

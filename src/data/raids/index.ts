@@ -35,6 +35,3 @@ function parseRaid(r: unknown): RaidDef {
 
 export const RAIDS: readonly RaidDef[] = (raw as { raids: unknown[] }).raids.map(parseRaid);
 
-export function getRaid(id: string): RaidDef | undefined {
-  return RAIDS.find((r) => r.id === id);
-}

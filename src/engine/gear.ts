@@ -289,8 +289,6 @@ export function legendOptGradeRanges(kind: GearKind, key: string): { grade: Gear
     grade, min: legendOptLines(kind, { key, q: edges[i]!, up: 0 }), max: legendOptLines(kind, { key, q: edges[i + 1]!, up: 0 }),
   }));
 }
-/** 색 구간 경계 (0~1) — 상세 정보 막대 */
-export const legendOptCuts = (): readonly number[] => LO().cuts;
 /** 줄 강화 상한 */
 export const legendOptMaxUp = (): number => LO().maxUp;
 

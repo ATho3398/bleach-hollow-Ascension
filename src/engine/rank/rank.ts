@@ -32,6 +32,15 @@ export interface RankState {
   wins: number;
   losses: number;
   history: RankHistory;
+  /** 싸우는 중인 도전 (끝나면 지운다): 도중에 껐다 켜면 이 상대와 같은 시드로 처음부터 — 소모품은 들어가기 직전 개수로 */
+  pending?: RankPending;
+}
+
+export interface RankPending {
+  opponentId: string;
+  seed: number;
+  itemId: string | null;
+  itemCount: number;
 }
 
 export function newRankHistory(): RankHistory {
@@ -141,7 +150,11 @@ export function sanitizeRankState(raw: unknown): RankState {
   const best = typeof h.best === 'number' && h.best >= 1 && h.best <= RANK_COUNT ? h.best : null;
   const lostTo: Record<string, number> = {};
   for (const [k, v] of Object.entries(r.lostTo ?? {})) if (known.has(k) && typeof v === 'number') lostTo[k] = v;
+  const p = r.pending;
+  const pending = typeof p === 'object' && p !== null && known.has(p.opponentId) && Number.isInteger(p.seed) && (p.itemId === null || typeof p.itemId === 'string') && Number.isInteger(p.itemCount) && p.itemCount >= 0
+    ? { opponentId: p.opponentId, seed: p.seed, itemId: p.itemId, itemCount: p.itemCount } : null;
   return {
+    ...(pending ? { pending } : {}),
     ladder,
     lostTo,
     wins: typeof r.wins === 'number' ? r.wins : 0,

@@ -33,5 +33,3 @@ export const FRAME_V2 = {
   basic: { w: 844, h: 390, lcdX: 99, lcdY: 15 },
 } as const;
 
-/** 그림 픽셀 → 논리 px */
-export const artToLogical = (px: number): number => Math.round((px / FRAME_V2.scale) * 100) / 100;

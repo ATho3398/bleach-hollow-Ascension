@@ -477,12 +477,6 @@ export function useTraitReset(save: SaveData, id: string, nowMs: number = Date.n
   return { ok: true, id };
 }
 
-/** 노력치 품목을 얻는다 (보스전·토벌전 보상·우라하라): 가방에 쌓고 런 로그 evItems 'gain' */
-export function gainEvItem(save: SaveData, id: string, source: 'bossRush' | 'raid' | 'wanderer', nowMs: number, n = 1): void {
-  save.shared.items[id] = (save.shared.items[id] ?? 0) + n;
-  (save.runLog.evItems ??= []).push({ at: nowMs, factionId: save.factionId, kind: 'gain', itemId: id, source, count: n });
-}
-
 /** 약 상태 이름 (GDD 102장, 두 종족 공통) */
 export function medicineStatusName(c: MedicineCure): string {
   return c === 'collapsed' ? CARE_STATUS_NAMES.collapsed : c === 'weak' ? CARE_STATUS_NAMES.weak : CARE_STATUS_NAMES.tired;

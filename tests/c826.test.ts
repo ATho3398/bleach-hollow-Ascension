@@ -75,8 +75,8 @@ describe('전투 종류 목록 전체: 일시정지 창에 복귀', () => {
 
 describe('새로 넣은 복귀', () => {
   it('번호 쟁탈전·아란칼화 = 패배와 같게 (provisional) — forfeitCombat 뒤 같은 결과 처리', () => {
-    expect(fnBody('runRankBattle')).toContain('onQuit: () => { forfeitCombat(s); onRankEnd(s, true); },');
-    expect(fnBody('runAscensionBattle')).toContain('onQuit: () => { forfeitCombat(s); onAscensionEnd(s, true); },');
+    expect(fnBody('runRankBattle')).toContain('onQuit: () => { forfeitCombat(s); quit = true; onRankEnd(s); },');
+    expect(fnBody('runAscensionBattle')).toContain('onQuit: () => { forfeitCombat(s); quit = true; onAscensionEnd(s); },');
     expect(BATTLE_MODES.filter((m) => m.provisional).map((m) => m.id)).toEqual(['rank', 'ascension']);
     const enemy = ENEMIES.find((e) => e.class === 'normal' && !e.testOnly)!;
     const s = createCombat(7, { enemy });

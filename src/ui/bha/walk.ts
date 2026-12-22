@@ -3,7 +3,7 @@
 import type { ExpeditionPhase } from '../../engine/expedition';
 import type { ArtUrls } from '../../data/art/manifest';
 import { bindAnim, type AnimPlayer } from './animPlayer';
-import { el, emptyArtMark, icon } from './dom';
+import { el, emptyArtMark } from './dom';
 import { sceneBgEl } from './sceneBg';
 import { faceWalkDirection, setPetWalking } from './pet';
 import type { SceneBg } from '../../data/art/backgrounds';
@@ -92,9 +92,3 @@ export function walkState(phase: ExpeditionPhase, paused: boolean): { label: str
   return { label: '걷는 중', icon: 'i-play' };
 }
 
-export function walkStateTag(phase: ExpeditionPhase, paused: boolean): HTMLElement {
-  const st = walkState(phase, paused);
-  const t = el('span', 'bha-walk__state');
-  t.append(icon(st.icon), st.label);
-  return t;
-}

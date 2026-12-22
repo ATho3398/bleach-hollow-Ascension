@@ -8,7 +8,7 @@ import { FACTIONS, getFaction } from '../data/factions';
 import { formName, tryGetForm } from '../data/evolution';
 import { JADE_NAME, TRADE_CURRENCY_NAME } from '../data/economy';
 import { HOGYOKU_MATERIAL_NAMES, HOGYOKU_MATERIAL_ONLY_AT, HOGYOKU_MATERIAL_SOURCE, HOGYOKU_STAGE_NAMES, HOGYOKU_STEP_NAMES, HOGYOKU_TRACK_NAMES, ATTACK_CATEGORY_WORDS, transcendentComboText } from '../data/hogyoku';
-import { HOGYOKU_TRACK_IDS, trackCostSum, type HogyokuCost, type HogyokuTrackId } from '../engine/transcend';
+import { HOGYOKU_TRACK_IDS, trackCostSum, type HogyokuTrackId } from '../engine/transcend';
 import { materialHave } from '../engine/hogyokuMaterials';
 import { bulkEnhanceDialog } from './bha/bulkEnhance';
 import { costChip, enhanceInfoBox, openEnhancePopup, stepBox, zoomIcon, type EnhancePopup } from './bha/enhancePopup';
@@ -17,7 +17,7 @@ import { roomOf, type FactionConfig } from '../engine/faction';
 import { currentStats, effectiveCarry, formDisplayName, refStatOf } from '../engine/evolution';
 import type { FusionRecord } from '../engine/runLog';
 import type { AttackCategory } from '../data/schema';
-import { characterTracks, artSkinOf, artTierIndexOf, developAll, developGate, developReach, type DevelopToResult, hogyokuPercent, fusionGate, fusionInputOf, fusionPreview, statBonusOf, hogyokuDamageOfSave, trackIsTopRank, type DevelopBlock, type FusionBlock, type SaveData, type TrackKey } from '../game';
+import { characterTracks, artSkinOf, artTierIndexOf, developGate, developReach, type DevelopToResult, hogyokuPercent, fusionGate, fusionInputOf, fusionPreview, statBonusOf, hogyokuDamageOfSave, trackIsTopRank, type DevelopBlock, type FusionBlock, type SaveData, type TrackKey } from '../game';
 import { rankOf } from '../engine/rank';
 import { button, chip, h, icon, mountApp, notice, panel } from './bha/dom';
 import { dexCard, dexGrid } from './bha/dexGrid';
@@ -70,6 +70,7 @@ export function fusionBlockText(b: FusionBlock): string {
     case 'develop': return `붕옥 개발을 100%(세 강화 모두 ${HX.trackMax}강)까지 채워야 합니다.`;
     case 'rank': return '두 캐릭터 모두 등급 1위여야 합니다.';
     case 'expedition': return '진행 중인 모험이 있습니다. 모험을 끝내야 합니다.';
+    case 'dead': return '사망한 캐릭터가 있습니다. 먼저 부활해야 합니다.';
     case 'owned': return '이 조합의 초월자는 이미 있습니다 — 다른 분류로 키우세요.';
   }
 }
@@ -90,12 +91,6 @@ export function bonusLine(save: Pick<SaveData, 'transcendentDex'>): string | nul
   const b = statBonusOf(save);
   if (b.total <= 0) return null;
   return `초월자 ${save.transcendentDex.length}종 = 전 능력치 +${pct(b.total)}`;
-}
-
-/** 붕옥 상태 (GDD 244장 2 안 B): 반각성 → 공명 → 합체 가능 */
-export function hogyokuStage(save: SaveData): keyof typeof HOGYOKU_STAGE_NAMES {
-  if (!save.hogyoku.resonance) return 'half';
-  return fusionGate(save).ok ? 'ready' : 'resonance';
 }
 
 /** 강화 트랙 3개 = 재료 3종 (GDD 12-3 v6.015): track 세공·정제·주입 · name 재료(고순도 윤활제·혼백 여과기·영압 결정) · 아이콘 · 얻는 곳.
@@ -406,16 +401,6 @@ export function hogyokuView(dev: Device, save: SaveData, hd: HogyokuHandlers): v
   const page = left.parentElement as HTMLElement; // 팝업 자리 = 본문(머리 아래 두 열) — CSS .bha-hogyoku-main .bha-lcdpage__body { position: relative }
 }
 
-/** 일괄 강화 미리 계산 (확인 창 문구): 세이브를 건드리지 않고 복사본으로 developAll */
-export function developAllPreview(save: SaveData): HogyokuCost {
-  return developAll(structuredClone(save)).gained;
-}
-
-/** 일괄 강화 결과 한 줄: '세공 +3강 · 정제 +2강' (오른 것만) */
-export function gainedText(g: HogyokuCost): string {
-  return HOGYOKU_MATERIALS.filter((m) => g[m.id] > 0).map((m) => `${m.track} +${g[m.id]}강`).join(' · ') || '오른 강 없음';
-}
-
 /** 처음 열면 첫 트랙(세공) 선택 — 붕옥 창을 새로 열 때 부른다 */
 export function resetHogyokuSel(): void {
   hogyokuSel = HOGYOKU_TRACK_IDS[0]!;
@@ -474,6 +459,7 @@ export function fusionConds(save: SaveData): FusionCond[] {
   const notTop = tracksInFactionOrder(save).filter((t) => !trackIsTopRank(t)).map((t) => `${getFaction(t.factionId).name} ${rankLabel(getFaction(t.factionId), rankOf(t.rank))}`);
   add('rank', '둘 다 1위', '두 캐릭터 모두 등급 1위 — 완료.', `두 캐릭터 모두 등급 1위여야 합니다 — 지금 ${notTop.join(' · ')}.`);
   add('expedition', '모험 없음', '진행 중인 모험 없음 — 완료.', fusionBlockText('expedition'));
+  if (missing.has('dead')) add('dead', '사망 없음', '', fusionBlockText('dead'));
   // 결과 초월자는 숨긴다 (GDD 12-4 v6.242 "합체 결과는 숨긴다") — 조합·이름 없이 가졌는지만
   add('owned', '조합 미보유', '아직 없는 조합 — 완료.', fusionBlockText('owned'));
   return out;

@@ -54,7 +54,9 @@ export function installLife(ctx: AppCtx): void {
   // 원정 중 앱 이탈 (GDD 192장 1, C.311): 떠난 시각을 중간 저장에 적어 둔다(이어 하기 시한의 기준). 시한(30분)을 넘겨 돌아오면 이어 하지 않고 다시 열어
   // readActiveExpedition 이 모험 실패로 정산하게 한다(전투 일시정지·걷기 시계가 멈춰 있던 상태를 억지로 걷지 않는다). 시한 안에 돌아오면 떠난 시각을 지운다
   let awayAt = 0;
+  let expiredReload = false; // 시한을 넘겨 다시 여는 중 — 새로고침의 pagehide 가 떠난 시각을 '지금'으로 덮지 않게
   onAppAway((away) => {
+    if (expiredReload) return;
     if (!ctx.save || ctx.slot === 0 || !ctx.activeExp || ctx.activeExp.phase === 'ended') { awayAt = 0; return; }
     const snap = ctx.save.activeExpedition;
     if (away) {
@@ -64,7 +66,7 @@ export function installLife(ctx: AppCtx): void {
     }
     const expired = awayAt > 0 && Date.now() - awayAt > resumeWindowMs();
     awayAt = 0;
-    if (expired) { window.location.reload(); return; }
+    if (expired) { expiredReload = true; window.location.reload(); return; }
     if (snap?.leftAtMs !== undefined) { markExpeditionBack(snap); ctx.persist(); }
   });
   installAppAway();

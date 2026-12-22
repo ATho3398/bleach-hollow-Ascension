@@ -181,16 +181,6 @@ export function gearHintText(chapterNo: number, ascendedName: string): string | 
 export function stageOrder(id: string): number {
   return STAGES.findIndex((s) => s.id === id);
 }
-/** 다음 스테이지 (마지막이면 null) */
-export function nextStage(id: string): StageDef | null {
-  const i = stageOrder(id);
-  return i >= 0 ? STAGES[i + 1] ?? null : null;
-}
-/** 챕터 마지막(보스) 스테이지 */
-export function chapterBossStage(no: number): StageDef | null {
-  const c = getChapter(no);
-  return c ? c.stages[c.stages.length - 1]! : null;
-}
 
 // 모험 종류별 규칙 (GDD 6-17 v6.569, C.856): 도중에 스스로 끝내는 길(midReturn)이 있는가 — 스토리·튜토리얼 = 없음(끝까지), 무한 = 있음. 종족 무관 데이터
 import modesRaw from './modes.json';

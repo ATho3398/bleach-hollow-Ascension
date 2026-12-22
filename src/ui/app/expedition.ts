@@ -6,7 +6,7 @@ import type { StatId } from '../../data/schema';
 import { baseStatsOf, formDisplayName, isFailLine, playerElementsOf, type EvolveResult } from '../../engine/evolution';
 import { EVOLVE_HINT, evolveGateHint, type GrowthInput } from '../bha/growthLogic';
 import { hasLaps, giveUpConditionLoss, hpShownOf, autoRunStopReason, hpFractionOf, summarize, type ExpeditionState } from '../../engine/expedition';
-import { type FactionConfig, marketOf, roomOf } from '../../engine/faction';
+import { type FactionConfig, marketOf, roomOf, specialDungeonLabels } from '../../engine/faction';
 import { careBlock, artSkinOf, battleItemUnlocked, recordExpedition, artTierIndexOf, type SaveData, evolveAfterReturn, cancelEvolution, pendingEvolution, evolutionCancelAllowed, firstEvolutionGated, evolutionWaitsForChapter, meetWanderer, wandererHere } from '../../game';
 import { confirmDialog } from '../confirmDialog';
 import { el } from '../bha/dom';
@@ -36,7 +36,7 @@ import { pickDialog } from '../pickDialog';
 import { GIVE_UP_TEXT } from '../../data/adventure';
 import { giveUpPenaltyContent } from '../bha/expedition';
 import { shownName } from '../displayName';
-import { trackFaction, AUTO_STOP_TEXT, AUTO_STOP_CARE, titleLabel } from './labels';
+import { trackFaction, AUTO_STOP_TEXT, titleLabel } from './labels';
 import type { AppCtx } from './ctx';
 
 /** 모험 걷기·진화 연출·결산 */
@@ -82,6 +82,10 @@ export function installExpedition(ctx: AppCtx): void {
       openBag: (onClose) => {
         const sv = ctx.save;
         if (!sv) return onClose();
+        if (raidRuns.get(exp)?.practice) {
+          showToast({ eyebrow: specialDungeonLabels(faction).name, title: '연습에서는 소모품을 쓰지 않습니다', meta: '' }, 0, 2200);
+          return onClose();
+        }
         // 전투 소모품 칸이 열리기 전 (GDD 241-0: 3단계): 여는 때만 알린다
         if (!battleItemUnlocked(sv)) {
           showToast({ eyebrow: featureName(faction, 'battleItem'), title: unlockLockText(faction, 'battleItem'), meta: '' }, 0, 2200);
@@ -209,7 +213,7 @@ export function installExpedition(ctx: AppCtx): void {
       evolve,
     });
     if (why) return { stop: AUTO_STOP_TEXT[why] };
-    if (careBlock(s)) return { stop: AUTO_STOP_CARE };
+    if (careBlock(s)) return { stop: `${trackFaction(s).nestName} 돌봄 필요` };
     return undefined;
   }
 

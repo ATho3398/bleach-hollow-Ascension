@@ -7,7 +7,7 @@
 import { artUrls } from '../data/art/manifest';
 import { FORM_TABLE, formName, tryGetForm } from '../data/evolution';
 import { FACTIONS, getFaction } from '../data/factions';
-import { ILLUSTRATIONS, type IllustDef } from '../data/gallery';
+import { type IllustDef } from '../data/gallery';
 import { MAX_TIER_INDEX } from '../engine/evolution';
 import { roomOf, type FactionConfig } from '../engine/faction';
 import { animSlots, illustsFor, illustUnlocked, illustUnlockText, testAnimSlots, testEvolveSamples, type AnimEntry, type AnimSlot, type GallerySave } from '../engine/gallery';
@@ -237,5 +237,3 @@ export function animView(root: HTMLElement, faction: FactionConfig, save: SaveDa
   lcdPage(root, { cls: 'bha-dex-page bha-dexgrid-page bha-gallery', cols: 'minmax(0, 1fr)' }, lcdHead({ title, sub, logo: logoMark(faction, 'bha-logo--md') ?? undefined }), [grid], []);
 }
 
-/** 테스트·점검용: 지금 데이터의 일러스트 수 */
-export const illustCount = (): number => ILLUSTRATIONS.length;

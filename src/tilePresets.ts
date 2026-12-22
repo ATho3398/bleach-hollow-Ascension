@@ -74,14 +74,6 @@ export function deleteTilePreset(save: Pick<SaveData, 'tiles' | 'factionId'>, in
   return true;
 }
 
-/** 프리셋 이름 바꾸기 */
-export function renameTilePreset(save: Pick<SaveData, 'tiles' | 'factionId'>, index: number, name: string): boolean {
-  const p = save.tiles.presets[index];
-  if (p?.factionId !== save.factionId || !name.trim()) return false;
-  p.name = name.trim().slice(0, PX.nameMax);
-  return true;
-}
-
 /** 지금 배치 단계의 길을 프리셋 칸으로 (저장용) */
 export function cellsOfPlan(exp: Pick<ExpeditionState, 'slots'>): (string | null)[] {
   return Array.from({ length: LOOP }, (_, c) => (c >= 1 ? exp.slots[c] ?? null : null));

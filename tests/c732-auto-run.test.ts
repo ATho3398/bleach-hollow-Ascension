@@ -106,7 +106,7 @@ describe('C.732 ① 휴식 칸·체크포인트 자동 선택', () => {
     expect(v).toContain("const autoPick = !!exp.branch?.auto && (exp.phase === 'nest-choice' || (exp.phase === 'event' && !chestEv));");
     expect(v).toContain("if (autoNestChoice(exp) === 'return') doReturn();");
     expect(v).toContain('pickEvent(botEventChoice(exp));');
-    expect(v).toContain("if (exp.phase === 'nest-choice' || exp.phase === 'event') clock.cancel();");
+    expect(v).toContain("if (exp.phase === 'nest-choice' || (exp.phase === 'event' && (chest === null || chest === 'result'))) clock.cancel();");
     // 휴식 끝·체크포인트·이벤트 도착·다시 연 화면에서 모두 부른다
     expect(v.match(/autoChoose\(\);/g)!.length).toBeGreaterThanOrEqual(4);
   });

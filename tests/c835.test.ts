@@ -50,10 +50,11 @@ describe('① 그만두기 = 사망 판정 없음', () => {
   });
   it('화면: 그만두기 길만 quit = true', () => {
     const app = uiSource('app');
-    expect(app).toContain('onQuit: () => { forfeitCombat(s); onRankEnd(s, true); },');
-    expect(app).toContain('onEnd: (done) => onRankEnd(done, false),');
-    expect(app).toContain('onQuit: () => { forfeitCombat(s); onAscensionEnd(s, true); },');
-    expect(app).toContain('onEnd: (done) => onAscensionEnd(done, false),');
+    expect(app.match(/quit = true;/g)).toHaveLength(2);
+    expect(app).toContain('onQuit: () => { forfeitCombat(s); quit = true; onRankEnd(s); },');
+    expect(app).toContain('onEnd: (done) => onRankEnd(done),');
+    expect(app).toContain('onQuit: () => { forfeitCombat(s); quit = true; onAscensionEnd(s); },');
+    expect(app).toContain('onEnd: (done) => onAscensionEnd(done),');
   });
   it('모험 [귀환]도 같은 원칙: 빈사에서 전투 중 귀환해도 패배 아님 → 사망 없음', () => {
     const save = newSaveData('hollow', 0);

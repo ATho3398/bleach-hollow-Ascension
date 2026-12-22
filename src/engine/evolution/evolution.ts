@@ -467,11 +467,6 @@ export function recordEvolutionStep(e: EvolutionState): number | null {
   return null;
 }
 
-/** 진화하면 도달하는 단계 (2~4, 1-based). 마지막 단계면 null */
-export function nextTier(e: EvolutionState): number | null {
-  return isMaxTier(e) ? null : e.tierIndex + 2;
-}
-
 /** 그 단계 기준 능력치 = 종족값 합계 ÷ 6 (GDD 20-3). C.75(32-1)부터 적 쪽(원정 난이도 ★n = n단계 기준)에만 쓰고, 내 쪽은 worldRefStat 하나로 환산한다 */
 export function refStatOf(tierIndex: number): number {
   return (SX.tierTotals[Math.min(tierIndex, SX.tierTotals.length - 1)] ?? SX.tierTotals[0]!) / STAT_IDS.length;

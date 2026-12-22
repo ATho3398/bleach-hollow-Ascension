@@ -14,11 +14,6 @@ export function powerDelta(key: string, power: number): number {
   return prev === undefined ? 0 : power - prev;
 }
 
-/** 시험용: 기억 지우기 */
-export function resetPowerMemory(): void {
-  lastShown.clear();
-}
-
 /** +/− 떠오름 숫자 (row 안 절대 위치, 잠깐 뒤 사라짐). delta 0 이면 아무것도 안 붙인다 */
 export function attachPowerDelta(row: HTMLElement, delta: number): void {
   if (delta === 0) return;

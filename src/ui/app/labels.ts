@@ -32,4 +32,3 @@ export const AUTO_STOP_TEXT: Record<AutoRunStop, string> = {
   'bag-full': '가방이 가득 참',
   evolve: '진화 조건 충족',
 };
-export const AUTO_STOP_CARE = '둥지 돌봄 필요';

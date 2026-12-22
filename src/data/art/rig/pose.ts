@@ -472,8 +472,6 @@ export function layerMatrix(rig: Rig, mats: Record<string, Mat>, layer: Layer, m
 
 /** 머리카락 층(앞머리·일반머리 = hair, 몸 뒤로 늘어지는 뒷머리 = hair_back) — 둘 다 머리카락 틀 안 */
 export const HAIR_SLOTS = ['hair', 'hair_back'] as const;
-/** 겉옷 층: 부위 바로 위에 얹혀 그 뼈를 따라 움직인다(그림이 있는 외형만) */
-export const OUTER_SLOTS = ['outer_torso', 'outer_arm_L', 'outer_arm_R'] as const;
 
 /** 머리카락 틀(일반머리 rect, 뒷머리는 길게 backRect) */
 export function hairRect(rig: Rig, slot = 'hair'): [number, number, number, number] {

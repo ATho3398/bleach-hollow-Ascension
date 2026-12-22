@@ -63,8 +63,6 @@ export function parseName(raw: unknown): string | null {
   return c.ok ? c.name : null;
 }
 
-/** 규칙 안내 한 줄 (화면 공용) */
-export const NAME_RULE_LINE = `한글 ${NAME_RULE.hangulMax}자 · 영어 ${NAME_RULE.latinMax}자까지 · 섞으면 한글 1자 = 영어 2자`;
 /** 두 화면·설정 공용 한 줄 (GDD 199장 6) */
 export const IDENTITY_LATER_LINE = '이름과 성별은 나중에 설정에서 바꿀 수 있습니다.';
 

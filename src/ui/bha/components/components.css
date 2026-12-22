@@ -25,7 +25,7 @@
   user-select: none; -webkit-user-select: none;
   touch-action: manipulation;
 }
-.bha-btn:active, .bha-btn.is-pressed, .bha-btn.is-press { transform: translateY(1px); background: var(--bha-bg-3); box-shadow: inset 0 2px 0 var(--bha-lo); }
+.bha-btn:active, .bha-btn.is-pressed { transform: translateY(1px); background: var(--bha-bg-3); box-shadow: inset 0 2px 0 var(--bha-lo); }
 .bha-btn:disabled, .bha-btn.is-disabled { opacity: 0.42; cursor: default; transform: none; box-shadow: none; }
 .bha-btn.is-on { border-color: var(--bha-accent); background: var(--bha-accent-soft); color: var(--bha-text-1); box-shadow: inset 0 -2px 0 var(--bha-accent); }
 .bha-btn__label { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
@@ -40,7 +40,7 @@
   box-shadow: inset 0 2px 0 var(--bha-primary-line), inset 0 -3px 0 var(--bha-primary-lo);
 }
 .bha-btn--primary .bha-btn__sub { color: color-mix(in srgb, var(--bha-primary-ink) 70%, transparent); }
-.bha-btn--primary:active, .bha-btn--primary.is-pressed, .bha-btn--primary.is-press { background: var(--bha-primary-lo); }
+.bha-btn--primary:active, .bha-btn--primary.is-pressed { background: var(--bha-primary-lo); }
 .bha-btn--danger { background: var(--bha-accent); border-color: rgb(0 0 0 / 0.5); color: var(--bha-text-1); box-shadow: inset 0 1px 0 var(--bha-hi), inset 0 -2px 0 var(--bha-lo); }
 .bha-btn--danger:active, .bha-btn--danger.is-pressed { background: var(--bha-accent-soft); }
 /* 비활성 주 버튼·위험 버튼 (GDD 100장 #1·#3): 채움·빨간 테두리를 빼고 회색 테두리 + 흐린 글자 — 누를 수 있는 것처럼 보이지 않게 */
@@ -90,11 +90,6 @@
 /* 계통 마크  .bha-lin --a..--e  (색 + 모양 아이콘) */
 .bha-lin { display: inline-flex; align-items: center; gap: 3px; font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); color: var(--bha-lin-color, var(--bha-text-2)); white-space: nowrap; }
 .bha-lin .bha-icon { width: 16px; height: 16px; stroke-width: 2; }
-.bha-lin--a { --bha-lin-color: var(--bha-lin-a); }
-.bha-lin--b { --bha-lin-color: var(--bha-lin-b); }
-.bha-lin--c { --bha-lin-color: var(--bha-lin-c); }
-.bha-lin--d { --bha-lin-color: var(--bha-lin-d); }
-.bha-lin--e { --bha-lin-color: var(--bha-lin-e); }
 /* 속성 한 글자 동그라미 (C.47, GDD 20-2): 색 = 속성 토큰(--bha-lin-color), 글자 = 속성 약자 */
 .bha-eldot { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: var(--bha-r-pill); background: var(--bha-lin-color, var(--bha-text-3)); color: var(--bha-bg-0); font-size: var(--bha-fs-xs); font-style: normal; font-weight: var(--bha-fw-heavy); line-height: 1; flex: none; }
 /* 두 글자 약어(허무, GDD 8-2 v6.154): 동그라미 대신 같은 높이 알약 */
@@ -307,7 +302,6 @@ html[data-bha-shine] .bha-eldot--logo { animation: bha-eldot-shine 733.333ms ste
   background: rgb(0 0 0 / 0.6); /* v2: 흐림 없음 */
   animation: bha-fade-in var(--bha-dur-3) var(--bha-ease-out) both;
 }
-.bha-overlay--clear { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
 /* 창 = v2 창 모양 (GDD 183장, C.296 공용화 — 화면 G 가 screens-lcd.css 에서 덮던 것): 머리 48(왼쪽 제목, 한 칸 밝은 면) · 본문(왼쪽 정렬) ·
    맨 아래 같은 폭 버튼 줄(본문 길이와 상관없이 늘 맨 아래, 173장 2). 무늬 바탕·가운데 큰 제목 없음. 옛 전투 UI(.bha-root) 창은 v2/bha.css 몫 */
 .bha-modal {
@@ -397,8 +391,6 @@ html[data-bha-shine] .bha-eldot--logo { animation: bha-eldot-shine 733.333ms ste
 .bha-slot.is-new { animation: bha-popin var(--bha-dur-3) var(--bha-ease-snap) both; }
 button.bha-slot { font: inherit; cursor: pointer; }
 button.bha-slot:active { transform: scale(0.98); }
-.bha-setbonus { display: inline-flex; align-items: center; gap: 4px; font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); color: var(--bha-lin-color); padding: 2px 8px; border-radius: var(--bha-r-pill); border: 1px solid currentColor; background: color-mix(in srgb, var(--bha-lin-color) 12%, transparent); }
-.bha-setbonus.is-active { box-shadow: 0 0 10px color-mix(in srgb, var(--bha-lin-color) 50%, transparent); }
 
 /* =========================================================
    12. 후보 선택  .bha-cand  (현재 button.cand)
@@ -421,10 +413,6 @@ button.bha-slot:active { transform: scale(0.98); }
 .bha-cand__name { font-size: var(--bha-fs-lg); font-weight: var(--bha-fw-bold); }
 .bha-cand__desc { font-size: var(--bha-fs-sm); color: var(--bha-text-2); line-height: 1.5; white-space: pre-line; }
 .bha-cand__foot { display: flex; align-items: center; gap: 6px; font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); color: var(--bha-lin-color, var(--bha-text-2)); }
-.bha-pips { display: inline-flex; gap: 3px; }
-.bha-pips i { width: 10px; height: 10px; transform: rotate(45deg) scale(0.8); border: 1.5px solid currentColor; border-radius: 1px; }
-.bha-pips i.is-on { background: currentColor; }
-.bha-pips i.is-next { background: currentColor; opacity: 0.45; animation: bha-blink 1s steps(2) infinite; }
 
 /* =========================================================
    13. 슬라이더  .bha-slider  (현재 .setting input[type=range])
@@ -500,7 +488,6 @@ button.bha-slot:active { transform: scale(0.98); }
 }
 .bha-tilechip__icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--tile); color: #fff; }
 .bha-tilechip__icon .bha-icon { width: 18px; height: 18px; }
-.bha-tilechip__count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: rgb(0 0 0 / 0.4); font-size: var(--bha-fs-xs); line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
 .bha-tilechip--prey  { --tile: var(--bha-tile-prey); }
 .bha-tilechip--elite { --tile: var(--bha-tile-elite); }
 .bha-tilechip--env   { --tile: var(--bha-tile-env); }
@@ -582,22 +569,6 @@ button.bha-slot:active { transform: scale(0.98); }
    24. 강공격 예고  .bha-cast   (현재 .bar.cast + .casttext)
    JS 변수: --fill (0~1, 2초간 차오름)
    ========================================================= */
-.bha-cast {
-  --hot: color-mix(in srgb, var(--bha-cast), var(--bha-attack) calc(var(--fill, 0) * 100%));
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px;
-  padding: 6px 10px; border-radius: var(--bha-r-md);
-  border: 1.5px solid var(--hot);
-  background: color-mix(in srgb, var(--hot) 14%, var(--bha-bg-1));
-  box-shadow: 0 0 calc(6px + var(--fill, 0) * 18px) color-mix(in srgb, var(--hot) 60%, transparent);
-  animation: bha-cast-pulse 500ms ease-in-out infinite alternate;
-}
-.bha-cast__title { display: inline-flex; align-items: center; gap: 4px; color: var(--hot); font-size: var(--bha-fs-md); font-weight: var(--bha-fw-heavy); white-space: nowrap; }
-.bha-cast__title .bha-icon { width: 18px; height: 18px; stroke-width: 2.4; }
-.bha-cast__track { position: relative; height: 8px; border-radius: 4px; background: rgb(0 0 0 / 0.55); overflow: hidden; }
-.bha-cast__track i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--fill, 0)); background: repeating-linear-gradient(135deg, rgb(255 255 255 / .25) 0 3px, transparent 3px 7px), var(--hot); }
-.bha-cast__hint { display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px 2px 4px; border-radius: var(--bha-r-pill); background: var(--bha-guard); color: var(--bha-guard-ink); font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-heavy); white-space: nowrap; }
-.bha-cast__hint .bha-icon { width: 14px; height: 14px; stroke-width: 2.4; }
-.bha-cast.is-blocked { animation: none; border-color: var(--bha-guard); --hot: var(--bha-guard); }
 
 /* =========================================================
    25. 적 실루엣 자리  .bha-foe   (오리지널 추상 실루엣 + 약점 계통 오라)
@@ -662,7 +633,6 @@ button.bha-slot:active { transform: scale(0.98); }
 /* 모션 줄이기: 맥동·광택 끄고 정적 대체 (위험 구간은 무늬/테두리로 이미 표시됨) */
 @media (prefers-reduced-motion: reduce) {
   .bha-meter--sp.is-full .bha-meter__fill::after { display: none; }
-  .bha-cast { box-shadow: 0 0 0 3px color-mix(in srgb, var(--hot) 35%, transparent); }
   .bha-road__cell.is-can { box-shadow: 0 0 0 3px rgb(108 196 255 / 0.35); animation: none; }
   .bha-slot.is-target { box-shadow: 0 0 0 4px var(--bha-accent-soft); }
   .bha-float, .bha-float.is-under-name { animation: none; opacity: 1; }
@@ -689,18 +659,6 @@ button.bha-slot:active { transform: scale(0.98); }
    28. 계통 누적 막대  .bha-linbar   (진화 패널)
    JS 변수: 각 조각 --n (그 계통 포식 횟수). 0이면 조각이 사라진다.
    ========================================================= */
-.bha-linbar { display: flex; flex-direction: column; gap: 8px; }
-.bha-linbar__track { display: flex; height: 14px; gap: 2px; border-radius: var(--bha-r-pill); overflow: hidden; background: rgb(0 0 0 / .5); box-shadow: inset 0 0 0 1px var(--bha-line-1); }
-.bha-linbar__seg { flex: var(--n, 0) 1 0; min-width: 0; background: linear-gradient(180deg, rgb(255 255 255 / .25), transparent 60%), var(--bha-lin-color); }
-.bha-linbar__seg:first-child { border-radius: var(--bha-r-pill) 0 0 var(--bha-r-pill); }
-.bha-linbar__empty { flex: 1; }
-.bha-linbar__legend { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-.bha-linbar__item { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0 4px; border-radius: var(--bha-r-sm); background: rgb(0 0 0 / .25); color: var(--bha-lin-color); }
-.bha-linbar__item .bha-icon { width: 18px; height: 18px; stroke-width: 2; }
-.bha-linbar__item b { font-size: var(--bha-fs-md); color: var(--bha-text-1); font-variant-numeric: tabular-nums; line-height: 1.1; }
-.bha-linbar__item small { font-size: 12px; color: var(--bha-text-3); }
-.bha-linbar__item.is-zero { opacity: .45; }
-.bha-linbar__item.is-lead { box-shadow: inset 0 0 0 1px var(--bha-lin-color); }
 
 /* =========================================================
    29. 돌보기 버튼  .bha-care

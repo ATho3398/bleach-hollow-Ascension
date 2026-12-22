@@ -11,14 +11,6 @@
    위→아래: 적 영역 / 무대(실루엣+로그) / 내 영역 / 블록 바·저장 필살기 / 하단 컨트롤
    ========================================================= */
 .bha-battle { gap: 6px; }
-.bha-battle__enemy { display: flex; flex-direction: column; gap: 6px; flex: none; }
-.bha-battle__foehead { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; }
-.bha-battle__foename { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.bha-battle__name { font-family: var(--bha-font-display); font-weight: 800; font-size: 19px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bha-battle__foetags { display: flex; flex-wrap: wrap; gap: 4px 6px; min-height: 24px; }
-.bha-battle__castslot { min-height: 38px; display: flex; flex-direction: column; justify-content: center; }
-.bha-battle__castidle { display: flex; align-items: center; justify-content: center; gap: 6px; height: 38px; border-radius: var(--bha-r-md); border: 1px dashed var(--bha-line-1); color: var(--bha-text-3); font-size: var(--bha-fs-xs); }
-.bha-battle__castidle .bha-icon { width: 14px; height: 14px; }
 
 .bha-battle__arena { position: relative; flex: 1 1 auto; min-height: 64px; display: flex; flex-direction: column; justify-content: flex-end; }
 .bha-battle__arena .bha-foe { position: absolute; inset: 0 0 52px; }
@@ -26,36 +18,8 @@
 .bha-battle__arena .bha-log { position: relative; z-index: 2; height: 62px; }
 .bha-battle__floats { position: absolute; inset: 0; pointer-events: none; z-index: var(--bha-z-float); }
 
-.bha-battle__me { display: flex; flex-direction: column; gap: 5px; flex: none; }
-.bha-battle__mestatus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 24px; }
-.bha-battle__mestatus .bha-faint { font-size: var(--bha-fs-xs); }
-.bha-battle__sp { position: relative; }
-.bha-battle__spnote {
-  position: absolute; right: 0; top: -26px; z-index: 3;
-  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--bha-r-pill);
-  background: linear-gradient(135deg, var(--bha-special-a), var(--bha-special-b)); color: #2a1702;
-  font-size: var(--bha-fs-xs); font-weight: 800; box-shadow: var(--bha-glow-sp);
-  animation: bha-popin var(--bha-dur-3) var(--bha-ease-snap) both;
-}
-.bha-battle__spnote .bha-icon { width: 14px; height: 14px; }
-
-.bha-battle__controls { display: flex; flex-direction: column; gap: 4px; flex: none; }
-.bha-battle__controls .bha-tray { margin-inline: calc(-1 * var(--bha-gutter) + 4px); }
-.bha-battle__controls .bha-stored { margin-top: 4px; }
-.bha-battle__hint { font-size: var(--bha-fs-xs); color: var(--bha-text-3); text-align: center; line-height: 1.45; }
-.bha-battle__hint b { color: var(--bha-text-2); font-weight: 700; }
-
-.bha-battle__bar { display: grid; grid-template-columns: auto auto auto auto minmax(0, 1fr); align-items: center; gap: 6px; flex: none; }
-.bha-battle__bar .bha-btn--quit { padding: 0 10px; white-space: nowrap; font-size: var(--bha-fs-md); }
-.bha-battle__time { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: var(--bha-fs-sm); font-weight: 700; color: var(--bha-text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bha-battle__time .bha-icon { width: 16px; height: 16px; }
-@container lcd (max-width: 400px) { .bha-battle__timelabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
-.bha-battle__time b { font-size: var(--bha-fs-lg); color: var(--bha-text-1); }
-.bha-battle__time.is-urgent, .bha-battle__time.is-urgent b { color: var(--bha-danger); }
-.bha-battle__bar .bha-btn--quit { justify-self: start; }
-
 /* 일시정지: 바 흐림 + 상단 표시 */
-.bha-battle.is-paused .bha-battle__arena, .bha-battle.is-paused .bha-battle__enemy, .bha-battle.is-paused .bha-battle__me { filter: saturate(0.5) brightness(0.75); }
+.bha-battle.is-paused .bha-battle__arena { filter: saturate(0.5) brightness(0.75); }
 .bha-battle__pausetag { position: absolute; z-index: 30; top: 6px; left: 50%; transform: translateX(-50%); } /* LCD 안: 안전 영역은 기기 맞춤에서만 (GDD 14-2 ③, C.598) */
 
 /* 화면 흔들림 (피격 / 한계 돌파) */
@@ -64,12 +28,9 @@
 /* 짧은 화면 (높이 780 이하): 조작 힌트는 [?]로 옮기고 간격을 줄인다. 브라우저 화면 대신 LCD 크기로 판단 (GDD 14-2 v6.300 ①, C.598 — 옛 뷰포트 조건은 PC 1920×1080 에서만 달랐다) */
 @container lcd (max-height: 780px) {
   .bha-battle { gap: 4px; }
-  .bha-battle__hint { display: none; }
-  .bha-battle__foetags { min-height: 0; }
   .bha-battle__arena .bha-log { height: 44px; }
   .bha-battle__arena .bha-log .bha-log__line:first-child:not(:last-child):not(:nth-last-child(2)) { display: none; }
   .bha-battle__arena .bha-foe { inset: 0 0 40px; }
-  .bha-battle__controls .bha-stored { min-height: 54px; padding-top: 6px; padding-bottom: 6px; }
 }
 @container lcd (max-height: 700px) {
   .bha-battle .bha-legend { display: none; }
@@ -165,20 +126,8 @@
 
 .bha-evo__form { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .bha-evo__formname { display: flex; align-items: center; gap: 6px; font-family: var(--bha-font-display); font-weight: 800; font-size: var(--bha-fs-xl); }
-.bha-evo__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.bha-evo__fact { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: var(--bha-r-md); background: rgb(0 0 0 / .25); border: 1px solid var(--bha-line-1); }
-.bha-evo__fact small { font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
-.bha-evo__fact b { font-size: var(--bha-fs-xl); font-weight: 800; font-variant-numeric: tabular-nums; }
-.bha-evo__fact--hidden b { font-family: var(--bha-font-display); color: var(--bha-text-3); letter-spacing: .2em; }
-.bha-evo__cta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
-.bha-evo__left { font-size: var(--bha-fs-sm); color: var(--bha-text-2); }
-.bha-evo__left b { color: var(--bha-text-1); font-size: var(--bha-fs-lg); font-variant-numeric: tabular-nums; }
-.bha-owned { display: flex; flex-direction: column; gap: 6px; }
 .bha-owned__row { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 6px 6px 8px; border: 1px solid var(--bha-line-1); border-radius: var(--bha-r-md); background: var(--bha-bg-2); }
 .bha-owned__row.is-selected { border: 2px solid var(--bha-accent-hi); padding: 5px 5px 5px 7px; background: var(--bha-accent-soft); }
-.bha-owned__mark { color: var(--bha-lin-color); display: grid; place-items: center; }
-.bha-owned__name { font-size: var(--bha-fs-md); font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
-.bha-owned__desc { font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
 
 /* =========================================================
    진화 연출  .bha-evolve
@@ -205,7 +154,6 @@
    원정  .bha-exp   (한 화면, 스크롤 없음)
    ========================================================= */
 .bha-exp { gap: 8px; }
-.bha-exp__top { display: flex; flex-direction: column; gap: 6px; flex: none; }
 .bha-exp__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .bha-exp__where { display: flex; flex-direction: column; min-width: 0; }
 .bha-exp__where b { font-family: var(--bha-font-display); font-weight: 800; font-size: var(--bha-fs-xl); line-height: 1.2; }
@@ -219,8 +167,6 @@
 .bha-exp__msg--fight { border-color: color-mix(in srgb, var(--bha-attack) 60%, transparent); color: var(--bha-danger); }
 .bha-exp__msg--rest { border-color: color-mix(in srgb, var(--bha-tile-rest) 70%, transparent); color: #7fd6a6; }
 .bha-exp__hand { display: flex; flex-wrap: wrap; gap: 6px; flex: none; min-height: 44px; }
-.bha-exp__bar { display: grid; grid-template-columns: auto auto 1fr auto; gap: 6px; align-items: center; flex: none; }
-.bha-exp__bar .bha-seg { min-width: 150px; }
 
 /* =========================================================
    한계 돌파  .bha-break
@@ -232,7 +178,6 @@
 .bha-break__cracks path:nth-child(3n) { animation-delay: 240ms; }
 .bha-break__gauge { width: min(300px, 80%); }
 .bha-break__title { position: relative; font-family: var(--bha-font-display); font-weight: 800; font-size: 34px; line-height: 1.2; color: var(--bha-risk); text-shadow: 0 3px 0 var(--bha-bg-0); text-wrap: balance; } /* v2: 글자 빛 대신 단단한 아랫그림자 (C.296) */
-.bha-break__sub { font-size: var(--bha-fs-md); color: var(--bha-text-2); }
 .bha-break__penalty { width: 100%; text-align: left; }
 @keyframes bha-crack { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .bha-break { animation: none; } .bha-break__cracks path { stroke-dashoffset: 0; animation: none; } }
@@ -249,11 +194,6 @@
 /* 흡수 갈래 4개 (GDD 52): 2×2 같은 너비 */
 .bha-absorb__actions--modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .bha-absorb__actions .bha-btn small { font-size: var(--bha-fs-xs); font-weight: 500; opacity: .85; }
-
-.bha-practice__filters { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; z-index: 5; padding: 8px 0; margin: -8px 0 0; background: var(--bha-bg-0); }
-.bha-foelist { display: flex; flex-direction: column; gap: 6px; }
-.bha-foerow { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 60px; padding: 8px 10px 8px 8px; border: 1px solid var(--bha-line-1); border-radius: var(--bha-r-md); background: var(--bha-bg-2); color: var(--bha-text-1); text-align: left; }
-.bha-foerow:active { background: var(--bha-bg-3); }
 .bha-foerow__mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--bha-r-sm); background: rgb(0 0 0 / .35); color: var(--bha-lin-color); }
 .bha-foerow__name { font-size: var(--bha-fs-md); font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .bha-foerow__meta { font-size: var(--bha-fs-xs); color: var(--bha-text-2); display: flex; align-items: center; gap: 4px; }
@@ -269,7 +209,6 @@
 .bha-start__title { font-family: var(--bha-font-display); font-weight: 800; font-size: clamp(40px, 13cqw, 54px); /* LCD 폭 기준 (C.598 — 13vw 는 세로 폰에서만 작아졌다) */ line-height: 1; letter-spacing: -0.03em; text-wrap: balance; }
 .bha-start__title span { display: block; }
 .bha-start__title span:last-child { color: var(--bha-text-2); font-size: .62em; letter-spacing: -0.01em; margin-top: 6px; }
-.bha-start__lead { font-size: var(--bha-fs-md); color: var(--bha-text-2); }
 .bha-species { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .bha-species__card {
   position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 230px; padding: 14px 12px 12px;
@@ -281,9 +220,6 @@
 .bha-species__emblem { width: 56px; height: 56px; display: grid; place-items: center; border-radius: var(--bha-r-md); background: var(--bha-primary-bg); color: var(--bha-primary-ink); box-shadow: var(--bha-shadow-2); }
 .bha-species__emblem .bha-icon { width: 34px; height: 34px; }
 .bha-species__name { font-family: var(--bha-font-display); font-weight: 800; font-size: 26px; line-height: 1.1; }
-.bha-species__desc { font-size: var(--bha-fs-xs); color: var(--bha-text-2); line-height: 1.5; }
-.bha-species__path { margin-top: auto; display: block; font-size: 12px; color: var(--bha-text-3); line-height: 1.4; }
-.bha-species__path b { color: var(--bha-accent-hi); font-weight: 700; }
 .bha-start__ver { font-size: var(--bha-fs-xs); color: var(--bha-text-3); text-align: center; font-variant-numeric: tabular-nums; }
 
 /* 도움말 */

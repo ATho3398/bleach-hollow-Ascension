@@ -71,11 +71,6 @@ function numInput(value: number, min: number, max: number, aria: string): HTMLIn
   return i;
 }
 
-/** 테스트 모드 적 설정 창 (C.457 그대로) */
-export function testArenaDialog(faction: FactionConfig, prev: TestArenaChoice, note: string, h: TestArenaDialogHandlers): () => void {
-  return arenaDialog(testArenaSource(faction, prev), prev, note, h);
-}
-
 /** 적 설정 창을 연다. src = 적 목록·★ 범위·기본값, prev = 지난 값(처음이면 기본값), note = 창 위 한 줄(직전 결과 등) */
 export function arenaDialog(src: ArenaSource, prev: TestArenaChoice, note: string, h: TestArenaDialogHandlers): () => void {
   const foeId0 = src.foes.some((f) => f.value === prev.foeId) ? prev.foeId : src.foes[0]?.value ?? '';

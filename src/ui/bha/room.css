@@ -11,7 +11,6 @@
 .bha-room__hud:empty { display: none; }
 .bha-room--home > .bha-room__hud { position: absolute; left: var(--bha-sp-4); top: var(--bha-sp-4); z-index: var(--bha-z-sticky); min-height: 0; }
 .bha-room__resumeinfo { margin-left: var(--bha-sp-2); font-size: var(--bha-fs-xs); font-weight: 500; color: inherit; }
-.bha-room__name { margin-right: auto; display: inline-flex; align-items: center; gap: var(--bha-sp-2); font-weight: var(--bha-fw-bold); }
 .bha-room__note { font-size: var(--bha-fs-xs); color: var(--bha-warn); flex: none; }
 /* C.311 (GDD 192장 1): 이어 하지 못한 모험 안내 한 줄 — 오른쪽 위(머리 위 상태 판·왼쪽 위 HUD 와 안 겹침), 길면 줄임 */
 .bha-room--home > .bha-room__note { position: absolute; left: auto; right: var(--bha-sp-4); top: var(--bha-sp-4); max-width: 42%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: var(--bha-z-sticky); margin: 0; padding: 0 var(--bha-sp-3); border-radius: var(--bha-r-xs); background: var(--bha-plate-bg); line-height: 1.6; }
@@ -240,7 +239,6 @@
   margin: 0; padding: 0 var(--bha-sp-1); border: 0; border-radius: var(--bha-r-xs); background: none; touch-action: manipulation;
 }
 .bha-room__status .bha-chip--status .bha-icon { width: 16px; height: 16px; color: var(--c, var(--bha-text-2)); flex: none; }
-.bha-room__chipname { color: var(--bha-danger); font-size: var(--bha-fs-xs); font-weight: var(--bha-fw-bold); }
 /* 방 상태 박스 (C.281 값): 폭 72 + 안쪽 여백(왼 6 · 오른 16 = 키 글자 배지 자리) = 총 94px < 그림 130px */
 .bha-room__chips > .bha-room__status, .bha-actfx__status {
   flex-direction: column; align-items: stretch; gap: var(--bha-sp-1); width: 72px; min-height: 0; box-sizing: content-box;
@@ -265,7 +263,6 @@
 .bha-room__chip--weak, .bha-room__chip--tired, .bha-room__chip--collapsed, .bha-room__gauge.is-danger { --c: var(--bha-danger); }
 /* 상태이상 줄(쇠약·피곤·빈사·사망): 숫자 칸 대신 이름 (GDD 102-7) */
 .bha-room__gauge.is-state .bha-room__gaugenum { color: var(--bha-danger); white-space: nowrap; }
-.bha-room__chipmax { font-family: var(--bha-font-num); font-size: var(--bha-fs-xs); font-weight: 400; color: var(--bha-text-3); }
 .bha-room__chips > .bha-room__status:active { filter: brightness(1.2); }
 .bha-room__status.bha-sel { outline: 2px solid var(--bha-focus); outline-offset: 2px; box-shadow: 0 0 0 6px var(--bha-accent-soft); }
 

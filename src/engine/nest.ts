@@ -588,11 +588,6 @@ export function isFullNest(nest: Pick<NestState, 'hunger'>): boolean {
   return Math.round(100 - nest.hunger) >= 100;
 }
 
-/** 지금 먹이면 과식 패널티 없이 더 먹일 수 있는 횟수 (배부름 가득일 때만 셈 — 가득이 아니면 freeTimes) */
-export function overfeedFreeLeft(nest: Pick<NestState, 'hunger' | 'overfeedCount'>): number {
-  return isFullNest(nest) ? Math.max(0, OF.freeTimes - (nest.overfeedCount ?? 0)) : OF.freeTimes;
-}
-
 /** 먹이 하나를 먹인다 (GDD 3-5 v6.631, C.915 — 옛 10분 3개·같은 먹이 2개 한도 삭제, 사용자 2026-12-17 "먹이 한도 없애자. 대신 배부름 꽉차고 3회 이상 먹이면 패널티받게").
  *  늘 먹는다(doNestAction feed). 배부름이 가득한 채로 먹이면 과식 횟수 +1 — freeTimes 번까지는 그냥 먹고, 그다음부터 먹일 때마다 과식 패널티
  *  (교감 −bondLoss · 다음 모험 한 번 최대 체력 −maxHpCut). 가득이 아닐 때 먹이면 과식 횟수 0. 먹이 개수 차감은 부르는 쪽 */

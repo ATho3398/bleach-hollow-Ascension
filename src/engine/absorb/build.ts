@@ -275,17 +275,6 @@ export function familyCategory(factionId: string | undefined, family: string | n
   return getFaction(factionId).families.find((f) => f.id === family)?.category ?? 'mixed';
 }
 
-/** 장착한 공격 특성의 분류별 개수 (GDD 20-5 아란칼 분류) */
-export function categoryCounts(b: BuildState, factionId: string): Record<AttackCategory, number> {
-  const out: Record<AttackCategory, number> = { physical: 0, special: 0, mixed: 0 };
-  for (const id of b.slots) {
-    if (!id) continue;
-    const t = getTrait(id);
-    if (t.kind === 'skill' && t.role === 'attack' && t.family) out[familyCategory(factionId, t.family)]++;
-  }
-  return out;
-}
-
 /** 장착한 skill 특성 → 블록 생성원 목록 (슬롯 순서). 속성 보너스: 완성된 속성의 블록 위력 +50% (피해·막기 지속·회복량 모두). 분류는 종족 설정 계열에서 */
 export function equippedSkills(b: BuildState, factionId?: string): CombatSkill[] {
   return skillsOf(b, b.slots, factionId);

@@ -57,7 +57,7 @@ describe('212장 2: 바퀴당 1번 (걷기·전투 공통)', () => {
   });
   it('모험 전투는 이번 바퀴에 썼으면 소모품을 싣지 않는다 (앱 연결)', () => {
     const app = uiSource('app');
-    expect(app).toContain('...(save ? expBattleItemOpts(save, exp, s) : {}),');
+    expect(app).toContain('...(save && !raidRuns.get(exp)?.practice ? expBattleItemOpts(save, exp, s) : {}),');
     expect(app).toContain('spendLapItem(sv, exp, it.id)');
     expect(app).toContain('const r = useSlotItemOnWalk(sv, exp, id);');
   });

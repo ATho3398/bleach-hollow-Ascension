@@ -121,7 +121,6 @@
 .bha-event__choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .bha-event__choices > .bha-btn { flex: 1 1 40%; }
 .bha-lcd .bha-exp .bha-event__foot { flex: none; flex-direction: column; }
-.bha-event__loot { font-size: var(--bha-fs-lg); font-weight: 800; color: var(--bha-rare); }
 
 /* 바퀴 끝 창 (GDD 183장 S12 · 140장 2 · 173장 2): 552×330 · 높이 고정(뽑기·손·배치판이 있으면) — [귀환]·[한 바퀴 더]가 늘 같은 자리 */
 .bha-lcd .bha-exp .bha-sheet.bha-lapend { width: 552px; }

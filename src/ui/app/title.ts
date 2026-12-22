@@ -4,7 +4,9 @@ import { FACTIONS, getFaction } from '../../data/factions';
 import { DEFAULT_GENDER, setActiveGender, type Gender } from '../../engine/gender';
 import { fixParticles } from '../../engine/josa';
 import type { FactionConfig } from '../../engine/faction';
-import { absenceOf, applyStartLook, loadSave, lastLoadSaveError, newSaveData, readActiveExpedition, resumeTarget, accrueIdle, type SaveData, setIdentity, needsIdentity } from '../../game';
+import { RANK_HOLDERS } from '../../data/ranks';
+import { monoNow } from '../bha/expClock';
+import { absenceOf, resumeRankBattle, applyStartLook, loadSave, lastLoadSaveError, newSaveData, readActiveExpedition, resumeTarget, accrueIdle, type SaveData, setIdentity, needsIdentity } from '../../game';
 import { identityScreen, type IdentityMode } from '../identityView';
 import { applyTheme } from '../bha/theme';
 import { slotLine, speciesView, startView } from '../startView';
@@ -68,7 +70,17 @@ export function installTitle(ctx: AppCtx): void {
   }
 
   /** 시작 화면으로: 스택을 비우고 처음 화면 하나만 남긴다 */
+  /** 안내가 떠 있다는 깃발을 모두 내린다: 안내 카드를 끝까지 보지 않고 치웠을 때(튜토리얼 건너뛰기·처음 화면·슬롯 바꾸기)는 onFinish 가 안 불려 방·월드맵 잠금이 남는다 */
+  function resetGuideFlags(): void {
+    ctx.guideOpen = false;
+    ctx.recoverOpen = false;
+    ctx.recoverFedHook = null;
+    ctx.homeIntroOpen = false;
+    ctx.forceAdventure = false;
+  }
+
   function titleScreen(note = ''): void {
+    resetGuideFlags();
     setBgm('nest');
     ctx.save = null;
     ctx.dress(null);
@@ -231,6 +243,7 @@ export function installTitle(ctx: AppCtx): void {
 
   /** 슬롯을 열어 마지막으로 보던 화면으로 (GDD 19-3): 원정 중이었으면 원정 그 지점(전투 중이었으면 전투 직전), 아니면 방. 읽을 수 없으면 시작 화면에 알린다 */
   function enterSlot(n: number): void {
+    resetGuideFlags();
     // 세이브 형식 마이그레이션 직전 자동 백업 (GDD 24-5): 옛 형식이면 원문을 슬롯 백업에 보관한 뒤 올린다
     let raw: string | null = null;
     try {
@@ -252,7 +265,7 @@ export function installTitle(ctx: AppCtx): void {
     bindSlotSettings();
     ctx.activeExp = null;
     ctx.dress(loaded.wear);
-    ctx.playTick = Date.now();
+    ctx.playTick = monoNow();
     ctx.resumeNote = '';
     // 대기 모드 (GDD 85장 6번·92장): 꺼 둔 실제 시간을 받을 보상에 쌓는다(합계 최대 24시간, 지급은 [받기]) — 허기·접속 시각 갱신(applyAbsence)보다 먼저
     ctx.idleReport = ctx.slot !== 0 ? accrueIdle(loaded) : null;
@@ -275,6 +288,12 @@ export function installTitle(ctx: AppCtx): void {
       ctx.resumePendingEvolution(); // C.568: 진화 연출 도중 껐으면 방에서 연출을 다시 (방 안내는 연출 뒤)
       ctx.nestScreen();
       if (active && active.reason !== 'none') ctx.showAbandonCard(active, trackFaction(loaded));
+      // 번호 쟁탈전 도중 껐으면 방을 거쳐 그 전투를 같은 시드로 처음부터 (GDD 7-14·11-2 — 도중에 빠질 수 없다)
+      const foe = resumeRankBattle(loaded);
+      const holder = RANK_HOLDERS.find((x) => x.id === foe);
+      if (!holder) return;
+      showToast({ eyebrow: '전투 재시작', title: '싸우던 전투를 처음부터 다시 합니다', meta: '들어가기 직전 상태(체력·소모품)로 되돌렸습니다' }, 0, 3200);
+      ctx.open('rank-battle', () => ctx.runRankBattle(trackFaction(loaded), holder), true);
     };
     // 옛 세이브(이름 없음): 방에 들어가기 전에 한 번 이름·성별 창 (GDD 199장 8) — 뒤로 없음. 원정을 이어 하는 중이면 다음에 방으로 들어올 때
     if (needsIdentity(loaded)) {

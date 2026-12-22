@@ -142,7 +142,7 @@ export function installBattle(ctx: AppCtx): void {
     const timeFail = battleTimeFailOf(exp); // 전투 시간 초과 = 모험 실패 (C.767, GDD 6-18 — 무한 모험)
     battleView(root, faction, s, {
       ...(timeFail ? { timeFail: { warnSeconds: timeFail.warnSeconds } } : {}),
-      ...(ctx.save ? ctx.expBattleItemOpts(ctx.save, exp, s) : {}),
+      ...(ctx.save && !raidRuns.get(exp)?.practice ? ctx.expBattleItemOpts(ctx.save, exp, s) : {}), // 연습은 소모품을 쓰지 않는다 (끝나면 원래 상태 그대로, GDD 6-16)
       tierIndex: ctx.save ? artTierIndexOf(ctx.save) : undefined,
       ...(ctx.save ? battleBasis(ctx.save) : {}),
       skinId: ctx.save ? artSkinOf(ctx.save) : undefined,

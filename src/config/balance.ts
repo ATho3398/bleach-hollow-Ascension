@@ -1860,7 +1860,7 @@ export const BALANCE = {
       overfeed: { freeTimes: 2, bondLoss: 1, maxHpCut: 0.1 },
       /** 홈 체력 회복 (GDD 123장 4, C.198 마스터 결정 provisional). 체력은 최대 체력 대비 비율.
        *  idlePerMinute: 방(원정 밖)에 있는 동안 1분에 +2% — 앱을 꺼도 시간 따라, 빈사 중엔 없음.
-       *  spa: 온천에 있는 동안 1초에 체력 +hpPerSecond·컨디션 +conditionPerSecond·배부름 −fullnessPerSecond (대기 회복 대신, GDD 139장 2 — 체력 1% → 가득 10초), 체력·컨디션 둘 다 가득 또는 배부름 0 이면 저절로 방으로.
+       *  spa: 온천에 있는 동안 1초에 체력 +hpPerSecond·컨디션 +conditionPerSecond·배부름 −fullnessPerSecond (대기 회복 대신, GDD 139장 2 · 180장 2 — 체력 5% → 가득 20초), 체력·컨디션 둘 다 가득 또는 배부름 0 이면 저절로 방으로.
        *  먹이 체력 회복 = 유형별 nest.foodTypes[유형].heal (GDD 235장 5 — 옛 종류별 foodHeal 대체). 체력 포션(상인 w-hp-potion) = 가득. 빈사 중엔 모두 care.dying.hpFraction 상한 */
       homeHp: {
         idlePerMinute: 0.02,
