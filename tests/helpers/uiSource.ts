@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 /**
  * 나눠 둔 화면 코드를 한 덩어리 글로 읽는다 (C.935): 소스 글자를 보는 테스트가 파일이 나뉘기 전과 같은 범위를 검사하게.
@@ -21,7 +21,6 @@ export type SplitUi = keyof typeof PARTS;
 /** 나뉜 화면의 파일 경로 전부 (진입점 먼저) */
 export function uiFiles(name: SplitUi): string[] {
   const dir = `src/ui/${DIR[name] ?? name}`;
-  if (!existsSync(dir)) return [`src/ui/${name}.ts`]; // 아직 안 나눈 파일
   const order: readonly string[] = PARTS[name];
   const all = readdirSync(dir).filter((f) => f.endsWith('.ts') && f !== 'ctx.ts').map((f) => f.slice(0, -3));
   const known = order.filter((n) => all.includes(n));
