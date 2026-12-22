@@ -727,6 +727,30 @@ const MATERIAL_TRACK: Partial<Record<TestCurrency, HogyokuTrackId>> = { soulCrys
 /** 한 번에 만들 수 있는 최대 개수 */
 export const TEST_ITEM_MAX = 99999;
 
+/** 테스트 패널에서 직접 넣는 골드·영옥의 최대값. 게임에는 재화 상한이 없어, 재화 칩이 넘치지 않는 9자리로 막는다 (입력만 — 그 뒤 벌어서 넘는 것은 그대로) */
+export const TEST_WALLET_MAX = 999_999_999;
+
+/** 입력 글 → 0 이상 정수, 못 쓰는 값이면 이유 한 줄. 쉼표·빈칸은 무시한다 */
+export function parseTestWallet(text: string): { ok: true; value: number } | { ok: false; reason: string } {
+  const t = text.replace(/[,\s]/g, '');
+  if (t === '') return { ok: false, reason: '숫자를 넣어 주세요.' };
+  if (!/^\d+$/.test(t)) return { ok: false, reason: '0 이상 정수만 넣을 수 있습니다.' };
+  const value = Number(t);
+  if (value > TEST_WALLET_MAX) return { ok: false, reason: `${TEST_WALLET_MAX.toLocaleString('ko-KR')}까지 넣을 수 있습니다.` };
+  return { ok: true, value };
+}
+
+/** 골드·영옥을 그 값으로 (더하기 아님). 하나라도 못 쓰는 값이면 아무것도 바꾸지 않고 이유를 돌려준다 */
+export function setTestWallet(save: SaveData, want: { gold: string; jade: string }): string | null {
+  const gold = parseTestWallet(want.gold);
+  if (!gold.ok) return `${TEST_CURRENCY_NAMES.gold}: ${gold.reason}`;
+  const jade = parseTestWallet(want.jade);
+  if (!jade.ok) return `${TEST_CURRENCY_NAMES.jade}: ${jade.reason}`;
+  save.shared.tradeCoins = gold.value;
+  save.shared.jade = jade.value;
+  return null;
+}
+
 /** 그 분류에서 고를 수 있는 id (데이터 순서). 이름은 화면이 종족 설정으로 붙인다 */
 export function testItemIds(kind: TestItemKind): readonly string[] {
   if (kind === 'gear') return testGearIds();

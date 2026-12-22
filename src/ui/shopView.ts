@@ -65,11 +65,11 @@ const MEDICINE_ICONS: Record<MedicineCure, string> = { collapsed: 'i-heal', weak
 const isTrait = (id: string): boolean => id.startsWith('trait-');
 /** 품목이 놓이는 상점 탭 (GDD 159장 36): 소모품 분류는 약('medicine') · 전투 소모품('consumable') · 기타로 나눈다 — 가방 '소모품' 탭과 같은 구분 */
 const shopTabOf = (id: string): ShopTabId => {
-  if (id.startsWith(JADE_ITEM_PREFIX)) return 'jadeItem'; // 스킨 상점 [소모품] (코딩393)
+  if (id.startsWith(JADE_ITEM_PREFIX)) return 'jadeItem'; // 영옥 상점 [소모품] (코딩393)
   const cos = getCosmetic(id);
-  if (cos) return skinSubOf(cos.category) === 'character' ? 'skin' : 'deco'; // 스킨 상점 [스킨] = 캐릭터 스킨 · [꾸밈] = 그 밖 꾸밈 (코딩393)
+  if (cos) return skinSubOf(cos.category) === 'character' ? 'skin' : 'deco'; // 영옥 상점 [스킨] = 캐릭터 스킨 · [꾸밈] = 그 밖 꾸밈 (코딩393)
   const gk = getGoldItem(id)?.kind;
-  if (gk && GACHA_KINDS.includes(gk)) return 'gacha'; // 뽑기 품목 = 영옥 상점 뽑기 화면 (C.662 · C.931 gachaView)
+  if (gk && GACHA_KINDS.includes(gk)) return 'gacha'; // 뽑기 품목 = 뽑기 상점 뽑기 화면 (C.662 · C.931 gachaView)
   const cat = itemCategoryOf(id) ?? 'etc';
   if (cat === 'equipment' && getGoldItem(id)?.gearKind === 'accessory') return 'accessory'; // 장비 상점 [장신구] 탭 (C.663)
   if (cat !== 'consumable') return cat;
@@ -476,7 +476,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     }, '상품 분류');
     // 스킨 탭 하위 탭 (C.153, GDD 95장 A3): 캐릭터 · 공격 이펙트 · 이동 이펙트 · 키링 · 기기 · 연출·꾸밈
     // 옛 기기 껍데기 색·견본·시험 기기는 빼고(GDD 99장 3), '기기' 하위 탭은 기본 + 가진 정식 기기 카드(누르면 장착)
-    // 스킨 상점 (옛 영옥 상점 — 코딩393, GDD 5-3 v6.413): [스킨] = 캐릭터 스킨(하위 탭 없음) · [꾸밈] = 하위 탭 공격 이펙트·이동 이펙트·키링·기기·연출·꾸밈 · [소모품] = 영옥 소모품
+    // 영옥 상점 (코딩393, GDD 5-3 v6.413): [스킨] = 캐릭터 스킨(하위 탭 없음) · [꾸밈] = 하위 탭 공격 이펙트·이동 이펙트·키링·기기·연출·꾸밈 · [소모품] = 영옥 소모품
     const cosTab = shopUi.tab === 'skin' || shopUi.tab === 'deco';
     const skinRows = cosTab ? rows.filter((r) => { const c = getCosmetic(r.id); return !c || skinListed(c); }) : [];
     if (shopUi.tab === 'deco' && !SHOP_DECO_SUBTABS.some(([id]) => id === shopUi.skinSub)) shopUi.skinSub = SHOP_DECO_SUBTABS[0]![0];

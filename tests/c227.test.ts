@@ -20,7 +20,7 @@ describe('150장 1 상점 4개', () => {
   });
   it('상점 이름 = 종족 설정 market.props (두 종족 같은 이름)', () => {
     for (const f of FACTIONS) {
-      expect(SHOP_KINDS.map((k) => shopName(f, k))).toEqual(['소모품 상점', '장비 상점', '스킨 상점', '영옥 상점']); // C.931 가챠 상점 → 영옥 상점, 영옥 상점 → 스킨 상점 · C.662 · 코딩393 스킨 상점 → 영옥 상점
+      expect(SHOP_KINDS.map((k) => shopName(f, k))).toEqual(['소모품 상점', '장비 상점', '영옥 상점', '뽑기 상점']); // C.938 뽑기 = 뽑기 상점, 꾸미기 = 영옥 상점 (사용자 2026-12-22) · C.662 · 코딩393 스킨 상점 → 영옥 상점
       expect(marketOf(f).shopsLabel).toBe('상점');
     }
   });

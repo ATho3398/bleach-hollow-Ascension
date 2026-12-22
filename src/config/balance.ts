@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 292; // C.935 (GDD 11-2 v6.653, 사용자 2026-12-22 번호 쟁탈전 '번호마다 다른 규칙' — provisional): adventure.content.rank 에 rankHp·rankAttack 신설(번호별 체력·공격 배율, 상대 규칙을 켠 승률 10번 79% → 1번 26%). 규칙 수치 = data/ranks/rules.json. 다른 전투 수치 그대로
+export const BALANCE_VERSION = 293; // C.939 (GDD 5-3·5-5·9-1 v6.657, 사용자 2026-12-22 "각인석 뽑기는 가격 한 10만원 … 우라하라가 파는건 제일 좋은거 기준 한 300만원" · 건빵 묶음 값): gacha.engraveDraw.price 20000 → 100000 · wanderer w-engrave-rare/epic/legend 10000/22500/45000 → 150000/600000/3000000(레어·영웅 provisional) · w-snack-crate 2250 → 1200. 전투 수치 그대로
+// 이전: BALANCE_VERSION = 292; // C.935 (GDD 11-2 v6.653, 사용자 2026-12-22 번호 쟁탈전 '번호마다 다른 규칙' — provisional): adventure.content.rank 에 rankHp·rankAttack 신설(번호별 체력·공격 배율, 상대 규칙을 켠 승률 10번 79% → 1번 26%). 규칙 수치 = data/ranks/rules.json. 다른 전투 수치 그대로
 // 이전: BALANCE_VERSION = 291; // C.932 (GDD 3-8 v6.650, 사용자 2026-12-22 음식 후속): 대기 음식 = 정수 + 남은 소수 확률 굴림(장비 gearChance 와 같은 방식, 수치 idle.fullHour.food 0.125 그대로)
 // 이전: BALANCE_VERSION = 290; // C.931 (GDD 3-8·4-5·5-3 v6.649, 사용자 2026-12-22 "음식 너무많이나와 여전히. 하루만 잠수타도 음식 몇십개가 쌓이던데" · "각인석 뽑기 추가" — provisional): idle.fullHour.food 2 → 0.125(24시간·교감 최대 48개 → 3개) · expedition.foodRate 0.07 → 0.035 · gacha.engraveDraw 신설(1회 20000, 노말 70·레어 22·영웅 7·전설 1) · gacha.currency 신설(뽑기 통화 — 지금 전부 골드)
 // 이전: BALANCE_VERSION = 289; // C.930 (GDD 6-8 v6.648 검수504 결정 C, 마스터BC — provisional): adventure.gearHintFromChapter 6 신설(스테이지 창 '해방·장비 권장' 안내 시작 챕터). 전투 수치 그대로
@@ -1044,11 +1045,11 @@ export const BALANCE = {
     },
     /** 특성 상점 탈착 특성 (GDD 150장 3·4, C.227, provisional — 사용자 초안 오면 교체): 골드 가격 · 효과(dealt 주는 피해 +, taken 받는 피해 −, maxHp 최대 체력 +, blockCrit 블록 치명 +%p).
      *  한 번 사면 계속 보유(중복 구매 없음), 진화 특성과 같은 특성 칸의 빈 칸에 끼운다 */
-    /** 가챠 상점 (C.662, 사용자 2026-12-05 "특성 상점을 가챠 상점으로 바꾸고 특성도 뽑기로", provisional): 특성 뽑기 한 번 골드 — 아직 없는 탈착 특성 중 고르게 무작위 1개 */
+    /** 뽑기 상점 (C.662, 사용자 2026-12-05 "특성 상점을 가챠 상점으로 바꾸고 특성도 뽑기로", provisional): 특성 뽑기 한 번 골드 — 아직 없는 탈착 특성 중 고르게 무작위 1개 */
     gacha: {
       traitDrawPrice: 100000,
       /** 각인석 뽑기 (C.931, GDD 5-3 v6.649 — 사용자 2026-12-22 "각인석 뽑기 추가", provisional): 1회 값 · 등급 확률(%). 효과 6종은 같은 확률 */
-      engraveDraw: { price: 20000, grades: { normal: 70, rare: 22, epic: 7, legendary: 1 } as Record<string, number> },
+      engraveDraw: { price: 100000, grades: { normal: 70, rare: 22, epic: 7, legendary: 1 } as Record<string, number> },
       /** 뽑기 종류(품목 kind) → 내는 재화. 'gold' = 골드 · 'jade' = 영옥 — 여기만 바꾸면 값·부족 문구·차감·기록이 따라간다 (C.931) */
       currency: { tileDraw: 'gold', traitDraw: 'gold', engraveDraw: 'gold' } as Record<string, 'gold' | 'jade'>,
     },
@@ -2114,7 +2115,7 @@ export const BALANCE = {
       firstVisit: { items: ['w-snack-crate', 'w-calm-deep', 'w-hp-potion', 'w-soul-elixir'] as string[], priceRate: 0.5 },
       /** 특별 품목 (상인 전용, 목록·이름·등급은 src/data/shop/wanderer.json): 골드 가격 · 효과량 */
       items: {
-        'w-snack-crate': { price: 2250, amount: 3 },
+        'w-snack-crate': { price: 1200, amount: 3 }, // C.939: 2250 → 1200 (상점 낱개 500 × 3 보다 20% 쌈 — 묶음이 낱개보다 비쌌다)
         'w-calm-deep': { price: 3500, amount: 60 },
         'w-wake-deep': { price: 2750, amount: 60 },
         'w-training-ticket': { price: 2250, amount: 1 }, // C.681: 묶음 없이 1장 (옛 수련권 묶음 2장 160)
@@ -2131,9 +2132,9 @@ export const BALANCE = {
         'w-gear-rare': { price: 7500, amount: 1 },
         'w-gear-epic': { price: 17500, amount: 1 },
         // 각인석 (C.583, GDD 9-1 v6.269 — provisional): 품목 등급 = 각인석 등급, 효과 무작위 1개 → 가방(무기 각인 칸에 박는다)
-        'w-engrave-rare': { price: 10000, amount: 1 },
-        'w-engrave-epic': { price: 22500, amount: 1 },
-        'w-engrave-legend': { price: 45000, amount: 1 },
+        'w-engrave-rare': { price: 150000, amount: 1 },
+        'w-engrave-epic': { price: 600000, amount: 1 },
+        'w-engrave-legend': { price: 3000000, amount: 1 }, // C.939: 전설 300만 = 사용자 2026-12-22, 레어·영웅 = provisional(뽑기로 그 등급 하나를 얻는 평균 비용의 약 1/3)
         // 붕옥 재료 묶음 (GDD 12-3 v6.015, C.425): 사냥 밖 유일한 공급 — 몇 개씩 골드로
         'w-hg-soul': { price: 3750, amount: 20 },
         'w-hg-shard': { price: 3750, amount: 20 },

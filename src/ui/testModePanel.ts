@@ -25,7 +25,7 @@ import {
   advanceTestTime, createTestItem, testAddHogyokuMaterials, TEST_HOGYOKU_MATERIAL_STEP, testGrantTranscendent, testTrackIds, testTranscendents, testEvolveMode, testEvolveTo, testItemIds, testSkins, testUnwearAll, testWearCosmetic, testWearSkin,
   createTestGearAll, getTestExpeditionForce, parseTestGearId, setTestExpeditionForce, testCallCare, testCallIdle, testCallWanderer, testClearChapters, testClearCare, testClearIdle,
   testEventTiles, testGearAllIds, testGearGrade, testMutations, testRerollWanderer, testSendWanderer, TEST_IDLE_HOURS, TEST_WANDERER_TIERS,
-  TEST_CURRENCY_NAMES, TEST_ITEM_KINDS, TEST_ITEM_KIND_NAMES, TEST_ITEM_MAX, TEST_TIME_STEPS, type TestCurrency, type TestItemKind,
+  TEST_CURRENCY_NAMES, TEST_ITEM_KINDS, TEST_ITEM_KIND_NAMES, TEST_ITEM_MAX, TEST_TIME_STEPS, setTestWallet, type TestCurrency, type TestItemKind,
   resetStats, setAbility, setCustomStats, setElementDamage, TEST_ELEMENT_DAMAGE_MAX, setExtraDamage, TEST_EXTRA_DAMAGE_MAX, setForm, setNestValues, setTraitSlots, setTestEnhance, ownAllTestBlocks, clearTestSlots, testBlockIds, testFoes, TEST_SPEEDS, TOWER_FLOORS, type TestBattleChoice,
 } from '../engine/testMode';
 import { kitModeChoices, statBonusOf, switchKitMode, switchTrack, type SaveData } from '../game';
@@ -169,6 +169,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
     { label: '블록', value: save.build.slots.map((id) => (id ? traitName(id, fid) : '—')).join(' · ') },
     { label: '고유 특성', value: save.evolution.ability ? abilityName(save.evolution.ability, fid) : '없음' },
     { label: '리스크·허기·컨디션', value: [save.nest.risk, save.nest.hunger, save.nest.condition].map((v) => Math.round(v)).join(' · ') }, // 소수 꼬리(20.00001…) 대신 정수 (C.182 UI 검수)
+    { label: '골드·영옥', value: `${save.shared.tradeCoins} · ${save.shared.jade}` },
     { label: '테스트 배속', value: `×${testSpeed()}` }, // 능력치 공격속도·블록속도(C.446)와 헷갈리지 않게 (C.457)
   ]));
   // 우라하라 물건 (GDD 112장 2): 길이가 바뀌는 글이라 오른쪽 맨 아래 따로 (버튼 없는 칸 — 불러오기 탭 버튼이 안 움직이게)
@@ -430,6 +431,32 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
     }
     return { label: TEST_CURRENCY_NAMES[id as TestCurrency] ?? id };
   }
+  /** 골드·영옥 직접 설정 (C.938, 사용자 2026-12-22 "테스트모드에서 골드도 맘대로 설정가능하게"): 넣은 숫자 그대로가 된다(더하기 아님) */
+  function walletPanel(): HTMLElement {
+    const field = (value: number, aria: string): HTMLInputElement => {
+      const i = el('input', 'bha-test__input');
+      i.type = 'text'; // number 칸은 잘못 쓴 글을 빈 값으로 줘서 이유를 못 알려 준다
+      i.inputMode = 'numeric';
+      i.value = String(value);
+      i.setAttribute('aria-label', aria);
+      return i;
+    };
+    const gold = field(save.shared.tradeCoins, TEST_CURRENCY_NAMES.gold);
+    const jade = field(save.shared.jade, TEST_CURRENCY_NAMES.jade);
+    const why = note('넣은 숫자가 그대로 가진 양이 된다.');
+    why.setAttribute('role', 'status');
+    const apply = button({ label: '설정', icon: 'i-check', variant: 'primary', onClick: () => {
+      const bad = setTestWallet(save, { gold: gold.value, jade: jade.value });
+      if (bad) {
+        why.textContent = bad;
+        return;
+      }
+      saved(`${TEST_CURRENCY_NAMES.gold} ${save.shared.tradeCoins} · ${TEST_CURRENCY_NAMES.jade} ${save.shared.jade}`);
+      redraw();
+    } });
+    apply.dataset.act = 'test-wallet';
+    return panel({ title: '골드·영옥 설정' }, grid([[TEST_CURRENCY_NAMES.gold, gold], [TEST_CURRENCY_NAMES.jade, jade]]), row(apply), why);
+  }
   function itemsTab(): Node[] {
     const kindSel = select(TEST_ITEM_KINDS.map((k) => ({ value: k, label: TEST_ITEM_KIND_NAMES[k] })), lastItem.kind, '분류');
     const idWrap = el('span');
@@ -468,7 +495,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
       showToast({ eyebrow: '테스트', title: made > 0 ? `${itemLabel(k, idSel.value).label}${gradeNote} ×${made} 생성` : '못 넣었다', meta: made < lastItem.count ? '보관 상한·보관함 가득·이미 보유는 그만큼 빠진다.' : '테스트 칸에만 저장한다. 진짜 세이브는 그대로 남는다.' }, 0, 1800);
       redraw();
     } });
-    return [panel({ title: '아이템 생성', aside: TEST_ITEM_KIND_NAMES[kindSel.value as TestItemKind] }, g, row(make, all),
+    return [walletPanel(), panel({ title: '아이템 생성', aside: TEST_ITEM_KIND_NAMES[kindSel.value as TestItemKind] }, g, row(make, all),
       note('장비는 종류 × 옵션(방어구 5종·장신구 옵션) 전부와 전설 이름 장비를 고른다(상점 장비 = 노멀, 드롭·우라하라 = 노멀~영웅). 전설은 이름 장비만이라 이름 장비가 아닌 것에 전설을 고르면 영웅으로 만든다. 강화는 전설만. 전설 특화 옵션은 준비 중.'),
       note('우라하라 물건은 사는 것과 같은 효과를 공짜로 낸다. 식량·소모품·뽑기권은 보관 상한까지(수련권은 제한 없음), 장비는 보관함이 차면 멈춘다. 꾸밈은 1개(보유)다. 골드·영옥·붕옥 재료 3종·초월 조각은 상한이 없다.'))];
   }
