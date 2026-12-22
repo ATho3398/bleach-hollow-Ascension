@@ -5,7 +5,7 @@ import { SPECIAL_ELEMENT_IDS } from '../data/elements';
 import { pickFormLook, pickTierLook } from '../engine/evolution/tierLook';
 import { lookCellOfSkin, lookCells, lookDexKey, lookSkinOf, lookUnitTable, recordLookDex } from '../engine/evolution/lookDex';
 import { FACTIONS, getFaction } from '../data/factions';
-import { TITLES, titleForFaction } from '../data/titles';
+import { splitTitleId } from '../data/titles';
 import type { SaveData, TrackKey } from './types';
 import { isRec } from './util';
 import { forEachTrack } from './tracks';
@@ -79,8 +79,7 @@ export function migrateSpecialVasto(save: SaveData): void {
     for (const u of save.titles) {
       // 종족별로 나뉜 칭호: 해금한 종족이 옛 id 의 종족이 아니면, 그 id 에서 갈라진(splitFrom) 그 종족 칭호로
       const fid = u.snapshot?.factionId ?? save.factionId;
-      const def = TITLES.find((d) => d.id === u.titleId);
-      if (def && !titleForFaction(def, fid)) u.titleId = TITLES.find((d) => d.splitFrom?.includes(u.titleId) && titleForFaction(d, fid))?.id ?? u.titleId;
+      u.titleId = splitTitleId(u.titleId, fid);
       if (u.snapshot) u.snapshot.formId = m(u.snapshot.formId);
     }
   }

@@ -1,5 +1,6 @@
 // 특수던전(요일던전·레이드·보스 러시) 입장·정산
 
+import { checkTitles, wornTitleRec } from './records';
 import { BALANCE } from '../config/balance';
 import { HOGYOKU_TRACK_IDS, type HogyokuTrackId } from '../engine/transcend';
 import { buildBattleRecord, elapsedSeconds, type CombatState } from '../engine/combat';
@@ -201,7 +202,9 @@ export function settleSpecialRun(
     ...(out.gear.length > 0 ? { gear: out.gear.map((g) => ({ ...g })) } : {}),
     ...(Object.keys(out.items).length > 0 ? { items: { ...out.items } } : {}),
     ...(out.refine > 0 ? { refine: out.refine } : {}),
+    ...(run.mode === 'boss' ? { ...wornTitleRec(save), evade: Math.round((run.battles[0]?.params.evadeChance ?? 0) * 1000) / 1000 } : {}),
   });
   if (!won && !run.quit) dieIfDyingLost(save, false, nowMs, 'tower');
+  checkTitles(save, 'special', nowMs);
   return out;
 }

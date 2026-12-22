@@ -15,7 +15,8 @@ import { getMaterial } from '../data/materials';
 import { costBlock } from '../smith';
 import { costBody, goldCard, materialCards } from './bha/costCards';
 import { carryStatBonus, enhanceCost, enhanceMaterials, equippedSlotOf, findGear, gearLinesOf, gearScore, gearStatsOf, isIntStat, maxPlusOf, sellGold, type GearItem, type GearStat } from '../engine/gear';
-import { artSkinOf, noEvolutionLabel, petSlotsOf, statBonusOf, type SaveData, artTierIndexOf } from '../game';
+import { checkTitles, artSkinOf, noEvolutionLabel, petSlotsOf, statBonusOf, type SaveData, artTierIndexOf } from '../game';
+import { showTitleToasts } from './titleDexView';
 import { evoExtraPetPower } from '../data/evolution/uniques';
 import {
   autoEquipGear, consumableName, enhanceGearItem, equipGearItem, gearGradeName, gearKindName, gearLineLabel, gearLinesText, gearName, gearSlotName, gearStatText,
@@ -344,7 +345,9 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     hd.rerender();
   };
   const changed = () => {
+    checkTitles(save, 'gear'); // 장비 착용 조건 칭호 (GDD 11-3)
     hd.persist();
+    showTitleToasts(save, faction, hd.persist);
     hd.rerender();
   };
   /** 상세 창에서 바꾼 뒤 다시 그릴 때 하이라이트를 그 칸·카드에 둔다 */

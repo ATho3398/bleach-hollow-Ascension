@@ -316,6 +316,14 @@ export function effectiveCarry(e: EvolutionState): Stats {
   return carry;
 }
 
+/** 그때의 총 노력치 상한을 다 채웠나 (GDD 11-3): 4단계는 계승분까지 — effectiveCarry 의 내림으로 몇 모자라 보이는 것은 채운 것으로 친다 */
+export function evCapFilled(e: EvolutionState): boolean {
+  const cap = evCapsOf(e);
+  const counted = evCounted(e);
+  const carry = cap.withCarry ? STAT_IDS.reduce((a, s) => a + Math.max(0, Math.min(e.carry?.[s] ?? 0, cap.perStatOf[s] - counted[s])), 0) : 0;
+  return evTotal(counted) + carry >= cap.total - 1e-6;
+}
+
 export function evTotal(ev: Stats): number {
   return STAT_IDS.reduce((a, s) => a + ev[s], 0);
 }

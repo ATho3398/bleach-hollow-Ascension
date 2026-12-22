@@ -95,27 +95,26 @@ describe('49-8 3번 특별 태그 종족별 · 최초의 호로', () => {
     s.evolution.carry = Object.fromEntries(STAT_IDS.map((k) => [k, carry])) as never;
     return s;
   };
-  it('tag-1 은 호로 전용(최초의 호로), 은밀기동대장은 사신 전용 별개 태그(옛 조건 유지)', () => {
+  it('tag-1 은 호로 전용(최초의 호로), 은밀기동대장은 사신 전용 별개 태그', () => {
     const t1 = TITLES.find((t) => t.id === 'tag-1')!;
     const ts = TITLES.find((t) => t.id === 'tag-1-shinigami')!;
     expect(t1.factions).toEqual(['hollow']);
     expect(titleName(t1, 'hollow')).toBe('최초의 호로');
     expect(ts.factions).toEqual(['shinigami']);
     expect(titleName(ts, 'shinigami')).toBe('은밀기동대장');
-    expect(ts.condition).toEqual({ type: 'or', any: [{ type: 'survivedBreakthroughs', min: 1 }, { type: 'chain3Total', min: 30 }] });
     expect(titlesForFaction('hollow').some((t) => t.id === 'tag-1-shinigami')).toBe(false);
     expect(titlesForFaction('shinigami').some((t) => t.id === 'tag-1')).toBe(false);
     expect(t1.hidden).toBe(true);
   });
-  it('실패형 줄기 4단계(C.220) + 능력치 합계 tierTotals[3] 이상이면 지급, 모자라면 안 줌. 런 로그에 지급 기록', () => {
-    const low = failSave('hollow', 0);
-    expect(sum(currentStats(low.evolution, 'hollow', statBonusOf(low).total))).toBeLessThan(SX.tierTotals[3]!);
-    expect(checkTitles(low, 'load', 1).map((d) => d.id)).not.toContain('tag-1');
-    const high = failSave('hollow', 40);
-    expect(checkTitles(high, 'evolution', 5).map((d) => d.id)).toContain('tag-1');
-    const rec = high.runLog.titleUnlocks!.find((r) => r.titleId === 'tag-1')!;
+  it('망한 진화체만으로는 안 주고, 각성형으로 진화하면 지급(GDD 11-3 v6.653). 런 로그에 지급 기록', () => {
+    const s = failSave('hollow', 40);
+    const ev = (toFormId: string) => ({ fromTier: 2, toTier: 3, fromFormId: null, toFormId, formId: toFormId, at: 1 }) as never;
+    s.runLog.tiers.evolutions.push(ev('h3:fail'));
+    expect(checkTitles(s, 'load', 1).map((d) => d.id)).not.toContain('tag-1');
+    s.runLog.tiers.evolutions.push(ev('h4:awakened'));
+    expect(checkTitles(s, 'evolution', 5).map((d) => d.id)).toContain('tag-1');
+    const rec = s.runLog.titleUnlocks!.find((r) => r.titleId === 'tag-1')!;
     expect(rec).toMatchObject({ at: 5, factionId: 'hollow', trigger: 'evolution', tierIndex: 3 });
-    expect(rec.statTotal).toBeGreaterThanOrEqual(SX.tierTotals[3]!);
     expect(rec.formHistory).toContain('h3:fail');
   });
   it('일반 줄기는 합계가 넘어도 안 주고, 사신 트랙은 같은 상태여도 tag-1 이 없다', () => {

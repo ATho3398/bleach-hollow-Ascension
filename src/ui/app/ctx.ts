@@ -113,7 +113,7 @@ export interface AppCtx {
   // ── rank.ts — 승급전·각성전 ──
   readonly trackLockedText: (s: SaveData) => string;
   readonly rankScreen: (faction: FactionConfig) => void;
-  readonly runRankBattle: (faction: FactionConfig, holder: RankHolderDef) => void;
+  readonly runRankBattle: (faction: FactionConfig, holder: RankHolderDef, rematch?: number) => void;
   readonly runAscensionBattle: (faction: FactionConfig) => void;
 
   // ── life.ts — 꾸밈·놀던 시간·대기 보상·앱 이탈 ──

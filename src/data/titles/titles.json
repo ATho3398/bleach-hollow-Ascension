@@ -149,11 +149,63 @@
     ],
     "kind": "hidden-rank",
     "hidden": true,
+    "factions": [
+      "hollow"
+    ],
     "name": {
-      "hollow": "에스파다 0번",
+      "hollow": "에스파다 0번"
+    },
+    "condition": {
+      "type": "bossRushWon",
+      "bossId": "br-byakuya",
+      "min": 1,
+      "title": "rank-1"
+    },
+    "conditionText": {
+      "hollow": "'에스파다 No.10' 칭호를 달고 뱌쿠야 보스전 승리"
+    },
+    "provisional": true
+  },
+  {
+    "id": "hidden-rank-1-shinigami",
+    "effects": [
+      {
+        "kind": "dealt",
+        "pct": 10
+      }
+    ],
+    "kind": "hidden-rank",
+    "hidden": true,
+    "factions": [
+      "shinigami"
+    ],
+    "splitFrom": [
+      "hidden-rank-1"
+    ],
+    "name": {
       "shinigami": "총대장"
     },
-    "condition": null
+    "condition": {
+      "type": "and",
+      "all": [
+        {
+          "type": "titlesOwned",
+          "kind": "rank"
+        },
+        {
+          "type": "evCapFilled",
+          "minTier": 4
+        },
+        {
+          "type": "gearWorn",
+          "legend": "lg-captain-haori"
+        }
+      ]
+    },
+    "conditionText": {
+      "shinigami": "일반 칭호 전부 + 노력치 최대 상한 + 대장 하오리 착용"
+    },
+    "provisional": true
   },
   {
     "id": "hidden-rank-2",
@@ -165,11 +217,49 @@
     ],
     "kind": "hidden-rank",
     "hidden": true,
+    "factions": [
+      "hollow"
+    ],
     "name": {
-      "hollow": "웨코문도의 왕",
+      "hollow": "웨코문도의 왕"
+    },
+    "condition": {
+      "type": "endlessLapsCleared",
+      "min": 6,
+      "title": "rank-no2"
+    },
+    "conditionText": {
+      "hollow": "'에스파다 No.2' 칭호를 달고 무한 모험 한 번에 6바퀴 클리어"
+    },
+    "provisional": true
+  },
+  {
+    "id": "hidden-rank-2-shinigami",
+    "effects": [
+      {
+        "kind": "statAll",
+        "pct": 5
+      }
+    ],
+    "kind": "hidden-rank",
+    "hidden": true,
+    "factions": [
+      "shinigami"
+    ],
+    "splitFrom": [
+      "hidden-rank-2"
+    ],
+    "name": {
       "shinigami": "0번대"
     },
-    "condition": null
+    "condition": {
+      "type": "towerFloorCleared",
+      "floor": 50
+    },
+    "conditionText": {
+      "shinigami": "탑 50층 달성"
+    },
+    "provisional": true
   },
   {
     "id": "hidden-rank-3",
@@ -181,22 +271,64 @@
     ],
     "kind": "hidden-rank",
     "hidden": true,
+    "factions": [
+      "hollow"
+    ],
     "name": {
-      "hollow": "에스파다 No.100",
+      "hollow": "에스파다 No.100"
+    },
+    "condition": {
+      "type": "rankNumberWon",
+      "number": 8,
+      "min": 1,
+      "minRebirths": 1
+    },
+    "conditionText": {
+      "hollow": "환생한 뒤 에스파다 No.8 쟁탈전 승리 (재도전 포함)"
+    },
+    "provisional": true
+  },
+  {
+    "id": "hidden-rank-3-shinigami",
+    "effects": [
+      {
+        "kind": "blockRepeat",
+        "pct": 20
+      }
+    ],
+    "kind": "hidden-rank",
+    "hidden": true,
+    "factions": [
+      "shinigami"
+    ],
+    "splitFrom": [
+      "hidden-rank-3"
+    ],
+    "name": {
       "shinigami": "대귀도장"
     },
     "condition": {
       "type": "and",
       "all": [
         {
-          "type": "absorbCount",
-          "min": 10
+          "type": "chainUses",
+          "chain": 1,
+          "min": 300
         },
         {
-          "type": "passedForm",
-          "formId": "t3:fire"
+          "type": "chainUses",
+          "chain": 2,
+          "min": 300
+        },
+        {
+          "type": "chainUses",
+          "chain": 3,
+          "min": 300
         }
       ]
+    },
+    "conditionText": {
+      "shinigami": "1체인·2체인·3체인을 각각 300번 사용"
     },
     "provisional": true
   },
@@ -217,10 +349,12 @@
       "hollow": "최초의 호로"
     },
     "condition": {
-      "type": "lineageStatTotal",
-      "lineageKind": "fail",
-      "minTier": 4,
-      "totalOfTier": 4
+      "type": "evolvedAfter",
+      "from": "fail",
+      "to": "awakened"
+    },
+    "conditionText": {
+      "hollow": "망한 진화체를 거쳐 각성형으로 진화"
     },
     "provisional": true
   },
@@ -244,17 +378,13 @@
       "shinigami": "은밀기동대장"
     },
     "condition": {
-      "type": "or",
-      "any": [
-        {
-          "type": "survivedBreakthroughs",
-          "min": 1
-        },
-        {
-          "type": "chain3Total",
-          "min": 30
-        }
-      ]
+      "type": "bossRushSwift",
+      "minEvade": 0.04,
+      "maxSeconds": 5,
+      "min": 1
+    },
+    "conditionText": {
+      "shinigami": "회피 합 4% 이상으로 보스전을 5초 안에 승리"
     },
     "provisional": true
   },
@@ -269,11 +399,85 @@
     ],
     "kind": "tag",
     "hidden": true,
+    "factions": [
+      "hollow"
+    ],
     "name": {
-      "hollow": "모든 것을 먹은 자",
+      "hollow": "모든 것을 먹은 자"
+    },
+    "condition": {
+      "type": "and",
+      "all": [
+        {
+          "type": "absorbCount",
+          "element": "normal",
+          "min": 10
+        },
+        {
+          "type": "absorbCount",
+          "element": "water",
+          "min": 10
+        },
+        {
+          "type": "absorbCount",
+          "element": "fire",
+          "min": 10
+        },
+        {
+          "type": "absorbCount",
+          "element": "earth",
+          "min": 10
+        },
+        {
+          "type": "absorbCount",
+          "element": "thunder",
+          "min": 10
+        },
+        {
+          "type": "absorbCount",
+          "element": "blood",
+          "min": 10
+        },
+        {
+          "type": "absorbCount",
+          "element": "poison",
+          "min": 10
+        }
+      ]
+    },
+    "conditionText": {
+      "hollow": "노멀·물·불·흙·뇌·혈·독 적을 각각 10번 흡수"
+    },
+    "provisional": true
+  },
+  {
+    "id": "tag-2-shinigami",
+    "effects": [
+      {
+        "kind": "chainNext",
+        "chain": 3,
+        "pct": 20
+      }
+    ],
+    "kind": "tag",
+    "hidden": true,
+    "factions": [
+      "shinigami"
+    ],
+    "splitFrom": [
+      "tag-2"
+    ],
+    "name": {
       "shinigami": "기술개발국장"
     },
-    "condition": null
+    "condition": {
+      "type": "legendCrafts",
+      "min": 3
+    },
+    "conditionText": {
+      "shinigami": "대장간에서 전설 장비 3번 제작"
+    },
+    "provisional": true
   },
   {
     "id": "tag-3",
@@ -286,11 +490,58 @@
     ],
     "kind": "tag",
     "hidden": true,
+    "factions": [
+      "hollow"
+    ],
     "name": {
-      "hollow": "세군도 에타파",
+      "hollow": "세군도 에타파"
+    },
+    "condition": {
+      "type": "and",
+      "all": [
+        {
+          "type": "hogyokuOpen"
+        },
+        {
+          "type": "liberationsAfterBoss",
+          "bossId": null,
+          "min": 10
+        }
+      ]
+    },
+    "conditionText": {
+      "hollow": "붕옥을 연 뒤 특정 보스를 이기고 해방 10번"
+    },
+    "provisional": true
+  },
+  {
+    "id": "tag-3-shinigami",
+    "effects": [
+      {
+        "kind": "hurtRamp",
+        "pct": 2,
+        "max": 8
+      }
+    ],
+    "kind": "tag",
+    "hidden": true,
+    "factions": [
+      "shinigami"
+    ],
+    "splitFrom": [
+      "tag-3"
+    ],
+    "name": {
       "shinigami": "켄파치"
     },
-    "condition": null
+    "condition": {
+      "type": "rankCleanWins",
+      "min": 5
+    },
+    "conditionText": {
+      "shinigami": "막기·소모품·해방 없이 진급 시험 5번 승리"
+    },
+    "provisional": true
   },
   {
     "id": "training-complete",

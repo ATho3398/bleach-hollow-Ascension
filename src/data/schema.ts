@@ -288,7 +288,34 @@ export type TitleCondition =
   | { type: 'transcendentsCollected'; min: number }
   /** 진화 줄기 능력치 (GDD 49-8 3번, C.106): 거친 진화체 중 label.kind 가 lineageKind 인 것이 있고(그 줄기), 지금 단계가 minTier(1부터) 이상이며,
    *  지금 능력치 6종 합계(종족값+노력치+계승, 슬롯 보너스 포함)가 tierTotals[totalOfTier − 1] 이상. 런 로그가 아니라 지금 상태를 읽는다 */
-  | { type: 'lineageStatTotal'; lineageKind: string; minTier: number; totalOfTier: number };
+  | { type: 'lineageStatTotal'; lineageKind: string; minTier: number; totalOfTier: number }
+  // ── 히든 칭호 정식 조건 (GDD 11-3 v6.652, 사용자 2026-12-22) — 종족 무관. title = 그 판을 끝낼 때 달고 있던 칭호 id ──
+  /** 번호 number 쟁탈전을 이긴 수 (재도전 포함). minRebirths = 그 판 전에 환생한 횟수 */
+  | { type: 'rankNumberWon'; number: number; min: number; minRebirths?: number; title?: string }
+  /** 막기·소모품·해방 없이 이긴 번호 쟁탈전 수 (재도전 포함) */
+  | { type: 'rankCleanWins'; min: number }
+  /** 보스전(특수던전)에서 이 보스를 이긴 수 */
+  | { type: 'bossRushWon'; bossId: string; min: number; title?: string }
+  /** 보스전을 회피 minEvade 이상으로 maxSeconds 초 안에 이긴 수 (보스·난이도 무관) */
+  | { type: 'bossRushSwift'; minEvade: number; maxSeconds: number; min: number }
+  /** 무한 모험 한 번에서 끝까지 돈 바퀴 수의 최고 */
+  | { type: 'endlessLapsCleared'; min: number; title?: string }
+  /** 그 체인 단계로 쓴 블록 누계 (블록 종류 무관) */
+  | { type: 'chainUses'; chain: 1 | 2 | 3; min: number }
+  /** 대장간에서 전설 장비를 만든 수 */
+  | { type: 'legendCrafts'; min: number }
+  /** 종류 from 진화체를 거친 뒤 종류 to 진화체로 진화했다 */
+  | { type: 'evolvedAfter'; from: string; to: string }
+  /** 이 종류의 칭호(이 종족에게 보이는 것)를 전부 가졌다 */
+  | { type: 'titlesOwned'; kind: TitleKind }
+  /** 지금 단계가 minTier(1부터) 이상이고 그때의 총 노력치 상한을 다 채웠다 */
+  | { type: 'evCapFilled'; minTier: number }
+  /** 이 이름 장비(전설)를 끼고 있다 */
+  | { type: 'gearWorn'; legend: string }
+  /** 붕옥이 열렸다 */
+  | { type: 'hogyokuOpen' }
+  /** 이 보스를 이긴 뒤 해방한 횟수. bossId null = 보스가 아직 없어 잠김(id 를 넣으면 켜진다) */
+  | { type: 'liberationsAfterBoss'; bossId: string | null; min: number };
 
 export interface TitleDef {
   /** 달았을 때 효과 (GDD 11-3, 데이터 uniqueFx — 장비 고유 효과와 같은 종류). 없으면 이름만 */
@@ -300,6 +327,8 @@ export interface TitleDef {
   name: PerFaction<string>;
   /** 획득 조건. 11-6, 11-7 미정이므로 대부분 null(해금 불가). 있으면 provisional 임시 조건이다 */
   condition: TitleCondition | null;
+  /** 해금한 뒤 보여 주는 조건 한 줄 (GDD 11-3). 해금 전에는 어디에도 보이지 않는다 */
+  conditionText?: PerFaction<string>;
   /** 이 조건은 임시(확정 아님). 조건이 있으면 반드시 true (GDD 12장, 14-7) */
   provisional?: boolean;
   /** 이 종족들만의 칭호 (GDD 49-8 정정, C.106 — 특별 태그는 종족별로 따로). 없으면 모든 종족. 다른 종족 트랙에서는 평가·도감에 안 나온다 */

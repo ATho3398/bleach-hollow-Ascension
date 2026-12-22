@@ -123,30 +123,28 @@ describe('평가 시점 훅', () => {
     exp.phase = 'ended';
     exp.outcome = 'returned';
     exp.endReason = 'returned';
-    exp.battles.push(battle({ chain3Count: 30 })); // tag-1-shinigami(은밀기동대장, C.106 사신 전용) = 체인3 누계 30 (C.49: 등급 칭호는 등급전으로만 해금)
+    exp.battles.push(battle({ blocksByChain: [300, 300, 300] })); // hidden-rank-3-shinigami(대귀도장) = 1·2·3체인 각 300번 (GDD 11-3 v6.653)
     recordExpedition(save, exp, 1234);
-    const u = save.titles.find((t) => t.titleId === 'tag-1-shinigami');
+    const u = save.titles.find((t) => t.titleId === 'hidden-rank-3-shinigami');
     expect(u).toMatchObject({ at: 1234, trigger: 'expedition' });
   });
   it('진화(performEvolution)에서 평가된다', () => {
     const save = newSaveData('hollow', 0);
-    save.runLog.absorbs.push(...times(10, () => absorb()));
-    // 3단계(아쥬커스)에서 걸음을 채우고 불 특성을 장착한 채 진화 → 불 바스트로데 (hidden-rank-3 = 흡수 10 + t4:fire 경로)
-    // C.220: 2단계(길리안)에서 불 특성 장착 → 3단계 불 (hidden-rank-3 = 흡수 10 + t3:fire 경로)
+    for (const element of ['normal', 'water', 'fire', 'earth', 'thunder', 'blood', 'poison']) save.runLog.absorbs.push(...times(10, () => absorb({ element }))); // tag-2(모든 것을 먹은 자, GDD 11-3 v6.653)
     Object.assign(save.evolution, { tierIndex: 1, formId: 't2:base', formHistory: ['t2:base'], steps: BALANCE.provisional.evolution.stepsNeeded[1]! });
     gainTrait(save.build, 't-fire-a');
     expect(save.titles).toEqual([]);
     expect(performEvolution(save, 4000).ok).toBe(true);
-    expect(save.titles.find((t) => t.titleId === 'hidden-rank-3')).toMatchObject({ at: 4000, trigger: 'evolution' });
+    expect(save.titles.find((t) => t.titleId === 'tag-2')).toMatchObject({ at: 4000, trigger: 'evolution' });
   });
   it('세이브 로드(loadSave)에서 평가되고, 저장된 해금은 유지된다', () => {
     const save = newSaveData('shinigami', 0);
-    save.runLog.risk.survivedBreakthroughs = 1;
+    save.runLog.battles.push(battle({ blocksByChain: [300, 300, 300] }));
     const mem: Record<string, string> = {};
     const storage = { getItem: (k: string) => mem[k] ?? null, setItem: (k: string, v: string) => void (mem[k] = v) };
     writeSave(storage, save);
     const loaded = loadSave(storage)!;
-    expect(loaded.titles.map((t) => t.titleId)).toEqual(['tag-1-shinigami']);
+    expect(loaded.titles.map((t) => t.titleId)).toEqual(['hidden-rank-3-shinigami']);
     expect(loaded.titles[0]!.trigger).toBe('load');
     writeSave(storage, loaded);
     expect(loadSave(storage)!.titles).toHaveLength(1);
@@ -160,12 +158,11 @@ describe('임시 조건 칭호의 해금 흐름 (런 로그 합성)', () => {
     save.runLog = log;
     return checkTitles(save, 'load', 1).map((d) => d.id).sort();
   };
-  it('데이터: 임시 조건 칭호는 최소 4개(일반 등급 2 + 히든 등급/태그 2)이고 전부 provisional 이며, 조건 없는 칭호가 남아 있다', () => {
+  it('데이터: 임시 조건 칭호는 최소 4개(일반 등급 2 + 히든 등급/태그 2)이고 전부 provisional 이다', () => {
     const withCond = TITLES.filter((t) => t.condition);
     expect(withCond.filter((t) => t.kind === 'rank').length).toBeGreaterThanOrEqual(2);
     expect(withCond.filter((t) => t.kind !== 'rank').length).toBeGreaterThanOrEqual(1);
     expect(withCond.every((t) => t.provisional === true)).toBe(true);
-    expect(TITLES.some((t) => !t.condition)).toBe(true);
   });
   it('각 칭호가 자기 조건을 채울 때만 해금된다', () => {
     expect(unlockedIds(emptyRunLog())).toEqual([]);
@@ -178,10 +175,10 @@ describe('임시 조건 칭호의 해금 흐름 (런 로그 합성)', () => {
     expect(unlockedIds(logWith({ rankBattles: [rb(true, 1)] }))).toEqual(['rank-1', 'rank-2', 'rank-3', 'rank-4', 'rank-no2', 'rank-no3', 'rank-no5', 'rank-no6', 'rank-no8', 'rank-no9']);
     const risk = emptyRunLog();
     risk.risk.survivedBreakthroughs = 1;
-    // C.106: 은밀기동대장은 사신 전용(옛 조건 그대로), 호로 트랙에서는 이 기록으로 아무것도 안 열린다
     expect(unlockedIds(risk)).toEqual([]);
-    expect(unlockedIds(risk, 'shinigami')).toEqual(['tag-1-shinigami']);
-    expect(unlockedIds(logWith({ battles: [battle({ chain3Count: 30 })] }), 'shinigami')).toEqual(['tag-1-shinigami']);
+    // 옛 임시 조건(폭주 생환·체인3 30번)으로는 더 열리지 않는다 (GDD 11-3 v6.653 — 정식 조건은 hidden-titles.test.ts)
+    expect(unlockedIds(risk, 'shinigami')).toEqual([]);
+    expect(unlockedIds(logWith({ battles: [battle({ chain3Count: 30 })] }), 'shinigami')).toEqual([]);
   });
   it('조건 없는 칭호는 어떤 기록으로도 해금되지 않는다', () => {
     const big = logWith({ runs: times(5, () => run({ laps: 9 })), battles: times(20, () => battle({ enemyClass: 'elite', chain3Count: 9 })), absorbs: times(30, () => absorb()) });
@@ -198,6 +195,7 @@ describe('임시 조건 칭호의 해금 흐름 (런 로그 합성)', () => {
 
 describe('도감 표시', () => {
   const hidden = TITLES.find((t) => t.id === 'hidden-rank-1')!;
+  const hiddenS = TITLES.find((t) => t.id === 'hidden-rank-1-shinigami')!;
   const normal = TITLES.find((t) => t.id === 'rank-3')!;
   it('미해금 히든은 "?" 이고 이름·조건을 드러내지 않는다', () => {
     const v = titleCellView(hidden, 'hollow', null);
@@ -208,7 +206,7 @@ describe('도감 표시', () => {
     expect(titleCellView(normal, 'shinigami', null).text).toBe('4석');
   });
   it('해금한 칭호는 종족별 이름과 해금 시각', () => {
-    const v = titleCellView(hidden, 'shinigami', Date.UTC(2026, 9, 18, 2, 5));
+    const v = titleCellView(hiddenS, 'shinigami', Date.UTC(2026, 9, 18, 2, 5));
     expect(v.locked).toBe(false);
     expect(v.text).toBe('총대장');
     expect(v.sub).toContain(formatUnlockTime(Date.UTC(2026, 9, 18, 2, 5)));
@@ -229,9 +227,9 @@ describe('세이브 마이그레이션', () => {
     const old = JSON.parse(JSON.stringify(newSaveData('shinigami', 0)));
     delete old.titles;
     old.meta.format = 7;
-    old.runLog.risk.survivedBreakthroughs = 1;
+    old.runLog.battles.push(battle({ blocksByChain: [300, 300, 300] }));
     const mem: Record<string, string> = { [SAVE_KEY]: JSON.stringify(old) };
     const s = loadSave({ getItem: (k) => mem[k] ?? null, setItem: () => {} })!;
-    expect(s.titles.map((t) => t.titleId)).toEqual(['tag-1-shinigami']);
+    expect(s.titles.map((t) => t.titleId)).toEqual(['hidden-rank-3-shinigami']);
   });
 });

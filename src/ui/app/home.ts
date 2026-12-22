@@ -6,7 +6,7 @@ import { spaExitFx, spaView } from '../spaView';
 import { towerOpen } from '../../engine/tower';
 import { specialDungeonLabels, towerLabels, type FactionConfig, type WorldPlace, marketOf, roomOf, worldMapOf } from '../../engine/faction';
 import { absenceLossLines, lossOnlyReturnShown } from '../bha/roomLogic';
-import { performRevive, firstRunPending, gearUnlocked, readActiveExpedition, claimIdle, claimSkinUnlocks, idleClaimable, idlePendingYield, tickIdle, type SaveData, canSwitchFaction, allTracks, trackIdOf, trackNameOf, trackRulesOf, switchTrack } from '../../game';
+import { checkTitles, performRevive, firstRunPending, gearUnlocked, readActiveExpedition, claimIdle, claimSkinUnlocks, idleClaimable, idlePendingYield, tickIdle, type SaveData, canSwitchFaction, allTracks, trackIdOf, trackNameOf, trackRulesOf, switchTrack } from '../../game';
 import { resetHogyokuSel } from '../hogyokuView';
 import { rankLockedText } from '../rankView';
 import { rankUnlocked } from '../../engine/rank';
@@ -198,6 +198,7 @@ export function installHome(ctx: AppCtx): void {
     applyTheme(faction);
     const s = ctx.save;
     ctx.dress(s.wear); // 꾸밈 착용 (GDD 25-9): 지금 트랙 것
+    checkTitles(s, 'room'); // 장비 착용·노력치 책·제작으로 채운 칭호 (GDD 11-3)
     showTitleToasts(s, faction, ctx.persist);
     const active = readActiveExpedition(s);
     if (!active.ok && active.reason !== 'none') {
