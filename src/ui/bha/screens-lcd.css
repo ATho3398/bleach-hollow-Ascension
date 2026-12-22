@@ -88,7 +88,7 @@
 .bha-eldot--special { background: var(--bha-accent); color: var(--bha-text-1); } /* '특' = 히든(속성 잇기), 강조색 (220장 4) */
 .bha-dexsort { gap: var(--bha-sp-2); white-space: nowrap; }
 .bha-dexsort__label { color: var(--bha-text-3); font-weight: var(--bha-fw-regular); }
-/* 상세 창: 공용 창 틀(itemDialog) + 왼쪽 큰 그림, 본문 = 예전 상세 칸 내용 (고정 높이 스크롤 + '▼ 더 있음') */
+/* 상세 창: 공용 창 틀(itemDialog) + 왼쪽 큰 그림, 본문 = 예전 상세 칸 내용 (고정 높이 스크롤 + 스크롤 화살표) */
 .bha-dexmodal { width: min(560px, 96%); }
 .bha-dexmodal .bha-itemmodal__art .bha-dexart { width: 104px; height: 104px; }
 .bha-dexmodal .bha-edex__art--hero { width: 96px; height: 96px; }
@@ -222,7 +222,6 @@
 .bha-settings__tabs .bha-tab { font-size: var(--bha-fs-sm); font-weight: var(--bha-fw-bold); }
 .bha-settings__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--bha-sp-3) var(--bha-sp-4); align-items: stretch; align-content: start; min-height: 0; } /* 스크롤 칸이 아니다 — 바깥 열 하나만 스크롤 (GDD 241-A 6) */
 .bha-settings-page .bha-lcdpage__body { position: relative; }
-.bha-settings__more { pointer-events: none; } /* 공용 .bha-more = 본문 바닥에 겹친 띠(스크롤 칸 밖, 241-A 6) */
 .bha-setgroup { display: contents; }
 .bha-setgroup[hidden] { display: none; }
 /* 설정 줄 .bha-setrow · 붙은 고르기 칸 .bha-settings__choices 는 공용 (components/v2-shared.css, C.296) */
@@ -337,7 +336,6 @@
 .bha-absorbpage .bha-absorb__pick > .bha-absorb__desc { flex: 1 1 0; }
 .bha-absorbpage .bha-absorb__go { flex: none; }
 .bha-absorbpage .bha-lcdpage__col > .bha-absorb__cands { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start; padding: var(--bha-sp-1); margin: calc(-1 * var(--bha-sp-1)); }
-.bha-absorbpage .bha-absorb__desc .bha-pop__more { bottom: calc(-1 * var(--bha-sp-3)); margin: 0 calc(-1 * var(--bha-sp-4)) calc(-1 * var(--bha-sp-3)); }
 .bha-absorbpage .bha-absorb__what { color: var(--bha-text-1); font-weight: var(--bha-fw-bold); }
 /* 흡수 화면 블록 (GDD 158장 4): 첫 줄 "1번 물 권", 아래 줄 속성 강화 "n/100" */
 .bha-absorbpage .bha-slot--filled { grid-template-columns: minmax(0, 1fr); gap: 0; align-content: center; }
@@ -745,10 +743,7 @@ button.bha-slot { cursor: pointer; }
    지금 캐릭터 = '지금' 배지만(늘 켜진 테두리 없음, 14-4), 안 열린 종족 = 흐림 + 자물쇠. 새 색·간격 토큰 없음 ═════ */
 .bha-itemmodal.bha-charpick__win { width: min(600px, 96%); }
 .bha-charpick__body { display: flex; flex-direction: column; gap: var(--bha-sp-3); }
-.bha-charpick__strip { flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch; gap: var(--bha-sp-4); overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; scrollbar-width: thin; padding: var(--bha-sp-2); }
-.bha-charpick__strip.is-more-left { box-shadow: inset 3px 0 0 var(--bha-accent); }
-.bha-charpick__strip.is-more-right { box-shadow: inset -3px 0 0 var(--bha-accent); }
-.bha-charpick__strip.is-more-left.is-more-right { box-shadow: inset 3px 0 0 var(--bha-accent), inset -3px 0 0 var(--bha-accent); }
+.bha-charpick__strip { flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch; gap: var(--bha-sp-4); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: var(--bha-sp-2); }
 .bha-charpick__card { flex: 0 0 120px; justify-content: flex-start; }
 .bha-charpick__card .bha-dexcard__art { width: 64px; height: 64px; }
 /* 카드 그림 = 칸 안에 다 (C.648, 사용자 2026-12-05 "꺠지잖아. 그림을 줄여서 칸안에 보이게 해야지"): 방·전투용 표시 배율(--art-scale 1.28~1.78)·아래 붙임을 빼고 비율 유지 contain — 칼·머리가 잘리지 않는다 */
@@ -993,13 +988,12 @@ button.bha-slot { cursor: pointer; }
 /* C.770 (UI 전수조사): 칭호 도감 종류 탭 = 목록 칸 맨 위 붙박이(두 열 1:1 — 탭 5칸이 기본 여백 그대로 들어가는 폭) */
 .bha-titles-page .bha-titles__tabs { position: sticky; top: 0; z-index: 1; } /* 머리 제목 목록(z-sticky)보다 아래. C.873: top 0 — 옛 −8 은 아래 칭호를 고르면(열이 스크롤) 탭 줄이 8px 올라갔다 */
 .bha-titles-page .bha-titles__tabs::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--bha-sp-4); background: var(--bha-bg-0); pointer-events: none; } /* 탭 위 열 여백(8px)을 가려 스크롤한 목록이 그 틈에 비치지 않게 */
-.bha-care-page .bha-lcdpage__col--right { position: relative; } /* C.770: '▼ 더 있음' 띠 자리 */
+.bha-care-page .bha-lcdpage__col--right { position: relative; } /* C.770: 스크롤 화살표 자리 */
 /* C.770 (UI 전수조사): 여러 줄 설명의 마지막 줄에 낱말 하나('진화'·'있다.')만 떨어지지 않게 · 고르기 창 버튼 두 줄은 줄 길이를 고르게 */
 .bha-lcd :is(p, li, .bha-mddetail__body, .bha-modal__body) { text-wrap: pretty; }
 .bha-shoppick__list > .bha-btn { text-wrap: balance; }
 .bha-itemmodal .bha-stats .bha-statrow__name { flex: 1 1 auto; } /* C.770: 창 안 능력치 줄도 위 표처럼 값은 오른쪽 끝(값 '98'이 줄 가운데 떠 있었다) */
-.bha-wpability { position: relative; } /* C.770: 무기 능력 칸 '▼ 더 있음' 띠 자리 */
-.bha-wpability > .bha-more { height: auto; padding: 1px 0; border-radius: 0 0 var(--bha-r-sm) var(--bha-r-sm); } /* 칸이 낮아 공용 띠(22px)보다 얇게 */
+.bha-wpability { position: relative; } /* C.770: 무기 능력 칸 스크롤 화살표 자리 */
 
 /* C.779 (사용자 2026-12-09 "스텟창 존나 중구난방됐네"): 능력치 카드 7칸 = 같은 틀. 행 단위 격자(같은 행 = 같은 높이·시작선), 윗줄 이름(왼쪽 위)·값(오른쪽),
    아랫줄 환산 값(작게·오른쪽, 없으면 빈 자리). 값과 노력치(+n)는 같은 숫자 글꼴·크기·기준선 */
@@ -1018,11 +1012,10 @@ button.bha-slot { cursor: pointer; }
 .bha-care-page .bha-care__statcard--one > .bha-care__val { min-width: 0; }
 .bha-care-page .bha-care__statcard--one .bha-statrow__value { font-size: var(--bha-fs-sm); } /* 피해 묶음 값은 한 단계 작게(같은 묶음 전부) — '블록 생성 속도 2.39초에 1개'가 한 줄에 들어가게 */
 .bha-help-page .bha-lcdpage__head .bha-btn--icon { width: var(--bha-btn-h-sm); height: var(--bha-btn-h-sm); min-height: var(--bha-btn-h-sm); } /* C.780: 머리 줄 버튼 높이 맞춤([다시 보기][목표] 36 · [닫기] 44 → 36) */
-/* C.781: 첫 화면은 능력치 7칸에서 끝난다 — 노력치 합계 줄이 '▼ 더 있음' 띠 밑으로 글자 위쪽 반만 삐져나왔다. 띠 높이만큼 아래에서 시작해 첫 화면에선 통째로 띠 아래(스크롤하면 보인다) */
+/* C.781: 첫 화면은 능력치 7칸에서 끝난다 — 노력치 합계 줄이 스크롤 화살표 밑으로 글자 위쪽 반만 삐져나왔다. 띠 높이만큼 아래에서 시작해 첫 화면에선 통째로 띠 아래(스크롤하면 보인다) */
 .bha-care-page .bha-care__evline { margin-top: calc(var(--bha-sp-9) + var(--bha-sp-4)); }
 .bha-care-page .bha-stats > .bha-statrow.bha-care__statcard--speed { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "val"; }
 .bha-care-page .bha-care__statcard--speed .bha-statrow__value { font-size: var(--bha-fs-sm); }
-.bha-lcdpage__body:has(> .bha-mdlist__more) { position: relative; } /* C.782: 목록 칸 '더 있음' 띠 자리 */
 
 /* ═════ 적 도감 카드 티어 테두리 (GDD 14 도감 v6.513, C.789 — 시안 docs/layouts/pending/enemydex-1.png 1안) ═════
    배치·카드 크기·글자·그림 자리는 그대로 — 테두리·귀퉁이·바탕 무늬만. 티어 → 모양 표 = enemyDexView.ts ENEMY_KIND_FRAME.
@@ -1056,9 +1049,7 @@ button.bha-slot { cursor: pointer; }
 /* C.809 펫 강화 줄: 칸마다 위 끝을 같게(위 맞춤) — 두 줄 이름(고유 특성 속도(주기↓))이 있는 줄만 가운데 맞춤으로 이름·값·버튼 자리가 어긋났다 */
 .bha-petup { align-items: start; }
 .bha-petup > :not(.bha-petup__btn) { padding-top: var(--bha-sp-3); }
-/* C.809 펫 창 오른쪽 칸 '▼ 더 있음' 띠 자리: 오른쪽 열(30% + 간격 뒤) 바닥 */
 .bha-petframe { position: relative; }
-.bha-petframe > .bha-more { left: calc(30% + var(--bha-sp-5)); right: 0; bottom: 0; }
 /* C.820 (GDD 9-4 v6.538): 펫 창 고유 특성 칸 = 단계 + 지금 → 다음 · 펫 강화 일괄 창 = 축마다 목표 줄(공용 일괄 강화 버튼) + 합계 골드. 토큰만 */
 .bha-petpane__uhead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--bha-sp-2); }
 .bha-petpane__next { color: var(--bha-text-2); }
@@ -1073,6 +1064,8 @@ button.bha-slot { cursor: pointer; }
 .bha-petbulk__eff { padding-top: var(--bha-sp-3); /* 첫 줄 = 버튼 가운데 높이 */ font-size: var(--bha-fs-xs); line-height: 1.3; color: var(--bha-text-2); word-break: keep-all; overflow-wrap: anywhere; }
 .bha-petbulk__sum { margin: var(--bha-sp-2) 0 0; text-align: center; font: var(--bha-fw-bold) var(--bha-fs-sm)/1.2 var(--bha-font-body); color: var(--bha-text-1); }
 .bha-petbulk__sum.is-short { color: var(--bha-warn); }
+/* 특성 조건 '· 교감 70↑: 꺼짐' 은 한 덩어리 — 자리가 없으면 통째로 다음 줄 (짧은 수치 줄바꿈 금지) */
+[data-trait-cond] { display: inline-block; white-space: nowrap; }
 
 /* 적 종족 글자 (전투 적 이름 옆) */
 .bha-racetag { flex: none; margin-left: var(--bha-sp-1); font-size: var(--bha-fs-xs); color: var(--bha-text-2); white-space: nowrap; }

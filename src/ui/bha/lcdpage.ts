@@ -3,7 +3,6 @@
 // 터치로 눌러도 같다. 모양은 screens-lcd.css 의 .bha-lcdpage.
 import { el, mountApp } from './dom';
 import { moreHint } from './itemUi';
-import { elementLocalRect } from './viewport';
 
 export interface PageHead {
   /** 제목 글자, 또는 제목 자리에 들어갈 요소(책장의 제목 토글) */
@@ -123,7 +122,7 @@ export function masterDetail(rows: ListRow[], at = 0, listLabel = '목록'): Mas
     detail.scrollTop = 0;
   };
 
-  let syncMore: (() => void) | null = null; // 아래 '더 있음' 띠 다시 맞추기 (C.809 — 탭을 바꿔 줄이 줄어도 옛 띠가 남았다)
+  let syncMore: (() => void) | null = null; // 아래 스크롤 화살표 다시 맞추기 (C.809 — 탭을 바꿔 줄이 줄어도 옛 띠가 남았다)
   const setRows = (next: ListRow[], to = 0) => {
     cur = next;
     sel = -1;
@@ -147,7 +146,7 @@ export function masterDetail(rows: ListRow[], at = 0, listLabel = '목록'): Mas
     syncMore?.();
   };
   setRows(rows, at);
-  // 목록 칸이 넘치면 바닥 '▼ 더 있음'(붙박이 띠) — 마지막 줄이 반쯤 잘린 채 끝난 것처럼 보이지 않게 (C.782 UI 전수조사, 칭호 도감 등)
+  // 목록 칸이 넘치면 바닥 스크롤 화살표(붙박이 띠) — 마지막 줄이 반쯤 잘린 채 끝난 것처럼 보이지 않게 (C.782 UI 전수조사, 칭호 도감 등)
   requestAnimationFrame(() => {
     const col = list.closest<HTMLElement>('.bha-lcdpage__col');
     col?.classList.add('bha-lcdpage__col--list'); // C.809: 목록이 열째 스크롤 — 막대 자리를 늘 비움(v2-shared.css)
@@ -156,22 +155,7 @@ export function masterDetail(rows: ListRow[], at = 0, listLabel = '목록'): Mas
   return { list, detail, select, setRows };
 }
 
-/** 두 열 판의 열(.bha-lcdpage__col)이 넘치면 바닥 '▼ 더 있음' 띠 — 띠는 스크롤하지 않는 부모(두 열 판)에 두고 열 아래 끝·폭에 맞춘다.
- *  칸 안 붙박이(sticky)는 칸 안쪽 여백 때문에 아래 줄이 띠 밑으로 비쳤다 (C.782 목록 칸 → C.873 환생 확인 왼쪽 열에도 같이 씀). 화면에 붙은 뒤 부른다 */
+/** 두 열 판의 열(.bha-lcdpage__col)이 넘치면 스크롤 화살표 — 화살표는 스크롤하지 않는 부모(두 열 판)에 얹는다 (C.782 목록 칸 · C.873 환생 확인 왼쪽 열). 화면에 붙은 뒤 부른다 */
 export function colMoreHint(col: HTMLElement): (() => void) | undefined {
-  const host = col.parentElement;
-  if (!host || host.querySelector(':scope > .bha-more')) return undefined;
-  // 띠는 스크롤하지 않는 부모(두 열 판)에 두고 목록 칸 아래 끝·폭에 맞춘다 — 칸 안 붙박이(sticky)는 칸 안쪽 여백 때문에 아래 줄이 띠 밑으로 비쳤다
-  const sync = moreHint(col, host);
-  const band = host.querySelector<HTMLElement>(':scope > .bha-more');
-  if (band) {
-    const pad = parseFloat(getComputedStyle(col).paddingLeft) || 0;
-    const cr = elementLocalRect(col), hr = elementLocalRect(host); // 기기 안 좌표 — 세로 폰(회전)도 같다
-    band.style.left = `${cr.left - hr.left + pad}px`;
-    band.style.right = 'auto';
-    band.style.width = `${cr.width - 2 * pad}px`;
-    band.style.bottom = `${hr.top + hr.height - (cr.top + cr.height)}px`; // 칸 안쪽 여백까지 덮는다(여백 틈으로 아래 줄이 비치지 않게)
-    band.classList.add('bha-mdlist__more');
-  }
-  return sync;
+  return col.parentElement ? moreHint(col, col.parentElement) : undefined;
 }

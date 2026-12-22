@@ -27,7 +27,8 @@ import { petCardArt } from './bha/pet';
 import { openPetDetail } from './petView';
 import { openLegendGear } from './legendGearView';
 import { gateHint, gateOpen } from '../unlockGate';
-import { edgeCue, enableDragScroll } from './bha/dragScroll';
+import { enableDragScroll, revealInRow } from './bha/dragScroll';
+import { scrollArrows } from './bha/scrollArrows';
 import { battleItemBrief } from '../shop';
 import { pickDialog } from './pickDialog';
 import { registerLayer } from './bha/overlayHost';
@@ -48,6 +49,13 @@ type SortMode = 'grade' | 'kind' | 'plus';
 const SORT_NAMES: Record<SortMode, string> = { grade: '등급순', kind: '종류순', plus: '강화순' };
 /** 화면 사이에 남는 UI 상태 (탭·정렬). focus = 다시 그린 뒤 하이라이트를 돌려줄 칸·카드 (GDD 109장 1번: 안 그러면 첫 칸 무기로 돌아갔다) */
 const ui: { tab: EquipTab; sort: SortMode; focus: string | null; slot: string | null } = { tab: 'all', sort: 'grade', focus: null, slot: null };
+
+/** '4단계 수석 대원' — 숫자와 단계 이름을 따로 묶어, 자리가 없을 때 그 사이에서만 줄이 바뀐다 */
+function tierLine(i: number, faction: Pick<FactionConfig, 'tierNames'>): HTMLElement {
+  const el = h('small');
+  el.append(h('span', '', `${i + 1}단계`), ' ', h('span', '', faction.tierNames[i] ?? ''));
+  return el;
+}
 
 export function equipTitle(faction: Pick<FactionConfig, 'gearScreen'>): string {
   return faction.gearScreen?.title ?? '장비';
@@ -443,7 +451,7 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   const who = h('div', 'bha-eqfigure__who');
   const own = noEvolutionLabel(save); // 초월자 = 초월자 이름 · '초월자' (진화 단계·진화체 없음 — 사용자 2026-11-15, GDD 12-4)
   if (own) who.append(h('b', '', own.name), h('small', '', own.kind));
-  else who.append(h('b', '', shownName(formDisplayName(save.evolution, faction.id))), h('small', '', `${save.evolution.tierIndex + 1}단계 ${faction.tierNames[save.evolution.tierIndex] ?? ''}`));
+  else who.append(h('b', '', shownName(formDisplayName(save.evolution, faction.id))), tierLine(save.evolution.tierIndex, faction));
   figure.append(who);
   const doll = h('div', 'bha-eqdoll');
   doll.append(colL, figure, colR);
@@ -462,7 +470,12 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     redraw(null);
   }, '장비 분류');
   enableDragScroll(tabs, hd.signal); // 탭은 좁히지 않고 가로로 끌어 본다 (GDD 241-D 3)
-  edgeCue(tabs, tabs.querySelector<HTMLElement>('.is-on'), hd.signal); // 넘친 쪽 끝 흐림 + 고른 탭이 보이게 (GDD 243장 4)
+  requestAnimationFrame(() => { // 넘친 쪽 화살표 + 고른 탭이 보이게 (GDD 243장 4)
+    if (!tabs.isConnected || !tabs.parentElement) return;
+    scrollArrows(tabs, tabs.parentElement, 'x');
+    const on = tabs.querySelector<HTMLElement>('.is-on');
+    if (on) revealInRow(tabs, on);
+  });
   // 펫 탭 (GDD 241-D 3 — 가방 위 '펫' 탭을 이리로): 가진 펫 카드, 누르면 데리고 가기/두고 가기. 첫 환생 전에는 잠김 한 줄
   const petCards = ui.tab !== 'pet' || !petOpen ? [] : inventoryOf(save, faction).filter((e) => e.category === 'pet').map((e) => ({ key: e.id, make: () => {
     const on = petSlotOf(save, e.id) !== 0;

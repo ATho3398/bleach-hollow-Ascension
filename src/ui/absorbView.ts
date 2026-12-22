@@ -17,6 +17,7 @@ import { chooseAbsorb, chooseRelease, previewAbsorb, type ExpeditionState } from
 import type { FactionConfig } from '../engine/faction';
 import { button, chip, el, icon, meter, mountApp, notice, tag } from './bha/dom';
 import { v2Icon } from './bha/iconMap';
+import { scrollArrowsSoon } from './bha/scrollArrows';
 import { absorbCardDetail, traitBlockTile } from './buildPanel';
 import { playCosmeticFx } from './bha/cosmeticFx';
 import { elementColor, elementDot, elementMark, paintElement } from './bha/element';
@@ -193,11 +194,8 @@ export function absorbModePicker(faction: FactionConfig, exp: ExpeditionState, r
   go.classList.add('bha-absorb__go');
   go.dataset.absorbGo = '';
   go.onclick = () => run(sel);
-  // 설명 칸 = 버튼 위 남은 자리를 고정 높이로 쓴다(GDD 173장 1). 넘치면 그 안에서 스크롤 + 바닥 '▼ 더 있음'(ⓘ 창과 같은 방식, 168장 3)
-  const more = el('div', 'bha-pop__more', '▼ 더 있음');
-  more.setAttribute('aria-hidden', 'true');
-  const syncMore = (): void => { more.hidden = desc.scrollTop + desc.clientHeight >= desc.scrollHeight - 2; };
-  desc.addEventListener('scroll', syncMore, { passive: true });
+  // 설명 칸 = 버튼 위 남은 자리를 고정 높이로 쓴다(GDD 173장 1). 넘치면 그 안에서 스크롤 + 스크롤 화살표
+  scrollArrowsSoon(desc);
   function select(m: AbsorbChoice): void {
     sel = m;
     btns.forEach((b) => {
@@ -215,9 +213,8 @@ export function absorbModePicker(faction: FactionConfig, exp: ExpeditionState, r
       if (at > 0) p.append(el('span', 'bha-absorb__k', l.text.slice(0, at)), ' ', el('b', 'bha-absorb__v', l.text.slice(at + 2))); // 사이 띄어쓰기 = 두 열(grid)이 아닌 화면에서도 '능력치 모두 +3' (222장 10, grid 에선 공백 글자가 안 그려짐)
       else p.append(l.text);
       return p;
-    }), ...(extra?.(m) ?? []), more);
+    }), ...(extra?.(m) ?? []));
     desc.scrollTop = 0;
-    requestAnimationFrame(syncMore);
     const frenzy = m !== 'none' && previewAbsorb(exp, m).frenzy;
     go.textContent = absorbRunLabel(names[m].label);
     go.classList.toggle('bha-btn--danger', frenzy);
@@ -447,8 +444,6 @@ export function absorbView(root: HTMLElement, faction: FactionConfig, exp: Exped
     first = picker.first;
     // GDD 183장 S11: 왼쪽 판 = 상대 카드 + 지금 리스크 게이지 + 슬롯 / 오른쪽 = 갈래 4개 → 설명 칸(고정 높이) / 아래 줄 = 고른 갈래 · [○○하기] (DOM 순서 = 기기 ▲▼: 갈래 → 버튼)
     const [modes, desc, go] = [picker.actions, picker.desc, picker.go];
-    // 설명 칸 바닥 '▼ 더 있음' = 공용 띠 (.bha-more--sticky, C.296). 첫 흡수 연습(옛 틀 .bha-absorbpage)은 .bha-pop__more 그대로
-    desc.querySelector('.bha-pop__more')?.setAttribute('class', 'bha-more bha-more--sticky bha-absorb__more');
     const nodes: HTMLElement[] = [
       foeCard(),
       el('p', 'bha-dim bha-absorb__lead', `${foeName}을(를) 쓰러뜨렸습니다.`),

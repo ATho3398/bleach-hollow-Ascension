@@ -303,7 +303,7 @@ export function weaponAbilityBox(faction: FactionConfig, save: SaveData): HTMLEl
     body.append(p);
   }
   box.append(body);
-  // 넘치면 칸 바닥 '▼ 더 있음' (C.770 UI 전수조사: 사신 긴 능력 문구의 마지막 줄이 칸 끝에 반쯤 잘린 채 끝난 것처럼 보였다)
+  // 넘치면 칸 바닥 스크롤 화살표 (C.770 UI 전수조사: 사신 긴 능력 문구의 마지막 줄이 칸 끝에 반쯤 잘린 채 끝난 것처럼 보였다)
   requestAnimationFrame(() => { if (body.isConnected) moreHint(body, box); });
   return box;
 }

@@ -50,9 +50,8 @@
 .bha-itemart--tint { background: var(--bha-accent-hi); filter: var(--sw-filter); }
 .bha-itemart--trail { height: 10px; border-radius: var(--bha-r-xs); background: transparent; border-top: 4px dotted var(--sw); border-bottom: 4px dotted var(--sw); box-shadow: none; }
 .bha-itemart--bar, .bha-itemart--shell, .bha-itemart--plate, .bha-itemart--frame, .bha-itemart--cut, .bha-itemart--room { border-radius: var(--bha-r-sm); }
-/* 넘치는 격자 바닥 '▼ 더 있음' (moreHint): 격자의 부모 칸 아래에 겹친다 */
+/* 넘치는 격자 바닥 스크롤 화살표 (moreHint): 격자의 부모 칸 아래에 겹친다 */
 .bha-shop .bha-lcdpage__col, .bha-chest-page .bha-lcdpage__col, .bha-healbag .bha-modal, .bha-itembox { position: relative; }
-.bha-lcdpage__col > .bha-itemmore { bottom: var(--bha-sp-4); left: var(--bha-sp-4); right: var(--bha-sp-4); }
 
 /* ═════ 상점 머리: 제목 + 골드·영옥 칩(고정 폭 숫자) ═════ */
 .bha-shop .bha-lcdpage__col { gap: var(--bha-sp-4); }
@@ -62,11 +61,12 @@
 .bha-shop__wallet .bha-chip--jade .bha-icon { color: var(--bha-tint-violet); }
 .bha-shop__wallet .bha-num { color: var(--bha-text-1); }
 .bha-shop .bha-itemgrid { grid-auto-rows: minmax(122px, auto); }
-/* 우라하라 [사기] 탭만 (C.720 — [판매] 탭은 다른 상점 판매와 같은 4열 격자, 큰 카드면 값 줄이 '더 있음' 띠에 잘림): 카드 4장 아래가 반쯤 비었다 → 카드를 세로로 키우고 무엇인지 한 줄(.bha-itemcard__blurb, 2줄까지) */
+/* 우라하라 [사기] 탭만 (C.720 — [판매] 탭은 다른 상점 판매와 같은 4열 격자, 큰 카드면 값 줄이 스크롤 화살표에 잘림): 카드 4장 아래가 반쯤 비었다 → 카드를 세로로 키우고 무엇인지 한 줄(.bha-itemcard__blurb, 2줄까지) */
 .bha-shop[data-shop="wanderer"][data-tab="wanderer"] .bha-itemgrid { grid-auto-rows: minmax(186px, auto); }
 /* 우라하라 7칸 = 큰 카드 한 줄 좌우 스크롤 + 스냅 (C.681, 사용자 2026-12-07 "걍 좌우 스크롤로 해") — 칸 폭은 4칸 때와 같게(4장이 보이고 나머지는 옆으로) */
-.bha-shop[data-shop="wanderer"][data-tab="wanderer"] .bha-itemgrid { grid-auto-flow: column; grid-template-columns: none; grid-template-rows: minmax(186px, auto); grid-auto-columns: calc((100% - 3 * var(--bha-sp-4)) / 4); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
+.bha-shop[data-shop="wanderer"][data-tab="wanderer"] .bha-itemgrid { grid-auto-flow: column; grid-template-columns: none; grid-template-rows: minmax(186px, auto); grid-auto-columns: calc((100% - 3 * var(--bha-sp-4) - 2 * var(--bha-sp-5)) / 4); overflow: auto; scrollbar-gutter: auto; /* 세로로는 안 넘친다 — 막대 자리를 비우면 오른쪽 끝에 카드 조각이 비쳤다 */ scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
 .bha-shop[data-shop="wanderer"][data-tab="wanderer"] .bha-itemgrid > .bha-itemcard { scroll-snap-align: start; }
+.bha-shop[data-shop="wanderer"][data-tab="wanderer"] .bha-itemgrid > .bha-itemcard:last-child { scroll-snap-align: end; scroll-margin-inline-end: var(--bha-sp-6); } /* 마지막 카드 = 진짜 끝까지(칸 안쪽 여백 포함) 붙어 오른쪽 화살표가 사라지게 */
 .bha-shop[data-shop="wanderer"][data-tab="wanderer"] .bha-itemcard { gap: var(--bha-sp-2); }
 .bha-shop[data-shop="wanderer"][data-tab="wanderer"] .bha-itemcard__art { width: 64px; height: 64px; }
 .bha-shop[data-shop="wanderer"][data-tab="wanderer"] .bha-itemcard__art .bha-icon { width: 36px; height: 36px; }
@@ -179,16 +179,13 @@
 .bha-eqfigure__who { display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.2; max-width: 100%; }
 .bha-eqfigure__who b { font-size: var(--bha-fs-sm); max-width: 100%; word-break: keep-all; overflow-wrap: anywhere; } /* 이름 2줄 허용 (GDD 189장 엑셀 15) */
 .bha-eqfigure__who small { font-size: var(--bha-fs-xs); color: var(--bha-text-2); }
+.bha-eqfigure__who small > span { display: inline-block; white-space: nowrap; } /* '4단계 수석 대원' 이 '4단계 수석'+'대원' 으로 꺾였다 — 꺾이면 '4단계' / 단계 이름 사이에서만 */
 .bha-eqright { display: flex; flex-direction: column; gap: var(--bha-sp-4); min-height: 0; flex: 1 1 auto; }
 /* 장비 분류 탭: 이름 위 · 개수 아래 (GDD 108장 4번), 글자 폭만큼 (코딩195 지적: '전투 소모품'·'칼자루 장식' 3px 넘침) */
 .bha-equip-page .bha-eqright .bha-itemtabs { align-self: stretch; flex-wrap: nowrap; gap: var(--bha-sp-1); }
 .bha-equip-page .bha-eqright .bha-itemtab { flex: 0 0 auto; flex-direction: column; justify-content: center; gap: 0; min-width: 52px; height: var(--bha-btn-h-sm); padding: 0 var(--bha-sp-3); font-size: var(--bha-fs-xs); line-height: 1.1; }
 /* 241-D 3: 탭을 좁히지 않는다 — 넘치면 가로로 끌어 본다 (dragScroll.ts) */
-.bha-equip-page .bha-eqright .bha-itemtabs { touch-action: pan-x; user-select: none; -webkit-user-select: none; }
-/* 243장 4: 넘친 쪽 끝에 강조 세로줄 — 옆으로 끌면 더 있다는 표시 (edgeCue). 끝까지 넘기면 그 쪽 줄은 사라진다 (v2: 그라데이션 없이 토큰 색만) */
-.bha-equip-page .bha-eqright .bha-itemtabs.is-more-right { box-shadow: inset -3px 0 0 var(--bha-accent); }
-.bha-equip-page .bha-eqright .bha-itemtabs.is-more-left { box-shadow: inset 3px 0 0 var(--bha-accent); }
-.bha-equip-page .bha-eqright .bha-itemtabs.is-more-left.is-more-right { box-shadow: inset 3px 0 0 var(--bha-accent), inset -3px 0 0 var(--bha-accent); }
+.bha-equip-page .bha-eqright .bha-itemtabs { user-select: none; -webkit-user-select: none; }
 .bha-equip-page .bha-eqright .bha-itemtab__count { margin-left: 0; }
 .bha-itemgrid--equip { grid-auto-rows: 84px; gap: var(--bha-sp-3); }
 .bha-itemgrid--equip .bha-itemcard { justify-content: center; padding: var(--bha-sp-3) var(--bha-sp-1) var(--bha-sp-2); gap: var(--bha-sp-1); }

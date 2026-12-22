@@ -27,7 +27,7 @@ describe('화면 E 리디자인 v2', () => {
     expect(ui).toContain("b.setAttribute('role', 'tab')");
     expect(ui).toContain('b.dataset.tab = t.id');
   });
-  it('상세 창 = 머리(그림·이름·×) / 본문 스크롤 + 더 있음 / 아래 고정 [닫기][행동], 튜토리얼 대상 data-item-dialog·data-act 그대로', () => {
+  it('상세 창 = 머리(그림·이름·×) / 본문 스크롤 + 화살표 / 아래 고정 [닫기][행동], 튜토리얼 대상 data-item-dialog·data-act 그대로', () => {
     expect(ui).toContain("'bha-win-head bha-itemmodal__headrow'");
     expect(ui).toContain("'bha-win-foot bha-itemmodal__acts'");
     expect(ui).toContain("x.classList.add('bha-itemmodal__close')"); // app.ts 튜토리얼이 누르는 닫기

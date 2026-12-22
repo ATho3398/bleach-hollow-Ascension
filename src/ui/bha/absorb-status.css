@@ -16,7 +16,7 @@
 .bha-absorb__actions--modes .bha-btn[aria-disabled="true"] { opacity: 0.45; }
 
 /* ═════ 흡수 화면 리디자인 v2 (GDD 183장 S11, C.287 화면 D) ═════
-   LCD 646×360: 머리 44(제목·단계·[내 상태]) / 왼쪽 판 = 상대 카드·지금 리스크·슬롯 / 오른쪽 = 갈래 4개 → 설명 칸(고정 높이, 안에서 스크롤 + 더 있음) / 아래 줄 56 = 버튼 고정 자리.
+   LCD 646×360: 머리 44(제목·단계·[내 상태]) / 왼쪽 판 = 상대 카드·지금 리스크·슬롯 / 오른쪽 = 갈래 4개 → 설명 칸(고정 높이, 안에서 스크롤 + 화살표) / 아래 줄 56 = 버튼 고정 자리.
    토큰만 (hex·glow·그라데이션 없음). 첫 흡수 연습(guideView, .bha-absorbpage)은 옛 틀 그대로 */
 .bha-lcd .bha-app.bha-absorbv2 { position: absolute; inset: 0; display: block; width: auto; height: auto; min-height: 0; padding: 0; overflow: hidden; background: var(--bha-bg-0); }
 .bha-absorbv2 > .bha-head { background: var(--bha-bg-1); box-shadow: inset 0 -1px 0 var(--bha-line-1); }
@@ -74,8 +74,6 @@
 .bha-absorb__v { color: var(--bha-text-1); font-weight: 700; }
 .bha-absorbv2 .bha-absorb__enh .bha-chip { height: 20px; vertical-align: middle; }
 .bha-absorbv2 .bha-absorb__enh small { font-size: var(--bha-fs-xs); }
-/* '▼ 더 있음' = 칸 바닥에 붙는 띠 (끝까지 내리면 숨김, GDD 168장 3) */
-.bha-absorbv2 .bha-absorb__more { margin-inline: calc(-1 * var(--bha-sp-5)); } /* 공용 띠 .bha-more--sticky (C.296) — 칸 안쪽 여백만큼 양옆으로 */
 /* 특성 고르기: 후보 목록이 남은 높이(안에서 스크롤) → [다시 뽑기] 줄 자리 고정 (GDD 173장 2) */
 .bha-absorbv2 .bha-absorb__cands { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start; gap: var(--bha-sp-3); padding: var(--bha-sp-1); margin: calc(-1 * var(--bha-sp-1)); }
 .bha-absorbv2 .bha-cand { grid-template-columns: 32px minmax(0, 1fr); gap: var(--bha-sp-4); padding: var(--bha-sp-3) var(--bha-sp-4); /* C.312: 차이 한 줄이 들어가 카드 2장이 그대로 들어가게 여백만 줄임 */ border-radius: var(--bha-r-sm); background: var(--bha-bg-2); border: 1px solid var(--bha-line-1); box-shadow: inset 0 1px 0 var(--bha-hi), inset 0 -2px 0 var(--bha-lo); }
@@ -138,7 +136,7 @@
 .bha-absorbv2 .bha-absorb__run .bha-btn__sub { font-size: var(--bha-fs-xs); }
 
 /* ═════ 결과 화면 리디자인 v2 (GDD 183장 S13, 화면 D) ═════
-   승리/패배 톤 = 맨 위 4px 띠 + 제목 색만 (귀환 = 황동 --bha-sp, 패배 = 종족 강조색). 머리 52 / 왼쪽 판 170 = 결과 표시·성장 요약·진화 배지 / 오른쪽 판 = 모험 요약 '이름: 값' 두 열(고정 높이 + 더 있음) / 아래 줄 = 기록 한 줄 · [둥지로] */
+   승리/패배 톤 = 맨 위 4px 띠 + 제목 색만 (귀환 = 황동 --bha-sp, 패배 = 종족 강조색). 머리 52 / 왼쪽 판 170 = 결과 표시·성장 요약·진화 배지 / 오른쪽 판 = 모험 요약 '이름: 값' 두 열(고정 높이 + 화살표) / 아래 줄 = 기록 한 줄 · [둥지로] */
 .bha-lcd .bha-app.bha-resultv2 { position: absolute; inset: 0; display: block; width: auto; height: auto; min-height: 0; padding: 0; overflow: hidden; background: var(--bha-bg-0); }
 .bha-result__band { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--bha-sp); }
 .bha-resultv2--lose .bha-result__band { background: var(--bha-accent); }
@@ -179,7 +177,7 @@
 .bha-result__info .bha-info__row--good dd { color: var(--bha-good); }
 .bha-result__info .bha-info__row--bad dd { color: var(--bha-danger); }
 .bha-result__info .bha-info__row--em dd { color: var(--bha-warn); }
-/* 요약 두 칸 (GDD 222장 4): 왼쪽 판 바닥 '둥지 상태' 한 열(리스크·안정·배부름·컨디션) · 오른쪽 '▼ 더 있음'은 스크롤 칸 밖 제 띠(줄을 덮지 않음) */
+/* 요약 두 칸 (GDD 222장 4): 왼쪽 판 바닥 '둥지 상태' 한 열(리스크·안정·배부름·컨디션) · 오른쪽 스크롤 화살표은 스크롤 칸 밖 제 띠(줄을 덮지 않음) */
 .bha-resultv2 .bha-result__side { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--bha-sp-4); margin-top: auto; flex: none; }
 .bha-resultv2 .bha-result__side .bha-info__row { min-height: 0; gap: var(--bha-sp-2); padding: var(--bha-sp-1) 0; }
 .bha-resultv2 .bha-result__side .bha-info__row:nth-last-child(-n + 2) { border-bottom: 0; }
@@ -189,7 +187,6 @@
 .bha-resultv2 .bha-result__big { display: none; } /* 결과 큰 그림은 뺀다 — 승패 톤은 머리 제목·띠 색 (자리 = 둥지 상태 칸) */
 .bha-resultv2 .bha-result__scroll > .bha-result__info .bha-info__row { min-height: 0; padding: var(--bha-sp-1) 0; gap: var(--bha-sp-3); }
 .bha-resultv2 .bha-result__scroll > .bha-result__info .bha-info__row:has(small) { grid-column: auto; } /* 이름 목록도 제 반 칸 안에서 줄바꿈 — 짝(얻은/잃은 블록·골드/먹이·지킨/잃은 타일)이 한 줄에 */
-.bha-resultv2 .bha-result__more { position: static; flex: none; margin-inline: calc(-1 * var(--bha-sp-5)); pointer-events: none; }
 .bha-resultv2 .bha-result__dock { justify-content: flex-end; }
 .bha-resultv2 .bha-seedline { margin: 0 auto 0 0; text-align: left; font-size: var(--bha-fs-xs); color: var(--bha-text-3); }
 .bha-resultv2 .bha-result__home { width: var(--bha-dock-btn-w); height: var(--bha-btn-h); min-height: 0; flex: none; font-size: var(--bha-fs-lg); }

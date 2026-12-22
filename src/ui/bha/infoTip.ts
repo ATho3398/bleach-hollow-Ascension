@@ -4,6 +4,7 @@
 import { el, icon } from './dom';
 import { getOverlayHost, isDeviceButtonPress, registerLayer } from './overlayHost';
 import { elementLocalRect } from './viewport';
+import { scrollArrows, type ScrollArrows } from './scrollArrows';
 
 /** 소제목 + 줄들. mark = 그 묶음에서 강조할 줄(지금 내 수치 구간, C.176 GDD 109장 2) */
 export interface InfoGroup {
@@ -58,6 +59,7 @@ export function infoTip(label: string, body: InfoBody | (() => InfoBody)): HTMLB
   b.append(icon('i-info'));
   let pop: HTMLElement | null = null;
   let pinned = false;
+  let arrows: ScrollArrows | null = null;
   let unreg = (): void => undefined;
   let leaveTimer = 0;
   let syncTimer = 0;
@@ -72,6 +74,8 @@ export function infoTip(label: string, body: InfoBody | (() => InfoBody)): HTMLB
   function close(): void {
     if (!pop) return;
     window.clearInterval(syncTimer);
+    arrows?.dispose();
+    arrows = null;
     pop.remove();
     pop = null;
     pinned = false;
@@ -138,14 +142,7 @@ export function infoTip(label: string, body: InfoBody | (() => InfoBody)): HTMLB
       pop.style.left = `${left}px`;
       pop.style.top = `${down ? below : (br.top - hr.top) * k - 6 - h}px`;
     }
-    // 창이 자리보다 길면 아래에 '▼ 더 있음' (끝까지 내리면 숨김) — 손가락 스크롤·기기 ▲▼ 둘 다 (GDD 168장 3)
-    const more = el('div', 'bha-pop__more', '▼ 더 있음');
-    more.setAttribute('aria-hidden', 'true');
-    pop.append(more);
-    const p = pop;
-    const syncMore = () => { more.hidden = p.scrollTop + p.clientHeight >= p.scrollHeight - 2; };
-    p.addEventListener('scroll', syncMore, { passive: true });
-    syncMore();
+    arrows = scrollArrows(pop, host); // 창이 자리보다 길면 스크롤 화살표 — 손가락 스크롤·기기 ▲▼ 둘 다 (GDD 168장 3)
     pinned = pin;
     if (pin) unreg = registerLayer(pop, close);
     document.addEventListener('pointerdown', onDown, true);
@@ -168,10 +165,9 @@ export function infoTip(label: string, body: InfoBody | (() => InfoBody)): HTMLB
     shownText = text;
     const p = pop;
     const top = p.scrollTop;
-    // 제목(첫 칸)과 '▼ 더 있음'(끝 칸)은 그대로, 가운데 내용만 바꾼다
+    // 제목(첫 칸)은 그대로, 내용만 바꾼다
     const title = p.firstElementChild;
-    const more = p.lastElementChild;
-    p.replaceChildren(...(title ? [title] : []), ...content, ...(more && more !== title ? [more] : []));
+    p.replaceChildren(...(title ? [title] : []), ...content);
     p.scrollTop = top;
   }
   // 부모가 버튼(방 상태 칩)이어도 그쪽 누름으로 번지지 않게
