@@ -17,7 +17,7 @@ for l in open(f'{REPO}/{BI}/README.md', encoding='utf-8'):
         else: g = 'basic'
         rows.append(dict(file=f, src=f'icons/{f}', group=g, use=use, date=date, quote=quote[0] if quote else '', how=how))
 # 시안(아직 확정 아님): docs/design/icon-draft/<속성>/icons.json + png/
-for el in ['earth', 'fire', 'water', 'blood', 'poison', 'food']:
+for el in ['earth', 'fire', 'water', 'blood', 'poison', 'hidden-a', 'hidden-b', 'food']:
     j = f'{REPO}/docs/design/icon-draft/{el}/icons.json'
     if not os.path.exists(j): continue
     for it in json.load(open(j, encoding='utf-8')):
