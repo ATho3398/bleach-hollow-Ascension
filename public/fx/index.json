@@ -1135,6 +1135,14 @@
    "id": "custom/evolve-void"
   },
   {
+   "name": "gacha-garapon",
+   "id": "custom/garapon"
+  },
+  {
+   "name": "gacha-stall",
+   "id": "custom/garapon-stall"
+  },
+  {
    "name": "hit-spark",
    "id": "impacts/hit-spark"
   },

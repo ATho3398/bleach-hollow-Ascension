@@ -4,7 +4,8 @@
 // 그리는 법: 기계를 볼록 다면체(8각 기둥·상자)와 구로 두고 화소마다 광선을 쏴 가장 앞 면을 칠한다(정사영, 45도 회전 + 위에서 내려봄).
 // 반복(loop): 처음과 끝이 같은 정지 상태라 한 바퀴만 틀면 뽑기 1회 연출. 평면판 = custom/garapon-flat.
 import { TAU, WHITE, hex, clamp, smooth, ease, rand, mix } from "../../core/index.js";
-import { Layer, glint, pool } from "../pickups/_lib.js";
+import { glint, pool } from "../pickups/_lib.js";
+import { INK, M, K, CP, SP, SA, proj, lam, obb, box, bar, faceN, woodC, metalC, IsoRenderer } from "./_iso.js";
 
 export const meta = {
   name: "Garapon",
@@ -24,57 +25,10 @@ export const meta = {
   },
 };
 
-const INK = hex("#22160f");
-const M = ["#3a3a42", "#55555a", "#67737d", "#8b959d", "#a1a5ab", "#bac2c7", "#e2e6e9"].map(hex);
 
 // 시간표
 const T_PULL = 0.25, T_SPIN = 0.55, T_STOP = 2.05, T_POP = 2.3, T_ROLL = 2.46, T_OFF = 2.82, T_LAND = 3.0;
 const T_HOP = 3.24, T_FLASH = 3.44, T_GONE = 4.1, TURNS = 2;
-
-// ---- 보는 방향: 기계 좌표 (p 오른쪽-앞, q 아래, s 왼쪽-앞 = 북 축) ----
-const PHI = Math.PI / 4, ALPHA = 0.5, K = 1.3; // K = 화면 배율
-const CP = Math.cos(PHI), SP = Math.sin(PHI), CA = Math.cos(ALPHA), SA = Math.sin(ALPHA);
-/** 기계 좌표 → 화면 [X, Y, 깊이(클수록 앞)] */
-function proj(p, q, s) {
-  const x = p * CP - s * SP, z = p * SP + s * CP;
-  return [x * K, (q * CA + z * SA) * K, -q * SA + z * CA];
-}
-const DIR = [CA * SP, -SA, CA * CP]; // 화면 안쪽→앞 방향(깊이 1당 기계 좌표 변화)
-const toWorldN = (n) => [n[0] * CP - n[2] * SP, n[1], n[0] * SP + n[2] * CP];
-const LW = (() => { const v = [-0.55, -0.72, 0.42], l = Math.hypot(...v); return v.map((x) => x / l); })();
-const lam = (n) => { const w = toWorldN(n); return w[0] * LW[0] + w[1] * LW[1] + w[2] * LW[2]; };
-
-// 볼록 다면체(면 = [n_p, n_q, n_s, h], 안 = n·P ≤ h)와 광선 교차: 가장 앞의 깊이와 그 면 번호
-function convexHit(planes, o) {
-  let lo = -1e9, hi = 1e9, hk = -1;
-  for (let k = 0; k < planes.length; k++) {
-    const n = planes[k], f0 = n[0] * o[0] + n[1] * o[1] + n[2] * o[2] - n[3], fd = n[0] * DIR[0] + n[1] * DIR[1] + n[2] * DIR[2];
-    if (Math.abs(fd) < 1e-9) { if (f0 > 0) return null; continue; }
-    const tt = -f0 / fd;
-    if (fd > 0) { if (tt < hi) (hi = tt), (hk = k); } else if (tt > lo) lo = tt;
-  }
-  return hi >= lo && hk >= 0 ? { D: hi, k: hk } : null;
-}
-// 방향 상자: 중심 c, 서로 수직인 단위축 u[3], 반길이 e[3]
-function obb(c, u, e) {
-  const pl = [];
-  for (let i = 0; i < 3; i++) {
-    const d = u[i][0] * c[0] + u[i][1] * c[1] + u[i][2] * c[2];
-    pl.push([u[i][0], u[i][1], u[i][2], d + e[i]], [-u[i][0], -u[i][1], -u[i][2], -d + e[i]]);
-  }
-  return pl;
-}
-const box = (p0, p1, q0, q1, s0, s1) => obb([(p0 + p1) / 2, (q0 + q1) / 2, (s0 + s1) / 2], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [(p1 - p0) / 2, (q1 - q0) / 2, (s1 - s0) / 2]);
-// a→b 막대 (단면 w × t, t 는 s 방향 두께)
-function bar(a, b, w, t) {
-  const v = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...v), u1 = v.map((x) => x / l);
-  let u3 = Math.abs(u1[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1];
-  const u2 = [u3[1] * u1[2] - u3[2] * u1[1], u3[2] * u1[0] - u3[0] * u1[2], u3[0] * u1[1] - u3[1] * u1[0]];
-  const ul = Math.hypot(...u2), U2 = u2.map((x) => x / ul);
-  u3 = [u1[1] * U2[2] - u1[2] * U2[1], u1[2] * U2[0] - u1[0] * U2[2], u1[0] * U2[1] - u1[1] * U2[0]];
-  return obb([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [u1, U2, u3], [l / 2, w / 2, t / 2]);
-}
-const faceN = (pl, k) => [pl[k][0], pl[k][1], pl[k][2]];
 
 // ---- 기계 치수 ----
 const A = 17, LH = 12, CQ = -35; // 8각 면까지 거리, 북 반길이(s), 북 중심 높이
@@ -84,10 +38,7 @@ const CH0 = [1, CQ + A + 4.5], CH1 = [26, -9]; // 미끄럼틀 (p, q) 윗면 위
 const TRAY = { p0: 27, p1: 40, s0: -6, s1: 6, q: -4 }; // 접시 바닥 윗면 q
 const REST = [33.5, TRAY.q - BR];
 const chuteQ = (p) => CH0[1] + ((p - CH0[0]) * (CH1[1] - CH0[1])) / (CH1[0] - CH0[0]);
-const XB = [-52, 72], YB = [-84, 28]; // 그릴 화면 범위(원점 기준)
-const W = XB[1] - XB[0], H = YB[1] - YB[0];
-const L = new Layer(W, H);
-const ZB = new Float32Array(W * H), IDB = new Int16Array(W * H), CB = new Uint32Array(W * H);
+const R3 = new IsoRenderer([-52, 72], [-84, 28]); // 그릴 화면 범위(원점 기준)
 
 function theta(t) {
   if (t < T_PULL) return 0;
@@ -130,8 +81,6 @@ function ballAt(t) {
 }
 
 // 나무 색: 빛 l(-1..1) → 단계, 결 무늬로 한 단계 어둡게
-const woodC = (C, l, dark = 0) => C[clamp(Math.round(5.6 + l * 4.4) - dark, 1, 11)];
-const metalC = (l) => M[clamp(Math.round(2.8 + l * 2.8), 0, 6)];
 
 // 장면 물체들 (매 프레임): { planes | sphere, rad(화면 거르기), shade(P, k) }
 function scene(C, B, th, jx, jq, hole, b) {
@@ -234,56 +183,6 @@ function scene(C, B, th, jx, jq, hole, b) {
   return objs;
 }
 
-function sphereHit(sp, sq, o) {
-  // 찌그러짐: q 방향 누르고 p·s 방향 늘림 (구 좌표를 늘려서 교차)
-  const kx = 1 / (1 + sq), kq = 1 / (1 - sq);
-  const oc = [(o[0] - sp[0]) * kx, (o[1] - sp[1] - sq * sp[3]) * kq, (o[2] - sp[2]) * kx], d = [DIR[0] * kx, DIR[1] * kq, DIR[2] * kx];
-  const a = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], bb = oc[0] * d[0] + oc[1] * d[1] + oc[2] * d[2], c = oc[0] * oc[0] + oc[1] * oc[1] + oc[2] * oc[2] - sp[3] * sp[3];
-  const disc = bb * bb - a * c;
-  if (disc < 0) return null;
-  return { D: (-bb + Math.sqrt(disc)) / a, k: 0 };
-}
-
-function render(p, objs) {
-  ZB.fill(-1e9), IDB.fill(-1), CB.fill(0);
-  const boxes = objs.map((ob) => {
-    const [X, Y] = proj(...ob.c);
-    return [(X - ob.rad * K) / K, (X + ob.rad * K) / K, (Y - ob.rad * K) / K, (Y + ob.rad * K) / K];
-  });
-  for (let j = 0; j < H; j++)
-    for (let i = 0; i < W; i++) {
-      const X = (i + XB[0] + 0.5) / K, Y = (j + YB[0] + 0.5) / K;
-      // 화면점 (X, Y, 깊이 0) → 기계 좌표
-      const x = X, y = Y * CA, z = Y * SA, o = [x * CP + z * SP, y, -x * SP + z * CP];
-      let best = -1e9, bi = -1, bk = 0;
-      for (let n = 0; n < objs.length; n++) {
-        const bx = boxes[n];
-        if (X < bx[0] || X > bx[1] || Y < bx[2] || Y > bx[3]) continue;
-        const ob = objs[n], h = ob.sphere ? sphereHit(ob.sphere, ob.sq, o) : convexHit(ob.planes, o);
-        if (h && h.D > best) (best = h.D), (bi = n), (bk = h.k);
-      }
-      if (bi < 0) continue;
-      const P = [o[0] + DIR[0] * best, o[1] + DIR[1] * best, o[2] + DIR[2] * best], k = j * W + i;
-      ZB[k] = best, IDB[k] = bi, CB[k] = objs[bi].shade(P, bk);
-    }
-  // 물체 사이 경계: 뒤에 있는 쪽 화소를 먹선으로
-  L.begin(XB[0], YB[0]);
-  for (let j = 0; j < H; j++)
-    for (let i = 0; i < W; i++) {
-      const k = j * W + i;
-      if (IDB[k] < 0) continue;
-      let c = CB[k];
-      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const ii = i + di, jj = j + dj;
-        if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue;
-        const kk = jj * W + ii;
-        if (IDB[kk] >= 0 && IDB[kk] !== IDB[k] && ZB[kk] > ZB[k] + 1.5) { c = INK; break; }
-      }
-      L.set(i + XB[0], j + YB[0], c);
-    }
-  L.outline(INK).draw(p);
-}
-
 export function draw(p, t, o) {
   const C = o.palette.map(hex), B = o.ball.map(hex), S = o.shine.map(hex);
   while (C.length < 12) C.push(C[C.length - 1]);
@@ -292,7 +191,13 @@ export function draw(p, t, o) {
   const hole = t > T_STOP && t < T_ROLL + 0.1 ? smooth(T_STOP, T_POP, t) * (1 - smooth(T_POP + 0.05, T_ROLL + 0.1, t)) : 0;
   const b = ballAt(t);
 
-  render(p, scene(C, B, th, jx, jq, hole, b));
+  // 바닥 그림자: 바닥판 둘레로 번지는 반투명 그림자 (판매대·땅 위에 놓일 때)
+  for (let Y = -30; Y <= 34; Y++)
+    for (let X = -40; X <= 70; X++) {
+      const x = (X + 0.5) / K, z = (Y + 0.5) / K / SA, pp = x * CP + z * SP, ss = -x * SP + z * CP;
+      if (pp > -25 && pp < 47.5 && ss > -LH - 11 && ss < LH + 11.5) p.dot(X, Y, INK, pp > 44 || ss > LH + 8 ? 0.3 : 0.55);
+    }
+  R3.render(p, scene(C, B, th, jx, jq, hole, b));
 
   // 속도선: 앞 뚜껑 둘레 밖의 짧은 호
   if (rat > 0.35)
