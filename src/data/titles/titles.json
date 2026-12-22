@@ -379,12 +379,13 @@
     },
     "condition": {
       "type": "bossRushSwift",
-      "minEvade": 0.04,
-      "maxSeconds": 5,
+      "minEvade": 0.2,
+      "maxSeconds": 10,
+      "minBossOrder": 2,
       "min": 1
     },
     "conditionText": {
-      "shinigami": "회피 합 4% 이상으로 보스전을 5초 안에 승리"
+      "shinigami": "회피 합 20% 이상으로 뱌쿠야 이후 보스전을 10초 안에 승리"
     },
     "provisional": true
   },

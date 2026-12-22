@@ -15,7 +15,8 @@ import { NEST } from './balance/nest';
 export type { FoeLeaning, TybwModeNumbers } from './balance/types';
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 300; // C.957 (GDD 5-1·11-2 v6.671): rank.recordJade 1 신설 — 등급 신기록 영옥(기획에 있었으나 지급이 빠져 있었다, 개수는 provisional). 전투 수치 그대로
+export const BALANCE_VERSION = 301; // C.959 (GDD 5-7·6 v6.673 — provisional): crossroads.goldByChapter · sell.rateById(구급상자 0.2) · sell.engrave 신설. 전투 수치 그대로
+// 이전: BALANCE_VERSION = 300; // C.957 (GDD 5-1·11-2 v6.671): rank.recordJade 1 신설 — 등급 신기록 영옥(기획에 있었으나 지급이 빠져 있었다, 개수는 provisional). 전투 수치 그대로
 // 이전: BALANCE_VERSION = 299; // C.954 (GDD 3-3 v6.668 — provisional): idle.clockAheadHours 24 신설(앞선 기기 시계 막힘 최대 시간)
 // 이전: BALANCE_VERSION = 298; // C.953 (GDD 5-3·9-4 v6.667, 사용자 2026-12-22 "재료가 같은 특성 이랑 골드" — provisional): gacha.petTraitDraw.grades 신설 · pets.common 강화 골드 5,000 × 다음 단계·enhanceSame·kinds.flat·tierOf·sell 신설. 봇은 펫 특성을 안 쓴다
 // 이전: BALANCE_VERSION = 297; // C.952 (GDD 5-3·5-6 v6.666, 사용자 2026-12-22 특성 강화·버리는 결과·10회 확정 — provisional): gacha.sure · traitEnhance 신설 · traitShop 16 → 23개(옛 1티어 4종은 2티어로: 피해 4 → 5% · 받는 피해 5 → 7% · 체력 5 → 7% · 치명 10 → 15%p), 특성별 price 삭제

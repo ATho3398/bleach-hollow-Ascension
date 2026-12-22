@@ -296,8 +296,8 @@ export type TitleCondition =
   | { type: 'rankCleanWins'; min: number }
   /** 보스전(특수던전)에서 이 보스를 이긴 수 */
   | { type: 'bossRushWon'; bossId: string; min: number; title?: string }
-  /** 보스전을 회피 minEvade 이상으로 maxSeconds 초 안에 이긴 수 (보스·난이도 무관) */
-  | { type: 'bossRushSwift'; minEvade: number; maxSeconds: number; min: number }
+  /** 보스전을 회피 minEvade 이상으로 maxSeconds 초 안에 이긴 수 (난이도 무관). minBossOrder = 보스전 목록에서 이 순번(1부터)부터 센다, 없으면 모두 */
+  | { type: 'bossRushSwift'; minEvade: number; maxSeconds: number; minBossOrder?: number; min: number }
   /** 무한 모험 한 번에서 끝까지 돈 바퀴 수의 최고 */
   | { type: 'endlessLapsCleared'; min: number; title?: string }
   /** 그 체인 단계로 쓴 블록 누계 (블록 종류 무관) */

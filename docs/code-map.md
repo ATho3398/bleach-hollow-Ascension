@@ -125,6 +125,7 @@
 | 튜토리얼 진행 판정·목표 보상·도감 보상 | `tutorial.ts` | TutorialGrant · claimTutorialGoals · DexGrant · dexCounts |
 | 세이브 데이터 구조 — SaveData·TrackData·SharedState 등 타입과 트랙 필드 목록 | `types.ts` | SaveData · SharedState · HogyokuState |
 | 기능 해금(타일·펫·장비·무기)과 해금 선물·펫 칸 | `unlocks.ts` | tilesUnlocked · grantStarterTiles · unlockProgressOf · checkUnlocks |
+| 해금 전에 못 받은 첫 보상 소급 (GDD 10절) | `retroRewards.ts` | settleRetroRewards · grantOwedGear |
 | 여러 파일이 같이 쓰는 작은 도구 (값 검사·복사·반올림) | `util.ts` | nonNegInt · r2 · statBonusOf · jsonClone |
 | 세이브 형식 번호·형식 이력·읽을 수 있는 최소 형식·세이브 키 | `version.ts` | SAVE_FORMAT_VERSION · MIN_LOADABLE_SAVE_FORMAT · LEGACY_MIGRATION_FLOOR · saveFormatGate |
 | 떠돌이 상인(우라하라) 만남·만료 | `wanderer.ts` | settleWanderer · wandererHere · expireWanderer · meetWanderer |

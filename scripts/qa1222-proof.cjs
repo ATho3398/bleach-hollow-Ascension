@@ -52,6 +52,70 @@ const openStage = async (page, id) => {
 };
 
 const cases = {
+  // C.959: 장비 해금 전 탑 보상 문구
+  33: async ({ open, shot, fact }) => {
+    for (const [fid, tall] of [['hollow', false], ['shinigami', true]]) {
+      const page = await open({ fid, tall, seed: (s) => { s.evolution.tierIndex = 1; delete s.shared.unlocks.gear; delete s.shared.unlocks.weapon; s.tower.best = 9; } });
+      await page.locator('.bha-prop--outside').first().click({ timeout: 4000 }); await wait(1000);
+      await page.locator('.bha-worldmap [data-place="tower"]').first().click({ timeout: 4000 }); await wait(1500);
+      await page.locator('.bha-thall__cards > *').first().click({ timeout: 4000 }); await wait(1200);
+      await shot(page, fid);
+      fact(fid, (await page.locator('.bha-tower').innerText()).split('\n').filter((x) => x.includes('장신구')));
+    }
+  },
+  // C.959: 각인석 판매 · 산 장비 옵션 알림
+  92: async ({ open, shot, fact }) => {
+    for (const [fid, tall] of [['hollow', false], ['shinigami', true]]) {
+      const page = await open({ fid, tall, seed: async (s) => {
+        s.shared.tradeCoins = 9e6; s.evolution.tierIndex = 3;
+        const w = await import('/src/engine/weapon.ts');
+        for (const g of ['normal', 'rare', 'epic', 'legendary']) s.shared.engraves[w.engraveId('atk', g)] = 2;
+        s.shared.engraves[w.engraveId('aspd', 'rare', 1)] = 1;
+      } });
+      await page.locator('.bha-prop--outside').first().click({ timeout: 4000 }); await wait(1000);
+      await page.locator('.bha-worldmap [data-place="market"]').first().click({ timeout: 4000 }); await wait(1500);
+      await page.locator('.bha-market [data-spot="gearShop"]').first().click({ timeout: 4000 }); await wait(1000);
+      const buy = page.locator('.bha-shop button, .bha-itemdialog button, .bha-confirm button').filter({ hasText: /^골드 [\d,]+$/ });
+      await page.locator('.bha-shop .bha-itemcard, .bha-shop [data-item]').first().click({ timeout: 4000 }); await wait(500);
+      for (let i = 0; i < 2 && await buy.count(); i++) { await buy.last().click({ timeout: 2000 }).catch(() => {}); await wait(500); }
+      await shot(page, `${fid}-bought`);
+      fact(`${fid} 알림`, await txt(page, '.bha-toast'));
+      for (let i = 0; i < 4 && !(await page.locator('.bha-market [data-spot="shop"]').count()); i++) { await page.keyboard.press('Escape'); await wait(700); }
+      await page.locator('.bha-market [data-spot="shop"]').first().click({ timeout: 4000 }); await wait(1000);
+      await page.locator('.bha-shop [role="tab"]').filter({ hasText: '판매' }).last().click({ timeout: 4000 }).catch(() => {}); await wait(600);
+      await page.locator('.bha-shop button').filter({ hasText: /^각인/ }).first().click({ timeout: 3000 }).catch(() => {}); await wait(500);
+      await shot(page, `${fid}-sell`);
+      await page.locator('[data-act="bulk-sell"]').first().click({ timeout: 3000 }).catch(() => {}); await wait(500);
+      await shot(page, `${fid}-bulk`);
+    }
+  },
+  // C.959: 상태 화면 왼쪽 칸 넘침 · 챕터 지도 글자 (두 종족 × 가로·세로)
+  status: async ({ open, shot, fact }) => {
+    for (const fid of ['hollow', 'shinigami']) for (const tall of [false, true]) {
+      const page = await open({ fid, tall, seed: async (s) => {
+        s.shared.tradeCoins = 1012740; s.evolution.tierIndex = 2; for (const k in s.evolution.ev) s.evolution.ev[k] = 120;
+        s.adventure.last.stage = '5-3';
+        const g = await import('/src/engine/gear.ts');
+        for (const kind of (await import('/src/data/gear/index.ts')).GEAR_ITEM_KINDS) for (let i = 0; i < 2; i++) { const it = g.grantGear(s.shared.gear, g.rollGear({ kind, grade: 'epic', star: 5 }, () => Math.random()), 1); if (it) { it.stats = { hp: 0.1, str: 0.1, int: 0.1, def: 0.1, spi: 0.1, aspd: 0.1, bspd: 0.1 }; } if (it) g.equipGear(s.shared.gear, it.uid); }
+      } });
+      await page.locator('.bha-room__status').first().click({ timeout: 4000 }); await wait(1200);
+      const n = `${fid}${tall ? '-tall' : ''}`;
+      await shot(page, n);
+      fact(n, await page.evaluate(() => {
+        const g = document.querySelector('[data-act="gear-screen"]'); if (!g) return null;
+        const chain = []; for (let p = g.parentElement; p && chain.length < 7; p = p.parentElement) chain.push([p.className.slice(0, 50), p.clientHeight, p.scrollHeight, getComputedStyle(p).overflowY]);
+        return { h: g.offsetHeight, 합계: g.parentElement.textContent, chain: chain.slice(0, 2) };
+      }));
+    }
+  },
+  chmap: async ({ open, shot }) => {
+    for (const fid of ['hollow', 'shinigami']) for (const tall of [false, true]) {
+      const page = await open({ fid, tall, seed: clearTo('5-3') });
+      await page.locator('.bha-prop--outside').first().click({ timeout: 4000 }); await wait(1000);
+      await page.locator('.bha-worldmap [data-place="adventure"]').first().click({ timeout: 4000 }); await wait(1500);
+      await shot(page, `${fid}${tall ? '-tall' : ''}`);
+    }
+  },
   1: async ({ open, shot, fact }) => {
     for (const [fid, tall] of [['hollow', false], ['shinigami', true]]) {
       const page = await open({ fid, tall, seed: (s, M, now) => { M.game.meetWanderer(s, { seed: 1, runId: 1 }, { lap: 1, cell: 3, at: now - 15 * 60_000 + 6000 }); s.help.guides['wanderer-intro'] = 'pending'; } });

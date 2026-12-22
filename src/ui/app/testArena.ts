@@ -23,7 +23,7 @@ import { loadoutCarry } from '../../weapon';
 import { applyPetsToParams, carriedPet } from '../../engine/pet';
 import { applyTestArenaParams, clearTestSlot, newTestSave, testArenaEnemy, testEvolveTo, testPrepareEvolve, type TestArenaChoice, type TestBattleChoice } from '../../engine/testMode';
 import { arenaDialog, practiceArenaSource, testArenaSlot, testArenaSource, type ArenaSource } from '../testModeArena';
-import { PRACTICE_DUMMY_ID, practiceArenaEnemy, practiceFlagsOf, practiceFoes } from '../../engine/practiceArena';
+import { applyPracticeRisk, PRACTICE_DUMMY_ID, practiceArenaEnemy, practiceFlagsOf, practiceFoes } from '../../engine/practiceArena';
 import { isTestMode } from '../testMode';
 import { testPanelView, type TestTab } from '../testModePanel';
 import { battleBasis } from './labels';
@@ -150,7 +150,7 @@ export function installTestArena(ctx: AppCtx): void {
       applyGearToParams(params, loadoutCarry(s0), enemyPick.enemy.class === 'elite' || enemyPick.bossId !== null); // 장비 (GDD 91장): 연습도 낀 장비 그대로
       applyPetsToParams(params, carriedPet(s0.shared.pets), carriedPetsOf(s0).pet2); // 펫 공격·고유 버프·공통 특성 (GDD 9-4 v6.377, C.650) · 2번째 칸 펫 (C.506)
       applyCareToParams(params, battleCareOf(s0)); // 빈사 (GDD 102장 수정) — 져도 잃는 것이 없어 사망은 없다
-      if (params.kit?.riskRelease) params.riskStart = s0.nest.risk; // 붕옥 감응도 = 리스크 (GDD 12-4 v6.054): 지금 값으로 시작(둥지 값은 안 바뀜)
+      applyPracticeRisk(params, s0.nest.risk); // 붕옥 감응도 = 리스크 (GDD 12-4 v6.054): 지금 값으로 시작(둥지 값은 안 바뀜)
       params.playerStartHpFraction = hpFrac;
       applyTestArenaParams(params, foe ?? pick);
       const s = createCombat(Math.floor(Math.random() * 2 ** 32), { enemy: enemyPick.enemy, params, ...(enemyPick.bossId ? { boss: bossSetupOf(enemyPick.bossId) } : {}) });

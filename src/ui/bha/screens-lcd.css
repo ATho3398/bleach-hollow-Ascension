@@ -151,7 +151,7 @@
 .bha-nest__stateleft { font-size: var(--bha-fs-xs); white-space: nowrap; }
 /* 상태 막대 5: 한 줄 = 아이콘·이름·ⓘ | 막대 | 값 */
 .bha-care-page .bha-nest__status { display: flex; flex-direction: column; gap: var(--bha-sp-1); }
-.bha-care-page .bha-nest__status .bha-meter { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; column-gap: var(--bha-sp-2); row-gap: 0; min-height: calc(var(--bha-sp-9) + var(--bha-sp-1)); } /* C.809: 36 → 34 — 정수 배율(C.783) 뒤 왼쪽 칸이 6px 넘쳐 [가방·장비] 버튼이 잘리고 칸에 막대가 생겼다 */
+.bha-care-page .bha-nest__status .bha-meter { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; column-gap: var(--bha-sp-2); row-gap: 0; min-height: calc(var(--bha-sp-8) + var(--bha-sp-1)); } /* C.809: 36 → 34 (C.959: 34 → 26, 장비 합계 줄 자리) — 정수 배율(C.783) 뒤 왼쪽 칸이 6px 넘쳐 [가방·장비] 버튼이 잘리고 칸에 막대가 생겼다 */
 .bha-care-page .bha-nest__status .bha-meter__head { display: contents; }
 .bha-care-page .bha-nest__status .bha-meter__label { grid-column: 1; grid-row: 1; min-width: 0; font-size: var(--bha-fs-sm); white-space: nowrap; }
 .bha-care-page .bha-nest__status .bha-meter__track { grid-column: 2; grid-row: 1; }

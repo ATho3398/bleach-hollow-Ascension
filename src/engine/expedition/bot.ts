@@ -3,7 +3,7 @@ import { getTrait } from '../../data/traits';
 import { elementCounts, isMainSlot, statAbsorbOnly, type BuildState } from '../absorb';
 import { playCombatBot } from '../combat';
 import {
-  advance, branchChoices, branchMapOf, chooseAbsorb, chooseContinue, chooseDraft, chooseRelease, chooseReturn, enterBranchNode, finishBattle, finishRest, goldAvailable, pickBranchTiles,
+  advance, branchChoices, branchMapOf, chooseAbsorb, chooseContinue, chooseDraft, chooseRelease, chooseReturn, enterBranchNode, finishBattle, finishRest, pickBranchTiles,
   placeTile, resolveEvent, startBattle, type ExpeditionState,
 } from './expedition';
 import { getTile } from '../../data/tiles';
@@ -111,7 +111,7 @@ export function botDraft(exp: ExpeditionState): void {
   if (cell >= 1) placeTile(exp, d.options[best]!, cell);
 }
 
-/** 이벤트 봇 (GDD 25-5 ③): 상인 = 살 수 있는 가장 싼 먹이, 제단 = 리스크가 넉넉하면 첫 특성, 갈림길 = 골드 */
+/** 이벤트 봇 (GDD 25-5 ③): 상인 = 사지 않고 지나감(골드를 묻지 않고 쓰지 않는다), 제단 = 리스크가 넉넉하면 첫 특성, 갈림길 = 골드 */
 export function botEvent(exp: ExpeditionState): void {
   if (!exp.eventPending) return;
   resolveEvent(exp, botEventChoice(exp));
@@ -122,10 +122,7 @@ export function botEventChoice(exp: ExpeditionState): number | null {
   const ev = exp.eventPending;
   if (!ev) return null;
   let choice: number | null = null;
-  if (ev.event === 'merchant') {
-    const i = (ev.offers ?? []).findIndex((o) => o.kind === 'food' && o.price <= goldAvailable(exp));
-    choice = i >= 0 ? i : null;
-  } else if (ev.event === 'altar') choice = (ev.traits ?? []).length > 0 && exp.risk + BALANCE.provisional.tileVariants.events.altar.risk < 70 ? 0 : null;
+  if (ev.event === 'altar') choice = (ev.traits ?? []).length > 0 && exp.risk + BALANCE.provisional.tileVariants.events.altar.risk < 70 ? 0 : null;
   else if (ev.event === 'crossroads') choice = 1;
   return choice;
 }

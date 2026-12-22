@@ -24,7 +24,7 @@ import type { WearCategory } from '../data/shop';
 import type { WandererState } from '../engine/wanderer';
 import type { AutoAbsorbOptions } from '../engine/absorb/auto';
 import type { WeaponState } from '../engine/weapon';
-import type { GearState } from '../engine/gear';
+import type { GearRoll, GearState } from '../engine/gear';
 import type { UnlockState } from '../engine/unlocks';
 import type { PetState } from '../engine/pet';
 import type { TilePreset } from '../tilePresets';
@@ -147,6 +147,9 @@ export interface SaveData {
   /** 기기 기록 (GDD 27장, 형식 25): 다마고치 모드 뒷면 기록 판 — 세이브를 만든 시각(처음 시작한 날·제조 번호)·켜 두고 논 시간. 슬롯 단위 */
   machine: MachineRecord;
 }
+
+/** 가방이 차서 남긴 소급 장비 한 개 = 굴린 값 + 어디 보상인지 */
+export type OwedGear = GearRoll & { source: 'tower' | 'stage' };
 
 export interface DifficultyState {
   /** 연 난이도 최대 (1~MAX_EXPEDITION_DIFFICULTY). 최고 도달 단계 번호와 같고, 마지막 단계면 '다 키운 몸' ★ 까지 (GDD 6-8 v6.367) */
@@ -271,6 +274,10 @@ export interface SharedState {
   specialLooks: string[];
   /** 기능 해금 (GDD 241-0, 형식 75): 열린 기능 → 열린 시각. 슬롯 공유·한 번 열리면 영구. 판정은 engine/unlocks */
   unlocks: UnlockState;
+  /** 잠겨 못 받은 첫 보상을 소급해서 준 기능 (형식 154, 한 번만 — game/retroRewards.ts) */
+  retroPaid?: { gear?: boolean; weapon?: boolean };
+  /** 가방이 차서 남긴 소급 장비 (형식 154) — 대기 보상 [받기] 때 준다 */
+  gearOwed?: OwedGear[];
   /** 특수던전 주간던전·보스전 (GDD 6-16 v6.017, C.427, 형식 81): 이번 주 시작·쓴 입장 수·이긴 최고 ★·이긴 수. 슬롯 공유(재료·골드가 슬롯 공유라 한 주 한도도 슬롯 하나) */
   special: SpecialDungeonState;
 }

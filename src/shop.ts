@@ -78,7 +78,7 @@ export interface ShopRow {
 
 /** 펫 공통 특성 뽑기 결과 1개 (plus = 뽑은 뒤 강화) */
 export type PetTraitDrawn = NonNullable<ReturnType<typeof gainPetTrait>>;
-export type BuyResult = { ok: true; id: string; price: number; currency: ShopCurrency; detail: string; tile?: string; firstDraw?: boolean; /** 특성 뽑기로 얻은 특성 id (뽑기 결과 창) */ trait?: string; petTrait?: PetTraitDrawn; /** 각인석 뽑기로 얻은 각인석 id (C.931) */ engrave?: string } | { ok: false; reason: string };
+export type BuyResult = { ok: true; id: string; price: number; currency: ShopCurrency; detail: string; tile?: string; firstDraw?: boolean; /** 특성 뽑기로 얻은 특성 id (뽑기 결과 창) */ trait?: string; petTrait?: PetTraitDrawn; /** 각인석 뽑기로 얻은 각인석 id (C.931) */ engrave?: string; /** 산 장비 uid */ gear?: string } | { ok: false; reason: string };
 
 export const wallet = (save: Pick<SaveData, 'shared'>, c: ShopCurrency): number => (c === 'gold' ? save.shared.tradeCoins : save.shared.jade);
 const currencyName = (c: ShopCurrency): string => (c === 'gold' ? TRADE_CURRENCY_NAME : JADE_NAME);
@@ -428,6 +428,7 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
     let firstDraw: boolean | undefined;
     let drawn: string | undefined;
     let engrave: string | undefined;
+    let gear: string | undefined;
     let petTrait: PetTraitDrawn | undefined;
     switch (gold.kind) {
       case 'food':
@@ -470,7 +471,7 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
         detail = `타일 배치 ${BALANCE.provisional.expedition.deckSize + save.shared.deckSlots}칸`;
         break;
       case 'gear':
-        detail = giveGear(save, faction, rollGear({ kind: gold.gearKind!, grade: 'normal', star: gearStarOf(save) }, rand), 'shop', nowMs);
+        ({ detail, uid: gear } = giveGear(save, faction, rollGear({ kind: gold.gearKind!, grade: 'normal', star: gearStarOf(save) }, rand), 'shop', nowMs));
         break;
       case 'specialTicket': {
         // 먼저 날·주 채움을 끝낸 뒤 +1 (채움 = '그 수까지'라 나중에 채우면 산 장이 묻힌다)
@@ -510,7 +511,7 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
     if (currency === 'jade') save.shared.jade -= price;
     else save.shared.tradeCoins -= price;
     record(save, id, currency, price, nowMs, tile ?? drawn ?? engrave ?? petTrait?.kind);
-    return { ok: true, id, price, currency, detail, ...(tile ? { tile } : {}), ...(firstDraw !== undefined ? { firstDraw } : {}), ...(drawn ? { trait: drawn } : {}), ...(engrave ? { engrave } : {}), ...(petTrait ? { petTrait } : {}) };
+    return { ok: true, id, price, currency, detail, ...(tile ? { tile } : {}), ...(firstDraw !== undefined ? { firstDraw } : {}), ...(drawn ? { trait: drawn } : {}), ...(engrave ? { engrave } : {}), ...(gear ? { gear } : {}), ...(petTrait ? { petTrait } : {}) };
   }
   const c = getCosmetic(id);
   if (!c || (c.category === 'skin' && !canWear(save.factionId, c.look)) || !shopVisible(c, save.shared.cosmetics, files)) return { ok: false, reason: '지금은 살 수 없는 품목입니다' };
@@ -676,6 +677,7 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
   const n = wandererAmount(itemId);
   let detail = '';
   let tile: string | undefined;
+  let gear: string | undefined;
   switch (w.kind) {
     case 'food':
       addFood(save.shared.food, w.food!, n);
@@ -704,7 +706,7 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
       detail = `${HOGYOKU_MATERIAL_NAMES[w.material!]} 보유 ${materialHave(save, w.material!)}`;
       break;
     case 'gear':
-      { const fg = wandererFixedGear(w); detail = giveGear(save, faction, rollGear({ ...(fg ? { kind: fg.kind, opt: fg.opt } : {}), grade: w.grade as GearGrade, star: gearStarOf(save), epicAccessory: w.grade === 'epic' }, rand), 'wanderer', nowMs); } // 정해진 장비 = 종류·옵션 고정, 수치만 굴림 (C.684) // 영웅 장신구는 우라하라에서만 (사용자 2026-12-05)
+      { const fg = wandererFixedGear(w); ({ detail, uid: gear } = giveGear(save, faction, rollGear({ ...(fg ? { kind: fg.kind, opt: fg.opt } : {}), grade: w.grade as GearGrade, star: gearStarOf(save), epicAccessory: w.grade === 'epic' }, rand), 'wanderer', nowMs)); } // 정해진 장비 = 종류·옵션 고정, 수치만 굴림 (C.684) // 영웅 장신구는 우라하라에서만 (사용자 2026-12-05)
       break;
     case 'evBook': {
       // 정해진 책 n권 (C.676 — 옛 '능력치 무작위' 상자 대신 그 칸의 책): 가방 기타 + 런 로그 evItems 'gain'
@@ -749,7 +751,7 @@ export function buyWandererItem(save: SaveData, faction: FactionConfig, itemId: 
   save.shared.tradeCoins -= st.price;
   st.sold = true;
   save.runLog.wanderer.push({ at: nowMs, factionId: save.factionId, kind: 'buy', tier: v.tier, itemId, price: st.price });
-  return { ok: true, id: itemId, price: st.price, currency: 'gold', detail, ...(tile ? { tile } : {}) };
+  return { ok: true, id: itemId, price: st.price, currency: 'gold', detail, ...(tile ? { tile } : {}), ...(gear ? { gear } : {}) };
 }
 
 // ── 장비 (GDD 91장 2번, C.150): 기본 상점 '장비' 탭 = 노말 종류별 1개씩, 우라하라 = 레어·영웅·전설 (품목 등급 = 장비 등급) ──
@@ -773,12 +775,12 @@ function gearFullText(save: Pick<SaveData, 'shared'>): string | null {
 }
 
 /** 산 장비를 보관함에 (런 로그 gear get). 가득은 줄 단계에서 막는다 */
-function giveGear(save: SaveData, faction: FactionConfig, roll: GearRoll, source: 'shop' | 'wanderer', nowMs: number): string {
+function giveGear(save: SaveData, faction: FactionConfig, roll: GearRoll, source: 'shop' | 'wanderer', nowMs: number): { detail: string; uid: string } {
   const it = grantGear(save.shared.gear, roll, nowMs)!;
   save.runLog.gear.push({ at: nowMs, factionId: save.factionId, kind: 'get', uid: it.uid, gearKind: it.kind, grade: it.grade, star: it.star, source, ...(it.legend ? { legend: it.legend } : {}) });
   const slot = it.kind === 'accessory' ? 'acc1' : it.kind;
   const lg = it.legend ? getGearLegend(it.legend) : undefined;
-  return `${lg ? `전설 ${lg.name}` : `${it.kind === 'accessory' && it.grade === 'normal' ? '일반' : GEAR_GRADE_NAMES[it.grade]} ${faction.gearSlotNames[slot]}`}`;
+  return { uid: it.uid, detail: lg ? `전설 ${lg.name}` : `${it.kind === 'accessory' && it.grade === 'normal' ? '일반' : GEAR_GRADE_NAMES[it.grade]} ${faction.gearSlotNames[slot]}` };
 }
 
 // ── 특성 상점 (GDD 150장 3·4, C.227): 탈착 특성 — 뽑기 상점에서 얻어(중복 가능) 빈 특성 칸에 끼우고 방에서 뺀다(원정 중 잠금) ──

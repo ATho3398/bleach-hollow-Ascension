@@ -9,7 +9,7 @@ import { fixParticles } from '../engine/josa';
 import { withBaseItemNames } from '../data/factions';
 import { tierChip } from './bha/traitTier';
 import { detachAt, detachEffectText, traitPlus, type DetachTraitDef } from '../engine/traitShop';
-import { equipInventoryItem, evItemBrief, gearKindName, petNoticeOf, unequipInventoryItem } from '../inventory';
+import { equipInventoryItem, evItemBrief, gearKindName, gearName, gearStatText, petNoticeOf, unequipInventoryItem } from '../inventory';
 import { engraveEffectText } from '../weapon';
 import { blueprintGearKind, parseBlueprint } from '../engine/blueprint';
 import { pickDialog } from './pickDialog';
@@ -110,6 +110,12 @@ export function boughtText(row: Pick<ShopRow, 'name'>, r: BuyResult & { ok: true
   return { eyebrow: `상점 — ${cur} −${numText(r.price)}`, title: row.name, meta: r.detail };
 }
 
+/** 산 장비에 붙은 옵션 알림 — 옵션은 사야 정해지므로 바로 알려 준다 (GDD 5-3). 알림은 제목 한 줄만 보여서 이름과 옵션을 같이 쓴다. 장비가 아니면 null */
+export function boughtGearText(save: Pick<SaveData, 'shared'>, faction: FactionConfig, r: BuyResult & { ok: true }): { eyebrow: string; title: string } | null {
+  const it = r.gear ? save.shared.gear.items.find((g) => g.uid === r.gear) : undefined;
+  return it ? { eyebrow: '산 장비', title: `${gearName(it, faction)} — ${gearStatText(it, faction)}` } : null;
+}
+
 type ByFaction = Record<string, string>;
 const BLURBS = blurbsJson as { gearGrade: Record<string, string>; gearNoun: Record<string, ByFaction>; wandererGear: ByFaction; kind: Record<string, ByFaction> };
 const pickByRaw = (m: ByFaction | undefined, factionId: string): string => m?.[factionId] ?? m?.['*'] ?? '';
@@ -187,6 +193,8 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
           showGuide(faction, 'tile-draw');
         });
       } else if (fail) showToast({ eyebrow: '상점', title: `${bought}개만 샀습니다`, meta: fail }, 0, 2600); // 구매 확인 알림은 뺐다 (GDD 233장 5) — 돈·보유 수는 화면에 바로 보이고, 다 못 산 이유만 남긴다
+      const gearNote = boughtGearText(save, faction, last);
+      if (gearNote) showToast(gearNote, 0, 4200);
       // 펫 (GDD 90장): 상인 품목으로 얻은 펫은 이름이 보이게 한 줄 (펫 얻음 알림은 남긴다, 233장 7)
       save.runLog.pets.slice(petLog0).map((r) => petNoticeOf(r, faction)).forEach((n, i) => n && showToast(n, i + (fail ? 1 : 0), 4200));
     };
@@ -318,6 +326,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       const it = save.shared.gear.items.find((g) => `gear:${g.uid}` === e.key);
       return gradeArt(iconArt(it ? gearIconId(it.kind, it.grade, it.legend, it.name, it.opt) : 'i-unknown'), e.grade ?? 'normal');
     }
+    if (e.group === 'engrave') return gradeArt(iconArt('i-rare'), e.grade ?? 'normal'); // 각인석 = 가방과 같은 그림 + 등급 색
     if (e.group === 'food') return foodArt(e.key.slice('food-'.length) as FoodId); // 먹이 그림 (C.741) — 팔기 키 = food-<id>
     if (itemArtSrc(e.key)) return consumableArt(e.key); // 소모품 그림 (C.762) — 팔기 키 = 소모품 id
     if (e.key.startsWith('pettrait-')) return gradeArt(petTraitArt(e.key.slice('pettrait-'.length), faction.id), e.grade ?? 'normal');

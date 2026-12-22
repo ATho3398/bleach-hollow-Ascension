@@ -1,5 +1,6 @@
 // 탑·요일던전·보스전·레이드 (app.ts 에서 나눔, C.940)
 
+import { applyPracticeRisk } from '../../engine/practiceArena';
 import { settleOnce } from '../settleOnce';
 import { trait4CondsOfNest } from '../../engine/evolution/traitPool';
 import { liberationStartGaugeOf, type CombatParams, type CombatState } from '../../engine/combat';
@@ -181,6 +182,7 @@ export function installSpecial(ctx: AppCtx): void {
         id: 'special-battle', locked: true,
         render: () => {
           const params = sideBattleParams(s0, !!bossId || enemies[i]!.class === 'elite');
+          if (practice) applyPracticeRisk(params, s0.nest.risk); // 연습 = 방의 감응도로 시작 (GDD 12-4)
           const enemy = enemies[i]!; // C.565: 탑의 주인 다시 싸우기 삭제 — 보스 이름 = 보스전 데이터
           const s = createSpecialCombat(enemy, runR, params, Math.floor(Math.random() * 2 ** 32), hp, bossId); // 적 기준 능력치 = 단계·난이도 R (코딩 F)
           setBgm(bossId ? 'boss' : enemy.class === 'elite' ? 'elite' : 'battle');

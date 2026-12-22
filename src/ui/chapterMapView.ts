@@ -240,7 +240,6 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     // 지도: 배경(그림 대기 — 흐린 챕터 이름) + 길 선(SVG) + 노드
     map.replaceChildren();
     map.dataset.art = c.bg;
-    map.append(el('div', 'bha-chmap__ghost', chapterName(c, SN)));
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('class', 'bha-chmap__paths');
