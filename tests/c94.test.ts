@@ -18,7 +18,7 @@ describe('코딩 F 탑 층 R·A', () => {
   });
   it('층 R·A = 그 스테이지(노멀) R·A 그대로 — 50층 = 8-12 A (옛 50층 A 3.0 지정 철회)', () => {
     for (const n of [1, 25, 45, 50]) expect(towerFloorRA(n)).toEqual(contentStageRA(towerFloorStage(n)));
-    expect(towerFloorRA(50).A).toBe(stageRA('8-12', 'normal').A);
+    expect(towerFloorRA(50).A).toBe(contentStageRA('8-12').A);
     expect(stageEquivOf(towerFloorRA(40).R)).toBe('6-1');
   });
   it('층 배율 = 강적 층 eliteScale · 보스 층 bossScale(20층 0.7) · 보통 층 1', () => {

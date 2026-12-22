@@ -49,8 +49,8 @@ export function endlessStageId(d: number): string {
 
 /** 난이도 d · n바퀴째 적 기준 능력치 R · 공격 지수 A: 1-1 → top 지수 보간, R 은 바퀴마다 (1 + lapGrowth) 누적 */
 export function endlessRA(d: number, run = 1): { R: number; A: number } {
-  const st = stageRA('1-1', 'normal');
-  const base = { R: BALANCE.provisional.adventure.content.refR['1-1'] ?? st.R, A: st.A }; // 바닥 R = 다른 콘텐츠용 고정표 (C.903 — 스토리 1-1 R 을 바꿔도 무한 모험은 그대로)
+  const CX = BALANCE.provisional.adventure.content;
+  const base = { R: CX.refR['1-1'] ?? stageRA('1-1', 'normal').R, A: CX.refA['1-1'] ?? 1 }; // 바닥 R·A = 다른 콘텐츠용 고정표 (C.903·C.958 — 스토리 1-1 을 바꿔도 무한 모험은 그대로)
   const u = (clampEndlessLevel(d) - 1) / Math.max(1, EX.levels - 1);
   const R = base.R * Math.pow(EX.top.R / base.R, u);
   const A = base.A * Math.pow(EX.top.A / base.A, u);

@@ -24,8 +24,8 @@ import type { FactionConfig } from '../engine/faction';
 import type { SaveData } from '../game';
 import { featureUnlocked } from '../engine/unlocks';
 import { combatPowerOfSave } from '../home';
-import { recPowerLine } from './bha/combatPower';
-import { stageRecommendedR } from '../engine/expedition';
+import { recPowerLine, recPowerLineOf } from './bha/combatPower';
+import { stageRecommendedPower } from '../engine/expedition';
 import { clampEndlessLevel, endlessChapterOf, endlessRA } from '../engine/endless';
 
 /** 잠긴 챕터 알림 한 줄 (C.720): 일반 = 앞 챕터 보스, 어려움 = 같은 번호 일반 챕터 */
@@ -378,7 +378,7 @@ export function chapterMapView(root: HTMLElement, faction: FactionConfig, save: 
     if (sel.kind === 'elite') rec.append(icon('v2-skull', 'sm'), ' ');
     // 권장 칸: 일반 = 데이터 칸 · 어려움 = R 이 높아 칸 이름 대신 '어려움' 표지만 (권장 줄 없음)
     if (mode === 'normal') rec.append('권장: ', el('b', rungReached(save, sel.rec) ? '' : 'bha-chmap__warn', rungName(faction, sel.rec)), ' ');
-    rec.append(recPowerLine(combatPowerOfSave(save), stageRecommendedR(sel.id, mode))); // 권장 전투력 (GDD 6-8 v6.495, C.764) — 일반·어려움 모두, 챕터 보스는 보스 세기 포함(C.929)
+    rec.append(recPowerLineOf(combatPowerOfSave(save), stageRecommendedPower(sel.id, mode))); // 권장 전투력 (GDD 6-8 v6.495, C.764) — 일반·어려움 모두, 챕터 보스는 보스 세기 포함(C.929)
     const gh = gearHintText(sel.chapter, rungName(faction, 'ascended')); // 해방·장비 권장 (C.930 검수504 결정 C, provisional) — 권장 칸 안 바로 아래 한 줄(새 영역 없음)
     if (gh) rec.append(el('span', 'bha-chmap__warn bha-chmap__rechint', gh));
     // 클리어 보상 (C.840, GDD 6-1 v6.555): 영옥 = 클리어마다 perClear 개(다시 깨도 — 수령 덮개 없음) · 챕터 보스 어려움 첫 클리어 = 영웅 장신구 1개 더(C.712, 장비 해금 뒤·아직 안 깼을 때만)

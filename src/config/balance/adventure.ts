@@ -95,27 +95,46 @@ export const ADVENTURE = {
       } as Readonly<Record<string, number>>,
     },
     stages: [
-      { id: '1-1', R: 40, A: 1, kind: 'normal' }, { id: '1-2', R: 50, A: 1, kind: 'normal' }, { id: '1-3', R: 56, A: 1, kind: 'normal' }, { id: '1-4', R: 58, A: 1, kind: 'boss' },
-      { id: '2-1', R: 73, A: 1, kind: 'normal' }, { id: '2-2', R: 74, A: 1, kind: 'normal' }, { id: '2-3', R: 75, A: 1, kind: 'normal' }, { id: '2-4', R: 79, A: 1, kind: 'normal' }, { id: '2-5', R: 108, A: 1, kind: 'normal' }, { id: '2-6', R: 118, A: 1, kind: 'normal' }, { id: '2-7', R: 122, A: 1, kind: 'boss' },
-      { id: '3-1', R: 126, A: 1, kind: 'normal' }, { id: '3-2', R: 131, A: 1, kind: 'normal' }, { id: '3-3', R: 134, A: 1, kind: 'normal' }, { id: '3-4', R: 140, A: 1, kind: 'normal' }, { id: '3-5', R: 148, A: 1, kind: 'normal' }, { id: '3-6', R: 160, A: 1, kind: 'normal' }, { id: '3-7', R: 166, A: 1, kind: 'normal' }, { id: '3-8', R: 170, A: 1, kind: 'normal' }, { id: '3-9', R: 173, A: 1, kind: 'normal' }, { id: '3-10', R: 176, A: 1, kind: 'boss' },
-      { id: '4-1', R: 178, A: 1, kind: 'normal' }, { id: '4-2', R: 188, A: 1, kind: 'normal' }, { id: '4-3', R: 199, A: 1, kind: 'normal' }, { id: '4-4', R: 211, A: 1, kind: 'normal' }, { id: '4-5', R: 230, A: 1, kind: 'normal' }, { id: '4-6', R: 240, A: 1, kind: 'normal' }, { id: '4-7', R: 250, A: 1, kind: 'boss' },
-      { id: '5-1', R: 262, A: 1, kind: 'normal' }, { id: '5-2', R: 275, A: 1, kind: 'normal' }, { id: '5-3', R: 289, A: 1, kind: 'normal' }, { id: '5-4', R: 304, A: 1, kind: 'normal' }, { id: '5-5', R: 319, A: 1, kind: 'normal' }, { id: '5-6', R: 335, A: 1, kind: 'boss' },
-      { id: '6-1', R: 350, A: 1, kind: 'normal' }, { id: '6-2', R: 364, A: 1, kind: 'normal' }, { id: '6-3', R: 379, A: 1, kind: 'normal' }, { id: '6-4', R: 394, A: 1, kind: 'normal' }, { id: '6-5', R: 410, A: 1, kind: 'boss' },
-      { id: '7-1', R: 425, A: 1, kind: 'normal' }, { id: '7-2', R: 438, A: 1.1, kind: 'normal' }, { id: '7-3', R: 452, A: 1.1, kind: 'normal' }, { id: '7-4', R: 466, A: 1.2, kind: 'normal' }, { id: '7-5', R: 480, A: 1.3, kind: 'boss' },
-      { id: '8-1', R: 490, A: 3.5, kind: 'normal' }, { id: '8-2', R: 499, A: 4.5, kind: 'normal' }, { id: '8-3', R: 508, A: 5.5, kind: 'normal' }, { id: '8-4', R: 518, A: 9.5, kind: 'normal' }, { id: '8-5', R: 527, A: 16, kind: 'normal' }, { id: '8-6', R: 537, A: 29, kind: 'normal' }, { id: '8-7', R: 547, A: 29, kind: 'normal' }, { id: '8-8', R: 557, A: 35, kind: 'normal' }, { id: '8-9', R: 568, A: 35, kind: 'normal' }, { id: '8-10', R: 578, A: 36.5, kind: 'normal' }, { id: '8-11', R: 589, A: 39, kind: 'normal' }, { id: '8-12', R: 600, A: 47, kind: 'boss' },
+      { id: '1-1', R: 40, A: 1.75, kind: 'normal' }, { id: '1-2', R: 50, A: 0.96, kind: 'normal' }, { id: '1-3', R: 56, A: 1, kind: 'normal' }, { id: '1-4', R: 58, A: 0.87, kind: 'boss' },
+      { id: '2-1', R: 73, A: 0.83, kind: 'normal' }, { id: '2-2', R: 74, A: 0.78, kind: 'normal' }, { id: '2-3', R: 75, A: 0.81, kind: 'normal' }, { id: '2-4', R: 79, A: 0.57, kind: 'normal' }, { id: '2-5', R: 108, A: 0.54, kind: 'normal' }, { id: '2-6', R: 118, A: 1.36, kind: 'normal' }, { id: '2-7', R: 122, A: 1.06, kind: 'boss' },
+      { id: '3-1', R: 126, A: 0.93, kind: 'normal' }, { id: '3-2', R: 131, A: 1.12, kind: 'normal' }, { id: '3-3', R: 134, A: 1.66, kind: 'normal' }, { id: '3-4', R: 140, A: 1.61, kind: 'normal' }, { id: '3-5', R: 148, A: 1.66, kind: 'normal' }, { id: '3-6', R: 160, A: 1.9, kind: 'normal' }, { id: '3-7', R: 172, A: 1.9, kind: 'normal' }, { id: '3-8', R: 186, A: 3.06, kind: 'normal' }, { id: '3-9', R: 198, A: 3.83, kind: 'normal' }, { id: '3-10', R: 204, A: 2.95, kind: 'boss' },
+      { id: '4-1', R: 206, A: 0.91, kind: 'normal' }, { id: '4-2', R: 212, A: 1.06, kind: 'normal' }, { id: '4-3', R: 220, A: 1.75, kind: 'normal' }, { id: '4-4', R: 228, A: 1.85, kind: 'normal' }, { id: '4-5', R: 237, A: 2.19, kind: 'normal' }, { id: '4-6', R: 246, A: 1.96, kind: 'normal' }, { id: '4-7', R: 255, A: 2.32, kind: 'boss' },
+      { id: '5-1', R: 260, A: 1.48, kind: 'normal' }, { id: '5-2', R: 267, A: 1.96, kind: 'normal' }, { id: '5-3', R: 274, A: 2.9, kind: 'normal' }, { id: '5-4', R: 282, A: 2.66, kind: 'normal' }, { id: '5-5', R: 290, A: 4.16, kind: 'normal' }, { id: '5-6', R: 298, A: 2.66, kind: 'boss' },
+      { id: '6-1', R: 304, A: 2.98, kind: 'normal' }, { id: '6-2', R: 310, A: 2.19, kind: 'normal' }, { id: '6-3', R: 316, A: 2.19, kind: 'normal' }, { id: '6-4', R: 322, A: 2.19, kind: 'normal' }, { id: '6-5', R: 328, A: 2.38, kind: 'boss' },
+      { id: '7-1', R: 332, A: 1.96, kind: 'normal' }, { id: '7-2', R: 336, A: 1.61, kind: 'normal' }, { id: '7-3', R: 340, A: 1.44, kind: 'normal' }, { id: '7-4', R: 345, A: 1.4, kind: 'normal' }, { id: '7-5', R: 350, A: 1.66, kind: 'boss' },
+      { id: '8-1', R: 354, A: 3.23, kind: 'normal' }, { id: '8-2', R: 358, A: 3.83, kind: 'normal' }, { id: '8-3', R: 362, A: 2.74, kind: 'normal' }, { id: '8-4', R: 366, A: 4.53, kind: 'normal' }, { id: '8-5', R: 370, A: 2.59, kind: 'normal' }, { id: '8-6', R: 374, A: 3.72, kind: 'normal' }, { id: '8-7', R: 378, A: 3.62, kind: 'normal' }, { id: '8-8', R: 382, A: 3.32, kind: 'normal' }, { id: '8-9', R: 387, A: 4.05, kind: 'normal' }, { id: '8-10', R: 392, A: 4.16, kind: 'normal' }, { id: '8-11', R: 397, A: 3.06, kind: 'normal' }, { id: '8-12', R: 404, A: 3.72, kind: 'boss' },
     ] as { id: string; R: number; A: number; kind: 'normal' | 'elite' | 'boss' }[],
     /** 어려움 모험 (GDD 6-8 v6.423 — 사용자 2026-12-08 "아예 일반 모험, 어려움 모험 따로 있는거임 … 어려움 모험 1챕터는 일반 모험 4단계 난이도 정도로", provisional):
      *  같은 56스테이지·같은 종류(kind)에 R·A 만 따로 — 1-1 = ★4 기준(97.5) → 8-12 = 720(일반 8-12 R600 × 1.2, '다 키운 몸' 위 연장), 스테이지 순서대로 로그 등분. A = 일반 A × 1.2(A > 1 인 곳만 — 코딩 F 가 8챕터 일반 A 를 다시 재서 8-x 도 같이: 8-12 3.6 → 52.8) */
     hardStages: [
-      { id: '1-1', R: 97.5, A: 1 }, { id: '1-2', R: 101, A: 1 }, { id: '1-3', R: 105, A: 1 }, { id: '1-4', R: 109, A: 1 },
-      { id: '2-1', R: 113, A: 1 }, { id: '2-2', R: 117, A: 1 }, { id: '2-3', R: 121, A: 1 }, { id: '2-4', R: 126, A: 1 }, { id: '2-5', R: 130, A: 1 }, { id: '2-6', R: 135, A: 1 }, { id: '2-7', R: 140, A: 1 },
-      { id: '3-1', R: 145, A: 1 }, { id: '3-2', R: 151, A: 1 }, { id: '3-3', R: 156, A: 1 }, { id: '3-4', R: 162, A: 1 }, { id: '3-5', R: 168, A: 1 }, { id: '3-6', R: 174, A: 1 }, { id: '3-7', R: 181, A: 1 }, { id: '3-8', R: 188, A: 1 }, { id: '3-9', R: 195, A: 1 }, { id: '3-10', R: 202, A: 1 },
-      { id: '4-1', R: 209, A: 1 }, { id: '4-2', R: 217, A: 1 }, { id: '4-3', R: 225, A: 1 }, { id: '4-4', R: 233, A: 1 }, { id: '4-5', R: 242, A: 1 }, { id: '4-6', R: 251, A: 1 }, { id: '4-7', R: 260, A: 1 },
-      { id: '5-1', R: 270, A: 1 }, { id: '5-2', R: 280, A: 1 }, { id: '5-3', R: 290, A: 1 }, { id: '5-4', R: 301, A: 1 }, { id: '5-5', R: 312, A: 1 }, { id: '5-6', R: 324, A: 1 },
-      { id: '6-1', R: 336, A: 1 }, { id: '6-2', R: 348, A: 1 }, { id: '6-3', R: 361, A: 1 }, { id: '6-4', R: 374, A: 1 }, { id: '6-5', R: 388, A: 1 },
-      { id: '7-1', R: 402, A: 1 }, { id: '7-2', R: 417, A: 1.32 }, { id: '7-3', R: 433, A: 1.32 }, { id: '7-4', R: 449, A: 1.44 }, { id: '7-5', R: 465, A: 1.56 },
-      { id: '8-1', R: 483, A: 4.2 }, { id: '8-2', R: 501, A: 5.4 }, { id: '8-3', R: 519, A: 6.6 }, { id: '8-4', R: 538, A: 11.4 }, { id: '8-5', R: 558, A: 19.2 }, { id: '8-6', R: 579, A: 34.8 }, { id: '8-7', R: 600, A: 34.8 }, { id: '8-8', R: 623, A: 42 }, { id: '8-9', R: 646, A: 42 }, { id: '8-10', R: 670, A: 43.8 }, { id: '8-11', R: 694, A: 46.8 }, { id: '8-12', R: 720, A: 56.4 },
+      { id: '1-1', R: 97.5, A: 2.44 }, { id: '1-2', R: 108, A: 1.53 }, { id: '1-3', R: 119, A: 1.41 }, { id: '1-4', R: 132, A: 1.21 },
+      { id: '2-1', R: 140, A: 3.08 }, { id: '2-2', R: 145, A: 2.64 }, { id: '2-3', R: 150, A: 2.26 }, { id: '2-4', R: 155, A: 1.47 }, { id: '2-5', R: 161, A: 2.35 }, { id: '2-6', R: 166, A: 3.2 }, { id: '2-7', R: 172, A: 1.72 },
+      { id: '3-1', R: 178, A: 4.2 }, { id: '3-2', R: 182, A: 4.04 }, { id: '3-3', R: 187, A: 4.2 }, { id: '3-4', R: 192, A: 3.2 }, { id: '3-5', R: 196, A: 3.2 }, { id: '3-6', R: 201, A: 3.46 }, { id: '3-7', R: 206, A: 3.6 }, { id: '3-8', R: 211, A: 3.74 }, { id: '3-9', R: 217, A: 3.2 }, { id: '3-10', R: 222, A: 2.01 },
+      { id: '4-1', R: 228, A: 1.53 }, { id: '4-2', R: 235, A: 1.72 }, { id: '4-3', R: 242, A: 2.01 }, { id: '4-4', R: 249, A: 1.93 }, { id: '4-5', R: 256, A: 1.86 }, { id: '4-6', R: 264, A: 1.53 }, { id: '4-7', R: 272, A: 1.47 },
+      { id: '5-1', R: 278, A: 1.86 }, { id: '5-2', R: 284, A: 2.01 }, { id: '5-3', R: 291, A: 2.64 }, { id: '5-4', R: 298, A: 2.54 }, { id: '5-5', R: 305, A: 2.85 }, { id: '5-6', R: 312, A: 1.79 },
+      { id: '6-1', R: 318, A: 5.3 }, { id: '6-2', R: 324, A: 3.6 }, { id: '6-3', R: 330, A: 3.33 }, { id: '6-4', R: 336, A: 2.96 }, { id: '6-5', R: 342, A: 3.2 },
+      { id: '7-1', R: 348, A: 3.46 }, { id: '7-2', R: 355, A: 2.74 }, { id: '7-3', R: 362, A: 2.64 }, { id: '7-4', R: 369, A: 2.44 }, { id: '7-5', R: 376, A: 2.64 },
+      { id: '8-1', R: 385, A: 3.6 }, { id: '8-2', R: 394, A: 4.37 }, { id: '8-3', R: 404, A: 2.85 }, { id: '8-4', R: 413, A: 5.73 }, { id: '8-5', R: 423, A: 3.33 }, { id: '8-6', R: 434, A: 4.91 }, { id: '8-7', R: 444, A: 5.96 }, { id: '8-8', R: 455, A: 5.1 }, { id: '8-9', R: 466, A: 5.73 }, { id: '8-10', R: 477, A: 5.73 }, { id: '8-11', R: 488, A: 4.37 }, { id: '8-12', R: 500, A: 4.04 },
     ] as { id: string; R: number; A: number }[],
+    /** 스토리 첫 시도 승률 목표 (C.958, GDD 7-16, provisional — 이어 깨기 봇, 소모품·펫 없음): 챕터마다 first(첫 스테이지) → last(보스 앞) 고르게 내려가고 boss = 챕터 보스. */
+    storyTarget: {
+      1: { first: 0.95, last: 0.8, boss: 0.62 }, 2: { first: 0.92, last: 0.74, boss: 0.6 }, 3: { first: 0.92, last: 0.72, boss: 0.58 }, 4: { first: 0.92, last: 0.72, boss: 0.57 },
+      5: { first: 0.9, last: 0.72, boss: 0.56 }, 6: { first: 0.9, last: 0.71, boss: 0.55 }, 7: { first: 0.88, last: 0.7, boss: 0.52 }, 8: { first: 0.88, last: 0.68, boss: 0.5 },
+    } as Record<number, { first: number; last: number; boss: number }>,
+    /** 스토리 회귀 가드 폭 (C.958, npm run balance -- --only=story, provisional): 봇 12명(일반 24판·어려움 12판/스테이지)이라 스테이지 하나는 stageTol, 챕터 평균은 chapterTol 안 · 권장 전투력 초록 몸 승률 greenMin 이상 ·
+     *  content = 다른 콘텐츠 승률 [아래, 위] (보스전·토벌전 = 노멀) · walls = 지금 스펙으로 못 깨는 게 의도인 곳(유하바하·천년혈전·탑 50층 — 50층은 사다리 L13 몸으로 따로 본다) */
+    storyGuard: {
+      stageTol: { normal: 0.25, hard: 0.35 } as Record<'normal' | 'hard', number>, chapterTol: 0.12, greenMin: 0.7,
+      content: { towerNormal: [0.85, 1], towerElite: [0.5, 0.97], towerBoss: [0.3, 0.85], daily: [0.65, 0.97], boss: [0.3, 0.85], raid: [0.3, 0.85], rank10: [0.6, 0.9], rank: [0.2, 0.8], rank1: [0.2, 0.3] } as Record<string, [number, number]>,
+      walls: ['br-yhwach', 'raid-tybw', '50'] as readonly string[],
+    },
+    /** 스토리 스테이지 권장 전투력 (C.958, GDD 6-8, provisional — scripts/story-rec.ts 측정): 이 전투력 이상(초록) = 소모품·펫 없이 첫 시도 승률 70% 이상. 뒤 스테이지일수록 낮아지지 않는다 */
+    recPower: {
+      normal: {},
+      hard: {},
+    } as Record<'normal' | 'hard', Readonly<Record<string, number>>>,
+    /** 보상 ★5 가 시작되는 스테이지 (C.958, provisional): 스토리 R 을 다시 재도 먹이·골드·대기 보상 배율(★)은 옛 표(R 554.6 이상 = 일반 8-8 · 어려움 8-5)와 같게 */
+    star5From: { normal: '8-8', hard: '8-5' } as Record<'normal' | 'hard', string>,
     /** 모험 갈래 (일반·어려움, v6.423 — 옛 쉬움·노멀·어려움 3단 대체): 보상(먹이·노력치·골드) 배율 · 장비·출정품 드롭 확률 배율 · 배고픔 차는 속도 배율 · 리스크 게이지(광기·호로화 등 종족 설정 게이지) 오르는 속도 배율 */
     modes: { normal: { reward: 1, drop: 1, hunger: 1, risk: 1 }, hard: { reward: 1.5, drop: 1.5, hunger: 1.3, risk: 1.3 } } as Record<'normal' | 'hard', { reward: number; drop: number; hunger: number; risk: number }>,
     /** 챕터 보스 스테이지 목적지 = 장 보스 × chapterBossScale (일반 스테이지 미로 보스 = 장 보스 × 0.6 그대로) (옛 ◆ 강적 스테이지·강적 칸 +2 는 v6.430 '갈래마다 강적' maze.eliteBranchMinLen 으로 대체) */
@@ -153,7 +172,14 @@ export const ADVENTURE = {
         '1-1': 42, '1-2': 46, '1-3': 50, '1-4': 55,
         '2-1': 58, '2-2': 62, '2-3': 67, '2-4': 72, '2-5': 78, '2-6': 84, '2-7': 90,
         '3-1': 95, '3-2': 101, '3-3': 108, '3-4': 115, '3-5': 123, '3-6': 131, '3-7': 140, '3-8': 149, '3-9': 159, '3-10': 170,
+        '4-1': 178, '4-2': 188, '4-3': 199, '4-4': 211, '4-5': 230, '4-6': 240, '4-7': 250,
+        '5-1': 262, '5-2': 275, '5-3': 289, '5-4': 304, '5-5': 319, '5-6': 335,
+        '6-1': 350, '6-2': 364, '6-3': 379, '6-4': 394, '6-5': 410,
+        '7-1': 425, '7-2': 438, '7-3': 452, '7-4': 466, '7-5': 480,
+        '8-1': 490, '8-2': 499, '8-3': 508, '8-4': 518, '8-5': 527, '8-6': 537, '8-7': 547, '8-8': 557, '8-9': 568, '8-10': 578, '8-11': 589, '8-12': 600,
       } as Readonly<Record<string, number>>,
+      /** 다른 콘텐츠용 공격 지수 A 고정표 (C.958 전 4~8챕터 스테이지 A — 스토리 A 를 다시 재도 탑·보스전·토벌전은 안 움직이게). 없는 스테이지 = 1 */
+      refA: { '7-2': 1.1, '7-3': 1.1, '7-4': 1.2, '7-5': 1.3, '8-1': 3.5, '8-2': 4.5, '8-3': 5.5, '8-4': 9.5, '8-5': 16, '8-6': 29, '8-7': 29, '8-8': 35, '8-9': 35, '8-10': 36.5, '8-11': 39, '8-12': 47, } as Readonly<Record<string, number>>,
       daily: ['1-3', '2-7', '3-7', '3-10', '4-6', '5-6', '6-4', '7-5'] as readonly string[],
       diffs: { easy: { R: 0.85, reward: 0.7 }, normal: { R: 1, reward: 1 }, hard: { R: 1.2, reward: 1.5 } } as Record<'easy' | 'normal' | 'hard', { R: number; reward: number }>,
       bossRush: { 'br-grand-fisher': '2-7', 'br-byakuya': '3-10', 'br-ulquiorra': '5-1', 'br-aizen': '6-5', 'br-ginjo': '8-3', 'br-yhwach': '8-12' } as Record<string, string>,
@@ -165,6 +191,8 @@ export const ADVENTURE = {
         rankAttack: [0.77, 0.43, 0.7, 1, 0.49, 0.4, 0.71, 0.89, 0.86, 1.02] as readonly number[] },
       /** 보스전 보스 추가 배율 (사다리 가드): 그랜드 피셔 = 성향 없는 입문 보스라 2단계 몸 노멀 ×1 0% → ×0.6 61% (나머지는 숨은 피해 성향 '문턱 아래 약 30%' 설계 그대로) */
       bossRushScale: { 'br-grand-fisher': 0.6 } as Record<string, number>,
+      /** 토벌전 작전마다 적 공격 배율 (C.958, provisional): 장비 % 뒤 몸으로 노멀 약 60% (길 전투 + 끝 보스, 체력 이어짐). 없으면 1 */
+      raidAttack: {} as Record<string, number>,
     },
     /** 끝방 보스 확률 (GDD 6-17 v6.430, 사용자 2026-12-08 "보스방을 미리 정해놓는게 아니라, 모험3회차? 4회차부터는, 모험 끝방에서 보스 나올 확률이 n만큼 생기는거야. … 한 7회차 가면 90% 확률로 나오고" · 값 확정 "5바퀴 65% 6바퀴 80%으로 ㄱㄱ" — 사용자 지정, provisional 아님):
      *  [n] = 한 모험 안에서 n+1 번째 바퀴(미로 한 판 = 출발 → 끝방)의 끝방 보스 확률 (v6.463 무한 모드 전용 — 옛 '모험 사이 회차' 기준 철회). 표보다 뒤 바퀴는 마지막 값 */

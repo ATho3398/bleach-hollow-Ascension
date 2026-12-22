@@ -1,5 +1,5 @@
 // 사다리 가드 측정 (레벨 디자인 v3 코딩 F, GDD 7-16 v6.445 — 기획D docs/drafts/level-design-1205.md ②·④·⑧장, 옛 측정 스크립트 scripts/level-ladder-1205.ts 를 balance 구간 'ladder' 로).
-// 성장 사다리의 칸마다 대표 몸(사람형 봇) × 그 칸 권장 스테이지 노멀: 일반 처치 초·강적 승률·챕터 보스 승률. 적 세기 = 게임 식 그대로(expEnemyScale — 바퀴 1 × 챕터 사냥터 × 스테이지 R·A).
+// 성장 사다리의 칸마다 대표 몸(사람형 봇) × 그 칸 권장 스테이지 노멀: 일반 처치 초·강적 승률·챕터 보스 승률. 적 세기 = 게임 식 그대로(바퀴 1 × 챕터 사냥터 × 스테이지 R·A).
 // 대표 몸: 1~3단계 = 단계 기준 능력치 + 그 칸 노력치(공격 30·공속 20·지능 30·체력 20%) + 블록, 4단계 이후 = 진화체 모양 측정 몸(evoBodyParams) 타입마다 3몸.
 // 환생 = 노력치 상한(3200 + 340 × 환생 1~5회) 만큼 노력치 · 붕옥 = 붕옥 데미지(hogyokuDamage, 강마다 +1%) · 초월자 = 초월자마다 전 능력치 +2%(999 위로도).
 import { BALANCE } from '../../src/config/balance';
@@ -15,11 +15,12 @@ import type { RankHolderDef } from '../../src/data/ranks';
 import { duelRuleOfHolder } from '../../src/data/ranks/rules';
 import { holderEnemy, holderRA } from '../../src/engine/rank';
 import { abilityFor, applyEvolutionToParams, newEvolution, refStatOf, STAT_MAX, zeroStats, type EvolutionState } from '../../src/engine/evolution';
-import { bossSetupFrom, bossSetupOf, chapterBossScaleOf, expEnemyScale } from '../../src/engine/expedition';
+import { bossSetupFrom, bossSetupOf, chapterBossScaleOf, chapterEliteAttack } from '../../src/engine/expedition';
 import { getBossRush } from '../../src/data/bossRush';
 import { petAttackOf } from '../../src/engine/pet';
 import { PETS } from '../../src/data/pets';
-import { stageRA } from '../../src/engine/difficulty';
+import { contentStageRA } from '../../src/engine/contentLevels';
+import { stageEnemyScale } from '../../src/engine/difficulty';
 import { chapterEnemyPool } from '../../src/engine/enemyPool';
 import { pickFromPool } from '../../src/engine/enemyPool';
 import { createRng } from '../../src/engine/rng';
@@ -53,6 +54,10 @@ export interface Rung {
 const RB = BALANCE.provisional.rebirth as { evCapPerRebirth: number; evCapRebirthMax: number };
 const EV_MAX = (BALANCE.provisional.stats.evCapTotal as readonly number[])[3] ?? 3200;
 const EV_REBIRTH = EV_MAX + RB.evCapPerRebirth * RB.evCapRebirthMax;
+
+/** 사다리 칸이 싸우는 고정 세기 (C.958): 성장 한 칸의 체감을 재는 자라서 스토리 표를 다시 재도 안 움직인다(스토리 난이도 자체는 balance 'story' 구간). 1~3챕터 = C.906 R, 4챕터부터 = 다른 콘텐츠와 같은 고정표 */
+const RUNG_R: Record<string, number> = { '1-3': 56, '1-4': 58, '2-3': 75, '2-7': 122, '3-1': 126, '3-10': 176 };
+export const rungRA = (id: string): { R: number; A: number } => { const c = contentStageRA(id); return { R: RUNG_R[id] ?? c.R, A: c.A }; };
 
 /** 사다리 칸 표 (레벨 디자인 v3 ④장 — 칸 → '이제 막' 스테이지) */
 export const RUNGS: Rung[] = [
@@ -173,8 +178,9 @@ export const LADDER_SEEDS: LadderSeeds = { n: 10, e: 8, eSeeds: 2, b: 4 };
 
 /** 스테이지 적 배율 (게임 식: 바퀴 1 × 챕터 사냥터 × 스테이지 R·A — 노멀) */
 function stageScale(stageId: string, cls: 'normal' | 'elite' | 'boss'): { hp: number; attack: number } {
-  const ch = chapterOfStage(stageId)!;
-  return expEnemyScale({ lap: 1, groundId: ch.groundId, difficulty: 1, streak: 0, stage: { id: stageId, diff: 'normal' } }, cls);
+  const g = getGround(chapterOfStage(stageId)!.groundId).strength, ra = rungRA(stageId);
+  const d = stageEnemyScale(ra.R, ra.A, cls);
+  return { hp: g.hp * d.hp, attack: g.attack * d.attack * (cls === 'elite' ? chapterEliteAttack(stageId, 'normal') : 1) };
 }
 
 /** 그 스테이지에서 잴 적 목록: 챕터 적 풀 표(C.712 adventure.chapterPools — 4~8챕터)가 있으면 그 가중치로 n 마리 뽑음(시드 고정, 혈·독·허무는 special 이 있을 때만), 없으면(1~3챕터) 공유 표 앞에서 n 마리 */
@@ -192,7 +198,7 @@ function stageFoes(stageId: string, cls: 'normal' | 'elite', n: number): EnemyDe
 /** 몸들 × 스테이지 하나(노멀): 일반·강적, boss 스테이지가 있으면 챕터 보스(장 보스 × chapterBossScale) */
 export function measureStage(bodies: LadderBody[], stageId: string, bossStage: string | null, seeds: LadderSeeds = LADDER_SEEDS): { n: LadderCell; e: LadderCell; b: LadderCell | null } {
   const out = { n: newCell(), e: newCell(), b: bossStage ? newCell() : null };
-  const R = stageRA(stageId, 'normal').R;
+  const R = rungRA(stageId).R;
   const ns = stageScale(stageId, 'normal'), es = stageScale(stageId, 'elite');
   bodies.forEach((body, bi) => {
     const p = body.params(R);
@@ -205,7 +211,7 @@ export function measureStage(bodies: LadderBody[], stageId: string, bossStage: s
       if (boss) {
         const bs = stageScale(bossStage, 'boss');
         const k = chapterBossScaleOf(bossStage, 'normal');
-        const pb = body.params(stageRA(bossStage, 'normal').R);
+        const pb = body.params(rungRA(bossStage).R);
         for (let s = 0; s < seeds.b; s++) fight(out.b, 3000 + bi * 97 + s * 31, scaleEnemy(boss.enemy, { hp: bs.hp * k, attack: bs.attack * k }), pb, boss.id);
       }
     }
@@ -226,7 +232,7 @@ export function measureFoe(bodies: LadderBody[], R: number, enemy: EnemyDef, see
 /** R 에 가장 가까운(로그) 권장 스테이지를 가진 칸 (4단계 이상만 고를 수 있게 from) */
 export function rungForR(R: number, from = 0): Rung {
   let best = RUNGS[from]!;
-  for (const r of RUNGS.slice(from)) if (Math.abs(Math.log(stageRA(r.stage, 'normal').R / R)) < Math.abs(Math.log(stageRA(best.stage, 'normal').R / R))) best = r;
+  for (const r of RUNGS.slice(from)) if (Math.abs(Math.log(rungRA(r.stage).R / R)) < Math.abs(Math.log(rungRA(best.stage).R / R))) best = r;
   return best;
 }
 

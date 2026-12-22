@@ -1,20 +1,25 @@
-// C.929 (검수504 3번, GDD 6-8 v6.646): 챕터 보스 스테이지 권장 전투력 = R × (챕터 보스 배율 ÷ 미로 보스 배율)
+// C.958 (GDD 6-8, 옛 C.929): 스토리 권장 전투력 = 측정 표 adventure.recPower — 뒤 스테이지일수록 안 낮아짐 (챕터 보스 → 다음 챕터도)
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
-import { stageRecommendedR } from '../src/engine/expedition';
-import { stageRA } from '../src/engine/difficulty';
-import { recommendedPower } from '../src/engine/combatPower';
+import { STAGES } from '../src/data/adventure';
+import { stageRecommendedPower } from '../src/engine/expedition';
+import { readFileSync } from 'node:fs';
 
-describe('C.929 챕터 보스 권장 전투력', () => {
-  const ADV = BALANCE.provisional.adventure;
-  it('일반 스테이지는 R 그대로', () => {
-    expect(stageRecommendedR('1-3')).toBe(stageRA('1-3').R);
-    expect(stageRecommendedR('2-5')).toBe(stageRA('2-5').R);
+describe('스토리 권장 전투력', () => {
+  const T = BALANCE.provisional.adventure.recPower;
+  for (const diff of ['normal', 'hard'] as const) {
+    it(`${diff}: 56개 모두 표에 있고 순서대로 오른다`, () => {
+      expect(Object.keys(T[diff])).toEqual(STAGES.map((s) => s.id));
+      for (let i = 1; i < STAGES.length; i++) expect(stageRecommendedPower(STAGES[i]!.id, diff)).toBeGreaterThan(stageRecommendedPower(STAGES[i - 1]!.id, diff));
+    });
+  }
+  it('어려움 권장 > 같은 스테이지 일반 권장', () => {
+    for (const s of STAGES) expect(stageRecommendedPower(s.id, 'hard')).toBeGreaterThan(stageRecommendedPower(s.id, 'normal'));
   });
-  it('챕터 보스 스테이지는 보스 세기를 곱한다', () => {
-    const k = ADV.chapterBossScaleBy[1]! / BALANCE.provisional.maze.bossScale;
-    expect(stageRecommendedR('1-4')).toBeCloseTo(stageRA('1-4').R * k, 6);
-    // 1-4: 갓 1단계 몸 전투력(약 1,250)보다 권장이 높아야 한다 ('권장보다 높은데 15%' 방지)
-    expect(recommendedPower(stageRecommendedR('1-4'))).toBeGreaterThan(1250);
+  it('1-4: 갓 1단계 몸(약 1,250)보다 권장이 높다 (C.929)', () => {
+    expect(stageRecommendedPower('1-4')).toBeGreaterThan(1250);
+  });
+  it('챕터 맵 스테이지 창이 이 값을 쓴다', () => {
+    expect(readFileSync('src/ui/chapterMapView.ts', 'utf8')).toMatch(/recPowerLineOf\(combatPowerOfSave\(save\), stageRecommendedPower\(sel\.id, mode\)\)/);
   });
 });

@@ -8,7 +8,8 @@ import { BALANCE } from '../../config/balance';
 import { getEnemy, scaleEnemy } from '../../data/enemies';
 import { bossChanceOfRun } from '../adventure';
 import { clampEndlessLevel, endlessLapRewardMult, endlessRA, endlessStageId } from '../endless';
-import { stageEnemyScale, starForR, stageRA, type StageDiff } from '../difficulty';
+import { recommendedPower } from '../combatPower';
+import { stageEnemyScale, stageStar, starForR, stageRA, type StageDiff } from '../difficulty';
 import { ADVENTURE_MODES, getStage, chapterOfStage, type AdventureKind } from '../../data/adventure';
 import { applyDifficultyToParams, clampExpeditionDifficulty, clampStreak, difficultyEnemyScale, difficultyGoldMultiplier, difficultyRewardMultiplier, recommendedDifficulty, scaleEv, streakEnemyFactor } from '../difficulty';
 import { DEFAULT_GROUND_ID, getGround, isGroundId } from '../../data/grounds';
@@ -628,7 +629,7 @@ export function createExpedition(setup: ExpeditionSetup): ExpeditionState {
   // 무한 모험 (C.738): 난이도 → 바탕 스테이지(그 챕터 보스 스테이지)·일반 갈래, ★ 별칭 = 난이도 1바퀴 R
   const stage0 = setup.stage?.mode === 'endless' ? { id: endlessStageId(setup.stage.level ?? 1), diff: 'normal' as const, mode: 'endless' as const, level: clampEndlessLevel(setup.stage.level ?? 1) } : setup.stage;
   const stage = !setup.tutorial && !setup.raid && stage0 && getStage(stage0.id) ? stage0 : null;
-  if (stage) setup = { ...setup, groundId: chapterOfStage(stage.id)!.groundId, difficulty: starForR(stage.mode === 'endless' ? endlessRA(stage.level ?? 1, 1).R : stageRA(stage.id, stage.diff).R), streak: 0 };
+  if (stage) setup = { ...setup, groundId: chapterOfStage(stage.id)!.groundId, difficulty: stage.mode === 'endless' ? starForR(endlessRA(stage.level ?? 1, 1).R) : stageStar(stage.id, stage.diff), streak: 0 };
   const exp: ExpeditionState = {
     runId: setup.runId ?? 0,
     factionId: setup.factionId,
@@ -1366,12 +1367,13 @@ export function chapterBossScaleOf(stageId: string, diff: StageDiff): number {
   return (diff === 'normal' && no !== undefined ? ADV.chapterBossScaleBy[no] : undefined) ?? ADV.chapterBossScale;
 }
 
-/** 권장 전투력 기준 능력치 (GDD 6-8 v6.646, C.929 검수504 3번 — provisional): 스테이지 R, 챕터 보스 스테이지는 × (챕터 보스 배율 ÷ 일반 미로 보스 배율 maze.bossScale).
- *  보스 체력·공격이 같이 k배면 이겨야 할 전투력도 약 k배 — 1-4 처럼 '권장보다 높은데 거의 짐'을 막는다 */
-export function stageRecommendedR(stageId: string, diff: StageDiff = 'normal'): number {
+/** 스토리 스테이지 권장 전투력 (GDD 6-8, C.958 — provisional): 표 adventure.recPower(측정한 '이 전투력이면 첫 시도 70% 이상' 값, 뒤 스테이지일수록 안 낮아짐 — scripts/story-rec.ts).
+ *  표에 없는 스테이지는 R 로 (챕터 보스는 × 챕터 보스 배율 ÷ 일반 미로 보스 배율) */
+export function stageRecommendedPower(stageId: string, diff: StageDiff = 'normal'): number {
+  const v = BALANCE.provisional.adventure.recPower[diff][stageId];
+  if (v !== undefined) return v;
   const { R } = stageRA(stageId, diff);
-  if (getStage(stageId)?.kind !== 'boss') return R;
-  return R * (chapterBossScaleOf(stageId, diff) / BALANCE.provisional.maze.bossScale);
+  return recommendedPower(getStage(stageId)?.kind === 'boss' ? R * (chapterBossScaleOf(stageId, diff) / BALANCE.provisional.maze.bossScale) : R);
 }
 
 /** 이 원정 사냥터의 자주 나오는 속성 (스테이지 챕터 덮어쓰기 — C.678) */

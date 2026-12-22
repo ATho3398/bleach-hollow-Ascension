@@ -43,7 +43,7 @@ export function homeMaxHp(save: SaveData): number {
 }
 
 /** 원정 전투와 같은 식으로 만든 전투 수치 (빌드·진화·붕옥/초월자 보너스·수련·장비) */
-function expeditionParamsOf(save: SaveData): CombatParams {
+export function expeditionParamsOf(save: SaveData): CombatParams {
   const params = buildCombatParams(save.build, save.factionId);
   applyEvolutionToParams(params, save.evolution, save.factionId, statBonusOf(save).total, save.training.completed, hogyokuDamageOfSave(save));
   if (params.trait4) params.trait4 = { ...params.trait4, conds: trait4CondsOfNest(save.nest, save.rebirth.count) }; // 4단계 특성 조건 (GDD 8-6)

@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/config/balance';
 import { bossRushRA, contentDiffOf, contentRewardMult, DAILY_LEVELS, dailyLevelRA, dailyLevelStage, rankHolderRA, raidRA, scaleRA, stageEquivOf, contentStageRA } from '../src/engine/contentLevels';
-import { stageRA } from '../src/engine/difficulty';
 import {
   bossRushEntries, bossRushEnemy, bossRushReward, contentDiffs, dailyEnemies, dailyLevels, dailyReward, dailyRewardGearStar, migrateSpecialBest, raidEntries, raidReward,
 } from '../src/engine/specialDungeon';
@@ -57,10 +56,12 @@ describe('보스전·토벌전 쉬움·노멀·어려움', () => {
     expect(bossRushRA('br-byakuya', 'easy').R).toBeCloseTo(contentStageRA('3-10').R * 0.85, 9);
     expect(bossRushRA('br-byakuya', 'hard').R).toBeCloseTo(contentStageRA('3-10').R * 1.2, 9);
     expect(bossRushRA('br-byakuya', 'hard').A).toBe(1);
-    const g = stageRA('8-3', 'normal');
+    const g = contentStageRA('8-3'); // C.958: 다른 콘텐츠 R·A 는 고정표
     expect(bossRushRA('br-ginjo', 'hard').A).toBeCloseTo(g.A * 1.2, 9);
     expect(scaleRA({ R: 100, A: 1.1 }, 'easy').A).toBe(1); // 1 아래로는 안 내려감
-    expect(raidRA('raid-oken', 'normal')).toEqual(stageRA('7-5', 'normal'));
+    const oken = contentStageRA('7-5'), ok = raidRA('raid-oken', 'normal'); // C.958: 작전마다 공격 배율 raidAttack
+    expect(ok.R).toBe(oken.R);
+    expect(ok.A).toBeCloseTo(oken.A * (CX.raidAttack['raid-oken'] ?? 1), 9);
     expect([1, 2, 3].map((n) => contentRewardMult(contentDiffOf(n)))).toEqual([0.7, 1, 1.5]);
   });
   it('세기 순서: 쉬움 < 노멀 < 어려움 (보스 체력·공격)', () => {

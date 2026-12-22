@@ -10,10 +10,9 @@ import { MAX_DIFFICULTY, stageEnemyScale, stageRA, starForR } from './difficulty
 const CX = BALANCE.provisional.adventure.content;
 /** 다른 콘텐츠가 보는 스테이지 표 (C.903): R = content.refR 고정값(있으면) — 스토리 스테이지 R 을 다시 잡아도 탑·요일던전·보스전·토벌전은 안 움직인다 */
 const STAGES = BALANCE.provisional.adventure.stages.map((s) => ({ ...s, R: BALANCE.provisional.adventure.content.refR[s.id] ?? s.R }));
-/** 다른 콘텐츠용 스테이지 R·A (노멀): R = 고정표, A = 스테이지 표 */
+/** 다른 콘텐츠용 스테이지 R·A (노멀): 둘 다 고정표 (C.958 — A 도 스토리와 갈라 둔다) */
 export function contentStageRA(id: string): RA {
-  const ra = stageRA(id, 'normal');
-  return { R: BALANCE.provisional.adventure.content.refR[id] ?? ra.R, A: ra.A };
+  return { R: CX.refR[id] ?? stageRA(id, 'normal').R, A: CX.refA[id] ?? 1 };
 }
 
 export interface RA { R: number; A: number }
@@ -106,7 +105,8 @@ export function bossRushRA(id: string, d: ContentDiff): RA {
   return scaleRA(contentStageRA(bossRushStage(id)), d);
 }
 export function raidRA(id: string, d: ContentDiff): RA {
-  return scaleRA(contentStageRA(raidStage(id)), d);
+  const ra = contentStageRA(raidStage(id));
+  return scaleRA({ R: ra.R, A: ra.A * (CX.raidAttack[id] ?? 1) }, d); // 작전마다 공격 배율 (C.958)
 }
 
 // ── 번호 쟁탈전 ──

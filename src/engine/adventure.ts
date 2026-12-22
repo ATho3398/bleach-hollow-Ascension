@@ -5,7 +5,7 @@
 //  - 트랙(캐릭터)마다, 환생해도 유지. 연속 클리어는 없다. 세이브 비트 = 옛 노멀 2 → 일반 · 옛 어려움 4 → 어려움 (옛 쉬움 1 은 무시)
 import { BALANCE } from '../config/balance';
 import { CHAPTERS, FIRST_STAGE_ID, getStage, isStageId, STAGES, stageOrder, type StageDef } from '../data/adventure';
-import { starForR, type StageDiff } from './difficulty';
+import { stageStar, type StageDiff } from './difficulty';
 
 export const STAGE_DIFFS: readonly StageDiff[] = ['normal', 'hard'];
 /** 클리어 비트: 일반 2 · 어려움 4 (1 = 옛 쉬움, 안 씀) */
@@ -237,7 +237,7 @@ export function mergeAdventure(list: readonly (AdventureState | undefined)[]): A
 /** 그 ★ 별칭의 가장 높은 열린 스테이지 (챕터 맵 전 임시 연결 — 옛 준비 화면 ★ 버튼, C.680). 없으면 null */
 export function stageForStar(a: Pick<AdventureState, 'cleared'>, star: number): { id: string; title: string } | null {
   let best: StageDef | null = null;
-  for (const s of STAGES) if (isStageOpen(a, s.id) && starForR(s.R) === star) best = s;
+  for (const s of STAGES) if (isStageOpen(a, s.id) && stageStar(s.id) === star) best = s;
   if (!best) return null;
   const c = CHAPTERS[best.chapter - 1]!;
   return { id: best.id, title: `${best.id} ${c.name}` };

@@ -187,3 +187,10 @@ export function starForR(R: number): number {
   for (let i = 1; i <= MAX_EXPEDITION_DIFFICULTY; i++) if (difficultyRefStat(i) <= R * (1 + 1e-9)) s = i;
   return s;
 }
+
+/** 스토리 스테이지의 보상 ★ (C.958): ★1~★4 는 R 로, ★5 는 adventure.star5From 스테이지부터 — 난이도 R 을 다시 재도 먹이·골드·대기 보상 배율이 안 움직인다 */
+export function stageStar(id: string, diff: StageDiff = 'normal'): number {
+  const at = (x: string) => ADV.stages.findIndex((s) => s.id === x);
+  if (at(id) >= at(ADV.star5From[diff])) return PEAK_DIFFICULTY;
+  return Math.min(MAX_DIFFICULTY, starForR(stageRA(id, diff).R));
+}

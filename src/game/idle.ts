@@ -7,7 +7,7 @@ import { markGuideDone, type GuideId } from '../engine/tutorial';
 import { addFood } from '../engine/food';
 import type { FoodId } from '../engine/faction';
 import { highestClearedStage } from '../engine/adventure';
-import { starForR } from '../engine/difficulty';
+import { stageStar } from '../engine/difficulty';
 import { idleActiveHours, idleLostHours, idleRateOf, idleCounts, idleYield, offlineHours, type IdleLost, type IdleYield } from '../engine/idle';
 import { gearFull, grantGear, rollGear, rollGrade } from '../engine/gear';
 import { STAGES } from '../data/adventure';
@@ -115,9 +115,9 @@ export function idleClaimable(save: Pick<SaveData, 'idlePending'> & { nest?: Par
 }
 
 /** 대기 보상 기준 ★ (C.915, GDD 3-8 v6.631 — 사용자 2026-12-17 "그 대기보상은 지금까지 열어 놓은 스토리 스테이지까지 기준으로 보상 주자"):
- *  지금 트랙이 깬 가장 높은 일반 스토리 스테이지의 R → ★(starForR). 하나도 못 깼으면 첫 스테이지 기준. 골드 배율·장비 ★ 가 이것을 쓴다 */
+ *  지금 트랙이 깬 가장 높은 일반 스토리 스테이지의 ★(stageStar). 하나도 못 깼으면 첫 스테이지 기준. 골드 배율·장비 ★ 가 이것을 쓴다 */
 export function idleStarOf(save: Pick<SaveData, 'adventure'>): number {
-  return starForR((highestClearedStage(save.adventure) ?? STAGES[0]!).R);
+  return stageStar((highestClearedStage(save.adventure) ?? STAGES[0]!).id);
 }
 
 /** 받을 보상 미리 보기 (아이콘 창·복귀 창): 지금 받으면 들어올 기준량 (타일은 장 수만 — 무엇이 나올지는 받을 때 뽑는다). 진화 걸음·노력치·먹이는 받을 때 상한에서 잘릴 수 있다 */

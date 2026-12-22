@@ -6,16 +6,19 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { STAGES } from '../src/data/adventure';
+import { stageRA } from '../src/engine/difficulty';
+import { bodyFor, type PlayerFile } from './lib/storyBodies';
 import { applyOver, CATEGORIES, chainPlayerOf, cleared, FACTION_IDS, playChain, runStage, type EntryBody } from './lib/storyChain';
-import { stageRecommendedPower } from './lib/recPower';
+import { stageRecommendedPower } from '../src/engine/expedition';
 
 const argv = process.argv.slice(2).filter((a) => a !== '--');
 const arg = (k: string, d = ''): string => argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 const mode = argv[0] ?? 'sweep';
 const DIR = arg('dir');
-const N = Number(arg('n', '24')), K = Number(arg('k', '4')), WORKERS = 4;
+const FROM = Number(arg('from', '0')), N = Number(arg('n', '24')), K = Number(arg('k', '4')), WORKERS = 4;
 const diff = arg('diff', 'normal') as 'normal' | 'hard';
 const shard = arg('shard');
+const SEED = Number(arg('seed', '500000'));
 if (!DIR) throw new Error('--dir 가 필요하다');
 if (arg('over')) applyOver(JSON.parse(fs.readFileSync(arg('over'), 'utf8')));
 const aid = { item: arg('aid').includes('item'), pet: arg('aid').includes('pet') };
@@ -44,15 +47,15 @@ if (!shard) {
       const sum = (f: (x: Row) => number) => r.reduce((a, x) => a + f(x), 0);
       const died: Record<string, number> = {};
       for (const x of r) for (const [k, v] of Object.entries(x.died)) died[k] = (died[k] ?? 0) + v;
-      const ra = JSON.parse(outs.length ? '{}' : '{}') as object; void ra;
-      console.log(`${st.id.padEnd(5)} ${pct(r)}% | ${FACTION_IDS.map((f) => pct(r.filter((x) => x.faction === f))).join(' ')} | ${CATEGORIES.map((c) => pct(r.filter((x) => x.cat === c))).join(' ')} | ${String(Math.round(sum((x) => x.power) / r.length)).padStart(6)} (${stageRecommendedPower(st.id, diff)}) | ${(sum((x) => x.nSecs) / Math.max(1, sum((x) => x.nN))).toFixed(1)} ${(sum((x) => x.eSecs) / Math.max(1, sum((x) => x.eN))).toFixed(1)} | ${Object.entries(died).map(([k, v]) => `${k}:${v}`).join(' ')}`);
+      const ra = stageRA(st.id, diff);
+      console.log(`${st.id.padEnd(5)} ${String(ra.R).padStart(5)} ${ra.A.toFixed(2).padStart(5)} ${pct(r)}% | ${FACTION_IDS.map((f) => pct(r.filter((x) => x.faction === f))).join(' ')} | ${CATEGORIES.map((c) => pct(r.filter((x) => x.cat === c))).join(' ')} | ${String(Math.round(sum((x) => x.power) / r.length)).padStart(6)} (${stageRecommendedPower(st.id, diff)}) | ${(sum((x) => x.nSecs) / Math.max(1, sum((x) => x.nN))).toFixed(1)} ${(sum((x) => x.eSecs) / Math.max(1, sum((x) => x.eN))).toFixed(1)} | ${Object.entries(died).map(([k, v]) => `${k}:${v}`).join(' ')}`);
     }
   } else process.stdout.write(outs.join(''));
   console.error(`${((Date.now() - t0) / 1000).toFixed(0)}초`);
 } else {
   const me = Number(shard);
   if (mode === 'bodies') {
-    for (let p = me; p < N; p += WORKERS) {
+    for (let p = FROM + me; p < N; p += WORKERS) {
       const list: EntryBody[] = [];
       const r = playChain({ ...chainPlayerOf(p), aid, onEntry: (b) => list.push(b) });
       fs.writeFileSync(path.join(DIR, `p${p}.json`), JSON.stringify({ player: p, entries: list, final: r.save }));
@@ -62,12 +65,13 @@ if (!shard) {
     const only = arg('stages') ? new Set(arg('stages').split(',')) : null;
     const files = fs.readdirSync(DIR).filter((f) => /^p\d+\.json$/.test(f)).sort((a, b) => Number(a.slice(1, -5)) - Number(b.slice(1, -5)));
     files.filter((_, i) => i % WORKERS === me).forEach((f) => {
-      const d = JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')) as { player: number; entries: EntryBody[] };
-      for (const b of d.entries) {
-        if (only && !only.has(b.stage)) continue;
+      const d = JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')) as PlayerFile;
+      for (const st of STAGES) {
+        if (only && !only.has(st.id)) continue;
+        const b = bodyFor(d, st.id, diff);
         const row: Row = { stage: b.stage, player: b.player, faction: b.factionId, cat: b.category, power: b.power, wins: 0, games: 0, fights: 0, secs: 0, nSecs: 0, nN: 0, eSecs: 0, eN: 0, died: {} };
         for (let k = 0; k < K; k++) {
-          const e = runStage(b.save, b.stage, 500000 + b.player * 1009 + k * 7919, diff, aid);
+          const e = runStage(b.save, b.stage, SEED + b.player * 1009 + k * 7919, diff, aid);
           row.games++;
           if (cleared(e)) row.wins++;
           else { const x = e.battles[e.battles.length - 1]; const w = `${x?.enemyClass ?? '?'}`; row.died[w] = (row.died[w] ?? 0) + 1; }
