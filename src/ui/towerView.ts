@@ -1,5 +1,6 @@
 // 도전의 탑 화면 (GDD 36장 3번, C.85): 원정 출발 화면의 [탑] 탭. 왼쪽 = 지금 층·최고 층·다음 층(적 이름·종류·★·보상 미리 보기·[도전]),
 // 오른쪽 = 층 목록(지나온 층은 보이기만, 다시 하기 없음). 결과 화면도 여기. 문구는 종족 설정 tower, 화면은 종족 id 로 분기하지 않는다.
+import { numText } from '../numText';
 import { rewardGrid, type RewardItem } from './bha/rewardGrid';
 import { bossName } from '../data/bosses';
 import { pickFaction, type StatId } from '../data/schema';
@@ -39,9 +40,9 @@ export const TOWER_KIND_LABEL: Record<TowerFloor['kind'], string> = { normal: '�
 
 /** 보상 한 줄: "골드 30 · 든든한 먹이 1 · 영옥 3 · 칭호 「탑 30층 돌파」" */
 export function towerRewardText(faction: FactionConfig, r: TowerReward): string {
-  const parts = [`골드 ${r.gold}`];
+  const parts = [`골드 ${numText(r.gold)}`];
   if (r.food) parts.push(`${faction.foodNames[r.food]} 1`);
-  if (r.jade > 0) parts.push(`영옥 ${r.jade}`);
+  if (r.jade > 0) parts.push(`영옥 ${numText(r.jade)}`);
   const t = r.titleId ? TITLES.find((x) => x.id === r.titleId) : undefined;
   if (t) parts.push(`칭호 「${titleName(t, faction.id).replace(/ /g, '\u00a0')}」`); // 칭호 이름은 한 덩어리 (C.770)
   if (r.accessory) parts.push('영웅 장신구 1개'); // 10층마다 (GDD 6-16 v6.445, 코딩 F)

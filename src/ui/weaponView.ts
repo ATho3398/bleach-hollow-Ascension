@@ -4,6 +4,7 @@
 // 맨 아래 무기 능력 칸(늘 보임, C.648) / 카드·칼 부위를 누르면 가운데 팝업(왼쪽 = 그 부위 확대, 오른쪽 = 단계 칸·지금→다음·비용·[강화], 각인은 각인석 칸 3개).
 // 종족 무관 — 무기·부위·재화 이름은 종족 설정 weaponName·weaponParts·refineStoneName, 계산은 engine/weapon.ts, 기록은 src/weapon.ts.
 // 무기 그림 = 임시 실루엣(SVG, 토큰 색) — 정식 그림은 사용자·픽셀FX 대기.
+import { numText } from '../numText';
 import { moreHint } from './bha/itemUi';
 import { BALANCE } from '../config/balance';
 import { fixParticles } from '../engine/josa';
@@ -542,7 +543,7 @@ function oneWeaponTab(faction: FactionConfig, save: SaveData, hd: WeaponTabHost,
         return;
       }
       changed();
-      showToast({ eyebrow: `${weaponPartName(faction, p)} 일괄 강화`, title: `+${r.from} → +${r.level}`, meta: `골드 ${r.gold}${r.stones > 0 ? ` · ${faction.refineStoneName} ${r.stones}` : ''}` }, 0, 2400);
+      showToast({ eyebrow: `${weaponPartName(faction, p)} 일괄 강화`, title: `+${r.from} → +${r.level}`, meta: `골드 ${numText(r.gold)}${r.stones > 0 ? ` · ${faction.refineStoneName} ${r.stones}` : ''}` }, 0, 2400);
     });
   };
   /** 메인과 (열려 있으면) 팝업 오른쪽 반쪽을 지금 값으로 */

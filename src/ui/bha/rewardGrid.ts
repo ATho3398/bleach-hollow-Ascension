@@ -2,6 +2,7 @@
 // 칸을 누르면 그 칸 옆에 상세 말풍선(큰 그림·이름·종류·효과·설명·보유 수 — 가방 상세와 같은 데이터, 만드는 쪽이 넘긴다). 다시 누르거나 밖을 누르면 닫힌다.
 // 말풍선은 앱 덮개 층(overlayHost)에 붙인다 — 스크롤 칸 안의 바둑판이어도 잘리지 않게. 자리는 칸의 화면 위치를 화면 배율로 나눠 잡는다.
 // 칸은 버튼이라 기기 커서(✓)로도 옮기고 연다. 많으면 바둑판 안에서 스크롤. 종족 무관 — 이름·글은 부르는 쪽이 데이터에서 만든다. bha- 클래스·토큰만.
+import { numText } from '../../numText';
 import { el } from './dom';
 import { getOverlayHost, isDeviceButtonPress, registerLayer } from './overlayHost';
 
@@ -31,7 +32,7 @@ export interface RewardItem {
 
 /** 개수 글 (순수): 천 단위 쉼표 */
 export function rewardCountText(n: number): string {
-  return Math.round(n).toLocaleString('en-US');
+  return numText(Math.round(n));
 }
 
 /** 말풍선 자리 (순수): 칸 오른쪽에 자리가 있으면 오른쪽, 없으면 왼쪽. 위아래는 바둑판 안으로 */

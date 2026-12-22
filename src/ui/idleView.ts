@@ -1,5 +1,6 @@
 // 대기 모드 (GDD 85장 6번 · 92장, C.147): 돌아오면 복귀 창("○시간 ○분 만에 돌아왔다" + 쌓인 보상 + [받기]), 방 위 줄 '대기 보상' 아이콘 창(규칙 + 쌓인 것 + [받기]).
 // 그냥 닫으면 보상은 받을 보상(save.idlePending)으로 남는다. 문구는 미리 보기(idlePendingYield)·받은 기록(IdleRecord)만 읽는다. 종족 이름(먹이)은 종족 설정.
+import { numText } from '../numText';
 import { evNum } from '../statDisplay';
 import { BALANCE } from '../config/balance';
 import { TRADE_CURRENCY_NAME } from '../data/economy';
@@ -37,7 +38,7 @@ export function idleBadge(save: IdleSave): string | null {
 /** 쌓인 보상 목록 (미리 보기 — 타일은 장 수만) */
 export function idleYieldLines(y: IdleYield, faction: Pick<FactionConfig, 'foodNames'>): string[] {
   return [
-    `${TRADE_CURRENCY_NAME} +${y.gold}`,
+    `${TRADE_CURRENCY_NAME} +${numText(y.gold)}`,
     y.steps > 0 ? `탐색한 방 +${y.steps}` : '',
     y.ev > 0 ? `노력치 +${evNum(y.ev)}` : '',
     // 음식도 장비처럼 확정 개수만 (C.932) — 남은 확률 몫은 받을 때
@@ -90,7 +91,7 @@ export function idleShortfall(
 /** 받은 뒤 요약 (런 로그 IdleRecord): 제목 + 본문 한 단락 */
 export function idleSummaryText(r: IdleRecord, faction: Pick<FactionConfig, 'foodNames' | 'id'>): { title: string; body: string; got: string } {
   const got = [
-    `${TRADE_CURRENCY_NAME} +${r.gold}`,
+    `${TRADE_CURRENCY_NAME} +${numText(r.gold)}`,
     r.steps > 0 ? `탐색한 방 +${r.steps}` : '',
     r.ev > 0 ? `노력치 +${evNum(r.ev)}` : '',
     r.food > 0 ? `${faction.foodNames[IX.foodId as FoodId]} +${r.food}` : '',

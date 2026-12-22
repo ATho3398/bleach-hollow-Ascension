@@ -4,6 +4,7 @@
 import { BALANCE } from '../config/balance';
 import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { GEAR_GRADES, GEAR_GRADE_NAMES } from '../data/gear';
+import { numText } from '../numText';
 import { PET_TRAIT_ICONS } from '../data/shop';
 import type { FactionConfig } from '../engine/faction';
 import { marketOf } from '../engine/faction';
@@ -97,7 +98,7 @@ export function openTraitPick(faction: FactionConfig, save: SaveData, petId: str
   const actions: Parameters<typeof itemDialog>[0]['actions'] = [
     { key: 'pet-trait-sell', label: () => `${GEAR_GRADE_NAMES.normal} 전부 판매`, variant: 'ghost', disabled: sum.count === 0, note: `판매할 ${GEAR_GRADE_NAMES.normal} 특성이 없습니다`,
       onClick: () => confirmDialog({
-        title: `${GEAR_GRADE_NAMES.normal} 특성 ${sum.count}개 판매`, body: `${TRADE_CURRENCY_NAME} +${sum.gold}. 되돌릴 수 없습니다.`, yes: '판매', no: '아니요',
+        title: `${GEAR_GRADE_NAMES.normal} 특성 ${sum.count}개 판매`, body: `${TRADE_CURRENCY_NAME} +${numText(sum.gold)}. 되돌릴 수 없습니다.`, yes: '판매', no: '아니요',
         onYes: () => { sellBulk(save, faction, normals.map((e) => e.key), 'pet'); hd.saved(); redraw(picked && ps.traits.some((t) => t.uid === picked.uid) ? picked.uid : undefined, true); },
       }) },
   ];

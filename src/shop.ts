@@ -3,6 +3,7 @@
 // C.140 (GDD 86장 4번): 산 것은 보관함으로 — 먹이 = 먹이 개수 +1, 정화제·각성제 = 보관함 소모품 +1(보관함에서 씀, inventory.ts), 수련권 = 지금 트랙 +1, 타일 = 보관함 +1,
 // 꾸밈·스킨 = 보유만(끼기는 보관함). 우라하라(GDD 85장 5번) 품목·구매도 여기(wandererRows·buyWandererItem).
 import { dayTurn, keepDay } from './engine/dayStamp';
+import { numText } from './numText';
 import { blueprintCost, blueprintName, fixedGearLabel, parseBlueprint } from './engine/blueprint';
 import { craftCost, matsText } from './smith';
 import { evItemOf, evResetPrice } from './engine/evItems';
@@ -82,7 +83,7 @@ export type BuyResult = { ok: true; id: string; price: number; currency: ShopCur
 export const wallet = (save: Pick<SaveData, 'shared'>, c: ShopCurrency): number => (c === 'gold' ? save.shared.tradeCoins : save.shared.jade);
 const currencyName = (c: ShopCurrency): string => (c === 'gold' ? TRADE_CURRENCY_NAME : JADE_NAME);
 /** 돈이 모자랄 때 한 줄: "골드 20 부족" */
-export const shortText = (c: ShopCurrency, n: number): string => `${currencyName(c)} ${n} 부족`;
+export const shortText = (c: ShopCurrency, n: number): string => `${currencyName(c)} ${numText(n)} 부족`;
 
 /** 수련권이 보이는 트랙인가 (수련이 열린 5단계 이상, GDD 22-5) */
 const trainingOpen = (save: SaveData): boolean => save.evolution.tierIndex >= BALANCE.provisional.liberation.minTierIndex;
@@ -575,7 +576,7 @@ export function wandererFixedGear(w: Pick<WandererItemDef, 'kind' | 'item' | 'gr
   return { kind, opt: w.item.slice(i + 1), rollGrade: kind === 'accessory' && g === 'rare' ? 'normal' : g };
 }
 
-/** 우라하라 품목 이름 (C.676): 노력치 책 = 종족 설정 책 이름(괴력의 서 등) · 그 밖(각인석 포함) = 데이터 이름 */
+/** 우라하라 품목 이름 (C.676): 노력치 책 = 종족 설정 책 이름(괴력의 서 등) · 각인석 = 효과까지 · 그 밖 = 데이터 이름 */
 export function wandererItemName(w: WandererItemDef, faction: Pick<FactionConfig, 'id' | 'evBookNames' | 'gearSlotNames'>): string {
   const book = w.kind === 'evBook' && w.item ? evItemOf(w.item) : null;
   if (book?.kind === 'book') return faction.evBookNames[book.stat];
@@ -584,7 +585,9 @@ export function wandererItemName(w: WandererItemDef, faction: Pick<FactionConfig
   if (fg) return fixedGearLabel(fg.rollGrade, fg.kind, fg.opt, faction); // 정해진 장비 (C.684)
   if (w.kind === 'rareTile' && w.item) return tileName(w.item, faction.id); // 정해진 타일 (C.684)
   if (w.kind === 'pet' && w.item) return `펫 알: ${(faction as Partial<Pick<FactionConfig, 'petNames'>>).petNames?.[w.item] ?? w.item}`; // 정해진 펫 (C.684)
-  return w.name; // 각인석 = '각인석'(효과는 효과 줄 — 이름·효과 같은 말 두 번 없음)
+  const stone = wandererEngraveId(w);
+  if (stone) return engraveName(stone, faction); // '각인석 · 공격속도 +7' (C.955) — 화면은 효과 줄을 따로 안 쓴다
+  return w.name;
 }
 
 /** 노력치 품목 효과 한 줄 (C.676 사용자 2026-12-07 "걍 힘 노력치 +10(상한 이상 사용 불가) 이럼 되잖아"): 효과 + 괄호 제한만 */
@@ -616,7 +619,7 @@ export function wandererEffect(itemId: string, kitFaction: FactionConfig): strin
     case 'specialTicket': return `특수던전 ${w.ticket === 'daily' ? '요일던전' : w.ticket === 'boss' ? '보스전' : '토벌전'} 입장 ${n}번 · 지금 트랙 입장권 +${n}`;
     case 'hogyokuMat': return `${HOGYOKU_MATERIAL_NAMES[w.material!]} +${n}`; // 쓰는 곳 말 삭제 (C.681)
     case 'refine': return refineDesc(kitFaction.weaponName); // 쓰는 곳 한 줄 (C.726 — 사용자 12-08 지시로 C.687 빈 줄을 채움)
-    case 'blueprint': { const lg = parseBlueprint(w.item!); const c = lg?.kind === 'legend' ? craftCost(getGearLegend(lg.opt)!) : blueprintCost(w.item!); return c ? `제작 재료: ${matsText(c.mats)} · 골드 ${c.gold}` : ''; } // 설계도 = 만들 때 드는 것 (C.681)
+    case 'blueprint': { const lg = parseBlueprint(w.item!); const c = lg?.kind === 'legend' ? craftCost(getGearLegend(lg.opt)!) : blueprintCost(w.item!); return c ? `제작 재료: ${matsText(c.mats)} · 골드 ${numText(c.gold)}` : ''; } // 설계도 = 만들 때 드는 것 (C.681)
     case 'engrave': return engraveEffectText(wandererEngraveId(w)!, faction.id); // 효과가 정해진 각인석 하나 (C.676)
     case 'evBook': return evItemEffectText(w.item!, faction.id) + (n > 1 ? ` · ${n}권` : '');
     case 'gear': { const fg = wandererFixedGear(w); if (fg) return ''; } // 이름에 종류·옵션이 다 있어 효과 줄 없음 (C.687 마스터 검수 — '1개(★ = 지금 단계 권장)' 삭제)

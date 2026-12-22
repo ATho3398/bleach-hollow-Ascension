@@ -1,5 +1,6 @@
 // 탈착 특성 강화 (GDD 5-6, 사용자 2026-12-22 "+1 강화할 때 재료가 같은 특성 이랑 골드"): 가진 특성 고르기 → 강화 창(지금 → 다음 효과, 재료 가진 수 / 필요 수, 골드).
 // 판정·차감은 src/shop.ts enhanceTrait. 상태 화면 특성 칸의 [특성 강화]가 연다.
+import { numText } from '../numText';
 import { GEAR_GRADE_NAMES } from '../data/gear';
 import { TRADE_CURRENCY_NAME } from '../data/economy';
 import { detachAt, detachEffectText, detachName, getDetachTrait, ownedTraits, tierGrade, traitEnhanceCost, traitSpare } from '../engine/traitShop';
@@ -44,7 +45,7 @@ export function openTraitEnhance(save: SaveData, id: string, changed: () => void
   ];
   const close = itemDialog({
     heading: '특성 강화', id: `trait-enhance:${id}`, name: `${detachName(t, plus)} (${GEAR_GRADE_NAMES[tierGrade(t.tier)]})`, desc: '', art: iconArt('i-slot'), content, instant,
-    actions: [{ key: 'trait-enhance', variant: 'primary', label: () => (cost === null ? '최대 강화' : `강화 · ${TRADE_CURRENCY_NAME} ${cost}`), disabled: lock !== null, note: lock ?? undefined, onClick: () => {
+    actions: [{ key: 'trait-enhance', variant: 'primary', label: () => (cost === null ? '최대 강화' : `강화 · ${TRADE_CURRENCY_NAME} ${numText(cost)}`), disabled: lock !== null, note: lock ?? undefined, onClick: () => {
       if (!enhanceTrait(save, id).ok) return;
       close();
       changed();

@@ -2,6 +2,7 @@
 // C.181 (GDD 109장 7): 진화(다음 진화 바로 + 연출)·아이템 생성·스킨 끼워보기 탭, 시간 앞당기기 +10분·+1시간·+1일.
 // C.186 (GDD 112장): '불러오기' 탭(우라하라·돌봄 요청·대기 보상·원정 이벤트 타일·바퀴 변이), 아이템 생성 = 장비 종류 × 특수 효과 전부·우라하라 물건, 오른쪽 [테스트 모드 끄기](확인 창).
 // 목록(종족·진화체·특성·적·보스·★·탑 층)은 모두 데이터에서 읽는다. 값을 바꾸면 persist 로 테스트 칸에만 저장된다.
+import { numText } from '../numText';
 import { FACTIONS } from '../data/factions';
 import { formName, FORM_TABLE, abilityName } from '../data/evolution';
 import { formCategoryOf } from '../data/schema';
@@ -169,7 +170,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
     { label: '블록', value: save.build.slots.map((id) => (id ? traitName(id, fid) : '—')).join(' · ') },
     { label: '고유 특성', value: save.evolution.ability ? abilityName(save.evolution.ability, fid) : '없음' },
     { label: '리스크·허기·컨디션', value: [save.nest.risk, save.nest.hunger, save.nest.condition].map((v) => Math.round(v)).join(' · ') }, // 소수 꼬리(20.00001…) 대신 정수 (C.182 UI 검수)
-    { label: '골드·영옥', value: `${save.shared.tradeCoins} · ${save.shared.jade}` },
+    { label: '골드·영옥', value: `${numText(save.shared.tradeCoins)} · ${numText(save.shared.jade)}` },
     { label: '테스트 배속', value: `×${testSpeed()}` }, // 능력치 공격속도·블록속도(C.446)와 헷갈리지 않게 (C.457)
   ]));
   // 우라하라 물건 (GDD 112장 2): 길이가 바뀌는 글이라 오른쪽 맨 아래 따로 (버튼 없는 칸 — 불러오기 탭 버튼이 안 움직이게)
@@ -451,7 +452,7 @@ export function testPanelView(root: HTMLElement, faction: FactionConfig, save: S
         why.textContent = bad;
         return;
       }
-      saved(`${TEST_CURRENCY_NAMES.gold} ${save.shared.tradeCoins} · ${TEST_CURRENCY_NAMES.jade} ${save.shared.jade}`);
+      saved(`${TEST_CURRENCY_NAMES.gold} ${numText(save.shared.tradeCoins)} · ${TEST_CURRENCY_NAMES.jade} ${numText(save.shared.jade)}`);
       redraw();
     } });
     apply.dataset.act = 'test-wallet';

@@ -1,6 +1,7 @@
 // 재료 블록 카드 (C.823, GDD 9-2 v6.541 — 사용자 2026-12-10 "재료를 ㅅㅂ 뭐 어캐보라고 ㅋㅋㅋ 블록 형식으로 쭉 리스트로 보여줘야 보이지;;"):
 // 재료마다 작은 카드 = 그림 + 이름 + 가진 수/필요 수, 모자라면 위험 색. 스크롤 없이 전부 — 3칸 같은 폭 격자로 줄바꿈 (C.827 마스터 '쭉 보이는 목록').
 // 장비 제작·설계도 제작·소모품 제작·전설 공통 효과 변환/세공/강화·장비 강화 — 재료를 쓰는 창은 전부 이 부품 하나. 종족 무관(이름·그림은 부르는 쪽이 데이터에서).
+import { numText } from '../../numText';
 import { getMaterial } from '../../data/materials';
 import { TRADE_CURRENCY_NAME } from '../../data/economy';
 import { el } from './dom';
@@ -31,7 +32,7 @@ export function materialCards(items: Readonly<Record<string, number>>, mats: Rea
 }
 
 /** 수량 글자: 1만 이상은 'n.n만' (칸 폭 안에 — 가진 골드 100050 → 10.0만) */
-export const short = (n: number): string => (n >= 10000 ? `${(Math.floor(n / 1000) / 10).toFixed(1)}만` : String(n));
+export const short = (n: number): string => (n >= 10000 ? `${(Math.floor(n / 1000) / 10).toFixed(1)}만` : numText(n));
 
 /** 카드 격자: 3칸 같은 폭, 넘치면 다음 줄 (스크롤 없음). 모자란 카드 = is-short(위험 색) */
 export function costCards(cards: readonly CostCard[], label = '필요한 재료'): HTMLElement {

@@ -1,4 +1,5 @@
 // 바퀴 끝 창 글 (GDD 193장 3): 이번 바퀴 얻은 것 한 줄 · 다음 바퀴 배율을 말로 · 숫자는 ⓘ. 순수 함수 (DOM 없음)
+import { numText } from '../../numText';
 import { lapNoOf, lapRewardMult, lapScale, winHealOf, type ExpeditionState } from '../../engine/expedition';
 import { numLine, pct } from '../../data/help/textFormat';
 import type { InfoGroup } from './infoTip';
@@ -16,7 +17,7 @@ export function lapGainLine(exp: LapView, foodName: string, goldName: string, ab
     wins > 0 ? `승리 ${wins}` : '',
     countLap(exp.acquiredTraits, lap) > 0 ? `${absorbName} ${countLap(exp.acquiredTraits, lap)}` : '',
     countLap(exp.foodLoot, lap) > 0 ? `${foodName} ${countLap(exp.foodLoot, lap)}` : '',
-    gold > 0 ? `${goldName} +${gold}` : '',
+    gold > 0 ? `${goldName} +${numText(gold)}` : '',
     countLap(exp.acquired, lap) > 0 ? `타일 ${countLap(exp.acquired, lap)}` : '',
     countLap(exp.gearFinds ?? [], lap) > 0 ? `장비 ${countLap(exp.gearFinds ?? [], lap)}` : '',
     countLap(exp.petFinds ?? [], lap) > 0 ? `펫 ${countLap(exp.petFinds ?? [], lap)}` : '',

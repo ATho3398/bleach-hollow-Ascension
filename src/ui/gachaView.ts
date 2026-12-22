@@ -1,7 +1,7 @@
 // 뽑기 상점 뽑기 화면 (GDD 5-3 v6.649, C.931 — 사용자 2026-12-22 "가챠상점 ui이런식으로 하라고": 옛 '큰 카드 2장 → 뽑기 창' 2단계를 한 화면으로).
-// 왼쪽 세로 패널 = 상점 이름 + 뽑기 배너 목록(세로 스크롤) · 오른쪽 = 고른 뽑기의 큰 장면(시장 배경 + 가운데 그림 + 제목·한 줄 + [상세 확률]·[닫기] + 오른쪽 아래 [1회][10회]).
+// 왼쪽 세로 패널 = 상점 이름 + 뽑기 배너 목록(세로 스크롤) · 오른쪽 = 고른 뽑기의 큰 장면(시장 배경 + 멈춘 가라퐁 + 제목·한 줄 + [상세 확률]·[닫기] + 오른쪽 아래 [1회][10회]).
 // 배너를 누르면 오른쪽 장면만 바뀐다. 재화 칩은 화면 공용 오른쪽 위 칩(bha/corner.ts — 자리 고정). 판정·뽑기·확률은 src/gachaDraw.ts, 모양은 data/shop/gacha.json. 종족 분기 없음.
-import { artUrls } from '../data/art/manifest';
+import { numText } from '../numText';
 import { JADE_NAME, TRADE_CURRENCY_NAME } from '../data/economy';
 import { GEAR_GRADE_NAMES } from '../data/gear';
 import { GACHA_KINDS, GACHA_LOOKS, getGoldItem, type GachaLook } from '../data/shop';
@@ -21,7 +21,7 @@ import { showToast } from './bha/nest';
 import { rewardGrid, type RewardItem } from './bha/rewardGrid';
 import { sceneBox } from './bha/room';
 import { confirmDialog } from './confirmDialog';
-import { gachaFxReduced, playGachaFx, preloadGachaFx } from './gachaFx';
+import { gachaFxReduced, gachaIdleScene, playGachaFx, preloadGachaFx } from './gachaFx';
 import { showGuide, tileDrawCard } from './guideView';
 import { petTraitArt } from './petTraitPick';
 import { rewardItemOf } from './rewardItems';
@@ -35,7 +35,6 @@ export interface GachaViewHandlers {
   onClose: () => void;
 }
 
-const BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 const CUR_ICON: Record<ShopRow['currency'], string> = { gold: 'v2-coin', jade: 'v2-gem' };
 /** 마지막으로 본 뽑기 (다시 열면 그 배너) */
 let lastPick: string | null = null;
@@ -88,16 +87,7 @@ export function gachaView(dev: Device, faction: FactionConfig, save: SaveData, h
     bg.style.backgroundPosition = `${look.bg.x}% ${look.bg.y}%`;
     bg.setAttribute('aria-hidden', 'true');
 
-    const { src } = artUrls(look.art, BASE);
-    const art = h('div', 'bha-gacha__art');
-    if (src) {
-      const img = h('img', 'bha-gacha__img');
-      img.src = src;
-      img.alt = '';
-      img.draggable = false;
-      img.width = img.height = look.size;
-      art.append(img);
-    } else art.append(icon(look.icon));
+    const art = gachaIdleScene(); // 가운데 = 멈춘 가라퐁 (종류와 상관없이 같다, C.955)
 
     const top = h('div', 'bha-gacha__top');
     const odds = button({ label: '상세 확률', size: 'small', onClick: () => openOdds(row) });
@@ -121,8 +111,8 @@ export function gachaView(dev: Device, faction: FactionConfig, save: SaveData, h
         why.textContent = st.reason;
         why.hidden = false;
       } });
-      b.append(h('span', '', `${st.want}회${st.n < st.want ? ` · 남은 ${st.n}회` : ''}`), icon(CUR_ICON[row.currency]), h('b', 'bha-num', String(st.total ?? '—'))); // C.921 특성 = 남은 수만큼
-      b.setAttribute('aria-label', `${row.name} ${st.want}회${st.n < st.want ? `, 남은 ${st.n}회` : ''}, ${row.currency === 'jade' ? JADE_NAME : TRADE_CURRENCY_NAME} ${st.total ?? '—'}`);
+      b.append(h('span', '', `${st.want}회${st.n < st.want ? ` · 남은 ${st.n}회` : ''}`), icon(CUR_ICON[row.currency]), h('b', 'bha-num', st.total === null ? '—' : numText(st.total))); // C.921 특성 = 남은 수만큼
+      b.setAttribute('aria-label', `${row.name} ${st.want}회${st.n < st.want ? `, 남은 ${st.n}회` : ''}, ${row.currency === 'jade' ? JADE_NAME : TRADE_CURRENCY_NAME} ${st.total === null ? '—' : numText(st.total)}`);
       b.dataset.act = `draw-${st.want}`;
       if (st.reason) {
         b.classList.add('is-disabled');

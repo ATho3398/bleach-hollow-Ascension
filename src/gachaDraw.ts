@@ -1,5 +1,6 @@
 // 뽑기 상점(옛 가챠 상점) 뽑기 (GDD 5-3 v6.649, 사용자 2026-12-22 뽑기 화면 배치): [1회]·[10회] 판정, 여러 번 뽑기, 상세 확률 표.
 // 뽑는 규칙(풀·첫 뽑기·런 로그)은 buyShopItem 그대로 되풀이한다 — 여기선 횟수·값·막힌 이유·확률 표만. 확률 표는 실제 뽑기가 읽는 가중치에서 계산한다(글에 숫자를 따로 적지 않음).
+import { numText } from './numText';
 import { BALANCE } from './config/balance';
 import { GACHA_BALL_GRADES, GACHA_BALL_TILE_GROUPS, GACHA_LOOKS, getGoldItem, TILE_DRAW_GROUP_NAMES, type GachaBall } from './data/shop';
 import { JADE_NAME, TRADE_CURRENCY_NAME } from './data/economy';
@@ -50,7 +51,7 @@ export function gachaDrawState(save: SaveData, faction: FactionConfig, id: strin
 
 /** 확인 창 문구 */
 export function gachaConfirmText(name: string, n: number, total: number, currency: ShopCurrency = 'gold'): { title: string; body: string } {
-  return { title: n === 1 ? `${name} 1회` : `${name} ${n}연속`, body: fixParticles(`${currency === 'jade' ? JADE_NAME : TRADE_CURRENCY_NAME} ${total}(으)로 ${n}회 뽑을까요?`) };
+  return { title: n === 1 ? `${name} 1회` : `${name} ${n}연속`, body: fixParticles(`${currency === 'jade' ? JADE_NAME : TRADE_CURRENCY_NAME} ${numText(total)}(으)로 ${n}회 뽑을까요?`) };
 }
 
 /** 버튼 횟수(want)로 뽑는다: 실제 횟수 n이 전부 되는지 먼저 보고(안 되면 아무것도 안 바뀜), buyShopItem 을 n번 */

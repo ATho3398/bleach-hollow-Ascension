@@ -1,6 +1,7 @@
 // 펫 상세 창 (GDD 9-4 v6.377, C.650 — 사용자 2026-12-05 "펫 강화도 가능하게 할거거든? 펫별로. 펫 공격력, 펫 공격속도, 펫 고유 특성 수치, 펫 고유 특성 속도 …
 // 펫 공통특성 강화"): 가방 [펫] 탭 카드·장비 탭 펫 칸을 누르면 뜬다. C.793(GDD 9-4 v6.517): 상세 + 강화 한 창(옛 [강화하기] → 강화 창 두 단계 삭제). 왼쪽 그림·이름·친밀도 | 오른쪽 (C.683 v6.411).
 // 바꾸면 같은 창을 새 값으로 다시 연다(붕옥 강화 창과 같은 방식). 종족 무관 — 이름은 종족 설정 petNames·statName, 수치는 engine/pet.ts.
+import { numText } from '../numText';
 import { BALANCE } from '../config/balance';
 import type { FactionConfig } from '../engine/faction';
 import { affinityOf, petAttackOf, petUniqTracks, petUpgradeCostTo, petUpMax, PET_UP_KEYS, type PetUpKey } from '../engine/pet';
@@ -124,7 +125,7 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
   close = itemDialog({
     heading: '펫', id: `pet-${id}`, name: petName(id, faction), art: art(), lock: locked, cls: 'bha-petmodal', instant,
     desc: '',
-    content: [petFrame(save, id, art, right, petName(id, faction), `가진 골드 ${save.shared.tradeCoins}`)],
+    content: [petFrame(save, id, art, right, petName(id, faction), `가진 골드 ${numText(save.shared.tradeCoins)}`)],
     actions: [
       // [펫 강화] = 일괄 강화 창 (C.820 — 사용자 2026-12-10 "펫 강화 버튼 만들어서, 누르면 그냥 일괄로 강화되게 해라")
       { key: 'pet-enhance', label: () => '펫 강화', variant: 'primary', disabled: locked !== null, note: locked ?? undefined, onClick: () => { close(); openPetBulk(faction, save, id, art, changed); } },
@@ -165,7 +166,7 @@ export function openPetBulk(faction: Faction, save: SaveData, id: string, art: (
       return row;
     }));
     const t = total();
-    sum.replaceChildren(`골드 ${t} / 가진 골드 ${save.shared.tradeCoins}`);
+    sum.replaceChildren(`골드 ${numText(t)} / 가진 골드 ${numText(save.shared.tradeCoins)}`);
     sum.classList.toggle('is-short', t > save.shared.tradeCoins);
     if (confirmBtn) {
       const off = t === 0 || t > save.shared.tradeCoins;

@@ -1,6 +1,7 @@
 // 상점·보관함 공용 카드 UI (GDD 86장, C.141 → 183장 리디자인 v2 C.288): 카테고리 탭(v2 .bha-tabs) · 카드 격자 4열(그림·이름·한 줄·가격) ·
 // 상세 창(v2 창 틀: 머리 48 = 그림·이름·× / 본문 고정 높이 스크롤 + 스크롤 화살표 / 아래 고정 [닫기][행동] — 173장 2 버튼 자리 고정).
 // 판정·구매·사용은 src/shop.ts·src/inventory.ts, 이 파일은 그리기만 한다. 종족 무관 — 이름·설명은 호출하는 화면이 데이터에서 넘긴다.
+import { numText } from '../../numText';
 import { knownArtBox, knownFoot, rememberArtBox, rememberFoot } from './artBox';
 import { footCenterOf, opaqueBoxOfPixels } from './artBoxCore';
 import { applyPlaced, placedBox, readPlace, tagPlace } from './artPlace';
@@ -74,8 +75,8 @@ export function itemCard(s: ItemCardSpec): HTMLElement {
   if (s.price) {
     const p = el('span', 'bha-card-price bha-itemcard__foot bha-itemcard__price');
     p.append(icon(s.price.icon));
-    if (s.price.was !== undefined && s.price.was > s.price.value) p.append(el('s', 'bha-num bha-itemcard__was', String(s.price.was)));
-    p.append(el('span', 'bha-num', String(s.price.value)));
+    if (s.price.was !== undefined && s.price.was > s.price.value) p.append(el('s', 'bha-num bha-itemcard__was', numText(s.price.was)));
+    p.append(el('span', 'bha-num', numText(s.price.value)));
     if (s.foot) p.title = s.foot;
     card.append(p);
   } else if (s.foot) card.append(el('span', 'bha-itemcard__foot', s.foot));

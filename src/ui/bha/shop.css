@@ -414,10 +414,8 @@
 .bha-gacha__stage { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; background: var(--bha-bg-0); }
 .bha-gacha__bg.bha-room__scene { position: absolute; inset: 0; width: auto; height: auto; min-height: 0; border: 0; border-radius: 0; }
 .bha-gacha__bg::after { content: ''; position: absolute; inset: 0; background: var(--bha-scrim); }
-.bha-gacha__art { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--bha-sp-9) 20% 0 0; pointer-events: none; }
-.bha-gacha__img { object-fit: contain; image-rendering: pixelated; }
-.bha-gacha__stage.is-locked .bha-gacha__img { filter: var(--bha-sprite-dim); }
-.bha-gacha__art > .bha-icon { width: var(--bha-sprite-lg); height: var(--bha-sprite-lg); color: var(--bha-text-1); }
+.bha-gacha__idle { isolation: isolate; } /* 도트 그림의 z-index 가 이름·버튼 위로 새지 않게 */
+.bha-gacha__stage.is-locked .bha-gacha__idle { filter: var(--bha-sprite-dim); }
 /* 위 줄: [상세 확률] … [✕] | 재화 칩(공용, 고정 자리) */
 .bha-gacha__top { position: absolute; top: calc(var(--bha-sp-4) + var(--bha-sp-3)); left: var(--bha-sp-5); right: calc(var(--bha-corner-span, var(--bha-corner-w)) + var(--bha-sp-3)); display: flex; align-items: center; justify-content: space-between; gap: var(--bha-sp-3); }
 .bha-gacha__top > .bha-btn { flex: none; white-space: nowrap; }
@@ -431,7 +429,7 @@
 .bha-gacha__acts > .bha-btn.is-disabled { opacity: 1; background: var(--bha-plate-bg); color: var(--bha-text-3); } /* 배경 그림 위에서도 값이 읽히게 */
 .bha-gacha__acts .bha-icon { flex: none; width: 16px; height: 16px; }
 /* 뽑기 연출 (C.932, gachaFx.ts): 장면 자리에 가판대 + 가라퐁. 위 여백 = 오른쪽 위 재화 칩 자리. 재생 중엔 장면의 그림·글·버튼을 감춘다 */
-.bha-gacha__stage.is-drawing > :is(.bha-gacha__art, .bha-gacha__top, .bha-gacha__titles, .bha-gacha__foot) { visibility: hidden; }
+.bha-gacha__stage.is-drawing > :is(.bha-gacha__idle, .bha-gacha__top, .bha-gacha__titles, .bha-gacha__foot) { visibility: hidden; }
 .bha-gachafx__scene { position: absolute; inset: 0; box-sizing: border-box; display: grid; place-items: center; padding-top: var(--bha-sp-9); overflow: hidden; pointer-events: none; }
 .bha-gachafx__box { position: relative; flex: none; overflow: hidden; box-shadow: 0 0 0 2px var(--bha-line-2); }
 .bha-lcd .bha-layer.bha-gachafx { overflow: hidden; }

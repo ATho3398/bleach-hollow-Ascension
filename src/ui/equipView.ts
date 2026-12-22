@@ -3,6 +3,7 @@
 // 오른쪽 = 탭(전체·방어구·장신구·펫 — 좁히지 않고 가로 드래그) + 바둑판 4열, 아래 고정 줄(보관 개수·[정렬]·[자동 착용] — 판매는 상점 [판매] 탭에만).
 // 조작: ▲▼ = 차례로 고르기, 좌우 키 = 왼쪽 칸 ↔ 오른쪽 바둑판(탭 위에서는 탭 바꾸기), ✓ = 상세 창(착용·해제·강화·판매), 뒤로 = 가방 닫기 → 방. 끌어다 칸에 놓기(C.149 슬롯 화면과 같은 enableDrag).
 // 종족 무관 — 칸·화면 이름은 종족 설정 gearSlotNames·gearScreen, 판정·기록은 inventory.ts·engine/gear.ts.
+import { numText } from '../numText';
 import { BALANCE } from '../config/balance';
 import { GEAR_GRADE_NAMES, GEAR_ITEM_KINDS, GEAR_KIND_ICONS, GEAR_KINDS, gearNamedByName, GEAR_SLOT_KIND, GEAR_SLOTS, slotsForKind, type GearKind, type GearSlot } from '../data/gear';
 import { STAT_IDS, type StatId } from '../data/schema';
@@ -249,7 +250,7 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
   let close: () => void = () => {};
   const actions = wearActions(faction, save, uid, () => close(), changed);
   if (canPlus) actions.push({
-    key: 'enhance', label: () => (cost === null ? '최대 강화' : `강화 +${it.plus + 1} · 골드 ${cost}`), variant: 'primary', disabled: plusBlock !== null,
+    key: 'enhance', label: () => (cost === null ? '최대 강화' : `강화 +${it.plus + 1} · 골드 ${numText(cost)}`), variant: 'primary', disabled: plusBlock !== null,
     note: plusBlock ?? undefined,
     onClick: () => {
       const r = enhanceGearItem(save, uid);
@@ -264,7 +265,7 @@ export function openGear(faction: FactionConfig, save: SaveData, uid: string, ch
   // [판매] 없음 — 판매는 상점 [판매] 탭에서만 (C.697 GDD 9-3, 사용자 2026-12-08 "판매창 왜넣어놓지? 상점에 판매창이 버젓이 있는데")
   close = itemDialog({
     heading: equipTitle(faction), name: gearName(it, faction), desc: lines.join('\n'), ...(canPlus && cost !== null && plusMats ? { content: costBody(lines, [...materialCards(save.shared.items, plusMats), goldCard(save.shared.tradeCoins, cost)]) } : {}), art: gearArt(it.kind, it.grade, it.legend, it.name, it.opt),
-    have: `골드 ${save.shared.tradeCoins} · 장비 ${g.items.length}/${GX.cap}`, lock: locked, actions, instant,
+    have: `골드 ${numText(save.shared.tradeCoins)} · 장비 ${numText(g.items.length)}/${numText(GX.cap)}`, lock: locked, actions, instant,
   });
 }
 
@@ -539,9 +540,9 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
   const foot = h('div', 'bha-eqfoot');
   const count = h('span', 'bha-chip bha-eqfoot__count');
   const countNum = h('span', 'bha-num');
-  countNum.append(h('span', 'bha-num', String(g.items.length)), `/${GX.cap}`);
+  countNum.append(h('span', 'bha-num', numText(g.items.length)), `/${numText(GX.cap)}`);
   count.append(countNum);
-  count.setAttribute('aria-label', `장비 ${g.items.length}/${GX.cap}`);
+  count.setAttribute('aria-label', `장비 ${numText(g.items.length)}/${numText(GX.cap)}`);
   foot.append(count, sortBtn, autoBtn);
 
   const right = h('div', 'bha-eqright');

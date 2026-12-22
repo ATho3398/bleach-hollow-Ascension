@@ -1,5 +1,6 @@
 // 첫 걸음 목표 (GDD 23-3, C.170 이름 '튜토리얼' → '첫 걸음 목표' GDD 100장 #80): 도움말 [목표]. 왼쪽 목표 목록(달성/미달성/준비 중), 오른쪽 고른 목표의 보상·달성 시각.
 // 목표 문구는 종족 설정 자리표시자로 채우고, 판정·지급은 자동(game.ts claimTutorialGoals) — 여기서는 보기만 한다. 체험 전투(튜토리얼 다시 보기)도 여기서 연다.
+import { numText } from '../numText';
 import { rewardGrid } from './bha/rewardGrid';
 import { goalRewardSpecs, rewardItemsOf } from './rewardItems';
 import { BALANCE } from '../config/balance';
@@ -25,9 +26,9 @@ export function rewardText(reward: TutorialReward | { food: [FoodId, number][]; 
   const p = plus ? '+' : ''; // 알림 띠는 받은 양 "영옥 +11" (GDD 159장 30)
   const food = Array.isArray(reward.food) ? reward.food : (Object.entries(reward.food ?? {}) as [FoodId, number][]);
   const parts = food.filter(([, n]) => n > 0).map(([id, n]) => `${faction.foodNames[id]} ${p}${n}`);
-  if ((reward.gold ?? 0) > 0) parts.push(`골드 ${p}${reward.gold}`); // C.611: 튜토리얼 중 채워지는 목표 = 골드
+  if ((reward.gold ?? 0) > 0) parts.push(`골드 ${p}${numText(reward.gold ?? 0)}`); // C.611: 튜토리얼 중 채워지는 목표 = 골드
   const jade = 'jade' in reward ? reward.jade ?? 0 : 0;
-  if (jade > 0) parts.push(`${JADE_NAME} ${p}${jade}`);
+  if (jade > 0) parts.push(`${JADE_NAME} ${p}${numText(jade)}`);
   return parts.length > 0 ? parts.join(' · ') : '보관 한도가 차서 받지 못했습니다';
 }
 

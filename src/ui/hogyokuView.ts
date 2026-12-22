@@ -1,5 +1,6 @@
 // 붕옥 화면 (GDD 22-3·22-9 → 244장, C.414): 재료 3종으로 붕옥 개발 10단계(반각성 50% → 공명 100%) → 모든 트랙 등급 1위 → 합체 미리보기 → 확인 2번 → 연출.
 // 왼쪽 = 붕옥 그림(개발 % 6단계, 불꽃은 뒤)·둘레 재료 3칸·총 효과, 오른쪽 = 고른 것의 상세 + 아래 고정 [강화], 오른쪽 위 탭 [합체][초월자 도감] = 별도 창 (C.425). 종족 문구는 각 트랙의 종족 설정에서 읽는다 (종족 분기 없음). 수치는 BALANCE.provisional.hogyoku.
+import { numText } from '../numText';
 import { elbowLine } from './bha/elbowLine';
 import { rewardGrid } from './bha/rewardGrid';
 import { rewardItemsOf } from './rewardItems';
@@ -663,7 +664,7 @@ export function fusionConfirmView(dev: Device, save: SaveData, hd: { onNext: (de
     const p = panel({ title: '합체 결과', mod: 'accent' });
     p.setAttribute('aria-label', '합체 미리보기');
     p.append(transcendentArt(false), h('p', 'bha-lcdpage__title', '「???」')); // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
-    if (save.transcendentDex.length === 0) p.append(h('p', 'bha-small', `첫 초월자 보상: ${JADE_NAME} +${HX.firstTranscendentJade}`));
+    if (save.transcendentDex.length === 0) p.append(h('p', 'bha-small', `첫 초월자 보상: ${JADE_NAME} +${numText(HX.firstTranscendentJade)}`));
     right.push(p);
   }
   const lists = fusionLists();
