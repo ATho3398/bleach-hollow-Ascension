@@ -49,6 +49,12 @@ draft/earth/hollow-earth-deungkkeopjil.png	/home/user/bleach-hollow-Ascension/do
 draft/earth/shinigami-earth-taesan.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/earth/png/shinigami-earth-taesan.png
 draft/earth/hollow-water-earth-neup.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/earth/png/hollow-water-earth-neup.png
 draft/earth/shinigami-water-earth-jinheuk.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/earth/png/shinigami-water-earth-jinheuk.png
+draft/earth/earth-icon-6-meadow.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/earth/png/earth-icon-6-meadow.png
+draft/earth/earth-icon-7-meadow-dusk.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/earth/png/earth-icon-7-meadow-dusk.png
+draft/earth/earth-icon-8-smite.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/earth/png/earth-icon-8-smite.png
+draft/earth/earth-icon-9-crack.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/earth/png/earth-icon-9-crack.png
+draft/earth/earth-icon-10-roots.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/earth/png/earth-icon-10-roots.png
+draft/earth/earth-icon-11-hammer.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/earth/png/earth-icon-11-hammer.png
 draft/fire/fire-icon-1-torch.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/fire/png/fire-icon-1-torch.png
 draft/fire/fire-icon-2-tornado.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/fire/png/fire-icon-2-tornado.png
 draft/fire/fire-icon-3-blast.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/fire/png/fire-icon-3-blast.png
@@ -97,7 +103,8 @@ draft/blood/s-galjeung.png	/home/user/bleach-hollow-Ascension/docs/design/icon-d
 draft/blood/s-gwanggi.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/blood/png/s-gwanggi.png
 draft/poison/poison-icon-1-orb.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/poison/png/poison-icon-1-orb.png
 draft/poison/poison-icon-2-acid.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/poison/png/poison-icon-2-acid.png
-draft/poison/poison-icon-3-puff.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/poison/png/poison-icon-3-puff.png
+draft/poison/poison-icon-3-fog.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/poison/png/poison-icon-3-fog.png
+draft/poison/poison-icon-3-fog-b.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/poison/png/poison-icon-3-fog-b.png
 draft/poison/poison-icon-4-swamp.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/poison/png/poison-icon-4-swamp.png
 draft/poison/poison-icon-5-spore.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/poison/png/poison-icon-5-spore.png
 draft/poison/poison-block.png	/home/user/bleach-hollow-Ascension/docs/design/icon-draft/poison/png/poison-block.png

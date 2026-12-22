@@ -169,5 +169,59 @@
   "note": "사신(물+흙) · water/splash 진흙 + melee/sword-slash + sky",
   "fx": "custom/icon-earth-shinigami-water-earth-jinheuk",
   "frame": 3
+ },
+ {
+  "id": "earth-icon-6-meadow",
+  "group": "추가",
+  "name": "흙 ⑥ 갈라진 초원",
+  "kind": "illust",
+  "note": "weather/fireflies(초원) ×3 + nature/quake + sky — 밤 초원이 지진으로 갈라짐",
+  "fx": "custom/icon-earth-el-meadow",
+  "frame": 10
+ },
+ {
+  "id": "earth-icon-7-meadow-dusk",
+  "group": "추가",
+  "name": "흙 ⑦ 노을 초원 균열",
+  "kind": "illust",
+  "note": "같은 장면, 노을빛 하늘",
+  "fx": "custom/icon-earth-el-meadow-dusk",
+  "frame": 10
+ },
+ {
+  "id": "earth-icon-8-smite",
+  "group": "추가",
+  "name": "흙 ⑧ 돌 파편",
+  "kind": "effect",
+  "note": "holy/smite 흙빛 — 내리찍힌 자리에서 돌 조각이 튐",
+  "fx": "custom/icon-earth-el-smite",
+  "frame": 8
+ },
+ {
+  "id": "earth-icon-9-crack",
+  "group": "추가",
+  "name": "흙 ⑨ 바위 깨기",
+  "kind": "effect",
+  "note": "impacts/crit-hit 흙빛 — 바위를 깨는 톱니 섬광 · 튀는 파편",
+  "fx": "custom/icon-earth-el-crack",
+  "frame": 1
+ },
+ {
+  "id": "earth-icon-10-roots",
+  "group": "추가",
+  "name": "흙 ⑩ 뿌리 묶기",
+  "kind": "effect",
+  "note": "nature/root-snare 흙빛 — 흙에서 솟아 감기는 뿌리",
+  "fx": "custom/icon-earth-el-roots",
+  "frame": 11
+ },
+ {
+  "id": "earth-icon-11-hammer",
+  "group": "추가",
+  "name": "흙 ⑪ 대지 강타",
+  "kind": "effect",
+  "note": "melee/hammer-smash 흙빛 — 힘의 돔 · 패인 땅 · 튀는 바위",
+  "fx": "custom/icon-earth-el-hammer",
+  "frame": 3
  }
 ]

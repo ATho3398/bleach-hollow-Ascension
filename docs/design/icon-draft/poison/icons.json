@@ -20,13 +20,23 @@
   "fixed": false
  },
  {
-  "id": "poison-icon-3-puff",
+  "id": "poison-icon-3-fog",
   "group": "속성",
-  "name": "독 ③ 독연기",
+  "name": "독 ③ 독안개 A",
   "kind": "effect",
-  "note": "spawn/poof — 둥글게 부풀어 터지는 독 연기",
-  "fx": "custom/icon-poison-el-miasma",
-  "frame": 6,
+  "note": "explosions/smoke-bomb — 퍼졌다 흩어지는 흐릿하고 불규칙한 독 안개",
+  "fx": "custom/icon-poison-el-fog-c",
+  "frame": 24,
+  "fixed": false
+ },
+ {
+  "id": "poison-icon-3-fog-b",
+  "group": "속성",
+  "name": "독 ③ 독안개 B",
+  "kind": "illust",
+  "note": "backdrop sky + weather/fog + nature/poison-cloud — 여러 겹 독안개가 흘러가는 밤",
+  "fx": "custom/icon-poison-el-fog-b",
+  "frame": 9,
   "fixed": false
  },
  {
