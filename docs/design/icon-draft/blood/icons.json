@@ -1,0 +1,112 @@
+[
+ {
+  "id": "el-drop",
+  "group": "속성",
+  "name": "혈 ① 핏방울",
+  "kind": "effect",
+  "note": "water/drip — 웅덩이로 떨어지는 핏방울",
+  "fx": "custom/icon-blood-el-drop",
+  "frame": 7,
+  "fixed": false
+ },
+ {
+  "id": "el-burst",
+  "group": "속성",
+  "name": "혈 ② 피 터짐",
+  "kind": "effect",
+  "note": "impacts/crit-hit + custom/bleed-burst — 붉은 섬광에서 팍 튀는 피",
+  "fx": "custom/icon-blood-el-burst",
+  "frame": 2,
+  "fixed": false
+ },
+ {
+  "id": "el-orb",
+  "group": "속성",
+  "name": "혈 ③ 피 구슬",
+  "kind": "effect",
+  "note": "water/water-orb — 출렁이며 방울 떨구는 피 구슬",
+  "fx": "custom/icon-blood-el-orb",
+  "frame": 9,
+  "fixed": false
+ },
+ {
+  "id": "el-moon",
+  "group": "속성",
+  "name": "혈 ④ 핏빛 달",
+  "kind": "illust",
+  "note": "weather/clouds + backdrop sky(붉게) — 구름 걷히는 붉은 달밤",
+  "fx": "custom/icon-blood-el-moon",
+  "frame": 17,
+  "fixed": false
+ },
+ {
+  "id": "el-pool",
+  "group": "속성",
+  "name": "혈 ⑤ 피 웅덩이",
+  "kind": "illust",
+  "note": "backdrop sky·ground + water/ripples + water/drip — 돌바닥 피 웅덩이",
+  "fx": "custom/icon-blood-el-pool",
+  "frame": 11,
+  "fixed": false
+ },
+ {
+  "id": "s-hyeol",
+  "group": "스킬",
+  "name": "혈 블록",
+  "kind": "effect",
+  "note": "호로·사신 공통 기본 블록 · shadow/life-steal 터져 나오는 피 구슬",
+  "fx": "custom/icon-blood-s-hyeol",
+  "frame": 3,
+  "fixed": false
+ },
+ {
+  "id": "hollow-blood-pitwigi",
+  "group": "스킬",
+  "name": "피 튀기기",
+  "kind": "effect",
+  "note": "호로 물공 · melee/claw-swipe 발톱 + bleed-burst 피",
+  "fx": "custom/icon-blood-s-pitwigi",
+  "frame": 3,
+  "fixed": false
+ },
+ {
+  "id": "shinigami-blood-hyeolcham",
+  "group": "스킬",
+  "name": "혈참",
+  "kind": "effect",
+  "note": "사신 물공 · melee/sword-slash 핏빛 베기",
+  "fx": "custom/icon-blood-s-hyeolcham",
+  "frame": 1,
+  "fixed": false
+ },
+ {
+  "id": "hollow-blood-vessel",
+  "group": "스킬",
+  "name": "혈 블록(저장)",
+  "kind": "effect",
+  "note": "호로 4단계 고정 혈 블록 · pickups/potion 피 담긴 병",
+  "fx": "custom/icon-blood-s-vessel",
+  "frame": 10,
+  "fixed": false
+ },
+ {
+  "id": "s-galjeung",
+  "group": "스킬",
+  "name": "피의 갈증",
+  "kind": "effect",
+  "note": "혈 능력 · fire/spirit-flame 속 빈 핏빛 불꽃",
+  "fx": "custom/icon-blood-s-galjeung",
+  "frame": 7,
+  "fixed": false
+ },
+ {
+  "id": "s-gwanggi",
+  "group": "스킬",
+  "name": "피의 광기",
+  "kind": "illust",
+  "note": "혈 능력(4단계) · shadow/eclipse + shadow-flames 핏빛 일식",
+  "fx": "custom/icon-blood-s-gwanggi",
+  "frame": 9,
+  "fixed": false
+ }
+]
