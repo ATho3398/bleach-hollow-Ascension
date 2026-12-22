@@ -528,64 +528,74 @@ window.ICONS=[
 "path": "docs/design/icon-draft/fire/png/fire-icon-5-campfire.png"
 },
 {
-"file": "hollow-fire-jo.png",
-"src": "draft/fire/hollow-fire-jo.png",
+"file": "fire-art-skull.png",
+"src": "draft/fire/fire-art-skull.png",
 "group": "draft-fire",
-"use": "불 조 — 호로 t-fire-a · 불 발톱 세 줄",
+"use": "불 해골 — 정수리에서 불이 치솟는 금 간 해골",
 "date": "",
 "quote": "",
-"how": "custom/icon-fi-s-jo",
-"path": "docs/design/icon-draft/fire/png/hollow-fire-jo.png"
+"how": "custom/icon-fi-n-skull",
+"path": "docs/design/icon-draft/fire/png/fire-art-skull.png"
 },
 {
-"file": "shinigami-fire-cham.png",
-"src": "draft/fire/shinigami-fire-cham.png",
+"file": "fire-art-candle.png",
+"src": "draft/fire/fire-art-candle.png",
 "group": "draft-fire",
-"use": "불 참 — 사신 t-fire-a · 불 초승달 베기",
+"use": "촛불 — 놋쇠 받침 위 잔잔한 촛불",
 "date": "",
 "quote": "",
-"how": "custom/icon-fi-s-cham",
-"path": "docs/design/icon-draft/fire/png/shinigami-fire-cham.png"
+"how": "custom/icon-fi-n-candle",
+"path": "docs/design/icon-draft/fire/png/fire-art-candle.png"
 },
 {
-"file": "hollow-fire-gyo.png",
-"src": "draft/fire/hollow-fire-gyo.png",
+"file": "fire-art-blackflame.png",
+"src": "draft/fire/fire-art-blackflame.png",
 "group": "draft-fire",
-"use": "불 교 — 호로 t-fire-b · 위아래 불 송곳니",
+"use": "검은 심 불꽃 — 속이 검게 빈 뒤집힌 불꽃",
 "date": "",
 "quote": "",
-"how": "custom/icon-fi-s-gyo",
-"path": "docs/design/icon-draft/fire/png/hollow-fire-gyo.png"
+"how": "custom/icon-fi-n-blackflame",
+"path": "docs/design/icon-draft/fire/png/fire-art-blackflame.png"
 },
 {
-"file": "shinigami-fire-gwon.png",
-"src": "draft/fire/shinigami-fire-gwon.png",
+"file": "fire-art-sun.png",
+"src": "draft/fire/fire-art-sun.png",
 "group": "draft-fire",
-"use": "불 권 — 사신 t-fire-b · 주먹 충격 고리 안에서 터지는 불꽃",
+"use": "작열하는 해 — 흰 심과 불 코로나, 도는 햇살",
 "date": "",
 "quote": "",
-"how": "custom/icon-fi-s-gwon",
-"path": "docs/design/icon-draft/fire/png/shinigami-fire-gwon.png"
+"how": "custom/icon-fi-n-sun",
+"path": "docs/design/icon-draft/fire/png/fire-art-sun.png"
 },
 {
-"file": "hollow-fire-tan.png",
-"src": "draft/fire/hollow-fire-tan.png",
+"file": "fire-art-lava.png",
+"src": "draft/fire/fire-art-lava.png",
 "group": "draft-fire",
-"use": "불 탄 — 호로 t-fire-c · 45° 불 세로",
+"use": "용암 웅덩이 — 속에서 빛나는 용암, 터지는 기포",
 "date": "",
 "quote": "",
-"how": "custom/icon-fi-s-tan",
-"path": "docs/design/icon-draft/fire/png/hollow-fire-tan.png"
+"how": "custom/icon-fi-n-lava",
+"path": "docs/design/icon-draft/fire/png/fire-art-lava.png"
 },
 {
-"file": "shinigami-fire-gwi.png",
-"src": "draft/fire/shinigami-fire-gwi.png",
+"file": "fire-art-quake.png",
+"src": "draft/fire/fire-art-quake.png",
 "group": "draft-fire",
-"use": "불 귀 — 사신 t-fire-c · 바닥을 도는 불의 귀도 진",
+"use": "갈라진 땅 — 붉은 밤, 쪼개진 땅 틈의 용암 빛",
 "date": "",
 "quote": "",
-"how": "custom/icon-fi-s-gwi",
-"path": "docs/design/icon-draft/fire/png/shinigami-fire-gwi.png"
+"how": "custom/icon-fi-n-quake",
+"path": "docs/design/icon-draft/fire/png/fire-art-quake.png"
+},
+{
+"file": "fire-art-butterfly.png",
+"src": "draft/fire/fire-art-butterfly.png",
+"group": "draft-fire",
+"use": "불나비 — 불티 무늬 날개의 나비",
+"date": "",
+"quote": "",
+"how": "custom/icon-fi-n-butterfly",
+"path": "docs/design/icon-draft/fire/png/fire-art-butterfly.png"
 },
 {
 "file": "hollow-fire-physical-janbul.png",
