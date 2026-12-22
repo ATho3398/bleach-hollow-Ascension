@@ -8,5 +8,3 @@ export const G7 = fit(PAL.poison, 7);
 /** 거품·김·광택 같은 보조 램프도 독 녹색으로 */
 export const SHEEN = ["#173a14", "#3f8a1e", "#6cb82a", "#e0ff8a"];
 export const BONE = ["#0d1a0c", "#265e18", "#6cb82a", "#c8f0a0", "#f6ffe0"];
-/** 안개·연기용 독 램프: 어두운 녹 → 탁한 연두(흰 심 없이, 흐리게) — 2026-12-22 독안개 */
-export const FOG = ["#081208", "#0d1a0c", "#173a14", "#265e18", "#3f8a1e", "#6cb82a", "#a8e04a", "#d8f8a0"];

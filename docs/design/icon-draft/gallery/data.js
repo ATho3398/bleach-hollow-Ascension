@@ -1098,6 +1098,166 @@ window.ICONS=[
 "path": "docs/design/icon-draft/poison/png/shinigami-poison-danhon.png"
 },
 {
+"file": "hidden-aw-h-bite.png",
+"src": "draft/hidden-a/hidden-aw-h-bite.png",
+"group": "draft-hidden-a",
+"use": "새벽 물기 — 호로 블록 · holy/sunburst 떠오르는 해 + custom/bite 새벽빛 이빨이 맞물림",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd-aw-h-bite",
+"path": "docs/design/icon-draft/hidden-a/png/hidden-aw-h-bite.png"
+},
+{
+"file": "hidden-aw-s-cham.png",
+"src": "draft/hidden-a/hidden-aw-s-cham.png",
+"group": "draft-hidden-a",
+"use": "환혼 베기 — 사신 블록 · spawn/soul-rise 되살아나는 넋 + melee/sword-slash 새벽빛 베기",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd-aw-s-cham",
+"path": "docs/design/icon-draft/hidden-a/png/hidden-aw-s-cham.png"
+},
+{
+"file": "hidden-aw-h-alba.png",
+"src": "draft/hidden-a/hidden-aw-h-alba.png",
+"group": "draft-hidden-a",
+"use": "아르바 — 호로 해방(새벽) · backdrop sky·ground + weather/god-rays + holy/sunburst 지평선에서 트는 새벽",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd-aw-h-alba",
+"path": "docs/design/icon-draft/hidden-a/png/hidden-aw-h-alba.png"
+},
+{
+"file": "hidden-aw-s-hwanhon.png",
+"src": "draft/hidden-a/hidden-aw-s-hwanhon.png",
+"group": "draft-hidden-a",
+"use": "환혼 — 사신 해방(만해 구사환혼) · holy/resurrection 재에서 날개 펴고 되살아나는 넋",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd-aw-s-hwanhon",
+"path": "docs/design/icon-draft/hidden-a/png/hidden-aw-s-hwanhon.png"
+},
+{
+"file": "hidden-fr-h-claw.png",
+"src": "draft/hidden-a/hidden-fr-h-claw.png",
+"group": "draft-hidden-a",
+"use": "광란 할퀴기 — 호로 블록 · melee/claw-swipe 3번 겹친 핏빛 할퀴기",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd-fr-h-claw",
+"path": "docs/design/icon-draft/hidden-a/png/hidden-fr-h-claw.png"
+},
+{
+"file": "hidden-fr-s-fist.png",
+"src": "draft/hidden-a/hidden-fr-s-fist.png",
+"group": "draft-hidden-a",
+"use": "아귀 주먹 — 사신 블록 · shadow/grasping-hands 바닥에서 솟는 굶주린 팔 + custom/fist 주먹 충격",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd-fr-s-fist",
+"path": "docs/design/icon-draft/hidden-a/png/hidden-fr-s-fist.png"
+},
+{
+"file": "hidden-fr-h-frenesi.png",
+"src": "draft/hidden-a/hidden-fr-h-frenesi.png",
+"group": "draft-hidden-a",
+"use": "프레네시 — 호로 해방(광란) · impacts/crit-hit 핏빛 폭발 + melee/double-slash X 베기",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd-fr-h-frenesi",
+"path": "docs/design/icon-draft/hidden-a/png/hidden-fr-h-frenesi.png"
+},
+{
+"file": "hidden-fr-s-heukgwi.png",
+"src": "draft/hidden-a/hidden-fr-s-heukgwi.png",
+"group": "draft-hidden-a",
+"use": "흑귀 — 사신 해방(만해 대흑귀나찰) · backdrop sky·ground + shadow/eclipse 핏빛 일식 + shadow/shadow-flames 검은 귀신불",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd-fr-s-heukgwi",
+"path": "docs/design/icon-draft/hidden-a/png/hidden-fr-s-heukgwi.png"
+},
+{
+"file": "hidden-re-h-moonshot.png",
+"src": "draft/hidden-a/hidden-re-h-moonshot.png",
+"group": "draft-hidden-a",
+"use": "달빛 탄 — 호로 블록 · arcane/arcane-orb 달빛 유리 구슬과 도는 빛 고리",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd-re-h-moonshot",
+"path": "docs/design/icon-draft/hidden-a/png/hidden-re-h-moonshot.png"
+},
+{
+"file": "hidden-re-s-petal.png",
+"src": "draft/hidden-a/hidden-re-s-petal.png",
+"group": "draft-hidden-a",
+"use": "한매 꽃잎 — 사신 블록 · nature/leaf-storm 흰·분홍 매화 꽃잎 회오리",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd-re-s-petal",
+"path": "docs/design/icon-draft/hidden-a/png/hidden-re-s-petal.png"
+},
+{
+"file": "hidden-re-h-ayuno.png",
+"src": "draft/hidden-a/hidden-re-h-ayuno.png",
+"group": "draft-hidden-a",
+"use": "아유노 — 호로 해방(단식) · backdrop sky + weather/clouds 엷은 구름 곁 고요한 보름달",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd-re-h-ayuno",
+"path": "docs/design/icon-draft/hidden-a/png/hidden-re-h-ayuno.png"
+},
+{
+"file": "hidden-re-s-hanmae.png",
+"src": "draft/hidden-a/hidden-re-s-hanmae.png",
+"group": "draft-hidden-a",
+"use": "한매 — 사신 해방(만해 설중매향) · backdrop sky·ground + weather/snow + nature/healing-bloom 눈 속에 피는 홍매",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd-re-s-hanmae",
+"path": "docs/design/icon-draft/hidden-a/png/hidden-re-s-hanmae.png"
+},
+{
+"file": "hidden-st-h-shot.png",
+"src": "draft/hidden-a/hidden-st-h-shot.png",
+"group": "draft-hidden-a",
+"use": "잔잔한 탄 — 호로 블록 · water/water-orb 물 구슬 + water/ripples 잔물결",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd-st-h-shot",
+"path": "docs/design/icon-draft/hidden-a/png/hidden-st-h-shot.png"
+},
+{
+"file": "hidden-st-s-ilseom.png",
+"src": "draft/hidden-a/hidden-st-s-ilseom.png",
+"group": "draft-hidden-a",
+"use": "명경 일섬 — 사신 블록 · melee/sword-slash 은빛 한 줄기 + water/ripples 거울 같은 수면",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd-st-s-ilseom",
+"path": "docs/design/icon-draft/hidden-a/png/hidden-st-s-ilseom.png"
+},
+{
+"file": "hidden-st-h-calma.png",
+"src": "draft/hidden-a/hidden-st-h-calma.png",
+"group": "draft-hidden-a",
+"use": "칼마 — 호로 해방(고요) · backdrop sky + water/drip 물방울 하나 + water/ripples 번지는 동그라미",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd-st-h-calma",
+"path": "docs/design/icon-draft/hidden-a/png/hidden-st-h-calma.png"
+},
+{
+"file": "hidden-st-s-jeongsim.png",
+"src": "draft/hidden-a/hidden-st-s-jeongsim.png",
+"group": "draft-hidden-a",
+"use": "정심 — 사신 해방(만해 명경정심) · pickups/crystal-shard 맑은 수정 + water/ripples 고요한 수면",
+"date": "",
+"quote": "",
+"how": "custom/icon-hd-st-s-jeongsim",
+"path": "docs/design/icon-draft/hidden-a/png/hidden-st-s-jeongsim.png"
+},
+{
 "file": "item-onigiri.png",
 "src": "draft/food/item-onigiri.png",
 "group": "draft-food",
