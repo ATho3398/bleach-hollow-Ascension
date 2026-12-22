@@ -792,7 +792,7 @@ export interface PetRecord {
   factionId: string;
   kind: 'get' | 'take' | 'leave' | 'level' | 'dupGold' | 'upgrade' | 'traitGet' | 'traitEnhance' | 'traitEquip' | 'traitUnequip' | 'skin';
   /** ↑ C.650 (형식 112, GDD 9-4 v6.377): upgrade = 펫 강화(up 축·level 오른 뒤 단계·gold) · traitGet = 공통 특성 얻음(trait 종류·uid·gold, petId 는 그때 본 펫 — 뽑기는 '') ·
-   *  traitEnhance = 공통 특성 강화(uid·level·gold — draw = 뽑기에서 또 나와 오름, gold 는 뽑기 값) · traitEquip/traitUnequip = 끼기·빼기(uid·slot) · skin = 펫 스킨 바꿈(petId = 겉모습 펫, 없애면 '') */
+   *  traitEnhance = 공통 특성 강화(uid·level·gold — 같은 특성 1개도 씀. draw 가 붙은 옛 줄 = C.945 때 뽑기에서 또 나와 저절로 오름) · traitEquip/traitUnequip = 끼기·빼기(uid·slot) · skin = 펫 스킨 바꿈(petId = 겉모습 펫, 없애면 '') */
   petId: string;
   up?: string;
   trait?: string;
@@ -872,7 +872,7 @@ export interface IdleRecord {
 }
 
 /** 상점 구매 1건 (GDD 25-9·9장, 세이브 형식 24): 시각·트랙 종족·품목 id·화폐·가격. 꾸밈 착용 변화는 남기지 않는다 */
-/** 팔기 1건 (GDD 236장 5): itemId = 판 물건(먹이 food-<id> · 소모품 id · 장비 gear:<등급>:<종류> · 특성 trait-<id>), where = 판 상점 */
+/** 팔기 1건 (GDD 236장 5): itemId = 판 물건(먹이 food-<id> · 소모품 id · 장비 gear:<등급>:<종류> · 특성 trait-<id> · 펫 공통 특성 pettrait-<종류>), where = 판 상점 */
 export interface SaleRecord {
   at: number;
   factionId: string;

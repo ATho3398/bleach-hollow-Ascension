@@ -37,6 +37,8 @@ import { confirmDialog } from './confirmDialog';
 import { gachaView } from './gachaView';
 import { showGuide, tileDrawCard } from './guideView';
 import { markGuideDone } from '../engine/tutorial';
+import { petTraitText } from '../inventory';
+import { petTraitArt } from './petTraitPick';
 import { BULK_SELL_GRADES, SELL_GROUPS, SELL_GROUP_NAMES, bulkGradeKeys, bulkPickable, bulkSellSummary, normalTraitKeys, sellTraitOf, sellBulk, sellEntry, sellNeedsConfirm, sellRows, type SellEntry, type SellGroup } from '../sell';
 import { GEAR_GRADE_NAMES } from '../data/gear';
 
@@ -315,8 +317,9 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     }
     if (e.group === 'food') return foodArt(e.key.slice('food-'.length) as FoodId); // 먹이 그림 (C.741) — 팔기 키 = food-<id>
     if (itemArtSrc(e.key)) return consumableArt(e.key); // 소모품 그림 (C.762) — 팔기 키 = 소모품 id
+    if (e.key.startsWith('pettrait-')) return gradeArt(petTraitArt(e.key.slice('pettrait-'.length), faction.id), e.grade ?? 'normal');
     if (e.group === 'trait') return gradeArt(iconArt('i-slot'), e.grade ?? 'normal'); // 특성 = 등급 색 (GDD 5-6)
-    return iconArt( e.group === 'medicine' ? 'i-heal' : e.group === 'battle' ? 'i-practice' : 'i-rare');
+    return iconArt(e.group === 'medicine' ? 'i-heal' : e.group === 'battle' ? 'i-practice' : 'i-rare');
   };
   const doSell = (e: SellEntry, q: number) => {
     const go = () => {
@@ -342,7 +345,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       art: sellArt(e), have: `보유 ${e.count}`,
       qty: { max: e.count, ten: true, maxLabel: '전부' },
       lock: e.lock,
-      ...(trait ? { content: [tierLine(e.single ? detachAt(trait, traitPlus(save.shared.traits, trait.id)) : trait)] } : {}),
+      ...(trait ? { content: [tierLine(e.single ? detachAt(trait, traitPlus(save.shared.traits, trait.id)) : trait)] } : e.key.startsWith('pettrait-') ? { content: [h('p', 'bha-small', petTraitText(e.key.slice('pettrait-'.length), 0, faction.id))] } : {}),
       actions: [{ key: 'sell', variant: 'primary', label: (q) => `${TRADE_CURRENCY_NAME} +${e.unit * q}`, disabled: e.lock !== null, note: e.lock ?? undefined, onClick: (q) => { close(); doSell(e, q); } }],
     });
   };

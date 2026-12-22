@@ -70,8 +70,8 @@ export const ECONOMY = {
     traitTiers: { 1: 60, 2: 27, 3: 11, 4: 2 } as Record<number, number>,
     /** 각인석 뽑기 (C.931, GDD 5-3 v6.649 — 사용자 2026-12-22 "각인석 뽑기 추가", provisional): 1회 값 · 등급 확률(%). 효과 6종은 같은 확률 */
       engraveDraw: { price: 100000, grades: { normal: 70, rare: 22, epic: 7, legendary: 1 } as Record<string, number> },
-    /** 펫 공통 특성 뽑기 (GDD 5-3 — 사용자 2026-12-22 "펫 공통특성도 가챠상점에 추가해. 1뽑 1만원으로"): 1회 값. 종류는 같은 확률, 가진 종류 = 강화 +1, +10 인 종류는 빠짐(provisional) */
-    petTraitDraw: { price: 10000 },
+    /** 펫 공통 특성 뽑기 (GDD 5-3 — 사용자 2026-12-22 "펫 공통특성도 가챠상점에 추가해. 1뽑 1만원으로"): 1회 값 · 티어 확률(%, 티어 안에서는 같은 확률, provisional — 티어별 종류는 pets.common.tierOf). 같은 특성은 개수로 쌓인다 */
+    petTraitDraw: { price: 10000, grades: { normal: 60, rare: 27, epic: 11, legendary: 2 } as Record<string, number> },
     /** 뽑기 종류(품목 kind) → 내는 재화. 'gold' = 골드 · 'jade' = 영옥 — 여기만 바꾸면 값·부족 문구·차감·기록이 따라간다 (C.931) */
     currency: { tileDraw: 'gold', traitDraw: 'gold', engraveDraw: 'gold', petTraitDraw: 'gold' } as Record<string, 'gold' | 'jade'>,
   },

@@ -1,7 +1,8 @@
 // 세이브 형식 번호·형식 이력·읽을 수 있는 최소 형식·세이브 키
 
 /** 세이브 구조를 바꾸면 올린다. 올릴 때는 바로 아래 형식에서 이 형식으로 바꾸는 한 단계(SAVE_MIGRATIONS)를 같이 만들고 테스트한다 (GDD 123장 6, C.198 — 61장 폐기) */
-export const SAVE_FORMAT_VERSION = 150; // C.952 (GDD 5-6 v6.666): shared.traits = 종류 → { n, plus }(중복 보유·강화) · 특성 칸 detachPlus(선택). 변환 = SAVE_MIGRATIONS[149]
+export const SAVE_FORMAT_VERSION = 151; // C.953 (GDD 9-4 v6.667): 펫 공통 특성 남는 개수 shared.pets.spare(종류 → 개수). 150 → 151 변환 SAVE_MIGRATIONS[150](빈 것, 특성·강화·장착 그대로)
+// 이전: SAVE_FORMAT_VERSION = 150; // C.952 (GDD 5-6 v6.666): shared.traits = 종류 → { n, plus }(중복 보유·강화) · 특성 칸 detachPlus(선택). 변환 = SAVE_MIGRATIONS[149]
 // 이전: SAVE_FORMAT_VERSION = 149; // C.950 (GDD 12-4·16-3 v6.664): 못 읽는 쉬는 트랙을 버리지 않고 두는 칸 stranded(선택 필드). 옛 앱이 초월자 트랙을 다시 버리지 못하게 번호를 올린다. 148 → 149 변환 SAVE_MIGRATIONS[148](할 일 없음)
 // 이전: SAVE_FORMAT_VERSION = 148; // C.949 (GDD 11-3 v6.663, 사용자 2026-12-22 히든 칭호 정식 조건): 슬롯 titleCounts(합체로 비워진 기록의 칭호 누계) · 종족이 같이 쓰던 히든 칭호 id 를 종족별로(titles[].titleId) · 런 로그 rankBattles rematch·targetRank·title, runs title, specialRuns title·evade(선택). 147 → 148 변환 SAVE_MIGRATIONS[147]
 // 이전: SAVE_FORMAT_VERSION = 147; // C.947 (GDD 5-2 v6.661): 트랙 weaponSkin(무기 스킨, 기본 null). 146 → 147 변환 SAVE_MIGRATIONS[146](두 트랙 null)

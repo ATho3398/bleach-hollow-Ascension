@@ -217,7 +217,7 @@ describe('가라퐁 구슬 = 뽑은 것 중 가장 높은 티어', () => {
     for (const f of ['hollow', 'shinigami']) for (const [g, b] of Object.entries(GACHA_BALL_TILE_GROUPS)) for (const id of tileDrawGroup(g, f)) expect(gachaBallOf(buy({ tile: id }), f), `${f} ${id}`).toBe(b);
     expect(Object.keys(GACHA_BALL_TILE_GROUPS).sort()).toEqual(Object.keys(BALANCE.provisional.tileDraw.weights).sort());
     expect(gachaBallOf(buy({}), 'hollow')).toBeNull();
-    expect(gachaBallOf({ id: 'gacha-pet-trait' } as never, 'hollow')).toBe(1); // 펫 공통 특성 = 티어 없음 → 흰 구슬
+    for (const [kind, ball] of [['flat:atk', 1], ['stat:atk', 2], ['heal', 3], ['revive', 4]] as const) expect(gachaBallOf({ id: 'gacha-pet-trait', petTrait: { kind } } as never, 'hollow')).toBe(ball); // 펫 공통 특성 = 티어
     expect(gachaBall([], 'hollow')).toBeNull();
     expect(gachaBall([buy({ trait: 'sharpen' }), buy({ trait: 'endless' }), buy({ trait: 'vital' })], 'hollow')).toBe(4);
   });

@@ -25,6 +25,7 @@ import { gachaFxReduced, playGachaFx, preloadGachaFx } from './gachaFx';
 import { showGuide, tileDrawCard } from './guideView';
 import { petTraitArt } from './petTraitPick';
 import { rewardItemOf } from './rewardItems';
+import { petTraitTier } from '../engine/pet';
 import { petTraitName, petTraitText } from '../inventory';
 
 export interface GachaViewHandlers {
@@ -194,7 +195,7 @@ export function gachaView(dev: Device, faction: FactionConfig, save: SaveData, h
       if (x.engrave) { const it = rewardItemOf(faction, save, { kind: 'engrave', id: x.engrave, n: 1 }); return { ...it, key: `${it.key}#${i}`, count: null, grade: parseEngraveId(x.engrave)!.grade }; }
       if (x.petTrait) {
         const p = x.petTrait;
-        return { key: `petTrait:${p.kind}#${i}`, name: petTraitName(p.kind, faction.id), art: () => petTraitArt(p.kind, faction.id), count: null, badge: p.isNew ? '새로' : `+${p.plus}`, kind: '펫 공통 특성', effect: petTraitText(p.kind, p.plus, faction.id), have: p.isNew ? '새로 얻었습니다' : `강화 +${p.plus}` };
+        return { key: `petTrait:${p.kind}#${i}`, name: petTraitName(p.kind, faction.id), art: () => petTraitArt(p.kind, faction.id), count: null, grade: petTraitTier(p.kind), badge: p.isNew ? '새로' : `${p.count}개`, kind: '펫 공통 특성', effect: petTraitText(p.kind, 0, faction.id), have: `보유 ${p.count}개` };
       }
       const t = x.trait ? getDetachTrait(x.trait) : undefined;
       return { key: `trait:${x.trait ?? i}#${i}`, name: t?.name ?? x.detail, art: () => iconArt('i-slot'), count: null, kind: t ? `${GEAR_GRADE_NAMES[tierGrade(t.tier)]} 특성` : '특성', effect: t ? detachEffectText(t) : x.detail, have: '보유', ...(t ? { grade: tierGrade(t.tier) } : {}) };

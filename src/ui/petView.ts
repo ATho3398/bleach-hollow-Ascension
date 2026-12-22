@@ -115,7 +115,7 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
     b.setAttribute('aria-label', `공통 특성 ${i + 1}: ${t ? `${petTraitName(t.kind, faction.id)} +${t.plus}` : '비어 있음'}`);
     b.onclick = () => {
       if (locked) return fail(locked);
-      openTraitPick(faction, save, id, i, { again, leave: () => close(), fail });
+      openTraitPick(faction, save, id, i, { saved: changed, again, leave: () => close(), fail });
     };
     slots.append(b);
   }

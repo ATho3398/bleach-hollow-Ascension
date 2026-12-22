@@ -5,6 +5,7 @@ import { BALANCE } from '../config/balance';
 import { getPet, isPetId, petPoolOf, PET_BUFF_KINDS, PET_PULSE_KINDS, type PetUniqueKind } from '../data/pets';
 import { PLAYER_ELEMENT_IDS } from '../data/elements';
 import { STAT_IDS, type Stats } from '../data/schema';
+import type { GearGrade } from '../data/gear';
 import type { CombatParams } from './combat/combat';
 
 const PX = BALANCE.provisional.pets;
@@ -35,18 +36,24 @@ export function petUniqTracks(id: string): number {
 export const petUpMax = (k: PetUpKey): number => PX.upgrade[k].max;
 
 /** 공통 특성 종류 무리 (balance common.kinds 키) */
-export type PetTraitGroup = 'elem' | 'stat' | 'heal' | 'taken' | 'revive';
+export type PetTraitGroup = 'elem' | 'stat' | 'heal' | 'taken' | 'revive' | 'flat';
 /** 공통 특성 능력치 (공격속도·블록속도 제외 — 사용자 2026-12-05) */
 export const PET_TRAIT_STATS = ['hp', 'atk', 'int', 'def', 'spr'] as const;
-/** 공통 특성 종류 id: 'elem:<속성>' · 'stat:<능력치>' · 'heal' · 'taken' · 'revive' (데이터 주도 — 속성 목록은 elements.json 의 내 속성) */
+/** 공통 특성 종류 id: 'elem:<속성>' · 'stat:<능력치>'(+%) · 'heal' · 'taken' · 'revive' · 'flat:<능력치>'(고정값 — 노말) (데이터 주도 — 속성 목록은 elements.json 의 내 속성) */
 export const PET_TRAIT_KINDS: readonly string[] = [
   ...PLAYER_ELEMENT_IDS.map((e) => `elem:${e}`),
   ...PET_TRAIT_STATS.map((k) => `stat:${k}`),
   'heal', 'taken', 'revive',
+  ...PET_TRAIT_STATS.map((k) => `flat:${k}`),
 ];
 export function petTraitGroup(kind: string): PetTraitGroup {
-  return kind.startsWith('elem:') ? 'elem' : kind.startsWith('stat:') ? 'stat' : (kind as PetTraitGroup);
+  return kind.startsWith('elem:') ? 'elem' : kind.startsWith('stat:') ? 'stat' : kind.startsWith('flat:') ? 'flat' : (kind as PetTraitGroup);
 }
+/** 공통 특성 티어 (GDD 9-4, 사용자 2026-12-22 — 장비 등급 이름·색을 같이 쓴다): 무리 → 티어는 balance common.tierOf */
+export const petTraitTier = (kind: string): GearGrade => PX.common.tierOf[petTraitGroup(kind)];
+/** 그 티어의 종류 전부 (티어 안에서는 같은 확률) */
+export const petTraitsOfTier = (tier: string): string[] => PET_TRAIT_KINDS.filter((k) => petTraitTier(k) === tier);
+
 /** 한 펫에 하나만 낄 수 있는 종류 (부활 — 사용자 "1개만 착용 가능") */
 export const PET_TRAIT_UNIQUE_GROUPS: readonly PetTraitGroup[] = ['revive'];
 
@@ -111,6 +118,8 @@ export interface PetState {
   gifted: boolean;
   /** 가진 공통 특성 (C.650 — 모든 펫이 공유하는 풀) */
   traits: PetTraitItem[];
+  /** 남는 공통 특성: 종류 → 개수. 본체(traits)를 가진 채 또 얻은 것 — 강화 재료·판매용 (GDD 9-4, 사용자 2026-12-22 "재료가 같은 특성 이랑 골드") */
+  spare: Record<string, number>;
   /** 다음 공통 특성 uid 번호 */
   traitSeq: number;
   /** 펫 스킨 (GDD 5절 v6.377): 1번째 칸 펫의 겉모습으로 쓸 가진 펫 id. null = 그 펫 그대로 — 능력은 안 바뀐다 */
@@ -132,7 +141,7 @@ export interface PetCarry {
 }
 
 export function newPetState(): PetState {
-  return { owned: {}, active: null, active2: null, gifted: false, traits: [], traitSeq: 0, skin: null };
+  return { owned: {}, active: null, active2: null, gifted: false, traits: [], spare: {}, traitSeq: 0, skin: null };
 }
 
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -147,6 +156,8 @@ export function sanitizePets(raw: unknown): PetState {
     if (!isRec(t) || typeof t.uid !== 'string' || typeof t.kind !== 'string' || !PET_TRAIT_KINDS.includes(t.kind) || traits.some((x) => x.uid === t.uid)) continue;
     traits.push({ uid: t.uid, kind: t.kind, plus: Math.min(PX.common.maxPlus, nonNeg(t.plus)) });
   }
+  const spare: Record<string, number> = {}; // 옛 세이브엔 없음 = 빈 것
+  if (isRec(r.spare)) for (const k of PET_TRAIT_KINDS) { const n = nonNeg(r.spare[k]); if (n > 0) spare[k] = n; }
   const used = new Set<string>();
   const owned: Record<string, OwnedPet> = {};
   if (isRec(r.owned)) for (const [id, v] of Object.entries(r.owned)) {
@@ -167,7 +178,7 @@ export function sanitizePets(raw: unknown): PetState {
   const active2 = typeof r.active2 === 'string' && owned[r.active2] && r.active2 !== active ? r.active2 : null;
   const skin = typeof r.skin === 'string' && owned[r.skin] ? r.skin : null;
   const seq = Math.max(nonNeg(r.traitSeq), ...traits.map((t) => Number(t.uid.replace(/^pt/, '')) + 1).filter((n) => Number.isFinite(n)));
-  return { owned, active, active2, gifted: r.gifted === true, traits, traitSeq: seq, skin };
+  return { owned, active, active2, gifted: r.gifted === true, traits, spare, traitSeq: seq, skin };
 }
 
 /** 바퀴 누계 → 친밀도 1~5 */
@@ -247,16 +258,17 @@ export function petBuffOf(pet: PetCarry | null | undefined): PetBuffSpec | null 
   return { petId: pet.id, kind: n.kind, value: n.value, every: n.every, duration: pulse ? 0 : n.duration, first: PX.uniqueFirstSeconds, ...(pulse ? { cap: n.cap } : {}) };
 }
 
-/** 전투 공통 특성 합 (C.650): 1번째 칸 펫에 낀 것만. elem = 속성 → 피해 +비율 · stat = 능력치 → +비율 · heal 회복력 + · taken 받는 피해 − · revive 부활 체력(없으면 null) · healItems 회복 소모품 추가 수 */
-export interface PetTraitSum { elem: Record<string, number>; stat: Record<string, number>; heal: number; taken: number; revive: number | null; healItems: number }
+/** 전투 공통 특성 합 (C.650): 1번째 칸 펫에 낀 것만. elem = 속성 → 피해 +비율 · stat = 능력치 → +비율 · flat = 능력치 → +고정값 · heal 회복력 + · taken 받는 피해 − · revive 부활 체력(없으면 null) · healItems 회복 소모품 추가 수 */
+export interface PetTraitSum { elem: Record<string, number>; stat: Record<string, number>; flat: Record<string, number>; heal: number; taken: number; revive: number | null; healItems: number }
 export function petTraitSum(pet: Pick<PetCarry, 'traits'> | null | undefined): PetTraitSum {
-  const out: PetTraitSum = { elem: {}, stat: {}, heal: 0, taken: 0, revive: null, healItems: 0 };
+  const out: PetTraitSum = { elem: {}, stat: {}, flat: {}, heal: 0, taken: 0, revive: null, healItems: 0 };
   for (const t of pet?.traits ?? []) {
     if (!PET_TRAIT_KINDS.includes(t.kind)) continue;
     const v = petTraitValue(t.kind, t.plus);
     const g = petTraitGroup(t.kind);
     if (g === 'elem') { const e = t.kind.slice(5); out.elem[e] = (out.elem[e] ?? 0) + v; }
     else if (g === 'stat') { const k = t.kind.slice(5); out.stat[k] = (out.stat[k] ?? 0) + v; }
+    else if (g === 'flat') { const k = t.kind.slice(5); out.flat[k] = (out.flat[k] ?? 0) + v; }
     else if (g === 'heal') { out.heal += v; out.healItems += petHealItemsOf(t.plus); }
     else if (g === 'taken') out.taken += v;
     else if (g === 'revive') out.revive = Math.max(out.revive ?? 0, v);
@@ -306,38 +318,55 @@ export function addPetTrait(state: PetState, kind: string): string | null {
   return uid;
 }
 
-/** 공통 특성 강화 +1 (최대면 false) */
-export function enhancePetTrait(state: PetState, uid: string): boolean {
-  const t = state.traits.find((x) => x.uid === uid);
-  if (!t || t.plus >= PX.common.maxPlus) return false;
-  t.plus++;
-  return true;
-}
+/** 장착도 강화도 안 한 본체인가 (재료·판매로 나가도 되는 것) */
+const isLoose = (state: Pick<PetState, 'traits' | 'owned'>, t: PetTraitItem): boolean => t.plus === 0 && !Object.values(state.owned).some((o) => (o.slots ?? []).includes(t.uid));
 
 /** 그 종류의 가장 높은 강화 특성 (같은 종류를 여럿 산 옛 세이브도 있다). 안 가졌으면 undefined */
 export function bestPetTrait(state: Pick<PetState, 'traits'>, kind: string): PetTraitItem | undefined {
   return state.traits.filter((t) => t.kind === kind).reduce<PetTraitItem | undefined>((a, t) => (a && a.plus >= t.plus ? a : t), undefined);
 }
 
-/** 공통 특성 뽑기 풀: 최대 강화가 아닌 종류 (안 가진 것 포함) */
-export function petTraitDrawPool(state: Pick<PetState, 'traits'>): string[] {
-  return PET_TRAIT_KINDS.filter((k) => (bestPetTrait(state, k)?.plus ?? -1) < PX.common.maxPlus);
-}
+/** 가진 수 = 본체 + 남는 것 */
+export const petTraitCount = (state: Pick<PetState, 'traits' | 'spare'>, kind: string): number => state.traits.filter((t) => t.kind === kind).length + (state.spare[kind] ?? 0);
 
-/** 전부 최대 강화가 될 때까지 남은 뽑기 수 (안 가진 종류 = 얻기 1번 + 강화) */
-export function petTraitDrawsLeft(state: Pick<PetState, 'traits'>): number {
-  return PET_TRAIT_KINDS.reduce((n, k) => n + PX.common.maxPlus - (bestPetTrait(state, k)?.plus ?? -1), 0);
-}
-
-/** 공통 특성 뽑기 1번: 풀에서 같은 확률. 처음 = 얻음, 가진 종류 = 그 특성 강화 +1. 풀이 비었으면 null */
-export function drawPetTrait(state: PetState, rand: () => number): { kind: string; uid: string; plus: number; isNew: boolean } | null {
-  const pool = petTraitDrawPool(state);
-  const kind = pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))];
-  if (!kind) return null;
+/** 뽑은 특성 받기: 처음이면 본체(+0), 이미 있으면 남는 것 +1 (저절로 강화되지 않는다) */
+export function gainPetTrait(state: PetState, kind: string): { kind: string; uid: string; isNew: boolean; count: number } | null {
   const cur = bestPetTrait(state, kind);
-  if (!cur) return { kind, uid: addPetTrait(state, kind)!, plus: 0, isNew: true };
-  enhancePetTrait(state, cur.uid);
-  return { kind, uid: cur.uid, plus: cur.plus, isNew: false };
+  const uid = cur?.uid ?? addPetTrait(state, kind);
+  if (!uid) return null;
+  if (cur) state.spare[kind] = (state.spare[kind] ?? 0) + 1;
+  return { kind, uid, isNew: !cur, count: petTraitCount(state, kind) };
+}
+
+/** 이 본체를 강화할 때 쓸 수 있는 같은 특성 수: 남는 것 + 장착·강화하지 않은 다른 본체(옛 세이브) — 강화하는 본체 자신은 안 센다 */
+export function petTraitMaterials(state: Pick<PetState, 'traits' | 'owned' | 'spare'>, uid: string): number {
+  const t = state.traits.find((x) => x.uid === uid);
+  return t ? (state.spare[t.kind] ?? 0) + state.traits.filter((x) => x.kind === t.kind && x.uid !== uid && isLoose(state, x)).length : 0;
+}
+
+/** 팔 수 있는 수: 남는 것 + 장착·강화하지 않은 본체 */
+export const petTraitSellable = (state: Pick<PetState, 'traits' | 'owned' | 'spare'>, kind: string): number =>
+  (state.spare[kind] ?? 0) + state.traits.filter((x) => x.kind === kind && isLoose(state, x)).length;
+
+/** n개 빼기: 남는 것부터, 모자라면 장착·강화하지 않은 본체 (keep 본체는 남긴다). 모자라면 아무것도 안 하고 false */
+export function takePetTraits(state: PetState, kind: string, n: number, keep?: string): boolean {
+  const loose = state.traits.filter((x) => x.kind === kind && x.uid !== keep && isLoose(state, x));
+  const spare = state.spare[kind] ?? 0;
+  if (n < 1 || spare + loose.length < n) return false;
+  const fromSpare = Math.min(spare, n);
+  if (spare > fromSpare) state.spare[kind] = spare - fromSpare;
+  else delete state.spare[kind];
+  const gone = new Set(loose.slice(0, n - fromSpare).map((x) => x.uid));
+  if (gone.size > 0) state.traits = state.traits.filter((x) => !gone.has(x.uid));
+  return true;
+}
+
+/** 공통 특성 강화 +1: 같은 특성 enhanceSame 개를 쓴다 (최대·재료 부족이면 false) */
+export function enhancePetTrait(state: PetState, uid: string): boolean {
+  const t = state.traits.find((x) => x.uid === uid);
+  if (!t || t.plus >= PX.common.maxPlus || !takePetTraits(state, t.kind, PX.common.enhanceSame, uid)) return false;
+  t.plus++;
+  return true;
 }
 
 /** 이 특성을 낀 펫 (없으면 null) */
@@ -426,7 +455,7 @@ export function petAllowed(id: string | null | undefined, factionPets: readonly 
   return typeof id === 'string' && isPetId(id) && factionPets.includes(id);
 }
 
-/** 전투 params 에 펫을 싣는다 (C.650 — 모든 전투가 이 함수 하나로): 펫 공격(1·2번째 칸) · 1번째 칸 고유 특성 버프 · 공통 특성(능력치 +% 는 지금 능력치에 곱함, 나머지는 petTraits).
+/** 전투 params 에 펫을 싣는다 (C.650 — 모든 전투가 이 함수 하나로): 펫 공격(1·2번째 칸) · 1번째 칸 고유 특성 버프 · 공통 특성(능력치 +% 는 지금 능력치에 곱함, 고정값은 더함, 나머지는 petTraits).
  *  장비·진화 뒤에 부른다(능력치 % = 장비 더한 값의 %). 펫이 없으면 전부 비운다 */
 export function applyPetsToParams(
   params: Partial<CombatParams>,
@@ -439,10 +468,11 @@ export function applyPetsToParams(
   const sum = pet && getPet(pet.id) ? petTraitSum(pet) : null;
   const has = sum && (sum.heal > 0 || sum.taken > 0 || sum.revive !== null || Object.keys(sum.elem).length > 0);
   params.petTraits = has ? sum : null;
-  if (sum && Object.keys(sum.stat).length > 0) {
+  if (sum && Object.keys(sum.stat).length + Object.keys(sum.flat).length > 0) {
     const r = params.playerRefStat ?? BALANCE.provisional.stats.tierTotals[0]! / STAT_IDS.length; // 없으면 combat 기본값(1단계 기준 몸)과 같은 식
     const st: Stats = { ...(params.playerStats ?? { hp: r, atk: r, int: r, def: r, spr: r, aspd: r, bspd: r }) };
     for (const [k, v] of Object.entries(sum.stat)) if (k in st) st[k as keyof Stats] *= 1 + v;
+    for (const [k, v] of Object.entries(sum.flat)) if (k in st) st[k as keyof Stats] += v; // 고정값은 % 뒤에 더한다 (서로 안 곱함)
     params.playerStats = st;
   }
 }

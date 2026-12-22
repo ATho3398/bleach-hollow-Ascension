@@ -9,9 +9,9 @@ import type { FactionConfig } from './engine/faction';
 import { sureMinTier, sureText, weightOdds } from './engine/gachaTier';
 import { fixParticles } from './engine/josa';
 import { DETACH_TIERS, DETACH_TRAITS, detachEffectText, detachOfTier, getDetachTrait, tierGrade } from './engine/traitShop';
-import { bestPetTrait, PET_TRAIT_KINDS, petTraitDrawPool, petTraitDrawsLeft } from './engine/pet';
+import { PET_TRAIT_KINDS, petTraitsOfTier, petTraitTier } from './engine/pet';
 import { ENGRAVE_EFFECTS, engraveId, parseEngraveId } from './engine/weapon';
-import { petTraitName } from './inventory';
+import { petTraitBrief, petTraitName } from './inventory';
 import type { SaveData } from './game';
 import { buyShopItem, goldRows, shortText, tileDrawGroup, tileDrawOdds, wallet, type BuyResult, type ShopCurrency } from './shop';
 import { engraveEffectText } from './weapon';
@@ -36,10 +36,7 @@ export interface GachaDrawState {
 export function gachaDrawState(save: SaveData, faction: FactionConfig, id: string, want: number, nowMs: number = Date.now()): GachaDrawState {
   const row = goldRows(save, faction, nowMs).find((r) => r.id === id);
   if (!row) return { want, n: want, unit: null, total: null, reason: '지금은 살 수 없는 품목입니다' };
-  // 남은 것이 버튼 횟수보다 적은 뽑기(펫 특성)는 남은 수만큼만 뽑고 그만큼만 낸다 (C.921). 탈착 특성은 중복으로 나와 늘 n회
-  const kind = getGoldItem(id)?.kind;
-  const left = kind === 'petTraitDraw' ? petTraitDrawsLeft(save.shared.pets) : Infinity;
-  const n = Math.max(1, Math.min(want, left));
+  const n = want; // 모든 뽑기가 중복으로 나와 늘 버튼 횟수만큼
   const unit = row.price;
   const total = unit === null ? null : unit * n;
   const cur = row.currency; // 뽑기마다 balance gacha.currency (C.931)
@@ -117,19 +114,26 @@ export function gachaOdds(save: Pick<SaveData, 'shared' | 'factionId' | 'tiles'>
       ];
     }
     case 'petTraitDraw': {
-      const pool = petTraitDrawPool(save.shared.pets);
-      return [{ title: '펫 공통 특성', rows: PET_TRAIT_KINDS.map((k) => {
-        const best = bestPetTrait(save.shared.pets, k);
-        return { name: `${petTraitName(k, fid)}${best ? ` +${best.plus}` : ''}`, p: pool.includes(k) ? 1 / pool.length : 0 };
-      }), note: `가진 특성이 나오면 강화 +1 · +${BALANCE.provisional.pets.common.maxPlus} 특성은 나오지 않습니다` }];
+      const w = BALANCE.provisional.gacha.petTraitDraw.grades;
+      const sum = GEAR_GRADES.reduce((a, g) => a + (w[g] ?? 0), 0);
+      return GEAR_GRADES.filter((g) => (w[g] ?? 0) > 0).map((g, i) => {
+        const kinds = petTraitsOfTier(g);
+        const p = w[g]! / sum;
+        return {
+          title: `${GEAR_GRADE_NAMES[g]} ${oddsText(p)}`, grade: g,
+          rows: kinds.map((k) => ({ name: `${petTraitName(k, fid)} · ${petTraitBrief(k, 0, fid)}`, p: p / kinds.length, grade: g })),
+          ...(i === 0 ? { note: '같은 특성은 쌓여서 강화 재료가 됩니다 · ' + sureRare() } : {}),
+        };
+      });
     }
     default: return [];
   }
 }
 
-/** 뽑은 것 하나의 구슬 티어 (GDD 5-3, 사용자 2026-12-22): 특성 = 티어 · 각인석 = 등급 · 타일 = 묶음 · 그 밖 = 뽑기 종류의 ball. 못 정하면 null(빨강 구슬) */
-export function gachaBallOf(r: Pick<BuyResult & { ok: true }, 'id' | 'trait' | 'engrave' | 'tile'>, factionId: string): GachaBall | null {
+/** 뽑은 것 하나의 구슬 티어 (GDD 5-3, 사용자 2026-12-22): 특성 = 티어 · 각인석 = 등급 · 펫 특성 = 티어 · 타일 = 묶음 · 그 밖 = 뽑기 종류의 ball. 못 정하면 null(빨강 구슬) */
+export function gachaBallOf(r: Pick<BuyResult & { ok: true }, 'id' | 'trait' | 'engrave' | 'tile' | 'petTrait'>, factionId: string): GachaBall | null {
   if (r.trait) return getDetachTrait(r.trait)?.tier ?? null;
+  if (r.petTrait) return GACHA_BALL_GRADES[petTraitTier(r.petTrait.kind)] ?? null;
   if (r.engrave) return GACHA_BALL_GRADES[parseEngraveId(r.engrave)?.grade ?? ''] ?? null;
   if (r.tile) {
     const g = Object.keys(GACHA_BALL_TILE_GROUPS).find((x) => tileDrawGroup(x, factionId).includes(r.tile!));
@@ -139,7 +143,7 @@ export function gachaBallOf(r: Pick<BuyResult & { ok: true }, 'id' | 'trait' | '
 }
 
 /** 뽑은 결과 전체의 구슬 = 가장 높은 티어 (10회도 구슬 하나 — "10개 중 가장 좋은 티어 기준으로") */
-export function gachaBall(results: readonly Pick<BuyResult & { ok: true }, 'id' | 'trait' | 'engrave' | 'tile'>[], factionId: string): GachaBall | null {
+export function gachaBall(results: readonly Pick<BuyResult & { ok: true }, 'id' | 'trait' | 'engrave' | 'tile' | 'petTrait'>[], factionId: string): GachaBall | null {
   return results.reduce<GachaBall | null>((best, r) => {
     const b = gachaBallOf(r, factionId);
     return b !== null && (best === null || b > best) ? b : best;
@@ -152,7 +156,7 @@ export function gachaLine(save: Pick<SaveData, 'shared' | 'factionId' | 'tiles'>
     case 'tileDraw': return `모험 타일 · ${Object.keys(tileDrawOdds(save.factionId, false)).map((g) => TILE_DRAW_GROUP_NAMES[g] ?? g).join('·')}`;
     case 'traitDraw': return `탈착 특성 ${DETACH_TRAITS.length}종 · ${DETACH_TIERS.map((t) => GEAR_GRADE_NAMES[tierGrade(t)]).join('·')}`;
     case 'engraveDraw': return `${GEAR_GRADES.filter((g) => (BALANCE.provisional.gacha.engraveDraw.grades[g] ?? 0) > 0).map((g) => GEAR_GRADE_NAMES[g]).join('·')} · 효과 ${ENGRAVE_EFFECTS.length}종`;
-    case 'petTraitDraw': return `펫 공통 특성 ${PET_TRAIT_KINDS.length}종 · 가진 특성은 강화 +1`;
+    case 'petTraitDraw': return `펫 공통 특성 ${PET_TRAIT_KINDS.length}종 · 같은 특성은 강화 재료`;
     default: return '';
   }
 }

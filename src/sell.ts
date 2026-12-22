@@ -9,8 +9,9 @@ import { FOOD_IDS, type FactionConfig, type FoodId } from './engine/faction';
 import { foodTypeOf } from './engine/foodPref';
 import { equippedSlotOf, sellGearItem, sellGold } from './engine/gear';
 import { detachedOf, detachName, getDetachTrait, ownedTraits, tierGrade, traitSellPrice, type DetachTraitDef } from './engine/traitShop';
+import { petTraitSellable, petTraitTier, PET_TRAIT_KINDS, takePetTraits } from './engine/pet';
 import type { SaveData } from './game';
-import { BATTLE_ITEM_IDS, CONSUMABLE_IDS, consumableName, gearName, sortedGear } from './inventory';
+import { BATTLE_ITEM_IDS, CONSUMABLE_IDS, consumableName, gearName, petTraitName, sortedGear } from './inventory';
 import { consumableGroupOf, shopBuyPrice } from './shop';
 import { SORTIE_IDS } from './engine/sortie';
 
@@ -23,7 +24,7 @@ export const SELL_GROUP_NAMES: Record<SellGroup, string> = { all: '전부', food
 
 /** 팔 수 있는 것 한 줄 */
 export interface SellEntry {
-  /** 팔기 키: food-<id> · 소모품 id · gear:<uid> · trait-<id>(남는 특성) · traitbody-<id>(강화한 본체) */
+  /** 팔기 키: food-<id> · 소모품 id · gear:<uid> · trait-<id>(남는 특성) · traitbody-<id>(강화한 본체) · pettrait-<종류>(펫 공통 특성) */
   key: string;
   group: Exclude<SellGroup, 'all'>;
   name: string;
@@ -31,7 +32,7 @@ export interface SellEntry {
   count: number;
   /** 한 개 값(골드) */
   unit: number;
-  /** 장비 등급 (그림 색) */
+  /** 장비 등급 · 펫 공통 특성 티어 (그림 색 · 일괄 판매 체크칸) */
   grade?: string;
   /** 강화한 특성 본체 — 하나씩만 판다(일괄 판매로 못 고름) */
   single?: boolean;
@@ -92,14 +93,21 @@ export function sellRows(save: SaveData, faction: FactionConfig): SellEntry[] {
     if (spare > 0) out.push({ key: `trait-${id}`, group: 'trait', name: t.name, count: spare, unit: traitSellPrice(t), grade: tierGrade(t.tier), lock: null });
     if (plus > 0 && !worn.has(id)) out.push({ key: `traitbody-${id}`, group: 'trait', name: detachName(t, plus), count: 1, unit: traitSellPrice(t, plus), grade: tierGrade(t.tier), lock: null, single: true });
   }
+  for (const k of PET_TRAIT_KINDS) { // 펫 공통 특성: 장착·강화한 것 빼고 (GDD 9-4)
+    const n = petTraitSellable(save.shared.pets, k);
+    if (n > 0) out.push({ key: `pettrait-${k}`, group: 'trait', name: petTraitName(k, faction.id), count: n, unit: BALANCE.provisional.pets.common.sell[petTraitTier(k)]!, grade: petTraitTier(k), lock: null });
+  }
   return out;
 }
+
+/** 노말 펫 공통 특성 한꺼번에 팔 때의 줄들 (고르기 창 [노멀 전부 판매]) */
+export const normalPetTraitRows = (save: SaveData, faction: FactionConfig): SellEntry[] => sellRows(save, faction).filter((e) => e.key.startsWith('pettrait-') && e.grade === 'normal');
 
 /** 확인 창이 필요한 판매 (GDD 236장 4): 합계가 confirmAt 이상 · 특식 · 희귀 이상 장비 */
 export function sellNeedsConfirm(e: SellEntry, count: number): boolean {
   if (e.unit * count >= SL.confirmAt) return true;
   if (e.key.startsWith('food-') && foodTypeOf(e.key.slice(5) as FoodId) === 'special') return true;
-  return e.group === 'equipment' && e.grade !== undefined && e.grade !== 'normal';
+  return e.grade !== undefined && e.grade !== 'normal';
 }
 
 export type SellResult = { ok: true; gold: number; count: number } | { ok: false; reason: string };
@@ -126,6 +134,8 @@ function sellOne(save: SaveData, e: SellEntry | undefined, count: number, where:
     if (got === null || !it) return { ok: false, reason: '판매할 수 없는 장비입니다' };
     gold = got;
     logId = `gear:${it.grade}:${it.kind}`;
+  } else if (key.startsWith('pettrait-')) {
+    if (!takePetTraits(save.shared.pets, key.slice(9), n)) return { ok: false, reason: '판매할 수 없는 특성입니다' };
   } else if (e.group === 'trait') {
     const id = sellTraitOf(key)!.id;
     const s = save.shared.traits[id]!;

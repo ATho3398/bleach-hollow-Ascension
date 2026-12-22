@@ -49,12 +49,13 @@ export const ITEMS = {
      *  수치 = base + step × 강화. elem = 그 속성 내 공격 피해 +% (속성마다 1종) · stat = 그 능력치 +% (체력·힘·지능·방어·정신력, 속도 2종 제외) ·
      *  heal = 회복력 +%(전투 소모품·펫 회복·걷기 회복 물건) + healItemEvery 강화마다 회복 소모품 1개 더 쓸 수 있음(전투당·바퀴당·미로 횟수) ·
      *  taken = 받는 피해 −% · revive = 전투마다 1회 쓰러질 때 최대 체력 × % 로 일어남(한 펫에 1개만).
-     *  얻기 = 뽑기 상점 펫 특성 뽑기(gacha.petTraitDraw) · 강화 비용 골드 enhanceBase + enhanceStep × 지금 강화. 공통 특성은 첫 번째 칸 펫 것만 듣는다 */
+     *  얻기 = 뽑기 상점 펫 특성 뽑기(gacha.petTraitDraw) · 강화 = 같은 특성 enhanceSame 개 + 골드 enhanceBase + enhanceStep × 지금 강화(= 5,000 × 다음 단계, 실패 없음) · flat = 그 능력치 +고정값(노말) · tierOf = 무리 → 티어 · sell = 티어별 판매 골드(뽑기 값보다 싸다). 공통 특성은 첫 번째 칸 펫 것만 듣는다 */
     common: {
       slots: 3,
       maxPlus: 10,
-      enhanceBase: 2000,
-      enhanceStep: 1000,
+      enhanceBase: 5000,
+      enhanceStep: 5000,
+      enhanceSame: 1,
       healItemEvery: 5,
       kinds: {
         elem: { base: 0.05, step: 0.015 },
@@ -62,7 +63,10 @@ export const ITEMS = {
         heal: { base: 0.1, step: 0.03 },
         taken: { base: 0.03, step: 0.007 },
         revive: { base: 0.15, step: 0.025 },
-      } as Record<'elem' | 'stat' | 'heal' | 'taken' | 'revive', { base: number; step: number }>,
+        flat: { base: 3, step: 1 },
+      } as Record<'elem' | 'stat' | 'heal' | 'taken' | 'revive' | 'flat', { base: number; step: number }>,
+      tierOf: { flat: 'normal', stat: 'rare', elem: 'rare', heal: 'epic', taken: 'epic', revive: 'legendary' } as Record<'elem' | 'stat' | 'heal' | 'taken' | 'revive' | 'flat', 'normal' | 'rare' | 'epic' | 'legendary'>,
+      sell: { normal: 300, rare: 1500, epic: 4000, legendary: 15000 } as Record<string, number>,
     },
   },
   /** 장비 (GDD 9-1 v6.384 장비 개편 1차, C.657 provisional). 칸 = 방어구·장신구 1·2·3 (무기 = 고유 무기 provisional.weapon, 신발 삭제).

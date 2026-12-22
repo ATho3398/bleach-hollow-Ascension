@@ -19,7 +19,7 @@ import type { FactionConfig } from './engine/faction';
 import { CARE_STATUS_NAMES, dayKey } from './engine/nest';
 import { addFood } from './engine/food';
 import { foodEffectText } from './foodText';
-import { drawPetTrait, grantPet, PET_TRAIT_KINDS, petTraitDrawPool, pickNewPet } from './engine/pet';
+import { gainPetTrait, grantPet, PET_TRAIT_KINDS, petTraitsOfTier, pickNewPet } from './engine/pet';
 import { petTraitName } from './inventory';
 import { gearFull, grantGear, rollGear, rollGrade, type GearRoll } from './engine/gear';
 import { rollOdds, weightOdds } from './engine/gachaTier';
@@ -75,7 +75,7 @@ export interface ShopRow {
 }
 
 /** 펫 공통 특성 뽑기 결과 1개 (plus = 뽑은 뒤 강화) */
-export type PetTraitDrawn = NonNullable<ReturnType<typeof drawPetTrait>>;
+export type PetTraitDrawn = NonNullable<ReturnType<typeof gainPetTrait>>;
 export type BuyResult = { ok: true; id: string; price: number; currency: ShopCurrency; detail: string; tile?: string; firstDraw?: boolean; /** 특성 뽑기로 얻은 특성 id (뽑기 결과 창) */ trait?: string; petTrait?: PetTraitDrawn; /** 각인석 뽑기로 얻은 각인석 id (C.931) */ engrave?: string } | { ok: false; reason: string };
 
 export const wallet = (save: Pick<SaveData, 'shared'>, c: ShopCurrency): number => (c === 'gold' ? save.shared.tradeCoins : save.shared.jade);
@@ -211,7 +211,7 @@ function goldEffect(item: GoldItemDef, kitFaction: FactionConfig): string {
     case 'evReset': return evItemEffectText(item.id, faction.id);
     case 'traitDraw': return `아직 없는 특성 1개 · ${DETACH_TIERS.map((t) => `${GEAR_GRADE_NAMES[tierGrade(t)]} ${BALANCE.provisional.gacha.traitTiers[t]}%`).join(' · ')}`;
     case 'engraveDraw': return `각인석 1개 · 효과 ${ENGRAVE_EFFECTS.length}종 중 같은 확률`;
-    case 'petTraitDraw': return `펫 공통 특성 1개 무작위 (${PET_TRAIT_KINDS.length}종 중 같은 확률) · 가진 특성은 강화 +1`;
+    case 'petTraitDraw': return `펫 공통 특성 1개 무작위 (${PET_TRAIT_KINDS.length}종) · 같은 특성은 강화 재료`;
   }
 }
 
@@ -263,8 +263,8 @@ function goldBlock(save: SaveData, item: GoldItemDef, nowMs: number = Date.now()
     case 'specialTicket': return null; // 산 입장권은 상한 없음 (GDD 6-16 v6.248)
     case 'evReset': return null; // 노력치 초기화권 보관 상한 없음 (C.582)
     case 'traitDraw': return null; // 중복으로 나온다 (사용자 2026-12-22)
-    case 'petTraitDraw': return petTraitDrawPool(save.shared.pets).length === 0 ? '다 모았습니다' : null;
-    case 'engraveDraw': return null; // 가방 상한 없음 (각인석은 개수로 쌓인다)
+    case 'engraveDraw':
+    case 'petTraitDraw': return null; // 가방 상한 없음 (개수로 쌓인다)
   }
 }
 
@@ -491,10 +491,11 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
         break;
       }
       case 'petTraitDraw': {
-        petTrait = drawPetTrait(save.shared.pets, rand)!; // 풀이 비면 위에서 막힌다 (goldBlock)
-        const { kind, uid, plus, isNew } = petTrait;
-        save.runLog.pets.push({ at: nowMs, factionId: save.factionId, kind: isNew ? 'traitGet' : 'traitEnhance', petId: '', trait: kind, uid, ...(isNew ? {} : { level: plus }), gold: price, draw: true });
-        detail = `${petTraitName(kind, save.factionId)} +${plus}`;
+        const pool = petTraitsOfTier(rollGrade(weightOdds(BALANCE.provisional.gacha.petTraitDraw.grades, (g) => GACHA_BALL_GRADES[g] ?? 1, minTier), rand)); // 티어 → 그 티어 안에서 같은 확률
+        petTrait = gainPetTrait(save.shared.pets, pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))]!)!;
+        const { kind, uid } = petTrait;
+        save.runLog.pets.push({ at: nowMs, factionId: save.factionId, kind: 'traitGet', petId: '', trait: kind, uid, gold: price, draw: true });
+        detail = petTraitName(kind, save.factionId);
         break;
       }
     }

@@ -28,7 +28,7 @@ import { battleItemBrief, battleItemText, evItemEffectText, conditionUpText, cur
 import { withBaseItemNames } from './data/factions';
 import type { SaveData } from './game';
 import { getPet, PET_IDS } from './data/pets';
-import { affinityOf, enhancePetTrait, nextAffinityLaps, petBonus, petTraitEnhanceCost, petTraitGroup, petTraitSum, petTraitValue, petUniqueNumbers, petUniqTracks, petUpgradeCost, petUpgradeCostTo, PET_MAX_LEVEL, PET_TRAIT_KINDS, petHealItemsOf, setActivePet, setActivePet2, setPetSkin, setPetTrait, upgradePet, type PetCarry, type PetUpKey } from './engine/pet';
+import { affinityOf, enhancePetTrait, nextAffinityLaps, petBonus, petTraitEnhanceCost, petTraitGroup, petTraitMaterials, petTraitSum, petTraitValue, petUniqueNumbers, petUniqTracks, petUpgradeCost, petUpgradeCostTo, PET_MAX_LEVEL, PET_TRAIT_KINDS, petHealItemsOf, setActivePet, setActivePet2, setPetSkin, setPetTrait, upgradePet, type PetCarry, type PetUpKey } from './engine/pet';
 import type { GearRecord, PetRecord } from './engine/runLog';
 import { ARMOR_TYPE_NAMES, ARMOR_TYPES, armorItemLabel, GEAR_GRADE_NAMES, GEAR_SLOTS, getGearLegend, getGearSpecial, slotsForKind, type ArmorType, type GearGrade, type GearKind, type GearSlot } from './data/gear';
 import { costBlock, spendCost } from './smith';
@@ -569,6 +569,7 @@ export function petTraitName(kind: string, factionId: string): string {
   const g = petTraitGroup(kind);
   if (g === 'elem') return `${elementName(kind.slice(5), factionId)} 피해`;
   if (g === 'stat') return statName(kind.slice(5) as StatId, factionId);
+  if (g === 'flat') return `작은 ${statName(kind.slice(5) as StatId, factionId)}`; // provisional 이름
   return g === 'heal' ? '회복력' : g === 'taken' ? '받는 피해 감소' : g === 'revive' ? '부활' : kind;
 }
 
@@ -578,6 +579,7 @@ export function petTraitText(kind: string, plus: number, factionId: string): str
   const g = petTraitGroup(kind);
   if (g === 'elem') return `${elementName(kind.slice(5), factionId)} 속성 공격 피해 +${pct(v)}`;
   if (g === 'stat') return `${statName(kind.slice(5) as StatId, factionId)} +${pct(v)}`;
+  if (g === 'flat') return `${statName(kind.slice(5) as StatId, factionId)} +${v}`;
   if (g === 'heal') {
     const n = petHealItemsOf(plus);
     return `회복량 +${pct(v)}${n > 0 ? ` · 회복 소모품 ${n}개 더 쓸 수 있음` : ` · +${BALANCE.provisional.pets.common.healItemEvery}부터 회복 소모품 1개 더`}`;
@@ -587,17 +589,12 @@ export function petTraitText(kind: string, plus: number, factionId: string): str
   return '';
 }
 
-/** 공통 특성 효과 짧은 글 (고르기 창 카드 — 이름이 옆에 있으니 되풀이하지 않는다) */
+/** 공통 특성 수치만 (고르기 창 카드·확률 표 — 이름이 옆에 있으니 되풀이하지 않는다) */
 export function petTraitBrief(kind: string, plus: number, factionId: string): string {
   const g = petTraitGroup(kind);
   const v = pct(petTraitValue(kind, plus));
-  if (g === 'heal') {
-    const n = petHealItemsOf(plus);
-    return n > 0 ? `+${v} · 소모품 +${n}` : `회복량 +${v}`;
-  }
-  if (g === 'revive') return `1번 · 체력 ${v}`;
-  if (g === 'elem') return `피해 +${v}`;
-  return petTraitText(kind, plus, factionId);
+  if (g === 'flat') return petTraitText(kind, plus, factionId).replace(/^.* /, '');
+  return g === 'revive' ? `체력 ${v}` : g === 'taken' ? `−${v}` : `+${v}`;
 }
 
 /** 펫 강화 (GDD 9-4 v6.377, C.650): 골드, 실패 없음. 막히면 이유. 런 로그 pets upgrade */
@@ -642,13 +639,14 @@ export function upgradePetBulk(save: SaveData, id: string, targets: Partial<Reco
   return { ok: true, gold: total };
 }
 
-/** 공통 특성 강화 (골드). 런 로그 traitEnhance */
+/** 공통 특성 강화: 같은 특성 enhanceSame 개 + 골드, 실패 없음 (GDD 9-4, 사용자 2026-12-22). 런 로그 traitEnhance */
 export function enhancePetTraitWithGold(save: SaveData, uid: string, nowMs: number = Date.now()): { ok: true; plus: number } | { ok: false; reason: string } {
   const t = save.shared.pets.traits.find((x) => x.uid === uid);
   if (!t) return { ok: false, reason: '없는 특성입니다' };
   if (save.activeExpedition != null) return { ok: false, reason: '모험 중에는 강화할 수 없습니다' };
   const cost = petTraitEnhanceCost(t.plus);
   if (cost === null) return { ok: false, reason: `최대 강화 (+${BALANCE.provisional.pets.common.maxPlus})` };
+  if (petTraitMaterials(save.shared.pets, uid) < BALANCE.provisional.pets.common.enhanceSame) return { ok: false, reason: '같은 특성이 모자랍니다' };
   if (save.shared.tradeCoins < cost) return { ok: false, reason: `골드가 ${cost - save.shared.tradeCoins} 모자랍니다` };
   if (!enhancePetTrait(save.shared.pets, uid)) return { ok: false, reason: '최대 강화' };
   save.shared.tradeCoins -= cost;
