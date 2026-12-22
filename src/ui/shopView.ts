@@ -90,12 +90,12 @@ export interface ShopHandlers {
   kind?: ShopKind;
 }
 
-/** 확인 창 문구 (영옥 품목·덱 칸) */
-export function shopConfirmText(row: Pick<ShopRow, 'name' | 'price' | 'currency' | 'effect' | 'category'>): { title: string; body: string } {
+/** 확인 창 문구 (영옥 품목·덱 칸). 여러 개면 개수와 합계 */
+export function shopConfirmText(row: Pick<ShopRow, 'name' | 'price' | 'currency' | 'effect' | 'category'>, qty = 1): { title: string; body: string } {
   const cur = row.currency === 'gold' ? TRADE_CURRENCY_NAME : JADE_NAME;
   const where = row.category ? CATEGORIES.find((c) => c.id === row.category) : undefined;
   return {
-    title: `${row.name} — ${cur} ${row.price}`,
+    title: `${row.name}${qty > 1 ? ` ×${qty}` : ''} — ${cur} ${(row.price ?? 0) * qty}`,
     body: where ? `${where.name} · 보이는 곳: ${where.where}. 산 꾸밈은 두 트랙이 같이 가지고, 입는 것은 트랙마다 따로입니다.` : `${row.effect}. 되돌릴 수 없습니다.`,
   };
 }
@@ -192,7 +192,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       save.runLog.pets.slice(petLog0).map((r) => petNoticeOf(r, faction)).forEach((n, i) => n && showToast(n, i + (fail ? 1 : 0), 4200));
     };
     if (row.confirm) {
-      const t = shopConfirmText(row);
+      const t = shopConfirmText(row, qty);
       confirmDialog({ title: t.title, body: t.body, yes: '사기', no: '아니요', onYes: go });
     } else go();
   };

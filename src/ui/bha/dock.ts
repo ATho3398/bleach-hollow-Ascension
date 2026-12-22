@@ -359,7 +359,7 @@ export function createDock(o: DockOpts): Dock {
     if (top || panel === CLOSED) return false;
     setPanel(CLOSED);
     return true;
-  }, { button: true });
+  }, { button: true, alive: () => root.isConnected });
 
   return {
     root,

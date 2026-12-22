@@ -171,6 +171,8 @@ export function t4Tick(s: CombatState): void {
   if (!t) return;
   const live = new Set<number>();
   for (const b of s.tray) { live.add(b.uid); if (t.born[b.uid] === undefined) t.born[b.uid] = s.tick; }
+  // 예약해 둔 묶음(바에서 빠짐)은 누른 순간의 나이로 멈춰 둔다 — 잊으면 숙성 보너스가 사라진다 (GDD 7절 v6.320 '누른 순간 그 묶음')
+  for (const q of s.useQueue ?? []) for (const b of q.blocks) { live.add(b.uid); t.born[b.uid] = (t.born[b.uid] ?? s.tick - 1) + 1; }
   if (fxOf(p, 'blockAge').length) for (const k of Object.keys(t.born)) if (!live.has(+k)) delete t.born[+k];
   const ps = fxOf(p, 'petSignal')[0];
   if (ps && !p.petAttack && --t.petTimer <= 0) { t.petTimer = ticks(p, ps.noPetSecs); t.next.petSignal = ps.bonus; procT4(t, 'petSignal'); }

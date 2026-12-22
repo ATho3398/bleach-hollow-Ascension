@@ -27,6 +27,9 @@ export function lowToastSpot(o: { w: number; h: number; cx: number; minX: number
   return null;
 }
 
+/** 지금 지켜보는 화면들. 떠난 화면은 다음 화면이 걸 때 끊는다 — 띠가 뜰 때까지 기다리면 그사이 떠난 방이 한 벌씩 메모리에 남는다 (점검 P1) */
+const watching = new Map<HTMLElement, MutationObserver>();
+
 /**
  * screen 이 화면에 있는 동안 공용 알림 띠(.bha-toast, 가운데 띠 제외)를 아래쪽 자리로 옮긴다. 이미 떠 있는 띠도.
  * floor = 하단 버튼 줄 위 끝(y, 기기 안 좌표 — elementLocalBox), blockers = 피할 것(물건 버튼·이름표·체력 막대 등). 먼저 뜬 아래 띠도 피해 위로 쌓인다
@@ -57,10 +60,16 @@ export function keepToastsLow(screen: HTMLElement, o: { floor: () => number; cei
   const each = () => host.querySelectorAll<HTMLElement>('.bha-toast:not(.is-low)').forEach(place);
   each();
   if (typeof MutationObserver === 'undefined') return () => {};
+  for (const [sc, old] of [...watching]) if (!sc.isConnected || sc === screen) { old.disconnect(); watching.delete(sc); }
+  const stop = () => {
+    mo.disconnect();
+    if (watching.get(screen) === mo) watching.delete(screen);
+  };
   const mo = new MutationObserver(() => {
-    if (!screen.isConnected) return mo.disconnect();
+    if (!screen.isConnected) return stop();
     each();
   });
   mo.observe(host, { childList: true });
-  return () => mo.disconnect();
+  watching.set(screen, mo);
+  return stop;
 }

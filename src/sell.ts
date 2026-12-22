@@ -37,20 +37,20 @@ export interface SellEntry {
   lock: string | null;
 }
 
-/** 상점 물건이면 산 값의 절반(내림, 최소 1), 아니면 null */
-function halfOfShop(id: string): number | null {
+/** 상점 물건이면 산 값 × sell.shopRate(내림, 최소 1), 아니면 null */
+function shopSellPrice(id: string): number | null {
   const p = shopBuyPrice(id);
   return p === null ? null : Math.max(1, Math.floor(p * SL.shopRate));
 }
 
-/** 먹이 한 개 판매가 (GDD 236장 2): 상점 먹이 = 절반, 그 밖 = 표 */
+/** 먹이 한 개 판매가 (GDD 236장 2): 상점 먹이 = 산 값 × shopRate, 그 밖 = 표 */
 export function foodSellPrice(food: FoodId): number {
-  return halfOfShop(`food-${food}`) ?? SL.prices[`food-${food}`] ?? Math.max(1, Math.floor(BALANCE.provisional.nest.foodTypes[foodTypeOf(food)].hunger / 2));
+  return shopSellPrice(`food-${food}`) ?? SL.prices[`food-${food}`] ?? Math.max(1, Math.floor(BALANCE.provisional.nest.foodTypes[foodTypeOf(food)].hunger / 2));
 }
 
-/** 소모품 한 개 판매가: 상점 품목 = 절반, 우라하라 품목 = 등급 값, 표에 있으면 표 */
+/** 소모품 한 개 판매가: 상점 품목 = 산 값 × shopRate, 우라하라 품목 = 등급 값, 표에 있으면 표 */
 export function itemSellPrice(id: string): number {
-  const shop = halfOfShop(id);
+  const shop = shopSellPrice(id);
   if (shop !== null) return shop;
   if (SL.prices[id]) return SL.prices[id]!;
   const w = getWandererItem(id);
@@ -105,6 +105,7 @@ export function sellEntry(save: SaveData, faction: FactionConfig, key: string, c
   const e = sellRows(save, faction).find((r) => r.key === key);
   if (!e) return { ok: false, reason: '판매할 수 있는 물건이 아닙니다' };
   if (e.lock) return { ok: false, reason: e.lock };
+  if (!Number.isFinite(count)) return { ok: false, reason: '판매 수량이 올바르지 않습니다' };
   const n = Math.max(1, Math.min(e.count, Math.floor(count)));
   let gold = e.unit * n;
   let logId = key;

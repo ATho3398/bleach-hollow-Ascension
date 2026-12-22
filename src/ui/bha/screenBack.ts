@@ -11,7 +11,7 @@ export function onScreenBack(o: { alive: () => boolean; mine?: () => boolean; ru
     if (!o.alive()) return 'gone';
     if (top || (o.mine && !o.mine())) return false;
     return o.run() !== false;
-  }, { button: true });
+  }, { button: true, alive: o.alive });
 }
 
 /** 잠긴 화면에서 '뒤로 = 이 버튼'으로 표시한다 (결과 [확인]·연출 [계속]·[건너뛰기]). app 의 뒤로가 처리기 없는 잠긴 화면에서 이것을 누른다 */

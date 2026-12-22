@@ -129,6 +129,7 @@ function validFreeBoss(e: Record<string, unknown>): boolean {
   if (!isObj(fb) || !isStrArr(fb.beaten)) return false;
   const a = fb.appear;
   if (a !== null && !(isObj(a) && isBossId(a.bossId) && isInt(a.lap, 1) && isInt(a.cell, 1) && (a.cell as number) < BALANCE.expedition.loopTiles)) return false;
+  if (fb.past !== undefined && !(Array.isArray(fb.past) && fb.past.every((r) => isObj(r) && isBossId(r.bossId)))) return false; // 무한 모험 지난 바퀴 보스 결과 (선택)
   return fb.result === null || isObj(fb.result);
 }
 
@@ -167,8 +168,8 @@ function validShape(e: unknown): e is ExpeditionState {
   if (e.kitMastery !== undefined && !(isNum(e.kitMastery) && (e.kitMastery as number) >= 0)) return false;
   // 진화체 고유 능력 원정 스택 (GDD 8-7 1차, C.499): 없으면 0
   if (e.evoCarry !== undefined && !(isObj(e.evoCarry) && Object.values(e.evoCarry).every((v) => isNum(v) && (v as number) >= 0))) return false;
-  // 우라하라 마주침 (GDD 5-5, C.549): 없으면 안 마주침
-  if (e.wandererMeets !== undefined && !(Array.isArray(e.wandererMeets) && e.wandererMeets.every((m) => isObj(m) && isInt(m.lap, 1) && isInt(m.cell, 1) && (m.cell as number) < L && isNum(m.at)))) return false;
+  // 우라하라 마주침 (GDD 5-5, C.549): 없으면 안 마주침. 칸 = 바퀴 길은 12칸 안 · 미로는 걸은 칸 수라 위가 없다
+  if (e.wandererMeets !== undefined && !(Array.isArray(e.wandererMeets) && e.wandererMeets.every((m) => isObj(m) && isInt(m.lap, 1) && isInt(m.cell, 1) && (isObj(e.branch) || (m.cell as number) < L) && isNum(m.at)))) return false;
   if (e.sortieFinds !== undefined && !(Array.isArray(e.sortieFinds) && e.sortieFinds.every((f) => isObj(f) && typeof f.id === 'string' && isInt(f.lap, 1)))) return false;
   if (e.matFinds !== undefined && !(Array.isArray(e.matFinds) && e.matFinds.every((f) => isObj(f) && isObj(f.mats) && isInt(f.lap, 1)))) return false; // 장비 재료 (C.663, 형식 114)
   if (!Array.isArray(e.wildCells) || !e.wildCells.every((c) => isInt(c, 1) && (c as number) < L)) return false;

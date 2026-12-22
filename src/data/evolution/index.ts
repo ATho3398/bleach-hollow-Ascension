@@ -218,8 +218,8 @@ export function parseCombos(r: unknown): ComboDef[] {
     if (!(typeof c.powerInAttacks === 'number' && c.powerInAttacks > 0)) errors.push(`${id}: powerInAttacks 양수`);
     for (const f of FACTIONS) {
       if (!f.families.some((x) => x.id === c.family)) errors.push(`${id}: ${f.id} 종족 설정에 없는 계열 ${String(c.family)}`);
-      if (!c.name || (c.name[f.id] ?? c.name['*']) === undefined) errors.push(`${id}: ${f.id} 이름 없음`);
     }
+    if (!c.name || Object.keys(c.name).length === 0) errors.push(`${id}: 이름 없음`); // 종족 하나의 이름이 비면 pickFaction 이 대신 고른다 — 앱 전체를 멈추지 않는다 (GDD 2-1)
   }
   if (errors.length > 0) throw new Error(`콤보 데이터 오류:\n- ${errors.join('\n- ')}`);
   return r as ComboDef[];

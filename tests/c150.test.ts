@@ -108,6 +108,7 @@ describe('91장 강화·장착·판매 (보관함)', () => {
 
   it('장착: 장신구는 빈 칸부터 세 칸, 넷째는 첫 칸 교체 · 다른 종류 칸은 거절 · 원정 중 잠금 · 해제 · 낀 장비는 못 판다', () => {
     const s = newSaveData('hollow', 0);
+    s.shared.unlocks = { ...s.shared.unlocks, accessory: 1 }; // 장신구 칸 = 2단계 해방 뒤 (GDD 10절)
     const g = s.shared.gear;
     const acc = (n: number) => grantGear(g, { kind: 'accessory', grade: 'normal', star: 1, stats: { spr: n } }, n)!;
     const [a, b, d, c] = [acc(1), acc(2), acc(4), acc(3)];

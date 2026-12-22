@@ -5,8 +5,10 @@
 /** 키 '*' 는 모든 종족 공통 값(해당 종족 키가 없을 때 쓴다) */
 export type PerFaction<T> = Record<string, T>;
 
+/** 종족 키 → '*' → (둘 다 없으면) 처음 적힌 값. 새 종족 json 만 넣고 표시 글을 아직 안 쓴 상태에서도 앱이 멈추지 않게 한다 (GDD 2-1) —
+ *  지금 있는 종족의 빠진 글은 tests/review1222-core.test.ts 가 잡는다 */
 export function pickFaction<T>(map: PerFaction<T>, factionId: string): T {
-  const v = map[factionId] ?? map['*'];
+  const v = map[factionId] ?? map['*'] ?? Object.values(map)[0];
   if (v === undefined) throw new Error(`종족 ${factionId} 의 표시 텍스트가 없다`);
   return v;
 }

@@ -5,6 +5,8 @@ import { itemFlavor } from './itemDescs';
 import { BLUEPRINT_DESC, engraveDesc, refineDesc, TICKET_DESC } from './data/economy';
 import { BLUEPRINT_IDS, blueprintCost, blueprintName } from './engine/blueprint';
 import { matsText } from './smith';
+import { getFaction } from './data/factions';
+import { featureUnlocked } from './engine/unlocks';
 import { BALANCE } from './config/balance';
 import { SORTIE_IDS, sortieBrief, sortieEffectText } from './engine/sortie';
 import { sortieSlotsOf } from './sortie';
@@ -405,8 +407,8 @@ export function evItemBrief(id: string, faction: Pick<FactionConfig, 'id'>): str
 }
 
 /** 노력치 품목을 지금 못 쓰는 이유: 둥지(가방)에서만 — 원정 중 불가 */
-export function evItemLock(save: Pick<SaveData, 'activeExpedition'>): string | null {
-  return save.activeExpedition != null ? '모험 중에는 못 씁니다 — 둥지에서 씁니다' : null;
+export function evItemLock(save: Pick<SaveData, 'activeExpedition' | 'factionId'>): string | null {
+  return save.activeExpedition != null ? `모험 중에는 못 씁니다 — ${getFaction(save.factionId).nestName}에서 씁니다` : null;
 }
 
 /** 사용 창 미리보기: 고른 능력치에 count 개를 쓰면 — 노력치·능력치 쓰기 전·후, 한 번에 쓸 수 있는 최대 */
@@ -843,6 +845,7 @@ export function equipGearItem(save: SaveData, uid: string, slot?: GearSlot, nowM
   const g = save.shared.gear;
   const it = findGear(g, uid);
   if (!it) return null;
+  if (it.kind === 'accessory' && !featureUnlocked(save, 'accessory')) return null; // 잠긴 장신구 칸 (GDD 10절 — 해방 클리어 뒤): 착용 버튼·끌어다 놓기·자동 착용 모두 여기를 지난다
   const target = slot ?? slotsForKind(it.kind).find((s) => g.equipped[s] === null) ?? slotsForKind(it.kind)[0]!;
   const prev = g.equipped[target] ? findGear(g, g.equipped[target]!) : undefined;
   const to = equipGear(g, uid, slot);

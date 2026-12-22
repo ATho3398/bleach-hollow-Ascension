@@ -6,6 +6,7 @@ import {
   applyImport, BACKUP_REASON_TEXT, backupFileName, hasBackup, IMPORT_FAILURE_TEXT, loadRescueSlot, parseImport, RESCUE_REASON_TEXT, serializeSave, swapWithBackup, type ImportResult,
 } from '../saveBackup';
 import { formatPlayedAt, readBackupMeta, readRescues } from '../saveSlots';
+import { showToast } from './bha/nest';
 import { button, el, info, mountApp, notice, panel, type NoticeKind } from './bha/dom';
 import { lcdHead, lcdPageParts } from './bha/lcdpage';
 
@@ -38,6 +39,7 @@ export function backupView(root: HTMLElement, current: SaveData | null, persist:
   const storage = storageOrNull();
   let status: Status = null;
   let pending: Pending | null = null;
+  let done = false; // 되돌리기를 이미 했나
   /** 붙여넣기·복사를 손으로 해야 할 때 보이는 칸 */
   let manual: { mode: 'paste' | 'copy'; text: string } | null = null;
 
@@ -143,14 +145,16 @@ export function backupView(root: HTMLElement, current: SaveData | null, persist:
       return say('danger', '저장 공간이 막혀 있어 가져오지 못했습니다. 현재 세이브는 그대로입니다.');
     }
     pending = null;
-    say('good', '가져왔습니다. 화면을 새로 엽니다…');
-    setTimeout(applied, 700);
+    applied(); // 바로 다시 연다 — 기다리는 사이 메모리의 옛 세이브가 저장돼 덮어쓰거나, 한 번 더 눌러 도로 맞바꾸지 않게
+    showToast({ eyebrow: '세이브', title: '가져왔습니다', meta: '' }, 0, 2600);
   };
 
   const revert = () => {
+    if (done) return;
     if (!storage || !swapWithBackup(storage, slot)) return say('danger', '되돌릴 백업이 없습니다.');
-    say('good', '이전 세이브로 되돌렸습니다. 화면을 새로 엽니다…');
-    setTimeout(applied, 700);
+    done = true; // 두 번 누르면 도로 맞바뀐다
+    applied();
+    showToast({ eyebrow: '세이브', title: '이전 세이브로 되돌렸습니다', meta: '' }, 0, 2600);
   };
 
   const textArea = (): HTMLElement | null => {

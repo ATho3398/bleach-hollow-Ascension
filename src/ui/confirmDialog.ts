@@ -74,11 +74,12 @@ export function confirmDialog(o: ConfirmOptions): () => void {
     untrap(); // 배경을 되살리고 열기 전 초점으로 (C.139)
   };
   const no = () => {
+    if (closed) return;
     close();
     o.onNo?.();
   };
   const yes = () => {
-    if (!matched()) return;
+    if (closed || !matched()) return; // 닫힌 뒤 늦게 온 누름(✓ 연타)은 버린다 — 두 번 사지 않게
     close();
     o.onYes();
   };

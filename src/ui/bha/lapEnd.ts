@@ -1,17 +1,19 @@
 // 바퀴 끝 창 글 (GDD 193장 3): 이번 바퀴 얻은 것 한 줄 · 다음 바퀴 배율을 말로 · 숫자는 ⓘ. 순수 함수 (DOM 없음)
-import { lapRewardMult, lapScale, winHealOf, type ExpeditionState } from '../../engine/expedition';
+import { lapNoOf, lapRewardMult, lapScale, winHealOf, type ExpeditionState } from '../../engine/expedition';
 import { numLine, pct } from '../../data/help/textFormat';
 import type { InfoGroup } from './infoTip';
 
-type LapView = Pick<ExpeditionState, 'lap' | 'victoriesThisLap' | 'acquiredTraits' | 'foodLoot' | 'goldLoot' | 'acquired' | 'gearFinds' | 'petFinds'> & { branch?: ExpeditionState['branch'] };
+type LapView = Pick<ExpeditionState, 'lap' | 'victoriesThisLap' | 'acquiredTraits' | 'foodLoot' | 'goldLoot' | 'acquired' | 'gearFinds' | 'petFinds'> & { branch?: ExpeditionState['branch']; stage?: ExpeditionState['stage']; battles?: ExpeditionState['battles'] };
 
 /** "이번 바퀴: 승리 3 · 포식 1 · 먹이 4 · 골드 +120" — 0 인 것은 뺀다. 없으면 "이번 바퀴: 얻은 것 없음".
  *  흡수 이름은 종족 설정 absorbActionName(호로 '포식', 사신 '정화 흡수', GDD 222장 7) */
 export function lapGainLine(exp: LapView, foodName: string, goldName: string, absorbName: string): string {
-  const lap = exp.lap;
+  const lap = lapNoOf(exp);
+  const endless = exp.stage?.mode === 'endless'; // 무한 모험 = 이번 바퀴 것만 (바퀴는 stage.run)
+  const wins = endless ? (exp.battles ?? []).filter((b) => b.won && b.lap === lap).length : exp.victoriesThisLap;
   const gold = exp.goldLoot.filter((g) => g.lap === lap && g.amount > 0).reduce((a, g) => a + g.amount, 0);
   const parts = [
-    exp.victoriesThisLap > 0 ? `승리 ${exp.victoriesThisLap}` : '',
+    wins > 0 ? `승리 ${wins}` : '',
     countLap(exp.acquiredTraits, lap) > 0 ? `${absorbName} ${countLap(exp.acquiredTraits, lap)}` : '',
     countLap(exp.foodLoot, lap) > 0 ? `${foodName} ${countLap(exp.foodLoot, lap)}` : '',
     gold > 0 ? `${goldName} +${gold}` : '',
@@ -19,7 +21,7 @@ export function lapGainLine(exp: LapView, foodName: string, goldName: string, ab
     countLap(exp.gearFinds ?? [], lap) > 0 ? `장비 ${countLap(exp.gearFinds ?? [], lap)}` : '',
     countLap(exp.petFinds ?? [], lap) > 0 ? `펫 ${countLap(exp.petFinds ?? [], lap)}` : '',
   ].filter(Boolean);
-  return `${exp.branch ? '이번 모험' : '이번 바퀴'}: ${parts.length > 0 ? parts.join(' · ') : '얻은 것 없음'}`; // 갈래 지도 = 한 판 (C.597)
+  return `${exp.branch && !endless ? '이번 모험' : '이번 바퀴'}: ${parts.length > 0 ? parts.join(' · ') : '얻은 것 없음'}`; // 갈래 지도 = 한 판 (C.597)
 }
 
 function countLap(list: { lap: number }[], lap: number): number {

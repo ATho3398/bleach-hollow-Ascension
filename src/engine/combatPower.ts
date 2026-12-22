@@ -6,6 +6,7 @@
 import { BALANCE } from '../config/balance';
 import { STAT_IDS, type Stats } from '../data/schema';
 import { baseSpawnSecondsOf, defaultCombatParams, playerAttackSecondsOf, playerStatsOf, type CombatParams } from './combat';
+import { evoMaxHpMultOf } from './combat/evoUnique';
 import { worldRefStat } from './evolution/evolution';
 
 const CP = BALANCE.provisional.combatPower;
@@ -36,9 +37,9 @@ function refOf(): { hp: number; atkSec: number; spawnSec: number; crit: number }
   return refCache;
 }
 
-/** 최대 체력 (상태 화면·전투 시작과 같은 식) */
+/** 최대 체력 (상태 화면·전투 시작과 같은 식 — 늘 붙는 진화체 최대 체력 배율까지) */
 function maxHpOf(p: CombatParams): number {
-  return p.playerMaxHp * (playerStatsOf(p).hp / p.playerRefStat) * p.playerHpScale;
+  return p.playerMaxHp * (playerStatsOf(p).hp / p.playerRefStat) * p.playerHpScale * evoMaxHpMultOf(p);
 }
 
 /** 치명 기대 배율: 1 + 확률(상한 안) × (치명 피해 배율 − 1) — 평타·블록 평균 */

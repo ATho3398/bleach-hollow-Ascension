@@ -234,7 +234,7 @@ export function roadPlanner(o: RoadPlannerOpts): RoadPlanner {
     else return wasShown ? 'gone' : false;
     if (top && !top.contains(root)) return false; // 다른 레이어(도움말 등)가 위에 열려 있으면 그것이 먼저 닫힌다
     return cancelSelection();
-  });
+  }, { alive: () => root.isConnected });
 
   /** 임시 타일 표시 (GDD 121장 4 ②): 기존 시계 아이콘을 구석에 작게 */
   function tempMark(): HTMLElement {

@@ -35,10 +35,30 @@ export function detectCtx(view: ParentNode, layerOpen: boolean): ShortcutCtx {
 // ── 취소 키(Q·Esc) 가로채기: 화면이 '고른 것'을 먼저 풀어야 할 때(배치판) 쓴다. 풀었으면 true → 뒤로 가지 않는다. 'gone' 이면 화면이 사라진 것이라 등록을 지운다 ──
 type CancelHook = (topLayer: Element | null) => boolean | 'gone';
 /** 화면의 취소 처리기. 기본은 키보드(Q·Esc)만, button 이 true 면 화면의 [뒤로] 버튼에도 먼저 불린다 (예 펼침 목록 닫기, C.153) */
-const cancelHooks = new Map<CancelHook, { button: boolean; last: boolean }>();
-/** last = 다른 고리가 아무것도 안 닫았을 때만 (다마고치 모드 끄기, GDD 176장 10 — 펼친 줄 닫기와 한 번에 같이 일어나지 않게) */
-export function registerCancelHook(h: CancelHook, o: { button?: boolean; last?: boolean } = {}): () => void {
-  cancelHooks.set(h, { button: !!o.button, last: !!o.last });
+const cancelHooks = new Map<CancelHook, { button: boolean; last: boolean; alive?: () => boolean; seen: boolean }>();
+
+/** 떠난 화면의 고리를 치운다: 한 번이라도 살아 있던(seen) 화면이 사라졌으면 'gone' 을 물을 기회(취소 누름)를 기다리지 않는다.
+ *  안 치우면 방을 떠날 때마다 떨어진 화면 한 벌이 메모리에 남는다 (점검 P1). 고리를 한 번 불러 화면 쪽 뒷정리(전투 멈춤)도 하게 한다 */
+function sweepCancelHooks(): void {
+  for (const [h, e] of [...cancelHooks]) {
+    if (!e.alive) continue;
+    if (e.alive()) e.seen = true;
+    else if (e.seen) {
+      cancelHooks.delete(h);
+      h(null);
+    }
+  }
+}
+/** 남아 있는 고리 수 (누수 검사) */
+export function cancelHookCount(): number {
+  return cancelHooks.size;
+}
+/** alive = 이 고리의 화면이 아직 붙어 있나 — 넘기면 화면이 사라진 뒤 다음 화면이 고리를 걸 때 저절로 지운다.
+ *  last = 다른 고리가 아무것도 안 닫았을 때만 (다마고치 모드 끄기, GDD 176장 10 — 펼친 줄 닫기와 한 번에 같이 일어나지 않게) */
+export function registerCancelHook(h: CancelHook, o: { button?: boolean; last?: boolean; alive?: () => boolean } = {}): () => void {
+  sweepCancelHooks();
+  cancelHooks.set(h, { button: !!o.button, last: !!o.last, seen: false, ...(o.alive ? { alive: o.alive } : {}) });
+  if (o.alive) setTimeout(sweepCancelHooks, 0); // 보통 걸고 바로 화면에 붙는다 — 붙은 것을 한 번 봐 둔다
   return () => cancelHooks.delete(h);
 }
 export function runCancelHooks(topLayer: Element | null, fromButton = false): boolean {

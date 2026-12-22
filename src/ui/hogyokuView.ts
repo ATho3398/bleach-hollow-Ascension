@@ -316,7 +316,7 @@ function orbDetail(save: SaveData): HTMLElement {
   }
   const avg = HOGYOKU_MATERIALS.reduce((a, m) => a + (hg.tracks[m.id] ?? 0), 0) / HOGYOKU_MATERIALS.length;
   rows.append(hgRow('평균', `${Math.round(avg * 10) / 10}강 → 개발 ${per}% · ${stepNameOf(per)}`, 'em'));
-  p.append(rows, h('p', 'bha-faint', `개발 % = ${HOGYOKU_MATERIALS.map((x) => x.track).join('·')} 평균 ÷ ${HX.trackMax}. 강마다 붕옥 데미지 +${pct(HX.damagePerStep)}(기본 피해 기준). 1~${HX.trackHalf}강 = ${HOGYOKU_STAGE_NAMES.half}, ${HX.trackHalf + 1}강부터 = ${HOGYOKU_STAGE_NAMES.resonance} 필요. 100%(세 강화 모두 ${HX.trackMax}강)면 합체할 수 있습니다. 합체하면 세 강화가 ${HX.afterFusionLevel}강(개발 ${Math.round((HX.afterFusionLevel / HX.trackMax) * 100)}%)으로 돌아가고 붕옥 데미지도 그 강 몫으로 돌아갑니다.`));
+  p.append(rows, h('p', 'bha-faint', `개발 % = ${HOGYOKU_MATERIALS.map((x) => x.track).join('·')} 평균 ÷ ${HX.trackMax}. 강마다 붕옥 데미지 +${pct(HX.damagePerStep)}(기본 피해 기준). 1~${HX.trackHalf}강 = ${HOGYOKU_STAGE_NAMES.half}, ${HX.trackHalf + 1}강부터 = ${HOGYOKU_STAGE_NAMES.resonance} 필요. 100%(세 강화 모두 ${HX.trackMax}강)면 합체할 수 있습니다. 합체하면 세 강화가 ${HX.afterFusionLevel}강(개발 ${Math.round((HX.afterFusionLevel / HX.trackMax) * 100)}%)으로 돌아가지만 붕옥 데미지 +${pct(HX.trackMax * HOGYOKU_MATERIALS.length * HX.damagePerStep)}는 그대로입니다.`));
   return p;
 }
 
@@ -658,9 +658,9 @@ export function fusionLists(): { gone: string[]; keeps: string[] } {
     keeps: [
       '초월자 = 새 캐릭터 하나: 두 캐릭터의 능력치(높은 쪽)·블록·특성·속성 강화를 그대로 이어받습니다. 진화·등급전·환생 없음, 시간이 지나도 수치가 안 닳습니다',
       '도감·칭호 기록, 초월자 도감',
-      `붕옥 강화 ${HX.afterFusionLevel}강까지·공명, 강화로 오른 능력치 (새 캐릭터에도)`,
+      `붕옥 강화 ${HX.afterFusionLevel}강까지·공명, 붕옥 데미지 +${pct(HX.trackMax * HOGYOKU_MATERIALS.length * HX.damagePerStep)} (새 캐릭터에도)`,
       `음식·가진 타일·${TRADE_CURRENCY_NAME}·${JADE_NAME}·남은 붕옥 재료`,
-      '스토리 모험 진행·보스 도감·입은 스킨',
+      '보스 도감·입은 스킨 · 스토리 모험 진행(초월자가 이어받음 — 새 두 캐릭터는 처음부터)',
     ],
   };
 }

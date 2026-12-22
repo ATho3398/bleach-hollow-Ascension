@@ -767,6 +767,12 @@ function updateHarden(s: CombatState): void {
     seen[c.key] = st.groups[c.key] ?? s.tick;
     if (s.tick - seen[c.key]! >= need) hard++;
   }
+  // 예약해 둔 묶음(바에서 빠짐)은 누른 순간 그대로 — 굳었으면 쓸 때도 굳은 것, 덜 굳었으면 기다리는 동안 굳지 않는다
+  for (const q of s.useQueue ?? []) {
+    const key = q.blocks.map((b) => b.uid).join(',');
+    const at = st.groups[key];
+    if (at !== undefined) seen[key] = at + 1;
+  }
   st.groups = seen;
   if (h.stack) setStack(s, h.stack, hard);
 }

@@ -543,7 +543,11 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
   });
 
   function confirm(): void {
-    const cur = items[index];
+    let cur = items[index];
+    // 화면이 방금 바뀌어(창이 닫힘·새 창) 목록이 낡았으면 다시 세고 이번 ✓ 는 버린다 — 떼어진 버튼·창 뒤 버튼을 누르지 않게
+    if (cur && !cur.el.isConnected) { refresh(); return; }
+    const layer = layers[layers.length - 1];
+    if (cur && layer?.el.isConnected && !layer.el.hasAttribute('data-dev-pass') && !layer.el.contains(cur.el)) { refresh(); return; }
     if (!cur) return;
     // 진입 보호 (C.522): data-dev-hold-until(performance.now 기준 ms) 전의 ✓ 는 받지 않고 그만큼 다시 늘린다 — 막 뜬 튜토리얼 카드를 연타로 넘기지 않게
     const hold = Number(cur.el.dataset.devHoldUntil ?? 0);
