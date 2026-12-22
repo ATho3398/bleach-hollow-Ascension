@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>블록 아이콘 배치 도구</title>
+<meta name="claude:search" content="블리치 할로우 어센션의 스킬 블록에 넣을 도트 아이콘을 고르고 62×62 블록 칸 안에서 크기·자리·회전을 맞추는 도구입니다. 게임 블록 목록에서 블록을 고르고, 지금까지 그린 확정·시안 아이콘 그림판에서 눌러 넣은 뒤 저장합니다. 블록 하나, 체인 2·3 판 미리보기와 속성 색 테두리를 함께 봅니다. 아이콘 배정표, 픽셀 아트 아이콘 선택기.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 배치: 위에 큰 확대 미리보기(블록 1~3개가 체인 판으로 이어진 모습, 끌어서 옮김), 아래에 조절 칸. 게임 도구라 어두운 한 가지 모습만 쓴다. */
+:root{--bg:#141012;--panel:#1f191c;--line:#3b3035;--fg:#efe7da;--dim:#a8998f;--accent:#ff8a2a;--accent-ink:#1a1110;
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.5;
+  padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-size:20px;margin:0;font-weight:800}
+.sub{color:var(--dim);margin:0;font-size:13px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.stage{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.bigbox{width:100%;border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;justify-content:center;
+  background:repeating-conic-gradient(#221b1e 0 25%,#1a1517 0 50%) 0 0/24px 24px}
+#big{display:block;height:auto;max-width:100%;image-rendering:pixelated;touch-action:none;cursor:grab}
+.small{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;color:var(--dim);font-size:12px}
+.small canvas{image-rendering:pixelated;display:block;max-width:100%;height:auto}
+.small div{display:flex;flex-direction:column;gap:4px;align-items:flex-start;min-width:0}
+.panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.panel > *{min-width:0}
+.full{grid-column:1/-1}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim)}
+.row{display:flex;gap:8px;align-items:center}
+.row input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+.row input[type=number]{width:64px;font:14px var(--mono);font-variant-numeric:tabular-nums;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px}
+select,button,input[type=file]{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;max-width:100%}
+button{cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+#out{font:13px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;white-space:pre-wrap;word-break:break-all;user-select:all;margin:0}
+#msg{color:var(--accent);font-size:13px;min-height:1.5em}
+.pick{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.pick h2,.panel h2{font-size:15px;margin:0}
+.pick .row{flex-wrap:wrap}
+.pick select,.pick input[type=search]{font-size:16px;min-height:44px}
+.pick input[type=search]{font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;flex:1 1 160px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;max-height:340px;overflow:auto;padding:2px}
+.grid button{padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;line-height:1.2;color:var(--dim);min-height:44px}
+.grid button img{width:48px;height:48px;image-rendering:pixelated;background:#0d0a0b;border-radius:6px}
+.grid button[aria-pressed="true"]{border-color:var(--accent);color:var(--fg);background:#2a1d17}
+.grid button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%;text-align:center}
+.asg{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto;font-size:13px}
+.asg div{display:flex;gap:8px;align-items:center}
+.asg img{width:24px;height:24px;image-rendering:pixelated;background:#0d0a0b;border-radius:4px}
+.asg button{padding:2px 8px;font-size:12px;margin-inline-start:auto}
+.asg .on{color:var(--accent)}
+.asg span{flex:1;min-width:0}
+</style></head><body>
+<div class="wrap">
+  <h1>블록 아이콘 배치 도구</h1>
+  <p class="sub">위에서 게임 블록을 고르고 아래 그림판에서 그림을 눌러 넣습니다. 62×62 블록 안에서 아이콘의 크기와 자리를 맞춥니다. 크기·자리·회전은 그림마다 따로 기억합니다. 블록 1개·체인 2·체인 3에 어느 그림을 넣을지도 따로 고릅니다. 큰 그림을 끌어서 옮기고, 다 맞추면 [저장]을 눌러 주세요.</p>
+  <section class="pick" aria-label="블록에 그림 넣기">
+    <h2>블록에 그림 넣기</h2>
+    <label>넣을 블록<select id="block"></select></label>
+    <div class="row"><select id="igroup" aria-label="그림 묶음"></select><input type="search" id="iq" placeholder="그림 이름 찾기" aria-label="그림 이름 찾기"></div>
+    <div class="grid" id="grid" role="group" aria-label="그림 고르기"></div>
+  </section>
+  <div class="tabs" role="group" aria-label="체인 단계">
+    <button type="button" data-chain="1">블록 1개</button><button type="button" data-chain="2">체인 2</button><button type="button" data-chain="3">체인 3</button>
+  </div>
+  <div class="stage">
+    <div class="bigbox"><canvas id="big" width="68" height="68" aria-label="확대 미리보기, 끌어서 아이콘 옮기기"></canvas></div>
+    <div class="small">
+      <div><canvas id="c1" width="68" height="68"></canvas>1배</div>
+      <div><canvas id="c2" width="68" height="68"></canvas>2배</div>
+    </div>
+  </div>
+  <div class="panel">
+    <label>속성 색 (블록 테·체인 판)<select id="el"></select></label>
+    <label>이 단계에 넣은 그림<select id="icon"></select></label>
+    <label class="full">내 PNG로 바꿔 보기 (이 화면에서만, 저장 안 됨)<input type="file" id="file" accept="image/png"></label>
+    <label>크기 (px, 한 변)<span class="row"><input type="range" id="sizeR" min="8" max="62" step="1"><input type="number" id="size" min="8" max="62" step="1"></span></label>
+    <label>회전 (도, 시계 방향 +)<span class="row"><input type="range" id="rotR" min="-180" max="180" step="1"><input type="number" id="rot" min="-180" max="180" step="1"></span></label>
+    <label>가로 자리 (가운데에서 오른쪽 +)<span class="row"><input type="range" id="xR" min="-31" max="31" step="1"><input type="number" id="x" min="-31" max="31" step="1"></span></label>
+    <label>세로 자리 (가운데에서 아래 +)<span class="row"><input type="range" id="yR" min="-31" max="31" step="1"><input type="number" id="y" min="-31" max="31" step="1"></span></label>
+    <div class="btns full"><button id="center" type="button">그림 가운데로</button><button id="orig" type="button">원래 크기·회전</button><button id="save" type="button" class="primary">저장</button><button id="copy" type="button">값 복사</button></div>
+    <div id="msg" class="full" role="status"></div>
+    <div class="full"><h2>블록별로 넣은 그림 <span id="asgN" class="sub"></span></h2><div class="asg" id="asg"></div></div>
+    <pre id="out" class="full"></pre>
+  </div>
+</div>
+<script src="icons.js"></script>
+<script src="blocks.js"></script>
+<script>
+const ICONS=window.ICONS||[], BLOCKS=window.BLOCKS||[], ELS=[["white", "흰 테 (확정 사각형)", "#f7e6dc"], ["normal", "노멀", "#b3a793"], ["water", "물", "#62adc0"], ["fire", "불", "#dc8a5c"], ["earth", "흙", "#b48d62"], ["thunder", "뇌", "#d9c063"], ["blood", "혈", "#d4747f"], ["poison", "독", "#9db45e"], ["kyo", "허 (임시 색)", "#a371f7"]], DEFAULTS={"hollow-jo-basic": {"size": 48, "x": 3, "y": 2, "rot": 0}, "hollow-gyo-basic": {"size": 48, "x": 0, "y": 1, "rot": 0}, "shinigami-gwi-basic": {"size": 48, "x": 4, "y": -4, "rot": 0}};
+const N=62,R=20,GAP=4,M=3,CR=9,DARK=[20,16,18];
+const $=(id)=>document.getElementById(id);
+const imgs={}, cache={}, auto={};
+const load=(src)=>new Promise((res)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});
+const rgb=(h)=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,k)=>a.map((v,i)=>Math.round(v*(1-k)+b[i]*k));
+function rr(x,y,x0,y0,n,r){x-=x0;y-=y0;if(!(x>=0&&x<n&&y>=0&&y<n))return false;const cx=Math.min(Math.max(x+.5,r),n-r),cy=Math.min(Math.max(y+.5,r),n-r);return (x+.5-cx)**2+(y+.5-cy)**2<=r*r;}
+function canvasOf(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),d=g.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const col=fn(x,y);if(col){const i=(y*w+x)*4;d.data[i]=col[0];d.data[i+1]=col[1];d.data[i+2]=col[2];d.data[i+3]=255;}}g.putImageData(d,0,0);return c;}
+function colorsOf(id){const e=ELS.find(v=>v[0]===id),c=rgb(e[2]);return id==='white'?{base:c,shade:[167,146,156],fill:[55,47,56]}:{base:c,shade:mix(c,DARK,.42),fill:mix(c,DARK,.8)};}
+/* 블록 한 칸 = 바탕(둥근 사각형) → 그림(둥근 사각형 밖은 잘라 냄) → 테두리 3줄(맨 위). 그림은 테두리 뒤로 들어간다 */
+function layerOf(id,kind){const k=kind+id;if(cache[k])return cache[k];const C=colorsOf(id);
+  return cache[k]=canvasOf(N,N,(x,y)=>{if(!rr(x,y,0,0,N,R))return null;let l=3;for(const i of [1,2,3])if(!rr(x,y,i,i,N-2*i,R-i)){l=i-1;break;}
+    if(kind==='fill')return C.fill;if(kind==='mask')return [0,0,0];return l===3?null:l===2?C.shade:C.base;});}
+const scratch=document.createElement('canvas');scratch.width=scratch.height=N;
+function blockOf(el,ic,s){const g=scratch.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,N,N);g.imageSmoothingEnabled=false;
+  g.drawImage(layerOf(el,'fill'),0,0);g.save();g.translate(N/2+s.x,N/2+s.y);g.rotate(s.rot*Math.PI/180);g.drawImage(ic,-s.size/2,-s.size/2,s.size,s.size);g.restore();
+  g.globalCompositeOperation='destination-in';g.drawImage(layerOf(el,'mask'),0,0);g.globalCompositeOperation='source-over';g.drawImage(layerOf(el,'border'),0,0);return scratch;}
+function plateOf(id,n){const k='p'+id+n;if(cache[k])return cache[k];const C=colorsOf(id),w=n*N+(n-1)*GAP+2*M,h=N+2*M;
+  const U=[];for(let y=0;y<h;y++){U.push([]);for(let x=0;x<w;x++){let v=false;for(let i=0;i<n&&!v;i++)v=rr(x,y,i*(N+GAP),0,N+2*M,R+M);U[y].push(v);}}
+  const disc=[];for(let dx=-CR;dx<=CR;dx++)for(let dy=-CR;dy<=CR;dy++)if(dx*dx+dy*dy<=CR*CR+1)disc.push([dx,dy]);
+  const g=(A,x,y)=>y>=0&&y<A.length&&x>=0&&x<A[0].length&&A[y][x];
+  const Dl=[];for(let y=-CR;y<h+CR;y++){const r=[];for(let x=-CR;x<w+CR;x++)r.push(disc.some(([dx,dy])=>g(U,x+dx,y+dy)));Dl.push(r);}
+  const Cl=[];for(let y=0;y<h;y++){const r=[];for(let x=0;x<w;x++)r.push(disc.every(([dx,dy])=>g(Dl,x+CR+dx,y+CR+dy)));Cl.push(r);}
+  return cache[k]=canvasOf(w,h,(x,y)=>!Cl[y][x]?null:[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>!g(Cl,x+dx,y+dy))?C.shade:C.base);}
+/* 그림의 실제 칠해진 부분이 블록 가운데에 오게 하는 자리(크기·회전 0 기준) */
+function centerOf(img,size){const c=document.createElement('canvas');c.width=c.height=img.naturalWidth;const g=c.getContext('2d');g.drawImage(img,0,0);const d=g.getImageData(0,0,c.width,c.height).data;let x0=1e9,y0=1e9,x1=-1,y1=-1;
+  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>60){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  if(x1<0)return{x:0,y:0};const k=size/c.width;return{x:Math.round((c.width/2-(x0+x1+1)/2)*k),y:Math.round((c.height/2-(y0+y1+1)/2)*k)};}
+const KEY='block-icon-place-v3';
+/* 상태: 그림마다 자리 값(place), 체인 단계마다 어느 그림인지(steps) */
+let state={place:{},steps:{1:null,2:null,3:null},el:'white',assign:{},block:null}, chain=1, custom=null, customPlace=null, db=null, dirty=false;
+const nat=(id)=>imgs[id]?imgs[id].naturalWidth:48;
+const fresh=(id)=>DEFAULTS[id]?{...DEFAULTS[id]}:{size:Math.min(62,nat(id)),rot:0,...centerOf(imgs[id],Math.min(62,nat(id)))};
+function adopt(s){if(!s)return;if(s.place)for(const k in s.place)if(imgs[k])state.place[k]={size:48,x:0,y:0,rot:0,...s.place[k]};if(s.steps)for(const n of [1,2,3])if(imgs[s.steps[n]])state.steps[n]=s.steps[n];if(s.el&&ELS.some(e=>e[0]===s.el))state.el=s.el;if(s.assign)for(const k in s.assign){const a=s.assign[k];if(a&&BLOCKS.some(b=>b.key===k)){const o={};for(const n of [1,2,3])if(imgs[a[n]])o[n]=a[n];if(o[1])state.assign[k]=o;}}if(s.block&&BLOCKS.some(b=>b.key===s.block))state.block=s.block;}
+const cur=()=>custom?customPlace:state.place[state.steps[chain]];
+const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
+const touch=()=>{dirty=true;local();};
+const posOf=(s)=>({left:Math.round((N-s.size)/2)+s.x,top:Math.round((N-s.size)/2)+s.y});
+function draw(){
+  const s=cur(), ic=custom||imgs[state.steps[chain]], w=chain*N+(chain-1)*GAP+2*M, h=N+2*M, el=state.el;
+  for(const [id,z] of [['big',0],['c1',1],['c2',2]]){const c=$(id);c.width=w;c.height=h;c.style.width=(z?w*z:Math.min(w*6,760))+'px';
+    const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+    if(chain>1)g.drawImage(plateOf(el,chain),0,0);
+    for(let i=0;i<chain;i++)g.drawImage(blockOf(el,ic,s),M+i*(N+GAP),M);}
+  for(const k of ['size','x','y','rot']){$(k).value=s[k];$(k+'R').value=s[k];}
+  $('icon').value=state.steps[chain];$('el').value=el;
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.chain)===chain)));
+  const L=[`속성 색: ${el}`];
+  const asg=Object.entries(state.assign);L.push(`넣은 블록 ${asg.length}개`);for(const [k,a] of asg)L.push(`${k}: ${a[1]}${a[2]!==a[1]||a[3]!==a[1]?` / 체인2 ${a[2]} / 체인3 ${a[3]}`:''}`);
+  drawPick();
+  for(const n of [1,2,3])L.push(`${n===1?'블록 1개':'체인 '+n}: ${state.steps[n]}`);
+  for(const i of ICONS){if(!Object.values(state.assign).some(a=>a[1]===i.id||a[2]===i.id||a[3]===i.id))continue;const v=state.place[i.id],q=posOf(v);L.push(`${i.id}: 크기 ${v.size}px · 회전 ${v.rot}° · 왼쪽 ${q.left}px, 위 ${q.top}px (x ${v.x}, y ${v.y})`);}
+  $('out').textContent=L.join('\n');
+}
+function set(k,v){v=Math.round(Number(v));if(Number.isNaN(v))return;const lim=k==='size'?[8,62]:k==='rot'?[-180,180]:[-31,31];cur()[k]=Math.max(lim[0],Math.min(lim[1],v));if(!custom)touch();draw();}
+for(const k of ['size','x','y','rot']){$(k).addEventListener('input',e=>set(k,e.target.value));$(k+'R').addEventListener('input',e=>set(k,e.target.value));}
+$('center').onclick=()=>{const s=cur(),c=centerOf(custom||imgs[state.steps[chain]],s.size);s.x=c.x;s.y=c.y;if(!custom)touch();draw();};
+$('orig').onclick=()=>{const s=cur();s.size=Math.min(62,custom?custom.naturalWidth:nat(state.steps[chain]));s.rot=0;if(!custom)touch();draw();};
+function pick(id){custom=null;state.steps[chain]=id;if(state.block){const a=state.assign[state.block]||{};a[chain]=id;if(!a[1])a[1]=id;if(!a[2])a[2]=a[1];if(!a[3])a[3]=a[1];state.assign[state.block]=a;for(const n of [1,2,3])state.steps[n]=a[n];}touch();draw();}
+$('icon').onchange=()=>pick($('icon').value);
+const nameOf=(id)=>(ICONS.find(i=>i.id===id)||{}).name||id;
+function drawGrid(){const g=$('igroup').value,q=$('iq').value.trim();const L=ICONS.filter(i=>(!g||i.group===g)&&(!q||i.name.includes(q)));
+  $('grid').innerHTML='';for(const i of L){const b=document.createElement('button');b.type='button';b.dataset.id=i.id;b.title=i.name+' · '+i.group;const im=document.createElement('img');im.src=i.src;im.alt='';const sp=document.createElement('span');sp.textContent=i.name;b.append(im,sp);b.onclick=()=>pick(i.id);$('grid').append(b);}drawPick();}
+function drawPick(){const cur=state.steps[chain];for(const b of $('grid').children)b.setAttribute('aria-pressed',String(b.dataset.id===cur));
+  const box=$('asg');box.innerHTML='';const E=Object.entries(state.assign);$('asgN').textContent=E.length+'개';
+  for(const [k,a] of E){const bl=BLOCKS.find(b=>b.key===k);const d=document.createElement('div');const im=document.createElement('img');im.src=(ICONS.find(i=>i.id===a[1])||{}).src||'';im.alt='';
+    const t=document.createElement('span');t.textContent=`${bl?bl.group+' · '+bl.label:k} → ${nameOf(a[1])}`;if(k===state.block)t.className='on';
+    const go=document.createElement('button');go.type='button';go.textContent='보기';go.onclick=()=>selectBlock(k);
+    const x=document.createElement('button');x.type='button';x.textContent='빼기';x.onclick=()=>{delete state.assign[k];touch();draw();};d.append(im,t,go,x);box.append(d);}
+  if(!E.length)box.textContent='아직 넣은 블록이 없습니다. 위에서 블록을 고르고 그림을 눌러 주세요.';}
+function selectBlock(k){state.block=k;$('block').value=k;const a=state.assign[k];if(a)for(const n of [1,2,3])state.steps[n]=a[n];const bl=BLOCKS.find(b=>b.key===k);if(bl&&ELS.some(e=>e[0]===bl.el))state.el=bl.el;custom=null;touch();draw();}
+$('block').onchange=()=>selectBlock($('block').value);
+$('igroup').onchange=drawGrid;$('iq').addEventListener('input',drawGrid);
+$('el').onchange=()=>{state.el=$('el').value;touch();draw();};
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{chain=Number(b.dataset.chain);custom=null;draw();});
+$('file').onchange=(e)=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{custom=await load(r.result);const sz=Math.min(62,custom.naturalWidth);customPlace={size:sz,rot:0,...centerOf(custom,sz)};draw();};r.readAsDataURL(f);};
+let drag=null;const big=$('big');
+big.addEventListener('pointerdown',e=>{big.setPointerCapture(e.pointerId);drag={px:e.clientX,py:e.clientY,x:cur().x,y:cur().y};});
+big.addEventListener('pointermove',e=>{if(!drag)return;const sc=big.getBoundingClientRect().width/big.width,s=cur();s.x=Math.max(-31,Math.min(31,drag.x+Math.round((e.clientX-drag.px)/sc)));s.y=Math.max(-31,Math.min(31,drag.y+Math.round((e.clientY-drag.py)/sc)));draw();});
+const end=()=>{if(drag){drag=null;if(!custom)touch();}};big.addEventListener('pointerup',end);big.addEventListener('pointercancel',end);
+$('copy').onclick=async()=>{const t=$('out').textContent;try{await navigator.clipboard.writeText(t);$('msg').textContent='복사했습니다.';}catch(e){const r=document.createRange();r.selectNodeContents($('out'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('msg').textContent='자동 복사가 막혔습니다. 선택된 글자를 직접 복사해 주세요.';}};
+let saving=false;
+$('save').onclick=async()=>{
+  if(saving)return;
+  if(!db){$('msg').textContent='이 화면에서는 저장할 수 없습니다(로그인한 claude.ai 에서 열어 주세요). [값 복사]로 대신 전해 주세요.';return;}
+  saving=true;$('msg').textContent='저장하는 중…';
+  try{await db.doc('placements/current').set({place:state.place,steps:state.steps,el:state.el,assign:state.assign,block:state.block,savedAt:new Date().toISOString()});dirty=false;$('msg').textContent='저장했습니다. Claude가 이 값을 읽을 수 있습니다.';}
+  catch(e){$('msg').textContent='저장하지 못했습니다: '+(e&&e.message||e&&e.code||'알 수 없는 문제')+'. [값 복사]로 대신 전해 주세요.';}
+  saving=false;
+};
+(async()=>{
+  for(const e of ELS)$('el').add(new Option(e[1],e[0]));
+  const og={};for(const i of ICONS){if(!og[i.group]){og[i.group]=document.createElement('optgroup');og[i.group].label=i.group;$('icon').append(og[i.group]);}og[i.group].append(new Option(i.name,i.id));}
+  $('igroup').add(new Option('모든 그림 ('+ICONS.length+')',''));for(const g of Object.keys(og))$('igroup').add(new Option(g+' ('+ICONS.filter(i=>i.group===g).length+')',g));
+  const bg={};for(const b of BLOCKS){if(!bg[b.group]){bg[b.group]=document.createElement('optgroup');bg[b.group].label=b.group;$('block').append(bg[b.group]);}bg[b.group].append(new Option(b.label,b.key));}
+  state.block=BLOCKS[0]&&BLOCKS[0].key;
+  await Promise.all(ICONS.map(async i=>{imgs[i.id]=await load(i.src);}));
+  for(let k=ICONS.length-1;k>=0;k--)if(!imgs[ICONS[k].id])ICONS.splice(k,1);
+  for(const i of ICONS)state.place[i.id]=fresh(i.id);
+  for(const n of [1,2,3])state.steps[n]=ICONS[0].id;
+  let had=false;try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){adopt(s);had=true;}}catch(e){}
+  for(const n of [1,2,3])if(!imgs[state.steps[n]])state.steps[n]=ICONS[0].id;
+  if(state.block)$('block').value=state.block;drawGrid();draw();
+  $('msg').textContent='저장된 값을 불러오는 중…';
+  try{
+    db=await (window.claude&&window.claude.use?window.claude.use('db'):null);
+    if(db){const snap=await Promise.race([db.doc('placements/current').get(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('시간 초과')),10000))]);
+      if(snap.exists&&!dirty){adopt(snap.data());local();if(state.block)$('block').value=state.block;draw();$('msg').textContent='저장된 값을 불러왔습니다.';}
+      else $('msg').textContent=snap.exists?'':'아직 저장된 값이 없습니다. 맞춘 뒤 [저장]을 눌러 주세요.';}
+    else $('msg').textContent='이 화면에서는 저장 기능을 쓸 수 없습니다. [값 복사]를 써 주세요.';
+  }catch(e){$('msg').textContent='저장된 값을 불러오지 못했습니다. 지금 화면의 값으로 계속할 수 있습니다.';}
+})();
+</script>
+</body></html>
