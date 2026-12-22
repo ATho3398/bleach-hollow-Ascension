@@ -522,6 +522,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   145: () => {},
   // 146 → 147 (C.947, GDD 5-2): 트랙마다 무기 스킨 칸(기본 = 지금 몸의 무기). 합친 단계 스킨(tier:4 → tier:3)은 sanitizeTrackFields 가 옮긴다
   146: (save) => forEachTrack(save, (t) => { t.weaponSkin ??= null; }),
+  // C.949: 못 읽는 쉬는 트랙 보관 칸(stranded, 선택)뿐 — 할 일 없음
+  147: () => {},
   133: (save) => forEachTrack(save, (t) => { if (isRec(t.build) && Array.isArray(t.build.slots) && Array.isArray(t.build.owned) && isRec(t.evolution)) syncTrackFormMain(t); }), // C.798 메인 블록 1번 칸
 };
 

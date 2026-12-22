@@ -25,6 +25,8 @@ import { queueGuide } from '../../engine/tutorial';
 import { showToast } from '../bha/nest';
 import { newTestSave, openTestHogyoku } from '../../engine/testMode';
 import { trackFaction } from './labels';
+import { tryGetTranscendent } from '../../data/transcendents';
+import { restoreLostTranscendents } from '../../transcendRestore';
 import type { AppCtx } from './ctx';
 
 /** 처음 화면·슬롯·종족·이름·설정 */
@@ -258,7 +260,10 @@ export function installTitle(ctx: AppCtx): void {
     if (recovered) loaded = loadSave(store, slotKey(n));
     if (!loaded) return titleScreen(`슬롯 ${n}의 세이브를 읽을 수 없습니다.${loadError ? ` (${loadError})` : ''}`);
     if (recovered) window.setTimeout(() => showToast({ eyebrow: '세이브 복구', title: fixParticles(`슬롯 ${n}을(를) 백업에서 열었습니다`), meta: '세이브가 손상되어 마지막 백업으로 이어합니다.' }, 0, 5200), 600);
-    else if (needsMigration(raw)) stashSlot(store, n, 'migration');
+    // 도감에만 남고 사라진 초월자 되살리기 (GDD 12-4) — 저장은 아래 persist. 기기 백업을 읽으므로 옛 형식 보관(stashSlot)보다 먼저
+    const restored = restoreLostTranscendents(loaded, store);
+    if (restored.length > 0) window.setTimeout(() => showToast({ eyebrow: '초월자', title: '사라졌던 초월자를 되찾았습니다', meta: `${restored.map((x) => tryGetTranscendent(x.id)?.name ?? x.id).join(' · ')} — [캐릭터 변경]에서 만날 수 있습니다.` }, 0, 5200), 900);
+    if (!recovered && needsMigration(raw)) stashSlot(store, n, 'migration');
     ctx.save = loaded;
     if (testOn) openTestHogyoku(loaded); // 테스트 모드는 붕옥·두 번째 캐릭터를 켜 둔다 (C.434, GDD 17절 v6.036 — 테스트 칸에만)
     ctx.slot = n;

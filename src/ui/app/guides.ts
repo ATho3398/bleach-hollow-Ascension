@@ -163,6 +163,8 @@ export function installGuides(ctx: AppCtx): void {
     if (!ctx.save || ctx.guideOpen || !guidePending(ctx.save.help, 'wanderer-intro')) return false;
     const s = ctx.save;
     const finish = (): void => {
+      ctx.holdForGuide();
+      ctx.wandererHeld = null;
       ctx.guideOpen = false;
       markGuideDone(s.help, 'wanderer-intro');
       ctx.persist();
@@ -172,17 +174,23 @@ export function installGuides(ctx: AppCtx): void {
       return false;
     }
     ctx.guideOpen = true;
+    ctx.wandererHeld = { save: s, at: Date.now() }; // 안내 중에는 떠나지 않는다
+    /** 와 있나 — 안내 중 멈춘 시간을 먼저 반영하고 본다 (앱을 오래 가려 두었다 돌아온 직후에도) */
+    const here = (): boolean => {
+      ctx.holdForGuide();
+      return wandererHere(s);
+    };
     const scenes = GUIDES['wanderer-intro'];
     const acts: Record<string, TutorialAct | undefined> = {
-      go: { selector: '.bha-prop--outside, .bha-worldmap [data-place="market"], [data-spot="wanderer"]', autoFinish: true, done: () => nav.top?.id === 'wanderer' },
+      go: { selector: '.bha-prop--outside, .bha-worldmap [data-place="market"], [data-spot="wanderer"]', autoFinish: true, done: () => nav.top?.id === 'wanderer' || !here() }, // 어떤 까닭으로든 떠났으면 가리킬 곳이 없다 → 안내를 끝낸다
     };
     const show = (i: number): void => {
       const scene = scenes[i];
-      if (!scene || !wandererHere(s)) return finish();
+      if (!scene || !here()) return finish();
       if (scene.id === 'go' && nav.top?.id === 'wanderer') return show(i + 1);
       tutorialOverlay(faction, {
         scenes: [scene], name: 'wanderer-intro', pauseLabel: null, finishLabel: i === scenes.length - 1 ? '알겠어요' : '다음', vars: guideVars(faction),
-        script: { step: `우라하라 안내 ${i + 1} / ${scenes.length}`, act: acts[scene.id] },
+        script: { step: `우라하라 안내 ${i + 1} / ${scenes.length}`, act: acts[scene.id], skip: true },
         onFinish: (status) => {
           if (status !== 'completed') return finish();
           window.setTimeout(() => show(i + 1), 500); // 우라하라 창이 다 그려진 뒤

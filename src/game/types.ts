@@ -41,6 +41,12 @@ export interface SaveMeta {
 /** 슬롯 설정 값 (C.178): 항목 id → 참/거짓·0~100. 어떤 항목이 있는지는 화면(settingsScope.ts)이 정한다 */
 export type SlotSettingsData = Record<string, boolean | number>;
 
+/** 못 읽은 쉬는 트랙: 그때 세이브 형식 + 원문 */
+export interface StrandedTrack {
+  format: number;
+  track: Record<string, unknown>;
+}
+
 export interface SaveData {
   meta: SaveMeta;
   /** 선택한 종족 id (src/data/factions). 게임 시작 때 고른다 (GDD 12장) */
@@ -128,6 +134,8 @@ export interface SaveData {
   hogyoku: HogyokuState;
   /** 초월자 도감 (GDD 22-3, 형식 23): 합체로 얻은 초월자(전시). 슬롯 단위, 합체해도 남는다 */
   transcendentDex: TranscendentEntry[];
+  /** 지금 앱이 못 읽는 쉬는 트랙 원문 (없으면 필드 없음). 버리지 않고 두었다가 같은 형식에서 읽히면 되돌린다 */
+  stranded?: StrandedTrack[];
   /** 슬롯 단위 런 로그 (GDD 9장·22-3, 형식 23): 합체·트랙 개방 기록 */
   slotLog: SlotLog;
   /** 기기 기록 (GDD 27장, 형식 25): 다마고치 모드 뒷면 기록 판 — 세이브를 만든 시각(처음 시작한 날·제조 번호)·켜 두고 논 시간. 슬롯 단위 */

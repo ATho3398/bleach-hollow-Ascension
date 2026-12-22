@@ -78,6 +78,19 @@ export function repairRunLog(log: RunLog): void {
   if (!Array.isArray(log.tiers.cancels)) log.tiers.cancels = []; // C.568 (형식 101)
 }
 
+/** 블록 보유·칸 보정 (지금 트랙·쉬는 트랙 공통): 메인 잠금 표시·속성 강화 횟수·없앤 칸·노멀 블록 */
+export function repairBuild(b: BuildState): void {
+  if (!Array.isArray(b.equipOrder)) b.equipOrder = [];
+  if (typeof b.main !== 'string' || b.slots[0] !== b.main) delete b.main; // 1번 칸 메인 블록 (C.798) — 아래 syncTrackFormMain 이 다시 맞춘다
+  // 속성 강화 횟수 (C.136, GDD 84장 8번): 0 이상 정수만 남긴다
+  const en = isRec(b.enhance) ? b.enhance as Record<string, unknown> : {};
+  b.enhance = Object.fromEntries(Object.entries(en).filter(([, v]) => typeof v === 'number' && Number.isFinite(v) && v >= 0).map(([k, v]) => [k, Math.floor(v as number)]));
+  // 해방 블록 슬롯은 C.167(GDD 98장 B)에 폐지 — 남아 있으면 지운다
+  delete (b as unknown as Record<string, unknown>).liberation;
+  // 노멀 skill 특성은 기본 블록이 그 역할 (C.184, GDD 111장 2) — 보유·슬롯에 남아 있으면 지운다
+  dropBasicBlockTraits(b);
+}
+
 /** 지금 트랙의 핵심 구조 보정 (C.70). 둥지·빌드·타일·도감 같은 빠진 영역은 처음 값으로 채우고, 진화 상태가 없으면 고칠 수 없으므로 false(→ 백업 복구).
  *  예전에는 빠진 영역을 그대로 열어 방·원정 화면이 그리다 멈췄다 */
 export function repairCore(save: SaveData): boolean {
@@ -89,15 +102,7 @@ export function repairCore(save: SaveData): boolean {
   const b = save.build as Partial<BuildState> | undefined;
   if (!isRec(b) || !Array.isArray(b.owned) || !Array.isArray(b.slots)) save.build = newBuild();
   else {
-    if (!Array.isArray(b.equipOrder)) b.equipOrder = [];
-    if (typeof b.main !== 'string' || b.slots[0] !== b.main) delete b.main; // 1번 칸 메인 블록 (C.798) — 아래 syncTrackFormMain 이 다시 맞춘다
-    // 속성 강화 횟수 (C.136, GDD 84장 8번): 0 이상 정수만 남긴다
-    const en = isRec(b.enhance) ? b.enhance as Record<string, unknown> : {};
-    b.enhance = Object.fromEntries(Object.entries(en).filter(([, v]) => typeof v === 'number' && Number.isFinite(v) && v >= 0).map(([k, v]) => [k, Math.floor(v as number)]));
-    // 해방 블록 슬롯은 C.167(GDD 98장 B)에 폐지 — 남아 있으면 지운다
-    delete (b as Record<string, unknown>).liberation;
-    // 노멀 skill 특성은 기본 블록이 그 역할 (C.184, GDD 111장 2) — 보유·슬롯에 남아 있으면 지운다
-    dropBasicBlockTraits(b as BuildState);
+    repairBuild(b as BuildState);
   }
   const t = save.tiles as Partial<TileStock> | undefined;
   save.tiles = isRec(t)
