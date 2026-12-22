@@ -2,11 +2,12 @@
 // 카드를 누르면 상세 창 = 큰 미리보기 + 색 칩(속성 색·성별) + [장착]/[해제]. 캐릭터 스킨은 여기서만 바꾼다(상태 화면 목록 삭제 — 테스트 패널은 그대로).
 // 분류·중분류 이름은 데이터(스킨 cls·종족 설정 skinGroups/단계 이름)에서 — 종족 분기 없음.
 import { charArt } from '../../data/art/manifest';
-import { characterSkinEntries, LIMITED_SUB_NAMES, SKIN_CLASS_NAMES, skinSubGroups, type SkinEntry, type SkinVariant } from '../../data/skins/lookOptions';
+import { WEAPON_KINDS } from '../../data/art/rig/pose';
+import { characterSkinEntries, LIMITED_SUB_NAMES, SKIN_CLASS_NAMES, skinSubGroups, type LookListOptions, type SkinEntry, type SkinVariant } from '../../data/skins/lookOptions';
 import { getSkin, SKIN_CLASSES, type SkinClass } from '../../data/skins';
 import { elementName } from '../../data/elements';
 import { SKIN_SUB_EMPTY } from '../../data/shop';
-import { artTierIndexOf, equipSkin, type SaveData } from '../../game';
+import { artTierIndexOf, bodyWeaponOf, equipSkin, equipWeaponSkin, ownedWeaponSkins, reachedTiers, type SaveData } from '../../game';
 import type { FactionConfig } from '../../engine/faction';
 import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid } from './itemUi';
 import { skinAllowedNow, skinLockOf, skinLockReason } from '../../engine/skinLock';
@@ -19,6 +20,32 @@ export const skinPickUi: { cls: SkinClass; sub: Partial<Record<SkinClass, string
 
 const base = (): string => (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 
+/** 캐릭터 스킨 목록 조건: 이 세이브가 가진 것 */
+export function skinListOptions(save: SaveData, test: boolean): LookListOptions {
+  return { test, owned: save.shared.cosmetics, dex: save.transcendentDex.map((x) => x.id), tier: reachedTiers(save).get(save.factionId) ?? 0 };
+}
+
+/** 스킨 '무기' 하위 탭 카드 (GDD 5-2 '무기 스킨'): [기본](지금 몸의 무기) + 되어 본 진화체·단계의 무기. 누르면 바로 든다.
+ *  무기를 못 바꾸는 몸이면 고른 것을 기억만 하고 카드에 '안 보임' */
+export function weaponSkinCards(save: SaveData, test: boolean, changed: () => void): HTMLElement[] {
+  const owned = ownedWeaponSkins(save, test);
+  if (owned.length === 0) return [];
+  const own = WEAPON_KINDS.find((w) => w.id === bodyWeaponOf(save));
+  const art = (w: (typeof WEAPON_KINDS)[number]) => imageArt(base() + w.src);
+  const card = (id: string | null, name: string, pic: HTMLElement) => {
+    const on = save.weaponSkin === id;
+    return itemCard({
+      id: `weapon-skin-${id ?? 'none'}`, name, art: pic, badge: on ? '착용 중' : undefined, state: on ? 'worn' : undefined,
+      detail: id !== null && !own ? '이 몸엔 안 보임' : undefined,
+      onClick: () => { if (!on && equipWeaponSkin(save, id, { test })) changed(); },
+    });
+  };
+  return [
+    card(null, own ? `기본 · ${own.name}` : '기본 · 무기 없음', own ? art(own) : iconArt('i-attack')),
+    ...WEAPON_KINDS.filter((w) => owned.includes(w.id)).map((w) => card(w.id, w.name, art(w))),
+  ];
+}
+
 /** 외형 id 의 미리보기 그림 */
 function previewSrc(faction: FactionConfig, save: SaveData, lookId: string): string | null {
   return charArt(faction.id, artTierIndexOf(save), '', base(), undefined, undefined, lookId).src;
@@ -27,7 +54,7 @@ function previewSrc(faction: FactionConfig, save: SaveData, lookId: string): str
 /** 가방 스킨 '캐릭터' 탭 카드 그림 주소 전부(모든 분류·색) — 방이 한가할 때 보이는 부분 상자를 미리 재 두려고 (C.886 artBox). 카드 그림과 같은 규칙 */
 export function skinPreviewUrls(faction: FactionConfig, save: SaveData, test: boolean): string[] {
   const out = new Set<string>();
-  for (const e of characterSkinEntries(faction.id, { test, owned: save.shared.cosmetics, dex: save.transcendentDex.map((x) => x.id) })) {
+  for (const e of characterSkinEntries(faction.id, skinListOptions(save, test))) {
     for (const v of e.variants) {
       const src = previewSrc(faction, save, v.id);
       if (src) out.add(src);
@@ -179,7 +206,7 @@ export function openSkinDetail(faction: FactionConfig, save: SaveData, e: SkinEn
 
 /** 캐릭터 하위 탭 내용: 대분류 탭 · 중분류 탭 · 카드 격자 */
 export function characterSkinTab(faction: FactionConfig, save: SaveData, test: boolean, changed: () => void): HTMLElement[] {
-  const entries = characterSkinEntries(faction.id, { test, owned: save.shared.cosmetics, dex: save.transcendentDex.map((x) => x.id) });
+  const entries = characterSkinEntries(faction.id, skinListOptions(save, test));
   const cls = skinPickUi.cls;
   const clsTabs = categoryTabs(SKIN_CLASSES.map((c) => ({ id: c, label: SKIN_CLASS_NAMES[c], count: entries.filter((x) => x.cls === c).length })), cls, (id) => { skinPickUi.cls = id as SkinClass; changed(); }, '스킨 분류', true);
   clsTabs.classList.add('bha-skinpick__cls');

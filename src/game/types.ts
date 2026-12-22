@@ -91,6 +91,8 @@ export interface SaveData {
   training: TrainingState;
   /** 입고 있는 스킨 id (GDD 25-1·26-5, 형식 19). null = 진화체 그림 그대로. 이 종족이 입을 수 있는 스킨이 아니면 null 로 고친다 */
   skin: string | null;
+  /** 무기 스킨 (GDD 5-2 '무기 스킨', 형식 147): 손에 든 무기 겉모습 = 뼈대 무기 목록 id(예 branch), null = 지금 몸의 무기 그대로. 능력과 무관. 트랙마다 — 무기를 못 바꾸는 몸이면 기억만 한다 */
+  weaponSkin: string | null;
   /** 환생 (GDD 22-1·22-7, 형식 20): 환생 횟수·누적 계승 노력치. 환생해도 남는다 */
   rebirth: RebirthState;
   /** 착용한 꾸밈 (GDD 25-9, 형식 24): 분류(오라·색조·발밑·공격 이펙트 색·블록 바·기기 껍데기·이름표 테)마다 품목 id 하나. 스킨은 skin. 보유(shared.cosmetics)한 것만 */
@@ -159,7 +161,7 @@ export interface MachineRecord {
 export type WearState = Partial<Record<WearCategory, string>>;
 
 /** 캐릭터 트랙 하나가 가진 것 (GDD 22-3): 키우기(진화·특성·등급·환생·원정·수련)는 각자. 나머지 SaveData 필드는 슬롯 공유 */
-export const TRACK_KEYS = ['factionId', 'transcendentId', 'nest', 'build', 'evolution', 'runLog', 'activeExpedition', 'lastScreen', 'rank', 'training', 'skin', 'rebirth', 'wear', 'difficulty', 'adventure', 'endless', 'tower', 'weapon', 'autoAbsorb', 'autoBlocks', 'mazeMemory'] as const;
+export const TRACK_KEYS = ['factionId', 'transcendentId', 'nest', 'build', 'evolution', 'runLog', 'activeExpedition', 'lastScreen', 'rank', 'training', 'skin', 'weaponSkin', 'rebirth', 'wear', 'difficulty', 'adventure', 'endless', 'tower', 'weapon', 'autoAbsorb', 'autoBlocks', 'mazeMemory'] as const;
 
 /** 고정 던전 하나의 기억 (GDD 6-17 ⑫·⑪) */
 export interface MazeMemory {

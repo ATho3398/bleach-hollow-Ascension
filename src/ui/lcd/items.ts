@@ -17,7 +17,7 @@ import { deviceCards, deviceEntries } from '../bha/deviceCards';
 import { tileCss, tileIconId } from '../bha/expedition';
 import { MATERIAL_DESC, materialDesc, MATERIALS_EMPTY, ownedMaterials } from '../../data/materials';
 import { characterSkinEntries } from '../../data/skins/lookOptions';
-import { characterSkinTab } from '../bha/skinPick';
+import { characterSkinTab, skinListOptions, weaponSkinCards } from '../bha/skinPick';
 import { isTestMode } from '../testMode';
 import { charArt } from '../../data/art/manifest';
 import { button, h } from '../bha/dom';
@@ -89,12 +89,19 @@ export function itemsTab(faction: FactionConfig, save: SaveData, changed: () => 
     // 스킨 하위 탭 (C.153, GDD 95장 A3): 상점과 같은 구분. 캐릭터 = 분류된 스킨 목록(C.440, GDD 5절 v6.044 — 가진 것·얻은 초월자, 테스트 모드 전부)
     const skins = all.filter((e) => e.category === 'skin' && listed(e));
     const test = isTestMode();
-    const charCount = characterSkinEntries(faction.id, { test, owned: save.shared.cosmetics, dex: save.transcendentDex.map((x) => x.id) }).length;
+    const charCount = characterSkinEntries(faction.id, skinListOptions(save, test)).length;
     const petSkins = petSkinIds(save, faction);
-    box.append(categoryTabs(SKIN_SUBTABS.map(([id, label]) => ({ id, label, count: id === 'device' ? deviceEntries(save, faction).length : id === 'character' ? charCount : id === 'pet' ? petSkins.length : skins.filter((e) => skinSubOf(e.cosmeticCategory) === id).length })), itemsUi.skinSub, (id) => { itemsUi.skinSub = id as SkinSubTab; changed(); }, '스킨 종류', true));
+    const weaponCards = weaponSkinCards(save, test, changed);
+    box.append(categoryTabs(SKIN_SUBTABS.map(([id, label]) => ({ id, label, count: id === 'device' ? deviceEntries(save, faction).length : id === 'character' ? charCount : id === 'weapon' ? Math.max(0, weaponCards.length - 1) : id === 'pet' ? petSkins.length : skins.filter((e) => skinSubOf(e.cosmeticCategory) === id).length })), itemsUi.skinSub, (id) => { itemsUi.skinSub = id as SkinSubTab; changed(); }, '스킨 종류', true));
     if (itemsUi.skinSub === 'character') {
       box.classList.add('bha-skinpick');
       box.append(...characterSkinTab(faction, save, test, changed));
+      return [box, h('div')];
+    }
+    // 무기 스킨 (GDD 5-2): 기본 + 되어 본 진화체·단계의 무기
+    if (itemsUi.skinSub === 'weapon') {
+      box.dataset.weaponSkins = '';
+      box.append(itemGrid(weaponCards, SKIN_SUB_EMPTY));
       return [box, h('div')];
     }
     // 펫 스킨 (GDD 5절 v6.377, C.650 — 사용자 2026-12-05 "스킨에 펫도 만들어. 일단 내가 가진 펫들은 스킨으로 다 쓸 수 있게"): 기본 + 가진 펫 그림 카드, 누르면 데리고 가는 펫 겉모습

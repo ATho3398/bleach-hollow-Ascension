@@ -520,6 +520,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   144: (save) => migratePercentGear(save),
   // 145 → 146: rank.pending·battleEntry 새 칸은 선택 칸 — 옛 세이브는 없는 그대로
   145: () => {},
+  // 146 → 147 (C.947, GDD 5-2): 트랙마다 무기 스킨 칸(기본 = 지금 몸의 무기). 합친 단계 스킨(tier:4 → tier:3)은 sanitizeTrackFields 가 옮긴다
+  146: (save) => forEachTrack(save, (t) => { t.weaponSkin ??= null; }),
   133: (save) => forEachTrack(save, (t) => { if (isRec(t.build) && Array.isArray(t.build.slots) && Array.isArray(t.build.owned) && isRec(t.evolution)) syncTrackFormMain(t); }), // C.798 메인 블록 1번 칸
 };
 

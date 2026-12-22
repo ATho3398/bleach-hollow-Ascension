@@ -16,9 +16,9 @@ function memStorage(): { getItem(k: string): string | null; setItem(k: string, v
 const look = (factionId: string, tierIndex: number, skin: string | null, g: 'male' | 'female' = 'male') => charArt(factionId, tierIndex, `char.${factionId}`, '/', undefined, undefined, skin, undefined, g);
 
 describe('모델 고르기 목록 — 단계 이름·아란칼 기본', () => {
-  it('단계 모델 = 종족 설정 단계 이름 (호로 4 바스트로데·5 아란칼, 단계 외형 표 단계·색 카드 단계(1 호로, C.884)는 뺌 / 사신 4단계 전부)', () => {
+  it('단계 모델 = 종족 설정 단계 이름 (호로 4 바스트로데·5 아란칼, 단계 외형 표 단계·색 카드 단계(1 호로, C.884)는 뺌 / 사신 3·4단계는 사신도복 한 장, C.947)', () => {
     expect(tierLookTiers('hollow')).toEqual([{ tier: 4, name: '바스트로데' }, { tier: 5, name: '아란칼' }]);
-    expect(tierLookTiers('shinigami').map((t) => t.name)).toEqual(['혼백', '영술원 학생', '평대원', '수석 대원']);
+    expect(tierLookTiers('shinigami').map((t) => t.name)).toEqual(['혼백', '영술원 학생', '사신도복']);
     const labels = tierLookOptions('hollow').map((o) => o.label);
     expect(labels).toEqual(expect.arrayContaining(['4단계 바스트로데 (남)', '4단계 바스트로데 (여)'])); // C.606: 성별 외형 4단계부터
     expect(labels).toEqual(expect.arrayContaining(['5단계 아란칼 (남)', '5단계 아란칼 (여)']));

@@ -15,6 +15,7 @@
     { "id": "shinigami", "name": "사신", "tiers": [1, 2, 3, 4] },
     { "id": "zanpakuto", "name": "참백도", "tiers": [] }
   ],
+  "tierSkinMerge": [{ "name": "사신도복", "tiers": [3, 4] }],
   "tierLooks": {},
   "formLooks": {},
   "tierNames": [

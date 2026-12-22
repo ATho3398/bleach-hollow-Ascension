@@ -32,7 +32,7 @@ describe('C.440 캐릭터 스킨 분류', () => {
     expect(e.find((x) => x.key === 'tier:4')?.sub).toBe('tier4');
     expect(e.filter((x) => x.sub === 'transcendent').map((x) => x.name)).toEqual(['아이젠', '혈쇄', '태초', '현현', 'Unknown;03398', '디버깅']); // C.443: 인간형 스킨 현현·디버깅
     const sh = characterSkinEntries('shinigami', { test: true, owned: [], dex: [] });
-    expect(sh.filter((x) => x.sub === 'shinigami').map((x) => x.key)).toEqual(['tier:1', 'tier:2', 'tier:3', 'tier:4']);
+    expect(sh.filter((x) => x.sub === 'shinigami').map((x) => x.key)).toEqual(['tier:1', 'tier:2', 'tier:3']);
   });
   it('일반 플레이: 가진 색만 칩으로, 그림 없는 스킨(아란칼 진화체별 자리)은 숨김, 단계 모델 없음', () => {
     const e = characterSkinEntries('hollow', { test: false, owned: ['skin-wyrmwater', 'skin-wyrm', 'skin-arrnormala'], dex: [] });

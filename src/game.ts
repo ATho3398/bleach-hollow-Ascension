@@ -69,7 +69,8 @@ export {
   type ActiveExpeditionRead, resumeWindowMs, markBattleEntry, restoreBattleEntry, restartBattleOnResume, readActiveExpedition,
   resumeTarget,
 } from './game/activeExpedition';
-export { artTierIndexOf, claimSkinUnlocks, setIdentity, needsIdentity, artSkinOf, roomKeyOf, equipSkin, pickStartLook, applyStartLook } from './game/skins';
+export { artTierIndexOf, claimSkinUnlocks, setIdentity, needsIdentity, artSkinOf, roomKeyOf, reachedTiers, equipSkin, pickStartLook, applyStartLook } from './game/skins';
+export { ownedWeaponSkins, bodyWeaponOf, equipWeaponSkin } from './game/weaponSkin';
 export { sanitizeSlotSettings, sanitizeHogyoku, sanitizeTranscendentDex, sanitizeWear } from './game/sanitize';
 export { remapSpecialVastoId, migrateLookDex } from './game/migrateLooks';
 export {

@@ -106,7 +106,7 @@ export function performFusion(save: SaveData, nowMs: number = Date.now()): Fusio
   for (const id of HOGYOKU_TRACK_IDS) save.hogyoku.tracks[id] = Math.min(save.hogyoku.tracks[id] ?? 0, HX.afterFusionLevel);
   save.shared.jade += jade;
   // 새 두 캐릭터: 같은 종족들, 1단계 완전 초기. 스킨(꾸밈)만 그대로 입는다. 이미 있던 초월자 트랙은 그대로
-  const fresh = (t: Pick<SaveData, TrackKey>, salt: number) => ({ ...newTrack(t.factionId, nowMs, salt), skin: t.skin, wear: { ...t.wear } });
+  const fresh = (t: Pick<SaveData, TrackKey>, salt: number) => ({ ...newTrack(t.factionId, nowMs, salt), skin: t.skin, weaponSkin: t.weaponSkin, wear: { ...t.wear } });
   const parked: TrackData[] = [activeTrackOf(save, nowMs), ...save.otherTracks].map((t, i) => (trackRulesOf(t).fusion ? { ...fresh(t, i), parkedAt: nowMs } : t));
   // 합체 직후 = 새 초월자의 방 (지금 트랙 = 초월자, 두 캐릭터는 쉬는 트랙으로)
   putActiveTrack(save, transcendent);
@@ -188,7 +188,7 @@ export function inheritTranscendentTrack(chars: readonly Pick<SaveData, TrackKey
   const skin = skinAllowedNow({ transcendentId: def.id, evolution }, base.skin) ? base.skin : (skinLockOf({ transcendentId: def.id, evolution })?.looks[0] ?? null);
   return {
     factionId: base.factionId, transcendentId: def.id, nest, build, evolution, runLog, activeExpedition: null, lastScreen: 'room',
-    rank: newRankState(), training: jsonClone(base.training), skin, rebirth, wear: { ...base.wear },
+    rank: newRankState(), training: jsonClone(base.training), skin, weaponSkin: base.weaponSkin ?? null, rebirth, wear: { ...base.wear },
     difficulty: { unlocked, last: Math.min(unlocked, tierStar), streak: { star: Math.min(unlocked, tierStar), count: 0 } },
     endless: mergeEndless(chars.map((t) => t.endless)), // 무한 모험 기록 (C.738): 높은 쪽
     adventure: mergeAdventure(chars.map((t) => t.adventure)), // 일반 모험 진행 (C.678): 탑처럼 높은 쪽 — 키웠던 캐릭터들의 클리어·영옥 기록 합침(영옥 다시 안 줌)

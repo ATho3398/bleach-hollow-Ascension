@@ -515,6 +515,8 @@ export interface FactionConfig {
   /** 캐릭터 스킨 진화체 중분류 (GDD 5절 '캐릭터 스킨 분류' v6.044): 이름 + 묶는 단계(1부터). 없으면 단계 이름(tierNames + 깬 뒤 그림 단계 ascension.lookName)마다 한 칸.
    *  진화체별로 외형이 같은 종족(사신)은 여기에 적는다. 초월자 칸은 엔진이 끝에 붙인다 */
   skinGroups?: { id: string; name: string; tiers: number[] }[];
+  /** 그림이 같은 단계 스킨 묶음 (GDD 5-2): 이 단계들의 스킨 카드를 하나로 합치고 이름을 name 으로. 어느 한 단계만 되어 봤어도 가진 것. 단계 그림이 갈리면 이 줄만 지우면 다시 나뉜다 */
+  tierSkinMerge?: { name: string; tiers: number[] }[];
   /** 색 고르는 기본 스킨 (GDD 15절 '시작 모습·색 고르기', C.875): 스킨 창에 카드 하나(name) — 누르면 색 칩 줄. colors 하나 = 스킨 하나(skin id, 그림 rig).
    *  element 가 있는 색은 그 속성 누적 흡수(lifeElementAbsorbs)가 기준(BALANCE.provisional.skinUnlock)에 닿아야 열린다(잠긴 칩). 없으면 처음부터 열림(시작 스킨). null = 이 묶음 없음 */
   skinColors?: SkinColorsDef | null;
@@ -886,6 +888,7 @@ export function parseFactionConfig(raw: unknown): FactionConfig {
     const ok = (v: unknown) => isRec(v) && isString(v.id) && isString(v.name) && isString(v.look) && [v.toTierIndex, v.minBondCare, v.bonusEv].every((n) => typeof n === 'number' && Number.isInteger(n) && n >= 0);
     if (!Array.isArray(r.specialLooks) || !r.specialLooks.every(ok)) errors.push('specialLooks: [{ id, name, toTierIndex, minBondCare, look, bonusEv }] (숫자는 0 이상 정수)');
   }
+  if (r.tierSkinMerge !== undefined && !(Array.isArray(r.tierSkinMerge) && r.tierSkinMerge.every((g) => isRec(g) && isString(g.name) && Array.isArray(g.tiers) && g.tiers.length > 1 && g.tiers.every((n) => typeof n === 'number' && Number.isInteger(n) && n >= 1)))) errors.push('tierSkinMerge: [{ name, tiers: 단계 번호 2개 이상 }]');
   if (r.skinGroups !== undefined && !(Array.isArray(r.skinGroups) && r.skinGroups.length > 0 && r.skinGroups.every((g) => isRec(g) && isString(g.id) && isString(g.name) && Array.isArray(g.tiers) && g.tiers.every((n) => typeof n === 'number' && Number.isInteger(n) && n >= 1)))) errors.push('skinGroups: [{ id, name, tiers: [단계 번호(1부터)] }] (비어 있지 않게)');
   if (r.skinColors !== undefined && r.skinColors !== null) {
     const c = r.skinColors as Record<string, unknown>;

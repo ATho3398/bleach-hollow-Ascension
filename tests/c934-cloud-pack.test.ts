@@ -228,8 +228,8 @@ describe('형식 142 → 143', () => {
     put(store, 1, bigSave(4000));
     await device(store, deviceBackend(server)).sync.signIn({ quiet: true });
     await settle();
-    expect(server.accounts.get('acct-a')!.meta.format).toBe(146);
-    expect(server.accounts.get('acct-a')!.meta.slots[0]!.format).toBe(146);
+    expect(server.accounts.get('acct-a')!.meta.format).toBe(147);
+    expect(server.accounts.get('acct-a')!.meta.slots[0]!.format).toBe(147);
     expect(saveFormatGate.min).toBeLessThanOrEqual(142);
   });
 });

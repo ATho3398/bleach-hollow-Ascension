@@ -101,6 +101,7 @@
     ],
     "replaces": ["mantis", "brute", "ghoul", "shackled"]
   },
+  "tierSkinMerge": [],
   "skinGroups": [
     { "id": "tier1", "name": "호로", "tiers": [1] },
     { "id": "tier2", "name": "길리안", "tiers": [2] },

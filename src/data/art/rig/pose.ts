@@ -58,6 +58,19 @@ export interface Rig {
   edit?: RigEdit;
   /** 늘어진 마디(뒷머리·망토를 나눈 아래 마디, GDD 115-A 88): 뼈 id → 따라가기. 동작 키 없이 부모가 움직인 대로 늦게 따라오고(lag·swing) 아래로 늘어진다(hang) */
   sway?: Record<string, Sway>;
+  /** 바꿔 끼우기 목록 (GDD 115-A 113): weapon.<id> = 무기 하나. 무기 스킨(GDD 5-2)이 이 목록을 쓴다 */
+  parts?: { weapon?: Record<string, WeaponPart> };
+}
+
+/** 바꿔 끼우는 무기 하나: art = 그림, d = 칼 자리에서 옮긴 칸(손 기준점은 외형마다 다르다), scabbard = 칼집을 차는가, scabbardArt = 칼집이 없던 몸의 칼집 자리, blade = 칼날이 있는 칼 */
+export interface WeaponPart {
+  name: string;
+  art?: string;
+  size?: Vec2;
+  d?: Vec2;
+  scabbard?: boolean;
+  scabbardArt?: PartArt;
+  blade?: boolean;
 }
 
 /** 늘어진 마디 (GDD 115-A 88): 자기 각 += swing × (부모 화면 각(t − lag) − 부모 화면 각(t)) − hang × 부모 화면 각(t).
@@ -213,6 +226,50 @@ export const RIG_PACKS: readonly RigPack[] = [
   { id: 'ichigo', rig: ichigoRaw as unknown as Rig, motions: {}, sets: {} },
   { id: 'mugetsu', rig: mugetsuRaw as unknown as Rig, motions: {}, sets: {} },
 ];
+
+// ── 무기 바꾼 외형 (GDD 5-2 '무기 스킨') ──
+/** 무기 바꾼 외형 id = <외형>--<무기 id> (예 shinigami-base-f--branch) */
+export const WEAPON_LOOK_SEP = '--';
+/** 외형의 무기만 바꾼 새 외형. 손 기준점 = 지금 무기 자리 − 지금 무기의 d → 새 무기의 d 를 더한다. 칼집은 차는 무기만 */
+function withWeapon(rig: Rig, look: Look, kind: string): Look {
+  const list = rig.parts!.weapon!;
+  const cur = look.weapon as PartArt;
+  const from = list[look.weaponKind as string]?.d ?? [0, 0];
+  const w = list[kind]!;
+  const d = w.d ?? [0, 0];
+  const { scabbard, release, ...rest } = look;
+  const sheath = w.scabbard ? scabbard ?? w.scabbardArt : undefined;
+  return {
+    ...rest,
+    weapon: { art: w.art!, size: w.size!, at: [cur.at[0] - from[0] + d[0], cur.at[1] - from[1] + d[1]] },
+    weaponKind: kind,
+    ...(sheath ? { scabbard: sheath } : {}),
+    ...(typeof release === 'string' ? { release: `${release}${WEAPON_LOOK_SEP}${kind}` } : {}),
+  };
+}
+/** 무기를 든 외형마다 다른 무기를 든 외형을 더한다. 목록(Object.keys — 편집기·검사·정지 그림)에는 안 나오고 id 로 찾을 때만 나온다 */
+for (const { rig } of RIG_PACKS) {
+  for (const [id, look] of Object.entries(rig.looks)) {
+    if (typeof look.weapon !== 'object' || typeof look.weaponKind !== 'string') continue;
+    for (const [kind, w] of Object.entries(rig.parts?.weapon ?? {})) {
+      if (!w.art || !w.size || kind === look.weaponKind) continue;
+      Object.defineProperty(rig.looks, `${id}${WEAPON_LOOK_SEP}${kind}`, { value: withWeapon(rig, look, kind), enumerable: false, configurable: true });
+    }
+  }
+}
+/** 이 외형이 손에 든 무기 id (무기가 없거나 못 바꾸는 몸이면 null) */
+export function weaponKindOf(look: string | undefined): string | null {
+  const l = look ? rigPackOfLook(look)?.rig.looks[look] : undefined;
+  return typeof l?.weapon === 'object' && typeof l.weaponKind === 'string' ? l.weaponKind : null;
+}
+/** 외형에 그 무기를 끼운 외형 id. 이미 그 무기거나 못 바꾸는 몸이면 그대로 */
+export function weaponLook(look: string, kind: string): string {
+  const id = `${look}${WEAPON_LOOK_SEP}${kind}`;
+  return rigPackOfLook(id) ? id : look;
+}
+/** 바꿔 끼울 수 있는 무기 전부 (그림이 있는 것). src = public/ 기준 그림 경로 */
+export const WEAPON_KINDS: readonly { id: string; name: string; src: string; blade: boolean }[] = RIG_PACKS.flatMap(({ id: pack, rig }) =>
+  Object.entries(rig.parts?.weapon ?? {}).flatMap(([id, w]) => (w.art && w.size ? [{ id, name: w.name, src: `art/rig/${pack}/${w.art}.png`, blade: w.blade === true }] : [])));
 
 let motionsReady = false;
 let motionsLoading: Promise<void> | null = null;
