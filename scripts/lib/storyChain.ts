@@ -16,6 +16,8 @@ import { createExpedition, playExpedition, type ExpeditionState } from '../../sr
 import { createRng, nextFloat } from '../../src/engine/rng';
 import { featureUnlocked } from '../../src/engine/unlocks';
 import { setForm } from '../../src/engine/testMode';
+import { getTrait } from '../../src/data/traits';
+import { equipRecency, isMainSlot, setSlot } from '../../src/engine/absorb';
 import { equipDetach, getDetachTrait, ownedTraits, syncDetachPlus, unequipDetach } from '../../src/engine/traitShop';
 import { newSaveData, nextRunId, recordExpedition, statBonusOf, type SaveData } from '../../src/game';
 import { checkUnlocks, gearUnlocked, tilesUnlocked, weaponUnlocked } from '../../src/game/unlocks';
@@ -80,6 +82,21 @@ function tidy(s: SaveData, seed: number, chapter: number): void {
     for (const id of [...(l.detached ?? [])]) unequipDetach(l, id);
     for (const id of own) equipDetach(l, own, id);
     syncDetachPlus(l, s.shared.traits);
+  }
+}
+
+/** 사람이 하는 장착: 가방에 있는 '지금 진화체 속성' 블록을 먼저 끼운다(1번 칸 = 메인 블록은 그대로, 가장 오래전에 끼운 다른 속성 블록과 교체). 속성 없는 진화체는 그대로 */
+export function equipOwnElement(s: SaveData): void {
+  const b = s.build;
+  const els = FORM_TABLE.find((f) => f.id === s.evolution.formId)?.elements ?? [];
+  const own = (id: string | null): boolean => !!id && els.includes(getTrait(id).element);
+  if (!els.length) return;
+  for (const id of b.owned) {
+    if (!own(id) || b.slots.includes(id)) continue;
+    const others = b.slots.map((x, i) => ({ x, i })).filter((c) => !isMainSlot(b, c.i) && !own(c.x));
+    if (!others.length) return;
+    const worst = others.sort((p, q) => (p.x === null ? -1 : equipRecency(b, p.x)) - (q.x === null ? -1 : equipRecency(b, q.x)))[0]!;
+    setSlot(b, worst.i, id);
   }
 }
 
