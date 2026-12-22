@@ -87,9 +87,9 @@ describe('판매', () => {
   });
 });
 
-it('옛 세이브(148, id 목록) → 1개씩, 끼운 것 유지, 두 번 불러도 같다', () => {
+it('옛 세이브(149, id 목록) → 1개씩, 끼운 것 유지, 두 번 불러도 같다', () => {
   const s = JSON.parse(JSON.stringify(fresh())) as Record<string, any>;
-  s.meta.format = 148; s.shared.traits = ['tough', 'brink', 'nope']; s.rebirth.count = 2;
+  s.meta.format = 149; s.shared.traits = ['tough', 'brink', 'nope']; s.rebirth.count = 2;
   s.evolution.abilities.detached = ['tough'];
   const m = migrateSave(s)!;
   expect(m.meta.format).toBe(SAVE_FORMAT_VERSION);

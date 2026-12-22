@@ -1,11 +1,11 @@
-// C.950 특성 중복·강화·노멀 전부 판매 화면 확인 (1배): 상세 확률, 10개 결과, 특성 칸, 강화 고르기·강화 창(전후), 판매 목록
-// 실행: node scripts/c950-proof.cjs → docs/captures/c950/
+// C.951 특성 중복·강화·노멀 전부 판매 화면 확인 (1배): 상세 확률, 10개 결과, 특성 칸, 강화 고르기·강화 창(전후), 판매 목록
+// 실행: node scripts/c951-proof.cjs → docs/captures/c951/
 const path = require('node:path');
 const fs = require('node:fs');
 const { chromium } = require('playwright');
 const { startServer } = require('./c276-proof.cjs');
 
-const OUT = path.resolve(__dirname, '../docs/captures/c950');
+const OUT = path.resolve(__dirname, '../docs/captures/c951');
 fs.mkdirSync(OUT, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -49,7 +49,7 @@ const LAND = { viewport: { width: 844, height: 390 } };
   const srv = await startServer();
   const browser = await chromium.launch();
   const facts = {}; const errors = [];
-  const only = process.argv[2]?.split(','); // 일부만: node scripts/c950-proof.cjs gold,status
+  const only = process.argv[2]?.split(','); // 일부만: node scripts/c951-proof.cjs gold,status
   const run = async (key, opt, own, fn, market = true) => { if (only && !only.includes(key)) return; try { const page = await enter(browser, srv.url, key.endsWith('S') ? 'shinigami' : 'hollow', opt, own, market); page.on('pageerror', (e) => errors.push(`${key}: ${e.message}`)); await fn(page, (n) => page.screenshot({ path: path.join(OUT, `${n}.png`) })); await page.context().close(); } catch (e) { errors.push(`${key}: ${String(e.message).split('\n')[0]}`); } };
   /** 연출에 깔린 가라퐁 시트 이름 */
   const sheet = (page) => page.evaluate(() => [...document.querySelectorAll('.bha-gachafx__box [data-fx]')].map((e) => e.dataset.fx));

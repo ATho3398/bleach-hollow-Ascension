@@ -530,8 +530,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
     for (const u of Array.isArray(save.titles) ? save.titles : []) if (isRec(u)) u.titleId = splitTitleId(u.titleId, u.snapshot?.factionId ?? save.factionId);
     if (worn) save.titleWorn = worn.titleId; // 단 칭호도 바뀐 id 를 따라간다
   },
-  // 148 → 149 (C.950, GDD 5-6 v6.664): 탈착 특성 = 종류마다 개수·강화. 옛 id 목록은 1개씩, 끼운 것은 그대로
-  148: (save) => {
+  // 149 → 150 (C.951, GDD 5-6 v6.665): 탈착 특성 = 종류마다 개수·강화. 옛 id 목록은 1개씩, 끼운 것은 그대로
+  149: (save) => {
     if (!isRec(save.shared)) return;
     const old: unknown = save.shared.traits;
     if (Array.isArray(old)) save.shared.traits = Object.fromEntries(old.filter((id): id is string => typeof id === 'string').map((id) => [id, { n: 1, plus: 0 }]));
