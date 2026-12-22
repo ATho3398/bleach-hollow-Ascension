@@ -12,6 +12,7 @@ import { registerCancelHook } from './shortcuts';
 import { fixParticles } from '../../engine/josa';
 import { BALANCE } from '../../config/balance';
 import { enableDragScrollX, revealInRow } from './dragScroll';
+import { scrollArrowsSoon } from './scrollArrows';
 import { itemArtSrc } from './itemArt';
 import { tagPlace } from './artPlace';
 import { bagIconId } from './lootGrid';
@@ -213,6 +214,7 @@ export function createDock(o: DockOpts): Dock {
       row.setAttribute('aria-label', kind.name);
       row.dataset.foodKind = kind.id; // 특식 줄 = 그림 1.5배·효과 2줄 자리 (C.823 — 일반 줄과 같은 높이)
       enableDragScrollX(row);
+      scrollArrowsSoon(row, 'x');
       tray.append(kindBtn, row);
       const owned = kind.foods.filter((id) => o.foodCount(id) > 0);
       if (owned.length === 0) row.append(el('p', 'bha-homedock__traynote bha-faint', fixParticles(`${kind.name} ${faction.foodGroupName}이(가) 없습니다`)));
@@ -258,6 +260,7 @@ export function createDock(o: DockOpts): Dock {
       const it = o.items;
       tray.setAttribute('aria-label', `${it.label} 고르기`);
       tray.dataset.scList = '';
+      scrollArrowsSoon(tray, 'x');
       const list = it.list();
       if (list.length === 0) tray.append(el('p', 'bha-homedock__traynote bha-faint', fixParticles(`${it.label}이(가) 없습니다. 상점에서 사면 여기에 들어옵니다.`)));
       for (const q of list) {

@@ -22,9 +22,9 @@ describe('C.853 전설 장비 큰 그림 창 · 걷기 판 폭 고정 · 상태 
     expect(css).toMatch(/\.bha-exp__slotdots \{[^}]*flex-wrap: nowrap;[^}]*overflow: hidden;/);
   });
 
-  it('상태 창 오른쪽 칸 = 아래·위 더 있음 띠', () => {
-    expect(read('src/ui/lcdScreens.ts')).toContain('moreHintTop(rightScroll, rightScroll.parentElement);');
-    expect(read('src/ui/bha/itemUi.ts')).toContain('export function moreHintTop(');
+  it('상태 창 오른쪽 칸 = 아래·위 화살표', () => {
+    expect(read('src/ui/lcdScreens.ts')).toContain('moreHint(rightScroll, rightScroll.parentElement);');
+    expect(read('src/ui/bha/scrollArrows.ts')).toContain('coverHalfLines(box, a, side);'); // 위 끝에 걸친 줄도 덮는다
   });
 
   it('속성 로고 동그라미는 글자 크기를 0 으로 줄이지 않는다(글자와 기준선이 같다)', () => {

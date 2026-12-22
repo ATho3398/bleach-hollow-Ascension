@@ -10,6 +10,7 @@ import { GROUNDS, type GroundDef } from '../data/grounds';
 import { elementName } from '../data/elements';
 import { button, el, icon, mountApp } from './bha/dom';
 import { enableDragScrollY } from './bha/dragScroll';
+import { scrollArrowsSoon } from './bha/scrollArrows';
 import { groundSceneBg, sceneBgEl } from './bha/sceneBg';
 import { departRow } from './bha/departRow';
 import { infoTip, type InfoGroup } from './bha/infoTip';
@@ -127,8 +128,8 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   const title = el('h2', 'bha-plan__title');
   title.append(icon('i-deck'), '이번 모험 타일 고르기');
 
-  // 리디자인 v2 (GDD 183장, S06·S07): 머리 44 = 제목('스토리 모험 · 스테이지', C.734 옛 [자유 모험|스토리] 탭 삭제) · 빈 칸 · [준비|타일 배치] · 도움말 / 왼쪽 = 사냥터 줄 · 난이도 줄 · 설명(고정 높이, 안에서 스크롤 + '▼ 더 있음') · 길 미리보기 /
-  // 오른쪽 = 배치 프리셋 판 / 아래 = [출발] 띠(.bha-dock). 타일 배치 탭 = 길(전체 폭 한 줄) + 가진 타일(4열, [출발] 위만 스크롤 + 더 있음)
+  // 리디자인 v2 (GDD 183장, S06·S07): 머리 44 = 제목('스토리 모험 · 스테이지', C.734 옛 [자유 모험|스토리] 탭 삭제) · 빈 칸 · [준비|타일 배치] · 도움말 / 왼쪽 = 사냥터 줄 · 난이도 줄 · 설명(고정 높이, 안에서 스크롤 + 스크롤 화살표) · 길 미리보기 /
+  // 오른쪽 = 배치 프리셋 판 / 아래 = [출발] 띠(.bha-dock). 타일 배치 탭 = 길(전체 폭 한 줄) + 가진 타일(4열, [출발] 위만 스크롤 + 화살표)
   // 모험 준비 [준비] 탭 = 특수던전식 목록 (GDD 6-2 v6.216, C.547 — 사용자 2026-11-27 "모험도 그 특수던전처럼 ui바꿔야된다니까"):
   // 틀·CSS 는 주간던전·보스전·수련장 화면(bha-sdg)을 그대로 쓴다. 왼쪽 = 사냥터 3곳 목록(이름 + 작은 글자 자주 나오는 속성, 잠긴 곳 자물쇠·흐림),
   // 오른쪽 = 사냥터 무대 배경 그림 + 이름 + 설명 + 난이도 ★ + 길 미리보기 + [출발] 줄. 잠긴 곳을 고르면 그림 위 'n단계에 열린다' + [출발] 흐림 (GDD 24-2).
@@ -212,7 +213,6 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     if (goBtn) goBtn.disabled = !open;
     // 설명 칸 = 자주 나오는 적 얼굴 바둑판 (C.692 — 사용자 2026-12-08 "자주나오는 적 미니 페이스 바둑판식으로 띄워서, 그거 누르면 적 정보 뜨게", 글 없음)
     gInfo.replaceChildren(foeFacesGrid(faction, h.foeElements ?? g.elements));
-    syncDescMore();
   };
 
   // 난이도 ★ 고르기 (GDD 32-1 4번): 열린 ★ 만 고를 수 있고(n단계에 처음 닿으면 ★n), 기본 = 내 단계(권장 표시), 잠긴 ★ 는 열리는 단계를 보인다
@@ -244,22 +244,13 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
       b.setAttribute('aria-pressed', String(on));
     });
     dInfo.textContent = difficultyInfo(faction, star, tierIndex, h.streak?.star === star ? h.streak.count : 0);
-    syncDescMore();
   };
   diff.append(el('span', 'bha-plan__label', L.name), ...dBtns);
 
-  // 설명 칸 (PROMPT 5절 2): 고정 높이 움푹한 면, 넘치면 안에서 스크롤 + 바닥 '▼ 더 있음'(끝까지 내리면 숨김) — 고를 때마다 글 길이가 달라도 아래 길·[출발]이 안 움직인다 (GDD 173장 2)
+  // 설명 칸 (PROMPT 5절 2): 고정 높이 움푹한 면, 넘치면 안에서 스크롤 + 스크롤 화살표 — 고를 때마다 글 길이가 달라도 아래 길·[출발]이 안 움직인다 (GDD 173장 2)
   const desc = el('div', 'bha-well bha-plan__desc');
   const descScroll = el('div', 'bha-plan__descscroll');
   descScroll.dataset.scList = '';
-  const descMore = el('div', 'bha-more bha-plan__more');
-  descMore.setAttribute('aria-hidden', 'true');
-  descMore.append(icon('i-chevron-down'), '더 있음');
-  function syncDescMore(): void {
-    descMore.hidden = descScroll.scrollTop + descScroll.clientHeight >= descScroll.scrollHeight - 2;
-  }
-  descScroll.addEventListener('scroll', syncDescMore, { passive: true });
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(syncDescMore).observe(descScroll);
   descScroll.append(gInfo, dInfo);
   // 숫자(적 체력·공격 %, 난이도 가산 %)는 설명 칸 오른쪽 위 ⓘ 하나로 (GDD 193장 11) — 고른 사냥터·★ 를 열 때마다 읽는다
   const descInfo = infoTip('사냥터·난이도', () => ({
@@ -267,7 +258,7 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
     groups: [groundDetail(faction, curGround), difficultyDetail(faction, curStar, h.streak?.star === curStar ? h.streak.count : 0)],
   }));
   descInfo.classList.add('bha-plan__descinfo');
-  desc.append(descScroll, descMore); // ⓘ 삭제 (C.692)
+  desc.append(descScroll); // ⓘ 삭제 (C.692)
   void descInfo;
 
   const help = button({ label: '도움말', icon: 'i-help', iconOnly: true, variant: 'ghost', size: 'small', onClick: h.onHelp });
@@ -320,5 +311,5 @@ export function planView(root: HTMLElement, faction: FactionConfig, exp: Expedit
   info.append(go);
   const main = mountApp(root, { fixed: true, cls: `bha-plan bha-v2${h.tilesLocked ? ' is-locked' : ''}` }, head, prep);
   main.dataset.screen = 'expedition-plan';
-  requestAnimationFrame(syncDescMore);
+  scrollArrowsSoon(descScroll);
 }

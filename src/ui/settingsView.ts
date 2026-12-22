@@ -1,7 +1,7 @@
 // 설정 화면 (GDD 14-3·103장, C.178): 탭 4개 화면 / 소리 / 전투 / 기타. 바꾼 값은 임시이고 [저장]을 눌러야 반영된다(소리 크기는 움직이는 동안 미리 듣기).
 // [저장] 없이 뒤로(◀·Esc·폰 뒤로가기·닫기)면 "바꾼 설정을 저장할까요?" [저장][저장 안 함][취소].
 // 공통 설정(기기 전체, 항목마다 localStorage 키) + 게임 안에서는 [공통]/[이 슬롯] 토글 — 슬롯 설정(세이브 settings)은 항목별로 공통보다 우선(settingsScope.ts).
-import { coverHalfLines } from './bha/itemUi';
+import { scrollArrowsSoon } from './bha/scrollArrows';
 import { button, el, enableRangeDrag, icon } from './bha/dom';
 import { fixParticles } from '../engine/josa';
 import { endScreen, screenSignal } from './bha/screenScope';
@@ -670,18 +670,7 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
   head.insertBefore(tabsBox, head.querySelector('.bha-lcdpage__aside'));
 
   const grid = el('div', 'bha-settings__grid');
-  // 본문이 판보다 길면 바닥에 '▼ 더 있음' (C.324, 공용 띠 .bha-more--sticky · GDD 168장 3): 폰은 스크롤 막대가 안 보여 맨 아래 줄(로그인 등)이 잘린 채 끝난 것처럼 보였다.
-  // 띠는 grid 를 감싼 스크롤 칸(.bha-lcdpage__col) 바닥에 붙고, 끝까지 내리면 숨는다
-  // GDD 241-A 6: 띠는 스크롤 칸 밖(본문 바닥 위에 겹침)에 둔다 — 스크롤 칸 안(sticky)에 있으면 끝에서 띠가 숨을 때 스크롤 높이가 줄어 위치가 튀고,
-  // 폰에서 한 번 끌어 끝에 닿은 손짓이 끊겨 두 번 끌어야 했다. 본문 칸(.bha-settings__grid)도 스크롤 칸이 아니게(바깥 열 하나만 스크롤)
-  const more = el('div', 'bha-more bha-settings__more', '▼ 더 있음');
-  more.setAttribute('aria-hidden', 'true');
-  more.hidden = true;
-  const syncMore = (): void => {
-    const sc = grid.parentElement;
-    if (sc) more.hidden = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2;
-    if (sc) coverHalfLines(sc, more); // C.814: 띠 위 끝에 걸친 줄까지 덮기 (공용 moreHint 와 같게)
-  };
+  // 본문이 판보다 길면 스크롤 화살표 (C.324 — 폰은 스크롤 막대가 안 보인다). 스크롤은 바깥 열(.bha-lcdpage__col) 하나만 (GDD 241-A 6)
   const pickTab = (id: SettingsTab) => {
     tab = id;
     renderTab();
@@ -703,8 +692,6 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
     grid.dataset.tab = tab;
     grid.scrollTop = 0;
     if (grid.parentElement) grid.parentElement.scrollTop = 0; // 실제로 스크롤되는 칸은 바깥 열
-    more.hidden = true; // 탭을 바꾸면 다시 잰다
-    requestAnimationFrame(syncMore);
   };
 
   function paintMeta(): void {
@@ -791,12 +778,7 @@ export function settingsView(root: HTMLElement, o: SettingsViewOpts = {}): Setti
 
   const page = lcdPage(root, { cls: 'bha-settings-page', cols: 'minmax(0, 1fr)' }, head, [grid], []);
   page.app.dataset.screen = 'settings';
-  const scroller = grid.parentElement;
-  if (scroller) {
-    (scroller.parentElement ?? scroller).append(more);
-    scroller.addEventListener('scroll', syncMore, { passive: true });
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(syncMore).observe(grid);
-  }
+  if (grid.parentElement) scrollArrowsSoon(grid.parentElement);
   renderTab();
   paintAll();
 

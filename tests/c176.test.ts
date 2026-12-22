@@ -133,7 +133,7 @@ describe('104장 3·9: 걷기 가운데 위 진행도 · 배치 칸 스크롤', 
     const css = read('src/ui/bha/expedition.css');
     // 리디자인 v2 (GDD 183장 S06·S07): 넘치는 칸만 안에서 스크롤, [출발] 띠는 .bha-dock(아래 고정)
     expect(css).toMatch(/\.bha-plan__descscroll \{[^}]*overflow-y: auto;/);
-    expect(css).toMatch(/\.bha-app\.bha-plan\.is-place \.bha-road__hand \{[^}]*overflow-y: auto;/);
+    expect(css).toMatch(/\.bha-app\.bha-plan\.is-place \.bha-road__hand \{[^}]*overflow: auto;/);
     expect(read('src/ui/planView.ts')).toContain("go.classList.add('bha-dock');"); // C.839
   });
 });

@@ -126,8 +126,6 @@
 .bha-drag-ghost { position: fixed; z-index: 9999; pointer-events: none; transform: translate(-50%, -50%); display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--bha-r-sm); background: var(--tile, var(--bha-bg-3)); color: var(--bha-text-1); box-shadow: 0 0 0 1px var(--bha-line-2), var(--bha-shadow-3); }
 .bha-drag-ghost .bha-icon { width: 26px; height: 26px; }
 .bha-road.is-dragging-tile, .is-dragging-tile { user-select: none; -webkit-user-select: none; }
-/* 가진 타일 목록 '▼ 더 있음' (C.267, v2 .bha-more 모양): 목록 바닥에 붙는 한 줄 (목록 폭 전체), 끝까지 내리면 숨김 */
-.bha-road__more { grid-column: 1 / -1; flex: 0 0 100%; margin: 0; } /* 공용 띠 .bha-more--sticky (C.296) — 격자·줄 폭 전체 */
 
 /* ═════ 배치 프리셋 판 (GDD 85장 11번 · 104장 8) ═════ */
 .bha-presets { display: flex; flex-direction: column; gap: var(--bha-sp-3); }
@@ -163,7 +161,7 @@
 
 /* ═════ 모험 준비 화면 (리디자인 v2, GDD 183장 S06·S07 · 179장 탭) ═════
    LCD 646×360 안 고정 자리(px): 머리 0~44 / 아래 [출발] 띠 56(.bha-dock, 왼쪽 '체력 n%' — GDD 193장 2).
-   준비 = 전체 폭 10~636(GDD 193장 12: 프리셋 판을 타일 배치 탭으로 옮김): 사냥터 줄 36 · 난이도 줄 36 · 설명(고정 높이, 안에서 스크롤 + '▼ 더 있음' + ⓘ) · 길 요약 줄.
+   준비 = 전체 폭 10~636(GDD 193장 12: 프리셋 판을 타일 배치 탭으로 옮김): 사냥터 줄 36 · 난이도 줄 36 · 설명(고정 높이, 안에서 스크롤 + 스크롤 화살표 + ⓘ) · 길 요약 줄.
    타일 배치(.is-place) = 안내 줄 · 길 한 줄(전체 폭 12칸) · 왼쪽 10~408 = 고른 타일 안내 · 가진 타일 3열 / 오른쪽 418~636 = 배치 프리셋 판(위 128~300).
    배치판(.bha-road__wrap)은 display: contents 로 풀어 그 안의 길·손 목록·프리셋을 이 화면 자리에 둔다 (끌어 놓기 범위는 DOM 그대로).
    글 길이·고른 것이 바뀌어도 모든 버튼은 같은 자리 (GDD 173장 2) */
@@ -191,7 +189,7 @@
 .bha-lcd .bha-plan > .bha-plan__prep { position: absolute; left: var(--bha-gutter); right: var(--bha-gutter); top: calc(var(--bha-head-h) + var(--bha-sp-3)); bottom: var(--bha-gutter); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: var(--bha-sp-4); }
 .bha-lcd .bha-app.bha-plan.is-place > .bha-plan__prep { display: none; }
 .bha-plan__info { gap: var(--bha-sp-2); }
-/* 설명 칸: 고정 높이 움푹한 면, 안에서 스크롤 + 바닥 '▼ 더 있음' + ⓘ (PROMPT 5절 2) — 글 길이가 달라도 아래 ★·길·[출발]이 안 움직인다 */
+/* 설명 칸: 고정 높이 움푹한 면, 안에서 스크롤 + 바닥 스크롤 화살표 + ⓘ (PROMPT 5절 2) — 글 길이가 달라도 아래 ★·길·[출발]이 안 움직인다 */
 .bha-lcd .bha-plan .bha-plan__info > .bha-plan__desc { position: relative; flex: none; height: 64px; box-sizing: border-box; overflow: hidden; }
 .bha-lcd .bha-plan .bha-plan__info .bha-plan__descscroll { padding: var(--bha-sp-1) 36px var(--bha-sp-4) var(--bha-sp-2); }
 .bha-lcd .bha-plan .bha-plan__info .bha-plan__descscroll > .bha-plan__sub { min-height: 0; font-size: var(--bha-fs-xs); line-height: var(--bha-lh-tight); }
@@ -213,7 +211,6 @@
 .bha-lcd .bha-plan .bha-plan__sub:not(.bha-plan__line) { min-height: calc(2em * var(--bha-lh-tight)); }
 .bha-plan__descscroll > .bha-plan__sub { font-size: var(--bha-fs-sm); line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
 .bha-plan__descscroll > .bha-plan__sub:first-child { color: var(--bha-text-1); }
-.bha-plan__more { background: var(--bha-bg-0); }
 .bha-lcd .bha-app.bha-plan:not(.is-place) .bha-plan__how { display: none; }
 .bha-plan__line .bha-num { font-size: var(--bha-fs-xs); font-weight: 400; color: var(--bha-text-1); }
 /* 배치 프리셋 판 = 타일 배치 탭 오른쪽 (GDD 193장 12) */
@@ -224,7 +221,7 @@
 .bha-lcd .bha-plan .bha-plan__side .bha-presets__note { flex: 1 1 auto; min-width: 0; text-align: right; }
 /* 프리셋 = 세로 줄 목록(v2 .bha-row 모양), 넘치면 안에서 스크롤 */
 /* 243장 4: 목록 높이 = 정확히 2줄(36 + 4 + 36 + 위아래 2) — 셋째 줄부터는 스크롤해 줄 단위로(반쯤 잘린 줄 없음). 남는 높이는 버튼 줄 위로 */
-.bha-lcd .bha-plan .bha-plan__side .bha-presets__chips { flex: none; height: 80px; min-height: 0; box-sizing: border-box; flex-direction: column; overflow-x: hidden; overflow-y: auto; padding: 2px; gap: 4px; scroll-snap-type: y mandatory; scroll-padding-top: 2px; }
+.bha-lcd .bha-plan .bha-plan__side .bha-presets__chips { flex: none; height: 80px; min-height: 0; box-sizing: border-box; flex-direction: column; overflow: auto; padding: 2px; gap: 4px; scroll-snap-type: y mandatory; scroll-padding-top: 2px; }
 .bha-lcd .bha-plan .bha-plan__side .bha-presets__chip { scroll-snap-align: start; }
 .bha-lcd .bha-plan .bha-plan__side .bha-presets__chip { flex: none; max-width: none; min-height: 36px; justify-content: flex-start; padding: 0 10px; font-size: var(--bha-fs-sm); font-weight: 800; }
 .bha-lcd .bha-plan .bha-plan__side .bha-presets__view { flex: none; }
@@ -277,7 +274,7 @@
 .bha-lcd .bha-app.bha-plan.is-place .bha-road__hand {
   position: absolute; left: 10px; right: 220px; top: 164px; bottom: 60px;
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 8px;
-  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 2px 2px 0;
+  overflow: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 2px 2px 0;
 }
 .bha-lcd .bha-app.bha-plan.is-place .bha-road__hand[hidden] { display: none; }
 .bha-lcd .bha-plan .bha-road__hand .bha-tilecard { width: auto; }
@@ -297,9 +294,6 @@
 .bha-bmappick__box { width: 100%; min-width: 0; }
 .bha-bmappick { display: flex; flex-wrap: nowrap; gap: var(--bha-sp-1); width: 100%; min-width: 0; overflow-x: auto; padding: 2px; scroll-snap-type: x mandatory; scroll-padding-inline: 2px; scrollbar-width: none; }
 .bha-bmappick__chip { flex: none; min-height: var(--bha-icon-md); /* C.770: 23px → 누르는 자리 24px 이상 */ padding: var(--bha-sp-1) var(--bha-sp-2); font-size: var(--bha-fs-xs); border-radius: var(--bha-r-sm); gap: var(--bha-sp-1); scroll-snap-align: start; }
-.bha-bmappick.is-more-right { -webkit-mask-image: linear-gradient(to right, black calc(100% - 32px), transparent); mask-image: linear-gradient(to right, black calc(100% - 32px), transparent); }
-.bha-bmappick.is-more-left { -webkit-mask-image: linear-gradient(to left, black calc(100% - 32px), transparent); mask-image: linear-gradient(to left, black calc(100% - 32px), transparent); }
-.bha-bmappick.is-more-left.is-more-right { -webkit-mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent); mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 32px), transparent); }
 /* C.601 (마스터AT: 자동 중 지도 창이 흐려지고 캐릭터·말풍선이 겹침): 다시 그릴 때 튀어나오는 애니 없음(처음 뜰 때만) · 지도 창이 떠 있으면 걷는 화면 말풍선 숨김(안내는 창 안 아래 줄) */
 .bha-exp.has-map .bha-exp__msg { visibility: hidden; }
 .bha-bmappick__chip.is-on { box-shadow: 0 0 0 2px var(--bha-rare); }

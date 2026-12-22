@@ -1,12 +1,12 @@
 // 상점·보관함 공용 카드 UI (GDD 86장, C.141 → 183장 리디자인 v2 C.288): 카테고리 탭(v2 .bha-tabs) · 카드 격자 4열(그림·이름·한 줄·가격) ·
-// 상세 창(v2 창 틀: 머리 48 = 그림·이름·× / 본문 고정 높이 스크롤 + '▼ 더 있음' / 아래 고정 [닫기][행동] — 173장 2 버튼 자리 고정).
+// 상세 창(v2 창 틀: 머리 48 = 그림·이름·× / 본문 고정 높이 스크롤 + 스크롤 화살표 / 아래 고정 [닫기][행동] — 173장 2 버튼 자리 고정).
 // 판정·구매·사용은 src/shop.ts·src/inventory.ts, 이 파일은 그리기만 한다. 종족 무관 — 이름·설명은 호출하는 화면이 데이터에서 넘긴다.
 import { knownArtBox, knownFoot, rememberArtBox, rememberFoot } from './artBox';
 import { footCenterOf, opaqueBoxOfPixels } from './artBoxCore';
-import { elementLocalRect } from './viewport';
 import { applyPlaced, placedBox, readPlace, tagPlace } from './artPlace';
 import { button, el, emptyState, icon } from './dom';
 import { trapModalFocus } from './modalFocus';
+import { scrollArrows } from './scrollArrows';
 import { getOverlayHost, registerLayer } from './overlayHost';
 import { shownName } from '../displayName';
 
@@ -242,7 +242,7 @@ export function bindFitArt(root: HTMLElement): void {
   }
 }
 
-/** 카드 격자: 4열, 세로로 스크롤 (2줄이 한 번에 보이는 높이) + 넘치면 바닥 '▼ 더 있음' (PROMPT 5절 2) */
+/** 카드 격자: 4열, 세로로 스크롤 (2줄이 한 번에 보이는 높이) + 넘치면 끝에 스크롤 화살표 */
 export function itemGrid(cards: HTMLElement[], empty: string, emptyIcon = 'i-shelf'): HTMLElement {
   const grid = el('div', 'bha-itemgrid');
   if (cards.length === 0) {
@@ -252,89 +252,15 @@ export function itemGrid(cards: HTMLElement[], empty: string, emptyIcon = 'i-she
     grid.append(e);
   }
   else grid.append(...cards);
-  // 넘치면 바닥 '▼ 더 있음' — 화면에 붙은 뒤 부모 칸 아래에 띠를 단다
+  // 넘치면 끝에 화살표 — 화면에 붙은 뒤 단다
   requestAnimationFrame(() => { if (grid.isConnected && grid.parentElement) moreHint(grid, grid.parentElement); });
   pixelFit(grid); // C.814: 카드 그림 = 칸에 들어가는 가장 큰 정수 배율 (사용자 "그림 들어가고 블록형태인건 사진 다 크게 보이게 해")
   return grid;
 }
 
-/** 스크롤 칸 바닥의 '▼ 더 있음' 띠 (PROMPT 5절 2): 넘칠 때만 보이고 끝까지 내리면 숨는다. box = 스크롤하는 칸, host = 띠를 붙일 칸(position: relative) */
+/** 스크롤 화살표 (GDD 14절 '스크롤' — 글자 없이 화살표만): 더 있는 쪽 끝에만 보이고 끝까지 가면 사라진다. box = 스크롤하는 칸, host = 화살표를 얹을 칸 (scrollArrows.ts) */
 export function moreHint(box: HTMLElement, host: HTMLElement = box.parentElement ?? box, axis: 'x' | 'y' = 'y'): () => void {
-  const more = el('span', 'bha-more bha-itemmore');
-  more.setAttribute('aria-hidden', 'true');
-  // 가로 목록 (C.720 — 우라하라 [사기] 7칸): 같은 띠에 '더 있음 ▶', 오른쪽 끝까지 넘기면 숨김
-  if (axis === 'x') more.append('더 있음', icon('i-chevron-right'));
-  else more.append(icon('i-down'), '더 있음');
-  host.append(more);
-  const sync = () => {
-    more.hidden = axis === 'x' ? box.scrollWidth - box.clientWidth - box.scrollLeft <= 2 : box.scrollHeight - box.clientHeight - box.scrollTop <= 2;
-    if (axis === 'y') coverHalfLines(box, more);
-  };
-  box.addEventListener('scroll', sync, { passive: true });
-  requestAnimationFrame(sync);
-  return sync;
-}
-
-/** 띠 위 끝에 걸쳐 반쯤 보이는 글자 줄이 있으면 띠를 그 줄 위까지 키워 통째로 덮는다 (C.782, 마스터 지시 '스크롤 칸 첫 화면은 줄 경계에서 끝난다').
- *  기기 안 좌표(offset)로 잰다 — 회전한 세로 폰에서도 같다. 띠 기본 높이의 3배까지만 */
-export function coverHalfLines(box: HTMLElement, more: HTMLElement): void {
-  more.style.height = '';
-  if (more.hidden) return;
-  const base = more.offsetHeight;
-  if (!base) return;
-  const band = elementLocalRect(more);
-  const bandTop = band.top;
-  let top = bandTop;
-  for (const t of box.querySelectorAll<HTMLElement>('*')) {
-    if (![...t.childNodes].some((c) => c.nodeType === 3 && c.textContent?.trim())) continue;
-    const r = elementLocalRect(t);
-    if (r.height <= 0 || r.width <= 0 || r.top >= bandTop || r.top + r.height <= bandTop + 1) continue;
-    if (r.left >= band.left + band.width || r.left + r.width <= band.left) continue;
-    // 여러 줄 글이면 띠에 걸친 줄만: 줄 높이 단위로 내린 그 줄의 위 끝
-    const cst = getComputedStyle(t);
-    const lh = parseFloat(cst.lineHeight) || parseFloat(cst.fontSize) * 1.3 || r.height;
-    const lineTop = r.top + Math.floor((bandTop - r.top) / lh) * lh;
-    if (lineTop < top) top = lineTop;
-  }
-  if (top < bandTop && bandTop - top <= base * 2) more.style.height = `${Math.ceil(base + (bandTop - top))}px`;
-}
-
-/** 위쪽 '더 있음' 띠 (C.853 — 상태 창 능력치 표를 내리면 맨 윗줄이 칸 위 끝에 반쯤 잘려 보였다): 스크롤을 내리면 칸 위 끝에 붙어
- *  걸친 줄을 통째로 덮는다(coverHalfLines 의 위쪽판). 맨 위면 숨김. 아래 띠(moreHint)와 같은 모양, 화살표만 위로 */
-export function moreHintTop(box: HTMLElement, host: HTMLElement = box.parentElement ?? box): () => void {
-  const more = el('span', 'bha-more bha-itemmore bha-more--top');
-  more.setAttribute('aria-hidden', 'true');
-  more.append(icon('i-down'), '더 있음');
-  host.append(more);
-  const sync = () => {
-    more.hidden = box.scrollTop <= 2;
-    coverHalfLinesTop(box, more);
-  };
-  box.addEventListener('scroll', sync, { passive: true });
-  requestAnimationFrame(sync);
-  return sync;
-}
-
-/** 띠 아래 끝에 걸친 글자 줄이 있으면 띠를 그 줄 아래 끝까지 키운다 (coverHalfLines 의 위쪽판, 띠 기본 높이의 3배까지) */
-function coverHalfLinesTop(box: HTMLElement, more: HTMLElement): void {
-  more.style.height = '';
-  if (more.hidden) return;
-  const base = more.offsetHeight;
-  if (!base) return;
-  const band = elementLocalRect(more);
-  const edge = band.top + band.height;
-  let bottom = edge;
-  for (const t of box.querySelectorAll<HTMLElement>('*')) {
-    if (![...t.childNodes].some((c) => c.nodeType === 3 && c.textContent?.trim())) continue;
-    const r = elementLocalRect(t);
-    if (r.height <= 0 || r.width <= 0 || r.top >= edge - 1 || r.top + r.height <= edge) continue;
-    if (r.left >= band.left + band.width || r.left + r.width <= band.left) continue;
-    const cst = getComputedStyle(t);
-    const lh = parseFloat(cst.lineHeight) || parseFloat(cst.fontSize) * 1.3 || r.height;
-    const lineBottom = Math.min(r.top + r.height, r.top + Math.ceil((edge - r.top) / lh) * lh);
-    if (lineBottom > bottom) bottom = lineBottom;
-  }
-  if (bottom > edge && bottom - edge <= base * 2) more.style.height = `${Math.ceil(base + (bottom - edge))}px`;
+  return scrollArrows(box, host, axis);
 }
 
 export interface ItemDialogSpec {
@@ -356,7 +282,7 @@ export interface ItemDialogSpec {
   actions: { label: (qty: number) => string; variant?: 'primary' | 'danger' | 'ghost'; disabled?: boolean; note?: string; onClick: (qty: number) => void; key?: string }[];
   /** 막힌 이유 한 줄 */
   lock?: string | null;
-  /** 설명 글 대신 본문에 넣을 요소들 (도감 상세, GDD 220장 1) — 같은 고정 높이 스크롤 칸 + '▼ 더 있음' */
+  /** 설명 글 대신 본문에 넣을 요소들 (도감 상세, GDD 220장 1) — 같은 고정 높이 스크롤 칸 + 스크롤 화살표 */
   content?: Node[];
   /** 꼬리표 없이도 본문 왼쪽에 큰 그림 (도감 상세). 안 주면 그림이 이미지(도트 그림·맞춤 그림)이고 모양 변형(cls)이 없을 때 켜진다 (C.815) */
   hero?: boolean;
@@ -377,7 +303,7 @@ export interface ItemDialogSpec {
   instant?: boolean;
 }
 
-/** 상세 창을 연다 (리디자인 v2 창 틀, PROMPT 6절 S04): 머리 48 = 그림·제목(작은 분류 + 이름)·× / 본문 = 설명(고정 높이 안 스크롤 + '▼ 더 있음')·가진 수·수량·막힌 이유 /
+/** 상세 창을 연다 (리디자인 v2 창 틀, PROMPT 6절 S04): 머리 48 = 그림·제목(작은 분류 + 이름)·× / 본문 = 설명(고정 높이 안 스크롤 + 스크롤 화살표)·가진 수·수량·막힌 이유 /
  *  아래 고정 줄 = [닫기] + 행동 버튼(설명 길이가 바뀌어도 자리 그대로, 173장 2). 미리보기(tag)가 있으면 본문 왼쪽에 큰 그림. 돌려주는 함수는 창을 닫는다. Esc·바깥 누름은 닫기 */
 export function itemDialog(s: ItemDialogSpec): () => void {
   s = { ...s, name: shownName(s.name) };

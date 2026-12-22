@@ -8,6 +8,8 @@ import { tileHint, variantModsText } from '../labels';
 import { el, emptyState, fitOneLine, icon } from './dom';
 import { canPlaceAt, tileCss, tileIconId } from './expedition';
 import { registerCancelHook } from './shortcuts';
+import { ownDragScroll } from './dragScroll';
+import { scrollArrowsSoon } from './scrollArrows';
 
 export interface RoadPlanner {
   el: HTMLElement;
@@ -131,16 +133,12 @@ export function roadPlanner(o: RoadPlannerOpts): RoadPlanner {
   const noteRow = el('div', 'bha-road__noterow');
   noteRow.append(noteEl);
   const hand = el('div', 'bha-exp__hand bha-road__hand');
-  // 목록이 자리보다 길면 바닥에 '▼ 더 있음' (ⓘ 창·흡수 설명과 같은 방식, GDD 168장 3 · 173장 1) — 끝까지 내리면 숨김 (C.267)
-  const handMore = el('div', 'bha-more bha-more--sticky bha-road__more', '▼ 더 있음'); // 공용 띠 (C.296)
-  handMore.setAttribute('aria-hidden', 'true');
-  const syncMore = (): void => { handMore.hidden = hand.scrollTop + hand.clientHeight >= hand.scrollHeight - 2; };
-  hand.addEventListener('scroll', syncMore, { passive: true });
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(syncMore).observe(hand);
   hand.dataset.scList = '';
   hand.dataset.help = 'plan.hand';
   dragScroll(hand);
   dragScroll(road); // C.213 (GDD 136장 3): 길도 한 줄 가로 밀기 — 마우스로 끌어도 넘어간다
+  scrollArrowsSoon(hand, 'xy'); // 더 있는 쪽에 화살표 (GDD 14절)
+  scrollArrowsSoon(road, 'x');
   // 시너지 목록 한 줄 (칸 사이 이름표 + 효과 요약)
   const synLine = el('p', 'bha-road__synline');
   const root = el('div', 'bha-road__wrap');
@@ -334,8 +332,6 @@ export function roadPlanner(o: RoadPlannerOpts): RoadPlanner {
       };
       hand.append(chip);
     }
-    hand.append(handMore);
-    requestAnimationFrame(syncMore);
   }
 
   // 끌어서 놓기 (C.141, GDD 85장 11번): 손 카드 → 칸 / 놓은 칸 → 다른 칸(이동·교체) / 놓은 칸 → 손(되돌리기). 터치는 잠깐 눌러야 끌리고(그 전에는 화면 스크롤), 마우스는 5px 끌면 시작한다.
@@ -512,6 +508,7 @@ export function gestureListeners(target: EventTarget, on: { move(e: PointerEvent
 
 /** 가로로 넘치는 목록을 끌어서·휠로 옆으로 넘긴다 (GDD 85장 11번 버그: 손 타일이 많으면 오른쪽 타일을 못 골랐다). 5px 넘게 끌면 그 뒤 클릭은 먹는다 */
 export function dragScroll(box: HTMLElement): void {
+  ownDragScroll(box); // 타일 끌어 놓기와 방향으로 나눠 쓰므로 전역 끌기(dragScroll.ts)는 비켜 간다
   let startX = 0;
   let startLeft = 0;
   let dragging = false;

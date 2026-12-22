@@ -10,6 +10,7 @@ import { noteWindowChange } from './windowState';
 import { BASE_H, BASE_W, currentViewState, isPcMode, loadViewScale, resolveViewScale, saveViewScale, setViewState, shortcutScale, VIEW_SCALE_EVENT } from '../viewScale';
 import { actionFor, isNavAction } from '../shortcutMap';
 import { KEY_HINTS_EVENT, loadKeyHints } from '../keyHints';
+import { scrollRowByKey } from './dragScroll';
 import { badgePlan, detectCtx, isTypingTarget, runAction, runCancelHooks, syncBadges } from './shortcuts';
 import { computeFit, computePcFit, currentFit, fitTransform, pickViewport, pinScroll, setFit, type Fit } from './viewport';
 import { installVirtualKeyboard } from './vkeyboard';
@@ -516,7 +517,7 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
       index = to;
     } else {
       const to = stepIndex(index, dir, items.length);
-      // 열(스크롤 칸)의 마지막 초점 칸 아래에 글이 더 있으면 ▼ = 그 칸 스크롤 (GDD 176장 7, ⓘ 창 '▼ 더 있음'과 같은 방식). 끝까지 내리면 다음 칸으로
+      // 열(스크롤 칸)의 마지막 초점 칸 아래에 글이 더 있으면 ▼ = 그 칸 스크롤 (GDD 176장 7, ⓘ 창 스크롤 화살표과 같은 방식). 끝까지 내리면 다음 칸으로
       const box = scrollBoxOf(items[index]?.el ?? null, lcd);
       const leaves = !!box && (!box.contains(items[to]!.el) || (dir > 0 ? to < index : to > index)); // 칸을 벗어나거나 처음으로 돈다
       if (box && leaves && scrollLeft(box, dir) > SCROLL_SLACK) {
@@ -629,6 +630,9 @@ export function createDevice(root: HTMLElement, opts: DeviceOpts): Device {
     }
     if (e.key === 'ArrowUp') move(-1);
     else if (e.key === 'ArrowDown') move(1);
+    else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !typing && !e.defaultPrevented) { // 가로 줄(우라하라 카드 등) 옆으로 (GDD 14절 '스크롤')
+      if (!scrollRowByKey(layers[layers.length - 1]?.el ?? view, items[index]?.el ?? null, e.key === 'ArrowRight' ? 1 : -1)) return;
+    }
     else if (e.key === 'Enter') confirm();
     else if (e.key === 'Escape' || (e.key === 'Backspace' && !typing && !e.repeat)) keyCancel(); // Backspace = Esc 와 같은 뒤로 (C.666, GDD 14-4). 글자 입력 중엔 지우기
     else return;

@@ -35,7 +35,7 @@ import { fixParticles } from '../engine/josa';
 import { categoryName, cosmeticToken, getCosmetic, getGoldItem, BATTLE_ITEMS_NAME, ITEM_CATEGORY_NAMES, MEDICINE_NAME, keyringShapeOf, SKIN_SUBTABS, SKIN_SUB_EMPTY, skinListed, skinSubOf, type SkinSubTab, type CosmeticCategory } from '../data/shop';
 import { gateHint, gateOpen } from '../unlockGate';
 import { openSortie, sortieArt, sortieSlotsRow, SORTIE_NAME } from './sortieView';
-import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, moreHint, moreHintTop, pixelFit, swatchArt } from './bha/itemUi';
+import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, moreHint, pixelFit, swatchArt } from './bha/itemUi';
 import { bagArt, itemArtOr } from './bha/lootGrid';
 import { afterFirstPaint } from './bha/afterPaint';
 import { lateParts, onScreenReattach } from './bha/screenKeep';
@@ -202,7 +202,7 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
     if (id) cellTip(r, statName(id, faction.id), () => statStepLines(save, id));
   });
   // 전투력 (GDD 8-1 v6.495, C.764): 능력치 창 맨 위 한 줄 — 방 상태 박스와 같은 숫자·같은 떠오름 기억
-  // C.779: 전투력은 '능력치' 제목 줄 가운데(맨 위 줄 그대로) — 따로 한 줄을 쓰면 능력치 카드 넷째 줄이 '▼ 더 있음' 띠에 덮였다
+  // C.779: 전투력은 '능력치' 제목 줄 가운데(맨 위 줄 그대로) — 따로 한 줄을 쓰면 능력치 카드 넷째 줄이 스크롤 화살표에 덮였다
   const powerEl = powerRow(combatPowerOfSave(save), trackIdOf(save), 'bha-care__power bha-care__power--head');
   const headEl = stats.querySelector('.bha-panel__head');
   if (headEl) headEl.querySelector('.bha-panel__title')?.after(powerEl);
@@ -365,21 +365,20 @@ export function careView(dev: Device, faction: FactionConfig, save: SaveData, ti
     },
     connected: () => rightScroll.isConnected, // 그사이 화면을 떠났거나 다시 그렸다
     afterPaint: afterFirstPaint,
-    done: () => rightScroll.dispatchEvent(new Event('scroll')), // 바닥 '더 있음' 띠가 늘어난 길이에 맞게
+    done: () => rightScroll.dispatchEvent(new Event('scroll')), // 바닥 스크롤 화살표가 늘어난 길이에 맞게
     detach: (n) => n.remove(),
     insert: (n, parent, before) => (parent as Node).insertBefore(n, before as Node | null),
   });
   // 루트에 아직 bha-v2 를 달지 않는다. 옛 dl.bha-info 는 .bha-infotable 로 바뀌어(C.296) 이름 겹침은 없지만, v2 .bha-info(ⓘ 36 칸·여백 −8)가 능력치 줄 ⓘ 자리를 바꾸므로 달 때는 화면 쪽에서 ⓘ 자리를 같이 본다
   // [진화체 도감][도움말][환생] = 두 열 아래 전체 폭 띠 (GDD 189장 7: 오른쪽 열 아래에 붙어 표를 덮고 판 밖으로 튀어나오던 것). 두 열은 그 위에서 각자 스크롤
   lcdPage(dev.view, { cls: 'bha-care-page', foot: [evoBtns] }, lcdHead({ title, sub, logo: logoMark(faction, 'bha-logo--md') ?? undefined }), [weakSlot, status, gear], [rightScroll]);
-  // 오른쪽 스크롤 칸이 넘치면 바닥 '▼ 더 있음' (C.770 UI 전수조사: 맨 아래 노력치 줄이 반쯤 잘린 채 끝난 것처럼 보였다 — 폰은 스크롤 막대가 없다)
+  // 오른쪽 스크롤 칸이 넘치면 바닥 스크롤 화살표 (C.770 UI 전수조사: 맨 아래 노력치 줄이 반쯤 잘린 채 끝난 것처럼 보였다 — 폰은 스크롤 막대가 없다)
   // 화면 밖에서 미리 만든 경우(C.885)는 화면에 붙을 때(onScreenReattach) 단다
   let hinted = false;
   const hint = (): void => {
     if (hinted || !rightScroll.isConnected || !rightScroll.parentElement) return;
     hinted = true;
     moreHint(rightScroll, rightScroll.parentElement);
-    moreHintTop(rightScroll, rightScroll.parentElement); // C.853: 내리면 위 끝에 반쯤 잘린 줄(능력치 표 '증가 데미지')을 띠로 덮는다
   };
   requestAnimationFrame(hint);
   onScreenReattach(() => {

@@ -79,6 +79,7 @@ export function titleDexView(root: HTMLElement, faction: FactionConfig, save: Sa
   sub.append('해금 ', h('b', '', String(defsAll.filter((d) => at.has(d.id)).length)), ` / ${defsAll.length}`);
   // 종류 탭 5개는 목록 칸 맨 위(붙박이) — 머리 줄은 제목 + 오른쪽 위 재화 칸으로 폭이 모자라 탭이 제목을 덮었다 (C.770 UI 전수조사)
   tabs.classList.add('bha-titles__tabs');
+  tabs.dataset.stickyHead = ''; // 붙박이 — 위 스크롤 화살표는 이 줄 아래에
   lcdPage(root, { cls: 'bha-titles-page' }, lcdHead({ title, sub, logo: logoMark(faction, 'bha-logo--md') ?? undefined }), [selectLast(tabs), md.list], [md.detail]);
 }
 

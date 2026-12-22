@@ -1,6 +1,7 @@
-// 끌어다 놓기 공용 (C.141 타일 끌어놓기와 같은 방식, C.149 슬롯 화면): 터치는 잠깐(200ms) 눌러야 끌리고(그 전에 움직이면 화면 스크롤), 마우스는 5px 끌면 시작한다.
+// 끌어다 놓기 공용 (C.141 타일 끌어놓기와 같은 방식, C.149 슬롯 화면): 터치는 잠깐(200ms) 눌러야 끌리고(그 전에 움직이면 화면 스크롤), 마우스는 5px 끌면 시작한다(넘치는 목록을 그 방향으로 바로 끌면 목록 스크롤 — 0.2초 누르고 있다 끌면 집기).
 // 끌고 가는 표시는 아이콘 원 하나(.bha-drag-ghost). 놓은 곳이 없으면(target null) 호출한 쪽이 "빼기" 같은 뜻으로 쓸 수 있다. 이어서 오는 click 은 한 번 막는다.
 import { el } from './dom';
+import { isDragScrolling } from './dragScroll';
 
 export interface DragOptions<S> {
   root: HTMLElement;
@@ -67,7 +68,8 @@ export function enableDrag<S>(o: DragOptions<S>): void {
         const d = Math.hypot(ev.clientX - x0, ev.clientY - y0);
         if (touch) {
           if (d > 10) finish(false, 0, 0); // 먼저 움직이면 스크롤
-        } else if (d > 5) start(ev.clientX, ev.clientY);
+        } else if (isDragScrolling()) finish(false, 0, 0); // 마우스로 목록을 끌어 넘기는 중 (짧게 누르고 목록 방향으로 끎)
+        else if (d > 5) start(ev.clientX, ev.clientY);
         return;
       }
       ghost.style.left = `${ev.clientX}px`;

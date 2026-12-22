@@ -163,13 +163,12 @@
 .bha-lcd .bha-exp .bha-draft__card:disabled:not(.is-selected) { opacity: .45; }
 /* 손 목록 끝 */
 /* 손: 오른쪽 칸, 카드 세로 목록(안에서 스크롤) */
-.bha-nestsheet__body .bha-road__hand { grid-area: hand; display: flex; flex-direction: column; flex-wrap: nowrap; gap: 6px; max-height: 92px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 6px 2px 2px; }
+.bha-nestsheet__body .bha-road__hand { grid-area: hand; display: flex; flex-direction: column; flex-wrap: nowrap; gap: 6px; max-height: 92px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 6px 2px 2px; }
 .bha-nestsheet__body:not(.has-draft) .bha-road__hand { flex-direction: row; flex-wrap: wrap; max-height: none; }
 .bha-nestsheet__body .bha-road__hand > .bha-tilecard { flex: none; width: 100%; grid-template-rows: 24px auto; grid-template-columns: 24px minmax(0, 1fr); padding: 6px 8px; }
 .bha-nestsheet__body:not(.has-draft) .bha-road__hand > .bha-tilecard { width: 156px; }
 .bha-nestsheet__body .bha-road__hand .bha-tilecard__icon { width: 24px; height: 24px; }
 .bha-nestsheet__body .bha-road__hand .bha-tilecard__icon .bha-icon { width: 16px; height: 16px; }
-.bha-nestsheet__body .bha-road__more { display: none; } /* 바퀴 끝 손은 짧은 목록 — 세로 '더 있음' 없음 (C.267) */
 /* 배치판 길: 창 폭 한 줄 12칸(정사각에 가깝게 40) */
 .bha-nestsheet__body .bha-road { grid-area: road; gap: 4px; padding-top: 8px; --syn-top: 8px; }
 .bha-nestsheet__body .bha-road__cell { height: 40px; }

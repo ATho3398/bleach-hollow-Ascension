@@ -61,11 +61,9 @@ describe('C.720 #2·#3 우라하라', () => {
     expect(css).not.toMatch(/\.bha-shop\[data-shop="wanderer"\] \.bha-itemgrid/);
     expect(css).toContain('.bha-shop[data-shop="wanderer"][data-tab="wanderer"] .bha-itemgrid { grid-auto-flow: column;');
   });
-  it("[사기] 탭 = 공용 '더 있음' 띠 가로판(▶)", () => {
+  it("[사기] 탭 = 공용 스크롤 화살표 가로판", () => {
     expect(read('src/ui/shopView.ts')).toContain("moreHint(grid, grid.parentElement, 'x')");
-    const ui = read('src/ui/bha/itemUi.ts');
-    expect(ui).toContain("if (axis === 'x') more.append('더 있음', icon('i-chevron-right'));");
-    expect(ui).toContain('box.scrollWidth - box.clientWidth - box.scrollLeft <= 2');
+    expect(read('src/ui/bha/itemUi.ts')).toContain('return scrollArrows(box, host, axis);');
   });
 });
 

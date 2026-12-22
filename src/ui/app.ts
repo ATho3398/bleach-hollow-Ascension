@@ -112,6 +112,7 @@ import { careView, chestView, openChestAtConsumables, openChestAtGear, skinArtUr
 import { rewardGrid } from './bha/rewardGrid';
 import { expeditionRewardSpecs, rewardItemsOf, towerRewardSpecs, type RewardSpec } from './rewardItems';
 import { createDevice } from './bha/device';
+import { installMouseDragScroll } from './bha/dragScroll';
 import { ScreenStack } from './bha/select';
 import { ScreenKeep, screenSig } from './bha/screenKeep';
 import { endScreen } from './bha/screenScope';
@@ -231,6 +232,7 @@ export function startApp(host: HTMLElement): void {
   // 잠긴 화면(전투·원정)이나 다른 화면에서는 처음 화면으로 가지 않는다 (104장 7 버그 — 홈 표시(home)가 있는 화면 하나뿐일 때만)
   const nav = new ScreenStack({ save: () => dev.focusMark(), restore: (m) => dev.restoreFocus(m) }); // 뒤로 돌아오면 들어갔던 칸으로 초점 (GDD 176장 8)
   nav.onChange = (ids) => { document.documentElement.dataset.bhaNav = ids.join('>'); }; // 뒤로 검수 표지 (C.666)
+  installMouseDragScroll(); // PC: 넘치는 칸은 어디를 잡고 끌어도 넘어간다 (GDD 14절 '스크롤')
   const dev = createDevice(host, {
     onCancel: () => {
       const r = nav.cancel();

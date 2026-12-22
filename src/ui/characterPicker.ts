@@ -12,7 +12,8 @@ import { roomOf } from '../engine/faction';
 import { allTracks, artSkinOf, artTierIndexOf, characterTracks, noEvolutionLabel, trackIdOf, trackNameOf, trackRulesOf, type SaveData, type TrackKey } from '../game';
 import { button, el, icon } from './bha/dom';
 import { dexCard } from './bha/dexGrid';
-import { edgeCue, enableDragScrollX, revealInRow } from './bha/dragScroll';
+import { enableDragScrollX, revealInRow } from './bha/dragScroll';
+import { scrollArrowsSoon } from './bha/scrollArrows';
 import { trapModalFocus } from './bha/modalFocus';
 import { getOverlayHost, registerLayer } from './bha/overlayHost';
 import { heroArtOf } from './bha/battle';
@@ -141,7 +142,7 @@ export function characterPickerDialog(save: SaveData, onSwitch: (trackId: string
   layer.addEventListener('click', (e) => { if (e.target === layer) close(); });
   // 가로 넘김: 손가락·마우스 끌기(기기 안 좌표 — 세로 폰 90° 돌림에도 맞게)·PC 휠, ←→ 키 = 옆 카드로 초점. 초점이 간 카드는 보이게 민다
   enableDragScrollX(strip);
-  edgeCue(strip); // 넘친 쪽 끝 띠
+  scrollArrowsSoon(strip, 'x');
   strip.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     const i = btns.indexOf(document.activeElement as HTMLButtonElement);

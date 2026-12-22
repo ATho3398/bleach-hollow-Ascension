@@ -43,7 +43,7 @@ describe('241-A 처음 화면·새로 시작·설정', () => {
   it('6 설정 본문은 바깥 열 하나만 스크롤, 띠는 스크롤 칸 밖', () => {
     const css = read('src/ui/bha/screens-lcd.css');
     expect(css).not.toMatch(/\.bha-settings__grid \{[^}]*overflow-y: auto/);
-    expect(read('src/ui/settingsView.ts')).toContain('(scroller.parentElement ?? scroller).append(more);');
+    expect(read('src/ui/settingsView.ts')).toContain('scrollArrowsSoon(grid.parentElement)');
   });
   it('7 한 바퀴도 못 돌면 받을 수 있다 아님, 빈 시간이 상한을 막지 않음', () => {
     const s = newSaveData('hollow', 1);

@@ -16,20 +16,19 @@ describe('C.873 ui:audit 남은 문제', () => {
   it('아이템 창 아이콘 칸 블록 속성 로고는 36px 칸 안', () => {
     expect(css('shop.css')).toContain('.bha-itemmodal__icon .bha-sgart .bha-eldot { right: calc(-1 * var(--bha-sp-1)); }');
   });
-  it('챕터 목록 줄 터치 24px · 막대 자리 고정 · 더 있음 띠', () => {
+  it('챕터 목록 줄 터치 24px · 막대 자리 고정 · 스크롤 화살표', () => {
     const c = css('chapterMap.css');
     expect(c).toContain('.bha-chmap__chrow { min-height: var(--bha-sp-8); }');
     expect(c).toContain('.bha-chmap__chbox { scrollbar-gutter: stable; }');
-    expect(readFileSync('src/ui/chapterMapView.ts', 'utf8')).toContain("box.lastElementChild?.classList.add('bha-more--sticky')");
+    expect(readFileSync('src/ui/chapterMapView.ts', 'utf8')).toContain('moreHint(box, box.parentElement)');
   });
   it('칭호 도감 탭 줄은 열이 스크롤해도 제자리 (sticky top 0)', () => {
     expect(css('screens-lcd.css')).toContain('.bha-titles-page .bha-titles__tabs { position: sticky; top: 0;');
   });
-  it('결과 요약 칸: 막대 자리 고정 · 띠 탓에만 넘치면 띠 숨김 · 첫 화면은 줄 경계에서 끝남', () => {
+  it('결과 요약 칸: 막대 자리 고정 · 공용 스크롤 화살표(걸친 줄은 띠가 가림)', () => {
     expect(css('absorb-status.css')).toMatch(/\.bha-result__scroll \{[^}]*scrollbar-gutter: stable;/);
     const v = readFileSync('src/ui/resultView.ts', 'utf8');
-    expect(v).toContain('requestAnimationFrame(fitFirst)');
-    expect(v).toContain('if (scroller.scrollHeight <= scroller.clientHeight + 2) return;');
+    expect(v).toContain('scrollArrowsSoon(scroller);');
   });
   it('화이트리스트: 수련장 훈련 인형(적 안 고름)의 적 그림 0 크기만 뺀다 — 다른 화면은 그대로 문제', () => {
     const WL = require('../scripts/ui-audit/whitelist.cjs');

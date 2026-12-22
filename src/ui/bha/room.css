@@ -91,7 +91,7 @@
 }
 .bha-homedock__foodkind .bha-icon { width: 14px; height: 14px; color: var(--bha-text-2); }
 .bha-homedock__foodkind:active { background: var(--bha-bg-2); }
-.bha-homedock__foodrow { flex: 1 1 0; min-width: 0; display: flex; align-items: stretch; gap: var(--bha-sp-2); overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; scrollbar-width: none; }
+.bha-homedock__foodrow { flex: 1 1 0; min-width: 0; display: flex; align-items: stretch; gap: var(--bha-sp-2); overflow: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .bha-homedock__foodrow::-webkit-scrollbar { display: none; }
 .bha-homedock__foodrow .bha-homedock__food { flex: 0 0 calc((100% - 5 * var(--bha-sp-2)) / 5.5); justify-content: flex-start; } /* C.770: 위로 맞춤 — 효과 줄 수가 다른 칸끼리 그림·이름 높이가 어긋났다 */ /* 5칸 반 — 넘치면 다음 칸이 반쯤 보여 옆으로 넘긴다는 신호 */
 .bha-homedock__foodrow > .bha-homedock__traynote { flex: 1 1 auto; align-items: center; justify-content: flex-start; padding-left: var(--bha-sp-3); }
@@ -465,7 +465,7 @@
 .bha-homedock__food:not(:has(> .bha-homedock__foodart))::before { content: ""; flex: none; width: 68px; height: 64px; }
 /* C.814: 먹이·소모품 칸 = 그림 2배 — 칸 위아래 여백을 줄여 그림이 칸 높이의 절반 넘게 · 소모품 줄도 먹이 줄처럼 한 줄 옆으로 넘김(두 줄이면 장면 위 상태창까지 덮었다) */
 .bha-homedock__food { padding-top: var(--bha-sp-1); padding-bottom: var(--bha-sp-2); gap: 0; }
-.bha-homedock__tray--items { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; scrollbar-width: none; }
+.bha-homedock__tray--items { flex-wrap: nowrap; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .bha-homedock__tray--items::-webkit-scrollbar { display: none; }
 .bha-homedock__tray--items .bha-homedock__item { flex: 0 0 calc((100% - 5 * var(--bha-sp-2)) / 5.5); }
 .bha-homedock__tray--items > .bha-homedock__traynote { flex: 0 0 auto; }

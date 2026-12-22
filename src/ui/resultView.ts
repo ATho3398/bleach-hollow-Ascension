@@ -1,5 +1,5 @@
 // 원정 결과 (U-4, 기획서 2-1·9장): 종료 이유 4가지 → 귀환 계열 = 승리 톤, 패배 계열 = 패배 톤. 요약·시드·기록 저장 줄, [둥지로].
-import { elementLocalRect } from './bha/viewport';
+import { scrollArrowsSoon } from './bha/scrollArrows';
 import { chapterName, chapterOfStage } from '../data/adventure';
 import { fullnessOf } from './bha/fullness';
 import { BALANCE } from '../config/balance';
@@ -126,7 +126,7 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   head.append(mark, el('h1', 'bha-result__title', timeOver ? TIME_OVER_TITLE : exp.stage && exp.endReason === 'map-clear' ? clearTitleOf(exp) : win ? '귀환' : faction.defeatStateName), el('span', 'bha-label', stageTitle(exp, faction)));
 
   const home = expeditionEndVitals(exp);
-  // 요약 두 칸 (GDD 222장 4): 오른쪽 '모험 요약' = 얻고 잃은 것(블록·골드·먹이·타일)이 위 — '▼ 더 있음' 아래로 숨지 않게.
+  // 요약 두 칸 (GDD 222장 4): 오른쪽 '모험 요약' = 얻고 잃은 것(블록·골드·먹이·타일)이 위 — 스크롤 아래로 숨지 않게.
   // 둥지로 가져가는 상태 값(리스크·안정·배부름·컨디션)은 왼쪽 판 빈 자리 '둥지 상태' 칸으로
   // 얻은 물건(골드·먹이·타일·장비·펫·수련권 …)은 맨 위 획득 보상 바둑판 (GDD 6-12 v6.350 — 옛 골드·먹이·지킨 타일 글 줄 대체). 아래 줄 = 블록·잃은 것·임시 타일
   const lost = lostRow();
@@ -159,39 +159,17 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
     row.append(dt, dd);
     side.append(row);
   }
-  // 모험 요약 = '이름: 값' 줄 두 열, 고정 높이 칸 안에서 스크롤. '▼ 더 있음'은 스크롤 칸 밖 제 띠(줄을 덮지 않음, 222장 4 · 168장 3)
+  // 모험 요약 = '이름: 값' 줄 두 열, 고정 높이 칸 안에서 스크롤 + 스크롤 화살표(걸친 줄은 화살표 띠가 통째로 가림)
   const info = iconInfo(rows);
   info.className = 'bha-result__info'; // 옛 dl 목록 이름(.bha-info)은 v2 에서 ⓘ 버튼 — 이 화면은 제 이름으로
   const scroller = el('div', 'bha-result__scroll');
-  const more = el('div', 'bha-more bha-result__more', '▼ 더 있음'); // 공용 띠 (C.296)
-  more.setAttribute('aria-hidden', 'true');
   if (rewards) {
     const got = el('div', 'bha-result__rewards');
     got.append(el('h3', 'bha-result__rewardsHead', '획득 보상'), rewardGrid(rewards, { empty: '이번엔 얻은 것 없음' }));
     scroller.append(got);
   }
   scroller.append(info);
-  // C.873 ui:audit: 띠(22px)를 띄운 탓에만 넘치는 경우(띠 없으면 다 들어감)는 띠를 안 띄운다 — 띠를 띄우면 마지막 줄이 칸 끝에 반쯤 잘린 채 남았다
-  const syncMore = (): void => {
-    more.hidden = true;
-    if (scroller.scrollHeight <= scroller.clientHeight + 2) return;
-    more.hidden = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
-  };
-  // 첫 화면(띠가 뜬 채)의 아래 끝이 줄 가운데에 걸리면 칸을 그 줄 위 끝까지 줄인다 — 띠는 줄을 덮지 않는 제 자리(222장 4)라 걸친 줄이 반쯤 잘려 보였다 (C.873 ui:audit, 기기 안 좌표 = 세로 폰도 같다)
-  const fitFirst = (): void => {
-    scroller.style.maxHeight = '';
-    syncMore();
-    if (more.hidden || scroller.scrollTop > 2) return;
-    const sr = elementLocalRect(scroller);
-    const bottom = sr.top + scroller.clientHeight;
-    let cut = bottom;
-    for (const r of scroller.querySelectorAll('.bha-result__rewardsHead, .bha-rewards__grid > *, .bha-result__info > *')) {
-      const q = elementLocalRect(r);
-      if (q.top > sr.top && q.top < bottom - 1 && q.top + q.height > bottom + 1) cut = Math.min(cut, q.top);
-    }
-    if (cut < bottom) scroller.style.maxHeight = `${Math.floor(cut - sr.top)}px`;
-  };
-  scroller.addEventListener('scroll', syncMore, { passive: true });
+  scrollArrowsSoon(scroller);
   // 도달 바퀴·치른 전투는 칸 머리 한 줄 (222장 4 — 줄 하나를 얻고 잃은 것에)
   // 첫 모험(튜토리얼)은 1바퀴로 끝나는 각본이라 권장 바퀴를 적지 않는다 (C.511 점검C)
   // 스토리 모험 스테이지 = 바퀴 표기 없음(v6.613 — 한 스테이지 = 한 번). 옛 '0바퀴 (권장 2)' 삭제 (C.702)
@@ -203,7 +181,7 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
     : !hasLaps(exp)
     ? `전투 ${exp.battles.length}회 (승 ${wins})` // 바퀴 개념이 없는 모험(첫 모험 튜토리얼 — 모험 종류 데이터 laps)
     : `${s.laps}바퀴${exp.tutorial ? '' : ` (권장 ${BALANCE.expedition.defaultLaps})`} · 전투 ${exp.battles.length}회 (승 ${wins})`);
-  const sum = panel({ title: '모험 요약', aside: runLine }, scroller, more);
+  const sum = panel({ title: '모험 요약', aside: runLine }, scroller);
   sum.classList.add('bha-result__sum');
 
   const seed = el('p', 'bha-faint bha-center bha-num bha-seedline');
@@ -243,7 +221,6 @@ export function resultView(root: HTMLElement, faction: FactionConfig, exp: Exped
   const wline = wanderer ? wandererResultLine(wanderer.name, wanderer.remainingMs) : null;
   right.append(...(storyBox ? [storyBox] : []), ...(wline ? [wline] : []), sum);
   const app = mountApp(root, { cls: `bha-v2 bha-resultv2 bha-resultv2--${win ? 'win' : 'lose'}` }, band, head, left, right, dock);
-  requestAnimationFrame(fitFirst);
   if (win) playCosmeticFx('win', app); // 승리 연출 꾸밈 (GDD 25-11)
 }
 

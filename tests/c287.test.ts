@@ -25,10 +25,9 @@ describe('흡수 S11', () => {
     expect(a).toContain("selLine.append('고른 갈래: ', picked_);");
     expect(a).toContain('dock: [selLine, go]');
   });
-  it('설명 칸 = 고정 높이, 안에서 스크롤 + 바닥 더 있음 (문구는 그대로, 첫 ": " 에서 두 열로 나눠 보이기만)', () => {
+  it('설명 칸 = 고정 높이, 안에서 스크롤 + 스크롤 화살표 (문구는 그대로, 첫 ": " 에서 두 열로 나눠 보이기만)', () => {
     expect(v2css).toContain('.bha-absorbv2 .bha-absorb__desc { position: relative; flex: 1 1 0; min-height: 0; overflow-y: auto;');
-    expect(a).toContain("'bha-more bha-more--sticky bha-absorb__more'"); // 공용 '더 있음' 띠 (C.296)
-    expect(read('src/ui/bha/components/v2-shared.css')).toMatch(/\.bha-more--sticky:where\(:not\(\.bha-root \*\)\) \{ position: sticky; [^}]*bottom: 0;/);
+    expect(a).toContain('scrollArrowsSoon(desc);'); // 공용 화살표
     expect(a).toContain("l.text.slice(0, at)), ' ', el('b', 'bha-absorb__v', l.text.slice(at + 2))");
   });
 });

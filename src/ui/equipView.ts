@@ -26,7 +26,8 @@ import { petCardArt } from './bha/pet';
 import { openPetDetail } from './petView';
 import { openLegendGear } from './legendGearView';
 import { gateHint, gateOpen } from '../unlockGate';
-import { edgeCue, enableDragScroll } from './bha/dragScroll';
+import { enableDragScroll, revealInRow } from './bha/dragScroll';
+import { scrollArrows } from './bha/scrollArrows';
 import { battleItemBrief } from '../shop';
 import { pickDialog } from './pickDialog';
 import { registerLayer } from './bha/overlayHost';
@@ -457,7 +458,12 @@ export function equipTab(dev: Device, faction: FactionConfig, save: SaveData, hd
     redraw(null);
   }, '장비 분류');
   enableDragScroll(tabs, hd.signal); // 탭은 좁히지 않고 가로로 끌어 본다 (GDD 241-D 3)
-  edgeCue(tabs, tabs.querySelector<HTMLElement>('.is-on'), hd.signal); // 넘친 쪽 끝 흐림 + 고른 탭이 보이게 (GDD 243장 4)
+  requestAnimationFrame(() => { // 넘친 쪽 화살표 + 고른 탭이 보이게 (GDD 243장 4)
+    if (!tabs.isConnected || !tabs.parentElement) return;
+    scrollArrows(tabs, tabs.parentElement, 'x');
+    const on = tabs.querySelector<HTMLElement>('.is-on');
+    if (on) revealInRow(tabs, on);
+  });
   // 펫 탭 (GDD 241-D 3 — 가방 위 '펫' 탭을 이리로): 가진 펫 카드, 누르면 데리고 가기/두고 가기. 첫 환생 전에는 잠김 한 줄
   const petCards = ui.tab !== 'pet' || !petOpen ? [] : inventoryOf(save, faction).filter((e) => e.category === 'pet').map((e) => {
     const on = petSlotOf(save, e.id) !== 0;
