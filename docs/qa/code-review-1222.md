@@ -46,12 +46,12 @@
 | 번호 | 심각도 | 무엇 | 함수 (3f2f167) | 재현 | 크기 |
 |---|---|---|---|---|---|
 | S1 | 치명 | 로그인 확인 창이 뜬 채 새로고침하면 다음에 안 묻고 한쪽 진행을 지움 | `cloudSave.ts onAuth` · `cloudSave.ts start` · `cloudSave.ts syncWithServer` · `cloudSave.ts decideSameAccount` | 재현 | S~M |
-| S2 | 치명 | 900KB 넘은 세이브는 못 올리는데 로그아웃이 기기 세이브를 지움 | `cloudSave.ts CLOUD_TEXT_MAX_BYTES` · `cloudSave.ts doFlush` · `cloudSave.ts uploadBeforeLeave` · `cloudSave.ts signOut` | 재현 | S |
+| S2 | 치명 | 900KB 넘은 세이브는 못 올리는데 로그아웃이 기기 세이브를 지움 | `cloudSave.ts CLOUD_TEXT_MAX_BYTES` · `cloudSave.ts doFlush` · `cloudSave.ts uploadBeforeLeave` · `cloudSave.ts signOut` | 재현 | S(막기) · M~L(한도) |
 | S3 | 치명 | 로그인 직후 읽기 실패 → 연결 복귀 시 묻지 않고 기기 진행 삭제(백업 없음) | `cloudSave.ts retryNow` · `cloudSave.ts reclaim` · `cloudSave.ts returnToDevice` · `cloudSave.ts doFlush` | 재현 | S |
 | S4 | 상 | 계정 판을 받다가 저장 공간이 모자라면, 다음 저장이 옛(반쪽) 기기 판으로 서버의 새 판을 덮는다 | `cloudSave.ts reconcileSame` · `cloudSave.ts applyFailed` · `cloudSave.ts applyAccountToDevice` | 재현 | M |
 | S5 | 상 | 기기에서 깨진 슬롯은 서버 원문을 남겨도 목록에서 빠져, 다른 기기에서는 그 슬롯이 사라진다 | `cloudSave.ts doFlush` | 재현 | S~M |
-| S6 | 상 | 두 기기가 서로 다른 슬롯을 진행하면 서버 목록과 원문이 어긋나고 기기끼리 갈라진다 | `cloudSave.ts reconcileSame` · `cloudSave.ts doFlush` · `cloudSave.ts decideSameAccount` | 재현 | — |
-| A1 | 상 | 우라하라를 12걸음째 이후에 만난 모험은 새로고침하면 통째로 폐기된다 | `expedition.ts enterMazeCell` · `snapshot.ts validShape` · `game.ts readActiveExpedition` | 재현 | L |
+| S6 | 상 | 두 기기가 서로 다른 슬롯을 진행하면 서버 목록과 원문이 어긋나고 기기끼리 갈라진다 | `cloudSave.ts reconcileSame` · `cloudSave.ts doFlush` · `cloudSave.ts decideSameAccount` | 재현 | S |
+| A1 | 상 | 우라하라를 12걸음째 이후에 만난 모험은 새로고침하면 통째로 폐기된다 | `expedition.ts enterMazeCell` · `snapshot.ts validShape` · `game.ts readActiveExpedition` | 재현 | S |
 | A2 | 상 | 자동 진행 중 보물 상자 연출에서 [중지]·[일시정지]를 누르면 화면이 멈춘다 | `expeditionView.ts stopAuto` · `expeditionView.ts startChest` · `expeditionView.ts expeditionView` · `expedition.ts watchdogAction` | 재현 | S |
 | A3 | 상 | 무한 모험에서 지면 마지막 바퀴가 아니라 모든 바퀴의 획득물을 잃는다 | `expedition.ts startNextStageLap` · `expedition.ts endExpedition` · `expedition.ts summarize` | 재현 | M |
 | E1 | 상 | 사냥꾼형(h4:hunter — 카사도르·추성)은 어떤 방법으로도 열리지 않는다 | `game.ts recordExpedition` · `expedition.ts startNextStageLap` · `expedition.ts chooseContinue` | 재현 | S |
@@ -61,12 +61,12 @@
 | U2 | 상 | 원정 밖 전투(쟁탈전·탑·보스전 등) 결과가 [계속]을 눌러야 저장됨 — 패배 무르기·이긴 보상 유실 | `app.ts runRankBattle` · `app.ts fight` · `app.ts runTower` · `app.ts runAscensionBattle` | 재현 | M |
 | S7 | 중 | 로그인이 앱 밖에서 풀린 뒤 한 진행은 다른 계정으로 로그인하면 경고·올리기·백업 없이 사라진다 | `cloudSave.ts onAuth` · `cloudSave.ts syncWithServer` | 재현 | S~M |
 | S8 | 중 | 시계가 앞선 기기가 충돌에서 늘 이겨, 실제로 더 최근인 다른 기기 진행을 덮는다 | `cloudSave.ts decideSameAccount` · `cloudSave.ts doFlush` | 재현 | M |
-| S9 | 중 | localStorage 접근 자체가 막힌 브라우저(사이트 데이터 차단)에서는 빈 화면으로 멈춘다 | `app.ts startApp` | 재현 | S |
+| S9 | 중 | localStorage 접근 자체가 막힌 브라우저(사이트 데이터 차단)에서는 빈 화면으로 멈춘다 | `app.ts startApp`(맨 앞 localStorage 읽기) | 재현 | S |
 | S10 | 중 | 저장 공간이 가득 차면 슬롯을 지울 수 없고, 덮어쓰기는 약속한 백업 없이 진행된다 | `saveSlots.ts deleteSlot` · `app.ts renderSpecies` · `app.ts renderSlotPick` · `app.ts persist` | 재현(일부) | S~M |
 | A4 | 중 | 모험으로는 펫 친밀도가 전혀 오르지 않고 바퀴 끝 펫 드롭도 없다 | `game.ts settlePets` · `expedition.ts advance` | 재현 | S |
 | A7 | 중 | 토벌전 [연습]이 소모품을 실제로 쓴다 | `app.ts beginBattle` · `app.ts showExpedition` | 재현 | S |
-| A8 | 중 | 토벌전에는 빈사 페널티(체력 10%·속도 절반)가 안 걸린다 | `app.ts startApp` | 재현 | S |
-| A9 | 중 | 배고픔이 높으면 토벌전이 도중에 '탈진'으로 실패하고 입장권을 잃는다 | `app.ts startApp` · `expedition.ts advance` | 재현 | S |
+| A8 | 중 | 토벌전에는 빈사 페널티(체력 10%·속도 절반)가 안 걸린다 | `app.ts startRaid` | 재현 | S |
+| A9 | 중 | 배고픔이 높으면 토벌전이 도중에 '탈진'으로 실패하고 입장권을 잃는다 | `app.ts startRaid` · `expedition.ts advance` | 재현 | S |
 | A11 | 중 | 무한 모험은 새 바퀴 초반에 귀환하면 영구 타일 굴림이 없다 | `expedition.ts rollPermTile` | 재현 | S |
 | E3 | 중 | 합체하면 두 캐릭터의 무기 강화·박은 각인석이 사라지는데 확인 창에 없다 | `game.ts performFusion` · `hogyokuView.ts fusionLists` | 재현 | S |
 | E4 | 중 | 번호 쟁탈전 도중 새로고침하면 진 것으로 치지 않는다 (패배 회피·상대 난수 재굴림) | `app.ts runRankBattle` | 코드로만 | M |
@@ -81,7 +81,7 @@
 | U3 | 중 | 기기 ✓ 를 빠르게 연타하면 확인 창 [예]가 두 번 실행된다 (이중 구매) | `confirmDialog.ts yes` · `device.ts confirm` | 재현(일부) | S |
 | U4 | 중 | 세이브 가져오기 직후 0.7초 안에 뒤로 가면 옛 세이브가 가져온 것을 덮어쓴다 | `backupView.ts apply` · `backupView.ts revert` · `app.ts persist` | 재현 | S |
 | U5 | 중 | [이전 세이브로 되돌리기]를 두 번 누르면 도로 원래대로 바뀐다 | `backupView.ts revert` | 재현 | S |
-| U6 | 중 | 앱을 켜 둔 채 30분 넘게 비웠다 돌아오면 모험 실패 정산이 안 걸린다 | `app.ts startApp` | 재현 | S |
+| U6 | 중 | 앱을 켜 둔 채 30분 넘게 비웠다 돌아오면 모험 실패 정산이 안 걸린다 | `app.ts startApp`(돌아왔을 때 시한 확인) · `appAway.ts` pagehide | 재현 | S |
 | T1 | 중 | 3번째 종족 json 을 하나 추가하면 앱이 흰 화면으로 멈춘다 (콤보 이름 검사) | `index.ts parseCombos` | 재현 | S |
 | T2 | 중 | 콤보 이름을 채워도 3번째 종족은 특성 이름·4단계 전투·타일에서 다시 깨진다 | `schema.ts pickFaction` · `evolution.ts applyEvolutionToParams` · `physBlocks.ts physBlockName` | 재현 | M~L |
 | S11 | 하 | 올리기 응답을 잃으면 자기 옛 판이 '다른 기기 판'으로 잡혀 슬롯 백업을 덮는다 | `cloudSave.ts decideSameAccount` · `cloudSave.ts reconcileSame` · `cloudSave.ts stashAccountCopy` | 재현 | S |
@@ -101,7 +101,7 @@
 | C7 | 하 | 허무 적 처형 원: 적이 경직·연출로 멈춘 동안에도 시간이 흘러 끝나자마자 처형당한다 | `combat.ts advanceTick` | 재현(일부) | S |
 | C8 | 하 | 발도 떼기가 거절되면 상태는 바뀌는데 입력 기록이 안 남아 리플레이가 어긋난다 | `combat.ts releaseDraw` · `combat.ts applyInput` | 재현 | S |
 | C9 | 하 | 전투력이 아라포의 최대 체력 감소를 안 센다 | `combatPower.ts maxHpOf` | 재현 | S |
-| G5 | 하 | 우라하라가 아직 못 쓰는 품목을 진열한다 (희귀 타일·장신구·설계도) | `game.ts skip` | 재현 | — |
+| G5 | 하 | 우라하라가 아직 못 쓰는 품목을 진열한다 (희귀 타일·장신구·설계도) | `game.ts skip` | 재현 | S |
 | G6 | 하 | `sellEntry` 에 NaN 개수가 들어오면 골드가 NaN 이 된다 | src/sell.ts `sellEntry` (`Math.max(1, Math.min(e.count, Math.floor(count)))`) | 재현 | S |
 | G7 | 하 | 판매가 주석이 실제 계산과 다르다 | src/sell.ts `halfOfShop`(이름·주석 '산 값의 절반'), `foodSellPrice`·`itemSellPrice` 주석 '절반' | 코드로만 | S |
 | U7 | 하 | 슬롯을 연 뒤 첫 구간(최대 15초) 놀던 시간이 안 쌓인다 | `app.ts enterSlot` | 코드로만 | S |
