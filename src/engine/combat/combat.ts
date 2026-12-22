@@ -53,3 +53,4 @@ export { createCombat, liberationStartGaugeOf } from './core/create';
 export { scriptLandHit, scriptSpawnBlock, scriptFillLiberation, scriptHeavyCast } from './core/script';
 export { step, replayCombat } from './core/step';
 import './core/evoApi';
+export { evadeTotalOf } from './core/counter';
