@@ -532,7 +532,7 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, (save: SaveData) => void>>
   },
   // C.950: 못 읽는 쉬는 트랙 보관 칸(stranded, 선택)뿐 — 할 일 없음
   148: () => {},
-  // 149 → 150 (C.951, GDD 5-6 v6.665): 탈착 특성 = 종류마다 개수·강화. 옛 id 목록은 1개씩, 끼운 것은 그대로
+  // 149 → 150 (C.952, GDD 5-6 v6.666): 탈착 특성 = 종류마다 개수·강화. 옛 id 목록은 1개씩, 끼운 것은 그대로
   149: (save) => {
     if (!isRec(save.shared)) return;
     const old: unknown = save.shared.traits;
