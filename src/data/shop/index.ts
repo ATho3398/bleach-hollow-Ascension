@@ -14,12 +14,14 @@ import gachaRaw from './gacha.json';
 import { fixParticles } from '../../engine/josa';
 import { HOGYOKU_TRACK_IDS, type HogyokuTrackId } from '../../engine/transcend';
 
-export const GOLD_KINDS = ['food', 'calm', 'wake', 'medicine', 'battle', 'trainingTicket', 'tileDraw', 'rareTile', 'deckSlot', 'gear', 'sortie', 'specialTicket', 'evReset', 'traitDraw', 'engraveDraw'] as const;
+export const GOLD_KINDS = ['food', 'calm', 'wake', 'medicine', 'battle', 'trainingTicket', 'tileDraw', 'rareTile', 'deckSlot', 'gear', 'sortie', 'specialTicket', 'evReset', 'traitDraw', 'engraveDraw', 'petTraitDraw'] as const;
 /** 뽑기 상점(옛 이름 가챠 상점) 품목 (C.662, 사용자 2026-12-05 "특성 상점을 가챠 상점으로 바꾸고 특성도 뽑기로" · "타일, 특성도 가챠샵에 넣으면 됨"): 뽑기 종류. 새 뽑기 = 여기 kind 하나 + items.json 한 줄 */
-export const GACHA_KINDS: readonly GoldKind[] = ['tileDraw', 'traitDraw', 'engraveDraw'];
+export const GACHA_KINDS: readonly GoldKind[] = ['tileDraw', 'traitDraw', 'engraveDraw', 'petTraitDraw'];
 /** 뽑기 화면 모양 (gacha.json, C.931): 배너 아이콘 · 장면 가운데 그림 키와 크기(px) · 배경 그림에서 보일 자리(%) */
 export interface GachaLook { icon: string; art: string; size: number; bg: { x: number; y: number } }
 export const GACHA_LOOKS = gachaRaw.kinds as Record<string, GachaLook>;
+/** 펫 공통 특성 아이콘: 속성 피해 = 속성 로고(없으면 elem), 나머지 = 종류 id 그대로 */
+export const PET_TRAIT_ICONS = gachaRaw.petTraitIcons as Record<string, string>;
 /** 타일 뽑기 묶음 이름 (balance tileDraw.weights 의 키) */
 export const TILE_DRAW_GROUP_NAMES = gachaRaw.tileGroups as Record<string, string>;
 export type GoldKind = (typeof GOLD_KINDS)[number];

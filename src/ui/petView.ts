@@ -3,18 +3,18 @@
 // 바꾸면 같은 창을 새 값으로 다시 연다(붕옥 강화 창과 같은 방식). 종족 무관 — 이름은 종족 설정 petNames·statName, 수치는 engine/pet.ts.
 import { BALANCE } from '../config/balance';
 import type { FactionConfig } from '../engine/faction';
-import { affinityOf, petAttackOf, petTraitEnhanceCost, petUniqTracks, petUpgradeCostTo, petUpMax, petWearingTrait, PET_TRAIT_KINDS, PET_UP_KEYS, type PetUpKey } from '../engine/pet';
+import { affinityOf, petAttackOf, petUniqTracks, petUpgradeCostTo, petUpMax, PET_UP_KEYS, type PetUpKey } from '../engine/pet';
 import { bulkPick } from './bha/bulkEnhance';
 import { evoExtraPetPower } from '../data/evolution/uniques';
 import type { SaveData } from '../game';
 import {
-  buyPetTrait, choosePet, choosePet2, enhancePetTraitWithGold, equipPetTrait, petAffinityProgress, petAffinityText, petName, petSlotOf, petTraitName, petTraitText, petUniqueName,
+  choosePet, choosePet2, petAffinityProgress, petAffinityText, petName, petSlotOf, petTraitName, petTraitText, petUniqueName,
   petUniqueText, upgradePetBulk,
 } from '../inventory';
 import { button, h, icon } from './bha/dom';
 import { itemDialog, moreHint, pixelFit } from './bha/itemUi';
 import { showToast } from './bha/nest';
-import { pickDialog } from './pickDialog';
+import { openTraitPick } from './petTraitPick';
 import type { PetArtFaction } from './bha/pet';
 
 const PX = BALANCE.provisional.pets;
@@ -100,7 +100,7 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
   }
   right.append(ups);
 
-  // 공통 특성 3칸 (아래 줄) — 누르면 끼기·빼기·강화·얻기
+  // 공통 특성 3칸 (아래 줄) — 누르면 가진 특성 고르기 창(petTraitPick.ts)
   const slots = h('div', 'bha-pettraits');
   slots.dataset.petTraits = '';
   for (let i = 0; i < PX.common.slots; i++) {
@@ -115,7 +115,7 @@ export function openPetDetail(faction: Faction, save: SaveData, id: string, art:
     b.setAttribute('aria-label', `공통 특성 ${i + 1}: ${t ? `${petTraitName(t.kind, faction.id)} +${t.plus}` : '비어 있음'}`);
     b.onclick = () => {
       if (locked) return fail(locked);
-      pickTraitSlot(faction, save, id, i, again, fail);
+      openTraitPick(faction, save, id, i, { again, leave: () => close(), fail });
     };
     slots.append(b);
   }
@@ -191,55 +191,4 @@ export function openPetBulk(faction: Faction, save: SaveData, id: string, art: (
   });
   confirmBtn = document.querySelector<HTMLButtonElement>(`[data-item-dialog="pet-bulk-${id}"] [data-act="bulk-enhance"]`);
   draw();
-}
-
-/** 공통 특성 칸 하나: 낀 것 강화·빼기 + 가진 다른 특성 끼기(다른 펫 것이면 옮겨 옴) + [새로 얻기] */
-function pickTraitSlot(faction: Faction, save: SaveData, petId: string, slot: number, again: () => void, fail: (why: string) => void): void {
-  const ps = save.shared.pets;
-  const cur = ps.owned[petId]?.slots[slot] ?? null;
-  const curT = cur ? ps.traits.find((x) => x.uid === cur) : undefined;
-  const name = (kind: string, plus: number) => `${petTraitName(kind, faction.id)} +${plus}`;
-  const options: { key: string; label: string; onPick: () => void }[] = [];
-  if (curT) {
-    const cost = petTraitEnhanceCost(curT.plus);
-    options.push({ key: 'enhance', label: cost === null ? `${name(curT.kind, curT.plus)} — 최대 강화` : `강화 → +${curT.plus + 1} · 골드 ${cost} (${petTraitText(curT.kind, curT.plus + 1, faction.id)})`, onPick: () => {
-      const r = enhancePetTraitWithGold(save, curT.uid);
-      if (!r.ok) return fail(r.reason);
-      again();
-    } });
-    options.push({ key: 'out', label: `빼기 — ${name(curT.kind, curT.plus)}`, onPick: () => { const r = equipPetTrait(save, petId, slot, null); if (!r.ok) return fail(r.reason); again(); } });
-  }
-  const others = ps.traits.filter((t) => t.uid !== cur).sort((a, b) => b.plus - a.plus || a.kind.localeCompare(b.kind));
-  for (const t of others) {
-    const wearer = petWearingTrait(ps, t.uid);
-    const where = wearer === petId ? ' (이 펫 다른 칸 — 이 칸으로 옮깁니다)' : wearer ? ` (지금 ${petName(wearer, faction)} 칸 — 옮겨 옵니다)` : '';
-    options.push({ key: `t:${t.uid}`, label: `끼기 — ${name(t.kind, t.plus)} · ${petTraitText(t.kind, t.plus, faction.id)}${where}`, onPick: () => {
-      const r = equipPetTrait(save, petId, slot, t.uid);
-      if (!r.ok) return fail(r.reason);
-      again();
-    } });
-  }
-  options.push({ key: 'buy', label: `새로 얻기 — 종류를 고릅니다 · 골드 ${PX.common.getGold}`, onPick: () => buyTrait(faction, save, petId, slot, again, fail) });
-  pickDialog({
-    title: `공통 특성 ${slot + 1}`,
-    body: `${curT ? `지금: ${name(curT.kind, curT.plus)}` : '빈 칸'} · 모든 펫이 같이 쓰는 특성 — 다른 펫에 낀 것을 고르면 옮겨 옵니다. 부활은 한 펫에 1개만.`,
-    options,
-    cls: options.length > 3 ? 'bha-shoppick--two' : undefined,
-  });
-}
-
-/** 공통 특성 새로 얻기: 종류를 고르면 골드를 내고 얻어 이 칸에 바로 낀다 */
-function buyTrait(faction: Faction, save: SaveData, petId: string, slot: number, again: () => void, fail: (why: string) => void): void {
-  pickDialog({
-    title: '공통 특성 얻기',
-    body: `골드 ${PX.common.getGold} · 얻으면 이 칸에 바로 낍니다 (가진 골드 ${save.shared.tradeCoins})`,
-    options: PET_TRAIT_KINDS.map((kind) => ({ key: `k:${kind}`, label: `${petTraitName(kind, faction.id)} — ${petTraitText(kind, 0, faction.id)}`, onPick: () => {
-      const r = buyPetTrait(save, kind, petId);
-      if (!r.ok) return fail(r.reason);
-      const e = equipPetTrait(save, petId, slot, r.uid);
-      if (!e.ok) showToast({ eyebrow: '펫', title: '얻었습니다 — 칸에는 못 낌', meta: e.reason }, 0, 2400);
-      again();
-    } })),
-    cls: 'bha-shoppick--two',
-  });
 }

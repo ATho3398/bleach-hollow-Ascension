@@ -162,7 +162,7 @@ describe('화면·종족 분기 없음', () => {
     expect(v).not.toMatch(/bha-sdg__rule|보스 한 판 · 제한 시간|전투 3판 연속\(|모험 한 바퀴\(12칸\)/);
     expect(v).toMatch(/classList\.add\('is-locked'\)/);
     expect(v).toMatch(/title: '노멀을 이기면 열립니다'/);
-    expect(v).toMatch(/\$\{tickets\}\/\$\{BALANCE\.provisional\.specialDungeon\.tickets\[tk\]\.refill\}/);
+    expect(v).toMatch(/\$\{tickets\}장/);
     expect(v).not.toMatch(/factionId === '|faction\.id === '/);
     for (const f of ['src/engine/contentLevels.ts', 'src/engine/tower.ts', 'src/engine/specialDungeon.ts']) expect(readFileSync(f, 'utf8')).not.toMatch(/'hollow'|'shinigami'/);
   });

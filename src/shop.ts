@@ -19,7 +19,8 @@ import type { FactionConfig } from './engine/faction';
 import { CARE_STATUS_NAMES, dayKey } from './engine/nest';
 import { addFood } from './engine/food';
 import { foodEffectText } from './foodText';
-import { grantPet, pickNewPet } from './engine/pet';
+import { drawPetTrait, grantPet, PET_TRAIT_KINDS, petTraitDrawPool, pickNewPet } from './engine/pet';
+import { petTraitName } from './inventory';
 import { gearFull, grantGear, rollGear, rollGrade, type GearRoll } from './engine/gear';
 import { ENGRAVE_EFFECTS, engraveId, rollEngrave, type EngraveEffect } from './engine/weapon';
 import { engraveEffectText, engraveName, gainEngrave } from './weapon';
@@ -72,7 +73,9 @@ export interface ShopRow {
   worn?: boolean;
 }
 
-export type BuyResult = { ok: true; id: string; price: number; currency: ShopCurrency; detail: string; tile?: string; firstDraw?: boolean; /** 특성 뽑기로 얻은 특성 id (뽑기 결과 창) */ trait?: string; /** 각인석 뽑기로 얻은 각인석 id (C.931) */ engrave?: string } | { ok: false; reason: string };
+/** 펫 공통 특성 뽑기 결과 1개 (plus = 뽑은 뒤 강화) */
+export type PetTraitDrawn = NonNullable<ReturnType<typeof drawPetTrait>>;
+export type BuyResult = { ok: true; id: string; price: number; currency: ShopCurrency; detail: string; tile?: string; firstDraw?: boolean; /** 특성 뽑기로 얻은 특성 id (뽑기 결과 창) */ trait?: string; petTrait?: PetTraitDrawn; /** 각인석 뽑기로 얻은 각인석 id (C.931) */ engrave?: string } | { ok: false; reason: string };
 
 export const wallet = (save: Pick<SaveData, 'shared'>, c: ShopCurrency): number => (c === 'gold' ? save.shared.tradeCoins : save.shared.jade);
 const currencyName = (c: ShopCurrency): string => (c === 'gold' ? TRADE_CURRENCY_NAME : JADE_NAME);
@@ -216,6 +219,7 @@ function goldEffect(item: GoldItemDef, kitFaction: FactionConfig): string {
     case 'evReset': return evItemEffectText(item.id, faction.id);
     case 'traitDraw': return `아직 없는 특성 1개 무작위 (${DETACH_TRAITS.length}종 중 같은 확률)`;
     case 'engraveDraw': return `각인석 1개 · 효과 ${ENGRAVE_EFFECTS.length}종 중 같은 확률`;
+    case 'petTraitDraw': return `펫 공통 특성 1개 무작위 (${PET_TRAIT_KINDS.length}종 중 같은 확률) · 가진 특성은 강화 +1`;
   }
 }
 
@@ -234,6 +238,7 @@ function goldPrice(save: SaveData, item: GoldItemDef): number | null {
   if (item.kind === 'specialTicket') return BALANCE.provisional.specialDungeon.tickets[item.ticket!].price;
   if (item.kind === 'evReset') return evResetPrice(item.id);
   if (item.kind === 'engraveDraw') return BALANCE.provisional.gacha.engraveDraw.price; // C.931
+  if (item.kind === 'petTraitDraw') return BALANCE.provisional.gacha.petTraitDraw.price;
   if (item.kind === 'traitDraw') return BALANCE.provisional.gacha.traitDrawPrice; // C.582 (GDD 8-1 v6.266, provisional evItems.resets)
   return SX.goldPrices[item.id] ?? null;
 }
@@ -241,7 +246,7 @@ function goldPrice(save: SaveData, item: GoldItemDef): number | null {
 /** 상점에서 파는 골드 물건의 산 값 (팔기 GDD 236장 2): 세이브와 상관없는 품목만 — 덱 칸·타일 뽑기·장비(판매가 따로)는 null */
 export function shopBuyPrice(id: string): number | null {
   const item = getGoldItem(id);
-  if (!item || item.kind === 'deckSlot' || item.kind === 'tileDraw' || item.kind === 'gear' || item.kind === 'specialTicket' || item.kind === 'engraveDraw') return null;
+  if (!item || item.kind === 'deckSlot' || item.kind === 'tileDraw' || item.kind === 'gear' || item.kind === 'specialTicket' || item.kind === 'engraveDraw' || item.kind === 'petTraitDraw') return null;
   if (item.kind === 'medicine') return BALANCE.provisional.nest.medicinePrices[item.id] ?? null;
   if (item.kind === 'battle') return BALANCE.provisional.battleItems[item.id]?.price ?? null;
   if (item.kind === 'sortie') return sortiePrice(item.id);
@@ -266,6 +271,7 @@ function goldBlock(save: SaveData, item: GoldItemDef, nowMs: number = Date.now()
     case 'specialTicket': return null; // 산 입장권은 상한 없음 (GDD 6-16 v6.248)
     case 'evReset': return null; // 노력치 초기화권 보관 상한 없음 (C.582)
     case 'traitDraw': return traitDrawPool(save).length === 0 ? '특성을 다 가졌습니다' : null;
+    case 'petTraitDraw': return petTraitDrawPool(save.shared.pets).length === 0 ? '다 모았습니다' : null;
     case 'engraveDraw': return null; // 가방 상한 없음 (각인석은 개수로 쌓인다)
   }
 }
@@ -294,6 +300,7 @@ function goldHave(save: SaveData, item: GoldItemDef): string | null {
     case 'specialTicket': return `보유 ${ticketsLeft(save.tower.tickets, item.ticket!, Date.now())}`;
     case 'evReset': return `보유 ${save.shared.items[item.id] ?? 0}`;
     case 'traitDraw': return `보유 ${save.shared.traits.length}/${DETACH_TRAITS.length}`;
+    case 'petTraitDraw': return `보유 ${new Set(save.shared.pets.traits.map((t) => t.kind)).size}/${PET_TRAIT_KINDS.length}`;
     case 'engraveDraw': return `보유 ${Object.values(save.shared.engraves).reduce((a, n) => a + n, 0)}`;
   }
 }
@@ -303,6 +310,7 @@ export function goldGate(it: Pick<GoldItemDef, 'id' | 'kind' | 'gearKind'>): Gat
   switch (it.kind) {
     case 'gear': return it.gearKind === 'accessory' ? 'accessory' : 'gear';
     case 'sortie': return 'sortie';
+    case 'petTraitDraw': return 'pet';
     case 'engraveDraw': return 'weapon'; // 무기 아이템은 4단계 전 모든 경로에서 없음 (GDD 10-2, C.931)
     case 'tileDraw':
     case 'rareTile':
@@ -426,6 +434,7 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
     let firstDraw: boolean | undefined;
     let drawn: string | undefined;
     let engrave: string | undefined;
+    let petTrait: PetTraitDrawn | undefined;
     switch (gold.kind) {
       case 'food':
         addFood(save.shared.food, gold.food!, 1);
@@ -495,12 +504,19 @@ export function buyShopItem(save: SaveData, faction: FactionConfig, id: string, 
         detail = engraveName(engrave, faction);
         break;
       }
+      case 'petTraitDraw': {
+        petTrait = drawPetTrait(save.shared.pets, rand)!; // 풀이 비면 위에서 막힌다 (goldBlock)
+        const { kind, uid, plus, isNew } = petTrait;
+        save.runLog.pets.push({ at: nowMs, factionId: save.factionId, kind: isNew ? 'traitGet' : 'traitEnhance', petId: '', trait: kind, uid, ...(isNew ? {} : { level: plus }), gold: price, draw: true });
+        detail = `${petTraitName(kind, save.factionId)} +${plus}`;
+        break;
+      }
     }
     const currency = row.currency;
     if (currency === 'jade') save.shared.jade -= price;
     else save.shared.tradeCoins -= price;
-    record(save, id, currency, price, nowMs, tile ?? drawn ?? engrave);
-    return { ok: true, id, price, currency, detail, ...(tile ? { tile } : {}), ...(firstDraw !== undefined ? { firstDraw } : {}), ...(drawn ? { trait: drawn } : {}), ...(engrave ? { engrave } : {}) };
+    record(save, id, currency, price, nowMs, tile ?? drawn ?? engrave ?? petTrait?.kind);
+    return { ok: true, id, price, currency, detail, ...(tile ? { tile } : {}), ...(firstDraw !== undefined ? { firstDraw } : {}), ...(drawn ? { trait: drawn } : {}), ...(engrave ? { engrave } : {}), ...(petTrait ? { petTrait } : {}) };
   }
   const c = getCosmetic(id);
   if (!c || (c.category === 'skin' && !canWear(save.factionId, c.look)) || !shopVisible(c, save.shared.cosmetics, files)) return { ok: false, reason: '지금은 살 수 없는 품목입니다' };

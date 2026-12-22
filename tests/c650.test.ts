@@ -14,7 +14,7 @@ import {
 } from '../src/engine/pet';
 import { lapItemUsesLeft, markLapItem } from '../src/engine/expedition/expedition';
 import { migrateSave, newSaveData, SAVE_FORMAT_VERSION, SAVE_MIGRATIONS } from '../src/game';
-import { buyPetTrait, choosePetSkin, enhancePetTraitWithGold, equipPetTrait, upgradePetWithGold } from '../src/inventory';
+import { choosePetSkin, enhancePetTraitWithGold, equipPetTrait, upgradePetWithGold } from '../src/inventory';
 import { uiSource } from './helpers/uiSource';
 
 useImmediateHits();
@@ -130,10 +130,9 @@ describe('펫 공통 특성 (탈착식 · 3칸 · +10)', () => {
     grantPet(s.shared.pets, 'pet-gold', 1);
     expect(s.shared.pets.owned['pet-kon']!.slots).toHaveLength(PX.common.slots);
     s.shared.tradeCoins = 1e6;
-    const r1 = buyPetTrait(s, 'revive'); const r2 = buyPetTrait(s, 'revive'); const r3 = buyPetTrait(s, 'heal');
-    if (!r1.ok || !r2.ok || !r3.ok) throw new Error('buy');
+    const [r1, r2, r3] = ['revive', 'revive', 'heal'].map((k) => ({ uid: addPetTrait(s.shared.pets, k)! })) as [{ uid: string }, { uid: string }, { uid: string }];
     expect(equipPetTrait(s, 'pet-kon', 0, r1.uid).ok).toBe(true);
-    expect(equipPetTrait(s, 'pet-kon', 1, r2.uid)).toEqual({ ok: false, reason: '부활은 한 펫에 1개만 낄 수 있습니다' });
+    expect(equipPetTrait(s, 'pet-kon', 1, r2.uid)).toEqual({ ok: false, reason: '부활은 한 펫에 1개만 장착할 수 있습니다' });
     expect(equipPetTrait(s, 'pet-kon', 1, r3.uid).ok).toBe(true);
     expect(equipPetTrait(s, 'pet-gold', 0, r3.uid).ok).toBe(true); // 옮김
     expect(s.shared.pets.owned['pet-kon']!.slots[1]).toBeNull();

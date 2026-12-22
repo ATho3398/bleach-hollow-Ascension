@@ -24,7 +24,8 @@ export interface TybwModeNumbers {
 }
 
 /** 수치를 바꾸면 올린다. 새 게임 시작 시 세이브에 기록된다. */
-export const BALANCE_VERSION = 294; // C.941 (GDD 9-1·9-2 v6.658, 사용자 2026-12-22 "전설템 고유효과는 … 특성처럼 아예 고유의 효과가 있어야댐" — 수치 provisional): gear 능력치 줄 = 내 능력치의 % 범위표 · combatPower.unique 신설 · 전설 고유 효과 수치(gear.json)
+export const BALANCE_VERSION = 295; // C.945 (GDD 5-3·9-1·9-4 v6.660, 사용자 2026-12-22 "펫 공통특성도 가챠상점에 추가해. 1뽑 1만원으로" · "가방 칸 한 1000개로 늘려"): gacha.petTraitDraw.price 10000 신설 · pets.common.getGold(골드 400 구매) 삭제 · gear.cap 40 → 1000. 전투 수치 그대로
+// 이전: BALANCE_VERSION = 294; // C.941 (GDD 9-1·9-2 v6.658, 사용자 2026-12-22 "전설템 고유효과는 … 특성처럼 아예 고유의 효과가 있어야댐" — 수치 provisional): gear 능력치 줄 = 내 능력치의 % 범위표 · combatPower.unique 신설 · 전설 고유 효과 수치(gear.json)
 // 이전: BALANCE_VERSION = 293; // C.939 (GDD 5-3·5-5·9-1 v6.657, 사용자 2026-12-22 "각인석 뽑기는 가격 한 10만원 … 우라하라가 파는건 제일 좋은거 기준 한 300만원" · 건빵 묶음 값): gacha.engraveDraw.price 20000 → 100000 · wanderer w-engrave-rare/epic/legend 10000/22500/45000 → 150000/600000/3000000(레어·영웅 provisional) · w-snack-crate 2250 → 1200. 전투 수치 그대로
 // 이전: BALANCE_VERSION = 292; // C.935 (GDD 11-2 v6.653, 사용자 2026-12-22 번호 쟁탈전 '번호마다 다른 규칙' — provisional): adventure.content.rank 에 rankHp·rankAttack 신설(번호별 체력·공격 배율, 상대 규칙을 켠 승률 10번 79% → 1번 26%). 규칙 수치 = data/ranks/rules.json. 다른 전투 수치 그대로
 // 이전: BALANCE_VERSION = 291; // C.932 (GDD 3-8 v6.650, 사용자 2026-12-22 음식 후속): 대기 음식 = 정수 + 남은 소수 확률 굴림(장비 gearChance 와 같은 방식, 수치 idle.fullHour.food 0.125 그대로)
@@ -1053,8 +1054,10 @@ export const BALANCE = {
       traitDrawPrice: 100000,
       /** 각인석 뽑기 (C.931, GDD 5-3 v6.649 — 사용자 2026-12-22 "각인석 뽑기 추가", provisional): 1회 값 · 등급 확률(%). 효과 6종은 같은 확률 */
       engraveDraw: { price: 100000, grades: { normal: 70, rare: 22, epic: 7, legendary: 1 } as Record<string, number> },
+      /** 펫 공통 특성 뽑기 (GDD 5-3 — 사용자 2026-12-22 "펫 공통특성도 가챠상점에 추가해. 1뽑 1만원으로"): 1회 값. 종류는 같은 확률, 가진 종류 = 강화 +1, +10 인 종류는 빠짐(provisional) */
+      petTraitDraw: { price: 10000 },
       /** 뽑기 종류(품목 kind) → 내는 재화. 'gold' = 골드 · 'jade' = 영옥 — 여기만 바꾸면 값·부족 문구·차감·기록이 따라간다 (C.931) */
-      currency: { tileDraw: 'gold', traitDraw: 'gold', engraveDraw: 'gold' } as Record<string, 'gold' | 'jade'>,
+      currency: { tileDraw: 'gold', traitDraw: 'gold', engraveDraw: 'gold', petTraitDraw: 'gold' } as Record<string, 'gold' | 'jade'>,
     },
     traitShop: {
       sharpen: { price: 20000, dealt: 0.05 },
@@ -2236,11 +2239,10 @@ export const BALANCE = {
        *  수치 = base + step × 강화. elem = 그 속성 내 공격 피해 +% (속성마다 1종) · stat = 그 능력치 +% (체력·힘·지능·방어·정신력, 속도 2종 제외) ·
        *  heal = 회복력 +%(전투 소모품·펫 회복·걷기 회복 물건) + healItemEvery 강화마다 회복 소모품 1개 더 쓸 수 있음(전투당·바퀴당·미로 횟수) ·
        *  taken = 받는 피해 −% · revive = 전투마다 1회 쓰러질 때 최대 체력 × % 로 일어남(한 펫에 1개만).
-       *  얻기 = 펫 상세 [공통 특성 얻기] 골드 getGold(고른 종류) · 강화 비용 골드 enhanceBase + enhanceStep × 지금 강화. 공통 특성은 첫 번째 칸 펫 것만 듣는다 */
+       *  얻기 = 뽑기 상점 펫 특성 뽑기(gacha.petTraitDraw) · 강화 비용 골드 enhanceBase + enhanceStep × 지금 강화. 공통 특성은 첫 번째 칸 펫 것만 듣는다 */
       common: {
         slots: 3,
         maxPlus: 10,
-        getGold: 10000,
         enhanceBase: 2000,
         enhanceStep: 1000,
         healItemEvery: 5,
@@ -2301,7 +2303,7 @@ export const BALANCE = {
       } as Record<string, Record<string, number>>,
       shopPrice: 30000,
       sellGold: { normal: 15, rare: 40, epic: 100, legendary: 250 } as Record<string, number>,
-      cap: 40,
+      cap: 1000, // 40 → 1000 (사용자 2026-12-22 "가방 칸 한 1000개로 늘려")
       /** balance:check '그 단계 평균 장비' 참고 줄 (C.657): 레어 양방 방어구 + 일반 장신구 정신력·치명·방어 (강화 없음 — 장신구는 드롭·상점에서 일반만) */
       refLoadout: { grade: 'rare', accGrade: 'normal', armor: 'both', acc: ['spr', 'crit', 'def'] as readonly string[] },
     },

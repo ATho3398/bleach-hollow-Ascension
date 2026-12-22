@@ -109,8 +109,9 @@ describe('수련 결과 위 상태 창 삭제', () => {
 
 describe('오른쪽 위 재화 칩 (GDD 14-4 v6.242)', () => {
   it('모험 밖 화면 = 골드·영옥, 수련장 화면들 = 수련권, 모험·전투·결과·연출·처음 화면 = 없음', () => {
-    for (const id of ['room', 'market', 'chest', 'shop', 'wanderer', 'expedition-plan', 'tile-place', 'story', 'tower', 'rank', 'dex', 'settings', 'hogyoku', 'spa', 'care', 'photo']) expect(cornerKindOf(id)).toBe('money');
+    for (const id of ['room', 'market', 'chest', 'shop', 'wanderer', 'expedition-plan', 'tile-place', 'story', 'rank', 'dex', 'settings', 'hogyoku', 'spa', 'care', 'photo']) expect(cornerKindOf(id)).toBe('money');
     for (const id of ['practice', 'training', 'training-result']) expect(cornerKindOf(id)).toBe('tickets');
+    expect(cornerKindOf('tower')).toBe('special'); // 특수던전 = 입장권 3종 (사용자 2026-12-22)
     for (const id of ['expedition', 'training-play', 'practice-battle', 'ascension-battle', 'tower-battle', 'rank-battle', 'special-battle', 'tower-result', 'rank-result', 'ascension-result', 'special-result', 'title', 'slot-new', 'intro', 'evolve-cutscene', 'fusion-scene', 'rebirth-scene', undefined]) expect(cornerKindOf(id)).toBeNull();
     expect([...TICKET_SCREENS]).toEqual(['practice', 'training', 'training-result']);
   });

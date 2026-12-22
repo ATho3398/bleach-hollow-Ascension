@@ -25,6 +25,7 @@ import blurbsJson from '../data/shop/blurbs.json';
 import { button, h, icon } from './bha/dom';
 import { charArt } from '../data/art/manifest';
 import { categoryTabs, iconArt, imageArt, itemCard, itemDialog, itemGrid, moreHint, swatchArt } from './bha/itemUi';
+import { lazyGrid, type LazyGrid } from './bha/lazyGrid';
 import { consumableArt, foodArt } from './bha/lootGrid';
 import { itemArtSrc } from './bha/itemArt';
 import { deviceCards, deviceEntries } from './bha/deviceCards';
@@ -353,7 +354,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
   };
   /** 팔기 탭 본문: 카테고리 칩(+ [일괄 판매]) + 카드 (장착 중 장비·끼운 특성·영구 해금은 목록에 없음).
    *  일괄 판매 모드 (GDD 5-7, C.773 — 사용자 2026-12-09 "다른 게임 일괄판매 방식 따와"): 등급 체크칸 줄(오른쪽 '선택 n개 · 골드 +n · [취소][판매]') + 카드 눌러 고르기 */
-  const sellBody = (): { top: HTMLElement[]; grid: HTMLElement; foot: HTMLElement | null } => {
+  const sellBody = (): { top: HTMLElement[]; cards: LazyGrid; foot: HTMLElement | null } => {
     const all = sellRows(save, faction);
     const groups = SELL_GROUPS; // 가진 것이 없어도 분류 칩은 늘 보인다(0) — 안은 '판매할 수 있는 물건이 없다' (C.823, 사용자 2026-12-10 "소모품 없다고 … 탭 없애지마")
     const bulk = shopUi.bulk;
@@ -401,7 +402,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
       }
       top.push(gr);
     } else top.push(h('p', 'bha-shop__note')); // 쓰는 법·규칙 덧붙임 줄 삭제 (C.671, 사용자 2026-12-07 "지워; 저게 왜필요해 대체")
-    const grid = itemGrid(shown.map((e) => {
+    const cards = lazyGrid(shown.map((e) => ({ key: e.key, make: () => {
       const picked = bulk?.picked.has(e.key) ?? false;
       const c = itemCard({
         id: e.key, name: e.name, badge: `보유 ${e.count}`, art: sellArt(e), // C.814: '보유 n' = 오른쪽 위 배지(격자 카드엔 설명 줄 없음) // 값은 아래 가격 칸(한 개) — 상세 창에서 개수 고르면 '골드 +n'
@@ -422,8 +423,8 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
         if (picked) { const mark = h('span', 'bha-itemcard__pick'); mark.append(icon('i-check')); c.classList.add('is-picked'); c.append(mark); }
       }
       return c;
-    }), '판매할 수 있는 물건이 없습니다.');
-    if (!bulk) return { top, grid, foot: null };
+    } })), '판매할 수 있는 물건이 없습니다.');
+    if (!bulk) return { top, cards, foot: null };
     // 등급 줄 오른쪽: 선택 n개 · 받을 골드 · [취소] [판매](확인 창 기본 = 아니요, 영웅 이상이 섞였으면 경고 한 줄) — 격자 아래 줄은 '더 있음' 띠에 가려져 등급 줄에 붙였다
     const sum = bulkSellSummary(shown, bulk.picked);
     const foot = top[top.length - 1]!;
@@ -451,7 +452,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     sell.dataset.act = 'bulk-sell-go';
     if (sum.lines === 0) { sell.classList.add('is-disabled'); sell.setAttribute('aria-disabled', 'true'); }
     foot.append(h('span', 'bha-grow'), info, cancel, sell);
-    return { top, grid, foot: null };
+    return { top, cards, foot: null };
   };
 
   function render(): void {
@@ -495,7 +496,7 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     // 탭 전체가 한 해금 기능에 잠겼으면(예 장신구 탭 = 해방 클리어 전) 카드 대신 잠김 화면 공용 (C.675, GDD 14 v6.402)
     const gates = !sellParts && !devices && shopUi.tab !== 'wanderer' && shown.length > 0 ? [...new Set(shown.map((r) => { const g = getGoldItem(r.id); return g ? goldGate(g) : null; }))] : [];
     const tabLock = gates.length === 1 && gates[0] && !gateOpen(save, gates[0]) && shown.every((r) => !r.owned) ? gates[0] : null;
-    const grid = sellParts ? sellParts.grid : tabLock ? featureLockScreen(faction, tabLock) : itemGrid(devices ?? shown.map(cardOf), empty);
+    const grid = sellParts ? sellParts.cards.grid : tabLock ? featureLockScreen(faction, tabLock) : itemGrid(devices ?? shown.map(cardOf), empty);
     // 우라하라 안내 줄('특별한 물건은 우라하라만 판다. 마주친 뒤 15분이 지나면 떠난다.')은 삭제 (C.671) — 첫 방문 할인·임시 표시만 남으면 그 줄
     const wandererNote = (): HTMLElement[] => {
         const p = h('p', 'bha-shop__note');
@@ -510,7 +511,8 @@ export function shopView(dev: Device, faction: FactionConfig, save: SaveData, hd
     const page = lcdPage(root, { cls: `bha-shop bha-shop--cards`, cols: 'minmax(0, 1fr)' }, lcdHead({ title: only ? '우라하라' : shopName(faction, kind), aside: [wallet] }), [tabs, ...(subTabs ? [subTabs] : []), ...note, grid, ...(sellParts?.foot ? [sellParts.foot] : [])], []);
     page.app.dataset.tab = shopUi.tab;
     page.app.dataset.shop = only ? 'wanderer' : kind;
-    grid.scrollTop = lastScroll;
+    if (sellParts) sellParts.cards.scrollTo(lastScroll);
+    else grid.scrollTop = lastScroll;
     // 우라하라 [사기] = 가로 스크롤 한 줄 (C.681) — 옆에 더 있으면 같은 '더 있음' 띠(▶) (C.720, 검수 1208 #3)
     if (shopUi.tab === 'wanderer') requestAnimationFrame(() => { if (grid.isConnected && grid.parentElement) moreHint(grid, grid.parentElement, 'x'); });
   }

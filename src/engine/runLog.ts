@@ -780,8 +780,8 @@ export interface PetRecord {
   at: number;
   factionId: string;
   kind: 'get' | 'take' | 'leave' | 'level' | 'dupGold' | 'upgrade' | 'traitGet' | 'traitEnhance' | 'traitEquip' | 'traitUnequip' | 'skin';
-  /** ↑ C.650 (형식 112, GDD 9-4 v6.377): upgrade = 펫 강화(up 축·level 오른 뒤 단계·gold) · traitGet = 공통 특성 얻음(trait 종류·uid·gold, petId 는 그때 본 펫) ·
-   *  traitEnhance = 공통 특성 강화(uid·level·gold) · traitEquip/traitUnequip = 끼기·빼기(uid·slot) · skin = 펫 스킨 바꿈(petId = 겉모습 펫, 없애면 '') */
+  /** ↑ C.650 (형식 112, GDD 9-4 v6.377): upgrade = 펫 강화(up 축·level 오른 뒤 단계·gold) · traitGet = 공통 특성 얻음(trait 종류·uid·gold, petId 는 그때 본 펫 — 뽑기는 '') ·
+   *  traitEnhance = 공통 특성 강화(uid·level·gold — draw = 뽑기에서 또 나와 오름, gold 는 뽑기 값) · traitEquip/traitUnequip = 끼기·빼기(uid·slot) · skin = 펫 스킨 바꿈(petId = 겉모습 펫, 없애면 '') */
   petId: string;
   up?: string;
   trait?: string;
@@ -791,6 +791,7 @@ export interface PetRecord {
   level?: number;
   runId?: number;
   gold?: number;
+  draw?: true;
 }
 
 /** 장비 기록 1건 (GDD 91장 8번·9장, C.150): get = 얻음(source: drop 원정 드롭 · shop 기본 상점 · wanderer 우라하라 · idle 대기 보상 · unlock 장비 해금 때 낡은 장비(GDD 243장 3), from = 드롭한 상대 등급),

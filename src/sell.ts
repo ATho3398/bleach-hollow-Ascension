@@ -102,11 +102,16 @@ export type SellResult = { ok: true; gold: number; count: number } | { ok: false
 
 /** 판다: 개수만큼 빼고 골드를 더하고 런 로그에 남긴다. 실패하면 아무것도 안 바뀐다 */
 export function sellEntry(save: SaveData, faction: FactionConfig, key: string, count: number, where: string, nowMs: number = Date.now()): SellResult {
-  const e = sellRows(save, faction).find((r) => r.key === key);
+  return sellOne(save, sellRows(save, faction).find((r) => r.key === key), count, where, nowMs);
+}
+
+/** 이미 찾은 판매 줄을 판다 (일괄 판매가 줄마다 목록을 다시 만들지 않게 — 장비 1,000개, GDD 9-1) */
+function sellOne(save: SaveData, e: SellEntry | undefined, count: number, where: string, nowMs: number): SellResult {
   if (!e) return { ok: false, reason: '판매할 수 있는 물건이 아닙니다' };
   if (e.lock) return { ok: false, reason: e.lock };
   if (!Number.isFinite(count)) return { ok: false, reason: '판매 수량이 올바르지 않습니다' };
   const n = Math.max(1, Math.min(e.count, Math.floor(count)));
+  const key = e.key;
   let gold = e.unit * n;
   let logId = key;
   if (key.startsWith('food-')) save.shared.food[key.slice(5) as FoodId] -= n;
@@ -160,10 +165,11 @@ export function bulkSellSummary(rows: readonly SellEntry[], keys: ReadonlySet<st
 /** 일괄 판매: 고른 줄을 가진 개수 전부 판다. 판 줄 수·개수·골드 */
 export function sellBulk(save: SaveData, faction: FactionConfig, keys: Iterable<string>, where: string, nowMs: number = Date.now()): { lines: number; count: number; gold: number } {
   let lines = 0, count = 0, gold = 0;
-  for (const key of [...new Set(keys)]) {
-    const e = sellRows(save, faction).find((r) => r.key === key);
+  const rows = new Map(sellRows(save, faction).map((e) => [e.key, e])); // 줄마다 다른 물건이라 한 번 만든 목록으로 끝까지 판다
+  for (const key of new Set(keys)) {
+    const e = rows.get(key);
     if (!e || !bulkPickable(e)) continue;
-    const r = sellEntry(save, faction, key, e.count, where, nowMs);
+    const r = sellOne(save, e, e.count, where, nowMs);
     if (!r.ok) continue;
     lines++;
     count += r.count;

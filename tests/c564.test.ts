@@ -12,7 +12,7 @@ import {
 import { dailyAvailable, enterSpecial, migrateDailyDungeon, migrateSave, newSaveData, SAVE_FORMAT_VERSION, settleSpecialRun, specialState } from '../src/game';
 import { buyWandererItem, goldRows } from '../src/shop';
 import { wandererPrice } from '../src/engine/wanderer';
-import { cornerValues, specialCornerKind } from '../src/ui/bha/corner';
+import { cornerValues, cornerKindOf } from '../src/ui/bha/corner';
 import type { CombatState } from '../src/engine/combat';
 import { uiSource } from './helpers/uiSource';
 
@@ -96,14 +96,11 @@ describe('C.564 입장권 3종 (트랙마다)', () => {
     expect(enterSpecial(s, 'daily', 'accessory', tue)).toBe(true);
   });
 
-  it('오른쪽 위 칩: 요일던전·보스전 탭 = 그 입장권 장수, 탑 탭 = 골드·영옥', () => {
+  it('오른쪽 위 칩: 특수던전 화면 전부 = 입장권 3종 장수 (사용자 2026-12-22)', () => {
     const s = newSaveData('hollow', 1);
     specialState(s, MON);
-    expect(specialCornerKind('special-daily')).toBe('special-daily');
-    expect(specialCornerKind('special-boss')).toBe('special-boss');
-    expect(specialCornerKind('tower')).toBe(null);
-    expect(cornerValues('special-boss', s, MON)).toEqual([{ kind: 'special', value: 3 }]);
-    expect(uiSource('app')).toMatch(/specialCornerKind\(app\.dataset\.screen\)/);
+    expect(cornerKindOf('tower')).toBe('special'); // 특수던전 화면 id 는 모두 'tower'
+    expect(cornerValues('special', s, MON)).toEqual([{ kind: 'special', ticket: 'daily', value: 2 }, { kind: 'special', ticket: 'boss', value: 3 }, { kind: 'special', ticket: 'raid', value: 2 }]);
   });
 });
 
@@ -237,7 +234,7 @@ describe('C.564 이름·화면·세이브', () => {
     expect(v).toMatch(/c\.open \? c\.sub : listLockText\(c\.lockText\)/);
     expect(v).not.toMatch(/입장 1번 = 1장/); // C.716: 입장권 줄 짧게 '입장권 n/m · 6일 16시간 뒤'
     expect(v).toMatch(/매일 05:00 에 \$\{n\}장까지 채움/);
-    expect(v).toMatch(/isDailyTicket\(tk\) \? '' : ` · \$\{resetInText\(nowMs\)\} 뒤`/); // C.667: 요일던전 상세 칸엔 채움 줄 없음 · C.716: 보스전·토벌전 = 남은 시간만
+    expect(v).toMatch(/isDailyTicket\(tk\) \? '' : ` · \$\{resetInText\(nowMs\)\} 뒤 채움`/); // C.667: 요일던전 상세 칸엔 채움 줄 없음 · C.716: 보스전·토벌전 = 남은 시간만
     expect(v).not.toMatch(/factionId === '|faction\.id === '/);
   });
 

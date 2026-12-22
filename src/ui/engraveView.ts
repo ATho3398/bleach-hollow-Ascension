@@ -21,7 +21,7 @@ const col = (...nodes: Node[]): HTMLElement => {
 const keyOf = (t: EngraveTarget): string => (t.from === 'slot' ? `slot:${t.slot}` : `bag:${t.id}`);
 const byId = ([a]: [string, number], [b]: [string, number]): number => a.localeCompare(b);
 
-/** 강화할 수 있는 각인석 목록: 무기에 박힌 것(칸 순서) → 가방의 것(id 순서) */
+/** 강화할 수 있는 각인석 목록: 무기에 장착한 것(칸 순서) → 가방의 것(id 순서) */
 export function engraveTargets(save: Pick<SaveData, 'shared' | 'weapon'>): EngraveTarget[] {
   const out: EngraveTarget[] = [];
   save.weapon.engraves.forEach((s, slot) => { if (s) out.push({ from: 'slot', slot }); });
@@ -29,7 +29,7 @@ export function engraveTargets(save: Pick<SaveData, 'shared' | 'weapon'>): Engra
   return out;
 }
 
-/** 각인 강화 창: 왼쪽 줄 = 각인석 고르기(박힌 것·가방) / 고른 것의 지금 → 다음 효과 · 비용 · [강화]. 강화하면 창 안만 다시 그린다 */
+/** 각인 강화 창: 왼쪽 줄 = 각인석 고르기(장착한 것·가방) / 고른 것의 지금 → 다음 효과 · 비용 · [강화]. 강화하면 창 안만 다시 그린다 */
 export function openEngraveEnhance(faction: FactionConfig, save: SaveData, changed: () => void): () => void {
   let sel: string | null = null;
   const body = h('div', 'bha-engrave');
@@ -57,7 +57,7 @@ export function openEngraveEnhance(faction: FactionConfig, save: SaveData, chang
     const shortStone = !!cost && save.shared.refineStones < cost.stones;
     const chips = h('div', 'bha-wpcost');
     if (cost) chips.append(costChip('v2-coin', 'bha-chip--gold', cost.gold, save.shared.tradeCoins, shortGold, '골드', false), costChip('v2-refine', '', cost.stones, save.shared.refineStones, shortStone, faction.refineStoneName, true));
-    const why = !cost ? `최대 강화 (+${ENGRAVE_PLUS_MAX})` : locked ? '모험 중에는 박힌 각인석을 강화할 수 없습니다' : shortGold ? '골드 모자람' : shortStone ? fixParticles(`${faction.refineStoneName} 모자람`) : null;
+    const why = !cost ? `최대 강화 (+${ENGRAVE_PLUS_MAX})` : locked ? '모험 중에는 장착한 각인석을 강화할 수 없습니다' : shortGold ? '골드 모자람' : shortStone ? fixParticles(`${faction.refineStoneName} 모자람`) : null;
     const target = cur;
     const btn = button({ label: cost ? `강화 +${p.plus + 1}` : '최대 강화', icon: 'i-plus', variant: 'primary', block: true, onClick: () => {
       if (why !== null) return void showToast({ eyebrow: '각인 강화', title: '강화할 수 없습니다', meta: why }, 0, 2400);
@@ -76,7 +76,7 @@ export function openEngraveEnhance(faction: FactionConfig, save: SaveData, chang
     list.dataset.engraveTargets = '';
     for (const t of targets) {
       const tid = engraveTargetId(save, t)!;
-      const label = `${t.from === 'slot' ? `박힘 ${t.slot + 1} · ` : ''}${engraveName(tid, faction)} (${engraveGradeName(tid)})${t.from === 'bag' ? ` ×${save.shared.engraves[tid] ?? 0}` : ''}`;
+      const label = `${t.from === 'slot' ? `장착 ${t.slot + 1} · ` : ''}${engraveName(tid, faction)} (${engraveGradeName(tid)})${t.from === 'bag' ? ` ×${save.shared.engraves[tid] ?? 0}` : ''}`;
       const row = button({ label: label.replace(/ · /g, ' · '), block: true, size: 'small', on: keyOf(t) === sel, onClick: () => { sel = keyOf(t); draw(); } });
       row.dataset.engraveTarget = keyOf(t);
       list.append(row);

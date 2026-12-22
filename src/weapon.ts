@@ -1,4 +1,4 @@
-// 고유 무기 세이브 동작 (GDD 9-1 v6.269, C.583 → v6.297 부위 4개 C.595): 부위 강화(골드 + 제련석) · 각인석 박기/빼기 · 제련석·각인석 얻기 · 전투에 싣는 장비 + 무기 합계.
+// 고유 무기 세이브 동작 (GDD 9-1 v6.269, C.583 → v6.297 부위 4개 C.595): 부위 강화(골드 + 제련석) · 각인석 장착/빼기 · 제련석·각인석 얻기 · 전투에 싣는 장비 + 무기 합계.
 // 계산은 engine/weapon.ts, 이름은 종족 설정(weaponName·refineStoneName), 수치는 balance.ts provisional.weapon. 런 로그 weapon.
 import { BALANCE } from './config/balance';
 import { GEAR_GRADE_NAMES, GEAR_SLOTS } from './data/gear';
@@ -86,7 +86,7 @@ export function weaponLevelSum(w: Pick<SaveData['weapon'], 'parts'>): number {
   return WEAPON_PARTS.reduce((a, p) => a + w.parts[p], 0);
 }
 
-/** 각인 칸에 각인석 박기 (빈 칸이면 그냥, 차 있으면 있던 것은 가방으로 돌아오고 바꿈 — 임시·provisional). stone = null 이면 빼기. 성공 여부 */
+/** 각인 칸에 각인석 장착 (빈 칸이면 그냥, 차 있으면 있던 것은 가방으로 돌아오고 바꿈 — 임시·provisional). stone = null 이면 빼기. 성공 여부 */
 export function setEngrave(save: WeaponSave, slot: number, stone: string | null, nowMs: number = Date.now()): boolean {
   if (save.activeExpedition != null) return false;
   const w = save.weapon;
@@ -109,14 +109,14 @@ export function setEngrave(save: WeaponSave, slot: number, stone: string | null,
 export type EngraveTarget = { from: 'bag'; id: string } | { from: 'slot'; slot: number };
 export type EngravePlusResult = { ok: true; stone: string; plus: number; gold: number; stones: number } | { ok: false; reason: 'none' | 'max' | 'gold' | 'stones' | 'expedition' };
 
-/** 강화할 각인석 id (가방 = 그 id 를 1개 이상 가짐 · 칸 = 박혀 있는 것). 없으면 null */
+/** 강화할 각인석 id (가방 = 그 id 를 1개 이상 가짐 · 칸 = 장착한 것). 없으면 null */
 export function engraveTargetId(save: Pick<SaveData, 'shared' | 'weapon'>, t: EngraveTarget): string | null {
   if (t.from === 'bag') return parseEngraveId(t.id) && (save.shared.engraves[t.id] ?? 0) > 0 ? t.id : null;
   return save.weapon.engraves[t.slot] ?? null;
 }
 
 /** 각인석 강화 +1 (C.796, GDD 9-1 — 사용자 2026-12-10 "각인석 강화는 단순히 수치 증가고 +3강까지 가능"): 실패 없음, 골드·제련석을 쓰고 그 각인석 하나가 +1 된 것으로 바뀐다.
- *  가방의 것(1개만 바뀜) · 무기에 박힌 것(칸 그대로) 둘 다 된다 — 박힌 것은 원정 중 못 한다(전투 능력치가 바뀌므로). 런 로그 weapon plus */
+ *  가방의 것(1개만 바뀜) · 무기에 장착한 것(칸 그대로) 둘 다 된다 — 장착한 것은 원정 중 못 한다(전투 능력치가 바뀌므로). 런 로그 weapon plus */
 export function enhanceEngrave(save: WeaponSave, t: EngraveTarget, nowMs: number = Date.now()): EngravePlusResult {
   const id = engraveTargetId(save, t);
   if (!id) return { ok: false, reason: 'none' };
@@ -202,7 +202,7 @@ export function engraveGradeName(stone: string): string {
   return p ? GEAR_GRADE_NAMES[p.grade] : '';
 }
 
-/** 박은 각인석 수 / 각인 칸 수 ("2/3") */
+/** 장착한 각인석 수 / 각인 칸 수 ("2/3") */
 export function engraveFillText(w: Pick<SaveData['weapon'], 'engraves'>): string {
   return `${w.engraves.filter((s) => s !== null).length}/${ENGRAVE_SLOTS}`;
 }

@@ -44,6 +44,7 @@ import { iconInfo, type IconInfoRow } from './bha/expedition';
 import { splitApp } from './bha/split';
 import { panel } from './bha/dom';
 import { asBack } from './bha/screenBack';
+import { TICKET_ICONS } from './bha/corner';
 import { playCosmeticFx } from './bha/cosmeticFx';
 import { battleLabels } from './labels';
 
@@ -291,7 +292,7 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
     reward.append(icon('i-rare'), `승리 보상 · ${rewardText}`);
     const count = el('p', 'bha-sdg__left bha-faint');
     // 요일던전은 채움 줄 없음 (C.667, 사용자 2026-12-06 "요일던전은 추천대로해" — 마스터 추천 '매일 05:00 에 2장까지 채움' 줄 삭제, 채움 규칙은 그대로)
-    count.append(icon('i-timer'), `${L.tickets[tk]} ${tickets}/${BALANCE.provisional.specialDungeon.tickets[tk].refill}${isDailyTicket(tk) ? '' : ` · ${resetInText(nowMs)} 뒤`}`); // 짧게 (C.716 — 설명 글 금지)
+    count.append(icon('i-timer'), `${L.tickets[tk]} ${tickets}장${isDailyTicket(tk) ? '' : ` · ${resetInText(nowMs)} 뒤 채움`}`); // 짧게 (C.716 — 설명 글 금지)
     const go = button({ label: !c.open ? '잠김' : tickets > 0 ? '입장' : '입장권 없음', icon: 'i-play', variant: 'primary', size: 'lg', disabled: !c.open || tickets <= 0, onClick: () => c.enter(star, false) });
     go.dataset.go = tab;
     // 연습 (C.564, GDD 6-16 v6.248): 입장권 없이 같은 적·같은 ★ — 보상·도감·열림 진행·기록 없음. 잠긴 던전은 연습도 잠김
@@ -319,9 +320,9 @@ export function specialDungeonView(root: HTMLElement, faction: FactionConfig, sa
 }
 
 /** 특수던전 첫 화면 카드 (C.805, 사용자 2026-12-10 "특수던전도 수련장처럼 종류들 블록형태로 띄워."): 탑·요일던전·보스전·토벌전 = 수련장 카드 모양(bha-thall).
- *  카드 = 그 종류 첫 장소 장면(종족 설정 그림 키) + 아이콘 + 이름 + 작은 상태 한 줄(탑 = 최고 층 · 나머지 = 입장권 n/채움). 누르면 그 종류의 기존 목록 화면(입장 흐름·입장권·권장 전투력 그대로) */
+ *  카드 = 그 종류 첫 장소 장면(종족 설정 그림 키) + 아이콘 + 이름 + 작은 상태 한 줄(탑 = 최고 층 · 나머지 = 입장권 n장). 누르면 그 종류의 기존 목록 화면(입장 흐름·입장권·권장 전투력 그대로) */
 export interface SpecialHubCard { tab: SpecialTab; name: string; sub: string; icon: string; art: string | undefined }
-const HUB_ICONS: Record<SpecialTab, string> = { tower: 'i-flag-win', daily: 'i-timer', boss: 'i-attack', raid: 'i-target' };
+const HUB_ICONS: Record<SpecialTab, string> = { tower: 'i-flag-win', ...TICKET_ICONS };
 export function specialHubCards(faction: FactionConfig, save: SaveData, nowMs: number = Date.now()): SpecialHubCard[] {
   const L = specialDungeonLabels(faction);
   const firstBoss = bossRushEntries()[0];
@@ -337,7 +338,7 @@ export function specialHubCards(faction: FactionConfig, save: SaveData, nowMs: n
     if (tab === 'tower') sub = save.tower.best > 0 ? `최고 ${towerFloorText(faction, save.tower.best)}` : '—';
     else {
       const tk = ticketOf(tab);
-      sub = `입장권 ${ticketsLeft(save.tower.tickets, tk, nowMs)}/${BALANCE.provisional.specialDungeon.tickets[tk].refill}`;
+      sub = `입장권 ${ticketsLeft(save.tower.tickets, tk, nowMs)}장`; // 산 입장권까지 합친 수라 '/채움' 은 뺐다 ('5/2' 처럼 보임)
     }
     return { tab, name: L.tabs[tab], sub, icon: HUB_ICONS[tab], art: art[tab] };
   });

@@ -331,7 +331,7 @@ function weaponMain(faction: FactionConfig, save: SaveData, open: (p: WeaponSpot
     dot.style.left = `${at(p)}%`;
     if (atY(p) !== KATANA_FIELD.axis) dot.style.top = `${atY(p)}px`;
     field.append(dot);
-    // 각인 = 강화 없는 칸 3개 (C.796 — 사용자 2026-12-10 "각인 슬롯 자체는 강화 없애"): 카드 = 이름 · 박은 수/3 · 박은 효과
+    // 각인 = 강화 없는 칸 3개 (C.796 — 사용자 2026-12-10 "각인 슬롯 자체는 강화 없애"): 카드 = 이름 · 장착 수/3 · 장착한 효과
     const lv = p === 'engrave' ? null : w.parts[p];
     const c = h('button', `bha-wpcard${lv !== null && lv >= WEAPON_MAX_LEVEL ? ' is-max' : ''}`) as HTMLButtonElement;
     c.type = 'button';
@@ -421,14 +421,14 @@ function openBulkEnhance(faction: FactionConfig, save: SaveData, p: WeaponPart, 
   });
 }
 
-/** 각인 창 오른쪽(그림 없음 — C.796 사용자 2026-12-10 "각인칸은 이미지 없이 하고, 각인칸 3개 띄우는거로 가자"): 이름 · 박은 수/3 · 각인 칸 3개 · [각인 강화](가방 소모품 '각인' 칸의 각인 강화 창으로) */
+/** 각인 창 오른쪽(그림 없음 — C.796 사용자 2026-12-10 "각인칸은 이미지 없이 하고, 각인칸 3개 띄우는거로 가자"): 이름 · 장착 수/3 · 각인 칸 3개 · [각인 강화](가방 소모품 '각인' 칸의 각인 강화 창으로) */
 function engraveInfo(faction: FactionConfig, save: SaveData, changed: () => void, toEnhance: (() => void) | undefined): HTMLElement {
   const box = h('div', 'bha-wpinfo');
   box.dataset.part = 'engrave';
   const head = h('div', 'bha-wpinfo__head');
   head.append(h('h2', 'bha-wpinfo__name', weaponPartName(faction, 'engrave')), h('span', 'bha-wpinfo__lv', engraveFillText(save.weapon)));
   box.append(head, engraveSlots(faction, save, changed));
-  box.append(h('p', 'bha-hgcap', '칸을 눌러 각인석을 박거나 바꿉니다. 뺀 각인석은 가방으로 돌아옵니다.'));
+  box.append(h('p', 'bha-hgcap', '칸을 눌러 각인석을 장착하거나 바꿉니다. 뺀 각인석은 가방으로 돌아옵니다.'));
   if (toEnhance) {
     const btn = button({ label: '각인 강화', icon: 'i-plus', variant: 'primary', block: true, onClick: toEnhance });
     btn.dataset.act = 'engrave-enhance';
@@ -438,7 +438,7 @@ function engraveInfo(faction: FactionConfig, save: SaveData, changed: () => void
   return box;
 }
 
-/** 각인 칸 3개: 각인석(누르면 박기·바꾸기·빼기) — 처음부터 전부 열려 있다 */
+/** 각인 칸 3개: 각인석(누르면 장착·바꾸기·빼기) — 처음부터 전부 열려 있다 */
 function engraveSlots(faction: FactionConfig, save: SaveData, changed: () => void): HTMLElement {
   const w = save.weapon;
   const slots = h('div', 'bha-wpengraves');
@@ -469,10 +469,10 @@ function pickEngraveStone(faction: FactionConfig, save: SaveData, slot: number, 
     ...owned.map(([id, n]) => ({ key: id, label: `${engraveName(id, faction)} (${engraveGradeName(id)}) ×${n}`, onPick: () => { if (setEngrave(save, slot, id)) changed(); } })),
   ];
   if (options.length === 0) {
-    showToast({ eyebrow: faction.weaponName, title: '박을 각인석이 없습니다', meta: '강적·보스 드롭·우라하라에게서 얻습니다' }, 0, 2400);
+    showToast({ eyebrow: faction.weaponName, title: '장착할 각인석이 없습니다', meta: '강적·보스 드롭·우라하라에게서 얻습니다' }, 0, 2400);
     return;
   }
-  pickDialog({ title: `각인 ${slot + 1}`, body: `${cur ? `지금: ${engraveName(cur, faction)}` : '빈 칸 — 박을 각인석을 고르세요'} · 빼거나 바꾼 각인석은 가방으로 돌아옵니다.`, options, cls: options.length > 3 ? 'bha-shoppick--two' : undefined });
+  pickDialog({ title: `각인 ${slot + 1}`, body: `${cur ? `지금: ${engraveName(cur, faction)}` : '빈 칸 — 장착할 각인석을 고르세요'} · 빼거나 바꾼 각인석은 가방으로 돌아옵니다.`, options, cls: options.length > 3 ? 'bha-shoppick--two' : undefined });
 }
 
 export interface WeaponTabHost {

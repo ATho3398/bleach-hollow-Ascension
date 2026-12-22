@@ -18,7 +18,7 @@ describe('가챠 상점', () => {
   it('옛 특성 상점 자리 = 뽑기 상점(C.938, 옛 가챠 상점), 뽑기 품목(타일·특성·각인석)', () => {
     for (const f of [H, getFaction('shinigami')]) expect(shopName(f, 'trait')).toBe('뽑기 상점');
     expect(SHOP_KIND_TABS.trait).toEqual(['gacha']);
-    expect([...GACHA_KINDS]).toEqual(['tileDraw', 'traitDraw', 'engraveDraw']);
+    expect([...GACHA_KINDS]).toEqual(['tileDraw', 'traitDraw', 'engraveDraw', 'petTraitDraw']);
   });
   it('특성 뽑기: 아직 없는 특성만, 다 가지면 막힘, 가격 provisional, 런 로그 result = 뽑힌 특성', () => {
     const s = rich();

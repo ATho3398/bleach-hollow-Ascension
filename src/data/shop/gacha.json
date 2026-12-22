@@ -3,7 +3,9 @@
   "kinds": {
     "tileDraw": { "icon": "i-tile-combo", "art": "prop.worldmap", "size": 213, "bg": { "x": 20, "y": 60 } },
     "traitDraw": { "icon": "i-slot", "art": "prop.traitShop", "size": 192, "bg": { "x": 50, "y": 60 } },
-    "engraveDraw": { "icon": "i-rare", "art": "weapon.guard", "size": 128, "bg": { "x": 85, "y": 60 } }
+    "engraveDraw": { "icon": "i-rare", "art": "weapon.guard", "size": 128, "bg": { "x": 85, "y": 60 } },
+    "petTraitDraw": { "icon": "i-care-pet", "art": "pet-chappy-still", "size": 144, "bg": { "x": 50, "y": 60 } }
   },
+  "petTraitIcons": { "elem": "i-basic", "stat:hp": "i-heal", "stat:atk": "i-attack", "stat:int": "i-special", "stat:def": "i-guard", "stat:spr": "i-seal", "heal": "i-absorb", "taken": "i-shelf", "revive": "i-loop" },
   "tileGroups": { "basic": "기본", "env": "환경", "b": "B형", "spring": "샘", "rare": "희귀" }
 }
