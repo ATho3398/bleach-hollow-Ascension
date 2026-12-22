@@ -8,7 +8,7 @@ import type { RunLog, SlotLog } from '../engine/runLog';
 import type { RankState } from '../engine/rank';
 import type { HogyokuCost } from '../engine/transcend';
 import type { HelpState } from '../engine/tutorial';
-import type { UnlockedTitle } from '../engine/titles';
+import type { TitleCounts, UnlockedTitle } from '../engine/titles';
 import type { FoodStock } from '../engine/food';
 import type { Gender } from '../engine/gender';
 import type { EndlessState } from '../engine/endless';
@@ -65,6 +65,8 @@ export interface SaveData {
   titles: UnlockedTitle[];
   /** 단 칭호 id (GDD 11-3, 형식 143 — 슬롯 공유). 안 달았으면 칸 없음. 규칙은 titleWear.ts */
   titleWorn?: string;
+  /** 합체로 비워진 캐릭터 기록에서 센 칭호 조건 값 (GDD 11-3): 종족 id → 조건 열쇠(leafKey) → 값. 합체해도 누계가 이어진다 */
+  titleCounts: Record<string, TitleCounts>;
   /** 원정 중간 저장 (GDD 14-1, C.13). 완료된 런 로그와 섞이지 않는 별도 영역. 원정이 끝나면(귀환·패배) 비운다 */
   activeExpedition: ExpeditionSnapshot | null;
   /** 도움말 플래그 (C.19, 형식 11): 첫 플레이 튜토리얼을 봤는가. 이전 세이브는 false 로 올려 한 번 보여 준다 */

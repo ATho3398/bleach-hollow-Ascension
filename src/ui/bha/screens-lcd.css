@@ -504,6 +504,8 @@ button.bha-slot { cursor: pointer; }
 .bha-rankrow.is-me { border-color: var(--bha-accent); background: var(--bha-bg-3); box-shadow: inset 3px 0 0 var(--bha-accent); }
 .bha-rankrow__num { color: var(--bha-text-2); text-align: right; white-space: nowrap; }
 .bha-rankrow__name { font-weight: var(--bha-fw-bold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bha-ranklist.has-again .bha-rankrow { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.2fr) calc(var(--bha-fs-xs) * 4); }
+.bha-rankrow > .bha-btn--small { min-height: 0; min-width: 0; padding: 0; white-space: nowrap; font-size: var(--bha-fs-xs); } /* 이긴 번호 [재도전] (GDD 11-1) — 줄 높이 그대로 */
 .bha-rankrow__who > .bha-faint { margin-left: auto; } /* C.780: 세기는 오른쪽 끝 열 — 이름 길이마다 가로 자리가 달랐다 */
 .bha-rankrow__who { display: flex; align-items: center; gap: var(--bha-sp-1); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--bha-text-2); }
 .bha-rankpage .bha-lcdpage__col--right { display: flex; flex-direction: column; gap: var(--bha-sp-3); }

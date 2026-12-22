@@ -41,6 +41,8 @@ export interface RankPending {
   seed: number;
   itemId: string | null;
   itemCount: number;
+  /** 이긴 번호 재도전이면 그 번호 (GDD 11-1) */
+  rematch?: number;
 }
 
 export function newRankHistory(): RankHistory {
@@ -92,7 +94,27 @@ export function canChallenge(r: RankState, tierIndex: number, runsCompleted: num
   return { ok: true, ...t };
 }
 
+/** 이긴 번호 재도전 (GDD 11-1): 이긴 적 있는 번호(= 최고 기록 이하, 사다리는 한 칸씩만 오르므로)만. 상대 = 처음 그 번호의 보유자, 대기 없음. 환생 뒤에는 해금 단계부터 */
+export function canRematch(r: Pick<RankState, 'history'>, tierIndex: number, n: number): boolean {
+  return rankUnlocked(tierIndex) && Number.isInteger(n) && n <= RANK_COUNT && r.history.best !== null && n >= r.history.best;
+}
+
+/** 번호 n 재도전 상대: 처음 그 번호의 보유자 */
+export function rematchHolder(n: number): RankHolderDef {
+  return RANK_HOLDERS[n - 1]!;
+}
+
+/** 재도전 결과: 이겨도 져도 번호·사다리·전적·재도전 대기가 그대로 */
+export function rematchResult(r: RankState, n: number, won: boolean): ChallengeResult {
+  const me = rankOf(r);
+  const id = rematchHolder(n).id;
+  const at = rankOf(r, id);
+  return { opponentId: id, won, before: me, after: me, opponentBefore: at, opponentAfter: at, firstRanked: false, rematch: n };
+}
+
 export interface ChallengeResult {
+  /** 재도전이면 그 번호 (번호·사다리 그대로) */
+  rematch?: number;
   opponentId: string;
   won: boolean;
   /** 도전 전·후 내 번호 (무번호 null) */
@@ -152,7 +174,7 @@ export function sanitizeRankState(raw: unknown): RankState {
   for (const [k, v] of Object.entries(r.lostTo ?? {})) if (known.has(k) && typeof v === 'number') lostTo[k] = v;
   const p = r.pending;
   const pending = typeof p === 'object' && p !== null && known.has(p.opponentId) && Number.isInteger(p.seed) && (p.itemId === null || typeof p.itemId === 'string') && Number.isInteger(p.itemCount) && p.itemCount >= 0
-    ? { opponentId: p.opponentId, seed: p.seed, itemId: p.itemId, itemCount: p.itemCount } : null;
+    ? { opponentId: p.opponentId, seed: p.seed, itemId: p.itemId, itemCount: p.itemCount, ...(Number.isInteger(p.rematch) && p.rematch! >= 1 && p.rematch! <= RANK_COUNT ? { rematch: p.rematch! } : {}) } : null;
   return {
     ...(pending ? { pending } : {}),
     ladder,

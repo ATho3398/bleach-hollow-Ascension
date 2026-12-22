@@ -105,6 +105,8 @@ export function repairCore(save: SaveData): boolean {
     : newTileStock();
   save.titles = Array.isArray(save.titles) ? save.titles : [];
   if (save.titleWorn !== undefined) sanitizeWornTitle(save);
+  save.titleCounts = Object.fromEntries(Object.entries(isRec(save.titleCounts) ? save.titleCounts : {}).filter(([, c]) => isRec(c))
+    .map(([f, c]) => [f, Object.fromEntries(Object.entries(c).filter(([, v]) => typeof v === 'number' && Number.isFinite(v) && v > 0))]));
   if (!Array.isArray(save.formDex)) save.formDex = [...(Array.isArray(save.evolution?.formHistory) ? save.evolution.formHistory : [])];
   return isTrackShape(save);
 }

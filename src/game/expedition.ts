@@ -34,7 +34,7 @@ import { logVital } from './runLogs';
 import { isTutorialAbort, tutorialInProgress } from './tutorial';
 import { gearUnlocked, weaponUnlocked } from './unlocks';
 import { checkTrackOpen, rollHogyokuDrops } from './hogyoku';
-import { checkTitles } from './records';
+import { checkTitles, wornTitleRec } from './records';
 import { grantStageGear } from './special';
 import { evolutionReady, evolveAfterReturn, firstEvolutionGated } from './evolution';
 import { settleWanderer } from './wanderer';
@@ -87,7 +87,7 @@ export function grantMazeSupplies(save: SaveData, map: { dungeon?: string; suppl
 export function recordExpedition(save: SaveData, exp: ExpeditionState, nowMs: number = Date.now(), opts: RecordExpeditionOptions = {}): EvolveResult | null {
   const log = save.runLog;
   log.battles.push(...exp.battles);
-  log.runs.push({ ...buildRunRecord(exp), gender: save.gender, ...(save.name ? { name: save.name } : {}) });
+  log.runs.push({ ...buildRunRecord(exp), ...wornTitleRec(save), gender: save.gender, ...(save.name ? { name: save.name } : {}) });
   // 고정 던전 기억 (GDD 6-17 ⑫·⑪, C.609): 간 칸 · 체크포인트에서 귀환했으면 거기서 이어 감
   rememberMaze(save, log.runs[log.runs.length - 1]!.map);
   grantMazeSupplies(save, log.runs[log.runs.length - 1]!.map); // 보급 칸 (튜토리얼 미로 — C.611)
