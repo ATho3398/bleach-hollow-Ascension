@@ -10,8 +10,9 @@ import { chainPlayerOf, cleared, playChain, runStage } from '../lib/storyChain';
 import { want } from './args';
 import { failures } from './guards';
 
-/** 이어 깨기 봇 수 (종족 2 × 타입 3 을 두 바퀴 — 봇마다 1-1 부터 8-12 까지 실제 게임 함수로 키운다) */
-const PLAYERS = 12;
+/** 이어 깨기 봇 24명: 종족 2 × 타입 3 칸(번호 % 6)마다 진화체 고르기 순서(번호 ÷ 6 = 속성 8종)에서 하나 건너 넷씩 — 칸마다 엇갈려 타입마다 속성 8종이 한 번씩 다 들어간다.
+ *  번호 0~11 만 쓰면 무속성·물 진화체뿐이라 승률이 전체보다 10%p 넘게 낮게 나온다 (C.958 측정) */
+const PLAYERS: readonly number[] = Array.from({ length: 24 }, (_, i) => { const cell = i % 6, j = Math.floor(i / 6); return cell + 6 * ((cell + 2 * j) % 8); });
 const pct = (x: number): string => `${Math.round(x * 100)}%`;
 
 export function runStory(): void {
@@ -19,14 +20,14 @@ export function runStory(): void {
   // 벗어나지 않나. 표본이 작아(스테이지당 24판) 스테이지 하나는 넓게, 챕터 평균은 좁게 본다. 4단계 뒤도 보류 없이 실패로 친다. 자세한 표 = scripts/story-sweep.ts ──
   if (!want('story')) return;
   const G = BALANCE.provisional.adventure.storyGuard;
-  const files: PlayerFile[] = Array.from({ length: PLAYERS }, (_, p) => {
+  const files: PlayerFile[] = PLAYERS.map((p) => {
     const f: PlayerFile = { player: p, entries: [], final: null as unknown as PlayerFile['final'] };
     f.final = playChain({ ...chainPlayerOf(p), onEntry: (b) => f.entries.push(b) }).save;
     return f;
   });
   for (const diff of ['normal', 'hard'] as const) {
-    const K = diff === 'normal' ? 2 : 1;
-    console.log(`\n스토리 ${diff === 'normal' ? '일반' : '어려움'} 첫 시도 승률 (이어 깨기 봇 ${PLAYERS}명 × ${K}판, 소모품·펫 없음 — 괄호 = 목표)`);
+    const K = 1;
+    console.log(`\n스토리 ${diff === 'normal' ? '일반' : '어려움'} 첫 시도 승률 (이어 깨기 봇 ${PLAYERS.length}명 × ${K}판, 소모품·펫 없음 — 괄호 = 목표)`);
     let greenW = 0, greenN = 0;
     for (const c of CHAPTERS) {
       const cells: string[] = [];
@@ -60,7 +61,7 @@ export function runStory(): void {
   // ── 다른 콘텐츠: 장비까지 낀 같은 봇 몸 (맨몸 대표 몸으로 재던 탑·요일던전·번호 쟁탈전 가드를 옮김) ──
   const lines = new Map<string, string[]>();
   for (const c of contentCells()) {
-    const K = c.group === 'daily' ? 2 : c.group === 'rank' ? 4 : 1;
+    const K = c.group === 'rank' ? 3 : 1;
     let w = 0;
     for (const f of files) { const s = c.body(f); for (let k = 0; k < K; k++) if (c.play(s, 300000 + f.player * 1009 + k * 7919 + c.order * 31).win) w++; }
     const win = w / (files.length * K);

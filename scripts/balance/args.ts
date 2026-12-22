@@ -10,7 +10,7 @@ export const SECTIONS: { name: string; seconds: number }[] = [
   { name: 'phys', seconds: 77 }, { name: 'difficulty', seconds: 44 }, { name: 'laps', seconds: 120 }, { name: 'grounds', seconds: 101 }, { name: 'liberation', seconds: 2 }, { name: 'bosses', seconds: 2 }, { name: 'ladder', seconds: 40 }, { name: 'hogyoku', seconds: 1 },
   { name: 'leanings', seconds: 60 },
   { name: 'branch', seconds: 60 },
-  { name: 'story', seconds: 130 },
+  { name: 'story', seconds: 200 },
 ];
 export const CAMPAIGN_SECONDS = 63;
 export const CAMPAIGN_USERS = ['boss23', 'rebirth', 'phys', 'difficulty', 'laps', 'grounds', 'liberation', 'bosses', 'hogyoku', 'leanings', 'branch'];
