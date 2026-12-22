@@ -1,4 +1,4 @@
-// 튜토리얼 건너뛰기 버튼 (app.ts 에서 나눔, C.936)
+// 튜토리얼 건너뛰기 버튼 (app.ts 에서 나눔, C.940)
 
 import { dismissAllTutorials } from '../tutorialOverlay';
 import { tutorialFinished, tutorialInProgress as tutorialRunning } from '../../game';

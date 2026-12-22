@@ -1,4 +1,4 @@
-// 붕옥·융합·수련·환생·출발 전 확인 (app.ts 에서 나눔, C.936)
+// 붕옥·융합·수련·환생·출발 전 확인 (app.ts 에서 나눔, C.940)
 
 import { careBlockText } from '../bha/roomLogic';
 import { type FactionConfig, roomOf } from '../../engine/faction';

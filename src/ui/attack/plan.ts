@@ -1,4 +1,4 @@
-// 돌진·맞음 계획과 전투 배율 (attackFx.ts 에서 나눔, C.935)
+// 돌진·맞음 계획과 전투 배율 (attackFx.ts 에서 나눔, C.940)
 
 import { FX_RATE_MAX, FX_RATE_MIN, GHOST_OPACITY, HIT_FLASH_MIN_MS, GUARDED_HIT_RATIO, REACH_RATIO, type AttackFxLevel } from '../attackFxConfig';
 

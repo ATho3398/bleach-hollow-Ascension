@@ -1,4 +1,4 @@
-// 체력·게이지·칩 그리기 (battleView.ts 에서 나눔, C.936)
+// 체력·게이지·칩 그리기 (battleView.ts 에서 나눔, C.940)
 
 import { canLiberate, LIBERATION_GAUGE_MAX, liberationActive, timeLeftSeconds, canGuard, canUseGear, canUseItem, kitRiskOf, kitMasteryOn, kitSecondOn, kitNextReleaseIsSecond, stanceOf, kitStanceStackOf, stanceLitCountOf, stanceCloneCountOf } from '../../engine/combat';
 import { consumableName } from '../../inventory';

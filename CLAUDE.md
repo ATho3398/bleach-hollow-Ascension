@@ -2,7 +2,8 @@
 
 - `docs/archive/` 는 읽지 않는다. 옛 결정을 찾아야 할 때만 Bash `grep -n` 으로 해당 줄 주변만 본다(Read 도구는 `.claude/settings.json` deny 로 막혀 있다).
 - 기획은 `docs/GDD.md` 목차를 먼저 보고 필요한 `docs/gdd/` 주제 파일만 읽는다. 기획을 고칠 때는 해당 주제 파일을 고친다(버전은 `docs/GDD.md` 첫 줄, 이력은 `docs/gdd/20-changelog.md`).
-- 큰 .ts 파일(`src/config/balance.ts`·`src/game.ts`·`src/engine/combat/combat.ts`·`scripts/balance.ts`·`src/ui/app.ts`·`src/ui/battleView.ts` 등)은 통째로 읽지 않는다. grep 으로 함수·키를 찾고 그 주변만 offset/limit 으로 읽는다.
+- 큰 .ts 파일(`src/config/balance.ts`·`src/game.ts`·`src/engine/combat/combat.ts`·`scripts/balance.ts` 등)은 통째로 읽지 않는다. grep 으로 함수·키를 찾고 그 주변만 offset/limit 으로 읽는다.
+- 어느 화면을 고치려면 어느 파일인지는 `docs/code-map.md` 표에서 먼저 찾고 그 파일만 읽는다.
 - `docs/dev-log.md` 는 최근 항목만 읽는다.
 - 작업 보고는 짧게 쓰고, 이미 아는 내용은 반복하지 않는다.
 

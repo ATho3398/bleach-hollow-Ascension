@@ -1,4 +1,4 @@
-// 걷기 화면 옵션 타입·상수·빠르기 (expeditionView.ts 에서 나눔, C.935)
+// 걷기 화면 옵션 타입·상수·빠르기 (expeditionView.ts 에서 나눔, C.940)
 
 import { BALANCE } from '../../config/balance';
 import type { ExpeditionState, PendingBattle, WandererMeet, WandererMeetCtx } from '../../engine/expedition';

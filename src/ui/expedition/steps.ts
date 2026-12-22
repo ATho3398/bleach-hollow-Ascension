@@ -1,4 +1,4 @@
-// 한 칸 걷기와 도착한 칸 처리 (expeditionView.ts 에서 나눔, C.935)
+// 한 칸 걷기와 도착한 칸 처리 (expeditionView.ts 에서 나눔, C.940)
 
 import { anyBossName } from '../../data/bossRush';
 import { petName, consumableName } from '../../inventory';

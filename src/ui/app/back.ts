@@ -1,4 +1,4 @@
-// 돌려 이어 하기·처음 화면 확인·뒤로 버튼 (app.ts 에서 나눔, C.936)
+// 돌려 이어 하기·처음 화면 확인·뒤로 버튼 (app.ts 에서 나눔, C.940)
 
 import { confirmDialog } from '../confirmDialog';
 import { signalHold } from '../bha/hold';

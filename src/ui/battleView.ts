@@ -4,7 +4,7 @@
 // 텍스트는 FactionConfig·데이터에서 읽고 종족 id 로 분기하지 않는다.
 // 화면 모양(DOM·클래스)은 디자인 패키지 battle.html 을 따른다. 전투는 고정 틱으로 계속 갱신되므로 DOM 을 통째로 다시 만들지 않고
 // 바뀐 곳만 갱신한다(블록은 uid 로 같은 요소를 계속 쓰고, 묶음·삽입 막대는 달라졌을 때만 바꾼다).
-// 본문은 src/ui/battle/ 에 구역별로 나뉘어 있다 (C.935 — 어느 부분이 어느 파일인지는 docs/code-map.md).
+// 본문은 src/ui/battle/ 에 구역별로 나뉘어 있다 (C.940 — 어느 부분이 어느 파일인지는 docs/code-map.md).
 import type { CombatState } from '../engine/combat';
 import type { FactionConfig } from '../engine/faction';
 import type { BattleCtx } from './battle/ctx';

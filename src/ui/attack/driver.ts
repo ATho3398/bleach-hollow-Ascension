@@ -1,4 +1,4 @@
-// 전투 화면에 돌려주는 조작 (react·멈춤·정리) (attackFx.ts 에서 나눔, C.935)
+// 전투 화면에 돌려주는 조작 (react·멈춤·정리) (attackFx.ts 에서 나눔, C.940)
 
 import { fxSheetName, mountPixelFx, pixelFxKeyframes, sheetDurationMs } from '../bha/pixelFx';
 import { bodyStartPlan } from '../pixelAttack';

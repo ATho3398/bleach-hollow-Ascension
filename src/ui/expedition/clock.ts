@@ -1,4 +1,4 @@
-// 걷기 시계·멈춤·전투로 넘어감·귀환/계속 (expeditionView.ts 에서 나눔, C.935)
+// 걷기 시계·멈춤·전투로 넘어감·귀환/계속 (expeditionView.ts 에서 나눔, C.940)
 
 import { fullnessOf } from '../bha/fullness';
 import { tileName } from '../../data/tiles';

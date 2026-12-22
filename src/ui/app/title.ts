@@ -1,4 +1,4 @@
-// 처음 화면·슬롯·종족·이름·설정 (app.ts 에서 나눔, C.936)
+// 처음 화면·슬롯·종족·이름·설정 (app.ts 에서 나눔, C.940)
 
 import { FACTIONS, getFaction } from '../../data/factions';
 import { DEFAULT_GENDER, setActiveGender, type Gender } from '../../engine/gender';

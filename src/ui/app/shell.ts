@@ -1,4 +1,4 @@
-// 화면 열기·화면 보관·재화 칩·우라하라 칩 (app.ts 에서 나눔, C.936)
+// 화면 열기·화면 보관·재화 칩·우라하라 칩 (app.ts 에서 나눔, C.940)
 
 import { getFaction } from '../../data/factions';
 import { specialDungeonLabels, type FactionConfig, marketOf } from '../../engine/faction';

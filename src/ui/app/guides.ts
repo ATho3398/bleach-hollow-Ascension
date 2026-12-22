@@ -1,4 +1,4 @@
-// 홈 도입·해금 안내·도움말·안내 다시 보기 (app.ts 에서 나눔, C.936)
+// 홈 도입·해금 안내·도움말·안내 다시 보기 (app.ts 에서 나눔, C.940)
 
 import { trait4CondsOfNest } from '../../engine/evolution/traitPool';
 import { ENEMIES } from '../../data/enemies';

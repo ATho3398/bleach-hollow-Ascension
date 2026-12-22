@@ -1,4 +1,4 @@
-// 전투 사건 → 소리·숫자·연출 (battleView.ts 에서 나눔, C.936)
+// 전투 사건 → 소리·숫자·연출 (battleView.ts 에서 나눔, C.940)
 
 import { comboName } from '../../data/evolution';
 import { type CombatEvent, scriptLand, stanceOf } from '../../engine/combat';

@@ -1,4 +1,4 @@
-// 걷기 상태 칩 (expeditionView.ts 에서 나눔, C.935)
+// 걷기 상태 칩 (expeditionView.ts 에서 나눔, C.940)
 
 import { el, icon } from '../bha/dom';
 

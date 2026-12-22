@@ -1,4 +1,4 @@
-// 무대: 이름·상태 칩·체력 줄·몸 그림·펫 (battleView.ts 에서 나눔, C.936)
+// 무대: 이름·상태 칩·체력 줄·몸 그림·펫 (battleView.ts 에서 나눔, C.940)
 
 import { enemyPatternKind } from '../../data/enemies';
 import { formReleaseCutin, tryGetForm } from '../../data/evolution';

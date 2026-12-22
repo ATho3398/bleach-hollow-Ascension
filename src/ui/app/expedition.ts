@@ -1,4 +1,4 @@
-// 모험 걷기·진화 연출·결산 (app.ts 에서 나눔, C.936)
+// 모험 걷기·진화 연출·결산 (app.ts 에서 나눔, C.940)
 
 import { evolutionStatSnapshot } from '../../home';
 import type { StatDisplay } from '../../statDisplay';

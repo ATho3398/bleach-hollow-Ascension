@@ -1,4 +1,4 @@
-// 켜기 (맨 마지막) (app.ts 에서 나눔, C.936)
+// 켜기 (맨 마지막) (app.ts 에서 나눔, C.940)
 
 import { loadSave } from '../../game';
 import { CLOUD_BOOT_WAIT_MS, type CloudBootResult, needsLoginGate } from '../../cloudSave';

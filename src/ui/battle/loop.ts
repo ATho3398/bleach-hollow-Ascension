@@ -1,4 +1,4 @@
-// 진행 고리·승패 창·조우 띠 (맨 마지막) (battleView.ts 에서 나눔, C.936)
+// 진행 고리·승패 창·조우 띠 (맨 마지막) (battleView.ts 에서 나눔, C.940)
 
 import { rewardGrid } from '../bha/rewardGrid';
 import { BALANCE } from '../../config/balance';

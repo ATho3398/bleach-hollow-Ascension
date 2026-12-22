@@ -1,4 +1,4 @@
-// 탑·요일던전·보스전·레이드 (app.ts 에서 나눔, C.936)
+// 탑·요일던전·보스전·레이드 (app.ts 에서 나눔, C.940)
 
 import { trait4CondsOfNest } from '../../engine/evolution/traitPool';
 import { liberationStartGaugeOf, type CombatParams, type CombatState } from '../../engine/combat';

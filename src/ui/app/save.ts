@@ -1,4 +1,4 @@
-// 저장·이어 하지 못한 모험 알림·방에서 한 번 보일 것 (app.ts 에서 나눔, C.936)
+// 저장·이어 하지 못한 모험 알림·방에서 한 번 보일 것 (app.ts 에서 나눔, C.940)
 
 import { type AbandonReason, serializeExpedition, type ExpeditionState } from '../../engine/expedition';
 import type { AbsenceReport } from '../../engine/nest';

@@ -1,4 +1,4 @@
-// 아래 판·위 줄: 블록 칸·해방·막기·소모품·장비·시간·화면 조립 (battleView.ts 에서 나눔, C.936)
+// 아래 판·위 줄: 블록 칸·해방·막기·소모품·장비·시간·화면 조립 (battleView.ts 에서 나눔, C.940)
 
 import { BALANCE } from '../../config/balance';
 import { canLiberate, timeLeftSeconds, voidChanceOf, kitRiskOf } from '../../engine/combat';

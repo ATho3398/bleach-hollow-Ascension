@@ -1,4 +1,4 @@
-// 연출기 타입·도형 (attackFx.ts 에서 나눔, C.935)
+// 연출기 타입·도형 (attackFx.ts 에서 나눔, C.940)
 
 import type { CombatEvent } from '../../engine/combat';
 import type { AttackFxKind, FamilyMotionKind, PixelFxStage } from '../../engine/faction';

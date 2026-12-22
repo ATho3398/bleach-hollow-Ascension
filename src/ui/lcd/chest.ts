@@ -1,4 +1,4 @@
-// 가방 화면: 탭·장비 칸·바로가기 (lcdScreens.ts 에서 나눔, C.935)
+// 가방 화면: 탭·장비 칸·바로가기 (lcdScreens.ts 에서 나눔, C.940)
 
 import { roomOf, type FactionConfig } from '../../engine/faction';
 import { baseTilesFor, deckTilesFor, tileName } from '../../data/tiles';

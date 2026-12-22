@@ -1,6 +1,6 @@
 // 화면 흐름: 종족 선택 → 둥지 → 원정(12칸 길) → 전투 → 원정 결과 → 둥지. DOM/CSS 만 쓴다.
 // 화면 텍스트는 FactionConfig·데이터 스킨에서 읽고, 종족 id 로 분기하지 않는다.
-// 본문은 src/ui/app/ 에 구역별로 나뉘어 있다 (C.936 — 어느 화면이 어느 파일인지는 docs/code-map.md). 여기는 켜는 순서만 정한다.
+// 본문은 src/ui/app/ 에 구역별로 나뉘어 있다 (C.940 — 어느 화면이 어느 파일인지는 docs/code-map.md). 여기는 켜는 순서만 정한다.
 import { installAdventure } from './app/adventure';
 import { installBack } from './app/back';
 import { installBattle } from './app/battle';

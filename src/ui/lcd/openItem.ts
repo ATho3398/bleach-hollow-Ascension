@@ -1,4 +1,4 @@
-// 물건 창·쓰기 연출 (lcdScreens.ts 에서 나눔, C.935)
+// 물건 창·쓰기 연출 (lcdScreens.ts 에서 나눔, C.940)
 
 import { traitCondLabel, traitCondOn, type TraitCond } from '../../engine/evolution/traitPool';
 import { roomOf, type FactionConfig } from '../../engine/faction';

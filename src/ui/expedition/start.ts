@@ -1,4 +1,4 @@
-// 뒤로 처리·첫 그리기·멈춤 신호 (맨 마지막) (expeditionView.ts 에서 나눔, C.935)
+// 뒤로 처리·첫 그리기·멈춤 신호 (맨 마지막) (expeditionView.ts 에서 나눔, C.940)
 
 import { canReturnMidway, chooseReturn } from '../../engine/expedition';
 import { confirmDialog } from '../confirmDialog';

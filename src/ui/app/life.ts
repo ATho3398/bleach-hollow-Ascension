@@ -1,4 +1,4 @@
-// 꾸밈·놀던 시간·대기 보상·앱 이탈 (app.ts 에서 나눔, C.936)
+// 꾸밈·놀던 시간·대기 보상·앱 이탈 (app.ts 에서 나눔, C.940)
 
 import { markExpeditionBack, markExpeditionLeft } from '../../engine/expedition';
 import { resumeWindowMs, tickIdle, type WearState } from '../../game';

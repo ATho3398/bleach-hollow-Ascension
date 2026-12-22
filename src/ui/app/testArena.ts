@@ -1,4 +1,4 @@
-// 테스트 모드·수련장 훈련 인형 (app.ts 에서 나눔, C.936)
+// 테스트 모드·수련장 훈련 인형 (app.ts 에서 나눔, C.940)
 
 import { trait4CondsOfNest } from '../../engine/evolution/traitPool';
 import { getFaction } from '../../data/factions';

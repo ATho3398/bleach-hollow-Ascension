@@ -1,4 +1,4 @@
-// 가방 소모품·재료·입장권 목록 (lcdScreens.ts 에서 나눔, C.935)
+// 가방 소모품·재료·입장권 목록 (lcdScreens.ts 에서 나눔, C.940)
 
 import { getTile } from '../../data/tiles';
 import { type SaveData, artTierIndexOf } from '../../game';

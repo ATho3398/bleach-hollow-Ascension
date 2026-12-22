@@ -1,4 +1,4 @@
-// 타격 시각·몸 동작 길이 계산 (attackFx.ts 에서 나눔, C.935)
+// 타격 시각·몸 동작 길이 계산 (attackFx.ts 에서 나눔, C.940)
 
 import { blockHitKey, type HitDelayParams, type MotionParams, type MotionSpec } from '../../engine/combat';
 import type { AnimAction } from '../../data/art/anim';

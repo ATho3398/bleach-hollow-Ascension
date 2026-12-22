@@ -1,4 +1,4 @@
-// 방·온천·시장·월드맵 (app.ts 에서 나눔, C.936)
+// 방·온천·시장·월드맵 (app.ts 에서 나눔, C.940)
 
 import { getFaction } from '../../data/factions';
 import { SPA_BLOCK_TEXT, spaEnter, spaLeave } from '../../home';

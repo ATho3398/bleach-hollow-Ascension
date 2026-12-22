@@ -1,4 +1,4 @@
-// 공격 한 번 재생 (attackFx.ts 에서 나눔, C.935)
+// 공격 한 번 재생 (attackFx.ts 에서 나눔, C.940)
 
 import { hasPixelStage, pixelPlan } from '../pixelAttack';
 import { ATTACK_FX, FX_SAFETY_MS, GHOST_LAG_MS, HIT_FLASH_MIN_MS } from '../attackFxConfig';

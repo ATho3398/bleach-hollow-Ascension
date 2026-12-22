@@ -1,7 +1,7 @@
 // 원정 화면 (GDD 1장, 2-1, 6장, 17-1): 캐릭터가 왼쪽을 향해 걷는 화면 + 위에 얹는 상태 줄·조우 알림, 둥지 칸에서 귀환 선택·타일 배치 팝업. (U-4 → R-1)
 // 시간(칸당 5초, 1x/2x/4x)은 여기서 돌리고, 규칙은 engine/expedition 이 정한다. 12칸 길·칸 번호·바퀴는 엔진 안에만 있고 걷는 화면에는 보이지 않는다.
 // 화면 DOM 은 한 번 만들고 상태가 바뀔 때마다 제자리에서 고친다.
-// 본문은 src/ui/expedition/ 에 구역별로 나뉘어 있다 (C.935 — docs/code-map.md).
+// 본문은 src/ui/expedition/ 에 구역별로 나뉘어 있다 (C.940 — docs/code-map.md).
 import type { ExpeditionState } from '../engine/expedition';
 import type { FactionConfig } from '../engine/faction';
 import { setupChest } from './expedition/chest';

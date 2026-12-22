@@ -1,4 +1,4 @@
-// 클라우드 저장·한 기기만·처음 로그인 창 (app.ts 에서 나눔, C.936)
+// 클라우드 저장·한 기기만·처음 로그인 창 (app.ts 에서 나눔, C.940)
 
 import { markExpeditionLeft } from '../../engine/expedition';
 import { BUILD_ID } from '../../pwa';

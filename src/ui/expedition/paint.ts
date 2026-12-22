@@ -1,4 +1,4 @@
-// 숫자·막대·화면 다시 그리기·미로 지도 (expeditionView.ts 에서 나눔, C.935)
+// 숫자·막대·화면 다시 그리기·미로 지도 (expeditionView.ts 에서 나눔, C.940)
 
 import { anyBossName } from '../../data/bossRush';
 import { fullnessOf } from '../bha/fullness';

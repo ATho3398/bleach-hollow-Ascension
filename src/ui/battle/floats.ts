@@ -1,4 +1,4 @@
-// 숫자 띄우기·번쩍임·공격 연출 준비 (battleView.ts 에서 나눔, C.936)
+// 숫자 띄우기·번쩍임·공격 연출 준비 (battleView.ts 에서 나눔, C.940)
 
 import { comboName } from '../../data/evolution';
 import { type CombatEvent, blockMotionTarget } from '../../engine/combat';

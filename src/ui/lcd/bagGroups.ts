@@ -1,4 +1,4 @@
-// 가방 소모품 갈래·카드 설명 줄·동작 칩 (lcdScreens.ts 에서 나눔, C.935)
+// 가방 소모품 갈래·카드 설명 줄·동작 칩 (lcdScreens.ts 에서 나눔, C.940)
 
 import { type SaveData, artTierIndexOf } from '../../game';
 import { HEAL_ROOM_LOCK, inventoryOf, type InventoryEntry } from '../../inventory';

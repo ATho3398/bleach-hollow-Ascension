@@ -1,4 +1,4 @@
-// 상태 화면 (능력치·둥지·초월자 판) (lcdScreens.ts 에서 나눔, C.935)
+// 상태 화면 (능력치·둥지·초월자 판) (lcdScreens.ts 에서 나눔, C.940)
 
 import { evNum } from '../../statDisplay';
 import { storyPlaceLabel } from '../../data/adventure';

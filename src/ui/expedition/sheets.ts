@@ -1,4 +1,4 @@
-// 갈림길·바퀴 끝 창 (expeditionView.ts 에서 나눔, C.935)
+// 갈림길·바퀴 끝 창 (expeditionView.ts 에서 나눔, C.940)
 
 import { getTile } from '../../data/tiles';
 import { TRADE_CURRENCY_NAME } from '../../data/economy';

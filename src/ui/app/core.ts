@@ -1,4 +1,4 @@
-// 저장소·화면 스택·기기 틀 (맨 먼저) (app.ts 에서 나눔, C.936)
+// 저장소·화면 스택·기기 틀 (맨 먼저) (app.ts 에서 나눔, C.940)
 
 import type { ExpeditionState } from '../../engine/expedition';
 import type { SaveData } from '../../game';

@@ -1,4 +1,4 @@
-// 특성 칸·펫 스킨 카드 (lcdScreens.ts 에서 나눔, C.935)
+// 특성 칸·펫 스킨 카드 (lcdScreens.ts 에서 나눔, C.940)
 
 import { detachedOf, detachEffectText, getDetachTrait } from '../../engine/traitShop';
 import { pickDialog } from '../pickDialog';

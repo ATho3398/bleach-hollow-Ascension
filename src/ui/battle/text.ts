@@ -1,4 +1,4 @@
-// 전투 화면 글: 블록 이름·기록 줄·숫자 칸 (battleView.ts 에서 나눔, C.936)
+// 전투 화면 글: 블록 이름·기록 줄·숫자 칸 (battleView.ts 에서 나눔, C.940)
 
 import { comboName } from '../../data/evolution';
 import { pickFaction } from '../../data/schema';

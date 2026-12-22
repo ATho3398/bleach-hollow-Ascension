@@ -1,4 +1,4 @@
-// 공격 신호: 어떤 사건에 어떤 이펙트 단계를 쓰나 (attackFx.ts 에서 나눔, C.935)
+// 공격 신호: 어떤 사건에 어떤 이펙트 단계를 쓰나 (attackFx.ts 에서 나눔, C.940)
 
 import type { CombatEvent } from '../../engine/combat';
 import type { AttackFxKind, FamilyMotionKind, PixelFxStage } from '../../engine/faction';

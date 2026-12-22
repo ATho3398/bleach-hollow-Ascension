@@ -1,4 +1,4 @@
-// 누르기·끌기·단축키 (battleView.ts 에서 나눔, C.936)
+// 누르기·끌기·단축키 (battleView.ts 에서 나눔, C.940)
 
 import { canLiberate, liberationActive, type Block, type CombatInput, canGuard, canUseGear, canUseItem, halted as combatHalted, kitBlockOf, stanceOf, canSwitchStance, evoSpecialOf, evoSpecialUsable, evoSpecialOffReason, foeExecuteRingOf } from '../../engine/combat';
 import { v2Toast } from '../bha/v2/components';

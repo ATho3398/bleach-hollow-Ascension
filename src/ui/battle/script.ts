@@ -1,4 +1,4 @@
-// 덮개 창·전투 튜토리얼 각본·안내 카드·블록 줄 뒤집기 (battleView.ts 에서 나눔, C.936)
+// 덮개 창·전투 튜토리얼 각본·안내 카드·블록 줄 뒤집기 (battleView.ts 에서 나눔, C.940)
 
 import { type Block, type CombatInput, scriptAck, scriptPrompt, scriptStep, scriptWaitOf, SCRIPT_STAGES, evoSpecialOf, evoExecLinesOf, evoSpecialOffReason } from '../../engine/combat';
 import { evoText, fillEvoText } from '../../data/evolution/uniques';

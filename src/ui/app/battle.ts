@@ -1,4 +1,4 @@
-// 첫 모험·이어 하기·모험 중 전투 (app.ts 에서 나눔, C.936)
+// 첫 모험·이어 하기·모험 중 전투 (app.ts 에서 나눔, C.940)
 
 import { getFaction } from '../../data/factions';
 import { mutationName, synergyName, tileName } from '../../data/tiles';

@@ -1,4 +1,4 @@
-// 앱 화면 흐름의 짧은 표기 (app.ts 에서 나눔, C.936)
+// 앱 화면 흐름의 짧은 표기 (app.ts 에서 나눔, C.940)
 
 import { getFaction } from '../../data/factions';
 import { TITLES, titleName } from '../../data/titles';

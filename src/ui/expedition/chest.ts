@@ -1,4 +1,4 @@
-// 보물 상자·사건 창 (expeditionView.ts 에서 나눔, C.935)
+// 보물 상자·사건 창 (expeditionView.ts 에서 나눔, C.940)
 
 import { BALANCE } from '../../config/balance';
 import { TRADE_CURRENCY_NAME } from '../../data/economy';

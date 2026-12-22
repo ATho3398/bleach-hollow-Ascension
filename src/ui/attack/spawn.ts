@@ -1,4 +1,4 @@
-// 이펙트 하나씩 띄우기 (타격 자국·날아가는 것·이름·도트) (attackFx.ts 에서 나눔, C.935)
+// 이펙트 하나씩 띄우기 (타격 자국·날아가는 것·이름·도트) (attackFx.ts 에서 나눔, C.940)
 
 import type { AttackFxKind } from '../../engine/faction';
 import type { AnimAction } from '../../data/art/anim';

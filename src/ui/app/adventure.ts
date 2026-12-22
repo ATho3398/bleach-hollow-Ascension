@@ -1,4 +1,4 @@
-// 챕터 맵·모험 배치·무한 모험 (app.ts 에서 나눔, C.936)
+// 챕터 맵·모험 배치·무한 모험 (app.ts 에서 나눔, C.940)
 
 import { mutationName, tileName } from '../../data/tiles';
 import { combatPowerOfSave } from '../../home';

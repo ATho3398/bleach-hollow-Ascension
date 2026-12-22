@@ -1,4 +1,4 @@
-// 일시정지·앱 이탈·돌린 화면 (battleView.ts 에서 나눔, C.936)
+// 일시정지·앱 이탈·돌린 화면 (battleView.ts 에서 나눔, C.940)
 
 import { GIVE_UP_TEXT } from '../../data/adventure';
 import { giveUpPenaltyContent } from '../bha/expedition';

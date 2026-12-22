@@ -1,4 +1,4 @@
-// 일시정지 창·모험 중단·가방 버튼 (expeditionView.ts 에서 나눔, C.935)
+// 일시정지 창·모험 중단·가방 버튼 (expeditionView.ts 에서 나눔, C.940)
 
 import { GIVE_UP_TEXT } from '../../data/adventure';
 import { abortExpedition, canReturnMidway, canGiveUpMidway, giveUpConditionLoss, canAbort, chooseReturn, setBranchAuto, setBranchAutoBlocks, branchAutoBlocksOn } from '../../engine/expedition';

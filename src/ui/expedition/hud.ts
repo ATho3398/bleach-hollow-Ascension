@@ -1,4 +1,4 @@
-// 위 상태 줄·걷는 그림·앞의 것 (expeditionView.ts 에서 나눔, C.935)
+// 위 상태 줄·걷는 그림·앞의 것 (expeditionView.ts 에서 나눔, C.940)
 
 import { chapterName, chapterOfStage } from '../../data/adventure';
 import { petBuddy } from '../bha/pet';

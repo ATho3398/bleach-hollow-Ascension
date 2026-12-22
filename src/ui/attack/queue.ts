@@ -1,4 +1,4 @@
-// 공격 줄 세우기 (attackFx.ts 에서 나눔, C.935)
+// 공격 줄 세우기 (attackFx.ts 에서 나눔, C.940)
 
 import { type AttackCue, tierRank } from './cue';
 

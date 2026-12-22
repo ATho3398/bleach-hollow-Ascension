@@ -1,4 +1,4 @@
-// 전투 화면 옵션 타입 (battleView.ts 에서 나눔, C.936)
+// 전투 화면 옵션 타입 (battleView.ts 에서 나눔, C.940)
 
 import type { RewardItem } from '../bha/rewardGrid';
 import type { CombatInput, CombatState } from '../../engine/combat';

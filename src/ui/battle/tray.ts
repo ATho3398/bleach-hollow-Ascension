@@ -1,4 +1,4 @@
-// 블록 칸 그리기 (battleView.ts 에서 나눔, C.936)
+// 블록 칸 그리기 (battleView.ts 에서 나눔, C.940)
 
 import { formRelease, tryGetForm } from '../../data/evolution';
 import { BASIC_SKILL_ID, blockEffect, blockElementOf, chainGroupsOf, liberationActive, runsOf, type Block, halted as combatHalted, kitBlockOf, kitCounterOpen, stanceOf, canSwitchStance, stanceSwitchWaitOf, statusMarksOf, evoSpecialOf, evoSpecialUsable, evoResting, evoHardenedStarts, evoChainLinkOf } from '../../engine/combat';

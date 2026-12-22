@@ -1,4 +1,4 @@
-// 튜토리얼 회복 안내 (app.ts 에서 나눔, C.936)
+// 튜토리얼 회복 안내 (app.ts 에서 나눔, C.940)
 
 import { homeHp, setHomeHpOf, spaLeave } from '../../home';
 import { RECOVER_SCENES } from '../../data/help';
