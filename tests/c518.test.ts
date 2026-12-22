@@ -3,6 +3,7 @@
 // ② 튜토리얼 치명상 장면 카드 1장('겨우 쓰러뜨렸다'만) ③ 폭주 블록 리스크 게이지 가산 = 전투 시작 때 값(확인 테스트)
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE } from '../src/config/balance';
 import { FACTIONS, getFaction } from '../src/data/factions';
 import { GUIDES, guideVars, TUTORIAL_WOUND } from '../src/data/help';
@@ -126,6 +127,6 @@ describe('C.518 ③ 폭주 블록 리스크 게이지 가산 = 전투 시작 때
     e.risk = RX.limit; // 전투 중에 게이지가 가득 찼다고 해도
     expect(battle.params.voidChanceBonus).toBe(at0); // 이 전투 몫은 시작 때 값
     expect(riskBonus(e)).toBeGreaterThan(at0); // 다음 전투부터 반영
-    expect(read('src/engine/combat/combat.ts').match(/voidChanceBonus\s*=/g)).toBeNull(); // 전투 엔진은 가산을 다시 쓰지 않는다
+    expect(readSplit('src/engine/combat/combat.ts').match(/voidChanceBonus\s*=/g)).toBeNull(); // 전투 엔진은 가산을 다시 쓰지 않는다
   });
 });

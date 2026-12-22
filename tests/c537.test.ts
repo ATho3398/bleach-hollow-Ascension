@@ -4,6 +4,7 @@
  *  튜토리얼 범위 = tutorialInProgress: 홈 안내(home-intro) → 첫 모험(first-run) → 회복 안내(recover) → '다음 할 일'(first-run-room) 중 하나라도 pending */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE } from '../src/config/balance';
 import { RECOVER_SCENES } from '../src/data/help';
 import { homeHpOf, newNest, passHomeHp, previewHomeHp } from '../src/engine/nest';
@@ -125,8 +126,9 @@ describe('C.537 튜토리얼 중에는 시간·미접속으로 돌봄 수치가 
     const app = uiSource('app');
     expect(app).toContain('finishGuide(save!, id);');
     expect(read('src/ui/roomView.ts')).toContain('previewHomeHp(n, Date.now(), careClockOf(save).idleHeal)');
-    const game = read('src/game.ts');
-    const body = game.slice(game.indexOf('export function careClockOf'), game.indexOf('export function finishGuide'));
+    const game = readSplit('src/game.ts');
+    const body = game.slice(game.indexOf('export function careClockOf'), game.indexOf('export function tickCare')); // care.ts 에서 바로 다음 함수
+    expect(body).toContain('careClockOf');
     expect(body).not.toMatch(/hollow|shinigami|factionId/);
   });
 });

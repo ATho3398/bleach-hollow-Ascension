@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { uiSource } from './helpers/uiSource';
+import { readSplit } from './helpers/splitSource';
 
 const app = uiSource('app');
 const room = readFileSync('src/ui/roomView.ts', 'utf8');
@@ -17,7 +18,7 @@ describe('이어 하지 못한 모험 안내', () => {
     expect(room).not.toContain("el('p', 'bha-room__note', hd.resumeNote)");
   });
   it('실패 정산 규칙은 그대로 (새 버전·시한 초과 = 실패)', () => {
-    const game = readFileSync('src/game.ts', 'utf8');
+    const game = readSplit('src/game.ts');
     expect(game).toContain("r.balanceVersion !== BALANCE_VERSION ? 'version'");
   });
 });

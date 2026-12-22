@@ -1,7 +1,7 @@
 // C.520 진화체 고유 능력 밸런스 (사용자 2026-11-23 "진화체는 지금 구현한 애들 밸런스 맞춰놓고, 다음 짤 애들은 이 밸런스에 맞춰서 진행하자", 마스터AR provisional 기준)
 // 측정 도구(scripts/lib/evoUniqueBalance.ts) · 판정(중앙값 ±10%p 기여 · ±15%p 강적 승률) · balance.ts 가드 구간 · 점검D 밸런스 도구 2건 · 백련 수치
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE } from '../src/config/balance';
 import { FORM_TABLE } from '../src/data/evolution';
 import { evoFormEntry, evoFormIds } from '../src/data/evolution/uniques';
@@ -121,7 +121,7 @@ describe('판정 (마스터AR provisional: 기여 중앙값 ±10%p · 강적 승
 });
 
 describe('밸런스 도구 연결 (scripts/balance.ts)', () => {
-  const src = readFileSync('scripts/balance.ts', 'utf8');
+  const src = readSplit('scripts/balance.ts');
   it("'evoUnique' 구간이 SECTIONS 에 있고 실패는 failures(후반 보류 아님)로", () => {
     expect(src).toMatch(/\{ name: 'evoUnique', seconds: \d+ \}/);
     expect(src).toContain("if (want('evoUnique'))");

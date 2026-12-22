@@ -1,6 +1,7 @@
 // C.63 (S-18, GDD 28장): 실기기 피드백 — 치명타·피해 숫자 크기·배속 유지·다마고치 축소·종족 바꾸기 잠금·방 상점·배부름 표시·체인 이펙트·세로 오스큐라스
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE, BALANCE_VERSION } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
 import { FACTIONS, getFaction } from '../src/data/factions';
@@ -256,7 +257,7 @@ describe('체인 이펙트·세로 오스큐라스 (28장 11~13번)', () => {
 describe('종족 분기 없음', () => {
   it('바꾼 화면 파일에 종족 id 분기가 없다', () => {
     for (const p of [...uiFiles('battleView'), 'src/ui/roomView.ts', ...uiFiles('attackFx'), 'src/ui/bha/fullness.ts', 'src/ui/bha/tamago.ts', 'src/engine/combat/combat.ts']) {
-      expect(src(p), p).not.toMatch(/=== ?'(hollow|shinigami)'/);
+      expect(readSplit(p), p).not.toMatch(/=== ?'(hollow|shinigami)'/);
     }
   });
 });

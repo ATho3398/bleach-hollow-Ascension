@@ -3,6 +3,7 @@
 // 만해(지금 자세 스택 20 이상 — 혈쇄참월 분신 / 천쇄참월 회색 블록 불 켜기, 1대마다 스택 −1·0 이면 풀림). 엔진은 장치만 본다 — 초월자·자세 id 분기 없음.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
 import { TRANSCENDENTS } from '../src/data/transcendents';
@@ -340,7 +341,7 @@ describe('런 로그·엔진 규칙', () => {
   });
 
   it('엔진은 초월자·자세 id 로 분기하지 않는다 (CLAUDE.md 2번)', () => {
-    const src = readFileSync('src/engine/combat/combat.ts', 'utf8') + readFileSync('src/engine/transcendKit.ts', 'utf8');
+    const src = readSplit('src/engine/combat/combat.ts') + readFileSync('src/engine/transcendKit.ts', 'utf8');
     for (const w of ['ichigo', 'kodachi', 'odachi', 'tybw', "'소도'", "'대도'"]) expect(src.includes(w)).toBe(false);
   });
 });

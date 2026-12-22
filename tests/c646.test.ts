@@ -1,6 +1,7 @@
 // C.646 (GDD 7절 v6.373, 사용자 2026-12-05 "노력치로는 완전 다 찍어도 최고 속도 0.5초임 … 0.3이 완전 한계. 블록 등장 속도도 그렇게 만들어"):
 // 속도 두 단계 — 몸 능력치 배율을 능력치만의 끝(평타 0.5초·기준 몸 블록 1.7초)에서 먼저 자르고, 노력치 밖 몫(장비 능력치·특성·진화체 능력·해방·가속·옵션)을 곱한 뒤 최종 상한(0.3초·1초)에서 자른다. 넘친 몫은 버림
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
 import { STAT_IDS, type Stats } from '../src/data/schema';
@@ -87,7 +88,7 @@ describe('블록: 같은 두 단계', () => {
 describe('엔진 공통 — 종족·진화체 분기 없음', () => {
   it('combat.ts 속도 두 단계 함수에 종족 id 문자열이 없다', async () => {
     const { readFileSync } = await import('node:fs');
-    const src = readFileSync('src/engine/combat/combat.ts', 'utf8');
+    const src = readSplit('src/engine/combat/combat.ts');
     const a = src.indexOf('export function tieredSpeedFactor');
     const b = src.indexOf('function spawnCurveOf');
     const chunk = src.slice(a, b + 400);

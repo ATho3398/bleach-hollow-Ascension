@@ -1,6 +1,7 @@
 // C.650 (GDD 9-4 v6.377 · 5절 펫 스킨, 사용자 2026-12-05): 펫 몸통박치기 공격 · 펫 강화 · 고유 특성 · 공통 특성(탈착 3칸·+10·부활 1개·회복력 n강당 소모품 +1) · 펫 스킨
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { useImmediateHits } from './helpers/hitDelay';
 import { BALANCE } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
@@ -104,7 +105,7 @@ describe('펫 고유 특성 9종 (데이터 주도)', () => {
     expect(PETS.find((p) => p.id === 'pet-kukkapuro')!.unique).toBe('aspd');
   });
   it('엔진은 펫 이름으로 갈리지 않는다 (펫 id 하드코딩 없음)', () => {
-    for (const f of ['src/engine/combat/combat.ts', 'src/engine/pet.ts', 'src/ui/petView.ts']) expect(read(f)).not.toMatch(/'pet-(yoruichi|kukkapuro|kon|chappy|wakame|solita|soul|gold|butterfly)'/);
+    for (const f of ['src/engine/combat/combat.ts', 'src/engine/pet.ts', 'src/ui/petView.ts']) expect(readSplit(f)).not.toMatch(/'pet-(yoruichi|kukkapuro|kon|chappy|wakame|solita|soul|gold|butterfly)'/);
   });
   it('공격 속도 버프: 켜진 동안 평타 간격 ÷ (1 + 값), 끝나면 원래', () => {
     const pet: PetCarry = { id: 'pet-kukkapuro', level: 1 };

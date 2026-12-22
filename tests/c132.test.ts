@@ -1,6 +1,7 @@
 // C.132 (S-23, GDD 78·80·81장): 시작 외형 스탯 편향 삭제 · 슬롯 하나마다 기본 블록 몫 ×0.75 · 원정 도중 [귀환하기]
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
 import { FACTIONS } from '../src/data/factions';
@@ -67,7 +68,7 @@ describe('80장 기본 블록 몫 — 옛 몫 × 0.75^칸 (v5.166)', () => {
   });
   it('체인 보상 수치는 그대로 (66장)', () => {
     expect(BALANCE.provisional.combat.basicBlockChainBonus).toBeDefined();
-    expect(readFileSync('src/config/balance.ts', 'utf8')).toContain('basicShareBySlots: [1, 0.45, 0.25, 0.15]');
+    expect(readSplit('src/config/balance.ts')).toContain('basicShareBySlots: [1, 0.45, 0.25, 0.15]');
   });
 });
 

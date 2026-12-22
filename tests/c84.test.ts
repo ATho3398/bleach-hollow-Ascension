@@ -1,6 +1,7 @@
 // C.84 (S-23, GDD 35장 v5.70): 스토리 2장·3장(두 종족), 새 보스 canyon-king(기믹 summon)·forest-lord(기믹 element, 페이즈 3개), 3장 완료 영옥 10 추가, 상점 가격 확정
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE } from '../src/config/balance';
 import { BOSSES, bossName, getBoss } from '../src/data/bosses';
 import { SHOP_PROVISIONAL } from '../src/data/shop';
@@ -109,7 +110,7 @@ describe('새 보스 2종 (GDD 35장)', () => {
   });
 
   it('보스 기믹 엔진은 보스 id·종족으로 분기하지 않는다 (데이터로 고름)', () => {
-    const src = readFileSync('src/engine/combat/combat.ts', 'utf8');
+    const src = readSplit('src/engine/combat/combat.ts');
     for (const bad of ['canyon-king', 'forest-lord', 'sand-maw', "'hollow'", "'shinigami'"]) expect(src).not.toContain(bad);
     const exp = readFileSync('src/engine/expedition/expedition.ts', 'utf8');
     for (const bad of ['canyon-king', 'forest-lord']) expect(exp).not.toContain(bad);

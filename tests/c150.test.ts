@@ -1,6 +1,7 @@
 // C.150 장비 시스템 (GDD 91장 v5.187 확정, 가칭·provisional) + 같은 속성 3개 보너스 삭제·흡수 화면 문구 (94장 B 후속)
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE } from '../src/config/balance';
 import { getFaction } from '../src/data/factions';
 import { elementName, statName } from '../src/data/elements';
@@ -283,7 +284,7 @@ describe('91장 세이브·참고 줄', () => {
     expect(r1.crit).toBeCloseTo(accLines('crit', 'normal').crit!); // 일반 장신구 치명 (C.657)
     expect(r5.crit).toBeCloseTo(accLines('crit', 'normal').crit!); // C.653: 무기 코등이 = 장착 블록 몫(치명 아님)
     expect(r5.blockShare).toBeCloseTo(BALANCE.provisional.weapon.blockSharePerLevel * BALANCE.provisional.weapon.refLevel);
-    expect(read('scripts/balance.ts')).toContain('참고 — 그 단계 평균 장비');
+    expect(readSplit('scripts/balance.ts')).toContain('참고 — 그 단계 평균 장비');
   });
 });
 

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { FACTIONS } from '../src/data/factions';
 import { MIN_LOADABLE_SAVE_FORMAT, newSaveData, SAVE_FORMAT_VERSION, saveFormatStatus, writeSave, type SaveData } from '../src/game';
 import { exportRawSlot, IMPORT_FAILURE_TEXT, parseImport, serializeSave } from '../src/saveBackup';
@@ -116,7 +117,7 @@ describe('C.117 옛 형식 세이브는 열지 않는다 (GDD 61장)', () => {
   });
 
   it('형식을 올리는 패치 규칙이 코드 주석에 남아 있다 (C.198: 61장 폐기 → 한 단계 변환, GDD 123장 6)', () => {
-    const g = readFileSync('src/game.ts', 'utf8');
+    const g = readSplit('src/game.ts');
     expect(g).toContain('SAVE_FORMAT_VERSION 을 올리면 여기에 [옛 형식] 한 칸을 더하고');
   });
 });

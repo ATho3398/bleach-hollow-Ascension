@@ -1,6 +1,7 @@
 // C.672 (GDD 7-3·14 v6.399, 사용자 2026-12-07 "던파 보면 데미지 증가랑, 추가 데미지가 달라"): 추가 데미지(일반 공격·블록) · 상태 화면 피해 묶음
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { useImmediateHits } from './helpers/hitDelay';
 import { BALANCE } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
@@ -72,7 +73,7 @@ describe('추가 데미지 = 1타마다 그 피해 × n% 가 따로 한 번 더'
     const x = ev.find((e) => e.kind === 'extra-hit') as { damage: number };
     expect(atk.crit).toBe(true);
     expect(x.damage).toBeCloseTo(atk.damage);
-    const src = read('src/engine/combat/combat.ts');
+    const src = readSplit('src/engine/combat/combat.ts');
     const body = src.slice(src.indexOf('function extraHit('), src.indexOf('function extraHit(') + 600);
     expect(body).not.toContain('onHit(');
     expect(body).not.toContain('strike(');

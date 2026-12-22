@@ -3,6 +3,7 @@
 // 진짜 게임 진화 판정(forceFormId 없이)은 그대로.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readSplit } from './helpers/splitSource';
 import { FORM_TABLE } from '../src/data/evolution';
 import { performEvolution } from '../src/game';
 import { stepsNeeded } from '../src/engine/evolution/evolution';
@@ -116,7 +117,7 @@ describe('테스트 모드 밖 영향 없음', () => {
   it('진짜 게임 진화 경로(귀환·연출)는 forceFormId 를 넘기지 않는다 — testMode 만', () => {
     const files = ['src/game.ts', ...uiFiles('app'), 'src/engine/evolution/evolution.ts'];
     for (const f of files) {
-      const src = readFileSync(f, 'utf8');
+      const src = readSplit(f);
       const uses = src.match(/forceFormId:/g) ?? [];
       expect(uses.length, f).toBe(0);
     }

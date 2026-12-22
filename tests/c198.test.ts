@@ -1,6 +1,7 @@
 // C.198 (GDD 123장 1·2·3·4·6): 초반 긴장감(★1 기본 공격 묶음·적 공격 배율) · 홈 체력 유지 · 방 발밑 체력 막대 · 홈 회복(대기·온천·먹이·체력 포션) · 세이브 마이그레이션 54 → 55
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { readSplit } from './helpers/splitSource';
 import { BALANCE } from '../src/config/balance';
 import { getEnemy } from '../src/data/enemies';
 import { getFaction } from '../src/data/factions';
@@ -55,7 +56,7 @@ describe('123장 1 초반 긴장감: ★1 적 공격', () => {
     expect(src).toContain('const pace = exp.tutorial || bossId ? 1 : carryHitPacing(exp.difficulty);');
   });
   it("balance:check 의 '초반 긴장감' 가드는 C.212 '바퀴 곡선' 가드로 바뀜 (GDD 134장 5: 1단계 ★1 2바퀴 25~75%(C.355 210장 3: 70 → 75)·3바퀴 15% 이하)", () => {
-    const b = readFileSync('scripts/balance.ts', 'utf8');
+    const b = readSplit('scripts/balance.ts');
     expect(b).not.toContain('R.defeat < 0.25 || R.defeat > 0.55');
     // C.531 (GDD 6-7 v6.161 사용자 2026-11-23 등장 제한 완화 — ★1~2 일반 칸 특수 속성 적 0.1): 1단계 ★1 2바퀴 72 → 77% 로 상한만 75 → 80% (C.355 와 같은 처리, dev-log C.531). 옛 기대값 '0.75 · 25~75% 밖'
     expect(b).toContain("(c[1]! < 0.25 || c[1]! > 0.8) && '2바퀴 25~80% 밖'");
@@ -70,7 +71,7 @@ describe('123장 1 초반 긴장감: ★1 적 공격', () => {
 });
 function BALANCE_VERSION_OK(): boolean {
   // C.199 가 89 로 올림 (튜토리얼 회복 안내 수치) — C.198 이상이면 된다
-  const m = /export const BALANCE_VERSION = (\d+);/.exec(readFileSync('src/config/balance.ts', 'utf8'));
+  const m = /export const BALANCE_VERSION = (\d+);/.exec(readSplit('src/config/balance.ts'));
   return !!m && Number(m[1]) >= 88;
 }
 
@@ -112,7 +113,7 @@ describe('123장 2 홈 체력 = 원정 밖에서도 유지', () => {
     expect(s.nest.hpFraction).toBeCloseTo(0.08);
   });
   it('탑·등급전·훈련·연습은 홈 체력을 건드리지 않는다 (홈 체력은 원정 기록에서만 바뀐다)', () => {
-    const g = readFileSync('src/game.ts', 'utf8');
+    const g = readSplit('src/game.ts');
     const tower = g.slice(g.indexOf('export function recordTowerBattle'), g.indexOf('export function liberationAccess'));
     expect(tower).not.toContain('hpFraction');
     const rank = g.slice(g.indexOf('export function recordRankBattle'), g.indexOf('export interface TowerOutcome'));
