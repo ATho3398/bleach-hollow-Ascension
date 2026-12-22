@@ -1769,3 +1769,12 @@ C.904 '남은 위험' 후속(마스터BA 코딩485): 확인 대기 5초(`CLOUD_B
   - 세이브: 장비 1,000개 = +약 126KB. 모험 200판 세이브에 더하면 원문 822KB, 클라우드에 올리는 묶은 글 143KB(한도 900KB의 16%). 불러오기 47ms(장비 0개 52ms 와 같음).
 - **특수던전 오른쪽 위**: 입장권 3종 칩(`cornerKindOf('tower')` = 'special'), 누르면 이름·장수. 화면 글 'n/채움' → 'n장'(산 입장권이 있으면 '5/2'로 보였다).
 - 세이브 형식 그대로(런 로그 펫 기록에 선택 칸 `draw`). 테스트 `tests/c945-pet-trait-draw.test.ts`, 기대값 변경 c60·c561·c564·c567·c650·c662·c805. 캡처 `scripts/c945-proof.cjs` → `docs/captures/c945/`, 측정 `scripts/c945-measure.cjs`·`scripts/gear-1000.ts`.
+
+## C.946 — 큰 엔진·밸런스 파일 나누기 (동작·수치·세이브 그대로, S-23, 밸런스 295)
+사용자 2026-12-22 "4번 그럼 먼저 해줘"(작업마다 읽는 양 줄이기).
+- 원래 경로는 입구(re-export)로 남기고 내용만 역할별 폴더로: `src/game.ts` 4,935줄 → `src/game/` 30개 · `combat.ts` 4,586 → `src/engine/combat/core/` 23개 · `scripts/balance.ts` 2,051 → `scripts/balance/` 17개 · `config/balance.ts` 2,400 → `src/config/balance/` 10개. 가장 큰 파일 584줄. 안내표 = `docs/code-map.md`.
+- 글자가 바뀐 곳: 엔진 `inputTickLead` 를 `setInputTickLead()` 로 바꿈(import 한 값은 직접 못 바꿈), 점검 구간을 `run…()` 함수로 감쌈, `BALANCE.provisional` 은 키 목록이 영역 파일을 가리킴. 나머지는 그대로 옮김.
+- 버전 이력 주석 = `docs/archive/balance-history.md`(최근 것만 코드에).
+- 소스를 글자로 읽는 테스트 33개는 `tests/helpers/splitSource.ts` `readSplit` 으로 입구 + 나눈 파일 전부를 본다.
+- 확인: 같은 시드 전투 648판·모험 140회·세이브 저장/읽기·형식 변환 900건·`BALANCE` 전체·export 목록·`balance:check` 출력이 나누기 전과 같음.
+- 참고: 게임 빌드는 한 덩어리로 묶여 그대로지만, 점검 도구(vite-node)는 파일 사이 호출이 늘어 약 10~20% 느려졌다(balance:check 626 → 687초, 같은 기계 1회씩).

@@ -721,7 +721,7 @@ describe('종족 설정만 바꿔도 이름이 바뀐다 (코드 분기 없음)'
     };
     walk('src/engine');
     walk('src/ui');
-    walk('src/game'); // 나눈 파일 (C.934)
+    walk('src/game'); // 나눈 파일 (C.946)
     files.push('src/main.ts', 'src/game.ts');
     expect(files.some((f) => f.includes('combat'))).toBe(true);
     for (const f of files) {

@@ -2,8 +2,8 @@
 
 - `docs/archive/` 는 읽지 않는다. 옛 결정을 찾아야 할 때만 Bash `grep -n` 으로 해당 줄 주변만 본다(Read 도구는 `.claude/settings.json` deny 로 막혀 있다).
 - 기획은 `docs/GDD.md` 목차를 먼저 보고 필요한 `docs/gdd/` 주제 파일만 읽는다. 기획을 고칠 때는 해당 주제 파일을 고친다(버전은 `docs/GDD.md` 첫 줄, 이력은 `docs/gdd/20-changelog.md`).
-- 큰 .ts 파일(`src/config/balance.ts`·`src/game.ts`·`src/engine/combat/combat.ts`·`scripts/balance.ts` 등)은 통째로 읽지 않는다. grep 으로 함수·키를 찾고 그 주변만 offset/limit 으로 읽는다.
-- 어느 화면을 고치려면 어느 파일인지는 `docs/code-map.md` 표에서 먼저 찾고 그 파일만 읽는다.
+- **고칠 파일은 `docs/code-map.md` 표에서 먼저 찾는다.** `src/game.ts`·`src/engine/combat/combat.ts`·`src/config/balance.ts`·`scripts/balance.ts` 는 입구(목록)이고 내용은 `src/game/`·`src/engine/combat/core/`·`src/config/balance/`·`scripts/balance/` 에 역할별로 나뉘어 있다(C.946, 파일당 600줄 이하 유지).
+- 큰 .ts 파일(`src/engine/expedition/expedition.ts`·`src/engine/combat/evoUnique.ts`· 화면 `src/ui/*.ts` 중 아직 안 나눈 것 등)은 통째로 읽지 않는다. grep 으로 함수·키를 찾고 그 주변만 offset/limit 으로 읽는다.
 - `docs/dev-log.md` 는 최근 항목만 읽는다.
 - 작업 보고는 짧게 쓰고, 이미 아는 내용은 반복하지 않는다.
 
@@ -36,6 +36,7 @@
 ```
 docs/GDD.md          기획서 목차 (첫 줄 = 버전, 본문은 docs/gdd/ 주제 파일, 로드맵 포함)
 docs/dev-log.md      패치 기록
+docs/code-map.md     무엇을 고치려면 어느 파일 (나눈 파일 안내표)
 docs/automation.md   운영 규칙(현재 규칙만, 날짜별 원문은 automation-history.md)
 src/engine/          루프, 전투(combat/, 고정 틱), 흡수, 리스크, 진화 판정, 런 로그 — 종족 무관 공통 로직
 src/data/
@@ -47,8 +48,10 @@ src/data/
   그 밖 폴더         evolution·transcendents·hogyoku·pets·rooms 등 — 종족 무관 데이터
 src/ui/bha/          디자인 시스템(토큰·테마·컴포넌트 CSS·아이콘 스프라이트·글꼴)과 공용 DOM 헬퍼 — 화면 전용 헬퍼는 src/ui/bha/<영역>.ts
 docs/design/bha-design/  디자인 패키지 원본 (수정 금지, HANDOFF.md 부터 읽는다)
-src/config/balance.ts  밸런스 수치 전부 (임시값은 provisional 구역)
-src/game.ts          게임 상태·세이브 구조 (런 로그 포함)
+src/config/balance.ts  밸런스 입구 — BALANCE_VERSION·키 목록. 수치는 src/config/balance/ 영역별 파일 (임시값은 provisional 구역)
+src/game.ts          게임 상태·세이브 입구 — 내용은 src/game/ (types·version·migrations·care·idle·expedition …, 런 로그 포함)
+src/engine/combat/combat.ts  전투 엔진 입구 — 내용은 src/engine/combat/core/
+scripts/balance.ts   밸런스 점검 입구 — 구간은 scripts/balance/
 src/version.ts       PATCH_LABEL / STAGE_LABEL
 ```
 
@@ -60,4 +63,4 @@ src/version.ts       PATCH_LABEL / STAGE_LABEL
 - 패치할 때마다 배포까지 한다: 커밋·푸시 후 main 에 푸시하면 GitHub Actions(`.github/workflows/pages.yml`)가 타입체크·테스트·밸런스 점검·빌드 후 배포한다.
 - 푸시 전에 CI 와 같은 순서로 `npm run typecheck` → `npm test` → `npm run balance:check` → `npm run build` 를 통과시킨다(문서만 바뀐 커밋은 생략). 밸런스 수치를 바꿨으면 `npm run balance` 결과도 보고한다.
 - 패치마다 `PATCH_LABEL`(`src/version.ts`)을 `docs/dev-log.md`의 최신 소절 번호로, `STAGE_LABEL`을 기획서 19절 로드맵 표의 단계(예 `S-23`)로 갱신한다.
-- 밸런스 수치는 모두 `src/config/balance.ts` 에 둔다. 수치를 바꾸면 `BALANCE_VERSION` 을 올린다. 세이브 구조를 바꾸면 `src/game.ts` 의 `SAVE_FORMAT_VERSION` 을 올린다. 형식을 올리면 **옛 세이브를 이어 쓰는 마이그레이션을 같이 만든다**(기획서 16-3). `MIN_LOADABLE_SAVE_FORMAT` 은 2026-11-13 사용자 지시로 형식 87부터 새로 시작(MIN_LOADABLE = 87, 옛 '54 고정'의 예외 — 기획서 16-3).
+- 밸런스 수치는 모두 `src/config/balance/` 에 둔다. 수치를 바꾸면 `src/config/balance.ts` 의 `BALANCE_VERSION` 을 올린다. 세이브 구조를 바꾸면 `src/game/version.ts` 의 `SAVE_FORMAT_VERSION` 을 올린다. 형식을 올리면 **옛 세이브를 이어 쓰는 마이그레이션을 같이 만든다**(기획서 16-3). `MIN_LOADABLE_SAVE_FORMAT` 은 2026-11-13 사용자 지시로 형식 87부터 새로 시작(MIN_LOADABLE = 87, 옛 '54 고정'의 예외 — 기획서 16-3).

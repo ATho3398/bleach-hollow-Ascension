@@ -1,4 +1,4 @@
-// 둥지 돌봄 — 먹이기·쓰다듬기·쇠약·빈사·사망·부활·쉬는 동안
+// 둥지 돌봄 — 먹이기·쓰다듬기·쇠약·빈사·사망·쉬는 동안
 
 import { BALANCE } from '../config/balance';
 import { applyAbsenceTime, cureStatus, departCare, dieNest, feedFood, touchNest, respondCare, tickCareRequest, homeHpOf, homeHpCap, leaveSpa, type TouchOutcome, type AbsenceReport, type CareAction, type CareOutcome, type CareStatus, type NestState } from '../engine/nest';

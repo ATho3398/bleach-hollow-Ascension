@@ -129,7 +129,7 @@ describe('밸런스 도구 연결 (scripts/balance.ts)', () => {
     expect(src).toContain('for (const f of v.failures) failures.push(f);');
   });
   it('점검D ①: 물공 6속성 측정은 진화체 고유 능력을 뺀다 (evo = null, 테스트 c105b 와 같이)', () => {
-    const phys = readFileSync('scripts/balance/phys.ts', 'utf8'); // 구간 phys (C.934 나눔)
+    const phys = readFileSync('scripts/balance/phys.ts', 'utf8'); // 구간 phys (C.946 나눔)
     expect(phys).toMatch(/applyEvolutionToParams\(params, \{ \.\.\.body\.evolution, formId, abilities: undefined \}, 'hollow'\);\s*\/\/[^\n]*\n\s*params\.evo = null;/);
   });
   it('점검D ②: 흙 강적 패배율 비교는 표시(정수 %) 기준 — 0% 와 0% 는 같다', () => {

@@ -1,6 +1,6 @@
 # 밸런스 버전 이력 (BALANCE_VERSION)
 
-`src/config/balance.ts` 앞쪽에 있던 주석 이력을 C.934 에서 옮겼다(글 그대로, 최신이 위). 최근 5줄은 `src/config/balance.ts` 에 있고, 거기서 밀려난 줄은 이 목록 맨 위에 더한다.
+`src/config/balance.ts` 앞쪽에 있던 주석 이력을 C.935 에서 옮겼다(글 그대로, 최신이 위). 최근 5줄은 `src/config/balance.ts` 에 있고, 거기서 밀려난 줄은 이 목록 맨 위에 더한다.
 
 - 이전: BALANCE_VERSION = 285; // C.915 (GDD 3-5·3-8·4-5·5절 v6.631, 사용자 2026-12-17 경제·먹이·대기 보상 — provisional): expedition.foodRate 0.15 → 0.07(1챕터 바퀴당 먹이 나올 확률 47% → 24%) · nest.feedLimit 삭제 → nest.overfeed { freeTimes 2·bondLoss 1·maxHpCut 0.1 } · idle.fullHour steps·ev 삭제(골드 × 깬 가장 높은 스테이지 ★ 배율) · 골드 경제: 수입(전투 6·20 → 150·500, 보스 100 → 2500, 갈림길·보물·탑·요일던전·펫 중복 ×25) · 값(상점·약·소모품·우라하라·상인·초기화권·입장권·대장장이·무기·펫 강화 ×25, 팔기 ×25, 장비 팔기 ×5) · 특성 뽑기 850 → 100000 · 타일 뽑기 300 → 100000 · 희귀 타일 꾸러미 60 → 150000 · 장비 상점 120 → 30000. 전투 수치 그대로
 - 이전: BALANCE_VERSION = 284; // C.910 (GDD 6-7 v6.625, 마스터BA — provisional): adventure.stageMap.bossRoomScale 에 gold 신설(1-1 0.05 · 1-2·1-3 0.06 — 보스방 강적 클리어 골드 = 옛 보스방 골드 약 3) · 구급상자 nest.medicinePrices·wanderer w-med-cure 120 → 70(한 판 골드 39~48 기준 1~2판). 전투 수치 그대로
